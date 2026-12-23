@@ -1,0 +1,8 @@
+/* 题面、提示、回应和选项同一种字：黑、密、直 */
+[class*="jn-choice-"] :is(.jn-q,.jn-m,.jn-r,.jn-go,.jn-h){font-family:"Helvetica Neue","PingFang SC","Noto Sans SC",sans-serif}
+[class*="jn-choice-"] .jn-q{font-weight:700;font-size:23px;line-height:1.4;letter-spacing:-.01em}
+[class*="jn-choice-"] .jn-m{font-weight:500}
+.pl-loom{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* 回应的字按这种玩法的动作出来 */
+.pl-slit .jn-r p{clip-path:polygon(0 0,100% 0,100% 0,0 0);transition:clip-path .7s cubic-bezier(.4,0,.2,1),opacity .1s}.pl-slit.show .jn-r p{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.pl-blow .jn-r p{transform:translateY(34px) scale(.94);transition:transform .9s cubic-bezier(.2,1.5,.4,1),opacity .35s}.pl-blow.show .jn-r p{transform:none}

@@ -1,0 +1,4 @@
+/* 答错时气泡贴着屏幕底边，矮一点，让出最后一项和起点 */
+#ph.jn-hd:has(.jn-choice,.jn-choice-block,.jn-choice-dot).by-bad .pt__bub{bottom:61px;padding:7px 14px}
+/* 句号：最底下正中是要拨过去的地方，气泡窄一点，折成两行，靠在它右边 */
+#ph.jn-hd:has(.jn-choice-dot).by-bad .pt__bub{right:98px;max-width:86px;padding:6px 8px;font-size:14px;line-height:1.35;text-wrap:balance;border-radius:14px 14px 4px 14px}

@@ -1,0 +1,22 @@
+/* ---- 舞台组 ---- */
+/* 同一个世界：故事的底一直在，掷骰的地面叠在上面 */
+#ph.dz-on .scr.in-pet{background:var(--bg)!important}#ph.dz-on .scr.in-pet>.world{display:block!important}
+#ph.dz-on.dz-key .tophd .cb{background:color-mix(in srgb,var(--bg) 66%,transparent)}
+#ph .scr.in-pet>.st-lay{pointer-events:none!important;transition:none!important;will-change:transform,opacity}
+#ph .dz.walk{transition:opacity .34s linear .2s}#ph .dz.walk.out{transition:opacity .4s linear}
+#ph .dz .pm__3d{-webkit-mask-image:none;mask-image:none}
+#ph.st-hold .scr>*:not(.world):not(.tophd):not(.st-snap):not(.st-shade),#ph.st-back .scr.fade-out>*:not(.world){opacity:0!important;transition:none!important}
+#ph.st-back .scr:is(.fade-in,.fade-out){animation:none!important;opacity:1!important}
+/* 从掷骰回到故事：底和顶栏一直在，不再从黑里浮出来；标题跟着页面立起来，第一句等站稳了再写 */
+#ph .scr.st-in>canvas.world{opacity:1!important;filter:none!important;transform:none!important;transition:none!important}#ph .scr.st-in>.tophd{opacity:1!important;transition:none!important}#ph .scr.st-in .chh{transition:none!important}#ph .scr.st-in:not(.st-ln) .cin-f{opacity:0!important}
+#ph .scr>.st-shade{position:absolute;left:0;right:0;top:0;height:190px;z-index:0;pointer-events:none;opacity:0!important;transition:opacity .36s!important}#ph .scr>.st-shade.on{opacity:1!important}
+.st-snap{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+/* 正文在碰到控件以前收住 */
+@property --rt{syntax:"<length>";inherits:false;initial-value:164px}@property --rb{syntax:"<length>";inherits:false;initial-value:150px}
+#ph .scr .rd{--m:linear-gradient(transparent 0,transparent var(--rt),#000 calc(var(--rt) + 34px),#000 calc(100% - var(--rb) - 34px),transparent calc(100% - var(--rb)));-webkit-mask-image:var(--m);mask-image:var(--m);transition:--rt .3s,--rb .3s}
+/* 印章原来盖在「多少米」上，挪到它右边同一行 */
+#ph.is-mp .seals{left:76px;top:146px}#ph.is-mp .seals i{margin:0}
+/* 阿蓬说话：气泡在他左边，正文收住以后的那一条里，不盖句子 */
+#ph:not(.jn-hd) .scr:has(.rd)>.pt:not(.is-game) .pt__bub{right:118px;bottom:auto;top:12px;max-width:236px;border-radius:18px 5px 18px 18px;transform-origin:100% 20%}
+#ph:not(.jn-hd) .scr.st-tall .walkpill{opacity:0!important;pointer-events:none!important}
+.phone.reduced .scr .rd{transition:none}

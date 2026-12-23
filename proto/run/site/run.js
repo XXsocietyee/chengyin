@@ -1,0 +1,1815 @@
+const REFS={};
+const SFXMAP={"stardust":{"grab":[0.1,0.7277],"shake":[0.8877,1.3305],"die1":[2.2782,0.1591],"die2":[2.4974,0.16],"die3":[2.7174,0.16],"die4":[2.9374,0.1513],"hop":[3.1486,0.1815],"step":[3.3902,0.1826],"whoosh":[3.6328,0.473],"knock1":[4.1658,0.3967],"knock2":[4.6224,0.4961],"knock3":[5.1786,0.4252],"tick1":[5.6638,0.3128],"tick2":[6.0365,0.3251],"low":[6.4216,1.0277],"slam":[7.5093,2.3586],"crack":[9.9279,1.102],"rub":[11.0899,2.95],"tone3":[14.0999,2.1554],"tone4":[16.3153,1.6498],"tone5":[18.0251,1.352],"tone6":[19.4372,0.8368]},"paper":{"grab":[0.1,0.7277],"shake":[0.8877,1.3305],"die1":[2.2782,0.1591],"die2":[2.4974,0.16],"die3":[2.7174,0.16],"die4":[2.9374,0.1513],"hop":[3.1486,0.1815],"step":[3.3902,0.1826],"whoosh":[3.6328,0.473],"knock1":[4.1658,0.2012],"knock2":[4.427,0.2197],"knock3":[4.7067,0.2213],"tick1":[4.988,0.14],"tick2":[5.188,0.14],"low":[5.388,0.1881],"slam":[5.6361,0.5],"crack":[6.1961,0.6165],"rub":[6.8726,2.95],"tone3":[9.8826,0.8568],"tone4":[10.7994,0.6654],"tone5":[11.5247,0.4767],"tone6":[12.0615,0.3079]},"survival":{"grab":[0.1,0.7277],"shake":[0.8877,1.3305],"die1":[2.2782,0.1591],"die2":[2.4974,0.16],"die3":[2.7174,0.16],"die4":[2.9374,0.1513],"hop":[3.1486,0.1815],"step":[3.3902,0.1826],"whoosh":[3.6328,0.473],"knock1":[4.1658,0.4019],"knock2":[4.6276,0.4766],"knock3":[5.1642,0.2589],"tick1":[5.4831,0.2275],"tick2":[5.7706,0.3662],"low":[6.1967,0.5156],"slam":[6.7723,0.9665],"crack":[7.7988,0.6202],"rub":[8.4789,2.95],"tone3":[11.4889,1.6582],"tone4":[13.2072,1.3842],"tone5":[14.6514,0.8504],"tone6":[15.5618,0.7135]},"cyber":{"grab":[0.1,0.7277],"shake":[0.8877,1.3305],"die1":[2.2782,0.1591],"die2":[2.4974,0.16],"die3":[2.7174,0.16],"die4":[2.9374,0.1513],"hop":[3.1486,0.1815],"step":[3.3902,0.1826],"whoosh":[3.6328,0.473],"knock1":[4.1658,0.2079],"knock2":[4.4337,0.1288],"knock3":[4.6225,0.1597],"tick1":[4.8422,0.1198],"tick2":[5.022,0.0843],"low":[5.1663,0.5],"slam":[5.7263,1.1],"crack":[6.8863,0.7499],"rub":[7.6963,2.95],"tone3":[10.7063,2.6],"tone4":[13.3663,2.3],"tone5":[15.7262,1.9],"tone6":[17.6862,1.3753]}};
+
+/* 声音只有这一处。题、骰子、句号、弹球都来这里要声音；每套主题一份录好的材料，外加这套主题自己的房间回声。
+   跟着「音乐」那个开关走，关了就一声不出。
+   SFX.play('knock') 敲一下；SFX.bell(523) 一个音；SFX.rub('id', 0~1) 一直蹭着；SFX.cue('ok') 一段。 */
+const SFX = (() => {
+  const ROOM = {stardust: [2.6, .34, 5200], paper: [.45, .12, 3800], survival: [1.9, .26, 2400], cyber: [1.1, .2, 6500]}, BASE = {3: 130.81, 4: 261.63, 5: 523.25, 6: 1046.5};
+  const look = () => (typeof ph === 'function' && ph() && ph().dataset.look) || 'stardust', K = l => SFXMAP[l] ? l : 'stardust';
+  const buf = {}, wait = {}, loops = {}, last = {}; let bus = null, ac = null, n = 0, live = 0, room = '';
+  const on = () => !SND.muted && SND.music && !(window.JN && JN.fast);
+
+  /* 干的一路、进房间的一路，最后收在一起，谁也不会炸 */
+  function graph(c, l, out) { const g = c.createGain(), w = c.createGain(), v = c.createConvolver(), m = c.createDynamicsCompressor(); m.threshold.value = -10; m.ratio.value = 6; m.attack.value = .002; m.release.value = .12; g.connect(m); w.connect(v); v.connect(m); m.connect(out); const o = {c, dry: g, wet: w, v, l: ''}; tune(o, l); return o; }
+  function tune(o, l) { if (o.l === l) return; o.l = l; const [d, w, hi] = ROOM[l], c = o.c, N = Math.floor(d * c.sampleRate), b = c.createBuffer(2, N, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const x = b.getChannelData(ch); let lp = 0; const a0 = Math.exp(-2 * Math.PI * hi / c.sampleRate); for (let i = 0; i < N; i++) { const t = i / N, a = a0 + (1 - a0) * t * .6; lp = lp * a + (Math.random() * 2 - 1) * (1 - a); x[i] = lp * Math.pow(1 - t, 3.2) * (i < c.sampleRate * .006 ? 0 : 1); } } o.v.buffer = b; o.wet.gain.value = w * 1.9; }
+  function load(l) { l = K(l); if (buf[l]) return Promise.resolve(buf[l]); return wait[l] = wait[l] || fetch('assets/sfx/' + l + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => { const c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100); return new Promise((y, z) => c.decodeAudioData(a, y, z)); }).then(b => { const x = b.getChannelData(0); let i = 0; while (i < 13230 && Math.abs(x[i]) < .25) i++; b._d = (i < 13230 ? i : 2205) / b.sampleRate - .05; return buf[l] = b; }).catch(() => { delete wait[l]; return null; }); }
+  const ctx = () => { if (!on()) return null; const c = sndCtx(); if (!c) return null; const l = K(look()); if (!bus || ac !== c) { ac = c; bus = graph(c, l, SND.master); } if (room !== l) { room = l; tune(bus, l); } return c; };
+
+  /* o: v 音量 0~1.2，rate 快慢，at 几秒后，pan 左右，wet 多少进房间，gap 同名两声至少隔多久 */
+  /* 量出来不齐的地方：骰子磕地太轻，砸字在城市和末世里太重 */
+  const TRIM = {die: 2.6, tick: 1.2, stardust: {knock: 1.35}, paper: {tone: 1.15, slam: 1.1}, survival: {slam: .6, knock: .85, tick: 2.2, tone: 1.1}, cyber: {slam: .4, low: .8, crack: .8, tick: 1.6, tone: 1.2, knock: 1.4}}, trim = (l, k) => { const b = k.replace(/\d$/, ''); return (TRIM[l] || {})[b] || TRIM[b] || 1; };
+  function put(o, k, p, B, l) { const m = SFXMAP[l][k]; if (!m) return 0; const c = o.c, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + (p.at || 0) + .002, r = p.rate || 1; s.buffer = B; s.playbackRate.value = r; g.gain.value = (p.v == null ? 1 : p.v) * trim(l, k); s.connect(g); let z = g; if (p.pan && c.createStereoPanner) { z = c.createStereoPanner(); z.pan.value = clamp(p.pan, -.8, .8); g.connect(z); } z.connect(o.dry); if (p.wet !== 0) { const w = c.createGain(); w.gain.value = p.wet == null ? 1 : p.wet; z.connect(w); w.connect(o.wet); } s.start(t, m[0] + B._d, m[1]); live++; s.onended = () => { live--; }; return m[1] / r; }
+  const some = (l, k) => { if (SFXMAP[l][k]) return k; const a = Object.keys(SFXMAP[l]).filter(x => x.replace(/\d$/, '') === k); return a[n++ % a.length]; };
+  function play(k, p = {}) { const c = ctx(), l = room; if (!c) return; const now = c.currentTime + (p.at || 0), gap = p.gap == null ? .03 : p.gap; if (last[k] && Math.abs(now - last[k]) < gap || live > 26) return; last[k] = now; const B = buf[l]; if (!B) return void load(l); put(bus, some(l, k), {...p, rate: (p.rate || 1) * (/^(knock|tick|die|low|hop|step)/.test(k) ? .96 + Math.random() * .08 : 1)}, B, l); }
+
+  /* 老接口照旧能用：题里原来怎么叫，现在就换成这套材料来答 */
+  const bell = (f, at, v) => { const o = f < 185 ? 3 : f < 370 ? 4 : f < 740 ? 5 : 6; play('tone' + o, {rate: f / BASE[o], at: at || 0, v: clamp((v == null ? .1 : v) * 7, .08, 1), gap: 0}); };
+  const tock = (f, v) => { const g = clamp((v || .2) * 1.7, .05, 1); f < 130 && v >= .16 ? play('low', {v: g, rate: clamp(Math.pow(f / 85, .3), .8, 1.25)}) : f < 800 ? play('knock', {v: g, rate: clamp(Math.pow(f / 300, .28), .72, 1.35)}) : play('tick', {v: clamp(g * 2.4, .12, 1), rate: clamp(Math.pow(f / 1500, .3), .8, 1.3)}); };
+  function rub(id, v, o) { const L = loops[id]; if (!L && !v) return; const c = ctx(); if (!c) { if (L) L.g.gain.setTargetAtTime(0, L.c.currentTime, .03); return; } const l = room, B = buf[l]; if (!B) return void load(l); v = clamp(v, 0, 1); let q = L; if (!q || q.l !== l || q.c !== c) { if (q) try { q.s.stop(); } catch (_) {} const m = SFXMAP[l].rub, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = B; s.loop = true; s.loopStart = m[0] + B._d; s.loopEnd = m[0] + B._d + m[1] - .01; f.type = 'lowpass'; f.Q.value = .4; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(bus.dry); g.connect(bus.wet); s.start(0, s.loopStart + Math.random() * m[1] * .8); q = loops[id] = {s, f, g, l, c}; } const t = c.currentTime, G = clamp(((o && o.gain) || .18) * 4.4, .15, 1.1); q.g.gain.setTargetAtTime(v ? G * Math.pow(v, .7) : 0, t, v ? .03 : .05); q.f.frequency.setTargetAtTime(900 + 7600 * v, t, .05); q.s.playbackRate.setTargetAtTime(.84 + .34 * v, t, .06); clearTimeout(q.t); q.t = setTimeout(() => { q.g.gain.setTargetAtTime(0, q.c.currentTime, .06); q.t = setTimeout(() => { try { q.s.stop(); } catch (_) {} if (loops[id] === q) delete loops[id]; }, 500); }, v ? 1500 : 60); }
+  const hush = () => { for (const k in loops) rub(k, 0); };
+  /* 立体字、骰子那边的 tone(频率, 多长, 多响) */
+  const tone = (f, d, v) => (d || .28) <= .12 ? tock(f, v || .16) : bell(f, 0, (v || .16) * .8);
+
+  /* 一小段。四套主题走同一条旋律，材料不同；答对往上走，答错停在半路，不嘲笑人 */
+  const CUE = {
+    ok: () => { [[392, 0, .07], [587, .09, .08], [784, .19, .11]].forEach(a => bell(...a)); },
+    ok2: () => { [[392, 0, .06], [523, .12, .08]].forEach(a => bell(...a)); },
+    no: () => { play('knock', {v: .8, rate: .8}); bell(233, .06, .07); bell(220, .2, .05); },
+    lose: () => { play('crack', {v: 1}); play('low', {v: .7, at: .02}); },
+    gain: () => { bell(523, 0, .09); bell(784, .1, .1); bell(1175, .2, .06); },
+    grab: () => play('grab', {v: 1}), shake: () => play('shake', {v: .9, gap: .5}),
+    slam: () => play('slam', {v: 1, gap: .1}),
+    hit: () => { play('low', {v: .8}); play('knock', {v: .7}); },
+    crit: () => { play('slam', {v: .9}); [523, 659, 784, 1046, 1318].forEach((f, i) => bell(f, .08 + i * .075, .1)); },
+    pass: () => { play('slam', {v: .8}); [[392, .05, .08], [523, .16, .09], [659, .27, .09], [784, .4, .12]].forEach(a => bell(...a)); },
+    fail: () => { play('low', {v: .9}); [[294, .08, .09], [277, .3, .08], [220, .56, .1]].forEach(a => bell(...a)); },
+    win: () => { play('slam', {v: .7}); [[262, 0, .1], [392, .12, .1], [523, .26, .1], [659, .42, .1], [784, .6, .12], [1046, .84, .09]].forEach(a => bell(...a)); },
+    end: () => { [[262, 0, .1], [233, .5, .09], [196, 1.05, .11]].forEach(a => bell(...a)); },
+    full: i => { [[523, 0, .1], [659 + (i || 0) * 125, .09, .11]].forEach(a => bell(...a)); play('knock', {v: .5}); }
+  };
+  const cue = (k, a) => CUE[k] && CUE[k](a);
+  /* 检查用：把一段声音算出来，量它多响、会不会爆 */
+  async function measure(f, l, sec = 3) { l = K(l || look()); const B = await load(l), c = new OfflineAudioContext(2, 44100 * sec, 44100), b0 = bus, a0 = ac, r0 = room, s0 = sndCtx, k0 = {...last}; bus = graph(c, l, c.destination); ac = c; room = l; const lk = ph().dataset.look; for (const k in last) delete last[k]; sndCtx = () => c; const dl = ph().dataset.look; ph().dataset.look = l; try { f(); } finally { sndCtx = s0; ph().dataset.look = dl; bus = b0; ac = a0; room = r0; Object.assign(last, k0); } const R = await c.startRendering(), x = R.getChannelData(0); let pk = 0, mx = 0, e = 0; const w = 2646; for (let i = 0; i < x.length; i++) { const v = x[i] * x[i]; e += v; if (i >= w) e -= x[i - w] * x[i - w]; if (e > mx) mx = e; pk = Math.max(pk, Math.abs(x[i])); } return {pk: +pk.toFixed(3), rms: +(10 * Math.log10(mx / w + 1e-12)).toFixed(1), x}; }
+
+  /* 接上 */
+  Object.assign(JN.a, {on: () => ctx(), rub, tock, bell, hush}); const _al = ambience; ambience = function () { load(look()); return _al.apply(this, arguments); };
+  addEventListener('pointerdown', () => { if (!on()) return; sndCtx(); load(look()); }, true);
+  const _set = sndSet; sndSet = function (k, v) { const r = _set.apply(this, arguments); if (k === 'music' && !v) hush(); return r; };
+  return {play, bell, tock, rub, hush, tone, cue, CUE, load, on, measure, get ready() { return !!buf[K(look())]; }};
+})();
+window.SFX = SFX;
+
+/* 每条路线一份。发布者填的就是这张表：三个数、阿蓬三句话、线索、支线（几段字 + 一道题）、尾声、归零以后撞回几颗心。
+   结局没掷过的那一版在 ends.js。
+   after = 第几站之后，那一段的最后一个句号变成骰子。没填的路线用 '*'。 */
+const RUNS = {
+  '*': {need: 11, mid: 16, end: 22, after: 3, say: '掷到 11，我给你看样东西。', clue: '', ask: '那边好像有东西，要不要看看？', miss: '阿蓬绕了一圈回来，什么也没找着。', name: '', side: '', q: null, gift: '', win: '', lose: ''}
+};
+Object.defineProperty(RUNS, 'LEAD', {value: '跟我摇骰子\n决定你的点数', writable: true});
+
+/* 结局的另一版：RUNS[路线].bad = {结局名: 没掷过时的文字}，一行一段。样例主题的那两段写在 mock.js 里。 */
+
+/* 样子集：一个虚构的短故事，把定下来的每一种样子排成一局。只有数据，没有一行专门的代码，和发布者填的是同一张表。
+   八站八种题：选图、选字、排序、连线、分类、选择（原来那版）、选择（句号）、剧情选择。文字是示例。 */
+(() => {
+  const id = '9900001', im = n => 'assets/sample/' + n + '.jpg', T = text => ({k: 'text', text}), N = i => ({k: 'node', id: id + i});
+  const Q = [
+    ['没有签的那一件', {k: 'image', q: '有两只圆盘，还在自己转。是哪一件？', im: ['assets/sample/clock.jpg', im('radio'), im('tape-a'), im('postcard')], a: 2, ok: '带子走到头，又自己倒了回去。\n里面有人说了一句：「喂，听得见吗？」', no: '它没有圆盘。', h: ['会转的，不会只有一个表盘。', '两只圆盘下面，有一排红灯。']}],
+    ['洇开的两个字', {k: 'spell', q: '捡到的地方：□□，末班船，靠窗的座位。', ans: '渡口', pool: ['渡', '口', '山', '上', '桥', '头', '车', '站'], ok: '渡口。末班船停了十一年，那儿早就没有船了。', no: '船从哪儿开？', h: ['船停靠的地方。', '「渡」字开头。']}],
+    ['断成四截的带子', {k: 'order', q: '四截声音，先后是什么？', o: ['姑娘坐下来，按了录音', '船笛响了，她跑下船去', '座位空了，带子还在转', '有人捡起它，送到这儿'], w: '末班船', ok: '她下船太急，把它忘在了座位上。', no: '有一处接不上，再听一遍。', h: ['先有人录，才会有人忘。', '她跑下去以后，座位才空。']}],
+    ['登记簿上的四个人', {k: 'match', q: '他们各丢了什么？', o: [['屋里太安静了', '收音机'], ['夜里看不成书', '台灯'], ['信写好了，寄不出去', '邮票'], ['那句话只录过一遍', '录音带']], x: [], ok: '最后一个就是她。簿子上记着名字：阿禾。', no: '再看看他少了什么。', h: ['少了它，才会有那句话。', '夜里看书要用灯。']}],
+    ['阁楼的箱子', {k: 'sorting', q: '哪些还找得到主人？', b: ['找得到', '找不到'], o: [['写着名字的课本', 0], ['磨花了的硬币', 1], ['绣着地址的手帕', 0], ['单只的旧手套', 1]], ok: '手帕上绣的是阿禾的地址：河对岸，十七号。', no: '有一件放错了边。', h: ['看看上面有没有字。', '硬币和手套上什么也没写。']}],
+    ['十一年', {k: 'choice', q: '她就住在对岸，为什么一直没来拿？', o: [['她早就忘了这件事', 0, ''], ['她找不到这间屋子', 0, ''], ['她以为带子没送到', 1, ''], ['她已经不住那儿了', 0, '']], ok: '那天她早来了一个钟头。后来再也没有人告诉她，带子到了。', no: '对岸的灯还亮着。', h: ['她来问过一次，那天带子还没到。', '没有人告诉过她后来的事。']}],
+    ['隔着一条河', {k: 'choice-dot', q: '哪一样，只有她认得？', o: [['带子里的那句话', 1, ''], ['阿蓬的尾巴', 0, ''], ['窗边的灯', 0, ''], ['登记簿', 0, '']], ok: '「喂，听得见吗？」\n十一年前她自己的声音，从窗口飘了出去。', no: '这个谁都认得。', h: ['她只录过一遍。', '是听的，不是看的。']}],
+    ['天亮以前', {k: 'story', q: '', ok: '', no: '', h: ['两句都可以写。'], a: 'go', s: {
+      go: {t: '还有十分钟', b: '搬东西的车就要到了。录音机还放在窗台上，你打算怎么办？', e: 0, o: [['把门留着，等她自己来拿', 'e1'], ['抱上录音机，给她送过河去', 'e2']]},
+      e1: {t: '结局 · 她自己来拿', b: '你没有锁门。阿蓬趴在门槛上，替你听着脚步声。', e: 1, o: []}, e2: {t: '结局 · 你送过了河', b: '桥要绕三公里。你抱着录音机，阿蓬叼着电线。', e: 1, o: []}}}]
+  ];
+  const TELL = ['架子上的东西都挂着签。\n只有最里头那一件，没有。', '登记簿上有它。\n捡到的地方那一栏，有两个字叫水洇开了。', '你插上电，声音清楚了一点。\n带子断过，接的时候乱了。', '来问过的人，簿子上都记着他们说的话，\n却没写丢的是什么。', '阁楼上有一只箱子，装着剩下的东西。\n她的地址应该就在里面。', '十七号的窗户，正对着这间屋子。\n那边亮着一盏灯。', '对岸那盏灯灭了一下，又亮了。\n她看见这边了。', '天快亮了。'];
+  const nodes = {}; Q.forEach(([name, q], i) => { nodes[id + (i + 1)] = {num: i + 1, name, addr: '白塔渡口', desc: '', kit: q.k === 'story' ? {type: 'branch', title: name, start: '', steps: {}} : {type: 'qa', title: q.q, lead: '', audio: '', options: []}, story: TELL[i], chapter: id + '1' + (i < 3 ? 1 : i < 6 ? 2 : 3), hints: q.h.map((text, j) => ({lv: j + 1, type: 'TEXT', text})), pass: '', fail: '', cool: 2, _jn: {...q, n: name}}; });
+  const end = (n, name, text) => ({id: id + n, name: '结局 · ' + name, desc: '', end: true, img: '', blocks: text.map(T)});
+  GAMES.push({id, name: '最后一件失物', subtitle: '失物招领处今晚关门，还剩一盘没人领的带子', desc: '失物招领处的最后一夜。架子空了，只剩一台没有签的录音机，还在自己转。', city: '白塔渡口', addr: '白塔渡口', mins: 8, km: 0.6, pals: {paper: 'yellow'}, look: {style: 'STARDUST', palette: 'default', font: 'hand', tone: 'WARM'}, card: im('counter'), cover: im('counter'), bgm: '', nodes, chapters: [
+    {id: id + 11, name: '最后一夜', desc: '架子上的东西，要在天亮以前送完。', end: false, img: im('counter'), blocks: [T('今晚是失物招领处的最后一夜。\n明早八点，搬东西的车就到。'), T('你只要做一件事：天亮以前，把架子上的东西送走。\n阿蓬说它也能帮忙。它挑了最轻的那把伞。'), N(1), T('是个姑娘的声音，后面全是沙沙声。\n阿蓬把耳朵贴上去，一动不动。'), N(2), T('你把录音机拎到柜台中间。\n它比看上去沉，底下还粘着一点干了的水草。'), N(3), T('架子顶上轻轻响了一声，有张纸条飘下来，落在阿蓬头上。')]},
+    {id: id + 12, name: '簿子上的名字', desc: '她来问过一次。', end: false, img: im('postcard'), blocks: [T('登记簿里夹着一张明信片，寄给「失物招领处」。\n「我丢了一盘带子。不急，等我回来拿。」'), T('没有名字，也没有地址，只有一枚盖花了的邮戳。\n可是来过的人，簿子上都有。'), N(4), T('阿禾。她来的那天，带子还没送到。\n去阁楼的楼梯很长，阿蓬走两级，歇一级。'), N(5), T('河对岸，十七号。\n你走到窗边，把窗帘拉开了。'), N(6)]},
+    {id: id + 13, name: '对岸的灯', desc: '两盏灯，隔着一条河。', end: false, img: im('radio'), blocks: [T('你把录音机抱到窗台上，喇叭朝着河。\n阿蓬跟着跳上来，一屁股坐在了电灯开关上。'), T('屋里黑了一下，又亮了。\n你们俩谁也没说话，一起看着对岸。'), N(7), T('过了很久，对岸传来一声：「听得见。」\n阿蓬的尾巴一下子竖了起来。'), N(8)]},
+    end(14, '她自己来拿', ['七点五十，有人推门进来，头发还是湿的。\n她看了一眼录音机，先蹲下去，摸了摸阿蓬。', '登记簿的最后一行，是她自己签的名。']),
+    end(15, '你送过了河', ['十七号的门没关，灯下摆着一只空盒子，大小刚刚好。\n她说：「放这儿吧。我每天都把它擦一遍。」', '回去的路上，阿蓬走得很慢，一直在听。'])
+  ]});
+  EXTRA[id] = {year: 1987, guide: 'cat', char: {n: '阿蓬', d: '', av: '蓬', open: '今晚我也值班。', persona: '', sugs: [], fb: ['嗯。']}}; THEME_REWARD[id] = {take: '收下最后一张签', mark: '失物'};
+  LEGS.R[id] = {carry: 'note', stops: [['radio', 'knob', 'turn'], ['sign', 'brush', 'code'], ['radio', 'crank', 'strike'], ['mailbox', 'stamp', 'toss'], ['crate', 'rope', 'hop'], ['clock', 'hand', 'strike'], ['radio', 'bulb', 'code'], ['gate', 'key', 'turn']].map(([o, part, play]) => ({o, part, play}))};
+  RUNS[id] = {need: 11, mid: 16, end: 22, after: 3, p: 1, tired: 5, say: '掷到 11，我给你看样东西。', clue: '录音机底下压着半张船票，日期是十一年前的今天。',
+    ask: '砸到我了！要不要看看写的什么？', miss: '阿蓬把纸条顶在头上走了两步，一阵风从门缝里进来，纸条飘进了柜子底下。',
+    name: '纸条上的规矩', side: '纸条是上一任看店的人留的，写给接班的人：\n「有三样东西，不用等人来领，你自己留着。」',
+    q: {k: 'story', x: '【开头】\n前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。\n- 在墨点旁边写上「阿蓬」 → 写上名字\n- 蹲下来，问它想不想留下 → 问一句\n\n【写上名字】\n它把纸条看了三遍，然后坐得端端正正。\n\n【问一句】\n它没有回答，只把尾巴搭在了你的鞋上。'},
+    gift: '你在登记簿上添了一行：阿蓬，已领走。',
+    win: '后来那间屋子改成了早餐铺。窗台上留着一台录音机，每天七点五十，有人在里面说一句：「听得见。」', lose: '',
+    bad: {'她自己来拿': '八点，车来了，她还没到。\n你把录音机放在门口的台阶上，底下压着登记簿，翻在她那一页。\n车开出去很远，阿蓬还趴在后窗上看。', '你送过了河': '走到桥上，天就亮了。十七号的灯灭了，门上挂着锁。\n你把录音机放在门口，补上了那张一直没写的签：\n「阿禾的。不急，等你回来拿。」'}};
+})();
+
+/* 骰子的颜色跟着主题里选的那一种走：b 骰子，n 数字，e 棱。默认的星尘是白骰子白数字，靠刻痕看清。
+   掷过了数字变绿，没过变红；骰子本身就是红的、绿的，就翻成白的再变，免得看不出来。 */
+const DSKIN = (() => {
+  const T = {
+    stardust: {default: ['#e6e9ef', '#ffffff', '#ffffff'], blue: ['#1f6a5a', '#e6fff6', '#9fe3cf'], red: ['#b3322b', '#ffeadf', '#ffb9a4'], yellow: ['#e2ad35', '#2b1d05', '#fff0bf'], white: ['#1b1c21', '#ffffff', '#8a8f9c'], xmas: ['#a81f2b', '#ffe3a1', '#ffd27a']},
+    paper: {white: ['#26231f', '#f4ecdb', '#a59a86'], red: ['#b23a2a', '#fff1dc', '#ffc7ae'], yellow: ['#f6ebcf', '#5a2c16', '#a9824f'], blue: ['#27405f', '#f3e7cd', '#a9bcd2'], default: ['#17130f', '#e4b850', '#b98f35']},
+    survival: {yellow: ['#c98f45', '#23170a', '#ffe0ad'], blue: ['#27475f', '#eef8ff', '#9cc3dc'], default: ['#373c43', '#ffd54a', '#98a1ab'], red: ['#9a4a28', '#ffe6c9', '#e9a37b'], white: ['#a3a9ac', '#14181a', '#e8ecee']},
+    cyber: {white: ['#f4f5f8', '#e6256b', '#ff8fb8'], blue: ['#16263c', '#86d8ff', '#4aa8e0'], red: ['#331628', '#ff9dba', '#ff5f8f'], yellow: ['#35200f', '#ffbe57', '#ff8a3c'], default: ['#12151d', '#ff7bcb', '#5fe3ff']}
+  }, OK = '#22b455', NO = '#ff3b30';
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), lum = c => { const q = rgb(c).map(v => { v /= 255; return v <= .04 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * q[0] + .7152 * q[1] + .0722 * q[2]; }, con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }, mx = (a, b, t) => '#' + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  const now = () => { const f = T[S && S.fam] || T.stardust; return f[S && S.pal] || f.default || Object.values(f)[0]; };
+  /* 掷完以后：数字换颜色，底子看不清就翻白 */
+  const res = (k, ok) => { const c = ok ? OK : NO, hue = q => { const [r, g, b] = rgb(q), m = Math.max(r, g, b), n = Math.min(r, g, b); return m - n > 40 ? (r === m ? 'r' : g === m ? 'g' : 'b') : ''; }, b = con(k[0], c) < 2.6 && lum(k[0]) < .7 || hue(k[0]) === (ok ? 'g' : 'r') ? '#f3f1ed' : k[0]; return [b, lum(b) > .4 ? (ok ? '#12883b' : '#e0251b') : c, mx(b, c, .55)]; };
+  /* 故事里那颗小骰子用同一套，写成变量 */
+  const vars = () => { const p = ph(); if (!p || !S) return; const set = (s, k) => { p.style.setProperty('--d' + s + '1', k[0]); p.style.setProperty('--d' + s + '2', mx(k[0], lum(k[0]) > .55 ? '#8891a3' : '#ffffff', lum(k[0]) > .55 ? .18 : .16)); p.style.setProperty('--d' + s + 'n', k[1]); p.style.setProperty('--d' + s + 'e', lum(k[0]) > .55 && lum(k[2]) > .55 ? '#8d95a6' : k[2]); }; const k = now(); set('', k); set('y', res(k, 1)); set('x', res(k, 0)); };
+  /* 二十个面画在一张贴图上。数字和骰子一个颜色时，靠左上暗、右下亮的刻痕把它压出来 */
+  function tex(cv, k, X3) { const w = 1024, x = cv.getContext('2d'); cv.width = cv.height = w; x.fillStyle = k[0]; x.fillRect(0, 0, w, w); x.textAlign = 'center'; x.textBaseline = 'middle'; const soft = con(k[0], k[1]) < 2.2, dark = mx(k[0], '#1b2233', .62);
+    for (let i = 0; i < 20; i++) { const cx = (i % 5 + .5) * w / 5, cy = (Math.floor(i / 5) + .5) * w / 4, t = String(i + 1); x.save(); x.translate(cx, cy + 6); x.scale(.8, 1); x.font = '800 ' + (i > 8 ? 92 : 108) + 'px -apple-system,"PingFang SC",sans-serif'; const put = (dx, dy) => { x.fillText(t, dx, dy); if (i === 5 || i === 8) x.fillRect(-26 + dx, 46 + dy, 52, 9); };
+      if (soft) { x.lineJoin = 'round'; x.strokeStyle = dark; x.lineWidth = 7; x.globalAlpha = .55; x.strokeText(t, 0, 0); x.globalAlpha = 1; x.shadowColor = dark; x.shadowBlur = 7; x.shadowOffsetX = 5; x.shadowOffsetY = 6; x.fillStyle = dark; put(1.5, 2); x.shadowColor = 'transparent'; x.fillStyle = '#fff'; put(0, 0); } else { x.fillStyle = k[1]; put(0, 0); } x.restore(); } }
+  /* 给场里那颗骰子换上。返回一个能再换一次的把手 */
+  function wear(X) { const t = X.toy; if (!t || !t.ico) return null; const T3 = X.T3, m = t.m, cv = document.createElement('canvas'), k = now(), ln = m.children.find(c => c.isLineSegments); tex(cv, k); const mp = new T3.CanvasTexture(cv); mp.anisotropy = 4; if ('encoding' in mp && m.material.map) mp.encoding = m.material.map.encoding; if ('colorSpace' in mp && m.material.map) mp.colorSpace = m.material.map.colorSpace; const glow = lum(k[0]) < .06; m.material = new T3.MeshLambertMaterial({map: mp, emissive: new T3.Color('#ffffff'), emissiveMap: mp, emissiveIntensity: glow ? .55 : .12}); const dim = q => m.material.color.setScalar(lum(q[0]) > .2 ? .6 : .85); dim(k); const edge = (q, a) => { if (ln) { ln.material.color.set(q); ln.material.opacity = a; } }, light = q => lum(q[0]) > .55; edge(light(k) ? mx(k[0], '#4a5468', .55) : k[2], light(k) ? .8 : .7);
+    return {k, done(ok) { const r = res(k, ok); tex(cv, r); dim(r); mp.needsUpdate = true; m.material.emissiveIntensity = Math.max(.3, m.material.emissiveIntensity); edge(r[2], .9); }, free() { mp.dispose(); m.material.dispose(); }}; }
+  /* 立体那颗怎么画、里面是什么光。kind：0 一团星尘，1 灯笼纸，2 余烬，3 灯管；颜色仍从上面那张表来 */
+  const LOOK = {stardust: [0, '#cfe0ff'], paper: [1, '#ffb45c'], survival: [2, '#ff7a2a'], cyber: [3, '#7fe6ff']}, GOLD = '#ffc233', GREEN = {0: '#3dff86', 1: '#6fe07a', 2: '#4dff8a', 3: '#35ff9a'}, REDS = {0: '#ff4a3d', 1: '#ff5238', 2: '#ff3a22', 3: '#ff3b52'};
+  /* 幸运：前四颗是没反光的铜，一颗比一颗暖、亮；第五颗才是金。每套自己的金：星芒、烫金、熔金、金线路 */
+  const LUCK = [['#b98a7c', '#d28d6c', '#ea9358', '#ff9c4a', '#ffd257'], ['#b0826a', '#c9835a', '#e0854a', '#f58c42', '#f0bd4a'], ['#b27f6c', '#cf7f58', '#ea8044', '#ff8636', '#ffbe32'], ['#b88492', '#d8867e', '#f28a66', '#ff9552', '#ffc926']], LGLOW = ['#ffd766', '#ffc64a', '#ffb325', '#ffcb2e'];
+  const look = () => { const k = now(), [kind, g] = LOOK[S && S.fam] || LOOK.stardust, pale = lum(k[0]) > .5, wht = pale && lum(k[1]) > .6; let ink = k[1]; for (let i = 0; i < 12 && !wht && con(mx(k[0], '#000000', .3), ink) < 3.8; i++) ink = mx(ink, pale || lum(k[0]) > .25 && lum(ink) < lum(k[0]) ? '#000000' : '#ffffff', .12);   // 没亮的时候，数字对那一面至少 3:1
+    return {kind, dk: wht ? .555 : .8, base: k[0], ink, edge: k[2], glow: g, ok: GREEN[kind], no: REDS[kind], crit: GOLD, luck: LUCK[kind], gold: LUCK[kind][4], lglow: LGLOW[kind]}; };
+  const _fn = finale; finale = function () { vars(); return _fn.apply(this, arguments); };
+  const _oc = openChapter; openChapter = function () { vars(); return _oc.apply(this, arguments); };
+  /* 宠物模式路上那颗也一样 */
+  const g = (PLAY3.GAMES || []).find(q => q.k === 'd20'); if (g) { const run = g.run; g.run = function (X) { const sp = X.spawn; X.spawn = (...a) => { const r = sp.apply(X, a); if (a[1] === 20) wear(X); return r; }; return run.apply(this, arguments); }; }
+  return {T, OK, NO, now, look, res, wear, vars};
+})();
+
+/* 骰子这一颗：长什么样、怎么被拎起来、怎么滚、停下以后怎么亮。【骰子组】
+   DIE.make(X, {D, hidden, luck}) → 玩家那颗的把手；DIE.rest(X, {n, d, x, scale}) → 放在地上的一颗（阿蓬的）。dice.js 和 win.js 只通过口子用它，不碰里面。
+   口子：pos r home show spin carry throw(v, n, onBeat) glow(true/false/null/'crit'/'luck') luck(0~5, {ms, burn}) turn(0~5, {ms}) face(字, {ms}) heat(0~1) at() reset step free */
+const DIE = (() => {
+  /* ---------- 滚动：先在后台把这一把算完，再照着放 ----------
+     正二十面体刚体，固定步长 1/240 秒，十二个角逐个碰地、碰边。坐标以站的地方为原点：x 向右，y 向上，z 朝着自己（越小越远）。
+     终点数不参与计算：二十面体转一个对称角度外形完全一样，所以算完以后换一套等价的编号，朝玩家那一面就是 n —— 全程没有任何一下硬扭。 */
+  const PHI = (1 + Math.sqrt(5)) / 2, HZ = 240, REC = 2;
+  const VX = (() => { const o = [], L = Math.hypot(1, PHI); for (const a of [1, -1]) for (const b of [PHI, -PHI]) { o.push([0, a / L, b / L], [a / L, b / L, 0], [b / L, 0, a / L]); } return o; })();
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const CAP = 0, FC = (() => { const E = 2 / Math.hypot(1, PHI) + 1e-6, near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < E, o = []; for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) if (near(VX[i], VX[j])) for (let k = j + 1; k < 12; k++) if (near(VX[i], VX[k]) && near(VX[j], VX[k])) { const m = [0, 1, 2].map(q => (VX[i][q] + VX[j][q] + VX[k][q]) / 3), n = nrm(m); let v = [i, j, k]; if (dot(crs([0, 1, 2].map(q => VX[j][q] - VX[i][q]), [0, 1, 2].map(q => VX[k][q] - VX[i][q])), n) < 0) v = [i, k, j]; o.push({v, n, num: 0}); } /* 1～5 围着同一个角排开，像一朵五瓣花（幸运一颗一颗点亮它）；对面两两相加还是 21 */
+    const ax = nrm(VX[CAP]), e1 = nrm(crs(ax, [.3, .5, .8])), e2 = crs(ax, e1), opp = a => o.find(q => dot(q.n, a.n) < -.99); o.filter(f => f.v.includes(CAP)).sort((a, b) => Math.atan2(dot(b.n, e2), dot(b.n, e1)) - Math.atan2(dot(a.n, e2), dot(a.n, e1))).forEach((f, i) => { f.num = i + 1; opp(f).num = 20 - i; }); let lo = 6; o.forEach(a => { if (a.num) return; a.num = lo % 2 ? lo : 21 - lo; opp(a).num = 21 - a.num; lo++; }); return o; })();
+  const INR = dot(VX[FC[0].v[0]], FC[0].n), NUMF = []; FC.forEach(f => { NUMF[f.num] = f; f.up = nrm([0, 1, 2].map(q => VX[f.v[0]][q] - f.n[q] * INR)); });
+  const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]], qi = q => [-q[0], -q[1], -q[2], q[3]], qn = q => { const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
+  const qv = (q, v) => { const [x, y, z, w] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx]; };
+  const qa = (ax, a) => { const s = Math.sin(a / 2); return [ax[0] * s, ax[1] * s, ax[2] * s, Math.cos(a / 2)]; };
+  const qb = (r, u, n) => { const m00 = r[0], m10 = r[1], m20 = r[2], m01 = u[0], m11 = u[1], m21 = u[2], m02 = n[0], m12 = n[1], m22 = n[2], t = m00 + m11 + m22; let s; if (t > 0) { s = Math.sqrt(t + 1) * 2; return [(m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s, s / 4]; } if (m00 > m11 && m00 > m22) { s = Math.sqrt(1 + m00 - m11 - m22) * 2; return [s / 4, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s]; } if (m11 > m22) { s = Math.sqrt(1 + m11 - m00 - m22) * 2; return [(m01 + m10) / s, s / 4, (m12 + m21) / s, (m02 - m20) / s]; } s = Math.sqrt(1 + m22 - m00 - m11) * 2; return [(m02 + m20) / s, (m12 + m21) / s, s / 4, (m10 - m01) / s]; };
+  const ang = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
+  const frm = f => qb(crs(f.up, f.n), f.up, f.n);                                   // 某一面自己的坐标架
+  /* 平放在地上时，正对着玩家的不是朝天那一面，是侧面一圈里法线离地 19.47 度的那几面：从人的高度看过去几乎是正脸，数字最大、最清楚。算点数就算这一面，亮的也是这一面 */
+  const TILT = Math.asin(1 / 3), READ = .36, turnTo = (u, v) => { const c = crs(u, v), s = Math.hypot(...c), d = dot(u, v); return s < 1e-9 ? (d > 0 ? [0, 0, 0, 1] : qa([1, 0, 0], Math.PI)) : qa(nrm(c), Math.atan2(s, d)); };
+  /* 平放、第 num 面朝着玩家时的朝向；az = 玩家在骰子的哪个方向；side 决定数字往哪边歪那二十来度 */
+  const pose = (num, az, side) => { const f = NUMF[num]; let best = null, bs = -9; FC.forEach(d => { if (Math.abs(dot(d.n, f.n) + 1 / 3) > .02) return; const q = turnTo(d.n, [0, -1, 0]), n = qv(q, f.n), Q = qm(qa([0, 1, 0], az - Math.atan2(n[0], n[2])), q), u = qv(Q, f.up), s = u[1] + (side || 1) * .1 * (u[0] * Math.cos(az) - u[2] * Math.sin(az)); if (s > bs) { bs = s; best = Q; } }); return qn(best); };
+  /* 现在这个朝向，几号面正对着看的人；second 是第二接近的 */
+  /* 平放着、那朵花朝人：az 是人在哪边。五种转法里挑 1 在最上头的那种 */
+  const capPose = az => { let best = null, bs = -9; for (const d of FC) { if (Math.abs(dot(d.n, nrm(VX[CAP])) + .188) > .02) continue; const q = turnTo(d.n, [0, -1, 0]), v = qv(q, VX[CAP]), Q = qm(qa([0, 1, 0], az - Math.atan2(v[0], v[2])), q), u = qv(Q, NUMF[1].n), sc = u[1] - .02 * (u[0] * Math.cos(az) - u[2] * Math.sin(az)); if (sc > bs) { bs = sc; best = Q; } } return qn(best); };
+  { const q = capPose(0); for (let i = 1; i < 6; i++) { const f = NUMF[i]; f.up = f.v.map(z => nrm([0, 1, 2].map(j => VX[z][j] - f.n[j] * INR))).sort((a, b) => qv(q, b)[1] - qv(q, a)[1])[0]; } }
+  const facing = (q, eye) => { const e = qv(qi(q), eye); let a = -9, b = -9, ia = 0, ib = 0; for (const f of FC) { const d = dot(f.n, e); if (d > a) { b = a; ib = ia; a = d; ia = f.num; } else if (d > b) { b = d; ib = f.num; } } return [ia, ib, a, b]; };
+  const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+  /* o: {p,v,q,w,R,g,e 弹性,mu 摩擦,walls:[[nx,nz,d]] 能活动的一侧是 n·p >= d, seed} → {n 帧数, P, Q, hit:[[时刻,力,哪面]], q 最后朝向, p} */
+  const BUF = {P: new Float32Array(3 * 900), Q: new Float32Array(4 * 900)}, VW = new Float64Array(36), ACT = new Int8Array(12);
+  function sim(o) {
+    const R = o.R, g = o.g, I = .2894 * R * R, h = 1 / HZ, rnd = rng(o.seed), P = BUF.P, Q = BUF.Q, hit = [], N = Math.floor(HZ * (o.max || 3)); let [px, py, pz] = o.p, [vx, vy, vz] = o.v, [wx, wy, wz] = o.w, [qx, qy, qz, qw] = o.q, k = 0, calm = 0, air = 1, last = -9, wall = 0;
+    const PL = [[0, 1, 0, 0, 0]].concat(o.walls.map(w => [w[0], 0, w[1], w[2], 1])), on = PL.map(p => !p[4] || p[0] * px + p[2] * pz >= p[3] + R);
+    for (let s = 0; s <= N; s++) {
+      if (s % REC === 0) { P[k * 3] = px; P[k * 3 + 1] = py; P[k * 3 + 2] = pz; Q[k * 4] = qx; Q[k * 4 + 1] = qy; Q[k * 4 + 2] = qz; Q[k * 4 + 3] = qw; k++; }
+      vy -= g * h; px += vx * h; py += vy * h; pz += vz * h;
+      { const a = h / 2, dx = (wx * qw + wy * qz - wz * qy) * a, dy = (wy * qw + wz * qx - wx * qz) * a, dz = (wz * qw + wx * qy - wy * qx) * a, dw = (-wx * qx - wy * qy - wz * qz) * a; qx += dx; qy += dy; qz += dz; qw += dw; const l = 1 / Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw); qx *= l; qy *= l; qz *= l; qw *= l; }
+      let made = 0, touch = 0, flat = 0;
+      for (let c = 0; c < PL.length; c++) { const L = PL[c], nx = L[0], ny = L[1], nz = L[2], gap = nx * px + ny * py + nz * pz - L[3]; if (!on[c]) { if (gap >= R) on[c] = true; continue; } if (gap > R) continue; if (!made) { made = 1; for (let i = 0; i < 12; i++) { const a = VX[i][0] * R, b = VX[i][1] * R, d = VX[i][2] * R, tx = 2 * (qy * d - qz * b), ty = 2 * (qz * a - qx * d), tz = 2 * (qx * b - qy * a); VW[i * 3] = a + qw * tx + qy * tz - qz * ty; VW[i * 3 + 1] = b + qw * ty + qz * tx - qx * tz; VW[i * 3 + 2] = d + qw * tz + qx * ty - qy * tx; } }
+        let pen = 0, big = 0, na = 0; for (let i = 0; i < 12; i++) { const dp = gap + nx * VW[i * 3] + ny * VW[i * 3 + 1] + nz * VW[i * 3 + 2]; if (dp < .03) { if (!c) flat++; if (dp <= .004) { ACT[na++] = i; if (!c) touch++; if (dp < pen) pen = dp; } } } if (!na) continue; for (let it = 0; it < (na > 1 ? 5 : 1); it++) for (let ii = 0; ii < na; ii++) { const i = ACT[ii], rx = VW[i * 3], ry = VW[i * 3 + 1], rz = VW[i * 3 + 2]; const ux = vx + wy * rz - wz * ry, uy = vy + wz * rx - wx * rz, uz = vz + wx * ry - wy * rx, un = ux * nx + uy * ny + uz * nz; if (un >= 0) continue; const cx = ry * nz - rz * ny, cy = rz * nx - rx * nz, cz = rx * ny - ry * nx, kn = 1 + (cx * cx + cy * cy + cz * cz) / I, rest = un < -2.2 && !it && s > 20 ? (c ? .5 : o.e * (1 - .35 * Math.min(1, -un / 40)) * (.88 + .24 * rnd())) : 0, J = -(1 + rest) * un / kn; if (J > big) big = J;
+          vx += nx * J; vy += ny * J; vz += nz * J; wx += cx * J / I; wy += cy * J / I; wz += cz * J / I;
+          const sx = vx + wy * rz - wz * ry, sy = vy + wz * rx - wx * rz, sz = vz + wx * ry - wy * rx, sn = sx * nx + sy * ny + sz * nz, tx = sx - sn * nx, ty = sy - sn * ny, tz = sz - sn * nz, sl = Math.sqrt(tx * tx + ty * ty + tz * tz); if (sl > 1e-5) { const ax = tx / sl, ay = ty / sl, az = tz / sl, ex = ry * az - rz * ay, ey = rz * ax - rx * az, ez = rx * ay - ry * ax, F = -Math.min(o.mu * J, sl / (1 + (ex * ex + ey * ey + ez * ez) / I)); vx += ax * F; vy += ay * F; vz += az * F; wx += ex * F / I; wy += ey * F / I; wz += ez * F / I; } }
+        if (pen < -.004) { const f = -(pen + .003) * .5; px += nx * f; py += ny * f; pz += nz * f; }
+        if (big > 1.6 && s - last > 7) { if (big > 5 && s > 20) { const j = Math.min(3.2, .5 + big * .11); wx = wx * (.86 + .28 * rnd()) + (rnd() - .5) * j; wy = wy * (.8 + .4 * rnd()) + (rnd() - .5) * j; wz = wz * (.86 + .28 * rnd()) + (rnd() - .5) * j; vx += (rnd() - .5) * j * .4; vz += (rnd() - .5) * j * .4; } hit.push([s * h, big, c]); last = s; } }
+      const sp = vx * vx + vy * vy + vz * vz + (wx * wx + wy * wy + wz * wz) * I; if (touch) { const d = 1 - (o.roll + (flat >= 3 && sp < 14 ? 16 : 0)) * h; wx *= d; wy *= d; wz *= d; vx *= 1 - .4 * h; vz *= 1 - .4 * h; } if (flat >= 3 && sp < .3) { if (++calm > 14) break; } else calm = 0;
+    }
+    return {n: k, hit, p: [px, py, pz], q: [qx, qy, qz, qw], calm: calm > 14, t: (k - 1) * REC / HZ};
+  }
+
+  /* 挑一把：起手（位置、速度、转速）全由玩家那一下决定，落地以前每一种都一样；不一样的只有地面那点不平。
+     从里面挑一把停得住、停得正、收得漂亮的。cam: {f, hz, eye}，zone: {l, r, near, far}（离人多远，单位和世界一致） */
+  const PLAN = {g: 50, e: .74, mu: .28, roll: .25};
+  function launch(v, p, R, r, mid) {   // v 是手指速度（像素/毫秒），没有就是点了一下按钮；力气决定抛多高、转多快、滚多久
+    const tap = !v || Math.hypot(v[0], v[1]) < .12, pw = tap ? .34 + r() * .22 : clamp(Math.hypot(v[0], v[1]) / 2.6, .08, 1), sx = tap ? (r() - .5) * 1.1 : v[0], fwd = tap ? pw : clamp(-v[1] / 2.6, 0, 1) * .8 + pw * .2, fw = clamp((mid || 20) + p[2], -4, 7) * .55 + 5 * fwd, vx = clamp(sx * 6.5, -13, 13) - (tap ? p[0] * .5 : 0), up = (p[1] > R * 2 ? 6 : 13) + 9 * pw - Math.max(0, p[1] - R * 3) * .8, k = 1.1 + 1.5 * pw + .8 * (r() - .5);
+    return {power: pw, v: [vx, up, -fw], w: [-fw / R * k - (r() - .3) * 8 * pw, (r() - .5) * 9, -vx / R * k - (r() - .5) * 10]};
+  }
+  const lateral = (cam, d) => 195 * (cam.w / 390) * d / cam.f;
+  /* 只要停稳了就能用，差多少都记成分：歪了几度、出界多少、压到别人多少。分低的先挑，剩下那点差在滚得快的时候摊掉（见 lock） */
+  function judge(s, o) {
+    if (!s.calm) return null; const R = o.R, z = -s.p[2], half = d => lateral(o.cam, d) - R - 16 * d / o.cam.f, over = (p, d) => Math.max(0, o.zone.near + R - d, d - o.zone.far) + Math.max(0, Math.abs(p) - half(d)); let x1 = s.p[0], z1 = z; const lapAt = (p, d) => { let m = 0; if (o.avoid) { const k = o.cam.f / d, x = p * k, y = (o.cam.eye - s.p[1]) * k; for (const a of o.avoid) m = Math.max(m, a.r + R * k + 6 - Math.hypot(x - a.x, y - a.y)); } return m; };
+    z1 = clamp(z1, o.zone.near + R, o.zone.far); x1 = clamp(x1, -half(z1), half(z1)); if (lapAt(x1, z1) > 0) { /* 会压到阿蓬那颗：在能停的范围里找离原处最近、又不压着的一处 */ let bd = 1e9, bx = x1, bz = z1; for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) { const d = o.zone.near + R + (o.zone.far - o.zone.near - R) * j / 16, h = half(d), p = -h + 2 * h * i / 16, m = Math.hypot(p - s.p[0], d - z) + lapAt(p, d) * 9; if (m < bd) { bd = m; bx = p; bz = d; } } x1 = bx; z1 = bz; } const lap = lapAt(x1, z1), out = Math.hypot(x1 - s.p[0], z1 - z);
+    const az0 = Math.atan2(-x1, z1), eye = [Math.sin(az0) * Math.cos(READ), Math.sin(READ), Math.cos(az0) * Math.cos(READ)]; let a = 0, e = 9; for (const f of FC) { const n = qv(s.q, f.n); if (Math.abs(n[1] - 1 / 3) > .05) continue; let d = Math.atan2(n[0], n[2]) - az0; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < Math.abs(e)) { e = d; a = f.num; } } if (!a) return null; const yaw = clamp(e, -.2, .2) - e;
+    /* 最后一次翻倒：朝天的那一面最后一次换人，是在哪一刻、翻过棱的时候多慢 */
+    const Q = BUF.Q, UP = [0, 1, 0], qt = i => [Q[i * 4], Q[i * 4 + 1], Q[i * 4 + 2], Q[i * 4 + 3]], w = i => ang(qt(i), qt(i + 1)) * HZ / REC, top = facing(s.q, UP)[0]; let turn = 0, wmin = 99; for (let i = s.n - 2; i > 0; i--) if (facing(qt(i), UP)[0] !== top) { turn = i; break; } for (let i = Math.max(1, turn - 8); i < Math.min(s.n - 2, turn + 9); i++) wmin = Math.min(wmin, w(i));
+    const T = turn * REC / HZ, before = facing(qt(Math.max(0, turn - 26)), eye)[0], iv = s.hit.map((h, i) => i ? h[0] - s.hit[i - 1][0] : h[0]); let mess = 0; for (let i = 2; i < Math.min(6, iv.length); i++) if (iv[i] > iv[i - 1] * 1.3) mess++;
+    return {score: lap * .06 + out * .5 + Math.abs(yaw) * .9 + Math.abs(e) * .5 + clamp((wmin - 1.2) * .16, 0, .7) + mess * .24 + Math.abs(s.t - o.len) * 1.1 + Math.max(0, s.t - T - .55) * .9 + Math.max(0, 1.05 + .45 * (o.pw || .4) - T) * .9 + s.hit.reduce((q, h) => q + (h[2] === 3 ? h[1] * .03 : 0), 0) + (s.hit.length < 5 ? .3 : 0) + (before === a ? .25 : 0), face: a, turn, before: qt(Math.max(0, turn - 14)), mid: qt(turn), eye, T, wmin, yaw, shift: [x1 - s.p[0], 0, z - z1], az0};
+  }
+  /* 分几帧找：每次 step(毫秒) 找一会儿，够好就停 */
+  function seek(o) {
+    let best = null, tried = 0; const keep = (s, j) => { best = {...j, n: s.n, t: s.t, hit: s.hit, p: s.p, q: s.q, P: BUF.P.slice(0, s.n * 3), Q: BUF.Q.slice(0, s.n * 4)}; };
+    return {get best() { return best; }, get tried() { return tried; }, step(ms, max) { const t0 = performance.now(); while (tried < (max || 400) && (!best || best.score > .4)) { const s = sim({...o, seed: o.seed + tried * 7919}); tried++; const j = judge(s, o); if (j && (!best || j.score < best.score)) keep(s, j); if (performance.now() - t0 > ms) break; } return best; }};
+  }
+  /* ---------- 样子：倒了棱的二十面体，数字刻在面上，光在肚子里 ---------- */
+  const CELL = [128, 160], UNIT = 200, SPR = 32, CX = .32, CY = .40, LIFT = -.062, FONT = [f => `700 ${f}px ui-rounded,"SF Pro Rounded",-apple-system,"PingFang SC",sans-serif`, f => `700 ${f}px "CY WenKai","Songti SC",Georgia,serif`, f => `800 ${f}px "DIN Condensed","Arial Narrow",-apple-system,"PingFang SC",sans-serif`, f => `400 ${f}px ui-rounded,"SF Pro Rounded","PingFang SC",sans-serif`], FS = [116, 122, 146, 116];
+  /* 一维距离变换（Felzenszwalb），横一遍竖一遍 */
+  function edt(g, w, h) { const n = Math.max(w, h), f = new Float64Array(n), d = new Float64Array(n), v = new Int16Array(n), z = new Float64Array(n + 1), run = (o, st, m) => { for (let i = 0; i < m; i++) f[i] = g[o + i * st]; let k = 0; v[0] = 0; z[0] = -1e20; z[1] = 1e20; for (let q = 1; q < m; q++) { let s; do { const r = v[k]; s = (f[q] - f[r] + q * q - r * r) / (2 * q - 2 * r); } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = 1e20; } k = 0; for (let q = 0; q < m; q++) { while (z[k + 1] < q) k++; const r = v[k]; g[o + q * st] = f[r] + (q - r) * (q - r); } }; for (let x = 0; x < w; x++) run(x, w, h); for (let y = 0; y < h; y++) run(y * w, 1, w); }
+  let pen = null; const SDF = {};
+  /* 把一个数变成一张距离图：里面是正的，外面是负的。放大不糊，还能算刻痕、透光、两个数之间怎么变 */
+  function glyph(t, k) { const key = k + '|' + t; if (SDF[key]) return SDF[key]; const [w, h] = CELL; pen = pen || document.createElement('canvas').getContext('2d', {willReadFrequently: true}); const c = pen.canvas, x = pen; c.width = w; c.height = h; x.clearRect(0, 0, w, h); x.fillStyle = x.strokeStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; let f = FS[k]; x.font = FONT[k](f); let m = x.measureText(t).width; const max = t.length > 2 ? 108 : 104, sx = Math.min(1, max / m); const by = h / 2 - LIFT * UNIT + f * .36; x.save(); x.translate(w / 2, by); x.scale(sx, 1); x.fillText(t, 0, 0); if (k === 3 || k === 1) { x.lineWidth = k === 1 ? 6 : 3; x.lineJoin = 'round'; x.strokeText(t, 0, 0); } x.restore(); if (t === '6' || t === '9') x.fillRect(w / 2 - 17, by + 9, 34, k === 3 ? 6 : 8);
+    const a = x.getImageData(0, 0, w, h).data, I = new Float64Array(w * h), O = new Float64Array(w * h), out = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) { const v = a[i * 4 + 3] / 255; O[i] = v >= 1 ? 0 : v <= 0 ? 1e20 : Math.pow(Math.max(0, .5 - v), 2); I[i] = v <= 0 ? 0 : v >= 1 ? 1e20 : Math.pow(Math.max(0, v - .5), 2); } edt(O, w, h); edt(I, w, h); for (let i = 0; i < w * h; i++) out[i] = clamp(Math.round(127.5 + (Math.sqrt(I[i]) - Math.sqrt(O[i])) / SPR * 127.5), 0, 255); return SDF[key] = out; }
+  const ATL = {}; function atlas(T3, k) { if (ATL[k]) return ATL[k]; const [w, h] = CELL, W = w * 5, d = new Uint8Array(W * h * 4 * 4); for (let n = 1; n <= 20; n++) { const s = glyph(String(n), k), ox = (n - 1) % 5 * w, oy = Math.floor((n - 1) / 5) * h; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((oy + y) * W + ox + x) * 4; d[i] = d[i + 1] = d[i + 2] = s[y * w + x]; d[i + 3] = 255; } } return ATL[k] = lin(new T3.DataTexture(d, W, h * 4, T3.RGBAFormat), T3); }
+  const lin = (t, T3) => { t.minFilter = t.magFilter = T3.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
+  /* 面往里收一圈，中间补上棱和角：棱上的法线从这一面过渡到那一面，光走过去才像真的倒了角。e = 离棱的中线有多近 */
+  const geo = T3 => { const B = .09, P = [], N = [], F = [], E = [], at = (v, f) => { const m = [0, 1, 2].map(q => f.n[q] * INR); return [0, 1, 2].map(q => m[q] + (v[q] - m[q]) * (1 - B)); }, put = (p, n, f, e) => { P.push(...p); N.push(...n); F.push(f); E.push(e); }, mid = (a, b) => [0, 1, 2].map(q => (a[q] + b[q]) / 2);
+    FC.forEach(f => f.v.forEach(i => put(at(VX[i], f), f.n, f.num, 0)));
+    for (let i = 0; i < 20; i++) for (let j = i + 1; j < 20; j++) { const a = FC[i], b = FC[j], s = a.v.filter(q => b.v.includes(q)); if (s.length !== 2) continue; const n = nrm(mid(a.n, b.n)), A = s.map(q => at(VX[q], a)), C = s.map(q => at(VX[q], b)), M = s.map((q, z) => { const m = mid(A[z], C[z]), up = dot(VX[q], n) * .22 + dot(m, n) * .78 - dot(m, n); return [0, 1, 2].map(w => m[w] + n[w] * up); }), tri = (p, q, r) => { const c = crs([0, 1, 2].map(w => q[0][w] - p[0][w]), [0, 1, 2].map(w => r[0][w] - p[0][w])), o = dot(c, n) < 0 ? [p, r, q] : [p, q, r]; o.forEach(z => put(z[0], z[1], 0, z[2])); }; [[A, a.n], [C, b.n]].forEach(([K, kn]) => { tri([K[0], kn, 0], [K[1], kn, 0], [M[1], n, 1]); tri([K[0], kn, 0], [M[1], n, 1], [M[0], n, 1]); }); }
+    VX.forEach((v, i) => { const fs = FC.filter(f => f.v.includes(i)), n = nrm(v), ed = []; fs.forEach((a, x) => fs.forEach((b, y) => { if (y > x && a.v.filter(q => b.v.includes(q)).length === 2) ed.push([a, b]); })); const c = [0, 1, 2].map(w => v[w] * .965); ed.forEach(([a, b]) => { const en = nrm(mid(a.n, b.n)), A = at(v, a), C = at(v, b), m0 = mid(A, C), up = dot(v, en) * .22 + dot(m0, en) * .78 - dot(m0, en), M = [0, 1, 2].map(w => m0[w] + en[w] * up); [[A, a.n], [C, b.n]].forEach(([K, kn]) => { const q = [[K, kn, 0], [M, en, 1], [c, n, .9]], cr = crs([0, 1, 2].map(w => q[1][0][w] - K[w]), [0, 1, 2].map(w => c[w] - K[w])); (dot(cr, n) < 0 ? [q[0], q[2], q[1]] : q).forEach(z => put(z[0], z[1], 0, z[2])); }); }); });
+    const g = new T3.BufferGeometry(), uv = []; for (let i = 0; i < F.length; i++) { const f = NUMF[F[i]]; if (!f) { uv.push(9, 9); continue; } const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], r = crs(f.up, f.n); uv.push(dot(p, r), dot(p, f.up)); } [['position', P, 3], ['normal', N, 3], ['uv', uv, 2], ['num', F, 1], ['seam', E, 1]].forEach(([k, a, n]) => g.setAttribute(k, new T3.Float32BufferAttribute(a, n))); return g; };
+
+  const VS = 'attribute float num,seam;varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;void main(){o=position;n=normal;q=uv;f=num;e=seam;wn=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}';
+  const FSH = `precision highp float;varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;uniform sampler2D map,oa,ob;uniform float face,mx,hasO,t,dk,kind,heat,lit,sm,fill,front,dimN,gold,lk,cv,au,gild,burn,ash,lw,cool;uniform vec3 eye,fn,base,ink,edge,glow,res,key,lc,gm;
+float H(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+float N3(vec3 p){vec3 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(mix(H(i),H(i+vec3(1,0,0)),u.x),mix(H(i+vec3(0,1,0)),H(i+vec3(1,1,0)),u.x),u.y),mix(mix(H(i+vec3(0,0,1)),H(i+vec3(1,0,1)),u.x),mix(H(i+vec3(0,1,1)),H(i+vec3(1,1,1)),u.x),u.y),u.z);}
+float at(vec2 p){vec2 c=vec2(p.x/.64+.5,.5-p.y/.8);if(c.x<.01||c.x>.99||c.y<.01||c.y>.99)return -1.;if(hasO>.5&&abs(f-face)<.5){float a=texture2D(oa,c).r*2.-1.,b=texture2D(ob,c).r*2.-1.;float g=N3(vec3(p*26.,3.))-.5;return mix(a,b,clamp(mx*1.6-.3+g*.6*(1.-abs(mx*2.-1.)),0.,1.))-.55*(1.-abs(mx*2.-1.))*(.35+g);}float i=f-1.;vec2 k=vec2(mod(i,5.),floor(i/5.+.01));return texture2D(map,(k+c)/vec2(5.,4.)).r*2.-1.;}
+/* 金：随着转动和视线，从暗铜扫到亮白 */
+vec3 mtl(vec3 r,vec2 p){float a=.5+.5*sin(r.y*5.+r.x*3.5+p.y*6.+p.x*3.);a=a*a*(3.-2.*a);float sw=pow(max(0.,sin(t*.8-(p.x+p.y)*2.2)),30.);return (a<.5?mix(gm*vec3(.80,.70,.52),gm,a*2.):mix(gm,mix(gm,vec3(1.,.98,.9),.72),a*2.-1.))+sw*.35;}
+float st4(vec2 p,float r){p=abs(p)/r;return smoothstep(0.,.22,1.-pow(p.x+.0001,.52)-pow(p.y+.0001,.52));}
+void main(){vec3 N=normalize(n),V=normalize(eye-o),W=normalize(wn),L=normalize(key),VW=normalize(cameraPosition-w);float d=max(dot(W,L),0.),hm=.5+.5*W.y,fr=pow(1.-max(dot(W,VW),0.),3.);
+float E=clamp(e,0.,1.);float me=(f>.5&&abs(f-face)<.5)?1.:0.;vec3 fc=fn*.795;float rad=length(o-fc),fo=smoothstep(-.35,.95,dot(normalize(o),fn));float go=smoothstep(front,front-.35,rad);
+/* 幸运：第几面亮了几分；烧掉时从里面一块块化开，边上还红着 */
+float la=(f>.5&&f<5.5)?clamp(lk-f+1.,0.,1.):0.,kp=1.,em=0.;if(burn>.001){float bn=N3(o*6.+3.)*.62+N3(o*17.)*.38,bf=.17+burn*.66;kp=smoothstep(bf,bf+.05,bn);em=exp(-abs(bn-bf-.02)*26.)*smoothstep(1.,.8,burn);}
+float bloom=la*(1.-la)*4.,A=max(au*kp,me*lw),gs=max(au*kp*gild,lw);la=max(la*kp,me*lw)*(1.-.35*dimN*(1.-me));vec3 RV=reflect(-VW,W);
+vec3 G=mix(mix(glow,gm,gs*.8),res,go);
+/* 肚子里的光 */
+vec3 rd=refract(-V,N,.7),I=vec3(0.);float h=heat;
+if(kind<.5){float a=0.,c2=cos(t*.55),s2=sin(t*.55);vec3 st=vec3(0.);for(int i=0;i<6;i++){vec3 p=o+rd*(.10+.23*float(i));float r=length(p),tw=2.4*(1.-r);float c=cos(tw),s=sin(tw);p.xz=mat2(c2,-s2,s2,c2)*p.xz;p.xy=mat2(c,-s,s,c)*p.xy;float z=N3(p*3.1+vec3(0.,t*.12,0.));a+=smoothstep(.42,.88,z)*smoothstep(1.,.15,r)*.34+exp(-r*r*7.)*.12;vec3 g=p*(7.+float(i)*.7),k=floor(g);float v=H(k+7.);if(v>.86){vec3 j=fract(g)-.5-(vec3(H(k+1.),H(k+2.),H(k+3.))-.5)*.5;st+=mix(vec3(1.),G,.35)*exp(-dot(j,j)*70.)*(.55+.45*sin(t*3.+v*90.))*smoothstep(1.02,.7,r);}}I=G*(a*a*1.25+a*.42);I*=1./(1.+1.15*dot(I,vec3(.33)));I+=st*1.2;}
+else if(kind<1.5){float b=length(cross(o,rd));float fb=N3(o*vec3(20.,5.,20.))*.55+N3(o*vec3(6.,24.,9.)+4.)*.45;I=(mix(G,vec3(1.,.96,.82),.30*exp(-b*b*6.))*(exp(-b*b*2.2)*1.25+.20))*(.50+.85*fb);}
+else if(kind<2.5){vec3 p=o*2.7;p+=.35*(N3(p*1.7)-.5);float a=1.-abs(2.*N3(p)-1.),b=1.-abs(2.*N3(p*2.3+9.)-1.);float cr=smoothstep(.84,.985,a)+.55*smoothstep(.88,.99,b);float br=.45+.75*N3(o*2.2+vec3(0.,-t*.35,t*.2));I=mix(G,vec3(1.,.93,.75),.35*smoothstep(.8,1.4,cr*br))*cr*br*1.35+G*.10*br;}
+else{vec3 ax=vec3(0.,1.,0.);vec3 cr=cross(rd,ax);float l=max(length(cr),.05);float b=abs(dot(o,cr))/l;float al=clamp(1.2-abs(dot(o+rd*.8,ax))*1.1,0.,1.);float fl=step(.06,N3(vec3(t*9.,1.,1.)));I=(mix(G,vec3(1.),.55)*smoothstep(.10,.045,b)*.9+G*exp(-b*5.5)*.55)*al*mix(1.,fl,step(h,.6));}
+/* 外壳 */
+float lm=dot(base,vec3(.3,.59,.11));vec3 B=mix(base,edge,E*.42*(1.-.55*lm));float sh=.40+.34*hm+.42*d;if(kind>.5&&kind<1.5)B*=.93+.12*N3(o*vec3(26.,7.,26.));if(kind>1.5&&kind<2.5)B*=.72+.5*N3(o*7.)*N3(o*19.+3.)+.12;vec3 C=B*sh*mix(1.,dk,lm);
+C*=1.-(kind<1.5?.46:.30)*lit;float tr=kind<.5?.86:kind<1.5?.42:kind<2.5?.55:.35;C*=1.-tr*clamp(h,0.,1.);C+=I*h;
+vec3 Hh=normalize(L+VW);float gl=(1.-.9*me*max(lit,h))*(1.-.45*lit)*(kind<.5?.8:kind<1.5?.16:kind<2.5?.22:1.15);C+=gl*(pow(max(dot(W,Hh),0.),kind>2.5?120.:70.)*.55+fr*(.16+.2*W.y));
+/* 棱上的金：每套一种长法 */
+float nk=0.;if(gs>.002){float gd=smoothstep(.05,.55,E);vec3 mz=mtl(RV,o.xy*1.5+o.z);if(kind<.5)C=mix(C,mz*.95,gs*gd*.9);else if(kind<1.5){float lf=smoothstep(.26,.44,N3(o*9.)*.75+N3(o*24.)*.25);C=mix(C,mz*(.84+.22*N3(o*30.)),gs*smoothstep(.0,.3,E)*lf);nk=smoothstep(.70,.76,N3(o*9.+2.)*.7+N3(o*33.)*.3);}
+else if(kind<2.5){vec3 p=o*3.1;p+=.35*(N3(p*1.7)-.5);float v=smoothstep(.93,.985,1.-abs(2.*N3(p)-1.)),fl=.65+.5*N3(o*3.+vec3(0.,-t*.5,0.));C=mix(C,mix(gm,vec3(1.,.95,.7),.5*fl)*fl*1.1,gs*smoothstep(.35,.8,E+.35*(N3(o*13.)-.5)));nk=v;}
+else{float pu=pow(.5+.5*sin(dot(o,vec3(5.,8.,3.))-t*3.),8.);C=mix(C,gm*(.75+.9*pu)+pu*.25,gs*smoothstep(.35,.75,E));}}
+if(gs>.002&&kind<.5){vec3 g=o*13.,kk=floor(g),j=fract(g)-.5;float v=H(kk+11.);if(v>.80)nk=exp(-dot(j,j)*26.)*pow(.5+.5*sin(t*2.6+v*160.+dot(RV,vec3(9.))),4.)*1.6;}
+/* 刻在面上的数 */
+if(f<.5)C+=vec3(1.,.42,.10)*em*au*.8;if(f>.5){float s=at(q),aa=max(fwidth(s),.004)*.75,inn=smoothstep(-aa,aa,s-.0);vec2 k=vec2(-.007,.007);float bev=clamp((at(q+k)-at(q-k))*2.6,-1.,1.);float rim=smoothstep(.22,.0,abs(s));vec3 nc=ink*(.62+.5*hm)*(lm>.55&&dot(ink,vec3(.33))>.7?1.:1.);if(kind>.5&&kind<1.5)nc=mix(nc,base*.05,smoothstep(.06,.34,h)*.97*(1.-lit*me));nc=mix(nc,vec3(dot(nc,vec3(.3,.59,.11)))*vec3(.97,1.,1.06),cool*kp*(1.-lit*me));
+vec3 ll=lc*(.72+.36*hm)*(1.+.35*h),mg=mtl(RV,q);if(kind>.5&&kind<1.5)mg*=.92+.20*N3(vec3(q*30.,2.));else if(kind>1.5&&kind<2.5){float fl=N3(vec3(q*9.-vec2(0.,t*.35),1.));mg=mix(gm*vec3(.95,.72,.5),mix(gm,vec3(1.,.96,.78),.75),smoothstep(.15,.8,fl))*1.05;}else if(kind>2.5)mg=mix(gm,vec3(1.,.97,.8),smoothstep(.05,.28,s)*.7)*1.04;vec3 lin=mix(ll,mg,A);float LN=0.,cw=max(cv,me*lw*1.1);
+if(gs>.002)C=mix(C,mg,nk*gs*(1.-la)*smoothstep(-.12,-.42,s)*(kind<.5?1.:.8)*(1.-.8*lit));
+if(la>.001){vec3 pl=mix(base*.42,vec3(.062,.052,.05),smoothstep(.10,.32,lm));C=mix(C,pl*sh+gm*(.018+.05*A)+C*.10*h,la*.94);
+/* 刻线：从三个角往中间走，几颗幸运走多远；满了才合上 */
+float e1=-q.y,e2=.866*q.x+.5*q.y,e3=-.866*q.x+.5*q.y,ed=max(e1,max(e2,e3)),al=ed==e1?abs(q.x):ed==e2?abs(.866*q.y-.5*q.x):abs(.866*q.y+.5*q.x),tc=al/.45,co=smoothstep(1.-cw-.05,1.-cw,tc),wd=.009,ap=max(fwidth(ed),.003),ln=0.;vec2 c1=q-vec2(0.,.41),c2=q-vec2(-.355,-.205),c3=q-vec2(.355,-.205);
+if(kind<.5){ln=smoothstep(.006+ap,.006,abs(ed-.258))*co*.8;float r=.05+.075*min(cw,1.)*(.9+.1*sin(t*2.));ln=max(ln,max(st4(c1,r*1.25),max(st4(c2,r),st4(c3,r))));}
+else if(kind<1.5){float rg=(N3(vec3(q*34.,4.))-.5)*.022;ln=smoothstep(ap*1.6,0.,abs(ed-.251+rg)-.017)*co*smoothstep(.07,.17,N3(vec3(q*20.,9.)));}
+else if(kind<2.5){float rg=(N3(vec3(q*8.,f))-.5)*.05+(N3(vec3(q*30.,f))-.5)*.014;ln=smoothstep(ap*1.4,0.,abs(ed-.246+rg*.8)-.007-.006*A)*co;float v=smoothstep(.90,.98,1.-abs(2.*N3(vec3(q*6.5,f*3.))-1.))*smoothstep(-.10,-.3,s);ln=max(ln,v*smoothstep(.75-cw*.5,1.05-cw*.5,tc));}
+else{ln=smoothstep(ap*1.3,0.,abs(ed-.252)-.006)*co;float pd=min(length(c1),min(length(c2),length(c3)));ln=max(ln,smoothstep(ap*1.3,0.,abs(pd-.026)-.008));ln=max(ln,smoothstep(ap,0.,abs(ed-.222)-.004)*smoothstep(1.-cw*.62,1.-cw*.62+.03,tc)*step(tc,.80));ln*=.8+.7*pow(.5+.5*sin(tc*7.+t*3.4+f),6.)*max(A,.25);}
+LN=clamp(ln,0.,1.)*la*(1.-inn);C=mix(C,lin*(1.+.25*A),clamp(ln,0.,1.)*la*(1.-inn));C+=lin*exp(-clamp(-s,0.,1.)*6.)*(.05+.11*cv+.12*A)*la*(1.-inn);nc=mix(nc,lin,la);nc+=lc*bloom*.8;C+=lc*bloom*.25;}
+C+=vec3(1.,.42,.10)*em*step(.002,max(clamp(lk-f+1.,0.,1.)*step(f,5.5),au*.5))*1.1;
+float con=abs(lm-dot(ink,vec3(.3,.59,.11)));
+C*=1.-(.34*smoothstep(-.16,.0,s)*(1.-inn))*(con<.35?1.:.45);if(kind>.5&&kind<1.5)rim*=1.-smoothstep(.06,.34,h);else C*=1.-.62*h*(1.-lit)*(1.-inn)*smoothstep(-.62,-.04,s)*step(.35,dot(ink,vec3(.33)));C=mix(C,mix(nc,C*.55,clamp(dimN*(1.-me),0.,1.)),inn);C+=rim*bev*.20*(1.-.7*lit*me);
+if(me>.5&&lit>.001){float hot=smoothstep(-.02,.34,s);float gr=kind<.5?.84+.32*N3(vec3(q*34.,t*.8)):kind<1.5?.86+.22*N3(vec3(q*vec2(60.,16.),1.)):kind<2.5?.74+.5*N3(vec3(q*20.,t*1.1)):1.;vec3 core=mix(mix(G,mg*1.15,lw*.55),vec3(1.),(kind>2.5?.86:.66)*hot*(1.-.30*go)*(1.-.35*gold))*(1.08+.12*gold)*gr;float o1=clamp(-s,0.,1.),bl=exp(-o1*7.)*.50+exp(-o1*2.4)*.13;C=mix(C,C*mix(.42,.24,lm),lit*(1.-inn));core/=mix(1.,max(1.,max(core.r,core.g)),gold);C=mix(C,core,inn*lit);C+=G*bl*(1.-inn)*lit*(.8+.2*gr);C=mix(C,min(mg*1.12,vec3(1.)),LN*lw*lit);}
+if(me>.5){float r2=dot(q-vec2(0.,LFT),q-vec2(0.,LFT));C+=G*fill*(exp(-r2*8.)*.16+.05);}}
+/* 缝：光先从棱里漏出来，靠近那一面的最亮 */
+float se=pow(E,kind>2.5?2.4:1.5)*sm*(.16+.84*fo);C+=mix(G,vec3(1.),kind>2.5?.55*smoothstep(.7,1.,E):.18*E)*se*(kind>2.5?1.05:.62);
+C=mix(C,vec3(dot(C,vec3(.3,.59,.11)))*.62,ash);
+gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
+  /* 地上：一点影子，一点从骰子肚子里漏出来的光。离地越高越散 */
+  const GV = 'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', GF = 'precision highp float;varying vec2 p;uniform float k,y,so,lt;uniform vec3 c,s;void main(){float r=length(p);if(r>4.)discard;float a=1.+y*.5,sh=so*(exp(-r*r/(.62*a*a))*.75+exp(-r*r/(1.5*a*a))*.35)/(a*a);float z=.75+y,l=z/pow(z*z+r*r,1.5)*.66*smoothstep(4.,1.6,r)*(.25+.75*smoothstep(.45,1.15,r))*k;gl_FragColor=vec4(s*sh+c*l,clamp(sh+l*lt,0.,1.));}';
+  /* ---------- 一颗骰子的身子：网格、地上的影子和光、几盏灯各自往目标走 ---------- */
+  let GEO3 = null; const ease = t => t * t * (3 - 2 * t), RAD = 2.05, FLATY = R => INR * R;
+  const camAt = X => [X.ct[0], 9.6, X.ct[1]], yq = X => [0, Math.sin(X.yaw() / 2), 0, Math.cos(X.yaw() / 2)];
+  /* 世界 ↔ 站的地方：x 向右、z 朝自己 */
+  const toL = (X, p) => { const a = X.yaw(), c = Math.cos(a), s = Math.sin(a), x = p[0] - X.ct[0], z = p[2] - X.ct[1]; return [x * c - z * s, p[1], x * s + z * c]; }, toW = (X, p) => { const a = X.yaw(), c = Math.cos(a), s = Math.sin(a); return [X.ct[0] + p[0] * c + p[2] * s, p[1], X.ct[1] - p[0] * s + p[2] * c]; };
+  function body(X, R, n) {
+    const T = X.T3, k = DSKIN.look(), v3 = c => new T.Color(c), num = String(n), big = +n > 20 || !NUMF[+n], fnum = big ? 20 : +n, tx = t => { const [w, h] = CELL, s = glyph(t, k.kind), d = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i++) { d[i * 4] = s[i]; d[i * 4 + 3] = 255; } return lin(new T.DataTexture(d, w, h, T.RGBAFormat), T); };
+    const U = {map: {value: atlas(T, k.kind)}, oa: {value: null}, ob: {value: null}, face: {value: fnum}, mx: {value: 0}, hasO: {value: 0}, t: {value: Math.random() * 40}, kind: {value: k.kind}, dk: {value: k.dk}, heat: {value: 0}, lit: {value: 0}, sm: {value: 0}, fill: {value: 0}, front: {value: -.4}, dimN: {value: 0}, gold: {value: 0}, eye: {value: X.V(0, 0, 9)}, fn: {value: X.V(...NUMF[fnum].n)}, base: {value: v3(k.base)}, ink: {value: v3(k.ink)}, edge: {value: v3(k.edge)}, glow: {value: v3(k.glow)}, res: {value: v3(k.glow)}, key: {value: X.V(-.5, .72, .5)}, lk: {value: 0}, cv: {value: 0}, au: {value: 0}, gild: {value: 1}, burn: {value: 0}, ash: {value: 0}, lw: {value: 0}, cool: {value: 0}, lc: {value: v3(k.luck[0])}, gm: {value: v3(k.gold)}};
+    /* 幸运几颗：颜色一颗比一颗暖，刻线一颗比一颗长；原来就偏黄的数字让一让，把暖色留给幸运 */
+    const LC = k.luck.map(v3), ik = v3(k.ink), warm = clamp((ik.r - ik.b) * 1.6, 0, 1) * .85, CV = [0, .22, .42, .62, .82, 1.1]; let lg = null; const lset = v => { const i = Math.floor(v), u = v - i; U.lk.value = v; U.cv.value = CV[i] + ((CV[i + 1] || CV[i]) - CV[i]) * u; U.au.value = ease(clamp((v - 4.25) / .75, 0, 1)); U.cool.value = clamp(v, 0, 1) * warm; const a = LC[clamp(i - 1, 0, 4)], b = LC[clamp(i, 0, 4)]; U.lc.value.copy(a).lerp(b, i ? u : 0); };
+    const m = new T.Mesh(GEO3 || (GEO3 = geo(T)), new T.ShaderMaterial({uniforms: U, vertexShader: VS, fragmentShader: FSH, transparent: true, depthWrite: true, extensions: {derivatives: true}})); m.geometry = m.geometry.clone(); m.scale.setScalar(R); m.frustumCulled = false;
+    const GU = {k: {value: 0}, y: {value: 0}, so: {value: X.G.t === 3 ? 0 : X.G.t === 1 ? .8 : .62}, lt: {value: X.G.t === 0 ? .55 : 0}, c: {value: v3(k.glow)}, s: {value: v3(X.G.sh)}}, gr = new T.Mesh(new T.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), new T.ShaderMaterial({uniforms: GU, vertexShader: GV, fragmentShader: GF, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor})); gr.renderOrder = -2; gr.frustumCulled = false;
+    /* 灯：每一盏有目标值和快慢。want 改目标，它自己走过去 */
+    const L = {heat: [0, 6], lit: [0, 9], sm: [0, 9], fill: [0, 4], dimN: [0, 5], gold: [0, 5], gild: [1, 5], ash: [0, 16], lw: [0, 9]}, seq = []; let kick = 0, frn = null, morph = null, txt = null, cur = fnum; const tmp = X.V(0, 0, 0), inv = new T.Quaternion();
+    const want = (a, v, r) => { L[a][0] = v; if (r) L[a][1] = r; }, at = (ms, f) => seq.push([ms / 1000, f]);
+    const B = {m, gr, U, k, R, want, get num() { return cur; },
+      face(num2) { cur = num2; U.face.value = num2; U.fn.value.set(...NUMF[num2].n); },
+      tex(a) { [U.oa, U.ob].forEach(q => q.value && q.value.dispose()); if (a == null) { U.hasO.value = 0; U.oa.value = U.ob.value = null; txt = null; return; } txt = a; U.oa.value = tx(a); U.ob.value = tx(a); U.mx.value = 0; U.hasO.value = 1; },
+      kick(v) { kick = Math.min(1, Math.max(kick, v)); },
+      clear() { seq.length = 0; }, at,
+      /* 幸运变成 n 颗；burn 是一次烧光。变完才算数 */
+      get luck() { return lg ? lg.to : U.lk.value; },
+      setLuck(n2, q) { n2 = clamp(Math.round(+n2 || 0), 0, 5); q = q || {}; if (lg) { const p = lg; lg = null; U.burn.value = 0; lset(p.to); p.res(); } const a = U.lk.value; if (a === n2) return Promise.resolve(n2); if (q.ms === 0 || X.still()) { lset(n2); return Promise.resolve(n2); } return new Promise(res => { lg = {a, to: n2, t: 0, burn: q.burn && n2 < a, d: Math.max(.08, (q.ms || (q.burn ? 700 : 260 + 130 * Math.abs(n2 - a))) / 1000), res: () => res(n2)}; if (lg.burn) kick = 1; }); },
+      /* 数字换一个：旧的边沿先烧化，再长成新的 */
+      morph(a, ms) { a = String(a); return new Promise(res => { const from = txt == null ? String(cur) : txt; if (a === from) return res(); const o = [U.oa.value, U.ob.value]; U.oa.value = tx(from); U.ob.value = tx(a); U.hasO.value = 1; U.mx.value = 0; o.forEach(q => q && q.dispose()); txt = a; morph && morph.res(); morph = {t: 0, d: Math.max(.05, (ms || 240) / 1000), res}; kick = Math.max(kick, .7); }); },
+      /* 换成输赢的颜色：从数字往外漫 */
+      tint(c, ms) { if (!c) { U.glow.value.set(k.glow); U.res.value.copy(U.glow.value); U.front.value = -.4; frn = null; return; } if (U.front.value > 1.9) U.glow.value.copy(U.res.value); U.res.value.set(c); U.front.value = -.1; frn = 2.6 / ((ms || 620) / 1000); },
+      tick(dt) { U.t.value += dt; for (let i = 0; i < seq.length; i++) if ((seq[i][0] -= dt) <= 0) { const f = seq[i][1]; seq.splice(i--, 1); f(); } kick *= Math.exp(-dt * 5.5); for (const a in L) { const q = L[a]; U[a].value += (q[0] + (a === 'heat' ? kick * .55 : a === 'sm' ? kick * .35 : a === 'fill' ? kick * .5 : 0) - U[a].value) * (1 - Math.exp(-dt * q[1])); }
+        if (lg) { lg.t += dt / lg.d; const u = clamp(lg.t, 0, 1); if (lg.burn) U.burn.value = u; else lset(lg.a + (lg.to - lg.a) * u); if (u >= 1) { const q = lg; lg = null; U.burn.value = 0; lset(q.to); q.res(); } }
+        if (morph) { morph.t += dt / morph.d; U.mx.value = ease(clamp(morph.t, 0, 1)); if (morph.t >= 1) { const q = morph; morph = null; q.res(); } } if (frn) { U.front.value += dt * frn; if (U.front.value > 2.5) frn = null; }
+        const c = camAt(X), p = m.position, s = m.scale.x; inv.copy(m.quaternion).conjugate(); tmp.set(c[0] - p.x, c[1] - p.y, c[2] - p.z).applyQuaternion(inv).divideScalar(Math.max(.01, s)); U.eye.value.copy(tmp); const a = X.yaw(); U.key.value.set(-.5 * Math.cos(a) + .5 * Math.sin(a), .72, .5 * Math.sin(a) + .5 * Math.cos(a)).normalize();
+        gr.visible = m.visible; gr.position.set(p.x, .06, p.z); gr.scale.setScalar(Math.max(.01, s)); GU.y.value = Math.max(0, p.y - FLATY(s)) / Math.max(.01, s); GU.k.value = clamp(U.heat.value * .35 + U.lit.value * .32 + U.sm.value * .2 + U.fill.value * .25, 0, 1.3); GU.c.value.copy(U.glow.value).lerp(U.gm.value, U.au.value * U.gild.value * (1 - U.burn.value) * .8).lerp(U.res.value, clamp(U.front.value - .5, 0, 1)); },
+      put(p, q) { const w = toW(X, p), y = qm(yq(X), q); m.position.set(...w); m.quaternion.set(...y); },
+      at2() { const p = m.position, c = X.proj(p.x, p.y, p.z), e = camAt(X); return {x: c.x, y: c.y, r: m.scale.x * X.f() / Math.hypot(p.x - e[0], p.y - e[1], p.z - e[2])}; },
+      light(on, quick) { B.clear(); want('ash', 0, 16); if (!on) { want('lw', 0, 7); want('gild', 1, 5); } if (!on) { want('sm', 0, 7); want('lit', 0, 7); want('fill', 0, 6); want('dimN', 0, 5); want('heat', .0, 4); return; } if (quick) { want('sm', .55, 30); want('lit', 1, 30); want('fill', .7, 30); want('dimN', .8, 30); want('heat', .3, 30); return; } want('heat', .22, 5); want('sm', 1, 8); want('dimN', .85, 5); at(150, () => want('lit', 1, 7)); at(430, () => want('fill', .8, 5)); at(620, () => { want('sm', .55, 3); want('heat', .34, 3); }); },
+      free() { B.clear(); B.tex(null); m.geometry.dispose(); m.material.dispose(); gr.geometry.dispose(); gr.material.dispose(); }};
+    if (big) B.tex(num); return B;
+  }
+  /* 能停的地方：整颗都在画里，离按钮和阿蓬那颗都有余量。四条看不见的边，撞上会弹回来 */
+  function field(X, o) { const f = X.f(), W = X.W(), hz = X.hz(), k = (W / 2 - (o && o.m || 12)) / f, L = Math.hypot(1, k), dy = y => 9.6 * f / Math.max(20, y - hz), near = o && o.near || dy(X.Y(.885)), far = o && o.far || (9.6 - 1.4) * f / Math.max(20, X.Y(.57) - hz); return {cam: {f, w: W, eye: 9.6}, zone: {near, far}, walls: [[1 / L, -k / L, 0], [-1 / L, -k / L, 0], [0, 1, -far - 1.8], [0, -1, near]]}; }
+
+  /* 放一把。n 已经定了，这里只负责让它自己滚到 n */
+  function rollBody(X, B, o) {   // {v, n, beat, field, still}
+    const p0 = toL(X, B.m.position.toArray()), qw = B.m.quaternion.toArray(), q0 = qn(qm(qi(yq(X)), qw)), R = B.R, F = o.field, r = rng(Math.random() * 1e9), l = o.launch ? o.launch(p0, r) : launch(o.v, p0, R, r, (F.zone.near + R + F.zone.far) / 2); if (p0[1] < FLATY(R)) p0[1] = FLATY(R);
+    const spec = {...PLAN, e: PLAN.e + .1 * (l.power - .4), p: p0, v: l.v, w: l.w, q: q0, R, walls: F.walls, cam: F.cam, zone: F.zone, avoid: o.avoid, pw: l.power, seed: Math.floor(r() * 1e9), len: o.len || 1.7 + 1.3 * l.power + .45 * clamp(o.tense || 0, 0, 1)}, first = sim(spec), P0 = BUF.P.slice(0, first.n * 3), Q0 = BUF.Q.slice(0, first.n * 4), S = seek(spec); let hitAt = (first.hit.find(h => h[0] > .084) || [.3])[0], plan = null, t = 0, hi = 0, idx = 0, slow = 0, done = false, ms = 0, res; const pr = new Promise(q => { res = q; }), log = B.log = {power: l.power, d: [], hits: [], w: []};
+    o.beat('throw', {power: l.power}); B.kick(.3 + .4 * l.power);
+    const lock = () => { let b = S.best || S.step(30, 60); for (let i = 1; i < 12 && !b; i++) b = seek({...spec, seed: spec.seed + i * 99991, roll: PLAN.roll + i * .5, e: PLAN.e - i * .04}).step(12, 60); plan = b; log.tried = S.tried; if (!b) return;
+      /* 歪掉的角度、出去的那一截：从第一次磕地起，趁它转得快的时候一点点摊进去，慢下来之前就摊完 */
+      b.c0 = hitAt; b.c1 = Math.max(hitAt + .35, Math.min((b.turn - 50) * REC / HZ, b.t - .5)); b.c1 = Math.min(b.c1, b.t - .3); if (b.c1 < b.c0 + .15) { b.c0 = Math.min(b.c0, b.t - .2); b.c1 = b.t - .02; }
+      /* 编号换一套等价的：物理上停在朝玩家的那一面，写着的就是 n */
+      const f = NUMF[b.face], up = [0, 1, 2].map(z => qm(qa(f.n, z * Math.PI * 2 / 3), frm(f))).sort((x, y) => qv(qm(b.q, y), [0, 1, 0])[1] - qv(qm(b.q, x), [0, 1, 0])[1])[0]; b.S = qm(up, qi(frm(NUMF[o.n])));
+      /* 最后那半度也不硬扭：把「差一点点没贴平」摊到最后四分之一秒里 */
+      const dn = FC.reduce((a, c) => { const y = qv(b.q, c.n)[1]; return y < a[1] ? [c, y] : a; }, [null, 9])[0], u = qv(b.q, dn.n), ax = crs(u, [0, -1, 0]), s = Math.hypot(...ax); b.fix = s < 1e-6 ? null : [nrm(ax), Math.asin(Math.min(1, s))];
+      /* 放得快慢：最后一次翻棱的前后放慢，慢到看得清是哪几个数在争 */
+      const N = b.n, rate = new Float32Array(N), w = i => ang([b.Q[i * 4], b.Q[i * 4 + 1], b.Q[i * 4 + 2], b.Q[i * 4 + 3]], [b.Q[i * 4 + 4], b.Q[i * 4 + 5], b.Q[i * 4 + 6], b.Q[i * 4 + 7]]) * HZ / REC, T = b.turn; for (let i = 0; i < N; i++) { const d = (i - T) * REC / HZ, win = ease(clamp(d < 0 ? (d + .34) / .2 : (.12 - d) / .1, 0, 1)); rate[i] = 1 - win * (1 - clamp(1.7 / Math.max(.4, w(Math.min(N - 2, i))), .3, .7)); } const sm = new Float32Array(N); for (let i = 0; i < N; i++) { let a = 0, c = 0; for (let j = Math.max(0, i - 9); j <= Math.min(N - 1, i + 9); j++) { a += rate[j]; c++; } sm[i] = a / c; }
+      /* 总长卡在 2～3.45 秒：第一次磕地以后整体快一点或慢一点，慢慢换挡，看不出来 */
+      const h0 = hitAt * HZ / REC, sum = k => { let t = hitAt; for (let i = Math.ceil(h0); i < N; i++) t += REC / HZ / (sm[i] * (1 + (k - 1) * clamp((i - h0) / 30, 0, 1))); return t; }, all = sum(1), aim = clamp(all, 2.04, 3.42); if (Math.abs(all - aim) > .01) { let lo = .5, hi = 1.6; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (sum(m) > aim) lo = m; else hi = m; } for (let i = Math.ceil(h0); i < N; i++) sm[i] *= 1 + (lo - 1) * clamp((i - h0) / 30, 0, 1); } b.rate = sm;
+      const nm = q => facing(qm(q, b.S), b.eye), A = nm(b.before), M = nm(b.mid); b.near = [...new Set([A[0], M[0], M[1], o.n])].filter(x => x !== o.n).slice(0, 2).concat(o.n); b.slowAt = Math.max(.1, (T - 36) * REC / HZ); };
+    
+    const show = (Pp, Qq, tt, Sx, end) => { const x = clamp(tt * HZ / REC, 0, end - 1.001), i = Math.floor(x), k = x - i, a = [Qq[i * 4], Qq[i * 4 + 1], Qq[i * 4 + 2], Qq[i * 4 + 3]], b = [Qq[i * 4 + 4], Qq[i * 4 + 5], Qq[i * 4 + 6], Qq[i * 4 + 7]], sg = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1; let q = qn([0, 1, 2, 3].map(j => a[j] + (b[j] * sg - a[j]) * k)), p = [0, 1, 2].map(j => Pp[i * 3 + j] + (Pp[i * 3 + 3 + j] - Pp[i * 3 + j]) * k); if (plan && Pp === plan.P) { const u = ease(clamp((tt - (plan.t - .25)) / .25, 0, 1)); if (plan.fix) q = qm(qa(plan.fix[0], plan.fix[1] * u), q); p[1] += (FLATY(R) - p[1]) * u; const c = ease(clamp((tt - plan.c0) / (plan.c1 - plan.c0), 0, 1)); if (c) { q = qm(qa([0, 1, 0], plan.yaw * c), q); p[0] += plan.shift[0] * c; p[2] += plan.shift[2] * c; } } if (Sx) q = qm(q, Sx); B.put(p, q); return q; };
+    const end = () => { if (done) return; done = true; if (!plan) lock(); let q; if (plan) q = show(plan.P, plan.Q, plan.t, plan.S, plan.n); else { const d = (F.zone.near + R + F.zone.far) / 2; q = pose(o.n, 0); B.put([0, FLATY(R), -d], q); log.bail = 1; } log.got = facing(q, plan ? plan.eye : [0, Math.sin(READ), Math.cos(READ)])[0]; log.t = ms; log.sim = plan ? plan.t : 0; log.near = plan ? plan.near : [o.n]; B.face(o.n); o.beat('settle', {n: o.n, at: B.at2()}); res(o.n); };
+    return {promise: pr, get done() { return done; }, skip: end, step(dt) { if (done) return; if (o.still || ms > 4) return end(); ms += dt; const c0 = performance.now(); if (!plan) { S.step(3.5, 220); const nx = t + dt; if (nx >= hitAt) { lock(); if (!plan) return end(); B.kick(.5); } } 
+      t += dt * (plan ? plan.rate[Math.min(plan.n - 1, Math.floor(t * HZ / REC))] : 1); const q = plan ? show(plan.P, plan.Q, t, plan.S, plan.n) : show(P0, Q0, t, null, first.n); if (log.q) log.w.push(ang(log.q, q) / dt * 57.3, dt); log.last = log.q ? ang(log.q, q) * 57.3 : 0; log.q = q; log.d.push(performance.now() - c0);
+      const H = (plan || first).hit; while (idx < H.length && H[idx][0] <= t) { const v = clamp(H[idx][1] / 26, .06, 1); if (H[idx][0] > .05) { log.hits.push(ms); B.kick(.25 + v * .75); o.beat('bounce', {i: hi++, v, wall: H[idx][2] > 0}); } idx++; }
+      if (plan && !slow && t >= plan.slowAt) { slow = 1; log.slow = ms; B.want('heat', .12, 5); o.beat('slow', {near: plan.near}); } if (plan && t >= plan.t) end(); }};
+  }
+
+  const rests = new Set();   // 场上还放着别的骰子时，别停到人家身上
+  function make(X, {D, hidden, luck: luck0}) {
+    X.spawn(D, 20, 0); const t = X.toy, R = RAD, n0 = 20, B = body(X, R, n0); X.sc.remove(t.m); t.m = B.m; X.sc.add(B.m); X.add(B.gr); t.sh.visible = false; t.r = FLATY(R); t.run = 0; t.home = X.ahead(D, 0);
+    let mode = '', act = null, vel = X.V(0, 0, 0), w = [0, 0, 0], held = 0, hot = 0, ext = null, vy = 0, y = 0, sway = [0, 0], tm = 0, crit = 0, off = false; const home = [0, FLATY(R), -D]; B.put(home, pose(n0, 0)); const G = [0, 0, 0];
+    if (hidden) B.m.visible = false; else if (!X.still()) { y = 9; vy = 0; mode = 'drop'; }
+    let turn = null; if (luck0) { B.setLuck(luck0, {ms: 0}); B.put(home, capPose(0)); }
+    const o = {
+      get pos() { return B.m.position; }, get r() { return FLATY(R); }, get home() { return X.toy ? X.toy.home : t.home; }, get log() { return B.log; }, body: B,
+      show() { B.m.visible = true; if (X.still()) return; y = 1.3; vy = 0; mode = 'drop'; B.kick(.8); },   // 从故事里飞进来落地
+      spin(dx, dy) { w[1] += dx * .30; w[0] += dy * .30; const l = Math.hypot(...w); if (l > 13) w = w.map(q => q * 13 / l); },
+      /* 拎着：像用一根有劲的皮筋吊着，手先走、骰子后到，停手还会晃两下；里面的光随力气和时间升起来 */
+      carry([q, h], dt) { mode = 'held'; const m = B.m.position, K = 190, C = 19, N = Math.max(1, Math.ceil(dt / .008)), s = dt / N, a0 = vel.clone(); for (let i = 0; i < N; i++) { vel.x += ((q[0] - m.x) * K - vel.x * C) * s; vel.y += ((h - m.y) * K - vel.y * C) * s; vel.z += ((q[1] - m.z) * K - vel.z * C) * s; m.x += vel.x * s; m.y += vel.y * s; m.z += vel.z * s; } if (m.y < FLATY(R)) { m.y = FLATY(R); vel.y = Math.max(0, vel.y); } const yaw = X.yaw(), ax = (vel.x - a0.x) * Math.cos(yaw) - (vel.z - a0.z) * Math.sin(yaw), ay = vel.y - a0.y; w[2] -= ax * .35; w[0] -= ay * .22; held += dt; const sp = vel.length(); hot += (clamp(.62 * (1 - Math.exp(-held / 1.1)) + clamp(sp / 34, 0, 1) * .55, 0, 1) - hot) * (1 - Math.exp(-dt * 7)); },
+      /* v = 甩出去的速度 [横, 竖]（像素/毫秒），没有就是点一下；n = 要停在几。onBeat：throw / bounce / slow / settle */
+      throw(v, n, onBeat, q) { held = 0; mode = 'roll'; B.light(false); B.tint(null); B.tex(null); B.want('heat', .3 + hot * .5, 5); hot = 0; const beat = onBeat || (() => {}); act = rollBody(X, B, {v, n, tense: q && q.tense, beat: (k, d) => { if (k === 'slow') B.want('dimN', .4, 4); beat(k, d); }, field: field(X), avoid: [...rests].filter(q => q.X === X).map(q => { const a = q.at(); return {x: a.x - X.W() / 2, y: a.y - X.hz(), r: a.r}; }), still: X.still()}); crit = n === 20 ? 1 : 0; return act.promise.then(q => { mode = 'rest'; ext = null; B.light(true, X.still()); return q; }); },
+      skip() { if (act) act.skip(); },   // 点一下快进：直接到落定，朝向和数字都对
+      /* 幸运 n 颗（0～5）。{ms} 多久变完，{burn} 一次烧光 */
+      luck(n, q) { return B.setLuck(n, q); },
+      /* 原地转身：1～4 把那一面朝人，5 是五瓣围成的那朵朝人，0 转回 20。转到一半再叫，就从那儿接着转 */
+      turn(n, q) { n = clamp(Math.round(+n || 0), 0, 5); if (act || mode === 'held' || mode === 'roll') return Promise.resolve(n); const p = toL(X, B.m.position.toArray()), az = Math.atan2(-p[0], -p[2]), b = qm(yq(X), n === 5 ? capPose(az) : pose(n || 20, az)); if (mode === 'rest') { B.light(false); B.tint(null); B.tex(null); mode = ''; } B.face(n || 20); if (turn) turn.res(); if (X.still()) { B.m.quaternion.set(...b); turn = null; return Promise.resolve(n); } return new Promise(res => { turn = {a: B.m.quaternion.toArray(), b, t: 0, d: Math.max(.08, (q && q.ms || 320) / 1000), res: () => res(n)}; }); },
+      glow(k) { if (k === 'luck') { /* 翻盘那一刻叫：灰不超过 150 毫秒，金和地上的光一起亮 */ const st = X.still(), up = () => { B.want('ash', 0, 18); B.tint(B.k.lglow, 340); B.want('gold', 1, 14); B.want('lw', 1, 12); B.want('gild', 1, 12); B.want('lit', 1, 14); B.want('fill', 1, 12); B.want('heat', .5, 12); B.want('sm', .85, 12); B.kick(1); B.at(900, () => { B.want('heat', .32, 2); B.want('sm', .6, 2); }); }; B.clear(); if (st) return up(); B.want('ash', .9, 26); B.want('lit', .5, 20); B.want('fill', 0, 24); B.want('heat', 0, 24); B.want('sm', 0, 24); B.at(120, up); return; }
+        B.want('ash', 0, 16); B.want('lw', 0, 8); B.want('gild', k === 'crit' || k == null ? 1 : .1, 7); const c = k === 'crit' || k === true && crit ? B.k.crit : k === true ? B.k.ok : k === false ? B.k.no : null; B.tint(c, k === false ? 900 : 560); if (k == null) return; B.kick(k ? 1 : .35); B.want('lit', 1, 9); B.want('gold', c === B.k.crit ? 1 : 0); B.want('fill', k ? .9 : .45, 5); B.want('heat', k ? .34 : .12, 4); B.want('sm', k ? .7 : .28, 4); },
+      face(a, q) { if (a == null) return B.morph(String(B.num), q && q.ms); return B.morph(a, q && q.ms); },
+      heat(k) { ext = k == null ? null : clamp(k, 0, 1); },
+      at() { return B.at2(); },
+      reset() { B.clear(); B.light(false); B.tint(null); B.tex(null); crit = 0; ext = null; mode = 'rest'; },
+      step(dt) { if (off) return; tm += dt; const m = B.m; if (act) { act.step(dt); if (act.done) act = null; }
+        let up = 0; if (turn) { turn.t += dt / turn.d; const u = ease(clamp(turn.t, 0, 1)), {a, b} = turn, s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1; if (mode === 'held' || mode === 'roll') { const q = turn; turn = null; q.res(); } else { m.quaternion.set(...qn(a.map((v, i) => v + (b[i] * s - v) * u))); const lo = Math.min(...VX.map(v => qv(m.quaternion.toArray(), v)[1])); up = -lo * R - FLATY(R); if (mode === '') m.position.y = FLATY(R) + up; if (u >= 1) { const q = turn; turn = null; q.res(); } } }
+        if (mode === 'drop') { vy -= 62 * dt; y += vy * dt; if (y <= 0) { y = 0; if (vy < -5) { B.kick(clamp(-vy / 24, .2, 1)); vy *= -.34; } else { vy = 0; mode = ''; } } m.position.y = FLATY(R) + y + up; }
+        if (mode === 'held') { const l = Math.hypot(...w); if (l > .01) { const q = qm(yq(X), qm(qa(nrm(w), l * dt), qm(qi(yq(X)), m.quaternion.toArray()))); m.quaternion.set(...qn(q)); } w = w.map(q => q * Math.exp(-dt * 2.4)); B.want('heat', Math.max(ext || 0, hot), 12); B.want('sm', Math.max(ext || 0, hot) * .8, 10); }
+        else if (mode === '' ) { B.want('heat', Math.max(ext || 0, .10 + .05 * Math.sin(tm * 1.9)), 4); } else if (mode === 'roll' && ext != null) B.want('heat', ext, 9);
+        B.tick(dt); },
+      free() { if (off) return; off = true; B.free(); }
+    };
+    B.tick(.001); return o;
+  }
+
+  /* 静止放在地上的一颗：阿蓬的那颗。自己走自己的钟，不用谁叫它。
+     glow：null 平常亮着，true 绿，false 红，'off' 熄下去；heat 再亮一点；hop 蹦一下；roll(n) 原地滚出一个新数 */
+  function rest(X, {n, d, x, scale, off: dark}) {
+    const R = RAD * (scale || 1), B = body(X, R, n), h = [x || 0, FLATY(R), -d]; X.add(B.m); X.add(B.gr); let raf = 0, on = true, lt = performance.now(), y = 0, vy = 0, act = null, hot = 0, tm = Math.random() * 9, num = n; const stand = q => { B.put([h[0], h[1], h[2]], pose(q, Math.atan2(-h[0], -h[2]))); }; stand(B.num); B.light(!dark, true);
+    const f = now => { if (!on) return; raf = requestAnimationFrame(f); if (!B.m.parent) { if (now - lt > 1500) return o.free(); return; } const dt = clamp((now - lt) / 1000, .001, .05); lt = now; tm += dt; if (act) { act.step(dt); if (act.done) act = null; } else if (y > 0 || vy > 0) { vy -= 62 * dt; y += vy * dt; if (y <= 0) { y = 0; B.kick(clamp(-vy / 20, .1, .8)); vy = vy < -5 ? vy * -.34 : 0; } B.m.position.y = h[1] + y; } if (hot) B.kick(hot * .5); B.tick(dt); };
+    const o = {X, get n() { return num; }, body: B, at: () => B.at2(), glow(s) { if (s === 'off') { B.want('lit', .3, 4); B.want('fill', .1, 4); B.want('sm', .1, 4); B.want('heat', .06, 4); return; } B.light(true, true); B.tint(s === true ? B.k.ok : s === false ? B.k.no : s === 'crit' ? B.k.crit : null, 620); if (s != null) B.kick(.8); }, heat(k) { hot = clamp(k || 0, 0, 1); }, hop(v) { vy = v || 9; y = Math.max(y, .001); B.kick(.35); },
+      roll(q) { if (q == null) q = 1 + Math.floor(Math.random() * 20); const big = +q > 20, k = big ? 20 : +q; B.light(false); B.tint(null); B.tex(null); B.want('heat', .4, 8); const F = field(X, {near: d - 3.2 * R, far: d + 1.6 * R}); F.walls[0] = [1, 0, h[0] - 2.6 * R]; F.walls[1] = [-1, 0, -h[0] - 2.6 * R]; act = rollBody(X, B, {n: k, beat: () => {}, field: F, still: X.still(), len: 1.3, launch: (p, r) => ({power: .4, v: [(r() - .5) * 5, 15 * Math.sqrt(R / RAD), (r() - .5) * 4], w: [(r() - .5) * 26, (r() - .5) * 10, (r() - .5) * 26]})}); return act.promise.then(() => { num = q; const p = toL(X, B.m.position.toArray()); h[0] = p[0]; h[2] = p[2]; if (big) B.tex(String(q)); B.light(true); return q; }); },
+      free() { if (!on) return; on = false; rests.delete(o); cancelAnimationFrame(raf); if (B.m.parent) X.del(B.m); if (B.gr.parent) X.del(B.gr); B.free(); }};
+    rests.add(o); B.tick(.001); raf = requestAnimationFrame(f); return o;
+  }
+  return {make, rest, _: {rollBody, capPose, sim, seek, judge, launch, field, pose, facing, rng, PLAN, NUMF, FC, INR, RAD, BUF, qm, qv}};
+})();
+
+/* 分出高下之后的那一下。【输赢组】dice.js 在点数算完以后叫一次，等它演完再往下走。
+   WIN.play({X, die, rival, pm, el, say, later, ok, n, total, need, crit, kind:'first'|'mid'|'end', again}) → Promise
+
+   一条规则，输赢共用：你那颗骰子里的光，沿着地面朝阿蓬那颗走，要够到几就有几格，掷出几点亮几格。
+   够到了 → 压灭它，全场暗到底，停一口气，光从你那颗里放开，照到它、照到地、照到整个画面。
+   没够到 → 光走到哪儿停在哪儿，退回来，差的那几格留在地上。不写字。
+   四套主题同一条规则，光碰到的东西不同：星尘推开的是尘，纸本是一层层剪开的纸，末世是掀起来的雪，城市是一块块亮起来的石板。 */
+const WIN = (() => {
+  /* 毫秒。根据：
+     Peggle 最后一颗（实机录像逐帧量）：凑近 500 → 几乎不动 200 → 放开；那一瞬画面变化是静的时候的 16 倍。凑近和静照它的比例缩，因为我们一局要看三次。
+     定格 stop：Celeste 公开源码冲刺 50、被炸开 100；Vlambeer 讲的是 20 上下。险胜和 20 用上限，大胜用下限。
+     run 光走前面那些格；last 最后两格各走多久（险胜才慢，悬念只给悬的那一局）；still 压灭以后的静；stop 放开第一帧定住。 */
+  const TIME = {
+    edge: {run: 420, last: 230, still: 260, stop: 90},   // 赢 0～1 点
+    win: {run: 380, last: 90, still: 170, stop: 60},     // 赢 2～5 点
+    big: {run: 300, last: 0, still: 110, stop: 50},      // 赢 6 点以上：不卖关子
+    crit: {run: 170, last: 0, still: 430, stop: 100},    // 掷出 20：一下到头，静得最久
+    near: {run: 420, last: 230, reach: 460, ebb: 620},   // 差 1～2 点：伸过去够，够不着，退
+    far: {run: 380, last: 0, reach: 90, ebb: 760},       // 差得多：走到哪儿算哪儿
+    lucky: {run: 280, last: 0, lose: 260, pull: 320, still: 200, stop: 110}   // 落在幸运面：dice.js 已经演了 900 的「要输了」。这里光只走得动几格就灭（lose），然后 pull：它那颗的光一格一格倒着被吸回来
+  };
+  /* 放开以后留多久，随时点一下就往下走。先看是哪一场，再看差几点。
+     LIMIT：从骰子落定到能点，一共不超过这么久。前面算加成用掉多少，后面就少留多少，分量靠峰值和前面那口静，不靠拖。 */
+  const TAIL = {first: {edge: 1625, win: 1270, big: 880, crit: 2015, near: 850, far: 850, lucky: 1700}, mid: {edge: 1380, win: 1150, big: 960, crit: 1850, near: 880, far: 880, lucky: 1600}, end: {edge: 2150, win: 1700, big: 1300, crit: 2500, near: 1500, far: 1750, lucky: 2000}}, PACE = {first: 1, mid: .74, end: .86}, LIMIT = 3850, AGAIN = 950, STILL = 1300;   // 减弱动态时画面不动，但要留够看清差几格的时间
+  const LOUD = {first: .72, mid: .9, end: 1.12}, GROW = {edge: 1.12, win: .92, big: .86, crit: 1.3, lucky: 1.1}, ZOOM = {edge: 1.17, win: 1.08, big: 1, crit: 1.24, lucky: 1.2, near: 1.13, far: 1.02};
+  const SPREAD = 620, FAR = 150;                         // 光从骰子走到天边要多久、多远；离得越远走得越快，屏幕上看是匀的
+
+  const LOOK = {stardust: {k: 0, a: '#f1fff6', f: '#6df0a8'}, paper: {k: 1, a: '#fff2c4', f: '#59b873'}, survival: {k: 2, a: '#ffe9b4', f: '#ffc766'}, cyber: {k: 3, a: '#d9ffe6', f: '#27e08a'}}, HERS = '#ffdf9a', GOLD = ['#ffe3a0', '#ffb21c'];   // 金：亮处和本色。四套主题都用这一对
+  const look = () => LOOK[ph().dataset.look] || LOOK.stardust, sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, out = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), lum = c => .3 * c.r + .59 * c.g + .11 * c.b;
+
+  const NOISE = 'float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}float grain(vec2 p,float s,float th){vec2 z=floor(p/s),f=fract(p/s)-.5-.5*(vec2(H(z+5.),H(z+9.))-.5);return step(th,H(z))*smoothstep(.34,.12,length(f))*(.45+.55*H(z+2.));}float gon(vec2 q,float n,float r){float a=atan(q.y,q.x)+r,s=6.2832/n;return length(q)*cos(mod(a,s)-s*.5);}vec3 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.,e=9.,h=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),o=vec2(H(i+g),H(i+g+17.));float d=length(g+o-f);if(d<a){e=b;b=a;a=d;h=H(i+g+5.);}else if(d<b){e=b;b=d;}else if(d<e)e=d;}return vec3(b-a,h,e-a);}';
+  const UNI = 'uniform float dim,ka,kb,t,R,lit,glo,gain,cut,au,aR,aP,full;uniform int look;uniform vec3 A,B,cA,cF,cB;';
+  /* 每种材料自己决定光照到哪儿：返回 x 亮度，y 光头那一线 */
+  const FRONT = `
+  float since(float d){return t-${(SPREAD / 1000).toFixed(3)}*pow(max(d,.001)/${FAR}.,.4545);}
+  vec2 front(vec2 q,float d,vec2 cell,float cd){
+    if(R<=0.)return vec2(0.);
+    if(look==1){float l=0.,e=0.;for(int i=0;i<4;i++){float f=float(i),r=R*(1.-.21*f),g=gon(q,9.+f*2.,f*1.7+.4)*1.04-r;l+=.25*step(g,0.);e=max(e,step(0.,g)*exp(-g/max(.35,r*.045))*(1.-.18*f));}return vec2(l,-e);}
+    if(look==2){float g=(d-R)/max(1.2,R*.07);float s=since(d);return vec2(1.-smoothstep(-1.2,.2,g),exp(-g*g)*exp(-max(s,0.)*2.));}
+    if(look==3){float s=since(cd)-H(cell+3.)*.13,b=s<0.?0.:s<.05?1.:s<.10?.12:s<.15?.8:s<.19?.3:1.;return vec2(b,s<0.?0.:exp(-s*7.));}
+    return vec2(1.-smoothstep(R*.8,R,d),0.);}`;
+
+  /* 地：暗下去、亮起来、阿蓬被照出来的影子 */
+  const GROUND_FS = `precision highp float;varying vec3 w;${UNI}uniform vec3 P;uniform vec2 pn,psz;uniform float pft,hL,rb,pf;uniform sampler2D pet;${NOISE}${FRONT}
+  float shade(vec2 p){vec2 v=p-A.xz;float k=dot(v,pn),s=dot(P.xz-A.xz,pn)/(abs(k)<.001?.001:k),o=0.;if(s>0.&&s<1.){vec2 q=A.xz+v*s;float u=dot(q-P.xz,vec2(-pn.y,pn.x))/psz.x*pf+.5,y=(hL*(1.-s)-P.y)/psz.y+pft;if(u>0.&&u<1.&&y>0.&&y<1.)o=texture2D(pet,vec2(u,y),2.+4.*(1.-s)).a*smoothstep(0.,.1,u)*smoothstep(1.,.9,u)*smoothstep(1.,.96,s)*exp(-(1.-s)*max(length(v),1.)*.022);}
+    float l=dot(v,v),z=clamp(dot(B.xz-A.xz,v)/max(l,.01),0.,1.);if(z>0.&&z<.995&&hL*(1.-z)<rb*2.)o=max(o,1.-smoothstep(rb*.6,rb*1.1,length(A.xz+v*z-B.xz)));return o;}
+  void main(){vec2 p=w.xz,q=p-A.xz;float d=length(q),far=1.-smoothstep(70.,200.,d);
+    float r=floor(p.y/3.);vec2 br=vec2(p.x/4.5+mod(r,2.)*.5,p.y/3.),ce=vec2(floor(br.x),r);vec2 cc=vec2((ce.x+.5-mod(r,2.)*.5)*4.5,(r+.5)*3.);
+    vec2 f=front(q,d,ce,distance(cc,A.xz));float cd=length(w-cameraPosition),near=1.-smoothstep(26.,72.,cd),on=f.x*lit,fall=1./(1.+d*d*(look==0?.011:look==2?.003:.0016)),sh=shade(p)*.8*near;
+    float gr=1.;if(look==2)gr=.8+.45*N(p*1.7);if(look==3){vec2 e=abs(fract(br)-.5);gr=(.7+.5*H(ce))*(1.-.75*smoothstep(.455,.49,max(e.x*.985,e.y)))*(.75+.5*N(vec2(p.x*3.,p.y*.35)));}
+    float a0=ka*exp(-d*d/26.),db=distance(p,B.xz),b0=kb*exp(-db*db/30.);
+    float L=(on*near*(1.-sh)*mix(fall,1.,look==0?.06:look==2?.2:.35)+a0*.9*(1.-.0*sh));
+    float dk=dim*(1.-clamp(on*(1.-sh)+a0+b0,0.,1.));if(look==1&&f.y<0.)dk+=.34*-f.y*lit;dk+=sh*on*.42;
+    vec3 c=cA*L*gain*gr+cF*max(f.y,0.)*lit*(look==3?.5:.85)*far*(.25+.75*near)+cB*b0*gain*.8;
+    if(look==2)c+=vec3(1.,.96,.85)*on*step(.992,H(floor(p*7.)))*(.4+.6*sin(t*9.+H(floor(p*7.)+3.)*40.))*step(d,34.)*.7;
+    /* 幸运：平常亮的是面，这回亮的是缝。砖缝、纸的折痕、冰下的裂、尘连成的线，从你那颗往外一段一段通上金 */
+    float cv=0.;if(au>.001){vec3 v;float px=max(cd,6.)*.00125;if(look==3){vec2 e=.5-abs(fract(br)-.5);v=vec3(min(e.x*4.5,e.y*3.),H(ce),9.);}else if(look==2){v=vor((p+vec2(N(p*.55),N(p*.55+9.))*2.4)/5.6);v.x*=2.8;}else{float z=look==1?7.5:5.2;v=vor(p/z);v.xz*=z*.5;}
+      float gr=.45+1.1*N(p*1.3),wd=px*(look==0?.8:look==2?1.5*gr:1.25);
+      float r1=aR-d-v.y*7.,on1=smoothstep(0.,2.5,r1),r2=aP-d-v.y*4.,hd=exp(-pow((r1-1.6)/2.2,2.))*step(0.,r1+1.)+1.1*exp(-pow(r2/2.6,2.)),ln=1.-smoothstep(wd*.5,wd*1.6,v.x),ha=exp(-v.x/(px*9.+.09));
+      if(look==0){ln*=.62;ha=ha*.5+2.6*exp(-v.z*v.z/(px*px*34.+.012))+.6*exp(-v.z/(px*8.+.12));}else if(look==2)ha*=.7*gr;else if(look==1)ha*=.55;
+      vec3 G=vec3(1.,.64,.12),W=vec3(1.,.93,.7);float nz=1.-smoothstep(34.,95.,cd),far=1./(1.+d*.022);c+=(mix(G,W,.35)*ln*1.15+G*ha*.34+mix(G,W,.6)*(ln*1.4+ha*.55)*hd+G*full*step(.66,v.y)*(.1+.16*exp(-v.x*1.6)+.5*exp(-pow(r2/9.,2.)))*smoothstep(2.,14.,r1))*on1*au*nz*far;dk*=1.-.8*clamp(ln*on1*au,0.,1.);cv=clamp((ln*1.2+ha*.55)*on1*au*nz,0.,1.);}
+    float al=1.-smoothstep(200.,280.,cd);gl_FragColor=vec4(c*al,max(clamp(dk,0.,.92),cv)*al);}`;
+
+  /* 天：在所有东西后面 */
+  const SKY_FS = `precision highp float;varying vec2 v;uniform vec2 S,D;uniform float beams;${UNI}${NOISE}${FRONT}
+  void main(){vec2 q=(v-D)*S*.5;float d=length(q)/S.x*60.,on;vec2 f;
+    if(look==1){f=front(q/S.x*92.,d,vec2(0.),d);}else if(look==3){float c=floor(v.x*13.),h=H(vec2(c,4.));vec2 g=vec2(c,9.);f=front(q,d,g,26.+h*40.);f.x*=smoothstep(.95*h+.15,.0,(v.y-.28)/1.3)*.8;}else f=front(q,d,vec2(0.),d);
+    on=f.x*lit;float fall=1./(1.+d*d*.0011),a=dim*(1.-clamp(on,0.,1.));if(look==1&&f.y<0.)a+=.3*-f.y*lit;
+    vec3 c=cA*on*gain*fall*(look==0?.16:look==3?.3:.55);if(look==0){float g=(d-R*.62)/max(2.5,R*.16);c+=mix(cA,cF,.4)*exp(-g*g)*(grain(q,4.6,.62)+grain(q+91.,2.9,.7)*.7)*lit*1.5*exp(-t*.9);c+=cF*exp(-g*g*.5)*lit*.05*exp(-t*2.);}
+    gl_FragColor=vec4(c,clamp(a,0.,.92));}`;
+  /* 空气：骰子周围的光晕、放开那一下 */
+  const AIR_FS = `precision highp float;varying vec2 v;uniform vec2 S,D;uniform float r,core,beams,spin,veil,rim;${UNI}${NOISE}
+  void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x*x*.9)+.3*exp(-x*.85))*mix(1.,.16+.84*smoothstep(.55,1.05,x),rim)+mix(cA,cF,.25)*veil*exp(-d/S.x*2.3);
+    gl_FragColor=vec4(c*gain0,0.);}`.replace('c*gain0', 'c*cut');
+  /* 掷出 20：二十个面，一面一片光，从骰子里推出去。不做放射线。t 决定推多远，glo 决定还剩多亮 */
+  const FAN_FS = `precision highp float;varying vec2 v;uniform vec2 S,D;uniform float beams,spin;${UNI}${NOISE}
+  void main(){vec2 q=(v-D)*S*.5;float a=atan(q.y,q.x)/6.2832*20.+spin,k0=floor(a);vec3 c=vec3(0.);float dk=0.;
+    for(int j=-1;j<=1;j++){float k=k0+float(j),m=mod(k,20.),h=H(vec2(m,2.)),h2=H(vec2(m,7.)),h3=H(vec2(m,12.)),g=(k+.5-spin)/20.*6.2832,ro=S.x*(.26+.92*fract(m*.618+h*.2))*(1.-exp(-beams*(2.6+2.2*h2)));vec2 u=vec2(cos(g),sin(g)),w=q-u*ro;
+      float sz=ro*.105*(.75+.5*h3)+1.,d=gon(w,3.,-g+(h2-.5)*(1.+beams*1.4)+3.1416)-sz,b;
+      if(look==1){b=step(d,0.)*(.62+.3*h);dk=max(dk,step(0.,d)*exp(-d/5.)*.3*glo);}
+      else if(look==3){b=exp(-d*d/3.)*1.25+exp(-abs(d)/9.)*.3;}
+      else if(look==0){b=exp(-d*d/14.)*(grain(w+m*37.,2.8,.12)*1.9+.16)+step(d,0.)*grain(w+m*17.,4.4,.45)*.75;}
+      else b=smoothstep(5.,-6.,d)*(.55+.35*N(w*.09+m));
+      c+=mix(cA,cF,.15+.4*h3)*b*(.55+.45*h);}
+    gl_FragColor=vec4(c*glo*mix(1.,.62,step(.5,float(look))*step(float(look),2.5)),clamp(dk+(look==1||look==2?.0:0.),0.,1.));}`;
+  /* 阿蓬：从你那颗的方向被照亮，暗的时候跟着暗 */
+  const PET_FS = `precision highp float;varying vec2 u;uniform sampler2D pet;uniform vec2 dir;uniform float on,hers;${UNI}
+  void main(){float a=texture2D(pet,u).a;if(a<.12)discard;vec3 c=texture2D(pet,u).rgb;float g=clamp(.55+dot(u-.5,dir)*.9,0.,1.25),e=a-texture2D(pet,u+dir*.022).a,h=clamp(1.1-length(u-vec2(.5+dir.x*.42,.08))*1.5,0.,1.);
+    float k=clamp(on*g+hers*h,0.,1.);gl_FragColor=vec4((c*(cA*on*g*.5+cB*hers*h*.5)+mix(cA,cF,.4)*max(e,0.)*on*.75)*a,dim*(1.-k)*a);}`;
+  /* 一格一格 */
+  const STEP_VS = 'attribute vec3 c;attribute vec2 k;attribute float i;uniform float sz,fl,pxk,tot,ember,few;varying vec2 u;varying float n;uniform float yaw;void main(){u=k;n=i;vec4 q;float sz0=sz*(1.+few*ember*step(tot,i+.5));if(fl>.5){vec4 e=viewMatrix*vec4(c,1.);e.xy+=k*sz0*(-e.z)*pxk;q=e;}else{float D=distance(c.xz,cameraPosition.xz),s=sz0*D*pxk;vec2 r=vec2(cos(yaw),sin(yaw)),f=vec2(sin(yaw),-cos(yaw));vec2 o=r*k.x*s+f*k.y*s*1.9;q=viewMatrix*vec4(c.x+o.x,c.y,c.z+o.y,1.);}gl_Position=projectionMatrix*q;}';
+  const STEP_FS = `precision highp float;varying vec2 u;varying float n;uniform float head,tot,op,ember,t,bright,bk,cnt;uniform int look;uniform vec3 cA,cF,cX,cU;
+  void main(){float d=length(u),l=max(clamp(head-n,0.,1.),clamp(n+1.-(cnt-bk),0.,1.)),m=step(tot,n+.5)*ember,s,h=exp(-d*d*3.2);
+    if(look==1){s=step(max(abs(u.x)*.9+abs(u.y)*.5,abs(u.y)),.52);h*=mix(.4,1.,m);}else if(look==3){s=smoothstep(.62,.5,max(abs(u.x)*.62,abs(u.y)*1.9));}else if(look==2)s=smoothstep(.62,.42,d);else s=smoothstep(mix(.42,.72,m),mix(.22,.5,m),d);
+    float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.);float un=(look==1?s*step(.3,max(abs(u.x)*.9+abs(u.y)*.5,abs(u.y))):s*smoothstep(.16,.4,d))*.55*(1.-l);
+    vec3 c=mix(cU,cX,m);float a=un*mix(1.,1.5,m);vec3 o=c*a+cX*h*m*(.34+.12*sin(t*3.+n))*(1.-l);o+=(cA*s*(.75+.5*hot)+cF*h*(.4+.6*hot))*l*bright;
+    gl_FragColor=vec4(o*op,clamp(a+s*l*.9,0.,1.)*op);}`;
+  /* 尘和雪 */
+  const DUST_VS = `attribute vec3 dir;attribute vec4 q;uniform float t,Rm,px;uniform int look;uniform vec3 A;varying float o;varying float h;void main(){vec3 p;float s;h=q.x;
+    if(look==2){float r=3.+q.x*46.,b=${(SPREAD / 1000).toFixed(3)}*pow(r/${FAR}.,.4545),k=t-b-q.y*.05,g=13.;float v=(4.+7.*q.z)*(1.-q.x*.35);p=A+vec3(dir.x,0.,dir.z)*(r+(1.5+3.*q.w)*max(k,0.));p.y=.1+v*k-g*k*k*.5;o=step(0.,k)*step(0.,p.y)*smoothstep(0.,.05,k)*.95;s=.34+.5*q.w;}
+    else{float e=1.-exp(-t*(1.6+2.6*q.y));p=A+dir*(2.+Rm*q.x*e)+vec3(sin(t*.5+q.w*6.),cos(t*.4+q.z*6.),0.)*.5*t*.3;o=smoothstep(0.,.04,t)*(.42+.58*exp(-t*1.4))*(.45+.55*sin(q.w*9.+t*5.));s=.16+.42*q.z*q.z;}
+    vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=clamp(s*px/max(.5,-m.z),1.5,26.);gl_Position=projectionMatrix*m;if(-m.z<4.)o*=.25;}`;
+  const DUST_FS = 'precision highp float;varying float o;varying float h;uniform vec3 cA,cF;uniform float amp;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(mix(cA,cF,h*.6)*smoothstep(1.,.15,d)*o*amp,0.);}';
+
+  let S = null;
+  function stage(X) {
+    if (S && S.X === X && S.live && !S.bye) return S; if (S) S.free();
+    const T = X.T3, L = look(), sc = X.sc, C = c => new T.Color(c), v3 = () => new T.Vector3(), g1 = lum(C(X.G.g1)), pale = X.G.t === 3 ? 0 : sm(.3, .75, g1), U = {};
+    const u = {dim: 0, ka: 0, kb: 0, t: 0, R: 0, lit: 0, glo: 0, au: 0, aR: 0, aP: 0, full: 0, gain: [.8, .2, .2, .85][X.G.t === 3 ? 0 : 1] * 1, cut: 1}; u.gain = X.G.t === 3 ? 1 : .62 - .57 * pale;
+    Object.keys(u).forEach(k => { U[k] = {value: u[k]}; }); Object.assign(U, {look: {value: L.k}, A: {value: v3()}, B: {value: v3()}, cA: {value: C(L.a)}, cF: {value: C(L.f)}, cB: {value: C(HERS)}});
+    const mix = {transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor}, all = [], mesh = (g, m, o) => { const q = new T.Mesh(g, m); q.renderOrder = o; q.frustumCulled = false; all.push(q); return q; };
+    const pet = sc.children.map(q => q.children && q.children.find(m => m.material && m.material.map && m.material.map.image === X.act.cv)).find(Boolean), pt = pet && pet.material.map;
+    const FULL = z => 'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,' + z + ',1.);}', quad = () => new T.PlaneGeometry(2, 2), scr = {S: {value: new T.Vector2(390, 844)}, D: {value: new T.Vector2()}, beams: {value: 0}, spin: {value: 0}, r: {value: 60}, core: {value: 0}, veil: {value: 0}, rim: {value: 1}};
+    const sky = mesh(quad(), new T.ShaderMaterial({uniforms: {...U, ...scr}, vertexShader: FULL('.99999'), fragmentShader: SKY_FS, ...mix}), X.G.t === 3 ? -9 : -11); sc.add(sky);
+    const Gu = {...U, P: {value: v3()}, pn: {value: new T.Vector2(0, 1)}, psz: {value: new T.Vector2(1, 1)}, pft: {value: 38 / 508}, hL: {value: 3}, rb: {value: 1.4}, pf: {value: 1}, pet: {value: pt}};
+    if (X.G.t < 3) { const g = mesh(new T.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), new T.ShaderMaterial({uniforms: Gu, vertexShader: 'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: GROUND_FS, ...mix}), -3); g.position.y = .04; sc.add(g); S0(g); }
+    function S0(g) { all.ground = g; }
+    const Pu = {...U, pet: {value: pt}, dir: {value: new T.Vector2(.7, -.6)}, on: {value: 0}, hers: {value: 0}}, po = pet && mesh(pet.geometry, new T.ShaderMaterial({uniforms: Pu, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: PET_FS, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, ...mix}), 10.4); if (po) pet.add(po);
+    const air = mesh(quad(), new T.ShaderMaterial({uniforms: {...U, ...scr}, vertexShader: FULL('0.'), fragmentShader: AIR_FS, depthTest: false, ...mix}), 41); sc.add(air);
+    const fan = mesh(quad(), new T.ShaderMaterial({uniforms: {...U, ...scr}, vertexShader: FULL('.9999'), fragmentShader: FAN_FS, ...mix}), 9.5); sc.add(fan);
+    /* 画布是透明的：光只加颜色、不加不透明度，浏览器往页面上叠的时候会算错，地上就掉出一圈黑弧。
+       所以演的时候最后补一层：哪儿透，就补上页面本来的天空色。看着一样，整张画布却是实的 */
+    const solid = mesh(quad(), new T.ShaderMaterial({uniforms: {k: {value: 0}, c: {value: C((getComputedStyle(X.act.cv.isConnected ? X.act.cv : document.querySelector('.dz') || ph()).getPropertyValue('--sky') || '#0f0f10').trim())}}, vertexShader: FULL('0.'), fragmentShader: 'precision mediump float;uniform float k;uniform vec3 c;void main(){gl_FragColor=vec4(c*k,k);}', depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneMinusDstAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.OneMinusDstAlphaFactor, blendDstAlpha: T.OneFactor}), 99); sc.add(solid);
+    const s = S = {solid: solid.material.uniforms.k, X, T, L, U, Gu, Pu, scr, pet, po, sky, air, fan, all, live: 1, C, pale, bub: null, z: 1, vz: 0, zt: 1, kick: 0, flip: 0, sag: 0, keys: [], act0: null, tick: null, steps: null, dust: null, busy: 0};
+    const prev = sc.onBeforeRender, V4 = new T.Vector4(), M = new T.Matrix4(); let lt = performance.now();
+    s.hook = function (r, scn, cam) { prev && prev.call(this, r, scn, cam); if (!s.live) return; const now = performance.now(), dt = clamp((now - lt) / 1000, .001, .05); lt = now;
+      try { frame(s, now, dt, cam, V4, M); } catch (e) { s.free(); throw e; } }; sc.onBeforeRender = s.hook;
+    s.free = () => { if (!s.live) return; s.live = 0; if (s.ink) s.ink.forEach(o => o[0].value.copy(o[1]));  if (sc.onBeforeRender === s.hook) sc.onBeforeRender = prev; all.forEach(q => { q.parent && q.parent.remove(q); q.material.dispose(); if (q !== po) q.geometry.dispose(); }); if (S === s) S = null; };
+    return s;
+  }
+  /* 每画一帧之前走一次：谁在哪儿、照多亮、镜头凑多近 */
+  function frame(s, now, dt, cam, V4, M) {
+    const {X, U, Gu, Pu, scr, T} = s, toy = X.toy, W = X.W(), H = X.H(); s.tick && s.tick(now, dt); if (s.show && !s.bye) s.solid.value = Math.min(1, s.solid.value + dt * 7);
+    if (toy) { const m = toy.m, k = clamp(m.scale.x / (s.k0 || (s.k0 = m.scale.x)), 0, 1) * (m.visible ? 1 : 0); s.alive = k; U.A.value.copy(m.position); if (toy.sh) toy.sh.material.opacity *= 1 - .8 * clamp(U.ka.value + U.lit.value, 0, 1); } else s.alive = 0;
+    if (s.rv) { const q = s.rv; U.B.value.set(q[0], q[1], q[2]); if (s.walk || s.warm) { const b = s.body; if (b) { U.B.value.x = b.position.x; U.B.value.z = b.position.z; } } }
+    /* 镜头：只在画布里推，字和按钮不动 */
+    s.vz += ((s.zt - s.z) * 95 - s.vz * (s.zt > 1.001 ? 15 : 10)) * dt; s.z += s.vz * dt; s.kick += (0 - s.kick) * (1 - Math.exp(-dt * 11));
+    if (Math.abs(s.z - 1) > .0005 || Math.abs(s.kick) > .0005) { const f = s.focus || [0, -.3], z = s.z; M.set(z, 0, 0, f[0] * (1 - z), 0, z, 0, f[1] * (1 - z) + s.kick, 0, 0, 1, 0, 0, 0, 0, 1); cam.projectionMatrix.premultiply(M); }
+    const c = V4.set(U.A.value.x, U.A.value.y, U.A.value.z, 1).applyMatrix4(cam.matrixWorldInverse), dz = -c.z; c.applyMatrix4(cam.projectionMatrix); scr.D.value.set(c.x / c.w, c.y / c.w); scr.S.value.set(W, H); scr.r.value = (toy ? toy.r : 1.8) * X.f() / dz * s.z;
+    const p = s.pet; if (p) { const pv = p.parent, y = pv.rotation.y; if (s.act0 && X.act.state !== s.act0) { s.act0 = null; s.flip = 0; s.sag = 0; } if (s.flip) p.scale.x *= -1; if (s.sag) X.sh.vq += s.sag * 210 * dt; if (s.shiver) X.sh.vs += Math.sin(now / 21) * s.shiver * dt;
+      Gu.P.value.copy(pv.position); Gu.pn.value.set(Math.sin(y), Math.cos(y)); const g = p.geometry.parameters || {}; Gu.psz.value.set((g.width || 1.45) * Math.abs(p.scale.x), (g.height || 1.54) * p.scale.y); Gu.pf.value = Math.sign(p.scale.x) || 1;
+      const a = V4.set(pv.position.x, p.scale.y * .5, pv.position.z, 1).applyMatrix4(cam.matrixWorldInverse).applyMatrix4(cam.projectionMatrix), dx = (scr.D.value.x - a.x / a.w) * W, dy = (scr.D.value.y - a.y / a.w) * H, l = Math.hypot(dx, dy) || 1; Pu.dir.value.set(dx / l * (Math.sign(p.scale.x) || 1), dy / l); }
+    if (s.steps) { const q = s.steps.material.uniforms; q.t.value = now / 1000 % 1000; s.steps.visible = s.show && q.op.value > .004; }
+    s.all.forEach(q => { if (q !== s.steps && q !== s.dust) q.visible = s.show; }); s.fan.visible = s.show && U.glo.value > .01;
+  }
+  /* 屏幕上一点落在地上的哪里。用摆阿蓬同一套算法，不用知道镜头在哪 */
+  const ground = (X, p) => { const hz = X.hz(), D = X.dist(p.y, hz), q = X.ahead(D, (p.x - X.W() / 2) * D / X.f()); return [q[0], q[1]]; };
+
+  function steps(s, need, ra, rb) {
+    const {T, X} = s; if (s.steps) { s.steps.parent.remove(s.steps); s.steps.geometry.dispose(); s.steps.material.dispose(); s.all.splice(s.all.indexOf(s.steps), 1); }
+    /* 在屏幕上量：从你那颗的边到它那颗的边，一点一格，匀着排。两颗挨得近，路就往外绕一点，格子才数得清 */
+    const a = s.U.A.value, b = s.rv, fly = X.G.t === 3 ? 1 : 0, dx = b[0] - a.x, dz = b[2] - a.z, L = Math.hypot(dx, dz) || 1, pos = [], c = [], k = [], ix = [], id = [], PX = 6.6;
+    const nx = -dz / L, nz = dx / L, px = X.pos[0] - (a.x + b[0]) / 2, pz = X.pos[1] - (a.z + b[2]) / 2, away = nx * px + nz * pz > 0 ? -1 : 1; let side = away;   // 往背着阿蓬的那边绕
+    const line = bow => { const q = []; let l = 0, o = null; for (let i = 0; i <= 160; i++) { const u = i / 160, w = Math.sin(u * Math.PI) * bow * side, x = a.x + dx * u + nx * w, z = a.z + dz * u + nz * w, y = fly ? a.y + (b[1] - a.y) * u : .09, p = X.proj(x, y, z); if (ra && Math.hypot(p.x - ra.x, p.y - ra.y) < ra.r + 5 || rb && Math.hypot(p.x - rb.x, p.y - rb.y) < rb.r + 5) { if (q.length && u > .5) break; q.length = 0; l = 0; o = null; continue; } if (o) l += Math.hypot(p.x - o.x, p.y - o.y); o = p; q.push([x, y, z, l]); } return q; };
+    const fit = d => { side = d; let bow = L * .11, q = line(bow); for (let i = 0; i < 26 && (q.length < 2 || q[q.length - 1][3] < need * PX); i++) q = line(bow += .45); let o = 0; q.forEach(e => { const x = X.proj(e[0], e[1], e[2]).x; o = Math.max(o, X.W() * .07 - x, x - X.W() * .93); }); return [q, o]; };
+    let [q0, off] = fit(away); if (off > 0) { const t = fit(-away); if (t[1] < off) q0 = t[0]; } if (q0.length < 2) q0 = [[a.x, .09, a.z, 0], [b[0], .09, b[2], need * PX]];   // 绕出画面了就换一边绕
+    const all = q0[q0.length - 1][3]; let h = 0;
+    for (let i = 0; i < need; i++) { const l = (i + .5) / need * all; while (h < q0.length - 2 && q0[h + 1][3] < l) h++; const p = q0[h], q = q0[h + 1], u = (l - p[3]) / Math.max(.001, q[3] - p[3]), x = p[0] + (q[0] - p[0]) * u, y = p[1] + (q[1] - p[1]) * u, z = p[2] + (q[2] - p[2]) * u; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(q => { pos.push(0, 0, 0); c.push(x, y, z); k.push(q[0], q[1]); id.push(i); }); const n = i * 4; ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('c', new T.Float32BufferAttribute(c, 3)); g.setAttribute('k', new T.Float32BufferAttribute(k, 2)); g.setAttribute('i', new T.Float32BufferAttribute(id, 1)); g.setIndex(ix);
+    const span = all / need, m = new T.ShaderMaterial({uniforms: {head: {value: 0}, tot: {value: 99}, op: {value: 0}, ember: {value: 0}, few: {value: 0}, t: {value: 0}, bright: {value: 1}, bk: {value: 0}, cnt: {value: need}, look: {value: s.L.k}, cA: s.U.cA, cF: s.U.cF, cX: {value: s.C('#ff4a32')}, cU: {value: s.C('#ffffff')}, sz: {value: clamp(span * .82, 4.6, 11)}, fl: {value: fly}, pxk: {value: 1 / X.f()}, yaw: {value: X.yaw() * -1}}, vertexShader: STEP_VS, fragmentShader: STEP_FS, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor});
+    const q = s.steps = new T.Mesh(g, m); q.renderOrder = -1; q.frustumCulled = false; s.all.push(q); X.sc.add(q); return m.uniforms;
+  }
+  function dust(s, amp) {
+    const {T, X} = s; if (s.L.k !== 0 && s.L.k !== 2 || s.dust) return s.dust && s.dust.material.uniforms; const n = s.L.k ? 620 : 900, d = [], q = [], p = new Float32Array(n * 3), r = Math.random;
+    for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, y = s.L.k ? 0 : r() * 2 - 1, c = Math.sqrt(1 - y * y); d.push(Math.cos(a) * c, y, Math.sin(a) * c); q.push(s.L.k ? Math.pow(r(), 1.5) : .25 + .75 * Math.sqrt(r()), r(), r(), r()); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('dir', new T.Float32BufferAttribute(d, 3)); g.setAttribute('q', new T.Float32BufferAttribute(q, 4));
+    const m = new T.ShaderMaterial({uniforms: {t: {value: 0}, Rm: {value: 34}, px: {value: X.f() * Math.min(2, window.devicePixelRatio || 1)}, look: {value: s.L.k}, A: s.U.A, cA: s.U.cA, cF: s.U.cF, amp: {value: amp}}, vertexShader: DUST_VS, fragmentShader: DUST_FS, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor});
+    if (s.L.k === 2) m.uniforms.cF = {value: s.C('#ffffff')}; const o = s.dust = new T.Points(g, m); o.frustumCulled = false; o.renderOrder = 21; s.all.push(o); X.sc.add(o); return m.uniforms;
+  }
+
+  function play(c) {
+    const {X, die, el, ok, n, total, need, later} = c, kind = c.kind || 'mid', by = total - need, lucky = !!(ok && c.lucky), full = lucky && (c.luck != null ? c.luck : ST().luck) >= 5, tier = lucky ? 'lucky' : ok ? n === 20 || c.crit ? 'crit' : by <= 1 ? 'edge' : by <= 5 ? 'win' : 'big' : by >= -2 ? 'near' : 'far', Q = Object.fromEntries(Object.entries(TIME[tier]).map(([k, v]) => [k, k === 'stop' ? v : v * PACE[kind]])), loud = LOUD[kind] * (ok ? GROW[tier] : 1) * (full ? 1.18 : 1), quiet = DICE.still(), rv = c.rival;
+    const plus = total - n, leap = ok && !lucky && n !== 20 && n < need && plus > 0, before = c.landed ? performance.now() - c.landed : lucky ? 1150 : n === 20 ? 350 : leap ? 1900 : plus > 0 ? (by >= -2 ? 1000 : 720) : 380;   // 落定到这里过了多久。dice.js 不说就按它的时间表估
+    if (leap) for (const k in Q) if (k !== 'stop') Q[k] *= .66;   // 最后那颗加成已经替这一把悬过一次了，光不再慢慢走
+    const s = stage(X), U = s.U, scr = s.scr; s.show = true; s.busy = 1; s.keys = []; s.two = 0; s.k0 = X.toy ? X.toy.m.scale.x : 1; U.A.value.copy(X.toy.m.position);
+    /* 阿蓬那颗在哪：它自己报屏幕上的位置，这里换成地上的 */
+    { const a = rv && rv.at && rv.at(), D0 = X.dist(X.Y(.42), X.hz()); if (a) { const D = X.dist(a.y + a.r * .8, X.hz()), g = ground(X, {x: a.x, y: a.y + a.r * .8}); s.rr = a.r * D / X.f(); s.rv = X.G.t === 3 ? [g[0], U.A.value.y + (rv.y || 0), g[1]] : [g[0], s.rr * .8, g[1]]; } else { const p = X.ahead(X.dOf() - 1.5, X.xOf() + 3); s.rr = 1; s.rv = [p[0], 1, p[1]]; } }
+    let mine = true; const body = s.body = rv && rv.body && rv.body.m; let offed = 0;
+    const hot = k => mine && die && die.heat && die.heat(clamp(k, 0, 1)), hers = k => { if (!mine || !rv) return; const b = rv.body, u = b && b.U;
+      if (!offed) { if (k > .01) { rv.heat && rv.heat(clamp(k, 0, 1) * .5); return; }
+        offed = performance.now(); s.off = rv; rv.glow && rv.glow('off'); if (u && u.ink) { const f = u.base.value, pale = f.r + f.g + f.b > 1.1, dn = pale ? .28 : .3, lo = f.clone().multiplyScalar(dn), nk = lo.clone(); if (pale) nk.multiplyScalar(.4); else { nk.r += .1; nk.g += .1; nk.b += .105; } s.ink = [[u.base, f.clone(), lo], [u.edge, u.edge.value.clone(), u.edge.value.clone().multiplyScalar(dn)], [u.ink, u.ink.value.clone(), nk]]; } }
+      rv.heat && rv.heat(0); if (b && b.want) { ['lit', 'sm', 'fill', 'heat'].forEach(q => b.want(q, 0, 16)); b.want('dimN', 1, 16); } ember((performance.now() - offed) / 90); }, ember = q => s.ink && s.ink.forEach(o => o[0].value.copy(o[1]).lerp(o[2], clamp(q, 0, 1)));   // 压灭就是真的灭
+    const pose = (k, f, o) => { X.view(k, f); s.act0 = k; s.flip = o && o.flip ? 1 : 0; }, live = (k, ms) => { X.raw(k, ms); s.act0 = k; s.flip = 0; };
+    const right = s.rv[0] === undefined ? 1 : X.rt()[0] * (s.rv[0] - X.pos[0]) + X.rt()[1] * (s.rv[2] - X.pos[1]) > 0 ? 1 : 0;   // 它那颗在它哪一边
+    const st = steps(s, need, die && die.at && die.at(), rv && rv.at && rv.at()), reach = Math.min(need, Math.max(0, total)); st.tot.value = ok ? 99 : total; st.few.value = ok ? 0 : [0, 1.1, .8, .55, .45, .4][-by] || .2;
+    const marks = {tier, before: Math.round(before)}; if (full) marks.full = 1; API.last = {marks, tier};
+    U.dim.value = 0; U.R.value = 0; U.lit.value = 0; U.t.value = 0; scr.beams.value = 0; U.glo.value = 0; U.au.value = 0; U.full.value = full ? 1 : 0; scr.veil.value = 0; scr.core.value = 0; scr.rim.value = 1; X.sh.vq = 0; { const g = lucky ? GOLD : [s.L.a, s.L.f]; s.gold = [s.C(s.L.a), s.C(s.L.f), s.C(GOLD[0]), s.C(GOLD[1])]; if (!lucky) { U.cA.value.set(g[0]); U.cF.value.set(g[1]); } }
+
+    /* 减弱动态：直接是结果。光已经铺开（或停在差的那几格），阿蓬已经是那个样子 */
+    if (quiet) { die && die.glow && die.glow(lucky ? 'luck' : ok); if (lucky) { U.cA.value.set(GOLD[0]); U.cF.value.set(GOLD[1]); U.au.value = full ? 1.3 : 1; U.aR.value = 90; U.aP.value = -99; st.bk.value = need; } hot(ok ? 1 : .2); hers(ok ? 0 : 1); st.op.value = 1; st.head.value = reach; st.ember.value = ok ? 0 : 1; U.dim.value = .45; U.ka.value = ok ? .8 : .2; U.kb.value = ok ? 0 : .9; s.Pu.hers.value = ok ? 0 : .9; if (ok) { U.t.value = 9; U.R.value = 60; U.lit.value = lucky ? .3 : .7; s.Pu.on.value = .7; scr.core.value = .5; } live(ok ? 'sad' : 'cheer', 0); SFX.cue(cueOf(ok, kind === 'end' && !c.again)); vibrate(ok ? 40 : 20); marks.free = 0; marks.tail = STILL; return new Promise(res => { const f = () => { el && el.removeEventListener('pointerdown', f, true); s.busy = 0; res(); }; el && el.addEventListener('pointerdown', f, true); setTimeout(f, STILL); }); }
+
+    return new Promise(res => {
+      const t0 = performance.now(); let over = false, fired = 0, phase = 'run', tEnd = 1e9, hold = c.again ? .42 : .14; const key = (t, f) => s.keys.push([t, f]);
+      const fin = () => { if (over) return; over = true; if (s.keys.length && !c.again && S === s) { live(ok ? 'sad' : 'idle'); s.sag = 0; } mine = false; s.busy = 0; s.shiver = 0; X.sh.vs *= .3; el && el.removeEventListener('pointerdown', skip, true); marks.end = Math.round(performance.now() - t0); res(); }, skip = e => { if (performance.now() - t0 < tFree + 320) return; fin(); };
+      const nl = Math.min(2, reach), n0 = reach - nl, tRun = Q.run * (Q.last ? n0 / Math.max(1, need) + .25 : reach / need + .15), tHead = lucky ? Q.run : tRun + nl * Q.last, head = t => { if (!Q.last) { const u = clamp(t / (lucky ? tHead : tRun), 0, 1); return reach * (tier === 'crit' ? u * u : u); } if (t < tRun) return n0 * clamp(t / tRun, 0, 1); const u = (t - tRun) / Q.last, k = Math.floor(u); return Math.min(reach, n0 + k + sm(0, .75, u - k)); };
+      const tFlip = tHead + (Q.lose || 0), tPull = tFlip + (Q.pull || 0), tFree = lucky ? tPull + Q.still : ok ? tHead + Q.still : tHead + Q.reach, tail = Math.min(TAIL[kind][tier], Math.max(850, LIMIT - before - tFree - (ok ? Q.stop : Q.ebb))); marks.touch = Math.round(tHead); marks.free = Math.round(tFree); tEnd = ok ? tFree + Q.stop + tail : tFree + Q.ebb + (c.again ? AGAIN : tail); marks.tail = Math.round(tEnd);
+      s.focus = [clamp((scr.D.value.x || 0) * .6, -.5, .5), -.05]; { const a = die && die.at && die.at(), b = rv && rv.at && rv.at(); if (a) { const x = b ? (a.x + b.x) / 2 : a.x, y = b ? a.y * .45 + b.y * .55 : a.y; s.focus = [x / X.W() * 2 - 1, 1 - y / X.H() * 2]; } }
+      s.zt = ZOOM[tier]; s.vz = 0; el && el.addEventListener('pointerdown', skip, true); setTimeout(() => { fin(); if (!el || !el.isConnected) s.free(); }, tEnd + 900);   // 画面停了也不会卡住
+      if (!lucky) { X.squash(-.8); pose('idle', 10); } let tick0 = 0, lastHead = 0; const pet0 = X.pos.slice(), away = (() => { const dx = X.pos[0] - U.A.value.x, dz = X.pos[1] - U.A.value.z, l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; })(), slide = (k) => { if (!mine) return; X.pos[0] = pet0[0] + away[0] * k; X.pos[1] = pet0[1] + away[1] * k; };
+      const dPet = Math.hypot(pet0[0] - U.A.value.x, pet0[1] - U.A.value.z), tPet = SPREAD * Math.pow(dPet / FAR, .4545);
+
+      /* —— 你赢，它泄气：愣住 → 看自己的骰子 → 不服 → 垂下去 → 偷看你一眼 —— */
+      if (ok) { const a = tFree + Q.stop + tPet, room = tail - tPet, brief = room < 1500, z = brief ? clamp(room / 1350, .5, .85) : clamp(room / 2450, .62, 1);   // 时间短的那版不拱骰子，直接泄气
+        key(a, () => { pose('idle', 0); X.squash(-5 - 2 * loud); X.lean((right ? -1 : 1) * 1.3); if (X.G.t < 3) X.puff(X.pos[0], X.pos[1], 3); rv && rv.hop && rv.hop(6 + 3 * loud); vibrate(10); });
+        key(a + 130, () => { pose('idle', 10); X.squash(3); });                                       // 睁大眼，定住
+        key(a + 560 * z, () => { pose('sniff', 5, {flip: right}); X.lean(right ? .7 : -.7); });           // 低头看那颗
+        if (!brief) { key(a + 900 * z, () => { pose('sniff', 10, {flip: right}); X.squash(-2.4); rv && rv.hop && rv.hop(3); X.lean(right ? 1 : -1); }); // 拱一下，不亮
+          key(a + 1130 * z, () => { pose('poke', 4, {flip: !right}); X.squash(-4.5); rv && rv.hop && rv.hop(6); vibrate(8); });      // 再来一下，还是不亮
+          key(a + 1240 * z, () => X.squash(3.4)); }
+        key(a + (brief ? 1000 : 1500) * z, () => { live('sad'); X.squash(2.6); s.sag = -.075; });      // 一口气放掉
+        if (!brief) { key(a + 2080 * z, () => { pose('idle', 21); s.sag = -.05; X.squash(1.4); }); key(a + 2440 * z, () => { live('sad'); s.sag = -.09; X.squash(-1.8); }); }   // 抬眼看你，被逮到，又低下去
+      } else { const a = tFree;
+      /* —— 你输，它得意：先装没事 → 憋着抖 → 憋不住 → 发现你在看。还能再掷时只演到装没事 —— */
+        key(a + 60, () => { pose('idle', 24); X.squash(1.6); });
+        if (c.again) { key(a + 520, () => pose('sniff', 10, {flip: right})); key(a + 900, () => { pose('idle', 21); X.squash(1); }); }
+        else if (kind === 'end') { const z = clamp((tEnd - a - 330) / 1720, .6, 1); key(a + 330 * z, () => { pose('sniff', 18, {flip: !right}); s.shiver = 26; }); key(a + 640 * z, () => { s.shiver = 0; live('cheer'); X.squash(-4); X.hop(1.4); rv && rv.hop && rv.hop(8); });
+          key(a + 1130, () => { pose('idle', 7); X.squash(-1.4); }); key(a + 1290, () => { s.walk = 1; live('walkf'); }); key(a + 1720, () => { s.walk = 0; pose('sniff', 5, {flip: right}); X.squash(-1.6); s.warm = performance.now(); vibrate(8); }); }   // 收住，走过来，把它那点光分你
+        else { const z = kind === 'first' ? .6 : .62; key(a + 520 * z, () => { pose('sniff', 18, {flip: !right}); s.shiver = 26; }); key(a + 980 * z, () => { s.shiver = 0; X.squash(-4); }); key(a + 1090 * z, () => { live('cheer'); X.hop(2.4); rv && rv.hop && rv.hop(8); }); key(a + 1900 * z, () => { pose('idle', 7); X.squash(-1.2); }); } }
+      if (lucky) { key(60, () => { if (X.act.state !== 'cheer') { live('cheer'); X.squash(-2); } }); key(tFlip, () => { pose('cheer', 7); X.squash(1.2); vibrate(14); }); key(tPull, () => { X.squash(-1.4); }); }   // 手举到一半，看着自己的光被抽走
+      const nudge = u => { const R = X.rt(), o = (right ? 1 : -1) * u * 2.4; return [s.rv[0] + (U.A.value.x - s.rv[0]) * u + R[0] * o, s.rv[2] + (U.A.value.z - s.rv[2]) * u + R[1] * o]; };
+      let room = 0; if (!ok && kind === 'end' && body && die.at && rv.at) { const a = die.at(), b = rv.at(); for (let u = .5; u > .02; u -= .04) { const q = nudge(u), p = X.proj(q[0], body.position.y, q[1]); if (Math.hypot(p.x - a.x, p.y - a.y) > a.r + b.r * 1.25) { room = u; break; } } }   // 能往你这边推多少：在屏幕上量，两颗不压着
+      /* 它不许站到自己那颗前面：比那颗离镜头近了，就往旁边让，让到露出整颗 */
+      const clear = () => { if (!mine || !body || X.G.t === 3 && !rv.at) return; const F = X.fw(), R = X.rt(), dp = p => (p[0] - X.ct[0]) * F[0] + (p[1] - X.ct[1]) * F[1], a = dp(X.pos), b = dp([body.position.x, body.position.z]); if (a > b + .4) return; const k = b + .4 - a; X.pos[0] += F[0] * k; X.pos[1] += F[1] * k; };
+      s.shiver = 0; s.walk = 0; s.warm = 0; s.sag = 0; let wk = 0; s.keys.sort((x, y) => x[0] - y[0]);
+
+      let dm = 0; const soft = dt => { if (!ok) dm = U.dim.value = Math.min(U.dim.value, dm + dt * 1.1); };   // 输的时候慢慢暗，不砸你一下
+      s.tick = (now, dt) => { const t = now - t0; if (over) s.keys.length = 0; while (s.keys.length && s.keys[0][0] <= t) s.keys.shift()[1]();
+        const al = s.alive, hd = head(t);
+        if (lucky && t < tFree) { /* 先输掉：光走不了几格就灭。然后它那颗的光倒着流回来，流到你那颗里变成金的 */
+          const d0 = sm(0, 260, t), out0 = sm(tHead, tFlip, t), f = clamp((t - tFlip) / Q.pull, 0, 1), pull = f * f * (1.6 - .6 * f), got = sm(tPull, tPull + 90, t), G = s.gold; st.op.value = d0 * (1 - .75 * got); st.head.value = hd * (1 - out0); st.bk.value = need * pull; st.bright.value = .55 + .75 * sm(0, .1, f); U.dim.value = (.6 + .1 * out0 + .12 * got) * d0;
+          U.ka.value = .2 * (1 - out0) + .62 * pull * (1 - .55 * got); scr.core.value = .16 * (1 - out0) + .62 * pull * (1 - .35 * got); hot(.12 * (1 - out0) + .8 * pull); const mineOf = 1 - pull; U.kb.value = .72 * mineOf; s.Pu.hers.value = .85 * mineOf; if (f < 1) hers(.6 * mineOf + .02); else hers(0);
+          if (t >= tFlip && phase === 'run') { phase = 'pull'; U.cA.value.copy(G[2]); U.cF.value.copy(G[3]); die && die.glow && die.glow('luck'); s.zt = ZOOM.lucky * (full ? 1.05 : 1); { const a = die && die.at && die.at(); if (a) s.focus = [a.x / X.W() * 2 - 1, 1 - a.y / X.H() * 2]; } marks.flip = Math.round(t); }
+          if (f > 0 && f < 1) { const n1 = Math.floor(need * pull); if (n1 > lastHead) { lastHead = n1; if (t - tick0 > 40) { tick0 = t; vibrate(5); } } }
+          if (got && !fired) { fired = 1; vibrate(8); if (X.G.t < 3) X.puff(s.rv[0], s.rv[2], 1, HERS, .4); } return; }
+        if (t < tFree) { /* 收：只剩两颗骰子和中间那条路 */
+          const u = sm(0, Math.max(200, tHead * .8), t), dead = ok ? sm(tHead, tHead + 70, t) : 0; st.op.value = sm(0, 120, t); U.dim.value = (.5 + .12 * u + (tier === 'crit' ? .1 : 0) + .1 * dead) * u; U.ka.value = (.26 + .3 * (hd / need)) * (1 - .72 * dead); U.kb.value = .5 * u * (1 - dead); s.Pu.hers.value = .55 * u * (1 - dead); scr.core.value = (.3 + .3 * hd / need) * (1 - .62 * dead); hot((.35 + .3 * hd / need) * (1 - .55 * dead)); if (dead < 1) hers((.6 + .1 * Math.sin(t / 60)) * (1 - dead)); else hers(0);
+          let h2 = hd; if (!ok && t > tHead && Q.last) { const k = (t - tHead) / Q.reach; h2 = reach + .62 * Math.sin(Math.min(1, k * 1.25) * Math.PI / 2) * (1 - sm(.8, 1, k)) + .05 * Math.sin(t / 18) * (k < .85 ? 1 : 0); st.tot.value = 99; } st.head.value = h2; if (Math.floor(hd) > lastHead) { lastHead = Math.floor(hd); if (t - tick0 > 55 || Q.last && reach - lastHead < 2) { tick0 = t; vibrate(reach - lastHead < 2 && Q.last ? 9 : 4); } }
+          if (dead && !fired) { fired = 1; vibrate(6); X.squash(-.7); if (X.G.t < 3) X.puff(s.rv[0], s.rv[2], 1, HERS, .4); if (tier === 'crit') s.zt = ZOOM.crit * 1.03; }
+          if (ok) st.bright.value = 1 - .8 * dead; soft(dt); return; }
+        if (ok) { /* 放 */
+          if (phase === 'run' || phase === 'pull') { phase = 'free'; if (!lucky && die && die.glow) die.glow(true); hers(0); s.kick = 0; dust(s, loud); SFX.cue(cueOf(true, kind === 'end' || lucky)); vibrate(lucky ? [30, 30, 60, 30, 90] : tier === 'crit' ? [50, 40, 40, 40, 110] : tier === 'edge' ? [70, 40, 40] : [45]); marks.freeAt = Math.round(t); }
+          const f = t - tFree; if (f < Q.stop) { U.dim.value = .78; scr.rim.value = .25; scr.core.value = 1.35 * loud; U.ka.value = 1; hot(1); st.op.value = .6; return; }
+          if (phase === 'free') { phase = 'go'; s.zt = 1; s.vz = -2.4 * loud; s.kick = -.02 * loud; }
+          const g = f - Q.stop, e = g / 1000, w = Math.pow(g / SPREAD, 2.2); U.t.value = e; U.R.value = Math.min(FAR * 1.7, FAR * w * (tier === 'big' ? 1.35 : 1)); const life = Math.exp(-Math.max(0, e - .35) * .85), keep = .4 + .6 * life; U.lit.value = clamp(loud, .7, 1.1) * keep; U.dim.value = .72 * (1 - .55 * sm(.3, 1.6, e)) * al; s.Pu.on.value = sm(tPet / 1000 - .03, tPet / 1000 + .05, e) * keep * loud; s.Pu.hers.value = 0; U.kb.value = 0;
+          scr.core.value = ((s.L.k ? .5 : .5 - .24 * sm(.25, .9, e)) + 1.15 * Math.exp(-e * 6)) * loud * al; scr.rim.value = sm(.05, .34, e); scr.veil.value = .8 * loud * Math.exp(-Math.pow((e - .13) / .1, 2)) * al; U.ka.value = (.55 + .45 * life) * al; hot(.8 + .2 * life + .05 * Math.sin(now / 260)); st.op.value = Math.max(0, .6 - e * 4); U.lit.value *= al < 1 ? al : 1;
+          if (lucky) { /* 地还是暗的，金在缝里走。满幸运：再来一道，铺得更远，天边也暖起来 */
+            const q = sm(.5, 1.7, e); U.lit.value *= full ? .3 : .16; U.dim.value = (.74 + .12 * s.pale - .2 * q * (1 - .8 * s.pale)) * al; U.au.value = (full ? 1.5 : 1.12) * (1 - .22 * q) * al; U.aR.value = (full ? 118 : 74) * (1 - Math.exp(-e * 2.3)) + 2; U.aP.value = full && e > .5 ? 100 * (1 - Math.exp(-(e - .5) * 2.1)) : -99; if (full && e > .5 && !s.two) { s.two = 1; s.kick = -.012; vibrate(26); X.squash(-2.4); } }
+          if (tier === 'crit') { scr.beams.value = e; U.glo.value = sm(0, .06, e) * (1 - sm(1.1, 2.7, e) * .72) * al; scr.spin.value = e * .16 + .3; if (e > .62 && !s.two) { s.two = 1; s.kick = -.014; vibrate(30); X.squash(-3); } }
+          if (s.dust) { s.dust.material.uniforms.t.value = e; s.dust.material.uniforms.amp.value = loud * al * (lucky && s.L.k === 2 ? .45 * Math.exp(-e * .9) : 1); if (lucky) s.dust.material.uniforms.cF = U.cF; }
+          slide(1.7 * loud * out((g - tPet) / 260) * (1 - .35 * sm(.9, 1.5, e))); }
+        else { /* 退 */
+          if (phase === 'run') { phase = 'ebb'; die && die.glow && die.glow(false); st.tot.value = total; s.zt = 1; SFX.cue(cueOf(false, kind === 'end' && !c.again)); vibrate(16); marks.freeAt = Math.round(t); }
+          const u = clamp((t - tFree) / Q.ebb, 0, 1), b = 1 - sm(0, 1, u); st.head.value = reach * (c.again ? hold + (1 - hold) * b : b); st.ember.value = sm(.1, .8, u); const wm = s.warm ? sm(0, 500, now - s.warm) : 0, br = .5 + .5 * Math.sin(now / 420);
+          U.ka.value = (.12 + .42 * b + (c.again ? .16 * br * (1 - b) : 0) + .5 * wm) * al; scr.core.value = (.12 + .3 * b + (c.again ? .1 * br : 0) + .3 * wm) * al; hot(hold + (.55 - hold) * b + (c.again ? .1 * br : 0) + .5 * wm); hers(.7 + .3 * u); U.kb.value = .5 + .45 * sm(.2, 1, u) + .25 * wm; s.Pu.hers.value = .55 + .4 * sm(.2, 1, u);
+          U.dim.value = (.62 - .34 * sm(.3, 1, u) - .1 * wm) * (al < 1 ? al : 1); if (s.walk) wk = Math.min(1, wk + dt * 2.1); if (mine && kind === 'end' && wk) { const k = sm(0, 1, wk) * 3.4 * (.25 + 1.5 * room); const R = X.rt(), o = (right ? -1 : 1) * k * .3, u = room * sm(0, 1, wk); if (body && room) { const q = nudge(u); body.position.x = q[0]; body.position.z = q[1]; } st.op.value = Math.max(0, 1 - 1.3 * sm(0, 1, wk)); X.pos[0] = pet0[0] - away[0] * k + R[0] * o; X.pos[1] = pet0[1] - away[1] * k + R[1] * o; } }
+        soft(dt); clear(); if (t >= tEnd) fin();
+        /* 又掷了：把上一把的痕迹收掉 */
+        const cu = DICE.cur && DICE.cur.st; if (over && (cu === 'wait' || cu === 'roll')) leave(); }; });
+  }
+  const cueOf = (ok, end) => ok ? end ? 'win' : 'pass' : end ? 'end' : 'fail';
+  /* 收场：300 毫秒里把暗的、亮的都收掉，然后撒手。阿蓬、骰子、镜头都还给叫它的人 */
+  function leave(ms) { const s = S; if (!s || !s.live) return Promise.resolve(); if (s.bye) return s.bye; const u = s.U, q = [s.solid, u.dim, u.au, u.ka, u.kb, u.lit, u.glo, s.scr.core, s.scr.veil, s.Pu.on, s.Pu.hers, ...(s.steps ? [s.steps.material.uniforms.op] : []), ...(s.dust ? [s.dust.material.uniforms.amp] : [])], v = q.map(x => x.value), t0 = performance.now(), T = DICE.still() ? 1 : ms || 300; s.keys = []; s.flip = 0; s.sag = 0; s.shiver = 0; s.zt = 1;
+    return s.bye = new Promise(res => { const end = () => { s.free(); res(); }; s.tick = now => { const k = 1 - sm(0, T, now - t0); q.forEach((x, i) => { x.value = v[i] * k; }); if (s.ink) s.ink.forEach(o => o[0].value.copy(o[1]).lerp(o[2], k)); if (now - t0 >= T) s.tick = null, Promise.resolve().then(end); }; setTimeout(end, T + 400); }); }
+  const API = {play, leave, TIME, TAIL, last: null, get stage() { return S; }};
+  return API;
+})();
+
+/* 掷骰这一场：你和阿蓬的较量。它那颗已经掷好，亮在脚边；你把自己的拎起来扔出去，够到它就赢。【较量组】
+   DICE.open({need, say, bonus:[{k:'hp'|'pic'|'side', src, n}], from:矩形, first:是不是开局, end:是不是结尾}) → Promise<{n,total,ok,re}>
+   外面靠这些：DICE.cur.st（in / wait / roll / sum / show / ask / done）、DICE.cur.cast()、DICE.force。 */
+const DICE = (() => {
+  const CLIP = {idle: [32, 12, 1], walk: [16, 20, 0], sniff: [24, 15, 0], cheer: [14, 15, 0], sad: [16, 10, 1], sleep: [16, 8, 1], talk: [24, 15, 0], poke: [20, 18, 0], walkf: [16, 20, 0], walkr: [16, 20, 0], walks: [16, 20, 0], walkb: [16, 20, 0], walkq: [16, 20, 0]}, CW = 480, CH = 508;
+  /* 和宠物模式同一套帧，同一条时间线（PET.actors 负责画） */
+  function actor() {
+    const cv = h('canvas', {width: CW, height: CH}), x = cv.getContext('2d'); let k = 'idle', t0 = performance.now(), end = 0, key = '';
+    const o = {cv, get state() { return k; }, set(n, ms) { if (n === k && !ms) return; const now = performance.now(); if (n !== k) { k = n; t0 = now; } end = ms ? now + ms : 0; PET.sheet(n); }, get busy() { return end > performance.now(); },
+      draw(now) { if (end && now > end) { end = 0; o.set('idle'); } const im = PET.sheet(k), s = im.complete && im.naturalWidth ? k : 'idle', q = PET.sheet(s); if (!q.complete || !q.naturalWidth) return; const [n, fps, pp] = CLIP[s]; let f = o.fix != null ? o.fix : Math.floor(Math.max(0, now - t0) / 1000 * fps); if (o.fix == null) { if (still()) f = Math.min(4, n - 1); else if (pp) { const L = 2 * n - 2; f %= L; if (f >= n) f = L - f; } else f %= n; } const id = s + f; if (id === key) return; key = id; x.clearRect(0, 0, CW, CH); x.drawImage(q, f % 8 * CW, (f >> 3) * CH, CW, CH, 0, 0, CW, CH); }};
+    PET.actors.add(o); return o;
+  }
+  const still = () => ph().classList.contains('reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches, now = () => performance.now(), look = () => ph().dataset.look || 'stardust';
+  const D20 = '<svg viewBox="0 0 40 40" aria-hidden="true"><path class="a" d="M20 1.500 36.500 11v18L20 38.500 3.500 29V11Z"/><path class="b" d="M20 9 30.500 27h-21Z"/><path class="c" d="M20 1.500V9M36.500 11 20 9 3.500 11M36.500 11l-6 16M3.500 11l6 16M36.500 29l-6-2M3.500 29l6-2M20 38.500 30.500 27h-21Z" fill="none" stroke-width="1.100" stroke-linejoin="round"/></svg>';
+
+  /* ---------- 时间表（毫秒）。悬念放在滚的时候；落定以后一两拍算完，手不用干等。差得远就快，差一两点才慢。
+     滚多久归 die.js（我只把 tense 0~1 递过去），比出高下和输赢归 win.js ---------- */
+  const BEAT = {
+    fly: 600,                                    // 从故事里飞过来
+    ready: {first: 780, mid: 90, end: 140},      // 落地后多久能拎
+    hold: [180, 300],                            // 落定以后先不说话：远 → 近。够看清一个数，近的时候多吸半口气
+    pour: {sure: 150, far: 220, near: 320},      // 加成一股脑飞进去，从第一颗出发到最后一颗出发一共多久；越往后越密
+    wing: {sure: 220, far: 230, near: 250},      // 一颗飞多久
+    breath: 400, leap: 320, rest: 90,           // 会越过门槛的那一颗：先停一口气，飞得慢一点；它后面的一把收掉
+    fool: [620, 280],                            // 落在幸运面上：先让它得意，再全场停一口气，然后才翻成金的
+    short: 160                                   // 全用完还差一点：看一眼，交给 win.js 去够
+  };
+  /* 阿蓬的短句（草稿，发布者填的 say 优先） */
+  const SAY = {fool: n => '才 ' + n + '？', end: '这回，我可不让你。', edge: '别停那儿！', wait: '等等……', ask: '认输？', re: '还来？'};
+  let cur = null;
+
+  PLAY3.GAMES.push({k: 'fate', n: '掷骰', run: (X, g, ui) => ui.fate(X, g)});
+
+  /* 东西飞过去的路线，四套主题四种走法：星尘绕半圈，纸片飘着落，末世一跳一跳，城市走直角 */
+  const PATH = {
+    stardust: (t, dx, dy) => { const e = t * t * (3 - 2 * t), a = Math.sin(e * Math.PI) * 46 * (dx < 0 ? 1 : -1); return [dx * e + a * .9, dy * e + a * .35, e * 200]; },
+    paper: (t, dx, dy) => { const e = 1 - Math.pow(1 - t, 1.6); return [dx * e + Math.sin(t * 9) * 17 * (1 - t), dy * e - Math.sin(t * Math.PI) * 34, Math.sin(t * 9 + 1) * 34 * (1 - t)]; },
+    survival: (t, dx, dy) => { const s = Math.min(3, Math.floor(t * 3 + 1e-6)), u = Math.min(1, (t * 3 - s) * 2.1), e = Math.min(1, (s + u * u * (3 - 2 * u)) / 3); return [dx * e, dy * e - Math.sin(Math.min(1, u) * Math.PI) * 26, 0]; },
+    cyber: (t, dx, dy) => { const L = Math.abs(dx) + Math.abs(dy) || 1, k = Math.abs(dy) * .55 / L, m = k + Math.abs(dx) / L, e = t * t * .4 + t * .6; return e < k ? [0, dy * .55 * e / k, 0] : e < m ? [dx * (e - k) / (m - k), dy * .55, 0] : [dx, dy * (.55 + .45 * (e - m) / (1 - m || 1)), 0]; }
+  };
+
+  function open(o) {
+    document.querySelectorAll('.walk').forEach(w => w.remove());
+    return new Promise(res => {
+      const kind = o.first ? 'first' : o.end ? 'end' : 'mid', N = o.need;
+      const scr = SCR, a = actor(), bub = h('div', {class: 'pm__bub off', role: 'status'}), pm = h('div', {class: 'pm dz__pm'}), foot = h('div', {class: 'dz__foot'}), row = h('div', {class: 'dz__row'}), act = h('div', {class: 'dz__act'}), el = h('section', {class: 'walk is-pet dz is-' + kind, 'aria-label': '掷骰，阿蓬掷了 ' + N}, pm);
+      pm.append(bub, foot); foot.append(row, act); ph().insertBefore(el, $('.sb', ph())); scr && scr.classList.add('in-pet'); ph().classList.add('dz-on');
+      let bt = 0; const say = (t, ms) => { clearTimeout(bt); if (!t) return bub.classList.add('off'); bub.textContent = t; bub.classList.remove('off'); if (ms !== 0) bt = setTimeout(() => bub.classList.add('off'), ms || 1600 + t.length * 110); };
+      const leg = {o: null, word: '\u2003', carry: null, m: 0, m0: 1, got: 1, done: 0, arrived: true, play: 'fate', i: 0, mark: 1, st: {}};
+      const g3 = PLAY3.mount(pm, a, {leg: () => leg, start() {}, take() {}, done() {}, ballBack() {}, on: () => el.isConnected, say() {}, head: hd => { const w = bub.offsetWidth, x = clamp(hd.x + 18, w / 2 + 14, pm.offsetWidth - w / 2 - 14); bub.style.transform = `translate(${x - w / 2}px,${Math.max(112, hd.y - bub.offsetHeight - 12)}px)`; bub.style.setProperty('--t', clamp(hd.x - x, -w / 2 + 22, w / 2 - 22) + 'px'); }});
+      const wipe = () => { clearTimeout(bt); g3 && g3.off(); me.die && me.die.free(); me.rival && me.rival.free(); PET.actors.delete(a); el.remove(); };
+      const close = r => { say(''); el.classList.add('out'); scr && scr.classList.remove('in-pet'); ph().classList.remove('dz-on'); setTimeout(wipe, 460); SFX.play('whoosh', {v: .7}); if (cur === me) cur = null; res(r); };
+      const drop0 = () => { wipe(); scr && scr.classList.remove('in-pet'); ph().classList.remove('dz-on'); cur = null; };   // 半路换一局：不给结果，直接收掉
+      const me = cur = {kill: drop0, el, a, g3, say, close, o, st: 'in', foot, row, act};
+      if (!g3) { const n = roll(), lucky = !o.first && n < 20 && n <= ST().luck, t = lucky || n === 20 ? n : n + (o.bonus || []).reduce((s, b) => s + b.n, 0); close({n, total: t, ok: lucky || n === 20 || t >= N, re: 0, lucky}); return; }   // 没有 WebGL 时直接给结果，故事照走
+      requestAnimationFrame(() => el.classList.add('on'));
+      const lead = o.lead ? h('p', {class: 'dz__lead', 'aria-label': o.lead.replace(/\n/g, '，')}, ...o.lead.split('\n').filter(Boolean).map((l, j) => h('span', {'aria-hidden': 'true'}, ...[...l].map((t, i) => { const e = h('i', {text: t}); e.style.setProperty('--i', i + j * 5); return e; })))) : null; if (lead) pm.append(lead);
+      const ord = {hp: 0, pic: 1, clue: 2, side: 3}, bon = (o.bonus || []).slice().sort((a, b) => (ord[a.k] ?? 1) - (ord[b.k] ?? 1)).map(b => { const e = h('span', {class: 'dz__b is-' + b.k, 'aria-label': b.t || ''}), t = b.k === 'clue' && (RUN.R().clue || ''); if (t) e.append(h('span', {class: 'dz__slip'}, h('i', {text: t}))); else if (b.src) e.append(h('img', {src: b.src, alt: ''})); else e.innerHTML = STAT_IC.hp; if (b.n > 1) e.append(h('b', {text: '+' + b.n})); b.el = e; return b; }), plus = bon.reduce((s, b) => s + b.n, 0);
+      row.append(...bon.map(b => b.el)); if (bon.length > 8) row.classList.add('many');
+      const btn = (t, fn, c) => h('button', {class: 'dz__btn ' + (c || ''), text: t, onclick: e => { e.stopPropagation(); vibrate(8); fn(); }});
+      const ui = {ask() {}, pips() {}, bar() {}, btn() {}, hold() {}, finder() {}, flash() {}, end() {}, fate(X, g) { me.X = X; me.g = g; fate(X, g); }};
+      setTimeout(() => el.isConnected && g3.play('fate', 0, ui), 60);
+
+      function fate(X, g) {
+        const hz = X.hz(), D = X.dist(X.Y(.93), hz), F = X.dist(X.Y(.40), hz), px = (n, d) => n * d / X.f();
+        g.pu = px(kind === 'end' ? 204 : 186, F); g.noCard = 1; X.hideP(1); g.own = 1;
+
+        /* ---------- 钟：全场只用这一只。点一下就赶到下一个落点，什么都不跳过，只是快 ---------- */
+        const Q = new Set(); let rush = 0;
+        const later = (ms, fn) => { const q = {at: now() + ms, go() { Q.delete(q); el.isConnected && fn(); }}; Q.add(q); q.id = setTimeout(q.go, still() ? Math.min(ms, 120) : rush ? Math.min(ms, 40) : ms); return q; };
+        const hurry = () => { if (rush) return; rush = 1; K.skip && me.st === 'roll' && K.skip(); [...Q].sort((a, b) => a.at - b.at).forEach((q, i) => { clearTimeout(q.id); q.id = setTimeout(q.go, 16 + i * 22); }); };
+        const tween = (ms, f, done) => { if (still()) { f(1); return done && done(); } let t = 0, l = now(); const k = () => { if (!el.isConnected) return; const n = now(); t += (n - l) * (rush ? 5 : 1); l = n; const u = Math.min(1, t / ms); f(u); u < 1 ? requestAnimationFrame(k) : done && done(); }; k(); };
+        /* 一样东西飞到 (x,y)，后面拖一点尾巴 */
+        const lob = (e, x, y, ms, s1, done) => { const r = e.getBoundingClientRect(), p = pm.getBoundingClientRect(), z = p.width / pm.offsetWidth, x0 = (r.left - p.left + r.width / 2) / z, y0 = (r.top - p.top + r.height / 2) / z, P = PATH[look()] || PATH.stardust; let j = 0; e.style.zIndex = 6; tween(ms, u => { const q = P(u, x - x0, y - y0), s = 1 + Math.sin(u * Math.PI) * .22 - (1 - s1) * u * u * u; e.style.transform = `translate(${q[0]}px,${q[1]}px) rotate(${q[2]}deg) scale(${s})`; if (u * 7 > j && u < .9) { j++; const d = h('i', {class: 'dz__tr'}); d.style.left = x0 + q[0] + 'px'; d.style.top = y0 + q[1] + 'px'; pm.append(d); setTimeout(() => d.remove(), 320); } }, () => { e.style.zIndex = ''; done && done(); }); };
+
+        /* ---------- 镜头：往前压、往后退 ---------- */
+        const c0 = X.ct.slice(), A = X.fw(), R = X.rt(); let cz = 0, cq = 0, cx = 0, cp = 0; const cam = (z, x) => { cq = z; cp = x || 0; };
+        /* ---------- 两颗骰子 ---------- */
+        const K = me.die = DIE.make(X, {D, hidden: !!o.from, heat: 0, luck: o.first ? 0 : ST().luck}), RX = .25, Rd = F - 5, rx = X.W() * Rd / X.f() * RX, rival = me.rival = DIE.rest ? DIE.rest(X, {n: N, d: Rd, x: rx, scale: 1.34}) : null;
+        let hk = .1, ht = .1, rk = 0, rq = kind === 'end' ? 0 : .8, rt = 0; const heat = v => { ht = v; }, foe = v => { rq = v; };
+
+        /* ---------- 阿蓬：看着、护着、不敢看。站位用 d（多远）和 x，身子用 sq（拔高、缩）和 ln（歪） ---------- */
+        const HOME = [F, -X.W() * F / X.f() * .1], pose = {d: HOME[0], x: HOME[1], sq: 0, ln: 0, eye: null, v: 5, walk: 0}; let seen = '';
+        X.put(HOME[0], HOME[1]); X.raw('idle'); if (kind === 'end') X.hopY = still() ? 0 : 7;
+        const view = (k, f) => { const s = k + f; if (seen === s) return; seen = s; X.view(k, f); }, raw = (k, ms) => { seen = ''; pose.eye = null; X.raw(k, ms); };
+        const eyes = x => { const p = g3.petBox().x, d = x - p; view(d < -34 ? 'walk' : d > 46 ? 'walkr' : 'walkf', 1); };
+        /* 它可以在自己那颗后面、旁边，不许走到前面挡住它：走得比那颗近的时候，身子靠左让开 */
+        const clear = (d, x) => { if (!rival || d > Rd + 2) return x; const k = Math.min(1, (Rd + 2 - d) / 2), m = cx + (d - cz) * (rx - rival.body.R - .4 - cx) / (Rd - cz) - 6.6; return x > m ? x + (m - x) * k : x; };
+        const watch = () => { pose.eye = () => K.at ? K.at().x : 195; }, step = (d, x, v) => { pose.d = d; pose.x = x; pose.v = v || 5; }, home = v => { step(HOME[0], HOME[1], v); pose.sq = pose.ln = 0; };
+        const flinch = v => { if (!still()) { X.squash(-3.2 * v); X.sh.vs += (Math.random() < .5 ? -1 : 1) * .8 * v; } };
+
+        /* 把骰子转到某一面朝着人：看见那个数是暖的，就知道是幸运 */
+        let tq = null; const turn = (n, ms) => { if (!n || !X.toy || !K.body) return; if (K.turn && n <= 5 || K.turn && n === 20) return K.turn(n === 20 ? 0 : n, {ms}); const B = K.body, m = B.m, G = DIE._, T3 = X.T3, l = local(m.position), y = X.yaw(), q = G.qm([0, Math.sin(y / 2), 0, Math.cos(y / 2)], G.pose(n, Math.atan2(cx - l[1], l[0] - cz))); B.tex(null); B.face(n); tq = {a: m.quaternion.clone(), b: new T3.Quaternion(...q), t: 0, d: (still() ? 1 : ms || 320) / 1000, y: m.position.y}; };
+        const local = p => { const x = p.x - c0[0], z = p.z - c0[1]; return [x * A[0] + z * A[1], x * R[0] + z * R[1]]; };
+        /* ---------- 每一帧 ---------- */
+        let held = null, used = 0, charge = 0, taunt = 0, rollAt = 0, shuf = 0, ph0 = 0; me.hot = () => [hk, rk];
+        g.step = (dt, t) => {
+          if (held && X.toy) K.carry(at(held.p), dt); K.step && K.step(dt); if (tq && (held || me.st === 'roll')) tq = null; if (tq) { tq.t = Math.min(1, tq.t + dt / tq.d); const u = tq.t, m = K.body.m; m.quaternion.copy(tq.a).slerp(tq.b, u * u * (3 - 2 * u)); m.position.y = tq.y + Math.sin(u * Math.PI) * .9; if (u === 1) { m.position.y = tq.y; tq = null; } }
+          cz += (cq - cz) * (1 - Math.exp(-dt * (cq < 0 ? 5 : 3.2))); cx += (cp - cx) * (1 - Math.exp(-dt * 5)); X.ct[0] = c0[0] + A[0] * cz + R[0] * cx; X.ct[1] = c0[1] + A[1] * cz + R[1] * cx;
+          charge *= Math.exp(-dt * 1.1); if (held) ht = .14 + .7 * Math.min(1, charge);
+          hk += (ht - hk) * (1 - Math.exp(-dt * 13)); rk += (rq - rk) * (1 - Math.exp(-dt * 11)); if (me.free) return; if (t - rt > 32) { rt = t; if (me.st !== 'roll') K.heat && K.heat(hk); rival && rival.heat && rival.heat(clamp(rk * (me.st === 'wait' ? .9 + Math.sin(t / 420) * .1 : 1), 0, 1)); }
+          if (!me.still) { const px = clear(pose.d, pose.x), p = [c0[0] + A[0] * pose.d + R[0] * px, c0[1] + A[1] * pose.d + R[1] * px], ux = p[0] - X.pos[0], uz = p[1] - X.pos[1], L = Math.hypot(ux, uz), m = Math.min(L, dt * pose.v * (1 + L)); if (L > .02) { X.pos[0] += ux / L * m; X.pos[1] += uz / L * m; } }
+          if (me.st === 'roll' && !still()) { const e = Math.min(1, (t - rollAt) / 2600), w = 5 + e * 9; ph0 += w * dt; pose.ln = Math.sin(ph0) * (.05 + .1 * e); if (t > shuf) { shuf = t + 420 - 200 * e; pose.x = HOME[1] - .4 + (pose.x > HOME[1] - .4 ? -.55 : .55); X.squash(-.9 - e); } }   // 越滚越坐不住：来回倒脚，越倒越快
+          X.sh.vq += pose.sq * 210 * dt; X.sh.vs += pose.ln * 150 * dt; if (pose.eye && !a.busy) eyes(pose.eye());
+          if (me.st === 'wait' && !held && !still() && t > taunt) { taunt = t + 2300 + Math.random() * 1300; taunts[ti++ % taunts.length](); }
+        };
+        /* 轮到你、你还没动手时：碰碰自己那颗、探头看你、摊手。隔两三秒换一样 */
+        let ti = 0; const taunts = [() => { raw('poke', 1050); rival && rival.hop && rival.hop(7); foe(1); later(500, () => foe(.8)); }, () => { raw('sniff', 1300); step(HOME[0] - 2.4, HOME[1] + .4, 3); later(1300, () => me.st === 'wait' && home(3)); }, () => { raw('talk', 1100); X.hop(0); }];
+
+        /* ---------- 进场：开局轻快；路上从故事里飞过来；结尾它先一屁股坐下来，把自己那颗震亮 ---------- */
+        if (kind === 'end' && !still()) { later(330, () => { vibrate(45); SFX.play('knock', {v: .6}); X.puff(X.pos[0], X.pos[1], 7); X.squash(-9); rival && rival.hop && rival.hop(12); foe(1); later(420, () => foe(.8)); }); } else foe(.8);
+        if (o.from) later(kind === 'end' ? 420 : 0, () => arrive(o.from)); else later(BEAT.ready[kind], ready);
+        const dot = () => { const d = h('i', {class: 'dz__dot'}); d.innerHTML = D20; pm.append(d); return d; };
+        function arrive(r) { const c = X.proj(K.home[0], K.r, K.home[1]), d = dot(), s = Math.max(.1, r.w / 140), x0 = r.x + r.w / 2, y0 = r.y + r.w / 2; pose.eye = () => d._x || x0;
+          tween(BEAT.fly, u => { const e = u * u * (3 - 2 * u), x = d._x = x0 + (c.x - x0) * e, y = y0 + (c.y - y0) * e - Math.sin(u * Math.PI) * 74, z = s + (1 - s) * u * u; d.style.transform = `translate(${x - 70}px,${y - 70}px) scale(${z}) rotate(${u * u * 380}deg)`; }, () => { d.remove(); if (!X.toy) return; K.show(); SFX.play('die', {v: .9}); SFX.play('knock', {v: .4}); vibrate(kind === 'end' ? 26 : 12); flinch(kind === 'end' ? 1 : .6); later(BEAT.ready[kind], ready); }); }
+        let cue = null; const arrow = () => { cue = X.cue('up', () => X.toy && !held && me.st === 'wait' ? X.V(K.pos.x, K.pos.y + 2.6, K.pos.z) : null); };
+        function ready() { if (me.st !== 'in') return; me.st = 'wait'; rush = 0; taunt = now() + 2000; say(kind === 'end' ? o.sayEnd || SAY.end : o.say, 0); raw('talk', 1300); arrow(); if (!o.first) turn(ST().luck, 460); act.replaceChildren(btn('掷', () => cast(), 'sr')); }
+
+        /* ---------- 拎起、甩出去 ---------- */
+        const at = p => { const x = clamp((p.x - X.W() / 2) * D / X.f(), -px(150, D), px(150, D)), y = clamp(9.6 - (p.y - hz) * D / X.f(), K.r, 9); return [X.ahead(D, x), y]; };
+        const mine = p => { const c = K.at ? K.at() : X.proj(K.pos.x, K.pos.y, K.pos.z); return Math.hypot(p.x - c.x, p.y - c.y) < 96; };
+        const grab = p => { held = {l: p, h: [[p.x, p.y, now()]], mv: 0, p}; charge = 0; if (K.grab) K.grab(); else X.toy.run = 0; say(''); a.set('idle'); seen = ''; watch(); step(HOME[0] - 1.6, HOME[1], 4); pose.sq = -.06; vibrate(10); SFX.cue('grab'); };
+        g.down = p => { if (me.st === 'ask' && mine(p)) return again(p); if (me.st === 'wait') { if (!held && mine(p)) grab(p); return; } if (me.st === 'roll' || me.st === 'sum' || o.after && me.st === 'done') hurry(); };
+        g.move = p => { if (!held) return; const m = Math.hypot(p.x - held.p.x, p.y - held.p.y); K.spin(p.x - held.p.x, p.y - held.p.y); held.mv += m; charge = Math.min(1.1, charge + m / 620); if (held.mv > (held.tk || 40)) { held.tk = held.mv + 46; SFX.play('die', {v: .16, rate: 1.25}); vibrate(3); flinch(.18); } held.p = p; held.h.push([p.x, p.y, now()]); if (held.h.length > 6) held.h.shift(); };
+        g.up = p => { if (!held) return; const q = held.h, a0 = q[0], a1 = q[q.length - 1], dt = Math.max(16, a1[2] - a0[2]), v = p && p.off ? [0, 0] : [(a1[0] - a0[0]) / dt, (a1[1] - a0[1]) / dt]; held = null; cast(v); };
+
+        /* ---------- 滚：它的眼睛一直跟着。快停的时候，要是这几个数里有的够、有的不够，它就慌了 ---------- */
+        const close1 = g0 => Math.abs(g0) < 2 ? 1 : Math.abs(g0) === 2 ? .85 : Math.abs(g0) === 3 ? .4 : 0;
+        function cast(v) {
+          if (me.st !== 'wait') return; me.st = 'roll'; rush = 0; rollAt = now(); shuf = 0; held = null; lead && lead.classList.add('bye'); cue && cue.off(); act.replaceChildren(); say(''); v || SFX.cue('grab'); SFX.play('whoosh', {v: .8});
+          a.set('idle'); seen = ''; watch(); step(HOME[0] - 1.6, HOME[1], 5); pose.sq = .04; foe(.45);
+          const n = roll(), lk = o.first ? 0 : ST().luck; me.lk = lk; me.lucky = n < 20 && n <= lk; const tense = n === 20 || me.lucky ? .7 : n >= N ? .5 * close1(n - N) : close1(n + plus - N), edge = q => { const b = (q || []).map(k => k + plus >= N || k <= lk); return b.includes(true) && b.includes(false); };
+          K.throw(v, n, (k, d) => { d = d || {}; if (!el.isConnected || rush) return; if (k === 'bounce') { flinch(clamp(d.v || 0, .1, 1)); if (!d.i && rival && rival.hop) rival.hop(4); } else if (k === 'slow') { cam(.2 + .35 * tense); if (edge(d.near)) { pose.sq = .2; step(HOME[0] - 3, HOME[1], 5); say(SAY.edge, 900); } else pose.sq = .1; } }, {tense}).then(() => land(n, tense));
+        }
+        me.cast = cast;
+
+        /* ---------- 落定 → 停 → 加成 → 比 ---------- */
+        function land(n, tense) {
+          me.st = 'sum'; me.landed = now(); pose.ln = 0; let tot = n; const gap = n + plus - N, sure = n >= N, near = !sure && Math.abs(gap) < 3, tone = sure ? 'sure' : near || gap >= 0 ? 'near' : 'far';
+          SFX.cue(n === 20 ? 'crit' : 'slam'); vibrate(n === 20 ? [40, 40, 40, 40, 90] : 26);
+          say(''); heat(1); if (!sure && plus) { pose.sq = -.05; raw('sniff'); } else watch();
+          /* 落在幸运面上：小得可怜，加成一颗没动，看着就是输。它先得意，然后停一口气，剩下的归 win.js */
+          if (me.lucky) { row.classList.add('hush'); heat(0); foe(1); seen = ''; pose.eye = null; pose.sq = 0; home(7); say(SAY.fool(n), BEAT.fool[0] + 120); later(130, () => { raw('talk', BEAT.fool[0]); X.squash(3); rival && rival.hop && rival.hop(8); }); later(BEAT.fool[0] + 130, () => { view('idle', 8); later(BEAT.fool[1], () => { row.classList.add('bye'); verdict(n, n); }); }); return; }
+          /* 先算好谁会越过门槛：它前面的是一拍，它自己是一拍 */
+          let sum = n, li = -1; bon.forEach((b, i) => { sum += b.n; if (li < 0 && !sure && sum >= N) li = i; }); const A1 = li < 0 ? bon : bon.slice(0, li), A2 = li < 0 ? [] : bon.slice(li + 1); let left = bon.length;
+          const here = () => K.at ? K.at() : X.proj(K.pos.x, K.pos.y, K.pos.z), fin = () => later(!sure && gap < 0 && near && !o.first ? BEAT.short : o.first ? 0 : 60, () => verdict(n, tot));
+          const hit = (b, leap) => { b.el.classList.add('used'); left--; tot += b.n; if (K.face) K.face(String(tot), {ms: 90}); hk = leap ? 1.3 : 1.1; SFX.bell(330 * Math.pow(2, Math.min(14, tot - n) * 2 / 12), 0, .09); SFX.play('tick', {v: .6}); vibrate(leap ? 46 : 8);
+            if (leap) { X.puff(K.pos.x, K.pos.z, 5); rival && rival.hop && rival.hop(9); foe(.3); step(HOME[0] + 3, HOME[1] - .8, 9); X.squash(-7); cam(0); view('idle', 10); }
+            else if (!sure) { flinch(.4); step(pose.d + .3, pose.x - .06, 7); }
+            if (!left) fin(); };
+          const send = (list, span, ms) => list.forEach((b, i) => later(list.length < 2 ? 0 : span * (1 - Math.pow(1 - i / (list.length - 1), 1.9)), () => { const p = here(); lob(b.el, p.x, p.y, ms, .35, () => hit(b)); }));
+          const jump = () => { heat(.4); foe(1); say(SAY.wait, 620); view('walkb', 1); pose.sq = -.12; later(BEAT.breath * .6, () => { view('walkq', 1); pose.sq = 0; }); later(BEAT.breath, () => { const b = bon[li], p = here(); heat(1); b.el.classList.add('leap'); lob(b.el, p.x, p.y, BEAT.leap, .5, () => { hit(b, 1); send(A2, BEAT.rest, 170); }); }); };
+          later(BEAT.hold[0] + (BEAT.hold[1] - BEAT.hold[0]) * (o.first ? 0 : sure ? .2 : tense), () => { if (!left) return fin(); if (n === 20) { row.classList.add('bye'); return later(80, () => verdict(n, tot + plus)); } send(A1, BEAT.pour[tone], BEAT.wing[tone]); if (li >= 0) later(A1.length ? BEAT.pour[tone] * (A1.length > 1) + BEAT.wing[tone] + 30 : 0, jump); });
+        }
+        /* 交给输赢组：从这里到它演完，阿蓬、两颗骰子的光都归它 */
+        function verdict(n, tot) {
+          const lucky = !!me.lucky, ok = lucky || tot >= N, luck = o.first ? 0 : ST().luck, again1 = !ok && !used && luck > 0; cam(0); pose.sq = pose.ln = 0; pose.eye = null; seen = ''; say(''); me.free = 1; rush = 0;
+          me.st = again1 ? 'show' : 'done'; WIN.play({X, die: K, rival, pm, el, say, later, ok, n, luck: me.lk, landed: me.landed, total: n === 20 ? 20 : tot, need: N, crit: n === 20, lucky, kind, again: again1}).then(() => { rush = 0;
+            if (!again1) return out({n, total: tot, ok, re: used, lucky}); me.free = 0; choose(n, tot); });
+        }
+
+        /* ---------- 只剩一颗星：它一步一步过来收你的骰子。再把骰子拎起来（或者点那颗星）就是再掷 ---------- */
+        let take = null; const back = () => { bon.forEach((b, i) => { const m = b.el.style.transform; b.el.classList.remove('used'); if (still() || !m) { b.el.style.transform = ''; return; } const an = b.el.animate([{transform: m, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 300, delay: i * 26, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards'}); b.el.style.transform = ''; }); };
+        function choose(n, tot) {
+          me.st = 'ask'; const L = ST().luck, star = btn('再掷', () => again(), 'pri dz__star2'), i = h('span', {class: 'dz__stars n' + L}, ...Array.from({length: L}, () => { const e = h('i', {class: 'dz__star'}); e.innerHTML = STAT_IC.luck; return e; })); star.prepend(i); star.setAttribute('aria-label', '花光 ' + L + ' 颗幸运，再掷一次');
+          act.classList.add('is-ask'); act.replaceChildren(btn('认了', () => { if (me.st !== 'ask') return; me.st = 'done'; act.replaceChildren(); act.classList.remove('is-ask'); out({n, total: tot, ok: false, re: used}); }, 'dz__quit'), star); say(SAY.ask, 0); heat(.55); seen = '';
+          const n0 = now(), d1 = HOME[0] - 5.7, rv = rival && rival.at(), x1 = rv ? Math.min(HOME[1], (rv.x - rv.r - 120 - X.W() / 2) * d1 / X.f()) : HOME[1]; take = later(700, function go() { if (me.st !== 'ask') return; const s = Math.min(5, Math.floor((now() - n0) / 700)); step(HOME[0] + (d1 - HOME[0]) * s / 5, HOME[1] + (x1 - HOME[1]) * s / 5, 4); raw(s < 5 ? 'walkf' : 'idle', s < 5 ? 420 : 900); X.squash(-1.5); heat(.55 - s * .07); take = later(s < 5 ? 700 : 1500, go); });
+          me.again = again;
+        }
+        function again(p) {
+          if (me.st !== 'ask') return; me.st = 'in'; used = 1; const L = ST().luck, q = K.at ? K.at() : {x: 195, y: 560}, z = pm.getBoundingClientRect(), f = z.width / pm.offsetWidth;
+          const fly = [...act.querySelectorAll('.dz__star')].map(s => { const c = s.cloneNode(true), r = s.getBoundingClientRect(); c.classList.add('fly'); c.style.left = (r.left - z.left) / f + 'px'; c.style.top = (r.top - z.top) / f + 'px'; c.style.width = c.style.height = r.width / f + 'px'; return c; }); pm.append(...fly);
+          act.replaceChildren(); act.classList.remove('is-ask'); statAdd('luck', -L, '重掷'); SFX.cue('shake'); vibrate([12, 30, 24]);
+          raw('poke', 700); X.hop(1); home(9); say(SAY.re, 1100); back();
+          K.reset(); K.face && K.face(null); turn(L, 240);   // 先看清手里有什么，再烧掉
+          const on = () => { hk = 1; heat(.2); foe(.8); me.st = 'wait'; rush = 0; taunt = now() + 2200; act.replaceChildren(btn('掷', () => cast(), 'sr')); };
+          /* 手里几颗就飞几颗，一起扑进去；最后一颗到，金色烧掉 */
+          let left = fly.length; const w = p ? 200 : 340; fly.forEach((c, i) => later(i * 34, () => lob(c, q.x, q.y, w, .5, () => { c.remove(); hk = 1.2; SFX.play('tick', {v: .5}); if (--left) return; K.luck && K.luck(0, {burn: 1, ms: 600}); on(); later(700, () => me.st === 'wait' && !held && turn(20, 320)); if (p && me.dn) grab(me.dn); })));
+          if (p) me.dn = p;
+        }
+        { const mv = g.move, up = g.up; g.move = p => { if (me.dn) me.dn = p; mv(p); }; g.up = p => { me.dn = null; up(p); }; }
+
+        /* 开局后面还有两屏：把输赢那场的灯收掉，阿蓬和骰子还给我 */
+        const calm = () => { if (WIN.leave) { WIN.leave(); return; } const w = WIN.stage; if (!w || !w.live) return; const u = [w.U.dim, w.U.ka, w.U.kb, w.U.lit, w.scr.core, w.scr.veil, w.scr.beams, w.Pu.hers, w.Pu.on].filter(Boolean); w.sag = 0; w.tick = (t, dt) => { const k = Math.exp(-dt * 7); u.forEach(q => { q.value *= k; }); if (u[0].value < .02) w.free(); }; };
+
+        /* ---------- 交还给故事：路上那颗再飞回它原来那个字后面 ---------- */
+        function out(r) {
+          const ctx = {X, K, rival, turn, rx, Rd, clear, local, ground: (d, sx) => [c0[0] + A[0] * d + R[0] * sx, c0[1] + A[1] * d + R[1] * sx], say, act, row, foot, pm, el, btn, later, tween, lob, cam, pose, step, raw, view, home, heat, foe, kind, HOME, F, D, close: () => close(r), a, me, still};
+          if (o.after) { calm(); me.free = 0; me.still = 1; return o.after(r, ctx); }
+          if (kind !== 'mid' || !o.from || !K.at || still()) return close(r);
+          const p = K.at(), d = dot(), f = o.from, s0 = p.r / 66, s1 = f.w / 140; d.classList.add(r.lucky ? 'luck' : r.ok ? 'ok' : 'no'); d.append(h('b', {text: String(r.total)})); X.toy.m.visible = false; X.toy.sh && (X.toy.sh.visible = false); eyes(p.x);
+          d.style.zIndex = 60; ph().append(d); close(r); let chip = null; later(0, () => { chip = [...(SCR || el).querySelectorAll('.dz-die')].pop(); if (chip) chip.style.visibility = 'hidden'; });
+          const x0 = p.x, y0 = p.y; let u0 = 0, l = now(); const run = () => { const n = now(); u0 += (n - l) / 420; l = n; const u = Math.min(1, u0), e = u * u * (3 - 2 * u), x = x0 + (f.x + f.w / 2 - x0) * e, y = y0 + (f.y + f.w / 2 - y0) * e - Math.sin(u * Math.PI) * 40, z = s0 + (s1 - s0) * e; d.style.transform = `translate(${x - 70}px,${y - 70}px) scale(${z}) rotate(${e * -360}deg)`; if (u < 1 && d.isConnected) return requestAnimationFrame(run); if (chip) chip.style.visibility = ''; d.remove(); }; run();
+        }
+      }
+    });
+  }
+  let force = null; const roll = () => { if (force) { const n = force; force = null; return n; } return 1 + Math.floor(Math.random() * 20); };
+  return {open, D20, actor, still, BEAT, SAY, get cur() { return cur; }, set force(n) { force = n; }, get force() { return force; }};
+})();
+
+/* 故事里的图跟着手指走。
+   ① 图先被盖着，滑到它时从下往上揭开；揭开过就不再盖回去，也不再逐帧重画，所以来回滑不会闪；
+   ② 图在框里走得比页面慢一点。能用滚动时间线就交给它（和页面同一拍），不能用就直接按滚动位置算，不追、不缓动，所以不会跳。
+   框本身一动不动：原页面有两段代码轮流改同一个框的位置（按进度缩放、跟着手机歪），在 run.css 里都停了。
+   揭开的边按主题换：星尘渐显、纸本平推、末世化霜、城市百叶。 */
+const LENS = (() => {
+  const EDGE = {stardust: 'soft', paper: 'flat', survival: 'melt', cyber: 'slat'}, pc = v => (v * 100).toFixed(2) + '%', AUTO = !!(window.CSS && CSS.supports('(animation-timeline:view()) and (view-timeline-name:--a)'));
+  const WAVE = Array.from({length: 61}, (_, i) => { const x = i / 60 * 6.283; return .5 + .3 * Math.sin(x * 1.5 + .6) + .2 * Math.sin(x * 3.2 + 2); });
+  const cut = {
+    soft: p => [`linear-gradient(to top,#000 ${pc(p * 1.35 - .35)},transparent ${pc(p * 1.35)})`, ''],
+    flat: p => [`linear-gradient(to top,#000 ${pc(p)},transparent ${pc(p)})`, ''],
+    melt: p => ['', 'polygon(' + WAVE.map((w, i) => pc(i / 60) + ' ' + pc(1 - clamp(p * 1.6 - w * .6, 0, 1))).join(',') + ',100% 100%,0 100%)'],
+    slat: p => { const n = 9, a = []; for (let i = 0; i < n; i++) { const b = i / n, e = b + clamp(p * 1.8 - b * .8, 0, 1) / n; a.push(`#000 ${pc(b)},#000 ${pc(e)},transparent ${pc(e)},transparent ${pc((i + 1) / n)}`); } return [`linear-gradient(to top,${a.join(',')})`, '']; }
+  };
+  const _hero = hero; hero = function () { const el = _hero.apply(this, arguments), im = el.querySelector('img'), s = h('span', {class: 'lens'}), c = h('span', {class: 'lens__c'}); im.replaceWith(s); c.append(im); s.append(c); return el; };
+  let raf = 0; const seen = new Set();
+  const topOf = (e, rd) => { let y = 0; while (e && e !== rd) { y += e.offsetTop; e = e.offsetParent; } return e ? y : null; };
+  function tick() {
+    raf = 0; const rd = SCR && SCR.querySelector('.rd'); if (!rd) return; const H = rd.clientHeight; let more = 0;
+    rd.querySelectorAll('.hero .lens').forEach(s => {
+      const el = s.parentNode, y0 = topOf(el, rd), hh = el.offsetHeight; if (y0 == null || !hh) return; const y = y0 - rd.scrollTop, c = s.firstChild; if (y > H + 80 || y + hh < -80) return;
+      if (!AUTO && !DICE.still()) c.firstChild.style.translate = '0 ' + (clamp((y + hh / 2 - H / 2) / ((H + hh) / 2), -1, 1) * 11).toFixed(2) + '%';
+      if (s._p >= 1) return; const key = S.g.id + '/' + S.ci; if (DICE.still() || seen.has(key + S.t0)) s._p = 1; else { const t = clamp((.84 - y / H) / .36, 0, 1); s._to = Math.max(s._to || 0, t); s._p = (s._p || 0) + (s._to - (s._p || 0)) * .2; if (s._to >= 1 && s._p > .992) s._p = 1; else if (Math.abs(s._to - s._p) > .002) more = 1; }
+      if (s._p >= 1) { seen.add(key + S.t0); s.style.webkitMaskImage = s.style.maskImage = s.style.clipPath = 'none'; s.classList.add('lens--on'); return; }
+      const [g, k] = cut[EDGE[ph().dataset.look] || 'soft'](s._p); s.style.webkitMaskImage = s.style.maskImage = g || 'none'; s.style.clipPath = k || 'none';
+    });
+    if (more) kick();
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  document.addEventListener('scroll', kick, {capture: true, passive: true}); addEventListener('resize', kick);
+  const _oc = openChapter; openChapter = function () { const r = _oc.apply(this, arguments); tick(); kick(); setTimeout(kick, 400); return r; };
+  return {kick, AUTO};
+})();
+
+/* 一整局：开局掷点数 → 照常走剧情 → 路上一次检定，过了开支线 → 结局前再掷一次。故事页的版式一律不动 */
+const RUN = (() => {
+  const JK = {spell: 'spell', sort: 'order', match: 'match', classify: 'sorting', choice: 'choice', branch: 'story'};
+  const R = () => RUNS[S.g.id] || RUNS['*'], FP = () => (S.run = S.run || {});
+  const lines = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
+
+  /* 题：用发布者手里那几种题型的格式填，这里翻成题要的数据 */
+  const data = q => { if (!q) return null; const o = lines(q.o), b = {k: q.k, q: q.q, ok: q.ok || '', no: q.no || '再想想。', h: [], n: ''};
+    if (q.k === 'order') return o.length > 1 ? {...b, o, w: q.w || ''} : null;
+    if (q.k === 'spell') { const a = [...String(q.ans || '')]; return a.length ? {...b, ans: a.join(''), pool: [...new Set(String(q.pool || '').split(/\s+|(?=[\u4e00-\u9fff])/).filter(Boolean).concat(a))]} : null; }
+    if (q.k === 'choice') return o.length > 1 ? {...b, o: o.map(t => [t.replace(/^\*/, ''), t[0] === '*' ? 1 : 0, ''])} : null;
+    if (q.k === 'match') { const p = o.map(t => t.split('=')).filter(p => p[1]); return p.length > 1 ? {...b, o: p.map(p => [p[0].trim(), p[1].trim()]), x: []} : null; }
+    if (q.k === 'image') return (q.im || []).length > 1 ? {...b, im: q.im.slice(), a: clamp(q.a || 0, 0, q.im.length - 1), h: q.h || []} : null;
+    if (q.k === 'story') { const p = JN.story.parse(q.x); return p && {...b, s: p.s, a: p.a}; }
+    if (q.k === 'sorting') { const p = o.map(t => t.split('=')).filter(p => p[1]); return p.length > 1 ? {...b, b: lines(q.b), o: p.map(p => [p[0].trim(), Math.max(0, parseInt(p[1]) - 1)])} : null; }
+    return null; };
+  /* 选择题换着来：原来那版、句号，轮流 */
+  const CH = () => ['choice', 'choice-dot'].filter(k => JN.kinds[k]);
+  const jn = (d, n) => ({...d, k: d.k === 'choice' ? CH()[n % CH().length] : d.k});
+
+  const _sg = startGame; startGame = function (g, quiet) { const r = _sg.apply(this, arguments); if (!g || g.xmas || !S) return r; let c = GAMES.indexOf(g) + 1;
+    S.stops.forEach(s => { if (s.n._jn) return; const d = JN.find(+g.id, s.i + 1); if (!d || !JK[d.k]) return; const w = d.k === 'sort' && ((JN.kinds.order.examples || []).find(x => x.data.r == d.r && x.data.i == d.i) || {data: {}}).data.w; s.n = {...s.n, _jn: jn({...d, k: JK[d.k], ...(w ? {w} : {})}, d.k === 'choice' ? c++ : 0)}; });
+    let w = 0; Object.defineProperty(S, 'wrong', {configurable: true, get: () => w, set: v => { const up = v > w; w = v; if (up && JN.X && JN.X()) statAdd('hp', -1, '答错'); }}); return r; };
+
+  /* 点「到了」：这一站自己的话接在正文后面，题从最后一句里长出来。点一下就不等了 */
+  const _ps = playStop; playStop = function (s, cb) {
+    const card = SCR && SCR.querySelector('.nx[data-i="' + s.i + '"]'); if (!s.n._jn || !card) return _ps(s, cb);
+    const scr = SCR, w0 = S.wrong; if (!card.previousElementSibling || !card.previousElementSibling.classList.contains('jn-st')) JN.tell(s, s.n._jn);
+    const st = card.previousElementSibling, has = st && st.classList.contains('jn-st'); if (has && s.i >= 0 && !DICE.still()) [...st.children].forEach((l, i) => l.animate([{opacity: 0}, {opacity: 1}], {duration: 600, delay: i * 260, fill: 'backwards'}));
+    const fin = () => { ST().act++; if (s.i >= 0) statAdd('sta', R().tired === s.i + 1 ? -ST().sta : -1, '走到' + s.n.name.slice(0, 6)); if (ST().sta === 0) HEAL.due('sta'); const clean = S.wrong === w0 && !s._missed && s.n._jn.k !== 'story'; if (clean) { statAdd('luck', 1, '一次答对'); if (s.i >= 0) setTimeout(() => itemGive(REWARD_ORDER[s.i % REWARD_ORDER.length], s.n.name.slice(0, 8)), 1500); } if (s.n._jn.k === 'story' && s.i >= 0 && !S.ending) S.ending = endOf(s); s.score = stopScore(s); S.score = (S.score || 0) + s.score; ECHO.landed(); cb && cb(); paintStats(); };
+    let on = 0; const go = () => { if (on) return; on = 1; scr.removeEventListener('pointerdown', tap, true); if (SCR !== scr || JN.X()) return; at(scr, st); setTimeout(() => SCR === scr && _ps(s, fin), 60); }, tap = e => { if (e.target.closest('.tophd,.hud2')) return; e.stopPropagation(); e.preventDefault(); go(); };
+    if (!has || s.i < 0 || RUN.now) return go(); at(scr, st, 1); const n = st.textContent.length; setTimeout(() => scr.addEventListener('pointerdown', tap, true), 500); setTimeout(go, JN.fast ? 30 : Math.min(9000, 1200 + n * 62));
+  };
+  const at = (scr, st, soft) => { const rd = scr.querySelector('.rd'), l = st && st.lastElementChild; if (!rd || !l) return; const f = rd.getBoundingClientRect().height / rd.clientHeight, y = (l.getBoundingClientRect().bottom - rd.getBoundingClientRect().top) / f; rd.scrollTo({top: rd.scrollTop + y - 520, behavior: soft && !DICE.still() && !JN.fast ? 'smooth' : 'instant'}); };
+  const endOf = s => { const o = s.n._jn.s || {}, k = Object.values(o).filter(x => x.e), es = S.g.chapters.filter(c => c.end), t = s.result || ''; const i = k.findIndex(x => t.includes(x.t.replace(/^结局 · /, '')) || x.t.includes(t)); return es[i] || es[0]; };
+
+  /* ---------- 开局 ---------- */
+  const _route = showRoute; showRoute = function () { if (!S.g.xmas && S.ci === 0 && !FP().start && !S.inEnding) return OPENING.start(); _route.apply(this, arguments); };
+  const gotClue = c => { if (c.clue && !S.clues.some(k => k.id === 'peng')) S.clues.push({id: 'peng', t: c.clue, who: '阿蓬', av: '蓬', time: '线索'}); };
+  /* ---------- 加成：剩下的心，和一路上跟阿蓬做过的事 ---------- */
+  const deeds = () => { if (!S._legs) return []; return S.stops.filter(s => S._legs[s.i] && S._legs[s.i].done).map(s => LEGS.of(s)).slice(-3); };
+  const bonus = end => { const b = Array.from({length: ST().hp}, () => ({k: 'hp', n: 1, t: '一颗心，加 1'})); deeds().forEach(l => b.push({k: 'pic', n: 1, src: l.o ? PLAY3.pic('o', l.o) : PLAY3.pic('p', l.part), t: l.name + '，加 1'})); if (!end && FP().start && FP().start.ok) b.push({k: 'clue', n: 2, src: PLAY3.pic('c', 'letter'), t: '开局赢来的线索，加 2'}); if (end && FP().side) b.push({k: 'side', n: 2, src: PLAY3.pic('c', (LEGS.tb(S.g) || {}).carry || 'letter'), t: '支线，加 2'}); return b; };
+  const odds = (need, b, re) => { const p = clamp((21 - (need - b)) / 20, 0, 1); return re ? 1 - (1 - p) * (1 - p) : p; };
+
+  /* ---------- 途中 ---------- */
+  const die = (n, ok, lucky) => { const e = h('span', {class: 'dz-die' + (lucky ? ' lucky' : ok ? '' : ' no'), 'aria-label': '掷出 ' + n}); e.innerHTML = DICE.D20; e.append(h('b', {text: String(n)})); return e; };
+  const _open = openChapter; openChapter = function () { const r = _open.apply(this, arguments); if (!S || S.g.xmas || !SCR || !SCR.querySelector('.rd')) return r; S.inEnding ? epilogue() : mid(); return r; };
+  function mid() {
+    const c = R(), s = S.stops[c.after - 1], f = FP(); if (!s || s.ci !== S.ci || !lines(c.side).length && !c.clue) return;
+    const card = SCR.querySelector('.nx[data-i="' + s.i + '"]'), grp = card && card.closest('.grp').nextElementSibling, at0 = spots().filter(x => x[0] === c.after), q = at0[Math.min(c.p || 1, at0.length) - 1], p = grp && q && [...grp.querySelectorAll('.ln')].find(l => l.textContent.trim().endsWith(q[2])); if (!p) return;
+    if (f.mid && f.mid.ok || f.start && f.start.ok && !lines(c.side).length) return side(p, c); if (f.mid) return void p.append(die(f.mid.total));
+    const t = p.lastChild; if (t && t.nodeType === 3) t.data = t.data.replace(/。\s*$/, '');
+    const b = h('button', {class: 'dz-dot', 'aria-label': c.ask}); b.innerHTML = DICE.D20; p.append(b); let seen = 0;
+    const io = new IntersectionObserver(q => { if (!q[0].isIntersecting || seen || !SCR) return; seen = 1; io.disconnect(); if (PET.p && PET.p.say) setTimeout(() => b.isConnected && !f.mid && PET.p && PET.p.say(c.ask), 700); }, {threshold: 1, rootMargin: '-130px 0px -220px 0px'}); io.observe(b);
+    b.addEventListener('click', e => { e.stopPropagation(); if (b.disabled) return; b.disabled = true; vibrate(10); stopReading && stopReading(); const q = b.getBoundingClientRect(), k = ph().getBoundingClientRect(), z = k.width / 390;
+      DICE.open({need: c.mid, say: c.ask, bonus: bonus(), from: {x: (q.left - k.left) / z, y: (q.top - k.top) / z, w: q.width / z}}).then(r => { f.mid = r; b.replaceWith(die(r.total, r.ok, r.lucky)); if (r.ok) { gotClue(c); side(p, c, 1); } else { const l = h('p', {class: 'ln', text: c.miss}); l._revealed = true; p.after(l); grow([l]); } }); });
+  }
+  const grow = a => { if (!DICE.still()) a.forEach((e, i) => e.animate([{opacity: 0, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}], {duration: 520, delay: 250 + i * 260, easing: 'ease-out', fill: 'backwards'})); const rd = SCR.querySelector('.rd'); rd && rd.dispatchEvent(new Event('scroll')); };
+  function side(p, c, fresh) {
+    const f = FP(), d = data(c.q); if (d && d.k === 'story') d.s = {...d.s, [d.a]: {...d.s[d.a], t: c.name || ''}}; const out = lines(c.side).map(t => { const l = h('p', {class: 'ln', text: t}); l._revealed = true; return l; }); let at = p; const add = e => { at.after(e); at = e; };
+    if (out.length) { const b = h('div', {class: 'jn-st'}, ...out); add(b); } if (!d) { f.side = 1; return fresh && grow(out); }
+    const st = {i: -1, ci: S.ci, min: 0, m: 0, nid: 'side', n: {name: c.name || '支线', addr: '', hints: [], kit: {type: 'qa'}, _jn: jn(d, GAMES.indexOf(S.g))}, done: !!f.side, result: f.res};
+    const k = h('div', {class: 'nx ec-side', 'data-i': -1, role: 'button', tabindex: '0', 'aria-label': '支线：' + st.n.name}, h('div', {class: 'nx__b'}, h('div', {class: 'nx__t'}, h('span', {text: st.n.name})), h('div', {class: 'nx__r'}))), gift = () => { const l = h('p', {class: 'ln', text: c.gift}); l._revealed = true; k.after(l); return l; };
+    k._st = null; k._paint = () => { k.classList.toggle('done', !!st.done); if (st.done) ECHO.settle(k, st); }; k._paint();
+    k.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); k.click(); } }); k.addEventListener('click', () => { if (st.done || S._sheetOpen) return; S._sheetOpen = true; const si = S.si, tr = S.trace, ri = S.right; playStop(st, () => { S._sheetOpen = false; S.si = si; S.trace = tr; S.right = ri; f.side = 1; f.res = st.result; vibrate([20, 40, 60]); if (c.gift) { const g = gift(); setTimeout(() => grow([g]), 60); } }); });
+    add(k); if (st.done && c.gift) gift(); if (fresh) grow([...out, k]);
+  }
+  const _tell = JN.tell; JN.tell = (s, d) => s.i < 0 ? undefined : _tell(s, d);
+
+  /* ---------- 结尾 ---------- */
+  /* 一章讲完，接着就是下一章：中间不再停在地图和封面上，标题自己走过去 */
+  const _leave = leaveChapter; leaveChapter = function () { const f = FP(); if (S.g.xmas) return _leave.apply(this, arguments); if (S._leaving || f.busy) return; const pend = !S.inEnding && S.stops.find(s => s.ci === S.ci && !s.done); if (pend) return toast('还有一站没到：' + pend.n.name);
+    if (S.inEnding) return ECHO.carry(() => finale(), '.sc__tt'); if (S.ci < S.route.length - 1) { S.ci++; return ECHO.carry(() => openChapter(), '.chh'); }
+    const go = () => { S.ending = S.ending || S.g.chapters.find(x => x.end); S.inEnding = true; openChapter(); }; if (f.end) return go();
+    f.busy = 1; const c = R(), b = SCR.querySelector('.ec-go'), k = ph().getBoundingClientRect(), z = k.width / 390, q = b && b.offsetParent ? b.getBoundingClientRect() : {left: k.left + 172 * z, top: k.top + 600 * z, width: 46 * z, height: 46 * z}; const y = clamp((q.top + q.height / 2 - k.top) / z, 200, 780), x = (q.left + q.width / 2 - k.left) / z; if (b) b.style.visibility = 'hidden';
+    DICE.open({need: c.end, end: 1, say: '最后一次，我陪你掷。', bonus: bonus(1), from: {x: x - 23, y: y - 23, w: 46}}).then(r => { f.end = r; f.busy = 0; S.ending = tail(S.ending || S.g.chapters.find(x => x.end), r.ok); go(); }); };
+  /* 选的结局不变；掷过了是圆满的那一版，没掷过是留着遗憾的那一版 */
+  const nm = e => e.name.replace(/^结局\s*·\s*/, ''), tail = (e, ok) => { const c = R(), alt = !ok && c.bad && c.bad[nm(e)], more = ok ? c.win : alt ? '' : c.lose, b = alt ? [...e.blocks.filter(x => x.k !== 'text'), {k: 'text', text: alt}] : e.blocks; return {...e, blocks: more ? [...b, {k: 'text', text: more}] : b, _mark: (more || alt || '').split('\n')[0].slice(0, 12)}; };
+  const epilogue = () => ECHO.epilogue(FP().end, die), trio = () => { const f = FP(); return [f.start, f.mid, f.end].filter(Boolean).map(r => ({v: r === f.start ? r.n : r.total, ok: r.ok, lucky: r.lucky, need: r === f.start ? R().need : r === f.end ? R().end : R().mid})); };
+  const _rec = recapSheet; recapSheet = function () { _rec.apply(this, arguments); const a = trio(), t = [...document.querySelectorAll('#ph .rc__facts')].pop(); if (t && a.length) t.after(h('div', {class: 'dz-trio'}, ...a.map(r => die(r.v, r.ok)))); };
+  const _fin = finale; finale = function () { _fin.apply(this, arguments); const c = SCR && SCR.querySelector('.sc'); if (!c || S.g.xmas) return; c.dataset.noink = ''; ECHO.card(trio(), die); };
+
+  /* 可以放骰子的地方：每一站后面的每一段，用段尾几个字认 */
+  const spots = () => { const o = []; S.stops.slice(0, -1).forEach(s => { const c = S.route[s.ci], i = c.blocks.findIndex(b => b.id === s.nid); let n = 0; for (let j = i + 1; j < c.blocks.length && c.blocks[j].k !== 'node'; j++) if (c.blocks[j].k === 'text') lines(c.blocks[j].text).forEach(t => o.push([s.i + 1, ++n, t.slice(-14)])); }); return o; };
+  return {tail, nm, R, spots, data, odds, get deal() { return OPENING.deal; }, bonus, start: () => OPENING.start(), FP, jn, CH, gotClue, die};
+})();
+
+/* 开局三屏：掷骰 → 阿蓬交出线索 → 点数分成三份。【较量组】从 run.js 里搬出来的，纸条是它推过来的，横杠是骰子里的光漏下来的 */
+const OPENING = (() => {
+  const {R, FP, gotClue} = RUN;
+  const CAP = {hp: 5, sta: 10, luck: 5}, KS = ['hp', 'sta', 'luck'];
+  const deal = n => { const v = {hp: Math.round(n * .25), sta: 0, luck: Math.round(n * .25)}; v.sta = n - v.hp - v.luck; while (v.sta > 10) { v.sta--; v.hp < 5 ? v.hp++ : v.luck++; } return v; };
+  /* 阿蓬的短句（草稿） */
+  const SAY = {give: '……拿去吧。', keep: '先不给，路上再问我。', none: '没事，路上还有机会。'};
+  function start() {
+    pan = 0;
+    const c = R();
+    DICE.open({need: c.need, first: 1, lead: c.lead == null ? RUNS.LEAD : c.lead, say: String(c.say || '').replace(/\d+/, c.need), after: (r, x) => {
+      const go = () => { x.row.remove(); x.act.replaceChildren(); points(r, x); }, extra = r.n < 6 ? 6 - r.n : 0; r.base = Math.max(6, r.n);
+      if (r.ok && c.clue) clue(c, x, go); else if (extra) share(extra, r, x, go); else if (!r.ok && c.clue) tuck(x, go); else { if (!r.ok) x.say(SAY.none, 1500); x.later(r.ok ? 120 : 700, go); }
+    }}).then(r => { FP().start = r; if (r.ok) gotClue(c); S.opened = true; openChapter(); });
+  }
+  /* 地上一点在屏幕上的位置和远近（d 从镜头原来的位置算起，x 往右） */
+  const spot = (x, d, sx, y) => { const X = x.X, A = X.fw(), R = X.rt(), p = x.ground(d, sx), c = X.ct, z = (p[0] - c[0]) * A[0] + (p[1] - c[1]) * A[1]; const q = X.proj(p[0], y || 0, p[1]); return {x: q.x, y: q.y, k: X.f() / Math.max(4, z)}; };
+  /* 镜头退多远：退到两颗骰子都在下面那块东西的上沿以上，纸条、横杠、按钮谁也盖不着它们 */
+  let pan = 0; const back = (x, top, least) => { const X = x.X, d = x.local(x.K.pos)[0]; let c = least || 0; while (c < 18 && X.hz() + 9.6 * X.f() / (d + c) + x.K.r * .35 * X.f() / (d + c) > top - 14) c += .5; x.cam(-c, pan); return c; };
+  const ease = u => u * u * (3 - 2 * u);
+  /* 赢了：它不情愿地把纸条从自己脚边推过来。走两步，停下来舍不得，再走两步，最后一把推到你手里 */
+  function clue(c, x, go) {
+    const e = h('div', {class: 'dz__paper', role: 'status', text: c.clue}), X = x.X, still = DICE.still(); e.style.visibility = 'hidden'; x.pm.append(e); const H = e.offsetHeight, W = e.offsetWidth, PW = x.pm.offsetWidth, mx = PW / 2, endY = x.pm.offsetHeight - 106 - H / 2, cz = back(x, endY - H / 2, 4);
+    const ready = () => { e.style.transform = `translate(${mx}px,${endY}px) translate(-50%,-50%) rotate(-1.2deg)`; e.style.visibility = ''; e.classList.add('dz__clue', 'mine'); x.act.replaceChildren(x.btn('收进背包', keep, 'pri')); };
+    let got = 0; const keep = () => { if (got) return; got = 1; x.act.replaceChildren(); vibrate(14); SFX.play('paper', {v: .5}); go(); x.tween(300, u => { const k = u * u; e.style.transform = `translate(${mx}px,${endY + k * 330}px) translate(-50%,-50%) rotate(${-1.2 - k * 9}deg) scale(${1 - k * .45},${(1 - k * .45) * (1 - .5 * Math.min(1, u * 2))})`; }, () => e.remove()); };
+    if (still) return ready();
+    /* 纸在它脚前：z 跟着它走，躺在地上，越近越大 */
+    /* 纸条总从左边推过来，它自己那颗在右边，谁也不挡谁。骰子太靠左、过不去，镜头就往左挪一点 */
+    let [d, sx] = x.local({x: X.pos[0], z: X.pos[1]}), on = 1, push = 0; const tilt = 63, D1 = x.HOME[0] - 12, f = X.f(), [dd, dl] = x.local(x.K.pos), gap = z => 3.2 * f / (z + cz) + x.K.r * 1.2 * f / (dd + cz) + 10, k1 = f / (D1 - 3.2 + cz), dx = Math.max(mx + dl * f / (dd + cz), gap(D1 - 3.2) + 2.7 * k1);
+    pan = Math.min(0, dl - (dx - mx) * (dd + cz) / f); x.cam(-cz, pan);
+    const side = (z, s) => Math.min(s, (dx - gap(z) - mx) * (z + cz) / f + pan), X1 = side(D1 - 3.2, 9) + .5;
+    const lay = () => { if (!on || !e.isConnected) return; const q = spot(x, d - 3.2, side(d - 3.2, sx - .5)), s = q.k * 6.4 / W, u = push, cx = q.x + (mx - q.x) * u * u, cy = q.y + (endY - q.y) * u, k = s + (1 - s) * u * u; e.style.transform = `translate(${cx}px,${cy}px) translate(-50%,-50%) perspective(900px) rotateX(${tilt * (1 - u)}deg) rotate(${-7 * (1 - u) - 1.2 * u}deg) scale(${k})`; e.style.visibility = ''; if (u < 1) requestAnimationFrame(lay); else { on = 0; ready(); } };
+    x.say(''); lay();
+    const walk = (d0, x0, ms, fn) => { const a = d, b = sx; let n = 0; x.view('walkf', 1); x.X.raw('walkf'); x.tween(ms, u => { const k = 1 - Math.pow(1 - u, 1.4); d = a + (d0 - a) * k; sx = b + (x0 - b) * k; const p = x.ground(d, x.clear(d, sx)); X.pos[0] = p[0]; X.pos[1] = p[1]; if (u * 4 > n) { n++; X.squash(-1.7); X.tone(150, .03, .05); } }, fn); };
+   
+    walk(D1 + 6.5, (sx + X1) / 2, 350, () => { x.view('walkr', 1); X.sh.vs += 2.4; x.later(170, () => walk(D1, X1, 270, () => { x.raw('sad', 260); x.say(SAY.give, 1300); x.later(110, () => { x.raw('poke', 900); X.squash(-5); vibrate(20); SFX.play('paper', {v: .6}); x.tween(340, u => { push = Math.min(.999, 1 - Math.pow(1 - u, 2.6)); }, () => { push = 1; x.later(620, () => walk(x.HOME[0], x.HOME[1], 700, () => { x.raw('sad', 6e5); })); }); }); })); });
+  }
+  /* 输了：它把那张纸在你眼前晃两下，再塞回屁股底下。东西还在它那儿，路上还能赢回来 */
+  function tuck(x, go) {
+    if (DICE.still()) { x.say(SAY.keep, 1400); return x.later(120, go); }
+    const X = x.X, T = X.T3, m = X.add(new T.Mesh(new T.PlaneGeometry(4.6, 3.2), new T.MeshBasicMaterial({color: '#fbf4e2', side: T.DoubleSide, fog: false, transparent: true}))), ln = new T.Mesh(new T.PlaneGeometry(.07, 3.2), new T.MeshBasicMaterial({color: '#cbbd9b', fog: false})); ln.position.z = .02; m.add(ln); m.renderOrder = 12; ln.renderOrder = 13; m.rotation.y = X.yaw();
+    x.raw('talk', 900); X.hop(1); x.say(SAY.keep, 1900); SFX.play('paper', {v: .5}); const put = (d, sx, y) => { const p = X.ahead(d, sx); m.position.set(p[0] - X.ct[0] + X.pos[0] - 0, y, p[1] - X.ct[1] + X.pos[1]); };
+    x.tween(520, u => { const s = Math.min(1, u * 5); put(-1.2, -4.9, 6.4 + Math.sin(u * 13) * .5); m.rotation.z = Math.sin(u * 13) * .34; m.scale.setScalar(s); }, () => { x.raw('sniff', 500); go(); x.tween(220, u => { const k = ease(u); put(-1.2 + 2.6 * k, -4.9 + 4.7 * k, 6.4 - 5 * k); m.rotation.z = k * 1.1; m.scale.setScalar(1 - .35 * k); }, () => { X.del(m); m.material.dispose(); X.squash(-8); X.puff(X.pos[0], X.pos[1], 4); vibrate(22); X.raw('idle'); }); });
+  }
+  /* 太少了走不动：从它那颗里分几点光给你，它的暗下去，你的数字涨上来 */
+  function share(k, r, x, go) {
+    x.say('我分你 ' + k + ' 点。', 1900); x.raw('poke', 1000); let n = r.n, left = k; const a = x.rival && x.rival.at ? x.rival.at() : {x: 262, y: 380};
+    for (let i = 0; i < k; i++) x.later(260 + i * 130, () => { const s = h('i', {class: 'dz__sp'}); s.style.left = a.x + 'px'; s.style.top = a.y + 'px'; x.pm.append(s); const q = x.K.at ? x.K.at() : {x: 195, y: 520}; x.X.squash(-2.4); x.foe(.8 - .5 * (i + 1) / k); x.lob(s, q.x, q.y, 300, .5, () => { s.remove(); n++; left--; x.K.face && x.K.face(String(n), {ms: 90}); x.heat(1); vibrate(8); x.X.tone(330 + n * 30, .12, .1); if (!left) x.later(260, go); }); });
+  }
+  /* 点数落成一条横杠，两个把手拨开三份 */
+  function points(r, x) {
+    const N = r.base, v = deal(N), bar = h('div', {class: 'dz__bar'}), nums = h('div', {class: 'dz__nums'}), box = h('div', {class: 'dz__pts'}, nums, bar), W0 = Math.min(342, x.pm.offsetWidth - 48), u = Math.min(W0 / N, 38), L0 = (W0 - N * u) / 2, cell = [], out = {};
+    KS.forEach(k => { const b = h('b'), s = h('span'); s.innerHTML = STAT_IC[k]; s.append(STAT_META[k].n.replace('值', '')); out[k] = b; nums.append(h('div', {class: 'k-' + k}, b, s)); });
+    for (let i = 0; i < N; i++) { const e = h('i'); e.style.cssText = `left:${L0 + i * u + 1}px;width:${u - 2}px`; cell.push(e); bar.append(e); }
+    const H = [0, 1].map(j => { const b = h('button', {'aria-label': j ? '体力和幸运之间' : '生命和体力之间', onkeydown: e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); e.stopPropagation(); mv(j, cut(j) + d); } }}); bar.append(b); return b; });
+    const cut = j => j ? v.hp + v.sta : v.hp;
+    const mv = (j, p) => { const o = {...v}; let a = v.hp, b = v.hp + v.sta; if (j === 0) { a = clamp(p, Math.max(0, N - 15), Math.min(5, N)); b = clamp(b, a, a + 10); } else { b = clamp(p, N - 5, Math.min(N, 15)); a = clamp(a, Math.max(0, b - 10), Math.min(5, b)); } b = clamp(b, Math.max(a, N - 5), Math.min(N, a + 10)); a = clamp(a, b - 10, Math.min(5, b)); v.hp = a; v.sta = b - a; v.luck = N - b; if (KS.some(k => o[k] !== v[k])) { x.X.tone(330 + p * 22, .03, .07); vibrate(5); } draw(); if (o.luck !== v.luck) lucky(v.luck, 170); };
+    /* 幸运有几颗，台上那颗就有几个数变暖；转过来给你看，拖满就是金的 */
+    const lucky = (n, ms) => { x.K.luck && x.K.luck(n, {ms}); x.turn(n, ms + 90); };
+    const draw = () => { cell.forEach((e, i) => { e.className = i < v.hp ? 'k-hp' : i < v.hp + v.sta ? 'k-sta' : 'k-luck'; }); KS.forEach(k => { out[k].textContent = v[k]; }); let a = L0 + v.hp * u, b = L0 + (v.hp + v.sta) * u; if (b - a < 26) { const m = clamp((a + b) / 2, 13, W0 - 13); a = m - 13; b = m + 13; } H[0].style.left = a + 'px'; H[1].style.left = b + 'px'; };
+    let d = null; const px = e => { const q = bar.getBoundingClientRect(); return (e.clientX - q.left) / q.width * W0; };
+    bar.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const p = px(e), a = parseFloat(H[0].style.left), b = parseFloat(H[1].style.left); d = Math.abs(p - a) <= Math.abs(p - b) ? 0 : 1; H[d].focus({preventScroll: true}); try { bar.setPointerCapture(e.pointerId); } catch (_) {} });
+    bar.addEventListener('pointermove', e => { if (d != null) mv(d, Math.round((px(e) - L0) / u)); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => bar.addEventListener(n, () => { d = null; }));
+    x.foot.insertBefore(box, x.act); draw(); back(x, x.pm.offsetHeight - 34 - 64 - box.offsetHeight);
+    /* 骰子里的光一点一点漏下来，落成横杠；光漏完，骰子就暗了 */
+    x.K.glow && x.K.glow(null); if (DICE.still()) { x.heat(.1); lucky(v.luck, 1); } else { const z = bar.getBoundingClientRect(), p = x.pm.getBoundingClientRect(), f = p.width / x.pm.offsetWidth, q = x.K.at ? x.K.at() : {x: 195, y: 520}, by = (z.top - p.top) / f + 28, bx = (z.left - p.left) / f; let n = 0; KS.forEach(k => { out[k].textContent = 0; }); const cnt = {hp: 0, sta: 0, luck: 0}; H.forEach(b => { b.style.opacity = 0; }); x.heat(1);
+      cell.forEach((e, i) => { const k = e.className.slice(2), ex = bx + L0 + (i + .5) * u, dx = q.x - ex, dy = q.y - by; e.style.opacity = 0; x.later(60 + 560 * Math.pow(i / N, .72), () => { e.style.opacity = 1; e.classList.add('air'); x.tween(330, t => { const m = ease(t), r = 1 - m; e.style.transform = `translate(${dx * r + Math.sin(t * Math.PI) * (dx > 0 ? 22 : -22)}px,${dy * (1 - t * t)}px) scale(${1 + r * (12 / Math.max(6, u - 2) - 1)},${1 - r * .57})`; }, () => { e.style.transform = ''; e.classList.remove('air'); n++; out[k].textContent = ++cnt[k]; if (k === 'luck') lucky(cnt.luck, 150); x.heat(1 - .92 * n / N); x.X.tone(330 + i * 22, .03, .05); vibrate(4); if (n === N) { draw(); H.forEach(b => { b.style.transition = 'opacity .18s'; b.style.opacity = 1; }); } }); }); }); }
+    x.act.replaceChildren(x.btn('出发', () => { const s = ST(); KS.forEach(k => { s[k] = v[k]; }); r.v = {...v}; x.act.replaceChildren(); x.raw('poke', 900); x.X.hop(1); x.later(260, () => x.close(r)); }, 'pri'));
+  }
+
+  return {start, deal, points, clue, SAY};
+})();
+/* 掷到一半按返回：这一掷收干净，不留在首页上 */
+{ const _homeDz = showHome; showHome = function () { DICE.cur && DICE.cur.kill && DICE.cur.kill(); return _homeDz.apply(this, arguments); }; }
+
+/* 【故事组】写过的话回到故事里；做完的站收成一个小记号；一章滑到底就进下一章；结局先把那句话单独还给你；纪念卡以它为主角。
+   笔迹不另造：借「剧情选择」自己那支笔（JN.kinds.story）重写一遍，连停过的地方都一样，所以四种材料和当时写的时候完全相同。 */
+const ECHO = (() => {
+  const LX = 28, PAD = 18, D = 2, U = JN.u, K = JN.kinds.story, pen = K.open, quick = () => DICE.still() || JN.fast, sl = ms => new Promise(r => setTimeout(r, ms));
+  const lines = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean), base = k => String(k || '').replace(/-.*$/, '');
+
+  /* ---------- 笔 ---------- */
+  const INK = (() => {
+    const memo = new Map(); let chain = Promise.resolve();
+    const hex = (v, d) => { const e = h('i'); e.style.color = v; ph().append(e); const m = getComputedStyle(e).color.match(/[\d.]+/g); e.remove(); return m && (m[3] == null || +m[3] > .5) ? '#' + m.slice(0, 3).map(x => Math.round(+x).toString(16).padStart(2, '0')).join('') : d; };
+    const color = () => { const cs = getComputedStyle(ph()), v = n => cs.getPropertyValue(n), ink = hex(v('--ink'), '#f2f2f0'), bg = hex(v('--bg'), '#0a0a0a'), lt = U.lum(bg) > .5, ln = SCR && SCR.querySelector('.ln'); return {mat: ph().dataset.look, bg, ink, acc: hex(v('--acc'), ink), lt, k: lt ? U.mx(ink, '#0c0a08', .55) : U.mx(ink, '#ffffff', .25), gold: lt ? '#B8842B' : '#EDBB5C', face: ln ? getComputedStyle(ln).fontFamily : 'sans-serif'}; };
+    const NOHEAD = '，。、；：！？）」』》】…—·,.;:!?)%', NOTAIL = '（「『《【(', cx = h('canvas').getContext('2d');
+    const cells = (t, fs, face) => { cx.font = '400 ' + fs + 'px ' + face; return [...t].map(c => ({c, w: c.charCodeAt(0) > 0x2e7f ? fs : cx.measureText(c).width + (c === ' ' ? 0 : .4)})); };
+    /* 断行：行数最少，尽量断在标点后面，长短差不多，最后不剩一个字 */
+    function wrap(cs, W) { const n = cs.length, sum = [0], best = [0], from = [0]; cs.forEach((c, i) => sum.push(sum[i] + c.w)); let seg = null; try { seg = new Set([...new Intl.Segmenter('zh', {granularity: 'word'}).segment(cs.map(c => c.c).join(''))].map(q => q.index)); } catch (_) {}
+      for (let i = 1; i <= n; i++) { best[i] = 1e9; for (let j = i - 1; j >= 0; j--) { const w = sum[i] - sum[j]; if (w > W + .5) break; const r = (W - w) / W, bad = i < n && (NOHEAD.includes(cs[i].c) || NOTAIL.includes(cs[i - 1].c) || /\w/.test(cs[i].c) && /\w/.test(cs[i - 1].c)), c = best[j] + 1.1 + r * r * .9 + (i < n && seg && !seg.has(i) ? .55 : 0) + (bad ? 6 : 0) + (i < n && i > 1 && i - j > 1 && /[，。：；！？]/.test(cs[i - 2].c) ? .6 : 0) + (i < n && /[，。：；！？—、]/.test(cs[i - 1].c) ? -.7 : 0) + (i === n && j && i - j < 3 ? .8 : 0); if (c < best[i]) { best[i] = c; from[i] = j; } } } const o = []; for (let i = n; i > 0; i = from[i]) o.unshift([from[i], i]); return o; }
+    /* 一句话排成「剧情选择」认得的样子。q = {t, fs, ls:断好的行, dw:停顿} */
+    function make(q, fs, W, C, k) { const r = {k, fs, lh: fs * 1.42, face: C.face, wt: 400, lines: [], L: 0, s: 0, gone: 0, text: q.t, i: 0, to: 'e', max: 0, s0: 0}, put = cs => { let w = 0; const a = cs.map(c => { const o = {c: c.c, x: w, w: c.w}; w += c.w; return o; }); r.lines.push({y: 0, x: LX, w, a0: r.L, cs: a}); r.L += w; };
+      if (q.ls && fs === q.fs) q.ls.forEach(l => put(cells(l, fs, C.face))); else { const cs = cells(q.t, fs, C.face); wrap(cs, W).forEach(([a, b]) => put(cs.slice(a, b))); }
+      r.h = r.lines.length * r.lh; r.w = Math.max(...r.lines.map(l => l.w)); const nb = Math.ceil(r.L / 4) + 2, d = q.dw || ''; r.dw = Float32Array.from({length: nb}, (_, i) => d ? Math.max(.03, +d[Math.min(d.length - 1, Math.floor(i / nb * d.length))] / 9) : .08); r.tw = new Float32Array(nb).fill(-99); return r; }
+    const lit = r => { r.fs0 = r.fs; return r.h; };
+    /* 最大能用多大的字：宽 W、高 H 里放得下 */
+    const fit = (q, W, H, hi, lo) => { const C = color(); for (let fs = hi; fs > lo; fs -= 1) if (lit(make({t: q.t}, fs, W, C, 'p')) <= H) return fs; return lo; };
+    const free = () => !JN.X() || base(JN.X().kind.id) !== 'story' || JN.X().ph === 'end';
+    /* 借笔：铺好一句，把画的权利交给 fn(画一帧, run)。借不到（没有 WebGL）就返回 null */
+    async function borrow(q, o, fn) {
+      try { await document.fonts.load('28px Rub', q.t); } catch (_) {} while (!free()) await sl(120);
+      const C = color(), r = make(q, o.fs || q.fs || 26, o.w || 334, C, o.cut ? 'o' : 'p'), box = h('div'), msg = h('div'); let T = 100, fr = null;
+      const x = {mat: C.mat, C, D, W: 390, H: 844, ph: 'play', rm: false, live: box, msg, data: {q: '', a: 'a', s: {a: {t: '', b: '', e: 0, o: [[q.t, 'e']]}, e: {t: '', b: '', e: 1, o: []}}}, now: () => T, kick: f => { fr = f; }, alive: () => true, after() {}, say() {}, win() {}};
+      pen.call(K, x); const z = JN.story.z(); if (!z || z.x !== x) return null; Object.assign(z, {m: {t: null, b: null, o: [r]}, prev: null, st: 'go', touched: true, hint: 'x'}); msg.append(''); await 0; await 0; await sl(0);
+      const mine = () => JN.story.z() === z; if (!mine() || r.y == null) return null; z.st = 'mine'; const can = box.querySelector('canvas'), w = Math.ceil(r.w + PAD * 2), H = Math.ceil(r.h + PAD * 2);
+      const out = cv => { const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(can, (LX - PAD) * D, (r.y - PAD) * D, w * D, H * D, 0, 0, w * D, H * D); };
+      const paint = (cv, dt) => { if (!mine()) return false; T += dt; z.dirty = true; z.act = -99; fr(dt, T); out(cv); return true; };
+      const size = cv => { cv.width = w * D; cv.height = H * D; cv.style.cssText = `width:${w}px;height:${H}px;margin:${-PAD}px`; return cv; };
+      const v = await fn({r, z, paint, size, now: () => T}); if (mine()) K.close(x); return v; }
+    const turn = f => { const p = chain.then(f, f); chain = p.catch(() => {}); return p; };
+    const cutAt = r => { const want = r.L * (r.text.length < 5 ? .62 : .74), e = r.lines.flatMap(l => l.cs.filter(q => !/[，。、；：！？…—]/.test(q.c)).map(q => l.a0 + q.x)).slice(1); return e.length ? e.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a) : want; };
+    /* 写好的一句：返回一张新画布 */
+    const img = (q, o = {}) => { const key = [q.t, o.fs || q.fs, o.w, !!o.cut, S.fam, S.pal, ph().dataset.pal].join('|'), copy = a => { const c = h('canvas', {width: a.width, height: a.height, 'aria-hidden': 'true'}); c.style.cssText = a.style.cssText; c.getContext('2d').drawImage(a, 0, 0); return c; }; if (memo.has(key)) return Promise.resolve(copy(memo.get(key)));
+      return turn(() => borrow(q, o, ({r, paint, size}) => { r.s = o.cut ? cutAt(r) : r.L + 40; const c = size(h('canvas')); return paint(c, .016) ? c : null; })).then(c => { if (!c) return null; memo.set(key, c); return copy(c); }); };
+    /* 当着你的面再写一遍：快慢照当时的停顿来，停过的地方还会停。cut = 墨不够了，最后几个字没写成 */
+    const live = (cv, q, o = {}) => { let hurry = false; const p = turn(() => borrow(q, o, async ({r, paint, size, now}) => { size(cv); const end = o.cut ? cutAt(r) : r.L + 40, nb = r.dw.length, d0 = r.dw.slice(), n = [...q.t].length, ms = clamp(n * 190, 1500, 5200), cost = []; let sum = 0; for (let i = 0; i < nb; i++) { sum += .5 + 3.2 * d0[i] * d0[i]; cost.push(sum); } r.dw.fill(0); let t = 0, last = performance.now(), b0 = 0, wet = 0;
+        while (cv.isConnected) { await new Promise(f => requestAnimationFrame(f)); const T = performance.now(), dt = Math.min(.05, (T - last) / 1000); last = T; if (hurry) { r.s = end; r.dw.set(d0); r.tw.fill(-99); return paint(cv, .016); }
+          t += dt * 1000; const want = Math.min(1, t / ms) * sum; let b = b0; while (b < nb - 1 && cost[b] < want) b++; const s = Math.min(end, b * 4 + 4); for (let i = b0; i <= b; i++) { r.dw[i] = d0[i]; r.tw[i] = now(); } b0 = b; r.s = s; if (!paint(cv, dt)) return false; if (s >= end || b >= nb - 1) { r.s = end; o.done && !wet && o.done(); wet += dt; if (wet > 1.8) return true; } } })); return {p, skip() { hurry = true; }}; };
+    return {img, live, fit};
+  })();
+
+  /* ---------- 记住写过的话：这一局里有，换主题、刷新以后从本机取 ---------- */
+  const key = () => 'cy-said-' + S.g.id, load = () => { try { return JSON.parse(localStorage.getItem(key())) || {}; } catch (_) { return {}; } }, idOf = st => st.i < 0 ? 'side' : String(st.i);
+  const put = (st, v) => { (S.said = S.said || {})[idOf(st)] = v; try { localStorage.setItem(key(), JSON.stringify({...load(), [idOf(st)]: v})); } catch (_) {} };
+  const isEnd = s => !s || s.e || !s.o || !s.o.length, fits = (v, d) => { let s = d.s[d.a]; return !!v && v.length > 0 && v.every(q => { const o = s && (s.o || []).find(o => o[0] === q.t); s = o && d.s[o[1]]; return !!o; }); };
+  /* 没有记录（从面板直接跳到这一步）：照结果倒推一条走法 */
+  const guess = (d, res, only) => { let hit = null, first = null; const go = (id, path, dep) => { const s = d.s[id]; if (dep > 8) return; if (isEnd(s)) { first = first || path; if (!hit && res && s && s.t && res.includes(s.t.replace(/^结局[一二三四五六]?\s*·\s*/, ''))) hit = path; return; } s.o.forEach(o => go(o[1], [...path, {t: o[0], b: (d.s[o[1]] || {}).b || ''}], dep + 1)); }; go(d.a, [], 0); return only ? hit : hit || first; };
+  const said = st => { const d = st && st.n._jn; if (!d || base(d.k) !== 'story' || !d.s || !st.done) return null; const a = (S.said || {})[idOf(st)], b = load()[idOf(st)], res = String(st.result || '') + ' ' + (S.ending ? S.ending.name : ''), g = guess(d, res, 1), same = v => fits(v, d) && (!g || g[g.length - 1].t === v[v.length - 1].t), v = same(a) ? a : same(b) ? b : guess(d, res); return v && v.length ? v : null; };
+  const lastSaid = () => { const st = S.stops.filter(s => said(s)).pop(), v = st && said(st); return v ? v[v.length - 1] : null; };
+  const sideSaid = () => { const f = S.run || {}, c = RUN.R(); if (!f.side || !c.q || c.q.k !== 'story') return null; const v = said({i: -1, done: true, result: f.res, n: {_jn: RUN.data(c.q)}}); return v ? v[v.length - 1] : null; };
+  /* 写完那一刻记下来：字、字号、断行、停顿 */
+  K.open = function (x) { const win = x.win; x.win = o => { const z = JN.story.z(); if (x.st && x.ph === 'play') { const d = x.data, p = z && z.x === x && z.path || []; let v; if (p.length) { v = p.map(q => { const r = (z.one ? z.m.o : z.runs).find(r => r.text === q.text) || {}, to = d.s[q.id] && d.s[q.id].o[q.i]; return {t: q.text, b: to && d.s[to[1]] ? d.s[to[1]].b || '' : '', fs: r.fs, ls: r.lines && r.lines.map(l => l.cs.map(c => c.c).join('')), dw: Array.from(q.dw, k => Math.round(clamp(k, 0, 1) * 9)).join('')}; }); const r = z.one ? z.m.o.find(r => r.text === p[0].text) : null; if (r && o.img) x._crop = {y: r.y - 12 - z.top, h: r.h + 24}; } else v = guess(d, o.result); if (v) { put(x.st, v); } } return win(o); }; return pen.call(K, x); };
+
+  /* ---------- 做完的站：一个小记号，后面是你的答案 ---------- */
+  const strip = t => String(t || '').replace(/^(答对|选了|选择|圈对了|分好了|分对了)\s*·\s*/, ''), join = a => { let o = ''; for (const t of a) { if ((o + t).length > 30) break; o += (o ? '、' : '') + t; } return o || a[0]; };
+  function answer(st) { const d = st.n._jn || {}, k = base(d.k), r = strip(st.result), none = /^(已完成|已跳过|对|)$/.test(r);
+    if (k === 'image') return h('img', {class: 'ec-pic', src: d.im[d.a], alt: '你圈出的那一张'});
+    const t = k === 'spell' ? d.ans : k === 'order' ? d.w || (d.o || []).slice(-1)[0] : k === 'match' ? join(d.o.map(p => p[1])) : k === 'sorting' ? join(d.o.filter(p => p[1] === 0).map(p => p[0])) : k === 'choice' && none ? (d.o.find(o => o[1]) || [''])[0] : none ? '' : r; return t ? h('span', {class: 'ec-a', text: t.replace(/[。；]$/, '')}) : null; }
+  function row(q, i) { const n = (q.ls || [q.t]).length, p = h('p', {class: 'ec-ink', 'data-n': i, role: 'text', 'aria-label': '你写的：' + q.t}); if (q.fs) p.style.minHeight = n * q.fs * 1.42 + 'px'; INK.img(q, {fs: q.fs || 26, w: 330}).then(c => { p.isConnected && (c ? p.replaceChildren(c) : (p.textContent = q.t)); p._ready = 1; }); return p; }
+  const mark = () => { const m = h('i', {class: 'ec-m', 'aria-hidden': 'true'}); try { m.append(DOT.face(4.5)); } catch (_) {} return m; };
+  function settle(el, st) { const v = said(st), sig = JSON.stringify([v && v.map(q => q.t), st.result, S.fam, S.pal]); const r = el.querySelector('.nx__r'); if (el._ec === sig && r.querySelector('.ec-ink,.ec-m')) return; el._ec = sig; el.classList.add('ec'); el.setAttribute('aria-label', st.n.name + (v ? '' : '，' + (st.result || '已完成')));
+    if (v) { el.classList.add('ec-said'); r.replaceChildren(mark(), h('small', {class: 'ec-k', text: '已完成'}), ...v.flatMap((q, i) => [row(q, i), ...lines(q.b).map(t => { const l = h('p', {class: 'ln', text: t}); l._revealed = true; return l; })])); return; }
+    r.replaceChildren(mark(), ...(answer(st) ? [answer(st)] : []), h('small', {class: 'ec-k', text: '已完成'})); }
+  const _pc = paintCard; paintCard = function (el, st) { _pc(el, st); if (st.done && S && !S.g.xmas) settle(el, st); };
+  /* 从题里回来：只带走你写的那一句，没写的不跟着 */
+  const landed = () => { const me = JN.X(), c = me && me._crop, o = me && me.o; if (!me || !o || !o.img) return; if (base(me.kind.id) !== 'story') return; const card = me.card, end = () => setTimeout(() => { const p = card.querySelector('.ec-ink'), im = card.querySelector('.jnim'); let n = 0; const w = () => { if (!im || !card.isConnected) return; if (p && p._ready || ++n > 40) im.remove(); else setTimeout(w, 80); }; w(); }, JN.fast ? 10 : 760);
+    if (c && me.out) { const a = o.at, z = h('canvas', {width: o.img.width, height: Math.round(c.h * D)}); z.getContext('2d').drawImage(o.img, 0, -c.y * D); const m = new DOMMatrix(getComputedStyle(me.out).transform), k = m.a || 1; o.img = z; o.at = {x: a.x, y: a.y + c.y, w: a.w, h: c.h}; me.out.style.transition = 'none'; me.out.replaceChildren(z); Object.assign(me.out.style, {top: o.at.y + 'px', height: c.h + 'px', transform: `translate(${m.e}px,${m.f + c.y * k - c.y}px) scale(${k})`}); void me.out.offsetWidth; me.out.style.transition = ''; } end(); };
+
+  /* ---------- 一章的尽头：接着滑，下一章的名字从底下升上来，停稳就进去；也能直接点 ---------- */
+  const _ec = endCard; endCard = function () { if (S.g.xmas) return _ec(); const last = S.ci >= S.route.length - 1, k = S.inEnding ? 'fin' : last ? 'end' : 'next', b = h('button', {class: 'ec-go', type: 'button', onclick: () => leaveChapter()}), n = S.route[S.ci + 1];
+    if (k === 'next') { b.setAttribute('aria-label', '进入下一章：' + n.name); b.append(h('span', {class: 'chh__k', text: '第' + chapterNo(S.ci + 1) + '章 · ' + S.g.name}), h('span', {class: 'chh__t', text: n.name})); } else if (k === 'end') { b.setAttribute('aria-label', '进入结局'); b.innerHTML = '<i class="ec-d">' + DICE.D20 + '</i>'; } else { b.setAttribute('aria-label', '查看纪念'); b.append(h('span', {class: 'ec-t', text: (THEME_REWARD[S.g.id] || {}).take || '收下《' + S.g.name + '》的纪念'})); }
+    return h('div', {class: 'ec-way is-' + k}, b); };
+  function way(scr) { const rd = scr.querySelector('.rd'), w = rd.querySelector('.ec-way'), b = w && w.firstChild; if (!w) return; scr.classList.add('ec-on'); let hand = -1e9, tm = 0, done = 0, p0 = -1, at0 = 0, gest = 0; const mark = () => { const t = performance.now(); if (t - hand > 350) gest = t; hand = t; if (w.classList.contains('is-fin') && at0) requestAnimationFrame(() => f()); }; ['wheel', 'touchmove', 'keydown'].forEach(n => rd.addEventListener(n, mark, {passive: true})); rd.addEventListener('pointermove', e => { if (e.buttons) mark(); }, {passive: true});
+    const ready = () => w.offsetParent && rd.scrollTop + rd.clientHeight >= rd.scrollHeight - 3 && performance.now() - hand < 1800 && !JN.X() && !document.querySelector('.walk,.shw,.pop');
+    const f = () => { if (!w.offsetParent) return; const y = w.offsetTop + b.offsetTop - rd.scrollTop, p = clamp((rd.clientHeight - 40 - y) / (rd.clientHeight - 40 - (w.offsetTop + b.offsetTop - (rd.scrollHeight - rd.clientHeight))), 0, 1); if (Math.abs(p - p0) > .002) { p0 = p; b.style.setProperty('--p', p.toFixed(3)); scr.classList.toggle('ec-far', p > .12); } if (p > .98 && !at0) at0 = performance.now(); if (p < .9) at0 = 0; if (p > .98 && !done && ready() && !tm && (!w.classList.contains('is-fin') || gest - at0 > 600)) tm = setTimeout(() => { tm = 0; if (SCR === scr && !done && ready()) { done = 1; vibrate(12); leaveChapter(); } }, 170); };
+    rd.addEventListener('scroll', f, {passive: true}); f(); }
+  /* 名字不换人：上一页滑上来的那行字，自己走到下一页标题的位置 */
+  function carry(open, to) { const b = SCR && SCR.querySelector('.ec-way .ec-go'), a = b && b.offsetParent && (b.querySelector('.chh__t,.ec-t') || b), r0 = a && U.rect(a), seen = r0 && r0.y < 800 && r0.y > 60; if (seen) b.style.visibility = 'hidden'; open(); SCR.classList.remove('fade-in'); if (!seen || quick()) return; const t = SCR.querySelector(to), q = t && (t.querySelector('.chh__t') || t); if (!t) return; t.classList.add('on'); const r1 = U.rect(q), dx = to === '.chh' ? r0.x - r1.x : 0; t.animate([{translate: `${dx.toFixed(1)}px ${(r0.y - r1.y).toFixed(1)}px`, opacity: 1}, {translate: '0 0', opacity: 1}], {duration: 760, easing: 'cubic-bezier(.5,0,.15,1)', id: 'ec-carry'}); }
+
+  /* ---------- 结局 ---------- */
+  const split = t => { const o = []; let q = 0, s = ''; [...t].forEach((c, i, a) => { s += c; if ('「“『（'.includes(c)) q++; if ('」”』）'.includes(c)) q = Math.max(0, q - 1); if (!q && /[。！？!?…」”』]/.test(c) && (/[。！？!?…]/.test(c) || /[。！？…]/.test(a[i - 1] || '')) && !/[。！？!?…」”』）]/.test(a[i + 1] || '')) { o.push(s.trim()); s = ''; } }); if (s.trim()) o.push(s.trim()); return o; };
+  function epilogue(end, die) { const scr = SCR, rd = scr && scr.querySelector('.rd'), inn = rd && rd.querySelector('.rd__in'); if (!inn) return; const ok = !end || end.ok, q = lastSaid(); scr.classList.remove('fade-in'); scr.classList.add('ec-end', ok ? 'ec-won' : 'ec-lost');
+    /* 最后几行：一句一行，越走越开。掷过了收在中间，没掷过越散越远 */
+    const ls = [...inn.querySelectorAll('.grp > .ln')], p = ls[ls.length - 1]; if (p) { let a = split(p.textContent.trim()); let head = []; while (a.length > 1 && (a.length > 4 || a.join('').length > 96)) head.push(a.shift()); const box = h('div', {class: 'ec-last' + (a.join('').length > 60 ? ' is-long' : '')}, a.map((t, i) => { const l = h('p', {class: 'ln' + (i === a.length - 1 ? ' ec-z' : ''), text: t}); l.style.setProperty('--i', i); return l; })); const pr = p.previousElementSibling; if (head.length) { p.textContent = head.join(''); p.after(box); } else p.replaceWith(box); if (pr && pr.classList.contains('fold') && !head.length) pr.remove(); const nx = box.nextElementSibling; if (nx && nx.classList.contains('fold')) nx.remove(); if (end && die) { const d = die(end.total, end.ok, end.lucky); d.classList.add('lead'); box.lastChild.append(d); } }
+    if (!q) return; const cv = h('canvas', {'aria-hidden': 'true'}), sec = h('section', {class: 'ec-solo', role: 'text', 'aria-label': '你写的：' + q.t}, h('div', {class: 'ec-solo__in'}, cv)); inn.prepend(sec); inn.style.transform = ''; scr.classList.add('ec-has', 'ec-quiet'); scr.dispatchEvent(new Event('pointerdown'));
+    const fs = INK.fit(q, 316, 330, 50, 24), o = {fs, w: 316, cut: !ok}; let L = null, user = 0; const box = sec.firstChild;
+    ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(n => rd.addEventListener(n, () => { user = 1; }, {passive: true})); const move = () => { const y = rd.scrollTop; box.style.transform = `translateY(${(y * .32).toFixed(1)}px)`; box.style.opacity = clamp(1 - (y - 40) / 400, 0, 1).toFixed(3); scr.classList.toggle('ec-quiet', y < 330); if (y > 360 && L) L.skip(); }; rd.addEventListener('scroll', move, {passive: true}); rd.scrollTop = 0;
+    if (quick()) return void INK.img(q, o).then(c => { if (c) cv.replaceWith(c); else { cv.replaceWith(h('b', {class: 'ec-plain', text: q.t})); } });
+    const drift = () => { if (user || SCR !== scr || rd.scrollTop > 6) return; const y1 = Math.min(rd.scrollHeight - rd.clientHeight, sec.offsetHeight - 210), t0 = performance.now(), f = n => { if (user || SCR !== scr) return; const u = clamp((n - t0) / 2600, 0, 1); rd.scrollTop = y1 * (u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2); if (u < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+    setTimeout(() => { if (SCR !== scr) return; L = INK.live(cv, q, {...o, done: () => setTimeout(drift, 2400)}); L.p.then(r => { if (r == null && SCR === scr) { cv.replaceWith(h('b', {class: 'ec-plain', text: q.t})); setTimeout(drift, 2400); } }); }, 900); }
+
+  /* ---------- 纪念卡：那句话是主角，三颗骰子落在哪儿、转到哪个角，由这一趟的点数定 ---------- */
+  const place = a => { const N = a.length, sum = a.reduce((s, r) => s * 7 + r.v, 3); return a.map((r, i) => { const k = (r.v * 37 + sum * 11 + i * 53) % 100 / 100, k2 = (r.v * 71 + sum * 3 + i * 29) % 100 / 100; return {x: clamp(280 / N * (i + .5) + (k - .5) * (N > 2 ? 20 : 60), 44, 240), y: 41 + (k2 - .5) * 14, r: (k * 2 - 1) * 24}; }); };
+  const HEX = '<svg class="ec-hex" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1.500 36.500 11v18L20 38.500 3.500 29V11Z"/></svg>';
+  const trio = (a, die) => { const P = place(a), g = a.map(r => Math.abs(r.v - r.need)), m = a.length > 1 ? g.indexOf(Math.min(...g)) : 0; return h('div', {class: 'ec-dice'}, a.map((r, i) => { const d = die(r.v, r.ok, r.lucky); d.insertAdjacentHTML('beforeend', HEX); if (i === m) d.classList.add('ec-top'); d.style.cssText = `left:${P[i].x.toFixed(1)}px;top:${P[i].y.toFixed(1)}px;--r:${P[i].r.toFixed(1)}deg`; return d; })); };
+  /* 结算那一屏也用得上：放进任何一个 300 宽的盒子，不靠卡片 */
+  const keep = (box, a, die) => { const q = lastSaid(), w = h('div', {class: 'ec-w', role: 'text'}); box.classList.add('ec-keep'); box.append(w); if (q) { w.setAttribute('aria-label', '你写的：' + q.t); INK.img(q, {fs: INK.fit(q, 254, 122, 46, 18), w: 254}).then(c => w.append(c || h('b', {class: 'ec-q', text: q.t}))); } if (a.length) box.append(trio(a, die)); return box; };
+  function card(a, die) { const scr = SCR, f = scr && scr.querySelector('.sc__front'); if (!f) return; const body = f.querySelector('.sc__body'), st = f.querySelector('.sc__stats'), q = lastSaid(), end = S.ending || S.g.chapters.find(c => c.end); st && st.remove(); f.classList.add('ec-card'); const w = h('div', {class: 'ec-w'}); f.insertBefore(w, body);
+    if (q) { w.setAttribute('role', 'text'); w.setAttribute('aria-label', '你写的：' + q.t); const fs = INK.fit(q, 254, a.length ? 122 : 190, 46, 18); INK.img(q, {fs, w: 254}).then(c => { if (!c) return w.append(h('b', {class: 'ec-q', text: q.t})); const i = h('img', {src: c.toDataURL(), alt: ''}); i.style.cssText = c.style.cssText; w.append(i); }); }
+    else { const t = end && end.blocks.filter(b => b.k === 'text').map(b => b.text).join('\n'), z = split(lines(t).pop() || '').filter(x => x.length <= 44).pop(); if (z) w.append(h('b', {class: 'ec-q' + (z.length > 20 ? ' s' : ''), text: z.replace(/^——/, '')})); }
+    if (a.length) f.insertBefore(trio(a, die), body); else f.classList.add('no-dice');
+    const s = sideSaid(), n = scr.querySelector('.sc__back .sc__note'); if (s && n) INK.img(s, {fs: INK.fit(s, 256, 60, 26, 16), w: 256}).then(c => { if (!c) return; const i = h('img', {src: c.toDataURL(), alt: s.t}); i.style.cssText = c.style.cssText; n.replaceChildren(i); n.classList.add('ec-n'); }); }
+  /* 分享出去的那张，就是卡的正面 */
+  const _sh = shareCard; shareCard = function () { const f = SCR && SCR.querySelector('.sc__front.ec-card'); _sh.apply(this, arguments); const b = [...document.querySelectorAll('.sharecard')].pop(), im = b && b.querySelector('img'); if (!f || !im) return; const c = f.cloneNode(true); c.querySelectorAll('.sc__foil,.sc__glare').forEach(x => x.remove()); const cs = getComputedStyle(f); ['--ink', '--bg', '--acc', '--ui', '--dyn', '--dxn', '--dy1', '--dy2', '--dye', '--dx1', '--dx2', '--dxe'].forEach(n => c.style.setProperty(n, cs.getPropertyValue(n))); c.style.color = cs.color; const o = h('div', {class: 'ec-share'}, c); o.style.background = getComputedStyle(ph()).getPropertyValue('--bg'); im.replaceWith(o); };
+
+  /* 翻回来的章节：做完的站，自己那几行字还在 */
+  const _oc = openChapter; openChapter = function () { const r = _oc.apply(this, arguments), scr = SCR; if (!S || S.g.xmas || !scr || !scr.querySelector('.rd')) return r; if (!S.inEnding) S.stops.forEach(s => { const c = s.done && s.n._jn && scr.querySelector('.nx[data-i="' + s.i + '"]'), b = c && c.previousElementSibling; if (!c || b && b.classList.contains('jn-st')) return; JN.tell(s, s.n._jn); c.style.display = ''; const t = c.previousElementSibling; if (t && t.classList.contains('jn-st')) t.className = 'ec-st'; }); way(scr); return r; };
+  /* 关掉再回来：出发页多一个「接着上次」，回到那一章，写过的都在 */
+  const sk = () => 'cy-at-' + S.g.id, snap = () => { if (!S || S.g.xmas || !S.run || !S.run.start) return; const d = {}; S.stops.forEach(s => { if (s.done) d[s.i] = [s.result || '', s.score || 0]; }); const {busy, ...run} = S.run; try { localStorage.setItem(sk(), JSON.stringify({ci: S.ci, d, run, st: ST(), clues: S.clues, trace: S.trace, score: S.score, legs: S._legs, end: !!S.inEnding})); } catch (_) {} };
+  const _oc2 = openChapter; openChapter = function () { const r = _oc2.apply(this, arguments); snap(); return r; };
+  const _pc2 = paintCard; paintCard = function (el, st) { _pc2(el, st); if (st.done) snap(); };
+  const _fn = finale; finale = function () { try { localStorage.removeItem(sk()); } catch (_) {} return _fn.apply(this, arguments); };
+  function resume(o) { S.stops.forEach(s => { if (o.d[s.i]) { s.done = true; [s.result, s.score] = o.d[s.i]; } }); S.run = o.run; Object.assign(ST(), o.st); S.clues = o.clues || S.clues; S.trace = o.trace; S.score = o.score; S._legs = o.legs || {}; S.ci = o.ci; const n = S.stops.findIndex(s => !s.done); S.si = n < 0 ? S.stops.length : n; S.opened = true; if (o.end) { S.ending = RUN.tail(S.g.chapters.find(x => x.end), !o.run.end || o.run.end.ok); S.inEnding = true; } openChapter(); }
+  const _sb = showBrief; showBrief = function () { _sb.apply(this, arguments); let o = null; try { o = JSON.parse(localStorage.getItem(sk())); } catch (_) {} const a = SCR && SCR.querySelector('.brief__acts'); if (o && o.run && a && !S.g.xmas) a.append(btn('接着上次', () => resume(o), 'ghost')); };
+  return {INK, keep, said, lastSaid, sideSaid, settle, landed, carry, epilogue, card, split, answer, load, put};
+})();
+
+/* 舞台组：故事和掷骰是同一个世界，控件不压字。
+   ① 场地不另配颜色：故事的底图一直留在后面，地面只在它上面加纹理、光和影，所以哪套主题、哪种配色、发布者自己新配的颜色都对得上。
+   ② 进出场是同一条规则：正在读的这一页绕着底边倒下去，成了地面；掷完了再从地面立起来。四种材料四种倒法。
+   ③ 正文在碰到控件以前先收住：上下两道边是量出来的，不是写死的。
+   play3d.js、dice.js 都不改，从外面包。宠物模式那边的地面不经过这里。 */
+const STAGE = (() => {
+  const T3 = window.THREE, look = () => ph().dataset.look || 'stardust', pal = () => ph().dataset.pal || 'default', still = () => DICE.still();
+  const rgb = s => { const c = h('canvas', {width: 1, height: 1}).getContext('2d'); c.fillStyle = String(s).trim() || '#888'; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); }, hex = c => '#' + c.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join(''), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), lum = c => { const f = v => { v /= 255; return v <= .04 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const css = n => getComputedStyle(ph()).getPropertyValue(n).trim();
+
+  /* 每一屏的底是谁画的，记在它自己的画布上（开始那一屏不走 S.world） */
+  const _start = World.prototype.start; World.prototype.start = function () { this.cv._w = this; return _start.apply(this, arguments); };
+  const world = () => { const c = SCR && SCR.querySelector('canvas.world'); return c && c._w || S && S.world; };
+
+  /* ---------- 故事现在的底：把屏幕后面那几层画到一张小图上 ---------- */
+  function shot(w, hh) { const c = h('canvas', {width: w, height: hh}), x = c.getContext('2d'); x.fillStyle = css('--bg'); x.fillRect(0, 0, w, hh); const W = world(); if (!W || !W.cv) return c; const C = W._city; if (!C) try { W.draw(); } catch (e) {} try { if (C && C.built) { C.ren.render(C.scene, C.cam); x.drawImage(C.ren.domElement, 0, 0, w, hh); } x.drawImage(W.cv, 0, 0, w, hh); } catch (e) {} return c; }
+  const avg = (c, y0, y1) => { const d = c.getContext('2d').getImageData(0, Math.floor(c.height * y0), c.width, Math.max(1, Math.floor(c.height * (y1 - y0)))).data, s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) s[j] += d[i + j]; return s.map(v => v / (d.length / 4)); };
+
+  /* ---------- 地面：每种材料怎么受光 ----------
+     k 材料；lit 灯光的颜色；pool 骰子和阿蓬脚下那一摊光有多亮；wet 湿；rain 雨点；snow 雪；sun 斜阳；neon 灯牌的倒影 */
+  const KIND = {stardust: 0, paper: 1, survival: 2, cyber: 3};
+  const WXG = {storm: {wet: 1, rain: 1}, rain: {wet: .8, rain: .55}, snow: {snow: 1}, clear: {wet: .25, sun: 1}, fog: {wet: .45}}, TMG = {night: {neon: 1, wet: 1}, dusk: {neon: .7, wet: .6}, dawn: {neon: .7, wet: .7}, cloudy: {neon: .4, wet: .8}, day: {neon: .18, wet: .2}};
+  const VSH = 'varying vec3 w;varying vec3 e;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;vec4 v=viewMatrix*q;e=v.xyz;gl_Position=projectionMatrix*v;}';
+  const FSH = `precision highp float;varying vec3 w;varying vec3 e;uniform float k,t,pool,da,wet,rain,snow,sun,neon,light,rise;uniform vec3 dc,lit,ink,ac,ac2;uniform vec2 p1,p2,o;uniform vec4 rp[4];uniform sampler2D tx;uniform float hasTx,vf;
+float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}
+vec4 A=vec4(0.);void over(vec3 c,float a){a=clamp(a,0.,1.);A=vec4(mix(A.rgb*A.a,c,a),1.)*vec4(1.,1.,1.,a+A.a*(1.-a));if(A.a>.0001)A.rgb/=A.a;}
+float ln(float x,float wd){float f=abs(fract(x-.5)-.5),q=fwidth(x);return (1.-smoothstep(wd,wd+q*1.3,f))*clamp(wd*2.6/max(q,.0001),0.,1.);}
+float grain(vec2 p,float s,float r,float den,float sp){vec2 q=p*s,i=floor(q),f=fract(q)-.5;vec2 j=vec2(H(i+1.7),H(i+9.2))-.5;float b=H(i+4.4);if(b>den)return 0.;vec2 a=fwidth(q);float ax=max(r,a.x*.8),ay=max(r,a.y*.8);vec2 g=(f-j*.7)/vec2(ax,ay);return exp(-dot(g,g)*1.6)*clamp(r*r/(ax*ay)*3.,0.,1.)*(.55+.45*sin(t*sp+b*90.));}
+void main(){vec2 p=w.xz,c=p-o;float d=length(e),z=-e.z,sx=e.x/max(z,.1);
+vec2 q1=(p-p1-vec2(0.,-1.6))/vec2(3.3,5.4),q2=(p-p2-vec2(0.,-3.))/vec2(9.,11.);float g1=exp(-dot(q1,q1)),g2=exp(-dot(q2,q2)),pl=max(g1,g2*.9);float far=1.;
+float rg=0.;for(int i=0;i<4;i++){float a=rp[i].z;if(a>=0.){float r=length(p-rp[i].xy),R=a*13.;rg+=rp[i].w*exp(-pow((r-R)/(.25+a*.9),2.))*(1.-a);}}
+if(k<.5){float D=clamp(pl*1.25+.16,0.,1.);float s=grain(p,1.1,.075,.55*D,1.1)*.9+grain(p+3.3,2.3,.10,.75*D,.7)*.62+grain(p+7.1,4.7,.13,.9*D,.4)*.38;over(lit,pl*pool);over(ink,clamp(s*(.5+pl*.75)*(1.+rg*3.),0.,.95)*far);over(ink,rg*.16*far);}
+else if(k<1.5){vec2 u=vec2(c.x*62.2/410.+.5,c.y*62.2/864.);vec3 b=texture2D(tx,u).rgb;float cr=c.x*62.2/410.+.5,a=fract(cr+.5)-.5,b2=fract(c.y/21.+.5)-.5;float fo=vf*(smoothstep(.0,.004,a)*smoothstep(.06,.0,a)-smoothstep(.0,.004,-a)*smoothstep(.06,.0,-a))+.22*(smoothstep(.0,.003,b2)*smoothstep(.07,.0,b2)-smoothstep(.0,.003,-b2)*smoothstep(.07,.0,-b2));over(b,far*hasTx);over(lit,pl*pool*(1.+.25*N(p*3.)));over(fo>0.?vec3(1.):vec3(0.),abs(fo)*(light>.5?.10:.13)*far);over(vec3(0.),(1.-pl)*(light>.5?.035:.10)*far);}
+else if(k<2.5){float n=N(p*.22)*.6+N(p*.55+4.)*.4,pd=smoothstep(.42,.62,n)*wet;over(vec3(0.02,.03,.05),(1.-pd)*(.20*wet+.05)*far);float gl=N(vec2(sx*26.+N(p*.9)*1.3,z*.10))*N(vec2(sx*9.,z*.5+t*.12));over(ink,pd*(.01+.20*gl)*far);
+if(snow>.01){float ee=.35,m=N(p*.17)*.65+N(p*.42)*.35,mx=N(p*.17+vec2(ee*.17,0.))*.65+N(p*.42+vec2(ee*.42,0.))*.35-m,mz=N(p*.17+vec2(0.,ee*.17))*.65+N(p*.42+vec2(0.,ee*.42))*.35-m;float L=clamp(.5+(mx*-7.+mz*6.),0.,1.);over(vec3(.93,.96,1.),snow*(.01+.19*L)*far);over(vec3(.10,.17,.28),snow*(1.-L)*.26*far);over(vec3(1.),snow*grain(p,3.1,.07,.18,2.)*far);}
+if(sun>.01){float sh=smoothstep(.40,.60,N(p*.13+vec2(t*.02,0.))*.6+N(p*.31+7.)*.4),gr=N(p*5.)*.5+N(p*11.)*.5;over(vec3(.03,.07,.16),sun*sh*.20*far);over(vec3(1.,.95,.84),sun*((1.-sh)*.09+.05*gr)*far+sun*.15*smoothstep(-.35,.5,sx)*smoothstep(14.,60.,z)*far);}
+if(rain>.01){for(int i=0;i<2;i++){float s=i==0?.95:1.7;vec2 q=p*s+float(i)*5.,ic=floor(q),f=fract(q)-.5;float r0=H(ic+3.),ph=fract(t*(.75+r0*.5)+r0*7.);vec2 j=(vec2(H(ic+floor(t*(.75+r0*.5)+r0*7.)),H(ic+8.+floor(t*(.75+r0*.5)+r0*7.)))-.5)*.5;float r=length(f-j),wd=.018+fwidth(r)*.8;over(ink,rain*exp(-pow((r-ph*.34)/wd,2.))*(1.-ph)*.36*far);}}
+over(lit,pl*pool);over(ink,clamp(rg,0.,1.)*.5*far);}
+else{float r=floor(p.y/3.1);vec2 q=vec2(p.x/4.6+mod(r,2.)*.5,p.y/3.1);float h=H(vec2(floor(q.x),r));float jx=ln(q.x,.011),jy=ln(q.y,.016),j=max(jx,jy);over(vec3(0.),(.06+.20*h)*far*.7);over(ink,.018*h*far);over(ink,(ln(q.x+.018,.008)+ln(q.y+.03,.010))*.07*(1.-j)*far);over(vec3(0.),j*.55*far);
+float dist=N(p*1.7)*.05+h*.02;float s1=N(vec2((sx+dist)*15.+3.,1.)),s2=N(vec2((sx+dist)*11.+31.,4.));float br=.35+.65*N(vec2(p.x*.7,p.y*.9)),fa=smoothstep(16.,60.,z)*far;over(ac,neon*pow(s1,5.)*1.7*br*fa*(1.-j*.6)*(.25+.75*wet));over(ac2,neon*pow(s2,5.)*1.7*br*fa*(1.-j*.6)*(.25+.75*wet));over(lit,pl*pool);over(mix(ac,vec3(1.),.4),clamp(rg,0.,1.)*.42*far*(1.-j));}
+over(dc,min(1.,g1*1.25)*da);A.a*=rise;gl_FragColor=A;}`;
+  const TEX = {}; let X = null, G3 = null;
+  /* 纸本：地面用的就是故事那张纸（连红格一起），按倒下去以后的大小铺开 */
+  function paperTex() { const k = pal() in PAPER ? pal() : 'white'; if (TEX[k]) return TEX[k]; const c = h('canvas', {width: 1024, height: 2048}), x = c.getContext('2d'); x.scale(1024 / 410, 2048 / 864); x.drawImage(paperTexture(k, 410, 864), 0, 0, 410, 864); if (PAPER[k].ruled) drawRules(x, 410, 864); const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.MirroredRepeatWrapping; t.anisotropy = 8; return TEX[k] = t; }
+
+  function skin(gk) { // 掷骰那一场用的颜色：全部从故事现在的样子里取
+    const L = look(), c = shot(24, 52), top = avg(c, .08, .3), low = avg(c, .45, .98), b = lum(low) > .22, ink = rgb(css('--ink')), P = PLAY3.GROUND[gk], up = mix(low, b ? [255, 255, 255] : ink, b ? .5 : .34);
+    const v = n => css('--' + n); return {b, low, top, ink, G: {...P, t: L === 'paper' ? 0 : L === 'survival' ? 2 : 1, sky: hex(top), g1: hex(up), g2: hex(mix(low, b ? [90, 90, 100] : [255, 255, 255], .3)), face: v('ink'), acc: v('acc'), sh: hex(mix(low, [0, 0, 0], b ? .72 : .9)), so: b ? .3 : .5, cap: 0, ref: 0, dust: [hex(up), 0, .5, 0], ink: {bg: v('bg'), ink: v('ink'), popc: v('popc'), ctl: v('ctl'), acc: v('acc'), dim: v('dim'), mute: v('mute')}}};
+  }
+
+  const _mount = PLAY3.mount; PLAY3.mount = function (host, act, api) {
+    if (!T3 || !host.classList.contains('dz__pm')) return _mount.apply(this, arguments);   // 宠物模式照旧
+    const pick = PLAY3.pick; PLAY3.pick = null; const gk = PLAY3.groundOf(), keep = PLAY3.GROUND[gk], K = skin(gk), S0 = T3.Scene; let sc = null, r = null;
+    PLAY3.GROUND[gk] = K.G; try { T3.Scene = function () { return sc = sc || new S0(); }; r = _mount.call(this, host, act, api); } finally { T3.Scene = S0; PLAY3.GROUND[gk] = keep; PLAY3.pick = pick; }
+    if (!r) return r; host.dataset.gnd = 'story'; host.dataset.tone = K.b ? 'light' : 'dark'; shade(host, K); if (sc) { floor(sc, K, host, act); const add = sc.add; sc.add = function (...a) { a.forEach(o => wide(o) && melt(o)); return add.apply(this, a); }; } enter(); return r; };
+
+  /* 骰子和地面一样亮就看不出轮廓：脚下那一摊往亮或往暗挪，挪到和骰子差开为止，哪边近往哪边。1.9 是亮度比 */
+  const con = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05), reach = (c, to, ok) => { for (let t = 0; t < 1; t += .02) { const q = mix(c, to, t); if (ok(lum(q))) return q; } return to; };
+  function under(K, lit, pool, d) { const g0 = mix(K.low, lit, pool), g = lum(g0), R = 1.95; if (con(d, g) >= 1.75) return {a: 0, c: g0}; const dn = (d + .05) / R - .05, up = (d + .05) * R - .05, dark = dn > .003 && (g <= d || up > .9 || g - dn < up - g); return {a: .94, c: dark ? reach(g0, [0, 0, 0], v => v <= dn) : reach(g0, lit, v => v >= up)}; }
+  /* 骰子落定以后，读它在画面上到底有多亮：在它画完的那一刻取它身上几点的中间值。换了别的骰子也对 */
+  function look1(R, m, cam) { const gl = R.getContext(), S = R.getDrawingBufferSize(new T3.Vector2()), p = m.getWorldPosition(new T3.Vector3()), q = p.clone().project(cam), e = p.clone().add(new T3.Vector3(0, 1, 0)).project(cam), k = (e.y - q.y) * .5 * S.y, b = new Uint8Array(4), v = []; for (const [x, y] of [[-.7, .1], [.7, .1], [-.4, .8], [.4, .8], [0, -.8], [-.6, -.5], [.6, -.5], [0, .3], [0, 0]]) { gl.readPixels(Math.round((q.x * .5 + .5) * S.x + x * k), Math.round((q.y * .5 + .5) * S.y + y * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); if (b[3] > 200) v.push(lum(b)); } v.sort((a, b) => a - b); return v.length > 4 ? v[v.length >> 1] : null; }
+  /* 顶栏的字压在亮天上看不清：头顶那一条往反方向压一点，正好压到看得清为止 */
+  function shade(host, K) { const c = shot(24, 52), top = avg(c, .055, .125), il = lum(K.ink), to = il > .4 ? [0, 0, 0] : [255, 255, 255]; let a = 0; while (a < .6 && con(il, lum(mix(top, to, a))) < 4.8) a += .02; const w = SCR && SCR.querySelector('canvas.world'); if (SCR) SCR.querySelectorAll('.st-shade').forEach(e => e.remove()); if (a && w) { const e = h('i', {class: 'st-shade'}); e.style.backgroundImage = `linear-gradient(rgba(${to},${a.toFixed(2)}) 96px,rgba(${to},0) 190px)`; w.after(e); requestAnimationFrame(() => e.classList.add('on')); } ph().classList.toggle('dz-key', a > 0); }
+
+  /* 铺在地上的东西（我的地面、别人打在地上的光）到了远处一律融进背景：按屏幕上离地平线多少像素算，所以多亮都没有硬边 */
+  const MELT = 170, fwd = T3 && new T3.Vector3();
+  function melt(m) { const mt = m.material; if (mt._melt) return m; mt._melt = 1; const u = mt.uniforms, pre = mt.blending === T3.CustomBlending && mt.blendSrc === T3.OneFactor; u.stH = {value: 1e5}; u.stR = {value: 1}; mt.fragmentShader = mt.fragmentShader.replace(/void\s+main\s*\(\s*\)/, 'uniform float stH,stR;void stMain()') + `\nvoid main(){stMain();float q=clamp((stH-gl_FragCoord.y)/stR,0.,1.);q=q*q*(3.-2.*q);gl_FragColor${pre ? '' : '.a'}*=q;}`;
+    const old = m.onBeforeRender; m.onBeforeRender = function (R, s, cam) { old && old.apply(this, arguments); const H = R.getDrawingBufferSize(new T3.Vector2()).y; cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize().multiplyScalar(1e4).add(cam.position); fwd.y = 0; fwd.project(cam); u.stH.value = (fwd.y * .5 + .5) * H; u.stR.value = MELT * H / (R.domElement.clientHeight || H); mt.uniformsNeedUpdate = true; }; return m; }
+  const wide = o => o && o.isMesh && o.material && o.material.isShaderMaterial && o.geometry.parameters && o.geometry.parameters.width >= 100;
+
+  const v3 = c => ({value: new T3.Vector3(c[0] / 255, c[1] / 255, c[2] / 255)});
+  function floor(sc, K, host, act) {
+    const g = sc.children.find(m => m.isMesh && m.renderOrder === -10); if (!g) return; const L = look(), W = world(), m = L === 'survival' ? WXG[W ? W.weather : WEATHER_OF[pal()]] || WXG.rain : L === 'cyber' ? TMG[W ? W.time : TIME_OF[pal()]] || TMG.night : {}, ink = K.ink, f = n => ({value: m[n] || 0});
+    const lit = K.b ? [255, 252, 244] : L === 'paper' ? [255, 206, 138] : L === 'survival' ? mix(ink, [190, 210, 235], .5) : L === 'cyber' ? mix(rgb(css('--ink')), rgb(css('--acc2')), .3) : mix(ink, rgb(css('--acc')), .5);
+    const u = {k: {value: KIND[L] == null ? 1 : KIND[L]}, t: {value: 0}, pool: {value: K.b ? .22 : L === 'survival' ? .22 : L === 'cyber' ? .22 : .27}, da: {value: 0}, dc: v3(K.low), wet: f('wet'), rain: f('rain'), snow: f('snow'), sun: f('sun'), neon: f('neon'), light: {value: K.b ? 1 : 0}, rise: {value: 1}, lit: v3(lit), ink: v3(L === 'survival' && K.b ? [255, 255, 255] : ink), ac: v3(rgb(css('--acc'))), ac2: v3(rgb(css('--acc2'))), p1: {value: new T3.Vector2(0, -29)}, p2: {value: new T3.Vector2(-6, -54)}, o: {value: new T3.Vector2(0, -15)}, rp: {value: [0, 1, 2, 3].map(() => new T3.Vector4(0, 0, -1, 0))}, tx: {value: L === 'paper' ? paperTex() : null}, hasTx: {value: L === 'paper' ? 1 : 0}, vf: {value: L === 'paper' && (PAPER[pal()] || {}).ruled ? 0 : .6}};
+    g.material.dispose(); g.material = new T3.ShaderMaterial({uniforms: u, transparent: true, depthWrite: false, extensions: {derivatives: true}, vertexShader: VSH, fragmentShader: FSH});
+    /* 湿地上有阿蓬的倒影 */
+    let pm = null, ref = null; if (m.wet > .3) { sc.traverse(o => { if (o.isMesh && o.material.map && o.material.map.image === act.cv) pm = o; }); if (pm) { const mt = new T3.ShaderMaterial({uniforms: {m: {value: pm.material.map}, a: {value: .34 * m.wet}, t: u.t}, transparent: true, depthTest: false, depthWrite: false, side: T3.DoubleSide, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;uniform sampler2D m;uniform float a,t;void main(){float h=clamp(v.y,0.,1.);vec4 c=texture2D(m,v+vec2(sin(v.y*46.+t*1.7)*.012*h,0.),h*2.);gl_FragColor=vec4(c.rgb,c.a*a*pow(1.-h,1.5)*smoothstep(0.,.05,v.x)*smoothstep(1.,.95,v.x));}'}); ref = new T3.Mesh(pm.geometry, mt); ref.renderOrder = -6; ref.frustumCulled = false; pm.parent.add(ref); } }
+    const st = G3 = {u, host, K, ripple(x, z, v) { const s = u.rp.value; st.i = ((st.i || 0) + 1) % 4; s[st.i].set(x, z, 0, v); }}; let last = 0, py = 9, dn = 0, x0 = null, da = 0, seen = 0;
+    g.onBeforeRender = (R, s, cam) => { const n = performance.now(), dt = Math.min(.05, (n - (last || n)) / 1000); last = n; if (on) calm(W); u.t.value = n / 1000 % 900; const e = 1 - Math.exp(-dt * 6), toy = X && X.toy; if (!x0) { x0 = 1; u.o.value.set(cam.position.x, cam.position.z - 9.7); }
+      u.da.value += (da - u.da.value) * e; if (toy && toy.m && !seen && DICE.cur && DICE.cur.st === 'wait') { seen = 1; const m = toy.m, old = m.onAfterRender; let n0 = 0; m.onAfterRender = function (R, s, cam) { old && old.apply(this, arguments); if (++n0 < 12) return; m.onAfterRender = old; const d = look1(R, m, cam); if (d == null) return; const w = under(K, lit, u.pool.value, d); st.die = [d, w.a]; if (w.a) { u.dc.value.set(...w.c.map(v => v / 255)); da = w.a; } }; }
+      if (toy && toy.m) { const q = toy.m.position, vis = toy.m.visible, y = q.y; if (vis) { u.p1.value.x += (q.x - u.p1.value.x) * e; u.p1.value.y += (q.z - u.p1.value.y) * e; const v = (py - y) / Math.max(dt, .008); if (dn > 2.5 && v <= 0) st.ripple(q.x, q.z, clamp(dn / 24, .25, 1)); dn = v > 0 ? v : 0; py = y; } }
+      if (X && X.pos) u.p2.value.set(X.pos[0], X.pos[1]); u.rp.value.forEach(q => { if (q.z >= 0) { q.z += dt * .95; if (q.z > 1) q.z = -1; } });
+      if (ref) { ref.scale.set(pm.scale.x, -pm.scale.y, 1); ref.position.set(pm.position.x, -2 * pm.parent.position.y - pm.position.y, .02); } };
+    melt(g);
+  }
+  /* 掷骰那一局开始时，把场里的把手接过来 */
+  const fg = PLAY3.GAMES.find(g => g.k === 'fate'); if (fg) { const run = fg.run; fg.run = function (x) { X = x; return run.apply(this, arguments); }; }
+
+  /* ---------- 这一页放倒 ---------- */
+  const MS = 560, HZ = .1, SKIP = '.world,.tophd,.hud2,.gauge,.seals,.lamp,.walkpill,.pt,.eggb,.fl,.st-snap,.st-shade', io = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  const WAVE = Array.from({length: 41}, (_, i) => .5 + .3 * Math.sin(i / 40 * 9.4 + .6) + .2 * Math.sin(i / 40 * 20 + 2)), pc = v => (v * 100).toFixed(1) + '%';
+  /* p：0 立着，1 倒平。a 倒了几度，o 字还剩多少，m 字是怎么没的 */
+  const FALL = {
+    stardust: {a: p => 90 * io(p), o: p => 1 - sm(.35, .95, p), fx: (e, p) => { e.style.filter = p > .02 && p < .99 ? `blur(${(p * p * 5).toFixed(1)}px)` : ''; }},
+    paper: {a: p => p < .74 ? 90 * Math.pow(p / .74, 2.4) : 90 - 5 * Math.sin((p - .74) / .26 * Math.PI) * (1 - p) * 3, o: p => 1 - sm(.62, 1, p)},
+    survival: {a: p => p < .58 ? 90 * Math.pow(p / .58, 2) : 90, o: p => 1 - sm(.8, 1, p), fx: (e, p) => { const q = clamp((p - .3) / .7, 0, 1); e.style.clipPath = q > 0 && q < 1 ? 'polygon(' + WAVE.map((w, i) => pc(i / 40) + ' ' + pc(clamp(q * 1.6 - w * .6, 0, 1))).join(',') + ',100% 100%,0 100%)' : ''; }},
+    cyber: {a: p => 90 * io(Math.min(1, Math.round(p * 7) / 7)), o: p => 1 - sm(.85, 1, p), fx: (e, p) => { const n = 11, a = []; if (p <= .02 || p >= 1) { e.style.webkitMaskImage = e.style.maskImage = ''; return; } for (let i = 0; i < n; i++) { const b = i / n, k = b + (1 - clamp(p * 1.9 - (1 - b) * .9, 0, 1)) / n; a.push(`#000 ${pc(b)},#000 ${pc(k)},transparent ${pc(k)},transparent ${pc((i + 1) / n)}`); } e.style.webkitMaskImage = e.style.maskImage = `linear-gradient(to bottom,${a.join(',')})`; }}
+  };
+  let run = 0;
+  const pages = scr => [...scr.children].filter(e => !e.matches(SKIP) && !e.classList.contains('page-x'));
+  function tip(scr, from, to, ms, done) { // 把一屏里的内容当成一整页，绕着屏幕底边转
+    const id = ++run, F = FALL[look()] || FALL.paper, H = scr.clientHeight || 844, hz = 200 + (H - 350) * HZ, els = pages(scr), base = els.map(e => { const t = getComputedStyle(e).transform; return t === 'none' ? '' : t; }); scr.style.perspective = '603px'; scr.style.perspectiveOrigin = `50% ${hz}px`; els.forEach(e => { e.classList.add('st-lay'); e.style.transformOrigin = `50% ${H - e.offsetTop}px`; });
+    const put = p => els.forEach((e, i) => { e.style.transform = p > .001 ? `rotateX(${F.a(p).toFixed(2)}deg) ${base[i]}` : ''; e.style.setProperty('opacity', F.o(p).toFixed(3), 'important'); F.fx && F.fx(e, p); }), end = () => { els.forEach(e => { e.classList.remove('st-lay'); ['transform', 'transformOrigin', 'filter', 'clipPath', 'webkitMaskImage', 'maskImage'].forEach(k => { e.style[k] = ''; }); e.style.removeProperty('opacity'); }); scr.style.perspective = scr.style.perspectiveOrigin = ''; done && done(); SCR === scr && edges(); };
+    if (still()) { end(); return; } const t0 = performance.now(); put(from); const step = n => { if (id !== run || !scr.isConnected) return end(); const q = clamp((n - t0) / ms, 0, 1); put(from + (to - from) * q); q < 1 ? requestAnimationFrame(step) : end(); }; requestAnimationFrame(step);
+  }
+  let on = 0;
+  function enter() { on = 1; const L = look(), W = world(); calm(W); if (!SCR) return; tip(SCR, 0, 1, MS); if (W && L === "cyber") { try { W.draw(); } catch (e) {} W.run = false; }   // 城市那条街停在这一刻，不同时画两台
+    if (!still() && L === 'survival') setTimeout(() => { if (G3) { G3.ripple(0, -28, 1); G3.ripple(-3, -34, .6); } vibrate(8); }, MS * .58); }
+  /* 收场：掷骰的人把结果交出去以后，要么还在原来那一屏（路上），要么马上换一屏（第一章、结局）。两种都从倒平的那一页立起来 */
+  const calm = W => { if (W && W.weather === 'storm' && look() === 'survival') { if (!W.wxp) { W.t = 0; try { W.draw(); } catch (e) {} } W.flashAt = Math.max(W.flashAt || 0, performance.now() / 1000 + 1.6); W.strobe = []; } };   // 翻页和掷骰的时候不打闪，不跟输赢抢
+  let down = null;
+  function leave() { on = 0; ph().classList.remove('dz-key'); if (SCR) SCR.querySelectorAll('.st-shade').forEach(e => { e.classList.remove('on'); setTimeout(() => e.remove(), 420); }); X = null; const W = world(); let snap = null; if (look() === 'cyber' && W && W._city && W._city.built) { snap = shot(390, 844); snap.className = 'st-snap'; } down = {old: SCR, W, snap}; ph().classList.add('st-hold'); let n = 0; const wait = () => { if (!down) return; if (n++ < 2) return requestAnimationFrame(wait); back(); }; requestAnimationFrame(wait); }
+  function back() { const {W} = down; down = null; calm(W); ph().classList.remove('st-hold'); if (W && !W.run && W.cv.isConnected) W.start(); if (SCR && SCR.querySelector('.rd')) tip(SCR, 1, 0, MS - 40); }
+  function arrive(s) { const {snap} = down, P = ph(), q = s.querySelector('.chh'); down = null; calm(world()); P.classList.remove('st-hold'); P.classList.add('st-back'); s.classList.add('st-in'); q && q.classList.add('on'); if (snap) { s.prepend(snap); setTimeout(() => snap.remove(), 1600); }
+    tip(s, 1, 0, MS - 40); setTimeout(() => s.classList.add('st-ln'), 280); setTimeout(() => P.classList.remove('st-back'), MS + 80); setTimeout(() => s.classList.remove('st-in', 'st-ln'), 2600); }
+  const _dis = dissolveText; dissolveText = function (done) { return down ? done() : _dis.apply(this, arguments); };   // 那一页已经倒下去了，不用再散一遍
+  const _dice = DICE.open; DICE.open = function () { return _dice.apply(this, arguments).then(r => { if (on) leave(); return r; }); };
+
+  /* ---------- 控件不压字 ---------- */
+  function edges() {
+    const scr = SCR, rd = scr && scr.querySelector('.rd'); if (!rd) return; const R = scr.getBoundingClientRect(), z = R.height / scr.clientHeight || 1, vis = e => e && e.offsetWidth && getComputedStyle(e).display !== 'none', rel = e => { const r = e.getBoundingClientRect(); return [(r.top - R.top) / z, (r.bottom - R.top) / z]; };
+    let top = 0, bot = scr.clientHeight; const box = scr.querySelector('.navbox'); [box && !box.classList.contains('is-radar') && box, scr.querySelector('.hud2__r'), ...(scr.querySelector('.seals') || {children: []}).children].forEach(e => { if (vis(e)) top = Math.max(top, rel(e)[1]); });
+    const p = scr.querySelector('.walkpill'); if (p) bot = Math.min(bot, scr.clientHeight - 26 - 48); const pt = scr.querySelector('.pt'); if (vis(pt)) { const tf = new DOMMatrix(getComputedStyle(pt).transform), y = tf.m42; pt.querySelectorAll('.pt__hit,.pt__fold,.pt__card').forEach(e => { if (vis(e) && getComputedStyle(e).opacity > .05) bot = Math.min(bot, rel(e)[0] - y); }); }
+    const bb = scr.querySelector('.pt__bub.on'); scr.classList.toggle('st-tall', !!(bb && p && bb.getBoundingClientRect().bottom > p.getBoundingClientRect().top - 2));   // 阿蓬的话太长才让听读那颗让开
+    rd.style.setProperty('--rt', Math.round(top + 3) + 'px'); rd.style.setProperty('--rb', Math.round(scr.clientHeight - bot + 3) + 'px');
+    /* 滚到底，最后一行字、最后一个按钮要整个露在控件上面，不管它是谁放的。量的是看得见的东西，不是块，块自带的空白不重复加。页面正在倒、正在立的时候不量 */
+    const inn = rd.querySelector('.rd__in'); if (!inn || scr.querySelector('.st-lay')) return; const y0 = inn.getBoundingClientRect().top; let end = 0; inn.querySelectorAll('*').forEach(e => { if (e.offsetHeight && (/^(BUTTON|A|IMG|CANVAS|INPUT|TEXTAREA)$/.test(e.tagName) || [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()))) end = Math.max(end, (e.getBoundingClientRect().bottom - y0) / z); }); if (!end) return;
+    const had = parseFloat(inn.style.paddingBottom) || 0, pad = Math.max(0, Math.round(scr.clientHeight - bot + 44 - (inn.offsetHeight - had - end))); if (Math.abs(pad - had) > 1) inn.style.paddingBottom = pad ? pad + 'px' : '';
+  }
+  const _open = openChapter; openChapter = function () {
+    const r = _open.apply(this, arguments), scr = SCR, rd = scr && scr.querySelector('.rd'); if (!rd) { if (down) back(); return r; } edges(); if (down) arrive(scr); [80, 700, 1700, 3400].forEach(t => setTimeout(() => SCR === scr && edges(), t));
+    const ob = new MutationObserver(() => { clearTimeout(ob.t); ob.t = setTimeout(() => SCR === scr && edges(), 60); }); ob.observe(scr, {childList: true}); const inn = rd.querySelector('.rd__in'); if (inn && window.ResizeObserver) new ResizeObserver(() => { clearTimeout(ob.r); ob.r = setTimeout(() => SCR === scr && edges(), 80); }).observe(inn); ['.seals', '.pt', '.pt__bub', '.navbox'].forEach(q => { const e = scr.querySelector(q); e && ob.observe(e, {childList: true, attributes: true, attributeFilter: ['class']}); });
+    /* 手指往下读，听读那颗收成小圆；停下来才展开。它只在正文收住以后的那一条里活动 */
+    const p = scr.querySelector('.walkpill'); let y0 = rd.scrollTop, t = 0; rd.addEventListener('scroll', () => { const y = rd.scrollTop, d = y - y0; y0 = y; if (!p) return; clearTimeout(t); if (d > 0) p.classList.add('min'); t = setTimeout(() => p.isConnected && p.classList.remove('min'), 900); }, {passive: true});
+    return r; };
+  addEventListener('resize', () => edges());
+  return {edges, tip, skin, shot, get g3() { return G3; }, get X() { return X; }, MS};
+})();
+
+/* 看得见的后果：掉一颗心、只剩一颗、一次答对得一颗星、掷出 20。哪种题都走这里，题自己不用管。
+   四套主题是四种材料，不是四种颜色：星尘 = 一把尘，纸本 = 剪开的一张，末世 = 一条心跳线，城市 = 一根灯管。得到就是失去倒着放。 */
+const FEEL = (() => {
+  const HEART = 'M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z', STAR = 'M12 3l2.4 5.6 6.1.6-4.6 4 1.4 6-5.3-3.2L6.7 19.2l1.4-6-4.6-4 6.1-.6z';
+  const PATH = {hp: HEART, luck: STAR, sta: 'M13.5 2.5 5 13.5h5.5L9.500 21.500 19 10h-6z'}, MID = {hp: 13.4, luck: 11.6, sta: 12}, RED = '#ff453a', SX = 230, SY = 142, BIG = 5, TAU = Math.PI * 2;
+  const look = () => ph().dataset.look || 'stardust', ez = t => 1 - Math.pow(1 - t, 3), io = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, rnd = (a, b) => a + Math.random() * (b - a);
+  /* 形状的点：描边一圈、里面一把 */
+  const SH = {}; const shape = k => { if (SH[k]) return SH[k]; const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', PATH[k]); const L = p.getTotalLength(), line = [], fill = [], P = new Path2D(PATH[k]), c = h('canvas').getContext('2d'); for (let i = 0; i <= 120; i++) { const q = p.getPointAtLength(L * i / 120); line.push([q.x - 12, q.y - MID[k]]); } let g = 0; while (fill.length < 240 && g++ < 4000) { const x = Math.random() * 24, y = Math.random() * 24; if (c.isPointInPath(P, x, y)) fill.push({x: x - 12, y: y - MID[k], a: rnd(0, TAU), v: rnd(30, 210), r: rnd(.7, 2.3), w: rnd(0, 9)}); } return SH[k] = {P, line, fill}; };
+  const put = (c, k, x, y, s, r, sx) => { c.translate(x, y); c.rotate(r || 0); c.scale(s * (sx == null ? 1 : sx), s); c.translate(-12, -MID[k]); };
+
+  /* t 从 0 到 1：0 是完整的，1 是没了 */
+  const MAT = {
+    stardust(c, k, t, X, Y, s, col, ink) { const S = shape(k), a = t < .14 ? 1 - .45 * io(t / .14) : 0, u = clamp((t - .14) / .86, 0, 1), e = ez(u); S.fill.forEach(q => { const n = a || .55 + e * .2, x = X + q.x * s * n + Math.cos(q.a + e * 1.4) * q.v * e, y = Y + q.y * s * n + Math.sin(q.a + e * 1.4) * q.v * e * .9 + 60 * u * u; c.globalAlpha = (1 - u * u) * (.65 + .35 * Math.sin(q.w + t * 22)); c.fillStyle = q.r > 1.7 ? ink : col; const r = q.r * (a ? 1.35 : 1.25 - .6 * u); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }); },
+    paper(c, k, t, X, Y, s, col) { const P = shape(k).P, u = clamp((t - .16) / .84, 0, 1), gap = Math.min(1, t / .16); [-1, 1].forEach(d => { const sway = Math.sin(u * 6 + d) * 22 * u, x = X + d * (4.5 * gap + 74 * u) + sway, y = Y + 560 * u * u + (d > 0 ? 70 * u : 0), f = Math.cos(u * (d > 0 ? 6 : 4.8)); c.save(); put(c, k, x, y, s, d * (.1 * gap + .9 * u), Math.sign(f) * Math.max(.12, Math.abs(f))); c.beginPath(); const z = [[12, -2], [13.2, 6], [10.9, 9.2], [13.4, 12.6], [11, 16], [12.6, 26]]; c.moveTo(d < 0 ? -6 : 30, -2); z.forEach(q => c.lineTo(q[0], q[1])); c.lineTo(d < 0 ? -6 : 30, 26); c.closePath(); c.clip(); c.shadowColor = '#0006'; c.shadowBlur = 8; c.shadowOffsetY = 4; c.fillStyle = f < 0 ? '#a8322a' : col; c.fill(P); c.restore(); }); },
+    survival(c, k, t, X, Y, s, col) { const L = shape(k).line, n = L.length - 1, u = io(clamp(t / .5, 0, 1)), flat = clamp((t - .5) / .22, 0, 1), beat = v => { const q = (v - .5) * 14; return Math.abs(q) > 1.6 ? 0 : (q < -.5 ? -.25 * (q + 1.6) : q < .2 ? 1.7 * (q + .5) - .28 : 1 - 1.4 * (q - .2)) * -46; }; c.globalAlpha = 1 - clamp((t - .8) / .2, 0, 1); c.strokeStyle = col; c.lineWidth = 4 - 1.6 * u; c.lineJoin = c.lineCap = 'round'; c.beginPath(); L.forEach((q, i) => { const v = i / n, x = (X + q[0] * s) * (1 - u) + 390 * v * u, y = (Y + q[1] * s) * (1 - u) + (Y + beat(v) * (1 - flat)) * u; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); if (u < .3) { c.save(); c.globalAlpha = 1 - u / .3; put(c, k, X, Y, s); c.fillStyle = col; c.fill(shape(k).P); c.restore(); } },
+    cyber(c, k, t, X, Y, s, col) { const L = shape(k).line, F = [1, .15, 1, 1, .08, .7, .1, 1, 0], on = t < .4 ? F[Math.floor(t / .4 * 9)] : 0, u = clamp((t - .4) / .6, 0, 1); [[0, 41], [40, 82], [81, 120]].forEach((g, j) => { const m = L[Math.round((g[0] + g[1]) / 2)], d = j - 1; c.save(); c.translate(X + m[0] * s + d * 46 * u, Y + m[1] * s + 640 * u * u - (1 - Math.abs(d)) * 34 * u); c.rotate((d || .6) * 2.6 * u); c.beginPath(); for (let i = g[0]; i <= g[1]; i++) { const x = (L[i][0] - m[0]) * s, y = (L[i][1] - m[1]) * s; i > g[0] ? c.lineTo(x, y) : c.moveTo(x, y); } c.lineCap = c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = '#6f7480'; c.globalAlpha = 1 - clamp((u - .75) / .25, 0, 1); c.stroke(); if (on) { c.globalAlpha = on; c.shadowColor = col; c.shadowBlur = 26; c.strokeStyle = col; c.stroke(); c.shadowBlur = 0; c.lineWidth = 2.2; c.strokeStyle = '#fff'; c.stroke(); } c.restore(); }); if (u > 0 && u < .5) for (let i = 0; i < 16; i++) { const a = i * 2.4, v = 60 + i * 11 % 90; c.globalAlpha = 1 - u * 2; c.fillStyle = i % 3 ? '#ffd27a' : '#fff'; c.fillRect(X + Math.cos(a) * v * u * 2, Y + Math.sin(a) * v * u * 2 + 260 * u * u, 2.4, 2.4); } }
+  };
+  const DUR = {stardust: 1150, paper: 1500, survival: 1500, cyber: 1400};
+
+  let cv = null, jobs = [], raf = 0;
+  const run = (ms, draw, end) => { if (!cv || !cv.isConnected) { cv = h('canvas', {class: 'fl-c', width: 780, height: 1688, 'aria-hidden': 'true'}); ph().append(cv); } jobs.push({t0: performance.now(), ms: ms * API.slow, draw, end}); if (!raf) raf = requestAnimationFrame(tick); };
+  function tick(n) { raf = 0; const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 390, 844); const done = []; jobs = jobs.filter(j => { const t = clamp((n - j.t0) / j.ms, 0, 1); if (t < 1) { c.save(); j.draw(c, t); c.restore(); return true; } done.push(j); return false; }); done.forEach(j => j.end && j.end()); if (jobs.length) { if (!raf) raf = requestAnimationFrame(tick); } else if (cv) { cv.remove(); cv = null; } }
+
+  let row = null, rt = 0;
+  const X = () => JN.X && JN.X(), tint = k => { const x = X(), c = x && /-dot$/.test(x.kind.id) ? getComputedStyle(x.root.querySelector('.jn-h')).color : ''; return c || (k === 'hp' ? RED : look() === 'cyber' ? '#5dffb0' : '#34c759'); };
+  /* 一排心（或星）只在变的那一刻出来；剩一颗时留着，一直跳到这道题做完 */
+  function strip(k, n) { clearTimeout(rt); row && row.remove(); const x = X(), r = row = h('div', {class: 'fl', role: 'status'}); r.style.color = tint(k); for (let i = 0; i < 5; i++) { const e = h('i', {class: i < n ? '' : 'off'}); e.innerHTML = STAT_IC[k]; r.append(e); } (x ? x.root : ph()).append(r); if (!DICE.still()) r.animate([{opacity: 0, transform: 'translateY(-10px)'}, {opacity: 1, transform: 'none'}], {duration: 200, easing: 'ease-out'}); return r; }
+  const gone = (r, ms) => { rt = setTimeout(() => { r.classList.add('bye'); setTimeout(() => r.remove(), 320); if (row === r) row = null; }, ms); };
+  const slot = (r, i) => { const q = JN.u.rect(r.children[i]); return [q.x + q.w / 2, q.y + q.h / 2]; };
+
+  function hit(a, el) { const e = h('i', {class: 'fl-h'}); ph().append(e); setTimeout(() => e.remove(), 620); el = el || (X() ? X().root : SCR); if (DICE.still() || !el) return; el.animate([0, -1, .85, -.55, .3, 0].map((v, i) => ({translate: v * a + 'px ' + (i % 2 ? .3 : -.3) * v * a + 'px'})), {duration: 300, easing: 'ease-out'}); }
+
+  function lose(v0, v1) {
+    const x = X(), still = DICE.still(); hit(8); vibrate([30, 30, 60]); SFX.cue('no'); if (!x) return still || brk(195, 300, tint('hp'), null);
+    const r = strip('hp', v0), i = v0 - 1, e = r.children[i]; r.setAttribute('aria-label', '生命还剩 ' + v1); const end = () => v1 === 1 ? r.classList.add('last') : gone(r, 900);
+    if (still) { e.classList.add('off'); return end(); }
+    const col = tint('hp'); setTimeout(() => { if (!r.isConnected) return; const [sx, sy] = slot(r, i); e.classList.add('off'); run(260, (c, t) => { const u = ez(t); put(c, 'hp', sx + (SX - sx) * u, sy + (SY - sy) * u, .71 + (BIG - .71) * u); c.fillStyle = col; c.fill(shape('hp').P); }, () => brk(SX, SY, col, end)); }, 330);
+  }
+  function brk(x, y, col, end) { const L = MAT[look()] ? look() : 'stardust', ink = X() ? X().C.ink : '#fff'; const q = X() && X().root; q && (q.classList.add('fl-q'), setTimeout(() => q.classList.remove('fl-q'), DUR[L] * .6 * API.slow)); SFX.cue('lose'); vibrate(40); run(DUR[L], (c, t) => MAT[L](c, 'hp', t, x, y, BIG, col, ink), end); }
+
+  /* 得到：同一种材料倒着放，拼好了落回那一排 */
+  function gain(k, v0, v1, at) {
+    const r = strip(k, v0), i = v1 - 1, e = r.children[i], full = v0 === v1; r.setAttribute('aria-label', (k === 'hp' ? '生命 ' : '幸运 ') + v1); const end = () => { e.classList.remove('off'); vibrate(16); SFX.cue('gain'); if (!DICE.still()) e.animate([{transform: 'scale(1.7)'}, {transform: 'scale(.9)', offset: .6}, {transform: 'none'}], {duration: 340, easing: 'ease-out'}); if (v1 > 1 || k !== 'hp') gone(r, 1500); };
+    if (DICE.still() || full) return end(); const L = MAT[look()] ? look() : 'stardust', col = tint(k), ink = X() ? X().C.ink : '#fff', [x, y] = at || [SX, SY];
+    run(DUR[L] * .62, (c, t) => MAT[L](c, k, 1 - io(t), x, y, BIG, col, ink), () => { const [sx, sy] = slot(r, i); run(280, (c, t) => { const u = io(t); put(c, k, x + (sx - x) * u, y + (sy - y) * u, BIG + (.71 - BIG) * u); c.fillStyle = col; c.fill(shape(k).P); }, end); });
+  }
+  /* 掷出 20：二十道光，一面一道 */
+  function nova(x, y, col) { if (DICE.still()) return; const L = look(); run(900, (c, t) => { const e = ez(t); c.strokeStyle = c.fillStyle = col; c.globalAlpha = 1 - t * t; c.lineCap = L === 'paper' ? 'butt' : 'round'; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU - Math.PI / 2, r0 = 70 + 250 * e * e, r1 = 70 + 330 * e, p = [Math.cos(a), Math.sin(a)]; if (L === 'stardust') { for (let j = 0; j < 5; j++) { const r = r0 + (r1 - r0) * j / 4; c.beginPath(); c.arc(x + p[0] * r, y + p[1] * r, 2.6 - j * .4, 0, TAU); c.fill(); } } else { c.lineWidth = L === 'paper' ? 7 : 3; if (L === 'cyber') { c.shadowColor = col; c.shadowBlur = 14; } c.beginPath(); c.moveTo(x + p[0] * r0, y + p[1] * r0); c.lineTo(x + p[0] * r1, y + p[1] * r1); c.stroke(); } } }); }
+
+  /* slow 只给截图检查用：放慢几倍 */
+  const API = {lose, gain, hit, nova, MAT, MID, shape, slow: 1};
+
+  /* 接到规则上 */
+  const _sa = statAdd; statAdd = function (k, d, why) { const v0 = ST()[k], q = _sa.apply(this, arguments); if (k === 'hp' && q < 0) lose(v0, v0 + q); else if (k === 'hp' && q > 0 && X() && !HEAL.on) gain('hp', v0, v0 + q); return q; };
+    const _ow = JN.onwin; JN.onwin = () => { _ow && _ow(); const x = X(); if (!x || x.kind.id === 'story') return; if (row && row.classList.contains('last')) row.classList.remove('last'), gone(row, 200); if (x.st._missed) return SFX.cue('ok2'); SFX.cue('ok'); const v = ST().luck; setTimeout(() => X() === x && gain('luck', v, Math.min(5, v + 1)), DICE.still() ? 0 : 650); };
+  return API;
+})();
+
+/* 阿蓬看着你做题。做题时它不在场；有了结果才来，对和错是两种来法：
+   一次答对：从右边跑进来，站上「继续」，接住那颗星，跳两下。试过才对：走进来，站着点点头。
+   答错：从底下探出半个身子，垂着头，过一会儿自己缩回去；同一道题再错，它留下来，点它就给提示；只剩一颗心，换一句话。
+   收起来的阿蓬不会自己出来。
+   每种题在 kinds/<id>/pet.js 里微调，不写就用这里的：
+   BUDDY.set('match', {ok:[句], ok2:[句], bad:[句], wait:{ok:秒, bad:秒}, spot(x){return {right, bottom}}, onok(p, x, first), onbad(p, x, 第几次错)}) */
+const BUDDY = (() => {
+  const OK2 = ['这下对了。', '对，就是这个。'], ONE = '只剩一颗心了，慢慢来。'; let bt = 0, out = 0, n = 0, m = 0, m2 = 0, last = null;
+  const X = () => JN.X && JN.X(), P = () => { const p = PET.p; return p && p.el.isConnected && !p.el.classList.contains('is-tuck') ? p : null; }, cl = document.getElementById('ph').classList;
+  const K = {}, set = (id, o) => { K[id] = {...K[id], ...o}; }, cfg = x => K[x.kind.id] || K[x.kind.of] || {}, pick = (k, i) => { const a = cfg(X())[k] || (k === 'ok2' ? OK2 : PET.SAY[k]); return a[i % a.length]; };
+  const gone = () => { clearTimeout(bt); clearTimeout(out); cl.remove('by-ok', 'by-bad', 'by-in', 'by-low'); const p = PET.p; if (p && p.el.isConnected) { p.el.classList.remove('is-low'); p.el.querySelector('.pt__bub').classList.remove('on'); p.act = null; } };
+  const enter = (p, k) => { clearTimeout(bt); clearTimeout(out); cl.remove('by-ok', 'by-bad', 'by-in'); p.el.style.transition = 'none'; cl.add(k); void p.el.offsetWidth; p.el.style.transition = ''; void p.el.offsetWidth; cl.add('by-in'); };
+  const hop = (p, up) => DICE.still() || p.el.querySelector('canvas').animate([{transform: 'none'}, {transform: 'scale(1.08,.9)', offset: .16}, {transform: `translateY(${-up}px) scale(.95,1.06)`, offset: .48}, {transform: 'scale(1.07,.92)', offset: .82}, {transform: 'none'}], {duration: 520, easing: 'ease-out'});
+  function bad(v) {
+    const p = P(), x = X(); if (!p || !x || v < 1) return; /* 一颗都不剩：摇球那一场里见 */ if (last !== x) { last = x; x._miss = 0; } x._miss++; const hint = x._miss > 1 && x.data.h && x.data.h.length && (x.st.hintLv || 0) < x.data.h.length;
+    clearTimeout(bt); /* 连着错两下：只来一次，按后一下来，不然后一下的提示会被前一下挤掉 */
+    bt = setTimeout(() => { if (X() !== x || x.ph !== 'play') return; const c = cfg(x), sp = c.spot && c.spot(x) || {}; ['right', 'bottom'].forEach(k => p.el.style.setProperty('--b' + k[0], sp[k] == null ? '' : sp[k] + 'px')); p.el.style.removeProperty('--by'); enter(p, 'by-bad'); p.a.set('sad', hint ? 7000 : 2800); const hold = hint ? 7000 : 2700; hint ? p.say(PET.SAY.hint, hold - 300, () => { x.root.querySelector('.jn-h').click(); p.a.set('sniff', 1500); clearTimeout(out); out = setTimeout(() => cl.remove('by-in'), 1300); }) : p.say(v === 1 ? ONE : pick('bad', n++), hold - 500); out = setTimeout(() => cl.remove('by-in'), hold); c.onbad && c.onbad(p, x, x._miss); }, DICE.still() ? 0 : (cfg(x).wait && cfg(x).wait.bad != null ? cfg(x).wait.bad : .52) * 1000);
+  }
+  function good(first) {
+    const p = P(), x = X(); if (!p || !x) return; clearTimeout(bt); clearTimeout(out);
+    /* 站在「继续」上面；回复长，上面没地方，就站到它右边 */
+    const t = x.txt, l = t.lastElementChild, y = l ? Math.min(732, JN.u.rect(l).y + JN.u.rect(l).h) : 560; const by0 = clamp((740 - y) / 150, .5, .92), room = by0 > .7, low = !room, by = low ? .5 : by0; cl.toggle('by-low', low); p.el.style.setProperty('--by', by.toFixed(2)); enter(p, 'by-ok'); p.el.classList.toggle('is-low', low); /* 回复长：站到「继续」右边，按钮让开，话放在底下那条空里 */ const still = DICE.still();
+    p.a.set('walk', 700); bt = setTimeout(() => { if (X() !== x) return; if (first) { p.a.set('cheer', 2600); (room || low) && p.say(pick('ok', m++), 2600); hop(p, room ? 34 : 10); bt = setTimeout(() => X() === x && hop(p, room ? 20 : 6), 620); } else { p.a.set('talk', 1700); (room || low) && p.say(pick('ok2', m2++), 2200); } cfg(x).onok && cfg(x).onok(p, x, first); }, still ? 0 : (cfg(x).wait && cfg(x).wait.ok != null ? cfg(x).wait.ok : .64) * 1000);
+  }
+  const _sa = statAdd; statAdd = function (k, d) { const v0 = ST()[k], q = _sa.apply(this, arguments); if (k === 'hp' && q < 0 && X()) { Promise.resolve().then(() => { if (PET.p) PET.p.wrong = S.wrong; }); bad(v0 + q); } return q; };
+  const _w = JN.onwin; JN.onwin = () => { _w && _w(); const x = X(); if (x && x.kind.id !== 'story') good(!x.st._missed); };
+  const _s = JN.onshut; JN.onshut = () => { gone(); _s && _s(); }; const _l = JN.leave; JN.leave = function () { gone(); return _l.apply(this, arguments); };
+  return {bad, good, gone, set, hop};
+})();
+
+/* 一颗圆点的画法，四种材料。归零那场球用它的样子；故事本身不再拉句号，往下滑就一直往下讲。 */
+const DOT = (() => {
+  const TAU = Math.PI * 2, look = () => ph().dataset.look || 'stardust', seed = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5; return v - Math.floor(v); };
+  const ink = () => getComputedStyle(SCR.querySelector('.rd')).getPropertyValue('--ink').trim() || '#fff';
+
+  /* ---------- 长什么样：四种材料，加上这一路留下的记号 ---------- */
+  const marks = () => { const q = S.stops.filter(s => s.n._jn && s.n._jn.k !== 'story'); return {bad: Math.min(9, S.wrong || 0), ok: q.length ? q.filter(s => s.done && !s._missed).length / q.length : 0}; };
+  function face(r) { const m = marks(), L = look(), z = r * 2 + r * 1.3, c = h('canvas', {width: Math.ceil(z * 3), height: Math.ceil(z * 3)}), g = c.getContext('2d'), k = ink(); c.style.cssText = `width:${z}px;height:${z}px`; c._z = z; g.scale(3, 3); g.translate(z / 2, z / 2); g.fillStyle = g.strokeStyle = k;
+    if (L === 'stardust') { const n = Math.round(60 + r * r * .5); for (let i = 0; i < n; i++) { const a = seed(i) * TAU, d = Math.pow(seed(i + 500), .62) * r; g.globalAlpha = .45 + .55 * seed(i + 900); g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, (.5 + seed(i + 70) * .9) * (r > 15 ? 1.35 : 1), 0, TAU); g.fill(); } g.globalAlpha = .28; g.beginPath(); g.arc(0, 0, r * .92, 0, TAU); g.fill(); }
+    else if (L === 'survival') { g.lineWidth = Math.max(1.1, r * .11); g.lineCap = 'round'; for (let i = 0; i < 5; i++) { g.globalAlpha = .9; g.beginPath(); for (let j = 0; j <= 40; j++) { const a = j / 40 * TAU * 1.08 + i, d = r * (.97 - i * .2) + (seed(i * 41 + j) - .5) * r * .16; j ? g.lineTo(Math.cos(a) * d, Math.sin(a) * d) : g.moveTo(Math.cos(a) * d, Math.sin(a) * d); } g.stroke(); } }
+    else if (L === 'cyber') { g.shadowColor = k; g.shadowBlur = r * 1.1; g.lineWidth = Math.max(2, r * .2); g.beginPath(); g.arc(0, 0, r * .82, 0, TAU); g.stroke(); g.beginPath(); g.arc(0, 0, r * .34, 0, TAU); g.fill(); g.shadowBlur = 0; }
+    else { g.beginPath(); for (let j = 0; j <= 60; j++) { const a = j / 60 * TAU, d = r * (.95 + .05 * Math.sin(a * 3 + 1) + .03 * Math.sin(a * 7)); j ? g.lineTo(Math.cos(a) * d, Math.sin(a) * d) : g.moveTo(Math.cos(a) * d, Math.sin(a) * d); } g.fill(); }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < m.bad; i++) { const a = i * 2.4 - .7; g.beginPath(); g.arc(Math.cos(a) * r * 1.02, Math.sin(a) * r * 1.02, r * .3, 0, TAU); g.fill(); } g.globalCompositeOperation = 'source-over';
+    if (m.ok) { g.lineWidth = Math.max(1.2, r * .075); g.lineCap = L === 'paper' ? 'butt' : 'round'; if (L === 'stardust') g.setLineDash([.1, r * .16]); g.beginPath(); g.arc(0, 0, r * 1.4, -TAU / 4, -TAU / 4 + TAU * m.ok); g.stroke(); }
+    return c; }
+  return {face};
+})();
+
+/* 归零：心没了，或者走不动了。字先退下去，页面还是那一页；句号掉下来变成球，摇手机，把空着的心（或闪电）撞满，回来接着走。
+   没有时间、没有输。球停在地上会滚到阿蓬那儿，它一脚踢回去，所以摇不动的人也过得去。
+   RUNS[路线].ball = {hp: 没心了撞回几颗, sta: 没体力了撞回几格, hits: 每一格撞几下}
+   手机里用的是加速度；这一页拿不到传感器，按住屏幕来回晃是同一件事。 */
+const HEAL = (() => {
+  const DEF = {hp: 2, sta: 3, hits: 3}, COL = {hp: '#ff453a', sta: '#ffb800'}, X0 = 16, X1 = 374, Y0 = 172, Y1 = 816, R = 15, G = 620, TAU = Math.PI * 2;
+  const POS = [[], [[190, 350]], [[112, 310], [272, 455]], [[94, 290], [292, 350], [128, 505]], [[90, 280], [292, 292], [104, 480], [282, 500]], [[82, 270], [306, 280], [194, 385], [84, 515], [300, 520]]], NOTE = [523, 587, 659, 784, 880, 1046, 1175, 1318, 1568];
+  const SAY = {hp: ['没心了。摇一摇，撞回来！', '活过来了！'], sta: ['走不动了。摇一摇，撞回来！', '有劲了，走！'], hand: '按住屏幕，来回晃！'};
+  const cfg = () => ({...DEF, ...((S && RUNS[S.g.id] || {}).ball || {})}), still = () => DICE.still(), look = () => ph().dataset.look || 'stardust', seed = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5; return v - Math.floor(v); }, ez = t => 1 - Math.pow(1 - t, 3);
+  let cur = null, sensor = 0;
+
+  /* 一格怎么被填满，四种材料四种填法：一粒粒落进去；一张纸从底下推上来；一道道划满；一截截亮起来 */
+  const FILL = {
+    stardust(c, t, S0, s, col, ink) { S0.line.forEach((q, i) => { if (i % 2) return; c.globalAlpha = .55 + .3 * Math.sin(t.t * 2 + i); c.fillStyle = ink; c.beginPath(); c.arc(q[0] * s, q[1] * s, 1.15, 0, TAU); c.fill(); }); const a = t.sorted || (t.sorted = S0.fill.slice().sort((a, b) => b.y - a.y)), n = Math.round(a.length * t.u); c.fillStyle = col; for (let i = 0; i < n; i++) { const q = a[i], k = t.k * 26, x = q.x * s + Math.cos(q.a) * k * seed(i), y = q.y * s + Math.sin(q.a) * k * seed(i + 7); c.globalAlpha = .7 + .3 * Math.sin(q.w + t.t * 5); c.beginPath(); c.arc(x, y, q.r * 1.25, 0, TAU); c.fill(); } },
+    paper(c, t, S0, s, col, ink, k) { c.save(); c.scale(s, s); c.translate(-12, -t.mid); c.save(); c.clip(S0.P); const y = 22 - 19.5 * t.u; const edge = d => { c.beginPath(); c.moveTo(0, 26); for (let i = 0; i <= 16; i++) c.lineTo(i * 1.5, y + d + (seed(i + 3) - .5) * 1.3 + Math.sin(i + t.t * 3) * .25 * t.k); c.lineTo(24, 26); c.closePath(); c.fill(); }; if (t.u > .01) { c.fillStyle = '#fff8ea'; edge(-.75); c.fillStyle = col; edge(0); } c.restore(); c.restore(); c.globalAlpha = .9; c.strokeStyle = ink; c.lineWidth = 2.4; c.lineJoin = 'round'; c.beginPath(); S0.line.forEach((q, i) => { const x = q[0] * s + (seed(i) - .5) * 1.3, y = q[1] * s + (seed(i + 50) - .5) * 1.3; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.stroke(); },
+    survival(c, t, S0, s, col, ink) { c.save(); c.scale(s, s); c.translate(-12, -t.mid); c.clip(S0.P); c.lineCap = 'round'; const N = 30; for (let i = 0; i < N * t.u; i++) { const y = 23 - i * .78, w = (seed(i * 3) - .5) * 1.6; c.globalAlpha = .62 + .38 * seed(i + 5); c.strokeStyle = col; c.lineWidth = .62 + .34 * seed(i); c.beginPath(); c.moveTo(1, y + 1.6 + w); c.lineTo(23, y - 2.4 + w * .4); c.stroke(); } c.restore(); c.strokeStyle = ink; c.lineJoin = c.lineCap = 'round'; for (let p = 0; p < 3; p++) { c.globalAlpha = .75 - p * .2; c.lineWidth = 2.2 - p * .5; c.beginPath(); S0.line.forEach((q, i) => { const x = q[0] * s + (seed(i * 2 + p * 91) - .5) * (3 + p * 2.4), y = q[1] * s + (seed(i * 2 + 1 + p * 91) - .5) * (3 + p * 2.4); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.stroke(); } },
+    cyber(c, t, S0, s, col) { const L = S0.line, n = L.length - 1, path = (a, b) => { c.beginPath(); for (let i = a; i <= b; i++) { const q = L[((i % n) + n) % n]; i > a ? c.lineTo(q[0] * s, q[1] * s) : c.moveTo(q[0] * s, q[1] * s); } }; c.lineCap = c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = '#5b616e'; path(0, n); c.stroke(); if (t.u < .01) return; const m = Math.round(n * t.u / 2), on = t.k > .35 && (t.t * 22 | 0) % 3 === 0 ? .25 : 1; c.globalAlpha = on; c.shadowColor = col; c.shadowBlur = 24; c.strokeStyle = col; path(-m, m); c.stroke(); c.shadowBlur = 0; c.lineWidth = 2.2; c.strokeStyle = '#fff'; c.stroke(); if (t.u > .98) { c.globalAlpha = .16; c.fillStyle = col; path(0, n); c.fill(); } }
+  };
+  const TRAIL = {
+    stardust(c, q, ink) { q.forEach((p, i) => { c.globalAlpha = i / q.length * .55; c.fillStyle = ink; c.beginPath(); c.arc(p[0] + (seed(i + p[2]) - .5) * 12, p[1] + (seed(i + 9 + p[2]) - .5) * 12, 1 + i / q.length, 0, TAU); c.fill(); }); },
+    paper(c, q, ink) { q.forEach((p, i) => { if ((p[2] + 40) % 3) return; c.globalAlpha = i / q.length * .28; c.fillStyle = ink; c.beginPath(); c.arc(p[0], p[1], 2 + 5 * i / q.length, 0, TAU); c.fill(); }); },
+    survival(c, q, ink) { c.strokeStyle = ink; c.lineCap = 'round'; for (let i = 1; i < q.length; i++) { c.globalAlpha = i / q.length * .5; c.lineWidth = .6 + 2 * i / q.length; c.beginPath(); c.moveTo(q[i - 1][0], q[i - 1][1] + (seed(p2(q, i)) - .5) * 5); c.lineTo(q[i][0], q[i][1]); c.stroke(); } },
+    cyber(c, q, ink) { if (q.length < 2) return; c.lineCap = 'round'; c.shadowColor = ink; c.shadowBlur = 16; c.strokeStyle = ink; for (let i = 1; i < q.length; i++) { c.globalAlpha = i / q.length * .6; c.lineWidth = 1 + 5 * i / q.length; c.beginPath(); c.moveTo(q[i - 1][0], q[i - 1][1]); c.lineTo(q[i][0], q[i][1]); c.stroke(); } }
+  }, p2 = (q, i) => q[i][2];
+
+  function open(k, o = {}) {
+    if (cur) return cur.p; const c0 = cfg(), max = ST()[STAT_META[k].max], n = clamp(o.n || c0[k], 1, 5), HITS = clamp(c0.hits, 1, 6);
+    if (JN.fast || HEAL.auto) { HEAL.on = 1; statAdd(k, n, '撞回来的'); HEAL.on = 0; return Promise.resolve(); }
+    const me = cur = {k}; HEAL.on = 1; stopReading && stopReading(); JN.a.hush();
+    const cv = h('canvas', {class: 'bb__c', width: 780, height: 1688, 'aria-hidden': 'true'}), g = cv.getContext('2d'), row = h('div', {class: 'bb__r'}), pet = DICE.actor(), bub = h('div', {class: 'pm__bub off', role: 'status'}), pw = h('div', {class: 'bb__p'}, bub, pet.cv), el = h('section', {class: 'bb', tabindex: '0', role: 'application', 'aria-label': (k === 'hp' ? '把心' : '把体力') + '撞满。摇手机，或者按方向键'}, cv, row, pw);
+    const slots = Array.from({length: max}, (_, i) => { const e = h('i', {class: i < ST()[k] ? '' : 'off'}); e.innerHTML = STAT_IC[k]; row.append(e); return e; }); row.style.color = COL[k]; row.classList.toggle('many', max > 5);
+    ph().append(el); ph().classList.add('bb-on'); requestAnimationFrame(() => { el.classList.add('on'); el.focus({preventScroll: true}); });
+    const say = t => { clearTimeout(me.bt); if (!t) return bub.classList.add('off'); bub.textContent = t; bub.classList.remove('off'); me.bt = setTimeout(() => bub.classList.add('off'), 1900 + t.length * 120); };
+    const Sh = FEEL.shape(k), s = n < 3 ? 5.1 : n < 4 ? 4.4 : 3.6, ink = (getComputedStyle(SCR && SCR.querySelector('.rd') || ph()).getPropertyValue('--ink') || '#fff').trim(), L = FILL[look()] ? look() : 'stardust', face = DOT.face(R), T = POS[n].map((p, i) => ({x: p[0], y: p[1], n: 0, u: 0, k: 0, t: i, mid: FEEL.MID[k], hit: 0, a: 0, born: 260 + i * 160}));
+    const b = {x: o.x || 230, y: o.y || 190, vx: 60, vy: 0, sq: 0, sa: 0, r: 0}, tr = [], rings = [], P = {x: 312, y: 752, r: 54, at: 0}; let last = performance.now(), t0 = last, id = 0, idle = 0, total = 0, left = n, hand = null, O = [0, 0], OT = [0, 0], moved = 0, over = 0, wall = 0, hd = 0, told = 0;
+    pet.set('talk', 1700); setTimeout(() => cur === me && say(SAY[k][0]), 500); SFX.play('whoosh');
+
+    const push = (x, y) => { b.vx += x; b.vy += y; const m = Math.hypot(b.vx, b.vy); if (m > 1650) { b.vx *= 1650 / m; b.vy *= 1650 / m; } };
+    const boom = (x, y, v, nx, ny) => { b.sq = Math.min(.42, v / 2600); b.sa = Math.atan2(ny, nx); if (v > 260) rings.push({x, y, t: 0, v: v / 1650}); };
+    function kick(now) { P.at = now; pet.set('poke', 700); SFX.play('hop', {v: .8}); vibrate(14); const a = T.filter(q => q.n < HITS), q = a[Math.floor(Math.random() * a.length)]; if (!q) return; const f = .46, tx = q.x + (Math.random() - .5) * 40; b.vx = (tx - b.x) / f; b.vy = (q.y + 26 - b.y) / f - .5 * G * f; boom(b.x, b.y, 700, b.vx, b.vy); if (!still()) pet.cv.animate([{transform: 'none'}, {transform: 'scale(1.08,.9)', offset: .2}, {transform: 'translateY(-16px) scale(.96,1.05)', offset: .5}, {transform: 'none'}], {duration: 380, easing: 'ease-out'}); }
+    function score(q, v, now) {
+      if (now - q.hit < 190 || v < 150) return; q.hit = now; q.n = Math.min(HITS, q.n + (!moved && now - P.at < 900 ? 2 : 1)); q.k = 1; total++; SFX.play('knock', {v: clamp(v / 900, .35, .9), pan: (q.x - 195) / 220}); SFX.bell(NOTE[Math.min(NOTE.length - 1, total - 1 + (9 - Math.min(9, n * HITS)))], 0, .1); vibrate(q.n < HITS ? 16 : [20, 30, 40]); if (!still()) el.animate([0, 1, -.7, .35, 0].map(d => ({translate: d * 5 + 'px ' + d * 3 + 'px'})), {duration: 220});
+      if (q.n < HITS) return; left--; const i = slots.findIndex(e => e.classList.contains('off') && !e._go), e = slots[i]; if (e) e._go = 1; q.full = now + 260; q.slot = e; if (left) return; over = 1; }
+    function land(q) { q.gone = 1; const e = q.slot; if (e) { e.classList.remove('off'); if (!still()) e.animate([{transform: 'scale(2)'}, {transform: 'scale(.85)', offset: .6}, {transform: 'none'}], {duration: 340, easing: 'ease-out'}); } statAdd(k, 1, '撞回来的'); SFX.cue('full', T.filter(x => x.gone).length); vibrate(16); if (!T.every(x => x.gone)) return; pet.set('cheer', 1800); say(SAY[k][1]); SFX.play('hop', {at: .1}); setTimeout(close, still() ? 700 : 1500); }
+    function close() { if (me.dead) return; me.dead = 1; el.classList.remove('on'); ph().classList.remove('bb-on'); ph().style.translate = ''; off(); setTimeout(() => { el.remove(); PET.actors.delete(pet); }, 420); setTimeout(() => { if (cur === me) cur = null; HEAL.on = 0; paintStats(); me.res(); }, 260); }
+
+    function step(dt, now) {
+      const live = now - t0 > 520, tl = typeof TILT !== 'undefined' && TILT.__fromDevice, ground = b.y > Y1 - R - 2; b.vx += (tl ? TILT.x * 900 : ground ? clamp(P.x - 30 - b.x, -1, 1) * 420 : 0) * dt; b.vy += G * (tl ? clamp(.55 + TILT.y * .6, -.6, 1) : 1) * dt; const fr = Math.exp(-dt * (ground ? .5 : .16)); b.vx *= fr; b.vy *= Math.exp(-dt * .16);
+      const N = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 9)); for (let i = 0; i < N; i++) { b.x += b.vx * dt / N; b.y += b.vy * dt / N; let v = 0, nx = 0, ny = 0; if (b.x < X0 + R) { b.x = X0 + R; v = -b.vx; b.vx = Math.abs(b.vx) * .76; nx = 1; } else if (b.x > X1 - R) { b.x = X1 - R; v = b.vx; b.vx = -Math.abs(b.vx) * .76; nx = -1; } if (b.y < Y0 + R) { b.y = Y0 + R; v = Math.max(v, -b.vy); b.vy = Math.abs(b.vy) * .76; ny = 1; } else if (b.y > Y1 - R) { b.y = Y1 - R; v = Math.max(v, b.vy); b.vy = Math.abs(b.vy) < 46 ? 0 : -Math.abs(b.vy) * .6; ny = -1; } if (v > 90) { if (now - wall > 60) { SFX.play('knock', {v: clamp(v / 1500, .06, .6), rate: .85, pan: (b.x - 195) / 220}); if (v > 420) vibrate(6); } wall = now; boom(b.x, b.y, v, nx, ny); }
+        if (!live) continue;
+        for (const q of T) { if (q.full) continue; const dx = b.x - q.x, dy = b.y - q.y, d = Math.hypot(dx, dy) || 1, r = s * 9 + R; if (d >= r) continue; const ux = dx / d, uy = dy / d, w = -(b.vx * ux + b.vy * uy); b.x = q.x + ux * r; b.y = q.y + uy * r; if (w <= 0) continue; b.vx += (1.86 * w) * ux; b.vy += (1.86 * w) * uy; boom(b.x - ux * R, b.y - uy * R, w, ux, uy); score(q, w, now); }
+        const dx = b.x - P.x, dy = b.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < P.r + R && !over && now - P.at > 420) { const ux = dx / d, uy = dy / d, w = -(b.vx * ux + b.vy * uy); b.x = P.x + ux * (P.r + R); b.y = P.y + uy * (P.r + R); if (w > 0) { b.vx += 1.5 * w * ux; b.vy += 1.5 * w * uy; } if (now - P.at > (moved ? 900 : 700)) { if (!P.w) P.w = now; if (w > 240 || now - P.w > 340) { P.w = 0; kick(now); } } } }
+      b.r += b.vx * dt / R; b.sq *= Math.exp(-dt * 11); if (Math.hypot(b.vx, b.vy) < 30 && !over) { idle += dt; if (idle > 2.4) { idle = 0; kick(now); } } else idle = 0;
+      if (!told && !moved && !sensor && now - t0 > 4600) { told = 1; say(SAY.hand); pet.set('talk', 1200); }
+      T.forEach(q => { q.t += dt; q.u += (q.n / HITS - q.u) * (1 - Math.exp(-dt * 10)); q.k *= Math.exp(-dt * 5); if (q.full && now > q.full && !q.gone) { q.f = Math.min(1, (q.f || 0) + dt / .46); if (q.f >= 1) land(q); } });
+      for (let i = 0; i < 2; i++) { OT[i] *= hand ? 1 : Math.exp(-dt * 14); O[i] += (OT[i] - O[i]) * (1 - Math.exp(-dt * 26)); } if (!still() && (hand || Math.abs(O[0]) + Math.abs(O[1]) > .2)) ph().style.translate = O[0].toFixed(1) + 'px ' + O[1].toFixed(1) + 'px'; else if (ph().style.translate) ph().style.translate = '';
+      tr.push([b.x, b.y, id++ % 997]); if (tr.length > 16) tr.shift(); rings.forEach(r => { r.t += dt / .36; }); while (rings[0] && rings[0].t >= 1) rings.shift();
+    }
+    function draw(now) {
+      g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 390, 844);
+      T.forEach((q, i) => { if (q.gone) return; const e = ez(clamp((now - t0 - q.born) / 420, 0, 1)); if (e <= 0) return; g.save(); let x = q.x, y = q.y, z = s; if (q.f) { const u = q.f * q.f * (3 - 2 * q.f), r = q.slot ? JN.u.rect(q.slot) : {x: 195, y: 150, w: 17, h: 17}; x += (r.x + r.w / 2 - x) * u; y += (r.y + r.h / 2 - y) * u; z += (.71 - z) * u; } g.translate(x, y); const kk = 1 + q.k * .12; g.scale(kk * (.6 + .4 * e), kk * (.6 + .4 * e)); g.globalAlpha = e; if (q.f > .25) { g.scale(z, z); g.translate(-12, -q.mid); g.fillStyle = COL[k]; g.fill(Sh.P); } else FILL[L](g, q, Sh, z, COL[k], ink, k); g.restore(); });
+      g.save(); TRAIL[L](g, tr, ink); g.restore(); rings.forEach(r => { g.save(); g.globalAlpha = (1 - r.t) * .7 * Math.min(1, .4 + r.v); g.strokeStyle = ink; g.lineWidth = 2.4 * (1 - r.t); g.beginPath(); g.arc(r.x, r.y, 8 + (22 + 46 * r.v) * ez(r.t), 0, TAU); g.stroke(); g.restore(); });
+      const v = Math.hypot(b.vx, b.vy), st = Math.min(.22, v / 6500), z = face._z; g.save(); g.translate(b.x, b.y); if (b.sq > .02) { g.rotate(b.sa); g.scale(1 - b.sq, 1 + b.sq * .7); g.rotate(-b.sa); } else if (st > .03) { const a = Math.atan2(b.vy, b.vx); g.rotate(a); g.scale(1 + st, 1 - st * .7); g.rotate(-a); } g.rotate(b.r); g.drawImage(face, -z / 2, -z / 2, z, z); g.restore();
+    }
+    function tick(now) { if (me.dead) return; const dt = clamp((now - last) / 1000, .001, .034); last = now; step(dt, now); draw(now); requestAnimationFrame(tick); }
+
+    /* 摇：手往右猛地一带，球就往左跑。点一下是轻轻推它一把 */
+    const at = e => { const r = ph().getBoundingClientRect(), q = r.width / 390; return [(e.clientX - r.left) / q - O[0], (e.clientY - r.top) / q - O[1], performance.now(), e.clientX / q, e.clientY / q]; };
+    const ask = () => { try { const D = window.DeviceMotionEvent; if (D && D.requestPermission && !me.asked) { me.asked = 1; D.requestPermission().catch(() => {}); } } catch (_) {} };
+    const dn = e => { e.preventDefault(); e.stopPropagation(); ask(); const p = at(e); hand = {s: p, p, v: [0, 0], far: 0}; try { el.setPointerCapture(e.pointerId); } catch (_) {} };
+    const mv = e => { if (!hand) return; const p = at(e), dt = Math.max(.006, (p[2] - hand.p[2]) / 1000), vx = (p[3] - hand.p[3]) / dt, vy = (p[4] - hand.p[4]) / dt, a = Math.min(1, dt / .03), nx = hand.v[0] + (vx - hand.v[0]) * a, ny = hand.v[1] + (vy - hand.v[1]) * a; hand.far = Math.max(hand.far, Math.hypot(p[3] - hand.s[3], p[4] - hand.s[4])); push(-(nx - hand.v[0]) * .8, -(ny - hand.v[1]) * .8); hand.v = [nx, ny]; OT = [clamp((p[3] - hand.s[3]) * .34, -30, 30), clamp((p[4] - hand.s[4]) * .34, -30, 30)]; hand.p = p; if (hand.far > 14) { if (!moved) say(''); moved = 1; } const m = Math.hypot(nx, ny); if (m > 700 && performance.now() - hd > 190) { hd = performance.now(); SFX.play('tick', {v: .35}); } };
+    const up = e => { if (!hand) return; if (hand.far < 9) { const p = hand.s, d = Math.hypot(p[0] - b.x, p[1] - b.y) || 1; push((p[0] - b.x) / d * 560, (p[1] - b.y) / d * 560 - 120); vibrate(8); moved = 1; } hand = null; };
+    const mo = e => { const a = e.acceleration && e.acceleration.x != null ? e.acceleration : null; if (!a) return; const m = Math.hypot(a.x, a.y); if (m > 1.5) { sensor = 1; const w = (e.interval || 16) / 1000; push(-a.x * w * 210, a.y * w * 210); } if (m > 9) moved = 1; };
+    const key = e => { const d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1.3], ArrowDown: [0, 1]}[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); push(d[0] * 680, d[1] * 680); moved = 1; } };
+    el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); ['pointerup', 'pointercancel'].forEach(q => el.addEventListener(q, up)); el.addEventListener('keydown', key); el.addEventListener('click', e => e.stopPropagation()); addEventListener('devicemotion', mo); const off = () => removeEventListener('devicemotion', mo);
+    Object.assign(me, {el, b, T, push, tick, step, kill() { me.dead = 1; off(); el.remove(); PET.actors.delete(pet); ph().classList.remove('bb-on'); ph().style.translate = ''; cur = null; HEAL.on = 0; me.res(); }, p: new Promise(r => { me.res = r; })}); requestAnimationFrame(tick); return me.p;
+  }
+
+  /* 什么时候来：心归零，等碎完那一下；体力归零，等这一站做完、东西收好，回到故事里再来 */
+  let dt = 0; function due(k) { clearTimeout(dt); const g = S, t0 = performance.now(), f = () => { if (S !== g || !S || ST()[k] > 0 || cur) return; const busy = k === 'hp' ? 0 : JN.X() || !SCR || !SCR.querySelector('.rd') || DICE.cur || document.querySelector('.rwd,.popw'); if (busy && performance.now() - t0 < 60000) { dt = setTimeout(f, 300); return; } open(k); }; dt = setTimeout(f, HEAL.auto || JN.fast ? 0 : k === 'hp' ? (JN.X() && !still() ? 1900 : 500) : 1700); }
+  const _hz = hpZero; hpZero = function () { if (!S || S.g.xmas) return _hz(); if (ST().hp > 0) return; due('hp'); };
+  const HEAL = {open, due, DEF, cfg, on: 0, auto: 0, get cur() { return cur; }, stop() { clearTimeout(dt); cur && cur.kill(); }};
+  return HEAL;
+})();
+
+/* 每一种题都能直接打开玩。路线里有这种题就用路线自己的，没有就用这一份。
+   「看答对 / 看答错」是一根看得见的手指，走的是玩家自己也会走的那条路，不是另放一段动画。 */
+const QUIZ = (() => {
+  const T = [['choice', '选择'], ['image', '选图'], ['spell', '选字'], ['order', '排序'], ['match', '连线'], ['sorting', '分类'], ['story', '剧情选择']], VAR = [['choice', '原来那版'], ['choice-dot', '句号']];
+  const ch = n => 'assets/chapters/' + n + '.jpg', ex = i => JN.kinds.image.examples[i].data;
+  /* 选图：五条路线各一道，用的是各自章节里的图 */
+  const PIC = {'del440': 0, 'del464': 0, 'del488': 0,
+    'del516': 0,
+    'del745': 0};
+  const base = k => k.replace(/-(block|dot)$/, '');
+  /* 站到这道题前面，题马上开始 */
+  function open(kind, look, gi, pal, mine) {
+    BUDDY.gone(); HEAL.stop();
+    const g = GAMES[gi], b = base(kind), own = S.stops.findIndex(s => s.n._jn && s.n._jn.k === kind), pic = b === 'image' && own < 0 && (PIC[g.id] || PIC['9914601'])(); let i = -1, d = pic;
+    if (mine) { d = mine; i = own >= 0 ? own : 1; } else if (!d) { i = own >= 0 ? own : S.stops.findIndex(s => s.n._jn && base(s.n._jn.k) === b); d = i >= 0 ? S.stops[i].n._jn : (JN.kinds[b].examples[0] || {}).data; }
+    if (i < 0) i = pic ? Math.min(pic.at || 2, S.stops.length - 1) : 1; JN.reset(look, pal || null, gi, i, {...d, k: kind}); S.run = {start: {n: 15, ok: true, v: {hp: 5, sta: 8, luck: 2}}}; Object.assign(ST(), {hp: 5, sta: 8, luck: 2}); S.opened = true; paintStats(); RUN.now = 1; JN.start(); RUN.now = 0;
+  }
+
+  /* ---------- 手指 ---------- */
+  let run = 0; const sl = ms => new Promise(r => setTimeout(r, ms)), io = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const alive = id => id === run && JN.X();
+  function finger() { let f = ph().querySelector('.qz-f'); if (!f) { f = h('i', {class: 'qz-f', 'aria-hidden': 'true'}); ph().append(f); } return f; }
+  const ev = (el, t, p) => { const r = ph().getBoundingClientRect(), k = r.width / ph().offsetWidth; el.setPointerCapture = () => {}; el.releasePointerCapture = () => {}; el.dispatchEvent(new PointerEvent('pointer' + t, {pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, button: 0, buttons: t === 'up' ? 0 : 1, clientX: r.left + p[0] * k, clientY: r.top + p[1] * k})); };
+  /* 沿着一串点走，ms 是整段的时间 */
+  async function drag(el, P, ms, id) { const f = finger(), at = p => { f.style.translate = p[0] + 'px ' + p[1] + 'px'; }, L = [0]; for (let i = 1; i < P.length; i++) L[i] = L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); at(P[0]); f.classList.add('on'); await sl(140); if (!alive(id)) return f.classList.remove('on'); f.classList.add('dn'); ev(el, 'down', P[0]); const t0 = performance.now(), n = L.length - 1; let p = P[0];
+    for (;;) { await new Promise(r => requestAnimationFrame(r)); if (!alive(id)) break; const u = Math.min(1, (performance.now() - t0) / ms), s = io(u) * L[n]; let i = 1; while (i < n && L[i] < s) i++; const a = P[i - 1], b = P[i], k = L[i] > L[i - 1] ? (s - L[i - 1]) / (L[i] - L[i - 1]) : 1; p = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; at(p); ev(el, 'move', p); if (u >= 1) break; }
+    await sl(60); ev(el, 'up', p); f.classList.remove('dn', 'on'); }
+  const calm = async (id, f, ms = 6000) => { const t = performance.now(); while (alive(id) && !f() && performance.now() - t < ms) await sl(60); return alive(id); };
+
+  const DO = {
+    async choice(ok, id) { const Q = JN.test.choice, G = Q.G(); if (!await calm(id, () => !G.busy && !G.intro)) return; const i = G.it.findIndex(q => !!q.o[1] === ok && q.fail < 1), n = G.n, q = G.it, cv = G.x.live.querySelector('canvas'); if (i < 0) return;
+      const len = (a, b) => { let d = 36; for (let j = a; j < b; j++) d += q[j].H; return d; }; if (i > 0) { const y = q[0].y0 + 14; await drag(cv, [[230, y], [230, y + len(0, i)]], 420 + 220 * i, id); } if (!alive(id)) return; if (i < n - 1) { const y = q[n - 1].y0 + q[n - 1].H - 14; await drag(cv, [[160, y], [160, y - len(i + 1, n)]], 420 + 220 * (n - 1 - i), id); } if (alive(id) && !G.busy && !G.dead) Q.auto(i); },
+    async image(ok, id) { const K = JN.kinds.image._; if (!await calm(id, () => K.G() && K.G().ph === 'play', 9000)) return; const G = K.G(), a = G.x.data.a, i = ok ? a : (a + 1) % G.n; await drag(G.cv.isConnected ? G.cv : G.x.live.querySelector('canvas'), K.path(G, i, 60).map(p => [p[0], p[1]]), 1300, id); },
+    async spell(ok, id) { const Q = JN.test.spell, G = Q.G(), cv = G.x.live.querySelector('canvas'); await sl(300); if (!alive(id)) return; const need = G.vs.map(v => G.x.data.text[v.i]), bad = G.bl.find(b => !b.v && !need.includes(b.t)); G.vs.forEach((v, i) => { v.ch && Q.take(i); }); for (let i = 0; i < need.length; i++) { Q.put(!ok && i === need.length - 1 && bad ? bad.t : need[i], i); await sl(260); if (!alive(id)) return; }
+      const r = JN.u.rect(cv), k = r.w / cv.width, P = []; G.vs.forEach(v => { const x0 = r.x + v.x * k, y0 = r.y + v.y * k, w = G.cw * k, e = G.ch * k, n = 6; for (let j = 0; j <= n; j++) P.push([x0 + w * (j % 2 ? .97 : .03), y0 + e * (.04 + .92 * j / n)]); }); await drag(cv, P, 1100 * G.vs.length, id); if (!alive(id) || G.won) return; await sl(500); if (alive(id) && !G.said && !G.won) for (let i = 0; i < need.length; i++) Q.scrub(i); },
+    async order(ok, id) { if (!await calm(id, () => JN._od.G() && JN._od.G().ph === 'play')) return; const G = JN._od.G(); if (ok) for (let k = 0; k < G.n; k++) { const s = G.s.find(s => s.i === k); if (s.slot === k) continue; const y = G.top + G.h * (s.slot + .5); await drag(G.can, [[250, y], [258, y - G.h * (s.slot - k)]], 460, id); if (!alive(id)) return; await sl(240); }
+      else if (G.s.every(s => s.slot === s.i)) { const y = G.top + G.h * .5; await drag(G.can, [[250, y], [258, y + G.h]], 460, id); await sl(240); } if (!alive(id)) return; await sl(260); const t = G.tool; await drag(G.can, [[t.x, t.y - 8], [t.x, G.end + 30]], 1500, id); },
+    async match(ok, id) { const Q = JN.test.match, G = Q.G(), cv = G.x.live.querySelector('canvas'); await sl(500); const px = (x, y) => [(x + G.ox - 195) * G.sc + 195, y * G.sc + G.top + G.oy];
+      const mv = async (s, k) => { const y0 = (s.slot + .5) * G.H, y1 = (k + .5) * G.H, x = 300; await drag(cv, s.slot === k ? [px(x + s.x, y1), px(x + s.x - 40, y1)] : [px(x + s.x, y0), px(x + s.x, y1)], 560, id); await sl(260); if (alive(id) && !G.fin && !s.on && !s.done) Q.go(G.S.indexOf(s), k); };
+      if (!ok) { const k = G.R.findIndex(r => !r.ok), s = G.S.find(s => !s.done && s.i !== k); return s && mv(s, k); } for (let k = 0; k < G.N; k++) { if (!alive(id)) return; if (G.R[k].ok) continue; const s = G.S.find(s => s.i === k); if (!await calm(id, () => !G.R[k].t || G.R[k].off, 3000)) return; await mv(s, k); if (!await calm(id, () => G.R[k].ok && G.R[k].said, 3500)) return; } },
+    async sorting(ok, id) { const Q = JN.test.sorting, G = Q.G(); await sl(500); if (!alive(id)) return; let V = Q.right(); if (!ok) V = Q.wrong(Math.max(G.lock, V.length - 1)); Q.draw(V, Math.max(1, G.lock)); for (let n = G.lock + 1; n <= V.length; n++) { if (!alive(id)) return; Q.draw(V, n); await sl(200); } const rd = G.round; for (let i = 0; i < 160 && alive(id) && G.ph === 'pull' && G.round === rd; i++) { Q.pull(8); await sl(16); } if (ok && await calm(id, () => G.round !== rd || JN.X().ph === 'read', 3500) && JN.X().ph === 'play') { await calm(id, () => G.ph === 'draw', 3000); return DO.sorting(ok, id); } },
+    async story(ok, id) { const z = JN.story.z(); if (!await calm(id, () => z.st === 'go')) return; const r = z.m.o[0]; for (const l of r.lines) { if (!alive(id) || z.st !== 'go') return; await drag(z.pad, [[l.x + 4, l.y + r.lh / 2], [l.x + l.w + 6, l.y + r.lh / 2]], Math.max(500, l.w * 4.2), id); } }
+  };
+  async function play(ok) { const id = ++run, t = performance.now(); while (id === run && !JN.X() && performance.now() - t < 5000) await sl(40); const x = JN.X(); if (id !== run || !x) return; x._auto = 1; if (!await calm(id, () => JN.X().ph === 'play', 6000)) return; const b = base(x.kind.id); if (x.kind.id !== b) { await sl(250); return alive(id) && x.kind.demo(ok); } return DO[b](ok, id); }
+  const stop = () => { run++; document.querySelectorAll('.qz-f').forEach(e => e.remove()); };
+  /* 自己的手一碰，手指就让开 */
+  document.addEventListener('pointerdown', e => { if (e.isTrusted && e.target.closest('#ph')) stop(); }, true);
+  return {T, VAR, base, open, play, stop, DO, drag, calm, alive, sl};
+})();
+
+/* 选字：下半截是字块，手马上要去换字，所以答错时阿蓬不从底边探头，站到字块盘的上沿，在匾和字块之间那条空墙上。 */
+BUDDY.set('spell', {
+  ok: ['一笔都没差。', '接上了！', '这几个字我会念。'],
+  ok2: ['这下顺眼了。', '早该是它。'],
+  bad: ['好像差了一笔。', '看着有点别扭。', '我认字也不多。'],
+  spot(x) { const t = x.root.querySelector('.sp-t'), b = [...t.children].map(e => JN.u.rect(e)), r = Math.max(...b.map(q => q.x + q.w)); return {right: Math.round(390 - r - 8), bottom: Math.round(844 - b[0].y - 1)}; }
+});
+
+/* 排序里的阿蓬。捋完的工具掉在右下角，等着被拿起来再捋一遍，所以答错时它从左下角探头，气泡朝右。
+   几条排得太满、底下没剩多少地方时，只露一点头，不说话，免得挡住最后一条。 */
+(() => {
+  const G = () => JN._od.G(), low = g => 844 - (g.top + g.H + 7 * (g.n - 1)), /* 缝全开时，最后一条下面还剩多高 */ tight = g => low(g) < 70;
+  BUDDY.set('order', {
+    ok: ['一条缝都没有！', '顺了顺了！', '我早就看出来了。'],
+    ok2: ['这回接上了。', '排着排着就顺了。'],
+    bad: ['有谁站错队了。', '好像漏风了。', '别急，再捋捋。'],
+    /* 答错：缝裂开、心碎完再出来。一次答对：先走过来站好，等星星落进那一排再欢呼 */
+    wait: {bad: 1.75, get ok() { return JN.X().st._missed ? .8 : 1.8; }},
+    spot() { const g = G(); if (!g) return {}; document.getElementById('ph').classList.toggle('od-tight', tight(g)); return {right: 272, bottom: tight(g) ? Math.min(0, 844 - (g.top + g.H + (g.sag || 0)) - (DICE.still() ? 58 : 46)) : 0}; },
+    /* 工具被拿回去再捋，它就不垂头了，抬起来看着 */
+    onbad(p, x, n) { const g = G(), old = x.root.querySelector('.od-tip'); old && old.remove();
+      if (g && tight(g) && n > 1 && x.data.h && (x.st.hintLv || 0) < x.data.h.length) { const b = h('button', {class: 'od-tip', text: PET.SAY.hint, onclick: () => { b.remove(); x.root.querySelector('.jn-h').click(); }}); x.root.append(b); if (!DICE.still()) b.animate([{opacity: 0, transform: 'translateX(-10px) scale(.9)'}, {opacity: 1, transform: 'none'}], {duration: 260, easing: 'ease-out'}); setTimeout(() => b.remove(), 7000); }
+      if (!g || !g.over || tight(g)) return; const t = setInterval(() => { if (G() !== g || x.ph !== 'play' || p.a.state !== 'sad') return clearInterval(t); if (!g.over) { clearInterval(t); p.a.set('idle', 1500); } }, 100); }
+  });
+})();
+
+/* 连线里的阿蓬。一行一行对上时它不出来，只在没咬住和全部合上时出来。 */
+(() => {
+  const M = () => JN.test.match.G();
+  BUDDY.set('match', {
+    ok: ['一次就全认对了！', '我连缝都找不着了。', '我在边上使劲来着。'],
+    ok2: ['这回咬紧了。', '我就说它们认识。'],
+    bad: ['它俩好像不熟。', '没咬住，再来。', '我还以为要成了。'],
+    wait: {ok: 1.5, bad: 1.7},
+    /* 最下面一行字到屏幕底还剩多少：不够一颗头，就缩小了贴着底边 */
+    spot() { const g = M(), n = g.S.find(s => s.slot === g.SN - 1).i + g.N, l = [g.F.l[n], g.SN === g.N ? g.F.l[g.N - 1] : []], y = ((g.SN - .5) * g.H + Math.max(l[0].length, l[1].length) * g.F.lh / 2) * g.sc + g.top + g.oy; PET.p.el.classList.toggle('mt-s', 844 - y < 46); return {right: 4, bottom: 0}; },
+    /* 欢呼完，转过身去看一眼合好的那一整张 */
+    onok(p, x, first) { if (!DICE.still()) setTimeout(() => JN.X() === x && x.ph === 'read' && p.a.set('walkq', 1300), first ? 2700 : 1800); }
+  });
+
+  /* 演示的手指：按住一条，拖到那一行，往左推到咬住。整张会为那行回复上下让，手指跟着它走 */
+  const {drag, calm, alive, sl} = QUIZ;
+  QUIZ.DO.match = async (ok, id) => {
+    const G = M(), cv = G.x.live.querySelector('canvas'); if (!await calm(id, () => G.split && G.S.every(s => Math.abs(s.x - 17) < 4))) return; await sl(250);
+    const push = async (s, k) => { const x = 300 + s.x, y0 = s.slot + .5, y1 = k + .5, P = []; [[x, y0], [x, y1], [x - 19, y1], [x - 34, y1]].forEach(([a, b], i) => Object.defineProperty(P, i, {get: () => [(a + G.ox - 195) * G.sc + 195, b * G.H * G.sc + G.top + G.oy]})); await drag(cv, P, 620 + 150 * Math.abs(k - s.slot), id); };
+    const free = k => calm(id, () => !G.R[k].t, 4000);
+    if (!ok) { const k = G.R.findIndex(r => !r.ok), s = G.S.find(s => !s.done && s.i !== k); if (s && await free(k)) await push(s, k); return; }
+    for (let k = 0; k < G.N; k++) for (let n = 0; n < 3 && !G.R[k].ok; n++) { if (!await free(k)) return; await push(G.S.find(s => s.i === k), k); await calm(id, () => G.R[k].ok && G.R[k].said, 1500); if (!alive(id)) return; }
+  };
+})();
+
+/* 分类里的阿蓬。这道题是「划一条线，再用手拉成两半」：有一句分错，两半就拽不开。
+   它唯一多做的一件事：答错探出头来，也帮着拽两下，没拽动。 */
+(() => {
+  const g = () => JN.test.sorting.G();
+  BUDDY.set('sorting', {
+    ok: ['我就说能分开。', '一拉就开，痛快！', '哇，好利索。'],
+    ok2: ['这回松手了。', '你看，拉开了吧。'],
+    bad: ['我也拽不动……', '嘿哟！还粘着呢。', '咦，拉不开。'],
+    wait: {ok: 1.5, bad: 1.75}, /* 对：星星落回去再欢呼。错：线退完、心碎完再探头 */
+    /* 题下面有空就多探一点，没空就只露个头，不碰最后一句 */
+    spot() { return {right: 4, bottom: Math.round(clamp(794 - g().L.bot, 0, 40))}; },
+    onbad(p) { if (DICE.still() || ST().hp < 2 || p.el.querySelector('.is-act')) return; const v = [0, 9, 1, 11, -3, 0]; p.el.querySelector('canvas').animate(v.map(x => ({transform: `translateX(${x}px) rotate(${x * .5}deg)`})), {duration: 900, delay: 420, easing: 'ease-in-out'}); }
+  });
+
+  /* 看答对 / 看答错：手指从线头划到底，再按住往外拉。线画到一半也接得上：先退回去，再往下走 */
+  QUIZ.DO.sorting = async (ok, id) => {
+    const Q = JN.test.sorting, {drag, calm, alive, sl} = QUIZ; await sl(400);
+    for (let turn = 0; turn < 12; turn++) {
+      if (!await calm(id, () => g() && (g().ph === 'draw' || g().ph === 'pull') && JN.X().ph === 'play')) return;
+      const G = g(), R = G.L.rows, n = R.length, cv = G.x.live.querySelector('.so-c'), V = ok ? Q.right() : Q.wrong(Math.max(G.lock, n - 1)), miss = S.wrong, rd = G.round;
+      if (G.ph === 'draw' || (G.k <= .01 && R.some((r, i) => r.side !== V[i]))) {
+        const y = G.lock ? R[G.lock - 1].y1 + 9 : G.L.top + G.L.hh, P = [[G.tip[0], Math.min(G.tip[1], G.L.bot)]]; if (P[0][1] > y + 8) P.push([G.tip[0], y]);
+        for (let i = G.lock; i < n; i++) { const r = R[i], half = r.w / 2, m = Math.min(62, 154 - half), x = r.cx + V[i] * clamp(half - m + 25, 56, 155); P.push([x, r.y0 - 9], [x, r.y1 + 6]); }
+        P.push([P[P.length - 1][0], R[n - 1].y1 + 22]); await drag(cv, P, 500 + 380 * (n - G.lock), id); if (!alive(id)) return; await sl(260);
+        for (let i = G.lock; i < n && G.full; i++) if (R[i].side !== V[i]) { const c = [R[i].cx + R[i].off, (R[i].y0 + R[i].y1) / 2]; await drag(cv, [c, c], 60, id); if (!alive(id)) return; await sl(200); }
+      }
+      if (!alive(id) || G.ph !== 'pull') continue;
+      const far = 32 * (n + 1 - G.k) + 40, y0 = G.L.top + 40; await drag(cv, [[212, y0], [372, y0 + Math.sqrt(Math.max(0, far * far - 25600))]], 1300, id);
+      if (!await calm(id, () => S.wrong > miss || g().round !== rd || JN.X().ph === 'read', 3500) || JN.X().ph === 'read' || (!ok && S.wrong > miss)) return;
+    }
+  };
+})();
+
+/* 剧情选择里的阿蓬：没有对错，它就不欢呼、不说话。
+   最后一句写完、字都显出来以后，它慢慢走进来，低头闻闻刚写的字，坐在旁边陪你看完。没地方站就不来。 */
+(() => {
+  const SLOW = 1150, TALL = 112, WIDE = 114, cl = document.getElementById('ph').classList, X = () => JN.X && JN.X(); let t1 = 0, t2 = 0;
+  /* 写好的那张最后停在哪：读终点，不量半路，慢手机上它可能还在滑 */
+  const end = x => { const v = x.out.style.transform.match(/-?[\d.]+(?:e-?\d+)?/g).map(Number), a = x.o.at; return {x: a.x + v[0], y: a.y + v[1], m: v[2]}; };
+  /* 结局页常常排满了字。每一行字、「继续」的上沿都能当地面，找右边头顶最空的一块；要读的字（结局、写过的句子）都算挡着（写过的四周多留 6，末世的石膏片比字大一圈），没写的那几句已经退掉了，不算 */
+  function floor(x) {
+    const P = document.getElementById('ph').getBoundingClientRect(), k = 390 / P.width, r = document.createRange(), L = []; [...x.txt.children].forEach(e => { r.selectNodeContents(e); for (const q of r.getClientRects()) if (q.width > 1) L.push([(q.left - P.left) * k, (q.right - P.left) * k, (q.top - P.top) * k, (q.bottom - P.top) * k]); });
+    const z = JN.story.z(), o = x.out && end(x), m = o ? o.m : 1; if (o && z) z.runs.forEach(q => q.s >= q.L && q.lines.forEach(l => L.push([o.x + l.x * m - 6, o.x + (l.x + l.w) * m + 6, o.y + (l.y - z.top) * m - 6, o.y + (l.y + q.lh - z.top) * m + 6])));
+    const G = [748, ...L.filter(l => l[1] > 300).map(l => l[2] + 3)]; let best = null;
+    G.forEach(y => { for (let by = .86; by >= .5; by -= .04) if (y - TALL * by > 100 && !L.some(l => l[1] > 368 - WIDE * by && l[3] > y - TALL * by && l[2] < y - 4)) { if (!best || by > best.by + .01) best = {y, by}; break; } });
+    return best;
+  }
+  function come(x) {
+    const p = PET.p; if (X() !== x || x.ph !== 'read' || !p || !p.el.isConnected || p.el.classList.contains('is-tuck')) return;
+    const f = floor(x); if (!f) return; const e = p.el, still = DICE.still();
+    e.style.setProperty('--by', f.by.toFixed(2)); e.style.setProperty('--sb', 844 - f.y + 'px'); cl.remove('by-in'); e.style.transition = 'none'; cl.add('by-ok'); void e.offsetWidth; e.style.transition = ''; void e.offsetWidth; cl.add('by-in');
+    if (still) return p.a.set('idle'); p.a.set('walk', SLOW + 80); t2 = setTimeout(() => X() === x && p.a.set('sniff', 1600), SLOW);
+  }
+  const w = JN.onwin; JN.onwin = () => { w && w(); const x = X(); if (!x || x.kind.id !== 'story') return; clearTimeout(t1); clearTimeout(t2); t1 = setTimeout(come, DICE.still() ? 0 : 1050 + 280 * Math.max(0, x.txt.children.length - 1), x); };
+  /* 演示的手指：一句一句写到结局，不回头 */
+  QUIZ.DO.story = async (ok, id) => {
+    const seen = new Set(); while (QUIZ.alive(id) && JN.X().ph === 'play') {
+      const z = JN.story.z(); if (!await QUIZ.calm(id, () => z.st === 'go' || JN.X().ph !== 'play') || z.st !== 'go') return;
+      const r = z.m.o.find(o => !seen.has(o.to)) || z.m.o[0], m = z.m; seen.add(r.to);
+      for (const l of r.lines) { if (!QUIZ.alive(id) || z.st !== 'go' || z.m !== m) break; await QUIZ.drag(z.pad, [[l.x + 4, l.y + r.lh / 2], [l.x + l.w + 6, l.y + r.lh / 2]], Math.max(500, l.w * 4.2), id); }
+      if (!await QUIZ.calm(id, () => z.m !== m || JN.X().ph !== 'play')) return;
+    }
+  };
+})();
+
+/* 选择题里的阿蓬。三副样子（原来那版、街区、句号）共用：
+   答错的那一项会退场，所以它说的是「少了一个」；心碎完了它才探头，低着身子，不碰最后一项、街角的起点和最底下那个圆。
+   一次答对：等「继续」在脚下站稳，它也像句子一样被压扁一下，再弹起来。没有对错、怎么选都行的题，这几句也说得通。 */
+BUDDY.set('choice', {
+  ok: ['我也想选它！', '嘿，跟我想的一样。', '就是它，我刚要说。'],
+  ok2: ['这回选稳了。', '绕了一圈，找着了。'],
+  bad: ['它装得真像。', '我差点也信了。', '少一个，更好挑了。'],
+  wait: {ok: 1.3, bad: 1.8},
+  spot: x => ({right: x.kind.id === 'choice-dot' ? -22 : 4, bottom: -6}),
+  onok(p, x, first) { const up = p.el.style.getPropertyValue('--by') > .7 ? 26 : 8; /* 回复长、站得小，就少跳一点 */ if (first && !DICE.still()) p.el.querySelector('canvas').animate([{transform: 'none'}, {transform: 'scale(1.2,.6)', offset: .2, easing: 'linear'}, {transform: 'scale(1.2,.6)', offset: .42, easing: 'ease-out'}, {transform: `translateY(${-up}px) scale(.94,1.08)`, offset: .7, easing: 'ease-in'}, {transform: 'none'}], {duration: 620}); }
+});
+/* 演示的手指：公用那根按整句的高度走，选项一多就多压掉一句，把对的压成错的。一句压扁以后还剩 11，只走让出来的那一截。 */
+QUIZ.DO.choice = async (ok, id) => {
+  const Q = JN.test.choice, G = Q.G(); if (!await QUIZ.calm(id, () => !G.busy && !G.intro)) return;
+  const q = G.it, n = G.n, i = q.findIndex(o => !!o.o[1] === ok && o.fail < 1), cv = G.x.live.querySelector('canvas'), len = (a, b) => q.slice(a, b).reduce((s, o) => s + o.H - 11, 5); if (i < 0) return;
+  if (i > 0) { const y = q[0].y0 + 14; await QUIZ.drag(cv, [[230, y], [230, y + len(0, i)]], 420 + 220 * i, id); } if (!QUIZ.alive(id)) return;
+  if (i < n - 1) { const y = q[n - 1].y0 + q[n - 1].H - 14; await QUIZ.drag(cv, [[160, y], [160, y - len(i + 1, n)]], 420 + 220 * (n - 1 - i), id); }
+  if (QUIZ.alive(id) && !G.busy && !G.dead) Q.auto(i);
+};
+
+/* 选图里的阿蓬。
+   答错：等那一圈自己坏完再来，只在图底下那条空里露头，图底下空得多就多露一点，不压图。
+   一次答对：你画了一圈，它也原地转一圈，方向跟你画的一样。 */
+(() => {
+  const K = () => JN.kinds.image._.G(), TURN = ['walkf', 'walk', 'walks', 'walkq', 'walkb', 'walkq', 'walks', 'walk', 'walkf'], STEP = 105;
+  /* 转身的图没到齐就不转 */
+  const ready = () => TURN.every(k => { const i = PET.sheet(k); return i.complete && i.naturalWidth; });
+  const spin = (p, x) => {
+    if (JN.X() !== x || !ph().classList.contains('by-ok') || !ready()) return;
+    const Q = K().Q, cw = Q.reduce((s, a, i) => { const b = Q[(i + 1) % Q.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) > 0, n = TURN.length;
+    /* 只有半圈的图，另外半圈左右翻过来；在背对着的那一格翻，正脸不翻 */
+    p.el.querySelector('canvas').animate(cw ? [{scale: '1 1'}, {scale: '-1 1'}] : [{scale: '-1 1'}, {scale: '1 1'}], {delay: STEP, duration: (n - 2) * STEP, easing: 'steps(2, jump-none)'});
+    TURN.forEach((k, i) => setTimeout(() => JN.X() === x && p.a.set(k, i < n - 1 ? 400 : STEP), i * STEP));
+  };
+  BUDDY.set('image', {
+    ok: ['你眼睛真尖。', '我也是看的这张！', '圈得真圆。'],
+    ok2: ['嗯，就是它。', '我就说再看看嘛。'],
+    bad: ['我也看花眼了。', '凑近点，再瞧瞧。', '我刚也盯着它看。'],
+    wait: {bad: 1.7},
+    /* 图底下空多少就露多少，--bb 是比最少那一截多露的 */
+    spot() { const G = K(), low = G && G.R ? Math.max(...G.R.map(r => r.y + r.h)) : 806; return {right: 8, bottom: clamp((806 - low) / .72, 0, 50)}; },
+    /* 一直垂着头到缩回去为止，半路站直了角会顶到图。
+       它还垂着头，这边已经圈对了：马上缩回去，别在答对的时候难过 */
+    onbad(p) { p.a.set('sad', p.act ? 7700 : 3400); const c = ph().classList, see = () => { if (!c.contains('by-bad') || !c.contains('by-in')) return; const G = K(); if (G && G.ph === 'win') return c.remove('by-in'); setTimeout(see, 60); }; see(); },
+    onok(p, x, first) { if (first && !DICE.still()) { ready(); setTimeout(spin, 1250, p, x); } }
+  });
+})();
+
+/* 看稿面板：路线、主题、从哪一步看起、指定掷出几、通过/要改、发布者填的那张表。手机里面不归这里管 */
+(()=>{
+const E=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a)x==='text'?e.textContent=a[x]:x==='on'?e.onclick=a[x]:a[x]!=null&&e.setAttribute(x,a[x]);k.flat().forEach(c=>c&&e.append(c));return e};
+const L4=[['stardust','星尘'],['paper','纸本'],['survival','末世'],['cyber','城市']],STEP=[['whole','从头玩'],['q','题目'],['start','开局'],['pic','图片'],['feel','对错'],['zero','归零'],['snd','声音'],['mid','路上'],['side','支线'],['end','结尾'],['fin','这一趟']],FR=[['','随机'],['18','掷到 18'],['6','掷到 6']];
+const VN={whole:'整局的节奏',q:'题目',start:'开局掷骰和分点',pic:'图片跟着滑',dot:'拉句号',feel:'答对、答错、掉命',zero:'没心了，没体力了',snd:'四套声音',mid:'路上的检定',side:'支线',end:'结尾的检定',fin:'这一趟的记录'};
+let tm=0,ri=GAMES.findIndex(g=>g.id==='9900001'),look='',pal='',step='whole',force='',db=null;const VD={},nq=()=>step==='q'?(QUIZ.VAR.find(v=>v[0]===qk&&qk!=='choice')?'选择 · '+QUIZ.VAR.find(v=>v[0]===qk)[1]:QUIZ.T.find(t=>t[0]===qk)[1]):VN[step];
+document.body.classList.add('tw');
+const L=E('aside',{class:'twp','aria-label':'路线和步骤'}),R=E('aside',{class:'twp','aria-label':'意见和配置'}),B=E('div',{class:'twb'}),stage=document.querySelector('.stage');stage.prepend(L);stage.append(R);document.body.append(B);
+const fit=()=>{const w=innerWidth>1010,k=w?Math.min(1,(innerWidth-32-540-56)/414,(innerHeight-24)/868):Math.min(1,(innerWidth-20)/414,(innerHeight-24-70)/868);document.documentElement.style.setProperty('--fit',Math.max(.3,k))};fitPhone=fit;addEventListener('resize',fit);
+const shut=()=>[L,R].forEach(e=>e.classList.remove('open')),X=()=>E('button',{class:'tw-x',text:'收起',on:shut});
+const G=()=>GAMES[ri],C=()=>RUNS[G().id],lk0=()=>look||lookKeyOf(G()),id=()=>step==='q'?'join~'+qk+'~'+lk0():'run~'+step,V=()=>VD[id()]||(VD[id()]={st:'',no:'',dirty:false,msg:''});
+/* 直接站到某一步：前面的站都算走过，点数给一份普通的 */
+let qk='choice',qa_=null,own=null;
+const go=(s,f)=>{QUIZ.stop();BUDDY.gone();HEAL.stop();SFX.load(look||lookKeyOf(G()));step=s||step;if(f!=null)force=f;shut();clearTimeout(tm);DICE.cur&&DICE.cur.kill();DICE.force=+force||null;JN.leave&&JN.X()&&JN.leave();document.querySelectorAll('#ph .jn,#ph .rwd,#ph .popw').forEach(e=>e.remove());ph().classList.remove('jn-on','jn-hd');PICK=ri;OVR={style:look||null,pal:pal||null};const g=G(),c=C();S&&(S.run={});startGame(g);
+ if(step==='whole')return paint();S.opened=true;if(step==='start'){showRoute();return paint()}
+if(step==='q')return tm=setTimeout(()=>{QUIZ.open(qk,look||lookKeyOf(g),ri,pal,own&&own.k===qk?own.d:null);if(qa_!=null){const a=qa_;qa_=null;QUIZ.play(a)}},60),paint();if(step==='pic'||step==='feel')return see(),paint();if(step==='zero')return zero(),paint();if(step==='snd'){S.run={start:{n:15,ok:true,v:{hp:5,sta:8,luck:2}}};openChapter();return paint()}
+ const last=step==='end'||step==='fin',n=last?S.stops.length:c.after;for(let i=0;i<n;i++){const t=S.stops[i];t.done=true;t.result='已完成';S.trace++}S.si=n;S.ci=last?S.route.length-1:S.stops[c.after-1].ci;Object.assign(ST(),{hp:4,sta:4,luck:3});S._legs={};[1,2].forEach(i=>{S._legs[i]={got:1,done:1}});S.run={start:{n:12,ok:true,v:{hp:3,sta:6,luck:3}}};
+ if(step==='side')S.run.mid={n:14,total:20,ok:true};if(last)Object.assign(S.run,{mid:{n:14,total:20,ok:true},side:1});
+ if(step==='fin'){S.run.end={n:13,total:21,ok:true};S.ending=RUN.tail(g.chapters.find(x=>x.end),true);S.inEnding=true;finale();paint();return}
+ openChapter();if(last){tm=setTimeout(()=>leaveChapter(),500)}else tm=setTimeout(()=>{const rd=SCR.querySelector('.rd'),e=rd&&rd.querySelector(step==='mid'?'.dz-dot,.dz-die':'.nx[data-i="-1"]');if(!e)return;const k=rd.getBoundingClientRect().height/rd.clientHeight;rd.scrollTop+=(e.getBoundingClientRect().top-rd.getBoundingClientRect().top)/k-440},350);paint()};
+/* 图片：滑到图底下，自己往下走一段给人看；对错：打开这条路线的第一道有对错的题 */
+const see=()=>{Object.assign(ST(),{hp:5,sta:8,luck:2});S.run={start:{n:15,ok:true,v:{hp:5,sta:8,luck:2}}};if(step==='pic'){openChapter();tm=setTimeout(()=>{const rd=SCR.querySelector('.rd'),e=rd&&rd.querySelector('.hero');if(!e)return;const k=rd.getBoundingClientRect().height/rd.clientHeight,y=rd.scrollTop+(e.getBoundingClientRect().top-rd.getBoundingClientRect().top)/k,a=Math.max(0,y-rd.clientHeight*.86),b=y-rd.clientHeight*.26;let on=1;['pointerdown','wheel','touchstart'].forEach(n=>rd.addEventListener(n,()=>{on=0},{once:true,passive:true}));rd.scrollTop=a;const t0=performance.now()+500,f=t=>{if(!on||!rd.isConnected)return;const u=Math.max(0,Math.min(1,(t-t0)/3200));rd.scrollTop=a+(b-a)*(u*u*(3-2*u));if(u<1)requestAnimationFrame(f)};requestAnimationFrame(f)},700);return}
+ const i=S.stops.findIndex(s=>s.n._jn&&s.n._jn.k!=='story'),q=S.stops[i];for(let j=0;j<i;j++){S.stops[j].done=true;S.stops[j].result='已完成'}S.si=i;S.ci=q.ci;openChapter();tm=setTimeout(()=>{const c=SCR.querySelector('.nx[data-i="'+i+'"]');JN.tell(q,q.n._jn);JN.at();RUN.now=1;tm=setTimeout(()=>{RUN.now=1;JN.start();RUN.now=0},300)},350)};
+/* 归零：站在故事里，或者正做着题，把最后一颗心（最后一格体力）用掉 */
+let zk='hp';const zero=()=>{if(zk==='hp'){step='feel';see();step='zero';Object.assign(ST(),{hp:1,sta:6,luck:2});let t=0;const w=setInterval(()=>{if(step!=='zero')return clearInterval(w);const x=JN.X();if(x&&x.ph==='play'){clearInterval(w);tm=setTimeout(()=>{S.wrong++},900)}else if(++t>80)clearInterval(w)},150);tm=tm;return}
+ S.run={start:{n:15,ok:true,v:{hp:5,sta:8,luck:2}}};Object.assign(ST(),{hp:4,sta:1,luck:2});openChapter();tm=setTimeout(()=>{statAdd('sta',-1,'走累了');HEAL.due('sta')},900)};
+const zq=E('div',{class:'tws two'}),zs=()=>zq.replaceChildren(...[['hp','没心了'],['sta','没体力了']].map(([k,n])=>E('button',{class:step==='zero'&&zk===k?'on':'','aria-pressed':zk===k,text:n,on:()=>{zk=k;shut();go('zero')}})));
+/* 声音：一样一样点着听 */
+const SL=[['grab','拿起骰子'],['die','骰子磕一下'],['slam','数字砸下来'],['crit','掷出 20'],['pass','掷过了'],['fail','没掷过'],['ok','答对'],['ok2','试过才对'],['no','答错'],['lose','心碎了'],['gain','得到一颗'],['rub','手划过去'],['ball','球撞上去'],['full','撞满一颗'],['win','圆满的结局'],['end','有遗憾的结局']],sq=E('div',{class:'twk'}),hear=k=>{SND.music||sndSet('music',true);sndCtx();SFX.load(look||lookKeyOf(G())).then(()=>{if(k==='rub'){let i=0;const w=setInterval(()=>{SFX.rub('try',i>46?0:Math.sin(i/46*Math.PI)*.9);if(++i>47)clearInterval(w)},33);return}if(k==='die')return[0,.24,.4,.5].forEach((a,i)=>{SFX.play('die',{at:a,v:1-i*.22,gap:0});SFX.play('knock',{at:a,v:.4-i*.08,gap:0})});if(k==='ball')return[523,587,659].forEach((f,i)=>{SFX.play('knock',{at:i*.22,v:.7,gap:0});SFX.bell(f,i*.22,.1)});SFX.cue(k)})},sw=E('div',{class:'tws two'}),snds=()=>{sq.replaceChildren(...SL.map(([k,n])=>E('button',{text:n,on:()=>hear(k)})));sw.replaceChildren(...[['开',true],['关',false]].map(([n,v])=>E('button',{class:SND.music===v?'on':'','aria-pressed':SND.music===v,text:n,on:()=>{sndSet('music',v);snds()}})))};
+const FK=[['掉一颗心',()=>{if(ST().hp<2)ST().hp=5;S.wrong++}],['剩一颗',()=>{ST().hp=2;S.wrong++}],['一次答对',()=>{const v=ST().luck=2;FEEL.gain('luck',v,v+1)}]],fk=E('div',{class:'tws two'},...FK.map(([n,f])=>E('button',{text:n,on:()=>{shut();if(JN.X())return f();step='feel';go();let t=0;const w=setInterval(()=>{if(JN.X()&&JN.X().ph==='play'){clearInterval(w);f()}else if(++t>80)clearInterval(w)},150)}})));
+/* 题目：七种题，选择有两副样子。左边点哪种，手机里马上就是哪种 */
+const qt=E('div',{class:'twk'}),qv=E('div',{class:'tws two'}),qp=E('div',{class:'tws two'}),xq=E('div',{},E('h2',{class:'v',text:'玩哪种题'}),qt,qv,qp);
+const auto=a=>{shut();const x=JN.X();if(x&&x.ph==='play'&&!x._auto&&x.kind.id===qk){QUIZ.play(a);return}qa_=a;go('q')};
+const quiz=()=>{const b=QUIZ.base(qk),o=e=>({class:e?'on':'','aria-pressed':e});qt.replaceChildren(...QUIZ.T.map(([k,n])=>{const z=QUIZ.VAR.some(v=>v[0]===k)?QUIZ.VAR.map(v=>v[0]):[k],s=z.flatMap(q=>L4.map(l=>(VD['join~'+q+'~'+l[0]]||{}).st)).find(Boolean);return E('button',{...o(k===b),on:()=>{qk=k;own=null;go('q');fields()}},n,s&&E('i',{class:s}))}));qv.hidden=b!=='choice';qv.replaceChildren(...QUIZ.VAR.map(([k,n])=>{const s=L4.map(l=>(VD['join~'+k+'~'+l[0]]||{}).st).find(Boolean);return E('button',{...o(k===qk),on:()=>{qk=k;own=null;go('q');fields()}},n,s&&E('i',{class:s}))}));qp.replaceChildren(...(b==='story'?[['看它写完',true]]:[['看答对',true],['看答错',false]]).map(([n,a])=>E('button',{text:n,on:()=>auto(a)})))};
+const rs=E('div',{class:'twk'}),ps=E('div',{class:'twk tpal'}),seg=E('div',{class:'twseg'}),st=E('div',{class:'twk'}),fr=E('div',{class:'tws two'});
+const xf=E('div',{},E('h2',{class:'v',text:'看反馈'}),fk),xr=E('div',{},E('h2',{class:'v',text:'这一掷'}),fr),xz=E('div',{},E('h2',{class:'v',text:'哪一种'}),zq),xs=E('div',{},E('h2',{class:'v',text:'点着听'}),sq,E('h2',{class:'v',text:'声音'}),sw);
+L.append(X(),E('h2',{text:'从哪儿看'}),st,xq,xf,xz,xs,xr,E('h2',{class:'v',text:'主题'}),seg,ps,E('h2',{class:'v',text:'路线'}),rs);
+const nm=E('h2'),ok=E('button',{class:'ok',text:'通过',on:()=>say('ok')}),no=E('button',{class:'change',text:'要改',on:()=>say('change')}),qa=E('button',{class:'ask',text:'有疑问',on:()=>say('ask')}),ta=E('textarea',{id:'note',placeholder:'批注','aria-label':'批注'}),sv=E('button',{class:'sv',text:'保存',on:save}),form=E('div',{class:'twf'}),fh=E('h2',{class:'v'});
+R.append(X(),nm,E('div',{class:'tws two'},ok,no,qa),ta,E('div',{class:'tws two'},sv),fh,form);
+B.append(E('button',{text:'路线',on:()=>{shut();L.classList.add('open')}}),E('button',{class:'go',text:'再来一次',on:()=>go()}),E('button',{text:'意见',on:()=>{shut();R.classList.add('open')}}));
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.twp,.twb'))shut()});
+function say(s){const v=V();v.st=v.st===s?'':s;v.dirty=true;v.msg='';paint()}
+ta.oninput=()=>{const v=V();v.no=ta.value;v.dirty=true;v.msg='';foot()};
+function save(){const v=V(),d=id();if(!v.dirty)return;if(!db){v.msg='现在存不了，稍后再试';foot();return}const s=v.st,n=v.no;v.msg='保存中';foot();db.collection('reviews').doc(d).set({screen:step==='q'?'题目':'整局',item:d,itemText:nq()+' · '+L4.find(l=>l[0]===lk0())[1],status:s,note:n,route:G().name,updatedAt:new Date().toISOString()}).then(()=>{if(v.st===s&&v.no===n)v.dirty=false;v.msg='已保存';paint()},()=>{v.msg='没存上，再点一次';foot()})}
+function foot(){const v=V();sv.disabled=!v.dirty;sv.textContent=v.dirty?(v.msg&&v.msg!=='已保存'?v.msg:'保存'):v.st||v.no?'已保存':'保存'}
+/* 三个数：拖一下就看得到小心走和随便走各有多大机会 */
+const pc=v=>Math.round(v*100)+'%';
+const num=(k,t,a,b,od,o_)=>{const C=()=>o_||RUNS[G().id];const i=E('input',{type:'range',min:a,max:b,step:1,class:'rg','aria-label':t}),n=E('b'),o=E('span'),p=()=>{n.textContent=C()[k];o.textContent=od(C()[k])};i.value=C()[k];i.oninput=()=>{C()[k]=+i.value;p()};p();return E('div',{class:'rn'},E('div',{},E('span',{text:t}),n),i,o)};
+const txt=(o,k,t,r)=>{const i=E('textarea',{rows:r||2,maxlength:600});i.value=o[k]||'';i.oninput=()=>{o[k]=i.value};return E('label',{},t,i)};
+const QF={order:[['o','几件事，一行一件，按正确的先后',4],['w','连出来的词，1 到 4 个字',1]],spell:[['ans','答案',1],['pool','备选的字，空格隔开',1]],choice:[['o','选项，一行一个，对的前面加 *',4]],image:[],story:[['x','一段一段写。选项写成：- 文字 → 去哪一段',10]],match:[['o','一行一对，写成 左=右',4]],sorting:[['b','分成哪几类，一行一类',2],['o','东西=第几类，一行一个',4]]},QN=[['story','剧情选择'],['spell','选字'],['order','排序'],['match','连线'],['sorting','分类'],['choice','选择'],['image','选图']];
+/* 选图：点一下放进题里，再点一下定为答案，再点拿走 */
+const PICS=()=>[...new Set([...G().chapters.map(c=>c.img).filter(Boolean),'assets/covers/'+G().id+'.jpg',...((C().q||{}).im||[])])];
+const pics=q=>{const b=E('div',{class:'tpx'}),p=()=>b.replaceChildren(...PICS().map(s=>{const i=q.im.indexOf(s);return E('button',{class:i<0?'':i===q.a?'yes':'on','aria-pressed':i>=0,'aria-label':(i<0?'没用':i===q.a?'答案':'选项')+' '+s.split('/').pop(),on:()=>{if(i<0){if(q.im.length<6)q.im.push(s)}else if(i!==q.a)q.a=i;else if(q.im.length>2){q.im.splice(i,1);q.a=0}p()}},E('img',{src:s,alt:'',loading:'lazy'}))}));p();return b};
+const DEF={order:{q:'这几件事，哪件在前？',o:'门铃响了\n她把灯关上\n楼下有人喊她\n灯又亮了',w:'开门'},spell:{q:'少了哪两个字？',ans:'回家',pool:'回 家 走 开 等 我 明 天'},story:{q:'',x:'【开头】\n它停下来，回头看你。\n- 跟上去 → 跟上去\n- 叫它回来 → 叫它回来\n\n【跟上去】\n拐过两个弯，它坐在一扇门前。\n\n【叫它回来】\n它跑回来，嘴里多了一片叶子。'},image:{q:'哪一张是它？',im:[],a:0},choice:{q:'它去了哪儿？',o:'*回家了\n还在路上\n没有出门'},match:{q:'谁说了哪一句？',o:'看门的=没见过\n卖花的=往南去了\n船上的=还没开'},sorting:{q:'分开放。',b:'见过\n没见过',o:'门上的星=1\n柜台里的信=2\n窗边的灯=1\n楼上的钟=2'}};
+const fill=q=>{if(!q.im||q.im.length<2){q.im=PICS().slice(0,3);q.a=0}return q};
+/* 题目：自己写一题，下面是这种题当初参考的图 */
+const QV={};const qform=()=>{const k=JN.kinds[qk],b=JN.kinds[QUIZ.base(qk)],fs=k.fields||b.fields||[],mk=k.make||b.make,v=QV[qk]=QV[qk]||Object.fromEntries(fs.map(f=>[f.k,f.value])),box=E('div',{class:'twf'});const one=f=>{if(f.node)return f.node(v,draw);const i=f.type==='lines'?E('textarea',{rows:f.rows||4,maxlength:f.max}):E('input',{class:f.type==='chars'?'big':null,maxlength:f.max,autocomplete:'off'});i.value=v[f.k]||'';i.oninput=()=>{v[f.k]=i.value;if(f.redraw)[...box.children].forEach((n,j)=>{const g=fs[j];if(g&&g.node&&g.of===f.k)n.replaceWith(g.node(v,draw))})};return E('label',{text:f.label},i)},draw=()=>box.replaceChildren(...fs.map(one));draw();
+ const rf=[...(k.refs||[]),...(k===b?[]:[])];return[box,E('div',{class:'tws two'},E('button',{class:'sv',text:'试玩这一题',on:()=>{const d=mk&&mk(v);if(!d)return;own={k:qk,d:Object.assign({n:'自己写的一题',h:[],ok:'',no:'再看一眼。'},d)};go('q')}}),own&&E('button',{text:'回到故事里那题',on:()=>{own=null;go('q');fields()}})),rf.length?E('h2',{class:'v',text:'参考'}):null,E('div',{class:'twrf'},rf.map(r=>E('a',{href:r.url,target:'_blank',rel:'noopener'},r.img&&E('img',{src:r.img,alt:r.t,loading:'lazy'}),E('b',{text:r.t}),r.take&&E('span',{text:r.take}))))].filter(Boolean)};
+const RW={start:['die','duel','win','stage'],mid:['die','duel','win'],end:['win','duel','stage'],side:['echo'],fin:['echo'],whole:['judge']};const wall=()=>{const a=(RW[step]||[]).flatMap(k=>REFS[k]||[]).sort((x,y)=>!x.img-!y.img);return a.length?[E('h2',{class:'v',text:'参考'}),E('div',{class:'twrf'},a.map(r=>E('a',{href:r.url,target:'_blank',rel:'noopener'},r.img&&E('img',{src:r.img,alt:'',loading:'lazy'}),E('b',{text:r.t}),E('span',{text:r.take}))))]:[]};
+function fields(){fh.textContent=step==='q'?'自己写一题':'发布者填这些';if(step==='q')return form.replaceChildren(...qform());const c=C(),q=c.q=c.q||{k:'choice',...DEF.choice};
+ const kids=[num('need','开局要掷到',5,20,n=>'一上来就过 '+pc(RUN.odds(n,0))),num('mid','路上要凑到',8,26,n=>'小心走 '+pc(RUN.odds(n,6,1))+'　随便走 '+pc(RUN.odds(n,1,1))),num('end','结尾要凑到',8,30,n=>'小心走 '+pc(RUN.odds(n,9,1))+'　随便走 '+pc(RUN.odds(n,1,1))),
+ E('label',{},'骰子放在哪一句后面',(()=>{const s=E('select');(S&&S.g===G()?RUN.spots():[]).forEach(x=>s.append(E('option',{value:x[0]+'_'+x[1],text:x[0]+' · …'+x[2]})));s.value=c.after+'_'+(c.p||1);s.onchange=()=>{[c.after,c.p]=s.value.split('_').map(Number);go('mid')};return s})()),
+ (c.lead==null&&(c.lead=RUNS.LEAD),txt(c,'lead','开局第一句',2)),txt(c,'say','开局，阿蓬说',1),txt(c,'clue','掷过了，给什么线索'),txt(c,'ask','路上，阿蓬说',1),txt(c,'miss','路上没掷过'),txt(c,'name','支线叫什么',1),txt(c,'side','支线的故事',4),
+ E('div',{class:'twk'},QN.map(([k,n])=>E('button',{class:q.k===k?'on':'','aria-pressed':q.k===k,text:n,on:()=>{c['_'+q.k]=q;c.q=c['_'+k]||{k,ok:'',no:'再想想。',...DEF[k]};fields()}}))),
+ q.k==='story'?null:txt(q,'q','题目',2),q.k==='image'&&pics(fill(q)),QF[q.k].map(f=>txt(q,f[0],f[1],f[2])),...(q.k==='story'?[]:[txt(q,'ok','答对以后',2),txt(q,'no','答错以后',1)]),txt(c,'gift','做完支线，故事里多一段'),txt(c,'win','结尾掷过了，原来的结局后面再接一段',3),...(S&&S.g===G()?S.g.chapters.filter(x=>x.end):[]).map(e=>{c.bad=c.bad||{};return txt(c.bad,RUN.nm(e),'没掷过 · '+RUN.nm(e),6)}),...[['hp','没心了，撞回几颗',1,5],['sta','没体力了，撞回几格',1,5],['hits','每一格撞几下',1,6]].map(([k,t,a,b])=>{c.ball=c.ball||{...HEAL.DEF};return num(k,t,a,b,()=>'',c.ball)}),
+ E('div',{class:'tws two stick'},E('button',{class:'sv',text:'试玩支线',on:()=>go('side')}),E('button',{text:'试玩结尾',on:()=>go('end')})),...wall()];form.replaceChildren(...kids.flat().filter(Boolean))}
+function paint(){const v=V();quiz();xq.hidden=step!=='q';xf.hidden=step!=='feel';xz.hidden=step!=='zero';zs();xs.hidden=step!=='snd';snds();xr.hidden=['feel','pic','q','zero','snd'].includes(step);rs.replaceChildren(...[GAMES.findIndex(g=>g.id==='9900001'),0,1,2,3,4].map(i=>[GAMES[i],i]).map(([g,i])=>E('button',{class:i===ri?'on':'','aria-pressed':i===ri,on:()=>{ri=i;look=pal='';own=null;go();fields()}},g.name)));
+ seg.replaceChildren(...L4.map(([k,n])=>{const on=(look||lookKeyOf(G()))===k;return E('button',{class:on?'on':'','aria-pressed':on,text:n,on:()=>{look=k;pal=(G().pals||{})[k]||'';go()}})}));
+ const lk=look||lookKeyOf(G());ps.replaceChildren(...(lk==='stardust'?[['default','黑'],['blue','松绿'],['red','红'],['yellow','黄'],['white','白'],['xmas','圣诞']]:PAL_ORDER[lk].map(k=>[k,PAL_LABELS[lk][k]])).map(([k,n])=>{const c=DSKIN.T[lk][k],on=S&&S.pal===k;return c?E('button',{class:on?'on':'','aria-pressed':!!on,on:()=>{pal=k;go()}},n):null}).filter(Boolean));
+ st.replaceChildren(...STEP.map(([k,n])=>{const q=(VD['run~'+k]||{}).st;return E('button',{class:k===step?'on':'','aria-pressed':k===step,on:()=>{go(k);fields()}},n,q&&E('i',{class:q}))}));
+ fr.replaceChildren(...FR.map(([k,n])=>E('button',{class:k===force?'on':'','aria-pressed':k===force,text:n,on:()=>go(step,k)})));
+ nm.textContent=nq();ok.classList.toggle('on',v.st==='ok');no.classList.toggle('on',v.st==='change');qa.classList.toggle('on',v.st==='ask');if(document.activeElement!==ta)ta.value=v.no;foot()}
+const lookKeyOf=g=>{const o=OVR;OVR={style:null,pal:null};const f=famOf(g.look);OVR=o;return f};
+/* 指定的点数每一掷都算数，直到换回随机 */
+const _o=DICE.open;DICE.open=o=>{DICE.force=+force||null;return _o(o)};DICE.again=()=>{DICE.force=+force||null};
+if(window.claude&&claude.use)claude.use('db').then(x=>{db=x;if(db)db.collection('reviews').onSnapshot(q=>{q.docs.forEach(o=>{if(!/^(run|join)~/.test(o.id)||!o.exists)return;const v=VD[o.id]||(VD[o.id]={dirty:false,msg:''});if(v.dirty)return;const y=o.data();v.st=y.status||'';v.no=y.note||''});paint()})}).catch(()=>{});
+window.RP={q:(k,a)=>{qk=k;own=null;qa_=a==null?null:a;go('q');fields()},go,set:(r,l,p)=>{ri=r;look=l||'';pal=p||'';fields()}};
+const hot=window.claude&&claude.hot,boot=d=>{if(d){ri=d.ri??ri;look=d.look||'';for(const k in d.vd||{})VD[k]=d.vd[k];if(d.run)for(const k in d.run)if(RUNS[k])Object.assign(RUNS[k],d.run[k])}fit();document.fonts.ready.then(()=>{go((d&&d.step)||'whole');fields()})};
+if(hot){hot.snapshot&&hot.snapshot(()=>({ri,look,step,vd:Object.fromEntries(Object.entries(VD).filter(x=>x[1].dirty)),run:JSON.parse(JSON.stringify(RUNS))}));hot.ready?hot.ready(boot):boot(hot.data)}else boot();
+})();

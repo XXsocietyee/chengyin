@@ -1,0 +1,7 @@
+.ch-c{position:absolute;left:0;touch-action:none;cursor:none}
+.ch-p{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;background:var(--k);opacity:0;pointer-events:none;transition:opacity .16s}.ch-p.on{opacity:.16}
+.jn-choice[data-mat=paper] .ch-p{background:#5d7f96}.jn-choice[data-mat=cyber] .ch-p{left:-13px;top:-13px;width:26px;height:26px;background:#fff}
+.jn-choice .ch-b{position:absolute;left:24px;right:24px;padding:0;border:0;background:none;color:transparent;font-size:0;pointer-events:none}
+.ch-a{position:absolute;left:42px;right:42px;margin:0;display:grid;align-items:center;font:500 14.5px/1.55 var(--f);color:var(--rc);opacity:0;transition:opacity .7s;pointer-events:none;text-wrap:pretty}.ch-a.on{opacity:1}
+.jn-choice.won .jn-h{opacity:0;pointer-events:none}.jn-choice.won .ch-c{pointer-events:none}.jn-choice.won .ch-a{opacity:0;transition-duration:.3s}
+.jn-choice.tight .ch-a{font-size:12.5px;line-height:18px}

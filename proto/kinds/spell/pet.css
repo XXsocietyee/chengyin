@@ -1,0 +1,3 @@
+#ph.jn-hd.by-bad:has(.jn-spell) .scr>.pt{--by:.44;transform:translateX(260px);transition:transform .45s cubic-bezier(.5,0,.8,.6)}
+#ph.jn-hd.by-bad.by-in:has(.jn-spell) .scr>.pt{transform:none;transition:transform .5s cubic-bezier(.3,.9,.4,1)}
+#ph.jn-hd.by-bad:has(.jn-spell) .pt__bub{right:132px;bottom:44px;max-width:210px;scale:2.27;transform-origin:100% 100%}

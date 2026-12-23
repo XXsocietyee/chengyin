@@ -1,0 +1,3 @@
+/* 走慢一点 */
+#ph.jn-hd:has(.jn-story).by-ok .scr>.pt{bottom:var(--sb,92px);transition-duration:1.15s}
+#ph.jn-hd:has(.jn-story) .pt__bub{display:none}

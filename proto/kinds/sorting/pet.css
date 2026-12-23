@@ -1,0 +1,4 @@
+#ph.jn-hd:has(.jn-sorting).by-bad .scr>.pt{--by:.9!important}
+#ph.jn-hd:has(.jn-sorting).by-bad:not(.by-in) .scr>.pt{transform:translateY(calc(170px + var(--bb,0px)*1.2))}
+#ph.jn-hd:has(.jn-sorting).by-bad .pt__bub{bottom:60px;max-width:236px}
+#ph .jn-sorting .jn-q.so-q{font-size:16.5px;line-height:1.45}

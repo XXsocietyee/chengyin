@@ -1,0 +1,6 @@
+/* 答错时站在左下角：气泡翻到右边，停在工具左边 */
+#ph.jn-hd:has(.jn-order).by-bad .scr>.pt{scale:.9}
+#ph.jn-hd:has(.jn-order).by-bad .pt__bub{right:auto;left:130px;bottom:55px;max-width:149px;border-radius:18px 18px 18px 5px;transform-origin:10% 100%}
+/* 排得太满，底下放不下气泡：有线索的时候，这句话贴在左上角「提示」旁边 */
+#ph.jn-hd:has(.jn-order).by-bad.od-tight .pt__bub{display:none}
+.od-tip{position:absolute;z-index:5;left:112px;top:74px;height:36px;padding:0 14px;border:0;border-radius:5px 18px 18px 18px;background:#fff;color:#111;font:500 14px/36px var(--ui);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}

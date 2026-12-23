@@ -1,0 +1,55 @@
+/* 【故事组】 */
+/* 做完的站：没有盒子，一个小记号挂在行首外面，后面是玩家的答案 */
+#ph .nx.ec{margin:-126px 0 24px!important;padding:120px 0 0;pointer-events:none;overflow:visible;background:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-radius:0;box-shadow:none!important;cursor:default}#ph .nx.ec::before,#ph .nx.ec::after{display:none}
+#ph .nx.ec .nx__b{margin:0!important;padding:0!important;position:relative;background:none}#ph .nx.ec :is(.nx__map,.nx__k,.nx__t,.nx__a,.nx__obj){display:none}
+#ph .nx.ec .nx__r{display:block;position:relative;margin:0;color:var(--ink);font:inherit}
+.ec-m{position:absolute;left:-20px;top:.62em;width:12px;height:12px;display:grid;place-items:center;font-size:16px;opacity:.9}.ec-m canvas{flex:none}
+#ph .ec-a{display:block;font:600 16px/1.9 var(--ec-f,var(--ui));color:var(--ink)}#ph[data-look=paper] .ec-a{font-family:"CY WenKai","Songti SC",serif}
+#ph .ec-pic{display:block;width:132px;height:88px;object-fit:cover;border-radius:3px}#ph[data-look=survival] .ec-pic{border-radius:8px}#ph[data-look=cyber] .ec-pic{border-radius:0}
+#ph .nx.ec:not(.ec-said) .jnim{position:absolute;left:-20px;top:8px;width:12px;margin:0;opacity:0}
+/* 写过的那句 */
+#ph .ec-ink{position:relative;margin:6px 0 22px;color:var(--ink);font:400 24px/1.42 Rub,serif}.ec-ink canvas{display:block}
+#ph .nx.ec-said .jnim{position:absolute;left:-28px;top:-6px;width:390px;max-width:none;margin:0;pointer-events:none}#ph .nx.ec-said .nx__r:has(.ec-ink canvas)+.jnim{opacity:0}
+#ph .nx.ec-said .ln{text-wrap:pretty}#ph .nx.ec-said .ln:last-child{margin-bottom:26px}
+/* 支线：正文里的一行，底下那道线是活的 */
+#ph .nx.ec-side:not(.ec){margin:-4px 0 26px!important;overflow:visible;background:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-radius:0;box-shadow:none!important}#ph .nx.ec-side:not(.ec)::after{display:none}
+#ph .nx.ec-side:not(.ec) .nx__b{margin:0!important;padding:0!important;background:none}#ph .nx.ec-side:not(.ec) .nx__r{display:none}
+#ph .nx.ec-side .nx__t{margin:0;padding:9px 0;font:600 17px/1.6 var(--ui);color:var(--ink)}#ph[data-look=paper] .nx.ec-side .nx__t{font-family:"CY WenKai","Songti SC",serif}
+.ec-side .nx__t span{padding-bottom:5px;background:no-repeat 0 100%/100% 6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ec-side .nx__t::after{content:"";display:inline-block;width:9px;height:9px;margin:0 0 2px 9px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);animation:ecs 2.6s infinite}@keyframes ecs{0%,55%,100%{translate:0}72%{translate:5px}}
+#ph[data-look=stardust] .ec-side .nx__t span{background-image:radial-gradient(circle,var(--ink) 1px,transparent 1.5px);background-size:7px 6px;background-repeat:repeat-x;animation:ecd 5s linear infinite}@keyframes ecd{to{background-position:70px 100%}}
+#ph[data-look=paper] .ec-side .nx__t span{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 6' preserveAspectRatio='none'%3E%3Cpath d='M0 3.600C30 1.700 60 4.700 98 2.900S160 1.600 200 3.300L199 4.700C160 3.400 130 5.200 96 4.500S30 3.600 1 5Z' fill='%23c0492f'/%3E%3C/svg%3E")}
+#ph[data-look=survival] .ec-side .nx__t span{background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.85) 8%,rgba(255,255,255,.5) 40%,rgba(255,255,255,.9) 70%,transparent);background-size:100% 3px}
+#ph[data-look=cyber] .ec-side .nx__t span{background-image:linear-gradient(var(--acc),var(--acc));background-size:100% 2px;filter:drop-shadow(0 0 5px var(--acc))}
+/* 一章的尽头 */
+.ec-on .rd__end{height:0!important}.ec-way{position:relative;height:720px;font-family:var(--ui)}
+.ec-go{position:absolute;left:0;right:0;bottom:392px;width:100%;min-height:64px;padding:0;border:0;background:none;color:var(--ink);text-align:left;opacity:calc(.1 + var(--p,0)*.9);transform:translateY(calc((1 - var(--p,0))*46px));cursor:pointer;-webkit-tap-highlight-color:transparent}.ec-go:focus-visible{opacity:1;outline:2px solid var(--acc);outline-offset:8px}
+.ec-go :is(.chh__k,.chh__t){display:block}
+.is-fin .ec-go{text-align:center}.ec-t{font:700 24px/1.3 var(--ui)}
+.is-end .ec-go{left:50%;width:64px;margin-left:-32px;opacity:calc(.25 + var(--p,0)*.75);transform:translateX(calc((1 - var(--p,0))*-150px)) rotate(calc((1 - var(--p,0))*-480deg))}.ec-d{display:block;color:var(--ink);width:46px;height:46px;margin:9px}.ec-d svg .a{fill:var(--d1)}.ec-d svg .b{fill:var(--d2)}.ec-d svg .c{stroke:var(--de)}.ec-d svg{display:block;width:46px;height:46px}
+/* 结局：那句话先单独回来 */
+#ph .ec-has .rd__in{padding-top:0!important}.ec-solo{height:844px;margin:0 -30px;overflow:visible}.ec-solo__in{height:100%;display:flex;align-items:center;justify-content:center;padding-bottom:60px;box-sizing:border-box;will-change:transform,opacity}.ec-plain{padding:0 36px;font:400 40px/1.42 Rub,serif;color:var(--ink)}
+.ec-has .chh{padding-top:26px}.scr.ec-quiet>:is(.hud2,.tophd,.pt,.walkpill,.gauge,.lamp,.seals,.eggb){opacity:0!important;pointer-events:none!important}.scr.ec-far>.walkpill{opacity:0!important;pointer-events:none!important}.ec-way.is-fin{height:150px;margin:0}.is-fin .ec-go{bottom:134px;min-height:44px}.scr.ec-has>:is(.hud2,.tophd,.pt){transition:opacity .7s}
+.phone.reduced .ec-solo{height:640px}@media (prefers-reduced-motion:reduce){.ec-solo{height:640px}.ec-side .nx__t::after,#ph .ec-side .nx__t span{animation:none!important}}
+/* 最后几行 */
+.ec-last{padding:150px 0 0}#ph .ec-last .ln{font-size:21px!important;line-height:1.75!important;margin:0 0 34px;color:var(--ink)!important;text-wrap:balance}#ph .ec-last.is-long .ln{font-size:18.5px!important}#ph .ec-last .ln.ec-z{font-size:27px!important;line-height:1.6!important}#ph .ec-last.is-long .ln.ec-z{font-size:23px!important}
+#ph .ec-won .ec-last .ln{text-align:center;transform-origin:50% 50%}#ph .ec-won .ec-last .ec-z{margin-top:52px}
+#ph .ec-lost .ec-last .ln{margin-bottom:calc(44px + var(--i)*52px)}#ph .ec-lost .ec-last .ec-z{margin:120px 0 0;font-size:21px!important}#ph .ec-lost .ec-last.is-long .ec-z{font-size:19px!important}
+#ph .ec-last .dz-die{margin:-8px 0 -9px 8px;vertical-align:middle}
+/* 纪念卡 */
+.ec-card .sc__img{left:0;right:0;top:0;height:158px;border-radius:0;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+.ec-w{position:absolute;left:23px;right:20px;top:142px;height:134px;display:flex;align-items:center}.ec-w img{flex:none}.ec-q{font:700 25px/1.5 var(--ui);text-wrap:balance}.ec-q.s{font-size:19px}#ph[data-look=paper] .ec-q{font-family:"CY WenKai","Songti SC",serif}
+.ec-dice{position:absolute;left:10px;right:10px;top:272px;height:82px}.ec-dice .dz-die{position:absolute;width:70px;height:70px;margin:-35px;rotate:var(--r)}.ec-dice .dz-die b{font-size:25px;letter-spacing:-.03em;text-shadow:0 0 9px color-mix(in srgb,currentColor 75%,transparent)}.ec-dice .dz-die::before{content:"";position:absolute;inset:0;z-index:0;clip-path:polygon(50% 4%,91% 27%,91% 73%,50% 96%,9% 73%,9% 27%);background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--dyn) 46%,transparent),color-mix(in srgb,var(--dyn) 13%,transparent) 62%,rgba(255,255,255,.05))}.ec-dice .dz-die.no::before{background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--dxn) 46%,transparent),color-mix(in srgb,var(--dxn) 13%,transparent) 62%,rgba(255,255,255,.05))}
+.ec-card .sc__body{top:auto;bottom:16px;left:22px;right:22px;display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:7px 10px}.ec-card .sc__t{order:1;margin:0;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ec-card .sc__e{order:2;font-size:13px;line-height:1.2;text-align:right}.ec-card .sc__k{order:3;font-size:11px}.ec-card .sc__no{top:auto;bottom:16px;right:22px;font-size:11px}
+.no-dice .ec-w{height:206px}.no-dice .ec-q{font-size:30px}.no-dice .ec-q.s{font-size:24px}
+.sc__note.ec-n{margin-top:2px}
+.ec-share{position:relative;width:240px;height:336px;overflow:hidden}#ph .ec-share .sc__face{inset:auto;left:0;top:0;width:300px;height:420px;scale:.8;transform-origin:0 0;border-radius:0;box-shadow:none;padding:0;display:block}#ph .ec-share .sc__face div{padding:0;font-size:inherit}#ph .ec-share img:not(.ec-w img){width:100%;height:100%}
+#ph .ec-dice .dz-die svg .c{opacity:1}
+.ec-hex{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:1;pointer-events:none}.ec-hex path{fill:none;stroke:var(--qe);stroke-width:1.300;stroke-linejoin:round}
+.ec-dice .dz-die{width:60px;height:60px;margin:-30px}.ec-dice .dz-die b{font-size:21px}.ec-dice .dz-die.ec-top{width:88px;height:88px;margin:-44px;z-index:1}.ec-dice .ec-top b{font-size:33px}
+.ec-keep{position:relative;width:300px;height:220px}.ec-keep .ec-w{top:0}.ec-keep .ec-dice{top:138px}
+#ph .ec-k{font:500 12px/1 var(--ui);color:var(--ink);opacity:.5;margin-left:8px;vertical-align:1px}#ph .ec-a{display:inline}#ph .ec-said .ec-k{display:block;margin:0 0 10px;padding-top:8px}
+/* 收尾：最后几行和入口在同一屏里 */
+#ph .ec-end .ec-last{min-height:844px;margin-bottom:-150px;padding:150px 0 250px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}#ph .ec-lost .ec-last .ln{margin-bottom:calc(30px + var(--i)*30px)}#ph .ec-lost .ec-last .ec-z{margin-top:40px;margin-bottom:0}
+
+.dz-die.lucky{--q1:#e9b949;--q2:#8a5a10;--qe:#ffe9a8}#ph .dz-die.lucky b{color:#2a1900;-webkit-text-fill-color:#2a1900}#ph .ec-dice .dz-die b{color:color-mix(in srgb,var(--dyn) 20%,#fff);-webkit-text-fill-color:color-mix(in srgb,var(--dyn) 20%,#fff)}#ph .ec-dice .dz-die.no b{color:color-mix(in srgb,var(--dxn) 24%,#fff);-webkit-text-fill-color:color-mix(in srgb,var(--dxn) 24%,#fff)}#ph .ec-dice .dz-die.lucky b{color:#ffe7a0;-webkit-text-fill-color:#ffe7a0}#ph .ec-dice .dz-die:not(.lucky) svg .a{fill:#191613}#ph .ec-dice .dz-die:not(.lucky) svg .b{fill:#2a2521}[data-look=stardust][data-pal=white] .sc__face{background:radial-gradient(120% 80% at 50% 0%,#fff,#e4e7ed)}#ph .ec-dice .dz-die::before{background:radial-gradient(circle,color-mix(in srgb,var(--dyn) 34%,#14110e),#14110e 74%)}#ph .ec-dice .dz-die.no::before{background:radial-gradient(circle,color-mix(in srgb,var(--dxn) 34%,#14110e),#14110e 74%)}#ph .ec-dice .dz-die.lucky::before{background:radial-gradient(circle,#8a5a10,#2a1a04 70%)}

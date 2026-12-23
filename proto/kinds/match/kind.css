@@ -1,0 +1,3 @@
+.jn-match canvas.mt{position:absolute;left:0;display:block;touch-action:none;transform-origin:50% 0;cursor:grab}
+.jn-match canvas.mt.dn{cursor:grabbing}
+.jn-match .mk{position:absolute;padding:0;border:0;background:none;color:transparent;font-size:1px;overflow:hidden;pointer-events:none;border-radius:6px}

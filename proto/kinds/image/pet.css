@@ -1,0 +1,5 @@
+/* 图底下最少有 38px 的空，阿蓬和气泡都收在里面 */
+#ph.jn-hd:has(.jn-image).by-bad .scr>.pt{--by:.72;bottom:0}
+#ph.jn-hd:has(.jn-image).by-bad.by-in .scr>.pt{transform:translateY(calc(50px - var(--bb,0px)))}
+#ph.jn-hd:has(.jn-image).by-bad .pt__bub{right:132px;bottom:calc(54px - var(--bb,0px));padding:6px 14px;font-size:19px;border-radius:16px 16px 4px 16px;white-space:nowrap;max-width:none}
+#ph.jn-hd:has(.jn-image).by-bad .pt__bub.is-act::after{content:'';position:absolute;inset:-11px -12px -6px}

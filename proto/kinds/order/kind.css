@@ -1,0 +1,5 @@
+.jn-order canvas{display:block}
+.jn-order .od-c{position:absolute;left:0;top:0;width:390px;height:844px;touch-action:none;cursor:grab}
+.jn-order .od-c.held{cursor:grabbing}
+.jn-order .od-k{position:absolute;padding:0;border:0;background:none;pointer-events:none;color:transparent;font-size:1px;overflow:hidden}
+.jn-order .jn-q,.jn-order .jn-m{z-index:1}

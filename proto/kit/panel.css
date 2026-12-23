@@ -1,0 +1,58 @@
+body.tw{background:#101012}
+.tw .stage{gap:28px}
+.tw .side,.tw .sidebtn{display:none!important}
+.twp{position:relative;z-index:2;width:270px;max-height:calc(100vh - 32px);overflow-y:auto;scrollbar-width:none;color:#ececee;font:500 14px/1.4 -apple-system,"PingFang SC",sans-serif;flex:none}
+.twp button,.twb button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.twp button:focus-visible,.twb button:focus-visible,.twp textarea:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.twl{display:flex;flex-direction:column;gap:2px}
+.twl button{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 12px;border-radius:12px;text-align:left}
+.twl button b{flex:1;font-weight:600}
+.twl button:hover{background:#1c1c20}.twl button.on{background:#ececee;color:#111}
+.twl i{flex:none;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #5a5a62}.twl i.ok{background:#34c759;box-shadow:none}.twl i.change{background:#ff453a;box-shadow:none}
+.twr{display:flex;flex-direction:column;gap:14px}
+.twr h2{margin:0;font-size:19px;line-height:1.3;color:#fff}
+.twr video,.twr .im{display:block;width:100%;height:172px;object-fit:contain;border-radius:12px;background:#000}
+.twr .rf{margin:8px 0 0;font-size:13px;color:#a6a6ae}
+.tws{display:flex;flex-wrap:wrap;gap:8px}.tws button{min-height:44px;padding:0 15px;border-radius:22px;background:#1f1f23;font-weight:600}
+.tws button.on{background:#ececee;color:#111}.tws button.ok.on{background:#34c759;color:#06240e}.tws button.change.on{background:#ff453a;color:#fff}
+.tws button.sv{background:#fff;color:#111}.tws button:disabled{opacity:.4;cursor:default}
+.tws.two button{flex:1;white-space:nowrap}
+.twr textarea,.twr select{width:100%;box-sizing:border-box;border:0;border-radius:12px;background:#1f1f23;color:#fff;font:500 16px/1.45 inherit;font-family:inherit;padding:11px 13px;resize:vertical}
+.twr select{min-height:44px;appearance:none}.twr textarea{min-height:74px;display:block;margin:8px 0}
+.twb{display:none}
+.tw-x{display:none}
+@media(max-width:1010px){
+ .tw .stage{flex-direction:column;justify-content:flex-start;gap:0;padding:10px 0 0}
+ .twp{position:fixed;left:0;right:0;bottom:0;z-index:300;width:auto;max-height:82vh;padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px));background:#17171a;border-radius:20px 20px 0 0;box-sizing:border-box;visibility:hidden;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s}
+ .twp.open{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+ .tw-x{display:block;margin-left:auto;min-height:44px;padding:0 6px}
+ .twb{position:fixed;left:0;right:0;bottom:0;z-index:200;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#101012;color:#ececee;font:600 14px/1.25 -apple-system,"PingFang SC",sans-serif}
+ .twb button{min-height:44px;border-radius:22px;background:#1f1f23}.twb .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px}
+ .twb div{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+ .twb .ok.on{background:#34c759;color:#06240e}.twb .change.on{background:#ff453a}.twb .go{background:#fff;color:#111}
+}
+@media(prefers-reduced-motion:reduce){.twp{transition:none!important}}
+.twl{gap:6px}.twl button{display:grid;grid-template-columns:1fr auto;min-height:64px;padding:10px 14px;gap:2px 10px}.twl button b{font-size:18px}.twl button span{grid-column:1;font-size:13px;opacity:.72}.twl button i{grid-area:1/2/3/3;align-self:center}
+.twq{display:grid;gap:8px;margin-top:18px}.twq select{width:100%;min-height:44px;border:0;border-radius:12px;background:#1f1f23;color:#fff;font:500 16px/1.4 inherit;font-family:inherit;padding:10px 13px;appearance:none}
+
+.twc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.twc button{min-height:44px;padding:0 14px;border:1px solid currentColor;border-radius:22px;background:none;color:inherit;font:500 14px/1 inherit;opacity:.65;cursor:pointer}.twc button.on{opacity:1;background:#fff;color:#111}
+.twseg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:24px;background:#1f1f23;margin-bottom:14px}.twseg button{min-height:44px;border-radius:20px;font-weight:600}.twseg button.on{background:#ececee;color:#111}
+.twp .twl button{min-height:48px;padding:6px 14px}.twp .twl button b{font-size:17px}.twp .twl button span{grid-area:1/2;align-self:center;font-size:14px;opacity:.6}
+.twp h2{margin:18px 0 10px;font-size:19px;color:#fff}.twp textarea{width:100%;box-sizing:border-box;border:0;border-radius:12px;background:#1f1f23;color:#fff;font:500 16px/1.45 inherit;font-family:inherit;padding:11px 13px;min-height:64px;display:block;margin:8px 0}.twp>.tws{margin-top:14px}.twp h2+.tws{margin-top:0}.twp .twc{gap:6px}.twp .twc button{padding:0 12px}
+.twp .twl button{align-items:center;grid-template-rows:auto}.twp .twl button i{grid-area:1/2}
+.twp input{width:100%;box-sizing:border-box;height:52px;border:0;border-radius:12px;background:#1f1f23;color:#fff;font:400 26px/1 Rub,serif;letter-spacing:.12em;padding:0 14px}.twp input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.twm{display:flex;gap:6px;margin:10px 0 0}.twm button{flex:1;max-width:48px;height:48px;border-radius:4px;background:#ececee;color:#111;font:400 28px/1 Rub,serif}.twm button.x{background:none;color:#8a8a92;box-shadow:inset 0 0 0 1.5px #5a5a62}
+.twp h2:first-of-type{margin-top:0}.twp h2.v{margin-top:34px}
+.twp .twl button b{font:400 26px/1.2 Rub,serif}
+@media(max-width:1010px){.twb{grid-template-columns:1fr 1fr 1fr}.twb .go{background:#fff;color:#111}}
+.twk{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.twk button{min-height:44px;padding:0 14px;border-radius:22px;background:#1f1f23;font-weight:600}.twk button.on{background:#fff;color:#111}
+.twf{display:grid;gap:8px}.twf label{display:grid;gap:5px;font-size:13px;color:#a6a6ae}.twp .twf input{height:46px;font:500 16px/1.4 -apple-system,"PingFang SC",sans-serif;letter-spacing:0}.twp .twf input.big{font:400 26px/1 Rub,serif;letter-spacing:.12em;height:52px}.twp .twf textarea{margin:0}
+.twrf{display:grid;gap:14px}.twrf a{color:#ececee;text-decoration:none;display:grid;gap:6px}.twrf img{width:100%;border-radius:10px;display:block;background:#000}.twrf b{font-weight:600}.twrf span{font-size:13px;color:#a6a6ae}
+.twseg button i,.twk button i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;vertical-align:middle}.twp i.ok{background:#34c759}.twp i.change{background:#ff453a}
+
+/* 题多了，左栏自己滚，底下两个按钮一直看得见 */
+
+.twp .twl button b{font:600 17px/1.35 -apple-system,"PingFang SC",sans-serif}.twp input,.twm button{font-family:-apple-system,"PingFang SC",sans-serif}
+.twv{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px;padding:8px;border-radius:18px;background:#19191d}.twv button{min-height:44px;padding:0 13px;border-radius:14px;font-weight:600}.twv button.on{background:#ffd60a;color:#111}.twv button i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;vertical-align:middle}
+.twk[hidden],.twv[hidden],.tws[hidden]{display:none}.twft{margin-top:4px;padding-top:10px;display:grid;gap:8px}.twk+.twv+.twseg~.twft .tws{position:static;margin:0;padding:0;box-shadow:none}
+@media (min-width:1011px){.twft{position:sticky;bottom:0;background:#101012;box-shadow:0 -10px 14px #101012}}

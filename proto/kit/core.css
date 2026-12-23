@@ -1,0 +1,24 @@
+@font-face{font-family:Rub;src:url(assets/fonts/mashan.woff2) format("woff2");font-display:block}
+#ph.jn-on .eggb,#ph.jn-on .walkpill{opacity:0!important;pointer-events:none;transition:opacity .2s}
+#ph.jn-hd .tophd__t,#ph.jn-hd .scr>:is(.hud2,.gauge,.lamp,.seals,.pet3d,.sb2){opacity:0!important;pointer-events:none!important;transition:opacity .22s!important}
+#ph.jn-hd .hud2 *{pointer-events:none!important}
+.jn{position:absolute;inset:0;z-index:28;overflow:hidden;color:var(--i);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:var(--f)}
+.jn::before{content:"";position:absolute;inset:0;background:var(--v);opacity:0;transition:opacity .4s}.jn.in::before{opacity:1}
+.jn button{-webkit-tap-highlight-color:transparent}.jn button:focus-visible{outline:2px solid var(--h);outline-offset:3px}
+.jn-l{position:absolute;inset:0}
+.jn-q{position:absolute;left:28px;right:28px;top:122px;margin:0;font:500 20px/1.62 var(--f);text-wrap:pretty;pointer-events:none}
+.jn-m{position:absolute;left:28px;right:28px;font:400 14.5px/1.5 var(--f);opacity:.86;pointer-events:none}.jn-m.n{opacity:1;font-weight:500}
+.jn-h{position:absolute;left:62px;top:50px;min-height:44px;padding:0 10px;background:none;border:0;color:inherit;font:500 14px/1 var(--f);cursor:pointer}
+.jn-o{position:absolute;transform-origin:0 0;transition:transform .7s cubic-bezier(.3,.7,.2,1)}.jn-o canvas{display:block;width:100%;height:100%}
+.jn-r{position:absolute;left:28px;right:28px;bottom:112px;overflow-y:auto;scrollbar-width:none;visibility:hidden}.jn-r p{margin:0 0 .55em;font:400 16.5px/1.72 var(--f);opacity:0;transition:opacity .6s;text-wrap:pretty}
+.jn-go{position:absolute;left:28px;right:28px;bottom:44px;height:52px;border:0;border-radius:26px;background:var(--k);color:var(--b);font:600 16px/1 var(--f);opacity:0;visibility:hidden;transition:opacity .4s .9s;cursor:pointer}
+.jn.read :is(.jn-q,.jn-h){opacity:0;pointer-events:none;transition:opacity .25s}.jn.show :is(.jn-r,.jn-go){visibility:visible}.jn.show .jn-r p,.jn.show .jn-go{opacity:1}
+.jn.end{pointer-events:none}.jn.end::before,.jn.end>:not(.jn-o){opacity:0!important;transition:opacity .25s!important}
+.nx .jnim{display:block;width:100%;margin:12px 0 2px}
+.jn>:is(.jn-q,.jn-l,.jn-h){animation:jnin .3s .2s backwards}@keyframes jnin{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.jn *,.jn::before{transition:none!important;animation:none!important}}
+
+/* 进题的那一秒：题面先不出来，等故事里的字变完 */
+.jn.ent :is(.jn-q,.jn-h){opacity:0;animation:none}.jn-e{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.jn-st{margin:0}.jn-m.mute{opacity:0}
+#ph .jn-st .ln{opacity:1!important;transform:none!important;transition:none!important}
