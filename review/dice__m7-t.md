@@ -1,9 +1,9 @@
-分支：dice/m7-t　提交：74228e3de7cffefae719f144152c7d6fc656f057　PR：#634
-结论：**可以合**（审的时候它已经合进 dice/story-real 的 9ce057c07，两边都留住了）
+分支：dice/m7-t　提交：63dd5601ffcee70ab70e96f998e32dcce9c5fbb2　PR：#634
+结论：**可以合**（前一版 74228e3de 已合进 dice/story-real；之后的 63dd5601f 只改数值排成一行、对齐和点击方法的位置，和 #623 没有冲突，重跑结果一样）
 
 跑过：
 - 分支自带 m7-t/plain.test.js 19 条、same.test.js 8 条（和 #623 试合后跑）→ 全过
-- review/scripts/2-no-pack.js 12 条（在 9ce057c07 上）→ 11 条好，1 条坏（见下）
+- review/scripts/2-no-pack.js 12 条（9ce057c07 上、和 63dd5601f 试合后各一遍）→ 11 条好，1 条坏（见下）
 - review/scripts/6-plain-theme.js：没开掷骰的主题请求、正文和旧提交一样 → 全过
 没跑：真机、提示条和按钮的样子。
 
