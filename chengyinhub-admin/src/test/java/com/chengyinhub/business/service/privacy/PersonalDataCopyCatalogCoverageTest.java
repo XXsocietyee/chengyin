@@ -57,7 +57,12 @@ class PersonalDataCopyCatalogCoverageTest {
             for (String column : m.group(1).split(",")) {
                 String name = column.trim();
                 if (name.equals("m.nickname as nickname")) continue; // 关注段：对方公开昵称
-                selected.add(name.startsWith("f.") ? name.substring(2) : name);
+                // 提现资料：「case when x_enc is null then x else x_enc end as x」只算列 x（密文与老明文二选一）。
+                Matcher alias = Pattern.compile("(?i)^case when ([a-z_]+)_enc is null then \\1 else \\1_enc end as \\1$")
+                        .matcher(name);
+                if (alias.matches()) name = alias.group(1);
+                assertFalse(name.contains(" "), "段 " + section.key() + " 的 select 只能是列名:" + name);
+                selected.add(name.matches("^[a-z]\\.[a-z_]+$") ? name.substring(2) : name);
             }
             assertEquals(section.includedColumns(), selected, "段 " + section.key() + " 的 select 列必须与白名单一致");
             if (section.paged()) {

@@ -113,6 +113,7 @@ class PersonalDataCopyServiceTest {
         signIn.put("wx_open_id", "o-wechat-openid-abcd");
         signIn.put("apple_id", null);
         when(copy.selectSignInMethods(1001L)).thenReturn(List.of(signIn));
+        when(copy.selectConversationLabel(9L)).thenReturn("其他用户 / another member");
         List<Map<String, Object>> page1 = new ArrayList<>();
         for (long i = 1; i <= PersonalDataCopyServiceImpl.PAGE_SIZE; i++) page1.add(message(i));
         when(copy.selectMessagesSent(1001L, 0L, PersonalDataCopyServiceImpl.PAGE_SIZE)).thenReturn(page1);
@@ -129,12 +130,17 @@ class PersonalDataCopyServiceTest {
         assertFalse(text.contains("should-never-appear"));
         assertFalse(text.contains("o-wechat-openid"), "第三方 id 不得整串写出");
         assertEquals("本人昵称", root.at("/sections/profile/rows/0/nickname").asText());
-        assertEquals("138****5678", root.at("/sections/signInMethods/rows/0/value").asText());
+        assertEquals("13812345678", root.at("/sections/signInMethods/rows/0/value").asText(), "本人手机号完整给出");
         assertEquals("****abcd", root.at("/sections/signInMethods/rows/1/value").asText());
         assertFalse(root.at("/sections/signInMethods/rows/4/linked").asBoolean(), "apple 未绑定");
         assertEquals(PersonalDataCopyServiceImpl.PAGE_SIZE + 1, root.at("/sections/messagesSent/rows").size());
         assertFalse(root.at("/sections/messagesSent/rows/0").has("receiver_id"), "收件人 id 不在白名单里");
-        assertEquals(25, root.get("sections").size(), "24 个表段 + 当前登录会话");
+        assertFalse(root.at("/sections/messagesSent/rows/0").has("conversation_id"), "会话 id 不写");
+        assertEquals("其他用户 / another member", root.at("/sections/messagesSent/rows/0/conversation").asText());
+        verify(copy, org.mockito.Mockito.times(1)).selectConversationLabel(9L); // 同一会话只查一次
+        assertEquals(PersonalDataCopyServiceImpl.SAFETY_NOTICE, root.get("notice").asText());
+        assertTrue(root.get("maskedValues").asText().contains("Full value on request"));
+        assertEquals(38, root.get("sections").size(), "37 个表段 + 当前登录会话");
     }
 
     @Test
@@ -214,9 +220,41 @@ class PersonalDataCopyServiceTest {
     }
 
     @Test
+    void withdrawalNamePhoneAndBankAreDecryptedForTheMemberAndTheCardShowsOnlyFourDigits() throws Exception {
+        com.chengyinhub.business.security.WithdrawalPiiProtector pii = new com.chengyinhub.business.security.WithdrawalPiiProtector(
+                java.util.Base64.getEncoder().encodeToString(new byte[32]));
+        ReflectionTestUtils.setField(service, "withdrawalPii", pii);
+        Map<String, Object> migrated = new LinkedHashMap<>();
+        migrated.put("id", 1L);
+        migrated.put("realname", pii.encrypt("张三"));
+        migrated.put("bank_name", pii.encrypt("某某银行"));
+        migrated.put("mobilephone", pii.encrypt("13812345678"));
+        migrated.put("bank_account", pii.encrypt("6222020200001234567"));
+        Map<String, Object> legacy = new LinkedHashMap<>();
+        legacy.put("id", 2L);
+        legacy.put("realname", "李四");
+        legacy.put("bank_account", "6222020200007654321");
+        Map<String, Object> broken = new LinkedHashMap<>();
+        broken.put("id", 3L);
+        broken.put("realname", "v1:not-a-real-cipher");
+        when(copy.selectWithdrawals(1001L, 0L, PersonalDataCopyServiceImpl.PAGE_SIZE)).thenReturn(List.of(migrated, legacy, broken));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        service.writeCopy(1001L, out);
+        String text = out.toString(StandardCharsets.UTF_8);
+        JsonNode rows = new ObjectMapper().readTree(text).at("/sections/withdrawals/rows");
+        assertEquals("张三", rows.get(0).get("realname").asText());
+        assertEquals("某某银行", rows.get(0).get("bank_name").asText());
+        assertEquals("13812345678", rows.get(0).get("mobilephone").asText());
+        assertEquals("****4567", rows.get(0).get("bank_account").asText());
+        assertEquals("李四", rows.get(1).get("realname").asText(), "迁移前的老行是明文");
+        assertEquals("****4321", rows.get(1).get("bank_account").asText());
+        assertTrue(rows.get(2).get("realname").isNull());
+        assertTrue(rows.get(2).get("realname_unreadable").asBoolean(), "解不开时明说,不写密文");
+        assertFalse(text.contains("v1:") || text.contains("0200001234567") || text.contains("0200007654321"), text);
+    }
+
+    @Test
     void masking() {
-        assertEquals("138****5678", PersonalDataCopyServiceImpl.present(Treatment.MASK_PHONE, "13812345678"));
-        assertEquals("****", PersonalDataCopyServiceImpl.present(Treatment.MASK_PHONE, "123"));
         assertEquals("****wxyz", PersonalDataCopyServiceImpl.present(Treatment.MASK_TAIL4, "4200001234wxyz"));
         assertEquals("****", PersonalDataCopyServiceImpl.present(Treatment.MASK_TAIL4, "abcd"));
         assertEquals("plain", PersonalDataCopyServiceImpl.present(Treatment.PLAIN, "plain"));

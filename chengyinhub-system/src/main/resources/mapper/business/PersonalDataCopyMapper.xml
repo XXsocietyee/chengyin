@@ -176,7 +176,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <select id="selectFollowing" resultType="java.util.LinkedHashMap">
-        select f.id, f.follow_member_id, f.create_time, m.nickname as nickname
+        select f.id, f.create_time, m.nickname as nickname
         from ums_member_follow f left join ums_member m on m.id = f.follow_member_id
         where f.member_id = #{memberId} and f.id &gt; #{afterId}
         order by f.id limit #{limit}
@@ -187,7 +187,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <select id="selectFollowers" resultType="java.util.LinkedHashMap">
-        select f.id, f.member_id, f.create_time, m.nickname as nickname
+        select f.id, f.create_time, m.nickname as nickname
         from ums_member_follow f left join ums_member m on m.id = f.member_id
         where f.follow_member_id = #{memberId} and f.id &gt; #{afterId}
         order by f.id limit #{limit}
@@ -198,7 +198,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <select id="selectReportsMade" resultType="java.util.LinkedHashMap">
-        select id, target_type, target_id, reason_code, reason_label_snapshot, description, evidence_asset_ids_json, stage, estimated_resolve_at, decision_summary, create_time, update_time
+        select id, target_type, reason_code, reason_label_snapshot, description, evidence_asset_ids_json, stage, estimated_resolve_at, create_time, update_time
         from community_report_case
         where reporter_member_id = #{memberId} and id &gt; #{afterId}
         order by id limit #{limit}
@@ -270,6 +270,173 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <select id="countSupportTickets" resultType="long">
         select count(*) from cms_support_ticket where member_id = #{memberId}
+    </select>
+
+    <!-- ==== 2026-12-23 第一批新增：行走与轨迹；提现、余额与退款；其他订单与通行证 ==== -->
+
+    <!-- 会话名：单聊写「其他用户」，不写对方是谁；群聊写群名（队伍、局、俱乐部），找不到写「群聊」。 -->
+    <select id="selectConversationLabel" resultType="string">
+        select case c.type
+                 when 1 then '其他用户 / another member'
+                 when 2 then '系统通知 / system notice'
+                 when 3 then '官方客服 / customer service'
+                 else coalesce(
+                   (select t.title from play_team t where c.biz_key like 'team\_%' and t.id = cast(substring(c.biz_key, 6) as unsigned)),
+                   (select h.title from roam_hangout h where c.biz_key like 'hangout\_%' and h.id = cast(substring(c.biz_key, 9) as unsigned)),
+                   (select cl.name from club cl where c.biz_key like 'club\_%' and cl.id = cast(substring(c.biz_key, 6) as unsigned)),
+                   '群聊 / group chat')
+               end
+        from im_conversation c where c.id = #{conversationId}
+    </select>
+
+    <select id="selectWalks" resultType="java.util.LinkedHashMap">
+        select id, started_at, finished_at, distance_m, tiles_revealed, pois_found, xp_awarded, status, create_time, location_cleared_at, presence_visible, track_json, last_lat, last_lng, last_report_at, finish_result_json
+        from roam_session
+        where member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countWalks" resultType="long">
+        select count(*) from roam_session where member_id = #{memberId}
+    </select>
+
+    <select id="selectTracks" resultType="java.util.LinkedHashMap">
+        select id, name, polyline, distance_m, duration_s, waypoint_json, lit_blocks, status, created_at, updated_at, raw_oss_url
+        from track_draft
+        where member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countTracks" resultType="long">
+        select count(*) from track_draft where member_id = #{memberId}
+    </select>
+
+    <select id="selectTimeCapsules" resultType="java.util.LinkedHashMap">
+        select id, body, photo_key, unlock_at_ms, created_at_ms, deleted
+        from member_time_capsule
+        where member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countTimeCapsules" resultType="long">
+        select count(*) from member_time_capsule where member_id = #{memberId}
+    </select>
+
+    <!-- 姓名、开户行、手机号、卡号：已迁移的行取密文（服务里解密），老行取明文。指定 idx_member_id，
+         免得优化器选 (member_id, request_id) 唯一索引再整段排序。 -->
+    <select id="selectWithdrawals" resultType="java.util.LinkedHashMap">
+        select id, del_flag, withdrawal_amount, service_fee, received_amount, status, create_time, audit_time, handle_time, case when realname_enc is null then realname else realname_enc end as realname, case when bank_name_enc is null then bank_name else bank_name_enc end as bank_name, case when mobilephone_enc is null then mobilephone else mobilephone_enc end as mobilephone, case when bank_account_enc is null then bank_account else bank_account_enc end as bank_account, payout_reference
+        from ums_member_withdrawal force index (idx_member_id)
+        where member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countWithdrawals" resultType="long">
+        select count(*) from ums_member_withdrawal where member_id = #{memberId}
+    </select>
+
+    <select id="selectWechatWithdrawals" resultType="java.util.LinkedHashMap">
+        select id, del_flag, amount, status, fail_reason, create_time, submit_time, finish_time, audit_time, openid
+        from member_cash_withdraw force index (idx_cw_member)
+        where member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countWechatWithdrawals" resultType="long">
+        select count(*) from member_cash_withdraw where member_id = #{memberId}
+    </select>
+
+    <!-- 指定 idx_member_id：同表还有 (member_id, event_type, change_type, create_time)，按 id 翻页用不上它的顺序。 -->
+    <select id="selectBalance" resultType="java.util.LinkedHashMap">
+        select id, del_flag, current_balance, after_balance, change_balance, change_reason, event_type, event_id, change_type, create_time
+        from ums_member_balance_detail force index (idx_member_id)
+        where member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countBalance" resultType="long">
+        select count(*) from ums_member_balance_detail where member_id = #{memberId}
+    </select>
+
+    <!-- 索引 idx_refund_application_member_id (member_id, id) 由 migration_20261224_personal_data_copy_refund_index.sql 建；
+         开关只能在它执行之后打开。 -->
+    <select id="selectRefunds" resultType="java.util.LinkedHashMap">
+        select id, del_flag, refund_no, source_type, source_id, owner_type, owner_id, merchant_id, paid_amount, refund_amount, status, reason, reject_reason, reviewed_at, payout_status, payout_method, payout_handled_at, create_time, update_time
+        from refund_application force index (idx_refund_application_member_id)
+        where member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countRefunds" resultType="long">
+        select count(*) from refund_application where member_id = #{memberId}
+    </select>
+
+    <select id="selectPassOrders" resultType="java.util.LinkedHashMap">
+        select id, order_no, plan_id, plan_code, price_fen, valid_days, channel, status, paid_time, refund_no, refund_reason, refund_requested_time, refunded_time, cancel_time, create_time, delivery_status, coverage_snapshot, refund_terms_ref, refund_amount_fen, refund_source, review_status, review_apply_reason, review_decision, review_time, transaction_id
+        from platform_pass_order
+        where member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countPassOrders" resultType="long">
+        select count(*) from platform_pass_order where member_id = #{memberId}
+    </select>
+
+    <select id="selectPasses" resultType="java.util.LinkedHashMap">
+        select id, order_id, valid_from, valid_to, status, create_time
+        from platform_pass_membership
+        where member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countPasses" resultType="long">
+        select count(*) from platform_pass_membership where member_id = #{memberId}
+    </select>
+
+    <select id="selectWorkshopOrders" resultType="java.util.LinkedHashMap">
+        select id, order_no, version_id, amount_fen, currency, amount_milliunits, provider, state, license_status, paid_at, refund_no, refund_requested_at, refunded_at, revoked_at, revoke_reason, created_at, apple_transaction_id, apple_original_transaction_id
+        from workshop_order
+        where buyer_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countWorkshopOrders" resultType="long">
+        select count(*) from workshop_order where buyer_id = #{memberId}
+    </select>
+
+    <select id="selectBundleOrders" resultType="java.util.LinkedHashMap">
+        select id, registration_id, topic_id, activity_id, paid_amount, valid_from, valid_to, create_time
+        from explore_bundle_order
+        where holder_member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countBundleOrders" resultType="long">
+        select count(*) from explore_bundle_order where holder_member_id = #{memberId}
+    </select>
+
+    <select id="selectProductOrders" resultType="java.util.LinkedHashMap">
+        select id, order_no, product_id, product_revision, fulfillment_kind, original_order_id, pay_mode, quantity, unit_cash_price, unit_points_price, total_cash_amount, total_points_amount, currency, product_snapshot_json, status, primary_registration_id, primary_registration_no, registration_ids_json, fulfillment_state, paid_at, refunded_at, revoked_reason, create_time
+        from marketing_product_order
+        where member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countProductOrders" resultType="long">
+        select count(*) from marketing_product_order where member_id = #{memberId}
+    </select>
+
+    <!-- 表里没有 member_id：经本人的报名行（cms_registration.member_id，有 (member_id, request_id) 索引）联查。 -->
+    <select id="selectTicketEntitlements" resultType="java.util.LinkedHashMap">
+        select e.id, e.registration_id, e.chapter_id, e.topic_id, e.status, e.invalid_reason, e.redeemed_at, e.create_time, e.update_time
+        from registration_entitlement e join cms_registration r on r.id = e.registration_id
+        where r.member_id = #{memberId} and e.id &gt; #{afterId}
+        order by e.id limit #{limit}
+    </select>
+
+    <select id="countTicketEntitlements" resultType="long">
+        select count(*) from registration_entitlement e join cms_registration r on r.id = e.registration_id
+        where r.member_id = #{memberId}
     </select>
 
 </mapper>

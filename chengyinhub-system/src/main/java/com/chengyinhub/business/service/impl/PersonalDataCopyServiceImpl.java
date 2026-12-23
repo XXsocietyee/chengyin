@@ -59,6 +59,15 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.chengyinhub.business.service.IAppSessionRegistryService sessionRegistry;
 
+    /** 提现资料解密(本人姓名、手机号、开户行、卡号末 4 位);没配密钥或解不开时该字段写 null 并标 unreadable。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.security.WithdrawalPiiProtector withdrawalPii;
+
+    /** 脱敏字段旁边的一句说明(文件顶层 maskedValues)。 */
+    static final String MASKED_NOTE = "如需完整信息，请联系客服 / Full value on request: contact customer service.";
+    /** 下载页与文件里的提示(App 与小程序显示同一句)。 */
+    public static final String SAFETY_NOTICE = "文件包含个人信息，请妥善保管 / This file contains personal information. Keep it safe.";
+
     private final MemberDataCopyRequestMapper requestMapper;
     private final PersonalDataCopyMapper copyMapper;
     private final TransactionTemplate transaction;
@@ -171,13 +180,16 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
         json.writeStringField("format", FORMAT);
         json.writeStringField("generatedAt", Date.from(clock.instant()).toInstant().atZone(ZONE).toOffsetDateTime().toString());
         json.writeNumberField("memberId", memberId);
+        json.writeStringField("notice", SAFETY_NOTICE);
+        json.writeStringField("maskedValues", MASKED_NOTE);
         json.writeObjectFieldStart("sections");
+        Map<Long, String> conversations = new java.util.HashMap<>();
         String stoppedAt = null;
         for (Section section : PersonalDataCopyCatalog.sections()) {
             json.writeObjectFieldStart(section.key());
             json.writeStringField("description", section.description());
             json.writeArrayFieldStart("rows");
-            boolean full = writeSection(json, counted, section, memberId);
+            boolean full = writeSection(json, counted, section, memberId, conversations);
             json.writeEndArray();
             json.writeEndObject();
             if (!full) {
@@ -196,14 +208,14 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
     }
 
     /** @return false = 达到字节上限，已停止 */
-    private boolean writeSection(JsonGenerator json, CountingStream counted, Section section, Long memberId)
-            throws IOException {
+    private boolean writeSection(JsonGenerator json, CountingStream counted, Section section, Long memberId,
+                                 Map<Long, String> conversations) throws IOException {
         if (!section.paged()) {
             for (Map<String, Object> row : page(section.key(), memberId, 0L)) {
                 if ("signInMethods".equals(section.key())) {
                     writeSignInMethods(json, section, row);
                 } else {
-                    writeRow(json, section, row);
+                    writeRow(json, section, row, conversations);
                 }
             }
             return true;
@@ -212,7 +224,7 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
         while (true) {
             List<Map<String, Object>> rows = page(section.key(), memberId, afterId);
             for (Map<String, Object> row : rows) {
-                writeRow(json, section, row);
+                writeRow(json, section, row, conversations);
                 afterId = ((Number) value(row, "id")).longValue();
                 json.flush();
                 if (counted.count > maxBytes) return false;
@@ -221,11 +233,18 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
         }
     }
 
-    private void writeRow(JsonGenerator json, Section section, Map<String, Object> row) throws IOException {
+    private void writeRow(JsonGenerator json, Section section, Map<String, Object> row,
+                          Map<Long, String> conversations) throws IOException {
         json.writeStartObject();
         for (Column column : section.columns()) {
             if (!column.included()) continue;
-            writeValue(json, column.name(), present(column.treatment(), value(row, column.name())));
+            Object raw = value(row, column.name());
+            switch (column.treatment()) {
+                case CURSOR_ONLY -> { }
+                case CONVERSATION_LABEL -> writeValue(json, "conversation", conversationLabel(raw, conversations));
+                case WITHDRAWAL_PII, WITHDRAWAL_PII_MASKED -> writeWithdrawalValue(json, column, raw);
+                default -> writeValue(json, column.name(), present(column.treatment(), raw));
+            }
         }
         if ("following".equals(section.key()) || "followers".equals(section.key())) {
             writeValue(json, "nickname", value(row, "nickname"));
@@ -250,6 +269,36 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
             if (linked) json.writeStringField("value", (String) present(column.treatment(), raw));
             json.writeEndObject();
         }
+    }
+
+    /** 会话 id 不写;单聊写「其他用户」,群聊写群名。同一会话只查一次。 */
+    private String conversationLabel(Object raw, Map<Long, String> cache) {
+        if (raw == null) return null;
+        Long id = ((Number) raw).longValue();
+        return cache.computeIfAbsent(id, key -> {
+            String label = copyMapper.selectConversationLabel(key);
+            return label == null ? "已删除的会话 / deleted conversation" : label;
+        });
+    }
+
+    /** 已迁移的行是密文(v1:...),解密;老行是明文。卡号只给末 4 位。解不开:写 null 并标 <列>_unreadable。 */
+    private void writeWithdrawalValue(JsonGenerator json, Column column, Object raw) throws IOException {
+        String text = raw == null ? null : String.valueOf(raw);
+        boolean unreadable = false;
+        if (text != null && text.startsWith("v1:")) {
+            try {
+                if (withdrawalPii == null) throw new IllegalStateException("no key");
+                text = withdrawalPii.decrypt(text);
+            } catch (RuntimeException cannotDecrypt) {
+                text = null;
+                unreadable = true;
+            }
+        }
+        if (text != null && column.treatment() == Treatment.WITHDRAWAL_PII_MASKED) {
+            text = (String) present(Treatment.MASK_TAIL4, text);
+        }
+        writeValue(json, column.name(), text);
+        if (unreadable) json.writeBooleanField(column.name() + "_unreadable", true);
     }
 
     static final String ACTIVE_SIGN_INS = "activeSignIns";
@@ -287,9 +336,6 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
         if (treatment == Treatment.PATH_ONLY) return pathOnly(String.valueOf(raw));
         if (treatment == Treatment.JSON_PATHS) return jsonPathsOnly(String.valueOf(raw));
         String text = String.valueOf(raw).trim();
-        if (treatment == Treatment.MASK_PHONE) {
-            return text.length() >= 7 ? text.substring(0, 3) + "****" + text.substring(text.length() - 4) : "****";
-        }
         return text.length() > 4 ? "****" + text.substring(text.length() - 4) : "****";
     }
 
@@ -410,6 +456,19 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
             case "pageViews" -> copyMapper.selectPageViews(memberId, afterId, PAGE_SIZE);
             case "interestProfile" -> copyMapper.selectInterestProfile(memberId);
             case "supportTickets" -> copyMapper.selectSupportTickets(memberId, afterId, PAGE_SIZE);
+            case "walks" -> copyMapper.selectWalks(memberId, afterId, PAGE_SIZE);
+            case "tracks" -> copyMapper.selectTracks(memberId, afterId, PAGE_SIZE);
+            case "timeCapsules" -> copyMapper.selectTimeCapsules(memberId, afterId, PAGE_SIZE);
+            case "withdrawals" -> copyMapper.selectWithdrawals(memberId, afterId, PAGE_SIZE);
+            case "wechatWithdrawals" -> copyMapper.selectWechatWithdrawals(memberId, afterId, PAGE_SIZE);
+            case "balance" -> copyMapper.selectBalance(memberId, afterId, PAGE_SIZE);
+            case "refunds" -> copyMapper.selectRefunds(memberId, afterId, PAGE_SIZE);
+            case "passOrders" -> copyMapper.selectPassOrders(memberId, afterId, PAGE_SIZE);
+            case "passes" -> copyMapper.selectPasses(memberId, afterId, PAGE_SIZE);
+            case "workshopOrders" -> copyMapper.selectWorkshopOrders(memberId, afterId, PAGE_SIZE);
+            case "bundleOrders" -> copyMapper.selectBundleOrders(memberId, afterId, PAGE_SIZE);
+            case "productOrders" -> copyMapper.selectProductOrders(memberId, afterId, PAGE_SIZE);
+            case "ticketEntitlements" -> copyMapper.selectTicketEntitlements(memberId, afterId, PAGE_SIZE);
             default -> throw new IllegalStateException("副本段没有查询:" + key);
         };
     }
@@ -437,6 +496,19 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
             case "usageEvents" -> copyMapper.countUsageEvents(memberId);
             case "pageViews" -> copyMapper.countPageViews(memberId);
             case "supportTickets" -> copyMapper.countSupportTickets(memberId);
+            case "walks" -> copyMapper.countWalks(memberId);
+            case "tracks" -> copyMapper.countTracks(memberId);
+            case "timeCapsules" -> copyMapper.countTimeCapsules(memberId);
+            case "withdrawals" -> copyMapper.countWithdrawals(memberId);
+            case "wechatWithdrawals" -> copyMapper.countWechatWithdrawals(memberId);
+            case "balance" -> copyMapper.countBalance(memberId);
+            case "refunds" -> copyMapper.countRefunds(memberId);
+            case "passOrders" -> copyMapper.countPassOrders(memberId);
+            case "passes" -> copyMapper.countPasses(memberId);
+            case "workshopOrders" -> copyMapper.countWorkshopOrders(memberId);
+            case "bundleOrders" -> copyMapper.countBundleOrders(memberId);
+            case "productOrders" -> copyMapper.countProductOrders(memberId);
+            case "ticketEntitlements" -> copyMapper.countTicketEntitlements(memberId);
             default -> throw new IllegalStateException("副本段没有计数:" + key);
         };
     }

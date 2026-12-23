@@ -59,7 +59,18 @@ class PersonalDataCopyMySqlIT {
             Map.entry("club_member", "member_id"), Map.entry("community_report_case", "reporter_member_id"),
             Map.entry("roam_shop_visit", "member_id"), Map.entry("member_visited_poi", "member_id"),
             Map.entry("biz_event_log", "member_id"), Map.entry("tms_browse_record", "member_id"),
-            Map.entry("member_interest_profile", "member_id"), Map.entry("cms_support_ticket", "member_id"));
+            Map.entry("member_interest_profile", "member_id"), Map.entry("cms_support_ticket", "member_id"),
+            Map.entry("roam_session", "member_id"), Map.entry("track_draft", "member_id"),
+            Map.entry("member_time_capsule", "member_id"), Map.entry("ums_member_withdrawal", "member_id"),
+            Map.entry("member_cash_withdraw", "member_id"), Map.entry("ums_member_balance_detail", "member_id"),
+            Map.entry("refund_application", "member_id"), Map.entry("platform_pass_order", "member_id"),
+            Map.entry("platform_pass_membership", "member_id"), Map.entry("workshop_order", "buyer_id"),
+            Map.entry("explore_bundle_order", "holder_member_id"), Map.entry("marketing_product_order", "member_id"));
+    /** 会话名查询要读的表(不在副本白名单里,只用来给群聊写群名)。 */
+    private static final List<String> LOOKUP_TABLES = List.of("im_conversation", "play_team", "roam_hangout", "club");
+    private static final String PII_KEY = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+    private final com.chengyinhub.business.security.WithdrawalPiiProtector pii =
+            new com.chengyinhub.business.security.WithdrawalPiiProtector(PII_KEY);
 
     private DriverManagerDataSource dataSource;
     private JdbcTemplate db;
@@ -77,12 +88,18 @@ class PersonalDataCopyMySqlIT {
         db = new JdbcTemplate(dataSource);
         String version = db.queryForObject("select version()", String.class);
         assertTrue(version != null && version.startsWith("8.0."), "必须使用 MySQL 8.0,实际 " + version);
-        tables = PersonalDataCopyCatalogCoverageTest.listedTableColumns();
+        tables = new java.util.LinkedHashMap<>(PersonalDataCopyCatalogCoverageTest.listedTableColumns());
+        List<RepoSchemaColumns.Source> sources = RepoSchemaColumns.repoSources();
+        for (String lookup : LOOKUP_TABLES) tables.put(lookup, RepoSchemaColumns.columns(sources, lookup));
         for (Map.Entry<String, Map<String, String>> table : tables.entrySet()) {
             List<String> defs = new ArrayList<>();
             for (Map.Entry<String, String> column : table.getValue().entrySet()) {
                 defs.add("`" + column.getKey() + "` " + column.getValue()
                         + ("id".equals(column.getKey()) ? " NOT NULL PRIMARY KEY" : " NULL"));
+            }
+            // 仓库里的二级索引照建(select 里 force index 点名的索引必须在);唯一索引建成普通索引,种子值可以重复。
+            for (String index : RepoSchemaColumns.indexes(sources, table.getKey()).values()) {
+                defs.add(index.replaceFirst("^UNIQUE ", ""));
             }
             db.execute("CREATE TABLE `" + table.getKey() + "` (" + String.join(", ", defs) + ")");
         }
@@ -92,7 +109,8 @@ class PersonalDataCopyMySqlIT {
         migration.execute(dataSource); // 可重复执行
         // 读路径索引(使用记录与客服工单两段的 select 指定了索引,没有就会被 MySQL 拒绝)。
         for (String indexes : new String[] {"migration_20261222_personal_data_copy_indexes.sql",
-                "migration_20261223_personal_data_copy_usage_indexes.sql"}) {
+                "migration_20261223_personal_data_copy_usage_indexes.sql",
+                "migration_20261224_personal_data_copy_refund_index.sql"}) {
             new ResourceDatabasePopulator(new FileSystemResource(
                     RepoSchemaColumns.repoRoot().resolve("chengyinhub-admin/sql/" + indexes).toFile())).execute(dataSource);
         }
@@ -105,6 +123,7 @@ class PersonalDataCopyMySqlIT {
         requestMapper = sql.getMapper(MemberDataCopyRequestMapper.class);
         service = new PersonalDataCopyServiceImpl(requestMapper, sql.getMapper(PersonalDataCopyMapper.class),
                 new org.springframework.jdbc.datasource.DataSourceTransactionManager(dataSource));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "withdrawalPii", pii);
         seed();
     }
 
@@ -128,6 +147,22 @@ class PersonalDataCopyMySqlIT {
                 insert(owner.getKey(), Map.of(owner.getValue(), member));
             }
         }
+        // 门票权益没有 member_id:挂在各自的报名行上。
+        for (long member : new long[] {A, B}) {
+            Long registration = db.queryForObject("select id from cms_registration where member_id=?", Long.class, member);
+            insert("registration_entitlement", Map.of("registration_id", registration));
+        }
+        // 提现资料:迁移后的行只有密文(明文列为空),副本里解密给本人;卡号只给末 4 位。
+        for (long member : new long[] {A, B}) {
+            db.update("update ums_member_withdrawal set realname=null, bank_name=null, mobilephone=null, bank_account=null,"
+                            + " realname_enc=?, bank_name_enc=?, mobilephone_enc=?, bank_account_enc=? where member_id=?",
+                    pii.encrypt(tag(member) + "real-name"), pii.encrypt(tag(member) + "bank"),
+                    pii.encrypt("1390000" + member), pii.encrypt("622200001111" + member), member);
+        }
+        // 会话:默认种子里私信的 conversation_id 都是 1(单聊);A 再在俱乐部群里发一条。
+        db.update("insert into im_conversation(id,type,biz_key) values (1,1,'single_x'),(2,4,'club_77')");
+        db.update("insert into club(id,name) values (77,'Running club')");
+        db.update("insert into im_message(id,sender_id,conversation_id,content) values (?,?,?,?)", nextId++, A, 2L, "A-in-group");
         // 别人写给 A 的私信：A 的副本里不能有。
         insert("im_message", Map.of("sender_id", B, "receiver_id", A, "content", "B-wrote-to-A"));
         // A 关注 B、B 关注 A、B 关注 C（与 A 无关）。
@@ -171,6 +206,9 @@ class PersonalDataCopyMySqlIT {
     private long ownerOf(String table, Map<String, Object> fixed) {
         if ("ums_member".equals(table)) return (Long) fixed.get("id");
         if ("ums_member_follow".equals(table)) return (Long) fixed.get("member_id");
+        if ("registration_entitlement".equals(table)) {
+            return db.queryForObject("select member_id from cms_registration where id=?", Long.class, fixed.get("registration_id"));
+        }
         return (Long) fixed.get(OWNER.get(table));
     }
 
@@ -206,19 +244,56 @@ class PersonalDataCopyMySqlIT {
         collect(copy.get("sections"), "", leaks);
         assertEquals(List.of("following/rows/0/nickname=B-nickname", "followers/rows/0/nickname=B-nickname"), leaks,
                 "A 的副本里出现了别人的数据(只允许关注段里对方的公开昵称)");
+        String text = new ObjectMapper().writeValueAsString(copy);
+        for (String foreign : List.of("B-real-name", "B-bank", "1390000" + B, "622200001111" + B)) {
+            assertFalse(text.contains(foreign), "B 的提现资料不得出现:" + foreign);
+        }
 
         for (PersonalDataCopyCatalog.Section section : PersonalDataCopyCatalog.sections()) {
             JsonNode rows = copy.at("/sections/" + section.key() + "/rows");
             int expected = switch (section.key()) {
                 case "signInMethods" -> 5;
-                case "messagesSent" -> 1102;
+                case "messagesSent" -> 1103;
                 case "usageEvents" -> 1202;
                 default -> 1;
             };
             assertEquals(expected, rows.size(), "段 " + section.key() + " 行数");
         }
-        assertEquals(B, copy.at("/sections/following/rows/0/follow_member_id").asLong());
-        assertEquals(B, copy.at("/sections/followers/rows/0/member_id").asLong());
+        // 别人:关注只给公开昵称与日期,举报不给被举报的是谁,私信不给会话 id。
+        for (String key : List.of("following", "followers")) {
+            JsonNode follow = copy.at("/sections/" + key + "/rows/0");
+            assertEquals(List.of("create_time", "nickname"), fieldNames(follow), key);
+        }
+        assertFalse(copy.at("/sections/reportsMade/rows/0").has("target_id"));
+        assertFalse(copy.at("/sections/reportsMade/rows/0").has("decision_summary"));
+        JsonNode messages = copy.at("/sections/messagesSent/rows");
+        assertFalse(messages.get(0).has("conversation_id"));
+        assertEquals("其他用户 / another member", messages.get(0).get("conversation").asText());
+        boolean group = false;
+        for (JsonNode message : messages) {
+            if ("A-in-group".equals(message.get("content").asText())) {
+                assertEquals("Running club", message.get("conversation").asText());
+                group = true;
+            }
+        }
+        assertTrue(group, "群里的消息写群名");
+        // 本人的提现资料:解密后给本人,卡号只给末 4 位;门票权益经报名行联查。
+        JsonNode withdrawal = copy.at("/sections/withdrawals/rows/0");
+        assertEquals("A-real-name", withdrawal.get("realname").asText());
+        assertEquals("A-bank", withdrawal.get("bank_name").asText());
+        assertEquals("1390000" + A, withdrawal.get("mobilephone").asText());
+        assertEquals("****" + (A % 10000), withdrawal.get("bank_account").asText());
+        assertFalse(text.contains("622200001111" + A) || text.contains("\"v1:"), "卡号全号与密文都不写");
+        assertEquals(db.queryForObject("select r.id from cms_registration r where r.member_id=?", Long.class, A),
+                copy.at("/sections/ticketEntitlements/rows/0/registration_id").asLong());
+        assertTrue(copy.get("maskedValues").asText().contains("如需完整信息，请联系客服"));
+        assertTrue(copy.get("notice").asText().contains("文件包含个人信息，请妥善保管"));
+    }
+
+    private static List<String> fieldNames(JsonNode node) {
+        List<String> names = new ArrayList<>();
+        node.fieldNames().forEachRemaining(names::add);
+        return names;
     }
 
     @Test
@@ -265,7 +340,7 @@ class PersonalDataCopyMySqlIT {
         }
         JsonNode phone = copyOf(A).at("/sections/signInMethods/rows/0");
         assertEquals("phone", phone.get("method").asText());
-        assertEquals("138****5201", phone.get("value").asText());
+        assertEquals("13800005201", phone.get("value").asText(), "本人手机号完整给出");
     }
 
     @Test

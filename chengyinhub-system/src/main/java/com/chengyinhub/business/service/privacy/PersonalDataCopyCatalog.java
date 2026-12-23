@@ -20,14 +20,20 @@ public final class PersonalDataCopyCatalog {
     public enum Treatment {
         /** 原样（含 PiiCryptoTypeHandler 解密后的本人填写内容）。 */
         PLAIN,
-        /** 手机号只留前 3 后 4。 */
-        MASK_PHONE,
         /** 第三方账号 id / 支付流水号：只显示「已绑定」与末 4 位。 */
         MASK_TAIL4,
         /** 页面路径：只给 ? 与 # 之前的部分（查询串里可能有邀请码、分享令牌或别的会员 id）。存的行不改。 */
         PATH_ONLY,
         /** JSON 文本：其中看起来是页面路径或网址的字符串值，同样去掉 ? 与 # 之后的部分。 */
-        JSON_PATHS
+        JSON_PATHS,
+        /** 只用来分页，不写进文件（例如关注关系行的 id：对方是谁不能从 id 推出）。 */
+        CURSOR_ONLY,
+        /** 会话 id 不写；改写成「其他用户 / another member」、系统、客服或群名（{@code conversation} 字段）。 */
+        CONVERSATION_LABEL,
+        /** 提现资料：mapper 取密文（老行取明文），副本里解密后原样给本人（本人姓名、手机号、开户行）。 */
+        WITHDRAWAL_PII,
+        /** 提现资料：同上解密，但只给末 4 位（银行卡号），文件里有一行说明如需完整信息请联系客服。 */
+        WITHDRAWAL_PII_MASKED
     }
 
     /** 不放入副本的原因。 */
@@ -89,8 +95,9 @@ public final class PersonalDataCopyCatalog {
                 out(Reason.STAFF, "mark"),
                 out(Reason.STAFF, "create_by", "update_by"),
                 out(Reason.TECHNICAL, "del_flag", "update_time", "nickname_key")));
-        sections.add(section("signInMethods", "ums_member", "登录方式（脱敏）", false,
-                with(Treatment.MASK_PHONE, "phone"),
+        // 本人手机号完整给出；第三方账号 id 只给末 4 位（文件里有「如需完整信息，请联系客服」一行）。
+        sections.add(section("signInMethods", "ums_member", "登录方式（第三方账号 id 脱敏）", false,
+                in("phone"),
                 with(Treatment.MASK_TAIL4, "wx_open_id", "union_id", "apple_id", "app_open_id")));
         sections.add(section("addresses", "ums_member_address", "收货地址", true,
                 in("id", "del_flag", "full_name", "area_code", "mobile_phone", "province", "detail_address",
@@ -181,7 +188,9 @@ public final class PersonalDataCopyCatalog {
                 out(Reason.STAFF, "create_by", "update_by"),
                 out(Reason.TECHNICAL, "update_time")));
         sections.add(section("messagesSent", "im_message", "我发出的私信（不含别人写的）", true,
-                in("id", "conversation_id", "msg_type", "content", "status", "create_time", "visible_at"),
+                in("id"),
+                with(Treatment.CONVERSATION_LABEL, "conversation_id"),
+                in("msg_type", "content", "status", "create_time", "visible_at"),
                 with(Treatment.JSON_PATHS, "extra_json"),
                 out(Reason.OWNER, "sender_id"),
                 out(Reason.OTHER_PERSON, "receiver_id"),
@@ -193,22 +202,28 @@ public final class PersonalDataCopyCatalog {
                 out(Reason.OWNER, "member_id"),
                 out(Reason.OTHER_PERSON, "reviewer_member_id"),
                 out(Reason.INTERNAL_RISK, "review_reason", "reviewed_at")));
-        // 关注关系：只给对方 id 与公开昵称（mapper 里联 ums_member.nickname），不带对方任何其他资料。
-        sections.add(section("following", "ums_member_follow", "我关注的人（id 与公开昵称）", true,
-                in("id", "follow_member_id", "create_time"),
+        // 关注关系：只给对方公开昵称（mapper 里联 ums_member.nickname）与日期；不给对方 id，行 id 只用来分页。
+        sections.add(section("following", "ums_member_follow", "我关注的人（公开昵称与日期）", true,
+                with(Treatment.CURSOR_ONLY, "id"),
+                in("create_time"),
                 out(Reason.OWNER, "member_id"),
+                out(Reason.OTHER_PERSON, "follow_member_id"),
                 out(Reason.STAFF, "create_by", "update_by"),
                 out(Reason.TECHNICAL, "update_time")));
-        sections.add(section("followers", "ums_member_follow", "关注我的人（id 与公开昵称）", true,
-                in("id", "member_id", "create_time"),
+        sections.add(section("followers", "ums_member_follow", "关注我的人（公开昵称与日期）", true,
+                with(Treatment.CURSOR_ONLY, "id"),
+                in("create_time"),
                 out(Reason.OWNER, "follow_member_id"),
+                out(Reason.OTHER_PERSON, "member_id"),
                 out(Reason.STAFF, "create_by", "update_by"),
                 out(Reason.TECHNICAL, "update_time")));
         sections.add(section("reportsMade", "community_report_case", "我提交的举报", true,
-                in("id", "target_type", "target_id", "reason_code", "reason_label_snapshot", "description",
-                        "evidence_asset_ids_json", "stage", "estimated_resolve_at", "decision_summary", "create_time",
-                        "update_time"),
+                in("id", "target_type", "reason_code", "reason_label_snapshot", "description",
+                        "evidence_asset_ids_json", "stage", "estimated_resolve_at", "create_time", "update_time"),
                 out(Reason.OWNER, "reporter_member_id"),
+                // 被举报的是谁:不给 id,也不给处理说明(处理人写的,可能写到被举报人)。
+                out(Reason.OTHER_PERSON, "target_id"),
+                out(Reason.STAFF, "decision_summary"),
                 out(Reason.INTERNAL_RISK, "anonymity_policy", "policy_version", "priority_snapshot",
                         "first_response_minutes_snapshot"),
                 out(Reason.HASH, "payload_hash"),
@@ -245,6 +260,116 @@ public final class PersonalDataCopyCatalog {
                 in("id", "ticket_no", "ticket_type", "contact", "order_no", "content", "status", "create_time",
                         "update_time", "source_ip"),
                 out(Reason.OWNER, "member_id")));
+        // ---- 2026-12-23 负责人决定加入的表(第一批:行走与轨迹;提现、余额与退款;其他订单与通行证) ----
+        sections.add(section("walks", "roam_session", "漫游行走记录(含本人轨迹)", true,
+                in("id", "started_at", "finished_at", "distance_m", "tiles_revealed", "pois_found", "xp_awarded",
+                        "status", "create_time", "location_cleared_at", "presence_visible", "track_json", "last_lat",
+                        "last_lng", "last_report_at", "finish_result_json"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.TECHNICAL, "recall_sent_at", "recall_attempts", "recall_last_attempt_at",
+                        "client_session_key")));
+        sections.add(section("tracks", "track_draft", "录制的轨迹", true,
+                in("id", "name", "polyline", "distance_m", "duration_s", "waypoint_json", "lit_blocks", "status",
+                        "created_at", "updated_at"),
+                with(Treatment.PATH_ONLY, "raw_oss_url"),
+                out(Reason.OWNER, "member_id")));
+        sections.add(section("timeCapsules", "member_time_capsule", "时光胶囊", true,
+                in("id", "body", "photo_key", "unlock_at_ms", "created_at_ms", "deleted"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.HASH, "payload_hash"),
+                out(Reason.TECHNICAL, "request_id")));
+        sections.add(section("withdrawals", "ums_member_withdrawal", "提现申请(银行卡)", true,
+                in("id", "del_flag", "withdrawal_amount", "service_fee", "received_amount", "status", "create_time",
+                        "audit_time", "handle_time"),
+                with(Treatment.WITHDRAWAL_PII, "realname", "bank_name", "mobilephone"),
+                with(Treatment.WITHDRAWAL_PII_MASKED, "bank_account"),
+                with(Treatment.MASK_TAIL4, "payout_reference"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.TECHNICAL, "realname_enc", "bank_name_enc", "bank_account_enc", "mobilephone_enc",
+                        "realname_mask", "bank_name_mask", "bank_account_mask", "mobilephone_mask",
+                        "pii_cipher_version", "pii_migrated_at", "request_id", "pending_member_key", "update_time"),
+                out(Reason.HASH, "request_fingerprint"),
+                out(Reason.STAFF, "remark", "create_by", "update_by", "audit_by", "handle_by")));
+        sections.add(section("wechatWithdrawals", "member_cash_withdraw", "提现到微信零钱", true,
+                in("id", "del_flag", "amount", "status", "fail_reason", "create_time", "submit_time", "finish_time",
+                        "audit_time"),
+                with(Treatment.MASK_TAIL4, "openid"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.TECHNICAL, "out_batch_no", "out_detail_no", "transfer_batch_id", "wechat_detail_id",
+                        "channel_error_code", "wechat_batch_status", "last_query_time", "balance_deduct_id",
+                        "balance_refund_id", "pending_member_key"),
+                out(Reason.INTERNAL_RISK, "trace_id", "frozen", "frozen_reason", "frozen_at"),
+                out(Reason.STAFF, "manual_operator", "manual_verifier", "manual_note", "audit_by", "frozen_by")));
+        sections.add(section("balance", "ums_member_balance_detail", "余额流水", true,
+                in("id", "del_flag", "current_balance", "after_balance", "change_balance", "change_reason",
+                        "event_type", "event_id", "change_type", "create_time"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.TECHNICAL, "coop_settlement_payout_id", "update_time"),
+                out(Reason.STAFF, "create_by", "update_by")));
+        sections.add(section("refunds", "refund_application", "退款申请", true,
+                in("id", "del_flag", "refund_no", "source_type", "source_id", "owner_type", "owner_id",
+                        "merchant_id", "paid_amount", "refund_amount", "status", "reason", "reject_reason",
+                        "reviewed_at", "payout_status", "payout_method", "payout_handled_at", "create_time",
+                        "update_time"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.STAFF, "reviewer_id", "payout_handler_id", "payout_reviewer2_id", "payout_reviewed2_at",
+                        "payout_remark", "payout_receipt_url", "created_by_user_id"),
+                out(Reason.INTERNAL_RISK, "platform_takeover_at"),
+                out(Reason.TECHNICAL, "adjustment_created", "idempotency_key", "payout_submission_state",
+                        "payout_lease_token", "payout_lease_owner", "payout_lease_expires_at",
+                        "fulfillment_sync_queue_at")));
+        sections.add(section("passOrders", "platform_pass_order", "平台通行证订单", true,
+                in("id", "order_no", "plan_id", "plan_code", "price_fen", "valid_days", "channel", "status",
+                        "paid_time", "refund_no", "refund_reason", "refund_requested_time", "refunded_time",
+                        "cancel_time", "create_time", "delivery_status", "coverage_snapshot", "refund_terms_ref",
+                        "refund_amount_fen", "refund_source", "review_status", "review_apply_reason",
+                        "review_decision", "review_time"),
+                with(Treatment.MASK_TAIL4, "transaction_id"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.HASH, "request_fingerprint", "payment_fact_hash", "refund_fact_hash"),
+                out(Reason.TECHNICAL, "request_id", "payment_fact_id", "refund_fact_id", "xpay_env",
+                        "xpay_product_id", "xpay_offer_id", "delivery_attempts", "delivery_next_time",
+                        "review_channel_receipt", "update_time"),
+                out(Reason.INTERNAL_RISK, "review_usage_facts"),
+                out(Reason.STAFF, "refund_requested_by", "review_handler")));
+        sections.add(section("passes", "platform_pass_membership", "平台通行证有效期", true,
+                in("id", "order_id", "valid_from", "valid_to", "status", "create_time"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.TECHNICAL, "update_time")));
+        sections.add(section("workshopOrders", "workshop_order", "创作工坊购买", true,
+                in("id", "order_no", "version_id", "amount_fen", "currency", "amount_milliunits", "provider", "state",
+                        "license_status", "paid_at", "refund_no", "refund_requested_at", "refunded_at", "revoked_at",
+                        "revoke_reason", "created_at"),
+                with(Treatment.MASK_TAIL4, "apple_transaction_id", "apple_original_transaction_id"),
+                out(Reason.OWNER, "buyer_id"),
+                out(Reason.SECRET, "app_account_token"),
+                out(Reason.HASH, "request_hash", "payment_fact_hash", "refund_fact_hash", "apple_fact_hash",
+                        "apple_revocation_hash", "version_review_hash"),
+                out(Reason.TECHNICAL, "request_id", "payment_fact_id", "refund_fact_id", "refund_dispatch",
+                        "apple_bundle_id", "apple_environment", "apple_product_id")));
+        sections.add(section("bundleOrders", "explore_bundle_order", "探索套餐", true,
+                in("id", "registration_id", "topic_id", "activity_id", "paid_amount", "valid_from", "valid_to",
+                        "create_time"),
+                out(Reason.OWNER, "holder_member_id"),
+                // 快照里有合同与分账规则(业务方的结算数据),不放;本人看得到的价格与有效期已在上面。
+                out(Reason.INTERNAL_RISK, "snapshot_json", "settlement_rule_version", "contract_version"),
+                out(Reason.TECHNICAL, "product_version", "quota_version", "policy_version", "idempotency_key"),
+                out(Reason.HASH, "request_fingerprint")));
+        sections.add(section("productOrders", "marketing_product_order", "营销商品订单", true,
+                in("id", "order_no", "product_id", "product_revision", "fulfillment_kind", "original_order_id",
+                        "pay_mode", "quantity", "unit_cash_price", "unit_points_price", "total_cash_amount",
+                        "total_points_amount", "currency", "product_snapshot_json", "status", "primary_registration_id",
+                        "primary_registration_no", "registration_ids_json", "fulfillment_state", "paid_at",
+                        "refunded_at", "revoked_reason", "create_time"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.OTHER_PERSON, "gift_recipient_member_id"),
+                out(Reason.HASH, "quote_sign", "request_fingerprint"),
+                out(Reason.TECHNICAL, "quote_expires_at", "payment_fact_type", "payment_fact_id", "request_id",
+                        "update_time")));
+        // 门票权益:表里没有 member_id,经 cms_registration.member_id = 本人联查。
+        sections.add(section("ticketEntitlements", "registration_entitlement", "门票里的章节权益", true,
+                in("id", "registration_id", "chapter_id", "topic_id", "status", "invalid_reason", "redeemed_at",
+                        "create_time", "update_time")));
         SECTIONS = Collections.unmodifiableList(sections);
     }
 
