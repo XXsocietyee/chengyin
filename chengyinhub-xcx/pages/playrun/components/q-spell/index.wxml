@@ -1,5 +1,6 @@
 <view wx:if="{{show}}" class="qs" style="{{box}}">
-  <view class="qs__b" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+  <view class="qs__b" style="{{up}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+    <input wx:if="{{typed}}" class="qs__i" style="{{box2}}" value="{{val}}" focus="{{keys}}" cursor="{{cursor}}" disabled="{{locked}}" adjust-position="{{false}}" confirm-type="done" bindinput="onType" bindfocus="onKeys" bindblur="onKeysOff" bindkeyboardheightchange="onKeysHigh" bindkeyboardcompositionstart="onPick" bindkeyboardcompositionend="onPicked" aria-label="答案" />
     <canvas wx:if="{{webgl}}" id="gl" class="qs__c" type="webgl" style="{{canvas}}" aria-hidden="true" />
     <canvas wx:else id="flat" class="qs__c" type="2d" style="{{canvas}}" aria-hidden="true" />
     <view wx:for="{{gaps}}" wx:key="k" class="qs__g" style="{{item.style}}" data-k="{{item.k}}" bindtap="onGap" aria-role="button" aria-label="{{item.label}}" aria-disabled="{{locked}}" />

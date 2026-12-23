@@ -15,6 +15,7 @@ const MAX = { type: 'hangman', inputMode: 'pool', title: LONG.title, slots: slot
 const { stubs } = require('../../../../tests/playrun/spell-2/stubs.js');
 const PORT = stubs({ type: 'hangman', inputMode: 'pool', title: KIT.prompt, slots: slotsOf('渡口', [0, 1]), pool: KIT.letterPool.chars }, '渡口');
 const BOARD2 = stubs(BOARD, '失物招领处');
+const V3 = require('../../../../tests/playrun/v-3/scenes.js'); // 键盘来字
 const RUN = { enabled: true, judge: null };
 
 /** 一张桌子：外壳那几件事（题面、判题、状态）在这里用最少的代码替一下 */
@@ -48,7 +49,15 @@ function table(env, kit, opt) {
       if (o.hang) return;
       clock.after(o.delay, () => {
         if (o.off) { fail += 1; phase = 'off'; say.textContent = '没交上'; push(); return; }
-        state = judge.check(state, contract.submit(data(), d.answer).payload, o.key);
+        const s = contract.submit(data(), d.answer);
+        if (s.via === 'kit') { // 打字题：整份交
+          const ok = s.detail.input.trim() === o.key;
+          kit = Object.assign({}, kit, { attempts: (kit.attempts || 0) + 1, passed: ok });
+          phase = ok ? 'right' : 'wrong';
+          push();
+          return;
+        }
+        state = judge.check(state, s.payload, o.key);
         phase = contract.receipt(kit, data(), state).all ? 'right' : 'wrong';
         push();
       });
@@ -69,6 +78,12 @@ function table(env, kit, opt) {
     /** 点下面的字块 */
     pick: (t) => { say.textContent = ''; play.tiles.tap(play.model.tiles.findIndex((b) => b.t === t && !b.v)); },
     back: (n) => play.tapGap(n),
+    rubTo(k) { // 从左往右只抹到一半
+      const v = play.model.vs[0], { B: b } = play.state();
+      play.board.down(b.x + v.x / 2, b.y + v.y / 2);
+      for (let j = 0; j <= 60; j += 1) play.board.move(b.x + (v.x + b.cw * k * j / 60) / 2, b.y + (v.y + b.ch * (j % 8 < 4 ? j % 4 : 4 - j % 4) / 4) / 2);
+      play.board.up();
+    },
     rub(n) { // 手指在第 n 个缺口上来回抹
       const v = play.model.vs[n], P = (j) => [B.x + (v.x + B.cw * (j % 2 ? 0.97 : 0.03)) / 2, B.y + (v.y + B.ch * (0.04 + 0.92 * j / 8)) / 2];
       play.board.down(...P(0));
@@ -111,6 +126,22 @@ module.exports = {
     stubBoard: { at: [2900], mount: script(BOARD2, { key: '失物招领处' }, []) },
     stubBoardWrong: { at: [6400], mount: script(BOARD2, { key: '失物招领处' }, answer('人', '领', 2.8)) },
     stubFlat: { at: [4400, 7000], mount: script(PORT, { flat: true }, GOOD) },
+    // 键盘来字：格子数定了的，和不知道几个字的
+    keyOpen: { at: [1900], mount: script(V3.ANY, {}, []) },
+    keyTyping: { at: [3100], mount: script(V3.ANY, {}, V3.typing('渡口', 2.2, true)) },
+    keyDone: { at: [3300], mount: script(V3.ANY, {}, V3.typing('渡口', 2.2)) },
+    keyHalf: { at: [4100], mount: script(V3.ANY, {}, V3.typing('渡口边上', 2.2).concat([[3.6, (t) => t.rubTo(0.55)]])) },
+    keyWrong: { at: [5600], mount: script(V3.ANY, {}, V3.typing('桥头', 2.2).concat([[3.4, (t) => t.rub(0)]])) },
+    keyRight: { at: [4600, 7600], mount: script(V3.ANY, {}, V3.typing('渡口', 2.2).concat([[3.4, (t) => t.rub(0)]])) },
+    keyLong: { at: [3400], mount: script(V3.ANY, {}, V3.paste(V3.LONG, 2.2).concat([[2.9, (t) => t.rub(0)]])) },
+    keyEn: { at: [3400], mount: script(V3.ANY, {}, V3.paste(V3.EN, 2.2).concat([[2.9, (t) => t.rub(0)]])) },
+    keyOff: { at: [5200], mount: script(V3.ANY, { off: true }, V3.typing('渡口', 2.2).concat([[3.4, (t) => t.rub(0)]])) },
+    slotOpen: { at: [1900], mount: script(V3.BOARD, { key: '失物招领处' }, []) },
+    slotTyping: { at: [2900], mount: script(V3.BOARD, { key: '失物招领处' }, V3.typing('物', 2.2, true)) },
+    slotWrong: { at: [5900], mount: script(V3.BOARD, { key: '失物招领处' }, V3.typing('主领', 2.2).concat([[3.4, (t) => t.rub(0)], [3.6, (t) => t.rub(1)]])) },
+    slotRight: { at: [7900], mount: script(V3.BOARD, { key: '失物招领处' }, V3.typing('物领', 2.2).concat([[3.4, (t) => t.rub(0)], [3.6, (t) => t.rub(1)]])) },
+    slotMax: { at: [3200], mount: script(V3.MAX, {}, V3.paste('班了还岸', 2.2)) },
+    keyFlat: { at: [3100, 7600], mount: script(V3.ANY, { flat: true }, V3.typing('渡口', 2.2).concat([[3.4, (t) => t.rub(0)]])) },
     flat: { at: [3000, 7000], mount: script(KIT, { flat: true }, GOOD) },
   },
 };

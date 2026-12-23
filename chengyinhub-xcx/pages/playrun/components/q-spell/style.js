@@ -29,4 +29,11 @@ function gap(B, v, D) {
   return `${place(Math.round(B.x + (v.x + B.cw / 2) / D - w / 2), Math.round(B.y + (v.y + B.ch / 2) / D - h / 2))}width:${w}px;height:${h}px;`;
 }
 
-module.exports = { place, tile, lift, tray, pad, gap };
+// 键盘来字：每处空一个按钮（点了出键盘），写满了整块匾再垫一个（点了算摸过）；真的输入框盖在匾上，透明
+function typed(B, D, m, long) {
+  const f = `${place(Math.round(B.x + B.px / D), Math.round(B.y + B.py / D))}width:${Math.round(B.pw / D)}px;height:${Math.round(B.ph / D)}px;`, all = m.full();
+  const one = (v, k) => (long ? `答案${m.char(v) ? `，${m.char(v)}` : ''}，点一下打字` : `第 ${k + 1} 个空${m.char(v) ? `，${m.char(v)}` : ''}，点一下打字`);
+  return { box2: f, gaps: (all ? [{ k: -1, style: f, label: '写好了，点一下匾' }] : []).concat(m.vs.map((v, k) => ({ k, style: gap(B, v, D), label: one(v, k) }))) };
+}
+
+module.exports = { place, tile, lift, tray, pad, gap, typed };

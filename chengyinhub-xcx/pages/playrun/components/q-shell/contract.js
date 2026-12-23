@@ -17,11 +17,13 @@ function toList(v) {
 }
 const str = (v) => (v == null ? '' : String(v));
 
+const poolOf = (k) => (k.letterPool && toList(k.letterPool.chars).length && k.letterPool.answerLength > 0 ? k.letterPool : null);
+
 /** 这个 kit 用哪种题；'' = 新题不接，照旧走现有组件 */
 function kindOf(kit, look) {
   const k = kit || {};
   if (k.type === 'qa') {
-    if (k.mode === 'type') return k.letterPool && toList(k.letterPool.chars).length && k.letterPool.answerLength > 0 ? 'spell' : '';
+    if (k.mode === 'type') return poolOf(k) || !(k.audioUrl || k.imageUrl || k.table) ? 'spell' : '';   // 没有候选字就用键盘
     if (k.mode !== 'pick' || k.multi || k.table || k.audioUrl || k.imageUrl) return '';
     const o = toList(k.options);
     if (o.length < 2) return '';
@@ -30,8 +32,8 @@ function kindOf(kit, look) {
     if (pics) return '';
     return DOT_LOOKS.indexOf(look) >= 0 ? 'choice-dot' : 'choice';
   }
-  if (k.type === 'hangman') return k.inputMode === 'pool' && toList(k.pool).length && toList(k.slots).length ? 'spell' : '';
-  if (k.type === 'sort') { const o = toList(k.items); return o.length > 1 && !o.some((x) => x && x.img) ? 'order' : ''; }
+  if (k.type === 'hangman') return (k.inputMode !== 'pool' || toList(k.pool).length) && toList(k.slots).some((s) => FIXED.indexOf(s.kind) < 0) ? 'spell' : '';
+  if (k.type === 'sort') { const o = toList(k.items); return o.length > 1 ? 'order' : ''; }
   if (k.type === 'match') return toList(k.left).length > 1 && toList(k.left).length <= toList(k.right).length ? 'match' : '';   // 右边可以多出几条
   if (k.type === 'classify') return toList(k.bins).length > 1 && toList(k.items).length ? 'sorting' : '';
   if (k.type === 'branch') return !k.ended && toList(k.options).length ? 'story' : '';   // 走到只剩一个选项的段也要接
@@ -52,7 +54,7 @@ function sideKit(run) {
     delete base.attempts;                      // 剧情没有对错，看走到哪一步
     return Object.assign(base, { ended: false, title: str(p.title), body: str(p.body), stepId: str(p.id), options: toList(p.options).map((o) => ({ id: o.id, t: o.label })) });
   }
-  if (type === 'qa') return Object.assign(base, { mode: str(c.mode).toLowerCase(), multi: !!c.multi, imageUrl: c.imageUrl, audioUrl: c.audioUrl, table: c.table, title: str(c.title), options: toList(c.options).map((o) => ({ id: o.id, t: o.label, img: o.img || '', alt: str(o.alt) })) });
+  if (type === 'qa') return Object.assign(base, { mode: str(c.mode).toLowerCase(), multi: !!c.multi, imageUrl: c.imageUrl, audioUrl: c.audioUrl, table: c.table, letterPool: c.letterPool, title: str(c.title), options: toList(c.options).map((o) => ({ id: o.id, t: o.label, img: o.img || '', alt: str(o.alt) })) });
   if (type === 'hangman') return Object.assign(base, { title: str(q.q || c.title), inputMode: c.inputMode, slots: toList(c.slots).map((x, i) => Object.assign({ i: x.i == null ? i : x.i, kind: x.kind, ch: x.ch }, x.stub ? { stub: x.stub } : {})), pool: toList(c.pool), solved: !!s.done, wrongFeedback: s.done ? '' : said });
   return Object.assign(base, { prompt: str(c.prompt), first: c.first || null, items: toList(c.items), left: toList(c.left), right: toList(c.right), bins: toList(c.bins) });
 }
@@ -81,14 +83,15 @@ function question(kit, look, extra) {
   const base = { kind, q: str(two ? k.title : k.prompt || k.title || e.stem), body: two ? str(k.prompt) : '', hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
   const done = base.step && (judged(e) || {}).done || {};
   if (kind === 'spell') {
-    const qa = k.type === 'qa';
+    const qa = k.type === 'qa', typed = qa ? (poolOf(k) ? '' : 'text') : k.inputMode === 'pool' ? '' : 'slots';   // 键盘来字：text 不知道几个字，slots 格子数定了
+    if (typed === 'text') return Object.assign(base, { step: false, from: k.type, typed, text: k.passed ? str(k.acceptedInput) : '', slots: [{ i: 0, kind: 'BLANK', ch: '' }], pool: [], done: { picks: {} } });
     const slots = qa ? Array.from({ length: k.letterPool.answerLength }, (_, i) => ({ i, kind: 'BLANK', ch: '' }))
       : toList(k.slots).map((s) => ({ i: s.i, kind: s.kind, ch: s.kind === 'BLANK' ? '' : str(s.ch), stub: s.stub || null }));
     const cells = slots.filter((s) => FIXED.indexOf(s.kind) < 0), text = Array.from(str(done.text)), picks = {};
     if (text.length === slots.length) cells.forEach((s) => { picks[s.i] = text[slots.indexOf(s)]; });
-    return Object.assign(base, { from: k.type, slots, pool: toList(qa ? k.letterPool.chars : k.pool).slice(), done: { picks } });
+    return Object.assign(base, Object.assign({ from: k.type, slots, pool: typed ? [] : toList(qa ? k.letterPool.chars : k.pool).slice(), done: { picks } }, typed ? { typed } : null));
   }
-  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(e, rows(k.items)) : null, first: k.first || null, done: { order: toList(done.order).slice() } });
+  if (kind === 'order') return Object.assign(base, { items: rows(k.items).map((x, i) => { const img = str((toList(k.items)[i] || {}).img); return img ? Object.assign(x, { img }) : x; }), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(e, rows(k.items)) : null, first: k.first || null, done: { order: toList(done.order).slice() } });
   if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
   if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats), rounds: done.rounds } });
   if (kind === 'story') return Object.assign(base, { q: str(k.title), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
@@ -143,6 +146,7 @@ function whole(d, a) {
       return o ? kit('choose', { index: a.index, optionId: o.id }) : null;
     }
     case 'spell': {
+      if (d.typed === 'text') return str(a.text).trim() ? kit('submit', { mode: 'type', input: str(a.text) }) : null;   // 前后空格原样交，和旧组件一样
       const picks = a.picks || {}, open = d.slots.filter((s) => FIXED.indexOf(s.kind) < 0), t = letters(d, picks);
       if (!open.length || !t) return null;
       if (d.from === 'qa') return kit('submit', { mode: 'type', input: t.join('') });

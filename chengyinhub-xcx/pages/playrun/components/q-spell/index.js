@@ -3,6 +3,7 @@ const { Clock } = require('../q-kit/clock.js');
 const { toList } = require('../q-shell/contract.js');
 const { pick, dead } = require('../q-kit/pick.js');
 const { Play } = require('./draw.js');
+const { letters } = require('./type.js');
 
 const norm = (d) => (d ? Object.assign({}, d, { slots: toList(d.slots), pool: toList(d.pool) }) : null);
 const spot = (e) => (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || { clientX: 0, clientY: 0 };
@@ -19,7 +20,7 @@ Component({
     receipt: { type: null, value: null },
     area: { type: null, value: null },
   },
-  data: { webgl: true, box: '', canvas: '', tray: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '' },
+  data: { webgl: true, box: '', canvas: '', tray: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '', typed: '', keys: false, val: '', cursor: 0, up: '', box2: '' },
   observers: {
     'show, look, pal, reduced, area, data': function () { this.open(); },
     'phase, receipt': function (phase, receipt) { if (this.play) this.play.apply(phase, receipt); },
@@ -30,7 +31,7 @@ Component({
   },
   pageLifetimes: {
     // 切出去：松手。画面停在原样，回来接着摸
-    hide() { this.onCancel(); this.onTileCancel(); },
+    hide() { this.onCancel(); this.onTileCancel(); if (this.data.keys) this.onKeysOff(); },
   },
   methods: {
     open() {
@@ -73,6 +74,7 @@ Component({
         return;
       }
       this.play = play;
+      this.setData({ typed: data.typed || '', val: play.model.text || '' });
       this.measure();
       const { B } = play.state();
       this.setData({ canvas: `left:${B.x}px;top:${B.y}px;width:${B.W}px;height:${B.H}px;` });
@@ -83,6 +85,8 @@ Component({
       this.key = '';
       if (this.play) this.play.free();
       this.play = null;
+      if (this.data.keys) this.setData({ keys: false, up: '' });
+      this.high = 0;
     },
     // 一帧里的几次改动合成一次 setData
     outlet() {
@@ -93,13 +97,46 @@ Component({
           patch = Object.assign({}, p);
           Promise.resolve().then(() => { const q = patch; patch = null; if (this.live) this.setData(q); });
         },
+        keys: (k) => this.openKeys(k),
         fire: (name, detail) => { if (this.live) this.triggerEvent(name, detail); },
       };
     },
     demo() { if (this.play) this.play.demo(); },
     skip() { if (this.play) this.play.skip(); },
 
-    pt(e) { const t = spot(e), o = this.at || { left: 0, top: 0 }; return [t.clientX - o.left, t.clientY - o.top]; },
+    pt(e) { const t = spot(e), o = this.at || { left: 0, top: 0 }; return [t.clientX - o.left, t.clientY - o.top + (this.high || 0)]; },
+    // ---------- 键盘 ----------
+    // 打字的时候不把字写回输入框、也不重画别的：安卓上会把键盘收掉（真机 1219）
+    openKeys(k) {
+      const { model } = this.play, t = model.text, at = model.typed === 'text' ? t.length : Array.from(t).slice(0, k).join('').length;
+      this.setData({ val: t, cursor: at, keys: true });
+    },
+    onKeys() { if (!this.play || this.play.model.typed === '') return; this.picking = false; if (!this.data.keys) this.setData({ keys: true }); this.play.keys(true); this.triggerEvent('busy', { on: true }); },
+    onType(e) { this.raw = String((e.detail || {}).value || ''); if (this.play && !this.picking) this.play.type(this.raw); },
+    // 输入法还在选字：先不往匾上落
+    onPick() { this.picking = true; },
+    onPicked(e) { this.picking = false; const v = (e.detail || {}).value; if (v != null) this.onType(e); else if (this.play && this.raw != null) this.play.type(this.raw); },
+    onKeysOff(e) {
+      const { play } = this, v = e && e.detail && e.detail.value;
+      this.picking = false; this.high = 0;
+      if (!play) { this.setData({ keys: false, up: '' }); return; }
+      if (v != null) this.raw = String(v);
+      if (this.raw != null && this.raw !== play.model.text) play.type(this.raw);
+      const was = play.model.text;
+      play.keys(false);
+      this.raw = null;
+      // 打多了的收走：先写回原样再写短的，不然值没变，输入框不认
+      this.setData({ keys: false, up: '', val: was }, () => { if (play.model.text !== was) this.setData({ val: play.model.text }); });
+      this.triggerEvent('busy', { on: false });
+    },
+    onKeysHigh(e) {
+      const h = Number((e.detail || {}).height) || 0, { play } = this;
+      if (!play) return;
+      const { B } = play.state(), D = B.RW / B.W, foot = B.y + (B.py + B.ph) / D + 14, free = this.data.area.h - h;
+      this.high = h ? Math.max(0, Math.round(foot - free)) : 0;
+      this.setData({ up: this.high ? `transform:translateY(-${this.high}px);` : '' });
+    },
+
     onDown(e) { if (!this.play) return; if (e.touches && e.touches.length > 1) { this.play.board.cancel(); return; } this.play.board.down(...this.pt(e)); },
     onMove(e) { if (this.play) this.play.board.move(...this.pt(e)); },
     onUp() { this.handled = Date.now(); if (this.play) this.play.board.up(); },

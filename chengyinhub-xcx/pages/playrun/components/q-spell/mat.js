@@ -30,6 +30,8 @@ function Mat(st, o) {
     me.co.forEach((c) => { if (c.px.some((p) => t((p % hw) * 2, (p / hw | 0) * 2))) Object.assign(c, { bad: false, die: -1, arr: null, t0: Math.max(0, now() - 9) }); });
     me.dirty = true;
   };
+  // 键盘打的字：半显，看得清，还没算摸过
+  me.damp = (t, k) => { each(t, (i) => { me.R[i] = Math.max(me.R[i], k); }); me.dirty = true; };
   // 断网没交上：那几条线路暗下来，再摸一遍就是再交一次
   me.dark = (t) => { me.co.forEach((c) => { if (t(c, hw)) Object.assign(c, { t0: -1, die: -1, spent: false }); }); me.dirty = true; };
   if (st.gl) return me;

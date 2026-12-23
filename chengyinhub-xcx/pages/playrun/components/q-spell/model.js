@@ -2,6 +2,7 @@
 // 选字的手和状态：哪一格是缺口、哪个字块放在哪一格、摆在屏幕哪里。纯函数，不画，不判对错。
 const FIXED = ['SEPARATOR', 'PREFILLED'];
 const RTL = /从右[往向]左/; // 老匾从右往左念，和原型同一个判断
+const { typing } = require('./type.js');
 const LATIN = /^[\x21-\x7e]+$/;
 
 // 字块盘：原型一行 4～6 个；窄屏把间隔收到 6，字块不小于 44
@@ -55,7 +56,7 @@ function Model(data) {
   const open = (d) => {
     me.q = d.q;
     me.slots = d.slots.map((s) => ({ i: s.i, kind: s.kind, ch: s.ch || '', stub: stubOf(s) }));
-    me.rtl = RTL.test(`${d.q || ''}${d.body || ''}`) && !d.pool.every((t) => LATIN.test(t)) && !me.slots.some((s) => LATIN.test(s.ch)); // 数字、字母没有倒着念的，题面里那句说的是别的
+    me.rtl = RTL.test(`${d.q || ''}${d.body || ''}`) && !(d.pool.length && d.pool.every((t) => LATIN.test(t))) && !me.slots.some((s) => LATIN.test(s.ch)); // 数字、字母没有倒着念的，题面里那句说的是别的
     // srv：服务器已揭开的字，能换；拿开自己放的就露出它
     me.vs = me.slots.filter((s) => FIXED.indexOf(s.kind) < 0).map((s, k) => ({ no: k + 1, i: s.i, slot: me.slots.indexOf(s), tile: null, srv: s.ch, stub: s.stub }));
     me.tiles = d.pool.map((t) => ({ t, v: null }));
@@ -101,6 +102,7 @@ function Model(data) {
   /** 只交自己放的；服务器揭开的那几格 contract.letters 会补上 */
   me.picks = () => { const p = {}; me.vs.forEach((v) => { if (v.tile) p[v.i] = v.tile.t; }); return p; };
   open(data);
+  if (data.typed) typing(me, data);
   return me;
 }
 

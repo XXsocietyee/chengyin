@@ -10,6 +10,7 @@ const { colors } = require('../q-kit/colors.js');
 const { Mat, glyph, stub, tube, blur } = require('./mat.js');
 const { Model, tray, board, FIXED } = require('./model.js');
 const S = require('./style.js');
+const K9 = require('./type.js'); // 键盘来字
 
 const D = 2;
 const FACE = 'CyMaShan,STKaiti,"Kaiti SC",KaiTi,serif';
@@ -19,29 +20,31 @@ const PAD = { survival: 7, cyber: 24, paper: 5, stardust: 8 };
 function Play(o) {
   const { clock, out, reduced } = o;
   const C = colors(o.look, o.pal), mat = C.mat, cy = mat === 'cyber';
-  const m0 = Model(o.keep ? Object.assign({}, o.data, { done: { picks: o.keep.picks } }) : o.data);
+  const m0 = Model(o.keep ? Object.assign({}, o.data, { done: { picks: o.keep.picks }, text: o.keep.text }) : o.data);
   const now = clock.now;
   // said 这一份已经交过或说过错；wait 在等回执，dim 等久了；won 开始收尾的时刻
   const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, off: false, dead: false, dim: false, gl: {} };
   const K = o.keep || null;
   // 原型的字块离底边 40，外壳给到 38
   const area = Object.assign({}, o.area, { bottom: o.area.bottom - 2 });
-  let seen = K ? K.seen : null, L, B, m, st, id;
+  const ty = m0.typed || '', long = ty === 'text'; // 字从键盘来；long 是不知道几个字的
+  let seen = K ? K.seen : null, L, B, m, st, id, T = null;
 
   // ---------- 摆匾 ----------
   const shape = (ch) => {
     if (G.gl[ch]) return G.gl[ch];
     return (G.gl[ch] = pipe(glyph(ch, B.cw, B.ch, cy ? 1.06 : 0, FACE)));
   };
-  const pipe = (k) => (cy ? tube(k, B.cw, B.ch, Math.max(Math.min(5, B.cw * 0.05), Math.min(8.5, B.cw * 0.03))) : k);
+  const pipe = (k) => (cy ? tube(k, B.cw, B.ch, thick(B.cw)) : k);
+  const thick = (w) => Math.max(Math.min(5, w * 0.05), Math.min(8.5, w * 0.03));
   // 灯牌上的缺口本身看不见，没有残笔就是一块空牌子：空位上弯一圈没亮的管子，放了字就没了
-  const ring = (v, x, y) => Math.max(0, 1 - Math.abs(oval(v, x, y) - 0.94) * 0.384 * Math.min(B.cw, B.ch) / Math.max(4, B.cw * 0.018));
+  const ring = (v, x, y) => long ? T.ring(v.x + x, v.y + y) : Math.max(0, 1 - Math.abs(oval(v, x, y) - 0.94) * 0.384 * Math.min(B.cw, B.ch) / Math.max(4, B.cw * 0.018));
   // 缺口外面露着的那几笔
   const rest = (v) => v.left || (v.left = pipe(stub(v.stub, B.cw, B.ch, cy ? 1.06 : 0, cy ? (x, y) => oval(v, x, y) < 1 : null)));
   const oval = (v, x, y) => { const dx = x / B.cw - 0.5 - v.o[0], dy = y / B.ch - 0.5 - v.o[1]; return Math.sqrt(dx * dx / 0.152 + dy * dy / 0.14); };
   // 缺口的边：一个毛边的椭圆，0 在边上，负数在里面
   // 残笔只画到椭圆的 0.94，毛边不能缩得比它还小，不然笔画和缺口之间露出一条白
-  const dist = (v, x, y) => { const e = oval(v, x - v.x, y - v.y), z = e + (fb(x * 1.1 + v.i * 97, y * 1.1) - 0.5) * 0.62; return v.stub ? Math.min(z, e / 0.95) : z; };
+  const dist = (v, x, y) => { if (long) return T.dist(x, y); const e = oval(v, x - v.x, y - v.y), z = e + (fb(x * 1.1 + v.i * 97, y * 1.1) - 0.5) * 0.62; return v.stub ? Math.min(z, e / 0.95) : z; };
   const inGap = (list) => (x, y) => { const q = y < B.RH && id[(y | 0) * B.RW + (x | 0)]; return !!q && (!list || list.indexOf(m0.vs[q - 1]) >= 0); };
   const tubeIn = (list) => (c, hw) => { const t = inGap(list); return c.px.some((p) => t((p % hw) * 2, (p / hw | 0) * 2)); };
   const near = (x, y) => { const t = inGap(m0.vs.filter((v) => !m0.char(v))); for (let a = -4; a < 5; a += 4) for (let c = -4; c < 5; c += 4) if (t(x + c, y + a)) return true; return false; };
@@ -67,19 +70,21 @@ function Play(o) {
   }
 
   function build() {
-    L = tray(m0.tiles.length, area);
-    B = board(m0.slots.map((s) => s.ch), area, L.y - 12, mat, D);
+    L = tray(ty ? 8 : m0.tiles.length, area);
+    B = ty ? K9.board((y1) => board(long ? ['', '', ''] : m0.slots.map((s) => s.ch), area, y1, mat, D), area, L.y - 12) : board(m0.slots.map((s) => s.ch), area, L.y - 12, mat, D);
     st = stage(o.canvas, { w: B.W, h: B.H, dpr: D, type: o.webgl ? 'webgl' : '2d', attrs: { preserveDrawingBuffer: true } });
     if (o.webgl && !st.gl) return false;
     id = new Uint8Array(B.RW * B.RH);
     m = Mat(st, { C, w: B.RW, h: B.RH, board: B.board, sheet: B.sheet, now, bad: (c, hw) => c.px.some((p) => near((p % hw) * 2, (p / hw | 0) * 2)) });
     lines();
+    if (long) T = K9.Text({ B, D, st, font: FACE, pipe: (a, w, h, z) => (cy && z > 60 ? tube(a, w, h, thick(z)) : a) });
     m0.slots.forEach((s, i) => {
       const k = i % B.co, cx = B.px + 18 * D + (m0.rtl ? B.co - 1 - k : k) * B.cw, cyy = B.py + 13 * D + (i / B.co | 0) * B.ch;
       if (FIXED.indexOf(s.kind) >= 0) { stamp(shape(s.ch), cx, cyy, 0); return; }
       const v = m0.vs.find((q) => q.slot === i);
       v.x = cx; v.y = cyy; v.o = v.stub ? v.stub.o : SHIFT[(i * 3) % 8].map((k, j) => k * (j ? 0.6 : 0.2)); // 偏向跟残笔一起来；老题没有，按格号挑，横着少偏，不然切到格子边是一刀直线
-      for (let y = 0; y < B.ch; y++) for (let X = 0; X < B.cw; X++) { const q = (cyy + y) * B.RW + cx + X, z = (dist(v, cx + X, cyy + y) - 1) * 0.384 * Math.min(B.cw, B.ch); m.v[q] = z; if (z < 0) id[q] = v.no; }
+      if (long) T.lay(v, m0.char(v), false);
+      hole(v);
     });
     m0.vs.forEach((v) => { v.off = !!K && K.bad.indexOf(v.i) >= 0; ink(v); });
     // 手指示范时从笔画最多的那一行抹过去
@@ -96,6 +101,9 @@ function Play(o) {
     m.I = reduced || K ? 1 : 0;
     return true;
   }
+  function hole(v) {
+    for (let y = 0; y < B.ch; y++) for (let X = 0; X < B.cw; X++) { const q = (v.y + y) * B.RW + v.x + X, z = (dist(v, v.x + X, v.y + y) - 1) * 0.384 * Math.min(B.cw, B.ch); m.v[q] = z; id[q] = z < 0 ? v.no : 0; }
+  }
   const cell = (list) => (x, y) => list.some((v) => x >= v.x && x < v.x + B.cw && y >= v.y && y < v.y + B.ch);
   // 缺口连同外面一圈，毛边，不露出方框
   const round = (list) => (x, y) => list.some((v) => cell([v])(x, y) && dist(v, x, y) < 1.6);
@@ -107,7 +115,9 @@ function Play(o) {
   // 有残笔：外面一直是残笔，里面是放的字，接不接得上自己看得出，和网页一样；全对以后（sure）换成整个字。
   // 没有残笔的老题：里外一起换字，判错的那格（off）里面那一块错开，一直留到换字
   function ink(v) {
-    const ch = m0.char(v), a = ch ? shape(ch) : null;
+    const ch = m0.char(v);
+    if (long) { inkLong(v, ch); return; }
+    const a = ch ? shape(ch) : null;
     if (v.stub && !v.sure) {
       const s = rest(v);
       for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x, q = y * B.cw + x; m.g[i] = id[i] !== v.no ? s[q] : a ? a[q] : 0; m.f[i] = a ? 1 : 0; }
@@ -115,6 +125,19 @@ function Play(o) {
     }
     if (a) stamp(a, v.x, v.y, v.off ? v.no : 0);
     for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x; if (!a) m.g[i] = cy ? ring(v, x, y) : 0; m.f[i] = a ? 1 : 0; }
+  }
+  function inkLong(v, ch) {
+    const a = ch ? T.ink(v, v.off) : null;
+    for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x; m.g[i] = a ? a[y * B.cw + x] : cy ? ring(v, x, y) : 0; m.f[i] = a && !(T.last(v.y + y) && T.bare(v.x + x, v.y + y)) ? 1 : 0; }
+  }
+  // 字变长了：空跟着重排。匾不动
+  function relay() {
+    const v = m0.vs[0];
+    m.wipe(inGap([v]));
+    for (let y = 0; y < B.ch; y++) { const i = (v.y + y) * B.RW + v.x; m.g.fill(0, i, i + B.cw); m.f.fill(0, i, i + B.cw); m.v.fill(99, i, i + B.cw); id.fill(0, i, i + B.cw); }
+    T.lay(v, m0.char(v), G.typing);
+    hole(v);
+    if (G.said && m0.full()) { ink(v); bloom(); m.sync(); m.soak(round([v])); clock.kick(loop); } else fill([v]); // 没改过字，还是摸过的样子
   }
   // 星尘：字周围一圈光晕
   function bloom() {
@@ -130,14 +153,15 @@ function Play(o) {
   function fill(vs) {
     vs.forEach((v) => { v.off = false; ink(v); });
     bloom();
-    m.wipe(inGap(vs));
+    dry(vs);
     m.sync();
     clock.kick(loop);
   }
+  function dry(vs) { m.wipe(inGap(vs)); if (ty) m.damp((long ? inGap : round)(vs.filter((v) => m0.char(v))), K9.DAMP[mat]); }
 
   // ---------- 手 ----------
   const free = () => !G.dead && !G.won && !G.wait && G.phase !== 'judging' && G.phase !== 'right';
-  const covered = (v) => m.cover(inGap([v]), 2) > 0.55;
+  const covered = (v) => m.cover(inGap([v]), 2) > (ty ? K9.RUBBED(mat) : 0.55);
   const ready = () => m0.full() && m0.vs.every(covered);
   const at = (x, y) => m0.vs.find((v) => x >= v.x && x < v.x + B.cw && y >= v.y && y < v.y + B.ch);
   const mine = (x, y) => [(x - B.x) * D, (y - B.y) * D]; // 组件里的 px → 图像素
@@ -181,12 +205,12 @@ function Play(o) {
     clock.kick(loop);
   }
   function judge(t) {
-    if (G.said || !free() || G.down || t - G.idle < 0.3 || !ready() || (cy && t - G.idle < 0.8)) return;
+    if (G.said || !free() || G.down || G.typing || t - G.idle < 0.3 || !ready() || (cy && t - G.idle < 0.8)) return;
     G.said = true;
     G.wait = t;
     G.dim = false;
     paint();
-    out.fire('answer', { answer: { picks: m0.picks() } });
+    out.fire('answer', { answer: ty ? m0.answer() : { picks: m0.picks() } });
   }
 
   let hand = null, tile = null;
@@ -195,7 +219,7 @@ function Play(o) {
       if (!free()) return;
       touched();
       const p = mine(x, y);
-      hand = { x: p[0], y: p[1], mv: 0 };
+      hand = { x: p[0], y: p[1], mv: 0, shut: G.typing || now() - G.shut < 0.4 }; // 键盘开着时点一下是收键盘，不是再打开
       G.down = true;
       if (mat === 'stardust') m.touch(p[0], p[1], 1);
       out.fire('busy', { on: true });
@@ -223,6 +247,7 @@ function Play(o) {
       if (h.mv >= 7) return;
       const v = at(h.x, h.y);
       if (v) m0.last = v;
+      if (ty && (v || !m0.full())) { if (!h.shut) ask(v || m0.blank()); return; } // 点字：接着打；点匾上别处：算摸过
       if (m0.full() && !ready()) scrub();
       else if (v && v.tile && id[(h.y | 0) * B.RW + (h.x | 0)] === v.no) take(v);
     },
@@ -278,10 +303,37 @@ function Play(o) {
   // 读屏点缺口：放满了就算摸过，摸过的再点拿回来，空的就选中它
   function tapGap(k) {
     const v = m0.vs[k];
+    if (ty && k < 0 && free()) { touched(); if (m0.full() && !ready()) scrub(); return; }
     if (!v || !free()) return;
     touched();
     m0.last = v;
+    if (ty) { ask(v); return; }
     if (m0.full() && !ready()) scrub(); else if (v.tile) take(v); else out.set({ said: `第 ${k + 1} 个空` });
+  }
+
+  // ---------- 键盘 ----------
+  const ask = (v) => { if (out.keys) out.keys(m0.vs.indexOf(v)); };
+  function type(text) {
+    if (!free()) return;
+    touched();
+    const n = m0.filled() + m0.text.length, ch = m0.type(text);
+    if (ch.length) { G.said = false; ch.forEach((v) => { v.off = false; }); if (long) G.lay = true; else fill(ch); }
+    if (m0.filled() + m0.text.length > n) out.fire('feel', { name: 'snap' });
+    clock.kick(loop);
+  }
+  // 键盘开、关。关了才算打完：输入法还没选定的字不会被当成答案
+  function keys(on) {
+    if (G.typing === on) return;
+    if (on) stopDemo();
+    G.typing = on;
+    G.idle = now();
+    if (long) G.lay = true;
+    if (on) { clock.kick(loop); return; }
+    G.shut = now();
+    m0.trim();
+    told(m0.full() ? '写好了' : '还没写完');
+    if (m0.full() && !ready()) G.demo = { t: now() + 0.35, kind: 'rub', v: m0.vs.find((v) => !covered(v)), p: null };
+    clock.kick(loop);
   }
 
   // ---------- 普通界面 ----------
@@ -294,6 +346,7 @@ function Play(o) {
       gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D), label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
       locked: wait || !!G.won,
     };
+    if (ty) Object.assign(p, S.typed(B, D, m0, long));
     const key = JSON.stringify(p);
     if (key !== shown) { shown = key; out.set(p); }
   }
@@ -302,7 +355,7 @@ function Play(o) {
 
   // ---------- 示范 ----------
   function demo() {
-    if (!free() || G.down || tile || (G.demo && !(G.demo.sweep && now() < G.demo.t))) return;
+    if (!free() || G.down || G.typing || tile || (G.demo && !(G.demo.sweep && now() < G.demo.t))) return;
     const kind = m0.full() ? 'rub' : 'put';
     if (kind === 'rub' && ready()) return;
     G.demo = { t: Math.max(now(), G.t + 0.75), kind, v: m0.vs.find((v) => !m0.char(v) || (kind === 'rub' && !covered(v))), k: m0.tiles.findIndex((b) => !b.v), p: null };
@@ -333,6 +386,12 @@ function Play(o) {
       if (k >= 1) stopDemo();
       return;
     }
+    if (ty) { // 手指走到空上，按一下
+      const k = clamp(u / 1.2), e = smooth(0, 0.5, k), x = d.v.x + B.cw / 2, y = d.v.y + B.ch / 2, press = Math.sin(clamp((k - 0.5) / 0.3) * Math.PI);
+      pad((x + (1 - e) * 70 * D) / D, (y + (1 - e) * 90 * D) / D + press * 5, k < 0.9);
+      if (k >= 1) stopDemo();
+      return;
+    }
     if (d.k < 0) { stopDemo(); return; }
     // 字块自己往缺口飞一趟，到边上淡掉，不落进去
     const q = L.at(d.k), dx = B.x + (d.v.x + B.cw / 2) / D - q.x - L.size / 2, dy = B.y + (d.v.y + B.ch / 2) / D - q.y - L.size / 2;
@@ -346,6 +405,7 @@ function Play(o) {
     if (G.dead) return false;
     let on = false;
     if (m.I < 1 && !G.wait) { m.I = reduced ? 1 : Math.max(m.I, smooth(0, 0.55, t - G.t)); m.dirty = true; on = true; }
+    if (G.lay) { G.lay = false; relay(); }
     if (G.demo) { runDemo(t); on = true; }
     // 在等：头 0.4 秒和网页一样不动，再久就整块轻轻浮着，回执来了落回去
     if (G.wait) {
@@ -399,7 +459,7 @@ function Play(o) {
     m.I = 1;
     G.off = true;
     // 字都还在，只是要交的那几格淡回去：再摸一遍就是再交一次
-    if (cy) m.dark(tubeAt(m0.vs)); else m.wipe(inGap());
+    if (cy) m.dark(tubeAt(m0.vs)); else dry(m0.vs);
     out.set({ said: '没交上，点一下匾再交' });
     paint();
     clock.kick(loop);
@@ -419,6 +479,8 @@ function Play(o) {
     board: board_,
     tiles,
     tapGap,
+    type,
+    keys,
     model: m0,
     state: () => ({ B, L, m, G }),
     /** 外壳给的 phase 和 receipt。seq 涨了演一次，fail 涨了是没交上 */
@@ -436,6 +498,7 @@ function Play(o) {
     /** 题面数据变了（提示拿走字、服务器揭开字）；换了题回 false，外面重开 */
     sync(data) {
       if (!m0.same(data)) return false;
+      if (long && data.text && data.text !== m0.text) { m0.type(data.text); G.said = true; G.lay = true; if (G.won || (seen && seen.all)) relay(); }
       const n = m0.tiles.length;
       stopDemo(); tiles.cancel();
       const ch = m0.sync(data);
@@ -445,7 +508,7 @@ function Play(o) {
       if (ch.length) out.fire('step', { n: m0.filled(), total: m0.vs.length });
       return true;
     },
-    snapshot: () => ({ picks: m0.picks(), wet: m0.vs.filter((v) => m0.char(v) && covered(v)).map((v) => v.i), said: G.said, bad: m0.vs.filter((v) => v.off).map((v) => v.i), off: G.off, wait: !!G.wait, seen, hurt: !!G.hurt }),
+    snapshot: () => ({ picks: m0.picks(), text: m0.text, wet: m0.vs.filter((v) => m0.char(v) && covered(v)).map((v) => v.i), said: G.said, bad: m0.vs.filter((v) => v.off).map((v) => v.i), off: G.off, wait: !!G.wait, seen, hurt: !!G.hurt }),
     /** 演完的样子 */
     skip() {
       if (G.ended || !(seen && seen.all)) return;
