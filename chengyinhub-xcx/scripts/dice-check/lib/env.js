@@ -4,8 +4,8 @@ const fs = require('fs'), path = require('path'), M = require('./mini')
 const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 const readTree = root => { const o = {}; const go = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'node_modules') go(p) } else if (/\.(js|json|wxml|wxss|wxs)$/.test(e.name)) o[path.relative(root, p).split(path.sep).join('/')] = fs.readFileSync(p, 'utf8') } }; if (fs.existsSync(root)) go(root); return o }
 
-function clock() {
-  let t = 1e6, id = 0; const q = new Map(), FR = 16
+function clock(t0) {
+  let t = t0 || 1e6, id = 0; const q = new Map(), FR = 16
   const add = (f, ms, rep, raf) => { const k = ++id; q.set(k, { f, at: raf ? (Math.floor(t / FR) + 1) * FR : t + Math.max(rep ? 1 : 0, +ms || 0), rep, k, raf }); return k }
   const c = { now: () => t, size: () => q.size, left: () => [...q.values()].map(e => (e.raf ? '逐帧' : e.rep ? '循环' : '延时')),
     setTimeout: (f, ms, ...a) => add(() => f(...a), ms), setInterval: (f, ms, ...a) => add(() => f(...a), ms, Math.max(1, +ms || 1)), clear: k => { q.delete(k) }, raf: f => add(() => f(t), 0, 0, 1),
@@ -35,7 +35,7 @@ function fake2d(cv, book) {
 }
 
 function phone(files, o = {}) {
-  const W = o.W || 390, H = o.H || 844, dpr = o.dpr || 3, ck = clock(), book = { draws: 0, arcs: [], canvases: [], wx: [], errors: [], vibrate: 0, now: ck.now, on: new Map(), motion: 0, big: null }
+  const W = o.W || 390, H = o.H || 844, dpr = o.dpr || 3, ck = clock(1e6 + (o.seed || 0) * 9973), book = { draws: 0, arcs: [], canvases: [], wx: [], errors: [], vibrate: 0, now: ck.now, on: new Map(), motion: 0, big: null }
   const canvas = (w, h, off) => { let cw = w, chh = h, g = {}; const cv = { off, get width() { return cw }, set width(v) { cw = v; size() }, get height() { return chh }, set height(v) { chh = v; size() }, requestAnimationFrame: ck.raf, cancelAnimationFrame: ck.clear, createImage: img, createImageData: (a, b) => ({ width: a, height: b, data: new Uint8ClampedArray(a * b * 4) }), getContext: k => /webgl/.test(k) ? (o.noGL ? null : g.gl || (g.gl = fakeGL(cv, book))) : g.d || (g.d = fake2d(cv, book)), toDataURL: () => 'data:,', addEventListener() {}, removeEventListener() {}, style: {} }, size = () => { if (!book.big || Math.max(cw, chh) > Math.max(book.big[0], book.big[1])) book.big = [cw, chh] }; book.canvases.push(cv); return cv }
   const img = () => { const i = { width: 480, height: 480, naturalWidth: 480, naturalHeight: 480, complete: false }; let src = ''; Object.defineProperty(i, 'src', { get: () => src, set: v => { src = v; if (v) ck.setTimeout(() => { i.complete = true; i.onload && i.onload({}) }, 5) } }); return i }
   const rect = (n, sel) => ({ id: '', dataset: {}, left: 0, top: 0, right: W, bottom: H, width: W, height: H, ...(o.rect ? o.rect(sel, W, H) : {}) })
