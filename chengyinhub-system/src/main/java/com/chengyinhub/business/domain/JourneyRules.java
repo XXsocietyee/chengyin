@@ -139,7 +139,10 @@ public class JourneyRules {
     private com.fasterxml.jackson.databind.node.ObjectNode diceRun;
 
     public com.fasterxml.jackson.databind.node.ObjectNode getDiceRun() { return diceRun; }
-    public void setDiceRun(com.fasterxml.jackson.databind.node.ObjectNode diceRun) { this.diceRun = diceRun; }
+    /** 关着的掷骰只留在作者那份文字里:运行和冻结用的规则当没有。 */
+    public void setDiceRun(com.fasterxml.jackson.databind.node.ObjectNode diceRun) {
+        this.diceRun = diceRun != null && diceRun.path("enabled").asBoolean(false) ? diceRun : null;
+    }
 
     public com.fasterxml.jackson.databind.node.ObjectNode getRpg() { return rpg; }
     public void setRpg(com.fasterxml.jackson.databind.node.ObjectNode rpg) { this.rpg = rpg; }
