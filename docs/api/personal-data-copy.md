@@ -266,11 +266,11 @@ follows, the public nickname) is given, never more.
 ### Personal data that is NOT in this first copy (needs a decision)
 
 These tables hold data about the member and are **not** read by the copy yet. Each must be either
-added (a new section in `PersonalDataCopyCatalog`) or confirmed by the lawyer as not required:
+added (a new section in `PersonalDataCopyCatalog`) or decided as not needed:
 
 | Table(s) | What it is | Proposed |
 |---|---|---|
-| `ums_member_identity` | real name and ID card number (encrypted), for publishers | ask lawyer; if required, include masked |
+| `ums_member_identity` | real name and ID card number (encrypted), for publishers | open decision |
 | `ums_member_withdrawal`, `member_cash_withdraw`, `ums_member_balance_detail` | withdrawals with bank details, balance history | add, with bank account masked |
 | `refund_application` | refunds | add |
 | `platform_pass_order`, `platform_pass_membership`, `workshop_order`, `coop_order`, `explore_bundle_order`, `marketing_product_order`, `oms_ticket`, `registration_entitlement` | other order and pass types | add |
@@ -282,7 +282,7 @@ added (a new section in `PersonalDataCopyCatalog`) or confirmed by the lawyer as
 | `im_conversation_member`, `play_team_member`, `celebration_board_member` | memberships in chats and teams | add ids only |
 | `merchant_crm_marketing_consent`, `minor_guardian_authorization`, `member_spoiler_preference` | other choices and consents | add |
 | `member_analytics_preference` | the person's usage-data choice | add after `master` is merged into this branch (the table comes with #469, which this branch does not have yet) |
-| `merchant_lead`, merchant and club owner tables | data of members who are also merchants or club hosts | ask lawyer |
+| `merchant_lead`, merchant and club owner tables | data of members who are also merchants or club hosts | open decision |
 
 ### Compared with account deletion
 
@@ -306,8 +306,7 @@ added (a new section in `PersonalDataCopyCatalog`) or confirmed by the lawyer as
 
 Tables in the copy that deletion does **not** touch today: `consent_record`, `ums_member_points_detail`,
 `roam_stamp`, `club_post`, `club_post_comment`, `ums_comment`, `im_message`, `club_member`,
-`ums_member_follow`, `community_report_case`, `roam_shop_visit`, `member_visited_poi`. Whether
-deletion must also clear them is a separate legal question.
+`ums_member_follow`, `community_report_case`, `roam_shop_visit`, `member_visited_poi`.
 
 ## Joined accounts (#468, not built on here)
 
