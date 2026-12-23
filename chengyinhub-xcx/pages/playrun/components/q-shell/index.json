@@ -1,7 +1,7 @@
 {
   "component": true,
   "usingComponents": {
-    "q-spell": "./ph/index",
+    "q-spell": "../q-spell/index",
     "q-order": "../q-order/index",
     "q-match": "./ph/index",
     "q-image": "./ph/index",

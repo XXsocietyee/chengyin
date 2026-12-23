@@ -8,7 +8,7 @@ const path = require('node:path');
 const DIR = path.resolve(__dirname, '../../../pages/playrun/components/q-spell');
 
 const { fakeCanvas } = require('./fake-canvas.js');
-global.wx = { createOffscreenCanvas: (o) => fakeCanvas(o.width, o.height) };
+global.wx = { createOffscreenCanvas: (o) => fakeCanvas(o.width, o.height), canvasToTempFilePath: (o) => o.success({ tempFilePath: 'tmp://a.png' }) };
 
 const contract = require('../../../pages/playrun/components/q-shell/contract.js');
 const judge = require('../m5/fake-judge.js');
@@ -25,7 +25,7 @@ function open(kit, opt) {
   const o = Object.assign({ look: 'survival', extra: RUN }, opt);
   const data = contract.question(kit, o.look, o.extra), log = [], ui = {}, clock = Clock();
   const play = Play({ canvas: fakeCanvas(10, 10), webgl: false, data, area: AREA, look: o.look, pal: 'default', reduced: !!o.reduced, clock,
-    out: { set: (p) => Object.assign(ui, p), fire: (n, d) => log.push([n, d]), snap: () => 'tmp://a.png' } });
+    out: { set: (p) => Object.assign(ui, p), fire: (n, d) => log.push([n, d]) } });
   play.apply('play', contract.receipt(kit, data, o.extra));
   const all = (n) => log.filter((e) => e[0] === n).map((e) => e[1]);
   const { B } = play.state();

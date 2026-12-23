@@ -50,7 +50,6 @@ function table(env, kit, opt) {
         push();
       });
     },
-    snap: () => '',
   };
   const push = () => play.apply(phase, contract.receipt(kit, data(), Object.assign({ fail }, state)));
   const cv = env.canvas(10, 10, 0, 0);

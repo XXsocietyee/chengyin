@@ -2,9 +2,10 @@
 // 选字的画面和一举一动，照原型 kinds/spell/kind.js。不碰 wx：真机的 index.js 和截图的 demo.js 都用它。
 // Play({ canvas, webgl, data, area, look, pal, reduced, clock, out })
 //   keep 上一回的 snapshot()：转屏、版面变了重开时接着来
-//   out.set(patch) 普通界面要变的几项（字块、手指、拖着的字、缺口按钮）；out.fire(name, detail) 发事件；out.snap(rect) 取成品图
+//   out.set(patch) 普通界面要变的几项（字块、手指、拖着的字、缺口按钮）；out.fire(name, detail) 发事件
 const { mix, clamp, smooth, fb } = require('../q-kit/u.js');
 const { stage } = require('../q-kit/stage.js');
+const { shot } = require('../q-kit/shot.js');
 const { colors } = require('../q-kit/colors.js');
 const { Mat, glyph, tube, blur } = require('./mat.js');
 const { Model, tray, board, FIXED } = require('./model.js');
@@ -400,7 +401,7 @@ function Play(o) {
     const s = mat === 'survival' || cy ? B.board : B.sheet, p = PAD[mat] * D;
     const x = Math.max(0, s[0] - p), y = Math.max(0, s[1] - p), w = Math.min(B.RW, s[0] + s[2] + p) - x, h = Math.min(B.RH, s[1] + s[3] + p) - y;
     const at2 = { x: B.x + x / D, y: B.y + y / D, w: w / D, h: h / D }, seq = seen ? seen.seq : 0;
-    Promise.resolve(out.snap ? out.snap({ x, y, w, h, D }) : '').catch(() => '').then((image) => { if (!G.dead) out.fire('settle', { seq, image: image || '', at: at2 }); });
+    shot(st, { x: x / D, y: y / D, w: w / D, h: h / D }).then((image) => { if (!G.dead) out.fire('settle', { seq, image: image || '', at: at2 }); });
   }
 
   const me = {

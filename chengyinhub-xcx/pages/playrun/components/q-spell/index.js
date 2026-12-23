@@ -74,7 +74,6 @@ Component({
       }
       this.play = play;
       this.measure();
-      this.canvas = canvas;
       const { B } = play.state();
       this.setData({ canvas: `left:${B.x}px;top:${B.y}px;width:${B.W}px;height:${B.H}px;` });
       play.apply(this.data.phase, this.data.receipt);
@@ -84,7 +83,6 @@ Component({
       this.key = '';
       if (this.play) this.play.free();
       this.play = null;
-      this.canvas = null;
     },
     // 一帧里的几次改动合成一次 setData
     outlet() {
@@ -96,9 +94,6 @@ Component({
           Promise.resolve().then(() => { const q = patch; patch = null; if (this.live) this.setData(q); });
         },
         fire: (name, detail) => { if (this.live) this.triggerEvent(name, detail); },
-        snap: (r) => new Promise((resolve) => {
-          wx.canvasToTempFilePath({ canvas: this.canvas, x: r.x / r.D, y: r.y / r.D, width: r.w / r.D, height: r.h / r.D, destWidth: r.w, destHeight: r.h, fileType: 'png', success: (q) => resolve(q.tempFilePath), fail: () => resolve('') }, this);
-        }),
       };
     },
     demo() { if (this.play) this.play.demo(); },
