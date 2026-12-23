@@ -51,6 +51,9 @@ function Side(name, page, clip) {
     const N = Math.round(ms / 33); for (let i = 1; i <= N; i++) { await S.move(at(i / N)); await S.go(33); if (m.length && i / N >= m[0][0]) await S.shot(m.shift()[1]); } };
   S.rub = (c) => { const P = []; for (let j = 0; j <= 6; j++) P.push([c.x + c.w * (j % 2 ? 0.97 : 0.03), c.y + c.h * (0.04 + 0.92 * j / 6)]); return P; };
   S.carry = async (t, c, marks) => { const a = await S.tile(t), b = [c.x + c.w / 2, c.y + c.h / 2 + 26]; if (marks && isP) { await page.mouse.move(...a); await page.mouse.down(); await S.go(132); await S.shot('2按下'); await page.mouse.move(5, 5); await page.mouse.up(); } await S.down(a); await S.go(132); if (marks && !isP) await S.shot('2按下'); await S.path([a, [(a[0] + b[0]) / 2 + 14, (a[1] + b[1]) / 2], b], 500, marks || []); await S.up(b); };
+  // 成品图落在故事里哪儿：网页量好，小程序拿去用（真机由故事页给）
+  const at = path.join(dir, 'home.json');
+  S.home = async (before) => { if (isP && !before) fs.writeFileSync(at, JSON.stringify(await ev(() => { const o = document.querySelector('#ph').getBoundingClientRect(), b = document.querySelector('.jnim').getBoundingClientRect(); return { x: b.left - o.left, y: b.top - o.top, w: b.width }; }))); else if (!isP && before && fs.existsSync(at)) await ev((h) => { SHOT.live.opt.home2 = h; }, JSON.parse(fs.readFileSync(at, 'utf8'))); };
   S.log = () => ev(LOG, isP);
   return S;
 }
@@ -68,7 +71,7 @@ async function walk(S, need, badCh) {
   const L = c.length - 1; await S.down([c[L].x + c[L].w * 0.5, c[L].y + c[L].h * 0.5]); await S.go(66); await S.up([c[L].x + c[L].w * 0.5, c[L].y + c[L].h * 0.5]); await S.go(300); await S.shot('4拿回');
   await S.carry(need[L], c[L]); await S.go(400); const P = S.rub(c[L]); await S.down(P[0]); await S.path(P, 1100); await S.up(P[6]);
   await S.until('won'); await S.go(200); await S.shot('5对a'); await S.go(900); await S.shot('5对b'); await S.until('read'); await S.go(264); await S.shot('5对c'); await S.go(700); await S.shot('5对d'); await S.go(2200); S.out.读 = await S.log(); await S.shot('5对e');
-  await S.page.evaluate(() => document.querySelector('.jn-go,.qs__go').click()); await S.page.waitForTimeout(150); await S.go(231); await S.shot('6收a'); await S.go(400); await S.shot('6收b');
+  await S.home(1); await S.page.evaluate(() => document.querySelector('.jn-go,.qs__go').click()); await S.page.waitForTimeout(150); await S.go(231); await S.shot('6收a'); await S.home(); await S.go(400); await S.shot('6收b');
 }
 
 async function main() {

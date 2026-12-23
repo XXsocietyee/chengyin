@@ -7,11 +7,14 @@ const fs = require('node:fs'), path = require('node:path');
 const { chromium } = require('playwright');
 const G = { 1: '1开场', 2: '2按下', 3: '3拖动', 4: '4答错', 5: '5答对', 6: '6收场' }, A = process.argv.slice(2);
 const b64 = (f) => (fs.existsSync(f) ? `<img src="data:image/png;base64,${fs.readFileSync(f).toString('base64')}">` : '<i>没有</i>');
-async function put(b, file, pairs) {
+async function put(b, file, pairs, cut) {
   const p = await b.newPage({ viewport: { width: pairs.length * 796 + 6, height: 878 } });
   await p.setContent(`<style>body{margin:0;background:#777;font:16px/28px sans-serif;color:#fff}main{display:flex;gap:10px;padding:0 6px 6px}img,i{display:inline-block;width:390px;height:844px;margin-right:3px}div{white-space:nowrap;font-size:16px}</style><main>${pairs.map((x) => `<div>${x.tag}　左网页　右小程序<br>${x.files.map(b64).join('')}</div>`).join('')}</main>`);
   let q = 90, n; do { await p.screenshot({ path: file, type: 'jpeg', quality: q, fullPage: true }); n = fs.statSync(file).size; q -= 7; } while (n > 300 * 1024 && q > 20);
-  await p.close(); console.log(file, `${Math.round(n / 1024)} KB Q${q + 7}`);
+  await p.close();
+  // 压得太糊就拆成两张
+  if (q + 7 < 70 && pairs.length > 2 && !cut) { fs.unlinkSync(file); const h = Math.ceil(pairs.length / 2); await put(b, file.replace('.jpg', '-1.jpg'), pairs.slice(0, h), 1); await put(b, file.replace('.jpg', '-2.jpg'), pairs.slice(h), 1); return; }
+  console.log(file, `${Math.round(n / 1024)} KB Q${q + 7}`);
 }
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });

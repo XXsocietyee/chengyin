@@ -73,13 +73,13 @@ function Play(o) {
       const k = i % B.co, cx = B.px + 18 * D + (m0.rtl ? B.co - 1 - k : k) * B.cw, cyy = B.py + 13 * D + (i / B.co | 0) * B.ch;
       if (FIXED.indexOf(s.kind) >= 0) { stamp(shape(s.ch), cx, cyy, 0); return; }
       const v = m0.vs.find((q) => q.slot === i);
-      v.x = cx; v.y = cyy; v.o = SHIFT[(i * 3) % 8]; // 原型按答案的笔画挑偏向；这里没有答案，按格号挑
+      v.x = cx; v.y = cyy; v.o = SHIFT[(i * 3) % 8].map((k, j) => k * (j ? 0.6 : 0.2)); // 原型按答案的笔画挑偏向；这里没有答案，按格号挑，横着少偏，不然切到格子边是一刀直线
       for (let y = 0; y < B.ch; y++) for (let X = 0; X < B.cw; X++) { const q = (cyy + y) * B.RW + cx + X, z = (dist(v, cx + X, cyy + y) - 1) * 0.384 * Math.min(B.cw, B.ch); m.v[q] = z; if (z < 0) id[q] = v.no; }
     });
     m0.vs.forEach((v) => { v.off = !!K && K.bad.indexOf(v.i) >= 0; if (m0.char(v)) ink(v); });
     // 手指示范时从笔画最多的那一行抹过去
-    let top = -1;
-    B.dy = B.py + Math.round(B.ph * 0.42);
+    let top = 0;
+    B.dy = B.py + Math.round(B.ph * 0.36);
     for (let y = B.py + 24 * D; y < B.py + B.ph - 24 * D; y += 6) { let su = 0; for (let k = -16; k <= 16; k += 8) for (let X = B.px + (B.pw * 0.2 | 0); X < B.px + B.pw * 0.84; X += 3) su += m.g[(y + k) * B.RW + X]; if (su > top) { top = su; B.dy = y; } }
     bloom();
     m.sync();
@@ -96,7 +96,7 @@ function Play(o) {
   const round = (list) => (x, y) => list.some((v) => cell([v])(x, y) && dist(v, x, y) < 1.6);
   const tubeAt = (list) => { const t = cell(list); return (c, hw) => t((c.px[0] % hw) * 2, (c.px[0] / hw | 0) * 2); };
   function stamp(a, x0, y0, no) {
-    const dx = Math.round(B.cw * 0.1), dy = Math.round(B.ch * -0.08);
+    const dx = Math.round(B.cw * 0.16), dy = Math.round(B.ch * -0.14);
     for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (y0 + y) * B.RW + x0 + x, on = no && id[i] === no, X = on ? x - dx : x, Y = on ? y - dy : y; m.g[i] = X >= 0 && X < B.cw && Y >= 0 && Y < B.ch ? a[Y * B.cw + X] : 0; }
   }
   // 缺口里外一起换字。判错的那格（off）里面那一块错开，笔画接不上，像网页那样一直留到换字

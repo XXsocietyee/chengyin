@@ -15,7 +15,8 @@ function tile(C, m, s) {
   }[C.mat];
   return base + face;
 }
-const lift = (mat) => (mat === 'survival' ? 'box-shadow:0 10px 22px rgba(0,0,0,.3);' : ''); /* ds-ok */
+// 拿在手里的字：跟着手慢半拍；只有末世有影子，另三种的影子在网页里也被自己的样子盖掉
+const lift = (mat) => `transition:transform .12s;${mat === 'survival' ? 'box-shadow:0 10px 22px rgba(0,0,0,.3);' : ''}`; /* ds-ok */
 const tray = (L, how) => `${place(L.x, L.y)}width:${L.w}px;height:${L.h}px;${how === 'won' ? 'opacity:0;transform:translateY(40px);' : how === 'wait' ? 'opacity:.35;transform:translateY(8px);' : 'opacity:1;transform:translateY(0);'}`;
 function pad(mat, C, x, y, on) {
   const z = mat === 'cyber' ? 30 : 56;
