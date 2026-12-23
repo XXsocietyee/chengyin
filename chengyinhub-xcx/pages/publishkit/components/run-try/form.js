@@ -1,6 +1,7 @@
 'use strict';
 // 支线的题:填的几栏 ⇄ 现有玩法的配置段(合同 contract/dice-run 第 6 节的 {kind, kit, config})。纯函数,不碰 wx。
 // config 就是 advancedConfigJson 里同名那一段,字段、条数、字数照后端 AdvancedGameConfigValidator / HangmanGameplay,一个字段都不新造。
+// 三栏放在 config 外面(合同第 6 节):q 选字的题目,ok / no 选字、排序、连线、分类的回话;选择和选图的回话写在选项的 fb。
 // 不认识的字段(排序的 word、作者以前配的 effects……)原样留着。
 const KINDS = [
   { kind: 'story', kit: 'branch', name: '剧情选择' },
@@ -18,8 +19,10 @@ const LISTS = {
   items: { min: 2, max: 8, len: 40, id: 'item_', name: '第几件' },
   left: { min: 2, max: 6, len: 40, id: 'left_', name: '左边' },
   right: { min: 2, max: 6, len: 40, id: 'right_', name: '右边' },
+  extra: { min: 0, max: 5, len: 40, id: 'extra_', name: '多出来的' },
   bins: { min: 2, max: 4, len: 40, id: 'bin_', name: '类' },
 };
+const RIGHT_MAX = 7, Q_MAX = 60, OK_MAX = 300, NO_MAX = 60; // 右边连同多出来的最多 7 条
 const CLASSIFY_ITEMS = 10, STEPS_MAX = 50, STEP_OPTIONS = 12;
 
 const str = v => (v == null ? '' : String(v));
@@ -77,6 +80,8 @@ function thin(config) {
   return n > 0 && arr(config.pool).length < n * 2 ? n * 2 : 0;
 }
 
+const SAID = ['spell', 'order', 'match', 'sorting'];
+
 /* ---------- 新开一道题:照原型 panel.js 的 DEF ---------- */
 const rows = (list, prefix) => list.map((label, i) => ({ id: prefix + (i + 1), label }));
 function create(kind, pics) {
@@ -92,13 +97,18 @@ function create(kind, pics) {
     { id: 'step_2', body: '拐过两个弯，它坐在一扇门前。', terminal: true, options: [] },
     { id: 'step_3', body: '它跑回来，嘴里多了一片叶子。', terminal: true, options: [] },
   ] });
-  return tidy({ kind, kit: row.kit, config: c });
+  const q = { kind, kit: row.kit, config: c };
+  if (kind === 'spell') q.q = '少了哪两个字？';
+  if (SAID.indexOf(kind) >= 0) q.no = '再想想。';
+  return tidy(q);
 }
 const picName = (p, i) => trim(p && (p.alt || p.name)).slice(0, LISTS.options.len) || '第 ' + (i + 1) + ' 张';
 
 /** 算得出来的那几个字段从录入的顺序重算:排序答案、连线答案、分类多余的答案、分支的终点。 */
 function tidy(q) {
   const c = q.config;
+  ['q', 'ok', 'no'].forEach(k => { if (!trim(q[k])) delete q[k]; });
+  if (c.extra && !c.extra.length) delete c.extra;
   if (q.kind === 'order') c.answerOrder = c.items.map(x => x.id);
   if (q.kind === 'match') c.pairs = c.left.map((x, i) => [x.id, (c.right[i] || {}).id || '']);
   if (q.kind === 'sorting') { const a = {}; c.items.forEach(x => { const b = (c.answer || {})[x.id]; if (c.bins.some(y => y.id === b)) a[x.id] = b; }); c.answer = a; }
@@ -128,10 +138,11 @@ function read(value) {
 }
 
 /* ---------- 改 ---------- */
-/** 一栏文字。key:title | answer | pool | fb.ok | fb.no | body.<第几段> | <列>.<第几条> | opt.<第几段>.<第几条> */
+/** 一栏文字。key:title | q | ok | no | answer | pool | fb.ok | fb.no | body.<第几段> | <列>.<第几条> | opt.<第几段>.<第几条> */
 function setText(q, key, value) {
   const c = q.config, [k, i, j] = key.split('.'), v = str(value);
-  if (k === 'title') c[q.kit === 'qa' ? 'title' : 'prompt'] = v;
+  if (k === 'q' || k === 'ok' || k === 'no') q[k] = v;
+  else if (k === 'title') c[q.kit === 'qa' ? 'title' : 'prompt'] = v;
   else if (k === 'answer') {
     if (trim(v) !== c.answer) { delete c.format; delete c.aliases; } // 预先写好的格子和别的写法都跟着旧答案,换了答案就不成立
     c.answer = trim(v);
@@ -143,7 +154,11 @@ function setText(q, key, value) {
   else if (LISTS[k] && c[k] && c[k][i]) { c[k][i].label = v; if (q.kind === 'image') c[k][i].alt = v; }
   return tidy(q);
 }
-const listMax = (q, k) => (q.kind === 'sorting' && k === 'items' ? CLASSIFY_ITEMS : LISTS[k].max);
+const listMax = (q, k) => {
+  if (q.kind === 'sorting' && k === 'items') return CLASSIFY_ITEMS;
+  if (k === 'extra') return RIGHT_MAX - q.config.right.length;
+  return k === 'left' || k === 'right' ? Math.min(LISTS[k].max, RIGHT_MAX - arr(q.config.extra).length) : LISTS[k].max;
+};
 const replies = c => ({ ok: str((c.options.find(o => o.correct) || {}).fb), no: str((c.options.find(o => !o.correct) || {}).fb) });
 
 function add(q, k, i) {
@@ -151,8 +166,9 @@ function add(q, k, i) {
   if (k === 'step') { if (c.steps.length < STEPS_MAX) c.steps.push({ id: freshId(c.steps, 'step_'), body: '', terminal: true, options: [] }); }
   else if (k === 'opt') { const s = c.steps[i]; if (s && s.options.length < STEP_OPTIONS) s.options.push({ id: freshId(s.options, 'opt_'), label: '', nextStepId: '' }); }
   else (k === 'left' ? ['left', 'right'] : [k]).forEach(x => {
+    c[x] = arr(c[x]);
     if (c[x].length >= listMax(q, x)) return;
-    const row = { id: freshId(c[x], LISTS[x].id), label: '' };
+    const row = { id: freshId(c[x].concat(x === 'right' ? arr(c.extra) : x === 'extra' ? c.right : []), LISTS[x].id), label: '' };
     if (x === 'options') Object.assign(row, { fb: replies(c).no, correct: false });
     c[x].push(row);
   });
@@ -213,6 +229,7 @@ function check(q) {
   const e = {}, c = q.config, put = (k, msg, blank) => { if (!e[k]) e[k] = { msg, blank: !!blank }; };
   const text = (k, v, max, what) => { if (!trim(v)) put(k, what, true); else if (str(v).length > max) put(k, '最多 ' + max + ' 字'); };
   const list = k => { const L = LISTS[k]; c[k].forEach((x, i) => text(k + '.' + i, x.label, L.len, '还没填')); if (c[k].length < L.min) put(k, '至少 ' + L.min + ' 个'); if (c[k].length > listMax(q, k)) put(k, '最多 ' + listMax(q, k) + ' 个'); };
+  [['q', Q_MAX], ['ok', OK_MAX], ['no', NO_MAX]].forEach(([k, max]) => { if (str(q[k]).length > max) put(k, '最多 ' + max + ' 字'); });
   if (q.kit === 'qa') {
     text('title', c.title, 120, '写上题目');
     list('options');
@@ -237,7 +254,7 @@ function check(q) {
     if (!e['step.0'] && !Object.keys(e).some(k => k.indexOf('to.') === 0) && !ends(c)) put('step.0', '绕不出来，留一段没有选项的收尾');
   } else {
     text('title', c.prompt, 200, '写上题目');
-    (q.kind === 'match' ? ['left', 'right'] : q.kind === 'sorting' ? ['bins', 'items'] : ['items']).forEach(list);
+    (q.kind === 'match' ? ['left', 'right'].concat(c.extra ? 'extra' : []) : q.kind === 'sorting' ? ['bins', 'items'] : ['items']).forEach(list);
     if (q.kind === 'sorting') c.items.forEach((x, i) => { if (!c.answer[x.id]) put('bin.' + i, '选一类', true); });
   }
   return e;
@@ -259,10 +276,11 @@ function view(q, opt) {
   const row = (k, i, x) => ({ id: k + x.id, a: field(k + '.' + i, LISTS[k].name + ' ' + (i + 1), x.label, LISTS[k].len), k, i, j: 0, del: c[k].length > LISTS[k].min });
   const group = (key, header, list, more) => Object.assign({ key, header, rows: list, body: null, add: '', addKey: key, i: 0, del: false, err: see(key) }, more);
   const chips = (key, list, now) => ({ key, text: (list.find(x => x.id === now) || {}).text || '未选', open: o.fold === key, chips: list.map(x => ({ id: x.id, text: x.text, on: x.id === now })), err: see(key) });
-  const can = (k, label) => (c[k].length < listMax(q, k) ? label : '');
+  const can = (k, label) => (arr(c[k]).length < listMax(q, k) ? label : '');
   out.issues = Object.keys(err).length;
   if (q.kit === 'qa') out.title = field('title', '题目', c.title, 120);
-  else if (q.kind !== 'spell' && q.kind !== 'story') out.title = field('title', '题目', c.prompt, 200);
+  else if (q.kind === 'spell') out.title = field('q', '题目', q.q, Q_MAX);
+  else if (q.kind !== 'story') out.title = field('title', '题目', c.prompt, 200);
   if (q.kind === 'choice') out.groups.push(group('options', '选项', c.options.map((x, i) => Object.assign(row('options', i, x), { mark: true, on: !!x.correct })), { add: can('options', '加一个选项') }));
   if (q.kind === 'image') {
     const have = c.options.map(x => x.img), all = arr(o.pics).map(p => p.url).filter((u, i, l) => u && l.indexOf(u) === i);
@@ -277,6 +295,8 @@ function view(q, opt) {
   }
   if (q.kind === 'order') out.groups.push(group('items', '按正确的先后', c.items.map((x, i) => Object.assign(row('items', i, x), { n: i + 1, up: i > 0 })), { add: can('items', '加一件') }));
   if (q.kind === 'match') out.groups.push(group('left', '左右一对', c.left.map((x, i) => Object.assign(row('left', i, x), { b: field('right.' + i, '右边 ' + (i + 1), (c.right[i] || {}).label, LISTS.right.len) })), { add: can('left', '加一对'), err: see('left') || see('right') }));
+  if (q.kind === 'match') out.groups.push(group('extra', '多出来的', arr(c.extra).map((x, i) => row('extra', i, x)), { add: can('extra', '加一条') }));
+  if (SAID.indexOf(q.kind) >= 0) out.foot = [field('ok', '答对以后', q.ok, OK_MAX), field('no', '答错以后', q.no, NO_MAX)];
   if (q.kind === 'sorting') {
     const bins = c.bins.map((b, i) => ({ id: b.id, text: trim(b.label) || '第 ' + (i + 1) + ' 类' }));
     out.groups.push(group('bins', '分成哪几类', c.bins.map((x, i) => row('bins', i, x)), { add: can('bins', '加一类') }));

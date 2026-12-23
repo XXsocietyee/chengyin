@@ -10,19 +10,19 @@ const blankPlay = () => ({ sel: '', picks: {}, order: null, in: [], bad: [], rou
 function kitOf(question) {
   const q = question || {}, c = q.config || {};
   if (q.kit === 'qa') return { type: 'qa', mode: 'pick', prompt: c.title, title: c.title, multi: false, options: c.options.map(o => Object.assign({ id: o.id, t: o.label }, o.img ? { img: o.img, alt: o.alt } : {})) };
-  if (q.kit === 'hangman') return { type: 'hangman', title: '', inputMode: 'pool', slots: c.slots, pool: c.pool, solved: false };
+  if (q.kit === 'hangman') return { type: 'hangman', title: q.q || '', inputMode: 'pool', slots: c.slots, pool: c.pool, solved: false };
   if (q.kit === 'sort') return { type: 'sort', prompt: c.prompt, items: c.items };
   if (q.kit === 'match') return { type: 'match', prompt: c.prompt, left: c.left, right: c.right };
   if (q.kit === 'classify') return { type: 'classify', prompt: c.prompt, bins: c.bins, items: c.items };
-  if (q.kit === 'branch') { const s = c.steps[c.start]; return { type: 'branch', title: c.title, body: s.text, stepId: c.start, ended: false, options: s.options.map(o => ({ id: o.id, t: o.text })) }; }
+  if (q.kit === 'branch') { const s = c.steps[0]; return { type: 'branch', title: s.title, body: s.body, stepId: s.id, ended: false, options: s.options.map(o => ({ id: o.id, t: o.label })) }; }
   return null;
 }
 
 /** 题的画面。play 是手里还没交的那点东西 */
 function question(run, play, look) {
   const side = run.side, q = side.question, c = q.config, j = run.judge, done = (j && j.done) || {}, bad = play.bad;
-  const o = { kind: q.kind, look: DOT.indexOf(String(look).toLowerCase()) >= 0 ? 'dot' : 'strip', q: c.title || c.prompt || '', cells: [], keys: [], left: [], right: [], items: [], bin: '', go: '', reply: side.reply || '', wrong: bad.length > 0 };
-  if (q.kind === 'story') { const s = c.steps[c.start]; o.q = s.text; o.reply = ''; o.items = s.options.map(x => ({ id: x.id, text: x.text })); }
+  const o = { kind: q.kind, look: DOT.indexOf(String(look).toLowerCase()) >= 0 ? 'dot' : 'strip', q: q.q || c.title || c.prompt || '', cells: [], keys: [], left: [], right: [], items: [], bin: '', go: '', reply: side.reply || '', wrong: bad.length > 0 };
+  if (q.kind === 'story') { const s = c.steps[0]; o.q = s.body; o.reply = ''; o.items = s.options.map(x => ({ id: x.id, text: x.label })); }
   if (q.kit === 'qa') o.items = c.options.map(x => ({ id: x.id, text: x.label, img: x.img || '', bad: bad.indexOf(x.id) >= 0 }));
   if (q.kind === 'spell') {
     const used = Object.keys(play.picks).map(k => play.picks[k].k);

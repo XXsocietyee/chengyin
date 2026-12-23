@@ -86,8 +86,8 @@ const sameIds = (a, b) => Array.isArray(a) && a.length === b.length && new Set(a
 const bad = on => { if (on) throw fail('DR_BAD_REQUEST'); };
 const JUDGE = {
   match(q, done, p) {
-    const pairs = q.config.pairs, l = arr(p.pair)[0], k = arr(p.pair)[1];
-    bad(!pairs.some(a => a[0] === l) || !pairs.some(a => a[1] === k) || done.pairs.some(a => a[0] === l || a[1] === k));
+    const pairs = q.config.pairs, extra = arr(q.config.extra), l = arr(p.pair)[0], k = arr(p.pair)[1];
+    bad(!pairs.some(a => a[0] === l) || (!pairs.some(a => a[1] === k) && !extra.some(x => x.id === k)) || done.pairs.some(a => a[0] === l || a[1] === k));
     if (!pairs.some(a => a[0] === l && a[1] === k)) return { bad: [l, k] };
     done.pairs.push([l, k]);
     return { bad: [], solved: done.pairs.length === pairs.length };
@@ -121,13 +121,15 @@ const JUDGE = {
   },
 };
 const EMPTY = { match: () => ({ pairs: [] }), sorting: () => ({ placement: {} }), order: () => ({ order: [] }), spell: () => ({ text: '' }) };
+/** 作者写的回话:答对以后 / 答错以后 */
+const said = (q, right) => str(right ? q.ok : q.no).trim() || null;
 /** 整份交:和现有玩法提交的一样。回 {right, reply, more} */
 function whole(r, p) {
   const q = r.q, c = q.config;
   if (q.kit === 'qa') {
     const o = c.options.find(x => x.id === p.optionId);
     bad(!o);
-    return { right: !!o.correct, reply: str(o.fb).trim() || null };
+    return { right: !!o.correct, reply: str(o.fb).trim() || said(q, !!o.correct) };
   }
   if (q.kind === 'story') {
     let last = null;
@@ -143,11 +145,11 @@ function whole(r, p) {
   }
   if (q.kind === 'spell') {
     const a = Array.from(c.answer), t = p.slots ? a.map((ch, i) => (p.slots[i] == null ? ch : p.slots[i])) : Array.from(str(p.text || p.input));
-    return { right: t.length === a.length && t.every((ch, i) => fold(ch, q) === fold(a[i], q)), reply: null };
+    return { right: t.length === a.length && t.every((ch, i) => fold(ch, q) === fold(a[i], q)) };
   }
-  if (q.kind === 'order') return { right: JSON.stringify(p.order) === JSON.stringify(c.answerOrder), reply: null };
-  if (q.kind === 'match') return { right: arr(p.pairs).length === c.pairs.length && c.pairs.every(a => p.pairs.some(b => b[0] === a[0] && b[1] === a[1])), reply: null };
-  return { right: c.items.every(x => (p.placement || {})[x.id] === c.answer[x.id]), reply: null };
+  if (q.kind === 'order') return { right: JSON.stringify(p.order) === JSON.stringify(c.answerOrder) };
+  if (q.kind === 'match') return { right: arr(p.pairs).length === c.pairs.length && c.pairs.every(a => p.pairs.some(b => b[0] === a[0] && b[1] === a[1])) };
+  return { right: c.items.every(x => (p.placement || {})[x.id] === c.answer[x.id]) };
 }
 
 const WHY = { wrong: '答错', clean: '一次答对', reroll: '重掷', heal: '撞回来的' };
@@ -229,6 +231,7 @@ function core(r, type, p) {
     bad(p.seq > j.seq);
     const v = f(r.q, j.done, p.payload || {}, j);
     r.judge = Object.assign(j, { seq: j.seq + 1, bad: v.bad, result: v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step' });
+    r.reply = v.bad.length ? said(r.q, false) : null;
     if (v.bad.length) wrong(r);
   } else if (type === 'side') {
     if (!r.branch || !r.q) throw fail('DR_ORDER');
@@ -237,7 +240,7 @@ function core(r, type, p) {
     bad(p.seq > b.tries);
     const v = whole(r, p.payload || {});
     b.tries += 1;
-    r.reply = v.reply;
+    r.reply = v.reply === undefined ? said(r.q, v.right) : v.reply;
     if (v.right) {
       b.done = true;
       if (b.tries === 1 && graded && !r.missed) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1);
@@ -260,6 +263,7 @@ function safe(r) {
   const q = r.q, c = q.config, out = { kind: q.kind, kit: q.kit, config: {} };
   if (q.kit === 'qa') out.config = { mode: 'PICK', title: str(c.title), options: spin(c.options).map(o => Object.assign({ id: o.id, label: o.label }, o.img ? { img: o.img, alt: str(o.alt) } : {})) };
   if (q.kind === 'spell') {
+    if (str(q.q).trim()) out.q = q.q;
     const a = Array.from(c.answer), format = arr(c.format);
     out.config = { inputMode: 'pool', pool: mixed(c.pool), slots: a.map((ch, i) => {
       const given = format.length === a.length && format[i] && format[i] !== '_';
@@ -267,11 +271,11 @@ function safe(r) {
     }) };
   }
   if (q.kind === 'order') out.config = { prompt: str(c.prompt), items: only(spin(c.items)) };
-  if (q.kind === 'match') out.config = { prompt: str(c.prompt), left: only(c.left), right: only(spin(c.right)) };
+  if (q.kind === 'match') out.config = { prompt: str(c.prompt), left: only(c.left), right: only(spin(c.right.concat(arr(c.extra)))) };
   if (q.kind === 'sorting') out.config = { prompt: str(c.prompt), bins: only(c.bins), items: only(c.items) };
   if (q.kind === 'story') {
     const s = c.steps.find(x => x.id === r.branch.step) || c.steps[0]; // 只给现在这一段,没走到的不下发
-    out.config = { title: r.side.title, start: s.id, steps: { [s.id]: { text: str(s.body), options: s.options.map(o => ({ id: o.id, text: o.label })) } } };
+    out.config = { enabled: true, steps: [{ id: s.id, title: str(s.title) || r.side.title, body: str(s.body), terminal: false, options: only(s.options) }] };
   }
   return out;
 }

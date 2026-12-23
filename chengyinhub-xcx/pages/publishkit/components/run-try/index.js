@@ -123,7 +123,7 @@ Component({
       const type = e.detail.type === 'kitaction' ? 'side' : e.detail.type, raw = e.detail.payload || {}, p = e.detail.type === 'kitaction' ? raw.detail : raw;
       if (type === 'close') { this.onClose(); return; }
       const was = this._run, args = {};
-      if (type === 'check') Object.assign(args, p, { seq: was.judge ? was.judge.seq : 0 });
+      if (type === 'check') Object.assign(args, p, { seq: (was.judges[0] || { seq: 0 }).seq });
       else if (type === 'side') Object.assign(args, { payload: p, seq: was.side.tries });
       else Object.assign(args, p);
       if (type === 'start') args.pet = this.data.pet;

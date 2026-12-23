@@ -39,11 +39,51 @@ function mount(props) {
 const at = (dataset, detail) => ({ currentTarget: { dataset }, detail: detail || {} });
 const type = (vm, key, value) => { vm.onText(at({ key }, { value })); vm.onBlur(); };
 
+test('题目和回话:选字的题目写 q,四种题的回话写 ok、no,空的不写;超长标出来;答错答对从 side.reply 回', () => {
+  const q = form.create('spell');
+  assert.ok(q.q && q.no && !('ok' in q));
+  form.setText(q, 'ok', '对了');
+  form.setText(q, 'q', '');
+  assert.ok(q.ok === '对了' && !('q' in q));
+  form.setText(q, 'q', '字'.repeat(61)); form.setText(q, 'ok', '字'.repeat(301)); form.setText(q, 'no', '字'.repeat(61));
+  assert.deepEqual(Object.keys(form.check(q)), ['q', 'ok', 'no']);
+  for (const kind of ['choice', 'image', 'story']) assert.ok(!('no' in form.create(kind, pics)), kind);
+  const g = fake.create({ rules, question: questions.spell, die: () => 15 });
+  assert.equal(fake.jump(g, 'side').side.question.q, questions.spell.q);
+  assert.equal(fake.act(g, 'check', { stop: 0, seq: 0, payload: { text: '渡山' } }).side.reply, questions.spell.no);
+  fake.act(g, 'check', { stop: 0, seq: 1, payload: { text: '渡口' } });
+  assert.equal(fake.act(g, 'side', { seq: 0, payload: { text: '渡口' } }).side.reply, questions.spell.ok);
+});
+
+test('连线多出来的:右边连同它最多 7 条,混着下发,连到它算错,左边全对上就算完', () => {
+  const q = form.read(questions.match);
+  for (let i = 0; i < 9; i += 1) form.add(q, 'extra');
+  assert.equal(q.config.right.length + q.config.extra.length, 7);
+  form.add(q, 'left');
+  assert.equal(q.config.left.length, 4, '占满了就加不了对');
+  while (q.config.extra) form.remove(q, 'extra', 0);
+  assert.ok(!('extra' in q.config));
+  const g = fake.create({ rules, question: questions.match, die: () => 15 }), run = fake.jump(g, 'side');
+  assert.equal(run.side.question.config.right.length, 5);
+  assert.equal('extra' in run.side.question.config, false);
+  assert.equal(fake.act(g, 'check', { stop: 0, seq: 0, payload: { pair: ['left_1', 'extra_1'] } }).judge.result, 'wrong');
+  questions.match.config.pairs.forEach((pair, i) => fake.act(g, 'check', { stop: 0, seq: i + 1, payload: { pair } }));
+  assert.equal(fake.state(g).judge.result, 'solved');
+});
+
+test('剧情选择一次只给现在这一步,样子和合同样例一样', () => {
+  const s = fake.jump(fake.create({ rules, question: questions.story, die: () => 15 }), 'side').side.question, want = SAMPLES['支线做完'].side.question;
+  assert.deepEqual(Object.keys(s.config), Object.keys(want.config));
+  assert.equal(s.config.steps.length, 1);
+  assert.deepEqual(Object.keys(s.config.steps[0]), Object.keys(want.config.steps[0]));
+  assert.deepEqual(Object.keys(s.config.steps[0].options[0]), Object.keys(want.config.steps[0].options[0]));
+});
+
 test('七种题各写成现有玩法那一段,现有编辑器的校验全过', () => {
   assert.deepEqual(form.KINDS.map((k) => k.kind + ':' + k.kit), ['story:branch', 'spell:hangman', 'order:sort', 'match:match', 'sorting:classify', 'choice:qa', 'image:qa']);
   for (const kind of KINDS) {
     const q = form.create(kind, pics);
-    assert.deepEqual(Object.keys(q), ['kind', 'kit', 'config']);
+    assert.deepEqual(Object.keys(q), ['kind', 'kit', 'config', 'q', 'ok', 'no'].filter((k) => k in q));
     assert.equal(q.config.enabled, true);
     assert.deepEqual(form.check(q), {}, kind);
     const model = Object.assign(editor.defaultConfig(), { [q.kit]: q.config });
@@ -143,7 +183,7 @@ test('假服务器回的字段和合同样例一个不多一个不少', () => {
 test('题下发时没有答案', () => {
   for (const kind of KINDS) {
     const s = fake.jump(fake.create({ rules, question: form.read(questions[kind]), die: () => 15 }), 'side');
-    assert.doesNotMatch(JSON.stringify(s.side), /"(correct|fb|answer|answerOrder|pairs|word|outcomeCode|nextStepId)"/, kind);
+    assert.doesNotMatch(JSON.stringify(s.side), /"(correct|fb|ok|no|extra|answer|answerOrder|pairs|word|outcomeCode|nextStepId)"/, kind);
   }
   assert.doesNotMatch(JSON.stringify(fake.jump(fake.create({ rules, question: questions.story, die: () => 15 }), 'side')), /端端正正/);
 });
