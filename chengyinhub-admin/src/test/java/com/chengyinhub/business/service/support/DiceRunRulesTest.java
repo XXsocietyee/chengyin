@@ -180,6 +180,7 @@ class DiceRunRulesTest {
         refused("题目还没填", side("{\"kind\":\"order\",\"kit\":\"sort\"}"));
         refused("排序题题干不能为空", side("{\"kind\":\"order\",\"kit\":\"sort\",\"config\":{}}"));
         refused("每个选项都要有图", side(question("choice").replace("\"choice\"", "\"image\"")));
+        refused("选择题的选项不带图", side(question("image").replace("\"kind\":\"image\"", "\"kind\":\"choice\"")));
         refused("选择题要填选项", side("{\"kind\":\"choice\",\"kit\":\"qa\",\"config\":{\"mode\":\"TYPE\",\"title\":\"伞是谁的\",\"answerText\":\"他\"}}"));
     }
 
@@ -191,6 +192,21 @@ class DiceRunRulesTest {
         refused("最多 6 个字", side(order.replace("\"prompt\"", "\"word\":\"一二三四五六七\",\"prompt\"")));
         assertEquals("一二三四五六", DiceRunRules.word(JSON.readTree("{\"word\":\"一二三四五六\"}")));
         assertNull(DiceRunRules.word(JSON.readTree("{}")));
+    }
+
+    @Test
+    void theQuestionKeepsItsTitleAndReplies() throws Exception {
+        String spell = question("spellPool").replace("\"kit\"", "\"q\":\" 票根上写着什么 \",\"ok\":\"她在等你。\",\"no\":\"再想想。\",\"kit\"");
+        JsonNode q = clean(side(spell)).at("/side/question");
+        assertEquals("票根上写着什么", q.path("q").asText());
+        assertEquals("她在等你。", q.path("ok").asText());
+        assertEquals("再想想。", q.path("no").asText());
+        assertEquals(clean(side(spell)).toString(), clean(clean(side(spell)).toString()).toString());
+        JsonNode bare = clean(side(question("order").replace("\"kit\"", "\"ok\":\" \",\"no\":null,\"kit\""))).at("/side/question");
+        assertFalse(bare.has("q") || bare.has("ok") || bare.has("no"));
+        refused("最多 60 字", side(spell.replace("票根上写着什么", zi(61))));
+        refused("最多 300 字", side(spell.replace("她在等你。", zi(301))));
+        refused("最多 60 字", side(spell.replace("再想想。", zi(61))));
     }
 
     @Test
@@ -387,7 +403,7 @@ class DiceRunRulesTest {
                         + "{\"id\":\"a\",\"label\":\"站长\"},{\"id\":\"b\",\"label\":\"卖报的人\",\"correct\":true}]}}";
             case "image":
                 return "{\"kind\":\"image\",\"kit\":\"qa\",\"config\":{\"mode\":\"PICK\",\"title\":\"哪一把是她的\",\"options\":["
-                        + "{\"id\":\"a\",\"label\":\"红伞\",\"img\":\"https://example.com/a.png\"},{\"id\":\"b\",\"label\":\"蓝伞\",\"img\":\"https://example.com/b.png\",\"correct\":true}]}}";
+                        + "{\"id\":\"a\",\"label\":\"红伞\",\"img\":\"https://example.com/a.png\",\"alt\":\"一把红伞\"},{\"id\":\"b\",\"label\":\"蓝伞\",\"img\":\"https://example.com/b.png\",\"alt\":\"一把蓝伞\",\"correct\":true}]}}";
             case "spell":
                 return "{\"kind\":\"spell\",\"kit\":\"qa\",\"config\":{\"mode\":\"TYPE\",\"title\":\"票根上写着\",\"answerText\":\"等她来\"}}";
             case "spellPool":

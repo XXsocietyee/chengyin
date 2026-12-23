@@ -156,7 +156,7 @@ public final class DiceRunRules {
         }
     }
 
-    /** 支线那道题 {kind, kit, config},带着答案;没有是 null。每次给一份新的,改了不影响配置。 */
+    /** 支线那道题 {kind, kit, config, q, ok, no},带着答案,后三样没写就没有;没有题是 null。每次给一份新的,改了不影响配置。 */
     public JsonNode sideQuestion() {
         return sideQuestion == null ? null : sideQuestion.deepCopy();
     }
@@ -347,9 +347,9 @@ public final class DiceRunRules {
     public static String word(JsonNode sort) {
         JsonNode word = sort == null ? null : sort.get("word");
         if (word == null || word.isNull()) return null;
-        if (!word.isTextual()) throw bad("排序题拼出来的词", "要填文字");
+        if (!word.isTextual()) throw new IllegalArgumentException("排序题拼出来的词要填文字");
         String value = word.asText().trim();
-        if (value.codePointCount(0, value.length()) > MAX_WORD) throw bad("排序题拼出来的词", "最多 " + MAX_WORD + " 个字");
+        if (value.codePointCount(0, value.length()) > MAX_WORD) throw new IllegalArgumentException("排序题拼出来的词最多 " + MAX_WORD + " 个字");
         return value.isEmpty() ? null : value;
     }
 
@@ -395,10 +395,10 @@ public final class DiceRunRules {
         String mode = safe.path("mode").asText("");
         if (("choice".equals(kind) || "image".equals(kind)) && !"PICK".equals(mode)) throw bad(field, "选择题要填选项");
         if ("spell".equals(kind) && "qa".equals(kit) && !"TYPE".equals(mode)) throw bad(field, "选字题要填答案");
-        if ("image".equals(kind)) {
-            for (JsonNode option : safe.path("options")) {
-                if (option.path(QaOptionMediaSupport.FIELD_IMAGE).asText("").trim().isEmpty()) throw bad(field, "选图题的每个选项都要有图");
-            }
+        for (JsonNode option : safe.path("options")) {
+            boolean image = !option.path(QaOptionMediaSupport.FIELD_IMAGE).asText("").trim().isEmpty();
+            if ("image".equals(kind) && !image) throw bad(field, "选图题的每个选项都要有图");
+            if ("choice".equals(kind) && image) throw bad(field, "选择题的选项不带图，要带图请改成选图");
         }
         if ("order".equals(kind)) {
             String word = word(safe);
@@ -409,6 +409,9 @@ public final class DiceRunRules {
         out.put("kind", kind);
         out.put("kit", kit);
         out.set("config", safe);
+        text(raw, out, "q", "支线的题目", 60);
+        text(raw, out, "ok", "支线答对以后说的", 300);
+        text(raw, out, "no", "支线答错以后说的", 60);
         return out;
     }
 
