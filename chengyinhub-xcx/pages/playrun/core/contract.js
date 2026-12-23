@@ -3,7 +3,11 @@
 const BASE = '/api/play/check/run/';
 
 const allHeals = (run) => run.heals.hp + run.heals.sta;
-const judgeSeq = (run, stop) => (run.judge && run.judge.stop === stop ? run.judge.seq : 0);
+// 每一站各存一份判题进度（judges，支线是 "0"），来回做序号才接得上；judge 只是最近判的那一站
+const judgeSeq = (run, stop) => {
+  const one = (run.judges && run.judges[stop]) || (run.judge && run.judge.stop === stop ? run.judge : null);
+  return one ? one.seq : 0;
+};
 const itemAt = (run, stop) => (run.items || []).find((i) => i.stop === stop);
 
 // params(run, ...参数) → 要交的字段；landed(run, 交过的字段) → 服务器上这一步到底做成没有

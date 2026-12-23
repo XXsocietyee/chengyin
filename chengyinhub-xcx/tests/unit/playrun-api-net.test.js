@@ -166,9 +166,40 @@ test('编号从一局状态里来：恢复、支线、逐项判题、换提示�
 
 test('接口名字都在合同里；路径只写在 contract.js 一处', () => {
   const md = fs.readFileSync(path.join(ROOT, '../contract/dice-run/README.md'), 'utf8');
-  const soon = ['check', 'hint', 'item']; // PR #540 的新合同，合进来以后从这里删掉
-  for (const name of Object.keys(ACTIONS)) if (!soon.includes(name)) assert.ok(md.includes(`| POST | \`${name}\``), name);
+  for (const name of Object.keys(ACTIONS)) assert.ok(md.includes(`| POST | \`${name}\``), name);
   const core = path.join(ROOT, 'pages/playrun/core');
   const has = fs.readdirSync(core).filter((f) => f.endsWith('.js') && fs.readFileSync(path.join(core, f), 'utf8').includes('/api/'));
   assert.deepEqual(has, ['contract.js']);
+});
+
+test('主线题做一半去做支线，回来序号接得上，不多扣生命', async () => {
+  const s = setup();
+  s.dev('dice', { n: 14 });
+  await s.api.state();
+  await s.api.start('peng');
+  await s.api.points(s.api.run().suggest);
+  for (let i = 0; i < 3; i += 1) s.dev('stop', { clean: '1' });
+  let run = await s.api.state();
+  assert.equal(run.canRoll, 'mid');
+  const stop = run.road.now;
+  await s.api.check(stop, { pair: ['a', '1'] });
+  s.dev('dice', { n: 20 });
+  await s.api.roll('mid');
+  assert.equal((await s.api.check(0, { pair: ['a', '1'] })).ok, true);
+  run = (await s.api.check(0, { pair: ['b', '3'] })).run;
+  assert.equal(run.judge.stop, 0);
+  const { hp } = run.stat;
+  const back = await s.api.check(stop, { pair: ['b', '3'] });
+  assert.equal(back.ok, true);
+  assert.equal(back.run.judges[stop].seq, 2);
+  assert.equal(back.run.stat.hp, hp - 1);
+  assert.deepEqual(back.run.judges[stop].done, { pairs: [['a', '1']] });
+  // 换到支线再回来断网：重读认的是这一站自己的序号
+  await s.api.check(0, { pair: ['b', '3'] });
+  s.net.lost = true;
+  const lost = await s.api.check(stop, { pair: ['b', '3'] });
+  assert.equal(lost.ok, true);
+  assert.equal(lost.run.stat.hp, hp - 3);
+  assert.deepEqual(s.posts('check').map((x) => [x.data.stop, x.data.seq]),
+    [[stop, 0], [0, 0], [0, 1], [stop, 1], [0, 2], [stop, 2]]);
 });
