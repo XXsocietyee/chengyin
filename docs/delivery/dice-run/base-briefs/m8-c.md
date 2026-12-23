@@ -5,7 +5,7 @@
 只能写：`chengyinhub-xcx/pages/publish/fabu/`、`pages/publish/utils/publish/story-initial-state.js`、`pages/publishkit/components/run-rules/`、对应单测。`pages/publish/temp/` 归别人，不碰。
 
 1. 照 #579 四步接上，`run-try` 放进 `slot="question"`。故事里已有的图传给 `pics`，结局传给 `endings`，主题的外观、配色、宠物也传。只能看的时候两个都只读。
-2. 章末结语算能放骰子的地方；关掉再打开，填过的都还在（存的时候只把 `enabled` 写成 `false`）。
+2. 章末结语算能放骰子的地方，记下的 `afterKey` 要等于存盘以后结语那一块真正的 `key`（`stops.js` 现在写死 `cap-end`，去核）；关掉再打开，填过的都还在（存的时候只把 `enabled` 写成 `false`）。
 3. 一段里有换行的（支线故事、圆满、遗憾）：打开、碰一下、保存，前后相等。改 `run-rules/form.js` 的 `block`、`lines`。
 4. 前面加一站、删一站、换先后：`afterStop` 和几组站号跟着原来那一站走；那一站删了就空着并标出来，不能悄悄指到别的站。
 5. 结局章换先后、删一个：每个结局的遗憾版还跟着原来那个结局。结局代码是按顺序现编的（`withEndingChapters`），保存时要跟着换。
