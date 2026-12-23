@@ -251,8 +251,15 @@ public class ApiPlayCheckController extends BaseController {
 
     @Operation(summary = "掷骰一局:用掉、丢掉、装进背包")
     @PostMapping("/run/item")
-    public AjaxResult runItem(String topicId, String activityId, String sessionId, @RequestParam(value = "do", required = false) String action, String stop) {
-        return run(topicId, activityId, sessionId, "item", args().put("do", action).put("stop", number(stop)));
+    public AjaxResult runItem(String topicId, String activityId, String sessionId, @RequestParam(value = "do", required = false) String action, String stop, String from) {
+        ObjectNode args = args().put("do", action).put("stop", number(stop));
+        return run(topicId, activityId, sessionId, "item", from == null ? args : args.put("from", from));
+    }
+
+    @Operation(summary = "掷骰一局:宠物模式里问了一句")
+    @PostMapping("/run/ask")
+    public AjaxResult runAsk(String topicId, String activityId, String sessionId, String stop, String i) {
+        return run(topicId, activityId, sessionId, "ask", args().put("stop", number(stop)).put("i", number(i)));
     }
 
     private AjaxResult run(String topicId, String activityId, String sessionId, String op, ObjectNode args) {

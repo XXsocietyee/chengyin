@@ -144,9 +144,9 @@ public final class DiceRunJudge {
                 JsonNode order = filled(section.path("answerOrder"));
                 String word = DiceRunRules.word(section);
                 if (order == null || word == null) return order;
-                ObjectNode out = NODES.objectNode();
+                ObjectNode out = NODES.objectNode().put("word", word);
                 out.set("order", order);
-                return out.put("word", word);
+                return out;
             }
             case "classify": {
                 ArrayNode cats = NODES.arrayNode();
@@ -271,6 +271,8 @@ public final class DiceRunJudge {
     /** 判完的一步:bad 空着就是对;solved 是全部做完。 */
     static final class Verdict {
         final ArrayNode bad = NODES.arrayNode();
+        /** 排序填了大词、这一次又排错了,才有:大词,和每一截头一条该在第几条。 */
+        ObjectNode peek;
         boolean solved;
         /** 只有填了大词的排序、这一次排错了才有。 */
         ObjectNode peek;
@@ -335,7 +337,7 @@ public final class DiceRunJudge {
         return v;
     }
 
-    /** 回每一条接不上的缝,用缝下面那一条。填了大词的,answer 是 {order, word}:排错再给一眼,只说每一截头一条该在第几。 */
+    /** 回每一条接不上的缝,用缝下面那一条。填了大词的,answer 是 {order, word}。 */
     private static Verdict order(JsonNode whole, ObjectNode done, JsonNode payload) {
         JsonNode answer = whole.isArray() ? whole : whole.path("order");
         List<String> order = ids(payload.get("order"));
@@ -346,12 +348,11 @@ public final class DiceRunJudge {
             if (right.indexOf(order.get(i)) != right.indexOf(order.get(i - 1)) + 1) v.bad.add(order.get(i));
         }
         if (!v.bad.isEmpty()) {
-            if (whole.has("word")) {
-                v.peek = NODES.objectNode();
-                v.peek.set("text", whole.get("word"));
-                ObjectNode at = v.peek.putObject("at").put(order.get(0), right.indexOf(order.get(0)));
-                for (JsonNode one : v.bad) at.put(one.asText(), right.indexOf(one.asText()));
-            }
+            if (!whole.has("word")) return v;
+            v.peek = NODES.objectNode();
+            v.peek.set("text", whole.get("word"));
+            ObjectNode at = v.peek.putObject("at").put(order.get(0), right.indexOf(order.get(0)));
+            for (JsonNode one : v.bad) at.put(one.asText(), right.indexOf(one.asText()));
             return v;
         }
         ArrayNode kept = done.putArray("order");

@@ -4956,13 +4956,19 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 int stop = diceInt(args, "stop");
                 int seq = diceInt(args, "seq");
                 return DiceRunExtras.apply(rules, run, op, JSON.createObjectNode().put("stop", stop).put("seq", seq),
-                        diceAnswers(dice, diceHint(dice, stop))) ? "dr:hint:" + seq : null;
+                        diceAnswers(dice, diceHint(dice, stop))) ? (stop == 0 ? "dr:hint:side:" : "dr:hint:") + seq : null;
             }
             case "item": {
                 int stop = diceInt(args, "stop");
                 String what = args.path("do").asText();
-                return DiceRunExtras.apply(rules, run, op, JSON.createObjectNode().put("stop", stop).put("do", what), null)
-                        ? "dr:item:" + what + ":" + stop : null;
+                String from = args.path("from").asText("");
+                return DiceRunExtras.apply(rules, run, op, JSON.createObjectNode().put("stop", stop).put("do", what).put("from", from), null)
+                        ? "dr:item:" + (from.isEmpty() ? "" : from + ":") + what + ":" + stop : null;
+            }
+            case "ask": {
+                int stop = diceInt(args, "stop");
+                return DiceRunExtras.apply(rules, run, op, JSON.createObjectNode().put("stop", stop).put("i", diceInt(args, "i")),
+                        diceAnswers(dice, false)) ? "dr:ask:" + stop : null;
             }
             default: throw diceBadRequest();
         }
