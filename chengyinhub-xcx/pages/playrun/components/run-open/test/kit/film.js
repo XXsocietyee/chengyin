@@ -46,9 +46,11 @@ async function web(browser, q, keep) {
     };
     for (let i = 0; i < 80 && !(await page.evaluate(() => !!window.__me)); i++) await go(16);
     Object.assign(keep, await page.evaluate(() => ({ clue: RUN.R().clue, say: window.__opt.say, need: window.__opt.need, lead: window.__opt.lead })));
+    /* 背景：把掷骰这一层藏起来拍一张，给右边垫着。扔之前就拍，扔完翻到下一屏就不对了 */
+    const back = async () => { await page.evaluate(() => { const s = document.createElement('style'); s.id = 'nodz'; s.textContent = '.dz,.dz__dot{opacity:0!important;transition:none!important}'; document.head.append(s); }); keep.bg = `${q.out}~bg.png`; await ph.screenshot({ path: path.join(out, keep.bg) }); await page.evaluate(() => document.getElementById('nodz').remove()); }, cast = side.cast;
+    side.cast = async () => { if (!keep.bg) await back(); return cast(); };
     await act(side, q, 'w'); if (errors.length) console.log(q.out, '网页报错', errors[0]);
-    /* 背景：把掷骰这一层藏起来拍一张，给右边垫着 */
-    if (!q.nobg) { await page.addStyleTag({ content: '.dz,.dz__dot{opacity:0!important;transition:none!important}' }); keep.bg = `${q.out}~bg.png`; await ph.screenshot({ path: path.join(out, keep.bg) }); }
+    if (!keep.bg) await back();
   } finally { await close(); }
 }
 
