@@ -51,7 +51,7 @@
 .sheet.sheet--game .cover-open { top: calc(var(--sheet-top, 0px) + 200rpx); bottom: auto; right: 40rpx; left: auto; } /* 营业态在胶囊下方右侧(左侧是返回钮) */
 .sheet.sheet--game .cover-photos { bottom: auto; top: calc(var(--sheet-top, 0px) + 112rpx); }
 .sheet.sheet--game .cover-stamp { bottom: auto; top: calc(var(--sheet-top, 0px) + 184rpx); right: 40rpx; }
-.sheet.sheet--game .sheet-x { left: 24rpx; right: auto; background: rgba(var(--lk-ink-rgb, 255,255,255), .12); color: var(--lk-ink, #FFFFFF); } /* ds-ok 回落白 */
+.sheet.sheet--game .sheet-x { left: 24rpx; right: auto; background: rgba(0, 0, 0, .36); color: #FFFFFF; } /* ds-ok z54 Q111d:‹ 压在站图上,浅色照片上白字白底看不见 —— 深色半透明圆底 + 白字,任何照片都看得清 */
 .sheet.sheet--game .sheet-body { position: relative; z-index: 2; flex: none; margin: auto 28rpx calc(36rpx + env(safe-area-inset-bottom)); padding: 36rpx 36rpx 40rpx; max-height: calc(100vh - var(--sheet-top, 0px) - 220rpx); overflow-y: auto; box-sizing: border-box; }
 .sheet.sheet--game .sheet-body.lk-pop { border-radius: var(--lk-r, var(--cy-radius-xl)); }
 .sheet.sheet--game .sheet-name { margin-top: 8rpx; font-size: 60rpx; line-height: 1.2; font-family: var(--lk-fd); font-weight: var(--lk-fw, 700); letter-spacing: var(--lk-ls); color: var(--lk-ink, #FFFFFF); } /* ds-ok 回落白 */

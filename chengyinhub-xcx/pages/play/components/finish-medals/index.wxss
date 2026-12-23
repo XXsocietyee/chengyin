@@ -7,11 +7,10 @@
   transition: transform var(--cy-motion-read-transition, 320ms) cubic-bezier(.2, .9, .25, 1.1), opacity var(--cy-motion-read-fade, 160ms) ease; transform-origin: 50% 80%; }
 .ms-pressed { opacity: .92; }
 .ms--reduced .ms__card { transition: none; }
-.ms__hex { position: relative; width: 200rpx; height: 228rpx; overflow: hidden; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+.ms__hex { position: relative; width: 200rpx; height: 200rpx; overflow: hidden; border-radius: 50%;
   background: #C9A54E; /* ds-ok 奖章金,无同值 token */
   background: conic-gradient(from 20deg at 50% 55%, #7d5e22, #f7e7a8, #a98232, #fff6cf, #8a6a2a, #ecd28a, #9c742c, #f7e7a8, #7d5e22); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致。细纹层在不透明 conic 下本就不可见,Skyline 只画末层会只剩它,已删;金底兜 Skyline 不认 conic */
-.ms__img { position: absolute; left: 12%; top: 12%; width: 76%; height: 76%; mix-blend-mode: multiply; opacity: .92;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.ms__img { position: absolute; left: 6rpx; top: 6rpx; width: 188rpx; height: 188rpx; border-radius: 50%; } /* z54 Q111c:徽章就是真图(圆形 + 金边,同结局),两端一样;Skyline 不认六角裁切,原来是方块 */
 .ms__glyph { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; color: rgba(58, 42, 8, .85); } /* ds-ok 刻在金属上的字形 */
 .ms__shine { position: absolute; top: 0; right: 0; bottom: 0; left: 0;
   background: linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .5) 48%, rgba(255, 255, 255, 0) 62%); } /* ds-ok 金属高光 */

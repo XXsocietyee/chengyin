@@ -5,23 +5,23 @@
     <cy-carol-item wx:if="{{fly.carol}}" item="{{fly.id}}" size="{{385}}" flat reduced-motion />
     <view wx:elif="{{fly.fam === 'stardust'}}" class="tok" aria-hidden="true">
       <view class="tok__disc"><view class="tok__pic"><image wx:if="{{fly.pic}}" class="tok__img" src="{{fly.pic}}" mode="aspectFill" /></view><image class="tok__sky" src="{{fly.sky}}" /></view>
-      <text class="tok__n">{{fly.name}}</text>
+      <text class="tok__n" max-lines="1" overflow="ellipsis">{{fly.name}}</text>
     </view>
     <view wx:elif="{{fly.fam === 'survival'}}" class="pin" aria-hidden="true">
       <view class="pin__b"><view class="pin__en" style="{{fly.pinStyle}}"><image class="pin__ic" src="{{fly.pinIc}}" /></view></view>
-      <view class="pin__rb"><text class="pin__t">{{fly.name}}</text></view>
+      <view class="pin__rb"><text class="pin__t" max-lines="1" overflow="ellipsis">{{fly.name}}</text></view>
     </view>
     <view wx:elif="{{fly.fam === 'cyber'}}" class="tkt" aria-hidden="true">
       <view class="tkt__c">
         <view class="tkt__band"><text class="tkt__ln">{{fly.line}}</text></view>
-        <view class="tkt__body"><text class="tkt__b">{{fly.name}}</text></view>
+        <view class="tkt__body"><text class="tkt__b" max-lines="1" overflow="ellipsis">{{fly.name}}</text></view>
         <view class="tkt__mag"></view>
       </view>
     </view>
     <view wx:else class="pst" aria-hidden="true">
       <view class="pst__in">
         <view class="pst__pic"><image wx:if="{{fly.pic}}" class="pst__img" src="{{fly.pic}}" mode="aspectFill" /></view>
-        <text class="pst__b">{{fly.name}}</text>
+        <text class="pst__b" max-lines="1" overflow="ellipsis">{{fly.name}}</text>
         <view class="pst__ft"><text>{{fly.city}}</text><text>{{fly.no}}</text></view>
       </view>
     </view>
@@ -59,14 +59,14 @@
           <view wx:elif="{{stamps.fam === 'cyber'}}" class="tkt pb-sr__it" aria-role="img" aria-label="车票：{{item.line}}号线 · {{item.name}}">
             <view class="tkt__c">
               <view class="tkt__band"><text class="tkt__ln">{{item.line}}</text></view>
-              <view class="tkt__body"><text class="tkt__b">{{item.name}}</text></view>
+              <view class="tkt__body"><text class="tkt__b" max-lines="1" overflow="ellipsis">{{item.name}}</text></view>
               <view class="tkt__mag"></view>
             </view>
           </view>
           <view wx:else class="pst pb-sr__it" aria-role="img" aria-label="邮票：{{item.name}}">
             <view class="pst__in">
               <view class="pst__pic"><image wx:if="{{item.pic}}" class="pst__img" src="{{item.pic}}" mode="aspectFill" /></view>
-              <text class="pst__b">{{item.name}}</text>
+              <text class="pst__b" max-lines="1" overflow="ellipsis">{{item.name}}</text>
               <view class="pst__ft"><text>{{item.city}}</text><text>{{item.no}}</text></view>
             </view>
           </view>

@@ -138,7 +138,7 @@ test('挂钩只占已有行:index.js / index.wxml 行数不变的单行挂钩,�
   const js = fs.readFileSync(path.join(XCX, 'pages/play/index.js'), 'utf8')
   assert.ok(js.indexOf("const xmasPlay = require('./utils/xmas-play.js');") > 0)
   assert.ok(js.indexOf('...xmasPlay.methods(),') > 0)
-  assert.ok(js.indexOf('_openFinale(isShopDay) { if (this._xmasFinale(isShopDay)) return true;') > 0)
+  assert.ok(js.indexOf('else this._xmasFinale(isShopDay);') > 0, 'z54 Q111c:纪念卡撤掉后圣诞寻树直接在 openFinish 里接管')
   const wxml = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
   assert.ok(wxml.indexOf('<xmas-finale wx:if="{{showFinish && xmasFinale.show}}"') > 0)
   const json = JSON.parse(fs.readFileSync(path.join(XCX, 'pages/play/index.json'), 'utf8'))

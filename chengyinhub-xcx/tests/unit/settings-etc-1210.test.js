@@ -320,7 +320,7 @@ test('LEAD-5 通关纪念卡正面永远有图(原型 S.g.card || S.g.cover):主
     assert.equal(flip.buildFinale({ cards: [], nodes, topicCover: 'https://x/t.jpg' }).card.cover, 'https://x/t.jpg')
     assert.equal(flip.buildFinale({ cards: [], nodes: [], topicCover: '' }).card.cover, '')
   }
-  assert.match(read('pages/play/index.js'), /if \(!flip\.card\.cover && d\.worldBg\) flip\.card\.cover = d\.worldBg;/)
+  assert.doesNotMatch(read('pages/play/index.js'), /_openFinale/, 'z54 Q111c:游玩页不再叠纪念卡(buildFinale 与组件保留)')
   // 图加载失败:换成世界底图,再失败才退成色块
   const w = read('pages/playkit/components/chapter-flip/index.wxml')
   assert.equal((w.match(/class="cfs__mapi" src="\{\{souvenir\.cover\}\}" mode="aspectFill" binderror="onSouvenirCoverErr"/g) || []).length, 2)

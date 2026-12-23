@@ -131,7 +131,7 @@ test('过场组件:通关期间不出字,按钮最后才出;盖在通关勋章�
   assert.match(wxml, /aria-label="保存足迹卡"/)   // review-1221 P2-1:与完成面板「保存足迹卡」同名
   assert.match(wxss, /\.cf--finale \{ z-index: 320;/)
   const page = read('pages/play/index.wxml')
-  assert.match(page, /<cy-chapter-flip wx:if="\{\{showFinish && finale\.show\}\}" mode="finale"/)
+  assert.doesNotMatch(page, /mode="finale"/, 'z54 Q111c:结局 → 完成面板两屏,游玩页不再叠纪念卡(组件的 finale 模式与 buildFinale 保留)')
 })
 
 test('通关:拿不到主题名时标题用「主题通关」,不留空', () => {
