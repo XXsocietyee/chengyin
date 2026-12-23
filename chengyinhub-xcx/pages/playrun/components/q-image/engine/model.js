@@ -51,13 +51,13 @@ function createModel(o) {
   let from = null;        // 图从占位的地方挪到摆好的地方
   let tail = '';
 
-  /* ---------- 场 ---------- */
+  /* ---------- 场。最外一圈格子永远空着：镜头拉远时贴图边上的值会被一直拉长 ---------- */
   function seg(a, b, pa, pb, rad) {
     const R = rad || 46;
-    const x0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - R) * K));
-    const x1 = Math.min(fw - 1, Math.floor((Math.max(a[0], b[0]) + R) * K));
-    const y0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - R) * K));
-    const y1 = Math.min(fh - 1, Math.floor((Math.max(a[1], b[1]) + R) * K));
+    const x0 = Math.max(1, Math.floor((Math.min(a[0], b[0]) - R) * K));
+    const x1 = Math.min(fw - 2, Math.floor((Math.max(a[0], b[0]) + R) * K));
+    const y0 = Math.max(1, Math.floor((Math.min(a[1], b[1]) - R) * K));
+    const y1 = Math.min(fh - 2, Math.floor((Math.max(a[1], b[1]) + R) * K));
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
     const L = dx * dx + dy * dy || 1e-6;
@@ -84,10 +84,10 @@ function createModel(o) {
     for (let i = 1; i < Q.length && u[i - 1] < 1 - cut; i += 1) seg(Q[i - 1], Q[i], u[i - 1], u[i]);
   }
   function wet(px, py, r, f) {
-    const x0 = Math.max(0, Math.floor((px - r) * K));
-    const x1 = Math.min(fw - 1, Math.floor((px + r) * K));
-    const y0 = Math.max(0, Math.floor((py - r) * K));
-    const y1 = Math.min(fh - 1, Math.floor((py + r) * K));
+    const x0 = Math.max(1, Math.floor((px - r) * K));
+    const x1 = Math.min(fw - 2, Math.floor((px + r) * K));
+    const y0 = Math.max(1, Math.floor((py - r) * K));
+    const y1 = Math.min(fh - 2, Math.floor((py + r) * K));
     for (let y = y0; y <= y1; y += 1) {
       for (let x = x0; x <= x1; x += 1) {
         const q = 1 - (((x + 0.5) / K - px) ** 2 + ((y + 0.5) / K - py) ** 2) / (r * r);

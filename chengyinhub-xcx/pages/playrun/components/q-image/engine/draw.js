@@ -49,11 +49,11 @@ function openGl(st, look, pal) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.t, 0);
       tone.use();
-      const s = st.make2d(32, 32);   // 先缩成一小张，细亮的线也算得进去
+      const s = st.make2d(48, 48);   // 先缩成一小张，细亮的线也算得进去
       const t = tex(gl);
       list.forEach((cv, i) => {
         if (!cv) return;
-        s.ctx.drawImage(cv, 0, 0, 32, 32);
+        s.ctx.drawImage(cv, 0, 0, 48, 48);
         t.set(s.canvas, 0);
         gl.viewport(i, 0, 1, 1);
         uniforms(gl, tone, { uP: 0 });
@@ -212,8 +212,8 @@ function openFlat(st, look, pal) {
         const l = off.ctx.createLinearGradient(0, 0, a, b);
         const f = (16 * k) / (a + b);
         l.addColorStop(0, 'rgba(0,0,0,0)');
-        l.addColorStop(f, '#000');
-        l.addColorStop(1 - f, '#000');
+        l.addColorStop(f, 'rgb(0,0,0)');
+        l.addColorStop(1 - f, 'rgb(0,0,0)');
         l.addColorStop(1, 'rgba(0,0,0,0)');
         off.ctx.fillStyle = l;
         off.ctx.fillRect(0, 0, w, h);

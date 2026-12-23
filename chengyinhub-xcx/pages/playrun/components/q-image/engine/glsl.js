@@ -67,8 +67,8 @@ void main(){
 vec3 lo=vec3(0.),hi=vec3(1.),want=vec3(.02,.98,.5);
 for(int k=0;k<7;k++){
 vec3 mid=(lo+hi)*.5,c=vec3(0.);
-for(int y=0;y<32;y++)for(int x=0;x<32;x++)c+=step(vec3(L((vec2(float(x),float(y))+.5)/32.)),mid);
-vec3 up=step(c/1024.,want);
+for(int y=0;y<48;y++)for(int x=0;x<48;x++)c+=step(vec3(L((vec2(float(x),float(y))+.5)/48.)),mid);
+vec3 up=step(c/2304.,want);
 lo=mix(lo,mid,up);hi=mix(mid,hi,up);
 }
 vec3 m=(lo+hi)*.5;

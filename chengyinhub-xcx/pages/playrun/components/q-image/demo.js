@@ -1,5 +1,5 @@
 'use strict';
-// 截图用。每个状态一个 scene，判题走 tests/playrun/m5/fake-judge.js。样例主题《最后一件失物》，图从 window.PICS 取。
+// 截图用。每个状态一个 scene，判题走 tests/playrun/m5/fake-judge.js。样例主题《最后一件失物》，图是原型里那几张样例的小图。
 const { stage } = require('../q-kit/stage.js');
 const { Clock } = require('../q-kit/clock.js');
 const { colors } = require('../q-kit/colors.js');
@@ -7,6 +7,7 @@ const { open, ROOM } = require('./engine/run.js');
 const S = require('./engine/shape.js');
 const F = require('../../../../tests/playrun/m5/fake-judge.js');
 const C = require('../q-shell/contract.js');
+const PICS = require('../../../../tests/playrun/m5-4/pics.json');
 
 const NAMES = ['clock', 'radio', 'tape-a', 'postcard'];
 const ALT = ['一只座钟', '一台收音机', '一盘录音带', '一张明信片'];
@@ -25,7 +26,7 @@ function scene(at, opt, proto) {
       const { W, clock } = env;
       const c = colors(env.look, env.pal);
       env.text(q, `left:28px;right:28px;top:122px;font:500 20px/1.62 ${c.face};color:${c.ink}`);
-      const pic = (i) => { if ((x.miss || []).includes(i)) return 'data:image/png;base64,xx'; return (window.PICS || {})[NAMES[i]] || `/sample/${NAMES[i]}.jpg`; };
+      const pic = (i) => ((x.miss || []).includes(i) ? 'data:image/png;base64,xx' : PICS[NAMES[i]]);
       let kit = { type: 'qa', mode: 'pick', title: q, options: NAMES.slice(0, x.n).map((k, i) => ({ id: `o${i}`, t: '', img: pic(i), alt: x.long ? LONG : ALT[i] })) };
       const data = C.question(kit, env.look);
       const y0 = top - ROOM;
@@ -43,18 +44,16 @@ function scene(at, opt, proto) {
           say: () => (x.ok ? 100 : 0),
           flat() { r.free(); st.free(); cv.remove(); start(true); },
           answer(i) {
-            window.LOG.push(`answer ${i}`);
             if (x.act === 'wait') return;
             if (x.act === 'off') { clock.wait(900).then(() => r.m.receive({ kind: 'back' })); return; }
             kit = F.kit(kit, C.submit(data, { index: i }).detail, { id: 'o2' });
             const v = C.receipt(kit, data);
             clock.wait(60).then(() => r.m.receive(v.all ? { kind: 'win', pick: i } : { kind: 'wrong' }));
           },
-          settle(d) { window.LOG.push(`settle ${d.ok}`); if (x.act === 'keep' && d.canvas) { cv.remove(); d.canvas.style.cssText = `position:absolute;left:${d.at.x}px;top:${y0 + d.at.y}px;width:${d.at.w}px;height:${d.at.h}px;outline:1px dashed #888`; env.root.appendChild(d.canvas); } },
+          settle(d) { if (x.act === 'keep' && d.canvas) { cv.remove(); d.canvas.style.cssText = `position:absolute;left:${d.at.x}px;top:${y0 + d.at.y}px;width:${d.at.w}px;height:${d.at.h}px;outline:1px dashed #888`; env.root.appendChild(d.canvas); } },
           feel() {}, busy() {}, step() {}, loaded() { made(); },
         });
       };
-      window.LOG = [];
       const ready = new Promise((ok) => { made = ok; });
       start(!!x.flat);
       const { m } = { get m() { return r.m; } };

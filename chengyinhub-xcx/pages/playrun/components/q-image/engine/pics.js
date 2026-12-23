@@ -46,9 +46,9 @@ function card(st, text, ar, side, face) {
   const m = pad(st, ar, side);
   const { ctx } = m;
   const { width: w, height: h } = m.canvas;
-  ctx.fillStyle = '#ece8df';
+  ctx.fillStyle = '#ece8df'; /* ds-ok 一张纸卡，四套主题都是这个颜色 */
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#23201c';
+  ctx.fillStyle = '#23201c'; /* ds-ok 纸卡上的字 */
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const cs = Array.from(text);
@@ -68,7 +68,7 @@ function card(st, text, ar, side, face) {
 // 还没到的图：一张空白的
 function blank(st) {
   const m = st.make2d(8, 8);
-  m.ctx.fillStyle = '#8a8a8a';
+  m.ctx.fillStyle = '#8a8a8a'; /* ds-ok 还没到的图，材质会再处理 */
   m.ctx.fillRect(0, 0, 8, 8);
   return m.canvas;
 }
