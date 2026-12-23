@@ -1,0 +1,513 @@
+'use strict';
+// 总控 run-stage：流程纯函数接真的 run-api 和假服务器，机器人照画面上现有的按钮一步一步点。
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+const at = (p) => path.resolve(__dirname, '../../pages/playrun', p);
+const flow = require(at('components/run-stage/engine/flow.js'));
+const wire = require(at('components/run-stage/engine/wire.js'));
+const { moves } = require(at('components/run-stage/ph/model.js'));
+const { createRunApi } = require(at('core/run-api.js'));
+const { call } = require(path.resolve(__dirname, '../../../contract/dice-run/mock-server.js'));
+
+// 画面上这个组件现在能做的几件事
+function can(t, p) {
+  const { side } = t.s.run;
+  return moves(p.name, p.name === 'q-shell' && p.data.stop === 0 ? { ...p.data, kit: side.question.config } : p.data, t.s.run);
+}
+
+let users = 0;
+function table(opts = {}) {
+  users += 1;
+  const user = opts.user || `s${users}`;
+  const topicId = opts.topicId === undefined ? 4 : opts.topicId;
+  const t = { user, log: [], pages: [], sent: [], net: () => '', holds: [] };
+  t.dev = (op, p) => {
+    const q = Object.fromEntries(Object.entries(p || {}).map(([k, v]) => [k, String(v)]));
+    return call(user, 'GET', `/dev/${op}`, { ...q, topicId }).data;
+  };
+  const send = (url, method, data) => {
+    const op = url.split('/').pop();
+    t.sent.push(op);
+    const how = t.net(op, t.sent.length);
+    if (how === 'down') return Promise.reject({ errMsg: 'request:fail' });
+    if (how && how.errorCode) return Promise.resolve(how);
+    const res = JSON.parse(JSON.stringify(call(user, method, url, data)));
+    if (how === 'lost') return Promise.reject({ errMsg: 'request:fail' });
+    if (how === 'late') return new Promise((resolve) => { t.holds.push(() => resolve(res)); });
+    if (how === 'race') return new Promise((resolve) => { setTimeout(resolve, Math.random() * 3, res); });
+    return Promise.resolve(res);
+  };
+  t.open = () => {
+    const api = createRunApi({ send, topicId, slow: opts.slow || 8000, onRun: (run) => { if (t.api === api) t.go({ type: 'run', run }); } });
+    t.api = api;
+    t.s = flow.create({ pet: opts.pet || 'mian' });
+    t.busy = 0;
+    t.go({ type: 'begin' });
+    return t.rest();
+  };
+  t.go = (ev) => {
+    const r = flow.next(t.s, ev);
+    t.s = r.state;
+    t.v = r.view;
+    check(t, ev);
+    t.pages.push(...r.tell);
+    if (!r.ask) return;
+    const { api } = t;
+    t.busy += 1;
+    wire.run(api, r.ask, opts.slow || 8000).then((res) => {
+      if (t.api !== api) return;
+      t.busy -= 1;
+      t.go({ type: 'answer', id: r.ask.id, res });
+      if (opts.twice) t.go({ type: 'answer', id: r.ask.id, res });
+    });
+  };
+  t.rest = async () => { do await new Promise((r) => { setImmediate(r); }); while (t.busy); return t; };
+  t.page = (name, payload) => { t.go({ type: 'page', name, payload }); return t.rest(); };
+  t.does = (part, i = 0) => {
+    const p = t.v.parts.find((x) => x.name === part);
+    assert.ok(p, `${part} 不在画面上，现在是 ${t.v.scene}/${t.v.step}`);
+    const m = can(t, p)[i];
+    assert.ok(m, `${part} 没有第 ${i} 个动作`);
+    t.go(m.on === 'act' ? { type: 'act', name: m.name, payload: m.payload } : { type: 'done', part, detail: m.detail });
+    return t.rest();
+  };
+  t.press = (on, name) => { t.go({ type: 'press', on, do: name }); return t.rest(); };
+  t.tick = (what) => {
+    const x = t.v.timers.find((q) => q.do === what);
+    assert.ok(x, `没有 ${what} 这个钟`);
+    t.go({ type: 'tick', key: x.key });
+    return t.rest();
+  };
+  t.told = (type) => t.pages.filter((m) => m.type === type);
+  return t;
+}
+
+const FOCUS = ['notice', 'story', 'wait', 'still', 'clue', 'watch', 'die', 'points', 'ask', 'ball', 'question', 'pet', 'card', 'memento', 'ending-text', 'mid-die', 'end-die', 'side', 'stop'];
+// 每走一步都要成立的事
+function check(t, ev) {
+  const { v, s } = t;
+  const why = `${ev.type} ${ev.name || ev.part || ''} 之后 ${v.scene}/${v.step}`;
+  assert.ok(FOCUS.includes(v.focus), `${why}：focus=${v.focus}`);
+  assert.ok(v.canvas <= 2, `${why}：画布 ${v.canvas} 块`);
+  if (!s.run) return;
+  if (v.scene === 'points') assert.ok(s.run.start, `${why}：没掷就分点`);
+  if (['story', 'duel', 'ball', 'quiz', 'pet', 'ending', 'read', 'card'].includes(v.scene)) assert.ok(s.run.stat, `${why}：跳过了开局或分点`);
+  if (['ending', 'read', 'card'].includes(v.scene)) assert.equal(s.run.phase, 'DONE', why);
+  if (s.lock) assert.equal(v.pet, s.lock, `${why}：宠物中途变了`);
+  if (v.scene === 'story' && v.focus !== 'notice') assert.equal(s.run.phase, 'PLAY', `${why}：该演的没演`);
+  if (['open', 'points', 'duel'].includes(v.scene) && s.seen !== s.run) assert.ok(s.seen.stateVersion <= s.run.stateVersion);
+}
+
+async function opening(t, n = 14) {
+  t.dev('dice', { n });
+  await t.open();
+  await t.does('run-duel');
+  await t.does('run-duel');
+  await t.does('run-open');
+  await t.does('run-points');
+  return t.does('run-points');
+}
+async function walk(t, p) {
+  t.dev('stop', p);
+  await t.page('stopped');
+  while (t.v.parts.some((x) => x.name === 'run-feel')) await t.does('run-feel');
+}
+async function throwDie(t, kind, n) {
+  t.dev('dice', { n });
+  await t.page('open-roll', { kind, from: { x: 1, y: 2, w: 40 } });
+  await t.does('run-duel');
+}
+const land = async (t) => { await t.does('run-duel'); return t.tick('leave'); };
+
+test('全赢：线索、支线、圆满、纪念卡', async () => {
+  const t = table();
+  await t.open();
+  assert.deepEqual([t.v.scene, t.v.focus], ['open', 'die']);
+  t.dev('dice', { n: 20 });
+  await t.does('run-duel');
+  assert.equal(t.v.focus, 'watch');
+  assert.equal(t.s.seen.start, null, '还没演完，故事页看不到点数');
+  await t.does('run-duel');
+  assert.equal(t.v.focus, 'clue');
+  await t.does('run-open');
+  assert.deepEqual([t.v.scene, t.v.focus], ['points', 'points']);
+  await t.does('run-points');
+  await t.does('run-points');
+  assert.deepEqual([t.v.scene, t.v.focus], ['story', 'stop']);
+  for (let i = 0; i < 3; i += 1) await walk(t, { clean: 1 });
+  assert.equal(t.v.focus, 'mid-die');
+  await throwDie(t, 'mid', 20);
+  assert.equal(t.s.seen.mid, null, '路上那颗没落定，正文先不变');
+  await land(t);
+  assert.equal(t.s.seen.mid.ok, true);
+  assert.equal(t.v.focus, 'side');
+  await t.page('question', { stop: 0 });
+  assert.equal(t.v.scene, 'quiz');
+  await t.does('q-shell');
+  await t.does('q-shell');
+  assert.equal(t.told('question-done')[0].payload.stop, 0);
+  assert.equal(t.s.run.side.done, true);
+  await walk(t, { clean: 1 });
+  assert.equal(t.v.focus, 'end-die');
+  await throwDie(t, 'end', 20);
+  await land(t);
+  assert.deepEqual([t.v.scene, t.v.step], ['ending', 'solo']);
+  await t.does('story-ending');
+  assert.deepEqual([t.v.scene, t.v.focus], ['read', 'ending-text']);
+  await t.page('ending-bottom');
+  await t.does('story-ending');
+  assert.equal(t.v.scene, 'card');
+  assert.equal(t.s.run.ending.version, 'whole');
+  await t.page('back');
+  assert.equal(t.v.focus, 'memento');
+  await t.page('memento');
+  assert.equal(t.v.scene, 'card');
+});
+
+test('全输：补到 6、没有支线、遗憾版直接接最后一屏', async () => {
+  const t = await opening(table(), 2);
+  assert.equal(t.s.run.start.extra, 4);
+  for (let i = 0; i < 3; i += 1) await walk(t, { skip: 1 });
+  await throwDie(t, 'mid', 3);
+  assert.deepEqual([t.v.focus, t.s.run.phase], ['ask', 'ASK']);
+  t.dev('dice', { n: 4 });
+  await t.does('run-duel', 0);
+  assert.equal(t.s.run.stat.luck, 0);
+  await land(t);
+  assert.equal(t.s.run.mid.ok, false);
+  assert.equal(t.s.run.side, null);
+  await walk(t, { skip: 1 });
+  await throwDie(t, 'end', 2);
+  await land(t);
+  await t.does('story-ending');
+  assert.deepEqual([t.v.scene, t.v.step, t.s.run.ending.version], ['ending', 'last', 'regret']);
+});
+
+test('认了、作者没写遗憾版、绕过骰子那一站', async () => {
+  const a = await opening(table({ topicId: 6 }), 4);
+  for (let i = 0; i < 8; i += 1) await walk(a, { skip: 1 });
+  await throwDie(a, 'mid', 3);
+  await a.does('run-duel', 1);
+  await land(a);
+  await throwDie(a, 'end', 3);
+  await a.does('run-duel', 1);
+  await land(a);
+  assert.equal(a.s.run.ending.version, 'plain');
+  const b = await opening(table({ topicId: 5 }), 14);
+  await walk(b, { skip: 1 });
+  await walk(b, { skip: 1, to: 4 });
+  await walk(b, { skip: 1 });
+  await walk(b, { skip: 1 });
+  await walk(b, { skip: 1 });
+  assert.equal(b.v.focus, 'end-die');
+  assert.equal(b.s.run.mid, null);
+});
+
+test('路上没掷随时能补；不掷就掷不了结尾', async () => {
+  const t = await opening(table());
+  for (let i = 0; i < 4; i += 1) await walk(t, { skip: 1 });
+  assert.equal(t.s.run.road.over, true);
+  assert.equal(t.v.focus, 'mid-die');
+  await t.page('open-roll', { kind: 'end' });
+  assert.equal(t.v.scene, 'story');
+  assert.equal(t.told('die-idle')[0].payload.kind, 'end');
+  await throwDie(t, 'mid', 20);
+  await land(t);
+  assert.equal(t.s.run.canRoll, 'end');
+});
+
+test('归零：生命、体力、两样一起；要掷的先恢复，恢复完接着掷', async () => {
+  const t = await opening(table(), 6);
+  while (t.s.run.stat.hp > 0) { t.dev('wrong', { stop: 1 }); await t.page('stopped'); if (t.v.parts.some((p) => p.name === 'run-feel')) await t.does('run-feel'); }
+  assert.deepEqual([t.v.scene, t.v.focus], ['ball', 'ball']);
+  await t.does('run-ball');
+  assert.equal(t.s.run.stat.hp, t.s.run.healTo.hp);
+  await t.does('run-ball');
+  assert.equal(t.v.scene, 'story');
+
+  const b = table({ topicId: 1 });
+  b.dev('dice', { n: 6 });
+  await b.open();
+  await b.does('run-duel'); await b.does('run-duel'); await b.does('run-open');
+  b.go({ type: 'act', name: 'points', payload: { hp: 1, sta: 3, luck: 2 } });
+  await b.rest();
+  await b.does('run-points');
+  b.dev('stop', {}); b.dev('stop', {});
+  b.dev('wrong', { stop: 3 });
+  b.dev('stop', {});
+  await b.page('stopped');
+  while (b.v.scene === 'story') await b.does('run-feel');
+  assert.deepEqual(b.s.run.zero, ['hp', 'sta']);
+  await b.does('run-ball');
+  assert.deepEqual(b.s.run.heals, { hp: 1, sta: 1 });
+  assert.equal(b.v.scene, 'ball', '补上了也等组件演完');
+  await b.does('run-ball');
+  assert.equal(b.v.focus, 'mid-die');
+});
+
+test('作者说这一站的路上不弹球：先走着；玩家要掷就先恢复', () => {
+  const run = (over) => ({ enabled: true, sessionId: '1', stateVersion: 5, phase: 'PLAY', canRoll: '', zero: ['sta'], road: { now: 5, over: false }, place: { noBall: [5], quiet: [5] }, stat: { hp: 1, sta: 0, luck: 0 }, heals: { hp: 0, sta: 0 }, echo: [], side: null, ...over });
+  let r = flow.next(flow.create(), { type: 'run', run: run() });
+  assert.equal(r.view.scene, 'story');
+  assert.equal(r.view.parts.length, 0, '安静的站宠物不出来');
+  r = flow.next(r.state, { type: 'page', name: 'open-roll', payload: { kind: 'mid' } });
+  assert.equal(r.view.scene, 'ball');
+  r = flow.next(r.state, { type: 'run', run: run({ stateVersion: 6, zero: [], canRoll: 'mid', stat: { hp: 1, sta: 3, luck: 0 }, heals: { hp: 0, sta: 1 } }) });
+  r = flow.next(r.state, { type: 'done', part: 'run-ball' });
+  assert.deepEqual([r.view.scene, r.view.kind], ['duel', 'mid']);
+});
+
+test('题里掉心：提示不多开画布，做完再进恢复球', async () => {
+  const t = await opening(table(), 6);
+  await t.page('question', { stop: 1, kit: {} });
+  while (t.s.run.stat.hp > 0) { t.dev('wrong', { stop: 1 }); await t.page('stopped'); }
+  assert.equal(t.v.scene, 'quiz', '题和已填的都留着');
+  const feel = t.v.parts.find((p) => p.name === 'run-feel');
+  assert.equal(feel.calm, true);
+  assert.equal(feel.data.event.type, 'lose');
+  while (t.v.parts.some((p) => p.name === 'run-feel')) await t.does('run-feel');
+  t.dev('stop', { stop: 1 });
+  await t.page('stopped');
+  await t.does('q-shell');
+  assert.equal(t.v.scene, 'ball');
+});
+
+test('宠物模式赢了算一件事，回来接着走', async () => {
+  const t = await opening(table());
+  await t.does('run-pet');
+  assert.equal(t.v.scene, 'pet');
+  await t.does('run-pet-mode');
+  assert.deepEqual(t.s.run.deeds, [1]);
+  await t.does('run-pet-mode');
+  assert.equal(t.v.scene, 'story');
+});
+
+test('没开掷骰、急停：什么都不出现，急停解除接着走', async () => {
+  const t = await table({ topicId: 0 }).open();
+  assert.deepEqual([t.v.scene, t.v.parts.length, t.told('off').length], ['off', 0, 1]);
+  const b = await opening(table());
+  b.dev('off', { on: 1 });
+  try {
+    await b.page('open-roll', { kind: 'mid' });
+    await b.page('stopped');
+    assert.equal(b.v.scene, 'off');
+  } finally { b.dev('off', { on: 0 }); }
+  b.go({ type: 'online' });
+  b.go({ type: 'begin' });
+  await b.rest();
+  assert.equal(b.v.scene, 'story');
+});
+
+test('断网：开局读不到、掷骰没成、做了没回、网回来', async () => {
+  const t = table();
+  t.net = () => 'down';
+  await t.open();
+  assert.deepEqual([t.v.scene, t.v.focus, t.v.notice.why], ['boot', 'notice', 'net']);
+  t.net = () => '';
+  t.go({ type: 'online' });
+  await t.rest();
+  assert.equal(t.v.scene, 'open');
+  t.net = () => 'down';
+  await t.does('run-duel');
+  assert.deepEqual([t.v.focus, t.v.notice.text, t.v.fails], ['die', '断网了', 1]);
+  t.net = (op) => (op === 'start' ? 'lost' : '');
+  await t.does('run-duel');
+  assert.ok(t.s.run.start, '做了没回：重读就看到');
+  assert.equal(t.v.notice, null);
+  assert.equal(t.v.focus, 'watch');
+});
+
+test('8 秒没回来停回手里；晚到的结果照样接上，不多掷', async () => {
+  const t = table({ slow: 15 });
+  await t.open();
+  t.net = (op) => (op === 'start' ? 'late' : '');
+  await t.does('run-duel');
+  assert.deepEqual([t.v.notice.why, t.v.focus], ['slow', 'die']);
+  t.holds.shift()();
+  await t.rest();
+  assert.equal(t.v.notice, null, '其实成了，提示收掉');
+  const { n } = t.s.run.start;
+  assert.equal(t.v.focus, 'watch');
+  t.net = () => '';
+  t.go({ type: 'act', name: 'start', payload: {} });
+  await t.rest();
+  assert.equal(t.s.run.start.n, n);
+});
+
+test('没有组件接手的一步：再试一次先重读，做成了就不再发', async () => {
+  const t = await opening(table({ slow: 15 }));
+  t.dev('hint', { stop: 1 });
+  t.net = (op) => (op === 'hint' ? 'late' : '');
+  await t.page('act', { op: 'hint', args: { stop: 1 } });
+  assert.deepEqual([t.v.focus, t.v.notice.do], ['notice', 'retry']);
+  const before = t.sent.filter((x) => x === 'hint').length;
+  t.holds.length = 0;
+  t.net = () => '';
+  await t.press('notice', 'retry');
+  assert.equal(t.sent.filter((x) => x === 'hint').length, before);
+  assert.equal(t.s.run.swaps, 1);
+  t.net = () => 'down';
+  await t.page('act', { op: 'item', args: { do: 'drop', stop: 9 } });
+  t.net = () => '';
+  await t.press('notice', 'retry');
+  assert.equal(t.v.notice.why, 'refused', '真没做成才再发一次');
+});
+
+test('每一种 why 都有画面，也都走得出去', async () => {
+  const no = (code, errorCode, msg) => ({ code, errorCode, msg });
+  const cases = [[no(401, 'DR_LOGIN', ''), 'login', 'login'], [no(409, 'DR_NEED_UPDATE', ''), 'update', 'update'], [no(409, 'DR_CONFLICT', ''), 'conflict', ''], [no(409, 'DR_ORDER', '还没到这一步'), 'refused', '']];
+  for (const [res, why, press] of cases) {
+    const t = table();
+    await t.open();
+    t.net = (op) => (op === 'start' ? res : '');
+    await t.does('run-duel');
+    assert.equal(t.v.notice.why, why);
+    assert.ok(t.v.notice.text);
+    if (press) {
+      assert.equal(t.v.focus, 'notice');
+      await t.press('notice', press);
+      assert.equal(t.told(press).length, 1);
+    } else {
+      assert.equal(t.v.focus, 'die');
+      await t.tick('notice');
+      assert.equal(t.v.notice, null);
+    }
+    t.net = () => '';
+    await t.does('run-duel');
+    assert.ok(t.s.run.start);
+  }
+  const t = table();
+  await t.open();
+  t.net = () => no(409, 'DR_OFF', '');
+  await t.does('run-duel');
+  assert.equal(t.v.scene, 'off');
+  const b = table();
+  b.net = () => no(404, 'DR_NOT_YOURS', '找不到这一局');
+  await b.open();
+  assert.equal(b.v.notice.text, '找不到这一局');
+  await b.press('notice', 'leave');
+  assert.equal(b.told('leave').length, 1);
+});
+
+test('连点只发一次；回执来两次不多走一步；旧状态不盖新的', async () => {
+  const t = table({ twice: true });
+  await t.open();
+  for (let i = 0; i < 10; i += 1) t.go({ type: 'act', name: 'start', payload: {} });
+  await t.rest();
+  assert.equal(t.sent.filter((x) => x === 'start').length, 1);
+  const old = JSON.parse(JSON.stringify(t.s.run));
+  await t.does('run-duel'); await t.does('run-open'); await t.does('run-points');
+  t.go({ type: 'run', run: old });
+  assert.ok(t.s.run.stat);
+  assert.equal(t.v.scene, 'points');
+});
+
+test('开局和分点跳不过去', async () => {
+  const t = await table().open();
+  t.go({ type: 'done', part: 'run-duel' });
+  t.go({ type: 'done', part: 'run-open' });
+  t.go({ type: 'done', part: 'run-points' });
+  await t.page('question', { stop: 1, kit: {} });
+  await t.page('pet-open');
+  await t.page('open-roll', { kind: 'mid' });
+  await t.page('memento');
+  assert.deepEqual([t.v.scene, t.v.focus], ['open', 'die']);
+});
+
+test('子组件坏了：静态画面一步不少走到纪念卡', async () => {
+  const t = await table().open();
+  ['run-duel', 'run-open', 'run-points', 'run-ball', 'q-shell', 'story-ending', 'run-card', 'run-feel', 'run-pet', 'run-pet-mode'].forEach((part) => t.go({ type: 'broken', part }));
+  const seen = [];
+  t.dev('dice', { n: '4,3,2,20' });
+  for (let i = 0; i < 60 && t.v.scene !== 'card'; i += 1) {
+    assert.equal(t.v.parts.length, 0);
+    if (t.v.still) {
+      seen.push(`${t.v.scene}:${t.v.still.do}`);
+      await t.press('still', t.v.still.do);
+    } else if (t.v.timers.some((x) => x.do === 'leave')) await t.tick('leave');
+    else if (t.v.focus.endsWith('-die')) await t.page('open-roll', { kind: t.v.focus.slice(0, 3) });
+    else if (t.v.focus === 'ending-text') await t.page('ending-bottom');
+    else if (t.s.run.road.now) {
+      await t.page('question', { stop: t.s.run.road.now, kit: {} });
+      if (t.s.run.road.now === 1) t.dev('wrong', { stop: 1 }), t.dev('wrong', { stop: 1 });
+      t.dev('stop', {});
+      await t.page('stopped');
+    }
+  }
+  assert.equal(t.v.scene, 'card');
+  ['open:start', 'open:next', 'points:points', 'ball:heal', 'duel:roll', 'duel:reroll', 'duel:next', 'ending:memento'].forEach((x) => assert.ok(seen.includes(x), `没走到 ${x}`));
+  assert.ok(t.told('question-fallback').length > 0);
+});
+
+test('组件一直不说演完：到点换静态画面', async () => {
+  const t = await table().open();
+  t.dev('dice', { n: 8 });
+  await t.does('run-duel');
+  await t.tick('stuck');
+  assert.equal(t.v.still.do, 'next');
+  await t.press('still', 'next');
+  await t.tick('stuck');
+  await t.press('still', 'next');
+  assert.equal(t.v.scene, 'points');
+});
+
+// ---------- 随机走 ----------
+const rnd = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+async function wander(i) {
+  const r = rnd(i * 7919 + 1);
+  const pick = (a) => a[Math.floor(r() * a.length)];
+  const topicId = pick([1, 4, 4, 5, 6]);
+  const t = table({ topicId, twice: r() < 0.2 });
+  const flaky = r() < 0.4;
+  t.net = () => (flaky && r() < 0.15 ? pick(['down', 'lost', 'race']) : '');
+  t.dev('hint', { stop: 1 + Math.floor(r() * 4) });
+  await t.open();
+  let last = 0;
+  for (let k = 0; k < 400; k += 1) {
+    const { v, s } = t;
+    if (s.run && s.run.stateVersion < last) assert.fail('状态倒退');
+    last = s.run ? s.run.stateVersion : 0;
+    if (v.scene === 'card') return { t, k };
+    if (r() < 0.03) { await t.open(); continue; } // 杀掉重进
+    if (r() < 0.02 && v.parts.length) { t.go({ type: 'broken', part: pick(v.parts).name }); await t.rest(); continue; }
+    if (v.notice && v.notice.btn) { await t.press('notice', v.notice.do); continue; }
+    if (v.still) { await t.press('still', v.still.do2 && r() < 0.5 ? v.still.do2 : v.still.do); continue; }
+    if (v.timers.some((x) => x.do === 'leave')) { await t.tick('leave'); continue; }
+    const front = v.parts.slice().reverse().find((p) => p.name !== 'run-pet' && can(t, p).length);
+    const part = front && front.name;
+    if (part === 'q-shell' && s.quiz.stop !== 0 && !s.run.answers.some((a) => a.stop === s.quiz.stop)) {
+      const x = r();
+      if (x < 0.4) t.dev('wrong', { stop: s.quiz.stop });
+      else if (x < 0.5) { await t.does('q-shell', 2); continue; } else t.dev('stop', { stop: s.quiz.stop, clean: r() < 0.5 ? 1 : 0, ...(topicId === 5 && s.quiz.stop === 2 ? { to: pick([3, 4]) } : {}) });
+      await t.page('stopped');
+      continue;
+    }
+    if (part) {
+      const n = can(t, front).length;
+      await t.does(part, Math.floor(r() * n));
+      continue;
+    }
+    if (v.scene === 'read') { await t.page(v.focus === 'ending-text' ? 'ending-bottom' : 'memento'); continue; }
+    if (v.scene !== 'story') { assert.fail(`没有能做的事：${v.scene}/${v.step} ${v.focus}`); }
+    const x = r();
+    if (x < 0.08) await t.page('pet-open');
+    else if (s.run.side && !s.run.side.done && x < 0.5) await t.page('question', { stop: 0 });
+    else if (s.run.canRoll && (s.run.road.over || x < 0.7)) { await t.page('open-roll', { kind: s.run.canRoll }); } else if (s.run.road.now) {
+      if (t.s.broken['q-shell']) { t.dev('stop', {}); await t.page('stopped'); } else await t.page('question', { stop: s.run.road.now, kit: {} });
+    } else await t.page('stopped');
+  }
+  return assert.fail(`第 ${i} 局 400 步没走完：${t.v.scene}/${t.v.step} ${t.v.focus}`);
+}
+
+test('随机走 2000 局：没有死路，没有跳步', async () => {
+  const ends = {};
+  for (let i = 0; i < 2000; i += 1) {
+    const { t } = await wander(i);
+    const { run } = t.s;
+    assert.ok(run.start && run.stat && run.end.final && run.ending && run.card, `第 ${i} 局少了一步`);
+    ends[run.ending.version] = (ends[run.ending.version] || 0) + 1;
+  }
+  ['whole', 'regret', 'plain'].forEach((k) => assert.ok(ends[k] > 20, `${k} 只出现 ${ends[k]} 次`));
+});
