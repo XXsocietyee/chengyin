@@ -2,7 +2,7 @@
 只写检查，**不改任何产品代码**，只写 `chengyinhub-xcx/tests/playrun/e2e/`。发现问题列表，不顺手修。
 一条命令：`node chengyinhub-xcx/tests/playrun/e2e/walk.js [--case 名字] [--look all]`，全部跑完约一分钟（各局并行）。每局逐步打印：现在哪一屏、玩家做了什么、服务器回了什么、下一屏是什么；最后一张表 `过／没过／未交付／未验`。有「没过」退出码 1，只有「未交付」退出码 2。
 
-**服务器**：先看 `origin/dice/m2-contract` 和 `origin/dice/m2-*` 有没有现成的假服务器，有就用。没有就在 `e2e/server.js` 用 `contract/dice-run/rules.js` 包一层，只做接口外壳：路径、参数、错误码、`stateVersion`、重复请求、两个账号；**规则一行都不许自己写**。骰子点数由用例给定的数列喂。接口签名 `server.call(user, method, path, params) → {code,msg,errorCode,data}`，后面换成后端组的那份只改一个文件。
+**服务器**：用后端组的假服务器，不自己写：`git show origin/dice/m2-contract:contract/dice-run/mock-server.js`（要和同目录的 `rules.js` 等放在一起）。脚本里直接 `require('./mock-server.js').call(user, method, path, params)` → `{code,msg,errorCode,data}`，断网回 `{drop:true}`。控制口：`/dev/stop` 走完一站，`/dev/wrong` 答错，`/dev/dice?n=15,7,12` 定点数，`/dev/sample?name=圆满` 直接到某个状态，`/dev/fail?code=LOST`（做了但没回）、`DROP`（断网）、`DR_CONFLICT`，`/dev/slow`、`/dev/off` 急停、`/dev/reset`。`topicId=0` 没开掷骰，`=4` 四站短主题。答题和到站用 `/dev` 代替，这两样在报告里写「用假入口代替」。
 **客户端**：开 `components/run-stage`（base 组在写）和各组组件，用假的 `Component`、`wx`、`fakeClock` 在 node 里真的跑它们的 js：收 `act` 去问服务器，`done` 往下走。`run-stage` 还没到时，用一个最小的替身总控放在 `e2e/fixtures/`，只为证明脚本能判过也能判没过；那几条在报告里写「未交付」。能渲染真 wxml 的工具由 base 的 M1-d 做，到了再接截图。
 **主题**：只用样例《最后一件失物》。
 
