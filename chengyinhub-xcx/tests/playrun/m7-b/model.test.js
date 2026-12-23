@@ -78,11 +78,12 @@ test('「第 N 章」那行：取 skins 的强调色，末世是橙；只有看�
   }
   assert.deepEqual(moved, ['paper blue', 'survival white']);
 });
-test('「收下」那一行：和结局同一套算法，长名字一样折行', () => {
+test('「收下」那一行：字号、折行和结局同一套算法；五种屏都离底四分之一', () => {
   const { last } = require('../../../pages/playrun/components/story-ending/model.js');
-  for (const [W, H] of [[320, 568], [375, 667], [390, 844], [430, 932]]) for (const t of ['收下最后一张签', '收下《一个特别特别特别长的主题名字放在这里》的纪念']) {
+  for (const [W, H] of [[320, 568], [375, 667], [390, 844], [360, 640], [430, 932]]) for (const t of ['收下最后一张签', '收下《一个特别特别特别长的主题名字放在这里》的纪念']) {
     const a = side.takeAt(t, W, H), l = last({ W, H, take: t, lines: ['她自己签的名。'], version: 'whole' });
-    assert.deepEqual(a, { show: l.take.show, fs: l.take.fs, lh: l.take.lh, h: l.take.h, base: l.base });
+    assert.deepEqual([a.show, a.fs, a.lh, a.h], [l.take.show, l.take.fs, l.take.lh, l.take.h]);
+    assert.ok(Math.abs((a.base + a.h / 2) / H - 214 / 844) < 0.002);
   }
 });
 test('名字升起：四成以前看不见，到底正好到位', () => {

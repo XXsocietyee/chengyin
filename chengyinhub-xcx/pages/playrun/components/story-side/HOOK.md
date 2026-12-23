@@ -20,6 +20,7 @@
 **要别人配合的**
 - 底座：`skins/table.js` 纸本 blue 的底色和故事页 `look-tokens.wxss` 的 `#B08C62` 不一样。这里先按故事页的量，写在 `model.js` 的 `GROUND`；`table.js` 改好以后删掉它。
 - 故事页：「第 N 章」这行取 `skins` 的强调色（末世是橙），下一章自己的 `.chh__k` 取 `--lk-a`（末世是紫），换章时颜色会变。
-- `story-ending`：「收下」那一行的位置、字号由它的 `model.js` 的 `last()` 给，它改了这里跟着变。`fin` 要放在 scroll-view 最底下，scroll-view 的底边就是屏幕底边，两行才在同一处。
+- `story-ending`：「收下」那一行的字号、折行取自它的 `model.js` 的 `last()`，它改了这里跟着变。位置还差一步：网页四套主题停稳后这一行正中都在 844 屏的 630，这里已经是；`last()` 的 `base` 用屏高的 0.27，算出来是 588，高了 42px。它把 0.27 改成 0.2204，两行就重合。
+- `fin` 要放在 scroll-view 最底下，scroll-view 的底边就是屏幕底边，位置才准。
 
 **可选**：scroll-view 的滚动回调里叫 `selectComponent('#…').moved()`，手还在动时会重新数停稳；不叫也能用。

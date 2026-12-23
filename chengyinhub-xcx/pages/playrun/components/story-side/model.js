@@ -95,10 +95,11 @@ function eyebrow(look, pal) {
   return c;
 }
 
-/* 「收下…」那一行：位置、字号、折行直接用结局那一屏的算法，两处永远是同一行 */
+/* 「收下…」那一行：字号、折行直接用结局那一屏的算法；位置照网页，844 高时这一行正中离屏底 214 */
+const TAKE_AT = 214 / 844;
 function takeAt(title, W, H) {
   const l = last({ W, H, take: title, lines: [] });
-  return { show: l.take.show, fs: l.take.fs, lh: l.take.lh, h: l.take.h, base: l.base };
+  return { show: l.take.show, fs: l.take.fs, lh: l.take.lh, h: l.take.h, base: Math.round(H * TAKE_AT - l.take.h / 2) };
 }
 
 module.exports = { eyebrow, takeAt, view, gate, arrival, rise, STEPS, STILL, AGAIN };
