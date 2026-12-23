@@ -3,6 +3,7 @@
 const { noise, hex, mixHex } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { colors } = require('../../q-kit/colors.js');
+const pen = require('../../q-kit/pen.js');
 const { skin } = require('../../../skins/index.js');
 const { punct } = require('./type.js');
 const G = require('./shaders.js');
@@ -57,9 +58,9 @@ function createDraw(o) {
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     if (r.k !== 'p') {
-      x.font = `${r.wt} ${r.fs}px ${C.face}`;
+      const font = `${r.wt} ${r.fs}px ${C.face}`;
       x.fillStyle = r.k === 'o' ? '#0f0' : '#f00';   // ds-ok 通道，不是颜色
-      r.lines.forEach((l) => l.cs.forEach((q) => x.fillText(q.c, l.x + q.x + q.w / 2, l.y - top + r.lh / 2 + 1)));
+      r.lines.forEach((l) => l.cs.forEach((q) => pen.fill(x, q.c, l.x + q.x + q.w / 2, l.y - top + r.lh / 2 + 1, font)));
     }
     if (r.k !== 'o' && r.k !== 'p') return;
     let sd = 11;
@@ -71,8 +72,7 @@ function createDraw(o) {
       x.save();
       x.translate(l.x + q.x + q.w / 2, l.y - top + r.lh / 2 + (rn() - 0.5) * 2.2);
       x.rotate((rn() - 0.5) * 0.07);
-      x.font = `${r.fs * k}px ${HAND}`;
-      x.fillText(q.c, 0, 1);
+      pen.fill(x, q.c, 0, 1, `${r.fs * k}px ${HAND}`);
       x.restore();
     }));
   }

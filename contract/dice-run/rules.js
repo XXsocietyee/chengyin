@@ -83,10 +83,11 @@ function settle(r, at) {
 }
 /* ---------- 逐项判题：答案在服务器，只回这一步对不对、错的是哪一项 ---------- */
 const bad = c => { if (c) throw err('DR_BAD_REQUEST') }
-/** 连线：一次一对。answer = [[左,右],…] */
-function judgeMatch(answer, done, p) {
+/** 连线：一次一对。answer = [[左,右],…]；右边有多出来的，就是 {pairs:[[左,右],…], extra:[右,…]}。左边全对上就算完 */
+function judgeMatch(ans, done, p) {
+  const answer = ans.pairs || ans, extra = ans.extra || []
   const [l, k] = Array.isArray(p.pair) ? p.pair : []
-  bad(!answer.some(a => a[0] === l) || !answer.some(a => a[1] === k) || done.pairs.some(a => a[0] === l || a[1] === k))
+  bad(!answer.some(a => a[0] === l) || !answer.some(a => a[1] === k) && !extra.includes(k) || done.pairs.some(a => a[0] === l || a[1] === k))
   if (!answer.some(a => a[0] === l && a[1] === k)) return { bad: [l, k] }
   done.pairs.push([l, k]); return { bad: [], solved: done.pairs.length === answer.length }
 }
