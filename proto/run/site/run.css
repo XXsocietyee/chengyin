@@ -338,11 +338,19 @@ body.tw{background:#101012}
 .fin-s{position:absolute;inset:0}
 .fin-b{position:absolute;z-index:9;width:239px;height:54px;border-radius:27px;background:#fff;color:#111;font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .12s}.fin-b.on{opacity:1;pointer-events:auto}.fin-b:active{transform:scale(.97)}.fin-b:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
 .fs .fs-p{display:block;width:100%;height:100%;object-fit:cover}
-.fs-stardust .tok__pic{inset:9%}.fs-stardust .tok__pic img{filter:brightness(1.02) saturate(.8) contrast(1.05)}.fs-stardust .tok__pic::after{background:radial-gradient(circle at 50% 40%,transparent 45%,rgba(6,8,22,.55))}
-.fs-survival .fs-p{position:absolute;inset:0;filter:saturate(.62) brightness(.95) contrast(1.08)}
-.fs-survival .pin__ic{position:absolute;left:9%;top:23%;width:25%;height:25%;z-index:1}
+.fs-w.pstamp .stamp__in>b{display:none}.fs-w .stamp__pic img{filter:none}
+.fs-stardust.tok--s{width:72px}.fs-stardust .tok__pic{inset:5%;box-shadow:none}.fs-stardust .tok__pic img.fs-p{filter:brightness(1.05) saturate(.9)}.fs-stardust .tok__pic::after{background:radial-gradient(circle,transparent 60%,rgba(6,8,22,.6));box-shadow:none}
+.fs-stardust .tok__sky{opacity:.55}.fs-stardust.fs-w .tok__sky{opacity:0}.fs-stardust .tok__n{font-size:10.5px;line-height:1.25;min-height:26px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;max-width:68px}.fs-stardust.fs-w .tok__n{visibility:hidden}
+.fs-survival{width:76px;height:86px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+.fs-b{position:relative;width:76px;height:86px;box-sizing:border-box;padding:7px 5px 5px;display:flex;flex-direction:column;background:linear-gradient(160deg,#6d7568,#434b41 45%,#565e52);clip-path:polygon(9px 0,67px 0,100% 9px,100% 77px,67px 100%,9px 100%,0 77px,0 9px)}
+.fs-b::before{content:"";position:absolute;z-index:1;left:35px;top:2px;width:6px;height:6px;border-radius:50%;background:#0c0f0c;box-shadow:0 1px 0 rgba(255,255,255,.3)}
+.fs-f{flex:1;min-height:0;margin-top:3px}.fs-survival .fs-f .fs-p{filter:saturate(.7) contrast(1.06)}.fs-survival.fs-w .fs-p{filter:none}
+.fs-b b{flex:none;height:19px;font:700 10.5px/20px var(--ui);color:#f1ecdc;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fs-cyber .tkt__c{height:calc(var(--u) * 162)}.fs-cyber .fs-p{flex:1;min-height:0;height:0}
 .fs-cyber .tkt__band{font-size:9.5px!important;letter-spacing:0;padding:0 5px;gap:4px;height:calc(var(--u) * 36)}
+/* 骰子那一屏会把状态栏染成地面的墨色；进出游戏时按这一层自己的明暗来 */
+.phone:has(>.fin-l) .sb,.phone:has(>.fin-l) .sb i.b{color:#fff!important}.phone.light-sb:has(>.fin-l) .sb,.phone.light-sb:has(>.fin-l) .sb i.b{color:#111!important}
+.phone .sb i.b{color:inherit}
 /* 地图走一遍。【map】 */
 .fin-map{background:var(--bg)}
 .fin-map>canvas,.map-k{position:absolute;left:0;top:0;width:100%;height:100%}

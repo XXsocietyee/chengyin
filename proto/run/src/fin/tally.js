@@ -1,7 +1,7 @@
 /* 清点那两页上的东西：上页贴邮票，下页放线索、照片、道具、骰子。没有的不出现，剩下的自己占满。【F3b】
    TALLY.fill(T, {w, h, rm}) → {top, bottom, frame(t, dur), title(t)}。frame 是 t 的纯函数 */
 const TALLY = (() => {
-  const {seg, mix, E} = FIN, NOUN = {paper: ['枚', '邮票'], stardust: ['枚', '星图徽章'], survival: ['枚', '天气徽章'], cyber: ['张', '车票']};
+  const {seg, mix, E} = FIN, NOUN = {paper: ['枚', '邮票'], stardust: ['枚', '星图徽章'], survival: ['块', '站牌'], cyber: ['张', '车票']};
   /* n 个 a×b 的东西放进 w×h：挑一个让它最大的行列数 */
   const grid = (n, w, hh, a, b, gap, max) => { let best = null; for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), k = Math.min((w - gap * (c - 1)) / c / a, (hh - gap * (r - 1)) / r / b, max); if (!best || k > best.k * 1.02) best = {k, c, r}; } const {k, c, r} = best, out = []; for (let i = 0; i < n; i++) { const row = Math.floor(i / c), m = row === r - 1 ? n - c * (r - 1) : c, gx = Math.min(gap * 2.2, m > 1 ? (w - m * a * k) / (m - 1) : 0), gy = Math.min(gap * 1.6, r > 1 ? (hh - r * b * k) / (r - 1) : 0); out.push({x: w / 2 + (i % c - (m - 1) / 2) * (a * k + gx), y: hh / 2 + (row - (r - 1) / 2) * (b * k + gy), k}); } return out; };
   const size = es => { const b = h('div', {}); b.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden'; b.append(...es); ph().append(b); const z = es.map(e => [e.offsetWidth || 60, e.offsetHeight || 60]); b.remove(); return z; };

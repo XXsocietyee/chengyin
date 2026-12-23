@@ -1755,7 +1755,7 @@ const FIN = (() => {
       stops: S.stops.map(s => ({i: s.i, name: s.n.name, geo: s.n.geo || null, pic: stampPic(s), at: s.at || '', done: !!s.done})),
       end: end ? {name: end.name.replace(/^结局\s*·\s*/, ''), ok: !f.end || !!f.end.ok, last: lines[lines.length - 1] || ''} : null,
       said: ECHO.lastSaid(), side: ECHO.sideSaid(), dice: [die(f.start, R.need), die(f.mid, R.mid), die(f.end, R.end)].filter(Boolean),
-      items: st.items.map(i => ({id: i.id, n: (ITEMS[i.id] || {}).n || ''})), clues: (S.clues || []).map(c => ({t: c.t})), photos: (S.photos || []).map(p => p.src), pet: 'peng', stampOf: i => { const st = S.stops[i % S.stops.length]; return (typeof FIN_STAMP === 'function' && FIN_STAMP(st, T)) || stampEl(st, true); }};
+      items: st.items.map(i => ({id: i.id, n: (ITEMS[i.id] || {}).n || ''})), clues: (S.clues || []).map(c => ({t: c.t})), photos: (S.photos || []).map(p => p.src), pet: 'peng', stampOf: i => { return FIN_STAMP(S.stops[i % S.stops.length], T); }};
     /* 坐标 → 米。没有坐标的站，排成一条慢慢拐的线，不编地形 */
     const geo = T.stops.every(s => s.geo), k = Math.cos((geo ? T.stops[0].geo[0] : 0) * Math.PI / 180); T.stops.forEach((s, i) => { s.x = geo ? s.geo[1] * k * 111320 : Math.sin(i * 1.25 + T.seed % 7) * 120; s.y = geo ? -s.geo[0] * 110540 : -i * 110; });
     if (fake) { const q = fake; if (q.stops) { const a = T.stops; T.stops = Array.from({length: q.stops}, (_, i) => { const b = a[i % a.length], u = i / Math.max(1, q.stops - 1) * (a.length - 1), j = Math.min(a.length - 2, Math.floor(u)), v = u - j; return {...b, i, x: q.stops > a.length ? mix(a[j].x, a[j + 1].x, v) + (i % 2 ? 26 : -26) : a[Math.round(u)].x, y: q.stops > a.length ? mix(a[j].y, a[j + 1].y, v) : a[Math.round(u)].y}; }); } ['dice', 'items', 'clues', 'photos', 'said', 'side', 'name', 'city', 'end', 'pet'].forEach(n => { if (n in q) T[n] = q[n]; }); }
@@ -1782,7 +1782,7 @@ const FIN = (() => {
   const kill = () => { if (run) { run.dead = 1; run.el.remove(); run = null; } };
   /* 出游戏。o.from：从哪一段看起 */
   async function out(o = {}) {
-    kill(); const T = trip(), el = h('div', {class: 'fin-l', 'data-look': T.look, 'data-pal': T.pal, role: 'group', 'aria-label': '这一趟'}), P = plan(T).map(([k, ms, wait]) => ({k, ms, wait})); let at = 0; P.forEach(p => { p.a = at; at += p.ms; }); const me = run = {el, T, P, t: 0, end: at, rate: 1, hold: null, done: {}}; ph().insertBefore(el, $('.sb', ph()));
+    kill(); await STPIC.check(); const T = trip(), el = h('div', {class: 'fin-l', 'data-look': T.look, 'data-pal': T.pal, role: 'group', 'aria-label': '这一趟'}), P = plan(T).map(([k, ms, wait]) => ({k, ms, wait})); let at = 0; P.forEach(p => { p.a = at; at += p.ms; }); const me = run = {el, T, P, t: 0, end: at, rate: 1, hold: null, done: {}}; ph().insertBefore(el, $('.sb', ph()));
     const bt = h('button', {class: 'fin-b', type: 'button'}), hd = hand(), ctx = {hand: hd, W: W(), H: H(), rm: rm(), press: () => go(), vib: p => vibrate(p)}; Object.assign(bt.style, {left: hd.start.x + 'px', top: hd.start.y + 'px'});
     const go = () => { if (!me.hold) return; const k = me.hold; me.hold = null; me.done[k.k] = 1; me.rate = 1; vibrate(12); bt.classList.remove('on'); }; bt.onclick = e => { e.stopPropagation(); go(); };
     /* 点一下就跳到这一段的末尾；等着按的时候，点别处不算 */
@@ -1816,14 +1816,36 @@ const FIN = (() => {
   return {pile, scene, scenes, E, seg, mix, hash, put, trip, hand, plan, out, enter, kill, size, pet, petReady, slow: 0, fake: o => { fake = o; }, get run() { return run; }};
 })();
 
-/* 星尘、末世、城市的站点小票：用那一站自己的图（stampPic：玩家照片 → 站点图 → 章首图 → 主题色加站名）。纸本本来就有图，不走这里。
+/* 每一站的小票都用那一站自己的图；没有图就是整字版（站名排满一张）。
+   STPIC.of(st) → 图的地址或 ''。顺序：玩家拍的 → 站点图（字段 imgUrl，跟小程序 utils/station-image.js 同一套认法）→ 这一章只有它一站时用章首图。
+   路线封面不用：会让好几站一模一样。
    FIN_STAMP(st, T) → 元素，交给 T.stampOf */
+const STPIC = (() => {
+  const list = v => { if (Array.isArray(v)) return v.flatMap(q => typeof q === 'string' ? cut(q) : []); if (typeof v !== 'string') return []; const t = v.trim(); if (t[0] === '[') { try { return list(JSON.parse(t)); } catch (e) { return cut(t.replace(/[[\]"']/g, '')); } } return cut(t); };
+  const cut = t => t.split(/[,;]/).map(s => s.trim()).filter(s => s && s !== 'null' && s !== 'undefined' && !/^media-asset:/i.test(s)), dead = new Set(), first = (...a) => { for (const v of a) for (const s of list(v)) if (!dead.has(s)) return s; return ''; };
+  const of = st => { const p = (S.photos || []).find(q => q.name === st.n.name), one = S.stops.filter(q => q.ci === st.ci).length === 1, ch = S.route[st.ci] || {}, mine = p && p.src && !dead.has(p.src) ? p.src : ''; return mine || first(st.n.img, st.n.imgUrl) || (one ? first(ch.img, ch.imgArr, ch.cover) : ''); };
+  /* 进地图之前先试一遍：打不开的图当没有 */
+  const check = () => Promise.all(S.stops.map(async st => { for (let i = 0; i < 4; i++) { const u = of(st); if (!u) return; const ok = await new Promise(r => { const m = new Image(), t = setTimeout(() => r(false), 2500), z = v => { clearTimeout(t); r(v); }; m.onload = () => z(true); m.onerror = () => z(false); m.src = u; }); if (ok) return; dead.add(u); } }));
+  /* 整字版：w×h 里挑一个让字最大的排法。纸本竖排，从右往左；别的横排 */
+  const made = new Map(), TINT = {paper: ['#7d2a1e', '#22405c', '#3d5236', '#8a5a1c', '#4b2f4e'], stardust: ['#141a3c', '#1d1640', '#0e2a40'], survival: ['#39443a', '#4a4334', '#2f3d47'], cyber: ['#12161c', '#0f2a2e', '#25182e']};
+  function word(st, look, w = 60, hh = 70, round) { const cs = getComputedStyle(ph()), acc = cs.getPropertyValue('--acc').trim() || '#fff', key = [look, S.pal, st.n.name, st.i, w, hh].join('|'); if (made.has(key)) return made.get(key);
+    const q = 5, c = h('canvas', {width: w * q, height: hh * q}), x = c.getContext('2d'), t = [...st.n.name.replace(/[\s·，。、！？「」《》（）()]/g, '')].slice(0, 12), n = t.length, set = TINT[look] || TINT.paper, paper = look === 'paper', ink = paper ? '#f4ead2' : look === 'survival' ? '#e9e4d3' : look === 'cyber' ? acc : '#eef1ff'; x.scale(q, q); x.fillStyle = set[st.i % set.length]; x.fillRect(0, 0, w, hh);
+    const g = x.createRadialGradient(w * .3, hh * .2, 0, w * .5, hh * .5, Math.max(w, hh) * .8); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(0,0,0,.26)'); x.fillStyle = g; x.fillRect(0, 0, w, hh);
+    const r = rng(FIN.hash(st.n.name)); for (let i = 0; i < 260; i++) { x.fillStyle = r() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.07)'; x.fillRect(r() * w, r() * hh, .4 + r() * 1.2, .35); }
+    if (look === 'stardust') for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,255,255,${(.2 + r() * .6).toFixed(2)})`; x.beginPath(); x.arc(r() * w, r() * hh, .15 + r() * .4, 0, 7); x.fill(); }
+    x.strokeStyle = ink; x.globalAlpha = .55; x.lineWidth = .7; if (!round) x.strokeRect(2.6, 2.6, w - 5.2, hh - 5.2); x.globalAlpha = 1;
+    const p = round ? w * .17 : 6, W = w - p * 2, H = hh - p * 2; let b = null; for (let a = 1; a <= n; a++) { const o = Math.ceil(n / a), z = paper ? Math.min(W / a / 1.1, H / o / 1.06) : Math.min(W / o / 1.06, H / a / 1.14); if (!b || z > b.z) b = {a, o, z}; } b.z = Math.min(b.z, Math.min(W, H) * .62);
+    x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${paper ? 700 : 800} ${b.z}px ${paper ? '"Songti SC","STSong",serif' : look === 'stardust' ? '"Songti SC",serif' : '"PingFang SC",sans-serif'}`;
+    t.forEach((s, i) => { const a = Math.floor(i / b.o), o = i % b.o, m = a === b.a - 1 ? n - a * b.o : b.o; if (paper) x.fillText(s, w / 2 + ((b.a - 1) / 2 - a) * b.z * 1.1, hh / 2 + (o - (b.o - 1) / 2) * b.z * 1.06); else x.fillText(s, w / 2 + (o - (m - 1) / 2) * b.z * 1.06, hh / 2 + (a - (b.a - 1) / 2) * b.z * 1.14); });
+    const u = c.toDataURL('image/jpeg', .9); made.set(key, u); return u; }
+  return {of, check, word};
+})();
 function FIN_STAMP(st, T) {
-  if (T.look === 'paper') return null;
-  const el = stampEl(st, true), pic = h('img', {class: 'fs-p', src: stampPic(st), alt: ''}); el.classList.add('fs', 'fs-' + T.look);
-  if (T.look === 'survival') el.querySelector('.pin__en').prepend(pic);
-  if (T.look === 'cyber') { const c = el.querySelector('.tkt__c'); c.querySelector('.tkt__band span').textContent = st.n.name.slice(0, 12); c.querySelector('.tkt__body').replaceWith(pic); }
-  return el;
+  const lk = T.look, src = STPIC.of(st), img = (w, hh, round) => h('img', {class: 'fs-p', src: src || STPIC.word(st, lk, w, hh, round), alt: ''}), done = (el, what) => { el.classList.add('fs', 'fs-' + lk); if (!src) el.classList.add('fs-w'); if (what) el.setAttribute('aria-label', what + '：' + st.n.name); return el; };
+  if (lk === 'survival') return done(h('div', {role: 'img'}, h('div', {class: 'fs-b'}, h('div', {class: 'fs-f'}, img(66, src ? 52 : 74)), src ? h('b', {text: st.n.name.slice(0, 12)}) : null)), '站牌');
+  const el = stampEl(st, true);
+  if (lk === 'paper') el.querySelector('.stamp__pic').replaceChildren(img(60, 64)); else if (lk === 'stardust') el.querySelector('.tok__pic').replaceChildren(img(60, 60, true)); else { el.querySelector('.tkt__c .tkt__band span').textContent = src ? st.n.name.slice(0, 12) : S.g.city; el.querySelector('.tkt__body').replaceWith(img(94, 49)); }
+  return done(el);
 }
 
 /* 地图的底和线，四套主题各画各的。【F1b】现在是占位
@@ -2154,7 +2176,7 @@ FIN.scene('map', {async build(r, T, c) {
   const K = h('div', {class: 'map-k'}); r.append(K);
   /* 邮票：量一下原来多大，缩到约 54×66 */
   const st = T.stops.map((s, i) => { const e = T.stampOf(s.i), sh = h('i'), b = h('div', {class: 'map-s'}, sh, e); r.append(b); return {b, e, sh}; }); let bw = 0, bh = 0; st.forEach(o => { o.w = o.e.offsetWidth || 81; o.h = o.e.offsetHeight || 99; o.k = Math.min(54 / o.w, 66 / o.h); bw = Math.max(bw, o.w * o.k); bh = Math.max(bh, o.h * o.k); });
-  const pos = MAP.lay(S0, pts, [bw, bh], W, H, T.seed, at); st.forEach((o, i) => { { const {k, ...q} = pos[i]; Object.assign(o, q); o.k *= k; } o.q = FIN.pile(i, n); { const dx = o.x - S0[i].x, dy = o.y - S0[i].y; o.L = Math.hypot(dx, dy) || 1; o.dx = dx / o.L; o.dy = dy / o.L; } o.K = Math.min(c.hand.stack.w / o.w, c.hand.stack.h / o.h); o.b.style.cssText = `width:${o.w}px;height:${o.h}px;margin:${-o.h / 2}px 0 0 ${-o.w / 2}px`; const rd = T.look === 'stardust' || T.look === 'survival', d = o.w * .82; o.sh.style.cssText = rd ? `left:${(o.w - d) / 2 + 5}px;top:5px;width:${d - 10}px;height:${d - 10}px;border-radius:50%` : `left:5px;top:5px;width:${o.w - 10}px;height:${o.h - 10}px`; o.nm = T.look === 'stardust' && o.e.querySelector('.tok__n'); });
+  const pos = MAP.lay(S0, pts, [bw, bh], W, H, T.seed, at); st.forEach((o, i) => { { const {k, ...q} = pos[i]; Object.assign(o, q); o.k *= k; } o.q = FIN.pile(i, n); { const dx = o.x - S0[i].x, dy = o.y - S0[i].y; o.L = Math.hypot(dx, dy) || 1; o.dx = dx / o.L; o.dy = dy / o.L; } o.K = Math.min(c.hand.stack.w / o.w, c.hand.stack.h / o.h); o.b.style.cssText = `width:${o.w}px;height:${o.h}px;margin:${-o.h / 2}px 0 0 ${-o.w / 2}px`; const rd = T.look === 'stardust', d = o.w * .82; o.sh.style.cssText = rd ? `left:${(o.w - d) / 2 + 5}px;top:5px;width:${d - 10}px;height:${d - 10}px;border-radius:50%` : `left:5px;top:5px;width:${o.w - 10}px;height:${o.h - 10}px`; o.nm = T.look === 'stardust' && o.e.querySelector('.tok__n'); });
   /* 宠物 */
   await FIN.petReady(['walkr', 'walks', 'walkb', 'walkf', 'idle', 'cheer']); const pc = h('canvas', {width: 480, height: 508}), pet = h('div', {class: 'map-p'}, h('i'), pc); FIN.pet(pc, 'idle', 0); if (pc._f == null) { pet.textContent = ''; pet.append(h('b')); } r.append(pet);
   /* 站名一行 + 走到第几站 */
@@ -2433,7 +2455,7 @@ const SEAL = (() => {
 /* 清点那两页上的东西：上页贴邮票，下页放线索、照片、道具、骰子。没有的不出现，剩下的自己占满。【F3b】
    TALLY.fill(T, {w, h, rm}) → {top, bottom, frame(t, dur), title(t)}。frame 是 t 的纯函数 */
 const TALLY = (() => {
-  const {seg, mix, E} = FIN, NOUN = {paper: ['枚', '邮票'], stardust: ['枚', '星图徽章'], survival: ['枚', '天气徽章'], cyber: ['张', '车票']};
+  const {seg, mix, E} = FIN, NOUN = {paper: ['枚', '邮票'], stardust: ['枚', '星图徽章'], survival: ['块', '站牌'], cyber: ['张', '车票']};
   /* n 个 a×b 的东西放进 w×h：挑一个让它最大的行列数 */
   const grid = (n, w, hh, a, b, gap, max) => { let best = null; for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), k = Math.min((w - gap * (c - 1)) / c / a, (hh - gap * (r - 1)) / r / b, max); if (!best || k > best.k * 1.02) best = {k, c, r}; } const {k, c, r} = best, out = []; for (let i = 0; i < n; i++) { const row = Math.floor(i / c), m = row === r - 1 ? n - c * (r - 1) : c, gx = Math.min(gap * 2.2, m > 1 ? (w - m * a * k) / (m - 1) : 0), gy = Math.min(gap * 1.6, r > 1 ? (hh - r * b * k) / (r - 1) : 0); out.push({x: w / 2 + (i % c - (m - 1) / 2) * (a * k + gx), y: hh / 2 + (row - (r - 1) / 2) * (b * k + gy), k}); } return out; };
   const size = es => { const b = h('div', {}); b.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden'; b.append(...es); ph().append(b); const z = es.map(e => [e.offsetWidth || 60, e.offsetHeight || 60]); b.remove(); return z; };
@@ -3609,7 +3631,7 @@ MORPH.of.paper = (() => {
     const last = h('canvas', {class: 'mo-f', width: c.W, height: c.H}); { const g = last.getContext('2d'), t = paperTexture(k, c.W + 20, c.H + 20); g.drawImage(t, -10, -10); if (PAPER[k].ruled) { g.translate(-10, -10); drawRules(g, c.W + 20, c.H + 20); g.setTransform(1, 0, 0, 1, 0, 0); } const l = g.createLinearGradient(0, 0, c.W, c.H); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(.5, PAPER[k].light ? 'rgba(255,255,255,.05)' : 'rgba(255,240,200,.03)'); l.addColorStop(1, 'rgba(0,0,0,.04)'); g.fillStyle = l; g.fillRect(0, 0, c.W, c.H); r.append(last); }
     const pg = page(r, T, c).e;
 
-    const X = [1, 0, 0], Y = [0, 1, 0], show = (e, on) => { const v = on ? 'visible' : 'hidden'; if (e._v !== v) { e._v = v; e.style.visibility = v; } return on; };
+    const X = [1, 0, 0], Y = [0, 1, 0], show = (e, on) => { const v = on ? 'inherit' : 'hidden'; if (e._v !== v) { e._v = v; e.style.visibility = v; } return on; };
     let V = null, br = 0, b0 = 0; const lay = (e, o, ax, ay) => { const m = mat(V, o, ax || X, ay || Y); e.style.transform = m.css; return m; };
     const lit = (e, a, b) => [a, b].forEach((v, j) => { v = v.toFixed(2); if (e.d[j]._o !== v) e.d[j].style.opacity = e.d[j]._o = v; });
     /* 封面：从上面往左翻。p 0 盖着、1 摊平；尖上跟着慢半拍，所以是弯的 */
@@ -3648,7 +3670,7 @@ MORPH.of.paper = (() => {
       const p = seg(u, 0, .7, q => mix(E.out2(q), E.io(q), .5)), go = seg(u, 0, .74, q => mix(E.out2(q), E.io(q), .5)), ink = 1 - seg(u, .7, .94, E.io), V = {cx: mix(bk.x, tk.x + w1 / 2, go), cy: mix(bk.y - bk.h / 2, tk.y + hf, go), p: 1100, s: mix(k0, 1, go), rx: Math.sin(Math.PI * p) * 10, ry: 0}, a = p * 180 * R, kh = mix(bk.h / k0 / hf, 1, go), C = Math.cos(a) * kh, D = Math.sin(a) * kh, end = u > .97;
       low.style.transform = mat(V, [-w1 / 2, 0, 0], X, [0, kh, 0]).css; const m = mat(V, [-w1 / 2, 0, 1.2], X, [0, C, D]), f = front(m, 20, 20); fl.style.transform = m.css; fr.style.visibility = f ? 'inherit' : 'hidden'; bc.style.visibility = f ? 'hidden' : 'inherit'; d.style.opacity = shade(f ? [0, -D, C] : [0, D, -C]); low.lastChild.style.opacity = .55 * (1 - seg(p, .1, .7));
       [low, bc].forEach(e => { e.querySelector('.mo-c>i').style.opacity = ink; }); cr.style.transform = mat(V, [-w1 / 2, -13, 1.4], X, [0, 1, 0]).css; cr.style.opacity = seg(p, .9, 1) * ink; const q = mix(3, tk.r, 1 - ink) + 'px'; low.style.borderRadius = `0 0 ${q} ${q}`; bc.style.borderRadius = `${q} ${q} 0 0`; bc.style.overflow = 'hidden';
-      low.style.visibility = !end && p > .02 ? 'visible' : 'hidden'; fl.style.visibility = cr.style.visibility = end ? 'hidden' : 'visible'; w.card.style.visibility = end ? '' : 'hidden'; if (end) w.set({});
+      low.style.visibility = !end && p > .02 ? 'inherit' : 'hidden'; fl.style.visibility = cr.style.visibility = end ? 'hidden' : 'inherit'; w.card.style.visibility = end ? '' : 'hidden'; if (end) w.set({});
     }}; }
   return {ms: 2100, hold: HOLD, build, out, warm: bake};
 })();
@@ -3960,15 +3982,10 @@ const DRAW = (() => {
   const _br = showBrief; showBrief = function () { if (!S || S.g.xmas || FIN.off) return _br.apply(this, arguments); WALLET.show({trip: FIN.trip()}); };
   const _ps = playStop; playStop = function (s, cb) { return _ps(s, function () { const d = new Date(); s.at = s.at || String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); return cb && cb.apply(this, arguments); }); }; }
 
-/* sample-pics 每一站用自己的图：玩家拍的 → 站点图 → 这一章只有它一站时用章首图 → 主题配色加站名 */
+/* sample-pics 每一站用自己的样例图；取图的顺序在 stamp.js */
 { const D = 'assets/sample/', g = GAMES.find(x => x.name === '最后一件失物');
-  if (g) { Object.values(g.nodes).forEach(n => { n.img = `${D}s${n.num}.jpg`; }); g.cover = g.card = D + 'shelf.jpg'; ['shelf', 'note', 'reel'].forEach((k, i) => { if (g.chapters[i]) g.chapters[i].img = `${D}${k}.jpg`; }); }
-  const made = new Map(), tile = st => { const cs = getComputedStyle(ph()), v = k => cs.getPropertyValue(k).trim() || '#888', key = [S.fam, S.pal, st.n.name].join('|'); if (made.has(key)) return made.get(key);
-    const c = h('canvas', {width: 360, height: 440}), x = c.getContext('2d'), a = x.createLinearGradient(0, 0, 360, 440), r = rng(FIN.hash(st.n.name)); a.addColorStop(0, v('--acc')); a.addColorStop(1, v('--bg')); x.fillStyle = a; x.fillRect(0, 0, 360, 440);
-    for (let i = 0; i < 1400; i++) { x.fillStyle = r() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.06)'; x.fillRect(r() * 360, r() * 440, 1 + r() * 3, 1); }
-    const t = [...st.n.name].slice(0, 8), per = t.length > 4 ? Math.ceil(t.length / 2) : t.length, z = Math.min(96, 380 / per); x.fillStyle = v('--ink'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `600 ${z}px "Songti SC",serif`; const cols = Math.ceil(t.length / per); t.forEach((q, i) => x.fillText(q, 180 + ((cols - 1) / 2 - Math.floor(i / per)) * z * 1.2, 220 + (i % per - (per - 1) / 2) * z * 1.08));
-    const u = c.toDataURL('image/jpeg', .85); made.set(key, u); return u; };
-  const _sp = stampPic; stampPic = function (st) { if (!S || S.g.xmas) return _sp(st); const p = (S.photos || []).find(q => q.name === st.n.name); if (p && p.src) return p.src; if (st.n.img) return st.n.img; const one = S.stops.filter(q => q.ci === st.ci).length === 1, ch = S.route[st.ci]; return one && ch && ch.img ? ch.img : tile(st); }; }
+  if (g) { Object.values(g.nodes).forEach(n => { n.imgUrl = `${D}s${n.num}.jpg`; }); g.cover = g.card = D + 'shelf.jpg'; ['shelf', 'note', 'reel'].forEach((k, i) => { if (g.chapters[i]) g.chapters[i].img = `${D}${k}.jpg`; }); }
+  const _sp = stampPic; stampPic = function (st) { return !S || S.g.xmas ? _sp(st) : STPIC.of(st) || STPIC.word(st, S.fam); }; }
 /* 状态栏和胶囊跟着 light-sb 走，不让自动补对比度插手：它看不见画布底色，会把浅底上的字也改成白 */
 { const free = () => ['.sb', '.cap'].forEach(q => { const e = ph() && ph().querySelector(':scope > ' + q); if (!e || 'noink' in e.dataset) return; e.dataset.noink = ''; e.querySelectorAll('[data-ink]').forEach(x => { x.style.removeProperty('color'); delete x.dataset.ink; }); });
   const _sl = setLook; setLook = function () { const r = _sl.apply(this, arguments); free(); return r; }; }
