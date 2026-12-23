@@ -159,6 +159,16 @@ class PersonalDataCopyMySqlIT {
                     pii.encrypt(tag(member) + "real-name"), pii.encrypt(tag(member) + "bank"),
                     pii.encrypt("1390000" + member), pii.encrypt("622200001111" + member), member);
         }
+        // JSON 列:写入方以后多加的键(或别人的 id、业务方的结算数据)不得带进副本;副本只放列出的键。
+        for (long member : new long[] {A, B}) {
+            db.update("update roam_session set finish_result_json=? where member_id=?", "{\"totalXp\":7,\"zone\":\"" + tag(member)
+                    + "zone\",\"badgeDelivery\":{\"memberId\":\"B-badge-owner\"},\"shopMedal\":{\"shop\":\"B-shop-medal\"}}", member);
+            db.update("update track_draft set waypoint_json=? where member_id=?", "[{\"name\":\"" + tag(member)
+                    + "stop\",\"lng\":121.4,\"lat\":31.2,\"friend\":\"B-friend-in-waypoint\"}]", member);
+            db.update("update marketing_product_order set product_snapshot_json=? where member_id=?", "{\"productName\":\""
+                    + tag(member) + "product\",\"costPrice\":\"B-cost-price\",\"items\":[{\"topicId\":3,"
+                    + "\"topicTitle\":\"" + tag(member) + "topic\",\"settlementShare\":\"B-settlement-share\"}]}", member);
+        }
         // 会话:默认种子里私信的 conversation_id 都是 1(单聊);A 再在俱乐部群里发一条。
         db.update("insert into im_conversation(id,type,biz_key) values (1,1,'single_x'),(2,4,'club_77')");
         db.update("insert into club(id,name) values (77,'Running club')");
@@ -287,7 +297,36 @@ class PersonalDataCopyMySqlIT {
         assertEquals(db.queryForObject("select r.id from cms_registration r where r.member_id=?", Long.class, A),
                 copy.at("/sections/ticketEntitlements/rows/0/registration_id").asLong());
         assertTrue(copy.get("maskedValues").asText().contains("如需完整信息，请联系客服"));
+        // JSON 列只放列出的键;退款不给主理人的会员号。
+        assertEquals("{\"zone\":\"A-zone\",\"totalXp\":7}", copy.at("/sections/walks/rows/0/finish_result_json").asText());
+        assertEquals("[{\"name\":\"A-stop\",\"lng\":121.4,\"lat\":31.2}]", copy.at("/sections/tracks/rows/0/waypoint_json").asText());
+        assertEquals("{\"productName\":\"A-product\",\"items\":[{\"topicId\":3,\"topicTitle\":\"A-topic\"}]}",
+                copy.at("/sections/productOrders/rows/0/product_snapshot_json").asText());
+        assertFalse(copy.at("/sections/refunds/rows/0").has("owner_id") || copy.at("/sections/refunds/rows/0").has("merchant_id"));
         assertTrue(copy.get("notice").asText().contains("文件包含个人信息，请妥善保管"));
+    }
+
+    /** 退款段不点名索引:迁移建的索引在时能读,库里早有别名的同形索引(迁移因此跳过)时也能读,且都走会员索引。 */
+    @Test
+    void refundsReadWithTheMigrationIndexAndWithAnOlderIndexOfTheSameShapeUnderAnotherName() throws Exception {
+        assertEquals("idx_refund_application_member_id", refundPlanKey());
+        assertEquals(1, copyOf(A).at("/sections/refunds/rows").size());
+        db.execute("ALTER TABLE refund_application DROP INDEX idx_refund_application_member_id");
+        db.execute("ALTER TABLE refund_application ADD INDEX idx_refund_member_legacy (member_id)");
+        new ResourceDatabasePopulator(new FileSystemResource(RepoSchemaColumns.repoRoot()
+                .resolve("chengyinhub-admin/sql/migration_20261224_personal_data_copy_refund_index.sql").toFile())).execute(dataSource);
+        assertEquals(0, db.queryForObject("select count(*) from information_schema.statistics where table_schema=database()"
+                + " and table_name='refund_application' and index_name='idx_refund_application_member_id'", Integer.class),
+                "已有同形索引:迁移跳过");
+        assertEquals("idx_refund_member_legacy", refundPlanKey());
+        JsonNode copy = copyOf(A);
+        assertTrue(copy.get("complete").asBoolean());
+        assertEquals(1, copy.at("/sections/refunds/rows").size());
+    }
+
+    private String refundPlanKey() {
+        return String.valueOf(db.queryForList("EXPLAIN select id from refund_application where member_id = ? and id > ? order by id limit 500",
+                A, 0L).get(0).get("key"));
     }
 
     private static List<String> fieldNames(JsonNode node) {

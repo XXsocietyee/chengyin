@@ -47,6 +47,9 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
     static final int MAX_DOWNLOADS = 3;
     static final int MAX_REQUESTS_PER_30_DAYS = 3;
     static final int PAGE_SIZE = 500;
+    /** 一行很大的段(整条轨迹)每页少读几行,免得一页就占很多内存;上限不变。 */
+    static final int SMALL_PAGE_SIZE = 20;
+    private static final java.util.Set<String> LARGE_ROW_SECTIONS = java.util.Set.of("walks", "tracks");
     static final long MAX_ROWS = 200_000L;
     static final long MAX_BYTES = 64L * 1024 * 1024;
     static final String FORMAT = "chengyin.personal-data-copy.v1";
@@ -222,6 +225,9 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
             json.writeEndObject();
             json.writeStringField("earlierParts", "本文件是续下的一部分，前面的段在之前下载的文件里 / This file continues an earlier part.");
         }
+        // 写到了结尾 = 最后一部分(整份一次下完时也是 true)。续下的最后一份 complete 为 false(前面的段在之前的文件里),
+        // 有了这一项就不会读成被截断。
+        json.writeBooleanField("lastPart", stoppedIndex < 0);
         if (stoppedIndex >= 0) {
             Section stopped = all.get(stoppedIndex);
             json.writeStringField("stoppedAtSection", stopped.key());
@@ -301,7 +307,7 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
                 json.flush();
                 if (limits.reached()) return false;
             }
-            if (rows.size() < PAGE_SIZE) return true;
+            if (rows.size() < pageSize(section.key())) return true;
         }
     }
 
@@ -315,6 +321,7 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
                 case CURSOR_ONLY -> { }
                 case CONVERSATION_LABEL -> writeValue(json, "conversation", conversationLabel(raw, conversations));
                 case WITHDRAWAL_PII, WITHDRAWAL_PII_MASKED -> writeWithdrawalValue(json, column, raw);
+                case JSON_KEYS -> writeValue(json, column.name(), raw == null ? null : jsonKeysOnly(String.valueOf(raw), column.keys()));
                 default -> writeValue(json, column.name(), present(column.treatment(), raw));
             }
         }
@@ -411,6 +418,78 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
         return text.length() > 4 ? "****" + text.substring(text.length() - 4) : "****";
     }
 
+    /**
+     * 只留列出的键。「a」= 顶层对象的键 a；「a[].b」= 数组 a 里每个对象的键 b；「[].b」= 顶层数组里每个对象的键 b。
+     * 留下的文字值若像路径或网址，去掉 ? 与 # 之后的部分；嵌套对象只在被点名时整体保留（这里不点名任何嵌套对象）。
+     * 不是 JSON 或形状不符：返回 null（不把原文写出去）。
+     */
+    static String jsonKeysOnly(String text, List<String> keys) {
+        com.fasterxml.jackson.databind.JsonNode root;
+        try {
+            root = PATH_JSON.readTree(text);
+        } catch (IOException notJson) {
+            return null;
+        }
+        if (root == null) return null;
+        java.util.Set<String> top = new java.util.LinkedHashSet<>();
+        Map<String, java.util.Set<String>> inArrays = new LinkedHashMap<>();
+        for (String key : keys) {
+            int bracket = key.indexOf("[].");
+            if (bracket < 0) top.add(key);
+            else inArrays.computeIfAbsent(key.substring(0, bracket), k -> new java.util.LinkedHashSet<>())
+                    .add(key.substring(bracket + 3));
+        }
+        com.fasterxml.jackson.databind.JsonNode kept;
+        if (root.isArray()) {
+            java.util.Set<String> fields = inArrays.get("");
+            if (fields == null) return null;
+            kept = keepEach((com.fasterxml.jackson.databind.node.ArrayNode) root, fields);
+        } else if (root.isObject()) {
+            com.fasterxml.jackson.databind.node.ObjectNode out = PATH_JSON.createObjectNode();
+            for (String key : top) {
+                com.fasterxml.jackson.databind.JsonNode value = root.get(key);
+                if (value != null && value.isValueNode()) out.set(key, scalar(value));
+            }
+            for (Map.Entry<String, java.util.Set<String>> array : inArrays.entrySet()) {
+                com.fasterxml.jackson.databind.JsonNode value = root.get(array.getKey());
+                if (value != null && value.isArray()) {
+                    out.set(array.getKey(), keepEach((com.fasterxml.jackson.databind.node.ArrayNode) value, array.getValue()));
+                }
+            }
+            kept = out;
+        } else {
+            return null;
+        }
+        try {
+            return PATH_JSON.writeValueAsString(kept);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static com.fasterxml.jackson.databind.node.ArrayNode keepEach(
+            com.fasterxml.jackson.databind.node.ArrayNode array, java.util.Set<String> fields) {
+        com.fasterxml.jackson.databind.node.ArrayNode out = PATH_JSON.createArrayNode();
+        for (com.fasterxml.jackson.databind.JsonNode element : array) {
+            com.fasterxml.jackson.databind.node.ObjectNode row = PATH_JSON.createObjectNode();
+            if (element.isObject()) {
+                for (String field : fields) {
+                    com.fasterxml.jackson.databind.JsonNode value = element.get(field);
+                    if (value != null && value.isValueNode()) row.set(field, scalar(value));
+                }
+            }
+            out.add(row);
+        }
+        return out;
+    }
+
+    private static com.fasterxml.jackson.databind.JsonNode scalar(com.fasterxml.jackson.databind.JsonNode value) {
+        if (value.isTextual() && looksLikePath(value.asText())) {
+            return com.fasterxml.jackson.databind.node.TextNode.valueOf(pathOnly(value.asText()));
+        }
+        return value;
+    }
+
     /** 去掉 ? 或 # 起的部分。 */
     static String pathOnly(String path) {
         int cut = -1;
@@ -502,45 +581,50 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
         return row.get(column.toUpperCase(Locale.ROOT));
     }
 
+    static int pageSize(String key) {
+        return LARGE_ROW_SECTIONS.contains(key) ? SMALL_PAGE_SIZE : PAGE_SIZE;
+    }
+
     private List<Map<String, Object>> page(String key, Long memberId, long afterId) {
+        int pageSize = pageSize(key);
         return switch (key) {
             case "profile" -> copyMapper.selectProfile(memberId);
             case "signInMethods" -> copyMapper.selectSignInMethods(memberId);
-            case "addresses" -> copyMapper.selectAddresses(memberId, afterId, PAGE_SIZE);
-            case "consents" -> copyMapper.selectConsents(memberId, afterId, PAGE_SIZE);
-            case "tickets" -> copyMapper.selectTickets(memberId, afterId, PAGE_SIZE);
-            case "orders" -> copyMapper.selectOrders(memberId, afterId, PAGE_SIZE);
-            case "points" -> copyMapper.selectPoints(memberId, afterId, PAGE_SIZE);
-            case "stamps" -> copyMapper.selectStamps(memberId, afterId, PAGE_SIZE);
-            case "posts" -> copyMapper.selectPosts(memberId, afterId, PAGE_SIZE);
-            case "postComments" -> copyMapper.selectPostComments(memberId, afterId, PAGE_SIZE);
-            case "clubPosts" -> copyMapper.selectClubPosts(memberId, afterId, PAGE_SIZE);
-            case "clubPostComments" -> copyMapper.selectClubPostComments(memberId, afterId, PAGE_SIZE);
-            case "reviews" -> copyMapper.selectReviews(memberId, afterId, PAGE_SIZE);
-            case "messagesSent" -> copyMapper.selectMessagesSent(memberId, afterId, PAGE_SIZE);
-            case "clubs" -> copyMapper.selectClubs(memberId, afterId, PAGE_SIZE);
-            case "following" -> copyMapper.selectFollowing(memberId, afterId, PAGE_SIZE);
-            case "followers" -> copyMapper.selectFollowers(memberId, afterId, PAGE_SIZE);
-            case "reportsMade" -> copyMapper.selectReportsMade(memberId, afterId, PAGE_SIZE);
-            case "shopVisits" -> copyMapper.selectShopVisits(memberId, afterId, PAGE_SIZE);
-            case "placesVisited" -> copyMapper.selectPlacesVisited(memberId, afterId, PAGE_SIZE);
-            case "usageEvents" -> copyMapper.selectUsageEvents(memberId, afterId, PAGE_SIZE);
-            case "pageViews" -> copyMapper.selectPageViews(memberId, afterId, PAGE_SIZE);
+            case "addresses" -> copyMapper.selectAddresses(memberId, afterId, pageSize);
+            case "consents" -> copyMapper.selectConsents(memberId, afterId, pageSize);
+            case "tickets" -> copyMapper.selectTickets(memberId, afterId, pageSize);
+            case "orders" -> copyMapper.selectOrders(memberId, afterId, pageSize);
+            case "points" -> copyMapper.selectPoints(memberId, afterId, pageSize);
+            case "stamps" -> copyMapper.selectStamps(memberId, afterId, pageSize);
+            case "posts" -> copyMapper.selectPosts(memberId, afterId, pageSize);
+            case "postComments" -> copyMapper.selectPostComments(memberId, afterId, pageSize);
+            case "clubPosts" -> copyMapper.selectClubPosts(memberId, afterId, pageSize);
+            case "clubPostComments" -> copyMapper.selectClubPostComments(memberId, afterId, pageSize);
+            case "reviews" -> copyMapper.selectReviews(memberId, afterId, pageSize);
+            case "messagesSent" -> copyMapper.selectMessagesSent(memberId, afterId, pageSize);
+            case "clubs" -> copyMapper.selectClubs(memberId, afterId, pageSize);
+            case "following" -> copyMapper.selectFollowing(memberId, afterId, pageSize);
+            case "followers" -> copyMapper.selectFollowers(memberId, afterId, pageSize);
+            case "reportsMade" -> copyMapper.selectReportsMade(memberId, afterId, pageSize);
+            case "shopVisits" -> copyMapper.selectShopVisits(memberId, afterId, pageSize);
+            case "placesVisited" -> copyMapper.selectPlacesVisited(memberId, afterId, pageSize);
+            case "usageEvents" -> copyMapper.selectUsageEvents(memberId, afterId, pageSize);
+            case "pageViews" -> copyMapper.selectPageViews(memberId, afterId, pageSize);
             case "interestProfile" -> copyMapper.selectInterestProfile(memberId);
-            case "supportTickets" -> copyMapper.selectSupportTickets(memberId, afterId, PAGE_SIZE);
-            case "walks" -> copyMapper.selectWalks(memberId, afterId, PAGE_SIZE);
-            case "tracks" -> copyMapper.selectTracks(memberId, afterId, PAGE_SIZE);
-            case "timeCapsules" -> copyMapper.selectTimeCapsules(memberId, afterId, PAGE_SIZE);
-            case "withdrawals" -> copyMapper.selectWithdrawals(memberId, afterId, PAGE_SIZE);
-            case "wechatWithdrawals" -> copyMapper.selectWechatWithdrawals(memberId, afterId, PAGE_SIZE);
-            case "balance" -> copyMapper.selectBalance(memberId, afterId, PAGE_SIZE);
-            case "refunds" -> copyMapper.selectRefunds(memberId, afterId, PAGE_SIZE);
-            case "passOrders" -> copyMapper.selectPassOrders(memberId, afterId, PAGE_SIZE);
-            case "passes" -> copyMapper.selectPasses(memberId, afterId, PAGE_SIZE);
-            case "workshopOrders" -> copyMapper.selectWorkshopOrders(memberId, afterId, PAGE_SIZE);
-            case "bundleOrders" -> copyMapper.selectBundleOrders(memberId, afterId, PAGE_SIZE);
-            case "productOrders" -> copyMapper.selectProductOrders(memberId, afterId, PAGE_SIZE);
-            case "ticketEntitlements" -> copyMapper.selectTicketEntitlements(memberId, afterId, PAGE_SIZE);
+            case "supportTickets" -> copyMapper.selectSupportTickets(memberId, afterId, pageSize);
+            case "walks" -> copyMapper.selectWalks(memberId, afterId, pageSize);
+            case "tracks" -> copyMapper.selectTracks(memberId, afterId, pageSize);
+            case "timeCapsules" -> copyMapper.selectTimeCapsules(memberId, afterId, pageSize);
+            case "withdrawals" -> copyMapper.selectWithdrawals(memberId, afterId, pageSize);
+            case "wechatWithdrawals" -> copyMapper.selectWechatWithdrawals(memberId, afterId, pageSize);
+            case "balance" -> copyMapper.selectBalance(memberId, afterId, pageSize);
+            case "refunds" -> copyMapper.selectRefunds(memberId, afterId, pageSize);
+            case "passOrders" -> copyMapper.selectPassOrders(memberId, afterId, pageSize);
+            case "passes" -> copyMapper.selectPasses(memberId, afterId, pageSize);
+            case "workshopOrders" -> copyMapper.selectWorkshopOrders(memberId, afterId, pageSize);
+            case "bundleOrders" -> copyMapper.selectBundleOrders(memberId, afterId, pageSize);
+            case "productOrders" -> copyMapper.selectProductOrders(memberId, afterId, pageSize);
+            case "ticketEntitlements" -> copyMapper.selectTicketEntitlements(memberId, afterId, pageSize);
             default -> throw new IllegalStateException("副本段没有查询:" + key);
         };
     }

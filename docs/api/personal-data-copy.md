@@ -211,9 +211,17 @@ the number of rows that section has in total. The next part starts with `"contin
 and is never `complete: true` on its own (the earlier sections are in the earlier file). If the person runs out of
 downloads, a new request or customer service can give the rest.
 
+**`lastPart`** is in every file. `true` = the file reached the end of the copy: a whole copy in one file
+(`complete: true`), or the last part of a continued download (`complete: false`, `continuedFrom` present, no
+`missingSections`). `false` = more parts follow (`continueFrom` and `missingSections` present). Clients should
+read `lastPart`, not `complete`, to know whether to ask for another part; a file without `lastPart` is cut off.
+
 - Times are ISO-8601 with the +08:00 offset. Columns are the database column names.
 - Each section is read in pages of 500 rows (by id), and written as it is read, so a big account never
-  sits in memory. One file holds at most 200,000 rows and 64 MB; then it stops as shown above.
+  sits in memory. `walks` and `tracks` are read 20 rows at a time, because one row can hold a whole track.
+  One file holds at most 200,000 rows and 64 MB; then it stops as shown above.
+- Some JSON columns are not copied whole. Only listed keys are kept, so whatever a writer adds later stays out
+  (see "JSON columns" below).
 - The member's own phone number and real name are shown in full. WeChat and Apple ids, payment references and
   bank account numbers show only the last 4 characters; `maskedValues` says the full value is available on request.
 - Withdrawal name, phone, bank and bank account are stored encrypted (`*_enc`); they are decrypted for the copy
@@ -265,20 +273,35 @@ columns. Reasons for leaving a column out:
 | `interestProfile` | `member_interest_profile` (one row) | city_code, category_weights_json, last_event_at, create_time, update_time | member_id (owner); creator_weights_json (other person: its keys are other members' ids) |
 | `supportTickets` | `cms_support_ticket` (only `member_id` = the member) | id, ticket_no, ticket_type, contact, order_no, content, status, create_time, update_time, source_ip (the address the ticket was sent from) | member_id (owner) |
 
-| `walks` | `roam_session` | id, started_at, finished_at, distance_m, tiles_revealed, pois_found, xp_awarded, status, create_time, location_cleared_at, presence_visible, track_json (the walked track), last_lat, last_lng, last_report_at, finish_result_json | member_id (owner); recall_sent_at, recall_attempts, recall_last_attempt_at, client_session_key (technical: reminder bookkeeping) |
-| `tracks` | `track_draft` | id, name, polyline, distance_m, duration_s, waypoint_json, lit_blocks, status, created_at, updated_at, raw_oss_url (path only, no signature) | member_id (owner) |
+| `walks` | `roam_session` | id, started_at, finished_at, distance_m, tiles_revealed, pois_found, xp_awarded, status, create_time, location_cleared_at, presence_visible, track_json (the walked track), last_lat, last_lng, last_report_at, finish_result_json (listed keys only) | member_id (owner); recall_sent_at, recall_attempts, recall_last_attempt_at, client_session_key (technical: reminder bookkeeping) |
+| `tracks` | `track_draft` | id, name, polyline, distance_m, duration_s, waypoint_json (listed keys only), lit_blocks, status, created_at, updated_at, raw_oss_url (path only, no signature) | member_id (owner) |
 | `timeCapsules` | `member_time_capsule` | id, body, photo_key, unlock_at_ms, created_at_ms, deleted | member_id (owner); payload_hash (hash); request_id (technical) |
 | `withdrawals` | `ums_member_withdrawal` | id, del_flag, withdrawal_amount, service_fee, received_amount, status, create_time, audit_time, handle_time, realname, bank_name, mobilephone (decrypted, in full), bank_account (last 4), payout_reference (last 4) | member_id (owner); the `*_enc` and `*_mask` copies, pii_cipher_version, pii_migrated_at, request_id, pending_member_key, update_time (technical); request_fingerprint (hash); remark, create_by, update_by, audit_by, handle_by (staff) |
 | `wechatWithdrawals` | `member_cash_withdraw` | id, del_flag, amount, status, fail_reason, create_time, submit_time, finish_time, audit_time, openid (last 4) | member_id (owner); out_batch_no, out_detail_no, transfer_batch_id, wechat_detail_id, channel_error_code, wechat_batch_status, last_query_time, balance_deduct_id, balance_refund_id, pending_member_key (technical); trace_id, frozen, frozen_reason, frozen_at (internal: blocking markers); manual_operator, manual_verifier, manual_note, audit_by, frozen_by (staff) |
 | `balance` | `ums_member_balance_detail` | id, del_flag, current_balance, after_balance, change_balance, change_reason, event_type, event_id, change_type, create_time | member_id (owner); coop_settlement_payout_id, update_time (technical); create_by, update_by (staff) |
-| `refunds` | `refund_application` | id, del_flag, refund_no, source_type, source_id, owner_type, owner_id, merchant_id, paid_amount, refund_amount, status, reason (the person's own), reject_reason (the answer the person was shown), reviewed_at, payout_status, payout_method, payout_handled_at, create_time, update_time | member_id (owner); reviewer_id, payout_handler_id, payout_reviewer2_id, payout_reviewed2_at, payout_remark, payout_receipt_url, created_by_user_id (staff); platform_takeover_at (internal); adjustment_created, idempotency_key, payout_submission_state, payout_lease_token, payout_lease_owner, payout_lease_expires_at, fulfillment_sync_queue_at (technical) |
+| `refunds` | `refund_application` | id, del_flag, refund_no, source_type, source_id, owner_type, paid_amount, refund_amount, status, reason (the person's own), reject_reason (the answer the person was shown), reviewed_at, payout_status, payout_method, payout_handled_at, create_time, update_time | member_id (owner); owner_id, merchant_id (other person: depending on `owner_type` the host's member number; activity refunds write the host's member number into `merchant_id` too); reviewer_id, payout_handler_id, payout_reviewer2_id, payout_reviewed2_at, payout_remark, payout_receipt_url, created_by_user_id (staff); platform_takeover_at (internal); adjustment_created, idempotency_key, payout_submission_state, payout_lease_token, payout_lease_owner, payout_lease_expires_at, fulfillment_sync_queue_at (technical) |
 | `passOrders` | `platform_pass_order` | id, order_no, plan_id, plan_code, price_fen, valid_days, channel, status, paid_time, refund_no, refund_reason, refund_requested_time, refunded_time, cancel_time, create_time, delivery_status, coverage_snapshot, refund_terms_ref, refund_amount_fen, refund_source, review_status, review_apply_reason, review_decision, review_time, transaction_id (last 4) | member_id (owner); request_fingerprint, payment_fact_hash, refund_fact_hash (hash); request_id, payment_fact_id, refund_fact_id, xpay_env, xpay_product_id, xpay_offer_id, delivery_attempts, delivery_next_time, review_channel_receipt, update_time (technical); review_usage_facts (internal: evidence for the refund check); refund_requested_by, review_handler (staff) |
 | `passes` | `platform_pass_membership` | id, order_id, valid_from, valid_to, status, create_time | member_id (owner); update_time (technical) |
 | `workshopOrders` | `workshop_order` | id, order_no, version_id, amount_fen, currency, amount_milliunits, provider, state, license_status, paid_at, refund_no, refund_requested_at, refunded_at, revoked_at, revoke_reason, created_at, apple_transaction_id, apple_original_transaction_id (last 4) | buyer_id (owner); app_account_token (secret); request_hash, payment_fact_hash, refund_fact_hash, apple_fact_hash, apple_revocation_hash, version_review_hash (hash); request_id, payment_fact_id, refund_fact_id, refund_dispatch, apple_bundle_id, apple_environment, apple_product_id (technical) |
 | `bundleOrders` | `explore_bundle_order` | id, registration_id, topic_id, activity_id, paid_amount, valid_from, valid_to, create_time | holder_member_id (owner); snapshot_json, settlement_rule_version, contract_version (internal: the business's contract and settlement terms); product_version, quota_version, policy_version, idempotency_key (technical); request_fingerprint (hash) |
-| `productOrders` | `marketing_product_order` | id, order_no, product_id, product_revision, fulfillment_kind, original_order_id, pay_mode, quantity, unit_cash_price, unit_points_price, total_cash_amount, total_points_amount, currency, product_snapshot_json, status, primary_registration_id, primary_registration_no, registration_ids_json, fulfillment_state, paid_at, refunded_at, revoked_reason, create_time | member_id (owner); gift_recipient_member_id (other person); quote_sign, request_fingerprint (hash); quote_expires_at, payment_fact_type, payment_fact_id, request_id, update_time (technical) |
+| `productOrders` | `marketing_product_order` | id, order_no, product_id, product_revision, fulfillment_kind, original_order_id, pay_mode, quantity, unit_cash_price, unit_points_price, total_cash_amount, total_points_amount, currency, product_snapshot_json (listed keys only), status, primary_registration_id, primary_registration_no, registration_ids_json, fulfillment_state, paid_at, refunded_at, revoked_reason, create_time | member_id (owner); gift_recipient_member_id (other person); quote_sign, request_fingerprint (hash); quote_expires_at, payment_fact_type, payment_fact_id, request_id, update_time (technical) |
 | `ticketEntitlements` | `registration_entitlement` (no member column: joined through the member's own `cms_registration` rows) | id, registration_id, chapter_id, topic_id, status, invalid_reason, redeemed_at, create_time, update_time | — |
 | `activeSignIns` | Redis app sessions (not a table) | for each session of this member that is still signed in: loginTime, expireTime, ipaddr, loginLocation, browser, os | the session token and the member id (secret / owner); sessions of other members are never read into the file. If the session store cannot be read, the section says `"unavailable": true` and the rest of the copy is still written. |
+
+### JSON columns
+
+Each JSON column copied into the file was checked against the code that writes it:
+
+| Column | Written by | In the copy |
+|---|---|---|
+| `roam_session.finish_result_json` | the walk result (`ApiRoamController`, finish) | only `finishedAt`, `distanceM`, `zone`, `tileXp`, `poiXp`, `totalXp`, `newTiles`, `newPois`, `tilesEver`, `medal`, `sessionShops`, `routeStory`; the nested `badgeDelivery` and `shopMedal` (delivery state) are left out |
+| `track_draft.waypoint_json` | the app (stops of a recorded track; the server reads `name`, `lng`, `lat`, `photo`, `note`) | only those five keys of each stop; `photo` cut at `?` or `#` |
+| `marketing_product_order.product_snapshot_json` | `MarketingProductPurchaseServiceImpl.snapshot` at purchase | only the product's public facts (`productId`, `productCode`, `productName`, `productKind`, `purchaseKind`, `exploreCapacity`, `revision`, `termsVersion`, `validityKind`, `validDays`, `fixedValidFrom`, `fixedValidTo`, `fulfillmentKind`, `quantity`, `seatCount`) and per item `topicId`, `topicTitle`, `contentRevision` |
+| `platform_pass_order.coverage_snapshot` | `PlatformPassService.coverageSnapshot` | as stored: it is only `ALL` or `IDS:` with the covered topic ids (public topics), not JSON |
+| `explore_bundle_order.snapshot_json` | `FreeExploreBundleServiceImpl` | left out: holds the business's contract and settlement rule |
+
+A kept value is never a nested object. Anything that is not JSON, or has the wrong shape, is written as `null`
+rather than as the stored text. Text that looks like a path or web address is cut at `?` or `#`.
 
 ### Own IP addresses and device text
 
@@ -450,21 +473,30 @@ is keyed by `member_id`, so they need nothing.
 
 Sections added on 2026-12-23: `refund_application` has no index that starts with `member_id`, so
 `migration_20261224_personal_data_copy_refund_index.sql` adds `idx_refund_application_member_id (member_id, id)`
-the same way (undo steps in its header), and the page query names it. The others already have a member index:
+the same way (undo steps in its header). It skips when an index on `(member_id)` or `(member_id, id)` already
+exists under another name, so the page query does **not** name an index; `PersonalDataCopyMySqlIT` reads the
+section with the migration's index and with an older same-shape index under another name. The others already
+have a member index:
 `roam_session.idx_member`, `track_draft.idx_member (member_id, status)`,
 `member_time_capsule.idx_capsule_member_page`, `ums_member_withdrawal.idx_member_id`, `member_cash_withdraw.idx_cw_member`,
 `ums_member_balance_detail.idx_member_id`, `platform_pass_order.idx_platform_pass_order_member`,
 `platform_pass_membership.idx_platform_pass_membership_member`, `workshop_order.idx_workshop_licenses (buyer_id, id)`,
 `explore_bundle_order.idx_bundle_order_holder`, `marketing_product_order.idx_marketing_order_member`;
 `registration_entitlement` is read through the member's `cms_registration` rows (`idx_reg_member_request`) and its
-`uk_entitlement (registration_id, chapter_id)`. Where a second member-prefixed index exists the withdrawal and
-balance page queries name the plain member index, so the optimizer cannot pick the other one and sort. Indexes
-whose second column is not the id (`track_draft`, the pass, bundle and product orders) sort the person's own rows
-of that table for each page; these tables hold a few rows per person.
+`uk_entitlement (registration_id, chapter_id)`. None of these page queries names an index: index names differ
+between databases, and a named index that is missing makes MySQL refuse the query. Where the optimizer picks a
+member index whose second column is not the id (`track_draft`, `ums_member_balance_detail.idx_select`, the pass,
+bundle and product orders), it sorts that person's own rows of the table for each page.
+
+Only `usageEvents` and `supportTickets` name their index (see above), because the optimizer was shown to choose
+badly there. So `migration_20261223_personal_data_copy_usage_indexes.sql` creates `idx_biz_event_member_id` and
+`idx_support_ticket_member_id` **by name** and skips only when that exact name exists; an older index of the same
+shape under another name does not stop it (that leaves one duplicate index). `PersonalDataCopyUsageIndexMySqlIT`
+checks this case.
 
 **Order for switching on:** run the three index migrations before setting `feature.flag.personalDataCopy` to
-`true`. Without `idx_biz_event_member_id`, `idx_support_ticket_member_id` and `idx_refund_application_member_id`
-those page queries are refused by MySQL, so the download would fail. With the switch off (the default) nothing
+`true`. Without `idx_biz_event_member_id` and `idx_support_ticket_member_id` those two page queries are refused by
+MySQL, so the download would fail; without the refund index the refund section reads the whole table. With the switch off (the default) nothing
 reads these tables.
 
 ## Storage

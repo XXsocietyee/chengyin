@@ -166,6 +166,21 @@ class PersonalDataCopyUsageIndexMySqlIT {
             assertTrue(List.of("ref", "range").contains(count.get("type")), table + " 计数只读该会员的索引项:" + count);
             assertTrue(((Number) count.get("rows")).longValue() <= probeRows * 2, table + ":" + count);
         }
+        // 库里早有一条别名的同形索引时:迁移照样建点名的那一条(名字必须确定,分页查询点了它的名)。
+        for (Map.Entry<String, Object[]> path : PATHS.entrySet()) {
+            String table = path.getKey();
+            db.execute("ALTER TABLE `" + table + "` DROP INDEX " + path.getValue()[0]);
+            db.execute("ALTER TABLE `" + table + "` ADD INDEX idx_legacy_same_shape (member_id, id)");
+        }
+        migration.execute(dataSource);
+        for (Map.Entry<String, Object[]> path : PATHS.entrySet()) {
+            String table = path.getKey();
+            assertEquals("member_id,id", db.queryForObject("select group_concat(column_name order by seq_in_index)"
+                    + " from information_schema.statistics where table_schema=database() and table_name=? and index_name=?",
+                    String.class, table, path.getValue()[0]), table + ":别名同形索引在时也建点名的索引");
+            Map<String, Object> plan = explain((String) path.getValue()[1], table);
+            assertEquals(path.getValue()[0], plan.get("key"), table + ":点名的索引在,查询不报错:" + plan);
+        }
         // 真按新索引翻页:第一页 500 行、id 递增,且都是 PROBE 的。
         List<Long> first = db.queryForList("select id from biz_event_log where member_id=? and id>? order by id limit 500",
                 Long.class, PROBE, 0L);

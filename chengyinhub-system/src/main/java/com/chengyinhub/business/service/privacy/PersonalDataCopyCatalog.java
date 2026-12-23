@@ -33,7 +33,12 @@ public final class PersonalDataCopyCatalog {
         /** 提现资料：mapper 取密文（老行取明文），副本里解密后原样给本人（本人姓名、手机号、开户行）。 */
         WITHDRAWAL_PII,
         /** 提现资料：同上解密，但只给末 4 位（银行卡号），文件里有一行说明如需完整信息请联系客服。 */
-        WITHDRAWAL_PII_MASKED
+        WITHDRAWAL_PII_MASKED,
+        /**
+         * JSON 文本：只留 {@link Column#keys()} 里列出的键（「a」顶层键、「a[].b」数组 a 里每个对象的 b、「[].b」顶层数组
+         * 里每个对象的 b），其余一律丢掉；看起来是路径或网址的值去掉 ? 与 # 之后的部分。写入方的代码改了键也不会多带出东西。
+         */
+        JSON_KEYS
     }
 
     /** 不放入副本的原因。 */
@@ -57,7 +62,7 @@ public final class PersonalDataCopyCatalog {
         }
     }
 
-    public record Column(String name, Treatment treatment, Reason reason) {
+    public record Column(String name, Treatment treatment, Reason reason, List<String> keys) {
         public boolean included() {
             return treatment != null;
         }
@@ -264,13 +269,19 @@ public final class PersonalDataCopyCatalog {
         sections.add(section("walks", "roam_session", "漫游行走记录(含本人轨迹)", true,
                 in("id", "started_at", "finished_at", "distance_m", "tiles_revealed", "pois_found", "xp_awarded",
                         "status", "create_time", "location_cleared_at", "presence_visible", "track_json", "last_lat",
-                        "last_lng", "last_report_at", "finish_result_json"),
+                        "last_lng", "last_report_at"),
+                // 结算结果(ApiRoamController.finish 写):只放本人的里程、经验、格子、地区、勋章名与故事;
+                // badgeDelivery / shopMedal 是嵌套的发放状态,不放。
+                keys("finish_result_json", "finishedAt", "distanceM", "zone", "tileXp", "poiXp", "totalXp", "newTiles",
+                        "newPois", "tilesEver", "medal", "sessionShops", "routeStory"),
                 out(Reason.OWNER, "member_id"),
                 out(Reason.TECHNICAL, "recall_sent_at", "recall_attempts", "recall_last_attempt_at",
                         "client_session_key")));
         sections.add(section("tracks", "track_draft", "录制的轨迹", true,
-                in("id", "name", "polyline", "distance_m", "duration_s", "waypoint_json", "lit_blocks", "status",
-                        "created_at", "updated_at"),
+                in("id", "name", "polyline", "distance_m", "duration_s"),
+                // 停靠点是 App 交来的数组(ApiTrackController 读 name/lng/lat/photo/note):只放这几个键。
+                keys("waypoint_json", "[].name", "[].lng", "[].lat", "[].photo", "[].note"),
+                in("lit_blocks", "status", "created_at", "updated_at"),
                 with(Treatment.PATH_ONLY, "raw_oss_url"),
                 out(Reason.OWNER, "member_id")));
         sections.add(section("timeCapsules", "member_time_capsule", "时光胶囊", true,
@@ -307,11 +318,13 @@ public final class PersonalDataCopyCatalog {
                 out(Reason.TECHNICAL, "coop_settlement_payout_id", "update_time"),
                 out(Reason.STAFF, "create_by", "update_by")));
         sections.add(section("refunds", "refund_application", "退款申请", true,
-                in("id", "del_flag", "refund_no", "source_type", "source_id", "owner_type", "owner_id",
-                        "merchant_id", "paid_amount", "refund_amount", "status", "reason", "reject_reason",
+                in("id", "del_flag", "refund_no", "source_type", "source_id", "owner_type", "paid_amount",
+                        "refund_amount", "status", "reason", "reject_reason",
                         "reviewed_at", "payout_status", "payout_method", "payout_handled_at", "create_time",
                         "update_time"),
                 out(Reason.OWNER, "member_id"),
+                // 视 owner_type 而定可能是主理人的会员号;merchant_id 在活动退款里也写主理人的会员号(RefundServiceImpl)。
+                out(Reason.OTHER_PERSON, "owner_id", "merchant_id"),
                 out(Reason.STAFF, "reviewer_id", "payout_handler_id", "payout_reviewer2_id", "payout_reviewed2_at",
                         "payout_remark", "payout_receipt_url", "created_by_user_id"),
                 out(Reason.INTERNAL_RISK, "platform_takeover_at"),
@@ -358,9 +371,14 @@ public final class PersonalDataCopyCatalog {
         sections.add(section("productOrders", "marketing_product_order", "营销商品订单", true,
                 in("id", "order_no", "product_id", "product_revision", "fulfillment_kind", "original_order_id",
                         "pay_mode", "quantity", "unit_cash_price", "unit_points_price", "total_cash_amount",
-                        "total_points_amount", "currency", "product_snapshot_json", "status", "primary_registration_id",
-                        "primary_registration_no", "registration_ids_json", "fulfillment_state", "paid_at",
-                        "refunded_at", "revoked_reason", "create_time"),
+                        "total_points_amount", "currency"),
+                // 下单时的商品快照(MarketingProductPurchaseServiceImpl.snapshot):商品与所含主题的公开信息。
+                keys("product_snapshot_json", "productId", "productCode", "productName", "productKind", "purchaseKind",
+                        "exploreCapacity", "revision", "termsVersion", "validityKind", "validDays", "fixedValidFrom",
+                        "fixedValidTo", "fulfillmentKind", "quantity", "seatCount", "items[].topicId",
+                        "items[].topicTitle", "items[].contentRevision"),
+                in("status", "primary_registration_id", "primary_registration_no", "registration_ids_json",
+                        "fulfillment_state", "paid_at", "refunded_at", "revoked_reason", "create_time"),
                 out(Reason.OWNER, "member_id"),
                 out(Reason.OTHER_PERSON, "gift_recipient_member_id"),
                 out(Reason.HASH, "quote_sign", "request_fingerprint"),
@@ -420,13 +438,20 @@ public final class PersonalDataCopyCatalog {
 
     private static List<Column> with(Treatment treatment, String... names) {
         List<Column> columns = new ArrayList<>();
-        for (String name : names) columns.add(new Column(name, treatment, null));
+        for (String name : names) columns.add(new Column(name, treatment, null, List.of()));
         return columns;
     }
 
     private static List<Column> out(Reason reason, String... names) {
         List<Column> columns = new ArrayList<>();
-        for (String name : names) columns.add(new Column(name, null, reason));
+        for (String name : names) columns.add(new Column(name, null, reason, List.of()));
+        return columns;
+    }
+
+    /** JSON 列只放列出的键（见 {@link Treatment#JSON_KEYS}）。 */
+    private static List<Column> keys(String name, String... keys) {
+        List<Column> columns = new ArrayList<>();
+        columns.add(new Column(name, Treatment.JSON_KEYS, null, List.of(keys)));
         return columns;
     }
 }

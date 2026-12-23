@@ -322,11 +322,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select count(*) from member_time_capsule where member_id = #{memberId}
     </select>
 
-    <!-- 姓名、开户行、手机号、卡号：已迁移的行取密文（服务里解密），老行取明文。指定 idx_member_id，
-         免得优化器选 (member_id, request_id) 唯一索引再整段排序。 -->
+    <!-- 姓名、开户行、手机号、卡号：已迁移的行取密文（服务里解密），老行取明文。
+         不指定索引名：各库里会员索引的名字不保证一样，点名而不在会让下载报错。 -->
     <select id="selectWithdrawals" resultType="java.util.LinkedHashMap">
         select id, del_flag, withdrawal_amount, service_fee, received_amount, status, create_time, audit_time, handle_time, case when realname_enc is null then realname else realname_enc end as realname, case when bank_name_enc is null then bank_name else bank_name_enc end as bank_name, case when mobilephone_enc is null then mobilephone else mobilephone_enc end as mobilephone, case when bank_account_enc is null then bank_account else bank_account_enc end as bank_account, payout_reference
-        from ums_member_withdrawal force index (idx_member_id)
+        from ums_member_withdrawal
         where member_id = #{memberId} and id &gt; #{afterId}
         order by id limit #{limit}
     </select>
@@ -337,7 +337,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <select id="selectWechatWithdrawals" resultType="java.util.LinkedHashMap">
         select id, del_flag, amount, status, fail_reason, create_time, submit_time, finish_time, audit_time, openid
-        from member_cash_withdraw force index (idx_cw_member)
+        from member_cash_withdraw
         where member_id = #{memberId} and id &gt; #{afterId}
         order by id limit #{limit}
     </select>
@@ -346,10 +346,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select count(*) from member_cash_withdraw where member_id = #{memberId}
     </select>
 
-    <!-- 指定 idx_member_id：同表还有 (member_id, event_type, change_type, create_time)，按 id 翻页用不上它的顺序。 -->
     <select id="selectBalance" resultType="java.util.LinkedHashMap">
         select id, del_flag, current_balance, after_balance, change_balance, change_reason, event_type, event_id, change_type, create_time
-        from ums_member_balance_detail force index (idx_member_id)
+        from ums_member_balance_detail
         where member_id = #{memberId} and id &gt; #{afterId}
         order by id limit #{limit}
     </select>
@@ -358,11 +357,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select count(*) from ums_member_balance_detail where member_id = #{memberId}
     </select>
 
-    <!-- 索引 idx_refund_application_member_id (member_id, id) 由 migration_20261224_personal_data_copy_refund_index.sql 建；
-         开关只能在它执行之后打开。 -->
+    <!-- 以 member_id 开头的索引由 migration_20261224_personal_data_copy_refund_index.sql 建（已有同形索引时跳过，
+         所以这里不点名）。 -->
     <select id="selectRefunds" resultType="java.util.LinkedHashMap">
-        select id, del_flag, refund_no, source_type, source_id, owner_type, owner_id, merchant_id, paid_amount, refund_amount, status, reason, reject_reason, reviewed_at, payout_status, payout_method, payout_handled_at, create_time, update_time
-        from refund_application force index (idx_refund_application_member_id)
+        select id, del_flag, refund_no, source_type, source_id, owner_type, paid_amount, refund_amount, status, reason, reject_reason, reviewed_at, payout_status, payout_method, payout_handled_at, create_time, update_time
+        from refund_application
         where member_id = #{memberId} and id &gt; #{afterId}
         order by id limit #{limit}
     </select>

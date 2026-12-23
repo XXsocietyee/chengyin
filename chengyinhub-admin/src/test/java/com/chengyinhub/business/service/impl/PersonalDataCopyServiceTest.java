@@ -156,6 +156,7 @@ class PersonalDataCopyServiceTest {
         assertEquals(PersonalDataCopyServiceImpl.SAFETY_NOTICE, root.get("notice").asText());
         assertTrue(root.get("maskedValues").asText().contains("Full value on request"));
         assertEquals(38, root.get("sections").size(), "37 个表段 + 当前登录会话");
+        assertTrue(root.get("lastPart").asBoolean(), "一次下完的文件也是最后一部分");
     }
 
     @Test
@@ -205,6 +206,8 @@ class PersonalDataCopyServiceTest {
         assertEquals("messagesSent", two.at("/continuedFrom/section").asText());
         assertFalse(two.get("complete").asBoolean(), "续下的一份单独看不是全部");
         assertFalse(two.has("missingSections"), "续下的这一份写到了结尾");
+        assertTrue(two.get("lastPart").asBoolean(), "续下的最后一份明说是最后一部分");
+        assertFalse(one.get("lastPart").asBoolean());
         assertTrue(two.at("/sections").has("activeSignIns"));
         assertEquals("DATA_COPY_CONTINUE_INVALID", assertThrows(PersonalDataCopyException.class,
                 () -> service.writeCopy(1001L, new ByteArrayOutputStream(), "profile", 0L)).getErrorCode());
@@ -319,6 +322,42 @@ class PersonalDataCopyServiceTest {
         assertTrue(rows.get(2).get("realname").isNull());
         assertTrue(rows.get(2).get("realname_unreadable").asBoolean(), "解不开时明说,不写密文");
         assertFalse(text.contains("v1:") || text.contains("0200001234567") || text.contains("0200007654321"), text);
+    }
+
+    @Test
+    void jsonColumnsKeepOnlyListedKeysSoAnythingElseTheWriterAddsStaysOut() {
+        java.util.List<String> finish = List.of("totalXp", "zone", "medal");
+        String result = PersonalDataCopyServiceImpl.jsonKeysOnly("{\"totalXp\":12,\"zone\":\"上海\",\"medal\":null,"
+                + "\"badgeDelivery\":{\"memberId\":2002,\"state\":\"FOREIGN-STATE\"},\"shopMedal\":{\"x\":\"FOREIGN-SHOP\"},"
+                + "\"settlementShare\":\"FOREIGN-SHARE\"}", finish);
+        assertEquals("{\"totalXp\":12,\"zone\":\"上海\",\"medal\":null}", result);
+        String waypoints = PersonalDataCopyServiceImpl.jsonKeysOnly("[{\"name\":\"停靠点\",\"lng\":121.4,\"lat\":31.2,"
+                + "\"photo\":\"/u/p.jpg?sign=FOREIGN-SIGN\",\"friendMemberId\":2002,\"note\":{\"nested\":\"FOREIGN-NOTE\"}}]",
+                List.of("[].name", "[].lng", "[].lat", "[].photo", "[].note"));
+        assertEquals("[{\"name\":\"停靠点\",\"lng\":121.4,\"lat\":31.2,\"photo\":\"/u/p.jpg\"}]", waypoints,
+                "没点名的键、嵌套对象、签名查询串都不写");
+        String snapshot = PersonalDataCopyServiceImpl.jsonKeysOnly("{\"productName\":\"套票\",\"costPrice\":\"FOREIGN-COST\","
+                + "\"items\":[{\"topicId\":9,\"topicTitle\":\"主题\",\"settlement\":\"FOREIGN-SETTLE\"}]}",
+                List.of("productName", "items[].topicId", "items[].topicTitle"));
+        assertEquals("{\"productName\":\"套票\",\"items\":[{\"topicId\":9,\"topicTitle\":\"主题\"}]}", snapshot);
+        assertEquals(null, PersonalDataCopyServiceImpl.jsonKeysOnly("not json FOREIGN", finish), "不是 JSON 就不写原文");
+        assertEquals(null, PersonalDataCopyServiceImpl.jsonKeysOnly("[1,2]", finish), "形状不符就不写原文");
+    }
+
+    @Test
+    void walksAndTracksAreReadTwentyRowsAtATime() throws Exception {
+        List<Map<String, Object>> first = new ArrayList<>();
+        for (long i = 1; i <= PersonalDataCopyServiceImpl.SMALL_PAGE_SIZE; i++) first.add(Map.of("id", i, "track_json", "[]"));
+        when(copy.selectWalks(1001L, 0L, 20)).thenReturn(first);
+        when(copy.selectWalks(1001L, 20L, 20)).thenReturn(List.of(Map.of("id", 21L)));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        assertEquals(20, PersonalDataCopyServiceImpl.SMALL_PAGE_SIZE);
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> service.writeCopy(1001L, out));
+        verify(copy).selectWalks(1001L, 0L, 20);
+        verify(copy).selectWalks(1001L, 20L, 20);
+        verify(copy, never()).selectWalks(anyLong(), anyLong(), eq(PersonalDataCopyServiceImpl.PAGE_SIZE));
+        verify(copy).selectTracks(1001L, 0L, 20);
+        verify(copy).selectMessagesSent(1001L, 0L, PersonalDataCopyServiceImpl.PAGE_SIZE);
     }
 
     @Test
