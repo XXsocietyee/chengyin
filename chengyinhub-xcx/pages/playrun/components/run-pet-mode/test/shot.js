@@ -20,7 +20,7 @@ const turn = a => ({ mv: { a, v: 6, lift: a / 5 }, run: 'o.spin.rotation[o.ax]='
 };
 (async () => {
   const s = await serve(page()), base = 'http://127.0.0.1:' + s.address().port, br = await require('playwright').chromium.launch({ args: [...(process.env.PET_ARGS || '').split(' ').filter(Boolean), '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = new Set();
-  const mini = async () => { const p = await br.newPage({ viewport: { width: 430, height: 932 } }); p.on('pageerror', e => errs.add(e.message)); await p.goto(base + '/mini'); return p; };
+  const mini = async () => { const p = await br.newPage({ viewport: { width: 430, height: 932 } }); p.on('pageerror', e => errs.add(e.message)); p.setDefaultTimeout(120000); await p.goto(base + '/mini'); return p; };
   const sheet = async (name, cells, cols, w) => { const p = await br.newPage({ viewport: { width: cols * (w + 8) + 24, height: 600 } }), html = '<body style="margin:0;padding:8px;background:#8a8f98;font:13px \'Noto Sans CJK SC\',sans-serif"><main style="display:grid;gap:8px;grid-template-columns:repeat(' + cols + ',' + w + 'px)">' + cells.map(c => '<div><img style="width:100%;display:block" src="data:image/png;base64,' + c.b.toString('base64') + '">' + c.t + '</div>').join('') + '</main>'; await p.setContent(html); let q = 84, b; do { b = await p.locator('main').screenshot({ type: 'jpeg', quality: q }); q -= 8; } while (b.length > 300 * 1024 && q > 30); fs.writeFileSync(path.join(OUT, name + '.jpg'), b); console.log(name + '.jpg ' + (b.length / 1024).toFixed(0) + ' KB'); await p.close(); };
   /* 开一屏：leg 到站，开始玩，走 ms 毫秒；hand 是一串手势 */
   const open = async (p, o) => {
@@ -54,7 +54,7 @@ const turn = a => ({ mv: { a, v: 6, lift: a / 5 }, run: 'o.spin.rotation[o.ax]='
     dicea: ['比大小 等着', { look: 'stardust', leg: at('gate', { play: 'dice' }), play: 1, ms: 1200 }], diceb: ['比大小 我掷', { look: 'stardust', leg: at('gate', { play: 'dice' }), play: 1, hand: [[1200, 'btn']], ms: 2900 }], dicec: ['比大小 它掷', { look: 'stardust', leg: at('gate', { play: 'dice' }), play: 1, hand: [[1200, 'btn']], ms: 5200 }]
   };
   /* 每个小游戏刚开始的样子，四种地都能要：名字是「外观-玩法」，数秒和木头人的 1 是倒下去以后，win / lose 是收场，gift 是服务器回话以后 */
-  const same = (play, o) => at('clock', { play, part: 'hand', carry: 'card', ask: play === 'ask' ? ASK : undefined, ...o }), WAIT = { light: 2100, light1: 4400, watch: 900, watch1: 2400, ask: 900, hop: 1500, turn: 900, code: 900, strike: 700, catch: 900, hide: 700, fit: 900, toss: 700, pose: 700, dice: 1300, d20: 1300 };
+  const same = (play, o) => at('clock', { play, part: 'hand', carry: 'poster', ask: play === 'ask' ? ASK : undefined, ...o }), WAIT = { light: 2100, light1: 4400, watch: 900, watch1: 2400, ask: 900, hop: 1500, turn: 900, code: 900, strike: 700, catch: 900, hide: 700, fit: 900, toss: 700, pose: 700, dice: 1300, d20: 1300 };
   for (const look of LOOK) {
     for (const k of Object.keys(WAIT)) PAIR[look + '-' + k] = [k, { look, leg: same(k.replace('1', '')), play: 1, wait: 3200, ms: k === 'watch1' ? 1500 : WAIT[k], hand: k === 'watch1' ? [[900, 'btn']] : [] }];
     PAIR[look + '-arr'] = ['到站', { look, leg: same('light'), wait: 3200 }]; PAIR[look + '-road'] = ['路上', { look, leg: same('light', { arrived: false, m: 200 }), wait: 3200 }];

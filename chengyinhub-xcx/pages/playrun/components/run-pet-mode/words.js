@@ -16,10 +16,10 @@ function createWords(make) {
   const list = [], pool = {}; let look = '', walk = 0, seq = 0, clock = 0;
   /* 一张图：字填成一种颜色。kind face 带一道亮边（雪地是一层雪），ref 往下淡出去，sh 画得很小，放大了自然就糊 */
   function pic(t, col, kind) {
-    const key = [look, t, col, kind].join('|'); if (pool[key]) return pool[key]; const G = C[look], q = kind === 'sh' ? .2 : 1, P = PX * q, pad = PAD * q, probe = pool.probe || (pool.probe = make(8, 8)), font = G.font.replace('$px', Math.round(P) + 'px'), m = probe.getContext('2d'); m.font = font;
+    const key = [look, t, col, kind].join('|'); if (pool[key]) return pool[key]; const G = C[look], q = kind === 'sh' ? .1 : kind === 'face' ? 1.5 : 1, P = PX * q, pad = PAD * q, probe = pool.probe || (pool.probe = make(8, 8)), font = G.font.replace('$px', Math.round(P) + 'px'), m = probe.getContext('2d'); m.font = font;
     const w = Math.ceil(m.measureText(t).width + pad * 2), h = Math.ceil(P * 1.16 + pad), c = pool[key] = make(w, h), x = c.getContext('2d'); x.font = font; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
     const put = (cl, dx, dy) => { x.fillStyle = x.strokeStyle = cl; x.fillText(t, w / 2 + dx, pad * .5 + P * .96 + dy); if (G.fat) { x.lineWidth = P * G.fat; x.strokeText(t, w / 2 + dx, pad * .5 + P * .96 + dy); } };
-    if (kind === 'face') { put(G.cap ? '#ffffff' : mix(col, '#ffffff', .3), 0, 0); x.globalCompositeOperation = 'source-atop'; put(col, G.cap ? 0 : 1.5, G.cap ? 6 : 1.5); } else put(col, 0, 0);
+    if (kind === 'face') { put(G.cap ? '#ffffff' : mix(col, '#ffffff', .3), 0, 0); x.globalCompositeOperation = 'source-atop'; put(col, G.cap ? 0 : 1.5, G.cap ? 9 : 1.5); } else put(col, 0, 0);
     if (kind === 'ref') { x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(0, 0, 0, h); [0, .3, .6, 1].forEach(k => g.addColorStop(k, 'rgba(0,0,0,' + Math.pow(k, 2.2).toFixed(3) + ')')); x.fillStyle = g; x.fillRect(0, 0, w, h); }
     return c;
   }
@@ -30,10 +30,10 @@ function createWords(make) {
   }
   function draw(b, x, v, al) {
     const G = C[look], on = b.on > .5, old = b.down != null ? clock - b.down : 0, dim = old > 350 && look !== 'stardust' ? .58 : 0, col = c => dim ? mix(c, G.gd, dim) : mix(c, c, 0), D = b.u * .24, sin = Math.sin(b.a), cos = Math.cos(b.a), up = b.y + b.hop, T = b.text;
-    const face = pic(T, col(on ? G.acc : G.face), 'face'), k = b.u / PX, w = face.width * k, h = face.height * k, flat = b.a < 1.5, n = flat ? 8 : 1, op = al * b.op; if (op < .01) return;
+    const face = pic(T, col(on ? G.acc : G.face), 'face'), k = b.u / PX / 1.5, w = face.width * k, h = face.height * k, flat = b.a < 1.5, n = flat ? 8 : 1, op = al * b.op; if (op < .01) return;
     x.save();
     if (G.ref) { x.globalAlpha = op * G.ref; const r = pic(T, col(on ? G.acc : G.face), 'ref'), f = LENS.focal(v.h) / (b.s - walk - D), y = v.hor + (LENS.EYE + up) * f, W = w * f; x.translate(v.w / 2 + b.x * f, y); x.scale(1, -1); x.drawImage(r, -W / 2, -h * sin * f, W, h * sin * f); x.restore(); x.save(); }
-    else if (G.so) { x.globalAlpha = op * G.so * .8; sheet(x, v, b, pic(T, G.sh, 'sh'), w, h, 8, y => [y * sin * .42, .05, -y * cos - y * sin * .85]); }
+    else if (G.so) { x.globalAlpha = op * G.so * .8; sheet(x, v, b, pic(T, G.sh, 'sh'), w, h, 4, y => [y * sin * .42, .05, -y * cos - y * sin * .85]); }
     x.globalAlpha = op; const L = flat ? 4 : 7, step = i => { const e = i / L, q = clamp((e - .1) / .9, 0, 1), s = Math.round(q * q * (3 - 2 * q) * 3) / 3; return mix(on ? G.accS : G.side, G.back, s); };
     for (let i = L; i >= 0; i--) { const t = D * (1 - i / L) * (.25 + .75 * sin), im = i ? pic(T, dim ? mix(step(i), G.gd, dim) : step(i), 'side') : face; sheet(x, v, b, im, w, h, n, y => [0, y * sin + t * cos + up, -y * cos + t * sin]); }
     x.restore();

@@ -65,7 +65,7 @@
 .rm__row{display:flex;flex-direction:row}
 .rm__ask{flex:none;height:44px;line-height:44px;margin-right:8px;padding:0 16px;border-radius:var(--r);background:var(--pr-popc);color:var(--pr-ink);font-size:14px;white-space:nowrap}
 .rm__btn{height:50px;line-height:50px;border-radius:var(--r);background:var(--main);color:var(--on);font-size:16px;font-weight:700;text-align:center;pointer-events:auto}
-.rm__btn.is-ink{background:var(--pr-ink);color:var(--pr-bg)}
+.rm__btn.is-ink{background:var(--pr-ink);color:var(--pr-bg)}.rm__btn.is-hold{height:64px;line-height:64px;font-size:18px}
 .rm__btn.is-sec{background:var(--pr-popc);color:var(--pr-ink)}
 .rm__two{display:flex;flex-direction:row}.rm__two .rm__btn{flex:1}.rm__two .is-sec{margin-right:10px}
 /* 进度 */
