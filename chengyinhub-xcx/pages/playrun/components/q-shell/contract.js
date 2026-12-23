@@ -47,8 +47,8 @@ function question(kit, look, extra) {
     return Object.assign(base, { from: k.type, slots, pool: toList(qa ? k.letterPool.chars : k.pool).slice() });
   }
   if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: k.passed ? str(e.word) : '' });
-  if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right) });
-  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items) });
+  if (kind === 'match') return Object.assign(base, { step: k.stepJudge === true, left: rows(k.left), right: rows(k.right) });
+  if (kind === 'sorting') return Object.assign(base, { step: k.stepJudge === true && toList(k.bins).length > 2, bins: rows(k.bins), items: rows(k.items) });
   if (kind === 'story') return Object.assign(base, { q: str(k.title), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
   return Object.assign(base, { judge: k.judge !== false, options: opts(k.options) });
 }
@@ -77,16 +77,18 @@ function submit(data, answer) {
     }
     case 'order': return perm(a.order, d.items) ? { action: 'submit', detail: { order: a.order.slice() } } : null;
     case 'match': {
-      const p = a.pairs || [];
-      return p.length === d.left.length && perm(p.map((x) => x[0]), d.left) && perm(p.map((x) => x[1]), d.right)
-        ? { action: 'submit', detail: { pairs: p.map((x) => [x[0], x[1]]) } } : null;
+      const p = a.pairs || [], L = p.map((x) => x[0]), R = p.map((x) => x[1]);
+      if (!p.length || !some(L, d.left) || !some(R, d.right)) return null;
+      const detail = { pairs: p.map((x) => [x[0], x[1]]) };
+      if (p.length < d.left.length) { if (!d.step) return null; detail.step = L[L.length - 1]; }
+      return { action: 'submit', detail };
     }
     case 'sorting': {
       const m = a.placement || {}, bins = d.bins.map((b) => b.id);
-      if (!d.items.length || d.items.some((x) => bins.indexOf(m[x.id]) < 0)) return null;
-      const placement = {};
-      d.items.forEach((x) => { placement[x.id] = m[x.id]; });
-      return { action: 'submit', detail: { placement } };
+      const placement = {}, put = d.items.filter((x) => bins.indexOf(m[x.id]) >= 0);
+      put.forEach((x) => { placement[x.id] = m[x.id]; });
+      if (d.items.length && put.length === d.items.length) return { action: 'submit', detail: { placement } };
+      return d.step && bins.indexOf(a.bin) >= 0 ? { action: 'submit', detail: { placement, step: a.bin } } : null;
     }
     default: return null;
   }
@@ -96,13 +98,19 @@ function perm(ids, list) {
   const want = list.map((x) => x.id);
   return want.every((id) => ids.indexOf(id) >= 0);
 }
+function some(ids, list) { return ids.every((id, i) => ids.indexOf(id) === i && list.some((x) => x.id === id)); }
 
-/** 服务器回执。seq 涨了才是「刚判」；wrong = 服务器点名错在哪（现在没有这个字段，一律 null，组件要按整体错来演） */
+/**
+ * 服务器回执。seq 涨了才是「刚判」。
+ * ok 这一次判对没有；all 整道题过了没有（连线、三类以上分类要判好几次）；
+ * wrong 错在哪（连线：左 id；分类：从上往下第一条分错的 id；排序：断开的接缝下面那条的 id；选字：格号），
+ * null = 服务器没说，按整体错来演。
+ */
 function receipt(kit) {
-  const k = kit || {}, passed = k.type === 'hangman' ? !!k.solved : !!k.passed;
-  const text = k.type === 'hangman' ? (k.solved ? k.feedback : k.wrongFeedback) : k.feedback;
-  return { seq: Number(k.attempts) || 0, ok: passed, over: !!k.finished && !passed, text: typeof text === 'string' ? text : '',
-    pick: str(k.lastOptionId), answer: k.reveal ? str(k.answerId) : '', wrong: Array.isArray(k.lastWrong) ? k.lastWrong.slice() : null,
+  const k = kit || {}, j = k.judged && typeof k.judged === 'object' ? k.judged : null, all = k.type === 'hangman' ? !!k.solved : !!k.passed;
+  const text = k.type === 'hangman' ? (k.solved ? k.feedback : k.wrongFeedback) : k.feedback, bad = j && toList(j.wrong).map(str);
+  return { seq: Number(j ? j.seq : k.attempts) || 0, ok: all || !!(j && j.ok), all, over: !!k.finished && !all, text: typeof text === 'string' ? text : '',
+    pick: str(k.lastOptionId), answer: k.reveal ? str(k.answerId) : '', wrong: bad && bad.length ? bad : null,
     cool: Number(k.mistakeCooldownSec) || 0, fail: Number(k.failureSeq) || 0 };
 }
 
