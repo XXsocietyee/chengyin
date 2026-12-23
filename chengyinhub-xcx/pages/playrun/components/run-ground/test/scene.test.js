@@ -26,6 +26,9 @@ const tick = () => new Promise(r => setImmediate(r));
     const { SIZE } = require('../../run-pet/pets.js'), tall = view('free', 390, 844).tall;
     for (const pet of Object.keys(SIZE)) { const q = open({ look: 'paper', mode: 'free', pet }); q.adv(1000); const b = q.s.box(), at = k => q.s.prod(b.x + 2, b.bottom - b.h * k); assert(Math.abs(b.h - SIZE[pet].top * tall) < 1.5, pet + ' 个头不对'); assert.deepStrictEqual([.97, .8, .7, .4, .25, .1].map(at), ['head', 'head', 'belly', 'belly', 'belly', 'foot'], pet); }
   }
+  { /* 一边跳一边说：说话要量身子在哪儿，不能把刚起的跳吃掉 */
+    const q = open({ look: 'paper', mode: 'free' }); q.adv(1000); q.s.hop(2); q.s.say('别挠脚！'); let top = 0; for (let i = 0; i < 40; i++) { q.adv(16); q.s.box(); top = Math.max(top, q.s.body.hop); } assert(top > .3, '没蹦起来 ' + top); q.adv(1500); assert.strictEqual(q.s.body.hop, 0, '没落地');
+  }
   { /* 按住只陷手指那一块，摸着跟手，松手弹回来停住，不再重画 */
     const q = open({ look: 'paper', mode: 'free' }); for (let i = 0; i < 400 && !q.s.ready; i++) q.adv(16); q.adv(600); const b = q.s.box(), x = b.x, y = b.bottom - b.h * .4; assert(q.s.press(x, y)); q.adv(200); let f = q.s.body.soft; assert(f && Math.abs(f.dy + .07) < .02 && Math.abs(f.dx) < .001, '没陷下去'); for (let i = 1; i < 9; i++) { assert(q.s.stroke(x + i * 6, y, 6, 0)); q.adv(16); } f = q.s.body.soft; assert(f.dx > .05 && f.dx <= .2, '没跟手 ' + f.dx); q.s.loose(); q.adv(100); assert(q.s.body.soft.dx < .05, '没弹回'); q.adv(1500); assert(!q.s.body.soft, '没停住'); assert(!q.s.stroke(5, 5, 6, 0), '不在身上也算');
   }
