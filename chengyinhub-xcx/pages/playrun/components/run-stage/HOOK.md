@@ -56,3 +56,8 @@
 - `run-ground` 不在这里挂：`run-duel` 和 `run-pet-mode` 自己带着。
 - `run-pet-mode` 到了：宠物模式开着时按返回，先叫它的 `back()`，回 `true` 就不离开。末世水纹叫 `run-ground.ripple({x, near, v})`。
 - `question` 的 `hints`：外壳的 `hint` 发给故事页，故事页用 `question-update {hints}` 放回来，不弹价格确认。
+
+## 骰子提前备好（`engine/ready.js`）
+故事页不用接。挂上还没 `start`（出发页开着）就备开局那颗；读故事时 `run.canRoll` 有了、那颗离屏幕不到一屏再备。点开停手，滑开两屏、换场、拆掉就放。
+量位置要故事页的 `.chfull__scroll` 和 `story-die` 的 `.sd__die`，改名要一起改；量不到就当在眼前。
+它给 `run-duel/parts.js` 的 `createScene` 包了一层，让数字图先从备好的里找。
