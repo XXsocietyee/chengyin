@@ -123,14 +123,15 @@ function createOpen(o) {
         }, true);
         done({ clue: true });
       };
-      if (p.reduced) { cue('cam', 'to', { dz: -cz, dx: 0 }); io.feel('clue'); say('give', 1300); cue('pet', 'act', 'sad'); return ready(); }
+      const look = dx => { handoff.moved(r.id + ':' + r.start.n, -cz, dx); cue('cam', 'to', { dz: -cz, dx }); };
+      if (p.reduced) { look(0); io.feel('clue'); say('give', 1300); cue('pet', 'act', 'sad'); return ready(); }
 
       /* 纸条总从左边推过来，它自己那颗在右边，谁也不挡谁。骰子太靠左、过不去，镜头就往左挪一点 */
       const f = view.f, foot = view.feet(g.pet), D1 = view.home.d - 12, R = 1.63;
       const gap = z => 3.2 * f / (z + cz) + R * 1.2 * f / (die.d + cz) + 10;
       const k1 = f / (D1 - 3.2 + cz), dx = Math.max(mx + die.x * f / (die.d + cz), gap(D1 - 3.2) + 2.7 * k1);
       const pan = Math.min(0, die.x - (dx - mx) * (die.d + cz) / f), cam = { dz: -cz, dx: pan };
-      cue('cam', 'to', { dz: -cz, dx: pan });
+      look(pan);
       const side = (z, s) => Math.min(s, (dx - gap(z) - mx) * (z + cz) / f + pan), X1 = side(D1 - 3.2, 9) + 0.5;
       /* 宠物不许走到自己那颗前面挡住它 */
       const rv = view.rival, clear = (d, x) => { if (d > rv.d + 2) return x; const k = Math.min(1, (rv.d + 2 - d) / 2), m = pan + (d + cz) * (rv.x - rv.r - 0.4 - pan) / (rv.d + cz) - 6.6; return x > m ? x + (m - x) * k : x; };

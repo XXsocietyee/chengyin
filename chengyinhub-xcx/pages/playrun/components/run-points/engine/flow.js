@@ -38,9 +38,9 @@ function createPoints(o) {
     if (slip && slip.stow) { L.tween(handoff.STOW, u => set({ fold: slip.stow(u) }), () => { set({ fold: null }); handoff.sit(cue, io.feel); }); }
     else if (slip && !p.reduced) { const paper = u => set({ paper: { text: slip.text, size: slip.size, css: handoff.fall(slip, u) } }); L.tween(handoff.FALL, paper, () => set({ paper: null })); }
     const safe = p.safe || 0, g = p.geo || {}, die = g.die || restGeo(view).die, w = view.die(die);
-    // 镜头已经退过的，那段算在 geo 里了，这里只补差的
-    const cz = back(view, w.d, view.H - 34 - 64 - safe - BOX, 0);
-    if (cz) cue('cam', 'by', { dz: -cz, dx: 0 });
+    // 递纸条时退过的那段先扣掉，从原来的地方重新算退多远：多半会再走近一点，骰子变大
+    const was = handoff.camera(r.id + ':' + r.start.n), cz = back(view, w.d + was.dz, view.H - 34 - 64 - safe - BOX, 0);
+    if (cz || was.dz || was.dx) cue('cam', 'to', { dz: -cz, dx: was.dx });
     cue('die', 'glow', null);
     set({ on: true, gone: false, w: lay.w, go: words('go'), sent: false, hint: false, knobOn: false, ready: false });
     if (p.reduced) { cue('die', 'heat', 0.1); draw(); lucky(v.luck, 1); D.KS.forEach(() => io.feel('tick')); set({ knobOn: true }); return free(); }
