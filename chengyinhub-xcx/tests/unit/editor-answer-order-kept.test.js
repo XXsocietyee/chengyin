@@ -133,3 +133,44 @@ test('只改字的时候,答案不动', () => {
   assert.deepEqual(p.data.advanced.sort.answerOrder, SORT.answerOrder)
   assert.deepEqual(p.data.advanced.match.pairs, MATCH.pairs)
 })
+
+/* 没填完就存下的草稿,打开填完再存。旧编辑页加、删条目时不改答案,新条目都在末尾 */
+const inOrder = (letters) => letters.split('').map(row)
+const left = (nums) => nums.split('').map((n) => row('l' + n)), right = (nums) => nums.split('').map((n) => row('r' + n))
+const PAIRS = [['l1', 'r1'], ['l2', 'r2'], ['l3', 'r3']]
+const OLD_DRAFTS = { 加一条: ['abcd', '1234'], 删一条: ['ac', '13'], 先删再加: ['acd', '134'] }
+for (const name of Object.keys(OLD_DRAFTS)) {
+  test('旧编辑页存的草稿' + name + ',打开填完再存,答案跟着条目补齐', () => {
+    const [letters, nums] = OLD_DRAFTS[name]
+    const blank = (list) => list.map((x, i) => (name !== '删一条' && i === list.length - 1 ? Object.assign({}, x, { label: '' }) : x))
+    const source = raw({
+      sort: Object.assign({}, SORT, { items: blank(inOrder(letters)), answerOrder: ['a', 'b', 'c'] }),
+      match: Object.assign({}, MATCH, { left: blank(left(nums)), right: blank(right(nums)), pairs: PAIRS }),
+    })
+    const out = edit(source, (m) => {
+      for (const list of [m.sort.items, m.match.left, m.match.right]) list[list.length - 1].label = '填上'
+    })
+    assert.deepEqual(out.sort.answerOrder, letters.split(''))
+    assert.deepEqual(out.match.pairs, nums.split('').map((n) => ['l' + n, 'r' + n]))
+  })
+}
+
+test('新编辑页存的草稿:加一条、删一条后没填完,打开填完再存,答案跟着条目齐', () => {
+  const p = editor({ sort: SORT, match: MATCH })
+  p.removeSortItem(tap({ index: 0 }))
+  p.addSortItem()
+  p.removeMatchPair(tap({ index: 0 }))
+  p.addMatchPair()
+  const out = edit(JSON.stringify(p.data.advanced), (m) => {
+    for (const list of [m.sort.items, m.match.left, m.match.right]) list[list.length - 1].label = '填上'
+  })
+  assert.deepEqual(out.sort.answerOrder, idsOf(out.sort.items))
+  assert.deepEqual(out.match.pairs, idsOf(out.match.left).map((id, i) => [id, idsOf(out.match.right)[i]]))
+  assert.equal(out.sort.answerOrder.length, 3)
+  assert.equal(out.match.pairs.length, 3)
+})
+
+test('缺的那条不在末尾,认不出是旧草稿,改题目时答案不动', () => {
+  const sort = Object.assign({}, SORT, { items: inOrder('dabc'), answerOrder: ['a', 'b', 'c'] })
+  assert.deepEqual(edit(raw({ sort }), (m) => { m.sort.prompt = '先后？' }).sort.answerOrder, ['a', 'b', 'c'])
+})
