@@ -25,6 +25,8 @@
 |---|---|
 | `act kitaction` | `payload` 就是现有 `e.detail`，交给 `onPlayKitAction({detail: payload})`。逐项判全对以后也会来一次，没交上外壳自己悄悄再发。`action:'retry'` 是收题以后点了「重新来过」，照现有 `case 'retry'` 走；新的 `kit`（`sessionId` 变了）给进来就重新开始，`show` 别关 |
 | `act check` | `payload` 是 `{stop 或 nodeId, payload}`，照样交给 `check/run/check`，新的 `run` 传回来就行。里面那份 `payload` 是 `{again:true}` 时就是「重新来过」，也这样交 |
+| `act ink` | 进场第一帧画好了，这一拍把正文那几行收掉。没有 `from` 就不发 |
+| `act read` | `{image,at,text}`：开始读回复。故事先在底下摆成做完的样子，量好小记号给 `data.home`；整份补交回来会再发一次 |
 | `act up` | 题出来了：可以把旧画面收掉 |
 | `act fallback` | 题组件 2.5 秒没出来：`show=false`，换回 `cy-playkit`，这一站别再换过来。外壳自己都没挂上时不会有这两个信号，所以故事页从 `show=true` 起也数 2.5 秒，没等到 `up` 就当 `fallback` |
 | `act side` | `api.side(payload)` |

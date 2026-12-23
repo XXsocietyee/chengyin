@@ -167,7 +167,7 @@ Component({
         const end = () => { o.free(); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }, () => { if (this._ready) this._flush(); }); };
         this._entry = end; this.setData({ entry: true });
         const step = () => { if (this._entry !== end) return; this._ent = (clk.now() - t0) / 1000; const r = o.draw(this._ent); if (r >= 1 && !open) { open = true; done(); } if (r >= 2) end(); else clk.raf(step); };
-        step();                                                      // 第一帧马上画，不闪空
+        step(); if (this._ready && this._entry === end) this.fireAct('ink');   // 第一帧马上画，不闪空；画好才叫故事页收字
       });
     },
     /* ---------- 没做完就回故事：进来那一段倒着演，题收回成那几行字 ---------- */
@@ -194,7 +194,7 @@ Component({
 
     /* ---------- 答对以后 ---------- */
     _read(v) {
-      const paras = this.data.reply.length; this._said = v.reply; this._stand = null;
+      const paras = this.data.reply.length; this._said = v.reply; this.fireAct('read', { image: v.image, at: v.at, text: v.reply }); this._stand = null;
       const lay = (th, ps) => {
         const f = this._f, r = L.read(f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, s = L.stand(f, r.textBottom, v.kind === 'story'), at = v.at;
         const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.move': L.move(r.img), view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
