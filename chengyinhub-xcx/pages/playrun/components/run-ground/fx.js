@@ -35,7 +35,7 @@ function createFx(make) {
     /* 影子。rx、rz 是地面长度；离正中远的跟着斜，照原型的透视。o：{y 离地多少, turn 0 就不跟着宠物转身} */
     shadow(x, v, q, d, rx, rz, T, a, o) {
       if (!(a > 0)) return; const im = soft(T.sh); if (T.duel) { const p = flat(x, v, q.X, d, 1), w = rx * p[2], h = rz * p[3]; x.globalAlpha = a; x.drawImage(im, p[0] - w, p[1] - h, w * 2, h * 2); x.globalAlpha = 1; return; }
-      const y = o && o.y != null ? o.y : LIFT.pet, g = o && o.turn === 0 ? 0 : Math.atan2(-q.X, d), c = Math.cos(g), n = Math.sin(g), z = Math.min(rz, d * .6), m = d - .2 * z * z / d, k = pxAt(v, m), e = EYE - y, to = (X, D) => [k * X - q.X * k / m * D, -e * k / m * D], A = to(c * rx, n * rx), B = to(-n * rz, c * rz);
+      const y = o && o.y != null ? o.y : LIFT.pet, g = o && o.turn === 0 ? 0 : Math.atan2(-q.X, d), c = Math.cos(g), n = Math.sin(g), z = Math.min(rz, d * .6), m = d - .6 * z * z / d, k = pxAt(v, m), e = EYE - y, to = (X, D) => [k * X - q.X * k / m * D, -e * k / m * D], A = to(c * rx, n * rx), B = to(-n * rz, c * rz);
       x.save(); x.globalAlpha = a; x.transform(A[0], A[1], B[0], B[1], v.w / 2 + q.X * k, v.hor + e * k); x.drawImage(im, -1, -1, 2, 2); x.restore();
     },
     /* 星空：一颗一颗转，和原型一样一整圈一千五百颗 */
