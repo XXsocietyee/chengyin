@@ -1,6 +1,6 @@
 /* 一个会动的宠物：现在是哪个动作、第几帧、叠化到哪。纯逻辑，不碰 wx，不碰画布。
    const a = createActor({ clock, sheets, reduced });
-   a.act('cheer', 900)   做 900 毫秒回待机；不写就一直做。第三个参数 {flip} 左右翻
+   a.act('cheer', 900)   做 900 毫秒回待机；不写就一直做。第三个参数 {flip} 左右翻；{from:'sleep'} 正在睡才换
    a.pose('cheer', 5)    定在第 5 帧，下一次 act 解除
    a.warm(['walk'])      接下来要用的图，有空位才先取
    a.rest()              不在场：什么都不画，只留 warm 的图
@@ -24,7 +24,7 @@ function createActor(opt) {
   const known = name => (CLIP[name] ? name : 'idle');
 
   function act(name, ms, x) {
-    const now = clock(); unfix(now);
+    if (x && x.from && x.from !== want) return; const now = clock(); unfix(now);
     want = known(name); wantFlip = !!(x && x.flip); end = ms > 0 ? now + ms : 0;
   }
   function pose(name, frame, x) {

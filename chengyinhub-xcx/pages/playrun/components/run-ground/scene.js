@@ -17,7 +17,7 @@ const { createThings } = require('./things.js');
 const { theme, rgba, WHITE } = require('./themes.js');
 const { bubble } = require('./talk.js');
 const L = require('./lens.js');
-const CARD = .54, FALL = 6.8;   // 掉下来的快慢：原型 34，一个身高是 5
+const CARD = .54;
 const BAKE = 9, RISE = 360, LATE = 1500, AMB = 33, CELL_FOOT = 38 / 508, CELL_BODY = 330 / 508;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* 不说站哪时站的地方，照原型：掷骰在骰子后面偏左，宠物模式在正前方，到站时让到左边 */
@@ -51,6 +51,7 @@ function createScene(o) {
   /* 一个身高在地面上有多长；离地多高也用它换 */
   const puOf = d => { const p = L.toPos(v, { X: 0, d }); return toScreen(v, p).tall / L.pxAt(v, d); };
   /* 拎着：跟着手指走，身子在后面甩；扔出去：照抛物线飞，落地才算完。数值照原型 play3d.js */
+  const pull = () => (T.kind === 'space' ? 18 : 34);   // 掉下来的快慢，太空慢一半
   function carryOn(dt) {
     if (!grip && !toss) { if (swing || swingV) { swingV += (-swing * 120 - swingV * 9) * dt; swing = clamp(swing + swingV * dt, -.7, .7); if (Math.abs(swing) < .002 && Math.abs(swingV) < .02) swing = swingV = 0; } return; }
     const l = L.toLand(v, mover.at()), PU = puOf(l.d);
@@ -60,10 +61,10 @@ function createScene(o) {
       lift = (lift * PU + (y - lift * PU) * k) / PU; mover.place(L.toPos(v, { X: nx, d: l.d })); return;
     }
     swingV += (-swing * 120 - swingV * 9) * dt; swing = clamp(swing + swingV * dt, -.7, .7);
-    let y = lift * PU; const d = l.d + toss.vf * dt, X = l.X + toss.vx * dt; toss.v -= (T.kind === 'space' ? 18 : 34) * dt; y = Math.max(0, y + toss.v * dt); toss.hi = Math.max(toss.hi, y); mover.place(L.toPos(v, { X, d })); lift = y / puOf(d); if (!y) land();
+    let y = lift * PU; const d = l.d + toss.vf * dt, X = l.X + toss.vx * dt; toss.v -= pull() * dt; y = Math.max(0, y + toss.v * dt); toss.hi = Math.max(toss.hi, y); mover.place(L.toPos(v, { X, d })); lift = y / puOf(d); if (!y) land();
   }
   function land() {
-    const t = toss; toss = null; lift = liftV = 0; held = true; const l = L.toLand(v, mover.at()), h = L.toLand(v, t.from), far = Math.hypot(l.X - h.X, l.d - h.d) > 5; body.squash(-7); if (!reduced && T.kind !== 'space') fx.puff({ X: l.X, s: cam.s + l.d }, 6); settle('toss', far ? 'fly' : t.hi > 6 ? 'drop' : 'land');
+    const t = toss; toss = null; lift = liftV = 0; held = true; const l = L.toLand(v, mover.at()), h = L.toLand(v, homeOf(mode, v)), far = Math.hypot(l.X - h.X, l.d - h.d) > 5; body.squash(-7); if (!reduced && T.kind !== 'space') fx.puff({ X: l.X, s: cam.s + l.d }, 6); settle('toss', far ? 'fly' : t.hi > 6 ? 'drop' : 'land');
   }
   const box = () => { const r = rect(); return boxOf(r, body.step().hop + r.up); };
 
@@ -108,7 +109,7 @@ function createScene(o) {
     if (off) { const u = clamp((t - off.t) / off.ms, 0, 1), e = 1 - Math.pow(1 - u, 3); sink = off.from + (off.to - off.from) * e; if (u >= 1) { const f = off.end; off = null; f(); } }
     if (born == null && ground.work(BAKE)) { born = t; ver++; }
     const moving = Object.keys(goal).some(k => Math.abs(goal[k] - v[k]) > .15); if (moving) { v = L.mixView(v, goal, 1 - Math.exp(-dt * 4.5)); } else if (v.hor !== goal.hor || v.tall !== goal.tall || v.foot !== goal.foot) v = { ...goal };
-    if (!held && lift > 0) { liftV += (T.kind === 'space' ? FALL * .53 : FALL) * dt; lift = Math.max(0, lift - liftV * dt); if (!lift) { body.squash(-liftV * 1.1); liftV = 0; } }
+    if (!held && lift > 0) { const PU = puOf(L.toLand(v, mover.at()).d); liftV += pull() * dt; lift = Math.max(0, lift - liftV * dt / PU); if (!lift) { body.squash(-liftV * .22); liftV = 0; } }
     /* 镜头往前 */
     if (cam.to !== cam.s) { const d = cam.to - cam.s, ds = reduced || d < .02 ? d : d * (1 - Math.exp(-dt * 1.9)); cam.s += ds; if (!reduced) lag += ds; }
     if (lag) { lagV += (Math.min(Math.max(20, lag * 2.6), lag * 3.4 + 1) - lagV) * (1 - Math.exp(-dt * 7)); lag = Math.max(0, lag - lagV * dt); if (lag < .05 && cam.to === cam.s) { lag = lagV = 0; if (/^walk/.test(actor.want || '') && !mover.moving) actor.act('idle'); } }
@@ -147,7 +148,7 @@ function createScene(o) {
     const need = !away && s.st && s.st.name && (T.wet > .3 || tint.dark || tint.rim), m = need && petBuf(r); if (m && T.wet > .3 && T.duel) mirror(x, r, m, sec);
     things.paint(x, v, part.back, 1);
     if (!away && s.st && s.st.name) { const hop = s.body.hop + r.up; if (m && (tint.dark || tint.rim)) x.drawImage(m.c, r.x - m.w / 2, r.y - hop * r.tall - m.fy, m.w, m.h); else paintPet(x, s.st, sheets, r, { ...s.body, hop, shadow: 0, pad }); }
-    const cap = !away && !sink && cardBox(r); if (cap) { const n = warp(s.body.soft, s.body.lean)(0, .985), sw = s.body.swing || 0; x.save(); x.translate(cap.x, cap.y); if (sw) { const y = (.985 - PIN) * r.tall; x.translate(y * -Math.sin(sw), y * (1 - Math.cos(sw))); x.rotate(-sw); } x.translate(n[0] * r.tall, (.985 - n[1]) * r.tall); x.rotate(reduced ? 0 : Math.sin(t / 700) * .04); x.drawImage(cap.im, -cap.w / 2, -cap.h * .86, cap.w, cap.h); x.restore(); }
+    const cap = !away && !sink && cardBox(r); if (cap) { const n = warp(s.body.soft, s.body.lean)(0, .985), sw = s.body.swing || 0; x.save(); x.translate(cap.x, cap.y); if (sw) { const y = (.985 - PIN) * r.tall; x.translate(y * -Math.sin(sw), y * (1 - Math.cos(sw))); x.rotate(-sw); } x.translate(n[0] * r.tall, (.985 - n[1]) * r.tall); x.rotate((reduced ? 0 : Math.sin(t / 700) * .04) + sw * .3); x.drawImage(cap.im, -cap.w / 2, -cap.h * .86, cap.w, cap.h); x.restore(); }
     things.paint(x, v, part.front, 1); fx.high(x, v, T, sec, fx.dt || 0, cam, rise, reduced); fx.dt = 0;
   }
 
@@ -166,11 +167,13 @@ function createScene(o) {
     /* 从手指那里飘一撮毛 */
     tuft(px, py) { if (reduced || away) return; const q = local(px, py), l = L.toLand(v, mover.at()), PU = puOf(l.d); fx.puff({ X: l.X + q.x * PU, s: cam.s + l.d }, 1, FUR[idOf(o.pet)], (q.y + lift) * PU); },
     /* 拎着跟手指走；松手给手指的快慢（px/秒，y 往上为正），落地才回：fly 飞远了 / drop 从高处摔下来 / land 站稳了 */
-    hold(px, py) { if (away) return; if (!grip) { stopWalk(); mover.stop(); toss = null; settle('toss', false); held = true; body.squash(4); grip = { from: spot() }; } grip.x = px; grip.y = py; },
+    hold(px, py) { if (away) return; if (!grip) { stopWalk(); mover.stop(); toss = null; settle('toss', false); held = true; body.squash(4); grip = {}; } grip.x = px; grip.y = py; },
     fling(vx, vy) {
       const p = promise('toss'), g = grip; grip = null; body.loose(); if (!g) { settle('toss', false); return p; }
-      const k = 1 / L.pxAt(v, L.toLand(v, mover.at()).d); toss = { from: g.from, vx: clamp(vx * k, -14, 14), vf: clamp(vy * k * .9, 0, 26), v: clamp(vy * k * .7, -4, 22), hi: lift * puOf(L.toLand(v, mover.at()).d) }; if (reduced) land(); return p;
+      const k = 1 / L.pxAt(v, L.toLand(v, homeOf(mode, v)).d); toss = { vx: clamp(vx * k, -14, 14), vf: clamp(vy * k * .9, 0, 26), v: clamp(vy * k * .7, -4, 22), hi: lift * puOf(L.toLand(v, mover.at()).d) }; if (reduced) for (let i = 0; i < 600 && toss; i++) carryOn(1 / 60);   /* 不演过程，结果照样算 */ return p;
     },
+    /* 离地多高，地面单位 */
+    get high() { return lift * puOf(L.toLand(v, mover.at()).d); },
     get flying() { return !!toss; },
     hop(n) { body.hop(n); }, squash: n => body.squash(n), lean: n => body.lean(n), tuck() {},
     good(x) { const p = promise('quiz'); cancel('quiz'); x = x || {}; const one = x.first !== false; s.act(one ? 'cheer' : 'talk', one ? 2600 : 1700); if (one) { body.hop(2); after('quiz', 620, () => body.hop(1)); } say(x.line || line(one ? 'ok' : 'ok2')); after('quiz', reduced ? 0 : one ? 2600 : 2200, () => settle('quiz', true)); return p; },
