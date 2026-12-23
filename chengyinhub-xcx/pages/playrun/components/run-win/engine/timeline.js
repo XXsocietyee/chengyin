@@ -46,7 +46,8 @@ const headAt = (p, t) => { const Q = p.Q; if (!Q.last) { const u = clamp(t / (p.
 /* 什么时候做什么。who: pet / die / rival / feel / puff / tone。keep：跳过的时候也得补上；其余的跳过就不做了 */
 function cues(p) {
   const { ok, tier, lucky, kind, Q, tFree, tHead, tOff, tFlip, tPull, right, loud, tPet } = p, tEnd = p.tHand == null ? p.tEnd : p.tHand - 20, L = p.cues, add = (t, who, what, a, keep) => L.push({ t, who, what, a: a || [], keep: !!keep });
-  const pose = (t, k, f, flip) => add(t, 'pet', 'pose', [k, f, { flip: !!flip }]), act = (t, k) => add(t, 'pet', 'act', [k]), sq = (t, v) => add(t, 'pet', 'squash', [v]), ln = (t, v) => add(t, 'pet', 'lean', [v]), hop = (t, v) => add(t, 'rival', 'hop', [v]), feel = (t, n) => add(t, 'feel', n), sag = (t, v) => add(t, 'sag', v);
+  /* 网页写了左右翻，画出来却没翻（翻的时候位置已经算完了），只有光是按翻过来照的。照画出来的样子来：不翻，turn 只给光用 */
+  const pose = (t, k, f, turn) => { add(t, 'pet', 'pose', [k, f, { flip: false }]); L[L.length - 1].turn = !!turn; }, act = (t, k) => add(t, 'pet', 'act', [k]), sq = (t, v) => add(t, 'pet', 'squash', [v]), ln = (t, v) => add(t, 'pet', 'lean', [v]), hop = (t, v) => add(t, 'rival', 'hop', [v]), feel = (t, n) => add(t, 'feel', n), sag = (t, v) => add(t, 'sag', v);
   const mine = tier === 'crit' || tier === 'big' ? 'big' : lucky ? 'luck' : tier === 'edge' ? 'close' : ok ? 'win' : 'lose';   // 掷出 20 落定时骰子已经响过 crit，这里是大胜那一下
   if (p.quiet) { add(0, 'die', 'glow', [tier === 'crit' ? 'crit' : lucky ? 'luck' : ok], true); if (lucky) add(0, 'tone', 'gold', [], true); if (ok) add(0, 'rival', 'off', [], true); act(0, ok ? 'sad' : 'cheer'); add(0, 'feel', mine, [], true); p.last = ['act', ok ? 'sad' : 'cheer']; return; }
   /* 光一格一格走过去，手里跟着轻轻响；最后两格重一点 */
@@ -76,7 +77,7 @@ function cues(p) {
     const a = tFree, room = tEnd - a - 20; add(a, 'die', 'glow', [false], true); add(a, 'feel', 'lose', [], true); pose(a + 60, 'idle', 24); sq(a + 60, 1.6);
     if (p.again) { pose(a + 520, 'sniff', 10, right); pose(a + 900, 'idle', 21); sq(a + 900, 1); p.last = ['pose', 'idle', 21, { flip: false }]; }
     else if (kind === 'end') { const z = Math.min(1, room / 1800), at = m => a + m * z; pose(at(270), 'sniff', 18, !right); add(at(270), 'shiver', 26); add(at(560), 'shiver', 0); act(at(560), 'cheer'); sq(at(560), -4); add(at(560), 'pet', 'hop', [1.4]); hop(at(560), 8);
-      pose(at(1130), 'idle', 7); sq(at(1130), -1.4); act(at(1290), 'walkf'); p.walk = [at(1290), at(1720)]; pose(at(1720), 'sniff', 5, right); sq(at(1720), -1.6); feel(at(1720), 'gain'); p.warm = at(1720); p.last = ['pose', 'sniff', 5, { flip: right }]; }   // 收住，走过来，把它那点光分你
+      pose(at(1130), 'idle', 7); sq(at(1130), -1.4); act(at(1290), 'walkf'); p.walk = [at(1290), at(1720)]; pose(at(1720), 'sniff', 5, right); sq(at(1720), -1.6); feel(at(1720), 'gain'); p.warm = at(1720); p.last = ['pose', 'sniff', 5, { flip: false }]; p.turn = right; }   // 收住，走过来，把它那点光分你
     else { const z = Math.min(kind === 'first' ? .6 : .62, room / 1920), at = m => a + m * z; pose(at(520), 'sniff', 18, !right); add(at(520), 'shiver', 26); add(at(980), 'shiver', 0); sq(at(980), -4); act(at(1090), 'cheer'); add(at(1090), 'pet', 'hop', [2.4]); hop(at(1090), 8); pose(at(1900), 'idle', 7); sq(at(1900), -1.2); p.last = ['pose', 'idle', 7, { flip: false }]; }
   }
   L.forEach((c, i) => { c.i = i; }); L.sort((x, y) => x.t - y.t || x.i - y.i);

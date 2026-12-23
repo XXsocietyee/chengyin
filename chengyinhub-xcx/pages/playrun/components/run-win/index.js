@@ -8,7 +8,7 @@ const say = d => '掷出 ' + d.n + (d.total !== d.n ? '，合计 ' + d.total : '
 Component({
   behaviors: [base],
   properties: { result: { type: Object, value: null }, petName: { type: String, value: '' } },
-  data: { on: false, label: '' },
+  data: { card: { on: false, label: '' } },
   observers: {
     'show, run, result, data': function () { this.play(); },
     'look, pal'() { if (this._c) this.warm(); }
@@ -18,12 +18,12 @@ Component({
     attach(c) { this._c = c; this.warm(); this.play(); },
     warm() { const old = this._warm; this._warm = null; try { this._warm = prepareWin({ scene: this._c.scene, look: this.data.look, pal: this.data.pal, who: this.data.pet }); } catch (e) { this._warm = null; } if (old) old.free(); },
     play() {
-      const p = this.data, c = this._c, run = p.result || p.run, at = p.data && p.data.at || 'mid'; if (!p.show) { if (p.on) this.setData({ on: false }); return; } if (!c || !run) return;
+      const p = this.data, c = this._c, run = p.result || p.run, at = p.data && p.data.at || 'mid'; if (!p.show) { if (p.card.on) this.setData({ card: { on: false, label: '' } }); return; } if (!c || !run) return;
       const v = Number(run.stateVersion) || 0; if (v < this._v) return;   // 迟到的回执
       const d = read(run, at), k = key(run, at); if (!d || k === this._seen) return;   // 还没掷，或者已经演过
-      this._v = v; this._seen = k; this.setData({ on: true, label: say(d) });
+      this._v = v; this._seen = k; this.setData({ card: { on: true, label: say(d) } });
       const w = this._w = playWin(Object.assign({}, d, c, { look: p.look, pal: p.pal, who: p.pet, reduced: p.reduced, landed: p.data && p.data.landed, feel: name => this.triggerEvent('feel', { name }) }));
-      w.promise.then(() => { if (this._w !== w) return; this.setData({ on: false }); this.triggerEvent('done', { at, n: d.n, total: d.total, ok: d.ok, again: d.again }); });
+      w.promise.then(() => { if (this._w !== w) return; this.setData({ card: { on: false, label: '' } }); this.triggerEvent('done', { at, n: d.n, total: d.total, ok: d.ok, again: d.again }); });
     },
     onTap() { if (this._w) this._w.tap(); },
     skip() { if (this._w) this._w.skip(); },
