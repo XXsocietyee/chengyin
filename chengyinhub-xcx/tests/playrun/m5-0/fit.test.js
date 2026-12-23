@@ -4,6 +4,7 @@
 const assert = require('assert'), eq = assert.deepStrictEqual;
 const { load } = require('./load.js'), { world } = require('./wx.js'), { KITS, clone, whole } = require('./kits.js');
 const SH = 'pages/playrun/components/q-shell', L = require('../../../' + SH + '/layout.js');
+const { layout: board } = require('../../../pages/playrun/components/q-match/engine/model.js');
 const { PET } = require('../../../' + SH + '/kinds.js'); let n = 0; const t = (name, f) => { f(); n += 1; console.log('✓ ' + name); };
 const BIG = [[320, 568, 20], [375, 667, 20], [390, 844, 47]], NOTE = ['choice', 'order', 'match', 'image', 'spell', 'sorting'], OWN = { order: 38, image: 8, sorting: 10 }, z = (k) => '她把那盏灯留在窗边等了很久'.repeat(20).slice(0, k), NOH = '，。、；：？！';
 const lines = (s, w, fs) => String(s || '').split('\n').reduce((r, p) => { const c = Array.from(p), per = Math.floor(w / fs + 0.01); let a = 0; do { let e = Math.min(c.length, a + per); while (e < c.length && e > a + 1 && NOH.includes(c[e])) e -= 1; r += 1; a = e; } while (a < c.length); return r; }, 0);
@@ -25,9 +26,9 @@ function page(kind, [W, H, bar], o) {
 }
 const each = (f, kinds) => BIG.forEach((b) => (kinds || NOTE).forEach((k) => f(b, k, `${k} ${b[0]}`)));
 
-t('一行：不铺底，不动题', () => each((b, k, m) => { const P = page(k, b); P.hint(z(6)); const s = P.d().st; eq([s.plate, s.push, s.top], [false, 0, P.d().msgTop], m); }));
+t('一行：不铺底，不动题', () => each((b, k, m) => { const P = page(k, b); P.hint(z(6)); const s = P.d().st; eq([s.plate, s.top], [false, P.d().msgTop], m); assert.ok(k === 'match' ? s.push <= 6 : s.push === 0, m); }));
 t('正好两行：铺底；窄屏上底板和题不沾边，题不用动', () => each((b, k, m) => {
-  const P = page(k, b); P.hint(z(Math.floor(P.w / 14.5) + 3)); const s = P.d().st; eq([s.plate, s.long, s.push, s.noteH], [true, false, 0, 46], m);
+  const P = page(k, b); P.hint(z(Math.floor(P.w / 14.5) + 3)); const s = P.d().st; eq([s.plate, s.long, s.noteH], [true, false, 46], m); if (k !== 'match' || b[0] < 390) eq(s.push, 0, m); else assert.ok(s.top + s.noteH < board(4, b[0], P.see(), P.d().area.bottom).y + s.push, m);   // 连线在 390 照原型往下让
   if (b[0] < 390) assert.ok(s.top + s.noteH <= P.see(), `${m} 底板到 ${s.top + s.noteH}，题从 ${P.see()} 起`);
 }));
 t('三行、六行：题让到底板下面，字一行不少，手一碰就回原位', () => each((b, k, m) => [3, 6].forEach((r) => {
@@ -38,7 +39,9 @@ t('三行、六行：题让到底板下面，字一行不少，手一碰就回�
 t('特别长：底板最高四成屏，整行收边，里面能滚', () => each((b, k, m) => { const P = page(k, b); P.hint(z(230)); const s = P.d().st; assert.ok(s.noteH <= b[1] * 0.4 && (s.noteH - 20) % 21 === 0, m); }));
 t('分类：底板先往上盖题面，箱名一条不碰', () => BIG.forEach((b) => { const P = page('sorting', b); P.hint(z(Math.floor(P.w / 14.5) * 2 + 4)); const s = P.d().st; assert.ok(s.top < P.d().msgTop - 10 && s.push === 0 && s.top + s.noteH <= P.see(), JSON.stringify([b[0], s.top, s.noteH, s.push, P.see()])); }));
 t('手正按着题：话来了题不动', () => { const P = page('match', BIG[0]); P.s.onBusy({ detail: { on: true } }); P.hint(z(80)); eq(P.d().st.push, 0); });
-t('390 宽给题的那块地方和原型一样，窄屏才加', () => { const f = (w) => L.frame({ w, h: w === 390 ? 844 : 568, safe: 0 }, { contentTop: 90, actionTop: 50, actionRight: 100 }), top = (w, k) => L.area(f(w), 33, k).top - f(w).qTop - 33; eq(NOTE.map((k) => top(390, k)), [47, 24, 46, 50, 46, 51]); eq(NOTE.map((k) => top(320, k)), [58, 24, 54, 50, 54, 58]); });
+t('390 宽给题的那块地方和原型一样，窄屏才加', () => { const f = (w) => L.frame({ w, h: w === 390 ? 844 : 568, safe: 0 }, { contentTop: 90, actionTop: 50, actionRight: 100 }), top = (w, k) => L.area(f(w), 33, k).top - f(w).qTop - 33; eq(NOTE.map((k) => top(390, k)), [47, 24, 46, 50, 46, 51]); eq(NOTE.map((k) => top(320, k)), [58, 24, 54, 50, 54, 58]);
+  const g = L.frame({ w: 390, h: 844, safe: 34 }, { contentTop: 103, actionTop: 51, actionRight: 100 }); eq([L.area(g, 33, 'match').bottom, L.area(g, 33, 'order').bottom, L.area(g, 33, 'image').peak], [812, 806, 112]); });   // 连线离屏底 32；选图推近到 112
+t('连线：出一句话，整张让到话下面 20（原型的数）', () => { const f = L.frame({ w: 390, h: 844, safe: 34 }, { contentTop: 103, actionTop: 51, actionRight: 100 }); eq([L.note('没咬住', f, 32, 'match', 1, 5).push, L.note('没咬住', f, 32, 'match', 1, 4).push, L.note('没咬住', f, 32, 'spell', 1, 5).push], [5, 0, 0]); });
 t('回复放得下：不能拖，也不渐隐', () => each((b, k, m) => { const P = page(k, b); P.right(z(10)); eq([P.d().st.read, !!P.d().view.more], [true, false], m); }, ['choice', 'order', 'match']));
 t('回复放不下：收到整行，能拖，拖到底不再渐隐；宠物站按钮右边，不说话，不压按钮', () => each((b, k, m) => {
   const P = page(k, b); P.right([z(150), z(120), z(90)].join('\n')); const v = P.d().view, f = P.d().f; eq(v.more, true, m);
@@ -46,4 +49,5 @@ t('回复放不下：收到整行，能拖，拖到底不再渐隐；宠物站�
   P.s.onRoll({ detail: { scrollTop: 0, scrollHeight: y - 9 } }); assert.ok(!P.d().view.end); P.s.onRoll({ detail: { scrollTop: y - 9 - v.max, scrollHeight: y - 9 } }); eq(P.d().view.end, true);
   const g = P.pet.filter((x) => x[0] === 'good').pop()[1]; eq([g.line, g.by], ['', 0.5], m); assert.ok(f.w - g.right - 150 * g.by >= f.w - v.right, `${m} 宠物左边 ${f.w - g.right - 150 * g.by}，按钮右边 ${f.w - v.right}`);
 }, ['choice', 'order', 'match']));
+t('成品图四周留了光晕的：按图本身对齐，不按留边', () => { const f = L.frame({ w: 390, h: 844, safe: 34 }, { contentTop: 103, actionTop: 51, actionRight: 100 }), r = L.read(f, { x: 6, y: 100, w: 366, h: 324, pad: 12 }, 60); eq([r.img.y, r.img.k, r.textTop], [0, 1, 436]); });
 console.log(n + ' 项全过');

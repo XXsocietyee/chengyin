@@ -19,7 +19,8 @@ const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 // 返回按钮的底：网页是半透明的，纸本浅底偏白、深底偏褐，城市另有切角方块
 const disc = (look, lt) => (look !== 'paper' ? 'var(--pr-glass)' : lt ? 'rgba(255,252,244,.7)' : 'rgba(62,57,51,.82)');   /* ds-ok 原型 .cb 的值 */
-const vars = (look, pal) => { const c = palette(look, pal); return `${skinVars(look, pal)};--qs-k:${c.k};--qs-veil:${c.veil};--qs-disc:${disc(look, c.lt)}${look === 'paper' ? ';font-family:var(--pr-face)' : ''}`; };
+// 城市的底图比原型亮，做题时盖实一点，和网页同样暗
+const vars = (look, pal) => { const c = palette(look, pal); return `${skinVars(look, pal)};--qs-k:${c.k};--qs-veil:${look === 'cyber' ? c.bg + 'f6' : c.veil};--qs-disc:${disc(look, c.lt)}${look === 'paper' ? ';font-family:var(--pr-face)' : ''}`; };
 
 // 揭晓成对的那一刻就把「提示」收掉的题；别的题等到读回复
 const SHY = ['choice', 'choice-dot', 'spell', 'sorting'];
@@ -85,7 +86,7 @@ Component({
       if (v.ph !== 'right' && v.ph !== 'read' && v.ph !== 'fly') { put('won', false); put('shut', false); }
       const said = v.msg || (v.ph === 'wrong' && this._soon && v.receipt ? v.receipt.text : ''), bad = v.bad || (!v.msg && !!said), own = bad && v.kind === 'choice', r = v.reply;
       if (said !== this._words) { this._words = said; this._rows = 0; }
-      const note = said && !own ? L.note(said, f, this._qh || 0, v.kind, this._rows) : {};
+      const note = said && !own ? L.note(said, f, this._qh || 0, v.kind, this._rows, ((v.data || {}).right || []).length) : {};
       put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own, wait: v.wait, off: v.off, plate: !!note.plate, long: !!note.long, noteH: note.h || 0, top: note.top || 0, push: this._held || v.ph === 'right' || v.ph === 'read' ? 0 : note.push || 0, step: v.step, ready: v.ready });
       put('bare', v.kind === 'choice-dot' || v.kind === 'story');   // 圆形句号、剧情选择自己画题面、反馈和等待的样子
       put('pets', v.open && v.ph !== 'enter');
@@ -192,7 +193,7 @@ Component({
         if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return;
         if (kind === 'order' && !this._petBox) { this._hold = x; return; }   /* 排序站哪边要看条有多高，等它 settle 带来 */
         const a = cue.bad(c, { pet: p.pet, area: this.data.area, box: this._boxFor(kind), nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintOn });
-        if (a) { if (a.line === '') this._mute(q); q.bad(a); this._trick(cue.tricks(c), still); }
+        if (a) { if (a.line === '') this._mute(q); q.bad(a); this._sad = kind === 'order' && !a.tight && !a.hint ? this._clk.now() + 2700 : 0; this._trick(cue.tricks(c), still); }
       });
     },
     // 一答对它就从边上走进来。站哪要等回复排好（_read 量完放在 _stand）
@@ -229,7 +230,11 @@ Component({
       if (k === 'right') { if (SHY.indexOf(kind) >= 0) this.setData({ won: true }); if (kind === 'image') this._later('shut', 500, () => this.setData({ shut: true })); }
       if (k === 'wrong') { if (this._bad) this._badNow(); else this._hurt = true; }
     },
-    onBusy(e) { this._busy(!!(e.detail || {}).on); },
+    onBusy(e) {
+      const on = !!(e.detail || {}).on, q = on && this._sad > this._clk.now() && this._m.view().ph === 'play' ? this.selectComponent('.qs__pet') : null;
+      if (q && q.act) { this._sad = 0; q.act('idle', 1500); }        // 又拿起工具来捋了，它就不垂头了，抬起来看着
+      this._busy(on);
+    },
     onTouch() { this._poke(); this._m.touch(this._clk.now()); this._flush(); },
     onHint() { this._poke(); this._m.hint(this._clk.now()); this._flush(); },
     // 竹简、排序没交上时手已经收回去：按一下它们自己的读屏按钮，从头演一遍，发出来的还是原来那份（状态机会比对）。按了没动静就由外壳直接再交
