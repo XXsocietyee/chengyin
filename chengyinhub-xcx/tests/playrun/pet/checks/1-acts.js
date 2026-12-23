@@ -1,13 +1,13 @@
 /* 1 动作 */
 const fs = require('fs'), path = require('path'), { DIR, ACTS, open, each, ok, no, nil } = require('../lib/drive.js'), { createEnv } = require('../lib/host.js');
-/* 原型 pet.js 的 CLIP：帧数、帧率、往返 */
-const CLIP = { idle: [32, 12, 1], walk: [16, 20, 0], sniff: [24, 15, 0], cheer: [14, 15, 0], sad: [16, 10, 1], sleep: [16, 8, 1], talk: [24, 15, 0], poke: [20, 18, 0], walkf: [16, 20, 0], walkr: [16, 20, 0], walks: [16, 20, 0], walkb: [16, 20, 0], walkq: [16, 20, 0] };
+/* 原型 pet.js 的 CLIP：帧数、帧率、往返。talk 例外：总负责定了改成往返（首尾接不上） */
+const CLIP = { idle: [32, 12, 1], walk: [16, 20, 0], sniff: [24, 15, 0], cheer: [14, 15, 0], sad: [16, 10, 1], sleep: [16, 8, 1], talk: [24, 15, 1], poke: [20, 18, 0], walkf: [16, 20, 0], walkr: [16, 20, 0], walks: [16, 20, 0], walkb: [16, 20, 0], walkq: [16, 20, 0] };
 const want = (n, ms) => { const [k, fps, pp] = CLIP[n]; let f = Math.floor(ms / 1000 * fps); if (!pp) return f % k; const L = 2 * k - 2; f %= L; return f < k ? f : L - f; };
 module.exports = [
   { id: '1.1', name: '动作表和原型 CLIP 一致', needs: ['run-pet/clips.js'], run(ctx) {
     const c = createEnv({ root: ctx.root }).require(path.join(ctx.root, DIR + 'run-pet/clips.js')), bad = []; const names = Object.keys(c.CLIP); if (names.slice().sort().join() !== ACTS.slice().sort().join()) bad.push('名字不同：' + names);
     for (const n of ACTS) { const q = c.CLIP[n] || {}; if ([q.n, q.fps, q.pp].join() !== CLIP[n].join()) bad.push(n + ' 是 ' + [q.n, q.fps, q.pp]); else for (let t = 0; t < 6000; t += 37) if (c.frameAt(n, t) !== want(n, t)) { bad.push(n + ' 第 ' + t + ' 毫秒是第 ' + c.frameAt(n, t) + ' 帧，应为 ' + want(n, t)); break; } }
-    const p = '/tmp/proto/proto/run/site/pet.js'; if (fs.existsSync(p)) { const m = fs.readFileSync(p, 'utf8').match(/const CLIP = (\{.*?\}),/); if (JSON.stringify(Object.entries(new Function('return ' + m[1])()).sort()) !== JSON.stringify(Object.entries(CLIP).sort())) bad.push('原型的 CLIP 变了，检查里抄的旧了'); }
+    const p = '/tmp/proto/proto/run/site/pet.js'; if (fs.existsSync(p)) { const m = fs.readFileSync(p, 'utf8').match(/const CLIP = (\{.*?\}),/); if (JSON.stringify(Object.entries({ ...new Function('return ' + m[1])(), talk: CLIP.talk }).sort()) !== JSON.stringify(Object.entries(CLIP).sort())) bad.push('原型的 CLIP 变了，检查里抄的旧了'); }
     return bad.length ? no(bad.slice(0, 3).join('；')) : ok('13 个动作，6 秒内逐点帧号一致'); } },
   ...each('1.2', '13×13 切换没有空帧、位置不跳', ['logic', 'pet', 'ground'], async (ctx, k) => {
     const d = await open(ctx, k), bad = {}, clk = d.env.clock, hit = (n, t) => { (bad[n] = bad[n] || []).push(t); }; let n = 0, ticks = 0;
