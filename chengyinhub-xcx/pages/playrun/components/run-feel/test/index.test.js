@@ -1,7 +1,7 @@
 /* 把 index.js 放进假的小程序环境，按真实的先后（observer 早于 attached、setData 回调、取画布）跑一遍 */
 const test = require('node:test'), assert = require('node:assert');
 const ctx = () => new Proxy({}, { get: (o, k) => k in o ? o[k] : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
-let def; global.Component = d => { def = d; }; global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 3 }), getMenuButtonBoundingClientRect: () => ({ left: 296, top: 51, width: 87, height: 32 }) }; require('../index.js');
+let def; const root = require('node:vm').runInThisContext('this'); root.Component = d => { def = d; }; root.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 3 }), getMenuButtonBoundingClientRect: () => ({ left: 296, top: 51, width: 87, height: 32 }) }; require('../index.js');
 function mount(props) {
   const c = Object.assign({ sent: [], frames: 0, data: Object.assign({}, def.data) }, def.methods); for (const k in def.properties) c.data[k] = def.properties[k].value;
   const ob = Object.values(def.observers)[0], keys = Object.keys(def.observers)[0].split(', ');

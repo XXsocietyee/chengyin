@@ -17,6 +17,6 @@ const seen = (c, bg) => { let v = c; const to = con('#000000', bg) > con('#fffff
 function skin(look, pal, over) {
   const l = T[look] ? look : 'stardust', k = T[l][pal] || T[l].default, o = over || {}, bg = hex(o.bg) ? o.bg : k[0], ink = hex(o.tint) ? o.tint : k[1];
   const own = hex(o.tint) ? o.tint : '', c = v => own && !hex(o.bg) ? own : seen(own || v, bg);
-  return Object.assign({ look: l, bg, ink, hp: c(HP), luck: c(l === 'cyber' ? NEON : LUCK), sta: c(l === 'cyber' ? NEON : LUCK), nova: seen(GOLD[l], bg) }, FIX);
+  return Object.assign({ look: l, bg, ink, hp: c(HP), luck: c(l === 'cyber' ? NEON : LUCK), sta: c(l === 'cyber' ? NEON : LUCK), nova: GOLD[l] }, FIX);
 }
 module.exports = { skin, con, T };

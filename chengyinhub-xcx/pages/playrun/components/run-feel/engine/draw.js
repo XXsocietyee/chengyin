@@ -59,5 +59,5 @@ function nova(c, look, t, o) {
   }
 }
 /* 每种材料飞到多远：左、上、右、下，相对中心 */
-const REACH = { stardust: [-255, -240, 255, 305], paper: [-165, -75, 165, 705], survival: [-390, -75, 390, 75], cyber: [-135, -125, 135, 715], nova: [-410, -410, 410, 410] };
+const REACH = { stardust: [-255, -240, 255, 305], paper: [-165, -75, 165, 705], survival: [-390, -75, 390, 75], cyber: [-160, -125, 160, 715], nova: [-410, -410, 410, 410] };
 module.exports = { MAT, nova, solid, REACH, ez, io };
