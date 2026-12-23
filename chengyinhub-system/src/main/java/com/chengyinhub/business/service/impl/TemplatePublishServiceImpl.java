@@ -1181,6 +1181,8 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
             if (pairs.isArray() && pairs.size() > 0) {
                 ((com.fasterxml.jackson.databind.node.ObjectNode) root.get("match"))
                         .set("pairs", pairs.deepCopy());
+                splitMatchExtra((com.fasterxml.jackson.databind.node.ObjectNode) root.get("match"),
+                        sourceRoot.path("match").path("extra"));
             }
         }
         if (needClassifyAnswer) {
@@ -1323,6 +1325,21 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
             if (!row.path(field).isBoolean()) return true;
         }
         return false;
+    }
+
+    /** 下发时多出来的几条混进了右边,不说是哪几条;拿下发内容重新发布时照原配置分回 extra,不然左右条数对不上。 */
+    static void splitMatchExtra(com.fasterxml.jackson.databind.node.ObjectNode match,
+                                com.fasterxml.jackson.databind.JsonNode sourceExtra) {
+        if (match.has("extra") || !sourceExtra.isArray() || sourceExtra.isEmpty()
+                || !match.path("right").isArray()) return;
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (com.fasterxml.jackson.databind.JsonNode one : sourceExtra) ids.add(one.path("id").asText());
+        com.fasterxml.jackson.databind.JsonNode all = match.get("right");
+        com.fasterxml.jackson.databind.node.ArrayNode right = match.putArray("right");
+        com.fasterxml.jackson.databind.node.ArrayNode extra = match.putArray("extra");
+        for (com.fasterxml.jackson.databind.JsonNode one : all) {
+            (ids.contains(one.path("id").asText()) ? extra : right).add(one);
+        }
     }
 
     /** 投影剥掉整个数组字段(answerOrder / pairs)后,键不存在或为空都算缺 */

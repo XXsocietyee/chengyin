@@ -477,12 +477,22 @@ public final class AdvancedGamePublicProjection {
             safeItem.put("label", item.path("label").asText(""));
         }
         ArrayNode right = value.putArray("right");
-        for (JsonNode item : displayOrder(source.path("right"))) {
+        for (JsonNode item : displayOrder(matchRight(source))) {
             ObjectNode safeItem = right.addObject();
             safeItem.put("id", item.path("id").asText(""));
             safeItem.put("label", item.path("label").asText(""));
         }
         copyExperienceMetadata(value, source, false);
+    }
+
+    /** 连线右边要摆出来的全部:right 加上多出来的 extra。没填 extra 就是 right 本身,顺序和以前一样。 */
+    public static JsonNode matchRight(JsonNode match) {
+        JsonNode right = match.path("right");
+        JsonNode extra = match.path("extra");
+        if (!right.isArray() || !extra.isArray() || extra.isEmpty()) return right;
+        ArrayNode all = ((ArrayNode) right).deepCopy();
+        extra.forEach(all::add);
+        return all;
     }
 
     /**

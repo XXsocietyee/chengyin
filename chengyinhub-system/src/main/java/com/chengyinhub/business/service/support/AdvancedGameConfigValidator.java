@@ -204,6 +204,7 @@ public class AdvancedGameConfigValidator {
     /** 连线题:两边各 2 至 6 条,再多小屏上连线会缠成一团 */
     private static final int MIN_MATCH_SIDE = 2;
     private static final int MAX_MATCH_SIDE = 6;
+    private static final int MAX_MATCH_RIGHT = 7;
     /** 分类题:2 至 4 个分类箱、2 至 10 张卡片 */
     private static final int MIN_CLASSIFY_BINS = 2;
     private static final int MAX_CLASSIFY_BINS = 4;
@@ -2014,6 +2015,7 @@ public class AdvancedGameConfigValidator {
         if (leftIds.size() != rightIds.size()) {
             throw new IllegalArgumentException("连线题两侧的条目数必须相同");
         }
+        validateMatchExtra(match.get("extra"), rightIds);
 
         JsonNode pairs = match.get("pairs");
         if (!(pairs instanceof ArrayNode) || pairs.size() != leftIds.size()) {
@@ -2037,6 +2039,23 @@ public class AdvancedGameConfigValidator {
         validateEffects(match.get("effects"), "连线通过 effects");
         validateSectionExperienceMetadata(match, "连线");
         validateXp(match, "连线");
+    }
+
+    /** 右边多出来的几条(可不写):谁都不连它们,连上算错。和右侧一起最多 {@value #MAX_MATCH_RIGHT} 条。 */
+    private void validateMatchExtra(JsonNode extra, Set<String> rightIds) {
+        if (extra == null || extra.isNull()) return;
+        if (!extra.isArray() || rightIds.size() + extra.size() > MAX_MATCH_RIGHT) {
+            throw new IllegalArgumentException("连线题右侧连同多出来的最多 " + MAX_MATCH_RIGHT + " 条");
+        }
+        Set<String> ids = new HashSet<>(rightIds);
+        for (JsonNode item : extra) {
+            requireObject(item, "连线题多出来的条目格式不正确");
+            String id = requiredGameId(item, "id", "连线题多出来的条目 id 不能为空");
+            if (!ids.add(id)) throw new IllegalArgumentException("连线题多出来的条目 id 不能和右侧重复");
+            requiredText(item, "label", MAX_GAME_LABEL,
+                    "连线题多出来的条目名称不能为空",
+                    "连线题多出来的条目名称不能超过 " + MAX_GAME_LABEL + " 字");
+        }
     }
 
     /** 连线题单侧:2 至 6 条,id 组内唯一且形状受限,label 必填。 */
