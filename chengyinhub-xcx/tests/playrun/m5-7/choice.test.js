@@ -183,6 +183,22 @@ t('接线：错一次、断网一次、再选对，事件和外壳要的一样',
   // 转屏：坏过的那句还是坏的
   g.end();
 });
+t('没有画布：回执一到就算完，回应写在题面下；来了提示、选对了就收掉', async () => {
+  const q = C.question(KIT, 'paper');
+  const g = mount({ show: true, look: 'paper', pal: 'yellow', data: q, area: AREA, phase: 'play', receipt: C.receipt(KIT, q) });
+  await g.wait(100); g.me.onPick(tap(0)); await g.wait(64);
+  let kit = Object.assign(F.kit(KIT, C.submit(q, { index: 0 }).detail, { id: 'o2' }), { feedback: '对岸的灯还亮着' });
+  g.put({ phase: 'wrong', receipt: C.receipt(kit, q) }); await g.wait(64);
+  assert.strictEqual(g.me.data.word, '对岸的灯还亮着');
+  assert.strictEqual(g.me.data.rows[0].t, T[0]);
+  assert.strictEqual(g.of('settle').length, 1);
+  g.put({ phase: 'play', data: Object.assign({}, q, { hints: ['看看窗外'] }) }); assert.strictEqual(g.me.data.word, '');
+  g.me.onPick(tap(2)); await g.wait(64);
+  kit = F.kit(kit, C.submit(q, { index: 2 }).detail, { id: 'o2' });
+  g.put({ phase: 'right', receipt: C.receipt(kit, q) }); await g.wait(64);
+  assert.strictEqual(g.of('settle').length, 2);
+  g.end();
+});
 t('接线：转屏、换配色不丢；换了题就清掉', async () => {
   const q = C.question(KIT, 'paper');
   const bad = C.receipt(Object.assign({}, KIT, { attempts: 1, lastOptionId: 'o1', feedback: '不对' }), q);

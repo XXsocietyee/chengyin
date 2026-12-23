@@ -19,7 +19,7 @@ const MEASURE = async (o) => {
     const s = P.s.data.st, m = box(all('qs__say')[0]), g = glyphs(all('qs__words')[0]), own = { order: 38, image: 8, sorting: 10 }[o.kind] || 0, see = P.s.data.area.top + own + s.push, kid = box(all('qs__kid')[0]);
     if (!s.plate) bad.push('没铺底'); g.forEach((r) => { if (r.y < m.y - 1 || r.b > m.b + 1 || r.r > m.r + 1) bad.push('字出了底板'); });
     if ((s.long || o.W < 390) && m.b > see + 0.5) bad.push(`底板到 ${m.b}，题从 ${see} 起`); if (Math.abs(kid.y - s.push) > 0.6) bad.push(`题该让 ${s.push}，实际 ${kid.y}`);
-    const rows = all('qc__row').map(box); if (rows[0] && rows[0].y < m.b - 0.5 && o.W < 390) bad.push(`第一个选项 ${rows[0].y}，底板到 ${m.b}`);
+    const rows = all('qc__row').concat(all('qc__line')).map(box); if (rows[0] && rows[0].y < m.b - 0.5 && o.W < 390) bad.push(`第一个选项 ${rows[0].y}，底板到 ${m.b}`);
     return { bad, rows: new Set(g.map((r) => Math.round(r.y))).size, plate: [m.y, m.b], see, push: s.push };
   }
   const LONG = [z(150), z(120), z(90)].join('\n'), c = document.createElement('canvas'); c.width = 280; c.height = 200; Object.assign(c.getContext('2d'), { fillStyle: '#888' }).fillRect(0, 0, 280, 200); /* ds-ok 测试用的假图 */ const at = { x: 20, y: 200, w: o.W - 40, h: 200 }; P.answer(o.right); await SHOT.to(SHOT.t + 200);

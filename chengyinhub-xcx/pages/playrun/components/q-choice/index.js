@@ -14,6 +14,7 @@ const { createDraw, palette, fontOf } = require('./engine/draw.js');
 
 const UP = 3;      // 照原型，纸从题面底边往下 44 放起，外壳给的是 47
 const FOOT = 36;   // 照原型，离屏幕底边
+const BELOW = (w) => (w < 390 ? 58 : 47);   // 外壳给的 top 离题面底边多远（q-shell/layout.js）
 const ROOM = 26;   // 画布比能用的地方上下各多出这么多，放影子和光
 
 Component({
@@ -24,7 +25,7 @@ Component({
     receipt: { type: Object, value: null },
     area: { type: Object, value: null },
   },
-  data: { gl: true, cv: '', rows: [], ink: '', live: '' },
+  data: { gl: true, cv: '', rows: [], ink: '', live: '', word: '', plain: '' },
   observers: {
     'show, look, pal, reduced, area, data.**': function () { this.open(); },
     receipt(r) { this.hear(r); },
@@ -45,6 +46,9 @@ Component({
       if (!show || !q || !a || !a.w) { this.close(); return; }
       const ask = JSON.stringify([q.q, q.judge, q.multi, q.options]);
       const key = [ask, look, pal, reduced, a.w, a.h, a.top, a.bottom, this.data.gl].join('|');
+      const hints = (q.hints || []).length;
+      if (hints > (this.hints || 0) && this.data.word) this.setData({ word: '' });   // 提示由外壳写在同一行
+      this.hints = hints;
       if (key === this.key) return;
       if (ask !== this.ask) { const k = (this.ask == null && this.data.keep) || {}; this.bad = Object.assign({}, k.bad); this.kept = k.on || null; this.ask = ask; }   // 换了题；只是转屏、换配色，坏过的还在
       this.close();
@@ -52,7 +56,7 @@ Component({
       const c = palette(look, pal);
       const top = Math.max(0, a.top - UP - ROOM);
       const H = Math.min(a.h, a.bottom + ROOM);
-      this.setData({ cv: `top:${top}px;height:${H - top}px`, ink: `font-family:${c.face};color:${c.reply}`, rows: [], live: '' }, () => {
+      this.setData({ cv: `top:${top}px;height:${H - top}px`, ink: `font-family:${c.face}${this.data.gl ? `;color:${c.reply}` : ''}`, plain: `top:${a.top - BELOW(a.w) + 10}px;height:${a.bottom - a.top + BELOW(a.w) - 10}px;--qc-side:${a.w < 350 ? 20 : 28}px`, rows: [], live: '', word: '' }, () => {
         if (this.key !== key) return;
         if (!this.data.gl) { this.start(null, c, top, H); return; }
         pickCanvas(this, '.qc__cv').then((r) => { if (this.on && this.key === key) this.start(r && r.canvas, c, top, H); });
@@ -77,13 +81,13 @@ Component({
       this.tick = canvasClock(canvas);   // 没有画布时它自己退回定时器
       this.clk = Clock({ clock: this.tick, reduced });
       this.m = (q.multi ? createMulti : createModel)({
-        options: q.options, judge: q.judge, mat: look, W: a.w, top: a.top - UP, bottom: Math.min(a.h - FOOT, a.bottom + 2), measure, reduced: reduced || !draw,
+        options: q.options, judge: q.judge, mat: look, W: a.w, top: a.top - UP, bottom: Math.min(a.h - FOOT, a.bottom + 2), measure, reduced: reduced || !draw, quick: !draw,
         answer: (i) => { this.busy(false); this.say('在等结果'); this.triggerEvent('answer', { answer: q.multi ? { indexes: i } : { index: i } }); },
         ready: (label) => this.triggerEvent('ready', { on: !!label, label }),
         changed: () => { this.kept = this.m.picks(); this.rows(); },
         settle: (d) => this.settled(d),
         feel: (name) => this.fireFeel(name),
-        mark: (i, text) => { this.bad[q.options[i].id] = text; this.rows(); this.say(text || '不是这一句'); },
+        mark: (i, text) => { this.bad[q.options[i].id] = text; if (!draw) this.setData({ word: text || '不是这一句' }); this.rows(); this.say(text || '不是这一句'); },
       });
       const r = this.data.receipt || {};
       this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
@@ -104,7 +108,7 @@ Component({
       this.busy(false);
     },
     // 透明的一格一格，给读屏用；坏掉的那句在这里写出服务器回的话，慢慢显出来，纸压扁时跟着淡掉
-    box(r, see) { return `top:${r.y0}px;height:${r.H}px${this.pen && r.said ? `;opacity:${see};transition:opacity .7s` : ''}`; },
+    box(r, see) { return `top:${r.y0}px;height:${r.H}px${this.pen && r.said ? `;opacity:${see}${this.data.reduced ? '' : ';transition:opacity .7s'}` : ''}`; },
     rows() {
       const { m } = this;
       const { options } = this.data.data;
@@ -151,6 +155,7 @@ Component({
       const { m, pen, st } = this;
       if (!d.ok) { if (this.data.data.multi) this.say(''); this.triggerEvent('settle', { seq }); return; }
       this.say('选对了');
+      if (this.data.word) this.setData({ word: '' });
       if (!pen) { this.triggerEvent('settle', { seq, image: '', at: null }); return; }
       pen.paint(m.g, m.height);
       const at = pen.box(m.g);
