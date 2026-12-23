@@ -152,9 +152,7 @@ function spread(g, c, words) {
   c.restore();
   stop(g, c, N, 1);
   const b = g.ph === 'bad' ? expo(seg(g.t(), 0.46, 0.98)) : 0;
-  const top = g.held || g.arm || (g.show && g.show.q);
-  const L = g.live().filter((q) => q !== g.pk && q !== top);
-  if (top && top !== g.pk && !top.dead) L.push(top);
+  const L = g.live().filter((q) => q !== g.pk);
   if (g.pk) L.push(g.pk);
   L.forEach((q) => {
     let p = g.pos(q);
