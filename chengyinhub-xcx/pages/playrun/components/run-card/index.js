@@ -117,11 +117,11 @@ Component({
           .catch(() => { if (mine()) this.setData({ artBad: true }); });
       }
       if (d.sideSaid) {
-        share.layer(268, 74, want, (ctx, t) => {
-          const m = draw.INK.measurer(ctx, d.font);
-          const fs = draw.INK.fit(m, d.sideSaid, { width: 240, height: 60, max: 26, min: 14 });
-          const l = draw.INK.layout(m, d.sideSaid, { fs, width: 240 });
-          ctx.translate(14, 7 + (60 - l.h) / 2);
+        share.layer(292, 96, want, (ctx, t) => {
+          const m = draw.INK.measurer(ctx, d.font, plan.skin.look);
+          const fs = draw.INK.fit(m, d.sideSaid, { width: 256, height: 60, max: 26, min: 14 });
+          const l = draw.INK.layout(m, d.sideSaid, { fs, width: 256 });
+          ctx.translate(18, 18 + (60 - l.h) / 2);   // 四边各留 18，光晕不被切掉
           draw.INK.paint(ctx, l, { look: plan.skin.look, pal: plan.pal, colors: { ink: plan.skin.ink, bg: plan.skin.mid }, p: 1, font: d.font, off: t.off, scale: t.scale });
         }).then((noteArt) => { if (mine()) this.setData({ noteArt }); }).catch(() => {});
       }

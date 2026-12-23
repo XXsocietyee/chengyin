@@ -20,19 +20,42 @@ function midAt(run, paras, chapterId) {
   return k < 0 ? from : mine[k].i;   // 这一站后面没有正文：跟在这一站的记号后面
 }
 
-/** 做完的那一站：玩家当时选的、写的、圈的 */
-function echoOf(run, item) {
-  const a = run.answers.find((x) => same(x.nodeId, item.nodeId));
-  const said = a ? run.echo.filter((e) => e.stop === a.stop) : [];
-  if (said.length) return { station: item.name, kind: 'said', said };
-  if (item.mineImg) return { station: item.name, kind: 'image', img: item.mineImg };
-  return { station: item.name, kind: 'text', answer: item.mine || (item.same ? item.result : '') };
+const bare = (t) => String(t == null ? '' : t).replace(/\s/g, '');
+/** 这一站写过的几句：字用服务器的；本机记着同一句，就带上当时的字号、断行、停顿。inks 见 ink-memory.js */
+function saidOf(run, stop, inks) {
+  const own = (inks && inks[stop]) || [];
+  return run.echo.filter((e) => e.stop === stop).map((e, i) => {
+    const is = (q) => !!q && bare(q.text) === bare(e.text), q = is(own[i]) ? own[i] : own.find(is);
+    return q ? { ...e, fs: q.fs, lines: q.lines, dwell: q.dwell, after: e.after && e.after.length ? e.after : q.after } : e;
+  });
+}
+/** 结局和纪念卡用的：每一站最后写的那一句。本机没有的站不列 */
+function inksOf(run, inks) {
+  const o = {};
+  Object.keys(inks).forEach((n) => { const q = saidOf(run, +n, inks).pop(); if (q && q.lines) o[n] = { text: q.text, fs: q.fs, lines: q.lines, dwell: q.dwell }; });
+  return o;
 }
 
-function sideOf(run, state) {
+/** 圆记号：错过几次、是不是一次答对。服务器没给就是 null，画素圆，不推算。
+    misses 先认 answers[i].misses、side.misses，没有再认合同里的总表 run.misses（键是站号，支线是 "0"） */
+function markOf(run, one, stop) {
+  const n = one && typeof one.misses === 'number' ? one.misses : (run.misses || {})[stop];
+  return { misses: typeof n === 'number' ? n : null, clean: one && typeof one.clean === 'boolean' ? one.clean : null };
+}
+
+/** 做完的那一站：玩家当时选的、写的、圈的 */
+function echoOf(run, item, inks) {
+  const a = run.answers.find((x) => same(x.nodeId, item.nodeId));
+  const said = a ? saidOf(run, a.stop, inks) : [], base = { station: item.name, ...(a ? markOf(run, a, a.stop) : { misses: null, clean: null }) };
+  if (said.length) return { ...base, kind: 'said', said };
+  if (item.mineImg) return { ...base, kind: 'image', img: item.mineImg };
+  return { ...base, kind: 'text', answer: item.mine || (item.same ? item.result : '') };
+}
+
+function sideOf(run, state, inks) {
   const s = run.side;
   if (!s) return null;
-  return { title: s.title, lines: s.lines, gift: s.gift, state: s.done ? 'done' : state || 'idle', said: run.echo.filter((e) => e.stop === 0) };
+  return { title: s.title, lines: s.lines, gift: s.gift, state: s.done ? 'done' : state || 'idle', said: saidOf(run, 0, inks), ...markOf(run, s, 0) };
 }
 
 /** 现在该自己打开哪一场：开局、分点、正问要不要重掷、归零。'' = 让玩家继续读 */
@@ -47,4 +70,4 @@ function due(run) {
 const resumeAt = (run) => (run && run.enabled && run.sessionId != null && (!run.road.over || run.phase !== 'DONE')
   ? { nodeId: run.road.nodeId, chapterId: run.road.chapterId, over: run.road.over } : null);
 
-module.exports = { nodeOf, midAt, echoOf, sideOf, due, resumeAt };
+module.exports = { nodeOf, midAt, echoOf, sideOf, inksOf, due, resumeAt };
