@@ -9,6 +9,8 @@ const { shot } = require('../q-kit/shot.js');
 const { createModel } = require('./engine/model.js');
 const { createDraw, palette, fontOf } = require('./engine/draw.js');
 
+const UP = 7;      // 照原型，题面底边往下 45 就能放纸
+const FOOT = 36;   // 照原型，离屏幕底边
 const ROOM = 26;   // 画布比能用的地方上下各多出这么多，放影子和光
 
 Component({
@@ -44,7 +46,7 @@ Component({
       this.close();
       this.key = key;
       const c = palette(look, pal);
-      const top = Math.max(0, a.top - ROOM);
+      const top = Math.max(0, a.top - UP - ROOM);
       const H = Math.min(a.h, a.bottom + ROOM);
       this.setData({ cv: `top:${top}px;height:${H - top}px`, ink: `font-family:${c.face};color:${c.reply}`, rows: [], live: '' }, () => {
         if (this.key !== key) return;
@@ -66,11 +68,12 @@ Component({
       const pen = draw ? st.make2d(1, 1).ctx : null;
       const measure = pen ? (t, z, big) => { pen.font = font(z, big); return pen.measureText(t).width; } : (t, z) => Array.from(t).length * z;
       this.st = st;
+      this.top = top;
       this.pen = draw;
       this.tick = canvasClock(canvas);   // 没有画布时它自己退回定时器
       this.clk = Clock({ clock: this.tick, reduced });
       this.m = createModel({
-        options: q.options, judge: q.judge, mat: look, W: a.w, top: a.top, bottom: a.bottom, measure, reduced: reduced || !draw,
+        options: q.options, judge: q.judge, mat: look, W: a.w, top: a.top - UP, bottom: Math.min(a.h - FOOT, a.bottom + 2), measure, reduced: reduced || !draw,
         answer: (i) => { this.busy(false); this.say('在等结果'); this.triggerEvent('answer', { answer: { index: i } }); },
         settle: (d) => this.settled(d),
         feel: (name) => this.fireFeel(name),
@@ -93,24 +96,36 @@ Component({
       this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null;
       this.busy(false);
     },
-    // 透明的一格一格，给读屏用；坏掉的那句在这里写出服务器回的话
+    // 透明的一格一格，给读屏用；坏掉的那句在这里写出服务器回的话，慢慢显出来，纸压扁时跟着淡掉
+    box(r, see) { return `top:${r.y0}px;height:${r.H}px${this.pen && r.said ? `;opacity:${see};transition:opacity .7s` : ''}`; },
     rows() {
       const { m } = this;
       const { options } = this.data.data;
+      const first = !this.data.rows.length;
+      this.see = null;
       this.setData({
         rows: m.g.rows.map((r, i) => {
           const gone = r.fail > 0;
           const said = gone ? this.bad[r.id] || '' : '';
-          return { id: r.id, box: `top:${r.y0}px;height:${r.H}px`, t: options[i].label, gone, said, name: gone ? `${options[i].label}，不是这一句。${said}` : options[i].label };
+          return { id: r.id, box: this.box(r, first || r !== m.g.sel ? 1 : 0), t: options[i].label, gone, said, name: gone ? `${options[i].label}，不是这一句。${said}` : options[i].label };
         }),
+      }, () => { this.see = {}; });
+    },
+    fade() {
+      if (!this.see) return;
+      const p = {};
+      this.m.g.rows.forEach((r, i) => {
+        const see = Math.round(Math.max(0, 1 - r.s * 5) * 10) / 10;
+        if (r.said && this.see[i] !== see) { this.see[i] = see; p[`rows[${i}].box`] = this.box(r, see); }
       });
+      if (Object.keys(p).length) this.setData(p);
     },
     kick() {
       if (!this.clk || !this.m) return;
       if (!this.loop) this.loop = (dt, now) => {
         if (!this.m) return false;
         const on = this.m.step(dt, now);
-        if (this.m && this.pen) this.pen.paint(this.m.g, this.m.height);
+        if (this.m && this.pen) { this.pen.paint(this.m.g, this.m.height); this.fade(); }
         return on;
       };
       this.clk.kick(this.loop);
@@ -132,7 +147,7 @@ Component({
       if (!pen) { this.triggerEvent('settle', { seq, image: '', at: null }); return; }
       pen.paint(m.g, m.height);
       const at = pen.box(m.g);
-      shot(st, { x: at.x, y: at.y - (this.data.area.top > ROOM ? this.data.area.top - ROOM : 0), w: at.w, h: at.h })
+      shot(st, { x: at.x, y: at.y - this.top, w: at.w, h: at.h })
         .then((image) => { if (this.m === m) this.triggerEvent('settle', { seq, image, at }); });
     },
     demo() { if (this.m) { this.m.demo(); this.kick(); } },
