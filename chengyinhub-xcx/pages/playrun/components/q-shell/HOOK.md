@@ -18,6 +18,7 @@
 - `data.from`：打开那一刻屏幕上正在读的几段，`[{text,x,y,w,z 字号,lh 行高,weight,col,a}]`，px。没有就不演进场。
 - `data.home`：成品图缩回去的那颗行首小记号，`{x,y,w,h}`，收到 `done` 后摆好、量好就给。外壳最多等 0.3 秒，等到才起飞；一直没给就原地淡掉，不飞去空地方。
 - `data.back`：玩家没做完按了返回，给 `true`。外壳马上把进来那一段倒着演，0.6 秒收回 `data.from` 那几行。`from` 要留着，正文的位置别动。和 `show=false` 一样，二选一。
+- `data.petOff`：玩家把宠物收起来了，给 `true`，做题的时候它一次都不出来（照网页）。
 - `data.kept`：上次 `act keep` 交回来的 `state`，再打开同一题时给。外壳自己也按题记着，不给也行。
 
 **收到什么做什么**
@@ -25,6 +26,8 @@
 |---|---|
 | `act kitaction` | `payload` 就是现有 `e.detail`，交给 `onPlayKitAction({detail: payload})`。逐项判全对以后也会来一次，没交上外壳自己悄悄再发。`action:'retry'` 是收题以后点了「重新来过」，照现有 `case 'retry'` 走；新的 `kit`（`sessionId` 变了）给进来就重新开始，`show` 别关 |
 | `act check` | `payload` 是 `{stop 或 nodeId, payload}`，照样交给 `check/run/check`，新的 `run` 传回来就行。里面那份 `payload` 是 `{again:true}` 时就是「重新来过」，也这样交 |
+| `act ink` | 进场第一帧画好了，这一拍把正文那几行收掉。没有 `from` 就不发 |
+| `act read` | `{image,at,text}`：开始读回复。故事先在底下摆成做完的样子，量好小记号给 `data.home`；整份补交回来会再发一次 |
 | `act up` | 题出来了：可以把旧画面收掉 |
 | `act fallback` | 题组件 2.5 秒没出来：`show=false`，换回 `cy-playkit`，这一站别再换过来。外壳自己都没挂上时不会有这两个信号，所以故事页从 `show=true` 起也数 2.5 秒，没等到 `up` 就当 `fallback` |
 | `act side` | `api.side(payload)` |

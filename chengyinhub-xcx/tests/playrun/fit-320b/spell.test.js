@@ -16,8 +16,9 @@ const contract = require(`${DIR}q-shell/contract.js`);
 const cue = require(`${DIR}q-shell/cue.js`);
 const { Clock } = require(`${DIR}q-kit/clock.js`);
 const { Play } = require(`${DIR}q-spell/draw.js`);
-const { tray, Model } = require(`${DIR}q-spell/model.js`);
+const { tray, board, Model } = require(`${DIR}q-spell/model.js`);
 const pet = require(`${DIR}q-spell/pet.js`);
+const { web } = require(`${DIR}run-pet/bubble.js`);
 const { area } = require('./area.js');
 const { KITS, kit } = require('./spell/demo.js');
 const { stubs } = require('../spell-2/stubs.js');
@@ -96,9 +97,17 @@ t('9 星尘小格：错位收一半，还是看得出错；大格和别的主题
 });
 t('10 宠物：站着的话，脚不碰字块、气泡不压匾；站不下就到字块底下露头，不说话', () => {
   let tight = 0, stand = 0;
+  const g0 = open(of('五字'), 'survival'), a0 = area(320, 'spell'), foot0 = g0.B.y + (g0.B.py + g0.B.ph) / g0.D + 3, box0 = { H: a0.h, n: 8 };
+  const got = pet.spot(a0, box0);
+  pet.mark(a0, foot0);
+  assert.deepStrictEqual(pet.spot(a0, box0), got, '匾摆好以后自己记下沿');
+  g0.play.free();
   each(['survival', 'paper'], (w, look, m) => ['五字', '两字', '长句', '英文'].forEach((k) => [1, 2, 3].forEach((rows) => {
-    const g = open(of(k), look, w, rows), a = area(w, 'spell', rows), n = g.play.model.tiles.length, s = pet.spot(a, { H: a.h, n }), tag = `${m} ${k} 题面 ${rows} 行`;
-    const foot = a.h - s.bottom, tall = 103.3 * s.by, right = w - s.right, board = g.B.y + (g.B.py + g.B.ph) / g.D;
+    // 和 draw.js 同一个算法摆匾，不画
+    const a = area(w, 'spell', rows), n = of(k).pool.length, a2 = { ...a, bottom: a.bottom - 2 }, L2 = tray(n, a2), B2 = board(of(k).slots.map((x) => x.ch), a2, L2.y - 12, look, 2), g = { L: L2, B: B2, D: 2 };
+    pet.mark(a, B2.y + (B2.py + B2.ph) / 2 + 3);
+    const s = pet.spot(a, { H: a.h, n }), tag = `${m} ${k} 题面 ${rows} 行`;
+    const foot = a.h - s.bottom, tall = 103.3 * s.by, right = w - s.right, low = g.B.y + (g.B.py + g.B.ph) / g.D;
     if (w === 390) { // 和改之前一样
       const L = tray(n, a);
       assert.deepStrictEqual(s, { right: Math.round(w - (L.x + L.w) - 8), bottom: Math.round(a.h - L.y + 1), by: 0.44 }, tag);
@@ -109,9 +118,9 @@ t('10 宠物：站着的话，脚不碰字块、气泡不压匾；站不下就�
       assert.strictEqual(cue.bad(pet, { area: a, box: { H: a.h, n }, nth: 1, hp: 5 }).line, '', tag);
     } else {
       stand += 1;
-      assert(foot <= g.L.y - 2 && foot - tall * 0.5 - 41 >= board, `${tag} 脚 ${foot} 字块 ${g.L.y} 气泡顶 ${foot - tall * 0.5 - 41} 匾到 ${board}`);
+      const top = Math.min(...pet.bad.concat('只剩一颗心了，慢慢来。').map((line) => { const b = web(line, pet.bub, { x: right - 75 * s.by, y: foot, s: s.by, W: w, H: a.h }); return a.h - b.bottom - b.h; })); // 真宠物的气泡算法
+      assert(foot <= g.L.y - 2 && top >= low, `${tag} 脚 ${foot} 字块 ${g.L.y} 气泡顶 ${top} 匾到 ${low}`);
     }
-    g.play.free();
   })));
   assert(tight > 3 && stand > 3, `${tight} ${stand}`);
 });

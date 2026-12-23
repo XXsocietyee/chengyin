@@ -20,7 +20,7 @@ function page(name, opt) {
   const s = env.mount(SH, props(), { act: (e) => P.got.push(e.detail), done: (e) => P.done.push(e.detail), feel() {} });
   P.s = s; P.put = (x) => { Object.assign(o, x); s.setProps(props()); }; P.set = (kit) => { P.kit = kit; s.setProps(props()); };
   P.acts = () => P.got.filter((x) => x.type === 'kitaction').map((x) => x.payload);
-  P.posts = () => P.got.filter((x) => ['hint', 'close', 'up', 'fallback', 'gone', 'keep'].indexOf(x.type) < 0);
+  P.posts = () => P.got.filter((x) => ['hint', 'close', 'up', 'fallback', 'gone', 'keep', 'ink', 'read'].indexOf(x.type) < 0);
   P.judge = () => { const a = P.posts().pop(); if (a.type === 'check') { P.st = check(P.st, a.payload.payload, q.answer); s.setProps(props()); return; } P.set(name === 'story' ? { ...P.kit, version: 2, ended: true, title: '结局', body: '天亮了。', options: [] } : whole(name, P.kit, a.payload.detail)); };
   P.kid = () => s.selectComponent('.qs__kid'); P.row = (label) => env.tap(P.kid(), (x) => x.at['aria-label'] === label); P.see = (c) => env.find(s, (x) => (' ' + (x.at.class || '') + ' ').includes(' ' + c + ' ')).length;
   P.txt = (c) => env.find(s, (x) => (' ' + (x.at.class || '') + ' ').includes(' ' + c + ' ')).map((h) => env.text(h.n)).join('\n');
@@ -62,7 +62,7 @@ t('宠物：站位和时机听各题自己的 pet.js', () => { const cue = requi
   const st = { by: 0.9, right: 4, bottom: 96 }, hop = { once: true, ms: 100, frames: [[0.2, 1.2, 0.6, 0]] }, g = (x, first) => cue.good({ ok: ['甲'], ok2: ['乙'], ...x }, { pet: 'mian', first, stand: st });
   eq([g(c, true).at, g(c, false).at, g({}, true).at], [1800, 800, 640]);   // 一答对就动身，到 wait.ok 才说话、跳
   eq([g({ hop }, true).frames, g({ hop }, false).frames], [{ ms: 100, list: hop.frames }, undefined]);
-  eq(cue.tricks({ tug: { x: [0, 9, 1], turn: 0.5, ms: 200, delay: 400 } }), [{ ms: 500, m: 'lean', v: 0.9 }, { ms: 600, m: 'lean', v: -0.8 }]); });
+  const tug = { x: [0, 9, 1], turn: 0.5, ms: 200, delay: 400 }; eq([cue.bad({ ...c, tug }, o).tug, cue.bad({ ...c, tug }, { ...o, hp: 1 }).tug, cue.bad({ ...c, tug }, { ...o, nth: 2, hintOn: true }).tug], [tug, undefined, undefined]); });
 t('最后一行不剩一个字；不够一行、夹着英文数字的不动', () => {
   const L = require('../../../pages/playrun/components/q-shell/layout.js'), z = (n) => '字'.repeat(n);
   eq(L.tail(`${z(16)}字？`, 334, 20), `${z(15)}\n字字？`); eq(L.tail(`${z(16)}字字？`, 334, 20), `${z(16)}字字？`); eq(L.tail(z(16), 334, 20), z(16)); eq(L.tail(`${z(20)}A`, 334, 20), `${z(20)}A`); eq(L.tail(z(33), 334, 20), `${z(31)}\n字字`);

@@ -312,9 +312,13 @@ function createModel(o) {
           busy = true;
           if (g.idle > 6) wipe();
         }
-        const out = bare ? sit() : Math.min(g.end + 74, lay.bottom + 24); // 掉到右下角，等着被拿起来；右下角也是字就回上面去
+        const out = bare ? sit() : Math.min(g.end + 74, lay.foot); // 掉到右下角，等着被拿起来；右下角也是字就回上面去
         tool.y += (out - tool.y) * (reduced ? 1 : 1 - Math.exp(-dt * 7));
         if (Math.abs(out - tool.y) > 0.4) busy = true;
+      } else if (g.clr && tool.y > g.end - h * 0.35 && g.front > top) { // 痕迹还在散：工具贴在最后一条底边，散完才弹回去
+        tool.y = g.end;
+        tool.vy = 0;
+        busy = true;
       } else if (!g.demo && !begun()) {
         const f = (sit() - tool.y) * (mat === 'stardust' ? 70 : 150) - tool.vy * (mat === 'survival' ? 26 : 17);
         if (reduced) {
@@ -339,7 +343,7 @@ function createModel(o) {
     g.act = !!act;
     if (act) {
       let nf = Math.min(tool.y, g.front + q.vmax * dt);
-      if (g.ph === 'play') nf = Math.min(nf, g.front + Math.max(0, gate() - g.front) * (1 - Math.exp(-dt * 16)));
+      if (g.ph === 'play' && !g.res) nf = Math.min(nf, g.front + Math.max(0, gate() - g.front) * (1 - Math.exp(-dt * 16)));
       if (tool.y >= g.end - 1 && nf > g.end - 1) nf = g.end + 2;
       if (g.ph === 'play' && g.sent) seams(g.front, nf, T);
       fx.sweep(g.front, nf, tool.x, T, dt);

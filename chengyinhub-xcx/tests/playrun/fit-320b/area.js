@@ -15,4 +15,4 @@ function note(w, kind, chars, rows = 1) {
   const n = S.note('提'.repeat(chars), frame(w), rows * 32.4, kind);
   return n.top + n.h - n.push;
 }
-module.exports = { area, note };
+module.exports = { area, note, frame };
