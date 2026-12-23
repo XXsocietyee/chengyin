@@ -57,17 +57,6 @@ public final class DiceRunRules {
         noBallStops = stops(c.path("noBallStops"), Collections.<Integer>emptyList());
     }
 
-    /** 替身:只认这一局的快照;没有、没开都回 null,不查库。合并时用 M2-c 的。 */
-    public static DiceRunRules frozen(String configSnapshotJson) {
-        if (configSnapshotJson == null || !configSnapshotJson.contains("diceRun")) return null;
-        try {
-            JsonNode rules = JSON.readTree(configSnapshotJson).path(NodeJourneySnapshot.JOURNEY_RULES_KEY);
-            return published(rules.isTextual() ? rules.asText() : rules.toString());
-        } catch (com.fasterxml.jackson.core.JsonProcessingException broken) {
-            throw new IllegalStateException("本局掷骰配置读不出来", broken);
-        }
-    }
-
     public static DiceRunRules published(String journeyRulesJson) {
         if (journeyRulesJson == null) return null;
         try {
