@@ -43,7 +43,7 @@ function layout(W, H, dpr, job, opt) {
     const many = p.cap > 5, size = many ? 20 : 24, step = many ? 26 : 33, x0 = w / 2 - (p.cap - 1) * step / 2
     const y = 140 + (rows > 1 ? j * 32 - 2 : 0) - (many ? 2 : 0)
     for (let q = 0; q < p.cap; q++) slots.push({ k: p.k, x: x0 + q * step, y, size, on: q < p.have })
-    for (let q = 0; q < p.n; q++, i++) targets.push({ k: p.k, x: at[i][0] + ox, y: Y0 + (at[i][1] - 172) * f, slot: slots.length - p.cap + p.have + q })
+    for (let q = 0; q < p.n; q++, i++) targets.push({ k: p.k, x: at[i][0] + ox, y: Y0 + (at[i][1] - 172) * f })
   })
   const X0 = 16, X1 = w - 16
   const start = from && Number.isFinite(from.x) && Number.isFinite(from.y) ? { x: clamp(from.x / k, X0 + R, X1 - R), y: clamp(from.y / k, Y0 + R, Y1 - R) } : { x: w / 2 + 35, y: Y0 + 18 }

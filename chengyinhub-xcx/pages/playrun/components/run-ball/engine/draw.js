@@ -86,27 +86,26 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
     c.save(); c.translate(q.x, q.y + (S.mid - 12) * a); c.scale(a * m, a * m); c.translate(-12, -S.mid)
     const rim = skin.rim[q.k]; c.globalAlpha = v.on ? 1 : rim ? 0.7 : 0.4; c.strokeStyle = rim || col[q.k].c; c.fillStyle = col[q.k].c; c.lineWidth = 1.5; c.lineJoin = 'round'; S.trace(c); if (v.on) c.fill(); c.stroke(); c.restore()
   }
-  /** V = {T, b, trail, rings, now, off:[x,y], slots:[{on,pop}], hint: 第几颗被指着, call: 球在等人点, still} */
+  /** V = {T, b, trail, rings, now, slots:[{on,pop}], call: 球在等人点} */
   return function draw(V) {
-    const c = ctx, off = V.off || [0, 0]
+    const c = ctx
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, lay.canvas.pw, lay.canvas.ph)
-    c.setTransform(px, 0, 0, px, off[0] * px, (off[1] - TOP) * px)
+    c.setTransform(px, 0, 0, px, 0, -TOP * px)
     lay.slots.forEach((q, i) => slot(c, q, V.slots[i]))
-    V.T.forEach((q, i) => {
+    V.T.forEach((q) => {
       if (q.gone) return
-      const e = V.still ? 1 : ez(clamp((V.now - q.born) / 420, 0, 1)); if (e <= 0) return
+      const e = ez(clamp((V.now - q.born) / 420, 0, 1)); if (e <= 0) return
       const S = shape(q.k); let { x, y } = q, m = s
       if (q.f) { const u = q.f * q.f * (3 - 2 * q.f), o = lay.slots[q.slot], a = o.size / 24; x += (o.x - x) * u; y += (o.y + (S.mid - 12) * a - y) * u; m += (a - m) * u }
       c.save(); c.translate(x, y)
-      if (i === V.hint) { c.save(); c.globalAlpha = 0.85; c.strokeStyle = col[q.k].c; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, s * 13.2, 0, TAU); c.stroke(); c.restore() }
       const kk = (1 + q.p * 0.12) * (0.6 + 0.4 * e); c.scale(kk, kk); c.globalAlpha = e
       if (q.f > 0.25) { c.scale(m, m); c.translate(-12, -S.mid); c.fillStyle = col[q.k].c; S.trace(c); c.fill(); if (skin.rim[q.k]) { c.strokeStyle = skin.rim[q.k]; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke() } } else { c.save(); FILL[L](c, q, S, m, col[q.k], px, e); c.restore() }
       c.restore()
     })
-    if (!V.still) { if (V.trail.length > 1) { c.save(); TRAIL[L](c, V.trail, skin.ink, px); c.restore() } }
+    if (V.trail.length > 1) { c.save(); TRAIL[L](c, V.trail, skin.ink, px); c.restore() }
     V.rings.forEach((r) => { c.save(); c.globalAlpha = (1 - r.t) * 0.7 * Math.min(1, 0.4 + r.v); c.strokeStyle = skin.ink; c.lineWidth = 2.4 * (1 - r.t); c.beginPath(); c.arc(r.x, r.y, 8 + (22 + 46 * r.v) * ez(r.t), 0, TAU); c.stroke(); c.restore() })
     const b = V.b, v = Math.hypot(b.vx, b.vy), st = Math.min(0.22, v / 6500)
-    if (V.call != null) { const t = V.still ? 0.35 : (V.call / 1300) % 1; c.save(); c.globalAlpha = (1 - t) * 0.8; c.strokeStyle = skin.ink; c.lineWidth = 2.4; c.beginPath(); c.arc(b.x, b.y, 30 + 34 * ez(t), 0, TAU); c.stroke(); c.restore() }
+    if (V.call != null) { const t = (V.call / 1300) % 1; c.save(); c.globalAlpha = (1 - t) * 0.8; c.strokeStyle = skin.ink; c.lineWidth = 2.4; c.beginPath(); c.arc(b.x, b.y, 30 + 34 * ez(t), 0, TAU); c.stroke(); c.restore() }
     c.save(); c.translate(b.x, b.y); if (V.call != null) c.scale(1.7, 1.7)
     if (b.sq > 0.02) { c.rotate(b.sa); c.scale(1 - b.sq, 1 + b.sq * 0.7); c.rotate(-b.sa) } else if (st > 0.03) { const a = Math.atan2(b.vy, b.vx); c.rotate(a); c.scale(1 + st, 1 - st * 0.7); c.rotate(-a) }
     c.rotate(b.r); if (ball) c.drawImage(ball, -z / 2, -z / 2, z, z); else face(c, L, R, skin.ink, marks, px); c.restore()
