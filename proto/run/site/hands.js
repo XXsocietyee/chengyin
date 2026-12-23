@@ -77,12 +77,6 @@ const build = (k, f) => { const L = t => String(t || '').split('\n').map(x => x.
   return {...f, ...(k === 'unpack' ? {items: L(f.items)} : k === 'trim' ? {text: String(f.text).replace(/\s/g, ''), need: kv(f.need).map(([a, b]) => ({has: a.split(/[,，]/).map(x => x.trim()).filter(Boolean), say: b || '好像少了点什么。'}))} : k === 'dial' ? {rows: kv(f.rows).map(([q, a]) => ({q, a}))} : k === 'join' ? {cols: +f.grid[0], rows: +f.grid[2]} : {})}; };
 ['unpack', 'trim', 'overlay', 'dial', 'join'].forEach(k => { DEMO[k] = () => build(k, form(k, S ? S.fam : 'paper')); });
 
-/* ---------- 七封信只是这几个模块的一份配置;故事原文一字不动 ---------- */
-const gid = GAMES[2].id; const P = k => build(k, form(k, 'paper')); STOP_GAMES[gid] = Object.assign({}, STOP_GAMES[gid], {
-  'del18008': 0,
-  'del18089': 0});
-const _oc = openChapter; openChapter = function () { S.stops.forEach(s => { if (S.g.id === gid && (s.nid === '9913621')) s._faced = true; }); _oc.apply(this, arguments); if (S.g.id !== gid || S.ci !== 0 || S.inEnding || !SCR.querySelector('.rd') || S.fam !== 'paper') return;
-  const l = SCR.querySelectorAll('.grp .ln')[0]; if (!l) return; const c = h('div', {class: 'nx__play hd__story'}); c.addEventListener('click', e => e.stopPropagation()); l.after(c); if (S._unpacked) return c.remove(); inlineShell('unpack', {...P('unpack'), mat: 'green', fb: '', bag: '旧明信片'}, '', () => { S._unpacked = true; c.style.height = c.offsetHeight + 'px'; void c.offsetHeight; c.classList.add('out'); setTimeout(() => c.remove(), 420); }, c); };
 /* 做题时旁白停住,不拖着页面跑 */
 const _ra = readAloud; readAloud = function () { if (SCR && SCR.querySelector('.nx.playing')) return stopReading(); return _ra(); };
 /* 题卡完整露在顶栏下面 */
