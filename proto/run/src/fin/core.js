@@ -12,7 +12,7 @@ const FIN = (() => {
 
   /* ---------- 这一趟：只有数据，各屏只读它，不读 S ---------- */
   let fake = null; const p2 = n => String(n).padStart(2, '0');
-  function trip() {
+  function trip() { DSKIN.vars();
     const g = S.g, f = S.run || {}, st = ST(), R = RUN.R(), end = S.ending || g.chapters.find(c => c.end) || null, d = new Date(), t1 = Date.now(), mins = Math.max(1, Math.round((t1 - S.t0) / 60000));
     const lines = end ? end.blocks.filter(b => b.k === 'text').map(b => b.text).join('\n').split('\n').map(x => x.trim()).filter(Boolean) : [], die = (r, need) => r && {v: r === f.start ? r.n : r.total, need, ok: !!r.ok, lucky: !!r.lucky};
     const T = {id: String(g.id), name: g.name, city: g.city || '', look: S.fam, pal: S.pal, cover: g.cover, date: `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`, mins, km: g.km || 0, seed: hash(g.id),
@@ -35,6 +35,9 @@ const FIN = (() => {
     card: {x: w / 2, y: hh * .43, w: 280 * k, h: 392 * k},                  // 纪念卡停稳的位置（中心点）
     book: {x: w / 2, y: hh * .5, w: Math.min(w - 48, 330), h: Math.min(w - 48, 330) * .69}};   // 合上的护照（中心点）；翻开是上下两页，书脊在中心线
   };
+
+  /* 地图收尾那一摞：第 i 张（共 n 张）歪多少。map 结尾和 keep 开头都用它，才接得上；最上面一张是最后一站，几乎不歪 */
+  const pile = (i, n) => i === n - 1 ? {x: 0, y: 0, rz: -1.5} : {x: ((i * 53) % 11 - 5) * 1.1, y: ((i * 29) % 9 - 4) * 1.1, rz: ((i * 37) % 23 - 11) * 1.25};
 
   /* ---------- 顺序和时长。wait：停在这一段末尾等玩家按 ---------- */
   const plan = T => { const n = T.stops.length; return rm() ? [['map', 1500], ['keep', 1500], ['pass', 600, '盖章'], ['press', 500], ['tally', 900, '回到票夹'], ['home', 500]] : [['map', clamp(1100 + n * 610, 3000, 6300)], ['keep', 4300], ['pass', 1700, '盖章'], ['press', 1350], ['tally', 2500, '回到票夹'], ['home', 1400]]; };
@@ -73,5 +76,5 @@ const FIN = (() => {
   const CL = {idle: [32, 12, 1], walk: [16, 20], cheer: [14, 15], sad: [16, 10, 1], talk: [24, 15], walkf: [16, 20], walkr: [16, 20], walks: [16, 20], walkb: [16, 20], walkq: [16, 20], sniff: [24, 15], poke: [20, 18], sleep: [16, 8, 1]}, IM = {}, sheet = k => IM[k] || (IM[k] = Object.assign(new Image(), {src: 'pet/' + k + '.webp'})), pet = (cv, k, t) => { const im = sheet(k); if (!im.complete || !im.naturalWidth) return; const [n, fps, pp] = CL[k]; let f = Math.floor(t / 1000 * fps); if (pp) { const L = 2 * n - 2; f %= L; if (f >= n) f = L - f; } else f %= n; if (cv._f === k + f) return; cv._f = k + f; const x = cv.getContext('2d'); x.clearRect(0, 0, 480, 508); x.drawImage(im, f % 8 * 480, (f >> 3) * 508, 480, 508, 0, 0, 480, 508); };
   const petReady = ks => Promise.all(ks.map(k => { const i = sheet(k); return i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }); }));
   const _st = startGame; startGame = function () { kill(); return _st.apply(this, arguments); };
-  return {scene, scenes, E, seg, mix, hash, put, trip, hand, plan, out, enter, kill, size, pet, petReady, slow: 0, fake: o => { fake = o; }, get run() { return run; }};
+  return {pile, scene, scenes, E, seg, mix, hash, put, trip, hand, plan, out, enter, kill, size, pet, petReady, slow: 0, fake: o => { fake = o; }, get run() { return run; }};
 })();
