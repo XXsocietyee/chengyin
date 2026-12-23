@@ -131,7 +131,7 @@ Component({
       const v = this.data.v;
       if (!v || v.slot !== 'idle' || this._lock) return;
       this._lock = true;
-      this.fireFeel('tap');
+      this.fireFeel('press');
       clearTimeout(this._hintT);
       this.setData({ 'v.slot': 'busy', rot: 0, rotMs: 0 });
       this.createSelectorQuery().select('.sd__die').boundingClientRect((r) => {

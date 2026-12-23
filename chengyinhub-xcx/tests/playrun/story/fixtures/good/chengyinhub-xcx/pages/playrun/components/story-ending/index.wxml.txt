@@ -1,0 +1,2 @@
+<view class="end {{lost ? 'end--lost' : ''}}" bindtap="skip" bindtouchstart="quiet"><view class="end__said" wx:if="{{step === 1}}" role="text" aria-label="你写的：{{d.said.text}}"><canvas type="2d" id="ink" class="end__ink"></canvas></view>
+<block wx:if="{{step === 2}}"><view class="end__p" wx:for="{{lines}}" wx:key="index" style="font-size:{{fs}}px;margin-bottom:{{gap}}px">{{item}}</view><canvas type="2d" id="die" class="end__die" wx:if="{{hasDie}}"></canvas><view class="end__take" catchtap="onTake" role="button">{{d.take}}</view></block></view>
