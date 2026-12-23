@@ -49,13 +49,15 @@ Component({
     open(q, a, r) {
       const { look, pal, reduced } = this.properties;
       const C = colors(look, pal);
-      const TOP = a.top + (a.h > 700 ? 14 : 4);
+      const roomy = a.h > 700;
+      const TOP = a.top + (roomy ? 10 : 4);      // 844 高的屏上正好是网页的 122～800
+      const BOT = a.bottom - (roomy ? 6 : 0);
       const y0 = Math.max(0, TOP - UP);
-      const y1 = Math.min(a.h, a.bottom + UP);
+      const y1 = Math.min(a.h, BOT + UP);
       const key = this.key;
       this.q = q;
       this.seen = r;
-      this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-acc:${C.acc};--qst-hint:${hintInk(look, pal, C)};padding:${TOP}px 28px ${a.h - a.bottom}px`, keys: [], live: '', hint: q.hints[q.hints.length - 1] || '' }, () => {
+      this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-acc:${C.acc};--qst-hint:${hintInk(look, pal, C)};padding:${TOP}px 28px ${a.h - BOT}px`, keys: [], live: '', hint: q.hints[q.hints.length - 1] || '' }, () => {
         pickCanvas(this, '.qst__cv').then((c) => {
           if (this.key !== key || this.m) return;
           let st = null;
@@ -72,7 +74,7 @@ Component({
           this.tick = canvasClock(c.canvas);
           this.clk = Clock({ clock: this.tick, reduced });
           this.m = Model({
-            W: a.w, top: TOP, bottom: a.bottom, look, reduced, data: this.q, now: this.clk.now, on: (n, x) => this.on(n, x),
+            W: a.w, top: TOP, bottom: BOT, look, reduced, data: this.q, now: this.clk.now, on: (n, x) => this.on(n, x),
             measure: (t, z, wt) => { pen.font = `${wt} ${z}px ${C.face}`; return pen.measureText(t).width; },
           });
           if (!this.m.z.fits) { this.toPlain(this.q); return; }

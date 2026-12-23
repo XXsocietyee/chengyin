@@ -111,7 +111,7 @@ function Model(o) {
       if (old && old[r.id]) r.dw.set(old[r.id].slice(0, r.dw.length));
     });
     Object.assign(z, { cur: null, lost: null, sent: null, armed: null, st: 'in', ti: o.now(), tt: 0, ready: null, dn: false, auto: null });
-    lay((d.hints || []).slice(-1)[0] || '');
+    lay('');
     o.on('say', [d.q, d.body].filter(Boolean).join('。'));
     wake();
     return true;
@@ -231,6 +231,7 @@ function Model(o) {
     if (!done) return;
     m.o.forEach((r) => { r.gone = 0; r.s = r.s0; });
     z.st = 'go';
+    z.tg = now;
     if (!z.touched && !o.reduced) z.lure = { t: now + 1.4, i: 0, n: m.o.length * 3 };
   }
   function write(c, dt, now) {
@@ -250,6 +251,7 @@ function Model(o) {
     if (z.lost && c !== z.lost && c.s - c.s0 > (c.L - c.s0) * 0.35) { z.lost.lo = z.lost.s0; z.lost = null; keys(); }   // 改主意写别的一句
     if (c.s >= c.L - 5) commit(c, now);
     else if (z.auto && c.s >= z.to - 0.5) { z.auto = null; z.up = now + 3; }
+    if (z.hint && z.st === 'go') lay('');   // 一动笔提示就让开
   }
   function play(dt, now) {
     const { m } = z;
