@@ -97,10 +97,14 @@ public class AiCreatorServiceImpl implements IAiCreatorService
     @Autowired
     private com.chengyinhub.business.service.ai.AiQuotaRecoveryService quotaRecovery;
 
+    @Autowired
+    private CreatorAiSwitch creatorAi;
+
     @Override
     public AiMerchantPlanResp merchantPlan(AiMerchantPlanReq req, Long memberId)
     {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
+        requireCreatorAi();
         return aiTopicPlanService.generate(req, memberId);
     }
 
@@ -108,6 +112,7 @@ public class AiCreatorServiceImpl implements IAiCreatorService
     public AiThemeDraftResp themeDraft(AiThemeDraftReq req, Long memberId)
     {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
+        requireCreatorAi();
         String role = resolveRole(memberId);
         return executeThemeDraft(req, memberId, role, null);
     }
@@ -117,6 +122,7 @@ public class AiCreatorServiceImpl implements IAiCreatorService
     {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
         try {
+            if (!creatorAiOn()) throw rejected(Code.CHECK_UNAVAILABLE);
             if (nonce == null || !nonce.matches("[a-f0-9]{32}")) throw rejected(Code.PLAN_INVALID);
             String role = resolvePreparedRole(memberId);
             java.time.LocalDate day = java.time.LocalDate.now(themeDraftClock.withZone(QUOTA_ZONE));
@@ -149,6 +155,8 @@ public class AiCreatorServiceImpl implements IAiCreatorService
         try {
             if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
                 throw rejected(Code.CHECK_UNAVAILABLE);
+            // 开关在 execute 入口已判;这里只兜「认领后才关」的窄窗:模型未调、额度未动。
+            if (!creatorAiOn()) throw rejected(Code.CHECK_UNAVAILABLE);
             if (req == null) throw rejected(Code.PLAN_INVALID);
             validatePreparedIdentity(memberId, plan);
             if (!plan.role().equals(resolvePreparedRole(memberId))) throw rejected(Code.AUTHORITY_CHANGED);
@@ -290,6 +298,7 @@ public class AiCreatorServiceImpl implements IAiCreatorService
     public AiNodeGenResp nodeGenerate(AiNodeGenReq req, Long memberId)
     {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
+        requireCreatorAi();
         String role = resolveRole(memberId);
         JSONObject user = new JSONObject();
         user.put("nodeName", req.getNodeName());
@@ -319,6 +328,7 @@ public class AiCreatorServiceImpl implements IAiCreatorService
     public AiTemplateFillResp templateFill(AiTemplateFillReq req, Long memberId)
     {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
+        requireCreatorAi();
         String role = resolveRole(memberId);
         JSONObject user = new JSONObject();
         user.put("shopName", req.getShopName());
@@ -356,6 +366,7 @@ public class AiCreatorServiceImpl implements IAiCreatorService
     public AiChapterOverviewResp chapterOverview(AiChapterOverviewReq req, Long memberId)
     {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
+        requireCreatorAi();
         String role = resolveRole(memberId);
         JSONObject user = new JSONObject();
         user.put("chapterName", req.getChapterName());
@@ -403,6 +414,16 @@ public class AiCreatorServiceImpl implements IAiCreatorService
         String openid = resolveOpenid(memberId);
         String secMsg = wxContentSecurityService.checkText(sb.toString(), openid);
         boolean secPass = secMsg == null;
+        if (!creatorAiOn())
+        {
+            // 开关关:不调模型;内容安全照旧且同样严格,无内容问题即放行。
+            AiSafetyPrecheckResp off = new AiSafetyPrecheckResp();
+            List<AiSafetyIssue> offIssues = new ArrayList<>();
+            if (!secPass) offIssues.add(new AiSafetyIssue("error", "content_security", secMsg));
+            off.setPass(secPass);
+            off.setIssues(offIssues);
+            return off;
+        }
 
         // 2. AI 缺口/风险评估
         JSONObject user = new JSONObject();
@@ -460,6 +481,7 @@ public class AiCreatorServiceImpl implements IAiCreatorService
     public AiMerchantTaskSuggestResp merchantTaskSuggest(AiMerchantTaskSuggestReq req, Long memberId)
     {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
+        requireCreatorAi();
         String role = resolveRole(memberId);
         JSONObject user = new JSONObject();
         user.put("merchantContext", req.getMerchantContext());
@@ -488,6 +510,7 @@ public class AiCreatorServiceImpl implements IAiCreatorService
     public AiClubDesignResp clubDesign(AiClubDesignReq req, Long memberId)
     {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
+        requireCreatorAi();
         String role = resolveRole(memberId);
         JSONObject user = new JSONObject();
         user.put("idea", req.getIdea());
@@ -519,6 +542,7 @@ public class AiCreatorServiceImpl implements IAiCreatorService
     public com.chengyinhub.business.domain.vo.ai.AiMerchantInsightResp merchantInsight(String factsJson, Long memberId)
     {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
+        requireCreatorAi();
         String role = resolveRole(memberId);
         AiGatewayResult r = gateway.generate(memberId, role, "merchant_insight", SYS_MERCHANT_INSIGHT, factsJson);
         // 失败关闭:mock 输出是假解读,放出去商家会照假建议办活动。
@@ -577,6 +601,17 @@ public class AiCreatorServiceImpl implements IAiCreatorService
             if (out.size() >= 3) break;
         }
         return out;
+    }
+
+    /** 单测经反射装配、未注入开关时按现状(开)处理;运行时由 Spring 必注入。 */
+    private boolean creatorAiOn()
+    {
+        return creatorAi == null || creatorAi.isOn();
+    }
+
+    private void requireCreatorAi()
+    {
+        if (!creatorAiOn()) throw new AiServiceException(CreatorAiSwitch.OFF_MESSAGE);
     }
 
     @Override

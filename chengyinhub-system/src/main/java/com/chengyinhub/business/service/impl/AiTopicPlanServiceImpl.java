@@ -64,9 +64,14 @@ public class AiTopicPlanServiceImpl implements IAiTopicPlanService
     @Autowired
     private IUmsMemberService umsMemberService;
 
+    @Autowired
+    private CreatorAiSwitch creatorAi;
+
     @Override
     public AiMerchantPlanResp generate(AiMerchantPlanReq req, Long memberId)
     {
+        // 先于候选查询、额度与快照写入;单测反射装配未注入时按现状(开)。
+        if (creatorAi != null) creatorAi.requireOn();
         validateRequest(req);
         int radius = normalizedRadius(req.getRadiusM());
         String role = resolveRole(memberId);

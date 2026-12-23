@@ -26,6 +26,7 @@ import com.chengyinhub.business.domain.vo.ai.AiThemeDraftIntentState;
 import com.chengyinhub.business.domain.vo.ai.AiThemeDraftRecoveryItem;
 import com.chengyinhub.business.service.IAiCreatorService;
 import com.chengyinhub.business.service.impl.AiThemeDraftRequestService;
+import com.chengyinhub.business.service.impl.CreatorAiSwitch;
 import com.chengyinhub.business.service.ai.AiServiceException;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
@@ -68,6 +69,16 @@ public class ApiAiController extends BaseController
 
     @Autowired
     private IMerchantAccessService merchantAccessService;
+
+    @Autowired
+    private CreatorAiSwitch creatorAi;
+
+    /** 文本助手开关关时的草稿拒绝:沿用草稿路由的 errorCode 形态,意图不读不写。 */
+    private AjaxResult draftSwitchedOff()
+    {
+        if (creatorAi == null || creatorAi.isOn()) return null;
+        return draftError(503, CreatorAiSwitch.OFF_MESSAGE, "AI_DRAFT_DISABLED", null);
+    }
 
     /**
      * 身份门禁:取当前角色,非 club/merchant 返回拦截。
@@ -171,6 +182,8 @@ public class ApiAiController extends BaseController
     {
         Long memberId = resolveMemberId();
         if (memberId == null) return error("请先登录");
+        AjaxResult off = draftSwitchedOff();
+        if (off != null) return off;
         try {
             return success(themeDraftRequests.prepare(memberId, req));
         } catch (AiThemeDraftRequestService.IntentRejectedException refused) {
@@ -187,6 +200,8 @@ public class ApiAiController extends BaseController
     {
         Long memberId = resolveMemberId();
         if (memberId == null) return error("请先登录");
+        AjaxResult off = draftSwitchedOff();
+        if (off != null) return off;
         try {
             AiThemeDraftIntentView view = themeDraftRequests.execute(memberId, req);
             if (view == null) return draftError(500, "暂时无法确认原请求", "AI_DRAFT_STATE_UNAVAILABLE", null);

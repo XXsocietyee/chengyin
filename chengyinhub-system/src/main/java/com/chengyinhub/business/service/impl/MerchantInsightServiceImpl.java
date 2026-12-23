@@ -85,6 +85,10 @@ public class MerchantInsightServiceImpl implements IMerchantInsightService
 
     private Clock metricsClock = Clock.system(MerchantMetricPeriod.ZONE);
 
+    /** 文本助手开关;单测反射装配未注入时按现状(开)。 */
+    @Autowired
+    private CreatorAiSwitch creatorAi;
+
     @Autowired
     private com.chengyinhub.business.service.ICmsTopicService cmsTopicService;
 
@@ -111,6 +115,15 @@ public class MerchantInsightServiceImpl implements IMerchantInsightService
             // facts/AI 可按日缓存，『招商中』不能：报名截止可能在当天跨过，开关也可能被关闭。
             // 用当前候选池重放缓存里的 AI 选择；失效选择沿用既有规则丢弃并回退到当前池。
             List<com.chengyinhub.business.domain.CmsTopic> topicPool = recruitingTopicPool(merchantMemberId);
+            if (!creatorAiOn())
+            {
+                // 开关关:当日缓存里的建议不下发(缓存行不删,重开即恢复);数字照旧,推荐区回到当前池无理由。
+                cached.setAi(null);
+                cached.setAiError(CreatorAiSwitch.OFF_MESSAGE);
+                cached.setRecommendedTopics(fillTopicPicks(null, topicPool));
+                cached.setRecommendedPartners(fillPartnerPicks(null, nearbyPartnerPool(merchantMemberId)));
+                return cached;
+            }
             AiMerchantInsightResp cachedAi = cached.getAi();
             cached.setRecommendedTopics(fillTopicPicks(
                     cachedAi == null ? null : cachedAi.getRecommendedTopics(), topicPool));
@@ -151,6 +164,8 @@ public class MerchantInsightServiceImpl implements IMerchantInsightService
         AiMerchantInsightResp ai = null;
         try
         {
+            // 开关关 = 走模型不可用时的同一降级:数据区照出、ai 为空、不写缓存。
+            if (!creatorAiOn()) throw new AiServiceException(CreatorAiSwitch.OFF_MESSAGE);
             ai = aiCreatorService.merchantInsight(facts.toJSONString(), merchantMemberId);
             if (lowSample)
             {
@@ -171,6 +186,11 @@ public class MerchantInsightServiceImpl implements IMerchantInsightService
             writeCache(cacheKey, resp, now);
         }
         return resp;
+    }
+
+    private boolean creatorAiOn()
+    {
+        return creatorAi == null || creatorAi.isOn();
     }
 
     @Override

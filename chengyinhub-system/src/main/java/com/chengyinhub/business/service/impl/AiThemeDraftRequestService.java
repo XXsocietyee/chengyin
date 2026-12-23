@@ -77,6 +77,8 @@ public class AiThemeDraftRequestService
     private PlatformTransactionManager transactionManager;
     @Value("${ai.themeDraftIntent.enabled:false}")
     private boolean intentEnabled;
+    @Autowired
+    private CreatorAiSwitch creatorAi;
     private Clock intentClock = Clock.systemUTC();
 
     private static final ZoneId INTENT_ZONE = ZoneId.of("Asia/Shanghai");
@@ -645,7 +647,11 @@ public class AiThemeDraftRequestService
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8))); }
         catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException("SHA-256 unavailable", impossible); }
     }
-    private void requireIntentAdmission() { if (!intentEnabled) throw rejected(503, "AI_DRAFT_DISABLED", null); }
+    // Both switches must be on. Runs before any intent read/claim/write, so a PREPARED intent stays as it was.
+    private void requireIntentAdmission()
+    { if (!intentEnabled || !creatorAiOn()) throw rejected(503, "AI_DRAFT_DISABLED", null); }
+    /** Reflection-built unit tests without the switch keep today's behaviour (on). */
+    private boolean creatorAiOn() { return creatorAi == null || creatorAi.isOn(); }
     private static void requireNoIntentTransaction()
     { if (TransactionSynchronizationManager.isActualTransactionActive()) throw unavailable("Intent entry requires no business transaction"); }
     private static void requireMember(Long member)
