@@ -1,0 +1,153 @@
+<!-- 主题详情里的两行:开关、进半屏。开关关着时下面那一行不出现(同 d20 检定)。 -->
+<view class="node-card">
+  <view class="node-card__row">
+    <view class="node-card__ico"><cy-icon name="star-filled" size="32" /></view>
+    <view class="node-card__main"><text class="node-card__title">掷骰一局</text></view>
+    <cy-switch checked="{{on}}" disabled="{{readonly}}" bindchange="onSwitch" accessibility-label="掷骰一局" />
+  </view>
+  <block wx:if="{{on}}">
+    <view class="node-card__hr"></view>
+    <view class="node-card__row" bindtap="onOpen" aria-role="button" aria-label="掷骰设定 {{issues ? issues + ' 处要改' : summary}}" hover-class="cy-pressed" hover-stay-time="80">
+      <view class="node-card__ico"><cy-icon name="edit" size="32" /></view>
+      <view class="node-card__main"><text class="node-card__title">掷骰设定</text></view>
+      <view class="node-pill {{issues ? 'rr-pill--bad' : ''}}"><text>{{issues ? issues + ' 处要改' : summary}}</text><cy-icon name="chevron-right" size="24" /></view>
+    </view>
+  </block>
+</view>
+
+<!-- 挂到页面根:外层主题详情退到下面时会缩小、不接点击,嵌在里面的半屏会跟着点不动。 -->
+<root-portal enable="{{true}}">
+<view class="theme-topic-editor">
+<cy-sheet variant="full" show="{{open}}" bind:close="onClose" class="rr-host">
+  <view class="rr" wx:if="{{m}}">
+    <cy-sheet-nav back="主题详情" title="掷骰设定" bind:back="onClose" />
+
+    <cy-list-group header="门槛">
+      <view wx:for="{{needs}}" wx:key="key" class="{{item.err ? 'is-bad' : ''}}">
+        <cy-list-row hr="{{index > 0}}" title="{{item.label}}" tappable="{{false}}">
+          <view slot="main" class="rr-odds"><text wx:for="{{item.odds}}" wx:for-item="odd" wx:key="*this" class="rr-odd">{{odd}}</text></view>
+          <cy-stepper label="{{item.label}}" value="{{item.value}}" min="{{item.min}}" max="{{item.max}}" disabled="{{readonly}}" data-key="{{item.key}}" bind:change="onNeed" />
+        </cy-list-row>
+        <view wx:if="{{item.err}}" class="rr-e"><cy-inline-error kind="field" title="{{item.err}}" /></view>
+      </view>
+    </cy-list-group>
+
+    <cy-list-group header="骰子放在哪">
+      <view class="{{err.stop ? 'is-bad' : ''}}">
+        <cy-list-row title="哪一站后面" value="{{stopName}}" clip fold="{{!readonly}}" open="{{fold === 'stop'}}" tappable="{{!readonly}}" data-key="stop" bind:press="onFold" />
+        <view wx:if="{{fold === 'stop'}}" class="rr-pick">
+          <view wx:for="{{stopRows}}" wx:key="n" class="rr-o {{item.on ? 'is-on' : ''}}" data-n="{{item.n}}" bindtap="onStop" aria-role="radio" aria-checked="{{item.on}}" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rr-o__t">{{item.n}} {{item.name}}</text><cy-icon wx:if="{{item.on}}" name="check" size="28" /></view>
+        </view>
+        <view wx:if="{{err.stop}}" class="rr-e"><cy-inline-error kind="field" title="{{err.stop}}" /></view>
+      </view>
+      <view class="{{err.line ? 'is-bad' : ''}}">
+        <cy-list-row hr title="哪一段后面" value="{{lineText}}" clip fold="{{!readonly}}" open="{{fold === 'line'}}" tappable="{{!readonly}}" data-key="line" bind:press="onFold" />
+        <view wx:if="{{fold === 'line'}}" class="rr-pick">
+          <view wx:for="{{lineRows}}" wx:key="i" class="rr-o {{item.on ? 'is-on' : ''}}" data-i="{{item.i}}" bindtap="onLine" aria-role="radio" aria-checked="{{item.on}}" aria-label="{{item.text}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rr-o__t">{{item.text}}</text><cy-icon wx:if="{{item.on}}" name="check" size="28" /></view>
+        </view>
+        <view wx:if="{{err.line}}" class="rr-e"><cy-inline-error kind="field" title="{{err.line}}" /></view>
+      </view>
+    </cy-list-group>
+
+    <cy-list-group header="开局">
+      <view class="rr-f {{err.lead ? 'is-bad' : ''}}">
+        <text class="rr-t">开局第一句</text>
+        <textarea class="rr-in" value="{{m.lead}}" maxlength="600" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="lead" bindinput="onText" bindblur="onBlur" aria-label="开局第一句" />
+        <cy-inline-error wx:if="{{err.lead}}" kind="field" title="{{err.lead}}" />
+      </view>
+      <view class="rr-f rr-hr {{err.sayStart ? 'is-bad' : ''}}">
+        <text class="rr-t">开局，宠物说</text>
+        <textarea class="rr-in" value="{{m.sayStart}}" maxlength="600" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="sayStart" bindinput="onText" bindblur="onBlur" aria-label="开局，宠物说" />
+        <cy-inline-error wx:if="{{err.sayStart}}" kind="field" title="{{err.sayStart}}" />
+      </view>
+      <view class="rr-f rr-hr {{err.clue ? 'is-bad' : ''}}">
+        <text class="rr-t">掷过了，给什么线索</text>
+        <textarea class="rr-in" value="{{m.clue}}" maxlength="600" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="clue" bindinput="onText" bindblur="onBlur" aria-label="掷过了，给什么线索" />
+        <cy-inline-error wx:if="{{err.clue}}" kind="field" title="{{err.clue}}" />
+      </view>
+    </cy-list-group>
+
+    <cy-list-group header="路上">
+      <view class="rr-f {{err.sayMid ? 'is-bad' : ''}}">
+        <text class="rr-t">路上，宠物说</text>
+        <textarea class="rr-in" value="{{m.sayMid}}" maxlength="600" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="sayMid" bindinput="onText" bindblur="onBlur" aria-label="路上，宠物说" />
+        <cy-inline-error wx:if="{{err.sayMid}}" kind="field" title="{{err.sayMid}}" />
+      </view>
+      <view class="rr-f rr-hr {{err.miss ? 'is-bad' : ''}}">
+        <text class="rr-t">路上没掷过</text>
+        <textarea class="rr-in" value="{{m.miss}}" maxlength="600" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="miss" bindinput="onText" bindblur="onBlur" aria-label="路上没掷过" />
+        <cy-inline-error wx:if="{{err.miss}}" kind="field" title="{{err.miss}}" />
+      </view>
+    </cy-list-group>
+
+    <cy-list-group header="支线">
+      <view class="rr-f {{err.title ? 'is-bad' : ''}}">
+        <text class="rr-t">支线叫什么</text>
+        <input class="rr-in rr-in--one" value="{{m.title}}" maxlength="30" disabled="{{readonly}}" cursor-spacing="140" adjust-position="{{true}}" data-key="title" bindinput="onText" bindblur="onBlur" confirm-type="done" aria-label="支线叫什么" />
+        <cy-inline-error wx:if="{{err.title}}" kind="field" title="{{err.title}}" />
+      </view>
+      <view class="rr-f rr-hr {{err.side ? 'is-bad' : ''}}">
+        <text class="rr-t">支线的故事</text>
+        <textarea class="rr-in" value="{{m.side}}" maxlength="600" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="side" bindinput="onText" bindblur="onBlur" aria-label="支线的故事" />
+        <cy-inline-error wx:if="{{err.side}}" kind="field" title="{{err.side}}" />
+      </view>
+      <slot name="question"></slot>
+      <view wx:if="{{hasWord}}" class="rr-f rr-hr {{err.word ? 'is-bad' : ''}}">
+        <text class="rr-t">拼出来的大词</text>
+        <input class="rr-in rr-in--one" value="{{m.word}}" maxlength="6" disabled="{{readonly}}" cursor-spacing="140" adjust-position="{{true}}" data-key="word" bindinput="onText" bindblur="onBlur" confirm-type="done" aria-label="拼出来的大词" />
+        <cy-inline-error wx:if="{{err.word}}" kind="field" title="{{err.word}}" />
+      </view>
+      <view class="rr-f rr-hr {{err.gift ? 'is-bad' : ''}}">
+        <text class="rr-t">做完支线，故事里多一段</text>
+        <textarea class="rr-in" value="{{m.gift}}" maxlength="600" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="gift" bindinput="onText" bindblur="onBlur" aria-label="做完支线，故事里多一段" />
+        <cy-inline-error wx:if="{{err.gift}}" kind="field" title="{{err.gift}}" />
+      </view>
+    </cy-list-group>
+
+    <cy-list-group header="结尾">
+      <view class="rr-f {{err.sayEnd ? 'is-bad' : ''}}">
+        <text class="rr-t">结尾，宠物说</text>
+        <textarea class="rr-in" value="{{m.sayEnd}}" maxlength="600" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="sayEnd" bindinput="onText" bindblur="onBlur" aria-label="结尾，宠物说" />
+        <cy-inline-error wx:if="{{err.sayEnd}}" kind="field" title="{{err.sayEnd}}" />
+      </view>
+      <view class="rr-f rr-hr {{err.win ? 'is-bad' : ''}}">
+        <text class="rr-t">掷过了，结局后面再接一段</text>
+        <textarea class="rr-in" value="{{m.win}}" maxlength="600" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="win" bindinput="onText" bindblur="onBlur" aria-label="掷过了，结局后面再接一段" />
+        <cy-inline-error wx:if="{{err.win}}" kind="field" title="{{err.win}}" />
+      </view>
+      <view class="rr-f rr-hr {{err.lose ? 'is-bad' : ''}}">
+        <text class="rr-t">没掷过，结局后面再接一段</text>
+        <textarea class="rr-in" value="{{m.lose}}" maxlength="600" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="lose" bindinput="onText" bindblur="onBlur" aria-label="没掷过，结局后面再接一段" />
+        <cy-inline-error wx:if="{{err.lose}}" kind="field" title="{{err.lose}}" />
+      </view>
+      <block wx:for="{{bads}}" wx:key="id">
+      <view class="rr-f rr-hr {{item.err ? 'is-bad' : ''}}">
+        <text class="rr-t">{{item.label}}</text>
+        <textarea class="rr-in" value="{{item.text}}" maxlength="600" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="bad:{{item.id}}" bindinput="onText" bindblur="onBlur" aria-label="{{item.label}}" />
+        <cy-inline-error wx:if="{{item.err}}" kind="field" title="{{item.err}}" />
+      </view>
+      </block>
+    </cy-list-group>
+
+    <cy-list-group header="归零">
+      <view wx:for="{{heals}}" wx:key="key" class="{{item.err ? 'is-bad' : ''}}">
+        <cy-list-row hr="{{index > 0}}" title="{{item.label}}" tappable="{{false}}">
+          <cy-stepper label="{{item.label}}" value="{{item.value}}" min="{{item.min}}" max="{{item.max}}" disabled="{{readonly}}" data-key="{{item.key}}" bind:change="onHeal" />
+        </cy-list-row>
+        <view wx:if="{{item.err}}" class="rr-e"><cy-inline-error kind="field" title="{{item.err}}" /></view>
+      </view>
+    </cy-list-group>
+
+    <cy-list-group header="哪几站">
+      <view wx:for="{{sets}}" wx:key="key" wx:for-item="set" class="{{set.err ? 'is-bad' : ''}}">
+        <cy-list-row hr="{{index > 0}}" title="{{set.label}}" value="{{set.value}}" fold open="{{fold === set.key}}" data-key="{{set.key}}" bind:press="onFold" />
+        <view wx:if="{{fold === set.key}}" class="rr-chips">
+          <view wx:for="{{set.chips}}" wx:key="n" class="rr-c {{item.on ? 'is-on' : ''}} {{item.gone ? 'is-gone' : ''}}" data-key="{{set.key}}" data-n="{{item.n}}" bindtap="onChip" aria-role="checkbox" aria-checked="{{item.on}}" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rr-c__t">{{item.name}}</text></view>
+        </view>
+        <view wx:if="{{set.err}}" class="rr-e"><cy-inline-error kind="field" title="{{set.err}}" /></view>
+      </view>
+    </cy-list-group>
+  </view>
+</cy-sheet>
+</view>
+</root-portal>

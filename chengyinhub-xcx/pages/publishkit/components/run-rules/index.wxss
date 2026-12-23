@@ -1,0 +1,31 @@
+/* 底色、行高、分隔线、字号照 d20-settings / list-row,不另起一套 */
+.rr-host { --cy-comp-sheet-role-glass: var(--cy-comp-sheet-role-page); }
+.rr { padding-bottom: var(--cy-space-3); }
+.rr-pill--bad { color: var(--cy-color-status-danger); }
+
+/* 门槛旁边的机会:放不下就整段换行 */
+.rr-odds { display: flex; flex-wrap: wrap; gap: 0 var(--cy-space-2); }
+.rr-odd { white-space: nowrap; font-size: var(--cy-type-label); line-height: 1.35; color: var(--cy-color-text-tertiary); font-variant-numeric: tabular-nums; }
+
+/* 一栏文字:名称在上,字在下,跟着内容长高 */
+.rr-f { position: relative; display: flex; flex-direction: column; gap: 8rpx; padding: 20rpx var(--cy-space-4); box-sizing: border-box; background: var(--cy-color-bg-surface); }
+.rr-hr::before { content: ""; position: absolute; left: var(--cy-space-4); right: 0; top: 0; height: 1px; background: var(--cy-color-border-subtle); }
+.rr-t { font-size: var(--cy-type-label); line-height: 1.35; color: var(--cy-color-text-tertiary); word-break: break-all; }
+.rr-in { width: 100%; min-height: 48rpx; box-sizing: border-box; font-size: var(--cy-type-body); line-height: 1.5; color: var(--cy-color-text-primary); }
+.rr-in--one { height: 48rpx; }
+.is-bad .rr-t, .is-bad .rr-in { color: var(--cy-color-status-danger); }
+.rr-e { padding: 0 var(--cy-space-4) 20rpx; background: var(--cy-color-bg-surface); }
+
+/* 就地展开:选一站 / 选一段 */
+.rr-pick { background: var(--cy-color-bg-surface); }
+.rr-o { position: relative; display: flex; align-items: center; gap: 20rpx; min-height: 88rpx; padding: var(--cy-space-2) var(--cy-space-4); box-sizing: border-box; color: var(--cy-color-text-primary); transition: var(--cy-tr-press); }
+.rr-o::before { content: ""; position: absolute; left: var(--cy-space-4); right: 0; top: 0; height: 1px; background: var(--cy-color-border-subtle); }
+.rr-o__t { flex: 1 1 auto; min-width: 0; font-size: var(--cy-type-body); line-height: 1.5; word-break: break-all; }
+.rr-o.is-on .rr-o__t { font-weight: 600; }
+
+/* 点选站 */
+.rr-chips { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); padding: var(--cy-space-1) var(--cy-space-4) var(--cy-space-3); background: var(--cy-color-bg-surface); }
+.rr-c { display: inline-flex; align-items: center; max-width: 100%; min-height: 88rpx; padding: 0 28rpx; box-sizing: border-box; border-radius: var(--cy-radius-pill); background: var(--cy-color-bg-surface-subtle); font-size: var(--cy-type-label); font-weight: 600; color: var(--cy-color-text-primary); transition: var(--cy-tr-press); }
+.rr-c__t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rr-c.is-on { background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); }
+.rr-c.is-gone { background: transparent; color: var(--cy-color-status-danger); box-shadow: inset 0 0 0 1px var(--cy-color-status-danger); }
