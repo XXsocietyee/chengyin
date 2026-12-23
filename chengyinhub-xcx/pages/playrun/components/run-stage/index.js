@@ -65,10 +65,11 @@ Component({
     state() { return this._s ? flow.pack(this._s) : null; },
     // 普通页面演完，接回来；left 是玩家半路按了返回
     resume(state, left) {
-      if (!this._s || !state) return;
-      this._fails = state.fails;
-      this._reads = state.reads;
-      this._go({ type: 'resume', state, left: !!left });
+      if (!this._s) return;
+      const back = state || flow.pack(this._s); // 那边什么都没带回来，照出门前的接
+      this._fails = back.fails;
+      this._reads = back.reads;
+      this._go({ type: 'resume', state: back, left: !state || !!left });
     },
     stop() {
       if (!this._api) return;
