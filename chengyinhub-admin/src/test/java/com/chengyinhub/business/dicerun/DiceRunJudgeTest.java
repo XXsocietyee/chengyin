@@ -85,6 +85,19 @@ class DiceRunJudgeTest {
         assertEquals("solved", check(s, 1, 1, "{'text':'还听得见'}").get("result").asText());
     }
 
+    /** 答案只露这一眼:填了大词而且排错了才有,排对就没了;没填大词的排错几次都没有。 */
+    @Test
+    void orderShowsWhereThePiecesGoOnlyWithAWordAndOnlyWhenWrong() throws Exception {
+        String s = station("9009", ORDER.replace("'answerOrder'", "'word':' 末班船 ','answerOrder'"));
+        assertEquals(json("{'text':'末班船','at':{'a':1,'c':0}}"), check(s, 1, 0, "{'order':['a','b','c']}").get("peek"));
+        assertFalse(check(s, 1, 1, "{'order':['c','a','b']}").has("peek"));
+
+        setUp();
+        s = station("9009", ORDER);
+        assertFalse(check(s, 1, 0, "{'order':['a','b','c']}").has("peek"));
+        assertFalse(check(s, 1, 1, "{'order':['b','a','c']}").has("peek"));
+    }
+
     @Test
     void lookAlikeLettersAreAcceptedLikeTheExistingJudge() throws Exception {
         String s = station("9009", "'hangman':{'enabled':true,'answer':'Lost One'}");
