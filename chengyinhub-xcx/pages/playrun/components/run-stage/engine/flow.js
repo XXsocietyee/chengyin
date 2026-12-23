@@ -19,8 +19,8 @@ const NOTE = {
 };
 const TO_PAGE = ['kitaction', 'up', 'fallback', 'hint', 'drift', 'overflow', 'share', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
 const SHOWS_STAT = ['story', 'quiz'];
-// 恢复球什么时候来，照网页 proto/run/src/ball.js:132：题里心没了 1900，平时（和减弱动态）500；体力从点「继续」起 1700
-const WAIT_BALL = { quiz: 1900, hp: 500, sta: 1700 };
+// 恢复球什么时候来，照网页：心归零先过 900（proto/run/src/base.html:8449），那时还在题里再等 1900，不在（或减弱动态）再等 500；体力从点「继续」起 1700（ball.js:80）
+const WAIT_BALL = { zero: 900, quiz: 1900, hp: 500, sta: 1700 };
 
 // remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit 把整份状态带给普通页面里的另一个总控，演完 resume 带回来
 // taleDone：故事页记的「结局正文讲完没有」。false 是没讲完，重进先接着讲；不传直接到最后一屏
@@ -115,7 +115,7 @@ function noteZero(s, was, run) {
   if (!SHOWS_STAT.includes(s.scene) || s.step === 'ball') return;
   const due = (k, ms, on) => { s.due = { id: `${run.stateVersion}-${k}`, k, ms, on }; };
   const quiz = s.scene === 'quiz';
-  if (now('hp')) due('hp', quiz && !s.reduced ? WAIT_BALL.quiz : WAIT_BALL.hp, !s.feels.some((f) => !f.on && f.type === 'lose'));
+  if (now('hp')) due('hp', WAIT_BALL.zero, !s.feels.some((f) => !f.on && f.type === 'lose'));
   else if (now('sta') && !quiz && !s.due && !s.rest && !s.rested) due('sta', WAIT_BALL.sta, true); // 从题里出来的，钟在点「继续」时已经走了
 }
 
@@ -288,7 +288,10 @@ const TICK = {
   feel: (s, t) => { s.feels = s.feels.filter((f) => f.id !== t.id); },
   free: (s, t) => { free(s, (f) => f.id === t.id); },
   star: (s) => star(s),
-  due: (s) => { s.due = null; },
+  due(s) {
+    const { id, k, ms } = s.due;
+    s.due = k === 'hp' && ms === WAIT_BALL.zero ? { id: `${id}-2`, k, on: true, ms: s.scene === 'quiz' && !s.reduced ? WAIT_BALL.quiz : WAIT_BALL.hp } : null;
+  },
   rest: (s) => { s.rest = ''; s.rested = true; },
   stuck: (s, t) => { s.broken = { ...s.broken, [t.part]: true }; },
   home: (s) => (onBall(s) ? ballOver(s) : home(s)),

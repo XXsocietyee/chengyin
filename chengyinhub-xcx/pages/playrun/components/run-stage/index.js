@@ -26,7 +26,7 @@ Component({
     remote: { type: Boolean, value: false }, // 这一页拿不到画布，要画布的几步送到普通页面演
     page: { type: Object, value: null }, // 故事页手里的资料，见 HOOK.md
   },
-  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, gone: false, under: false, quake: '', still: null, notice: null, wait: false, top: 0 },
+  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, gone: false, under: false, over: '', quake: '', still: null, notice: null, wait: false, top: 0 },
   observers: {
     'look, pal'(look, pal) { this.setData({ vars: skinVars(look, pal) }); },
     page() { if (this._s) this._paint(); },
@@ -86,7 +86,7 @@ Component({
       this._hush = false;
       if (this._dim) this._dim.free();
       this._dim = null;
-      if (this._live) this.setData({ d: {}, run: null, still: null, notice: null, under: false, quake: '' });
+      if (this._live) this.setData({ d: {}, run: null, still: null, notice: null, under: false, over: '', quake: '' });
     },
 
     /* ---------- 流程 ---------- */
@@ -112,9 +112,10 @@ Component({
       const { pet: who, still, notice, wait } = v;
       const under = !!this._hush && v.scene === 'quiz' && !!d['run-ball']; // 球一出来题先退下去，球一走题马上露出来
       if (d['run-feel']) Object.assign(d['run-feel'], { tint: this._tint(d['run-feel'].event), under: under || (v.scene === 'quiz' && v.step === 'leave') });
-      const now = { run, d, under, gone: v.parts.some((p) => p.hidden), who, still, notice, wait };
+      const over = v.scene === 'quiz' && d['run-ball'] ? (this._hush ? 'on' : 'bye') : '';
+      const now = { run, d, under, over, gone: v.parts.some((p) => p.hidden), who, still, notice, wait };
       const after = () => { if (this._v === v) this._after(v); };
-      if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData({ run, d, under, gone: now.gone, who, still, notice, wait }, after);
+      if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData({ run, d, under, over, gone: now.gone, who, still, notice, wait }, after);
       else {
         if (d['run-duel'] && this._s.reads !== this._reads) this.setData({ run }); // 重读完了，内容没变也让骰子知道，不用干等
         after();

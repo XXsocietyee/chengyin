@@ -38,8 +38,9 @@ for (const kind of ['match', 'spell', 'choice']) {
 }
 
 test('球到一半杀掉重进：先把球补完，题还在、还能做', async (t) => {
-  const a = await start(t, 'match'); a.answer(KINDS.match.steps.right[0]); await a.until(() => a.shell._m.view().receipt.seq > 0 && a.ph === 'play', '先连对一根')
-  await broke(a, 'match'); await a.until(() => a.stage.c.kids['run-ball'], '来球', 6000); const kept = JSON.stringify(a.run.judges[1].done), store = a.kept(); a.close()
+  let cut = false; const a = await start(t, 'match', { net: () => cut }); a.answer(KINDS.match.steps.right[0]); await a.until(() => a.shell._m.view().receipt.seq > 0 && a.ph === 'play', '先连对一根')
+  await broke(a, 'match'); cut = true   // 没有画布的球会自己补满：断着网，让它停在一半
+  await a.until(() => a.stage.c.kids['run-ball'], '来球', 6000); const kept = JSON.stringify(a.run.judges[1].done), store = a.kept(); a.close()
   const w = await open({ kinds: ['match'], dice: true, user: a.user, done: a.done, store }); t.after(() => w.close()); await w.enter()
   await w.until(() => w.scene === 'ball', '重进先补'); await w.tap('run-ball'); await w.until(() => w.scene !== 'ball' && w.run.stat.hp > 0, '补完回故事', 9000)
   if (w.scene === 'story') await w.start(1); await w.until(() => w.ph === 'play', '题自己又打开了', 6000); assert.equal(JSON.stringify(w.run.judges[1].done), kept)
@@ -47,11 +48,10 @@ test('球到一半杀掉重进：先把球补完，题还在、还能做', async
   await w.go(); await w.until(() => w.done.has(1), '做完')
 })
 
-test('减弱动态：不抖、不让字，半秒就来球，回来还是那道题', async (t) => {
+test('减弱动态：不抖、不让字，来球早 1.4 秒，回来还是那道题', async (t) => {
   const w = await open({ kinds: ['choice'], dice: true, rolls: [15], store: { play_reduced_motion: true } }); t.after(() => w.close()); await w.opening(); await heartsTo(w, 1); await w.start(1)
   assert.equal(w.stage.c.data.reduced, true); const shell = w.shell; await broke(w, 'choice')
-  assert.equal(w.stage.c._v.timers.find((x) => x.do === 'due').ms, 500)
-  await w.until(() => w.stage.c.kids['run-ball'], '来球'); assert.equal(w.stage.c.data.quake, ''); await w.tap('run-ball'); await w.until(() => !w.stage.c.kids['run-ball'], '球走了', 9000)
+  const t0 = Date.now(); await w.until(() => w.stage.c.kids['run-ball'], '来球'); const ms = Date.now() - t0; assert.ok(ms > 1200 && ms < 2400, String(ms)); assert.equal(w.stage.c.data.quake, ''); await w.tap('run-ball'); await w.until(() => !w.stage.c.kids['run-ball'], '球走了', 9000)
   assert.equal(w.shell, shell); assert.equal(w.scene, 'quiz')
 })
 
@@ -77,8 +77,8 @@ test('答对得星：题收好以后当场拼；满五颗也亮', async (t) => {
 })
 
 test('网页的数：等多久、抖多少、让多久，都还在原来那几行', (t) => {
-  let web; try { web = (f) => require('node:child_process').execFileSync('git', ['show', 'origin/proto/dice-run:proto/run/src/' + f], { cwd: __dirname, encoding: 'utf8', stdio: 'pipe' }); web('run.css') } catch (e) { t.skip('没有 origin/proto/dice-run'); return }
-  assert.ok(web('ball.js').includes("(JN.X() && !still() ? 1900 : 500) : 1700")); assert.ok(web('feel.js').includes("DICE.still() ? 0 : 650")); assert.ok(web('feel.js').includes("[0, -1, .85, -.55, .3, 0]"))
+  let web; try { web = (f) => require('node:child_process').execFileSync('git', ['show', 'origin/proto/dice-run:proto/run/src/' + f], { cwd: __dirname, encoding: 'utf8', stdio: 'pipe', maxBuffer: 1 << 26 }); web('run.css') } catch (e) { t.skip('没有 origin/proto/dice-run'); return }
+  assert.ok(web('ball.js').includes("(JN.X() && !still() ? 1900 : 500) : 1700")); assert.ok(web('base.html').includes("s.hp === 0) setTimeout(hpZero, 900)")); assert.ok(web('feel.js').includes("DICE.still() ? 0 : 650")); assert.ok(web('feel.js').includes("[0, -1, .85, -.55, .3, 0]"))
   assert.match(web('run.css'), /#ph\.bb-on :is\(\.rd,.*\.jn,.*transition:opacity \.35s/); assert.ok(web('run.css').includes('.fl-q .jn-q{opacity:.2!important}'))
 })
 

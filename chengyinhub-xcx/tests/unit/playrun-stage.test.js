@@ -82,6 +82,8 @@ function table(opts = {}) {
   };
   /** 该等的都等到点：题里那一下、收题、来球 */
   t.wait = async () => { for (let x; (x = t.v.timers.find((q) => ['free', 'star', 'due', 'rest'].includes(q.do)));) { t.go({ type: 'tick', key: x.key }); await t.rest(); } };
+  /** 来球的钟，一个一个走完，回每个多长 */
+  t.dues = async () => { const ms = []; for (let x; (x = t.v.timers.find((q) => q.do === 'due'));) { ms.push(x.ms); await t.tick('due'); } return ms; };
   t.told = (type) => t.pages.filter((m) => m.type === type);
   return t;
 }
@@ -258,8 +260,7 @@ test('归零：生命、体力、两样一起；要掷的先恢复，恢复完�
   const t = await opening(table(), 6);
   while (t.s.run.stat.hp > 0) { t.dev('wrong', { stop: 1 }); await t.page('stopped'); if (t.v.parts.some((p) => p.name === 'run-feel')) await t.does('run-feel'); }
   assert.equal(t.v.scene, 'story', '先等一下');
-  assert.equal(t.v.timers.find((x) => x.do === 'due').ms, 500);
-  await t.tick('due');
+  assert.deepEqual(await t.dues(), [900, 500]);
   assert.deepEqual([t.v.scene, t.v.focus], ['ball', 'ball']);
   await t.does('run-ball');
   assert.equal(t.s.run.stat.hp, t.s.run.healTo.hp);
@@ -300,7 +301,7 @@ test('作者说这一站的路上不弹球：先走着；玩家要掷就先恢�
   assert.deepEqual([r.view.scene, r.view.kind], ['duel', 'mid']);
 });
 
-test('题里心没了：当场碎，1.9 秒后当场进恢复球，补完回到同一道题', async () => {
+test('题里心没了：当场碎，0.9 加 1.9 秒后当场进恢复球，补完回到同一道题', async () => {
   const t = await opening(table(), 6);
   await t.page('question', { stop: 1, kit: { mark: 7 } });
   const wrong = async () => { t.go({ type: 'act', name: 'check', payload: { stop: 99, payload: {} } }); await t.rest(); t.dev('wrong', { stop: 1 }); await t.page('stopped'); };
@@ -317,9 +318,8 @@ test('题里心没了：当场碎，1.9 秒后当场进恢复球，补完回到�
   await wrong();
   assert.ok(!t.v.timers.some((x) => x.do === 'due'), '还没碎，球的钟不走');
   t.go({ type: 'seen', what: 'wrong' });
-  assert.equal(t.v.timers.find((x) => x.do === 'due').ms, 1900);
   const { visit, quiz } = t.s;
-  await t.tick('due');
+  assert.deepEqual(await t.dues(), [900, 1900]);
   assert.deepEqual([t.v.scene, t.v.step, t.v.focus], ['quiz', 'ball', 'ball']);
   assert.deepEqual(t.v.parts.map((p) => p.name), ['q-shell', 'run-ball', 'run-pet', 'run-feel'], '题没拆，球盖在上面');
   await t.does('run-ball');
@@ -338,7 +338,7 @@ test('题里心没了：当场碎，1.9 秒后当场进恢复球，补完回到�
   assert.equal(t.v.scene, 'quiz', '下一站能走');
 });
 
-test('题里心没了：减弱动态只等半秒；题先坏、服务器后说的马上演', async () => {
+test('题里心没了：减弱动态 0.9 加 0.5 秒；题先坏、服务器后说的马上演', async () => {
   const t = await opening(table(), 6);
   t.s = { ...t.s, reduced: true };
   await t.page('question', { stop: 1, kit: {} });
@@ -350,7 +350,7 @@ test('题里心没了：减弱动态只等半秒；题先坏、服务器后说�
     assert.equal(t.v.parts.find((p) => p.name === 'run-feel').data.event.type, 'lose');
     await t.does('run-feel');
   }
-  assert.equal(t.v.timers.find((x) => x.do === 'due').ms, 500);
+  assert.deepEqual(await t.dues(), [900, 500]);
 });
 
 test('题一直没说坏掉、中途退出：掉心不会卡住，球照样来', async () => {
