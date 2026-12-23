@@ -94,14 +94,15 @@ const WEB = {
     choice: '#f5ecd6',
   },
   'paper/blue': {
-    page: '#d2b286 #1e140a #2a1e12 #8e2a1e #2a1e12 #bc9a70 #c2a27a #a5845c #2a1e12 rgba(42,30,18,.08) rgba(42,30,18,.16)',
+    // 底和强调色跟故事页，不跟网页的 #d2b286 #8e2a1e；主按钮和选择题的底由它们算出来
+    page: '#b08c62 #1e140a #2a1e12 #521811 #2a1e12 #bc9a70 #c2a27a #a5845c #2a1e12 rgba(42,30,18,.08) rgba(42,30,18,.16)',
     light: true,
     die: '#27405f #f3e7cd #a9bcd2',
     ink: '#f3e7cd',
     ok: '#27405f #22b455 #24805a',
     no: '#27405f #ff3b30 #9e3d45',
-    go: '#8e2a1e #fbf6ec rgba(30,20,10,.09) #1e140a #140f09',
-    choice: '#eee1ca',
+    go: '#521811 #fbf6ec rgba(30,20,10,.09) #1e140a #140f09',
+    choice: '#e1d2bd',
   },
   'paper/white': {
     page: '#f4f0e6 #1f1c18 #5f5950 #b0302a #5f5950 #f8f5ee #faf7f1 #e6e1d6 #5a554d rgba(31,28,24,.06) rgba(31,28,24,.12)',
