@@ -3,6 +3,7 @@
 <!-- 注释里的 {{ 不算 -->
 <view class="card" wx:if="{{show}}" style="top:{{100}}rpx" bindtap="onCard">
   <view class="title" id="title">{{title || '没有'}} · {{pet}} · {{tool.up(3)}}</view>
+  <text class="n" hidden>{{sum}}/{{deep.a.b}}</text>
   <view class="state" wx:if="{{step === 0}}">等</view>
   <view class="state" wx:elif="{{step === 1 && list.length > 2}}">一</view>
   <view class="state" wx:else>其余</view>
