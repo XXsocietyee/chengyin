@@ -2241,5 +2241,8 @@
   {"file": "pages/play/index.wxss", "selector": ".dice-stage", "decl": "pointer-events: none", "reason": "2026-12-23 掷骰总控的新层，只在有掷骰的一局里出现，不改已有画面"},
   {"file": "pages/play/index.wxss", "selector": ".dice-stage.is-on", "decl": "pointer-events: auto", "reason": "2026-12-23 掷骰总控的新层，只在有掷骰的一局里出现，不改已有画面"},
   {"file": "pages/play/index.wxss", "selector": ".dice-stage.is-hid", "decl": "visibility: hidden", "reason": "2026-12-23 掷骰总控的新层，只在有掷骰的一局里出现，不改已有画面"},
-  {"file": "pages/play/index.wxss", "selector": ".dice-stage.is-hid", "decl": "pointer-events: none", "reason": "2026-12-23 掷骰总控的新层，只在有掷骰的一局里出现，不改已有画面"}
+  {"file": "pages/play/index.wxss", "selector": ".dice-stage.is-hid", "decl": "pointer-events: none", "reason": "2026-12-23 掷骰总控的新层，只在有掷骰的一局里出现，不改已有画面"},
+  {"file": "pages/publish/temp/index.wxss", "selector": ".cg-adv-del--up", "decl": "margin-left: auto", "reason": "#622 编辑页排序条目新加的「往前一位」按钮，新类名，不改已有画面"},
+  {"file": "pages/publish/temp/index.wxss", "selector": ".cg-adv-del--up", "decl": "margin-right: 0", "reason": "#622 编辑页排序条目新加的「往前一位」按钮，新类名，不改已有画面"},
+  {"file": "pages/publish/temp/index.wxss", "selector": ".cg-adv-del--up", "decl": "transform: rotate(-90deg)", "reason": "#622 编辑页排序条目新加的「往前一位」按钮，新类名，不改已有画面"}
 ]
