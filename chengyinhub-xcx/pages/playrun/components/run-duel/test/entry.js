@@ -4,7 +4,7 @@ const parts = require('../parts.js'), { createStage } = require('../engine/stage
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;'), at = s => String(s || '').replace(/"/g, "'");
 /* o: {name 或 kind+case, look, pal, W, H, reduced, bg, icons, pen, flat, ground(place, o) → 真的地面} */
 function mount(box, o) {
-  const W = o.W || 390, H = o.H || 844, c = Object.assign({}, CASES[o.name], o.case), v = createServer(c), clock0 = fakeClock(16), clock = relay(clock0), s = tint(o.look, o.pal), pic = art(o.look, s), view = {}, late = [];
+  const document = box.ownerDocument, W = o.W || 390, H = o.H || 844, c = Object.assign({}, CASES[o.name], o.case), v = createServer(c), clock0 = fakeClock(16), clock = relay(clock0), s = tint(o.look, o.pal), pic = art(o.look, s), view = {}, late = [];
   const warm = readable(s.d2, '#ff9c4a') === '#ff9c4a' ? '#ff9c4a' : '#c2500a', ink = { ink: s.ink, popc: s.popc, acc: s.acc, dn: readable(s.d2, s.dn), warm, dyn: s.dyn, dxn: s.dxn };
   box.innerHTML = `<div class="dz look-${o.look} ${o.reduced ? 'still' : ''}" style="position:absolute;animation:none;${Object.keys(ink).map(k => `--${k}:${ink[k]}`).join(';')}"><div class="dz__lens"><div class="dz__ground"></div><canvas class="dz__cv"></canvas><div class="fl"></div></div><div class="ui"></div></div>`;
   const q = k => box.querySelector(k), cv = q('.dz__cv'), lens = q('.dz__lens'), fl = q('.fl'), ui = q('.ui'), g = o.ground ? o.ground(q('.dz__ground'), { W, H, look: o.look, pal: o.pal, reduced: !!o.reduced, clock }) : ground(W, H, q('.dz__ground').appendChild(document.createElement('div')));

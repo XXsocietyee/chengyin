@@ -2,7 +2,7 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm'), { canvas } = require('../../run-die/test/fake.js'), { ground } = require('./fake/ground.js'), { createServer, CASES } = require('../demo.js');
 const wait = ms => new Promise(r => setTimeout(r, ms));
-global.Behavior = d => d; let def; const wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, screenHeight: 844, statusBarHeight: 47, pixelRatio: 3, safeArea: { bottom: 810 } }), getMenuButtonBoundingClientRect: () => ({ left: 296, bottom: 87, width: 87 }), createOffscreenCanvas: () => { throw new Error('没有'); } };
+require('vm').runInThisContext('this').Behavior = d => d; let def; const wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, screenHeight: 844, statusBarHeight: 47, pixelRatio: 3, safeArea: { bottom: 810 } }), getMenuButtonBoundingClientRect: () => ({ left: 296, bottom: 87, width: 87 }), createOffscreenCanvas: () => { throw new Error('没有'); } };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../index.js'), 'utf8'), { require: q => require(path.join(__dirname, '..', q)), Component: d => { def = d; }, wx, setTimeout, clearTimeout, Object, Math });
 function mount(o) {
   const ev = [], cvs = new Map(), pet = ground(390, 844), all = Object.assign({}, def.behaviors[0].properties, def.properties), c = { data: JSON.parse(JSON.stringify(def.data)), ev, cvs, pet, triggerEvent: (n, d) => ev.push([n, d]), selectComponent: () => pet };

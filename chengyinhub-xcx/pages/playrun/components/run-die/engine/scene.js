@@ -93,7 +93,7 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
       depth ? gl.enable(gl.DEPTH_TEST) : gl.disable(gl.DEPTH_TEST); gl.depthMask(!!write);
     },
     /* 画字用的二维小画布的笔。建不出来、画上去读不回来，都是 null：纸本照样有字（digits.js），别的主题由 run-duel 换平面骰子 */
-    get pen() { return S.share('pen', () => { try { const q = canvas2d && canvas2d(128, 160), c = q && q.getContext('2d', {willReadFrequently: true}); if (!c) return null; c.fillStyle = '#fff'; c.fillRect(0, 0, 4, 4); return c.getImageData(1, 1, 1, 1).data[3] ? c : null; } catch (e) { return null; } }); },
+    get pen() { return S.share('pen', () => { try { const q = canvas2d && canvas2d(128, 160), c = q && q.getContext('2d', {willReadFrequently: true}); if (!c) return null; c.fillStyle = '#fff'; c.fillRect(0, 0, 4, 4); return c.getImageData(1, 1, 1, 1).data[3] ? c : null; } catch (e) { return null; } }); }, /* ds-ok 试笔，不是颜色 */
 
     draw() {
       if (!gl || dead) return;
