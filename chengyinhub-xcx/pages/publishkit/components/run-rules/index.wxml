@@ -83,7 +83,7 @@
     <cy-list-group header="支线">
       <view class="rr-f {{err.title ? 'is-bad' : ''}}">
         <text class="rr-t">支线叫什么</text>
-        <textarea class="rr-in" value="{{m.title}}" maxlength="30" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="title" bindinput="onText" bindblur="onBlur" aria-label="支线叫什么" />
+        <textarea class="rr-in" value="{{m.title}}" maxlength="40" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="title" bindinput="onText" bindblur="onBlur" aria-label="支线叫什么" />
         <cy-inline-error wx:if="{{err.title}}" kind="field" title="{{err.title}}" />
       </view>
       <view class="rr-f rr-hr {{err.side ? 'is-bad' : ''}}">

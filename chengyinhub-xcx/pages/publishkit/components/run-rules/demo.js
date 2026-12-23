@@ -34,7 +34,7 @@ module.exports = {
       startNeed: 40, afterKey: '没有这一段', side: { title: '', lines: [], gift: '一把钥匙' },
       bad: [{ endingId: 'gone', lines: ['以前写的。'] }], safeStops: [9], heal: { hp: 9, sta: 3, hits: 3 },
     })),
-    long: scene(Object.assign({}, full, { lead: long, clue: long, win: [long], bad: [{ endingId: 'keep', lines: [long] }], side: { title: long.slice(0, 30), lines: [long], gift: long }, afterKey: 'z' }), {
+    long: scene(Object.assign({}, full, { lead: long, clue: long, win: [long], bad: [{ endingId: 'keep', lines: [long] }], side: { title: long.slice(0, 40), lines: [long], gift: long }, afterKey: 'z' }), {
       stops: stops.map((s, i) => (i === 2 ? { name: long.slice(0, 40), lines: [{ chapter: 'c3', key: 'z', text: long }] } : s)),
       endings: [{ code: 'keep', name: long.slice(0, 40) }],
     }),

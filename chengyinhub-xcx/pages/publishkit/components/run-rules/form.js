@@ -28,6 +28,7 @@ const SAY = {
   miss: () => '{pet}绕了一圈回来，什么也没找着。',
 };
 const TEXT_MAX = 600;
+const TITLE_MAX = 40; // 后端同一个上限
 const WORD_MAX = 6;
 
 const str = v => (v == null ? '' : String(v));
@@ -144,6 +145,7 @@ function check(m, stops, endings) {
   else if (lineAt(m, stops) < 0) e.line = '这一段已经没有了，重新选一段';
   if (hasSide(m)) {
     if (!m.title.trim()) e.title = '给支线起个名字';
+    else if (lines(m.title).join('').length > TITLE_MAX) e.title = '最多 ' + TITLE_MAX + ' 字';
     if (!lines(m.side).length) e.side = e.side || '写几句支线的故事';
   }
   if (m.question && m.question.kind === 'order' && [...m.word.trim()].length > WORD_MAX) e.word = '最多 ' + WORD_MAX + ' 个字';

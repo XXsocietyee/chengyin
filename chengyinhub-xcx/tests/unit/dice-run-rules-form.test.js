@@ -117,6 +117,13 @@ test('填错当场知道是哪一栏', () => {
   }
 });
 
+test('支线名字最多 40 字,和后端一样', () => {
+  const m = form.read(FULL, STOPS), err = (n) => form.check(Object.assign(m, { title: '字'.repeat(n) }), STOPS, ENDINGS).title;
+  assert.equal(err(40), undefined);
+  assert.equal(err(41), '最多 40 字');
+  assert.match(wxml, /value="\{\{m\.title\}\}" maxlength="40"/);
+});
+
 test('排序题的大词写进那道题自己的配置,别的题型没有这一栏', () => {
   const { value } = scenes.order.props, m = form.read(value, STOPS);
   assert.equal(form.view(m, STOPS, ENDINGS).hasWord, true);
