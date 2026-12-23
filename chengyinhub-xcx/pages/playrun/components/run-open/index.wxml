@@ -1,0 +1,20 @@
+<view class="ro ro--{{look}} {{reduced ? 'ro--still' : ''}}" style="{{vars}}" wx:if="{{mode}}">
+  <!-- 还在演的时候，点哪儿都是快进 -->
+  <view class="ro__tap" wx:if="{{(mode === 'clue' && !btn) || mode === 'share'}}" bindtap="onHurry" aria-hidden="true"></view>
+
+  <view class="ro__lead {{bye ? 'is-bye' : ''}}" wx:if="{{mode === 'lead'}}" aria-role="text" aria-label="{{leadText}}" style="font-size:{{leadSize || 34}}px">
+    <view class="ro__line" wx:for="{{lead}}" wx:key="id">
+      <view class="ro__c" wx:for="{{item.chars}}" wx:for-item="c" wx:key="id" style="animation-delay:{{c.ms || 0}}ms">{{c.t}}</view>
+    </view>
+  </view>
+
+  <view class="ro__paper {{paper.mine ? 'is-mine' : ''}}" wx:if="{{mode === 'clue' && paper}}" style="{{paper.css}};font-size:{{paper.size || 21}}px" bindtap="onKeep" aria-role="button" aria-label="{{paper.text}}">{{paper.text}}</view>
+  <view class="ro__fold" wx:if="{{mode === 'tuck' && paper}}" style="{{paper.css}};width:{{paper.w || 0}}px;height:{{paper.h || 0}}px" aria-hidden="true"><view class="ro__crease"></view></view>
+
+  <view class="ro__tr" wx:for="{{trails}}" wx:key="id" style="{{item.css}}" aria-hidden="true"></view>
+  <view class="ro__sp" wx:for="{{sparks}}" wx:key="id" style="{{item.css}}" aria-hidden="true"></view>
+
+  <view class="ro__foot" wx:if="{{btn}}">
+    <view class="ro__btn {{hot ? 'is-hot' : ''}}" hover-class="is-down" hover-stay-time="80" bindtap="onKeep" aria-role="button" aria-label="{{btn}}">{{btn}}</view>
+  </view>
+</view>
