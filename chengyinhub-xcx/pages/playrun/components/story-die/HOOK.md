@@ -1,7 +1,7 @@
 # story-die 接线（故事页）
 
 1. 登记 `"story-die": "/pages/playrun/components/story-die/index"`，占位 `"story-die": "view"`。没开掷骰的主题一个都不渲染。
-2. **路上**：第 `run.place.afterStop` 站后面的几段正文里，取 `model.lineIndex(段数, run.place.afterLine)` 那一段。
+2. **路上**：第 `run.place.afterStop` 站后面的几段正文里，取哪一段由 `pages/playrun/story/place.js` 的 `midAt` 定：先认 `afterChapter` 加 `afterKey`，没有 key 才数第 `afterLine` 段。
    `const d = fromRun(run, { kind: 'mid', text: 那一段 })`。`d` 为 null：照旧画普通正文。
    不为 null：在原来那个 `.chfull__para` **里面**，用下面这个替掉正文文字（外层留着，字体、字号、颜色都从它继承；逐字特效这一段不做）：
    `<story-die show look="{{look}}" pal="{{pal}}" pet="{{run.pet || pet}}" reduced="{{reducedMotion}}" data="{{d}}" bind:act bind:done bind:feel />`
@@ -15,9 +15,8 @@
 | `act mid-seen` | 700ms 后还没掷，就让宠物说 `run.say.mid` |
 | `act side-ready` | 在这一段后面放 `story-side`（`run.side` 为 null 就不放）。重进页面也会发 |
 | `done {kind}` | 可以往下走。`end` 的收到 `run-duel` 的 done 后直接进结局就行，不必等它 |
-| `feel {name:'tap'}` | 轻震一下（原型 10ms） |
+| `feel {name:'press'}` | 轻震一下（原型 10ms） |
 
 - `run-duel` 演完、大骰子飞回 `from` 以后，才用新的 `run` 重算 `d`（这时是 `done`）。
 - 掷失败或玩家退出：把 `state` 改回 `idle`。只有 `opening → idle` 会解锁，所以上面那个「先」不能省。
 - `phase=ASK` 时重进页面：`fromRun` 给的是 `opening`（位置留着、不露点数），页面要直接打开 `run-duel` 问重掷。
-- 换替身：`run-card/die-mini.js` 合进来后，`draw.js` 里那句 require 改成 `../run-card/die-mini.js`，删 `_stub-die-mini.js`。

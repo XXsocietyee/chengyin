@@ -1,0 +1,43 @@
+// WebView:图在屏附近、还没揭满时,每帧看一眼框在哪,进度变大了才写盖层的 transform;揭满告诉逻辑层一次,从此不再有循环。
+// 全程不 setData。式子同 model.js(测试逐点对拍)。
+var clamp = function (x, a, b) { return x < a ? a : (x > b ? b : x); };
+function reveal(y, H) { return H > 0 ? clamp((0.84 - y / H) / 0.36, 0, 1) : 0; }
+function slat(p, i) { return clamp(p * 1.8 - i / 9 * 0.8, 0, 1); }
+
+function paint(st, p) {
+  var i;
+  if (st.kind === 'slat') { for (i = 0; i < st.els.length; i++) st.els[i].setStyle({ transform: 'scaleY(' + (1 - slat(p, i)).toFixed(4) + ')' }); return; }
+  for (i = 0; i < st.els.length; i++) st.els[i].setStyle({ transform: 'translateY(' + (p * -100).toFixed(2) + '%)' });
+}
+function tick(owner, ins, tok) {
+  var st = ins.getState();
+  if (!st.on || st.tok !== tok || st.full) return;
+  var r = ins.getBoundingClientRect();
+  if (r && r.height) {
+    var p = Math.max(st.p || 0, reveal(r.top - st.vt, st.vh));
+    if (p !== st.p) {
+      st.p = p;
+      if (p >= 1) { st.full = true; st.on = false; owner.callMethod('_onFull'); return; }
+      paint(st, p);
+    }
+  }
+  owner.requestAnimationFrame(function () { tick(owner, ins, tok); });
+}
+/** change:go —— '' = 停;「边,滚动区顶,滚动区高 # 图」= 开。换了图从头揭;同一张图离屏再回来接着原来的进度 */
+function go(nv, ov, owner, ins) {
+  var st = ins.getState();
+  st.tok = (st.tok || 0) + 1;
+  st.on = !!nv;
+  if (!nv || !owner) return;
+  var at = nv.indexOf('#'), a = nv.substring(0, at).split(','), kind = a[0], id = nv.substring(at + 1);
+  if (st.id !== id) { st.id = id; st.p = 0; st.full = false; }
+  if (st.full) return;
+  st.kind = kind; st.vt = a[1] * 1; st.vh = a[2] * 1;
+  st.els = owner.selectAllComponents(kind === 'slat' ? '.sp__sl' : '.sp__pl') || [];
+  if (st.p) paint(st, st.p);
+  tick(owner, ins, st.tok);
+}
+/** 图说里的 {pet} 换成玩家选的宠物名 */
+function fillPet(text, name) { return ('' + (text || '')).split('{pet}').join(name || ''); }
+function label(d, name) { return fillPet(d && d.alt, name) || '章节配图'; }
+module.exports = { go: go, fillPet: fillPet, label: label, reveal: reveal, slat: slat };

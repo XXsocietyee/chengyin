@@ -1,0 +1,5 @@
+/* 三颗骰子（可带写过的那句）：放进任何一个够 300px 宽的盒子 */
+.rt { position: relative; width: 300px; margin: 0 auto; }
+.rt__art { position: absolute; left: 0; top: 0; width: 300px; }
+.rt__said { position: absolute; left: 23px; top: 0; width: 254px; height: 120px; font-size: 20px; line-height: 30px; } /* ds-ok 与卡面同稿 */
+.rt__die { position: absolute; text-align: center; font-weight: 800; }
