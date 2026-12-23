@@ -104,8 +104,9 @@ Component({
     /* ---------- 手 ---------- */
     onDown(e) {
       if (!this._e) return;
-      if (this._id != null) { this._lift(); return; }             // 第二根手指按下来，先放手
+      if (this._held) { this._lift(); return; }             // 第二根手指按下来，先放手
       const t = e.changedTouches[0];
+      this._held = true;
       this._id = t.identifier;
       this._where();
       if (this._e.model.down(this._at(t))) this.triggerEvent('busy', { on: true });
@@ -115,12 +116,15 @@ Component({
       if (t && this._e) this._e.model.move(this._at(t));
     },
     onUp(e) { if (this._find(e.changedTouches)) this._lift(); },
-    onTap(e) { if (this._e) this._e.model.tap(Number(e.currentTarget.dataset.i)); },
+    onTap(e) {
+      this._lift();                                               // 读屏代点时不一定有松手
+      if (this._e) this._e.model.tap(Number(e.currentTarget.dataset.i));
+    },
     _find(list) { return toList(list).find((t) => t.identifier === this._id); },
     _at(t) { return point(t, this._rect || { left: 0, top: 0 }); },
     _lift() {
-      if (this._id == null) return;
-      this._id = null;
+      if (!this._held) return;
+      this._held = false;
       if (this._e) this._e.model.up();
       this.triggerEvent('busy', { on: false });
     },

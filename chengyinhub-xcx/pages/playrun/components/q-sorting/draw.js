@@ -167,7 +167,7 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
     });
     uniforms(gl, prog, {
       X: X.bind(0), D: near.bind(1), Q: far.bind(2), N: grain.bind(3),
-      S: [box.w * D, H * D], tp: [G.dot[0] * D, (G.dot[1] - oy) * D],
+      S: [box.w * D, H * D], tp: G.dotR > 0.3 ? [G.dot[0] * D, (G.dot[1] - oy) * D] : [-600, -600],
       R: [L.sl * D, (L.top - oy) * D, (L.sr - L.sl) * D, (L.bot - L.top) * D],
       rw, pl: [G.dl[0] * D, G.dr[0] * D, G.dl[1] * D, G.dr[1] * D],
       T: (G.now - G.t0) % 60, I: G.I, lt: T.lt ? 1 : 0, uF: (G.fy - oy) * D, uE: G.fs / (G.maxLen || 1),
