@@ -230,6 +230,9 @@ class PersonalDataCopyMySqlIT {
                 // 使用记录与工单:设备/网络、他人 id、技术列
                 "A-creator_weights_json", "A-anonymous_id",
                 "A-session_id", "A-event-0", "A-actor_scope",
+                // 本人行里的风控 / 审核 / 后台字段(与本人 IP 同一行):不放
+                "A-check_trace", "A-review_reason", "A-priority_snapshot", "A-author_approval_state", "A-hide_lane",
+                "A-policy_version", "A-anonymity_policy",
                 // 页面路径与 JSON 里路径的查询串
                 "INV-SECRET", "fromMember", "SHARE-TOKEN", "JOIN-SECRET", "CARD-SECRET")) {
             assertFalse(text.contains(forbidden), "副本里不得出现 " + forbidden);
@@ -241,6 +244,25 @@ class PersonalDataCopyMySqlIT {
         assertEquals("A-ip_address", own.at("/sections/pageViews/rows/0/ip_address").asText());
         assertEquals("A-user_agent", own.at("/sections/pageViews/rows/0/user_agent").asText());
         assertEquals("A-source_ip", own.at("/sections/supportTickets/rows/0/source_ip").asText());
+        // 同一行里的风控 / 审核 / 后台 / 他人字段:按目录里 INTERNAL_RISK、STAFF、OTHER_PERSON 逐列检查,
+        // 种子把每个文字列写成 "A-<列名>",出现即说明某一列被放进了副本。
+        for (PersonalDataCopyCatalog.Section section : PersonalDataCopyCatalog.sections()) {
+            for (PersonalDataCopyCatalog.Column column : section.columns()) {
+                if (column.included()) continue;
+                PersonalDataCopyCatalog.Reason reason = column.reason();
+                if (reason != PersonalDataCopyCatalog.Reason.INTERNAL_RISK && reason != PersonalDataCopyCatalog.Reason.STAFF
+                        && reason != PersonalDataCopyCatalog.Reason.OTHER_PERSON) continue;
+                String seeded = "A-" + column.name();
+                assertFalse(text.matches("(?s).*\"" + java.util.regex.Pattern.quote(seeded) + "\".*"),
+                        section.key() + "." + column.name() + "(" + reason + ")不得出现在副本里");
+            }
+        }
+        // 别人的地址:B 的同名列值("B-ip_address" 等)由 copyHoldsOnlyTheMembersOwnRows… 的「凡 B-/C- 开头都算泄露」检查兜住;
+        // 这里再点名一次,防止那条检查以后被改窄。
+        String all = new ObjectMapper().writeValueAsString(own);
+        for (String foreign : List.of("B-ip_address", "B-user_agent", "B-source_ip", "B-ip", "C-guest-contact")) {
+            assertFalse(all.contains(foreign), "别人的地址或设备文字不得出现:" + foreign);
+        }
         JsonNode phone = copyOf(A).at("/sections/signInMethods/rows/0");
         assertEquals("phone", phone.get("method").asText());
         assertEquals("138****5201", phone.get("value").asText());
