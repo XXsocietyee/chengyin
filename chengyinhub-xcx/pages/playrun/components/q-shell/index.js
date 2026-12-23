@@ -17,7 +17,7 @@ const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 function colors(look, pal) {
   const s = skin(look, pal), k = s.light ? mix(s.ink, '#0c0a08', 0.55) : mix(s.ink, '#ffffff', 0.25);   // 原型 core.js theme()
   const veil = look === 'cyber' ? s.bg + 'e0' : look === 'survival' ? s.bg + (s.light ? 'a6' : '99') : 'transparent';
-  return { C: { mat: look, pal, bg: s.bg, ink: s.ink, k, acc: s.acc, gold: s.light ? '#B8842B' : '#EDBB5C', lt: s.light, face: look === 'paper' ? '"Kaiti SC", STKaiti, serif' : '"PingFang SC", sans-serif' }, vars: `${skinVars(look, pal)};--qs-k:${k};--qs-veil:${veil}` };
+  return { C: { mat: look, pal, bg: s.bg, ink: s.ink, k, acc: s.acc, gold: s.light ? '#B8842B' : '#EDBB5C', lt: s.light, face: look === 'paper' ? '"Kaiti SC", STKaiti, serif' : '"PingFang SC", sans-serif' }, vars: `${skinVars(look, pal)};--qs-k:${k};--qs-veil:${veil}${look === 'paper' ? ';font-family:CY WenKai,Kaiti SC,STKaiti,serif' : ''}` };
 }
 
 Component({

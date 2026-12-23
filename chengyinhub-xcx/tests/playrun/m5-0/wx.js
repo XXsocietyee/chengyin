@@ -92,14 +92,15 @@ function world(o) {
     if (!i._live || !i._ast) return; const tree = (i._tree = expand(i._ast, i.data, '')), seen = new Set(); walk(i, tree, i._root, seen);
     byKey(i).forEach((e, k) => { if (!seen.has(k)) { const c = i._kids.get(k); if (c) { i._kids.delete(k); c.detach(); } if (e && e.remove) e.remove(); i._els.delete(k); } });
   }
-  function walk(i, list, parent, seen) {
-    let prev = null;
+  function walk(i, list, parent, seen, from) {
+    let prev = from || null;
     list.forEach((n) => {
       seen.add(n.key); const els = byKey(i); let e = els.get(n.key), on = {}, data = {};
       if (n.text != null) { if (parent) { if (!e) { e = document.createTextNode(''); } if (e.data !== n.text) e.data = n.text; place(parent, e, prev); prev = e; } els.set(n.key, e || true); return; }
       Object.keys(n.at).forEach((k) => { const m = /^(bind|catch):?(.+)$/.exec(k); if (m) on[m[2]] = { fn: n.at[k], stop: m[1] === 'catch' }; if (/^data-/.test(k)) data[k.slice(5)] = n.at[k]; }); n.on = on; n.data = data;
+      if (n.tag === 'block') { els.set(n.key, true); prev = walk(i, n.kids, parent, seen, prev); return; }
       const using = (i._using || {})[n.tag];
-      if (parent) { if (!e) { e = document.createElement(n.tag === 'canvas' ? 'canvas' : n.tag === 'image' ? 'img' : using ? 'mp-host' : n.tag === 'scroll-view' ? 'mp-scroll' : 'mp-view'); bind(i, e); } e._n = n; const cls = String(n.at.class || ''), st = String(n.at.style || ''); if (e.className !== cls) e.className = cls; if (e._st !== st) { e._st = st; e.style.cssText = st; } if (n.tag === 'image' && e.getAttribute('src') !== n.at.src) e.setAttribute('src', n.at.src); ['aria-label', 'aria-role', 'aria-live'].forEach((k) => { if (n.at[k] != null) e.setAttribute(k === 'aria-role' ? 'role' : k, n.at[k]); }); place(parent, e, prev); prev = e; }
+      if (parent) { if (!e) { e = document.createElement(n.tag === 'canvas' ? 'canvas' : n.tag === 'image' ? 'img' : using ? 'mp-host' : n.tag === 'scroll-view' ? 'mp-scroll' : 'mp-view'); bind(i, e); if (i._dir) e.setAttribute('data-s', i._dir); } e._n = n; const cls = String(n.at.class || ''), st = String(n.at.style || ''); if (e.className !== cls) e.className = cls; if (e._st !== st) { e._st = st; e.style.cssText = st; } if (n.tag === 'image' && e.getAttribute('src') !== n.at.src) e.setAttribute('src', n.at.src); ['aria-label', 'aria-role', 'aria-live'].forEach((k) => { if (n.at[k] != null) e.setAttribute(k === 'aria-role' ? 'role' : k, n.at[k]); }); place(parent, e, prev); prev = e; }
       els.set(n.key, e || true);
       if (using) {
         let c = i._kids.get(n.key); const def = o.load(using), props = {}; Object.keys(n.at).forEach((k) => { const p = k.replace(/-(\w)/g, (_, x) => x.toUpperCase()); if (p in def.def.properties) props[p] = n.at[k]; });
@@ -109,11 +110,12 @@ function world(o) {
       }
       walk(i, n.kids, parent ? e : null, seen);
     });
+    return prev;
   }
   const place = (p, e, prev) => { const at = prev ? prev.nextSibling : p.firstChild; if (at !== e) p.insertBefore(e, at); };
   function bind(i, e) { ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((t) => e.addEventListener(t, (ev) => fire(i, e._n, t, ev), { passive: true })); e.addEventListener('click', (ev) => fire(i, e._n, 'tap', ev)); }
   function fire(i, n, t, ev) { const h = n && n.on && n.on[t]; if (!h) return false; i[h.fn]({ type: t, detail: {}, touches: (ev && ev.touches) || [{}], changedTouches: (ev && ev.changedTouches) || [{}], currentTarget: { dataset: n.data } }); if (h.stop && ev && ev.stopPropagation) ev.stopPropagation(); return true; }
-  function make(file, host, root) { const i = new Inst(file.def, env, host); i._ast = file.wxml; i._using = file.using; i._root = root; env.insts.push(i); return i; }
+  function make(file, host, root) { const i = new Inst(file.def, env, host); i._ast = file.wxml; i._using = file.using; i._dir = file.dir; i._root = root; env.insts.push(i); return i; }
   /** 打开一个组件；on 是事件表 */
   env.mount = (path, props, on, root) => { const i = make(o.load(path), { cls: '', id: '', data: {}, on: on || {} }, root || null); i.attach(props); env.dirty(i); return i; };
   /** 找节点：按 class 或文字；点它，连同往上冒泡 */

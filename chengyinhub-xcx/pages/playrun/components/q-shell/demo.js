@@ -12,13 +12,13 @@ const Q200 = '四截声音，先后是什么？'.repeat(19).slice(0, 200), T40 =
 
 module.exports = {
   scenes: {
-    enter: scene([0, 300, 600, 900], (env, k) => ask(env, k, { entry: true }), { from: 'enter' }),
-    open: scene([START], (env, k) => ask(env, k)),
+    enter: scene([0, 300, 600, 900], (env, k) => ask(env, k, { entry: true }), { kind: 'choice', from: 'enter' }),
+    open: scene([START], (env, k) => ask(env, k), { kind: 'choice', at: 1500 }),
     half: scene([400], (env) => { const P = ask(env, 'match'); P.at(START, () => P.answer({ pairs: [['l1', 'r1']] })); P.at(200, () => P.judge()); return P; }),
     wait: scene([1200], (env, k) => { const P = ask(env, k); P.at(START, () => P.answer(KITS[k].right)); return P; }),
-    wrong: scene([1300], (env, k) => { const P = ask(env, k); wrong(P, k, START); return P; }),
+    wrong: scene([1300], (env, k) => { const P = ask(env, k); wrong(P, k, START); return P; }, { kind: 'choice', play: false, at: 16000 }),
     fixed: scene([3200], (env, k) => { const P = ask(env, k); wrong(P, k, START); right(P, k, 1600); return P; }),
-    right: scene([1200], (env) => { const P = ask(env, 'order'), w = env.W - 40; right(P, 'order', START, { image: product(env, FOUR, w, 300), at: { x: 20, y: 300, w, h: 300 } }); return P; }),
+    right: scene([1200], (env) => { const P = ask(env, 'order'), w = env.W - 40; right(P, 'order', START, { image: product(env, FOUR, w, 300), at: { x: 20, y: 300, w, h: 300 } }); return P; }, { kind: 'order', play: true, at: 14000 }),
     off: scene([600], (env, k) => { const P = ask(env, k); P.at(START, () => P.answer(KITS[k].right)); P.at(300, () => P.fail()); return P; }),
     hint: scene([400], (env, k) => ask(env, k, { hints: ['她来问过一次，那天带子还没到。'] })),
     long: scene([400], (env) => ask(env, 'order', { kit: { prompt: Q200, items: Array.from({ length: 8 }, (_, i) => ({ id: 'a' + i, label: T40 })) } })),

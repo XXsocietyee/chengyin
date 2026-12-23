@@ -9,6 +9,9 @@ const TELL = { choice: ['十七号的窗户，正对着这间屋子。', '那边
 const from = (k, w) => (TELL[k] || TELL.choice).reduce((o, s) => { const per = Math.floor((w - 56) / 18); for (let i = 0; i < s.length; i += per) o.push(s.slice(i, i + per)); return o; }, []).map((text, i) => ({ text, x: 28, y: 430 + i * 34, z: 18, w: w - 56, h: 34, lh: 34 }));
 const CSS = 'mp-view,mp-scroll,mp-host{display:block}mp-scroll{overflow:auto;scrollbar-width:none}#phone *{box-sizing:content-box}#phone.still-css *{transition:none!important;animation:none!important}';
 
+// 小程序的样式只管自己的组件，浏览器里靠记号隔开
+const scope = (css, d) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]+)\{/g, (m, sel) => (sel.includes('@') || !sel.includes('.') ? m : sel.replace(/\.([A-Za-z][\w-]*)/g, `.$1[data-s="${d}"]`) + '{'));
+
 /** 摆一台：o = {name, kit, long, home, img} → 能点、能判 */
 function open(env, o) {
   const q = KITS[o.name], root = env.root, take = W.capture(window), files = {}, clk = { now: () => env.clock.now(), after(ms, fn) { let off = false; env.clock.wait(Math.max(0, ms)).then(() => { if (!off) fn(); }); return () => { off = true; }; }, frames: () => { let dead = false; return { now: () => env.clock.now(), raf: (f) => env.clock.raf((t) => { if (!dead) f(t); }), free() { dead = true; } }; } };
@@ -22,9 +25,9 @@ function open(env, o) {
   const CP = HTMLCanvasElement.prototype; CP.requestAnimationFrame = (f) => env.clock.raf(f); CP.cancelAnimationFrame = (id) => env.clock.caf(id); CP.createImage = () => new Image();
   Object.assign(window.wx, { createOffscreenCanvas: (o) => Object.assign(document.createElement('canvas'), { width: o.width, height: o.height }), canvasToTempFilePath(o) { try { o.success({ tempFilePath: o.canvas.toDataURL() }); } catch (e) { if (o.fail) o.fail(e); } }, vibrateShort() {} });
   require('../../../utils/nav-safe-area.js').resetWindowCacheForTest(); root.classList.add('still-css');
-  Object.keys(src.js).forEach((d) => { if (!open[d]) { src.js[d](); open[d] = take(); } files[d] = { def: W.flat(open[d]), wxml: W.parse(src[d].wxml), using: src[d].using }; });
-  const st = document.createElement('style'); st.textContent = CSS + Object.keys(src.js).map((d) => src[d].wxss).join('\n'); root.appendChild(st);
-  const pr = root.getBoundingClientRect(), el = (i, sel) => { for (const e of i._els.values()) if (e && e.classList && e.classList.contains(sel.slice(1))) return e; return null; };
+  Object.keys(src.js).forEach((d) => { if (!open[d]) { src.js[d](); open[d] = take(); } files[d] = { dir: d, def: W.flat(open[d]), wxml: W.parse(src[d].wxml), using: src[d].using }; });
+  const st = document.createElement('style'); st.textContent = CSS + Object.keys(src.js).map((d) => scope(src[d].wxss, d)).join('\n'); root.appendChild(st);
+  const pr = root.getBoundingClientRect(), el = (i, sel) => { for (const e of i._els.values()) if (e && e.classList && (sel[0] === '#' ? e._n && e._n.at.id === sel.slice(1) : e.classList.contains(sel.slice(1)))) return e; return null; };
   const w = W.world({ load: (d) => files[d], before(i) { i._qsClock = clk; }, measure(i, sel, t) { const e = el(i, sel); if (!e) return null; const r = e.getBoundingClientRect(); return t === 'rect' ? { left: r.left - pr.left, top: r.top - pr.top, width: r.width, height: r.height } : { node: e, width: r.width, height: r.height }; } });
   const P = { env: w, kit: Object.assign(clone(q.kit), o.kit), acts: [], done: null, hints: o.hints || [] }, box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0'; root.appendChild(box);
   const props = () => ({ show: true, look: env.look, pal: env.pal, pet: env.pet, reduced: env.reduced, run: { stat: { hp: 4 } }, data: { kit: P.kit, hintOn: true, hints: P.hints, from: o.entry ? from(o.name, env.W) : [], home: o.home } });
