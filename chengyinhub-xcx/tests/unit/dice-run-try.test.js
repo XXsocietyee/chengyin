@@ -283,7 +283,10 @@ test('随机走 400 局,每一步的数和参考实现 rules.js 一样', () => {
       ][rnd(13)];
       if (op === 'stop' && !args.stop) continue;
       let a = '', b = '';
+      // 参考实现每错一步扣一次;任务书定的是一道题错几步只算一次,所以这道题里第二次起的错,把参考那边的数放回去
+      const again = mine.hit && (op === 'check' || op === 'side'), keep = again && structuredClone([ref.stat, ref.tally, ref.misses, ref.log]);
       try { R.step(ref, Object.assign({ op }, args, extra), () => dieNow); } catch (e) { a = e.code; }
+      if (again && !a && ref.tally.wrong > keep[1].wrong) [ref.stat, ref.tally, ref.misses, ref.log] = keep;
       try { fake.act(mine, op, args); } catch (e) { if (!e.code) throw e; b = e.code; }
       assert.equal(!!b, !!a, op + ' ' + a + '/' + b);
       assert.deepEqual(numbers(fake.state(mine)), numbers(Object.assign({}, R.view(ref))), 'game ' + game + ' ' + op);
