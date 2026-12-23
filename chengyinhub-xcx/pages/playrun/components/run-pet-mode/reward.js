@@ -1,29 +1,26 @@
-/* 玩成以后等服务器回话。纯逻辑。组件自己不加幸运、不加提示：只比较 run 前后两份，多了才演。
-   st：none 没有在等 | wait 发出去了，在等 | late 等久了（断网），能再点一次 | done 回来了
-   每个函数返回 {mem, send}，send 不为 null 就是这一次要发出去的 payload。
-   同一站只发一次、只演一次；一直不回来也不拦着玩家走。 */
+/* 赢了以后等服务器回话。纯逻辑。组件自己不加幸运、不加提示：总控收到 pet.play 去调合同里的 deed，
+   回来的 run.gifts 里多一条 {stop, k:'hint'|'luck', n} 才演；n 为 0（幸运已满）只当做成了。
+   同一站只发一次、只演一次；一直不回来也不拦着玩家走，久了能再点一次。输了不发。
+   每个函数返回 {mem, send, got}：send 是这一次要发的 payload，got 是刚回来的那一条。 */
 const LATE = 6000;
-const off = run => !!(run && run.enabled === false);
-const luck = run => (run && run.stat && +run.stat.luck) || 0;
-/* 提示的字段合同里还没有（2026-12-23），定下来以后只改这一行 */
-const hints = run => (run && +run.hints) || 0;
-const deeds = run => (run && run.deeds) || [];
-const create = () => ({ st: 'none', gift: '', load: null, before: null, paid: {} });
-const settled = (m, run) => { const s = m.load.stop, d = deeds(run); return s != null ? d.indexOf(s) >= 0 : d.length > m.before.deeds; };
+const key = s => s == null ? '' : String(s), gifts = run => (run && Array.isArray(run.gifts)) ? run.gifts : [];
+const create = () => ({ pend: {}, paid: {}, cur: null, text: '' });
+const put = (m, o) => Object.assign({}, m, o), out = (mem, send, got) => ({ mem, send: send || null, got: got || null });
+const find = (run, p, k) => gifts(run).find(g => key(g.stop) === k) || (k === '' && gifts(run).length > p.had ? gifts(run)[gifts(run).length - 1] : null);
 function finish(mem, load, run) {
-  const m = Object.assign({}, mem, { gift: '', load, st: 'none' }), key = load.stop == null ? '' : String(load.stop);
-  if (!load.win) return { mem: m, send: load };
-  if (off(run)) return { mem: m, send: load };
-  if (m.paid[key] || (load.stop != null && deeds(run).indexOf(load.stop) >= 0)) { m.st = 'done'; return { mem: m, send: null }; }   // 这一站已经给过了
-  m.st = 'wait'; m.before = { luck: luck(run), hints: hints(run), deeds: deeds(run).length }; return { mem: m, send: load };
+  const k = key(load.stop), m = put(mem, { cur: null, text: '' }); if (!load.win || (run && run.enabled === false)) return out(m);
+  if (m.pend[k]) return out(put(m, { cur: k }));                        // 上一次还没回来，接着等，不多发
+  if (m.paid[k] || (k && gifts(run).some(g => key(g.stop) === k))) return out(m);   // 这一站给过了
+  return out(put(m, { cur: k, pend: put(m.pend, { [k]: { st: 'wait', load, had: gifts(run).length } }) }), load);
 }
 function onRun(mem, run) {
-  if (mem.st !== 'wait' && mem.st !== 'late') return { mem, send: null };
-  if (off(run)) return { mem: Object.assign({}, mem, { st: 'none' }), send: null };
-  const up = luck(run) > mem.before.luck, tip = hints(run) > mem.before.hints; if (!up && !tip && !settled(mem, run)) return { mem, send: null };
-  const paid = Object.assign({}, mem.paid); paid[mem.load.stop == null ? '' : String(mem.load.stop)] = 1;
-  return { mem: Object.assign({}, mem, { st: 'done', gift: tip ? '提示 +1' : up ? '幸运 +1' : '', paid }), send: null };
+  let m = mem, got = null;
+  Object.keys(mem.pend).forEach(k => { const g = find(run, mem.pend[k], k); if (!g) return; const pend = put(m.pend); delete pend[k]; got = { k: g.k, n: g.n || 0, text: g.n > 0 ? (g.k === 'hint' ? '提示 +' : '幸运 +') + g.n : '' }; m = put(m, { pend, paid: put(m.paid, { [k]: 1 }), text: m.cur === k ? got.text : m.text }); });
+  return out(m, null, got);
 }
-const late = mem => ({ mem: mem.st === 'wait' ? Object.assign({}, mem, { st: 'late' }) : mem, send: null });
-const again = mem => mem.st === 'late' ? { mem: Object.assign({}, mem, { st: 'wait' }), send: mem.load } : { mem, send: null };
-module.exports = { LATE, create, finish, onRun, late, again };
+const mark = (m, k, st) => put(m, { pend: put(m.pend, { [k]: put(m.pend[k], { st }) }) });
+const late = (m, k) => out(m.pend[k] && m.pend[k].st === 'wait' ? mark(m, k, 'late') : m);
+const again = m => { const p = m.pend[m.cur]; return p && p.st === 'late' ? out(mark(m, m.cur, 'wait'), p.load) : out(m); };
+/* 玩完那一屏该显示什么 */
+const view = m => m.pend[m.cur] ? { st: m.pend[m.cur].st, text: '' } : m.text ? { st: 'done', text: m.text } : null;
+module.exports = { LATE, create, finish, onRun, late, again, view };

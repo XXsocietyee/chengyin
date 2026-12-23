@@ -7,9 +7,10 @@ function copy(o) { if (o === null || typeof o !== 'object') return o; if (Array.
 function rnd(s) { s.seed = (s.seed + 0x6D2B79F5) | 0; let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 /* 过 ms 毫秒做 def.on[name](s, arg) */
 const later = (s, ms, name, arg) => { s.tm.push({ at: s.t + ms, name, arg: arg === undefined ? null : arg }); };
-/* 一下子的事：声音、震动、说话、跳。组件按 i 的先后各演一次 */
+/* 一下子的事：震动、说话、跳。组件按 i 的先后各演一次 */
 const fx = (s, k, o) => { s.fx.push(Object.assign({ i: ++s.fxi, k }, o)); if (s.fx.length > 40) s.fx.shift(); };
-const tone = (s, hz, sec, vol) => fx(s, 'tone', { hz: Math.round(hz), ms: Math.round(sec * 1000), vol });
+/* 原型的提示音照抄在各个玩法里；声音这一版不做（业主定的），以后要做只改这一行 */
+const tone = () => {};
 const buzz = (s, name) => fx(s, 'feel', { name });       // tap | hit | bad | win
 const say = (s, key) => fx(s, 'say', { say: key });
 const hop = (s, n) => fx(s, 'hop', { n });

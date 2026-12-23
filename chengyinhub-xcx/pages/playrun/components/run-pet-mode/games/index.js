@@ -14,7 +14,7 @@
      prog:   {n, of, him?}   bar: 0～1   btn: {text, hold?}
      hint:   现在该做什么的示范 {kind:'turn'|'tap'|'up'|'side', at:[{x, near, lift}], u, still}，没有就是 null
      marks:  敲的那一排长短    dial: 正点的表盘    finder: true 取景框
-     over, fx: [{i, k:'tone'|'feel'|'say'|'hop'|'squash'|'lean', …}]   i 只增不减，组件演过的不再演
+     over, fx: [{i, k:'feel'|'say'|'hop'|'squash'|'lean', …}]   i 只增不减，组件演过的不再演
    }
    公用的底子在 _kit.js，用 kit.define(id, {init, on, input, step, view}) 包一下就是上面的样子；不用它自己写也行。
    文件还没有的玩法不登记，入口就不出现。 */

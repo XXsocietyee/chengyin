@@ -52,6 +52,8 @@
 .rm__tab.is-on{background:var(--pr-ink);color:var(--pr-bg)}
 .rm__quit{width:44px;height:44px;border-radius:22px;background:var(--pr-popc);display:flex;align-items:center;justify-content:center;pointer-events:auto}
 .rm__ico{display:block;width:24px;height:24px}
+.rm__way{height:44px;padding:0 16px;border-radius:var(--r);background:var(--pr-popc);display:flex;flex-direction:row;align-items:center;font-size:15px;font-weight:700}.rm__way .rm__ico{margin-right:6px;transition:transform .4s}
+.rm__toast{position:absolute;left:50%;z-index:4;width:120px;height:44px;line-height:44px;margin-left:-60px;border-radius:22px;background:var(--pr-ink);color:var(--pr-bg);font-size:15px;font-weight:700;text-align:center;pointer-events:none;animation:rmIn .4s both}
 /* 底下 */
 .rm__foot{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:0 16px calc(20px + env(safe-area-inset-bottom));pointer-events:none}
 .rm__tray{display:flex;flex-direction:row;align-items:center;height:64px;margin-bottom:12px}
@@ -112,7 +114,7 @@
 @keyframes rmFl{from{opacity:.95}to{opacity:0}}
 /* 减弱动态：示范换成不动的高亮 */
 .is-still .rm__btn.is-hint,.is-still .rm__opt.is-hint{animation:none;box-shadow:0 0 0 4px var(--pr-acc)}
-.is-still .rm__part.is-now,.is-still .rm__heldin,.is-still .rm__stamp,.is-still .rm__seal,.is-still .rm__won,.is-still .rm__cue,.is-still .rm__gift,.is-still .rm__d,.is-still .rm__cookie.is-bite,.is-still .rm__ping,.is-still .rm__thing,.is-still .rm__held,.is-still .rm__flash{animation:none;transition:none}
+.is-still .rm__part.is-now,.is-still .rm__heldin,.is-still .rm__stamp,.is-still .rm__seal,.is-still .rm__won,.is-still .rm__cue,.is-still .rm__gift,.is-still .rm__toast,.is-still .rm__d,.is-still .rm__cookie.is-bite,.is-still .rm__ping,.is-still .rm__thing,.is-still .rm__held,.is-still .rm__flash{animation:none;transition:none}
 .is-still .rm__ball.is-demo{animation:none;box-shadow:0 0 0 3px var(--pr-acc)}
 .is-still .rm__held.is-demo .rm__heldcue{animation:none;opacity:1}
 .is-still .rm__stamp{transform:rotate(-3deg)}.is-still .rm__seal{transform:rotate(-12deg)}.is-still .rm__flash,.is-still .rm__ping,.is-still .rm__cookie.is-bite{display:none}

@@ -17,7 +17,9 @@
   <view class="rm__top" style="top:{{top}}px">
     <view class="rm__seg"><view class="rm__tab" bindtap="close" aria-role="button">故事</view><view class="rm__tab is-on">{{name}}</view></view>
     <view wx:if="{{face === 'play'}}" class="rm__quit" bindtap="quit" aria-role="button" aria-label="不玩了"><image class="rm__ico" src="{{ic.close}}"/></view>
+    <view wx:elif="{{way && face === 'road'}}" class="rm__way"><image wx:if="{{way.a !== null}}" class="rm__ico" src="{{ic.arrow}}" style="transform:rotate({{way.a}}deg)"/><text>{{way.m}} 米</text></view>
   </view>
+  <view wx:if="{{toast}}" class="rm__toast" style="top:{{top + 56}}px">{{toast}}</view>
 
   <view wx:if="{{face === 'road' || face === 'arrive'}}" class="rm__foot">
     <view class="rm__tray">
