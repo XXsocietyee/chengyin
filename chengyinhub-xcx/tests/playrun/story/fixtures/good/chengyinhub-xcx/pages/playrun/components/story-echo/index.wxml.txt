@@ -1,0 +1,5 @@
+<view class="echo"><view class="echo__m" aria-hidden="true"></view>
+<image class="echo__pic" wx:if="{{d.kind === 'image' && d.img}}" src="{{d.img}}" mode="aspectFill" aria-label="你圈出的那一张" />
+<text class="echo__a" wx:if="{{d.kind === 'text' && d.answer}}">{{d.answer}}</text>
+<text class="echo__k">已完成</text>
+<view wx:for="{{rows}}" wx:key="index"><view role="text" aria-label="你写的：{{item.text}}"><image wx:if="{{item.img}}" src="{{item.img}}" style="{{item.st}}" aria-hidden="true" /><text wx:else>{{item.text}}</text></view><view class="echo__p" wx:for="{{item.after}}" wx:for-item="p" wx:key="*this">{{p}}</view></view></view>

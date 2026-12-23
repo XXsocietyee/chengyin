@@ -1,0 +1,6 @@
+.card { height: 100vh; box-sizing: border-box; padding: 12px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+.card__f { flex: none; margin-bottom: 8px; }
+.card__cv { width: 100%; height: 100%; }
+.card__b { flex: none; width: 100%; height: 46px; line-height: 46px; margin-top: 6px; text-align: center; font-size: 15px; }
+.card__b--main { background: var(--lk-ink); color: var(--lk-bg); border-radius: 23px; }
+.card__b--busy { opacity: .6; }

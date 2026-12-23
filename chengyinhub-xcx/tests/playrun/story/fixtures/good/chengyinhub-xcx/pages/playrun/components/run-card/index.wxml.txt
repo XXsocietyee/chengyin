@@ -1,0 +1,2 @@
+<view class="card" bindtouchstart="quiet"><view class="card__f" style="{{st}}" role="text" aria-label="{{label}}"><canvas type="2d" id="face" class="card__cv"></canvas></view>
+<view class="card__b {{item.type === 'share' ? 'card__b--main' : ''}} {{busy && item.type === 'share' ? 'card__b--busy' : ''}}" wx:for="{{d.actions}}" wx:key="type" data-type="{{item.type}}" bindtap="onAct" role="button">{{item.text}}</view></view>

@@ -1,0 +1,1 @@
+<view class="die" bindtouchstart="quiet"><text>{{text}}</text><view class="die__t" bindtap="onTap" role="button" aria-label="{{label}}"><canvas type="2d" id="die" class="die__c"></canvas></view><view class="die__m" wx:if="{{miss}}">{{miss}}</view></view>
