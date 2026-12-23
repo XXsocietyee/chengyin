@@ -1,11 +1,11 @@
 分支：dice/m2-d　提交：cc3bbf3c30372883e37ad0f5e4548e587b7a2c76　PR：#596
-结论：可以合（先合 #594；Java 检查跑完是绿的再按）
+结论：可以合（先合 #594；最新提交的 Java 检查要重跑，除了底座那 7 条都绿再按）
 
 跑过：
 - `node contract/dice-run/check.js` → 85 条全过；`node contract/dice-run/mock-check.js` → 23 条全过
 - GitHub 检查，上一个提交 ecb60ea76（51412607398）：DiceRunWiringTest 23 过、DiceRunRuntimeTest 28 过、DiceRunExtrasTest 46 过、DiceRunJudgeTest 8 过；整套还没跑完
 - `git merge-tree`：和 feat/dice-run、和 dice/m2-b 最新提交都没有冲突；两边的 DiceRunStory.java 一字不差
-没跑：Java 没在云端跑；cc3bbf3c3 的 Java 检查写报告时还在跑
+没跑：Java 没在云端跑；cc3bbf3c3 的 Java 检查（158947754168）红了，但不是测试红：下载 maven-clean-plugin 失败，一条测试都没跑到。要重跑一次才算数
 
 ## 这次新加的（ecb60ea76 → cc3bbf3c3，一个提交）
 两处改动都对，没有新问题。
