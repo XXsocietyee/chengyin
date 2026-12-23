@@ -10,6 +10,9 @@
 //     login / update / off / refused
 const BASE = '/api/play/check/run/';
 
+// 逐项判题的序号跟着站走，换了站从 0 数
+const judgeSeq = (run, stop) => (run.judge && run.judge.stop === stop ? run.judge.seq : 0);
+
 // 回应丢了以后重读一局，看这一步到底做成没有
 const LANDED = {
   start: (run) => !!run.start,
@@ -20,6 +23,12 @@ const LANDED = {
   heal: (run, p) => (p.what === 'all' ? run.heals.hp + run.heals.sta : run.heals[p.what]) > p.seq,
   deed: (run, p) => run.deeds.includes(p.stop),
   side: (run, p) => !!run.side && run.side.tries > p.seq,
+  check: (run, p) => judgeSeq(run, p.stop) > p.seq,
+  hint: (run, p) => run.swaps > p.seq,
+  item: (run, p) => {
+    const it = run.items.find((i) => i.stop === p.stop);
+    return p.do === 'take' ? !!it && it.in === 'bag' : !it;
+  },
 };
 
 const WHY = { DR_LOGIN: 'login', DR_NEED_UPDATE: 'update', DR_OFF: 'off', DR_CONFLICT: 'conflict' };
@@ -110,6 +119,10 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
       act('heal', { what, seq: what === 'all' ? run.heals.hp + run.heals.sta : run.heals[what] }),
     deed: (stop) => act('deed', { stop }),
     side: (payload) => act('side', { seq: run.side.tries, payload: JSON.stringify(payload) }),
+    // 连线、分类、排序、选字一步一问，结果在 run.judge；支线的题 stop=0
+    check: (stop, payload) => act('check', { stop, seq: judgeSeq(run, stop), payload: JSON.stringify(payload) }),
+    hint: (stop) => act('hint', { stop, seq: run.swaps }),
+    item: (what, stop) => act('item', { do: what, stop }), // what: use | drop | take
   };
 }
 

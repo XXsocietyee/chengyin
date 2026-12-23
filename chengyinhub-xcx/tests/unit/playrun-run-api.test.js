@@ -38,7 +38,7 @@ test('从开局走到结局，每一步的状态都来自服务器', async () =>
   assert.equal(r.run.phase, 'PLAY');
   assert.equal(r.run.pet, 'mian');
   for (let i = 0; i < 4; i += 1) {
-    s.dev('stop', { clean: 1 });
+    s.dev('stop', { clean: '1' });
     let run = await s.api.state();
     if (run.canRoll === 'mid') {
       s.dev('dice', { n: 20 });
@@ -95,7 +95,7 @@ test('太久没回来先放手，再扔拿到的是同一个数', async () => {
 test('两边同时改了：重新读一次，不自动重发', async () => {
   const s = setup();
   await toPlay(s);
-  s.dev('stop', { clean: 1 });
+  s.dev('stop', { clean: '1' });
   await s.api.state();
   const posts = () => s.sent.filter((x) => x.method === 'POST').length;
   const before = posts();
@@ -127,4 +127,44 @@ test('晚到的旧状态不盖掉新的', async () => {
 test('没开掷骰：enabled 为 false，原样交出去', async () => {
   const s = setup({ api: { topicId: 0 } });
   assert.deepEqual(await s.api.state(), { v: 1, enabled: false });
+});
+
+test('一步一问：序号自己接着数，丢了回应不多扣', async () => {
+  const s = setup();
+  await toPlay(s);
+  const { hp } = s.api.run().stat;
+  const a = await s.api.check(1, { pair: ['a', '1'] });
+  assert.equal(a.run.judge.result, 'step');
+  s.dev('fail', { code: 'LOST' });
+  const b = await s.api.check(1, { pair: ['b', '3'] });
+  assert.equal(b.ok, true);
+  assert.deepEqual(b.run.judge.bad, ['b', '3']);
+  assert.equal(b.run.stat.hp, hp - 1);
+  assert.deepEqual(s.sent.filter((x) => /check\/run\/check$/.test(x.url)).map((x) => x.data.seq), [0, 1]);
+});
+
+test('幸运换提示：丢了回应只扣一次', async () => {
+  const s = setup();
+  await toPlay(s);
+  s.dev('hint', { stop: 1 });
+  const { luck } = s.api.run().stat;
+  s.dev('fail', { code: 'LOST' });
+  const r = await s.api.hint(1);
+  assert.equal(r.ok, true);
+  assert.equal(r.run.stat.luck, luck - 1);
+  assert.equal(r.run.swaps, 1);
+});
+
+test('道具：用掉、丢掉，丢了回应也认得做成了', async () => {
+  const s = setup();
+  await toPlay(s);
+  s.dev('stop', { clean: '1' });
+  s.dev('stop', { clean: '1' });
+  await s.api.state();
+  const [one, two] = s.api.run().items;
+  s.dev('fail', { code: 'LOST' });
+  const r = await s.api.item('use', one.stop);
+  assert.equal(r.ok, true);
+  assert.ok(!r.run.items.some((i) => i.stop === one.stop));
+  assert.equal((await s.api.item('drop', two.stop)).run.items.length, 0);
 });

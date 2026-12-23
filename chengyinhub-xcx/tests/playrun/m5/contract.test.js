@@ -110,8 +110,17 @@ t('没开掷骰、别的站的结果，都不算', () => {
   assert.strictEqual(C.submit(d, { pairs: [['a', 'x']] }), null);
   assert.strictEqual(C.submit(d, { pairs: [['a', 'x'], ['b', 'y']] }).via, 'kit');
   assert.strictEqual(C.receipt(Object.assign({ attempts: 1 }, k), d).wrong, null);
-  const old = { run: run({ stop: 1, kind: 'match', seq: 4, result: 'wrong', bad: ['a', 'y'], done: { pairs: [] } }), stop: 2 };
-  assert.strictEqual(C.receipt(k, C.question(k, 'paper', old), old).seq, 0);
+  const mine = { stop: 1, kind: 'match', seq: 4, result: 'step', bad: [], done: { pairs: [['a', 'x']] } };
+  const at = (stop) => ({ run: Object.assign(run(), { judge: { stop: 2, kind: 'order', seq: 9 }, judges: { 1: mine } }), stop });
+  assert.strictEqual(C.receipt(k, C.question(k, 'paper', at(3)), at(3)).seq, 0);
+  const back = C.question(k, 'paper', at(1));
+  assert.deepStrictEqual([C.receipt(k, back, at(1)).seq, back.done.pairs], [4, [['a', 'x']]]);
+});
+t('连线右边多出几条，左边全对上就算完', () => {
+  const g = play({ type: 'match', left: rows('ab'), right: rows('xyz') }, [['a', 'x'], ['b', 'y']]);
+  g.go({ pairs: [['a', 'x']] });
+  assert.strictEqual(g.go({ pairs: [['a', 'x'], ['b', 'y']] }).all, true);
+  assert.deepStrictEqual(C.finish(g.data, g.judge).detail, { pairs: [['a', 'x'], ['b', 'y']] });
 });
 t('选择题在掷骰的局里也走现有接口', () => {
   const d = C.question(pick(txt), 'paper', { run: run(), stop: 2 }), s = C.submit(d, { index: 0 }), key = { id: 'b' };
