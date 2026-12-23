@@ -339,7 +339,9 @@ body.tw{background:#101012}
 .fin-b{position:absolute;z-index:9;width:239px;height:54px;border-radius:27px;background:#fff;color:#111;font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .12s}.fin-b.on{opacity:1;pointer-events:auto}.fin-b:active{transform:scale(.97)}.fin-b:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
 /* map */
 /* keep */
-/* seal */
+/* 印章：几张烘好的图叠着，每帧只改 transform 和 opacity */
+.seal-t{position:absolute;left:0;top:0;width:200px;height:200px;margin:-100px 0 0 -100px;pointer-events:none}
+.seal-t canvas{position:absolute;left:0;top:0;will-change:transform}
 /* pass */
 .tl-p{position:absolute;inset:0}.tl-i{position:absolute;will-change:transform,opacity}.tl-i>*{position:absolute;margin:0!important}
 .tl-i>.stamp,.tl-i>.tkt{left:0;top:0;animation:none!important;transform:none}
