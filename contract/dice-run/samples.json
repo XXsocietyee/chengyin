@@ -11,6 +11,10 @@
   "pet": null,
   "phase": "START",
   "canRoll": "",
+  "road": {
+   "now": 1,
+   "over": false
+  },
   "stat": null,
   "caps": {
    "hp": 5,
@@ -77,6 +81,10 @@
   "pet": "peng",
   "phase": "POINTS",
   "canRoll": "",
+  "road": {
+   "now": 1,
+   "over": false
+  },
   "stat": null,
   "caps": {
    "hp": 5,
@@ -160,6 +168,10 @@
   "pet": "peng",
   "phase": "POINTS",
   "canRoll": "",
+  "road": {
+   "now": 1,
+   "over": false
+  },
   "stat": null,
   "caps": {
    "hp": 5,
@@ -243,6 +255,10 @@
   "pet": "peng",
   "phase": "POINTS",
   "canRoll": "",
+  "road": {
+   "now": 1,
+   "over": false
+  },
   "stat": null,
   "caps": {
    "hp": 5,
@@ -326,6 +342,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 2,
+   "over": false
+  },
   "stat": {
    "hp": 4,
    "sta": 9,
@@ -417,6 +437,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 2,
+   "over": false
+  },
   "stat": {
    "hp": 4,
    "sta": 9,
@@ -522,6 +546,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 2,
+   "over": false
+  },
   "stat": {
    "hp": 3,
    "sta": 9,
@@ -637,6 +665,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 3,
+   "over": false
+  },
   "stat": {
    "hp": 4,
    "sta": 10,
@@ -765,6 +797,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 2,
+   "over": false
+  },
   "stat": {
    "hp": 4,
    "sta": 9,
@@ -881,6 +917,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 2,
+   "over": false
+  },
   "stat": {
    "hp": 3,
    "sta": 6,
@@ -972,6 +1012,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 2,
+   "over": false
+  },
   "stat": {
    "hp": 0,
    "sta": 9,
@@ -1072,6 +1116,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 4,
+   "over": false
+  },
   "stat": {
    "hp": 1,
    "sta": 0,
@@ -1179,6 +1227,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "mid",
+  "road": {
+   "now": 4,
+   "over": false
+  },
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -1299,6 +1351,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 4,
+   "over": false
+  },
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -1491,6 +1547,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 4,
+   "over": false
+  },
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -1683,6 +1743,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 4,
+   "over": false
+  },
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -1875,6 +1939,10 @@
   "pet": "peng",
   "phase": "ASK",
   "canRoll": "",
+  "road": {
+   "now": 4,
+   "over": false
+  },
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -2034,6 +2102,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 4,
+   "over": false
+  },
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -2237,6 +2309,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 4,
+   "over": false
+  },
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -2407,6 +2483,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 4,
+   "over": false
+  },
   "stat": {
    "hp": 5,
    "sta": 7,
@@ -2550,6 +2630,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
+  "road": {
+   "now": 4,
+   "over": false
+  },
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -2750,6 +2834,10 @@
   "pet": "peng",
   "phase": "PLAY",
   "canRoll": "end",
+  "road": {
+   "now": 0,
+   "over": true
+  },
   "stat": {
    "hp": 4,
    "sta": 2,
@@ -2984,6 +3072,130 @@
   ],
   "card": null
  },
+ "绕过骰子那一站，直接掷结尾": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 6,
+  "pet": "peng",
+  "phase": "PLAY",
+  "canRoll": "end",
+  "road": {
+   "now": 0,
+   "over": true
+  },
+  "stat": {
+   "hp": 4,
+   "sta": 6,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1,
+   "afterKey": "",
+   "quiet": [],
+   "noBall": []
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": null,
+  "end": null,
+  "deeds": [],
+  "gifts": [],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 8,
+    "text": "走到第 8 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 4,
+    "text": "走到第 4 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 4
+  },
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [
+   {
+    "stop": 8,
+    "text": "把门留着，等她自己来拿",
+    "after": [
+     "你把门虚掩着，灯没有关。"
+    ]
+   }
+  ],
+  "card": null
+ },
  "圆满": {
   "v": 1,
   "enabled": true,
@@ -2992,6 +3204,10 @@
   "pet": "peng",
   "phase": "DONE",
   "canRoll": "",
+  "road": {
+   "now": 0,
+   "over": true
+  },
   "stat": {
    "hp": 4,
    "sta": 2,
@@ -3283,6 +3499,10 @@
   "pet": "peng",
   "phase": "DONE",
   "canRoll": "",
+  "road": {
+   "now": 0,
+   "over": true
+  },
   "stat": {
    "hp": 4,
    "sta": 2,

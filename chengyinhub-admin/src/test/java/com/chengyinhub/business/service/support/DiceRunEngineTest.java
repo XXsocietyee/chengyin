@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.support;
 
+import com.chengyinhub.business.service.support.DiceRunEngine.Road;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -77,7 +78,7 @@ class DiceRunEngineTest {
             Assumptions.assumeFalse(EXTRA_OPS.contains(step.get("op").asText()), "用到引擎外面那一层,归 DiceRunExtras");
         }
         DiceRunRules rules = rules(c.get("config"));
-        int stops = c.get("stops").intValue();
+        Road[] road = {new Road(c.get("stops").intValue(), 1, false)};
         Deque<Integer> dice = new ArrayDeque<>();
         for (JsonNode n : c.get("dice")) dice.add(n.intValue());
         IntSupplier d20 = () -> { assertFalse(dice.isEmpty(), "多掷了一次"); return dice.poll(); };
@@ -89,7 +90,7 @@ class DiceRunEngineTest {
             String code = "";
             boolean changed = false;
             try {
-                changed = step(rules, run, stops, step, d20);
+                changed = step(rules, run, road, step, d20);
             } catch (DiceRunEngine.Refusal e) {
                 code = e.getErrorCode();
                 assertFalse(e.getMessage().isEmpty(), at);
@@ -98,7 +99,7 @@ class DiceRunEngineTest {
             if (step.has("error") || step.path("same").asBoolean()) assertEquals(before, run.toString(), at + ":不该改变任何东西");
             assertEquals(!before.equals(run.toString()), changed, at + ":返回值要如实说有没有改动");
             if (step.has("want")) {
-                ObjectNode view = DiceRunEngine.view(rules, run, stops);
+                ObjectNode view = DiceRunEngine.view(rules, run, road[0]);
                 view.set("good", JSON.valueToTree(DiceRunEngine.good(run)));
                 contains(((ObjectNode) step.get("want")).deepCopy().remove(EXTRA_FIELDS), view, at);
             }
@@ -108,7 +109,7 @@ class DiceRunEngineTest {
         assertTrue(dice.isEmpty(), "还剩骰子没掷,次数不对");
     }
 
-    private static boolean step(DiceRunRules c, ObjectNode run, int stops, JsonNode s, IntSupplier d20) {
+    private static boolean step(DiceRunRules c, ObjectNode run, Road[] road, JsonNode s, IntSupplier d20) {
         // 归属由服务层在进引擎以前查;这里替它拦下,真正的归属测试在 M2-b / M2-v
         if ("other".equals(s.path("by").asText())) throw new DiceRunEngine.Refusal("DR_NOT_YOURS", "找不到这一局");
         String at = s.path("at").asText();
@@ -119,15 +120,30 @@ class DiceRunEngineTest {
             case "start": return DiceRunEngine.start(c, run, s.path("pet").asText(null), d20);
             case "points": return DiceRunEngine.points(c, run, s.get("hp").intValue(), s.get("sta").intValue(), s.get("luck").intValue());
             case "wrong": return DiceRunEngine.wrong(c, run, stop, kind);
-            case "stop": return DiceRunEngine.stop(c, run, stop, kind, s.path("clean").asBoolean(), s.path("skip").asBoolean());
-            case "deed": return DiceRunEngine.deed(c, run, stops, stop, s.path("hint").asBoolean());
-            case "roll": return DiceRunEngine.roll(c, run, stops, at, d20);
+            case "stop":
+                if (!DiceRunEngine.stop(c, run, stop, kind, s.path("clean").asBoolean(), s.path("skip").asBoolean())) return false;
+                road[0] = walk(run, road[0].stops, s);
+                return true;
+            case "deed": return DiceRunEngine.deed(c, run, road[0], stop, s.path("hint").asBoolean());
+            case "roll": return DiceRunEngine.roll(c, run, road[0], at, d20);
             case "reroll": return DiceRunEngine.reroll(c, run, at, d20);
             case "accept": return DiceRunEngine.accept(c, run, at);
             case "heal": return DiceRunEngine.heal(c, run, s.path("what").asText(), seq);
             case "side": return DiceRunEngine.side(c, run, seq, s.path("right").asBoolean(), kind);
             default: throw new AssertionError("考题里有不认识的一步:" + s);
         }
+    }
+
+    /** 代替走站引擎:考题写了 next / over 就照它,没写当直线。 */
+    private static Road walk(ObjectNode run, int stops, JsonNode s) {
+        if (s.has("next") || s.has("over")) return new Road(stops, s.path("next").asInt(), s.path("over").asBoolean());
+        for (int stop = 1; stop <= stops; stop++) if (!done(run, stop)) return new Road(stops, stop, false);
+        return new Road(stops, 0, true);
+    }
+
+    private static boolean done(ObjectNode run, int stop) {
+        for (JsonNode one : run.path("done")) if (one.intValue() == stop) return true;
+        return false;
     }
 
     /** 只比考题写了的字段;数组和 null 要完全一样。 */
@@ -150,14 +166,15 @@ class DiceRunEngineTest {
             Random random = new Random(SEED + game);
             String at = "种子 " + (SEED + game);
             int stops = 2 + random.nextInt(8);
+            Road[] road = {new Road(stops, 1, false)};
             DiceRunRules rules = rules(randomConfig(random, stops));
             ObjectNode run = DiceRunEngine.state(null);
             IntSupplier d20 = () -> 1 + random.nextInt(20);
-            for (int i = random.nextInt(80); i > 0; i--) play(rules, run, stops, randomStep(random, stops), d20, at);
+            for (int i = random.nextInt(80); i > 0; i--) play(rules, run, road, randomStep(random, stops), d20, at);
             int left = 200;
-            while (!"DONE".equals(DiceRunEngine.view(rules, run, stops).get("phase").asText())) {
+            while (!"DONE".equals(DiceRunEngine.view(rules, run, road[0]).get("phase").asText())) {
                 assertTrue(left-- > 0, at + ":走不到结尾 " + run);
-                assertTrue(play(rules, run, stops, nextStep(rules, run, stops, random), d20, at), at + ":该走的一步没走成 " + run);
+                assertTrue(play(rules, run, road, nextStep(rules, run, road[0], random), d20, at), at + ":该走的一步没走成 " + run);
             }
             Boolean good = DiceRunEngine.good(run);
             assertNotNull(good, at);
@@ -168,30 +185,30 @@ class DiceRunEngineTest {
     }
 
     /** 走一步,查范围,再把同一步重发一遍。返回这一步有没有改动。 */
-    private static boolean play(DiceRunRules c, ObjectNode run, int stops, ObjectNode step, IntSupplier d20, String at) {
+    private static boolean play(DiceRunRules c, ObjectNode run, Road[] road, ObjectNode step, IntSupplier d20, String at) {
         String where = at + " " + step;
         String before = run.toString();
         boolean changed;
         try {
-            changed = step(c, run, stops, step, d20);
+            changed = step(c, run, road, step, d20);
         } catch (DiceRunEngine.Refusal e) {
             assertEquals(before, run.toString(), where + ":出错时不该改变任何东西");
             return false;
         }
         assertEquals(!before.equals(run.toString()), changed, where);
-        inRange(c, run, stops, where);
+        inRange(c, run, road[0], where);
         // 答错没有请求号,重放由服务层的动作登记挡,别的都要自己认得
         if (!"wrong".equals(step.get("op").asText())) {
             String after = run.toString();
-            assertFalse(step(c, run, stops, step, NO_DIE), where + ":重发");
+            assertFalse(step(c, run, road, step, NO_DIE), where + ":重发");
             assertEquals(after, run.toString(), where + ":重发不该改变任何东西");
         }
         return changed;
     }
 
-    private static void inRange(DiceRunRules c, ObjectNode run, int stops, String at) {
+    private static void inRange(DiceRunRules c, ObjectNode run, Road road, String at) {
         String before = run.toString();
-        ObjectNode view = DiceRunEngine.view(c, run, stops);
+        ObjectNode view = DiceRunEngine.view(c, run, road);
         assertEquals(before, run.toString(), at + ":看一眼不该改变任何东西");
         JsonNode stat = view.get("stat");
         if (stat.isObject()) {
@@ -206,7 +223,7 @@ class DiceRunEngineTest {
             between(1, 30, die.get("total").intValue(), at);
             assertTrue(!die.get("canReroll").booleanValue() || !die.get("final").booleanValue(), at);
         }
-        assertTrue(view.get("deeds").size() <= stops && view.get("deeds").size() == view.get("gifts").size(), at);
+        assertTrue(view.get("deeds").size() <= road.stops && view.get("deeds").size() == view.get("gifts").size(), at);
     }
 
     private static void between(int min, int max, int value, String at) {
@@ -231,9 +248,9 @@ class DiceRunEngineTest {
         }
     }
 
-    /** 老老实实往下走的一步。 */
-    private static ObjectNode nextStep(DiceRunRules c, ObjectNode run, int stops, Random r) {
-        ObjectNode view = DiceRunEngine.view(c, run, stops);
+    /** 老老实实往下走的一步。有时候这一站就是终点,后面的站不走了。 */
+    private static ObjectNode nextStep(DiceRunRules c, ObjectNode run, Road road, Random r) {
+        ObjectNode view = DiceRunEngine.view(c, run, road);
         ObjectNode s = JSON.createObjectNode();
         switch (view.get("phase").asText()) {
             case "START": return s.put("op", "start");
@@ -245,10 +262,9 @@ class DiceRunEngineTest {
             return s.put("op", "heal").put("what", "all").put("seq", view.get("heals").get("hp").intValue() + view.get("heals").get("sta").intValue());
         }
         if (!view.get("canRoll").asText().isEmpty()) return s.put("op", "roll").put("at", view.get("canRoll").asText());
-        for (int stop = 1; stop <= stops; stop++) {
-            boolean done = false;
-            for (JsonNode one : run.get("done")) done |= one.intValue() == stop;
-            if (!done) return s.put("op", "stop").put("stop", stop).put("kind", kind(r)).put("clean", r.nextBoolean());
+        if (road.now > 0) {
+            s.put("op", "stop").put("stop", road.now).put("kind", kind(r)).put("clean", r.nextBoolean());
+            return r.nextInt(4) == 0 ? s.put("over", true) : s;
         }
         throw new AssertionError("没有下一步可走:" + run);
     }
@@ -284,7 +300,7 @@ class DiceRunEngineTest {
         DiceRunEngine.start(rules, run, "peng", () -> 6);
         DiceRunEngine.points(rules, run, 2, 2, 2);
         DiceRunEngine.stop(rules, run, 1, "story", true, false);
-        DiceRunEngine.roll(rules, run, 3, "mid", () -> 3);
+        DiceRunEngine.roll(rules, run, new Road(3, 2, false), "mid", () -> 3);
         String before = run.toString();
         assertThrows(IllegalStateException.class, () -> DiceRunEngine.reroll(rules, run, "mid", () -> 0));
         assertEquals(before, run.toString());
@@ -294,7 +310,7 @@ class DiceRunEngineTest {
     void viewOfAnUnstartedRunMatchesTheSample() throws Exception {
         JsonNode sample = JSON.readTree(Files.readAllBytes(contract().resolve("samples.json"))).get("还没掷开局");
         ObjectNode run = DiceRunEngine.state(null);
-        ObjectNode view = DiceRunEngine.view(rules(JSON.createObjectNode()), run, 5);
+        ObjectNode view = DiceRunEngine.view(rules(JSON.createObjectNode()), run, new Road(5, 1, false));
         for (Map.Entry<String, JsonNode> field : view.properties()) assertEquals(sample.get(field.getKey()), field.getValue(), field.getKey());
         assertNull(DiceRunEngine.good(run));
         assertTrue(run.isEmpty(), "只读不该把状态写出来");

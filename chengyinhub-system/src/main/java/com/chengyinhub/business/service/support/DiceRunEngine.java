@@ -46,6 +46,23 @@ public final class DiceRunEngine {
         public String getErrorCode() { return errorCode; }
     }
 
+    /**
+     * 走到哪了,由服务层每次从走站引擎的状态现算,不存进来。站号是这一站在全部站里的固定序号。
+     * 走到任何一个终点站就是走完,有分支的路线不会每一站都走过,所以这里不数站数。
+     */
+    public static final class Road {
+        final int stops;
+        final int now;
+        final boolean over;
+
+        /** stops 一共几站;now 现在该去第几站,走完了是 0。 */
+        public Road(int stops, int now, boolean over) {
+            this.stops = stops;
+            this.now = over ? 0 : now;
+            this.over = over;
+        }
+    }
+
     /** 存着的状态,没有就是空的。空的不会自己写回去。 */
     public static ObjectNode state(ObjectNode saved) {
         return saved == null ? NODES.objectNode() : saved;
@@ -83,13 +100,14 @@ public final class DiceRunEngine {
         return true;
     }
 
-    /** at = mid | end;stops 是这一局一共几站。 */
-    public static boolean roll(DiceRunRules c, ObjectNode run, int stops, String at, IntSupplier d20) {
+    /** at = mid | end。 */
+    public static boolean roll(DiceRunRules c, ObjectNode run, Road road, String at, IntSupplier d20) {
         requireAt(at);
         if (run.hasNonNull(at)) return false;
         if (!zero(run).isEmpty()) throw new Refusal("DR_ZERO", "归零了，先撞回来再掷");
-        if (!at.equals(canRoll(c, run, stops))) throw order();
-        ObjectNode die = throwDie(c, run, at, stat(run, "luck"), d20);
+        if (!at.equals(canRoll(c, run, road))) throw order();
+        ObjectNode die = throwDie(c, at, bonus(at, stat(run, "hp"), run.get("deeds"), run.get("start").path("ok").asBoolean(),
+                run.path("side").path("done").asBoolean()), stat(run, "luck"), d20);
         boolean canReroll = !die.get("ok").booleanValue() && stat(run, "luck") > 0;
         die.put("rerolled", false).put("final", false).put("canReroll", canReroll);
         run.set(at, die);
@@ -97,7 +115,7 @@ public final class DiceRunEngine {
         return true;
     }
 
-    /** 幸运一次烧光,再掷一次就定了。 */
+    /** 幸运一次烧光,再掷一次就定了。加成用第一次那份,中间多做的事、掉的心都不算。 */
     public static boolean reroll(DiceRunRules c, ObjectNode run, String at, IntSupplier d20) {
         requireAt(at);
         if (!run.hasNonNull(at)) throw order();
@@ -108,7 +126,7 @@ public final class DiceRunEngine {
                     ? new Refusal("DR_SETTLED", "这一掷已经定了")
                     : new Refusal("DR_NO_LUCK", "没有幸运可以烧了");
         }
-        ObjectNode die = throwDie(c, run, at, 0, d20);
+        ObjectNode die = throwDie(c, at, (ArrayNode) old.get("bonus").deepCopy(), 0, d20);
         die.put("rerolled", true);
         die.putObject("first").put("n", old.get("n").intValue()).put("total", old.get("total").intValue())
                 .put("luck", old.get("luck").intValue());
@@ -146,10 +164,10 @@ public final class DiceRunEngine {
     }
 
     /** 小游戏赢了。hint = 这一站的题还有没看过的提示,由服务器自己查,不能信手机传的。 */
-    public static boolean deed(DiceRunRules c, ObjectNode run, int stops, int stop, boolean hint) {
+    public static boolean deed(DiceRunRules c, ObjectNode run, Road road, int stop, boolean hint) {
         if (!run.hasNonNull("points")) throw order();
-        if (stop < 1 || stop > stops) throw badRequest();
-        if (stop > run.get("done").size() + 1) throw order();
+        if (stop < 1 || stop > road.stops) throw badRequest();
+        if (stop != road.now && !has(run.get("done"), stop)) throw order();
         if (has(run.get("deeds"), stop)) return false;
         ((ArrayNode) run.get("deeds")).add(stop);
         ObjectNode gift = ((ArrayNode) run.get("gifts")).addObject().put("stop", stop);
@@ -195,11 +213,12 @@ public final class DiceRunEngine {
     // ---- 对外的样子 ----
 
     /** 合同第 2 节里纯数字的部分,是一份拷贝。文字、局号、版本号由调用方补。 */
-    public static ObjectNode view(DiceRunRules c, ObjectNode run, int stops) {
+    public static ObjectNode view(DiceRunRules c, ObjectNode run, Road road) {
         String phase = phase(run);
         ObjectNode out = NODES.objectNode();
         out.set("pet", copy(run, "pet"));
-        out.put("phase", phase).put("canRoll", canRoll(c, run, stops));
+        out.put("phase", phase).put("canRoll", canRoll(c, run, road));
+        out.putObject("road").put("now", road.now).put("over", road.over);
         out.set("stat", copy(run, "stat"));
         out.putObject("caps").put("hp", MAX_HP).put("sta", MAX_STA).put("luck", MAX_LUCK);
         ArrayNode zero = out.putArray("zero");
@@ -283,23 +302,20 @@ public final class DiceRunEngine {
     }
 
     /** 现在能掷哪一颗,没有就是空。 */
-    private static String canRoll(DiceRunRules c, ObjectNode run, int stops) {
+    private static String canRoll(DiceRunRules c, ObjectNode run, Road road) {
         if (!"PLAY".equals(phase(run)) || !zero(run).isEmpty()) return "";
-        boolean midOpen = !run.hasNonNull("mid") && hasMid(c, run);
-        if (midOpen && has(run.get("done"), c.afterStop)) return "mid";
-        return !midOpen && run.get("done").size() == stops ? "end" : "";
+        if (!run.hasNonNull("mid") && hasMid(c, run)) return "mid";
+        return road.over ? "end" : "";
     }
 
-    /** 路上那一掷有没有:有支线就有;只有线索、开局又没赢到,也有。 */
+    /** 路上那一掷有没有:骰子那一站走过,而且有支线,或者只有线索、开局又没赢到。那一站被分支绕过去就没有。 */
     private static boolean hasMid(DiceRunRules c, ObjectNode run) {
-        return c.hasSide || c.hasClue && !run.path("start").path("ok").asBoolean();
+        return has(run.get("done"), c.afterStop) && (c.hasSide || c.hasClue && !run.path("start").path("ok").asBoolean());
     }
 
-    private static ObjectNode throwDie(DiceRunRules c, ObjectNode run, String at, int luck, IntSupplier d20) {
+    private static ObjectNode throwDie(DiceRunRules c, String at, ArrayNode bonus, int luck, IntSupplier d20) {
         int n = roll(d20);
         int need = "mid".equals(at) ? c.midNeed : c.endNeed;
-        ArrayNode bonus = bonus(at, stat(run, "hp"), run.get("deeds"), run.get("start").path("ok").asBoolean(),
-                run.path("side").path("done").asBoolean());
         int plus = 0;
         for (JsonNode one : bonus) plus += one.get("n").intValue();
         ObjectNode die = NODES.objectNode().put("kind", at).put("n", n).put("need", need).put("luck", luck);
