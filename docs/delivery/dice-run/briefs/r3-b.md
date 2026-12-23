@@ -31,3 +31,6 @@
 - 能点但没登记按压反馈的：`run-open`、`run-points`。按钮加 `hover-class`，整屏手势层写条件式 `hover-class`。
 - 写死的曲线：`run-open/index.wxss` 第 7 行，换成 `style/tokens.wxss` 里的 `--cy-ease-*` 变量；换完动作要和网页一样，找不到一样的曲线就写清差多少。
 - 自查：`node --test chengyinhub-xcx/tests/unit/reduced-motion-coverage-contract.test.js chengyinhub-xcx/tests/unit/press-feedback-coverage-contract.test.js chengyinhub-xcx/tests/unit/motion-property-ratchet.test.js`。
+
+## 两端说好一起改的（网页的小毛病，不照抄）
+- 纸本主题贴纸翻过来的背面，网页写死 `#a8322a`，绿星、黄闪电翻面也是红的。改成「本色加 34% 黑」（心是这样算出来的话和原来几乎同色），App 已经这样改。

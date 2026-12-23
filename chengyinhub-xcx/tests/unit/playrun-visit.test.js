@@ -79,6 +79,23 @@ test('玩家自己按返回，故事页知道是半路走的', () => {
   assert.deepEqual(log.slice(1), [['stop'], ['back', 'now', true]]);
 });
 
+test('画面还没好就返回：任务要收掉，再开一次还能进', () => {
+  const back = [];
+  const job = () => ({ look: 'paper', pal: 'blue', start: {}, state: { scene: 'duel' }, onPage() {}, onBack: (s, left) => back.push([s.scene, left]) });
+  visit.open(job());
+  let later;
+  const page = { ...def, data: {}, setData(d, f) { later = f; }, selectComponent() { throw new Error('已经走了'); } };
+  page.onLoad();
+  page.onUnload();
+  later();
+  assert.deepEqual(back, [['duel', true]]);
+  assert.equal(visit.now(), null);
+  const n = went.length;
+  visit.open(job());
+  assert.equal(went.length, n + 1);
+  visit.close({ scene: 'duel' }, true);
+});
+
 test('登录这种要用故事页画面的，回去以后才做；别的当场交', () => {
   const { page, log } = enter();
   page.onStagePage({ detail: { type: 'kitaction' } });

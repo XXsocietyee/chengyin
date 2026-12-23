@@ -75,8 +75,24 @@ test('点一下快进：什么都不跳过', () => {
   const a = play(go(CASES['mid-leap'])), s = go(CASES['mid-leap']); s.until('wait'); s.flow.cast(); s.until('sum'); assert.equal(s.flow.tap(), true); s.until('show'); assert.ok(s.t - s.flow.landed < 700); s.flow.tap(); s.until('done'); assert.equal(s.of('ui', 'hit').length, a.of('ui', 'hit').length); assert.equal(s.shown, a.shown);
   const n = go(CASES['mid-win'], { net: () => ({ ms: 2000 }) }); n.until('wait'); n.flow.cast(); assert.equal(n.flow.tap(), false);
 });
-test('示范：1 秒内一次，五秒没动再一次；减弱动态是静止提示', () => {
-  for (const reduced of [false, true]) { const s = go(CASES['mid-win'], { reduced }); s.until('wait'); const t = s.t; s.step(11000); const h = s.of('die', 'nudge'); assert.ok(h[0].t - t <= 1000); assert.equal(h.length, 3); assert.equal(h[1].t - h[0].t, 5000); assert.equal(h[0].a[0], reduced); }
+test('示范：轮到你 1 秒内开始，拎起来停、放回去接着数，扔出去收掉；几秒一次由 core/nudge.js 数', () => {
+  for (const reduced of [false, true]) { const s = go(CASES['mid-win'], { reduced }); s.until('wait'); const t = s.t; s.step(11000); const h = s.of('nudge'); assert.deepEqual(h.map(x => x.what), ['start']); assert.ok(h[0].t - t <= 1000); s.flow.grab(); s.flow.release(); s.flow.cast(); assert.deepEqual(s.of('nudge').map(x => x.what), ['start', 'hold', 'free', 'done']); }
+  const a = go(CASES['mid-again']); a.until('wait'); a.flow.cast(); a.until('ask'); a.step(700); assert.deepEqual(a.of('nudge').pop().a, ['ask']);
+});
+test('拎着没松手就被打断：放回手里，不发请求，还能再扔', () => {
+  const s = go(CASES['mid-win']); s.until('wait'); s.flow.grab(); assert.equal(s.flow.release(), true); assert.equal(s.flow.st, 'wait'); assert.equal(s.flow.held, false); s.step(9000); assert.deepEqual(acts(s), []); assert.equal(s.of('die', 'throw').length, 0); assert.equal(s.of('ui', 'hand').pop().a[0], true); s.flow.grab(); s.flow.cast([0, -1]); s.until('done'); assert.deepEqual(acts(s), ['roll']);
+});
+test('hold：真的时候照常进场，但不轮到你；放开才能拎，才出箭头和示范', () => {
+  for (const kind of ['first-win', 'mid-win', 'end-win']) for (const from of [null, { x: 1, y: 1, w: 30 }]) {
+    const c = CASES[kind], server = createServer(c), s = sim({ kind: c.kind, server, from }); s.server = server; s.flow.hold(true); s.flow.open(server.state()); s.step(5000);
+    assert.equal(s.flow.st, 'in'); assert.ok(s.of('die', 'show').length); assert.equal(s.of('ui', 'hand').length, 0); assert.equal(s.of('nudge').length, 0); assert.equal(s.flow.grab(), false); assert.equal(s.flow.cast(), false);
+    s.flow.hold(false); assert.equal(s.flow.st, 'wait'); s.step(1000); assert.equal(s.of('nudge', 'start').length, 1); s.flow.cast(); s.until('done'); assert.deepEqual(acts(s), [c.kind === 'first' ? 'start' : 'roll']);
+  }
+  const v = createServer(CASES['mid-again']); v.act('roll', { at: 'mid' }); const q = sim({ kind: 'mid', server: v }); q.flow.hold(true); q.flow.open(v.state()); q.step(3000); assert.equal(q.flow.again(), false); assert.equal(q.flow.accept(), false); assert.equal(q.of('nudge').length, 0); q.flow.hold(false); assert.equal(q.of('nudge', 'start').length, 1); q.flow.accept(); q.until('done');
+});
+test('震动名：结尾出场 stomp，烧掉幸运 burn', () => {
+  const s = go(CASES['end-win']); s.until('wait'); s.step(500); assert.deepEqual(s.of('feel').map(x => x.what), ['stomp']);
+  const a = play(go(CASES['mid-again']), true); assert.equal(a.of('feel', 'burn').length, 1); assert.equal(a.of('feel', 'shake').length, 0);
 });
 test('回来接着做：问到一半、掷完没分点、已经定了', () => {
   const v = createServer(CASES['mid-again']); v.act('roll', { at: 'mid' }); const s = sim({ kind: 'mid', server: v }); s.flow.open(v.state()); assert.equal(s.flow.st, 'ask'); assert.equal(s.of('die', 'place')[0].a[0], 14); s.flow.accept(); s.until('done');

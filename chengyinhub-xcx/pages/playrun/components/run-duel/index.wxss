@@ -1,16 +1,17 @@
-/* 较量。尺寸照原型 run.css、duel.css，单位 px：和画布里的坐标是同一套。颜色从底座 skins/ 来，写在根上 */
+/* 较量。尺寸照原型 run.css、duel.css，单位 px：和画布里的坐标是同一套。颜色从底座 skins/ 来，写在根上。
+   这里不铺底色：故事页自己的背景要透出来，地面只在上面加纹理、光和影 */
 /* ds-ok：掷骰画面的字号、颜色照原型原值，和画布里的坐标同一套 px，不走内容页的 token */
-.dz { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 46; overflow: hidden; background: var(--bg); opacity: 1; animation: dz-in .34s linear; }
+.dz { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 46; overflow: hidden; opacity: 1; animation: dz-in .34s linear; }
 .dz.out { opacity: 0; transition: opacity .4s linear; pointer-events: none; }
 @keyframes dz-in { from { opacity: 0; } to { opacity: 1; } }
+.dz__lens { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .dz__ground, .dz__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .dz__cv { z-index: 1; pointer-events: none; }
 
-.dz__bub { position: absolute; left: 0; top: 0; z-index: 3; box-sizing: border-box; padding: 13px 18px; border-radius: 22px; background: #fff; box-shadow: 0 10px 26px rgba(0, 0, 0, .14); opacity: 1; transition: opacity .22s; pointer-events: none; } /* ds-ok */
+.dz__bub { position: absolute; left: 0; top: 0; z-index: 3; box-sizing: border-box; border-radius: 22px; background: #fff; box-shadow: 0 10px 26px rgba(0, 0, 0, .14); opacity: 1; transition: opacity .22s; pointer-events: none; } /* ds-ok */
 .dz__bub.off { opacity: 0; }
-.dz__say { display: block; color: #111; font-size: 16px; line-height: 24px; font-weight: 500; } /* ds-ok */
+.dz__say { display: block; color: #111; white-space: pre; font-weight: 500; } /* ds-ok */
 .dz__tip { position: absolute; bottom: -6px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 0 0 4px 0; } /* ds-ok */
-.dz__bub.low .dz__tip { top: -6px; bottom: auto; border-radius: 4px 0 0 0; }
 
 .dz__arrow { position: absolute; left: 0; top: 0; z-index: 2; width: 62px; height: 62px; pointer-events: none; }
 .dz__up { width: 62px; height: 62px; animation: dz-up 1.5s ease-in-out infinite; }
