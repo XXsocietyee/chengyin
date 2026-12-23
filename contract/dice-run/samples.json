@@ -35,6 +35,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -44,6 +45,17 @@
   "end": null,
   "deeds": [],
   "gifts": [],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 0
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -89,6 +101,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -115,6 +128,17 @@
   "end": null,
   "deeds": [],
   "gifts": [],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 0
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -160,6 +184,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -186,6 +211,17 @@
   "end": null,
   "deeds": [],
   "gifts": [],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 0
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -231,6 +267,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -257,6 +294,17 @@
   "end": null,
   "deeds": [],
   "gifts": [],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 0
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -306,6 +354,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -328,6 +377,489 @@
   "end": null,
   "deeds": [],
   "gifts": [],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 1
+  },
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "连线判对一对": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 3,
+  "pet": "peng",
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 4,
+   "sta": 9,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1,
+   "afterKey": "",
+   "quiet": [],
+   "noBall": []
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": null,
+  "end": null,
+  "deeds": [],
+  "gifts": [],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": {
+   "stop": 2,
+   "kind": "match",
+   "seq": 1,
+   "result": "step",
+   "bad": [],
+   "done": {
+    "pairs": [
+     [
+      "a",
+      "1"
+     ]
+    ]
+   }
+  },
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 1
+  },
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "连线错了一对": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 3,
+  "pet": "peng",
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 3,
+   "sta": 9,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1,
+   "afterKey": "",
+   "quiet": [],
+   "noBall": []
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": null,
+  "end": null,
+  "deeds": [],
+  "gifts": [],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": {
+   "stop": 2,
+   "kind": "match",
+   "seq": 2,
+   "result": "wrong",
+   "bad": [
+    "b",
+    "3"
+   ],
+   "done": {
+    "pairs": [
+     [
+      "a",
+      "1"
+     ]
+    ]
+   }
+  },
+  "words": [],
+  "log": [
+   {
+    "k": "hp",
+    "n": -1,
+    "why": "wrong",
+    "stop": 2,
+    "text": "答错 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 1,
+   "act": 1
+  },
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "背包里有东西": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 4,
+  "pet": "peng",
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 4,
+   "sta": 10,
+   "luck": 3
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1,
+   "afterKey": "",
+   "quiet": [],
+   "noBall": []
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": null,
+  "end": null,
+  "deeds": [],
+  "gifts": [],
+  "items": [
+   {
+    "stop": 2,
+    "id": "charm",
+    "in": "bag",
+    "name": "护身符",
+    "stat": "luck",
+    "d": 1
+   }
+  ],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": 2,
+    "why": "use",
+    "id": "cake",
+    "text": "使用桂花糕 +2"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "clean",
+    "stop": 2,
+    "text": "一次答对 +1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "clean",
+    "stop": 1,
+    "text": "一次答对 +1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   }
+  ],
+  "tally": {
+   "first": 2,
+   "wrong": 0,
+   "act": 2
+  },
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "用幸运换了提示": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 3,
+  "pet": "peng",
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 4,
+   "sta": 9,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1,
+   "afterKey": "",
+   "quiet": [],
+   "noBall": []
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": null,
+  "end": null,
+  "deeds": [],
+  "gifts": [],
+  "items": [
+   {
+    "stop": 1,
+    "id": "cake",
+    "in": "bag",
+    "name": "桂花糕",
+    "stat": "sta",
+    "d": 2
+   }
+  ],
+  "passes": {
+   "2": 1
+  },
+  "swaps": 1,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "luck",
+    "n": -1,
+    "why": "swap",
+    "stop": 2,
+    "text": "换提示 -1"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "clean",
+    "stop": 1,
+    "text": "一次答对 +1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   }
+  ],
+  "tally": {
+   "first": 1,
+   "wrong": 0,
+   "act": 1
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -377,6 +909,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -399,6 +932,25 @@
   "end": null,
   "deeds": [],
   "gifts": [],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 1
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -450,6 +1002,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -472,6 +1025,32 @@
   "end": null,
   "deeds": [],
   "gifts": [],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "hp",
+    "n": -1,
+    "why": "wrong",
+    "stop": 2,
+    "text": "答错 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 1,
+   "act": 1
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -523,6 +1102,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -545,6 +1125,39 @@
   "end": null,
   "deeds": [],
   "gifts": [],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 3,
+    "text": "走到第 3 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 3
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -594,6 +1207,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -624,6 +1238,46 @@
     "n": 1
    }
   ],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 3,
+    "text": "走到第 3 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "pet",
+    "stop": 1,
+    "text": "和阿蓬一起 +1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 3
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -673,6 +1327,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -742,6 +1397,46 @@
     "n": 1
    }
   ],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 3,
+    "text": "走到第 3 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "pet",
+    "stop": 1,
+    "text": "和阿蓬一起 +1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 3
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -824,6 +1519,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -893,6 +1589,46 @@
     "n": 1
    }
   ],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 3,
+    "text": "走到第 3 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "pet",
+    "stop": 1,
+    "text": "和阿蓬一起 +1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 3
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -975,6 +1711,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -1044,6 +1781,46 @@
     "n": 1
    }
   ],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 3,
+    "text": "走到第 3 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "pet",
+    "stop": 1,
+    "text": "和阿蓬一起 +1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 3
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -1126,6 +1903,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -1195,6 +1973,46 @@
     "n": 1
    }
   ],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 3,
+    "text": "走到第 3 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "pet",
+    "stop": 1,
+    "text": "和阿蓬一起 +1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 3
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -1244,6 +2062,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -1318,6 +2137,52 @@
     "n": 1
    }
   ],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "luck",
+    "n": -2,
+    "why": "reroll",
+    "text": "重掷 -2"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 3,
+    "text": "走到第 3 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "pet",
+    "stop": 1,
+    "text": "和阿蓬一起 +1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 3
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -1400,6 +2265,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -1474,6 +2340,52 @@
     "n": 1
    }
   ],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "luck",
+    "n": -2,
+    "why": "reroll",
+    "text": "重掷 -2"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 3,
+    "text": "走到第 3 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "pet",
+    "stop": 1,
+    "text": "和阿蓬一起 +1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 3
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -1523,6 +2435,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -1583,6 +2496,39 @@
   "end": null,
   "deeds": [],
   "gifts": [],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 3,
+    "text": "走到第 3 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 3
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -1632,6 +2578,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -1701,6 +2648,46 @@
     "n": 1
    }
   ],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 3,
+    "text": "走到第 3 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "pet",
+    "stop": 1,
+    "text": "和阿蓬一起 +1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 3
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -1747,7 +2734,10 @@
   "echo": [
    {
     "stop": 0,
-    "text": "在墨点旁边写上「阿蓬」"
+    "text": "在墨点旁边写上「阿蓬」",
+    "after": [
+     "它把纸条看了三遍，然后坐得端端正正。"
+    ]
    }
   ],
   "card": null
@@ -1788,6 +2778,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -1857,6 +2848,81 @@
     "n": 1
    }
   ],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 8,
+    "text": "走到第 8 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 7,
+    "text": "走到第 7 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 6,
+    "text": "走到第 6 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 5,
+    "text": "走到第 5 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 4,
+    "text": "走到第 4 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 3,
+    "text": "走到第 3 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "pet",
+    "stop": 1,
+    "text": "和阿蓬一起 +1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 8
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -1903,11 +2969,17 @@
   "echo": [
    {
     "stop": 0,
-    "text": "在墨点旁边写上「阿蓬」"
+    "text": "在墨点旁边写上「阿蓬」",
+    "after": [
+     "它把纸条看了三遍，然后坐得端端正正。"
+    ]
    },
    {
     "stop": 8,
-    "text": "把门留着，等她自己来拿"
+    "text": "把门留着，等她自己来拿",
+    "after": [
+     "你把门虚掩着，灯没有关。"
+    ]
    }
   ],
   "card": null
@@ -1948,6 +3020,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -2056,6 +3129,81 @@
     "n": 1
    }
   ],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 8,
+    "text": "走到第 8 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 7,
+    "text": "走到第 7 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 6,
+    "text": "走到第 6 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 5,
+    "text": "走到第 5 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 4,
+    "text": "走到第 4 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 3,
+    "text": "走到第 3 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "pet",
+    "stop": 1,
+    "text": "和阿蓬一起 +1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 8
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -2109,11 +3257,17 @@
   "echo": [
    {
     "stop": 0,
-    "text": "在墨点旁边写上「阿蓬」"
+    "text": "在墨点旁边写上「阿蓬」",
+    "after": [
+     "它把纸条看了三遍，然后坐得端端正正。"
+    ]
    },
    {
     "stop": 8,
-    "text": "把门留着，等她自己来拿"
+    "text": "把门留着，等她自己来拿",
+    "after": [
+     "你把门虚掩着，灯没有关。"
+    ]
    }
   ],
   "card": {
@@ -2157,6 +3311,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterKey": "",
    "quiet": [],
    "noBall": []
   },
@@ -2265,6 +3420,81 @@
     "n": 1
    }
   ],
+  "items": [],
+  "passes": {},
+  "swaps": 0,
+  "judge": null,
+  "words": [],
+  "log": [
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 8,
+    "text": "走到第 8 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 7,
+    "text": "走到第 7 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 6,
+    "text": "走到第 6 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 5,
+    "text": "走到第 5 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 4,
+    "text": "走到第 4 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 3,
+    "text": "走到第 3 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 2,
+    "text": "走到第 2 站 -1"
+   },
+   {
+    "k": "sta",
+    "n": -1,
+    "why": "stop",
+    "stop": 1,
+    "text": "走到第 1 站 -1"
+   },
+   {
+    "k": "luck",
+    "n": 1,
+    "why": "pet",
+    "stop": 1,
+    "text": "和阿蓬一起 +1"
+   }
+  ],
+  "tally": {
+   "first": 0,
+   "wrong": 0,
+   "act": 8
+  },
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -2320,11 +3550,17 @@
   "echo": [
    {
     "stop": 0,
-    "text": "在墨点旁边写上「阿蓬」"
+    "text": "在墨点旁边写上「阿蓬」",
+    "after": [
+     "它把纸条看了三遍，然后坐得端端正正。"
+    ]
    },
    {
     "stop": 8,
-    "text": "把门留着，等她自己来拿"
+    "text": "把门留着，等她自己来拿",
+    "after": [
+     "你把门虚掩着，灯没有关。"
+    ]
    }
   ],
   "card": {
