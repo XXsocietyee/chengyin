@@ -51,7 +51,7 @@ const methods = () => ({
   _quizBoot(nodes) { if (!this.data.isMock && hasQuiz(nodes)) this._quizFetch() },
   _quizFetch() {
     if (this._quizC || this._quizP) return
-    const fail = () => { this._quizP = null }
+    const fail = () => { this._quizP = null; if (this._quizHeld && !this._playDisposed) { this._quizOld = this._quizHeld; this._quizAgain() } }   // 正等着它的那一站马上用现有面板
     try {
       this._quizP = require.async('../../playrun/components/q-shell/contract.js').then((c) => { this._quizC = c; this._quizP = null; this._quizAgain() }, fail)
       require.async('../../playrun/core/haptic.js').then((h) => { this._quizFeel = h }, () => {})
@@ -72,7 +72,7 @@ const methods = () => ({
     if (q && q.key === key && this.data.playKit.quiz === 'on') {
       if (q.done) return on
       const same = kit.type === q.type, shown = same ? kit : finished((this._advancedGameComponent() || { data: {} }).data.state, q) || Object.assign({}, q.kit, { passed: true, solved: true, ended: true })
-      q.more = !same
+      q.more = !same && !state.readyForBase   // 全做完时服务端给的又是第一道，不算还有
       this._quizSync({ kit: shown })
       return on
     }
@@ -195,7 +195,7 @@ const methods = () => ({
     if (bad) this._quizBad = this._quizRun()
     this._quizDrop()
     if (!now.quiz || !raw) return
-    this._quizOld = now.kit ? this._quizKey(now.kit) : ''
+    this._quizOld = now.kit && !(now.kit.terminal || now.kit.finished && !passed(now.kit)) ? this._quizKey(now.kit) : ''   // 终局的不记：重试是同一个局号，重开还走新题面
     this.setData({ playKit: Object.assign({}, raw, { kit: now.kit, readyForBase: now.readyForBase, quiz: '' }) })
   },
   /** closePlayKit 的前置：收掉新题面。过了的留着不出旧面板，页面马上接着走 */

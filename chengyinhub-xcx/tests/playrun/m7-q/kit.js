@@ -8,15 +8,19 @@ const L = (ids) => ids.map((id) => ({ id, label: '第' + id + '条' }))
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 // 每种题：配置段、题面（下发的样子）、判、错的和对的作答（题组件交的样子）
-const ORDER = ['a', 'b', 'c'], PAIRS = [['l1', 'r1'], ['l2', 'r2']], PLACE = { i1: 'b1', i2: 'b2', i3: 'b1' }
+// 连线、分类、排序、选字的 id 和答案用 contract/dice-run/mock-server.js 那一份，掷骰的局里逐项判的就是它
+const ORDER = ['a', 'b', 'c', 'd'], PAIRS = [['a', '1'], ['b', '2'], ['c', '3'], ['d', '4']], PLACE = { a: 'x', b: 'y', c: 'z', d: 'x', e: 'y' }, TEXT = ['等', '她', '来']
+const MIX = ['d', 'b', 'a', 'c'], picks = (t) => ({ picks: Object.fromEntries(t.map((c, i) => [i, c])) })
 const opt = (img) => ['a', 'b', 'c'].map((id) => Object.assign({ id, label: '选项' + id }, img ? { img: 'https://x.test/' + id + '.jpg', imageUrl: 'https://x.test/' + id + '.jpg', alt: '图' + id } : {}))
 const KINDS = {
   choice: { seg: 'qa', face: () => ({ mode: 'PICK', title: '船票压在哪？', options: opt() }), ok: (p) => p.optionId === 'b', wrong: { index: 0 }, right: { index: 1 } },
   image: { seg: 'qa', face: () => ({ mode: 'PICK', title: '哪一张是码头？', options: opt(1) }), ok: (p) => p.optionId === 'b', wrong: { index: 0 }, right: { index: 1 } },
-  spell: { seg: 'hangman', face: () => ({ title: '写下那个词', inputMode: 'pool', length: 2, blankCount: 2, slots: [{ i: 0, kind: 'BLANK' }, { i: 1, kind: 'BLANK' }], pool: ['船', '票', '灯', '海'] }), ok: (p) => same(p.slots, { 0: '船', 1: '票' }), wrong: { picks: { 0: '灯', 1: '海' } }, right: { picks: { 0: '船', 1: '票' } } },
-  order: { seg: 'sort', face: () => ({ prompt: '排一排', items: L(['c', 'a', 'b']) }), ok: (p) => same(p.order, ORDER), wrong: { order: ['c', 'a', 'b'] }, right: { order: ORDER } },
-  match: { seg: 'match', face: () => ({ prompt: '连一连', left: L(['l1', 'l2']), right: L(['r2', 'r1']) }), ok: (p) => same(p.pairs, PAIRS), wrong: { pairs: [['l1', 'r2'], ['l2', 'r1']] }, right: { pairs: PAIRS } },
-  sorting: { seg: 'classify', face: () => ({ prompt: '分一分', bins: L(['b1', 'b2']), items: L(['i1', 'i2', 'i3']) }), ok: (p) => same(p.placement, PLACE), wrong: { placement: { i1: 'b2', i2: 'b2', i3: 'b1' } }, right: { placement: PLACE } },
+  spell: { seg: 'hangman', face: () => ({ title: '写下那个词', inputMode: 'pool', length: 3, blankCount: 3, slots: TEXT.map((_, i) => ({ i, kind: 'BLANK' })), pool: ['等', '她', '来', '灯', '海'] }), ok: (p) => same(p.slots, { 0: '等', 1: '她', 2: '来' }), wrong: picks(['灯', '海', '来']), right: picks(TEXT) },
+  order: { seg: 'sort', face: () => ({ prompt: '排一排', items: L(MIX) }), ok: (p) => same(p.order, ORDER), wrong: { order: MIX }, right: { order: ORDER } },
+  match: { seg: 'match', face: () => ({ prompt: '连一连', left: L(ORDER), right: L(['3', '1', '4', '2']) }), ok: (p) => same(p.pairs, PAIRS), wrong: { pairs: [['a', '2'], ['b', '1'], ['c', '3'], ['d', '4']] }, right: { pairs: PAIRS },
+    steps: { wrong: [{ pairs: [['a', '2']] }], right: PAIRS.map((p) => ({ pairs: [p] })) } },
+  sorting: { seg: 'classify', face: () => ({ prompt: '分一分', bins: L(['x', 'y', 'z']), items: L(['a', 'b', 'c', 'd', 'e']) }), ok: (p) => same(p.placement, PLACE), wrong: { placement: Object.assign({}, PLACE, { a: 'y' }) }, right: { placement: PLACE },
+    steps: { wrong: [{ bin: 'x', rows: ['a', 'b', 'c', 'd', 'e'], in: ['a', 'b'] }], right: [{ bin: 'x', rows: ['a', 'b', 'c', 'd', 'e'], in: ['a', 'd'] }, { bin: 'y', rows: ['b', 'c', 'e'], in: ['b', 'e'] }] } },
   // 剧情没有对错：第一步往下走，第二步选完就到头
   story: { seg: 'branch', face: () => ({ currentStep: { id: 's1', title: '灯灭了', body: '你听见脚步声。', options: [{ id: 'x', label: '躲起来' }, { id: 'y', label: '应一声' }] } }), wrong: { index: 0 }, right: { index: 1 } },
 }
@@ -52,9 +56,9 @@ function server(o) {
       st.currentStep = last ? { id: 's3', title: '走出门', body: '天亮了。', terminal: true, options: [] } : { id: 's2', title: '门开了', body: '外面没有人。', options: [{ id: 'm', label: '出去' }, { id: 'n', label: '等天亮' }] }
       if (last) g.done[k] = true
     } else {
-      st.attempts += 1; const ok = K.ok(p); st.lastCorrect = ok; st.passed = ok; st.lastOptionId = p.optionId
+      st.attempts += 1; const ok = K.ok(p); st.lastCorrect = ok; st.passed = st.finished = ok; st.lastOptionId = p.optionId
       if (ok) g.done[k] = true
-      if (k === 'spell' && ok) { st.solved = true; st.display = '船票'; st.slots = [{ i: 0, kind: 'FILLED', ch: '船' }, { i: 1, kind: 'FILLED', ch: '票' }] }
+      if (k === 'spell' && ok) { st.solved = true; st.display = TEXT.join(''); st.slots = TEXT.map((ch, i) => ({ i, kind: 'FILLED', ch })) }
       const say = o.mute ? '' : ok ? '就是这张船票。' : '再想想。'
       if (k === 'spell' && ok) st.feedback = say; else st.lastFeedback = say
       if (o.r5) g.outcome = { outcome: ok ? 'PASS' : 'FAIL', reply: ok ? '她把船票收好了。' : '不是这一张。', images: ok ? ['https://x.test/p1.jpg', 'https://x.test/p2.jpg', 'https://x.test/p3.jpg', 'https://x.test/p4.jpg'] : [] }
@@ -109,9 +113,9 @@ function game(page, app) {
 }
 
 async function open(o) {
-  o = Object.assign({ dice: false, topic: o.dice ? 1 : 9, kinds: ['choice'] }, o)
+  o = Object.assign({ dice: false, topic: o && o.dice ? 1 : 9, kinds: ['choice'] }, o)
   const s = server(o), body = (d) => {
-    if (o.body) o.body(d)
+    if (!o.dice) d.routeState.sessionId = '71'; if (o.body) o.body(d)
     d.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node') b.locationRequired = false }))
     d.nodes.forEach((n, i) => { const c = {}; [].concat(o.kinds[i % o.kinds.length]).forEach((k) => { c[KINDS[k] ? KINDS[k].seg : k] = { enabled: true } }); n.advancedConfigJson = JSON.stringify(c) })
   }
@@ -131,8 +135,8 @@ async function open(o) {
   const set = page.setData; let deep = 0, again = false
   page.setData = (p, cb) => { if (p.r5Verdict && p.r5Verdict.show) w.verdicts.push(p.r5Verdict); set(p, cb); again = true; if (deep) return; deep = 1; let n = 0; while (again && n++ < 50) { again = false; w.game.sync(); draw() } deep = 0 }
   // 到站：服务器收下，回执照现有的样子交给页面
-  page.arrive = (nodeId) => { const n = Number(nodeId) - 9000; w.arrived = (w.arrived || []).concat(n); if (o.dice) w.call('GET', '/dev/stop', { topicId: o.topic, stop: n, kind: 'choice' }); w.done.add(n)
-    const st = (i) => (w.done.has(i) ? 'COMPLETED' : 'PLAYABLE'), next = [1, 2, 3, 4, 5, 6, 7, 8].find((i) => !w.done.has(i)); setImmediate(() => page.onComplete(nodeId, { nodeId, done: w.done.size, firstTime: true, completionMode: 'SOLVED', routeState: { routeMode: 'LINEAR', status: next ? 'ACTIVE' : 'COMPLETED', sessionId: 's1', version: w.done.size + 1, currentNodeId: next ? 9000 + next : null, recommendedNodeId: next ? 9000 + next : null, nodeStates: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((i) => [9000 + i, st(i)])), thoughts: [], opening: null } })) }
+  page.arrive = (nodeId) => { const n = Number(nodeId) - 9000; w.arrived = (w.arrived || []).concat(n); if (o.dice) w.call('GET', '/dev/stop', { topicId: o.topic, stop: n, kind: [].concat(o.kinds[(n - 1) % o.kinds.length])[0] }); w.done.add(n)
+    const st = (i) => (w.done.has(i) ? 'COMPLETED' : 'PLAYABLE'), next = [1, 2, 3, 4, 5, 6, 7, 8].find((i) => !w.done.has(i)); setImmediate(() => page.onComplete(nodeId, { nodeId, done: w.done.size, firstTime: true, completionMode: 'SOLVED', routeState: { routeMode: 'LINEAR', status: next ? 'ACTIVE' : 'COMPLETED', sessionId: page._routeState.sessionId, version: w.done.size + 1, currentNodeId: next ? 9000 + next : null, recommendedNodeId: next ? 9000 + next : null, nodeStates: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((i) => [9000 + i, st(i)])), thoughts: [], opening: null } })) }
   Object.defineProperties(w, Object.getOwnPropertyDescriptors({
     /** 正开着的那个外壳：页面根上的，或者总控里的 */
     get shell() { return shell.c && shell.c.live && shell.c.data.on ? shell.c : w.stage.c && w.stage.c.kids['q-shell'] || null }, get root() { return shell.c },
@@ -142,6 +146,17 @@ async function open(o) {
     at: (n) => w.until(() => w.paras().some((p) => p.kind === 'game' && String(p.nodeId) === String(9000 + n)), '故事铺到第 ' + n + ' 站', 6000),
     async start(n) { await w.at(n); w.read(n); await sleep(60); page.onStoryTap({}); await w.until(() => w.ph === 'play', '题打开', 6000) },
     answer(a) { w.shell.onAnswer({ detail: { answer: a } }) },
+    /** 掷骰的局里走到故事能读：开局、分点 */
+    async opening() {
+      await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '开局掷出'); if (!w.run.start.final) await w.tap('run-duel', 1)
+      await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事')
+    },
+    /** 交这几份，每份等判完。做错的等回到能动，做对的等演完 */
+    async give(kind, ok) {
+      const K = KINDS[kind], list = w.step && K.steps ? K.steps[ok ? 'right' : 'wrong'] : [K[ok ? 'right' : 'wrong']]
+      for (const a of list) { const q = w.shell._m.view().receipt.seq, id = (w.shell._m.view().data || {}).stepId; w.answer(a); await w.until(() => { const v = w.shell._m.view(); return v.receipt.seq > q && v.ph !== 'judging' && v.ph !== 'wrong' || v.ph === 'read' || v.ph === 'right' || v.data && v.data.stepId !== id }, kind + (ok ? ' 判对' : ' 判错'), 8000) }
+    },
+    get step() { return !!(w.shell && w.shell._m.view().data || {}).step },
     async go() { await w.until(() => w.shell && w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000); w.shell.onNext() },
     paras: () => page.data.chapterParas || [],
   }))
