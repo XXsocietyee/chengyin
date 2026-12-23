@@ -58,7 +58,9 @@ function Dot(o) {
   function lay(say, dot) {
     const h = g.hy1 - g.top;
     if (!say) {
-      const r = { say: '', q: big(S, g.q, h, 84, 13), over: 0 };
+      // 圆转起来最高会到哪，标题尽量让开；字太长才用满
+      const safe = big(S, g.q, Math.min(h, g.C - g.RH - g.r * 1.1 - 4 - g.top), 84, 13);
+      const r = { say: '', q: safe.z >= 24 ? safe : big(S, g.q, h, 84, 13), over: 0 };
       const l = r.q.L[r.q.L.length - 1];
       r.over = r.q.h - h;
       if (dot) r.dot = [LX + l[1] + r.q.z * 0.5, g.top + r.q.h - r.q.lh / 2 + r.q.z * 0.3, 0];

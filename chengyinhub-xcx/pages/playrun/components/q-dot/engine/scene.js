@@ -49,9 +49,9 @@ function Scene(o) {
       return true;
     }
     draw(g, st.ctx);
-    if (g.ph === 'play') {
+    if (g.ph === 'play') keys();
+    if (g.ph === 'play' && !S.glow) {            // 灯管的字带光，普通文字做不出来，留在画布上
       still = true;
-      keys();
       // 普通文字先摆好，再把画布上的字擦掉，中间不闪空
       o.on('words', words(g).map(line), () => { if (still && !dead) draw(g, st.ctx, false); });
     }

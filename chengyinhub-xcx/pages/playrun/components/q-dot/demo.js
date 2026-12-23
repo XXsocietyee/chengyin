@@ -4,7 +4,7 @@ const C = require('../q-shell/contract.js');
 const { kit: judge } = require('../../../../tests/playrun/m5/fake-judge.js');
 
 const KEY = { id: 'a' };
-const kitOf = (x) => Object.assign({ type: 'qa', mode: 'pick', prompt: '哪一样，只有她认得？', attempts: 0, options: [{ id: 'b', t: '{pet}的尾巴' }, { id: 'c', t: '窗边的灯' }, { id: 'a', t: '带子里的那句话' }, { id: 'd', t: '登记簿' }] }, x);
+const kitOf = (x) => Object.assign({ type: 'qa', mode: 'pick', prompt: '哪一样，只有她认得？', attempts: 0, options: [{ id: 'a', t: '带子里的那句话' }, { id: 'b', t: '{pet}的尾巴' }, { id: 'c', t: '窗边的灯' }, { id: 'd', t: '登记簿' }] }, x);
 const LONG = {
   prompt: '登记簿最后一页夹着半张船票、一枚纽扣和一张没有寄出的明信片。上一任看店的人在旁边写了一句话：「她每次来都只看，不说自己丢了什么，走的时候却总要回头看一眼窗台上的录音机。」这几样东西里，哪一样能证明她就是来找那盘带子的人，而不是路过躲雨的客人？',
   options: [{ id: 'b', t: '半张船票，日期是十一年前的今天，座位号正好靠着窗，背面还有水印' }, { id: 'c', t: '那枚掉了漆的纽扣（和她大衣上缺的那一颗颜色一样，线头还在上面）' }, { id: 'a', t: '明信片上的字，和录音机底下压着的那张纸条，是同一个人写的，一笔不差' }, { id: 'd', t: '登记簿' }],
@@ -49,7 +49,7 @@ function play(steps, opt) {
       const todo = [];
       s.drag = (id, part) => {
         const q = g.o.find((x) => x.id === id);
-        const n = g.need(q);
+        const n = Math.atan2(Math.sin(g.need(q) - g.rot.x), Math.cos(g.need(q) - g.rot.x));
         const a0 = q.a0 + g.rot.x;
         const t0 = env.clock.now();
         const len = 260 + Math.abs(n) * 260;
