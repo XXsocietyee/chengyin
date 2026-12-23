@@ -696,6 +696,7 @@ test('外观、配色、宠物照传进来的;大写也认', async () => {
   await h.rest();
   assert.deepEqual([h.vm.data.lk, h.vm.data.pl], ['cyber', 'red']);
   assert.ok(h.vm.data.paint.includes(require(path.join(PLAY, 'skins/index.js')).skin('cyber', 'red').bg));
+  assert.ok(h.vm.data.paint.includes('--lk-ink:' + require(path.join(PLAY, 'skins/index.js')).skin('cyber', 'red').ink), '支线的字色跟着配色,不是写死的浅色');
   h.stage().go({ type: 'act', name: 'start', payload: {} });
   await h.rest();
   assert.equal(h.vm._g.pet, 'gudu');

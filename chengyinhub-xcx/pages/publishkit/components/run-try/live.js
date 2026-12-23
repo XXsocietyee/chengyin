@@ -52,7 +52,9 @@ module.exports = Behavior({
         if (!mine()) return;
         here = true;
         const s = kit.skins.skin(this.data.lk, this.data.pl);
-        this.setData({ probe: true, paint: kit.skins.skinVars(this.data.lk, this.data.pl) + ';background:' + s.bg + ';color:' + s.ink }, () => this._probe().then(ok => {
+        // story-side 的字色从故事页的 --lk-* 拿,这里没有故事页,自己给
+        const lk = ';--lk-ink:' + s.ink + ';--lk-ink-rgb:' + kit.skins.rgb(s.ink).join() + ';--lk-a:' + s.acc + ';--lk-a-rgb:' + kit.skins.rgb(s.acc).join();
+        this.setData({ probe: true, paint: kit.skins.skinVars(this.data.lk, this.data.pl) + lk + ';background:' + s.bg + ';color:' + s.ink }, () => this._probe().then(ok => {
           if (!mine()) return;
           if (!ok) { this._fall(); return; }
           this.setData({ probe: false }, () => { if (mine()) this._mount(); });

@@ -54,7 +54,8 @@ const CAST = { drag: [195, 560, 195, 330], ms: 160 }, OK = { call: ['onDice', { 
 const live = (value, step, proto, steps) => Object.assign(scene(value), { proto, steps: [OK, go(step)].concat(steps, { shot: '1' }) });
 Object.assign(scenes, {
   '真-开局': live(story, 'start', { go: ['start', '18'], wait: 3000 }, [{ wait: 3000 }]),
-  '真-分点': live(story, 'start', { go: ['start', '18'], cast: true, wait: 9000 }, [{ wait: 3000 }, CAST, { wait: 9000 }]),
+  '真-线索': live(story, 'start', { go: ['start', '18'], cast: true, wait: 9000 }, [{ wait: 3000 }, CAST, { wait: 9000 }]),
+  '真-分点': live(story, 'start', { go: ['start', '18'], cast: true, steps: [{ wait: 14000 }, { tap: [195, 780] }], wait: 5000 }, [{ wait: 3000 }, CAST, { wait: 9000 }, { tap: [195, 746] }, { wait: 4000 }]),
   '真-路上': live(story, 'mid', { go: ['mid', '18'], wait: 2500 }, [{ wait: 2500 }]),
   '真-较量': live(story, 'mid', { go: ['mid', '18'], wait: 3000 }, [{ wait: 2000 }, { tap: '.sd__hit' }, { wait: 3000 }]),
   '真-支线': live(story, 'side', { go: ['side'], wait: 3000 }, [{ wait: 2500 }]),
