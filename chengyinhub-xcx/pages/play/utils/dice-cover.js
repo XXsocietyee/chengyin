@@ -44,6 +44,12 @@ const methods = (send) => ({
     }).catch(() => {})   // 读不到就不出这一行，「出发」照样能进
     return true
   },
+  /** 站都走完、结尾还没掷：最后那一站在哪一章，服务器说了算；还没读到这一局，就看最后做完的那一站 */
+  _diceLastChapter(nodes) {
+    const at = this._dice && this._dice.resumeAt(), done = nodes.filter((n) => n.done).pop()
+    const id = (at && at.chapterId) || (done && done.chapterId), card = id != null && (this.data.chapterCards || []).find((c) => String(c.id) === String(id))
+    return card ? this._chapterFromCard(card) : null
+  },
   onDiceBack() {
     const si = this.data.storyIntro
     if (!si.show || si.out || !this.data.dice.back) return

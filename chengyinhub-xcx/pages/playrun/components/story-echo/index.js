@@ -31,7 +31,7 @@ Component({
       this._sig = sig;
       const turn = this._turn = (this._turn || 0) + 1;
       this._free();
-      const rows = m.said.map((s) => ({ text: s.text, after: s.after, h: Math.round(Math.max(1, s.lines.length) * s.fs * 1.42), img: '', w: 0, ih: 0 }));
+      const rows = m.said.map((s, k) => ({ k, text: s.text, after: s.after, h: Math.round(Math.max(1, s.lines.length) * s.fs * 1.42), img: '', w: 0, ih: 0 }));
       this.setData({ m, lk, pl: pal, rows, dot: '', busy: false }, () => {
         this._mark(m, { look: lk, pal }, turn);
         if (!m.said.length) { this._done(m); return; }
@@ -93,7 +93,7 @@ Component({
     },
     _draw(i, s, o) {
       let l = null;
-      return this._shot((g) => { l = ink.layout(ink.measurer(g, o.font, o.look), s, { fs: s.fs, width: o.width }); return model.sizeOf(l, this._dpr()); }, (g, k) => {
+      return this._shot((g) => { l = ink.layout(ink.measurer(g, o.font, o.look), s, { fs: s.fs, width: o.width, slack: o.width * 0.06 }); return model.sizeOf(l, this._dpr()); }, (g, k) => {
         g.setTransform(k, 0, 0, k, ink.PAD * k, ink.PAD * k);
         const off = typeof wx.createOffscreenCanvas === 'function' ? (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }) : null;
         ink.paint(g, l, { look: o.look, pal: o.pal, font: o.font, p: 1, own: true, off, scale: k });

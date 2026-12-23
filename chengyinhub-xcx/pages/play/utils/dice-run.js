@@ -6,6 +6,7 @@ const { skyOn } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
 const finishShown = require('./finish-shown.js')
 const cover = require('./dice-cover.js')
+const cyModal = require('../../../utils/modal.js')
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
 const WAIT = 4000   // 这么久还没读到，先让玩家读正文
@@ -19,7 +20,8 @@ const palOf = (cls) => { const p = (/\blook-palette--([a-z]+)\b/.exec(cls || '')
 /** 现有接口改过这一局（到站、答题、提示）：重读一次。没开掷骰时什么都不做 */
 function ping() { if (live) live._diceStopped() }
 
-const methods = (req, tools) => ({
+function methods(req, tools) {
+  const m = {
   /** /nodes 回来了。第一次：记下开关、去取分包；以后每次：走过站了，重读 */
   _diceBoot(d) {
     const on = !!(d.diceRun && d.diceRun.enabled) && !this.data.isPreview && !this.data.isMock
@@ -60,6 +62,7 @@ const methods = (req, tools) => ({
       paras: () => this.data.chapterParas || [],
       prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
       chapterId: () => (this.data.chapter || {}).id,
+      who: () => { const user = this._boundPlayOwner(); return user && user === this._playMember() ? { user, topic: this.data.topicId } : null },
       tale: () => this._diceTale(),
       finish: () => this._diceFinish(),
       tilt: () => this._tiltStart(),
@@ -98,17 +101,23 @@ const methods = (req, tools) => ({
     this._diceT = setTimeout(() => { if (this._diceStage) this._diceStage.tell('stopped') }, 120)
   },
   /** 通关先等结尾那一掷和纪念卡 */
-  _diceHoldFinish() { return this.data.dice.on && !this._diceEnded && (!this._dice || this._dice.holds()) },
+  _diceHoldFinish() { return !!this.data.dice && this.data.dice.on && !this._diceEnded && (!this._dice || this._dice.holds()) },
   _diceTail() { return this.data.dice.on && !!this._dice && (this.data.chapter || {}).ending && this._dice.tail() },
   /** 原来的结局章照讲；没有就直接到最后一屏 */
   _diceTale() {
     const end = () => { if (this._diceStage) this._diceStage.tell('ending-bottom') }
+    // 没拿到不能当成没有：作者写的结局只在这里讲一次
+    const lost = () => {
+      if (this._playDisposed || !this.data.dice.on) return
+      cyModal.show({ title: '没连上', content: '结局还没拿到', confirmText: '再试一次', cancelText: '先跳过', success: (r) => { if (this._playDisposed || !this.data.dice.on) return; if (r.confirm) this._diceTale(); else end() } })
+    }
     req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true).then((r) => {
-      const d = Number(r.code) === 200 && r.data, ch = d && (d.chapter || (d.story && d.story.chapter))
       if (!this.data.dice.on) return
+      if (Number(r.code) !== 200) { lost(); return }
+      const d = r.data, ch = d && (d.chapter || (d.story && d.story.chapter))
       if (!ch || !Array.isArray(ch.blocks) || !ch.blocks.length) { end(); return }
       this._playEndingChapter(Object.assign({}, ch, { chapterId: ch.id }), end)
-    }, end)
+    }, lost)
   },
   _diceFinish() {
     this._diceEnded = true
@@ -130,7 +139,9 @@ const methods = (req, tools) => ({
     if (held) { this._diceFresh = true; this.openChapterFull() }
   },
   _diceFree() {
-    clearTimeout(this._diceT); clearTimeout(this._diceLate)
+    if (this._diceT) clearTimeout(this._diceT)
+    if (this._diceLate) clearTimeout(this._diceLate)
+    this._diceT = this._diceLate = null
     if (this._diceStage) this._diceStage.stop()
     this._diceStage = this._dice = this._diceP = null; this._diceWant = this._diceEarly = false
     if (live === this) live = null
@@ -156,7 +167,9 @@ const methods = (req, tools) => ({
   onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload) },
   onDiceAct(e) { if (this._dice) this._dice.act(e.detail.type, e.detail.payload) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
-})
+}
+  return m
+}
 
 const all = (req, tools) => Object.assign(cover.methods((url, method, data) => req(url, method, data, undefined, true)), methods(req, tools))
 

@@ -86,3 +86,30 @@ test('走完的人重进，骰子没起来：通关页照样打开', async (t) =
   const face = (x) => [x.page.finishes, x.page.data.screen, x.page.data.chapterFull, x.page.data.showFinish, x.page.data.chapterParas.length]
   assert.deepEqual(face(w), face(o), '和没有骰子的主题走完重进不一样')
 })
+
+test('路上那颗没掷就走进下一章：骰子跟过来，掷了还能到结尾', async (t) => {
+  const w = await open({ rolls: [15, 19, 18] }); t.after(() => w.close()); await opening(w); await to(w, (r) => r.canRoll === 'mid')
+  await to(w, () => w.done.size >= 6); const m = w.page.data.dice.mid, ps = w.page.data.chapterParas
+  assert.ok(m, '读进后面的章，骰子没了'); assert.equal(m.d.state, 'idle'); assert.ok(m.at >= 0 && m.at < ps.length)
+  await to(w, () => w.done.size >= 8); assert.ok(w.page.data.dice.mid, '走完以后骰子没了')
+  w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.tap('run-duel'); await w.until(() => w.run.mid, '掷出'); if (!w.run.mid.final) await w.tap('run-duel', 1); await w.tap('run-duel')
+  await w.until(() => w.scene === 'story' && w.page.data.dice.end && w.page.data.dice.end.state === 'idle', '结尾那一掷出来')
+})
+
+test('全走完还没掷结尾就退出：重进停在最后那一章', async (t) => {
+  const a = await open({ rolls: [15, 19, 18] }); await opening(a); await to(a, (r) => r.canRoll === 'mid')
+  a.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await a.tap('run-duel'); await a.until(() => a.run.mid, '掷出'); if (!a.run.mid.final) await a.tap('run-duel', 1); await a.tap('run-duel'); await a.until(() => a.scene === 'story', '回故事')
+  await to(a, (r) => r.canRoll === 'end'); a.close()
+  const b = await open({ user: a.user, done: a.done }); t.after(() => b.close()); await b.enter(); await b.until(() => b.page.data.dice.end && b.page.data.chapterParas.length, '结尾骰子')
+  assert.equal(String(b.page.data.chapter.id), '704'); assert.equal(b.page.data.dice.end.state, 'idle')
+})
+
+test('掷完结尾断网：结局没拿到给「再试一次」，拿到了照讲', async (t) => {
+  const w = await open({ rolls: [15] }); t.after(() => w.close()); await opening(w)
+  const app = getApp(), old = app.sendRequest, asked = [], was = wx.showModal; t.after(() => { app.sendRequest = old; wx.showModal = was })
+  let bad = true; app.sendRequest = (r) => (r.url === '/api/play/journey/ending' && bad ? setImmediate(() => r.fail({ errMsg: 'request:fail' })) : r.url === '/api/play/journey/ending' ? setImmediate(() => r.success({ code: 200, data: { chapter: { id: 900, name: '尾声', blocks: [{ type: 'text', key: 'z', content: '故事讲完了。' }] } } })) : old.call(app, r))
+  wx.showModal = (o) => { asked.push(o); bad = false; o.success({ confirm: true }) }
+  const told = []; w.page._diceStage = { tell: (n) => told.push(n), stop() {} }
+  w.page._diceTale(); await w.until(() => w.page.data.chapterParas.some((p) => p.text === '故事讲完了。'), '重试后照讲')
+  assert.equal(asked.length, 1); assert.equal(asked[0].confirmText, '再试一次'); assert.deepEqual(told, [], '没讲就去了最后一屏')
+})
