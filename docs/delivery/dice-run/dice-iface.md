@@ -118,3 +118,13 @@ playWin({scene, die, rival, pet, clock, look, pal, kind:'first'|'mid'|'end', ok,
 9. 归零：`run.zero` 列出哪几样，两样都归零时一颗球补齐，`what:'all'`。撞回几颗、每颗几下看 `run.healTo`，`seq` 传 `run.heals[what]`，`all` 传两者之和。
 10. 台词 `run.say.*` 已经换好宠物名字，组件不用自己换；只有组件自带的短句要用 `petName`。
 11. `enabled` 为假：什么都不出现。
+
+## 13. 底座已到，和总负责定下的补充（第二轮起照做）
+- 底座在 `origin/feat/dice-run`，先读 `docs/delivery/dice-run/base-iface.md`。把 `stub/` 换成 `core/clock.js`、`core/canvas.js`、`core/base-behavior.js`、`core/pet.js`、`skins/index.js`。截图用 `chengyinhub-xcx/scripts/dice-shot/`。`core/rid.js` 本组不用（见第 12 节第 1 条）。
+- **体积：本组所有组件代码加起来 ≤ 180 KB**，`demo.js`、`test/`、`stub/`、截图不进包。参考：run-die 70、run-win 45、run-duel 25、run-ball 15、run-feel 15、run-open 加 run-points 10。超了写进汇报。
+- 每个组件目录放一份 `HOOK.md`：总控 `run-stage`（base 组写）怎么接它，属性、事件、方法、先后顺序，一页以内。
+- 假服务器：`origin/dice/m2-contract` 的 `contract/dice-run/mock-server.js`，`require` 进来用 `call(user, method, path, params)`，能模拟断网、做了没回、同时改。较量、分点、恢复球都用它跑一遍完整的局。
+- 归零的球从段尾那个字的位置或骰子的位置掉下来，位置由外面传 `from:{x, y}`，不依赖那里有句号。
+- 归零只做恢复球，不做旧的「原地休息」。
+- 没掷路上那一掷就掷不了结尾：看 `run.canRoll`，本组不自己判断。
+- 结尾掷完，4 秒内要看明白输赢。
