@@ -94,4 +94,10 @@ public interface UmsMemberFollowMapper
     public int selectUmsMemberFansNumByMemberId(Long member_id);
 
     int selectMutualFollowCount(@Param("memberId") Long memberId);
+
+    /** 注销:本人两向关注关系的主键(普通读取)。 */
+    List<Long> selectRelationIdsByMember(@Param("memberId") Long memberId);
+
+    /** 注销:按主键删,且仍必须是本人的关系。 */
+    int eraseRelationsByIds(@Param("memberId") Long memberId, @Param("ids") List<Long> ids);
 }

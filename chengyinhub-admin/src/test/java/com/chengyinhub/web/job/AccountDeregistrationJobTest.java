@@ -52,4 +52,19 @@ class AccountDeregistrationJobTest {
 
         verify(apple).revokeDue(any(Date.class));
     }
+
+    @Test
+    void relationFollowUpRunsLastAndItsFailureNeverEscapes() {
+        IAccountDeregistrationService service = mock(IAccountDeregistrationService.class);
+        AppleTokenService apple = mock(AppleTokenService.class);
+        when(service.finishRelations(any(Date.class))).thenThrow(new IllegalStateException("db"));
+        AccountDeregistrationJob job = new AccountDeregistrationJob(service, apple);
+
+        job.executeDueDeregistrations();
+
+        InOrder order = inOrder(service, apple);
+        order.verify(service).executeDue(any(Date.class));
+        order.verify(apple).revokeDue(any(Date.class));
+        order.verify(service).finishRelations(any(Date.class));
+    }
 }

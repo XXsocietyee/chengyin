@@ -115,7 +115,7 @@ class OfficialBroadcastDeliveryMySqlIT {
         members = sessions.getMapper(UmsMemberMapper.class);
         broadcasts = sessions.getMapper(OfficialBroadcastMapper.class);
         transactions = new DataSourceTransactionManager(source);
-        ImServiceImpl target = new ImServiceImpl();
+        ImServiceImpl target = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(target, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(target, "conversationMapper", sessions.getMapper(ImConversationMapper.class));
         ReflectionTestUtils.setField(target, "memberMapper", sessions.getMapper(ImConversationMemberMapper.class));
         ReflectionTestUtils.setField(target, "messageMapper", sessions.getMapper(ImMessageMapper.class));

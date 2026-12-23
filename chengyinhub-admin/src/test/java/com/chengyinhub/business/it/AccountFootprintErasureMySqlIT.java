@@ -68,7 +68,10 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             {"club_event_rsvp", "migration_20261219_club_loop_rsvp.sql"},
             {"club_event_share_link", "migration_20261219_club_loop_rsvp.sql"},
             {"club_event_photo", "migration_20261219_club_loop_rsvp.sql"},
-            {"club_calendar_feed", "migration_20261219_club_loop_calendar.sql"}};
+            {"club_calendar_feed", "migration_20261219_club_loop_calendar.sql"},
+            {"play_presence_choice", "migration_20261222_play_presence_choice.sql"},
+            {"play_invite", "migration_20261222_play_invite.sql"},
+            {"play_crew_open", "migration_20261222_play_open_team.sql"}};
     /** 快照之后新增、且被清理或断言用到的列;类型照抄对应 migration。 */
     private static final String[] COLUMNS = {
             "player_node_progress ADD COLUMN play_instance_id VARCHAR(64) NOT NULL DEFAULT 'default',"

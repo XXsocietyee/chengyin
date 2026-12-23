@@ -21,7 +21,7 @@ class ImNotificationIntentTest {
     private ImConversationMapper conversations;
     private ImConversationMemberMapper members;
     @BeforeEach void setup() {
-        service = new ImServiceImpl(); intents = mock(ImNotificationIntentMapper.class);
+        service = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class)); intents = mock(ImNotificationIntentMapper.class);
         messages = mock(ImMessageMapper.class); conversations = mock(ImConversationMapper.class);
         members = mock(ImConversationMemberMapper.class);
         ReflectionTestUtils.setField(service, "notificationIntentMapper", intents);

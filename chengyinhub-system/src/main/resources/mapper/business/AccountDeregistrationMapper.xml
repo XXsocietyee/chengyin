@@ -194,4 +194,24 @@
         set status = 'COMPLETED', complete_time = #{completeTime}, update_time = #{completeTime}
         where id = #{id} and status = 'PENDING'
     </update>
+
+    <!-- 注销关系清理待续:本人仍是未关闭俱乐部的主理人,或有未结案的举报。只记数,不记名字;
+         表由 migration_20261222_account_relation_followup.sql 建,调用前先确认表存在。 -->
+    <insert id="upsertRelationFollowup">
+        insert into account_relation_erasure_followup (member_id, owned_clubs, open_reports, create_time, update_time)
+        values (#{memberId}, #{ownedClubs}, #{openReports}, #{now}, #{now})
+        on duplicate key update owned_clubs = values(owned_clubs), open_reports = values(open_reports), update_time = values(update_time)
+    </insert>
+
+    <delete id="deleteRelationFollowup">
+        delete from account_relation_erasure_followup where member_id = #{memberId}
+    </delete>
+
+    <!-- 只取已注销(del_flag=2)的账号;按最久没处理的先来。 -->
+    <select id="selectRelationFollowupMembers" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select f.member_id from account_relation_erasure_followup f
+        join ums_member m on m.id = f.member_id and m.del_flag = 2
+        order by f.update_time, f.member_id
+        limit #{limit}
+    </select>
 </mapper>

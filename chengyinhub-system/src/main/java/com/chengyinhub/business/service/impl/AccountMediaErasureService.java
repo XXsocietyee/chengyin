@@ -190,6 +190,26 @@ public class AccountMediaErasureService {
         return true;
     }
 
+    /**
+     * 注销时把某一列里本人的文件地址写进队列(例如 member_time_capsule.photo_key),必须在删这些行之前、同一事务里调用。
+     * 返回 false = 没有队列表,调用方不得删行,否则地址永久丢失。
+     */
+    public boolean collectAddresses(Long memberId, String source, List<String> addresses) {
+        if (mapper.countQueueTable() == 0) {
+            log.warn("注销照片文件:当前库没有删除队列表,行保持原样 source={} rows={}", source, addresses.size());
+            return false;
+        }
+        Date now = clock.get();
+        for (String address : addresses) {
+            if (address == null) continue;
+            for (String key : FileAddresses.objectKeys(address)) {
+                mapper.enqueue(memberId, key, source, false, now);
+                mapper.reopenKeptOrFailed(memberId, key, now);
+            }
+        }
+        return true;
+    }
+
     // ==================== 定时任务:删除 ====================
 
     /** 一轮。返回本轮真正删除的文件数。 */

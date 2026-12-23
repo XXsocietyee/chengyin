@@ -246,4 +246,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           and reward_business_key is null
     </update>
 
+    <!-- 注销:本人的积分流水。退款按 cms_registration.point_used / points_returned 返还,结算只认现金,周榜只算 del_flag=0 的会员,
+         冲回读不到行时不扣分:没有读者在注销后还需要这些行。别人流水里 event_id 指向本人的行属于别人,不动。 -->
+    <select id="countByMember" resultType="int" useCache="false" flushCache="true">
+        select count(*) from ums_member_points_detail where member_id = #{memberId}
+    </select>
+
+    <delete id="eraseByMember">
+        delete from ums_member_points_detail where member_id = #{memberId}
+    </delete>
 </mapper>

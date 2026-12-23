@@ -278,4 +278,15 @@
         update club_member set review_reason = #{reason}, reviewer_member_id = #{reviewerId}, reviewed_at = #{reviewedAt}
         where club_id = #{clubId} and member_id = #{memberId} and status = #{status} and del_flag = 0
     </update>
+
+    <!-- 注销:本人在过的全部俱乐部(任何状态),按俱乐部升序,调用方据此逐个先锁俱乐部再删成员行。 -->
+    <select id="selectAllClubIdsByMember" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select distinct club_id from club_member where member_id = #{memberId} order by club_id
+    </select>
+
+    <!-- 注销:只删正式成员行;返回 1 时调用方把俱乐部成员数减一。待审、已拒绝的行由 deleteByClubAndMember 删,不动计数。 -->
+    <delete id="eraseActiveMembership">
+        delete from club_member
+        where club_id = #{clubId} and member_id = #{memberId} and status = 1 and del_flag = 0
+    </delete>
 </mapper>

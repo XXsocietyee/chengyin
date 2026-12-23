@@ -76,4 +76,11 @@ public interface ClubMemberMapper
      */
     public java.util.List<java.util.Map<String, Object>> selectClubContribution(
             @Param("clubId") Long clubId, @Param("sinceInclusive") java.util.Date sinceInclusive);
+
+    /** 注销:本人在过的全部俱乐部(任何状态),升序。 */
+    java.util.List<Long> selectAllClubIdsByMember(@org.apache.ibatis.annotations.Param("memberId") Long memberId);
+
+    /** 注销:只删正式成员行;返回 1 时成员数要减一。 */
+    int eraseActiveMembership(@org.apache.ibatis.annotations.Param("clubId") Long clubId,
+                              @org.apache.ibatis.annotations.Param("memberId") Long memberId);
 }

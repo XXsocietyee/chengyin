@@ -108,4 +108,10 @@ public interface UmsMemberPointsDetailMapper
 
     /** 拍板4 冲回:原发放行摘出判重键(event_id 置空,来源记 rewardBusinessKey)。 */
     public int detachGrant(@Param("id") Long id, @Param("rewardBusinessKey") String rewardBusinessKey);
+
+    /** 注销:本人积分流水行数(只报数模式用)。 */
+    int countByMember(@org.apache.ibatis.annotations.Param("memberId") Long memberId);
+
+    /** 注销:删本人全部积分流水。 */
+    int eraseByMember(@org.apache.ibatis.annotations.Param("memberId") Long memberId);
 }

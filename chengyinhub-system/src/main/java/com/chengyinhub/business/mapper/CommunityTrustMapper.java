@@ -114,4 +114,9 @@ public interface CommunityTrustMapper {
                                                   @Param("cutoff") Date cutoff);
     List<MerchantSafetyDimensionAggregate> selectSafetyDimensionAggregates(
             @Param("merchantId") Long merchantId, @Param("cutoff") Date cutoff);
+
+    /** 注销:本人作为举报人的举报数,closed_count / open_count。 */
+    java.util.Map<String, Object> countReportsByReporter(@Param("memberId") Long memberId);
+    int eraseClosedReportAppealsByReporter(@Param("memberId") Long memberId);
+    int eraseClosedReportsByReporter(@Param("memberId") Long memberId);
 }

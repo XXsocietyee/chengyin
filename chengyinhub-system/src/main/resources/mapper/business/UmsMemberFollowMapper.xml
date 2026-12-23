@@ -147,4 +147,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </foreach>
     </select>
 
+    <!-- 注销:本人关注别人与别人关注本人的两向关系。follow_member_id 没有索引,先普通读取主键,再按主键删,不锁全表。
+         关注数、粉丝数都是读时 count,没有存下来的计数要改。 -->
+    <select id="selectRelationIdsByMember" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select id from ums_member_follow
+        where member_id = #{memberId} or follow_member_id = #{memberId}
+        order by id
+    </select>
+
+    <delete id="eraseRelationsByIds">
+        delete from ums_member_follow
+        where (member_id = #{memberId} or follow_member_id = #{memberId}) and id in
+        <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
 </mapper>
