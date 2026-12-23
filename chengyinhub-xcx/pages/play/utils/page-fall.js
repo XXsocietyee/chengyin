@@ -24,7 +24,7 @@ function ink(look, p) {
   return 1 - sm(0.62, 1, p)
 }
 /** 地平线离屏顶多少、焦距多少。和掷骰画布同一套镜头(dice 接口第 2 节);两边对不上,地面就会跳一下 */
-const lens = (H) => ({ hz: 200 + (H - 350) * 0.1, f: 603 * H / 844 })
+const lens = (H) => ({ hz: 200 + (H - 350) * 0.1, f: 603 * Math.max(0.72, H / 844) })
 const turn = (deg, H, hz, f) => `translateY(${(hz - H).toFixed(1)}px) perspective(${f.toFixed(1)}px) translateY(${(H - hz).toFixed(1)}px) rotateX(${deg.toFixed(2)}deg)`
 
 /** Skyline。g = { p, H, hz, f } 都是共享变量;遮罩抠不出形,末世的化边、城市的收条在这里只剩角度和淡出 */

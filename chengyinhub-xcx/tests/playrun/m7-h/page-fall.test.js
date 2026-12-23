@@ -34,3 +34,4 @@ test('倒下去 560 毫秒,立起来 520 毫秒,各报一次,立稳后不留样�
 })
 test('倒到一半就要立起来,旧的那次不再报;清空立刻还原', () => { now = 5000; const s = stage(); s.go('down#1'); s.run(200); s.go('up#2'); s.run(700); assert.deepEqual(s.out, ['onPageFall:up']); s.go('down#3'); s.run(200); s.go(''); s.run(700); assert.equal(s.out.length, 1); assert.equal(s.css().transform, '') })
 test('减弱动态:不演,直接到位', () => { now = 9000; const s = stage({ rm: 1 }); s.go('down#1'); assert.deepEqual(s.out, ['onPageFall:down']); assert.equal(s.left(), 0) })
+test('镜头和掷骰画布同一套:矮屏焦距有下限', () => { assert.deepEqual(M.lens(844), { hz: 200 + 494 * 0.1, f: 603 }); near(M.lens(568).f, 603 * 0.72, '568'); near(M.lens(667).f, 603 * 667 / 844, '667') })
