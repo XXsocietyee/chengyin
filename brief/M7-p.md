@@ -8,6 +8,5 @@
 7. 总控发的 `quiet { on }`、`mid-seen` 页面还没用：`quiet` 是写字、出字时别的东西安静，照网页做；骰子露出来 700 毫秒后才算看见，再发 `mid-seen`。
 8. 总控要去普通页面演的那条退路没接：页面侧照 `pages/playrun/visit` 的说明和 `run-stage/HOOK.md` 接 `canvasHost.pick(this)`、`remote`、`visit.open`、`onBack → stage.resume(state, left)`、`visit.tell(...) || stage.tell(...)`，写在新文件 `pages/play/utils/dice-visit.js`。默认骰子就在故事页，这条只在拿不到画布时用。
 能写：`components/story-die/`、`story-side/`、`story-echo/`、`pages/playrun/story/host.js`、`pages/play/utils/dice-visit.js`、`tests/playrun/m7-p/`；`utils/dice-run.js`、`index.wxml` 只加接线那几行。每条单独一个提交。
-9. 章首揭图在城市主题露出一块深色：`story-pic` 是盖一层底色往上收，城市的背景是照片，盖不住（末世也有一点）。改成把图自己遮掉（一张遮罩图或分条裁），没揭时完全看不见，背景照常露出来；四套主题的揭法照网页。先并入 `origin/dice/m7-i`，图用它的 `tests/playrun/m7-i/shots.js` 重出「揭开-城市」「揭开-末世」。
-能多写：`components/story-pic/`。
+9. （章首揭图已拆给 M7-x，不用做，也不碰 `components/story-pic/`。）
 10. 纸本主题的故事页正文字体：真机上普通文字直接写网址会报网络错误，要走 `core/fonts.js`。base 的 PR #628 合进 `feat/dice-run` 以后，`playrun` 分包到了就叫 `loadFonts('paper')`；`pages/play/utils/paper-font.js` 改成转手。没开掷骰的纸本主题也要能出楷体，分包取不到时照现在的样子。
