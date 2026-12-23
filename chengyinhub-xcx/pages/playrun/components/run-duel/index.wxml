@@ -23,7 +23,7 @@
       </view>
     </view>
     <view class="dz__act">
-      <view wx:if="{{sr}}" class="dz__sr" aria-role="button" aria-label="掷骰，{{who}}掷了 {{need}}" bindtap="onCast"></view>
+      <view wx:if="{{sr}}" class="dz__sr" aria-role="button" bindtap="onCast"><text>掷骰，{{who}}掷了 {{need}}</text></view>
       <block wx:if="{{ask}}">
         <view class="dz__star2 {{askHint ? 'show-' + askHint : ''}}" aria-role="button" aria-label="花光 {{ask}} 颗幸运，再掷一次" catchtap="onAgain">
           <view class="dz__stars n{{ask}}"><image wx:for="{{askStars}}" wx:key="*this" class="dz__star" src="{{art.star}}" /></view>
