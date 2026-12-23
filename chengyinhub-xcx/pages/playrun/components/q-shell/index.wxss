@@ -1,9 +1,10 @@
 .qs{position:absolute;left:0;top:0;right:0;bottom:0;z-index:28;overflow:hidden;color:var(--pr-ink)}
 .qs__veil{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--qs-veil);transition:opacity .4s}
-.qs__q{position:absolute;box-sizing:border-box;transition:opacity .25s}
+.qs__kid{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1}
+.qs__q{position:absolute;z-index:2;box-sizing:border-box;transition:opacity .25s}
 .qs__title{font-weight:500}
 .qs__body{margin-top:6px;font-size:16px;line-height:26px;white-space:pre-wrap}
-.qs__m{position:absolute;min-height:44px;pointer-events:none}
+.qs__m{position:absolute;z-index:2;min-height:44px;pointer-events:none}
 .qs__say{font-size:14.5px;line-height:21px;opacity:.86}
 .qs__say.is-bad{opacity:1;font-weight:500}
 .qs__say.is-long{margin:0 -12px;padding:12px;width:auto;box-sizing:content-box;border-radius:14px;background:var(--pr-popc);opacity:1;pointer-events:auto}

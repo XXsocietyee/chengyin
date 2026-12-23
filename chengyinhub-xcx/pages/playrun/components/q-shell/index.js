@@ -22,10 +22,10 @@ function colors(look, pal) {
 
 Component({
   behaviors: [base],
-  data: { on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false },
+  data: { on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, view: {}, vars: '', msgTop: 0, entering: false, entry: false },
   observers: { 'show, look, pal, reduced, data.**': function () { this.sync(); } },
   lifetimes: {
-    created() { this._clk = real; this._m = Machine(); this._offs = {}; this._home = null; },
+    created() { this._clk = this._clk || real; this._m = Machine(); this._offs = {}; this._home = null; },
     attached() { this._ready = true; this.sync(); },
     detached() { this._ready = false; this._drop(); this._m.close(); },
   },
@@ -65,7 +65,7 @@ Component({
       put('pets', v.open && v.ph !== 'enter');
       if (v.data) put('stem', L.stem(v.data.q, v.data.body, f));
       const paras = String(r || '').split('\n').filter(Boolean).map((t, i) => ({ t, d: (0.45 + i * 0.28).toFixed(2) })); put('reply', paras);
-      if (v.ph === 'closed' || v.ph === 'done') { put('img', null); put('view', null); if (was !== v.ph && v.ph === 'done') this._doneKey = this._key; this._drop(); }
+      if (v.ph === 'closed' || v.ph === 'done') { put('img', null); put('view', {}); if (was !== v.ph && v.ph === 'done') this._doneKey = this._key; this._drop(); }
       const go = () => this._after(was, v);
       if (Object.keys(n).length) this.setData(n, go); else go();
       m.drain().forEach((x) => this._do(x));

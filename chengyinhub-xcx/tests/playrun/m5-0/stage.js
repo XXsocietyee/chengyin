@@ -1,0 +1,37 @@
+'use strict';
+// 浏览器里把真的 q-shell 跑起来（截图和 demo.js 用）。时间走 env.clock。
+const W = require('./wx.js');
+const src = require('./src.gen.js');
+const { judge } = require('../m5/fake-judge.js');
+const { KITS, clone, after } = require('./kits.js');
+const SH = 'pages/playrun/components/q-shell';
+const TELL = { choice: ['十七号的窗户，正对着这间屋子。', '那边亮着一盏灯。'], 'choice-dot': ['对岸那盏灯灭了一下，又亮了。', '她看见这边了。'], image: ['架子上的东西都挂着签。', '只有最里头那一件，没有。'], spell: ['登记簿上有它。', '捡到的地方那一栏，有两个字叫水洇开了。'], order: ['你插上电，声音清楚了一点。', '带子断过，接的时候乱了。'], match: ['来问过的人，簿子上都记着他们说的话，', '却没写丢的是什么。'], sorting: ['阁楼上有一只箱子，装着剩下的东西。', '她的地址应该就在里面。'], story: ['天快亮了。'] };
+const from = (k, w) => (TELL[k] || TELL.choice).reduce((o, s) => { const per = Math.floor((w - 56) / 18); for (let i = 0; i < s.length; i += per) o.push(s.slice(i, i + per)); return o; }, []).map((text, i) => ({ text, x: 28, y: 430 + i * 34, fs: 18, h: 34 }));
+const CSS = 'mp-view,mp-scroll,mp-host{display:block}mp-scroll{overflow:auto;scrollbar-width:none}#phone *{box-sizing:content-box}#phone.still-css *{transition:none!important;animation:none!important}';
+
+/** 摆一台：o = {name, kit, long, home, img} → 能点、能判 */
+function open(env, o) {
+  const q = KITS[o.name], root = env.root, take = W.capture(window), files = {}, clk = { now: () => env.clock.now(), after(ms, fn) { let off = false; env.clock.wait(Math.max(0, ms)).then(() => { if (!off) fn(); }); return () => { off = true; }; }, frames: () => { let dead = false; return { now: () => env.clock.now(), raf: (f) => env.clock.raf((t) => { if (!dead) f(t); }), free() { dead = true; } }; } };
+  // 等待按帧数，不用 Promise，快进时才准
+  clk.after = (ms, fn) => { let off = false; const end = env.clock.now() + Math.max(0, ms), step = () => { if (off) return; if (env.clock.now() >= end - 0.01) fn(); else env.clock.raf(step); }; env.clock.raf(step); return () => { off = true; }; };
+  window.wx = { getWindowInfo: () => ({ windowWidth: env.W, windowHeight: env.H, statusBarHeight: env.H > 700 ? 47 : 20, pixelRatio: env.dpr, screenHeight: env.H, safeArea: { bottom: env.H > 700 ? env.H - 34 : env.H } }), getMenuButtonBoundingClientRect: () => { const t = env.H > 700 ? 51 : 24; return { left: env.W - 94, top: t, bottom: t + 32, right: env.W - 7, width: 87, height: 32 }; }, nextTick: (f) => f() };
+  require('../../../utils/nav-safe-area.js').resetWindowCacheForTest(); root.classList.add('still-css');
+  Object.keys(src.js).forEach((d) => { if (!open[d]) { src.js[d](); open[d] = take(); } files[d] = { def: W.flat(open[d]), wxml: W.parse(src[d].wxml), using: src[d].using }; });
+  const st = document.createElement('style'); st.textContent = CSS + Object.keys(src.js).map((d) => src[d].wxss).join('\n'); root.appendChild(st);
+  const pr = root.getBoundingClientRect(), el = (i, sel) => { for (const e of i._els.values()) if (e && e.classList && e.classList.contains(sel.slice(1))) return e; return null; };
+  const w = W.world({ load: (d) => files[d], before(i) { i._clk = clk; }, measure(i, sel, t) { const e = el(i, sel); if (!e) return null; const r = e.getBoundingClientRect(); return t === 'rect' ? { left: r.left - pr.left, top: r.top - pr.top, width: r.width, height: r.height } : { node: e, width: r.width, height: r.height }; } });
+  const P = { env: w, kit: Object.assign(clone(q.kit), o.kit), acts: [], done: null, hints: o.hints || [] }, box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0'; root.appendChild(box);
+  const props = () => ({ show: true, look: env.look, pal: env.pal, pet: env.pet, reduced: env.reduced, run: { stat: { hp: 4 } }, data: { kit: P.kit, hintOn: true, hints: P.hints, from: o.entry ? from(o.name, env.W) : [], home: o.home } });
+  P.s = w.mount(SH, props(), { act: (e) => { if (e.detail.type === 'kitaction') P.acts.push(e.detail.payload); }, done: (e) => { P.done = e.detail; } }, box);
+  P.set = (kit) => { P.kit = kit; P.s.setProps(props()); }; P.kid = () => P.s.selectComponent('.qs__kid');
+  P.answer = (a) => P.s.onAnswer({ detail: { answer: a } });
+  P.judge = () => { const a = P.acts[P.acts.length - 1], k = judge(P.kit, a.detail, q.key); P.set(after(o.name, k, k.judged.ok)); };
+  P.fail = () => P.set({ ...P.kit, failureSeq: P.kit.failureSeq + 1 });
+  P.tap = (...L) => L.forEach((x) => w.tap(P.kid(), (n) => n.at['aria-label'] === x));
+  P.settle = (d) => P.s.onSettle({ detail: Object.assign({ seq: P.s.data.receipt.seq }, d) });
+  P.at = (ms, fn) => clk.after(ms, fn); P.free = () => { P.s.detach(); };
+  return P;
+}
+/** 假的成品图：题组件还没来，画几条合上的字条代替 */
+function product(env, lines, w, h) { const c = document.createElement('canvas'), k = 2; c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.scale(k, k); x.fillStyle = env.skin.card; x.fillRect(0, 0, w, h); x.fillStyle = env.skin.ink; x.font = '18px sans-serif'; x.textBaseline = 'middle'; lines.forEach((t, i) => { x.fillText(t, 20, (i + 0.5) * h / lines.length); if (i) x.fillRect(12, i * h / lines.length, w - 24, 0.5); }); return c.toDataURL(); }
+module.exports = { open, product, KITS };
