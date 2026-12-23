@@ -1,5 +1,6 @@
 const test = require('node:test'), assert = require('node:assert'), demo = require('../demo.js'), { read, key } = require('../engine/fields.js'), { fakeGL } = require('./gl-count.js'), { createScene } = require('../stub/scene.js'), { makeStub } = require('../stub/die.js'), { petAt } = require('../stub/pet.js'), { skin } = require('../stub/skin.js');
-let def; global.Component = d => { def = d; }; require('../index.js'); delete global.Component;
+const vm = require('vm'), fs = require('fs'), path = require('path');
+let def; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../index.js'), 'utf8'), { require: q => require(q.replace('./', '../')), Component: d => { def = d; }, Promise });
 /* 够用的假组件：setData 以后把 observers 叫一遍 */
 function mount() {
   let now = 0; const F = fakeGL(), clock = { now: () => now, raf: () => 1, caf() {} }, scene = createScene({ gl: F.gl, W: 390, H: 844, clock }), sk = skin('paper'), ev = [], c = { data: {}, triggerEvent: (n, d) => ev.push([n, d]) };
