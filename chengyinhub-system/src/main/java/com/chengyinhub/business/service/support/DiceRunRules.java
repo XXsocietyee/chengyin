@@ -1,5 +1,8 @@
 package com.chengyinhub.business.service.support;
 
+import com.chengyinhub.business.domain.CmsTopic;
+import com.chengyinhub.business.domain.CmsTopicChapter;
+import com.chengyinhub.business.domain.CmsTopicNode;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,10 +13,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 
 /**
@@ -215,6 +221,126 @@ public final class DiceRunRules {
             throw bad("掷骰", "写的字太多了，支线的题或收尾删短一些");
         }
         return out;
+    }
+
+    /**
+     * 发布前才查得了的:站号、终点站、绕回、骰子放的那一段、结局代码。没有掷骰或都对是空的。
+     * nodes 要是在架的站,已按 {@link RoutePlayOrder} 排好,站号就是在里面的位置,从 1 数。
+     */
+    static List<String> publishProblems(CmsTopic topic, List<CmsTopicNode> nodes, List<CmsTopicChapter> chapters) {
+        List<String> out = new ArrayList<String>();
+        DiceRunRules c = published(topic.getJourneyRulesJson());
+        if (c == null) return out;
+        JsonNode graph = "BRANCH_GRAPH".equalsIgnoreCase(topic.getRouteMode())
+                ? tree(topic.getRouteGraphJson()) : JSON.createObjectNode();
+        Set<Long> ends = new HashSet<Long>();
+        for (JsonNode end : graph.path("terminalNodeIds")) ends.add(end.asLong());
+        if (ends.isEmpty() && !nodes.isEmpty()) ends.add(nodes.get(nodes.size() - 1).getId());
+        for (JsonNode edge : graph.path("edges")) {
+            if (!edge.path("allowLoop").asBoolean(false)) continue;
+            String problem = "有掷骰的路线不能绕回走过的站，请去掉「" + stopName(nodes, edge.path("fromNodeId").asLong())
+                    + "」回到「" + stopName(nodes, edge.path("toNodeId").asLong()) + "」的路";
+            if (!out.contains(problem)) out.add(problem);
+        }
+
+        if (c.afterStop > nodes.size()) {
+            out.add("骰子放在第 " + c.afterStop + " 站之后，可路线只有 " + nodes.size() + " 站，请重新选一站");
+        } else if (ends.contains(nodes.get(c.afterStop - 1).getId())) {
+            out.add("骰子不能放在终点站「" + nodes.get(c.afterStop - 1).getName() + "」之后，请换一站");
+        } else {
+            String place = placeProblem(c, nodes, chapters);
+            if (place != null) out.add(place);
+        }
+        tooFar(out, "扣体力的站", c.staStops, nodes.size());
+        tooFar(out, "给幸运的站", c.luckStops, nodes.size());
+        tooFar(out, "送道具的站", c.itemStops, nodes.size());
+        tooFar(out, "答错不扣生命的站", c.safeStops, nodes.size());
+        tooFar(out, "宠物安静的站", c.quietStops, nodes.size());
+        tooFar(out, "路上不弹撞球的站", c.noBallStops, nodes.size());
+
+        if (!c.bad.isEmpty()) {
+            Set<String> endings = new HashSet<String>();
+            endingCodes(tree(topic.getJourneyStoryJson()), endings);
+            for (JsonNode scene : tree(topic.getThemeRuntimeConfigJson()).path("scenes")) endingCodes(scene.path("journeyStory"), endings);
+            for (String ending : c.bad.keySet()) {
+                if (!endings.contains(ending)) out.add("有一份遗憾版对应的结局已经没有了（" + ending + "），请删掉或重新选结局");
+            }
+        }
+        return out;
+    }
+
+    /** 骰子放的那一段在不在。只认这一站到下一站之间的正文;写了章的,还得是那一章里的。 */
+    private static String placeProblem(DiceRunRules c, List<CmsTopicNode> nodes, List<CmsTopicChapter> chapters) {
+        long stop = nodes.get(c.afterStop - 1).getId();
+        Set<Long> live = new HashSet<Long>();
+        for (CmsTopicNode node : nodes) live.add(node.getId());
+        List<CmsTopicChapter> ordered = new ArrayList<CmsTopicChapter>(chapters);
+        ordered.sort(Comparator.comparing(CmsTopicChapter::getSortId, Comparator.nullsLast(Long::compareTo))
+                .thenComparing(CmsTopicChapter::getId, Comparator.nullsLast(Long::compareTo)));
+        boolean between = false;
+        boolean elsewhere = false;
+        int lines = 0;
+        for (CmsTopicChapter chapter : ordered) {
+            boolean here = c.afterChapter.isEmpty() || c.afterChapter.equals(String.valueOf(chapter.getId()));
+            for (JsonNode block : tree(chapter.getBlocksJson())) {
+                long node = "node".equals(block.path("type").asText()) ? block.path("nodeId").asLong() : 0L;
+                if (live.contains(node)) between = node == stop;
+                if (!"text".equals(block.path("type").asText())) continue;
+                if (between) lines++;
+                if (c.afterKey.isEmpty() || !here || !c.afterKey.equals(block.path("key").asText())) continue;
+                if (between) return null;
+                elsewhere = true;
+            }
+        }
+        String name = "第 " + c.afterStop + " 站「" + nodes.get(c.afterStop - 1).getName() + "」";
+        if (elsewhere) return "骰子放的那一段不在" + name + "和下一站之间，请重新选一段";
+        if (!c.afterKey.isEmpty()) return "骰子放的那一段已经没有了，请在" + name + "后面重新选一段";
+        return c.afterLine <= lines ? null : name + "后面没有第 " + c.afterLine + " 段正文，请重新选骰子放在哪一段";
+    }
+
+    private static void tooFar(List<String> out, String field, List<Integer> stops, int count) {
+        if (stops == null) return;
+        for (Integer stop : stops) {
+            if (stop <= count) continue;
+            out.add("「" + field + "」里有第 " + stop + " 站，可路线只有 " + count + " 站，请重新选");
+            return;
+        }
+    }
+
+    private static String stopName(List<CmsTopicNode> nodes, long id) {
+        for (CmsTopicNode node : nodes) if (node.getId() == id) return node.getName();
+        return "已删除的站";
+    }
+
+    private static void endingCodes(JsonNode story, Set<String> out) {
+        for (JsonNode ending : story.path("ending").path("endings")) out.add(ending.path("code").asText());
+    }
+
+    /** 别的配置坏了由它自己那一道检查去报,这里当没有。 */
+    private static JsonNode tree(String raw) {
+        try {
+            JsonNode parsed = raw == null || raw.trim().isEmpty() ? null : JSON.readTree(raw);
+            return parsed == null ? JSON.createObjectNode() : parsed;
+        } catch (JsonProcessingException unreadable) {
+            return JSON.createObjectNode();
+        }
+    }
+
+    /**
+     * 复制主题、重开一期以后章 id 会变,骰子放的那一章跟着换。段落 key、站号、结局代码复制后不变,不用动。
+     * 没有掷骰、没写章、那一章已经删了:原样返回同一份字,不悄悄挪骰子,由发布校验拦下。
+     */
+    public static String remapChapters(String journeyRulesJson, Map<Long, Long> chapterIds) {
+        DiceRunRules c = published(journeyRulesJson);
+        if (c == null || c.afterChapter.isEmpty()) return journeyRulesJson;
+        Long mapped = null;
+        for (Map.Entry<Long, Long> row : chapterIds.entrySet()) {
+            if (c.afterChapter.equals(String.valueOf(row.getKey()))) mapped = row.getValue();
+        }
+        if (mapped == null) return journeyRulesJson;
+        ObjectNode root = (ObjectNode) tree(journeyRulesJson);
+        ((ObjectNode) root.get(KEY)).put("afterChapter", String.valueOf(mapped));
+        return root.toString();
     }
 
     /** 排序题拼出来的大词:没填返回 null;支线和站点上的排序题用同一条规则。 */
