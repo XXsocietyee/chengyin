@@ -15,6 +15,7 @@ const base = require('../../core/base-behavior.js')
 // 加速度计全小程序共用一份计数，放手才不会把故事里的硬币、骰子一起关掉
 const { holdAccelerometer } = require('../../../../utils/play-shake.js')
 
+const NOCV = 1500   // 这么久还没有能用的画布，就不等了
 const LABEL = { hp: '把心撞满', sta: '把体力撞满', all: '把心和体力撞满' }
 
 // data：{from:{x, y} 球从屏幕上哪儿掉下来, marks:{bad, ok} 这一路答错几次、一次答对的比例，画在球上}
@@ -49,22 +50,25 @@ Component({
       const job = F.job(this.data.run); if (!job) return
       const my = (this._job = { job })
       this._clock = canvasClock(null)
+      this._clock.wait(NOCV).then((ok) => { if (ok && this._job === my && !this._game) this._start(my, null, my.rect || this._screen()) })   // 查场地、查画布都可能一直不回话
       this.setData({ on: true, vis: false, shake: '', aria: this._label(job, job.parts.reduce((a, p) => a + p.n * job.hits, 0)) }, () => { if (this._job === my) this._mount(my, 0) })
     },
     _label(job, left) { return LABEL[job.what] + '，还差' + left + '下' },
 
+    _screen() { let w = null; try { w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync() } catch (e) { w = null } return { left: 0, top: 0, width: (w && w.windowWidth) || 390, height: (w && w.windowHeight) || 844 } },
     /** 先量场地，定好画布多高，再拿画布 */
     _mount(my, n) {
       this.createSelectorQuery().select('#field').boundingClientRect().exec((res) => {
-        if (this._job !== my) return
+        if (this._job !== my || this._game) return
         const r = res && res[0]
-        if (!r || !r.width || !r.height) { if (n < 5) this._later(my, () => this._mount(my, n + 1)); else this._start(my, null, { left: 0, top: 0, width: 390, height: 844 }); return }
+        if (!r || !r.width || !r.height) { if (n < 5) this._later(my, () => this._mount(my, n + 1)); else this._start(my, null, this._screen()); return }
+        my.rect = r
         let dpr = 2; try { dpr = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).pixelRatio || 2 } catch (e) { dpr = 2 }
         const lay = layout(r.width, r.height, dpr, my.job, this._place(r))
         my.lay = lay
         this.setData({ box: { top: lay.canvas.top, height: lay.canvas.height } }, () => {
-          if (this._job !== my) return
-          pickCanvas(this, '#ball').then((q) => { if (this._job === my) this._start(my, q && q.canvas, r) })
+          if (this._job !== my || this._game) return
+          pickCanvas(this, '#ball').then((q) => { if (this._job === my && !this._game) this._start(my, q && q.canvas, r); else if (q && q.canvas !== this._cv) freeCanvas(q.canvas) })   // 晚到的还掉
         })
       })
     },
@@ -77,11 +81,11 @@ Component({
       this._rect = rect
       const g = (this._game = createGame({ job, lay, reduced: d.reduced, seed: Date.now() % 1e9, emit: (k, v) => this._emit(k, v) }))
       let ctx = null; try { ctx = cv && cv.getContext('2d') } catch (e) { ctx = null }
-      if (ctx) {
+      if (ctx) try {
         this._cv = cv; cv.width = lay.canvas.pw; cv.height = lay.canvas.ph
         const makeCanvas = typeof wx.createOffscreenCanvas === 'function' ? (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }) : null
         this._paint = createPainter({ ctx, lay, skin: tone(d.look, d.pal), marks: d.data && d.data.marks, makeCanvas })
-      }
+      } catch (e) { freeCanvas(cv); this._cv = this._paint = ctx = null }
       this._clock.free(); this._clock = canvasClock(ctx ? cv : null)
       this._emit('cue', { who: 'page', do: 'quiet', args: [true] })   // 字先退下去
       this.setData({ vis: true })
@@ -89,6 +93,13 @@ Component({
       if (!ctx) g.giveUp()   // 画布起不来，不让人卡在这儿
       this._resume()
     },
+    /** 画布给了却一帧都不走：换普通的钟，直接去恢复 */
+    _dead() {
+      const g = this._game; if (!g) return
+      freeCanvas(this._cv); this._cv = this._paint = null; this._clock.free(); this._clock = canvasClock(null); this._id = null
+      g.giveUp(); this._resume()
+    },
+    _unwatch() { if (this._watch) { this._watch.free(); this._watch = null } },
 
     _emit(kind, v) {
       if (kind === 'feel') this.fireFeel(v)
@@ -107,7 +118,7 @@ Component({
     },
 
     _frame() {
-      this._id = null
+      this._id = null; this._unwatch()
       const g = this._game; if (!g || this._away) return
       const t = this._clock.now(), ms = this._last == null ? 16 : t - this._last; this._last = t
       g.tick(ms)
@@ -120,8 +131,10 @@ Component({
       if (!this._tick) this._tick = () => this._frame()
       this._last = null; this._listen()
       this._id = this._clock.raf(this._tick)
+      if (this._cv) { this._unwatch(); const w = (this._watch = canvasClock(null)); w.wait(NOCV).then((ok) => { if (ok && this._watch === w) { this._watch = null; this._dead() } }) }
     },
     _pause() {
+      this._unwatch()
       if (this._id != null) this._clock.caf(this._id)
       this._id = null; this._deaf()
       if (this._game) this._game.cancel()

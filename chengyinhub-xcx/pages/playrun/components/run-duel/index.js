@@ -10,9 +10,9 @@ const { tint, readable } = require('./engine/tint.js');
 const small = (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
 const { even } = require('./engine/bubble.js');
 const { nameOf } = require('./engine/pets.js');
-const { canvasClock } = require('../../core/clock.js');
+const { canvasClock } = require('../../core/clock.js'), { freeCanvas } = require('../../core/canvas.js');
 const base = require('../../core/base-behavior.js'), { petOf } = require('../../core/pet.js');
-const SLOT = { first: 'start', mid: 'mid', end: 'end' }, RETRY = 2;
+const SLOT = { first: 'start', mid: 'mid', end: 'end' }, RETRY = 2, WAIT = 1500;   // WAIT：从打开算起，这么久还没有能用的画布，就出平面的那两颗
 /* 每次打开时画面上的东西都从这儿开始 */
 const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], trails: [], flatA: {}, flatB: {}, row: [], used: [], rowCls: '', hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: '' });
 const REST = 1500;   // 挂好以后这么久，宠物也画出来了，它那边的循环也停
@@ -40,7 +40,7 @@ Component({
     'look, pal': function (l, p) { if (!this._s) return; if (this._parked) { this._again(); return; } const c = this._paint(l, p); this.setData({ art: c.art, ink: c.ink }); this._s.dress(l, p, this._cv); if (this._lit) this._warm(); }
   },
   lifetimes: { attached() { this._timers = []; if (this.properties.show) this._open(); }, detached() { this._free(); } },
-  pageLifetimes: { hide() { if (this._s) this._s.stop(); }, show() { if (this._s && !this._parked) this._s.start(); } },   // stop 会把没松手的骰子放回手里
+  pageLifetimes: { hide() { this._hid = true; if (this._s) this._s.stop(); }, show() { this._hid = false; if (this._s && !this._parked) this._s.start(); } },   // stop 会把没松手的骰子放回手里
   methods: {
     _paint(look, pal) {
       const s = tint(look, pal), warm = readable(s.d2, '#ff9c4a') === '#ff9c4a' ? '#ff9c4a' : '#c2500a', v = { ink: s.ink, popc: s.popc, acc: s.acc, dn: readable(s.d2, s.dn), warm, dyn: s.dyn, dxn: s.dxn }; /* ds-ok 骰子上幸运数字的颜色 */
@@ -62,16 +62,37 @@ Component({
       const d = p.data || {}, pick = this._pick = d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
       const c = this._paint(p.look, p.pal); this._v = blank();
       this.setData({ live: true, out: false, flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
+      const all = { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, mine = () => token === this._token && this._opening; let box = null; this._due = Date.now() + WAIT;
+      /* 模拟器的 Skyline 里查画布一直不回话：不能干等。晚到的那块还掉，不再换上来 */
+      this._later(() => { if (mine()) this._begin(kind, run, box || all, null, win, safe); }, WAIT);
       this._show(this._v, () => {
-        const q = this.createSelectorQuery(); q.select('.dz').boundingClientRect(); q.select('.dz__cv').fields({ node: true });
-        q.exec(r => { if (token !== this._token || !this._opening) return; this._start(kind, run, r[0] || { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, r[1] && r[1].node, win, safe); });
+        if (!mine()) return; this.createSelectorQuery().select('.dz').boundingClientRect().exec(r => { box = r && r[0] || null; });   // 大小单独量：画布不回话的时候它可能还是好的
+        this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(r => { const c = r && r[0] && r[0].node || null; if (mine()) this._begin(kind, run, box || all, c, win, safe); else if (c && c !== this._cv) freeCanvas(c); });
       });
     },
+    /* 有画布的起不来就出平面的；平面的也起不来，收干净、说一声现在掷不了，再把错原样抛出去（总控靠 wx.onError 认出是谁坏了） */
+    _begin(kind, run, box, canvas, win, safe) {
+      try {
+        if (!canvas) this.setData({ cvs: [], film: false });
+        this._start(kind, run, box, canvas, win, safe);
+        if (canvas) this._pulse(() => this._begin(kind, run, box, null, win, safe));
+      } catch (e) {
+        this._drop(); freeCanvas(canvas); if (canvas) { this._begin(kind, run, box, null, win, safe); return; }
+        this._free(); this.setData({ live: false, cvs: [] }); this.fireDone({ kind, blocked: true, broken: true }); throw e;
+      }
+    },
+    /* 画布给了，可是一帧都不走：也算不能用。切到后台本来就不走，回来再数 */
+    _pulse(flat) {
+      const s = this._s; let beat = false; if (!s) return; this._clock.raf(() => { beat = true; });
+      const look = () => { if (beat || this._s !== s) return; if (this._hid) { this._later(look, WAIT); return; } const c = this._cv; this._drop(); freeCanvas(c); flat(); };
+      this._later(look, Math.max(300, this._due - Date.now()));
+    },
+    _drop() { const s = this._s, c = this._clock; this._s = this._clock = this._cv = null; this._parked = ''; if (this._lit) { this._lit.free(); this._lit = null; } if (s) s.free(); if (c) c.free(); },
     _start(kind, run, box, canvas, win, safe) {
       const p = this.properties, d = p.data || {}, icons = d.icons || {}; this._box = box; this._cv = canvas || null;
       const clock = this._clock = relay(canvasClock(canvas)); let cap = null; try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.width) cap = { left: m.left - box.left, bottom: m.bottom - box.top }; } catch (e) { cap = null; }
       const stage = this._s = createStage({
-        parts: parts.withCanvas(small), canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max(0, (win.statusBarHeight || 0) - box.top) + 4, cap, dpr: Math.min(win.pixelRatio || 2, 2), pet: this.selectComponent('#pet'), film: this._pick && { pick: this._pick, manifest: d.film.manifest, base: d.film.base },
+        parts: parts.withCanvas(small), canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max(0, (win.statusBarHeight || 0) - box.top) + 4, cap, dpr: Math.min(win.pixelRatio || 2, 2), pet: this.selectComponent('#pet'), film: canvas && this._pick && { pick: this._pick, manifest: d.film.manifest, base: d.film.base },
         canvas2d: small,
         icons: b => (b.k === 'hp' ? this.data.art.heart : b.k === 'deed' ? (icons.deed && icons.deed[b.stop]) || this.data.art.paw : icons[b.k] || (b.k === 'clue' && run.clue ? '' : this.data.art.paw)),
         set: q => { ['flatA', 'flatB'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k]); }); Object.assign(this._v, q); this._show(q); },
