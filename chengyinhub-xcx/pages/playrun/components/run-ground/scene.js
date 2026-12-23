@@ -27,7 +27,7 @@ function createScene(o) {
   const clock = createClock(o.base || Date.now), now = clock.now, sheets = o.sheets ? o.sheets(now) : null, make = o.make;
   let W = o.W, H = o.H, look = o.look, pal = o.pal, mode = o.mode || 'duel', reduced = !!o.reduced, scale = o.scale || 1;
   const cut = m => (m === 'duel' ? 0 : null);   // 掷骰那一场网页换动作是直接换，别处叠化
-  const actor = createActor({ clock: now, sheets, reduced, fade: cut(mode) }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), things = createThings(o.load);
+  const actor = createActor({ clock: now, sheets, reduced, fade: cut(mode) }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), things = createThings(o.load, now);
   let lift = 0, liftV = 0, held = true, card = null;   // 拎起来离地几个身高；头上带的那张纸
   const size = sizeOf(o.pet), pin = PIN * size.top;   // 这一只的个头
   let grip = null, toss = null, swing = 0, swingV = 0; const pad = { make, c: null, k: scale };   // 手里拎着它、把它扔出去了、晃了多少
