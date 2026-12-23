@@ -7,3 +7,20 @@
 4. 分数、奖励、提示次数只显示服务器给的，手机不算。网页里写「示例文字」的地方用现有文案。
 5. 体积 ≤ 6 KB。
 只能写 `components/panel-run/` 和 `tests/playrun/m7-g/`。
+
+## 改现有文件的规矩（前面写的「不自己改现有文件」作废，以这里为准）
+- 可以直接改下面点名的现有文件，别的现有文件不碰。`pages/play/index.*`、`app.json`、`app.js`、各种登记文件只有 base 组改：要改什么写进 `HOOK.md`（文件、行、改成什么）。
+- **只有 `run.enabled` 为真时才走新的显示**。没开掷骰的主题，画面、文字、顺序、请求逐字不变：每个改到的函数都要有一条「没有 run」的检查，结果和改之前的快照相等。
+- 新代码尽量放 `pages/playrun/`，现有文件里只留最少的接线。改现有文件前先跑它的现有测试，改完再跑，贴真实输出；测试不许删、不许放宽。
+- 差别表已经由 audit 组做好，不用再做：`git show origin/dice/story-brief:brief/panels/panels.md`（网页和小程序两边的文件行号都在里面）。你的 `COMPARE.md` 只写自己这些编号：编号、做没做、现在怎样、截图文件名。每条先回原型和现有代码核一遍，audit 只读过代码，写错的地方指出来。
+- **先不做，等后端定**：幸运换提示（PN-023）、站上送道具（PN-011）、道具加生命体力幸运（PN-012）、最近四次变化（PN-041）、一次答对次数存服务器（PN-028）。别用手机自己算的数顶上。
+- 不把分包撑大：`playkit` 已约 1352 KB，和 `playrun` 合计不能过 2 MB；图片不进包。
+
+## 你的条目
+可改：`pages/playkit/components/proto-sheets/`、`pages/playkit/components/chapter-flip/`（只动结算单那一段）、`pages/play/play-help.*`、`pages/play/utils/play-help-panel.js`、`pages/play/utils/play-hud-overlays.js`。
+按这个顺序：
+1. PN-034 至 PN-036、PN-038、PN-039 这一趟结算：掷骰局的通关页改开 `proto-sheets` 里已经写好的 `recapView`，**不做第三张**。补三颗骰子（用 M7-d 的 `run-card/trio/`，没推之前用替身）、本局结局、四格数字、成就小标签、收藏标题带数量。缺数据的格子不编：服务器没给的不显示，列进 PR。
+2. PN-024 提示弹窗加「{pet}换来的，免费」按钮：来自 `run.gifts` 里 `k:'hint'` 的那条，点了不扣分；同一条只能用一次，由服务器定。
+3. PN-026「这一站现在能拿 N 分」直接看得见，N 用服务器给的。
+4. PN-040「我的状态」在掷骰局改读 `run.stat`，用 M7-f 的 `components/panel-items/stat.js`；没推之前自己放一个同名替身，写明等它。
+5. PN-030 获得道具的小卡左边用这件东西的图（`pages/play/utils/item-art.js`），取不到图才用第一个字。
