@@ -64,6 +64,8 @@ test('圆记号：只用服务器给的；没给、给错类型都是 null，不
   const s = place.sideOf(run, 'idle', { 0: [SIDE] }); assert.deepEqual([s.misses, s.clean, s.said[0].dwell], [2, false, SIDE.dwell])
   const table = makeRun({ answers: [{ stop: 7, nodeId: '9007' }, { stop: 8, nodeId: '9008' }], side: { ...run.side, misses: undefined, clean: undefined }, misses: { 7: 4, 0: 1 } })
   assert.deepEqual(at(table, 9007), [4, null]); assert.deepEqual(at(table, 9008), [null, null]); assert.equal(place.sideOf(table).misses, 1)
+  const clean = makeRun({ answers: [{ stop: 7, nodeId: '9007', payload: { index: 1 } }, { stop: 8, nodeId: '9008', payload: null }], side: { ...run.side, done: true, misses: undefined, clean: undefined }, misses: {} })
+  assert.deepEqual(at(clean, 9007), [0, true]); assert.deepEqual(at(clean, 9008), [null, null]); assert.equal(place.sideOf(clean).clean, true)
 })
 
 test('结局、纪念卡拿到同一份笔迹；字不一样就不用', () => {

@@ -24,7 +24,7 @@ test('写过的话：回声、支线、结局、纪念卡同一份笔迹；关�
   await opening(a); await to(a, (r) => r.canRoll === 'mid'); await roll(a, 'mid'); await a.until(() => a.scene === 'story', '回故事')
   a.page.onDiceAct({ detail: { type: 'open-question', payload: { where: 'side' } } }); await a.until(() => a.scene === 'quiz', '支线题'); await a.tap('q-shell'); await a.until(() => a.run.side.done, '交上')
   wrote(a, SIDE); await a.until(() => a.scene === 'story', '回故事'); await sleep(60)
-  const side = dice(a).side.d; assert.equal(side.state, 'done'); assert.equal(side.said[0].dwell, SIDE.dwell); assert.equal(side.misses, null); assert.equal(side.clean, null)
+  const side = dice(a).side.d; assert.equal(side.state, 'done'); assert.equal(side.said[0].dwell, SIDE.dwell); assert.equal(side.misses, 0); assert.equal(side.clean, true)
   await to(a, (r) => r.canRoll === 'end')
   // 最后一站是剧情选择：题开着，写完
   a.stage.c.tell('question', { stop: 8, kit: {} }); await a.until(() => a.scene === 'quiz', '最后一题'); wrote(a, LAST); await a.until(() => a.scene === 'story', '回故事'); await sleep(60)

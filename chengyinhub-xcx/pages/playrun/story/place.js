@@ -40,7 +40,8 @@ function inksOf(run, inks) {
     misses 先认 answers[i].misses、side.misses，没有再认合同里的总表 run.misses（键是站号，支线是 "0"） */
 function markOf(run, one, stop) {
   const n = one && typeof one.misses === 'number' ? one.misses : (run.misses || {})[stop];
-  return { misses: typeof n === 'number' ? n : null, clean: one && typeof one.clean === 'boolean' ? one.clean : null };
+  const first = !!run.misses && typeof n !== 'number' && !!one && (stop === 0 ? !!one.done : one.payload != null);   // 合同第 2 节：答过、又不在 misses 里 = 一次答对；拍照这类没有对错的 payload 是空的
+  return { misses: typeof n === 'number' ? n : first ? 0 : null, clean: one && typeof one.clean === 'boolean' ? one.clean : first ? true : null };
 }
 
 /** 做完的那一站：玩家当时选的、写的、圈的 */
