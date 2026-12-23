@@ -61,10 +61,18 @@ function markOf(run, one, stop) {
   return { misses: typeof n === 'number' ? n : first ? 0 : null, clean: one && typeof one.clean === 'boolean' ? one.clean : first ? true : null };
 }
 
+/** 记号画的是这一整局（网页 dot.js:7）：一共错了几次缺几个口，一次答对的占走完的几成画多长的弧。
+    服务器没给的站不算进去，一站都没给就是 null，画素圆。剧情选择没有对错，也不算 */
+function marksOf(run) {
+  const each = run.answers.filter((a) => a.kind !== 'story').map((a) => markOf(run, a, a.stop)), side = run.side ? markOf(run, run.side, 0) : {};
+  const known = (run.misses ? Object.values(run.misses) : each.concat(side).map((m) => m.misses)).filter((n) => typeof n === 'number'), done = each.filter((m) => m.clean !== null || typeof m.misses === 'number');
+  return { misses: known.length || run.misses ? known.reduce((n, m) => n + m, 0) : null, clean: done.length ? done.filter((m) => m.clean).length / done.length : null };
+}
+
 /** 做完的那一站：玩家当时选的、写的、圈的 */
 function echoOf(run, item, inks) {
   const a = run.answers.find((x) => same(x.nodeId, item.nodeId));
-  const said = a ? saidOf(run, a.stop, inks) : [], base = { station: item.name, ...(a ? markOf(run, a, a.stop) : { misses: null, clean: null }) };
+  const said = a ? saidOf(run, a.stop, inks) : [], base = { station: item.name, ...marksOf(run) };
   if (said.length) return { ...base, kind: 'said', said };
   if (item.mineImg) return { ...base, kind: 'image', img: item.mineImg };
   return { ...base, kind: 'text', answer: item.mine || (item.same ? item.result : '') };
@@ -73,7 +81,7 @@ function echoOf(run, item, inks) {
 function sideOf(run, state, inks) {
   const s = run.side;
   if (!s) return null;
-  return { title: s.title, lines: s.lines, gift: s.gift, state: s.done ? 'done' : state || 'idle', said: saidOf(run, 0, inks), ...markOf(run, s, 0) };
+  return { title: s.title, lines: s.lines, gift: s.gift, state: s.done ? 'done' : state || 'idle', said: saidOf(run, 0, inks), ...marksOf(run) };
 }
 
 /** 现在该自己打开哪一场：开局、分点、正问要不要重掷、归零。'' = 让玩家继续读 */

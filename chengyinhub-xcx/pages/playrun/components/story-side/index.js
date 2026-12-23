@@ -11,7 +11,7 @@ Component({
     font: { type: String, value: '' },
     data: { type: null, value: null },
   },
-  data: { m: null, lk: 'stardust', echo: null, on: true, live: false, p: 0, acc: '', take: null },
+  data: { m: null, lk: 'stardust', echo: null, on: true, flow: false, tap: false, p: 0, acc: '', take: null },
   observers: {
     'show, look, pal, data, reduced': function () { this._sync(); },
   },
@@ -42,7 +42,6 @@ Component({
         acc: m.way ? model.eyebrow(lk, p.pal) : '',
         take: m.way && m.way.kind === 'fin' ? this._takeAt(m.way.title) : null,
         on: still || (first ? !m.fresh : this.data.on),
-        live: !still && this.data.live,
         p: still ? 1 : this.data.p,
       }, () => {
         if (!this.data.on) { clearTimeout(this._tIn); this._tIn = setTimeout(() => this._up && this.setData({ on: true }), 60); }
@@ -56,7 +55,7 @@ Component({
     },
     /* 看得见才动：入口那道线、章末的名字、最底下那条底线 */
     _watch(m, reduced) {
-      const want = [m.title && m.state !== 'done' ? 'line' : '', m.way ? 'way' : '', reduced ? 'still' : ''].join('|');
+      const want = [m.title && m.state !== 'done' ? 'line' + this.data.lk : '', m.way ? 'way' : '', reduced ? 'still' : ''].join('|');
       if (want === this._eyes) { this._settle(); return; }
       this._stop();
       this._eyes = want;
@@ -68,8 +67,8 @@ Component({
       };
       if (m.title && m.state !== 'done' && !reduced) {
         eye('.sd__go', [0, 0.5], (r) => {
-          clearInterval(this._beat);
-          if (r.intersectionRatio > 0) this._beat = setInterval(() => this.setData({ live: !this.data.live }), 2600);
+          this._rest();
+          if (r.intersectionRatio > 0) this._go();
         });
       }
       if (m.way) {
@@ -77,6 +76,15 @@ Component({
         eye('.sd__end', [0, 0.5, 1], (r) => { this._end.see(r.intersectionRatio > 0, now()); this._settle(); });
       }
     },
+    /* 线一直往前走，箭头每 2.6 秒往右点一下，各走各的（网页 echo.css:19-20 的 ecs、ecd）。
+       线一口气走 50 秒（十遍的路），走完悄悄回到开头，正好对上同一颗点，看不出接缝 */
+    _go() {
+      const { TAP, FLOW } = model, line = () => { this.setData({ flow: true }); this._tFlow = setTimeout(() => { this.setData({ flow: false }); this._tFlow = setTimeout(line, 34); }, FLOW); };
+      const tap = () => { this._tTap = setTimeout(() => { this.setData({ tap: true }); this._tTap = setTimeout(() => { this.setData({ tap: false }); this._tTap = setTimeout(tap, TAP.every - TAP.back); }, TAP.back - TAP.at); }, TAP.at); };
+      if (this.data.lk === 'stardust') line();
+      tap();
+    },
+    _rest() { clearTimeout(this._tFlow); clearTimeout(this._tTap); if (this.data.flow || this.data.tap) this.setData({ flow: false, tap: false }); },
     /* 停稳了就走。弹层开着（way.hold）先不走，关了再数 */
     _settle() {
       clearTimeout(this._tEnd);
@@ -91,7 +99,7 @@ Component({
     /* 页面愿意的话，滚动时叫一下：手还在动就重新数。不叫也能用 */
     moved() { this._end.move(now()); this._settle(); },
     _stop() {
-      clearInterval(this._beat); clearTimeout(this._tEnd);
+      this._rest(); clearTimeout(this._tEnd);
       (this._io || []).forEach((io) => io.disconnect());
       this._io = []; this._eyes = '';
     },

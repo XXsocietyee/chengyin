@@ -112,6 +112,10 @@ function methods(req, tools) {
     return {
       tell: (name, payload) => this._diceTell(name, payload),
       lay: () => { clearTimeout(this._diceLate); this._diceFresh = true; this.openChapterFull() },
+      look: () => this.data.dice.look,
+      kid: (s) => (this._diceStage ? (s ? this.selectComponent(s) : this._diceStage) : null),
+      pill: (min) => this.setData({ 'walkPill.min': min }),
+      playing: () => !!(this.data.playKit || {}).kit,
       paras: () => this.data.chapterParas || [],
       prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
       chapterId: () => (this.data.chapter || {}).id,
@@ -248,11 +252,15 @@ function methods(req, tools) {
   onDiceView(e) { if (this._dice) { this._dice.view(e.detail); this._quizAgain() } },
   onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload) },
   onDiceAct(e) { if (this._dice) this._dice.act(e.detail.type, e.detail.payload) },
+  onDiceHand(e) { if (this._dice) this._dice.hand(e, e.currentTarget.dataset.pane) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
 }
   return Object.assign(m, plain.methods(req, tools))
 }
 
+/** 章的序号：开了掷骰的照网页写「第一章」（base.html:4683） */
+const no = (i, on) => (on ? '第' + ('一二三四五六七八九十'[i] || i + 1) + '章' : '第 ' + (i + 1) + ' 章')
+
 const all = (req, tools) => Object.assign(cover.methods((url, method, data) => req(url, method, data, undefined, true)), methods(req, tools))
 
-module.exports = { STAGE, ping, methods: all, data: { dice: OFF } }
+module.exports = { STAGE, ping, no, methods: all, data: { dice: OFF } }

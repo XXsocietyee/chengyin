@@ -379,6 +379,7 @@ function methods() {
       const d = this.data
       if (!d.chapterFull || !d.walkPill.voice) return   // 胶囊不在屏上就不写
       const det = (e && e.detail) || {}
+      if (this._dice) { this._dice.scroll(det.scrollTop); return }   // 掷骰的主题照网页:停 0.9 秒就展开
       this._pillState = this._pillState || { last: 0, acc: 0, min: false }
       if (!this._flowViewH) { try { this._flowViewH = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight || 0 } catch (err) { this._flowViewH = 0 } }
       const min = pillTuck(this._pillState, det.scrollTop, det.scrollHeight, this._flowViewH)
