@@ -1,6 +1,6 @@
 /* 连续并排图：左边网页原型，右边整套真的组件（run-stage 带着 run-duel、run-open、run-points、run-ground 和宠物图），两边同一组点数、从同一步起走同样多的毫秒。
    node run-open/test/kit/film.js --proto <原型目录> --pets <pet-art 目录> --out <目录> <清单.json>；再用 film-sheet.py 拼成并排图。
-   清单一条一段戏：{out, look, pal, n, W, H, reduced, pet, only:'web'|'mini', step:每格毫秒, plan:[['until',步],['snap',名,张数,每格毫秒],['go',毫秒],['cast'],['keep'],['add',哪样],['drag',第几个把手,差几格],['leave']]}
+   清单一条一段戏：{out, look, pal, n, v 右边那颗怎么扔（好让两边落在差不多的地方）, W, H, reduced, pet, only:'web'|'mini', step:每格毫秒, plan:[['until',步],['snap',名,张数,每格毫秒],['go',毫秒],['cast'],['keep'],['add',哪样],['drag',第几个把手,差几格],['leave']]}
    步：lead 大字出来 → wait 能掷 → roll → sum 落定 → after 演后面的 → read 纸条到手 → points 分点 → free 分好了 → gone */
 'use strict';
 const fs = require('fs'), path = require('path'), { argv, env } = require('process'), KIT = __dirname, PLAY = path.join(KIT, '../../../..'), SHOT = path.join(PLAY, '../../scripts/dice-shot');
@@ -46,9 +46,11 @@ async function web(browser, q, keep) {
     };
     for (let i = 0; i < 80 && !(await page.evaluate(() => !!window.__me)); i++) await go(16);
     Object.assign(keep, await page.evaluate(() => ({ clue: RUN.R().clue, say: window.__opt.say, need: window.__opt.need, lead: window.__opt.lead })));
+    /* 背景：把掷骰这一层藏起来拍一张，给右边垫着。扔之前就拍，扔完翻到下一屏就不对了 */
+    const back = async () => { await page.evaluate(() => { const s = document.createElement('style'); s.id = 'nodz'; s.textContent = '.dz,.dz__dot{opacity:0!important;transition:none!important}'; document.head.append(s); }); keep.bg = `${q.out}~bg.png`; await ph.screenshot({ path: path.join(out, keep.bg) }); await page.evaluate(() => document.getElementById('nodz').remove()); }, cast = side.cast;
+    side.cast = async () => { if (!keep.bg) await back(); return cast(); };
     await act(side, q, 'w'); if (errors.length) console.log(q.out, '网页报错', errors[0]);
-    /* 背景：把掷骰这一层藏起来拍一张，给右边垫着 */
-    if (!q.nobg) { await page.addStyleTag({ content: '.dz,.dz__dot{opacity:0!important;transition:none!important}' }); keep.bg = `${q.out}~bg.png`; await ph.screenshot({ path: path.join(out, keep.bg) }); }
+    if (!keep.bg) await back();
   } finally { await close(); }
 }
 
@@ -59,7 +61,7 @@ function shell() {
   w('index.json', JSON.stringify({ component: true, usingComponents: { 'run-stage': '/pages/playrun/components/run-stage/index' } }));
   w('index.wxml', '<run-stage id="stage" look="{{look}}" pal="{{pal}}" pet="{{pet}}" />'); w('index.wxss', '');
   w('index.js', `const { createHost } = require('./${host}');
-Component({ properties: { show: Boolean, look: String, pal: String, pet: String, reduced: Boolean, run: Object }, methods: { begin() { const c = Object.__film, h = createHost({ stops: 4, dice: [c.n] }), put = r => { const v = r.data; if (v) { v.say = Object.assign({}, v.say, { lead: c.lead, start: c.say }); if (v.clue) v.clue = c.clue; } return r; }; Object.__host = h; const s = Object.__stage = this.selectComponent('#stage'); s.start({ topicId: 4, send: (a, b, d) => h.send(a, b, d).then(put) }); } } });`);
+Component({ properties: { show: Boolean, look: String, pal: String, pet: String, reduced: Boolean, run: Object }, methods: { begin() { const c = Object.__film, h = createHost({ stops: 4, dice: [c.n] }), put = r => { const v = r.data; if (v) { v.say = Object.assign({}, v.say, { lead: c.lead, start: c.say }); if (v.clue) v.clue = c.clue; } return r; }; Object.__host = h; if (c.reduced) wx.setStorageSync('play_reduced_motion', true); const s = Object.__stage = this.selectComponent('#stage'); s.start({ topicId: 4, send: (a, b, d) => h.send(a, b, d).then(put) }); } } });`);
   w('demo.js', `module.exports = { scenes: { film: { component: true, at: [0], props: {}, wx: { onError() {}, offError() {}, getNetworkType: o => o && o.success && o.success({ networkType: 'wifi' }), loadFontFace() {}, getFileSystemManager: () => ({ access(o) { o.fail && o.fail({}); } }), downloadFile() {} } } } };`);
   return buildPage(dir).html.replace('bottom: tall ? 34 : 0', 'bottom: Object.__safe ? 34 : 0');   // 网页原型底下没有安全区，比的时候右边也不留；清单写 safe:true 才留
 }
@@ -78,9 +80,9 @@ async function mini(browser, q, keep) {
       settle: () => page.evaluate(() => SHOT.vt.settle()),
       go: (ms, f) => page.evaluate(([n, k]) => SHOT.vt.adv(n, k || (n > 600 ? 32 : 16)), [ms, f]),
       st: () => page.evaluate(() => { const s = Object.__stage, v = s && s._v; if (!v) return ''; const c = n => s.selectComponent('#' + n), o = c('run-open'), p = c('run-points'), d = c('run-duel'), f = d && d._s && d._s.flow.st; if (v.scene === 'story') return 'gone'; if (p && p._flow && p._flow.state) return p._flow.state === 'pour' ? 'points' : 'free'; if (v.scene === 'open' && v.step === 'after') return o && o._flow && o._flow.state === 'read' ? 'read' : 'after'; if (f === 'net') return 'roll'; if (f === 'show' || f === 'done') return 'sum'; if (f === 'in' || !f) return o && o.data.mode === 'lead' ? 'lead' : ''; return f; }),
-      where: async () => ({ ...(await page.evaluate(measure, ['#phone', MINI])), ...(await page.evaluate(() => { const d = Object.__stage.selectComponent('#run-duel'), s = d && d._s; if (!s) return {}; const r = v => v && [v.x, v.y, v.r].map(n => Math.round(n * 10) / 10), b = s.pet.box(); return { die: r(s.die.at()), foe: r(s.rival.at()), pet: Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Math.round(v * 10) / 10])) }; })) }),
+      where: async () => ({ ...(await page.evaluate(measure, ['#phone', MINI])), ...(await page.evaluate(() => { const d = Object.__stage.selectComponent('#run-duel'), s = d && d._s; if (!s) return {}; const r = v => v && [v.x, v.y, v.r].map(n => Math.round(n * 10) / 10), b = s.pet.box(); const a = d.selectComponent('#pet')._s, z = a && a.st; return { act: z && z.name + (z.prev ? '<' + z.prev.name + ' ' + z.mix.toFixed(2) : ''), die: r(s.die.at()), foe: r(s.rival.at()), pet: Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Math.round(v * 10) / 10])) }; })) }),
       shot: async f => { await page.evaluate(() => SHOT.live.ready()); await page.locator('#phone').screenshot({ path: f }); },
-      cast: () => page.evaluate(() => { Object.__stage.selectComponent('#run-duel').onCast(); }), keep: () => page.evaluate(() => { Object.__stage.selectComponent('#run-open').onKeep(); }), leave: () => page.evaluate(() => { Object.__stage.selectComponent('#run-points').onGo(); }), add: k => page.evaluate(k => { Object.__stage.selectComponent('#run-points').onAdd({ currentTarget: { dataset: { k } } }); }, k),
+      cast: () => page.evaluate(v => { const d = Object.__stage.selectComponent('#run-duel'); if (v) d._s.flow.cast(v); else d.onCast(); }, q.v), keep: () => page.evaluate(() => { Object.__stage.selectComponent('#run-open').onKeep(); }), leave: () => page.evaluate(() => { Object.__stage.selectComponent('#run-points').onGo(); }), add: k => page.evaluate(k => { Object.__stage.selectComponent('#run-points').onAdd({ currentTarget: { dataset: { k } } }); }, k),
       drag: (j, n) => page.evaluate(async ([j, n]) => { const c = Object.__stage.selectComponent('#run-points'), b = document.querySelector('.rp__bar').getBoundingClientRect(), u = document.querySelector('.rp__i').getBoundingClientRect().width + 2, h = document.querySelectorAll('.rp__h')[j].getBoundingClientRect(), x = h.left + h.width / 2, e = d => ({ touches: [{ clientX: x + d, clientY: b.top + 20 }] }); c.onDown(e(0)); for (let i = 1; i <= 8; i++) { c.onMove(e(n * u * i / 8)); await SHOT.vt.adv(32); } c.onUp(); }, [j, n])
     };
     let broke = null; await act(side, q, 'm').catch(e => { broke = e; }); const rep = await page.evaluate(() => SHOT.report()); [...new Set([...rep.errors, ...rep.warn, ...errors])].slice(0, 4).forEach(e => console.log(q.out, '小程序', String(e).slice(0, 300))); if (broke) throw broke;
