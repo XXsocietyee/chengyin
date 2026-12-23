@@ -146,6 +146,8 @@ public class ClubSessionServiceImpl implements IClubSessionService {
         // 5.9(2026-09-15 拍板):集合时刻是场次退款钟(集合前 24h)的锚点,缺省直接拒绝开场。
         // 静默落 00:00 会让实际截止比页面承诺早 14+ 小时(晚场最多近 24h),是对外承诺与
         // 实际不符的根因;存量 00:00 场次不回溯改写,仍按现实现计算。
+        // 可选时区只保存,不改 sessionDate/sessionTime 的中国时间含义;非法名在任何写之前拒绝。
+        java.time.ZoneId eventZone = com.chengyinhub.business.service.support.ClubEventZone.requested(request.getTimezone());
         Date assemblyMoment = assemblyMoment(request);
         if (!assemblyMoment.after(new Date())) {
             throw new IllegalArgumentException("集合时间必须晚于当前时间");
@@ -215,6 +217,7 @@ public class ClubSessionServiceImpl implements IClubSessionService {
         applyGatherPoint(activity, request.getTopicId());
         activity.setStartDate(assemblyMoment);
         activity.setEndDate(dayBoundary(assemblyMoment, true));
+        if (eventZone != null) activity.setTimezone(eventZone.getId());
         // 先审 ⇒ 待审(status=0/publish_status=0),审核台通过后 applyModeration 上架;先发后审 ⇒ 直接上架。
         activity.setStatus(preReview ? 0L : 1L);
         activity.setPublishStatus(preReview ? 0L : 1L);

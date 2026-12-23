@@ -3181,7 +3181,8 @@ public class GameSessionRuntimeServiceImpl implements IGameSessionRuntimeService
         // 第十二轮 k4(j2 N-04):开局被时段挡下时说清本场几点到几点,主理人才知道等到什么时候
         if (!isWithinActivityServiceWindow(activity, now)) {
             String window = activity == null || activity.getStartDate() == null || activity.getEndDate() == null ? ""
-                    : "（本场 " + minuteText(activity.getStartDate()) + " 至 " + minuteText(activity.getEndDate()) + "）";
+                    : "（本场 " + eventMinuteText(activity.getStartDate(), activity)
+                        + " 至 " + eventMinuteText(activity.getEndDate(), activity) + "）";
             throw error("GAME_ACTIVITY_OUTSIDE_SERVICE_WINDOW", "当前不在活动服务时段" + window);
         }
         List<GameStationRun> stations = safe(runtimeMapper.selectStations(session.getId()));
@@ -5766,6 +5767,19 @@ public class GameSessionRuntimeServiceImpl implements IGameSessionRuntimeService
             decoded[i / 2] = (byte) ((high << 4) | low);
         }
         return decoded;
+    }
+
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver clubEventZoneResolver;
+
+    /** 俱乐部活动的时刻文字:活动有非中国时区时按当地时刻 + 短时区名(同年省去年份),否则同 {@link #minuteText}。 */
+    private String eventMinuteText(Date value, CmsActivity activity) {
+        java.time.ZoneId zone = value == null || clubEventZoneResolver == null || activity.getClubId() == null
+                ? null : clubEventZoneResolver.zoneOf(activity.getId());
+        if (com.chengyinhub.business.service.support.ClubEventZone.chinaTime(zone)) return minuteText(value);
+        String full = com.chengyinhub.business.service.support.ClubEventZone.label(value, zone, "yyyy-MM-dd HH:mm");
+        String year = String.valueOf(clock.now().toInstant().atZone(zone).getYear());
+        return full.startsWith(year + "-") ? full.substring(5) : full;
     }
 
     /** 给人看的时刻:到分钟,同年省去年份(「11-05 11:14」)。 */

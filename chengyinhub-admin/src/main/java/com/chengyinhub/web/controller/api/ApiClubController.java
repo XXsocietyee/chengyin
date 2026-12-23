@@ -2181,7 +2181,20 @@ public class ApiClubController extends BaseController {
         java.time.ZonedDateTime local = java.time.Instant.ofEpochMilli(start.getTime())
                 .atZone(java.time.ZoneId.of("Asia/Shanghai"));
         String pattern = local.getHour() == 0 && local.getMinute() == 0 ? "M月d日" : "M月d日 HH:mm";
+        // 活动有自己的时区(非中国时间)时按当地时刻 + 短时区名;否则逐字同今天。00:00「没填时刻」仍按中国时间判。
+        java.time.ZoneId zone = sessionTimezone(session);
+        if (!com.chengyinhub.business.service.support.ClubEventZone.chinaTime(zone)) {
+            return com.chengyinhub.business.service.support.ClubEventZone.label(start, zone, "M月d日 HH:mm");
+        }
         return local.format(java.time.format.DateTimeFormatter.ofPattern(pattern));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver clubEventZoneResolver;
+
+    private java.time.ZoneId sessionTimezone(CmsActivity session) {
+        return clubEventZoneResolver == null || session.getId() == null ? null
+                : clubEventZoneResolver.zoneOf(session.getId());
     }
 
     /** 俱乐部动态流单页非置顶条数上限 */

@@ -161,4 +161,6 @@ public interface CmsActivityMapper
     Integer selectContentSafetyHold(@Param("id") Long id);
 
     int completeActivityIfReceived(@Param("shareOrderId") Long shareOrderId);
+    /** 俱乐部活动时区的两层来源:eventTimezone = cms_activity.timezone,seriesTimezone = 所属系列的时区(无系列为 null)。 */
+    java.util.Map<String, Object> selectClubEventZones(@org.apache.ibatis.annotations.Param("activityId") Long activityId);
 }

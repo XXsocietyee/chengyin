@@ -1236,6 +1236,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
         cmsActivity.setCancelTime(null);
         cmsActivity.setCancelReason(null);
         cmsActivity.setIsSettlement(null);
+        cmsActivity.setTimezone(clubZoneOrNull(cmsActivity.getTimezone(), cmsActivity.getClubId()));
         cmsActivity.setCreateBy(username);
         cmsActivity.setCreateTime(DateUtils.getNowDate());
         int rows = cmsActivityMapper.insertCmsActivity(cmsActivity);
@@ -1270,6 +1271,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
         editable.setPublishStatus(null);
         editable.setCheckStatus(null);
         editable.setReason(null);
+        editable.setTimezone(clubZoneOrNull(editable.getTimezone(), before.getClubId()));
         editable.setUpdateBy(username);
         editable.setUpdateTime(DateUtils.getNowDate());
         int rows = cmsActivityMapper.updateCmsActivity(editable);
@@ -1342,6 +1344,8 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long publishActivity(CmsActivityPublishRequest request, Long memberId,String username, boolean preReview) {
+        java.time.ZoneId eventZone = com.chengyinhub.business.service.support.ClubEventZone.requested(
+                request == null ? null : request.getTimezone());
         // 9-16 拍板第 2 条:欠款逾期未补足 ⇒ 限制交易(不能上架新活动)。
         settlementDebtLedger.requireNoOverdueDebt(memberId);
         if (request.getClubId() != null && request.getClubId() > 0) {
@@ -1380,6 +1384,10 @@ public class CmsActivityServiceImpl implements ICmsActivityService
 
         // M1-3 社群活动:俱乐部主理人发社群活动时挂 club_id(公域列表不出,仅成员可见)
         activity.setClubId(request.getClubId());
+        // 时区只属于俱乐部活动;个人活动不存(请求里带了也只校验)。
+        if (eventZone != null && request.getClubId() != null && request.getClubId() > 0) {
+            activity.setTimezone(eventZone.getId());
+        }
         // 分级审核(2026-10-20 拍板,推翻 M0-6「活动一律先审后发」):活动按内容处理,默认先发后审,
         // 直接上架(status=1/publishStatus=1),事后靠举报/抽检/图片回调下架;
         // 高风险类目、未审核商家、总闸 pre_review_all 由 ActivityReviewPolicy 判成 preReview →
@@ -1457,6 +1465,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
                 || memberId == null || memberId <= 0) {
             throw new ServiceException("参数不合规");
         }
+        java.time.ZoneId eventZone = com.chengyinhub.business.service.support.ClubEventZone.requested(request.getTimezone());
         CmsActivity editable = toEditableActivity(request);
         editable.setId(request.getId());
         editable.setMemberId(memberId);
@@ -1470,6 +1479,11 @@ public class CmsActivityServiceImpl implements ICmsActivityService
         assertNoPaidTicketOnFreeTopic(request);
         requirePaidPublisherIdentity(request, memberId);
         CmsActivity currentForCollect = cmsActivityMapper.selectCmsActivityById(request.getId());
+        // 可选时区只写俱乐部活动,不传就不动这一列。
+        if (eventZone != null && currentForCollect != null && currentForCollect.getClubId() != null
+                && currentForCollect.getClubId() > 0) {
+            editable.setTimezone(eventZone.getId());
+        }
         syncLiveActivityTickets(request, request.getId(), memberId, username);
         int rows = cmsActivityMapper.updateCmsActivityByOwner(editable);
         if (rows <= 0) {
@@ -1605,6 +1619,12 @@ public class CmsActivityServiceImpl implements ICmsActivityService
                 throw new ServiceException(CommercialTopicPolicy.FREE_TO_COMMERCIAL_REJECTED);
             }
         }
+    }
+
+    /** 可选时区:非法即拒(TIMEZONE_INVALID);只有俱乐部活动才保存,其余返回 null(不写列)。 */
+    private static String clubZoneOrNull(String raw, Long clubId) {
+        java.time.ZoneId zone = com.chengyinhub.business.service.support.ClubEventZone.requested(raw);
+        return zone != null && clubId != null && clubId > 0 ? zone.getId() : null;
     }
 
     /** 普通编辑只接收活动内容字段，对齐 CmsActivityController.toEditableActivity。 */

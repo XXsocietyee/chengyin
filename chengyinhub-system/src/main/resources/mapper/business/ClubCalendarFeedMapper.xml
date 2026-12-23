@@ -69,6 +69,7 @@
                case when a.cancel_time is null then 0 else 1 end as cancelled,
                coalesce(a.update_time, a.create_time) as updated_at,
                r.response as my_response,
+               a.timezone as event_timezone,
                (select s.timezone from club_event_occurrence o
                   join club_event_series s on s.id = o.series_id
                  where o.activity_id = a.id

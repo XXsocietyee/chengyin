@@ -283,6 +283,7 @@ public class CmsActivityController extends BaseController
         editable.setStartDate(request.getStartDate());
         editable.setEndDate(request.getEndDate());
         editable.setTemplateId(request.getTemplateId());
+        editable.setTimezone(request.getTimezone());
         return editable;
     }
 

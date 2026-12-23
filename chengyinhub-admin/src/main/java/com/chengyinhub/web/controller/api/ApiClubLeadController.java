@@ -385,6 +385,9 @@ public class ApiClubLeadController extends BaseController {
         if (ed != null) { upd.setEndDate(ed); chg.append("结束时间; "); }
         String note = Convert.toStr(body.get("dayNote"), null);
         if (note != null) { upd.setDayNote(note); chg.append("当日备注"); }
+        // 可选时区(IANA):只保存;startDate/endDate 仍按中国时间解析。只改显示口径,不改时刻,不受已售锁限制。
+        java.time.ZoneId zone = com.chengyinhub.business.service.support.ClubEventZone.requested(body.get("timezone"));
+        if (zone != null) { upd.setTimezone(zone.getId()); chg.append("; 时区"); }
         if (chg.length() == 0) return error("无可改运营字段");
         // F-L5C-02:集合地点与当日备注给参与者看,与 /broadcast 同一道内容安全闸。
         String opsText = com.chengyinhub.business.service.IWxContentSecurityService.joinText(addr, addrName, note);

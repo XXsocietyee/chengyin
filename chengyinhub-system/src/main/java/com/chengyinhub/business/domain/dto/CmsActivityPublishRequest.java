@@ -298,4 +298,8 @@ public class CmsActivityPublishRequest implements Serializable {
         this.collaborators = collaborators;
         this.tickets = tickets;
     }
+    /** 可选 IANA 时区,只保存到俱乐部活动的 cms_activity.timezone;startDate/endDate 仍按中国时间(GMT+8)收发。 */
+    private String timezone;
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
 }

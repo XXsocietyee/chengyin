@@ -24,7 +24,6 @@ import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Date;
@@ -208,7 +207,8 @@ public class ClubCalendarFeedServiceImpl implements IClubCalendarFeedService {
                 item.put("clubName", str(row.get("club_name")));
                 item.put("startAt", iso(toDate(row.get("start_date"))));
                 item.put("endAt", iso(toDate(row.get("end_date"))));
-                item.put("timezone", timezone(row.get("timezone")));
+                item.put("timezone", com.chengyinhub.business.service.support.ClubEventZone.resolveId(
+                        str(row.get("event_timezone")), str(row.get("timezone"))));
                 item.put("placeName", str(row.get("address_name")));
                 item.put("myResponse", str(row.get("my_response")));
                 item.put("cancelled", Long.valueOf(1L).equals(toLong(row.get("cancelled"))));
@@ -274,18 +274,11 @@ public class ClubCalendarFeedServiceImpl implements IClubCalendarFeedService {
     }
 
     /**
-     * 系列场次登记的 IANA 时区;没有或无效时返回 null(不猜):俱乐部/活动没有国家字段,猜 Asia/Shanghai
-     * 会把海外活动显示错。客户端用设备时区显示 UTC 时间。
+     * 只有系列一层时的时区(旧口径,保留给调用方/测试);没有或无效时返回 null(不猜)。
+     * 活动自己的列优先的完整口径见 {@link com.chengyinhub.business.service.support.ClubEventZone#resolve}。
      */
     static String timezone(Object value) {
-        String tz = value == null ? null : String.valueOf(value).trim();
-        if (tz == null || tz.isEmpty()) return null;
-        try {
-            ZoneId.of(tz);
-            return tz;
-        } catch (RuntimeException invalid) {
-            return null;
-        }
+        return com.chengyinhub.business.service.support.ClubEventZone.resolveId(null, value == null ? null : String.valueOf(value));
     }
 
     static Date toDate(Object value) {
