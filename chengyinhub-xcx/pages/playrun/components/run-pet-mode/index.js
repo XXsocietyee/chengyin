@@ -2,7 +2,7 @@
    路上的东西、球、饼干、刨到的那块、纸，都画在地面那块画布里（stage / draw → lay）；字、骰子、示范、按钮、进度还是 wxml。
    这里只管三件事：把手势交给纯逻辑（leg / games / ball / reward），把结果摆到画面上，把该问外面的事用 act 发出去。
    不定位，不发请求，不加幸运也不加提示。所有定时都在 this.k 里，收起时一次清干净。 */
-const base = require('../../core/base-behavior.js'), { petOf, petLine } = require('../../core/pet.js'), { lookOf } = require('../../core/look.js'), K = require('./ink.js');
+const base = require('../../core/base-behavior.js'), { petOf, petLine } = require('../../core/pet.js'), { speakAs } = require('../run-pet/pets.js'), { lookOf } = require('../../core/look.js'), K = require('./ink.js');
 const C = require('./cam.js'), T = require('./things.js'), { PARTS, RATIO } = require('./parts.js'), M = require('./move.js'), { createSprites } = require('./sprites.js'), { boxOf } = require('../run-ground/things.js'), space = require('../run-pet/space.js'), L = require('./leg.js'), W = require('./lines.js'), G = require('./games/index.js'), R = require('./reward.js'), B = require('./ball.js'), I = require('./icons.js'), art = require('./art.js'), { createClock } = require('./clock.js');
 const FRAME = 33, HOME = { free: { x: 0, near: .99 }, arrive: { x: -.42, near: .99 } }, IDLE = 5000, SNACK = 3;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), n1 = v => Math.round(v * 10) / 10;
@@ -56,7 +56,7 @@ Component({
     /* 叫宠物做事。方法名见 run-pet/API.md */
     tell(m, ...a) { const p = this.selectComponent('#pet'); return p && p[m] ? p[m](...a) : undefined; },
     say(key, line) { this.speak([line || W.pick(this.seq, key)]); },
-    speak(lines) { const id = this.talk = (this.talk || 0) + 1, go = i => { if (!this.k || this.talk !== id || i >= lines.length) return; const t = petLine(lines[i], this.petId()), ms = 1700 + t.length * 90; this.tell('say', t, { ms }); if (lines[i + 1]) this.k.after(ms, () => go(i + 1)); }; go(0); },
+    speak(lines) { const id = this.talk = (this.talk || 0) + 1, go = i => { if (!this.k || this.talk !== id || i >= lines.length) return; const t = speakAs(lines[i], this.petId()), ms = 1700 + t.length * 90; this.tell('say', t, { ms }); if (lines[i + 1]) this.k.after(ms, () => go(i + 1)); }; go(0); },
     leg() { const d = this.data.data || {}; return L.has(d.leg) ? d.leg : null; },
     /* 自己先记一笔，外面的 leg 还没更新也不会重复 */
     mine() { const k = this.mem.key; return this.my && this.my.key === k ? this.my : (this.my = { key: k, got: 0, done: 0, part: '' }); },
