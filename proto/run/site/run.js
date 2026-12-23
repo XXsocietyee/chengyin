@@ -3996,6 +3996,14 @@ const DRAW = (() => {
 { const free = () => ['.sb', '.cap'].forEach(q => { const e = ph() && ph().querySelector(':scope > ' + q); if (!e || 'noink' in e.dataset) return; e.dataset.noink = ''; e.querySelectorAll('[data-ink]').forEach(x => { x.style.removeProperty('color'); delete x.dataset.ink; }); });
   const _sl = setLook; setLook = function () { const r = _sl.apply(this, arguments); free(); return r; }; }
 
+/* 一张桌面、一盏灯：护照、纪念卡、徽章、盘点都用它。签名别改；桌面怎么画归 pass。
+   DESK.L 光从左上来 [x, y, z]，单位长度；DESK.shadow(z) 离桌面 z 像素 → {x, y, b, o} 影子偏多少、多散、多深；DESK.paint(T, w, h, dpr) → 桌面底图（Promise<canvas>） */
+const DESK = {L: [-.46, -.62, .636],
+  shadow(z) { const k = z / DESK.L[2]; return {x: -DESK.L[0] * k, y: -DESK.L[1] * k, b: 1.5 + z * .85, o: .52 / (1 + z / 46)}; },
+  /* 先占位：从封面取一块深而浓的色 */
+  async paint(T, w, h, dpr) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); const im = new Image(); im.src = T.cover; let q = [40, 34, 52]; try { await im.decode(); const s = document.createElement('canvas'), y = s.getContext('2d'); s.width = s.height = 24; y.drawImage(im, 0, 0, 24, 24); const d = y.getImageData(0, 0, 24, 24).data; let b = -1; for (let i = 0; i < d.length; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]), v = (m - Math.min(d[i], d[i + 1], d[i + 2])) * (m > 40 ? 1 : .3); if (v > b) { b = v; q = [d[i], d[i + 1], d[i + 2]]; } } } catch (_) {}
+    const k = 78 / Math.max(60, ...q); x.fillStyle = `rgb(${q.map(v => Math.round(v * k)).join(',')})`; x.fillRect(0, 0, c.width, c.height); return c; }};
+
 /* 入梦：同一张票，五种进法。一版一个文件 dream-a.js … dream-e.js，登记到 DREAM.of。接口见 DREAM.md。【finale 组长】 */
 const DREAM = {name: {a: '合眼', b: '沉下去', c: '走进画', d: '掉下去', e: '灯灭'}, of: {}, pick: null,
   /* 手指和倾斜：一直更新，画的时候读。x、y 是屏幕里的位置，vx、vy 每秒多少像素，hold 按了多少毫秒 */
