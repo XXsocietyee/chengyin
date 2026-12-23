@@ -571,7 +571,7 @@ function createModel(o) {
     }
     R.forEach((r) => {
       const b = band(r);
-      if (r.side && w[1] >= b[0] && w[1] <= b[1]) tx = r.ux;
+      if (r.side && w[1] >= b[0] && w[1] <= b[1] + 3) tx = r.ux; // 多 3px：刚过这一条就停手时，线头还贴着线
       const { off, gx } = r;
       mv(r, 'off', push(r, r.side), e2);
       if (r.side) {
