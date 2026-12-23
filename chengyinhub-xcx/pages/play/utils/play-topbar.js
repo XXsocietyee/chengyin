@@ -54,14 +54,14 @@ function methods(req) {
     _stopTopbar() { this._stopHeading(); },
     /** 罗盘点一下 → 地图;地图点一下 → 大地图。 */
     onNavTap() {
-      if (!this.data.navMap) { this._setNav(true); if (!this.data.navMap) this.openMapPopup(); return; }   // 雷达开不出:出导航卡
+      if (!this.data.navMap) { if (this._navLine && this._navLine()) return; this._setNav(true); if (!this.data.navMap) this.openMapPopup(); return; }   // 雷达开不出:出导航卡
       if (this.data.radarImg && this.openMapPopup) { this.openMapPopup(); return; }   // parity2:原型点雷达 → 导航弹层(mapPopup)
       this.openStoryMap();
     },
     foldNavMap() { this._setNav(false); },
     _setNav(on) {
       // proto-1208(lead r2:左上角出现一个大灰盘):有外观的主题,雷达只画原型那张烘好的平面图;图还没有就留在罗盘,不退到原生地图的灰底
-      if (on && this.data.lookOn && !(this._flyLayout && this._flyLayout.img)) on = false;
+      if (on && this.data.lookOn && !(this._flyLayout && this._flyLayout.img) && !this.data.radarImg) on = false;
       if (PF.has('radar')) on = false;
       // AUDIT-SYSTEM(业主 12-09「照原型」):原型 core.js:123 每局 S.nav='compass' 重来,不记在本机
       this.setData({ navMap: on, navRim: on ? rimPointer(this.data.fmPlayer, this.data.nextNode, this.data.navHeading) : null });

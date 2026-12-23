@@ -440,13 +440,20 @@ function methods() {
         if (url) this.setData({ radarImg: url, radarNorth: +(r.view.rot * 180 / Math.PI).toFixed(1) });
       }), () => { this._radarKey = ''; });
     },
+    /** 确定没有烘图:雷达由 playkit/utils/nav-live.js 画站点和直线;画不出照旧出导航卡 */
+    _navLine() {
+      const L = this._flyLayout;
+      if (!this.data.lookOn || !(L || this._flyWhy) || (L && L.img) || !nodeLL((this.data.nodes || [])[this._flatNext()])) return false;
+      try { require.async('../../playkit/utils/nav-live.js').then((N) => N.radar(RF, this)).catch(() => false).then((ok) => { if (!ok) this.openMapPopup(); }); } catch (e) { return false; }
+      return true;
+    },
     /** 点雷达 → 导航弹层(原型 mapPopup) */
     openMapPopup() {
       const L = this._flyLayout; const si = this._flatLeg(); const ni = this._flatNext(); const node = (this.data.nodes || [])[ni];
       if (!node) { this.openStoryMap(); return; }
       if (!(Number(node.lat || node.latitude) && Number(node.lng || node.longitude))) { this.openStoryMap(); return; }
       const full = (this.data.fmNodes || []).some((n) => n.lat && n.lng);
-      if (!L || !L.path) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, ni, typeof this._distText === 'function' ? this._distText(node) : '') } }); return; }   // 没有路线:只写站名和距离
+      if (!L || !L.path) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, ni, typeof this._distText === 'function' ? this._distText(node) : '', this._flyKind()) } }); return; }   // 没有路线:只写站名和距离
       const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = !L.bounds && L.km ? L.km * 1000 / L.total : 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);
       const FMm = Math.round((RF.routeDist(L, si + 1) - RF.routeDist(L, si)) * mpp);
       const fix = this._flatFix();
@@ -472,10 +479,10 @@ function methods() {
 
 const GREET_ACTS = [{ text: '出发', value: 1 }];   // 原型 greet() go:'出发'
 /** 没有平面图时的导航弹层内容:站名 / 序号 / 去导航的坐标;距离只在定位算得出时才有(米),算不出就不写,不估。 */
-function mapPopupPlain(node, si, distText) {
+function mapPopupPlain(node, si, distText, kind) {
   const m = /^([\d.]+)\s*(km|m|公里|米)$/.exec(String(distText || node.distText || '').trim());
   const meters = m ? Math.round((m[2] === 'km' || m[2] === '公里') ? Number(m[1]) * 1000 : Number(m[1])) : 0;
-  return { si, plain: true, stop: { num: si + 1, name: stripNo(node.name), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true,
+  return { si, plain: true, kind, stop: { num: si + 1, name: stripNo(node.name), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true,
     m: meters > 0 ? meters : 0, min: meters > 0 ? Math.max(1, Math.round(meters / 70)) : 0 } };
 }
 module.exports = { data, methods };

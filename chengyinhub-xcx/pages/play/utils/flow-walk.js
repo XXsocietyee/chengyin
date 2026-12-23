@@ -292,6 +292,7 @@ function methods() {
     },
     /** 页面已有的定位回调里调(不新开定位)。只在读数变了才 setData。 */
     _onFlowLocation() {
+      if (this._navMove) this._navMove();   // 开着的导航弹层跟着走(map-popup)
       if (PF.has('hud') && this.data.chapterFull) return   // 读的时候不刷罗盘 / 距离读数
       const next = compassView(this._loc, this.data.nextNode, 0)
       const cur = this.data.flowCompass || {}
