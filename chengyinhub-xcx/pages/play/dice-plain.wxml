@@ -1,0 +1,8 @@
+<!-- 掷骰的文字按钮路：骰子画面起不来时用。段落循环里放一次（跟在第 index 段后面），章末放一次（没有 index） -->
+<view wx:for="{{dice.plain}}" wx:for-item="b" wx:for-index="bi" wx:key="k" wx:if="{{b.at === (index >= 0 ? index : -1)}}" class="dplain" catchtap="noop" aria-live="polite">
+  <view wx:if="{{b.num}}" class="dplain__n">{{b.num}} {{b.word}}</view>
+  <view wx:if="{{b.head}}" class="chprior__p cy-story-hand">{{b.head}}</view>
+  <view wx:for="{{b.text}}" wx:for-item="t" wx:key="*this" class="chprior__p cy-story-hand">{{t}}</view>
+  <view wx:for="{{b.rows}}" wx:for-item="r" wx:key="k" class="chprior__p cy-story-hand">{{r.t}}</view>
+  <view wx:for="{{b.btns}}" wx:for-item="o" wx:for-index="oi" wx:key="t" class="chfull__done"><cy-btn variant="{{oi ? 'secondary' : 'primary'}}" disabled="{{dice.wait}}" data-b="{{bi}}" data-i="{{oi}}" catchtap="onPlainTap">{{o.t}}</cy-btn></view>
+</view>

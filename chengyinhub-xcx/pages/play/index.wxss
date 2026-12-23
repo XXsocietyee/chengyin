@@ -2723,3 +2723,7 @@ page { background: var(--cy-color-bg-page); }
 .dice-stage { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 107; pointer-events: none; }
 .dice-stage.is-on { pointer-events: auto; }
 .dice-stage.is-hid { visibility: hidden; pointer-events: none; }
+/* 骰子画面起不来:提示条和故事流里的文字按钮 */
+.dice-lost { position: fixed; left: var(--cy-space-4); right: var(--cy-space-4); z-index: 107; }
+.dplain { margin: var(--cy-space-6) 0; }
+.dplain__n { margin: 0 var(--cy-space-6) var(--cy-space-4); text-align: center; font-size: var(--cy-type-data-2xl); line-height: 1.2; font-weight: 700; color: var(--lk-ink, var(--cy-color-text-primary)); }

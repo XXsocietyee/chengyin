@@ -5,6 +5,7 @@ const PF = require('./page-fall.js')
 const { skyOn } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
 const finishShown = require('./finish-shown.js')
+const plain = require('./dice-plain.js')
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
 const WAIT = 4000   // 这么久还没读到，先让玩家读正文
@@ -18,7 +19,7 @@ const palOf = (cls) => { const p = (/\blook-palette--([a-z]+)\b/.exec(cls || '')
 /** 现有接口改过这一局（到站、答题、提示）：重读一次。没开掷骰时什么都不做 */
 function ping() { if (live) live._diceStopped() }
 
-const methods = (req, tools) => ({
+const methods = (req, tools) => Object.assign({
   /** /nodes 回来了。第一次：记下开关、去取分包；以后每次：走过站了，重读 */
   _diceBoot(d) {
     const on = !!(d.diceRun && d.diceRun.enabled) && !this.data.isPreview && !this.data.isMock
@@ -28,23 +29,69 @@ const methods = (req, tools) => ({
     this.setData({ dice: { on: true, ready: false, where: STAGE, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: current(), lock: true, veil: true, fall: '', h: H, hz: z.hz, f: z.f,
       mid: null, side: null, end: null, echo: null, more: '', scene: 'boot', page: { ending: { name: d.topicName || '' }, card: { title: d.topicName || '', photo: d.topicCover || '' } } } })
     live = this
-    this._diceP = require.async('../../playrun/entry.js').then((kit) => {
-      if (this._playDisposed || !this.data.dice.on) return
+    this._diceFetch()
+  },
+  _diceFetch() {
+    this._diceP = require.async('../../playrun/entry.js').then((kit) => this._diceGot(kit), () => this._diceFail())
+  },
+  _diceGot(kit) {
+    if (this._playDisposed || !this.data.dice.on || this._dice) return
+    if (this._plain && !this._diceTrying) return   // 晚到的，按钮路已经走起来了：等玩家点「再试一次」
+    clearTimeout(this._diceTryT); this._diceTrying = false
+    try {
       this._diceKit = kit
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
       if (this._diceEarly) this._dice.late(true)
-      this.setData({ 'dice.ready': true }, () => this._diceStart(0))
-    }, () => { this._diceOff(); tools.toast('网络不好，骰子没拿到，重新进来再试') })
+    } catch (e) { this._diceFail(true); return }
+    this._plainStop()
+    this._diceSet({ lost: false, plain: null, wait: false })
+    this.setData({ 'dice.ready': true }, () => this._diceStart(0))
+  },
+  /** 分包没来，或者（broken）来了却起不来。头一次没来先问要不要再试，再不行就走按钮路 */
+  _diceFail(broken) {
+    if (this._playDisposed || !this.data.dice.on || (this._dice && !broken)) return
+    clearTimeout(this._diceTryT)
+    const again = broken || this._diceTrying || !!this._plain
+    if (this._diceStage) { try { this._diceStage.stop() } catch (e) { /* 本来就坏了 */ } }
+    this._diceStage = this._dice = null; this._diceTrying = false
+    this._diceSet({ ready: false, fall: '', mid: null, side: null, end: null, echo: null, more: '' })
+    if (this.data.allDone && !this._plain) { this._diceWalked(again); return }
+    this._diceRead()
+    if (again) this._plainGo()
+  },
+  /** 站都走完了：还差结尾那一掷就接着，没掷过开局的老局照原来的样子到通关 */
+  _diceWalked(again) {
+    this._plainAsk(plain.STATE, 'GET').then((r) => {
+      if (this._playDisposed || !this.data.dice.on || this._dice || this._plain) return
+      if (r.why === 'off' || (!r.why && !(r.run.enabled && r.run.road.over && r.run.stat))) { this._diceOff(); return }
+      this._diceRead()
+      if (!r.why || again) this._plainGo(r.run)
+    })
+  },
+  /** 正文先给，上面一条「骰子没拿到」 */
+  _diceRead() {
+    clearTimeout(this._diceLate)
+    const held = this.data.chapterFull && !this._diceEarly
+    this._diceEarly = true
+    this._diceSet({ veil: false, lock: false, lost: true })
+    if (held) { this._diceFresh = true; this.openChapterFull() }
+  },
+  onDiceAgain() {
+    if (this._dice || this._diceTrying || (this._plain && this._plain.busy)) return
+    this._diceTrying = this._diceWant = true
+    this._diceSet({ lost: false })
+    this._diceTryT = setTimeout(() => this._diceFail(), WAIT)
+    this._diceFetch()
   },
   /** 分包到了、玩家也点过「开始」了，才开局 */
   _diceStart(tries) {
     if (this._playDisposed || !this.data.dice.ready || !this._diceWant || this._diceStage) return
     const c = this.selectComponent('#diceStage')
-    if (!c || !c.start) { if (tries < 40) setTimeout(() => this._diceStart(tries + 1), 100); else this._diceOff(); return }
+    if (!c || !c.start) { if (tries < 40) setTimeout(() => this._diceStart(tries + 1), 100); else this._diceFail(true); return }
     this._diceStage = c
-    c.start({ send: (url, method, data) => req(url, method, data, undefined, true),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
-      topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined })
+    try { c.start({ send: (url, method, data) => req(url, method, data, undefined, true),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
+      topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined }) } catch (e) { this._diceFail(true) }
   },
   _diceSet(patch) {
     const diff = {}
@@ -84,13 +131,16 @@ const methods = (req, tools) => ({
     if (!this.data.dice.on) return
     if (this._dice) { this._dice.late(); return }
     this._diceEarly = this._diceFresh = true
-    this.setData({ 'dice.veil': false, 'dice.lock': false })
+    this.setData({ 'dice.veil': false, 'dice.lock': false, 'dice.lost': true })
     this.openChapterFull()
   },
   /** 开场那一掷以后的第一次铺，按新开的一章算 */
   _diceOpenFresh() { const f = !!this._diceFresh; this._diceFresh = false; return f },
-  _diceLaid() { if (this._dice) this._dice.paint() },
+  _diceLaid() { if (this._dice) this._dice.paint(); else this._plainPaint() },
   _diceStopped() {
+    // 没理「再试一次」就往前走了：按钮路自己接上
+    if (this.data.dice.lost && !this._plain) { this._plainGo(); return }
+    if (this._plain) { clearTimeout(this._diceT); this._diceT = setTimeout(() => { if (this._plain) this._plainRead() }, 120); return }
     if (!this._diceStage) return
     clearTimeout(this._diceT)
     this._diceT = setTimeout(() => { if (this._diceStage) this._diceStage.tell('stopped') }, 120)
@@ -101,12 +151,17 @@ const methods = (req, tools) => ({
   /** 原来的结局章照讲；没有就直接到最后一屏 */
   _diceTale() {
     const end = () => { if (this._diceStage) this._diceStage.tell('ending-bottom') }
-    req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true).then((r) => {
-      const d = Number(r.code) === 200 && r.data, ch = d && (d.chapter || (d.story && d.story.chapter))
+    this._diceEndingChapter().then((ch) => {
       if (!this.data.dice.on) return
       if (!ch || !Array.isArray(ch.blocks) || !ch.blocks.length) { end(); return }
       this._playEndingChapter(Object.assign({}, ch, { chapterId: ch.id }), end)
-    }, end)
+    })
+  },
+  _diceEndingChapter() {
+    return req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true).then((r) => {
+      const d = r && Number(r.code) === 200 && r.data
+      return (d && (d.chapter || (d.story && d.story.chapter))) || null
+    }, () => null)
   },
   _diceFinish() {
     this._diceEnded = true
@@ -127,7 +182,7 @@ const methods = (req, tools) => ({
     if (held) { this._diceFresh = true; this.openChapterFull() }
   },
   _diceFree() {
-    clearTimeout(this._diceT); clearTimeout(this._diceLate)
+    clearTimeout(this._diceT); clearTimeout(this._diceLate); clearTimeout(this._diceTryT); this._diceTrying = false; this._plainStop()
     if (this._diceStage) this._diceStage.stop()
     this._diceStage = this._dice = this._diceP = null; this._diceWant = this._diceEarly = false
     if (live === this) live = null
@@ -153,6 +208,6 @@ const methods = (req, tools) => ({
   onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload) },
   onDiceAct(e) { if (this._dice) this._dice.act(e.detail.type, e.detail.payload) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
-})
+}, plain.methods(req, tools))
 
 module.exports = { STAGE, ping, methods, data: { dice: OFF } }
