@@ -1,5 +1,4 @@
 // 截图用的小故事页：真的 theme-backpack.wxml、proto-bag、list-sheet，真的方法。只有请求是假的。
-// cy-sheet、cy-carol-trees 换成空组件：费用、奖励那几张卡和圣诞树这里用不到。
 const kit = require('../../../../pages/play/utils/theme-backpack.js');
 const evidence = require('../../../../pages/play/utils/evidence-cards.js');
 const panel = require('../../../../pages/playrun/components/panel-items/index.js');
