@@ -1,0 +1,7 @@
+.ph{position:absolute;left:28px;right:28px;overflow-y:auto}
+.ph__r{min-height:44px;box-sizing:border-box;padding:11px 4px;font-size:16px;line-height:22px;color:var(--pr-ink);border-bottom:1px solid var(--pr-line)} /* ds-ok 占位，真组件到了就删 */
+.ph__r.is-alt{color:var(--pr-acc)}
+.ph__r.is-on{opacity:.5}
+.ph.is-wait{opacity:.6}
+.ph.is-ok{opacity:.35}
+.ph__q{padding:12px 4px 20px;font-size:20px;font-weight:600;color:var(--pr-ink)} /* ds-ok 占位，真组件到了就删 */
