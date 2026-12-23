@@ -1,13 +1,13 @@
 .qk{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}
 .qk.is-on{opacity:1}
-.qk__dim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--pr-dim)}
-.qk__paper{position:relative;width:84%;height:62%;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;border-radius:var(--pr-r);background:var(--pr-popc);color:var(--pr-ink);font-family:var(--pr-face);transform:translateY(12px);transition:transform .25s}
+.qk__dim{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.5)} /* ds-ok 压暗，四套主题一样 */
+.qk__paper{position:relative;width:84%;height:70%;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;border-radius:var(--pr-r);background:var(--pr-popc);color:var(--pr-ink);font-family:var(--pr-face);transform:translateY(12px);transition:transform .25s}
 .qk.is-on .qk__paper{transform:none}
 .qk__row{flex:1;height:0;transition:transform .2s}
 .qk__row.is-held{transition:none}
 .qk__page{height:100%;box-sizing:border-box;padding:20px 20px 0}
 .qk__img{display:block;width:100%;height:200px;margin-bottom:12px}
-.qk__img.is-face{height:120px}
+.qk__img.is-face{height:96px}
 .qk__img.is-whole{height:100%;margin-bottom:0}
 .qk__title{font-size:18px;line-height:27px;font-weight:500} /* ds-ok 字号和题面同一档，跟主题走 --pr-* */
 .qk__text{margin-top:6px;padding-bottom:20px;font-size:16px;line-height:26px;white-space:pre-wrap} /* ds-ok 字号和题面同一档，跟主题走 --pr-* */

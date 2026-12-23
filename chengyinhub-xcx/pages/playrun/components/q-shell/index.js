@@ -210,6 +210,7 @@ Component({
         if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return;
         if (kind === 'order' && !this._petBox) { this._hold = x; return; }   /* 排序站哪边要看条有多高，等它 settle 带来 */
         const a = cue.bad(c, { pet: p.pet, area: this.data.area, box: this._boxFor(kind), nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintOn });
+        if (a && this._acc && kind === 'image') a.line = '';   // 指认：下面正写着这个人的身份说明，它只露头，气泡不盖上去
         if (a) { if (a.line === '') this._mute(q); q.bad(a); this._sad = kind === 'order' && !a.tight && !a.hint ? this._clk.now() + 2700 : 0; this._trick(cue.tricks(c), still); }
       });
     },
