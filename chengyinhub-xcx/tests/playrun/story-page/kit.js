@@ -29,7 +29,7 @@ const HAND = {
 }
 const CH = [[1, 2], [3, 4], [5, 6], [7, 8]]
 function nodesBody(o, done, run) {
-  const chapters = CH.map((ids, i) => ({ chapterId: 701 + i, name: '第' + (i + 1) + '章', sortId: i, blocks: [].concat(...[[{ type: 'text', key: 'o' + i, content: '第' + (i + 1) + '章开头。' }]], ...ids.map((n) => [{ type: 'node', nodeId: 9000 + n }, { type: 'text', key: 't' + n, content: '走过第' + n + '站。\n往前走。' }])) }))
+  const chapters = CH.map((ids, i) => ({ chapterId: 701 + i, name: '第' + (i + 1) + '章', sortId: i, blocks: [].concat(...[[{ type: 'text', key: 'o' + i, content: '第' + (i + 1) + '章开头。' }]], ...ids.map((n) => [{ type: 'node', nodeId: 9000 + n }, { type: 'text', key: 't' + n, content: '走过第' + n + '站。\n往前走。' }].slice(0, o.bare ? 1 : 2))) }))
   const nodes = [].concat(...CH.map((ids, i) => ids.map((n) => ({ nodeId: 9000 + n, chapterId: 701 + i, sortId: n, name: '第' + n + '站', done: done.has(n), hookText: '', advancedConfigJson: null }))))
   const next = nodes.find((n) => !n.done)
   const d = { mode: 1, topicId: o.topic, topicName: '最后一件失物', productType: 2, registered: true, playable: true, chapters, nodes, look: o.look || null,
@@ -51,7 +51,7 @@ async function open(o = {}) {
     setImmediate(() => {
       if (r.url === '/api/play/nodes') return r.success(nodesBody(o, done))
       if (r.url === '/api/play/journey/ending') return r.success({ code: 200, data: ending ? { title: '结局', chapter: ending } : null })
-      if (r.url.startsWith('/api/play/check/run/')) { if (o.net && o.net()) return r.fail({ errMsg: 'request:fail' }); return r.success(call(r.method, r.url, r.data)) }
+      if (r.url.startsWith('/api/play/check/run/')) { if (o.net && o.net()) return r.fail({ errMsg: 'request:fail' }); if (o.expired && o.expired()) return r.successStatusAbnormal({ code: 401 }); return r.success(call(r.method, r.url, r.data)) }
       return r.success({ code: 200, data: null })
     })
   } }
