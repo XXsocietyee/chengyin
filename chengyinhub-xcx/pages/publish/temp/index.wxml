@@ -27,7 +27,13 @@
     }
     return out;
   };
+  // 每个选项都配了图可以到 6 张,不然 4 个
+  var qaMost = function (list) {
+    for (var i = 0; i < (list || []).length; i++) { if (!list[i].img) return 4; }
+    return (list || []).length ? 6 : 4;
+  };
   module.exports = {
+    qaMost: qaMost,
     has: has,
     trust: trust,
     // R3：效果行的字段错误（effectErrors 列表）按 path/index 取本行第一条
@@ -323,7 +329,7 @@
     </view>
     <cy-inline-error kind="error" class="cg-inline-error" wx:if="{{advanced.qa.judge !== false && qaAnswerError}}" title="{{qaAnswerError}}" />
     <cy-inline-error kind="field" class="cg-inline-error" wx:if="{{errors.advanced && advancedErrorField === 'qa.options'}}" title="{{errors.advanced}}" />
-    <view class="cg-adv-add" wx:if="{{advanced.qa.options.length < 4}}" data-path="qa.options" bindtap="addAdvancedRow" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加选项</view>
+    <view class="cg-adv-add" wx:if="{{advanced.qa.options.length < opt.qaMost(advanced.qa.options)}}" data-path="qa.options" bindtap="addAdvancedRow" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加选项</view>
     <block wx:if="{{advanced.qa.judge !== false && !advanced.qa.multi}}">
     <view class="cg-qa-sec">指认结案</view>
     <view class="cg-rw-line"><view class="cg-rw-meta"><view class="cg-rw-name">把选项做成人物指认</view></view><cy-switch checked="{{qzAccusationOn}}" bindchange="qzAccusationToggle" accessibility-label="把选项做成人物指认" /></view>

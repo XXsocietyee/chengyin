@@ -1827,7 +1827,9 @@ function validateNormalized(model, opts) {
     }
     if (qa.mode === 'PICK') {
       const options = Array.isArray(qa.options) ? qa.options : [];
-      if (options.length < 2 || options.length > 4) return '选项问答须为 2 至 4 个选项';
+      // 每个选项都配了图(选图题)可以到 6 张,和服务端同一条
+      const most = options.length && options.every(option => text(option && option.img)) ? 6 : 4;
+      if (options.length < 2 || options.length > most) return '选项问答须为 2 至 4 个选项';
       const ids = new Set();
       let correct = 0;
       for (const option of options) {

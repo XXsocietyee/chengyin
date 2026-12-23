@@ -1,22 +1,8 @@
-/* 替身：dice/m7-d 的 run-card/die-mini.js 合进 feat/dice-run 以后，把 draw.js 里那句 require 换过去并删掉本文件。
- * 画法逐行照抄那一份，颜色算术改取 skins/index.js（tint.js 还没合进来）。 */
-const skins = require('../../skins/index.js');
-
-const tint = {
-  rgb: skins.rgb, lum: skins.lum, mix: skins.mix, contrast: skins.contrast,
-  alpha: (c, a) => 'rgba(' + skins.rgb(c).join(',') + ',' + a + ')',
-  readable(ink, grounds, min) {
-    const worst = (c) => Math.min.apply(null, grounds.map((g) => skins.contrast(c, g)));
-    if (worst(ink) >= min) return ink;
-    const to = worst('#ffffff') >= worst('#000000') ? '#ffffff' : '#000000';
-    for (let t = 0.05; t < 1; t += 0.05) { const c = skins.mix(ink, to, t); if (worst(c) >= min) return c; }
-    return to;
-  },
-};
 /* 小骰子：纪念卡、结算面板、结局最后一行共用。纯二维画布，不依赖微信。
  *   paint(ctx, { x, y, size, rot }, die, colors)   x,y 是中心；size 是外框边长；rot 是角度（度）
  *   colors = palette(dieBase, 'card' | 'line')     card：卡上的深底亮棱；line：正文里的一颗
  * 数字、过没过、是不是幸运，只认 die 里服务器给的值；没有 ok 就画没掷完的素色，没有数就不写数。 */
+const tint = require('./tint.js');
 
 const OK = '#22b455';
 const NO = '#ff3b30';
