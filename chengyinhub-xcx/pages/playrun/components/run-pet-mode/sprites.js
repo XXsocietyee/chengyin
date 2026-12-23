@@ -6,8 +6,8 @@ const C = {
   paper: { pad: '#9a7c4c', hot: '#ae3826', face: '#2a1d12', bg: ['#e2cf9f', '#e9dcbb', '#c9b384'] }, cyber: { pad: '#3a4453', hot: '#ff6cc3', face: '#f5f7fb', bg: ['#0c0f15', '#262c37', '#0b0e14'] },
   survival: { pad: '#8fb0cd', hot: '#d3591b', face: '#17263b', bg: ['#6f88a3', '#f1f6fa', '#b4c6d7'] }, stardust: { pad: '#3c3f66', hot: '#ffd27a', face: '#f6f3e6', bg: ['#04050b', '#04050b', '#04050b'] }
 };
-/* 吊牌被灯照着以后暗多少：量自原型，pic 是按钮里那张 */
-const LIT = { paper: 1, survival: 1, cyber: 1, stardust: 1, pic: 1 };
+/* 吊牌在灯下的颜色：牌面量自原型，洞和字按同样的比例变。pic 是按钮里那张 */
+const TAG = { paper: [212, 188, 135], survival: [205, 194, 157], cyber: [255, 249, 202], stardust: [255, 249, 202], pic: [252, 224, 165] }, lit = (look, c) => 'rgb(' + c.map((v, i) => Math.min(255, Math.round(v * TAG[look][i] / [230, 211, 166][i]))).join() + ')';
 function createSprites(make, on) {
   const pool = {}, urls = {};
   const get = (key, w, h, src, paint) => {
@@ -32,9 +32,8 @@ function createSprites(make, on) {
     /* 没有图的东西：一张写着名字的吊牌，尺寸照 props.js 的 tagOf：最多八个字，多过四个分两行。宽高比 1.5 */
     tag(name, look) {
       return get(['tag', look, name].join(), 300, 200, '', x => {
-        x.fillStyle = '#e6d3a6'; x.beginPath(); [[44, 4], [296, 4], [296, 196], [44, 196], [4, 100]].forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); x.closePath(); x.fill(); x.fillStyle = '#7a4a1e'; x.beginPath(); x.arc(40, 100, 13, 0, 7); x.fill();
-        const a = Array.from(name).slice(0, 8), n = a.length > 4 ? Math.ceil(a.length / 2) : a.length, z = Math.min(66, 210 / n), L = [a.slice(0, n).join(''), a.slice(n).join('')].filter(Boolean); x.font = '700 ' + z + 'px "PingFang SC",sans-serif'; x.fillStyle = '#2b1c10'; x.textAlign = 'center'; x.textBaseline = 'middle'; L.forEach((q, i) => x.fillText(q, 172, 102 + (i - (L.length - 1) / 2) * z * 1.15));
-        x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(0,0,0,' + (1 - LIT[look]) + ')'; x.fillRect(0, 0, 300, 200);
+        x.fillStyle = lit(look, [230, 211, 166]); x.beginPath(); [[44, 4], [296, 4], [296, 196], [44, 196], [4, 100]].forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); x.closePath(); x.fill(); x.fillStyle = lit(look, [122, 74, 30]); x.beginPath(); x.arc(40, 100, 13, 0, 7); x.fill();
+        const a = Array.from(name).slice(0, 8), n = a.length > 4 ? Math.ceil(a.length / 2) : a.length, z = Math.min(66, 210 / n), L = [a.slice(0, n).join(''), a.slice(n).join('')].filter(Boolean); x.font = '700 ' + z + 'px "PingFang SC",sans-serif'; x.fillStyle = lit(look, [43, 28, 16]); x.textAlign = 'center'; x.textBaseline = 'middle'; L.forEach((q, i) => x.fillText(q, 172, 102 + (i - (L.length - 1) / 2) * z * 1.15));
       });
     },
     /* 给按钮用的地址。转不出来就给空串，按钮上改写名字 */
