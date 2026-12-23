@@ -25,6 +25,7 @@ class MatchExtraTest {
     @Test void withoutExtraTheRightSideIsTheVeryArrayTheAuthorWrote() throws Exception {
         JsonNode match = JSON.readTree(MATCH);
         assertSame(match.get("right"), AdvancedGamePublicProjection.matchRight(match));
+        assertEquals(AdvancedGamePublicProjection.displayOrder(match.get("right")), AdvancedGamePublicProjection.matchRightOrder(match));
         ((ObjectNode) match).putArray("extra");
         assertSame(match.get("right"), AdvancedGamePublicProjection.matchRight(match));
     }
@@ -33,7 +34,7 @@ class MatchExtraTest {
         ObjectNode match = with("送报的小孩");
         JsonNode before = match.deepCopy();
         TreeSet<String> ids = new TreeSet<>();
-        AdvancedGamePublicProjection.displayOrder(AdvancedGamePublicProjection.matchRight(match))
+        AdvancedGamePublicProjection.matchRightOrder(match)
                 .forEach(one -> ids.add(one.path("id").asText()));
         assertEquals(new TreeSet<>(java.util.List.of("r1", "r2", "x0")), ids);
         assertEquals(before, match, "算右边的时候不改作者的配置");
@@ -42,6 +43,16 @@ class MatchExtraTest {
         assertTrue(sent.contains("送报的小孩"));
         assertFalse(sent.contains("extra"));
         assertFalse(sent.contains("pairs"));
+    }
+
+    @Test void theExtraItemDoesNotSitOnTheSameRowAtEveryStop() throws Exception {
+        TreeSet<Integer> rows = new TreeSet<>();
+        for (int i = 0; i < 12; i++) {
+            ObjectNode match = with("送报的小孩").put("prompt", "第 " + i + " 站");
+            java.util.List<JsonNode> order = AdvancedGamePublicProjection.matchRightOrder(match);
+            for (int k = 0; k < order.size(); k++) if ("x0".equals(order.get(k).path("id").asText())) rows.add(k);
+        }
+        assertTrue(rows.size() > 1, "多出来的那条站站同一行:" + rows);
     }
 
     @Test void validatorTakesUpToSevenOnTheRightAndKeepsTheOldRule() throws Exception {
@@ -69,7 +80,7 @@ class MatchExtraTest {
     }
 
     private static ObjectNode root(JsonNode match) {
-        ObjectNode root = JSON.createObjectNode();
+        ObjectNode root = JSON.createObjectNode().put("schemaVersion", 1);
         root.set("match", match);
         return root;
     }

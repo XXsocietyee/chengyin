@@ -3521,8 +3521,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             }
             value.put("left", left);
             List<Map<String, Object>> right = new ArrayList<>();
-            for (JsonNode item : AdvancedGamePublicProjection.displayOrder(
-                    AdvancedGamePublicProjection.matchRight(cfg))) {
+            for (JsonNode item : AdvancedGamePublicProjection.matchRightOrder(cfg)) {
                 Map<String, Object> one = new LinkedHashMap<>();
                 one.put("id", item.path("id").asText(""));
                 one.put("label", item.path("label").asText(""));
