@@ -7,6 +7,7 @@
 - 别人的局、不存在的局都回 `DR_NOT_YOURS`。先查归属，再查别的。
 - 最后一站走完本局会变成 COMPLETED，结尾那一掷仍要能掷：掷骰接口接受 RUNNING 和 COMPLETED，别的状态回 `DR_ENDED`。写回时不许把 COMPLETED 改回 RUNNING，也不许再发一次完成奖励。
 - `start`：没有局就照现有办法建局，建局时冻结。查清楚建局时快照怎么冻、`journeyRules.diceRun` 有没有跟着进去、只开了掷骰（没开检定和属性）的线性主题会不会建局；不会的话写清楚要改哪里，由 M2-d 改。
+- `deed`：这一站的题有没有没看过的提示，调 M2-f 的 `DiceRunHints.available`，不信手机。
 - 组队局、通用个人局：`enabled=false`。查清双人票、四人票是各开一局还是共用一局，写进 PR。
 - 急停参数 `play.diceRun.bypass`，用现有的系统参数服务读，读不到当关。
 - 合同第 2 节的文字字段（`say clue miss side ending`）按时机下发：没到时候的不出现，也不暗示。`{pet}` 换成名字。支线的题要去掉答案，复用现有玩法的安全下发和判题；判题类型太多做不完就先做 `story`、`choice`、`spell`，其余写进 PARTIAL。
