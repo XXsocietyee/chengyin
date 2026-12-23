@@ -28,6 +28,7 @@ this.setData({ vars: skinVars(look, pal) });
 | `pr-face` `pr-brush` | 故事字、毛笔字 |
 
 **对、错、提示写成字**：wxss 用 `--pr-good` `--pr-bad` `--pr-tip`，画布用 `skin()` 的 `goodText` `badText` `tipText`。浅底上是加深过的，都不低于 4.5:1。勾叉图形、发光、骰子数字不用这组，照旧用 `good` `bad` `gold`。自己写死的 `#22b455` `#ff3b30` `#b8842b` 只要是字就换掉。
+**组件不要自己铺整屏的底。** 末世和城市的底上还盖着一层天空、雨、夜景，玩家看到的不是 `bg`，铺上去会变成一片紫或一片红。让故事页的背景透出来，上面只加地面的纹理、光和影。`bg` 只用来配字色、做小块的底。
 
 变量：页面色 `--pr-bg ink mute acc acc2 card popc ctl dim glass line`，最重的字 `--pr-strong`，金 `--pr-gold`，题目铺在故事上的底 `--pr-veil`，圆角 `--pr-r --pr-rs --pr-go-r`。
 平面小骰子 `--pr-d-a`（正面）`-b`（侧面）`-n`（数字）`-l`（棱）；过了用 `--pr-dy-*`，没过用 `--pr-dx-*`。
