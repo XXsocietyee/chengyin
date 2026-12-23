@@ -1,7 +1,7 @@
 /* 结局：断句、换行、一屏放下的版式。纯函数，不依赖微信。
    输赢和哪一版只认服务器给的 version，这里只排版，不判断。 */
-const PETS = { peng: '阿蓬', douya: '豆芽', gudu: '咕嘟', mashu: '麻薯', mian: '绵绵' };
-const LOOKS = ['stardust', 'paper', 'survival', 'cyber'];
+const { petOf } = require('../../core/pet.js');
+
 const OPEN = '「“『（', CLOSE = '」”』）', STOP = '。！？!?…';
 const NOHEAD = '，。、；：！？）」』》】”’…—·,.;:!?)%', NOTAIL = '（「『《【“‘(';
 const MAX_LINES = 4, MAX_CHARS = 96;   // 原型 echo.js epilogue：最后一屏最多四句、九十六个字
@@ -13,7 +13,7 @@ const wide = (c) => c.charCodeAt(0) > 0x2e7f || '“”‘’…—·'.indexOf(c
 const cell = (c, fs) => (wide(c) ? 1 : c === ' ' ? 0.32 : /[MWmw@%&]/.test(c) ? 0.96 : /[A-Z0-9]/.test(c) ? 0.72 : 0.62) * fs;
 const measure = (t, fs) => chars(t).reduce((s, c) => s + cell(c, fs), 0);
 
-const fillPet = (text, petName, pet) => String(text == null ? '' : text).split('{pet}').join(petName || PETS[pet] || PETS.peng);
+const fillPet = (text, petName, pet) => String(text == null ? '' : text).split('{pet}').join(petName || petOf(pet).name);
 
 /* 断句：引号里的句号不断开；省略号、问号叹号连用算一处 */
 function split(t) {
@@ -165,4 +165,4 @@ function fromRun(run, page) {
   };
 }
 
-module.exports = { PETS, LOOKS, MIN_FS, TAKE_H, MAX_LINES, MAX_CHARS, measure, fillPet, split, wrap, last, soloBox, normalize, keyOf, fromRun };
+module.exports = { MIN_FS, TAKE_H, MAX_LINES, MAX_CHARS, measure, fillPet, split, wrap, last, soloBox, normalize, keyOf, fromRun };

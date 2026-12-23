@@ -1,9 +1,10 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
 const DIR = '../../../pages/playrun/components/story-ending/';
-const M = require(DIR + 'model.js'), F = require(DIR + 'flow.js'), D = require(DIR + 'draw.js'), S = require(DIR + '_stub-skin.js'), { states } = require(DIR + 'demo.js');
+const M = require(DIR + 'model.js'), F = require(DIR + 'flow.js'), D = require(DIR + 'draw.js'), S = require(DIR + 'deps.js').skin, { states } = require(DIR + 'demo.js');
 const SCREENS = [[320, 568, 56, 0], [360, 640, 64, 0], [375, 667, 56, 0], [390, 844, 87, 34], [430, 932, 99, 34]];
-const LOOKS = M.LOOKS, die = { kind: 'end', n: 16, total: 23, need: 22, ok: true };
+const { LOOKS } = require('../../../pages/playrun/core/look.js');
+const die = { kind: 'end', n: 16, total: 23, need: 22, ok: true };
 const flat = (t) => t.join('').replace(/\s/g, '');
 
 test('断句：引号里的句号不断开', () => {

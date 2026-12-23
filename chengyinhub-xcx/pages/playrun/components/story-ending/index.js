@@ -3,6 +3,7 @@ const model = require('./model.js');
 const flow = require('./flow.js');
 const draw = require('./draw.js');
 const { skin } = require('./deps.js');
+const { lookOf } = require('../../core/look.js');
 
 const FRAME = 33;       // 写字三十帧够用，省安卓的画布
 const NUDGE_MS = 420;
@@ -57,7 +58,7 @@ Component({
     },
     /** 排版：两屏各自算好，写成行内样式。 */
     _lay() {
-      const p = this.properties, m = this._m, s = this._screen = screenOf(), look = model.LOOKS.indexOf(p.look) >= 0 ? p.look : 'stardust';
+      const p = this.properties, m = this._m, s = this._screen = screenOf(), look = lookOf(p.look);
       const c = this._tone = skin.tone(look, p.pal), out = { skin: look, flow: p.part === 'last', lost: m.version === 'regret', solo: null, last: null };
       out.root = 'height:' + px(s.H) + ';--se-ink:' + c.ink;
       const hasSolo = !!m.said && p.part !== 'last', hasLast = p.part !== 'solo';
