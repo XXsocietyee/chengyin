@@ -59,7 +59,7 @@ function createModel(o) {
   function build(k, now) {
     const left = data.items.filter((q) => !placed[q.id]);
     const names = [data.bins[k].label, data.bins.slice(k + 1).map((b) => b.label).join('\n')];
-    const L = sheet({ measure, W, face, names, items: left, top: area.top + 10, bot: bottom() });
+    const L = sheet({ measure, W, face, names, items: left, top: area.top + 10, bot: bottom(), fold: Math.min(area.h, area.bottom + 14) });
     const tip = [L.mid, L.top + L.hh];
     G = {
       L, W, now, born: now, t0: now - 1, round: k, ph: 'draw', lock: 0, full: false, used: false, dn: null,
@@ -708,7 +708,7 @@ function createModel(o) {
     return [{ i: -1, top: Math.round(G.L.top - G.scroll), h: Math.round(h), label: G.full ? '分开' : `左边${pair[0]}，右边${pair[1]}` }].concat(list);
   }
   // 纸滚下去以后箱名留在上沿
-  const pins = () => (G.L.tall && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: [data.bins[G.round].label], right: data.bins.slice(G.round + 1).map((b) => b.label) } : null);
+  const pins = () => (G.L.fold && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: G.L.hl[0].L, right: G.L.hl[1].L } : G.L.tall && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: [data.bins[G.round].label], right: data.bins.slice(G.round + 1).map((b) => b.label) } : null);
   function tap(i) {
     if (i >= 0) flip(i);
     else if (G.full && !G.asked && (G.ph === 'pull' || G.ph === 'draw')) {
@@ -735,8 +735,12 @@ function createModel(o) {
     return Math.min(at, data.bins.length - 2);
   }
 
+  // 箱名那条的上沿，页面像素：外壳的提示底板不许盖过这里
+  const keep = () => Math.round(G.L.top + (pins() ? -4 : 14));
+
   return {
     get G() { return G; },
+    keep,
     down, move, up, tap, hits, pins, demo, undemo, receive, waiting, finish, step,
     look(l, f) { look = l; face = f; },
     still(on) { rm = !!on; },

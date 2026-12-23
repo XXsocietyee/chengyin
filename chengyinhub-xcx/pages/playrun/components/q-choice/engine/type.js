@@ -5,8 +5,12 @@ const NO_HEAD = /[，。？！、：；」』》）”’…→%]/;
 const NO_TAIL = /[「『《（“‘]$/;
 // [字号, 用大字, 收紧]
 const SIZES = [[50, 1], [46, 1], [42, 1], [38, 1], [34, 1], [31, 1], [28, 1], [25, 1], [20, 0], [18.5, 0], [17, 0], [16, 0], [15, 0], [14, 0], [14, 0, 1], [13, 0, 1]];
+const { SMALL } = require('../../q-kit/break.js');
+// 小屏上补充那一行不许小于 13，字缩不动了再收行间的空
+const SLIM = SIZES.concat([[13, 0, 2]]);
+const PAD = [40, 16, 8];
 const SIDE = 92;          // 左右一共留多少
-const REPLY = [65, 46];   // 错了以后要写两行回应，平常 / 收紧时至少留这么高
+const REPLY = [65, 46, 46];   // 错了以后要写两行回应，平常 / 收紧时至少留这么高
 
 function wrap(text, width, m) {
   const out = [];
@@ -57,7 +61,7 @@ function split(text) {
 
 function fit(label, size, big, pad, width, measure, reply) {
   const [main, extra] = split(label);
-  const small = big ? Math.max(15.5, size * 0.54) : size * 0.88;
+  const small = big ? Math.max(15.5, size * 0.54) : Math.max(width < SMALL - SIDE ? 13 : 0, size * 0.88);
   const at = (z, b) => (t) => measure(t, z, b);
   const lines = balance(main, width, at(size, big)).map((t) => ({ t, z: size, big }));
   const n = lines.length;
@@ -80,11 +84,12 @@ function fit(label, size, big, pad, width, measure, reply) {
 
 /** labels → { rows:[{lines,w,h,need}], z, big, sum, tight }，sum 是最少要多高 */
 function layout(labels, avail, W, measure, judge) {
-  for (let i = 0; i < SIZES.length; i += 1) {
-    const [z, big, tight] = SIZES[i];
-    const rows = labels.map((t) => fit(t, z, big, tight ? 16 : 40, W - SIDE, measure, judge ? REPLY[tight ? 1 : 0] : 0));
+  const list = W < SMALL ? SLIM : SIZES;
+  for (let i = 0; i < list.length; i += 1) {
+    const [z, big, tight = 0] = list[i];
+    const rows = labels.map((t) => fit(t, z, big, PAD[tight], W - SIDE, measure, judge ? REPLY[tight] : 0));
     const sum = rows.reduce((s, q) => s + q.need, 0);
-    if ((sum <= avail && rows.every((q) => q.ok)) || i === SIZES.length - 1) return { rows, z, big, sum, tight: !!tight };
+    if ((sum <= avail && rows.every((q) => q.ok)) || i === list.length - 1) return { rows, z, big, sum, tight: !!tight };
   }
   return null;
 }
