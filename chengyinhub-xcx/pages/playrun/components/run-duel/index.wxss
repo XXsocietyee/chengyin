@@ -47,7 +47,7 @@
 
 .dz__act { position: relative; height: 54px; margin-top: 10px; }
 .dz__sr { position: absolute; left: 0; right: 0; top: 0; bottom: 0; opacity: 0; pointer-events: auto; }
-.dz__star2 { position: absolute; left: 50%; bottom: 0; width: 88px; height: 88px; margin-left: -44px; border-radius: 44px; background: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; animation: dz-st 1.1s ease-in-out infinite; }
+.dz__star2 { position: absolute; left: 50%; bottom: 0; width: 88px; height: 88px; margin-left: -44px; border-radius: 44px; background: var(--popc); display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; animation: dz-st 1.1s ease-in-out infinite; }
 .dz__star2.show-a { box-shadow: 0 0 0 0 var(--ink); animation: dz-st 1.1s ease-in-out infinite, dz-ring-a 1.2s ease-out 1; }
 .dz__star2.show-b { box-shadow: 0 0 0 0 var(--ink); animation: dz-st 1.1s ease-in-out infinite, dz-ring-b 1.2s ease-out 1; }
 .still .dz__star2, .still .dz__star2.show-still { animation: none; box-shadow: 0 0 0 4px var(--acc); }
@@ -59,7 +59,7 @@
 .dz__star { width: 32px; height: 32px; }
 .n2 .dz__star { width: 27px; height: 27px; }
 .n3 .dz__star, .n4 .dz__star, .n5 .dz__star { width: 19px; height: 19px; }
-.dz__word { margin-top: 4px; color: var(--bg); font-size: 15px; line-height: 15px; font-weight: 600; }
+.dz__word { margin-top: 4px; color: var(--ink); font-size: 15px; line-height: 15px; font-weight: 600; }
 .dz__quit { position: absolute; right: 0; bottom: 22px; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--popc); color: var(--ink); font-size: 16px; font-weight: 500; display: flex; align-items: center; justify-content: center; pointer-events: auto; }
 .dz__fly { position: absolute; z-index: 6; width: 24px; height: 24px; margin: -12px 0 0 -12px; pointer-events: none; }
 .dz__flyic { width: 24px; height: 24px; }

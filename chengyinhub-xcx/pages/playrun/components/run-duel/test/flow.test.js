@@ -93,3 +93,7 @@ test('现在掷不了：重读以后交还给页面，不让人白扔；急停�
 test('手里的加成照合同摆：没掷时摆的和回执里的一样', () => {
   for (const k of ['mid-win', 'end-win', 'mid-far', 'end-lose']) { const v = createServer(CASES[k]), before = F.preview(v.state(), CASES[k].kind); const r = v.act('roll', { at: CASES[k].kind }); assert.deepEqual(before, F.readDie(r[CASES[k].kind]).bonus, k); }
 });
+test('四套主题 × 五种配色：按钮上的字、画面上的大字都看得清', () => {
+  const { skin, T } = require('../stub/skin.js'), lum = c => { const q = [1, 3, 5].map(i => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v <= 0.04 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2]; }, con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  for (const l of Object.keys(T)) for (const p of Object.keys(T[l])) { const s = skin(l, p); assert.ok(con(s.ink, s.popc) >= 4.5, `${l}/${p} 按钮 ${con(s.ink, s.popc)}`); assert.ok(con(s.ink, s.bg) >= 4.5, `${l}/${p} 大字`); }
+});
