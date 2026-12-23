@@ -1,5 +1,6 @@
 /* 一件事怎么演：多少毫秒、哪一刻做什么、每一格画什么。纯函数，不碰时钟。
    单位是设计稿像素（宽 390）。数字只照 from、to，不自己加减生命。 */
+const { back } = require('./tone.js');
 const { MAT, nova, solid, REACH, ez, io } = require('./draw.js');
 /* 时间和原型一样：等 330、飞 260、碎 1150～1500；得到是碎的 .62 倍倒着放，再飞回去 280 */
 const LEAD = 330, FLY = 260, BREAK = { stardust: 1150, paper: 1500, survival: 1500, cyber: 1400 }, HOME = 280, JOIN = .62, NOVA = 890;   // 二十道光原型 900，按 16 毫秒一格算到 896 收尾
@@ -32,7 +33,7 @@ function plan(ev, { view, skin, reduced }) {
   const last = k === 'hp' && to === 1, one = n => ({ k, n, say: NAME[k] + (type === 'gain' ? ' ' : '还剩 ') + to });
   if (type === 'last') { marks.push({ at: 0, do: 'row', row: one(to) }); return out(0, { last: k === 'hp' && to > 0, hold: HOLD.lose, k }); }
 
-  const paint = (c, t, x, y, px) => MAT[look](c, k, t, Object.assign({ x, y, s: BIG, px }, skin, { col })), reach = REACH[look], tail = { last, hold: HOLD[type], k };
+  const paint = (c, t, x, y, px) => MAT[look](c, k, t, Object.assign({ x, y, s: BIG, px }, skin, { col, back: back(col) })), reach = REACH[look], tail = { last, hold: HOLD[type], k };
   const n = Math.abs(from - to), q = n > 1 ? 1 / Math.sqrt(n) : 1; let T = 0;   // 一次变几颗：一颗接一颗，每颗快一点
   marks.push({ at: 0, do: 'row', row: one(from) });
   if (type === 'lose') {
