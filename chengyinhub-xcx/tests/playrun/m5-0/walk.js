@@ -8,6 +8,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), http = req
 const { chromium } = require('playwright');
 const { buildPage } = require('../../../scripts/dice-shot/page.js');
 const { KITS } = require('./kits.js');
+const { back } = require('./back.js');
 const XCX = path.resolve(__dirname, '../../..'), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(k); return i < 0 ? d : A.splice(i, 2)[1]; };
 const OUT = path.resolve(opt('--out', path.join(__dirname, 'shots'))), PROTO = path.resolve(opt('--proto', path.join(XCX, '../../proto'))), COLS = Number(opt('--cols', 7)), W = Number(opt('--w', 195)), NAME = opt('--name', ''), PET = opt('--pet', 'peng');
@@ -89,7 +90,7 @@ async function run(S, isP, home) {
 }
 
 async function main() {
-  const srv = await serve(path.join(PROTO, 'proto/run/site')), b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const srv = await serve(path.join(PROTO, 'proto/run/site')), b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const errs = [], watch = (n, p) => p.on('pageerror', (e) => errs.push(n + '：' + e.message));
   const q = await b.newPage({ viewport: { width: 1300, height: 900 } }); watch('原型', q); await q.clock.install({ time: 1.7e12 }); await q.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await q.evaluate(COMMON); await q.clock.runFor(1000);
   const tip = await q.evaluate(([k, l, c]) => { Element.prototype.setPointerCapture = () => {}; Element.prototype.releasePointerCapture = () => {}; window.F = FINGER((el, t, p) => el.dispatchEvent(new PointerEvent('pointer' + t, { pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1, clientX: p[0], clientY: p[1] }))); RP.set(0, l, c === 'default' ? '' : c); RP.q(k); return null; }, [kind, look, pal]);
@@ -98,8 +99,8 @@ async function main() {
   const tipText = await q.evaluate(() => JN.X().data.h[0]);
   try { await run(P, true); } catch (e) { bad = e; await P.shot('停在这里'); } await q.close();
   const html = path.join(os.tmpdir(), `walk-${kind}-${look}-${pal}-${process.pid}.html`); fs.writeFileSync(html, buildPage(path.join(XCX, 'pages/playrun/components/q-shell')));
-  const s = await b.newPage({ viewport: { width: 390, height: 844 } }); watch('外壳', s); await s.goto('file://' + html); await s.evaluate(COMMON);
-  await s.evaluate(async ([k, l, c, pet, tip2, first]) => { window.F = FINGER((el, t, p) => { const x = new Touch({ identifier: 1, target: el, clientX: p[0], clientY: p[1] }); el.dispatchEvent(new TouchEvent({ down: 'touchstart', move: 'touchmove', up: 'touchend' }[t], { bubbles: true, cancelable: true, touches: t === 'up' ? [] : [x], changedTouches: [x] })); }); window.WALK_SLOTS = first; await SHOT.open({ scene: 'walk-' + k, look: l, pal: c, pet }); const L = SHOT.live; L.opt.tip = tip2; L.judgeNow = true; let n = 0; const tick = () => { if (L.acts.length > n && L.judgeNow) { n = L.acts.length; L.judge(); } SHOT.clock.raf(tick); }; tick(); const f = L.fail; L.fail = () => { n = L.acts.length; f(); }; }, [kind, look, pal, PET, tipText, P.first]);
+  const s = await b.newPage({ viewport: { width: 390, height: 844 } }); watch('外壳', s); await s.goto('file://' + html); await s.evaluate(COMMON); await s.evaluate(back(look, pal));
+  await s.evaluate(async ([k, l, c, pet, tip2, first]) => { window.F = FINGER((el, t, p) => { const x = new Touch({ identifier: 1, target: el, clientX: p[0], clientY: p[1] }); el.dispatchEvent(new TouchEvent({ down: 'touchstart', move: 'touchmove', up: 'touchend' }[t], { bubbles: true, cancelable: true, touches: t === 'up' ? [] : [x], changedTouches: [x] })); }); window.WALK_SLOTS = first; await SHOT.open({ scene: 'walk-' + k, look: l, pal: c, pet }); BACK(document.getElementById('phone')); const L = SHOT.live; L.opt.tip = tip2; L.judgeNow = true; let n = 0; const tick = () => { if (L.acts.length > n && L.judgeNow) { n = L.acts.length; L.judge(); } SHOT.clock.raf(tick); }; tick(); const f = L.fail; L.fail = () => { n = L.acts.length; f(); }; }, [kind, look, pal, PET, tipText, P.first]);
   const H = await side('shell', s); try { await run(H, false, P.home); } catch (e) { bad = e; await H.shot('停在这里'); } fs.unlinkSync(html);
   /* 拼 */
   fs.mkdirSync(OUT, { recursive: true }); const tags = [...new Set(H.shots.concat(P.shots).map((x) => x[0]))], ORD = ['进场', '打开', '示范', '错', '那句话', '提示', '等结果', '没交上', '对', '对 2', '移上去', '读回复', '飞回去', '落下', '停在这里'].filter((x) => tags.includes(x)), b64 = (L, k) => { const x = L.find((y) => y[0] === k); return x ? `<img src="data:image/png;base64,${x[1].toString('base64')}">` : '<div class="no">原型没有</div>'; };
