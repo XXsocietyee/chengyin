@@ -1,4 +1,4 @@
-/* 没有现成图、要当场画的几样：跳的垫子、「对」的影子、拍出来的相片、盖了章的纸、表盘上的点。画在离屏画布上，当图交给 run-ground。
+/* 没有现成图、要当场画的几样：跳的垫子、「对」的影子、拍出来的相片、盖了章的纸、表盘上的点、写着名字的吊牌。画在离屏画布上，当图交给 run-ground。
    make(w, h) 给一张离屏画布，on() 图到了叫一声。一个 key 只画一次，free() 全放掉。 */
 const { petArt } = require('../../skins/assets-manifest.js'), { frameAt } = require('../run-pet/clips.js');
 /* 照 play3d.js 的 GROUND：垫子、亮起来、影子、相片的底 */
@@ -6,8 +6,10 @@ const C = {
   paper: { pad: '#9a7c4c', hot: '#ae3826', face: '#2a1d12', bg: ['#e2cf9f', '#e9dcbb', '#c9b384'] }, cyber: { pad: '#3a4453', hot: '#ff6cc3', face: '#f5f7fb', bg: ['#0c0f15', '#262c37', '#0b0e14'] },
   survival: { pad: '#8fb0cd', hot: '#d3591b', face: '#17263b', bg: ['#6f88a3', '#f1f6fa', '#b4c6d7'] }, stardust: { pad: '#3c3f66', hot: '#ffd27a', face: '#f6f3e6', bg: ['#04050b', '#04050b', '#04050b'] }
 };
+/* 吊牌被灯照着以后暗多少：量自原型，pic 是按钮里那张 */
+const LIT = { paper: 1, survival: 1, cyber: 1, stardust: 1, pic: 1 };
 function createSprites(make, on) {
-  const pool = {};
+  const pool = {}, urls = {};
   const get = (key, w, h, src, paint) => {
     if (pool[key]) return pool[key]; const c = pool[key] = make(w, h), x = c.getContext('2d'); if (!src) { paint(x); return c; }
     const im = c.createImage(); im.onload = () => { if (pool[key] === c) { paint(x, im); on(); } im.onload = im.onerror = null; im.src = ''; }; im.onerror = () => { im.onload = im.onerror = null; }; im.src = src; return c;
@@ -27,6 +29,16 @@ function createSprites(make, on) {
       path(o); x.fillStyle = c[0]; x.fill(); [[m[0], o[1], m[1], .1], [m[1], o[2], o[3], .3], [m[1], o[3], m[2], .24], [m[2], o[3], o[4], .3], [m[2], o[5], m[0], .06], [m[1], o[1], o[2], .18], [m[2], o[4], o[5], .16]].forEach(q => { path(q.slice(0, 3)); dim(q[3]); });
       x.strokeStyle = c[2]; x.lineJoin = 'round'; x.lineWidth = 2; x.globalAlpha = .7; path(o); x.stroke(); path(m); x.stroke(); m.forEach((q, i) => [-1, 0, 1].forEach(j => { const e = o[(i * 2 + j + 6) % 6]; x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(e[0], e[1]); x.stroke(); })); x.globalAlpha = 1;
       x.fillStyle = c[1]; x.font = '800 38px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 80, 84); if (n === 6 || n === 9) x.fillRect(70, 103, 20, 3); }); },
+    /* 没有图的东西：一张写着名字的吊牌，尺寸照 props.js 的 tagOf：最多八个字，多过四个分两行。宽高比 1.5 */
+    tag(name, look) {
+      return get(['tag', look, name].join(), 300, 200, '', x => {
+        x.fillStyle = '#e6d3a6'; x.beginPath(); [[44, 4], [296, 4], [296, 196], [44, 196], [4, 100]].forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); x.closePath(); x.fill(); x.fillStyle = '#7a4a1e'; x.beginPath(); x.arc(40, 100, 13, 0, 7); x.fill();
+        const a = Array.from(name).slice(0, 8), n = a.length > 4 ? Math.ceil(a.length / 2) : a.length, z = Math.min(66, 210 / n), L = [a.slice(0, n).join(''), a.slice(n).join('')].filter(Boolean); x.font = '700 ' + z + 'px "PingFang SC",sans-serif'; x.fillStyle = '#2b1c10'; x.textAlign = 'center'; x.textBaseline = 'middle'; L.forEach((q, i) => x.fillText(q, 172, 102 + (i - (L.length - 1) / 2) * z * 1.15));
+        x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(0,0,0,' + (1 - LIT[look]) + ')'; x.fillRect(0, 0, 300, 200);
+      });
+    },
+    /* 给按钮用的地址。转不出来就给空串，按钮上改写名字 */
+    tagUrl(name) { if (urls[name] == null) { try { urls[name] = this.tag(name, 'pic').toDataURL('image/png') || ''; } catch (e) { urls[name] = ''; } } return urls[name]; },
     /* 章的位置、大小照 props.js 的 paper() */
     stamp(src, tall, n) {
       const W = tall ? 200 : 300, H = tall ? 270 : 200;

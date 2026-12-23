@@ -41,10 +41,21 @@ ok('路上：每件事只发生一次，顺序对', () => {
   const g = L.update(L.create(), { thing: 'gramo', part: 'crank', play: 'turn', m: 100, m0: 400, got: true }); assert(!g.events.some(e => e.k === 'dig'));
 });
 ok('会说的话：没有地点名、剧情、示例文字、表情，气泡不过两行', () => {
-  const all = W.all(), bad = /示例|车站|包子铺|咖啡|书店|照相馆|邮局|博物馆|公园|码头|外滩|街|凶手|真相|线索|结局|遗物|失物|阿蓬|豆芽|咕嘟|麻薯|绵绵|\{name\}|[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/u;
+  /* 「路过包子铺的时候，走慢一点。」是网页原句，业主定了用回它，所以不再拦「包子铺」 */
+  const all = W.all(), bad = /示例|车站|咖啡|书店|照相馆|邮局|博物馆|公园|码头|外滩|街|凶手|真相|线索|结局|遗物|失物|阿蓬|豆芽|咕嘟|麻薯|绵绵|\{name\}|[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/u;
   const x = all.filter(t => bad.test(t)); assert(!x.length, x.join(' ')); const long = all.map(t => t.replace('{pet}', '阿蓬')).filter(t => t.length > 28); assert(!long.length, '太长：' + long.join(' ')); return all.length + ' 句，最长「' + all.slice().sort((a, b) => b.length - a.length)[0] + '」';
 });
 ok('问答：十七条都在，跟当下有关的在前', () => { assert.strictEqual(W.QA.length, 17); const c = { thing: '留声机', verb: '一起摇', m: 200, voice: 'on' }; const a = W.asks(c).map(x => x.id); assert.strictEqual(a[0], 'what'); assert.strictEqual(a[1], 'far'); assert(W.asks({ m: null }).every(x => x.id !== 'far' && x.id !== 'what')); W.QA.forEach(x => assert(W.answer(x.id, c).lines.length)); });
+ok('问答和网页 pet.js 的 KNOW 一字不差；走完一章三句都答得上，动作是说话', () => {
+  const say = (id, c) => W.answer(id, c).lines.join(''), road = { thing: '留声机', verb: '一起摇', m: 200 }, end = { m: null, thing: '', end: true };
+  const WEB = { sad: '先停下来，坐到有人的地方。给信得过的人打个电话，或者拨 12356，有人会听你说。', again: '好，让它再讲一遍。', pause: '好，先不讲。', play: '好，接着讲。', far: '还有 200 米。慢慢走，我不急。', story: '故事在那一页，我只管玩。', what: '留声机！到了咱俩一起摇。', spin: '看好了！', nap: '那我眯一会儿。', smell: '有饼干味。你藏了？', answer: '我知道也不说。到了你自己看。', hungry: '路过包子铺的时候，走慢一点。', tired: '那就坐会儿，我也趴一下。', who: '我叫{pet}。路我熟，就是偶尔会走丢。', cute: '再说一遍？', hi: '在呢，一直在你右边走。', where: '跟着我。' };
+  assert.deepStrictEqual(Object.keys(WEB).sort(), W.QA.map(q => q.id).sort()); Object.keys(WEB).forEach(k => assert.strictEqual(say(k, road), WEB[k], k));
+  assert.strictEqual(say('far', { m: 150 }), '还有 150 米，我闻到了。'); assert.strictEqual(say('far', { m: 0, arrived: true }), '就是这儿！'); assert.strictEqual(say('what', Object.assign({}, road, { m: 0, arrived: true })), '留声机！来，一起摇。'); assert.strictEqual(say('what', Object.assign({}, road, { verb: '' })), '留声机！到了咱俩看看往哪边走。');
+  assert.strictEqual(say('what', end), '这一段走完了，歇会儿？'); ['far', 'where'].forEach(k => assert.strictEqual(say(k, end), '这一章走完啦。')); const ids = W.asks(end).map(q => q.id); ['what', 'far', 'where'].forEach(k => { assert(ids.includes(k), k); assert.strictEqual((W.answer(k, end).do.act || 'talk'), 'talk', k); });
+  assert(!W.asks({ m: 0, arrived: true, thing: '大钟' }).some(q => q.id === 'where'));
+});
+ok('有图的都有名字，吊牌的名字取得出来', () => { const { PARTS, RATIO } = require('../parts.js'); Object.keys(PARTS).filter(k => k !== 'column').forEach(k => assert(W.ON[k], k)); Object.keys(RATIO).filter(k => k.startsWith('p:')).forEach(k => assert(W.PN[k.slice(2)], k)); assert.strictEqual(W.tagOf('tag:小铃铛'), '小铃铛'); assert.strictEqual(W.tagOf('p:tag:小铃铛'), '小铃铛'); assert.strictEqual(W.tagOf('crank'), ''); assert.strictEqual(W.tagOf(null), ''); assert.strictEqual(W.partName('tag:小铃铛'), '小铃铛'); assert.strictEqual(W.partName('needle'), '唱针'); });
+ok('问话：数回原来第几句；只认这一站问话送的那件', () => { const l = { ask: { items: [{ q: '甲', say: '一' }, { q: '乙' }, { q: '丙', say: '三' }] } }; assert.deepStrictEqual([0, 1, 2].map(k => L.asked(l, k)), [0, 2, -1]); assert.strictEqual(L.asked(null, 0), -1); assert.strictEqual(L.asked({}, 0), -1); const r = { items: [{ stop: 2, id: 'a' }, { stop: 3, from: 'ask', id: 'b' }] }; assert.strictEqual(L.given(r, 2), null); assert.strictEqual(L.given(r, '3').id, 'b'); assert.strictEqual(L.given(null, 3), null); assert.strictEqual(L.given({}, 3), null); });
 ok('换算和 space.js 一致', () => [[390, 844], [320, 568], [430, 932]].forEach(z => { const c = C.make(z[0], z[1]), v = space.view(space.VIEW.play ? 'play' : 'arrive', z[0], z[1]); [16, 20, 30].forEach(d => { const p = C.put(c, d, 2, 0, 3, 5), a = space.toScreen(v, p), b = C.px(c, d, 2, 0); assert(Math.abs(a.x - b.x) < .01 && Math.abs(a.y - p.lift * a.tall - b.y) < .01, z + ' ' + d); }); }));
 module.exports = { play, BOT, LEG, rows };
 if (typeof process !== 'undefined' && require.main === module) { rows.forEach(r => console.log(r[1] + '\t' + r[0] + (r[2] ? '\t' + r[2] : ''))); if (rows.some(r => r[1] !== '过')) process.exit(1); }
