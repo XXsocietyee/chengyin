@@ -53,7 +53,7 @@ async function shoot(set) {
     robot: g => { const [hd, l, r, key] = kid(g, 5, 6, 7, 8), eye = hd.children[1]; return [{ n: 'key', m: [key] }, { n: 'left', m: [l] }, { n: 'right', m: [r] }, ...[0, 1, 2, 3, 4].map(i => ({ n: 'head' + i, m: [hd], set: v => { hd.rotation.y = v ? (i - 2) * .2 : 0; } })), { n: 'eye', m: [eye], face: 1, keep: 1, set: v => glow(eye, v ? 1.2 : .15) }]; },
     projector: g => { const [a, c, beam] = kid(g, 7, 8, 9); beam.material.opacity = 1; return [{ n: 'beam', m: [beam], at: V(-3.7, 5.6, .6) }, { n: 'reel2', m: [c], face: 1, as: 'reel' }, { n: 'reel', m: [a], face: 1 }]; }
   };
-  const names = { o: { ...LEGS.ON, column: '石柱', doll: '套娃', robot: '铁皮机器人', projector: '放映机' }, p: LEGS.PN, c: LEGS.CN };
+  const names = { o: { ...LEGS.ON, column: '石柱', doll: '套娃', robot: '铁皮机器人', projector: '放映机' }, p: { ...LEGS.PN, windkey: '发条钥匙', needle: '唱针' }, c: LEGS.CN };
   for (const id of Object.keys(names.o)) {
     const o = PROPS.O[id] && PROPS.O[id](); if (!o) { out.push({ id, kind: 'o', miss: 1 }); continue; }
     const g = o.g, L = PART[id] ? PART[id](g, o) : []; g.rotation.y = YAW; const { s, c } = stage(g); L.forEach(q => { if (!q.keep) (q.also || q.m).forEach(m => { m.userData.cut = 1; m.traverse(k => { k.userData.cut = 1; }); }); });

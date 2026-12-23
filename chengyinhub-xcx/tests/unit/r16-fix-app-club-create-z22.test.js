@@ -12,12 +12,13 @@ const DIR = path.join(ROOT, 'pages/club/create');
 const WXML = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8');
 const WXSS = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8');
 
-test('z22 c50bs: intro screen shows a hero image from the same subpackage', () => {
+test('z22 c50bs: intro screen shows a hero image served from OSS', () => {
   const intro = WXML.slice(WXML.indexOf('class="intro '), WXML.indexOf('intro-cta'));
   const m = intro.match(/<image class="cc-hero" src="([^"]+)" mode="aspectFill"/);
   assert.ok(m, 'intro must render the hero image with aspectFill');
   assert.ok(intro.indexOf('cc-hero') < intro.indexOf('intro__title'), 'hero sits above the title');
-  assert.ok(fs.existsSync(path.join(DIR, m[1])), 'hero image file must exist: ' + m[1]);
+  const STORE = path.join(__dirname, '../../../docs/delivery/pkg-1223-cdn-upload');
+  assert.ok(fs.existsSync(path.join(STORE, m[1].split('/pkg-1/')[1])), 'hero image file must exist: ' + m[1]);
   assert.match(WXSS, /\.cc-hero \{[^}]*flex: 1;[^}]*width: 100%;/, 'hero fills the free space above the title');
 });
 

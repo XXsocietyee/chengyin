@@ -2,7 +2,7 @@
      (画面 / 文字 / 弹窗与组件 / 天气与时段 / 开场与动效 / 陪伴)。点选即生效,不另设保存键。圣诞不在可选里。 -->
 <cy-sheet show="{{lookSheetShow}}" back-guard="{{false}}" bind:close="closeLookEditor">
   <block wx:if="{{mounted.look}}"><!-- L03-228:第一次打开才建 -->
-  <view class="node-sheet look-sheet">
+  <view class="node-sheet look-sheet {{lookView.dice ? 'look-dice' : ''}}">
     <view class="node-sheet__top">
       <view class="node-sheet__top-spacer"></view>
       <view class="node-sheet__done" bindtap="closeLookEditor" aria-role="button" aria-label="完成画面风格" hover-class="cy-pressed" hover-stay-time="80">完成</view>

@@ -9,15 +9,21 @@ var LOOK_COLORS = {
   CYBER: { DEFAULT: { a: '#F3E600', ink: '#ECEBE4', bg: '#0B0B0F' }, BLUE: { a: '#9FD0FF', ink: '#EEF2F6', bg: '#1C2128' }, RED: { a: '#FF9E7A', ink: '#FFF1EC', bg: '#2A2442' }, YELLOW: { a: '#FFB347', ink: '#FFEBDD', bg: '#2A1712' }, WHITE: { a: '#FF7481', ink: '#FFFFFF', bg: '#1A2230' } },
 };
 // gen:look-palettes END colors
+// 开了掷骰的主题换的主色(look.dice)
+// gen:look-palettes BEGIN dice (scripts/gen-look-palettes.js 生成,勿手改)
+var DICE_A = { SURVIVAL: { DEFAULT: '#FF8A3D', BLUE: '#FFB35C', WHITE: '#D4561E' } };
+// gen:look-palettes END dice
 // 老主题(没选过外观)的章节门:回落原型深色(chapter-flip/index.wxss .cf 的 #1F1F21 / #F5F5F2),主色用原来的金
 var LEGACY = { a: '#F1C94B', ink: '#F5F5F2', bg: '#1F1F21' };
 
-/** look = { style, palette, legacy } (theme-look.normalizeLook 的产物);palette 没设或读不懂按 DEFAULT。 */
+/** look = { style, palette, legacy, dice } (theme-look.normalizeLook 的产物);palette 没设或读不懂按 DEFAULT。 */
 function colorsFor(look) {
   if (!look || look.legacy || !look.style) return LEGACY;
   var st = LOOK_COLORS[String(look.style).toUpperCase()];
   if (!st) return LEGACY;
-  return st[String(look.palette || 'DEFAULT').toUpperCase()] || st.DEFAULT;
+  var key = String(look.palette || 'DEFAULT').toUpperCase(), c = st[key] || st.DEFAULT;
+  var a = look.dice && (DICE_A[String(look.style).toUpperCase()] || {})[st[key] ? key : 'DEFAULT'];
+  return a ? { a: a, ink: c.ink, bg: c.bg } : c;
 }
 
 /** 相对亮度(WCAG):'#RRGGBB' -> 0..1。 */
@@ -50,4 +56,4 @@ function statusBarLight(s) {
   return isLight(look, look.palette || preset);
 }
 
-module.exports = { LOOK_COLORS: LOOK_COLORS, LEGACY: LEGACY, colorsFor: colorsFor, luminance: luminance, isLight: isLight, statusBarLight: statusBarLight };
+module.exports = { LOOK_COLORS: LOOK_COLORS, DICE_A: DICE_A, LEGACY: LEGACY, colorsFor: colorsFor, luminance: luminance, isLight: isLight, statusBarLight: statusBarLight };
