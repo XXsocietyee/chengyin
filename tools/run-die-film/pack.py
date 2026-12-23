@@ -131,7 +131,7 @@ def pack(out, name, top, keep):
     grp = lambda t, p: sum(v for k, v in t.items() if k.startswith(p))
     rep = {'q': q, 'bytes': sum(size.values()), 'loop': size['loop'], 'land': grp(size, 'land'), 'landMax': max(v for k, v in size.items() if k.startswith('land')), 'face': grp(size, 'face'),
            'memMax': max(mem.values()), 'memAll': sum(mem.values()), 'memPlay': mem['loop'] + mem['land-1'] + mem['face'] + mem['ground'], 'checked': seen, 'worst': worst, 'bad': bad}
-    json.dump({'cell': c, 'fps': job['fps'], 'set': man, 'report': rep}, open(d + '/set.json', 'w'), ensure_ascii=False)
+    json.dump({'cell': c, 'fps': job['fps'], **job['fit'], 'set': man, 'report': rep}, open(d + '/set.json', 'w'), ensure_ascii=False)
     if not keep:
         shutil.rmtree(raw)
     print(f"{name}: 质量 {q}，{rep['bytes'] / KB:.0f} KB（滚 {rep['loop'] / KB:.0f}，落 {rep['land'] / KB:.0f}，静止 {rep['face'] / KB:.0f}）核对 {seen} 张，最险 {worst}", *bad, sep='\n  ')
@@ -145,11 +145,12 @@ def manifest(out):
         if not os.path.exists(f):
             continue
         j = json.load(open(f))
-        if head and head != (j['cell'], j['fps']):
-            sys.exit('各套的格子或帧率不一样，请全部重出')
-        head = (j['cell'], j['fps'])
+        h = {k: j[k] for k in ('cell', 'fps', 'fill', 'cy')}
+        if head and head != h:
+            sys.exit('各套的格子、帧率或骰子大小不一样，请全部重出')
+        head = h
         sets[n], reps[n] = j['set'], j['report']
-    json.dump({'cell': head[0], 'fps': head[1], 'sets': sets}, open(out + '/manifest.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+    json.dump({**head, 'sets': sets}, open(out + '/manifest.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     json.dump(reps, open(out + '/report.json', 'w'), ensure_ascii=False, indent=1)
     bad = [n for n in reps if reps[n]['bad']]
     print(f"{len(sets)} 套，共 {sum(r['bytes'] for r in reps.values()) / KB / KB:.1f} MB，最大一套 {max(r['bytes'] for r in reps.values()) / KB:.0f} KB，核对 {sum(r['checked'] for r in reps.values())} 张，没过的：{bad or '无'}")

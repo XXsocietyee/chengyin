@@ -67,6 +67,8 @@ window.film = o => {
   const front = q => { const e = [0, Math.sin(.36), Math.cos(.36)]; let b = -9, n = 0; for (const f of G.FC) { const v = qv(q, f.n), d = v[0] * e[0] + v[1] * e[1] + v[2] * e[2]; if (d > b) { b = d; n = f.num; } } return n; };
   const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
   return {
+    /* 骰子在格子里多大、中心在哪：fill 是外接圆半径占半格的几成（和 body.screen() 同一个算法），cy 是中心在格子高的几成，横着在正中 */
+    fit: {fill: +(V.f * R / Math.hypot(D, EYE - FL) / (big / 2)).toFixed(4), cy: o.cy},
     /* list：[{z, n}]；画成一张或几张大图 */
     sheet(list, cols, ground) {
       const W = cell * Math.min(cols, list.length), rows = Math.ceil(list.length / cols), out = new Uint8ClampedArray(W * rows * cell * 4);
