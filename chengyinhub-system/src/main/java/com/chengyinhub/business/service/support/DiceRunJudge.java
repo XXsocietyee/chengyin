@@ -36,7 +36,7 @@ public final class DiceRunJudge {
         /** 现在走到哪了。 */
         Road road();
 
-        /** 现在该去的那一站,题还有没有没看过的提示(DiceRunHints.available)。 */
+        /** 现在该去的那一站,题还有没有没看过的提示(DiceRunHints.available)。路走完了填 false。 */
         boolean hint();
 
         /** 这一站(0 是支线)的答案,rules.js 里 answer 的样子;没有这种题抛 DR_BAD_REQUEST。text 是玩家写的,只有选字用。 */
