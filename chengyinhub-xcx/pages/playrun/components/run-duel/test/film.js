@@ -10,7 +10,7 @@ const VT = `const ga=document.getAnimations.bind(document);document.getAnimation
 async function act(side, q, tag) {
   const until = async s => { for (let i = 0; i < 700; i++) { if ([].concat(s).includes(await side.st())) return; await side.go(16, 1); } throw new Error(`${q.out} ${tag}：没走到 ${s}，停在 ${await side.st()}`); }, marks = [];
   for (const [k, a, b] of q.plan) {
-    if (k === 'wait') await until('wait'); else if (k === 'until') await until(a); else if (k === 'go') await side.go(a);
+    if (k === 'wait') { await until('wait'); if (side.ready) await side.ready(); } else if (k === 'until') await until(a); else if (k === 'go') await side.go(a);
     else if (k === 'snap') for (let i = 0; i < b; i++) { if (i) await side.go(q.step || 96); const w = await side.where(); if (!w) break; await side.shot(path.join(out, `${q.out}~${a}~${String(i).padStart(2, '0')}~${tag}.png`)); marks.push(Object.assign({ s: a, i }, w)); }   // 网页掷完就把这一层拆了，那以后没得拍
     else await side[k](a, b);
   }
@@ -36,8 +36,9 @@ async function web(browser, q, keep) {
     const o = await page.evaluate(() => ({ from: window.__opt.from || null, say: window.__opt.say, clue: RUN.R().clue })); keep.from = o.from; keep.say = o.say; keep.clue = o.clue; keep.icons = await page.evaluate(m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, PLAY3.pic(v[0], v.slice(2))])), Object.assign({ L: 'c-letter' }, icons));
     /* 背景：把掷骰这一层藏起来，拍一张故事自己的底，给右边垫着 */
     keep.bg = async () => { const f = path.join(out, `${q.out}~bg.jpg`); await page.addStyleTag({ content: '.nodz .dz,.nodz .dz__dot{opacity:0!important;transition:none!important}' }); await page.evaluate(() => document.querySelector('#ph').classList.add('nodz')); await ph.screenshot({ path: f, type: 'jpeg', quality: 92 }); await page.evaluate(() => document.querySelector('#ph').classList.remove('nodz')); return f; };
+    side.ready = async () => { if (!keep.bgFile) keep.bgFile = await keep.bg(); };   // 轮到你扔的时候拍：故事的字已经藏好了，掷完再拍会透出来
     keep.box = await ph.boundingBox(); await act(side, q, 'w'); if (errors.length) console.log(q.out, '网页报错', errors[0]);
-    keep.bgFile = await keep.bg();
+    await side.ready();
   } finally { await close(); }
 }
 let html = '';
