@@ -3,6 +3,7 @@
 // 用法：node shots.js <原型 site 目录>。Skyline、真机字体验不到；页面背景层（画布、远端素材）在这里没有。
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http')
 const { chromium } = require('playwright')
+const clock = { setTimeout, now: Date.now }   // kit 会把钟调快十倍，走完数据就调回来，不然截图等不对
 const { page: layout, style } = require('./render.js'), { open, sleep, X } = require('../story-page/kit.js')
 const SITE = path.resolve(process.argv[2] || ''), OUT = path.join(__dirname, 'shots'), DIR = path.join(X, 'pages/playrun/components/story-pic'), M7A = path.join(__dirname, '../m7-a')
 const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8'), { skin } = require(path.join(DIR, '../../skins/index.js'))
@@ -75,6 +76,7 @@ const BOOT = (() => {
   }
   const made = {}; for (const l of LOOKS) made[l] = await data(l)   // 假服务器是一份全局状态，一个一个走
   const still = await data('paper', { only: 1, reduced: 1 }), bad = await data('paper', { only: 1, fail: 1 })
+  global.setTimeout = clock.setTimeout; Date.now = clock.now
   const jobs = LOOKS.flatMap((l) => [() => proto(l), () => mini(l, made[l].story, AT, 'm' + l), () => mini(l, made[l].brief, null, 'mb' + l)]).concat([() => proto('paper', { key: 's', reduced: 1, at: [0.75] }), () => proto('paper', { key: 'f', fail: 1, at: [0.46] }), () => mini('paper', still.story, [0.75], 'mspaper', true), () => mini('paper', bad.story, [0.46], 'mfpaper')])
   await Promise.all([0, 1, 2].map(async () => { while (jobs.length) await jobs.shift()() }))
   async function sheet(name, rows, w) {

@@ -82,6 +82,16 @@ test('把滚动交给组件：WebView 不给 top；Skyline 没有背景层时自
   assert.equal(got[1].top, w.page._skyTop); assert.ok(w.page._skyGx && w.page._skyGy && w.page._skyBound)
 })
 
+test('分包来得慢、先给了正文：图照原来的样子，到了以后重铺也不再盖上', async (t) => {
+  let give; const pack = new Promise((r) => { give = r }), w = await enter({ rolls: [15], pack }); t.after(() => w.close()); await tapStart(w); await w.until(() => w.page.data.chapterParas.length, '等久了先给正文', 5000)
+  assert.equal(picShown(w), 0); assert.equal(oldCover(w), 1); give(); await w.until(() => w.page.data.dice.ready, '分包到了'); w.page.openChapterFull(); await sleep(30); assert.equal(picShown(w), 0); assert.equal(oldCover(w), 1)
+})
+
+test('走完的人重进、分包没下来：通关页打开，出发页不垫在底下', async (t) => {
+  const pack = Promise.reject(new Error('没下来')); pack.catch(() => {}); const w = await enter({ done: new Set([1, 2, 3, 4, 5, 6, 7, 8]), pack }); t.after(() => w.close())
+  await w.until(() => !w.page.data.dice.on, '骰子收起'); await sleep(40); assert.ok(w.page.finishes); assert.equal(w.page.data.storyIntro.show, false)
+})
+
 test('第一次进来：出发页没有「接着上次」', async (t) => {
   const w = await enter({ rolls: [15] }); t.after(() => w.close()); assert.equal(w.page.data.storyIntro.show, true); assert.equal(backShown(w), false); assert.equal(GHOST.length, 1)
   w.page.onDiceBack(); assert.equal(w.page.data.storyIntro.out, false, '没有这一行时按不动')
@@ -109,7 +119,7 @@ test('换了手机：本机没有记录，落到服务器说做完的最后一�
 
 test('掷了一半走开：点「接着上次」接着问要不要重掷', async (t) => {
   const a = await enter({ rolls: [15, 6, 2] }); await tapStart(a); await opening(a)
-  let g = 0; while (a.run.canRoll !== 'mid') { assert.ok(g++ < 12); if (a.scene === 'ball') { await a.tap('run-ball'); await a.until(() => !a.run.zero.length, '撞满'); await a.tap('run-ball'); await a.until(() => a.scene === 'story', '回故事') } else await a.stop() } await sleep(150)
+  let g = 0; while (a.run.canRoll !== 'mid') { assert.ok(g++ < 12); if (a.scene === 'ball') { await a.tap('run-ball'); await a.until(() => !a.run.zero.length, '撞满'); await a.until(() => a.scene === 'story', '回故事') } else await a.stop() } await sleep(150)
   a.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid' } } }); await a.tap('run-duel'); await a.until(() => a.run.phase === 'ASK', '问重掷')
   const b = await again(a); t.after(() => b.close()); await b.until(() => backShown(b), '接着上次'); await tapStart(b, true); await b.until(() => b.scene === 'duel', '接着问'); assert.equal(b.run.phase, 'ASK')
 })
