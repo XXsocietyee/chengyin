@@ -63,7 +63,7 @@ Component({
       const hasSolo = !!m.said && p.part !== 'last', hasLast = p.part !== 'solo';
       if (hasSolo) {
         const box = model.soloBox(s), b = this._ink = draw.inkBox(m.said, box, m.version === 'regret');
-        out.solo = { text: b.l.lines.map((l) => l.text).join('\n'), label: '你写的：' + m.said.text, box: 'height:' + px(s.H) + ';padding:' + px(box.top) + ' 0 ' + px(box.bottom + box.top * 0.6), canvas: 'width:' + px(b.w) + ';height:' + px(b.h), plain: 'font-size:' + px(b.l.fs) + ';line-height:1.42' };
+        out.solo = { text: b.l.lines.map((l) => l.text).join('\n'), label: '你写的：' + m.said.text, box: 'height:' + px(s.H) + ';padding:' + px(box.top) + ' 0 ' + px(box.bottom + box.top * 1.2), canvas: 'width:' + px(b.w) + ';height:' + px(b.h), plain: 'font-size:' + px(b.l.fs) + ';line-height:1.42' };
       } else this._ink = null;
       const l = hasLast ? model.last(Object.assign({}, s, { lines: m.lines, version: m.version, die: m.die, take: m.take })) : null;
       this._tl = flow.timeline({ solo: hasSolo, chars: hasSolo ? Array.from(m.said.text).length : 0, lines: l ? l.paras.length : 0, reduced: p.reduced });

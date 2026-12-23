@@ -91,7 +91,7 @@ function stack(a, k, d, version, die) {
   let h = 0;
   const paras = a.map((t, i) => {
     const last = i === a.length - 1, f = last ? z : fs, lh = Math.round(f * (last ? 1.6 : 1.7));
-    const size = last && die ? Math.round(Math.min(40, Math.max(30, f * 1.5))) : 0;
+    const size = last && die ? (f < 18 ? 34 : 40) : 0;
     const rows = wrap(t, f, d.inner - 2, size ? size + 8 : 0);
     /* 圆满收在中间；遗憾一句比一句离得远 */
     const mt = i === 0 ? 0 : Math.round(gapK * (lost ? 22 + i * 26 : last ? 52 : 34));
@@ -106,8 +106,7 @@ function stack(a, k, d, version, die) {
 function last(o) {
   const d = dims(o), version = o.version, die = version ? o.die : null;
   const take = takeRow(o.take, d.inner), head = [];
-  const base = d.bottom + Math.max(16, Math.round(d.H * 0.055));
-  const room = d.H - d.top - 12 - take.h - 20 - base;
+  const low = d.bottom + Math.max(16, Math.round(d.H * 0.055)), space = d.H - d.top - 12 - take.h - 20, room = space - low;
   let a = [];
   (o.lines || []).forEach((p) => String(p).split('\n').forEach((t) => { a = a.concat(split(t)); }));
   while (a.length > 1 && (a.length > MAX_LINES || a.join('').length > MAX_CHARS)) head.push(a.shift());
@@ -118,6 +117,8 @@ function last(o) {
     if (a.length > 1) head.push(a.shift());
     else { const q = halve(a[0]); head.push(q[0]); a = [q[1]]; }
   }
+  /* 「收下」那一行离字近一点，底下的角落留给宠物（原型在屏高七成处）；字多了才往下让 */
+  const base = Math.max(low, Math.min(Math.round(d.H * 0.27), space - s.h - 44));
   return { paras: s.paras, h: s.h, room, top: d.top + 12, base, take, head, side: d.side, W: d.W, H: d.H, total: d.top + 12 + s.h + 20 + take.h + base };
 }
 

@@ -9,7 +9,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function timeline(o) {
   const n = o.chars || 0, m = o.lines || 0;
   if (o.reduced) return { lead: 0, write: 0, hold: 1800, drift: 0, line: Array(m).fill(0), take: 0, ready: 0 };
-  const lead = 120, write = n ? clamp(n * 75, 600, 1400) : 0, drift = 600, from = o.solo ? 250 : 80;
+  const lead = 120, write = n ? clamp(n * 75, 600, 1400) : 0, drift = 600, from = o.solo ? 340 : 80   /* 那句话退干净了，下一屏的字才出来 */;
   const line = Array.from({ length: m }, (_, i) => from + i * 160);
   const take = (m ? line[m - 1] : from) + 200;
   return { lead, write, hold: 650, drift, line, take, ready: take + 300 };
