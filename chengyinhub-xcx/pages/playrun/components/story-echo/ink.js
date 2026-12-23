@@ -3,6 +3,7 @@
    画之前先 ctx.translate(PAD, PAD)。
    own / off：四种材料里的颗粒、镂空、灯管要「擦掉」已经画的东西。画布上只有这句话时传 own: true；
    画布上已有别的内容时传 off(w, h)（返回一张离屏画布，写好再贴上去）；两个都不传也能画，只是没有颗粒。
+   城市的灯管要取字的中线，得有 off；没有就画成实心的亮字。
    scale：画布被放大了几倍（像素比 × 自己的缩放）。阴影不跟着画布缩放，不传就向画布要，要不到按 1。 */
 const PAD = 18;
 const LH = 1.42;
@@ -201,7 +202,7 @@ function dwell(ctx, X, color, a) {
   X.on.forEach((c) => {
     if (c.d < 0.5) return;
     const x = c.x + c.w / 2, y = c.y + X.l.lh / 2, r = X.fs * (0.55 + c.d * 0.35), g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, rgba(color, a * c.d)); g.addColorStop(0.62, rgba(color, a * c.d * 0.8)); g.addColorStop(1, rgba(color, 0));
+    g.addColorStop(0, rgba(color, a * c.d)); g.addColorStop(0.45, rgba(color, a * c.d * 0.5)); g.addColorStop(1, rgba(color, 0));
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   });
 }
@@ -218,10 +219,10 @@ function specks(ctx, X, per, size, seed) {
   X.on.forEach((c) => { for (let i = 0; i < m; i++) { const z = size * (0.5 + rn()); ctx.rect(c.x - u * 0.25 + rn() * (c.w + u * 0.5), c.y + rn() * X.l.lh, z, z); } });
   ctx.fill();
 }
-const wave = (x, s) => Math.sin(x * 0.13 + s) * 1.9 + Math.sin(x * 0.31 + s * 2.3) * 1.3 + Math.sin(x * 0.97 + s * 5.1) * 0.8;
+const wave = (x, s) => Math.sin(x * 0.06 + s) * 1.8 + Math.sin(x * 0.17 + s * 2.3) * 1.1 + Math.sin(x * 0.53 + s * 5.1) * 0.7;
 /* 撕下来的纸：每行一片，边是毛的 */
 function scrap(ctx, X, jag) {
-  const rn = seeded(X.seed + 3), st = 2.4;
+  const rn = seeded(X.seed + 3), st = 1.2;
   ctx.beginPath();
   X.l.lines.forEach((l, i) => {
     const w = Math.min(l.w, X.at - l.a);
@@ -233,6 +234,89 @@ function scrap(ctx, X, jag) {
     for (let x = x1; x > x0; x -= st) ctx.lineTo(x, y1 + wave(x, sd + 4) + j());
     for (let y = y1; y > y0; y -= st) ctx.lineTo(x0 + wave(y, sd + 6) + j(), y);
     ctx.closePath();
+  });
+  ctx.fill();
+}
+
+/* ---------- 灯管走字的中线：把字画在一张小画布上，削到一个点宽，再连成短线。一个字只取一次 ---------- */
+const TUBE = 112, EM = 84;
+const tubes = new Map();
+function thin(b, w) {
+  for (let more = true; more;) {
+    more = false;
+    for (let s = 0; s < 2; s++) {
+      const gone = [];
+      for (let i = w + 1; i < b.length - w - 1; i++) {
+        if (!b[i]) continue;
+        const p2 = b[i - w], p3 = b[i - w + 1], p4 = b[i + 1], p5 = b[i + w + 1], p6 = b[i + w], p7 = b[i + w - 1], p8 = b[i - 1], p9 = b[i - w - 1], n = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+        if (n < 2 || n > 6) continue;
+        if ((!p2 && p3) + (!p3 && p4) + (!p4 && p5) + (!p5 && p6) + (!p6 && p7) + (!p7 && p8) + (!p8 && p9) + (!p9 && p2) !== 1) continue;
+        if (s ? (p2 && p4 && p8) || (p2 && p6 && p8) : (p2 && p4 && p6) || (p4 && p6 && p8)) continue;
+        gone.push(i);
+      }
+      gone.forEach((i) => { b[i] = 0; });
+      more = more || gone.length > 0;
+    }
+  }
+  return b;
+}
+function tubeOf(X, ch) {
+  const w = TUBE, g = X.pad, b = new Uint8Array(w * w), at = new Map(), seg = [];
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, w);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = EM + 'px ' + X.face;
+  g.fillText(ch, w / 2, w / 2);
+  const d = g.getImageData(0, 0, w, w).data;
+  for (let y = 2; y < w - 2; y++) for (let x = 2; x < w - 2; x++) b[y * w + x] = d[(y * w + x) * 4 + 3] > 127 ? 1 : 0;
+  thin(b, w);
+  for (let i = 0; i < b.length; i++) {
+    if (!b[i]) continue;
+    let sx = 0, sy = 0, n = 0;
+    for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) if (b[i + v * w + u]) { sx += u; sy += v; n++; }
+    at.set(i, [((i % w) + sx / n + 0.5 - w / 2) / EM, (Math.floor(i / w) + sy / n + 0.5 - w / 2) / EM]);
+  }
+  at.forEach((p, i) => {
+    let hit = 0;
+    [1, w, w + 1, w - 1].forEach((k) => { const q = at.get(i + k); if (q) { hit = 1; seg.push(p[0], p[1], q[0], q[1]); } });
+    if (!hit && ![1, w, w + 1, w - 1].some((k) => at.has(i - k))) seg.push(p[0], p[1], p[0] + 0.02, p[1] + 0.03);
+  });
+  tubes.set(X.face + ch, seg);
+}
+/* 先把没见过的字都取好中线，之后每一帧只查表。取不到（没有离屏画布）就改用实心字 */
+function warm(l, o, face) {
+  const need = [];
+  l.lines.forEach((q) => q.cells.forEach((c) => { if (!tubes.has(face + c.c) && need.indexOf(c.c) < 0) need.push(c.c); }));
+  if (!need.length) return true;
+  if (typeof o.off !== 'function') return false;
+  try {
+    const pad = o.off(TUBE, TUBE).getContext('2d', { willReadFrequently: true });
+    if (tubes.size && tubes.size + need.length > 240) { tubes.clear(); return warm(l, o, face); }
+    need.forEach((ch) => tubeOf({ face, pad }, ch));
+    return true;
+  } catch (_) { return false; }
+}
+function pipe(ctx, X, all, color, width, blur) {
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = color; ctx.lineWidth = width;
+  if (blur) { ctx.shadowColor = color; ctx.shadowBlur = blur * X.s; }
+  ctx.beginPath();
+  X.on.forEach((c, i) => {
+    const u = X.fs * c.k, cs = Math.cos(c.r) * u, sn = Math.sin(c.r) * u, x = c.x + c.w / 2, y = c.y + X.l.lh / 2 + c.dy * X.fs + X.fs * 0.03, s = all[i];
+    for (let j = 0; j < s.length; j += 4) {
+      ctx.moveTo(x + s[j] * cs - s[j + 1] * sn, y + s[j] * sn + s[j + 1] * cs);
+      ctx.lineTo(x + s[j + 2] * cs - s[j + 3] * sn, y + s[j + 2] * sn + s[j + 3] * cs);
+    }
+  });
+  ctx.stroke();
+  ctx.restore();
+}
+/* 纸上磨花的几处：颗粒聚成团 */
+function stain(ctx, X) {
+  const rn = seeded(X.seed + 5), u = X.fs;
+  ctx.beginPath();
+  X.on.forEach((c) => {
+    if (rn() > 0.42) return;
+    const x = c.x + rn() * c.w, y = c.y + rn() * X.l.lh, r = u * (0.25 + rn() * 0.3);
+    for (let i = 0; i < u * 3; i++) { const a = rn() * 6.283, d = Math.sqrt(rn()) * rn() * r * 1.6; ctx.rect(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.6, 0.6); }
   });
   ctx.fill();
 }
@@ -250,7 +334,7 @@ const MAT = {
     }
     glow(ctx, X, rgba(C.k, 0.34 * a), 7);
     glow(ctx, X, rgba(C.k, 0.2 * a), 20);
-    dwell(ctx, X, C.k, 0.17 * a);
+    dwell(ctx, X, C.k, 0.12 * a);
   },
   /* 墨：有浓有淡，边上洇出一点 */
   paper(ctx, X) {
@@ -259,16 +343,15 @@ const MAT = {
     glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
     if (X.own) ctx.globalCompositeOperation = 'destination-over';
     glow(ctx, X, rgba(C.k, 0.42), 1.6);
-    dwell(ctx, X, C.k, 0.13);
+    dwell(ctx, X, C.k, 0.1);
   },
   /* 撕下来的纸片，字是镂空的，露出后面的底色 */
   survival(ctx, X) {
     const C = X.C;
     ctx.fillStyle = C.k;
-    scrap(ctx, X, 2.6);
+    scrap(ctx, X, 1.5);
     if (X.own) ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = rgba(C.bg, 0.62);
-    if (X.own) specks(ctx, X, X.fs * 4.2, 0.85, 2);
+    if (X.own) { ctx.fillStyle = rgba(C.bg, 0.6); specks(ctx, X, X.fs * 6, 0.62, 2); stain(ctx, X); }
     ctx.fillStyle = C.bg; ctx.strokeStyle = C.bg; ctx.lineWidth = X.fs * 0.012;
     glyphs(ctx, X, (c) => { ctx.fillText(c.c, 0, 0); ctx.strokeText(c.c, 0, 0); });
     const l = X.l.lines[X.l.lines.length - 1], x0 = l.w * 0.52, x1 = Math.min(l.w, X.at - l.a) + 6;
@@ -280,23 +363,31 @@ const MAT = {
   },
   /* 霓虹管：细管，芯是白的，光散在后面 */
   cyber(ctx, X) {
-    const C = X.C, core = mix(C.neon, '#ffffff', 0.86), fs = X.fs;
+    const C = X.C, core = mix(C.neon, '#ffffff', 0.86), fs = X.fs, all = X.piped ? X.on.map((c) => tubes.get(X.face + c.c) || []) : null;
+    if (all) {
+      const w = Math.max(1.5, fs * 0.072);
+      dwell(ctx, X, C.neon, 0.2);
+      pipe(ctx, X, all, rgba(C.neon, 0.5), w, 16);
+      pipe(ctx, X, all, C.neon, w, 5);
+      pipe(ctx, X, all, core, w * 0.46, 0);
+      return;
+    }
     ctx.lineJoin = 'round';
     if (X.own) {
       ctx.fillStyle = core; glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
-      ctx.globalCompositeOperation = 'destination-out'; ctx.strokeStyle = '#000'; ctx.lineWidth = fs * 0.058;
+      ctx.globalCompositeOperation = 'destination-out'; ctx.strokeStyle = '#000'; ctx.lineWidth = fs * 0.075;
       glyphs(ctx, X, (c) => ctx.strokeText(c.c, 0, 0));
       ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = C.neon; glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
-      ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = fs * 0.03; ctx.strokeStyle = 'rgba(0,0,0,.8)';
+      ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = fs * 0.044; ctx.strokeStyle = '#000';
       glyphs(ctx, X, (c) => ctx.strokeText(c.c, 0, 0));
-      ctx.globalCompositeOperation = 'destination-over';
+      ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = rgba(C.neon, 0.5); glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
     } else {
       ctx.fillStyle = core; glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
       ctx.strokeStyle = C.neon; ctx.lineWidth = fs * 0.036; glyphs(ctx, X, (c) => ctx.strokeText(c.c, 0, 0));
     }
-    glow(ctx, X, rgba(C.neon, 0.75), 5);
-    glow(ctx, X, rgba(C.neon, 0.55), 15);
-    dwell(ctx, X, C.neon, 0.3);
+    glow(ctx, X, rgba(C.neon, 0.5), 4);
+    glow(ctx, X, rgba(C.neon, 0.42), 13);
+    dwell(ctx, X, C.neon, 0.2);
   },
 };
 
@@ -307,7 +398,7 @@ function draw(ctx, l, o, look) {
     const d = { c: c.c, x: c.x, w: c.w, y: q.y, k: c.k, dy: c.dy, r: c.r, d: c.d };
     if (c.a < at - 0.01) { on.push(d); if (c.a + c.w > at + 0.01) part = { l: q, x: at - q.a }; } else off.push(d);
   }));
-  const X = { l, o, C, fs: l.fs, at, on, s: scaleOf(ctx, o), own: !!o.own, seed: seedOf(l.text), face: fontOf(o) };
+  const X = { l, o, C, fs: l.fs, at, on, s: scaleOf(ctx, o), own: !!o.own, seed: seedOf(l.text), face: fontOf(o), piped: !!o.piped };
   if (on.length) {
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -336,7 +427,8 @@ function paint(ctx, l, o) {
   o = o || {};
   if (o.cut == null && l.cut) o = Object.assign({}, o, { cut: true });
   const look = own(MAT, o.look) ? o.look : 'stardust';
-  if (!o.own && typeof o.off === 'function') {
+  if (look === 'cyber') o = Object.assign({}, o, { piped: warm(l, o, fontOf(o)) });
+  if (!o.own && !o.piped && look !== 'paper' && typeof o.off === 'function') {
     const s = scaleOf(ctx, o), w = l.w + PAD * 2, h = l.h + PAD * 2, cv = o.off(Math.ceil(w * s), Math.ceil(h * s)), g = cv && cv.getContext('2d');
     if (g) {
       g.setTransform(s, 0, 0, s, PAD * s, PAD * s);
