@@ -12,7 +12,7 @@
 
 ## 属性
 `show` `look` `pal` `reduced` 照 RULES 第 3 节。另外：
-- `pet`：哪一个宠物，`peng` 阿蓬（默认）、`douya` 豆芽、`gudu` 咕嘟、`mashu` 麻薯、`mian` 绵绵。动作表、格子大小、脚底位置五个一样。图按 `<pet>/<动作>@<档>.webp` 取。一局开始时由外面定下，中途不换。代码和句子里都不写死名字，句子里用 `{name}`。
+- `pet`：哪一个宠物，`peng` 阿蓬（默认）、`douya` 豆芽、`gudu` 咕嘟、`mashu` 麻薯、`mian` 绵绵。动作表、格子大小、脚底位置五个一样。图按 `<pet>/<动作>@<档>.webp` 取。一局开始时由外面定下，中途不换。代码和句子里都不写死名字，句子里用 `{pet}`。
 - `mode`：`run-pet` 用 `corner`（故事右下角）或 `quiz`（做题）；`run-ground` 用 `duel`（掷骰）、`free`（宠物模式）、`arrive`（到站）。
 - `data`：`{pos:{x,near}, tucked}` 一开始站哪、是不是收起来。
 
@@ -48,7 +48,7 @@
 `by` 是大小（0.5～0.92），`right` `bottom` 是离右边和底边多少 px，`line` 是这一句说什么。各种题的句子和站位由出题的组传进来；不传就用默认的。
 
 ## 事件
-`act`：`{type:'pet.tap'}`、`{type:'pet.say.tap'}`、`{type:'pet.hint'}`。`feel`：`{name}`。`done`：进场退场完。
+`act`：`{type:'pet.tap'}`、`{type:'pet.say.tap'}`、`{type:'pet.hint'}`。`feel`：`{pet}`。`done`：进场退场完。
 
 ## 规矩
 - 掷骰时它是对手，不帮腔；做题时它是朋友。
