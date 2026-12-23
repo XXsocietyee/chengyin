@@ -1,0 +1,90 @@
+// 排版和四种材料的脾气。纯函数，量字宽的 measure(font, text) 由外面给。数值照搬原型 kinds/order/kind.js。
+const KAI = 'Palatino,"Times New Roman","STKaiti","KaiTi",serif';
+// 弹簧（跟手的脾气）、横向传开的快慢、多久才算看清、缝开多大、工具最快走多快、大字的字体
+const MAT = {
+  paper: { k: 150, c: 17, rot: 0.00075, lat: 0.0035, jit: 0.3, set: 2.3, wait: 1.35, gap: 7, vmax: 620, mr: 10, tx: 12, wt: 400, face: KAI },
+  survival: { k: 520, c: 46, rot: 0, lat: 0, jit: 0, set: 0, wait: 0.3, gap: 5, vmax: 900, mr: 10, tx: 12, wt: 400, face: KAI },
+  cyber: { k: 760, c: 40, rot: 0.0002, lat: 0.0004, jit: 0.05, set: 0.75, wait: 0.55, gap: 3, vmax: 1100, mr: 18, tx: 18, wt: 200, face: '"PingFang SC","Noto Sans SC",sans-serif' },
+  stardust: { k: 58, c: 9.5, rot: 0.0003, lat: 0.0022, jit: 0.28, set: 2.1, wait: 1.3, gap: 6, vmax: 640, mr: 15, tx: 18, wt: 900, face: '"Songti SC","STSong","Noto Serif SC",serif' },
+};
+const D = 2; // 一条的贴图是两倍
+const LX = 16; // 左右各空多少
+const P = 10; // 每条贴图四周多留的
+const FR = 26; // 大字左边多显多少
+const HEAD = 38; // 工具比最上面一条高出来的
+const ROW = [0, 0, 128, 112, 92, 84, 76];
+
+// 折行：数字、英文不拆开，标点不落在行首，开引号不留在行尾
+function wrap(width, t, w) {
+  const tk = t.match(/[A-Za-z0-9.:,'’\-+–]+|\s+|[\s\S]/g) || [];
+  const L = [];
+  let l = '';
+  tk.forEach((one) => {
+    let k = one;
+    if (!l && /^\s+$/.test(k)) return;
+    // 一长串英文自己就比一行宽，只好拆
+    while (width(k) > w && k.length > 1) {
+      let n = k.length;
+      while (n > 1 && width(l + k.slice(0, n)) > w) n -= 1;
+      L.push(l + k.slice(0, n));
+      l = '';
+      k = k.slice(n);
+    }
+    if (l && width(l + k) > w && !/^[，。、；：！？”’）》」』…—,.!?)|｜]/.test(k)) {
+      const m = l.match(/[“‘（《「『(]$/);
+      if (m) {
+        l = l.slice(0, -1);
+        k = m[0] + k;
+      }
+      L.push(l.replace(/\s+$/, ''));
+      l = /^\s+$/.test(k) ? '' : k;
+    } else l += k;
+  });
+  if (l) L.push(l);
+  return L;
+}
+
+/**
+ * 先排文字，剩下的地方全给大字。area 见 API.md。
+ * 大字几个字也算答案的一部分，答对以前不知道，一律按三个字留宽。
+ */
+function layout(labels, area, mat, face, measure) {
+  const M = MAT[mat];
+  const n = labels.length;
+  const W = area.w - LX * 2;
+  const room = area.bottom - area.top - HEAD;
+  const h = Math.floor(Math.min(ROW[n] || 72, room / n) * D) / D;
+  let pick = null;
+  const attempt = (fs, cw, lh, pad) => {
+    const font = `400 ${fs}px ${face}`;
+    const tw = W - cw - M.mr - M.tx - 14;
+    const L = labels.map((t) => wrap((s) => measure(font, s), t, tw));
+    const rows = Math.max(...L.map((l) => l.length));
+    if (rows * lh + pad > h) return null;
+    return { fs, cw, L, lh, font, rows };
+  };
+  const wide = Math.min(150, Math.round(((h * n) / 3) * 1.12));
+  for (let fs = 21; fs >= 12.5 && !pick; fs -= 0.5) {
+    for (let cw = wide; cw >= 88 && !pick; cw -= 6) {
+      const a = attempt(fs, cw, fs * 1.42, 18);
+      if (!a) continue;
+      if (fs > 16.5 && a.rows > 1) continue;
+      if (fs > 14.6 && (a.rows > 3 || a.L.some((l) => l.length > 1 && Array.from(l[l.length - 1]).length < 2))) continue;
+      pick = a;
+    }
+  }
+  // 原型最多 6 条、每条二十来字；这里要放得下 8 条、每条 40 字，再挤一挤
+  for (let fs = 12.5; fs >= 9 && !pick; fs -= 0.5) for (let cw = 88; cw >= 58 && !pick; cw -= 6) pick = attempt(fs, cw, fs * 1.3, 5);
+  if (!pick) {
+    const fs = 9;
+    const font = `400 ${fs}px ${face}`;
+    pick = { fs, cw: 58, lh: 11, font, L: labels.map((t) => wrap((s) => measure(font, s), t, W - 58 - M.mr - M.tx - 14)) };
+  }
+  const H = h * n;
+  const top = Math.round(area.top + HEAD + Math.max(0, room - H) * 0.3);
+  const { cw } = pick;
+  const rx = Math.round(W - M.mr - cw - FR);
+  return Object.assign(pick, { mat, n, W, h, H, top, tx: M.tx, mr: M.mr, cx: W - M.mr - cw / 2, rx, rw: W - rx, bottom: area.bottom });
+}
+
+module.exports = { MAT, D, LX, P, FR, wrap, layout };
