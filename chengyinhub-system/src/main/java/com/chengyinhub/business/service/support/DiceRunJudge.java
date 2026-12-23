@@ -69,11 +69,35 @@ public final class DiceRunJudge {
     private static JsonNode stationAnswer(JsonNode snapshot, long nodeId, String kind, String text) {
         if (nodeId <= 0) return null;
         JsonNode block = NodeJourneySnapshot.nodeContentSource(snapshot, nodeId).path("nodeConfigs").path(String.valueOf(nodeId));
+        return blockAnswer(block, kind, text);
+    }
+
+    private static JsonNode blockAnswer(JsonNode block, String kind, String text) {
         for (String kit : kits(kind)) {
             JsonNode section = block.path(kit);
             if (!section.path("enabled").asBoolean(false)) continue;
             JsonNode answer = answer(kit, section, block.path(AnswerPolicy.FIELD), text);
             if (answer != null) return answer;
+        }
+        return null;
+    }
+
+    /** 没有掷骰的局:block 是这一站玩法局冻住的配置。没有这种题、配置坏了抛 DR_BAD_REQUEST。 */
+    static JsonNode answer(JsonNode block, String kind, String text) {
+        try {
+            JsonNode answer = blockAnswer(block, kind, text);
+            if (answer != null) return answer;
+        } catch (IllegalArgumentException | IllegalStateException unusable) {
+            // 同 frozen:原因里可能带着题的内容,不往外说
+        }
+        throw badRequest();
+    }
+
+    /** 这种题在这一站是哪个玩法段;没有是 null。 */
+    static String kit(JsonNode block, String kind) {
+        for (String kit : kits(kind)) {
+            JsonNode section = block.path(kit);
+            if (section.path("enabled").asBoolean(false) && (!"qa".equals(kit) || LetterPoolSupport.qaPool(section))) return kit;
         }
         return null;
     }
@@ -116,7 +140,14 @@ public final class DiceRunJudge {
                 for (JsonNode one : section.path("extra")) extra.add(one.path("id").asText());
                 return out;
             }
-            case "sort": return filled(section.path("answerOrder"));
+            case "sort": {
+                JsonNode order = filled(section.path("answerOrder"));
+                String word = DiceRunRules.word(section);
+                if (order == null || word == null) return order;
+                ObjectNode out = NODES.objectNode();
+                out.set("order", order);
+                return out.put("word", word);
+            }
             case "classify": {
                 ArrayNode cats = NODES.arrayNode();
                 for (JsonNode bin : section.path("bins")) cats.add(bin.path("id").asText());
@@ -241,6 +272,8 @@ public final class DiceRunJudge {
     static final class Verdict {
         final ArrayNode bad = NODES.arrayNode();
         boolean solved;
+        /** 只有填了大词的排序、这一次排错了才有。 */
+        ObjectNode peek;
     }
 
     /** done 是已经判对的,对了就往里加;不能交的抛 DR_BAD_REQUEST。 */
@@ -302,8 +335,9 @@ public final class DiceRunJudge {
         return v;
     }
 
-    /** 回每一条接不上的缝,用缝下面那一条。 */
-    private static Verdict order(JsonNode answer, ObjectNode done, JsonNode payload) {
+    /** 回每一条接不上的缝,用缝下面那一条。填了大词的,answer 是 {order, word}:排错再给一眼,只说每一截头一条该在第几。 */
+    private static Verdict order(JsonNode whole, ObjectNode done, JsonNode payload) {
+        JsonNode answer = whole.isArray() ? whole : whole.path("order");
         List<String> order = ids(payload.get("order"));
         List<String> right = ids(answer);
         if (order.size() != right.size() || !new LinkedHashSet<>(order).equals(new LinkedHashSet<>(right))) throw badRequest();
@@ -311,7 +345,15 @@ public final class DiceRunJudge {
         for (int i = 1; i < order.size(); i++) {
             if (right.indexOf(order.get(i)) != right.indexOf(order.get(i - 1)) + 1) v.bad.add(order.get(i));
         }
-        if (!v.bad.isEmpty()) return v;
+        if (!v.bad.isEmpty()) {
+            if (whole.has("word")) {
+                v.peek = NODES.objectNode();
+                v.peek.set("text", whole.get("word"));
+                ObjectNode at = v.peek.putObject("at").put(order.get(0), right.indexOf(order.get(0)));
+                for (JsonNode one : v.bad) at.put(one.asText(), right.indexOf(one.asText()));
+            }
+            return v;
+        }
         ArrayNode kept = done.putArray("order");
         for (String id : order) kept.add(id);
         v.solved = true;

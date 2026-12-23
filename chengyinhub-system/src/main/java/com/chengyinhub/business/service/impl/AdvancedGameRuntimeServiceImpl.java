@@ -37,9 +37,13 @@ import com.chengyinhub.business.service.support.AccusationOutcomePolicy;
 import com.chengyinhub.business.service.support.AccusationTemplateSupport;
 import com.chengyinhub.business.service.support.AdvancedGameRandom;
 import com.chengyinhub.business.service.support.BarterGameplay;
+import com.chengyinhub.business.service.support.CloseHintSupport;
+import com.chengyinhub.business.service.support.DiceRunEngine;
+import com.chengyinhub.business.service.support.DiceRunView;
 import com.chengyinhub.business.service.support.HangmanGameplay;
 import com.chengyinhub.business.service.support.LetterPoolSupport;
 import com.chengyinhub.business.service.support.PlayHelpUsagePolicy;
+import com.chengyinhub.business.service.support.StepCheck;
 import com.chengyinhub.business.util.AdvancedGamePublicProjection;
 import com.chengyinhub.business.util.StoryVars;
 import com.chengyinhub.common.constant.HttpStatus;
@@ -566,6 +570,17 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         JsonNode config = readJson(session.getConfigSnapshotJson(), "高级玩法配置不可用");
         ObjectNode state = objectState(session.getStateJson());
         Map<String, Object> safePayload = commandPayload;
+        StepCheck.Step wrongStep = null;
+        if (StepCheck.ACTION.equals(normalizedAction)) {
+            if (zeroChallengeSession && session.getDeadlineAt() != null && clock.now().after(session.getDeadlineAt()))
+                throw new IllegalStateException("高级玩法已结束");
+            StepCheck.Step step = StepCheck.judge(config, state, objectMapper.valueToTree(commandPayload), clock.now().getTime());
+            if (step.whole == null) return keepStep(session, state, memberId, idempotencyKey, requestFingerprint);
+            // 这一遍头一次错 = 整份交错一次:换成那道题自己的提交往下走,次数、扣血、失败后果都是同一条路
+            wrongStep = step;
+            normalizedAction = step.action;
+            safePayload = objectMapper.convertValue(step.whole, new TypeReference<Map<String, Object>>() {});
+        }
         String selectedChallenge=zeroChallengeSession && state.path("challenge").path("nodeId").asLong()==session.getNodeId()?state.path("challenge").path("gameplayKey").asText():"";
         String selectedAction="coinFlip".equals(selectedChallenge)?"FLIP_COIN":"diceRoll".equals(selectedChallenge)?"ROLL_DICE":"random".equals(selectedChallenge)?"DRAW":"SUBMIT_"+selectedChallenge.replaceAll("([a-z])([A-Z])","$1_$2").toUpperCase();
         if(!selectedChallenge.isEmpty() && (normalizedAction.startsWith("SUBMIT_") || Arrays.asList("FLIP_COIN","ROLL_DICE","DRAW").contains(normalizedAction)) && !normalizedAction.equals(selectedAction))throw new IllegalArgumentException("恢复挑战只能提交选定玩法");
@@ -618,6 +633,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                     photoEvidenceVerifier.accept(plan.photoEvidence().imageUrl(), plan.photoEvidence().memberId());
                 }
                 state = plan.state();
+                if (wrongStep != null && wrongStep.filledIn()) state.with(wrongStep.kit).remove(CloseHintSupport.STATE_FIELD);
                 if (plan.scoreAssigned()) session.setScore(plan.score());
                 for (AdvancedActionJudgement.ChoiceRef choice : plan.choices()) {
                     choices.add(new ChoiceRef(choice.stepOrKit(), choice.optionId()));
@@ -834,6 +850,98 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             view.put(PENDING_CARD_MINT, pendingCardMint.bind(memberId, session.getNodeId()));
         }
         return view;
+    }
+
+    /** 逐项判题里不算次数的一步(对的、已经算过一次又错的、重新来过):只存进度,不记成败。 */
+    private Map<String, Object> keepStep(GameRuntimeSession session, ObjectNode state, Long memberId,
+            String idempotencyKey, String requestFingerprint) {
+        int oldVersion = session.getVersion();
+        session.setStateJson(writeJson(state));
+        session.setUpdateTime(clock.now());
+        if (sessionMapper.updateStateCas(session) != 1) throw casConflict(session, memberId);
+        session.setVersion(oldVersion + 1);
+        Map<String, Object> view = toView(session, memberId);
+        appendJourneyWorld(view, memberId, session);
+        logAction(session, memberId, idempotencyKey, requestFingerprint, view);
+        return view;
+    }
+
+    @Override
+    public ObjectNode stepChecks(Long memberId, Long activityId, Long topicId, Long nodeId) {
+        GameRuntimeSession session = memberId == null || topicId == null || nodeId == null ? null
+                : existingSession(memberId, activityId == null ? 0L : activityId, topicId, nodeId);
+        return session == null ? DiceRunView.off() : stepView(session);
+    }
+
+    @Override
+    public ObjectNode checkStep(Long memberId, Long activityId, Long topicId, Long nodeId, Integer seq, String payload) {
+        if (memberId == null || topicId == null || nodeId == null || seq == null || seq < 0) throw stepRefusal("DR_BAD_REQUEST", null);
+        JsonNode step = stepPayload(payload);
+        long actId = activityId == null ? 0L : activityId;
+        GameRuntimeSession session = existingSession(memberId, actId, topicId, nodeId);
+        if (session == null) throw stepRefusal("DR_ORDER", null);
+        if (StepCheck.settled(objectState(session.getStateJson()), seq, step)) return stepView(session);
+        if (stepOver(session)) throw stepRefusal("DR_ENDED", null);
+        Map<String, Object> command = new LinkedHashMap<>();
+        command.put("seq", seq);
+        command.put("payload", objectMapper.convertValue(step, Object.class));
+        try {
+            // 重开以后 seq 从 0 再数,所以键里带上版本
+            act(memberId, session.getId(), session.getVersion(),
+                    "step:" + session.getId() + ":" + session.getVersion() + ":" + seq, StepCheck.ACTION, command);
+        } catch (StepCheck.Wait wait) {
+            throw stepRefusal("DR_WAIT", wait.getMessage()).setData(Collections.singletonMap("wait", wait.seconds));
+        } catch (DiceRunEngine.Refusal refused) {
+            throw stepRefusal(refused.getErrorCode(), refused.getMessage());
+        } catch (ServiceException | IllegalArgumentException | IllegalStateException refused) {
+            GameRuntimeSession latest = existingSession(memberId, actId, topicId, nodeId);
+            if (latest == null) throw stepRefusal("DR_NOT_YOURS", null);
+            // 同一个 seq 在另一台手机上先判了:回它定下的那一份
+            if (StepCheck.settled(objectState(latest.getStateJson()), seq, step)) return stepView(latest);
+            if (stepOver(latest)) throw stepRefusal("DR_ENDED", null);
+            if (refused instanceof ServiceException && Integer.valueOf(HttpStatus.CONFLICT).equals(((ServiceException) refused).getCode()))
+                throw stepRefusal("DR_CONFLICT", null);
+            throw stepRefusal(refused instanceof IllegalArgumentException ? "DR_BAD_REQUEST" : "DR_ORDER", null);
+        }
+        GameRuntimeSession judged = requireAccessible(session.getId(), memberId);
+        if (!StepCheck.settled(objectState(judged.getStateJson()), seq, step)) throw stepRefusal("DR_ENDED", null);
+        return stepView(judged);
+    }
+
+    private ObjectNode stepView(GameRuntimeSession session) {
+        return StepCheck.view(session.getNodeId(), readJson(session.getConfigSnapshotJson(), "高级玩法配置不可用"),
+                objectState(session.getStateJson()));
+    }
+
+    private boolean stepOver(GameRuntimeSession session) {
+        return !Integer.valueOf(GameRuntimeSession.STATUS_RUNNING).equals(session.getStatus())
+                || session.getDeadlineAt() != null && deadlinePassed(session.getDeadlineAt(), clock.now());
+    }
+
+    private JsonNode stepPayload(String raw) {
+        if (raw == null || raw.length() > 8000) throw stepRefusal("DR_BAD_REQUEST", null);
+        try {
+            JsonNode payload = objectMapper.readTree(raw);
+            if (payload != null && payload.isObject()) return payload;
+        } catch (com.fasterxml.jackson.core.JsonProcessingException broken) {
+            // 不是 JSON,下面一起回「没认出来」
+        }
+        throw stepRefusal("DR_BAD_REQUEST", null);
+    }
+
+    /** 和掷骰接口同一套 errorCode。原因只写固定的几句:里层的原话可能带着题的内容。 */
+    private static ServiceException stepRefusal(String errorCode, String message) {
+        int code = HttpStatus.CONFLICT;
+        String text = message;
+        switch (errorCode) {
+            case "DR_BAD_REQUEST": code = HttpStatus.BAD_REQUEST; text = "这一步没认出来，再试一次"; break;
+            case "DR_NOT_YOURS": code = HttpStatus.NOT_FOUND; text = "找不到这一局"; break;
+            case "DR_ORDER": text = "这一题现在还不能答"; break;
+            case "DR_ENDED": text = "这一题已经结束"; break;
+            case "DR_CONFLICT": text = "刚刚有别的操作，再看一眼"; break;
+            default: break;
+        }
+        return new ServiceException(text, code).setDetailMessage(errorCode);
     }
 
     private record PhotoAdmission(PhotoCheckIntentCommand command, PhotoCheckIntentView intent,

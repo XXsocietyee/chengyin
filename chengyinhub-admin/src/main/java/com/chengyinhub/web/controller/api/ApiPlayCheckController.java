@@ -1,10 +1,13 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.business.service.IAdvancedGameRuntimeService;
 import com.chengyinhub.business.service.ITopicRouteRuntimeService;
+import com.chengyinhub.common.annotation.RateLimiter;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.constant.HttpStatus;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.core.text.Convert;
+import com.chengyinhub.common.enums.LimitType;
 import com.chengyinhub.common.exception.ServiceException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
@@ -34,6 +37,9 @@ public class ApiPlayCheckController extends BaseController {
 
     @Autowired(required = false)
     private ITopicRouteRuntimeService topicRouteRuntimeService;
+
+    @Autowired(required = false)
+    private IAdvancedGameRuntimeService advancedGameRuntimeService;
 
     public AjaxResult roll(String topicId, Long activityId, String nodeId, String checkId) {
         return roll(topicId, activityId, nodeId, checkId, null);
@@ -167,8 +173,13 @@ public class ApiPlayCheckController extends BaseController {
 
     @Operation(summary = "掷骰一局:现在的状态")
     @GetMapping("/run/state")
-    public AjaxResult runState(String topicId, String activityId, String sessionId, String pet) {
-        return answered(() -> topicRouteRuntimeService.diceRunState(currentMemberId(), id(topicId), id(activityId), id(sessionId), pet));
+    public AjaxResult runState(String topicId, String activityId, String sessionId, String pet, String nodeId) {
+        return answered(() -> {
+            JsonNode run = topicRouteRuntimeService.diceRunState(currentMemberId(), id(topicId), id(activityId), id(sessionId), pet);
+            // 没有掷骰的局带着 nodeId 来:回这一题逐项判到哪了
+            return id(nodeId) == null || run.path("enabled").asBoolean() || advancedGameRuntimeService == null ? run
+                    : advancedGameRuntimeService.stepChecks(currentMemberId(), id(activityId), id(topicId), id(nodeId));
+        });
     }
 
     @Operation(summary = "掷骰一局:开局那一掷")
@@ -219,9 +230,16 @@ public class ApiPlayCheckController extends BaseController {
         return run(topicId, activityId, sessionId, "side", args().put("seq", number(seq)).put("payload", payload));
     }
 
-    @Operation(summary = "掷骰一局:逐项判题")
+    @Operation(summary = "逐项判题:掷骰的局传 stop,没有掷骰的局传 nodeId")
+    @RateLimiter(time = 10, count = 60, limitType = LimitType.MEMBER)
     @PostMapping("/run/check")
-    public AjaxResult runCheck(String topicId, String activityId, String sessionId, String stop, String seq, String payload) {
+    public AjaxResult runCheck(String topicId, String activityId, String sessionId, String stop, String nodeId, String seq, String payload) {
+        if (stop == null && nodeId != null) return answered(() -> {
+            if (advancedGameRuntimeService == null || id(nodeId) == null
+                    || topicRouteRuntimeService.diceRunState(currentMemberId(), id(topicId), id(activityId), id(sessionId), null)
+                            .path("enabled").asBoolean()) throw badRequest();
+            return advancedGameRuntimeService.checkStep(currentMemberId(), id(activityId), id(topicId), id(nodeId), number(seq), payload);
+        });
         return run(topicId, activityId, sessionId, "check", args().put("stop", number(stop)).put("seq", number(seq)).put("payload", payload));
     }
 
@@ -247,8 +265,10 @@ public class ApiPlayCheckController extends BaseController {
         try {
             return success(step.get());
         } catch (ServiceException e) {
-            return coded(e.getCode() == null ? HttpStatus.ERROR : e.getCode(), e.getMessage(),
+            AjaxResult refused = coded(e.getCode() == null ? HttpStatus.ERROR : e.getCode(), e.getMessage(),
                     e.getDetailMessage() == null ? "DR_UNAVAILABLE" : e.getDetailMessage());
+            if (e.getData() != null) refused.put(AjaxResult.DATA_TAG, e.getData());
+            return refused;
         }
     }
 
@@ -258,7 +278,11 @@ public class ApiPlayCheckController extends BaseController {
     private static Long id(String raw) {
         if (raw == null || raw.trim().isEmpty()) return null;
         if (raw.trim().matches("[0-9]{1,18}")) return Long.valueOf(raw.trim());
-        throw new ServiceException("这一步没认出来，再试一次", HttpStatus.BAD_REQUEST).setDetailMessage("DR_BAD_REQUEST");
+        throw badRequest();
+    }
+
+    private static ServiceException badRequest() {
+        return new ServiceException("这一步没认出来，再试一次", HttpStatus.BAD_REQUEST).setDetailMessage("DR_BAD_REQUEST");
     }
 
     /** 不是整数就不填,由服务层回「没认出来」。 */

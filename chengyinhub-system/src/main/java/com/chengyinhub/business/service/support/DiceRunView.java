@@ -76,7 +76,7 @@ public final class DiceRunView {
         out.set("say", say(rules, run, road, pet));
         out.set("clue", (won(run.path("start")) || won(mid)) && rules.hasClue ? said(rules.clue, pet) : NODES.nullNode());
         out.set("miss", mid.path("final").asBoolean() && !won(mid) ? said(rules.miss, pet) : NODES.nullNode());
-        out.set("side", side(rules, run.path("side"), pet));
+        out.set("side", side(rules, run.path("side"), pet, session == null || session.getSeed() == null ? 0L : session.getSeed()));
         ObjectNode ending = DiceRunStory.ending(rules, run, endingId);
         out.set("ending", ending == null ? NODES.nullNode() : ending);
         out.set("echo", frozen == null ? NODES.arrayNode() : named(DiceRunStory.echo(frozen, run), pet));
@@ -105,7 +105,7 @@ public final class DiceRunView {
         return DiceRunEngine.view(rules, well, road).get("canRoll").asText();
     }
 
-    private static JsonNode side(DiceRunRules rules, JsonNode mine, String pet) {
+    private static JsonNode side(DiceRunRules rules, JsonNode mine, String pet, long seed) {
         if (!mine.isObject()) return NODES.nullNode();
         boolean done = mine.path("done").asBoolean();
         String reply = mine.path("reply").asText("");
@@ -113,7 +113,7 @@ public final class DiceRunView {
         out.set("title", said(rules.sideTitle, pet));
         out.set("lines", said(rules.sideLines, pet));
         out.put("tries", mine.path("tries").asInt()).put("done", done);
-        out.set("question", rules.hasSideQuestion ? named(DiceRunSide.question(rules.sideQuestion(), mine), pet) : NODES.nullNode());
+        out.set("question", rules.hasSideQuestion ? named(DiceRunSide.question(rules.sideQuestion(), mine, seed), pet) : NODES.nullNode());
         out.set("reply", reply.isEmpty() ? NODES.nullNode() : said(reply, pet));
         out.set("gift", done && !rules.sideGift.isEmpty() ? said(rules.sideGift, pet) : NODES.nullNode());
         return out;

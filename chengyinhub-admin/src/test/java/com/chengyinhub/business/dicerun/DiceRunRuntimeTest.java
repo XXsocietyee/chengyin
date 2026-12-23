@@ -457,6 +457,24 @@ class DiceRunRuntimeTest {
         assertEquals("听见了。", right.path("reply").asText());
     }
 
+    /** 字序跟着这一局走:同一局怎么重进都一样,换一局就不一样,字一个不多一个不少。 */
+    @Test
+    void spellingPoolIsShuffledByTheSeedOfTheRun() throws Exception {
+        publish("BRANCH_GRAPH", dice(SPELL));
+        String mine = side().path("side").path("question").path("config").path("pool").toString();
+        assertEquals(mine, state().path("side").path("question").path("config").path("pool").toString());
+        java.util.Set<String> orders = new java.util.HashSet<>();
+        for (long seed = 1; seed <= 8; seed++) {
+            jdbc.update("update topic_route_session set seed=? where id=?", seed, row().getId());
+            JsonNode pool = state().path("side").path("question").path("config").path("pool");
+            java.util.Set<String> chars = new java.util.HashSet<>();
+            for (JsonNode one : pool) chars.add(one.asText());
+            assertEquals(java.util.Set.of("等", "她", "来", "走", "别"), chars);
+            orders.add(pool.toString());
+        }
+        assertTrue(orders.size() > 1, "八局的字序都一样: " + orders);
+    }
+
     @Test
     void stepwiseCheckIsRegisteredOncePerStep() throws Exception {
         publish("BRANCH_GRAPH", dice(MATCH));
