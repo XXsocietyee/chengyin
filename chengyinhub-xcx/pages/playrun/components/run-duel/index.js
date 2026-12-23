@@ -59,7 +59,7 @@ Component({
       if (run.enabled === false) { this.triggerEvent('done', { kind, off: true }); return; }
       this._opening = true; this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
       const c = this._paint(p.look, p.pal); this._v = blank();
-      this.setData({ live: true, out: false, flat: false, cvs: [token], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
+      this.setData({ live: true, out: false, flat: false, cvs: [{ id: `c${token}` }], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
       this._show(this._v, () => {
         const q = this.createSelectorQuery(); q.select('.dz').boundingClientRect(); q.select('.dz__cv').fields({ node: true });
         q.exec(r => { if (token !== this._token || !this._opening) return; this._start(kind, run, r[0] || { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, r[1] && r[1].node, win, safe); });
@@ -85,7 +85,7 @@ Component({
     /* 画布画不了了（显卡丢了）：平面的先顶着，换一块新的，等手上没动静再变回立体的。试两次还不行就一直用平面的 */
     _remount() {
       if (!this._clock || !this._cv || this._lost >= RETRY) return; this._lost++; this._clock.use(canvasClock(null)); this._cv = null; const token = this._token;
-      this._later(() => this.setData({ cvs: [`${token}-${this._lost}`] }, () => { const q = this.createSelectorQuery(); q.select('.dz__cv').fields({ node: true }); q.exec(r => { const c = r && r[0] && r[0].node; if (!c || token !== this._token || !this._s) return; this._cv = c; this._clock.use(canvasClock(c)); this._s.revive(c); }); }), 0);
+      this._later(() => this.setData({ cvs: [{ id: `c${token}-${this._lost}` }] }, () => { const q = this.createSelectorQuery(); q.select('.dz__cv').fields({ node: true }); q.exec(r => { const c = r && r[0] && r[0].node; if (!c || token !== this._token || !this._s) return; this._cv = c; this._clock.use(canvasClock(c)); this._s.revive(c); }); }), 0);
     },
     /* 画面上会变的分两拨：每帧都可能动的位置，和偶尔才换的内容。哪一拨变了就发哪一拨 */
     _show(q, then) {

@@ -526,4 +526,58 @@ class HangmanGameplayTest {
         assertEquals(HangmanGameplay.VERDICT_CORRECT,
                 HangmanGameplay.judge(latin, latinState, input("ＡＢＣ")).path("verdict").asText());
     }
+
+    @Test void theQuestionIsShownAndLeavingItOutChangesNothing() {
+        ObjectNode plain = config("渡口");
+        assertFalse(HangmanGameplay.safeConfig(plain).has("prompt"));
+        assertFalse(HangmanGameplay.publicProjection(plain, null).has("prompt"));
+
+        ObjectNode asked = config("渡口").put("prompt", "捡到的地方：□□，末班船。");
+        HangmanGameplay.validate(asked);
+        assertEquals("捡到的地方：□□，末班船。", HangmanGameplay.safeConfig(asked).path("prompt").asText());
+        ObjectNode view = HangmanGameplay.publicProjection(asked, null);
+        assertEquals("捡到的地方：□□，末班船。", view.path("prompt").asText());
+        view.remove("prompt");
+        assertEquals(HangmanGameplay.publicProjection(plain, null), view, "别的字段不变");
+
+        assertThrows(IllegalArgumentException.class, () -> HangmanGameplay.validate(config("渡口").put("prompt", "字".repeat(121))));
+        assertThrows(IllegalArgumentException.class, () -> HangmanGameplay.validate(config("渡口").put("prompt", 3)));
+    }
+
+    // ---------- 残笔 ----------
+
+    /** 空格子带露在缺口外面的那几笔,只有轮廓;填上、写好的字、字体里没有的字都不带。 */
+    @Test void emptySlotsShowTheStrokesOutsideTheGapButNeverTheCharacter() {
+        ObjectNode section = config("振威㐂军");
+        section.set("format", format("振威㐂军", 0));
+        ObjectNode state = HangmanGameplay.initialState(section);
+        JsonNode slots = HangmanGameplay.publicProjection(section, state).path("slots");
+        assertFalse(slots.get(0).has("stub"));
+        assertEquals("BLANK", slots.get(2).path("kind").asText());
+        assertFalse(slots.get(2).has("stub"), "字体里没有这个字");
+        JsonNode stub = slots.get(1).path("stub");
+        assertEquals("[20,-801,981,94]", stub.path("box").toString());
+        assertEquals("[-0.08,-0.1]", stub.path("o").toString());
+        assertTrue(stub.path("d").size() > 2);
+        for (JsonNode ring : stub.path("d")) assertTrue(ring.size() >= 6 && ring.size() % 2 == 0, ring.toString());
+        assertFalse(slots.get(1).toString().contains("威") || slots.get(1).has("ch"));
+
+        // 露出来的约三分之一,不是整个字
+        double shown = 0;
+        for (JsonNode ring : stub.path("d")) {
+            double area = 0;
+            for (int i = 0, n = ring.size(); i < n; i += 2) {
+                area += ring.get(i).asInt() * ring.get((i + 3) % n).asInt() - ring.get((i + 2) % n).asInt() * ring.get(i + 1).asInt();
+            }
+            shown += Math.abs(area) / 2;
+        }
+        assertTrue(shown > 10_000 && shown < 150_000, "面积 " + shown);
+    }
+
+    /** 整块匾都是英文数字时格子高,缺口的比例跟着变。 */
+    @Test void latinPlatesUseTheTallCell() {
+        ObjectNode latin = config("A8"), mixed = config("A八");
+        assertNotEquals(HangmanGameplay.publicProjection(latin, HangmanGameplay.initialState(latin)).path("slots").get(0).path("stub").path("d"),
+                HangmanGameplay.publicProjection(mixed, HangmanGameplay.initialState(mixed)).path("slots").get(0).path("stub").path("d"));
+    }
 }
