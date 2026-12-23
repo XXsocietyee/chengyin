@@ -36,7 +36,7 @@ Component({
       const way = m.way ? m.way.kind + '|' + m.way.k + '|' + m.way.title : '';
       if (way !== this._way) { if (this._way && way) this._end.reset(); else this._end = model.arrival(); this._way = way; }
       const first = !this.data.m, still = p.reduced;
-      const echo = m.state === 'done' && (m.said.length || m.answer) ? { station: m.title, kind: m.said.length ? 'said' : 'text', said: m.said, answer: m.answer } : null;
+      const echo = m.state === 'done' && (m.said.length || m.answer) ? { station: m.title, kind: m.said.length ? 'said' : 'text', said: m.said, answer: m.answer, misses: m.misses, clean: m.clean } : null;
       this.setData({
         m, lk, echo,
         acc: m.way ? model.eyebrow(lk, p.pal) : '',

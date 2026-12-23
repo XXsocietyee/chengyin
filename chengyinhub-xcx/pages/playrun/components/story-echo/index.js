@@ -1,4 +1,6 @@
 const base = require('../../core/base-behavior.js');
+const { skin } = require('../../skins/index.js');
+const dot = require('./dot.js');
 const ink = require('./ink.js');
 const model = require('./model.js');
 const press = require('./press.js');
@@ -10,7 +12,7 @@ Component({
     font: { type: String, value: '' },   // 手写字体名；页面确认字体装好了再传，没装好传空
     data: { type: null, value: null },
   },
-  data: { m: null, lk: 'stardust', pl: 'default', rows: [], job: -1 },
+  data: { m: null, lk: 'stardust', pl: 'default', rows: [], dot: '', busy: false },
   observers: {
     'show, look, pal, font, data': function () { this._sync(); },
   },
@@ -22,7 +24,7 @@ Component({
     _sync() {
       if (!this._up) return;
       const p = this.properties;
-      if (!p.show) { this._sig = ''; this._turn = (this._turn || 0) + 1; this._free(); this.setData({ m: null, rows: [], job: -1 }); return; }
+      if (!p.show) { this._sig = ''; this._turn = (this._turn || 0) + 1; this._free(); this.setData({ m: null, rows: [], dot: '', busy: false }); return; }
       const m = model.view(p.data), lk = model.lookOf(p.look), pal = model.palOf(p.pal);
       const sig = JSON.stringify([m, lk, pal, p.font]);
       if (sig === this._sig) return;
@@ -30,9 +32,24 @@ Component({
       const turn = this._turn = (this._turn || 0) + 1;
       this._free();
       const rows = m.said.map((s) => ({ text: s.text, after: s.after, h: Math.round(Math.max(1, s.lines.length) * s.fs * 1.42), img: '', w: 0, ih: 0 }));
-      this.setData({ m, lk, pl: pal, rows, job: -1 }, () => {
+      this.setData({ m, lk, pl: pal, rows, dot: '', busy: false }, () => {
+        this._mark(m, { look: lk, pal }, turn);
         if (!m.said.length) { this._done(m); return; }
         this._write(m, { look: lk, pal, font: p.font }, turn);
+      });
+    },
+    /* 行首那个圆记号。没画好、画不出来时是一个素圆 */
+    _mark(m, o, turn) {
+      const alive = () => this._up && this._turn === turn, key = model.dotKey(m, o), hit = press.get(key);
+      if (hit) { this.setData({ dot: hit.src }); return; }
+      press.turn(() => (alive() ? this._shot({ w: dot.SIZE, h: dot.SIZE, k: this._dpr() }, (g, k) => {
+        g.setTransform(k, 0, 0, k, (dot.SIZE / 2) * k, (dot.SIZE / 2) * k);
+        dot.paint(g, { look: o.look, ink: skin(o.look, o.pal).ink, misses: m.misses, clean: m.clean, scale: k });
+      }) : null)).then((v) => {
+        if (v) press.put(key, v);
+        if (!alive()) return;
+        this._free();
+        this.setData(v ? { busy: false, dot: v.src } : { busy: false });
       });
     },
     /* 一句一句画。换了主题或离开了，手上这句画完就停 */
@@ -48,30 +65,38 @@ Component({
           press.turn(() => (alive() ? this._draw(i, s, opt) : null)).then((v) => {
             if (v) press.put(key, v);
             if (!alive()) return;
-            if (v) this._place(i, v); else { this._free(); this.setData({ job: -1 }); }
+            if (v) this._place(i, v); else { this._free(); this.setData({ busy: false }); }
             next(i + 1);
           });
         };
         next(0);
       });
     },
-    _place(i, v) { this.setData({ job: -1, ['rows[' + i + '].img']: v.src, ['rows[' + i + '].w']: v.w, ['rows[' + i + '].ih']: v.h, ['rows[' + i + '].h']: v.h - ink.PAD * 2 }); this._free(); },
-    _draw(i, s, o) {
+    _place(i, v) { this.setData({ busy: false, ['rows[' + i + '].img']: v.src, ['rows[' + i + '].w']: v.w, ['rows[' + i + '].ih']: v.h, ['rows[' + i + '].h']: v.h - ink.PAD * 2 }); this._free(); },
+    _dpr() { const w = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {}; return Math.max(1, Math.min(Number(w.pixelRatio) || 2, 3)); },
+    /* 临时放一张画布，画完存成图。z = { w, h, k 放大几倍 } */
+    _shot(z, paint) {
       return new Promise((ok) => {
-        this.setData({ job: i }, () => {
+        this.setData({ busy: true }, () => {
           this.createSelectorQuery().select('.ec__cv').fields({ node: true }).exec((res) => {
             const cv = res && res[0] && res[0].node;
             if (!cv) { ok(null); return; }
             this._cv = cv;
-            const g = cv.getContext('2d'), info = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {};
-            const l = ink.layout(ink.measurer(g, o.font, o.look), s, { fs: s.fs, width: o.width }), z = model.sizeOf(l, info.pixelRatio);
-            cv.width = z.pw; cv.height = z.ph;
-            g.setTransform(z.k, 0, 0, z.k, ink.PAD * z.k, ink.PAD * z.k);
-            const off = typeof wx.createOffscreenCanvas === 'function' ? (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }) : null;
-            ink.paint(g, l, { look: o.look, pal: o.pal, font: o.font, p: 1, own: true, off, scale: z.k });
+            const g = cv.getContext('2d');
+            if (typeof z === 'function') z = z(g);
+            cv.width = Math.floor(z.w * z.k); cv.height = Math.floor(z.h * z.k);
+            paint(g, z.k);
             wx.canvasToTempFilePath({ canvas: cv, fileType: 'png', success: (r) => ok({ src: r.tempFilePath, w: z.w, h: z.h }), fail: () => ok(null) }, this);
           });
         });
+      });
+    },
+    _draw(i, s, o) {
+      let l = null;
+      return this._shot((g) => { l = ink.layout(ink.measurer(g, o.font, o.look), s, { fs: s.fs, width: o.width }); return model.sizeOf(l, this._dpr()); }, (g, k) => {
+        g.setTransform(k, 0, 0, k, ink.PAD * k, ink.PAD * k);
+        const off = typeof wx.createOffscreenCanvas === 'function' ? (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }) : null;
+        ink.paint(g, l, { look: o.look, pal: o.pal, font: o.font, p: 1, own: true, off, scale: k });
       });
     },
     _box(sel) { return new Promise((ok) => this.createSelectorQuery().select(sel).boundingClientRect((r) => ok(r)).exec()); },
@@ -89,13 +114,23 @@ Component({
         press.drop(model.inkKey(s, o));
         return press.turn(() => (this._up && this._turn === turn ? this._draw(i, s, o) : null)).then((v) => {
           if (!this._up || this._turn !== turn) return;
-          if (v) { press.put(model.inkKey(s, o), v); this._place(i, v); } else { this._free(); this.setData({ job: -1 }); }
+          if (v) { press.put(model.inkKey(s, o), v); this._place(i, v); } else { this._free(); this.setData({ busy: false }); }
         });
       });
     },
-    /* 每份数据只报一次；换主题重画不再报 */
+    /* 圆记号的图丢了：先回到素圆，再补画一次 */
+    lostDot() {
+      const m = this.data.m, o = { look: this.data.lk, pal: this.data.pl };
+      if (!m || !this.data.dot) return;
+      this.setData({ dot: '' });
+      if (this._redot === this._sig) return;
+      this._redot = this._sig;
+      press.drop(model.dotKey(m, o));
+      this._mark(m, o, this._turn);
+    },
+    /* 每份数据只报一次；换主题重画、后来才知道错过几次，都不再报 */
     _done(m) {
-      const k = JSON.stringify(m);
+      const k = JSON.stringify(Object.assign({}, m, { misses: null, clean: null }));
       if (this._told === k) return;
       this._told = k;
       this.fireDone();

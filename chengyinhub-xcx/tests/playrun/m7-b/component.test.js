@@ -100,13 +100,13 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
     const made = () => b.page.evaluate(() => window.shotsMade || 0);
     const n0 = await made();
     await put(b, 'story-echo', 'two', { look: 'paper' }); await b.page.waitForTimeout(400);
-    assert.equal(await made(), n0 + 2);
+    assert.equal(await made(), n0 + 3); // 两句字、一个圆记号
     assert.equal(await b.page.evaluate(() => document.querySelectorAll('canvas').length), 0);
     const src = await b.page.evaluate(() => document.querySelector('.ec__img').src);
     await b.page.evaluate(() => window.M.set({ look: 'cyber' })); await b.page.waitForTimeout(500);
-    assert.equal(await made(), n0 + 4);
+    assert.equal(await made(), n0 + 6);
     await b.page.evaluate(() => window.M.set({ look: 'paper' })); await b.page.waitForTimeout(300);
-    assert.equal(await made(), n0 + 4);
+    assert.equal(await made(), n0 + 6);
     assert.equal(await b.page.evaluate(() => document.querySelector('.ec__img').src), src);
     assert.deepEqual(await names(b), ['done']);
   });
@@ -126,6 +126,20 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
       const h = await b.page.evaluate(() => [...document.querySelectorAll('[role=button]')].map((e) => [e.offsetHeight, e.offsetWidth, e.getAttribute('aria-label')]));
       assert.ok(h.length === 1 && h[0][0] >= 44 && h[0][1] >= 44 && h[0][2], s + JSON.stringify(h));
     }
+  });
+  await t.test('圆记号：缺口和外圈跟着数走，没给就是素圆；同一个样子全页只画一次，丢了补画', async () => {
+    const put1 = async (x) => { await put(b, 'story-echo', 'empty'); await data(b, x); await b.page.waitForTimeout(150); return b.page.evaluate(() => document.querySelector('.ec__face').src); };
+    const plain = await put1({}), bit = await put1({ misses: 3, clean: false }), full = await put1({ misses: 0, clean: true });
+    assert.ok(new Set([plain, bit, full]).size === 3);
+    assert.equal(await put1({ misses: '3', clean: 'yes' }), plain);
+    const n = await b.page.evaluate(() => window.shotsMade);
+    assert.equal(await put1({ misses: 3, clean: false }), bit);
+    assert.equal(await b.page.evaluate(() => window.shotsMade), n);
+    const r = await b.page.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(), m = q('.ec__face'), w = q('.ec__w'); return [m.left + m.width / 2 - w.left, m.top + m.height / 2 - w.top, m.width]; });
+    assert.ok(Math.abs(r[0] + 14) < 1 && Math.abs(r[1] - 15.9) < 1.2 && Math.abs(r[2] - 14.85) < 0.2, JSON.stringify(r)); // 网页量出来的位置和大小
+    await b.page.evaluate(() => document.querySelector('.ec__face').dispatchEvent(new Event('error'))); await b.page.waitForTimeout(150);
+    assert.equal(await b.page.evaluate(() => window.shotsMade), n + 1);
+    assert.deepEqual(await names(b), ['done']);
   });
   await t.test('选图题：「已完成」在图下面，不在右边', async () => {
     await put(b, 'story-echo', 'image', {});

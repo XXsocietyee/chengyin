@@ -3,7 +3,7 @@
 **放哪里**：故事流（`.chfull__scroll` 的 scroll-view）里，不用再包边距。支线放在路上那一掷后面；带 `way` 的那一个必须是 scroll-view 里最后一个东西，后面不留垫高，它靠最底下那条线判断「滑到底」。可以同一章放两个实例，一个管支线，一个管 `way`。
 
 **传**：`look` `pal` `reduced` `run`；`font` = 手写字体名，`wx.loadFontFace` 成功以后才传，`scopes` 要带 `native`，没装好传空。
-`data = { title, lines, gift, state: 'idle'|'opening'|'done', said, way }`；`fresh: true` = 刚赢来，一句一句浮上来，恢复进度时不传。接服务器的 `side`：`title` `lines` `gift` 照抄，`done` 为真就是 `done`；`said` 取 `echo` 里 `stop` 为 0 的那句，支线不是剧情选择时改传 `answer`。
+`data = { title, lines, gift, state: 'idle'|'opening'|'done', said, way }`；`fresh: true` = 刚赢来，一句一句浮上来，恢复进度时不传。接服务器的 `side`：`title` `lines` `gift` 照抄，`done` 为真就是 `done`；`said` 取 `echo` 里 `stop` 为 0 的那句，支线不是剧情选择时改传 `answer`。`misses`、`clean` 同 `story-echo/HOOK.md`。
 `way = { kind: 'next'|'fin', k: '第二章 · 主题名', title, hold }`；这一章还有玩家看得见、没做完的站就不传 `way`（藏起来的站不算）；任何半屏、弹层、题目开着时 `hold: true`。没有 `title` 就不显示也不走。最后一章的尽头不归这里：不传 `way`，放 `story-die` 的 `end`（见它的 `HOOK.md` 第 3 条）。
 
 **收**：
@@ -16,5 +16,10 @@
 2. 量 `.chh__t` 的 `to = {x, y, fs}`。`seen(from, {h: 窗口高})` 为假就直接显示。
 3. 在 `MS`（760）毫秒里每帧 `css(carry(from, to, 已过时间 / MS))` 写进标题的 `transform`，`transform-origin: 0 0`。Skyline 用 worklet 驱动时把 `carry` 的结果先按 24 格算好再插值。
 4. `reduced` 不搬。换章时不放 `chapter-dissolve` 和章节门，否则两段转场叠在一起。
+
+**要别人配合的**
+- 底座：`skins/table.js` 纸本 blue 的底色和故事页 `look-tokens.wxss` 的 `#B08C62` 不一样。这里先按故事页的量，写在 `model.js` 的 `GROUND`；`table.js` 改好以后删掉它。
+- 故事页：「第 N 章」这行取 `skins` 的强调色（末世是橙），下一章自己的 `.chh__k` 取 `--lk-a`（末世是紫），换章时颜色会变。
+- `story-ending`：「收下」那一行的位置、字号由它的 `model.js` 的 `last()` 给，它改了这里跟着变。`fin` 要放在 scroll-view 最底下，scroll-view 的底边就是屏幕底边，两行才在同一处。
 
 **可选**：scroll-view 的滚动回调里叫 `selectComponent('#…').moved()`，手还在动时会重新数停稳；不叫也能用。

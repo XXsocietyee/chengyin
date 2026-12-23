@@ -4,11 +4,8 @@
 .ec--said { margin-bottom: 0; }
 .ec__w { position: relative; }
 .ec__m { position: absolute; left: -38rpx; top: 0; width: 23rpx; height: 59rpx; display: flex; align-items: center; justify-content: center; } /* ds-ok 记号落在第一行正中 */
-.ec__dot { width: 13rpx; height: 13rpx; border-radius: 50%; background: var(--lk-ink, #F2F2F0); } /* ds-ok */
-.ec--stardust .ec__dot { box-shadow: 0 0 10rpx rgba(var(--lk-ink-rgb, 242,242,240), .8); } /* ds-ok */
-.ec--paper .ec__dot { width: 15rpx; height: 14rpx; border-radius: 48% 52% 45% 55%; }
-.ec--survival .ec__dot { width: 15rpx; height: 15rpx; box-sizing: border-box; background: transparent; border: 3rpx solid var(--lk-ink, #E4E7E9); border-radius: 46% 54% 50% 50%; } /* ds-ok */
-.ec--cyber .ec__dot { width: 15rpx; height: 15rpx; box-sizing: border-box; background: transparent; border: 3rpx solid var(--lk-ink, #ECEBE4); box-shadow: 0 0 12rpx rgba(var(--lk-ink-rgb, 236,235,228), .7); } /* ds-ok */
+.ec__dot { width: 17rpx; height: 17rpx; border-radius: 50%; background: var(--lk-ink, #F2F2F0); } /* ds-ok 画好之前、画不出来时：一个素圆 */
+.ec__face { flex: none; width: 28.6rpx; height: 28.6rpx; } /* ds-ok 原型 14.85px，外圈也在里面 */
 
 .ec__line { display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; min-height: 59rpx; }
 .ec__line--said { align-items: center; }

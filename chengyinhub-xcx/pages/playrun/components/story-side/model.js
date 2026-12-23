@@ -1,5 +1,5 @@
 /* 支线和一章尽头的规则，不依赖微信。 */
-const { str, list, saidOf } = require('../story-echo/model.js');
+const { str, list, saidOf, missesOf, cleanOf } = require('../story-echo/model.js');
 const { last } = require('../story-ending/model.js');
 const { skin, contrast, mix } = require('../../skins/index.js');
 
@@ -18,6 +18,8 @@ function view(data) {
     state: STATES.indexOf(d.state) >= 0 ? d.state : 'idle',
     said: saidOf(d.said),
     answer: str(d.answer),
+    misses: missesOf(d.misses),
+    clean: cleanOf(d.clean),
     fresh: !!d.fresh,
     /* 下一章没有名字就没有可点的东西：不显示，也不自动走 */
     way: way && way.title ? way : null,

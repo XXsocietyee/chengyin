@@ -10,6 +10,16 @@ test('做完的站：答案只认传进来的，缺了就留空', () => {
   assert.equal(echo.view({ kind: 'image' }).kind, 'none');
   assert.equal(echo.view({ kind: 'said', said: [], answer: '不该出现' }).kind, 'none');
 });
+test('错过几次、一次答对：只认数字和真假，别的当没给；最多九个口', () => {
+  const v = (x) => { const r = echo.view(Object.assign({ kind: 'text', answer: '渡口' }, x)); return [r.misses, r.clean]; };
+  assert.deepEqual([v({}), v({ misses: 2, clean: false }), v({ misses: 0, clean: true }), v({ misses: 30 }), v({ misses: -1, clean: 1 }), v({ misses: '2' })], [[null, null], [2, false], [0, true], [9, null], [null, null], [null, null]]);
+  const s = side.view({ state: 'done', answer: '渡口', misses: 1, clean: false }); assert.deepEqual([s.misses, s.clean], [1, false]);
+});
+test('圆记号的画法：四主题缺几个口就擦几下，一次答对才画圈', () => {
+  const dot = require(E + 'dot.js');
+  const run = (o) => { let bite = 0, ring = 0; const g = { beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, setLineDash() {}, fill() {}, arc(x, y, r) { if (g.globalCompositeOperation === 'destination-out') { bite++; assert.ok(Math.abs(Math.hypot(x, y) - dot.R * 1.02) < 1e-6); } if (Math.abs(r - dot.R * 1.4) < 1e-6) ring++; } }; dot.paint(g, Object.assign({ ink: '#ffffff' }, o)); return [bite, ring]; };
+  for (const look of ['stardust', 'paper', 'survival', 'cyber']) assert.deepEqual([run({ look, misses: null, clean: null }), run({ look, misses: 0, clean: false }), run({ look, misses: 3, clean: false }), run({ look, misses: 0, clean: true })], [[0, 0], [0, 0], [3, 0], [0, 1]]);
+});
 test('数组被按路径更新弄成对象，照样读得出', () => {
   const v = echo.view({ kind: 'said', said: { 0: { text: '等', after: { 0: '好' } }, 1: null } });
   assert.deepEqual([v.said.length, v.said[0].text, v.said[0].after], [1, '等', ['好']]);
