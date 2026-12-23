@@ -160,11 +160,12 @@ function Machine(opt) {
 
   /* ---------- 回来了 ---------- */
   function verdict(v, r) {
-    const h = held; sent = null; last = null; held = null;
+    const h = held, late = !sent; sent = null; last = null; held = null;
     if (v.ok && !v.all) {                                          // 这一步对了，接着做
       mark(v, r); step = null; go('play'); flush(); return;
     }
-    if (v.all) { mark(v, r); queue = []; reply = v.text || ''; msg = ''; go('right'); settleUp(); return; }
+    // 先当成没交上、后来才知道答对了：题组件已经收手，直接摆成答对的样子
+    if (v.all) { mark(v, r); queue = []; reply = v.text || ''; msg = ''; instant = late; go('right'); if (late) emit('skip'); settleUp(); return; }
     wrongs += 1; missed = true;
     // 补问的那一次错了，而手上已经是新的作答：不拿旧的错来演，直接问新的
     const s = h && C.submit(data, h); if (s) { send(s); return; }
