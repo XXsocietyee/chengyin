@@ -72,6 +72,17 @@ test('剧情选择一步一步走到头;不存在的选项不动', () => {
   assert.deepEqual([kit.stepId, kit.ended, kit.body], ['p2', true, '他把伞抱在怀里。'])
 })
 
+test('剧情走到只剩一个选项的段,还是新题面,点了能往下走', () => {
+  const c = make('story')
+  c.branch.steps[2].terminal = false
+  c.branch.steps[2].options = [{ id: 'o5', label: '道别', nextStepId: 'p3' }]
+  let kit = verdict.next(c, preview.buildPreviewKit(c), 'choose', { optionId: 'o1' })
+  assert.deepEqual([kit.stepId, kit.options.length], ['p2', 1])
+  for (const look of ['paper', 'stardust', 'survival', 'cyber']) assert.equal(contract.kindOf(kit, look), 'story', look)
+  kit = verdict.next(c, kit, 'choose', { optionId: 'o5' })
+  assert.deepEqual([kit.stepId, kit.ended], ['p3', false])
+})
+
 test('逐项判和合同的参考实现一步不差', () => {
   const key = { match: { pairs: [['l1', 'r1'], ['l2', 'r2']], extra: ['x1'] }, sorting: { cats: ['b1', 'b2'], placement: SEG.sorting.classify.answer }, order: ['s1', 's2', 's3'], spell: '老渡口' }
   const walk = {

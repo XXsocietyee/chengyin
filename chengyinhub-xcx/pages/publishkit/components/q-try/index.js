@@ -19,7 +19,7 @@ Component({
     pal: { type: String, value: 'default' },
     pet: { type: String, value: 'peng' },
     reduced: { type: Boolean, value: false },
-    hints: { type: Array, value: [] },
+    hints: { type: null, value: [] },   // 不写 Array:外面从对象里点着取,真机上会丢成空
     answer: { type: null, value: null },
     run: { type: null, value: null },
     stop: { type: Number, value: STOP },
@@ -64,7 +64,8 @@ Component({
         this.setData({ probe: true, paint: 'background:' + s.bg, ink: s.ink }, () => this._probe().then((ok) => {
           if (!mine()) return;
           if (!ok) { fall('canvas'); return; }
-          this.setData(Object.assign({ probe: false, on: true, open: true }, this._pack()), () => this._later(WAIT.shell, () => {
+          const { pack, game } = this._pack();
+          this.setData({ probe: false, on: true, open: true, pack, game }, () => this._later(WAIT.shell, () => {
             const q = this.selectComponent('.qt__q');
             if (!q || !q.data || !q.data.on) fall('pack');   // 占位的 view 还没换成真的
           }));
@@ -110,7 +111,7 @@ Component({
       const j = this._judge, c = this.data.answer.config || {}, word = j && j.result === 'solved' && String(c.word || '').trim();
       return { enabled: true, judges: j ? { [STOP]: j } : {}, words: word ? [{ stop: STOP, text: word }] : [] };
     },
-    _feed() { if (this._live && this.data.on) this.setData(this._pack()); },
+    _feed() { if (!this._live || !this.data.on) return; const { pack, game } = this._pack(); this.setData({ pack, game }); },
 
     /* ---------- 外壳发出来的 ---------- */
     onAct(e) {

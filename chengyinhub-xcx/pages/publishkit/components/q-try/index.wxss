@@ -1,3 +1,5 @@
-.qt { position: fixed; left: 0; top: 0; right: 0; bottom: 0; }
+.qt__back:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.qt { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: var(--cy-color-bg-page); }   /* 分包下到以前先盖住;主题的底色到了写在行内 */
 .qt__back { position: absolute; left: var(--cy-space-3); z-index: 1; width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; }
 .qt__probe { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; }
+.cy-pressed { opacity: .88; transform: scale(.98); }   /* 组件样式隔离,全局那份进不来 */

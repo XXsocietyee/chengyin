@@ -43,7 +43,7 @@ function dress(kit, advanced, form, theme) {
 
 const methods = {
   /** 造试玩的 kit。三个试玩入口都走这里 */
-  _pvBuild(advanced, opts) { return dress(preview.buildPreviewKit(advanced, opts), advanced, this.data.formData, themeOf(getCurrentPages())); },
+  _pvBuild(advanced, opts) { return dress(preview.buildPreviewKit(advanced, opts), advanced, this.data.formData, themeOf(typeof getCurrentPages === 'function' ? getCurrentPages() : [])); },
   /** 题面交上来一次:本地判完,把结果写回 kit。旧画面里的剧情选择也走这里,不然点了没反应 */
   onPvQuestion(e) {
     const kit = this.data.pvKit, d = e.detail || {};
@@ -58,7 +58,7 @@ const methods = {
     if (!rest.length) { this.onPvContinue(); return; }
     this.setData({ pvDone: false, pvKit: Object.assign({}, rest[0], { queue: rest.slice(1) }) });
   },
-  onPvQuestionFall() { if (this.data.pvKit) this.setData({ 'pvKit.fresh': null }); },
+  onPvQuestionFall() { if (this.data.pvKit) this.setData({ pvKit: Object.assign({}, this.data.pvKit, { fresh: null }) }); },
 };
 
 module.exports = { themeOf, hintsOf, dress, methods };
