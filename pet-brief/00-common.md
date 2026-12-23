@@ -71,3 +71,6 @@ git checkout -B dice/<你的编号> origin/dice/pet-integ   # 新建时
 - 减弱动态时待机停在第 12 帧（第 4 帧是闭眼的），`clips.js` 已改在 `dice/pet-integ`，自己的检查里写死 4 的改掉。
 - 宠物多一张 `<pet>/still@small.webp` 静图可用。
 - `talk` 改成往返播放（首尾接不上），`clips.js` 已改；M4-v 比对原型动作表时这一条按 `clips.js` 为准。
+
+## 宠物图已上传
+地址只在 base 组的 `core/pet.js` 里写一次（`petArt(pet, act, tier)`，已请他们加）。自己的文件里不写域名和前缀；它还没到之前，`run-pet/_local.js` 是唯一的临时出口，到了就删。五个宠物、13 个动作、两档都有，另有 `still@small`。
