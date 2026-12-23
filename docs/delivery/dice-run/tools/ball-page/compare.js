@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 'use strict'
 /* 恢复球：左网页右小程序，同一颗随机种子、同一串手势、同一格时间，逐帧对球的位置，再截同一毫秒。
-   node compare.js --site <proto/run/site> --pets <pet-art/peng> --out <目录> [--k hp|sta] [--hand] [--reduced] [--look a,b] [--at 100,700] [--size 390x844] [--until end] [--log]
+   node compare.js --site <proto/run/site> --pets <pet-art/peng> --out <目录> [--k hp|sta] [--hand] [--reduced] [--look a,b] [--at 100,700] [--size 390x844] [--until end] [--log] [--slow 每秒 60 格，只看拖尾]
    只在这里改：两边的随机数换成同一串，网页手机的圆角去掉。产品代码一个字不动。
    小程序的底图：网页同一毫秒把球那一层藏掉截一张，垫在小程序下面；字单独一层，按组件发的 page.quiet 退、回。 */
 const fs = require('node:fs'), path = require('node:path')
 const XCX = path.resolve(__dirname, '../../../../../chengyinhub-xcx'), SHOT = path.join(XCX, 'scripts/dice-shot')
 const { SITE, launch, openPage } = require(path.join(SHOT, 'browser.js')), { buildPage } = require(path.join(SHOT, 'page.js'))
-const F = 1000 / 120 + 1e-7, SEED = 5
+const F = (process.argv.includes('--slow') ? 1000 / 60 : 1000 / 120) + 1e-7, SEED = 5
 const o = { looks: ['stardust', 'paper', 'survival', 'cyber'], k: 'hp', w: 390, h: 844, at: [], pal: 'default' }
 for (let a = process.argv.slice(2), i = 0; i < a.length; i++) {
   const k = a[i].slice(2)
-  if (['hand', 'reduced', 'log'].includes(k)) o[k] = true
+  if (['hand', 'reduced', 'log', 'slow'].includes(k)) o[k] = true
   else { const v = a[++i]; if (k === 'look') o.looks = v.split(','); else if (k === 'at') o.at = v.split(',').map((x) => (/^\d+$/.test(x) ? +x : x)); else if (k === 'size') [o.w, o.h] = v.split('x').map(Number); else o[k] = v }
 }
 /** 手势：1.2 秒按下，每 25 毫秒一格，左右来回带一点上下；4 秒松手，歇 0.4 秒再来 */

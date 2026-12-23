@@ -4,6 +4,8 @@
 const { shape, seed, TAU } = require('./shape.js')
 const { TOP } = require('./layout.js')
 const ez = (t) => 1 - Math.pow(1 - t, 3), clamp = (v, a, b) => (v < a ? a : v > b ? b : v)
+/** 网页动画的 ease-out：cubic-bezier(0, 0, .58, 1)，整段用一条，不是每截各一条 */
+const easeOut = (x) => { let a = 0, b = 1; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (m * m * (1.74 * (1 - m) + m) < x) a = m; else b = m } return a * a * (3 - 2 * a) }
 const poly = (c, L, s, jit) => { c.beginPath(); L.forEach((q, i) => { const j = jit ? jit(i) : [0, 0], x = q[0] * s + j[0], y = q[1] * s + j[1]; if (i) c.lineTo(x, y); else c.moveTo(x, y) }) }
 const dot = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill() }
 
@@ -15,13 +17,13 @@ const FILL = {
     const n = Math.round(S.fill.length * t.u), k = t.p * 26; c.fillStyle = K.c
     for (let i = 0; i < n; i++) { const q = S.fill[i]; c.globalAlpha = 0.7 + 0.3 * Math.sin(q.w + t.t * 5); dot(c, q.x * s + Math.cos(q.a) * k * seed(i), q.y * s + Math.sin(q.a) * k * seed(i + 7), q.r * 1.25) }
   },
-  paper(c, t, S, s, K, px, amp) {
+  paper(c, t, S, s, K) {
     if (t.u > 0.01) {
       c.save(); c.scale(s, s); c.translate(-12, -S.mid); S.trace(c); c.clip()
       const y = 22 - 19.5 * t.u, edge = (d, f) => { c.fillStyle = f; c.beginPath(); c.moveTo(0, 26); for (let i = 0; i <= 16; i++) c.lineTo(i * 1.5, y + d + (seed(i + 3) - 0.5) * 1.3 + Math.sin(i + t.t * 3) * 0.25 * t.p); c.lineTo(24, 26); c.closePath(); c.fill() }
       edge(-0.75, K.edge); edge(0, K.c); c.restore()
     }
-    c.globalAlpha = amp * 0.9; c.strokeStyle = K.ink; c.lineWidth = 2.4; c.lineJoin = 'round'
+    c.globalAlpha = 0.9; c.strokeStyle = K.ink; c.lineWidth = 2.4; c.lineJoin = 'round'
     poly(c, S.line, s, (i) => [(seed(i) - 0.5) * 1.3, (seed(i + 50) - 0.5) * 1.3]); c.closePath(); c.stroke()
   },
   survival(c, t, S, s, K) {
@@ -82,7 +84,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
 
   function slot(c, q, v) {
     const S = shape(q.k), a = q.size / 24; let m = 1
-    if (v.pop != null && v.pop < 340) { const t = v.pop / 340; m = t < 0.6 ? 2 - 1.15 * ez(t / 0.6) : 0.85 + 0.15 * ez((t - 0.6) / 0.4) }
+    if (v.pop != null && v.pop < 340) { const t = easeOut(v.pop / 340); m = t < 0.6 ? 2 - 1.15 * t / 0.6 : 0.85 + 0.15 * (t - 0.6) / 0.4 }
     c.save(); c.translate(q.x, q.y + (S.mid - 12) * a); c.scale(a * m, a * m); c.translate(-12, -S.mid)
     const rim = skin.rim[q.k]; c.globalAlpha = v.on ? 1 : rim ? 0.7 : 0.4; c.strokeStyle = rim || col[q.k].c; c.fillStyle = col[q.k].c; c.lineWidth = 1.5; c.lineJoin = 'round'; S.trace(c); if (v.on) c.fill(); c.stroke(); c.restore()
   }
@@ -99,7 +101,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
       if (q.f) { const u = q.f * q.f * (3 - 2 * q.f), o = lay.slots[q.slot], a = o.size / 24; x += (o.x - x) * u; y += (o.y + (S.mid - 12) * a - y) * u; m += (0.71 - m) * u }
       c.save(); c.translate(x, y)
       const kk = (1 + q.p * 0.12) * (0.6 + 0.4 * e); c.scale(kk, kk); c.globalAlpha = e
-      if (q.f > 0.25) { c.scale(m, m); c.translate(-12, -S.mid); c.fillStyle = col[q.k].c; S.trace(c); c.fill(); if (skin.rim[q.k]) { c.strokeStyle = skin.rim[q.k]; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke() } } else { c.save(); FILL[L](c, q, S, m, col[q.k], px, e); c.restore() }
+      if (q.f > 0.25) { c.scale(m, m); c.translate(-12, -S.mid); c.fillStyle = col[q.k].c; S.trace(c); c.fill(); if (skin.rim[q.k]) { c.strokeStyle = skin.rim[q.k]; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke() } } else { c.save(); FILL[L](c, q, S, m, col[q.k], px); c.restore() }
       c.restore()
     })
     if (V.trail.length > 1) { c.save(); TRAIL[L](c, V.trail, skin.ink, px); c.restore() }
