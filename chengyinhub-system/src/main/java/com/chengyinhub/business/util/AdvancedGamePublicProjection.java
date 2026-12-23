@@ -450,7 +450,7 @@ public final class AdvancedGamePublicProjection {
         putIfText(value, "prompt", source);
         value.put("maxAttempts", source.path("maxAttempts").asInt(0));
         ArrayNode items = value.putArray("items");
-        for (JsonNode item : sortOrder(source)) {
+        for (JsonNode item : displayOrder(source.path("items"))) {
             ObjectNode safeItem = items.addObject();
             safeItem.put("id", item.path("id").asText(""));
             safeItem.put("label", item.path("label").asText(""));
@@ -499,28 +499,10 @@ public final class AdvancedGamePublicProjection {
     public static java.util.List<JsonNode> matchRightOrder(JsonNode match) {
         JsonNode right = matchRight(match);
         java.util.List<JsonNode> ordered = displayOrder(right);
-        if (right != match.path("right")) {
-            int seed = match.path("prompt").asText("").hashCode();
-            for (JsonNode item : right) seed = seed * 31 + item.path("label").asText("").hashCode();
-            java.util.Collections.shuffle(ordered, new java.util.Random(seed));
-        }
-        return ordered;
-    }
-
-    /** 排序题摆出来的先后。 */
-    public static java.util.List<JsonNode> sortOrder(JsonNode sort) {
-        java.util.List<String> answer = new java.util.ArrayList<>();
-        for (JsonNode id : sort.path("answerOrder")) answer.add(id.asText(""));
-        return awayFrom(displayOrder(sort.path("items")), answer);
-    }
-
-    /** 打乱以后碰巧就是答案,整列挪一位;本来不一样的一条不动。 */
-    private static java.util.List<JsonNode> awayFrom(java.util.List<JsonNode> ordered, java.util.List<String> answer) {
-        if (answer.isEmpty() || answer.size() > ordered.size()) return ordered;
-        for (int i = 0; i < answer.size(); i++) {
-            if (!ordered.get(i).path("id").asText("").equals(answer.get(i))) return ordered;
-        }
-        java.util.Collections.rotate(ordered, 1);
+        if (right == match.path("right")) return ordered;
+        int seed = match.path("prompt").asText("").hashCode();
+        for (JsonNode item : right) seed = seed * 31 + item.path("label").asText("").hashCode();
+        java.util.Collections.shuffle(ordered, new java.util.Random(seed));
         return ordered;
     }
 

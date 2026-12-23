@@ -3,7 +3,7 @@
  * 壳 = proto-sheet(与工具卡、背包同一张卡,按外观换材质);内容 = 原型 .row 列表或一行空态 + 全宽主按钮。
  * 关:先让卡收回控件(out),落定后再发 close,宿主在 close 里卸载。
  *   <list-sheet wx:if="{{x.show}}" show look="{{lookClass}}" kicker="人物表" title="这条线上的人" rows="{{rows}}" empty="…" bind:close="…" />
- *   rows: [{ a: 头像字, t: 名字, d: 一句 }] */
+ *   rows: [{ a: 头像字, t: 名字, d: 一句 }];行里带 photo 时排成三列方格 [{ photo: 图, name: 读屏用 }](原型 evidence 的 .grid) */
 const { lookKind, rough } = require('../../../../components/proto-pop/deckle.js');
 const { motionScale } = require('../../../../utils/motion-scale.js');
 
@@ -22,9 +22,9 @@ Component({
     maskId: { type: String, value: 'lsMask' },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { _out: false, _kind: 'base', _rough: '', _has: false, _rows: [], _ms: 1 },   /* _has:WXML 里不用 .length(本项目视图层读不到,#148) */
+  data: { _out: false, _kind: 'base', _rough: '', _has: false, _grid: false, _rows: [], _ms: 1 },   /* _has:WXML 里不用 .length(本项目视图层读不到,#148) */
   observers: {
-    rows(v) { const a = (Array.isArray(v) ? v : Object.values(v || {})).map((r, _k) => Object.assign({}, r, { _k })); this.setData({ _rows: a, _has: !!a.length }); },   // 真机 Q107c:行带位次 _k 作 wx:key(原 wx:key="index" 全是 "")   /* 嵌套数组可能以类数组对象进来:先摊平 */
+    rows(v) { const a = (Array.isArray(v) ? v : Object.values(v || {})).map((r, _k) => Object.assign({}, r, { _k })); this.setData({ _rows: a, _has: !!a.length, _grid: !!(a[0] && a[0].photo) }); },   // 真机 Q107c:行带位次 _k 作 wx:key(原 wx:key="index" 全是 "")   /* 嵌套数组可能以类数组对象进来:先摊平 */
     look(v) { const k = lookKind(v); this.setData({ _kind: k, _rough: k === 'paper' ? rough(this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e6))) : '' }); },
   },
   lifetimes: { attached() { const m = motionScale(); if (m !== 1) this.setData({ _ms: m }); }, detached() { clearTimeout(this._t); } },
