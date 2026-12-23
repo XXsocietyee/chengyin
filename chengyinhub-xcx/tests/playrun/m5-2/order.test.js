@@ -36,6 +36,7 @@ function rig(look, over) {
   return { idle: (sec) => { T += sec; }, m, g: m.g, lay, log, run, of, swipe, X };
 }
 
+t('答错以后按一下工具：痕迹收掉，也说一声手来了', () => { const r = rig('survival'); r.run(2.5); r.swipe(0.4); r.m.receipt({ ok: false, wrong: ['b', 'a'], seq: 1 }); r.m.up(); r.run(4); assert(r.g.over); r.log.length = 0; assert(r.m.down([r.m.g.tool.x, r.m.g.tool.y - 8])); assert.deepStrictEqual(r.of('busy'), [true, false]); assert(!r.g.over); });
 LOOKS.forEach((look) => {
   t(`${look}：回执没到，工具停在第一道缝前面，不露对错`, () => {
     const r = rig(look);
