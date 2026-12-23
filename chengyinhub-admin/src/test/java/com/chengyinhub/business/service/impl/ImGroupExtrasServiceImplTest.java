@@ -56,6 +56,7 @@ class ImGroupExtrasServiceImplTest {
     private ImGroupAdminPolicy admins;
     private IWxContentSecurityService safety;
     private ImGroupExtrasServiceImpl service;
+    private ImGroupExtrasFeatureGate gate;
 
     @BeforeEach
     void setUp() {
@@ -76,6 +77,56 @@ class ImGroupExtrasServiceImplTest {
         when(conversations.selectImConversationByIdForUpdate(GROUP)).thenReturn(group());
         when(conversations.selectImConversationById(GROUP)).thenReturn(group());
         when(admins.isAdmin(any(), eq(ADMIN))).thenReturn(true);
+        // 本类其余用例都在开关(feature.flag.imGroupExtras)打开时验证规则;关着的行为见「开关」一节。
+        gate = mock(ImGroupExtrasFeatureGate.class);
+        when(gate.isEnabled()).thenReturn(true);
+        ReflectionTestUtils.setField(service, "featureGate", gate);
+    }
+
+    // ===== 开关(feature.flag.imGroupExtras,默认关)=====
+
+    /** 关着时八个入口一律 404 IM_GROUP_EXTRAS_OFF,且是第一步:不审文本、不查/锁会话、不读写消息与置顶。 */
+    @Test
+    void switchOffRefusesAllEightEntriesBeforeAnyCheckOrWrite() {
+        when(gate.isEnabled()).thenReturn(false);
+        assertAllEightOff();
+    }
+
+    @Test
+    void missingGateCountsAsOff() {
+        ReflectionTestUtils.setField(service, "featureGate", null);
+        assertAllEightOff();
+    }
+
+    @Test
+    void switchOnRunsTheNormalRulesAgain() {
+        when(gate.isEnabled()).thenReturn(false);
+        assertCode(IImGroupExtrasService.ERR_GROUP_EXTRAS_OFF, 404, () -> service.edit(MEMBER, MSG, "改过的"));
+        when(gate.isEnabled()).thenReturn(true);
+        stubMessage(message(ImMessage.MSG_TEXT, ImMessage.STATUS_NORMAL, MEMBER));
+        when(messages.updateEditedText(eq(MSG), eq(MEMBER), eq("改过的"), anyString(),
+                eq(IImGroupExtrasService.EDIT_WINDOW_SECONDS))).thenReturn(1);
+        service.edit(MEMBER, MSG, "改过的");
+        verify(safety).checkText(eq("改过的"), any());
+        verify(extras).insertRevision(MSG, GROUP, MEMBER, "EDIT", "SENDER", "原文", null, "改过的");
+    }
+
+    private void assertAllEightOff() {
+        List<Executable> calls = Arrays.asList(
+                () -> service.edit(MEMBER, MSG, "改过的"),
+                () -> service.recall(MEMBER, MSG),
+                () -> service.pin(ADMIN, MSG),
+                () -> service.unpin(ADMIN, MSG),
+                () -> service.listPins(MEMBER, GROUP),
+                () -> service.search(MEMBER, GROUP, "骑车", null, null, null, null, null),
+                () -> service.setSlowMode(ADMIN, GROUP, 30),
+                () -> service.settings(MEMBER, GROUP));
+        for (Executable call : calls) {
+            assertCode(IImGroupExtrasService.ERR_GROUP_EXTRAS_OFF, 404, call);
+        }
+        org.mockito.Mockito.verifyNoInteractions(im, messages, extras, safety, admins);
+        verify(conversations, never()).selectImConversationByIdForUpdate(anyLong());
+        verify(conversations, never()).selectImConversationById(anyLong());
     }
 
     // ===== 编辑 =====

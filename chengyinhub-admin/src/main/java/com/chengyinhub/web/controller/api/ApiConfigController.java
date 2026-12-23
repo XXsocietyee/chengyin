@@ -75,7 +75,8 @@ public class ApiConfigController extends BaseController {
             "clubCalendarFeed",    // be-clubs:ClubCalendarFeedFeatureGate(日历订阅 ICS + 列表)+ App 俱乐部日历,默认关
             "clubMeetupCheckin",  // 服务端 ClubMeetupCheckinFeatureGate(/api/club/lead/checkin* 与 /medals/my)读,默认关
             "usageRecords", // 服务端 ConsentRecordServiceImpl 读;iOS 设置「同意记录」(GET /api/compliance/usage-records),默认关
-            "imMessageRequests"   // 两端都读(ImMessageRequestFeatureGate 私信消息请求闸 + App/小程序请求界面),12-19 #46 默认关
+            "imMessageRequests",  // 两端都读(ImMessageRequestFeatureGate 私信消息请求闸 + App/小程序请求界面),12-19 #46 默认关
+            "imGroupExtras"       // 两端都读(ImGroupExtrasFeatureGate 群聊编辑/撤回/置顶/搜索/慢速模式 + App 入口),12-19 #47 默认关
     };
 
     @Operation(summary = "M10 灰度功能开关:返回各特性 on/off")

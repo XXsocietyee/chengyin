@@ -82,6 +82,9 @@ public class ImSendPolicyServiceImpl implements IImSendPolicyService
     private ImGroupAdminPolicy groupAdminPolicy;
     @Autowired
     private ImMessageRequestFeatureGate messageRequestGate;
+    /** 群聊扩展总开关:关着时不判慢速模式(开着时存下的间隔也不生效)。未装配按关。 */
+    @Autowired(required = false)
+    private ImGroupExtrasFeatureGate groupExtrasGate;
 
     @Override
     public void checkStartSingle(Long senderId, Long targetMemberId)
@@ -317,6 +320,7 @@ public class ImSendPolicyServiceImpl implements IImSendPolicyService
 
     private void checkSlowMode(ImConversation conversation, Long senderId)
     {
+        if (groupExtrasGate == null || !groupExtrasGate.isEnabled()) return;
         Integer seconds = extrasMapper.selectSlowModeSeconds(conversation.getId());
         if (seconds == null || seconds <= 0 || groupAdminPolicy.isAdmin(conversation, senderId)) return;
         Long wait = messageMapper.selectSlowModeRetryAfter(conversation.getId(), senderId, seconds);

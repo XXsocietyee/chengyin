@@ -60,11 +60,15 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
     private IUmsMemberService umsMemberService;
     @Autowired
     private IWxContentSecurityService wxContentSecurityService;
+    /** 总开关 feature.flag.imGroupExtras;未装配按关。 */
+    @Autowired(required = false)
+    private ImGroupExtrasFeatureGate featureGate;
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public ImMessage edit(Long memberId, Long messageId, String content)
     {
+        requireOn();
         String text = content == null ? "" : content.trim();
         if (text.isEmpty()) throw error("内容不能为空", 400, ERR_BAD_REQUEST);
         if (text.length() > MAX_EDIT_LENGTH) throw error("内容不能超过 " + MAX_EDIT_LENGTH + " 字", 400, ERR_BAD_REQUEST);
@@ -99,6 +103,7 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public ImMessage recall(Long memberId, Long messageId)
     {
+        requireOn();
         GroupMessage target = lockGroupMessage(memberId, messageId);
         ImMessage message = target.message;
         if (message.getSenderId() == null || message.getSenderId() <= 0)
@@ -146,6 +151,7 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public ImMessagePin pin(Long memberId, Long messageId)
     {
+        requireOn();
         GroupMessage target = lockGroupMessage(memberId, messageId);
         requireAdmin(target.conversation, memberId);
         ImMessage message = target.message;
@@ -185,6 +191,7 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void unpin(Long memberId, Long messageId)
     {
+        requireOn();
         GroupMessage target = lockGroupMessage(memberId, messageId);
         requireAdmin(target.conversation, memberId);
         extrasMapper.deletePin(target.message.getConversationId(), messageId);
@@ -193,6 +200,7 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
     @Override
     public List<ImMessagePin> listPins(Long memberId, Long conversationId)
     {
+        requireOn();
         imService.requireActiveGroupMembership(memberId, conversationId);
         List<ImMessagePin> pins = extrasMapper.selectPins(conversationId, MAX_PINS);
         List<ImMessagePin> out = new ArrayList<>();
@@ -216,6 +224,7 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
     public Map<String, Object> search(Long memberId, Long conversationId, String keyword, Long senderId,
                                       String fromDate, String toDate, Long cursorId, Integer size)
     {
+        requireOn();
         imService.requireActiveGroupMembership(memberId, conversationId);
         String kw = keyword == null ? "" : keyword.trim();
         if (kw.length() > MAX_KEYWORD_LENGTH)
@@ -253,6 +262,7 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> setSlowMode(Long memberId, Long conversationId, Integer seconds)
     {
+        requireOn();
         if (seconds == null || seconds < 0 || seconds > MAX_SLOW_MODE_SECONDS)
         {
             throw error("慢速模式间隔须在 0～" + MAX_SLOW_MODE_SECONDS + " 秒之间", 400, ERR_BAD_REQUEST);
@@ -266,6 +276,7 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
     @Override
     public Map<String, Object> settings(Long memberId, Long conversationId)
     {
+        requireOn();
         imService.requireActiveGroupMembership(memberId, conversationId);
         ImConversation conversation = conversationMapper.selectImConversationById(conversationId);
         Integer seconds = extrasMapper.selectSlowModeSeconds(conversationId);
@@ -399,6 +410,15 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
     private static String now()
     {
         return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
+    }
+
+    /** 每个群聊扩展入口的第一步:开关关着就拒绝,不做内容审核、不锁行、不写库。 */
+    private void requireOn()
+    {
+        if (featureGate == null || !featureGate.isEnabled())
+        {
+            throw error("群聊扩展功能暂未开放", 404, ERR_GROUP_EXTRAS_OFF);
+        }
     }
 
     private static ServiceException error(String message, int code, String errorCode)
