@@ -333,6 +333,7 @@ function Model(o) {
       z.pulse = 0.5 - 0.5 * Math.cos(late * 3.4);
       const at = ((late / 1.5) % 1) * c.dw.length;
       for (let b = Math.max(0, Math.floor(at) - 6); b < Math.min(c.dw.length, at); b += 1) c.tw[b] = now;
+      if (mat === 'survival' && rnd() < dt * 26) puff(pos(c, Math.max(0, at) * BIN), 1);
     } else z.pulse *= Math.max(0, 1 - dt * 5);
     z.G = Math.max(z.G, smooth(0.05, 1.1, t));
     z.m.o.forEach((r) => { if (r !== c) r.gone = mix(r.g0, 1, smooth(0, 0.8, t)); });

@@ -157,7 +157,7 @@ function createDraw(o) {
     const gp = z.prev && z.st !== 'fin' ? [z.prev.y - top - 14, z.prev.y - top + z.prev.h + 14] : [-99, -99];
     const rp = z.rp.slice();
     for (let i = 0; i < 6; i += 1) rp[i * 4 + 1] -= top;
-    uniforms(gl, p, { R, T: 0, B: 1, F: 2, N: 3, t: now - z.t0, S: z.S, Y: z.Y + z.S, G: Math.max(z.G, z.pulse), lt: C.lt ? 1 : 0, al: 1, C: [z.C[0], z.C[1] - top], hy: [z.hy[0] - top, z.hy[1] - top], gp, rp,
+    uniforms(gl, p, { R, T: 0, B: 1, F: 2, N: 3, t: now - z.t0, S: z.S, Y: z.Y + z.S + top, G: Math.max(z.G, z.pulse), lt: C.lt ? 1 : 0, al: 1, C: [z.C[0], z.C[1] - top], hy: [z.hy[0] - top, z.hy[1] - top], gp, rp,
       cb: vec(C.bg), ci: vec(C.ink), ck: vec(C.k), ca: vec(cy ? C.acc : C.gold), cn: vec(C.neon) });
     plate.draw();
     if (!z.pt.length) return;

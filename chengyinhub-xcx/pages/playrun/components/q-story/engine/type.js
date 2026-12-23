@@ -28,6 +28,13 @@ function flow(cs, W) {
     out.push([a, b]);
     a = b;
   }
+  // 最后一行别只剩一个字
+  const n = out.length;
+  if (n > 1 && cs.slice(out[n - 1][0]).filter((c) => !punct(c.c)).length < 2) {
+    let z = out[n - 1][0] - 1;
+    while (z > out[n - 2][0] + 1 && (tight(cs[z - 1].c, cs[z].c) || PAIR.test(cs[z - 1].c + cs[z].c))) z -= 1;
+    if (z > out[n - 2][0] + 1) { out[n - 2][1] = z; out[n - 1][0] = z; }
+  }
   return out;
 }
 
