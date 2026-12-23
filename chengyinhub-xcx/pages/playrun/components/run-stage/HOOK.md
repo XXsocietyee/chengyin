@@ -3,7 +3,7 @@
 ```xml
 <run-stage id="stage" look="{{look}}" pal="{{pal}}" pet="{{petPicked}}" page="{{stagePage}}" bind:run="onRun" bind:view="onStageView" bind:page="onStagePage" />
 ```
-进到开了掷骰的主题才挂。挂好以后 `selectComponent('#stage').start({ send, topicId, activityId, sessionId })`，`send(url, method, data)` 用故事页现有的请求函数。离开页面自己收。`stop()` 提前收，换一局再 `start` 一次。
+进到开了掷骰的主题才挂。挂好以后 `selectComponent('#stage').start({ send, topicId, activityId, sessionId })`，`send(url, method, data)` 用故事页现有的请求函数。结局正文讲到一半退出的，重进时多传 `taleDone: false`，先走 `read`，页面讲完照旧说 `ending-bottom`；讲完了传 `true`，不传等于讲完。离开页面自己收。`stop()` 提前收，换一局再 `start` 一次。
 
 ## 它说的
 - `run {run}`：故事页该显示的那一份。掷骰演完才给，正文不会提前露出点数。`story-die`、`story-side`、三项数值都用它。
@@ -50,7 +50,7 @@
 `{ ending, card, petMode, petAt, icons, ball }`：分别并进 `story-ending` 的 `page`、`run-card` / `run-pet-mode` / `run-pet` 的 `data`、`run-duel` 的 `data.icons`、`run-ball` 的 `data`。三颗骰子、编号、日期、写过的话不用给，从 `run` 取。
 
 ## 换掉替身
-- `index.json` 里那一行改成真组件的路径，例如 `"run-duel": "../run-duel/index"`。十行全换完删 `ph/`。
+- 十个都是真组件了。测试里要替身用 `test/stand-in.js`，不进包。
 - `parts.js`：`core/haptic.js` 到了换掉那一行。
 - `engine/dress.js` 的 `side()`：`q-shell/side.js` 到了换成 `sideKit`。
 - `run-ground` 不在这里挂：`run-duel` 和 `run-pet-mode` 自己带着。

@@ -32,7 +32,7 @@ Component({
       const n = themeLook.normalizeLook(look);
       this._look = n;
       // 答对记号 / 按压按作者单选的那一款(没选 = 跟随风格),与玩家页同一份 skinOf
-      this.setData({ cls: themeLook.lookClass(n), sample: content || SAMPLE[n.style], ans: themeLook.skinOf(n, 'answer').toLowerCase(), plain: n.press === 'PLAIN' });
+      this.setData({ cls: themeLook.lookClass(n) + (look && look.dice ? ' look-dice' : ''), sample: content || SAMPLE[n.style], ans: themeLook.skinOf(n, 'answer').toLowerCase(), plain: n.press === 'PLAIN' });
       this._playText(n);
       // 等面板升起、画布有尺寸再开画;常驻时只是换风格,画布已在
       this._t = setTimeout(() => this._paint(), this._painted ? 0 : 360);

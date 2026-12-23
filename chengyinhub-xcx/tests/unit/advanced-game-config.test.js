@@ -37,7 +37,7 @@ test('returns actionable validation errors instead of emitting broken config', (
   model.branch.enabled = true;
   model.branch.steps[0].terminal = false;
   model.branch.steps[0].options = [];
-  assert.match(config.validate(model), /分支/);
+  assert.match(config.validate(model), /剧情没结束的段落要有选项/);
 
   model.branch.steps = [
     { id: 'end', title: '终点', body: '', terminal: true, outcomeCode: '中文 结果', options: [] }

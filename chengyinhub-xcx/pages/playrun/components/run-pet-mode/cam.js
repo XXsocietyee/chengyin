@@ -20,4 +20,6 @@ function put(c, d, x, y, w, h) {
 }
 /* put() 的结果 → 屏幕上的方框，css px */
 function box(c, o) { const t = c.tall * o.near, w = (o.wide || 0) * t, h = (o.scale || 0) * t, y = c.hor + (c.foot - c.hor) * o.near - (o.lift || 0) * t; return { x: c.w / 2 * (1 + o.x), y, w, h, left: c.w / 2 * (1 + o.x) - w / 2, top: y - h }; }
-module.exports = { PLAY, box, EYE, make, nearOf, distY, distRow, at, px, toX, put };
+/* 矮屏上宠物占得宽：东西往右让，让不开再缩一点。left 是宠物右边缘的 px，w 是东西多宽，dx 是它的中心偏右多少 → [x, 缩多少] */
+function room(c, left, d, x, w, dx) { if (c.h >= 700) return [x, 1]; const L = toX(c, left, d), R = c.w * d / c.f / 2 - .3, k = Math.max(.72, Math.min(1, (R - L) / w)); return [Math.min(R - w * k / 2, Math.max(x + dx, L + w * k / 2)) - dx * k, k]; }
+module.exports = { PLAY, room, box, EYE, make, nearOf, distY, distRow, at, px, toX, put };

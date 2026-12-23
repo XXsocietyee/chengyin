@@ -3,23 +3,30 @@
 //   set(patch)  写进页面的 dice.*
 //   page.tell(name, payload)  跟总控说话          page.lay()     把正文铺出来（第一次）
 //   page.paras() page.prior() 现在铺着的正文、前几章   page.chapterId()
-//   page.tale()  原来的结局照讲                    page.finish()  打开原来的记录面板
+//   page.tale({ replace, lines })  讲结局：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
+//                                 page.finish()  打开原来的记录面板
+//   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
 //   其余 page.share again login update leave hint toast：玩家点了哪个就叫哪个
 const place = require('./place.js');
 const die = require('../components/story-die/model.js');
+const { headOf } = require('./ending-text.js');
+const { createInkMemory } = require('./ink-memory.js');
 
 const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
 const VEIL = ['ending', 'card', 'pet'];           // 那一页先收起
 const READ = ['story', 'read', 'off'];            // 玩家在读
 
 function createHost({ set, page }) {
-  let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false;
+  let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}';
+  const ink = createInkMemory(page.who);
 
   function paint() {
     if (!run || !run.enabled) { set({ mid: null, side: null, end: null, echo: null }); return; }
-    const paras = page.paras();
-    const at = place.midAt(run, paras, page.chapterId());
+    const paras = page.paras(), inks = ink.all(run), last = place.inksOf(run, inks), sig = JSON.stringify(last);
+    if (sig !== sent) { sent = sig; set({ 'page.ending.inks': last, 'page.card.inks': last }); }
+    const at = place.midAt(run, paras, page.chapterId(), page.spot());
+    if (run.canRoll === 'mid') page.spot(at);   // 掷完还在这里
     const draw = (kind, text) => {
       const d = die.fromRun(run, { kind, text });
       return d && opening === kind ? { ...d, state: 'opening', die: null, miss: '' } : d;
@@ -27,8 +34,8 @@ function createHost({ set, page }) {
     const mid = at < 0 ? null : draw('mid', paras[at].kind === 'text' ? paras[at].text : '');
     const won = !!mid && mid.state === 'done' && run.mid.ok;
     const echo = {};
-    paras.concat(page.prior()).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x); });
-    set({ mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side) } : null, end: draw('end', ''), echo });
+    paras.concat(page.prior()).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks); });
+    set({ mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side, inks) } : null, end: draw('end', ''), echo });
   }
 
   const fall = (dir) => { n += 1; set({ fall: `${dir}#${n}` }); };
@@ -36,6 +43,7 @@ function createHost({ set, page }) {
   function view(v) {
     const was = scene;
     scene = v.scene;
+    if (scene !== 'quiz') asking = false;
     step = v.step;
     if (scene === 'boot') return;
     opening = scene === 'duel' ? v.kind : '';
@@ -47,23 +55,25 @@ function createHost({ set, page }) {
     set({ veil: VEIL.includes(scene), lock: !READ.includes(scene), scene });
     paint();
     if (was === 'ball' && scene !== 'ball') page.tilt();
-    if (scene === 'read' && step === 'text' && !told) { told = true; page.tale(); }
+    if (scene === 'read' && step === 'text' && !told) { told = true; page.tale({ replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
   }
 
   const PAGE = {
     'die-idle': () => { opening = ''; paint(); },
     off: () => page.off(),
-    'question-done': (p) => closed(p),
-    'question-closed': (p) => closed(p),
-    'question-fallback': (p) => closed(p),
+    kitaction: (p) => page.quiz('kitaction', p),
+    'question-done': (p) => { ink.put(run, p.stop, p.said); if (p.stop) page.quiz('done', p); else closed(p); paint(); },
+    'question-closed': (p) => (p.stop ? page.quiz('close', p) : closed(p)),
+    'question-fallback': (p) => (p.stop ? page.quiz('fallback', p) : closed(p)),
+    up: () => { if (asking) page.quiz('up'); },
+    fallback: () => (asking ? page.quiz('fallback') : page.tell('question-close')),
     drift: () => set({ veil: false }),
-    overflow: (p) => set({ more: p.text || '' }),
     share: (p) => page.share(p.path),
     'share-failed': () => page.toast('没画好，再试一次'),
     again: () => page.again(),
     record: () => page.finish(),
     'pet.hint': () => page.hint(),
-    hint: () => page.hint(),
+    hint: () => (asking ? page.quiz('hint') : page.hint()),
     login: () => page.login(),
     update: () => page.update(),
     leave: () => page.leave(),
@@ -75,6 +85,14 @@ function createHost({ set, page }) {
     run(next) { run = next; paint(); },
     page(type, payload) { if (Object.prototype.hasOwnProperty.call(PAGE, type)) PAGE[type](payload || {}); },
     paint,
+    /** 主线的一站是第几站：现在该去的，或者走过的。这一份状态里没有就是 0 */
+    stopOf(nodeId) {
+      if (!run || !run.enabled) return 0;
+      if (String(run.road.nodeId) === String(nodeId) && run.road.now) return run.road.now;
+      const a = run.answers.find((x) => String(x.nodeId) === String(nodeId));
+      return a ? a.stop : 0;
+    },
+    quiz(p) { asking = true; page.tell('question', p); },
     /** 骰子、支线、下一章这几个组件要做的事 */
     act(type, payload) {
       const p = payload || {};
