@@ -21,6 +21,7 @@ Component({
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
     pet: { type: String, value: 'peng' }, // 玩家现在选中的；开局以后以 run.pet 为准
+    remote: { type: Boolean, value: false }, // 这一页拿不到画布，要画布的几步送到普通页面演
     page: { type: Object, value: null }, // 故事页手里的资料，见 HOOK.md
   },
   data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, calm: false, gone: false, still: null, notice: null, wait: false, top: 0 },
@@ -49,7 +50,7 @@ Component({
       let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (e) { menu = null; }
       this.setData({ reduced: readReducedMotion(undefined, { fresh: true }), top: resolveMenuChrome(w, menu).contentTop });
-      this._s = flow.create({ pet: this.data.pet });
+      this._s = flow.create({ pet: this.data.pet, remote: this.data.remote });
       this._bells = {};
       this._geo = null;
       this._fails = 0;

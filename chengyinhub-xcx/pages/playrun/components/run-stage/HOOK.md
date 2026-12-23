@@ -38,6 +38,15 @@
 | `ending-bottom` | `focus` 是 `ending-text` 时，原结局滑到底 |
 | `memento` `back` | 故事页上点了收下；从纪念卡或最后一屏返回 |
 
+## `remote`：这一页拿不到画布
+挂的时候给 `remote="{{true}}"`（`start` 之前定下）。`scene` 是 `open points duel ball quiz pet ending card` 时它什么都不建，只发一次 `page {type:'visit', payload:{tell}}`。
+1. 故事页打开普通页面。那边挂同一个组件，`remote` 为假，`start` 以后马上 `tell(...tell)`（`null` 就不叫）；还没读到这一局也可以叫，读到再接着演。
+2. 那边 `scene` 变成 `story` `read` `off` 就返回。**从 `duel` 变成 `ending` 也要返回**：结局由故事页再发一次 `visit`，不返回会演两遍。
+3. 故事页回来 `tell('stopped')`（页面 `show` 时组件自己也会叫一次，重复没事）。服务器往前走了就照新的走；还在原处就回到 `story` 并发 `die-idle`，等玩家再点。开局、分点停在原处时，总控自己出一个按钮，点了再发 `visit`。
+- `tell` 除了上面表里的名字，还有 `['ending', {step}]`，原样带过去就行。
+- 从结局回来到 `read`：滑到底叫 `ending-bottom`，点收下叫 `memento`，会再发 `visit`。
+- `story` 里角落的宠物还是照常挂，它也要一块画布。
+
 ## `page` 属性（故事页的资料，都可以不给）
 `{ ending, card, petMode, petAt, icons, ball }`：分别并进 `story-ending` 的 `page`、`run-card` / `run-pet-mode` / `run-pet` 的 `data`、`run-duel` 的 `data.icons`、`run-ball` 的 `data`。三颗骰子、编号、日期、写过的话不用给，从 `run` 取。
 

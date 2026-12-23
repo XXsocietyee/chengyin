@@ -2,6 +2,9 @@
 // 流程状态 → 现在画什么。只读，不改状态。
 const SLOT = { mid: 'mid', end: 'end' };
 const FIRST = 'first';
+// remote 时要送到普通页面去演的
+const VISIT = ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'card'];
+const sent = (s) => s.remote && VISIT.includes(s.scene);
 // 每个子组件最多占几块画布；同屏加起来不超过两块
 const CANVAS = { 'run-duel': 2, 'run-open': 0, 'run-points': 0, 'run-ball': 1, 'run-pet': 1, 'run-pet-mode': 2, 'q-shell': 2, 'run-feel': 1, 'story-ending': 2, 'run-card': 2 };
 
@@ -30,7 +33,7 @@ function focus(s) {
   const { scene, step, run } = s;
   if (s.notice && s.notice.btn) return 'notice';
   if (scene === 'off') return 'story';
-  if (!run) return 'wait';
+  if (!run || s.away) return 'wait';
   if (s.flight) return 'wait';
   if (still(s)) return 'still';
   const die = scene === 'open' || scene === 'duel' ? dieOf(s) : null;
@@ -44,6 +47,7 @@ function focus(s) {
   if (scene === 'ending') return step === 'solo' ? 'watch' : 'memento';
   if (scene === 'read') return step === 'text' ? 'ending-text' : 'memento';
   if (run.zero.length && s.feels.length) return 'watch';
+  if (run.phase === 'ASK') return run.end ? 'end-die' : 'mid-die';
   if (run.canRoll) return `${run.canRoll}-die`;
   if (run.side && !run.side.done && !run.road.over) return 'side';
   return 'stop';
@@ -52,8 +56,9 @@ function focus(s) {
 // 子组件坏了，给一个能继续的静态画面。开局和分点在这里也一步不少
 function still(s) {
   const { scene, step, run, broken: b } = s;
-  if (!run) return null;
+  if (!run || s.away) return null;
   const stat = (v) => [{ k: 'hp', name: '生命', n: v.hp }, { k: 'sta', name: '体力', n: v.sta }, { k: 'luck', name: '幸运', n: v.luck }];
+  if (sent(s)) return scene === 'open' ? { text: run.say.lead, btn: '掷', do: 'visit' } : { num: String(run.start.base), btn: '分点数', do: 'visit' };
   const over = (d) => ({ num: String(d.n), ok: d.ok, text: d.ok ? '过了' : '没过' });
   if (scene === 'open' && step !== 'after' && b['run-duel']) return run.start ? { ...over(run.start), btn: '继续', do: 'next' } : { text: run.say.lead, btn: '掷', do: 'start' };
   if (scene === 'open' && step === 'after' && b['run-open']) return { text: run.clue || '', num: String(run.start.base), btn: run.clue ? '收下' : '继续', do: 'next' };
@@ -74,7 +79,7 @@ function timers(s) {
   const out = [];
   const add = (what, ms, more) => out.push({ key: `${what}:${s.visit}:${(more && more.id) || ''}`, ms, do: what, ...more });
   if (s.notice && s.notice.brief) add('notice', 2400, { id: s.notice.id });
-  if (!s.run) return out;
+  if (!s.run || sent(s)) return out;
   if (s.scene === 'duel' && s.step === 'leave') add('leave', 460); // 大骰子飞回正文里
   if (s.scene === 'quiz' && s.step === 'leave') add('leave', 640);
   if (s.feels.length) add('feel', 5000, { id: s.feels[0].id });
@@ -111,7 +116,7 @@ function parts(s) {
 }
 
 function view(s) {
-  const list = s.run && s.scene !== 'off' ? parts(s) : [];
+  const list = s.run && s.scene !== 'off' && !sent(s) ? parts(s) : [];
   const f = focus(s);
   list.forEach((p) => { p.data = { ...p.data, focus: f }; });
   return {
@@ -121,4 +126,4 @@ function view(s) {
   };
 }
 
-module.exports = { SLOT, CANVAS, dieOf, mark, still, timers, view };
+module.exports = { SLOT, VISIT, CANVAS, dieOf, mark, still, timers, view };
