@@ -382,7 +382,7 @@ const MAT = {
       ctx.globalCompositeOperation = 'destination-out'; ctx.strokeStyle = '#000'; ctx.lineWidth = fs * 0.075; /* ds-ok 擦除用 */
       glyphs(ctx, X, (c) => ctx.strokeText(c.c, 0, 0));
       ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = C.neon; glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
-      ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = fs * 0.044; ctx.strokeStyle = '#000';
+      ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = fs * 0.044; ctx.strokeStyle = '#000'; /* ds-ok 擦除用 */
       glyphs(ctx, X, (c) => ctx.strokeText(c.c, 0, 0));
       ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = rgba(C.neon, 0.5); glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
     } else {
