@@ -91,12 +91,8 @@ function createModel(o) {
     o.feel('snap');
     o.count(n);
     o.moved();
-<<<<<<< HEAD
-    if (n === N) { g.fin = T; g.fy = (r.k + 0.5) * H; }
-=======
     if (want && want.k === r.k) { if (!sel) sel = want.s; want = null; }   // 那一行原来是对的：手里这条留着，另找地方
-    if (n === N) { g.fin = T; g.fy = (r.k + 0.5) * H; o.feel('right'); }
->>>>>>> origin/dice/pics-a
+    if (n === N) { g.fin = T; g.fy = (r.k + 0.5) * H; }
   }
   function letGo(r) {
     if (r.ok || r.off) return;
@@ -108,11 +104,8 @@ function createModel(o) {
     if (mat === 'cyber') s.vy += 70;
     g.lv = mat === 'survival' ? -90 : mat === 'cyber' ? -30 : 0;
     drop(o.xs + 6, (r.k + 0.5) * H, 0.9);
-<<<<<<< HEAD
     o.feel('touch');
-=======
     if (want && want.k === r.k) { const w = want; want = null; fly(w.s, w.k); }
->>>>>>> origin/dice/pics-a
   }
 
   /* ---------- 服务器 ---------- */
@@ -375,11 +368,7 @@ function createModel(o) {
         if (s.x < 0 && s.slot < N) { s.x = 0; s.vx *= mat === 'survival' ? -0.15 : 0; }
       }
     }
-<<<<<<< HEAD
-    const u = held && !(r && r.t) ? (hand.go ? 1 : 0.6) : s === sel ? 0.6 : 0;     // 一按就拎起来，和点选的一样高
-=======
-    const u = held && hand.go && !(r && r.t) ? 1 : s === sel || (want && want.s === s) ? 0.6 : 0;
->>>>>>> origin/dice/pics-a
+    const u = held && !(r && r.t) ? (hand.go ? 1 : 0.6) : s === sel || (want && want.s === s) ? 0.6 : 0;     // 一按就拎起来，和点选的一样高
     const wa = g.fin && !s.done ? 0 : g.al;     // 多出来的，左边全连上以后自己淡掉
     s.up += (u - s.up) * Math.min(1, dt * 14);
     if (!u && s.up < 0.01) s.up = 0;
