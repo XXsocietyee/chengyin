@@ -61,8 +61,8 @@ const methods = {
     runOnJS(this._skyDrop.bind(this))(to);
   },
   /* 轻点走普通 bindtap（和卡包那处一样），刚拖完的那一下吞掉 */
-  onTapSky() {
-    if (!this._sky || !this._ry || Date.now() - (this._dragAt || 0) < 350) return;
+  _skyTap() {
+    if (!this._ry || Date.now() - (this._dragAt || 0) < 350) return;
     const to = (this._toJs || 0) + 180;
     this._toJs = to;
     this._to.value = to;
@@ -73,4 +73,4 @@ const methods = {
   },
 };
 
-module.exports = { ok, methods, face };
+module.exports = { ok, face, behavior: Behavior({ methods }) };

@@ -60,7 +60,7 @@ function fitScreen(o) {
   const actsTop = h - foot - p.acts;
   /* 卡居中在标题和按钮之间；胶囊下面不留一大块空 */
   const from = head ? headTop + head : top;
-  const cardTop = from + (actsTop - from - cardH) / 2;
+  const cardTop = Math.round(from + (actsTop - from - cardH) / 2);
   return { scale: k, headTop, head, cardTop, cardLeft: (w - 300 * k) / 2, cardW: 300 * k, cardH, actsTop, actsH: p.acts, btnH: p.bh, pair: p.pair, bottom: actsTop + p.acts };
 }
 

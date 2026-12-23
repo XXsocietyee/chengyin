@@ -74,6 +74,15 @@ function footRows(ctx, d, skin) {
   return rows;
 }
 
+/* 能放下的最大字号；小一点（不低于 85%）就能少一行的，宁可少一行，免得把词拆开 */
+function bestFs(measure, said, o) {
+  const top = INK.fit(measure, said, o);
+  const rows = (fs) => INK.layout(measure, said, { fs, width: o.width }).lines.length;
+  const n = rows(top);
+  for (let fs = top - 1; fs >= Math.max(o.min, top * 0.85); fs -= 1) if (rows(fs) < n) return fs;
+  return top;
+}
+
 /* 主角：写过的话；没写过就用结局最后一句，印刷体 */
 function words(ctx, d, skin, dice) {
   const box = { x: WORDS.x, y: WORDS.y, w: WORDS.w, h: dice ? WORDS.h : WORDS.tall };
@@ -81,7 +90,7 @@ function words(ctx, d, skin, dice) {
   const at = (l) => ({ x: box.x, y: box.y + (box.h - l.h) / 2 });
   if (d.said) {
     const measure = INK.measurer(ctx, d.font);
-    const fs = INK.fit(measure, d.said, { width: box.w, height, max: 46, min: 14 });
+    const fs = bestFs(measure, d.said, { width: box.w, height, max: 46, min: 14 });
     const l = INK.layout(measure, d.said, { fs, width: box.w });
     return Object.assign({ kind: 'ink', text: d.said.text, plan: l, w: l.w, h: l.h, lh: l.lh || l.fs * 1.42, fs: l.fs, lines: l.lines, font: d.font }, at(l));
   }
@@ -91,7 +100,7 @@ function words(ctx, d, skin, dice) {
   const short = Array.from(d.closing).length <= 20;
   const max = dice ? (short ? 25 : 19) : (short ? 30 : 24);
   const said = { text: d.closing };
-  const fs = INK.fit(measure, said, { width: box.w, height: height * 0.946, max, min: 12 });
+  const fs = bestFs(measure, said, { width: box.w, height: height * 0.946, max, min: 12 });
   const l = INK.layout(measure, said, { fs, width: box.w });
   const lines = l.lines.map((r, i) => ({ text: r.text, w: r.w, y: i * fs * 1.5 }));
   const h = lines.length * fs * 1.5;
@@ -180,10 +189,10 @@ function paintFace(ctx, skin) {
   ctx.restore();
 }
 /* 图没有或没下来：顶上铺一层强调色，不留死黑 */
-const washCss = (skin) => 'linear-gradient(180deg, ' + tint.alpha(skin.acc, 0.3) + ', ' + tint.alpha(skin.acc, 0) + ')';
+const washCss = (skin) => 'linear-gradient(180deg, ' + tint.alpha(skin.acc, 0.16) + ', ' + tint.alpha(skin.acc, 0) + ')';
 function paintWash(ctx, skin) {
   const g = ctx.createLinearGradient(0, 0, 0, PHOTO.h);
-  g.addColorStop(0, tint.alpha(skin.acc, 0.3));
+  g.addColorStop(0, tint.alpha(skin.acc, 0.16));
   g.addColorStop(1, tint.alpha(skin.acc, 0));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, PHOTO.h);
