@@ -158,9 +158,10 @@ function createScene(o) {
     shade(q) { tint = { dark: clamp((q && q.dark) || 0, 0, 1), rim: clamp((q && q.rim) || 0, 0, 1), color: (q && q.color) || WHITE }; },
     /* ---- 手指。位置都是组件里的 css px ---- */
     /* 按住：手指下面那一块陷下去；挪：毛跟着歪；松手：弹回来。不在身上返回 false */
-    press(px, py) { if (away) return false; const q = local(px, py); body.press(q.x, q.y); return true; },
-    stroke(px, py, dx, dy, still) { const q = local(px, py), h = box().h; if (away || q.y > 1.05 || q.y < -.05 || Math.abs(q.x) > .6) { if (!still) body.slip(); return false; } body.drag(q.x, q.y, dx / h, -dy / h, still); return true; },
-    loose() { body.loose(); },
+    /* 接下来多半要用的那张图先取着（点 → poke，摸 → sleep，松手 → cheer），换动作才不会慢半拍 */
+    press(px, py) { if (away) return false; const q = local(px, py); body.press(q.x, q.y); actor.warm(['poke']); return true; },
+    stroke(px, py, dx, dy, still) { const q = local(px, py), h = box().h; if (away || q.y > 1.05 || q.y < -.05 || Math.abs(q.x) > .6) { if (!still) body.slip(); return false; } body.drag(q.x, q.y, dx / h, -dy / h, still); if (!still) actor.warm([actor.want === 'sleep' ? 'cheer' : 'sleep']); return true; },
+    loose() { body.loose(); actor.warm([]); },
     /* 点一下：头顶往下按，肚子往旁边推，脚不变形。返回点到了哪儿 */
     prod(px, py) { const q = local(px, py), d = q.x > 0 ? -1 : 1; if (q.y > .74) { body.kick(0, -5, q.x, q.y); body.squash(-3.4); return 'head'; } if (q.y < .2) { body.kick(0, 0, q.x, q.y); return 'foot'; } body.kick(d * 4, 0, q.x, q.y); body.lean(d * 2.2 / 2.4); body.squash(-1.6); return 'belly'; },
     /* 从手指那里飘一撮毛 */

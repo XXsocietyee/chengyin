@@ -1,6 +1,6 @@
 /* 手按在毛上，和网页一格一格对。下面 web() 里的 flesh 和手指那几句是从 proto/dice-run 的 play3d.js（第 39～43、91～97、128 行）原样抄来的，只把取屏幕坐标换成直接给身高坐标。node test/flesh.test.js */
 const test = require('node:test'), assert = require('node:assert/strict');
-const { createBody } = require('../body.js'), { warp, split, lay } = require('../mesh.js'), { paint } = require('../painter.js');
+const { createBody } = require('../body.js'), { warp, split } = require('../mesh.js'), { paint } = require('../painter.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DT = 1000 / 60;
 /* PlaneGeometry(PW, PH, 14, 14) 的 15×15 个点 */
 const PH = 508 / 330, PW = PH * 480 / 508, FT = PH * 38 / 508, p0 = []; for (let j = 0; j < 15; j++) for (let i = 0; i < 15; i++) p0.push(-PW / 2 + PW * i / 14, PH - PH * j / 14 - FT, 0);
@@ -70,4 +70,22 @@ test('起跳的同一刻又问了一次位置（气泡要摆在头顶），照�
 test('减弱动态：跟手，不晃，点了不弹', () => {
   let t = 0; const b = createBody({ clock: () => t, reduced: true }), go = () => { t += DT; return b.step(); }; b.press(.1, .5); assert.equal(go().soft.dy, -.07); assert.equal(go().soft.dy, -.07);
   b.drag(.12, .5, .02, 0); const a = go().soft; assert.ok(a.dx > .04 && a.dx <= .064); b.loose(); assert.equal(go().soft, null); b.kick(4, -5, 0, .5); b.squash(-3); b.hop(2); b.lean(1); const s = go(); assert.deepEqual([s.hop, s.squash, s.lean, s.soft], [0, 0, 0, null]);
+});
+
+/* ---- 连着场景一起看：run-ground/scene.js 的 press / stroke / loose / prod / tuft ---- */
+const { createScene } = require('../../run-ground/scene.js');
+function scene(o) {
+  let t = 0; const n = { draw: 0 }, ctx = () => new Proxy({}, { get: (q, k) => k in q ? q[k] : k === 'drawImage' ? () => { n.draw++; } : k === 'getImageData' || k === 'createImageData' ? (a, b, w, h) => ({ data: new Uint8ClampedArray(4 * (w || a) * (h || b)) }) : () => ({ addColorStop() {} }), set: (q, k, v) => (q[k] = v, true) }), make = (w, h) => { const c = ctx(); return { width: w, height: h, getContext: () => c }; };
+  const s = createScene({ base: () => t, make, W: 390, H: 844, pet: 'peng', look: 'paper', pal: 'default', mode: 'free', emit() {}, onView() {}, sheets: () => ({ get: () => ({ width: 2880, height: 1524 }), ready: () => true, failed: () => false, keep() {}, clear() {} }), ...o });
+  const go = k => { let c = 0; for (let i = 0; i < k; i++) { t += DT; if (s.frame()) c++; } return c; }, at = (x, y) => { const b = s.box(), h = b.h / .98; return [b.x + x * h, b.bottom - y * h]; }; go(200); s.pose('idle', 12); go(60); return { s, n, go, at };
+}
+test('弹完以后 frame() 回到和没碰的时候一样少画', () => {
+  const { s, go, at } = scene(), calm = go(120); let p = at(0, .5); s.press(...p); go(6); for (let i = 0; i < 12; i++) { p = [p[0] + 6, p[1]]; s.stroke(...p, 6, 0); go(1); } s.loose(); s.pose('idle', 12); assert.equal(go(30), 30); go(300); assert.ok(go(120) <= calm + 1);
+});
+test('减弱动态：按下去画一次，松手画一次，其余不画；不掉毛', () => {
+  const { s, go, at } = scene({ reduced: true }); assert.equal(go(60), 0); s.press(...at(0, .5)); assert.equal(go(60), 1); s.tuft(...at(0, .5)); assert.equal(go(60), 0); s.loose(); assert.equal(go(60), 1); s.prod(...at(0, .9)); assert.equal(go(60), 0);
+});
+test('只弯着时才切块，块数有数', () => {
+  const st = { name: 'sleep', frame: 0, flip: false, prev: null, mix: 1 }; let c = 0; const x = new Proxy({ globalAlpha: 1 }, { get: (q, k) => k in q ? q[k] : k === 'drawImage' ? () => { c++; } : () => {}, set: (q, k, v) => (q[k] = v, true) }), sheets = { get: () => ({ width: 2880, height: 762 }) }, draw = o => { c = 0; paint(x, st, sheets, { x: 0, y: 0, tall: 232 }, o); return c; };
+  assert.equal(draw({}), 1); assert.equal(draw({ squash: -.2 }), 1); assert.ok(draw({ soft: { x: 0, y: .5, dx: 0, dy: -.07 } }) < 60); assert.ok(draw({ soft: { x: -.2, y: .6, dx: -.16, dy: .12 }, lean: .1 }) < 220);
 });
