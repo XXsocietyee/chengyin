@@ -1,7 +1,7 @@
-// 占位替身。别组的组件合进来以后，在 ../index.json 换掉路径，全换完就删这个目录。
+// 测试用的替身：真组件要画布，流程测试只要按钮。不进包。
 const base = require('../../../core/base-behavior.js');
 const { petOf } = require('../../../core/pet.js');
-const { moves, lines } = require('./model.js');
+const { moves, lines } = require('./moves.js');
 
 Component({
   behaviors: [base],

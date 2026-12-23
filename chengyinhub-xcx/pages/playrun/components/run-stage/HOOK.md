@@ -50,7 +50,7 @@
 `{ ending, card, petMode, petAt, icons, ball }`：分别并进 `story-ending` 的 `page`、`run-card` / `run-pet-mode` / `run-pet` 的 `data`、`run-duel` 的 `data.icons`、`run-ball` 的 `data`。三颗骰子、编号、日期、写过的话不用给，从 `run` 取。
 
 ## 换掉替身
-- `index.json` 里那一行改成真组件的路径，例如 `"run-duel": "../run-duel/index"`。十行全换完删 `ph/`。
+- 十个都是真组件了。测试里要替身用 `test/stand-in.js`，不进包。
 - `parts.js`：`core/haptic.js` 到了换掉那一行。
 - `engine/dress.js` 的 `side()`：`q-shell/side.js` 到了换成 `sideKit`。
 - `run-ground` 不在这里挂：`run-duel` 和 `run-pet-mode` 自己带着。

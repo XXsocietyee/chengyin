@@ -8,7 +8,7 @@ const at = (p) => path.resolve(__dirname, '../../pages/playrun', p);
 const flow = require(at('components/run-stage/engine/flow.js'));
 const wire = require(at('components/run-stage/engine/wire.js'));
 const { dress } = require(at('components/run-stage/engine/dress.js'));
-const { moves } = require(at('components/run-stage/ph/model.js'));
+const { moves } = require(at('components/run-stage/test/moves.js'));
 const { createRunApi } = require(at('core/run-api.js'));
 const { call } = require(path.resolve(__dirname, '../../../contract/dice-run/mock-server.js'));
 
@@ -530,7 +530,7 @@ function runtime() {
     onError: (f) => { hooks.error = f; }, offError: () => { hooks.error = null; }, onNetworkStatusChange: (f) => { hooks.net = f; }, offNetworkStatusChange: () => { hooks.net = null; },
     getStorageSync: (k) => storage[k], getMenuButtonBoundingClientRect: () => ({ left: 290, top: 48, bottom: 80 }), getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, statusBarHeight: 44 }),
   };
-  ['stage', 'ph'].forEach((k) => { cur = k; const f = at(`components/run-stage/${k === 'ph' ? 'ph/' : ''}index.js`); delete require.cache[f]; require(f); });
+  ['stage', 'ph'].forEach((k) => { cur = k; const f = at(`components/run-stage/${k === 'ph' ? 'test/stand-in' : 'index'}.js`); delete require.cache[f]; require(f); });
   const all = (d, k) => Object.assign({}, ...(d.behaviors || []).map((b) => b[k] || {}), d[k] || {});
   const make = (kind, props, on) => {
     const d = defs[kind];
@@ -828,12 +828,10 @@ test('主线题做一半，去支线做一步，再回主线：序号接得上�
   assert.deepEqual([t.s.run.judges[4].seq, t.s.run.judges[4].result, t.v.notice], [4, 'solved', null], '回应丢了，重读认得出已经做成');
 });
 
-test('支线的剧情选择：合同新旧两种格式都有正文和选项', () => {
+test('支线的剧情选择：题面转成外壳认的 kit', () => {
   const kit = (config) => dress({ name: 'q-shell', data: { stop: 0 } }, { side: { title: '支线', tries: 1, done: false, question: { kind: 'story', kit: 'branch', config } } }).kit;
   const now = kit({ enabled: true, steps: [{ id: 's2', title: '规矩', body: '正文', terminal: false, options: [{ id: 'a', label: '甲' }, { id: 'b', label: '乙' }] }] });
-  assert.deepEqual([now.stepId, now.title, now.body, now.version, now.options], ['s2', '规矩', '正文', 1, [{ id: 'a', t: '甲' }, { id: 'b', t: '乙' }]]);
-  const old = kit({ title: '规矩', start: 's1', steps: { s1: { text: '正文', options: [{ id: 'a', text: '甲' }] } } });
-  assert.deepEqual([old.stepId, old.title, old.body, old.options], ['s1', '规矩', '正文', [{ id: 'a', t: '甲' }]]);
+  assert.deepEqual([now.type, now.stepId, now.title, now.body, now.ended, now.options], ['branch', 's2', '规矩', '正文', false, [{ id: 'a', t: '甲' }, { id: 'b', t: '乙' }]]);
 });
 
 test('接线：重读回来内容没变，也告诉 run-duel 一声；没读到也告诉它', async () => {

@@ -3,7 +3,7 @@
 const flow = require('./engine/flow.js');
 const wire = require('./engine/wire.js');
 const { dress } = require('./engine/dress.js');
-const { moves, lines } = require('./ph/model.js');
+const { moves, lines } = require('./test/moves.js');
 const { createRunApi } = require('../../core/run-api.js');
 const { createHost } = require('./test/demo-host.js');
 
