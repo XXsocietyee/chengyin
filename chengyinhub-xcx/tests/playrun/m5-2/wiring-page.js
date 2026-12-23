@@ -5,12 +5,9 @@ let conf;
 window.Component = (c) => { conf = c; };
 window.wx = {
   canvasToTempFilePath(o) {
-    page.shot = { x: o.x, y: o.y, width: o.width, height: o.height };
-    const c = document.createElement('canvas');
-    c.width = o.width;
-    c.height = o.height;
-    c.getContext('2d').drawImage(o.canvas, -o.x, -o.y);
-    page.image = c.toDataURL();
+    if ('x' in o || 'width' in o) throw new Error('不许自己传裁切');
+    page.shot = { width: o.canvas.width, height: o.canvas.height };
+    page.image = o.canvas.toDataURL();
     o.success({ tempFilePath: 'wxfile://order.png' });
   },
 };

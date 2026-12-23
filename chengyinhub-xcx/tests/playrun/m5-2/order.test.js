@@ -217,16 +217,17 @@ t('和合同对得上：真判题器走一遍错再对', () => {
   r.run(4);
   assert(r.g.go > 0);
 });
-t('2～8 条、每条 40 字，320 / 390 / 430 宽都放得下', () => {
+t('2～8 条、每条 40 字，320 / 390 / 430 宽都放得下，字不小于 11 px', () => {
   const long = '她把录音机抱到窗台上，喇叭朝着河，等对岸的灯灭了又亮，才按下去，一直听到天快亮为止'.slice(0, 40);
   assert.strictEqual(long.length, 40);
   [[320, 528, 170], [390, 804, 179], [430, 892, 190]].forEach(([w, bottom, top]) => LOOKS.forEach((look) => {
     for (let n = 2; n <= 8; n += 1) {
       const L = layout(ids(n).map(() => long), area(w, bottom, top), look, 'x', px);
       assert(L.top >= top && L.top + L.H <= bottom, `${w} ${look} ${n} 出界`);
+      assert(L.fs >= 11, `${w} ${look} ${n} 条字只有 ${L.fs}`);
       L.L.forEach((rows) => {
         assert(rows.length * L.lh <= L.h, `${w} ${look} ${n} 条太高：${rows.length} 行 ${L.lh} > ${L.h}`);
-        rows.forEach((s) => assert(px(L.font, s) <= L.W - L.cw - L.mr - L.tx - 14 + L.fs, `${s} 太宽`));
+        rows.forEach((s) => assert(px(L.font, s) <= L.tw + L.fs, `${s} 太宽`));
         assert.strictEqual(rows.join(''), long);
       });
     }

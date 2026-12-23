@@ -1,7 +1,7 @@
 // 一条一条的材料：撕口、底子、字、显字。算法照搬原型 kinds/order/kind.js，改动：
 //   字形外框自己扫像素（微信 measureText 只有 width）；阴影自己糊（不靠画布外的 shadow）；
 //   大字答对以后才有，所以分两段：先只有痕迹，字来了再从痕迹里浮出来（kw 0～1）。
-const { clamp: cl, smooth: sm, mix, hex: hx, mixHex: mx, lum, fb, wn } = require('./kit.js').u;
+const { clamp: cl, smooth: sm, mix, hex: hx, mixHex: mx, lum, fb, wn } = require('../q-kit/u.js');
 const { MAT, D, P, FR } = require('./layout.js');
 
 const rgba = (h, a) => `rgba(${hx(h).join(',')},${a})`;
