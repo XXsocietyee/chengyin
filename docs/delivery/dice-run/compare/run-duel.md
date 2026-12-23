@@ -9,9 +9,10 @@
 | 不铺底，故事的背景透出来 | `stage.js:2` | `index.wxss` `.dz` | 齐。城市五种配色并排看过 |
 | 故事的字怎么藏 | `stage.js:102` `tip、108` `enter` | 不在这里 | 归故事页：那一页倒下去、字淡到 0，再放开 `hold`。这里不藏，写在 `HOOK.md` |
 | 地上那摊光跟着骰子、宠物 | `stage.js:82、83` | `engine/lamp.js` → `run-ground.glow` | 齐 |
-| 骰子和地一样亮时脚下变色 | `stage.js:59` `under、61` `look1` | `engine/lamp.js` | 齐。取一次亮度，按同一个亮度比挪 |
+| 骰子和地一样亮时脚下变色 | `stage.js:59` `under、61` `look1` | `engine/lamp.js` | 齐。取样的九个点也一样，城市白色原来没光，修了 |
 | 骰子磕地荡一圈 | `stage.js:82` | `engine/lamp.js` `hit` → `ripple` | 齐 |
-| 末世进场水面荡两圈 | `stage.js:109` | `engine/stage.js` `open` | 齐 |
+| 末世进场水面荡两圈 | `stage.js:109` | 不画 | 原型画在写死的坐标上，镜头早走远了，网页上看不见；轻震照发 |
+| 跺脚、越过门槛扬起的尘 | `play3d.js:46、136` | `engine/puff.js` | 齐：颜色取地面亮处，大小、快慢、多久散掉同一组数 |
 | 开局两行大字，逐字升起 | `dice.js:57`、`run.css:38` | `run-open` 的 `ro__lead` | 这里原来也画了一份，删了，只留 `run-open` 的 |
 | 宠物的气泡，跟着头走 | `dice.js:48`、`pet.css:36` | `engine/bubble.js`、`engine/ui.js` | 齐：位置差 1 像素以内，折行时宽 270，末行不剩单个字。有意不同：最多四行，放不下就缩字，让开胶囊；五个宠物贴各自的头顶 |
 | 自带短句 | `dice.js:29` `SAY` | `engine/beat.js` | 齐 |

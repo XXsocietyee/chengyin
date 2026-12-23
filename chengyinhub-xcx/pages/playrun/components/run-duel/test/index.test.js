@@ -27,7 +27,7 @@ test('拎着时页面隐藏：放回手里，不发请求；hold 放开才轮到
   c.set({ pal: 'yellow' }); await wait(60); assert.equal(c._s.flow.st, 'wait'); assert.equal(c._s.scene.pal, 'yellow'); assert.equal(c.data.flat, false); assert.equal(c.cvs.size, 1); def.lifetimes.detached.call(c); await wait(20); assert.deepEqual(left(c), [0]);
 });
 test('物件图：给了用给的，没给、没加载出来用爪印', async () => {
-  const c = mount({ name: 'mid-win', more: { data: { kind: 'mid', icons: { deed: { 1: 'https://x/cup.png' } } } } }); await wait(60); const row = c.data.row, i = row.findIndex(b => b.k === 'deed'); assert.equal(row[i].src, 'https://x/cup.png'); assert.equal(row[i + 1].src, c.data.art.paw); c.onLostPic({ currentTarget: { dataset: { i } } }); await wait(40); assert.equal(c.data.row[i].src, c.data.art.paw); def.lifetimes.detached.call(c);
+  const c = mount({ name: 'mid-win', more: { data: { kind: 'mid', icons: { deed: { 1: 'cup.png' } } } } }); await wait(60); const row = c.data.row, i = row.findIndex(b => b.k === 'deed'); assert.equal(row[i].src, 'cup.png'); assert.equal(row[i + 1].src, c.data.art.paw); c.onLostPic({ currentTarget: { dataset: { i } } }); await wait(40); assert.equal(c.data.row[i].src, c.data.art.paw); def.lifetimes.detached.call(c);
 });
 test('连演 30 次：画布、程序、贴图、定时器都不涨', async () => {
   const c = mount({ name: 'mid-win', more: { reduced: true } }); for (let i = 0; i < 30; i++) { await wait(12); if (i % 3 === 0 && c._s) c._s.flow.cast(); await wait(4); c._free(); c.set({ show: true }); } def.lifetimes.detached.call(c); await wait(30); assert.ok(left(c).every(n => n === 0)); assert.equal(c._timers.length, 0);
