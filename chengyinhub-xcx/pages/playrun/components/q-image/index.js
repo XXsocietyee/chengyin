@@ -69,7 +69,7 @@ Component({
       if (gl && !st.gl) { flat(); return; }
       try {
         this.r = open({
-          st, clock: this.clk, look, pal, reduced, options: q.options, W: a.w, H, up, top, y1: low(a) - top, room: a.h - 228, flat,
+          st, clock: this.clk, look, pal, reduced, options: q.options, W: a.w, H, up, top, y1: low(a) - top, peak: a.peak ? a.peak - top : null, room: a.h - 228, flat,
           say: () => this.room(),
           answer: (i) => { this.say('在等结果'); this.triggerEvent('answer', { answer: { index: i } }); },
           settle: (d) => this.settled(d),

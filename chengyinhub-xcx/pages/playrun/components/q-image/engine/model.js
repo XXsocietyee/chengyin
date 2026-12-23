@@ -279,7 +279,7 @@ function createModel(o) {
     } else if (g.ph === 'wait') { g.ph = 'off'; slipTo = GAP; }
     o.kick();
   }
-  const shape = () => S.closeUp(g.R[g.pick], ring.Q, W, o.y0, Math.min(460, Math.max(120, (o.room || H - o.y0 - 90) - (o.say ? o.say() : 0))));
+  const shape = () => S.closeUp(g.R[g.pick], ring.Q, W, o.peak == null ? o.y0 : Math.max(o.peak, -(o.up || 0)), Math.min(460, Math.max(120, (o.room || H - o.y0 - 90) - (o.say ? o.say() : 0))));
   // 重进、换配色：直接是那个样子，不重演。right 是第几张，wrong 是圈错过的那几张
   function restore(x) {
     if (g.ph === 'load') { tail = x; return; }
@@ -309,7 +309,7 @@ function createModel(o) {
     g.inn = 1; g.win = 3; g.oth = 0; g.cam = [end.x, end.y, end.z]; g.ph = 'end';
     const M = 12;
     const x = Math.max(0, end.at.x - M);
-    const y = Math.max(0, end.at.y - M);
+    const y = Math.max(-(o.up || 0), end.at.y - M);
     g.edge = [x, y, Math.min(W, end.at.x + end.at.w + M) - x, Math.min(H, end.at.y + end.at.h + M) - y];
     o.settle({ ok: true, at: { x: g.edge[0], y: g.edge[1], w: g.edge[2], h: g.edge[3] } });
   }

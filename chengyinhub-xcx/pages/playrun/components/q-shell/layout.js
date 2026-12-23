@@ -35,7 +35,10 @@ const SLIM = { choice: 58, spell: 54, match: 54, sorting: 58 };
 const OWN = { order: 38, image: 8, sorting: 10 };        // 组件自己又往下加的那一段
 const below = (f, kind) => (f.w < 390 && SLIM[kind]) || BELOW[kind] || 8 + MSG;
 /** 给题组件的那块地方。qh = 题面真正占的高 */
-function area(f, qh, kind) { return { w: f.w, h: f.h, top: Math.ceil(f.qTop + Math.min(qh, f.qMax) + below(f, kind)), bottom: f.bottom, dpr: f.dpr }; }
+function area(f, qh, kind) {
+  // peak：选图答对后推近的那张最高到哪，和回复里的成品图同高，收场不再动一下。连线的底边照原型，离屏底 32
+  return { w: f.w, h: f.h, top: Math.ceil(f.qTop + Math.min(qh, f.qMax) + below(f, kind)), bottom: kind === 'match' ? f.h - Math.max(f.safe - 2, 16) : f.bottom, peak: f.readTop, dpr: f.dpr };
+}
 /** 整块都归题组件，只让开返回和提示那一行；高的屏再空一点，标题和原型同高（112） */
 const whole = (f) => ({ w: f.w, h: f.h, top: Math.round(f.headTop + 44 + clamp((f.h - 568) / 276, 0, 1) * 13), bottom: f.bottom, dpr: f.dpr });
 const msgTop = (f, qh) => Math.round(f.qTop + Math.min(qh, f.qMax) + 10);
@@ -44,12 +47,14 @@ const LINE = 21;
 const rowsOf = (text, w, fs) => String(text || '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(Array.from(l).reduce((s, x) => s + (x < '\u2000' ? 0.56 : 1), 0) * fs / w - 0.01)), 0);
 /** 反馈和提示那几行。两行起铺一层底。三行起题往下让 push 这么多（手一碰就收起、题回原位），不许横着切掉半行；
  * 分类的箱名在最上面一条，底板改成往上盖题面。rows 量过就用量的 */
-function note(text, f, qh, kind, real) {
+function note(text, f, qh, kind, real, n) {
   const rows = real || rowsOf(text, f.w - f.side * 2, 14.5), y0 = f.qTop + Math.min(qh, f.qMax), see = y0 + below(f, kind) + (OWN[kind] || 0);
-  if (rows < 2) return { rows, plate: false, long: false, top: Math.round(y0 + 10), pad: 0, h: LINE, push: 0 };
+  // 连线：话的下沿再空 20，原型就是这样把整张往下让的；n 是右边几条
+  let gap = 0; if (kind === 'match' && n && f.w >= 390 && rows < 3) { const a = area(f, qh, kind), all = a.bottom - see; gap = Math.max(0, Math.round(y0 + 30 + rows * 21.75 - see - Math.max(0, (all - n * Math.floor(Math.min(126, all / n))) * 0.36))); }
+  if (rows < 2) return { rows, plate: false, long: false, top: Math.round(y0 + 10), pad: 0, h: LINE, push: gap };
   const long = rows > 2, pad = long ? 10 : 2, h = Math.min(rows, Math.floor((f.h * 0.4 - pad * 2) / LINE)) * LINE + pad * 2;
   let top = y0 + (long ? 4 : 8); if (long && kind === 'sorting') top = Math.min(top, Math.max(f.headTop + 46, see - 6 - h));
-  return { rows, plate: true, long, top: Math.round(top), pad, h, push: long ? Math.max(0, Math.ceil(top + h + 6 - see)) : 0 };
+  return { rows, plate: true, long, top: Math.round(top), pad, h, push: long ? Math.max(0, Math.ceil(top + h + 6 - see)) : gap };
 }
 /** 回复比那块地方长：高度收到整行。ps = 每一段 {top, height}，从第一段的顶算起。放得下回 null */
 function whole28(ps, max) {

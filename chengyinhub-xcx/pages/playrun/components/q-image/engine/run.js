@@ -9,7 +9,7 @@ const ROOM = 26;      // 图的四周要多出这么多，放圈的边和光
 const LATE = 8;       // 一张图最多等几秒，等不到先写字；后来到了再换上去
 
 /**
- * o = { st, clock, look, pal, reduced, options, W, H, up, top, room, y1, seed, say(),
+ * o = { st, clock, look, pal, reduced, options, W, H, up, top, room, y1, peak 推近后图的上沿, seed, say(),
  *       answer(i) settle({ok, at, image 路径的承诺}) feel(name) busy(on) step(n) loaded({R, plain}) }
  * y 从摆图那块的上沿往上 ROOM 算起；画布比它还高出 up，给镜片。top 是 y=0 在屏幕上的高，材质的纹路按屏幕铺。
  * st 是 stage() 的结果，clock 是 q-kit 的 Clock。贴图传不上去会叫 o.flat()，外面换一块二维画布再开。
@@ -22,7 +22,7 @@ function open(o) {
   let dead = false;
   const kick = () => { if (!dead) clock.kick(loop); };
   const m = createModel({
-    n, look: o.look, W: o.W, H: o.H, y0: ROOM + 8, y1: o.y1 || o.H - 22, up: o.up, room: o.room, reduced: o.reduced, seed: o.seed, say: o.say, kick,
+    n, look: o.look, W: o.W, H: o.H, y0: ROOM + 8, y1: o.y1 || o.H - 22, up: o.up, peak: o.peak, room: o.room, reduced: o.reduced, seed: o.seed, say: o.say, kick,
     answer: o.answer, feel: o.feel, busy: o.busy, step: o.step,
     settle(d) {
       if (!d.ok || !d.at) { o.settle(d); return; }
