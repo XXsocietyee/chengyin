@@ -10,11 +10,13 @@ const cover = require('./dice-cover.js')
 const storyContinuous = require('./story-continuous.js')
 const storyResume = require('./story-resume.js')
 const cyModal = require('../../../utils/modal.js')
+const diceBar = require('./dice-bar.js'), dicePet = require('./dice-pet.js'), leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
 const WAIT = 4000   // 这么久还没读到，先让玩家读正文
 const OFF = { on: false }
 const PALS = ['red', 'yellow', 'blue', 'white']
+const after = (name, then) => function (e) { flow[name].call(this, e); if (this._dicePet) this._dicePet[then]() }
 let live = null     // 正开着的那一页，给 req 用
 
 const lookOf = (cls) => (/\blook--(stardust|paper|survival|cyber)\b/.exec(cls || '') || [0, 'stardust'])[1]
@@ -47,6 +49,9 @@ function methods(req, tools) {
       this._diceKit = kit
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
+      const put = (p) => { if (this.data.dice.on && !this._playDisposed) this._diceSet(p) }
+      this._diceTop = diceBar.create(this, put)
+      this._dicePet = dicePet.create(this, put, Promise.resolve(kit.petKit))
       if (this._diceEarly) this._dice.late(true)
     } catch (e) { this._diceFail(true); return }
     this._plainStop()
@@ -58,7 +63,7 @@ function methods(req, tools) {
     if (this._playDisposed || !this.data.dice.on || (this._dice && !broken)) return
     clearTimeout(this._diceTryT)
     if (this._diceStage) { try { this._diceStage.stop() } catch (e) { /* 本来就坏了 */ } }
-    this._diceStage = this._dice = null; this._diceTrying = false
+    this._diceStage = this._dice = null; this._diceTrying = false; this._dicePetOff()
     this._diceSet({ ready: false, fall: '', mid: null, side: null, end: null, echo: null })
     if (this.data.allDone && !this._plain) { this._diceWalked(); return }
     this._diceRead()
@@ -225,8 +230,15 @@ function methods(req, tools) {
     if (this._diceTryT) clearTimeout(this._diceTryT)
     this._diceTryT = null; this._diceTrying = false; this._plainStop()
     if (this._diceStage) this._diceStage.stop()
+    this._dicePetOff()
     this._diceStage = this._dice = this._diceP = null; this._diceWant = this._diceEarly = false
     if (live === this) live = null
+  },
+  /** 宠物和顶栏收走，屏上留着的也清掉 */
+  _dicePetOff() {
+    if (!this._dicePet) return
+    this._dicePet.free(); this._diceTop.free(); this._dicePet = this._diceTop = null
+    if (this.data.dice.on && !this._playDisposed) this._diceSet({ who: '', name: '', face: '', hud: '', bar: '', backFx: '', shade: '', ghost: '', fade: '', soft: '', at: 0, got: null })
   },
   // 倒下、立起：WebView 由 page-fall.wxs 画，Skyline 走共享变量
   _diceFallSky() {
@@ -244,9 +256,15 @@ function methods(req, tools) {
     g.p.value = timing(down ? 1 : 0, { duration: down ? PF.DOWN : PF.UP, easing: Easing.linear })
   },
   onPageFall() {},
-  onDiceRun(e) { if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } },
-  onDiceView(e) { if (this._dice) { this._dice.view(e.detail); this._quizAgain() } },
-  onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload) },
+  onDiceRun(e) { if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run) },
+  onDiceView(e) { if (this._dice) { this._dice.view(e.detail); this._quizAgain() } if (this._dicePet) { this._diceTop.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } },
+  onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },
+  /** 手指（touchstart / touchend）和顶栏上的几颗：open 进宠物模式、close 回故事、bag 背包 */
+  onDicePet(e) { if (this._dicePet) this._dicePet[e.currentTarget.dataset.do || e.type](e) },
+  // 滚了、走了：原来的照做，再告诉它
+  _flowScroll: after('_flowScroll', 'scroll'), _onFlowLocation: after('_onFlowLocation', 'locate'), onWalkVoice: after('onWalkVoice', 'pill'),
+  /** 返回：宠物模式开着就先回故事，再按一次才问要不要离开 */
+  openLeaveConfirm() { if (this._dicePet && this._dicePet.back()) return; return leave.apply(this, arguments) },
   onDiceAct(e) { if (this._dice) this._dice.act(e.detail.type, e.detail.payload) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
 }
