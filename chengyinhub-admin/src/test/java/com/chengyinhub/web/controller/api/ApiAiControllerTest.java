@@ -151,6 +151,53 @@ class ApiAiControllerTest {
         verify(aiCreatorService).themeDraftQuota(PLAYER_MEMBER_ID);
     }
 
+    // ---- feature.flag.creatorAi 关:草稿准备/执行沿用 errorCode 形态拒绝,回读/额度照常 ----
+
+    private com.chengyinhub.business.service.impl.CreatorAiSwitch switchedOff() {
+        com.chengyinhub.business.service.impl.CreatorAiSwitch off =
+                new com.chengyinhub.business.service.impl.CreatorAiSwitch();
+        com.chengyinhub.system.service.ISysConfigService config =
+                mock(com.chengyinhub.system.service.ISysConfigService.class);
+        when(config.selectConfigByKey("feature.flag.creatorAi")).thenReturn("false");
+        ReflectionTestUtils.setField(off, "configService", config);
+        return off;
+    }
+
+    @Test
+    void themeDraftPrepareAndExecuteRefuseWhenCreatorAiOff() {
+        TestableApiAiController c = clubController();
+        ReflectionTestUtils.setField(c, "creatorAi", switchedOff());
+        AjaxResult prepared = c.themeDraftPrepare(
+                new AiThemeDraftPrepareReq("7c9e6679-7425-40de-944b-e07fc1f90ae7", "club", 1, null));
+        AjaxResult executed = c.themeDraftExecute(
+                new com.chengyinhub.business.domain.dto.ai.AiThemeDraftExecuteReq("td2_0123456789abcdef0123456789abcdef"));
+        for (AjaxResult r : new AjaxResult[] { prepared, executed }) {
+            assertEquals(503, r.get(AjaxResult.CODE_TAG));
+            assertEquals("AI 辅助暂未开放", r.get(AjaxResult.MSG_TAG));
+            assertEquals("AI_DRAFT_DISABLED", r.get("errorCode"));
+        }
+        org.mockito.Mockito.verifyNoInteractions(themeDraftRequests);
+    }
+
+    @Test
+    void themeDraftReadsAndQuotaStillAnswerWhenCreatorAiOff() {
+        TestableApiAiController c = clubController();
+        ReflectionTestUtils.setField(c, "creatorAi", switchedOff());
+        when(themeDraftRequests.readRecovery(CLUB_MEMBER_ID, null)).thenReturn(new java.util.ArrayList<>());
+        when(aiCreatorService.themeDraftQuota(CLUB_MEMBER_ID)).thenReturn(new AiThemeDraftQuotaResp());
+        assertEquals(200, c.themeDraftRecovery(null).get(AjaxResult.CODE_TAG));
+        assertEquals(200, c.themeDraftQuota().get(AjaxResult.CODE_TAG));
+    }
+
+    @Test
+    void coveredRouteShowsServiceSentenceWhenCreatorAiOff() {
+        when(aiCreatorService.clubDesign(any(), eq(CLUB_MEMBER_ID)))
+                .thenThrow(new AiServiceException("AI 辅助暂未开放"));
+        AjaxResult result = clubController().clubDesign(new AiClubDesignReq());
+        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertEquals("AI 辅助暂未开放", result.get(AjaxResult.MSG_TAG));
+    }
+
     // ---- nodeGenerate ----
 
     @Test
