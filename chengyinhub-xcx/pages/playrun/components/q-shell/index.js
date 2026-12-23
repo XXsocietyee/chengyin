@@ -78,9 +78,9 @@ Component({
       put('on', v.open); put('phase', v.phase); put('receipt', v.receipt); put('q', v.data);
       put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); put('entering', v.ph === 'enter');
       const note = v.msg ? L.note(v.msg, f) : null, r = v.reply;
-      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: v.msg, bad: v.bad, own: v.bad && v.kind === 'choice', wait: v.wait, off: v.off, long: !!note && note.long, noteMax: note ? note.max : 0, step: v.step, ready: v.ready });
+      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: v.msg, bad: v.bad, own: v.bad && v.kind === 'choice', wait: v.wait, off: v.off, long: !!note && note.long, noteMax: note ? note.max : 0, step: v.step, ready: v.ready, time: v.secs == null ? '' : `限时 ${v.secs}s`, redo: v.redo, redoOff: v.redoOff, btn: v.btn, end: v.over ? r : '' });
       put('bare', v.kind === 'choice-dot' || v.kind === 'story');   // 圆形句号、剧情选择自己画题面、反馈和等待的样子
-      put('pets', v.open && v.ph !== 'enter');
+      put('pets', v.open && v.ph !== 'enter' && !this._entry);       // 同屏最多两块画布：进场那块收掉，宠物再出来
       if (v.data) put('stem', L.stem(v.data.q, v.data.body, f));
       const paras = String(r || '').split('\n').filter(Boolean).map((t, i) => ({ t, d: (0.45 + i * 0.28).toFixed(2) })); put('reply', paras);
       if (v.ph === 'closed' || v.ph === 'done') { put('img', null); put('view', {}); if (was !== v.ph && v.ph === 'done') this._doneKey = this._key; this._drop(); this._toneBack(); }
@@ -131,7 +131,7 @@ Component({
         const ctx = c && c.canvas.getContext('2d'); if (!ctx) { done(); return; }
         const f = this._f, k = sizeCanvas(c.canvas, f.w, f.h, f.dpr), clk = this._clk.frames(c.canvas), t0 = clk.now();
         const draw = opening({ kind: v.kind, look: p.look, C: palette(p.look, p.pal), from, w: f.w, h: f.h, y0: f.qTop + this._qh, dpr: k, ctx, avoid: v.data.pool ? v.data.pool.join('') : '' }); let open = false;
-        const end = () => { clk.free(); freeCanvas(c.canvas); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }); };
+        const end = () => { clk.free(); freeCanvas(c.canvas); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }, () => { if (this._ready) this._flush(); }); };
         this._entry = end; this.setData({ entry: true });
         const step = () => { ctx.setTransform(k, 0, 0, k, 0, 0); const r = draw((clk.now() - t0) / 1000); if (r >= 1 && !open) { open = true; done(); } if (r >= 2) end(); else clk.raf(step); };
         step();                                                      // 第一帧马上画，不闪空
@@ -209,6 +209,7 @@ Component({
       const send = () => { if (this._m.view().ph === 'off') { this._m.retry(this._clk.now()); this._flush(); } };
       if (f) ok = f(q, v.again); if (ok) this._later('again', 600, send); else send();
     },
+    onAgain() { this._m.again(this._clk.now()); this._flush(); },
     onNext() { this._m.next(this._clk.now()); this._flush(); },
     onClose() { this.fireAct('close'); },
     onPetAct(e) { if ((e.detail || {}).type === 'pet.hint') this.onHint(); },
