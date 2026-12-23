@@ -13,13 +13,14 @@ function spread(n) {
   return out
 }
 
-/** 宠物站哪、多大。box 是 run-pet 的 box()（{x 中线, top, bottom, w, h}），也认 run-duel 的 {x, t, b, w, h}；没有就按原型的位置 */
+/** 宠物站哪、多大。box 是 run-pet 的 box()（{x 中线, top, bottom, w, h}），也认 run-duel 的 {x, t, b, w, h}；没有就按原型的位置。
+    box 是身子那一块（格子 160 宽时高 108），原型的碰撞圆在格子里：离脚 61、半径 54 */
 function petAt(box, k, w, h) {
   if (!box || !(box.w > 0)) return { x: w - 78, y: h - 92, r: 54, given: false }
   const t = box.top == null ? box.t : box.top, tall = box.h || box.w
-  return { x: box.x / k, y: (t + tall * 0.55) / k, r: clamp(box.w * 0.4 / k, 30, 80), top: t / k, tall: tall / k, given: true }
+  return { x: box.x / k, y: (t + tall * 0.432) / k, r: clamp(tall * 0.5 / k, 30, 80), top: t / k, tall: tall / k, given: true }
 }
-/** 气泡放哪（设计像素的边界，另带 css 像素的 right、bottom、max）。照原型：右边比宠物中线多 46，底边高出头顶 35，一行最宽 300 */
+/** 气泡放哪（设计像素的边界，另带 css 像素的 right、bottom、max）。照原型：右边比宠物中线多 46，底边高出头顶 37，一行最宽 300 */
 function talkAt(lay, text) {
   const { k, w, h, pet: p } = lay, right = Math.min(w - 12 / k, p.given ? p.x + 46 : w - 32), low = clamp((780 - h) / 3, 0, 20), foot = (p.given ? p.top - 35 : h - 176) + low   // 矮屏：气泡贴近头顶一点，给空心让地方
   const max = Math.min(300, (right - 12 / k) * k), ls = text.split('\n').map((t) => [...t].length * 16), wide = Math.min(max, Math.max(...ls) + 36), rows = ls.reduce((a, n) => a + Math.ceil(n / (max - 36)), 0)

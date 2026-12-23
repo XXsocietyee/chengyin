@@ -67,6 +67,9 @@ public final class DiceRunRules {
         KITS.put("story", Arrays.asList("branch"));
     }
 
+    private static final String KINDS = "题型只能选：选择、选图、选字、排序、连线、分类、剧情选择";
+    private static final String MISMATCH = "题型和题目内容对不上，请重新选一次题型";
+
     public final int startNeed;
     public final int midNeed;
     public final int endNeed;
@@ -196,8 +199,20 @@ public final class DiceRunRules {
     /**
      * 作者写的那一份 → 稳定的一份:去空白、去不认识的字段、补上数字的默认值,再规范化一次不变。
      * 没写回 null,主题里就没有这个字段。写过又关掉的内容照留,enabled 是 false:运行、冻结、下发都当没有。写错了抛 {@link IllegalArgumentException},话是给发布者看的。
+     * 只是没填完的不算写错:原样留着,草稿存得上,发布时由 {@link #unfinished} 一项一项指出来。
      */
     public static ObjectNode normalize(JsonNode raw) {
+        return normalize(raw, new ArrayList<String>());
+    }
+
+    /** 还差哪几项没填完。没有掷骰、关着、都填好了是空的。 */
+    static List<String> unfinished(String journeyRulesJson) {
+        List<String> todo = new ArrayList<String>();
+        if (published(journeyRulesJson) != null) normalize(tree(journeyRulesJson).get(KEY), todo);
+        return todo;
+    }
+
+    private static ObjectNode normalize(JsonNode raw, List<String> todo) {
         if (raw == null || raw.isNull() || raw.isMissingNode()) return null;
         if (!raw.isObject()) throw bad("掷骰", "内容不对，请重新填一次");
         JsonNode enabled = raw.get("enabled");
@@ -214,7 +229,7 @@ public final class DiceRunRules {
         number(raw, out, "afterLine", "骰子放在第几段之后", 1, MAX_STOP, 1);
         String chapter = id(raw, "afterChapter", "骰子放在哪一章");
         String key = id(raw, "afterKey", "骰子放在哪一段");
-        if (!chapter.isEmpty() && key.isEmpty()) throw bad("骰子放在哪一段", "选了章，还要选这一章里的一段");
+        if (!chapter.isEmpty() && key.isEmpty()) todo.add(problem("骰子放在哪一段", "选了章，还要选这一章里的一段"));
         if (!chapter.isEmpty()) out.put("afterChapter", chapter);
         if (!key.isEmpty()) out.put("afterKey", key);
         para(raw.get("afterPara"), key, out);
@@ -224,10 +239,10 @@ public final class DiceRunRules {
         text(raw, out, "sayEnd", "结尾掷之前说的话", MAX_TEXT);
         text(raw, out, "clue", "线索", MAX_TEXT);
         text(raw, out, "miss", "路上没掷过接的那句", MAX_TEXT);
-        side(raw.get("side"), out);
+        side(raw.get("side"), out, todo);
         lines(raw, out, "win", "圆满的收尾");
         lines(raw, out, "lose", "遗憾的收尾");
-        regrets(raw.get("bad"), out);
+        regrets(raw.get("bad"), out, todo);
         JsonNode heal = raw.get("heal");
         if (heal != null && !heal.isNull() && !heal.isObject()) throw bad("归零以后", "内容不对，请重新填一次");
         ObjectNode healOut = out.putObject("heal");
@@ -240,7 +255,7 @@ public final class DiceRunRules {
         stops(raw, out, "safeStops", "答错不扣生命的站", false);
         stops(raw, out, "quietStops", "宠物安静的站", false);
         stops(raw, out, "noBallStops", "路上不弹撞球的站", false);
-        petStops(raw, out);
+        petStops(raw, out, todo);
         if (out.toString().getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {
             throw bad("掷骰", "写的字太多了，支线的题或收尾删短一些");
         }
@@ -248,13 +263,14 @@ public final class DiceRunRules {
     }
 
     /**
-     * 发布前才查得了的:站号、终点站、绕回、骰子放的那一段、结局代码。没有掷骰或都对是空的。
+     * 发布前才查的:没填完的项,还有站号、终点站、绕回、骰子放的那一段、结局代码。没有掷骰或都对是空的。
      * nodes 要是在架的站,已按 {@link RoutePlayOrder} 排好,站号就是在里面的位置,从 1 数。
      */
     static List<String> publishProblems(CmsTopic topic, List<CmsTopicNode> nodes, List<CmsTopicChapter> chapters) {
         List<String> out = new ArrayList<String>();
         DiceRunRules c = published(topic.getJourneyRulesJson());
         if (c == null) return out;
+        out.addAll(unfinished(topic.getJourneyRulesJson()));
         JsonNode graph = "BRANCH_GRAPH".equalsIgnoreCase(topic.getRouteMode())
                 ? tree(topic.getRouteGraphJson()) : JSON.createObjectNode();
         Set<Long> ends = new HashSet<Long>();
@@ -288,7 +304,7 @@ public final class DiceRunRules {
             endingCodes(tree(topic.getJourneyStoryJson()), endings);
             for (JsonNode scene : tree(topic.getThemeRuntimeConfigJson()).path("scenes")) endingCodes(scene.path("journeyStory"), endings);
             for (String ending : c.bad.keySet()) {
-                if (!endings.contains(ending)) out.add("有一份遗憾版对应的结局已经没有了（" + ending + "），请删掉或重新选结局");
+                if (!ending.isEmpty() && !endings.contains(ending)) out.add("有一份遗憾版对应的结局已经没有了（" + ending + "），请删掉或重新选结局");
             }
         }
         return out;
@@ -388,67 +404,86 @@ public final class DiceRunRules {
         return value.isEmpty() ? null : value;
     }
 
-    private static void side(JsonNode raw, ObjectNode out) {
+    private static void side(JsonNode raw, ObjectNode out, List<String> todo) {
         if (raw == null || raw.isNull()) return;
         if (!raw.isObject()) throw bad("支线", "内容不对，请重新填一次");
         ObjectNode side = JSON.createObjectNode();
         text(raw, side, "title", "支线的名字", MAX_TITLE);
         lines(raw, side, "lines", "支线的故事");
         text(raw, side, "gift", "做完支线多的那段", MAX_TEXT);
-        ObjectNode question = question(raw.get("question"));
+        ObjectNode question = question(raw.get("question"), todo);
         if (question != null) side.set("question", question);
         if (side.isEmpty()) return;
-        if (!side.has("title")) throw bad("支线的名字", "还没填");
-        if (!side.has("lines")) throw bad("支线的故事", "至少写一段");
+        if (!side.has("title")) todo.add(problem("支线的名字", "还没填"));
+        if (!side.has("lines")) todo.add(problem("支线的故事", "至少写一段"));
         out.set("side", side);
     }
 
-    private static ObjectNode question(JsonNode raw) {
+    private static ObjectNode question(JsonNode raw, List<String> todo) {
         if (raw == null || raw.isNull()) return null;
         String field = "支线的题";
         if (!raw.isObject()) throw bad(field, "内容不对，请重新填一次");
         String kind = raw.path("kind").asText("");
-        List<String> kits = KITS.get(kind);
-        if (kits == null) throw bad(field, "题型只能选：选择、选图、选字、排序、连线、分类、剧情选择");
         String kit = raw.path("kit").asText("");
-        if (!kits.contains(kit)) throw bad(field, "题型和题目内容对不上，请重新选一次题型");
-        if (!raw.path("config").isObject()) throw bad(field, "题目还没填");
+        List<String> kits = KITS.get(kind);
+        if (kits == null && !kind.isEmpty()) throw bad(field, KINDS);
+        if (kits != null && !kit.isEmpty() && !kits.contains(kit)) throw bad(field, MISMATCH);
+        JsonNode config = raw.path("config");
+        if (!config.isObject() && !config.isNull() && !config.isMissingNode()) throw bad(field, "内容不对，请重新填一次");
+        ObjectNode out = JSON.createObjectNode();
+        if (!kind.isEmpty()) out.put("kind", kind);
+        if (!kit.isEmpty()) out.put("kit", kit);
+        if (kits == null) todo.add(problem(field, KINDS));
+        else if (kit.isEmpty()) todo.add(problem(field, MISMATCH));
+        else if (!config.isObject()) todo.add(problem(field, "题目还没填"));
+        if (config.isObject()) out.set("config", kits == null || kit.isEmpty() ? config.deepCopy() : config(kind, kit, config, todo));
+        text(raw, out, "q", "支线的题目", 60);
+        text(raw, out, "ok", "支线答对以后说的", 300);
+        text(raw, out, "no", "支线答错以后说的", 60);
+        hints(raw.get("hints"), out);
+        return out;
+    }
+
+    /** 题目的内容。现有那套检查过了就存它规范化的那份;没过是还没填完,作者写的原样留着,把它的话记下来。 */
+    private static ObjectNode config(String kind, String kit, JsonNode raw, List<String> todo) {
+        String field = "支线的题";
+        ObjectNode safe = raw.deepCopy();
+        safe.put("enabled", true);
+        if ("order".equals(kind)) {
+            try {
+                word(safe);
+            } catch (IllegalArgumentException invalid) {
+                throw bad(field, invalid.getMessage());
+            }
+        }
         ObjectNode block = JSON.createObjectNode();
         block.put("schemaVersion", AdvancedGameConfigValidator.SCHEMA_VERSION);
-        ObjectNode config = raw.get("config").deepCopy();
-        config.put("enabled", true);
-        block.set(kit, config);
-        final JsonNode checked;
+        block.set(kit, safe);
         try {
-            checked = JSON.readTree(new AdvancedGameConfigValidator().validateAndNormalize(block.toString())).get(kit);
+            safe = (ObjectNode) JSON.readTree(new AdvancedGameConfigValidator().validateAndNormalize(block.toString())).get(kit);
         } catch (IllegalArgumentException invalid) {
-            throw bad(field, invalid.getMessage());
+            todo.add(problem(field, invalid.getMessage()));
+            return safe;
         } catch (JsonProcessingException impossible) {
             throw new IllegalStateException(impossible);
         }
-        ObjectNode safe = (ObjectNode) checked;
         String mode = safe.path("mode").asText("");
-        if (("choice".equals(kind) || "image".equals(kind)) && !"PICK".equals(mode)) throw bad(field, "选择题要填选项");
-        if ("spell".equals(kind) && "qa".equals(kit) && !"TYPE".equals(mode)) throw bad(field, "选字题要填答案");
+        if (("choice".equals(kind) || "image".equals(kind)) && !"PICK".equals(mode)) todo.add(problem(field, "选择题要填选项"));
+        if ("spell".equals(kind) && "qa".equals(kit) && !"TYPE".equals(mode)) todo.add(problem(field, "选字题要填答案"));
         for (JsonNode option : safe.path("options")) {
             boolean image = !option.path(QaOptionMediaSupport.FIELD_IMAGE).asText("").trim().isEmpty();
-            if ("image".equals(kind) && !image) throw bad(field, "选图题的每个选项都要有图");
-            if ("choice".equals(kind) && image) throw bad(field, "选择题的选项不带图，要带图请改成选图");
+            String wrong = "image".equals(kind) && !image ? "选图题的每个选项都要有图"
+                    : "choice".equals(kind) && image ? "选择题的选项不带图，要带图请改成选图" : null;
+            if (wrong == null) continue;
+            todo.add(problem(field, wrong));
+            break;
         }
         if ("order".equals(kind)) {
             String word = word(safe);
             if (word == null) safe.remove("word");
             else safe.put("word", word);
         }
-        ObjectNode out = JSON.createObjectNode();
-        out.put("kind", kind);
-        out.put("kit", kit);
-        out.set("config", safe);
-        text(raw, out, "q", "支线的题目", 60);
-        text(raw, out, "ok", "支线答对以后说的", 300);
-        text(raw, out, "no", "支线答错以后说的", 60);
-        hints(raw.get("hints"), out);
-        return out;
+        return safe;
     }
 
     private static void hints(JsonNode raw, ObjectNode out) {
@@ -466,7 +501,7 @@ public final class DiceRunRules {
     }
 
     /** 每一站的宠物模式:立着什么、刨出什么、玩哪个。代号不认识、字段用错地方都当场说是哪一站。 */
-    private static void petStops(JsonNode raw, ObjectNode out) {
+    private static void petStops(JsonNode raw, ObjectNode out, List<String> todo) {
         String paper = code(raw, "petPaper", "宠物模式的纸", PAPERS);
         if (!paper.isEmpty()) out.put("petPaper", paper);
         JsonNode all = raw.get("petStops");
@@ -478,7 +513,7 @@ public final class DiceRunRules {
             Map.Entry<String, JsonNode> row = fields.next();
             if (!row.getKey().matches("[1-9][0-9]{0,2}")) throw bad("每一站的宠物模式", "请重新选站");
             if (row.getValue().isNull()) continue;
-            ObjectNode stop = petStop(row.getValue(), "第 " + row.getKey() + " 站的宠物模式");
+            ObjectNode stop = petStop(row.getValue(), "第 " + row.getKey() + " 站的宠物模式", todo);
             if (!stop.isEmpty()) rows.put(Integer.valueOf(row.getKey()), stop);
         }
         if (rows.isEmpty()) return;
@@ -486,7 +521,7 @@ public final class DiceRunRules {
         for (Map.Entry<Integer, ObjectNode> row : rows.entrySet()) clean.set(String.valueOf(row.getKey()), row.getValue());
     }
 
-    private static ObjectNode petStop(JsonNode raw, String field) {
+    private static ObjectNode petStop(JsonNode raw, String field, List<String> todo) {
         if (!raw.isObject()) throw bad(field, "内容不对，请重新填一次");
         ObjectNode out = JSON.createObjectNode();
         String thing = code(raw, "thing", field, THINGS);
@@ -511,17 +546,19 @@ public final class DiceRunRules {
         String cover = code(raw, "cover", field, Arrays.asList("column", "tree"));
         if (!cover.isEmpty()) out.put("cover", cover);
         if (raw.hasNonNull("dc")) number(raw, out, "dc", field, 2, 20, 10);
-        if ("ask".equals(play)) out.set("ask", ask(raw.get("ask"), field + "问话"));
+        if ("ask".equals(play) && !raw.hasNonNull("ask")) todo.add(problem(field + "问话", "还没填"));
+        else if ("ask".equals(play)) out.set("ask", ask(raw.get("ask"), field + "问话", todo));
         return out;
     }
 
-    private static ObjectNode ask(JsonNode raw, String field) {
-        if (raw == null || !raw.isObject()) throw bad(field, "还没填");
+    private static ObjectNode ask(JsonNode raw, String field, List<String> todo) {
+        if (!raw.isObject()) throw bad(field, "内容不对，请重新填一次");
         ObjectNode out = JSON.createObjectNode();
         text(raw, out, "open", field, 120);
         text(raw, out, "more", field, 120);
         JsonNode items = raw.path("items");
-        if (!items.isArray() || items.isEmpty() || items.size() > 10) throw bad(field, "要有 1 到 10 句");
+        if (raw.hasNonNull("items") && !items.isArray() || items.size() > 10) throw bad(field, "要有 1 到 10 句");
+        if (items.isEmpty()) todo.add(problem(field, "要有 1 到 10 句"));
         ArrayNode rows = out.putArray("items");
         int gifts = 0;
         for (JsonNode one : items) {
@@ -529,7 +566,7 @@ public final class DiceRunRules {
             ObjectNode row = rows.addObject();
             text(one, row, "q", field, 30);
             text(one, row, "say", field, 120);
-            if (!row.has("q") || !row.has("say")) throw bad(field, "每一句都要写问的话和回的话");
+            if (!row.has("q") || !row.has("say")) todo.add(problem(field, "每一句都要写问的话和回的话"));
             JsonNode back = one.get("back");
             if (back != null && !back.isNull()) {
                 if (!back.isArray() || back.size() > 3) throw bad(field, "一句最多接 3 个回应");
@@ -539,25 +576,25 @@ public final class DiceRunRules {
                     ObjectNode clean = backs.addObject();
                     text(reply, clean, "t", field, 30);
                     text(reply, clean, "say", field, 120);
-                    if (clean.size() < 2) throw bad(field, "每个回应都要写选的话和回的话");
+                    if (clean.size() < 2) todo.add(problem(field, "每个回应都要写选的话和回的话"));
                 }
                 if (!backs.isEmpty()) row.set("back", backs);
             }
             if (!one.hasNonNull("give")) continue;
             if (++gifts > 1) throw bad(field, "一站最多送一样东西");
-            row.set("give", give(one.get("give"), field + "送的东西"));
+            row.set("give", give(one.get("give"), field + "送的东西", todo));
         }
         return out;
     }
 
-    private static ObjectNode give(JsonNode raw, String field) {
+    private static ObjectNode give(JsonNode raw, String field, List<String> todo) {
         if (!raw.isObject()) throw bad(field, "内容不对，请重新填一次");
         ObjectNode out = JSON.createObjectNode();
         String id = id(raw, "id", field);
-        if (id.isEmpty()) throw bad(field, "内容不对，请重新选一次");
-        out.put("id", id);
+        if (id.isEmpty()) todo.add(problem(field, "内容不对，请重新选一次"));
+        else out.put("id", id);
         text(raw, out, "name", field, 12);
-        if (!out.has("name")) throw bad(field, "还没填名字");
+        if (!out.has("name")) todo.add(problem(field, "还没填名字"));
         text(raw, out, "img", field, 1024);
         if (out.has("img") && !QaOptionMediaSupport.isAllowedReference(out.path("img").asText())) throw bad(field, "图片要重新上传一次");
         String stat = code(raw, "stat", field, Arrays.asList("hp", "sta", "luck"));
@@ -577,7 +614,7 @@ public final class DiceRunRules {
         if (!here && raw.hasNonNull(key)) throw bad(field, "这种玩法用不到「" + name + "」，请去掉");
     }
 
-    private static void regrets(JsonNode raw, ObjectNode out) {
+    private static void regrets(JsonNode raw, ObjectNode out, List<String> todo) {
         if (raw == null || raw.isNull()) return;
         if (!raw.isArray()) throw bad("结局的遗憾版", "内容不对，请重新填一次");
         ArrayNode rows = JSON.createArrayNode();
@@ -589,8 +626,8 @@ public final class DiceRunRules {
             if (!ending.isEmpty()) clean.put("endingId", ending);
             lines(row, clean, "lines", "结局的遗憾版");
             if (!clean.has("lines")) continue;
-            if (ending.isEmpty()) throw bad("结局的遗憾版", "没选是哪个结局");
-            if (!seen.add(ending)) throw bad("结局的遗憾版", "同一个结局写了两份，留一份");
+            if (ending.isEmpty()) todo.add(problem("结局的遗憾版", "没选是哪个结局"));
+            else if (!seen.add(ending)) throw bad("结局的遗憾版", "同一个结局写了两份，留一份");
             rows.add(clean);
         }
         if (rows.size() > JourneyStoryValidator.MAX_ENDINGS) throw bad("结局的遗憾版", "最多 " + JourneyStoryValidator.MAX_ENDINGS + " 个");
@@ -676,7 +713,11 @@ public final class DiceRunRules {
     }
 
     private static IllegalArgumentException bad(String field, String what) {
-        return new IllegalArgumentException("掷骰设置「" + field + "」：" + what);
+        return new IllegalArgumentException(problem(field, what));
+    }
+
+    private static String problem(String field, String what) {
+        return "掷骰设置「" + field + "」：" + what;
     }
 
     private static String said(JsonNode c, String key, String fallback) {

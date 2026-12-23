@@ -16,6 +16,7 @@ const NO = () => Promise.resolve(false);
 /* 照原型：影子比脚下的点偏右 3、低 5.4；头顶那张纸的中心偏右 3，比头顶低 8，露出一截插在头后面 */
 const SH = { x: 3, y: 5.4 }, CARD = { x: 3, down: 8.1, size: 44 }, FADE = 200;
 
+const rows = a => (a || []).map((t, i) => ({ i, t }));   // wx:key 要真有、不重的属性
 Component({
   behaviors: [base],
   properties: { mode: { type: String, value: 'corner' } },
@@ -48,7 +49,7 @@ Component({
       if (p.line) { if (!d.line || this._bye === 2) this._how = !corner ? (d.reduced ? ' is-quiet' : '') : this._out ? ' is-pull' : ''; this._bye = 0; }
       else if (p.line === '' && d.line && corner && this._clk) { delete p.line; if (!this._bye) { this._bye = 1; wx.nextTick(() => this._fade()); } }
       if (p.line || p.tail) p.tail = this._tail + (this._how || '');
-      const v = { move: d.move, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, nudge: d.nudge, ...p };
+      const v = { move: d.move, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, nudge: d.nudge, ...p, ...(p.lines && { lines: rows(p.lines) }) };
       this.setData({ move: v.move, tucked: v.tucked, line: v.line, lines: v.lines, say: v.say, tail: v.tail, tap: v.tap, nudge: v.nudge });
     },
     _fade() {

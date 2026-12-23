@@ -121,12 +121,12 @@ class DiceRunRulesTest {
             refused("最多 600 字", "{\"enabled\":true,\"" + key + "\":[\"" + zi(300) + "\",\"" + zi(300) + "\"]}");
             refused("重新填", "{\"enabled\":true,\"" + key + "\":\"不是数组\"}");
         }
-        refused("还没填", "{\"enabled\":true,\"side\":{\"lines\":[\"有故事没名字\"]}}");
-        refused("至少写一段", "{\"enabled\":true,\"side\":{\"title\":\"旧票根\"}}");
+        unfinished("还没填", "{\"enabled\":true,\"side\":{\"lines\":[\"有故事没名字\"]}}");
+        unfinished("至少写一段", "{\"enabled\":true,\"side\":{\"title\":\"旧票根\"}}");
         refused("最多 40 字", "{\"enabled\":true,\"side\":{\"title\":\"" + zi(41) + "\",\"lines\":[\"一段\"]}}");
-        refused("没选是哪个结局", "{\"enabled\":true,\"bad\":[{\"lines\":[\"一段\"]}]}");
+        unfinished("没选是哪个结局", "{\"enabled\":true,\"bad\":[{\"lines\":[\"一段\"]}]}");
         refused("写了两份", "{\"enabled\":true,\"bad\":[{\"endingId\":\"E1\",\"lines\":[\"一\"]},{\"endingId\":\"E1\",\"lines\":[\"二\"]}]}");
-        refused("还要选这一章里的一段", "{\"enabled\":true,\"afterChapter\":\"12\"}");
+        unfinished("还要选这一章里的一段", "{\"enabled\":true,\"afterChapter\":\"12\"}");
         refused("开关", "{\"enabled\":\"yes\"}");
     }
 
@@ -193,14 +193,14 @@ class DiceRunRulesTest {
     }
 
     @Test
-    void aWrongQuestionSaysWhatToFix() {
+    void aWrongQuestionSaysWhatToFix() throws Exception {
         refused("题型只能选", side("{\"kind\":\"shake\",\"kit\":\"shake\",\"config\":{}}"));
         refused("对不上", side("{\"kind\":\"order\",\"kit\":\"match\",\"config\":{}}"));
-        refused("题目还没填", side("{\"kind\":\"order\",\"kit\":\"sort\"}"));
-        refused("排序题题干不能为空", side("{\"kind\":\"order\",\"kit\":\"sort\",\"config\":{}}"));
-        refused("每个选项都要有图", side(question("choice").replace("\"choice\"", "\"image\"")));
-        refused("选择题的选项不带图", side(question("image").replace("\"kind\":\"image\"", "\"kind\":\"choice\"")));
-        refused("选择题要填选项", side("{\"kind\":\"choice\",\"kit\":\"qa\",\"config\":{\"mode\":\"TYPE\",\"title\":\"伞是谁的\",\"answerText\":\"他\"}}"));
+        unfinished("题目还没填", side("{\"kind\":\"order\",\"kit\":\"sort\"}"));
+        unfinished("排序题题干不能为空", side("{\"kind\":\"order\",\"kit\":\"sort\",\"config\":{}}"));
+        unfinished("每个选项都要有图", side(question("choice").replace("\"choice\"", "\"image\"")));
+        unfinished("选择题的选项不带图", side(question("image").replace("\"kind\":\"image\"", "\"kind\":\"choice\"")));
+        unfinished("选择题要填选项", side("{\"kind\":\"choice\",\"kit\":\"qa\",\"config\":{\"mode\":\"TYPE\",\"title\":\"伞是谁的\",\"answerText\":\"他\"}}"));
     }
 
     @Test
@@ -307,17 +307,65 @@ class DiceRunRulesTest {
     }
 
     @Test
-    void aWrongPetStopSaysWhichStop() {
+    void aWrongPetStopSaysWhichStop() throws Exception {
         for (String wrong : new String[] {"{\"thing\":\"没这样东西\"}", "{\"thing\":\"rail\",\"word\":\"站\"}", "{\"word\":\"五个字太长\"}",
                 "{\"play\":\"turn\",\"count\":5}", "{\"play\":\"catch\",\"count\":21}", "{\"play\":\"catch\",\"dc\":9}", "{\"play\":\"d20\",\"dc\":21}",
-                "{\"play\":\"catch\",\"cover\":\"tree\"}", "{\"play\":\"hide\",\"cover\":\"rail\"}", "{\"play\":\"ask\"}",
-                "{\"play\":\"ask\",\"ask\":{\"items\":[]}}", "{\"play\":\"ask\",\"ask\":{\"items\":[{\"q\":\"只问不答\"}]}}",
-                "{\"play\":\"ask\",\"ask\":{\"items\":[{\"q\":\"一\",\"say\":\"二\",\"give\":{\"id\":\"a\"}}]}}",
+                "{\"play\":\"catch\",\"cover\":\"tree\"}", "{\"play\":\"hide\",\"cover\":\"rail\"}", "{\"play\":\"ask\",\"ask\":\"问\"}",
+                "{\"play\":\"ask\",\"ask\":{\"items\":\"问\"}}",
                 "{\"play\":\"ask\",\"ask\":{\"items\":[{\"q\":\"一\",\"say\":\"二\",\"give\":{\"id\":\"a\",\"name\":\"糕\",\"img\":\"http://example.com/a.png\"}}]}}"}) {
             refused("第 4 站的宠物模式", "{\"enabled\":true,\"petStops\":{\"4\":" + wrong + "}}");
         }
+        for (String half : new String[] {"{\"play\":\"ask\"}", "{\"play\":\"ask\",\"ask\":{\"open\":\"问吧。\"}}", "{\"play\":\"ask\",\"ask\":{\"items\":[]}}",
+                "{\"play\":\"ask\",\"ask\":{\"items\":[{\"q\":\"只问不答\"}]}}", "{\"play\":\"ask\",\"ask\":{\"items\":[{\"q\":\"一\",\"say\":\"二\",\"back\":[{\"t\":\"谢谢\"}]}]}}",
+                "{\"play\":\"ask\",\"ask\":{\"items\":[{\"q\":\"一\",\"say\":\"二\",\"give\":{\"id\":\"a\"}}]}}"}) {
+            unfinished("第 4 站的宠物模式问话", "{\"enabled\":true,\"petStops\":{\"4\":" + half + "}}");
+        }
         refused("每一站的宠物模式", "{\"enabled\":true,\"petStops\":{\"0\":{}}}");
         refused("宠物模式的纸", "{\"enabled\":true,\"petPaper\":\"wood\"}");
+    }
+
+    // ---- 没填完的草稿 ----
+
+    /** 存得上、再读还在、再存一次不变;直接发布当场拒绝,从草稿发布时指出来。关着的不拦。 */
+    private void unfinished(String part, String dice) throws Exception {
+        String stored = validator.validateAndNormalize(rules(dice), false);
+        assertEquals(stored, validator.validateAndNormalize(stored, false), dice);
+        List<String> todo = DiceRunRules.unfinished(stored);
+        assertTrue(todo.size() == 1 && todo.get(0).startsWith("掷骰设置「") && todo.get(0).contains(part), dice + " → " + todo);
+        assertEquals(todo.get(0), assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(rules(dice), true), dice).getMessage());
+        CmsTopic topic = new CmsTopic();
+        topic.setJourneyRulesJson(stored);
+        assertTrue(DiceRunRules.publishProblems(topic, stops(), chapters()).contains(todo.get(0)), dice);
+        String off = stored.replaceFirst("\"diceRun\":\\{\"enabled\":true", "\"diceRun\":{\"enabled\":false");
+        assertNotEquals(stored, off);
+        assertEquals(off, validator.validateAndNormalize(off, true));
+    }
+
+    @Test
+    void aHalfWrittenDraftKeepsEveryWordUntilItIsPublished() throws Exception {
+        String half = "{\"enabled\":true,\"afterChapter\":\"12\",\"side\":{\"title\":\"旧票根\",\"question\":{\"kind\":\"order\",\"kit\":\"sort\",\"config\":"
+                + "{\"prompt\":\"排一排\",\"items\":[{\"id\":\"a\",\"label\":\"买票\"}]},\"ok\":\"对了。\"}},\"bad\":[{\"lines\":[\"伞留在了站台\"]}]}";
+        String stored = validator.validateAndNormalize(rules(half), false);
+        JsonNode kept = JSON.readTree(stored).path("diceRun");
+        assertEquals("旧票根", kept.at("/side/title").asText());
+        assertEquals("排一排", kept.at("/side/question/config/prompt").asText());
+        assertEquals("买票", kept.at("/side/question/config/items/0/label").asText());
+        assertEquals("对了。", kept.at("/side/question/ok").asText());
+        assertEquals("伞留在了站台", kept.at("/bad/0/lines/0").asText());
+        CmsTopic topic = new CmsTopic();
+        topic.setJourneyRulesJson(stored);
+        String all = DiceRunRules.publishProblems(topic, stops(), chapters()).toString();
+        for (String part : new String[] {"「骰子放在哪一段」", "「支线的故事」", "「支线的题」", "「结局的遗憾版」"}) assertTrue(all.contains(part), all);
+        assertFalse(all.contains("已经没有了"), all);
+    }
+
+    @Test
+    void aQuestionWithoutItsKindIsKeptButATooLongWordIsNot() throws Exception {
+        unfinished("题型只能选", side("{\"config\":{\"prompt\":\"排一排\"}}"));
+        unfinished("题型和题目内容对不上", side("{\"kind\":\"spell\",\"config\":{\"prompt\":\"票根\"}}"));
+        refused("最多 6 个字", side("{\"kind\":\"order\",\"kit\":\"sort\",\"config\":{\"word\":\"一二三四五六七\"}}"));
+        assertEquals(Collections.emptyList(), DiceRunRules.unfinished(validator.validateAndNormalize(rules(side(question("order"))), true)));
+        assertNull(validator.validateAndNormalize(null, true));
     }
 
     // ---- 发布前 ----
