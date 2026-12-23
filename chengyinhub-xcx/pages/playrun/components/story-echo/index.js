@@ -1,14 +1,12 @@
+const base = require('../../core/base-behavior.js');
 const ink = require('./ink.js');
 const model = require('./model.js');
 const press = require('./press.js');
 
 Component({
+  behaviors: [base],
   properties: {
-    show: { type: Boolean, value: true },
-    look: { type: String, value: 'stardust' },
-    pal: { type: String, value: 'default' },
     run: { type: null, value: null },
-    reduced: { type: Boolean, value: false },
     font: { type: String, value: '' },   // 手写字体名；页面确认字体装好了再传，没装好传空
     data: { type: null, value: null },
   },
@@ -100,7 +98,7 @@ Component({
       const k = JSON.stringify(m);
       if (this._told === k) return;
       this._told = k;
-      this.triggerEvent('done', {});
+      this.fireDone();
     },
   },
 });

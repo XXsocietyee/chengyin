@@ -15,6 +15,7 @@ function view(data) {
     gift: str(d.gift),
     state: STATES.indexOf(d.state) >= 0 ? d.state : 'idle',
     said: saidOf(d.said),
+    answer: str(d.answer),
     fresh: !!d.fresh,
     /* 下一章没有名字就没有可点的东西：不显示，也不自动走 */
     way: way && (way.kind === 'end' || way.title) ? way : null,

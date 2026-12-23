@@ -5,6 +5,8 @@
    画布上已有别的内容时传 off(w, h)（返回一张离屏画布，写好再贴上去）；两个都不传也能画，只是没有颗粒。
    城市的灯管要取字的中线，得有 off；没有就画成实心的亮字。
    scale：画布被放大了几倍（像素比 × 自己的缩放）。阴影不跟着画布缩放，不传就向画布要，要不到按 1。 */
+const { skin } = require('../../skins/index.js');
+
 const PAD = 18;
 const LH = 1.42;
 const NOHEAD = '，。、；：！？）」』》】”’…—·,.;:!?)]%';
@@ -12,13 +14,7 @@ const NOTAIL = '（「『《【“‘([';
 const FALLBACK = '"STKaiti","KaiTi","Kaiti SC",serif';
 const UI = '-apple-system,"PingFang SC","Noto Sans SC",sans-serif';
 
-/* 墨色 / 底色，和故事页四套主题、五种配色一致 */
-const TONE = {
-  stardust: { default: ['#f2f2f0', '#0a0a0a'], red: ['#fff4f5', '#2a0e12'], yellow: ['#fffbef', '#2a2208'], blue: ['#f2f4ef', '#0e1914'], white: ['#111318', '#f5f6f8'] },
-  paper: { default: ['#eee6d2', '#1c1a18'], red: ['#2a2420', '#f2ead8'], yellow: ['#2e2416', '#e4d0a6'], blue: ['#1e140a', '#d2b286'], white: ['#1f1c18', '#f4f0e6'] },
-  survival: { default: ['#e4e7e9', '#0e1012'], red: ['#f3e3e0', '#1c0a0a'], yellow: ['#fff2dc', '#2a1d0c'], blue: ['#eaf0e6', '#111a14'], white: ['#14202b', '#e3e9ee'] },
-  cyber: { default: ['#ecebe4', '#0b0b0f'], red: ['#fff1ec', '#2a2442'], yellow: ['#ffebdd', '#2a1712'], blue: ['#eef2f6', '#1c2128'], white: ['#ffffff', '#1a2230'] },
-};
+/* 灯管的颜色。墨色和底色取 skins */
 const NEON = { default: '#ff4a63', white: '#ff5a4a', blue: '#ff4f8b', red: '#ffb03a', yellow: '#ff6a3d' };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -36,16 +32,15 @@ const seedOf = (t) => { let s = 11; Array.from(t).forEach((c) => { s = (s * 31 +
 
 /* 颜色：传了就用传进来的，缺哪个补哪个 */
 function tone(look, pal, colors) {
-  const set = own(TONE, look) ? TONE[look] : TONE.stardust;
-  const base = own(set, pal) ? set[pal] : set.default;
+  const base = skin(look, pal);
   const c = colors || {};
-  const ink = isHex(c.ink) ? c.ink : base[0];
-  const bg = isHex(c.bg) ? c.bg : base[1];
+  const ink = isHex(c.ink) ? c.ink : base.ink;
+  const bg = isHex(c.bg) ? c.bg : base.bg;
   const lt = light(bg);
   return {
     ink, bg, lt,
     k: lt ? mix(ink, '#0c0a08', 0.55) : mix(ink, '#ffffff', 0.25),
-    neon: isHex(c.neon) ? c.neon : own(NEON, pal) ? NEON[pal] : NEON.default,
+    neon: isHex(c.neon) ? c.neon : NEON[base.pal],
   };
 }
 
@@ -419,7 +414,7 @@ function draw(ctx, l, o, look) {
   /* 还没写到的：印刷体，等着被写。只有「没写成」的那一句才露出来 */
   if (o.cut && off.length) {
     ctx.save();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = l.fs + 'px ' + UI; ctx.fillStyle = rgba(C.ink, 0.56);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = l.fs + 'px ' + UI; ctx.fillStyle = rgba(C.ink, 0.72);
     off.forEach((c) => ctx.fillText(c.c, c.x + c.w / 2, c.y + l.lh / 2 + 1));
     ctx.restore();
   }

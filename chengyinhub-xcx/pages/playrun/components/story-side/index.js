@@ -1,3 +1,5 @@
+const base = require('../../core/base-behavior.js');
+const { lookOf } = require('../../core/look.js');
 const model = require('./model.js');
 const { tone } = require('../story-echo/ink.js');
 const d20 = require('./d20.js');
@@ -5,12 +7,9 @@ const d20 = require('./d20.js');
 const now = () => Date.now();
 
 Component({
+  behaviors: [base],
   properties: {
-    show: { type: Boolean, value: true },
-    look: { type: String, value: 'stardust' },
-    pal: { type: String, value: 'default' },
     run: { type: null, value: null },
-    reduced: { type: Boolean, value: false },
     font: { type: String, value: '' },
     data: { type: null, value: null },
   },
@@ -30,7 +29,7 @@ Component({
   methods: {
     _sync() {
       if (!this._up) return;
-      const p = this.properties, m = p.show ? model.view(p.data) : null, lk = ['stardust', 'paper', 'survival', 'cyber'].indexOf(p.look) >= 0 ? p.look : 'stardust';
+      const p = this.properties, m = p.show ? model.view(p.data) : null, lk = lookOf(p.look);
       if (!m) { this._stop(); this._eyes = ''; this.setData({ m: null }); return; }
       clearTimeout(this._tGate);
       const wait = this._gate.state(m.state, now());
@@ -38,7 +37,7 @@ Component({
       const way = m.way ? m.way.kind + '|' + m.way.k + '|' + m.way.title : '';
       if (way !== this._way) { if (this._way && way) this._end.reset(); else this._end = model.arrival(); this._way = way; }
       const first = !this.data.m, still = p.reduced;
-      const echo = m.state === 'done' && m.said.length ? { station: m.title, kind: 'said', said: m.said } : null;
+      const echo = m.state === 'done' && (m.said.length || m.answer) ? { station: m.title, kind: m.said.length ? 'said' : 'text', said: m.said, answer: m.answer } : null;
       this.setData({
         m, lk, echo,
         die: m.way && m.way.kind === 'end' ? d20(tone(lk, p.pal).ink) : '',
@@ -95,20 +94,20 @@ Component({
     open() {
       const m = this.data.m;
       if (!m || m.state !== 'idle' || !this._gate.tap(now())) return;
-      this.triggerEvent('feel', { name: 'tap' });
-      this.triggerEvent('act', { type: 'open-question', payload: { where: 'side' } });
+      this.fireFeel('tap');
+      this.fireAct('open-question', { where: 'side' });
     },
     go() { if (this.data.m && this.data.m.way && this._end.tap(now())) this._leave(); },
     /* 名字此刻在哪儿一起报上去，下一页的标题从这里走起（carry.js） */
     _leave() {
       const kind = this.data.m.way.kind;
-      this.triggerEvent('feel', { name: 'next' });
+      this.fireFeel('next');
       this.createSelectorQuery().select('.sd__name').fields({ rect: true, size: true, computedStyle: ['fontSize'] }, (r) => {
         const from = r && Number.isFinite(r.left) ? { x: r.left, y: r.top, w: r.width, h: r.height, fs: parseFloat(r.fontSize) || 0 } : null;
-        this.triggerEvent('act', { type: 'next', payload: { kind, from } });
+        this.fireAct('next', { kind, from });
       }).exec();
     },
     noDie() { this.setData({ die: '' }); },
-    told() { if (this._told) return; this._told = true; this.triggerEvent('done', {}); },
+    told() { if (this._told) return; this._told = true; this.fireDone(); },
   },
 });

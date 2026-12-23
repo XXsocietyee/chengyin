@@ -44,6 +44,12 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
     assert.deepEqual(r, { go: false, ink: 1, cv: 0, last: '你在登记簿上添了一行：阿蓬，已领走。' });
     assert.deepEqual(await names(b), ['done']);
   });
+  await t.test('支线不是剧情选择，或者只有字没有题：也能收住', async () => {
+    await put(b, 'story-side', 'idle'); await data(b, { state: 'done', answer: '渡口' }); await b.page.waitForTimeout(200);
+    assert.equal(await b.page.evaluate(() => document.querySelector('.ec__a').textContent), '渡口'); assert.deepEqual(await names(b), ['done']);
+    await put(b, 'story-side', 'idle'); await data(b, { state: 'done' }); await b.page.waitForTimeout(200);
+    assert.equal(await b.page.evaluate(() => document.querySelectorAll('.ec').length), 0); assert.deepEqual(await names(b), ['done']);
+  });
   for (const kind of ['next', 'end', 'fin']) {
     await t.test('滑到底停稳发一次 next，离开再回来才有第二次：' + kind, async () => {
       await put(b, 'story-side', kind, {}, 900);

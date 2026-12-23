@@ -1,11 +1,9 @@
 /* 做完的站：把页面给的数据归一成要显示的几行。答案只认传进来的，没有就留空，不推断。 */
+const { lookOf, palOf } = require('../../core/look.js');
+
 const PAD = 18;
 const MAX = 1365;
-const LOOKS = ['stardust', 'paper', 'survival', 'cyber'];
-const PALS = ['default', 'red', 'yellow', 'blue', 'white'];
 
-const lookOf = (v) => (LOOKS.indexOf(v) >= 0 ? v : 'stardust');
-const palOf = (v) => (PALS.indexOf(v) >= 0 ? v : 'default');
 const str = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '');
 
 /* 页面按路径更新后，数组可能变成 {0:…,1:…} 或空。都收成干净的数组 */

@@ -3,7 +3,7 @@
 **放哪里**：故事流（`.chfull__scroll` 的 scroll-view）里，不用再包边距。支线放在路上那一掷后面；带 `way` 的那一个必须是 scroll-view 里最后一个东西，后面不留垫高，它靠最底下那条线判断「滑到底」。可以同一章放两个实例，一个管支线，一个管 `way`。
 
 **传**：`look` `pal` `reduced` `run`；`font` = 手写字体名，`wx.loadFontFace` 成功以后才传，`scopes` 要带 `native`，没装好传空。
-`data = { title, lines, gift, state: 'idle'|'opening'|'done', said, way }`；`fresh: true` = 刚赢来，一句一句浮上来，恢复进度时不传。
+`data = { title, lines, gift, state: 'idle'|'opening'|'done', said, way }`；`fresh: true` = 刚赢来，一句一句浮上来，恢复进度时不传。接服务器的 `side`：`title` `lines` `gift` 照抄，`done` 为真就是 `done`；`said` 取 `echo` 里 `stop` 为 0 的那句，支线不是剧情选择时改传 `answer`。
 `way = { kind: 'next'|'end'|'fin', k: '第二章 · 主题名', title, hold }`；这一章还有站没做完就不传 `way`；任何半屏、弹层、题目开着时 `hold: true`。`next`、`fin` 没有 `title` 就不显示也不走；`end` 没有 `title` 是一颗滚过来的骰子。
 
 **收**：

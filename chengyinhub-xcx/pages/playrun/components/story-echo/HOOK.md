@@ -4,7 +4,7 @@
 
 **传**：`look` `pal`（这一章实际用的配色）`reduced` `run`；`font` 同 `story-side/HOOK.md`。
 `data = { station, kind: 'image'|'text'|'said', img, answer, said: [{ text, fs, lines, dwell, after }] }`。
-答案取玩家当时提交的那一份（现成的 `story-continuous.js` `mineMap`），剧情选择取 `q-story` 交回来的那几句。没有就不传，只剩记号和「已完成」。
+答案取玩家当时提交的那一份（现成的 `story-continuous.js` `mineMap`），剧情选择取 `q-story` 交回来的那几句。没有就不传，只剩记号和「已完成」。换了手机只有服务器 `echo` 里的 `text`，也能用，只是断行和停顿按默认。
 
 **收**：`done`：字都画好了（或没有字），每份数据报一次。换主题重画不再报。
 

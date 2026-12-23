@@ -8,7 +8,7 @@
     if (mods[p]) return mods[p].exports;
     const m = mods[p] = { exports: {} };
     // eslint-disable-next-line no-new-func
-    new Function('module', 'exports', 'require', 'Component', FILES[p])(m, m.exports, (q) => load(join(p, q.endsWith('.js') ? q : q + '.js')), (d) => { defs[p.replace(/\/index\.js$/, '')] = d; });
+    new Function('module', 'exports', 'require', 'Component', 'Behavior', FILES[p])(m, m.exports, (q) => load(join(p, q.endsWith('.js') ? q : q + '.js')), (d) => { (d.behaviors || []).forEach((x) => { d.properties = Object.assign({}, x.properties, d.properties); d.methods = Object.assign({}, x.methods, d.methods); }); defs[p.replace(/\/index\.js$/, '')] = d; }, (d) => d);
     return m.exports;
   }
   window.wx = {
