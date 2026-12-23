@@ -1,0 +1,127 @@
+// WebGL 1 的几件小事：编译、铺满的方块、贴图、传值。只用 WebGL 1 有的东西。
+
+// 原型写 precision highp；有的安卓片元着色器没有 highp，退到 mediump
+const HIGHP = /precision\s+highp\s+float\s*;/;
+const SAFE = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+
+function compile(gl, type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    const log = gl.getShaderInfoLog(s);
+    gl.deleteShader(s);
+    throw new Error(`着色器没编过：${log}`);
+  }
+  return s;
+}
+
+// → { p, u:{名字:位置}, use(), free() }。顶点里的第一个 attribute 固定在 0 号，和 quad() 对上
+function program(gl, vs, fs) {
+  const v = compile(gl, gl.VERTEX_SHADER, vs);
+  const f = compile(gl, gl.FRAGMENT_SHADER, fs.replace(HIGHP, SAFE));
+  const p = gl.createProgram();
+  gl.attachShader(p, v);
+  gl.attachShader(p, f);
+  const first = /attribute\s+\w+\s+(\w+)/.exec(vs);
+  if (first) gl.bindAttribLocation(p, 0, first[1]);
+  gl.linkProgram(p);
+  gl.deleteShader(v);
+  gl.deleteShader(f);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    const log = gl.getProgramInfoLog(p);
+    gl.deleteProgram(p);
+    throw new Error(`着色器没连上：${log}`);
+  }
+  const u = {};
+  const kinds = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i += 1) {
+    const a = gl.getActiveUniform(p, i);
+    const name = a.name.replace(/\[0\]$/, '');
+    u[name] = gl.getUniformLocation(p, a.name);
+    kinds[name] = a.type;
+  }
+  return { p, u, kinds, use: () => gl.useProgram(p), free: () => gl.deleteProgram(p) };
+}
+
+// 铺满画布的方块，顶点 -1～1，两个数一个点
+function quad(gl) {
+  const b = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  return {
+    draw() {
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    },
+    free: () => gl.deleteBuffer(b),
+  };
+}
+
+const pot = (n) => n > 0 && (n & (n - 1)) === 0;
+
+// src：画布 / 图片，或 { w, h, data, fmt }（fmt 默认 gl.RGBA）。
+// opt：{ repeat, flip, premul, nearest }。边长不是 2 的幂时 repeat 不生效，也从不开 mipmap
+// → { t, w, h, set(src), bind(几号), free() }
+function tex(gl, src, opt) {
+  const o = opt || {};
+  const me = { t: gl.createTexture(), w: 0, h: 0 };
+  me.bind = (unit) => {
+    gl.activeTexture(gl.TEXTURE0 + (unit || 0));
+    gl.bindTexture(gl.TEXTURE_2D, me.t);
+    return unit || 0;
+  };
+  me.set = (s, unit) => {
+    me.bind(unit);
+    const raw = 'data' in s && 'w' in s;
+    const w = raw ? s.w : s.width;
+    const h = raw ? s.h : s.height;
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!o.flip);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!o.premul);
+    if (raw) {
+      const fmt = s.fmt || gl.RGBA;
+      gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, s.data);
+    } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s);
+    if (w !== me.w || h !== me.h) {
+      const wrap = o.repeat && pot(w) && pot(h) ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+      const flt = o.nearest ? gl.NEAREST : gl.LINEAR;
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, flt);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, flt);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+      me.w = w;
+      me.h = h;
+    }
+    return me;
+  };
+  me.free = () => gl.deleteTexture(me.t);
+  if (src) me.set(src);
+  return me;
+}
+
+// 一次传一批：uniforms(gl, prog, { S:[w,h], T:1.2, M:贴图编号 })。没用到的名字跳过
+function uniforms(gl, prog, vals) {
+  Object.keys(vals).forEach((k) => {
+    const at = prog.u[k];
+    if (at == null) return;
+    const v = vals[k];
+    switch (prog.kinds[k]) {
+      case gl.FLOAT:
+        if (typeof v === 'number') gl.uniform1f(at, v);
+        else gl.uniform1fv(at, v);
+        break;
+      case gl.FLOAT_VEC2: gl.uniform2fv(at, v); break;
+      case gl.FLOAT_VEC3: gl.uniform3fv(at, v); break;
+      case gl.FLOAT_VEC4: gl.uniform4fv(at, v); break;
+      case gl.FLOAT_MAT3: gl.uniformMatrix3fv(at, false, v); break;
+      case gl.FLOAT_MAT4: gl.uniformMatrix4fv(at, false, v); break;
+      default: gl.uniform1i(at, v); // 贴图编号、整数、真假
+    }
+  });
+}
+
+module.exports = { program, quad, tex, uniforms };
