@@ -1,0 +1,145 @@
+<!-- 一栏文字:名称在上,字在下 -->
+<template name="field">
+  <view class="rt-f {{f.err && !f.thin ? 'is-bad' : ''}} {{hr ? 'rt-hr' : ''}}">
+    <text class="rt-t">{{f.label}}</text>
+    <textarea class="rt-in" value="{{f.value}}" maxlength="{{f.max}}" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="{{f.key}}" bindinput="onText" bindblur="onBlur" aria-label="{{f.label}}" />
+    <cy-inline-error wx:if="{{f.err}}" kind="field" title="{{f.err}}" />
+  </view>
+</template>
+
+<view class="rt">
+  <view class="rt-kinds rt-hr" aria-role="radiogroup" aria-label="支线的题">
+    <view wx:for="{{v.kinds}}" wx:key="kind" class="rt-c {{item.on ? 'is-on' : ''}} {{readonly ? 'is-ro' : ''}}" data-kind="{{item.kind}}" bindtap="{{readonly ? '' : 'onKind'}}" aria-role="radio" aria-checked="{{item.on}}" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rt-c__t">{{item.name}}</text></view>
+  </view>
+
+  <template wx:if="{{v.title}}" is="field" data="{{f: v.title, hr: true, grow, readonly}}" />
+
+  <view wx:if="{{v.kind === 'image'}}" class="rt-pics rt-hr">
+    <view wx:for="{{v.pics}}" wx:key="url" class="rt-pic {{item.yes ? 'is-yes' : item.on ? 'is-on' : ''}}" data-i="{{index}}" bindtap="{{readonly ? '' : 'onPic'}}" aria-role="button" aria-label="{{item.label}}" hover-class="cy-pressed" hover-stay-time="80">
+      <image class="rt-pic__i" src="{{item.url}}" mode="aspectFill" lazy-load="{{true}}" aria-hidden="true" />
+      <view wx:if="{{item.yes}}" class="rt-pic__y"><cy-icon name="check" size="28" /></view>
+    </view>
+  </view>
+
+  <block wx:for="{{v.groups}}" wx:key="key" wx:for-item="g">
+    <view wx:if="{{g.header}}" class="rt-h rt-hr">
+      <text class="rt-h__t">{{g.header}}</text>
+      <view wx:if="{{g.del && !readonly}}" class="rt-x" data-k="step" data-i="{{g.i}}" bindtap="onRemove" aria-role="button" aria-label="删除{{g.header}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="32" /></view>
+    </view>
+    <template wx:if="{{g.body}}" is="field" data="{{f: g.body, hr: !g.header, grow, readonly}}" />
+    <view wx:for="{{g.rows}}" wx:key="id" class="rt-r">
+      <view class="rt-r__l">
+        <view wx:if="{{item.mark}}" class="rt-m {{item.on ? 'is-on' : ''}}" data-i="{{index}}" bindtap="{{readonly ? '' : 'onMark'}}" aria-role="radio" aria-checked="{{item.on}}" aria-label="对的是{{item.a.value || item.a.label}}" hover-class="cy-pressed" hover-stay-time="80"><view class="rt-m__o"><cy-icon wx:if="{{item.on}}" name="check" size="24" /></view></view>
+        <image wx:if="{{item.img}}" class="rt-r__img" src="{{item.img}}" mode="aspectFill" aria-hidden="true" />
+        <text wx:if="{{item.n}}" class="rt-r__n">{{item.n}}</text>
+        <textarea class="rt-in rt-r__in {{item.a.err ? 'is-bad' : ''}}" value="{{item.a.value}}" maxlength="{{item.a.max}}" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="{{item.a.key}}" bindinput="onText" bindblur="onBlur" aria-label="{{item.a.label}}" />
+        <block wx:if="{{item.b}}">
+          <view class="rt-r__eq" aria-hidden="true"></view>
+          <textarea class="rt-in rt-r__in {{item.b.err ? 'is-bad' : ''}}" value="{{item.b.value}}" maxlength="{{item.b.max}}" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="{{item.b.key}}" bindinput="onText" bindblur="onBlur" aria-label="{{item.b.label}}" />
+        </block>
+        <view wx:if="{{item.up && !readonly}}" class="rt-x rt-x--up" data-i="{{index}}" bindtap="onUp" aria-role="button" aria-label="{{item.a.value || item.a.label}}往前一件" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="chevron-right" size="28" /></view>
+        <view wx:if="{{item.del && !readonly}}" class="rt-x" data-k="{{item.k}}" data-i="{{item.i}}" data-j="{{item.j}}" bindtap="onRemove" aria-role="button" aria-label="删除{{item.a.value || item.a.label}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="32" /></view>
+      </view>
+      <view wx:if="{{item.to}}" class="rt-to {{item.to.err ? 'is-bad' : ''}}" data-key="{{item.to.key}}" bindtap="{{readonly ? '' : 'onFold'}}" aria-role="button" aria-expanded="{{item.to.open}}" aria-label="{{item.a.value || item.a.label}}，{{item.to.text}}" hover-class="cy-pressed" hover-stay-time="80">
+        <text class="rt-to__t">→ {{item.to.text}}</text>
+      </view>
+      <view wx:if="{{item.to && item.to.open}}" class="rt-kinds rt-kinds--in">
+        <view wx:for="{{item.to.chips}}" wx:for-item="chip" wx:key="id" class="rt-c {{chip.on ? 'is-on' : ''}}" data-key="{{item.to.key}}" data-id="{{chip.id}}" bindtap="onPick" aria-role="radio" aria-checked="{{chip.on}}" aria-label="{{chip.text}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rt-c__t">{{chip.text}}</text></view>
+      </view>
+      <view wx:if="{{item.a.err || item.b.err || item.to.err}}" class="rt-e"><cy-inline-error kind="field" title="{{item.a.err || item.b.err || item.to.err}}" /></view>
+    </view>
+    <view wx:if="{{g.err}}" class="rt-e"><cy-inline-error kind="field" title="{{g.err}}" /></view>
+    <view wx:if="{{g.add && !readonly}}" class="rt-add" data-k="{{g.addKey}}" data-i="{{g.i}}" bindtap="onAdd" aria-role="button" aria-label="{{g.add}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" /><text>{{g.add}}</text></view>
+  </block>
+  <view wx:if="{{v.more && !readonly}}" class="rt-add rt-hr" data-k="step" bindtap="onAdd" aria-role="button" aria-label="{{v.more}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" /><text>{{v.more}}</text></view>
+
+  <template wx:if="{{v.pool}}" is="field" data="{{f: v.pool, hr: true, grow, readonly}}" />
+  <block wx:for="{{v.foot}}" wx:key="key"><template is="field" data="{{f: item, hr: true, grow, readonly}}" /></block>
+
+  <view class="rt-try rt-hr">
+    <cy-btn class="rt-try__b" size="sm" data-step="{{v.kind ? 'side' : 'start'}}" bindtap="onTry">{{v.kind ? '试玩支线' : '试玩'}}</cy-btn>
+    <cy-btn class="rt-try__b" size="sm" variant="secondary" data-step="end" bindtap="onTry">试玩结尾</cy-btn>
+  </view>
+</view>
+
+<!-- 挂到页面根:外层半屏会退到下面、不接点击 -->
+<root-portal enable="{{true}}">
+<view class="theme-topic-editor">
+<cy-sheet variant="full" show="{{open}}" bind:close="onClose" class="rt-host">
+  <view class="rt-play" wx:if="{{open && s}}">
+    <cy-sheet-nav back="掷骰设定" title="试玩" bind:back="onClose" />
+    <view class="rt-kinds">
+      <view wx:for="{{steps}}" wx:key="key" class="rt-c {{step === item.key ? 'is-on' : ''}}" data-key="{{item.key}}" bindtap="onStep" aria-role="radio" aria-checked="{{step === item.key}}" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rt-c__t">{{item.name}}</text></view>
+    </view>
+    <view class="rt-kinds">
+      <view wx:for="{{dice}}" wx:key="key" class="rt-c {{want === item.key ? 'is-on' : ''}}" data-key="{{item.key}}" bindtap="onDice" aria-role="radio" aria-checked="{{want === item.key}}" aria-label="这一掷{{item.name}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rt-c__t">{{item.name}}</text></view>
+    </view>
+    <view wx:if="{{ends.length}}" class="rt-kinds">
+      <view wx:for="{{ends}}" wx:key="code" class="rt-c {{item.on ? 'is-on' : ''}}" data-code="{{item.code}}" bindtap="onEnding" aria-role="radio" aria-checked="{{item.on}}" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rt-c__t">{{item.name}}</text></view>
+    </view>
+
+    <!-- 【口子 1】整块换成掷骰的正式组件:都收 show look pal pet run,都发 act → onAct
+         START run-open · POINTS run-points · canRoll / ASK run-duel · zero run-ball · side story-side · DONE story-ending -->
+    <view class="rt-s">
+      <view wx:if="{{s.stat}}" class="rt-stat">
+        <view wx:for="{{s.stat}}" wx:key="k" class="rt-stat__r rt-stat__r--{{item.k}} {{item.full ? 'is-full' : ''}}" aria-label="{{item.name}} {{item.n}}">
+          <text class="rt-stat__n">{{item.name}}</text>
+          <view class="rt-stat__d"><view wx:for="{{item.dots}}" wx:for-item="dot" wx:for-index="di" wx:key="di" class="rt-dot {{dot ? 'is-on' : ''}}"></view></view>
+        </view>
+      </view>
+
+      <view wx:if="{{s.die}}" class="rt-die {{s.die.ok ? 'is-ok' : ''}} {{s.die.lucky ? 'is-lucky' : ''}}" aria-live="polite" aria-label="掷出 {{s.die.n}}，{{s.die.plus ? '一共 ' + s.die.total + '，' : ''}}{{s.die.ok ? '掷过了' : '没掷过'}}">
+        <view class="rt-die__f"><text>{{s.die.n}}</text></view>
+        <text class="rt-die__t">{{s.die.plus ? s.die.plus + ' = ' + s.die.total : ''}}{{s.die.ok ? ' 掷过了' : ' 没掷过'}}</text>
+        <text class="rt-die__m">{{s.die.need}}</text>
+      </view>
+
+      <text wx:if="{{s.ends}}" class="rt-end {{s.good ? 'is-good' : ''}}">{{s.ends}}</text>
+      <text wx:if="{{s.title}}" class="rt-title">{{s.title}}</text>
+      <text wx:for="{{s.lines}}" wx:key="index" class="rt-p">{{item}}</text>
+      <view wx:if="{{s.say}}" class="rt-say" aria-label="{{s.pet}}说，{{s.say}}"><text class="rt-say__w">{{s.pet}}</text><text class="rt-say__t">{{s.say}}</text></view>
+
+      <view wx:if="{{s.points}}" class="rt-pts">
+        <view wx:for="{{s.points.rows}}" wx:key="k" class="rt-pts__r"><text class="rt-pts__n">{{item.name}}</text><cy-stepper label="{{item.name}}" value="{{item.n}}" min="{{item.min}}" max="{{item.max}}" data-key="{{item.k}}" bind:change="onPoint" /></view>
+        <text class="rt-pts__l">还剩 {{s.points.left || 0}}</text>
+      </view>
+
+      <view wx:if="{{s.ball}}" class="rt-ball" aria-label="{{s.ball.name}}恢复到 {{s.ball.pct}}%">
+        <text class="rt-ball__n">{{s.ball.name}}</text>
+        <view class="rt-ball__b"><view class="rt-ball__f" style="width: {{s.ball.pct || 0}}%"></view></view>
+      </view>
+
+      <!-- 【口子 2】题:换成 <q-shell show look pal pet run data="{{ {kit, stop: 0} }}" bind:act="onAct" />,kit 已经是它要的样子 -->
+      <view wx:if="{{s.q && kit}}" class="rt-q {{s.q.wrong ? 'is-wrong' : ''}}">
+        <text wx:if="{{s.q.q}}" class="rt-q__q">{{s.q.q}}</text>
+        <view wx:if="{{s.q.cells.length}}" class="rt-cells">
+          <view wx:for="{{s.q.cells}}" wx:key="id" class="rt-cell {{item.fixed ? 'is-fixed' : ''}} {{item.bad ? 'is-bad' : ''}}" data-what="cell" data-id="{{item.id}}" bindtap="{{item.tap ? 'onPress' : ''}}" aria-role="button" aria-label="{{item.text || '空格'}}"><text>{{item.text}}</text></view>
+        </view>
+        <view wx:if="{{s.q.keys.length}}" class="rt-cells">
+          <view wx:for="{{s.q.keys}}" wx:key="id" class="rt-cell rt-cell--key {{item.off ? 'is-off' : ''}}" data-what="key" data-id="{{item.id}}" bindtap="onPress" aria-role="button" aria-label="{{item.text}}" aria-disabled="{{item.off}}" hover-class="cy-pressed" hover-stay-time="80"><text>{{item.text}}</text></view>
+        </view>
+        <view wx:if="{{s.q.left.length}}" class="rt-two">
+          <view class="rt-two__c"><view wx:for="{{s.q.left}}" wx:key="id" class="rt-o {{item.on ? 'is-on' : ''}} {{item.no ? 'is-done' : ''}} {{item.bad ? 'is-bad' : ''}}" data-what="left" data-id="{{item.id}}" bindtap="{{item.no ? '' : 'onPress'}}" aria-role="button" aria-label="{{item.text}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rt-o__t">{{item.text}}</text><text wx:if="{{item.no}}" class="rt-o__n">{{item.no}}</text></view></view>
+          <view class="rt-two__c"><view wx:for="{{s.q.right}}" wx:key="id" class="rt-o {{item.no ? 'is-done' : ''}} {{item.bad ? 'is-bad' : ''}}" data-what="right" data-id="{{item.id}}" bindtap="{{item.no ? '' : 'onPress'}}" aria-role="button" aria-label="{{item.text}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rt-o__t">{{item.text}}</text><text wx:if="{{item.no}}" class="rt-o__n">{{item.no}}</text></view></view>
+        </view>
+        <view wx:if="{{s.q.items.length}}" class="{{s.q.kind === 'image' ? 'rt-imgs' : s.q.kind === 'choice' ? 'rt-list rt-list--' + s.q.look : 'rt-list'}}">
+          <view wx:for="{{s.q.items}}" wx:key="id" class="{{s.q.kind === 'image' ? 'rt-img' : 'rt-o'}} {{item.on ? 'is-on' : ''}} {{item.put ? 'is-done' : ''}} {{item.bad ? 'is-bad' : ''}}" data-what="{{s.q.go ? 'item' : 'opt'}}" data-id="{{item.id}}" bindtap="{{item.put ? '' : 'onPress'}}" aria-role="button" aria-label="{{item.text}}" hover-class="cy-pressed" hover-stay-time="80">
+            <image wx:if="{{item.img}}" class="rt-img__i" src="{{item.img}}" mode="aspectFill" aria-hidden="true" />
+            <text wx:else class="rt-o__t">{{item.text}}</text>
+            <text wx:if="{{item.put}}" class="rt-o__n">{{item.put}}</text>
+          </view>
+        </view>
+        <text wx:if="{{s.q.reply}}" class="rt-q__a">{{s.q.reply}}</text>
+        <cy-btn wx:if="{{s.q.go}}" data-what="go" bindtap="onPress">{{s.q.go}}</cy-btn>
+      </view>
+    </view>
+
+    <view class="rt-go">
+      <cy-btn wx:if="{{s.main}}" disabled="{{s.main.off}}" bindtap="onMain">{{s.main.label}}</cy-btn>
+      <cy-btn wx:if="{{s.other}}" variant="secondary" data-other="1" bindtap="onMain">{{s.other.label}}</cy-btn>
+      <cy-btn wx:if="{{s.ends}}" bindtap="onAgain">再来一次</cy-btn>
+    </view>
+  </view>
+</cy-sheet>
+</view>
+</root-portal>

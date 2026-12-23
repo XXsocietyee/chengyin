@@ -1,0 +1,177 @@
+// 支线的题 + 当场试玩(发布者填掷骰的表里的一块,放在 run-rules 的 slot="question")。不发网络请求。
+//   value    支线的题 {kind, kit, config},或 null
+//   rules    整份掷骰配置(合同 contract/dice-run 第 6 节),试玩照它走;它里面的 side.question 不看,以 value 为准
+//   look pal pet  试玩的主题、配色、宠物
+//   pics     [{url, alt}] 故事里已有的图,选图题从里面挑(原型也是从章节图里挑)
+//   endings  [{code, name}] 这条主题的结局,试玩结尾时选看哪一个
+//   readonly 只看,试玩照样能点
+// 事件 change {value, issues}:即改即发,issues = 还有几处没填好;close:试玩关了。sheetchange {open} 同 run-rules。
+const form = require('./form.js');
+const fake = require('./fake.js');
+const stage = require('./stage.js');
+
+const STEPS = [{ key: 'start', name: '从头' }, { key: 'mid', name: '路上' }, { key: 'side', name: '支线' }, { key: 'zero', name: '归零' }, { key: 'end', name: '结尾' }];
+const DICE = [{ key: '', name: '随机' }, { key: 'ok', name: '掷过' }, { key: 'no', name: '没掷过' }];
+
+Component({
+  options: { styleIsolation: 'apply-shared' },
+  properties: {
+    value: { type: Object, value: null },
+    rules: { type: Object, value: null },
+    look: { type: String, value: 'stardust' },
+    pal: { type: String, value: 'default' },
+    pet: { type: String, value: 'peng' },
+    pics: { type: Array, value: [] },
+    endings: { type: Array, value: [] },
+    readonly: { type: Boolean, value: false },
+  },
+  data: {
+    v: { kinds: [], kind: '', title: null, groups: [], pics: [], pool: null, foot: [], issues: 0, more: '' }, grow: false,
+    open: false, run: null, kit: null, s: null, steps: [], dice: DICE, step: 'start', want: '', ends: [],
+  },
+  observers: {
+    value(value) {
+      const text = value ? JSON.stringify(value) : '';
+      if (this._sent === text) return;
+      this._sent = text;
+      this._q = form.read(value);
+      Object.keys(this._typing || {}).forEach(k => { if (this._q) form.setText(this._q, k, this._typing[k]); }); // 正在打的字不被外面的更新冲掉
+      this._paint();
+    },
+    pics() { this._paint(); },
+  },
+  lifetimes: { attached() { this._paint(); this.setData({ grow: true }); } },
+  pageLifetimes: { hide() { this._commit(); } },
+  methods: {
+    _paint() {
+      const v = form.view(this._q || null, { pics: this.data.pics, fold: this._fold, tried: this._tried });
+      this.setData({ v: Object.assign({ more: '' }, v) });
+    },
+    _edit(fn) {
+      if (this.data.readonly) return;
+      const q = this._q ? JSON.parse(JSON.stringify(this._q)) : null;
+      this._q = fn(q) || null;
+      this._sent = this._q ? JSON.stringify(this._q) : '';
+      this._paint();
+      this.triggerEvent('change', { value: this._q ? JSON.parse(this._sent) : null, issues: this.data.v.issues });
+    },
+    // 打字时只记着,离开这一栏再写回
+    _commit() {
+      const typed = this._typing;
+      this._typing = null;
+      if (typed && this._q) this._edit(q => Object.keys(typed).reduce((x, k) => form.setText(x, k, typed[k]), q));
+    },
+    onText(e) { if (!this.data.readonly) (this._typing = this._typing || {})[e.currentTarget.dataset.key] = e.detail.value; },
+    onBlur() { this._commit(); },
+    // 换题型:填过的那一种留着,换回来还在(原型也这样)
+    onKind(e) {
+      this._commit();
+      const kind = e.currentTarget.dataset.kind, now = this._q ? this._q.kind : '';
+      if (kind === now) return;
+      this._edit(q => {
+        this._kept = this._kept || {};
+        if (q) this._kept[now] = q;
+        this._fold = '';
+        this._tried = false;
+        return kind ? this._kept[kind] || form.create(kind, this.data.pics) : null;
+      });
+    },
+    onAdd(e) { const d = e.currentTarget.dataset; this._commit(); this._edit(q => form.add(q, d.k, Number(d.i))); },
+    onRemove(e) { const d = e.currentTarget.dataset; this._commit(); this._edit(q => form.remove(q, d.k, Number(d.i), Number(d.j))); },
+    onMark(e) { const i = Number(e.currentTarget.dataset.i); this._commit(); this._edit(q => form.mark(q, i)); },
+    onUp(e) { const i = Number(e.currentTarget.dataset.i); this._commit(); this._edit(q => form.up(q, i)); },
+    onFold(e) { const key = e.currentTarget.dataset.key; this._commit(); this._fold = this._fold === key ? '' : key; this._paint(); },
+    onPick(e) { const d = e.currentTarget.dataset; this._fold = ''; this._edit(q => form.pick(q, d.key, d.id)); },
+    onPic(e) { const i = Number(e.currentTarget.dataset.i), pic = this.data.v.pics[i]; this._commit(); this._edit(q => form.tapPic(q, (this.data.pics || []).find(p => p.url === pic.url) || pic, i)); },
+
+    /* ---------- 试玩 ---------- */
+    onTry(e) {
+      this._commit();
+      const step = e.currentTarget.dataset.step;
+      if (step !== 'end' && this._q && this.data.v.issues) { this._tried = true; this._paint(); return; } // 没填完:标出来是哪一栏
+      this._begin(step, true);
+      this.triggerEvent('sheetchange', { open: true });
+    },
+    _begin(step, fresh) {
+      const ready = this._q && !Object.keys(form.check(this._q)).length ? this._q : null, ends = this.data.endings || [];
+      if (fresh || this._end == null) this._end = (ends[0] || {}).code;
+      this._zero = step === 'zero' && this.data.step === 'zero' && !fresh && this._zero === 'hp' ? 'sta' : 'hp'; // 再点一次「归零」换成没体力了
+      this._die = () => 1 + Math.floor(Math.random() * 20);
+      const g = this._g = fake.create({ rules: this.data.rules, question: ready, pet: this.data.pet, endingId: this._end, die: () => this._die() });
+      let at = step;
+      if (at === 'mid' && !g.cfg.hasSide && !g.cfg.hasClue) at = 'end';
+      this._play = stage.blankPlay();
+      const run = fake.jump(g, at, this._zero);
+      this.setData({
+        open: true, step, steps: STEPS.filter(x => x.key !== 'side' || g.cfg.hasSide).filter(x => x.key !== 'mid' || g.cfg.hasSide),
+        ends: step === 'end' && ends.length > 1 ? ends.map(x => ({ code: x.code, name: x.name, on: x.code === this._end })) : [],
+      });
+      this._show(run);
+    },
+    _show(run) {
+      const q = run.side && !run.side.done ? run.side.question : null;
+      this.setData({ run, kit: q ? stage.kitOf(q) : null, s: stage.view(run, this._play, this.data.look, this.data.pet) });
+    },
+    onStep(e) { this._begin(e.currentTarget.dataset.key, false); },
+    onEnding(e) { this._end = e.currentTarget.dataset.code; this._begin('end', false); },
+    onDice(e) { this.setData({ want: e.currentTarget.dataset.key }); },
+
+    /* 【口子】正式组件和占位的画面都走这里:e.detail = {type, payload},type 是合同第 1 节的接口名。
+       q-shell 没掷骰时才发的 kitaction 按整份交收下;hint、refresh 试玩里没有东西可做,原样再给一次状态。 */
+    onAct(e) {
+      const type = e.detail.type === 'kitaction' ? 'side' : e.detail.type, raw = e.detail.payload || {}, p = e.detail.type === 'kitaction' ? raw.detail : raw;
+      if (type === 'close') { this.onClose(); return; }
+      const was = this.data.run, args = {};
+      if (type === 'check') Object.assign(args, p, { seq: was.judge ? was.judge.seq : 0 });
+      else if (type === 'side') Object.assign(args, { payload: p, seq: was.side.tries });
+      else Object.assign(args, p);
+      if (type === 'start') args.pet = this.data.pet;
+      if ((type === 'start' || type === 'roll' || type === 'reroll') && this.data.want) {
+        const n = fake.pickDie(this._g, type === 'start' ? 'start' : args.at, this.data.want === 'ok');
+        this._die = () => n;
+      } else this._die = () => 1 + Math.floor(Math.random() * 20);
+      let run;
+      try { run = fake.act(this._g, type, args); } catch (err) { if (!err.code) throw err; run = fake.state(this._g); } // 和真的一样:不该做的不改东西,再给一次现在的状态
+      this._play = stage.after(run, this._play, was.judge && was.judge.seq);
+      if (type === 'side' && !run.side.done && was.side.question.kit === 'qa') this._play.bad = [p.optionId];
+      if (type === 'heal') this._play.hits = 0;
+      const more = stage.finish(run);
+      if (more) { this.data.run = run; this.onAct({ detail: more }); return; }
+      this._show(run);
+    },
+    onPress(e) {
+      const d = e.currentTarget.dataset, r = stage.press(this.data.run, this._play, d.what, d.id);
+      this._play = r.play;
+      if (r.act) this.onAct({ detail: r.act }); else this._show(this.data.run);
+    },
+    onMain(e) {
+      const run = this.data.run, m = e.currentTarget.dataset.other ? this.data.s.other : this.data.s.main, fire = (type, payload) => this.onAct({ detail: { type, payload } });
+      if (m.off) return;
+      if (m.act === 'points') { const v = this._play.points || run.suggest; fire('points', { hp: v.hp, sta: v.sta, luck: v.luck }); return; }
+      if (m.act === 'hit') {
+        const b = this.data.s.ball;
+        this._play.hits += 1;
+        if (this._play.hits >= b.need) fire('heal', { what: b.what, seq: b.what === 'all' ? run.heals.hp + run.heals.sta : run.heals[b.what] }); else this._show(run);
+        return;
+      }
+      if (m.act === 'walk') { // 一口气走到下一件事
+        let next = run;
+        do next = fake.act(this._g, 'stop', { stop: next.road.now }); while (next.road.now && !next.canRoll && !next.zero.length);
+        this._show(next);
+        return;
+      }
+      fire(m.act, m.at ? { at: m.at } : {});
+    },
+    onPoint(e) {
+      this._play.points = Object.assign({}, this._play.points || this.data.run.suggest, { [e.currentTarget.dataset.key]: e.detail.value });
+      this._show(this.data.run);
+    },
+    onAgain() { this._begin(this.data.step === 'end' ? 'end' : 'start', false); },
+    onClose() {
+      if (!this.data.open) return;
+      this.setData({ open: false });
+      this.triggerEvent('sheetchange', { open: false });
+      this.triggerEvent('close');
+    },
+  },
+});
