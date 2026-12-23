@@ -35,8 +35,8 @@ function prop(s, k) { const o = T.of(s.leg), z = o.k * (k || 1), q = s.prop; q.z
 function place(s, d, x, k) { s.prop.to = [d, x]; if (!s.prop.on) { s.prop.d = d; s.prop.x = x; s.prop.on = 1; } prop(s, k); return d; }
 /* mv：对它做了什么，见 ../move.js */
 function propView(s, more) { const q = s.prop, c = s.cam, g = T.fit(T.of(s.leg), s.leg.thing); return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + g.dx * q.z, g.y * q.z, g.w * q.z, g.h * q.z), more); }
-/* 宠物让到左边 */
-const side = (s, d) => { s.pet.d = d; s.pet.x = -(s.cam.wide(d) / 2 - s.cam.pu * .42); };
+/* 宠物让到左边；矮屏上东西也让一让 */
+const side = (s, d, fix) => { const c = s.cam, q = s.prop; s.pet.d = d; s.pet.x = -(c.wide(d) / 2 - c.pu * .42); if (fix) return; const [x, k] = C.room(c, c.tall * C.nearOf(c, d) * .86, q.d, q.x, q.w, T.of(s.leg).dx * q.z); if (k < 1 || x !== q.x) { q.x = x; place(s, q.d, x, q.z / T.of(s.leg).k * k); } };
 const petView = s => { const p = s.pet, pos = C.at(s.cam, p.d, p.x), v = { pos: { x: pos.x, near: Math.min(1.15, pos.near) }, flip: !!p.flip, n: p.n }; if (p.frame == null) v.act = p.act; else v.pose = [p.act, p.frame]; return v; };
 /* 「现在该做什么」：没动过就一直示范；动过以后停手五秒再示范。at 是在哪示范（可以几处），u 是这一遍走到哪 0～1 */
 function hint(s, kind, at, ms) { if (s.touched && s.idle < IDLE) return null; const a = Array.isArray(at) ? at : [at]; return { kind, at: a, still: s.reduced, u: s.reduced ? 1 : +((s.t % (ms || 1400)) / (ms || 1400)).toFixed(3) }; }

@@ -2,7 +2,7 @@
 const K = require('./_kit.js'), DS = [20, 24, 28], NEARD = 7.2;
 const rest = s => K.C.EYE - (s.cam.h - 205 - s.cam.hor) * NEARD / s.cam.f;
 module.exports = K.define('toss', {
-  init(s, leg) { s.all = K.clamp(leg.count || 7, 3, 20); s.need = Math.ceil(s.all * .57); Object.assign(s, { D: DS[0], left: s.all, n: 0, s0: null, fly: null, cur: 1, px: 0, ids: 1, last: '' }); K.place(s, DS[0], 0, .95); K.side(s, 16); },
+  init(s, leg) { s.all = K.clamp(leg.count || 7, 3, 20); s.need = Math.ceil(s.all * .57); Object.assign(s, { D: DS[0], left: s.all, n: 0, s0: null, fly: null, cur: 1, px: 0, ids: 1, last: '' }); K.place(s, DS[0], 0, .95); K.side(s, 16, 1); },
   on: { cur(s) { s.cur = ++s.ids; s.last = ''; }, fin(s) { K.end(s, s.n >= s.need); } },
   input(s, ev) {
     const at = ev.t == null ? s.t : ev.t;

@@ -1,5 +1,5 @@
 /* 路上的东西怎么动。纯逻辑：角度、快慢、幅度照原型 props.js 的 run / hit / tick / open / lift，层从 parts.js 来。
-   const m = create();  step(m, mv, 秒)  每帧一次；draw(代号, m, mv, {t 秒, date, still}) → {rot, k, layers}
+   const m = create();  step(m, mv, 秒)  每帧一次；draw(代号, m, mv, {t 秒, date, still}) → {rot, k, layers}，层的 pic 是图的代号
    mv：现在在对它做什么，都可以不给 {a 转了多少弧度, v 转得多快, down 按着, hits 敲中几次, hand 指针指哪, open 门开多少 0～1, lift 桶升多少 0～1, talk 在说话}
    rot 是整个绕脚底歪多少，k 是整个缩放。图是斜 .35 弧度拍的，绕竖轴、横轴转的用压扁来表现。 */
 const { PARTS } = require('./parts.js');
@@ -36,7 +36,7 @@ const LEAN = { boat: t => sin(t * 1.1) * .02, doll: t => -sin(t * 1.3) * .025 },
 function draw(id, m, mv, o) {
   const P = PARTS[id]; if (!P) return { rot: 0, k: 1, layers: [] };
   const t = o.still ? 0 : o.t, q = { m: o.still ? { ...m, sw: 0, d: 0, kn: 0 } : m, mv, u: P.u, t, a: o.still ? 0 : mv.a || 0, v: o.still ? 0 : abs(mv.v || 0), date: o.date, still: o.still }, how = HOW[id] ? HOW[id](q) : {}, layers = [];
-  P.l.forEach(([n, x, y, w, px, py]) => { const h = how[n]; if (h === false) return; [].concat(h || {}).forEach(e => { if (e.alpha == null || e.alpha > .01) layers.push({ img: 'o:' + id + '-' + (FILE[n] || n), x, y, w, px, py, ...e }); }); });
+  P.l.forEach(([n, x, y, w, px, py]) => { const h = how[n]; if (h === false) return; [].concat(h || {}).forEach(e => { if (e.alpha == null || e.alpha > .01) layers.push({ pic: 'o:' + id + '-' + (FILE[n] || n), x, y, w, px, py, ...e }); }); });
   return { rot: LEAN[id] && !o.still ? LEAN[id](t) : 0, k: id === 'gate' ? 1 - q.m.kn * .02 : 1, layers };
 }
 module.exports = { create, step, draw };

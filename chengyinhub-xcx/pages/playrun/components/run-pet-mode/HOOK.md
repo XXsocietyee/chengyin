@@ -17,7 +17,7 @@
 | `leg.carry` | 纸的代号 `card letter poster sketch notice note ticket`：接、投用的那张，玩成以后盖印 |
 | `leg.item` `cover` `dc` `ask` | 个别玩法的：接什么、躲在什么后面（`column` `tree`）、几点以上、跟它聊的句子 |
 | `anchor` | 故事读到哪，`done` 里原样还回去 |
-| `art` | 图的底址 `{base, ext?, pet?, map?}`。东西按 `base + o-clock.webp` 取；`pet` 是宠物切图的底址，按 `<宠物>/<动作>@stage.webp` 取（「拍」和「对」用） |
+| `art` | 图的底址 `{base, ext?, map?}`。`tools/run-assets/pet-props/` 里的 106 张整批放上去，按 `base + o-clock.webp` 取；会动的层是 `o-clock-min.webp` 这样，托盘里的小图是 `o-clock-all.webp`，球和饼干是 `x-*.webp`。同名的 `o-*.webp` 换过内容（会动的部分拿掉了），要用新前缀。取不到就不画，流程照走 |
 | `voice` | 可不给。故事能朗读时给 `on` / `off`，才出现「再讲一遍」「先别讲」「接着讲」 |
 | `snack` | 可不给。饼干还剩几块，默认 3，只在手机上算 |
 

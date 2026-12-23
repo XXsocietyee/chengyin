@@ -77,8 +77,8 @@ Component({
     /* 立着的东西：走近一米它就近一米。this.pr 是它眼下在哪，慢慢挪到 to；只有字的站还是 wxml */
     scene() {
       const l = this.leg(), o = T.of(l); if (!l || !(l.thing || l.word)) { this.pr = null; if (this.data.prop) this.setData({ prop: null }); return; }
-      const end = this.data.face === 'end', to = end ? [30, 0] : [L.away(this.mem.u), Math.min(2.4, Math.max(0, 9.2 - o.w * o.k * .56))]; if (!this.pr || this.data.reduced) this.pr = { d: to[0], x: to[1] }; this.pr.to = to; this.pr.v = end ? 7 : 1.9;
-      const b = C.box(this.cam(), C.put(this.cam(), to[0], to[1], 0, o.w * o.k, o.h * o.k)); this.word = l.thing ? null : b;
+      const end = this.data.face === 'end', away = L.away(this.mem.u), x0 = Math.min(2.4, Math.max(0, 9.2 - o.w * o.k * .56)), cam = this.cam(), to = end ? [30, 0, 1] : this.data.mode === 'arrive' ? [away, ...C.room(cam, cam.w / 2 * (1 + HOME.arrive.x) + cam.tall * .47, away, x0, o.w * o.k, o.dx * o.k)] : [away, x0, 1]; if (!this.pr || this.data.reduced) this.pr = { d: to[0], x: to[1], k: to[2] }; this.pr.to = to; this.pr.v = end ? 7 : 1.9;
+      const b = C.box(cam, C.put(cam, to[0], to[1], 0, o.w * o.k * to[2], o.h * o.k * to[2])); this.word = l.thing ? null : b;
       const p = l.thing ? null : { text: l.word, st: place(b) + ';font-size:' + n1(b.h / 1.16) + 'px', far: this.mem.u < 1 }; if (p || this.data.prop) this.setData({ prop: p });
       if (l.thing) this.tell('warm', ['p:' + l.part, 'c:' + l.carry].filter(q => RATIO[q]).concat('x:ball-' + this.ground, 'x:cookie', l.play === 'hide' ? 'o:column' : []).map(q => this.src(q)));
     },
@@ -90,7 +90,7 @@ Component({
     whole(name, q, mv, ms) {
       const m = q.id === 'prop' ? this.mv : M.create(), still = this.data.reduced, c = this.cam(), t = this.k.now() / 1000; if (q.id === 'prop') M.step(m, mv, ms / 1000);
       const w = M.draw(name, m, mv, { t, still, date: new Date(Math.floor(Date.now() / 1000) * 1000) }), rot = (q.rot || 0) + w.rot, b = still ? 0 : q.bump || 0, press = q.press && !w.layers.length ? .03 : 0, up = (q.lift || 0) + (this.ground === 'stardust' && !still ? q.scale * .033 * Math.sin(t / 1.5) : 0);
-      return { id: q.id, src: this.src('o:' + name), x: q.x + Math.sin(rot) * q.scale * c.tall * q.near / c.w, near: q.near, scale: q.scale, up, rot, sx: w.k * (1 + b * .08), sy: w.k * (1 - b * .1 - press), shadow: q.shadow ? 1 : 0, alpha: q.alpha, layers: w.layers.map(e => Object.assign(e, { src: this.src(e.img) })) };
+      return { id: q.id, src: this.src('o:' + name), x: q.x + Math.sin(rot) * q.scale * c.tall * q.near / c.w, near: q.near, scale: q.scale, up, rot, sx: w.k * (1 + b * .08), sy: w.k * (1 - b * .1 - press), shadow: q.shadow ? 1 : 0, alpha: q.alpha, layers: w.layers.map(e => Object.assign(e, { src: this.src(e.pic) })) };
     },
     /* 小游戏里的一样 → things 的几条。x:pad / ghost / shot / dot 是现画的 */
     item(q, ms) {
@@ -106,20 +106,20 @@ Component({
     /* 不在小游戏里的时候：立着的、刨到的、球、饼干、盖章的那张纸 */
     stage(ms) {
       const l = this.leg(), p = this.pr, c = this.cam(), a = [], now = this.k.now(), still = this.data.reduced, b = this.body(), near = Math.min(1.15, (this.tell('at') || HOME.free).near + .01), small = (id, img, x, y, s, n, more) => { const r = RATIO[img] || 1; a.push(this.spot(id, x, y, s * Math.min(1, r), s / Math.max(1, r), n, Object.assign({ src: this.src(img) }, more))); };
-      if (p && l) { const e = still ? 1 : 1 - Math.exp(-ms / 1000 * p.v); p.d += (p.to[0] - p.d) * e; p.x += (p.to[1] - p.x) * e; if (Math.abs(p.d - p.to[0]) < .02) { p.d = p.to[0]; p.x = p.to[1]; }
-        if (l.thing) { const o = T.of(l), f = T.fit(o, l.thing), z = o.k; this.pi = this.whole(l.thing, Object.assign({ id: 'prop', shadow: 1 }, C.put(c, p.d, p.x + f.dx * z, f.y * z, f.w * z, f.h * z)), {}, ms); if (PARTS[l.thing]) a.push(this.pi); } }
+      if (p && l) { const e = still ? 1 : 1 - Math.exp(-ms / 1000 * p.v); p.d += (p.to[0] - p.d) * e; p.x += (p.to[1] - p.x) * e; p.k += (p.to[2] - p.k) * e; if (Math.abs(p.d - p.to[0]) < .02) { p.d = p.to[0]; p.x = p.to[1]; p.k = p.to[2]; }
+        if (l.thing) { const o = T.of(l), f = T.fit(o, l.thing), z = o.k * p.k; this.pi = this.whole(l.thing, Object.assign({ id: 'prop', shadow: 1 }, C.put(c, p.d, p.x + f.dx * z, f.y * z, f.w * z, f.h * z)), {}, ms); if (PARTS[l.thing]) a.push(this.pi); } }
       const h = this.data.held, bob = still ? 0 : Math.sin(now / 380); if (h && l) { const q = this.hold || { x: b.x + b.w * .5, y: b.top + 8 }, s = still ? 1 : Math.cos(now / 900); small('part', 'p:' + l.part, q.x, q.y + bob * 3, 60, near, { sx: Math.abs(s) < .12 ? .12 : s }); }
       const f = this.fly; if (f) { const u = Math.min(1, (now - f.t) / 550), e = u * u * (3 - 2 * u); if (u >= 1 || still) this.fly = null; else small('part', f.img, f.x + (c.w - 48 - f.x) * e, f.y + (c.h - 142 - f.y) * e - Math.sin(u * Math.PI) * c.h * .06, 60 * (1 - e * .5), 1.15, { rot: u * 6 }); }
       const g = this.bp; if (g) { const m = g.hold, q = m ? { x: b.x + b.w * .1, y: b.bottom - b.h * .45 } : C.px(c, g.d, g.x, g.y), r = m ? b.h * .13 : B.R * c.f / g.d; small('ball', 'x:ball-' + this.ground, q.x, q.y, r * 2, m ? near : Math.min(1.15, C.nearOf(c, g.d)), { rot: g.rot, shadow: m ? 0 : 1 }); }
       if (this.bite) { const t = now - this.bite, u = Math.min(1, t / 500), z = t < 500 ? 1 : 1 - (t - 500) / 500; if (z <= 0 || still) this.bite = null; else small('cookie', 'x:cookie', b.x, b.bottom - b.h * (.45 + Math.sin(u * Math.PI) * .48), b.h * .3 * z, near, { rot: u * 5 }); }
-      if (this.seal) { const t = still ? 9 : (now - this.seal) / 1000, e = 1 - Math.pow(1 - Math.min(1, t / .55), 3), hit = t > .85, k = hit ? Math.exp((.85 - t) * 9) : 0, id = 'c:' + l.carry, r = RATIO[id] || 1, z = (.8 + 1.5 * e) * (1 - .1 * k), H = (r < 1 ? 1.7 : 1.3) * z, q = C.px(c, 12 - 3 * e, 0, 4.2 + 3.3 * e), s = c.f / (12 - 3 * e); a.push(this.spot('paper', q.x, q.y, H * r * s, H * s, 1.15, Object.assign({ rot: .05 + .12 * k }, hit ? { img: this.stamp() } : { src: this.src(id) }))); }
+      if (this.seal) { const t = still ? 9 : (now - this.seal) / 1000, e = 1 - Math.pow(1 - Math.min(1, t / .55), 3), hit = t > .85, k = hit ? Math.exp((.85 - t) * 9) : 0, id = 'c:' + l.carry, r = RATIO[id] || 1, z = (.8 + 1.5 * e) * (1 - .1 * k), H = (r < 1 ? 1.7 : 1.3) * z, /* 原型玩完那一屏地平线高一格 */ q = C.px(c, 12 - 3 * e, 0, 4.2 + 3.3 * e), s = c.f / (12 - 3 * e); a.push(this.spot('paper', q.x, q.y - (c.h - 350) * .1, H * r * s, H * s, 1.15, Object.assign({ rot: .05 + .12 * k }, hit ? { img: this.stamp() } : { src: this.src(id) }))); }
       this.lay(a); this.wear(l);
     },
     stamp() { const l = this.leg(); return this.sp.stamp(this.src('c:' + l.carry), RATIO['c:' + l.carry] < 1, l.stop == null ? '' : l.stop); },
     /* 头上顶着的那张：手里有东西、在玩、在盖章的时候不顶；做成过的带着章 */
     wear(l) { const on = l && l.carry && !this.gs && !this.data.held && !this.seal && /road|arrive/.test(this.data.face), k = on ? l.carry + (this.won() ? '*' : '') : '-'; if (k === this.cap) return; this.cap = k; this.tell('carry', on ? this.won() && this.src('c:' + l.carry) ? this.stamp() : this.src('c:' + l.carry) : ''); },
     /* 它在屏幕上占哪一块，和画的用同一份 */
-    propBox() { const l = this.leg(), p = this.pi; if (!l) return null; if (!l.thing) return this.word; if (!p || !this.pr) return null; const f = T.fit(T.of(l), l.thing), o = T.of(l), a = boxOf(space.view(this.data.mode, this.w, this.h), Object.assign({}, p, { src: '', img: { width: f.w, height: f.h } })), b = C.box(this.cam(), C.put(this.cam(), this.pr.d, this.pr.x + o.dx * o.k, 0, o.w * o.k, o.h * o.k)), x = Math.min(a.x, b.left), y = Math.min(a.y, b.top); return { left: x, top: y, w: Math.max(a.x + a.w, b.left + b.w) - x, h: Math.max(a.y + a.h, b.top + b.h) - y }; },
+    propBox() { const l = this.leg(), p = this.pi; if (!l) return null; if (!l.thing) return this.word; if (!p || !this.pr) return null; const k = T.of(l).k * this.pr.k, f = T.fit(T.of(l), l.thing), o = T.of(l), a = boxOf(space.view(this.data.mode, this.w, this.h), Object.assign({}, p, { src: '', img: { width: f.w, height: f.h } })), b = C.box(this.cam(), C.put(this.cam(), this.pr.d, this.pr.x + o.dx * k, 0, o.w * k, o.h * k)), x = Math.min(a.x, b.left), y = Math.min(a.y, b.top); return { left: x, top: y, w: Math.max(a.x + a.w, b.left + b.w) - x, h: Math.max(a.y + a.h, b.top + b.h) - y }; },
     tray() {
       const l = this.leg(), at = this.data.face === 'arrive', play = !!l && G.can(l), show = play && this.got() && !this.won() && (l.part || at);
       this.setData({ part: show ? { src: this.src(l.part ? 'p:' + l.part : l.thing ? 'o:' + l.thing + (PARTS[l.thing] && PARTS[l.thing].l.length ? '-all' : '') : ''), text: l.part || l.thing ? '' : l.word || '', now: at, label: at ? W.VERB[l.play] || '' : W.PN[l.part] || '' } : null, todoGame: at && play && !this.won(), asks: at ? [] : W.asks(this.ctx()), snack: this.snack });
@@ -250,7 +250,7 @@ Component({
     thing(q, st) { const die = /^x:die/.test(q.img || ''); return { id: q.id, text: die ? String(q.face) : q.text || '', st, cls: (q.shadow ? 'has-sh ' : '') + (die ? 'is-mid is-die ' : '') + (q.on ? 'is-hot ' : '') + (q.down ? 'is-fall' : '') }; },
     tapOption(e) { if (this.gs) { this.gs = this.g.input(this.gs, { type: 'pick', i: +e.currentTarget.dataset.i }); this.draw(); } },
     /* 不玩了 */
-    leave() { const q = this.gs && this.gs.prop; this.pr = q && q.on ? { d: q.d, x: q.x } : null; this.gs = null; this.g = null; this.seal = null; this.mv = M.create(); this.sp.free(); this.sig = this.cap = ''; this.tell('raise', 0); this.setData({ face: 'none', things: [], marks: [], dial: null, hint: null, prog: null, bar: null, btn: null, log: [], dots: false, options: [], finder: false, end: null, gift: null }); },
+    leave() { const q = this.gs && this.gs.prop; this.pr = q && q.on ? { d: q.d, x: q.x, k: q.z / T.of(this.leg()).k } : null; this.gs = null; this.g = null; this.seal = null; this.mv = M.create(); this.sp.free(); this.sig = this.cap = ''; this.tell('raise', 0); this.setData({ face: 'none', things: [], marks: [], dial: null, hint: null, prog: null, bar: null, btn: null, log: [], dots: false, options: [], finder: false, end: null, gift: null }); },
     /* 左上角返回、手机返回键：页面先调它。开着就先回故事，返回 true；返回 false 才离开 */
     back() { if (!this.k) return false; this.close(); return true; },
     quit() { if (!this.k || !this.gs) return; this.fireFeel('tap'); this.leave(); this.road(1); },
