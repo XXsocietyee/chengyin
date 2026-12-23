@@ -1,29 +1,25 @@
 'use strict';
-// 假判题器：按和 backend 说好的字段回逐项结果，只给自测和 demo 用，不进小程序包。
-// judge(kit, detail, key) → 新的 kit。key 是答案，按题：
-//   qa pick {id} · qa type / hangman {chars:{格号:字}} · sort {order:[id]} · match {pairs:{左id:右id}} · classify {placement:{条id:箱id}}
-const list = (v) => (Array.isArray(v) ? v : []);
+// 假判题器，只给自测和 demo 用，不进小程序包。逐项判直接用合同里的参考实现，和服务器同一套判法。
+//   check(state, payload, answer) → 新的 state。state = {run, stop}；run.judges[站号] 和服务器回的一样，run.judge 是刚判的那一份
+//   answer：match [[左,右]…] · sorting {cats:[箱id], placement:{条:箱}} · order [id…] · spell '渡口'
+//   kit(kit, detail, key) → 新的 kit。整份交（选择、选图用 key={id}；逐项判全对以后不用 key）
+const R = require('../../../../contract/dice-run/rules.js');
+const EMPTY = { match: () => ({ pairs: [] }), sorting: () => ({ placement: {}, cats: {} }), order: () => ({ order: [] }), spell: () => ({ text: '' }) };
 
-function wrongOf(kit, d, key) {
-  if (kit.type === 'match') return list(d.pairs).filter(([l, r]) => key.pairs[l] !== r).map(([l]) => l);
-  if (kit.type === 'sort') return list(d.order).filter((id, k, o) => k && key.order.indexOf(id) !== key.order.indexOf(o[k - 1]) + 1);
-  if (kit.type === 'classify') {
-    const done = d.step ? kit.bins.slice(0, kit.bins.findIndex((b) => b.id === d.step) + 1).map((b) => b.id) : null;
-    const bad = kit.items.find((x) => (d.placement[x.id] ? d.placement[x.id] !== key.placement[x.id] : !done || done.indexOf(key.placement[x.id]) >= 0));
-    return bad ? [bad.id] : [];
-  }
-  if (kit.type === 'hangman') return Object.keys(d.slots).filter((i) => d.slots[i] !== key.chars[i]);
-  if (d.mode === 'type') return Array.from(d.input).map((c, i) => (c === key.chars[i] ? '' : String(i))).filter(Boolean);
-  return [];
+function check(state, payload, answer) {
+  const kind = payload.pair ? 'match' : payload.rows ? 'sorting' : payload.text !== undefined ? 'spell' : 'order';
+  const all = state.run.judges || {}, old = all[state.stop] || { stop: state.stop, kind, seq: 0, done: EMPTY[kind]() };
+  const j = JSON.parse(JSON.stringify(old)), v = R.JUDGE[kind](answer, j.done, payload);
+  Object.assign(j, { seq: j.seq + 1, bad: v.bad, result: v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step' });
+  return { run: Object.assign({}, state.run, { judge: j, judges: Object.assign({}, all, { [state.stop]: j }) }), stop: state.stop };
 }
 
-function judge(kit, detail, key) {
-  const wrong = wrongOf(kit, detail, key), ok = detail.mode === 'pick' ? detail.optionId === key.id : !wrong.length;
-  const seq = ((kit.judged && kit.judged.seq) || 0) + 1, all = ok && !detail.step, next = Object.assign({}, kit, { judged: { seq, ok, wrong } });
-  if (!ok) next.attempts = (Number(kit.attempts) || 0) + 1;
-  if (all) next[kit.type === 'hangman' ? 'solved' : 'passed'] = true;
+function kit(k, detail, key) {
+  const ok = key && key.id !== undefined ? detail.optionId === key.id : true, next = Object.assign({}, k);
+  if (!ok) next.attempts = (Number(k.attempts) || 0) + 1;
+  else next[k.type === 'hangman' ? 'solved' : 'passed'] = true;
   if (detail.mode === 'pick') next.lastOptionId = detail.optionId;
   return next;
 }
 
-module.exports = { judge };
+module.exports = { check, kit };

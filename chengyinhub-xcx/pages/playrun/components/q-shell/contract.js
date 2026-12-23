@@ -1,10 +1,13 @@
 'use strict';
 // 七种题的接口：现有玩法的 kit（pages/play/utils/playkit-view.js 产出）⇄ 新题组件。
-// 纯函数，不判对错。提交的 detail 和现有 playkit-* 组件逐字段一样，页面照旧交给 onPlayKitAction。
+// 纯函数，不判对错。交题有两条路：
+//   via:'kit'   现有接口，detail 和现有 playkit-* 组件逐字段一样
+//   via:'check' 掷骰的局里逐项判（合同 contract/dice-run/README.md 第 9 节），全部判对以后再走一次 via:'kit'
 
 const KINDS = ['spell', 'order', 'match', 'image', 'sorting', 'story', 'choice', 'choice-dot'];
 const DOT_LOOKS = ['stardust', 'survival'];   // 圆形句号；纸本、城市是竹简卷轴（业主 12-23，发布者不能选）
 const FIXED = ['SEPARATOR', 'PREFILLED'];
+const STEPS = { match: 'match', sorting: 'sorting', order: 'order', spell: 'spell' };   // 会逐项判的四种
 
 /** 页面按路径更新时数组会变成 {0:…}，进来先归一 */
 function toList(v) {
@@ -29,66 +32,109 @@ function kindOf(kit, look) {
   }
   if (k.type === 'hangman') return k.inputMode === 'pool' && toList(k.pool).length && toList(k.slots).length ? 'spell' : '';
   if (k.type === 'sort') { const o = toList(k.items); return o.length > 1 && !o.some((x) => x && x.img) ? 'order' : ''; }
-  if (k.type === 'match') return toList(k.left).length > 1 && toList(k.left).length === toList(k.right).length ? 'match' : '';
+  if (k.type === 'match') return toList(k.left).length > 1 && toList(k.left).length <= toList(k.right).length ? 'match' : '';   // 右边可以多出几条
   if (k.type === 'classify') return toList(k.bins).length > 1 && toList(k.items).length ? 'sorting' : '';
   if (k.type === 'branch') return !k.ended && toList(k.options).length > 1 ? 'story' : '';
   return '';
 }
 
-/** kit → 题组件的 data。只有题面，没有答案。extra = { hints:[], word, name } 由页面给 */
+/** 这一站判到哪了。每站一份，换手机、主线支线来回都从这里摆；没开掷骰、还没判过是 null */
+function judged(extra) {
+  const e = extra || {}, r = e.run && e.run.enabled && e.stop != null ? e.run : null;
+  return (r && r.judges && r.judges[e.stop]) || null;
+}
+
+/**
+ * kit → 题组件的 data。只有题面，没有答案。
+ * extra = { hints:[], name, run, stop }：run 是一局的状态，stop 是第几站（从 1 数，支线是 0）。
+ * step = 这道题逐项判；done = 已经判对的，重进照它摆回来。
+ */
 function question(kit, look, extra) {
   const k = kit || {}, e = extra || {}, kind = kindOf(k, look);
   if (!kind) return null;
-  const base = { kind, q: str(k.prompt || k.title), hints: toList(e.hints), name: str(e.name) };
+  const base = { kind, q: str(k.prompt || k.title), hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!e.run && e.run.enabled === true && e.stop != null };
+  const done = base.step && (judged(e) || {}).done || {};
   if (kind === 'spell') {
     const qa = k.type === 'qa';
     const slots = qa ? Array.from({ length: k.letterPool.answerLength }, (_, i) => ({ i, kind: 'BLANK', ch: '' }))
       : toList(k.slots).map((s) => ({ i: s.i, kind: s.kind, ch: s.kind === 'BLANK' ? '' : str(s.ch) }));
-    return Object.assign(base, { from: k.type, slots, pool: toList(qa ? k.letterPool.chars : k.pool).slice() });
+    const cells = slots.filter((s) => FIXED.indexOf(s.kind) < 0), text = Array.from(str(done.text)), picks = {};
+    if (text.length === slots.length) cells.forEach((s) => { picks[s.i] = text[slots.indexOf(s)]; });
+    return Object.assign(base, { from: k.type, slots, pool: toList(qa ? k.letterPool.chars : k.pool).slice(), done: { picks } });
   }
-  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: k.passed ? str(e.word) : '' });
-  if (kind === 'match') return Object.assign(base, { step: k.stepJudge === true, left: rows(k.left), right: rows(k.right) });
-  if (kind === 'sorting') return Object.assign(base, { step: k.stepJudge === true && toList(k.bins).length > 2, bins: rows(k.bins), items: rows(k.items) });
+  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), done: { order: toList(done.order).slice() } });
+  if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
+  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement) } });
   if (kind === 'story') return Object.assign(base, { q: str(k.title), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
   return Object.assign(base, { judge: k.judge !== false, options: opts(k.options) });
 }
 function rows(v) { return toList(v).map((x) => ({ id: str(x && x.id), label: str(x && x.label) })); }
 function opts(v) { return toList(v).map((x) => { const o = { id: str(x && x.id), label: str(x && x.t) }; if (x && x.img) { o.img = x.img; o.alt = str(x.alt); } return o; }); }
 
-/** 玩家的作答 → { action, detail }；没做完回 null。answer 的样子见 API.md */
+/** 玩家的作答 → 要发的东西；没做完、不合规矩回 null。answer 的样子见 API.md */
 function submit(data, answer) {
   const d = data || {}, a = answer || {};
+  if (!d.step) return whole(d, a);
+  const send = (payload) => ({ via: 'check', payload });
+  switch (d.kind) {
+    case 'match': {
+      const p = a.pairs || [], last = p[p.length - 1], past = d.done.pairs;
+      if (!last || !some([last[0]], d.left) || !some([last[1]], d.right) || past.some((x) => x[0] === last[0] || x[1] === last[1])) return null;
+      return send({ pair: [last[0], last[1]] });
+    }
+    case 'sorting': {
+      const left = d.items.filter((x) => !d.done.placement[x.id]), rs = a.rows || [], put = a.in || [];
+      if (!d.bins.some((b) => b.id === a.bin) || !perm(rs, left) || !some(put, left)) return null;
+      return send({ cat: a.bin, rows: rs.slice(), in: put.slice() });
+    }
+    case 'order': return perm(a.order, d.items) ? send({ order: a.order.slice() }) : null;
+    case 'spell': { const t = letters(d, a.picks); return t ? send({ text: t.join('') }) : null; }
+    default: return null;
+  }
+}
+/** 逐项判全对以后，把整份照现有接口交一次，这一站才算过。judge = run.judge */
+function finish(data, judge) {
+  const j = judge || {};
+  if (!data || !data.step || j.result !== 'solved' || j.kind !== data.kind) return null;
+  const done = j.done || {}, t = Array.from(str(done.text)), picks = {};
+  if (data.kind === 'spell') data.slots.forEach((s, n) => { if (FIXED.indexOf(s.kind) < 0) picks[s.i] = t[n]; });
+  return whole(data, { pairs: toList(done.pairs), placement: done.placement, order: toList(done.order), picks });
+}
+/** 选字：整个词，连同本来就写好的字和间隔，一格一个 */
+function letters(d, picks) {
+  const p = picks || {}, t = d.slots.map((s) => (FIXED.indexOf(s.kind) < 0 && p[s.i] != null ? p[s.i] : s.ch));
+  return t.length && t.every(Boolean) ? t : null;
+}
+function whole(d, a) {
+  const kit = (action, detail) => ({ via: 'kit', action, detail });
   switch (d.kind) {
     case 'choice': case 'choice-dot': case 'image': {
       const o = d.options[a.index];
-      return o ? { action: 'submit', detail: { mode: 'pick', index: a.index, optionId: o.id } } : null;
+      return o ? kit('submit', { mode: 'pick', index: a.index, optionId: o.id }) : null;
     }
     case 'story': {
       const o = d.options[a.index];
-      return o ? { action: 'choose', detail: { index: a.index, optionId: o.id } } : null;
+      return o ? kit('choose', { index: a.index, optionId: o.id }) : null;
     }
     case 'spell': {
-      const picks = a.picks || {}, open = d.slots.filter((s) => FIXED.indexOf(s.kind) < 0), ch = (s) => (picks[s.i] != null ? picks[s.i] : (s.kind === 'FILLED' ? s.ch : ''));
-      if (!open.length || open.some((s) => !ch(s))) return null;
-      if (d.from === 'qa') return { action: 'submit', detail: { mode: 'type', input: open.map(ch).join('') } };
+      const picks = a.picks || {}, open = d.slots.filter((s) => FIXED.indexOf(s.kind) < 0), t = letters(d, picks);
+      if (!open.length || !t) return null;
+      if (d.from === 'qa') return kit('submit', { mode: 'type', input: t.join('') });
       const slots = {};
       open.forEach((s) => { if (picks[s.i] != null) slots[String(s.i)] = picks[s.i]; });
-      return Object.keys(slots).length ? { action: 'submit', detail: { slots } } : null;
+      return Object.keys(slots).length ? kit('submit', { slots }) : null;
     }
-    case 'order': return perm(a.order, d.items) ? { action: 'submit', detail: { order: a.order.slice() } } : null;
+    case 'order': return perm(a.order, d.items) ? kit('submit', { order: a.order.slice() }) : null;
     case 'match': {
-      const p = a.pairs || [], L = p.map((x) => x[0]), R = p.map((x) => x[1]);
-      if (!p.length || !some(L, d.left) || !some(R, d.right)) return null;
-      const detail = { pairs: p.map((x) => [x[0], x[1]]) };
-      if (p.length < d.left.length) { if (!d.step) return null; detail.step = L[L.length - 1]; }
-      return { action: 'submit', detail };
+      const p = a.pairs || [];
+      if (p.length !== d.left.length || !perm(p.map((x) => x[0]), d.left) || !some(p.map((x) => x[1]), d.right)) return null;
+      return kit('submit', { pairs: p.map((x) => [x[0], x[1]]) });
     }
     case 'sorting': {
-      const m = a.placement || {}, bins = d.bins.map((b) => b.id);
-      const placement = {}, put = d.items.filter((x) => bins.indexOf(m[x.id]) >= 0);
-      put.forEach((x) => { placement[x.id] = m[x.id]; });
-      if (d.items.length && put.length === d.items.length) return { action: 'submit', detail: { placement } };
-      return d.step && bins.indexOf(a.bin) >= 0 ? { action: 'submit', detail: { placement, step: a.bin } } : null;
+      const m = a.placement || {}, bins = d.bins.map((b) => b.id), placement = {};
+      if (!d.items.length || d.items.some((x) => bins.indexOf(m[x.id]) < 0)) return null;
+      d.items.forEach((x) => { placement[x.id] = m[x.id]; });
+      return kit('submit', { placement });
     }
     default: return null;
   }
@@ -102,16 +148,28 @@ function some(ids, list) { return ids.every((id, i) => ids.indexOf(id) === i && 
 
 /**
  * 服务器回执。seq 涨了才是「刚判」。
- * ok 这一次判对没有；all 整道题过了没有（连线、三类以上分类要判好几次）；
- * wrong 错在哪（连线：左 id；分类：从上往下第一条分错的 id；排序：断开的接缝下面那条的 id；选字：格号），
- * null = 服务器没说，按整体错来演。
+ * ok 这一次判对没有；all 整道题对了没有；wrong 错在哪，null = 服务器没说，按整体错来演：
+ *   连线 [左id] · 分类 [从上往下第一条分错的id] · 排序 [断缝下面那条的id…] · 选字 [格号…]
+ * data 是 question() 的结果；run、stop 同 question 的 extra；extra.fail 是逐项判没交上的次数，外壳自己数。
  */
-function receipt(kit) {
-  const k = kit || {}, j = k.judged && typeof k.judged === 'object' ? k.judged : null, all = k.type === 'hangman' ? !!k.solved : !!k.passed;
-  const text = k.type === 'hangman' ? (k.solved ? k.feedback : k.wrongFeedback) : k.feedback, bad = j && toList(j.wrong).map(str);
-  return { seq: Number(j ? j.seq : k.attempts) || 0, ok: all || !!(j && j.ok), all, over: !!k.finished && !all, text: typeof text === 'string' ? text : '',
-    pick: str(k.lastOptionId), answer: k.reveal ? str(k.answerId) : '', wrong: bad && bad.length ? bad : null,
-    cool: Number(k.mistakeCooldownSec) || 0, fail: Number(k.failureSeq) || 0 };
+function receipt(kit, data, extra) {
+  const k = kit || {}, d = data || {}, hm = k.type === 'hangman', passed = hm ? !!k.solved : !!k.passed, j = d.step ? judged(extra) : null;
+  const text = hm ? (k.solved ? k.feedback : k.wrongFeedback) : k.feedback;
+  let wrong = null;
+  if (j && j.result === 'wrong') {
+    wrong = toList(j.bad).map(str);
+    if (d.kind === 'match') wrong = wrong.slice(0, 1);
+    if (d.kind === 'spell') wrong = wrong.map((n) => d.slots[n]).filter(Boolean).map((s) => String(s.i));
+  }
+  const solved = !!j && j.result === 'solved', all = passed || solved;
+  return { seq: Number(d.step ? j && j.seq : k.attempts) || 0, ok: all || (!!j && j.result === 'step'), all, over: !!k.finished && !all, text: typeof text === 'string' ? text : '',
+    pick: str(k.lastOptionId), answer: k.reveal ? str(k.answerId) : '', wrong: wrong && wrong.length ? wrong : null,
+    cool: Number(k.mistakeCooldownSec) || 0, fail: (Number(k.failureSeq) || 0) + (Number(extra && extra.fail) || 0) };
+}
+/** 排序答对以后的大词，作者没填就是空，不许自己编 */
+function wordOf(extra) {
+  const e = extra || {}, w = toList(e.run && e.run.words).find((x) => Number(x.stop) === Number(e.stop));
+  return w ? str(w.text) : '';
 }
 
-module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, receipt };
+module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, judged, receipt, wordOf };

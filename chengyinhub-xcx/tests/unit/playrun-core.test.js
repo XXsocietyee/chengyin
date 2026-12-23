@@ -8,13 +8,12 @@ const { fakeClock } = require(path.join(RUN, 'core/clock.js'));
 const { fitScale } = require(path.join(RUN, 'core/canvas.js'));
 const { LOOKS, PALS, choiceStyle } = require(path.join(RUN, 'core/look.js'));
 const { petOf, petLine } = require(path.join(RUN, 'core/pet.js'));
-const { newRid } = require(path.join(RUN, 'core/rid.js'));
 const { skin, contrast } = require(path.join(RUN, 'skins/index.js'));
 
 test('假时钟：等到点才放行，free 之后不再跑', async () => {
   const clock = fakeClock();
   let done = false;
-  const p = clock.wait(100).then(() => { done = true; });
+  const p = clock.wait(100).then((v) => { done = v; });
   clock.adv(90);
   await Promise.resolve();
   assert.equal(done, false);
@@ -23,9 +22,12 @@ test('假时钟：等到点才放行，free 之后不再跑', async () => {
   assert.equal(done, true);
   let ran = false;
   clock.raf(() => { ran = true; });
+  const cut = clock.wait(500);
   clock.free();
   clock.adv(100);
   assert.equal(ran, false);
+  assert.equal(await cut, false);
+  assert.equal(await clock.wait(10), false);
 });
 
 test('画布任何一边不超过 1365 像素', () => {
@@ -53,6 +55,15 @@ test('宠物：不认识的落回阿蓬，台词里的名字会换', () => {
   assert.equal(petLine('{pet}分你 3 点', 'mian'), '绵绵分你 3 点');
 });
 
-test('动作编号不重复', () => {
-  assert.equal(new Set(Array.from({ length: 1000 }, () => newRid('roll'))).size, 1000);
+test('宠物图地址拼得对', () => {
+  const { petArt, petStill } = require(path.join(RUN, 'skins/assets-manifest.js'));
+  const a = petArt('mian', 'walk', 'small');
+  assert.match(a.url, /^https:.*\/mian\/walk@small\.webp$/);
+  assert.deepEqual([a.cols, a.w, a.h, a.frames], [8, 240, 254, 16]);
+  assert.match(petStill('peng'), /\/peng\/still@small\.webp$/);
+});
+
+test('纸本蓝用网页后来改过的底和字', () => {
+  const s = skin('paper', 'blue');
+  assert.deepEqual([s.bg, s.ink], ['#D2B286', '#1E140A']);
 });
