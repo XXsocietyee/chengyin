@@ -67,8 +67,19 @@ function scene(steps, act, at, x) {
   };
 }
 
+// 字太多，换成能滑的普通文字：真组件，看滑动区从哪开始、上一步那句在不在、来了提示选项够不够得着
+const T320 = require('../../../../tests/playrun/fit-320/cases.js').STORY;
+const kitData = (k, hints) => ({ q: k.title, body: k.body, stepId: k.stepId, hints: hints || [], options: k.options.map((x) => ({ id: x.id, label: x.t })) });
+const plain = {
+  component: true,
+  props: ({ W, H }) => ({ show: true, area: { w: W, h: H, top: H > 700 ? 108 : 68, bottom: H - (H > 700 ? 38 : 16), dpr: 2 }, data: kitData(T320.b), phase: 'play', receipt: { seq: 0, fail: 0, all: false } }),
+  steps: [{ wait: 900 }, { shot: '长' }, { props: { data: kitData(T320.b, ['她来问过一次，那天带子还没有送到。']) } }, { wait: 300 }, { shot: '提示' }, { tap: '.qst__o' }, { tap: '.qst__o' }, { wait: 200 }, { expect: 'answer' },
+    { props: { data: Object.assign(kitData(T320.b), { stepId: 'b2', q: '门开了' }), receipt: { seq: 1, fail: 0, all: false } } }, { wait: 300 }, { shot: '下一段' }],
+};
+
 module.exports = {
   scenes: {
+    plain,
     open: scene([DAWN], '', [250, 700, 1500]),
     demo: scene([DAWN], '', [2500]),
     half: scene([DAWN], 'half', [2500]),

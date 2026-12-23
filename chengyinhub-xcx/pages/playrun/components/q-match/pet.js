@@ -6,8 +6,8 @@ module.exports = {
   ok2: ['这回咬紧了。', '我就说它们认识。'],
   bad: ['它俩好像不熟。', '没咬住，再来。', '我还以为要成了。'],
   wait: { ok: 1.5, bad: 1.7 },
-  // box = {low 最下面一行字的底边}。底下不够一颗头，就缩小了贴着底边
-  spot: (area, box) => ({ right: 4, bottom: 0, by: box && area.h - box.low < 46 ? 0.54 : 1 }),
+  // box = {low 最下面一行字的底边}。底下不够一颗头，就缩小了贴着底边，只露头不说话（tight，外壳按它把话收掉）
+  spot(area, box) { const tight = !!box && area.h - box.low < 46; return { right: 4, bottom: 0, by: tight ? 0.54 : 1, tight }; },
   // 欢呼完，转过身去看一眼合好的那一整张
   turn: { act: 'walkq', ms: 1300, after: { ok: 2.7, ok2: 1.8 } },
 };
