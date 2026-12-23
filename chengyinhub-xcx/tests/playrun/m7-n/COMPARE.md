@@ -3,6 +3,7 @@
 图在 `shots/`，左网页、右小程序真的 `pages/play`，390 × 844。
 
 拍的是 `story-real` f22dcd746 + `feat/dice-run` 9f07f5667 + `questions-integ` 3c418148c + `pet-integ` 35f39a865 + `dice-integ` 109dec1e1，在临时目录合好再拍（`node shoot.js --with all`），没有推这份合并。
+拍完以后 `story-real` 到了 47cfa222e，抽拍末世四张（01、10、11、14）：除了总表第 7 条已经改好，别的都还在。
 不带 `--with` 拍到的是 `story-real` 自己：`run-duel/parts.js` 和 `run-duel/index.json` 还接着 `./stub/`，所以骰子是平面的、宠物是橙色方块。
 
 ## 第一张图的四样
@@ -32,7 +33,7 @@
 | 5 | 站数「3/8」 | 同上 | 同上 | 网页是无衬线粗体，右边出的是衬线（纸本、末世是等宽）字。浏览器没有那款字体时的退路，**以真机为准** | 截图 |
 | 6 | 写过的话 | `src/echo.js` `INK` | `pages/play/index.wxml` 里的 `story-echo`、`story-side`；`run-stage` 的 `story-ending`、`run-card` | 网页是毛笔字，右边是普通黑体，字还挤在一起。这几个组件要页面传 `font`，没人传 | 故事页、run-stage |
 
-| 7 | 末世的强调色 | `src/skin.js` | `pages/play` 样式变量 | 站数底下那条进度右边是紫的，网页是橙的。任务书定了开掷骰用橙，改动在 #650，还没合 | base |
+| 7 | 末世的强调色 | `src/skin.js` | `pages/play` 样式变量 | 站数底下那条进度右边是紫的，网页是橙的。**拍完以后 #650 合进来，已经是橙的**，图还是合之前的 | 已改 |
 
 ## 逐张
 
