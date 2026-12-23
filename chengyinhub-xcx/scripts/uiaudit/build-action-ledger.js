@@ -692,6 +692,11 @@ const ACTION_VARIANTS = new Map([
       apis: [], effectClasses: ['state'], externalCapabilities: ['stopLocationUpdate', 'setKeepScreenOn'],
     },
   ]],
+  // 1.06z55 Q111e:暂停停下定位、继续用已记过的同意接着开;这一点按本身不写接口(点亮上报来自之后的定位回调)
+  ['pages/roam/index.js:togglePause', [
+    { id: 'pause', handler: 'togglePause', predicate: { paused: false }, apis: [], effectClasses: ['state'], externalCapabilities: ['stopLocationUpdate', 'setKeepScreenOn'] },
+    { id: 'resume', handler: 'togglePause', predicate: { paused: true }, apis: [], effectClasses: ['state'], externalCapabilities: ['startLocationUpdateBackground', 'setKeepScreenOn'] },
+  ]],
   ['pages/roam/index.js:verifyEventArrival', [
     { id: 'unsigned', handler: 'verifyEventArrival', predicate: { 'eventOverlay.signed': false }, apis: [], effectClasses: ['state'], externalCapabilities: [] },
     { id: 'paused', handler: 'verifyEventArrival', predicate: { 'eventOverlay.signed': true, 'eventOverlay.paused': true }, apis: [], effectClasses: ['state'], externalCapabilities: [] },

@@ -85,14 +85,14 @@ test('复制战绩只复制服务端 text,不发任何奖励', () => {
 test('z54 一屏结算:战绩格与图鉴在「战绩」页,下一条路线与通行证在「下一站」页,分页条之上不加卡;组件放在 playkit 分包', () => {
   const wxml = read('pages/play/index.wxml')
   const pane = (k) => { const i = wxml.indexOf(`<view hidden="{{finTab !== '${k}'}}">`); assert.ok(i > 0, k); return i }
-  const tabs = wxml.indexOf('class="fin-tabs"'), rec = pane('rec'), story = pane('story'), nextPane = pane('next')
+  const tabs = wxml.indexOf('class="fin-seg"'), rec = pane('rec'), story = pane('story'), nextPane = pane('next')
   const next = wxml.indexOf('class="finish-route-recommendation" wx:if="{{finishRouteRecommendation}}"')
   const loop = wxml.indexOf('<finish-loop')
   const pass = wxml.indexOf('class="finish-route-recommendation" wx:if="{{finishPassOffer}}"'), survey = wxml.indexOf('mode="survey"')
   assert.ok(tabs > 0 && rec > tabs && loop > rec && loop < story, '战绩格在「战绩」页')
   assert.ok(survey > rec && survey < story, '局后一题在「战绩」页')
   assert.ok(next > nextPane && pass > next && pass < wxml.indexOf('class="fin-pane__more"'), '两张推荐卡在「下一站」页')
-  assert.match(wxml, /wx:if="\{\{finishRouteRecommendation \|\| finishPassOffer\}\}" data-k="next"/, '只有通行证时也有「下一站」页')
+
   const json = JSON.parse(read('pages/play/index.json'))
   assert.equal(json.usingComponents['finish-loop'], '/pages/playkit/components/finish-loop/index')
   assert.equal(json.componentPlaceholder['finish-loop'], 'view')

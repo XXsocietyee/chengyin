@@ -1400,7 +1400,7 @@ test('按钮台账不把定位回调的 reveal 或 GET ending 冒充当前点击
   const playEnding = rebuilt.controls.filter((item) => item.targets.primaryApis.includes('/api/play/ending'))
   assert.ok(playEnding.length > 0)
   assert.ok(playEnding.every((item) => !(item.targets.writeApis || []).includes('/api/play/ending')))
-  const roamHandlers = new Set(['goStart', 'goStartAndShoot', 'onFogScreenLoad', 'verifyEventArrival', 'onGoalTap', 'toggleGps'])
+  const roamHandlers = new Set(['goStart', 'goStartAndShoot', 'onFogScreenLoad', 'verifyEventArrival', 'onGoalTap', 'toggleGps', 'togglePause'])
   assert.ok(rebuilt.controls.filter((item) => item.entry.js === 'pages/roam/index.js'
     && roamHandlers.has(item.control.handler)).every((item) => !item.targets.primaryApis.includes('/api/roam/reveal')))
 })

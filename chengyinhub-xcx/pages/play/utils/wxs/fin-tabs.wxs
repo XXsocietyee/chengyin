@@ -1,0 +1,9 @@
+// 一屏结算的分页条:没有内容的那一页不出签(z54)
+function tabs(story, log, next) {
+  var out = [{ key: 'rec', label: '战绩' }];
+  if (story) out.push({ key: 'story', label: '故事' });
+  if (log) out.push({ key: 'log', label: '手记' });
+  if (next) out.push({ key: 'next', label: '下一站' });
+  return out;
+}
+module.exports = { tabs: tabs };

@@ -661,92 +661,8 @@
   },
   {
     "file": "pages/play/index.wxss",
-    "selector": ".fin-tabs",
-    "decl": "display: flex",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tabs",
-    "decl": "gap: var(--cy-space-2)",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tabs",
+    "selector": ".fin-seg",
     "decl": "margin: var(--cy-space-4) 38rpx 0",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tab",
-    "decl": "flex: 1",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tab",
-    "decl": "min-height: var(--cy-btn-h)",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tab",
-    "decl": "display: flex",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tab",
-    "decl": "align-items: center",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tab",
-    "decl": "justify-content: center",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tab",
-    "decl": "border-radius: var(--cy-radius-pill)",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tab",
-    "decl": "font-size: var(--cy-type-label)",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tab",
-    "decl": "font-weight: 600",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tab",
-    "decl": "color: var(--cy-color-play-story-muted)",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tab",
-    "decl": "background: var(--cy-color-play-story-surface)",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tab.is-on",
-    "decl": "background: var(--cy-color-play-story-text)",
-    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".fin-tab.is-on",
-    "decl": "color: var(--cy-color-play-story-page)",
     "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
   },
   {
@@ -1192,5 +1108,125 @@
     "selector": ".tsh-host .drow--static",
     "decl": "background: none",
     "reason": "z54 Q111d:工具卡「本局读数」只是读数、点了没反应,不再画成能点的圆角卡(去底、收高),两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-seg",
+    "decl": "--cy-bg-card-2: var(--cy-color-play-story-surface)",
+    "reason": "z55 结算分页条改用 cy-tabs(规范真源 §9):只给组件传结算页的颜色变量,WXML 两端共用,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-seg",
+    "decl": "--cy-color-text-primary: var(--cy-color-play-story-muted)",
+    "reason": "z55 结算分页条改用 cy-tabs(规范真源 §9):只给组件传结算页的颜色变量,WXML 两端共用,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-seg",
+    "decl": "--cy-color-action-primary-bg: var(--cy-color-play-story-text)",
+    "reason": "z55 结算分页条改用 cy-tabs(规范真源 §9):只给组件传结算页的颜色变量,WXML 两端共用,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-seg",
+    "decl": "--cy-color-action-primary-fg: var(--cy-color-play-story-page)",
+    "reason": "z55 结算分页条改用 cy-tabs(规范真源 §9):只给组件传结算页的颜色变量,WXML 两端共用,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__x:not(.cy-pressed), .fin-pane__more:not(.cy-pressed), .finsheet__sb:not(.cy-pressed), .rpt-flag:not(.cy-pressed), .rpt-leave:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "z55 结算新按钮补松手回弹(press-release-coverage),两端同一套按压"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tabs",
+    "decl": "display: flex",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tabs",
+    "decl": "gap: var(--cy-space-2)",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tabs",
+    "decl": "margin: var(--cy-space-4) 38rpx 0",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "flex: 1",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "min-height: var(--cy-btn-h)",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "display: flex",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "align-items: center",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "justify-content: center",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "font-size: var(--cy-type-label)",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "font-weight: 600",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "color: var(--cy-color-play-story-muted)",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "background: var(--cy-color-play-story-surface)",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab.is-on",
+    "decl": "background: var(--cy-color-play-story-text)",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab.is-on",
+    "decl": "color: var(--cy-color-play-story-page)",
+    "reason": "z55 手写分页条换成 cy-tabs(规范真源 §9),旧样式删除"
   }
 ]

@@ -1858,9 +1858,7 @@ page { background: var(--cy-color-bg-page); }
 .finsheet .fst--s .fst__l{ font-size:25rpx; } /* ds-ok 定稿字号 */
 .finsheet .finsheet__game-ending{ margin:54rpx 38rpx 0; padding:31rpx; border-left:0; border-radius:31rpx; background:#1C1C1E; } /* ds-ok 定稿分组卡 */
 /* z54 业主「结算一屏不滚」:分页条 + 分页内容框;「查看全部」在同一屏把这一页拉成半屏(不删内容) */
-.fin-tabs{ display:flex; gap:var(--cy-space-2); margin:var(--cy-space-4) 38rpx 0; }
-.fin-tab{ flex:1; min-height:var(--cy-btn-h); display:flex; align-items:center; justify-content:center; border-radius:var(--cy-radius-pill); font-size:var(--cy-type-label); font-weight:600; color:var(--cy-color-play-story-muted); background:var(--cy-color-play-story-surface); }
-.fin-tab.is-on{ background:var(--cy-color-play-story-text); color:var(--cy-color-play-story-page); }
+.fin-seg{ margin:var(--cy-space-4) 38rpx 0; --cy-bg-card-2:var(--cy-color-play-story-surface); --cy-color-text-primary:var(--cy-color-play-story-muted); --cy-color-action-primary-bg:var(--cy-color-play-story-text); --cy-color-action-primary-fg:var(--cy-color-play-story-page); }
 .fin-pane{ position:relative; }
 .fin-pane.is-all{ position:absolute; left:0; right:0; top:30vh; bottom:0; z-index:8; display:flex; flex-direction:column; border-radius:var(--cy-radius-lg) var(--cy-radius-lg) 0 0; background:var(--cy-color-play-story-page); }
 .fin-pane.is-all .fin-pane__sc{ flex:1; min-height:0; }
@@ -2699,7 +2697,7 @@ page { background: var(--cy-color-bg-page); }
 .st-intro__steps { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx 24rpx; margin-top: 16rpx; font-size: 24rpx; opacity: .78; } /* ds-ok 开场页三步说明定值 12px;--cy-type-label 随手机字号放大,不等于原值 */
 /* r17-L22 遇到问题:章末 / 结局小旗(返回钮右侧,同一行)、离开确认里的反馈链接 */
 .rpt-flag { position: fixed; left: 136rpx; z-index: 950; height: 64rpx; margin-top: -32rpx; padding: 0 var(--cy-space-3); display: flex; align-items: center; border-radius: var(--cy-radius-pill); background: rgba(var(--lk-ink-rgb, 242, 242, 240), .16); color: var(--lk-ink, #F2F2F0); font-size: var(--cy-type-caption); } /* ds-ok 与 .cyb 同色 */
-.rpt-flag:not(.cy-pressed), .rpt-leave:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.fin-pane__x:not(.cy-pressed), .fin-pane__more:not(.cy-pressed), .finsheet__sb:not(.cy-pressed), .rpt-flag:not(.cy-pressed), .rpt-leave:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .rpt-leave { display: block; margin-top: var(--cy-space-3); text-align: center; font-size: var(--cy-type-caption); opacity: .72; text-decoration: underline; }
 /* 减弱动态(sky-b 复审 P2-6):app.wxss 的 prefers-reduced-motion 块在 Skyline 上整块丢弃(@supports),页面里没被 .play--reduced-motion 关掉的位移 / 循环动画在 Skyline 照跑。
  * 同 app.wxss 的做法跳到终帧(不写 animation:none,免得出场动画停在起始帧);只挂在 .play--sky 下,WebView 照旧由 app.wxss 管 */

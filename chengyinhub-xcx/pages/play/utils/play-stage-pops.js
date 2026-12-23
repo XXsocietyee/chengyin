@@ -122,7 +122,7 @@ function methods() {
   // 写成 const 对象再返回:台账 / 处理器门禁只扫模块里 `const X = {` 的键
   const api = {
     /** z54 结算一屏:切分页(战绩 / 故事 / 手记 / 下一站);「查看全部」把这一页在同一屏拉成半屏,收起 / 返回键还原 */
-    onFinTab(e) { const k = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.k; if (k && k !== this.data.finTab) this.setData({ finTab: k, finAll: false }); },
+    onFinTab(e) { const k = e && e.detail && e.detail.key; if (k && k !== this.data.finTab) this.setData({ finTab: k, finAll: false }); },
     openFinAll() { this.setData({ finAll: true }); },
     closeFinAll() { this.setData({ finAll: false }); },
     // z54 Q111c:结局 → 完成面板两屏;完成面板的 ‹ / 安卓返回回到结局(结局上的 ‹ / 返回才离开),「继续」再进完成面板

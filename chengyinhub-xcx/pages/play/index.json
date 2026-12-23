@@ -5,6 +5,7 @@
   "navigationBarTextStyle": "white",
   "backgroundColor": "#000000",
   "usingComponents": {
+    "cy-tabs": "/components/cy/tabs/index",
     "cy-kit-hold": "/components/cy/kit-hold/index",
     "free-map": "/components/cy/free-map/index",
     "cy-btn": "/components/cy/btn/index",
