@@ -1,1 +1,11 @@
-/* pass */
+/* 护照【pass】 */
+.pp-st,.pp-g{position:absolute;left:0;top:0;width:0;height:0}.pp-st{width:100%;height:100%;overflow:hidden}
+.pp-g{transform-origin:0 0;will-change:transform}
+.pp-g>*,.pp-q>*{position:absolute}.pp-q{transform-origin:50% 0;will-change:transform}.pp-q>*{left:0;top:0;width:100%;height:100%;display:block}
+.pp-g canvas,.pp-c canvas{display:block}.pp-sh{background:#000;pointer-events:none}
+.pp-k{overflow:hidden}
+.pp-t{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:flex-end;white-space:nowrap;font-family:var(--fd);font-weight:700;color:#f6f2e8;line-height:1}.pp-t i{font-style:normal;display:block;transform-origin:50% 100%}
+.fin-l[data-look=stardust] .pp-t,.fin-l[data-look=survival] .pp-t{font-weight:400}
+.pp-pet{position:absolute;left:0;top:0;transform-origin:50% 100%}
+.pp-card{position:absolute;left:0;top:0;width:280px;height:392px;margin:-196px 0 0 -140px}
+.pp-c{position:absolute}
