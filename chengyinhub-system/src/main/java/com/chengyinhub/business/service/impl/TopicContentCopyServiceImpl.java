@@ -150,6 +150,7 @@ public class TopicContentCopyServiceImpl implements ITopicContentCopyService {
             // R8-STORY:副本章节是新 id,剧情 chapterId 必须跟着重映射,否则副本剧情指向来源主题;
             // R13-NPC:副本 NPC 同样是新 id,call / epilogues 的 npcId 一起重映射。
             remapCopiedJourneyStory(id, newTopicId, originalTopic.getJourneyStoryJson(), copiedMaps.chapterOldToNew, copiedMaps.oldToNew, npcIdMap);
+            remapCopiedDiceRun(newTopicId, originalTopic.getJourneyRulesJson(), copiedMaps.chapterOldToNew);
             preserveCopiedCompletionRule(originalTopic, newTopic);
             // 站点玩法里引用的状态键要跟着走:副本不注册,发布闸「以下状态键未注册」把套模板的人整个挡住
             copyStateKeys(id, newTopicId);
@@ -914,6 +915,20 @@ public class TopicContentCopyServiceImpl implements ITopicContentCopyService {
         patch.setUpdateTime(new Date());
         if (cmsTopicMapper.updateCmsTopic(patch) != 1) {
             throw new IllegalStateException("副本剧情配置回填失败");
+        }
+    }
+
+    /** 副本章节是新 id,骰子放的那一章跟着换;没有掷骰、没写章的不多写一次库。 */
+    private void remapCopiedDiceRun(Long newTopicId, String rules, Map<Long, Long> chapterIdMap) {
+        String remapped = com.chengyinhub.business.service.support.DiceRunRules.remapChapters(rules, chapterIdMap);
+        if (Objects.equals(remapped, rules)) return;
+        CmsTopic patch = new CmsTopic();
+        patch.setId(newTopicId);
+        patch.setJourneyRulesJson(remapped);
+        patch.setUpdateBy("system_copy");
+        patch.setUpdateTime(new Date());
+        if (cmsTopicMapper.updateCmsTopic(patch) != 1) {
+            throw new IllegalStateException("副本掷骰配置回填失败");
         }
     }
 
