@@ -25,8 +25,8 @@ vec2 front(vec2 q,float d,vec2 cell,float cd){
   if(look==2){float g=(d-R)/max(1.2,R*.07);float s=since(d);return vec2(1.-smoothstep(-1.2,.2,g),exp(-g*g)*exp(-max(s,0.)*2.));}
   if(look==3){float s=since(cd)-H(cell+3.)*.13,b=s<0.?0.:s<.05?1.:s<.10?.12:s<.15?.8:s<.19?.3:1.;return vec2(b,s<0.?0.:exp(-s*7.));}
   return vec2(1.-smoothstep(R*.8,R,d),0.);}`;
-/* 骰子和宠物脚下那两摊光有多亮，照原型 stage.js 的 pl */
-const POOL = 'float lampAt(vec2 p){vec2 a=(p-A.xz+vec2(0.,1.6))/vec2(3.3,5.4),b=(p-P.xz+vec2(0.,3.))/vec2(9.,11.);return max(exp(-dot(a,a)),exp(-dot(b,b))*.9)*pool;}';
+/* 骰子和宠物脚下那两摊光有多亮，照原型 stage.js 的 pl。floorAt：底下那块画布的地在这一点是什么颜色（run-ground 的 light() 同一笔账：灯、纸边上的暗、骰子脚下调过的那摊 dc） */
+const POOL = 'float lampAt(vec2 p){vec2 a=(p-A.xz+vec2(0.,1.6))/vec2(3.3,5.4),b=(p-P.xz+vec2(0.,3.))/vec2(9.,11.);return max(exp(-dot(a,a)),exp(-dot(b,b))*.9)*pool;}uniform vec3 dc;uniform float dca,dusk;vec3 floorAt(vec2 p,vec3 b,vec3 lamp){vec2 a=(p-A.xz+vec2(0.,1.6))/vec2(3.3,5.4);float g=lampAt(p)/max(pool,.01);b=mix(b,lamp,g*pool*(look==1?1.12:1.))*(1.-(1.-g)*dusk);return mix(b,dc,min(1.,exp(-dot(a,a))*1.25)*dca);}';
 const HEAD = 'precision highp float;\n#define look LOOK\n';
 const FULL_VS = 'attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}';
 
@@ -52,7 +52,7 @@ void main(){vec2 p=w.xz+org,q=w.xz-A.xz;float d=length(q),far=1.-smoothstep(70.,
     float r1=aR-d-v.y*7.,on1=smoothstep(0.,2.5,r1),r2=aP-d-v.y*4.,hd=exp(-pow(abs(r1-1.6)/2.2,2.))*step(0.,r1+1.)+1.1*exp(-pow(abs(r2)/2.6,2.)),ln=1.-smoothstep(wd*.5,wd*1.6,v.x),ha=exp(-v.x/(px*9.+.09));
     if(look==0){ln*=.62;ha=ha*.5+2.6*exp(-v.z*v.z/(px*px*34.+.012))+.6*exp(-v.z/(px*8.+.12));}else if(look==2)ha*=.7*gr;else if(look==1)ha*=.55;
     vec3 G=vec3(1.,.64,.12),W=vec3(1.,.93,.7);float nz=1.-smoothstep(34.,95.,cd),far=1./(1.+d*.022);c+=(mix(G,W,.35)*ln*1.15+G*ha*.34+mix(G,W,.6)*(ln*1.4+ha*.55)*hd+G*full*step(.66,v.y)*(.1+.16*exp(-v.x*1.6)+.5*exp(-pow(abs(r2)/9.,2.)))*smoothstep(2.,14.,r1))*on1*au*nz*far;dk*=1.-.8*clamp(ln*on1*au,0.,1.);cv=clamp((ln*1.2+ha*.55)*on1*au*nz,0.,1.);}
-  float al=(1.-smoothstep(200.,280.,cd))*melt(9.56*ff/max(.1,cam.z-w.z)),pm=1.-petAt();vec3 b=mix(mix(low,skyc,solid*(1.-flr)),lamp,lampAt(w.xz))*(1.-dim*(1.-clamp(on,0.,1.))*(1.-flr*al));gl_FragColor=over(c*al,max(clamp(dk,0.,.92),cv)*al,b)*pm;}`;
+  float al=(1.-smoothstep(200.,280.,cd))*melt(9.56*ff/max(.1,cam.z-w.z)),pm=1.-petAt();vec3 b=floorAt(w.xz,mix(low,skyc,solid*(1.-flr)),lamp)*(1.-dim*(1.-clamp(on,0.,1.))*(1.-flr*al));gl_FragColor=over(c*al,max(clamp(dk,0.,.92),cv)*al,b)*pm;}`;
 
 /* 天：在所有东西后面。地平线以上盖得严严实实（solid 是盖上去几成），后面那一页的标题就看不见了；
    往下一直铺到脚边，地面那层越实、越近，照进来的越少，和网页叠的先后一样。low 是地没受光的颜色，skyc 是天的颜色 */
@@ -74,10 +74,13 @@ const PET_FS = `${HEAD}varying vec2 v;uniform vec3 pc;${UNI}${SIL}${LIT}${FIN}
 void main(){float pm=petAt();if(pm<.01){gl_FragColor=vec4(0.);return;}vec3 m=petLit();
   float k=min(m.r,min(m.g,m.b)),a=1.-min(k,1.),e=max(k-1.,0.)*.25;gl_FragColor=fin(pc*(m-k)+min(pc*2.,1.)*e,a+e)*pm;}`;
 /* 空气：骰子周围的光晕、放开那一下 */
-const AIR_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float r,core,veil,rim;${UNI}${SIL}${LIT}
+const AIR_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float r,core,veil,rim,hzn,ff,pool;uniform vec3 low,lamp,P,cam;${UNI}${SIL}${LIT}${MELT}float mx(vec3 c){return max(c.r,max(c.g,c.b));}${POOL}
 void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x*x*.9)+.3*exp(-x*.85))*mix(1.,.16+.84*smoothstep(.55,1.05,x),rim)+mix(cA,cF,.25)*veil*exp(-d/S.x*2.3);
   /* 它身上那层暗已经有不透明度了，加光时先用掉这一份，不再往上垒，不然放开那一下它就看不见了 */
-  c=clamp(c,0.,1.);float pm=petAt(),room=0.;if(pm>.01){vec3 m=petLit();room=pm*clamp(1.-max(m.r,max(m.g,m.b)),0.,1.);}gl_FragColor=vec4(c,max(0.,max(c.r,max(c.g,c.b))-room));}`;
+  c=clamp(c,0.,1.);float pm=petAt(),room=0.,dn=(hzn-v.y)*S.y*.5,D0=9.6*ff/max(dn,1.);
+  /* 地还透着的地方（骰子自己身上不算），光一亮就把底下的颜色挡掉一份：挡掉多少补多少 */
+  if(dn>1.)c=clamp(c+floorAt(vec2(cam.x+v.x*S.x*.5*D0/ff,cam.z-D0),low,lamp)*min(mx(c),1.-clamp(dim,0.,.92))*melt(dn)*(1.-pm)*smoothstep(1.,1.25,x),0.,1.);
+  if(pm>.01){vec3 m=petLit();room=pm*clamp(1.-max(m.r,max(m.g,m.b)),0.,1.);}gl_FragColor=vec4(c,max(0.,max(c.r,max(c.g,c.b))-room));}`;
 /* 掷出 20：二十个面，一面一片光，从骰子里推出去。不做放射线。beams 决定推多远，glo 决定还剩多亮 */
 const FAN_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float beams,spin,edge;${UNI}${NOISE}${SIL}${FIN}
 void main(){vec2 q=(v-D)*S*.5;float a=atan(q.y,q.x)/6.2832*20.+spin,k0=floor(a);vec3 c=vec3(0.);float dk=0.;

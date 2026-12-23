@@ -18,7 +18,7 @@ function createStage(o) {
   const dice = luck => {
     const f = plain(); die = (f ? flatDie : parts.makeDie)(scene, { luck, hidden: !seenDie }); rival = (f ? flatRest : parts.restDie)(scene, { n: need, d: Rd, x: rx, scale: 1.34 }); dust = puffs(scene, rgb(parts.lightOf(look, pal).g1)); if (f && o.flat) o.flat(!!scene.gl);
     un = die.on((k, d) => { d = d || {}; if (k === 'bounce') { if (!d.wall && !(flow.st !== 'net' && flow.st !== 'roll')) lamp.hit(die.pos, d.v || 0); flow.bounce(d.i || 0, d.v || 0); } if (k === 'slow') flow.slow(d.near); });
-    scene.add({ z: 0.5, step() {}, draw: gl => { if (!f) lamp.probe(gl, view, die.at(), flow.st === 'wait' && !flow.held); }, free() {} });
+    scene.add({ z: 0.5, step() {}, draw: gl => { if (!f) lamp.probe(gl, view, Object.assign(die.at(), { u: view.f / Math.max(4, -die.pos.z - view.dz) }), flow.st === 'wait' && !flow.held); }, free() {} });
   };
   const icons = o.icons || (() => '');
   const ui = createUi({ W, H, safe: o.safe || 0, top: o.top || 0, cap: o.cap, look, clock, reduced: still, set: o.set, icons });
@@ -60,7 +60,7 @@ function createStage(o) {
       puff: n => { dust.add(at.x, -at.d, n); }, puffAt: n => { const p = die.pos; dust.add(p.x, p.z, n); }, _() {}
     },
     win: {
-      play: q => { ui.calm(); shared = false; if (past) past.free(); const w = win = past = parts.playWin(Object.assign({ scene, die, rival, pet, clock, look, pal, who: o.who, canvas2d: o.canvas2d, feel: o.feel, lens: l => ui.lens(l), org: [0, -130], onHand: () => { if (!off && win === w) flow.handoff(); } }, q)); w.promise.then(() => { if (!off && win === w) flow.won(); }); },   // -130：run-ground 的砖缝从那儿数起
+      play: q => { ui.calm(); shared = false; if (past) past.free(); const w = win = past = parts.playWin(Object.assign({ scene, die, rival, pet, clock, look, pal, who: o.who, canvas2d: o.canvas2d, under: lamp.tint, feel: o.feel, lens: l => ui.lens(l), org: [0, -130], onHand: () => { if (!off && win === w) flow.handoff(); } }, q)); w.promise.then(() => { if (!off && win === w) flow.won(); }); },   // -130：run-ground 的砖缝从那儿数起
       /* 慢慢收灯；画面一直留到收完 */
       skip: () => win && win.skip(), leave: () => { const w = win; win = null; if (w) w.leave(); theirs = false; },
       /* 灯还亮着，宠物和骰子的亮先还给我：问要不要重掷那一段，它走近、骰子慢慢暗下去 */
