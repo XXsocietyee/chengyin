@@ -27,7 +27,8 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             "roam_session", "roam_shop_visit", "track_draft", "tms_browse_record", "play_attempt_log",
             "event_arrival_verification", "biz_event_log", "member_interest_profile", "recommendation_score_daily", "ums_creative_square",
             "merchant_customer_profile", "player_growth", "member_collectible", "player_badge", "sys_config",
-            "npc_chat_log", "npc_chat_request", "ai_generation_log", "club_lead_checkin"};
+            "npc_chat_log", "npc_chat_request", "ai_generation_log", "club_lead_checkin",
+            "im_message", "im_conversation_member", "audit_task"};
     /** 快照之后才有的表 → 建表的 migration(只截取该表的 CREATE TABLE 原文)。 */
     private static final String[][] LATER = {
             {"member_login_password", "migration_20261222_member_login_password.sql"},
@@ -71,7 +72,12 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             {"club_calendar_feed", "migration_20261219_club_loop_calendar.sql"},
             {"play_presence_choice", "migration_20261222_play_presence_choice.sql"},
             {"play_invite", "migration_20261222_play_invite.sql"},
-            {"play_crew_open", "migration_20261222_play_open_team.sql"}};
+            {"play_crew_open", "migration_20261222_play_open_team.sql"},
+            {"account_link_audit", "migration_20261222_account_link.sql"},
+            {"im_dm_request", "migration_20261219_im_dm_gate_group_extras.sql"},
+            {"im_message_revision", "migration_20261219_im_dm_gate_group_extras.sql"},
+            {"im_message_pin", "migration_20261219_im_dm_gate_group_extras.sql"},
+            {"im_group_setting", "migration_20261219_im_dm_gate_group_extras.sql"}};
     /** 快照之后新增、且被清理或断言用到的列;类型照抄对应 migration。 */
     private static final String[] COLUMNS = {
             "player_node_progress ADD COLUMN play_instance_id VARCHAR(64) NOT NULL DEFAULT 'default',"

@@ -99,6 +99,21 @@ public class AccountFootprintErasureTest extends AccountFootprintErasureScenario
             "play_invite(" + ID + "sender_member_id bigint not null,receiver_member_id bigint not null)",
             "club_calendar_feed(" + ID + "member_id bigint not null,club_key bigint default 0 not null,token_hash char(64) not null unique,"
                     + "create_time datetime not null,revoked_at datetime,last_fetched_at datetime)",
+            "im_message(" + ID + "conversation_id bigint,sender_id bigint,receiver_id bigint,msg_type int,content varchar(2000),"
+                    + "extra_json varchar(1000),status int)",
+            "im_message_revision(" + ID + "message_id bigint not null,conversation_id bigint not null,actor_member_id bigint not null,"
+                    + "action varchar(16) not null,actor_role varchar(16) not null,previous_content varchar(2000),"
+                    + "previous_extra_json varchar(1000),new_content varchar(2000),create_time datetime(3) default current_timestamp not null)",
+            "im_message_pin(" + ID + "conversation_id bigint not null,message_id bigint not null,pinned_by bigint not null,"
+                    + "create_time datetime default current_timestamp)",
+            "im_group_setting(conversation_id bigint primary key,slow_mode_seconds int default 0 not null,update_by bigint,"
+                    + "create_time datetime default current_timestamp,update_time datetime default current_timestamp)",
+            "im_dm_request(" + ID + "conversation_id bigint not null unique,requester_id bigint not null,recipient_id bigint not null,"
+                    + "status varchar(16) default 'PENDING' not null,first_message_id bigint,decided_by bigint,decision_source varchar(16),"
+                    + "decided_at datetime(3),create_time datetime(3) default current_timestamp,update_time datetime(3) default current_timestamp)",
+            "im_conversation_member(" + ID + "conversation_id bigint not null,member_id bigint not null,deleted int default 0 not null)",
+            "audit_task(" + ID + "biz_type varchar(40) not null,biz_id bigint not null,status int default 0 not null,update_time datetime)",
+            "account_link_audit(" + ID + "survivor_member_id bigint not null,retired_member_id bigint not null)",
             "account_media_erasure(" + ID + "member_id bigint not null,object_key varchar(255) not null,source varchar(128) not null,"
                     + "upload_receipt_proven tinyint default 0 not null,"
                     + "state varchar(16) not null,keep_reason varchar(32),asset_prior_state varchar(16),claim_token varchar(32),"

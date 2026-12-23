@@ -126,7 +126,8 @@ abstract class AccountFootprintErasureScenarios {
         ReflectionTestUtils.setField(chats, "asrIntents", sql.getMapper(NpcAsrIntentMapper.class));
         ReflectionTestUtils.setField(chats, "aiLogs", sql.getMapper(AiGenerationLogMapper.class));
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
-            if (field.isAnnotationPresent(org.springframework.beans.factory.annotation.Autowired.class)) {
+            if (field.isAnnotationPresent(org.springframework.beans.factory.annotation.Autowired.class)
+                    && field.getType() != AccountMediaErasureService.class) { // 删除服务在下面建好后再放进去
                 ReflectionTestUtils.setField(eraser, field.getName(), field.getType() == NpcChatWriteService.class
                         ? chats : field.getType() == ICmsSupportTicketService.class
                         ? tickets : field.getType() == PhotoCheckIntentService.class
@@ -164,6 +165,7 @@ abstract class AccountFootprintErasureScenarios {
         config = mock(ISysConfigService.class);
         media = mediaErasure();
         ReflectionTestUtils.setField(service, "mediaErasure", media);
+        ReflectionTestUtils.setField(eraser, "mediaErasure", media);
     }
 
     /** 真实现 + 真 mapper;只有对象存储、开关和告警是替身。每次新建一个,可当成另一台服务器上的进程。 */
@@ -421,6 +423,241 @@ abstract class AccountFootprintErasureScenarios {
         assertEquals(once, aiChatRows(A));
         assertEquals(before, aiChatRows(B));
         verifyNoInteractions(alarms);
+    }
+
+    // ==================== 聊天记录(群置顶 / 群设置 / 消息修改记录 / 消息请求) ====================
+
+    static final long C = 5103L;
+    static final long JOINED = 5104L;
+    static final long GROUP = 7001L;
+    static final String FILE = "upload/0123456789abcdef0123456789abcdef.jpg";
+
+    /** 各角色组合的聊天记录;返回名字 → 行 id。 */
+    Map<String, Long> seedChat(long a, long b) throws Exception {
+        Map<String, Long> ids = new LinkedHashMap<>();
+        // A 自己改的消息
+        ids.put("aEdited", message(GROUP, a, "new A text"));
+        ids.put("rAEdited", revision(ids.get("aEdited"), a, "EDIT", "SENDER", "old A text", "new A text"));
+        // A 的图片被管理员 B 撤回:原文和文件归 A
+        ids.put("aPicture", message(GROUP, a, ""));
+        ids.put("rAPicture", revision(ids.get("aPicture"), b, "RECALL", "ADMIN",
+                "https://cdn.example.invalid/" + FILE, null));
+        // A 的消息还有未结举报:原文先留着
+        ids.put("aReported", message(GROUP, a, "edited again"));
+        ids.put("rAReported", revision(ids.get("aReported"), a, "EDIT", "SENDER", "reported text", "edited again"));
+        insert("audit_task", values("biz_type", "IM_MESSAGE", "biz_id", ids.get("aReported"), "status", 0));
+        // A 以管理员身份撤回了 B 的消息:原文归 B,照常到期
+        ids.put("bRecalledByA", message(GROUP, b, ""));
+        ids.put("rBRecalledByA", revision(ids.get("bRecalledByA"), a, "RECALL", "ADMIN", "B text", null));
+        // B 自己改的消息:不动
+        ids.put("bEdited", message(GROUP, b, "B new"));
+        ids.put("rBEdited", revision(ids.get("bEdited"), b, "EDIT", "SENDER", "B old", "B new"));
+        ids.put("pinByA", insert("im_message_pin", values("conversation_id", GROUP, "message_id", ids.get("bEdited"), "pinned_by", a)));
+        ids.put("pinByB", insert("im_message_pin", values("conversation_id", GROUP, "message_id", ids.get("aEdited"), "pinned_by", b)));
+        insert("im_group_setting", values("conversation_id", GROUP, "slow_mode_seconds", 30, "update_by", a));
+        insert("im_group_setting", values("conversation_id", GROUP + 1, "slow_mode_seconds", 60, "update_by", b));
+        // 消息请求
+        ids.put("dmAskedB", request(8001, a, b, "PENDING", "hi B, it is A"));
+        ids.put("dmAcceptedByC", request(8002, a, C, "ACCEPTED", "hi C"));
+        ids.put("dmFromC", request(8003, C, a, "PENDING", "hi A, it is C"));
+        ids.put("dmFromBAccepted", request(8004, b, a, "ACCEPTED", "hi A"));
+        ids.put("dmBToC", request(8005, b, C, "PENDING", "hi C, it is B"));
+        return ids;
+    }
+
+    long message(long conversation, long sender, String content) throws Exception {
+        return insert("im_message", values("conversation_id", conversation, "sender_id", sender, "msg_type", 1,
+                "content", content, "status", 0));
+    }
+
+    long revision(long message, long actor, String action, String role, String previous, String next) throws Exception {
+        return insert("im_message_revision", values("message_id", message, "conversation_id", GROUP, "actor_member_id", actor,
+                "action", action, "actor_role", role, "previous_content", previous, "previous_extra_json",
+                previous == null ? null : "{\"k\":1}", "new_content", next));
+    }
+
+    /** 单聊会话 + 双方成员行 + 请求那条消息 + 请求行。返回请求行 id。 */
+    long request(long conversation, long requester, long recipient, String status, String text) throws Exception {
+        insert("im_conversation_member", values("conversation_id", conversation, "member_id", requester, "deleted", 0));
+        insert("im_conversation_member", values("conversation_id", conversation, "member_id", recipient, "deleted", 0));
+        long first = message(conversation, requester, text);
+        return insert("im_dm_request", values("conversation_id", conversation, "requester_id", requester,
+                "recipient_id", recipient, "status", status, "first_message_id", first,
+                "decided_by", "ACCEPTED".equals(status) ? recipient : null,
+                "decision_source", "ACCEPTED".equals(status) ? "RECIPIENT" : null));
+    }
+
+    void chatSwitches(boolean enabled, boolean countOnly) {
+        ReflectionTestUtils.setField(eraser, "chatRecordsEnabled", enabled);
+        ReflectionTestUtils.setField(eraser, "chatRecordsCountOnly", countOnly);
+    }
+
+    String chatTables() {
+        StringBuilder out = new StringBuilder();
+        for (String q : List.of("select * from im_message_revision order by id", "select * from im_message_pin order by id",
+                "select * from im_group_setting order by conversation_id", "select * from im_dm_request order by id",
+                "select id, conversation_id, sender_id, content from im_message order by id",
+                "select conversation_id, member_id, deleted from im_conversation_member order by id",
+                "select member_id, object_key, source from account_media_erasure order by id")) {
+            out.append(db.queryForList(q).toString().replaceAll("update_time=[^,}]*", "")).append('\n');
+        }
+        return out.toString();
+    }
+
+    Map<String, Object> revisionRow(long id) {
+        return db.queryForMap("select actor_member_id, previous_content, previous_extra_json, new_content"
+                + " from im_message_revision where id=?", id);
+    }
+
+    void assertTextGone(long revision, long actor) {
+        Map<String, Object> row = revisionRow(revision);
+        assertEquals(actor, ((Number) row.get("actor_member_id")).longValue());
+        assertNull(row.get("previous_content"));
+        assertNull(row.get("previous_extra_json"));
+        assertNull(row.get("new_content"));
+    }
+
+    void assertTextKept(long revision, long actor, String previous) {
+        Map<String, Object> row = revisionRow(revision);
+        assertEquals(actor, ((Number) row.get("actor_member_id")).longValue());
+        assertEquals(previous, row.get("previous_content"));
+    }
+
+    int hidden(long conversation, long member) {
+        return db.queryForObject("select deleted from im_conversation_member where conversation_id=? and member_id=?",
+                Integer.class, conversation, member);
+    }
+
+    @Test
+    void chatRecordsOfEveryRoleAreErasedOnlyWhereTheyBelongToThePerson() throws Exception {
+        member(A);
+        member(B);
+        member(C);
+        Map<String, Long> ids = seedChat(A, B);
+        chatSwitches(true, false);
+
+        deregister(A);
+
+        // 本人发出的消息:原文马上清,行留着;本人当操作人的变 0
+        assertTextGone(ids.get("rAEdited"), 0);
+        assertTextGone(ids.get("rAPicture"), B);
+        assertEquals(5, count("im_message_revision", "conversation_id", GROUP), "修改记录行都留到 180 天");
+        assertEquals(1, db.queryForObject("select count(*) from account_media_erasure where member_id=? and object_key=?"
+                + " and source='im_message_revision.previous_content'", Integer.class, A, FILE),
+                "被管理员撤回的图片文件归发送者,原文清掉之前已排进删除队列");
+        // 有未结举报:原文留着,操作人照样去掉
+        assertTextKept(ids.get("rAReported"), 0, "reported text");
+        // A 以管理员身份撤回 B 的消息:只去掉操作人
+        assertTextKept(ids.get("rBRecalledByA"), 0, "B text");
+        assertTextKept(ids.get("rBEdited"), B, "B old");
+        // 群置顶 / 群设置
+        assertEquals(0L, db.queryForObject("select pinned_by from im_message_pin where id=?", Long.class, ids.get("pinByA")));
+        assertEquals(B, db.queryForObject("select pinned_by from im_message_pin where id=?", Long.class, ids.get("pinByB")));
+        assertNull(db.queryForObject("select update_by from im_group_setting where conversation_id=?", Long.class, GROUP));
+        assertEquals(30, db.queryForObject("select slow_mode_seconds from im_group_setting where conversation_id=?",
+                Integer.class, GROUP));
+        assertEquals(B, db.queryForObject("select update_by from im_group_setting where conversation_id=?", Long.class, GROUP + 1));
+        // A 发起、还没处理的请求:已拒绝、来源单列、B 的列表里收起、请求消息不留字
+        Map<String, Object> asked = db.queryForMap("select status, decided_by, decision_source, decided_at, first_message_id"
+                + " from im_dm_request where id=?", ids.get("dmAskedB"));
+        assertEquals("DECLINED", asked.get("status"));
+        assertEquals(0L, ((Number) asked.get("decided_by")).longValue());
+        assertEquals("ACCOUNT_DELETED", asked.get("decision_source"));
+        assertNotNull(asked.get("decided_at"));
+        assertEquals("", db.queryForObject("select content from im_message where id=?", String.class,
+                ((Number) asked.get("first_message_id")).longValue()));
+        assertEquals(1, hidden(8001, B), "收件人的会话列表里不再出现");
+        // A 发起、已被接受的请求不动
+        assertEquals("ACCEPTED", db.queryForObject("select status from im_dm_request where id=?", String.class,
+                ids.get("dmAcceptedByC")));
+        assertEquals(0, hidden(8002, C));
+        // A 收到的请求:删行;没被接受的,发起人的会话收起
+        assertEquals(0, count("im_dm_request", "recipient_id", A));
+        assertEquals(1, hidden(8003, C), "没被接受的请求不能变成普通会话");
+        assertEquals(0, hidden(8004, B), "已接受的会话本来就是普通会话");
+        assertEquals("hi A, it is C", db.queryForObject("select content from im_message where conversation_id=8003",
+                String.class), "对方发来的请求消息是对方的字");
+        // 不相干的请求不动
+        assertEquals("PENDING", db.queryForObject("select status from im_dm_request where id=?", String.class, ids.get("dmBToC")));
+        assertEquals(0, hidden(8005, C));
+    }
+
+    @Test
+    void chatRecordsStayAsTheyAreWhileTheSwitchIsOffOrOnlyCounting() throws Exception {
+        member(A);
+        member(B);
+        member(C);
+        seedChat(A, B);
+        String before = chatTables();
+
+        chatSwitches(false, false);
+        deregister(A);
+        assertEquals(before, chatTables(), "开关关着不改任何一行");
+
+        chatSwitches(true, true);
+        deregister(A); // 已注销账号的第二张申请单:清理再跑一遍
+        assertEquals(before, chatTables(), "只计数不改任何一行");
+    }
+
+    @Test
+    void chatRecordsAreNotChangedAgainByARepeatedRun() throws Exception {
+        member(A);
+        member(B);
+        member(C);
+        seedChat(A, B);
+        chatSwitches(true, false);
+        deregister(A);
+        String once = chatTables();
+
+        deregister(A);
+
+        assertEquals(once, chatTables());
+        verifyNoInteractions(alarms);
+    }
+
+    @Test
+    void chatRecordsOfAnAccountJoinedIntoThePersonAreErasedToo() throws Exception {
+        member(A);
+        member(B);
+        insert("ums_member", values("id", JOINED, "role", "player", "status", 1, "del_flag", 2, "balance", BigDecimal.ZERO,
+                "point", 0, "nickname", "joined", "deregister_status", "NORMAL"));
+        db.update("update ums_member set phone=null, password=null where id=?", JOINED); // 合并停用:登录标识全空
+        insert("account_link_audit", values("survivor_member_id", A, "retired_member_id", JOINED));
+        long message = message(GROUP, JOINED, "joined new");
+        long revision = revision(message, JOINED, "EDIT", "SENDER", "joined old", "joined new");
+        long asked = request(8101, JOINED, B, "PENDING", "hi B, it is the joined account");
+        chatSwitches(true, false);
+
+        deregister(A);
+
+        assertTextGone(revision, 0);
+        assertEquals("ACCOUNT_DELETED", db.queryForObject("select decision_source from im_dm_request where id=?",
+                String.class, asked));
+        assertEquals(1, hidden(8101, B));
+    }
+
+    /** 早于本次改动就注销的账号:只有计数,不为它们写任何一行。 */
+    @Test
+    void accountsDeletedEarlierAreOnlyCounted() throws Exception {
+        member(A);
+        member(B);
+        member(C);
+        seedChat(A, B);
+        db.update("update ums_member set del_flag=2 where id=?", A);
+        db.update("insert into account_deregistration(id,member_id,status,apply_time,execute_after,complete_time,create_time)"
+                + " values(1,?,'COMPLETED',?,?,?,?)", A, new Date(0), new Date(1000), new Date(2000), new Date(0));
+        String before = chatTables();
+        com.chengyinhub.business.service.impl.ChatRevisionRetentionService counting =
+                new com.chengyinhub.business.service.impl.ChatRevisionRetentionService();
+        ReflectionTestUtils.setField(counting, "extrasMapper", sql.getMapper(ImGroupExtrasMapper.class));
+
+        com.chengyinhub.business.service.impl.ChatRevisionRetentionService.StepReport report =
+                counting.countDeletedAccountLeftovers();
+
+        assertEquals(Map.of("pins", 1, "settings", 1, "sent_revision_text", 3, "actor_revisions", 3,
+                "requests_sent_pending", 1, "requests_received", 2), report.detail);
+        assertEquals(0, report.changed);
+        assertEquals(before, chatTables());
     }
 
     // ==================== 造数 ====================
