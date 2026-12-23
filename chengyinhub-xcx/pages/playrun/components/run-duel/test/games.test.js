@@ -2,8 +2,9 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), { call } = require('../../../../../../contract/dice-run/mock-server.js'), { rig } = require('./rig.js'), { seed } = require('../../run-die/test/help.js');
 seed(9); let who = 0;
+const API = { start: '/api/play/check/run/start', points: '/api/play/check/run/points', roll: '/api/play/check/run/roll', reroll: '/api/play/check/run/reroll', accept: '/api/play/check/run/accept', heal: '/api/play/check/run/heal', deed: '/api/play/check/run/deed', side: '/api/play/check/run/side', check: '/api/play/check/run/check', hint: '/api/play/check/run/hint', item: '/api/play/check/run/item', ask: '/api/play/check/run/ask', state: '/api/play/check/run/state' };
 function table(topicId, pet) {
-  const user = 'r2a' + ++who, api = (m, op, p) => call(user, m, '/api/play/check/run/' + op, Object.assign({ topicId, pet: pet || 'peng' }, p)), dev = (op, p) => call(user, 'GET', '/dev/' + op, Object.assign({ topicId }, p)).data, state = () => api('GET', 'state').data, log = [];
+  const user = 'r2a' + ++who, api = (m, op, p) => call(user, m, API[op], Object.assign({ topicId, pet: pet || 'peng' }, p)), dev = (op, p) => call(user, 'GET', '/dev/' + op, Object.assign({ topicId }, p)).data, state = () => api('GET', 'state').data, log = [];
   /* 演一场。how(s, x) 决定问要不要重掷时怎么办；taps 连点几下 */
   async function duel(kind, o) {
     o = o || {}; const look = ['stardust', 'paper', 'survival', 'cyber'][who % 4], x = rig({ kind, run: state(), look, from: kind === 'first' ? null : { x: 100, y: 400, w: 34 }, reduced: o.reduced, net: (t, p) => { log.push(t); const r = t === 'refresh' ? api('GET', 'state') : api('POST', t, p); return r.drop || r.errorCode ? { ms: 150, fail: r.errorCode || 'NET' } : { ms: 150, run: r.data }; } });
