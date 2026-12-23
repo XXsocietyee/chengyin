@@ -48,7 +48,7 @@ function methods(req, tools) {
       if (this._diceEarly) this._dice.late(true)
     } catch (e) { this._diceFail(true); return }
     this._plainStop()
-    this._diceSet({ lost: false, plain: null, wait: false })
+    this._diceSet({ lost: false, plain: null, wait: false, hold: false })
     this.setData({ 'dice.ready': true }, () => this._diceStart(0))
   },
   /** 分包没来，或者（broken）来了却起不来：正文先给，上面一条「再试一次」，下面按钮路马上接上。没掷开局服务器不让到站，按钮不能等他先点再试 */

@@ -20,7 +20,7 @@ async function press(w, t) {
 /** 分包两次都没下来，进按钮路 */
 async function plain(o) {
   const w = await open({ pack: dead(), ending: ENDING, ...o }); await w.enter()
-  await w.until(() => D(w).lost, '提示条'); assert.ok(w.page.data.chapterParas.length, '正文没先给'); assert.equal(D(w).veil, false); assert.equal(D(w).lock, false)
+  await w.until(() => D(w).lost || list(w).length, '提示条或按钮'); assert.ok(w.page.data.chapterParas.length, '正文没先给'); assert.equal(D(w).veil, false); assert.equal(D(w).lock, false)
   w.page.onDiceAgain(); await w.until(() => list(w).length, '按钮路')
   return w
 }
@@ -129,12 +129,12 @@ test('分包没下到：不用先点「再试一次」，第一站前面就有�
   const w = await open({ pack: dead(), rolls: [15] }); t.after(() => w.close()); await w.enter(); await w.until(() => names(w).includes('掷'), '按钮'); const seen = doors(w)
   assert.equal(D(w).lost, true, '没有「再试一次」'); assert.equal(list(w)[0].at, -1, '按钮不在第一站前面'); assert.ok(!w.page.data.chapterParas.some((p) => p.kind === 'stopdone'))
   assert.equal(await arrive(w, seen), '拦'); assert.deepEqual(names(w), ['掷'], '被拦了以后按钮没了')
-  await begin(w); assert.equal(await arrive(w, seen), '过'); assert.equal(w.page.data.nodes[0].done, true)
+  assert.equal(D(w).hold, true, '还没掷就给了「去下一站」'); await begin(w); assert.equal(D(w).hold, false); assert.equal(await arrive(w, seen), '过'); assert.equal(w.page.data.nodes[0].done, true)
 })
 
 test('断网进来，一直没有分包：网回来以后一站一站到站，走到结尾和通关', async (t) => {
   let off = true; const w = await open({ pack: dead(), ending: ENDING, rolls: [15, 19, 18], net: () => off }); t.after(() => w.close()); await w.enter()
-  await w.until(() => names(w).includes('再试一次'), '断网的提示'); assert.ok(w.page.data.chapterParas.length, '断网时正文没给'); assert.deepEqual(list(w)[0].text, ['断网了'])
+  await w.until(() => names(w).includes('再试一次'), '断网的提示'); assert.ok(w.page.data.chapterParas.length, '断网时正文没给'); assert.deepEqual(list(w)[0].text, ['断网了']); assert.equal(D(w).lost, false, '两个「再试一次」')
   const seen = doors(w); off = false; await press(w, '再试一次'); await begin(w)
   for (let i = 0; i < 30 && !names(w).includes('掷') || state(w).canRoll === 'mid'; i++) {
     if (names(w).includes('恢复')) await press(w, '恢复'); else if (state(w).canRoll === 'mid') { await press(w, '掷'); assert.ok(state(w).mid.final) } else assert.equal(await arrive(w, seen), '过')

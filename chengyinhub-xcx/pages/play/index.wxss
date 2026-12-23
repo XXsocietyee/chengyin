@@ -2724,7 +2724,7 @@ page { background: var(--cy-color-bg-page); }
 .dice-stage.is-on { pointer-events: auto; }
 .dice-stage.is-hid { visibility: hidden; pointer-events: none; }
 /* 骰子画面起不来:提示条和故事流里的文字按钮 */
-.dice-lost { position: fixed; left: var(--cy-space-4); right: var(--cy-space-4); z-index: 107; }
+.dice-lost { position: fixed; left: var(--cy-space-4); right: var(--cy-space-4); z-index: 107; border-radius: var(--cy-radius-md); background: var(--cy-color-bg-page); }
 .dplain { margin: var(--cy-space-6) 0; }
 .dplain__n { margin: 0 var(--cy-space-6) var(--cy-space-4); text-align: center; font-size: var(--cy-type-data-2xl); line-height: 1.2; font-weight: 700; color: var(--lk-ink, var(--cy-color-text-primary)); }
 .chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */

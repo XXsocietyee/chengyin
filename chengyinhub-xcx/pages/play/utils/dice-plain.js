@@ -170,8 +170,8 @@ const methods = (req, tools) => ({
     const p = this._plain
     if (p && p.run) this._plainShow(blocks(p.run, this.data.chapterParas || [], this.data.chapter || {}))
   },
-  /** 有按钮要点的时候，上面那条「再试一次」才在 */
-  _plainShow(list) { this._diceSet({ plain: list, lost: !this._diceTrying && list.some((b) => b.k === 'now') }) },
+  /** 有按钮要点的时候，上面那条「再试一次」才在；一局还没读到时，按钮自己就是「再试一次」，不放两个。hold：还没掷完开局，下面先不给「去下一站」，去了也到不了站 */
+  _plainShow(list) { const run = this._plain.run; this._diceSet({ plain: list, hold: !run || !run.stat, lost: !this._diceTrying && !!run && list.some((b) => b.k === 'now') }) },
   /** 点了按钮：一次只办一件；没办成就重读，按钮还在，再点就是再来一次 */
   _plainTap(e) {
     const p = this._plain, d = e.currentTarget.dataset, b = p && ((this.data.dice.plain[d.b] || {}).btns || [])[d.i]
