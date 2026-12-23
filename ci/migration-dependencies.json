@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "dependencies": {
+    "20261223_personal_data_copy_usage_indexes": ["20261203_support_ticket"],
     "20261222_personal_data_copy": [],
     "20261222_personal_data_copy_indexes": [],
     "20261219_apple_token": [],

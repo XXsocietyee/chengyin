@@ -88,6 +88,12 @@ class PersonalDataCopyMySqlIT {
                 RepoSchemaColumns.repoRoot().resolve("chengyinhub-admin/sql/migration_20261222_personal_data_copy.sql").toFile()));
         migration.execute(dataSource);
         migration.execute(dataSource); // 可重复执行
+        // 读路径索引(使用记录与客服工单两段的 select 指定了索引,没有就会被 MySQL 拒绝)。
+        for (String indexes : new String[] {"migration_20261222_personal_data_copy_indexes.sql",
+                "migration_20261223_personal_data_copy_usage_indexes.sql"}) {
+            new ResourceDatabasePopulator(new FileSystemResource(
+                    RepoSchemaColumns.repoRoot().resolve("chengyinhub-admin/sql/" + indexes).toFile())).execute(dataSource);
+        }
 
         SqlSessionFactoryBean factory = new SqlSessionFactoryBean();
         factory.setDataSource(dataSource);

@@ -160,6 +160,8 @@ MYBATIS_ITS=(
   PersonalDataCopyMySqlIT
   # 2026-12-22:数据副本 5 条会员列读路径在真库上的 EXPLAIN(迁移前全扫、迁移后走新索引)。
   PersonalDataCopyIndexMySqlIT
+  # 2026-12-23:数据副本使用记录(biz_event_log)与客服工单两段按 id 翻页的 EXPLAIN(迁移前排序、迁移后走 (member_id, id))。
+  PersonalDataCopyUsageIndexMySqlIT
   # Lane DL1:赏金 NESTED savepoint 内真 1213 死锁必须抛给外层 @DeadlockRetry 整笔重试;两笔并发核销赏金只入账一次。
   MerchantReferralBountyDeadlockRetryMySqlIT
   # 2026-10-22 F2 RPG P0:属性定义老注册 upsert 保留扩展列、改 label 不改键名;角色卡台账只随更新的来源前移。
