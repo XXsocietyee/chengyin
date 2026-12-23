@@ -1,0 +1,5 @@
+<view class="rh" aria-role="status" aria-live="polite" aria-label="{{say}}">
+  <block wx:if="{{on}}">
+    <view wx:for="{{parts}}" wx:key="id" style="{{item.css}}{{moves[index] || 'opacity:0'}}"></view>
+  </block>
+</view>
