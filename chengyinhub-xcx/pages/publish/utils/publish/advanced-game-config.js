@@ -810,6 +810,23 @@ function lineUpAnswers(value, source) {
   }
 }
 
+/** 加、删、挪了条目,答案当场跟着变:没填完就存草稿是整份直接存,不能留着旧答案。只改字不动答案。 */
+function answerPatch(advanced, patch) {
+  const read = (section, key) => {
+    const path = 'advanced.' + section + '.' + key;
+    const was = (advanced && advanced[section] && advanced[section][key]) || [];
+    return { was, now: Array.isArray(patch[path]) ? patch[path] : was };
+  };
+  const ids = (list) => list.map((row) => row && row.id);
+  const moved = (list) => JSON.stringify(ids(list.was)) !== JSON.stringify(ids(list.now));
+  const out = {};
+  const items = read('sort', 'items');
+  if (moved(items)) out['advanced.sort.answerOrder'] = ids(items.now);
+  const left = read('match', 'left'), right = read('match', 'right');
+  if (moved(left) || moved(right)) out['advanced.match.pairs'] = left.now.map((row, i) => [row.id, (right.now[i] || {}).id || '']);
+  return out;
+}
+
 function parse(raw) {
   const fallback = defaultConfig();
   if (!raw) return { value: fallback, error: '' };
@@ -2472,7 +2489,7 @@ function parseTopicCompletion(raw) {
 
 // L04-071:PLAY_SECTIONS / INFERENCE_SECTIONS / BINGO_CELLS / PRESENT_LOCK_REASON / HP_LADDER 无任何调用方,不再导出
 module.exports = { SCHEMA_VERSION, CORE_SECTIONS, KIT_SECTIONS, SECTIONS,
-  defaultConfig, parse, validate, qaAnswerError, serialize, serializeChanges, enabledSections, normalize,
+  defaultConfig, parse, answerPatch, validate, qaAnswerError, serialize, serializeChanges, enabledSections, normalize,
   mergeTopicCompletion, parseTopicCompletion,
   BINGO_DEFAULT_LABELS, BINGO_S_ORDER,
   PHOTO_CHECK_MODES, PHOTO_CARD_STYLES, PHOTO_CARD_FIELDS, BARTER_ICONS,
