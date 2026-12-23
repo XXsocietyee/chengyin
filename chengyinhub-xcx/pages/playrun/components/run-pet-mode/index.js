@@ -128,7 +128,7 @@ Component({
       const l = this.leg(), at = this.data.face === 'arrive', play = !!l && G.can(l), show = play && this.got() && !this.won() && (l.part || at);
       this.setData({ part: show ? { src: this.src(l.part ? 'p:' + l.part : l.thing ? 'o:' + l.thing + (PARTS[l.thing] && PARTS[l.thing].l.length ? '-all' : '') : ''), text: l.part || l.thing ? '' : l.word || '', now: at, label: at ? W.VERB[l.play] || '' : W.PN[l.part] || '' } : null, todoGame: at && play && !this.won(), asks: at ? [] : W.asks(this.ctx()), snack: this.snack });
     },
-    ctx() { const l = this.leg(), d = this.data.data || {}; return { m: l ? (l.m == null ? l.m0 : l.m) : null, arrived: !!(l && L.here(l)), thing: l ? W.ON[l.thing] || l.word || '' : '', verb: l && G.can(l) ? W.VERB[l.play] : '', voice: d.voice || '' }; },
+    ctx() { const l = this.leg(), d = this.data.data || {}; return { m: l ? (l.m == null ? l.m0 : l.m) : null, arrived: !!(l && L.here(l)), thing: l ? W.ON[l.thing] || l.word || '' : '', verb: l && G.can(l) ? W.VERB[l.play] : '', voice: d.voice || '', end: !l && !!d.over }; },
     /* 一件一件演，不挤在一起 */
     next() {
       if (!this.k || this.playing || this.gs || !this.todo || !this.todo.length) return; const now = this.k.now(); if (now < (this.busyTill || 0) || this.touch) { if (!this.waitNext) { this.waitNext = 1; this.k.after(300, () => { this.waitNext = 0; this.next(); }); } return; }
