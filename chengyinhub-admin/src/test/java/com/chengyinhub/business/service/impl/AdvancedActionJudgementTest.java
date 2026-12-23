@@ -280,5 +280,20 @@ class AdvancedActionJudgementTest {
         assertEquals("FAIL",judge().serverGameplayDecision("SUBMIT_PHOTO_CHECK",photoOnly,rejected).path("outcome").asText(),"单开拍照仍由拍照结算");
     }
 
+    /** 不跑 AI 审图时交照片记 RECORDED:结果就是 passed(按结果分支的站可能按作者 fallback 记没过)。 */
+    @Test void recordedPhotoWithoutCheckSettlesFromPassed() throws Exception {
+        com.fasterxml.jackson.databind.JsonNode photoOnly=json.readTree("{\"photoCheck\":{\"enabled\":true},\"outcomeRules\":{\"version\":1}}");
+        com.fasterxml.jackson.databind.node.ObjectNode passed=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree("{\"photoCheck\":{\"verdict\":\"RECORDED\",\"passed\":true}}");
+        com.fasterxml.jackson.databind.node.ObjectNode notPassed=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree("{\"photoCheck\":{\"verdict\":\"RECORDED\",\"passed\":false}}");
+        for(String action:new String[]{"SUBMIT_PHOTO_CHECK","SUBMIT_PHOTO_RECORD"}){
+            assertEquals("PASS",judge().serverGameplayDecision(action,photoOnly,passed).path("outcome").asText(),action);
+            assertEquals("FAIL",judge().serverGameplayDecision(action,photoOnly,notPassed).path("outcome").asText(),action);
+        }
+        assertEquals(Boolean.TRUE,AdvancedActionJudgement.passedFact("SUBMIT_PHOTO_CHECK",passed));
+        assertEquals(Boolean.FALSE,AdvancedActionJudgement.passedFact("SUBMIT_PHOTO_CHECK",notPassed));
+        com.fasterxml.jackson.databind.node.ObjectNode pending=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree("{\"photoCheck\":{\"verdict\":\"DEGRADED\",\"passed\":false}}");
+        assertNull(judge().serverGameplayDecision("SUBMIT_PHOTO_CHECK",photoOnly,pending),"a retake still pending is not settled");
+    }
+
     private AdvancedActionJudgement judge() {return new AdvancedActionJudgement(json,()->new Date(100_000),bound->0,()->42);}
 }

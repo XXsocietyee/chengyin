@@ -72,6 +72,27 @@ class PhotoCheckIntentServiceTest {
         row.setState("RESULT_READY"); row.setResultPass(!degraded); row.setResultConfidence(degraded ? 0 : 87);
         row.setResultReason("original result"); row.setResultDegraded(degraded); row.setProviderState("RECEIVED");
     }
+    /** 不跑 AI 审图时的照片闸:只核归属与上传审核,不碰同意、额度、意图表或视觉服务。 */
+    @Test void ownPhotoCheckTouchesNoAgreementQuotaIntentOrVision() {
+        when(media.requireAttachment(7L, "media-asset:701", true)).thenReturn("media-asset:701");
+        assertEquals("media-asset:701", service.requireOwnPhoto(7L, "media-asset:701"));
+        verify(media).processingUrl("media-asset:701", 7L, "IMAGE");
+        verifyNoInteractions(consent, gateway, vision, mapper);
+    }
+
+    @Test void ownPhotoCheckRefusesForeignOrUnregisteredPicture() {
+        when(media.requireAttachment(7L, "media-asset:702", true))
+                .thenThrow(new com.chengyinhub.common.exception.ServiceException("媒体不属于当前账号，请重新上传", 403));
+        assertThrows(com.chengyinhub.common.exception.ServiceException.class, () -> service.requireOwnPhoto(7L, "media-asset:702"));
+        when(media.requireAttachment(7L, "/profile/upload/x.png", true)).thenReturn("/profile/upload/x.png");
+        assertThrows(com.chengyinhub.common.exception.ServiceException.class, () -> service.requireOwnPhoto(7L, "/profile/upload/x.png"));
+        when(media.requireAttachment(7L, "media-asset:703", true)).thenReturn("media-asset:703");
+        when(media.processingUrl("media-asset:703", 7L, "IMAGE"))
+                .thenThrow(new com.chengyinhub.common.exception.ServiceException("仅上传者可发起该媒体的克隆或第三方处理", 403));
+        assertThrows(com.chengyinhub.common.exception.ServiceException.class, () -> service.requireOwnPhoto(7L, "media-asset:703"));
+        verifyNoInteractions(consent, gateway, vision, mapper);
+    }
+
     @Test void mandatoryAndNeverGuardsRejectBeforeAnyWork() {
         assertThrows(IllegalStateException.class, () -> service.prepare(command("key", "media-asset:42", HASH)));
         assertThrows(IllegalStateException.class, () -> service.markApplied(1L, HASH, 99L));
