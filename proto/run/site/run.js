@@ -1748,7 +1748,7 @@ const FIN = (() => {
 
   /* ---------- 这一趟：只有数据，各屏只读它，不读 S ---------- */
   let fake = null; const p2 = n => String(n).padStart(2, '0');
-  function trip() {
+  function trip() { DSKIN.vars();
     const g = S.g, f = S.run || {}, st = ST(), R = RUN.R(), end = S.ending || g.chapters.find(c => c.end) || null, d = new Date(), t1 = Date.now(), mins = Math.max(1, Math.round((t1 - S.t0) / 60000));
     const lines = end ? end.blocks.filter(b => b.k === 'text').map(b => b.text).join('\n').split('\n').map(x => x.trim()).filter(Boolean) : [], die = (r, need) => r && {v: r === f.start ? r.n : r.total, need, ok: !!r.ok, lucky: !!r.lucky};
     const T = {id: String(g.id), name: g.name, city: g.city || '', look: S.fam, pal: S.pal, cover: g.cover, date: `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`, mins, km: g.km || 0, seed: hash(g.id),
@@ -1771,6 +1771,9 @@ const FIN = (() => {
     card: {x: w / 2, y: hh * .43, w: 280 * k, h: 392 * k},                  // 纪念卡停稳的位置（中心点）
     book: {x: w / 2, y: hh * .5, w: Math.min(w - 48, 330), h: Math.min(w - 48, 330) * .69}};   // 合上的护照（中心点）；翻开是上下两页，书脊在中心线
   };
+
+  /* 地图收尾那一摞：第 i 张（共 n 张）歪多少。map 结尾和 keep 开头都用它，才接得上；最上面一张是最后一站，几乎不歪 */
+  const pile = (i, n) => i === n - 1 ? {x: 0, y: 0, rz: -1.5} : {x: ((i * 53) % 11 - 5) * 1.1, y: ((i * 29) % 9 - 4) * 1.1, rz: ((i * 37) % 23 - 11) * 1.25};
 
   /* ---------- 顺序和时长。wait：停在这一段末尾等玩家按 ---------- */
   const plan = T => { const n = T.stops.length; return rm() ? [['map', 1500], ['keep', 1500], ['pass', 600, '盖章'], ['press', 500], ['tally', 900, '回到票夹'], ['home', 500]] : [['map', clamp(1100 + n * 610, 3000, 6300)], ['keep', 4300], ['pass', 1700, '盖章'], ['press', 1350], ['tally', 2500, '回到票夹'], ['home', 1400]]; };
@@ -1809,7 +1812,7 @@ const FIN = (() => {
   const CL = {idle: [32, 12, 1], walk: [16, 20], cheer: [14, 15], sad: [16, 10, 1], talk: [24, 15], walkf: [16, 20], walkr: [16, 20], walks: [16, 20], walkb: [16, 20], walkq: [16, 20], sniff: [24, 15], poke: [20, 18], sleep: [16, 8, 1]}, IM = {}, sheet = k => IM[k] || (IM[k] = Object.assign(new Image(), {src: 'pet/' + k + '.webp'})), pet = (cv, k, t) => { const im = sheet(k); if (!im.complete || !im.naturalWidth) return; const [n, fps, pp] = CL[k]; let f = Math.floor(t / 1000 * fps); if (pp) { const L = 2 * n - 2; f %= L; if (f >= n) f = L - f; } else f %= n; if (cv._f === k + f) return; cv._f = k + f; const x = cv.getContext('2d'); x.clearRect(0, 0, 480, 508); x.drawImage(im, f % 8 * 480, (f >> 3) * 508, 480, 508, 0, 0, 480, 508); };
   const petReady = ks => Promise.all(ks.map(k => { const i = sheet(k); return i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }); }));
   const _st = startGame; startGame = function () { kill(); return _st.apply(this, arguments); };
-  return {scene, scenes, E, seg, mix, hash, put, trip, hand, plan, out, enter, kill, size, pet, petReady, slow: 0, fake: o => { fake = o; }, get run() { return run; }};
+  return {pile, scene, scenes, E, seg, mix, hash, put, trip, hand, plan, out, enter, kill, size, pet, petReady, slow: 0, fake: o => { fake = o; }, get run() { return run; }};
 })();
 
 /* 地图的底和线，四套主题各画各的。【F1b】现在是占位
@@ -1820,9 +1823,89 @@ const LAND = {async bake(T, v) { const m = c => { const e = h('canvas', {width: 
 /* 地图走一遍。【F1】现在是占位 */
 FIN.scene('map', {build(r, T, c) { r.style.background = 'var(--bg)'; const s = T.stops.map(q => T.stampOf(q.i)); s.forEach(e => { e.style.position = 'absolute'; r.append(e); }); return {frame(t, D) { s.forEach((e, i) => FIN.put(e, {x: 40 + i % 4 * 78, y: 160 + (i >> 2) * 130, o: FIN.seg(t, D * i / s.length, D * i / s.length + 200)})); }}; }});
 
-/* 纪念卡。【F2】现在是占位。CARD.make(T) → {el(宽280 高392，正反两面), set({x,y,s,rx,ry,rz})}，护照那一屏也用它 */
-const CARD = {async make(T) { const el = h('div', {class: 'kc'}, h('div', {class: 'kc-f', text: T.name}), h('div', {class: 'kc-b', text: T.said ? T.said.t : ''})); return {el, set: o => FIN.put(el, o)}; }};
-FIN.scene('keep', {async build(r, T, c) { r.style.background = '#000'; const k = await CARD.make(T); k.el.style.cssText = 'position:absolute;left:0;top:0;width:280px;height:392px;margin:-196px 0 0 -140px;background:#ddd;color:#111'; r.append(k.el); return {frame(t, D) { k.set({x: c.hand.card.x, y: c.hand.card.y, s: FIN.mix(.33, 1, FIN.seg(t, 0, 600, FIN.E.out3)) * c.hand.k, ry: FIN.seg(t, 1200, 2200, FIN.E.io) * 180}); }}; }});
+/* 纪念卡。四套主题四种东西：大邮票、箔面卡、磨旧的铁牌、打过孔的车票。正面是图、骰子、名字；翻过来是写过的那句话。【F2】
+   CARD.make(T) → {el(以自己的中心为原点，宽 280 高 392), set({x,y,s,rx,ry,rz,o,sh})}；护照那一屏也用它。所有画面都烘成图，动的只有 transform */
+const CARD = (() => {
+  const W = 280, H = 392, D = 2.5, {hash} = FIN;
+  const mk = (w = W, hh = H) => { const c = h('canvas', {width: w * D, height: hh * D}); const x = c.getContext('2d'); x.scale(D, D); return [c, x]; };
+  const load = src => new Promise(r => { if (!src) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+  const cover = (x, im, a, b, w, hh, py = .5) => { const k = Math.max(w / im.width, hh / im.height), sw = w / k, sh = hh / k; x.drawImage(im, (im.width - sw) / 2, (im.height - sh) * py, sw, sh, a, b, w, hh); };
+  const rr = (x, a, b, w, hh, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + hh, r); x.arcTo(a + w, b + hh, a, b + hh, r); x.arcTo(a, b + hh, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+  /* 外形，画成白的，别的都照着它裁 */
+  const SHAPE = {
+    paper(x) { x.fillRect(5, 5, W - 10, H - 10); x.globalCompositeOperation = 'destination-out'; const nx = 19, ny = 27, dot = (a, b) => { x.beginPath(); x.arc(a, b, 4.1, 0, 7); x.fill(); }; for (let i = 0; i <= nx; i++) { const a = 5 + (W - 10) * i / nx; dot(a, 4); dot(a, H - 4); } for (let i = 0; i <= ny; i++) { const b = 5 + (H - 10) * i / ny; dot(4, b); dot(W - 4, b); } x.globalCompositeOperation = 'source-over'; },
+    stardust(x) { rr(x, 5, 5, W - 10, H - 10, 20); x.fill(); },
+    survival(x) { const c = 17, a = 5, b = 5, r = W - 5, d = H - 5; x.beginPath(); [[a + c, b], [r - c, b], [r, b + c], [r, d - c], [r - c, d], [a + c, d], [a, d - c], [a, b + c]].forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.globalCompositeOperation = 'destination-out'; for (const [p, q] of [[W / 2, 19]]) { x.beginPath(); x.arc(p, q, 5.5, 0, 7); x.fill(); } x.globalCompositeOperation = 'source-over'; },
+    cyber(x) { rr(x, 5, 5, W - 10, H - 10, 9); x.fill(); x.globalCompositeOperation = 'destination-out'; for (const a of [5, W - 5]) { x.beginPath(); x.arc(a, 262, 9, 0, 7); x.fill(); } for (let i = 0; i < 14; i++) { rr(x, 24 + i * 17.1, 260.500, 9, 3, 1.5); x.fill(); } x.globalCompositeOperation = 'source-over'; }};
+  const grain = (x, r, n, a, dark, light) => { for (let i = 0; i < n; i++) { x.fillStyle = r() > .5 ? dark : light; x.globalAlpha = a * r(); x.fillRect(r() * W, r() * H, .5 + r() * 1.3, .5 + r() * .8); } x.globalAlpha = 1; };
+  const fibre = (x, r, n, c, a) => { x.strokeStyle = c; x.lineWidth = .4; for (let i = 0; i < n; i++) { const p = r() * W, q = r() * H, t = r() * 7, l = 3 + r() * 9; x.globalAlpha = a * r(); x.beginPath(); x.moveTo(p, q); x.quadraticCurveTo(p + Math.cos(t) * l * .5 + r() * 3, q + Math.sin(t) * l * .5, p + Math.cos(t) * l, q + Math.sin(t) * l); x.stroke(); } x.globalAlpha = 1; };
+  const scratch = (x, r, n, c, a) => { x.strokeStyle = c; for (let i = 0; i < n; i++) { const p = r() * W, q = r() * H, t = -.5 + r() * .5, l = 6 + r() * r() * 90; x.lineWidth = .3 + r() * .7; x.globalAlpha = a * r(); x.beginPath(); x.moveTo(p, q); x.lineTo(p + Math.cos(t) * l, q + Math.sin(t) * l); x.stroke(); } x.globalAlpha = 1; };
+  const clip = (c, x, s) => { x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(s, 0, 0); x.globalCompositeOperation = 'source-over'; x.scale(D, D); };
+  const text = (x, t, a, b, w, fs, wt, f, c, al = 'left', lo = 11) => { do { x.font = `${wt} ${fs}px ${f}`; if (x.measureText(t).width <= w) break; fs -= .5; } while (fs > lo); x.fillStyle = c; x.textAlign = al; x.textBaseline = 'alphabetic'; x.fillText(t, a, b, w); return fs; };
+  const SERIF = '"Songti SC","Noto Serif SC",serif', SANS = '"PingFang SC","Noto Sans SC",system-ui,sans-serif';
+  /* ink 字，sub 小字，acc 结局名，pic 图的位置，f 字体，pen 手写用的墨 */
+  const LOOK = {
+    paper: {f: SERIF, ink: '#1f1a14', sub: '#6d6353', acc: '#a5301f', pen: '#273150', base: '#f8f3e6', back: '#efe7d2', edge: '#d9cfb6', pic: [18, 18, W - 36, 252, 1], sheen: .34},
+    stardust: {f: SANS, ink: '#f4f6fb', sub: '#a4acbd', acc: '#dfe6f7', pen: '#e9edf7', base: '#0e1016', back: '#12151d', edge: '#8d97ad', pic: [5, 5, W - 10, 268, 0], sheen: .5},
+    survival: {f: SANS, ink: '#f1efe6', sub: '#a9b0ab', acc: '#e9b34e', pen: '#f0ede0', base: '#2f3734', back: '#454d49', edge: '#7c8580', pic: [18, 36, W - 36, 234, 3], sheen: .26},
+    cyber: {f: SANS, ink: '#0e1014', sub: '#565d68', acc: '#0e1014', pen: '#12203f', base: '#eceae2', back: '#e4e2da', edge: '#b9bab4', pic: [5, 5, W - 10, 247, 0], sheen: .3}};
+  const no = T => 'No.' + String(1000 + T.seed % 8999);
+  const pts = (T, w, hh) => { const xs = T.stops.map(s => s.x), ys = T.stops.map(s => s.y), a = Math.min(...xs), b = Math.min(...ys), k = Math.min(w / Math.max(1, Math.max(...xs) - a), hh / Math.max(1, Math.max(...ys) - b)), ox = (w - (Math.max(...xs) - a) * k) / 2, oy = (hh - (Math.max(...ys) - b) * k) / 2; return T.stops.map(s => [ox + (s.x - a) * k, oy + (s.y - b) * k]); };
+  const die = d => { const e = h('span', {class: 'dz-die kc-die' + (d.lucky ? ' lucky' : d.ok ? '' : ' no'), role: 'img', 'aria-label': '掷出 ' + d.v}); e.innerHTML = '<svg class="kc-hx" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1.500 36.500 11v18L20 38.500 3.500 29V11Z"/></svg>' + DICE.D20; e.append(h('b', {text: String(d.v)})); return e; };
+
+  function front(T, L, im, shape, acc) {
+    const [c, x] = mk(), r = rng(T.seed + 5), k = T.look, [a, b, w, hh, rad] = L.pic; x.fillStyle = L.base; x.fillRect(0, 0, W, H);
+    if (k === 'survival') { const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#3b4440'); g.addColorStop(.45, '#29302d'); g.addColorStop(1, '#39413d'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+    x.save(); rr(x, a, b, w, hh, rad || .01); x.clip(); if (im) { x.filter = 'none'; cover(x, im, a, b, w, hh, .45); } else { const g = x.createLinearGradient(a, b, a + w, b + hh); g.addColorStop(0, acc); g.addColorStop(1, L.base); x.fillStyle = g; x.fillRect(a, b, w, hh); }
+    if (k === 'paper') { /* 印出来的样子：细网点，四边略浅 */ x.fillStyle = '#fff8e8'; for (let p = 0; p < w; p += 1.6) for (let q = 0; q < hh; q += 1.6) if (((p / 1.6 | 0) + (q / 1.6 | 0)) % 2) { x.globalAlpha = .05 + r() * .05; x.fillRect(a + p, b + q, .7, .7); } x.globalAlpha = 1; const g = x.createLinearGradient(0, b, 0, b + hh); g.addColorStop(0, 'rgba(255,246,224,.14)'); g.addColorStop(.5, 'rgba(255,246,224,0)'); g.addColorStop(1, 'rgba(30,18,6,.22)'); x.fillStyle = g; x.fillRect(a, b, w, hh); }
+    if (k === 'stardust') { const g = x.createLinearGradient(0, b + hh * .5, 0, b + hh); g.addColorStop(0, 'rgba(14,16,22,0)'); g.addColorStop(1, L.base); x.fillStyle = g; x.fillRect(a, b, w, hh); for (let i = 0; i < 160; i++) { x.fillStyle = '#fff'; x.globalAlpha = r() * r() * .9; const z = .4 + r() * r() * 1.5; x.beginPath(); x.arc(a + r() * w, b + r() * hh, z / 2, 0, 7); x.fill(); } x.globalAlpha = 1; }
+    if (k === 'survival') { const g = x.createLinearGradient(0, b, 0, b + hh); g.addColorStop(0, 'rgba(24,30,28,.10)'); g.addColorStop(1, 'rgba(18,22,20,.55)'); x.fillStyle = g; x.fillRect(a, b, w, hh); }
+    if (k === 'cyber') { const g = x.createLinearGradient(0, b + hh * .72, 0, b + hh); g.addColorStop(0, 'rgba(10,12,16,0)'); g.addColorStop(1, 'rgba(10,12,16,.4)'); x.fillStyle = g; x.fillRect(a, b, w, hh); }
+    x.restore();
+    /* 这条路线自己的形状：星尘烫银，城市是线路图 */
+    if (k === 'stardust') { const p = pts(T, 170, 128); x.save(); x.translate(55, 58); x.strokeStyle = 'rgba(255,255,255,.65)'; x.lineWidth = .8; x.beginPath(); p.forEach((q, i) => i ? x.lineTo(...q) : x.moveTo(...q)); x.stroke(); p.forEach(q => { const g = x.createRadialGradient(...q, 0, ...q, 9); g.addColorStop(0, '#fff'); g.addColorStop(.22, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(...q, 9, 0, 7); x.fill(); }); x.restore(); x.strokeStyle = 'rgba(223,230,247,.55)'; x.lineWidth = .8; rr(x, 12, 12, W - 24, H - 24, 14); x.stroke(); }
+    if (k === 'paper') { x.strokeStyle = 'rgba(40,28,14,.55)'; x.lineWidth = .7; x.strokeRect(a - 2.5, b - 2.5, w + 5, hh + 5); fibre(x, r, 260, '#8a7650', .3); grain(x, r, 900, .08, '#6b5530', '#fff'); }
+    if (k === 'survival') { /* 掉漆：边上露出铁 */ scratch(x, r, 90, '#dfe4de', .34); scratch(x, r, 50, '#0c0f0e', .5); for (let i = 0; i < 260; i++) { const e = r() * 4 | 0, u = r(), d = 5 + r() * r() * 9, p = e < 2 ? u * W : e === 2 ? d : W - d, q = e < 2 ? (e ? d : H - d) : u * H; x.fillStyle = r() > .35 ? '#9aa39d' : '#7a4a2a'; x.globalAlpha = .25 + r() * .6; x.beginPath(); x.ellipse(p, q, .6 + r() * 3.6, .5 + r() * 1.8, r() * 3, 0, 7); x.fill(); } x.globalAlpha = 1; x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = 1.2; x.strokeRect(a, b, w, hh); }
+    if (k === 'cyber') { const e = 252; x.fillStyle = acc; x.fillRect(5, e, W - 10, 4); grain(x, r, 700, .06, '#4a4a40', '#fff'); let q = W - 22; const z = rng(T.seed + 9); while (q > W - 84) { const v = 1 + (z() * 3 | 0) * .8; x.fillStyle = '#0e1014'; x.fillRect(q - v, 338, v, 26); q -= v + 1 + (z() * 3 | 0) * .8; } }
+    const s = k === 'cyber' ? 26 : 22, ty = k === 'cyber' ? 303 : 316, wd = W - s * 2; text(x, T.name, s, ty, wd, k === 'paper' ? 28 : 27, 700, L.f, L.ink, 'left', 17);
+    if (T.end) text(x, T.end.name, s, ty + 24, wd - (k === 'cyber' ? 74 : 0), 15, 600, L.f, L.acc); const by = H - (k === 'cyber' ? 28 : 24); text(x, [T.city, T.date].filter(Boolean).join('　'), s, by, 170, 12, 500, L.f, L.sub); if (k !== 'cyber') text(x, no(T), W - s, by, 70, 12, 500, L.f, L.sub, 'right');
+    clip(c, x, shape); return c;
+  }
+  async function back(T, L, shape, acc) {
+    const [c, x] = mk(), r = rng(T.seed + 6), k = T.look; x.fillStyle = L.back; x.fillRect(0, 0, W, H);
+    if (k === 'paper') { for (let i = 0; i < 26; i++) { const p = r() * W, q = r() * H, z = 12 + r() * 46, g = x.createRadialGradient(p, q, 0, p, q, z); g.addColorStop(0, `rgba(150,112,58,${.03 + r() * .05})`); g.addColorStop(1, 'rgba(150,112,58,0)'); x.fillStyle = g; x.fillRect(p - z, q - z, z * 2, z * 2); } fibre(x, r, 420, '#8a7248', .42); grain(x, r, 1500, .11, '#6b5530', '#fffaf0'); }
+    if (k === 'stardust') { const g = x.createRadialGradient(W * .3, 40, 0, W * .3, 40, 380); g.addColorStop(0, '#28303f'); g.addColorStop(1, '#0b0d12'); x.fillStyle = g; x.fillRect(0, 0, W, H); for (let i = 0; i < 260; i++) { x.fillStyle = '#fff'; x.globalAlpha = r() * r() * .5; x.fillRect(r() * W, r() * H, .8, .8); } x.globalAlpha = 1; x.strokeStyle = 'rgba(223,230,247,.4)'; x.lineWidth = .8; rr(x, 12, 12, W - 24, H - 24, 14); x.stroke(); }
+    if (k === 'survival') { for (let q = 0; q < H; q += .8) { x.globalAlpha = .05 + r() * .08; x.fillStyle = r() > .5 ? '#fff' : '#000'; x.fillRect(0, q, W, .8); } x.globalAlpha = 1; for (let i = 0; i < 9; i++) { const p = r() > .5 ? r() * 40 : W - r() * 40, q = r() * H, z = 10 + r() * 34, g = x.createRadialGradient(p, q, 0, p, q, z); g.addColorStop(0, 'rgba(122,70,36,.38)'); g.addColorStop(1, 'rgba(122,70,36,0)'); x.fillStyle = g; x.fillRect(p - z, q - z, z * 2, z * 2); } scratch(x, r, 120, '#e6ebe6', .3); scratch(x, r, 60, '#0c0f0e', .4); }
+    if (k === 'cyber') { grain(x, r, 1300, .08, '#4a4a40', '#fff'); const g = x.createLinearGradient(0, 292, 0, 340); g.addColorStop(0, '#17181b'); g.addColorStop(.5, '#2c2e33'); g.addColorStop(1, '#141518'); x.fillStyle = g; x.fillRect(0, 294, W, 46); }
+    /* 手写：先写日期，再写那句话；支线那句小一点跟在下面 */
+    const inkOf = async (q, w, hh, hi, lo) => { if (!q || !q.t) return null; const fs = ECHO.INK.fit(q, w, hh, hi, lo); let m = null; try { m = await ECHO.INK.img(q, {fs, w}); } catch (e) {} const mg = m ? Math.abs(parseFloat(m.style.margin)) || 0 : 0; if (!m) { m = h('canvas', {width: w * 2, height: hh * 2}); const y = m.getContext('2d'); y.scale(2, 2); y.font = fs + 'px Rub'; y.textBaseline = 'top'; let n = '', l = 0; for (const ch of q.t) { if (y.measureText(n + ch).width > w) { y.fillText(n, 0, l); l += fs * 1.42; n = ''; } n += ch; } y.fillText(n, 0, l); m.style.width = w + 'px'; m.style.height = l + fs * 1.42 + 'px'; const y2 = h('canvas', {width: w * 2, height: Math.ceil((l + fs * 1.42) * 2)}); y2.getContext('2d').drawImage(m, 0, 0); y2.style.cssText = m.style.cssText; m = y2; } const z = m.getContext('2d'); z.setTransform(1, 0, 0, 1, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = L.pen; z.fillRect(0, 0, m.width, m.height); return {m, w: parseFloat(m.style.width), h: parseFloat(m.style.height), mg}; };
+    try { await document.fonts.load('22px Rub', T.date); } catch (e) {} const top = k === 'survival' ? 62 : 54, s = 28, end = k === 'cyber' ? 256 : H - 40; x.save(); x.translate(s, top); x.rotate(-.022); x.font = '21px Rub'; x.fillStyle = L.pen; x.globalAlpha = .92; x.textBaseline = 'alphabetic'; x.fillText(T.date, 0, 0); x.lineWidth = 1.1; x.strokeStyle = L.pen; x.globalAlpha = .7; x.beginPath(); x.moveTo(-2, 11); x.quadraticCurveTo(70, 8, W - s * 2 - 8, 12); x.stroke(); x.restore(); x.globalAlpha = 1;
+    const main = T.said || (T.end && T.end.last ? {t: T.end.last.replace(/^——/, '')} : null), side = T.said && T.side && T.side.t !== T.said.t ? T.side : null, room = end - top - 30, a = await inkOf(main, W - s * 2, side ? room * .62 : room * .9, 36, 17), b = side ? await inkOf(side, W - s * 2, room * .34, 22, 14) : null; let q = top + 30;
+    if (a) { const full = a.h - a.mg * 2, by = b ? b.h - b.mg * 2 + 14 : 0; q += Math.max(0, (room - full - by) * .3); x.save(); x.translate(s, q); x.rotate(-.016); x.drawImage(a.m, -a.mg, -a.mg, a.w, a.h); x.restore(); q += full + 14; } if (b) { x.save(); x.translate(s, q); x.rotate(-.01); x.globalAlpha = .82; x.drawImage(b.m, -b.mg, -b.mg, b.w, b.h); x.restore(); x.globalAlpha = 1; }
+    clip(c, x, shape); return c;
+  }
+  const memo = new Map();
+  async function bake(T) { const key = [T.id, T.look, T.pal, T.name, T.city, T.date, T.said && T.said.t, T.side && T.side.t, T.end && T.end.name, T.stops.length].join('|'); if (memo.has(key)) return memo.get(key); const L = LOOK[T.look] || LOOK.paper, acc = (getComputedStyle(ph()).getPropertyValue('--acc') || '').trim() || '#b0301f', im = await load(T.cover), [sc, sx] = mk(); sx.fillStyle = '#fff'; (SHAPE[T.look] || SHAPE.paper)(sx); const solid = c => { const [e, x] = mk(); x.fillStyle = c; x.fillRect(0, 0, W, H); clip(e, x, sc); return e; }, sh = h('canvas', {width: 340, height: 452}), y = sh.getContext('2d'); y.filter = 'blur(12px)'; y.drawImage(solid('#000'), 30, 30, W, H); const o = {L, f: front(T, L, im, sc, acc), b: await back(T, L, sc, acc), e: solid(L.edge), sh}; memo.set(key, o); return o; }
+  const copy = c => { const e = h('canvas', {width: c.width, height: c.height}); e.getContext('2d').drawImage(c, 0, 0); return e; };
+  async function make(T) {
+    const B = await bake(T), sheen = () => { const g = h('i'); return [g, h('div', {class: 'kc-sh'}, g)]; }, [g1, s1] = sheen(), [g2, s2] = sheen(), dice = T.dice.length ? h('div', {class: 'kc-dice'}, T.dice.slice(0, 3).map((d, i, a) => { const e = die(d), q = (d.v * 37 + i * 53) % 100 / 100; e.style.cssText = `left:${(W - 48 - (a.length - 1 - i) * 56).toFixed(0)}px;top:${(B.L.pic[1] + B.L.pic[3] - 14 + (q - .5) * 12).toFixed(0)}px;rotate:${((q * 2 - 1) * 24).toFixed(1)}deg`; return e; })) : '';
+    if (T.look === 'cyber' && dice) dice.style.transform = 'translateY(-34px)';
+    const f = h('div', {class: 'kc-f'}, copy(B.f), dice, s1), b = h('div', {class: 'kc-b'}, copy(B.b), s2), e1 = copy(B.e), e2 = copy(B.e), sh = copy(B.sh); e1.className = 'kc-e1'; e2.className = 'kc-e2'; sh.className = 'kc-shadow'; sh.style.opacity = 0; f.dataset.look = b.dataset.look = T.look;
+    const card = h('div', {class: 'kc-c'}, e1, e2, f, b), el = h('div', {class: 'kc', role: 'img', 'aria-label': `纪念卡：${T.name}，${T.end ? T.end.name : ''}${T.said ? '，你写的：' + T.said.t : ''}`}, sh, card), A = B.L.sheen;
+    return {el, w: W, h: H, set(o) { const ry = o.ry || 0, q = ((ry % 360) + 360) % 360, face = q < 90 || q > 270, z = o.s == null ? 1 : o.s; el.style.transform = `translate3d(${(o.x || 0).toFixed(2)}px,${(o.y || 0).toFixed(2)}px,0) scale(${z.toFixed(4)})`; if (o.o != null) el.style.opacity = o.o.toFixed(3); card.style.transform = `perspective(950px) rotateZ(${(o.rz || 0).toFixed(3)}deg) rotateX(${(o.rx || 0).toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`; f.style.visibility = face ? '' : 'hidden'; b.style.visibility = face ? 'hidden' : ''; const a = face ? (q > 180 ? q - 360 : q) : q - 180, g = face ? g1 : g2; g.style.transform = `translate3d(${(-a * 7.5).toFixed(1)}px,0,0) skewX(-16deg)`; g.style.opacity = (A * Math.min(1, .18 + Math.abs(a) / 16)).toFixed(3); sh.style.opacity = (o.sh || 0).toFixed(3); }};
+  }
+  return {make, W, H};
+})();
+FIN.scene('keep', {async build(r, T, c) {
+  const {seg, mix, E, pile} = FIN, k = await CARD.make(T), hd = c.hand, n = T.stops.length, st = c.rm ? [] : T.stops.map((_, i) => { const e = h('div', {class: 'kc-st'}, T.stampOf(i)); r.append(e); return e; }), sz = st.map(e => [e.firstChild.offsetWidth || 90, e.firstChild.offsetHeight || 110]); r.style.background = '#000'; r.append(k.el);
+  /* 转：左右侧一侧 → 翻过去 → 停住看 → 翻回来 */
+  const turn = t => t < 1500 ? Math.sin(seg(t, 420, 1500) * Math.PI * 2) * -17 * seg(t, 420, 700) : t < 2150 ? mix(0, 180, E.io(seg(t, 1500, 2150))) : t < 3350 ? 180 + Math.sin(seg(t, 2150, 3350) * Math.PI * 2) * 6 : mix(180, 360, E.io(seg(t, 3350, 4080)));
+  return {frame(t) {
+    if (c.rm) return k.set({x: hd.card.x, y: hd.card.y, s: hd.k, o: seg(t, 0, 260)});
+    st.forEach((e, i) => { const p = pile(i, n), v = seg(t, 0, 420, E.out3), z = Math.min(hd.stack.w / sz[i][0], hd.stack.h / sz[i][1]), a = (i / n * 360 + 40) * Math.PI / 180; e.style.transform = `translate3d(${(hd.stack.x - sz[i][0] / 2 + p.x + Math.cos(a) * 60 * v).toFixed(1)}px,${(hd.stack.y - sz[i][1] / 2 + p.y + Math.sin(a) * 84 * v).toFixed(1)}px,0) rotate(${(p.rz * (1 + v)).toFixed(2)}deg) scale(${(z * (1 + v * .3)).toFixed(4)})`; e.style.opacity = i === n - 1 ? 1 - seg(t, 0, 60) : 1 - seg(t, 120, 400); });
+    const g = E.spring(seg(t, 40, 760), 6, 8), y = turn(t), up = Math.sin(seg(t, 1500, 2150) * Math.PI) + Math.sin(seg(t, 3350, 4080) * Math.PI);
+    k.set({x: hd.card.x, y: hd.card.y - up * 7, s: mix(hd.stack.w / CARD.W, hd.k, g) * (1 + up * .035), ry: y, rx: Math.sin(t / 900) * 2.2 * seg(t, 500, 900) * (1 - seg(t, 3900, 4250)), rz: mix(-1.5, 0, g), o: seg(t, 0, 50)}); }};
+}});
 
 /* 印：每套主题、每座城市自己的样子。【seal】
    SEAL.print(T, {color, px, kind}) → Promise<canvas>，正方形，透明底，只有墨；护照上、票上都用它。kind 不给就按城市选
