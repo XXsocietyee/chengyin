@@ -32,7 +32,7 @@ function rig(look, over) {
     assert(m.down([X, y]));
     for (let i = 1; i <= 20; i += 1) { m.drag([X, y + ((to || lay.top + lay.H + 40) - y) * i / 20]); run(sec / 20); }
   };
-  return { m, g: m.g, lay, log, run, of, swipe, X };
+  return { idle: (sec) => { T += sec; }, m, g: m.g, lay, log, run, of, swipe, X };
 }
 
 LOOKS.forEach((look) => {
@@ -149,6 +149,7 @@ t('点着也能排：点起一条，再点一个位置；点工具就交', () =>
 t('示范只演动作：不换位置、不交；手一碰就停', () => {
   const r = rig('paper');
   r.run(2.5);
+  r.idle(30); // 玩家半分钟没动，画面早停了
   assert.strictEqual(r.m.demo(), true);
   r.run(0.7);
   assert(r.m.at(1).y > r.lay.top + r.lay.h + 10, '没提起来');

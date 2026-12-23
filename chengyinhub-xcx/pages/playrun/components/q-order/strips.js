@@ -260,7 +260,7 @@ function createStrips(G) {
     const c = t.ctx;
     c.scale(0.5, 0.5);
     c.translate(30, 30);
-    c.fillStyle = '#000';
+    c.fillStyle = '#000'; /* ds-ok */
     shape(c, h);
     c.fill();
     const im = c.getImageData(0, 0, w, H);
@@ -311,7 +311,7 @@ function createStrips(G) {
     const t = make(w, 220);
     const c = t.ctx;
     c.font = font;
-    c.fillStyle = '#fff';
+    c.fillStyle = '#fff'; /* ds-ok */
     c.fillText(s, 30, 140);
     const d = c.getImageData(0, 0, w, 220).data;
     let [l, tp, r, b] = [w, 220, 0, 0];
@@ -334,7 +334,7 @@ function createStrips(G) {
     const x0 = FR + (neon ? 4 : 0);
     const { H } = G;
     const font = `${MAT[m].wt} 100px ${MAT[m].face}`;
-    c.fillStyle = '#fff';
+    c.fillStyle = '#fff'; /* ds-ok */
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
     w.rows.forEach((ch, i) => {
@@ -382,7 +382,7 @@ function createStrips(G) {
   function mk(i, h, list, full) {
     const rh = Math.round((h + 2 * P) * D);
     const N = rw * rh;
-    const s = { i, h, rw, rh, last: -1, hot: false, dead: 0, bt: 0, bb: 0, off: full ? 0 : i * 37 };
+    const s = { i, h, rw, rh, cur: 0, last: -1, hot: false, dead: 0, bt: 0, bb: 0, off: full ? 0 : i * 37 };
     s.M = new Float32Array(N);
     s.B = new Float32Array(N);
     s.arr = new Float32Array(N).fill(FAR);
@@ -433,16 +433,20 @@ function createStrips(G) {
     d[o + 3] = t * 255;
   }
   const mid = (FR + G.cw / 2) * D; // 城市：字没来以前，先亮一根试灯的直管
-  function dev(s, T) {
+  // rows：这一次最多算几行，慢手机上分几帧算完；不给就一次算完
+  function dev(s, T, rows) {
     const { rh, M, B, arr, bt, bb, h } = s;
     const d = s.im.data;
     const { set } = MAT[m];
     const ax = ex + s.off;
     const fr = FR * D;
     const late = T < kt + 1.2;
-    s.hot = T < s.last + set + 1.6 || late;
-    for (let y = 0; y < rh; y += 1) {
+    const y0 = s.cur;
+    let y = y0;
+    let left = rows || rh;
+    for (; y < rh && left > 0; y += 1) {
       if (!s.on[y] || s.ok[y]) continue;
+      left -= 1;
       if (T - s.rt[y] > set + 1.2 && !late) s.ok[y] = 1;
       const ly = y / D - P;
       for (let x = 0, i = y * rw, o = i * 4; x < rw; x += 1, i += 1, o += 4) {
@@ -536,7 +540,10 @@ function createStrips(G) {
         }
       }
     }
-    s.rc.putImageData(s.im, 0, 0);
+    s.cur = y < rh ? y : 0;
+    s.hot = T < s.last + set + 1.6 || late || s.cur > 0;
+    if (y > y0) s.rc.putImageData(s.im, 0, 0, 0, y0, rw, y - y0);
+    return (rows || rh) - left;
   }
 
   // 前沿从 a 走到 b（离这条顶边多远），记下每一点是什么时候被走过的
@@ -580,6 +587,7 @@ function createStrips(G) {
     s.on.fill(0);
     s.ok.fill(0);
     s.last = -1;
+    s.cur = 0;
     s.hot = false;
     s.im.data.fill(0);
     s.rc.clearRect(0, 0, rw, s.rh);

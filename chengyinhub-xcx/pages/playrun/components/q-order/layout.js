@@ -1,5 +1,5 @@
 // 排版和四种材料的脾气。纯函数，量字宽的 measure(font, text) 由外面给。数值照搬原型 kinds/order/kind.js。
-const KAI = 'Palatino,"Times New Roman","STKaiti","KaiTi",serif';
+const KAI = 'Palatino,"Times New Roman",Rub,"STKaiti","KaiTi",serif';
 // 弹簧（跟手的脾气）、横向传开的快慢、多久才算看清、缝开多大、工具最快走多快、大字的字体
 const MAT = {
   paper: { k: 150, c: 17, rot: 0.00075, lat: 0.0035, jit: 0.3, set: 2.3, wait: 1.35, gap: 7, vmax: 620, mr: 10, tx: 12, wt: 400, face: KAI },
