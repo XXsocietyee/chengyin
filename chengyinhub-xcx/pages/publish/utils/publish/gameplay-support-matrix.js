@@ -161,6 +161,8 @@ function choice(matrix, key, advanced, ctx = {}) {
   if (!matrix) return '';
   const row = matrix.types.concat(matrix.addons).find(row => row.key === key);
   if (!row) return '';
+  // 选中剧情选择会去掉结果规则(applyToConfig),按去掉以后的样子判
+  if (key === 'branch' && !ctx.settled && !ctx.challenge) advanced = Object.assign({}, advanced, { outcomeRules: null });
   if (ctx.challenge && ctx.challengeVersion === 2 && !ZERO_CHALLENGE_GAMEPLAYS.includes(row.section)) return ZERO_CHALLENGE_REASON;
   if (ctx.challenge) return !['SUPPORTED', 'CHALLENGE_ONLY'].includes(row.tools.zeroChallenge) && !(ctx.challengeVersion === 2 && row.r5CompletionProof)
     ? '这种玩法不能用作归零挑战' : generic(advanced) ? '归零挑战不能再设置扣费、次数或效果' : '';

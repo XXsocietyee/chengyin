@@ -25,3 +25,4 @@
 .sd__die--end{ left:18rpx; top:18rpx; width:92rpx; height:92rpx; margin-top:0; }
 .sd__num--end{ width:92rpx; height:92rpx; line-height:92rpx; font-size:34rpx; } /* ds-ok 骰面上的点数，跟骰子大小走 */
 .sd__hit--end{ left:0; top:0; width:128rpx; height:128rpx; margin-top:0; }
+.sd__hit.is-down{ border-radius:50%; background:rgba(128,128,128,.24); } /* ds-ok 按下去骰子后面亮一圈 */

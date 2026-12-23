@@ -2781,7 +2781,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
                 dto.getCompleteRuleJson(), allNodes.size(), productType));
         // R2-B10 主题数值规则:带才校验落库,不带保持 NULL(= 未启用)。非法配置在这里就抛,
         // 不静默落一份运行期读不懂的 JSON。
-        topic.setJourneyRulesJson(journeyRulesValidator.validateAndNormalize(dto.getJourneyRules()));
+        topic.setJourneyRulesJson(journeyRulesValidator.validateAndNormalize(dto.getJourneyRules(), !saveDraft));
         String runtimeRaw = mediaPublicationGuard.requireJson(memberId, dto.getThemeRuntimeConfig(), !saveDraft);
         topic.setThemeRuntimeConfigJson(com.chengyinhub.business.service.support.ThemeRuntimeConfig.withoutClientBindings(runtimeRaw));
         topic.setLookJson(com.chengyinhub.business.util.ThemeLook.normalizeForCreator(dto.getLook(), null));   // 圣诞只属于官方圣诞寻树(SQL 写入),作者新建不能选
@@ -3302,7 +3302,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
                 dto.getCompleteRuleJson(), allNodes.size(), productType));
         // R2-B10 与 createTopicInternal 同形(上面的"已知重复"同样适用):空白/未传 → null,
         // 动态 update 的 <if> 会跳过这一列 ⇒ 老编辑端整包上送不会抹掉已配的规则。
-        patch.setJourneyRulesJson(journeyRulesValidator.validateAndNormalize(dto.getJourneyRules()));
+        patch.setJourneyRulesJson(journeyRulesValidator.validateAndNormalize(dto.getJourneyRules(), !draft));
         String runtimeRaw = mediaPublicationGuard.requireJson(memberId, dto.getThemeRuntimeConfig() == null ? exist.getThemeRuntimeConfigJson() : dto.getThemeRuntimeConfig(), !draft);
         patch.setThemeRuntimeConfigJson(com.chengyinhub.business.service.support.ThemeRuntimeConfig.withoutClientBindings(dto.getThemeRuntimeConfig()));
         patch.setLookJson(com.chengyinhub.business.util.ThemeLook.normalizeForCreator(dto.getLook(), exist.getLookJson()));   // 已是圣诞的官方主题可原样保存

@@ -24,7 +24,7 @@ test('罗盘开不出雷达时:点一下出导航底部卡,不开全屏大地图
 }))
 
 test('烘图没到、路线算得出:照原型画嵌入地图(不是无图卡),带「全程」入口', () => withWx(() => {
-  const RF = require('../../pages/play/utils/route-fly.js')
+  const RF = require('../helpers/route-fly.js')
   const api = require('../../pages/play/utils/play-fly.js').methods()
   const L = RF.layoutFromCoords([[121.45, 31.21], [121.452, 31.212], [121.455, 31.213]])
   let got = null

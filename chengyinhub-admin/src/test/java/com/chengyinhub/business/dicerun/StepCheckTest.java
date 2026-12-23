@@ -153,7 +153,7 @@ class StepCheckTest {
         assertEquals("[\"c\"]", one(check(1, "{'cat':'keep','rows':['a','b','c'],'in':[]}")).get("bad").toString(), "少划一条也是错");
         assertEquals(1, state().path("classify").path("attempts").asInt(), "错两步只算一次");
         assertFalse(state().path("classify").path("lastCorrect").asBoolean(true));
-        assertEquals(judged("{'kind':'sorting','seq':3,'result':'step','bad':[],'done':{'placement':{'c':'keep'}},'left':null}"),
+        assertEquals(judged("{'kind':'sorting','seq':3,'result':'step','bad':[],'done':{'placement':{'c':'keep'},'rounds':1},'left':null}"),
                 check(2, "{'cat':'keep','rows':['a','b','c'],'in':['c']}"));
         assertEquals("solved", result(check(3, "{'cat':'send','rows':['a','b'],'in':['b']}")));
         verify(route, times(1)).recordMistake(MEMBER, TOPIC, ACTIVITY, NODE);
@@ -271,6 +271,63 @@ class StepCheckTest {
         assertEquals("solved", result(check(1, "{'order':['c','a','b']}")), "手里这道接着做,不用等");
         submit("SUBMIT_SORT", "{'order':['c','a','b']}");
         assertTrue(state().path("sort").path("passed").asBoolean());
+    }
+
+    /** 第一类是空的:过了这一类就退出,再进照 rounds 接着做,能做完。 */
+    @Test
+    void anEmptyFirstBinCanBeFinishedAfterComingBack() throws Exception {
+        open(CLASSIFY.replace("'c':'keep'", "'c':'send'"));
+        assertEquals("step", result(check(0, "{'cat':'keep','rows':['a','b','c'],'in':[]}")));
+        assertEquals(json("{'placement':{},'rounds':1}"), one(service.stepChecks(MEMBER, ACTIVITY, TOPIC, NODE)).get("done"));
+        refused("DR_BAD_REQUEST", 400, () -> check(1, "{'cat':'keep','rows':['a','b','c'],'in':[]}"));
+        JsonNode last = check(1, "{'cat':'send','rows':['a','b','c'],'in':['b','c']}");
+        assertEquals("solved", result(last));
+        assertEquals(json("{'placement':{'a':'back','b':'send','c':'send'},'rounds':3}"), one(last).get("done"));
+        submit("SUBMIT_CLASSIFY", "{'placement':{'a':'back','b':'send','c':'send'}}");
+        assertTrue(state().path("classify").path("passed").asBoolean());
+    }
+
+    // ---- 作者写的那句 ----
+
+    @Test
+    void aWrongStepSaysWhatTheWholeAnswerWouldSay() throws Exception {
+        String fail = "'outcomeRules':{'version':1,'pass':{},'fail':{'reply':'{pet}摇摇头。'}}";
+        String[][] games = {
+                {MATCH, "SUBMIT_MATCH", "{'pairs':[['l1','r1'],['l2','r2'],['l3','r3']]}", "match", "{'pair':['l1','r1']}", "{'pair':['l1','r3']}"},
+                {CLASSIFY, "SUBMIT_CLASSIFY", "{'placement':{'a':'keep','b':'send','c':'back'}}", "classify",
+                        "{'cat':'keep','rows':['a','b','c'],'in':['a']}", "{'cat':'keep','rows':['a','b','c'],'in':['b']}"},
+                {SORT, "SUBMIT_SORT", "{'order':['a','b','c']}", "sort", "{'order':['a','b','c']}", "{'order':['b','a','c']}"},
+                {QA, "SUBMIT_QA", "{'input':'不得见'}", "qa", "{'text':'不得见'}", "{'text':'听不见'}"},
+        };
+        for (String[] game : games) {
+            open(game[0]);
+            assertFalse(one(check(0, game[4])).has("text"), game[3] + " 作者没写就没有");
+
+            String config = game[0].substring(0, game[0].length() - 1) + "," + fail + "}";
+            open(config);
+            submit(game[1], game[2]);
+            String whole = state().path(game[3]).path("lastFeedback").asText();
+            assertEquals("{pet}摇摇头。", whole, game[3]);
+            open(config);
+            assertEquals("阿蓬摇摇头。", one(check(0, game[4])).path("text").asText(), game[3]);
+            assertEquals("阿蓬摇摇头。", one(service.stepChecks(MEMBER, ACTIVITY, TOPIC, NODE)).path("text").asText(), game[3] + " 重进还在");
+            assertEquals("阿蓬摇摇头。", one(check(1, game[5])).path("text").asText(), game[3] + " 不再算次数的那一步也有");
+        }
+    }
+
+    @Test
+    void theWordsForOneWrongSpellingAndTheOnesThatNameTheAnswer() throws Exception {
+        open(HANGMAN.replace("'answer'", "'wrongReplies':[{'match':['等他回来'],'reply':'不是他。'}],'answer'"));
+        assertEquals("不是他。", one(check(0, "{'text':'等他回来'}")).path("text").asText());
+        assertFalse(one(check(1, "{'text':'等他回去'}")).has("text"), "这样错没有写");
+        assertEquals("不是他。", one(check(2, "{'text':'等他回来'}")).path("text").asText());
+        assertFalse(one(check(3, "{'text':'等她回来'}")).has("text"), "做对就收掉");
+
+        // 点出答案的那句,还能再试的时候不给
+        open(SORT.substring(0, SORT.length() - 1) + ",'outcomeRules':{'version':1,'pass':{},'fail':{'reply':'先下雨,再醒来。'}}}");
+        assertEquals("还不对，再试一次", one(check(0, "{'order':['a','b','c']}")).path("text").asText());
+        assertEquals("还不对，再试一次", one(check(1, "{'order':['b','a','c']}")).path("text").asText());
+        assertFalse(row.getStateJson().contains("先下雨"));
     }
 
     // ---- 大词 ----

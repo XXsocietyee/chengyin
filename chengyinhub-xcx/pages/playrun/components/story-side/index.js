@@ -38,7 +38,7 @@ Component({
       const first = !this.data.m, still = p.reduced;
       const echo = m.state === 'done' && (m.said.length || m.answer) ? { station: m.title, kind: m.said.length ? 'said' : 'text', said: m.said, answer: m.answer, misses: m.misses, clean: m.clean } : null;
       this.setData({
-        m, lk, echo,
+        m, lk, echo, ps: m.lines.map((t, k) => ({ k, t })),
         acc: m.way ? model.eyebrow(lk, p.pal) : '',
         take: m.way && m.way.kind === 'fin' ? this._takeAt(m.way.title) : null,
         on: still || (first ? !m.fresh : this.data.on),
