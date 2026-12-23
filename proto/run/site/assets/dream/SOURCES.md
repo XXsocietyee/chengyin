@@ -1,0 +1,1 @@
+- `print.jpg`、`cover.jpg`：歌川广重《名所江户百景》第 101 图「浅草田圃酉の町詣」，1857 年，公共领域。扫描取自 Wikimedia Commons「File:Hiroshige, Asakusa ricefields and torinomachi festival, 1857.jpg」。

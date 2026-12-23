@@ -1802,11 +1802,13 @@ const FIN = (() => {
     kill(); const T = trip(), el = h('div', {class: 'fin-l on', 'data-look': T.look, 'data-pal': T.pal}), hd = hand(), me = run = {el, T, t: 0}; ph().insertBefore(el, $('.sb', ph()));
     const dr = DREAM.of[DREAM.pick] || null, tc = dr && DREAM.hands(el), c = {hand: hd, W: W(), H: H(), rm: rm(), touch: tc, vib: p => vibrate(p)}, m = dr && !rm() ? dr.build(el, T, c, w) : MORPH.build(el, T, c, w), D = rm() ? 400 : (dr || MORPH).ms || 2000, HOLD = rm() ? 1 : (dr || MORPH).hold || .55, LAND = dr && !rm() ? dr.land || .8 : 1;
     let ready = 0, rate = 1, opened = 0, l = now(), u = 0; me.m = m && m.then ? await m : m; if (me.dead) return; Promise.resolve(FIN.slow ? sleep(FIN.slow) : 0).then(() => { ready = 1; }); if (tc) tc.tap = () => { rate = 5; };
+    /* 途中按返回：倒着放回票夹，0.6 秒；底下已经换成第一屏就不归这里管 */
+    let rev = 0; me.back = () => { if (opened || rev) return !!rev; return rev = 1, true; };
     me.draw = v => { w.around(seg(v, 0, .3, E.out2)); me.m.frame(v, now()); ph().classList.toggle('light-sb', v > .6 && !!(PAL_LIGHT[T.look] || {})[T.pal]); };
     /* LAND 这一刻整屏必须盖满：底下换成游戏第一屏，之后这一层可以透开，露出来的就是真的那一屏 */
     const land = () => { if (opened) return; opened = now(); open(); w.kill && w.kill(); };
-    await new Promise(res => { const f = () => { if (me.dead) return res(); const n = now(), dt = Math.min(50, n - l); l = n; tc && tc.tick(n); let nx = u + dt / D * rate; if (!ready && nx > HOLD) { nx = HOLD; me.m.wait && me.m.wait(n); } if (dr && nx >= LAND) { land(); if (n - opened < 500) nx = Math.min(nx, LAND); } u = Math.min(1, nx); me.draw(u); if (u >= 1) return res(); frame1(f); }; frame1(f); });
-    tc && tc.off(); if (me.dead) return; if (opened) { el.remove(); if (run === me) run = null; return; }
+    const end = await new Promise(res => { const f = () => { if (me.dead) return res(); const n = now(), dt = Math.min(50, n - l); l = n; tc && tc.tick(n); let nx = rev ? u - dt * Math.max(.0002, me.u0 / 600) : u + dt / D * rate; if (rev && nx <= 0) return res('back'); if (!rev) me.u0 = nx; if (!ready && nx > HOLD) { nx = HOLD; me.m.wait && me.m.wait(n); } if (dr && nx >= LAND) { land(); if (n - opened < 500) nx = Math.min(nx, LAND); } u = Math.min(1, nx); me.draw(u); if (u >= 1) return res(); frame1(f); }; frame1(f); });
+    tc && tc.off(); if (me.dead) return; if (end === 'back') { el.remove(); run = null; w.kill && w.kill(); return WALLET.show(); } if (opened) { el.remove(); if (run === me) run = null; return; }
     land(); await sleep(rm() ? 30 : 120); el.animate([{opacity: 1}, {opacity: 0}], {duration: rm() ? 160 : 480, easing: 'ease-out', fill: 'forwards'}); await sleep(rm() ? 170 : 490); el.remove(); if (run === me) run = null;
   }
 
@@ -3541,7 +3543,7 @@ const WALLET = (() => {
     all.push(w); w.around(0); return w;
   }
   async function show(o = {}) {
-    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live();
+    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live(); const pd = !o.done && DREAM.of[DREAM.pick]; if (pd && pd.prep) pd.prep(FIN.trip());
     w.go.onclick = async () => { if (w.busy) return; w.busy = 1; vibrate(12); if (o.done) return recapSheet(), w.busy = 0; await w.flat(); FIN.enter(w, o.open || (() => showRoute())); }; return w;
   }
   return {make, show, clk};
@@ -4006,6 +4008,7 @@ const DREAM = {name: {a: '合眼', b: '沉下去', c: '走进画', d: '掉下去
     const tl = e => { if (e.gamma == null) return; t.tx = clamp(e.gamma / 30, -1, 1); t.ty = clamp((e.beta - 45) / 30, -1, 1); }; addEventListener('deviceorientation', tl);
     t.tick = n => { t.hold = t.down ? n - at : 0; if (n - lt > 80) { t.vx *= .8; t.vy *= .8; } }; t.off = () => removeEventListener('deviceorientation', tl); return t;
   }};
+addEventListener('keydown', e => { if (e.key === 'Escape' && FIN.run && FIN.run.back && FIN.run.back()) e.preventDefault(); });
 /* 截图用：时间由脚本拨。start 停在第 0 毫秒；to(ms) 一帧一帧走到那一刻（底下那一屏是真的，要给它真时间）；t = [毫秒, x, y, 按着没有] 的列表，代替手指 */
 DREAM.film = {async start(k, look, pal, hands) { const go = document.querySelectorAll('.twp button'); FIN.clk = null; RP.set(0, look || 'stardust', pal || ''); RP.go('dream-' + k, ''); for (let i = 0; i < 100 && !document.querySelector('.wlt-go'); i++) await sleep(50); await sleep(1800); this.h = (hands || []).slice(); this.t = 0; FIN.clk = 1000; FIN._f = null; document.querySelector('.wlt-go').click(); for (let i = 0; i < 200 && !FIN._f; i++) await sleep(20); return !!FIN._f; },
   async to(ms) { while (this.t < ms && FIN._f) { this.t += 1000 / 60; FIN.clk = 1000 + this.t; while (this.h.length && this.h[0][0] <= this.t) { const [, x, y, d] = this.h.shift(), l = document.querySelector('.fin-l'); if (l) { const b = l.getBoundingClientRect(), k = b.width / l.offsetWidth, ev = n => l.dispatchEvent(new PointerEvent(n, {bubbles: true, pointerId: 1, clientX: b.left + x * k, clientY: b.top + y * k})); if (d && !this.d) ev('pointerdown'); else if (!d && this.d) ev('pointerup'); ev('pointermove'); this.d = d; } } const f = FIN._f; FIN._f = null; f(); await sleep(document.querySelector('.wlt') ? 0 : 12); } return !!document.querySelector('.fin-l'); },

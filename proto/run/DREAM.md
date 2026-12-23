@@ -41,6 +41,10 @@ DREAM.of.a = {ms: 4600, land: .78, hold: .5,          // 全长；露出第一�
 ```
 `T.name` 路线名，`T.look`、`T.pal` 主题；第一屏的底色从 CSS 变量 `--bg` 取。工具：`FIN.seg(t,a,b,曲线)`、`FIN.E`、`FIN.mix`、`rng(种子)`、`h()`。
 
+**快**（业主 12-23）：点「开始游戏」到第一帧 100 毫秒内；全程 55 帧以上，没有超过 50 毫秒的一帧；手碰到到画面动 50 毫秒内；最多两块画布；结束后画布、贴图、监听全放掉。做法：重的活（取图、拆层、编着色器、烘贴图）放进 `prep(T)`，票夹一打开公用层就会调；`build` 只摆好第一帧。没 `prep` 完就点了，`build` 里等它，等的时候画面也要在动。
+**按返回**：途中按返回会倒着放回票夹（公用层把 u 从当前往 0 拨，0.6 秒），所以 `frame(u)` 往回走也要对，不能只会往前；手指和物理带出来的位置，往回时要收回原处。网页上按 Esc 试。
+**素材**：`assets/dream/print.jpg` 是整张版画的高清扫描（1365×2039，公共领域），拆层从它抠；封面 `cover.jpg` 就是它裁的：x 0 到 1365，y 109 到 1929。要更清楚的去 Commons 找「Hiroshige, Asakusa ricefields and torinomachi festival, 1857.jpg」原图。
+
 ## 看和截图
 - `python3 proto/run/build.py`，再起服务 `python3 -m http.server 8811 --bind 127.0.0.1 --directory proto/run/site`。页面左边「入梦」点你那一版，再点「开始游戏」。
 - 连续帧：`PW=<playwright-core> CHROME=<chromium> node proto/run/shot.mjs <目录> '{"dream":"a","looks":["stardust"],"every":150,"till":5400,"cols":9}'`，加 `"hands":[[毫秒,x,y,1],…]` 就是手指按着拖。会真的从票夹走到第一屏。
