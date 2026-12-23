@@ -1,6 +1,5 @@
 /* 结局。字号、行距、位置由 model.js 按屏高算好写在行内；这里只有样子和过渡。 */
 .se { position: fixed; left: 0; top: 0; right: 0; overflow: hidden; color: var(--se-ink); }
-.se--flow { position: relative; }
 .se__solo { position: absolute; left: 0; top: 0; right: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; opacity: 0; transform: translateY(-32%); transition: opacity 340ms ease-out, transform 600ms cubic-bezier(.5, 0, .3, 1); pointer-events: none; }
 .se__solo.is-on { opacity: 1; transform: translateY(0); pointer-events: auto; }
 .se__ink { transition: transform 420ms ease-out; }

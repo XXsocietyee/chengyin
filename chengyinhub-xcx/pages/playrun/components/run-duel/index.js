@@ -14,6 +14,7 @@ const base = require('../../core/base-behavior.js'), { petOf } = require('../../
 const SLOT = { first: 'start', mid: 'mid', end: 'end' }, RETRY = 2;
 /* 每次打开时画面上的东西都从这儿开始 */
 const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], trails: [], flatA: {}, flatB: {}, row: [], used: [], rowCls: '', hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: '' });
+const REST = 1500;   // 挂好以后这么久，宠物也画出来了，它那边的循环也停
 const OFTEN = ['lens', 'bubStyle', 'tip', 'arrowStyle', 'dotStyle', 'fly', 'starFly', 'trails', 'flatA', 'flatB'], SELDOM = Object.keys(blank()).filter(k => !OFTEN.includes(k));
 
 Component({
@@ -21,6 +22,7 @@ Component({
   behaviors: [base],
   properties: {
     result: { type: Object, value: null }, petName: { type: String, value: '' },
+    park: { type: Boolean, value: false },   // 真：挂好、画好、停着，看不见也点不到；改成假的那一下（同时给 data.from）马上开演
     hold: { type: Boolean, value: false }   // 真：照常淡入，但还不轮到玩家（故事那一页倒下去的 560 毫秒）
   },
   data: {
@@ -30,35 +32,44 @@ Component({
   },
   observers: {
     show(v) { v ? this._open() : this._leave(); },
-    run(v) { if (!this._s) { if (this.properties.show) this._open(); } else if (v) this._s.flow.receive(v); },
-    result(v) { if (v && this._s) this._s.flow.receive(v); },
+    park(v) { if (!v) this._go(); },
+    run(v) { if (this._parked) { if (this._key(v) !== this._parked) this._again(); } else if (!this._s) { if (this.properties.show) this._open(); } else if (v) this._s.flow.receive(v); },
+    result(v) { if (v && this._s && !this._parked) this._s.flow.receive(v); },
     hold(v) { if (this._s) this._s.hold(v); },
-    'look, pal': function (l, p) { if (!this._s) return; const c = this._paint(l, p); this.setData({ art: c.art, ink: c.ink }); this._s.dress(l, p, this._cv); }
+    'look, pal': function (l, p) { if (!this._s) return; if (this._parked) { this._again(); return; } const c = this._paint(l, p); this.setData({ art: c.art, ink: c.ink }); this._s.dress(l, p, this._cv); }
   },
   lifetimes: { attached() { this._timers = []; if (this.properties.show) this._open(); }, detached() { this._free(); } },
-  pageLifetimes: { hide() { if (this._s) this._s.stop(); }, show() { if (this._s) this._s.start(); } },   // stop 会把没松手的骰子放回手里
+  pageLifetimes: { hide() { if (this._s) this._s.stop(); }, show() { if (this._s && !this._parked) this._s.start(); } },   // stop 会把没松手的骰子放回手里
   methods: {
     _paint(look, pal) {
       const s = tint(look, pal), warm = readable(s.d2, '#ff9c4a') === '#ff9c4a' ? '#ff9c4a' : '#c2500a', v = { ink: s.ink, popc: s.popc, acc: s.acc, dn: readable(s.d2, s.dn), warm, dyn: s.dyn, dxn: s.dxn }; /* ds-ok 骰子上幸运数字的颜色 */
       return { art: art(look, s), ink: Object.keys(v).map(k => `--${k}:${v[k]}`).join(';') };
     },
+    _kind(run) { const d = this.properties.data || {}; return SLOT[d.kind] ? d.kind : run.phase === 'START' || run.phase === 'POINTS' ? 'first' : run.canRoll === 'end' || (run.end && !run.end.final) ? 'end' : 'mid'; },
+    /* 挂着的那一份还能不能用：这几样都没变才能直接演 */
+    _key(run) { const p = this.properties, k = run && this._kind(run); return run ? JSON.stringify([k, run.need && run.need[SLOT[k]], run.stat && run.stat.luck, run.clue || '', p.pet, !!p.reduced]) : ''; },
+    _again() { this._free(); this._open(); },
+    _go() {
+      if (!this._parked) return; const p = this.properties, same = this._key(p.run) === this._parked, s = this._s; if (!same) { this._again(); return; }
+      this._parked = ''; const g = this.selectComponent('#pet'); if (g && g.rest) g.rest(false); s.open({ run: p.run, from: (p.data || {}).from }); if (this._s === s) s.start();
+    },
     _open() {
       const p = this.properties, run = p.run; if (this._s || this._opening || !run) return;
-      const d = p.data || {}, kind = SLOT[d.kind] ? d.kind : run.phase === 'START' || run.phase === 'POINTS' ? 'first' : run.canRoll === 'end' || (run.end && !run.end.final) ? 'end' : 'mid';
+      const kind = this._kind(run);
       if (run.enabled === false) { this.triggerEvent('done', { kind, off: true }); return; }
       this._opening = true; this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
       const c = this._paint(p.look, p.pal); this._v = blank();
       this.setData({ live: true, out: false, flat: false, cvs: [token], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
       this._show(this._v, () => {
         const q = this.createSelectorQuery(); q.select('.dz').boundingClientRect(); q.select('.dz__cv').fields({ node: true });
-        q.exec(r => { if (token !== this._token || !this._opening) return; this._start(kind, d, run, r[0] || { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, r[1] && r[1].node, win, safe); });
+        q.exec(r => { if (token !== this._token || !this._opening) return; this._start(kind, run, r[0] || { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, r[1] && r[1].node, win, safe); });
       });
     },
-    _start(kind, d, run, box, canvas, win, safe) {
-      const p = this.properties, icons = d.icons || {}; this._box = box; this._cv = canvas || null;
+    _start(kind, run, box, canvas, win, safe) {
+      const p = this.properties, d = p.data || {}, icons = d.icons || {}; this._box = box; this._cv = canvas || null;
       const clock = this._clock = relay(canvasClock(canvas)); let cap = null; try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.width) cap = { left: m.left - box.left, bottom: m.bottom - box.top }; } catch (e) { cap = null; }
       const stage = this._s = createStage({
-        parts, canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max(0, (win.statusBarHeight || 0) - box.top) + 4, cap, dpr: Math.min(win.pixelRatio || 2, 2), pet: this.selectComponent('#pet'),
+        parts, canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max(0, (win.statusBarHeight || 0) - box.top) + 4, cap, dpr: Math.min(win.pixelRatio || 2, 2), pet: this.selectComponent('#pet'),
         canvas2d: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         icons: b => (b.k === 'hp' ? this.data.art.heart : b.k === 'deed' ? (icons.deed && icons.deed[b.stop]) || this.data.art.paw : icons[b.k] || (b.k === 'clue' && run.clue ? '' : this.data.art.paw)),
         set: q => { ['flatA', 'flatB'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k]); }); Object.assign(this._v, q); this._show(q); },
@@ -67,6 +78,7 @@ Component({
         done: r => { this.fireDone(r); if (r.off || r.blocked || r.kind !== 'first') this._leave(); }
       });
       this._opening = false;
+      if (p.park) { this._parked = this._key(run); stage.ready(); this._later(() => { const g = this._parked && this.selectComponent('#pet'); if (g && g.rest) g.rest(true); }, REST); if (this._key(p.run) !== this._parked) this._again(); return; }
       if (p.run !== run && p.run) stage.flow.receive(p.run);
       stage.open(); if (this._s === stage) stage.start();
     },
@@ -85,10 +97,10 @@ Component({
     /* 收场：路上那颗先飞回去，整屏淡掉，然后什么都不留 */
     _leave() {
       this._opening = false; const s = this._s; if (!s) { if (this.data.live && !this.data.out) this.setData({ live: false }); return; }
-      if (this._out) return; this._out = true; this.setData({ out: true }); s.leave(() => {}); this._later(() => this._free(), 460);
+      if (this._parked) { this._free(); return; } if (this._out) return; this._out = true; this.setData({ out: true }); s.leave(() => {}); this._later(() => this._free(), 460);
     },
     _free() {
-      this._opening = false; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout); const s = this._s, c = this._clock; this._s = this._clock = this._cv = null; this._out = false;
+      this._opening = false; this._parked = ''; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout); const s = this._s, c = this._clock; this._s = this._clock = this._cv = null; this._out = false;
       if (s) { s.free(); if (this.data.live) this.setData({ live: false, out: false, cvs: [] }); } if (c) c.free();
     },
     _later(f, ms) { const id = setTimeout(() => { const i = this._timers.indexOf(id); if (i >= 0) this._timers.splice(i, 1); f(); }, ms); this._timers.push(id); },
