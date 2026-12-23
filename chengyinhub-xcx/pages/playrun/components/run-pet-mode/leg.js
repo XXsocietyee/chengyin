@@ -13,6 +13,10 @@ function gone(leg) { if (!has(leg)) return 0; if (here(leg)) return 1; const m0 
 /* 东西离镜头多远 */
 const away = u => REST + ROAD * (1 - u);
 const create = () => ({ key: null, said: {}, u: 0 });
+/* 问的是 leg.ask 里第几句，从 0 数。k 是小游戏里的第几句：没写全的那几句它不出，这里要数回原来的位置 */
+const asked = (leg, k) => { let n = -1; return (leg && leg.ask && leg.ask.items || []).findIndex(q => q && q.q && q.say && ++n === k); };
+/* 这一站问话送的那件。没有就给 null */
+const given = (run, stop) => (run && Array.isArray(run.items) ? run.items : []).find(q => q && q.from === 'ask' && String(q.stop) === String(stop)) || null;
 function update(mem, leg) {
   const key = keyOf(leg), same = mem && mem.key === key, said = same ? Object.assign({}, mem.said) : {}, events = [], u = Math.max(same ? mem.u : 0, gone(leg));
   const once = (k, e) => { if (said[k]) return; said[k] = 1; if (e) events.push(Object.assign({ k }, e)); };
@@ -26,4 +30,4 @@ function update(mem, leg) {
   }
   return { mem: { key, said, u }, events };
 }
-module.exports = { SNIFF, HERE, ROAD, REST, create, update, gone, here, has, keyOf, away };
+module.exports = { SNIFF, HERE, ROAD, REST, create, update, gone, here, has, keyOf, away, asked, given };
