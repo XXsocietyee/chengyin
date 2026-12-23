@@ -1,0 +1,3 @@
+/* 纪念卡。【F2】现在是占位。CARD.make(T) → {el(宽280 高392，正反两面), set({x,y,s,rx,ry,rz})}，护照那一屏也用它 */
+const CARD = {async make(T) { const el = h('div', {class: 'kc'}, h('div', {class: 'kc-f', text: T.name}), h('div', {class: 'kc-b', text: T.said ? T.said.t : ''})); return {el, set: o => FIN.put(el, o)}; }};
+FIN.scene('keep', {async build(r, T, c) { r.style.background = '#000'; const k = await CARD.make(T); k.el.style.cssText = 'position:absolute;left:0;top:0;width:280px;height:392px;margin:-196px 0 0 -140px;background:#ddd;color:#111'; r.append(k.el); return {frame(t, D) { k.set({x: c.hand.card.x, y: c.hand.card.y, s: FIN.mix(.33, 1, FIN.seg(t, 0, 600, FIN.E.out3)) * c.hand.k, ry: FIN.seg(t, 1200, 2200, FIN.E.io) * 180}); }}; }});

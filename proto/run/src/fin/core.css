@@ -1,0 +1,4 @@
+/* 进游戏、出游戏：公用层。【finale 组长】 */
+.fin-l{position:absolute;inset:0;z-index:80;overflow:hidden;color:var(--ink);opacity:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.fin-l.on{opacity:1}
+.fin-s{position:absolute;inset:0}
+.fin-b{position:absolute;z-index:9;width:239px;height:54px;border-radius:27px;background:#fff;color:#111;font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .12s}.fin-b.on{opacity:1;pointer-events:auto}.fin-b:active{transform:scale(.97)}.fin-b:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
