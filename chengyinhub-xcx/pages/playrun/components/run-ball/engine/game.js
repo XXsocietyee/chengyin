@@ -73,9 +73,9 @@ function createGame({ job, lay, reduced, seed, emit }) {
     emit('count', 0)
     pet('act', 'cheer', 1800); say(words[1])
   }
-  /** 按住晃时整屏跟着手挪：一秒最多 30 次，挪不到半像素不说；松手回到原位。减弱动态不挪 */
+  /** 按住晃时整屏跟着手挪：一秒最多 30 次，挪不到半像素不说；松手、收场就回到原位。减弱动态不挪 */
   function follow() {
-    const O = hand.O, rest = !hand.on && Math.abs(O[0]) + Math.abs(O[1]) <= 0.2, x = rest ? 0 : O[0], y = rest ? 0 : O[1], far = Math.hypot(x - lean[0], y - lean[1])
+    const O = hand.O, end = ph === 'bye' || ph === 'over', rest = end || (!hand.on && Math.abs(O[0]) + Math.abs(O[1]) <= 0.2), x = rest ? 0 : O[0], y = rest ? 0 : O[1], far = Math.hypot(x - lean[0], y - lean[1])
     if (reduced || now - leanAt < LEAN || !(far >= 0.5 || (rest && far))) return
     leanAt = now; lean = [x, y]; emit('lean', { x, y })
   }
@@ -134,10 +134,10 @@ function createGame({ job, lay, reduced, seed, emit }) {
         sim.advance(d); hand.tick(d / 1000)
         if (ph === 'play' && !told && !sim.moved && !sensor && now > 4600) { told = true; say(SAY.hand); pet('act', 'talk', 1200) }
       }
-      follow()
       if (ph === 'wait' && now - since > WAIT) lost()
       if (ph === 'cheer' && now - since > (reduced ? 700 : 1500)) { go('bye'); emit('bye') }
       if (ph === 'bye' && now - since > 400) { go('over'); emit('done') }
+      follow()
     },
     view() {
       return { T, b: sim.b, trail: sim.trail, rings: sim.rings, now: sim.now, hits: job.hits, slots, call: ph === 'retry' ? now - since : null }

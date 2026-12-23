@@ -40,7 +40,7 @@ async function web(browser, look, dir) {
     const clip = { x: box.x, y: box.y, width: box.width, height: box.height }, one = async (name, cls) => {
       await page.evaluate((c) => { const p = ph(); if (c) { window.__keep = p.style.translate; p.style.translate = ''; p.classList.add(c); window.__on = p.classList.contains('bb-on'); if (c === 'k-story') p.classList.remove('bb-on') } }, cls)
       const f = path.join(dir, `${name}-${n}.png`); await page.screenshot({ path: f, clip })
-      await page.evaluate((c) => { const p = ph(); if (c) { p.classList.remove(c); if (window.__on) p.classList.add('bb-on'); p.style.translate = window.__keep } }, cls); return f
+      await page.evaluate((c) => { const p = ph(); if (c) { if (window.__on) p.classList.add('bb-on'); p.style.translate = window.__keep; void getComputedStyle(p.querySelector('.rd') || p).opacity; p.classList.remove(c) } }, cls); return f
     }
     shots.push({ n, web: await one('web', ''), bg: await one('bg', 'k-bg'), story: await one('story', 'k-story') })
   }
@@ -67,7 +67,7 @@ async function run(at, snap, go) {
 }
 
 async function mini(browser, look, shots, dir, html) {
-  const { page, errors, close } = await openPage(browser, { w: o.w, h: o.h, scale: 2, mounts: { '/page.html': html, '/fs': '/', '/__pets': o.stage, '/__bg': dir } })
+  const { page, errors, close } = await openPage(browser, { w: o.w, h: o.h, scale: 2, mounts: { '/page.html': html, '/fs': '/', ['/fs' + XCX + '/__pets']: o.stage, '/__bg': dir } })
   await page.goto(`${SITE}/page.html`)
   await page.evaluate(async ([look, pal, reduced, scene, w, h, SEED, F]) => {
     await SHOT.open({ scene, look, pal, pet: 'peng', reduced, force: reduced ? ['reduced'] : [], w, h })
