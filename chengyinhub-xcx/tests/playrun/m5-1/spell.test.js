@@ -124,7 +124,7 @@ for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
     assert.equal(end.seq, 2);
     assert.equal(end.image, 'tmp://a.png');
     assert.ok(end.at.w > 100 && end.at.y >= AREA.top);
-    assert.deepEqual(t.all('feel').map((f) => f.name).filter((n) => n !== 'snap'), ['wrong', 'right']);
+    assert.deepEqual(t.all('feel').map((f) => f.name).filter((n) => n !== 'snap' && n !== 'touch'), ['wrong', 'right']);   // 放字那一下很轻，网页也震
     t.play.free();
   });
 }

@@ -5,8 +5,9 @@ const place = (x, y) => `left:${x}px;top:${y}px;`;
 // 撕边的字条，同原型那个多边形。小程序没有 clip-path，画成一张底图
 const slip = (c) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="${c}" d="M0 3 22 0 51 2 78 0 100 4 98 38 100 71 97 100 64 98 33 100 2 97 0 62z"/></svg>`)}`;
 
-function tile(C, m, s) {
-  const base = `width:${s}px;height:${s}px;font-size:${(s * 0.64).toFixed(2)}px;line-height:${s}px;`;
+const SANS = '-apple-system,"PingFang SC","Helvetica Neue",Roboto,Arial,sans-serif'; // 拉丁字母用，毛笔、楷体里的字母认不清
+function tile(C, m, s, abc) {
+  const base = `${abc ? `font-family:${SANS};font-weight:500;` : ''}width:${s}px;height:${s}px;font-size:${(s * 0.64).toFixed(2)}px;line-height:${s}px;`;
   const face = {
     survival: `background:${C.k};color:${C.bg};border-radius:3px;`,
     paper: `background:url(${slip(m.colors.sheet)}) 0 0/100% 100% no-repeat;color:${C.k};`,
@@ -29,4 +30,4 @@ function gap(B, v, D) {
   return `${place(Math.round(B.x + (v.x + B.cw / 2) / D - w / 2), Math.round(B.y + (v.y + B.ch / 2) / D - h / 2))}width:${w}px;height:${h}px;`;
 }
 
-module.exports = { place, tile, lift, tray, pad, gap };
+module.exports = { SANS, place, tile, lift, tray, pad, gap };

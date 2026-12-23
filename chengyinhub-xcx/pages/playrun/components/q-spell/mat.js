@@ -1,6 +1,6 @@
 'use strict';
 // 材质用 q-kit/mat.js。这里只补选字自己要的：直接算摸过、断网暗回去，和没有 webgl 时的简单画法。
-const { mix, hex } = require('../q-kit/u.js');
+const { mix, hex, smooth, fb } = require('../q-kit/u.js');
 const { offscreen } = require('../q-kit/stage.js');
 const kit = require('../q-kit/mat.js');
 
@@ -28,6 +28,16 @@ function Mat(st, o) {
   me.soak = (t) => {
     each(t, (i) => { me.R[i] = 1; });
     me.co.forEach((c) => { if (c.px.some((p) => t((p % hw) * 2, (p / hw | 0) * 2))) Object.assign(c, { bad: false, die: -1, arr: null, t0: Math.max(0, now() - 9) }); });
+    me.dirty = true;
+  };
+  // 开场就显出来：far(x, y) 是离该显的地方多远（像素，里面是负的）。边上毛一点，不露方框
+  me.show = (far) => {
+    for (let y = 0; y < gh; y++) for (let q = 0; q < gw; q++) { const i = y * gw + q, a = 1 - smooth(-4, 14, far(q * 4 + 2, y * 4 + 2) + (fb(q * 2.6, y * 2.6) - 0.5) * 22); if (a > me.R[i]) me.R[i] = a; }
+    me.dirty = true;
+  };
+  // 缺口外圈抹淡淡一道：ring(x, y) 回 0～1
+  me.rim = (ring) => {
+    for (let y = 0; y < gh; y++) for (let q = 0; q < gw; q++) { const i = y * gw + q, a = ring(q * 4 + 2, y * 4 + 2); if (a > me.R[i]) me.R[i] = a; }
     me.dirty = true;
   };
   // 断网没交上：那几条线路暗下来，再摸一遍就是再交一次

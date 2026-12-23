@@ -377,6 +377,13 @@ function Dot(o) {
       g.now = 0;
     } else if (r0.seq > 0 && q && g.o.length > 1) { q.dead = true; q.p0 = [CX, g.H, 0, 10]; }
   }
+  // 没做完就回过故事：坏过的不再出来，点亮过的还亮着
+  const k0 = o.keep;
+  if (k0 && !(r0 && r0.all)) {
+    const L = g.o.filter((q) => k0.bad.indexOf(q.id) >= 0);
+    if (L.length < g.o.length) L.forEach((q) => { q.dead = true; q.p0 = [CX, g.H, 0, 10]; });
+    if (g.many) g.o.forEach((q) => { if (!q.dead && k0.on.indexOf(q.id) >= 0) { q.on = true; q.lit = 1; } });
+  }
   if (!g.lay) { g.lay = arrange(''); emit('tone', 0); if (o.reduced) { g.ph = 'play'; g.lt = -9; } }
 
   return Object.assign(g, { live, t, need, pos, down, move, up, tap, choose, demo, receipt, step, skip, update, poster, expo, busy: () => sent });

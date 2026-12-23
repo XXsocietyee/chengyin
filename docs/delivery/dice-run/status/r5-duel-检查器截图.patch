@@ -1,0 +1,13 @@
+diff --git a/chengyinhub-xcx/scripts/dice-check/checks/11-shots.js b/chengyinhub-xcx/scripts/dice-check/checks/11-shots.js
+index 173050b35..2cfe19378 100644
+--- a/chengyinhub-xcx/scripts/dice-check/checks/11-shots.js
++++ b/chengyinhub-xcx/scripts/dice-check/checks/11-shots.js
+@@ -12,7 +12,7 @@ exports.shoot = async (ctx, a, dir) => {
+   const own = !demo.scenes && COMP[a] && fs.existsSync(path.join(dir, 'index.js')) ? G.states(demo) : null
+   const lib = path.join(ctx.xcx, 'scripts/dice-shot/page.js'), nm = COMP[a] || a; if (!fs.existsSync(lib)) return [un(nm + ' 截图', '没有公用截图工具 scripts/dice-shot')]
+   let chromium; try { chromium = require('playwright').chromium } catch (e) { return [un(nm + ' 截图', '环境里没有 playwright')] }
+-  let html = ''; if (!demo.scenes && !own) return [un(nm + ' 截图', !fs.existsSync(path.join(dir, 'index.js')) ? '还没有 index.js，demo.js 也没有公用截图工具要的 scenes' : 'demo.js 里没有 scenes / STATES / states')]; try { html = own ? G.page() : require(lib).buildPage(dir) } catch (e) { return [ok(nm + ' 截图', false, 'demo.js 打不成网页：' + e.message.slice(0, 140))] }
++  let html = ''; if (!demo.scenes && !own) return [un(nm + ' 截图', !fs.existsSync(path.join(dir, 'index.js')) ? '还没有 index.js，demo.js 也没有公用截图工具要的 scenes' : 'demo.js 里没有 scenes / STATES / states')]; try { html = own ? G.page() : require(lib).buildPage(dir, true).html } catch (e) { return [ok(nm + ' 截图', false, 'demo.js 打不成网页：' + e.message.slice(0, 140))] }
+   const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dice-')), out = [], errs = []
+   try {
+     fs.writeFileSync(path.join(tmp, 'p.html'), html); const pg = await br.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }); pg.on('pageerror', e => errs.push(e.message)); await pg.goto('file://' + path.join(tmp, 'p.html'))
