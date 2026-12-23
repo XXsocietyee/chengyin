@@ -199,13 +199,14 @@ public final class DiceRunEngine {
         return GRADED.contains(kind) && !c.safeStops.contains(stop) && lose(run, "hp");
     }
 
-    /** 走完一站。clean = 有对错的题一次答对;skip = 用「跳过」离开的。 */
-    public static boolean stop(DiceRunRules c, ObjectNode run, int stop, String kind, boolean clean, boolean skip) {
+    /** 走完一站。road 是走完这一站以后的;走到终点站那一次不扣体力,免得撞球挡在结局前面。clean = 有对错的题一次答对;skip = 用「跳过」离开的。 */
+    public static boolean stop(DiceRunRules c, ObjectNode run, Road road, int stop, String kind,
+                               boolean clean, boolean skip) {
         if (!run.hasNonNull("points")) throw order();
         if (has(run.get("done"), stop)) return false;
         ((ArrayNode) run.get("done")).add(stop);
         if (skip) return true;
-        if (c.staStops == null || c.staStops.contains(stop)) lose(run, "sta");
+        if (!road.over && (c.staStops == null || c.staStops.contains(stop))) lose(run, "sta");
         if (clean && GRADED.contains(kind) && (c.luckStops == null || c.luckStops.contains(stop))) addLuck(run);
         return true;
     }

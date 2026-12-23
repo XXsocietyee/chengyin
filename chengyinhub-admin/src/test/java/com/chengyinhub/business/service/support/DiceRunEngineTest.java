@@ -121,8 +121,9 @@ class DiceRunEngineTest {
             case "points": return DiceRunEngine.points(c, run, s.get("hp").intValue(), s.get("sta").intValue(), s.get("luck").intValue());
             case "wrong": return DiceRunEngine.wrong(c, run, stop, kind);
             case "stop":
-                if (!DiceRunEngine.stop(c, run, stop, kind, s.path("clean").asBoolean(), s.path("skip").asBoolean())) return false;
-                road[0] = walk(run, road[0].stops, s);
+                Road after = walk(run, road[0].stops, stop, s);
+                if (!DiceRunEngine.stop(c, run, after, stop, kind, s.path("clean").asBoolean(), s.path("skip").asBoolean())) return false;
+                road[0] = after;
                 return true;
             case "deed": return DiceRunEngine.deed(c, run, road[0], stop, s.path("hint").asBoolean());
             case "roll": return DiceRunEngine.roll(c, run, road[0], at, d20);
@@ -135,9 +136,9 @@ class DiceRunEngineTest {
     }
 
     /** 代替走站引擎:考题写了 next / over 就照它,没写当直线。 */
-    private static Road walk(ObjectNode run, int stops, JsonNode s) {
+    private static Road walk(ObjectNode run, int stops, int here, JsonNode s) {
         if (s.has("next") || s.has("over")) return new Road(stops, s.path("next").asInt(), s.path("over").asBoolean());
-        for (int stop = 1; stop <= stops; stop++) if (!done(run, stop)) return new Road(stops, stop, false);
+        for (int stop = 1; stop <= stops; stop++) if (stop != here && !done(run, stop)) return new Road(stops, stop, false);
         return new Road(stops, 0, true);
     }
 
@@ -299,7 +300,7 @@ class DiceRunEngineTest {
         ObjectNode run = DiceRunEngine.state(null);
         DiceRunEngine.start(rules, run, "peng", () -> 6);
         DiceRunEngine.points(rules, run, 2, 2, 2);
-        DiceRunEngine.stop(rules, run, 1, "story", true, false);
+        DiceRunEngine.stop(rules, run, new Road(3, 2, false), 1, "story", true, false);
         DiceRunEngine.roll(rules, run, new Road(3, 2, false), "mid", () -> 3);
         String before = run.toString();
         assertThrows(IllegalStateException.class, () -> DiceRunEngine.reroll(rules, run, "mid", () -> 0));
