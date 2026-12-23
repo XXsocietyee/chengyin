@@ -16,6 +16,9 @@
 .qs__dot.is-on{opacity:1;transform:scale(1.25)}
 .qs__late{position:absolute;left:0;right:0;justify-content:center;z-index:2}
 .qs__retry{display:inline-block;min-width:96px;height:44px;box-sizing:border-box;padding:0 18px;border-radius:22px;background:var(--qs-k);color:var(--pr-bg);font-size:15px;font-weight:600;line-height:44px;text-align:center;pointer-events:auto} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
+.qs__again{position:absolute;right:0;top:0}
+.qs__again.is-off{opacity:.45}
+.qs__say.is-by{width:auto;margin-right:128px}
 .qs__live{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0}
 .qs__entry{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;pointer-events:none}
 .qs__back{position:absolute;left:15px;margin-top:1px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;z-index:4}
@@ -24,6 +27,7 @@
 .qs__disc.is-clear{background:transparent}
 .qs__chev{width:9px;height:9px;margin-left:4px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
 .qs__hint{position:absolute;left:62px;height:44px;margin-top:-1px;padding:0 10px;font-size:14px;font-weight:500;line-height:44px;z-index:4;transition:opacity .3s .2s} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
+.qs__time{position:absolute;height:44px;margin-top:-1px;font-size:14px;font-weight:500;line-height:44px;z-index:4;pointer-events:none;transition:opacity .3s .2s} /* ds-ok 和「提示」同一档，跟主题走 --pr-* */
 .qs__img{position:absolute;transform-origin:0 0;transition:transform .7s cubic-bezier(.3,.7,.2,1);z-index:2}
 .qs__pic{display:block;width:100%;height:100%}
 .qs__r{position:absolute;z-index:2}
@@ -38,10 +42,10 @@
 .qs__pet{position:absolute;left:0;top:0;right:0;bottom:0;z-index:3;pointer-events:none;font-family:var(--pr-ui)} /* 气泡是黑体，别跟着纸本的手写体 */
 .qs.is-bare .qs__q{opacity:0;pointer-events:none}
 .qs.is-dot .qs__hint{transition-delay:1.23s} /* 句号：圆和标题长完（2.05 秒）才轮到它 */
-.qs.is-enter .qs__q,.qs.is-enter .qs__hint,.qs.is-read .qs__q,.qs.is-read .qs__hint,.qs.is-fly .qs__q,.qs.is-fly .qs__hint{opacity:0;pointer-events:none;transition:opacity .25s}
+.qs.is-enter .qs__q,.qs.is-enter .qs__hint,.qs.is-enter .qs__time,.qs.is-read .qs__q,.qs.is-read .qs__hint,.qs.is-fly .qs__q,.qs.is-fly .qs__hint{opacity:0;pointer-events:none;transition:opacity .25s}
 .qs.is-won .qs__hint{opacity:0;pointer-events:none;transition:opacity .25s}
 .qs.is-shut .qs__q{opacity:0;transition:opacity .4s}
 .qs.is-read .qs__kid{opacity:0;pointer-events:none}
 .qs.is-fly .qs__kid,.qs.is-fly .qs__r,.qs.is-fly .qs__go,.qs.is-fly .qs__veil{opacity:0;pointer-events:none;transition:opacity .25s}
-.qs.is-still .qs__kid,.qs.is-still .qs__img,.qs.is-still .qs__p,.qs.is-still .qs__go,.qs.is-still .qs__veil,.qs.is-still .qs__q,.qs.is-still .qs__hint{transition:none}
+.qs.is-still .qs__kid,.qs.is-still .qs__img,.qs.is-still .qs__p,.qs.is-still .qs__go,.qs.is-still .qs__veil,.qs.is-still .qs__q,.qs.is-still .qs__hint,.qs.is-still .qs__time{transition:none}
 .qs__back.is-press,.qs__hint.is-press,.qs__retry.is-press,.qs__go.is-in.is-press{opacity:.6;transition:opacity .08s}
