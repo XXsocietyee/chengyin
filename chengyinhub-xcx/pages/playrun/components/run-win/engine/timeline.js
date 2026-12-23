@@ -36,7 +36,9 @@ function plan(o) {
   const tOff = lucky ? tPull : tHead + 72, dark = o.quiet ? 1 : clamp((tFree + 8 - tOff) / 90, 0, 1);
   /* 交接：后面还要递线索，就提前把宠物让出去，落定到交接再加上那一段不超过 HAND；光照样演到 tEnd */
   const tHand = o.next > 0 ? Math.min(tEnd, Math.max(o.quiet ? 0 : tFree + turn, HAND - before - o.next)) : null;
-  const p = { kind, tier, ok, lucky, full, again, need, n: o.n, total: o.total, by: o.total - o.need, Q, before, loud, reach, n0, tRun, tHead, tFlip, tPull, tFree, turn, tail, tEnd, tPet, tOff, dark, tHand, right: !!o.right, pale: o.pale || 0, look: o.kind3 || 0, few: ok ? 0 : [0, 1.1, .8, .55, .45, .4][o.need - o.total] || .2, quiet: !!o.quiet, cues: [], shots: [], walk: null, warm: null };
+  const p = { kind, tier, ok, lucky, full, again, need, n: o.n, total: o.total, by: o.total - o.need, Q, before, loud, reach, n0, tRun, tHead, tFlip, tPull, tFree, turn, tail, tEnd, tPet, tOff, dark, tHand, late: 0, right: !!o.right, pale: o.pale || 0, look: o.kind3 || 0, few: ok ? 0 : [0, 1.1, .8, .55, .45, .4][o.need - o.total] || .2, quiet: !!o.quiet, cues: [], shots: [], walk: null, warm: null };
+  /* 输的时候一秒最多暗 1.1：开头那几下本来就暗得慢，从慢变快的那一刻起才开始限，所以比匀速晚一点 */
+  { const T = Math.max(200, tHead * .8); for (let t = 0; t <= T; t += 4) { const k = sm(0, T, t); p.late = Math.min(p.late, (.5 + .12 * k) * k - t / 1000 * 1.1); } }
   cues(p); lens(p); return p;
 }
 const headAt = (p, t) => { const Q = p.Q; if (!Q.last) { const u = clamp(t / (p.lucky ? p.tHead : p.tRun), 0, 1); return p.reach * (p.tier === 'crit' ? u * u : u); } if (t < p.tRun) return p.n0 * clamp(t / p.tRun, 0, 1); const u = (t - p.tRun) / Q.last, k = Math.floor(u); return Math.min(p.reach, p.n0 + k + sm(0, .75, u - k)); };
@@ -101,7 +103,7 @@ function at(p, t) {
   if (p.quiet) { /* 减弱动态：直接是结果。光已经铺开，或停在差的那几格 */
     Object.assign(u, { heat: ok ? 1 : .2, hers: ok ? 0 : 1, off: ok ? 1 : 0, op: 1, head: reach, ember: ok ? 0 : 1, dim: .45, ka: ok ? .8 : .2, kb: ok ? 0 : .9, petHers: ok ? 0 : .9 });
     if (ok) Object.assign(u, { t: 9, R: 60, lit: lucky ? .3 : .7, on: .7, core: .5 }); if (lucky) Object.assign(u, { au: full ? 1.3 : 1, aR: 90, bk: need }); if (tier === 'crit') Object.assign(u, { beams: 1.6, spin: .556, glo: .5 }); return u; }
-  const soft = v => ok ? v : Math.min(v, t / 1000 * 1.1), hd = headAt(p, t);   // 输的时候慢慢暗，不砸你一下
+  const soft = v => ok ? v : Math.min(v, t / 1000 * 1.1 + p.late), hd = headAt(p, t);   // 输的时候慢慢暗，不砸你一下
   if (lucky && t < tFree) { /* 先输掉：光走不了几格就灭。然后它那颗的光倒着流回来，流到你那颗里变成金的 */
     const d0 = sm(0, 260, t), out0 = sm(tHead, tFlip, t), f = clamp((t - tFlip) / Q.pull, 0, 1), pull = f * f * (1.6 - .6 * f), got = sm(tPull, tPull + 90, t), rest = 1 - pull;
     u.op = d0 * (1 - .75 * got); u.head = hd * (1 - out0); u.bk = need * pull; u.bright = .55 + .75 * sm(0, .1, f); u.dim = (.6 + .1 * out0 + .12 * got) * d0; u.ka = .2 * (1 - out0) + .62 * pull * (1 - .55 * got); u.core = .16 * (1 - out0) + .62 * pull * (1 - .35 * got); u.heat = .12 * (1 - out0) + .8 * pull;
