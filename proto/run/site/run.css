@@ -153,7 +153,7 @@ body.tw{background:#101012}
 .twk[hidden],.twv[hidden],.tws[hidden]{display:none}.twft{margin-top:4px;padding-top:10px;display:grid;gap:8px}.twk+.twv+.twseg~.twft .tws{position:static;margin:0;padding:0;box-shadow:none}
 @media (min-width:1011px){.twft{position:sticky;bottom:0;background:#101012;box-shadow:0 -10px 14px #101012}}
 .dz.walk{padding:0;z-index:46}.dz.walk .dz__pm{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;display:block!important;padding:0!important;opacity:1!important;visibility:visible!important}
-.dz .pm__bub{position:absolute;left:0;top:0;max-width:270px;margin:0;z-index:3;pointer-events:none;transition:opacity .22s}.dz .pm__bub.off{opacity:0}.dz .pm__bub::after{left:calc(50% + var(--t,0px))}
+.phone .dz .pm.is-3d .pm__bub{max-width:270px;white-space:pre;text-wrap:nowrap}.dz .pm__bub{position:absolute;left:0;top:0;max-width:270px;margin:0;z-index:3;pointer-events:none;transition:opacity .22s}.dz .pm__bub.off{opacity:0}.dz .pm__bub::after{left:calc(50% + var(--t,0px))}
 .dz__foot{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:0 24px calc(34px + env(safe-area-inset-bottom,0px));pointer-events:none}.dz__foot button{pointer-events:auto}
 .dz__row{display:flex;justify-content:center;align-items:center;gap:7px;height:44px}
 .dz__b{position:relative;display:grid;place-items:center;min-width:28px;height:44px}.dz__b svg{width:28px;height:28px;fill:#ff453a}.dz__b img{width:42px;height:42px;object-fit:contain}.dz__b b{position:absolute;right:-5px;bottom:-1px;font:800 13px/1 var(--ui);color:var(--ink)}.dz__b.used{opacity:0}
@@ -213,8 +213,8 @@ body.tw{background:#101012}
 /* 归零：摇手机，把心撞满 */
 .bb{position:absolute;inset:0;z-index:45;opacity:0;transition:opacity .4s;touch-action:none;outline:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}.bb.on{opacity:1}.bb:active{cursor:grabbing}
 .bb__c{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.bb__r{position:absolute;left:0;right:0;top:128px;display:flex;justify-content:center;gap:9px;pointer-events:none}.bb__r i{width:24px;height:24px;display:block}.bb__r svg{width:24px;height:24px;display:block;fill:currentColor;stroke:currentColor;stroke-width:1.5;overflow:visible}.bb__r i.off svg{fill:none;opacity:.4}.bb__r.many{gap:6px}.bb__r.many :is(i,svg){width:20px;height:20px}
-.bb__p{position:absolute;right:-2px;bottom:18px;width:160px;pointer-events:none}.bb__p canvas{display:block;width:160px;height:auto;transform-origin:50% 92%}.bb__p .pm__bub{position:absolute;right:34px;bottom:158px;width:max-content;max-width:300px;margin:0;font-weight:600;transition:opacity .2s,transform .28s cubic-bezier(.2,.9,.3,1.2);transform-origin:80% 100%}.bb__p .pm__bub::after{left:auto;right:42px}.bb__p .pm__bub.off{opacity:0;transform:translateY(8px) scale(.94)}
+.bb__r{position:absolute;left:0;right:0;top:128px;display:flex;justify-content:center;gap:9px;pointer-events:none}.bb__r i{width:24px;height:24px;display:block}.bb__r svg{width:24px;height:24px;display:block;fill:currentColor;stroke:currentColor;stroke-width:1.5;overflow:visible}.bb__r i.off{color:var(--ink)}.bb__r i.off svg{fill:none;opacity:.86}.bb__r.many{gap:6px}.bb__r.many :is(i,svg){width:20px;height:20px}
+.bb__p{position:absolute;right:8px;bottom:18px;width:160px;pointer-events:none}.bb__p canvas{display:block;width:160px;height:auto;transform-origin:50% 92%}.bb__p .pm__bub{position:absolute;right:34px;bottom:158px;width:max-content;max-width:300px;margin:0;font-weight:600;white-space:pre;text-wrap:nowrap;transition:opacity .2s,transform .28s cubic-bezier(.2,.9,.3,1.2);transform-origin:80% 100%}.bb__p .pm__bub::after{left:auto;right:42px}.bb__p .pm__bub.off{opacity:0;transform:translateY(8px) scale(.94)}
 #ph.bb-on :is(.rd,.pt,.jn,.hud2,.seals,.gauge,.lamp,.walkpill,.eggb,.fl){opacity:0!important;pointer-events:none!important;transition:opacity .35s!important}
 .tpx{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}.tpx button{padding:0;border:0;border-radius:10px;overflow:hidden;aspect-ratio:4/3;opacity:.45;background:#222;cursor:pointer;outline:3px solid transparent;outline-offset:-3px}.tpx img{width:100%;height:100%;object-fit:cover;display:block}.tpx .on,.tpx .yes{opacity:1}.tpx .on{outline-color:#fff}.tpx .yes{outline-color:#34c759}
 .rn span:empty{display:none}
@@ -248,11 +248,11 @@ body.tw{background:#101012}
 .dz__star.fly{position:absolute;z-index:6;pointer-events:none}
 .phone.reduced .dz__star2{animation:none}@media (prefers-reduced-motion:reduce){.dz__star2{animation:none!important}}
 /* 纸条：先躺在它脚前，推到你手里才立起来 */
-.dz__paper,.dz__paper.dz__clue{position:absolute;left:0;right:auto;top:0;z-index:5;width:min(334px,calc(100% - 48px));box-sizing:border-box;padding:22px;background:#fbf4e2;color:#241a10;font:600 21px/1.6 var(--f,var(--ui));text-align:center;text-wrap:balance;transform-origin:50% 50%;box-shadow:0 5px 14px #0004;will-change:transform}.dz__paper.mine{box-shadow:0 18px 40px #0005}
+.dz__paper,.dz__paper.dz__clue{position:absolute;left:0;right:auto;top:0;z-index:5;width:min(334px,calc(100% - 48px));box-sizing:border-box;padding:22px;background:#fbf4e2;color:#241a10;font:600 21px/1.6 var(--f,var(--ui));text-align:center;white-space:pre;transform-origin:50% 50%;box-shadow:0 5px 14px #0004;will-change:transform}.dz__paper.mine{box-shadow:0 18px 40px #0005}
 .dz__sp{position:absolute;z-index:6;width:14px;height:14px;margin:-7px;border-radius:50%;background:#fff6d8;box-shadow:0 0 12px 3px #ffe9a8cc;pointer-events:none}
 .dz__bar i.air{border-radius:9px;box-shadow:0 0 14px 3px currentColor;transition:none}.dz__bar .k-hp{color:#ff453a}.dz__bar .k-sta{color:#f0b414}.dz__bar .k-luck{color:#34c759}
 /* 开局赢来的那张纸条，路上缩成一小张带在身边 */
-.dz__slip{width:46px;height:30px;overflow:hidden;background:#fbf4e2;color:#241a10;transform:rotate(-4deg);box-shadow:0 2px 6px #0004}.dz__slip i{display:block;width:290px;box-sizing:border-box;padding:28px 18px 0;transform:scale(.159);transform-origin:0 0;font:600 34px/1.45 var(--f,var(--ui));font-style:normal;text-align:center;text-wrap:balance}
+.dz__slip{width:46px;height:30px;overflow:hidden;background:#fbf4e2;color:#241a10;transform:rotate(-4deg);box-shadow:0 2px 6px #0004}.dz__slip i{display:block;width:290px;box-sizing:border-box;padding:28px 18px 0;transform:scale(.159);transform-origin:0 0;font:600 34px/1.45 var(--f,var(--ui));font-style:normal;text-align:center;white-space:pre}
 .dz__row.hush{opacity:.32;transform:translateY(5px)}
 .dz__dot.luck{--q1:#7a5410;--q2:#ffd766;--qe:#ffe9a8}.dz__dot.luck b{color:#2e1d00}
 
@@ -270,11 +270,11 @@ body.tw{background:#101012}
 .dz__dust{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;pointer-events:none}.dz .dz__foot{z-index:5}
 .dz .dz__pts{padding:0 0 22px}.dz .dz__nums{position:relative;display:block;height:86px;margin:0 auto 8px;width:min(342px,100%)}.dz .dz__nums div{position:absolute;left:0;top:0;transition:transform .16s cubic-bezier(.2,.8,.3,1),opacity .2s;white-space:nowrap;gap:8px}.dz .dz__nums .zero{opacity:.45}.dz .dz__nums b{font-size:52px}
 .dz .dz__bar{height:76px;width:min(342px,100%);margin:0 auto}.dz .dz__bar button{top:0;width:44px;height:76px;margin-left:-22px;cursor:ew-resize;transition:left .16s cubic-bezier(.2,.8,.3,1)}.dz .dz__bar button.held{transition:none}.dz .dz__bar button::before{content:none}
-.dz__bar button svg{display:block;width:44px;height:76px;overflow:visible;filter:drop-shadow(0 1px 5px #0007)}.dz__bar button rect{fill:var(--ink)}.dz__bar button path{fill:none;stroke-linecap:round;stroke-linejoin:round}.dz__bar .w{stroke:var(--ink);stroke-width:2.6;opacity:.75}.dz__bar .g{stroke:var(--bg);stroke-width:1.6;opacity:.55}.dz__bar button.held rect{transform:scaleX(1.25);transform-origin:50% 50%;transform-box:fill-box}.dz__bar button:focus{outline:none}.dz__bar button:focus-visible rect{stroke:var(--acc);stroke-width:3}
+.dz__bar button svg{display:block;width:44px;height:76px;overflow:visible;filter:drop-shadow(0 1px 5px #0007)}.dz__bar button rect{fill:var(--ink)}.dz__bar button path{fill:none;stroke-linecap:round;stroke-linejoin:round}.dz__bar .w{stroke:var(--ink);stroke-width:2.6;opacity:.75}.dz__bar .g{stroke:var(--bg);stroke-width:1.6;opacity:.55}.dz__bar button.held rect{transform:scaleX(1.25);transform-origin:50% 50%;transform-box:fill-box}.dz .dz__bar button:focus,.dz .dz__bar button:focus-visible{outline:none!important}.dz__bar button:focus-visible rect{stroke:var(--acc);stroke-width:3}
 @media (prefers-reduced-motion:reduce){.dz .dz__nums div,.dz .dz__bar button{transition:none}}.phone.reduced .dz :is(.dz__nums div,.dz__bar button){transition:none}
 /* 随身的东西：同一块小底，暗图也看得见 */
 .dz .dz__row{top:712px}.dz .dz__i{width:46px;height:46px;align-items:center;border-radius:14px;background:color-mix(in srgb,var(--ink) 13%,transparent)}.dz .dz__i svg{width:32px;height:32px;margin:0}.dz .dz__i img{width:34px;height:34px;object-position:50% 50%;filter:none}.dz .dz__slip{margin:0;width:40px;height:26px}.dz .dz__slip i{transform:scale(.138)}
-.dz .pm__bub{max-width:min(270px,calc(100% - 28px));box-sizing:border-box}.dz.is-nar .pm__bub{font-size:14px;padding:9px 14px}.dz.is-nar .dz__lead{font-size:30px}.dz.is-nar .dz__b{width:52px}
+.dz .pm__bub{max-width:min(270px,calc(100% - 28px));box-sizing:border-box}.dz.is-nar .pm__bub{font-size:14px;padding:9px 14px}.dz.is-nar .dz__b{width:52px}
 /* win */
 /* 【故事组】 */
 /* 做完的站：没有盒子，一个小记号挂在行首外面，后面是玩家的答案 */
@@ -353,6 +353,10 @@ body.tw{background:#101012}
 #ph:not(.jn-hd) .scr:has(.rd)>.pt:not(.is-game) .pt__bub{right:118px;bottom:auto;top:12px;max-width:236px;border-radius:18px 5px 18px 18px;transform-origin:100% 20%}
 #ph:not(.jn-hd) .scr.st-tall .walkpill{opacity:0!important;pointer-events:none!important}
 .phone.reduced .scr .rd{transition:none}
+/* 返回：在场景上面，推近、震动、变暗都碰不到它 */
+#ph>.dz-back{z-index:62}#ph.dz-bk .scr>.tophd{visibility:hidden!important}
+.dz-late{display:none!important}
+:is(.dz__pts,.dz__lead)::before{content:"";position:absolute;left:-24px;right:-24px;top:-44px;bottom:-140px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(8,14,24,0),rgba(8,14,24,var(--low,0)) 44px)}.dz__pts{position:relative;isolation:isolate}.dz__lead{isolation:isolate}
 #ph.jn-hd.by-bad:has(.jn-spell) .scr>.pt{--by:.44;transform:translateX(260px);transition:transform .45s cubic-bezier(.5,0,.8,.6)}
 #ph.jn-hd.by-bad.by-in:has(.jn-spell) .scr>.pt{transform:none;transition:transform .5s cubic-bezier(.3,.9,.4,1)}
 #ph.jn-hd.by-bad:has(.jn-spell) .pt__bub{right:132px;bottom:44px;max-width:210px;scale:2.27;transform-origin:100% 100%}
