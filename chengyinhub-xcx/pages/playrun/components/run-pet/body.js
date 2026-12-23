@@ -22,7 +22,7 @@ function createBody(o) {
   function tick(h) {
     f.vx += ((f.tx - f.dx) * 260 - f.vx * 13) * h; f.vy += ((f.ty - f.dy) * 260 - f.vy * 13) * h; f.dx += f.vx * h; f.dy += f.vy * h;
     vs += (-s * 150 - vs * 8) * h; s += vs * h; vq += (-q * 210 - vq * 11) * h; q += vq * h;
-    if (y || vy > 0) { vy -= G * h; y += vy * h; if (y <= 0) { y = 0; vq += vy * .22; vy = 0; } }
+    if (y || vy > 0) { vy -= G * h; y += vy * h; if (y <= 0 && vy < 0) { y = 0; vq += vy * .22; vy = 0; } }
   }
   return {
     hop(n) { if (reduced) return; wake(); vy = 8 + Math.min(n == null ? 1 : n, 4) * 1.7; vq += 2.2; },

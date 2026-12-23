@@ -6,7 +6,7 @@
      squash  压扁（负）拉长（正），按身高算；也可以给 [横, 竖] 两个倍数
      lean    歪多少，头顶往右偏几个身高
      soft    手指带着的那一块 {x, y, dx, dy}，见 mesh.js
-     swing   拎在手里晃了多少弧度，绕着头顶下面一点转
+     swing   拎在手里晃了多少弧度，绕着头顶下面一点转；pin 那一点多高
      shadow  影子深浅 0..1，默认 0 不画
      pad     { make(w, h), k 清晰度 }，弯着的时候换动作要用；不给就照整块歪
      alpha   整个的透明度；flip 整个再翻一次
@@ -14,7 +14,7 @@
 const { CLIP, COLS } = require('./clips.js');
 const { warp, split, lay } = require('./mesh.js');
 /* 原型的格子 480×508，脚在离底 38 的地方，身高 330 */
-const CW = 480, CH = 508, FOOT = 470, BODY = 330, PIN = .82;
+const CW = 480, CH = 508, FOOT = 470, BODY = 330, PIN = .82 / .98;   // 拎在头顶下面一点：阿蓬是 .82
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* 脚下的影子 */
@@ -47,7 +47,7 @@ function paint(ctx, st, sheets, rect, opts) {
   if (o.shadow) shade(ctx, rect, hop, o.shadow);
   const base = ctx.globalAlpha;
   ctx.translate(rect.x, rect.y - hop * rect.tall);
-  if (o.swing) { const t = PIN * rect.tall; ctx.translate(0, -t); ctx.rotate(-o.swing); ctx.translate(0, t); }
+  if (o.swing) { const t = (o.pin || PIN) * rect.tall; ctx.translate(0, -t); ctx.rotate(-o.swing); ctx.translate(0, t); }
   const old = st.prev && st.mix < 1 && sheets.get(st.prev.name), soft = o.soft && (o.soft.dx || o.soft.dy);
   if (o.flip) ctx.scale(-1, 1);
   if ((o.lean || soft) && (!old || o.pad)) {
@@ -60,6 +60,6 @@ function paint(ctx, st, sheets, rect, opts) {
   layer(ctx, im, st, s, old ? Math.min(1, st.mix * 1.4) : 1, base);
   ctx.restore(); return true;
 }
-/* 身子的矩形，x 是中线。和原型 petBox 一样：高 .98 个身高，宽是高的 .56 */
-function boxOf(rect, hop) { const h = rect.tall * .98, b = rect.y - (hop || 0) * rect.tall; return { x: rect.x, top: b - h, bottom: b, w: h * .56, h }; }
+/* 身子的矩形，x 是中线。和原型 petBox 一样：到头顶为止；左右各 w 以内算碰到。size 是这一只的个头（pets.js 的 sizeOf），不给按阿蓬 */
+function boxOf(rect, hop, size) { const z = size || { top: .98, half: .53 }, h = rect.tall * z.top, b = rect.y - (hop || 0) * rect.tall; return { x: rect.x, top: b - h, bottom: b, w: rect.tall * (z.half + .02), h }; }
 module.exports = { paint, shade, boxOf, CW, CH, FOOT, BODY, PIN };

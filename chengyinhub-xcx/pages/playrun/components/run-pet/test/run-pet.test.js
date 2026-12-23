@@ -54,7 +54,7 @@ const RECT = { x: 100, y: 200, tall: 103 }; const out = []; const ok = (n, s) =>
   /* 气泡：不出屏、不碰脸、最长两行 */
   let bn = 0; const texts = Object.values(SAY).flat().concat(Object.values(OWN).flatMap(p => Object.values(p).flat()), LONG).map(t => petLine(t, 'peng'));
   for (let W = 320; W <= 430; W += 10) for (const t of texts) { const H = W * 2;
-    const at = [['up', W - 57.5 + 4, H - 20.7, .9, 'idle'], ['up', W - 57.5, H - 20.7, .9, 'cheer'], ['side', W - 73, H - 98, .92, 'cheer'], ['side', W - 73.3, H + 31, .9, 'sad'], ['side', W - 341 < 40 ? 60 : W - 341, H + 31, .9, 'sad'], ['low', W - 50, H - 46, .5, 'cheer']];
+    const at = [['head', W - 57.5 + 4, H - 20.7, .9, 'idle'], ['head', W - 57.5, H - 20.7, .9, 'cheer'], ['side', W - 73, H - 98, .92, 'cheer'], ['side', W - 73.3, H + 31, .9, 'sad'], ['side', W - 341 < 40 ? 60 : W - 341, H + 31, .9, 'sad'], ['low', W - 50, H - 46, .5, 'cheer']];
     for (const [place, x, y, s, act] of at) { const b = layout(t, { x, y, tall: TALL * s, W, H, place, act }); assert(b.lines.length <= 2 && b.lines.every(Boolean)); assert(b.left >= 0 && b.left + b.w <= W && b.bottom >= 0, `出屏 ${W} ${place} ${t}`); const f = boxOf({ x, y, tall: TALL * s }), top = H - b.bottom - b.h, bot = H - b.bottom, face = { l: f.x - f.w / 2, r: f.x + f.w / 2, t: f.top, b: f.top + f.h * .55 }; assert(b.left >= face.r || b.left + b.w <= face.l || bot <= face.t || top >= face.b, `盖住脸 ${W} ${place} ${t}`); if (t !== LONG || W >= 360) assert(b.lines.join('') === t, `句子被截 ${W} ${place} ${t}`); bn++; } }
   ok('气泡', `${bn} 种摆法，320～430 宽都不出屏、不盖脸、不超过两行`);
   assert(BOX.w * 2 <= 1365 && BOX.h * 2 <= 1365); ok('画布', `${BOX.w * 2}×${BOX.h * 2}`);

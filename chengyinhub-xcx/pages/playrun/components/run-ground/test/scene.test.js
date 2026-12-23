@@ -18,9 +18,23 @@ const tick = () => new Promise(r => setImmediate(r));
   { /* 离地、松手掉下来、头上顶纸；东西自己取图，取不到不画，换掉不留 */
     const q = open({ look: 'paper', mode: 'free' }); q.adv(1000); const b0 = q.s.box().bottom; q.s.raise(.8); q.adv(50); assert(b0 - q.s.box().bottom > 150, '没离地'); q.s.raise(0); q.adv(1500); assert(Math.abs(q.s.box().bottom - b0) < 1, '没落回去');
     q.s.raise(.5); q.s.gone(); q.adv(50); assert(Math.abs(q.s.box().bottom - b0) < 1, 'gone 没放下');
-    q.s.things([{ id: 'a', x: 0, near: .4, src: 'ok', layers: [{ src: 'arm', x: .5, y: .5, w: .2, rot: 1 }] }, { id: 'b', x: .2, near: .5, src: 'bad' }]); q.s.carry('paper'); q.adv(200); const d = q.drawn(); assert(d.includes('ok') && d.includes('arm') && d.includes('paper') && !d.includes('bad'), d.join()); const me = d.findIndex(n => /^pet:/.test(n)); assert(me > d.indexOf('ok') && me > d.indexOf('arm') && me < d.indexOf('paper'), '前后不对 ' + d.join());
+    q.s.things([{ id: 'a', x: 0, near: .4, src: 'ok', layers: [{ src: 'arm', x: .5, y: .5, w: .2, rot: 1 }] }, { id: 'b', x: .2, near: .5, src: 'bad' }]); q.s.carry('paper'); q.adv(200); const d = q.drawn(); assert(d.includes('ok') && d.includes('arm') && d.includes('paper') && !d.includes('bad'), d.join()); const me = d.findIndex(n => /^pet:/.test(n)); assert(me > d.indexOf('ok') && me > d.indexOf('arm') && me > d.indexOf('paper'), '前后不对 ' + d.join());
     for (let i = 0; i < 80; i++) { q.s.things([{ id: 'a', x: 0, near: .4, src: 'n' + i }]); q.adv(16); } assert(q.s.pics <= 24, '图没放掉 ' + q.s.pics); q.s.stop(); assert.strictEqual(q.s.pics, 0);
     const r = open({ look: 'paper', mode: 'free', reduced: true }); for (let i = 0; i < 400 && !r.s.ready; i++) r.adv(16); const c0 = r.s.box().bottom; r.s.raise(.6); r.adv(20); r.s.raise(0); r.adv(20); assert(Math.abs(r.s.box().bottom - c0) < 1, '减弱动态没直接落地');
+  }
+  { /* 每一只：头、肚子、脚都点得到，顺序不乱；能碰到的地方就是它自己那么高 */
+    const { SIZE } = require('../../run-pet/pets.js'), tall = view('free', 390, 844).tall;
+    for (const pet of Object.keys(SIZE)) { const q = open({ look: 'paper', mode: 'free', pet }); q.adv(1000); const b = q.s.box(), at = k => q.s.prod(b.x + 2, b.bottom - b.h * k); assert(Math.abs(b.h - SIZE[pet].top * tall) < 1.5, pet + ' 个头不对'); assert.deepStrictEqual([.97, .8, .7, .4, .25, .1].map(at), ['head', 'head', 'belly', 'belly', 'belly', 'foot'], pet); }
+  }
+  { /* 一边跳一边说：说话要量身子在哪儿，不能把刚起的跳吃掉 */
+    const q = open({ look: 'paper', mode: 'free' }); q.adv(1000); q.s.hop(2); q.s.say('别挠脚！'); let top = 0; for (let i = 0; i < 40; i++) { q.adv(16); q.s.box(); top = Math.max(top, q.s.body.hop); } assert(top > .3, '没蹦起来 ' + top); q.adv(1500); assert.strictEqual(q.s.body.hop, 0, '没落地');
+  }
+  { /* 按住只陷手指那一块，摸着跟手，松手弹回来停住，不再重画 */
+    const q = open({ look: 'paper', mode: 'free' }); for (let i = 0; i < 400 && !q.s.ready; i++) q.adv(16); q.adv(600); const b = q.s.box(), x = b.x, y = b.bottom - b.h * .4; assert(q.s.press(x, y)); q.adv(200); let f = q.s.body.soft; assert(f && Math.abs(f.dy + .07) < .02 && Math.abs(f.dx) < .001, '没陷下去'); for (let i = 1; i < 9; i++) { assert(q.s.stroke(x + i * 6, y, 6, 0)); q.adv(16); } f = q.s.body.soft; assert(f.dx > .05 && f.dx <= .2, '没跟手 ' + f.dx); q.s.loose(); q.adv(100); assert(q.s.body.soft.dx < .05, '没弹回'); q.adv(1500); assert(!q.s.body.soft, '没停住'); assert(!q.s.stroke(5, 5, 6, 0), '不在身上也算');
+  }
+  { /* 拎着跟手、会甩；松手：直直落下、摔、扔远各是各的；半路收场也有结果 */
+    const go = async (h, vx, vy, end) => { const q = open({ look: 'paper', mode: 'free' }); q.adv(1000); const b = q.s.box(), y0 = b.bottom - b.h * .6; let r, max = 0; for (let i = 0; i < 40; i++) { q.s.hold(b.x + Math.max(0, i - 20) * 6 * (vx ? 1 : 0), y0 - h * Math.min(1, i / 12)); q.adv(16); max = Math.max(max, Math.abs(q.s.body.swing)); } q.s.fling(vx, vy).then(v => { r = v; }); if (end) q.s.gone(); q.adv(3000); await tick(); return [r, max, q.s.at()]; };
+    const a = await go(40, 0, 0), d = await go(300, 0, 0), f = await go(60, 300, 1100), g = await go(60, 0, 500, 1); assert.deepStrictEqual([a[0], d[0], f[0], g[0]], ['land', 'drop', 'fly', false]); assert(a[1] < .05 && f[1] > .15 && f[1] <= .7, '没甩 ' + f[1]); assert(f[2].near < .7 && f[2].x > .1, '没飞远');
   }
   for (const w of [320, 390, 430]) { const b = bubble('绕了一大圈，又绕了一小圈，总算在柜子底下找着了。', { x: w / 2, top: 400, body: 230, W: w, H: 844 }); assert(b.left >= 0 && b.left + b.w <= w && b.lines.length <= 2); }
   console.log('run-ground: 全过');
