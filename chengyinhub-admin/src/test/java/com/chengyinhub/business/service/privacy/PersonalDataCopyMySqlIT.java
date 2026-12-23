@@ -57,7 +57,9 @@ class PersonalDataCopyMySqlIT {
             Map.entry("club_post", "author_member_id"), Map.entry("club_post_comment", "member_id"),
             Map.entry("ums_comment", "member_id"), Map.entry("im_message", "sender_id"),
             Map.entry("club_member", "member_id"), Map.entry("community_report_case", "reporter_member_id"),
-            Map.entry("roam_shop_visit", "member_id"), Map.entry("member_visited_poi", "member_id"));
+            Map.entry("roam_shop_visit", "member_id"), Map.entry("member_visited_poi", "member_id"),
+            Map.entry("biz_event_log", "member_id"), Map.entry("tms_browse_record", "member_id"),
+            Map.entry("member_interest_profile", "member_id"), Map.entry("cms_support_ticket", "member_id"));
 
     private DriverManagerDataSource dataSource;
     private JdbcTemplate db;
@@ -132,6 +134,12 @@ class PersonalDataCopyMySqlIT {
         insert("ums_member_follow", Map.of("member_id", A, "follow_member_id", B));
         insert("ums_member_follow", Map.of("member_id", B, "follow_member_id", A));
         insert("ums_member_follow", Map.of("member_id", B, "follow_member_id", C));
+        // 游客提交的工单 member_id = 0:无法对上本人,谁的副本里都不能有。
+        insert("cms_support_ticket", Map.of("member_id", 0L, "content", "C-guest-ticket", "contact", "C-guest-contact"));
+        // 使用记录:A 再有 1200 条事件,跨过两页边界(按 (member_id, id) 索引翻页)。
+        List<Object[]> events = new ArrayList<>();
+        for (int i = 0; i < 1200; i++) events.add(new Object[] {nextId++, A, "content_view", "A-event-" + i});
+        db.batchUpdate("insert into biz_event_log(id,member_id,event_name,idempotency_key,occurred_at) values (?,?,?,?,now())", events);
         // 分页：A 再发 1100 条，跨过两页边界。
         List<Object[]> batch = new ArrayList<>();
         for (int i = 0; i < 1100; i++) batch.add(new Object[] {nextId++, A, B, "A-bulk-" + i});
@@ -198,6 +206,7 @@ class PersonalDataCopyMySqlIT {
             int expected = switch (section.key()) {
                 case "signInMethods" -> 5;
                 case "messagesSent" -> 1101;
+                case "usageEvents" -> 1201;
                 default -> 1;
             };
             assertEquals(expected, rows.size(), "段 " + section.key() + " 行数");
@@ -211,7 +220,10 @@ class PersonalDataCopyMySqlIT {
         String text = new ObjectMapper().writeValueAsString(copyOf(A));
         for (String forbidden : List.of("A-password", "A-wx-openid-full", "A-union-full", "A-ip", "A-verification_code",
                 "A-qrcode_url", "A-phone_hash", "A-request_hash", "A-payload_hash", "A-claim_fingerprint",
-                "A-request_fingerprint", "A-mark", "A-receiver_id")) {
+                "A-request_fingerprint", "A-mark", "A-receiver_id",
+                // 使用记录与工单:设备/网络、他人 id、技术列
+                "A-ip_address", "A-user_agent", "A-source_ip", "A-creator_weights_json", "A-anonymous_id",
+                "A-session_id", "A-event-0", "A-actor_scope")) {
             assertFalse(text.contains(forbidden), "副本里不得出现 " + forbidden);
         }
         JsonNode phone = copyOf(A).at("/sections/signInMethods/rows/0");
