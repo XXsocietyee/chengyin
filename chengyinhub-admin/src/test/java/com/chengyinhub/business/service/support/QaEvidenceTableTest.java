@@ -145,28 +145,24 @@ public class QaEvidenceTableTest {
     }
 
     @Test
-    void configWithoutTableKeepsTheOldFourOptionCap() throws Exception {
+    void configWithoutTableTakesTwoToSixOptions() throws Exception {
         ObjectNode root = config();
         qa(root).remove("table");
         qa(root).remove("rules");
         ((ArrayNode) qa(root).get("options")).addObject().put("id", "r4").put("label", "丁");
         accepts(root);   // 四个选项照旧可以
-        ((ArrayNode) qa(root).get("options")).addObject().put("id", "r5").put("label", "戊");
-        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> accepts(root));
-        assertEquals("选项问答须为 2 至 4 个选项", error.getMessage());
-        // 每个选项都配了图可以到六个;有一个没配图就还是四个
-        for (JsonNode option : qa(root).path("options")) {
-            ((ObjectNode) option).put("img", "https://example.com/a.jpg").put("alt", "图");
-        }
+        ArrayNode options = (ArrayNode) qa(root).get("options");
+        options.addObject().put("id", "r5").put("label", "戊");
+        options.addObject().put("id", "r6").put("label", "己");
         accepts(root);
-        ObjectNode sixth = ((ArrayNode) qa(root).get("options")).addObject().put("id", "r6").put("label", "己");
-        assertEquals("选项问答须为 2 至 4 个选项",
+        for (JsonNode option : options) ((ObjectNode) option).put("img", "https://example.com/a.jpg").put("alt", "图");
+        accepts(root);   // 配了图也是六个
+        options.addObject().put("id", "r7").put("label", "庚");
+        assertEquals("选项问答须为 2 至 6 个选项",
                 assertThrows(IllegalArgumentException.class, () -> accepts(root)).getMessage());
-        sixth.put("img", "https://example.com/f.jpg").put("alt", "图");
-        accepts(root);
-        ((ArrayNode) qa(root).get("options")).addObject().put("id", "r7").put("label", "庚")
-                .put("img", "https://example.com/g.jpg").put("alt", "图");
-        assertEquals("选项问答须为 2 至 4 个选项",
+        options.removeAll();
+        options.addObject().put("id", "r1").put("label", "甲").put("correct", true);
+        assertEquals("选项问答须为 2 至 6 个选项",
                 assertThrows(IllegalArgumentException.class, () -> accepts(root)).getMessage());
         // 老配置的公开面没有 table / rules
         ObjectNode old = config();

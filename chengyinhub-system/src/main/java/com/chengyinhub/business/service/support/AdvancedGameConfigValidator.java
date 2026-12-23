@@ -1471,12 +1471,11 @@ public class AdvancedGameConfigValidator {
                 throw new IllegalArgumentException("选项乱序格式不正确");
             }
             JsonNode options = qa.get("options");
-            // 证据表(qa.table):选项与表行一一对应,上限跟着表行走(2..12);没表仍是原来的 2..4
+            // 证据表(qa.table):选项与表行一一对应,上限跟着表行走(2..12);没表是 2..6,配不配图都一样
             boolean evidenceTable = QaEvidenceTableSupport.declared(qa);
-            // 每个选项都配了图(选图题)可以到 6 张;有一个没配图就还是 4
-            int maxOptions = evidenceTable ? 12 : everyOptionHasImage(options) ? 6 : 4;
+            int maxOptions = evidenceTable ? 12 : 6;
             if (options == null || !options.isArray() || options.size() < 2 || options.size() > maxOptions) {
-                throw new IllegalArgumentException(evidenceTable ? "带证据表的问答须为 2 至 12 个选项" : "选项问答须为 2 至 4 个选项");
+                throw new IllegalArgumentException(evidenceTable ? "带证据表的问答须为 2 至 12 个选项" : "选项问答须为 2 至 6 个选项");
             }
             Set<String> ids = new HashSet<>();
             int correct = 0;
@@ -2058,14 +2057,6 @@ public class AdvancedGameConfigValidator {
                     "连线题多出来的条目名称不能为空",
                     "连线题多出来的条目名称不能超过 " + MAX_GAME_LABEL + " 字");
         }
-    }
-
-    private static boolean everyOptionHasImage(JsonNode options) {
-        if (options == null || !options.isArray() || options.isEmpty()) return false;
-        for (JsonNode option : options) {
-            if (option.path(QaOptionMediaSupport.FIELD_IMAGE).asText("").trim().isEmpty()) return false;
-        }
-        return true;
     }
 
     /** 连线题单侧:2 至 6 条,id 组内唯一且形状受限,label 必填。 */
