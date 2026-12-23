@@ -1,0 +1,2189 @@
+{
+ "没开掷骰": {
+  "v": 1,
+  "enabled": false
+ },
+ "还没掷开局": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": null,
+  "stateVersion": 0,
+  "phase": "START",
+  "canRoll": "",
+  "stat": null,
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": null,
+  "suggest": null,
+  "mid": null,
+  "end": null,
+  "deeds": [],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": null,
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "开局赢，等分点": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 1,
+  "phase": "POINTS",
+  "canRoll": "",
+  "stat": null,
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 14,
+   "need": 11,
+   "total": 14,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 14,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": {
+   "hp": 4,
+   "sta": 6,
+   "luck": 4
+  },
+  "mid": null,
+  "end": null,
+  "deeds": [],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "开局掷出 20": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 1,
+  "phase": "POINTS",
+  "canRoll": "",
+  "stat": null,
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 20,
+   "need": 11,
+   "total": 20,
+   "ok": true,
+   "crit": true,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 20,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "mid": null,
+  "end": null,
+  "deeds": [],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "开局输，补到 6": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 1,
+  "phase": "POINTS",
+  "canRoll": "",
+  "stat": null,
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 3,
+   "need": 11,
+   "total": 3,
+   "ok": false,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 3,
+   "base": 6,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": {
+   "hp": 2,
+   "sta": 2,
+   "luck": 2
+  },
+  "mid": null,
+  "end": null,
+  "deeds": [],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": null,
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "走故事": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 3,
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 4,
+   "sta": 9,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": null,
+  "end": null,
+  "deeds": [],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "满幸运": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 3,
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 3,
+   "sta": 6,
+   "luck": 5
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": null,
+  "end": null,
+  "deeds": [],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "没心了": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 3,
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 0,
+   "sta": 9,
+   "luck": 4
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [
+   "hp"
+  ],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": null,
+  "end": null,
+  "deeds": [],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "没体力了": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 5,
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 1,
+   "sta": 0,
+   "luck": 2
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [
+   "sta"
+  ],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 4,
+   "need": 11,
+   "total": 4,
+   "ok": false,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 2,
+   "base": 6,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": null,
+  "end": null,
+  "deeds": [],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": null,
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "路上可以掷": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 5,
+  "phase": "PLAY",
+  "canRoll": "mid",
+  "stat": {
+   "hp": 4,
+   "sta": 7,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": null,
+  "end": null,
+  "deeds": [
+   1
+  ],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "路上险胜": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 6,
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 4,
+   "sta": 7,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": {
+   "kind": "mid",
+   "n": 9,
+   "need": 16,
+   "luck": 1,
+   "bonus": [
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "deed",
+     "n": 1,
+     "stop": 1
+    },
+    {
+     "k": "clue",
+     "n": 2
+    }
+   ],
+   "total": 16,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "rerolled": false,
+   "final": true,
+   "canReroll": false
+  },
+  "end": null,
+  "deeds": [
+   1
+  ],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": {
+   "title": "纸条上的规矩",
+   "lines": [
+    "纸条是上一任看店的人留的，写给接班的人：",
+    "「有三样东西，不用等人来领，你自己留着。」"
+   ],
+   "tries": 0,
+   "done": false,
+   "question": {
+    "kind": "story",
+    "kit": "branch",
+    "config": {
+     "title": "纸条上的规矩",
+     "start": "s1",
+     "steps": {
+      "s1": {
+       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "options": [
+        {
+         "id": "a",
+         "text": "在墨点旁边写上「阿蓬」"
+        },
+        {
+         "id": "b",
+         "text": "蹲下来，问它想不想留下"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "reply": null,
+   "gift": null
+  },
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "路上掷出 20": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 6,
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 4,
+   "sta": 7,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": {
+   "kind": "mid",
+   "n": 20,
+   "need": 16,
+   "luck": 1,
+   "bonus": [
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "deed",
+     "n": 1,
+     "stop": 1
+    },
+    {
+     "k": "clue",
+     "n": 2
+    }
+   ],
+   "total": 20,
+   "ok": true,
+   "crit": true,
+   "lucky": false,
+   "rerolled": false,
+   "final": true,
+   "canReroll": false
+  },
+  "end": null,
+  "deeds": [
+   1
+  ],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": {
+   "title": "纸条上的规矩",
+   "lines": [
+    "纸条是上一任看店的人留的，写给接班的人：",
+    "「有三样东西，不用等人来领，你自己留着。」"
+   ],
+   "tries": 0,
+   "done": false,
+   "question": {
+    "kind": "story",
+    "kit": "branch",
+    "config": {
+     "title": "纸条上的规矩",
+     "start": "s1",
+     "steps": {
+      "s1": {
+       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "options": [
+        {
+         "id": "a",
+         "text": "在墨点旁边写上「阿蓬」"
+        },
+        {
+         "id": "b",
+         "text": "蹲下来，问它想不想留下"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "reply": null,
+   "gift": null
+  },
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "路上落在幸运面": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 6,
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 4,
+   "sta": 7,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": {
+   "kind": "mid",
+   "n": 1,
+   "need": 16,
+   "luck": 1,
+   "bonus": [
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "deed",
+     "n": 1,
+     "stop": 1
+    },
+    {
+     "k": "clue",
+     "n": 2
+    }
+   ],
+   "total": 1,
+   "ok": true,
+   "crit": false,
+   "lucky": true,
+   "rerolled": false,
+   "final": true,
+   "canReroll": false
+  },
+  "end": null,
+  "deeds": [
+   1
+  ],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": {
+   "title": "纸条上的规矩",
+   "lines": [
+    "纸条是上一任看店的人留的，写给接班的人：",
+    "「有三样东西，不用等人来领，你自己留着。」"
+   ],
+   "tries": 0,
+   "done": false,
+   "question": {
+    "kind": "story",
+    "kit": "branch",
+    "config": {
+     "title": "纸条上的规矩",
+     "start": "s1",
+     "steps": {
+      "s1": {
+       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "options": [
+        {
+         "id": "a",
+         "text": "在墨点旁边写上「阿蓬」"
+        },
+        {
+         "id": "b",
+         "text": "蹲下来，问它想不想留下"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "reply": null,
+   "gift": null
+  },
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "路上没过，问要不要重掷": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 6,
+  "phase": "ASK",
+  "canRoll": "",
+  "stat": {
+   "hp": 4,
+   "sta": 7,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": {
+   "kind": "mid",
+   "n": 7,
+   "need": 16,
+   "luck": 1,
+   "bonus": [
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "deed",
+     "n": 1,
+     "stop": 1
+    },
+    {
+     "k": "clue",
+     "n": 2
+    }
+   ],
+   "total": 14,
+   "ok": false,
+   "crit": false,
+   "lucky": false,
+   "rerolled": false,
+   "final": false,
+   "canReroll": true
+  },
+  "end": null,
+  "deeds": [
+   1
+  ],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "重掷翻盘": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 6,
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 4,
+   "sta": 7,
+   "luck": 0
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": {
+   "kind": "mid",
+   "n": 12,
+   "need": 16,
+   "luck": 0,
+   "bonus": [
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "deed",
+     "n": 1,
+     "stop": 1
+    },
+    {
+     "k": "clue",
+     "n": 2
+    }
+   ],
+   "total": 19,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "rerolled": true,
+   "first": {
+    "n": 7,
+    "total": 14,
+    "luck": 1
+   },
+   "final": true,
+   "canReroll": false
+  },
+  "end": null,
+  "deeds": [
+   1
+  ],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": {
+   "title": "纸条上的规矩",
+   "lines": [
+    "纸条是上一任看店的人留的，写给接班的人：",
+    "「有三样东西，不用等人来领，你自己留着。」"
+   ],
+   "tries": 0,
+   "done": false,
+   "question": {
+    "kind": "story",
+    "kit": "branch",
+    "config": {
+     "title": "纸条上的规矩",
+     "start": "s1",
+     "steps": {
+      "s1": {
+       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "options": [
+        {
+         "id": "a",
+         "text": "在墨点旁边写上「阿蓬」"
+        },
+        {
+         "id": "b",
+         "text": "蹲下来，问它想不想留下"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "reply": null,
+   "gift": null
+  },
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "重掷还是没过": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 6,
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 4,
+   "sta": 7,
+   "luck": 0
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": {
+   "kind": "mid",
+   "n": 2,
+   "need": 16,
+   "luck": 0,
+   "bonus": [
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "deed",
+     "n": 1,
+     "stop": 1
+    },
+    {
+     "k": "clue",
+     "n": 2
+    }
+   ],
+   "total": 9,
+   "ok": false,
+   "crit": false,
+   "lucky": false,
+   "rerolled": true,
+   "first": {
+    "n": 7,
+    "total": 14,
+    "luck": 1
+   },
+   "final": true,
+   "canReroll": false
+  },
+  "end": null,
+  "deeds": [
+   1
+  ],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": "阿蓬把纸条顶在头上走了两步，一阵风从门缝里进来，纸条飘进了柜子底下。",
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "没有幸运，没过就定了": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 6,
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 5,
+   "sta": 7,
+   "luck": 0
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": {
+   "kind": "mid",
+   "n": 2,
+   "need": 16,
+   "luck": 0,
+   "bonus": [
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "clue",
+     "n": 2
+    }
+   ],
+   "total": 9,
+   "ok": false,
+   "crit": false,
+   "lucky": false,
+   "rerolled": false,
+   "final": true,
+   "canReroll": false
+  },
+  "end": null,
+  "deeds": [],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": "阿蓬把纸条顶在头上走了两步，一阵风从门缝里进来，纸条飘进了柜子底下。",
+  "side": null,
+  "ending": null,
+  "echo": [],
+  "card": null
+ },
+ "支线做完": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 6,
+  "phase": "PLAY",
+  "canRoll": "",
+  "stat": {
+   "hp": 4,
+   "sta": 7,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": {
+   "kind": "mid",
+   "n": 9,
+   "need": 16,
+   "luck": 1,
+   "bonus": [
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "deed",
+     "n": 1,
+     "stop": 1
+    },
+    {
+     "k": "clue",
+     "n": 2
+    }
+   ],
+   "total": 16,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "rerolled": false,
+   "final": true,
+   "canReroll": false
+  },
+  "end": null,
+  "deeds": [
+   1
+  ],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": {
+   "title": "纸条上的规矩",
+   "lines": [
+    "纸条是上一任看店的人留的，写给接班的人：",
+    "「有三样东西，不用等人来领，你自己留着。」"
+   ],
+   "tries": 1,
+   "done": true,
+   "question": {
+    "kind": "story",
+    "kit": "branch",
+    "config": {
+     "title": "纸条上的规矩",
+     "start": "s1",
+     "steps": {
+      "s1": {
+       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "options": [
+        {
+         "id": "a",
+         "text": "在墨点旁边写上「阿蓬」"
+        },
+        {
+         "id": "b",
+         "text": "蹲下来，问它想不想留下"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "reply": "它把纸条看了三遍，然后坐得端端正正。",
+   "gift": "你在登记簿上添了一行：阿蓬，已领走。"
+  },
+  "ending": null,
+  "echo": [
+   {
+    "stop": 0,
+    "text": "在墨点旁边写上「阿蓬」"
+   }
+  ],
+  "card": null
+ },
+ "结尾可以掷": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 11,
+  "phase": "PLAY",
+  "canRoll": "end",
+  "stat": {
+   "hp": 4,
+   "sta": 2,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": {
+   "kind": "mid",
+   "n": 9,
+   "need": 16,
+   "luck": 1,
+   "bonus": [
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "deed",
+     "n": 1,
+     "stop": 1
+    },
+    {
+     "k": "clue",
+     "n": 2
+    }
+   ],
+   "total": 16,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "rerolled": false,
+   "final": true,
+   "canReroll": false
+  },
+  "end": null,
+  "deeds": [
+   1
+  ],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": {
+   "title": "纸条上的规矩",
+   "lines": [
+    "纸条是上一任看店的人留的，写给接班的人：",
+    "「有三样东西，不用等人来领，你自己留着。」"
+   ],
+   "tries": 1,
+   "done": true,
+   "question": {
+    "kind": "story",
+    "kit": "branch",
+    "config": {
+     "title": "纸条上的规矩",
+     "start": "s1",
+     "steps": {
+      "s1": {
+       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "options": [
+        {
+         "id": "a",
+         "text": "在墨点旁边写上「阿蓬」"
+        },
+        {
+         "id": "b",
+         "text": "蹲下来，问它想不想留下"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "reply": "它把纸条看了三遍，然后坐得端端正正。",
+   "gift": "你在登记簿上添了一行：阿蓬，已领走。"
+  },
+  "ending": null,
+  "echo": [
+   {
+    "stop": 0,
+    "text": "在墨点旁边写上「阿蓬」"
+   },
+   {
+    "stop": 8,
+    "text": "把门留着，等她自己来拿"
+   }
+  ],
+  "card": null
+ },
+ "圆满": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 12,
+  "phase": "DONE",
+  "canRoll": "",
+  "stat": {
+   "hp": 4,
+   "sta": 2,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": {
+   "kind": "mid",
+   "n": 9,
+   "need": 16,
+   "luck": 1,
+   "bonus": [
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "deed",
+     "n": 1,
+     "stop": 1
+    },
+    {
+     "k": "clue",
+     "n": 2
+    }
+   ],
+   "total": 16,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "rerolled": false,
+   "final": true,
+   "canReroll": false
+  },
+  "end": {
+   "kind": "end",
+   "n": 16,
+   "need": 22,
+   "luck": 1,
+   "bonus": [
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "deed",
+     "n": 1,
+     "stop": 1
+    },
+    {
+     "k": "side",
+     "n": 2
+    }
+   ],
+   "total": 23,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "rerolled": false,
+   "final": true,
+   "canReroll": false
+  },
+  "deeds": [
+   1
+  ],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": {
+   "title": "纸条上的规矩",
+   "lines": [
+    "纸条是上一任看店的人留的，写给接班的人：",
+    "「有三样东西，不用等人来领，你自己留着。」"
+   ],
+   "tries": 1,
+   "done": true,
+   "question": {
+    "kind": "story",
+    "kit": "branch",
+    "config": {
+     "title": "纸条上的规矩",
+     "start": "s1",
+     "steps": {
+      "s1": {
+       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "options": [
+        {
+         "id": "a",
+         "text": "在墨点旁边写上「阿蓬」"
+        },
+        {
+         "id": "b",
+         "text": "蹲下来，问它想不想留下"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "reply": "它把纸条看了三遍，然后坐得端端正正。",
+   "gift": "你在登记簿上添了一行：阿蓬，已领走。"
+  },
+  "ending": {
+   "version": "whole",
+   "endingId": "e1",
+   "replace": false,
+   "lines": [
+    "后来那间屋子改成了早餐铺。窗台上留着一台录音机，每天七点五十，有人在里面说一句：「听得见。」"
+   ]
+  },
+  "echo": [
+   {
+    "stop": 0,
+    "text": "在墨点旁边写上「阿蓬」"
+   },
+   {
+    "stop": 8,
+    "text": "把门留着，等她自己来拿"
+   }
+  ],
+  "card": {
+   "serial": "000001",
+   "completedAt": "2026-12-23 20:15"
+  }
+ },
+ "遗憾": {
+  "v": 1,
+  "enabled": true,
+  "sessionId": "9000001",
+  "stateVersion": 12,
+  "phase": "DONE",
+  "canRoll": "",
+  "stat": {
+   "hp": 4,
+   "sta": 2,
+   "luck": 1
+  },
+  "caps": {
+   "hp": 5,
+   "sta": 10,
+   "luck": 5
+  },
+  "zero": [],
+  "heals": {
+   "hp": 0,
+   "sta": 0
+  },
+  "healTo": {
+   "hp": 2,
+   "sta": 3,
+   "hits": 3
+  },
+  "need": {
+   "start": 11,
+   "mid": 16,
+   "end": 22
+  },
+  "place": {
+   "afterStop": 3,
+   "afterLine": 1
+  },
+  "start": {
+   "kind": "start",
+   "n": 15,
+   "need": 11,
+   "total": 15,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "bonus": [],
+   "extra": 0,
+   "base": 15,
+   "canReroll": false,
+   "final": true
+  },
+  "suggest": null,
+  "mid": {
+   "kind": "mid",
+   "n": 9,
+   "need": 16,
+   "luck": 1,
+   "bonus": [
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "deed",
+     "n": 1,
+     "stop": 1
+    },
+    {
+     "k": "clue",
+     "n": 2
+    }
+   ],
+   "total": 16,
+   "ok": true,
+   "crit": false,
+   "lucky": false,
+   "rerolled": false,
+   "final": true,
+   "canReroll": false
+  },
+  "end": {
+   "kind": "end",
+   "n": 3,
+   "need": 22,
+   "luck": 1,
+   "bonus": [
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "hp",
+     "n": 1
+    },
+    {
+     "k": "deed",
+     "n": 1,
+     "stop": 1
+    },
+    {
+     "k": "side",
+     "n": 2
+    }
+   ],
+   "total": 10,
+   "ok": false,
+   "crit": false,
+   "lucky": false,
+   "rerolled": false,
+   "final": true,
+   "canReroll": false
+  },
+  "deeds": [
+   1
+  ],
+  "say": {
+   "lead": "跟我摇骰子\n决定你的点数",
+   "start": "掷到 11，我给你看样东西。",
+   "mid": "砸到我了！要不要看看写的什么？",
+   "end": "最后一次，我陪你掷。"
+  },
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": null,
+  "side": {
+   "title": "纸条上的规矩",
+   "lines": [
+    "纸条是上一任看店的人留的，写给接班的人：",
+    "「有三样东西，不用等人来领，你自己留着。」"
+   ],
+   "tries": 1,
+   "done": true,
+   "question": {
+    "kind": "story",
+    "kit": "branch",
+    "config": {
+     "title": "纸条上的规矩",
+     "start": "s1",
+     "steps": {
+      "s1": {
+       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "options": [
+        {
+         "id": "a",
+         "text": "在墨点旁边写上「阿蓬」"
+        },
+        {
+         "id": "b",
+         "text": "蹲下来，问它想不想留下"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "reply": "它把纸条看了三遍，然后坐得端端正正。",
+   "gift": "你在登记簿上添了一行：阿蓬，已领走。"
+  },
+  "ending": {
+   "version": "regret",
+   "endingId": "e1",
+   "replace": true,
+   "lines": [
+    "八点，车来了，她还没到。",
+    "你把录音机放在门口的台阶上，底下压着登记簿，翻在她那一页。",
+    "车开出去很远，阿蓬还趴在后窗上看。"
+   ]
+  },
+  "echo": [
+   {
+    "stop": 0,
+    "text": "在墨点旁边写上「阿蓬」"
+   },
+   {
+    "stop": 8,
+    "text": "把门留着，等她自己来拿"
+   }
+  ],
+  "card": {
+   "serial": "000001",
+   "completedAt": "2026-12-23 20:15"
+  }
+ }
+}
