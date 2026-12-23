@@ -3,7 +3,7 @@ const {qm, qa, qn, nrm, ease} = require('../../run-die/engine/geom'), {drawDie, 
 const CELL = 256, LOOP = 36, LAND = 24, COLS = 8, AX = nrm([.86, .32, .4]), FILL = .86;
 
 const clip = (name, frames) => ({sheets: [name], frames, cols: COLS});
-const VARS = ['', '-ok', '-no', '-luck1', '-luck2', '-luck3', '-luck4', '-luck5'];
+const VARS = ['', '-ok', '-no', '-crit', '-luck1', '-luck2', '-luck3', '-luck4', '-luck5'];
 function manifest(look, pal) {
   const set = {loop: clip('loop-0.webp', LOOP), land: {}};
   for (let n = 1; n <= 20; n++) set.land[n] = clip(`land-${n}.webp`, LAND);
@@ -19,7 +19,7 @@ const landing = (n, i) => { const u = i / (LAND - 1); return slerp(turn(LAND * (
 /* 在 canvas 上画出某一张。make(w, h) 给一块画布 */
 function draw(make, look, pal, name) {
   const T = dieLook(look, pal), m = /^(loop|land|face)(?:-(\w+))?/.exec(name), v = m[2] || '', count = m[1] === 'loop' ? LOOP : m[1] === 'land' ? LAND : 21, cols = COLS, cv = make(cols * CELL, Math.ceil(count / cols) * CELL), g = cv.getContext('2d');
-  const tone = v === 'ok' ? T.ok : v === 'no' ? T.no : null, L = /^luck/.test(v) ? +v.slice(4) : 0, c = {base: tone ? mix(T.base, tone, .4) : T.base, ink: T.ink, edge: tone || T.edge, tone: L ? f => f <= L ? T.luck[L - 1] : null : null};
+  const tone = v === 'ok' ? T.ok : v === 'no' ? T.no : v === 'crit' ? T.crit : null, L = /^luck/.test(v) ? +v.slice(4) : 0, c = {base: tone ? mix(T.base, tone, .4) : T.base, ink: T.ink, edge: tone || T.edge, tone: L ? f => f <= L ? T.luck[L - 1] : null : null};
   for (let i = 0; i < count; i++) { g.save(); g.translate((i % cols + .5) * CELL, (Math.floor(i / cols) + .5) * CELL); g.scale(CELL / 2 * FILL, CELL / 2 * FILL); drawDie(g, m[1] === 'loop' ? turn(i) : m[1] === 'land' ? landing(+v, i) : rest(i === 20 ? 'cap' : i + 1), c); g.restore(); }
   return cv;
 }

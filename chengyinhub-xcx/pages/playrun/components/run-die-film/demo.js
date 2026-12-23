@@ -4,7 +4,7 @@ const {createFlat} = require('./engine/flat'), {makeFilm, restFilm} = require('.
 /* 假装下载：late 毫秒后到，fail 里的下不来 */
 const made = new Map();
 function feed(cv, env, o) {
-  const make = (w, h) => Object.assign(document.createElement('canvas'), {width: w, height: h});
+  const make = (w, h) => Object.assign(env.root.ownerDocument.createElement('canvas'), {width: w, height: h});
   cv.createImage = () => { const im = {set src(name) { const k = [env.look, env.pal, name].join(), end = () => { if (o.fail && o.fail.test(name)) return im.onerror(); if (!made.has(k)) made.set(k, sheets.draw(make, env.look, env.pal, name)); im.width = made.get(k).width; im.height = made.get(k).height; im.onload(); }; im.of = () => made.get(k); o.late ? env.clock.wait(o.late).then(ok => ok && end()) : Promise.resolve().then(end); }}; return im; };
   const g = cv.getContext('2d'), raw = g.drawImage.bind(g); g.drawImage = (im, ...a) => raw(im.of ? im.of() : im, ...a);
   return (w, h) => { const c = make(w, h), q = c.getContext('2d'), r = q.drawImage.bind(q); q.drawImage = (im, ...a) => r(im.of ? im.of() : im, ...a); return c; };
