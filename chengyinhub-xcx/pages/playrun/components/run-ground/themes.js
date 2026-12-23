@@ -1,7 +1,7 @@
 /* 地面的颜色。强调色和副色取自 skins/，这里只放地面自己的：
    DUEL：掷骰。地是透明的，只在故事页的底色上加纹理、光和影，所以跟着五种配色走。数值是原型 stage.js 的 skin()/floor() 跑出来的。
      low 底色 lit 光 ink 颗粒和水光 sh/so 影子 pool 那一摊光多亮 light 浅底 wet 湿 rain 雨 snow 雪 sun 斜阳 neon 灯牌 ruled 红格纸
-   LAND：宠物模式和到站。四种实地，照原型 play3d.js 的 GROUND；原型里这四种不随配色变。word 立着的大字：正面、侧面、背面，fat 描粗，ref 石板上的倒影，cap 顶上积雪 */
+   LAND：宠物模式和到站。四种实地，照原型 play3d.js 的 GROUND；原型里这四种不随配色变。 */
 const { skin } = require('../../skins/index.js');
 const { lookOf, palOf, LOOKS, PALS } = require('../../core/look.js');
 const DUEL = {
@@ -35,10 +35,10 @@ const DUEL = {
   }
 };
 const LAND = {
-  paper: { kind: 'paper', word: { face: '#2a1d12', side: '#8d6c45', back: '#c3a678', fat: .035 }, sky: '#d3be93', g1: '#e9dcbb', g2: '#c9b384', acc: '#ae3826', sh: '#4a3110', so: .34, step: .16, life: 6, dust: { color: '#fffaf0', n: 40, size: .5, fall: -.6 } }, /* ds-ok 画布里的装饰色，照原型 */
-  cyber: { kind: 'city', word: { face: '#f5f7fb', side: '#73839d', back: '#1d2431', ref: .3 }, sky: '#0c0f15', g1: '#262c37', g2: '#0b0e14', acc: '#ff6cc3', sh: '#000000', so: .5, step: .16, life: 6, dust: null }, /* ds-ok 画布里的装饰色，照原型 */
-  survival: { kind: 'snow', word: { face: '#17263b', side: '#4f6a87', back: '#8ba3ba', cap: 1 }, sky: '#6f88a3', g1: '#f1f6fa', g2: '#b4c6d7', acc: '#d3591b', sh: '#2c4664', so: .32, step: .3, life: 14, dust: { color: '#ffffff', n: 170, size: .75, fall: -4.2 } }, /* ds-ok 画布里的装饰色，照原型 */
-  stardust: { kind: 'space', word: { face: '#f6f3e6', side: '#7d83ad', back: '#15172b' }, sky: '#04050b', g1: '#04050b', g2: '#04050b', acc: '#ffd27a', sh: '#000000', so: 0, step: .5, life: 6, float: 1, dust: { color: '#cfd6ff', n: 36, size: .35, fall: .5 } } /* ds-ok 画布里的装饰色，照原型 */
+  paper: { kind: 'paper', sky: '#d3be93', g1: '#e9dcbb', g2: '#c9b384', acc: '#ae3826', sh: '#4a3110', so: .34, step: .16, life: 6, dust: { color: '#fffaf0', n: 40, size: .5, fall: -.6 } }, /* ds-ok 画布里的装饰色，照原型 */
+  cyber: { kind: 'city', sky: '#0c0f15', g1: '#262c37', g2: '#0b0e14', acc: '#ff6cc3', sh: '#000000', so: .5, step: .16, life: 6, dust: null }, /* ds-ok 画布里的装饰色，照原型 */
+  survival: { kind: 'snow', sky: '#6f88a3', g1: '#f1f6fa', g2: '#b4c6d7', acc: '#d3591b', sh: '#2c4664', so: .32, step: .3, life: 14, dust: { color: '#ffffff', n: 170, size: .75, fall: -4.2 } }, /* ds-ok 画布里的装饰色，照原型 */
+  stardust: { kind: 'space', sky: '#04050b', g1: '#04050b', g2: '#04050b', acc: '#ffd27a', sh: '#000000', so: 0, step: .5, life: 6, float: 1, dust: { color: '#cfd6ff', n: 36, size: .35, fall: .5 } } /* ds-ok 画布里的装饰色，照原型 */
 };
 /* 掷骰时纸本用的那张纸，照原型 PAPER */
 const SHEET = {

@@ -48,6 +48,16 @@ class DiceRunJudgeTest {
     }
 
     @Test
+    void aWrongOrderGivesAGlimpseOnlyWhenTheQuestionHasAWord() throws Exception {
+        String wrong = "{'order':['a','b','c']}";
+        assertFalse(check(station("9009", ORDER), 1, 0, wrong).has("peek"));
+        setUp();
+        String s = station("9009", ORDER.replace("'items'", "'word':'末班船','items'"));
+        assertEquals(json("{'text':'末班船','at':{'a':1,'c':0}}"), check(s, 1, 0, wrong).get("peek"));
+        assertFalse(check(s, 1, 1, "{'order':['c','a','b']}").has("peek"));
+    }
+
+    @Test
     void fourKindsAreJudgedFromTheFrozenSnapshot() throws Exception {
         String s = station("9009", MATCH);
         assertEquals(json("{'stop':1,'kind':'match','seq':1,'result':'wrong','bad':['a','1'],'done':{'pairs':[]}}"), check(s, 1, 0, "{'pair':['a','1']}"));
@@ -83,6 +93,19 @@ class DiceRunJudgeTest {
         assertEquals(json("[1]"), check(s, 1, 0, "{'text':'听不见'}").get("bad"));
         assertEquals("DR_BAD_REQUEST", refused(s, 1, 1, "{'text':'听清见'}"), "没给的字不算作答");
         assertEquals("solved", check(s, 1, 1, "{'text':'还听得见'}").get("result").asText());
+    }
+
+    /** 答案只露这一眼:填了大词而且排错了才有,排对就没了;没填大词的排错几次都没有。 */
+    @Test
+    void orderShowsWhereThePiecesGoOnlyWithAWordAndOnlyWhenWrong() throws Exception {
+        String s = station("9009", ORDER.replace("'answerOrder'", "'word':' 末班船 ','answerOrder'"));
+        assertEquals(json("{'text':'末班船','at':{'a':1,'c':0}}"), check(s, 1, 0, "{'order':['a','b','c']}").get("peek"));
+        assertFalse(check(s, 1, 1, "{'order':['c','a','b']}").has("peek"));
+
+        setUp();
+        s = station("9009", ORDER);
+        assertFalse(check(s, 1, 0, "{'order':['a','b','c']}").has("peek"));
+        assertFalse(check(s, 1, 1, "{'order':['b','a','c']}").has("peek"));
     }
 
     @Test

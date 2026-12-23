@@ -10,12 +10,12 @@
    图最多两张：在放的一张，加上正要换过去的（或正在淡出的）一张。新图没到，旧动作接着放。
    sheets 不传时当作所有图都在（测试用）。clock 返回毫秒，页面隐藏时应当停住。 */
 const { CLIP, FADE, frameAt } = require('./clips.js');
-const KEEP = 2;
+const KEEP = 2, SOON = 40;
 
 function createActor(opt) {
   const o = opt || {}, clock = o.clock || Date.now, sheets = o.sheets || null;
   let reduced = !!o.reduced, fade = o.fade == null ? FADE : o.fade, want = 'idle', wantFlip = false, fix = null, end = 0, warm = [];
-  let cur = null, prev = null, t0 = 0, fade0 = 0, mix = 1;
+  let cur = null, prev = null, t0 = 0, fade0 = 0, mix = 1, asked = 0;   // asked：什么时候叫它换的，图现成的就从那一刻算起，不晚一格
 
   const posed = () => fix != null && cur && cur.name === want && cur.flip === wantFlip;
   const frameNow = now => (posed() ? fix : frameAt(cur.name, now - t0, reduced));
@@ -24,12 +24,12 @@ function createActor(opt) {
   const known = name => (CLIP[name] ? name : 'idle');
 
   function act(name, ms, x) {
-    if (x && x.from && x.from !== want) return; const now = clock(); unfix(now);
-    want = known(name); wantFlip = !!(x && x.flip); end = ms > 0 ? now + ms : 0;
+    if (x && x.from && x.from !== want) return; const now = clock(), f = !!(x && x.flip), n = known(name); unfix(now); if (n !== want || f !== wantFlip) asked = now;
+    want = n; wantFlip = f; end = ms > 0 ? now + ms : 0;
   }
   function pose(name, frame, x) {
-    const now = clock(), n = known(name); unfix(now);
-    want = n; wantFlip = !!(x && x.flip); end = 0; fix = Math.max(0, Math.min(CLIP[n].n - 1, frame | 0));
+    const now = clock(), n = known(name), f = !!(x && x.flip); unfix(now); if (n !== want || f !== wantFlip) asked = now;
+    want = n; wantFlip = f; end = 0; fix = Math.max(0, Math.min(CLIP[n].n - 1, frame | 0));
   }
   function step(at) {
     const now = at == null ? clock() : at;
@@ -39,7 +39,7 @@ function createActor(opt) {
     if (target && sheets && sheets.failed(target)) { target = 'idle'; flip = false; }
     if (target && !prev && (!cur || cur.name !== target || cur.flip !== flip) && (!sheets || sheets.ready(target))) {
       if (cur && !reduced && fade) prev = { name: cur.name, frame: last.frame, flip: cur.flip };
-      cur = { name: target, flip }; t0 = fade0 = now;
+      cur = { name: target, flip }; t0 = fade0 = now - asked < SOON ? asked : now;
     }
     if (sheets) sheets.keep([cur && cur.name, prev && prev.name, target].concat(warm).filter((n, i, l) => n && l.indexOf(n) === i).slice(0, KEEP));
     mix = prev ? Math.min(1, Math.max(0, (now - fade0) / fade)) : 1;

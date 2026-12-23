@@ -1,6 +1,6 @@
 /* 东西的大小，量自原型 props.js（单位同原型：宠物身高约 4.6）。w 就是原型写的那个 w，影子的宽、站多偏、点不点得到都按它算；h 是整个外形，dx 是中心偏了多少；
    k 是摆出来时的缩放；mouth 是口有多高；top 是量玩法时用的高。 */
-const { PARTS } = require('./parts.js');
+const { PARTS, RATIO, HELD } = require('./parts.js');
 const O = {
   gramo: { w: 8, h: 12.8, dx: .2, k: 1, top: 11 }, telegraph: { w: 9.6, h: 5, dx: 0, k: 1.12, top: 5 },
   clock: { w: 7, h: 17.5, dx: 0, k: .82, top: 17 }, rail: { w: 17, h: 10.8, dx: 0, k: .78, top: 10.5 }, portico: { w: 16, h: 14.7, dx: 0, k: .8, top: 14.6 },
@@ -30,4 +30,6 @@ Object.keys(SPIN).forEach(k => { O[k].spin = axis(k, SPIN[k]); }); O.clock.face 
 const PAPER = ['card', 'letter', 'poster', 'sketch', 'notice', 'note', 'ticket'];
 /* 图的代号：o: 立着的东西，p: 缺的那块，c: 纸 */
 const itemImg = k => (PAPER.indexOf(k) >= 0 ? 'c:' : 'p:') + (k || 'card');
-module.exports = { O, SPIN, of, fit, itemImg };
+/* 拿在手里、从上面掉下来的那一样真有多大（单位同上）：纸宽 1.95，零件照 HELD 反推，没有图的是 2.4×1.6 的吊牌 */
+const itemBox = img => { const k = img.slice(2); if (img[0] === 'c') return [1.95, 1.95]; const h = (HELD[k] || HELD.tag) * 1.6 / HELD.tag; return [h * (RATIO[img] || 1.5), h]; };
+module.exports = { O, SPIN, of, fit, itemImg, itemBox };
