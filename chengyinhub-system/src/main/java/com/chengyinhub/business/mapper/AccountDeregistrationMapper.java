@@ -75,4 +75,15 @@ public interface AccountDeregistrationMapper {
     int markFailed(@Param("id") Long id, @Param("reason") String reason, @Param("time") Date time);
 
     int complete(@Param("id") Long id, @Param("completeTime") Date completeTime);
+
+    // ===== 2026-12-22 注销覆盖:聊天消息清空进度(只由 AccountChatMessageEraser 调用) =====
+    int countColumn(@Param("table") String table, @Param("column") String column);
+
+    /** 在注销事务内、完成之前:这张申请完成后要清本人发出的聊天消息。 */
+    int markChatErasurePending(@Param("id") Long id);
+
+    /** 已完成、聊天消息还没清完的申请:id, member_id。 */
+    List<java.util.Map<String, Object>> selectChatErasurePending(@Param("limit") int limit);
+
+    int markChatErasureDone(@Param("id") Long id, @Param("now") Date now);
 }

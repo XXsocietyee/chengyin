@@ -29,4 +29,8 @@ public interface ImConversationMapper
 
     /** 关闭业务群会话，历史消息保留。 */
     public int closeConversation(@Param("id") Long id);
+
+    /** 注销覆盖:最新一条是该已注销账号的已清空消息时,把会话摘要改成「消息已删除」。 */
+    int neutralizeLastMessageOfErasedSender(@Param("senderId") Long senderId,
+                                            @Param("conversationIds") java.util.Collection<Long> conversationIds);
 }

@@ -2,6 +2,7 @@ package com.chengyinhub.web.job;
 
 import com.chengyinhub.business.appleauth.AppleTokenService;
 import com.chengyinhub.business.service.IAccountDeregistrationService;
+import com.chengyinhub.business.service.impl.AccountChatMessageEraser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -16,11 +17,14 @@ public class AccountDeregistrationJob {
 
     private final IAccountDeregistrationService deregistrationService;
     private final AppleTokenService appleTokenService;
+    private final AccountChatMessageEraser chatMessageEraser;
 
     public AccountDeregistrationJob(IAccountDeregistrationService deregistrationService,
-                                    AppleTokenService appleTokenService) {
+                                    AppleTokenService appleTokenService,
+                                    @org.springframework.context.annotation.Lazy AccountChatMessageEraser chatMessageEraser) {
         this.deregistrationService = deregistrationService;
         this.appleTokenService = appleTokenService;
+        this.chatMessageEraser = chatMessageEraser;
     }
 
     public void executeDueDeregistrations() {
@@ -34,6 +38,12 @@ public class AccountDeregistrationJob {
                 appleTokenService.revokeDue(now);
             } catch (RuntimeException e) {
                 log.warn("apple token revoke step failed type={}", e.getClass().getSimpleName());
+            }
+            // 可重复步骤:注销后未清完的聊天消息,以及留证消息结案后的原文(开关关着时什么都不做)。
+            try {
+                chatMessageEraser.followUp(now);
+            } catch (RuntimeException e) {
+                log.warn("chat message erasure step failed type={}", e.getClass().getSimpleName());
             }
         }
     }

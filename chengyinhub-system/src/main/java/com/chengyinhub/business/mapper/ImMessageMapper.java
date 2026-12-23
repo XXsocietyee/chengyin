@@ -90,4 +90,19 @@ public interface ImMessageMapper
                                         @Param("keyword") String keyword, @Param("senderId") Long senderId,
                                         @Param("fromTime") String fromTime, @Param("toTime") String toTime,
                                         @Param("cursorId") Long cursorId, @Param("size") int size);
+
+    // ===== 2026-12-22 注销覆盖:已注销账号发出的消息(只由 AccountChatMessageEraser 调用) =====
+
+    /** 本人(须已注销)尚未清空的消息 id,按 id 正序;撤回的行与待审图片不在内。 */
+    List<Long> selectErasableIdsBySender(@Param("senderId") Long senderId, @Param("afterId") long afterId,
+                                         @Param("limit") int limit);
+
+    /** 同一条件下加行锁重读这一批;并发的另一轮在这里等,随后读到已清空的行就不再处理。 */
+    List<ImMessage> selectErasableBySenderForUpdate(@Param("senderId") Long senderId, @Param("ids") List<Long> ids);
+
+    /** remaining = 尚未清空的(不含撤回),pending_images = 其中仍在审核的图片。只读计数。 */
+    java.util.Map<String, Object> countBySenderForErasure(@Param("senderId") Long senderId);
+
+    /** 清空为中性的「消息已删除」;返回实际改动的行数。 */
+    int eraseSentByDeletedAccount(@Param("senderId") Long senderId, @Param("ids") List<Long> ids);
 }

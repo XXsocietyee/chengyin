@@ -465,7 +465,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         Map<Long, UmsMember> senderCache = new HashMap<>();
         for (ImMessage m : asc) {
             Long sid = m.getSenderId();
-            if (sid == null || sid == 0) continue;
+            if (sid == null || sid == 0 || m.isDeletedMessage()) continue; // 注销清空的消息不带名字与头像
             if (!senderCache.containsKey(sid)) {
                 senderCache.put(sid, umsMemberService.selectUmsMemberById(sid));
             }
@@ -539,7 +539,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
                 if (m == null) continue;
                 ImMessage projected = projectRouteMessage(m, memberId);
                 Long sid = projected.getSenderId();
-                if (sid != null && sid != 0)
+                if (sid != null && sid != 0 && !projected.isDeletedMessage())
                 {
                     if (!senders.containsKey(sid)) senders.put(sid, umsMemberService.selectUmsMemberById(sid));
                     UmsMember u = senders.get(sid);

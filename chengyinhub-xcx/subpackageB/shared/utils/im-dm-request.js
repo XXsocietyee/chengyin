@@ -52,9 +52,12 @@ function extraOf(m) {
 
 // 撤回:合同 status=1(ImMessage.STATUS_RECALLED),extraJson.recalledBy 只区分谁撤回。
 // 先于 msgType 判定,图片/卡片撤回后也不再按原类型画。
+// 注销清空的消息(extraJson.deletedMessage)同样只画一行灰字「消息已删除」,不带名字和头像;旧版本按普通文字显示同一句。
 function recallText(m) {
-  if (!m || m.status == null || Number(m.status) !== 1) return '';
+  if (!m) return '';
   const extra = extraOf(m);
+  if (extra && extra.deletedMessage === true) return '消息已删除';
+  if (m.status == null || Number(m.status) !== 1) return '';
   return extra && extra.recalledBy === 'ADMIN' ? '管理员撤回了一条消息' : '消息已撤回';
 }
 

@@ -83,6 +83,8 @@ public class AccountDataInspector {
             new MemberColumn("game_team_role_assignment", "superseded_by"),
             new MemberColumn("im_poll", "closed_by"),
             new MemberColumn("im_message", "sender_id"),
+            // 注销清空聊天消息时留证的原文:发送者是已注销账号,不会再并入别人
+            new MemberColumn("im_message_erasure_hold", "sender_id"),
             // 私信消息请求:发起人;收件人接受/拒绝时 decided_by 是本人(自动放行时为 0,不会命中会员)
             new MemberColumn("im_dm_request", "requester_id"),
             new MemberColumn("im_dm_request", "decided_by"),

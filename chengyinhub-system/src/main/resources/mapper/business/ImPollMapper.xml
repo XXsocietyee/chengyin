@@ -158,4 +158,41 @@
         where id = #{pollId} and status = 'OPEN' and version = #{expectedVersion}
           and deadline_at is not null and deadline_at &lt;= now(3)
     </update>
+
+    <!-- ===== 2026-12-22 注销覆盖:已注销创建者的投票。别人的投票行、选项个数与顺序都保留,结果仍可统计;
+         题目与选项文字是创建者写的,换成中性文字;投票随之关闭。 -->
+    <select id="selectByCreatorMessageIds" resultMap="PollResult" useCache="false" flushCache="true">
+        select <include refid="pollColumns"/> from im_poll
+        where creator_member_id = #{creatorId} and message_id in
+        <foreach collection="messageIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+    <update id="eraseOptionsOfCreator">
+        update im_poll_option o
+        inner join im_poll p on p.id = o.poll_id
+        set o.content = concat('选项 ', o.position)
+        where p.creator_member_id = #{creatorId}
+        <choose>
+          <when test="messageIds != null">
+            and p.message_id in
+            <foreach collection="messageIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+          </when>
+          <otherwise>and p.message_id is null</otherwise>
+        </choose>
+          and o.content != concat('选项 ', o.position)
+    </update>
+    <update id="erasePollsOfCreator">
+        update im_poll
+        set question = '消息已删除', status = 'CLOSED', closed_at = coalesce(closed_at, now(3)),
+            version = version + 1, update_time = now(3)
+        where creator_member_id = #{creatorId}
+        <choose>
+          <when test="messageIds != null">
+            and message_id in
+            <foreach collection="messageIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+          </when>
+          <otherwise>and message_id is null</otherwise>
+        </choose>
+          and (question != '消息已删除' or status != 'CLOSED')
+    </update>
+
 </mapper>

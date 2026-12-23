@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 注销清空聊天消息的留证原文。说明见 docs/api/deregistration-chat-messages.md。 -->
+<mapper namespace="com.chengyinhub.business.mapper.ImMessageErasureHoldMapper">
+
+    <insert id="insertHold">
+        insert ignore into im_message_erasure_hold
+            (message_id, conversation_id, sender_id, msg_type, content, extra_json, poll_json, hold_reason, create_time, update_time)
+        values (#{messageId}, #{conversationId}, #{senderId}, #{msgType}, #{content}, #{extraJson}, #{pollJson}, #{holdReason},
+            now(3), now(3))
+    </insert>
+
+    <!-- 未了结事项:
+         REPORT         这条消息有未结的举报审核单(audit_task status 0 待审 / 3 升级);
+         SUPPORT_TICKET 本人有未完结的客服工单(cms_support_ticket status 0/1),工单不记会话,所以留本人在客服会话里的消息;
+         ORDER          单聊对方与本人之间有未了结的订单、退款、报名或客诉(对方是商家或活动发起人;两个方向都算),
+                        订单与会话之间没有直接关联,所以整段单聊都留。 -->
+    <sql id="openMatterBetween">
+        1 = 0
+        <if test="tables.contains('oms_order') and tables.contains('mms_merchant')">
+            or exists (select 1 from oms_order o inner join mms_merchant mm on mm.id = o.mms_merchant_id
+                where ((o.member_id = m.sender_id and mm.member_id = cm.member_id)
+                    or (o.member_id = cm.member_id and mm.member_id = m.sender_id))
+                  and coalesce(o.del_flag, 0) = 0
+                  and ((o.status between 0 and 3) or o.aftersale_status in (2, 3)))
+        </if>
+        <if test="tables.contains('refund_application') and tables.contains('mms_merchant')">
+            or exists (select 1 from refund_application r inner join mms_merchant mm on mm.id = r.merchant_id
+                where ((r.member_id = m.sender_id and mm.member_id = cm.member_id)
+                    or (r.member_id = cm.member_id and mm.member_id = m.sender_id))
+                  and r.del_flag = 0 and (r.status = 0 or (r.status = 1 and r.payout_status in (0, 2, 3))))
+        </if>
+        <if test="tables.contains('refund_application') and tables.contains('cms_activity')">
+            or exists (select 1 from refund_application r inner join cms_activity a on a.id = r.owner_id and r.owner_type = 2
+                where ((r.member_id = m.sender_id and a.member_id = cm.member_id)
+                    or (r.member_id = cm.member_id and a.member_id = m.sender_id))
+                  and r.del_flag = 0 and (r.status = 0 or (r.status = 1 and r.payout_status in (0, 2, 3))))
+        </if>
+        <if test="tables.contains('cms_registration') and tables.contains('cms_activity')">
+            or exists (select 1 from cms_registration g inner join cms_activity a on a.id = g.owner_id and g.owner_type = 2
+                where ((g.member_id = m.sender_id and a.member_id = cm.member_id)
+                    or (g.member_id = cm.member_id and a.member_id = m.sender_id))
+                  and g.payment_status in (0, 1))
+        </if>
+        <if test="tables.contains('coop_complaint')">
+            or exists (select 1 from coop_complaint k
+                where ((k.reporter_member_id = m.sender_id and k.respondent_member_id = cm.member_id)
+                    or (k.reporter_member_id = cm.member_id and k.respondent_member_id = m.sender_id))
+                  and coalesce(k.del_flag, 0) = 0 and k.status &lt; 3)
+        </if>
+    </sql>
+
+    <select id="selectHoldReasons" resultType="java.util.LinkedHashMap" useCache="false" flushCache="true">
+        select held.message_id, held.reason from (
+            select m.id as message_id,
+                case
+                    when 1 = 0 then null
+                    <if test="tables.contains('audit_task')">
+                    when exists (select 1 from audit_task t
+                        where t.biz_type = 'IM_MESSAGE' and t.biz_id = m.id and t.status in (0, 3)) then 'REPORT'
+                    </if>
+                    <if test="tables.contains('cms_support_ticket')">
+                    when c.type = 3 and exists (select 1 from cms_support_ticket k
+                        where k.member_id = m.sender_id and k.status in (0, 1)) then 'SUPPORT_TICKET'
+                    </if>
+                    when c.type = 1 and exists (select 1 from im_conversation_member cm
+                        where cm.conversation_id = c.id and cm.member_id != m.sender_id and cm.member_id &gt; 0
+                          and (<include refid="openMatterBetween"/>)) then 'ORDER'
+                    else null
+                end as reason
+            from im_message m
+            inner join im_conversation c on c.id = m.conversation_id
+            where m.sender_id = #{senderId} and m.id in
+            <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ) held
+        where held.reason is not null
+    </select>
+
+    <select id="selectHeldAfter" resultType="java.util.LinkedHashMap" useCache="false" flushCache="true">
+        select message_id, conversation_id, sender_id, msg_type, content, extra_json, poll_json, hold_reason
+        from im_message_erasure_hold
+        where message_id &gt; #{afterId}
+        order by message_id limit #{limit}
+    </select>
+
+    <select id="selectHeldForUpdate" resultType="java.util.LinkedHashMap" useCache="false" flushCache="true">
+        select message_id, conversation_id, sender_id, msg_type, content, extra_json, poll_json, hold_reason
+        from im_message_erasure_hold
+        where message_id = #{messageId}
+        for update
+    </select>
+
+    <delete id="deleteHold">
+        delete from im_message_erasure_hold where message_id = #{messageId} and sender_id = #{senderId}
+    </delete>
+
+    <select id="countBySender" resultType="int" useCache="false" flushCache="true">
+        select count(*) from im_message_erasure_hold where sender_id = #{senderId}
+    </select>
+
+</mapper>

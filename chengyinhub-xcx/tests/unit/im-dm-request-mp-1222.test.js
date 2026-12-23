@@ -446,3 +446,20 @@ test('change feed: a reply without nextChangeId stops using it', () => {
   h.page.pollNew();
   assert.equal('after_change_id' in last(h, '/api/im/messages').data, false);
 });
+test('messages emptied after account deletion render as one neutral grey line without name or avatar', () => {
+  assert.equal(dm.recallText({ status: 0, msgType: 1, content: '消息已删除', extraJson: '{"deletedMessage":true}' }), '消息已删除');
+  assert.equal(dm.recallText({ status: 2, msgType: 1, extraJson: '{"deletedMessage":true}' }), '消息已删除');
+  assert.equal(dm.recallText({ status: 0, msgType: 1, content: '消息已删除' }), '', 'plain text that happens to match stays a bubble');
+  assert.equal(dm.recallText({ status: 0, msgType: 1, extraJson: '{"deletedMessage":"yes"}' }), '');
+  const h = mountChat();
+  loaded(h, { list: [
+    { id: 8, senderId: 2, msgType: 1, status: 0, content: '消息已删除', extraJson: '{"deletedMessage":true}', createTime: '2026-12-22 10:00:00' },
+    { id: 9, senderId: 2, msgType: 1, status: 0, content: '正常', createTime: '2026-12-22 10:01:00' }] });
+  const [gone, kept] = h.page.data.msgs;
+  assert.equal(gone.recallText, '消息已删除');
+  assert.equal(gone.displayContent, '');
+  assert.equal(gone.card, null);
+  assert.equal(kept.recallText, '');
+  h.page.doReport();
+  assert.equal(last(h, '/api/im/report').data.message_id, 9, 'report skips emptied messages');
+});

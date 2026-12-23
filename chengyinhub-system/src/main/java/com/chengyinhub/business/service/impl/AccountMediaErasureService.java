@@ -190,6 +190,36 @@ public class AccountMediaErasureService {
         return true;
     }
 
+    /**
+     * 已注销账号发出的聊天消息清空之前,把消息里写着的文件排进队列(AccountChatMessageEraser 在同一个小事务里随后清空)。
+     * 排队不等于删:到时照常查归属、查别处是否还在用;别人转发或留证表里还写着的就保留。
+     * 返回 false = 没有队列表,调用方不得清空,否则地址永久丢失。
+     *
+     * @param values 消息的 content / extra_json 原值
+     */
+    public boolean collectChatFiles(Long memberId, List<String> values) {
+        if (mapper.countQueueTable() == 0) {
+            log.warn("注销聊天消息:当前库没有删除队列表,消息保持原样 member={}", memberId);
+            return false;
+        }
+        Set<String> keys = new LinkedHashSet<>();
+        Set<Long> assetIds = new LinkedHashSet<>();
+        for (String value : values) {
+            if (value == null || value.isEmpty()) continue;
+            keys.addAll(FileAddresses.objectKeys(value));
+            assetIds.addAll(FileAddresses.assetIds(value));
+        }
+        if (!assetIds.isEmpty() && !liveColumns().getOrDefault(ASSETS, Map.of()).isEmpty()) {
+            for (Long assetId : assetIds) keys.addAll(assets.selectObjectKeysByIds(List.of(assetId)));
+        }
+        Date now = clock.get();
+        for (String key : keys) {
+            mapper.enqueue(memberId, key, "im_message.content", false, now);
+            mapper.reopenKeptOrFailed(memberId, key, now);
+        }
+        return true;
+    }
+
     // ==================== 定时任务:删除 ====================
 
     /** 一轮。返回本轮真正删除的文件数。 */
