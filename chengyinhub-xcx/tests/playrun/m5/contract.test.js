@@ -130,4 +130,19 @@ t('选择题在掷骰的局里也走现有接口', () => {
   const bad = F.kit(pick(txt), s.detail, key), good = F.kit(bad, C.submit(d, { index: 1 }).detail, key);
   assert.deepStrictEqual([C.receipt(bad, d).seq, C.receipt(bad, d).all, C.receipt(good, d).all], [1, false, true]);
 });
+t('支线的题从 run.side 变成 kit：选择、选字、剧情，答完那句话也从那里来', () => {
+  const side = (kit, config, x) => ({ enabled: true, side: Object.assign({ tries: 0, done: false, reply: null, question: Object.assign({ kit, config }, x && x.q ? { q: x.q } : {}) }, x) });
+  assert.strictEqual(C.sideKit({ enabled: true, side: null }), null);
+  assert.strictEqual(C.sideKit({ enabled: true, side: { question: null } }), null);
+  const q = C.sideKit(side('qa', { mode: 'PICK', title: '哪一样', options: [{ id: 'a', label: '灯' }, { id: 'b', label: '伞' }] }, { tries: 1, reply: '不是它' }));
+  const d = C.question(q, 'paper', { stop: 0 });
+  assert.deepStrictEqual([d.kind, d.q, d.options[1].label, C.receipt(q, d).seq, C.receipt(q, d).text], ['choice', '哪一样', '伞', 1, '不是它']);
+  const h = C.sideKit(side('hangman', { inputMode: 'pool', slots: [{ kind: 'BLANK' }, { kind: 'BLANK' }], pool: ['灯', '塔', '海'] }, { q: '墙上写着' }));
+  assert.deepStrictEqual([C.kindOf(h, 'paper'), C.question(h, 'paper').q], ['spell', '墙上写着']);
+  const steps = { enabled: true, steps: [{ id: 's1', title: '纸条', body: '第三样', terminal: false, options: [{ id: 'a', label: '写上名字' }, { id: 'b', label: '蹲下来' }] }] };
+  const b = C.sideKit(side('branch', steps)), e = C.sideKit(side('branch', steps, { tries: 1, done: true, reply: '它坐好了。' }));
+  assert.deepStrictEqual([C.question(b, 'cyber').options[0].label, C.question(b, 'cyber').stepId, e.ended, e.body], ['写上名字', 's1', true, '它坐好了。']);
+  const m = C.sideKit(side('match', { left: rows('ab'), right: rows('xyz') })), md = C.question(m, 'paper', { run: run(), stop: 0 });
+  assert.strictEqual(C.submit(md, { pairs: [['a', 'x']] }).via, 'check');
+});
 console.log(ok.map((n) => '✓ ' + n).join('\n') + '\n' + ok.length + ' 项全过');

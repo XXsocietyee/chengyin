@@ -18,6 +18,7 @@
 - `act {type:'kitaction', payload:{type, action, detail}}` —— `payload` 和现有 `cy-playkit` 的 `kitaction` 一模一样。
 - `act {type:'check', payload:{stop, payload}}` —— 逐项判的那一步。总控调 `POST run/check`，新的 `run` 传回来外壳自己看；没交上就把 `data.checkFail` 加一。
 - `act {type:'hint'}`、`act {type:'close'}`。点「提示」直接出一句话，不标价格（业主 12-23，照网页）；页面拿到那句放进 `data.hints`。
+- 支线的题：`data.kit = contract.sideKit(run)`、`data.stop = 0`，`null` 就是没有题。题面、第几次、答完那句话都从 `run.side` 来。
 - 支线的题 `stop=0`：逐项判一样走 `check`，整份交发 `act {type:'side', payload: detail}`，不发 `kitaction`。
 - `feel {name}`：`touch` `snap` `wrong` `right` `end`。
 - `done {kind, first, text, image, said}`：`first` 一次答对且没看提示；`image` 是成品图的临时路径，留在故事里；`said` 只有剧情选择有。

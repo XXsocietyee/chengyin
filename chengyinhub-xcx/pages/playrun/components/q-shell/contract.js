@@ -38,6 +38,25 @@ function kindOf(kit, look) {
   return '';
 }
 
+/**
+ * 支线的题 → kit。支线只下发那个玩法的配置段（合同「支线的题」），没有现成的 kit；页面给 data.kit = sideKit(run)、data.stop = 0。
+ * 没有支线、没有题是 null，读完就算做完。
+ */
+function sideKit(run) {
+  const s = (run && run.side) || {}, q = s.question, c = (q && q.config) || {}, type = q && q.kit;
+  if (!type) return null;
+  const said = str(s.reply), base = { type, attempts: Number(s.tries) || 0, passed: !!s.done, feedback: said, failureSeq: 0, mistakeCooldownSec: 0 };
+  if (type === 'branch') {
+    const p = toList(c.steps)[0] || {};
+    if (s.done) return Object.assign(base, { ended: true, title: '', body: said, options: [] });
+    delete base.attempts;                      // 剧情没有对错，看走到哪一步
+    return Object.assign(base, { ended: false, title: str(p.title), body: str(p.body), stepId: str(p.id), options: toList(p.options).map((o) => ({ id: o.id, t: o.label })) });
+  }
+  if (type === 'qa') return Object.assign(base, { mode: str(c.mode).toLowerCase(), multi: !!c.multi, title: str(c.title), options: toList(c.options).map((o) => ({ id: o.id, t: o.label, img: o.img || '', alt: str(o.alt) })) });
+  if (type === 'hangman') return Object.assign(base, { title: str(q.q || c.title), inputMode: c.inputMode, slots: toList(c.slots).map((x, i) => ({ i: x.i == null ? i : x.i, kind: x.kind, ch: x.ch })), pool: toList(c.pool), solved: !!s.done, wrongFeedback: s.done ? '' : said });
+  return Object.assign(base, { prompt: str(c.prompt), items: toList(c.items), left: toList(c.left), right: toList(c.right), bins: toList(c.bins) });
+}
+
 /** 这一站判到哪了。每站一份，换手机、主线支线来回都从这里摆；没开掷骰、还没判过是 null */
 function judged(extra) {
   const e = extra || {}, r = e.run && e.run.enabled && e.stop != null ? e.run : null;
@@ -172,4 +191,4 @@ function wordOf(extra) {
   return w ? str(w.text) : '';
 }
 
-module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, judged, receipt, wordOf };
+module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, judged, receipt, wordOf, sideKit };

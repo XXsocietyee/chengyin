@@ -42,7 +42,7 @@ function createDraw(o) {
     const full = o.make2d(w, h);
     const x = full.ctx;
     x.setTransform(o.k, 0, 0, o.k, 0, 0);
-    x.fillStyle = '#fff';
+    x.fillStyle = '#fff';   /* ds-ok 画布里的材料色 */
     g.rows.forEach((q) => {
       let y = q.cy - q.h / 2 - o.top;
       q.lines.forEach((l) => {
