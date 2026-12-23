@@ -198,6 +198,9 @@ EXPLICIT_AUXILIARY_SQL = {
     # 发布迁移包的只读预检：与 chengyinhub-admin/sql/_precheck_* 同档 —— 全是 SELECT，runner 不执行、不进台账；
     # 由 ci/release_migration_rehearsal.py 逐句校验只含 SELECT 并在一次性 MySQL 上回读。
     "docs/delivery/release-closeout-20261022/release-migration-precheck.sql": "AUXILIARY_NOT_EXECUTED",
+    # 留存到期清理作业的 sys_job 登记:按 ops/data-retention-end-dates.md 由运维手工执行(登记为暂停),
+    # 刻意不做成迁移、不进发布台账;放在 sql/ 是为了让「有 task bean 就有注册 SQL」门禁看得到它。
+    "sql/ops_sys_job_data_retention_end_date_20261222.sql": "AUXILIARY_NOT_EXECUTED",
     "docs/delivery/release-closeout-20261028/release-migration-precheck.sql": "AUXILIARY_NOT_EXECUTED",
     "docs/delivery/release-closeout-20261029/release-migration-precheck.sql": "AUXILIARY_NOT_EXECUTED",
     "docs/delivery/release-closeout-20261201/release-migration-precheck.sql": "AUXILIARY_NOT_EXECUTED",

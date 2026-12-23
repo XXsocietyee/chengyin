@@ -97,6 +97,31 @@ public class CmsSupportTicketServiceImpl implements ICmsSupportTicketService {
     }
 
     @Override
+    public int stampRetentionClosedTime(Date now, int limit) {
+        return ticketMapper.stampRetentionClosedTime(now, limit);
+    }
+
+    @Override
+    public int countClosedWithoutTime(int cap) {
+        return ticketMapper.countClosedWithoutTime(cap);
+    }
+
+    @Override
+    public int countClosedContactCandidates(Date cutoff, int cap) {
+        return ticketMapper.countClosedContactCandidates(cutoff, cap);
+    }
+
+    @Override
+    public int clearClosedContact(Date cutoff, int limit) {
+        return ticketMapper.clearClosedContact(cutoff, limit);
+    }
+
+    @Override
+    public int countOpenInactive(Date cutoff, List<String> onlyTypes, int cap) {
+        return ticketMapper.countOpenInactive(cutoff, onlyTypes, cap);
+    }
+
+    @Override
     public boolean ticketReadEnabled() {
         String v = configService.selectConfigByKey(READ_FLAG_KEY);
         return v != null && ("true".equalsIgnoreCase(v.trim()) || "1".equals(v.trim()));

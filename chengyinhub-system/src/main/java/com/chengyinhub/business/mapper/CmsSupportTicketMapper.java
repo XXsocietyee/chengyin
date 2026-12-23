@@ -18,4 +18,20 @@ public interface CmsSupportTicketMapper {
 
     /** 会员自己的一张工单;不属于该会员时为 null。 */
     CmsSupportTicket selectOwnTicketByNo(@Param("memberId") Long memberId, @Param("ticketNo") String ticketNo);
+
+    /** 留存到期:给已完结却没有完结时间的工单记上 now(首次发现完结),一批最多 limit 行;update_time 不变。 */
+    int stampRetentionClosedTime(@Param("now") java.util.Date now, @Param("limit") int limit);
+
+    /** 留存到期:已完结却没有完结时间的工单数,最多数到 cap。 */
+    int countClosedWithoutTime(@Param("cap") int cap);
+
+    /** 留存到期:完结与最后更新都早于 cutoff、还有联系方式或来源 IP 的工单数,最多数到 cap。 */
+    int countClosedContactCandidates(@Param("cutoff") java.util.Date cutoff, @Param("cap") int cap);
+
+    /** 留存到期:清联系方式(置空串)与来源 IP,一批最多 limit 行;条件同 countClosedContactCandidates。 */
+    int clearClosedContact(@Param("cutoff") java.util.Date cutoff, @Param("limit") int limit);
+
+    /** 留存到期:未完结且最后更新早于 cutoff 的工单数;onlyTypes 为空时不限类型。 */
+    int countOpenInactive(@Param("cutoff") java.util.Date cutoff, @Param("onlyTypes") List<String> onlyTypes,
+                          @Param("cap") int cap);
 }

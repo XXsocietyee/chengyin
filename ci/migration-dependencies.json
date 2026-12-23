@@ -6,6 +6,7 @@
     "20261219_support_tickets": ["20261203_support_ticket"],
     "20261222_account_link": ["app_open_id", "login_identity", "account_deregister_20260711", "wechat_identity_unique_20261013"],
     "20261222_read_path_indexes": [],
+    "20261222_data_retention_end_dates": ["20261203_support_ticket", "member_cash_withdraw", "account_deregister_20260711", "compliance_consent_deregister_20260711"],
     "20261219_platform_diagnostics": [],
     "20261219_club_loop_calendar": [],
     "20261219_club_loop_rsvp": ["20261012_app_media_asset", "20261012_app_media_asset_namespaces"],

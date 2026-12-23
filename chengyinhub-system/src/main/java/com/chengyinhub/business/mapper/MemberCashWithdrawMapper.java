@@ -77,4 +77,16 @@ public interface MemberCashWithdrawMapper {
 
     /** P块解冻:仅冻结中的单可解冻(CAS);返回受影响行数 */
     public int unfreezeWithdraw(@Param("id") Long id);
+
+    /** 留存到期:member_cash_withdraw_fund_fact 是否已建(未建时作业跳过本步,不按缺表放宽)。 */
+    public int fundFactTableExists();
+
+    /** 留存到期:终态、无未了事项、最后事件早于 cutoff 且仍有 openid 的单数,最多数到 cap。 */
+    public int countOpenidRetentionCandidates(@Param("cutoff") Date cutoff, @Param("cap") int cap);
+
+    /** 留存到期:提交早于 cutoff、仍有 openid 但未完结或有未了事项的单数,最多数到 cap。 */
+    public int countOpenidRetentionNotFinished(@Param("cutoff") Date cutoff, @Param("cap") int cap);
+
+    /** 留存到期:一批最多 limit 行,只把 openid 置空;条件同 countOpenidRetentionCandidates。 */
+    public int clearFinishedOpenid(@Param("cutoff") Date cutoff, @Param("limit") int limit);
 }
