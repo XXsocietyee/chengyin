@@ -668,7 +668,7 @@
     <input class="cg-cfg-input" value="{{item.label}}" placeholder="例如 先温杯" data-path="sort.items" data-index="{{si}}" data-field="label" bindinput="updateAdvancedRow" />
     </view>
     <view class="cg-adv-add" bindtap="addSortItem" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加一步</view>
-    <view class="cg-cfg-label">连出来的词</view>
+    <view class="cg-cfg-label">捋出来的词</view>
     <input class="cg-cfg-input" value="{{advanced.sort.word}}" maxlength="6" placeholder="例如 开门" data-section="sort" data-field="word" bindinput="onAdvancedField" />
       </view>
     </view>
@@ -1261,7 +1261,7 @@
     </view>
     <view wx:if="{{!step.terminal}}" class="cg-adv-options">
       <view class="cg-adv-repeat" wx:for="{{step.options}}" wx:key="id" wx:for-index="oi" wx:for-item="option">
-        <view class="cg-adv-repeat-head"><text>选项 {{oi + 1}}</text><view class="cg-adv-del" data-stepindex="{{si}}" data-optionindex="{{oi}}" bindtap="removeBranchOption" aria-role="button" aria-label="删除选项" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view></view>
+        <view class="cg-adv-repeat-head"><text>选项 {{oi + 1}}</text><view wx:if="{{oi}}" class="cg-adv-del cg-adv-del--up" data-path="branch.steps[{{si}}].options" data-index="{{oi}}" bindtap="moveRowUp" aria-role="button" aria-label="选项 {{oi + 1}} 往前一位" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="chevron-right" size="28" /></view><view class="cg-adv-del" data-stepindex="{{si}}" data-optionindex="{{oi}}" bindtap="removeBranchOption" aria-role="button" aria-label="删除选项" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view></view>
         <input class="cg-cfg-input" value="{{option.label}}" placeholder="选项文案" data-stepindex="{{si}}" data-optionindex="{{oi}}" data-field="label" bindinput="updateBranchOption" />
         <cy-dropdown topic-editor columns="{{2}}" range="{{r5Editor.feedbackStepOptions}}" range-key="label" reason-key="reason" value="{{opt.idx(r5Editor.feedbackStepOptions, option.nextStepId)}}" data-stepindex="{{si}}" data-optionindex="{{oi}}" bind:change="pickBranchNextStep"><view class="cg-pick"><text class="cg-pick-text">{{opt.label(r5Editor.feedbackStepOptions, option.nextStepId)}}</text><view class="cg-caret"><cy-icon name="back" size="28" /></view></view></cy-dropdown>
         <input class="cg-cfg-input" wx:if="{{advanced.branch.enabled && advanced.outcomeRules.version !== 1}}" type="number" value="{{option.score}}" placeholder="得分" data-stepindex="{{si}}" data-optionindex="{{oi}}" data-field="score" data-numeric="1" bindinput="updateBranchOption" />

@@ -1,5 +1,5 @@
 'use strict'
-/* 编辑页主线的七种题:备选的字、连出来的词、多出来的、先后;打开不改再存,内容一个字不变。 */
+/* 编辑页主线的七种题:备选的字、捋出来的词、多出来的、先后;打开不改再存,内容一个字不变。 */
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const cfg = require('../../pages/publish/utils/publish/advanced-game-config.js')
@@ -88,7 +88,7 @@ test('旧的键盘题改答案还是键盘题', () => {
   assert.equal('pool' in p.data.advanced.hangman, false)
 })
 
-test('连出来的词最多 6 个字,空着不写', () => {
+test('捋出来的词最多 6 个字,空着不写', () => {
   const m = cfg.parse(JSON.stringify(Object.assign({ schemaVersion: 1 }, OLD.排序))).value
   m.sort.word = ' 等她来 '
   assert.equal(JSON.parse(cfg.serialize(m)).sort.word, '等她来')
@@ -118,4 +118,15 @@ test('带证据表的选择题能到 12 个选项,不带的还是 4 个', () => 
   assert.equal(cfg.validate(m) || '', '')
   m.qa.options.push({ id: 'o12', label: '多一个', fb: '', correct: false })
   assert.match(cfg.validate(m), /2 至 12 个/)
+})
+
+test('往前一位:选项、连线两边一起、剧情某一段的选项都换得动,第一个不动', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/publish/temp/index.js'), 'utf8')
+  const method = (name) => new Function('return function ' + new RegExp('\\n  ' + name + ': function (\\([\\s\\S]*?\\n  \\}),').exec(src)[1])()
+  const advanced = { match: { left: [1, 2, 3], right: ['a', 'b', 'c'] }, branch: { steps: [{}, { options: ['x', 'y'] }] } }
+  const page = { data: { advanced }, _advancedList: method('_advancedList'), moveRowUp: method('moveRowUp'), patch: null, _setFormState(p) { this.patch = p } }
+  const up = (path, index) => { page.patch = null; page.moveRowUp({ currentTarget: { dataset: { path, index } } }); return page.patch }
+  assert.deepEqual(up('match.left', 2), { advancedConfigError: '', 'advanced.match.left': [1, 3, 2], 'advanced.match.right': ['a', 'c', 'b'] })
+  assert.deepEqual(up('branch.steps[1].options', 1), { advancedConfigError: '', 'advanced.branch.steps[1].options': ['y', 'x'] })
+  assert.equal(up('match.left', 0), null)
 })

@@ -741,9 +741,8 @@ Page({
     this._setFormState({ [`advanced.${path}`]: list, advancedConfigError: '' });
   },
   _advancedList: function (path) {
-    const parts = path.split('.');
-    const section = this.data.advanced[parts[0]] || {};
-    return Array.isArray(section[parts[1]]) ? section[parts[1]] : [];
+    const list = path.split(/[.[\]]+/).filter(Boolean).reduce((value, key) => (value == null ? value : value[key]), this.data.advanced);
+    return Array.isArray(list) ? list : [];
   },
   addRandomItem: function () {
     const items = (this.data.advanced.random.items || []).concat({

@@ -11,12 +11,13 @@
 |---|---|---|---|---|---|---|
 | 选字 | 备选的字 | 没有。没有它，新画面不接，玩家只能看到旧的键盘版 | `hangman.inputMode="pool"`、`hangman.pool` | 收，最多 30 个字 | 只缺编辑页 | `temp/index.wxml`、`temp/questo-author.js` |
 | 选字 | 题目 | 没有 | `hangman.prompt`，60 字 | **不下发**：现有字段里没有题目 | 后端也要放开 | 编辑页先不放，等后端 |
-| 排序 | 连出来的词 | 没有 | `sort.word`，1～6 字 | #582 收；**只有开了掷骰的主题会在答对后给玩家** | 编辑页补；没开掷骰的主题要后端也放开 | `temp/index.wxml`、`advanced-game-config.js` |
+| 排序 | 捋出来的词 | 没有 | `sort.word`，1～6 字 | #582 收；**只有开了掷骰的主题会在答对后给玩家** | 编辑页补；没开掷骰的主题要后端也放开 | `temp/index.wxml`、`advanced-game-config.js` |
 | 排序 | 先后 | 只能删了重写 | `sort.items` 的顺序 | 收 | 只缺编辑页 | 每行加一个往前的箭头 |
 | 连线 | 多出来的 | 没有 | `match.extra`，和右边合起来最多 7 条 | #585 收 | 只缺编辑页，等 #585 合入才生效 | `temp/index.wxml`、`advanced-game-config.js` |
 | 选图 | 最多 6 张 | 4 张 | `qa.options` | #604 收 | #604 连编辑页一起改了 | 不重复做 |
 | 选择、选图、连线、分类 | 选项的先后 | 只能删了重写 | 各自列表的顺序 | 收 | 只缺编辑页 | 同排序的箭头 |
 | 选择（带证据表） | 选项最多 12 个 | 4 个，超过就存不了 | `qa.options` | 收，12 个 | 只缺编辑页 | `temp/index.wxml`、`advanced-game-config.js` |
+| 剧情选择 | 新写一道 | 「选择玩法」列表里没有它，只有老题打得开 | `branch` | 收 | 等组长定（`generic-gameplay-r5-editor.test.js` 写明不许列） | `node-game-catalog.js` |
 | 剧情选择 | 每一段的故事 | 多行框没写上限，小程序默认只收 140 字，多的打不进去 | `branch.steps[].body` | 收，1000 字 | 只缺编辑页 | `temp/index.wxml` |
 | 选字 | 从右往左读（只在 `kinds/spell` 有，`panel.js` 没有） | 没有 | 没有字段 | 不收，题面也没做 | 后端、题面都要做 | 等 base 定要不要 |
 
