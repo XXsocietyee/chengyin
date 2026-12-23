@@ -30,7 +30,14 @@ def warp(L, quad, w=64, h=80):
     return ((L[j, i] * (1 - fx) + L[j, i + 1] * fx) * (1 - fy) + (L[j + 1, i] * (1 - fx) + L[j + 1, i + 1] * fx) * fy).reshape(h, w)
 
 
+# 只比这一面三角形以内的：外面是棱和隔壁的数
+_v, _u = np.mgrid[0:80, 0:64] + .5
+_u, _v = _u / 64 * .64 - .32, .4 - _v / 80 * .8
+INSIDE = np.maximum(-_v, np.maximum(.866 * _u + .5 * _v, -.866 * _u + .5 * _v)) < .235
+
+
 def norm(a):
+    a = a[INSIDE]
     a = a - a.mean()
     return a / (np.linalg.norm(a) or 1)
 
