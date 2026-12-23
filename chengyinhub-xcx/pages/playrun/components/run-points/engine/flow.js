@@ -35,7 +35,7 @@ function createPoints(o) {
     N = r.start.base; caps = r.caps; v = D.first(r.suggest, N, caps); lay = D.layout(N, view.W);
     hold = null; off = [];
     const slip = handoff.take(r.id + ':' + r.start.n);      // 刚收下的那张纸：从 run-open 手里接过来，接着掉
-    if (slip && slip.stow) { L.tween(handoff.STOW, u => set({ fold: slip.stow(u) }), () => { set({ fold: null }); handoff.sit(cue, io.feel); }); }
+    if (slip && slip.stow) { L.tween(handoff.STOW, u => set({ fold: slip.stow(u) }), () => { set({ fold: null }); handoff.sit(cue, io.feel, L, slip.at, q => set({ dust: q })); }); }
     else if (slip && !p.reduced) { const paper = u => set({ paper: { text: slip.text, size: slip.size, css: handoff.fall(slip, u) } }); L.tween(handoff.FALL, paper, () => set({ paper: null })); }
     if (slip && slip.trip && !p.reduced) handoff.stroll(L, cue, slip.trip);      // 它还在往回走
     const safe = p.safe || 0, g = p.geo || {}, die = g.die || restGeo(view).die, w = view.die(die);
@@ -109,7 +109,7 @@ function createPoints(o) {
   function finish(r) {
     if (stop) stop();
     stop = null; hold = null; calm();
-    if (st === 'pour') { L.clear(); off = []; set({ knobOn: true, paper: null, fold: null }); }
+    if (st === 'pour') { L.clear(); off = []; set({ knobOn: true, paper: null, fold: null, dust: [] }); }
     // 以服务器记下的为准（另一台手机先交了，就显示那一份）
     if (D.fits(r.stat, N, caps) && !D.same(r.stat, v)) { v = { hp: r.stat.hp, sta: r.stat.sta, luck: r.stat.luck }; lucky(v.luck, 170); }
     st = 'done'; draw(); set({ sent: false, gone: true, ready: false });
@@ -160,7 +160,7 @@ function createPoints(o) {
     hurry() { if (st === 'pour') L.hurry(); },
     /** 页面知道这次没交上去（断网、报错）：马上让玩家能再点，不用等满八秒 */
     fail() { if (st === 'sent') { if (stop) stop(); stop = null; free(); flush(); } },
-    stop() { L.clear(); calm(); st = ''; key = ''; seen = 0; hold = null; stop = null; ui = {}; set({ on: false, cells: [], cols: [], sent: false, ready: false, gone: false, hot: false, hint: false, paper: null, fold: null }); flush(); },
+    stop() { L.clear(); calm(); st = ''; key = ''; seen = 0; hold = null; stop = null; ui = {}; set({ on: false, cells: [], cols: [], sent: false, ready: false, gone: false, hot: false, hint: false, paper: null, fold: null, dust: [] }); flush(); },
     free() { L.free(); calm(); st = 'free!'; },
   };
 }

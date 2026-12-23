@@ -83,8 +83,12 @@ test('四种宽度：纸条停的位置不出界、不压按钮；退镜头以�
     A.ok(leadSize(['跟我摇骰子', '决定你的点数'], W) * 6 <= W - 48); A.ok(leadSize(['一二三四五六七八九十一二'], W) >= 20);
   }
 });
-test('纸条断行：正好两行的断在标点后，其余原样', () => {
-  A.equal(balance(CLUE, 21, 390), '录音机底下压着半张船票，\n日期是十一年前的今天。'); A.equal(balance('短的。', 21, 390), '短的。'); A.equal(balance(LONG, 18, 390), LONG);
+test('纸条断行：两行的断在标点后，多行的匀开，标点不在行首，外文不动', () => {
+  A.equal(balance(CLUE, 21, 390), '录音机底下压着半张船票，\n日期是十一年前的今天。'); A.equal(balance('短的。', 21, 390), '短的。'); A.equal(balance(CLUE, 21, 320), '录音机底下压着半\n张船票，日期是十\n一年前的今天。');      // 和网页 320 宽一样
+  for (const W of [320, 360, 390, 430]) for (const [t, z] of [[LONG, 18], [LONG + LONG, 16], [CLUE, 21], ['一二三四五六七八九十'.repeat(3), 21]]) {
+    const n = Math.floor((Math.min(334, W - 48) - 44) / z), l = balance(t, z, W).split('\n'); A.equal(l.join(''), t); A.ok(l.every(x => [...x].length <= n && !/^[，。；：]/.test(x)), W + JSON.stringify(l)); A.ok([...l[l.length - 1]].length >= 3);
+  }
+  A.equal(balance('Meet me by the old window seat tonight, and bring the tape.', 21, 390), 'Meet me by the old window seat tonight, and bring the tape.');
 });
 test('矮屏：大字、数字都不压骰子；正常屏幕开场不动镜头', () => {
   for (const [W, H] of [[320, 568], [360, 640], [360, 740], [390, 844], [430, 932]]) {
@@ -127,6 +131,6 @@ test('险胜：从 run-duel 说演完到「收进背包」不超过 1264（它�
   const r = rig('赢了给线索'); let t = 0; while (!r.f.ui.btn && t < 3000) { r.clock.run(1); t++; } A.ok(t <= 1264, String(t));
 });
 test('收回去的纸：插进身子那几格越来越窄，不淡掉', () => {
-  const r = rig('输了收回去'); r.clock.run(560); const s = []; while (r.f.ui.mode || s.length < 2) { r.clock.run(16); if (r.f.ui.paper) s.push(r.f.ui.paper.wide); if (s.length > 80) break; }
-  A.ok(!/opacity/.test(JSON.stringify(r.f.ui))); A.ok(s.some(w => w > 0 && w < 40)); A.equal(s[s.length - 1], 0);
+  const r = rig('输了收回去'); r.clock.run(560); const s = []; while (r.f.ui.mode || s.length < 2) { r.clock.run(16); if (r.f.ui.paper) { s.push(r.f.ui.paper.wide); A.ok(!/opacity/.test(r.f.ui.paper.css)); } if (s.length > 80) break; }
+  A.ok(s.some(w => w > 0 && w < 40)); A.equal(s[s.length - 1], 0);
 });
