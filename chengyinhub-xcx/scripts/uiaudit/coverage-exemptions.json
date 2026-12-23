@@ -24,8 +24,8 @@
     },
     {
       "pagePath": "pages/playrun/index/index",
-      "reason": "分包占位页(2026-12-23 掷骰):微信要求分包至少一页,pages/playrun 只放掷骰、宠物和题的组件,这一页站内没有任何入口;误入只画一张标准错误态,不是业务界面。与已豁免的 pages/playkit/index/index 同类。",
-      "altVerification": "tests/unit/nav-route-exists.test.js 登记其为无入口占位页;组件画面由 pages/playrun 各组件自己的截图检查覆盖。"
+      "reason": "分包占位页(2026-12-23 掷骰):微信要求分包至少一页,pages/playrun 只放掷骰、宠物和题的组件,也作故事页拿不到画布时的后备(手机上默认不用);误入只画一张标准错误态。",
+      "altVerification": "tests/unit/playrun-visit.test.js 锁住误入与后备两种情况;组件画面由 pages/playrun 各组件自己的截图检查覆盖。"
     },
     {
       "pagePath": "pages/publishkit/index/index",

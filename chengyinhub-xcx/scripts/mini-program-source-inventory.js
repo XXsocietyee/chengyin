@@ -5,7 +5,7 @@ const fs = require('fs')
 const path = require('path')
 
 const XCX_ROOT = path.resolve(__dirname, '..')
-const EXCLUDED_DIRECTORIES = new Set(['node_modules', 'miniprogram_npm', 'tests', 'scripts'])
+const EXCLUDED_DIRECTORIES = new Set(['node_modules', 'miniprogram_npm', 'tests', 'test', 'scripts'])
 
 function walkProductionFiles(directory, extension, files) {
   files = files || []

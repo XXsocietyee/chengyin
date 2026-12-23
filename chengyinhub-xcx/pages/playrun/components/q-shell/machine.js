@@ -31,7 +31,7 @@ function keyOf(kit, data, stop) {
 
 function Machine(opt) {
   const o = opt || {};
-  let ph = 'closed', now = 0, key = '', kit = null, data = null, look = o.look || 'stardust', reduced = !!o.reduced, x = {};                          // x：页面给的 {kit, run, stop, checkFail, hints, name}
+  let ph = 'closed', now = 0, key = '', kit = null, data = null, look = o.look || 'stardust', reduced = !!o.reduced, x = {};                          // x：页面给的 {kit, run, stop, node, checkFail, checkWait, hints, name}
   let raw = null;                    // 上一次看到的服务器回执
   let rec = null;                    // 给题组件的回执，seq / fail 只增不减
   let sent = null;                   // 在路上的那一次 {answer, action, detail, at}；at 为 null = 冷却没过，还没发
@@ -53,7 +53,7 @@ function Machine(opt) {
     sent = null; queue = []; last = null; held = null; fin = null; wrongs = 0; hinted = false; missed = false; msg = ''; bad = false; reply = ''; out = {}; hold = false; instant = false; loose = false; step = null; raw = null; rec = null;
   }
 
-  const ext = () => ({ run: x.run, stop: x.stop, hints: x.hints, name: x.name, fail: num(x.checkFail) });
+  const ext = () => ({ run: x.run, stop: x.stop, node: x.node, hints: x.hints, name: x.name, fail: num(x.checkFail) });
   const ask = (k) => C.question(k, look, ext());
   /** 逐项判的题：一路没错的话该判几次。多出来的就是错过的 */
   function slips(d) {
@@ -109,11 +109,12 @@ function Machine(opt) {
     const flip = r.all && !was.all, bump = r.seq > was.seq, ver = !!sent && sent.via === 'kit' && sent.at != null && k2.version != null && old && k2.version !== old.version && r.fail === was.fail, noSeq = k2.attempts == null && !data.step;
     if (isStory()) { if (nextStep) verdict({ ok: true, all: storyOver, text: storyOver ? endText(k2) : '', wrong: null }, r); else if (r.fail > was.fail) failed(); return; }
     if (ph === 'wrong' && !bump && !r.all && r.text) reply = r.text;                 // 那句话比判定晚到
-    if (bump || flip) { verdict(r, r); return; }
+    if (bump || flip || (sent && r.over && !was.over)) { verdict(r, r); return; }
     if (ver && k2.keepGoing) { failed(r.text || ' '); return; }    // 中间答案：不算错、不计次，话照说，接着做
     if (ver && noSeq) { verdict(Object.assign({}, r, { ok: false }), r); return; }
     if (r.fail > was.fail) failed();
   }
+  const cools = (via) => via === 'kit' || !(x.run || {}).enabled;
   const passed = (k) => (k.type === 'hangman' ? !!k.solved : !!k.passed);
   const endText = (k) => [k.title, k.body].filter(Boolean).join('\n');
 
@@ -144,11 +145,11 @@ function Machine(opt) {
     return true;
   }
   function fire() {
-    if (!sent || sent.at != null || (sent.via === 'kit' && now < coolUntil)) return;   // 冷却里先收着，时间到了再发；逐项判不进冷却
+    if (!sent || sent.at != null || (cools(sent.via) && now < coolUntil)) return;   // 冷却里先收着，时间到了再发；掷骰的局逐项判不进冷却
     sent.at = now; post(sent);
   }
   function post(s) {
-    if (s.via === 'check') emit('act', { type: 'check', payload: { stop: x.stop, payload: s.payload } });
+    if (s.via === 'check') emit('act', { type: 'check', payload: Object.assign(C.slot(ext()), { payload: s.payload }) });
     else if (x.stop === 0) emit('act', { type: 'side', payload: s.detail });
     else emit('act', { type: 'kitaction', payload: { type: kit.type, action: s.action, detail: s.detail } });
   }
@@ -173,7 +174,7 @@ function Machine(opt) {
     // 补问的那一次错了，而手上已经是新的作答：不拿旧的错来演，直接问新的
     const s = h && C.submit(data, h); if (s) { send(s); return; }
     mark(v, r);
-    if (!data.step && r.cool > 0) { coolUntil = now + r.cool * 1000; cool[key] = coolUntil; }
+    if (cools(data.step ? 'check' : 'kit') && r.cool > 0) { coolUntil = now + r.cool * 1000; cool[key] = coolUntil; }
     reply = v.text || ''; loose = late && LOOSE.indexOf(data.kind) >= 0; go('wrong'); if (loose && data.kind === 'choice') emit('redo'); emit('pet', { m: 'bad', nth: wrongs });   // 竹简重开会把坏掉的那一项摆出来；排序重开会丢掉排到一半的顺序，不重开
    
     if (v.over || r.over) queue = [];
@@ -183,6 +184,8 @@ function Machine(opt) {
   function flush() { while (queue.length && !sent) { const q = queue.shift(), s = C.submit(data, { pairs: [q] }); if (s) send(s, q); } }
   function failed(text) {
     if (!sent) return;                                            // 不是我们在等的那一次
+    const w = text ? 0 : num(x.checkWait);
+    if (w > 0) { sent.at = null; coolUntil = now + w * 1000; cool[key] = coolUntil; return; }   // 服务器说冷却没过：等够秒数自己再发，不算没交上
     last = text ? null : sent; sent = null; queue = []; held = null;
     rec = Object.assign({}, rec, { fail: rec.fail + 1 });
     if (text) { say(text); go('play'); } else { msg = ''; go('off'); }

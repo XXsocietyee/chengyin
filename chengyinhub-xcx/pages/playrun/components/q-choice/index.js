@@ -5,6 +5,7 @@ const { pickCanvas } = require('../../core/canvas.js');
 const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
+const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { createModel } = require('./engine/model.js');
 const { createDraw, palette, fontOf } = require('./engine/draw.js');
@@ -64,7 +65,7 @@ Component({
       // 拿不到 webgl、着色器没编过：换成一列普通的句子，题照样能做完
       if (this.data.gl && !draw) { if (st) st.free(); this.setData({ gl: false }, () => this.open()); return; }
       const pen = draw ? st.make2d(1, 1).ctx : null;
-      const measure = pen ? (t, z, big) => { pen.font = font(z, big); return pen.measureText(t).width; } : (t, z) => Array.from(t).length * z;
+      const measure = pen ? (t, z, big) => hand.width(pen, t, font(z, big)) : (t, z) => Array.from(t).length * z;
       this.st = st;
       this.pen = draw;
       this.tick = canvasClock(canvas);   // 没有画布时它自己退回定时器
