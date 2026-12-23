@@ -38,7 +38,7 @@ function server(o) {
   const start = (nodeId) => {
     if (!s.sessions[nodeId] || s.sessions[nodeId].dead) {
       const segs = [].concat(o.kinds[(nodeId - 9001) % o.kinds.length]), state = {}
-      segs.forEach((k) => { state[k] = KINDS[k] ? Object.assign({ enabled: true, attempts: 0, passed: false, finished: false }, KINDS[k].face()) : { enabled: true } })
+      segs.forEach((k) => { state[k] = KINDS[k] ? Object.assign({ enabled: true, attempts: 0, passed: false, finished: false }, KINDS[k].face(), (o.face || {})[k]) : { enabled: true } })
       s.sessions[nodeId] = { id: String(5000 + (s.seq += 1)), nodeId, version: 1, segs, state, done: {} }
     }
     return s.sessions[nodeId]
@@ -53,7 +53,7 @@ function server(o) {
     if (!K) { g.done[k] = true; return { code: 200, data: view(g) } }
     if (k === 'story') {
       const last = st.currentStep.id === 's2'
-      st.currentStep = last ? { id: 's3', title: '走出门', body: '天亮了。', terminal: true, options: [] } : { id: 's2', title: '门开了', body: '外面没有人。', options: [{ id: 'm', label: '出去' }, { id: 'n', label: '等天亮' }] }
+      st.currentStep = last ? { id: 's3', title: '走出门', body: '天亮了。', terminal: true, options: [] } : { id: 's2', title: '门开了', body: '外面没有人。', options: [{ id: 'm', label: '出去' }, { id: 'n', label: '等天亮' }].slice(0, o.single ? 1 : 2) }
       if (last) g.done[k] = true
     } else {
       st.attempts += 1; const ok = K.ok(p); st.lastCorrect = ok; st.passed = st.finished = ok; st.lastOptionId = p.optionId
@@ -117,7 +117,7 @@ async function open(o) {
   const s = server(o), body = (d) => {
     if (!o.dice) d.routeState.sessionId = '71'; if (o.body) o.body(d)
     d.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node') b.locationRequired = false }))
-    d.nodes.forEach((n, i) => { const c = {}; [].concat(o.kinds[i % o.kinds.length]).forEach((k) => { c[KINDS[k] ? KINDS[k].seg : k] = { enabled: true } }); n.advancedConfigJson = JSON.stringify(c) })
+    d.nodes.forEach((n, i) => { const c = {}; [].concat(o.kinds[i % o.kinds.length]).forEach((k) => { c[KINDS[k] ? KINDS[k].seg : k] = { enabled: true } }); n.advancedConfigJson = JSON.stringify(c); if (o.question) n.question = o.question })
   }
   const w = await base.open(Object.assign({}, o, { body, serve: s.serve })), page = w.page, shell = { c: null }
   const look = o.lookClass || 'look--stardust'; page.data.lookClass = look
