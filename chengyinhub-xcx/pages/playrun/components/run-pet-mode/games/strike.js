@@ -11,12 +11,12 @@ module.exports = K.define('strike', {
   },
   step(s, dt) { s.wait -= dt; if (s.wait > 0 || s.n >= 3 || s.miss >= 4) return; s.last = ''; const b = s.a; s.a = (s.a + S[s.lv] * dt) % (Math.PI * 2); if (Math.floor(b / .5236) !== Math.floor(s.a / .5236)) K.tone(s, 1200, .03, .04); },
   view(s) {
-    const c = s.cam, d = s.prop.d - 3.5, r = Math.min(4.4, c.wide(s.prop.d) * .3), y = s.prop.top * .55, near = off(s.a) < TOL[s.lv] + .06;
+    const c = s.cam, F = K.T.of(s.leg).face, z = s.prop.z, d = F ? s.prop.d : s.prop.d - 3.5, r = F ? F[2] * z : Math.min(4.4, c.wide(s.prop.d) * .3), y = F ? F[1] * z : s.prop.top * .55, x = s.prop.x + (F ? F[0] * z : -.1), near = off(s.a) < TOL[s.lv] + .06;
     return {
       things: [K.propView(s)], prog: { n: s.n, of: 3 }, left: 4 - s.miss,
-      dial: Object.assign({ a: +s.a.toFixed(3), tol: TOL[s.lv], hot: near ? 1 : 0, last: s.last }, K.C.put(c, d, s.prop.x - .1, y - r, r * 2, r * 2)),
+      dial: Object.assign({ a: +s.a.toFixed(3), tol: TOL[s.lv], hot: near ? 1 : 0, last: s.last }, K.C.put(c, d, x, y - r, r * 2, r * 2)),
       /* 示范的那一圈正好在指针走到顶上时亮：看一遍就知道什么时候敲 */
-      hint: s.wait > 0 ? null : near || s.reduced ? K.hint(s, 'tap', K.spotAt(s, d, s.prop.x - .1, y + r)) : null
+      hint: s.wait > 0 ? null : near || s.reduced ? K.hint(s, 'tap', K.spotAt(s, d, x, y + r)) : null
     };
   }
 });

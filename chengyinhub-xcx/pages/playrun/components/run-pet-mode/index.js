@@ -70,6 +70,7 @@ Component({
       if (this.gs || this.data.face === 'end') return;
       const at = !!(l && L.here(l)), face = at ? 'arrive' : 'road', turned = face !== this.data.face;
       this.setData({ face, mode: at ? 'arrive' : 'free', home: { pos: at ? HOME.arrive : HOME.free } }); if (turned || first) this.tell('put', at ? HOME.arrive : HOME.free);
+      const u0 = this.wayU == null || was !== r.mem.key || first ? r.mem.u : this.wayU; this.wayU = r.mem.u; if (r.mem.u > u0) this.tell('road', L.ROAD * (r.mem.u - u0));   // 地往后退，和东西走近是同一段路
       this.scene(); this.tray(); (this.todo = first ? [] : this.todo || []).push(...r.events); this.next();
     },
     mine0(l) { const m = this.my, k = L.keyOf(l); return m && m.key === k && m.got && !l.got ? Object.assign({}, l, { got: true }) : l; },
@@ -201,19 +202,22 @@ Component({
       (v.fx || []).forEach(f => { if (f.i <= this.fxAt) return; this.fxAt = f.i; if (f.k === 'tone') this.triggerEvent('feel', { name: 'pet.tone', hz: f.hz, ms: f.ms, vol: f.vol }); else if (f.k === 'feel') this.fireFeel(f.name); else if (f.k === 'say') this.say(f.say); else if (f.k === 'flash') this.setData({ flash: this.data.flash + 1 }); else this.tell(f.k, f.n == null ? f.v : f.n); });
       const st = o => { const b = C.box(c, o), z = o.bump || o.press ? ' scale(' + (1 + (o.bump || 0) * .08).toFixed(3) + ',' + (1 - (o.bump || 0) * .1 - (o.press ? .03 : 0)).toFixed(3) + ')' : ''; return place(b, (o.rot ? ' rotate(' + o.rot + 'rad)' : '') + z) + (o.alpha != null ? ';opacity:' + o.alpha : '') + (o.text ? ';font-size:' + n1(b.h / 1.16) + 'px' : ''); };
       const h = v.hint, hs = h && { kind: h.kind, still: !!h.still, at: h.at.map(q => { const b = C.box(c, q); return 'left:' + n1(b.x) + 'px;top:' + n1(b.y) + 'px'; }) }, o = this.data, set = {}, put = (k, x) => { if (JSON.stringify(o[k]) !== JSON.stringify(x)) set[k] = x; };
-      put('things', (v.things || []).map(q => ({ id: q.id, src: art.src(a, q.img), text: q.text || '', st: st(q), cls: (q.shadow ? 'has-sh ' : '') + (q.pick ? 'is-' + q.pick : '') })));
+      put('things', (v.things || []).map(q => ({ id: q.id, src: art.src(a, this.swap(q.img)), text: q.text || '', st: st(q), cls: (q.shadow ? 'has-sh ' : '') + (q.pick ? 'is-' + q.pick : '') })));
       put('marks', (v.marks || []).map((q, i) => ({ id: i, st: place(C.box(c, q)), cls: (q.on ? 'is-on' + q.on : '') + (q.bad ? ' is-bad' : '') + (q.now ? ' is-now' : '') })));
       put('dial', v.dial ? { st: place(C.box(c, v.dial)), a: (v.dial.a * 57.2958).toFixed(1), hot: !!v.dial.hot, last: v.dial.last } : null); put('hint', hs || null);
       put('prog', v.prog ? { on: v.prog.n, of: v.prog.of, need: v.prog.need || 0, him: v.prog.him == null ? -1 : v.prog.him, dots: Array.from({ length: v.prog.of }, (_, i) => i) } : null); put('bar', v.bar == null ? null : +v.bar.toFixed(3)); put('btn', v.btn || null); put('finder', !!v.finder);
       if (Object.keys(set).length) this.setData(set); if (v.over) this.over(v.over);
     },
+    /* 柱子的图没有就换成树：「藏」总得有东西可躲 */
+    swap(id) { return id === 'o:column' && this.noCol ? 'o:tree' : id; },
+    onArtFail(e) { if (/column/.test(e.currentTarget.dataset.src || '')) this.noCol = 1; },
     /* 不玩了 */
     leave() { if (this.loop) this.loop(); this.loop = null; this.gs = null; this.g = null; this.tell('raise', 0); this.setData({ face: 'none', things: [], marks: [], dial: null, hint: null, prog: null, bar: null, btn: null, finder: false, stamp: null, end: null, gift: null }); },
     quit() { if (!this.k || !this.gs) return; this.fireFeel('tap'); this.leave(); this.road(1); },
     over(r) {
       const l = this.leg() || {}, play = this.gs.id, k = this.k, win = !!r.win, d = this.data.data || {}, paper = win && l.carry; this.leave(); this.job++; const id = this.job; this.setData({ face: 'end' }); this.tell('put', { x: 0, near: .95 });
       if (win) { this.mine().done = 1; this.snack++; this.tell('act', 'cheer', 3600); this.tell('hop', 3); [523, 659, 784].forEach((q, i) => k.after(i * 110, () => this.tone(q, .25, .15))); this.fireFeel('win'); } else { this.tell('act', 'sad', 2600); this.tone(220, .3, .15); this.fireFeel('bad'); }
-      this.scene(); if (paper) this.setData({ stamp: { src: art.src(d.art, 'c:' + l.carry), n: l.stop == null ? '' : l.stop } });
+      this.setData({ prop: null }); if (!paper) this.scene(); if (paper) this.setData({ stamp: { src: art.src(d.art, 'c:' + l.carry), n: l.stop == null ? '' : l.stop } });
       k.after(paper && !this.data.reduced ? 850 : 30, () => { if (this.job !== id) return; if (paper) { this.fireFeel('hit'); this.tone(95, .3, .34); this.tell('squash', -4); } if (win) this.say('done'); this.setData({ end: { win }, snack: this.snack }); });
       this.pay(R.finish(this.rw, { play, win, stop: l.stop }, this.data.run));
     },

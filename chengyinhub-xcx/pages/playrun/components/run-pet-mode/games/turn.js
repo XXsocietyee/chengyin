@@ -23,7 +23,7 @@ module.exports = K.define('turn', {
   view(s) {
     const p = spot(s), c = s.cam, show = K.demoing(s), rot = show ? Math.sin(Math.min(1, (s.t % 1400) / 1000) * Math.PI / 2) * 6.283 : s.rot, part = s.leg.part;
     const things = [K.propView(s, { shake: Math.min(1, Math.abs(s.v) / 9) })];
-    if (part) things.push(Object.assign({ id: 'part', img: 'p:' + part, rot: +rot.toFixed(3) }, K.C.put(c, p[0] - .5, p[1], p[2] - 1.7, 3.4, 3.4)));
+    if (part) things.push(Object.assign({ id: 'part', img: 'p:' + part, rot: +rot.toFixed(3) }, K.C.put(c, p[0], p[1], p[2] - 1.7, 3.4, 3.4)));
     return { things, bar: K.clamp(s.got / NEED[s.lv], 0, 1), hint: K.hint(s, 'turn', K.spotAt(s, p[0], p[1], p[2])) };
   }
 });

@@ -2,7 +2,7 @@
   <run-ground id="pet" class="rm__gnd" show="{{true}}" pet="{{run.pet || pet}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" mode="{{mode}}" data="{{home}}" bind:act="onPetAct" bind:feel="onPetFeel"/>
   <view class="rm__touch" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
     <view wx:if="{{prop}}" class="rm__thing has-sh {{prop.far ? 'is-far' : ''}}" style="{{prop.st}}"><image wx:if="{{prop.src}}" class="rm__img" src="{{prop.src}}" mode="aspectFit"/><text wx:elif="{{prop.text}}" class="rm__word">{{prop.text}}</text></view>
-    <view wx:for="{{things}}" wx:key="id" class="rm__thing {{item.cls}}" style="{{item.st}}"><image wx:if="{{item.src}}" class="rm__img" src="{{item.src}}" mode="aspectFit"/><text wx:elif="{{item.text}}" class="rm__word">{{item.text}}</text></view>
+    <view wx:for="{{things}}" wx:key="id" class="rm__thing {{item.cls}}" style="{{item.st}}"><image wx:if="{{item.src}}" class="rm__img" src="{{item.src}}" mode="aspectFit" data-src="{{item.src}}" binderror="onArtFail"/><text wx:elif="{{item.text}}" class="rm__word">{{item.text}}</text></view>
     <view wx:for="{{marks}}" wx:key="id" class="rm__mark {{item.cls}}" style="{{item.st}}"/>
     <view wx:if="{{dial}}" class="rm__dial {{dial.hot ? 'is-hot' : ''}} {{dial.last ? 'is-' + dial.last : ''}}" style="{{dial.st}}"><view class="rm__goal"/><view class="rm__hand" style="transform:rotate({{dial.a}}deg)"><view class="rm__dot"/></view></view>
     <view wx:if="{{ball}}" class="rm__ball is-fly" style="{{ball.st}}"/>
