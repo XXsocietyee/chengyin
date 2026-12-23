@@ -1,0 +1,16 @@
+/* 气泡放哪、怎么断行。纯函数。数值照原型 .pm__bub 和 dice.js 里 head() 那一句：最宽 270，中线在头右边 18，离头顶 12，不高过 112。
+   不许盖住脸：头顶上放不下时，挪到身子旁边空的那一侧。 */
+const { len } = require('../run-pet/bubble.js');
+const EDGE = 14, WIDE = 270, PX = 18, PY = 13, LINE = 1.5, TOP = 112, STOP = /[，。！？、；：…）」』”,.!?]/;
+function split(text, em) { const a = Array.from(text), out = []; let s = ''; a.forEach(c => { if (s && len(s + c) > em && !STOP.test(c)) { out.push(s); s = c; } else s += c; }); if (s) out.push(s); return out; }
+function fit(text, max) {
+  for (const size of [16, 15, 14, 13, 12]) { const em = max / size, all = len(text); if (all <= em) return { size, lines: [text] }; for (let e = Math.max(3, all / 2); e <= em - .6; e += .5) { const l = split(text, e); if (l.length <= 2 && l.every(q => len(q) <= em)) return { size, lines: l }; } }
+  const l = split(text, max / 12 - 1), b = Array.from(l[1] || ''); while (b.length && len(b.join('') + '…') > max / 12) b.pop(); return { size: 12, lines: [l[0], b.join('') + '…'] };
+}
+function bubble(text, o) {
+  let max = Math.min(WIDE, o.W - EDGE * 2) - PX * 2, f = fit(text, max); const size = () => [Math.ceil(Math.max(...f.lines.map(len)) * f.size) + PX * 2 + 2, Math.ceil(f.lines.length * f.size * LINE) + PY * 2]; let [w, h] = size(), top = o.top - h - 12, cx = Math.max(w / 2 + EDGE, Math.min(o.W - w / 2 - EDGE, o.x + 18));
+  /* 脸在身子上半截。压到了就放旁边 */
+  if (top < TOP) { const half = o.body * .34, right = o.W - o.x > o.x, room = (right ? o.W - o.x : o.x) - half - EDGE; if (TOP + h > o.top + o.body * .05 && room > 90) { f = fit(text, Math.min(max, room - PX * 2)); [w, h] = size(); cx = right ? o.W - EDGE - w / 2 : EDGE + w / 2; } top = TOP; }
+  return { lines: f.lines, size: f.size, w, h, left: Math.round(cx - w / 2), top: Math.round(top), tail: Math.round(Math.max(22, Math.min(w - 22, o.x - (cx - w / 2)))) };
+}
+module.exports = { bubble };

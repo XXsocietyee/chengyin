@@ -1,1 +1,8 @@
-.rg{position:absolute;left:0;right:0;top:0;bottom:0}
+/* 气泡数值照原型 site/pet.css 的 .pm__bub */
+.rg { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; transition: background-color .36s; }
+.rg__cv { position: absolute; left: 0; width: 100%; }
+.rg__say { position: absolute; z-index: 3; box-sizing: border-box; padding: 13px 18px; border-radius: 22px; background: #fff; color: #111; font-weight: 500; line-height: 1.5; box-shadow: 0 10px 26px rgba(0, 0, 0, .14); pointer-events: none; animation: rg-say .22s ease-out both; } /* ds-ok 原型 .pm__bub */
+.rg__say.is-act { pointer-events: auto; text-decoration: underline; }
+.rg__line { position: relative; white-space: nowrap; }
+.rg__tip { position: absolute; bottom: -6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 0 0 3px 0; background: #fff; transform: rotate(45deg); } /* ds-ok 原型 .pm__bub::after */
+@keyframes rg-say { 0% { opacity: 0; } 100% { opacity: 1; } }
