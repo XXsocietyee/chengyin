@@ -55,6 +55,7 @@ function createOrder(o) {
   let slow = 0; // 算一行要几毫秒
   let shown = ''; // 条上切着的大字，对错都算；word 只有答对才有
   let peeked = false;
+  let lone = null; // 开场那一条，自己那一截已经在了
   let dead = false;
   const parts = []; // 和 model 的 s 一一对应，存像素
   const ring = (x, y, a) => { if (!reduced) rg.push({ x, y, t: clock.now(), a }); };
@@ -155,6 +156,7 @@ function createOrder(o) {
     }
     if (parts.filter(Boolean).length < n && !o.solved) return true; // 还在备料，进场等一等
     let busy = model.tick(dt, T) || jobs.length > 0;
+    if (lone && g.moved && !shown) { S.solo(lone); lone = null; } // 挪过条就不再露，等判完
     S.step(T);
     pt = pt.filter((p) => {
       p.l += dt;
@@ -424,6 +426,8 @@ function createOrder(o) {
       jobs.push(() => { parts[s.i] = S.mk(s.i, h, [G.L[s.i]]); });
     });
     setPeek(data.peek);
+    const f = data.first && data.first[{ stardust: 'song', cyber: 'line' }[C.mat] || 'kai'];
+    if (f && f.length && !peeked && g.s[0].slot === 0) jobs.push(() => { S.firstJob(lone = parts[0], f); });
   }
   clock.kick(tick);
 
