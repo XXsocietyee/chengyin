@@ -274,8 +274,6 @@ public final class DiceRunJudge {
         /** 排序填了大词、这一次又排错了,才有:大词,和每一截头一条该在第几条。 */
         ObjectNode peek;
         boolean solved;
-        /** 只有填了大词的排序、这一次排错了才有。 */
-        ObjectNode peek;
     }
 
     /** done 是已经判对的,对了就往里加;不能交的抛 DR_BAD_REQUEST。 */
