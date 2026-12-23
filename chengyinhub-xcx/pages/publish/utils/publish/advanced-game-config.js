@@ -786,19 +786,27 @@ function extraKeys(model) {
   return Object.keys(model).filter(key => key !== 'schemaVersion' && SECTIONS.indexOf(key) < 0);
 }
 
-/** 照答案的顺序排条目,答案没提到的排在后面;答案有重复或指向不存在的条目就原样 */
+/** 照答案的顺序排条目;答案缺了、重复、指向不存在的条目就原样,不猜 */
 function lineUp(list, ids) {
-  if (!Array.isArray(list) || !ids.length || new Set(ids).size !== ids.length) return list;
+  if (!Array.isArray(list) || new Set(ids).size !== ids.length) return list;
   const head = ids.map((id) => list.find((row) => row && row.id === id));
   return head.every(Boolean) ? head.concat(list.filter((row) => head.indexOf(row) < 0)) : list;
 }
 
-/** 编辑页从上到下就是答案。存的条目可能是另一种顺序,打开时先照存着的答案排好;没存答案的不猜。 */
+/** 编辑页从上到下就是答案。存的条目可能是另一种顺序,打开时先照存着的答案排好。
+ *  没存答案的(采用公共库模板时服务端剥掉了)不拿默认答案顶上:写出去服务端就当真,不再从源模板补回。 */
 function lineUpAnswers(value, source) {
-  if (source.sort && Array.isArray(source.sort.answerOrder)) value.sort.items = lineUp(value.sort.items, source.sort.answerOrder);
-  if (source.match && Array.isArray(source.match.pairs) && Array.isArray(value.match.left)) {
-    value.match.right = lineUp(value.match.right, value.match.left.map((left) =>
-      (source.match.pairs.find((pair) => Array.isArray(pair) && left && pair[0] === left.id) || [])[1]));
+  if (source.sort && typeof source.sort === 'object') {
+    const order = source.sort.answerOrder;
+    if (!Array.isArray(order)) delete value.sort.answerOrder;
+    else if (Array.isArray(value.sort.items) && order.length === value.sort.items.length) value.sort.items = lineUp(value.sort.items, order);
+  }
+  if (source.match && typeof source.match === 'object') {
+    const pairs = source.match.pairs, left = value.match.left;
+    if (!Array.isArray(pairs)) delete value.match.pairs;
+    else if (Array.isArray(left) && pairs.length === left.length) {
+      value.match.right = lineUp(value.match.right, left.map((row) => (pairs.find((pair) => Array.isArray(pair) && row && pair[0] === row.id) || [])[1]));
+    }
   }
 }
 
@@ -2314,13 +2322,20 @@ function serializeChanges(model, raw, opts) {
   if (JSON.stringify(before) === JSON.stringify(model)) return typeof raw === 'string' ? raw : JSON.stringify(raw);
   const serialized = serialize(model, opts);
   if (!serialized) return '';
-  return withDerivedKeys(require('./preserve-json-edit.js')(raw, before, model, serialized), serialized);
+  return withDerivedKeys(require('./preserve-json-edit.js')(raw, before, model, serialized), serialized, before, model);
 }
 
 /* normalize 从录入顺序重算的派生键(sort.answerOrder / match.pairs)编辑器从不改,
    preserve 看不出变化会留下旧值或干脆缺键,服务端随即拒存(L04-002)。这里一律以 serialize 结果为准。 */
 const DERIVED_KEYS = { sort: ['answerOrder'], match: ['pairs'] };
-function withDerivedKeys(preserved, serialized) {
+/* 条目没动过(同样的几条、同样的先后)就留着原来那份答案,原来没有就还是没有;动过才重算。 */
+const ENTRY_LISTS = { sort: ['items'], match: ['left', 'right'] };
+function entriesKept(section, before, model) {
+  const ids = (value) => JSON.stringify(ENTRY_LISTS[section].map((key) => (Array.isArray(value[key]) ? value[key] : []).map((row) => row && row.id)));
+  const was = before[section], now = model[section];
+  return !!was && !!now && !!was.enabled && !!now.enabled && ids(was) === ids(now);
+}
+function withDerivedKeys(preserved, serialized, before, model) {
   if (!preserved || !serialized) return preserved;
   const out = typeof preserved === 'string' ? JSON.parse(preserved) : preserved;
   const fresh = JSON.parse(serialized);
@@ -2328,7 +2343,7 @@ function withDerivedKeys(preserved, serialized) {
   Object.keys(DERIVED_KEYS).forEach((section) => {
     const src = fresh[section];
     const dst = out[section];
-    if (!src || !src.enabled || !dst || typeof dst !== 'object') return;
+    if (!src || !src.enabled || !dst || typeof dst !== 'object' || entriesKept(section, before, model)) return;
     DERIVED_KEYS[section].forEach((key) => {
       if (JSON.stringify(dst[key]) === JSON.stringify(src[key])) return;
       dst[key] = src[key];
