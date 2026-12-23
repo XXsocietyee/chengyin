@@ -1,0 +1,384 @@
+package com.chengyinhub.business.service.support;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.IntSupplier;
+
+/**
+ * 掷骰一局的规则,contract/dice-run/rules.js 的 Java 版。纯函数:不碰库、不看时间、不产生随机数。
+ *
+ * <p>状态就是 State.diceRun 那个 ObjectNode;没开局时是空的 {},缺的字段一律当「还没有」。
+ * 每一步返回有没有改动:重复的请求返回 false,不叫骰子。先查完、掷完再写,所以抛错时状态一个字都不变。
+ * 这一局是不是他的、是不是还能玩,由调用方先查,这里不知道。
+ */
+public final class DiceRunEngine {
+    private static final int MAX_HP = 5;
+    private static final int MAX_STA = 10;
+    private static final int MAX_LUCK = 5;
+    private static final int MIN_BASE = 6;
+    private static final int DEEDS_COUNTED = 3;
+    private static final String DEFAULT_PET = "peng";
+    private static final List<String> PETS = Arrays.asList(DEFAULT_PET, "douya", "gudu", "mashu", "mian");
+    /** 有对错的题。只有这些答错扣生命、一次答对给幸运。 */
+    private static final List<String> GRADED =
+            Arrays.asList("choice", "image", "spell", "order", "match", "sorting", "estimate");
+    private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
+
+    private DiceRunEngine() { }
+
+    /** 这一步不能做。errorCode 见合同第 5 节,message 是给玩家看的。 */
+    public static final class Refusal extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        private final String errorCode;
+
+        public Refusal(String errorCode, String message) {
+            super(message);
+            this.errorCode = errorCode;
+        }
+
+        public String getErrorCode() { return errorCode; }
+    }
+
+    /** 存着的状态,没有就是空的。空的不会自己写回去。 */
+    public static ObjectNode state(ObjectNode saved) {
+        return saved == null ? NODES.objectNode() : saved;
+    }
+
+    // ---- 每一步 ----
+
+    /** 开局那一掷。宠物从这一刻起定死,没传或传错都是阿蓬。 */
+    public static boolean start(DiceRunRules c, ObjectNode run, String pet, IntSupplier d20) {
+        if (run.hasNonNull("start")) return false;
+        int n = roll(d20);
+        int base = base(n);
+        ObjectNode die = NODES.objectNode().put("kind", "start").put("n", n).put("need", c.startNeed).put("total", n)
+                .put("ok", n == 20 || n >= c.startNeed).put("crit", n == 20).put("lucky", false);
+        die.putArray("bonus");
+        die.put("extra", base - n).put("base", base).put("canReroll", false).put("final", true);
+        run.put("pet", PETS.contains(pet) ? pet : DEFAULT_PET);
+        run.set("start", die);
+        run.putArray("deeds");
+        run.putArray("gifts");
+        run.putArray("done");
+        run.putObject("heals").put("hp", 0).put("sta", 0);
+        return true;
+    }
+
+    public static boolean points(DiceRunRules c, ObjectNode run, int hp, int sta, int luck) {
+        if (!run.hasNonNull("start")) throw order();
+        if (run.hasNonNull("points")) return false;
+        ObjectNode points = NODES.objectNode().put("hp", hp).put("sta", sta).put("luck", luck);
+        if (!pointsOk(run.get("start").get("base").intValue(), points)) {
+            throw new Refusal("DR_POINTS", "点数没分对，再分一次");
+        }
+        run.set("points", points);
+        run.set("stat", points.deepCopy());
+        return true;
+    }
+
+    /** at = mid | end;stops 是这一局一共几站。 */
+    public static boolean roll(DiceRunRules c, ObjectNode run, int stops, String at, IntSupplier d20) {
+        requireAt(at);
+        if (run.hasNonNull(at)) return false;
+        if (!zero(run).isEmpty()) throw new Refusal("DR_ZERO", "归零了，先撞回来再掷");
+        if (!at.equals(canRoll(c, run, stops))) throw order();
+        ObjectNode die = throwDie(c, run, at, stat(run, "luck"), d20);
+        boolean canReroll = !die.get("ok").booleanValue() && stat(run, "luck") > 0;
+        die.put("rerolled", false).put("final", false).put("canReroll", canReroll);
+        run.set(at, die);
+        if (!canReroll) settle(c, run, at);
+        return true;
+    }
+
+    /** 幸运一次烧光,再掷一次就定了。 */
+    public static boolean reroll(DiceRunRules c, ObjectNode run, String at, IntSupplier d20) {
+        requireAt(at);
+        if (!run.hasNonNull(at)) throw order();
+        JsonNode old = run.get(at);
+        if (old.path("rerolled").asBoolean()) return false;
+        if (old.path("final").asBoolean()) {
+            throw old.path("ok").asBoolean() || old.path("luck").asInt() > 0
+                    ? new Refusal("DR_SETTLED", "这一掷已经定了")
+                    : new Refusal("DR_NO_LUCK", "没有幸运可以烧了");
+        }
+        ObjectNode die = throwDie(c, run, at, 0, d20);
+        die.put("rerolled", true);
+        die.putObject("first").put("n", old.get("n").intValue()).put("total", old.get("total").intValue())
+                .put("luck", old.get("luck").intValue());
+        setStat(run, "luck", 0);
+        run.set(at, die);
+        settle(c, run, at);
+        return true;
+    }
+
+    public static boolean accept(DiceRunRules c, ObjectNode run, String at) {
+        requireAt(at);
+        if (!run.hasNonNull(at)) throw order();
+        if (run.get(at).path("final").asBoolean()) return false;
+        settle(c, run, at);
+        return true;
+    }
+
+    /** what = hp | sta | all。seq 是这一样恢复过几次,all 用两样之和。 */
+    public static boolean heal(DiceRunRules c, ObjectNode run, String what, int seq) {
+        boolean all = "all".equals(what);
+        if (!all && !"hp".equals(what) && !"sta".equals(what)) throw badRequest();
+        if (!run.hasNonNull("points")) throw order();
+        ObjectNode heals = (ObjectNode) run.get("heals");
+        int now = all ? heals.get("hp").intValue() + heals.get("sta").intValue() : heals.get(what).intValue();
+        if (seq < now) return false;
+        if (seq > now) throw badRequest();
+        List<String> need = zero(run);
+        if (!all) need.retainAll(Collections.singletonList(what));
+        if (need.isEmpty()) throw order();
+        for (String key : need) {
+            setStat(run, key, Math.max(1, Math.min(5, "hp".equals(key) ? c.healHp : c.healSta)));
+            heals.put(key, heals.get(key).intValue() + 1);
+        }
+        return true;
+    }
+
+    /** 小游戏赢了。hint = 这一站的题还有没看过的提示,由服务器自己查,不能信手机传的。 */
+    public static boolean deed(DiceRunRules c, ObjectNode run, int stops, int stop, boolean hint) {
+        if (!run.hasNonNull("points")) throw order();
+        if (stop < 1 || stop > stops) throw badRequest();
+        if (stop > run.get("done").size() + 1) throw order();
+        if (has(run.get("deeds"), stop)) return false;
+        ((ArrayNode) run.get("deeds")).add(stop);
+        ObjectNode gift = ((ArrayNode) run.get("gifts")).addObject().put("stop", stop);
+        if (hint && !has(run.get("done"), stop)) gift.put("k", "hint").put("n", 1);
+        else gift.put("k", "luck").put("n", addLuck(run));
+        return true;
+    }
+
+    /** 交支线那道题。right 是服务器判的对错。 */
+    public static boolean side(DiceRunRules c, ObjectNode run, int seq, boolean right, String kind) {
+        if (!run.hasNonNull("side")) throw order();
+        ObjectNode side = (ObjectNode) run.get("side");
+        int tries = side.get("tries").intValue();
+        if (side.get("done").booleanValue() || seq < tries) return false;
+        if (seq > tries) throw badRequest();
+        side.put("tries", tries + 1);
+        if (right) {
+            side.put("done", true);
+            if (tries == 0 && GRADED.contains(kind)) addLuck(run);
+        } else if (GRADED.contains(kind)) {
+            lose(run, "hp");
+        }
+        return true;
+    }
+
+    /** 主线答错一次。没有重复保护:同一次提交只能调一次。 */
+    public static boolean wrong(DiceRunRules c, ObjectNode run, int stop, String kind) {
+        if (!run.hasNonNull("points")) throw order();
+        return GRADED.contains(kind) && !c.safeStops.contains(stop) && lose(run, "hp");
+    }
+
+    /** 走完一站。clean = 有对错的题一次答对;skip = 用「跳过」离开的。 */
+    public static boolean stop(DiceRunRules c, ObjectNode run, int stop, String kind, boolean clean, boolean skip) {
+        if (!run.hasNonNull("points")) throw order();
+        if (has(run.get("done"), stop)) return false;
+        ((ArrayNode) run.get("done")).add(stop);
+        if (skip) return true;
+        if (c.staStops == null || c.staStops.contains(stop)) lose(run, "sta");
+        if (clean && GRADED.contains(kind) && (c.luckStops == null || c.luckStops.contains(stop))) addLuck(run);
+        return true;
+    }
+
+    // ---- 对外的样子 ----
+
+    /** 合同第 2 节里纯数字的部分,是一份拷贝。文字、局号、版本号由调用方补。 */
+    public static ObjectNode view(DiceRunRules c, ObjectNode run, int stops) {
+        String phase = phase(run);
+        ObjectNode out = NODES.objectNode();
+        out.set("pet", copy(run, "pet"));
+        out.put("phase", phase).put("canRoll", canRoll(c, run, stops));
+        out.set("stat", copy(run, "stat"));
+        out.putObject("caps").put("hp", MAX_HP).put("sta", MAX_STA).put("luck", MAX_LUCK);
+        ArrayNode zero = out.putArray("zero");
+        for (String key : zero(run)) zero.add(key);
+        out.putObject("heals").put("hp", run.path("heals").path("hp").asInt()).put("sta", run.path("heals").path("sta").asInt());
+        out.putObject("healTo").put("hp", c.healHp).put("sta", c.healSta).put("hits", c.healHits);
+        out.putObject("need").put("start", c.startNeed).put("mid", c.midNeed).put("end", c.endNeed);
+        ObjectNode place = out.putObject("place").put("afterStop", c.afterStop).put("afterLine", c.afterLine);
+        place.set("quiet", array(c.quietStops));
+        place.set("noBall", array(c.noBallStops));
+        out.set("start", copy(run, "start"));
+        out.set("suggest", "POINTS".equals(phase) ? suggest(run.get("start").get("base").intValue()) : NODES.nullNode());
+        out.set("mid", copy(run, "mid"));
+        out.set("end", copy(run, "end"));
+        out.set("deeds", array(sorted(run.path("deeds"))));
+        out.set("gifts", run.path("gifts").isArray() ? run.get("gifts").deepCopy() : NODES.arrayNode());
+        out.set("side", copy(run, "side"));
+        return out;
+    }
+
+    /** 结尾定了没有、是不是圆满;没定是 null。 */
+    public static Boolean good(ObjectNode run) {
+        JsonNode end = run.path("end");
+        return end.path("final").asBoolean() ? Boolean.valueOf(end.path("ok").asBoolean()) : null;
+    }
+
+    // ---- 公式(包内可见,给考题逐条核对) ----
+
+    /** 可以分的点数:不到 6 的补到 6。 */
+    static int base(int n) { return Math.max(MIN_BASE, n); }
+
+    static ObjectNode suggest(int total) {
+        int hp = (total + 2) / 4; // ⌊total×0.25+0.5⌋
+        int luck = hp;
+        int sta = total - hp - luck;
+        while (sta > MAX_STA) {
+            sta--;
+            if (hp < MAX_HP) hp++; else luck++;
+        }
+        return NODES.objectNode().put("hp", hp).put("sta", sta).put("luck", luck);
+    }
+
+    static boolean pointsOk(int total, JsonNode v) {
+        return within(v.path("hp"), 1, MAX_HP) && within(v.path("sta"), 1, MAX_STA) && within(v.path("luck"), 0, MAX_LUCK)
+                && v.get("hp").intValue() + v.get("sta").intValue() + v.get("luck").intValue() == total;
+    }
+
+    static ArrayNode bonus(String at, int hp, JsonNode deeds, boolean startOk, boolean sideDone) {
+        ArrayNode out = NODES.arrayNode();
+        for (int i = 0; i < hp; i++) out.addObject().put("k", "hp").put("n", 1);
+        List<Integer> all = sorted(deeds);
+        for (int stop : all.subList(Math.max(0, all.size() - DEEDS_COUNTED), all.size())) {
+            out.addObject().put("k", "deed").put("n", 1).put("stop", stop);
+        }
+        if ("mid".equals(at) && startOk) out.addObject().put("k", "clue").put("n", 2);
+        if ("end".equals(at) && sideDone) out.addObject().put("k", "side").put("n", 2);
+        return out;
+    }
+
+    /** 先看 20,再看幸运面,再看加起来够不够。 */
+    static ObjectNode judge(int n, int need, int plus, int luck) {
+        boolean crit = n == 20;
+        boolean lucky = !crit && n <= luck;
+        int total = crit || lucky ? n : n + plus;
+        return NODES.objectNode().put("total", total).put("ok", crit || lucky || total >= need)
+                .put("crit", crit).put("lucky", lucky);
+    }
+
+    // ---- 里面用的 ----
+
+    private static String phase(ObjectNode run) {
+        if (!run.hasNonNull("start")) return "START";
+        if (!run.hasNonNull("points")) return "POINTS";
+        if (unsettled(run, "mid") || unsettled(run, "end")) return "ASK";
+        return run.hasNonNull("end") ? "DONE" : "PLAY";
+    }
+
+    private static boolean unsettled(ObjectNode run, String at) {
+        return run.hasNonNull(at) && !run.get(at).path("final").asBoolean();
+    }
+
+    /** 现在能掷哪一颗,没有就是空。 */
+    private static String canRoll(DiceRunRules c, ObjectNode run, int stops) {
+        if (!"PLAY".equals(phase(run)) || !zero(run).isEmpty()) return "";
+        boolean midOpen = !run.hasNonNull("mid") && hasMid(c, run);
+        if (midOpen && has(run.get("done"), c.afterStop)) return "mid";
+        return !midOpen && run.get("done").size() == stops ? "end" : "";
+    }
+
+    /** 路上那一掷有没有:有支线就有;只有线索、开局又没赢到,也有。 */
+    private static boolean hasMid(DiceRunRules c, ObjectNode run) {
+        return c.hasSide || c.hasClue && !run.path("start").path("ok").asBoolean();
+    }
+
+    private static ObjectNode throwDie(DiceRunRules c, ObjectNode run, String at, int luck, IntSupplier d20) {
+        int n = roll(d20);
+        int need = "mid".equals(at) ? c.midNeed : c.endNeed;
+        ArrayNode bonus = bonus(at, stat(run, "hp"), run.get("deeds"), run.get("start").path("ok").asBoolean(),
+                run.path("side").path("done").asBoolean());
+        int plus = 0;
+        for (JsonNode one : bonus) plus += one.get("n").intValue();
+        ObjectNode die = NODES.objectNode().put("kind", at).put("n", n).put("need", need).put("luck", luck);
+        die.set("bonus", bonus);
+        die.setAll(judge(n, need, plus, luck));
+        return die;
+    }
+
+    private static void settle(DiceRunRules c, ObjectNode run, String at) {
+        ObjectNode die = (ObjectNode) run.get(at);
+        die.put("final", true).put("canReroll", false);
+        if ("mid".equals(at) && die.get("ok").booleanValue() && c.hasSide) {
+            run.putObject("side").put("tries", 0).put("done", !c.hasSideQuestion);
+        }
+    }
+
+    private static int roll(IntSupplier d20) {
+        int n = d20.getAsInt();
+        if (n < 1 || n > 20) throw new IllegalStateException("骰子只能是 1 到 20，得到 " + n);
+        return n;
+    }
+
+    private static List<String> zero(ObjectNode run) {
+        List<String> out = new ArrayList<String>();
+        if (!run.hasNonNull("stat")) return out;
+        if (stat(run, "hp") == 0) out.add("hp");
+        if (stat(run, "sta") == 0) out.add("sta");
+        return out;
+    }
+
+    private static int stat(ObjectNode run, String key) { return run.get("stat").get(key).intValue(); }
+
+    private static void setStat(ObjectNode run, String key, int value) { ((ObjectNode) run.get("stat")).put(key, value); }
+
+    private static boolean lose(ObjectNode run, String key) {
+        int now = stat(run, key);
+        if (now == 0) return false;
+        setStat(run, key, now - 1);
+        return true;
+    }
+
+    /** 幸运 +1,返回真的加了几颗。 */
+    private static int addLuck(ObjectNode run) {
+        int now = stat(run, "luck");
+        if (now >= MAX_LUCK) return 0;
+        setStat(run, "luck", now + 1);
+        return 1;
+    }
+
+    private static boolean within(JsonNode v, int min, int max) {
+        return v.isInt() && v.intValue() >= min && v.intValue() <= max;
+    }
+
+    private static boolean has(JsonNode list, int value) {
+        for (JsonNode one : list) if (one.intValue() == value) return true;
+        return false;
+    }
+
+    private static List<Integer> sorted(JsonNode list) {
+        List<Integer> out = new ArrayList<Integer>();
+        for (JsonNode one : list) out.add(one.intValue());
+        Collections.sort(out);
+        return out;
+    }
+
+    private static ArrayNode array(List<Integer> list) {
+        ArrayNode out = NODES.arrayNode();
+        for (int one : list) out.add(one);
+        return out;
+    }
+
+    private static JsonNode copy(ObjectNode run, String key) {
+        return run.hasNonNull(key) ? run.get(key).deepCopy() : NODES.nullNode();
+    }
+
+    private static void requireAt(String at) {
+        if (!"mid".equals(at) && !"end".equals(at)) throw badRequest();
+    }
+
+    private static Refusal badRequest() { return new Refusal("DR_BAD_REQUEST", "这一步没认出来，再试一次"); }
+
+    private static Refusal order() { return new Refusal("DR_ORDER", "还没轮到这一步"); }
+}
