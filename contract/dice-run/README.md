@@ -21,7 +21,7 @@
 | POST | `heal` | `what=hp\|sta\|all` `seq` | 球撞满以后。`seq` 传 `heals[what]`；`all` 是一颗球补齐所有归零的，`seq` 传 `heals.hp+heals.sta` |
 | POST | `deed` | `stop`（第几站，从 1 数） | 宠物模式里这一段路的小游戏赢了。算做成一件事，同时发奖励，都在这一次里。每站一次，再玩再赢也不再给 |
 | POST | `side` | `seq` `payload`（JSON 字符串） | 交支线那道题。`seq` 传 `side.tries` |
-| POST | `check` | `stop` `seq` `payload`（JSON 字符串） | 逐项判题：连线、分类、排序、选字。见第 9 节。`seq` 传 `judge.seq`，换了站就从 0 数；支线的题 `stop=0` |
+| POST | `check` | `stop` `seq` `payload`（JSON 字符串） | 逐项判题：连线、分类、排序、选字。见第 9 节。`seq` 传 `judges[站号].seq`，没有就是 0；支线的题 `stop=0` |
 | POST | `hint` | `stop` `seq` | 用 1 点幸运换这一站下一条提示。`seq` 传 `swaps`。成功以后照现有接口去看那条提示，不再扣东西 |
 | POST | `item` | `do=use\|drop\|take` `stop`（哪一站送的） | 用掉、丢掉、把放不下的装进背包 |
 
@@ -91,18 +91,19 @@
 支线：
 ```jsonc
 {"title":"…","lines":["…","…"],"tries":0,"done":false,
- "question":{"kind":"story","kit":"branch","config":{}},   // 已去掉答案。没有题就是 null，读到就算做完
+ "question":{"kind":"story","kit":"branch","config":{"enabled":true,"steps":[…]}},   // 已去掉答案。没有题就是 null，读到就算做完
  "reply":null,                  // 最近一次交题的回话
  "gift":null}                   // 做完才下发
 ```
 `kind`：`choice image spell order match sorting story`。`kit` 和 `config` 与现有玩法的下发格式一字不差，`payload` 也和现有玩法提交的一样。
+剧情选择一次只下发现在这一步：`{"enabled":true,"steps":[{"id","title","body","terminal":false,"options":[{"id","label"}]}]}`，交 `{"optionId":"…"}`。服务器换到下一步，下一次的 `seq` 还是 `side.tries`；走到 `terminal` 的那一步才 `done`。选了会去哪不下发。
 
 结局：
 ```jsonc
 {"version":"whole","endingId":"…","replace":false,"lines":["…"]}
 ```
 `version`：`whole` 圆满；`regret` 遗憾；`plain` 没掷过，但作者没写遗憾版，原结局照给，什么都不接。
-`endingId` 是现有的结局代码，没有结局章的主题是 null，照样有 `lines`。
+`endingId` 是现有的结局代码（`PlayJourneyStoryServiceImpl.endingCode`，从 `ending.endings` 里挑），有没有结局章都给；一个结局代码都没有的主题才是 null，照样有 `lines`。`replace` 换掉的是掷完以后结局页的正文，最后一站里已经读过的不收回。
 `replace=false`：原来的结局照讲，后面接 `lines`。`replace=true`：结局里的图留着，字换成 `lines`。没选中的那一版不下发，也不提它存在。
 
 ## 3. 规则（公式）
@@ -171,7 +172,7 @@
   "afterStop": 3, "afterLine": 1, "afterChapter": "", "afterKey": "",   // 第几站之后（不能是终点站）、第几段；章和段落 key 一起写
   "lead": "", "sayStart": "", "sayMid": "", "sayEnd": "",   // 空着用默认
   "clue": "", "miss": "",
-  "side": {"title":"","lines":["…"],"gift":"","question":{"kind":"story","kit":"branch","config":{}}},  // 可以整个没有
+  "side": {"title":"","lines":["…"],"gift":"","question":{"kind":"story","kit":"branch","config":{},"q":"","ok":"","no":""}},  // 可以整个没有
   "win": ["…"], "lose": ["…"],                        // 圆满、遗憾各接哪几段
   "bad": [{"endingId":"…","lines":["…"]}],            // 某个结局的遗憾版，整段换掉
   "heal": {"hp":2,"sta":3,"hits":3},                  // 1～5 / 1～5 / 1～6
@@ -180,10 +181,12 @@
 }
 ```
 - 支线、线索、`win`、`lose`、`bad` 都可以不写。`lose` 和这个结局的 `bad` 都没写，没掷过就是 `plain`。`bad` 只按结局代码对，对不上任何结局的，发布时拦下，不能悄悄不生效。
+- 支线的题：`config` 就是那个玩法现有的配置段。选择 `qa`（`mode=PICK`），选图 `qa`（每个选项都带 `img` 和 `alt`），选字 `hangman`，排序 `sort`，连线 `match`，分类 `classify`，剧情选择 `branch`。`q` 是题目，最多 60 字，只有选字用（`hangman` 自己没有题目栏），下发时在 `question.q`。`ok` 答对以后说的，最多 300 字；`no` 答错以后说的，最多 60 字；都可以不写，七种题都有；选择和选图的选项自己写了 `fb` 就先用 `fb`。交完题从 `side.reply` 回，不进 `question`。支线名字最多 40 字。支线没有提示。
+- 连线可以多填 `extra`：`[{"id","label"}]`，右边多出来的几条，`right` 加 `extra` 最多 7 条。下发时混进 `right` 一起打乱，不说哪条是多的。没填就和今天一样，左右条数必须相同。
 - 台词和故事里写 `{pet}`，服务器换成这一局那只宠物的名字（peng 阿蓬、douya 豆芽、gudu 咕嘟、mashu 麻薯、mian 绵绵）再下发，手机不用管。
 - 站号按作者排的站序从 1 数（第 3 节）；超出站数的站号，发布时拦下。
 - 没有 `diceRun` 或 `enabled=false`：保存、发布、下发的内容和今天**逐字节一样**，字段都不出现。
-- 主题详情里只下发 `{"enabled":true,"v":1}`，其余全部拿掉。支线答案、线索、两版结局只出现在编辑器和审核后台。
+- 主题详情和 `GET /api/play/nodes` 的 `data.diceRun`（故事页一进来读的就是它，活动局也一样）只下发 `{"enabled":true,"v":1}`，没开就没有这个字段；其余全部拿掉。支线答案、线索、两版结局只出现在编辑器和审核后台。
 - 所有文字进现有的内容审核。
 - 排序题可以多填一个 `word`（拼出来的大词，1～6 个字），放在那道题自己的配置里。不进下发的题面，答对以后从 `words` 拿。没填就没有，手机别自己编。
 - 选字题的候选字用现有的 `hangman.pool`，不新增字段；编辑器补一栏就行。
@@ -197,7 +200,7 @@
 `payload`：
 | 题 | 交什么 | 错了回什么 |
 |---|---|---|
-| 连线 match | `{"pair":["左id","右id"]}` 一次一对 | `bad=[左id,右id]` |
+| 连线 match | `{"pair":["左id","右id"]}` 一次一对，左边全对上就算完，多出来的不用管 | `bad=[左id,右id]` |
 | 分类 sorting | `{"cat":"这一轮的类","rows":["画面从上到下剩下的每一条"],"in":["划到这一类的"]}`，按类的顺序一轮一轮来 | `bad=[第一条分错的]`，它上面的都对 |
 | 排序 order | `{"order":[…整份]}` | `bad=[每条缝下面那一项]` |
 | 选字 spell | `{"text":"等她来"}` | `bad=[错在第几个字，从 0 数]` |
