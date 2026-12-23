@@ -1,7 +1,7 @@
 @import "./more.wxss";
 .card { position: absolute; left: 30rpx; right: 30rpx; padding: 30rpx; border-radius: 24rpx; background: rgba(120, 120, 120, .2); }
 .title { font-size: 36rpx; font-weight: 700; }
-view.state { margin-top: 10rpx; }
+.state { margin-top: 10rpx; }
 .grid, .chips, .art { display: flex; margin-top: 16rpx; }
 .gi { padding: 0 8rpx; }
 .dot { width: 20rpx; height: 20rpx; margin: 10rpx; border-radius: 50%; background: #fc0; }

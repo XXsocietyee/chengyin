@@ -40,6 +40,8 @@ function checkDecl(prop, value) {
 function checkSelector(sel) {
   const out = [];
   if (/(^|[\s>+~,])\*/.test(sel)) out.push(['error', `${sel}：Skyline 不认通配选择器 *`]);
+  if (sel.split(/[\s>+~,(]+/).some((x) => /^[a-z]/.test(x))) out.push(['error', `${sel}：组件的样式只能用类选择器，不能用标签`]);
+  if (/#[\w-]/.test(sel)) out.push(['warn', `${sel}：组件的样式不该用 id 选择器`]);
   if (/\[/.test(sel)) out.push(['error', `${sel}：Skyline 不认属性选择器`]);
   (sel.match(/::?[a-z-]+/g) || []).forEach((p) => {
     if (/^::?(before|after)$/.test(p) || /^:(first-child|last-child|host|root)$/.test(p)) return;

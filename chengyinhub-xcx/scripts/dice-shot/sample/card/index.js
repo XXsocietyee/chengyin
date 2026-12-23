@@ -2,7 +2,7 @@
 const base = require('../../../../pages/playrun/core/base-behavior.js');
 const { pickCanvas, sizeCanvas } = require('../../../../pages/playrun/core/canvas.js');
 
-const extra = Behavior({ data: { fromBehavior: 1 }, lifetimes: { attached() { this.order.push('behavior'); } }, methods: { hi() { return 'hi'; } } });
+const extra = require('./extra.js');
 Component({
   behaviors: [base, extra],
   properties: { title: { type: String, value: '' } },

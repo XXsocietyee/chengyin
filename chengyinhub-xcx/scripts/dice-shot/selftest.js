@@ -183,7 +183,8 @@ test('Skyline 不认的样式逐条查', async () => {
   bad.forEach(([p, v]) => assert.ok(checkDecl(p, v).some((x) => x[0] === 'error'), `${p}:${v} 该报错`));
   const good = [['display', 'flex'], ['overflow', 'hidden'], ['background', 'linear-gradient(rgba(0,0,0,.1), red)'], ['mask-image', 'linear-gradient(red, blue)'], ['backdrop-filter', 'blur(2px)'], ['width', 'calc(100% - 20rpx)'], ['transform', 'perspective(100px) rotateX(2deg)'], ['--x', '2em'], ['font-family', '"Gemini"']];
   good.forEach(([p, v]) => assert.deepEqual(checkDecl(p, v), [], `${p}:${v} 不该报`));
-  assert.ok(compileWxss('* { color: red }', 'x').issues.length && compileWxss('.a[b] { color: red }', 'x').issues.length && compileWxss('.a:hover { color: red }', 'x').issues.length);
+  assert.ok(compileWxss('* { color: red }', 'x').issues.length && compileWxss('.a[b] { color: red }', 'x').issues.length && compileWxss('.a:hover { color: red }', 'x').issues.length && compileWxss('view.a { color: red }', 'x').issues.length);
+  assert.deepEqual(compileWxss('.a:first-child > .b::after, :host { color: red }', 'x').issues, []);
 });
 
 test('表达式', async () => {
