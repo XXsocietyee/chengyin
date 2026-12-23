@@ -14,4 +14,6 @@ function skin(look, pal) {
   const p = INK[L][pal] || INK[L].default
   return { look: L, ink: p[0], bg: p[1], col: COL, tube: TUBE, core: CORE, edge: EDGE }
 }
-module.exports = { skin, INK, COL }
+// 宠物替身的色块和气泡（原型气泡：白底、近黑字、16px）
+const PET = { pet: 'background:#8a8f9c;color:#ffffff;font-size:14px', bub: 'background:#ffffff;color:#111111;font-size:16px' }
+module.exports = { skin, INK, COL, PET }

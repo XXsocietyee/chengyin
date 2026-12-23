@@ -1,19 +1,19 @@
 'use strict'
 // 把 index.js 放进假的 wx 里跑：监听、定时器、画面帧一个都不能剩
-const test = require('node:test'), assert = require('node:assert'), path = require('node:path')
+const test = require('node:test'), assert = require('node:assert'), path = require('node:path'), fs = require('node:fs'), vm = require('node:vm')
 const { RUN, reply } = require('../demo.js')
 
 function world(opt = {}) {
   const w = { acc: new Set(), mot: new Set(), accOn: 0, motOn: 0, raf: new Map(), timers: new Set(), t: 0, id: 0, order: [], sizes: [] }
   const ctx = () => new Proxy({ canvas: {} }, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true } })
   w.cv = { getContext: () => (opt.noCanvas ? null : ctx()), requestAnimationFrame(f) { const i = ++w.id; w.raf.set(i, f); return i }, cancelAnimationFrame(i) { w.raf.delete(i) } }
-  global.wx = {
+  const wx = w.wx = {
     getWindowInfo: () => ({ pixelRatio: 3 }), createOffscreenCanvas: () => ({ getContext: ctx }),
     startAccelerometer() { w.accOn++; w.order.push('acc.start') }, stopAccelerometer() { w.accOn = 0 }, onAccelerometerChange(f) { w.acc.add(f); w.order.push('acc.on') }, offAccelerometerChange(f) { w.acc.delete(f) },
   }
-  if (!opt.noMotion) Object.assign(global.wx, { startDeviceMotionListening() { w.motOn++; w.order.push('mot.start') }, stopDeviceMotionListening() { w.motOn = 0 }, onDeviceMotionChange(f) { w.mot.add(f); w.order.push('mot.on') }, offDeviceMotionChange(f) { w.mot.delete(f) } })
-  let def = null; global.Component = (d) => { def = d }
-  const f = path.join(__dirname, '../index.js'); delete require.cache[require.resolve(f)]; require(f); delete global.Component
+  if (!opt.noMotion) Object.assign(wx, { startDeviceMotionListening() { w.motOn++; w.order.push('mot.start') }, stopDeviceMotionListening() { w.motOn = 0 }, onDeviceMotionChange(f) { w.mot.add(f); w.order.push('mot.on') }, offDeviceMotionChange(f) { w.mot.delete(f) } })
+  let def = null; const f = path.join(__dirname, '../index.js')
+  vm.runInThisContext('(function (require, wx, Component) {' + fs.readFileSync(f, 'utf8') + '\n})', { filename: f })((n) => require(path.join(__dirname, '..', n)), wx, (d) => { def = d })
   const c = { ...def.methods, data: { ...JSON.parse(JSON.stringify(def.data)) }, ev: [] }
   Object.keys(def.properties).forEach((k) => { c.data[k] = def.properties[k].value })
   c.setData = function (o, cb) { Object.keys(o).forEach((k) => { const p = k.split('.'); if (p[1]) this.data[p[0]][p[1]] = o[k]; else this.data[k] = o[k] }); if (cb) cb() }
@@ -47,7 +47,7 @@ test('切后台停掉感应和画面，回来接着撞，进度还在', () => {
   w.page('hide'); w.clean('后台'); w.run(60000); w.page('show'); assert.equal(w.accOn, 1); assert.equal(w.motOn, 1); assert.equal(w.c._game.left, n); w.run(60000); assert.equal(w.of('act')[0].payload.what, 'sta')
 })
 test('没有任何感应：按住来回晃也能撞满', () => {
-  const w = world({ noMotion: true }); delete wx.startAccelerometer; w.set({ run: RUN.hp }); w.set({ show: true })
+  const w = world({ noMotion: true }); delete w.wx.startAccelerometer; w.set({ run: RUN.hp }); w.set({ show: true })
   const now = Date.now; let t = 1e6; Date.now = () => t
   try { w.c.onDown(touch(195, 400)); for (let i = 0; i < 4000 && !w.of('act').length; i++) { t += 16; w.c.onMove(touch(195 + Math.sin(i / 5) * 90, 400 + Math.cos(i / 7) * 60)); w.run(16) } w.c.onUp({ touches: [] }) } finally { Date.now = now }
   assert.equal(w.of('act').length, 1); assert.ok(w.of('feel').some((e) => e.name === 'drag'))
@@ -61,7 +61,7 @@ test('画布拿不到：直接去恢复，不把人卡住', (c, done) => {
   w.set({ run: reply(RUN.hp, w.of('act')[0].payload) }); setTimeout(() => { assert.equal(w.of('done').length, 1); w.clean('没画布'); done() }, 2600)
 })
 test('宠物不写死：代码和句子里没有阿蓬；替身用传进来的名字', () => {
-  const fs = require('node:fs'), d = path.join(__dirname, '..')
+  const d = path.join(__dirname, '..')
   ;['index.js', 'index.wxml', 'engine/game.js', 'engine/sim.js', 'engine/draw.js', 'engine/layout.js'].forEach((f) => assert.ok(!fs.readFileSync(path.join(d, f), 'utf8').includes('阿蓬'), f))
   const w = world(); w.set({ run: RUN.hp, pet: 'mian', petName: '绵绵', stub: true }); w.set({ show: true }); assert.equal(w.c.data.pose.pet, '绵绵'); w.set({ show: false })
 })

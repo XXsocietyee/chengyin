@@ -8,7 +8,7 @@ const { layout } = require('./engine/layout.js')
 const { createGame } = require('./engine/game.js')
 const { createPainter } = require('./engine/draw.js')
 const { tiltOf, createShake } = require('./engine/sense.js')
-const { skin } = require('./stub/skin.js')   // TODO 合并时换成 playrun/skins/
+const { skin, PET } = require('./stub/skin.js')   // TODO 合并时换成 playrun/skins/
 // 加速度计全小程序共用一份计数，放手才不会把故事里的硬币、骰子一起关掉
 const { holdAccelerometer } = require('../../../../utils/play-shake.js')
 
@@ -27,7 +27,7 @@ Component({
     geo: { type: Object, value: null },        // {pet:{x,t,b,w,h}}，宠物真正站在哪（组件里的 css 像素）；不给就按原型的位置
     stub: { type: Boolean, value: false },
   },
-  data: { on: false, vis: false, shake: '', aria: '', box: { top: 0, height: 0, k: 1 }, pose: { pet: '', act: '', say: false, text: '' } },
+  data: { on: false, vis: false, shake: '', aria: '', box: { top: 0, height: 0, k: 1 }, pose: { pet: '', act: '', say: false, text: '' }, css: PET },
   observers: {
     show(v) { if (v) this._open(); else this._close() },
     run(r) {
@@ -52,7 +52,7 @@ Component({
       const my = (this._job = { job })
       this.setData({ on: true, vis: false, shake: '', aria: this._label(job, job.parts.reduce((a, p) => a + p.n * job.hits, 0)) }, () => { if (this._job === my) this._mount(my, 0) })
     },
-    _label(job, left) { return LABEL[job.what] + '。还差' + left + '下。' + (this.data.reduced ? '点一下撞一下' : '摇手机，或者按住屏幕来回晃') },
+    _label(job, left) { return LABEL[job.what] + '，还差' + left + '下' },
 
     /** 先量场地，定好画布多高，再拿画布 */
     _mount(my, n) {

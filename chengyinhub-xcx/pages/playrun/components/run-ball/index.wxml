@@ -2,10 +2,11 @@
      宠物归 pet 组：这里只发 cue；stub 为真时用一块同样大小的色块代替。 -->
 <view wx:if="{{on}}" id="field" class="rb {{vis ? 'rb--on' : ''}} {{shake ? 'rb--s' + shake : ''}}"
       catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onCancel"
-      aria-role="button" aria-label="{{aria}}">
+      aria-role="button" aria-label="{{reduced ? '点一下，撞一下' : '摇手机，或者按住屏幕来回晃'}}">
+  <text class="rb__sr" aria-role="status" aria-live="polite">{{aria}}</text>
   <canvas type="2d" id="ball" class="rb__c" style="top:{{box.top}}px;height:{{box.height}}px" aria-hidden="true" />
   <view wx:if="{{stub}}" class="rb__p" style="transform:scale({{box.k}})">
-    <view class="rb__pet">{{pose.pet}} {{pose.act}}</view>
-    <view class="rb__bub {{pose.say ? '' : 'rb__bub--off'}}">{{pose.text}}</view>
+    <view class="rb__pet" style="{{css.pet}}">{{pose.pet}} {{pose.act}}</view>
+    <view class="rb__bub {{pose.say ? '' : 'rb__bub--off'}}" style="{{css.bub}}">{{pose.text}}</view>
   </view>
 </view>
