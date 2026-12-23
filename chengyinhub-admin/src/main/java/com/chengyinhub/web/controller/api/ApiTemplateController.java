@@ -54,6 +54,10 @@ import com.chengyinhub.common.enums.LimitType;
 @Tag(name = "模版")
 @RequestMapping("/api/template")
 public class ApiTemplateController extends BaseController {
+    /** 已注销作者的公开作品:作者在读取时换成中性显示(开关 chengyin.deregistration.erase-public-content.enabled)。 */
+    @Autowired
+    private com.chengyinhub.business.service.support.DeletedAuthors deletedAuthors = new com.chengyinhub.business.service.support.DeletedAuthors(); // 未注入时 = 开关关
+
     @Autowired private com.chengyinhub.framework.aspectj.AgeGateAspect ageGate;
     @Autowired
     private com.chengyinhub.business.service.support.AuthorWriteReceiptService authorWriteReceipts;
@@ -729,6 +733,7 @@ public class ApiTemplateController extends BaseController {
                 if (!viewerId.equals(cmsTemplateLibrary.getMemberId())) {
                     com.chengyinhub.business.util.TemplateSecrets.strip(cmsTemplateLibrary);
                 }
+                deletedAuthors.maskLibraryTemplates(java.util.List.of(cmsTemplateLibrary));
 
                 return success(cmsTemplateLibrary);
             }
@@ -876,6 +881,7 @@ public class ApiTemplateController extends BaseController {
                 if (!isOwner) {
                     com.chengyinhub.business.util.TemplateSecrets.strip(cmsMemberTemplate);
                 }
+                deletedAuthors.maskMemberTemplates(java.util.List.of(cmsMemberTemplate));
 
                 return success(cmsMemberTemplate);
             }

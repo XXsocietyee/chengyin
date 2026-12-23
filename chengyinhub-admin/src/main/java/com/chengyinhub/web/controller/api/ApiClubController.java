@@ -108,7 +108,11 @@ import com.chengyinhub.business.service.ICapabilityGuard;
 @RestController
 @Tag(name = "俱乐部")
 @RequestMapping("/api/club")
-public class ApiClubController extends BaseController {
+public class ApiClubController extends BaseController
+{
+    /** 已注销作者的公开作品:作者在读取时换成中性显示(开关 chengyin.deregistration.erase-public-content.enabled)。 */
+    @Autowired
+    private com.chengyinhub.business.service.support.DeletedAuthors deletedAuthors = new com.chengyinhub.business.service.support.DeletedAuthors(); // 未注入时 = 开关关
 
     private static final Logger log = LoggerFactory.getLogger(ApiClubController.class);
 
@@ -1874,6 +1878,7 @@ public class ApiClubController extends BaseController {
             }
         }
         publicTopicAudit(topics);
+        deletedAuthors.maskTopics(topics);
         if (viewerId == null || viewerId <= 0L) guestTopicProjection(topics);
         return AjaxResult.success(topics);
     }

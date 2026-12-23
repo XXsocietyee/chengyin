@@ -62,7 +62,7 @@ class AccountPublicContentErasureMySqlIT {
         DriverManagerDataSource mysql = AccountFootprintErasureMySqlIT.schema(SUITE);
         JdbcTemplate ddl = new JdbcTemplate(mysql);
         P0AcceptanceSchema.baseTables(ddl, "ums_comment", "ums_comment_like", "coop_review", "club_post", "club_post_comment",
-                "audit_task", "cms_activity");
+                "audit_task", "cms_activity", "cms_topic", "cms_member_template", "cms_template_library", "creator_profile");
         ddl.execute(AccountFootprintErasureMySqlIT.createTable("club_post_revision", "migration_club_post_announcement_20260823.sql"));
         ddl.execute(AccountFootprintErasureMySqlIT.createTable("club_post_repost", "migration_20261029_club_post_repost.sql"));
         ddl.execute(AccountFootprintErasureMySqlIT.createTable("account_link_audit", "migration_20261222_account_link.sql"));
@@ -344,6 +344,73 @@ class AccountPublicContentErasureMySqlIT {
         assertEquals(0, mentions(A));
         assertEquals(0, mentions(JOINED), "并入的账号的内容同样清除");
         assertEquals(0, textCount("of " + JOINED));
+    }
+
+    /** 买过的主题与别人在用的模板留着;作者的登录名副本清掉,读出时没有作者的会员号、昵称、头像或登录名。 */
+    @Test
+    void aBoughtThemeStaysForTheBuyerAndNoAnswerNamesItsDeletedAuthor() throws Exception {
+        switchOn();
+        String phone = "phone-" + A;
+        db.update("update ums_member set avatar='avatar-of-A' where id=?", A);
+        long topic = f.insert("cms_topic", values("member_id", A, "name", "theme of A", "create_by", phone, "update_by", phone,
+                "del_flag", 0, "create_time", new Date()));
+        long registration = f.insert("cms_registration", values("member_id", B, "owner_type", 1, "owner_id", topic,
+                "topic_id", topic, "payment_status", 2));
+        long template = f.insert("cms_member_template", values("member_id", A, "title", "template of A", "create_by", phone,
+                "update_by", "staff-login", "del_flag", 0));
+        long library = f.insert("cms_template_library", values("member_id", A, "title", "library of A", "create_by", phone,
+                "update_by", phone, "del_flag", 0));
+        f.insert("creator_profile", values("member_id", A, "creator_name", "creator A", "bio", "bio of A", "avatar_url", "avatar-of-A",
+                "apply_status", 1));
+        String topicBefore = db.queryForMap("select * from cms_topic where id=?", topic).toString();
+        String registrationBefore = db.queryForMap("select * from cms_registration where id=?", registration).toString();
+
+        f.deregister(A);
+
+        assertEquals(topicBefore.replace("create_by=" + phone, "create_by=").replace("update_by=" + phone, "update_by="),
+                db.queryForMap("select * from cms_topic where id=?", topic).toString(),
+                "主题整行保留,只清作者登录名");
+        assertEquals(registrationBefore, db.queryForMap("select * from cms_registration where id=?", registration).toString(),
+                "买家的报名原样,照常可玩");
+        assertEquals("staff-login", db.queryForObject("select update_by from cms_member_template where id=?", String.class, template),
+                "后台人员改过的记录不动");
+        assertEquals("", db.queryForObject("select create_by from cms_template_library where id=?", String.class, library));
+        assertEquals("", db.queryForObject("select creator_name from creator_profile where member_id=?", String.class, A));
+
+        com.chengyinhub.business.service.support.DeletedAuthors authors = new com.chengyinhub.business.service.support.DeletedAuthors();
+        ReflectionTestUtils.setField(authors, "memberMapper", f.sql.getMapper(com.chengyinhub.business.mapper.UmsMemberMapper.class));
+        ReflectionTestUtils.setField(authors, "enabled", true);
+        com.chengyinhub.business.domain.CmsTopic listed = new com.chengyinhub.business.domain.CmsTopic();
+        listed.setId(topic);
+        listed.setMemberId(A);
+        listed.setCreateBy(phone);
+        listed.setIsFollowTheUser(1);
+        com.chengyinhub.business.domain.CmsTopic ofB = new com.chengyinhub.business.domain.CmsTopic();
+        ofB.setMemberId(B);
+        authors.maskTopics(List.of(listed, ofB));
+        com.chengyinhub.business.domain.CmsTemplateLibrary shelf = new com.chengyinhub.business.domain.CmsTemplateLibrary();
+        shelf.setMemberId(A);
+        shelf.setCreateBy(phone);
+        shelf.setPublisher("real name of A");
+        authors.maskLibraryTemplates(List.of(shelf));
+        com.chengyinhub.business.domain.CmsMemberTemplate used = new com.chengyinhub.business.domain.CmsMemberTemplate();
+        used.setMemberId(A);
+        used.setUpdateBy(phone);
+        authors.maskMemberTemplates(List.of(used));
+        com.chengyinhub.business.domain.vo.PublicMemberSummaryVO publisher = authors.publisher(
+                f.sql.getMapper(com.chengyinhub.business.mapper.UmsMemberMapper.class).selectUmsMemberById(A));
+        String answers = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(List.of(listed, shelf, used, publisher));
+        for (String trace : List.of(String.valueOf(A), phone, "nick-" + A, "avatar-of-A", "real name of A")) {
+            assertFalse(answers.contains(trace), "回答里不得出现作者的 " + trace + ":" + answers);
+        }
+        assertEquals(DeletedAuthorsNeutral.NAME, publisher.getNickname());
+        assertEquals(0, listed.getIsFollowTheUser());
+        assertEquals(B, ofB.getMemberId(), "在用账号的作品不动");
+    }
+
+    /** 与小程序和其余注销页面同一段中性文字。 */
+    static final class DeletedAuthorsNeutral {
+        static final String NAME = "已注销用户";
     }
 
     // ==================== 造数 ====================

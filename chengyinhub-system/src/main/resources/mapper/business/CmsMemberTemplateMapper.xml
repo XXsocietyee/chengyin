@@ -564,4 +564,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           and status = 2 and check_status = 2 and publish_status = 0
     </update>
 
+    <!-- 注销清除本人公开内容(开关默认关):作品留给别人用,但 create_by/update_by 里抄的是作者登录名(手机号),清掉;
+         update_by 只在与 create_by 相同(作者本人改的)时清,后台人员的记录不动。update_by 必须写在 create_by 前面。 -->
+    <update id="eraseAuthorLoginNamesByMember">
+        update cms_member_template
+        set update_by = case when update_by = create_by then '' else update_by end, create_by = ''
+        where member_id = #{memberId} and create_by is not null and create_by &lt;&gt; ''
+    </update>
+
 </mapper>

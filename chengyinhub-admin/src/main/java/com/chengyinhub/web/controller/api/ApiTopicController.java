@@ -89,6 +89,10 @@ public class ApiTopicController extends BaseController {
     @Autowired
     private com.fasterxml.jackson.databind.ObjectMapper responseObjectMapper;
 
+    /** 已注销作者的公开作品:作者在读取时换成中性显示(开关 chengyin.deregistration.erase-public-content.enabled)。 */
+    @Autowired
+    private com.chengyinhub.business.service.support.DeletedAuthors deletedAuthors = new com.chengyinhub.business.service.support.DeletedAuthors(); // 未注入时 = 开关关
+
     /** 可信发布者(名单默认空 = 关闭):发布提交后另起事务尝试自动通过立项审核。 */
     @Autowired
     private com.chengyinhub.business.service.ITrustedPublisherService trustedPublisherService;
@@ -2612,7 +2616,7 @@ public class ApiTopicController extends BaseController {
 
             // 发布者只下发 id/昵称/头像白名单，避免 UmsMember 新增字段自动进入公开响应。
             UmsMember publisher = umsMemberService.selectUmsMemberById(topicInfoVO.getMemberId());
-            topicInfoVO.setUmsMember(PublicMemberSummaryVO.from(publisher));
+            topicInfoVO.setUmsMember(deletedAuthors.publisher(publisher));
 
 
             //查询是否报名
@@ -2686,6 +2690,8 @@ public class ApiTopicController extends BaseController {
                 topicInfoVO.setExploreMerchantCards(exploreMerchantCards(topicId));
             }
 
+            // 作者已注销(开关打开时):不再下发作者会员号;上面的归属判断已用过它
+            if (deletedAuthors.isDeleted(topicInfoVO.getMemberId())) topicInfoVO.setMemberId(null);
             return success(topicInfoVO);
 
         } else {
@@ -2990,6 +2996,7 @@ public class ApiTopicController extends BaseController {
                 topic.setIsDraft(topic.getId() != null && draftIds.contains(topic.getId()));
             }
         }
+        deletedAuthors.maskTopics(list);
         TableDataInfo data = getDataTable(list);
         if (publicList) {
             List<PublicTopicListVO> publicRows = new ArrayList<>();
@@ -3120,6 +3127,7 @@ public class ApiTopicController extends BaseController {
             if (tierPair[1] != null) topic.setDifficulty(tierPair[1]);
             topic.setViewCount(browseMap.getOrDefault(topic.getId(), 0L));
         }
+        deletedAuthors.maskTopics(list);
         TableDataInfo data = getDataTable(list);
         List<PublicTopicListVO> publicRows = new ArrayList<>();
         for (CmsTopic topic : list) {
@@ -3333,6 +3341,7 @@ public class ApiTopicController extends BaseController {
                             chaptersByTopicId.get(topic.getId()), chapterStats));
         }
 
+        deletedAuthors.maskTopics(list);
         TableDataInfo data = getDataTable(list);
         List<TopicInfoVO> publicRows = new ArrayList<>();
         for (CmsTopic topic : list) {
@@ -3462,8 +3471,8 @@ public class ApiTopicController extends BaseController {
 
             // 发布者只下发 id/昵称/头像白名单，避免 UmsMember 新增字段自动进入公开响应。
             UmsMember publisher = umsMemberService.selectUmsMemberById(topicInfoVO.getMemberId());
-            topicInfoVO.setUmsMember(PublicMemberSummaryVO.from(publisher));
-
+            topicInfoVO.setUmsMember(deletedAuthors.publisher(publisher));
+            if (deletedAuthors.isDeleted(topicInfoVO.getMemberId())) topicInfoVO.setMemberId(null);
 
             return success(topicInfoVO);
 

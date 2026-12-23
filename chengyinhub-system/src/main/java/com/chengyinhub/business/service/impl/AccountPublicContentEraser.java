@@ -4,6 +4,10 @@ import com.chengyinhub.business.mapper.AccountDeregistrationMapper;
 import com.chengyinhub.business.mapper.ClubPostCommentMapper;
 import com.chengyinhub.business.mapper.ClubPostMapper;
 import com.chengyinhub.business.mapper.ClubPostRevisionMapper;
+import com.chengyinhub.business.mapper.CmsMemberTemplateMapper;
+import com.chengyinhub.business.mapper.CmsTemplateLibraryMapper;
+import com.chengyinhub.business.mapper.CmsTopicMapper;
+import com.chengyinhub.business.mapper.CreatorProfileMapper;
 import com.chengyinhub.business.mapper.CoopReviewMapper;
 import com.chengyinhub.business.mapper.UmsCommentMapper;
 import com.chengyinhub.business.mapper.UmsCreativeSquareMapper;
@@ -29,7 +33,8 @@ import java.util.function.LongConsumer;
 
 /**
  * 注销时清除本人的公开内容:旧广场帖(ums_creative_square)、评论与评价(ums_comment)、合作互评(coop_review)、
- * 俱乐部动态及其评论、修改历史(club_post / club_post_comment / club_post_revision)。说明见
+ * 俱乐部动态及其评论、修改历史(club_post / club_post_comment / club_post_revision);已发布主题与模板保留,只清抄在行上的
+ * 作者登录名(cms_topic / cms_member_template / cms_template_library 的 create_by/update_by)与创作者名片。说明见
  * docs/api/deregistration-public-content.md。
  *
  * <p>开关 {@link #SWITCH} 默认关;关着时两个入口都直接返回,一行不动。照片文件由 {@link AccountMediaErasureService#collect}
@@ -61,6 +66,10 @@ public class AccountPublicContentEraser {
     @Autowired private ClubPostMapper clubPostMapper;
     @Autowired private ClubPostCommentMapper clubPostCommentMapper;
     @Autowired private ClubPostRevisionMapper clubPostRevisionMapper;
+    @Autowired private CmsTopicMapper topicMapper;
+    @Autowired private CmsMemberTemplateMapper memberTemplateMapper;
+    @Autowired private CmsTemplateLibraryMapper templateLibraryMapper;
+    @Autowired private CreatorProfileMapper creatorProfileMapper;
     @Autowired private PlatformTransactionManager transactionManager;
 
     public boolean enabled() {
@@ -93,6 +102,11 @@ public class AccountPublicContentEraser {
             clubPostRevisionMapper.eraseByAuthor(id); // 帖子断开作者之前,按作者找到它的修改历史
             clubPostMapper.eraseByAuthor(id, now);
         }, "club_post", "club_post_comment", "club_post_revision", "club_post_repost", AUDIT));
+        // 别人还要用的已发布作品(主题、模板)保留;只清抄在行上的作者登录名与创作者名片。读取时的作者显示见 DeletedAuthors。
+        steps.add(new Step(topicMapper::eraseAuthorLoginNamesByMember, "cms_topic"));
+        steps.add(new Step(memberTemplateMapper::eraseAuthorLoginNamesByMember, "cms_member_template"));
+        steps.add(new Step(templateLibraryMapper::eraseAuthorLoginNamesByMember, "cms_template_library"));
+        steps.add(new Step(creatorProfileMapper::eraseByMember, "creator_profile"));
         Set<String> existing = existing(steps);
         for (Step step : steps) {
             if (existing.containsAll(step.tables)) {
