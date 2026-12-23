@@ -13,7 +13,7 @@ async function shell(name, o = {}) {
   let now = 0, L = []; const put = (ms, fn) => { const x = { at: now + Math.max(0, ms), fn }; L.push(x); return () => { L = L.filter((y) => y !== x); }; };
   const clk = { now: () => now, after: put, frames: () => { let off = false; return { now: () => now, raf: (f) => put(16, () => { if (!off) f(now); }), free() { off = true; } }; } };
   const P = { got: [], done: [], run: { v: 1, enabled: false }, kit: { ...clone(KITS[name].kit), ...o.kit }, x: {} };
-  const env = world({ load: (d) => load(o.real || !/\/q-(?!shell)[a-z]+$/.test(d) ? d : SH + '/ph'), before(i) { i._qsClock = clk; }, measure: (i, sel, k) => (k === 'rect' ? { left: 0, top: 0, width: 334, height: 64 } : { node: { width: 1, height: 1, getContext: () => ctx, requestAnimationFrame() {}, cancelAnimationFrame() {}, createImage: () => ({}) }, width: 390, height: 200 }) });
+  const env = world({ load: (d) => load(o.real || !/\/q-(?!shell)[a-z]+$/.test(d) ? d : SH + '/ph'), before(i) { i._qsClock = clk; }, measure: (i, sel, k) => (sel === '.qs__text' && P.blind-- > 0 ? null : k === 'rect' ? { left: 0, top: 0, width: 334, height: 64 } : { node: { width: 1, height: 1, getContext: () => ctx, requestAnimationFrame() {}, cancelAnimationFrame() {}, createImage: () => ({}) }, width: 390, height: 200 }) });
   const count = (i) => env.find(i, (n) => n.tag === 'canvas').length + [...i._kids.values()].reduce((s, k) => s + count(k), 0);
   const props = () => ({ show: true, look: o.look || KITS[name].look, pal: 'default', pet: 'mian', reduced: false, run: P.run, data: { kit: P.kit, node: '9004', from: o.from || [], ...P.x } });
   const s = P.s = env.mount(SH, props(), { act: (e) => P.got.push(e.detail), done: (e) => P.done.push(e.detail), feel() {} });
@@ -36,6 +36,10 @@ test('接线：限时那一行、到点的话和按钮；重开发的是旧面�
 test('接线：「重新来过」点得到，题从头摆；返回一直能按', async () => {
   const P = await shell('match'), j = (x) => P.put({ run: { v: 1, enabled: false, judges: { 9004: { nodeId: '9004', kind: 'match', ...x } } } }); await P.go(10); j({ seq: 1, result: 'wrong', bad: ['l2', 'r1'], done: { pairs: [['l1', 'r1']] } }); await P.go(6100); A.equal(P.txt('qs__again'), '重新来过'); const kid = P.s.selectComponent('.qs__kid');
   P.tap('qs__again'); A.deepEqual(P.got.pop(), { type: 'check', payload: { nodeId: '9004', payload: { again: true } } }); j({ seq: 2, result: '', bad: [], done: { pairs: [] } }); await P.go(20); A.notEqual(P.s.selectComponent('.qs__kid'), kid); A.equal(P.txt('qs__again'), ''); P.tap('qs__back'); A.equal(P.got.pop().type, 'close');
+});
+test('接线：句号题收了以后颜色换回来；第一次量不到字有多高，字和按钮照样出来', async () => {
+  const P = await shell('choice-dot'); await P.go(10); P.s.onTone({ detail: { dark: false, bg: '#ffffff', ink: '#0a0a0a' } }); A.equal(P.s.data.ink, '#0a0a0a'); P.blind = 3; P.put({ kit: { ...P.kit, finished: true, terminal: true, sessionStatus: 'FAILED', canRetry: true } }); await P.go(20); A.equal(P.s.data.view.show, undefined); await P.go(200); A.deepEqual([P.s.data.ink, P.s.data.view.show, P.txt('qs__go')], ['', true, '重新来过']);
+  P.s.onTone({ detail: { dark: false, bg: '#ffffff', ink: '#0a0a0a' } }); A.equal(P.s.data.ink, '');
 });
 
 /* ---------- 分类：最后几类都是空的 ---------- */

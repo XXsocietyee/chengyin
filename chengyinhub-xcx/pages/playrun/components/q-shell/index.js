@@ -92,6 +92,7 @@ Component({
       if (v.ph === 'closed' || v.ph === 'done') { put('img', null); put('view', {}); if (was !== v.ph && v.ph === 'done') this._doneKey = this._key; this._drop(); this._toneBack(); }
       const go = () => this._after(was, v);
       if (Object.keys(n).length) this.setData(n, go); else go();
+      if (v.over) this._toneBack();                                  // 收了：句号那块底没了，返回和胶囊换回主题的颜色
       m.drain().forEach((x) => this._do(x));
       this._arm(); this._beat((v.wait || (v.ph === 'read' && !v.ready)) && !this.properties.reduced); this._aim(v);
     },
@@ -155,7 +156,9 @@ Component({
         this._stand = s; this.setData({ img, view: { top: r.textTop, max: r.textMax, right: f.side, show: !img } });
         if (img) this._later('img', 16, () => this.setData({ 'img.move': L.move(r.img), 'view.show': true }));
       };
-      if (paras) this._box('.qs__text', (r) => lay(r.height)); else lay(0);
+      // 回复刚放进去、还没画出来时量不到：下一帧再量，几次都没有也要把字和按钮放出来
+      const ask = (n) => this.createSelectorQuery().select('.qs__text').boundingClientRect((r) => { if (!this._ready || this._ph !== 'read') return; if (r) lay(r.height); else if (n) this._later('lay', 16, () => ask(n - 1)); else lay(0); }).exec();
+      if (paras) ask(6); else lay(0);
     },
     _fly(v) {
       if (!v.image || !v.at) return;
@@ -237,7 +240,7 @@ Component({
     onClose() { this.fireAct('close'); },
     onPetAct(e) { if ((e.detail || {}).type === 'pet.hint') this.onHint(); },
     /* 圆形句号整屏翻色：胶囊和时间跟着换。dark = 这时的底是深的，字用白。bg 是空 = 收尾了，底还给故事，返回按钮的圆底也回来 */
-    onTone(e) { const t = e.detail || {}; this._toned = true; this._bar(!!t.dark, t.ms); this.setData({ ink: t.bg === '' ? '' : t.ink || '' }); },
+    onTone(e) { const t = e.detail || {}; if (this._m.view().over) return; this._toned = true; this._bar(!!t.dark, t.ms); this.setData({ ink: t.bg === '' ? '' : t.ink || '' }); },
     _toneBack() { if (this._toned) { this._toned = false; this.setData({ ink: '' }); this._bar(!palette(this.properties.look, this.properties.pal).lt, 200); } },
     _bar(dark, ms) { if (typeof wx.setNavigationBarColor === 'function') wx.setNavigationBarColor({ frontColor: dark ? '#ffffff' : '#000000', backgroundColor: dark ? '#000000' : '#ffffff', animation: { duration: Number(ms) || 0, timingFunc: 'linear' }, fail() {} }); },   /* ds-ok 微信 API 只收这两个字面色 */
     noop() {},
