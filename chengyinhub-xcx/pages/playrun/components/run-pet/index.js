@@ -2,7 +2,7 @@
 const { createPet, BOX, TALL } = require('./core.js');
 const { createSheets } = require('./sheets.js');
 const { paint } = require('./painter.js');
-const { idOf, nameOf } = require('./pets.js');
+const { idOf } = require('./pets.js');
 const { resolve } = require('./_local.js');
 const NO = () => Promise.resolve(false);
 
@@ -12,7 +12,7 @@ Component({
     show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
     reduced: { type: Boolean, value: false }, mode: { type: String, value: 'corner' }, data: { type: Object, value: {} }
   },
-  data: { name: '', line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', move: '', tucked: false },
+  data: { line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', move: '', tucked: false },
   observers: {
     'show, pet, mode': function () { if (this._on) this._build(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }
@@ -27,13 +27,16 @@ Component({
       const d = this.data, key = d.show ? [d.pet, d.mode].join() : ''; if (key === this._key) return;
       this._drop(); this._key = key; if (!key) return;
       const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2);
-      this.setData({ name: nameOf(d.pet) });
       this._core = createPet({
         W: win.windowWidth, H: win.windowHeight, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.data,
         sheets: clock => createSheets({ clock, resolve, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
-        onView: v => this.setData(v), emit: (n, e) => this.triggerEvent(n, e)
+        onView: v => this._show(v), emit: (n, e) => this.triggerEvent(n, e)
       });
       wx.nextTick(() => this._measure());
+    },
+    _show(p) {
+      const d = this.data, v = { move: d.move, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, nudge: d.nudge, ...p };
+      this.setData({ move: v.move, tucked: v.tucked, line: v.line, lines: v.lines, say: v.say, tail: v.tail, tap: v.tap, nudge: v.nudge });
     },
     _drop() { this._halt(); if (this._core) this._core.stop(); this._core = this._cv = this._ctx = null; this._key = ''; this._stopped = false; },
     _measure() {

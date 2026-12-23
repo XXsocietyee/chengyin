@@ -59,4 +59,4 @@ const RECT = { x: 100, y: 200, tall: 103 }; const out = []; const ok = (n, s) =>
   ok('气泡', `${bn} 种摆法，320～430 宽都不出屏、不盖脸、不超过两行`);
   assert(BOX.w * 2 <= 1365 && BOX.h * 2 <= 1365); ok('画布', `${BOX.w * 2}×${BOX.h * 2}`);
   console.log(out.join('\n'));
-})().catch(e => { console.log(out.join('\n')); console.error('没过  ' + e.stack); process.exit(1); });
+})().catch(e => { console.log(out.join('\n')); setTimeout(() => { throw e; }); });

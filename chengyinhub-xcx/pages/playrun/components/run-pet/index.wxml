@@ -1,8 +1,8 @@
 <view wx:if="{{show}}" class="rp">
   <view class="rp__pet" style="{{move}}">
     <canvas type="2d" class="rp__cv" disable-scroll="{{false}}"></canvas>
-    <view wx:if="{{mode === 'corner' || tap}}" class="rp__hit {{tucked ? 'is-tuck' : ''}}" role="button" aria-label="{{(tucked ? '叫出' : '和') + name + (tucked ? '' : '玩')}}" bindtap="onTap" bindtouchstart="onDown" bindtouchend="onUp"></view>
-    <view wx:if="{{mode === 'corner' && !tucked}}" class="rp__fold" role="button" aria-label="{{'收起' + name}}" catchtap="onFold"><view class="rp__knob"><view class="rp__chev"></view></view></view>
+    <view wx:if="{{mode === 'corner' || tap}}" class="rp__hit {{tucked ? 'is-tuck' : ''}}" role="button" aria-label="{{tucked ? '叫出宠物' : '和宠物玩'}}" bindtap="onTap" bindtouchstart="onDown" bindtouchend="onUp"></view>
+    <view wx:if="{{mode === 'corner' && !tucked}}" class="rp__fold" role="button" aria-label="收起宠物" catchtap="onFold"><view class="rp__knob"><view class="rp__chev"></view></view></view>
   </view>
   <view wx:if="{{line}}" class="rp__say rp__say--{{tail}} {{tap ? 'is-act' : ''}} {{nudge ? 'is-n' + nudge : ''}}" style="{{say}}" role="{{tap ? 'button' : 'alert'}}" aria-label="{{line}}" catchtap="onSay">
     <view wx:for="{{lines}}" wx:key="index" class="rp__line">{{item}}</view>
