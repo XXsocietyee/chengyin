@@ -91,8 +91,14 @@ public class AccountChatMessageEraser {
      */
     public void afterDeregistration(Long deregistrationId, Long memberId) {
         if (!enabled) return;
+        boolean ready = schemaReady();
+        if (!ready) {
+            // 没有按发送者的索引,计数就要扫整张表:不计,只提示先落迁移
+            log.info("注销聊天消息:迁移未落,本次不计数也不清空 deregistrationId={}", deregistrationId);
+            return;
+        }
         List<Long> senders = senders(memberId);
-        if (countOnly || !schemaReady()) {
+        if (countOnly) {
             long remaining = 0;
             long pending = 0;
             for (Long sender : senders) {
@@ -100,8 +106,8 @@ public class AccountChatMessageEraser {
                 remaining += number(value(count, "remaining"));
                 pending += number(value(count, "pending_images"));
             }
-            log.info("注销聊天消息(只计数) deregistrationId={} accounts={} messages={} pendingImages={} schemaReady={}",
-                    deregistrationId, senders.size(), remaining, pending, schemaReady());
+            log.info("注销聊天消息(只计数) deregistrationId={} accounts={} messages={} pendingImages={}",
+                    deregistrationId, senders.size(), remaining, pending);
             return;
         }
         run(deregistrationId, senders, new int[]{MAX_BATCHES_PER_CALL});

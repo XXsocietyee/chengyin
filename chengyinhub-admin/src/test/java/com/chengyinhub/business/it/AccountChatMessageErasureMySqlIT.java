@@ -138,7 +138,7 @@ class AccountChatMessageErasureMySqlIT {
         Map<String, String> before = snapshot();
         assertEquals(0, eraser(true, false, media()).followUp(new Date()), "没有「待清」记号的旧注销不清");
         assertEquals(before, snapshot());
-        assertEquals(11L, countingQuery(), "文档里的存量计数查询:A 的 10 条(不含撤回)与已停用的 J 的 1 条");
+        assertEquals(10L, countingQuery(), "文档里的存量计数查询:A 的 10 条(不含撤回)");
     }
 
     // ==================== 开着 ====================
@@ -476,14 +476,18 @@ class AccountChatMessageErasureMySqlIT {
         return db.queryForObject("select chat_erasure from account_deregistration where id=?", String.class, DEREG);
     }
 
-    /** 文档 docs/api/deregistration-chat-messages.md 里给更早注销的账号用的只读计数(此处 A 视为已注销)。 */
+    /** 文档 docs/api/deregistration-chat-messages.md 里给更早注销的账号用的只读计数,原样照抄(此处 A 临时视为旧注销)。 */
     private long countingQuery() {
-        db.update("update ums_member set del_flag=2 where id=?", A);
-        long count = db.queryForObject("select count(*) from im_message m join ums_member u on u.id = m.sender_id"
-                + " where u.del_flag = 2 and m.status != 1"
-                + " and (m.extra_json is null or m.extra_json != '{\"deletedMessage\":true}')", Long.class);
-        db.update("update ums_member set del_flag=0 where id=?", A);
-        return count;
+        db.update("update ums_member set del_flag=2, deregister_status='COMPLETED' where id=?", A);
+        Map<String, Object> count = db.queryForMap("SELECT COUNT(*) AS messages, COUNT(DISTINCT m.sender_id) AS accounts\n"
+                + "FROM im_message m\n"
+                + "JOIN ums_member u ON u.id = m.sender_id\n"
+                + "WHERE u.del_flag = 2 AND u.deregister_status = 'COMPLETED'\n"
+                + "  AND m.status <> 1\n"
+                + "  AND (m.extra_json IS NULL OR m.extra_json <> '{\"deletedMessage\":true}')");
+        db.update("update ums_member set del_flag=0, deregister_status='NORMAL' where id=?", A);
+        assertEquals(1L, ((Number) count.get("accounts")).longValue(), "并入别人、自己没注销的停用账号不算");
+        return ((Number) count.get("messages")).longValue();
     }
 
     private Map<String, String> snapshot() {
