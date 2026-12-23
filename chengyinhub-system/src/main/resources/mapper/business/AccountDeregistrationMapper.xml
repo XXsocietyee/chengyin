@@ -201,6 +201,11 @@
         where table_schema = database() and table_name = #{table} and column_name = #{column}
     </select>
 
+    <!-- 同一个已注销账号的清空批次彼此排队:两轮同时跑时不交叉加锁。 -->
+    <select id="lockDeletedMember" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select id from ums_member where id = #{memberId} and del_flag = 2 for update
+    </select>
+
     <update id="markChatErasurePending">
         update account_deregistration set chat_erasure = 'PENDING'
         where id = #{id} and status = 'PENDING' and (chat_erasure is null or chat_erasure != 'PENDING')

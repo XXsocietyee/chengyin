@@ -140,6 +140,7 @@ public class AccountChatMessageEraser {
                 changed += done;
             }
             tx.executeWithoutResult(status -> {
+                if (deregistrationMapper.lockDeletedMember(sender) == null) return;
                 pollMapper.eraseOptionsOfCreator(sender, null);
                 pollMapper.erasePollsOfCreator(sender, null);
             });
@@ -151,6 +152,7 @@ public class AccountChatMessageEraser {
 
     /** 一个小事务:加锁重读、判未了结事项、文件排队、留证、清空、改投票与会话摘要。返回 -1 = 没有队列表。 */
     private int eraseBatch(Long sender, List<Long> ids, Set<String> tables) {
+        if (deregistrationMapper.lockDeletedMember(sender) == null) return 0; // 同一账号的批次排队;不是已注销账号不动
         List<ImMessage> rows = messageMapper.selectErasableBySenderForUpdate(sender, ids);
         if (rows == null || rows.isEmpty()) return 0;
         List<Long> locked = new ArrayList<>();
@@ -218,6 +220,7 @@ public class AccountChatMessageEraser {
     }
 
     private boolean release(Long sender, Long messageId, Set<String> tables) {
+        if (deregistrationMapper.lockDeletedMember(sender) == null) return false;
         Map<String, Object> hold = holdMapper.selectHeldForUpdate(messageId);
         if (hold == null) return false; // 另一轮已释放
         // 加锁后再判一次:选出之后到这里之间可能又有了举报

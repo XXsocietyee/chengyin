@@ -79,6 +79,9 @@ public interface AccountDeregistrationMapper {
     // ===== 2026-12-22 注销覆盖:聊天消息清空进度(只由 AccountChatMessageEraser 调用) =====
     int countColumn(@Param("table") String table, @Param("column") String column);
 
+    /** 锁住一个已注销账号的会员行;不是已注销账号返回 null。 */
+    Long lockDeletedMember(@Param("memberId") Long memberId);
+
     /** 在注销事务内、完成之前:这张申请完成后要清本人发出的聊天消息。 */
     int markChatErasurePending(@Param("id") Long id);
 
