@@ -34,8 +34,13 @@ server.listen(0, '127.0.0.1', async () => {
     { const pl = (seq, pair, x) => post('check', { topicId: 0, nodeId: 7001, seq, payload: JSON.stringify({ pair }), ...x })
       const a1 = await pl(0, ['a', '1']), a2 = await pl(1, ['b', '3']), a3 = await pl(1, ['b', '3']), s1 = await get('topicId=0&nodeId=7001')
       ok('没有掷骰也能逐项判：只回对错和进度，重发一样，重进能摆回来', a1.data.judges[7001].result === 'step' && a2.data.judges[7001].bad.join() === 'b,3' && JSON.stringify(a3.data) === JSON.stringify(a2.data) && JSON.stringify(s1.data) === JSON.stringify(a2.data) && a2.data.enabled === false && !('stat' in a2.data) && a2.data.judges[7001].left === null)
-      const q3 = { nodeId: 7002, limit: 2 }; await pl(0, ['a', '2'], q3); const b1 = await pl(1, ['a', '3'], q3)
-      ok('设了次数的题，错一步算一次，用完就不能再判', b1.data.judges[7002].left === 0 && (await pl(2, ['a', '1'], q3)).errorCode === 'DR_ENDED') }
+      const q3 = { nodeId: 7002, limit: 3 }, again = (seq, x) => post('check', { topicId: 0, seq, payload: '{"again":true}', ...q3, ...x })
+      let b; for (let k = 0; k < 3; k++) b = await pl(k, ['a', '2'], q3)
+      ok('限三次，连错三步只用掉一次，还能接着做', b.data.judges[7002].left === 2 && (await pl(3, ['a', '1'], q3)).data.judges[7002].result === 'step')
+      const w = await again(4, { wait: 5 }), n = await again(4), c2 = await pl(5, ['a', '2'], q3)
+      ok('重新来过：冷却没过先等；清空从头做，再错才再算一次', w.errorCode === 'DR_WAIT' && n.data.judges[7002].done.pairs.length === 0 && n.data.judges[7002].seq === 5 && c2.data.judges[7002].left === 1)
+      await again(6); const e = await pl(7, ['a', '2'], q3)
+      ok('次数用完就不能再判，也不能再来', e.data.judges[7002].left === 0 && (await pl(8, ['a', '1'], q3)).errorCode === 'DR_ENDED' && (await again(8)).errorCode === 'DR_ENDED') }
     ok('没开掷骰的主题', (await get('topicId=0')).data.enabled === false && (await post('start', { topicId: 0 })).errorCode === 'DR_OFF')
     { const q = { topicId: 9 }; await dev('dice?n=14'); const s = await post('start', q); await post('points', { ...q, hp: 4, sta: 8, luck: 2 }); await dev('stop?kind=image&topicId=9')
       const l = (await get('topicId=9')).data; const g = await post('ask', { ...q, stop: 2, i: 1 }); const u = await post('item', { ...q, stop: 2, do: 'use', from: 'ask' })

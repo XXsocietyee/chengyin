@@ -15,7 +15,7 @@
    /dev/slow?ms=1500              每次都慢一点
    /dev/off?on=1                  急停
    topicId=0 是没开掷骰的主题；topicId=4 是四站的短主题；topicId=6 没写遗憾版；其余八站直线。
-   topicId=0 没有掷骰：POST check 带 nodeId 逐项判，带 limit=3 就是错三次结束。
+   topicId=0 没有掷骰：POST check 带 nodeId 逐项判，带 limit=3 就是能用三次；payload={"again":true} 重新来过，再带 wait=5 看冷却。
    topicId=9 配了宠物模式：第 2 站问话送桂花糕，第 4 站安静，第 6 站往后没配。
    topicId=5 有分支：1→2→3 或 4→5→7 或 8，7 和 8 都是终点。/dev/stop?to=4 选走哪条，不填走前一条；走 4 就绕过了骰子那一站 */
 'use strict'
@@ -41,7 +41,7 @@ const PET = { petPaper: 'card', quietStops: [4], petStops: {
 const FORK = { 1: [2], 2: [3, 4], 3: [5], 4: [5], 5: [7, 8], 7: [], 8: [] }
 const ANSWER = { match: [['a', '1'], ['b', '2'], ['c', '3'], ['d', '4']], sorting: { cats: ['x', 'y', 'z'], placement: { a: 'x', b: 'y', c: 'z', d: 'x', e: 'y' } }, order: ['a', 'b', 'c', 'd'], spell: '等她来' }
 const SENT = { choice: { optionId: 'a' }, image: { optionId: 'a' }, story: { path: ['a'] }, match: { pairs: ANSWER.match }, sorting: { placement: ANSWER.sorting.placement }, order: { order: ANSWER.order }, spell: { text: ANSWER.spell } }
-const MSG = { DR_FULL: [409, '已经是满的'], DR_BAG_FULL: [409, '背包满了，先用掉或丢掉一件'], DR_BAD_REQUEST: [400, '参数不对'], DR_POINTS: [400, '点数加起来不对'], DR_NOT_YOURS: [404, '找不到这一局'], DR_OFF: [409, '这个主题不掷骰'], DR_ORDER: [409, '还没到这一步'], DR_ZERO: [409, '先恢复一下'], DR_NO_LUCK: [409, '没有幸运可以烧了'], DR_SETTLED: [409, '已经定了'], DR_ENDED: [409, '这一局已经结束'], DR_CONFLICT: [409, '刚刚有别的操作，再看一眼'], DR_LOGIN: [401, '请先登录'], DR_NEED_UPDATE: [409, '请更新小程序'] }
+const MSG = { DR_FULL: [409, '已经是满的'], DR_BAG_FULL: [409, '背包满了，先用掉或丢掉一件'], DR_BAD_REQUEST: [400, '参数不对'], DR_POINTS: [400, '点数加起来不对'], DR_NOT_YOURS: [404, '找不到这一局'], DR_OFF: [409, '这个主题不掷骰'], DR_ORDER: [409, '还没到这一步'], DR_ZERO: [409, '先恢复一下'], DR_NO_LUCK: [409, '没有幸运可以烧了'], DR_SETTLED: [409, '已经定了'], DR_ENDED: [409, '这一局已经结束'], DR_CONFLICT: [409, '刚刚有别的操作，再看一眼'], DR_LOGIN: [401, '请先登录'], DR_NEED_UPDATE: [409, '请更新小程序'], DR_WAIT: [409, '歇一会儿再来'] }
 const games = new Map(); let nextId = 9000001, dice = [], fail = null, slow = 0, off = false, serial = 0
 const d20 = () => dice.length ? dice.shift() : 1 + require('crypto').randomInt(20)
 const fill = (v, pet) => JSON.parse(JSON.stringify(v).split('{pet}').join(NAME[pet] || NAME.peng))
@@ -120,13 +120,13 @@ function dev(op, p) {
 /** topicId=0 是没有掷骰的主题：只有逐项判。limit=3 时错三次就结束 */
 const plains = new Map()
 function plain(p) {
-  const k = p.user + '|' + p.nodeId; if (!plains.has(k)) plains.set(k, { judges: {}, tries: 0, limit: num(p.limit || '0') || 0, over: false }); return plains.get(k)
+  const k = p.user + '|' + p.nodeId; if (!plains.has(k)) plains.set(k, { judges: {}, tries: 0, limit: num(p.limit || '0') || 0, over: false, hit: false, missed: false }); return plains.get(k)
 }
 function plainAct(p) {
   let c = {}; try { c = JSON.parse(p.payload || '{}') } catch (_) { throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' }) }
   const kind = c.pair ? 'match' : c.rows ? 'sorting' : c.text !== undefined ? 'spell' : 'order', seq = num(p.seq)
   if (!p.nodeId || Number.isNaN(seq)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
-  const s = plain(p); R.plainCheck(s, Object.assign({}, c, { nodeId: String(p.nodeId), seq, kind, answer: ANSWER[kind] })); return s
+  const s = plain(p); R.plainCheck(s, Object.assign({}, c, { nodeId: String(p.nodeId), seq, kind, wait: num(p.wait || '0'), answer: ANSWER[kind] })); return s
 }
 const no = c => { const m = MSG[c] || [500, '出错了']; return { code: m[0], msg: m[1], errorCode: c } }
 /** 一次请求 → 一份回应。{drop:true} 是断网，{miss:true} 是没这个地址 */
