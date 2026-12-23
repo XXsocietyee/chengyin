@@ -35,7 +35,7 @@ test('没开掷骰：节点、样式、字一个不多一个不少，不取分�
 test('进出、收起、进宠物模式、返回两次', async (t) => {
   const w = await open({ rolls: [15, 19] }); t.after(() => w.close()); const held = { on: true }; await opening(w, held); const d = () => w.page.data.dice, p = w.page, log = []
   assert.equal(d().fade, 'opacity:0', '还没走进来先不露出来'); const c = kid(w, 'run-pet'); assert.ok(c, '真组件挂上了'); spy(c, log)
-  p.setData({ chEnter: 'on' }); await sleep(80); assert.equal(log.length, 0, '章首的字还在写，它先不进来'); held.on = false; p.setData({ chEnter: '' })
+  p.setData({ chEnter: 'on' }); await sleep(80); assert.equal(log.length, 0, '章首的字还在写，它先不进来'); p.setData({ chapterGate: { ...p.data.chapterGate, show: true } }); held.on = false; p.setData({ chEnter: '' }); await sleep(260); assert.equal(log.length, 0, '章首的门还盖着，它在底下走玩家看不到'); p.setData({ 'chapterGate.show': false })
   await w.until(() => log.some((l) => l[0] === 'enter'), '走进来'); assert.equal(d().fade, ''); assert.equal(d().name, '阿蓬'); assert.match(d().face, /peng\/idle@small\.webp/)
   assert.equal(find(p.data, /onDicePet.*和阿蓬玩/).length, 1); assert.equal(find({ ...p.data, companionInfo: { name: '伴' } }, /fx-story__chr is-none/).length, 1, '原来的角色按钮收起')
   await sleep(320); log.length = 0; p.onChapterScroll({ detail: { scrollTop: 10, scrollHeight: 900 } }); assert.deepEqual(log[0], ['act', 'walk', 420])

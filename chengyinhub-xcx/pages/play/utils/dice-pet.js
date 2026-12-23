@@ -10,8 +10,9 @@ const NEAR = 90         // 还剩这么多米开始闻
 const BEAT = 120        // 滑的时候最多多久叫它一次
 const ENTER = 2700      // 走进来 1.4 秒、戳一下 1.2 秒
 const SWIPE = 70        // 往左划过这么多像素就进宠物模式
-// 东西和零件的小图放哪。tools/run-assets/pet-props 还没传图床，传完把网址填在这里；以 / 结尾；空着就不放图、不留位置
-const PROPS = ''
+// 下一站那样东西的整张图：地址在公共清单的 PROP_BASE（宠物组合进来才有），没有就不放图、不留位置。会动的几样，整张的名字多一截 -all
+const ALL = 'boat clock gate gramo meter projector radio robot safe seal sign telegraph tree well'.split(' ')
+const propPic = (base, id) => base + 'pic/o-' + id + (ALL.includes(id) ? '-all' : '') + '.webp'
 const HIDE = 'opacity:0'
 const ROOM = 'position:relative;box-sizing:border-box;min-height:84px;padding-right:104px;display:flex;align-items:center;'   // 网页 hands.css:160
 const LEFT = 'transform:translateX(calc(-50vw + 88rpx - 50%));'   // 「边走边听」收成小圆后去左边 46 像素，不和它挤（网页 pet.css:60）
@@ -81,8 +82,8 @@ function distance(d, loc) {
   return { id: n.nodeId, m: Math.round(meters({ lat: +loc.latitude, lng: +loc.longitude }, { lat, lng })), here }
 }
 
-// 头像从待机图第 17 格裁脸：脸框左上角 x y、边长，按一格 340×360 算。阿蓬的数照网页 pet.css:10；另外四只按 run-pet/pets.js 里量好的个头推的，没对着图看过
-const FACE = { peng: [93, 88, 160], douya: [110, 83, 120], gudu: [103, 142, 134], mashu: [93, 147, 155], mian: [108, 129, 125] }
+// 头像从待机图第 17 格裁脸：脸框左上角 x y、边长，按一格 340×360 算。阿蓬的数照网页 pet.css:10；另外四只对着 dice/pet-art 的待机图量的
+const FACE = { peng: [93, 88, 160], douya: [102, 86, 135], gudu: [103, 142, 134], mashu: [93, 147, 155], mian: [104, 150, 140] }
 /** 底和圆角照网页 pet.css:10-12：圆的，城市主题是 8 像素圆角 */
 function faceStyle(pet, url, look) {
   const [x, y, s] = FACE[pet], p = (n) => (n * 100).toFixed(2) + '%'
@@ -122,8 +123,8 @@ function create(page, put, soon) {
     g.leg(at && { stop: at.id, m: at.m, m0: m0[at.id] || 0, here: at.here })
     const leg = at && stop ? { ...l, stop, carry: l && l.paper, m: at.m, m0: m0[at.id] || null, arrived: at.here, turn: page.data.flowCompass.needle,
       got: !!got[run.sessionId + '-' + stop], done: (run.deeds || []).includes(stop) } : null
-    setPage({ petMode: { ...d().page.petMode, bar: true, leg, art: { base: PROPS } } })
-    if (PROPS && K) put(l && l.thing && at ? { at: at.id, obj: PROPS + 'o-' + l.thing + '.webp', what: K.things.ON[l.thing], room: ROOM } : { at: 0 })
+    setPage({ petMode: { ...d().page.petMode, bar: true, leg } })
+    if (K && K.art.PROP_BASE) put(l && l.thing && at ? { at: at.id, obj: propPic(K.art.PROP_BASE, l.thing), what: K.things.ON[l.thing], room: ROOM } : { at: 0 })
   }
 
   /** 先透明，下一拍再按给的样子淡进来 */
@@ -134,11 +135,11 @@ function create(page, put, soon) {
     const s = `background-image:url(${K.art.petArt(who(), 'idle', 'small').url});${tucked ? 'transform:translateX(83px) rotate(-16deg);' : ''}`   // 收着的样子照网页 hands.css:148
     put({ ghost: s }); later(() => put({ ghost: s + 'opacity:0;transition:opacity .25s' }), 34); later(() => put({ ghost: '' }), 400)
   }
-  /** 章首的字还在一个个写：等写完它再走进来 */
+  /** 章首的门还盖着、字还在一个个写：等写完它再走进来 */
   function arrive(mine, tries) {
     if (mine !== turn || scene !== 'story' || page._playDisposed) return
     const ready = K && part('#pet')
-    if (page.data.chEnter || !ready) {
+    if (page.data.chEnter || (page.data.chapterGate || {}).show || page._chEnterPending || !ready) {
       if (!ready && tries === 5) put({ fade: calm() })   // 安静的站没有它：别把提示条也一起藏着
       later(() => arrive(mine, tries + 1), tries > 20 ? 1000 : 200)
       return
@@ -207,4 +208,4 @@ function create(page, put, soon) {
   }
 }
 
-module.exports = { create, guide, distance, faceStyle, FACE, LEFT }
+module.exports = { create, guide, distance, faceStyle, propPic, FACE, LEFT }
