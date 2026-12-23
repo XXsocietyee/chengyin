@@ -11,7 +11,7 @@ const session = require('../../utils/session/login-reload.js');
 const mapSwitch = require('../../utils/map-style-switch.js'); function openAddress() { return require('../../utils/open-address.js') }
 const MAP_KIND_DATA = mapSwitch.initialData();
 const { getCurrentLocation } = require('../../utils/location/location-manager.js');
-const lastLocation = require('../../utils/location/last-location.js');
+const lastLocation = require('../../utils/location/last-location.js'); const { askedLocation } = require('../../utils/location/play-start.js');
 const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { isRecordList } = require('../../utils/response-shape.js');
 const H = require('../../utils/roam-hangout.js');
@@ -1059,16 +1059,17 @@ Page({
       return;
     }
     this.setData({ 'poiCard.hint': '正在确认你的位置…' });
-    wx.getLocation({ type: 'gcj02',
+    const card = () => { const cur = this.data.poiCard; return !this._unloaded && cur && String(cur.id) === String(c.id) ? cur : null; };
+    askedLocation(this, session.memberId(app) + '#' + c.id, { type: 'gcj02',
       success: (loc) => {
-        const cur = this.data.poiCard;
-        if (this._unloaded || !cur || String(cur.id) !== String(c.id)) return;
+        const cur = card();
+        if (!cur) return;
         const d = L.distanceM({ lat: loc.latitude, lng: loc.longitude }, { lat: c.lat, lng: c.lng });
         const near = ((cur.game && cur.game.radiusM) || 80) + 30;
         if (!(d <= near)) { this.setData({ 'poiCard.hint': '还没到：离这里约 ' + (d >= 1000 ? (d / 1000).toFixed(1) + ' 公里' : Math.round(d) + ' 米') + '，走到附近再开始' }); return; }
         this.setData({ 'poiCard.hint': '', camOpen: true }); // 到了:取景卡直接在地图上弹出
       },
-      fail: () => { if (!this._unloaded) this.setData({ 'poiCard.hint': '需要定位才能确认你到了这里' }); },
+      fail: () => { if (card()) this.setData({ 'poiCard.hint': '需要定位才能确认你到了这里' }); },
     });
   },
   /* 定位 / 相机触发隐私授权时在本页弹 gate,不被隐私页整页盖住 */

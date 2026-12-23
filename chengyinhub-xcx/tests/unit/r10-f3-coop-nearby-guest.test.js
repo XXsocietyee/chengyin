@@ -29,6 +29,7 @@ function loadNearby(userId) {
     setTimeout() { return 1 }, clearTimeout() {},
     wx: { getLocation(o) { locationCalls.push(o) }, stopPullDownRefresh() {}, showToast() {}, openSetting() {}, navigateBack() {} },
     require(id) {
+      if (id.includes('play-start')) return { askedLocation: (host, run, o) => sandbox.wx.getLocation(o) }   // r17:先答「开启定位」,这里按已同意(没同意见 location-ask-first-r17)
       if (id.includes('merchant-theme')) return { merchantPageShow() {}, merchantPageRestore() {} }
       return require(path.resolve(path.dirname(file), id))
     },

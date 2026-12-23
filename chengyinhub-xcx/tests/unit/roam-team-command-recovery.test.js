@@ -15,7 +15,7 @@ function mount(name, values = {}) {
     getRandomValues: o => o.success({ randomValues: new Uint8Array(16).fill(++random).buffer }) }
   const real = createRequire(file)
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), { Page: d => { def = d }, getApp: () => app, wx: platform, setTimeout, clearTimeout,
-    require: p => /utils\/modal(?:\.js)?$/.test(p) ? { show: o => modals.push(o) } : /utils\/toast\.js$/.test(p) ? t => notices.push(t) : real(p) })
+    require: p => /play-start/.test(p) ? { askedLocation: (host, run, o) => platform.getLocation(o) } : /utils\/modal(?:\.js)?$/.test(p) ? { show: o => modals.push(o) } : /utils\/toast\.js$/.test(p) ? t => notices.push(t) : real(p) })
   const page = Object.assign({}, def, { data: JSON.parse(JSON.stringify(def.data)), setData(p) { Object.assign(this.data,p) } })
   const actual = { reload: page.reload, loadOpen: page.loadOpen, loadApplicants: page.loadApplicants };
   let reads = 0

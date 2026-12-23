@@ -8530,7 +8530,7 @@ Page({
   /* 定位驱动的两行(自动记录足迹 / 到点提醒)在这一页翻不动:它们跟着系统定位权限走。
    * 没开就去要权限,已经开着就说清楚它由谁决定 —— 不留一枚按下去毫无反应的开关。 */
   onLocationRowTap() {
-    if (!this.data.gpsOk) { this.requestPlayLocation(); return; }
+    if (!this.data.gpsOk) { this._askAgain(); this.requestPlayLocation(); return; }
     cyToast('跟着定位权限走，去微信设置里改');
   },
 
