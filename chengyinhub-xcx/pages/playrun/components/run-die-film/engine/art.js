@@ -1,6 +1,6 @@
 /* 骰子的图：照 tools/run-die-film 出的 manifest.json 取，同时在用的大图最多三张（滚、落定、地面，正在下的也算），地面一直留着。取不到给 null，不抛错、不无限等。
    静止的样子不占着大图：从大图里抠出那一格存成小画布，抠完大图就放掉。 */
-const {createAssets} = require('../../../core/assets.js');
+const {createAssets} = require('../../../core/assets.js'), {corners} = require('./plain');
 const MAX = 3, SLOW = 6000, FILL = .6127, CELLS = 14, NUMS = Array.from({length: 20}, (_, i) => i + 1), GROUND = ['roll', 'face', 'face-ok', 'face-no', 'crit', 'luck', 'wait'];
 /* 还没扔时手里有 k 颗幸运，朝人的是几：1～4 是那一面，5 是五瓣那朵，0 是 20 */
 const waitNum = k => +k === 5 ? 'cap' : +k || 20;
@@ -35,7 +35,7 @@ function check(m, key) {
 function createArt(o) {
   const m = o.manifest, set = m && m.sets && m.sets[o.key] || null, cell = m && m.cell || 256, fps = m && m.fps || 24, gs = set && set.ground || null;
   const src = o.canvas && o.canvas.createImage ? createAssets({canvas: o.canvas, base: o.base || '', limit: MAX}) : null;
-  const live = new Map(), queue = [], cells = new Map(), asked = new Map(); let off = false, peak = 0;
+  const live = new Map(), queue = [], cells = new Map(), plates = new Map(), asked = new Map(); let off = false, peak = 0;
 
   const pump = () => {
     while (!off && live.size < MAX && queue.length) {
@@ -72,7 +72,7 @@ function createArt(o) {
     ground: G, shadow: {loop: loopA, land: landA}, touch: {loop: touches(loopA), land: touches(landA)}, cy: m && m.cy || .5,
     set, cell, fps, fill: m && m.fill || FILL,
     get inUse() { return live.size; }, get peak() { return peak; },
-    loop: () => clip(set && set.loop), land: n => clip(set && set.land && set.land[n], true),
+    loop: () => clip(set && set.loop), land: n => clip(set && set.land && set.land[n]),
     has: (kind, n) => !!spec(kind, n),
     /* 静止的一格，已经抠好的才有 */
     have(kind, n) { const id = kind + '/' + n, c = cells.get(id); if (c) { cells.delete(id); cells.set(id, c); } return c || null; },
@@ -91,6 +91,12 @@ function createArt(o) {
       const id = color + '/' + n, a = A.have('', n); if (cells.has(id)) return A.have(color, n); if (!a) return null;
       const cv = small(g => { g.drawImage(a.cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .42; g.fillStyle = color; g.fillRect(0, 0, cell, cell); });
       return cv && keep(id, {cv, num: a.num});
+    },
+    /* 朝人那一面的底色：在三个角附近各取一点，要中间那个。读不出来就当是黑的 */
+    plate(id, src, q) {
+      if (plates.has(id)) return plates.get(id); let c = '#14151a';
+      try { const g = src.getContext('2d'), r = cell / 2 * A.fill, a = corners(q, .62).map(p => [...g.getImageData(Math.round(cell / 2 + p[0] * r), Math.round(cell * A.cy + p[1] * r), 1, 1).data]).filter(p => p[3] > 200).sort((x, y) => x[0] + x[1] + x[2] - y[0] - y[1] - y[2]); if (a.length) c = '#' + a[a.length >> 1].slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join(''); } catch (e) { /* 用黑的 */ }
+      plates.set(id, c); return c;
     },
     /* 同一格压黑的剪影：对手那颗灭下去时盖在上面 */
     dark(id, src) { id = 'dark/' + id; if (cells.has(id)) return A.have('dark', id.slice(5)).cv; const cv = small(g => { g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000000'; g.fillRect(0, 0, cell, cell); }); return cv && keep(id, {cv}).cv; },

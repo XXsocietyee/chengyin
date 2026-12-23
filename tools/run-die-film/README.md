@@ -27,7 +27,11 @@ node tools/run-die-film/make.js --font-paper 文楷.woff2
    | `face-luckN[n]` | N 颗幸运、落在幸运面上（n ≤ N） | `luck` |
    | `face-wait[N]` | 还没扔，手里有 N 颗幸运 | `wait` |
 
-`manifest.json` 里 `index` 是第几格，`cols` 是一行几格。
+`manifest.json` 里 `index` 是第几格，`cols` 是一行几格。`fill` 是骰子半径占半格的几成，`cy` 是骰子中心在格子高的几成（横着在正中），都从出图的镜头算出来。
+
+出完图查一遍：`node tools/run-die-film/check.js`（用播放那边的 `art.check`，另外看图齐不齐）。
+
+接进整场较量的截图：`shots.js`，成品在 `shots/`。`duel-index.patch` 是 run-duel 外壳还要改的几行。
 
 ## 体积怎么定的
 同一套（stardust-default）压到 1200 KB 以内，看各能给到多高的压缩质量，见下表。

@@ -13,7 +13,7 @@ const beside = n => FC.filter(f => f.v.filter(i => NUMF[n].v.includes(i)).length
 /* 样子：放哪一格、颜色、影子、压扁。place 归外面管 */
 function sprite(S, R, n) {
   const V = S.view, A = S.art, T = S.tint, FL = INR * R, reduced = S.reduced;
-  let film = null, cur = null, old = null, mix1 = 1, rate = 1, kick = 0, kt = 9, hot = 0, want = 0, dim = 0, dimTo = 0, out = 0, glow = T.glow, lamp = 0, lampTo = 0, off = false;
+  let film = null, cur = null, old = null, mix1 = 1, rate = 1 / FADE, kick = 0, kt = 9, hot = 0, want = 0, dim = 0, dimTo = 0, out = 0, glow = T.glow, lamp = 0, lampTo = 0, off = false;
   const B = {
     R, p: [0, FL, 0], angle: 0, visible: true, n, luck: 0, wait: false, tone: null, text: null, burn: 0, drawn: null,
     screen(y) { const [x, , z] = B.p; if (y == null) y = B.p[1]; const c = V.proj(x, y, z); return {x: c.x, y: c.y, r: R * V.f / Math.hypot(x - V.dx, y - 9.6, z + V.dz)}; },
@@ -40,6 +40,8 @@ function sprite(S, R, n) {
     free() { if (off) return; off = true; film = cur = old = null; S.remove(body); S.remove(shade); }
   };
   const color = k => k === 'ok' ? T.ok : k === 'no' ? T.no : k === 'crit' ? T.crit : /^luck/.test(k) ? T.lglow : null;
+  /* 重写的数字是亮着的那种颜色 */
+  const lit = k => color(k) || T.glow;
   /* 代码画的那颗：颜色跟着同一套规矩 */
   const palette = k => { const c = color(k), L = B.luck, z = Math.max(dim, out) * .7, d = q => z > .01 ? mix(q, '#000000', z) : q; return {base: d(c ? mix(T.base, c, .4) : T.base), ink: d(T.ink), edge: d(c || T.edge), tone: L ? f => f <= L ? d(T.luck[L - 1]) : null : null}; };
   function look() {
@@ -51,10 +53,11 @@ function sprite(S, R, n) {
   }
   /* 格子正中横着是骰子中心，竖着在 cy；fill 是骰子半径占半格几成 */
   const put = (g, img, sx, sy, r) => { const h = r / A.fill, c = A.cell; g.drawImage(img, sx, sy, c, c, -h, -2 * h * A.cy, 2 * h, 2 * h); };
+  /* 换字那一面离镜头近，比骰子中心低一点、大一点 */
   const paint = (g, s, r) => {
     if (s.img || s.cv) {
       put(g, s.img || s.cv, s.sx || 0, s.sy || 0, r); const z = Math.max(dim, out) * .7;
-      if (s.text != null) { g.save(); g.scale(r, r); drawLabel(g, posed(s.num), palette(s.k), s.text); g.restore(); }
+      if (s.text != null) { g.save(); g.scale(r, r); g.translate(0, .045); g.scale(1.09, 1.09); drawLabel(g, posed(s.num), s.text, A.plate(s.id.split('|')[0], s.cv, posed(s.num)), z > .01 ? mix(lit(s.k), '#000000', z) : lit(s.k)); g.restore(); }
       if (s.cv && z > .01) { const m = A.dark(s.id.split('|')[0], s.cv); if (m) { const a = g.globalAlpha; g.globalAlpha = (a == null ? 1 : a) * z; put(g, m, 0, 0, r); g.globalAlpha = a == null ? 1 : a; } }
     } else { g.scale(r, r); drawDie(g, s.q, palette(s.k), s.text); }
   };
@@ -111,7 +114,7 @@ function makeFilm(S, o) {
   }
   const settle = () => {
     if (!path || mode !== 'roll') return; const whole = ph === 'land' && at >= land.frames - 1; if (!whole) { path.stop(); log.cut = true; }
-    lift = 0; put(path.p); B.angle = 0; path = null; mode = 'rest'; crit = n === 20; B.film(null); show(n); B.fade(S.reduced ? 0 : whole ? LIT : null);
+    lift = 0; put(path.p); B.angle = 0; path = null; mode = 'rest'; B.wait = false; crit = n === 20; B.film(null); show(n); B.fade(S.reduced ? 0 : whole ? LIT : null);
     const face = B.seen(), r = {n, face}; log.ms = ms; B.light(.5, S.tint.glow); B.heat(.3); emit('settle', {n}); const f = res; res = null; f && f(r);
   };
   const bounce = q => { B.kick(.3 + q.v * .7); emit('bounce', {i: hi++, v: q.v, wall: q.wall}); };
@@ -133,7 +136,7 @@ function makeFilm(S, o) {
     spin(dx, dy) { spun0 = Math.min(A.fps, spun0 + Math.hypot(dx, dy) * .9); w = clamp(w + dx * .02, -5, 5); spun += Math.hypot(dx, dy); if (hand) w = 0; if (mode === 'held' && spun > 30 && ready()) { hand = loop; w = 0; } },
     carry(p, dt) { if (path) return; if (mode !== 'held') K.grab(); aim = p; if (dt) { fed = true; pull(p, dt); } },
     throw(v, q) {
-      if (path || off) return; if (hint) B.p = hint; still(); back && back.res(); back = null; aim = null; flush(); plain(); B.wait = false; B.fade(); refill();
+      if (path || off) return; if (hint) B.p = hint; still(); back && back.res(); back = null; aim = null; flush(); plain(); B.fade(); refill();
       const l = launch(v, [B.p[0] - V.dx, Math.max(FL, B.p[1]), B.p[2] + V.dz], R, rnd, 20); mode = 'roll'; ph = 'loop'; crit = false; called = null; n = null; ms = q && q.late ? MIN : 0; since = 0; hi = 0; slow = rush = false; tense = q && q.tense || 0; log = {power: l.power, waits: 0}; held = 0;
       const sub = hand && ready() ? inHand().sub : 0; lift = B.p[1] - FL - sub; fall = 0; if (!hand || !ready()) at = 0; else at %= loop.frames; hand = null;
       path = createPath({...local(), FL, R, field: field(V), avoid: [...others(S)].map(a => { const c = a.at(); return {x: c.x - V.W / 2, y: c.y - V.hz, r: c.r}; }), r: rnd});
