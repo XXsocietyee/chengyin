@@ -4,6 +4,7 @@ import com.chengyinhub.business.service.ITopicRouteRuntimeService;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.exception.ServiceException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,6 +58,7 @@ class ApiPlayDiceRunTest {
                 {"check", "stop=5&seq=2&payload=[]", "{\"stop\":5,\"seq\":2,\"payload\":\"[]\"}"},
                 {"hint", "stop=4&seq=0", "{\"stop\":4,\"seq\":0}"},
                 {"item", "do=use&stop=3", "{\"do\":\"use\",\"stop\":3}"},
+                {"ask", "stop=2&i=1", "{\"stop\":2,\"i\":1}"},
         };
         for (String[] step : steps) {
             http.perform(form(post("/api/play/check/run/" + step[0]), step[1]).param("topicId", "10").param("sessionId", "99"))
@@ -65,6 +67,9 @@ class ApiPlayDiceRunTest {
             verify(service).diceRunAct(eq(MEMBER), eq(TOPIC), eq(null), eq(99L), eq(step[0]), args.capture());
             assertEquals(step[2], args.getValue().toString(), step[0]);
         }
+        http.perform(form(post("/api/play/check/run/item"), "do=drop&stop=2&from=ask").param("topicId", "10").param("sessionId", "98"))
+                .andExpect(status().isOk());
+        verify(service).diceRunAct(MEMBER, TOPIC, null, 98L, "item", JsonNodeFactory.instance.objectNode().put("do", "drop").put("stop", 2).put("from", "ask"));
         http.perform(get("/api/play/check/run/state").param("topicId", "10").param("activityId", "3").param("pet", "mian"))
                 .andExpect(status().isOk());
         verify(service).diceRunState(MEMBER, TOPIC, 3L, null, "mian");

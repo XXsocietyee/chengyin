@@ -72,6 +72,7 @@ public final class DiceRunView {
         String frozen = session == null ? null : session.getConfigSnapshotJson();
         out.set("words", frozen == null ? NODES.arrayNode() : DiceRunStory.words(frozen, run));
 
+        if (out.has("leg")) out.set("leg", named(out.get("leg"), pet));
         JsonNode mid = run.path("mid");
         out.set("say", say(rules, run, road, pet));
         out.set("clue", (won(run.path("start")) || won(mid)) && rules.hasClue ? said(rules.clue, pet) : NODES.nullNode());
@@ -114,6 +115,9 @@ public final class DiceRunView {
         out.set("lines", said(rules.sideLines, pet));
         out.put("tries", mine.path("tries").asInt()).put("done", done);
         out.set("question", rules.hasSideQuestion ? named(DiceRunSide.question(rules.sideQuestion(), mine, seed), pet) : NODES.nullNode());
+        int seen = Math.min(mine.path("hints").asInt(), rules.sideHints.size());
+        out.set("hints", said(rules.sideHints.subList(0, seen), pet));
+        out.put("hintLeft", rules.sideHints.size() - seen);
         out.set("reply", reply.isEmpty() ? NODES.nullNode() : said(reply, pet));
         out.set("gift", done && !rules.sideGift.isEmpty() ? said(rules.sideGift, pet) : NODES.nullNode());
         return out;

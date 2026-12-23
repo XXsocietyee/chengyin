@@ -463,6 +463,53 @@ class DiceRunRuntimeTest {
         assertEquals(1, jdbc.queryForObject("select count(*) from topic_route_action where action_id='dr:check:0:1'", Integer.class));
     }
 
+    /** 支线的提示:看一条给一条,没看的不下发;和幸运换的提示序号都从 0 数,登记时不能撞。 */
+    @Test
+    void sideHintsComeOneAtATimeForFree() throws Exception {
+        publish("BRANCH_GRAPH", dice(PICK.substring(0, PICK.length() - 1) + ",'hints':['{pet}见过她。','登记簿第一页。']}"));
+        JsonNode before = side();
+        assertEquals("[]", before.path("side").path("hints").toString());
+        assertEquals(2, before.path("side").path("hintLeft").asInt());
+        assertFalse(before.toString().contains("登记簿第一页"));
+        JsonNode one = act("hint", "stop", 0, "seq", 0);
+        assertEquals("[\"阿蓬见过她。\"]", one.path("side").path("hints").toString());
+        assertEquals(1, one.path("side").path("hintLeft").asInt());
+        assertFalse(one.toString().contains("登记簿第一页"));
+        assertEquals(before.path("stat"), one.path("stat"));
+        assertEquals(0, one.path("swaps").asInt());
+        assertEquals(one, act("hint", "stop", 0, "seq", 0), "重发不多给");
+        assertEquals(0, act("hint", "stop", 0, "seq", 1).path("side").path("hintLeft").asInt());
+        refused("DR_ORDER", 409, () -> act("hint", "stop", 0, "seq", 2));
+        assertEquals(1, jdbc.queryForObject("select count(*) from topic_route_action where action_id='dr:hint:side:0'", Integer.class));
+    }
+
+    /** 宠物模式:只给现在这一站,哪一句有东西不说;问到才给,只给一次,用掉照样登记。 */
+    @Test
+    void petLegHidesTheGiftUntilItIsAskedFor() throws Exception {
+        String config = dice(STORY);
+        publish("BRANCH_GRAPH", config.substring(0, config.length() - 1) + ",'petPaper':'card','petStops':{"
+                + "'1':{'thing':'gate','play':'ask','ask':{'open':'{pet}，敲敲看？','items':[{'q':'谁在里面','say':'不知道。'},"
+                + "{'q':'这是什么','say':'给你的。','give':{'id':'cake','name':'{pet}的糕','stat':'sta','d':2}}]}},'2':{'thing':'mailbox'}}}");
+        JsonNode before = started(14);
+        assertEquals("{\"stop\":1,\"thing\":\"gate\",\"play\":\"ask\",\"ask\":{\"open\":\"阿蓬，敲敲看？\",\"items\":["
+                + "{\"q\":\"谁在里面\",\"say\":\"不知道。\"},{\"q\":\"这是什么\",\"say\":\"给你的。\"}]},\"paper\":\"card\"}", before.path("leg").toString());
+        assertFalse(before.toString().contains("cake"));
+        assertEquals(before, act("ask", "stop", 1, "i", 0), "没带东西的那句什么都不变");
+        refused("DR_BAD_REQUEST", 400, () -> act("ask", "stop", 1, "i", 2));
+        refused("DR_BAD_REQUEST", 400, () -> act("ask", "stop", 2, "i", 0));
+        JsonNode given = act("ask", "stop", 1, "i", 1);
+        assertEquals("[{\"stop\":1,\"from\":\"ask\",\"stat\":\"sta\",\"d\":2,\"id\":\"cake\",\"name\":\"阿蓬的糕\",\"in\":\"bag\"}]", given.path("items").toString());
+        assertEquals(given, act("ask", "stop", 1, "i", 1), "再问不再给");
+        refused("DR_ORDER", 409, () -> act("item", "do", "drop", "stop", 0));
+        refused("DR_BAD_REQUEST", 400, () -> act("item", "do", "drop", "stop", 1, "from", "side"));
+        JsonNode dropped = act("item", "do", "drop", "stop", 1, "from", "ask");
+        assertEquals("[]", dropped.path("items").toString());
+        assertEquals(dropped, act("ask", "stop", 1, "i", 1), "丢掉以后也不再给");
+        walk("LONG");
+        assertEquals("{\"stop\":2,\"thing\":\"mailbox\",\"paper\":\"card\"}", state().path("leg").toString());
+        refused("DR_BAD_REQUEST", 400, () -> act("deed", "stop", 2));
+    }
+
     @Test
     void deedIsPaidOnce() {
         JsonNode before = started(14);
