@@ -59,7 +59,7 @@ function createModel(o) {
   function build(k, now) {
     const left = data.items.filter((q) => !placed[q.id]);
     const names = [data.bins[k].label, data.bins.slice(k + 1).map((b) => b.label).join('\n')];
-    const L = sheet({ measure, W, face, names, items: left, top: area.top + 10, bot: bottom() });
+    const L = sheet({ measure, W, face, names, items: left, top: area.top + 10, bot: bottom(), fold: Math.min(area.h, area.bottom + 14) });
     const tip = [L.mid, L.top + L.hh];
     G = {
       L, W, now, born: now, t0: now - 1, round: k, ph: 'draw', lock: 0, full: false, used: false, dn: null,
@@ -274,7 +274,7 @@ function createModel(o) {
       left -= q;
       if (G.k >= K + 1 - 1e-6) {
         G.k = K + 1;
-        if (row >= 0) emit('feel', 'snap');
+        if (row >= 0) emit('feel', 'touch');
         if (G.k >= n + 1) won();
       }
     }
@@ -331,7 +331,7 @@ function createModel(o) {
       if (r.side > 0) placed[r.id] = bin;
       else if (end) placed[r.id] = data.bins[G.round + 1].id;
     });
-    emit('feel', end ? 'right' : 'snap');
+    emit('feel', 'right');
     emit('rows');
     tell();
     kick();
@@ -435,7 +435,7 @@ function createModel(o) {
   }
 
   /* ---------- 服务器回来了 ---------- */
-  function receive(r) {
+  function receive(r, done) {
     if (!r) return;
     const was = rec;
     rec = r;
@@ -453,6 +453,18 @@ function createModel(o) {
         kick();
       } else if (r.fail > was.fail) loosen();
     } else if (r.all && !was.all) finish();
+    else if (data.step && r.ok && !r.all && r.seq > was.seq) skipTo(done);
+  }
+  // 重进以后上一次的「这一步对了」才到：照服务器记着的进下一轮
+  function skipTo(done) {
+    timers = [];
+    undemo();
+    const from = G.round + 1;
+    if (done) { data.done = done; Object.assign(placed, done.placement); }
+    open(Math.max(resumeRound(), Math.min(from, data.bins.length - 2)));
+    emit('settle', { seq: rec.seq });
+    emit('rows');
+    kick();
   }
   // 没交上：两半松下来，口子还张着一点、不再抖；线原样留着，再拉一次就再交一次
   const slack = () => (G.off && G.ph === 'pull' ? (G.k0 ? 0.14 : 0.8) : 0);
@@ -708,7 +720,7 @@ function createModel(o) {
     return [{ i: -1, top: Math.round(G.L.top - G.scroll), h: Math.round(h), label: G.full ? '分开' : `左边${pair[0]}，右边${pair[1]}` }].concat(list);
   }
   // 纸滚下去以后箱名留在上沿
-  const pins = () => (G.L.tall && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: [data.bins[G.round].label], right: data.bins.slice(G.round + 1).map((b) => b.label) } : null);
+  const pins = () => (G.L.fold && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: G.L.hl[0].L, right: G.L.hl[1].L } : G.L.tall && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: [data.bins[G.round].label], right: data.bins.slice(G.round + 1).map((b) => b.label) } : null);
   function tap(i) {
     if (i >= 0) flip(i);
     else if (G.full && !G.asked && (G.ph === 'pull' || G.ph === 'draw')) {
@@ -721,8 +733,12 @@ function createModel(o) {
 
   build(resumeRound(), o.now ? o.now() : 0);
   if (rec.all) finish();
-  else if (none()) { // 重进时只剩空的几类
-    const k = G.round;
+  else rest();
+
+  function open(k) { build(k, G.now); rest(); }
+  function rest() {
+    if (!none()) return;
+    const k = G.round; // 只剩空的几类
     compose(true, true);
     after(0.02, () => askTail(k));
   }
@@ -735,8 +751,12 @@ function createModel(o) {
     return Math.min(at, data.bins.length - 2);
   }
 
+  // 箱名那条的上沿，页面像素：外壳的提示底板不许盖过这里
+  const keep = () => Math.round(G.L.top + (pins() ? -4 : 14));
+
   return {
     get G() { return G; },
+    keep,
     down, move, up, tap, hits, pins, demo, undemo, receive, waiting, finish, step,
     look(l, f) { look = l; face = f; },
     still(on) { rm = !!on; },

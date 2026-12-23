@@ -4,9 +4,10 @@
 'use strict';
 function petPort(view, comp, say) {
   const hor = view.Y(0.1), foot = view.Y(0.96), call = (m, ...a) => (comp && typeof comp[m] === 'function' ? comp[m](...a) : undefined);
-  const toGround = (d, x) => { const s = view.proj(view.dx + x, 0, -view.dz - d); return { x: s.x / (view.W / 2) - 1, near: Math.max(0.04, (s.y - hor) / (foot - hor)) }; };
+  const here = { d: 0, x: 0 }, toGround = (d, x) => { const s = view.proj(x, 0, -d); return { x: s.x / (view.W / 2) - 1, near: Math.max(0.04, (s.y - hor) / (foot - hor)) }; };
   const o = {
-    toGround, place: q => call('put', toGround(q.d, q.x)),
+    /* here：现在站在哪（世界坐标，d 是 -z）。谁挪它都走 place，换手的时候才接得上 */
+    here, toGround, place: q => { here.d = q.d; here.x = q.x; return call('put', toGround(q.d, q.x)); },
     /* 还没画出来时按站位估一个：身高 530 × near */
     box() {
       const b = call('box'); if (b && b.h > 0) return b;
@@ -15,7 +16,17 @@ function petPort(view, comp, say) {
     at: () => call('at') || { x: 0, near: 0.35 },
     say: (t, q) => say(t, q && q.ms), hush: () => say('')
   };
-  ['act', 'pose', 'to', 'put', 'shade', 'hop', 'squash', 'lean', 'enter', 'leave', 'stop', 'puff'].forEach(m => { o[m] = (...a) => call(m, ...a); });
+  ['act', 'pose', 'to', 'put', 'shade', 'squash', 'lean', 'enter', 'leave', 'stop', 'glow', 'ripple'].forEach(m => { o[m] = (...a) => call(m, ...a); });
+  /* 跳：高矮按世界坐标算，和骰子同一把尺。组件自带的 hop 是按宠物模式那个小个子定的，掷骰这儿会跳到两倍多高，所以自己算好离地多少再交给 raise */
+  let y = 0, v = 0, air = false; const lift = h => call('raise', h);
+  o.hop = n => { v = 8 + Math.min(n === undefined ? 1 : n, 4) * 1.7; air = true; call('squash', 2.2); };
+  o.drop = h => { y = h; v = 0; air = false; const b = o.box(); lift(h * view.f / here.d / Math.max(1, b.h || b.bottom - b.top)); };   // 先挂在半空，step 之前叫 fall 才掉
+  o.fall = () => { air = y > 0; };
+  o.step = dt => {
+    if (!air) return; v -= 34 * dt; y += v * dt; const b = o.box();
+    if (y > 0) { lift(y * view.f / here.d / Math.max(1, b.h || b.bottom - b.top)); return; }
+    y = 0; air = false; lift(1e-6); lift(0); call('squash', v * 0.22);
+  };
   return o;
 }
 module.exports = { petPort };

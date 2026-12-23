@@ -1,6 +1,6 @@
 // 手和状态，不碰画布。坐标是组件里的 px，时间是秒。
 // 不认答案：捋到快碰着第一道缝时才把顺序交出去，回执没到就在缝前面慢下来等。
-// 松手就停在原处，接着捋才往下走；捋到底，或者看见裂缝又去挪条，才算错一次。
+// 松手就停在原处，接着捋才往下走；手已经捋到过底的，结果到了自己走完；捋到底，或者看见裂缝又去挪条，才算错一次。
 const { clamp } = require('../q-kit/u.js');
 const { MAT, LX } = require('./layout.js');
 
@@ -22,7 +22,7 @@ function createModel(o) {
   const base = top + (bare ? -2 : 30); // 工具平时待在哪
   const g = {
     n, ph: o.solved ? 'done' : 'in', t: null, T: 0, front: START, clr: 0, over: false, auto: 0, hold: null, sel: null, p: [0, 0],
-    fault: {}, note: 0, sag: 0, jolt: 0, hit: 0, demo: null, moved: false, sent: null, res: null, phase: 'play', go: 0, wt: 0, idle: 0,
+    fault: {}, note: 0, sag: 0, jolt: 0, hit: 0, demo: null, moved: false, sent: null, res: null, phase: 'play', go: 0, wt: 0, idle: 0, rest: 0, nud: null,
     s: o.ids.map((id, i) => ({ i, id, slot: order.indexOf(id), y: top + order.indexOf(id) * h, vy: 0, x: 0, r: 0, ox: 0, oy: 0, lift: 0, tilt: 0, bt: 0, bb: 0, dead: 0, a: 1 })),
   };
   const rest = () => base + (g.moved && !bare ? Math.max(0, Math.min(12, h - 52)) : 0); // 排过一次，工具就往下坐一点：可以捋了
@@ -61,7 +61,7 @@ function createModel(o) {
     });
     s.slot = k;
     g.moved = true;
-    on('feel', 'snap');
+    if (mat !== 'stardust') on('feel', 'touch');
     if (mat === 'survival') {
       g.jolt = 1;
       fx.dust(LX + W * 0.5, s.y + h / 2, 7, W * 0.8);
@@ -88,6 +88,21 @@ function createModel(o) {
     g.dby = null;
     g.s.forEach((s) => { s.bt = 0; s.bb = 0; s.dead = 0; });
     fx.wipe();
+  }
+  // 捋到一半停着：五秒没动，工具自己往下点一下再回来。痕迹和缝都不跟着走
+  function still() {
+    if (g.nud) tool.y = g.nud.y;
+    g.nud = null;
+    g.rest = 0;
+  }
+  function half(dt) {
+    g.rest += dt;
+    if (!g.nud && g.rest > 5) g.nud = { y: tool.y, t: 0 };
+    if (!g.nud) return;
+    g.nud.t += dt;
+    const u = g.nud.t / 1.5;
+    if (u >= 1) still();
+    else tool.y = g.nud.y + (reduced ? 1 : Math.sin(u * Math.PI)) * Math.min(22, h - 40);
   }
   function calm() {
     g.demo = null;
@@ -119,6 +134,7 @@ function createModel(o) {
     const going = g.sent && g.ph === 'play';
     if (!free() && !going) return false;
     calm();
+    still();
     g.p = p;
     if (onT) {
       if (g.over) {
@@ -151,6 +167,7 @@ function createModel(o) {
     if (!w) return;
     g.hold = null;
     if (!w.t || !g.sent) on('busy', false); // 交了还没捋完：外壳接着等手
+    if (w.t && g.sent && w.far) g.auto = 1; // 结果来得晚，手早就捋到底了：不用再捋一遍
     if (!w.t && w.s.slot !== w.from) g.sel = null;
   }
 
@@ -171,6 +188,7 @@ function createModel(o) {
     on('live', { pick: g.sel ? g.sel.i : null, slot: k });
   }
   function run() {
+    still();
     if (g.sent && g.ph === 'play' && !g.over) g.auto = 1; // 停在半路：接着捋完
     if (!free()) return;
     calm();
@@ -266,6 +284,7 @@ function createModel(o) {
         let ty = Math.max(lo, Math.min(g.end, g.p[1] + w.d));
         if (w.low != null && g.p[1] - w.low < 8) ty = Math.min(ty, edge());
         else w.low = null;
+        w.far = ty > g.end - h * 0.35;
         if (!g.sent && !g.over && ty > edge()) send();
         if (ty > lim) ty = lim + 5 * (1 - Math.exp(-(ty - lim) / 60)); // 等：手再往下拽，工具只沉一点点
         if (g.lag > 0) {
@@ -282,6 +301,9 @@ function createModel(o) {
         const v = Math.min(330, Math.max(0, lim - tool.y) * 7 + 0.01);
         tool.y = Math.min(g.end, tool.y + dt * v);
         tool.tx = LX + cx;
+        busy = true;
+      } else if (g.sent && !g.over && g.res) {
+        half(dt);
         busy = true;
       } else if (g.over) {
         if (broken()) {
@@ -312,7 +334,7 @@ function createModel(o) {
       if (g.clr <= 0) reset();
     }
     // 前沿跟着工具往下走
-    const act = !g.clr && !g.over && g.front < tool.y - 0.5 && ((w && w.t) || g.auto || (g.ph === 'play' && g.front > top) || (g.ph === 'show' && T - g.t < 0.5));
+    const act = !g.clr && !g.over && !g.nud && g.front < tool.y - 0.5 && ((w && w.t) || g.auto || (g.ph === 'play' && g.front > top) || (g.ph === 'show' && T - g.t < 0.5));
     g.act = !!act;
     if (act) {
       let nf = Math.min(tool.y, g.front + q.vmax * dt);

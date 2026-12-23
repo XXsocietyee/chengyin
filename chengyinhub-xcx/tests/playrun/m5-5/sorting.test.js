@@ -61,6 +61,22 @@ test('两类：手一开始拉就交出去，一次对就做完', () => {
   A.deepEqual(r.of('step').pop(), { n: 4, total: 4 });
 });
 
+// review 09-B：第一轮交了就退出，重进以后判对才到。原来组件停在旧的一轮，再拉就卡死
+[3, 4].forEach((bins) => test(`${bins} 类：重进以后「这一步对了」才到，进下一轮，做得完`, () => {
+  const cls = [0, 1, 2, bins - 1, 0, 1];
+  const r = rig(bins, cls);
+  const was = r.rec();
+  r.draw(r.want()); r.pull(80);
+  const answer = r.of('answer').pop();
+  const again = createModel({ data: r.data(), area: AREA, look: 'paper', face: 'x', measure, receipt: was, now: () => 0, emit: (n) => { if (n === 'settle') again.told = true; } });
+  A.equal(again.G.round, 0);
+  A.ok(answer);
+  r.reply();
+  again.receive(r.rec(), r.data().done);
+  A.equal(again.G.round, 1); A.equal(again.G.asked, false); A.ok(again.told);
+  A.ok(again.G.L.rows.every((q) => q.id !== 'i0' && q.id !== 'i4'), '分好的还在纸上');
+}));
+
 test('回执没到：怎么拉都过不去第一条，对和错画出来一样', () => {
   const look = (V) => { const r = rig(2, [0, 1, 0, 1]); r.draw(V); r.pull(600, true); r.adv(3); return r; };
   const good = look([1, -1, 1, -1]);

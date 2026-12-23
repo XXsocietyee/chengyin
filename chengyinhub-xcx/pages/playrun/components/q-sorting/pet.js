@@ -10,6 +10,7 @@ module.exports = {
   // box.bottom 是纸的下沿，题组件在 settle 里带。题下面有空就多探一点，没空就只露个头，不碰最后一句
   spot(area, box) {
     const low = (box && box.bottom) || area.bottom;
-    return { right: 4, bottom: Math.round(Math.max(0, Math.min(40, area.h - 50 - low))), by: 0.9 };
+    const more = Math.round(Math.max(0, Math.min(40, area.h - 50 - low)));
+    return { right: 4, bottom: more, by: 0.9, slide: { down: 170 + more * 1.2 }, bub: { bottom: 60, max: 236 } };
   },
 };

@@ -841,6 +841,26 @@
   "bytes": 5322
  },
  {
+  "id": "windkey",
+  "kind": "p",
+  "name": "发条钥匙",
+  "w": 210,
+  "h": 240,
+  "scale": 0.45,
+  "file": "p-windkey.webp",
+  "bytes": 8352
+ },
+ {
+  "id": "needle",
+  "kind": "p",
+  "name": "唱针",
+  "w": 160,
+  "h": 240,
+  "scale": 0.35,
+  "file": "p-needle.webp",
+  "bytes": 5546
+ },
+ {
   "id": "note",
   "kind": "c",
   "name": "便条",

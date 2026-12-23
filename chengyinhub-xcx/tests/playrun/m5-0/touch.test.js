@@ -30,4 +30,19 @@ Object.keys(put).forEach((kind) => t(`${kind}：没收到松手，下一下照�
   c.onDown(touch(1, 2));
   assert.equal(log.filter((x) => x === 'down').length, 2);
 }));
-console.log(`${n} 项全过`);
+// review 09-C：节点在，二维和 WebGL 都给不出来，要报 dead，让外壳退回现有画面
+(async () => {
+  const c = comp('q-sorting');
+  const told = [];
+  const node = { width: 0, height: 0, getContext: () => null, requestAnimationFrame: () => 0 };
+  const q = { select: () => q, fields: () => q, node: () => q, boundingClientRect: () => q, exec: (fn) => fn([{ node, width: 390, height: 600 }]) };
+  Object.assign(c, {
+    _in: true, data: { flat: false, box: { y: 0 } }, createSelectorQuery: () => q, triggerEvent: (name) => told.push(name),
+    setData(d, fn) { Object.assign(this.data, d); if (fn) fn(); },
+    properties: { show: true, look: 'paper', pal: 'default', area: { w: 390, h: 844, top: 206, bottom: 828, dpr: 2 }, data: { q: '分', step: true, bins: [{ id: 'a', label: '甲' }, { id: 'b', label: '乙' }], items: [{ id: 'i', label: '伞' }] } },
+  });
+  c._sync();
+  await new Promise((r) => { setTimeout(r, 50); });
+  t('q-sorting：两种画布都拿不到，报 dead，只报一次', () => { assert.equal(c.data.flat, true); assert.deepEqual(told, ['dead']); });
+  console.log(`${n} 项全过`);
+})().catch((e) => { console.error(e); process.exitCode = 1; });

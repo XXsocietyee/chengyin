@@ -1,6 +1,6 @@
 // 选择题 · 圆形句号（星尘、末世）。只做接线：手和状态在 engine/model.js，画法在 engine/draw.js。接口见 ../q-shell/API.md
 const { pick, dead } = require('../q-kit/pick.js');
-const { point } = require('../q-kit/touch.js');
+const { point, edge } = require('../q-kit/touch.js');
 const { save } = require('../q-kit/shot.js');
 const { toList } = require('../q-shell/contract.js');
 const { Scene } = require('./engine/scene.js');
@@ -13,6 +13,7 @@ Component({
     show: { type: Boolean, value: false },
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
+    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
     pet: { type: String, value: 'peng' },
     reduced: { type: Boolean, value: false },
     data: { type: null, value: null },
@@ -21,19 +22,19 @@ Component({
     area: { type: null, value: null },
   },
   data: { alive: false, still: false, lines: [], keys: [], bg: '', ff: '', fw: 600 },
-  observers: { 'show, look, pal, reduced, data, area, phase, receipt': function sync() { this.sync(); } },
+  observers: { 'show, look, pal, dice, reduced, data, area, phase, receipt': function sync() { this.sync(); } },
   lifetimes: {
     attached() { this.ready = true; this.sync(); },
     detached() { this.ready = false; this.drop(); },
   },
   pageLifetimes: { hide() { this.onCancel(); } },
-  methods: {
+  methods: edge({
     sync() {
-      const { show, look, pal, reduced, data, area, phase, receipt } = this.properties;
+      const { show, look, pal, dice, reduced, data, area, phase, receipt } = this.properties;
       if (!this.ready) return;
       if (!show) this.want = false;
       if (!show || !data || !area || !area.w) { this.drop(); return; }
-      const id = [keyOf(data), look, pal, reduced, area.w, area.h, area.top].join('|');
+      const id = [keyOf(data), look, pal, dice, reduced, area.w, area.h, area.top].join('|');
       if (id !== this.key) { this.drop(); this.key = id; this.setData({ alive: true }, () => this.open(id)); return; }
       if (!this.scene) return;
       this.scene.update({ hints: toList(data.hints) });
@@ -42,9 +43,9 @@ Component({
     open(id) {
       pick(this, '.qd__cv').then((c) => {
         if (!c || this.key !== id || this.scene) return;
-        const { look, pal, reduced, data, area, phase, receipt } = this.properties;
+        const { look, pal, dice, reduced, data, area, phase, receipt } = this.properties;
         this.scene = Scene({
-          canvas: c.canvas, area, look, pal, reduced, receipt, data: Object.assign({}, data, { options: toList(data.options), hints: toList(data.hints) }), on: (n, x, then) => this.on(n, x, then),
+          canvas: c.canvas, area, look, pal, dice, reduced, receipt, data: Object.assign({}, data, { options: toList(data.options), hints: toList(data.hints) }), on: (n, x, then) => this.on(n, x, then),
         });
         this.setData({ ff: this.scene.S.ff, fw: this.scene.S.w });
         this.scene.receipt(receipt, phase);
@@ -88,11 +89,11 @@ Component({
     onMove(e) { const t = this.scene && this.find(e); if (t) this.scene.move(this.at(t)); },
     onUp(e) { if (this.scene && this.find(e)) { this.finger = null; this.scene.up(); } },
     onCancel() { this.finger = null; if (this.scene) this.scene.cancel(); },
-    onTap(e) { if (this.scene) this.scene.tap(Number(e.currentTarget.dataset.i)); },
+    onTap(e) { if (this.scene) this.scene.choose(Number(e.currentTarget.dataset.i)); },
 
     // 外壳刚进来就叫，画布可能还没好：记着，好了马上演
     demo() { if (this.scene) return this.scene.demo(); this.want = true; return true; },
     skip() { if (this.scene) this.scene.skip(); },
     submit() { if (this.scene && (this.properties.phase === 'play' || this.properties.phase === 'off')) this.scene.submit(); },
-  },
+  }, ['onDown', 'onMove', 'onUp', 'onCancel']),
 });

@@ -166,7 +166,7 @@ function Play(o) {
     const r = m0.put(b, v);
     G.said = false;
     fill(r.from ? [r.v, r.from] : [r.v]);
-    out.fire('feel', { name: 'snap' });
+    out.fire('feel', { name: 'touch' });
     G.idle = now();
     told(`${b.t}，放进第 ${m0.vs.indexOf(r.v) + 1} 个空`);
   }

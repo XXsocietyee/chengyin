@@ -7,6 +7,7 @@ const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
+const { edge } = require('../q-kit/touch.js');
 const { createModel } = require('./engine/model.js');
 const { createMulti } = require('./engine/multi.js');
 const { createDraw, palette, fontOf } = require('./engine/draw.js');
@@ -36,7 +37,7 @@ Component({
     hide() { if (this.m) { this.m.cancel(); this.busy(false); } },
     show() { this.kick(); },
   },
-  methods: {
+  methods: edge({
     open() {
       const { show, area: a, look, pal, reduced, data: q } = this.data;
       if (!this.on) return;
@@ -183,5 +184,5 @@ Component({
     onCancel() { if (this.m) { this.m.cancel(); this.busy(false); this.kick(); } },
     // 没有画布时点一下就选
     onPick(e) { if (this.can()) { this.m.choose(Number(e.currentTarget.dataset.i)); this.kick(); } },
-  },
+  }, ['onDown', 'onMove', 'onUp', 'onCancel']),
 });

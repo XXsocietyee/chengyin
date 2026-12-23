@@ -6,7 +6,7 @@
 //     就按 least 缩，放不下的裁掉，别再往下缩。
 const { toList } = require('../q-shell/contract.js');
 const { pick, dead } = require('../q-kit/pick.js');
-const { point } = require('../q-kit/touch.js');
+const { point, edge } = require('../q-kit/touch.js');
 const { shot } = require('../q-kit/shot.js');
 const { createOrder, box } = require('./draw.js');
 
@@ -51,7 +51,7 @@ Component({
     hide() { this.onUp(); },
     show() { if (this.game) this.game.kick(); },
   },
-  methods: {
+  methods: edge({
     drop() {
       if (this.game) this.game.free();
       this.game = null;
@@ -190,5 +190,5 @@ Component({
     skip() {
       if (this.game) this.game.skip();
     },
-  },
+  }, ['onDown', 'onDrag', 'onUp', 'onUp']),
 });

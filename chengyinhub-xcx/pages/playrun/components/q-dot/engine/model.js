@@ -31,7 +31,6 @@ function Dot(o) {
   let verdict = null;
   let tick = 0;
   let early = false;
-  let turnNo = 0;                    // 示范轮着来，不老指着同一个
 
   const live = () => g.o.filter((q) => !q.dead);
   const t = () => g.now - g.pt;
@@ -195,13 +194,20 @@ function Dot(o) {
     emit('feel', 'touch');
     if (o.reduced) { g.rot.x = need(q); g.rot.v = 0; }
   }
-  // 示范：挑一个圆拨到最底下，碰到那颗句号，再放回去。不作答
+  // 读屏：每个选项一个按钮，按一下就选
+  function choose(i) {
+    if (g.many) { g.many.tap(i); return; }
+    const q = g.o[i];
+    if (!q || q.dead || g.held || !open()) return;
+    if (g.arm !== q) tap(i);
+    if (g.arm === q) tap(i);
+  }
+  // 示范：第一个圆往底下晃一截，底下那颗句号跟着鼓一下。数照网页 play.js 的 tz、7-dot.js 的 step 和 stop。不作答
   function demo() {
     if (g.many) return g.many.demoGo();
     if (g.ph === 'in') { early = true; return true; }      // 圆还没长好，长好了马上演
     if (g.ph !== 'play' || g.held || g.arm || g.show || o.reduced) return false;
-    const a = live();
-    g.show = { q: a[turnNo++ % a.length], t: 0 };
+    g.show = { q: live()[0], t: 0 };
     g.moving = true;
     return true;
   }
@@ -267,7 +273,7 @@ function Dot(o) {
     g.sh *= Math.exp(-dt * 9);
     g.fl *= Math.exp(-dt * 5);
     const T = t();
-    g.o.forEach((q) => { const on = g.held === q || (g.show && g.show.q === q && g.show.on); spring(q.s, on ? ((g.held ? g.at : g.show.at) ? 1.1 : 1.05) : 1, 300 * S.k, 15 * S.c, dt); });
+    g.o.forEach((q) => { spring(q.s, g.held === q ? (g.at ? 1.1 : 1.05) : 1, 300 * S.k, 15 * S.c, dt); });
     spring(g.hs, 1, 210, 11, dt);
     spring(g.ht, 0, 170, 9, dt);
     if (g.ph === 'in' && T > IN - FROM) set('play');
@@ -277,17 +283,12 @@ function Dot(o) {
       let to = g.arm ? need(g.arm) : 0;
       if (g.show) {
         const w = g.show;
-        const n = need(w.q);
-        const u = clamp((w.t - 0.25) / (0.55 + Math.abs(n) * 0.28));
-        w.t += dt;
-        w.on = u > 0 || w.t > 0.1;
-        w.at = u >= 1;
-        to = n * ease.io(u);
-        w.end = w.end || (u >= 1 ? w.t + 0.45 : 0);
-        if (w.end && w.t > w.end) { g.show = null; to = 0; }
+        w.t += dt / 1.8;
+        to = Math.sin(clamp(w.t * 1.1) * Math.PI) * 0.42 * (need(w.q) < 0 ? -1 : 1);
+        if (w.t >= 1) { g.show = null; to = 0; }
       }
       if (g.held) g.rot.x += (g.to - g.rot.x) * (1 - Math.exp(-dt * 26));
-      else if (g.show) { g.rot.x = to; g.rot.v = 0; } else spring(g.rot, to, 70 * S.k, 13 * S.c, dt);
+      else spring(g.rot, to, 70 * S.k, 13 * S.c, dt);
     }
     if (g.many) g.many.step(dt);
     if (g.ph === 'judge' || g.ph === 'wait') {
@@ -378,7 +379,7 @@ function Dot(o) {
   }
   if (!g.lay) { g.lay = arrange(''); emit('tone', 0); if (o.reduced) { g.ph = 'play'; g.lt = -9; } }
 
-  return Object.assign(g, { live, t, need, pos, down, move, up, tap, demo, receipt, step, skip, update, poster, expo, busy: () => sent });
+  return Object.assign(g, { live, t, need, pos, down, move, up, tap, choose, demo, receipt, step, skip, update, poster, expo, busy: () => sent });
 }
 
 // 进场时故事的字往哪几个圆里掉，给外壳的 gait({ holes }) 用：n 个选项、屏幕宽高 → [[x, y]]

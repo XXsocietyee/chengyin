@@ -53,6 +53,9 @@
 .look-pal--cyber .atmosphere-swatch--red{ background:#2A2442; color:#FF9E7A; } /* ds-ok 城市 · 黎明 */
 .look-pal--cyber .atmosphere-swatch--yellow{ background:#2A1712; color:#FFB347; } /* ds-ok 城市 · 黄昏 */
 .look-pal--cyber .atmosphere-swatch--white{ background:#1A2230; color:#FF7481; } /* ds-ok 城市 · 白天 */
+.look-dice .look-pal--survival .atmosphere-swatch--default{ color:#FF8A3D; } /* ds-ok 掷骰 · 雷暴 */
+.look-dice .look-pal--survival .atmosphere-swatch--blue{ color:#FFB35C; } /* ds-ok 掷骰 · 雪 */
+.look-dice .look-pal--survival .atmosphere-swatch--white{ color:#9F4117; } /* ds-ok 掷骰 · 雾 */
 /* gen:look-palettes END swatch */
 .look-row__k--chapter { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

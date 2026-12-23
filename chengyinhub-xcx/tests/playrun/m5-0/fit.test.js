@@ -42,6 +42,10 @@ t('手正按着题：话来了题不动', () => { const P = page('match', BIG[0]
 t('390 宽给题的那块地方和原型一样，窄屏才加', () => { const f = (w) => L.frame({ w, h: w === 390 ? 844 : 568, safe: 0 }, { contentTop: 90, actionTop: 50, actionRight: 100 }), top = (w, k) => L.area(f(w), 33, k).top - f(w).qTop - 33; eq(NOTE.map((k) => top(390, k)), [47, 24, 46, 50, 46, 51]); eq(NOTE.map((k) => top(320, k)), [58, 24, 54, 50, 54, 58]);
   const g = L.frame({ w: 390, h: 844, safe: 34 }, { contentTop: 103, actionTop: 51, actionRight: 100 }); eq([L.area(g, 33, 'match').bottom, L.area(g, 33, 'order').bottom, L.area(g, 33, 'image').peak], [812, 806, 112]); });   // 连线离屏底 32；选图推近到 112
 t('连线：出一句话，整张让到话下面 20（原型的数）', () => { const f = L.frame({ w: 390, h: 844, safe: 34 }, { contentTop: 103, actionTop: 51, actionRight: 100 }); eq([L.note('没咬住', f, 32, 'match', 1, 5).push, L.note('没咬住', f, 32, 'match', 1, 4).push, L.note('没咬住', f, 32, 'spell', 1, 5).push], [5, 0, 0]); });
+t('时间到：题板留在原处、压暗、不接手指；字在它上面，不碰它；剧情和句号整屏的不留', () => { BIG.forEach((b) => [...NOTE, 'story', 'choice-dot'].forEach((k) => {
+  const m = k + ' ' + b[0], P = page(k, b, { kit: { limitSeconds: 1 } }), stay = NOTE.includes(k); eq(!!P.d().st.over, false, m); P.clk.go(1200); eq(P.d().st.read, true, m);
+  eq([P.d().st.over, P.d().kind], [stay, k], m); if (stay) { const v = P.d().view; assert.ok(v.top + v.max <= Math.max(P.d().area.top, v.top + 56), m + ' 字压到题板'); assert.ok(v.max >= 56, m); }
+})); const css = require('fs').readFileSync(__dirname + '/../../../' + SH + '/index.wxss', 'utf8'), i = css.indexOf('.qs.is-over .qs__kid{opacity:.28'); assert.ok(i > css.indexOf('.qs.is-read .qs__kid{opacity:0;pointer-events:none}') && i < css.indexOf('.qs.is-fly .qs__kid'), '压暗要盖过 is-read、让着 is-fly'); });
 t('回复放得下：不能拖，也不渐隐', () => each((b, k, m) => { const P = page(k, b); P.right(z(10)); eq([P.d().st.read, !!P.d().view.more], [true, false], m); }, ['choice', 'order', 'match']));
 t('回复放不下：收到整行，能拖，拖到底不再渐隐；宠物站按钮右边，不说话，不压按钮', () => each((b, k, m) => {
   const P = page(k, b); P.right([z(150), z(120), z(90)].join('\n')); const v = P.d().view, f = P.d().f; eq(v.more, true, m);
