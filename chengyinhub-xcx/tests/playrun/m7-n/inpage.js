@@ -7,6 +7,7 @@ window.M7N = (() => {
   const EXTRA = (R) => ({
     getSetting: (o) => reply(o, 1, { authSetting: {} }), getNetworkType: (o) => reply(o, 1, { networkType: 'wifi' }), getStorageInfoSync: () => ({ keys: [], currentSize: 0, limitSize: 10240 }),
     getAccountInfoSync: () => ({ miniProgram: { envVersion: 'release' } }), getBatteryInfoSync: () => ({ level: 80, isCharging: false }), getMenuButtonBoundingClientRect: () => ({ width: 87, height: 32, left: R.W - 94, right: R.W - 7, top: R.safe.top + 4, bottom: R.safe.top + 36 }),
+    setStorage(o) { window.wx.setStorageSync(o.key, o.data); reply(o, 1, {}) },
     showModal: (o) => reply(o, 1, { confirm: true, cancel: false }), onError() {}, offError() {}, getUserProfile: (o) => reply(o, 0, {}),
     loadFontFace(o) { const url = (/url\(["']?([^"')]+)/.exec(o.source) || [])[1] || '', file = /ma-shan/.test(url) ? 'mashan' : /wenkai/i.test(url) ? 'wenkai-sub' : ''; M.fonts = Object.assign(M.fonts || {}, { [o.family]: file || '没有：' + url })
       if (!file) { reply(o, 0, { errMsg: 'loadFontFace:fail' }); return } const free = R.vt.hold(), f = new FontFace(o.family, 'url(/site/assets/fonts/' + file + '.woff2)'); f.load().then((x) => { document.fonts.add(x); reply(o, 1, {}) }, () => reply(o, 0, {})).then(free) },
@@ -28,12 +29,16 @@ window.M7N = (() => {
   M.page = (Component) => (cfg) => {
     const methods = {}, own = {}; Object.keys(cfg).forEach((k) => { if (k === 'data') return; (typeof cfg[k] === 'function' ? methods : own)[k] = cfg[k] })
     Component({ options: { virtualHost: false }, data: cfg.data, methods: Object.assign(methods, {
-      // WebView 的 this.animate：直接落到最后一帧，时间到了回话
-      animate(sel, frames, ms, cb) { const last = frames[frames.length - 1] || {}, css = {}; Object.entries(last).forEach(([k, v]) => { if (/^(opacity|transform|height|width|top|left)$/.test(k)) css[k] = v }); M.R.find(this.__inst, sel).forEach((e) => e.animate([{}, css], { duration: ms || 1, fill: 'forwards' })); setTimeoutV(() => { if (typeof cb === 'function') cb.call(this) }, ms || 0) },
+      // 跟着滚动走的（章首图慢慢错开）：滚到哪就摆到哪。其余的 WebView this.animate：直接落到最后一帧，时间到了回话
+      animate(sel, frames, ms, cb) {
+        const els = across(this.__inst, sel); if (cb && cb.scrollSource) { const at = M.R.find(this.__inst, cb.scrollSource)[0], put = () => { const u = Math.max(0, Math.min(1, (at.scrollTop - cb.startScrollOffset) / (cb.endScrollOffset - cb.startScrollOffset || 1))); els.forEach((e) => { e.style.transform = 'translateY(' + (parseFloat(frames[0].translateY) + (parseFloat(frames[1].translateY) - parseFloat(frames[0].translateY)) * u) + 'px)' }) }; if (at) { at.addEventListener('scroll', put); put() } return }
+        const last = frames[frames.length - 1] || {}, css = {}; Object.entries(last).forEach(([k, v]) => { if (/^(opacity|transform|height|width|top|left)$/.test(k)) css[k] = v }); els.forEach((e) => e.animate([{}, css], { duration: ms || 1, fill: 'forwards' })); setTimeoutV(() => { if (typeof cb === 'function') cb.call(this) }, ms || 0) },
       clearAnimation(sel, o, cb) { const f = typeof o === 'function' ? o : cb; if (f) setTimeoutV(() => f.call(this), 0) },
       openHelpPanel: methods.openHelpPanel }),
     lifetimes: { created() { Object.assign(this, own); M.self = this }, attached() { this.options = M.query; if (this.onLoad) this.onLoad(M.query); if (this.onShow) this.onShow() }, ready() { if (this.onReady) this.onReady() } } })
   }
+  /** '#组件 >>> .里面的' */
+  const across = (inst, sel) => { const [a, b] = sel.split('>>>').map((x) => x.trim()); return M.R.find(inst, a).flatMap((e) => (b ? (e.inst ? M.R.find(e.inst, b) : []) : [e])) }
   const setTimeoutV = (f, ms) => M.R.vt.setTimeout(f, ms)
   M.query = { topicId: '1' }
   /** 开一页 */

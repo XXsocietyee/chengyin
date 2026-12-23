@@ -14,10 +14,12 @@ const SKIP = /^(free-map|cy-scene-|cy-playkit|cy-map-|cy-carol|xmas-|cy-advanced
 function wxmls(f, seen = new Set()) { if (seen.has(f)) return seen; seen.add(f); for (const m of raw(f).matchAll(/<(?:include|import)\s+src="([^"]+)"/g)) wxmls(path.resolve(path.dirname(f), m[1]), seen); return seen }
 const shim = (s) => s.replace(/<(\/?)(map|video|swiper|swiper-item|cover-view|cover-image|page-container|img|root-portal|open-data|navigator)(?=[\s>/])/g, '<$1view')
   .replace(/<wxs((?:(?!\/?>)[^>])*)\/>/g, '<wxs$1></wxs>')
+// 写在根节点里面的 <template name>，截图工具只认文件最外层的：挪到文件末尾，内容不动
+const hoist = (s) => { const own = []; return s.replace(/<template\s+name=[\s\S]*?<\/template>/g, (t) => { own.push(t); return '' }) + '\n' + own.join('\n') }
 
 function build() {
   const files = [...wxmls(path.join(PLAY, 'index.wxml'))], used = new Set(), notes = []
-  files.forEach((f) => { const s = shim(raw(f)); over.set(f, s); for (const m of s.matchAll(/<([a-z][\w-]*)/g)) used.add(m[1]) })
+  files.forEach((f) => { const s = hoist(shim(raw(f))); over.set(f, s); for (const m of s.matchAll(/<([a-z][\w-]*)/g)) used.add(m[1]) })
   const json = JSON.parse(raw(path.join(PLAY, 'index.json'))), using = {}
   Object.entries({ [EMPTY + '.json']: '{"component":true}', [EMPTY + '.wxml']: '', [EMPTY + '.js']: 'Component({ options: { virtualHost: true } })' }).forEach(([k, v]) => over.set(k, v))
   const all = Object.assign({}, JSON.parse(raw(path.join(X, 'app.json'))).usingComponents, json.usingComponents)
