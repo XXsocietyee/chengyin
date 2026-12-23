@@ -18,7 +18,9 @@
 "points": [
 {"id":"刚好分完","base":14,"points":{"hp":5,"sta":8,"luck":1},"ok":true},
 {"id":"三样都到上限","base":20,"points":{"hp":5,"sta":10,"luck":5},"ok":true},
-{"id":"有一样是 0","base":6,"points":{"hp":0,"sta":6,"luck":0},"ok":true},
+{"id":"幸运可以是 0","base":6,"points":{"hp":1,"sta":5,"luck":0},"ok":true},
+{"id":"生命不能是 0","base":6,"points":{"hp":0,"sta":6,"luck":0},"ok":false},
+{"id":"体力不能是 0","base":10,"points":{"hp":5,"sta":0,"luck":5},"ok":false},
 {"id":"少分一点","base":14,"points":{"hp":5,"sta":7,"luck":1},"ok":false},
 {"id":"多分一点","base":14,"points":{"hp":5,"sta":9,"luck":1},"ok":false},
 {"id":"生命超过 5","base":14,"points":{"hp":6,"sta":7,"luck":1},"ok":false},
@@ -54,7 +56,7 @@
 ],
 "flows": [
 {"id":"一路赢到圆满","config":{},"stops":5,"dice":[14,9,15],"steps":[
-{"op":"start","want":{"phase":"POINTS","canRoll":"","stat":null,"start":{"n":14,"need":11,"total":14,"ok":true,"extra":0,"base":14}}},
+{"op":"start","pet":"douya","want":{"pet":"douya","phase":"POINTS","canRoll":"","stat":null,"start":{"n":14,"need":11,"total":14,"ok":true,"extra":0,"base":14}}},
 {"op":"points","hp":5,"sta":8,"luck":1,"want":{"phase":"PLAY","canRoll":"","stat":{"hp":5,"sta":8,"luck":1},"zero":[]}},
 {"op":"stop","stop":1,"kind":"image","clean":true,"want":{"stat":{"hp":5,"sta":7,"luck":2}}},
 {"op":"stop","stop":2,"kind":"spell","clean":true},
@@ -68,7 +70,7 @@
 {"id":"开局输、补点、重掷烧光、幸运面翻盘","config":{},"stops":4,"dice":[3,8,1,1],"steps":[
 {"op":"start","want":{"start":{"n":3,"total":3,"ok":false,"extra":3,"base":6}}},
 {"op":"points","hp":2,"sta":3,"luck":1},
-{"op":"wrong","want":{"stat":{"hp":1,"sta":3,"luck":1}}},
+{"op":"wrong","stop":1,"kind":"choice","want":{"stat":{"hp":1,"sta":3,"luck":1}}},
 {"op":"stop","stop":1,"kind":"image","clean":false},
 {"op":"stop","stop":2,"kind":"spell","clean":false},
 {"op":"stop","stop":3,"kind":"order","clean":false,"want":{"stat":{"hp":1,"sta":0,"luck":1},"zero":["sta"],"canRoll":""}},
@@ -105,15 +107,15 @@
 {"op":"roll","at":"end","want":{"end":{"n":20,"total":20,"ok":true,"crit":true},"good":true}}
 ]},
 {"id":"重复请求不重掷、不多扣","config":{},"stops":3,"dice":[13,5,6,17],"steps":[
-{"op":"start"},
-{"op":"start","same":true},
+{"op":"start","pet":"mian","want":{"pet":"mian"}},
+{"op":"start","pet":"gudu","same":true},
 {"op":"points","hp":3,"sta":5,"luck":5},
 {"op":"points","hp":5,"sta":5,"luck":3,"same":true},
 {"op":"points","hp":3,"sta":5,"luck":5,"same":true},
 {"op":"stop","stop":1,"kind":"image","clean":true,"want":{"stat":{"hp":3,"sta":4,"luck":5}}},
 {"op":"stop","stop":1,"kind":"image","clean":true,"same":true},
-{"op":"wrong"},{"op":"wrong"},{"op":"wrong"},
-{"op":"wrong","same":true,"want":{"stat":{"hp":0,"sta":4,"luck":5},"zero":["hp"]}},
+{"op":"wrong","stop":1,"kind":"choice"},{"op":"wrong","stop":1,"kind":"choice"},{"op":"wrong","stop":1,"kind":"choice"},
+{"op":"wrong","stop":1,"kind":"choice","same":true,"want":{"stat":{"hp":0,"sta":4,"luck":5},"zero":["hp"]}},
 {"op":"heal","what":"hp","seq":0,"want":{"stat":{"hp":2,"sta":4,"luck":5},"heals":{"hp":1,"sta":0}}},
 {"op":"heal","what":"hp","seq":0,"same":true},
 {"op":"heal","what":"hp","seq":1,"error":"DR_ORDER"},
@@ -169,19 +171,19 @@
 {"id":"归零不限次数","config":{},"stops":3,"dice":[6],"steps":[
 {"op":"start"},
 {"op":"points","hp":1,"sta":1,"luck":4},
-{"op":"wrong","want":{"zero":["hp"]}},
+{"op":"wrong","stop":1,"kind":"choice","want":{"zero":["hp"]}},
 {"op":"heal","what":"hp","seq":0,"want":{"stat":{"hp":2,"sta":1,"luck":4}}},
-{"op":"wrong"},{"op":"wrong","want":{"zero":["hp"]}},
+{"op":"wrong","stop":1,"kind":"choice"},{"op":"wrong","stop":1,"kind":"choice","want":{"zero":["hp"]}},
 {"op":"heal","what":"hp","seq":1,"want":{"stat":{"hp":2,"sta":1,"luck":4},"heals":{"hp":2,"sta":0}}},
 {"op":"stop","stop":1,"kind":"image","clean":false,"want":{"zero":["sta"]}},
-{"op":"wrong"},{"op":"wrong","want":{"zero":["hp","sta"]}},
+{"op":"wrong","stop":1,"kind":"choice"},{"op":"wrong","stop":1,"kind":"choice","want":{"zero":["hp","sta"]}},
 {"op":"heal","what":"sta","seq":0,"want":{"stat":{"hp":0,"sta":3,"luck":4},"zero":["hp"]}},
 {"op":"heal","what":"hp","seq":2,"want":{"stat":{"hp":2,"sta":3,"luck":4},"zero":[]}}
 ]},
 {"id":"作者改了撞回几颗","config":{"heal":{"hp":4,"sta":1}},"stops":3,"dice":[6],"steps":[
 {"op":"start"},
 {"op":"points","hp":1,"sta":1,"luck":4},
-{"op":"wrong"},
+{"op":"wrong","stop":1,"kind":"choice"},
 {"op":"stop","stop":1,"kind":"image","clean":false},
 {"op":"heal","what":"hp","seq":0},
 {"op":"heal","what":"sta","seq":0,"want":{"stat":{"hp":4,"sta":1,"luck":4}}}
@@ -255,6 +257,45 @@
 {"op":"side","seq":0,"right":true,"kind":"story"},
 {"op":"stop","stop":2,"kind":"story","clean":false},
 {"op":"roll","at":"end","want":{"end":{"need":30,"total":26,"ok":false,"final":true},"good":false}}
+]},
+{"id":"没传宠物或传错，都是阿蓬","config":{},"stops":3,"dice":[14],"steps":[
+{"op":"start","pet":"nobody","want":{"pet":"peng"}}
+]},
+{"id":"一颗球补齐两样","config":{},"stops":3,"dice":[6],"steps":[
+{"op":"start"},
+{"op":"points","hp":1,"sta":1,"luck":4},
+{"op":"heal","what":"all","seq":0,"error":"DR_ORDER"},
+{"op":"wrong","stop":1,"kind":"choice"},
+{"op":"stop","stop":1,"kind":"choice","clean":false,"want":{"zero":["hp","sta"]}},
+{"op":"heal","what":"all","seq":0,"want":{"stat":{"hp":2,"sta":3,"luck":4},"zero":[],"heals":{"hp":1,"sta":1}}},
+{"op":"heal","what":"all","seq":0,"same":true},
+{"op":"heal","what":"all","seq":2,"error":"DR_ORDER"}
+]},
+{"id":"哪几站扣体力、不扣生命、给幸运，由作者定","config":{"staStops":[2],"safeStops":[1],"luckStops":[3]},"stops":4,"dice":[14],"steps":[
+{"op":"start"},
+{"op":"points","hp":5,"sta":8,"luck":1},
+{"op":"wrong","stop":1,"kind":"choice","same":true},
+{"op":"wrong","stop":2,"kind":"choice","want":{"stat":{"hp":4,"sta":8,"luck":1}}},
+{"op":"stop","stop":1,"kind":"choice","clean":true,"want":{"stat":{"hp":4,"sta":8,"luck":1}}},
+{"op":"stop","stop":2,"kind":"choice","clean":true,"want":{"stat":{"hp":4,"sta":7,"luck":1}}},
+{"op":"stop","stop":3,"kind":"choice","clean":true,"want":{"stat":{"hp":4,"sta":7,"luck":2}}}
+]},
+{"id":"拍照、罗盘、留言、剧情选择不扣生命也不给幸运","config":{},"stops":4,"dice":[14],"steps":[
+{"op":"start"},
+{"op":"points","hp":5,"sta":8,"luck":1},
+{"op":"wrong","stop":1,"kind":"photo","same":true},
+{"op":"wrong","stop":1,"kind":"compass","same":true},
+{"op":"wrong","stop":1,"kind":"story","same":true},
+{"op":"stop","stop":1,"kind":"photo","clean":true,"want":{"stat":{"hp":5,"sta":7,"luck":1}}},
+{"op":"stop","stop":2,"kind":"note","clean":true,"want":{"stat":{"hp":5,"sta":6,"luck":1}}}
+]},
+{"id":"跳过的站什么都不扣也不给，后面照走","config":{},"stops":3,"dice":[14,20],"steps":[
+{"op":"start"},
+{"op":"points","hp":5,"sta":8,"luck":1},
+{"op":"stop","stop":1,"kind":"choice","clean":true,"skip":true,"want":{"stat":{"hp":5,"sta":8,"luck":1}}},
+{"op":"stop","stop":2,"kind":"choice","clean":false,"skip":true},
+{"op":"stop","stop":3,"kind":"choice","clean":false,"skip":true,"want":{"stat":{"hp":5,"sta":8,"luck":1},"canRoll":"mid"}},
+{"op":"roll","at":"mid","want":{"mid":{"crit":true},"canRoll":"end"}}
 ]}
 ]
 }

@@ -8,6 +8,7 @@
   "enabled": true,
   "sessionId": null,
   "stateVersion": 0,
+  "pet": null,
   "phase": "START",
   "canRoll": "",
   "stat": null,
@@ -33,7 +34,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": null,
   "suggest": null,
@@ -58,6 +61,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 1,
+  "pet": "peng",
   "phase": "POINTS",
   "canRoll": "",
   "stat": null,
@@ -83,7 +87,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -125,6 +131,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 1,
+  "pet": "peng",
   "phase": "POINTS",
   "canRoll": "",
   "stat": null,
@@ -150,7 +157,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -192,6 +201,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 1,
+  "pet": "peng",
   "phase": "POINTS",
   "canRoll": "",
   "stat": null,
@@ -217,7 +227,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -259,6 +271,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 3,
+  "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
   "stat": {
@@ -288,7 +301,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -326,6 +341,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 3,
+  "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
   "stat": {
@@ -355,7 +371,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -393,6 +411,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 3,
+  "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
   "stat": {
@@ -424,7 +443,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -462,6 +483,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 5,
+  "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
   "stat": {
@@ -493,7 +515,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -531,6 +555,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 5,
+  "pet": "peng",
   "phase": "PLAY",
   "canRoll": "mid",
   "stat": {
@@ -560,7 +585,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -600,6 +627,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 6,
+  "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
   "stat": {
@@ -629,7 +657,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -741,6 +771,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 6,
+  "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
   "stat": {
@@ -770,7 +801,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -882,6 +915,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 6,
+  "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
   "stat": {
@@ -911,7 +945,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -1023,6 +1059,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 6,
+  "pet": "peng",
   "phase": "ASK",
   "canRoll": "",
   "stat": {
@@ -1052,7 +1089,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -1131,6 +1170,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 6,
+  "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
   "stat": {
@@ -1160,7 +1200,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -1277,6 +1319,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 6,
+  "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
   "stat": {
@@ -1306,7 +1349,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -1390,6 +1435,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 6,
+  "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
   "stat": {
@@ -1419,7 +1465,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -1495,6 +1543,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 6,
+  "pet": "peng",
   "phase": "PLAY",
   "canRoll": "",
   "stat": {
@@ -1524,7 +1573,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -1641,6 +1692,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 11,
+  "pet": "peng",
   "phase": "PLAY",
   "canRoll": "end",
   "stat": {
@@ -1670,7 +1722,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -1791,6 +1845,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 12,
+  "pet": "peng",
   "phase": "DONE",
   "canRoll": "",
   "stat": {
@@ -1820,7 +1875,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",
@@ -1990,6 +2047,7 @@
   "enabled": true,
   "sessionId": "9000001",
   "stateVersion": 12,
+  "pet": "peng",
   "phase": "DONE",
   "canRoll": "",
   "stat": {
@@ -2019,7 +2077,9 @@
   },
   "place": {
    "afterStop": 3,
-   "afterLine": 1
+   "afterLine": 1,
+   "quiet": [],
+   "noBall": []
   },
   "start": {
    "kind": "start",

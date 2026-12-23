@@ -2,8 +2,11 @@
    数字来自原型：open.js（分点、补点）、run.js（加成、幸运 +1、体力 -1）、dice.js（输赢、重掷）、ball.js（归零）。 */
 'use strict'
 const CAP = { hp: 5, sta: 10, luck: 5 }
-const MIN = { hp: 0, sta: 0, luck: 0 }
-const DEF = { startNeed: 11, midNeed: 16, endNeed: 22, afterStop: 3, heal: { hp: 2, sta: 3 }, hasClue: true, hasSide: true, hasSideQuestion: true }
+const MIN = { hp: 1, sta: 1, luck: 0 }
+const PETS = ['peng', 'douya', 'gudu', 'mashu', 'mian']
+/** 有对错的题。只有这些答错扣生命、一次答对给幸运；拍照、罗盘、留言、剧情选择都不算 */
+const GRADED = ['choice', 'image', 'spell', 'order', 'match', 'sorting', 'estimate']
+const DEF = { startNeed: 11, midNeed: 16, endNeed: 22, afterStop: 3, heal: { hp: 2, sta: 3 }, hasClue: true, hasSide: true, hasSideQuestion: true, staStops: null, safeStops: [], luckStops: null }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const err = code => { const e = new Error(code); e.code = code; return e }
 
@@ -35,7 +38,7 @@ function judge(n, need, plus, luck) {
 }
 
 function create(cfg, stops) {
-  return { cfg: Object.assign({}, DEF, cfg), stops, stat: null, start: null, mid: null, end: null, points: null, deeds: [], done: [], side: null, heals: { hp: 0, sta: 0 } }
+  return { cfg: Object.assign({}, DEF, cfg), stops, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], done: [], side: null, heals: { hp: 0, sta: 0 } }
 }
 const zero = r => r.stat ? ['hp', 'sta'].filter(k => r.stat[k] === 0) : []
 /** 路上那一掷有没有：有支线就有；只有线索、开局又没赢到，也有 */
@@ -71,6 +74,7 @@ function step(r, o, die) {
       if (r.start) return r
       const n = die(), need = r.cfg.startNeed
       r.start = { n, need, total: n, ok: n === 20 || n >= need, crit: n === 20, lucky: false, bonus: [], extra: base(n) - n, base: base(n), canReroll: false, final: true }
+      r.pet = PETS.includes(o.pet) ? o.pet : 'peng'
       return r
     }
     case 'points': {
@@ -83,15 +87,16 @@ function step(r, o, die) {
     }
     case 'wrong': {
       if (!r.points) throw err('DR_ORDER')
-      r.stat.hp = Math.max(0, r.stat.hp - 1)
+      if (GRADED.includes(o.kind) && !r.cfg.safeStops.includes(o.stop)) r.stat.hp = Math.max(0, r.stat.hp - 1)
       return r
     }
     case 'stop': {
       if (!r.points) throw err('DR_ORDER')
       if (r.done.includes(o.stop)) return r
       r.done.push(o.stop)
-      r.stat.sta = Math.max(0, r.stat.sta - 1)
-      if (o.clean && o.kind !== 'story') r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1)
+      if (o.skip) return r
+      if (!r.cfg.staStops || r.cfg.staStops.includes(o.stop)) r.stat.sta = Math.max(0, r.stat.sta - 1)
+      if (o.clean && GRADED.includes(o.kind) && (!r.cfg.luckStops || r.cfg.luckStops.includes(o.stop))) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1)
       return r
     }
     case 'deed': {
@@ -129,12 +134,14 @@ function step(r, o, die) {
       return r
     }
     case 'heal': {
-      if (o.what !== 'hp' && o.what !== 'sta') throw err('DR_BAD_REQUEST')
+      if (!['hp', 'sta', 'all'].includes(o.what)) throw err('DR_BAD_REQUEST')
       if (!r.points) throw err('DR_ORDER')
-      if (o.seq < r.heals[o.what]) return r
-      if (o.seq > r.heals[o.what]) throw err('DR_BAD_REQUEST')
-      if (r.stat[o.what] !== 0) throw err('DR_ORDER')
-      r.stat[o.what] = clamp(r.cfg.heal[o.what], 1, 5); r.heals[o.what]++
+      const seq = o.what === 'all' ? r.heals.hp + r.heals.sta : r.heals[o.what]
+      if (o.seq < seq) return r
+      if (o.seq > seq) throw err('DR_BAD_REQUEST')
+      const need = zero(r).filter(k => o.what === 'all' || k === o.what)
+      if (!need.length) throw err('DR_ORDER')
+      need.forEach(k => { r.stat[k] = clamp(r.cfg.heal[k], 1, 5); r.heals[k]++ })
       return r
     }
     case 'side': {
@@ -142,7 +149,7 @@ function step(r, o, die) {
       if (r.side.done || o.seq < r.side.tries) return r
       if (o.seq > r.side.tries) throw err('DR_BAD_REQUEST')
       r.side.tries++
-      if (o.right) { r.side.done = true; if (r.side.tries === 1 && o.kind !== 'story') r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1) } else r.stat.hp = Math.max(0, r.stat.hp - 1)
+      if (o.right) { r.side.done = true; if (r.side.tries === 1 && GRADED.includes(o.kind)) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1) } else if (GRADED.includes(o.kind)) r.stat.hp = Math.max(0, r.stat.hp - 1)
       return r
     }
     default: throw err('DR_BAD_REQUEST')
@@ -151,6 +158,6 @@ function step(r, o, die) {
 /** 对外的样子（只有数，不含文字） */
 function view(r) {
   const s = JSON.parse(JSON.stringify(r))
-  return { phase: phase(r), canRoll: canRoll(r), stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), good: r.end && r.end.final ? r.end.ok : null }
+  return { pet: s.pet, phase: phase(r), canRoll: canRoll(r), stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), good: r.end && r.end.final ? r.end.ok : null }
 }
-module.exports = { CAP, MIN, DEF, base, suggest, pointsOk, bonus, judge, create, step, view }
+module.exports = { CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, judge, create, step, view }
