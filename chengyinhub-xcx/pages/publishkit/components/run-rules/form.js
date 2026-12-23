@@ -91,7 +91,7 @@ function write(m) {
   Object.keys(SAY).forEach(k => { const t = m[k].trim(); out[k] = t === SAY[k](m.startNeed) ? '' : t; });
   out.clue = m.clue.trim();
   if (hasSide(m)) {
-    out.side = { title: m.title.trim(), lines: lines(m.side), gift: m.gift.trim() };
+    out.side = { title: lines(m.title).join(''), lines: lines(m.side), gift: m.gift.trim() };
     if (m.question) {
       out.side.question = copy(m.question);
       if (m.question.kind === 'order') {

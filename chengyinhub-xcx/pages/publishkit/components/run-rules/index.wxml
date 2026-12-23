@@ -34,14 +34,14 @@
 
     <cy-list-group header="骰子放在哪">
       <view class="{{err.stop ? 'is-bad' : ''}}">
-        <cy-list-row title="哪一站后面" value="{{stopName}}" clip fold="{{!readonly}}" open="{{fold === 'stop'}}" tappable="{{!readonly}}" data-key="stop" bind:press="onFold" />
+        <cy-list-row title="哪一站后面" value="{{stopName || '未选'}}" clip fold="{{!readonly}}" open="{{fold === 'stop'}}" tappable="{{!readonly}}" data-key="stop" bind:press="onFold" />
         <view wx:if="{{fold === 'stop'}}" class="rr-pick">
           <view wx:for="{{stopRows}}" wx:key="n" class="rr-o {{item.on ? 'is-on' : ''}}" data-n="{{item.n}}" bindtap="onStop" aria-role="radio" aria-checked="{{item.on}}" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rr-o__t">{{item.n}} {{item.name}}</text><cy-icon wx:if="{{item.on}}" name="check" size="28" /></view>
         </view>
         <view wx:if="{{err.stop}}" class="rr-e"><cy-inline-error kind="field" title="{{err.stop}}" /></view>
       </view>
       <view class="{{err.line ? 'is-bad' : ''}}">
-        <cy-list-row hr title="哪一段后面" value="{{lineText}}" clip fold="{{!readonly}}" open="{{fold === 'line'}}" tappable="{{!readonly}}" data-key="line" bind:press="onFold" />
+        <cy-list-row hr title="哪一段后面" value="{{lineText || '未选'}}" clip fold="{{!readonly}}" open="{{fold === 'line'}}" tappable="{{!readonly}}" data-key="line" bind:press="onFold" />
         <view wx:if="{{fold === 'line'}}" class="rr-pick">
           <view wx:for="{{lineRows}}" wx:key="i" class="rr-o {{item.on ? 'is-on' : ''}}" data-i="{{item.i}}" bindtap="onLine" aria-role="radio" aria-checked="{{item.on}}" aria-label="{{item.text}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rr-o__t">{{item.text}}</text><cy-icon wx:if="{{item.on}}" name="check" size="28" /></view>
         </view>
@@ -83,7 +83,7 @@
     <cy-list-group header="支线">
       <view class="rr-f {{err.title ? 'is-bad' : ''}}">
         <text class="rr-t">支线叫什么</text>
-        <input class="rr-in rr-in--one" value="{{m.title}}" maxlength="30" disabled="{{readonly}}" cursor-spacing="140" adjust-position="{{true}}" data-key="title" bindinput="onText" bindblur="onBlur" confirm-type="done" aria-label="支线叫什么" />
+        <textarea class="rr-in" value="{{m.title}}" maxlength="30" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="title" bindinput="onText" bindblur="onBlur" aria-label="支线叫什么" />
         <cy-inline-error wx:if="{{err.title}}" kind="field" title="{{err.title}}" />
       </view>
       <view class="rr-f rr-hr {{err.side ? 'is-bad' : ''}}">

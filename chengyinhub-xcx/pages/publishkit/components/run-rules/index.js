@@ -35,15 +35,12 @@ Component({
     _stops() { return this.data.stops || []; },
     _put(m, key, text) { if (key.indexOf('bad:') === 0) m.bad[key.slice(4)] = text; else m[key] = text; },
     _paint(on) {
-      if (!this._m) { if (this.data.on !== on) this.setData({ on }); return; }
-      const next = Object.assign({ on, m: this._m }, form.view(this._m, this._stops(), this.data.endings || []));
-      const patch = {}, old = this.data; // 只下发变了的:没动过的输入框不重设
-      Object.keys(next).forEach(k => {
-        if (k === 'm' && old.m) Object.keys(next.m).forEach(f => { if (JSON.stringify(next.m[f]) !== JSON.stringify(old.m[f])) patch['m.' + f] = next.m[f]; });
-        else if (JSON.stringify(next[k]) !== JSON.stringify(old[k])) patch[k] = next[k];
+      if (!this._m) { this.setData({ on }); return; }
+      const v = form.view(this._m, this._stops(), this.data.endings || []);
+      this.setData({
+        on, m: JSON.parse(JSON.stringify(this._m)), err: v.err, issues: v.issues, summary: v.summary, needs: v.needs, heals: v.heals,
+        stopName: v.stopName, stopRows: v.stopRows, lineText: v.lineText, lineRows: v.lineRows, hasWord: v.hasWord, bads: v.bads, sets: v.sets,
       });
-      if (patch.m) patch.m = JSON.parse(JSON.stringify(patch.m));
-      if (Object.keys(patch).length) this.setData(patch);
     },
     _emit(value) {
       this._sent = value ? JSON.stringify(value) : '';

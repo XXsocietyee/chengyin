@@ -18,13 +18,12 @@ function mount(props) {
   delete require.cache[file];
   require(file);
   delete global.Component;
-  const events = [], patches = [];
+  const events = [];
   const vm = {
     ...cfg.methods,
     data: structuredClone(Object.assign({}, cfg.data, { value: null, stops: [], endings: [], readonly: false }, props)),
     setData(patch, done) {
-      patches.push(structuredClone(patch));
-      Object.keys(patch).forEach((k) => { const at = k.split('.'); if (at[1]) this.data[at[0]][at[1]] = patch[k]; else this.data[k] = patch[k]; });
+      Object.keys(patch).forEach((k) => { this.data[k] = patch[k]; });
       if (done) done();
     },
     triggerEvent(name, detail) { events.push({ name, detail: structuredClone(detail) }); },
@@ -33,7 +32,7 @@ function mount(props) {
   const give = (next) => { Object.assign(vm.data, structuredClone(next)); watch.call(vm, vm.data.value); };
   watch.call(vm, vm.data.value);
   const last = () => events.filter((e) => e.name === 'change').pop().detail.value;
-  return { vm, cfg, events, patches, give, last };
+  return { vm, cfg, events, give, last };
 }
 const at = (dataset, detail) => ({ currentTarget: { dataset }, detail: detail || {} });
 const type = (vm, key, value) => { vm.onText(at({ key }, { value })); vm.onBlur(); };
@@ -158,14 +157,12 @@ test('组件:打字时不发,离开那一栏才发;外面的更新不冲掉正�
   assert.deepEqual(last().bad, FULL.bad.concat({ endingId: 'keep', lines: ['抽屉里空了。', '钟停了。'] }));
 });
 
-test('组件:关半屏时把还没写回的字写回;改一栏不重设别的输入框', () => {
-  const { vm, events, patches, last } = mount(scenes.full.props);
+test('组件:关半屏时把还没写回的字写回', () => {
+  const { vm, events, last } = mount(scenes.full.props);
   vm.onOpen();
-  patches.length = 0;
   vm.onText(at({ key: 'clue' }, { value: '一把伞' }));
   vm.onClose();
   assert.equal(last().clue, '一把伞');
-  assert.deepEqual(Object.keys(patches[0]).filter((k) => k.startsWith('m')), ['m.clue']);
   assert.deepEqual(events.filter((e) => e.name === 'sheetchange').map((e) => e.detail.open), [true, false]);
 });
 
