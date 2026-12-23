@@ -1,6 +1,7 @@
 'use strict'
 const test = require('node:test'), assert = require('node:assert/strict')
-const { open, sleep, fetched } = require('./kit.js')
+const fs = require('node:fs')
+const { open, sleep, fetched, X } = require('./kit.js')
 const runs = (w) => w.log.filter((l) => l.includes('/check/run/'))
 
 async function opening(w) {
@@ -62,4 +63,26 @@ test('分包一直下不来：先给正文、能滚；到了以后再开局', as
   assert.equal(w.page.data.chapterParas.length, 0); await w.until(() => w.page.data.chapterParas.length, '等久了先给正文', 5000)
   assert.equal(w.page.data.dice.lock, false); assert.equal(w.page.data.dice.veil, false)
   give(); await w.until(() => w.scene === 'open', '到了以后开局')
+})
+
+test('登录过期：说登录过期，点了去登录，不说断网', async (t) => {
+  let bad = true; const w = await open({ expired: () => bad }); t.after(() => w.close()); let logins = 0; w.page.doRelogin = () => { logins += 1 }
+  await w.enter(); await w.until(() => w.stage.c && w.stage.c.data.notice, '提示'); assert.equal(w.stage.c.data.notice.btn, '重新登录')
+  w.stage.c.onPress({ currentTarget: { dataset: { on: 'notice', do: 'login' } } }); await w.until(() => logins, '去登录'); bad = false
+})
+
+test('站后面没有正文：骰子和支线跟在这一站的记号后面', async (t) => {
+  const w = await open({ rolls: [15, 19], bare: true }); t.after(() => w.close()); await opening(w); await to(w, (r) => r.canRoll === 'mid')
+  const m = w.page.data.dice.mid; assert.ok(m); assert.equal(w.page.data.chapterParas[m.at].kind, 'stopdone')
+  const src = fs.readFileSync(X + '/pages/play/index.wxml', 'utf8'), row = src.split('\n').find((l) => l.includes("dice.side.at === index"))
+  assert.match(row, /<story-die wx:if="\{\{dice\.mid && dice\.mid\.at === index && item\.kind !== 'text'\}\}"/, '记号后面没有画骰子')
+})
+
+test('走完的人重进，骰子没起来：通关页照样打开', async (t) => {
+  const pack = Promise.reject(new Error('没下来')); pack.catch(() => {})
+  const w = await open({ done: new Set([1, 2, 3, 4, 5, 6, 7, 8]), pack }); t.after(() => w.close())
+  await w.enter(); await w.until(() => !w.page.data.dice.on, '骰子收起'); await sleep(30); assert.ok(w.page.finishes, '通关页没打开')
+  const o = await open({ dice: false, done: new Set([1, 2, 3, 4, 5, 6, 7, 8]) }); t.after(() => o.close()); await o.enter(); await sleep(30)
+  const face = (x) => [x.page.finishes, x.page.data.screen, x.page.data.chapterFull, x.page.data.showFinish, x.page.data.chapterParas.length]
+  assert.deepEqual(face(w), face(o), '和没有骰子的主题走完重进不一样')
 })

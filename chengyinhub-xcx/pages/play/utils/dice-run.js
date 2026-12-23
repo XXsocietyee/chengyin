@@ -4,6 +4,7 @@
 const PF = require('./page-fall.js')
 const { skyOn } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
+const finishShown = require('./finish-shown.js')
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
 const WAIT = 4000   // 这么久还没读到，先让玩家读正文
@@ -42,7 +43,7 @@ const methods = (req, tools) => ({
     const c = this.selectComponent('#diceStage')
     if (!c || !c.start) { if (tries < 40) setTimeout(() => this._diceStart(tries + 1), 100); else this._diceOff(); return }
     this._diceStage = c
-    c.start({ send: (url, method, data) => req(url, method, data, undefined, true).then((r) => (r.netFail || r.httpFail ? Promise.reject(r) : r)),
+    c.start({ send: (url, method, data) => req(url, method, data, undefined, true),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
       topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined })
   },
   _diceSet(patch) {
@@ -117,6 +118,12 @@ const methods = (req, tools) => ({
     const held = this.data.chapterFull && !this._diceEarly && !(this._dice && this._dice.ready())
     this._diceFree()
     this.setData({ dice: OFF })
+    // 走完的人重进：进页时因为骰子跳过了自动打开通关，照原来的条件补上
+    if (this.data.allDone && !this._diceEnded && finishShown.shouldAutoOpenFinish(this._finishShownKey, this._finishKey())) {
+      this.setData(held ? { screen: '', chapterFull: false } : { screen: '' })
+      this.openFinish()
+      return
+    }
     if (held) { this._diceFresh = true; this.openChapterFull() }
   },
   _diceFree() {
