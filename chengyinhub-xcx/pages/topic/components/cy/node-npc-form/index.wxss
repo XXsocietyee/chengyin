@@ -142,3 +142,15 @@
 
 /* 细节打磨二期 L1/L5/L7 */
 .nnf-avatar { transition: var(--cy-tr-press); }
+
+/* 声音克隆开关:一行标签 + 开关,无动效 */
+.nnf-voice-clone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--cy-space-2) 0;
+}
+.nnf-voice-clone__label {
+  font-size: var(--cy-type-body);
+  color: var(--cy-color-text-primary);
+}

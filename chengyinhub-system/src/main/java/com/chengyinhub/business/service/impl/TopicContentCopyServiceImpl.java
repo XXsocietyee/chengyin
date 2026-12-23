@@ -754,6 +754,12 @@ public class TopicContentCopyServiceImpl implements ITopicContentCopyService {
                 NpcProfile sourceNpc = npcProfileMapper.selectNodeNpcByNodeId(originalNode.getId());
                 if (sourceNpc != null && sourceNpc.getId() != null) {
                     NpcProfile copyNpc = copyNodeNpc(sourceNpc, newNode.getId());
+                    // 撤回/清除后停用的音色不随副本带走(源行通常已清;这里挡住与撤回并发的复制)
+                    if (voiceRetirement != null && voiceRetirement.isRetired(copyNpc.getVoiceId())) {
+                        copyNpc.setVoiceId(null);
+                        copyNpc.setVoiceSample(null);
+                        copyNpc.setVoiceStatus(NodeNpcService.VOICE_NONE);
+                    }
                     if (npcProfileMapper.insertNodeNpc(copyNpc) != 1 || copyNpc.getId() == null) {
                         throw new IllegalStateException("复制主题失败: 节点 NPC 复制失败, nodeId=" + newNode.getId());
                     }
@@ -798,6 +804,9 @@ public class TopicContentCopyServiceImpl implements ITopicContentCopyService {
         }
         return nodeIdMap;
     }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.ai.NpcVoiceRetirement voiceRetirement;
 
     private static NpcProfile copyNodeNpc(NpcProfile source, Long newNodeId) {
         NpcProfile copy = new NpcProfile();

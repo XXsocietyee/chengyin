@@ -18,6 +18,7 @@
   <resultMap type="com.chengyinhub.business.domain.NpcChatRequest" id="NpcChatRequestResult">
     <id property="id" column="id" />
     <result property="audioAssetId" column="audio_asset_id" />
+    <result property="audioVoiceHash" column="audio_voice_hash" />
     <result property="userId" column="user_id" />
     <result property="requestId" column="request_id" />
     <result property="sessionId" column="session_id" />
@@ -40,13 +41,20 @@
   <select id="selectByUserAndRequestId" resultMap="NpcChatRequestResult">
     select id, user_id, request_id, session_id, status, safety_decision, error_code, limit_type,
            retry_after_seconds, retryable, safe_text, ai, lease_token, lease_until, active_slot,
-           completed_at, create_time, update_time, audio_asset_id
+           completed_at, create_time, update_time, audio_asset_id, audio_voice_hash
     from npc_chat_request
     where user_id = #{userId} and request_id = #{requestId}
   </select>
 
   <update id="bindApprovedTextAudio">
     update npc_chat_request set audio_asset_id=#{assetId},update_time=now()
+    where user_id=#{userId} and request_id=#{requestId} and status='SUCCEEDED' and safety_decision='PASS'
+      and safe_text is not null and audio_asset_id is null
+  </update>
+
+  <!-- 同一句 UPDATE 绑定音频并记下所用音色的指纹;音色停用后这段音频不再下发(见 NpcChatService.attachApprovedAudio)。 -->
+  <update id="bindApprovedVoiceAudio">
+    update npc_chat_request set audio_asset_id=#{assetId},audio_voice_hash=#{voiceHash},update_time=now()
     where user_id=#{userId} and request_id=#{requestId} and status='SUCCEEDED' and safety_decision='PASS'
       and safe_text is not null and audio_asset_id is null
   </update>

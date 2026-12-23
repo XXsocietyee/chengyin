@@ -230,6 +230,10 @@
   >
     <view class="dc-sheet-content npc-voice">
       <text class="dc-heading">让店铺角色用你的声音说话</text>
+      <view class="npc-voice-clone">
+        <text class="npc-voice-clone__label">声音克隆</text>
+        <cy-switch checked="{{voiceCloneOn}}" disabled="{{voiceCloneBusy}}" bind:change="onVoiceCloneChange" accessibility-label="声音克隆" />
+      </view>
       <cy-consent-check
         wx:if="{{voiceStatus !== 1}}"
         checked="{{voiceConsent}}"

@@ -18,6 +18,7 @@ const { readReducedMotion } = require('../../../../utils/motion-preference.js');
 const pixelAvatar = require('../../../../utils/pixel-avatar.js');
 const profileReview = require('../../shared/utils/profile-review.js');
 const pixelPortrait = require('../../utils/pixel-portrait.js');
+const { createVoiceCloneSwitch } = require('../../utils/voice-clone-switch.js');
 
 function staffErrorText(error, fallback) {
   const raw = String((error && (error.msg || error.message)) || '').trim();
@@ -150,6 +151,8 @@ Page({
     voiceHistory: [],
     voiceHistoryResult: '',
     voiceConsent: false,
+    voiceCloneOn: false,
+    voiceCloneBusy: true,
     voiceSentences: VOICE_SENTENCES,
     voiceSentenceIndex: 0,
     voiceSentenceConfirmed: 0,
@@ -246,6 +249,7 @@ Page({
       // Reentry only queries state; a missing reset response never triggers another reset.
       this.refreshVoice(this.voiceClearCurrent());
     } else if (this.data.voiceStatus === 1) this.refreshVoice();
+    if (this.data.voiceVisible) this._voiceClone().load();
   },
   onHide() {
     if (this._systemPickerOpen) {
@@ -847,6 +851,19 @@ Page({
     }
     this.setData({ voiceVisible: true, voiceError: '' });
     this.refreshVoice();
+    this._voiceClone().load();
+  },
+  _voiceClone() {
+    if (!this._voiceCloneSwitch) {
+      this._voiceCloneSwitch = createVoiceCloneSwitch(this, app, () => !this._destroyed && !this._hidden, {
+        onWithdrawn: () => this.refreshVoice(),
+        onError: (message) => toast(message),
+      });
+    }
+    return this._voiceCloneSwitch;
+  },
+  onVoiceCloneChange(e) {
+    this._voiceClone().change(!!(e && e.detail && e.detail.value));
   },
   closeVoice() {
     if (this.data.voiceBusy || this.data.voiceSessionActive || this.data.voiceFinalizing) return;

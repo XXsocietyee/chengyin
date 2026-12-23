@@ -54,6 +54,9 @@ public class NodeNpcService {
     @org.springframework.beans.factory.annotation.Autowired
     private com.chengyinhub.business.service.ai.NpcVoiceEnrollmentService voiceEnrollmentService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.chengyinhub.business.service.ai.NpcVoiceWithdrawalService voiceWithdrawal;
+
     public NodeNpcService(IChapterMerchantNodeService chapterMerchantNodeService,
                           NpcProfileMapper npcProfileMapper,
                           IWxContentSecurityService wxContentSecurityService,
@@ -239,6 +242,8 @@ public class NodeNpcService {
         if (npcProfileMapper.updateNodeNpcVoice(upd) != 1) {
             throw new IllegalStateException("声音未清除，请重试");
         }
+        // 同一事务:旧音色若已没有角色在用,登记待删除;复制出去的路线角色还在用时不登记
+        if (voiceWithdrawal != null) voiceWithdrawal.afterCleared(mine.getVoiceId());
         mine.setVoiceId(null);
         mine.setVoiceStatus(VOICE_NONE);
         return mine;

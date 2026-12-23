@@ -3,6 +3,10 @@ package com.chengyinhub.business.it;
 import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.domain.vo.LeaderboardItemVO;
 import com.chengyinhub.business.mapper.*;
+import com.chengyinhub.business.service.ai.NpcVoiceEnrollmentService;
+import com.chengyinhub.business.service.ai.NpcVoiceRetirement;
+import com.chengyinhub.business.service.ai.NpcVoiceWithdrawalService;
+import com.chengyinhub.business.service.ai.VoiceCloneClient;
 import com.chengyinhub.business.service.*;
 import com.chengyinhub.business.service.ai.AiGatewayService;
 import com.chengyinhub.business.service.ai.PhotoCheckIntentService;
@@ -123,6 +127,12 @@ abstract class AccountFootprintErasureScenarios {
                 sql.getMapper(NpcChatLogMapper.class), tx);
         ReflectionTestUtils.setField(chats, "asrIntents", sql.getMapper(NpcAsrIntentMapper.class));
         ReflectionTestUtils.setField(chats, "aiLogs", sql.getMapper(AiGenerationLogMapper.class));
+        // 本人录的克隆音色:真实现 + 真 mapper,平台调用是替身(注销步骤从不调用平台)
+        NpcProfileMapper voiceProfiles = sql.getMapper(NpcProfileMapper.class);
+        NpcVoiceRetirement voiceRetirement = new NpcVoiceRetirement(voiceProfiles, sql.getMapper(NpcVoiceDeletionMapper.class));
+        NpcVoiceWithdrawalService voices = new NpcVoiceWithdrawalService(new NpcVoiceEnrollmentService(
+                sql.getMapper(NpcVoiceEnrollmentMapper.class), voiceProfiles, mock(VoiceCloneClient.class), tx, voiceRetirement),
+                voiceRetirement, voiceProfiles);
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
             if (field.isAnnotationPresent(org.springframework.beans.factory.annotation.Autowired.class)) {
                 ReflectionTestUtils.setField(eraser, field.getName(), field.getType() == NpcChatWriteService.class
@@ -131,6 +141,7 @@ abstract class AccountFootprintErasureScenarios {
                         ? new PhotoCheckIntentService(sql.getMapper(PhotoCheckIntentMapper.class), mock(AiGatewayService.class),
                                 mock(PhotoCheckVisionService.class), mock(ConsentGuard.class),
                                 mock(AppMediaReferenceGuard.class), tx)
+                        : field.getType() == NpcVoiceWithdrawalService.class ? voices
                         : sql.getMapper(field.getType()));
             }
         }
@@ -183,6 +194,7 @@ abstract class AccountFootprintErasureScenarios {
         Set<String> names = new TreeSet<>(List.of("AccountDeregistrationMapper", "UmsMemberMapper", "PhotoCheckIntentMapper",
                 "CmsSupportTicketMapper", "CmsTopicMapper", "AccountMediaErasureMapper", "AppMediaAssetMapper", "CommunityPostMapper",
                 "NpcChatRequestMapper", "NpcChatLogMapper", "NpcAsrIntentMapper",
+                "NpcProfileMapper", "NpcVoiceEnrollmentMapper", "NpcVoiceDeletionMapper",
                 // RecommendationScoreDailyMapper 跨文件 include 这两份里的公开门槛片段
                 "ContentSearchMapper", "CmsActivityMapper"));
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {

@@ -35,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -58,6 +59,7 @@ class NpcChatServiceTest {
     private com.chengyinhub.business.mapper.MmsMerchantMapper audioMerchants;
     private com.chengyinhub.business.service.ai.impl.OssCardCutoutStorage generatedAudio;
     private AppMediaAssetService audioAssets;
+    private com.chengyinhub.business.service.ai.NpcVoiceRetirement voiceRetirement;
     private NpcChatService service;
     private AiGatewayService aiGatewayService;
     private VoiceCloneClient voiceCloneClient;
@@ -128,6 +130,9 @@ class NpcChatServiceTest {
         ReflectionTestUtils.setField(service,"audioMerchantMapper",audioMerchants);
         ReflectionTestUtils.setField(service,"generatedAudioStorage",generatedAudio);
         ReflectionTestUtils.setField(service,"audioAssets",audioAssets);
+        voiceRetirement=mock(com.chengyinhub.business.service.ai.NpcVoiceRetirement.class);
+        when(voiceRetirement.listedHashes(any())).thenReturn(java.util.Set.of());
+        ReflectionTestUtils.setField(service,"voiceRetirement",voiceRetirement);
         ReflectionTestUtils.setField(service, "aiGatewayService", aiGatewayService);
         ReflectionTestUtils.setField(service, "voiceCloneClient", voiceCloneClient);
         ReflectionTestUtils.setField(service, "npcProfileMapper", npcProfileMapper);
@@ -312,7 +317,8 @@ class NpcChatServiceTest {
         com.chengyinhub.business.domain.MmsMerchant merchant=new com.chengyinhub.business.domain.MmsMerchant();merchant.setMemberId(99L);
         when(audioMerchants.selectMmsMerchantById(42L)).thenReturn(merchant);
         when(generatedAudio.stageGeneratedAudio(99L,"https://cdn.example/reply.mp3")).thenReturn(java.util.Map.of("assetId",12L,"reviewState","HOLD"));
-        when(npcChatRequestMapper.bindApprovedTextAudio(eq(USER_ONE),anyString(),eq(12L))).thenReturn(1);
+        when(npcChatRequestMapper.bindApprovedVoiceAudio(eq(USER_ONE),anyString(),eq(12L),
+                eq(com.chengyinhub.business.service.ai.NpcVoiceRetirement.hash("voice-ready")))).thenReturn(1);
         when(audioAssets.approvedUrl(12L)).thenThrow(new com.chengyinhub.common.exception.ServiceException("pending"));
         NpcChatReq request = req("merchant-audio", "有什么推荐");
         request.setBizId(42L);
@@ -603,4 +609,42 @@ class NpcChatServiceTest {
         verify(npcChatRequestMapper,never()).insertNpcChatRequest(any());org.mockito.Mockito.verifyNoInteractions(aiGatewayService);
     }
 
+
+    /** Withdrawn voice: the character answers with text, as one that never had a voice; nothing is synthesized. */
+    @Test
+    void withdrawnVoiceAnswersWithTextOnlyAndStoredAudioOfThatVoiceIsNotServed() {
+        NpcProfile profile = new NpcProfile();
+        profile.setId(8L);
+        profile.setPersona("你是店主。");
+        profile.setVoiceId("voice-withdrawn");
+        profile.setVoiceStatus(2);profile.setScopeType(2);profile.setScopeId(42L);
+        when(npcProfileMapper.selectEnabledByScope(2, 42L)).thenReturn(Collections.singletonList(profile));
+        when(merchantNpcFactsBuilder.build(profile, 42L)).thenReturn("【本店事实】\n店名:老周咖啡");
+        when(aiGatewayService.generate(anyLong(), anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(new AiGatewayResult("trace", "推荐手冲。", "deepseek", 0));
+        com.chengyinhub.business.domain.MmsMerchant merchant=new com.chengyinhub.business.domain.MmsMerchant();merchant.setMemberId(99L);
+        when(audioMerchants.selectMmsMerchantById(42L)).thenReturn(merchant);
+        when(voiceRetirement.isRetired("voice-withdrawn")).thenReturn(true);
+        NpcChatReq request = req("merchant-withdrawn", "有什么推荐");
+        request.setBizId(42L);
+
+        NpcChatResp response = service.chatWithMerchant(request, USER_ONE, 42L);
+
+        assertEquals("推荐手冲。", response.getSafeText());
+        assertNull(response.getAudioUrl());
+        verify(voiceCloneClient, never()).synthesize(anyString(), anyString());
+        verifyNoInteractions(generatedAudio);
+
+        String hash = com.chengyinhub.business.service.ai.NpcVoiceRetirement.hash("voice-withdrawn");
+        NpcChatRequest stored=new NpcChatRequest();stored.setUserId(USER_ONE);stored.setRequestId(request.getRequestId());
+        stored.setStatus("SUCCEEDED");stored.setSafetyDecision("PASS");stored.setSafeText("推荐手冲。");stored.setAudioAssetId(12L);
+        stored.setAudioVoiceHash(hash);stored.setSessionId(-(Long.MAX_VALUE / 2 + 42L));
+        when(npcChatRequestMapper.selectByUserAndRequestId(USER_ONE,request.getRequestId())).thenReturn(stored);
+        when(voiceRetirement.listedHashes(java.util.Set.of(hash))).thenReturn(java.util.Set.of(hash));
+        lenient().doReturn("https://owned.example/approved.mp3").when(audioAssets).approvedUrl(12L);
+        NpcChatResp replay = service.chatWithMerchant(request,USER_ONE,42L);
+        assertEquals("推荐手冲。", replay.getSafeText());
+        assertNull(replay.getAudioUrl(), "stored audio made with a stopped voice is not served");
+        verify(audioAssets, never()).approvedUrl(12L);
+    }
 }

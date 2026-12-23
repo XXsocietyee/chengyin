@@ -27,13 +27,23 @@ public class NpcVoiceEnrollmentService
     private final NpcProfileMapper profiles;
     private final VoiceCloneClient provider;
     private final TransactionTemplate transaction;
+    /** Withdrawn/cleared voices; null only in hand-wired tests that predate the waiting list. */
+    private final NpcVoiceRetirement retirement;
 
     public NpcVoiceEnrollmentService(NpcVoiceEnrollmentMapper intents, NpcProfileMapper profiles,
             VoiceCloneClient provider, PlatformTransactionManager manager)
     {
+        this(intents, profiles, provider, manager, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public NpcVoiceEnrollmentService(NpcVoiceEnrollmentMapper intents, NpcProfileMapper profiles,
+            VoiceCloneClient provider, PlatformTransactionManager manager, NpcVoiceRetirement retirement)
+    {
         this.intents = intents;
         this.profiles = profiles;
         this.provider = provider;
+        this.retirement = retirement;
         transaction = new TransactionTemplate(manager);
         transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -107,7 +117,7 @@ public class NpcVoiceEnrollmentService
         if (snapshot.intent() != null)
         {
             NpcVoiceEnrollment row = snapshot.intent();
-            if ("PENDING".equals(row.getState()) && row.getVoiceId() != null)
+            if ("PENDING".equals(row.getState()) && row.getVoiceId() != null && !stopped(row.getId(), row.getVoiceId()))
                 return refresh(scopeType, scopeId, npcId, row.getRequestId(), row.getVoiceId(), snapshot.profile());
             return snapshot.profile();
         }
@@ -156,6 +166,7 @@ public class NpcVoiceEnrollmentService
             if (!sample.equals(existing.getSampleReference()) || !hash.equals(existing.getSampleSha256())
                     || !actorMemberId.equals(existing.getActorMemberId())
                     || !Objects.equals(previousIntentId, existing.getPreviousIntentId())) throw new Rejected("录音身份冲突");
+            if (stopped(existing.getId(), existing.getVoiceId())) throw new Rejected(STOPPED_SAMPLE);
             return new Decision(false, project(current, existing));
         }
         NpcVoiceEnrollment latest = intents.findLatest(npcId);
@@ -179,6 +190,9 @@ public class NpcVoiceEnrollmentService
             if (current.getVoiceSample() != null && current.getVoiceId() == null && latest == null)
                 throw new Rejected("历史声音结果待确认，不能重新复刻");
         }
+        // The unique key (npc_id, sample_sha256) must never hand back a stopped voice for the same recording.
+        NpcVoiceEnrollment sameSample = retirement == null ? null : intents.findSample(npcId, hash);
+        if (sameSample != null && stopped(sameSample.getId(), sameSample.getVoiceId())) throw new Rejected(STOPPED_SAMPLE);
         if (!create) return new Decision(false, null);
 
         NpcVoiceEnrollment row = new NpcVoiceEnrollment();
@@ -194,12 +208,16 @@ public class NpcVoiceEnrollmentService
         current.setVoiceVersion(row.getProfileVersion());
         requireOne(intents.claim(row.getId()));
         row.setState("IN_FLIGHT");
+        // Checked after the insert: a withdrawal committed before this point is seen here, and one still running
+        // finds this row with its locking read. Either way the claim never outlives the agreement.
+        if (retirement != null && !retirement.mayEnroll(actorMemberId)) throw new Rejected("请先单独同意声音克隆处理");
         return new Decision(true, project(current, row));
     }
 
     private NpcProfile refresh(int scopeType, Long scopeId, Long npcId, String identity, String voiceId, NpcProfile known)
     {
         if (!provider.usable()) return known;
+        if (retirement != null && retirement.isRetired(voiceId)) return known;
         boolean ready;
         try { ready = provider.isReady(voiceId); }
         catch (RuntimeException unavailable) { return snapshot(scopeType, scopeId, npcId, identity).profile(); }
@@ -224,18 +242,67 @@ public class NpcVoiceEnrollmentService
                     && !("READY".equals(state) && "PENDING".equals(row.getState()))) throw new StateUnavailableException();
             if (row.getVoiceId() != null && !row.getVoiceId().equals(voiceId)) throw new StateUnavailableException();
             row.setState(state); row.setVoiceId(voiceId); row.setReasonCode(reason);
-            if (!"UNKNOWN".equals(state) && Objects.equals(current.getVoiceVersion(), row.getProfileVersion())
+            // Late result of a withdrawn enrollment: the id goes onto the waiting list, never onto a character.
+            boolean stopped = stopped(row.getId(), voiceId);
+            if (stopped) retirement.lateVoice(row.getId(), voiceId, NpcVoiceRetirement.WITHDRAWN);
+            String replaced = null;
+            if (!stopped && !"UNKNOWN".equals(state) && Objects.equals(current.getVoiceVersion(), row.getProfileVersion())
                     && Objects.equals(current.getVoiceSample(), row.getSampleReference()))
             {
+                if (voiceId != null && current.getVoiceId() != null && !voiceId.equals(current.getVoiceId()))
+                    replaced = current.getVoiceId();
                 if (voiceId != null) current.setVoiceId(voiceId);
                 current.setVoiceStatus("READY".equals(state) ? 2 : "NOT_SENT".equals(state) ? 3 : 1);
                 requireOne(update(current));
                 current.setVoiceVersion(current.getVoiceVersion() + 1);
                 row.setProfileVersion(current.getVoiceVersion());
             }
+            // Replaced by a new recording: the old voice is listed when no other character uses it.
+            if (replaced != null && retirement != null) releaseOld(replaced);
             requireOne(intents.complete(row));
             return project(current, row);
         });
+    }
+
+    private boolean stopped(Long intentId, String voiceId)
+    {
+        return retirement != null && retirement.blocked(intentId, voiceId);
+    }
+
+    private void releaseOld(String voiceId)
+    {
+        NpcVoiceEnrollment recorded = intents.findByVoice(voiceId);
+        retirement.releaseIfUnused(voiceId, recorded == null ? null : recorded.getId());
+    }
+
+    /**
+     * Withdrawal and account deletion, inside the caller's transaction. Lock order as in finish(): the recorder's
+     * characters first, then the recorder's enrollment rows (current read). Returns those rows.
+     */
+    public java.util.List<NpcVoiceEnrollment> lockRecorderEnrollments(Long actorMemberId)
+    {
+        if (!TransactionSynchronizationManager.isActualTransactionActive())
+            throw new Rejected("停用声音必须在业务事务内");
+        if (actorMemberId == null || actorMemberId <= 0) return java.util.List.of();
+        java.util.Set<Long> locked = new java.util.HashSet<>(intents.actorNpcIds(actorMemberId));
+        if (!locked.isEmpty()) profiles.lockVoiceProfilesByIds(new java.util.TreeSet<>(locked));
+        java.util.List<NpcVoiceEnrollment> rows = intents.lockActor(actorMemberId);
+        java.util.Set<Long> late = new java.util.TreeSet<>();
+        for (NpcVoiceEnrollment row : rows) if (!locked.contains(row.getNpcId())) late.add(row.getNpcId());
+        if (!late.isEmpty()) profiles.lockVoiceProfilesByIds(late);
+        return rows;
+    }
+
+    /** The enrollment that produced a voice id, or null when the recorder is unknown (older voices). */
+    public NpcVoiceEnrollment recorderOf(String voiceId)
+    {
+        return voiceId == null || voiceId.isBlank() ? null : intents.findByVoice(voiceId);
+    }
+
+    /** Recorder and original recording of one enrollment (for the media deletion queue). */
+    public NpcVoiceEnrollment enrollmentById(Long intentId)
+    {
+        return intentId == null ? null : intents.findSampleOwner(intentId);
     }
 
     private NpcProfile profile(int scopeType, Long scopeId, Long npcId)
@@ -335,6 +402,7 @@ public class NpcVoiceEnrollmentService
         catch (RuntimeException unavailable) { throw new StateUnavailableException(unavailable); }
     }
 
+    static final String STOPPED_SAMPLE = "这段录音的声音已停用，请重新录制";
     private static void requireOne(int rows) { if (rows != 1) throw new StateUnavailableException(); }
     private record Decision(boolean winner, NpcProfile profile) {}
     private record Snapshot(NpcProfile profile, NpcVoiceEnrollment intent) {}

@@ -172,7 +172,10 @@ public class ApiComplianceController extends BaseController {
         if (latest == null) {
             return success();
         }
-        return success(consentData(latest));
+        Map<String, Object> data = consentData(latest);
+        // 声音克隆开关:客户端只在最新记录是 AGREE 且版本等于服务端现行版本时显示为开。
+        if ("voice_clone_processing".equals(docType)) data.put("currentVersion", complianceProperties.versionOf(docType));
+        return success(data);
     }
 
     /**

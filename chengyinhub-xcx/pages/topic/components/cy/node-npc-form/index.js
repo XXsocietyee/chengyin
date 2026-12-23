@@ -15,6 +15,7 @@ const pixelAvatar = require('../../../../../utils/pixel-avatar.js');
 const pixelPortrait = require('../../../utils/pixel-portrait.js');
 // 单文件限额与共享上传入口同一真源(生产 application.yml 10MB),页面不自定 20MB。
 const { MAX_UPLOAD_FILE_SIZE } = require('../../../../../utils/transport/upload-client.js');
+const { createVoiceCloneSwitch } = require('../../../utils/voice-clone-switch.js');
 
 /** 预览/导出倍数与门店形象页一致:32 格 × 8 / 12,整数倍不糊。 */
 const PREVIEW_SCALE = 8;
@@ -52,6 +53,8 @@ Component({
     voiceBusy: false,
     voicePlaying: false,
     voiceSample: '',
+    voiceCloneOn: false,
+    voiceCloneBusy: true,
     result: { show: false, kind: 'success', title: '', why: '', duration: RESULT_HOLD_MS },
   },
   observers: {
@@ -113,6 +116,13 @@ Component({
       });
       this._portrait = null;
       this._photoPath = '';
+      // 每次打开一代开关:关表单、换节点或换账号后回来的结果都被丢弃
+      this.setData({ voiceCloneBusy: true });
+      this._voiceCloneSwitch = createVoiceCloneSwitch(this, app, current, {
+        onWithdrawn: () => this.refreshVoice(),
+        onError: (message) => this.setData({ voiceError: message }),
+      });
+      this._voiceCloneSwitch.load();
       this._request('/api/merchant/chapter-node/npc/detail', { nodeId: this.data.nodeId })
         .then((res) => {
           if (!current()) return;
@@ -135,6 +145,10 @@ Component({
           this.setData({ loading: false });
           this._fail(e.message || '读取失败，请重试', true);
         });
+    },
+
+    onVoiceCloneChange(e) {
+      if (this._voiceCloneSwitch) this._voiceCloneSwitch.change(!!(e && e.detail && e.detail.value));
     },
 
     _onHide() {

@@ -532,7 +532,7 @@ class RegistryContractTest(unittest.TestCase):
                     "architecture-day-scheduler-two-process": 3,
                     "architecture-day-cash-recovery": 10,
                     "architecture-day-funds-closure": 293,  # RegistrationFunds +1, club self-play original producer +1
-                    "architecture-day-npc-voice-asr": 15,
+                    "architecture-day-npc-voice-asr": 30,  # backend-1222 P6 NpcVoiceWithdrawalMySqlIT +15
                     "architecture-day-clm-commerce-proof": 8,
                     "architecture-day-media-retry-budget": 8,
                     "architecture-day-before-start-notice": 12,

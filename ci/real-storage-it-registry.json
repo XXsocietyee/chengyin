@@ -549,9 +549,10 @@
       "registered_source": "f61b8ea8c829d0b4e050a8b61ac592ae819a8a09",
       "classes": [
         "com.chengyinhub.business.service.ai.NpcVoiceEnrollmentMySqlIT",
-        "com.chengyinhub.business.it.NpcAsrIntentMySqlIT"
+        "com.chengyinhub.business.it.NpcAsrIntentMySqlIT",
+        "com.chengyinhub.business.it.NpcVoiceWithdrawalMySqlIT"
       ],
-      "note": "Four voice and ten ASR declared MySQL cases. C f61b8ea8 and D 379d5615 integrated source only; exact final SHA/XML and independent CLEAN required. No provider/device acceptance."
+      "note": "Backend-1222 P6 adds NpcVoiceWithdrawalMySqlIT (15): withdrawing the voice agreement stops the voice, real DDL and services, provider stand-ins only. Four voice and ten ASR declared MySQL cases. C f61b8ea8 and D 379d5615 integrated source only; exact final SHA/XML and independent CLEAN required. No provider/device acceptance."
     },
     "architecture-day-clm-commerce-proof": {
       "registered_source": "9f0c44025d42922bdc61f639075c77373792fc31",
@@ -2256,6 +2257,16 @@
         "CHENGYIN_MYBATIS_IT": "1"
       },
       "note": "US route pass proof; publish-status after every step and refusal points (no own club, stop outside country, dates). Fixture needs CHENGYIN_TEST_MYSQL_* as well."
+    },
+    "com.chengyinhub.business.it.NpcVoiceWithdrawalMySqlIT": {
+      "tests": 15,
+      "storage": [
+        "mysql"
+      ],
+      "gates": {
+        "CHENGYIN_MYBATIS_IT": "1"
+      },
+      "note": "Voice withdrawal on real MySQL 8 (migration_20261223_npc_voice_withdrawal.sql run twice); class-owned scratch schema dropped and read back at the end. No provider call. Source registration only."
     }
   }
 }

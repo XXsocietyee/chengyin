@@ -244,6 +244,8 @@ member_cash_withdraw: wechat_detail_id
 member_cash_withdraw_fund_fact: channel_detail_id
 npc_profile: voice_id
 npc_voice_enrollment_intent: voice_id
+npc_voice_deletion: claim_token reason reason_code state voice_hash voice_id
+npc_chat_request: audio_voice_hash
 platform_pass_order: review_channel_receipt
 topic_route_action: receipt_id
 user_invoice_title_receipt: payload_fingerprint

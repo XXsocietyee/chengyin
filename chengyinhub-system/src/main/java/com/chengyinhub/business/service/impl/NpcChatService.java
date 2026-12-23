@@ -45,6 +45,8 @@ public class NpcChatService
     @Autowired private com.chengyinhub.business.mapper.MmsMerchantMapper audioMerchantMapper;
     @Autowired private com.chengyinhub.business.service.ai.impl.OssCardCutoutStorage generatedAudioStorage;
     @Autowired private AppMediaAssetService audioAssets;
+    /** Withdrawn/cleared cloned voices: never synthesized with, and their stored reply audio is not served. */
+    @Autowired private com.chengyinhub.business.service.ai.NpcVoiceRetirement voiceRetirement;
     private static final Logger log = LoggerFactory.getLogger(NpcChatService.class);
 
     private static final int REQUEST_ID_MAX = 64;
@@ -409,11 +411,15 @@ public class NpcChatService
                     || audioMerchantMapper==null || generatedAudioStorage==null || audioAssets==null)return;
             com.chengyinhub.business.domain.MmsMerchant merchant=audioMerchantMapper.selectMmsMerchantById(profile.getScopeId());
             if(merchant==null || merchant.getMemberId()==null || merchant.getMemberId()<=0)return;
+            // A withdrawn or cleared voice answers with text, as a character that never had one.
+            if(voiceRetirement==null || voiceRetirement.isRetired(profile.getVoiceId()))return;
             String vendorUrl=voiceCloneClient.synthesize(profile.getVoiceId(), response.getSafeText());
             java.util.Map<String,Object> receipt=generatedAudioStorage.stageGeneratedAudio(merchant.getMemberId(),vendorUrl);
             Object asset=receipt==null?null:receipt.get("assetId");
-            if(!(asset instanceof Number) || npcChatRequestMapper.bindApprovedTextAudio(request.getUserId(),request.getRequestId(),((Number)asset).longValue())!=1)
+            String voiceHash=com.chengyinhub.business.service.ai.NpcVoiceRetirement.hash(profile.getVoiceId());
+            if(!(asset instanceof Number) || npcChatRequestMapper.bindApprovedVoiceAudio(request.getUserId(),request.getRequestId(),((Number)asset).longValue(),voiceHash)!=1)
                 return;
+            request.setAudioVoiceHash(voiceHash);
             request.setAudioAssetId(((Number)asset).longValue());
             // Initial HOLD is text-only. Only a later actual approval can yield a playable URL.
             attachApprovedAudio(request,response);
@@ -629,6 +635,9 @@ public class NpcChatService
     private void attachApprovedAudio(NpcChatRequest state,NpcChatResp response) {
         if(audioAssets==null || state.getAudioAssetId()==null || !NpcChatRequest.STATUS_SUCCEEDED.equals(state.getStatus())
                 || !"PASS".equals(state.getSafetyDecision()))return;
+        // Audio made with a voice that was stopped since is not served any more; the text answer stays.
+        if(state.getAudioVoiceHash()!=null && (voiceRetirement==null
+                || !voiceRetirement.listedHashes(java.util.Set.of(state.getAudioVoiceHash())).isEmpty()))return;
         try {response.setAudioUrl(audioAssets.approvedUrl(state.getAudioAssetId()));}
         catch(RuntimeException unavailable) {response.setAudioUrl(null);}
     }

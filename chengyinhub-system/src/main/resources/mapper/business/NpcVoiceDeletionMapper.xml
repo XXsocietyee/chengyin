@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.NpcVoiceDeletionMapper">
+  <resultMap id="Deletion" type="com.chengyinhub.business.domain.NpcVoiceDeletion">
+    <id column="id" property="id"/>
+    <result column="voice_hash" property="voiceHash"/>
+    <result column="voice_id" property="voiceId"/>
+    <result column="intent_id" property="intentId"/>
+    <result column="reason" property="reason"/>
+    <result column="state" property="state"/>
+    <result column="requested_at" property="requestedAt"/>
+    <result column="attempts" property="attempts"/>
+    <result column="last_attempt_at" property="lastAttemptAt"/>
+    <result column="next_attempt_at" property="nextAttemptAt"/>
+    <result column="reason_code" property="reasonCode"/>
+    <result column="sample_queued_at" property="sampleQueuedAt"/>
+    <result column="deleted_at" property="deletedAt"/>
+  </resultMap>
+
+  <!-- One row per voice: the first reason and request time stay; a repeat changes nothing. -->
+  <insert id="listVoice">
+    INSERT INTO npc_voice_deletion (voice_hash, voice_id, intent_id, reason, state, requested_at, attempts,
+      next_attempt_at, updated_at)
+    VALUES (#{voiceHash}, #{voiceId}, #{intentId}, #{reason}, 'WAITING', #{now}, 0, #{now}, #{now})
+    ON DUPLICATE KEY UPDATE id = id
+  </insert>
+
+  <insert id="awaitIntent">
+    INSERT INTO npc_voice_deletion (intent_id, reason, state, requested_at, attempts, updated_at)
+    VALUES (#{intentId}, #{reason}, 'AWAITING_ID', #{now}, 0, #{now})
+    ON DUPLICATE KEY UPDATE id = id
+  </insert>
+
+  <update id="fillAwaiting">
+    UPDATE npc_voice_deletion
+    SET voice_hash = #{voiceHash}, voice_id = #{voiceId}, state = 'WAITING', next_attempt_at = #{now}, updated_at = #{now}
+    WHERE intent_id = #{intentId} AND state = 'AWAITING_ID'
+  </update>
+
+  <select id="countVoice" resultType="int" useCache="false" flushCache="true">
+    SELECT COUNT(*) FROM npc_voice_deletion WHERE voice_hash = #{voiceHash}
+  </select>
+
+  <select id="countIntent" resultType="int" useCache="false" flushCache="true">
+    SELECT COUNT(*) FROM npc_voice_deletion WHERE intent_id = #{intentId}
+  </select>
+
+  <select id="selectListedHashes" resultType="java.lang.String" useCache="false" flushCache="true">
+    SELECT voice_hash FROM npc_voice_deletion WHERE voice_hash IN
+    <foreach collection="hashes" item="h" open="(" separator="," close=")">#{h}</foreach>
+  </select>
+
+  <!-- Each server claims different due rows with one atomic UPDATE; an expired claim may be taken over. -->
+  <update id="claimDue">
+    UPDATE npc_voice_deletion
+    SET claim_token = #{token}, next_attempt_at = #{leaseUntil}, updated_at = #{now}
+    WHERE state = 'WAITING' AND next_attempt_at &lt;= #{now}
+    ORDER BY next_attempt_at, id
+    LIMIT #{limit}
+  </update>
+
+  <select id="selectClaimed" resultMap="Deletion" useCache="false" flushCache="true">
+    SELECT * FROM npc_voice_deletion WHERE claim_token = #{token} AND state = 'WAITING' ORDER BY id
+  </select>
+
+  <!-- Confirmed at the provider: only the fingerprint stays as proof, never the voice id. -->
+  <update id="markDeleted">
+    UPDATE npc_voice_deletion
+    SET state = 'DELETED', voice_id = NULL, deleted_at = #{now}, attempts = attempts + 1, last_attempt_at = #{now},
+        next_attempt_at = NULL, claim_token = NULL, reason_code = #{reasonCode}, updated_at = #{now}
+    WHERE id = #{id} AND claim_token = #{token} AND state = 'WAITING'
+  </update>
+
+  <update id="markRetry">
+    UPDATE npc_voice_deletion
+    SET attempts = attempts + 1, last_attempt_at = #{now}, next_attempt_at = #{next}, claim_token = NULL,
+        reason_code = #{reasonCode}, updated_at = #{now}
+    WHERE id = #{id} AND claim_token = #{token} AND state = 'WAITING'
+  </update>
+
+  <select id="selectSamplesToQueue" resultMap="Deletion" useCache="false" flushCache="true">
+    SELECT * FROM npc_voice_deletion
+    WHERE intent_id IS NOT NULL AND sample_queued_at IS NULL AND state IN ('WAITING','DELETED')
+    ORDER BY id LIMIT #{limit}
+  </select>
+
+  <update id="markSampleQueued">
+    UPDATE npc_voice_deletion SET sample_queued_at = #{now}, updated_at = #{now}
+    WHERE id = #{id} AND sample_queued_at IS NULL
+  </update>
+
+  <select id="summary" resultType="java.util.LinkedHashMap" useCache="false" flushCache="true">
+    SELECT
+      COALESCE(SUM(CASE WHEN state = 'WAITING' THEN 1 ELSE 0 END), 0) AS waiting,
+      MIN(CASE WHEN state IN ('WAITING','AWAITING_ID') THEN requested_at END) AS oldestRequestedAt,
+      COALESCE(SUM(CASE WHEN state = 'AWAITING_ID' THEN 1 ELSE 0 END), 0) AS awaitingId
+    FROM npc_voice_deletion
+  </select>
+
+  <select id="countUnknownRecorderVoices" resultType="int" useCache="false" flushCache="true">
+    SELECT COUNT(DISTINCT p.voice_id) FROM npc_profile p
+    WHERE p.voice_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM npc_voice_enrollment_intent i WHERE i.voice_id = p.voice_id)
+      AND NOT EXISTS (SELECT 1 FROM npc_voice_deletion d WHERE d.voice_hash = SHA2(p.voice_id, 256))
+  </select>
+
+  <select id="latestVoiceConsentEvent" resultType="java.lang.String" useCache="false" flushCache="true">
+    SELECT event_type FROM consent_record
+    WHERE member_id = #{memberId} AND doc_type = 'voice_clone_processing' AND scene = 'merchant_voice'
+      AND scope_type IS NULL AND scope_id IS NULL
+    ORDER BY occurred_at DESC, id DESC
+    LIMIT 1
+  </select>
+</mapper>

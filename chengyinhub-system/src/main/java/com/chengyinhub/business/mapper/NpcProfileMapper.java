@@ -97,4 +97,12 @@ public interface NpcProfileMapper
 
     /** 内容安全回调判违规:自动下架(清头像 + enabled=0),玩家读立即不可见。 */
     int hideNodeNpcById(@Param("id") Long id);
+
+    /** 撤回/注销/客服停用声音:锁定、按音色统计与改写。 */
+    java.util.List<NpcProfile> lockVoiceProfilesByIds(@org.apache.ibatis.annotations.Param("ids") java.util.Collection<Long> ids);
+    java.util.List<NpcProfile> lockVoiceProfilesByVoiceIds(@org.apache.ibatis.annotations.Param("voiceIds") java.util.Collection<String> voiceIds);
+    NpcProfile lockVoiceProfile(@org.apache.ibatis.annotations.Param("id") Long id);
+    int countLiveVoiceUsers(@org.apache.ibatis.annotations.Param("voiceId") String voiceId);
+    int retireVoices(@org.apache.ibatis.annotations.Param("voiceIds") java.util.Collection<String> voiceIds);
+    int retirePendingSample(@org.apache.ibatis.annotations.Param("id") Long id, @org.apache.ibatis.annotations.Param("sample") String sample);
 }

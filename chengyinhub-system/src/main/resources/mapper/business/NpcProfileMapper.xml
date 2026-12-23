@@ -232,4 +232,44 @@
     WHERE id = #{id} AND scope_type = 4 AND del_flag = '0'
   </update>
 
+  <!--
+    ===== 撤回声音克隆同意 / 注销 / 客服 / 清除:按音色本身停用 =====
+    按 voice_id 改所有角色(门店、站点、复制或重开出来的路线角色,不论属于谁),走 idx_npc_profile_voice。
+    不碰 audit_status:停用声音不是内容修改,不能把在架角色打回待审。
+  -->
+  <select id="lockVoiceProfilesByIds" resultMap="BaseResultMap" useCache="false" flushCache="true">
+    SELECT * FROM npc_profile WHERE id IN
+    <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY id FOR UPDATE
+  </select>
+
+  <select id="lockVoiceProfilesByVoiceIds" resultMap="BaseResultMap" useCache="false" flushCache="true">
+    SELECT * FROM npc_profile WHERE voice_id IN
+    <foreach collection="voiceIds" item="v" open="(" separator="," close=")">#{v}</foreach>
+    ORDER BY id FOR UPDATE
+  </select>
+
+  <select id="lockVoiceProfile" resultMap="BaseResultMap" useCache="false" flushCache="true">
+    SELECT * FROM npc_profile WHERE id = #{id} AND scope_type IN (2,4) AND del_flag = '0' FOR UPDATE
+  </select>
+
+  <select id="countLiveVoiceUsers" resultType="int" useCache="false" flushCache="true">
+    SELECT COUNT(*) FROM npc_profile WHERE voice_id = #{voiceId} AND del_flag = '0'
+  </select>
+
+  <update id="retireVoices">
+    UPDATE npc_profile
+    SET voice_id = NULL, voice_status = 0, voice_sample = NULL, voice_version = voice_version + 1, update_time = NOW()
+    WHERE voice_id IN
+    <foreach collection="voiceIds" item="v" open="(" separator="," close=")">#{v}</foreach>
+  </update>
+
+  <!-- 生成中的录音:清掉录音引用并让版本前进,迟到的结果因版本不符不会挂回。已有的旧音色不动。 -->
+  <update id="retirePendingSample">
+    UPDATE npc_profile
+    SET voice_sample = NULL, voice_status = IF(voice_id IS NULL, 0, 2), voice_version = voice_version + 1,
+        update_time = NOW()
+    WHERE id = #{id} AND voice_sample = #{sample} AND voice_status = 1
+  </update>
+
 </mapper>

@@ -97,6 +97,9 @@ import com.chengyinhub.common.utils.OwnershipUtils;
 public class ApiMerchantController extends BaseController {
 
     /** 第十二轮 k4(j2 N-02):站点待接受邀请进「我的消息」。 */
+    @Autowired
+    private com.chengyinhub.business.service.ai.NpcVoiceWithdrawalService voiceWithdrawal;
+
     @Autowired(required = false)
     private com.chengyinhub.business.service.IGameSessionRuntimeService gameSessionRuntimeService;
 
@@ -1091,13 +1094,8 @@ public class ApiMerchantController extends BaseController {
 
         NpcProfile mine = ownNpcOrNull(access.getMerchantId());
         if (mine == null) return AjaxResult.success("已清除");
-        NpcProfile upd = new NpcProfile();
-        upd.setId(mine.getId());
-        upd.setScopeId(access.getMerchantId());
-        upd.setVoiceVersion(mine.getVoiceVersion());
-        upd.setVoiceId(null);
-        upd.setVoiceStatus(VOICE_NONE);
-        return npcProfileMapper.updateMerchantNpcVoice(upd) == 1
+        // 清除与登记待删除同一事务;旧音色仍被别的角色用着时不登记
+        return voiceWithdrawal.clearMerchantVoice(mine, access.getMerchantId()) == 1
                 ? AjaxResult.success("已清除") : error("声音未清除，请重试");
     }
 

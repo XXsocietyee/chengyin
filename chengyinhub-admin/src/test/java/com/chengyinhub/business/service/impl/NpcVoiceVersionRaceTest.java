@@ -98,6 +98,8 @@ class NpcVoiceVersionRaceTest {
                     mapper,voice,merchant?2:4,31L,this::read);
             ReflectionTestUtils.setField(node,"voiceEnrollmentService",enrollment.service);
             ReflectionTestUtils.setField(controller,"voiceEnrollmentService",enrollment.service);
+        ReflectionTestUtils.setField(controller, "voiceWithdrawal", new com.chengyinhub.business.service.ai.NpcVoiceWithdrawalService(
+                enrollment.service, mock(com.chengyinhub.business.service.ai.NpcVoiceRetirement.class), mapper));
         }
 
         NpcProfile read() {

@@ -5,6 +5,7 @@
     "cy-btn": "/components/cy/btn/index",
     "cy-npc-avatar": "/pages/topic/components/cy/npc-avatar/index",
     "cy-result-sheet": "/components/cy/result-sheet/index",
-    "cy-inline-error": "/components/cy/inline-error/index"
+    "cy-inline-error": "/components/cy/inline-error/index",
+    "cy-switch": "/components/cy/switch/index"
   }
 }

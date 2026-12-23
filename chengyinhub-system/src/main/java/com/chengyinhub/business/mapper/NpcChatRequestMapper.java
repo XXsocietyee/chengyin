@@ -19,6 +19,7 @@ public interface NpcChatRequestMapper
                                              @Param("requestId") String requestId);
 
     int bindApprovedTextAudio(@Param("userId") Long userId,@Param("requestId") String requestId,@Param("assetId") Long assetId);
+    int bindApprovedVoiceAudio(@Param("userId") Long userId,@Param("requestId") String requestId,@Param("assetId") Long assetId,@Param("voiceHash") String voiceHash);
 
     int insertNpcChatRequest(NpcChatRequest request);
 
