@@ -435,7 +435,7 @@ function createModel(o) {
   }
 
   /* ---------- 服务器回来了 ---------- */
-  function receive(r) {
+  function receive(r, done) {
     if (!r) return;
     const was = rec;
     rec = r;
@@ -453,6 +453,18 @@ function createModel(o) {
         kick();
       } else if (r.fail > was.fail) loosen();
     } else if (r.all && !was.all) finish();
+    else if (data.step && r.ok && !r.all && r.seq > was.seq) skipTo(done);
+  }
+  // 重进以后上一次的「这一步对了」才到：照服务器记着的进下一轮
+  function skipTo(done) {
+    timers = [];
+    undemo();
+    const from = G.round + 1;
+    if (done) { data.done = done; Object.assign(placed, done.placement); }
+    open(Math.max(resumeRound(), Math.min(from, data.bins.length - 2)));
+    emit('settle', { seq: rec.seq });
+    emit('rows');
+    kick();
   }
   // 没交上：两半松下来，口子还张着一点、不再抖；线原样留着，再拉一次就再交一次
   const slack = () => (G.off && G.ph === 'pull' ? (G.k0 ? 0.14 : 0.8) : 0);
@@ -721,8 +733,12 @@ function createModel(o) {
 
   build(resumeRound(), o.now ? o.now() : 0);
   if (rec.all) finish();
-  else if (none()) { // 重进时只剩空的几类
-    const k = G.round;
+  else rest();
+
+  function open(k) { build(k, G.now); rest(); }
+  function rest() {
+    if (!none()) return;
+    const k = G.round; // 只剩空的几类
     compose(true, true);
     after(0.02, () => askTail(k));
   }

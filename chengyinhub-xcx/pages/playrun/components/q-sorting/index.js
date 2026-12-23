@@ -28,7 +28,7 @@ Component({
     'show, data, area': function () { this._sync(); },
     'look, pal': function () { if (this._e) this._e.skin(this.properties.look, this.properties.pal); },
     reduced(on) { if (this._e) this._e.model.still(on); },
-    receipt(r) { if (this._e) this._e.model.receive(fix(r)); },
+    receipt(r) { if (this._e) this._e.model.receive(fix(r), (norm(this.properties.data) || {}).done); },
     phase(p) { if (this._e && p === 'judging') this._e.model.waiting(); },
   },
   lifetimes: {
@@ -68,7 +68,8 @@ Component({
         },
       });
       if (!this._e) {                                             // 没有 webgl：换一块二维画布
-        if (!this.data.flat) this.setData({ flat: true }, () => this._open(key, d).catch(() => dead(this)));
+        if (this.data.flat) dead(this);                           // 二维也拿不到：交回现有画面
+        else this.setData({ flat: true }, () => this._open(key, d).catch(() => dead(this)));
         return;
       }
       this._where();
