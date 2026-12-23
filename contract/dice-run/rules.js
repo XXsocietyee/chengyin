@@ -45,7 +45,7 @@ function judge(n, need, plus, luck) {
 }
 
 function create(cfg, stops) {
-  return { cfg: Object.assign({}, DEF, cfg), stops, now: 1, over: false, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], items: [], gone: [], passes: {}, swaps: 0, judge: null, missed: [], hinted: [], log: [], tally: { first: 0, wrong: 0, act: 0 }, done: [], side: null, heals: { hp: 0, sta: 0 } }
+  return { cfg: Object.assign({}, DEF, cfg), stops, now: 1, over: false, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], items: [], gone: [], passes: {}, swaps: 0, judges: {}, judgeAt: null, missed: [], hinted: [], log: [], tally: { first: 0, wrong: 0, act: 0 }, done: [], side: null, heals: { hp: 0, sta: 0 } }
 }
 const zero = r => r.stat ? ['hp', 'sta'].filter(k => r.stat[k] === 0) : []
 /** 路上那一掷有没有：骰子放的那一站走过，而且有支线；或者只有线索、开局又没赢到。
@@ -226,7 +226,7 @@ function core(r, o, die) {
       if (r.side.done || o.seq < r.side.tries) return r
       if (o.seq > r.side.tries) throw err('DR_BAD_REQUEST')
       r.side.tries++
-      if (o.right) { r.side.done = true; if (r.side.tries === 1 && GRADED.includes(o.kind)) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1) } else if (GRADED.includes(o.kind)) r.stat.hp = Math.max(0, r.stat.hp - 1)
+      if (o.right) { r.side.done = true; if (r.side.tries === 1 && GRADED.includes(o.kind) && !isMiss(r, 0)) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1) } else if (GRADED.includes(o.kind)) r.stat.hp = Math.max(0, r.stat.hp - 1)
       return r
     }
     /* 逐项判题。o.answer 是服务器自己从这一局冻住的题里拿的，手机不传 */
@@ -235,10 +235,10 @@ function core(r, o, die) {
       const f = JUDGE[o.kind], side = o.stop === 0; if (!f) throw err('DR_BAD_REQUEST')
       if (side ? r.side && r.side.done : r.done.includes(o.stop)) return r
       if (side ? !r.side : o.stop !== r.now) throw err('DR_ORDER')
-      const j = r.judge && r.judge.stop === o.stop ? r.judge : { stop: o.stop, kind: o.kind, seq: 0, result: '', bad: [], done: o.kind === 'match' ? { pairs: [] } : o.kind === 'sorting' ? { placement: {}, cats: {} } : o.kind === 'spell' ? { text: '' } : { order: [] } }
+      const j = r.judges[o.stop] || { stop: o.stop, kind: o.kind, seq: 0, result: '', bad: [], done: o.kind === 'match' ? { pairs: [] } : o.kind === 'sorting' ? { placement: {}, cats: {} } : o.kind === 'spell' ? { text: '' } : { order: [] } }
       if (o.seq < j.seq || j.result === 'solved') return r
       if (o.seq > j.seq) throw err('DR_BAD_REQUEST')
-      const v = f(o.answer, j.done, o); r.judge = j; j.seq++; j.bad = v.bad; j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
+      const v = f(o.answer, j.done, o); r.judges[o.stop] = j; r.judgeAt = o.stop; j.seq++; j.bad = v.bad; j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
       if (v.bad.length) { r.tally.wrong++; if (!isMiss(r, o.stop)) r.missed.push(o.stop); if (!r.cfg.safeStops.includes(o.stop)) r.stat.hp = Math.max(0, r.stat.hp - 1) }
       return r
     }
@@ -269,9 +269,10 @@ function core(r, o, die) {
     default: throw err('DR_BAD_REQUEST')
   }
 }
+const shown = j => j.kind === 'sorting' ? Object.assign({}, j, { done: { placement: j.done.placement } }) : j
 /** 对外的样子（只有数，不含文字） */
 function view(r) {
   const s = JSON.parse(JSON.stringify(r))
-  return { pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), gifts: s.gifts, items: s.items.map(i => Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judge && Object.assign(s.judge, s.judge.kind === 'sorting' ? { done: { placement: s.judge.done.placement } } : {}), log: s.log, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }
+  return { pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), gifts: s.gifts, items: s.items.map(i => Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }
 }
 module.exports = { LOGTEXT, BAG, LOG, ITEMS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, judge, create, step, view }
