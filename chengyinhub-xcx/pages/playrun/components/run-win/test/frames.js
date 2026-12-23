@@ -10,9 +10,10 @@ const CASES = {
   edge: { kind: 'mid', n: 13, at: [300, 640, 880, 1040, 1360, 1840] }, win: { kind: 'mid', n: 16, at: [240, 480, 640, 960, 1360, 1840] }, big: { kind: 'mid', n: 19, at: [160, 320, 480, 800, 1200, 1680] }, crit: { kind: 'mid', n: 20, at: [160, 400, 560, 720, 960, 1440, 2080] },
   near: { kind: 'mid', n: 12, at: [320, 640, 960, 1280, 1920] }, far: { kind: 'mid', n: 4, at: [240, 480, 800, 1120, 1600] }, one: { kind: 'mid', n: 1, at: [240, 480, 800, 1120, 1600] },
   lucky: { kind: 'mid', n: 2, luck: 3, at: [160, 400, 640, 880, 1120, 1520, 2080] }, full: { kind: 'mid', n: 4, luck: 5, at: [160, 400, 640, 880, 1120, 1520, 2080] },
-  first: { kind: 'first', n: 11, at: [400, 1120, 1280, 1520, 2000] }, endwin: { kind: 'end', n: 20, at: [320, 560, 720, 960, 1440, 2160] }, endlose: { kind: 'end', n: 10, hp: 1, at: [400, 960, 1440, 2160] }
+  first: { kind: 'first', n: 11, at: [400, 1120, 1280, 1520, 2000] }, endwin: { kind: 'end', n: 20, at: [320, 560, 720, 960, 1440, 2160] }, endlose: { kind: 'end', n: 10, hp: 1, at: [400, 960, 1440, 2160] },
+  zero: { kind: 'mid', n: 4, at: [16] }   // 还没开演：这时候的差是地面和骰子自己的，不算输赢的
 };
-const LOOKS = arg('look', 'stardust,paper,survival,cyber').split(','), names = arg('case', Object.keys(CASES).join(',')).split(','), VT = `const ga=document.getAnimations.bind(document);document.getAnimations=()=>ga().filter(a=>a.timeline instanceof DocumentTimeline);${fs.readFileSync(path.join(SHOT, 'vtime.js'), 'utf8')};window.__vt=makeVTime(true);let sd=7;Math.random=()=>(sd=sd*48271%2147483647)/2147483647;window.__rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};`;
+const LOOKS = arg('look', 'stardust,paper,survival,cyber').split(','), names = arg('case', Object.keys(CASES).filter(k => k !== 'zero').join(',')).split(','), VT = `const ga=document.getAnimations.bind(document);document.getAnimations=()=>ga().filter(a=>a.timeline instanceof DocumentTimeline);${fs.readFileSync(path.join(SHOT, 'vtime.js'), 'utf8')};window.__vt=makeVTime(true);let sd=7;Math.random=()=>(sd=sd*48271%2147483647)/2147483647;window.__rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};`;
 const site = path.join(arg('proto'), 'proto/run/site'), file = (l, c, t, s) => path.join(OUT, `${l}-${PAL}-${c}-${W}${still ? '-r' : ''}-${t}-${s}.png`), book = (l, c) => path.join(OUT, `${l}-${PAL}-${c}-${W}${still ? '-r' : ''}.json`);
 /* 网页：真的走到分出高下，记下那一刻谁站在哪 */
 async function web(b, look, name) {
@@ -53,15 +54,15 @@ async function compare(b, look, name, r) {
   const q = CASES[name], { page, close } = await openPage(b, { w: 100, h: 100, scale: 1, mounts: { '/out': path.resolve(OUT), '/page.html': '<!doctype html><body>' } }), rows = [];
   try {
     await page.goto(SITE + '/page.html'); for (let i = 0; i < q.at.length; i++) {
-      const k = q.at[i], L = r.at.log[i], P = r.pos[i]; rows.push(Object.assign({ look, name, t: k, z: L.z, act: L.act }, await page.evaluate(async ([a, m, L, W, H]) => {
+      const k = q.at[i], L = r.at.log[i], P = r.pos[i]; rows.push(Object.assign({ look, name, t: k, z: L.z, act: L.act, U: [L.U, P.U, L.z, P.z, L.solid] }, await page.evaluate(async ([a, m, L, W, H, P]) => {
         const load = async s => { const i = new Image(); i.src = s; await i.decode(); const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, W, H); return (cx, cy) => { const d = x.getImageData(Math.round(cx) - 4, Math.round(cy) - 4, 9, 9).data, s = [0, 0, 0]; for (let j = 0; j < d.length; j += 4) for (let c = 0; c < 3; c++) s[c] += d[j + c] / 81; return s.map(Math.round); }; };
         const A = await load(a), B = await load(m), out = { sky: [], gnd: [], pet: [] }, z = L.z, hz = 200 + (H - 350) * .1, near = (x, y, o) => o && Math.hypot(x - o.x, y - o.y) < o.r * z * 1.18 + 8, e = L.pet;
-        const put = (k, x, y) => { const p = A(x, y), m = B(x, y); out[k].push([Math.round(x), Math.round(y), p, m, Math.max(...p.map((v, i) => Math.abs(v - m[i])))]); };
+        const put = (k, x, y) => { const F = P.L, u = F.x + (x - F.x) / L.z * F.z, v = F.y + (y - F.y) / L.z * F.z - F.up, p = A(x, y), m = B(u, v);/* 网页放开那一下会退到比整屏还小，小程序最小就是整屏：按各自的镜头找同一个地方 */ out[k].push([Math.round(x), Math.round(y), p, m, Math.max(...p.map((v, i) => Math.abs(v - m[i])))]); };
         for (let j = 0; j < 15; j++) for (let i = 0; i < 9; i++) { const x = (i + .5) * W / 9, y = 24 + j * (H - 48) / 14; if (near(x, y, L.die) || near(x, y, L.foe)) continue; if (Math.abs(x - e.x) < e.h * .62 && y > e.t - e.h * .3 && y < e.b + 14) continue; put(y < hz ? 'sky' : 'gnd', x, y); }
         for (const [u, v] of [[0, .3], [-.18, .35], [.18, .35], [0, .5], [-.15, .55], [.15, .55], [0, .7]]) { const x = e.x + u * e.h, y = e.b - v * e.h; if (!near(x, y, L.die) && !near(x, y, L.foe)) put('pet', x, y); }
         for (const [k, o] of [['mine', L.die], ['hers', L.foe]]) { out[k] = []; if (o) for (const [u, v] of [[-.6, 0], [.6, 0], [0, -.7], [0, .7]]) put(k, o.x + u * o.r, o.y + v * o.r); }
         return out;
-      }, [`/out/${path.basename(file(look, name, k, 'w'))}`, `/out/${path.basename(file(look, name, k, 'm'))}`, L, r.at.W, r.at.H]), { off: [L.die.x - P.die.x, L.die.y - P.die.y, L.foe.x - P.foe.x, L.foe.y - P.foe.y, L.pet.b - P.pet.bottom, L.pet.t - P.pet.top].map(v => Math.round(v * 10) / 10) }));
+      }, [`/out/${path.basename(file(look, name, k, 'w'))}`, `/out/${path.basename(file(look, name, k, 'm'))}`, L, r.at.W, r.at.H, P]), { off: [L.die.x - P.die.x, L.die.y - P.die.y, L.foe.x - P.foe.x, L.foe.y - P.foe.y, L.pet.b - P.pet.bottom, L.pet.t - P.pet.top].map(v => Math.round(v * 10) / 10) }));
     } return rows;
   } finally { await close(); }
 }
