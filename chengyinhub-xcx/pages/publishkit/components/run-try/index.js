@@ -118,12 +118,13 @@ Component({
     onDice(e) { this.setData({ want: e.currentTarget.dataset.key }); },
 
     /* 【口子】正式组件和占位的画面都走这里:e.detail = {type, payload},type 是合同第 1 节的接口名。
-       q-shell 没掷骰时才发的 kitaction 按整份交收下;hint、refresh 试玩里没有东西可做,原样再给一次状态。 */
+       q-shell 没掷骰时才发的 kitaction 按整份交收下;hint 是支线的提示;refresh 试玩里没有东西可做,原样再给一次状态。 */
     onAct(e) {
       const type = e.detail.type === 'kitaction' ? 'side' : e.detail.type, raw = e.detail.payload || {}, p = e.detail.type === 'kitaction' ? raw.detail : raw;
       if (type === 'close') { this.onClose(); return; }
       const was = this._run, args = {};
       if (type === 'check') Object.assign(args, p, { seq: (was.judges[0] || { seq: 0 }).seq });
+      else if (type === 'hint') Object.assign(args, { stop: 0, seq: was.side ? was.side.hints.length : 0 });
       else if (type === 'side') Object.assign(args, { payload: p, seq: was.side.tries });
       else Object.assign(args, p);
       if (type === 'start') args.pet = this.data.pet;
@@ -145,6 +146,7 @@ Component({
       this._play = r.play;
       if (r.act) this.onAct({ detail: r.act }); else this._show(this._run);
     },
+    onHint() { this.onAct({ detail: { type: 'hint' } }); },
     onMain(e) {
       const run = this._run, m = e.currentTarget.dataset.other ? this.data.s.other : this.data.s.main, fire = (type, payload) => this.onAct({ detail: { type, payload } });
       if (m.off) return;

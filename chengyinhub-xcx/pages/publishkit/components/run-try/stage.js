@@ -21,7 +21,7 @@ function kitOf(question) {
 /** 题的画面。play 是手里还没交的那点东西 */
 function question(run, play, look) {
   const side = run.side, q = side.question, c = q.config, j = run.judge, done = (j && j.done) || {}, bad = play.bad;
-  const o = { kind: q.kind, look: DOT.indexOf(String(look).toLowerCase()) >= 0 ? 'dot' : 'strip', q: q.q || c.title || c.prompt || '', cells: [], keys: [], left: [], right: [], items: [], bin: '', go: '', reply: side.reply || '', wrong: bad.length > 0 };
+  const o = { kind: q.kind, look: DOT.indexOf(String(look).toLowerCase()) >= 0 ? 'dot' : 'strip', q: q.q || c.title || c.prompt || '', cells: [], keys: [], left: [], right: [], items: [], bin: '', go: '', reply: side.reply || '', hints: side.hints, more: side.hintLeft > 0, wrong: bad.length > 0 };
   if (q.kind === 'story') { const s = c.steps[0]; o.q = s.body; o.reply = ''; o.items = s.options.map(x => ({ id: x.id, text: x.label })); }
   if (q.kit === 'qa') o.items = c.options.map(x => ({ id: x.id, text: x.label, img: x.img || '', bad: bad.indexOf(x.id) >= 0 }));
   if (q.kind === 'spell') {

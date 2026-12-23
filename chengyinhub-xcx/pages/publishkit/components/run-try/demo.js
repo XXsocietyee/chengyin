@@ -8,11 +8,11 @@ const story = { kind: 'story', kit: 'branch', config: { enabled: true, startStep
   { id: 's1', body: '前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。{pet}抬头看着你。', terminal: false, options: [{ id: 'a', label: '在墨点旁边写上「{pet}」', nextStepId: 's2' }, { id: 'b', label: '蹲下来，问它想不想留下', nextStepId: 's3' }] },
   { id: 's2', body: '它把纸条看了三遍，然后坐得端端正正。', terminal: true, outcomeCode: 's2', options: [] },
   { id: 's3', body: '它没有回答，只把尾巴搭在了你的鞋上。', terminal: true, outcomeCode: 's3', options: [] },
-] } };
+] }, hints: ['两句都可以写。'] };
 const label = (id, list) => list.map((t, i) => ({ id: id + (i + 1), label: t }));
 const questions = {
   story,
-  spell: { kind: 'spell', kit: 'hangman', config: { enabled: true, answer: '渡口', inputMode: 'pool', pool: Array.from('渡口山上桥头车站') }, q: '捡到的地方：□□，末班船，靠窗的座位。', ok: '渡口。末班船停了十一年，那儿早就没有船了。', no: '船从哪儿开？' },
+  spell: { kind: 'spell', kit: 'hangman', config: { enabled: true, answer: '渡口', inputMode: 'pool', pool: Array.from('渡口山上桥头车站') }, q: '捡到的地方：□□，末班船，靠窗的座位。', ok: '渡口。末班船停了十一年，那儿早就没有船了。', no: '船从哪儿开？', hints: ['船停靠的地方。', '「渡」字开头。'] },
   order: { kind: 'order', kit: 'sort', config: { enabled: true, prompt: '四截声音，先后是什么？', items: label('item_', ['姑娘坐下来，按了录音', '船笛响了，她跑下船去', '座位空了，带子还在转', '有人捡起它，送到这儿']), answerOrder: ['item_1', 'item_2', 'item_3', 'item_4'], word: '末班船' }, ok: '她下船太急，把它忘在了座位上。', no: '有一处接不上，再听一遍。' },
   match: { kind: 'match', kit: 'match', config: { enabled: true, prompt: '他们各丢了什么？', left: label('left_', ['屋里太安静了', '夜里看不成书', '信写好了，寄不出去', '那句话只录过一遍']), right: label('right_', ['收音机', '台灯', '邮票', '录音带']), pairs: [1, 2, 3, 4].map(n => ['left_' + n, 'right_' + n]), extra: label('extra_', ['雨伞']) }, ok: '最后一个就是她。', no: '再看看他少了什么。' },
   sorting: { kind: 'sorting', kit: 'classify', config: { enabled: true, prompt: '哪些还找得到主人？', bins: label('bin_', ['找得到', '找不到']), items: label('item_', ['写着名字的课本', '磨花了的硬币', '绣着地址的手帕', '单只的旧手套']), answer: { item_1: 'bin_1', item_2: 'bin_2', item_3: 'bin_1', item_4: 'bin_2' } }, ok: '手帕上绣的是阿禾的地址：河对岸，十七号。', no: '有一件放错了边。' },
@@ -32,6 +32,7 @@ const full = n => '这一句特别长'.repeat(200).slice(0, n);
 /** 每一栏都写到上限 */
 function longest(kind) {
   const q = JSON.parse(JSON.stringify(questions[kind])), c = q.config;
+  q.hints = [full(60), full(60)];
   if (c.title) c.title = full(120);
   if (c.prompt) c.prompt = full(200);
   (c.options || []).forEach(o => { o.label = full(32); o.fb = full(120); });

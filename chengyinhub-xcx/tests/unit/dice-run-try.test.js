@@ -55,6 +55,57 @@ test('题目和回话:选字的题目写 q,四种题的回话写 ok、no,空的�
   assert.equal(fake.act(g, 'side', { seq: 0, payload: { text: '渡口' } }).side.reply, questions.spell.ok);
 });
 
+test('错项各有自己的话:一项一栏,改一处别的不动;换答案、删选项也不动', () => {
+  const q = structuredClone(questions.choice), fb = () => q.config.options.map((o) => o.fb);
+  q.config.options.forEach((o, i) => { o.fb = '话' + i; });
+  assert.deepEqual(form.view(q).foot.map((f) => f.key), ['fb.ok', 'fb.0', 'fb.1', 'fb.3', 'hint.0', 'hint.1']);
+  form.setText(q, 'fb.1', '改了');
+  assert.deepEqual(fb(), ['话0', '改了', '话2', '话3']);
+  form.setText(q, 'fb.ok', '对');
+  assert.deepEqual(fb(), ['话0', '改了', '对', '话3']);
+  form.mark(q, 0);
+  assert.deepEqual(fb(), ['对', '改了', '话0', '话3']);
+  form.remove(q, 'options', 0);
+  assert.deepEqual(fb(), ['对', '话0', '话3']);
+  assert.deepEqual(form.read(q), q);
+});
+
+test('一段里有换行的:打开、不改、碰一下输入框再离开,前后相等', () => {
+  const list = Object.values(questions).map((q) => structuredClone(q));
+  list[0].config.steps.forEach((s) => { s.body = '第一行\n\n  第二行 \n第三行'; });
+  list.forEach((q) => { q.ok = '一\n二'; q.no = '三\n四'; q.hints = ['五\n六', '七']; (q.config.options || []).forEach((o) => { o.fb = '八\n九' + o.id; }); });
+  for (const q of list) {
+    assert.deepEqual(form.read(q), q, q.kind);
+    const { vm, last } = mount({ value: q });
+    const v = vm.data.v, all = v.foot.concat(v.title || [], v.groups.flatMap((g) => [g.body, ...g.rows.flatMap((r) => [r.a, r.b])]).filter(Boolean));
+    all.forEach((f) => type(vm, f.key, f.value));
+    assert.deepEqual(last().value, q, q.kind);
+  }
+});
+
+test('支线的提示:最多两条、每条 60 字,空的不写;试玩里点一下给一条,不扣东西', () => {
+  const q = form.create('order');
+  assert.ok(!('hints' in q));
+  form.setText(q, 'hint.1', '只填了第二条');
+  assert.deepEqual(q.hints, ['只填了第二条']);
+  form.setText(q, 'hint.1', '字'.repeat(61));
+  assert.deepEqual(Object.keys(form.check(q)), ['hint.1']);
+  form.setText(q, 'hint.0', ''); form.setText(q, 'hint.0', '');
+  assert.ok(!('hints' in q));
+  const { vm } = mount(scenes.spell.props);
+  vm.onTry(at({ step: 'side' }));
+  const stat = vm._run.stat;
+  assert.deepEqual([vm.data.s.q.hints, vm.data.s.q.more], [[], true]);
+  vm.onHint();
+  assert.deepEqual(vm._run.side.hints, ['船停靠的地方。']);
+  vm.onHint(); vm.onHint();
+  assert.deepEqual([vm.data.s.q.hints.length, vm.data.s.q.more, vm._run.side.hintLeft], [2, false, 0]);
+  assert.deepEqual(vm._run.stat, stat);
+  const none = mount(scenes.match.props).vm;
+  none.onTry(at({ step: 'side' }));
+  assert.equal(none.data.s.q.more, false);
+});
+
 test('连线多出来的:右边连同它最多 7 条,混着下发,连到它算错,左边全对上就算完', () => {
   const q = form.read(questions.match);
   for (let i = 0; i < 9; i += 1) form.add(q, 'extra');
@@ -133,7 +184,7 @@ test('候选字:去空格标点、去重、补进答案的字;答案里重复的
   assert.match(form.check(f).pool.msg, /30/);
 });
 
-test('选择和选图:只有一个对的,回话跟着对错走;选图点一下进题、再点定答案、再点拿走,最多四张', () => {
+test('选择和选图:只有一个对的,回话跟着对错走;选图点一下进题、再点定答案、再点拿走,最多六张', () => {
   const q = form.read(questions.choice);
   form.mark(q, 0);
   assert.deepEqual(q.config.options.map((o) => o.correct), [true, false, false, false]);
@@ -144,12 +195,18 @@ test('选择和选图:只有一个对的,回话跟着对错走;选图点一下�
   const p = form.create('image', []);
   assert.ok(form.check(p).options);
   pics.forEach((x, i) => form.tapPic(p, x, i));
-  assert.equal(p.config.options.length, 4);
+  assert.equal(p.config.options.length, 5);
+  ['/a.jpg', '/b.jpg'].forEach((url, i) => form.tapPic(p, { url }, 5 + i));
+  assert.equal(p.config.options.length, 6);
+  assert.deepEqual(form.check(p), {});
+  const four = form.read(questions.choice); form.add(four, 'options');
+  assert.equal(four.config.options.length, 4, '没图的选择题还是 4 个');
+  form.tapPic(p, { url: '/a.jpg' }, 5); form.tapPic(p, { url: '/a.jpg' }, 5);
   assert.ok(p.config.options.every((o) => o.alt && o.label && o.img));
   form.tapPic(p, pics[1], 1);
   assert.equal(p.config.options.find((o) => o.correct).img, pics[1].url);
   form.tapPic(p, pics[1], 1);
-  assert.equal(p.config.options.length, 3);
+  assert.equal(p.config.options.length, 4);
   assert.equal(p.config.options.filter((o) => o.correct).length, 1);
 });
 
@@ -191,16 +248,16 @@ test('题下发时没有答案', () => {
 test('随机走 400 局,每一步的数和参考实现 rules.js 一样', () => {
   let seed = 7;
   const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); };
-  const numbers = (v) => ({ phase: v.phase, canRoll: v.canRoll, stat: v.stat, zero: v.zero, heals: v.heals, now: v.road.now, over: v.road.over, tally: v.tally, log: v.log.map((l) => [l.k, l.n, l.why]),
+  const numbers = (v) => ({ phase: v.phase, canRoll: v.canRoll, stat: v.stat, zero: v.zero, heals: v.heals, now: v.road.now, over: v.road.over, tally: v.tally, misses: v.misses, log: v.log.map((l) => [l.k, l.n, l.why]),
     dice: ['start', 'mid', 'end'].map((k) => v[k] && Object.fromEntries(['n', 'need', 'total', 'ok', 'crit', 'lucky', 'final', 'canReroll', 'extra', 'base', 'luck', 'bonus', 'first', 'rerolled'].map((x) => [x, v[k][x]]))),
-    side: v.side && [v.side.tries, v.side.done], judge: v.judge && [v.judge.seq, v.judge.result, v.judge.bad, v.judge.done] });
+    side: v.side && [v.side.tries, v.side.done, Array.isArray(v.side.hints) ? v.side.hints.length : v.side.hints], judge: v.judge && [v.judge.seq, v.judge.result, v.judge.bad, v.judge.done] });
   const c = questions.match.config;
   let steps = 0;
   for (let game = 0; game < 400; game += 1) {
     const my = Object.assign({}, rules, { startNeed: 5 + rnd(16), midNeed: 8 + rnd(19), endNeed: 8 + rnd(23), afterStop: 1 + rnd(9), clue: rnd(3) ? '线索' : '', staStops: rnd(2) ? null : [1, 2] });
     let dieNow = 1;
-    const mine = fake.create({ rules: my, question: questions.match, die: () => dieNow });
-    const ref = R.create({ startNeed: my.startNeed, midNeed: my.midNeed, endNeed: my.endNeed, afterStop: my.afterStop, heal: my.heal, hasClue: !!my.clue, hasSide: true, hasSideQuestion: true, staStops: my.staStops }, my.afterStop + 1);
+    const mine = fake.create({ rules: my, question: Object.assign({ hints: ['一', '二'] }, questions.match), die: () => dieNow });
+    const ref = R.create({ startNeed: my.startNeed, midNeed: my.midNeed, endNeed: my.endNeed, afterStop: my.afterStop, heal: my.heal, hasClue: !!my.clue, hasSide: true, hasSideQuestion: true, sideHints: 2, staStops: my.staStops }, my.afterStop + 1);
     for (let k = 0; k < 60; k += 1) {
       dieNow = 1 + rnd(20);
       const v = R.view(ref), j = ref.judges[0], seq = j ? j.seq : 0, l = c.left[rnd(4)].id, r = c.right[rnd(4)].id, right = c.pairs.map((p) => p.slice()), whole = rnd(2) ? right : right.map((p, i) => [p[0], right[(i + 1) % 4][1]]);
@@ -210,7 +267,8 @@ test('随机走 400 局,每一步的数和参考实现 rules.js 一样', () => {
         ['heal', { what: ['hp', 'sta', 'all'][rnd(3)], seq: rnd(3) }],
         ['check', { stop: 0, seq, payload: { pair: [l, r] } }, { kind: 'match', pair: [l, r], answer: c.pairs }], ['check', { stop: 0, seq, payload: { pair: [l, r] } }, { kind: 'match', pair: [l, r], answer: c.pairs }],
         ['side', { seq: v.side ? v.side.tries : 0, payload: { pairs: whole } }, { kind: 'match', right: whole === right }],
-      ][rnd(12)];
+        ['hint', { stop: 0, seq: rnd(3) }],
+      ][rnd(13)];
       if (op === 'stop' && !args.stop) continue;
       let a = '', b = '';
       try { R.step(ref, Object.assign({ op }, args, extra), () => dieNow); } catch (e) { a = e.code; }

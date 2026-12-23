@@ -130,7 +130,9 @@
           </view>
         </view>
         <text wx:if="{{s.q.reply}}" class="rt-q__a">{{s.q.reply}}</text>
+        <text wx:for="{{s.q.hints}}" wx:key="index" class="rt-q__h">{{item}}</text>
         <cy-btn wx:if="{{s.q.go}}" data-what="go" bindtap="onPress">{{s.q.go}}</cy-btn>
+        <cy-btn wx:if="{{s.q.more}}" variant="secondary" size="sm" bindtap="onHint">提示</cy-btn>
       </view>
     </view>
 

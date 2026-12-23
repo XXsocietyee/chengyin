@@ -21,14 +21,14 @@ function create(opt) {
   const cfg = {
     startNeed: int(c.startNeed, 11), midNeed: int(c.midNeed, 16), endNeed: int(c.endNeed, 22), afterStop: Math.max(1, int(c.afterStop, 3)),
     heal: { hp: int(heal.hp, 2), sta: int(heal.sta, 3), hits: int(heal.hits, 3) },
-    hasClue: !!str(c.clue).trim(), hasSide: !!(lines.length || str(side.title).trim() || str(side.gift).trim() || q), hasSideQuestion: !!q,
+    hasClue: !!str(c.clue).trim(), hasSide: !!(lines.length || str(side.title).trim() || str(side.gift).trim() || q), hasSideQuestion: !!q, sideHints: q ? arr(q.hints).length : 0,
     staStops: Array.isArray(c.staStops) ? c.staStops : null,
   };
   // 站数只要够走:骰子那一站,再加一站当终点
   return {
     cfg, rules: c, side: { title: str(side.title), lines, gift: str(side.gift) }, q, pick: opt.pet, endingId: opt.endingId == null ? null : opt.endingId, die: opt.die,
     ver: 0, stops: cfg.afterStop + 1, now: 1, over: false, pet: null, start: null, points: null, stat: null, mid: null, end: null, branch: null,
-    heals: { hp: 0, sta: 0 }, done: [], missed: false, log: [], tally: { first: 0, wrong: 0, act: 0 }, judge: null, reply: null, echo: [], word: '',
+    heals: { hp: 0, sta: 0 }, done: [], misses: {}, log: [], tally: { first: 0, wrong: 0, act: 0 }, judge: null, reply: null, echo: [], word: '',
   };
 }
 const zero = r => (r.stat ? ['hp', 'sta'].filter(k => r.stat[k] === 0) : []);
@@ -70,7 +70,7 @@ function roll(r, at, same) {
 function settle(r, at) {
   r[at].final = true;
   r[at].canReroll = false;
-  if (at === 'mid' && r.mid.ok && r.cfg.hasSide) r.branch = { tries: 0, done: !r.cfg.hasSideQuestion, step: r.q && r.q.kind === 'story' ? r.q.config.startStepId : '' };
+  if (at === 'mid' && r.mid.ok && r.cfg.hasSide) r.branch = { tries: 0, hints: 0, done: !r.cfg.hasSideQuestion, step: r.q && r.q.kind === 'story' ? r.q.config.startStepId : '' };
 }
 /** 想看掷过或没掷过时,挑一个真能这样的点数;先用原型的 18 和 6。怎么掷都一样的门槛,就给最接近的。 */
 function pickDie(r, at, want) {
@@ -222,6 +222,13 @@ function core(r, type, p) {
     const list = zero(r).filter(k => p.what === 'all' || p.what === k);
     if (!list.length) throw fail('DR_ORDER');
     list.forEach(k => { r.stat[k] = Math.max(1, Math.min(5, r.cfg.heal[k])); r.heals[k] += 1; });
+  } else if (type === 'hint') { // 支线的提示:不扣东西
+    bad(p.stop !== 0);
+    if (!r.branch) throw fail('DR_ORDER');
+    if (p.seq < r.branch.hints) return;
+    bad(p.seq > r.branch.hints);
+    if (r.branch.done || r.branch.hints >= r.cfg.sideHints) throw fail('DR_ORDER');
+    r.branch.hints += 1;
   } else if (type === 'check') {
     const f = r.q && JUDGE[r.q.kind];
     bad(!f || p.stop !== 0);
@@ -243,14 +250,14 @@ function core(r, type, p) {
     r.reply = v.reply === undefined ? said(r.q, v.right) : v.reply;
     if (v.right) {
       b.done = true;
-      if (b.tries === 1 && graded && !r.missed) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1);
+      if (b.tries === 1 && graded && !r.misses[0]) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1);
       if (r.q.kind === 'order') r.word = str(r.q.config.word);
     } else if (graded) wrong(r);
   } else bad(true);
 }
 function wrong(r) {
   r.tally.wrong += 1;
-  r.missed = true;
+  r.misses[0] = (r.misses[0] || 0) + 1;
   r.stat.hp = Math.max(0, r.stat.hp - 1);
 }
 
@@ -296,11 +303,11 @@ function state(r) {
     stat: r.stat, caps: CAP, zero: zero(r), heals: r.heals, healTo: r.cfg.heal, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed },
     place: { afterStop: r.cfg.afterStop, afterLine: int(c.afterLine, 1), afterChapter: str(c.afterChapter), afterKey: str(c.afterKey), quiet: arr(c.quietStops), noBall: arr(c.noBallStops) },
     start: die('start', r.start), suggest: phase(r) === 'POINTS' ? suggest(r.start.base) : null, mid: die('mid', r.mid), end: die('end', r.end),
-    deeds: [], gifts: [], items: [], passes: {}, swaps: 0, judge: j, judges: j ? { 0: j } : {}, words: r.word ? [{ stop: 0, text: r.word }] : [], log: r.log, tally: r.tally,
+    deeds: [], gifts: [], items: [], passes: {}, swaps: 0, judge: j, judges: j ? { 0: j } : {}, words: r.word ? [{ stop: 0, text: r.word }] : [], log: r.log, tally: r.tally, misses: r.misses,
     say: { lead: say('lead', '跟我摇骰子\n决定你的点数'), start: say('sayStart', '掷到 ' + r.cfg.startNeed + '，我给你看样东西。'), mid: say('sayMid', '那边好像有东西，要不要看看？'), end: say('sayEnd', '最后一次，我陪你掷。') },
     clue: r.cfg.hasClue && (won(r.start) || won(r.mid)) ? str(c.clue) : null,
     miss: r.mid && r.mid.final && !r.mid.ok ? say('miss', '{pet}绕了一圈回来，什么也没找着。') : null,
-    side: r.branch ? { title: r.side.title, lines: r.side.lines, tries: r.branch.tries, done: r.branch.done, question: r.q ? safe(r) : null, reply: r.reply, gift: r.branch.done && r.side.gift ? r.side.gift : null } : null,
+    side: r.branch ? { title: r.side.title, lines: r.side.lines, tries: r.branch.tries, done: r.branch.done, hints: arr(r.q && r.q.hints).slice(0, r.branch.hints), hintLeft: r.cfg.sideHints - r.branch.hints, question: r.q ? safe(r) : null, reply: r.reply, gift: r.branch.done && r.side.gift ? r.side.gift : null } : null,
     ending: ending(r), echo: r.echo, card: r.end && r.end.final ? { serial: '000001', completedAt: '2026-12-23 20:15' } : null,
   };
   return JSON.parse(JSON.stringify(out).split('{pet}').join(NAME[petOf(r.pet || r.pick)]));

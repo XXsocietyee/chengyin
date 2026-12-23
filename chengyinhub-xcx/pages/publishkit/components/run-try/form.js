@@ -1,7 +1,7 @@
 'use strict';
 // 支线的题:填的几栏 ⇄ 现有玩法的配置段(合同 contract/dice-run 第 6 节的 {kind, kit, config})。纯函数,不碰 wx。
 // config 就是 advancedConfigJson 里同名那一段,字段、条数、字数照后端 AdvancedGameConfigValidator / HangmanGameplay,一个字段都不新造。
-// 三栏放在 config 外面(合同第 6 节):q 选字的题目,ok / no 选字、排序、连线、分类的回话;选择和选图的回话写在选项的 fb。
+// 三栏放在 config 外面(合同第 6 节):q 选字的题目,ok / no 选字、排序、连线、分类的回话;选择和选图的回话写在选项的 fb。hints 支线的提示,最多两条。
 // 不认识的字段(排序的 word、作者以前配的 effects……)原样留着。
 const KINDS = [
   { kind: 'story', kit: 'branch', name: '剧情选择' },
@@ -12,7 +12,7 @@ const KINDS = [
   { kind: 'choice', kit: 'qa', name: '选择' },
   { kind: 'image', kit: 'qa', name: '选图' },
 ];
-const POOL_MAX = 30, ANSWER_MAX = 40, PIC_MAX = 4;
+const POOL_MAX = 30, ANSWER_MAX = 40, PIC_MAX = 6;
 // 每一列:在 config 里叫什么、最少最多几条、一条最多几个字、新 id 的前缀
 const LISTS = {
   options: { min: 2, max: 4, len: 32, id: 'opt_', name: '选项' },
@@ -23,6 +23,7 @@ const LISTS = {
   bins: { min: 2, max: 4, len: 40, id: 'bin_', name: '类' },
 };
 const POOL = 'pool'; // hangman 的「从候选字里点」
+const HINTS = 2, HINT_MAX = 60;
 const RIGHT_MAX = 7, Q_MAX = 60, OK_MAX = 300, NO_MAX = 60; // 右边连同多出来的最多 7 条
 const CLASSIFY_ITEMS = 10, STEPS_MAX = 50, STEP_OPTIONS = 12;
 
@@ -109,6 +110,7 @@ const picName = (p, i) => trim(p && (p.alt || p.name)).slice(0, LISTS.options.le
 function tidy(q) {
   const c = q.config;
   ['q', 'ok', 'no'].forEach(k => { if (!trim(q[k])) delete q[k]; });
+  if (q.hints) { q.hints = arr(q.hints).filter(t => trim(t)); if (!q.hints.length) delete q.hints; }
   if (c.extra && !c.extra.length) delete c.extra;
   if (q.kind === 'order') c.answerOrder = c.items.map(x => x.id);
   if (q.kind === 'match') c.pairs = c.left.map((x, i) => [x.id, (c.right[i] || {}).id || '']);
@@ -139,7 +141,7 @@ function read(value) {
 }
 
 /* ---------- 改 ---------- */
-/** 一栏文字。key:title | q | ok | no | answer | pool | fb.ok | fb.no | body.<第几段> | <列>.<第几条> | opt.<第几段>.<第几条> */
+/** 一栏文字。key:title | q | ok | no | answer | pool | fb.ok | fb.no | fb.<第几个选项> | hint.<第几条> | body.<第几段> | <列>.<第几条> | opt.<第几段>.<第几条> */
 function setText(q, key, value) {
   const c = q.config, [k, i, j] = key.split('.'), v = str(value);
   if (k === 'q' || k === 'ok' || k === 'no') q[k] = v;
@@ -149,7 +151,9 @@ function setText(q, key, value) {
     c.answer = trim(v);
     c.pool = poolOf(c, c.pool.join(''));
   } else if (k === 'pool') c.pool = poolOf(c, v);
+  else if (k === 'fb' && c.options[i]) c.options[i].fb = v; // 错项各说各的,只改这一项
   else if (k === 'fb') c.options.forEach(o => { if (!!o.correct === (i === 'ok')) o.fb = v; });
+  else if (k === 'hint') { const h = arr(q.hints).slice(); while (h.length < i) h.push(''); h[i] = v; q.hints = h; }
   else if (k === 'body') { if (c.steps[i]) c.steps[i].body = v; }
   else if (k === 'opt') { const o = c.steps[i] && c.steps[i].options[j]; if (o) o.label = v; }
   else if (LISTS[k] && c[k] && c[k][i]) { c[k][i].label = v; if (q.kind === 'image') c[k][i].alt = v; }
@@ -157,6 +161,7 @@ function setText(q, key, value) {
 }
 const listMax = (q, k) => {
   if (q.kind === 'sorting' && k === 'items') return CLASSIFY_ITEMS;
+  if (q.kind === 'image' && k === 'options') return PIC_MAX;
   if (k === 'extra') return RIGHT_MAX - q.config.right.length;
   return k === 'left' || k === 'right' ? Math.min(LISTS[k].max, RIGHT_MAX - arr(q.config.extra).length) : LISTS[k].max;
 };
@@ -191,10 +196,14 @@ function remove(q, k, i, j) {
   }
   return tidy(q);
 }
-/** 定哪一个是答案;两句回话跟着对错走,不跟着选项走 */
+/** 定哪一个是答案;新旧两个答案对换回话,别的错项各自的话不动 */
 function mark(q, i, said) {
-  const c = q.config, fb = said || replies(c);
-  c.options.forEach((o, n) => { o.correct = n === Number(i); o.fb = o.correct ? fb.ok : fb.no; });
+  const list = q.config.options, now = list[i], old = list.find(o => o.correct);
+  if (!now || now === old) return q;
+  const no = str(now.fb);
+  now.fb = said ? said.ok : str((old || {}).fb);
+  if (old) old.fb = no;
+  list.forEach(o => { o.correct = o === now; });
   return q;
 }
 function up(q, i) {
@@ -225,16 +234,19 @@ function tapPic(q, pic, i) {
 }
 
 /* ---------- 查 ---------- */
+/** 错项的话不全一样:一项一栏,不并成一栏 */
+const apart = c => new Set(c.options.filter(o => !o.correct).map(o => str(o.fb))).size > 1;
 /** {栏名: {msg, blank}}。blank = 还没填(没点试玩以前不标红)。空对象 = 都对。 */
 function check(q) {
   const e = {}, c = q.config, put = (k, msg, blank) => { if (!e[k]) e[k] = { msg, blank: !!blank }; };
   const text = (k, v, max, what) => { if (!trim(v)) put(k, what, true); else if (str(v).length > max) put(k, '最多 ' + max + ' 字'); };
   const list = k => { const L = LISTS[k]; c[k].forEach((x, i) => text(k + '.' + i, x.label, L.len, '还没填')); if (c[k].length < L.min) put(k, '至少 ' + L.min + ' 个'); if (c[k].length > listMax(q, k)) put(k, '最多 ' + listMax(q, k) + ' 个'); };
   [['q', Q_MAX], ['ok', OK_MAX], ['no', NO_MAX]].forEach(([k, max]) => { if (str(q[k]).length > max) put(k, '最多 ' + max + ' 字'); });
+  arr(q.hints).forEach((t, i) => { if (str(t).length > HINT_MAX) put('hint.' + i, '最多 ' + HINT_MAX + ' 字'); if (i >= HINTS) put('hint.1', '最多 ' + HINTS + ' 条'); });
   if (q.kit === 'qa') {
     text('title', c.title, 120, '写上题目');
     list('options');
-    c.options.forEach(o => { if (str(o.fb).length > 120) put(o.correct ? 'fb.ok' : 'fb.no', '最多 120 字'); });
+    c.options.forEach((o, i) => { if (str(o.fb).length > 120) put(o.correct ? 'fb.ok' : apart(c) ? 'fb.' + i : 'fb.no', '最多 120 字'); });
     if (c.options.length && c.options.filter(o => o.correct).length !== 1) put('options', '定一个对的');
     if (q.kind === 'image' && c.options.some(o => !/^(https:\/\/|\/(?!\/)|media-asset:[1-9]\d*$)/.test(str(o.img)))) put('options', '有一张图打不开，换一张');
   } else if (q.kind === 'spell') {
@@ -288,7 +300,7 @@ function view(q, opt) {
     out.pics = all.concat(have.filter(u => all.indexOf(u) < 0)).map(url => { const x = c.options.find(y => y.img === url); return { url, on: !!x, yes: !!x && !!x.correct, label: (!x ? '没用' : x.correct ? '答案' : '选项') + ' ' + (x ? x.label : '') }; });
     out.groups.push(group('options', '图里是什么', c.options.map((x, i) => Object.assign(row('options', i, x), { img: x.img, del: false }))));
   }
-  if (q.kit === 'qa') { const r = replies(c); out.foot = [field('fb.ok', '答对以后', r.ok, 120), field('fb.no', '答错以后', r.no, 120)]; }
+  if (q.kit === 'qa') { const r = replies(c); out.foot = [field('fb.ok', '答对以后', r.ok, 120)].concat(apart(c) ? c.options.map((x, i) => (x.correct ? null : field('fb.' + i, '答错以后 · ' + (trim(x.label) || '选项 ' + (i + 1)), x.fb, 120))).filter(Boolean) : field('fb.no', '答错以后', r.no, 120)); }
   if (q.kind === 'spell') {
     out.groups.push(group('answer', '', [], { body: field('answer', '答案', c.answer, ANSWER_MAX * 2) }));
     const less = thin(c), e = see('pool');
@@ -310,6 +322,7 @@ function view(q, opt) {
     })), { body: field('body.' + i, (s.id === c.startStepId ? '开头' : '第 ' + (i + 1) + ' 段') + '的故事', s.body, 1000), add: s.options.length < STEP_OPTIONS ? '加一个选项' : '', addKey: 'opt', i, del: s.id !== c.startStepId })));
     out.more = c.steps.length < STEPS_MAX ? '加一段' : '';
   }
+  for (let i = 0; i < HINTS; i += 1) out.foot.push(field('hint.' + i, '提示 ' + (i + 1), arr(q.hints)[i], HINT_MAX));
   return out;
 }
 
