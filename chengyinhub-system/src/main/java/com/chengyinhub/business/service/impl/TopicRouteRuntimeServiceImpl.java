@@ -4828,11 +4828,15 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
      * 传走完那一步以后的 state。现在该去的站不在站序里就抛 DR_NEED_UPDATE。
      */
     DiceRunEngine.Road diceRoad(TopicRouteSession session, TopicRouteEngine.State state, ObjectNode run) {
+        return diceRoad(session, validator.readTree(session.getConfigSnapshotJson()), state, run);
+    }
+
+    private DiceRunEngine.Road diceRoad(TopicRouteSession session, JsonNode snapshot, TopicRouteEngine.State state, ObjectNode run) {
         boolean ended = Integer.valueOf(TopicRouteSession.STATUS_COMPLETED).equals(session.getStatus());
-        Long opening = ended ? null : diceOpening(session, state);
+        Long opening = ended ? null : diceOpening(snapshot, state);
         boolean over = ended || opening == null && "COMPLETED".equals(state.getStatus());
         try {
-            return DiceRunView.road(validator.readTree(session.getConfigSnapshotJson()), run,
+            return DiceRunView.road(snapshot, run,
                     opening == null ? state.getCurrentNodeId() : opening, over);
         } catch (DiceRunEngine.Refusal refused) {
             throw diceRefusal(refused.getErrorCode(), refused.getMessage());
@@ -4840,8 +4844,8 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     }
 
     /** 开场章里还没走的那一站:没走完它,路线上的站都还不能去。没有开场章、开场已经走完是 null。 */
-    private Long diceOpening(TopicRouteSession session, TopicRouteEngine.State state) {
-        JsonNode opening = openingSnapshot(session);
+    private Long diceOpening(JsonNode snapshot, TopicRouteEngine.State state) {
+        JsonNode opening = snapshot.get("openingChapter");
         return opening == null || state.getTags().contains("sys.opening.done") ? null : nextOpeningNode(opening, state);
     }
 
@@ -4861,17 +4865,17 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         String snapshot = session.getConfigSnapshotJson();
         if (snapshot == null || !snapshot.contains("\"diceRun\"")) return null;
         DiceRun dice = new DiceRun();
-        dice.rules = DiceRunRules.frozen(snapshot);
-        if (dice.rules == null || genericPlayer(session)
+        dice.snapshot = validator.readTree(snapshot);
+        dice.rules = DiceRunRules.frozen(dice.snapshot);
+        if (dice.rules == null || genericConfig(dice.snapshot.path("themeConfig"))
                 || diceTeam(session.getMemberId(), session.getTopicId(), session.getActivityId())) return null;
         dice.session = session;
-        dice.snapshot = validator.readTree(snapshot);
         if (DiceRunView.order(dice.snapshot).isEmpty()) return null;
         dice.state = readEngineState(session.getStateJson());
         dice.run = DiceRunEngine.state(dice.state.getDiceRun());
         // 没掷过开局就已经走过站:照没有掷骰的样子走完,不再请他掷
         if (!dice.run.hasNonNull("points") && !dice.state.getCompletedNodeIds().isEmpty()) return null;
-        dice.road = diceRoad(session, dice.state, dice.run);
+        dice.road = diceRoad(session, dice.snapshot, dice.state, dice.run);
         return dice;
     }
 
@@ -4880,8 +4884,8 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         CmsTopic topic = topicMapper.selectCmsTopicById(topicId);
         String published = topic == null || Integer.valueOf(2).equals(topic.getDelFlag()) ? null : topic.getPublishedRouteGraphJson();
         if (published == null || !published.contains("\"diceRun\"")) return DiceRunView.off();
-        DiceRunRules rules = DiceRunRules.frozen(published);
         JsonNode snapshot = validator.readTree(published);
+        DiceRunRules rules = DiceRunRules.frozen(snapshot);
         ArrayNode order = DiceRunView.order(snapshot);
         // 没有局却已经有走站记录 = 开掷骰以前就走了一半的老线性主题,照老样子走完。
         if (rules == null || order.isEmpty() || genericConfig(snapshot.path("themeConfig")) || diceBypassed()
@@ -5022,7 +5026,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
 
     /** 现在该去的那一站,题还有没有没看过的提示。只信服务器自己的记录。 */
     private boolean diceHint(DiceRun dice, int stop) {
-        Long opening = diceOpening(dice.session, dice.state);
+        Long opening = diceOpening(dice.snapshot, dice.state);
         Long nodeId = opening == null ? dice.state.getCurrentNodeId() : opening;
         if (nodeId == null || dice.run.path("order").path(stop - 1).asLong() != nodeId) return false;
         int logged = dicePlayLog == null ? 0 : dicePlayLog.selectMaxPuzzleHintLevel(dice.session.getMemberId(),
@@ -5032,7 +5036,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     }
 
     private DiceRunJudge.Answers diceAnswers(DiceRun dice, boolean hint) {
-        return DiceRunJudge.frozen(dice.session.getConfigSnapshotJson(), dice.road, hint, AdvancedActionJudgement::stepWrongReply);
+        return DiceRunJudge.frozen(dice.snapshot, dice.road, hint, AdvancedActionJudgement::stepWrongReply);
     }
 
     /** 会员选过的那只宠物,没选过是 null。替身:等 PR #558 合了换成 IUmsMemberService.selectPetById(memberId)。 */

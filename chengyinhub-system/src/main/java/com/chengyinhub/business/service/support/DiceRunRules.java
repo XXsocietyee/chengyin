@@ -164,6 +164,12 @@ public final class DiceRunRules {
         return published(NodeJourneySnapshot.journeyRules(configSnapshotJson));
     }
 
+    /** 同上,快照已经解析过的用这个。 */
+    public static DiceRunRules frozen(JsonNode snapshot) {
+        JsonNode dice = snapshot.path(NodeJourneySnapshot.JOURNEY_RULES_KEY).path(KEY);
+        return dice.path("enabled").asBoolean(false) ? new DiceRunRules(dice) : null;
+    }
+
     /** 还没开局时看主题已发布的那一份。没有、没开回 null。 */
     public static DiceRunRules published(String journeyRulesJson) {
         // 绝大多数主题没有掷骰:先看有没有这个字,不为它们多解析一次
