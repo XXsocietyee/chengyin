@@ -94,7 +94,7 @@ const WIN = (() => {
   /* 亮的是实心，没走到的是空心：关掉颜色，看实和空就知道走了几格、差几格。底是浅的，外面压一圈深边 */
   const STEP_FS = `precision highp float;varying vec2 u;varying float n;uniform float head,tot,op,ember,t,bright,bk,cnt,pale,need;uniform int look;uniform vec3 cA,cF,cX,cU;
   float shp(vec2 p){return look==1?max(abs(p.x)*.9+abs(p.y)*.5,abs(p.y))/.60:look==3?max(abs(p.x)*.80,abs(p.y))/.56:length(p)/.60;}
-  void main(){float d=length(u),l=max(clamp(head-n,0.,1.),clamp(n+1.-(cnt-bk),0.,1.))*(n<need-.5||bk<=0.?1.:0.),m=step(tot,n+.5)*step(n,need-.5)*ember,q=shp(u),aa=max(fwidth(q),.02),past=step(need-.5,n);
+  void main(){float d=length(u),l=max(clamp(head-n,0.,1.),clamp(n+1.-(cnt-bk),0.,1.)*step(.001,bk)*step(n,need-.5)),m=step(tot,n+.5)*step(n,need-.5)*ember,q=shp(u),aa=max(fwidth(q),.02),past=step(need-.5,n);
     float on=smoothstep(1.+aa,1.-aa,q*mix(1.,1.12,past)),ring=smoothstep(1.+aa,1.-aa,q)*smoothstep(.66-aa,.66+aa,q),h=exp(-d*d*3.);
     float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.);
     vec3 e=mix(cU,cX,.30*m);float a=ring*(1.-l)*mix(.34,.95+.05*sin(t*3.+n),m)*(1.-past);vec3 o=e*a;
