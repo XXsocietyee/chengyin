@@ -13,7 +13,7 @@ const { view: viewOf, toScreen } = require('../run-pet/space.js');
 const { create, homeLight, S0 } = require('./ground.js');
 const { createFx } = require('./fx.js');
 const { createThings } = require('./things.js');
-const { theme, rgba } = require('./themes.js');
+const { theme, rgba, WHITE } = require('./themes.js');
 const { bubble } = require('./talk.js');
 const L = require('./lens.js');
 const BAKE = 9, RISE = 360, LATE = 1500, AMB = 33, CELL_FOOT = 38 / 508, CELL_BODY = 330 / 508;
@@ -26,7 +26,7 @@ function createScene(o) {
   let W = o.W, H = o.H, look = o.look, pal = o.pal, mode = o.mode || 'duel', reduced = !!o.reduced, scale = o.scale || 1;
   const actor = createActor({ clock: now, sheets, reduced }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), things = createThings();
   let goal = viewOf(mode, W, H), v = { ...goal }, T = theme(look, pal, mode), old = null; const pos = (o.data && o.data.pos) || homeOf(mode, goal), mover = createMover({ view: goal, at: pos, clock: now, reduced });
-  let ground = create(make), born = null, cam = { s: S0, to: S0 }, lag = 0, lagV = 0, tint = { dark: 0, rim: 0, color: '#ffffff' }, light = null, off = null, away = false, sink = 0;
+  let ground = create(make), born = null, cam = { s: S0, to: S0 }, lag = 0, lagV = 0, tint = { dark: 0, rim: 0, color: WHITE }, light = null, off = null, away = false, sink = 0;
   let jobs = [], wait = {}, bub = null, lt = now(), last = '', buf = null, was = null, ver = 0, stepped = null;
 
   /* ---- 钟 ---- */
@@ -47,7 +47,7 @@ function createScene(o) {
   /* ---- 气泡 ---- */
   function lay() { if (!bub) return; const b = box(), q = bubble(bub.text, { x: b.x, top: b.top, body: b.h, W, H }); const s = `left:${q.left}px;top:${q.top}px;width:${q.w}px;height:${q.h}px;font-size:${q.size}px`; if (s === bub.css) return; bub.css = s; o.onView({ line: bub.text, lines: q.lines, say: s, tail: `left:${q.tail}px`, tap: bub.tap }); }
   function hush() { cancel('say'); if (bub) { bub = null; o.onView({ line: '', lines: [] }); } }
-  function say(text, x) { hush(); if (!text || away) return; const t = petLine(text, o.pet).replace(/\{name\}/g, petLine('{pet}', o.pet)); bub = { text: t, tap: !!(x && x.tap) }; lay(); if (!(x && x.ms === 0)) after('say', (x && x.ms) || 1600 + t.length * 110, hush); }
+  function say(text, x) { hush(); if (!text || away) return; const t = petLine(text, o.pet); bub = { text: t, tap: !!(x && x.tap) }; lay(); if (!(x && x.ms === 0)) after('say', (x && x.ms) || 1600 + t.length * 110, hush); }
 
   /* ---- 走 ---- */
   function stopWalk() { cancel('move'); settle('move', false); if (/^walk/.test(actor.want || '')) actor.act('idle'); }
@@ -126,7 +126,7 @@ function createScene(o) {
     top: 0, st: null, body: { hop: 0, squash: 0, lean: 0 }, frame, paint, to, enter, leave, say, hush, box,
     act(n, ms, x) { if (away) return; stopWalk(); mover.stop(); actor.act(n, ms, x); }, pose(n, f, x) { if (away) return; stopWalk(); mover.stop(); actor.pose(n, f, x); },
     put(q) { off = null; sink = 0; const had = mover.moving; mover.place(q); if (had && /^walk/.test(actor.want || '')) actor.act('idle'); }, at: () => spot(),
-    shade(q) { tint = { dark: clamp((q && q.dark) || 0, 0, 1), rim: clamp((q && q.rim) || 0, 0, 1), color: (q && q.color) || '#ffffff' }; },
+    shade(q) { tint = { dark: clamp((q && q.dark) || 0, 0, 1), rim: clamp((q && q.rim) || 0, 0, 1), color: (q && q.color) || WHITE }; },
     hop(n) { body.hop(n); }, squash: n => body.squash(n), lean: n => body.lean(n), tuck() {},
     good(x) { const p = promise('quiz'); cancel('quiz'); x = x || {}; const one = x.first !== false; s.act(one ? 'cheer' : 'talk', one ? 2600 : 1700); if (one) { body.hop(2); after('quiz', 620, () => body.hop(1)); } say(x.line || line(one ? 'ok' : 'ok2')); after('quiz', reduced ? 0 : one ? 2600 : 2200, () => settle('quiz', true)); return p; },
     bad(x) { const p = promise('quiz'); cancel('quiz'); x = x || {}; s.act('sad', 2600); say(x.line || line(x.hint ? 'hint' : x.hp === 1 ? 'one' : 'bad'), { ms: x.hint ? 6000 : 2200, tap: x.hint }); if (bub) bub.hint = !!x.hint; after('quiz', reduced ? 0 : x.hint ? 6000 : 2700, () => settle('quiz', true)); return p; },

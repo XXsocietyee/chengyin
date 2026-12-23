@@ -1,5 +1,5 @@
 <view wx:if="{{show}}" class="rg" style="background-color:{{sky}}">
-  <canvas type="2d" class="rg__cv" style="{{area}}" disable-scroll="{{false}}" bindtap="onTap"></canvas>
+  <canvas type="2d" class="rg__cv" style="{{area}}" disable-scroll="{{false}}" role="button" aria-label="和宠物玩" bindtap="onTap"></canvas>
   <slot/>
   <view wx:if="{{line}}" class="rg__say {{tap ? 'is-act' : ''}}" style="{{say}}" role="{{tap ? 'button' : 'alert'}}" aria-label="{{line}}" catchtap="onSay">
     <view class="rg__tip" style="{{tail}}"></view>

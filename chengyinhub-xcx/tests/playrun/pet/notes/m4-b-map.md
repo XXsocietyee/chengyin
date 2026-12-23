@@ -12,7 +12,7 @@
 | 骰子和地一样亮时，把脚下那一摊压暗或提亮 | `stage.js` `under` `look1` | `glow({dc, da})` | 换了做法 | 该变成什么颜色由掷骰组件算好传进来，地面不认识骰子 |
 | 骰子砸地的水纹 | `stage.js` `ripple` | `fx.js` `ring`，`ripple()` | 做到 | 由掷骰组件在落地时调；星尘里水纹把颗粒点亮的那一层简化成更亮的一圈 |
 | 星尘颗粒闪 | `FSH` `grain` | `ground.js` `grains` | 简化 | 位置一致；只有最亮的 90 颗在闪，其余不动 |
-| 纸：絮、纤维、金箔、红格、折痕 | `site/index.html` `paperTexture` `drawRules`，`FSH` `k<1.5` | `ground.js` `sheet` `creases` | 做到 | 省了每像素的纸面凹凸（iOS 上算一次要一秒多），远看不出 |
+| 纸：絮、纤维、金箔、红格、折痕 | `site/index.html` `paperTexture` `drawRules`，`FSH` `k<1.5` | `ground.js` `sheet` `creases` | 做到 | 省了每像素的纸面凹凸（估计 iPhone 上算一次会卡，没上真机量过） |
 | 雨圈 | `FSH` `rain` | `fx.js` 近处最多 420 个在动 | 简化 | 远处那一片做进底图，不动 |
 | 水洼、积雪、云影 | `FSH` `wet snow sun` | `ground.js` `weatherField` `sunField` | 做到 | 水洼里的闪光不动；云影每 0.2 秒挪一次 |
 | 灯牌倒影 | `FSH` `neon` | `ground.js` `streetField` | 做到 | 不随时间变，原型也不变 |

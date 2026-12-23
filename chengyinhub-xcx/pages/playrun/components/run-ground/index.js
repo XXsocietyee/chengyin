@@ -36,7 +36,7 @@ Component({
         W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scale: this._fit().k,
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         sheets: clock => createSheets({ clock, resolve, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
-        onView: v => this.setData(v), emit: (n, e) => this.triggerEvent(n, e)
+        onView: v => { if (this._on) this.setData({ line: v.line, lines: v.lines, say: v.say || '', tail: v.tail || '', tap: !!v.tap }); }, emit: (n, e) => this.triggerEvent(n, e)
       });
       this._sky(); this._place(); wx.nextTick(() => this._measure());
     },

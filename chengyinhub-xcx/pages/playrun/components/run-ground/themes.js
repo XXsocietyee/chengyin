@@ -6,39 +6,39 @@ const { skin } = require('../../skins/index.js');
 const { lookOf, palOf, LOOKS, PALS } = require('../../core/look.js');
 const DUEL = {
   stardust: {
-    default: { low: [19, 20, 22], lit: [238, 234, 224], ink: [242, 242, 240], sh: '#020202', so: 0.5, pool: 0.27 },
-    red: { low: [49, 23, 29], lit: [255, 214, 208], ink: [255, 244, 245], sh: '#050203', so: 0.5, pool: 0.27 },
-    yellow: { low: [49, 42, 20], lit: [248, 232, 188], ink: [255, 251, 239], sh: '#050402', so: 0.5, pool: 0.27 },
-    blue: { low: [23, 34, 31], lit: [231, 238, 224], ink: [242, 244, 239], sh: '#020303', so: 0.5, pool: 0.27 },
-    white: { low: [231, 232, 235], lit: [255, 252, 244], ink: [17, 19, 24], sh: '#414142', so: 0.3, pool: 0.22, light: 1 }
+    default: { low: [19, 20, 22], lit: [238, 234, 224], ink: [242, 242, 240], sh: '#020202', so: 0.5, pool: 0.27 }, /* ds-ok 画布里的装饰色，照原型 */
+    red: { low: [49, 23, 29], lit: [255, 214, 208], ink: [255, 244, 245], sh: '#050203', so: 0.5, pool: 0.27 }, /* ds-ok 画布里的装饰色，照原型 */
+    yellow: { low: [49, 42, 20], lit: [248, 232, 188], ink: [255, 251, 239], sh: '#050402', so: 0.5, pool: 0.27 }, /* ds-ok 画布里的装饰色，照原型 */
+    blue: { low: [23, 34, 31], lit: [231, 238, 224], ink: [242, 244, 239], sh: '#020303', so: 0.5, pool: 0.27 }, /* ds-ok 画布里的装饰色，照原型 */
+    white: { low: [231, 232, 235], lit: [255, 252, 244], ink: [17, 19, 24], sh: '#414142', so: 0.3, pool: 0.22, light: 1 } /* ds-ok 画布里的装饰色，照原型 */
   },
   paper: {
-    default: { low: [38, 36, 33], lit: [255, 206, 138], ink: [238, 230, 210], sh: '#040403', so: 0.5, pool: 0.27 },
-    red: { low: [233, 226, 209], lit: [255, 252, 244], ink: [42, 36, 32], sh: '#413f3b', so: 0.3, pool: 0.22, light: 1, ruled: 1 },
-    yellow: { low: [216, 199, 162], lit: [255, 252, 244], ink: [46, 36, 22], sh: '#3d382d', so: 0.3, pool: 0.22, light: 1 },
-    blue: { low: [204, 175, 135], lit: [255, 252, 244], ink: [30, 20, 10], sh: '#393126', so: 0.3, pool: 0.22, light: 1 },
-    white: { low: [229, 225, 217], lit: [255, 252, 244], ink: [31, 28, 24], sh: '#403f3d', so: 0.3, pool: 0.22, light: 1 }
+    default: { low: [38, 36, 33], lit: [255, 206, 138], ink: [238, 230, 210], sh: '#040403', so: 0.5, pool: 0.27 }, /* ds-ok 画布里的装饰色，照原型 */
+    red: { low: [233, 226, 209], lit: [255, 252, 244], ink: [42, 36, 32], sh: '#413f3b', so: 0.3, pool: 0.22, light: 1, ruled: 1 }, /* ds-ok 画布里的装饰色，照原型 */
+    yellow: { low: [216, 199, 162], lit: [255, 252, 244], ink: [46, 36, 22], sh: '#3d382d', so: 0.3, pool: 0.22, light: 1 }, /* ds-ok 画布里的装饰色，照原型 */
+    blue: { low: [204, 175, 135], lit: [255, 252, 244], ink: [30, 20, 10], sh: '#393126', so: 0.3, pool: 0.22, light: 1 }, /* ds-ok 画布里的装饰色，照原型 */
+    white: { low: [229, 225, 217], lit: [255, 252, 244], ink: [31, 28, 24], sh: '#403f3d', so: 0.3, pool: 0.22, light: 1 } /* ds-ok 画布里的装饰色，照原型 */
   },
   survival: {
-    default: { low: [12, 17, 31], lit: [209, 220, 234], ink: [228, 231, 233], sh: '#010203', so: 0.5, pool: 0.22, wet: 1, rain: 1 },
-    red: { low: [56, 79, 103], lit: [216, 218, 230], ink: [243, 227, 224], sh: '#06080a', so: 0.5, pool: 0.22, wet: 0.8, rain: 0.55 },
-    yellow: { low: [79, 110, 156], lit: [222, 226, 228], ink: [255, 242, 220], sh: '#080b10', so: 0.5, pool: 0.22, wet: 0.25, sun: 1 },
-    blue: { low: [70, 88, 112], lit: [212, 225, 232], ink: [234, 240, 230], sh: '#07090b', so: 0.5, pool: 0.22, snow: 1 },
-    white: { low: [172, 175, 172], lit: [255, 252, 244], ink: [255, 255, 255], sh: '#303130', so: 0.3, pool: 0.22, light: 1, wet: 0.45 }
+    default: { low: [12, 17, 31], lit: [209, 220, 234], ink: [228, 231, 233], sh: '#010203', so: 0.5, pool: 0.22, wet: 1, rain: 1 }, /* ds-ok 画布里的装饰色，照原型 */
+    red: { low: [56, 79, 103], lit: [216, 218, 230], ink: [243, 227, 224], sh: '#06080a', so: 0.5, pool: 0.22, wet: 0.8, rain: 0.55 }, /* ds-ok 画布里的装饰色，照原型 */
+    yellow: { low: [79, 110, 156], lit: [222, 226, 228], ink: [255, 242, 220], sh: '#080b10', so: 0.5, pool: 0.22, wet: 0.25, sun: 1 }, /* ds-ok 画布里的装饰色，照原型 */
+    blue: { low: [70, 88, 112], lit: [212, 225, 232], ink: [234, 240, 230], sh: '#07090b', so: 0.5, pool: 0.22, snow: 1 }, /* ds-ok 画布里的装饰色，照原型 */
+    white: { low: [172, 175, 172], lit: [255, 252, 244], ink: [255, 255, 255], sh: '#303130', so: 0.3, pool: 0.22, light: 1, wet: 0.45 } /* ds-ok 画布里的装饰色，照原型 */
   },
   cyber: {
-    default: { low: [7, 8, 12], lit: [176, 232, 229], ink: [236, 235, 228], sh: '#010101', so: 0.5, pool: 0.22, wet: 1, neon: 1 },
-    red: { low: [24, 22, 41], lit: [221, 224, 242], ink: [255, 241, 236], sh: '#020204', so: 0.5, pool: 0.22, wet: 0.7, neon: 0.7 },
-    yellow: { low: [21, 13, 14], lit: [255, 195, 194], ink: [255, 235, 221], sh: '#020101', so: 0.5, pool: 0.22, wet: 0.6, neon: 0.7 },
-    blue: { low: [16, 20, 26], lit: [212, 218, 224], ink: [238, 242, 246], sh: '#020203', so: 0.5, pool: 0.22, wet: 0.8, neon: 0.4 },
-    white: { low: [12, 17, 26], lit: [178, 237, 241], ink: [255, 255, 255], sh: '#010203', so: 0.5, pool: 0.22, wet: 0.2, neon: 0.18 }
+    default: { low: [7, 8, 12], lit: [176, 232, 229], ink: [236, 235, 228], sh: '#010101', so: 0.5, pool: 0.22, wet: 1, neon: 1 }, /* ds-ok 画布里的装饰色，照原型 */
+    red: { low: [24, 22, 41], lit: [221, 224, 242], ink: [255, 241, 236], sh: '#020204', so: 0.5, pool: 0.22, wet: 0.7, neon: 0.7 }, /* ds-ok 画布里的装饰色，照原型 */
+    yellow: { low: [21, 13, 14], lit: [255, 195, 194], ink: [255, 235, 221], sh: '#020101', so: 0.5, pool: 0.22, wet: 0.6, neon: 0.7 }, /* ds-ok 画布里的装饰色，照原型 */
+    blue: { low: [16, 20, 26], lit: [212, 218, 224], ink: [238, 242, 246], sh: '#020203', so: 0.5, pool: 0.22, wet: 0.8, neon: 0.4 }, /* ds-ok 画布里的装饰色，照原型 */
+    white: { low: [12, 17, 26], lit: [178, 237, 241], ink: [255, 255, 255], sh: '#010203', so: 0.5, pool: 0.22, wet: 0.2, neon: 0.18 } /* ds-ok 画布里的装饰色，照原型 */
   }
 };
 const LAND = {
-  paper: { kind: 'paper', sky: '#d3be93', g1: '#e9dcbb', g2: '#c9b384', acc: '#ae3826', sh: '#4a3110', so: .34, step: .16, life: 6, dust: { color: '#fffaf0', n: 40, size: .5, fall: -.6 } },
-  cyber: { kind: 'city', sky: '#0c0f15', g1: '#262c37', g2: '#0b0e14', acc: '#ff6cc3', sh: '#000000', so: .5, step: .16, life: 6, dust: null },
-  survival: { kind: 'snow', sky: '#6f88a3', g1: '#f1f6fa', g2: '#b4c6d7', acc: '#d3591b', sh: '#2c4664', so: .32, step: .3, life: 14, dust: { color: '#ffffff', n: 170, size: .75, fall: -4.2 } },
-  stardust: { kind: 'space', sky: '#04050b', g1: '#04050b', g2: '#04050b', acc: '#ffd27a', sh: '#000000', so: 0, step: .5, life: 6, float: 1, dust: { color: '#cfd6ff', n: 36, size: .35, fall: .5 } }
+  paper: { kind: 'paper', sky: '#d3be93', g1: '#e9dcbb', g2: '#c9b384', acc: '#ae3826', sh: '#4a3110', so: .34, step: .16, life: 6, dust: { color: '#fffaf0', n: 40, size: .5, fall: -.6 } }, /* ds-ok 画布里的装饰色，照原型 */
+  cyber: { kind: 'city', sky: '#0c0f15', g1: '#262c37', g2: '#0b0e14', acc: '#ff6cc3', sh: '#000000', so: .5, step: .16, life: 6, dust: null }, /* ds-ok 画布里的装饰色，照原型 */
+  survival: { kind: 'snow', sky: '#6f88a3', g1: '#f1f6fa', g2: '#b4c6d7', acc: '#d3591b', sh: '#2c4664', so: .32, step: .3, life: 14, dust: { color: '#ffffff', n: 170, size: .75, fall: -4.2 } }, /* ds-ok 画布里的装饰色，照原型 */
+  stardust: { kind: 'space', sky: '#04050b', g1: '#04050b', g2: '#04050b', acc: '#ffd27a', sh: '#000000', so: 0, step: .5, life: 6, float: 1, dust: { color: '#cfd6ff', n: 36, size: .35, fall: .5 } } /* ds-ok 画布里的装饰色，照原型 */
 };
 /* 掷骰时纸本用的那张纸，照原型 PAPER */
 const SHEET = {
@@ -49,7 +49,7 @@ const SHEET = {
   white: { base: [244, 240, 230], light: 1, cloud: .055, grain: 1.2, n: 800, len: [24, 96], a: [.06, .12], dark: [180, 170, 150], pale: [255, 255, 255], thin: 1 }
 };
 const KIND = { stardust: 'star', paper: 'sheet', survival: 'weather', cyber: 'street' };
-const cache = {};
+const cache = {}, WHITE = '#ffffff'; /* ds-ok 画布里的装饰色，照原型 */
 /* 一种地要的全部颜色。mode：duel 掷骰，free / arrive 实地 */
 function theme(look, pal, mode) {
   const l = lookOf(look), p = palOf(pal), duel = mode === 'duel', key = duel ? l + '.' + p : l + '.land';
@@ -59,4 +59,4 @@ function theme(look, pal, mode) {
 }
 const rgb = c => Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const rgba = (c, a) => { const v = rgb(c); return 'rgba(' + v[0] + ',' + v[1] + ',' + v[2] + ',' + (Math.round(a * 1000) / 1000) + ')'; };
-module.exports = { LOOKS, PALS, DUEL, LAND, SHEET, theme, rgb, rgba };
+module.exports = { LOOKS, PALS, DUEL, LAND, SHEET, theme, rgb, rgba, WHITE };
