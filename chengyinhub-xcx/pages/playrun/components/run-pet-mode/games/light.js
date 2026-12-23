@@ -1,84 +1,30 @@
-/* 木头人：它背着数一二三，按住往前走；它回头还在走就被看见。三次算输。原型 play3d.js freeze，第一档。 */
-/* ---- 小内核：八个文件里一字不差，extra-demo.js 会核对。只许写这几个文件，所以先各带一份；games/ 能放公用文件时合成一个 ----
-   start({leg, seed, reduced, ask}) → state。input(state, ev)、step(state, ms) 都返回新的 state，不改旧的；state 只有数据，能存能重放。
-   ev：{type:'down'|'move'|'up', x, near}（位置用 space.js 的 toGround 换好）、{type:'btn'}、{type:'hold', on}、{type:'pick', i}、{type:'quit'}。
-   view(state) → {pet, items, pips:{n, of, him}, bar, btn:{text, hold, on, wait}, hint:{k, x, near, still}, say:{key, id}, fx:[{id, k, v}], end}
-     lift：离地多高，1 = 抬到地平线那么高，屏幕上就是 脚的y - lift × (脚的y - 地平线y)。scale：身子在 near 之外再乘多少，照原型。
-     fx、say 带 id，画过的 id 不再演；pet.at 变了就是同一个动作重来一次。
-     end：{win} 玩完；{win:false, late:true} 到了时长上限；{win:false, stop:true} 中途退出。 */
-const near = d => 13.63 / d, side = (x, d) => 3.09 * x / d;   // 原型里的距离 → 组件里的 near、x
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const rand = s => { s.rng = s.rng + 0x6D2B79F5 | 0; let t = Math.imul(s.rng ^ s.rng >>> 15, 1 | s.rng); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const later = (s, ms, name, arg) => { s.q.push({ at: s.t + ms, id: s.n++, name, arg }); };
-const fx = (s, k, v) => { s.fx.push({ id: s.n++, k, v }); if (s.fx.length > 12) s.fx.shift(); };
-const tone = (s, f, d, v) => fx(s, 'tone', [f, d, v]);
-const say = (s, key) => { s.say = { key, id: s.n++ }; };
-const act = (s, name, ms) => { s.pet = { act: name, at: s.t }; if (ms) { s.pet.ms = ms; s.pet.until = s.t + ms; } };
-const pose = (s, name, frame) => { s.pet = { pose: name, frame, at: s.t }; };
-const turn = s => { s.ready = s.t; };   // 轮到玩家了，从这一刻数五秒
-const idle = s => s.t - Math.max(s.touch, s.ready) >= 5000;
-const hint = (s, k, p) => !s.touched || idle(s) ? Object.assign({ k, still: s.reduced }, p) : null;
-const finish = (s, r) => {
-  s.over = r; s.q = []; if (r.stop) { s.fx = []; s.say = null; return; }
-  if (r.win) { act(s, 'cheer', 3600); fx(s, 'hop', 3); [523, 659, 784].forEach(f => tone(s, f, .25, .15)); fx(s, 'feel', [20, 40, 60]); } else { act(s, 'sad', 2600); tone(s, 220, .3, .15); fx(s, 'feel', 40); }
-};
-const make = g => ({
-  id: g.id, limit: g.limit,
-  start(o) {
-    o = o || {}; const s = { id: g.id, t: 0, n: 1, rng: o.seed | 0, leg: o.leg || {}, reduced: !!o.reduced, q: [], fx: [], say: null, pet: { act: 'idle', at: 0 }, touch: 0, ready: 0, touched: false, over: null };
-    g.begin(s, o); return s;
-  },
-  input(s0, ev) {
-    if (s0.over || !ev) return s0; const s = JSON.parse(JSON.stringify(s0));
-    if (ev.type === 'quit') finish(s, { win: false, stop: true }); else if (g.input(s, ev)) { s.touch = s.t; s.touched = true; }
-    return s;
-  },
-  step(s0, ms) {
-    if (s0.over || !(ms > 0)) return s0; const s = JSON.parse(JSON.stringify(s0)), end = Math.min(s.t + ms, g.limit);
-    while (!s.over && s.t < end) {
-      const q = s.q.reduce((a, b) => !a || b.at < a.at || b.at === a.at && b.id < a.id ? b : a, null), to = Math.min(end, s.t + 16, q ? Math.max(q.at, s.t) : end), dt = (to - s.t) / 1000;
-      s.t = to; if (s.pet.until && s.t >= s.pet.until) act(s, 'idle'); if (g.tick) g.tick(s, dt);
-      if (q && !s.over && q.at <= s.t && s.q.includes(q)) { s.q.splice(s.q.indexOf(q), 1); g.on[q.name](s, q.arg); }
-    }
-    if (!s.over && s.t >= g.limit) finish(s, { win: false, late: true }); return s;
-  },
-  view(s) {
-    const v = Object.assign({ pet: {}, items: [], pips: null, bar: null, btn: null, hint: null }, g.view(s)), p = s.pet, o = s.over;
-    v.pet = Object.assign({ pos: { x: 0, near: 1 }, flip: false, scale: 1, lift: 0 }, p.pose ? { pose: p.pose, frame: p.frame } : { act: p.act, ms: p.ms || 0 }, { at: p.at }, v.pet);
-    if (o) { v.pet = Object.assign(v.pet, { pos: { x: 0, near: 1 }, flip: false, scale: .72, lift: 0 }); v.btn = v.hint = v.bar = null; v.items = [{ img: 'thing', x: 0, near: near(30), scale: 1, rot: 0 }].concat(v.items.filter(q => q.keep)); }
-    return Object.assign(v, { say: s.say, fx: s.fx, end: o });
-  }
-});
-/* ---- 小内核到此 ---- */
-const FAR = 46, SPEED = 6.4, FACE = ['walkb', 'walkq', 'walks', 'walkr', 'walkf'];
-const spin = (s, rev, then) => { s.st = 'turn'; (rev ? FACE.slice().reverse() : FACE).forEach((k, i) => later(s, i * (s.reduced ? 10 : 62), 'face', k)); later(s, 330, then); };
-const count = s => { s.st = 'count'; s.words = []; later(s, 260, 'one', 0); };
-module.exports = make({
-  id: 'light', limit: 180000,
-  begin(s) { Object.assign(s, { z: 0, hold: false, miss: 0, seen: 0, words: [] }); pose(s, 'walkb', 0); count(s); },
+/* 木头人：它背着数一二三，按住往前走；它回头你还在走就被看见。走到它跟前赢，被看见三次输。照原型 play3d.js 的 freeze。 */
+const K = require('./_kit.js'), FAR = 46, SPEED = [6.4, 6, 5.6], GAP = [620, 460, 300], VARY = [160, 380, 620], LOOK = [1200, 1500, 1700], FACE = ['walkb', 'walkq', 'walks', 'walkr', 'walkf'];
+const spin = (s, rev, then) => { s.st = 'turn'; (rev ? FACE.slice().reverse() : FACE).forEach((k, i) => K.later(s, i * (s.reduced ? 10 : 62), 'face', k)); K.later(s, 330, then); };
+function count(s) { s.st = 'count'; s.words = []; K.later(s, 260, 'one', 0); }
+module.exports = K.define('light', {
+  init(s) { Object.assign(s, { z: 0, hold: 0, miss: 0, t0: 0, words: [] }); s.pet.d = FAR; s.pet.x = 0; K.pose(s, 'walkb', 0); count(s); },
   on: {
-    face(s, k) { pose(s, k, 0); }, count, back(s) { spin(s, true, 'count'); },
+    count, face(s, k) { K.pose(s, k, 0); }, back(s) { spin(s, true, 'count'); },
     one(s, i) {
-      if (i < 3) { s.words.push({ i, at: s.t, down: 0 }); tone(s, [392, 440, 494][i], .16, .14); return later(s, 620 + rand(s) * 160, 'one', i + 1); }
-      tone(s, 660, .2, .16); s.words.forEach(w => { w.down = s.t; }); spin(s, false, 'watch');
+      if (i < 3) { s.words.push({ i, down: 0 }); K.tone(s, [392, 440, 494][i], .16, .14); return K.later(s, GAP[s.lv] + K.rnd(s) * VARY[s.lv], 'one', i + 1); }
+      K.tone(s, 660, .2, .16); s.words.forEach(w => { w.down = s.t; }); spin(s, false, 'watch');
     },
-    watch(s) { act(s, 'idle'); s.st = 'watch'; s.seen = s.t; later(s, 1200 + rand(s) * 700, 'back'); }
+    watch(s) { K.act(s, 'idle'); s.st = 'watch'; s.t0 = s.t; K.later(s, LOOK[s.lv] + K.rnd(s) * 700, 'back'); }
   },
-  tick(s, dt) {
-    if (s.st === 'watch' && s.hold && s.t - s.seen > 180) {
-      s.st = 'caught'; s.miss++; s.q = []; act(s, 'poke'); fx(s, 'hop', 2); say(s, 'seen'); tone(s, 180, .35, .2); fx(s, 'feel', 60);
-      if (s.miss >= 3) return finish(s, { win: false }); later(s, 1100, 'back');
-    }
+  input(s, ev) { if (ev.type === 'hold') s.hold = ev.on ? 1 : 0; else if (ev.type === 'cancel') s.hold = 0; },
+  step(s, dt) {
+    if (s.st === 'watch' && s.hold && s.t - s.t0 > 180) { s.st = 'caught'; s.miss++; s.tm = []; K.act(s, 'poke'); K.hop(s, 2); K.say(s, 'seen'); K.tone(s, 180, .35, .2); K.buzz(s, 'bad'); if (s.miss >= 3) return K.end(s, false); K.later(s, 1100, 'back'); }
     if (s.st === 'caught') s.z += (Math.max(0, s.z - 12) - s.z) * Math.min(1, dt * 2.2);
-    else if (s.hold && s.st !== 'watch') { s.z += SPEED * dt; if (s.z > FAR - 13.5) finish(s, { win: true }); }
+    else if (s.hold && s.st !== 'watch') { s.z += SPEED[s.lv] * dt; if (s.z > FAR - 13.5) K.end(s, true); }
+    s.pet.d = FAR - s.z;
   },
-  input(s, ev) { if (ev.type !== 'hold' || s.hold === !!ev.on) return false; s.hold = !!ev.on; return true; },
   view(s) {
-    const d = FAR - s.z, stay = s.st === 'watch' || s.st === 'caught';
+    const stop = s.st === 'watch' || s.st === 'caught', d = s.pet.d + 6;
     return {
-      pet: { pos: { x: 0, near: near(d) }, scale: .81 },
-      items: s.words.map(w => ({ img: 'word', id: w.i, text: '123'[w.i], x: side((w.i - 1) * 9.5, d + 6), near: near(d + 6), scale: 12, rot: 0, down: w.down ? s.t - w.down : 0 })),
-      pips: { n: 3 - s.miss, of: 3 }, btn: { text: '按住往前走', hold: true, on: s.hold, wait: stay }, hint: s.st === 'count' && !s.hold ? hint(s, 'hold') : null
+      /* down：字倒下去多久了，0 是还立着 */
+      things: s.words.map(w => Object.assign({ id: 'w' + w.i, img: '', text: '123'[w.i], shadow: 1, down: w.down ? s.t - w.down : 0 }, K.C.put(s.cam, d, (w.i - 1) * 9.5, 0, 7.2, 13.9))),
+      prog: { n: 3 - s.miss, of: 3 }, walk: +s.z.toFixed(2), btn: { text: '按住往前走', hold: true, on: s.hold, wait: stop ? 1 : 0 }, hint: s.st === 'count' && !s.hold ? K.hint(s, 'hold', []) : null
     };
   }
 });
