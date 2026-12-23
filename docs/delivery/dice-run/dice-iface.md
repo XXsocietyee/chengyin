@@ -65,18 +65,17 @@ playWin({scene, die, rival, pet, clock, look, pal, kind:'first'|'mid'|'end', ok,
 ```
 它只演，不判断：`ok`、`crit`、`lucky` 都是外面给的（来自服务器）。
 
-## 6. 阿蓬（接口归 pet 组，先按这个样子写替身）
-```js
-pet.act(name, {ms})      // idle walk walkf walkr walks walkb walkq sniff cheer sad sleep talk poke
-pet.place({x, d}, {v})   // 世界坐标，v 是快慢
-pet.pose({squash, lean, hop})
-pet.say(文字, ms)         // ms = 0 一直留着；空文字收起
-pet.box() → {x, t, b, w, h}   // 屏幕上的框，画骰子和气泡要躲开它的脸
-```
-替身：一个同样大小的橙色色块加动作名，别拿真图，也别画新形象。
+## 6. 宠物（接口归 pet 组：`origin/dice/pet-integ` 的 `components/run-pet/API.md`，以它为准）
+- 掷骰画面里放一个 `<run-ground id="pet" mode="duel">`：地面和宠物画在同一块二维画布里，**垫在下面**；骰子那块透明的 WebGL 画布盖在上面。正好两块，不许有第三块。
+- 用到的方法：`act(name, ms)`、`pose(name, frame, {flip})`、`to({x, near}, {run})`、`at()`、`box()`、`say(text, {ms, tap})`、`hush()`、`hop(n)`、`squash(v)`、`lean(v)`、`enter`、`leave`。`x` 是 -1～1，`near` 是 0 地平线～1 最近。
+- 本组内部仍用第 2 节的世界坐标。换算只写在 `run-duel/engine/pet-port.js` 一处：世界坐标 → 屏幕 → `{x, near}`。它给 `playWin` 和 run-open 的 `pet` 就是上面这些方法，另加 `place({x, d})`（世界坐标）。
+- 地面光画在宠物上面的那块画布里，所以光要避开 `pet.box()`，不能把宠物糊住。
+- 掷出 20 的二十道光由 run-win 画；run-feel 的 `nova` 不在掷骰画面里用，免得多一块画布。
+- 替身：一个同样大小的色块加动作名，别拿真图，也别画新形象。
+- **宠物有五个**：peng、douya、gudu、mashu、mian。所有组件收 `pet` 属性（默认 `peng`）和 `petName`，图、名字、台词都不许写死「阿蓬」；台词里用 `{pet}` 代名字。一局开始时定下是谁。动作表、格子大小、脚底位置五个都一样。
 
 ## 7. 组件属性和事件
-- 属性：`show look pal run reduced data`，另外 run-duel、run-win 收 `result`（服务器刚回来的回执，只读）。
+- 属性：`show look pal run reduced data pet petName`，另外 run-duel、run-win 收 `result`（服务器刚回来的回执，只读）。
 - 事件：`done`、`act {type, payload}`、`feel {name}`。**组件自己不发请求、不随机点数、不算输赢。** 只有 `demo.js` 可以造点数。
 - `act.type`：`roll {kind, rid}`、`reroll {kind, rid}`、`accept {kind}`（认输）、`points {hp, sta, luck, rid}`、`recover {k, rid}`。`rid` 在手一松时生成一次，断网重发还是同一个；同一个 `rid` 的回执来两次，第二次不再演。
 - `run` 和 `result` 的字段名以 `contract/dice-run/` 为准（后端组正在写）。先在自己目录的 `engine/fields.js` 里把服务器字段翻成自己用的名字，只在这一处翻，合同定了只改这一处。
@@ -91,3 +90,15 @@ pet.box() → {x, t, b, w, h}   // 屏幕上的框，画骰子和气泡要躲开
 
 ## 10. 时间
 从落定（`settle`）到能点下一步 ≤ 4000 毫秒，任何一种结局都一样，用假时钟量。原型里开局险胜 4400、掷出 20 是 4200，要压下来，压的是等待和收尾，不砍动作。
+
+## 11. 业主 12-23 追加（`RULES.md` 第 8 节，优先于前面任何一条）
+1. **网页里有的全部要做**，一样不少。做不到的写进汇报：是什么、为什么、换成了什么。
+2. **玩家随时知道现在该做什么。** 每个画面只有一件当前要做的事：能动的东西自己先动一下示范，下一步的按钮最显眼；等结果、过了、没过各有清楚的样子，进度看得见。五秒没动再示范一次。靠画面和动作，不加说明性小字。落到本组：
+   - 该扔骰子时：骰子自己抬一下、往前送一下，箭头跟着（原型的 `arrow` 和 `taunts`）；五秒没动再来一次。
+   - 等服务器时：骰子还在滚就是样子，回到手里时要看得出「可以再扔」。
+   - 问要不要重掷时：重掷和认了一眼分得清，哪几颗幸运会烧掉看得见。
+   - 分点数时：分界自己左右滑一下示范，还没分完不能确认，确认按钮分好了才最亮。
+   - 归零时：球自己先朝空心撞一下示范，还差几下看得见。
+   - 减弱动态时示范改成静止的提示样子，不能没有。
+3. **网页对照表**：PR 正文附一张表，把你负责的原型文件里每一个元素逐条列出（图、字、按钮、动效、震动、状态、台词、手势、读屏），写原型出处 `文件:行`、小程序文件、做到没有、差在哪。声音单列，写「先不做」。
+4. 正文里的小骰子（路上、结尾的入口和掷完留下的点数）归 story 组的 `story-die`，点了给 `{type:'open-roll', payload:{kind, from:{x, y, w}}}`；大骰子从 `from` 飞进来、掷完再飞回去，仍归 run-duel。
