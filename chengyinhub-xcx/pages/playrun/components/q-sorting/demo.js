@@ -167,6 +167,8 @@ const right = async (h) => {
   await h.wait(260);
   await h.pull();
 };
+// 原型那边不用演示手指（它走真时间，慢机器上会停在半路），用它自带的 JN.test.sorting 摆到同一状态
+const proto = (V, pull, at) => ({ at, js: `(async()=>{const T=JN.test.sorting,w=()=>new Promise(r=>setTimeout(r,20));T.draw(${V});JN.adv(1);await w();${pull ? `T.pull(${pull});` : ''}JN.adv(.05);await w()})()` });
 const DONE = { stop: 5, kind: 'sorting', seq: 3, result: 'solved', bad: [], done: { placement: TWO.key.placement } };
 
 module.exports = {
@@ -174,11 +176,11 @@ module.exports = {
     open: scene(TWO, {}, [600], { play: null }),
     demo: scene(TWO, { go: (h) => h.m.demo() }, [1700, 4200]),
     half: scene(TWO, { go: (h) => h.draw(h.want(), 2) }, [2400]),
-    ready: scene(TWO, { go: (h) => h.draw(h.want()) }, [3600], { play: true, at: 2900 }),
+    ready: scene(TWO, { go: (h) => h.draw(h.want()) }, [3600], proto('T.right()', 0, 300)),
     judging: scene(TWO, { lag: Infinity, go: right }, [4600]),
-    wrong: scene(TWO, { go: wrongLast }, [4120, 6200], { play: false, at: { 4120: 4120, 6200: 6200 } }),
+    wrong: scene(TWO, { go: wrongLast }, [4350, 6200], { at: { 4350: 20, 6200: 1500 }, js: proto('T.wrong(3)', 170).js }),
     'wrong-right': scene(TWO, { go: async (h) => { await wrongLast(h); await h.wait(1600); await h.all(); } }, [11500]),
-    right: scene(TWO, { go: right }, [4000, 7200], { play: true, at: { 4000: 4000, 7200: 7200 } }),
+    right: scene(TWO, { go: right }, [4000, 7200], proto('T.right()', 400, 1800)),
     off: scene(TWO, { off: true, go: right }, [6500]),
     three: scene(THREE, { go: (h) => h.all() }, [600, 6200, 14500]),
     four: scene(FOUR, { go: (h) => h.all() }, [600, 26000]),
