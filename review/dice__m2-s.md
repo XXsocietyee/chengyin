@@ -1,10 +1,16 @@
-分支：dice/m2-s　提交：c47b5ec52fde6c2bb763d2470cc3a7959848d7f3　PR：#633
+分支：dice/m2-s　提交：0b9b396ecbf0c8087745e1e7e8dc8de92f41eeb4　PR：#633
 结论：可以合（先合 #596；Java 检查还在跑，绿了再按）
 
-这一个不在这次的名单里。因为「没有掷骰的主题逐步判题」「排序的 peek」全写在这里，一起审了。
+跑过：
+- `node contract/dice-run/check.js` → 94 条全过；`node contract/dice-run/mock-check.js` → 33 条全过
+- `node --test` playrun-run-api、playrun-step-check → 21 过，0 没过
+没跑：Java 没在云端跑；最新提交的 Java 检查写报告时还在跑
 
-跑过：读代码；GitHub 检查 51413201216 是上一个提交的，还在跑，最新提交没有结果
-没跑：Java 没在云端跑
+## 这次新加的（c47b5ec52 → 0b9b396ec）
+没有新问题。自己写的只有一行测试，别的是合进 #596 最新提交和 feat/dice-run。
+- `StepCheckTest` 排序那条，期望从 `bad:[b,c]` 改成 `bad:[c]`：改得对。正确先后是 c、a、b，交 a、b、c，a 和 b 本来就接得上，只有 c 那条缝断了。是测试原来写错，不是迁就代码。
+- 合进来的考题带着 `peek`，Java 这边（DiceRunJudge.order）也是「填了大词、这一次排错」才给，和 rules.js 一样。
+
 
 没有发现会出错的行为。逐条核过：
 - 一道题错几步只算一次：第一次错记 `hitAt`，换成一份整份交错，走原来的提交；以后再错只存进度。全部做对或重新来过以后才再算

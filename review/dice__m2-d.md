@@ -1,11 +1,16 @@
-分支：dice/m2-d　提交：ecb60ea76327172b04e0e34fac89216c6f88aa73　PR：#596
+分支：dice/m2-d　提交：cc3bbf3c30372883e37ad0f5e4548e587b7a2c76　PR：#596
 结论：可以合（先合 #594；Java 检查跑完是绿的再按）
 
 跑过：
 - `node contract/dice-run/check.js` → 85 条全过；`node contract/dice-run/mock-check.js` → 23 条全过
-- GitHub 检查（51412607398，就是这个提交）：DiceRunWiringTest 23 过、DiceRunRuntimeTest 28 过、DiceRunExtrasTest 46 过、DiceRunJudgeTest 8 过；整套还没跑完
+- GitHub 检查，上一个提交 ecb60ea76（51412607398）：DiceRunWiringTest 23 过、DiceRunRuntimeTest 28 过、DiceRunExtrasTest 46 过、DiceRunJudgeTest 8 过；整套还没跑完
 - `git merge-tree`：和 feat/dice-run、和 dice/m2-b 最新提交都没有冲突；两边的 DiceRunStory.java 一字不差
-没跑：Java 没在云端跑
+没跑：Java 没在云端跑；cc3bbf3c3 的 Java 检查写报告时还在跑
+
+## 这次新加的（ecb60ea76 → cc3bbf3c3，一个提交）
+两处改动都对，没有新问题。
+- 没掷过开局、却已经走过站的局，`openDice` 直接当没有掷骰：`state` 回 `enabled:false`，`start` 回 `DR_OFF`，存的东西不动。合同第 8 节就是这么写的，和到站那边（`diceArrival`）同一个口径：第一站没走完仍然要先掷，走过别的站就照老样子走完，不会一边让走、一边又请他掷。
+- 掷过了、作者没写圆满那几段，`version` 现在是 `whole`，以前误成 `plain`。合同第 2 节 `plain` 只给「没掷过、又没写遗憾版」。两条都有测试。
 
 ## 那 6 条红的 Java 测试
 在这个提交上已经全绿，是真修好了。原因见 dice__m2-b.md：测试少走终点站那一步，产品代码没动，断言没放宽。
