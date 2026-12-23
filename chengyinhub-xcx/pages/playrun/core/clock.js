@@ -8,8 +8,7 @@ function build(now, raf, caf) {
     raf(fn) {
       if (dead) return 0;
       const id = raf((t) => {
-        live.delete(id);
-        if (!dead) fn(t);
+        if (live.delete(id)) fn(t); // 同一帧里刚取消的也不跑
       });
       live.add(id);
       return id;
