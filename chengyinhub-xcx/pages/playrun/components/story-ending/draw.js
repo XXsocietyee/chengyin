@@ -17,9 +17,14 @@ function ruler(font, look) {
 /* box = model.soloBox(...) → { l, w, h, pad }，w h 是画布的显示大小 */
 function inkBox(said, box, cut, by) {
   const ink = deps.ink, pad = ink.PAD || 0;
-  const m = by || measure, fs = ink.fit(m, said, box);
-  const l = ink.layout(m, said, { fs, width: box.width, cut });
-  return { l, w: Math.ceil(l.w + pad * 2), h: Math.ceil(l.h + pad * 2), pad };
+  const m = by || measure, lay = (fs) => ink.layout(m, said, { fs, width: box.width, cut });
+  let l = lay(ink.fit(m, said, box));
+  if (l.h > box.room) l = lay(ink.fit(m, said, { width: box.width, height: box.room, max: box.min, min: box.least }));   // 话太长，24 号也放不下一屏
+  /* 几时写完：遗憾停在没写成的地方，比圆满早 */
+  const end = ink.reach(l, 1, cut);
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 20; i++) { const p = (lo + hi) / 2; if (ink.reach(l, p, cut) < end - 0.5) lo = p; else hi = p; }
+  return { l, ms: ink.time(l), stop: hi, w: Math.ceil(l.w + pad * 2), h: Math.ceil(l.h + pad * 2), pad };
 }
 function paintInk(ctx, b, o) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);

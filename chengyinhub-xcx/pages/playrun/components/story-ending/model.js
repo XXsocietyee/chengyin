@@ -5,7 +5,11 @@ const { petOf } = require('../../core/pet.js');
 const OPEN = '「“『（', CLOSE = '」”』）', STOP = '。！？!?…';
 const NOHEAD = '，。、；：！？）」』》】”’…—·,.;:!?)%', NOTAIL = '（「『《【“‘(';
 const MAX_LINES = 4, MAX_CHARS = 96;   // 原型 echo.js epilogue：最后一屏最多四句、九十六个字
-const MIN_FS = 15, TAKE_H = 56;
+const MIN_FS = 15, TAKE_H = 44, DIE = 40;
+const PAIRED = '，。、；：！？「」『』《》（）【】';
+/* 字距照网页：星尘 .01em，另外三套 .02em。末世、城市比星尘多断一行就是差在这里 */
+const GAP = { stardust: 0.01, paper: 0.02, survival: 0.02, cyber: 0.02 };
+const HUD = 97;   // 顶栏第二行（罗盘、站数、背包）在胶囊下面占的高
 
 const chars = (t) => Array.from(String(t == null ? '' : t));
 const wide = (c) => c.charCodeAt(0) > 0x2e7f || '“”‘’…—·'.indexOf(c) >= 0;
@@ -31,31 +35,44 @@ function split(t) {
   return o;
 }
 
-/* 换行：行数最少，长短差不多，标点不在行首，单词不拆。tail = 末尾还要跟着放下的宽度（骰子） */
-function wrap(text, fs, width, tail) {
-  const cs = chars(text), n = cs.length;
+/* 纸本的字体把挨着的两个标点挤紧（「：「」「。」」），量字和摆字用同一条 */
+const paired = (a, b) => !!a && !!b && PAIRED.indexOf(a) >= 0 && PAIRED.indexOf(b) >= 0;
+
+/* 换行照网页的 text-wrap: balance：先看最少要几行，再把版心收到刚好还是这么多行，每行就差不多长。
+   标点不在行首，单词不拆。o = { ls: 字距（几个字宽）, die: 末尾跟着的骰子要多宽, squeeze: 挨着的两个标点挤掉多少 } */
+function wrap(text, fs, width, o) {
+  const cs = chars(String(text).trim()), n = cs.length, ls = ((o && o.ls) || 0) * fs, die = (o && o.die) || 0, sq = ((o && o.squeeze) || 0) * fs;
   if (!n) return [];
-  const sum = [0];
-  cs.forEach((c, i) => sum.push(sum[i] + cell(c, fs)));
-  const best = [0], from = [0];
-  for (let i = 1; i <= n; i++) {
-    best[i] = Infinity;
-    for (let j = i - 1; j >= 0; j--) {
-      const w = sum[i] - sum[j] + (i === n ? tail || 0 : 0);
-      if (w > width && i - j > 1) break;
-      const r = Math.max(0, (width - w) / width);
-      let cost = best[j] + 4 + r * r * 2;
-      if (i < n) {
-        if (NOHEAD.indexOf(cs[i]) >= 0 || NOTAIL.indexOf(cs[i - 1]) >= 0) cost += 60;
-        else if (/[\w'-]/.test(cs[i]) && /[\w'-]/.test(cs[i - 1])) cost += 20;
-        else if (/[，。；：！？、—]/.test(cs[i - 1])) cost -= 0.5;
-      } else if (j && i - j < 3) cost += 1;
-      if (cost < best[i]) { best[i] = cost; from[i] = j; }
+  const word = (i) => i > 0 && i < n && /[\w'’-]/.test(cs[i]) && /[\w'’-]/.test(cs[i - 1]);
+  const open = (i) => i === n || (i > 0 && NOHEAD.indexOf(cs[i]) < 0 && NOTAIL.indexOf(cs[i - 1]) < 0 && cs[i] !== ' ' && !word(i));
+  const w = cs.map((c, i) => cell(c, fs) + ls - (sq && paired(cs[i - 1], c) ? sq : 0));
+  /* 按这个宽度一行行装满；die 单独掉到下一行也算一行 */
+  const fill = (max, shy) => {
+    const rows = [];
+    let from = 0, at = 0, sum = 0, fit = 0;
+    for (let i = 0; i < n; i++) {
+      sum += w[i];
+      if (sum > max + 0.01 && i > from) {
+        let cut = at > from ? at : i;
+        if (shy && cut - 2 > from && !/[，。；：！？、]/.test(cs[cut - 1]) && /[，。；：！？、]/.test(cs[cut - 2]) && open(cut - 1) && fit > max - 1) cut--;
+        rows.push([from, cut]); from = cut; at = cut; sum = 0;
+        for (let k = cut; k <= i; k++) sum += w[k];
+      }
+      if (open(i + 1)) { at = i + 1; fit = sum; }
     }
-  }
-  const o = [];
-  for (let i = n; i > 0; i = from[i]) o.unshift(cs.slice(from[i], i).join('').trim());
-  return o.filter(Boolean);
+    rows.push([from, n]);
+    return { rows, alone: die > 0 && fit + die > max + 0.01 };
+  };
+  const size = (f) => f.rows.length + (f.alone ? 1 : 0), full = fill(width), want = size(full);
+  let lo = 0, hi = width;
+  while (hi - lo > 0.5) { const m = (lo + hi) / 2; if (m > die && size(fill(m)) <= want) hi = m; else lo = m; }
+  let best = fill(hi);
+  /* 一行刚好写满、最后一个字前面就是标点：在标点后面断也不多出一行，就在那里断（网页也是这样） */
+  const calm = fill(hi, true);
+  if (size(calm) <= want && !(calm.alone && !best.alone)) best = calm;
+  /* 只剩骰子自己掉下去：带上最后几个字，不让它孤零零一行 */
+  if (best.alone) { const r = best.rows[best.rows.length - 1]; let k = r[1] - 2; while (k > r[0] && !open(k)) k--; if (k > r[0]) best = { rows: best.rows.slice(0, -1).concat([[r[0], k], [k, n]]) }; }
+  return best.rows.map((r) => cs.slice(r[0], r[1]).join('').trim()).filter(Boolean);
 }
 
 /* 一句太长、自己就占满一屏：从中间的标点断开，前半句留给故事流 */
@@ -78,54 +95,52 @@ function takeRow(text, width) {
   let fs = 24;
   while (fs > 18 && measure(text, fs) > width) fs--;
   const rows = wrap(text, fs, width), lh = Math.round(fs * 1.3);
-  return { text, show: rows.join('\n'), fs, lh, h: Math.max(TAKE_H, rows.length * lh + 16) };
+  return { text, show: rows.join('\n'), fs, lh, h: Math.max(TAKE_H, rows.length * lh + 8) };
 }
 
-/* 某一档松紧下，几句话各占多高。k 1 → 0：先收行距，再收字号 */
-function stack(a, k, d, version, die) {
-  const gapK = k > 0.5 ? (k - 0.5) * 2 * 0.55 + 0.45 : 0.15 + k * 0.6;
-  const fsK = k > 0.7 ? 1 : k / 0.7;
-  const lost = version === 'regret', long = a.join('').length > 60;
-  const fs = Math.round((MIN_FS + ((long ? 18.5 : 21) - MIN_FS) * fsK) * 2) / 2;
-  const z = Math.round((MIN_FS + 1 + ((lost ? (long ? 19 : 21) : long ? 23 : 27) - MIN_FS - 1) * fsK) * 2) / 2;
+/* 某一档松紧下，几句话各占多高。k = 1 就是网页的字号和间距；放不下再往 0 收：先收间距，再收字号 */
+function stack(a, k, d, o) {
+  const gapK = k > 0.5 ? (k - 0.5) * 1.1 + 0.45 : 0.15 + k * 0.6, fsK = k > 0.7 ? 1 : k / 0.7;
+  const lost = o.version === 'regret', long = a.join('').length > 60, half = (v) => Math.round(v * 2) / 2;
+  const fs = half(MIN_FS + ((long ? 18.5 : 21) - MIN_FS) * fsK), z = half(MIN_FS + 1 + ((lost ? (long ? 19 : 21) : long ? 23 : 27) - MIN_FS - 1) * fsK);
   let h = 0;
   const paras = a.map((t, i) => {
-    const last = i === a.length - 1, f = last ? z : fs, lh = Math.round(f * (last ? 1.6 : 1.7));
-    const size = last && die ? (f < 18 ? 34 : 40) : 0;
-    const rows = wrap(t, f, d.inner - 2, size ? size + 8 : 0);
+    const last = i === a.length - 1, f = last ? z : fs, lh = Math.round(f * (last ? 1.6 : 1.75) * 4) / 4, size = last && o.die ? Math.min(DIE, Math.round(f * 1.9 + 2)) : 0;
+    const rows = wrap(t, f, d.inner, { ls: GAP[o.look] || GAP.stardust, die: size ? size + 8 : 0, squeeze: o.look === 'paper' ? 0.55 : 0 });
     /* 圆满收在中间；遗憾一句比一句离得远 */
-    const mt = i === 0 ? 0 : Math.round(gapK * (lost ? 22 + i * 26 : last ? 52 : 34));
-    const height = (rows.length - 1) * lh + Math.max(lh, size);
-    h += mt + height;
-    return { text: t, head: rows.slice(0, -1).join('\n'), end: rows[rows.length - 1] || '', rows, fs: f, lh, mt, die: size, endH: Math.max(lh, size), last };
+    const mt = i === 0 ? 0 : Math.round(gapK * ((lost ? i * 30 : 34) + (last ? (lost ? 40 : 52) : 0)));
+    h += mt + rows.length * lh;
+    return { text: t, rows, fs: f, lh, mt, die: size, last };
   });
   return { paras, h };
 }
 
-/* 最后一屏。放不下先收行距和字号（不小于 15），再把最前面的句子留给故事流；不截断，不滚动 */
+/* 最后一屏。就是网页滑到底的那一屏；网页第一句会淡在顶栏底下，这里整屏往下让到顶栏下面，几样东西之间的距离不变。
+   放不下先收间距和字号（不小于 15），再把最前面的句子留给故事流；不截断，不滚动 */
 function last(o) {
-  const d = dims(o), version = o.version, die = version ? o.die : null;
-  const take = takeRow(o.take, d.inner), head = [];
-  const low = d.bottom + Math.max(16, Math.round(d.H * 0.055)), space = d.H - d.top - 12 - take.h - 20, room = space - low;
+  const d = dims(o), look = GAP[o.look] ? o.look : 'stardust', version = o.version, die = version ? o.die : null, by = d.H / 844;
+  const take = takeRow(o.take, d.inner), head = [], low = d.bottom + Math.max(16, Math.round(d.H * 0.055)), top = d.top + HUD;
+  const room = d.H - top - 24 - take.h - low;
   let a = [];
   (o.lines || []).forEach((p) => String(p).split('\n').forEach((t) => { a = a.concat(split(t)); }));
   while (a.length > 1 && (a.length > MAX_LINES || a.join('').length > MAX_CHARS)) head.push(a.shift());
-  let s = { paras: [], h: 0 };
-  while (a.length) {
-    for (let k = 20; k >= 0; k--) { s = stack(a, k / 20, d, version, die); if (s.h <= room) break; }
-    if (s.h <= room) break;
+  /* 留几句给故事流，和主题无关：故事页那边算的时候不知道主题，两边要对得上，所以四套都放得下才算放得下 */
+  const fits = () => Object.keys(GAP).every((k) => stack(a, 0, d, { version, die, look: k }).h <= room);
+  while (a.length && !fits()) {
     if (a.length > 1) head.push(a.shift());
-    else { const q = halve(a[0]); head.push(q[0]); a = [q[1]]; }
+    else { const q = halve(a[0]); if (!q[0] || !q[1]) break; head.push(q[0]); a = [q[1]]; }
   }
-  /* 「收下」那一行：正中离屏底 214（844 高的屏，照网页），和 story-side 的 fin 重合；字多了才往下让 */
-  const base = Math.max(low, Math.min(Math.round((d.H * 214) / 844 - take.h / 2), space - s.h - 44));
-  return { paras: s.paras, h: s.h, room, top: d.top + 12, base, take, head, side: d.side, W: d.W, H: d.H, total: d.top + 12 + s.h + 20 + take.h + base };
+  let s = { paras: [], h: 0 };
+  for (let k = 20; k >= 0 && a.length; k--) { s = stack(a, k / 20, d, { version, die, look }); if (s.h <= room) break; }
+  const at = 269 * by - (s.h + (version === 'regret' ? 0 : 34)) / 2, y = Math.round(Math.max(top, at)), want = 584.75 * by + y - at - take.h / 2;
+  const takeTop = Math.round(Math.min(d.H - low - take.h, Math.max(want, y + s.h + 24)));
+  return { paras: s.paras, h: s.h, room, y, takeTop, take, head, side: d.side, W: d.W, H: d.H, ls: GAP[look], top };
 }
 
 /* 第一屏那句话能占多大 */
 function soloBox(o) {
   const d = dims(o), top = d.top + 12;
-  return { width: Math.round(d.inner * 0.958), height: Math.min(330, Math.round((d.H - top - d.bottom) * 0.6)), max: 50, min: MIN_FS, W: d.W, H: d.H, top, bottom: d.bottom };
+  return { width: Math.round(d.inner * 0.958), height: Math.min(330, Math.round((d.H - top - d.bottom) * 0.6)), max: 50, min: 24, least: MIN_FS, room: d.H - top - d.bottom - 40, W: d.W, H: d.H, top, bottom: d.bottom };
 }
 
 const VERSIONS = { whole: 'whole', regret: 'regret' };
@@ -165,4 +180,4 @@ function fromRun(run, page) {
   };
 }
 
-module.exports = { MIN_FS, TAKE_H, MAX_LINES, MAX_CHARS, measure, fillPet, split, wrap, last, soloBox, normalize, keyOf, fromRun };
+module.exports = { MIN_FS, TAKE_H, HUD, MAX_LINES, MAX_CHARS, measure, paired, fillPet, split, wrap, last, soloBox, normalize, keyOf, fromRun };

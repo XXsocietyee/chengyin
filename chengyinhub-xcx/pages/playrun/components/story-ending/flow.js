@@ -1,36 +1,43 @@
 /* 结局的先后和计时。纯状态机：时间由外面传进来，事件从返回值里拿。
-   写完那句 → 停一下 → 自己带到最后一屏 → 一句一句出来 → 能点「收下」。从头到能点 ≤ 4 秒。 */
-const HINT_MS = 5000;     // 五秒没碰，再示范一次
+   时刻表照网页 echo.js 的 epilogue / INK.live，单位毫秒：
+     0 只有背景 → 900 落笔 → 写「字数 × 190」，最短 1500、最长 5200 → 停 2400 → 那句话往上走、淡掉
+   网页滑 2600 走 634 像素，走过 440 那句话就淡完了（1496 毫秒），后面的路是故事流的，所以这里到 1496 就让开。 */
+const LEAD = 900, HOLD = 2400, AWAY = 1496, FADE_AT = 652, OUT = 440;
+const HINT_MS = 5000;     // 自己接手以后五秒没动，示范一次
 const REST_MS = 600;      // 到底以后停过这么久，再往上推一下也算收下（原型 way）
-const LINE_IN = 420;
+const GUARD = 27000;      // 总控等满 30 秒就当组件坏了，停着不动也得在那以前让开
+/* 上面那段路的曲线（网页是三次缓入缓出，按滑动距离算），误差不到百分之一 */
+const MOVE = 'cubic-bezier(.716,-.066,.839,.763)', FADE = 'cubic-bezier(.582,.238,.748,.741)';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+/* o = { solo, write: 写多久, stop: 写到几成算写完, reveal: 最后几行出完要多久, reduced } */
 function timeline(o) {
-  const n = o.chars || 0, m = o.lines || 0;
-  if (o.reduced) return { lead: 0, write: 0, hold: 1800, drift: 0, line: Array(m).fill(0), take: 0, ready: 0 };
-  const lead = 120, write = n ? clamp(n * 75, 600, 1400) : 0, drift = 600, from = o.solo ? 340 : 80   /* 那句话退干净了，下一屏的字才出来 */;
-  const line = Array.from({ length: m }, (_, i) => from + i * 160);
-  const take = (m ? line[m - 1] : from) + 200;
-  return { lead, write, hold: 650, drift, line, take, ready: take + 300 };
+  if (o.reduced) return { lead: 0, write: 0, stop: 0, hold: GUARD, drift: 0, reveal: 0 };
+  return { lead: LEAD, write: o.solo ? o.write || 0 : 0, stop: o.stop == null ? 1 : o.stop, hold: HOLD, drift: AWAY, reveal: o.reveal || 0 };
 }
+
+/* 手指推着走：y = 推了多远。那句话跟着走，慢三分之一；推过 40 开始淡，440 淡完（echo.js 的 move） */
+const follow = (y, H) => ({ dy: -0.68 * y * ((H || 844) / 844), a: clamp(1 - (y - 40) / 400, 0, 1) });
 
 /* o = { tl, solo, last, still } → 一次演出。每个动作返回事件名数组：drift done memento */
 function create(o) {
-  const tl = o.tl, s = { at: '', cut: false, ready: false, took: false, user: false, hint: 0, wrote: false };
-  let t0 = 0, leaveAt = null, readyAt = null, hintAt = null;
+  const tl = o.tl, s = { at: '', cut: false, ready: false, took: false, hint: 0, wrote: false, y: 0, ms: 0 };
+  let t0 = 0, leaveAt = null, readyAt = null, hintAt = null, mine = false;
   const end = o.last ? 'last' : 'gone';
 
-  const settle = (now, out) => { s.ready = true; readyAt = now; hintAt = o.last ? now + 300 : null; out.push('done'); };
+  const settle = (now, out) => { if (mine) { out.push('drift'); mine = false; } s.ready = true; readyAt = now; hintAt = null; out.push('done'); };
   function leave(now, out) {
+    s.ms = Math.round(tl.drift * (1 - s.y / OUT));   // 已经推开一段的，只走剩下的
     s.at = end; leaveAt = null; hintAt = null;
-    if (s.ready) { hintAt = now + HINT_MS; return; }
-    out.push('drift');
-    readyAt = now + (o.last ? tl.ready : tl.drift);
+    if (s.ready) return;
+    mine = true;
+    readyAt = now + s.ms + (o.last ? tl.reveal : 0);
+    if (readyAt <= now) settle(now, out);
   }
   function finish(now, out) {
-    if (s.at === 'solo') leave(now, out);
     s.cut = true; s.wrote = true;
+    if (s.at === 'solo') { s.y = OUT; leave(now, out); }
     if (!s.ready) settle(now, out);
   }
   return {
@@ -39,31 +46,40 @@ function create(o) {
       const out = [];
       t0 = now;
       if (o.still) { s.at = end; s.cut = true; s.wrote = true; settle(now, out); return out; }
-      if (o.solo) { s.at = 'solo'; leaveAt = now + tl.lead + tl.write + tl.hold; } else { s.at = end; readyAt = now + (o.last ? tl.ready : 0); }
+      if (o.solo) { s.at = 'solo'; leaveAt = now + tl.lead + tl.write * tl.stop + tl.hold; } else { s.at = end; readyAt = now + (o.last ? tl.reveal : 0); }
       return out.concat(this.tick(now));
     },
     tick(now) {
       const out = [];
       if (s.at === 'solo' && leaveAt !== null && now >= leaveAt) leave(now, out);
       if (s.at === end && !s.ready && readyAt !== null && now >= readyAt) settle(now, out);
-      if (hintAt !== null && now >= hintAt && !s.took) { s.hint++; hintAt = now + HINT_MS; }
+      if (hintAt !== null && now >= hintAt && s.at === 'solo') { s.hint++; hintAt = now + HINT_MS; }
       return out;
     },
     /* 下一次要看表的时刻；没有就是 null */
     due() {
-      const a = [s.at === 'solo' ? leaveAt : null, s.at === end && !s.ready ? readyAt : null, s.took ? null : hintAt].filter((v) => v !== null);
+      const a = [s.at === 'solo' ? leaveAt : null, s.at === end && !s.ready ? readyAt : null, s.at === 'solo' ? hintAt : null].filter((v) => v !== null);
       return a.length ? Math.min.apply(null, a) : null;
     },
     /* 写到哪里 0→1 */
     ink(now) { return s.wrote || !tl.write ? 1 : clamp((now - t0 - tl.lead) / tl.write, 0, 1); },
-    /* 手碰到了：自己不再往下带，以玩家为准 */
-    touch(now) { if (s.at === 'solo') { leaveAt = null; } s.user = true; if (s.at === 'solo' || s.ready) hintAt = now + HINT_MS; return []; },
+    /* 手碰到了：自己不再往下带，以玩家为准。写还接着写 */
+    touch(now) { if (s.at === 'solo') { leaveAt = o.last ? null : Math.max(now, t0 + GUARD); hintAt = now + HINT_MS; } return []; },
+    /* 手指推到 y（往上为正） */
+    pull(y, now) {
+      const out = [];
+      if (s.at !== 'solo') return out;
+      s.y = clamp(y, 0, OUT);
+      if (s.y > 360) s.wrote = true;
+      if (s.y >= OUT) leave(now, out);
+      return out;
+    },
     tap(now) { const out = []; if (!s.ready || s.at === 'solo') finish(now, out); return out; },
     swipe(up, now) {
       const out = [];
       if (up && s.at === 'solo') leave(now, out);
       else if (up && s.at === 'last' && s.ready && now - readyAt > REST_MS) return this.take(now);
-      else if (!up && s.at === 'last' && o.solo && s.ready) { s.at = 'solo'; s.cut = true; s.wrote = true; hintAt = now + HINT_MS; }
+      else if (!up && s.at === 'last' && o.solo && s.ready) { s.at = 'solo'; s.cut = true; s.wrote = true; s.y = 0; }
       return out;
     },
     take(now) {
@@ -76,4 +92,4 @@ function create(o) {
   };
 }
 
-module.exports = { HINT_MS, REST_MS, LINE_IN, timeline, create };
+module.exports = { LEAD, HOLD, AWAY, FADE_AT, OUT, HINT_MS, REST_MS, GUARD, MOVE, FADE, timeline, follow, create };
