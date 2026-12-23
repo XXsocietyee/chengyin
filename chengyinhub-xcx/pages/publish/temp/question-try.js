@@ -4,15 +4,14 @@ const preview = require('../utils/publish/advanced-game-preview.js');
 const themeLook = require('../utils/publish/theme-look.js');
 const verdict = require('./preview-verdict.js');
 
-const SECTION = { sort: 'sort', match: 'match', classify: 'classify', hangman: 'hangman' };   // 掷骰的主题里逐项判的四种 → 配置段
+const SECTION = { sort: 'sort', match: 'match', classify: 'classify', hangman: 'hangman' };   // 逐项判的四种 → 配置段
 
-/** 当前主题的外观、配色、有没有掷骰。主题编辑页就在下面那一层;单独编辑玩法时没有主题,用默认 */
+/** 当前主题的外观、配色。主题编辑页就在下面那一层;单独编辑玩法时没有主题,用默认 */
 function themeOf(pages) {
   const page = (pages || []).slice().reverse().find(p => p && p.route === 'pages/publish/fabu/index'), form = (page && page.data && page.data.formData) || {};
-  const look = themeLook.normalizeLook(form.look), rules = typeof form.journeyRules === 'string' ? parse(form.journeyRules) : form.journeyRules;
-  return { look: look.style.toLowerCase(), pal: (look.palette || 'default').toLowerCase(), dice: !!(rules && rules.diceRun && rules.diceRun.enabled === true) };
+  const look = themeLook.normalizeLook(form.look);
+  return { look: look.style.toLowerCase(), pal: (look.palette || 'default').toLowerCase() };
 }
-function parse(text) { try { return JSON.parse(text); } catch (e) { return null; } }
 
 /** 提示:先用提示梯子里的文字,没开梯子就用那两条老提示 */
 function hintsOf(advanced, form) {
@@ -31,7 +30,7 @@ function dress(kit, advanced, form, theme) {
   if (!kit) return kit;
   const one = k => {
     if (!maybe(k)) return k;
-    const seg = SECTION[k.type], answer = theme.dice && seg ? { config: advanced[seg], no: verdict.feedback(advanced, 'fail').text } : null;
+    const seg = SECTION[k.type], answer = seg ? { config: advanced[seg], no: verdict.feedback(advanced, 'fail').text } : null;
     return Object.assign({}, k, { fresh: { look: theme.look, pal: theme.pal, hints: hintsOf(advanced, form), answer } });
   };
   const out = one(kit);

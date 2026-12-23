@@ -322,7 +322,7 @@ const BUILDERS = {
     const pool = c.inputMode === 'pool' && Array.isArray(c.pool) ? c.pool.map(txt).filter(Boolean) : [];
     // 候选字换个次序:作者多半先写答案再写干扰字,照原样摆就把答案摆出来了。同一题每次一样
     const mixed = pool.map((ch, i) => [(ch.codePointAt(0) * 31 + i * 17) % 101, i, ch]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
-    return Object.assign({ type: 'hangman', title: txt(c.title), slots, solved: false, display: '' }, pool.length ? { inputMode: 'pool', pool: mixed } : {});
+    return Object.assign({ type: 'hangman', title: txt(c.prompt), slots, solved: false, display: '' }, pool.length ? { inputMode: 'pool', pool: mixed } : {});
   },
   /* 扫码:预览直接演「扫完之后」那一屏 —— 商家要核的就是那句回复长什么样。
      真链路里回复要扫完才下发,预览没有下发通道,不冲突。 */

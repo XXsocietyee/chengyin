@@ -2,7 +2,7 @@
 // 主线(pages/publish/temp)和支线(run-try)都用这一个。不发网络请求。
 //   show kit look pal pet reduced   原样给 q-shell;kit 是现有玩法的 kit,判完由外面更新
 //   hints    [文字] 刚填的提示,点一次「提示」多给一条
-//   answer   {config, no} 掷骰的主题才给:连线、分类、排序、选字逐项判,config 是刚填的那一段,no 是答错的话;不给就整份判
+//   answer   {config, no} 连线、分类、排序、选字才给:做一步判一步,config 是刚填的那一段,no 是答错的话
 //   run stop 支线用:一局的状态从外面来(逐项判也在外面),stop 给 0
 // 事件 kitaction {type, action, detail}:和现有 cy-playkit 一样;act {type, payload}:run 给了以后原样转出 check / side;
 //      feel {name};done;close;fall {why}:'kind' 不是这七种 | 'pack' 分包没下到 | 'canvas' 画布起不来
@@ -105,7 +105,7 @@ Component({
         game: d.run || (d.answer ? this._local() : null),
       };
     },
-    /** 掷骰的主题:做一个只有这道题的局,判到哪了记在里面 */
+    /** 做一个只有这道题的局,判到哪了记在里面 */
     _local() {
       const j = this._judge, c = this.data.answer.config || {}, word = j && j.result === 'solved' && String(c.word || '').trim();
       return { enabled: true, judges: j ? { [STOP]: j } : {}, words: word ? [{ stop: STOP, text: word }] : [] };

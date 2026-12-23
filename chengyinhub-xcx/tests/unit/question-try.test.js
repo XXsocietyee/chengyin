@@ -17,7 +17,7 @@ const rows = (p, list) => list.map((label, i) => ({ id: p + (i + 1), label }))
 const SEG = {
   choice: { qa: { mode: 'PICK', title: '伞是谁的？', options: [{ id: 'a', label: '老人的', fb: '伞柄上刻着他的姓。', correct: true }, { id: 'b', label: '店主的', fb: '', correct: false }] } },
   image: { qa: { mode: 'PICK', title: '哪一把是他丢的？', options: [{ id: 'a', label: '黑伞', img: '/images/a.png', correct: false }, { id: 'b', label: '蓝伞', img: '/images/b.png', correct: true }] } },
-  spell: { hangman: { title: '牌子上少了两个字', answer: '老渡口', format: ['老', '_', '_'], inputMode: 'pool', pool: ['渡', '口', '桥', '岸'] } },
+  spell: { hangman: { prompt: '牌子上少了两个字', answer: '老渡口', format: ['老', '_', '_'], inputMode: 'pool', pool: ['渡', '口', '桥', '岸'] } },
   order: { sort: { prompt: '伞走过的路', items: rows('s', ['车站', '茶馆', '渡口']), answerOrder: ['s1', 's2', 's3'], word: '回家' } },
   match: { match: { prompt: '谁丢了什么', left: rows('l', ['老人', '学生']), right: rows('r', ['伞', '书包']), extra: [{ id: 'x1', label: '钥匙' }], pairs: [['l1', 'r1'], ['l2', 'r2']] } },
   sorting: { classify: { prompt: '哪些能还回去', bins: rows('b', ['还', '留']), items: rows('i', ['伞', '信', '旧票']), answer: { i1: 'b1', i2: 'b1', i3: 'b2' } } },
@@ -93,15 +93,15 @@ test('逐项判和合同的参考实现一步不差', () => {
   }
 })
 
-test('外观、配色、有没有掷骰取自下面那层主题编辑页;没有主题就用默认', () => {
-  const page = (look, rules) => [{ route: 'pages/publish/fabu/index', data: { formData: { look, journeyRules: rules } } }, { route: 'pages/publish/temp/index', data: {} }]
-  assert.deepEqual(tryer.themeOf(page('{"style":"PAPER","palette":"RED"}', { diceRun: { enabled: true } })), { look: 'paper', pal: 'red', dice: true })
-  assert.deepEqual(tryer.themeOf(page({ style: 'CYBER' }, '{"diceRun":{"enabled":false}}')), { look: 'cyber', pal: 'default', dice: false })
-  assert.deepEqual(tryer.themeOf([{ route: 'pages/publish/temp/index', data: {} }]), { look: 'stardust', pal: 'default', dice: false })
+test('外观、配色取自下面那层主题编辑页;没有主题就用默认', () => {
+  const page = (look) => [{ route: 'pages/publish/fabu/index', data: { formData: { look } } }, { route: 'pages/publish/temp/index', data: {} }]
+  assert.deepEqual(tryer.themeOf(page('{"style":"PAPER","palette":"RED"}')), { look: 'paper', pal: 'red' })
+  assert.deepEqual(tryer.themeOf(page({ style: 'CYBER' })), { look: 'cyber', pal: 'default' })
+  assert.deepEqual(tryer.themeOf([{ route: 'pages/publish/temp/index', data: {} }]), { look: 'stardust', pal: 'default' })
 })
 
 test('只给七种题挂新题面;打字、多选、别的玩法照旧;排着的下一道也挂上', () => {
-  const theme = { look: 'paper', pal: 'default', dice: true }, form = { hint1: '看伞柄', hint2: '' }
+  const theme = { look: 'paper', pal: 'default' }, form = { hint1: '看伞柄', hint2: '' }
   const dress = (c) => tryer.dress(preview.buildPreviewKit(c), c, form, theme)
   assert.deepEqual(dress(make('choice')).fresh, { look: 'paper', pal: 'default', hints: ['看伞柄'], answer: null })
   assert.equal(dress(make('order')).fresh.answer.no, '再看看伞柄。')
@@ -209,7 +209,7 @@ test('判完换 kit 不重开外壳;剧情走到头还留着外壳念完', async
   assert.equal(h.c.data.pack.kit.ended, true)
 })
 
-test('掷骰的主题逐项判:错了出作者那句,全对以后整份再交,排序的词这时才给', async () => {
+test('逐项判:错了出作者那句,全对以后整份再交,排序的词这时才给', async () => {
   const c = make('order'), h = host()
   await h.open(kitOf('order'), { answer: { config: c.sort, no: '再看看伞柄。' } })
   const send = (order) => h.c.onAct({ detail: { type: 'check', payload: { stop: 1, payload: { order } } } })
