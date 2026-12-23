@@ -5,7 +5,7 @@ const wire = require('./engine/wire.js');
 const { dress } = require('./engine/dress.js');
 const { moves, lines } = require('./ph/model.js');
 const { createRunApi } = require('../../core/run-api.js');
-const { createHost } = require('./stub/demo-host.js');
+const { createHost } = require('./test/demo-host.js');
 
 const STEP = 400;
 const tick = () => new Promise((r) => { setTimeout(r, 0); });

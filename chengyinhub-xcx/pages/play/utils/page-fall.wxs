@@ -1,0 +1,64 @@
+// WebView:一页倒下去 / 立起来。change:fall 的值是「down#序号」「up#序号」,空 = 立刻还原。式子同 page-fall.js(测试逐点对拍)。
+// 节点上要有 data-look data-h data-hz data-f data-rm,transform-origin 是 50% 100%。演完叫一次页面的 onPageFall({dir})。
+var clamp = function (x, a, b) { return x < a ? a : (x > b ? b : x); };
+var io = function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+var sm = function (a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+var pc = function (v) { return (v * 100).toFixed(1) + '%'; };
+function angle(look, p) {
+  if (look === 'stardust') return 90 * io(p);
+  if (look === 'survival') return p < 0.58 ? 90 * Math.pow(p / 0.58, 2) : 90;
+  if (look === 'cyber') return 90 * io(Math.min(1, Math.round(p * 7) / 7));
+  return p < 0.74 ? 90 * Math.pow(p / 0.74, 2.4) : 90 - 5 * Math.sin((p - 0.74) / 0.26 * Math.PI) * (1 - p) * 3;
+}
+function ink(look, p) {
+  if (look === 'stardust') return 1 - sm(0.35, 0.95, p);
+  if (look === 'survival') return 1 - sm(0.8, 1, p);
+  if (look === 'cyber') return 1 - sm(0.85, 1, p);
+  return 1 - sm(0.62, 1, p);
+}
+/** 末世:上沿一起一伏地化掉 */
+function melt(p) {
+  var q = clamp((p - 0.3) / 0.7, 0, 1), a = [], i, w;
+  if (q <= 0 || q >= 1) return '';
+  for (i = 0; i <= 40; i++) { w = 0.5 + 0.3 * Math.sin(i / 40 * 9.4 + 0.6) + 0.2 * Math.sin(i / 40 * 20 + 2); a.push(pc(i / 40) + ' ' + pc(clamp(q * 1.6 - w * 0.6, 0, 1))); }
+  return 'polygon(' + a.join(',') + ',100% 100%,0 100%)';
+}
+/** 城市:十一条横条,从下往上一条条收掉 */
+function slats(p) {
+  var a = [], i, b, k;
+  if (p <= 0.02 || p >= 1) return '';
+  for (i = 0; i < 11; i++) { b = i / 11; k = b + (1 - clamp(p * 1.9 - (1 - b) * 0.9, 0, 1)) / 11; a.push('#000 ' + pc(b) + ',#000 ' + pc(k) + ',transparent ' + pc(k) + ',transparent ' + pc((i + 1) / 11)); }
+  return 'linear-gradient(to bottom,' + a.join(',') + ')';
+}
+function style(look, p, H, hz, f) {
+  if (p <= 0.001) return { transform: '', opacity: '', filter: '', 'clip-path': '', '-webkit-mask-image': '', 'mask-image': '' };
+  var m = look === 'cyber' ? slats(p) : '';
+  return {
+    transform: 'translateY(' + (hz - H).toFixed(1) + 'px) perspective(' + f.toFixed(1) + 'px) translateY(' + (H - hz).toFixed(1) + 'px) rotateX(' + angle(look, p).toFixed(2) + 'deg)',
+    opacity: ink(look, p).toFixed(3),
+    filter: look === 'stardust' && p > 0.02 && p < 0.99 ? 'blur(' + (p * p * 5).toFixed(1) + 'px)' : '',
+    'clip-path': look === 'survival' ? melt(p) : '',
+    '-webkit-mask-image': m, 'mask-image': m
+  };
+}
+function fall(nv, ov, owner, ins) {
+  var st = ins.getState(), ds = ins.getDataset(), to, ms, from, t0, tok, look = ds.look;
+  st.tok = tok = (st.tok || 0) + 1;
+  var put = function (p) { st.p = p; ins.setStyle(style(look, p, ds.h * 1, ds.hz * 1, ds.f * 1)); };
+  if (!nv || !owner) { if (st.p) put(0); return; }
+  to = nv.indexOf('down') === 0 ? 1 : 0;
+  var end = function () { put(to); owner.callMethod('onPageFall', { dir: to ? 'down' : 'up' }); };
+  from = to ? (st.p || 0) : 1;   // 新的一页也从倒平立起来
+  if (ds.rm) { end(); return; }
+  ms = (to ? 560 : 520) * Math.abs(to - from);
+  put(from);
+  var tick = function () {
+    if (st.tok !== tok) return;
+    var n = Date.now(); if (!t0) t0 = n;
+    var q = ms > 0 ? clamp((n - t0) / ms, 0, 1) : 1;
+    if (q >= 1) { end(); return; }
+    put(from + (to - from) * q); owner.requestAnimationFrame(tick);
+  };
+  owner.requestAnimationFrame(tick);
+}
+module.exports = { fall: fall, angle: angle, ink: ink, style: style };

@@ -1,7 +1,7 @@
-<view class="ec ec--{{lk}} {{m.kind === 'said' ? 'ec--said' : ''}}" wx:if="{{m}}">
-  <view class="ec__m" aria-hidden="true"><view class="ec__dot"></view></view>
+<view class="ec ec--{{lk}} ec--{{lk}}-{{pl}} {{m.kind === 'said' ? 'ec--said' : ''}}" wx:if="{{m}}">
+  <view class="ec__m" aria-hidden="true"><image class="ec__face" wx:if="{{dot}}" src="{{dot}}" binderror="lostDot" /><view class="ec__dot" wx:else></view></view>
   <view class="ec__w">
-    <view class="ec__line {{m.kind === 'said' ? 'ec__line--said' : ''}}" aria-role="text" aria-label="{{m.label}}">
+    <view class="ec__line {{m.kind === 'said' ? 'ec__line--said' : m.kind === 'image' ? 'ec__line--pic' : ''}}" aria-role="text" aria-label="{{m.label}}">
       <image class="ec__pic" wx:if="{{m.kind === 'image'}}" src="{{m.img}}" mode="aspectFill" />
       <text class="ec__a" wx:elif="{{m.kind === 'text'}}">{{m.answer}}</text>
       <text class="ec__k">已完成</text>
@@ -14,5 +14,5 @@
       <view class="ec__p" wx:for="{{item.after}}" wx:for-item="t" wx:key="*this">{{t}}</view>
     </block>
   </view>
-  <canvas class="ec__cv" wx:if="{{job >= 0}}" type="2d" aria-hidden="true"></canvas>
+  <canvas class="ec__cv" wx:if="{{busy}}" type="2d" aria-hidden="true"></canvas>
 </view>

@@ -1,6 +1,6 @@
 /* 小骰子的画面。画法只有 die-mini 那一套；这里给它一支「写成 SVG 的笔」，
  * 得到一张背景图：不占画布名额，滚动时不闪，多大都清楚。点数另用普通文字压在上面。 */
-const mini = require('./_stub-die-mini.js');
+const mini = require('../run-card/die-mini.js');
 const { skin } = require('../../skins/index.js');
 
 const r2 = (n) => Math.round(n * 100) / 100;

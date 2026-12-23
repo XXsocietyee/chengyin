@@ -5,8 +5,9 @@ const at = (data) => Object.assign({}, base, { data });
 
 module.exports = {
   states: {
-    image: at({ station: '没有签的那一件', kind: 'image', img: tape }),
-    text: at({ station: '洇开的两个字', kind: 'text', answer: '渡口' }),
+    image: at({ station: '没有签的那一件', kind: 'image', img: tape, misses: 3, clean: false }),
+    text: at({ station: '洇开的两个字', kind: 'text', answer: '渡口', misses: 0, clean: true }),
+    wrong: at({ station: '洇开的两个字', kind: 'text', answer: '渡口', misses: 6, clean: false }),
     empty: at({ station: '十一年', kind: 'text', answer: '' }),
     said: at({ station: '天亮以前', kind: 'said', said: [
       { text: '把门留着，等她自己来拿', fs: 26, dwell: '1190011000', after: ['你没有锁门。阿蓬趴在门槛上，替你听着脚步声。'] },

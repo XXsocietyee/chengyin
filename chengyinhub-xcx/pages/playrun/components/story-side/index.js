@@ -1,8 +1,6 @@
 const base = require('../../core/base-behavior.js');
 const { lookOf } = require('../../core/look.js');
 const model = require('./model.js');
-const { tone } = require('../story-echo/ink.js');
-const d20 = require('./d20.js');
 
 const now = () => Date.now();
 
@@ -13,11 +11,12 @@ Component({
     font: { type: String, value: '' },
     data: { type: null, value: null },
   },
-  data: { m: null, lk: 'stardust', echo: null, on: true, live: false, p: 0, die: '' },
+  data: { m: null, lk: 'stardust', echo: null, on: true, live: false, p: 0, acc: '', take: null },
   observers: {
     'show, look, pal, data, reduced': function () { this._sync(); },
   },
   pageLifetimes: {
+    resize() { this._sync(); },
     hide() { this._stop(); },
     show() { if (this._up && this.data.m) this._watch(this.data.m, this.properties.reduced); },
   },
@@ -37,10 +36,11 @@ Component({
       const way = m.way ? m.way.kind + '|' + m.way.k + '|' + m.way.title : '';
       if (way !== this._way) { if (this._way && way) this._end.reset(); else this._end = model.arrival(); this._way = way; }
       const first = !this.data.m, still = p.reduced;
-      const echo = m.state === 'done' && (m.said.length || m.answer) ? { station: m.title, kind: m.said.length ? 'said' : 'text', said: m.said, answer: m.answer } : null;
+      const echo = m.state === 'done' && (m.said.length || m.answer) ? { station: m.title, kind: m.said.length ? 'said' : 'text', said: m.said, answer: m.answer, misses: m.misses, clean: m.clean } : null;
       this.setData({
         m, lk, echo,
-        die: m.way && m.way.kind === 'end' ? d20(tone(lk, p.pal).ink) : '',
+        acc: m.way ? model.eyebrow(lk, p.pal) : '',
+        take: m.way && m.way.kind === 'fin' ? this._takeAt(m.way.title) : null,
         on: still || (first ? !m.fresh : this.data.on),
         live: !still && this.data.live,
         p: still ? 1 : this.data.p,
@@ -49,6 +49,10 @@ Component({
         this._watch(m, p.reduced);
         if (m.state === 'done' && !echo) this.told();
       });
+    },
+    _takeAt(title) {
+      const w = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {};
+      return model.takeAt(title, w.windowWidth, w.windowHeight);
     },
     /* 看得见才动：入口那道线、章末的名字、最底下那条底线 */
     _watch(m, reduced) {
@@ -94,20 +98,19 @@ Component({
     open() {
       const m = this.data.m;
       if (!m || m.state !== 'idle' || !this._gate.tap(now())) return;
-      this.fireFeel('tap');
+      this.fireFeel('press');
       this.fireAct('open-question', { where: 'side' });
     },
     go() { if (this.data.m && this.data.m.way && this._end.tap(now())) this._leave(); },
     /* 名字此刻在哪儿一起报上去，下一页的标题从这里走起（carry.js） */
     _leave() {
       const kind = this.data.m.way.kind;
-      this.fireFeel('next');
+      this.fireFeel('press');
       this.createSelectorQuery().select('.sd__name').fields({ rect: true, size: true, computedStyle: ['fontSize'] }, (r) => {
         const from = r && Number.isFinite(r.left) ? { x: r.left, y: r.top, w: r.width, h: r.height, fs: parseFloat(r.fontSize) || 0 } : null;
         this.fireAct('next', { kind, from });
       }).exec();
     },
-    noDie() { this.setData({ die: '' }); },
     told() { if (this._told) return; this._told = true; this.fireDone(); },
   },
 });

@@ -2719,3 +2719,7 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .fin-pane .fsec__h{ display:none; }
 .play--sky .fin-pane.is-all .fsec__h{ display:block; }
 .play--sky .fin-pane .frow{ padding:18rpx 31rpx; }
+/* 掷骰总控:压过故事流(106)和返回钮,低于地图(108)。读正文时只有它自己的按钮接手指 */
+.dice-stage { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 107; pointer-events: none; }
+.dice-stage.is-on { pointer-events: auto; }
+.dice-stage.is-hid { visibility: hidden; pointer-events: none; }

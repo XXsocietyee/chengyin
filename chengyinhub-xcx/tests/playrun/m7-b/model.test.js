@@ -10,6 +10,16 @@ test('做完的站：答案只认传进来的，缺了就留空', () => {
   assert.equal(echo.view({ kind: 'image' }).kind, 'none');
   assert.equal(echo.view({ kind: 'said', said: [], answer: '不该出现' }).kind, 'none');
 });
+test('错过几次、一次答对：只认数字和真假，别的当没给；最多九个口', () => {
+  const v = (x) => { const r = echo.view(Object.assign({ kind: 'text', answer: '渡口' }, x)); return [r.misses, r.clean]; };
+  assert.deepEqual([v({}), v({ misses: 2, clean: false }), v({ misses: 0, clean: true }), v({ misses: 30 }), v({ misses: -1, clean: 1 }), v({ misses: '2' })], [[null, null], [2, false], [0, true], [9, null], [null, null], [null, null]]);
+  const s = side.view({ state: 'done', answer: '渡口', misses: 1, clean: false }); assert.deepEqual([s.misses, s.clean], [1, false]);
+});
+test('圆记号的画法：四主题缺几个口就擦几下，一次答对才画圈', () => {
+  const dot = require(E + 'dot.js');
+  const run = (o) => { let bite = 0, ring = 0; const g = { beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, setLineDash() {}, fill() {}, arc(x, y, r) { if (g.globalCompositeOperation === 'destination-out') { bite++; assert.ok(Math.abs(Math.hypot(x, y) - dot.R * 1.02) < 1e-6); } if (Math.abs(r - dot.R * 1.4) < 1e-6) ring++; } }; dot.paint(g, Object.assign({ ink: '#ffffff' }, o)); return [bite, ring]; };
+  for (const look of ['stardust', 'paper', 'survival', 'cyber']) assert.deepEqual([run({ look, misses: null, clean: null }), run({ look, misses: 0, clean: false }), run({ look, misses: 3, clean: false }), run({ look, misses: 0, clean: true })], [[0, 0], [0, 0], [3, 0], [0, 1]]);
+});
 test('数组被按路径更新弄成对象，照样读得出', () => {
   const v = echo.view({ kind: 'said', said: { 0: { text: '等', after: { 0: '好' } }, 1: null } });
   assert.deepEqual([v.said.length, v.said[0].text, v.said[0].after], [1, '等', ['好']]);
@@ -55,7 +65,26 @@ test('点了以后不会再自动发一次；自动发了以后也点不出第�
 test('下一章没有名字：不显示，也不会走', () => {
   assert.equal(side.view({ way: { kind: 'next', title: '' } }).way, null);
   assert.equal(side.view({ way: { kind: 'other', title: '甲' } }).way, null);
-  assert.equal(side.view({ way: { kind: 'end' } }).way.kind, 'end');
+  assert.equal(side.view({ way: { kind: 'end', title: '结局' } }).way, null);
+  assert.deepEqual(Object.keys(require(D + 'demo.js').states).filter((k) => (require(D + 'demo.js').states[k].data.way || {}).kind === 'end'), []);
+});
+test('「第 N 章」那行：取 skins 的强调色，末世是橙；只有看不清的才往墨色靠', () => {
+  const { skin, contrast } = require('../../../pages/playrun/skins/index.js'), css = require('fs').readFileSync(require('path').join(__dirname, '../../../pages/play/look-tokens.wxss'), 'utf8'), moved = [];
+  assert.equal(side.eyebrow('survival', 'default').toUpperCase(), '#FF8A3D');
+  for (const l of ['stardust', 'paper', 'survival', 'cyber']) for (const p of ['default', 'red', 'yellow', 'blue', 'white']) {
+    const bg = new RegExp('\\.look--' + l + '\\.look-palette--' + p + ', [^{]*\\{ --lk-bg:([^;]+)').exec(css)[1], c = side.eyebrow(l, p);
+    assert.ok(contrast(c, bg) >= 4.5, l + p + contrast(c, bg));
+    if (c !== skin(l, p).acc) moved.push(l + ' ' + p);
+  }
+  assert.deepEqual(moved, ['survival white']);
+});
+test('「收下」那一行：字号、折行和结局同一套算法；五种屏都离底四分之一', () => {
+  const { last } = require('../../../pages/playrun/components/story-ending/model.js');
+  for (const [W, H] of [[320, 568], [375, 667], [390, 844], [360, 640], [430, 932]]) for (const t of ['收下最后一张签', '收下《一个特别特别特别长的主题名字放在这里》的纪念']) {
+    const a = side.takeAt(t, W, H), l = last({ W, H, take: t, lines: ['她自己签的名。'], version: 'whole' });
+    assert.deepEqual([a.show, a.fs, a.lh, a.h], [l.take.show, l.take.fs, l.take.lh, l.take.h]);
+    assert.ok(Math.abs((a.base + a.h / 2) / H - 214 / 844) < 0.002);
+  }
 });
 test('名字升起：四成以前看不见，到底正好到位', () => {
   assert.equal(side.rise(0.3), 0); assert.equal(side.rise(1), 1);

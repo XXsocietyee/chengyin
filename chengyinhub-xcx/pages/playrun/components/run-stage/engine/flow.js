@@ -11,6 +11,7 @@
 //   press {on, do}              点了提示条（notice）或静态画面（still）上的按钮
 //   broken {part}               子组件坏了；tick {key} view.timers 里的一条到点；online {} 网回来了
 const { SLOT, VISIT, dieOf, mark, timers, still, view } = require('./view.js');
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // 老 iOS 没有 Object.hasOwn
 
 const NOTE = {
   slow: '还没回来', net: '断网了', conflict: '刚才有别的操作', login: '登录过期了', update: '小程序要更新', refused: '没办成',
@@ -253,10 +254,10 @@ const ON = {
   },
   act(s, { name, payload }) {
     if (TO_PAGE.includes(name)) s.tell.push({ type: name, payload: payload || {} });
-    else if (s.run && Object.hasOwn(ACT, name)) ACT[name](s, payload || {});
+    else if (s.run && has(ACT, name)) ACT[name](s, payload || {});
   },
   done(s, { part, detail }) { if (s.run && DONE[part]) DONE[part](s, detail || {}); },
-  page(s, { name, payload }) { if (s.run && !s.away && Object.hasOwn(PAGE, name)) PAGE[name](s, payload || {}); },
+  page(s, { name, payload }) { if (s.run && !s.away && has(PAGE, name)) PAGE[name](s, payload || {}); },
   // 普通页面演完带回来的；left：半路按了返回
   resume(s, { state, left }) {
     const mine = s.run;
@@ -311,7 +312,7 @@ function pump(s) {
 
 function next(state, event) {
   const s = { ...state, tell: [] };
-  if (Object.hasOwn(ON, event.type)) ON[event.type](s, event);
+  if (has(ON, event.type)) ON[event.type](s, event);
   settle(s);
   const out = s.remote && s.run && VISIT.includes(s.scene) && !s.away && !s.parked;
   if (out) s.away = true;

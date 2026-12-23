@@ -118,7 +118,7 @@ test('连点十次只发一次，带位置；页面改回 idle 才能再点', ()
   for (let i = 0; i < 10; i += 1) r.c.onOpen();
   assert.equal(r.count('open-roll'), 1);
   assert.deepEqual(r.acts()[0], { type: 'open-roll', payload: { kind: 'mid', from: { x: 100, y: 300, w: 34 } } });
-  assert.deepEqual(r.c.events.filter((e) => e[0] === 'feel').map((e) => e[1].name), ['tap']);
+  assert.deepEqual(r.c.events.filter((e) => e[0] === 'feel').map((e) => e[1].name), ['press']);
   const idle = states['mid-idle'].data;
   r.c.give({ data: { ...idle } });   // 页面因为别的事刷了一次，还是 idle：不解锁
   r.c.onOpen();

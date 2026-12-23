@@ -1,0 +1,2 @@
+<view class="play"><view class="old">旧主题</view>
+<block wx:if="{{diceRun}}"><q-story bind:done="onStoryDone" /></block></view>
