@@ -1,0 +1,7 @@
+{
+  "renderer": "webview",
+  "navigationStyle": "custom",
+  "disableScroll": true,
+  "usingComponents": { "far-box": "/pkg/box/index" },
+  "componentPlaceholder": { "far-box": "view" }
+}

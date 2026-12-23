@@ -55,7 +55,7 @@ const suite = [
     },
   },
   ...[[2, 20], [1, 6]].map(([want, times]) => ({
-    id: `die${want}`, name: want === 2 ? '骰子单独滚 20 次' : '骰子降清晰度滚 6 次',
+    id: `die${want}`, name: want === 2 ? '骰子单独滚 20 次' : '骰子降清晰度滚 6 次', sec: want === 2 ? 90 : 40,
     async run(h) {
       const [c] = await h.mount(['gl']);
       const m = meter(c);
@@ -72,7 +72,7 @@ const suite = [
     },
   })),
   {
-    id: 'both', name: '骰子和宠物两块画布，滚 20 次',
+    id: 'both', name: '骰子和宠物两块画布，滚 20 次', sec: 100,
     async run(h) {
       const [a, b] = await h.mount(['2d', 'gl']);
       const art = petArt('peng', 'idle');
@@ -91,7 +91,7 @@ const suite = [
     },
   },
   {
-    id: 'open', name: '进出十次',
+    id: 'open', name: '进出十次', sec: 70,
     async run(h) {
       let warn = 0;
       let lost = 0;
@@ -117,7 +117,7 @@ const suite = [
     },
   },
   ...PETS.map((pet) => ({
-    id: `pet-${pet}`, name: `宠物 ${pet}`,
+    id: `pet-${pet}`, name: `宠物 ${pet}`, sec: 55,
     async run(h) {
       let warn = 0;
       const onWarn = () => { warn += 1; };
@@ -133,8 +133,8 @@ const suite = [
         // 最右一格在 2048 以外：画得出来，说明大图没被砍
         const x = p.ctx;
         x.clearRect(0, 0, 60, 60);
-        x.drawImage(img, 7 * art.w + 130, 150, 100, 100, 0, 0, 60, 60);
-        const seen = x.getImageData(30, 30, 1, 1).data[3] > 100;
+        x.drawImage(img, 7 * art.w, 0, art.w, art.h, 0, 0, 60, 60);
+        const seen = x.getImageData(0, 0, 60, 60).data.filter((v, i) => i % 4 === 3 && v > 100).length > 180;
         const m = meter(c);
         await wait(6000);
         out.push(`${act} ${img.width}×${img.height} ${seen ? '画得出' : '画不出'}，下载 ${ms} 毫秒，${frames(m.stop()).fps} 帧`);
@@ -167,7 +167,7 @@ const suite = [
     },
   },
   {
-    id: 'pkg', name: '分包按需取',
+    id: 'pkg', name: '分包按需取', sec: 45,
     async run(h) {
       const once = async () => {
         const t = Date.now();

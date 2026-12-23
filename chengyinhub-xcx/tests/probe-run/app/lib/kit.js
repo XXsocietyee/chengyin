@@ -3,10 +3,18 @@ const { makeDie, restDie } = require('../die/engine/die');
 const { petArt } = require('./assets-manifest');
 
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
-function within(p, ms) {
+function within(p, ms, text) {
   let id;
-  const late = new Promise((r, reject) => { id = setTimeout(() => reject(new Error(`${ms / 1000} 秒没跑完`)), ms); });
+  const late = new Promise((r, reject) => { id = setTimeout(() => reject(new Error(text || `${ms / 1000} 秒没跑完`)), ms); });
   return Promise.race([p, late]).finally(() => clearTimeout(id));
+}
+// 取画布。有的地方一直不回话，5 秒就当拿不到
+function nodes(owner, ids) {
+  return within(new Promise((resolve, reject) => {
+    const q = owner.createSelectorQuery();
+    ids.forEach((id) => q.select(`#${id}`).fields({ node: true, size: true }));
+    q.exec((r) => (r.every((x) => x && x.node) ? resolve(r) : reject(new Error('画布没建出来'))));
+  }), 5000, '5 秒拿不到画布');
 }
 const clockOf = (c) => ({ now: () => Date.now(), raf: (f) => c.requestAnimationFrame(f), caf: (i) => c.cancelAnimationFrame(i) });
 const small2d = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height });
@@ -88,4 +96,4 @@ function openPet(canvas, W, H, dpr, img, art) {
   return { stop() { on = false; }, ctx: c };
 }
 
-module.exports = { wait, within, openDie, rollMany, meter, loadImage, openPet, petArt };
+module.exports = { wait, within, nodes, openDie, rollMany, meter, loadImage, openPet, petArt };

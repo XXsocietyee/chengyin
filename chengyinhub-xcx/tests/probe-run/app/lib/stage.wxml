@@ -1,0 +1,8 @@
+<view class="p__stage">
+  <block wx:for="{{cv}}" wx:key="id">
+    <canvas wx:if="{{item.gl}}" type="webgl" id="{{item.id}}" class="p__cv" />
+    <canvas wx:else type="2d" id="{{item.id}}" class="p__cv" />
+  </block>
+</view>
+<far-box wx:if="{{box}}" bind:on="boxOn" />
+<view class="p__bar">{{at}} / {{all}}  {{say}}</view>

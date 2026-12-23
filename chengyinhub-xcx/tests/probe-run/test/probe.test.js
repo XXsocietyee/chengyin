@@ -51,23 +51,39 @@ test('真骰子能连着滚两次，滚完能收', async () => {
 
 test('每一项出错都接着跑下一项；跑到一半没了，下次记成闪退并接着跑', async () => {
   const store = { 'probe-run-1': { rows: [], cur: 'size' } };
-  let page;
-  Object.assign(global, { Page: (p) => { page = p; } });
+  const pages = [];
+  Object.assign(global, { Page: (p) => { pages.push(p); } });
+  let opened = '';
   const no = () => { throw new Error('这里没有'); };
   global.wx = new Proxy({
     getStorageSync: (k) => store[k], setStorageSync: (k, v) => { store[k] = JSON.parse(JSON.stringify(v)); }, setKeepScreenOn() {},
     getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 3 }), getDeviceInfo: () => ({}), getAppBaseInfo: () => ({}),
+    navigateTo: ({ url }) => { opened = url; }, navigateBack() {},
   }, { get: (t, k) => t[k] || no });
   require(path.join(out, 'pages/index/index.js'));
-  page.data = { ...page.data };
-  page.setData = function set(o, cb) { Object.assign(this.data, o); if (cb) cb(); };
-  page.createSelectorQuery = () => { const q = { select: () => ({ fields() {} }), exec: (f) => f([null]) }; return q; };
+  require(path.join(out, 'pages/run/index.js'));
+  const [page, run] = pages;
+  for (const p of pages) {
+    p.data = { ...p.data };
+    p.setData = function set(o, cb) { Object.assign(this.data, o); if (cb) cb(); };
+    p.createSelectorQuery = () => ({ select: () => ({ fields() {} }), exec: (f) => f([null]) });
+  }
   page.onLoad();
   assert.equal(page.data.again, '画布能多大');
   await page.start();
+  assert.equal(opened, '/pages/run/index');
+  await run.onLoad();
+  page.onShow();
   assert.equal(page.data.step, 'look');
   const { suite } = require(path.join(out, 'lib/suite.js'));
-  assert.equal(page.log.rows.length, suite.length + 1);
-  assert.match(page.log.rows.find((r) => r.id === 'size').text, /闪退/);
-  assert.match(page.log.rows.find((r) => r.id === 'die2').text, /没跑成/);
+  assert.equal(run.log.rows.length, suite.length + 2);
+  assert.match(run.log.rows.find((r) => r.id === 'size').text, /闪退/);
+  assert.match(run.log.rows.find((r) => r.id === 'die2').text, /没跑成/);
+});
+
+test('Skyline 不回话时，5 秒就换页', async () => {
+  const { nodes } = require(path.join(out, 'lib/kit.js'));
+  const t = Date.now();
+  await assert.rejects(nodes({ createSelectorQuery: () => ({ select: () => ({ fields() {} }), exec() {} }) }, ['a']), /拿不到画布/);
+  assert.ok(Date.now() - t < 5500);
 });

@@ -1,4 +1,4 @@
-const { openDie } = require('../../lib/kit');
+const { openDie, nodes } = require('../../lib/kit');
 
 const LINES = [
   '登记簿上有它。捡到的地方那一栏，有两个字叫水洇开了。',
@@ -11,16 +11,13 @@ Component({
   data: { lines: LINES, hits: 0, hx: 0, hy: 0 },
   lifetimes: {
     ready() {
-      const q = this.createSelectorQuery();
-      q.select('#pic').fields({ node: true, size: true });
-      q.select('#die').fields({ node: true, size: true });
-      q.exec(([pic, die]) => {
+      nodes(this, ['pic', 'die']).then(([pic, die]) => {
         this.paint(pic);
         this.box = die;
         this.play = openDie(die.node, die.width, die.height, { dpr: Math.min(2, wx.getWindowInfo().pixelRatio, 1365 / die.height) });
         const at = this.play.die.at();
         this.setData({ hx: at.x - 90, hy: at.y - 90 });
-      });
+      }).catch(() => this.triggerEvent('dead'));
     },
     detached() { if (this.play) this.play.scene.free(); this.gone = true; },
   },
