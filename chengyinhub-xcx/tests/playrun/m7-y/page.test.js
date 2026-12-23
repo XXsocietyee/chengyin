@@ -58,6 +58,12 @@ test('名字从原来的位置走到新标题：760 毫秒，中间不放散字�
   assert.deepEqual(seen[1][1].fly.to, { x: 30, y: 170 }); assert.equal(seen[2][1], null); assert.ok(seen[2][0] - seen[1][0] >= 760); assert.deepEqual(lands, [['#chapter-cur', { animated: false }]], '滚动没改成一步到位')
 })
 
+test('一步到位没滚到：退回原来的滚法，标题进了屏幕才起飞', async (t) => {
+  const w = await end1(t), set = w.page.setData; let top = -900, to = null; title(w, -900)
+  w.page.setData = (p, cb) => { if (p.chapterGameAnchor === 'chapter-cur') { top = 170; title(w, top) } if (p['dice.fly'] && p['dice.fly'].fly.to) to = p['dice.fly'].fly.to; set(p, cb) }
+  w.page.onDiceAct({ detail: { type: 'next', payload: { kind: 'next', from: FROM } } }); await w.until(() => to, '起飞'); assert.deepEqual(to, { x: 30, y: 170 }); await w.until(() => !w.page.data.dice.fly, '收')
+})
+
 test('减弱动态：直接换，不飞', async (t) => {
   const w = await end1(t, { still: true }); w.page.onDiceAct({ detail: { type: 'next', payload: { kind: 'next', from: FROM } } }); assert.equal(w.page.data.dice.fly || null, null)
   await w.until(() => chapter(w) === '702' && !w.page._wayT, '换章'); assert.equal(w.page.data.dice.fly || null, null)

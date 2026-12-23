@@ -40,7 +40,7 @@ function methods({ trail, resume, toast, land }) {
     /** 换章落到新章名：平时照原来的慢慢滚，名字要飞过来的这一次一步到位，不然它追着跑 */
     _landCurrent() {
       const slow = () => land && land.call(this);
-      if (!this._wayT || !(this.data.chapterPrior || []).length) { slow(); return; }
+      if (!this._wayT || !this.data.dice.fly || !(this.data.chapterPrior || []).length) { slow(); return; }
       this.createSelectorQuery().select('.chfull__scroll').fields({ node: true }).exec((res) => {
         const node = res && res[0] && res[0].node;
         if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView('#chapter-cur', { animated: false }); else slow();
@@ -83,6 +83,10 @@ function methods({ trail, resume, toast, land }) {
         if (told || this._playDisposed) return;
         told = true; clearTimeout(this._wayQ);
         if (!r || !r.height || !last || Math.abs(last.top - r.top) > 0.5) { again(r && r.height ? r : null); return; }
+        if (r.top < 0 || r.top > wx.getWindowInfo().windowHeight) {   // 没滚到：退回原来的滚法，再等它落定
+          if (!this._waySlow && land) { this._waySlow = true; land.call(this); }
+          again(null); return;
+        }
         this.setData({ 'dice.fly': { fly: Object.assign({}, fly, { to: { x: r.left, y: r.top } }) } });
         this._wayT = setTimeout(() => this._wayDone(), MS + 40);
       };
@@ -91,7 +95,7 @@ function methods({ trail, resume, toast, land }) {
     },
     _wayDone() {
       clearTimeout(this._wayT); clearTimeout(this._wayQ);
-      this._wayT = this._wayQ = null;
+      this._wayT = this._wayQ = null; this._waySlow = false;
       if (!this._playDisposed && this.data.dice.fly) this.setData({ 'dice.fly': null });
     },
     _wayMiss(run) { return missing(this.data, run); },
