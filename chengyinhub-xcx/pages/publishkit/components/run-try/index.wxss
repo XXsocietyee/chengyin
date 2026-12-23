@@ -31,17 +31,17 @@
 .rt-r__img { flex: none; width: 72rpx; height: 72rpx; border-radius: var(--cy-radius-sm); }
 .rt-x { flex: none; display: flex; align-items: center; justify-content: center; width: 88rpx; height: 88rpx; color: var(--cy-color-text-tertiary); transition: var(--cy-tr-press); }
 .rt-x--up { transform: rotate(-90deg); }
-.rt-m { flex: none; display: flex; align-items: center; width: 64rpx; min-height: 88rpx; }
+.rt-m { flex: none; display: flex; align-items: center; width: 64rpx; min-height: 88rpx; transition: var(--cy-tr-press); }
 .rt-m__o { display: flex; align-items: center; justify-content: center; width: 44rpx; height: 44rpx; box-sizing: border-box; border-radius: 50%; box-shadow: inset 0 0 0 3rpx var(--cy-color-border-strong); }
 .rt-m.is-on .rt-m__o { background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); box-shadow: none; }
-.rt-to { display: flex; align-items: center; min-height: 88rpx; margin-top: -12rpx; padding: 0 var(--cy-space-4); }
+.rt-to { display: flex; align-items: center; gap: 8rpx; color: var(--cy-color-text-tertiary); min-height: 88rpx; margin-top: -12rpx; padding: 0 var(--cy-space-4); transition: var(--cy-tr-press); }
 .rt-to__t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--cy-type-label); font-weight: 600; color: var(--cy-color-text-secondary); }
 .rt-to.is-bad .rt-to__t { color: var(--cy-color-status-danger); }
-.rt-add { display: flex; align-items: center; gap: 12rpx; min-height: 88rpx; padding: 0 var(--cy-space-4); font-size: var(--cy-type-label); font-weight: 600; color: var(--cy-color-text-primary); }
+.rt-add { display: flex; align-items: center; gap: 12rpx; min-height: 88rpx; padding: 0 var(--cy-space-4); font-size: var(--cy-type-label); font-weight: 600; color: var(--cy-color-text-primary); transition: var(--cy-tr-press); }
 
 /* 选图:题里的有框,答案有勾 */
 .rt-pics { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); padding: 20rpx var(--cy-space-4); }
-.rt-pic { position: relative; width: 148rpx; height: 148rpx; border-radius: var(--cy-radius-sm); overflow: hidden; opacity: .5; }
+.rt-pic { position: relative; width: 148rpx; height: 148rpx; border-radius: var(--cy-radius-sm); overflow: hidden; opacity: .5; transition: var(--cy-tr-press); }
 .rt-pic__i { width: 100%; height: 100%; }
 .rt-pic.is-on, .rt-pic.is-yes { opacity: 1; border: 4rpx solid var(--cy-color-action-primary-bg); box-sizing: border-box; }
 .rt-pic__y { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; width: 48rpx; height: 48rpx; border-radius: var(--cy-radius-sm) 0 0 0; background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); }
@@ -92,7 +92,7 @@
 .rt-q__a { font-size: var(--cy-type-body); line-height: 1.6; word-break: break-all; }
 .rt-q.is-wrong .rt-q__a { color: var(--cy-color-status-danger); }
 .rt-cells { display: flex; flex-wrap: wrap; gap: 12rpx; }
-.rt-cell { display: flex; align-items: center; justify-content: center; width: 88rpx; height: 88rpx; box-sizing: border-box; border-radius: var(--cy-radius-sm); box-shadow: inset 0 0 0 3rpx var(--cy-color-border-strong); font-size: var(--cy-type-section-title); }
+.rt-cell { display: flex; align-items: center; justify-content: center; width: 88rpx; height: 88rpx; box-sizing: border-box; border-radius: var(--cy-radius-sm); box-shadow: inset 0 0 0 3rpx var(--cy-color-border-strong); font-size: var(--cy-type-section-title); transition: var(--cy-tr-press); }
 .rt-cell.is-fixed { width: 32rpx; box-shadow: none; }
 .rt-cell--key { background: var(--cy-color-bg-surface-strong); box-shadow: none; }
 .rt-cell.is-off { opacity: .3; }
@@ -110,7 +110,8 @@
 .rt-o.is-done { opacity: .5; }
 .rt-o.is-bad { box-shadow: inset 0 0 0 3rpx var(--cy-color-status-danger); color: var(--cy-color-status-danger); }
 .rt-imgs { display: flex; flex-wrap: wrap; justify-content: space-between; row-gap: var(--cy-space-2); }
-.rt-img { width: 48.5%; height: 240rpx; box-sizing: border-box; border: 4rpx solid transparent; border-radius: var(--cy-radius-sm); overflow: hidden; }
+.rt-img { width: 48.5%; height: 240rpx; box-sizing: border-box; border: 4rpx solid transparent; border-radius: var(--cy-radius-sm); overflow: hidden; transition: var(--cy-tr-press); }
 .rt-img.is-bad { border-color: var(--cy-color-status-danger); }
+.rt-tap { transition: var(--cy-tr-press); }
 .rt-img__i { width: 100%; height: 100%; }
 .rt-go { display: flex; flex-direction: column; gap: var(--cy-space-2); }

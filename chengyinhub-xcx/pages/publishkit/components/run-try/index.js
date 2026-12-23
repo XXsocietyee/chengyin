@@ -26,7 +26,7 @@ Component({
     readonly: { type: Boolean, value: false },
   },
   data: {
-    v: { kinds: [], kind: '', title: null, groups: [], pics: [], pool: null, foot: [], issues: 0, more: '' }, grow: false,
+    v: { kinds: [], kind: '', title: null, groups: [], pics: [], cand: null, foot: [], issues: 0, more: '' }, grow: false,
     open: false, kit: null, s: null, steps: [], dice: DICE, step: 'start', want: '', ends: [],
   },
   observers: {

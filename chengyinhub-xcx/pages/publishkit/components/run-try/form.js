@@ -22,6 +22,7 @@ const LISTS = {
   extra: { min: 0, max: 5, len: 40, id: 'extra_', name: '多出来的' },
   bins: { min: 2, max: 4, len: 40, id: 'bin_', name: '类' },
 };
+const POOL = 'pool'; // hangman 的「从候选字里点」
 const RIGHT_MAX = 7, Q_MAX = 60, OK_MAX = 300, NO_MAX = 60; // 右边连同多出来的最多 7 条
 const CLASSIFY_ITEMS = 10, STEPS_MAX = 50, STEP_OPTIONS = 12;
 
@@ -88,7 +89,7 @@ function create(kind, pics) {
   const row = kindRow(kind), c = { enabled: true };
   if (kind === 'choice') Object.assign(c, { mode: 'PICK', title: '它去了哪儿？', options: rows(['回家了', '还在路上', '没有出门'], 'opt_').map((o, i) => Object.assign(o, { fb: i ? '再想想。' : '', correct: !i })) });
   if (kind === 'image') Object.assign(c, { mode: 'PICK', title: '哪一张是它？', options: arr(pics).slice(0, 3).map((p, i) => ({ id: 'opt_' + (i + 1), label: picName(p, i), img: str(p.url), alt: picName(p, i), fb: i ? '再想想。' : '', correct: !i })) });
-  if (kind === 'spell') { Object.assign(c, { answer: '回家', inputMode: 'pool' }); c.pool = poolOf(c, '回家走开等我明天'); }
+  if (kind === 'spell') { Object.assign(c, { answer: '回家', inputMode: POOL }); c.pool = poolOf(c, '回家走开等我明天'); }
   if (kind === 'order') Object.assign(c, { prompt: '这几件事，哪件在前？', items: rows(['门铃响了', '她把灯关上', '楼下有人喊她', '灯又亮了'], 'item_') });
   if (kind === 'match') Object.assign(c, { prompt: '谁说了哪一句？', left: rows(['看门的', '卖花的', '船上的'], 'left_'), right: rows(['没见过', '往南去了', '还没开'], 'right_') });
   if (kind === 'sorting') Object.assign(c, { prompt: '分开放。', bins: rows(['见过', '没见过'], 'bin_'), items: rows(['门上的星', '柜台里的信', '窗边的灯', '楼上的钟'], 'item_'), answer: { item_1: 'bin_1', item_2: 'bin_2', item_3: 'bin_1', item_4: 'bin_2' } });
@@ -269,7 +270,7 @@ function ends(c) {
 /* ---------- 画面要的数据 ---------- */
 function view(q, opt) {
   const o = opt || {}, kinds = [{ kind: '', name: '不出题' }].concat(KINDS).map(k => ({ kind: k.kind, name: k.name, on: k.kind === (q ? q.kind : '') }));
-  const out = { kinds, kind: q ? q.kind : '', title: null, groups: [], pics: [], pool: null, foot: [], issues: 0 };
+  const out = { kinds, kind: q ? q.kind : '', title: null, groups: [], pics: [], cand: null, foot: [], issues: 0 };
   if (!q) return out;
   const c = q.config, err = check(q), see = k => (err[k] && (o.tried || !err[k].blank) ? err[k].msg : '');
   const field = (key, label, value, max) => ({ key, label, value: str(value), max, err: see(key) });
@@ -291,7 +292,7 @@ function view(q, opt) {
   if (q.kind === 'spell') {
     out.groups.push(group('answer', '', [], { body: field('answer', '答案', c.answer, ANSWER_MAX * 2) }));
     const less = thin(c), e = see('pool');
-    out.pool = Object.assign(field('pool', '备选的字', c.pool.join(' '), 200), { err: e || (less ? '字太少，至少 ' + less + ' 个' : ''), thin: !e && !!less });
+    out.cand = Object.assign(field('pool', '备选的字', c.pool.join(' '), 200), { err: e || (less ? '字太少，至少 ' + less + ' 个' : ''), thin: !e && !!less });
   }
   if (q.kind === 'order') out.groups.push(group('items', '按正确的先后', c.items.map((x, i) => Object.assign(row('items', i, x), { n: i + 1, up: i > 0 })), { add: can('items', '加一件') }));
   if (q.kind === 'match') out.groups.push(group('left', '左右一对', c.left.map((x, i) => Object.assign(row('left', i, x), { b: field('right.' + i, '右边 ' + (i + 1), (c.right[i] || {}).label, LISTS.right.len) })), { add: can('left', '加一对'), err: see('left') || see('right') }));

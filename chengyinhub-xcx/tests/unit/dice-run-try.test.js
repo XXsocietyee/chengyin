@@ -117,7 +117,7 @@ test('候选字:去空格标点、去重、补进答案的字;答案里重复的
   form.setText(q, 'pool', '走 走，开。 来 等');
   assert.deepEqual(q.config.pool, ['走', '开', '来', '等', '她']);
   assert.equal(form.thin(q.config), 6);
-  assert.match(form.view(q).pool.err, /至少 6 个/);
+  assert.match(form.view(q).cand.err, /至少 6 个/);
   form.setText(q, 'pool', '走开来等明天');
   assert.equal(q.config.pool.length, 7);
   assert.equal(form.thin(q.config), 0);
