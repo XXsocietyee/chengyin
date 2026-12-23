@@ -1,7 +1,7 @@
 // 掷骰一局(发布者填的表):主题详情里一行开关,打开后下面一行进半屏。字段见合同 contract/dice-run 第 6 节。
 // 即改即生效:每改完一栏发 change {value: 整个对象},关掉开关发 {value: null};关掉再打开,刚才填的还在。不发网络请求。
 //   value     合同第 6 节的对象,或 null
-//   stops     [{name, end, lines: [{key, text}]}] 按走站顺序;end = 终点站;lines = 这一站后面、下一站前面的正文段落
+//   stops     [{name, end, chapter, lines: [{key, text}]}] 按作者排的站序;end = 终点站;chapter = 章 id;lines = 这一站后面、下一站前面的正文段落
 //   endings   [{code, name}] 这条主题现有的结局
 //   readonly  只看
 // 支线的题由 run-try 填,放进 slot="question";它改了 value.side.question,这里跟着读。
@@ -91,7 +91,7 @@ Component({
     onLine(e) { this._edit(m => form.placeAt(m, this._stops(), m.afterStop, Number(e.currentTarget.dataset.i))); },
     onChip(e) {
       const { key, n } = e.currentTarget.dataset;
-      this._edit(m => form.toggleStop(m, key, Number(n), this._stops().length));
+      this._edit(m => form.toggleStop(m, key, Number(n), this._stops()));
     },
   },
 });

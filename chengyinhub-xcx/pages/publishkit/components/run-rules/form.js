@@ -54,6 +54,7 @@ function placeAt(m, stops, n, i) {
   m.afterStop = n;
   m.afterLine = i + 1;
   m.afterKey = (line && line.key) || '';
+  m.afterChapter = m.afterKey ? str((stops[n - 1] || {}).chapter) : ''; // 段落 key 只在一章里不重复
 }
 
 function read(value, stops) {
@@ -75,6 +76,7 @@ function read(value, stops) {
   m.afterStop = int(v.afterStop, 3);
   m.afterLine = int(v.afterLine, 1);
   m.afterKey = str(v.afterKey);
+  m.afterChapter = str(v.afterChapter);
   if (v.afterStop == null) { // 还没选过:第 3 站,放不了就挑它前面最近的
     const can = places(stops), p = can.filter(x => x.n <= 3).pop() || can[0];
     if (p) placeAt(m, stops, p.n, 0);
@@ -87,6 +89,7 @@ function write(m) {
   NEEDS.forEach(n => { out[n.key] = m[n.key]; });
   out.afterStop = m.afterStop;
   out.afterLine = m.afterLine;
+  out.afterChapter = m.afterChapter;
   out.afterKey = m.afterKey;
   Object.keys(SAY).forEach(k => { const t = m[k].trim(); out[k] = t === SAY[k](m.startNeed) ? '' : t; });
   out.clue = m.clue.trim();
@@ -117,13 +120,17 @@ function setNeed(m, key, value) {
   m[key] = value;
   if (!own) m.sayStart = SAY.sayStart(m.startNeed);
 }
-/** 点一站:每一站都选上就存 null(以后加的站也算)。 */
-function toggleStop(m, key, n, count) {
+/** 这一栏能点的站:走到终点站不扣体力,「扣体力」里就没有它。 */
+function pool(key, stops) {
+  return stops.map((s, i) => i + 1).filter(n => key !== 'staStops' || !isEnd(stops, n - 1));
+}
+/** 点一站:能点的都选上就存 null(以后加的站也算)。 */
+function toggleStop(m, key, n, stops) {
   const set = SETS.find(s => s.key === key);
-  const all = Array.from({ length: count }, (_, i) => i + 1);
+  const all = pool(key, stops);
   const now = m[key] || all;
   const next = now.indexOf(n) >= 0 ? now.filter(x => x !== n) : now.concat(n).sort((a, b) => a - b);
-  m[key] = set.all && next.length === count && all.every(x => next.indexOf(x) >= 0) ? null : next;
+  m[key] = set.all && all.every(x => next.indexOf(x) >= 0) && next.every(x => x >= 1 && x <= stops.length) ? null : next;
 }
 
 /** 哪一栏错了:{栏名: 一句话}。空对象 = 都对。范围和合同第 6 节一致。 */
@@ -179,12 +186,12 @@ function view(m, stops, endings) {
       .concat(Object.keys(m.bad).filter(id => lines(m.bad[id]).length && !endings.some(x => str(x.code) === id)).map(id => ({ id, label: '没掷过 · 已删除的结局' })))
       .map(b => Object.assign(b, { text: m.bad[b.id] || '', err: err['bad:' + b.id] || '' })),
     sets: SETS.map(s => {
-      const list = m[s.key];
+      const can = pool(s.key, stops), list = m[s.key] && m[s.key].filter(n => can.indexOf(n) >= 0 || n < 1 || n > stops.length);
       const gone = (list || []).filter(n => n < 1 || n > stops.length).map(n => ({ n, name: '第 ' + n + ' 站', on: true, gone: true }));
       return {
         key: s.key, label: s.label, err: err[s.key] || '',
         value: !list ? '每一站' : list.length ? list.length + ' 站' : '无',
-        chips: names.map(x => Object.assign({ on: !list || list.indexOf(x.n) >= 0, gone: false }, x)).concat(gone),
+        chips: names.filter(x => can.indexOf(x.n) >= 0).map(x => Object.assign({ on: !list || list.indexOf(x.n) >= 0, gone: false }, x)).concat(gone),
       };
     }),
   };
