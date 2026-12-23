@@ -42,3 +42,4 @@
 @media (prefers-reduced-motion:reduce){.dz .dz__nums div,.dz .dz__bar button{transition:none}}.phone.reduced .dz :is(.dz__nums div,.dz__bar button){transition:none}
 /* 随身的东西：同一块小底，暗图也看得见 */
 .dz .dz__row{top:712px}.dz .dz__i{width:46px;height:46px;align-items:center;border-radius:14px;background:color-mix(in srgb,var(--ink) 13%,transparent)}.dz .dz__i svg{width:32px;height:32px;margin:0}.dz .dz__i img{width:34px;height:34px;object-position:50% 50%;filter:none}.dz .dz__slip{margin:0;width:40px;height:26px}.dz .dz__slip i{transform:scale(.138)}
+.dz .pm__bub{max-width:min(270px,calc(100% - 28px));box-sizing:border-box}.dz.is-nar .pm__bub{font-size:14px;padding:9px 14px}.dz.is-nar .dz__lead{font-size:30px}.dz.is-nar .dz__b{width:52px}

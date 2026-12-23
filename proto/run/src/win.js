@@ -23,7 +23,7 @@ const WIN = (() => {
   };
   /* 放开以后留多久，随时点一下就往下走。先看是哪一场，再看差几点。
      LIMIT：从骰子落定到能点，一共不超过这么久。前面算加成用掉多少，后面就少留多少，分量靠峰值和前面那口静，不靠拖。 */
-  const TAIL = {first: {edge: 1625, win: 1270, big: 880, crit: 2015, near: 1250, far: 1150, lucky: 1700}, mid: {edge: 1380, win: 1150, big: 960, crit: 1850, near: 880, far: 880, lucky: 1600}, end: {edge: 2150, win: 1700, big: 1300, crit: 2500, near: 1500, far: 1750, lucky: 2000}}, PACE = {first: 1, mid: .74, end: .86}, LIMIT = 3850, AGAIN = 950, STILL = 1300;   // 减弱动态时画面不动，但要留够看清差几格的时间
+  const TAIL = {first: {edge: 1625, win: 1270, big: 880, crit: 2015, near: 1250, far: 1150, lucky: 1700}, mid: {edge: 1380, win: 1150, big: 960, crit: 1850, near: 880, far: 880, lucky: 1600}, end: {edge: 2150, win: 1700, big: 1300, crit: 2500, near: 1500, far: 1750, lucky: 2000}}, PACE = {first: 1, mid: .74, end: .86}, LIMIT = 3850, AGAIN = 950, STILL = 1700;   // 减弱动态时画面不动，但要留够看清差几格的时间
   const LOUD = {first: .72, mid: .9, end: 1.12}, GROW = {edge: 1.12, win: .92, big: .86, crit: 1.3, lucky: 1.1}, ZOOM = {edge: 1.17, win: 1.08, big: 1, crit: 1.24, lucky: 1.2, near: 1.13, far: 1.02};
   const SPREAD = 620, FAR = 150;                         // 光从骰子走到天边要多久、多远；离得越远走得越快，屏幕上看是匀的
 
@@ -98,7 +98,7 @@ const WIN = (() => {
     float on=smoothstep(1.+aa,1.-aa,q*mix(1.,1.12,past)),ring=smoothstep(1.+aa,1.-aa,q)*smoothstep(.66-aa,.66+aa,q),h=exp(-d*d*3.);
     float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.);
     vec3 e=mix(cU,cX,.30*m);float a=ring*(1.-l)*mix(.34,.95+.05*sin(t*3.+n),m)*(1.-past);vec3 o=e*a;
-    vec3 hc=mix(mix(cA,cF,.18+.5*pale),vec3(1.),.45*hot*(1.-pale));float eg=smoothstep(1.35+aa,1.35-aa,q)*l;o=mix(o,cF*.16,eg*(.55+.4*pale)*(1.-on));a=max(a,eg*(.55+.4*pale));o=mix(o,hc*mix(.62,1.,clamp(bright,0.,1.)),on*l);a=max(a,on*l);o+=cF*h*l*bright*(.30+.45*hot)*(1.-on)*(1.-.8*pale);
+    vec3 hc=mix(mix(mix(cA,cF,.18),vec3(1.),.45*hot),cF*.30,pale);float eg=smoothstep(1.35+aa,1.35-aa,q)*l*(1.-pale);o=mix(o,cF*.16,eg*(.55+.4*pale)*(1.-on));a=max(a,eg*(.55+.4*pale));o=mix(o,hc*mix(mix(.62,1.,clamp(bright,0.,1.)),1.,pale),on*l);a=max(a,on*l);o+=cF*h*l*bright*(.30+.45*hot)*(1.-on)*(1.-.8*pale);
     gl_FragColor=vec4(o*op,clamp(a,0.,1.)*op);}`;
   /* 尘和雪 */
   const DUST_VS = `attribute vec3 dir;attribute vec4 q;uniform float t,Rm,px;uniform int look;uniform vec3 A;varying float o;varying float h;void main(){vec3 p;float s;h=q.x;
