@@ -1,0 +1,8 @@
+<view wx:if="{{show && zone}}" class="q-order" bindtouchstart="onDown" bindtouchmove="onDrag" bindtouchend="onUp" bindtouchcancel="onUp">
+  <canvas type="2d" id="order" class="q-order__canvas" style="left:{{zone.x}}px;top:{{zone.y}}px;width:{{zone.w}}px;height:{{zone.h}}px"></canvas>
+  <block wx:if="{{!over}}">
+    <view wx:for="{{keys}}" wx:key="slot" class="q-order__key" style="top:{{item.y}}px;height:{{item.h}}px" data-slot="{{item.slot}}" bindtap="onKey" aria-role="button" aria-label="{{item.label}}"></view>
+    <view wx:if="{{toolKey}}" class="q-order__key q-order__tool" style="top:{{toolKey.y}}px;left:{{toolKey.x}}px;height:{{toolKey.h}}px" bindtap="onRun" aria-role="button" aria-label="从头捋到尾"></view>
+  </block>
+  <view class="q-order__live" aria-role="status" aria-live="polite">{{live}}</view>
+</view>

@@ -1,0 +1,436 @@
+// 手和状态，不碰画布。坐标是组件里的 px，时间是秒。
+// 不认答案：捋第一下把顺序交出去，回执没到就在第一道缝前面慢下来等。
+const { clamp } = require('./kit.js').u;
+const { MAT, LX } = require('./layout.js');
+
+const NONE = () => {};
+const FX = { sweep: NONE, wipe: NONE, dust: NONE, ring: NONE, seam: NONE, win: NONE, ready: () => true };
+
+/**
+ * o = { ids, lay, reduced, order, solved, on(name, detail), fx }
+ * on：answer step settle feel busy live。fx 是画面那边要跟着动的。
+ */
+function createModel(o) {
+  const { lay, reduced } = o;
+  const { n, h, H, top, W, cx, mat } = lay;
+  const q = MAT[mat];
+  const on = o.on || NONE;
+  const fx = Object.assign({}, FX, o.fx);
+  const order = o.order && o.order.length === n && o.ids.every((id) => o.order.indexOf(id) >= 0) ? o.order : o.ids;
+  const START = top - 10;
+  const g = {
+    n, ph: o.solved ? 'done' : 'in', t: null, T: 0, front: START, clr: 0, over: false, auto: 0, hold: null, sel: null, p: [0, 0],
+    fault: {}, sag: 0, jolt: 0, hit: 0, demo: null, moved: false, sent: null, res: null, phase: 'play', go: 0, wt: 0, idle: 0,
+    s: o.ids.map((id, i) => ({ i, id, slot: order.indexOf(id), y: top + order.indexOf(id) * h, vy: 0, x: 0, r: 0, ox: 0, oy: 0, lift: 0, tilt: 0, bt: 0, bb: 0, dead: 0, a: 1 })),
+  };
+  const rest = () => top + 30 + (g.moved ? Math.max(0, Math.min(12, h - 52)) : 0); // 排过一次，工具就往下坐一点：可以捋了
+  const tool = { x: LX + cx, tx: LX + cx, y: top + 30, vy: 0 };
+  g.tool = tool;
+  g.end = top + H + 8;
+  const at = (k) => g.s.find((s) => s.slot === k);
+  const ids = () => g.s.slice().sort((a, b) => a.slot - b.slot).map((s) => s.id);
+  // 还没判的时候，最多捋到第一道缝前面
+  const gate = () => (g.res && fx.ready() ? Infinity : top + h - 5);
+  const free = () => (g.ph === 'play' || g.ph === 'show') && !g.sent && g.phase !== 'judging' && g.phase !== 'right';
+  const broken = () => Object.keys(g.fault).length > 0;
+  let settle = null; // { at, seq }
+
+  if (g.ph === 'in') {
+    if (reduced) g.ph = 'play';
+    else {
+      g.s.forEach((s) => {
+        const k = s.slot;
+        s.y += mat === 'stardust' ? 26 + k * 14 : mat === 'survival' ? -30 - (n - k) * 12 : 40 + k * 18;
+        s.a = 0;
+      });
+    }
+  }
+
+  function move(s, k) {
+    const a = s.slot;
+    if (a === k) return;
+    g.s.forEach((v) => {
+      if (v === s) return;
+      if (a < k && v.slot > a && v.slot <= k) v.slot -= 1;
+      if (a > k && v.slot < a && v.slot >= k) v.slot += 1;
+    });
+    s.slot = k;
+    g.moved = true;
+    on('feel', 'snap');
+    if (mat === 'survival') {
+      g.jolt = 1;
+      fx.dust(LX + W * 0.5, s.y + h / 2, 7, W * 0.8);
+    } else if (mat === 'stardust') fx.ring(LX + W / 2, top + (k + 0.5) * h, 0.5);
+    on('live', { slot: k, i: s.i });
+  }
+
+  // 动了任何一条，痕迹就散
+  function wipe() {
+    g.auto = 0;
+    if (g.front > START + 1 && !g.clr) {
+      g.clr = 1;
+      if (mat === 'survival') fx.dust(LX + cx, top + Math.min(H, g.front - top) * 0.5, 26, lay.cw, g.front - top);
+      if (mat === 'stardust') fx.ring(LX + cx, g.front, 1);
+    }
+    g.over = false;
+    g.idle = 0;
+    g.fault = {};
+    g.res = null;
+  }
+  function reset() {
+    g.clr = 0;
+    g.front = START;
+    g.dby = null;
+    g.s.forEach((s) => { s.bt = 0; s.bb = 0; s.dead = 0; });
+    fx.wipe();
+  }
+  function calm() {
+    g.demo = null;
+    if (g.ph === 'show') {
+      g.ph = 'play';
+      if (g.front > START + 1) g.clr = 1;
+    }
+  }
+  function send() {
+    g.sent = { order: ids() };
+    g.res = null;
+    on('answer', { order: g.sent.order.slice() });
+  }
+
+  function down(p) {
+    if (g.hold) return false;
+    // 交了以后松过手，还能接着捋；条不能再动
+    const going = g.sent && g.ph === 'play';
+    if (!free() && !going) return false;
+    calm();
+    const onT = Math.abs(p[0] - tool.x) < lay.cw * 0.5 + 10 && p[1] > tool.y - 70 && p[1] < tool.y + 24;
+    g.p = p;
+    if (onT) {
+      if (g.over) {
+        wipe();
+        return true;
+      }
+      g.sel = null;
+      g.auto = 0;
+      g.hold = { t: 1, d: tool.y - p[1] };
+    } else {
+      const s = going ? null : g.s.find((v) => p[1] >= v.y && p[1] < v.y + h);
+      if (!s) return false;
+      wipe();
+      g.hold = { s, d: s.y - p[1], fx: p[0], from: s.slot };
+      if (mat === 'stardust') fx.ring(p[0], p[1], 0.6);
+    }
+    on('feel', 'touch');
+    on('busy', true);
+    return true;
+  }
+  function drag(p) {
+    if (g.hold) g.p = p;
+  }
+  function up() {
+    const w = g.hold;
+    if (!w) return;
+    g.hold = null;
+    on('busy', false);
+    if (w.t) {
+      if (g.sent) g.auto = 1; // 已经交了，松手也替它捋完
+      else if (g.front > START + 1) g.clr = g.clr || 1; // 只是碰了一下，不算交
+    } else if (w.s.slot !== w.from) g.sel = null;
+  }
+
+  // 不拖也能做：点一条拿起，再点一个位置放下。读屏用的也是它
+  function tap(k) {
+    if (!free() || g.hold) return;
+    calm();
+    wipe();
+    const s = at(k);
+    if (g.sel == null) g.sel = s;
+    else {
+      const was = g.sel;
+      g.sel = null;
+      if (was !== s) move(was, k);
+    }
+    on('feel', 'touch');
+    on('live', { pick: g.sel ? g.sel.i : null, slot: k });
+  }
+  function run() {
+    if (!free()) return;
+    calm();
+    if (g.over || broken()) wipe();
+    g.sel = null;
+    tool.y = Math.min(tool.y, rest());
+    tool.vy = 0;
+    g.auto = 1;
+  }
+
+  // 回执。fail：没交上，作答留着
+  function receipt(r) {
+    if (!g.sent) return;
+    g.res = { ok: !!r.ok, wrong: r.wrong && r.wrong.length ? r.wrong.map(String) : null, seq: r.seq };
+    g.lag = 0.35;
+  }
+  function fail() {
+    if (!g.sent) return;
+    g.sent = null;
+    if (g.hold) up();
+    wipe();
+  }
+
+  function seams(a, b, T) {
+    for (let k = 1; k < n; k += 1) {
+      const w = at(k);
+      const y = top + k * h + w.oy;
+      if (!(a < y && b >= y) || g.fault[k]) continue;
+      on('step', { n: k, total: n });
+      if (!g.res || g.res.ok || !g.res.wrong || g.res.wrong.indexOf(w.id) < 0) continue;
+      crack(k, y, T);
+    }
+  }
+  function crack(k, y, T) {
+    g.fault[k] = T;
+    on('feel', 'wrong');
+    if (mat === 'survival') g.jolt = 1.6;
+    fx.seam(k, y);
+  }
+  function finish(T) {
+    g.over = true;
+    g.auto = 0;
+    if (g.hold) up();
+    g.auto = 0;
+    const { res } = g;
+    on('step', { n, total: n });
+    g.sent = null;
+    if (res.ok) {
+      g.ph = 'win';
+      g.wt = T;
+      g.winAt = T + (reduced ? 0.05 : q.wait);
+      g.seq = res.seq;
+      fx.win();
+      return;
+    }
+    // 服务器没说断在哪：整张一起松开
+    if (!broken()) for (let k = 1; k < n; k += 1) crack(k, top + k * h, T);
+    settle = { at: T + q.wait, seq: res.seq };
+  }
+
+  function tick(dt, T) {
+    g.T = T;
+    if (g.t == null) g.t = T;
+    if (g.ph === 'done') return false;
+    let busy = false;
+    const t = T - g.t;
+    const w = g.hold;
+    g.end = top + H + 8 + g.sag;
+    if (g.ph === 'in') {
+      busy = true;
+      g.s.forEach((s) => { s.a = clamp((t - s.slot * 0.07) / 0.3); });
+      if (t > Math.max(0.75, n * 0.07 + 0.32)) {
+        g.ph = 'show';
+        g.t = T;
+      }
+    } else if (g.ph === 'show') { // 工具自己往下蹭一下，痕迹跟着出来又散掉
+      busy = true;
+      const u = clamp((T - g.t) / 0.95);
+      tool.y = rest() + Math.sin(u * Math.PI) * Math.min(26, h - 38);
+      if (u >= 1) {
+        g.ph = 'play';
+        tool.y = rest();
+        g.clr = 1;
+      }
+    }
+    if (g.ph === 'play') {
+      const lim = gate();
+      if (w && w.t) {
+        w.d *= Math.exp(-dt * 6);
+        const lo = g.front > top ? Math.max(g.sent ? top + 30 : rest(), g.front) : rest();
+        let ty = Math.max(lo, Math.min(g.end, g.p[1] + w.d));
+        if (!g.sent && !g.over && ty > rest() + 9) send();
+        if (ty > lim) ty = lim + 5 * (1 - Math.exp(-(ty - lim) / 60)); // 等：手再往下拽，工具只沉一点点
+        if (g.lag > 0) {
+          g.lag -= dt;
+          tool.y += (ty - tool.y) * (1 - Math.exp(-dt * 14));
+        } else tool.y = ty;
+        tool.tx = LX + cx + Math.max(-14, Math.min(14, g.p[0] - LX - cx)) * 0.7;
+        busy = true;
+      } else if (g.auto || g.sent) {
+        if (!g.sent && !g.over && tool.y >= rest() - 1) send();
+        const v = Math.min(330, Math.max(0, lim - tool.y) * 7 + 0.01);
+        tool.y = Math.min(g.end, tool.y + dt * v);
+        tool.tx = LX + cx;
+        busy = true;
+      } else if (g.over) {
+        if (broken()) {
+          g.idle += dt;
+          busy = true;
+          if (g.idle > 6) wipe();
+        }
+        const out = Math.min(g.end + 74, lay.bottom + 24); // 掉到右下角，等着被拿起来
+        tool.y += (out - tool.y) * (reduced ? 1 : 1 - Math.exp(-dt * 7));
+        if (Math.abs(out - tool.y) > 0.4) busy = true;
+      } else if (!g.demo) {
+        const f = (rest() - tool.y) * (mat === 'stardust' ? 70 : 150) - tool.vy * (mat === 'survival' ? 26 : 17);
+        if (reduced) {
+          tool.y = rest();
+          tool.vy = 0;
+        } else {
+          tool.vy += f * dt;
+          tool.y += tool.vy * dt;
+        }
+        tool.tx = LX + cx;
+        if (Math.abs(tool.vy) > 1 || Math.abs(rest() - tool.y) > 0.3) busy = true;
+      }
+      tool.x += (tool.tx - tool.x) * (1 - Math.exp(-dt * 14));
+    }
+    if (g.clr) {
+      g.clr -= dt / (mat === 'cyber' ? 0.1 : mat === 'survival' ? 0.22 : 0.32);
+      busy = true;
+      if (g.clr <= 0) reset();
+    }
+    // 前沿跟着工具往下走
+    const act = !g.clr && !g.over && g.front < tool.y - 0.5 && ((w && w.t) || g.auto || g.sent || (g.ph === 'show' && T - g.t < 0.5));
+    g.act = !!act;
+    if (act) {
+      let nf = Math.min(tool.y, g.front + q.vmax * dt);
+      if (g.ph === 'play') nf = Math.min(nf, g.front + Math.max(0, gate() - g.front) * (1 - Math.exp(-dt * 16)));
+      if (tool.y >= g.end - 1 && nf > g.end - 1) nf = g.end + 2;
+      if (g.ph === 'play' && g.sent) seams(g.front, nf, T);
+      fx.sweep(g.front, nf, tool.x, T, dt);
+      g.front = nf;
+      busy = true;
+      if (nf > g.end && g.ph === 'play' && g.sent) finish(T);
+    }
+    // 等结果：工具在缝前面轻轻喘，不走也不露对错
+    g.waiting = !!g.sent && !g.res;
+    if (g.sent) busy = true;
+
+    if (w && w.s) {
+      const py = Math.max(top - 14, Math.min(top + H - h + 14, g.p[1] + w.d));
+      const k = Math.max(0, Math.min(n - 1, Math.round((py - top) / h)));
+      if (k !== w.s.slot) move(w.s, k);
+      w.s.ty = py;
+      busy = true;
+    }
+    // 示范：一条自己提起来往旁边让半格，再放回去；排过以后换成工具往下点
+    let du = 0;
+    let ds = null;
+    if (g.demo) {
+      const u = (T - g.demo.t) / 1.5;
+      busy = true;
+      if (u >= 1) g.demo = null;
+      else {
+        du = reduced ? 1 : Math.sin(clamp(u) * Math.PI);
+        if (g.demo.tool) tool.y = rest() + du * Math.min(22, h - 40);
+        else ds = at(g.demo.slot);
+      }
+    }
+    g.s.forEach((s) => {
+      const me = w && w.s === s;
+      const up2 = me || g.sel === s || ds === s;
+      let ty = me ? s.ty : top + s.slot * h;
+      if (ds === s) ty += du * h * 0.46;
+      if (ds && s.slot === ds.slot + 1) ty -= du * h * 0.2;
+      const k = q.k * (me ? 2.4 : 1);
+      const c = q.c * (me ? 1.6 : 1);
+      if (reduced) {
+        s.y = ty;
+        s.vy = 0;
+      } else {
+        const d = dt / 2;
+        for (let i = 0; i < 2; i += 1) {
+          s.vy += ((ty - s.y) * k - s.vy * c) * d;
+          s.y += s.vy * d;
+        }
+      }
+      const lt = up2 ? 1 : 0;
+      s.lift += (lt - s.lift) * (reduced ? 1 : 1 - Math.exp(-dt * 13));
+      s.x += ((me ? Math.max(-22, Math.min(22, (g.p[0] - w.fx) * 0.35)) : 0) - s.x) * (1 - Math.exp(-dt * 12));
+      s.r += (Math.max(-0.045, Math.min(0.045, s.vy * q.rot * (me ? 1 : 0.5))) + (me && mat === 'paper' ? 0.008 : 0) - s.r) * (1 - Math.exp(-dt * 10));
+      if (Math.abs(s.vy) > 0.8 || Math.abs(ty - s.y) > 0.15 || Math.abs(s.lift - lt) > 0.01 || Math.abs(s.x) > 0.1) busy = true;
+      else if (!me) {
+        s.y = ty;
+        s.vy = 0;
+        s.lift = lt;
+      }
+    });
+    // 缝开
+    let oy = 0;
+    let dead = 0;
+    g.s.slice().sort((a, b) => a.slot - b.slot).forEach((s, k) => {
+      const f = k && g.fault[k];
+      const next = g.fault[k + 1];
+      const a = f ? (reduced ? 1 : clamp((T - f) / (mat === 'survival' ? 0.1 : mat === 'cyber' ? 0.08 : 0.9))) : 0;
+      if (f) {
+        oy += q.gap * a * (mat === 'survival' ? 1 : a * (2 - a));
+        dead = 1;
+        if (T - f < 2.5) busy = true;
+      }
+      const tx = mat === 'survival' && (f || dead) ? (k % 2 ? 2 : -6) * a : 0;
+      s.oy += (oy - s.oy) * (reduced ? 1 : mat === 'survival' ? 0.6 : 1 - Math.exp(-dt * 9));
+      s.ox += (tx - s.ox) * 0.5;
+      s.tilt = f && mat === 'cyber' ? 0.012 * a : 0;
+      s.bb = next ? (reduced ? 1 : clamp((T - next) / 0.7)) : 0;
+      s.bt = f ? (reduced ? 1 : clamp((T - f) / 0.7)) : 0;
+      s.dead = dead;
+      if (Math.abs(s.oy - oy) > 0.1) busy = true;
+    });
+    g.sag = oy;
+    g.jolt *= Math.exp(-dt * 20);
+    g.hit *= Math.exp(-dt * 16);
+    if (g.jolt > 0.02 || g.hit > 0.02) busy = true;
+    if (settle) {
+      busy = true;
+      if (T >= settle.at) {
+        const { seq } = settle;
+        settle = null;
+        on('settle', { seq, ok: false });
+      }
+    }
+    if (g.ph === 'win') {
+      busy = true;
+      if (!g.go && T >= g.winAt && fx.ready()) {
+        g.go = T;
+        on('feel', 'right');
+        if (mat === 'stardust') fx.ring(LX + cx, top + H / 2, 1.6);
+      }
+    }
+    return busy;
+  }
+
+  return {
+    g, at, tick, down, drag, up, tap, run, receipt, fail, order: ids,
+    free,
+    phase(v) { g.phase = v; },
+    demo() {
+      if (!free() || g.hold || g.demo || g.sel || g.over || g.ph !== 'play' || g.clr) return false;
+      g.demo = { t: g.T, tool: g.moved, slot: n > 2 ? 1 : 0 };
+      return true;
+    },
+    // 收尾演完了，画面那边调
+    done() {
+      g.ph = 'done';
+      on('feel', 'end');
+      on('settle', { seq: g.seq, ok: true });
+    },
+    // 直接到演完的样子。返回 true 说明是答对的，要画面接着合上
+    skip() {
+      g.demo = null;
+      if (g.ph === 'in' || g.ph === 'show') {
+        g.ph = 'play';
+        g.s.forEach((s) => { s.a = 1; s.y = top + s.slot * h; s.vy = 0; });
+        tool.y = rest();
+        reset();
+      }
+      if (g.sent && g.res) {
+        if (g.res.ok) finish(g.T);
+        else {
+          for (let k = 1; k < n; k += 1) if (g.res.wrong && g.res.wrong.indexOf(at(k).id) >= 0) g.fault[k] = g.T - 9;
+          finish(g.T);
+        }
+      }
+      if (settle) settle.at = g.T;
+      return g.ph === 'win';
+    },
+  };
+}
+
+module.exports = { createModel };
