@@ -68,12 +68,23 @@ function start(env, set, opt) {
     },
   });
   const m = E.model;
+  // 纸很长时上沿那条箱名，和 index.wxml 的 qso__pins 一样
+  const pin = env.text('', 'display:none');
+  const pins = () => {
+    const p = m.pins();
+    if (!p) { pin.style.display = 'none'; return; }
+    const t = E.view.tones;
+    const col = (a, r) => `<div style="width:46%;text-align:${r ? 'right' : 'left'}">${a.map((x) => `<div style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${x}</div>`).join('')}</div>`;
+    pin.style.cssText = `position:absolute;left:24px;right:24px;top:${b.y}px;display:flex;justify-content:space-between;box-sizing:border-box;padding:14px 14px 8px;font:600 12px/17px sans-serif;background:${t.pin ? t.pin[0] : t.cp};color:${t.pin ? t.pin[1] : t.ck}`;
+    pin.innerHTML = col(p.left) + col(p.right, true);
+  };
   // 截图时软件显卡很慢：中间的帧不真画，浏览器要出图时才画最新的那一帧
-  if (typeof requestAnimationFrame === 'function') {
+  const win = env.root && env.root.ownerDocument && env.root.ownerDocument.defaultView;
+  if (win) {
     const real = E.view.paint;
     let asked = 0;
     E.view.paint = () => {
-      if (!asked) asked = requestAnimationFrame(() => { asked = 0; if (!gone) real(m.G); });
+      if (!asked) asked = win.requestAnimationFrame(() => { asked = 0; if (!gone) { real(m.G); pins(); } });
     };
   }
   /* 手指：沿一串点走，时间由 clock 走，和原型 quiz.js 的 drag 同一条曲线 */
@@ -173,7 +184,7 @@ module.exports = {
     four: scene(FOUR, { go: (h) => h.all() }, [600, 26000]),
     whole: scene(TWO, { step: false, go: wrongLast }, [4300, 6500]),
     'whole-three': scene(THREE, { step: false, go: (h) => h.all() }, [14500]),
-    long: scene(LONG, { go: (h) => h.draw(h.want()) }, [500, 5200]),
+    long: scene(LONG, { go: async (h) => { await h.wait(2600); await h.draw(h.want()); } }, [500, 5200, 9000]),
     back: scene(TWO, { judge: DONE }, [400]),
     flat: scene(TWO, { flat: true, go: right }, [500, 3600, 4200, 7200]),
   },

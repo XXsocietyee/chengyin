@@ -61,7 +61,7 @@ function createModel(o) {
     const L = sheet({ measure, W, face, names, items: left, top: area.top + 10, bot: bottom() });
     const tip = [L.mid, L.top + L.hh];
     G = {
-      L, W, now, t0: now - 1, round: k, ph: 'draw', lock: 0, full: false, used: false, dn: null,
+      L, W, now, born: now, t0: now - 1, round: k, ph: 'draw', lock: 0, full: false, used: false, dn: null,
       tip: tip.slice(), raw: tip.slice(), dot: tip.slice(), dotR: 0,
       dl: [0, 0], dr: [0, 0], I: rm ? 1 : 0, out: 0, k: 0, k0: 0, dk: 0, fy: L.top - 40, fs: 0,
       W1: 0, gold: 0, reach: 0, strain: 0, jam: -1, gap: 0, scroll: 0, zoom: 1, grab: 1, far: 0,
@@ -109,6 +109,10 @@ function createModel(o) {
     for (let j = G.lock; j <= i; j += 1) if (!s[j]) s[j] = j === i ? 0 : 1;
     s[i] = s[i] > 0 ? -1 : 1;
     G.used = true;
+    if (G.off) {
+      G.off = false;
+      G.closing = true;
+    }
     setLine(s);
     emit('feel', 'touch');
     tell();
@@ -162,7 +166,7 @@ function createModel(o) {
     undemo();
     const y = p[1] + G.scroll;
     const near = (d) => Math.hypot(p[0] - G.tip[0], y - Math.min(G.tip[1], d ? G.L.bot : 1e6)) < (d ? 56 : 110);
-    G.dn = { p, s: p, far: 0, mode: G.ph, near: near(false), edit: G.ph === 'pull' && !G.asked && G.k <= 0.01 && near(true) };
+    G.dn = { p, s: p, far: 0, mode: G.ph, near: near(false), edit: G.ph === 'pull' && !G.asked && G.k - G.k0 < 0.9 && near(true) };
     G.far = 0;
     G.grab = p[0] < sideX(y) ? -1 : 1;
     kick();
@@ -183,6 +187,7 @@ function createModel(o) {
       q.edit = false;
       if (p[1] - q.s[1] < -Math.abs(p[0] - q.s[0])) {
         G.ph = 'draw';
+        G.closing = true;
         q.mode = 'draw';
         q.near = true;
       }
@@ -226,6 +231,7 @@ function createModel(o) {
     G.asked = true;
     G.verdict = null;
     G.closing = false;
+    G.off = false;
     const R = rows();
     const bin = data.bins[G.round].id;
     memo[G.round] = {};
@@ -410,8 +416,10 @@ function createModel(o) {
       } else if (r.fail > was.fail) loosen();
     } else if (r.all && !was.all) finish();
   }
-  // 没交上：两半合回去，线原样留着，再拉一次就再交一次
+  // 没交上：两半松下来，口子还张着一点、不再抖；线原样留着，再拉一次就再交一次
+  const slack = () => (G.off && G.ph === 'pull' ? (G.k0 ? 0.14 : 0.8) : 0);
   function loosen() {
+    G.off = true;
     G.asked = false;
     G.verdict = null;
     G.bank = 0;
@@ -429,6 +437,7 @@ function createModel(o) {
     G.asked = true;
     G.verdict = null;
     G.closing = false;
+    G.off = false;
     G.k0 = last.k0;
     G.k = G.k0;
     G.bank = PULL * 2;
@@ -535,7 +544,7 @@ function createModel(o) {
     if (G.ph === 'pull' && G.asked) {
       act = true;
       if (!G.verdict) {
-        const cap = G.k0 ? 0.22 : 0.86;
+        const cap = G.k0 ? 0.22 : 0.99;
         mv(G, 'k', G.k0 + cap * (1 - Math.exp(-(G.bank + 8) / 44)), ease(dt, 12), 0.002);
       } else if (G.bank > 0) {
         const d = Math.min(G.bank, dt * BANK);
@@ -543,9 +552,10 @@ function createModel(o) {
         tear(d);
       } else if (!G.dn) tear(dt * (rm ? 9999 : AUTO));
     } else if (G.closing) {
-      mv(G, 'k', G.k0, ease(dt, 10), 0.002);
-      if (Math.abs(G.k - G.k0) < 0.02) {
-        G.k = G.k0;
+      const to = G.k0 + slack();
+      mv(G, 'k', to, ease(dt, 10), 0.002);
+      if (Math.abs(G.k - to) < 0.02) {
+        G.k = to;
         G.closing = false;
       }
       act = true;
@@ -586,7 +596,7 @@ function createModel(o) {
     let fy = K >= Y.length - 1 ? Y[Y.length - 1] : mix(Y[K], Y[K + 1], rm ? fr : Math.pow(fr, 1.9));
     if (G.ph === 'pull' && !rm) {
       if (G.asked && !G.verdict) fy += 3.5 * Math.sin(now * 19) * (G.k0 ? 0.4 : 1);
-      else if (G.k < 0.3 && !G.dn) {
+      else if (G.k < 0.3 && !G.dn && !G.off) {
         fy += 5 * (1 + Math.sin(now * 3.2));
         act = true;
       }
@@ -626,11 +636,13 @@ function createModel(o) {
     // 纸比屏幕长：镜头跟着线头，划完回到上面，再跟着裂口往下
     if (L.tall) {
       const view = bottom() - L.top;
-      const focus = drawing ? G.tip[1] : G.k > 0 ? G.fy : L.top;
+      const intro = !G.used && !G.round && !rm && now - G.born < 2.2; // 先让人看见箱名全文
+      if (intro) act = true;
+      const focus = intro ? L.top : drawing ? G.tip[1] : G.k > 0 ? G.fy : L.top;
       const to = G.ph === 'done' ? 0 : Math.max(0, Math.min(L.bot - L.top - view + 8, focus - L.top - view * 0.6));
       const s0 = G.scroll;
       mv(G, 'scroll', to, ease(dt, 7));
-      if (s0 !== G.scroll && G.scroll === to) emit('rows');
+      if (s0 !== G.scroll && (G.scroll === to || (s0 > 12) !== (G.scroll > 12))) emit('rows');
       if (G.ph === 'done') mv(G, 'zoom', Math.min(1, view / (L.bot - L.top)), ease(dt, 7), 0.0005);
     }
 
@@ -657,6 +669,8 @@ function createModel(o) {
     const h = Math.max(44, G.L.hh);
     return [{ i: -1, top: Math.round(G.L.top - G.scroll), h: Math.round(h), label: G.full ? '分开' : `左边${pair[0]}，右边${pair[1]}` }].concat(list);
   }
+  // 纸滚下去以后箱名留在上沿
+  const pins = () => (G.L.tall && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: [data.bins[G.round].label], right: data.bins.slice(G.round + 1).map((b) => b.label) } : null);
   function tap(i) {
     if (i >= 0) flip(i);
     else if (G.full && !G.asked && (G.ph === 'pull' || G.ph === 'draw')) {
@@ -678,7 +692,7 @@ function createModel(o) {
 
   return {
     get G() { return G; },
-    down, move, up, tap, hits, demo, undemo, receive, waiting, finish, step,
+    down, move, up, tap, hits, pins, demo, undemo, receive, waiting, finish, step,
     look(l, f) { look = l; face = f; },
     still(on) { rm = !!on; },
   };

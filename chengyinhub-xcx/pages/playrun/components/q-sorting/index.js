@@ -20,7 +20,7 @@ Component({
     receipt: { type: null, value: null },
     area: { type: null, value: null },
   },
-  data: { box: null, flat: false, hits: [], live: '' },
+  data: { box: null, flat: false, hits: [], pins: null, ink: '', live: '' },
   observers: {
     'show, data, area': function () { this._sync(); },
     'look, pal': function () { if (this._e) this._e.skin(this.properties.look, this.properties.pal); },
@@ -47,7 +47,7 @@ Component({
       if (key === this._key) return;
       this._free();
       this._key = key;
-      this.setData({ box: boxOf(a), hits: [], live: '' }, () => this._open(key, d));
+      this.setData({ box: boxOf(a), hits: [], pins: null, live: '' }, () => this._open(key, d));
     },
     async _open(key, d) {
       const c = await pickCanvas(this, '.qso__can');
@@ -86,7 +86,10 @@ Component({
       const top = this.data.box.y;
       const list = model.hits();
       if (model.G.L) pet.sheet(model.G.L.bot);
-      const n = { hits: list.map((h) => Object.assign({}, h, { top: h.top - top })) };
+      const n = { hits: list.map((h) => Object.assign({}, h, { top: h.top - top })), pins: model.pins() };
+      const { cp, ck, pin } = this._e.view.tones;
+      const [bg, ink] = pin || [cp, ck];
+      if (n.pins) n.ink = `background:${bg};color:${ink}`;
       if (i != null && list[i + 1]) n.live = list[i + 1].label;
       this.setData(n);
     },

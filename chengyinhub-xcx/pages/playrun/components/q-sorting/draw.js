@@ -3,6 +3,7 @@ const { clamp, mix, hex, mixHex, noise } = require('../q-kit/u.js');
 const { stage, offscreen } = require('../q-kit/stage.js');
 const { program, quad, tex, uniforms } = require('../q-kit/gl.js');
 const { colors } = require('../q-kit/colors.js');
+const { skin } = require('../../skins/index.js');
 const { D, makeField, fillField } = require('./layout.js');
 const { VS, source, ROWS } = require('./glsl.js');
 
@@ -12,11 +13,11 @@ const MAX = 1365;
 // 纸、字、两边的光，和原型 colors(x) 同一套算法
 function tones(look, pal) {
   const C = colors(look, pal);
-  const t = { C, look: C.mat, lt: C.lt, face: C.face, tb: 1 };
+  const t = { C, look: C.mat, lt: C.lt, face: C.face, tb: 1, bad: skin(look, pal).bad };
   if (C.mat === 'paper') return Object.assign(t, { cp: C.lt ? mixHex(C.bg, '#fffdf4', 0.62) : mixHex(C.bg, '#ffffff', 0.11), ck: C.k, ca: C.gold, cb: C.gold, ct: C.lt ? '#b9cad3' : '#ffd08a', tb: C.lt ? 1 : 1.62 });
   if (C.mat === 'survival') return Object.assign(t, { cp: C.lt ? mixHex(C.bg, C.ink, 0.2) : mixHex(mixHex(C.bg, '#2b3238', 0.6), '#a9b0ae', 0.3), ck: C.k, ca: C.lt ? '#c8912c' : '#f0b950', cb: C.gold, ct: C.gold });
   if (C.mat === 'cyber') return Object.assign(t, { cp: mixHex('#171a26', C.lt ? '#343847' : C.bg, 0.35), ck: '#ffffff', ca: NEON[C.pal] || NEON.default, cb: '#35b6ff', ct: C.gold });
-  return Object.assign(t, { cp: '#f4f2ec', ck: '#111111', ca: C.gold, cb: C.gold, ct: C.gold });
+  return Object.assign(t, { cp: '#f4f2ec', ck: '#111111', ca: C.gold, cb: C.gold, ct: C.gold, pin: ['#141413', '#dad8d2'] });
 }
 const vec = (c, k) => hex(c).map((v) => v / 255 * (k || 1));
 
@@ -69,10 +70,11 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
   let grain = null;
   let field = null;
   let sheet = null; // { oy, H }
+  let fold = false; // 字的贴图分两栏放
   const rw = new Float32Array(ROWS * 4);
 
   function boot() {
-    prog = program(gl, VS, source(T.look));
+    prog = program(gl, VS, source(T.look, fold));
     if (plane) return;
     plane = quad(gl);
     X = tex(gl);
@@ -95,13 +97,27 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
     sheet = { oy, H };
     if (!gl) return;
     field = makeField(box.w, H);
-    const k = Math.min(D, MAX / H, MAX / box.w);
-    const o = offscreen(Math.floor(box.w * k), Math.floor(H * k));
+    const two = H * 1.6 > MAX;
+    if (two !== fold) {
+      fold = two;
+      prog.free();
+      boot();
+    }
+    const n = two ? 2 : 1;
+    const k = Math.min(D, MAX * n / H, MAX / n / box.w);
+    const o = offscreen(Math.floor(box.w * k) * n, Math.floor(H * k / n));
     const c = o.ctx;
-    c.fillStyle = '#000';
+    c.fillStyle = '#000'; /* ds-ok 贴图通道，不是界面颜色 */
     c.fillRect(0, 0, o.canvas.width, o.canvas.height);
-    c.setTransform(o.canvas.width / box.w, 0, 0, o.canvas.height / H, 0, 0);
-    writeText(c, G.L, oy, (t, x, y) => { c.fillStyle = '#f00'; c.fillText(t, x, y); }, (t, x, y) => { c.fillStyle = '#0f0'; c.fillText(t, x, y); });
+    const wide = o.canvas.width / n;
+    for (let i = 0; i < n; i += 1) {
+      c.setTransform(wide / box.w, 0, 0, o.canvas.height * n / H, wide * i, -o.canvas.height * i);
+      const put = (ch) => (t, x, y) => {
+        c.fillStyle = ch;
+        c.fillText(t, x, y);
+      };
+      writeText(c, G.L, oy, put('#f00'), put('#0f0')); /* ds-ok 贴图通道：红是句子，绿是箱名 */
+    }
     X.set(o.canvas, 0);
     o.canvas.width = 1;
     o.canvas.height = 1;
@@ -175,7 +191,10 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
     c.translate(p.x, p.y);
     c.scale(G.zoom, G.zoom);
     c.fillStyle = T.cp;
-    c.fillRect(L.sl, L.top - oy, L.sr - L.sl, L.bot - L.top);
+    c.beginPath();
+    c.rect(L.sl, L.top - oy, L.sr - L.sl, L.bot - L.top);
+    c.fill();
+    c.clip();
     const stroke = (P, w, col, end) => {
       c.beginPath();
       let on = false;
@@ -197,7 +216,7 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
       if (G.fy > L.top) stroke(P, 12, won ? T.C.gold : T.C.bg, G.paths ? 1e6 : G.fy);
     });
     writeText(c, L, oy, (t, x, y, r) => {
-      c.fillStyle = r.hot > 0.05 ? mixHex(T.ck, '#d8402c', clamp(r.hot)) : T.ck;
+      c.fillStyle = r.hot > 0.05 ? mixHex(T.ck, T.bad, clamp(r.hot)) : T.ck;
       c.fillText(t, x + r.off + Math.sin(G.now * 60) * r.hot * 3, y);
     }, (t, x, y) => {
       c.fillStyle = T.ck;

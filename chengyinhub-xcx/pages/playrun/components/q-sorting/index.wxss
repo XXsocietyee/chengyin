@@ -3,3 +3,8 @@
 .qso__hits{position:absolute;left:24px;right:24px;overflow:hidden}
 .qso__hit{position:absolute;left:0;right:0}
 .qso__live{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0}
+.qso__pins{position:absolute;left:24px;right:24px;display:flex;justify-content:space-between;box-sizing:border-box;padding:14px 14px 8px;font-size:12px;line-height:17px;font-weight:600;pointer-events:none}
+.qso__pin{width:46%}
+.qso__pin--r{text-align:right}
+.qso__name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.qso__name.is-two{display:-webkit-box;white-space:normal;-webkit-line-clamp:2;-webkit-box-orient:vertical}
