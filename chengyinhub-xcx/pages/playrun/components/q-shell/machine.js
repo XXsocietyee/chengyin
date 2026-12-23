@@ -244,7 +244,7 @@ function Machine(opt) {
       msg: ph === 'read' || ph === 'fly' ? '' : msg, bad,
       wait: ph === 'judging' && !!sent && (sent.at == null || now - sent.at >= T.wait),
       reply: ph === 'read' || ph === 'fly' ? reply : '', off: ph === 'off', first: !missed && !hinted, step,
-      image: out.image || '', at: out.at || null, wrongs, instant, ready: ready(), idle: (ph === 'play' || ph === 'off') && !hold,
+      image: out.image || '', at: out.at || null, wrongs, instant, again: ph === 'off' && last ? last.detail || {} : null, ready: ready(), idle: (ph === 'play' || ph === 'off') && !hold,
     };
   }
   const drain = () => { const f = fx; fx = []; return f; };

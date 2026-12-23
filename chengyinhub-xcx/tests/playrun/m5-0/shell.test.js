@@ -47,11 +47,11 @@ t('等过 0.4 秒才显出在等；断网出「再交一次」，点了逐字节
   const P = page('choice'); P.row('她早就忘了这件事'); P.clk.go(300); eq(P.see('qs__wait'), 0); P.clk.go(150); eq(P.see('qs__wait'), 1); P.set({ ...P.kit, failureSeq: 1 }); eq([P.see('qs__retry'), P.see('qs__wait')], [1, 0]); P.env.tap(P.s, 'qs__retry'); const a = P.acts(); eq(a.length, 2); eq(JSON.stringify(a[0]), JSON.stringify(a[1])); eq(P.see('qs__retry'), 0);
 });
 t('错：先演完再说那句话，宠物探头；手一碰话就收', () => {
-  const P = page('order'); TAPS.order.slice().reverse().forEach((x) => P.row(x)); P.judge(); eq(P.txt('qs__say'), ''); P.clk.go(700); eq(P.txt('qs__say'), KITS.order.no); eq(P.pet.map((x) => x[0]), ['bad']); eq([P.pet[0][1].nth, P.pet[0][1].hp, P.pet[0][1].hint], [1, 5, false]); P.s.onTouch(); eq(P.txt('qs__say'), '');
+  const P = page('order'); TAPS.order.slice().reverse().forEach((x) => P.row(x)); P.judge(); eq(P.txt('qs__say'), ''); P.clk.go(700); eq(P.txt('qs__say'), KITS.order.no); P.s.onSettle({ detail: { seq: 1, box: { top: 200, h: 80, n: 4 } } }); P.clk.go(600); eq(P.pet.map((x) => x[0]), ['bad']); eq([P.pet[0][1].nth, P.pet[0][1].hp, P.pet[0][1].hint], [1, 5, false]); P.s.onTouch(); eq(P.txt('qs__say'), '');
 });
 t('竹简自己把那句话写在坏掉的那一项上：外壳不再写一遍，读屏照说，提示照出', () => { const P = page('choice'); P.row('她早就忘了这件事'); P.judge(); P.clk.go(700); eq([P.txt('qs__say'), P.txt('qs__live')], ['', KITS.choice.no]); P.hints = ['有人问过。']; P.put({}); eq(P.txt('qs__say'), '有人问过。'); });
 t('宠物：第二次错问要不要提示；只剩一颗心换一句；没心了不来；答对站位；换谁都不写死名字', () => {
-  const miss = (P) => { P.row('她早就忘了这件事'); P.judge(); P.clk.go(900); };
+  const miss = (P) => { P.row('她早就忘了这件事'); P.judge(); P.clk.go(1500); };
   let P = page('choice'); miss(P); miss(P); eq(P.pet[1][1].hint, true); P.s.onPetAct({ detail: { type: 'pet.hint' } }); eq(P.got.filter((x) => x.type === 'hint').length, 1);
   P = page('choice', { run: { stat: { hp: 1 } } }); miss(P); eq(P.pet[0][1].line, '只剩一颗心了，慢慢来。'); P = page('choice', { run: { stat: { hp: 0 } } }); miss(P); eq(P.pet.length, 0);
   ['peng', 'douya', 'gudu', 'mashu', 'mian'].forEach((pet) => { const Q = page('choice', { pet }); Q.row('她以为带子没送到'); Q.judge(); Q.clk.go(1600); const g = Q.pet.find((x) => x[0] === 'good')[1]; eq(g.first, true); assert.ok(g.by >= 0.5 && g.by <= 0.92); assert.ok(!/阿蓬/.test(JSON.stringify(g))); });

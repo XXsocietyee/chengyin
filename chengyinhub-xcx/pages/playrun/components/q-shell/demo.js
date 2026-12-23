@@ -13,7 +13,7 @@ const Q200 = '四截声音，先后是什么？'.repeat(19).slice(0, 200), T40 =
 // 整道题从头走到尾，手和时刻由 tests/playrun/m5-0/walk.js 给，和原型同一刻并排
 const WALK = {}, two = { kit: { bins: KITS.sorting.kit.bins.slice(0, 2) }, answer: { cats: ['b1', 'b2'], placement: { i1: 'b1', i2: 'b2', i3: 'b1', i4: 'b2' } } };
 const again = (s) => ({ kit: { items: s.map((i) => KITS.order.kit.items.find((x) => x.id === 'a' + (i + 1))) } });   // 和原型打乱成一样的顺序
-Object.keys(KITS).forEach((k) => { WALK['walk-' + k] = scene([0], (env) => ask(env, k, Object.assign({ entry: true, walk: true, word: k === 'order' ? '末班船' : '' }, k === 'sorting' ? two : k === 'order' && window.WALK_SLOTS ? again(window.WALK_SLOTS) : null))); });
+Object.keys(KITS).forEach((k) => { WALK['walk-' + k] = scene([0], (env) => ask(env, k, Object.assign({ entry: true, walk: true, word: k === 'order' ? '末班船' : '' }, k === 'sorting' ? two : k === 'order' && env.root.ownerDocument.defaultView.WALK_SLOTS ? again(env.root.ownerDocument.defaultView.WALK_SLOTS) : null))); });
 
 module.exports = {
   scenes: Object.assign({
