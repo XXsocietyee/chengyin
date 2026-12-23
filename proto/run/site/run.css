@@ -433,7 +433,7 @@ body.tw{background:#101012}
 [data-look=cyber] .dr-f{border-radius:calc(10px*var(--u))}[data-look=survival] .dr-f{border-radius:calc(7px*var(--u)) calc(30px*var(--u)) calc(30px*var(--u)) calc(30px*var(--u))}
 /* 入梦 d：状态栏的字也掉下去，所以这段时间把真的那条藏起来；这一层一拆就自己回来 */
 .drd{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.sb{transition:opacity .45s}.phone:has(.drd-on) .sb{opacity:0;transition:none}
+.phone:has(.drd) .sb{transition:opacity .45s}.phone:has(.drd-on) .sb{opacity:0;transition:none}
 #ph.jn-hd.by-bad:has(.jn-spell) .scr>.pt{--by:.44;transform:translateX(260px);transition:transform .45s cubic-bezier(.5,0,.8,.6)}
 #ph.jn-hd.by-bad.by-in:has(.jn-spell) .scr>.pt{transform:none;transition:transform .5s cubic-bezier(.3,.9,.4,1)}
 #ph.jn-hd.by-bad:has(.jn-spell) .pt__bub{right:132px;bottom:44px;max-width:210px;scale:2.27;transform-origin:100% 100%}
