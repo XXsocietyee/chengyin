@@ -4,7 +4,7 @@ Component({
   properties: { show: Boolean, look: String, pal: String, reduced: Boolean, data: { type: null }, phase: String, receipt: { type: null }, area: { type: null } },
   data: { rows: [] },
   observers: { data(d) { const k = d ? JSON.stringify([d.kind, d.stepId, d.q]) : ''; if (k !== this._k) { this._k = k; this._s = M.fresh(); } this._draw(); }, receipt(r) { this._got(r); } },
-  lifetimes: { created() { this._s = M.fresh(); this._clk = this._clk || real; }, detached() { if (this._off) this._off(); } },
+  lifetimes: { created() { this._s = M.fresh(); this._clk = this._qsClock || real; }, detached() { if (this._off) this._off(); } },
   methods: {
     _draw() { const d = this.properties.data; if (d) this.setData({ rows: M.rowsOf(d).map((r, i) => ({ label: r.label, alt: !!r.alt, on: M.picked(d, this._s, r, i) })) }); },
     _got(r) {

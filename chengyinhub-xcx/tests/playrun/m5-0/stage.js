@@ -15,11 +15,17 @@ function open(env, o) {
   // 等待按帧数，不用 Promise，快进时才准
   clk.after = (ms, fn) => { let off = false; const end = env.clock.now() + Math.max(0, ms), step = () => { if (off) return; if (env.clock.now() >= end - 0.01) fn(); else env.clock.raf(step); }; env.clock.raf(step); return () => { off = true; }; };
   window.wx = { getWindowInfo: () => ({ windowWidth: env.W, windowHeight: env.H, statusBarHeight: env.H > 700 ? 47 : 20, pixelRatio: env.dpr, screenHeight: env.H, safeArea: { bottom: env.H > 700 ? env.H - 34 : env.H } }), getMenuButtonBoundingClientRect: () => { const t = env.H > 700 ? 51 : 24; return { left: env.W - 94, top: t, bottom: t + 32, right: env.W - 7, width: 87, height: 32 }; }, nextTick: (f) => f() };
+  // 真题组件自己用 Date.now、setTimeout 和画布的帧：都改走 env.clock，快进才准。0 毫秒的留给截图工具自己
+  const wait = window._wait = window._wait || window.setTimeout.bind(window), offs = {}; let no = 1e6;
+  Date.now = () => 1.7e12 + env.clock.now(); window.setTimeout = (fn, ms) => { if (!ms) return wait(fn, 0); no += 1; const id = no; offs[id] = clk.after(ms, () => { delete offs[id]; fn(); }); return id; };
+  const stop = window._stop = window._stop || window.clearTimeout.bind(window); window.clearTimeout = (id) => { if (offs[id]) { offs[id](); delete offs[id]; } else stop(id); };
+  const CP = HTMLCanvasElement.prototype; CP.requestAnimationFrame = (f) => env.clock.raf(f); CP.cancelAnimationFrame = (id) => env.clock.caf(id); CP.createImage = () => new Image();
+  Object.assign(window.wx, { createOffscreenCanvas: (o) => Object.assign(document.createElement('canvas'), { width: o.width, height: o.height }), canvasToTempFilePath(o) { try { o.success({ tempFilePath: o.canvas.toDataURL() }); } catch (e) { if (o.fail) o.fail(e); } }, vibrateShort() {} });
   require('../../../utils/nav-safe-area.js').resetWindowCacheForTest(); root.classList.add('still-css');
   Object.keys(src.js).forEach((d) => { if (!open[d]) { src.js[d](); open[d] = take(); } files[d] = { def: W.flat(open[d]), wxml: W.parse(src[d].wxml), using: src[d].using }; });
   const st = document.createElement('style'); st.textContent = CSS + Object.keys(src.js).map((d) => src[d].wxss).join('\n'); root.appendChild(st);
   const pr = root.getBoundingClientRect(), el = (i, sel) => { for (const e of i._els.values()) if (e && e.classList && e.classList.contains(sel.slice(1))) return e; return null; };
-  const w = W.world({ load: (d) => files[d], before(i) { i._clk = clk; }, measure(i, sel, t) { const e = el(i, sel); if (!e) return null; const r = e.getBoundingClientRect(); return t === 'rect' ? { left: r.left - pr.left, top: r.top - pr.top, width: r.width, height: r.height } : { node: e, width: r.width, height: r.height }; } });
+  const w = W.world({ load: (d) => files[d], before(i) { i._qsClock = clk; }, measure(i, sel, t) { const e = el(i, sel); if (!e) return null; const r = e.getBoundingClientRect(); return t === 'rect' ? { left: r.left - pr.left, top: r.top - pr.top, width: r.width, height: r.height } : { node: e, width: r.width, height: r.height }; } });
   const P = { env: w, kit: Object.assign(clone(q.kit), o.kit), acts: [], done: null, hints: o.hints || [] }, box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0'; root.appendChild(box);
   const props = () => ({ show: true, look: env.look, pal: env.pal, pet: env.pet, reduced: env.reduced, run: { stat: { hp: 4 } }, data: { kit: P.kit, hintOn: true, hints: P.hints, from: o.entry ? from(o.name, env.W) : [], home: o.home } });
   P.s = w.mount(SH, props(), { act: (e) => { if (e.detail.type === 'kitaction') P.acts.push(e.detail.payload); }, done: (e) => { P.done = e.detail; } }, box);

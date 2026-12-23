@@ -15,7 +15,7 @@ function clock() { let now = 0, L = []; return { now: () => now, after(ms, fn) {
 /** 一页：故事页该做的事都在这里（见 HOOK.md） */
 function page(name, opt) {
   const o = opt || {}, q = KITS[name], clk = clock(), pet = [], P = { clk, pet, got: [], kit: Object.assign(clone(q.kit), o.kit), done: [], hints: [] };
-  const env = world({ load: (d) => load(/\/q-(?!shell)[a-z]+$/.test(d) ? SH + '/ph' : /\/run-pet$/.test(d) ? SH + '/pet-ph' : d), before(i) { i._clk = clk; }, measure: (i, sel) => ({ left: 0, top: 0, width: 334, height: sel === '.qs__stem' ? 64 : 90 }) });
+  const env = world({ load: (d) => load(/\/q-(?!shell)[a-z]+$/.test(d) ? SH + '/ph' : /\/run-pet$/.test(d) ? SH + '/pet-ph' : d), before(i) { i._qsClock = clk; }, measure: (i, sel) => ({ left: 0, top: 0, width: 334, height: sel === '.qs__stem' ? 64 : 90 }) });
   P.env = env; const props = () => ({ show: true, look: o.look || q.look, pal: 'default', pet: o.pet || 'peng', run: o.run || { stat: { hp: 5 } }, reduced: !!o.reduced, data: { kit: P.kit, hintOn: true, hints: P.hints, from: [] } });
   const s = env.mount(SH, props(), { act: (e) => P.got.push(e.detail), done: (e) => P.done.push(e.detail), feel() {} });
   P.s = s; P.put = (x) => { Object.assign(o, x); s.setProps(props()); }; P.set = (kit) => { P.kit = kit; s.setProps(props()); };

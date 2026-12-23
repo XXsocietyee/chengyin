@@ -25,7 +25,7 @@ Component({
   data: { on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, view: {}, vars: '', msgTop: 0, beat: 0, entering: false, entry: false },
   observers: { 'show, look, pal, reduced, data.**': function () { this.sync(); } },
   lifetimes: {
-    created() { this._clk = this._clk || real; this._m = Machine(); this._offs = {}; this._home = null; },
+    created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
     attached() { this._ready = true; this.sync(); },
     detached() { this._ready = false; this._drop(); this._m.close(); },
   },
