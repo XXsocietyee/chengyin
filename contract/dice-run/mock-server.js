@@ -6,7 +6,7 @@
    一局按 topicId + 玩家分开存（玩家取请求头 x-mock-user 或参数 user，不填就是同一个人），关掉就没了。
    /dev/reset                     重来
    /dev/dice?n=15,7,12            接下来依次掷出这些数，用完恢复随机
-   /dev/stop?stop=1&kind=choice&clean=1&skip=0     走完一站；stop 不填就是下一站
+   /dev/stop?stop=1&kind=choice&clean=1&skip=0     走完一站；stop 不填就是下一站；payload= 玩家交的那份，不填给一份假的
    /dev/wrong?stop=2&kind=choice  答错一次
    /dev/hint?stop=2&on=1          这一站有没有还没看过的提示（决定小游戏给提示还是幸运，也决定能不能用幸运换）
    /dev/look?stop=2               看了一条提示
@@ -33,21 +33,22 @@ const T = {
 /* 假的题只有一份答案：连线 a-1 b-2 c-3 d-4；分类 x y z 三类；排序 a b c d；选字 等她来。界面自己的题面随便，id 用这些 */
 const FORK = { 1: [2], 2: [3, 4], 3: [5], 4: [5], 5: [7, 8], 7: [], 8: [] }
 const ANSWER = { match: [['a', '1'], ['b', '2'], ['c', '3'], ['d', '4']], sorting: { cats: ['x', 'y', 'z'], placement: { a: 'x', b: 'y', c: 'z', d: 'x', e: 'y' } }, order: ['a', 'b', 'c', 'd'], spell: '等她来' }
+const SENT = { choice: { optionId: 'a' }, image: { optionId: 'a' }, story: { path: ['a'] }, match: { pairs: ANSWER.match }, sorting: { placement: ANSWER.sorting.placement }, order: { order: ANSWER.order }, spell: { text: ANSWER.spell } }
 const MSG = { DR_FULL: [409, '已经是满的'], DR_BAG_FULL: [409, '背包满了，先用掉或丢掉一件'], DR_BAD_REQUEST: [400, '参数不对'], DR_POINTS: [400, '点数加起来不对'], DR_NOT_YOURS: [404, '找不到这一局'], DR_OFF: [409, '这个主题不掷骰'], DR_ORDER: [409, '还没到这一步'], DR_ZERO: [409, '先恢复一下'], DR_NO_LUCK: [409, '没有幸运可以烧了'], DR_SETTLED: [409, '已经定了'], DR_ENDED: [409, '这一局已经结束'], DR_CONFLICT: [409, '刚刚有别的操作，再看一眼'], DR_LOGIN: [401, '请先登录'], DR_NEED_UPDATE: [409, '请更新小程序'] }
 const games = new Map(); let nextId = 9000001, dice = [], fail = null, slow = 0, off = false, serial = 0
 const d20 = () => dice.length ? dice.shift() : 1 + require('crypto').randomInt(20)
 const fill = (v, pet) => JSON.parse(JSON.stringify(v).split('{pet}').join(NAME[pet] || NAME.peng))
 const key = p => p.user + '|' + p.topicId
-const game = p => { const k = key(p); if (!games.has(k)) games.set(k, { r: R.create({}, p.topicId === '4' ? 4 : 8), id: null, ver: 0, hints: new Set(), kinds: {}, plain: p.topicId === '6', sample: '', pick: '', at: null }); return games.get(k) }
+const game = p => { const k = key(p); if (!games.has(k)) games.set(k, { r: R.create({}, p.topicId === '4' ? 4 : 8), id: null, ver: 0, hints: new Set(), kinds: {}, sent: {}, plain: p.topicId === '6', sample: '', pick: '', at: null }); return games.get(k) }
 
 function full(g, peek) {
   if (g.sample) return SAMPLES[g.sample]
   const r = g.r, v = R.view(r), pet = v.pet || (R.PETS.includes(peek) ? peek : 'peng'), die = (kind, d) => d ? Object.assign({ kind }, d) : null, won = d => !!(d && d.final && d.ok)
   const out = {
-    v: 1, enabled: true, sessionId: g.id, stateVersion: g.ver, pet: v.pet, phase: v.phase, canRoll: v.canRoll, road: v.road, stat: v.stat, caps: R.CAP, zero: v.zero, heals: v.heals,
-    healTo: { hp: r.cfg.heal.hp, sta: r.cfg.heal.sta, hits: 3 }, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed }, place: { afterStop: r.cfg.afterStop, afterLine: 1, afterKey: '', quiet: [], noBall: [] },
+    v: 1, enabled: true, sessionId: g.id, stateVersion: g.ver, pet: v.pet, phase: v.phase, canRoll: v.canRoll, road: Object.assign({}, v.road, { nodeId: String(9000 + (v.road.now || r.done[r.done.length - 1])), chapterId: String(700 + Math.ceil((v.road.now || r.done[r.done.length - 1]) / 2)) }), answers: r.done.map(n => ({ stop: n, nodeId: String(9000 + n), kind: g.kinds[n] || null, payload: g.sent[n] || null })), stat: v.stat, caps: R.CAP, zero: v.zero, heals: v.heals,
+    healTo: { hp: r.cfg.heal.hp, sta: r.cfg.heal.sta, hits: 3 }, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed }, place: { afterStop: r.cfg.afterStop, afterLine: 1, afterChapter: '', afterKey: '', quiet: [], noBall: [] },
     start: die('start', v.start), suggest: v.phase === 'POINTS' ? R.suggest(v.start.base) : null, mid: die('mid', v.mid), end: die('end', v.end), deeds: v.deeds, gifts: v.gifts,
-    items: v.items, passes: v.passes, swaps: v.swaps, judge: v.judge, words: r.done.filter(n => g.kinds[n] === 'order').map(n => ({ stop: n, text: '灯' })), log: v.log.map(l => Object.assign({}, l, { text: R.LOGTEXT(l, NAME[pet], '第 ' + l.stop + ' 站') })), tally: v.tally, say: T.say,
+    items: v.items, passes: v.passes, swaps: v.swaps, judge: v.judge, judges: v.judges, words: r.done.filter(n => g.kinds[n] === 'order').map(n => ({ stop: n, text: '灯' })), log: v.log.map(l => Object.assign({}, l, { text: R.LOGTEXT(l, NAME[pet], '第 ' + l.stop + ' 站') })), tally: v.tally, say: T.say,
     clue: won(v.start) || won(v.mid) ? T.clue : null, miss: v.mid && v.mid.final && !v.mid.ok ? T.miss : null,
     side: v.side ? { title: T.side.title, lines: T.side.lines, tries: v.side.tries, done: v.side.done, question: { kind: 'story', kit: 'branch', config: { title: T.side.title, start: 's1', steps: { s1: { text: T.side.q, options: T.side.options } } } }, reply: v.side.done ? T.side.reply : null, gift: v.side.done ? T.side.gift : null } : null,
     ending: v.good === null ? null : v.good ? { version: 'whole', endingId: 'e1', replace: false, lines: T.win } : g.plain ? { version: 'plain', endingId: 'e1', replace: false, lines: [] } : { version: 'regret', endingId: 'e1', replace: true, lines: T.bad },
@@ -88,7 +89,7 @@ function act(g, op, p) {
   const was = JSON.stringify(g.r), next = JSON.parse(was); R.step(next, o, d20)
   if (JSON.stringify(next) === was) return
   g.r = next; g.ver++; g.sample = ''
-  if (op === 'stop') g.kinds[o.stop] = o.kind
+  if (op === 'stop') { g.kinds[o.stop] = o.kind; if (!o.skip) try { g.sent[o.stop] = p.payload ? JSON.parse(p.payload) : SENT[o.kind] || null } catch (_) { g.sent[o.stop] = null } }
   if (!g.id) g.id = String(nextId++)
   if (op === 'side' && next.side.done && !g.pick) g.pick = o._pick
   if (next.end && next.end.final && !g.card) g.card = { serial: String(++serial).padStart(6, '0'), completedAt: new Date(Date.now() + 288e5).toISOString().slice(0, 16).replace('T', ' ') }
