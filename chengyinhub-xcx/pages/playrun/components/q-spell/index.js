@@ -40,10 +40,11 @@ Component({
       const key = [d.look, d.pal, d.reduced, a.w, a.h, a.top, a.bottom, d.webgl].join();
       if (this.play && key === this.key && this.play.sync(data)) return;
       if (this.key === key && this.opening && JSON.stringify(data) === this.asked) return;
-      const keep = this.play && this.play.model.same(data) ? this.play.model.picks() : null;
+      const keep = !this.play && this.opening && this.asked === JSON.stringify(data) ? this.keep : this.play && this.play.model.same(data) ? this.play.snapshot() : null;
       this.close();
       this.key = key;
       this.asked = JSON.stringify(data);
+      this.keep = keep;
       const mine = (this.opening = {});
       this.setData({ box: `width:${a.w}px;height:${a.h}px;`, said: '' }, () => {
         pickCanvas(this, d.webgl ? '#gl' : '#flat').then((r) => {
@@ -51,16 +52,17 @@ Component({
           this.opening = null;
           if (r) this.start(r.canvas, data, a, keep);
         });
-        this.createSelectorQuery().select('.qs').boundingClientRect((r) => { this.at = r || { left: 0, top: 0 }; }).exec();
+        this.measure();
       });
+    },
+    measure() {
+      this.createSelectorQuery().select('.qs').boundingClientRect((r) => { this.at = r || { left: 0, top: 0 }; }).exec();
     },
     start(canvas, data, area, keep) {
       const d = this.data;
-      // 转屏、换配色：放好的字还在
-      if (keep && !Object.keys(data.done && data.done.picks || {}).length) data.done = { picks: keep };
       let play = null;
       try {
-        play = Play({ canvas, webgl: d.webgl, data, area, look: d.look, pal: d.pal, reduced: d.reduced, clock: Clock({ canvas, reduced: d.reduced }), out: this.outlet() });
+        play = Play({ canvas, webgl: d.webgl, data, area, keep, look: d.look, pal: d.pal, reduced: d.reduced, clock: Clock({ canvas, reduced: d.reduced }), out: this.outlet() });
       } catch (e) {
         if (!d.webgl) throw e;
       }
@@ -71,6 +73,7 @@ Component({
         return;
       }
       this.play = play;
+      this.measure();
       this.canvas = canvas;
       const { B } = play.state();
       this.setData({ canvas: `left:${B.x}px;top:${B.y}px;width:${B.W}px;height:${B.H}px;` });

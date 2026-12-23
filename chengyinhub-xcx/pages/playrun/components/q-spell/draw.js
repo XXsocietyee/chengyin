@@ -1,6 +1,7 @@
 'use strict';
 // 选字的画面和一举一动，照原型 kinds/spell/kind.js。不碰 wx：真机的 index.js 和截图的 demo.js 都用它。
 // Play({ canvas, webgl, data, area, look, pal, reduced, clock, out })
+//   keep 上一回的 snapshot()：转屏、版面变了重开时接着来
 //   out.set(patch) 普通界面要变的几项（字块、手指、拖着的字、缺口按钮）；out.fire(name, detail) 发事件；out.snap(rect) 取成品图
 const { mix, clamp, smooth, fb } = require('../q-kit/u.js');
 const { stage } = require('../q-kit/stage.js');
@@ -17,11 +18,12 @@ const PAD = { survival: 7, cyber: 24, paper: 5, stardust: 8 };
 function Play(o) {
   const { area, clock, out, reduced } = o;
   const C = colors(o.look, o.pal), mat = C.mat, cy = mat === 'cyber';
-  const m0 = Model(o.data);
+  const m0 = Model(o.keep ? Object.assign({}, o.data, { done: { picks: o.keep.picks } }) : o.data);
   const now = clock.now;
   // said 这一份已经交过或说过错；wait 在等回执；won 开始收尾的时刻
-  const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, dead: false, gl: {}, swept: false };
-  let seen = null, L, B, m, st, id;
+  const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, off: false, dead: false, gl: {}, swept: false };
+  const K = o.keep || null;
+  let seen = K ? K.seen : null, L, B, m, st, id;
 
   // ---------- 摆匾 ----------
   const shape = (ch) => {
@@ -79,8 +81,11 @@ function Play(o) {
     bloom();
     m.sync();
     const known = m0.vs.filter((v) => m0.char(v));
-    if (known.length) m.soak(round(known));
-    m.I = reduced ? 1 : 0;
+    // 重开：只把摸过的那几格摆回来，没摸过的还要玩家自己摸；交过、说过错的不会再交一次
+    const wet = K ? known.filter((v) => K.wet.indexOf(v.i) >= 0) : known;
+    if (wet.length) m.soak(round(wet));
+    if (K) { G.said = K.said; G.off = K.off; G.wait = K.wait ? now() : 0; G.swept = true; }
+    m.I = reduced || K ? 1 : 0;
     return true;
   }
   const cell = (list) => (x, y) => list.some((v) => x >= v.x && x < v.x + B.cw && y >= v.y && y < v.y + B.ch);
@@ -412,7 +417,7 @@ function Play(o) {
       const rc = r || { seq: 0, fail: 0 }, first = !seen, old = seen || rc;
       seen = { seq: rc.seq, fail: rc.fail, all: !!rc.all };
       G.phase = phase || 'play';
-      if (rc.all) { if (first) me.skip(); else if (!G.won) right(); return; }
+      if (rc.all) { if (first || (old.all && !G.won)) me.skip(); else if (!G.won) right(); return; }
       if (first) return;
       if (rc.seq > old.seq && !rc.ok) { G.wait = 0; m.I = 1; paint(); wrong(rc.wrong); return; }
       if (rc.fail > old.fail || (phase === 'off' && G.wait)) { offline(); return; }
@@ -430,6 +435,7 @@ function Play(o) {
       if (ch.length) out.fire('step', { n: m0.filled(), total: m0.vs.length });
       return true;
     },
+    snapshot: () => ({ picks: m0.picks(), wet: m0.vs.filter((v) => m0.char(v) && covered(v)).map((v) => v.i), said: G.said, off: G.off, wait: !!G.wait, seen, hurt: !!G.hurt }),
     /** 演完的样子 */
     skip() {
       if (G.ended || !(seen && seen.all)) return;
@@ -445,7 +451,7 @@ function Play(o) {
     },
     free() { if (G.dead) return; G.dead = true; clock.stop(); if (m) m.free(); st.free(); id = null; G.gl = {}; },
   };
-  if (me.ok) { paint(); out.fire('step', { n: m0.filled(), total: m0.vs.length }); clock.kick(loop); }
+  if (me.ok) { paint(); out.fire('step', { n: m0.filled(), total: m0.vs.length }); if (K && K.hurt) G.hurt = now(); clock.kick(loop); }
   return me;
 }
 
