@@ -112,7 +112,7 @@ const OUT_OF_PROJECTION = {
   aiScore: '2026-12-07 原型 AI 参考分:只搬服务端真给的 seg.aiScore(score > 0),后端目前不投影 —— 缺失恒为 null,屏上不出分(后端补字段列为开放问题)',
   // CG-ALL-12(#866):后端投影的是 photoCheck.mode(=RECORD,与 CARD 同一个键),不另起 photoMode;
   // recordOnly 由 mode 派生,mode 本身照常搬运。缺失即 false,这一屏与今天相同
-  recordOnly: 'CG-ALL-12:由 photoCheck.mode === RECORD 派生的「只记录」;缺失即 false',
+  recordOnly: 'CG-ALL-12:由 photoCheck.mode === RECORD 派生的「只记录」;backend-1222 P4 起 agreementRequired=false(不跑 AI 审图)也算;缺失即 false',
 }
 
 test('照片提交阶段与审核中来自页面本地状态，服务端段字段不能注入', () => {

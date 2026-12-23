@@ -131,7 +131,7 @@ function methods() {
       if (origin === 'card') {
         // 1.06z 安卓复查:AI 拍照审核的「照片模型处理」单独同意在提交时才弹,会被整屏取景压在底下 —— 打开相机前先问
         const k = pk.kit || {};
-        if (k.type === 'photocheck' && k.mode !== 'RECORD' && !k.passed && !k.finished && typeof this._ensurePhotoConsent === 'function') {
+        if (k.type === 'photocheck' && !k.recordOnly && !k.passed && !k.finished && typeof this._ensurePhotoConsent === 'function') {
           this._ensurePhotoConsent(() => !this._playDisposed).then(() => { if (!this._playDisposed) this.expandPlayKit(); },
             (err) => { if (!this._playDisposed) require('../../../utils/play-boot.js').skipPhoto(this, err); });
           return;

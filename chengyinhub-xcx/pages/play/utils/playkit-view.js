@@ -369,7 +369,8 @@ function buildPhotoCheck(seg, receipt, placeName) {
     photoJudging: false,
     /* CG-ALL-12(#866):photoCheck.mode=RECORD 才是「只记录」—— 提交走 SUBMIT_PHOTO_RECORD,不审、不要模型处理同意;
        相机被拒可文字确认继续(textConfirmed)。mode 空 / CARD 时为 false,这一屏与今天相同 */
-    recordOnly: String(seg.mode || '').toUpperCase() === PHOTO_RECORD_MODE,
+    // backend-1222 P4:服务端 agreementRequired=false = 这一站不跑 AI 审图,照片只记下 —— 同只记录站(不问同意、不说审过);缺失照旧
+    recordOnly: String(seg.mode || '').toUpperCase() === PHOTO_RECORD_MODE || seg.agreementRequired === false,
     textConfirmed: seg.textConfirmed === true,
   };
 }
