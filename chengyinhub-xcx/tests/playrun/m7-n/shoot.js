@@ -14,7 +14,10 @@ function merged(list) {
   const names = list === 'all' ? all : list.split(','), shas = ['dice/story-real', ...names].map(ref), to = path.join(os.tmpdir(), 'm7n-with-' + require('node:crypto').createHash('sha1').update(shas.join()).digest('hex').slice(0, 10))
   console.log('拍的是：story-real ' + shas[0].slice(0, 9) + names.map((n, i) => ' + ' + n + ' ' + shas[i + 1].slice(0, 9)).join(''))
   if (!fs.existsSync(to + '/ok')) {
-    let at = shas[0]; shas.slice(1).forEach((s, i) => { let tree; try { tree = git('merge-tree', '--write-tree', at, s).split('\n')[0] } catch (e) { throw new Error('合不上 ' + names[i] + '：\n' + String(e.stdout).slice(0, 600)) } at = git('-c', 'user.name=m7n', '-c', 'user.email=m7n@localhost', 'commit-tree', tree, '-p', at, '-p', s, '-m', 'm7n') })
+    let at = shas[0]; shas.slice(1).forEach((s, i) => {
+      let out; try { out = git('merge-tree', '--write-tree', '--name-only', at, s) } catch (e) { out = String(e.stdout); const hit = out.split('\n\n')[0].split('\n').slice(1).filter(Boolean), real = hit.filter((f) => !/\.md$|\.test\.js$|\/tests?\//.test(f)); if (!hit.length || real.length) throw new Error('合不上 ' + names[i] + '：\n' + (real.join('\n') || out.slice(0, 600))); console.log(names[i] + ' 有冲突，都在说明和测试里，画面用不到，照拍：' + hit.join('、')) }
+      at = git('-c', 'user.name=m7n', '-c', 'user.email=m7n@localhost', 'commit-tree', out.split('\n')[0], '-p', at, '-p', s, '-m', 'm7n')
+    })
     fs.mkdirSync(to, { recursive: true }); execFileSync('tar', ['x', '-C', to], { input: execFileSync('git', ['archive', at, 'chengyinhub-xcx', 'contract'], { cwd: path.join(git('rev-parse', '--show-toplevel')), maxBuffer: 1 << 30 }) }); fs.writeFileSync(to + '/ok', '')
   }
   return to + '/chengyinhub-xcx'
