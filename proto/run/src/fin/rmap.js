@@ -132,6 +132,8 @@ const RMAP = (() => {
       { const p = use('spr'); g.bindBuffer(g.ARRAY_BUFFER, buf.s); g.bufferData(g.ARRAY_BUFFER, dv.subarray(0, dn), g.DYNAMIC_DRAW); const st = (k, q, of) => { const a = p.a[k]; if (a == null || a < 0) return; g.enableVertexAttribArray(a); g.vertexAttribPointer(a, q, g.FLOAT, false, 52, of * 4); }; st('a', 3, 0); st('u', 2, 3); st('c', 4, 5); st('m', 4, 9); bind(0, tex.board); bind(1, tex.pet); bind(2, tex.z); g.uniform1i(p.u.T, 0); g.uniform1i(p.u.P, 1); g.uniform1i(p.u.Z, 2); const m = D.m; g.uniform3f(p.u.fw, ...m.fw); g.uniform3f(p.u.rt, ...m.rt); g.uniform3f(p.u.up, ...m.up); g.uniform1f(p.u.tv, m.tv); g.uniform1f(p.u.ez, m.eye[2]); g.drawArrays(g.TRIANGLES, 0, dn / 13); }
       /* 雨：只落在城里，推远以后就停在那块里头，不下到桌上 */
       if (Q.air && !still && end < .98) { const p = use('rain'); g.uniform1f(p.u.M, Q.air); g.uniform2f(p.u.o, wt, 1 - end); full(p); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); }
+      /* 纸本：字先是墨，纸推远以后字落在桌上，换成纸色 */
+      if (lk === 'paper') { const e = seg(end, .35, .8, E.io), q = Math.round(e * 20); if (q !== ti._q) { ti._q = q; ti.style.color = `rgb(${mix(42, 251, e) | 0},${mix(26, 240, e) | 0},${mix(22, 216, e) | 0})`; ti.style.textShadow = e > .5 ? '0 1px 14px rgba(0,0,0,.4)' : ''; } }
     }
     const dep = (u, v) => { const m = D.m, d = [0, 1, 2].map(i => m.fw[i] + m.rt[i] * (2 * u - 1) * m.tv / P.a + m.up[i] * (1 - 2 * v) * m.tv); return m.eye[2] / -d[2]; };
     /* 手：拨着看。松手带着劲晃回来；点灯牌就近看那一站 */

@@ -77,7 +77,7 @@ def engrave(L,dep,lamps,on=1):
     e=np.maximum(np.maximum(fold*.8,idb*.9),np.maximum(sil,road));e=np.where(sm,e*.45,e);e=np.where(tree,np.clip(e*.5,0,.55),e);heavy=cv2.GaussianBlur(cv2.dilate(sil.astype(np.float32),np.ones((2,2),np.uint8)),(0,0),.7*S+.2)
     ink=(cv2.GaussianBlur(e.astype(np.float32),(0,0),.6*S+.2)*1.15+heavy*.35*foc)*(.75+.45*nz_(26*S,1))*(.26+.74*foc);ink=np.maximum(ink,cv2.GaussianBlur(shore.astype(np.float32),(0,0),.8*S)*1.1)
     # 排线：迎光留白，背光才刻；远处只留最暗的
-    dk=np.clip(1-lum/np.where(roof,.30,np.where(wall,.30,.20)),0,1);dk=np.where(kind==1,dk*.60,dk);dk=np.clip(dk-(1-foc)*.36,0,1);wob=nz_(70*S,2)*8*S;p=6.4*S;ha=np.abs(((yy+xx*.55+wob)/p)%1-.5)*2;hv=np.abs((z/1.45)%1-.5)*2;hb=np.abs(((yy-xx*.8+wob)/(p*1.15))%1-.5)*2
+    dk=np.clip(1-lum/np.where(roof,.30,np.where(wall,.30,.20)),0,1);dk=np.where((kind==1)&(cls!=3),dk*.24,np.where(kind==1,dk*.6,dk));dk=np.clip(dk-(1-foc)*.36,0,1);wob=nz_(70*S,2)*8*S;p=6.4*S;ha=np.abs(((yy+xx*.55+wob)/p)%1-.5)*2;hv=np.abs((z/1.45)%1-.5)*2;hb=np.abs(((yy-xx*.8+wob)/(p*1.15))%1-.5)*2
     a=np.where(wall,hv,ha);t=np.clip(dk*1.15-.30,0,.85);hat=np.clip((t-a+.12)/.24,0,1)*(t>.02);hat=np.maximum(hat,np.clip((np.clip(dk*1.5-1.0,0,.7)-hb+.1)/.2,0,1));hat=np.where(cls==43,hat*.6,hat);hat=np.where(tree,np.clip((dk-.40)*1.6,0,.8)*(nz_(3.4*S,4)>.5),hat)*(~water)
     # 江：贴岸五六圈，越往外越疏越断，江心什么都没有；船不起圈
     wb=(water|(cv2.dilate(boat.astype(np.uint8),np.ones((5,5),np.uint8))>0)).astype(np.uint8);d=cv2.distanceTransform(wb,cv2.DIST_L2,5)/S+(nz_(170*S,5)-.5)*7;wl=np.zeros((h,w),np.float32)
@@ -97,13 +97,13 @@ def engrave(L,dep,lamps,on=1):
     soft=lambda m,s:cv2.GaussianBlur(m.astype(np.float32),(0,0),s*S+.2);put(soft(tree|((cls==3)&(kind==1)),2.2)*(.35+.65*foc),(.70,.77,.55),.70+.45*nz_(60*S,14))
     # 江色：贴岸深、往江心淡，淡到只剩纸
     wd=np.clip(1-d/430,0,1);put(soft(water,1.4)*(.10+.90*wd**1.25),(.50,.69,.71),.92+.16*nz_(260*S,15)+.10*(nz_(22*S,16)-.5));put(boat&(kind==3),(.80,.48,.38),.8+0*br)
-    c=paper*wash;I=np.array([.175,.125,.115],np.float32);wn=np.where(wall,win*.60*(.10+.90*foc),0);clock=(cls==43)&wall&(win>.5);wn=np.where(clock,.95,wn)
+    c=paper*wash;I=np.array([.175,.125,.115],np.float32);wn=np.where(wall,win*.60*(.10+.90*foc),0);clock=(cls==43)&wall;wn=np.where(clock,np.clip(win*1.9,0,.97),wn)
     ln=np.maximum(np.clip(ink,0,1),np.maximum(hat*.60*(.35+.65*foc),wn));ln=np.maximum(ln,wl*.60);ln*=.84+.28*nz_(5*S,20);ln=np.clip(ln,0,1)[...,None]
     if not on:   # 还没走到：铅笔稿，纸上只有灰线，没有颜色
         gr=.62+.55*nz_(1.7*S,21);c=paper.copy();I=np.array([.40,.37,.345],np.float32);ln=np.clip(np.maximum(np.clip(ink,0,1)*.62,np.maximum(hat*.26*foc,wn*.34)),0,1);ln=np.maximum(ln,wl*.30);ln=np.clip(ln*gr,0,1)[...,None]
     c=c*(1-ln)+I*ln
     for ax,at in((1,.5),(0,.25),(0,.5),(0,.75)):   # 折痕：折线一边亮一边暗，交点磨破一点
-        v=(xx/w-at)*w if ax else (yy/h-at)*h;v=v+(nz_(200*S,30+int(at*9)+ax)-.5)*3*S;q=1-.15*np.exp(-(v/(2.0*S))**2)-.06*np.clip(1-v/(120*S),0,1)*(v>0)+.05*np.exp(-((v+4*S)/(3*S))**2);c=c*q[...,None];wear=(np.exp(-(v/(2.2*S))**2)*(nz_(7*S,40+ax)>.62))[...,None];c=c*(1-.5*wear)+np.array([.95,.91,.82],np.float32)*.5*wear
+        v=(xx/w-at)*w if ax else (yy/h-at)*h;v=v+(nz_(200*S,30+int(at*9)+ax)-.5)*3*S;q=1-.15*np.exp(-(v/(2.0*S))**2)-.06*np.clip(1-v/(120*S),0,1)*(v>0)+.05*np.exp(-((v+4*S)/(3*S))**2);c=c*q[...,None];wear=(np.exp(-(v/(2.2*S))**2)*np.clip((nz_(9*S,40+ax)*nz_(60*S,44+ax)-.42)*4,0,1))[...,None];c=c*(1-.5*wear)+np.array([.95,.91,.82],np.float32)*.5*wear
     vg=1-.13*np.clip(np.hypot((xx/w-.5)*1.1,(yy/h-.5))*1.7-.55,0,1);c=c*vg[...,None];return np.clip(c,0,1).astype(np.float32)
 LOOKS={'paper':dict(wx=3,lit=engrave,dark=lambda L,d,l:engrave(L,d,l,0)),'cyber':dict(wx=0,lit=rain,dark=dusk),'stardust':dict(wx=1,lit=moon,dark=lambda L,d,l:moon(L,d,l,0)),'survival':dict(wx=2,lit=storm,dark=lambda L,d,l:storm(L,d,l,0))}
 def save(f,c,q=92):cv2.imwrite(f,(np.clip(c[...,::-1],0,1)*255+np.random.RandomState(1).rand(*c.shape)-.5).round().clip(0,255).astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,q])
