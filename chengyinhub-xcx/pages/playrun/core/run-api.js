@@ -133,8 +133,9 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
     deed: act('deed'),
     side: act('side'),
     check: act('check'), // (第几站, 这一步交的)：逐项判题
-    hint: act('hint'), // (第几站)：幸运换提示
-    item: act('item'), // ('use' | 'drop' | 'take', 哪一站送的)
+    hint: act('hint'), // (第几站)：幸运换提示；支线传 0，不花幸运
+    item: act('item'), // ('use' | 'drop' | 'take', 哪一站送的, 问话送的那件再传 'ask')
+    ask: act('ask'), // (第几站, 第几句)：宠物模式里问了一句
     pending: () => (left ? left.name : ''),
     resume() {
       if (!resuming) {

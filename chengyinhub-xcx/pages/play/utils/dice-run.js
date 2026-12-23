@@ -19,7 +19,8 @@ const palOf = (cls) => { const p = (/\blook-palette--([a-z]+)\b/.exec(cls || '')
 /** 现有接口改过这一局（到站、答题、提示）：重读一次。没开掷骰时什么都不做 */
 function ping() { if (live) live._diceStopped() }
 
-const methods = (req, tools) => ({
+function methods(req, tools) {
+  const m = {
   /** /nodes 回来了。第一次：记下开关、去取分包；以后每次：走过站了，重读 */
   _diceBoot(d) {
     const on = !!(d.diceRun && d.diceRun.enabled) && !this.data.isPreview && !this.data.isMock
@@ -157,7 +158,9 @@ const methods = (req, tools) => ({
   onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload) },
   onDiceAct(e) { if (this._dice) this._dice.act(e.detail.type, e.detail.payload) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
-})
+}
+  return m
+}
 
 const all = (req, tools) => Object.assign(cover.methods((url, method, data) => req(url, method, data, undefined, true)), methods(req, tools))
 

@@ -543,6 +543,12 @@
 {"op":"roll","at":"mid"},
 {"op":"side","seq":0,"right":false,"kind":"choice"},
 {"op":"check","stop":2,"seq":0,"kind":"spell","answer":"等她来","text":"等她去","want":{"misses":{"0":1,"1":2,"2":1},"tally":{"first":0,"wrong":4,"act":1}}}
+]},
+{"id":"排序填了大词：排错给一眼，只说每一截头一条；排对就没有","config":{},"stops":2,"dice":[14],"steps":[
+{"op":"start"},
+{"op":"points","hp":5,"sta":8,"luck":1},
+{"op":"check","stop":1,"seq":0,"kind":"order","word":"末班船","answer":["a","b","c","d"],"order":["c","d","a","b"],"want":{"judge":{"result":"wrong","bad":["a"],"peek":{"text":"末班船","at":{"c":2,"a":0}}},"stat":{"hp":4}}},
+{"op":"check","stop":1,"seq":1,"kind":"order","word":"末班船","answer":["a","b","c","d"],"order":["a","b","c","d"],"want":{"judge":{"stop":1,"kind":"order","seq":2,"result":"solved","bad":[],"done":{"order":["a","b","c","d"]}}}}
 ]}
 ]
 }
