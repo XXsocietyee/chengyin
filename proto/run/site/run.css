@@ -367,7 +367,16 @@ body.tw{background:#101012}
 /* 印章：几张烘好的图叠着，每帧只改 transform 和 opacity */
 .seal-t{position:absolute;left:0;top:0;width:200px;height:200px;margin:-100px 0 0 -100px;pointer-events:none}
 .seal-t canvas{position:absolute;left:0;top:0;will-change:transform}
-/* pass */
+/* 护照【pass】 */
+.pp-st,.pp-g{position:absolute;left:0;top:0;width:0;height:0}.pp-st{width:100%;height:100%;overflow:hidden}
+.pp-g{transform-origin:0 0;will-change:transform}
+.pp-g>*,.pp-q>*{position:absolute}.pp-q{transform-origin:50% 0;will-change:transform}.pp-q>*{left:0;top:0;width:100%;height:100%;display:block}
+.pp-g canvas,.pp-c canvas{display:block}.pp-sh{background:#000;pointer-events:none}
+.pp-k{overflow:hidden}
+.pp-t{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:flex-end;white-space:nowrap;font-family:var(--fd);font-weight:700;color:#f6f2e8;line-height:1}.pp-t i{font-style:normal;display:block;transform-origin:50% 100%}
+.fin-l[data-look=stardust] .pp-t,.fin-l[data-look=survival] .pp-t{font-weight:400}
+.pp-pet{position:absolute;left:0;top:0;transform-origin:50% 100%}
+.pp-c{position:absolute}
 .tl-p{position:absolute;inset:0}.tl-i{position:absolute;will-change:transform,opacity}.tl-i>*{position:absolute;margin:0!important}
 .tl-i>.stamp,.tl-i>.tkt{left:0;top:0;animation:none!important;transform:none}
 .tl-ph{inset:0;padding:5% 5% 19%;background:#fbfaf6;box-shadow:0 1px 1px rgba(0,0,0,.25),0 6px 12px rgba(0,0,0,.24)}.tl-ph img{display:block;width:100%;height:100%;object-fit:cover;filter:contrast(.96) saturate(.92)}
