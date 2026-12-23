@@ -3,13 +3,14 @@ const { stage } = require('../../q-kit/stage.js');
 const { Clock } = require('../../q-kit/clock.js');
 const { pack, unpack } = require('../../q-kit/pack.js');
 const { colors } = require('../../q-kit/colors.js');
+const { lum } = require('../../q-kit/u.js');
 const { offscreen } = require('../../q-kit/stage.js');
 const { MAX_SIDE } = require('../../../core/canvas.js');
 const { Dot } = require('./model.js');
 const { draw, words, ground } = require('./draw.js');
 
 // o：canvas、area {w,h,top,dpr}、look pal reduced data receipt、clock（截图给假的）、on(名字, 内容)
-//   on：answer {index} · settle {seq, at} · feel 名字 · busy 真假 · tone {bg, ink} · words 行数组或 null · keys 能点的圆
+//   on：answer {index} · settle {seq, at} · feel 名字 · busy 真假 · tone {bg, ink, dark, ms} · words 行数组或 null · keys 能点的圆
 function Scene(o) {
   const { canvas, area } = o;
   const k = area.w / 390;                    // 设计宽 390 → 这台手机
@@ -25,7 +26,7 @@ function Scene(o) {
     S, data: o.data, H: area.h / k, top: area.top / k, reduced: o.reduced, receipt: o.receipt,
     emit(name, x) {
       if (dead) return;
-      if (name === 'tone') { const G = x < 0 ? { b: '', f: '' } : ground(S, x); o.on('tone', { bg: G.b, ink: G.f }); } else if (name === 'settle') {
+      if (name === 'tone') { const G = x < 0 ? { b: '', f: S.C.ink } : ground(S, x); o.on('tone', { bg: G.b, ink: G.f, dark: lum(G.b || S.bg) < 0.5, ms: x ? 200 : 0 }); } else if (name === 'settle') {
         if (x.at) { draw(g, st.ctx); o.on('settle', { seq: x.seq, at: { x: 0, y: x.at.y * k, w: area.w, h: x.at.h * k } }); } else o.on('settle', x);
       } else o.on(name, x);
     },
