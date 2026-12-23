@@ -40,6 +40,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -59,6 +60,7 @@ class ImSendPolicyServiceImplTest {
     private IMinorProtectionService minors;
     private ImGroupAdminPolicy admins;
     private ImMessageRequestFeatureGate gate;
+    private ImGroupExtrasFeatureGate groupGate;
     private ImSendPolicyServiceImpl policy;
 
     @BeforeEach
@@ -85,6 +87,10 @@ class ImSendPolicyServiceImplTest {
         gate = mock(ImMessageRequestFeatureGate.class);
         when(gate.isEnabled()).thenReturn(true);
         ReflectionTestUtils.setField(policy, "messageRequestGate", gate);
+        // 群聊扩展开关(feature.flag.imGroupExtras)同样默认开着跑本类用例;关着的行为在「群聊扩展开关」一节验证。
+        groupGate = mock(ImGroupExtrasFeatureGate.class);
+        when(groupGate.isEnabled()).thenReturn(true);
+        ReflectionTestUtils.setField(policy, "groupExtrasGate", groupGate);
     }
 
     // ===== 开关（feature.flag.imMessageRequests，默认关）=====
@@ -165,6 +171,48 @@ class ImSendPolicyServiceImplTest {
     @Test
     void slowModeDoesNotDependOnTheSwitch() {
         when(gate.isEnabled()).thenReturn(false);
+        when(extras.selectSlowModeSeconds(GROUP)).thenReturn(30);
+        when(messages.selectSlowModeRetryAfter(GROUP, SENDER, 30)).thenReturn(12L);
+        assertCode(ImSendPolicyServiceImpl.class, IImSendPolicyService.ERR_SLOW_MODE, 429,
+                () -> policy.checkSend(group(), SENDER, 0L, ImMessage.MSG_TEXT, "again"));
+    }
+
+    // ===== 群聊扩展开关(feature.flag.imGroupExtras,默认关)=====
+
+    @Test
+    void savedSlowModeIsNotEnforcedWhileGroupExtrasAreOffAndAgainWhenOn() {
+        when(extras.selectSlowModeSeconds(GROUP)).thenReturn(30);
+        when(messages.selectSlowModeRetryAfter(GROUP, SENDER, 30)).thenReturn(12L);
+        assertCode(ImSendPolicyServiceImpl.class, IImSendPolicyService.ERR_SLOW_MODE, 429,
+                () -> policy.checkSend(group(), SENDER, 0L, ImMessage.MSG_TEXT, "on"));
+
+        when(groupGate.isEnabled()).thenReturn(false);
+        assertEquals(ImSendClearance.GROUP, policy.checkSend(group(), SENDER, 0L, ImMessage.MSG_TEXT, "off"));
+        verify(extras, times(1)).selectSlowModeSeconds(GROUP);   // 关着时连间隔都不读
+
+        when(groupGate.isEnabled()).thenReturn(true);
+        assertCode(ImSendPolicyServiceImpl.class, IImSendPolicyService.ERR_SLOW_MODE, 429,
+                () -> policy.checkSend(group(), SENDER, 0L, ImMessage.MSG_TEXT, "on again"));
+    }
+
+    @Test
+    void missingGroupExtrasGateCountsAsOff() {
+        ReflectionTestUtils.setField(policy, "groupExtrasGate", null);
+        when(extras.selectSlowModeSeconds(GROUP)).thenReturn(30);
+        when(messages.selectSlowModeRetryAfter(GROUP, SENDER, 30)).thenReturn(12L);
+        assertEquals(ImSendClearance.GROUP, policy.checkSend(group(), SENDER, 0L, ImMessage.MSG_TEXT, "hi"));
+    }
+
+    @Test
+    void groupExtrasSwitchDoesNotTouchMessageRequestRules() {
+        // 群聊扩展关、私信请求开:陌生人第一条仍是消息请求
+        when(groupGate.isEnabled()).thenReturn(false);
+        assertEquals(ImSendClearance.MESSAGE_REQUEST, sendText("你好"));
+        // 群聊扩展开、私信请求关:陌生人照发
+        when(groupGate.isEnabled()).thenReturn(true);
+        when(gate.isEnabled()).thenReturn(false);
+        assertEquals(ImSendClearance.FREE, sendText("你好"));
+        // 私信请求开关不影响慢速模式:请求关、扩展开时慢速模式照常
         when(extras.selectSlowModeSeconds(GROUP)).thenReturn(30);
         when(messages.selectSlowModeRetryAfter(GROUP, SENDER, 30)).thenReturn(12L);
         assertCode(ImSendPolicyServiceImpl.class, IImSendPolicyService.ERR_SLOW_MODE, 429,

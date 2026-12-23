@@ -31,6 +31,8 @@ public interface IImGroupExtrasService
     String ERR_PIN_LIMIT = "IM_PIN_LIMIT";
     String ERR_BAD_REQUEST = "IM_BAD_REQUEST";
     String ERR_CONTENT_REJECTED = "IM_CONTENT_REJECTED";
+    /** 开关 feature.flag.imGroupExtras 关着(缺行、读失败、未装配都算关)。 */
+    String ERR_GROUP_EXTRAS_OFF = "IM_GROUP_EXTRAS_OFF";
 
     ImMessage edit(Long memberId, Long messageId, String content);
 

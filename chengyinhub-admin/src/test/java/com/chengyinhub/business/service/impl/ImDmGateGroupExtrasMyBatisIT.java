@@ -71,7 +71,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -158,6 +160,9 @@ class ImDmGateGroupExtrasMyBatisIT {
         ImMessageRequestFeatureGate gate = new ImMessageRequestFeatureGate();
         ReflectionTestUtils.setField(gate, "configService", config);
         ReflectionTestUtils.setField(policyTarget, "messageRequestGate", gate);
+        ImGroupExtrasFeatureGate groupGate = new ImGroupExtrasFeatureGate();
+        ReflectionTestUtils.setField(groupGate, "configService", config);
+        ReflectionTestUtils.setField(policyTarget, "groupExtrasGate", groupGate);
         policy = (IImSendPolicyService) proxy(policyTarget, tx);
 
         ImServiceImpl imTarget = new ImServiceImpl();
@@ -193,6 +198,7 @@ class ImDmGateGroupExtrasMyBatisIT {
         ReflectionTestUtils.setField(extrasTarget, "groupAdminPolicy", admins);
         ReflectionTestUtils.setField(extrasTarget, "umsMemberService", mock(IUmsMemberService.class));
         ReflectionTestUtils.setField(extrasTarget, "wxContentSecurityService", safety);
+        ReflectionTestUtils.setField(extrasTarget, "featureGate", groupGate);
         groupExtras = (IImGroupExtrasService) proxy(extrasTarget, tx);
     }
 
@@ -215,6 +221,7 @@ class ImDmGateGroupExtrasMyBatisIT {
         reset(minors, safety, inbox, config);
         // 默认开关打开：既有用例验证「开」时的规则；关的行为在「开关」一节单独验证。
         when(config.selectConfigByKey("feature.flag.imMessageRequests")).thenReturn("true");
+        when(config.selectConfigByKey("feature.flag.imGroupExtras")).thenReturn("true");
         when(minors.ageBand(anyLong())).thenReturn(AgeBand.ADULT);
         when(safety.checkMediaAsync(anyString(), any())).thenReturn("fixture-trace");
         when(inbox.register(anyString(), org.mockito.ArgumentMatchers.anyInt(), anyLong(), anyString())).thenReturn(true);
@@ -613,6 +620,93 @@ class ImDmGateGroupExtrasMyBatisIT {
         groupExtras.recall(1L, id);
         assertEquals(0, count("select count(*) from im_message_pin"));
         assertCode(IImGroupExtrasService.ERR_MESSAGE_STATE, () -> groupExtras.pin(9L, id));
+    }
+
+    // ===== #47 群聊扩展开关 feature.flag.imGroupExtras =====
+
+    /** 关着(缺行)时八个入口都回 IM_GROUP_EXTRAS_OFF:不审文本、不写修订/置顶/群设置、消息原样。 */
+    @Test
+    void switchOffRefusesAllEightRoutesAndWritesNothing() {
+        db.update("insert into club(id,member_id,status,del_flag) values(7,9,1,0)");
+        long id = groupMessage(1L, "开关关着改不了", "now()");
+        extras.insertPin(pin(groupMessage(1L, "早先的置顶", "now()")));
+        when(config.selectConfigByKey("feature.flag.imGroupExtras")).thenReturn(null);
+        String before = db.queryForObject("select concat(content,'|',status+0,'|',ifnull(extra_json,'')) from im_message where id=?",
+                String.class, id);
+        List<org.junit.jupiter.api.function.Executable> calls = Arrays.asList(
+                () -> groupExtras.edit(1L, id, "改过的"),
+                () -> groupExtras.recall(1L, id),
+                () -> groupExtras.pin(9L, id),
+                () -> groupExtras.unpin(9L, id),
+                () -> groupExtras.listPins(1L, 200L),
+                () -> groupExtras.search(1L, 200L, "开关", null, null, null, null, null),
+                () -> groupExtras.setSlowMode(9L, 200L, 30),
+                () -> groupExtras.settings(1L, 200L));
+        for (org.junit.jupiter.api.function.Executable call : calls) {
+            ServiceException e = assertThrows(ServiceException.class, call);
+            assertEquals(IImGroupExtrasService.ERR_GROUP_EXTRAS_OFF, e.getDetailMessage());
+            assertEquals(Integer.valueOf(404), e.getCode());
+        }
+        verify(safety, never()).checkText(anyString(), any());
+        assertEquals(before, db.queryForObject(
+                "select concat(content,'|',status+0,'|',ifnull(extra_json,'')) from im_message where id=?", String.class, id));
+        assertEquals(0, count("select count(*) from im_message_revision"));
+        assertEquals(1, count("select count(*) from im_message_pin"), "已有置顶不动");
+        assertEquals(0, count("select count(*) from im_group_setting"));
+
+        when(config.selectConfigByKey("feature.flag.imGroupExtras")).thenThrow(new IllegalStateException("config down"));
+        assertCode(IImGroupExtrasService.ERR_GROUP_EXTRAS_OFF, () -> groupExtras.recall(1L, id));
+
+        // 打开后同一条消息按 #445 的规则正常处理
+        reset(config);
+        when(config.selectConfigByKey("feature.flag.imGroupExtras")).thenReturn("true");
+        when(safety.checkText(anyString(), any())).thenReturn(null);
+        groupExtras.edit(1L, id, "改过的");
+        assertEquals("改过的", db.queryForObject("select content from im_message where id=?", String.class, id));
+        assertEquals(1, count("select count(*) from im_message_revision"));
+    }
+
+    /** 开着时存下的慢速模式:关掉开关后不再拦发送,重新打开后又照常拦。 */
+    @Test
+    void savedSlowModeIsIgnoredWhileOffAndEnforcedAgainWhenOn() {
+        db.update("insert into club(id,member_id,status,del_flag) values(7,9,1,0)");
+        groupExtras.setSlowMode(9L, 200L, 60);
+        im.send(1L, 200L, null, ImMessage.MSG_TEXT, "第一条", null);
+        assertCode(IImSendPolicyService.ERR_SLOW_MODE, () -> im.send(1L, 200L, null, ImMessage.MSG_TEXT, "开着被拦", null));
+
+        when(config.selectConfigByKey("feature.flag.imGroupExtras")).thenReturn("false");
+        im.send(1L, 200L, null, ImMessage.MSG_TEXT, "关着照发", null);
+        assertEquals(Integer.valueOf(60), extras.selectSlowModeSeconds(200L), "存下的间隔不删,只是不生效");
+
+        when(config.selectConfigByKey("feature.flag.imGroupExtras")).thenReturn("true");
+        assertCode(IImSendPolicyService.ERR_SLOW_MODE, () -> im.send(1L, 200L, null, ImMessage.MSG_TEXT, "又被拦", null));
+        assertEquals(2, count("select count(*) from im_message where conversation_id=200"));
+    }
+
+    /** 开着时撤回 / 编辑的消息,关掉开关后在消息列表、会话列表与变更流里仍是撤回 / 编辑后的样子。 */
+    @Test
+    void recalledAndEditedMessagesStayThatWayAfterTheSwitchGoesOff() {
+        when(safety.checkText(anyString(), any())).thenReturn(null);
+        long edited = groupMessage(1L, "原文甲-不该再出现", "now()");
+        long recalled = groupMessage(1L, "原文乙-不该再出现", "now()");
+        groupExtras.edit(1L, edited, "改过的版本");
+        groupExtras.recall(1L, recalled);
+
+        when(config.selectConfigByKey("feature.flag.imGroupExtras")).thenReturn(null);
+        Map<String, Object> page = im.listMessages(4L, 200L, 0L, 20, null, 0L);
+        String json = JSON.toJSONString(page);
+        assertFalse(json.contains("原文甲") || json.contains("原文乙"), "关掉开关不能让原文回来:" + json);
+        @SuppressWarnings("unchecked")
+        List<ImMessage> changes = (List<ImMessage>) page.get("changes");
+        assertEquals(Arrays.asList(edited, recalled), Arrays.asList(changes.get(0).getId(), changes.get(1).getId()));
+        assertEquals(Integer.valueOf(ImMessage.STATUS_RECALLED), changes.get(1).getStatus());
+        @SuppressWarnings("unchecked")
+        List<ImMessage> shown = (List<ImMessage>) page.get("list");
+        ImMessage recalledRow = shown.stream().filter(m -> m.getId() == recalled).findFirst().orElseThrow();
+        assertEquals(Integer.valueOf(ImMessage.STATUS_RECALLED), recalledRow.getStatus());
+        assertEquals("改过的版本", shown.stream().filter(m -> m.getId() == edited).findFirst().orElseThrow().getContent());
+        // 会话列表的「[消息已撤回]」摘要不读开关(ImServiceImpl.listConversations),由 ImConversationBatchReadMySqlIT 覆盖
+        assertEquals("", db.queryForObject("select content from im_message where id=?", String.class, recalled));
     }
 
     // ===== #47 变更流 after_change_id =====
