@@ -50,8 +50,8 @@ public final class DiceRunSide {
         return out;
     }
 
-    /** 下发给玩家的题。side 是存着的进度,只有剧情选择要看走到哪一步。 */
-    static ObjectNode question(JsonNode question, JsonNode side) {
+    /** 下发给玩家的题。side 是存着的进度,只有剧情选择要看走到哪一步。seed 是这一局的种子,字池和主线一样按它打乱。 */
+    static ObjectNode question(JsonNode question, JsonNode side, long seed) {
         String kit = question.path("kit").asText();
         ObjectNode safe;
         if (STORY_KIT.equals(kit)) {
@@ -59,7 +59,7 @@ public final class DiceRunSide {
             safe.putArray("steps").add(step(question.path("config"), at(question, side)));
         } else {
             ObjectNode config = config(question);
-            if (HangmanGameplay.STATE_KEY.equals(kit)) safe = HangmanGameplay.publicProjection(config.get(kit), null);
+            if (HangmanGameplay.STATE_KEY.equals(kit)) safe = HangmanGameplay.publicProjection(config.get(kit), NODES.objectNode().put(HangmanGameplay.POOL_SEED, seed));
             else safe = projected(config, kit);
         }
         ObjectNode out = NODES.objectNode().put("kind", question.path("kind").asText()).put("kit", kit);
