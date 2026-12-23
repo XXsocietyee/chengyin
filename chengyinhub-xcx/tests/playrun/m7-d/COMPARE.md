@@ -8,9 +8,9 @@
 | 「通关」小字 | `src/base.html:8045`、`:1337` | `index.wxml`、`index.wxss` | 做到 | 文字由 `data.kicker` 传入 |
 | 「收下…」大字 | `src/base.html:8045`、`:1338` | `index.wxml`、`index.wxss` | 做到 | 由 `data.take` 传入 |
 | 标题淡入 | `src/base.html:1336` | `index.wxss` | 有差别 | 不许新增关键帧，改成 0.9 秒透明度过渡 |
-| 卡面底色：星尘、纸本、城市 | `src/base.html:1363`、`:1365`、`:1371`、`src/echo.css:55` | `_stub-skin.js`、`draw.js` | 做到 | 颜色量自跑起来的原型 |
-| 卡面底色：末世毛玻璃 | `src/base.html:1369` | `_stub-skin.js`、`draw.js` | 有差别 | 毛玻璃进不了分享图，换成同位置的结果色；字不够清楚的几套把卡面压深一点 |
-| 圆角 22 / 6 / 22 / 14 | `src/base.html:1343`、`:1365`、`:1371` | `_stub-skin.js` | 做到 | |
+| 卡面底色：星尘、纸本、城市 | `src/base.html:1363`、`:1365`、`:1371`、`src/echo.css:55` | `face.js`、`draw.js` | 做到 | 颜色量自跑起来的原型 |
+| 卡面底色：末世毛玻璃 | `src/base.html:1369` | `face.js`、`draw.js` | 有差别 | 毛玻璃进不了分享图，换成同位置的结果色；字不够清楚的几套把卡面压深一点 |
+| 圆角 22 / 6 / 22 / 14 | `src/base.html:1343`、`:1365`、`:1371` | `face.js` | 做到 | |
 | 卡影 | `src/base.html:2279` | `index.wxss` | 做到 | |
 | 主题图，下半截渐隐 | `src/echo.css:40`、`src/base.html:8032` | `index.wxml`、`draw.js` | 做到 | |
 | 图没有、没下来 | 网页没有处理 | `draw.js`、`index.js` | 做到 | 新加：顶上一层强调色 |
@@ -20,7 +20,7 @@
 | 骰子落点和角度 `place` | `src/echo.js:99` | `draw.js` | 做到 | 公式逐字照搬 |
 | 三颗骰子，最险的最大 | `src/echo.js:101`、`src/echo.css:49` | `draw.js`、`die-mini.js` | 做到 | |
 | 骰子的面、棱、外框、数字发光 | `src/dice.js:14`、`src/echo.js:100`、`src/echo.css:48`、`:55` | `die-mini.js` | 做到 | |
-| 赢绿、输红，随主题和配色变 | `src/skin.js:13`、`:15` | `die-mini.js`、`_stub-skin.js` | 做到 | 正文里那颗有几套数字不够 3:1，自动加深到 3:1 |
+| 赢绿、输红，随主题和配色变 | `src/skin.js:13`、`:15` | `die-mini.js`、`face.js` | 做到 | 正文里那颗有几套数字不够 3:1，自动加深到 3:1 |
 | 幸运金色 | `src/echo.css:55` | `die-mini.js` | 有差别 | 网页是浅黄字压金底，约 1.5:1；改成金底深字 |
 | 主题名 | `src/base.html:8033`、`src/echo.css:43` | `draw.js` | 做到 | 太长收成省略号 |
 | 结局名 | `src/base.html:8033`、`src/echo.css:43` | `draw.js` | 做到 | 同上，最多占 128px |

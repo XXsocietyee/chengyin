@@ -45,7 +45,7 @@ const mount = (pg, name, over, data) => pg.evaluate(([name, over, data]) => {
   const s = Object.assign({}, DEMO.states[name], over); s.data = Object.assign({}, s.data, { font: 'Rub' }, data);
   if (window.C) window.C.kill();
   document.getElementById('host').innerHTML = ''; LOG.events = []; LOG.sets = 0; LOG.saves = 0;
-  const sk = LOAD('_stub-skin.js').cardBase(s.look, s.pal); document.body.style.background = sk.bg;
+  const sk = LOAD('face.js').cardBase(s.look, s.pal); document.body.style.background = sk.bg;
   window.C = MOUNT(document.getElementById('host'), '', s, { turn: WXS });
 }, [name, over || {}, data || {}]);
 
