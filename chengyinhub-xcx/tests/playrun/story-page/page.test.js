@@ -132,3 +132,12 @@ for (const replace of [true, false]) {
     assert.deepEqual(told, []); assert.equal(w.page.data.chapter.ending, true)
   })
 }
+
+test('支线的题认不出来：不锁屏，回到故事，后面的站照走', async (t) => {
+  const w = await open({ rolls: [15, 19, 18] }); t.after(() => w.close()); await w.enter(); await opening(w); await to(w, (r) => r.canRoll === 'mid')
+  w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.until(() => w.scene === 'duel', '掷骰'); await w.tap('run-duel'); await w.tap('run-duel'); await w.until(() => w.scene === 'story' && w.run.side && w.run.side.question, '支线来了')
+  w.run.side.question = Object.assign({}, w.run.side.question, { kit: 'abacus' })
+  w.page.onDiceAct({ detail: { type: 'open-question', payload: { where: 'side' } } }); await w.until(() => w.log.some((l) => l.startsWith('view quiz')), '点开过'); await w.until(() => w.scene === 'story', '回故事')
+  assert.equal(w.page.data.dice.lock, false, '滚动还锁着'); assert.equal(w.page.data.dice.veil, false)
+  await to(w, (r) => r.canRoll === 'end'); assert.equal(w.page.data.allDone, true)
+})

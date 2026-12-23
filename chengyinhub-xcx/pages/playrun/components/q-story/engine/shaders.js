@@ -2,7 +2,7 @@
 // 四种材料的着色器照搬原型 kinds/story/kind.js，只把写死的 390×844 换成 R（画布有多大），出画布上沿时淡出。
 // 后面几段是原型用 CPU 逐点算的：笔迹、糊开、灯管取中线，搬到显卡上算。手机上逐点算会卡。
 const VS = 'precision highp float;attribute vec2 a;varying vec2 p;uniform vec2 R;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5)*R;gl_Position=vec4(a,0.,1.);}';
-const COM = `precision highp float;varying vec2 p;uniform vec2 R;uniform sampler2D T,B,F,N;uniform float t,S,Y,G,lt,al;uniform vec2 C;uniform vec2 hy,gp;uniform vec4 rp[6];uniform vec3 cb,ci,ck,ca,cn,ch;
+const COM = `precision highp float;varying vec2 p;uniform vec2 R;uniform sampler2D T,B,F,N;uniform float t,S,Y,G,lt,al,sv;uniform vec2 C;uniform vec2 hy,gp;uniform vec4 rp[6];uniform vec3 cb,ci,ck,ca,cn,ch;
 float f(vec2 q){return texture2D(N,q/512.).r;}float wn(vec2 q){return texture2D(N,(floor(q*2.)+.5)/512.).a;}float hs(float x){return fract(sin(x*12.9898)*43758.5453);}
 vec4 TT(vec2 q){return texture2D(T,q/R);}vec4 BB(vec2 q){return texture2D(B,q/R);}vec4 FF(vec2 q){return texture2D(F,q/R);}
 vec4 ov(vec4 a,vec3 c,float k){k=clamp(k,0.,1.);return vec4(c*k,k)+a*(1.-k);}vec3 st(vec2 q){return q.y>hy.x&&q.y<hy.y?ch:ci;}
@@ -30,7 +30,7 @@ float fr=smoothstep(.1,.45,fd.r)*(1.-smoothstep(.55,.98,fd.r));float fk=mix(1.,.
 vec2 b=vec2(g.x+(mod(floor(g.y/13.),2.)*17.),g.y);vec2 m=vec2(mod(b.x,34.),mod(b.y,13.));float mo=smoothstep(0.,1.3,min(min(m.x,34.-m.x),min(m.y,13.-m.y)));float br=(.42+.58*mo)*(.62+.55*f(g*2.6))*(.75+.5*hs(floor(b.x/34.)+floor(b.y/13.)*7.));
 float lw=0.,hd=0.;for(int i=-3;i<4;i++){vec4 e=FF(q+vec2(float(i)*6.,0.));lw+=smoothstep(.4,.6,e.r)*step(.02,e.g)*(1.-e.a);}lw/=7.;float gf=lw*mix(fk,1.,.4);float gw=(B0.g*1.25+B0.r*.35)*(1.+.5*dw);vec3 hc=mix(cn,vec3(1.,.93,.86),smoothstep(.45,1.,dw)*.42);vec3 gc=hc*gw*gf*br*.95;o.rgb+=gc;o.a=clamp(gw*gf*.30,0.,.6);
 o=ov(o,vec3(.01),smoothstep(.25,.9,dw)*(1.-w)*B0.b*.55*(1.-go));float la=T0.g*(1.-w)*.60*mix(.20,1.,df);o=ov(o,ci,la);
-float tb=smoothstep(.05,.30,T0.b);o=ov(o,mix(vec3(.42,.44,.50),vec3(.2),go*.6),tb*w*(1.-li)*mix(.75,.42,go));vec3 co=mix(hc,vec3(1.),smoothstep(.30,.85,T0.b)*.92);o=ov(o,co,tb*li);o=ov(o,st(q),T0.r*w*.94);`,
+float tb=smoothstep(.05,.30,T0.b);o=ov(o,mix(vec3(.42,.44,.50),vec3(.2),go*.6),tb*w*(1.-li)*mix(.75,.42,go));vec3 co=mix(hc,vec3(1.),smoothstep(.30,.85,T0.b)*.92);o=ov(o,co,tb*li);o=ov(o,st(q),T0.r*w*.94);o.a=max(o.a,sv*max(o.r,max(o.g,o.b)));`,
   // 显影：手过以后字才浮出来，水面有波纹；停久了过曝；被放弃的起雾
   stardust: `vec2 ri(vec2 q){vec2 o=vec2(0.);for(int i=0;i<6;i++){vec4 d=rp[i];float a=t-d.z;if(d.w<=0.||a<0.||a>2.6)continue;vec2 v=q-d.xy;float r=length(v)+.01,x=r-a*150.;o+=v/r*cos(x*.17)*exp(-x*x/760.)*exp(-a*1.8)*d.w;}return o;}
 void main(){vec2 g0=p+vec2(0.,Y);vec2 o1=ri(p);float bd=FF(p+vec2(0.,S)).r;vec2 sw=vec2(sin(g0.y*.06+t*1.1)+sin(g0.y*.021-t*.7),cos(g0.x*.05+t*.9))*.55*smoothstep(.1,.6,bd)*al;vec2 q=p+vec2(0.,S)+o1*3.6+sw,g=q-vec2(0.,S)+vec2(0.,Y);float n=f(g*.9),n2=f(g*3.1),wh=wn(g);vec4 fd=FF(q+vec2((n-.5)*12.,(n2-.5)*5.));float w=smoothstep(.2,.8,fd.r),dw=fd.g,go=fd.a,dev=w*(1.-fd.b*.96);vec4 T0=TT(q),B0=BB(q);vec4 o=vec4(0.);

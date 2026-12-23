@@ -1,6 +1,6 @@
 // 排序。接线：属性、触摸、读屏、成品图。画和逻辑在 draw.js、model.js。接口见 ../q-shell/API.md
 const { toList } = require('../q-shell/contract.js');
-const { pickCanvas } = require('../../core/canvas.js');
+const { pick, dead } = require('../q-kit/pick.js');
 const { point } = require('../q-kit/touch.js');
 const { shot } = require('../q-kit/shot.js');
 const { createOrder, box } = require('./draw.js');
@@ -19,14 +19,14 @@ Component({
   },
   data: { zone: null, keys: [], toolKey: null, over: false, live: '' },
   observers: {
-    'show, look, pal, reduced, data, area': function () { this.build(); },
+    'show, look, pal, reduced, data, area': function () { this.build().catch(() => dead(this)); },
     'phase, receipt, data': function () { this.follow(); },
   },
   lifetimes: {
     attached() {
       this.seen = { seq: 0, fail: 0 };
       this.on = true;
-      this.build();
+      this.build().catch(() => dead(this));
     },
     detached() {
       this.on = false;
@@ -68,7 +68,7 @@ Component({
       const done = toList(data.done && data.done.order).map(String);
       const solved = done.length === data.items.length || !!r.all || this.data.phase === 'right';
       await new Promise((ok) => this.setData({ zone: box(area), over: solved, live: '' }, ok));
-      const cv = this.on && this.key === key ? await pickCanvas(this, '#order') : null;
+      const cv = this.on && this.key === key ? await pick(this, '#order') : null;
       if (!this.on || this.key !== key) return;
       if (!cv) {
         this.key = '';
@@ -110,6 +110,7 @@ Component({
         this.setData({ live: say });
       } else if (name === 'settle' && detail.ok) this.finish(detail.seq);
       else if (name === 'settle') this.triggerEvent('settle', { seq: detail.seq, box: this.where() });
+      else if (name === 'answer') this.triggerEvent('answer', { answer: detail });
       else this.triggerEvent(name, name === 'feel' ? { name: detail } : name === 'busy' ? { on: detail } : detail);
     },
     where() {

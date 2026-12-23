@@ -119,6 +119,7 @@ function methods(req, tools) {
       share: (path) => { if (wx.showShareImageMenu) wx.showShareImageMenu({ path, fail: () => {} }); else wx.previewImage({ urls: [path] }) },
       again: () => Promise.resolve(this.replayThemeSession()).then((ok) => { if (!ok) tools.toast(this.data.themeRecordsError || '这一局暂时不能再玩') }),
       hint: () => this.openHelpPanel(),
+      quiz: (type, p) => this._quizHear(type, p),
       login: () => this.doRelogin(),
       update: () => { const m = wx.getUpdateManager(); m.onUpdateReady(() => m.applyUpdate()) },
       leave: () => this.goBackDetail(),
@@ -193,6 +194,7 @@ function methods(req, tools) {
     const held = this.data.chapterFull && !this._diceEarly && !(this._dice && this._dice.ready())
     this._diceFree()
     this.setData({ dice: OFF })
+    this._quizMove()
     // 走完的人重进：进页时因为骰子跳过了自动打开通关，照原来的条件补上
     if (this.data.allDone && !this._diceEnded && finishShown.shouldAutoOpenFinish(this._finishShownKey, this._finishKey())) {
       if (this.data.storyIntro.show) this.setData({ 'storyIntro.show': false })   // 别让出发页垫在底下
@@ -228,8 +230,8 @@ function methods(req, tools) {
     g.p.value = timing(down ? 1 : 0, { duration: down ? PF.DOWN : PF.UP, easing: Easing.linear })
   },
   onPageFall() {},
-  onDiceRun(e) { if (this._dice) this._dice.run(e.detail.run) },
-  onDiceView(e) { if (this._dice) this._dice.view(e.detail) },
+  onDiceRun(e) { if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } },
+  onDiceView(e) { if (this._dice) { this._dice.view(e.detail); this._quizAgain() } },
   onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload) },
   onDiceAct(e) { if (this._dice) this._dice.act(e.detail.type, e.detail.payload) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },

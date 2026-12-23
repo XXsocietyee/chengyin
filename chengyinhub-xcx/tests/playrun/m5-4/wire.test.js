@@ -95,6 +95,18 @@ const A = {
     assert.strictEqual(live.m.g.ph, 'wait');
     assert.strictEqual(c.of('answer').length, 1);
   },
+  '没交上以后判对才到：外壳叫 skip，直接摆成圈好的样子，交出成品图': async () => {
+    const c = await boot(props(kit0));
+    c.ring(2);
+    c.put({ phase: 'off', receipt: Object.assign({}, c.data.receipt, { fail: 1 }) });
+    live.run(1);
+    const kit = J.kit(kit0, C.submit(c.data.data, { index: 2 }).detail, { id: 'c' });
+    c.put({ phase: 'right', receipt: Object.assign(C.receipt(kit, c.data.data), { fail: 1 }) });
+    c.skip();
+    live.run(0.1);
+    await tick();
+    assert.strictEqual(c.of('settle').pop().image, 'tmp/a.png');
+  },
   '换配色：圈错过的还记着；换题：清掉': async () => {
     const c = await boot(props(kit0));
     c.ring(0);

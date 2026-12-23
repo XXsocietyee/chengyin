@@ -5,6 +5,7 @@ const PET = {
   /* wire:start */
   'spell': require('../q-spell/pet.js'),
   'order': require('../q-order/pet.js'),
+  'match': require('../q-match/pet.js'),
   'image': require('../q-image/pet.js'),
   'sorting': require('../q-sorting/pet.js'),
   'story': require('../q-story/pet.js'),
