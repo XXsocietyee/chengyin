@@ -15,7 +15,7 @@ const T = {
   instant: 1500,    // 重进已答对的题：成品图最多等这么久
   fly: 620,         // 飞回故事，原型 core.js done()
 };
-// 没交上时手已经收回去、点「再交一次」不会自己再绷住的题：回执到了它们不演。对就直接摆好，错就马上说话。题组件补上以后从这里拿掉
+// 没交上时手已经收回去、点「再交一次」不会自己再绷住的题：回执到了它们不演。对就重开一次，直接是完成的样子；错就马上说话。题组件补上以后从这里拿掉
 const LOOSE = ['choice', 'order'];
 const CHILD = { enter: 'play', play: 'play', judging: 'judging', wrong: 'wrong', right: 'right', off: 'off', read: 'right', fly: 'right', done: 'right', closed: 'play' };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -168,13 +168,14 @@ function Machine(opt) {
       mark(v, r); step = null; go('play'); flush(); return;
     }
     // 先当成没交上、后来才知道答对了：题组件已经收手，直接摆成答对的样子
-    if (v.all) { mark(v, r); queue = []; reply = v.text || ''; msg = ''; instant = late; go('right'); if (late) emit('skip'); settleUp(); return; }
+    if (v.all) { mark(v, r); queue = []; reply = v.text || ''; msg = ''; instant = late; go('right'); if (late) emit(LOOSE.indexOf(data.kind) >= 0 ? 'redo' : 'skip'); settleUp(); return; }
     wrongs += 1; missed = true;
     // 补问的那一次错了，而手上已经是新的作答：不拿旧的错来演，直接问新的
     const s = h && C.submit(data, h); if (s) { send(s); return; }
     mark(v, r);
     if (!data.step && r.cool > 0) { coolUntil = now + r.cool * 1000; cool[key] = coolUntil; }
-    reply = v.text || ''; loose = late && LOOSE.indexOf(data.kind) >= 0; go('wrong'); emit('pet', { m: 'bad', nth: wrongs });
+    reply = v.text || ''; loose = late && LOOSE.indexOf(data.kind) >= 0; go('wrong'); if (loose && data.kind === 'choice') emit('redo'); emit('pet', { m: 'bad', nth: wrongs });   // 竹简重开会把坏掉的那一项摆出来；排序重开会丢掉排到一半的顺序，不重开
+   
     if (v.over || r.over) queue = [];
     flush();
   }
@@ -243,7 +244,7 @@ function Machine(opt) {
       msg: ph === 'read' || ph === 'fly' ? '' : msg, bad,
       wait: ph === 'judging' && !!sent && (sent.at == null || now - sent.at >= T.wait),
       reply: ph === 'read' || ph === 'fly' ? reply : '', off: ph === 'off', first: !missed && !hinted, step,
-      image: out.image || '', at: out.at || null, wrongs, instant, loose, ready: ready(), idle: (ph === 'play' || ph === 'off') && !hold,
+      image: out.image || '', at: out.at || null, wrongs, instant, again: ph === 'off' && last ? last.detail || {} : null, ready: ready(), idle: (ph === 'play' || ph === 'off') && !hold,
     };
   }
   const drain = () => { const f = fx; fx = []; return f; };
