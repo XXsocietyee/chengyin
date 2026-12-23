@@ -1,0 +1,1736 @@
+[
+ {
+  "id": "L4-001",
+  "screen": "排序",
+  "el": "几条拼成一张，一个很大的词骑在缝上，排的时候看不见",
+  "kind": "图",
+  "desc": "切在哪、打乱、碎法由程序算；撕口都一个样，不泄密",
+  "when": "",
+  "src": [
+   "proto/kinds/order/kind.js:2"
+  ],
+  "looks": {
+   "stardust": "相纸",
+   "paper": "宣纸",
+   "survival": "石片",
+   "cyber": "灯箱片"
+  },
+  "pals": "灯跟配色",
+  "owner": "questions/M5-2",
+  "mini": "components/q-order/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-002",
+  "screen": "排序",
+  "el": "拖一条换位置",
+  "kind": "手势",
+  "desc": "别的条自己让开；拿起来浮一点",
+  "when": "",
+  "src": [
+   "proto/kinds/order/kind.js:120"
+  ],
+  "looks": {
+   "stardust": "软，会漂",
+   "paper": "软",
+   "survival": "沉，震 12，掉灰",
+   "cyber": "脆，震 6"
+  },
+  "pals": "同",
+  "owner": "questions/M5-2",
+  "mini": "components/q-order/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-003",
+  "screen": "排序",
+  "el": "拿工具从最上捋到最下，大字才出来",
+  "kind": "手势",
+  "desc": "走得有最快速度；边走边震 5",
+  "when": "",
+  "src": [
+   "proto/kinds/order/kind.js:148"
+  ],
+  "looks": {
+   "stardust": "显影夹",
+   "paper": "淡墨排笔",
+   "survival": "石色布包",
+   "cyber": "带灯的笔"
+  },
+  "pals": "同",
+  "owner": "questions/M5-2",
+  "mini": "components/q-order/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-004",
+  "screen": "排序",
+  "el": "走过一条接不上的缝，当场裂开",
+  "kind": "动效",
+  "desc": "震 18-30-18",
+  "when": "",
+  "src": [
+   "proto/kinds/order/kind.js:165"
+  ],
+  "looks": {
+   "stardust": "慢慢张开",
+   "paper": "慢慢张开",
+   "survival": "立刻错开，掉灰",
+   "cyber": "立刻灭"
+  },
+  "pals": "同",
+  "owner": "questions/M5-2",
+  "mini": "components/q-order/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "对错由服务器给，回执没到就放慢等",
+  "check": ""
+ },
+ {
+  "id": "L4-005",
+  "screen": "排序",
+  "el": "捋完才算答错",
+  "kind": "规则",
+  "desc": "走完停一下再说；6 秒后痕迹自己散，条还在原位",
+  "when": "",
+  "src": [
+   "proto/kinds/order/kind.js:166",
+   "proto/kinds/order/kind.js:142"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-2",
+  "mini": "components/q-order/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-006",
+  "screen": "排序",
+  "el": "拿起任何一条，刚才的痕迹就散",
+  "kind": "状态",
+  "desc": "散得快慢各不同",
+  "when": "",
+  "src": [
+   "proto/kinds/order/kind.js:126"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-2",
+  "mini": "components/q-order/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-007",
+  "screen": "排序",
+  "el": "答对：几条长成一张，缝消失",
+  "kind": "动效",
+  "desc": "震 20-60-30",
+  "when": "",
+  "src": [
+   "proto/kinds/order/kind.js:212"
+  ],
+  "looks": {
+   "stardust": "1.9 秒，药水漫过，黑底白字",
+   "paper": "1.7 秒，墨从缝里长合",
+   "survival": "1.45 秒，金线填缝",
+   "cyber": "1.2 秒，闪两下全亮"
+  },
+  "pals": "同",
+  "owner": "questions/M5-2",
+  "mini": "components/q-order/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-008",
+  "screen": "排序",
+  "el": "大字是什么",
+  "kind": "字",
+  "desc": "没给就从站名里取，最多 4 个字；取不到写「先后」",
+  "when": "",
+  "src": [
+   "proto/kinds/order/kind.js:108"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-2",
+  "mini": "components/q-order/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "任务书已写：答对前不许出现在任何地方",
+  "check": ""
+ },
+ {
+  "id": "L4-009",
+  "screen": "排序",
+  "el": "没动手：工具自己往下探一下，缩回去",
+  "kind": "动效",
+  "desc": "0.95 秒，只在开场一次",
+  "when": "",
+  "src": [
+   "proto/kinds/order/kind.js:136"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-2",
+  "mini": "components/q-order/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-010",
+  "screen": "排序",
+  "el": "一半松手，工具停在哪",
+  "kind": "状态",
+  "desc": "走过了就留在那，没走过就弹回",
+  "when": "",
+  "src": [
+   "proto/kinds/order/kind.js:136",
+   "proto/kinds/order/kind.js:143"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-2",
+  "mini": "components/q-order/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-011",
+  "screen": "排序",
+  "el": "不用手指：上下键换位置，一个按钮从头捋到尾",
+  "kind": "读屏",
+  "desc": "第 N 条：内容；从头捋到尾",
+  "when": "",
+  "src": [
+   "proto/kinds/order/kind.js:114",
+   "proto/kinds/order/kind.js:118"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-2",
+  "mini": "components/q-order/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-012",
+  "screen": "排序",
+  "el": "减弱动态：条直接到位，不掉灰不冒火花",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/order/kind.js:155"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-2",
+  "mini": "components/q-order/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-013",
+  "screen": "排序",
+  "el": "几条",
+  "kind": "规则",
+  "desc": "网页 2～6 条",
+  "when": "",
+  "src": [
+   "proto/kinds/order/kind.js:103"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-2",
+  "mini": "components/q-order/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "服务器可到 8 条",
+  "check": ""
+ },
+ {
+  "id": "L4-014",
+  "screen": "排序",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "一条缝都没有！",
+  "when": "",
+  "src": [
+   "proto/kinds/order/pet.js:6"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-015",
+  "screen": "排序",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "顺了顺了！",
+  "when": "",
+  "src": [
+   "proto/kinds/order/pet.js:6"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-016",
+  "screen": "排序",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "我早就看出来了。",
+  "when": "",
+  "src": [
+   "proto/kinds/order/pet.js:6"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-017",
+  "screen": "排序",
+  "el": "宠物：错过才答对",
+  "kind": "台词",
+  "desc": "这回接上了。",
+  "when": "",
+  "src": [
+   "proto/kinds/order/pet.js:7"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-018",
+  "screen": "排序",
+  "el": "宠物：错过才答对",
+  "kind": "台词",
+  "desc": "排着排着就顺了。",
+  "when": "",
+  "src": [
+   "proto/kinds/order/pet.js:7"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-019",
+  "screen": "排序",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "有谁站错队了。",
+  "when": "",
+  "src": [
+   "proto/kinds/order/pet.js:8"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-020",
+  "screen": "排序",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "好像漏风了。",
+  "when": "",
+  "src": [
+   "proto/kinds/order/pet.js:8"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-021",
+  "screen": "排序",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "别急，再捋捋。",
+  "when": "",
+  "src": [
+   "proto/kinds/order/pet.js:8"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-022",
+  "screen": "排序",
+  "el": "答错时宠物从左下角探头，气泡朝右",
+  "kind": "版式",
+  "desc": "右下角是工具；底下不够 70 像素就只露头不说话",
+  "when": "",
+  "src": [
+   "proto/kinds/order/pet.js:11"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-023",
+  "screen": "排序",
+  "el": "底下太挤时，提示变成一个单独的小按钮",
+  "kind": "按钮",
+  "desc": "第二次错才有，7 秒后走",
+  "when": "",
+  "src": [
+   "proto/kinds/order/pet.js:13"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-024",
+  "screen": "排序",
+  "el": "工具被拿回去再捋，它就抬起头",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/order/pet.js:12"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-025",
+  "screen": "连线",
+  "el": "一张东西撕成两半，左边一整张，右边几条",
+  "kind": "图",
+  "desc": "撕口都一个形状，贴得上不代表对",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:3"
+  ],
+  "looks": {
+   "stardust": "相纸",
+   "paper": "宣纸，朱丝栏",
+   "survival": "磁石，带铁屑",
+   "cyber": "灯牌"
+  },
+  "pals": "灯管跟配色",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-026",
+  "screen": "连线",
+  "el": "开场：先是合着的，再撕开",
+  "kind": "动效",
+  "desc": "0.6 秒后撕，一条条错开 0.085 秒",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:128"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-027",
+  "screen": "连线",
+  "el": "把一条拖到左边某一行，往左推",
+  "kind": "手势",
+  "desc": "靠近时茬口先有反应",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:130"
+  ],
+  "looks": {
+   "stardust": "没有",
+   "paper": "返潮，边往外鼓",
+   "survival": "铁屑弯过去",
+   "cyber": "亮一点"
+  },
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-028",
+  "screen": "连线",
+  "el": "碰上的一下",
+  "kind": "震动",
+  "desc": "10",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:119"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-029",
+  "screen": "连线",
+  "el": "碰上以后等一会才知道对错",
+  "kind": "状态",
+  "desc": "0.14～0.44 秒",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:97"
+  ],
+  "looks": {
+   "stardust": "0.44",
+   "paper": "0.40",
+   "survival": "0.14",
+   "cyber": "0.30"
+  },
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "改成等服务器；等的时候不能看出对错",
+  "check": ""
+ },
+ {
+  "id": "L4-030",
+  "screen": "连线",
+  "el": "对：自己咬住，口子长合，两句接到一起",
+  "kind": "动效",
+  "desc": "震 22",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:121"
+  ],
+  "looks": {
+   "stardust": "一起显影",
+   "paper": "纸长在一起",
+   "survival": "吸住再灌金",
+   "cyber": "接通一圈灯管"
+  },
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-031",
+  "screen": "连线",
+  "el": "不对：吃不住，手按着就一直抖，松手弹开",
+  "kind": "动效",
+  "desc": "抖 8-20-8-20-8；弹开震 12，末世 30",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:124"
+  ],
+  "looks": {
+   "stardust": "慢慢漂开",
+   "paper": "软软退开",
+   "survival": "猛地弹开",
+   "cyber": "脆脆弹开，闪"
+  },
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-032",
+  "screen": "连线",
+  "el": "全部连上：从上到下走一遍合成一整张",
+  "kind": "动效",
+  "desc": "0.7～1.1 秒后开始；震 20-60-30；写「答对 · 全部连上」",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:143",
+   "proto/kinds/match/kind.js:147"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-033",
+  "screen": "连线",
+  "el": "多出来的几条",
+  "kind": "规则",
+  "desc": "最后自己淡掉",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:138"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "服务器现在不给多余项，先确认",
+  "check": ""
+ },
+ {
+  "id": "L4-034",
+  "screen": "连线",
+  "el": "不想拖：点右边一条，再点左边一行",
+  "kind": "手势",
+  "desc": "它自己过去碰",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:162"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-035",
+  "screen": "连线",
+  "el": "没动手：第一条往左探一下",
+  "kind": "动效",
+  "desc": "2.2 秒后，之后每 5 秒；动过就不再来",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:174"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-036",
+  "screen": "连线",
+  "el": "左边那张推一下也会动",
+  "kind": "动效",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:139"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-037",
+  "screen": "连线",
+  "el": "反馈的话长时，整张往下让；让不开就缩小",
+  "kind": "版式",
+  "desc": "最多缩到七成",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:150"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-038",
+  "screen": "连线",
+  "el": "不用手指：每条每行一个按钮",
+  "kind": "读屏",
+  "desc": "按过的念「已选」",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:165"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-039",
+  "screen": "连线",
+  "el": "减弱动态：直接到位",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/match/kind.js:137"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-3",
+  "mini": "components/q-match/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-040",
+  "screen": "连线",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "一次就全认对了！",
+  "when": "",
+  "src": [
+   "proto/kinds/match/pet.js:5"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-041",
+  "screen": "连线",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "我连缝都找不着了。",
+  "when": "",
+  "src": [
+   "proto/kinds/match/pet.js:5"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-042",
+  "screen": "连线",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "我在边上使劲来着。",
+  "when": "",
+  "src": [
+   "proto/kinds/match/pet.js:5"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-043",
+  "screen": "连线",
+  "el": "宠物：错过才答对",
+  "kind": "台词",
+  "desc": "这回咬紧了。",
+  "when": "",
+  "src": [
+   "proto/kinds/match/pet.js:6"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-044",
+  "screen": "连线",
+  "el": "宠物：错过才答对",
+  "kind": "台词",
+  "desc": "我就说它们认识。",
+  "when": "",
+  "src": [
+   "proto/kinds/match/pet.js:6"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-045",
+  "screen": "连线",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "它俩好像不熟。",
+  "when": "",
+  "src": [
+   "proto/kinds/match/pet.js:7"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-046",
+  "screen": "连线",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "没咬住，再来。",
+  "when": "",
+  "src": [
+   "proto/kinds/match/pet.js:7"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-047",
+  "screen": "连线",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "我还以为要成了。",
+  "when": "",
+  "src": [
+   "proto/kinds/match/pet.js:7"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-048",
+  "screen": "连线",
+  "el": "欢呼完，转身看一眼合好的那张",
+  "kind": "动效",
+  "desc": "1.3 秒",
+  "when": "",
+  "src": [
+   "proto/kinds/match/pet.js:12"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-049",
+  "screen": "连线",
+  "el": "最下面不够放时缩小贴边",
+  "kind": "版式",
+  "desc": "不足 46 像素",
+  "when": "",
+  "src": [
+   "proto/kinds/match/pet.js:10"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-050",
+  "screen": "分类",
+  "el": "一笔从上划到下，句子往两边让开",
+  "kind": "手势",
+  "desc": "从左边绕还是右边绕就是判断",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/kind.js:110"
+  ],
+  "looks": {
+   "stardust": "相纸",
+   "paper": "宣纸",
+   "survival": "石",
+   "cyber": "灯管"
+  },
+  "pals": "线跟强调色",
+  "owner": "questions/M5-5",
+  "mini": "components/q-sorting/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-051",
+  "screen": "分类",
+  "el": "每绕过一句震一下",
+  "kind": "震动",
+  "desc": "6",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/kind.js:110"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-5",
+  "mini": "components/q-sorting/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-052",
+  "screen": "分类",
+  "el": "两边写着类名",
+  "kind": "字",
+  "desc": "15 像素粗体",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/kind.js:154"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-5",
+  "mini": "components/q-sorting/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-053",
+  "screen": "分类",
+  "el": "划完再用手往外拉，从上往下裂开",
+  "kind": "手势",
+  "desc": "每一行约要拉 32 像素",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/kind.js:142"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-5",
+  "mini": "components/q-sorting/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-054",
+  "screen": "分类",
+  "el": "分错的那句把两半拽住",
+  "kind": "动效",
+  "desc": "拉不动，震 30-40-30；0.5 秒后线退回到那一句",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/kind.js:143"
+  ],
+  "looks": {
+   "stardust": "发热褪开",
+   "paper": "",
+   "survival": "留一道疤",
+   "cyber": "闪两下"
+  },
+  "pals": "同",
+  "owner": "questions/M5-5",
+  "mini": "components/q-sorting/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "上面分对的不用重划，任务书已写",
+  "check": ""
+ },
+ {
+  "id": "L4-055",
+  "screen": "分类",
+  "el": "分开了",
+  "kind": "动效",
+  "desc": "1.35 秒，震 14-50-24；写「答对 · 分清 N 条」",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/kind.js:144",
+   "proto/kinds/sorting/kind.js:147"
+  ],
+  "looks": "金线走到底",
+  "pals": "同",
+  "owner": "questions/M5-5",
+  "mini": "components/q-sorting/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-056",
+  "screen": "分类",
+  "el": "三类以上：一次划走一类，最后拼成一整张",
+  "kind": "规则",
+  "desc": "中间用你自己划的线隔开",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/kind.js:152"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-5",
+  "mini": "components/q-sorting/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-057",
+  "screen": "分类",
+  "el": "划完以后点一句，换到另一边",
+  "kind": "手势",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/kind.js:169"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-5",
+  "mini": "components/q-sorting/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-058",
+  "screen": "分类",
+  "el": "没动手：线自己从第一句两边各绕一次",
+  "kind": "动效",
+  "desc": "2.4 秒后，每轮 7.8 秒；两边都走，不泄题",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/kind.js:115"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-5",
+  "mini": "components/q-sorting/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-059",
+  "screen": "分类",
+  "el": "起笔的地方一直看得见，会呼吸",
+  "kind": "图",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/kind.js:136"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-5",
+  "mini": "components/q-sorting/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-060",
+  "screen": "分类",
+  "el": "不用手指：每句一个按钮换边，最后一个「分开」",
+  "kind": "读屏",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/kind.js:165"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-5",
+  "mini": "components/q-sorting/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-061",
+  "screen": "分类",
+  "el": "机器画不动时",
+  "kind": "状态",
+  "desc": "网页只写「这台设备打不开这道题」",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/kind.js:173"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-5",
+  "mini": "components/q-sorting/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "任务书已写：退成简单画法，题照样能做完",
+  "check": ""
+ },
+ {
+  "id": "L4-062",
+  "screen": "分类",
+  "el": "减弱动态：线直接到位",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/kind.js:124"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-5",
+  "mini": "components/q-sorting/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-063",
+  "screen": "分类",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "我就说能分开。",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/pet.js:6"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-064",
+  "screen": "分类",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "一拉就开，痛快！",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/pet.js:6"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-065",
+  "screen": "分类",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "哇，好利索。",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/pet.js:6"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-066",
+  "screen": "分类",
+  "el": "宠物：错过才答对",
+  "kind": "台词",
+  "desc": "这回松手了。",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/pet.js:7"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-067",
+  "screen": "分类",
+  "el": "宠物：错过才答对",
+  "kind": "台词",
+  "desc": "你看，拉开了吧。",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/pet.js:7"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-068",
+  "screen": "分类",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "我也拽不动……",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/pet.js:8"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-069",
+  "screen": "分类",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "嘿哟！还粘着呢。",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/pet.js:8"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-070",
+  "screen": "分类",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "咦，拉不开。",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/pet.js:8"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-071",
+  "screen": "分类",
+  "el": "答错：宠物也帮着拽两下，没拽动",
+  "kind": "动效",
+  "desc": "0.9 秒",
+  "when": "",
+  "src": [
+   "proto/kinds/sorting/pet.js:12"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-072",
+  "screen": "剧情选择",
+  "el": "每句话已经起了头，第一个字是手写的",
+  "kind": "图",
+  "desc": "正文先写出来，几句再各自起头，隔 0.13 秒",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:137"
+  ],
+  "looks": {
+   "stardust": "显影",
+   "paper": "墨",
+   "survival": "刻",
+   "cyber": "灯管"
+  },
+  "pals": "灯管跟配色",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-073",
+  "screen": "剧情选择",
+  "el": "手指顺着往右写，印刷体变成自己的字",
+  "kind": "手势",
+  "desc": "手走多远写多远，按住不动只渗一点",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:143"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-074",
+  "screen": "剧情选择",
+  "el": "停顿的地方留下痕迹",
+  "kind": "图",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:31",
+   "proto/kinds/story/kind.js:38"
+  ],
+  "looks": {
+   "stardust": "过曝",
+   "paper": "墨洇开积一圈",
+   "survival": "刻得更深",
+   "cyber": "烧白"
+  },
+  "pals": "同",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-075",
+  "screen": "剧情选择",
+  "el": "每写一个字震一下",
+  "kind": "震动",
+  "desc": "末世 4，城市 3，别的没有",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:155"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-076",
+  "screen": "剧情选择",
+  "el": "写得越多，别的几句退得越多",
+  "kind": "动效",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:146"
+  ],
+  "looks": {
+   "stardust": "起雾",
+   "paper": "洇淡",
+   "survival": "磨掉",
+   "cyber": "闪几下灭掉"
+  },
+  "pals": "同",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-077",
+  "screen": "剧情选择",
+  "el": "写到一半松手",
+  "kind": "状态",
+  "desc": "0.75 秒后自己退回去，能换一句",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:145"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-078",
+  "screen": "剧情选择",
+  "el": "写到最后一个字就定了，没有确定按钮",
+  "kind": "规则",
+  "desc": "震 12，末世 10-30-16",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:162"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "写完就交；断网时字留着，再交不用重写",
+  "check": ""
+ },
+ {
+  "id": "L4-079",
+  "screen": "剧情选择",
+  "el": "写好的这句升到页顶，下一段从句尾长出来",
+  "kind": "动效",
+  "desc": "1.72 秒",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:167"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-080",
+  "screen": "剧情选择",
+  "el": "走到结局：写过的每一句按顺序排回来",
+  "kind": "图",
+  "desc": "最多 6 句，落进故事",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:174"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-081",
+  "screen": "剧情选择",
+  "el": "没有对错，不给星，不记错",
+  "kind": "规则",
+  "desc": "写「选择 · 」",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:181"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-082",
+  "screen": "剧情选择",
+  "el": "提示插在正文和几句之间",
+  "kind": "版式",
+  "desc": "放不下就暂时盖住正文",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:108"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-083",
+  "screen": "剧情选择",
+  "el": "没动手：几句轮流往前探一小截",
+  "kind": "动效",
+  "desc": "1.4 秒后，每句 2.6 秒",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:148"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-084",
+  "screen": "剧情选择",
+  "el": "不用手指：每句一个按钮，按住回车就写",
+  "kind": "读屏",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:116"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-085",
+  "screen": "剧情选择",
+  "el": "减弱动态：直接写好，不冒火花",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/story/kind.js:138"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-6",
+  "mini": "components/q-story/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-086",
+  "screen": "剧情选择",
+  "el": "宠物不说话：慢慢走进来，低头闻刚写的字",
+  "kind": "动效",
+  "desc": "走 1.15 秒，没地方站就不来",
+  "when": "",
+  "src": [
+   "proto/kinds/story/pet.js:15"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L4-087",
+  "screen": "剧情选择",
+  "el": "宠物站在哪",
+  "kind": "版式",
+  "desc": "自己找右边头顶最空的一块，不压任何一行字",
+  "when": "",
+  "src": [
+   "proto/kinds/story/pet.js:8"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ }
+]
