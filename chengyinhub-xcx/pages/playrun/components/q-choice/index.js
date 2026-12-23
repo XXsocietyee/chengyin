@@ -1,0 +1,165 @@
+'use strict';
+// 选择题 · 竹简卷轴。只做接线：手和状态在 engine/model.js，画在 engine/draw.js。接口见 ../q-shell/API.md
+const base = require('../../core/base-behavior.js');
+const { pickCanvas } = require('../../core/canvas.js');
+const { canvasClock } = require('../../core/clock.js');
+const { Clock } = require('../q-kit/clock.js');
+const { stage } = require('../q-kit/stage.js');
+const { shot } = require('../q-kit/shot.js');
+const { createModel } = require('./engine/model.js');
+const { createDraw, palette, fontOf } = require('./engine/draw.js');
+
+const ROOM = 26;   // 画布比能用的地方上下各多出这么多，放影子和光
+
+Component({
+  behaviors: [base],
+  properties: {
+    phase: { type: String, value: 'play' },
+    receipt: { type: Object, value: null },
+    area: { type: Object, value: null },
+  },
+  data: { gl: true, cv: '', rows: [], ink: '', live: '' },
+  observers: {
+    'show, look, pal, reduced, area, data.**': function () { this.open(); },
+    receipt(r) { this.hear(r); },
+  },
+  lifetimes: {
+    created() { this.bad = {}; },
+    attached() { this.on = true; this.open(); },
+    detached() { this.on = false; this.close(); },
+  },
+  pageLifetimes: {
+    hide() { if (this.m) { this.m.cancel(); this.busy(false); } },
+    show() { this.kick(); },
+  },
+  methods: {
+    open() {
+      const { show, area: a, look, pal, reduced, data: q } = this.data;
+      if (!this.on) return;
+      if (!show || !q || !a || !a.w) { this.close(); return; }
+      const ask = JSON.stringify([q.q, q.judge, q.options]);
+      const key = [ask, look, pal, reduced, a.w, a.h, a.top, a.bottom, this.data.gl].join('|');
+      if (key === this.key) return;
+      if (ask !== this.ask) { this.bad = {}; this.ask = ask; }   // 换了题；只是转屏、换配色，坏过的还在
+      this.close();
+      this.key = key;
+      const c = palette(look, pal);
+      const top = Math.max(0, a.top - ROOM);
+      const H = Math.min(a.h, a.bottom + ROOM);
+      this.setData({ cv: `top:${top}px;height:${H - top}px`, ink: `font-family:${c.face};color:${c.reply}`, rows: [], live: '' }, () => {
+        if (this.key !== key) return;
+        if (!this.data.gl) { this.start(null, c, top, H); return; }
+        pickCanvas(this, '.qc__cv').then((r) => { if (this.on && this.key === key) this.start(r && r.canvas, c, top, H); });
+      });
+    },
+    start(canvas, c, top, H) {
+      const { area: a, look, pal, reduced, data: q } = this.data;
+      const font = fontOf(c.face);
+      let st = null;
+      let draw = null;
+      if (canvas) {
+        st = stage(canvas, { w: a.w, h: H - top, dpr: Math.min(2, a.dpr || 2), type: 'webgl' });
+        try { if (st.gl) draw = createDraw({ gl: st.gl, make2d: st.make2d, look, pal, W: a.w, top, H, k: st.dpr }); } catch (_) { draw = null; }
+      }
+      // 拿不到 webgl、着色器没编过：换成一列普通的句子，题照样能做完
+      if (this.data.gl && !draw) { if (st) st.free(); this.setData({ gl: false }, () => this.open()); return; }
+      const pen = draw ? st.make2d(1, 1).ctx : null;
+      const measure = pen ? (t, z, big) => { pen.font = font(z, big); return pen.measureText(t).width; } : (t, z) => Array.from(t).length * z;
+      this.st = st;
+      this.pen = draw;
+      this.tick = canvasClock(canvas);   // 没有画布时它自己退回定时器
+      this.clk = Clock({ clock: this.tick, reduced });
+      this.m = createModel({
+        options: q.options, judge: q.judge, mat: look, W: a.w, top: a.top, bottom: a.bottom, measure, reduced: reduced || !draw,
+        answer: (i) => { this.busy(false); this.say('在等结果'); this.triggerEvent('answer', { answer: { index: i } }); },
+        settle: (d) => this.settled(d),
+        feel: (name) => this.fireFeel(name),
+        mark: (i, text) => { this.bad[q.options[i].id] = text; this.rows(); this.say(text || '不是这一句'); },
+      });
+      const r = this.data.receipt || {};
+      this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
+      if (!r.all && r.pick && this.seen.seq && !(r.pick in this.bad)) this.bad[r.pick] = r.text || '';
+      Object.keys(this.bad).forEach((id) => this.m.restore({ wrong: id }));
+      if (draw) draw.ink(this.m.g);
+      if (r.all) this.m.restore({ right: r.pick });
+      this.rows();
+      this.kick();
+    },
+    close() {
+      this.key = '';
+      if (this.clk) { this.clk.stop(); this.tick.free(); }
+      if (this.pen) this.pen.free();
+      if (this.st) this.st.free();
+      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null;
+      this.busy(false);
+    },
+    // 透明的一格一格，给读屏用；坏掉的那句在这里写出服务器回的话
+    rows() {
+      const { m } = this;
+      const { options } = this.data.data;
+      this.setData({
+        rows: m.g.rows.map((r, i) => {
+          const gone = r.fail > 0;
+          const said = gone ? this.bad[r.id] || '' : '';
+          return { id: r.id, box: `top:${r.y0}px;height:${r.H}px`, t: options[i].label, gone, said, name: gone ? `${options[i].label}，不是这一句。${said}` : options[i].label };
+        }),
+      });
+    },
+    kick() {
+      if (!this.clk || !this.m) return;
+      if (!this.loop) this.loop = (dt, now) => {
+        if (!this.m) return false;
+        const on = this.m.step(dt, now);
+        if (this.m && this.pen) this.pen.paint(this.m.g, this.m.height);
+        return on;
+      };
+      this.clk.kick(this.loop);
+    },
+    hear(r) {
+      if (!this.m || !r) return;
+      const was = this.seen;
+      this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
+      if (r.all) this.m.receive({ kind: 'win' });
+      else if (this.seen.seq > was.seq) this.m.receive({ kind: 'wrong', text: r.text || '' });
+      else if (this.seen.fail > was.fail) { this.m.receive({ kind: 'back' }); this.say(''); }
+      this.kick();
+    },
+    settled(d) {
+      const seq = this.seen.seq;
+      const { m, pen, st } = this;
+      if (!d.ok) { this.triggerEvent('settle', { seq }); return; }
+      this.say('选对了');
+      if (!pen) { this.triggerEvent('settle', { seq, image: '', at: null }); return; }
+      pen.paint(m.g, m.height);
+      const at = pen.box(m.g);
+      shot(st, { x: at.x, y: at.y - (this.data.area.top > ROOM ? this.data.area.top - ROOM : 0), w: at.w, h: at.h })
+        .then((image) => { if (this.m === m) this.triggerEvent('settle', { seq, image, at }); });
+    },
+    demo() { if (this.m) { this.m.demo(); this.kick(); } },
+    skip() {
+      if (!this.m) return;
+      const { all, pick } = this.data.receipt || {};
+      if (all && !this.m.g.over) this.m.restore({ right: pick });
+      if (all && !this.m.g.over) this.triggerEvent('settle', { seq: this.seen.seq });
+    },
+    say(live) { if (this.on) this.setData({ live }); },
+    busy(on) { if (this.held !== on) { this.held = on; if (this.on) this.triggerEvent('busy', { on }); } },
+
+    can() { return this.m && (this.data.phase === 'play' || this.data.phase === 'off'); },
+    onDown(e) {
+      if (!this.can()) return;
+      e.changedTouches.forEach((t) => { if (this.m.down(t.identifier, t.clientX, t.clientY)) this.busy(true); });
+      this.kick();
+    },
+    onMove(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.move(t.identifier, t.clientX, t.clientY)); this.kick(); } },
+    onUp(e) {
+      if (!this.m) return;
+      e.changedTouches.forEach((t) => this.m.up(t.identifier));
+      if (!e.touches.length) this.busy(false);
+      this.kick();
+    },
+    onCancel() { if (this.m) { this.m.cancel(); this.busy(false); this.kick(); } },
+    // 没有画布时点一下就选
+    onPick(e) { if (this.can()) { this.m.choose(Number(e.currentTarget.dataset.i)); this.kick(); } },
+  },
+});
