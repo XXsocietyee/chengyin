@@ -232,6 +232,7 @@ function methods(req, tools) {
   onDiceView(e) { if (this._dice) this._dice.view(e.detail) },
   onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload) },
   onDiceAct(e) { if (this._dice) this._dice.act(e.detail.type, e.detail.payload) },
+  onPlainTap(e) { this._plainTap(e) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
 }
   return Object.assign(m, plain.methods(req, tools))

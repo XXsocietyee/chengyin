@@ -2,18 +2,17 @@
 // 骰子画面起不来时的文字按钮路：开局、分点、路上、恢复、支线、结尾都用按钮，点数和输赢只认服务器。没有画布，不取分包。
 // 主包不能同步引用分包：ACTIONS、verdict、isStale、midAt 抄自 pages/playrun 的 core/contract.js、story/place.js，字抄自 run-stage/engine 的 view.js、flow.js。
 // 改了那边要一起改，tests/playrun/m7-t/same.test.js 逐条比对。
-const BASE = '/api/play/check/run/'
-const STATE = BASE + 'state'
+const STATE = '/api/play/check/run/state'
 const SLOW = 8000
 
 const ACTIONS = {
-  start: { url: BASE + 'start', params: (run, pet) => ({ pet }) },
-  points: { url: BASE + 'points', params: (run, p) => ({ hp: p.hp, sta: p.sta, luck: p.luck }) },
-  roll: { url: BASE + 'roll', params: (run, at) => ({ at }) },
-  reroll: { url: BASE + 'reroll', params: (run, at) => ({ at }) },
-  accept: { url: BASE + 'accept', params: (run, at) => ({ at }) },
-  heal: { url: BASE + 'heal', params: (run, what) => ({ what, seq: run.heals[what] }) },
-  side: { url: BASE + 'side', params: (run, payload) => ({ seq: run.side.tries, payload: JSON.stringify(payload) }) },
+  start: { url: '/api/play/check/run/start', params: (run, pet) => ({ pet }) },
+  points: { url: '/api/play/check/run/points', params: (run, p) => ({ hp: p.hp, sta: p.sta, luck: p.luck }) },
+  roll: { url: '/api/play/check/run/roll', params: (run, at) => ({ at }) },
+  reroll: { url: '/api/play/check/run/reroll', params: (run, at) => ({ at }) },
+  accept: { url: '/api/play/check/run/accept', params: (run, at) => ({ at }) },
+  heal: { url: '/api/play/check/run/heal', params: (run, what) => ({ what, seq: run.heals[what] }) },
+  side: { url: '/api/play/check/run/side', params: (run, payload) => ({ seq: run.side.tries, payload: JSON.stringify(payload) }) },
 }
 const WHY = { DR_LOGIN: 'login', DR_NEED_UPDATE: 'update', DR_OFF: 'off', DR_CONFLICT: 'conflict' }
 const NOTE = { slow: '还没回来', net: '断网了', conflict: '刚才有别的操作', login: '登录过期了', update: '小程序要更新', refused: '没办成' }
@@ -174,7 +173,7 @@ const methods = (req, tools) => ({
   /** 有按钮要点的时候，上面那条「再试一次」才在 */
   _plainShow(list) { this._diceSet({ plain: list.map((b) => ({ ...b, ps: (b.text || []).map((t, k) => ({ k, t })) })), lost: !this._diceTrying && list.some((b) => b.k === 'now') }) },
   /** 点了按钮：一次只办一件；没办成就重读，按钮还在，再点就是再来一次 */
-  onPlainTap(e) {
+  _plainTap(e) {
     const p = this._plain, d = e.currentTarget.dataset, b = p && ((this.data.dice.plain[d.b] || {}).btns || [])[d.i]
     if (!b || p.busy) return
     if (b.op === 'login') { Promise.resolve(this.doRelogin()).then(() => { if (p === this._plain) this._plainRead() }); return }
