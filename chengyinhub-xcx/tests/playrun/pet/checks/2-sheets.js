@@ -1,0 +1,16 @@
+/* 2 图 */
+const { ACTS, open, each, ok, no } = require('../lib/drive.js');
+module.exports = [
+  ...each('2.1', '连换 30 次、进出 30 次图不涨，关掉后不剩东西', ['logic', 'pet', 'ground'], async (ctx, k) => {
+    const d = await open(ctx, k), c = d.env.clock, bad = [], n = []; for (let i = 0; i < 30; i++) { d.act(ACTS[i * 5 % 13]); await c.wait(220); n.push(d.env.live()); } if (d.env.maxLive > 2) bad.push('在用的图到过 ' + d.env.maxLive + ' 张'); if (Math.max(...n.slice(15)) > Math.max(...n.slice(0, 15))) bad.push('越换越多'); d.close(); await c.wait(400);
+    let g = d.env.gone(); if (k === 'logic') g = { images: g.images }; if (Object.values(g).some(Boolean)) bad.push('关掉后还剩 ' + JSON.stringify(g));
+    if (k !== 'logic') { const { inst, env } = await open(ctx, k); for (let i = 0; i < 30; i++) { inst.props({ show: false }); await env.clock.wait(i % 3 ? 60 : 5); inst.props({ show: true }); await env.clock.wait(i % 2 ? 90 : 7); } const was = env.gone(); inst.destroy(); await env.clock.wait(500); const z = env.gone(); if (env.maxLive > 2) bad.push('进出时图到过 ' + env.maxLive + ' 张'); if (was.timers > 6 || was.rafs > 2) bad.push('进出 30 次剩 ' + JSON.stringify(was)); if (Object.values(z).some(Boolean)) bad.push('进出后关掉还剩 ' + JSON.stringify(z)); if (env.errors.length) bad.push('报错 ' + env.errors[0].message);
+      const h = await open(ctx, k); h.inst.page('hide'); await h.env.clock.wait(100); const hid = h.env.gone(); if (hid.rafs) bad.push('页面隐藏了还在画'); h.inst.page('show'); await h.env.clock.wait(400); if (!h.see()) bad.push('页面回来以后没有宠物'); h.close(); }
+    return bad.length ? no(bad.join('；')) : ok('最多 ' + d.env.maxLive + ' 张，关掉后 0'); }),
+  ...each('2.2', '慢网、取图失败、乱序到达都不闪空', ['logic', 'pet', 'ground'], async (ctx, k) => {
+    const bad = [], nets = { 慢网: () => ({ ms: 1500 }), 乱序: (u, n) => ({ ms: /cheer/.test(u) ? 900 : /talk/.test(u) ? 40 : 300 }), 失败一次: (u, n) => /cheer/.test(u) && n === 1 ? { ms: 60, fail: 1 } : { ms: 60 }, 一直失败: u => /cheer/.test(u) ? { ms: 60, fail: 1 } : { ms: 60 }, 不回来: u => /cheer/.test(u) ? { never: 1 } : { ms: 60 } };
+    for (const n in nets) { const d = await open(ctx, k, { env: { net: nets[n] } }), c = d.env.clock; if (await c.until(() => d.see(), 4000) < 0) { bad.push(n + '：第一张一直没出来'); continue; } await c.wait(200); let hole = 0; const go = async ms => { for (let t = 0; t < ms; t += 16) { await c.tick(); const s = d.see(); if (!s || s.solid < .6) hole++; } };
+      d.act('cheer'); await go(100); if (n === '慢网' && (d.see() || {}).act !== 'idle') hole++; d.act('talk'); await go(20); d.act('cheer'); await go(3400); const s = (d.see() || {}).act, N = d.env.requests.filter(q => q.act === 'cheer').length; if (hole) bad.push(n + '：空了 ' + hole + ' 帧'); if (/慢网|乱序|失败一次/.test(n) && s !== 'cheer') bad.push(n + '：最后是 ' + s); if (n === '一直失败' && s !== 'idle' && s !== 'talk') bad.push(n + '：最后是 ' + s); if (n === '一直失败' && N > 6) bad.push('失败后不停重取，' + N + ' 次');
+      if (d.env.maxLive > 2) bad.push(n + '：图到过 ' + d.env.maxLive + ' 张'); d.act('sad'); await go(3400); if ((d.see() || {}).act !== 'sad') bad.push(n + '：之后换 sad 没换成'); if (hole > 0 && !bad.some(b => b.startsWith(n))) bad.push(n + '：后来空了'); if (d.env.errors.length) bad.push(n + '：报错 ' + d.env.errors[0].message); d.close(); }
+    return bad.length ? no(bad.slice(0, 4).join('；')) : ok(Object.keys(nets).join('、') + ' 五种都不空'); })
+];
