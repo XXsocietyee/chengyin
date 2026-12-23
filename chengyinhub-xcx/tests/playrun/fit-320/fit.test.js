@@ -138,6 +138,19 @@ test('11 正文一屏放不下：从「返回」下面滑起，上一步那句�
   A.ok(Number(/([\d.]+)px$/.exec(/padding:([^;]*)/.exec(p.data.ink)[1])[1]) >= (area.h - area.top) * 0.1, '滑到底时最后一句要在渐隐的上面');
 });
 
+test('11 微信字号放大时，手动断的行也不超宽', async () => {
+  for (const size of [16, 18, 21]) {
+    const was = global.wx;
+    global.wx = Object.assign({}, was, { getAppBaseInfo: () => ({ fontSizeSetting: size }) });
+    const { p } = storyPage(320, ask(T.STORY.b));
+    p.sync(); await tick();
+    const z = Math.min(1.3, size / 16) * 320 / 750;
+    p.data.step.body.forEach((x) => x.t.split('\n').forEach((s) => A.ok(measure(`${32 * z}px`, s) <= 280, `${size} ${s}`)));
+    p.data.step.options.forEach((x) => x.t.split('\n').forEach((s) => A.ok(measure(`${36 * z}px`, s) <= 280, `${size} ${s}`)));
+    global.wx = was;
+  }
+});
+
 /* ---------- 断行 ---------- */
 const em = (z) => (c) => wide(c) * z;
 const chars = (s) => Array.from(s).filter((c) => !B.punct(c)).length;
