@@ -186,3 +186,16 @@ test('模板:每一栏都在、都标得出错、都避让键盘;不发请求;�
   for (const tag of wxml.match(/<(textarea|input)[^>]*>/g)) assert.ok(/cursor-spacing="140" adjust-position="\{\{true\}\}"/.test(tag), tag);
   assert.doesNotMatch(fs.readFileSync(path.join(DIR, 'index.js'), 'utf8'), /sendRequest|wx\.request/);
 });
+
+test('段落的章和 key 一起存;两章有同名的段落,认章', () => {
+  const two = [
+    { name: '钟表铺', lines: [{ chapter: 'c1', key: 'cap-end', text: '一。' }, { chapter: 'c2', key: 'cap-end', text: '二。' }] },
+    { name: '码头', end: true, lines: [] },
+  ];
+  const saved = { enabled: true, afterStop: 1, afterLine: 2, afterChapter: 'c2', afterKey: 'cap-end' };
+  const m = form.read(saved, two);
+  assert.equal(form.view(m, two, []).lineText, '二。');
+  assert.equal(form.write(m).afterChapter, 'c2');
+  form.placeAt(m, two, 1, 0);
+  assert.deepEqual([m.afterChapter, m.afterKey], ['c1', 'cap-end']);
+});

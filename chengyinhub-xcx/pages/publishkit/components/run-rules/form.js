@@ -47,13 +47,14 @@ function places(stops) {
 }
 function lineAt(m, stops) {
   const list = textOf(stops[m.afterStop - 1]);
-  return m.afterKey ? list.findIndex(l => l.key === m.afterKey) : (m.afterLine >= 1 && m.afterLine <= list.length ? m.afterLine - 1 : -1);
+  return m.afterKey ? list.findIndex(l => l.key === m.afterKey && (!m.afterChapter || !l.chapter || l.chapter === m.afterChapter)) : (m.afterLine >= 1 && m.afterLine <= list.length ? m.afterLine - 1 : -1);
 }
 function placeAt(m, stops, n, i) {
   const line = textOf(stops[n - 1])[i];
   m.afterStop = n;
   m.afterLine = i + 1;
   m.afterKey = (line && line.key) || '';
+  m.afterChapter = (line && line.chapter) || '';
 }
 
 function read(value, stops) {
@@ -75,6 +76,7 @@ function read(value, stops) {
   m.afterStop = int(v.afterStop, 3);
   m.afterLine = int(v.afterLine, 1);
   m.afterKey = str(v.afterKey);
+  m.afterChapter = str(v.afterChapter);
   if (v.afterStop == null) { // 还没选过:第 3 站,放不了就挑它前面最近的
     const can = places(stops), p = can.filter(x => x.n <= 3).pop() || can[0];
     if (p) placeAt(m, stops, p.n, 0);
@@ -87,6 +89,7 @@ function write(m) {
   NEEDS.forEach(n => { out[n.key] = m[n.key]; });
   out.afterStop = m.afterStop;
   out.afterLine = m.afterLine;
+  out.afterChapter = m.afterChapter;
   out.afterKey = m.afterKey;
   Object.keys(SAY).forEach(k => { const t = m[k].trim(); out[k] = t === SAY[k](m.startNeed) ? '' : t; });
   out.clue = m.clue.trim();
