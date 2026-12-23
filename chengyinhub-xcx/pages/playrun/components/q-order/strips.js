@@ -3,7 +3,7 @@
 //   大字判过以后才有（对了是 word，错了是 peek），所以分两段：先只有痕迹，字来了再从痕迹里浮出来（kw 0～1）。
 const { clamp: cl, smooth: sm, mix, hex: hx, mixHex: mx, lum, fb, wn } = require('../q-kit/u.js');
 const pen = require('../q-kit/pen.js');
-const { MAT, D, P, FR } = require('./layout.js');
+const { MAT, D, P, FR, inset } = require('./layout.js');
 
 const rgba = (h, a) => `rgba(${hx(h).join(',')},${a})`;
 const FAR = 1e9;
@@ -251,7 +251,7 @@ function createStrips(G) {
   }
   function words(h, list) {
     const t = sheet(h);
-    list.forEach((L, n) => write(t.ctx, L, n * G.h, K.text));
+    list.forEach((L, n) => write(t.ctx, L, n * G.h + (list.length > 1 ? inset(G, n) : 0), K.text));
     return t.canvas;
   }
   function shade(h) {
@@ -695,7 +695,7 @@ function createStrips(G) {
           drawHalo(c, f);
           c.restore();
         }
-        c.drawImage(f.rev, P + G.rx, 0, G.rw, h);
+        if (!G.bare) c.drawImage(f.rev, P + G.rx, 0, G.rw, h);
         c.drawImage(f.txt, 0, 0, w, h);
         done(t.canvas);
       },
@@ -708,7 +708,7 @@ function createStrips(G) {
     const q = make(w, h);
     q.ctx.scale(D, D);
     q.ctx.translate(P, P);
-    G.L.forEach((L, n) => write(q.ctx, L, n * G.h, '#fff'));
+    G.L.forEach((L, n) => write(q.ctx, L, n * G.h + inset(G, n), '#fff'));
     const a = q.ctx.getImageData(0, 0, w, h).data;
     q.free();
     const im = t.ctx.createImageData(w, h);

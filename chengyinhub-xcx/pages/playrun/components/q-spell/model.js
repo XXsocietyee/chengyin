@@ -3,6 +3,7 @@
 const FIXED = ['SEPARATOR', 'PREFILLED'];
 const RTL = /从右[往向]左/; // 老匾从右往左念，和原型同一个判断
 const LATIN = /^[\x21-\x7e]+$/;
+const ABC = /^[A-Za-z\u00c0-\u024f]+$/; // 拉丁字母，数字不算
 
 // 字块盘：原型一行 4～6 个；窄屏把间隔收到 6，字块不小于 44
 function tray(n, area) {
@@ -50,12 +51,14 @@ function board(text, area, y1, mat, D) {
 const stubOf = (s) => { const t = s.stub; return t && !s.ch && Array.isArray(t.box) && t.box.length === 4 && t.box[2] > t.box[0] && t.box[3] > t.box[1] && Array.isArray(t.o) && Array.isArray(t.d) ? t : null; };
 
 function Model(data) {
-  const me = { tiles: [], vs: [], last: null, rtl: false, q: '', slots: [] };
+  const me = { tiles: [], vs: [], last: null, rtl: false, abc: false, q: '', slots: [] };
 
   const open = (d) => {
     me.q = d.q;
     me.slots = d.slots.map((s) => ({ i: s.i, kind: s.kind, ch: s.ch || '', stub: stubOf(s) }));
     me.rtl = RTL.test(`${d.q || ''}${d.body || ''}`) && !d.pool.every((t) => LATIN.test(t)) && !me.slots.some((s) => LATIN.test(s.ch)); // 数字、字母没有倒着念的，题面里那句说的是别的
+    // 整道题都是拉丁字母：换端正的字体。混着汉字、数字的照旧
+    me.abc = d.pool.length > 0 && d.pool.every((t) => ABC.test(t)) && me.slots.every((s) => !s.ch || s.kind === 'SEPARATOR' || ABC.test(s.ch));
     // srv：服务器已揭开的字，能换；拿开自己放的就露出它
     me.vs = me.slots.filter((s) => FIXED.indexOf(s.kind) < 0).map((s, k) => ({ no: k + 1, i: s.i, slot: me.slots.indexOf(s), tile: null, srv: s.ch, stub: s.stub }));
     me.tiles = d.pool.map((t) => ({ t, v: null }));
