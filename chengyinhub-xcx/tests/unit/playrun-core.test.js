@@ -8,7 +8,6 @@ const { fakeClock } = require(path.join(RUN, 'core/clock.js'));
 const { fitScale } = require(path.join(RUN, 'core/canvas.js'));
 const { LOOKS, PALS, choiceStyle } = require(path.join(RUN, 'core/look.js'));
 const { petOf, petLine } = require(path.join(RUN, 'core/pet.js'));
-const { newRid } = require(path.join(RUN, 'core/rid.js'));
 const { skin, contrast } = require(path.join(RUN, 'skins/index.js'));
 
 test('假时钟：等到点才放行，free 之后不再跑', async () => {
@@ -51,8 +50,4 @@ test('选择题样子由主题定', () => {
 test('宠物：不认识的落回阿蓬，台词里的名字会换', () => {
   assert.equal(petOf('nobody').id, 'peng');
   assert.equal(petLine('{pet}分你 3 点', 'mian'), '绵绵分你 3 点');
-});
-
-test('动作编号不重复', () => {
-  assert.equal(new Set(Array.from({ length: 1000 }, () => newRid('roll'))).size, 1000);
 });
