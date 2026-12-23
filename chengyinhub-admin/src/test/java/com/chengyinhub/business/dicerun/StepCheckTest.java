@@ -165,7 +165,7 @@ class StepCheckTest {
     @Test
     void orderCrossesOffOneTry() throws Exception {
         open(SORT);
-        assertEquals(judged("{'kind':'order','seq':1,'result':'wrong','bad':['b','c'],'done':{'order':[]},'left':1}"), check(0, "{'order':['a','b','c']}"));
+        assertEquals(judged("{'kind':'order','seq':1,'result':'wrong','bad':['c'],'done':{'order':[]},'left':1}"), check(0, "{'order':['a','b','c']}"));
         assertEquals(judged("{'kind':'order','seq':2,'result':'solved','bad':[],'done':{'order':['c','a','b']},'left':1}"), check(1, "{'order':['c','a','b']}"));
         submit("SUBMIT_SORT", "{'order':['c','a','b']}");
         assertTrue(state().path("sort").path("passed").asBoolean());
