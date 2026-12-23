@@ -3,6 +3,7 @@
    anchor 是故事页读到哪，原样在 done 里还回去。不收剧情，不收地点名。 */
 Component({
   properties: {
+    pet: { type: String, value: 'peng' },
     show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
     reduced: { type: Boolean, value: false }, run: { type: Object, value: {} }, data: { type: Object, value: {} }
   },
