@@ -19,7 +19,7 @@
 | L5-044 做题时藏起来 | src/run.css:25 | run-stage 换场面时拿走 | 做到 | |
 | L5-045 掷骰、恢复球时淡出，回来淡入 | src/run.css:29,64 | dice-pet.js `ghost`、`fadeIn` | 有差别 | 画布先拿走，用一张不动的图替它淡出；回声单独出现那 0.7 秒没做，小程序里没有那个场面 |
 | L5-046 旧全屏玩法时藏起来 | site/hands.css:86 | index.wxml `is-hid` | 做到 | |
-| L5-047 不同时出原来的同伴小气泡 | site/pet.css:60 | index.wxml `is-none` | 做到 | 原来的角色按钮一起收起 |
+| L5-047 不同时出原来的同伴小气泡 | site/pet.css:60 | — | 用不着 | 小程序的途中气泡 `navbubble` 在故事流下面，被整页盖着；没单独写测试。原来的角色按钮收起（`is-none`） |
 | L5-048 「边走边听」收成小圆去左边 46 | site/pet.css:60 | dice-pet.js `LEFT` | 做到 | 截图的假数据没有朗读，图里没有这颗；测试量了 |
 | L5-049 右上角头像 | site/pet.css:10-12 | dice-pet.js `FACE` | 做到 | 五只各量一次，对着 `dice/pet-art` 的图看过 |
 | L5-050 往左划 70 像素进宠物模式 | src/base.html:4837 | `touchstart`、`touchend` | 做到 | |
