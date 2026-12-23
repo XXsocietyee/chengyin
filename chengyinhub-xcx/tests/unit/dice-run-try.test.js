@@ -8,6 +8,7 @@ const path = require('node:path');
 const DIR = path.resolve(__dirname, '../../pages/publishkit/components/run-try');
 const CONTRACT = path.resolve(__dirname, '../../../contract/dice-run');
 const form = require(path.join(DIR, 'form.js'));
+const pool = require('../../utils/letter-pool.js');
 const fake = require(path.join(DIR, 'fake.js'));
 const stage = require(path.join(DIR, 'stage.js'));
 const { scenes, questions, rules, pics, endings } = require(path.join(DIR, 'demo.js'));
@@ -167,14 +168,14 @@ test('候选字:去空格标点、去重、补进答案的字;答案里重复的
   form.setText(q, 'answer', '等她来');
   form.setText(q, 'pool', '走 走，开。 来 等');
   assert.deepEqual(q.config.pool, ['走', '开', '来', '等', '她']);
-  assert.equal(form.thin(q.config), 6);
+  assert.equal(pool.thin(q.config), 6);
   assert.match(form.view(q).cand.err, /至少 6 个/);
   form.setText(q, 'pool', '走开来等明天');
   assert.equal(q.config.pool.length, 7);
-  assert.equal(form.thin(q.config), 0);
+  assert.equal(pool.thin(q.config), 0);
   form.setText(q, 'answer', '天天 向上');
   assert.equal(q.config.pool.filter((c) => c === '天').length, 2);
-  assert.equal(form.blanks(q.config).length, 4);
+  assert.equal(pool.blanks(q.config).length, 4);
   // 预先写好的格子不占候选字;换了答案,格子和别的写法一起去掉
   const f = form.read({ kind: 'spell', kit: 'hangman', config: { answer: '失物招领处', format: ['失', '_', '招', '_', '处'], aliases: ['失物招令处'], pool: ['物'] } });
   assert.deepEqual(f.config.pool, ['物', '领', '令']);
@@ -182,6 +183,17 @@ test('候选字:去空格标点、去重、补进答案的字;答案里重复的
   assert.ok(!('format' in f.config) && !('aliases' in f.config));
   form.setText(f, 'pool', Array.from({ length: 40 }, (_, i) => String.fromCharCode(0x4e00 + i)).join(''));
   assert.match(form.check(f).pool.msg, /30/);
+});
+
+test('换答案:旧答案的字拿走,干扰字留着;一截一截地换也不攒;答案没变就不动', () => {
+  const q = form.create('spell');
+  form.setText(q, 'answer', '渡口');
+  form.setText(q, 'pool', '渡口山上桥头');
+  for (const half of ['d', 'du', '渡船', '末班', '末班船']) form.setText(q, 'answer', half);
+  assert.deepEqual(q.config.pool, Array.from('末班船山上桥头'));
+  const same = structuredClone(q);
+  form.setText(q, 'answer', '末班船');
+  assert.deepEqual(q, same);
 });
 
 test('选择和选图:只有一个对的,回话跟着对错走;选图点一下进题、再点定答案、再点拿走,最多六张', () => {

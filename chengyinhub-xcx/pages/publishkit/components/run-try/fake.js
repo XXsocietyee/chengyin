@@ -2,7 +2,7 @@
 // 试玩用的假服务器:照合同 contract/dice-run 回应,全在手机里算,不发请求。
 // 数和参考实现 contract/dice-run/rules.js 一样(单测拿它逐步对拍);试玩用不到的动作(小游戏、道具、换提示)不做。
 // 「规则」来自正在填的 rules 和 question,没填完也能走。
-const { isLetter } = require('./form.js');
+const { isLetter } = require('../../../../utils/letter-pool.js');
 const CAP = { hp: 5, sta: 10, luck: 5 };
 const GRADED = ['choice', 'image', 'spell', 'order', 'match', 'sorting', 'estimate'];
 const NAME = { peng: '阿蓬', douya: '豆芽', gudu: '咕嘟', mashu: '麻薯', mian: '绵绵' };

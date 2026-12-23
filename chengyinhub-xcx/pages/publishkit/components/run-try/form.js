@@ -3,6 +3,7 @@
 // config 就是 advancedConfigJson 里同名那一段,字段、条数、字数照后端 AdvancedGameConfigValidator / HangmanGameplay,一个字段都不新造。
 // 三栏放在 config 外面(合同第 6 节):q 选字的题目,ok / no 选字、排序、连线、分类的回话;选择和选图的回话写在选项的 fb。hints 支线的提示,最多两条。
 // 不认识的字段(排序的 word、作者以前配的 effects……)原样留着。
+const { POOL_MAX, blanks, poolOf, repool, thin } = require('../../../../utils/letter-pool.js'); // 备选字和主线编辑页同一份
 const KINDS = [
   { kind: 'story', kit: 'branch', name: '剧情选择' },
   { kind: 'spell', kit: 'hangman', name: '选字' },
@@ -12,7 +13,7 @@ const KINDS = [
   { kind: 'choice', kit: 'qa', name: '选择' },
   { kind: 'image', kit: 'qa', name: '选图' },
 ];
-const POOL_MAX = 30, ANSWER_MAX = 40, PIC_MAX = 6;
+const ANSWER_MAX = 40, PIC_MAX = 6;
 // 每一列:在 config 里叫什么、最少最多几条、一条最多几个字、新 id 的前缀
 const LISTS = {
   options: { min: 2, max: 4, len: 32, id: 'opt_', name: '选项' },
@@ -32,54 +33,10 @@ const trim = v => str(v).trim();
 const copy = v => JSON.parse(JSON.stringify(v));
 const arr = v => (Array.isArray(v) ? v : []);
 const kindRow = kind => KINDS.find(k => k.kind === kind);
-/** 后端 Character.isLetterOrDigit:只有这些占格子,空格和标点是间隔 */
-const isLetter = c => /[\p{L}\p{Nd}]/u.test(c);
 function freshId(list, prefix) {
   let n = 1;
   while (list.some(x => x && x.id === prefix + n)) n += 1;
   return prefix + n;
-}
-
-/* ---------- 选字 ---------- */
-const keyOf = (c, sensitive) => { const k = c.normalize('NFKC'); return sensitive ? k : k.toLowerCase(); };
-/** 要玩家填的那几个字:去掉间隔和预先写好的格子 */
-function blanks(config) {
-  const cps = Array.from(str(config.answer)), format = arr(config.format);
-  return cps.filter((c, i) => isLetter(c) && !(format.length === cps.length && trim(format[i]) && format[i] !== '_'));
-}
-function count(list, sensitive) {
-  const out = {};
-  list.forEach(c => { const k = keyOf(c, sensitive); out[k] = (out[k] || 0) + 1; });
-  return out;
-}
-/** 候选字:去空格标点、去重,再补齐答案(和别名)要的字。答案里同一个字出现两次,候选里就得有两份,少了后端拼不出来。 */
-function poolOf(config, text) {
-  const sensitive = config.caseSensitive === true, need = {}, answer = Array.from(str(config.answer)).filter(isLetter), open = blanks(config);
-  const want = [open];
-  const given = count(answer, sensitive), left = count(open, sensitive);
-  arr(config.aliases).forEach(a => {
-    const spare = {};
-    Object.keys(given).forEach(k => { spare[k] = given[k] - (left[k] || 0); });
-    want.push(Array.from(str(a)).filter(isLetter).filter(c => { const k = keyOf(c, sensitive); if (spare[k] > 0) { spare[k] -= 1; return false; } return true; }));
-  });
-  want.forEach(list => { const n = count(list, sensitive); Object.keys(n).forEach(k => { need[k] = Math.max(need[k] || 0, n[k]); }); });
-  const have = {}, out = [];
-  Array.from(str(text)).filter(isLetter).forEach(c => {
-    const k = keyOf(c, sensitive);
-    if ((have[k] || 0) >= Math.max(1, need[k] || 0)) return;
-    have[k] = (have[k] || 0) + 1;
-    out.push(c);
-  });
-  want.forEach(list => {
-    const n = {};
-    list.forEach(c => { const k = keyOf(c, sensitive); n[k] = (n[k] || 0) + 1; if (n[k] > (have[k] || 0)) { have[k] = n[k]; out.push(c); } });
-  });
-  return out;
-}
-/** 后端 GameplayContentLint 的「字池太薄」:不到要填的字的 2 倍 */
-function thin(config) {
-  const n = blanks(config).length;
-  return n > 0 && arr(config.pool).length < n * 2 ? n * 2 : 0;
 }
 
 const SAID = ['spell', 'order', 'match', 'sorting'];
@@ -147,9 +104,11 @@ function setText(q, key, value) {
   if (k === 'q' || k === 'ok' || k === 'no') q[k] = v;
   else if (k === 'title') c[q.kit === 'qa' ? 'title' : 'prompt'] = v;
   else if (k === 'answer') {
-    if (trim(v) !== c.answer) { delete c.format; delete c.aliases; } // 预先写好的格子和别的写法都跟着旧答案,换了答案就不成立
+    if (trim(v) === str(c.answer)) return q;
+    const before = copy(c);
+    delete c.format; delete c.aliases; // 预先写好的格子和别的写法都跟着旧答案,换了答案就不成立
     c.answer = trim(v);
-    c.pool = poolOf(c, c.pool.join(''));
+    c.pool = repool(before, c); // 旧答案的字拿走,只留干扰字
   } else if (k === 'pool') c.pool = poolOf(c, v);
   else if (k === 'fb' && c.options[i]) c.options[i].fb = v; // 错项各说各的,只改这一项
   else if (k === 'fb') c.options.forEach(o => { if (!!o.correct === (i === 'ok')) o.fb = v; });
@@ -326,4 +285,4 @@ function view(q, opt) {
   return out;
 }
 
-module.exports = { KINDS, create, read, setText, add, remove, mark, up, pick, tapPic, check, view, poolOf, blanks, thin, isLetter, kindRow };
+module.exports = { KINDS, create, read, setText, add, remove, mark, up, pick, tapPic, check, view, kindRow };
