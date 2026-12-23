@@ -48,7 +48,7 @@ function test() {
     const see = (s, v) => {
       const p = v.pet; acts[p.pose || p.act] = 1; ok(num(p.pos.x) && num(p.pos.near) && num(p.lift) && Math.abs(p.pos.x) <= 1 && p.pos.near > 0 && p.pos.near < 1.1, id + ' 宠物站到画面外 ' + JSON.stringify(p));
       v.items.forEach(q => ok(q.img && num(q.x) && num(q.near) && num(q.scale) && num(q.rot) && q.near > 0, id + ' 东西的位置 ' + JSON.stringify(q)));
-      const id0 = v.fx.map(q => q.id); ok(new Set(id0).size === id0.length, id + ' 的效果编号重了'); if (v.end) ok(!v.btn && !v.hint, id + ' 收场了还留着按钮');
+      const id0 = v.fx.map(q => q.id); ok(new Set(id0).size === id0.length, id + ' 的效果编号重了'); if (v.end) ok(!v.btn && !v.hint && v.items[0].img === 'thing', id + ' 收场的样子');
     };
     const w = play(id, GOOD[id], a, null, see), l = play(id, POOR[id], b, null, see);
     ok(w.s.over.win === true, id + ' 没赢下来'); ok(l.s.over.win === false, id + ' 没输掉'); if (id !== 'fit' && id !== 'ask') ok(!l.s.over.late, id + ' 是拖到上限才输的');
