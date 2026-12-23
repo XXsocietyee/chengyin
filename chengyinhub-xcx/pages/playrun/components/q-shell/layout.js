@@ -53,13 +53,19 @@ const LINE = 21;
 const rowsOf = (text, w, fs) => String(text || '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(Array.from(l).reduce((s, x) => s + (x < '\u2000' ? 0.56 : 1), 0) * fs / w - 0.01)), 0);
 /** 反馈和提示那几行。两行起铺一层底。三行起题往下让 push 这么多（手一碰就收起、题回原位），不许横着切掉半行；
  * 分类的箱名在最上面一条，底板改成往上盖题面。rows 量过就用量的 */
-function note(text, f, qh, kind, real, n) {
+function note(text, f, qh, kind, real, n, box) {
   const rows = real || rowsOf(text, f.w - f.side * 2, 14.5), y0 = f.qTop + Math.min(qh, f.qMax), see = y0 + below(f, kind) + (OWN[kind] || 0);
   // 连线：话的下沿再空 20，原型就是这样把整张往下让的；n 是右边几条
   // 网页的连线不铺底：几行就让几行，让完底下不够再把整张缩一点，最小 0.7（kinds/match/kind.js place）
   let gap = 0; if (kind === 'match' && n && f.w >= 390 && rows < 7) {
     const all = area(f, qh, kind).bottom - see, one = Math.floor(Math.min(126, all / n)), y = see + Math.max(0, (all - n * one) * 0.36); gap = Math.max(0, Math.round(y0 + 30 + rows * 21.75 - y));
     const room = f.h - 18 - y - gap; if (rows > 2) return { rows, plate: false, long: false, top: Math.round(y0 + 10), pad: 0, h: rows * LINE, push: gap, zoom: n * one > room ? Math.round(Math.max(0.7, room / (n * one)) * 1000) / 1000 : 1, from: Math.round(y) };
+  }
+  // 选字：匾真正的上下沿 box 由题组件量好给来。话压不到匾就什么都不动；压到了把匾往下缩（最小 0.7），字块一个都不挪
+  if (kind === 'spell' && box) {
+    const long = rows > 2, pad = rows < 2 ? 0 : long ? 10 : 2, h = Math.min(rows, Math.floor((f.h * 0.4 - pad * 2) / LINE)) * LINE + pad * 2, top = Math.round(y0 + (rows < 2 ? 10 : long ? 4 : 8));
+    const over = Math.max(0, top + h + 6 - box.top), tall = box.foot - box.top, k = Math.max(0.7, 1 - over / tall);
+    return { rows, plate: rows > 1, long, top, pad, h, push: Math.max(0, Math.ceil(over - tall * (1 - k) - 0.01)), fit: { k: Math.round(k * 1000) / 1000, y: Math.round(box.foot) } };
   }
   if (rows < 2) return { rows, plate: false, long: false, top: Math.round(y0 + 10), pad: 0, h: LINE, push: gap };
   const long = rows > 2, pad = long ? 10 : 2, h = Math.min(rows, Math.floor((f.h * 0.4 - pad * 2) / LINE)) * LINE + pad * 2;

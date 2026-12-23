@@ -1,5 +1,5 @@
 <view wx:if="{{show}}" class="qs" style="{{box}}">
-  <view class="qs__b" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+  <view class="qs__b" style="transform:scale({{squeeze.k || 1}});transform-origin:50% {{squeeze.y || 0}}px" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
     <canvas wx:if="{{webgl}}" id="gl" class="qs__c" type="webgl" style="{{canvas}}" aria-hidden="true" />
     <canvas wx:else id="flat" class="qs__c" type="2d" style="{{canvas}}" aria-hidden="true" />
     <view wx:for="{{gaps}}" wx:key="k" class="qs__g" style="{{item.style}}" data-k="{{item.k}}" bindtap="onGap" aria-role="button" aria-label="{{item.label}}" aria-disabled="{{locked}}" />
