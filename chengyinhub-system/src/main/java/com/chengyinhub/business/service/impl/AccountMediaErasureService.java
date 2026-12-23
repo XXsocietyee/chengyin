@@ -190,6 +190,22 @@ public class AccountMediaErasureService {
         return true;
     }
 
+    /**
+     * 停用的克隆音色的原录音(app_media_asset)交给本队列,归属是录音人。只由 NpcVoiceDeletionJob 在
+     * ai.voice.provider-delete.enabled 打开时调用;文件是否还被别处使用、是不是录音人上传的,仍由本队列逐条判断。
+     * 返回 false = 没有队列表,调用方稍后重试。
+     */
+    public boolean queueVoiceSample(Long memberId, Long assetId, String source) {
+        if (memberId == null || memberId <= 0 || assetId == null || assetId <= 0) return true;
+        if (mapper.countQueueTable() == 0) return false;
+        Date now = clock.get();
+        for (String key : assets.selectObjectKeysByIds(List.of(assetId))) {
+            mapper.enqueue(memberId, key, source, false, now);
+            mapper.reopenKeptOrFailed(memberId, key, now);
+        }
+        return true;
+    }
+
     // ==================== 定时任务:删除 ====================
 
     /** 一轮。返回本轮真正删除的文件数。 */
