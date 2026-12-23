@@ -1,6 +1,7 @@
 /* 两块小画布：那句手写的话、结尾那颗骰子。画法用 M7-b / M7-d 的，这里只管大小和位置。 */
 const deps = require('./deps.js');
 const { measure } = require('./model.js');
+const { fit } = require('./breaks.js');
 const MAX = 1365;   // 小程序二维画布的上限，含像素比
 
 const scaleFor = (w, h, dpr) => Math.min(Math.max(1, dpr || 1), 3, MAX / w, MAX / h);
@@ -17,14 +18,16 @@ function ruler(font, look) {
 /* box = model.soloBox(...) → { l, w, h, pad }，w h 是画布的显示大小 */
 function inkBox(said, box, cut, by) {
   const ink = deps.ink, pad = ink.PAD || 0;
-  const m = by || measure, lay = (fs) => ink.layout(m, said, { fs, width: box.width, cut });
-  let l = lay(ink.fit(m, said, box));
-  if (l.h > box.room) l = lay(ink.fit(m, said, { width: box.width, height: box.room, max: box.min, min: box.least }));   // 话太长，24 号也放不下一屏
+  const m = by || measure, text = said.text;
+  let f = fit(m, text, box);
+  if (f.lines.length * f.fs * 1.42 > box.room) f = fit(m, text, { width: box.width, height: box.room, max: box.min, min: box.least });   // 话太长，24 号也放不下一屏
+  const l = ink.layout(m, { text, fs: f.fs, lines: f.lines, dwell: said.dwell }, { fs: f.fs, width: box.width, cut });
   /* 几时写完：遗憾停在没写成的地方，比圆满早 */
   const end = ink.reach(l, 1, cut);
   let lo = 0, hi = 1;
   for (let i = 0; i < 20; i++) { const p = (lo + hi) / 2; if (ink.reach(l, p, cut) < end - 0.5) lo = p; else hi = p; }
-  return { l, ms: ink.time(l), stop: hi, w: Math.ceil(l.w + pad * 2), h: Math.ceil(l.h + pad * 2), pad };
+  /* 网页四个像素一格地写，写到最后那一格就算完，早这一点点 */
+  return { l, ms: ink.time(l), stop: Math.max(0, hi - (cut ? 12 : 4) / (l.L + 8)), w: Math.ceil(l.w + pad * 2), h: Math.ceil(l.h + pad * 2), pad };
 }
 function paintInk(ctx, b, o) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);

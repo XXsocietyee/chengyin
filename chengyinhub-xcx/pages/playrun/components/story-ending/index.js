@@ -9,7 +9,7 @@ const { screenOf } = require('./screen.js');
 
 const FRAME = 33;       // 写字三十帧够用，省安卓的画布
 const NUDGE_MS = 420;
-const SHOW_MS = 20;    // 先摆好还没出来的样子，下一拍再开始出，不然过渡会被并掉
+const SHOW_MS = 40;    // 先摆好还没出来的样子，下一拍再开始出，不然过渡会被并掉
 const PEN = 'CyMaShan'; // 手写字：总控开局就用 core/fonts.js 装好了，页面没给名字就用它
 const px = (n) => Math.round(n * 100) / 100 + 'px', ms = (n) => Math.round(n) + 'ms';
 /* 纸本的墨：湿的时候深一点（浅墨是亮一点），边上洇开 */
@@ -67,7 +67,8 @@ Component({
       const hasSolo = !!m.said && p.part !== 'last', hasLast = p.part !== 'solo';
       if (hasSolo) {
         const box = model.soloBox(s), b = this._ink = draw.inkBox(m.said, box, m.version === 'regret', draw.ruler(m.font || PEN, look));
-        out.solo = { text: b.l.lines.map((l) => l.text).join('\n'), label: '你写的：' + m.said.text, box: 'height:' + px(s.H) + ';padding-bottom:' + px(60 * s.H / 844) + ';', canvas: 'width:' + px(b.w) + ';height:' + px(b.h), plain: 'font-size:' + px(b.l.fs) + ';line-height:1.42' };
+        const edge = 'linear-gradient(transparent ' + px(box.top + 67) + ',#000 ' + px(box.top + 101) + ')'; /* ds-ok 遮罩只看深浅 */
+        out.solo = { fade: 'height:' + px(s.H) + ';-webkit-mask-image:' + edge + ';mask-image:' + edge, text: b.l.lines.map((l) => l.text).join('\n'), label: '你写的：' + m.said.text, box: 'height:' + px(s.H) + ';padding-bottom:' + px(60 * s.H / 844) + ';', canvas: 'width:' + px(b.w) + ';height:' + px(b.h), plain: 'font-size:' + px(b.l.fs) + ';line-height:1.42' };
       } else this._ink = null;
       const fit = model.last(Object.assign({}, s, { lines: m.lines, version: m.version, die: m.die, take: m.take, look })), l = hasLast ? fit : null;
       const text = fit.head.join('');
@@ -95,7 +96,7 @@ Component({
         return { j, die, text: '', chars: w.chars.map((c, k) => { const near = pen && model.paired(was, c[0]); was = c[0]; return { k, c: c[0], s: (near ? 'margin-left:-.55em;' : '') + 'transition-delay:' + ms(c[1]) + (pen ? ';transition-duration:' + ms(c[2]) + ',700ms,700ms' : '') }; }) };
       });
       return { i, rows, label: q.text + (q.die ? '，' + draw.dieLabel(this._m.die) : ''),
-        style: 'margin-top:' + px(q.mt) + ';font-size:' + px(q.fs) + ';line-height:' + px(q.lh) + ';letter-spacing:' + px(ls * q.fs) + (how.blur ? ';transition-duration:' + ms(how.blur) : ''),
+        style: 'margin-top:' + px(q.mt) + ';font-size:' + px(q.fs) + ';line-height:' + px(q.lh) + ';letter-spacing:' + px(ls * q.fs),
         rowStyle: 'height:' + px(q.lh), dieStyle: 'width:' + px(q.die) + ';height:' + px(q.die) + ';margin:' + px((q.lh - q.die) / 2 + q.fs * 0.09) + ' 0 ' + px((q.lh - q.die) / 2 - q.fs * 0.09) + ' 8px' };
     },
     /** 那句话现在在哪：没动 / 跟着手指 / 自己往上走 */
@@ -187,7 +188,7 @@ Component({
     },
     _drawInk(at) {
       const c = this._cv, m = this._m;
-      if (!c || !this._ink || c.at === at) return;
+      if (!c || !this._ink || at < 0 || c.at === at) return;
       c.at = at;
       try { draw.paintInk(c.ctx, this._ink, { look: this.data.skin, pal: this.properties.pal, colors: this._tone, p: at, cut: m.version === 'regret', font: m.font || PEN, scale: c.scale }); } catch (e) { this._cv = null; this.setData({ plain: true }); }
     },

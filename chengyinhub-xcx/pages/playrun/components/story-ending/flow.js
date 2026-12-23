@@ -61,8 +61,8 @@ function create(o) {
       const a = [s.at === 'solo' ? leaveAt : null, s.at === end && !s.ready ? readyAt : null, s.at === 'solo' ? hintAt : null].filter((v) => v !== null);
       return a.length ? Math.min.apply(null, a) : null;
     },
-    /* 写到哪里 0→1 */
-    ink(now) { return s.wrote || !tl.write ? 1 : clamp((now - t0 - tl.lead) / tl.write, 0, 1); },
+    /* 写到哪里 0→1；还没落笔是 -1，什么都不画（没写成的那几个字也不能先露出来） */
+    ink(now) { const p = s.wrote || !tl.write ? 1 : (now - t0 - tl.lead) / tl.write; return p < 0 ? -1 : Math.min(1, p); },
     /* 手碰到了：自己不再往下带，以玩家为准。写还接着写 */
     touch(now) { if (s.at === 'solo') { leaveAt = o.last ? null : Math.max(now, t0 + GUARD); hintAt = now + HINT_MS; } return []; },
     /* 手指推到 y（往上为正） */

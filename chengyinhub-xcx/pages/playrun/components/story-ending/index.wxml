@@ -1,10 +1,10 @@
 <view wx:if="{{on}}" class="se se--{{skin}} {{cut ? 'is-cut' : ''}}" style="{{root}}" bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd" bindtouchcancel="onTouchCancel">
-  <view wx:if="{{solo}}" class="se__solo {{at === 'solo' ? 'is-on' : ''}}" style="{{solo.box}}{{move}}" aria-role="text" aria-label="{{solo.label}}" aria-hidden="{{at !== 'solo'}}">
+  <view wx:if="{{solo}}" class="se__fade" style="{{solo.fade}}"><view class="se__solo {{at === 'solo' ? 'is-on' : ''}}" style="{{solo.box}}{{move}}" aria-role="text" aria-label="{{solo.label}}" aria-hidden="{{at !== 'solo'}}">
     <view class="se__ink {{nudge ? 'is-nudge' : ''}}">
       <text wx:if="{{plain}}" class="se__plain" style="{{solo.plain}}">{{solo.text}}</text>
       <canvas wx:else type="2d" id="se-ink" class="se__cv" style="{{solo.canvas}}"></canvas>
     </view>
-  </view>
+  </view></view>
   <view wx:if="{{last}}" class="se__last {{at === 'last' ? 'is-on' : ''}} {{go ? 'is-go' : ''}}" style="{{last.box}}" aria-hidden="{{at !== 'last'}}">
     <view class="se__body {{lost ? 'is-lost' : ''}}" style="{{last.body}}">
       <view wx:for="{{last.paras}}" wx:key="i" class="se__p" style="{{item.style}}" aria-role="text" aria-label="{{item.label}}">

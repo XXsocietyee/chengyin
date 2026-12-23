@@ -1,6 +1,6 @@
 /* 最后几行怎么出来：四套主题各一种，照网页 index.html 的 revealText、paperWrite（速度照 inkIO 那张表）。纯函数。
-   plan(look, 段落, still) → 每段 { blur: 整段从糊到清的毫秒, rows: [{ at, chars: [[字, 几时, 多久]] }] }
-   星尘一行一行对上焦；纸本一支笔从头写到尾，逗号停一下、句号停久一点；末世的字乱着凝出来，整段慢慢变清；城市一个字一个字打。 */
+   plan(look, 段落) → 每段 { rows: [{ at, chars: [[字, 几时, 多久]] }] }
+   星尘一行一行对上焦；纸本一支笔从头写到尾，逗号停一下、句号停久一点；末世的字乱着凝出来（网页写了整段变清，但被 .ln 的 filter:none!important 盖掉，看不到，所以不做）；城市一个字一个字打。 */
 const SPEED = { stardust: 1.6, paper: 2.4, survival: 1.4, cyber: 1.8 };
 const PUNCT = /[，、；：。！？…,.;:!?”」』）]/, STOP = /[。！？…!?]/, BEAT = /[，。、；：！？]/;
 /* 网页的 rng：同一段字，每次写的快慢一样 */
@@ -22,7 +22,7 @@ const HOW = {
   survival(rows, text) {
     const n = Array.from(rows.join('')).length, span = Math.min(1400, 500 + n * 9) / SPEED.survival, rnd = rng(n * 131 + text.charCodeAt(0));
     let i = 0;
-    return { ms: span + 700, blur: Math.round(span + 500), rows: rows.map((r) => ({ at: 0, chars: Array.from(r).map((c) => [c, (i++ / n) * span * 0.45 + rnd() * span * 0.55, 700]) })) };
+    return { ms: span + 700, rows: rows.map((r) => ({ at: 0, chars: Array.from(r).map((c) => [c, (i++ / n) * span * 0.45 + rnd() * span * 0.55, 700]) })) };
   },
   cyber(rows, text) {
     const rnd = rng(text.length * 131 + text.charCodeAt(0));
