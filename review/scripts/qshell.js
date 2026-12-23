@@ -40,7 +40,7 @@ function canvas(w, h, off) {
   const cv = { width: w, height: h, off: !!off, raf: 0 }; let c2 = null, cg = null;
   cv.getContext = (t) => (t === '2d' ? ((off ? mode.off : mode.flat) ? (c2 = c2 || ctx2d(cv)) : null) : mode.gl ? (cg = cg || glx()) : null);
   cv.requestAnimationFrame = (f) => add(FRAME, () => f(now), 'raf'); cv.cancelAnimationFrame = del;
-  cv.createImage = () => { const im = { width: 300, height: 400 }; Object.defineProperty(im, 'src', { set() { add(20, () => im.onload && im.onload(), 'timer'); } }); return im; };
+  cv.createImage = () => { const im = { width: 300, height: 400 }; if (canvas.hook) canvas.hook(im); else Object.defineProperty(im, 'src', { set() { add(20, () => im.onload && im.onload(), 'timer'); } }); return im; };
   cv.toDataURL = () => 'data:,'; cvs.push(cv); return cv;
 }
 global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, statusBarHeight: 47, pixelRatio: Number(process.env.QDPR) || 1, screenHeight: 844, safeArea: { bottom: 810 } }), getMenuButtonBoundingClientRect: () => ({ left: 296, top: 51, bottom: 83, right: 383, width: 87, height: 32 }), vibrateShort() {}, getStorageSync: () => '', setStorageSync() {}, nextTick: (f) => f(),
@@ -59,13 +59,15 @@ const EMPTY = { match: () => ({ pairs: [] }), sorting: () => ({ placement: {}, c
  * 一页。o = { name 题, look, how: 'dice' 掷骰的局 | 'plain' 普通主题、有逐项判 | 'whole' 普通主题、老后端整份交, side 支线, kit 改题, reduced, word 大词 }
  * 服务器：P.net = [每次怎么回]，'ok' 过 delay 毫秒回 | 'cut' 没送到，delay 后报断网 | 'lost' 送到也判了，回应丢了（报没交上）| {late: 毫秒} 过那么久才回（8 秒先报慢）。用完就都是 ok
  */
+let pages = 0;
 function page(o) {
   const q = K.KITS[o.name], P = { o, q, got: [], done: [], bad: 0, net: [], delay: o.delay == null ? 60 : o.delay, posts: [], judged: 0, wrongs: 0, hp: 5, tries: 0, hints: [], open: true };
-  P.kit = Object.assign(clone(q.kit), clone(o.kit || {}));
+  P.kit = o.raw ? clone(o.raw) : Object.assign(clone(q.kit), clone(o.kit || {}));   // raw：整份 kit 换掉（指认、键盘题）
+  if (P.kit.sessionId != null) P.kit.sessionId = `t${pages += 1}`;   // 每页一局：外壳按题记着「做到哪」，整个进程共用，不换号会串
   const srv = { judges: {}, kit: clone(P.kit) }, at = o.how === 'plain' ? 'n1' : o.side ? 0 : 3; P.srv = srv; P.at = at; P.answer = o.answer || q.answer; P.key = o.key || q.key;
   P.run = o.how === 'whole' ? null : { v: 1, enabled: o.how === 'dice', stat: { hp: 5, sta: 8, luck: 2 }, judges: {}, words: [] };
   if (o.judge && P.run) { srv.judges[at] = clone(o.judge); P.run.judges = shown(srv.judges); }
-  const env = world({ load: (d) => load(/\/run-pet$/.test(d) ? SH + '/pet-ph' : d), measure: (i, sel, t) => { if (t === 'fields') { if (!mode.node) return null; const m = (i._cv = i._cv || {}); const k = sel + JSON.stringify([i.data.gl, i.data.webgl, i.data.flat]); const cv = (m[k] = m[k] || canvas(300, 150)); cv.width = 300; return { node: cv, width: 390, height: 600 }; } return { left: 0, top: 0, width: 334, height: sel === '.qs__stem' ? 64 : 90 }; } });
+  const env = world({ load: (d) => load(/\/run-pet$/.test(d) ? SH + '/pet-ph' : d), measure: (i, sel, t) => { if (t === 'fields') { if (!mode.node) return null; const m = (i._cv = i._cv || {}); const k = sel + JSON.stringify([i.data.gl, i.data.webgl, i.data.flat]); const cv = (m[k] = m[k] || canvas(300, 150)); cv.width = 300; return { node: cv, width: 390, height: 600 }; } return { left: 0, top: 0, width: 334, height: sel === '.qs__stem' ? o.stem || 64 : 90 }; } });
   P.env = env;
   const props = () => ({ show: P.open, look: o.look || q.look, pal: 'default', pet: 'peng', run: P.run, reduced: !!o.reduced, data: { kit: P.kit, stop: o.how === 'plain' || o.how === 'whole' ? undefined : at, node: o.how === 'plain' ? 'n1' : undefined, checkFail: P.bad, checkErr: P.err || null, checkWait: P.wait || 0, hintOn: true, hints: P.hints, from: o.from || [] } });
   P.put = () => { P.s.setProps(props()); };
@@ -80,7 +82,8 @@ function page(o) {
       srv.judges[at] = n; P.judged += 1; if (v.bad.length) { P.wrongs += 1; P.hp -= 1; } const snap = shown(srv.judges); return () => { if ((P.run.judges[at] || { seq: 0 }).seq < snap[at].seq) P.run = Object.assign({}, P.run, { judges: snap }); };
     }
     P.judged += 1; let k = srv.kit;
-    if (isStory) k = Object.assign({}, k, { version: k.version + 1, ended: true, title: '结局', body: '天亮了。', options: [] });
+    if (o.serve) k = o.serve(k, m.detail, P);   // 自己判：回新的 kit
+    else if (isStory) k = Object.assign({}, k, { version: k.version + 1, ended: true, title: '结局', body: '天亮了。', options: [] });
     else if (o.set) { const got = m.detail.optionIds || [m.detail.optionId], ok = got.slice().sort().join() === o.set.slice().sort().join(); k = Object.assign({}, k, { version: k.version + 1, attempts: k.attempts + 1, passed: ok, lastOptionId: got[0], lastOptionIds: got, feedback: ok ? q.ok : q.no }); if (!ok) { P.wrongs += 1; P.hp -= 1; } }   // 多选、证据表：o.set 是对的那几个 id
     else { k = K.whole(o.name, k, m.detail, P.answer); if (P.key && P.key !== q.key) { const ok = m.detail.optionId === P.key.id; k = Object.assign({}, srv.kit, { version: srv.kit.version + 1, attempts: srv.kit.attempts + 1, passed: ok, lastOptionId: m.detail.optionId, feedback: ok ? q.ok : q.no }); } if (!(k.passed || k.solved)) { P.wrongs += 1; P.hp -= 1; } }
     srv.kit = k; const snap = clone(k); return () => { P.kit = Object.assign({}, snap, { failureSeq: P.kit.failureSeq }); };
@@ -154,4 +157,4 @@ function waiting(P) {
   if (k.scene) return k.scene.g.busy(); if (k.play) return !!k.play.state().G.wait; if (k.game) return !!k.game.model.g.waiting;
   if (n === 'image' && k.r) return k.r.m.g.ph === 'wait'; if (n === 'match' && k.r) return k.r.m.g.R.some((r) => r.t && r.sent && !r.tv && !r.off && !r.hold); if (k._e) return !!(k._e.model.G.asked && !k._e.model.G.verdict); if (k.m && k.m.z) return !!k.m.z.sent; return false;
 }
-module.exports = { page, go, idle, mode, cvs, errs, left, reset, HAND, ANS, handOf, waiting, C, R, K, ROOT, XCX, now: () => now, real };
+module.exports = { canvasOf: canvas, page, go, idle, mode, cvs, errs, left, reset, HAND, ANS, handOf, waiting, C, R, K, ROOT, XCX, now: () => now, real };
