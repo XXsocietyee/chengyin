@@ -79,12 +79,12 @@ test('2 390 宽还是照网页排', () => {
 /* ---------- 连线 ---------- */
 const g = { font: '', measureText(t) { return { width: measure(this.font, t) }; } };
 const board = (x, mat, W) => { const a = area('match', x.q, W), n = Math.max(x.left.length, x.right.length), all = x.left.concat(x.right), e = MM.layout(n, a.w, 30, a.bottom - a.top + 30), L = MT.split(g, all, x.left.length, mat, Object.assign({ lw: e.half, rw: e.half }, e), a.w, 'x'), F = MT.setType(g, all, mat, L.half, L.H, 'x', { N: x.left.length, lw: L.lw, rw: L.rw, small: a.w < 390 }); return { a, L, F, all, low: a.top + L.y - 30 + (n - 0.5) * L.H + F.l[all.length - 1].length * F.lh / 2 }; };
-test('5 底下不到 46 像素，宠物只露头不说话', () => {
-  A.equal(pet.spot({ h: 568 }, { low: 523 }).tight, true);
-  A.equal(pet.spot({ h: 568 }, { low: 522 }).tight, false);
-  A.equal(pet.spot({ h: 568 }, null).tight, false);
+test('5 底下不到 46 像素，宠物缩到一半多一点贴着右下角，话跟着缩；够高就照网页 0.9', () => {
+  const tight = pet.spot({ h: 568 }, { low: 523 }), free = pet.spot({ h: 568 }, { low: 522 });
+  A.equal(tight.by, 0.54); A.equal(tight.bottom, 0); A.ok(tight.bub.right > 4);
+  A.equal(free.by, 0.9); A.equal(pet.spot({ h: 568 }, null).by, 0.9);
   const b = board(T.MATCH6, 'paper');
-  A.equal(pet.spot(b.a, { low: b.low }).tight, b.a.h - b.low < 46);
+  A.equal(pet.spot(b.a, { low: b.low }).by === 0.54, b.a.h - b.low < 46);
 });
 test('7 城市灯牌，两种宽：字框都在灯管里，离右边框至少 6 像素', () => {
   [320, 390].forEach((W) => [T.MATCH, T.MATCH6].forEach((x) => {

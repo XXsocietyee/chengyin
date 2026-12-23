@@ -82,6 +82,7 @@ function Scene(o) {
     up: act(() => g.up()),
     cancel: act(() => g.up(true)),
     tap: act((i) => g.tap(i)),
+    choose: act((i) => g.choose(i)),
     demo: act(() => g.demo()),
     submit: act(() => { if (g.many) g.many.submit(); }),
     skip: act(() => { g.skip(); g.moving = true; }),

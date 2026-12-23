@@ -59,7 +59,7 @@ function createModel(o) {
     });
     s.slot = k;
     g.moved = true;
-    on('feel', 'snap');
+    if (mat !== 'stardust') on('feel', 'touch');
     if (mat === 'survival') {
       g.jolt = 1;
       fx.dust(LX + W * 0.5, s.y + h / 2, 7, W * 0.8);

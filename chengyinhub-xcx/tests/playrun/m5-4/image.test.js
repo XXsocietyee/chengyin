@@ -213,7 +213,7 @@ test('图的像素不在手机里读；宠物台词不写死名字', () => {
   assert.ok(!/getImageData/.test(src));
   const pet = require(path.join(D, 'pet.js'));
   assert.ok(!/阿蓬/.test(JSON.stringify(pet)));
-  assert.deepStrictEqual(pet.spot(null, { low: 700, floor: 718 }), { right: 8, bottom: 25, by: 0.72 });
+  const at = pet.spot(null, { low: 700, floor: 718 }); assert.deepStrictEqual([at.right, at.bottom, at.by, at.slide.up, at.bub.bottom], [8, 0, 0.72, 25, 29]);
 });
 
 console.log(`\n${ok} 项都过`);

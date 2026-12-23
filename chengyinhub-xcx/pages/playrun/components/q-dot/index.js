@@ -88,7 +88,7 @@ Component({
     onMove(e) { const t = this.scene && this.find(e); if (t) this.scene.move(this.at(t)); },
     onUp(e) { if (this.scene && this.find(e)) { this.finger = null; this.scene.up(); } },
     onCancel() { this.finger = null; if (this.scene) this.scene.cancel(); },
-    onTap(e) { if (this.scene) this.scene.tap(Number(e.currentTarget.dataset.i)); },
+    onTap(e) { if (this.scene) this.scene.choose(Number(e.currentTarget.dataset.i)); },
 
     // 外壳刚进来就叫，画布可能还没好：记着，好了马上演
     demo() { if (this.scene) return this.scene.demo(); this.want = true; return true; },

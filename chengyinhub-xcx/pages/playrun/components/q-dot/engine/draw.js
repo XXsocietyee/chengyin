@@ -131,7 +131,7 @@ function head(g, c, G, N, l, k, up, words) {
 function stop(g, c, N, k) {
   if (g.many) return;                        // 多选不拨，底下是外壳的按钮
   const w = g.show;
-  const near = g.held || w ? 10 : g.arm ? 10 + Math.sin(g.now * 5) * 4 : 0;
+  const near = g.held ? 10 : g.arm ? 10 + Math.sin(g.now * 5) * 4 : w ? Math.sin(w.t * Math.PI) * 9 : 0;
   disc(c, g.S, N, CX, g.H + 8, (30 + near) * k);
 }
 
@@ -181,14 +181,6 @@ function spread(g, c, words) {
     if (hollow) { c.fillStyle = G.b; c.beginPath(); path(c, S.mat, p[0], p[1], p[2] - 6); c.fill(); }
     if (s > 0.16 && words) text(c, S, q.f, p[0], p[1], { sx: s, sy: s * sy, a: g.many ? g.many.ink() : 1, col: hollow ? G.f : q.lit > 0.6 ? lamp(S).f : N.f, flat: 1, off: mid(q.f) });
   });
-  if (g.show && g.show.on) {                  // 示范的手指
-    const p = g.pos(g.show.q);
-    c.save();
-    c.fillStyle = N.f;
-    c.globalAlpha = 0.3;
-    arc(c, p[0], p[1] + g.r * 0.66, 19, 'fill');
-    c.restore();
-  }
 }
 
 // 对了以后的海报：题目让小，答案占满，一个句号
