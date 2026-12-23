@@ -129,7 +129,7 @@ function head(g, c, G, N, l, k, up, words) {
 // 最底下那颗句号：拨到这儿松手
 function stop(g, c, N, k) {
   const w = g.show;
-  const near = g.held ? (g.at ? 16 : 10) : w ? (w.at ? 16 : 9) : g.arm ? 10 + Math.sin(g.now * 5) * 4 : 0;
+  const near = g.held || w ? 10 : g.arm ? 10 + Math.sin(g.now * 5) * 4 : 0;
   disc(c, g.S, N, CX, g.H + 8, (30 + near) * k);
 }
 
@@ -150,7 +150,7 @@ function spread(g, c, words) {
   if (e < 0.14 && g.ol) head(g, c, G, N, g.ol, 1 - clamp(e / 0.14), 1, words);
   else head(g, c, G, N, g.lay, seg(e, 0.1, 0.62), 0, words);
   c.restore();
-  stop(g, c, N, g.ph === 'judge' || g.ph === 'wait' ? 1 - clamp(pr * 1.6) : 1);
+  stop(g, c, N, 1);
   const b = g.ph === 'bad' ? expo(seg(g.t(), 0.46, 0.98)) : 0;
   const top = g.held || g.arm || (g.show && g.show.q);
   const L = g.live().filter((q) => q !== g.pk && q !== top);
@@ -256,7 +256,8 @@ function draw(g, c, words, top) {
       });
     }
   }
-  worn(c, S, { w: 390, h: g.H, top: y0, clear: [[-9, -9, 420, g.H + 40]], k: g.ph === 'in' ? seg(g.t() + FROM, 0.25, 0.95) : 1 });
+  // 成品图不做旧，和原型一样
+  if (top == null) worn(c, S, { w: 390, h: g.H, frame: Math.floor(g.now * 15), clear: [[-9, -9, 420, g.H + 40]], k: g.ph === 'in' ? seg(g.t() + FROM, 0.25, 0.95) : 1 });
 }
 
 // 停下来的时候，画布上每一行字在哪：页面照着摆普通文字，屏幕多清楚字就多清楚

@@ -6,7 +6,7 @@ const { LX, LW, fit, opt, big, hang } = require('./type.js');
 const PI = Math.PI;
 const END = PI / 2;                  // 最底下
 const CX = 195;
-const FROM = 0.98;                   // 外壳的进场演到原型的这一刻，从这里接着长
+const FROM = 0.816;                  // 外壳的进场走了这么多秒才轮到这里，接着原型的同一秒往下长
 const IN = 2.05;
 // 剩几个圆：[离圆心多远, 圆多大, 字最大多大]
 const RING = [0, [96, 128, 54], [104, 100, 48], [118, 97, 44], [132, 88, 40], [138, 77, 34], [134, 63, 28]];
@@ -29,6 +29,7 @@ function Dot(o) {
   let sent = false;                  // 发出去了，还没收到回执
   let verdict = null;
   let tick = 0;
+  let early = false;
   let turnNo = 0;                    // 示范轮着来，不老指着同一个
 
   const live = () => g.o.filter((q) => !q.dead);
@@ -58,22 +59,19 @@ function Dot(o) {
   function lay(say, dot) {
     const h = g.hy1 - g.top;
     if (!say) {
-      // 圆转起来最高会到哪，标题尽量让开；字太长才用满
-      const safe = big(S, g.q, Math.min(h, g.C - g.RH - g.r * 1.1 - 4 - g.top), 84, 13);
-      const r = { say: '', q: safe.z >= 24 ? safe : big(S, g.q, h, 84, 13), over: 0 };
+      const r = { say: '', q: big(S, g.q, h, 84, 13), over: 0 };
       const l = r.q.L[r.q.L.length - 1];
       r.over = r.q.h - h;
       if (dot) r.dot = [LX + l[1] + r.q.z * 0.5, g.top + r.q.h - r.q.lh / 2 + r.q.z * 0.3, 0];
       return r;
     }
     const q = fit(S, g.q, LW, Math.min(110, h * 0.4), 22, 13);
-    const own = dot && /[。.]$/.test(say);
-    const mark = own || !/[，、；：？！?!…—,;:）」』”)]$/.test(say);   // 「？」「！」后面不再补句号
+    const own = dot && /。$/.test(say);
     const my = g.top + q.h + 18;
     const m = big(S, own ? say.slice(0, -1) : say, h - q.h - 18, 40, 13);
     const l = m.L[m.L.length - 1];
     const r = { say, q, m, my, over: q.h + 18 + m.h - h };
-    if (dot) r.dot = [LX - hang(l[0]) * m.z + l[1] + m.z * 0.5, my + m.h - m.lh / 2 + m.z * 0.3, mark ? m.z * 0.24 : 0];
+    if (dot) r.dot = [LX - hang(l[0]) * m.z + l[1] + m.z * 0.5, my + m.h - m.lh / 2 + m.z * 0.3, own ? m.z * 0.24 : 0];
     return r;
   }
   // 矮屏加长字：放不下就把圆缩一点，字不缩到看不清
@@ -118,6 +116,7 @@ function Dot(o) {
   const open = () => g.ph === 'in' || g.ph === 'play';
   function down(p) {
     g.show = null;
+    early = false;
     if (!open() || g.held) return false;
     const q = live().find((x) => { const c = pos(x); return Math.hypot(c[0] - p[0], c[1] - p[1]) < c[2] + 4; });
     if (!q) return false;
@@ -180,6 +179,7 @@ function Dot(o) {
     const q = g.o[i];
     if (!q || q.dead || g.held || !open()) return;
     g.show = null;
+    early = false;
     if (g.ph === 'in') set('play');
     g.moving = true;
     if (g.arm === q) { g.rot.x = need(q); submit(q); return; }
@@ -190,6 +190,7 @@ function Dot(o) {
   }
   // 示范：挑一个圆拨到最底下，碰到那颗句号，再放回去。不作答
   function demo() {
+    if (g.ph === 'in') { early = true; return true; }      // 圆还没长好，长好了马上演
     if (g.ph !== 'play' || g.held || g.arm || g.show || o.reduced) return false;
     const a = live();
     g.show = { q: a[turnNo++ % a.length], t: 0 };
@@ -259,6 +260,7 @@ function Dot(o) {
     spring(g.ht, 0, 170, 9, dt);
     if (g.ph === 'in' && T > IN - FROM) set('play');
     if (g.ph === 'play') {
+      if (early) { early = false; demo(); }
       if (g.pk) { g.pk.sw *= Math.exp(-dt * 9); if (g.pk.sw < 0.01) { g.pk.sw = 0; g.pk = null; } }
       let to = g.arm ? need(g.arm) : 0;
       if (g.show) {
@@ -365,4 +367,11 @@ function Dot(o) {
   return Object.assign(g, { live, t, need, pos, down, move, up, tap, demo, receipt, step, skip, update, poster, expo, busy: () => sent });
 }
 
-module.exports = { Dot, CX, FROM, END, expo, seg, out, back };
+// 进场时故事的字往哪几个圆里掉，给外壳的 gait({ holes }) 用：n 个选项、屏幕宽高 → [[x, y]]
+function holes(n, w, h) {
+  const k = w / 390;
+  const [far, r] = RING[Math.min(6, n)];
+  return Array.from({ length: Math.min(6, n) }, (_, i) => { const a = END + ((2 * PI) / Math.min(6, n)) * (i + 0.5); return [w / 2 + Math.cos(a) * far * k, h - (10 + far + r) * k + Math.sin(a) * far * k]; });
+}
+
+module.exports = { Dot, holes, CX, FROM, END, expo, seg, out, back };
