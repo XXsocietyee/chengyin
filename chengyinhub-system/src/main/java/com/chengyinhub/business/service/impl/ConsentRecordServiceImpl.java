@@ -36,6 +36,10 @@ public class ConsentRecordServiceImpl implements IConsentRecordService {
     @Autowired
     private ISysConfigService configService;
 
+    /** Withdrawing the voice agreement stops the person's voices in the same transaction. */
+    @Autowired
+    private com.chengyinhub.business.service.ai.NpcVoiceWithdrawalService voiceWithdrawal;
+
     public static final String USAGE_RECORDS_FLAG_KEY = "feature.flag.usageRecords";
     /** iOS UsageConsentEvidencePage 每页上限。 */
     public static final int USAGE_PAGE = 50;
@@ -76,7 +80,9 @@ public class ConsentRecordServiceImpl implements IConsentRecordService {
         record.setOccurredAt(now);
         record.setCreateTime(now);
         try {
-            return consentRecordMapper.insertConsentRecord(record);
+            int inserted = consentRecordMapper.insertConsentRecord(record);
+            stopVoicesOnWithdrawal(record);
+            return inserted;
         } catch (DuplicateKeyException duplicate) {
             // 事件只追加；共享当前读既避开旧快照，也无需将重复插入的共享锁升级。
             ConsentRecord original = consentRecordMapper.selectByRequestIdForShare(requestId);
@@ -89,8 +95,21 @@ public class ConsentRecordServiceImpl implements IConsentRecordService {
                     || !Objects.equals(original.getEventType(), record.getEventType())) {
                 throw new ServiceException(REQUEST_ID_CONFLICT_MESSAGE, HttpStatus.CONFLICT);
             }
+            // A replayed withdrawal runs the stop again: it changes nothing when already done.
+            stopVoicesOnWithdrawal(record);
             return 0;
         }
+    }
+
+    /**
+     * REVOKE of the voice agreement removes every voice this person recorded from all characters that use it.
+     * Runs in this transaction: if the removal fails, the withdrawal is not saved either.
+     */
+    private void stopVoicesOnWithdrawal(ConsentRecord record) {
+        if (!"REVOKE".equals(record.getEventType()) || !"voice_clone_processing".equals(record.getDocType())
+                || !"merchant_voice".equals(record.getScene()) || record.getScopeType() != null) return;
+        if (voiceWithdrawal == null) throw new IllegalStateException("声音停用服务不可用");
+        voiceWithdrawal.withdraw(record.getMemberId());
     }
 
     @Override

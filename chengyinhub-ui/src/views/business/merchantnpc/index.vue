@@ -132,6 +132,14 @@
             >驳回</el-button>
             <el-button v-hasPermi="['business:merchantNpc:edit']" type="text" size="mini" @click="openEdit(s.row)">编辑</el-button>
             <el-button
+              v-if="s.row.voiceStatus > 0"
+              v-hasPermi="['business:merchantNpc:edit']"
+              type="text"
+              size="mini"
+              :loading="pendingActionId === s.row.id"
+              @click="onRemoveVoice(s.row)"
+            >停用声音</el-button>
+            <el-button
               v-hasPermi="['business:merchantNpc:remove']"
               type="text"
               size="mini"
@@ -205,7 +213,7 @@
 </template>
 
 <script>
-import { addMerchantNpc, auditMerchantNpc, delMerchantNpc, listMerchantNpc, updateMerchantNpc } from '@/api/business/merchantNpc'
+import { addMerchantNpc, auditMerchantNpc, delMerchantNpc, listMerchantNpc, supportRemoveNpcVoice, updateMerchantNpc } from '@/api/business/merchantNpc'
 import { listMerchant } from '@/api/business/merchant'
 import CyFilterBar from '@/components/CyFilterBar'
 import CyPageHeader from '@/components/CyPageHeader'
@@ -329,6 +337,15 @@ export default {
           this.getList()
         }).finally(() => { this.saving = false })
       })
+    },
+    onRemoveVoice(row) {
+      this.$modal.confirm('「' + row.name + '」的声音会从所有用到它的角色上停用，且不能恢复。确认停用？').then(() => {
+        this.pendingActionId = row.id
+        return supportRemoveNpcVoice(row.id)
+      }).then(() => {
+        this.$modal.msgSuccess('已停用')
+        this.getList()
+      }).catch(() => {}).finally(() => { this.pendingActionId = null })
     },
     onRemove(row) {
       this.$modal.confirm('删除后「' + row.name + '」不再出现在店铺主页，确认删除？').then(() => {

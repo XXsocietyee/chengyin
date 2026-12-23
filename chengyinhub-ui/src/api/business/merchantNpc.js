@@ -54,3 +54,13 @@ export function auditMerchantNpc(data) {
     data: data
   })
 }
+
+// 客服停用角色声音(门店角色或站点角色 id):按音色本身从所有角色上摘掉并登记待删除,不能恢复。
+export function supportRemoveNpcVoice(id) {
+  return request({
+    url: '/business/merchantNpc/voice/support-remove',
+    method: 'post',
+    data: { id: id }
+  })
+}
+

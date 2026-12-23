@@ -82,6 +82,7 @@ public class AccountFootprintEraser {
     @Autowired private ClubEventRsvpMapper clubEventMapper;
     @Autowired private ClubCalendarFeedMapper clubCalendarMapper;
     @Autowired private ClubLeadMapper clubLeadMapper;
+    @Autowired private com.chengyinhub.business.service.ai.NpcVoiceWithdrawalService voiceWithdrawal;
 
     /** 必须在注销事务内调用。 */
     public void erase(Long memberId) {
@@ -177,6 +178,8 @@ public class AccountFootprintEraser {
         s.add(step(npcChatWriteService::eraseForDeregistration, "npc_asr_intent", "npc_chat_request", "npc_chat_log"));
         // 全部场景的问答摘录;被安全检测拦下的行保留原文到 180 天到期(见 AiGenerationLogMapper.xml)
         s.add(step(aiGenerationLogMapper::clearAllBriefsByMember, "ai_generation_log"));
+        // 本人录的克隆音色:从所有用到它的角色上摘掉并登记待删除(与撤回声音克隆同意同一段逻辑)
+        s.add(step(voiceWithdrawal::eraseForDeregistration, "npc_voice_enrollment_intent", "npc_profile", "npc_voice_deletion"));
         return s;
     }
 

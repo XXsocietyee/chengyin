@@ -43,6 +43,22 @@
     SELECT * FROM npc_voice_enrollment_intent WHERE npc_id=#{npcId} AND actor_member_id=#{actorMemberId}
     ORDER BY id DESC LIMIT 20 FOR UPDATE
   </select>
+  <!-- Withdrawal: plain read first (which characters to lock), then the current read under the character locks. -->
+  <select id="actorNpcIds" resultType="java.lang.Long" useCache="false" flushCache="true">
+    SELECT DISTINCT npc_id FROM npc_voice_enrollment_intent WHERE actor_member_id=#{actorMemberId}
+  </select>
+  <select id="lockActor" resultMap="Intent" useCache="false" flushCache="true">
+    SELECT * FROM npc_voice_enrollment_intent WHERE actor_member_id=#{actorMemberId} ORDER BY id FOR UPDATE
+  </select>
+  <select id="findSample" resultMap="Intent" useCache="false" flushCache="true">
+    SELECT * FROM npc_voice_enrollment_intent WHERE npc_id=#{npcId} AND sample_sha256=#{sampleSha256}
+  </select>
+  <select id="findByVoice" resultMap="Intent" useCache="false" flushCache="true">
+    SELECT * FROM npc_voice_enrollment_intent WHERE voice_id=#{voiceId} ORDER BY id LIMIT 1
+  </select>
+  <select id="findSampleOwner" resultMap="Intent" useCache="false" flushCache="true">
+    SELECT * FROM npc_voice_enrollment_intent WHERE id=#{id}
+  </select>
   <insert id="insert" useGeneratedKeys="true" keyProperty="id">
     INSERT INTO npc_voice_enrollment_intent
     (request_id,previous_intent_id,npc_id,scope_type,scope_id,actor_member_id,sample_sha256,sample_reference,state,profile_version,created_at,updated_at)

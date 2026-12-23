@@ -389,6 +389,12 @@ public class TopicEditionReopenServiceImpl implements ITopicEditionReopenService
                 NpcProfile sourceNpc = npcProfileMapper.selectNodeNpcByNodeId(source.getId());
                 if (sourceNpc != null && sourceNpc.getId() != null) {
                     NpcProfile copyNpc = copyNodeNpc(sourceNpc, copy.getId());
+                    // 撤回/清除后停用的音色不随副本带走(源行通常已清;这里挡住与撤回并发的复制)
+                    if (voiceRetirement != null && voiceRetirement.isRetired(copyNpc.getVoiceId())) {
+                        copyNpc.setVoiceId(null);
+                        copyNpc.setVoiceSample(null);
+                        copyNpc.setVoiceStatus(NodeNpcService.VOICE_NONE);
+                    }
                     requireOne(npcProfileMapper.insertNodeNpc(copyNpc), "新期节点 NPC 写入失败");
                     if (copyNpc.getId() == null) {
                         throw new IllegalStateException("新期节点 NPC id 重建失败");
@@ -463,6 +469,9 @@ public class TopicEditionReopenServiceImpl implements ITopicEditionReopenService
      * 新期没有对应的上游任务,照抄只会把「永远等不来结果的复刻中」钉死在新期上;
      * 不复制时新 NPC 落 NONE(voice_status 库默认 0),商家可重新录制,不烧上游。
      */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.ai.NpcVoiceRetirement voiceRetirement;
+
     private static NpcProfile copyNodeNpc(NpcProfile source, Long newNodeId) {
         NpcProfile copy = new NpcProfile();
         copy.setScopeType(4);

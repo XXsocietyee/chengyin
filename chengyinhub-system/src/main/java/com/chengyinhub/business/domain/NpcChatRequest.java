@@ -14,6 +14,10 @@ public class NpcChatRequest {
     private Long audioAssetId;
     public Long getAudioAssetId() {return audioAssetId;}
     public void setAudioAssetId(Long audioAssetId) {this.audioAssetId=audioAssetId;}
+    /** SHA-256 of the voice id the stored reply audio was synthesized with; null for audio stored before 2026-12-23. */
+    private String audioVoiceHash;
+    public String getAudioVoiceHash() {return audioVoiceHash;}
+    public void setAudioVoiceHash(String audioVoiceHash) {this.audioVoiceHash=audioVoiceHash;}
     private Long id;
     private Long userId;
     private String requestId;

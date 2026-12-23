@@ -19,6 +19,9 @@ import com.chengyinhub.business.mapper.NpcProfileMapper;
 import com.chengyinhub.business.service.IMmsMerchantService;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
+import com.chengyinhub.common.annotation.Log;
+import com.chengyinhub.common.enums.BusinessType;
+import com.chengyinhub.business.service.ai.NpcVoiceWithdrawalService;
 
 /**
  * 门店 AI 形象(npc_profile scope_type=2「门店分身」)后台维护。
@@ -45,6 +48,37 @@ public class CmsMerchantNpcController extends BaseController {
 
     @Autowired
     private IMmsMerchantService mmsMerchantService;
+
+    @Autowired
+    private NpcVoiceWithdrawalService voiceWithdrawal;
+
+    /**
+     * 待在语音平台删除的音色:只读计数,不含音色 id。waiting=待删除,oldestRequestedAt=最早一条的登记时间,
+     * awaitingId=生成中、id 尚未返回,unknownRecorder=录音人未知的历史音色(只计数,不自动停用)。
+     */
+    @PreAuthorize("@ss.hasPermi('business:merchantNpc:list')")
+    @GetMapping("/voice/deletion-summary")
+    public AjaxResult voiceDeletionSummary() {
+        return success(voiceWithdrawal.summary());
+    }
+
+    /**
+     * 客服停用一个角色的声音(声音本人要求停止,不经商家):门店角色与站点角色都可;
+     * 按音色本身从所有用到它的角色上摘掉,登记待删除(原因 SUPPORT_REQUEST)。不能恢复。
+     * 操作日志只记角色 id,不记音色 id。
+     */
+    @PreAuthorize("@ss.hasPermi('business:merchantNpc:edit')")
+    @Log(title = "角色声音停用", businessType = BusinessType.UPDATE, isSaveResponseData = false)
+    @PostMapping("/voice/support-remove")
+    public AjaxResult supportRemoveVoice(@RequestBody Map<String, Object> body) {
+        Long id = body == null ? null : parseLong(body.get("id"));
+        if (id == null || id < 1) return error("请选择角色");
+        try {
+            return voiceWithdrawal.supportRemove(id) ? success("已停用该声音") : success("该角色没有声音");
+        } catch (IllegalArgumentException e) {
+            return error(e.getMessage());
+        }
+    }
 
     /** 列表(含停用,不含已删)。merchantId / name 为空即不过滤。 */
     @PreAuthorize("@ss.hasPermi('business:merchantNpc:list')")
