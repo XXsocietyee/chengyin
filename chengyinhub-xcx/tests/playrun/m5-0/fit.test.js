@@ -32,10 +32,12 @@ t('正好两行：铺底；窄屏上底板和题不沾边，题不用动', () =>
   if (b[0] < 390) assert.ok(s.top + s.noteH <= P.see(), `${m} 底板到 ${s.top + s.noteH}，题从 ${P.see()} 起`);
 }));
 t('三行、六行：题让到底板下面，字一行不少，手一碰就回原位', () => each((b, k, m) => [3, 6].forEach((r) => {
+  if (k === 'match' && b[0] >= 390) return;   // 390 的连线照网页，不铺底，见下一条
   const P = page(k, b); P.hint(z(Math.floor(P.w / 14.5) * (r - 1) + 4)); const s = P.d().st; eq([s.plate, s.long, s.noteH], [true, true, r * 21 + 20], m);
   assert.ok(s.top + s.noteH + 6 <= P.see() + s.push + 1, `${m} ${r} 行：底板到 ${s.top + s.noteH}，题在 ${P.see() + s.push}`);
   assert.ok(s.top >= P.d().f.headTop + 40, m + ' 不压返回那一行'); P.s.onTouch(); eq([P.d().st.push, P.d().st.msg], [0, ''], m);
 })));
+t('连线 390：三到六行都不铺底，整张让到字下面 20，底下不够就缩，最小 .7，手一碰回原位', () => [3, 4, 6].forEach((r) => { const P = page('match', BIG[2]); P.hint(z(Math.floor(P.w / 14.5) * (r - 1) + 4)); const s = P.d().st, a = P.d().area, n = P.kit.right.length, one = Math.floor(Math.min(126, (a.bottom - a.top) / n)); eq([s.plate, s.long], [false, false]); assert.ok(Math.abs(s.from + s.push - (s.top + r * 21.75 + 20)) <= 1.5, JSON.stringify(s)); assert.ok(s.zoom >= 0.7 && s.zoom <= 1 && (s.zoom === 0.7 || s.from + s.push + n * one * s.zoom <= 844 - 17), JSON.stringify(s)); P.s.onTouch(); eq(P.d().st.push, 0); }));
 t('特别长：底板最高四成屏，整行收边，里面能滚', () => each((b, k, m) => { const P = page(k, b); P.hint(z(230)); const s = P.d().st; assert.ok(s.noteH <= b[1] * 0.4 && (s.noteH - 20) % 21 === 0, m); }));
 t('分类：底板先往上盖题面，箱名一条不碰', () => BIG.forEach((b) => { const P = page('sorting', b); P.hint(z(Math.floor(P.w / 14.5) * 2 + 4)); const s = P.d().st; assert.ok(s.top < P.d().msgTop - 10 && s.push === 0 && s.top + s.noteH <= P.see(), JSON.stringify([b[0], s.top, s.noteH, s.push, P.see()])); }));
 t('手正按着题：话来了题不动', () => { const P = page('match', BIG[0]); P.s.onBusy({ detail: { on: true } }); P.hint(z(80)); eq(P.d().st.push, 0); });

@@ -11,8 +11,8 @@ const secs = (v, d) => (v != null && Number.isFinite(Number(v)) ? Number(v) : d)
 function bad(c, o) {
   if (o.hp != null && o.hp < 1) return null;
   const hint = o.nth > 1 && !!o.hintOn, line = o.hp === 1 ? ONE : pick(c.bad, 'bad');
-  const s = spotOf(c, o.area, o.box), mute = s.tight && !hint;                  // 底下没地方，只露头不说话
-  return Object.assign({ nth: o.nth, hp: o.hp, hint, wait: 0 }, c.slide ? { slide: c.slide } : {}, c.bub ? { bub: c.bub } : {}, s, mute ? { line: '' } : hint || line === undefined ? {} : { line: petLine(line, o.pet) });
+  const s = spotOf(c, o.area, o.box), mute = s.tight;                           // 底下没地方，只露头不说话；有线索时那句话放到「提示」旁边（tip）
+  return Object.assign({ nth: o.nth, hp: o.hp, hint, wait: 0 }, c.slide ? { slide: c.slide } : {}, c.bub ? { bub: c.bub } : {}, s, mute ? { line: '', tip: hint } : hint || line === undefined ? {} : { line: petLine(line, o.pet) });
 }
 /** 答对。first 一次答对：走进来跳两下；不是：走进来点点头。一答对就动身，站着等到 at（各题的 wait.ok）才说话、跳；
  * 题自己写了 hop、spin 的，交给它盖掉默认那一下跳 */

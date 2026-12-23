@@ -8,7 +8,7 @@ function frame(win, chrome) {
   const w = win.w, h = win.h, safe = win.safe || 0, roomy = clamp((h - 568) / 276, 0, 1);
   const side = w < 350 ? 20 : 28, goBottom = Math.max(safe + 10, 20), goH = 52;
   return { w, h, dpr: Math.min(win.dpr || 1, 3), safe, side, qTop: Math.round(chrome.contentTop + 2 + roomy * 17), qMax: Math.round(h * 0.3),
-    headTop: chrome.actionTop, headRight: chrome.actionRight, goBottom, goH, goTop: h - goBottom - goH, bottom: h - Math.max(safe + 4, 16), readTop: Math.round(chrome.contentTop + 6 + roomy * 3) };
+    headTop: chrome.actionTop, tipTop: Math.min(chrome.actionTop + 20, Math.round(chrome.contentTop + 2 + roomy * 17) - 38), headRight: chrome.actionRight, goBottom, goH, goTop: h - goBottom - goH, bottom: h - Math.max(safe + 4, 16), readTop: Math.round(chrome.contentTop + 6 + roomy * 3) };
 }
 /** 题面字号：短的照原型 20，越长越小，再长就在自己那一块里滚 */
 function stem(q, body, f) {
@@ -52,7 +52,11 @@ const rowsOf = (text, w, fs) => String(text || '').split('\n').reduce((n, l) => 
 function note(text, f, qh, kind, real, n) {
   const rows = real || rowsOf(text, f.w - f.side * 2, 14.5), y0 = f.qTop + Math.min(qh, f.qMax), see = y0 + below(f, kind) + (OWN[kind] || 0);
   // 连线：话的下沿再空 20，原型就是这样把整张往下让的；n 是右边几条
-  let gap = 0; if (kind === 'match' && n && f.w >= 390 && rows < 3) { const a = area(f, qh, kind), all = a.bottom - see; gap = Math.max(0, Math.round(y0 + 30 + rows * 21.75 - see - Math.max(0, (all - n * Math.floor(Math.min(126, all / n))) * 0.36))); }
+  // 网页的连线不铺底：几行就让几行，让完底下不够再把整张缩一点，最小 0.7（kinds/match/kind.js place）
+  let gap = 0; if (kind === 'match' && n && f.w >= 390 && rows < 7) {
+    const all = area(f, qh, kind).bottom - see, one = Math.floor(Math.min(126, all / n)), y = see + Math.max(0, (all - n * one) * 0.36); gap = Math.max(0, Math.round(y0 + 30 + rows * 21.75 - y));
+    const room = f.h - 18 - y - gap; if (rows > 2) return { rows, plate: false, long: false, top: Math.round(y0 + 10), pad: 0, h: rows * LINE, push: gap, zoom: n * one > room ? Math.round(Math.max(0.7, room / (n * one)) * 1000) / 1000 : 1, from: Math.round(y) };
+  }
   if (rows < 2) return { rows, plate: false, long: false, top: Math.round(y0 + 10), pad: 0, h: LINE, push: gap };
   const long = rows > 2, pad = long ? 10 : 2, h = Math.min(rows, Math.floor((f.h * 0.4 - pad * 2) / LINE)) * LINE + pad * 2;
   let top = y0 + (long ? 4 : 8); if (long && kind === 'sorting') top = Math.min(top, Math.max(f.headTop + 46, see - 6 - h));
