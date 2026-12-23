@@ -126,10 +126,10 @@ module.exports = {
       die: ['#f6ebcf', '#5a2c16', '#a9824f'],
     },
     blue: {
-      bg: '#D2B286',
+      bg: '#B08C62', // 跟故事页一样，进出不跳色；网页是 #D2B286。强调色也跟故事页，原来的在这个底上看不清
       ink: '#1E140A',
       mute: '#2A1E12',
-      acc: '#8E2A1E',
+      acc: '#521811',
       acc2: '#2A1E12',
       card: '#BC9A70',
       popc: '#C2A27A',
