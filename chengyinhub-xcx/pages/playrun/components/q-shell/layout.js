@@ -41,6 +41,8 @@ function area(f, qh, kind) {
 }
 /** 整块都归题组件，只让开返回和提示那一行；高的屏再空一点，标题和原型同高（112） */
 const whole = (f) => ({ w: f.w, h: f.h, top: Math.round(f.headTop + 44 + clamp((f.h - 568) / 276, 0, 1) * 13), bottom: f.bottom, dpr: f.dpr });
+/** 多选、证据表要交的按钮占着最下面，题组件让到它上面 */
+const under = (a, f, q) => (q && (q.multi || q.kind === 'table') ? Object.assign(a, { bottom: Math.min(a.bottom, f.goTop - 14) }) : a);
 const msgTop = (f, qh) => Math.round(f.qTop + Math.min(qh, f.qMax) + 10);
 const LINE = 21;
 /** 占几行：汉字和全角标点算一个字宽，英文数字算 0.56 */
@@ -83,4 +85,4 @@ function stand(f, textBottom) {
 }
 const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px) scale(' + m.k.toFixed(4) + ')';
 
-module.exports = { frame, stem, tail, note, rowsOf, whole28, area, whole, msgTop, read, home, stand, move, clamp, MSG };
+module.exports = { frame, stem, tail, note, rowsOf, whole28, area, whole, under, msgTop, read, home, stand, move, clamp, MSG };

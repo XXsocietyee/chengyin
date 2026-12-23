@@ -22,7 +22,7 @@ function open(o) {
   let dead = false;
   const kick = () => { if (!dead) clock.kick(loop); };
   const m = createModel({
-    n, look: o.look, W: o.W, H: o.H, y0: ROOM + 8, y1: o.y1 || o.H - 22, up: o.up, peak: o.peak, room: o.room, reduced: o.reduced, seed: o.seed, say: o.say, kick,
+    n, look: o.look, W: o.W, H: o.H, y0: ROOM + 8, y1: o.y1 || o.H - 22, up: o.up, peak: o.peak, room: o.room, reduced: o.reduced, multi: o.multi, ready: o.ready, changed: o.changed, seed: o.seed, say: o.say, kick,
     answer: o.answer, feel: o.feel, busy: o.busy, step: o.step,
     settle(d) {
       if (!d.ok || !d.at) { o.settle(d); return; }

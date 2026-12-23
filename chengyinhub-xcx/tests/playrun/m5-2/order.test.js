@@ -462,4 +462,41 @@ t('地方够的时候，和网页落在同一处', () => {
     assert(L.top >= top + 38 && L.top + L.H <= 828, String(top));
   }
 });
+LOOKS.forEach((look) => {
+  // review 09-A：手早就到底，结果晚一秒来，原来停在第一道缝等满 60 秒
+  t(`${look}：捋到底松手，结果晚到，自己走完；对错都一样`, () => {
+    [60, 600, 1000, 3000].forEach((late) => [true, false].forEach((ok) => {
+      const r = rig(look, { ids: ['a', 'b', 'd', 'c'] });
+      r.run(2.5);
+      r.swipe(1.2);
+      r.m.up();
+      r.run(late / 1000);
+      assert(r.g.front < r.lay.top + r.lay.h, '没结果就过了第一道缝');
+      r.m.receipt({ ok, wrong: ok ? null : ['d', 'c'], seq: 1 });
+      r.run(5);
+      assert(r.g.over, `${late} 毫秒到：没走完`);
+      if (!ok) assert.strictEqual(r.of('settle').length, 1);
+    }));
+  });
+  t(`${look}：只捋到一半松手，停着；五秒没动示范一下，痕迹不往前走，再捋接着走`, () => {
+    const r = rig(look);
+    r.run(2.5);
+    r.swipe(0.4, r.lay.top + r.lay.h * 1.5);
+    r.m.receipt({ ok: true, seq: 1 });
+    r.run(0.6);
+    r.m.up();
+    r.run(0.3);
+    const [front, y] = [r.g.front, r.g.tool.y];
+    let most = 0;
+    for (let i = 0; i < 380; i += 1) { r.run(0.0165); most = Math.max(most, r.g.tool.y - y); }
+    assert(most > 8, `没示范：${most}`);
+    assert(!r.g.over && Math.abs(r.g.front - front) < 0.5, '示范把痕迹带走了');
+    r.run(1);
+    assert(Math.abs(r.g.tool.y - y) < 0.5, '示范完没回原处');
+    r.swipe(1);
+    r.m.up();
+    r.run(3);
+    assert(r.g.over);
+  });
+});
 console.log(done.map((n) => `✓ ${n}`).join('\n') + `\n${done.length} 项全过`);

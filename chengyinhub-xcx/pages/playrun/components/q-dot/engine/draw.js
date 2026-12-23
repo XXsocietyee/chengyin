@@ -4,6 +4,7 @@ const { text, worn } = require('../../q-kit/pack.js');
 const { mix, clamp, mixHex, ease } = require('../../q-kit/u.js');
 const { LX, mid, off } = require('./type.js');
 const { CX, FROM, expo } = require('./model.js');
+const { lamp } = require('./many.js');
 
 const { seg, out, back } = ease;
 const PI = Math.PI;
@@ -128,6 +129,7 @@ function head(g, c, G, N, l, k, up, words) {
 
 // 最底下那颗句号：拨到这儿松手
 function stop(g, c, N, k) {
+  if (g.many) return;                        // 多选不拨，底下是外壳的按钮
   const w = g.show;
   const near = g.held || w ? 10 : g.arm ? 10 + Math.sin(g.now * 5) * 4 : 0;
   disc(c, g.S, N, CX, g.H + 8, (30 + near) * k);
@@ -165,9 +167,19 @@ function spread(g, c, words) {
       sy = 1 - q.sw * 0.4;
     } else if (q.p0 && g.now < g.rf + 0.55) s = mix(q.p0[3] / q.f.z, 1, expo(seg(g.now, g.rf, g.rf + 0.55)));
     disc(c, S, N, p[0], p[1], p[2], S.mat === 'survival' && q.sw > 0 ? 6 + q.sw * 16 : 0);
+    if (q.lit * p[2] > 5) {                       // 多选：亮着
+      const A = lamp(S);
+      disc(c, S, A, p[0], p[1], p[2] * Math.min(1, q.lit), 0);
+      c.save();
+      c.globalAlpha *= q.lit;
+      c.strokeStyle = N.b === A.b ? N.f : G.f;
+      c.lineWidth = 3.4;
+      arc(c, p[0], p[1], p[2] + 1.5 * q.lit, 'stroke');
+      c.restore();
+    }
     const hollow = g.lost && q === g.arm;     // 没交上：空心，等人再松一次手
     if (hollow) { c.fillStyle = G.b; c.beginPath(); path(c, S.mat, p[0], p[1], p[2] - 6); c.fill(); }
-    if (s > 0.16 && words) text(c, S, q.f, p[0], p[1], { sx: s, sy: s * sy, col: hollow ? G.f : N.f, flat: 1, off: mid(q.f) });
+    if (s > 0.16 && words) text(c, S, q.f, p[0], p[1], { sx: s, sy: s * sy, a: g.many ? g.many.ink() : 1, col: hollow ? G.f : q.lit > 0.6 ? lamp(S).f : N.f, flat: 1, off: mid(q.f) });
   });
   if (g.show && g.show.on) {                  // 示范的手指
     const p = g.pos(g.show.q);
@@ -273,7 +285,7 @@ function words(g) {
   const N = ground(g.S, 1);
   put(g.lay.q, G.f, LX, g.top, 1, off(g.lay.q));
   if (g.lay.m) put(g.lay.m, G.f, LX, g.lay.my, 1, off(g.lay.m));
-  g.live().forEach((q) => { const p = g.pos(q); put(q.f, N.f, p[0], p[1] - q.f.h / 2, 0, mid(q.f)); });
+  g.live().forEach((q) => { const p = g.pos(q); put(q.f, q.lit > 0.6 ? lamp(g.S).f : N.f, p[0], p[1] - q.f.h / 2, 0, mid(q.f)); });
   return L;
 }
 

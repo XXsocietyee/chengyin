@@ -1,4 +1,5 @@
 // 分类：一笔从上划到下，再用手把它分成两半。只做接线，手在 model.js，画在 draw.js。
+// 给外壳：keep() → 箱名那条的上沿（页面像素，没开着回 null）。提示、反馈的底板最低只能到这里，箱名要一直看得到。
 const { pick, dead } = require('../q-kit/pick.js');
 const { point } = require('../q-kit/touch.js');
 const { toList } = require('../q-shell/contract.js');
@@ -27,7 +28,7 @@ Component({
     'show, data, area': function () { this._sync(); },
     'look, pal': function () { if (this._e) this._e.skin(this.properties.look, this.properties.pal); },
     reduced(on) { if (this._e) this._e.model.still(on); },
-    receipt(r) { if (this._e) this._e.model.receive(fix(r)); },
+    receipt(r) { if (this._e) this._e.model.receive(fix(r), (norm(this.properties.data) || {}).done); },
     phase(p) { if (this._e && p === 'judging') this._e.model.waiting(); },
   },
   lifetimes: {
@@ -67,7 +68,8 @@ Component({
         },
       });
       if (!this._e) {                                             // 没有 webgl：换一块二维画布
-        if (!this.data.flat) this.setData({ flat: true }, () => this._open(key, d).catch(() => dead(this)));
+        if (this.data.flat) dead(this);                           // 二维也拿不到：交回现有画面
+        else this.setData({ flat: true }, () => this._open(key, d).catch(() => dead(this)));
         return;
       }
       this._where();
@@ -135,6 +137,7 @@ Component({
     },
 
     /* ---------- 外壳调 ---------- */
+    keep() { return this._e ? this._e.model.keep() : null; },
     demo() { if (this._e) this._e.model.demo(); },
     skip() { if (this._e) this._e.model.finish(); },
   },
