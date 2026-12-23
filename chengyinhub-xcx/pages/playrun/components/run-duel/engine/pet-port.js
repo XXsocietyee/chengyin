@@ -18,10 +18,14 @@ function petPort(view, comp, say, tall) {
   };
   ['act', 'pose', 'to', 'put', 'shade', 'squash', 'lean', 'enter', 'leave', 'stop', 'glow', 'ripple'].forEach(m => { o[m] = (...a) => call(m, ...a); });
   /* 跳：高矮按世界坐标算，和骰子同一把尺。组件自带的 hop 是按宠物模式那个小个子定的，掷骰这儿会跳到两倍多高，所以自己算好离地多少再交给 raise */
-  /* 它这一刻真画出来的样子：哪张图、第几格、压扁和歪了多少。给输赢那段照着补亮，光和身子才对得上。刚换了动作就让它先画，两块画布不差一格 */
-  let turned = false; ['act', 'pose'].forEach(m => { const f = o[m]; o[m] = (...a) => { turned = true; return f(...a); }; });
+  /* 输赢那段两块画布要同一格出：地面自己的循环先歇着，由这边每帧叫它画一次，光照着它刚画好的那一格补。lead 一次，直到整场收掉 */
+  let leading = false, fresh = false; const can = () => comp && comp._s && comp._cv && comp._ctx && typeof comp._frame === 'function' && typeof comp.rest === 'function';
+  o.lead = on => { if (on && !can()) return; if (leading !== !!on) { leading = !!on; fresh = false; call('rest', leading); } };
+  o.sync = () => { if (!leading || fresh || !can() || comp._hid) return; fresh = true; comp._s.resume(); comp._frame(); };
+  o.next = () => { fresh = false; };
+  /* 它这一刻真画出来的样子：哪张图、第几格、压扁和歪了多少 */
   o.drawn = () => {
-    const s = comp && comp._s; if (turned && comp && comp._cv && comp._ctx && comp._frame) { turned = false; comp._frame(); } if (!s || !s.st || !s.st.name) return null;
+    o.sync(); const s = comp && comp._s; if (!s || !s.st || !s.st.name) return null;
     return { name: s.st.name, frame: s.st.frame, flip: s.st.flip, im: s.sheets && s.sheets.get(s.st.name), squash: s.body.squash, lean: s.body.lean, tall: s.view ? s.view.tall * Math.max(0.04, Math.min(1.2, o.at().near)) : 0 };
   };
   let y = 0, v = 0, air = false; const lift = h => call('raise', h);

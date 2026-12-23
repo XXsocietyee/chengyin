@@ -114,3 +114,8 @@ test('照原型：宠物的动作到点不自己回待机，拎起来也不插�
 test('快停的时候镜头往前压，不往旁边挪', async () => {
   const x = deal('mid-near'); await to(x, 'net'); let dz = 0, dx = 0; for (let i = 0; i < 400 && !/sum|show/.test(x.s.flow.st); i++) { await x.go(16); const v = x.s.scene.view; dz = Math.max(dz, v.dz); dx = Math.max(dx, Math.abs(v.dx)); } assert.ok(dz > 0.02, '没往前压 ' + dz); assert.ok(dx < 1e-6, '往旁边挪了 ' + dx); x.free();
 });
+test('输赢那段地面由这边带着画：一帧正好一次，切出去回来接着画，收场把循环还给它', () => {
+  const { petPort } = require('../engine/pet-port.js'); let n = 0, resumed = 0; const rests = [], view = { W: 390, H: 844, Y: r => 200 + 494 * r, proj: () => ({ x: 0, y: 300 }), f: 603, dz: 0, dx: 0 };
+  const comp = { _cv: {}, _ctx: {}, _s: { st: { name: 'cheer', frame: 3, flip: false }, body: { squash: 0, lean: 0 }, resume() { resumed++; } }, _frame() { n++; }, rest(on) { rests.push(on); }, box: () => ({ h: 1 }), at: () => ({ near: 0.35 }) }, p = petPort(view, comp, () => {});
+  p.sync(); assert.equal(n, 0); p.lead(true); p.lead(true); for (let i = 0; i < 5; i++) { p.drawn(); p.drawn(); p.sync(); p.next(); } assert.equal(n, 5); assert.equal(resumed, 5); comp._hid = true; p.sync(); assert.equal(n, 5); comp._hid = false; p.sync(); assert.equal(n, 6); p.lead(false); p.next(); p.sync(); assert.equal(n, 6); assert.deepEqual(rests, [true, false]);
+});
