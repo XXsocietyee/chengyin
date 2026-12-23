@@ -5,6 +5,10 @@
   "navigationBarTextStyle": "white",
   "backgroundColor": "#000000",
   "usingComponents": {
+    "run-stage": "/pages/playrun/components/run-stage/index",
+    "story-die": "/pages/playrun/components/story-die/index",
+    "story-side": "/pages/playrun/components/story-side/index",
+    "story-echo": "/pages/playrun/components/story-echo/index",
     "cy-tabs": "/components/cy/tabs/index",
     "cy-kit-hold": "/components/cy/kit-hold/index",
     "free-map": "/components/cy/free-map/index",
@@ -131,6 +135,10 @@
     "cy-play-report": "/pages/playkit/components/play-report/index"
   },
   "componentPlaceholder": {
+    "run-stage": "view",
+    "story-die": "view",
+    "story-side": "view",
+    "story-echo": "view",
     "cy-fragment": "view",
     "cy-ai-score-card": "view",
     "cy-finish-medals": "view",

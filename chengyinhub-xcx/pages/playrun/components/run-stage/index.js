@@ -4,6 +4,7 @@ const { canvasClock } = require('../../core/clock.js');
 const { skinVars } = require('../../skins/index.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
 const { cachedWindowInfo, resolveMenuChrome } = require('../../../../utils/nav-safe-area.js');
+const { loadFonts } = require('../../core/fonts.js');
 const flow = require('./engine/flow.js');
 const wire = require('./engine/wire.js');
 const { dress } = require('./engine/dress.js');
@@ -58,6 +59,7 @@ Component({
       const api = createRunApi({ send, topicId, activityId, sessionId: sessionId || (state && state.run && state.run.sessionId), slow: SLOW, onRun: (run) => { if (this._api === api) this._go({ type: 'run', run }); } });
       this._api = api;
       this._listen();
+      loadFonts(this.data.look);
       this._go({ type: 'begin' });
     },
     tell(name, payload) { if (this._s) this._go({ type: 'page', name, payload }); },
@@ -65,10 +67,11 @@ Component({
     state() { return this._s ? flow.pack(this._s) : null; },
     // 普通页面演完，接回来；left 是玩家半路按了返回
     resume(state, left) {
-      if (!this._s || !state) return;
-      this._fails = state.fails;
-      this._reads = state.reads;
-      this._go({ type: 'resume', state, left: !!left });
+      if (!this._s) return;
+      const back = state || flow.pack(this._s); // 那边什么都没带回来，照出门前的接
+      this._fails = back.fails;
+      this._reads = back.reads;
+      this._go({ type: 'resume', state: back, left: !state || !!left });
     },
     stop() {
       if (!this._api) return;

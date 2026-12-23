@@ -1,0 +1,3 @@
+const { states } = require('../../core/sample.js');
+const d = { kind: 'mid', text: '架子顶上轻轻响了一声，有张纸条飘下来，落在{pet}头上', state: 'idle', die: null, miss: '一阵风从门缝里进来，纸条飘进了柜子底下。' }, die = (o) => Object.assign({ kind: 'mid', n: 14, total: 18, need: 16, ok: true, lucky: false }, o);
+module.exports = states({ 入口: { data: d }, 打开中: { data: Object.assign({}, d, { state: 'opening' }) }, 赢: { data: Object.assign({}, d, { state: 'done', die: die() }) }, 输: { data: Object.assign({}, d, { state: 'done', die: die({ total: 9, ok: false }) }) }, 幸运: { data: Object.assign({}, d, { state: 'done', die: die({ n: 2, total: 5, lucky: true }) }) }, 结尾: { data: Object.assign({}, d, { kind: 'end' }) } });

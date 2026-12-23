@@ -1,0 +1,100 @@
+// 故事页这一侧：总控（run-stage）说到哪一场了，这里定那一页什么时候倒、什么时候立、骰子和支线放在哪一段。
+// 不发请求、不算规则、不碰微信。createHost({ set, page })
+//   set(patch)  写进页面的 dice.*
+//   page.tell(name, payload)  跟总控说话          page.lay()     把正文铺出来（第一次）
+//   page.paras() page.prior() 现在铺着的正文、前几章   page.chapterId()
+//   page.tale()  原来的结局照讲                    page.finish()  打开原来的记录面板
+//   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
+//   其余 page.share again login update leave hint toast：玩家点了哪个就叫哪个
+const place = require('./place.js');
+const die = require('../components/story-die/model.js');
+
+const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
+const VEIL = ['ending', 'card', 'pet'];           // 那一页先收起
+const READ = ['story', 'read', 'off'];            // 玩家在读
+
+function createHost({ set, page }) {
+  let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false;
+
+  function paint() {
+    if (!run || !run.enabled) { set({ mid: null, side: null, end: null, echo: null }); return; }
+    const paras = page.paras();
+    const at = place.midAt(run, paras, page.chapterId());
+    const draw = (kind, text) => {
+      const d = die.fromRun(run, { kind, text });
+      return d && opening === kind ? { ...d, state: 'opening', die: null, miss: '' } : d;
+    };
+    const mid = at < 0 ? null : draw('mid', paras[at].kind === 'text' ? paras[at].text : '');
+    const won = !!mid && mid.state === 'done' && run.mid.ok;
+    const echo = {};
+    paras.concat(page.prior()).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x); });
+    set({ mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side) } : null, end: draw('end', ''), echo });
+  }
+
+  const fall = (dir) => { n += 1; set({ fall: `${dir}#${n}` }); };
+
+  function view(v) {
+    const was = scene;
+    scene = v.scene;
+    step = v.step;
+    if (scene === 'boot') return;
+    opening = scene === 'duel' ? v.kind : '';
+    const flat = DOWN.includes(scene) && step !== 'leave';
+    if (flat && !down) { down = true; fall('down'); }
+    const first = !ready && !DOWN.includes(scene);
+    if (first) { ready = true; page.lay(); }
+    if (!flat && down) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else fall('up'); }
+    set({ veil: VEIL.includes(scene), lock: !READ.includes(scene), scene });
+    paint();
+    if (was === 'ball' && scene !== 'ball') page.tilt();
+    if (scene === 'read' && step === 'text' && !told) { told = true; page.tale(); }
+  }
+
+  const PAGE = {
+    'die-idle': () => { opening = ''; paint(); },
+    off: () => page.off(),
+    'question-done': (p) => closed(p),
+    'question-closed': (p) => closed(p),
+    'question-fallback': (p) => closed(p),
+    drift: () => set({ veil: false }),
+    overflow: (p) => set({ more: p.text || '' }),
+    share: (p) => page.share(p.path),
+    'share-failed': () => page.toast('没画好，再试一次'),
+    again: () => page.again(),
+    record: () => page.finish(),
+    'pet.hint': () => page.hint(),
+    hint: () => page.hint(),
+    login: () => page.login(),
+    update: () => page.update(),
+    leave: () => page.leave(),
+  };
+  function closed({ stop }) { if (stop === 0 && side === 'opening') { side = 'idle'; paint(); } }
+
+  return {
+    view,
+    run(next) { run = next; paint(); },
+    page(type, payload) { if (Object.prototype.hasOwnProperty.call(PAGE, type)) PAGE[type](payload || {}); },
+    paint,
+    /** 骰子、支线、下一章这几个组件要做的事 */
+    act(type, payload) {
+      const p = payload || {};
+      if (type === 'open-roll') { opening = p.kind; paint(); page.tell('open-roll', p); }
+      if (type === 'mid-seen') page.tell('mid-seen');
+      if (type === 'open-question') { side = 'opening'; paint(); page.tell('question', { stop: 0 }); }
+    },
+    /** 章末那一下点在结局章上：讲完了，轮到最后一屏；从纪念卡回来的再点，就再看卡 */
+    tail() {
+      if (scene !== 'read') return false;
+      page.tell(step === 'over' ? 'memento' : 'ending-bottom');
+      return true;
+    },
+    /** 掷完结尾以前，原来的通关先别出来 */
+    holds: () => !run || run.phase !== 'DONE' || scene !== 'off',
+    /** 等得太久：先让玩家读 */
+    late(laid) { if (!ready && scene === 'boot') { ready = true; if (!laid) page.lay(); set({ veil: false, lock: false }); } },
+    ready: () => ready,
+    resumeAt: () => place.resumeAt(run),
+  };
+}
+
+module.exports = { createHost };
