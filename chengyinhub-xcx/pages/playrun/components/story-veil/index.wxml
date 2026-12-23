@@ -1,5 +1,5 @@
 <view class="sv" aria-hidden="{{true}}">
-  <view wx:for="{{bands}}" wx:key="y" class="sv__b" style="top:{{item.y}}px;height:{{item.h}}px;opacity:{{item.o}};background-color:{{tone}}"><view wx:if="{{img}}" class="sv__i" style="top:{{-32 - item.y}}px;height:{{h + 64}}px;background-image:url({{img}})"></view></view>
+  <view wx:if="{{bands.length}}" class="sv__e {{off || down ? 'is-off' : ''}}"><view wx:for="{{bands}}" wx:key="y" class="sv__b" style="top:{{item.y}}px;height:{{item.h}}px;opacity:{{item.o}};background-color:{{tone}}"><view wx:if="{{img}}" class="sv__i" style="top:{{-32 - item.y}}px;height:{{h + 64}}px;background-image:url({{img}})"></view></view></view>
   <view wx:if="{{wave}}" class="sv__melt" style="height:{{h * 2.2}}px"><view style="height:{{h * 1.6 + 1}}px;background-color:{{tone}}"></view><view style="height:{{h * 0.6 - 1}}px;background-image:{{wave}};background-size:100% 100%"></view></view>
   <view wx:for="{{slats}}" wx:key="*this" id="sl{{item}}" class="sv__s" style="top:{{h * item / 11}}px;height:{{h / 11 + 0.5}}px;background-color:{{tone}}"></view>
 </view>

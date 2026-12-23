@@ -1,4 +1,5 @@
-// 只在 Skyline 挂。edge 两头各让多少；img 后面那张底图（没有就用纯色）；color 盖字用的颜色，不给按配色取；fall 同故事页的 dice.fall。
+// 只在 Skyline 挂，挂两处。cover：跟着那一页一起倒，盖住该没掉的字。edge：钉在屏上不动，盖住两头，倒下去、收起来（off）时让开。
+// edge 两头各让多少；img 后面那张底图（没有就用纯色）；color 盖字用的颜色，不给按配色取；fall 同故事页的 dice.fall。
 const { BARS, bands, wave, toneOf } = require('./model.js');
 const W = typeof wx !== 'undefined' && wx.worklet ? wx.worklet : null;
 const DOWN = 560, UP = 520;   // 同 pages/play/utils/page-fall.js
@@ -17,17 +18,17 @@ const slatUp = (p, b) => () => {
 Component({
   properties: {
     look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' }, reduced: { type: Boolean, value: false },
-    h: { type: Number, value: 0 }, edge: { type: null, value: null }, img: { type: String, value: '' }, color: { type: String, value: '' }, fall: { type: String, value: '' },
+    h: { type: Number, value: 0 }, edge: { type: null, value: null }, cover: { type: Boolean, value: false }, off: { type: Boolean, value: false }, img: { type: String, value: '' }, color: { type: String, value: '' }, fall: { type: String, value: '' },
   },
-  data: { bands: [], tone: '', wave: '', slats: [] },
+  data: { down: false, bands: [], tone: '', wave: '', slats: [] },
   observers: {
     'edge, h': function (e, h) { this.setData({ bands: e && h ? bands(e, h) : [] }); },
-    'look, pal, color': function (look, pal, color) {
+    'look, pal, color, cover': function (look, pal, color, cover) {
       const tone = color || toneOf(look, pal);
       if (look !== this._look) { this._look = look; this._p = null; }
-      this.setData({ tone, wave: look === 'survival' ? wave(tone) : '', slats: look === 'cyber' ? Array.from({ length: BARS }, (_, i) => i) : [] });
+      this.setData({ tone, wave: cover && look === 'survival' ? wave(tone) : '', slats: cover && look === 'cyber' ? Array.from({ length: BARS }, (_, i) => i) : [] });
     },
-    fall(v) { this._move(v); },
+    fall(v) { if (this.data.cover) this._move(v); else this.setData({ down: v.startsWith('down') }); },
   },
   methods: {
     _bind() {
@@ -38,7 +39,6 @@ Component({
       if (look === 'cyber') for (let i = 0; i < BARS; i += 1) this.applyAnimatedStyle('#sl' + i, slatUp(this._p, i / BARS));
     },
     _move(v) {
-      if (!this.data.wave && !this.data.slats.length) return;
       this._bind();
       if (!this._p) return;
       const down = v.startsWith('down');

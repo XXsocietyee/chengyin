@@ -108,3 +108,12 @@ test('没有掷骰的主题：不挂、不量、不写', async () => {
   assert.deepEqual(w.page.data.dice, { on: false }); assert.ok(!w.page._diceLook); assert.ok(!w.page._diceLate); w.close()
   const x = read('pages/play/index.wxml'); ;['dice.shade}}', 'dice.edge ? dice.edge.mask', 'sky && dice.ready', "dice.rise ? 'is-rise' : ''"].forEach((s) => assert.ok(x.includes(s), s))
 })
+
+test('011、001 Skyline 那两处：钉着的盖两头，倒下去让开；跟着倒的不画两头', () => {
+  global.wx = global.wx || {}
+  const { component } = require('../story-page/mount.js'), at = (p) => { const c = component(path.join(X, 'pages/playrun/components/story-veil/index'), {}); c.setData(Object.assign({ look: 'survival', pal: 'default', h: 844 }, p)); return c }
+  const a = at({ edge: { top: 165, bottom: 149 }, img: 'x.jpg' }); assert.equal(a.data.bands.length, 18); assert.equal(a.data.wave, '')
+  a.setData({ fall: 'down#1' }); assert.equal(a.data.down, true); a.setData({ fall: 'up#2' }); assert.equal(a.data.down, false)
+  const b = at({ cover: true, color: 'rgb(1,2,3)' }); assert.equal(b.data.bands.length, 0); assert.match(b.data.wave, /rgb\(1%2C2%2C3\)/); assert.equal(b.data.tone, 'rgb(1,2,3)')
+  const c = at({ cover: true, look: 'cyber' }); assert.equal(c.data.slats.length, 11); assert.equal(at({ cover: true, look: 'paper' }).data.wave, '')
+})
