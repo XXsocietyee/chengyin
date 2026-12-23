@@ -74,10 +74,6 @@ function face(g, look, r, ink, marks, px) {
 function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
   const L = FILL[skin.look] ? skin.look : 'stardust', px = lay.canvas.pw / lay.w, { s, R } = lay, K = (k) => ({ c: skin.col[k], ink: skin.ink, tube: skin.tube, core: skin.core, edge: skin.edge })
   const col = { hp: K('hp'), sta: K('sta') }
-  // 黄的画在米色纸上看不见：和底色太接近时，外框改用字的颜色
-  const lum = (h) => { const v = [1, 3, 5].map((i) => { const q = parseInt(h.slice(i, i + 2), 16) / 255; return q <= 0.04 ? q / 12.92 : Math.pow((q + 0.055) / 1.055, 2.4) }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] }
-  const near = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) < 2.2 }
-  Object.keys(col).forEach((k) => { col[k].line = near(skin.col[k], skin.bg) ? skin.ink : skin.col[k] })
   const z = R * 3.3; let ball = null
   try {
     const cv = makeCanvas && makeCanvas(Math.ceil(z * 3), Math.ceil(z * 3)), g = cv && cv.getContext('2d')
@@ -88,7 +84,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
     const S = shape(q.k), a = q.size / 24; let m = 1
     if (v.pop != null && v.pop < 340) { const t = v.pop / 340; m = t < 0.6 ? 2 - 1.15 * ez(t / 0.6) : 0.85 + 0.15 * ez((t - 0.6) / 0.4) }
     c.save(); c.translate(q.x, q.y + (S.mid - 12) * a); c.scale(a * m, a * m); c.translate(-12, -S.mid)
-    c.globalAlpha = v.on ? 1 : 0.4; c.strokeStyle = col[q.k].line; c.fillStyle = col[q.k].c; c.lineWidth = 1.5; c.lineJoin = 'round'; S.trace(c); if (v.on) c.fill(); c.stroke(); c.restore()
+    c.globalAlpha = v.on ? 1 : 0.4; c.strokeStyle = col[q.k].c; c.fillStyle = col[q.k].c; c.lineWidth = 1.5; c.lineJoin = 'round'; S.trace(c); if (v.on) c.fill(); c.stroke(); c.restore()
   }
   /** V = {T, b, trail, rings, now, off:[x,y], slots:[{on,pop}], hint: 第几颗被指着, call: 球在等人点, still} */
   return function draw(V) {
@@ -103,7 +99,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
       if (q.f) { const u = q.f * q.f * (3 - 2 * q.f), o = lay.slots[q.slot], a = o.size / 24; x += (o.x - x) * u; y += (o.y + (S.mid - 12) * a - y) * u; m += (a - m) * u }
       c.save(); c.translate(x, y)
       if (i === V.hint) { c.save(); c.globalAlpha = 0.85; c.strokeStyle = col[q.k].c; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, s * 13.2, 0, TAU); c.stroke(); c.restore() }
-      const kk = (1 + q.p * 0.12) * (0.6 + 0.4 * e) * (V.still || q.f || q.n ? 1 : 1 + 0.025 * Math.sin(q.t * 3.4)); c.scale(kk, kk); c.globalAlpha = e
+      const kk = (1 + q.p * 0.12) * (0.6 + 0.4 * e); c.scale(kk, kk); c.globalAlpha = e
       if (q.f > 0.25) { c.scale(m, m); c.translate(-12, -S.mid); c.fillStyle = col[q.k].c; S.trace(c); c.fill() } else { c.save(); FILL[L](c, q, S, m, col[q.k], px, e); c.restore() }
       c.restore()
     })

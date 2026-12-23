@@ -1,4 +1,4 @@
-<view wx:if="{{show}}" class="rf">
+<view wx:if="{{show}}" class="rf {{reduced ? 'rf--reduced' : ''}}">
   <view class="rf__say" aria-role="alert" aria-live="polite">{{say}}</view>
   <view wx:if="{{flash}}" class="rf__hit rf__hit--{{flash}}" style="box-shadow:inset 0 0 90px 14px {{red}}" aria-hidden="true"></view>
   <view wx:if="{{row}}" class="rf__row {{bye ? 'rf__row--bye' : ''}} {{reduced ? '' : 'rf__row--' + row.k}}" style="left:{{row.x}}px;top:{{row.y}}px" aria-hidden="true">
