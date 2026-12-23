@@ -9,6 +9,7 @@ const { colors } = require('../q-kit/colors.js');
 const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { point } = require('../q-kit/touch.js');
+const { lines: snap, SMALL } = require('../q-kit/break.js');
 const { toList } = require('../q-shell/contract.js');
 const { Model, lines } = require('./engine/model.js');
 const { createDraw, hintInk } = require('./engine/draw.js');
@@ -23,7 +24,7 @@ Component({
     receipt: { type: null, value: null },
     area: { type: null, value: null },
   },
-  data: { on: false, plain: false, cv: '', ink: '', keys: [], live: '', step: null, armed: -1, sent: -1, hint: '' },
+  data: { on: false, plain: false, cv: '', win: '', ink: '', keys: [], live: '', step: null, armed: -1, sent: -1, hint: '', into: '' },
   observers: { 'show, look, pal, reduced, area, data.**, receipt, phase': function sync() { this.sync(); } },
   lifetimes: {
     attached() { this.ready = true; this.path = []; this.sync(); },
@@ -43,9 +44,9 @@ Component({
       const was = this.seen;
       this.seen = r;
       if (r.all && !was.all) this.end(r);
-      else if (q.stepId !== this.q.stepId) { this.q = q; this.next(q); } else if ((r.fail || 0) > (was.fail || 0)) this.back();
+      else if (q.stepId !== this.q.stepId) { this.q = q; this.told = q.hints.length; if (this.data.hint) this.setData({ hint: '' }); this.next(q); } else if ((r.fail || 0) > (was.fail || 0)) this.back();
       const h = q.hints[q.hints.length - 1] || '';
-      if (q.hints.length > this.told) { this.told = q.hints.length; this.setData({ hint: h }); if (this.m) this.m.hint(h); }
+      if (q.hints.length > this.told) { this.told = q.hints.length; this.setData({ hint: this.fold(h, 16) }, () => { if (this.data.plain) this.jump('qst-hint'); }); if (this.m) this.m.hint(h); }
     },
     open(q, a, r) {
       const { look, pal, reduced } = this.properties;
@@ -53,13 +54,14 @@ Component({
       const roomy = a.h > 700;
       const TOP = a.top + (roomy ? 10 : 4);      // 844 高的屏上正好是网页的 122～800
       const BOT = a.bottom - (roomy ? 6 : 0);
+      const side = a.w < 350 ? 20 : 28;          // 和 model.js 的版心一样
       const y0 = Math.max(0, TOP - UP);
       const y1 = Math.min(a.h, BOT + UP);
       const key = this.key;
       this.q = q;
       this.seen = r;
       this.told = q.hints.length;
-      this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-acc:${C.acc};--qst-hint:${hintInk(look, pal, C)};padding:${TOP}px 28px ${a.h - BOT}px`, keys: [], live: '', hint: q.hints[q.hints.length - 1] || '' }, () => {
+      this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-ink:${C.ink};--qst-acc:${C.acc};--qst-hint:${hintInk(look, pal, C)};padding:${TOP - a.top}px ${side}px ${Math.max(60, a.h - BOT)}px`, win: `top:${a.top}px;height:${a.h - a.top}px`, keys: [], live: '', hint: this.fold(q.hints[q.hints.length - 1], 16) }, () => {
         pickCanvas(this, '.qst__cv').then((c) => {
           if (this.key !== key || this.m) return;
           let st = null;
@@ -147,15 +149,24 @@ Component({
     },
 
     // 拿不到 webgl，或者字多到一屏放不下：换成能滚的普通文字，点一下选中，再点一下定
+    // 从「返回」那一行下面滑起；上一步写的那句放在最上头；来了提示就滑到提示，几句话跟在它下面
     toPlain(q) {
+      const last = this.path[this.path.length - 1];
       this.free();
-      this.setData({ plain: true, step: { q: q.q, body: lines(q.body), options: q.options.map((x) => x.label) }, armed: -1, sent: -1, keys: [] });
+      this.setData({ plain: true, step: { prev: last ? this.fold(last.text, 18) : '', q: this.fold(q.q, 20), body: lines(q.body).map((x) => this.fold(x, 16)), options: q.options.map((x) => this.fold(x.label, 18)) }, armed: -1, sent: -1, keys: [] }, () => this.jump('qst-top'));
+    },
+    jump(into) { if (this.ready) this.setData({ into: '' }, () => { if (this.ready) this.setData({ into }); }); },
+    // 小屏上普通文字也按词断行。这里没有画布可量，汉字按一个字高算，拉丁字母算宽一点
+    fold(t, z) {
+      const { w } = this.properties.area || {};
+      if (!t || !w || w >= SMALL) return t || '';
+      return snap(t, w - (w < 350 ? 40 : 56) - 2, (c) => (c < '\u2000' ? z * 0.62 : z), { line: 4, even: 8 }).L.join('\n');
     },
     onPick(e) {
       const i = Number(e.currentTarget.dataset.i);
       if (this.data.sent >= 0) return;
       if (this.data.armed !== i) { this.setData({ armed: i, live: '再点一下就定了' }); this.fireFeel('touch'); return; }
-      this.path.push({ text: this.data.step.options[i], fs: 0, lines: [], dwell: '', after: [] });
+      this.path.push({ text: this.q.options[i].label, fs: 0, lines: [], dwell: '', after: [] });
       this.setData({ sent: i, live: '在等结果' });
       this.fireFeel('snap');
       this.triggerEvent('answer', { answer: { index: i } });

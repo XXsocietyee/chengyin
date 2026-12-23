@@ -1,6 +1,7 @@
 // 排字和线的几何。照原型 kinds/sorting/kind.js 的 wrap / layout / pathOf / field / strips，
 // 390 换成真实宽度 W。measure(font, text) → 宽，由外面给，node 里能测。
 const { clamp, mix } = require('../q-kit/u.js');
+const { lines: snap, SMALL } = require('../q-kit/break.js');
 
 const SIDE = 24; // 纸离屏幕两边
 const D = 2; // 着色器里的单位：一个页面像素算 2
@@ -71,7 +72,9 @@ const lines = (a) => a.reduce((v, q) => v + q.L.length, 0);
 
 // 一张纸：上面左右两个箱名，下面一条一条的句子，都居中。
 // 先照原型的字号和行宽排；排不下就把字排宽、箱名缩小；再排不下（tall）就让纸比屏幕长，镜头跟着手走。
-function sheet({ measure, W, face, names, items, top, bot }) {
+// fold：屏幕最下面在纸上多高，小屏上纸比屏幕长时，让那里正好切在一条的半截
+function sheet({ measure, W, face, names, items, top, bot, fold }) {
+  if (W < SMALL) return small({ measure, W, face, names, items, top, bot, fold });
   const n = items.length;
   const head = (hs) => {
     const hf = font(heavy(face), hs, face);
@@ -109,6 +112,77 @@ function sheet({ measure, W, face, names, items, top, bot }) {
     return r;
   });
   return { W, sl: SIDE, sr: W - SIDE, mid, top, bot: y - gap + Math.max(20, gap * 0.7), hh, rows, s, hf, hs, hl, face, gap, tall };
+}
+
+const LEAST = 20; // 小屏上两条之间先守住这么多，不够就减字号
+const DIP = 8.7; // 末世的裂缝最多往一边偏这么多；纸是 6.7，加上翻起来的毛边 9
+/** 裂缝能抖多狠：两行字之间的空当，减掉两半合拢的、金子漫出来的，剩下的才给它抖 */
+function calm(gap, s, lh, look) {
+  const slip = clamp((gap - 14) / 18, 0.3, 1); // 石头两半上下错开 7 px，空当小就少错一点
+  const room = gap / 2 - 1 + s * (lh - 0.94) / 2;
+  const jag = look === 'paper' ? (room - 9) / 6.7 : (room - 7 * slip - 2.2) / DIP;
+  return { slip, jag: clamp(jag, 0.2, 1) };
+}
+
+// 比 390 窄的屏：断行按词；先减字号，再减行距；空当守住 20；实在放不下，第一屏的底边切在一条的半截
+function small({ measure, W, face, names, items, top, bot, fold }) {
+  const n = items.length;
+  const cut = (t, f, mw) => {
+    const r = snap(t, mw, (c) => measure(f, c), { hang: 6 });
+    return Object.assign(r, { w: Math.max(...r.L.map((q) => measure(f, q))) });
+  };
+  const head = (from) => {
+    let best = null;
+    for (let hs = from; hs >= 12; hs -= 0.5) {
+      const hf = font(heavy(face), hs, face);
+      const hl = names.map((t) => cut(t, hf, (W - SIDE * 2) / 2 - 39));
+      const off = hl.reduce((v, h) => v + h.bad * 4 + h.rough, 0);
+      if (!best || off < best.off) best = { hs, hf, hl, off, hh: Math.max(...hl.map((h) => h.L.length)) * hs * 1.4 + 28 };
+      if (!off) break;
+    }
+    return best;
+  };
+  let got = null;
+  const set = (h, s, lh, mw) => {
+    const o = items.map((q) => cut(q.label, font(500, s, face), mw));
+    return { ...h, s, lh, o, tot: lines(o) * s * lh };
+  };
+  const seek = (h, from, to, lh, widths, least = LEAST) => {
+    for (let s = from; s >= to && !got; s -= 0.5) {
+      widths.forEach((mw) => {
+        const g = got ? null : set(h, s, lh, mw);
+        if (g && g.hh + g.tot + least * (n + 0.8) <= bot - top) got = g;
+      });
+    }
+  };
+  const h15 = head(15);
+  const h13 = head(13);
+  seek(h15, n < 4 ? 20 : 18, 14, 1.4, [W - 158, W - 149]);
+  seek(h13, 14, 12, 1.4, [W - 130, W - 104]);
+  seek(h13, 13, 12, 1.3, [W - 104]);
+  seek(h13, 12.5, 12, 1.3, [W - 104], 15); // 差一点点就整张看得见：空当再让一点，裂缝跟着收小
+  const tall = !got;
+  if (tall) got = set(h13, 13, 1.35, W - 116);
+  const { s, lh, o, hh, tot } = got;
+  const put = (gap) => {
+    let y = top + hh + gap * 0.35;
+    const rows = o.map((q, i) => {
+      const h = q.L.length * s * lh;
+      const r = { id: items[i].id, t: items[i].label, L: q.L, w: q.w, y0: y, y1: y + h, cx: W / 2, off: 0, side: 0, gx: W / 2, hot: 0, tb: 0 };
+      y += h + gap;
+      return r;
+    });
+    return { rows, gap, bot: y - gap + Math.max(20, gap * 0.7) };
+  };
+  let P = put(Math.min(n < 4 ? 44 : 32, (bot - top - hh - tot) / (n + 0.8)));
+  if (tall) {
+    P = put(22);
+    if (fold && P.bot > fold) {
+      const far = (q) => Math.min(...q.rows.map((r) => Math.abs(mix(r.y0, r.y1, 0.75) - fold)));
+      for (let gap = LEAST; gap <= 34; gap += 0.5) { const q = put(gap); if (far(q) < far(P) - 0.01) P = q; }
+    }
+  }
+  return { W, sl: SIDE, sr: W - SIDE, mid: W / 2, top, bot: P.bot, hh, rows: P.rows, s, lh, hf: got.hf, hs: got.hs, hl: got.hl, face, gap: P.gap, tall, air: Math.max(5, P.gap / 2 - 1), fold: tall ? fold : 0 };
 }
 
 // 三类以上最后合成一张：一类一段，段和段之间用玩家自己划过的线隔开（横过来）
@@ -150,7 +224,8 @@ function strips({ measure, W, face, bins, items, placement, top, look, sigs, now
     const m = v.slice().sort((a, b) => a - b);
     const lo = m[2];
     const R = Math.max(40, m[58] - lo);
-    return v.map((q, i) => [mix(SIDE - 16, W - SIDE + 16, i / 60), at + 4 + clamp((q - lo) / R) * 18 - 9, now - 9, i / 60]);
+    const sway = W < SMALL ? 10 : 18; // 小屏上横着的线少起伏一点，不碰上下两行
+    return v.map((q, i) => [mix(SIDE - 16, W - SIDE + 16, i / 60), at + 4 + clamp((q - lo) / R) * sway - sway / 2, now - 9, i / 60]);
   });
   return { L, paths };
 }
@@ -160,16 +235,19 @@ function pathOf(G) {
   const { L, tip } = G;
   const R = L.rows;
   const P = [[L.mid, L.top - 12, 0], [L.mid, L.top + L.hh - 8, 0]];
+  const air = L.air || 5; // 换边时线离上下两条各多远；小屏上走在空当正中间
+  const over = (k) => R[k].y0 - (k ? air : 5);
+  const under = (k) => (k < R.length - 1 ? Math.max(R[k].y1 + 5, Math.min(R[k].y1 + air, tip[1])) : R[k].y1 + 5);
   let i = 0;
   let r = null;
   for (; i < R.length; i += 1) {
     r = R[i];
     if (!r.side || (tip[1] <= r.y1 + 5 && !G.full)) break;
-    P.push([r.gx, r.y0 - 5, r.tb], [r.gx, r.y1 + 5, r.tb + 0.06]);
+    P.push([r.gx, over(i), r.tb], [r.gx, under(i), r.tb + 0.06]);
   }
   if (tip[1] > P[P.length - 1][1] + 1) {
     r = R[i];
-    if (r && r.side && tip[1] > r.y0 - 5) P.push([tip[0], r.y0 - 5, r.tb]);
+    if (r && r.side && tip[1] > r.y0 - 5) P.push([tip[0], over(i), r.tb]);
     if (tip[1] > P[P.length - 1][1] + 1) P.push([tip[0], tip[1], G.now]);
   }
   const Q = [P[0]];
@@ -337,4 +415,4 @@ function fillField(G, f, oy, paper) {
   return grow;
 }
 
-module.exports = { SIDE, D, wrap, sheet, strips, pathOf, lenAt, sigOf, makeField, fillField };
+module.exports = { SIDE, D, DIP, LEAST, calm, wrap, sheet, strips, pathOf, lenAt, sigOf, makeField, fillField };
