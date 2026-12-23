@@ -169,7 +169,7 @@ test('全赢：线索、支线、圆满、纪念卡', async () => {
   assert.equal(t.v.scene, 'card');
 });
 
-test('全输：补到 6、没有支线、遗憾版直接接最后一屏', async () => {
+test('全输：补到 6、没有支线、遗憾版先读放不下的那几段再到最后一屏', async () => {
   const t = await opening(table(), 2);
   assert.equal(t.s.run.start.extra, 4);
   for (let i = 0; i < 3; i += 1) await walk(t, { skip: 1 });
@@ -185,6 +185,8 @@ test('全输：补到 6、没有支线、遗憾版直接接最后一屏', async 
   await throwDie(t, 'end', 2);
   await land(t);
   await t.does('story-ending');
+  assert.deepEqual([t.v.scene, t.v.step], ['read', 'text']);
+  await t.page('ending-bottom');
   assert.deepEqual([t.v.scene, t.v.step, t.s.run.ending.version], ['ending', 'last', 'regret']);
 });
 

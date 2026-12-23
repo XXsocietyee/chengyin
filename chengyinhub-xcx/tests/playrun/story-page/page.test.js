@@ -113,3 +113,22 @@ test('掷完结尾断网：结局没拿到给「再试一次」，拿到了照�
   w.page._diceTale(); await w.until(() => w.page.data.chapterParas.some((p) => p.text === '故事讲完了。'), '重试后照讲')
   assert.equal(asked.length, 1); assert.equal(asked[0].confirmText, '再试一次'); assert.deepEqual(told, [], '没讲就去了最后一屏')
 })
+
+const T9 = Array.from({ length: 9 }, (_, i) => `第${i + 1}段，柜台后面那盏灯又亮了一夜，谁也没有去关。`)
+const seenText = (w) => w.page.data.chapterParas.filter((p) => p.kind === 'text').map((p) => p.text).join('')
+for (const replace of [true, false]) {
+  test(`结局写得长（${replace ? '整段换掉' : '接在后面'}）：放不下的先读到，一个字不丢，段落照原来`, async (t) => {
+    const w = await open({ rolls: [15] }); t.after(() => w.close()); await opening(w)
+    const app = getApp(), old = app.sendRequest; t.after(() => { app.sendRequest = old })
+    app.sendRequest = (r) => (r.url === '/api/play/journey/ending' ? setImmediate(() => r.success({ code: 200, data: { chapter: { id: 900, name: '尾声', blocks: [{ type: 'text', key: 'z', content: '原来的结局。' }, { type: 'image', key: 'p', url: 'https://a.com/1.jpg' }] } } })) : old.call(app, r))
+    const { headOf } = require(X + '/pages/playrun/story/ending-text.js'), model = require(X + '/pages/playrun/components/story-ending/model.js'), { screenOf } = require(X + '/pages/playrun/components/story-ending/screen.js')
+    const run = { end: { final: true, kind: 'end', n: 2, total: 5, ok: false }, echo: [], ending: { version: 'regret', replace, lines: T9 } }, lines = headOf(run, {}, {})
+    assert.ok(lines.length > 3); lines.slice(0, -1).forEach((x, i) => assert.equal(x, T9[i]))
+    const m = model.normalize(model.fromRun(run, {}), {}), tail = model.last({ ...screenOf(), lines: m.lines, version: m.version, die: m.die, take: m.take }).paras.map((p) => p.text).join('')
+    assert.equal(lines.join('') + tail, T9.join(''), '丢了字')
+    const told = []; w.page._diceStage = { tell: (n) => told.push(n), stop() {} }
+    w.page._diceTale({ replace, lines }); await w.until(() => seenText(w).includes('第1段'), '先读')
+    assert.equal(seenText(w).includes('原来的结局。'), !replace); assert.ok(w.page.data.chapterParas.some((p) => p.kind === 'image'), '图没留着'); lines.forEach((x) => assert.ok(seenText(w).includes(x)))
+    assert.deepEqual(told, []); assert.equal(w.page.data.chapter.ending, true)
+  })
+}

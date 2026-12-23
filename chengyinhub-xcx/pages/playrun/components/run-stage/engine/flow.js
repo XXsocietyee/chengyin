@@ -138,8 +138,7 @@ function fail(s, job, res) {
 
 const endQuiz = (s) => { s.dirty = true; home(s); };
 const afterSolo = (s) => {
-  if (s.run.ending.replace) go(s, 'ending', { step: 'last' });
-  else go(s, 'read', { step: 'text' }); // 原来的结局照讲，讲完故事页说一声 ending-bottom
+  go(s, 'read', { step: 'text' }); // 故事页讲结局：照讲，或者换成 lines 里最后一屏放不下的那几段。讲完说一声 ending-bottom
 };
 
 const DONE = {
