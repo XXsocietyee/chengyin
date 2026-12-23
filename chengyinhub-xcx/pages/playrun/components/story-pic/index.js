@@ -17,7 +17,7 @@ Component({
     petName: { type: String, value: '' },
     data: { type: null, value: null },   // { id, src, alt, seen, h }
   },
-  data: { sky: false, src: '', alt: '', box: '', open: false, fail: false, plate: '', slats: [], fade: '', go: '', vt: 0, vh: 0 },
+  data: { sky: false, src: '', alt: '', box: '', open: false, fail: false, plate: '', slats: [], fade: '', go: '' },
   observers: {
     'show, look, pal, reduced, petName, data': function () { this._sync() },
   },
@@ -99,7 +99,7 @@ Component({
       this.createSelectorQuery().select('.sp').boundingClientRect().exec((r) => { me = r && r[0]; got() })
     },
     _bindWeb(y0, h, box) {
-      if (!this.data.open) this.setData({ vt: box.top, vh: box.height, go: D.edge(this.properties.look) + '#' + this._id })
+      if (!this.data.open) this.setData({ go: [D.edge(this.properties.look), box.top, box.height].join() + '#' + this._id })
       if (this.properties.reduced || !this._host || !this.id || typeof this._host.animate !== 'function') return
       const t = M.timeline(y0, h, box.height), key = t && [t.start, t.end, h].join()
       if (!t || key === this._driftKey) return

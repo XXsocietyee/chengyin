@@ -16,7 +16,7 @@ const pic = (o) => Object.assign({ id: 'c1-0', src: 'a.jpg', alt: '', seen: fals
 function web(props, o) {
   const w = wxs(), S = { top: 0, writes: 0, raf: [], anim: [], dead: false }
   const rect = () => ({ top: Y0 - S.top, height: FH })
-  const root = { _s: {}, getState() { return this._s }, getDataset: () => ({ vt: c.data.vt, vh: c.data.vh }), getBoundingClientRect: rect }
+  const root = { _s: {}, getState() { return this._s }, getBoundingClientRect: rect }
   const el = () => ({ setStyle(s) { S.writes += 1; S.last = s.transform } })
   const nine = Array.from({ length: 9 }, el), one = [el()]
   const owner = { selectAllComponents: (s) => (c.data.open ? [] : s === '.sp__sl' ? (c.data.plate ? [] : nine) : c.data.plate ? one : []), requestAnimationFrame: (f) => S.raf.push(f), callMethod: (n) => c[n]() }
