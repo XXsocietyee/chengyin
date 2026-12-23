@@ -1,7 +1,7 @@
 /* 幸运那一下地上裂开的金缝。平常亮的是面，这回亮的是缝：砖缝、纸的折痕、冰下的裂、尘连成的线。
    缝在哪照 ../shaders.js 的 vor 和砖缝算一次，存成一段段线；每帧只看光走到哪，分几笔描完。 */
 'use strict';
-const { H, N } = require('./field.js');
+const { H, N, reach } = require('./field.js');
 const EDGE = 64, { hypot, floor, min, max } = Math;
 
 /* 一格的边：从大方块开始，和周围每个点的中垂线切一刀 */
@@ -16,10 +16,10 @@ function cracks(k, A, org, view) {
   const lines = [], cells = [], cz = -(view.dz || 0), cx = view.dx || 0, wide = D => view.W / 2 * D / view.f + 5, see = (x, z) => { const D = cz - z; return D > 4 && D < 84 && Math.abs(x - cx) < wide(D); }, seen = new Set();
   const add = (x1, z1, x2, z2, h) => { if (!see(x1, z1) && !see(x2, z2)) return; const d = hypot((x1 + x2) / 2 - A[0], (z1 + z2) / 2 - A[2]); if (d < EDGE) lines.push([x1, z1, x2, z2, d, h]); };
   if (k === 3) { for (let r = floor((cz - 84 + org[1]) / 3); r <= (cz - 4 + org[1]) / 3; r++) { const odd = r - 2 * floor(r / 2), z = r * 3 - org[1], w = wide(cz - z); for (let c = floor((cx - w + org[0]) / 4.5); c <= (cx + w + org[0]) / 4.5 + 1; c++) { const x = (c - odd * .5) * 4.5 - org[0], h = H(c, r); add(x, z, x + 4.5, z, h); add(x, z, x, z + 3, h); if (h > .66) cells.push([[[x, z], [x + 4.5, z], [x + 4.5, z + 3], [x, z + 3]], h, hypot(x + 2.2 - A[0], z + 1.5 - A[2])]); } } return { lines, cells }; }
-  const s = k === 1 ? 7.5 : k === 2 ? 5.6 : 5.2, wob = p => (k === 2 ? [p[0] * s - N(p[0] * s * .55, p[1] * s * .55) * 2.4, p[1] * s - N(p[0] * s * .55 + 9, p[1] * s * .55 + 9) * 2.4] : [p[0] * s, p[1] * s]), w0 = wide(84);
+  const s = k === 1 ? 7.5 : k === 2 ? 5.6 : 5.2, wob = p => { const x = p[0] * s, y = p[1] * s; let a = x, b = y; if (k === 2) for (let t = 0; t < 4; t++) { const u = a, v = b; a = x - N(u * .55, v * .55) * 2.4; b = y - N(u * .55 + 9, v * .55 + 9) * 2.4; } return [a, b]; }, w0 = wide(84);
   for (let j = floor((cz - 84 + org[1]) / s) - 1; j <= (cz + org[1]) / s + 1; j++) for (let i = floor((cx - w0 + org[0]) / s) - 1; i <= (cx + w0 + org[0]) / s + 1; i++) {
     const mz = (j + .5) * s - org[1]; if (Math.abs((i + .5) * s - org[0] - cx) > wide(max(6, cz - mz)) + s * 1.5) continue; const P = polygon(i, j), h = H(i + 5, j + 5), W = [];
-    P.forEach((p, m) => { const q = P[(m + 1) % P.length], cut = k === 2 ? 3 : 1; for (let t = 0; t < cut; t++) { const a = wob([p[0] + (q[0] - p[0]) * t / cut, p[1] + (q[1] - p[1]) * t / cut]), b = wob([p[0] + (q[0] - p[0]) * (t + 1) / cut, p[1] + (q[1] - p[1]) * (t + 1) / cut]), id = [(a[0] + b[0]).toFixed(1), (a[1] + b[1]).toFixed(1)].join(); W.push([a[0] - org[0], a[1] - org[1]]); if (seen.has(id)) continue; seen.add(id); add(a[0] - org[0], a[1] - org[1], b[0] - org[0], b[1] - org[1], h); } });
+    P.forEach((p, m) => { const q = P[(m + 1) % P.length], cut = k === 2 ? 4 : 1; for (let t = 0; t < cut; t++) { const a = wob([p[0] + (q[0] - p[0]) * t / cut, p[1] + (q[1] - p[1]) * t / cut]), b = wob([p[0] + (q[0] - p[0]) * (t + 1) / cut, p[1] + (q[1] - p[1]) * (t + 1) / cut]), id = [(a[0] + b[0]).toFixed(1), (a[1] + b[1]).toFixed(1)].join(); W.push([a[0] - org[0], a[1] - org[1]]); if (seen.has(id)) continue; seen.add(id); add(a[0] - org[0], a[1] - org[1], b[0] - org[0], b[1] - org[1], h); } });
     if (h > .66 && W.some(p => see(p[0], p[1]))) cells.push([W, h, hypot((i + .5) * s - org[0] - A[0], (j + .5) * s - org[1] - A[2])]);
   }
   return { lines, cells };
@@ -43,4 +43,10 @@ function drawPaper(g, A, view, u, pen) {
   const cz = -(view.dz || 0), cx = view.dx || 0; g.beginPath(); for (let f = 0; f < 3; f++) { const n = 9 + f * 2, r = u.R * (1 - .21 * f) / 1.04 / Math.cos(Math.PI / n); let on = false; for (let i = 0; i <= n; i++) { const a = i / n * 2 * Math.PI - f * 1.7 - .4, x = A[0] + Math.cos(a) * r, z = A[2] + Math.sin(a) * r, D = cz - z; if (D < 5) { on = false; continue; } g[on ? 'lineTo' : 'moveTo'](view.W / 2 + (x - cx) * view.f / D, view.hz + 9.6 * view.f / D); on = true; } }
   g.lineJoin = 'round'; g.strokeStyle = 'rgb(0,0,0)'; g.lineWidth = 2; g.globalAlpha = min(1, .3 * u.lit); g.stroke(); pen.n++; /* ds-ok 纸边的影子 */
 }
-module.exports = { drawPaper, cracks, drawCracks };
+/* 城市的石板：光铺到哪，砖缝就黑到哪。光图画不出这么细的线，用同一份砖缝描 */
+function drawJoints(g, C, view, u, pen) {
+  const cz = -(view.dz || 0), cx = view.dx || 0, X = (x, z) => view.W / 2 + (x - cx) * view.f / max(3, cz - z), Y = z => view.hz + 9.6 * view.f / max(3, cz - z);
+  g.save(); g.strokeStyle = 'rgb(0,0,0)'; g.lineCap = 'butt'; /* ds-ok 砖缝 */
+  [[0, 17, 5.5, .62], [17, 27, 3, .55], [27, 46, 1.6, .42]].forEach(([a, b, w, al]) => { g.beginPath(); let n = 0; C.lines.forEach(l => { const D = cz - (l[1] + l[3]) / 2; if (D < a || D >= b || u.t - reach(l[4]) < .12) return; n++; g.moveTo(X(l[0], l[1]), Y(l[1])); g.lineTo(X(l[2], l[3]), Y(l[3])); }); if (!n) return; g.lineWidth = w; g.globalAlpha = min(1, al * u.lit); g.stroke(); pen.n++; }); g.restore();
+}
+module.exports = { drawJoints, drawPaper, cracks, drawCracks };

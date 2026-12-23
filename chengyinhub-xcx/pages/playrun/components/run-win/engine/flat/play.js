@@ -2,7 +2,7 @@
    这里只看它走到哪一刻，用二维画布画在同一块骰子画布上。接口和 playWin、prepareWin 一样，多收一样 canvas2d(w, h)：建小画布。 */
 'use strict';
 const win = require('../win.js'), { lightOf, groundOf } = require('../skin.js'), { clamp, sm } = require('../timeline.js'), MASK = require('../mask.js');
-const { kitOf, SPAN } = require('./kit.js'), { field, petLit } = require('./field.js'), { cracks, drawCracks, drawPaper } = require('./cracks.js'), { drawFan, dustOf, drawDust, rng } = require('./bits.js');
+const { kitOf, SPAN } = require('./kit.js'), { field, petLit } = require('./field.js'), { cracks, drawCracks, drawPaper, drawJoints } = require('./cracks.js'), { drawFan, dustOf, drawDust, rng } = require('./bits.js');
 const LIVE = new WeakMap(), one = c => (Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255)), of255 = c => c.map(v => v / 255);
 const vec = v => (v.length === 3 ? [v[0], v[1], v[2]] : [v.x, v.y, v.z]);
 
@@ -49,6 +49,7 @@ function playWin(o) {
     pen.n = 0; const u = now(), a = die.at(), b = pet && pet.box && pet.box(); if (die.pos) A.splice(0, 3, ...vec(die.pos));
     const D = Math.max(1, -P[2] - (v.dz || 0)), H = b && b.h ? b.h / .98 : 0; g.save();
     if (u.solid > .004) { map.place(v, A, B, P, [Math.max(1, H * D / v.f), Math.max(1, H * D / v.f)], a); const pad = kit.pad('map', map.w, map.h); if (pad.by !== me) { pad.by = me; map.stale(); } if (map.paint(pad, u, u.cA, u.cF, s.hers)) pen.n++; stick(g, pad.cv, 0, 0, v.W, v.H, 1); }
+    if (k === 3 && u.lit > .02 && u.R > 0) { lines = lines || cracks(k, A, org, v); drawJoints(g, lines, v, u, pen); }
     if (u.au > .004) { lines = lines || cracks(k, A, org, v); drawCracks(g, lines, k, v, u, pen); }
     if (k === 1 && u.lit > .1 && u.R > 3 && u.R < 120) drawPaper(g, A, v, u, pen);
     if (u.glo > .01) drawFan(g, k, v.W, a, u, u.cA, u.cF, pen);
