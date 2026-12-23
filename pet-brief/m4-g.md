@@ -1,7 +1,7 @@
 # M4-g 拎、扔、摔、溜达、睡、说话
 网页：`play3d.js` 60～87 行（`go`、`brain`、`near`）、93～99 行（`lift`、`up`、`toss`、`land`）、128～131 行（拎着跟手、摆、抛）；`pet.js` 里宠物模式什么时候说什么。组长写了第一版：`run-ground/scene.js` 的 `hold / fling / carryOn / land`，`run-pet-mode/index.js` 的 `lift / drop`。你把它和网页对到一样。
 
-归你改：`run-ground/scene.js` 里上面四个和 `raise`；`run-pet/{actor,mover}.js`；`run-pet-mode/index.js` 的 `lift / drop / lift0 / tapGround / watch` 和说话那几句什么时候冒出来。`press / stroke / loose / prod / tuft / onDown / onMove / onUp / poke` 归 M4-f，不碰；`stage()`、本章走完、拍照赢了归 M2-b，不碰。
+归你改：`run-ground/scene.js` 里上面四个和 `raise`；`run-pet/{actor,mover}.js`；`run-pet-mode/index.js` 的 `lift / drop / lift0 / tapGround / watch` 和说话那几句什么时候冒出来。`press / stroke / loose / prod / tuft / onDown / onMove / onUp / poke` 归 M4-p，不碰；`stage()`、本章走完、拍照赢了归 M2-b，不碰。
 
 逐条做「上网页、下小程序」的连续图，对不上就改：
 1. 按住 330 毫秒拎起来；提着往上、往右甩、停住还在晃、往左甩、晃停。甩得越快摆得越大，像钟摆，绕着头顶下面一点转；头上的纸跟着转。
