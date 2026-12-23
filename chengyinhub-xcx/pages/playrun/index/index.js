@@ -15,15 +15,21 @@ Page({
     this._later = [];
     const { look, pal, pet, page, start, state } = job;
     this.setData({ job: { look, pal, pet, page }, bg: skin(look, pal).bg }, () => {
+      if (visit.now() !== job) return; // 还没画好就走了
       this._stage = this.selectComponent('#stage');
       job.stage = this._stage;
       this._stage.start({ ...start, state });
     });
   },
   onUnload() {
-    if (!this._stage) return;
+    const job = visit.now();
+    if (!this._later) return;
+    if (!this._stage) {
+      visit.close(job.state, true);
+      return;
+    }
     const state = this._stage.state();
-    const { onPage } = visit.now();
+    const { onPage } = job;
     this._stage.stop();
     visit.close(state, !this._over);
     this._later.forEach(onPage);
