@@ -19,8 +19,7 @@ const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 // 返回按钮的底：网页是半透明的，纸本浅底偏白、深底偏褐，城市另有切角方块
 const disc = (look, lt) => (look !== 'paper' ? 'var(--pr-glass)' : lt ? 'rgba(255,252,244,.7)' : 'rgba(62,57,51,.82)');   /* ds-ok 原型 .cb 的值 */
-// 城市的底图比原型亮，做题时盖实一点，和网页同样暗
-const vars = (look, pal) => { const c = palette(look, pal); return `${skinVars(look, pal)};--qs-k:${c.k};--qs-veil:${look === 'cyber' ? c.bg + 'f6' : c.veil};--qs-disc:${disc(look, c.lt)}${look === 'paper' ? ';font-family:var(--pr-face)' : ''}`; };
+const vars = (look, pal) => { const c = palette(look, pal); return `${skinVars(look, pal)};--qs-k:${c.k};--qs-veil:${c.veil};--qs-disc:${disc(look, c.lt)}${look === 'paper' ? ';font-family:var(--pr-face)' : ''}`; };
 
 // 揭晓成对的那一刻就把「提示」收掉的题；别的题等到读回复
 const SHY = ['choice', 'choice-dot', 'spell', 'sorting'];
