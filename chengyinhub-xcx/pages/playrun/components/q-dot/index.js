@@ -1,0 +1,94 @@
+// 选择题 · 圆形句号（星尘、末世）。只做接线：手和状态在 engine/model.js，画法在 engine/draw.js。接口见 ../q-shell/API.md
+const { pickCanvas } = require('../../core/canvas.js');
+const { point } = require('../q-kit/touch.js');
+const { toList } = require('../q-shell/contract.js');
+const { Scene } = require('./engine/scene.js');
+
+const keyOf = (d) => `${d.q}|${toList(d.options).map((x) => x.id).join()}`;
+const css = (w) => `left:${w.x.toFixed(1)}px;top:${w.y.toFixed(1)}px;font-size:${w.z.toFixed(1)}px;line-height:${w.lh.toFixed(1)}px;color:${w.col}${w.sw ? `;-webkit-text-stroke:${w.sw.toFixed(1)}px ${w.col}` : ''}`;
+
+Component({
+  properties: {
+    show: { type: Boolean, value: false },
+    look: { type: String, value: 'stardust' },
+    pal: { type: String, value: 'default' },
+    pet: { type: String, value: 'peng' },
+    reduced: { type: Boolean, value: false },
+    data: { type: null, value: null },
+    phase: { type: String, value: 'play' },
+    receipt: { type: null, value: null },
+    area: { type: null, value: null },
+  },
+  data: { alive: false, still: false, lines: [], keys: [], bg: '', ff: '', fw: 600 },
+  observers: { 'show, look, pal, reduced, data, area, phase, receipt': function sync() { this.sync(); } },
+  lifetimes: {
+    attached() { this.ready = true; this.sync(); },
+    detached() { this.ready = false; this.drop(); },
+  },
+  pageLifetimes: { hide() { this.onCancel(); } },
+  methods: {
+    sync() {
+      const { show, look, pal, reduced, data, area, phase, receipt } = this.properties;
+      if (!this.ready) return;
+      if (!show || !data || !area || !area.w) { this.drop(); return; }
+      const id = [keyOf(data), look, pal, reduced, area.w, area.h, area.top].join('|');
+      if (id !== this.id) { this.drop(); this.id = id; this.setData({ alive: true }, () => this.open(id)); return; }
+      if (!this.scene) return;
+      this.scene.update({ hints: toList(data.hints) });
+      this.scene.receipt(receipt, phase);
+    },
+    open(id) {
+      pickCanvas(this, '.qd__cv').then((c) => {
+        if (!c || this.id !== id || this.scene) return;
+        const { look, pal, reduced, data, area, phase, receipt } = this.properties;
+        this.scene = Scene({
+          canvas: c.canvas, area, look, pal, reduced, receipt, data: Object.assign({}, data, { options: toList(data.options), hints: toList(data.hints) }), on: (n, x, then) => this.on(n, x, then),
+        });
+        this.setData({ ff: this.scene.S.ff, fw: this.scene.S.w });
+        this.scene.receipt(receipt, phase);
+        this.createSelectorQuery().select('.qd').boundingClientRect((r) => { this.box = r; }).exec();
+      });
+    },
+    drop() {
+      if (this.scene) this.scene.free();
+      this.scene = null;
+      if (this.id) { this.id = ''; if (this.ready) this.setData({ alive: false, still: false, lines: [], keys: [], bg: '' }); }
+    },
+    on(name, x, then) {
+      if (name === 'answer') this.triggerEvent('answer', { answer: x });
+      else if (name === 'feel') this.triggerEvent('feel', { name: x });
+      else if (name === 'busy') this.triggerEvent('busy', { on: x });
+      else if (name === 'tone') { this.setData({ bg: x.bg }); this.triggerEvent('tone', x); } else if (name === 'keys') this.setData({ keys: x });
+      else if (name === 'words') this.setData(x ? { still: true, lines: x.map((w) => ({ t: w.t, css: css(w) })) } : { still: false }, then);
+      else if (name === 'settle') { if (x.at) this.shoot(x); else this.triggerEvent('settle', x); }
+    },
+    // 成品图：先用 3 倍的离屏画布；这台机器导不出来就从屏幕那块画布上裁
+    shoot(x) {
+      const scene = this.scene || null;
+      const done = (image) => { if (this.ready) this.triggerEvent('settle', Object.assign({}, x, { image })); };
+      const save = (canvas, box, fail) => wx.canvasToTempFilePath(Object.assign({ canvas, fileType: 'png', success: (r) => done(r.tempFilePath), fail }, box), this);
+      setTimeout(() => {
+        if (!this.scene || (scene && this.scene !== scene)) return;
+        const off = this.scene.still();
+        const crop = () => { if (!this.scene) return; const k = this.scene.dpr; save(this.scene.canvas, { x: 0, y: x.at.y, width: x.at.w, height: x.at.h, destWidth: x.at.w * k, destHeight: x.at.h * k }, () => done('')); };
+        if (off) save(off, {}, crop); else crop();
+      }, 0);
+    },
+
+    at(t) { return point({ touches: [t] }, this.box || { left: 0, top: 0 }); },
+    find(e) { return toList(e.changedTouches).find((t) => t.identifier === this.finger); },
+    onDown(e) {
+      const t = e.changedTouches[0];
+      if (!this.scene || this.finger != null) return;
+      this.scene.g.show = null;
+      if (this.scene.down(this.at(t))) this.finger = t.identifier;
+    },
+    onMove(e) { const t = this.scene && this.find(e); if (t) this.scene.move(this.at(t)); },
+    onUp(e) { if (this.scene && this.find(e)) { this.finger = null; this.scene.up(); } },
+    onCancel() { this.finger = null; if (this.scene) this.scene.cancel(); },
+    onTap(e) { if (this.scene) this.scene.tap(Number(e.currentTarget.dataset.i)); },
+
+    demo() { return !!this.scene && this.scene.demo(); },
+    skip() { if (this.scene) this.scene.skip(); },
+  },
+});

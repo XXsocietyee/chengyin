@@ -1,0 +1,366 @@
+// 句号题：手和状态。不碰 wx，时间由 step(秒) 往前走。
+// ph：in 圆长出来 | play 能动 | judge 松手，转回去、开始胀 | wait 胀着等回执 | bad 瘪下去 | hit 胀破 | good 收成一个句号 | done
+const { mix, clamp, spring, ease } = require('../../q-kit/u.js');
+const { LX, LW, fit, opt, big, hang } = require('./type.js');
+
+const PI = Math.PI;
+const END = PI / 2;                  // 最底下
+const CX = 195;
+const FROM = 0.98;                   // 外壳的进场演到原型的这一刻，从这里接着长
+const IN = 2.05;
+// 剩几个圆：[离圆心多远, 圆多大, 字最大多大]
+const RING = [0, [96, 128, 54], [104, 100, 48], [118, 97, 44], [132, 88, 40], [138, 77, 34], [134, 63, 28]];
+const { seg, out, back } = ease;
+const expo = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k < 0.5 ? Math.pow(2, 18 * k - 9) / 2 : (2 - Math.pow(2, 9 - 18 * k)) / 2);
+const turn = (d) => { let v = d % (2 * PI); if (v > PI) v -= 2 * PI; if (v <= -PI) v += 2 * PI; return v; };
+
+// o：S 画风（pack 的结果，要带 mc 量字）、data contract.question()、H 这一屏多高、top 标题从哪开始（都按宽 390 算）、reduced、emit(名字, 内容)
+function Dot(o) {
+  const S = o.S;
+  const emit = o.emit || (() => {});
+  const g = {
+    S, H: o.H, top: o.top, q: o.data.q, ph: 'in', now: 0, pt: 0, rot: { x: 0, v: 0 }, hs: { x: 1, v: 0 }, ht: { x: 0, v: 0 },
+    rf: -9, lt: -9, full: 0, held: null, pk: null, arm: null, lost: false, show: null, tone: 0, seq: 0, fail: 0, moving: true,
+    o: o.data.options.slice(0, 6).map((q, i) => ({ i, id: q.id, t: q.label, s: { x: 1, v: 0 }, sw: 0, dead: false })),
+  };
+  let hints = (o.data.hints || []).length;
+  let next = '';
+  let stepping = false;
+  let sent = false;                  // 发出去了，还没收到回执
+  let verdict = null;
+  let tick = 0;
+  let turnNo = 0;                    // 示范轮着来，不老指着同一个
+
+  const live = () => g.o.filter((q) => !q.dead);
+  const t = () => g.now - g.pt;
+  // 一步里换阶段，等这一步走完才算数，不然后面的判断会拿着旧时间把动画跳过去
+  function set(p) { if (stepping) next = p; else { g.ph = p; g.pt = g.now; } }
+  const paint = (k) => { g.tone = k; emit('tone', k); };
+
+  // 还剩几个圆，就重新围一圈；字号收齐，最大的不超过最小的 1.35 倍。k 是矮屏上圆缩多少
+  function ring(k) {
+    const a = live();
+    const n = a.length;
+    const v = RING[n].map((x) => x * k);
+    const st = (2 * PI) / n;
+    let m = 99;
+    g.rot.x = g.rot.v = 0;
+    g.RH = v[0];
+    g.r = v[1];
+    g.C = g.H - 10 - v[0] - v[1];
+    a.forEach((q, i) => { q.a0 = END + st * (i + 0.5); q.n = i; q.f = opt(S, q.t, g.r * 1.46, g.r * 1.2, v[2], 9.5); m = Math.min(m, q.f.z); });
+    m = Math.round(m * 1.35);
+    a.forEach((q) => { if (q.f.z > m) q.f = opt(S, q.t, g.r * 1.46, g.r * 1.2, m, 9.5); });
+    g.hy1 = g.C - g.RH * (n % 2 ? 1 : Math.cos(PI / n)) - g.r - 14;
+  }
+
+  // 标题那一块。没话说时题目占满；有话时题目让小，话在下面，末尾的句号由瘪掉的那个圆来当
+  function lay(say, dot) {
+    const h = g.hy1 - g.top;
+    if (!say) {
+      const r = { say: '', q: big(S, g.q, h, 84, 13), over: 0 };
+      const l = r.q.L[r.q.L.length - 1];
+      r.over = r.q.h - h;
+      if (dot) r.dot = [LX + l[1] + r.q.z * 0.5, g.top + r.q.h - r.q.lh / 2 + r.q.z * 0.3, 0];
+      return r;
+    }
+    const q = fit(S, g.q, LW, Math.min(110, h * 0.4), 22, 13);
+    const own = dot && /[。.]$/.test(say);
+    const mark = own || !/[，、；：？！?!…—,;:）」』”)]$/.test(say);   // 「？」「！」后面不再补句号
+    const my = g.top + q.h + 18;
+    const m = big(S, own ? say.slice(0, -1) : say, h - q.h - 18, 40, 13);
+    const l = m.L[m.L.length - 1];
+    const r = { say, q, m, my, over: q.h + 18 + m.h - h };
+    if (dot) r.dot = [LX - hang(l[0]) * m.z + l[1] + m.z * 0.5, my + m.h - m.lh / 2 + m.z * 0.3, mark ? m.z * 0.24 : 0];
+    return r;
+  }
+  // 矮屏加长字：放不下就把圆缩一点，字不缩到看不清
+  function arrange(say, dot, keep) {
+    const rot = Object.assign({}, g.rot);
+    let l;
+    for (let k = 1; k > 0.7; k -= 0.07) { ring(k); l = lay(say, dot); if (l.over < 1) break; }
+    if (keep) g.rot = rot;
+    return l;
+  }
+  function swap(l, wait) { g.ol = g.lay; g.lay = l; g.lt = g.now + (wait || 0); g.full = g.lt + 0.8; g.moving = true; }
+
+  const need = (q) => turn(END - q.a0);
+  function pos(q) {
+    const a = q.a0 + g.rot.x;
+    const w = q.sw;
+    const k = q.p0 ? expo(seg(g.now, g.rf, g.rf + 0.55)) : 1;
+    let x = CX + Math.cos(a) * g.RH;
+    let y = g.C + Math.sin(a) * g.RH;
+    let r = g.r * q.s.x;
+    if (q.dead) [x, y, r] = q.p0;
+    else if (k < 1) { x = mix(q.p0[0], x, k); y = mix(q.p0[1], y, k); r = mix(q.p0[2], r, k); }
+    if (w) { x = mix(x, CX, w * 0.35); y = mix(y, g.C, w * 0.35); r *= 1 + w * 0.62; } else if (g.pk && g.pk !== q && g.pk.sw > 0) {
+      const o1 = pos(g.pk);
+      const d = Math.hypot(x - o1[0], y - o1[1]) || 1;
+      const p = Math.max(0, o1[2] + r + 3 - d);
+      x += ((x - o1[0]) / d) * p;
+      y += ((y - o1[1]) / d) * p;
+      const lo = g.hy1 + 8 + r;
+      if (p && y < lo) {             // 顶上是字，挤不上去就往旁边滑
+        const D = o1[2] + r + 3;
+        const dy = lo - o1[1];
+        y = lo;
+        if (Math.abs(dy) < D) x = o1[0] + (x < o1[0] ? -1 : 1) * Math.max(Math.abs(x - o1[0]), Math.sqrt(D * D - dy * dy));
+      }
+    }
+    return [x, y, r];
+  }
+
+  // ---- 手 ----
+  const angle = (p) => Math.atan2(p[1] - g.C, p[0] - CX);
+  const open = () => g.ph === 'in' || g.ph === 'play';
+  function down(p) {
+    g.show = null;
+    if (!open() || g.held) return false;
+    const q = live().find((x) => { const c = pos(x); return Math.hypot(c[0] - p[0], c[1] - p[1]) < c[2] + 4; });
+    if (!q) return false;
+    if (g.ph === 'in') set('play');
+    if (g.arm !== q) { g.arm = null; g.lost = false; }
+    g.held = q;
+    g.pa = angle(p);
+    g.w = 0;
+    g.r1 = g.to = g.rot.x;
+    g.nn = turn(END - q.a0 - g.rot.x);
+    g.at = Math.abs(g.nn) < 0.12;
+    tick = 0;
+    q.s.v = -3;
+    g.moving = true;
+    emit('busy', true);
+    emit('feel', 'touch');
+    return true;
+  }
+  // 从哪一边绕下来都行
+  function move(p) {
+    if (!g.held) return;
+    const a = angle(p);
+    g.w += turn(a - g.pa);
+    g.pa = a;
+    const s = g.w < 0 ? -1 : 1;
+    const N = g.nn * s >= 0 ? Math.abs(g.nn) : 2 * PI - Math.abs(g.nn);
+    // 已经在最底下的，往哪边拨都是离开
+    const v = Math.abs(g.nn) < 0.12 ? Math.abs(g.w) : Math.min(N, Math.abs(g.w));
+    const was = g.at;
+    g.at = Math.abs(g.nn) < 0.12 ? v < 0.24 : N - v < 0.12;
+    g.to = g.r1 + (g.at ? g.nn + (g.nn * s >= 0 ? 0 : s * 2 * PI) : v * s);
+    if (g.at && Math.abs(g.nn) < 0.12) g.to = g.r1 + g.nn;
+    const k = Math.floor(v / 0.26);
+    if (g.at !== was) { if (g.at) emit('feel', 'snap'); } else if (k !== tick) emit('feel', 'touch');
+    tick = k;
+  }
+  function up(cancel) {
+    const q = g.held;
+    if (!q) return;
+    g.held = null;
+    emit('busy', false);
+    if (g.at && !cancel) submit(q);
+    else if (g.arm !== q || !g.at) { g.arm = null; g.lost = false; }
+    g.at = false;
+  }
+  function submit(q) {
+    g.arm = null;
+    g.lost = false;
+    g.pk = q;
+    g.r0 = g.rot.x;
+    g.tt = 0.34 + Math.abs(g.r0) * 0.2;
+    sent = true;
+    set('judge');
+    g.moving = true;
+    emit('answer', { index: q.i });
+    if (o.reduced) run(() => g.ph !== 'judge');
+  }
+  // 不拖的人：点一下它自己转到最底下，再点一下就是松手
+  function tap(i) {
+    const q = g.o[i];
+    if (!q || q.dead || g.held || !open()) return;
+    g.show = null;
+    if (g.ph === 'in') set('play');
+    g.moving = true;
+    if (g.arm === q) { g.rot.x = need(q); submit(q); return; }
+    g.arm = q;
+    g.lost = false;
+    emit('feel', 'touch');
+    if (o.reduced) { g.rot.x = need(q); g.rot.v = 0; }
+  }
+  // 示范：挑一个圆拨到最底下，碰到那颗句号，再放回去。不作答
+  function demo() {
+    if (g.ph !== 'play' || g.held || g.arm || g.show || o.reduced) return false;
+    const a = live();
+    g.show = { q: a[turnNo++ % a.length], t: 0 };
+    g.moving = true;
+    return true;
+  }
+
+  // ---- 回执 ----
+  function receipt(r, phase) {
+    if (!r) return;
+    const news = r.seq > g.seq;
+    const lost = r.fail > g.fail;
+    g.seq = Math.max(g.seq, r.seq);
+    g.fail = Math.max(g.fail, r.fail);
+    if (r.all && ['hit', 'good', 'done'].indexOf(g.ph) < 0) judged(r, true);
+    else if (news && !r.all) judged(r, false);
+    else if (sent && (lost || phase === 'play' || phase === 'off')) dropped();
+    else if (!r.all && r.text && g.lay.say && g.said !== r.text && g.said !== undefined && !sent) { g.said = r.text; swap(lay(r.text, 1)); }
+  }
+  function judged(r, ok) {
+    const q = (!sent && g.o.find((x) => x.id === r.pick)) || g.pk || g.arm || g.o.find((x) => x.id === r.pick) || (ok ? live()[0] : null);
+    sent = false;
+    g.held = g.arm = g.show = null;
+    g.lost = false;
+    if (!q || q.dead) { emit('settle', { seq: g.seq }); return; }
+    if (g.ph !== 'judge' && g.ph !== 'wait') { g.pk = q; g.r0 = g.rot.x; g.tt = 0.34 + Math.abs(g.r0) * 0.2; set('judge'); }
+    verdict = { ok, text: r.text || '' };
+    g.moving = true;
+    if (o.reduced) run(() => g.ph === 'done' || g.ph === 'play');
+  }
+  // 没交上：它回到最底下那颗句号上，空心，点一下或者松一下就再交一次
+  function dropped() {
+    sent = false;
+    g.lost = true;
+    g.arm = g.pk;
+    g.rot.v = 0;
+    g.moving = true;
+    set('play');
+    if (o.reduced) run(() => !g.pk && Math.abs(g.rot.x - need(g.arm)) < 0.002);
+  }
+  function fall() {
+    const q = g.pk;
+    const s0 = q.sw;
+    q.sw = 0;
+    g.o.forEach((x) => { if (!x.dead) x.p0 = pos(x).concat(x.f.z); });
+    q.sw = s0;
+    q.dead = true;
+    if (!live().length) g.o.forEach((x) => { x.dead = x === q && g.o.length > 1; });
+    g.said = verdict.text;
+    g.rf = g.now + 0.46;
+    swap(arrange(verdict.text, 1), 0.46);
+    g.full = g.now + 1.6;
+    g.hs.v = -5;
+    g.ht.v = 2.2;
+    g.sv = { x: s0, v: -7 };
+    set('bad');
+    emit('feel', 'wrong');
+  }
+
+  // 走一步。返回还在不在动；不动了就可以停帧，换成清楚的普通文字
+  function step(dt) {
+    stepping = true;
+    g.now += dt;
+    const T = t();
+    g.o.forEach((q) => { const on = g.held === q || (g.show && g.show.q === q && g.show.on); spring(q.s, on ? ((g.held ? g.at : g.show.at) ? 1.1 : 1.05) : 1, 300 * S.k, 15 * S.c, dt); });
+    spring(g.hs, 1, 210, 11, dt);
+    spring(g.ht, 0, 170, 9, dt);
+    if (g.ph === 'in' && T > IN - FROM) set('play');
+    if (g.ph === 'play') {
+      if (g.pk) { g.pk.sw *= Math.exp(-dt * 9); if (g.pk.sw < 0.01) { g.pk.sw = 0; g.pk = null; } }
+      let to = g.arm ? need(g.arm) : 0;
+      if (g.show) {
+        const w = g.show;
+        const n = need(w.q);
+        const u = clamp((w.t - 0.25) / (0.55 + Math.abs(n) * 0.28));
+        w.t += dt;
+        w.on = u > 0 || w.t > 0.1;
+        w.at = u >= 1;
+        to = n * ease.io(u);
+        w.end = w.end || (u >= 1 ? w.t + 0.45 : 0);
+        if (w.end && w.t > w.end) { g.show = null; to = 0; }
+      }
+      if (g.held) g.rot.x += (g.to - g.rot.x) * (1 - Math.exp(-dt * 26));
+      else if (g.show) { g.rot.x = to; g.rot.v = 0; } else spring(g.rot, to, 70 * S.k, 13 * S.c, dt);
+    }
+    if (g.ph === 'judge' || g.ph === 'wait') {
+      let u = g.tt ? clamp(T / g.tt) : 1;
+      if (S.mat === 'survival') u = Math.floor(u * 7 + 0.3) / 7;
+      if (g.ph === 'wait') u = 1;
+      g.rot.x = g.r0 * (1 - u);
+      g.rot.v = 0;
+      const v = Math.floor((Math.abs(g.r0) * u) / 0.26);
+      if (v !== tick) { tick = v; if (u < 1) emit('feel', 'touch'); }
+      const w = g.ph === 'wait' ? 1 : clamp((T - g.tt) / 0.62);
+      // 要胀不胀：一直绷着发颤，对和错在回执到之前一模一样
+      g.pk.sw = w <= 0 ? 0 : out(w) * (0.8 + 0.2 * w) + Math.sin(g.now * 70) * 0.012 * w - (g.ph === 'wait' ? 0.05 * (1 - Math.cos(T * 3)) : 0);
+      if (w >= 1) {
+        if (!verdict) { if (g.ph === 'judge') set('wait'); } else {
+          g.rot.x = 0;
+          if (verdict.ok) { g.o0 = pos(g.pk); poster(); set('hit'); } else fall();
+          verdict = null;
+        }
+      }
+    }
+    if (g.ph === 'bad') {
+      spring(g.sv, 0, 230, 8, dt);
+      g.pk.sw = g.sv.x * (1 - seg(T, 0.4, 0.6));
+      if (T > 1.2) { g.pk.sw = 0; g.pk = null; set('play'); emit('settle', { seq: g.seq }); }
+    }
+    if (g.ph === 'hit') {
+      if (g.tone === 0 && T > 0.3) paint(1);
+      if (T > 1.75) { g.pk.sw = 0; paint(-1); set('good'); emit('feel', 'right'); }
+    }
+    if (g.ph === 'good' && T > 1.4) set('done');
+    stepping = false;
+    if (next) { const p = next; next = ''; set(p); if (p === 'done') emit('settle', { seq: g.seq, at: { x: 0, y: g.py - 6, w: 390, h: g.ch + 12 } }); }
+    const calm = (s, to) => Math.abs(s.v) < 0.02 && Math.abs(s.x - to) < 0.002;
+    g.moving = !(g.ph === 'done' || (g.ph === 'play' && !g.held && !g.arm && !g.show && !g.pk && g.now >= g.full && calm(g.rot, 0) && calm(g.hs, 1) && calm(g.ht, 0) && g.o.every((q) => calm(q.s, 1))));
+    if (!g.moving && g.ph === 'play') { g.rot.x = g.rot.v = g.ht.x = 0; g.hs.x = 1; g.o.forEach((q) => { q.s.x = 1; }); }
+    return g.moving;
+  }
+  function run(till) { for (let i = 0; i < 900 && !till(); i += 1) { if (g.ph === 'wait' && !verdict) return; step(1 / 60); } }
+  // 直接到这一段演完的样子
+  function skip() { run(() => g.ph === 'done' || !g.moving); }
+
+  // 页面又给了一份 data：题没换，只看有没有新提示
+  function update(d) {
+    const h = d.hints || [];
+    if (h.length > hints && (g.ph === 'play' || g.ph === 'in')) { g.said = undefined; const l = arrange(h[h.length - 1], 0, true); swap(l); if (o.reduced) skip(); }
+    hints = h.length;
+  }
+
+  // 收尾那一块的大小在画之前就要定：答案写在一个句号前面
+  function tail(text) {
+    const r = 50;
+    const x = 390 - 26 - r;
+    const w = x - r - LX - 18;
+    const one = fit(S, text, w, 58, 46, 32);
+    g.fe = one.L.length < 2 && one.w <= w ? one : opt(S, text, w, 132, 46, 14);
+    g.ch = Math.max(r * 2 + 8, g.fe.h);
+    g.ey = Math.round(g.H * 0.415);
+    g.py = g.ey - g.ch / 2;
+  }
+  function poster() {
+    if (g.pq) return;
+    g.pq = fit(S, g.q, LW, 78, 19, 13);
+    g.pa2 = big(S, g.pk.t, g.H - 204 - g.top - g.pq.h - 28, 150, 24);
+    g.sx = 292;
+    g.sy = Math.min(g.H - 96, Math.max(g.top + g.pq.h + 26 + g.pa2.h + 104, g.H - 204));
+    tail(g.pk.t);
+  }
+
+  // 重进：错过的那一个已经退场；已经答对的直接是收尾的样子
+  const r0 = o.receipt;
+  if (r0) {
+    g.seq = r0.seq;
+    g.fail = r0.fail;
+    const q = g.o.find((x) => x.id === r0.pick);
+    if (r0.all) {
+      g.pk = q || g.o[0];
+      ring(1);
+      g.lay = lay('');
+      poster();
+      g.ph = 'good';
+      g.pt = -1.39;
+      g.tone = -1;
+      emit('tone', -1);
+      g.now = 0;
+    } else if (r0.seq > 0 && q && g.o.length > 1) { q.dead = true; q.p0 = [CX, g.H, 0, 10]; }
+  }
+  if (!g.lay) { g.lay = arrange(''); emit('tone', 0); if (o.reduced) { g.ph = 'play'; g.lt = -9; } }
+
+  return Object.assign(g, { live, t, need, pos, down, move, up, tap, demo, receipt, step, skip, update, poster, expo, busy: () => sent });
+}
+
+module.exports = { Dot, CX, FROM, END, expo, seg, out, back };
