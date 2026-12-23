@@ -44,6 +44,21 @@ function judge(n, need, plus, luck) {
   return { total: n + plus, ok: n + plus >= need, crit: false, lucky: false }
 }
 
+const blank = (at, kind) => Object.assign(at, { kind, seq: 0, result: '', bad: [], done: kind === 'match' ? { pairs: [] } : kind === 'sorting' ? { placement: {}, cats: {} } : kind === 'spell' ? { text: '' } : { order: [] } })
+/** 没有掷骰的局逐项判一步。s = {judges, tries, limit, over}，一道题一份；limit=0 不限次数。
+    不碰生命、道具、幸运。错一步算题目自己的一次，次数用完这一题就结束，和整份交错一样 */
+function plainCheck(s, o) {
+  const f = JUDGE[o.kind], j = s.judges[o.nodeId] || blank({ nodeId: o.nodeId }, o.kind)
+  if (!f) throw err('DR_BAD_REQUEST')
+  if (o.seq < j.seq || j.result === 'solved') return s
+  if (s.over) throw err('DR_ENDED')
+  if (o.seq > j.seq) throw err('DR_BAD_REQUEST')
+  const v = f(o.answer, j.done, o); s.judges[o.nodeId] = j; j.seq++; j.bad = v.bad; j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
+  if (v.bad.length) { s.tries++; s.over = s.limit > 0 && s.tries >= s.limit }
+  return s
+}
+const plainView = s => ({ v: 1, enabled: false, judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, Object.assign(shown(j), { left: s.limit ? Math.max(0, s.limit - s.tries) : null })])) })
+
 function create(cfg, stops) {
   return { cfg: Object.assign({}, DEF, cfg), stops, now: 1, over: false, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], items: [], gone: [], asked: [], askGone: [], misses: {}, passes: {}, swaps: 0, judges: {}, judgeAt: null, missed: [], hinted: [], log: [], tally: { first: 0, wrong: 0, act: 0 }, done: [], side: null, heals: { hp: 0, sta: 0 } }
 }
@@ -189,8 +204,8 @@ function core(r, o, die) {
     case 'deed': {
       if (!r.points) throw err('DR_ORDER')
       if (!Number.isInteger(o.stop) || o.stop < 1 || o.stop > r.stops) throw err('DR_BAD_REQUEST')
-      /* 配了宠物模式的主题：这一站没有小游戏，或玩的是掷骰子（不给奖励），都不收 */
-      if (r.cfg.petStops) { const p = petAt(r, o.stop); if (!p || !p.play || p.play === 'dice' || p.play === 'd20') throw err('DR_BAD_REQUEST') }
+      /* 配了宠物模式的主题：这一站没有小游戏就不收 */
+      if (r.cfg.petStops) { const p = petAt(r, o.stop); if (!p || !p.play) throw err('DR_BAD_REQUEST') }
       if (!reached(r, o.stop)) throw err('DR_ORDER')
       if (r.deeds.includes(o.stop)) return r
       r.deeds.push(o.stop)
@@ -251,7 +266,7 @@ function core(r, o, die) {
       const f = JUDGE[o.kind], side = o.stop === 0; if (!f) throw err('DR_BAD_REQUEST')
       if (side ? r.side && r.side.done : r.done.includes(o.stop)) return r
       if (side ? !r.side : o.stop !== r.now) throw err('DR_ORDER')
-      const j = r.judges[o.stop] || { stop: o.stop, kind: o.kind, seq: 0, result: '', bad: [], done: o.kind === 'match' ? { pairs: [] } : o.kind === 'sorting' ? { placement: {}, cats: {} } : o.kind === 'spell' ? { text: '' } : { order: [] } }
+      const j = r.judges[o.stop] || blank({ stop: o.stop }, o.kind)
       if (o.seq < j.seq || j.result === 'solved') return r
       if (o.seq > j.seq) throw err('DR_BAD_REQUEST')
       const v = f(o.answer, j.done, o); r.judges[o.stop] = j; r.judgeAt = o.stop; j.seq++; j.bad = v.bad; j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
@@ -310,4 +325,4 @@ function view(r) {
   const pet = r.cfg.petStops ? { leg: leg(r) } : {}
   return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), gifts: s.gifts, items: s.items.map(i => i.from ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
 }
-module.exports = { LOGTEXT, BAG, LOG, ITEMS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, judge, create, step, view }
+module.exports = { plainCheck, plainView, LOGTEXT, BAG, LOG, ITEMS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, judge, create, step, view }

@@ -31,11 +31,16 @@ server.listen(0, '127.0.0.1', async () => {
     ok('整局没有漏掉没换的名字', !JSON.stringify(a.data).includes('{pet}'))
     ok('每个阶段的字段和样例一样', Object.values(seen).every(d => { const s = Object.values(S).find(x => x.phase === d.phase); return keys(s) === keys(d) && (!d.start || keys(s.start) === keys(d.start)) }) && Object.keys(seen).length === 5)
     ok('别人看不到这一局', (await post('accept', { at: 'end', sessionId: a.data.sessionId }, { 'x-mock-user': 'other' })).errorCode === 'DR_NOT_YOURS')
+    { const pl = (seq, pair, x) => post('check', { topicId: 0, nodeId: 7001, seq, payload: JSON.stringify({ pair }), ...x })
+      const a1 = await pl(0, ['a', '1']), a2 = await pl(1, ['b', '3']), a3 = await pl(1, ['b', '3']), s1 = await get('topicId=0&nodeId=7001')
+      ok('没有掷骰也能逐项判：只回对错和进度，重发一样，重进能摆回来', a1.data.judges[7001].result === 'step' && a2.data.judges[7001].bad.join() === 'b,3' && JSON.stringify(a3.data) === JSON.stringify(a2.data) && JSON.stringify(s1.data) === JSON.stringify(a2.data) && a2.data.enabled === false && !('stat' in a2.data) && a2.data.judges[7001].left === null)
+      const q3 = { nodeId: 7002, limit: 2 }; await pl(0, ['a', '2'], q3); const b1 = await pl(1, ['a', '3'], q3)
+      ok('设了次数的题，错一步算一次，用完就不能再判', b1.data.judges[7002].left === 0 && (await pl(2, ['a', '1'], q3)).errorCode === 'DR_ENDED') }
     ok('没开掷骰的主题', (await get('topicId=0')).data.enabled === false && (await post('start', { topicId: 0 })).errorCode === 'DR_OFF')
     { const q = { topicId: 9 }; await dev('dice?n=14'); const s = await post('start', q); await post('points', { ...q, hp: 4, sta: 8, luck: 2 }); await dev('stop?kind=image&topicId=9')
       const l = (await get('topicId=9')).data; const g = await post('ask', { ...q, stop: 2, i: 1 }); const u = await post('item', { ...q, stop: 2, do: 'use', from: 'ask' })
       ok('宠物模式：只给现在这一站，不说哪一句有东西；问到才给，能用掉', s.data.leg.thing === 'mailbox' && l.leg.stop === 2 && !JSON.stringify(l.leg).includes('桂花糕') && g.data.items[0].from === 'ask' && u.data.stat.sta === 9 && u.data.items.length === 0)
-      await dev('stop?kind=image&topicId=9'); ok('宠物模式：掷骰子的小游戏不给奖励；没配过的主题没有 leg', (await post('deed', { ...q, stop: 3 })).errorCode === 'DR_BAD_REQUEST' && !('leg' in (await get()).data)) }
+      for (let i = 0; i < 4; i++) await dev('stop?kind=image&topicId=9'); ok('宠物模式：没配的站不给奖励；没配过的主题没有 leg', (await post('deed', { ...q, stop: 6 })).errorCode === 'DR_BAD_REQUEST' && !(await post('deed', { ...q, stop: 3 })).errorCode && !('leg' in (await get()).data)) }
     const f5 = '&topicId=5'; await dev('dice?n=14,20'); await post('start', { topicId: 5 }); await post('points', { topicId: 5, hp: 5, sta: 8, luck: 1 })
     await dev('stop?kind=image' + f5); await dev('stop?kind=image&to=4' + f5); await dev('stop?kind=image' + f5); const mid5 = await post('roll', { topicId: 5, at: 'mid' }); await dev('stop?kind=image&to=8' + f5); const e5 = (await dev('stop?kind=image' + f5)).data
     ok('分支绕过骰子那一站，走到终点能掷结尾', mid5.errorCode === 'DR_ORDER' && e5.road.over && e5.canRoll === 'end' && e5.mid === null && (await post('roll', { topicId: 5, at: 'end' })).data.phase === 'DONE')
