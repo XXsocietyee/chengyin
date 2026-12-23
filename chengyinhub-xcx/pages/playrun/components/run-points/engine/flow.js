@@ -37,6 +37,7 @@ function createPoints(o) {
     const slip = handoff.take(r.id + ':' + r.start.n);      // 刚收下的那张纸：从 run-open 手里接过来，接着掉
     if (slip && slip.stow) { L.tween(handoff.STOW, u => set({ fold: slip.stow(u) }), () => { set({ fold: null }); handoff.sit(cue, io.feel); }); }
     else if (slip && !p.reduced) { const paper = u => set({ paper: { text: slip.text, size: slip.size, css: handoff.fall(slip, u) } }); L.tween(handoff.FALL, paper, () => set({ paper: null })); }
+    if (slip && slip.trip && !p.reduced) handoff.stroll(L, cue, slip.trip);      // 它还在往回走
     const safe = p.safe || 0, g = p.geo || {}, die = g.die || restGeo(view).die, w = view.die(die);
     // 递纸条时退过的那段先扣掉，从原来的地方重新算退多远：多半会再走近一点，骰子变大
     const was = handoff.camera(r.id + ':' + r.start.n), cz = back(view, w.d + was.dz, view.H - 34 - 64 - safe - BOX, 0);
