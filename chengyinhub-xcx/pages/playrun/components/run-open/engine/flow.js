@@ -1,0 +1,234 @@
+// 开局这一屏：两行大字 → 掷完以后，宠物把线索推过来 / 收回去 / 分你几点光。
+// 只演，不判断：赢没赢、补几点、有没有线索，全看服务器给的那一份。
+const { createLine } = require('./line.js');
+const { createView, back, clearOf, restGeo } = require('./view.js');
+const { read } = require('./fields.js');
+const { line } = require('./say.js');
+const { path } = require('./path.js');
+
+const ease = u => u * u * (3 - 2 * u);
+const px = n => (Math.round(n * 100) / 100) + 'px';
+const TILT = 63;
+const IDLE = 5000;           // 五秒没动，再示范一次
+
+/** 大字多大：按最长那一行撑满，最大 34 */
+function leadSize(lines, W) {
+  const n = Math.max(1, ...lines.map(l => [...l].length));
+  return Math.max(20, Math.min(34, Math.floor((W - 48) / n)));
+}
+/** 纸条的字：两行以内 21，长了往下收 */
+function clueSize(t) { const n = [...t].length; return n <= 30 ? 21 : n <= 60 ? 18 : 16; }
+
+/** 正好两行的，在靠中间的标点后面断开，不把一个词拆成两半（原型用 text-wrap: balance，小程序没有） */
+function balance(t, size, W) {
+  const c = [...t], n = Math.floor((Math.min(334, W - 48) - 44) / size);
+  if (c.length <= n || c.length > n * 2 || t.includes('\n')) return t;
+  let at = 0;
+  c.forEach((x, i) => { const k = i + 1; if ('，。；：、！？,;!?'.includes(x) && k <= n && c.length - k <= n && Math.abs(k - c.length / 2) < Math.abs(at - c.length / 2)) at = k; });
+  return at ? c.slice(0, at).join('') + '\n' + c.slice(at).join('') : t;
+}
+
+/**
+ * io: {ui(patch), cue(who, do, args), feel(name), done(detail), measure(fn({w, h}))}
+ */
+function createOpen(o) {
+  const { clock, io } = o;
+  let p = { look: 'stardust', data: {} }, view = null, played = '', seen = 0, st = '', bag = null, nid = 1, sid = '';
+  const L = createLine(clock, () => !!p.reduced);
+  let ui = {}, patch = null;
+  const set = q => { Object.assign(ui, q); patch = Object.assign(patch || {}, q); };
+  const flush = () => { if (patch) { const q = patch; patch = null; io.ui(q); } };
+  L.frame(flush);
+
+  const cue = (who, act, ...args) => io.cue(who, act, args);
+  const geo = () => { const g = p.geo || {}, r = restGeo(view); return { die: g.die || r.die, rival: g.rival || r.rival, pet: g.pet || r.pet }; };
+  const words = (k, n) => line(k, p.data, { pet: p.pet, petName: p.petName, n });
+  const say = (k, ms, n) => cue('pet', 'say', words(k, n), { ms });
+  const done = d => { flush(); io.done(d); };
+
+  function lead(r) {
+    const text = (p.data && p.data.lead) || r.lead || words('lead');
+    const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
+    let i = 0;
+    st = 'lead';
+    const size = leadSize(lines, view.W), c = clearOf(view, view.near, view.H - 44 - (p.safe || 0) - lines.length * size * 1.24);
+    if (c) cue('cam', 'to', { dz: -c, dx: 0 });      // 矮屏：镜头退一点，大字不压骰子
+    set({ mode: 'lead', bye: false, leadText: lines.join('，'), leadSize: size,
+      lead: lines.map((l, j) => ({ id: j, chars: [...l].map((t, k) => ({ id: i++, t, ms: Math.round(450 + (k + j * 5) * 42) })) })) });
+  }
+  function bye() {
+    if (st !== 'lead') return;
+    st = 'roll';
+    set({ bye: true });
+    L.later(300, () => { if (st === 'roll') set({ mode: '', lead: [] }); });
+  }
+
+  /* ---------- 掷完以后 ---------- */
+  function after(r) {
+    const s = r.start, key = r.id + ':' + s.n;
+    if (played === key) return;                    // 同一份回执来两次，第二次不再演
+    played = key;
+    L.clear();
+    set({ mode: '', lead: [], bye: false, sparks: [], trails: [], hot: false });
+    if (s.ok && r.clue) return clue(r);
+    if (s.extra > 0) return share(r);
+    const hasClue = !(p.data && p.data.hasClue === false);
+    if (!s.ok && hasClue) return tuck(r);
+    if (!s.ok) say('none', 1500);
+    st = 'pass';
+    L.later(s.ok ? 120 : 700, () => { st = 'done'; done({ clue: false }); });
+  }
+
+  /* 赢了：不情愿地把纸条从自己脚边推过来。走两步，停下来舍不得，再走两步，最后一把推到你手里 */
+  function clue(r) {
+    st = 'clue';
+    set({ mode: 'clue', paper: { text: balance(r.clue, clueSize(r.clue), view.W), size: clueSize(r.clue), css: 'visibility:hidden', mine: false }, btn: '', hot: false });
+    flush();
+    io.measure(box => {
+      if (st !== 'clue') return;
+      const W = (box && box.w) || Math.min(334, view.W - 48), H = (box && box.h) || 111, mx = view.W / 2, safe = p.safe || 0;
+      const endY = view.H - 106 - safe - H / 2, g = geo(), die = view.die(g.die);
+      const cz = back(view, die.d, endY - H / 2, 4);
+      const paper = q => set({ paper: Object.assign({}, ui.paper, q) });
+      const at = (dy, rot, tail) => `transform:translate(${px(mx)},${px(endY + dy)}) translate(-50%,-50%) rotate(${rot}deg)${tail || ''}`;
+      const ready = () => {
+        st = 'read';
+        paper({ css: at(0, -1.2), mine: true });
+        set({ btn: words('clue') });
+        remind();
+      };
+      const remind = () => L.later(IDLE, () => {        // 纸条自己往背包那边探一下，按钮跟着亮一下
+        if (st !== 'read') return;
+        set({ hot: true });
+        L.tween(900, u => { if (st === 'read') paper({ css: at(Math.sin(u * Math.PI) * 9, -1.2 - Math.sin(u * Math.PI * 2) * 0.9) }); }, () => { if (st === 'read') { set({ hot: !!p.reduced }); remind(); } }, true);
+      }, true);
+      bag = () => {
+        if (st !== 'read') return;
+        st = 'done'; bag = null;
+        L.clear();
+        io.feel('press');
+        set({ btn: '', hot: false });
+        done({ clue: true });
+        L.tween(300, u => { const k = u * u, s = 1 - k * 0.45; paper({ css: at(k * 330, -1.2 - k * 9, ` scale(${s})`) + `;opacity:${1 - k}` }); }, () => set({ mode: '', paper: null }));
+      };
+      if (p.reduced) { cue('cam', 'to', { dz: -cz, dx: 0 }); io.feel('gain'); say('give', 1300); cue('pet', 'act', 'sad'); return ready(); }
+
+      /* 纸条总从左边推过来，它自己那颗在右边，谁也不挡谁。骰子太靠左、过不去，镜头就往左挪一点 */
+      const f = view.f, foot = view.feet(g.pet), D1 = view.home.d - 12, R = 1.63;
+      const gap = z => 3.2 * f / (z + cz) + R * 1.2 * f / (die.d + cz) + 10;
+      const k1 = f / (D1 - 3.2 + cz), dx = Math.max(mx + die.x * f / (die.d + cz), gap(D1 - 3.2) + 2.7 * k1);
+      const pan = Math.min(0, die.x - (dx - mx) * (die.d + cz) / f), cam = { dz: -cz, dx: pan };
+      cue('cam', 'to', { dz: -cz, dx: pan });
+      const side = (z, s) => Math.min(s, (dx - gap(z) - mx) * (z + cz) / f + pan), X1 = side(D1 - 3.2, 9) + 0.5;
+      /* 宠物不许走到自己那颗前面挡住它 */
+      const rv = view.rival, clear = (d, x) => { if (d > rv.d + 2) return x; const k = Math.min(1, (rv.d + 2 - d) / 2), m = pan + (d + cz) * (rv.x - rv.r - 0.4 - pan) / (rv.d + cz) - 6.6; return x > m ? x + (m - x) * k : x; };
+      let d = foot.d, sx = foot.x, push = 0;
+      const lay = () => {
+        const q = view.proj(d - 3.2, side(d - 3.2, sx - 0.5), 0, cam), s = q.k * 6.4 / W, u = push;
+        const cx = q.x + (mx - q.x) * u * u, cy = q.y + (endY - q.y) * u, k = s + (1 - s) * u * u;
+        paper({ css: `transform:translate(${px(cx)},${px(cy)}) translate(-50%,-50%) perspective(900px) rotateX(${(TILT * (1 - u)).toFixed(2)}deg) rotate(${(-7 * (1 - u) - 1.2 * u).toFixed(2)}deg) scale(${k.toFixed(4)})` });
+      };
+      const walk = (d0, x0, ms, fn, free) => {
+        const a = d, b = sx; let n = 0;
+        cue('pet', 'act', free ? 'walkb' : 'walkf', ms);
+        L.tween(ms, u => {
+          const k = 1 - Math.pow(1 - u, 1.4);
+          d = a + (d0 - a) * k; sx = b + (x0 - b) * k;
+          cue('pet', 'place', { d, x: clear(d, sx) });
+          if (!free) lay();
+          if (u * 4 > n) { n++; cue('pet', 'squash', -1.7); }
+        }, fn);
+      };
+      lay();
+      walk(D1 + 6.5, (sx + X1) / 2, 350, () => {
+        cue('pet', 'lean', 2.4);
+        L.later(170, () => walk(D1, X1, 270, () => {
+          cue('pet', 'act', 'sad', 260); say('give', 1300);
+          L.later(110, () => {
+            cue('pet', 'act', 'poke', 900); cue('pet', 'squash', -5); io.feel('gain');
+            L.tween(340, u => { push = Math.min(0.999, 1 - Math.pow(1 - u, 2.6)); lay(); }, () => {
+              ready(); L.calm();
+              // 推完它自己走回去；玩家不用等
+              L.later(620, () => { if (st === 'read') walk(view.home.d, view.home.x, 700, () => cue('pet', 'act', 'sad'), true); });
+            });
+          });
+        }));
+      });
+    });
+  }
+
+  /* 输了：它把那张纸在你眼前晃两下，再塞回屁股底下。东西还在它那儿，路上还能赢回来 */
+  function tuck() {
+    st = 'tuck';
+    say('keep', p.reduced ? 1400 : 1900);
+    if (p.reduced) { io.feel('loss'); return L.later(120, () => { st = 'done'; done({ clue: false }); }); }
+    cue('pet', 'act', 'talk', 900); cue('pet', 'hop', 1);
+    const foot = view.feet(geo().pet);
+    const put = (d, x, y, rot, s) => {
+      const q = view.proj(foot.d + d, foot.x + x, y);
+      set({ mode: 'tuck', paper: { fold: true, w: Math.round(4.6 * q.k), h: Math.round(3.2 * q.k), css: `transform:translate(${px(q.x)},${px(q.y)}) translate(-50%,-50%) rotate(${(-rot * 57.3).toFixed(2)}deg) scale(${s.toFixed(3)})` } });
+    };
+    L.tween(520, u => put(-1.2, -4.9, 6.4 + Math.sin(u * 13) * 0.5, Math.sin(u * 13) * 0.34, Math.max(0.01, Math.min(1, u * 5))), () => {
+      cue('pet', 'act', 'sniff', 500);
+      st = 'done'; done({ clue: false });
+      L.tween(220, u => { const k = ease(u); put(-1.2 + 2.6 * k, -4.9 + 4.7 * k, 6.4 - 5 * k, k * 1.1, 1 - 0.35 * k); }, () => {
+        set({ mode: '', paper: null });
+        cue('pet', 'squash', -8); io.feel('loss'); cue('pet', 'act', 'idle');
+      });
+    });
+  }
+
+  /* 太少了走不动：从它那颗里分几点光给你，它的暗下去，你的数字涨上来 */
+  function share(r) {
+    const k = r.start.extra;
+    st = 'share';
+    set({ mode: 'share', sparks: [], trails: [] });
+    say('share', 1900, k); cue('pet', 'act', 'poke', 1000);
+    let n = r.start.base - k, left = k;
+    const g = geo(), a = g.rival, q = g.die, P = path(p.look), dx = q.x - a.x, dy = q.y - a.y;
+    for (let i = 0; i < k; i++) L.later(260 + i * 130, () => {
+      const id = nid++; let j = 0;
+      cue('pet', 'squash', -2.4); cue('rival', 'heat', 0.8 - 0.5 * (i + 1) / k);
+      L.tween(300, u => {
+        const m = P(u, dx, dy), s = 1 + Math.sin(u * Math.PI) * 0.22 - 0.5 * u * u * u, css = `transform:translate(${px(a.x + m[0])},${px(a.y + m[1])}) rotate(${m[2].toFixed(1)}deg) scale(${s.toFixed(3)})`;
+        set({ sparks: ui.sparks.filter(e => e.id !== id).concat({ id, css }) });
+        if (u * 7 > j && u < 0.9 && !p.reduced) { j++; const t = nid++; set({ trails: ui.trails.concat({ id: t, css: `left:${px(a.x + m[0])};top:${px(a.y + m[1])}` }) }); L.later(320, () => set({ trails: ui.trails.filter(e => e.id !== t) })); }
+      }, () => {
+        set({ sparks: ui.sparks.filter(e => e.id !== id) });
+        n++; left--;
+        cue('die', 'face', String(n), { ms: 90 }); cue('die', 'heat', 1); io.feel('tick');
+        if (!left) L.later(260, () => { st = 'done'; set({ mode: '', sparks: [], trails: [] }); done({ clue: false }); });
+      });
+    });
+  }
+
+  return {
+    get state() { return st; },
+    get ui() { return ui; },
+    get busy() { return L.busy; },
+    /** 外面的属性变了就整份交进来，重复交没有副作用 */
+    update(props) {
+      const was = p; p = Object.assign({}, p, props);
+      const W = p.W || 390, H = p.H || 844;
+      if (!view || view.W !== W || view.H !== H || was.geo !== p.geo) view = createView({ W, H, view: p.geo && p.geo.view });
+      const r = read(p.run);
+      if (!r.on) { if (st) this.stop(); return flush(); }
+      if (!p.show) { if (st && st !== 'done') this.stop(); return flush(); }
+      if (r.ver < seen && r.id === sid) return flush();        // 迟到的旧状态，丢掉
+      seen = r.ver; sid = r.id;
+      const step = (p.data && p.data.step) || (r.phase === 'START' ? 'lead' : r.start ? 'after' : '');
+      if (step === 'lead') { if (!st || (st === 'done' && r.phase === 'START')) lead(r); }
+      else if (step === 'roll') { if (st === 'lead') bye(); }
+      else if (step === 'after' && r.start) { if (r.phase === 'POINTS' || !r.phase) after(r); }
+      flush();
+    },
+    /** 收下线索：点按钮、点纸条都算 */
+    keep() { if (bag) bag(); flush(); },
+    /** 点一下快进：还在演就赶到下一个落点 */
+    hurry() { if (st === 'clue' || st === 'share' || st === 'tuck') L.hurry(); },
+    stop() { L.clear(); st = ''; bag = null; played = ''; seen = 0; ui = {}; set({ mode: '', lead: [], bye: false, paper: null, sparks: [], trails: [], btn: '', hot: false }); flush(); },
+    free() { L.free(); bag = null; st = 'free'; },
+  };
+}
+
+module.exports = { createOpen, leadSize, clueSize, balance, IDLE };
