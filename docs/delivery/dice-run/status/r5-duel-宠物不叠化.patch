@@ -1,17 +1,17 @@
 diff --git a/chengyinhub-xcx/pages/playrun/components/run-ground/scene.js b/chengyinhub-xcx/pages/playrun/components/run-ground/scene.js
-index 922c7f05a..d56ae2126 100644
+index f20c2381f..0df8a7ef4 100644
 --- a/chengyinhub-xcx/pages/playrun/components/run-ground/scene.js
 +++ b/chengyinhub-xcx/pages/playrun/components/run-ground/scene.js
-@@ -25,7 +25,7 @@ function homeOf(mode, v) { if (mode === 'duel') return { x: -.2, near: (200 + (v
+@@ -26,7 +26,7 @@ function homeOf(mode, v) { if (mode === 'duel') return { x: -.2, near: (200 + (v
  function createScene(o) {
    const clock = createClock(o.base || Date.now), now = clock.now, sheets = o.sheets ? o.sheets(now) : null, make = o.make;
    let W = o.W, H = o.H, look = o.look, pal = o.pal, mode = o.mode || 'duel', reduced = !!o.reduced, scale = o.scale || 1;
 -  const actor = createActor({ clock: now, sheets, reduced }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), things = createThings(o.load);
 +  const actor = createActor({ clock: now, sheets, reduced, cut: mode === 'duel' }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), things = createThings(o.load);
    let lift = 0, liftV = 0, held = true, card = null;   // 拎起来离地几个身高；头上带的那张纸
-   let goal = viewOf(mode, W, H), v = { ...goal }, T = theme(look, pal, mode), old = null; const pos = (o.data && o.data.pos) || homeOf(mode, goal), mover = createMover({ view: goal, at: pos, clock: now, reduced });
-   let ground = create(make), born = null, cam = { s: S0, to: S0 }, lag = 0, lagV = 0, tint = { dark: 0, rim: 0, color: WHITE }, light = null, off = null, away = false, sink = 0;
-@@ -78,7 +78,7 @@ function createScene(o) {
+   const size = sizeOf(o.pet), pin = PIN * size.top;   // 这一只的个头
+   let grip = null, toss = null, swing = 0, swingV = 0; const pad = { make, c: null, k: scale };   // 手里拎着它、把它扔出去了、晃了多少
+@@ -101,7 +101,7 @@ function createScene(o) {
    function dress() {
      const n = theme(look, pal, mode); if (n === T) return; if (old) old.g.free(); old = null; if (reduced || !ground.ready) ground.free(); else old = { g: ground, T, t: now() }; if (n.key !== T.key) { fx.free(); } T = n; ground = create(make); ground.prepare(goal, T, scale); born = null; ver++;
    }
@@ -21,14 +21,14 @@ index 922c7f05a..d56ae2126 100644
    /* ---- 每帧一次 ---- */
    function frame() {
 diff --git a/chengyinhub-xcx/pages/playrun/components/run-pet/actor.js b/chengyinhub-xcx/pages/playrun/components/run-pet/actor.js
-index 2248b3724..73fe11e0c 100644
+index 8aef4d0ae..ba21d24fd 100644
 --- a/chengyinhub-xcx/pages/playrun/components/run-pet/actor.js
 +++ b/chengyinhub-xcx/pages/playrun/components/run-pet/actor.js
 @@ -1,5 +1,5 @@
  /* 一个会动的宠物：现在是哪个动作、第几帧、叠化到哪。纯逻辑，不碰 wx，不碰画布。
 -   const a = createActor({ clock, sheets, reduced });
 +   const a = createActor({ clock, sheets, reduced, cut });   cut 真：换动作不叠化，直接换（掷骰照原型 dice.js 的 actor，它没有叠化）
-    a.act('cheer', 900)   做 900 毫秒回待机；不写就一直做。第三个参数 {flip} 左右翻
+    a.act('cheer', 900)   做 900 毫秒回待机；不写就一直做。第三个参数 {flip} 左右翻；{from:'sleep'} 正在睡才换
     a.pose('cheer', 5)    定在第 5 帧，下一次 act 解除
     a.warm(['walk'])      接下来要用的图，有空位才先取
 @@ -14,7 +14,7 @@ const KEEP = 2;
