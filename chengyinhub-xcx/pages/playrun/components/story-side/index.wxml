@@ -1,5 +1,5 @@
 <view class="sd sd--{{lk}} {{on ? 'is-on' : ''}} {{live ? 'is-live' : ''}} {{reduced ? 'is-still' : ''}}" wx:if="{{m}}">
-  <view class="sd__p" wx:for="{{m.lines}}" wx:key="index" style="transition-delay:{{index * 260}}ms">{{item}}</view>
+  <view class="sd__p" wx:for="{{m.lines}}" wx:key="k" style="transition-delay:{{index * 260}}ms">{{item.t}}</view>
   <view class="sd__go" wx:if="{{m.title && m.state !== 'done'}}" style="transition-delay:{{m.lines.length * 260}}ms" bindtap="open" aria-role="button" aria-label="支线：{{m.title}}" aria-disabled="{{m.state === 'opening'}}">
     <view class="sd__t"><text>{{m.title}}</text><view class="sd__u"><view class="sd__ui"></view></view></view>
     <view class="sd__arrow {{m.state === 'opening' ? 'is-gone' : ''}}"><view class="sd__chev"></view></view>
