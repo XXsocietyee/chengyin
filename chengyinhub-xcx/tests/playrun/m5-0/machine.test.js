@@ -136,8 +136,14 @@ t('支线那道题走同一个外壳（样子照后端合同 samples.json）', (
 });
 t('先当成没交上、答对才到：马上摆成答对，不停在选项上', () => {
   const s = rig('choice'); s.ans(KITS.choice.right); s.go(T.giveup + 10); eq(s.v().ph, 'off'); s.fx.length = 0;
-  s.judge(s.posts[0]); eq(s.v().ph, 'right'); eq(has(s.fx, 'skip'), 1); s.go(T.instant + 10); eq([s.v().ph, s.v().reply], ['read', KITS.choice.ok]);
+  s.judge(s.posts[0]); eq(s.v().ph, 'right'); eq(has(s.fx, 'redo'), 1); s.go(T.instant + 10); eq([s.v().ph, s.v().reply], ['read', KITS.choice.ok]);
   const n = rig('choice'); n.ans(KITS.choice.right); n.judge(); eq(has(n.fx, 'skip'), 0);
+});
+t('没交上再交一次：竹简、排序接不住，外壳重开它或者马上说话，不干等', () => {
+  const off = (k) => { const s = rig(k); s.ans(KITS[k].wrong); s.go(T.giveup + 10); eq(s.v().ph, 'off'); s.fx.length = 0; s.m.retry(s.now); s.fx.push(...s.pull()); return s; };
+  let s = off('choice'); s.judge(s.posts[s.posts.length - 1]); eq([s.v().ph, has(s.fx, 'redo')], ['wrong', 1]); s.go(T.loose + 10); eq([s.v().ph, s.v().msg], ['play', KITS.choice.no]);
+  s = off('order'); s.judge(s.posts[s.posts.length - 1]); eq([s.v().ph, has(s.fx, 'redo')], ['wrong', 0]); s.go(T.loose + 10); eq(s.v().ph, 'play');
+  s = rig('order'); s.ans(KITS.order.wrong); s.judge(); s.go(T.loose + 10); eq(s.v().ph, 'wrong');      // 平常答错还是等它演完
 });
 t('减弱动态：不演进场', () => { const s = rig('choice', { stay: true, extra: { reduced: true } }); eq(s.v().ph, 'play'); });
 t('答案不出现在状态里', () => { const s = rig('choice', { kit: { answerText: '暗号', answerId: 'o3' } }); s.ans(KITS.choice.wrong); s.go(1000); assert.ok(!/暗号|answerId/.test(JSON.stringify(s.v()))); eq(s.v().receipt.answer, ''); });

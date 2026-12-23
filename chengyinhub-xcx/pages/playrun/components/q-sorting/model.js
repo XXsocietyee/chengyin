@@ -407,6 +407,8 @@ function createModel(o) {
     if (!r) return;
     const was = rec;
     rec = r;
+    // 说了没交上以后结果才到：照刚交的那一次接着演，不然画面还停在旧的一轮
+    if (G.off && !G.asked && !r.all && r.seq > was.seq) waiting();
     if (G.asked && !G.verdict) {
       if (r.seq > was.seq || (r.all && !was.all)) {
         const row = r.wrong && r.wrong.length ? rows().findIndex((q) => q.id === String(r.wrong[0])) : -1;

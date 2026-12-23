@@ -3,6 +3,7 @@ const u = require('../q-kit/u.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const { colors } = require('../q-kit/colors.js');
+const pen = require('../q-kit/pen.js');
 const { layout, D, LX, P } = require('./layout.js');
 const { createModel } = require('./model.js');
 const { createStrips, palette, rgba } = require('./strips.js');
@@ -35,10 +36,7 @@ function createOrder(o) {
     return t;
   };
   const ruler = make(8, 8).ctx;
-  const G = layout(data.items.map((x) => x.label), area, m, C.face, (font, s) => {
-    ruler.font = font;
-    return ruler.measureText(s).width;
-  });
+  const G = layout(data.items.map((x) => x.label), area, m, C.face, (font, s) => pen.width(ruler, s, font));
   Object.assign(G, { C, K, make, reduced: !!reduced });
   const { W, h, H, n, top, cx } = G;
   const S = createStrips(G);

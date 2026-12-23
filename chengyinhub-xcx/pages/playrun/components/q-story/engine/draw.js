@@ -3,6 +3,7 @@
 const { noise, hex, mixHex } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { colors } = require('../../q-kit/colors.js');
+const pen = require('../../q-kit/pen.js');
 const { skin } = require('../../../skins/index.js');
 const { punct } = require('./type.js');
 const G = require('./shaders.js');
@@ -57,9 +58,9 @@ function createDraw(o) {
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     if (r.k !== 'p') {
-      x.font = `${r.wt} ${r.fs}px ${C.face}`;
+      const font = `${r.wt} ${r.fs}px ${C.face}`;
       x.fillStyle = r.k === 'o' ? '#0f0' : '#f00';   // ds-ok 通道，不是颜色
-      r.lines.forEach((l) => l.cs.forEach((q) => x.fillText(q.c, l.x + q.x + q.w / 2, l.y - top + r.lh / 2 + 1)));
+      r.lines.forEach((l) => l.cs.forEach((q) => pen.fill(x, q.c, l.x + q.x + q.w / 2, l.y - top + r.lh / 2 + 1, font)));
     }
     if (r.k !== 'o' && r.k !== 'p') return;
     let sd = 11;
@@ -71,8 +72,7 @@ function createDraw(o) {
       x.save();
       x.translate(l.x + q.x + q.w / 2, l.y - top + r.lh / 2 + (rn() - 0.5) * 2.2);
       x.rotate((rn() - 0.5) * 0.07);
-      x.font = `${r.fs * k}px ${HAND}`;
-      x.fillText(q.c, 0, 1);
+      pen.fill(x, q.c, 0, 1, `${r.fs * k}px ${HAND}`);
       x.restore();
     }));
   }
@@ -151,7 +151,8 @@ function createDraw(o) {
     on.forEach((at) => at && gl.disableVertexAttribArray(at));
   }
 
-  function paint(z, now) {
+  // keep：这一帧要存成图。灯光是加上去的，比自己的不透明度还亮，存成 png 会褪成白的，先把不透明度补够
+  function paint(z, now, keep) {
     if (z.v !== seen) { seen = z.v; bake(z); }
     field(z, now);
     onto(null);
@@ -161,7 +162,7 @@ function createDraw(o) {
     const gp = z.prev && z.st !== 'fin' ? [z.prev.y - top - 14, z.prev.y - top + z.prev.h + 14] : [-99, -99];
     const rp = z.rp.slice();
     for (let i = 0; i < 6; i += 1) rp[i * 4 + 1] -= top;
-    uniforms(gl, p, { R, T: 0, B: 1, F: 2, N: 3, t: now - z.t0, S: z.S, Y: z.Y + z.S + top, G: Math.max(z.G, z.pulse), lt: C.lt ? 1 : 0, al: 1, C: [z.C[0], z.C[1] - top], hy: [z.hy[0] - top, z.hy[1] - top], gp, rp,
+    uniforms(gl, p, { R, T: 0, B: 1, F: 2, N: 3, t: now - z.t0, S: z.S, Y: z.Y + z.S + top, G: Math.max(z.G, z.pulse), lt: C.lt ? 1 : 0, al: 1, sv: keep ? 1 : 0, C: [z.C[0], z.C[1] - top], hy: [z.hy[0] - top, z.hy[1] - top], gp, rp,
       cb: vec(C.bg), ci: vec(C.ink), ck: vec(C.k), ca: vec(cy ? C.acc : C.gold), cn: vec(C.neon), ch: vec(hint) });
     plate.draw();
     if (!z.pt.length) return;

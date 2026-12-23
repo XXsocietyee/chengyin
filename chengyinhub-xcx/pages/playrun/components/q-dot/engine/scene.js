@@ -20,13 +20,15 @@ function Scene(o) {
   const meter = st.make2d(1, 1);
   S.mc = meter ? meter.ctx : st.ctx;
   let dead = false;
+  // 时间和胶囊：很亮的底用黑，很暗的用白，中间的（末世的橙）跟主题走
+  const dark = (b) => { const l = lum(b); return l > 0.62 || l < 0.4 ? l < 0.4 : !S.lt; };
   let still = false;                         // 字已经交给页面
   let keysAt = '';
   const g = Dot({
     S, data: o.data, H: area.h / k, top: area.top / k, reduced: o.reduced, receipt: o.receipt,
     emit(name, x) {
       if (dead) return;
-      if (name === 'tone') { const G = x < 0 ? { b: '', f: S.C.ink } : ground(S, x); o.on('tone', { bg: G.b, ink: G.f, dark: lum(G.b || S.bg) < 0.5, ms: x ? 200 : 0 }); } else if (name === 'settle') {
+      if (name === 'tone') { const G = x < 0 ? { b: '', f: S.C.ink } : ground(S, x); o.on('tone', { bg: G.b, ink: G.f, dark: dark(G.b || S.bg), ms: 0 }); } else if (name === 'settle') {
         if (x.at) { draw(g, st.ctx); o.on('settle', { seq: x.seq, at: { x: 0, y: x.at.y * k, w: area.w, h: x.at.h * k } }); } else o.on('settle', x);
       } else o.on(name, x);
     },

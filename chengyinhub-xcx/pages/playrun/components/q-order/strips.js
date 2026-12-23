@@ -2,6 +2,7 @@
 //   字形外框自己扫像素（微信 measureText 只有 width）；阴影自己糊（不靠画布外的 shadow）；
 //   大字判过以后才有（对了是 word，错了是 peek），所以分两段：先只有痕迹，字来了再从痕迹里浮出来（kw 0～1）。
 const { clamp: cl, smooth: sm, mix, hex: hx, mixHex: mx, lum, fb, wn } = require('../q-kit/u.js');
+const pen = require('../q-kit/pen.js');
 const { MAT, D, P, FR } = require('./layout.js');
 
 const rgba = (h, a) => `rgba(${hx(h).join(',')},${a})`;
@@ -246,7 +247,7 @@ function createStrips(G) {
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
     const a = (G.h - L.length * G.lh) / 2 + ey(60) * 0.6;
-    L.forEach((l, k) => c.fillText(l, G.tx, y + a + k * G.lh + G.lh * 0.5 + G.fs * 0.36));
+    L.forEach((l, k) => pen.fill(c, l, G.tx, y + a + k * G.lh + G.lh * 0.5 + G.fs * 0.36, G.font));
   }
   function words(h, list) {
     const t = sheet(h);
@@ -312,7 +313,7 @@ function createStrips(G) {
     const c = t.ctx;
     c.font = font;
     c.fillStyle = '#fff'; /* ds-ok */
-    c.fillText(s, 30, 140);
+    pen.fill(c, s, 30, 140, font);
     const d = c.getImageData(0, 0, w, 220).data;
     let [l, tp, r, b] = [w, 220, 0, 0];
     for (let y = 0; y < 220; y += 1) {
@@ -357,7 +358,7 @@ function createStrips(G) {
       }
       c.scale(kx, ky);
       c.font = font;
-      c.fillText(ch, -b.x, -b.y);
+      pen.fill(c, ch, -b.x, -b.y, font);
       c.restore();
     });
   }

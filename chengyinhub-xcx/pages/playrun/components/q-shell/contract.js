@@ -2,7 +2,7 @@
 // 七种题的接口：现有玩法的 kit（pages/play/utils/playkit-view.js 产出）⇄ 新题组件。
 // 纯函数，不判对错。交题有两条路：
 //   via:'kit'   现有接口，detail 和现有 playkit-* 组件逐字段一样
-//   via:'check' 掷骰的局里逐项判（合同 contract/dice-run/README.md 第 9 节），全部判对以后再走一次 via:'kit'
+//   via:'check' 逐项判，掷不掷骰都一样（合同 contract/dice-run/README.md 第 9 节），全部判对以后再走一次 via:'kit'
 
 const KINDS = ['spell', 'order', 'match', 'image', 'sorting', 'story', 'choice', 'choice-dot'];
 const DOT_LOOKS = ['stardust', 'survival'];   // 圆形句号；纸本、城市是竹简卷轴（业主 12-23，发布者不能选）
@@ -26,7 +26,7 @@ function kindOf(kit, look) {
     const o = toList(k.options);
     if (o.length < 2) return '';
     const pics = o.filter((x) => x && x.img).length;
-    if (pics === o.length) return 'image';
+    if (pics === o.length) return o.length <= 4 ? 'image' : '';   // 现在只摆得下四张
     if (pics) return '';
     return DOT_LOOKS.indexOf(look) >= 0 ? 'choice-dot' : 'choice';
   }
@@ -34,7 +34,7 @@ function kindOf(kit, look) {
   if (k.type === 'sort') { const o = toList(k.items); return o.length > 1 && !o.some((x) => x && x.img) ? 'order' : ''; }
   if (k.type === 'match') return toList(k.left).length > 1 && toList(k.left).length <= toList(k.right).length ? 'match' : '';   // 右边可以多出几条
   if (k.type === 'classify') return toList(k.bins).length > 1 && toList(k.items).length ? 'sorting' : '';
-  if (k.type === 'branch') return !k.ended && toList(k.options).length > 1 ? 'story' : '';
+  if (k.type === 'branch') return !k.ended && toList(k.options).length ? 'story' : '';   // 走到只剩一个选项的段也要接
   return '';
 }
 
@@ -52,36 +52,42 @@ function sideKit(run) {
     delete base.attempts;                      // 剧情没有对错，看走到哪一步
     return Object.assign(base, { ended: false, title: str(p.title), body: str(p.body), stepId: str(p.id), options: toList(p.options).map((o) => ({ id: o.id, t: o.label })) });
   }
-  if (type === 'qa') return Object.assign(base, { mode: str(c.mode).toLowerCase(), multi: !!c.multi, title: str(c.title), options: toList(c.options).map((o) => ({ id: o.id, t: o.label, img: o.img || '', alt: str(o.alt) })) });
-  if (type === 'hangman') return Object.assign(base, { title: str(q.q || c.title), inputMode: c.inputMode, slots: toList(c.slots).map((x, i) => ({ i: x.i == null ? i : x.i, kind: x.kind, ch: x.ch })), pool: toList(c.pool), solved: !!s.done, wrongFeedback: s.done ? '' : said });
+  if (type === 'qa') return Object.assign(base, { mode: str(c.mode).toLowerCase(), multi: !!c.multi, imageUrl: c.imageUrl, audioUrl: c.audioUrl, table: c.table, title: str(c.title), options: toList(c.options).map((o) => ({ id: o.id, t: o.label, img: o.img || '', alt: str(o.alt) })) });
+  if (type === 'hangman') return Object.assign(base, { title: str(q.q || c.title), inputMode: c.inputMode, slots: toList(c.slots).map((x, i) => Object.assign({ i: x.i == null ? i : x.i, kind: x.kind, ch: x.ch }, x.stub ? { stub: x.stub } : {})), pool: toList(c.pool), solved: !!s.done, wrongFeedback: s.done ? '' : said });
   return Object.assign(base, { prompt: str(c.prompt), items: toList(c.items), left: toList(c.left), right: toList(c.right), bins: toList(c.bins) });
 }
 
-/** 这一站判到哪了。每站一份，换手机、主线支线来回都从这里摆；没开掷骰、还没判过是 null */
+/** 这一站在 judges 里的键：掷骰的局是站号，别的局是 nodeId。没问到这个接口（run 是空的）就是 null，照现有接口整份交 */
+function slot(extra) {
+  const e = extra || {}, r = e.run || {};
+  if (r.enabled) return e.stop != null ? { stop: e.stop } : null;
+  return r.v && e.node && e.stop !== 0 ? { nodeId: str(e.node) } : null;
+}
+/** 这一站判到哪了。每站一份，换手机、主线支线来回都从这里摆；还没判过是 null */
 function judged(extra) {
-  const e = extra || {}, r = e.run && e.run.enabled && e.stop != null ? e.run : null;
-  return (r && r.judges && r.judges[e.stop]) || null;
+  const at = slot(extra);
+  return (at && (extra.run.judges || {})[at.nodeId || at.stop]) || null;
 }
 
 /**
  * kit → 题组件的 data。只有题面，没有答案。
- * extra = { hints:[], name, run, stop }：run 是一局的状态，stop 是第几站（从 1 数，支线是 0）。
+ * extra = { hints:[], name, run, stop, node, tried }：tried 是刚交的那一份排序，run 是 check/run 接口回的状态，stop 是第几站（从 1 数，支线是 0），node 是这道题的 nodeId。
  * step = 这道题逐项判；done = 已经判对的，重进照它摆回来。
  */
 function question(kit, look, extra) {
   const k = kit || {}, e = extra || {}, kind = kindOf(k, look);
   if (!kind) return null;
-  const base = { kind, q: str(k.prompt || k.title), hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!e.run && e.run.enabled === true && e.stop != null };
+  const base = { kind, q: str(k.prompt || k.title || e.stem), hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
   const done = base.step && (judged(e) || {}).done || {};
   if (kind === 'spell') {
     const qa = k.type === 'qa';
     const slots = qa ? Array.from({ length: k.letterPool.answerLength }, (_, i) => ({ i, kind: 'BLANK', ch: '' }))
-      : toList(k.slots).map((s) => ({ i: s.i, kind: s.kind, ch: s.kind === 'BLANK' ? '' : str(s.ch) }));
+      : toList(k.slots).map((s) => ({ i: s.i, kind: s.kind, ch: s.kind === 'BLANK' ? '' : str(s.ch), stub: s.stub || null }));
     const cells = slots.filter((s) => FIXED.indexOf(s.kind) < 0), text = Array.from(str(done.text)), picks = {};
     if (text.length === slots.length) cells.forEach((s) => { picks[s.i] = text[slots.indexOf(s)]; });
     return Object.assign(base, { from: k.type, slots, pool: toList(qa ? k.letterPool.chars : k.pool).slice(), done: { picks } });
   }
-  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: base.step ? wordOf(e) : '', peek: base.step ? peekOf(e, rows(k.items)) : null, done: { order: toList(done.order).slice() } });
+  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(e, rows(k.items)) : null, done: { order: toList(done.order).slice() } });
   if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
   if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats) } });
   if (kind === 'story') return Object.assign(base, { q: str(k.title), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
@@ -173,7 +179,7 @@ function some(ids, list) { return ids.every((id, i) => ids.indexOf(id) === i && 
  */
 function receipt(kit, data, extra) {
   const k = kit || {}, d = data || {}, hm = k.type === 'hangman', passed = hm ? !!k.solved : !!k.passed, j = d.step ? judged(extra) : null;
-  const text = hm ? (k.solved ? k.feedback : k.wrongFeedback) : k.feedback;
+  const text = j && typeof j.text === 'string' ? j.text : hm ? (k.solved ? k.feedback : k.wrongFeedback) : k.feedback;
   let wrong = null;
   if (j && j.result === 'wrong') {
     wrong = toList(j.bad).map(str);
@@ -185,17 +191,19 @@ function receipt(kit, data, extra) {
     pick: str(k.lastOptionId), answer: k.reveal ? str(k.answerId) : '', wrong: wrong && wrong.length ? wrong : null,
     cool: Number(k.mistakeCooldownSec) || 0, fail: (Number(k.failureSeq) || 0) + (Number(extra && extra.fail) || 0) };
 }
-/** 排序答错过以后：大词和每条该在第几条（从 0 数），用来露出错位的大字。没错过、作者没填、对不上都是 null */
+/** 排序答错过以后：大词和每条该在第几条（从 0 数），用来露出错位的大字。服务器只说每一截头一条在第几，后面照刚交的那一份往下数。没错过、作者没填、对不上都是 null */
 function peekOf(extra, items) {
-  const p = (judged(extra) || {}).peek, at = {};
-  if (!p || !str(p.text) || !items.every((x) => Number.isInteger((p.at || {})[x.id]) && p.at[x.id] >= 0 && p.at[x.id] < items.length)) return null;
-  items.forEach((x) => { at[x.id] = p.at[x.id]; });
-  return { text: str(p.text), at };
+  const p = (judged(extra) || {}).peek, ids = items.map((x) => x.id), at = {}, L = toList(extra.tried).map(str); let n = -1;
+  if (!p || !str(p.text)) return null;
+  const know = perm(L, items);
+  if (!know && !ids.every((id) => Number.isInteger((p.at || {})[id]))) return null;   // 重进以后没有当时那一份，后面几条数不出来，就不画
+  (know ? L : ids).forEach((id) => { const h = (p.at || {})[id]; n = Number.isInteger(h) ? h : n < 0 ? NaN : n + 1; at[id] = n; });
+  return ids.every((id) => at[id] >= 0 && at[id] < ids.length) && new Set(Object.values(at)).size === ids.length ? { text: str(p.text), at } : null;
 }
 /** 排序答对以后的大词，作者没填就是空，不许自己编 */
 function wordOf(extra) {
-  const e = extra || {}, w = toList(e.run && e.run.words).find((x) => Number(x.stop) === Number(e.stop));
+  const e = extra || {}, w = toList(e.run && e.run.words).find((x) => (e.run.enabled ? Number(x.stop) === Number(e.stop) : str(x.nodeId) === str(e.node)));
   return w ? str(w.text) : '';
 }
 
-module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, judged, receipt, wordOf, sideKit };
+module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, slot, judged, receipt, wordOf, sideKit };

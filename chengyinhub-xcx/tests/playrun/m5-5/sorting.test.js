@@ -4,7 +4,7 @@
 const A = require('node:assert/strict');
 const { test } = require('node:test');
 const { createModel } = require('../../../pages/playrun/components/q-sorting/model.js');
-const { wrap, makeField, fillField } = require('../../../pages/playrun/components/q-sorting/layout.js');
+const { wrap, sheet, makeField, fillField } = require('../../../pages/playrun/components/q-sorting/layout.js');
 const C = require('../../../pages/playrun/components/q-shell/contract.js');
 const J = require('../m5/fake-judge.js');
 
@@ -136,6 +136,12 @@ test('没交上：线还在，再拉一次内容一字不差；外壳替他再�
   A.equal(r.of('answer').length, 2); A.equal(r.m.G.ph, 'final');
 });
 
+test('没交上以后才知道判对了：接着进下一类，不卡', () => {
+  const r = rig(3, [0, 1, 2, 0]);
+  r.draw(r.want()); r.pull(60); r.drop(); r.adv(1); A.ok(r.m.G.off);
+  r.reply(); r.adv(4); A.equal(r.m.G.round, 1); r.round(); r.adv(3); A.equal(r.m.G.ph, 'final');
+});
+
 test('同一次作答只发一次；同一份回执重复给不重演', () => {
   const r = rig(2, [0, 1]);
   r.draw(r.want()); r.pull(200, true); r.m.up(); r.pull(100); r.m.tap(-1); A.equal(r.of('answer').length, 1);
@@ -198,10 +204,20 @@ test('宠物：句子齐、不写死名字，纸下面空就多探一点', () =>
   A.equal(pet.ok.length + pet.ok2.length + pet.bad.length, 8); A.ok(!JSON.stringify(pet).includes('阿蓬'));
   A.equal(pet.spot(AREA, { bottom: 480 }).bottom, 40); A.equal(pet.spot(AREA, { bottom: 780 }).bottom, 14); A.equal(pet.spot(AREA, null).bottom, 0);
   const t = cue.tricks(pet, 'bad', false); A.ok(t.length >= 4); A.ok(t.every((x) => x.m === 'lean'));
+  // 拽的幅度：头顶最多偏一成多（原型横挪 9～11 px、歪 5 度），不能歪倒
+  const { createBody } = require('../../../pages/playrun/components/run-pet/body.js');
+  let ms = 0; let i = 0; let top = 0; const b = createBody({ clock: () => ms });
+  for (; ms < 1800; ms += 16) { while (i < t.length && t[i].ms <= ms) { b.lean(t[i].v); i += 1; } top = Math.max(top, Math.abs(b.step().lean)); }
+  A.ok(top > 0.08 && top < 0.17, String(top));
 });
 
 test('线的两边：线左边是负，右边是正', () => {
   const r = rig(2, [0, 1]); r.draw([1, -1]); const { G } = r.m; const f = makeField(390, 300); const oy = G.L.top - 16; fillField(G, f, oy, false);
   const at = (x, y) => f.near[(Math.floor((y - oy) / 2) * f.gw + Math.floor(x / 2)) * 4] / 255 - 0.5;
   const y = (G.L.rows[0].y0 + G.L.rows[0].y1) / 2; A.ok(at(G.L.rows[0].cx - 60, y) < 0); A.ok(at(370, y) > 0);
+});
+
+test('箱名的粗细：文楷不加粗，别的字体比句子重一档', () => {
+  const hf = (face) => sheet({ measure: (f, t) => t.length * 15, W: 390, face, names: ['找得到', '找不到'], items: [{ label: '写着名字的课本' }], top: 200, bot: 700 }).hf;
+  A.ok(hf('CyWenKai,serif').startsWith('500 ')); A.ok(hf('sans-serif').startsWith('600 '));
 });

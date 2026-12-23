@@ -8,18 +8,18 @@ const mock = require(path.join(CT, 'mock-server.js')), { moves } = require(path.
 const { component, fast, sleep, now } = require('./mount.js')
 let users = 0
 
-// 小程序的分包异步加载，只给 dice-run.js 补上，记下取过哪个
+// 小程序的分包异步加载，只给 dice-run.js、play-quiz.js 补上，记下取过哪个
 const fetched = []
 const compile = Module.prototype._compile
 Module.prototype._compile = function (src, file) {
-  if (!file.endsWith('pages/play/utils/dice-run.js')) return compile.call(this, src, file)
+  if (!/pages\/play\/utils\/(dice-run|play-quiz)\.js$/.test(file)) return compile.call(this, src, file)
   global.__fetch = (id) => { fetched.push(id); return Promise.resolve(global.__pack).then(() => require(path.join(path.dirname(file), id))) }
   return compile.call(this, 'require.async = global.__fetch;' + src, file)
 }
 
 // 每个真组件：手指按下去叫的是它自己 wxml 里绑的方法
 const HAND = {
-  'run-duel': (c, i) => (c.data.ask ? (i ? () => c.onAccept() : () => c.onAgain()) : () => c.onCast()),
+  'run-duel': (c, i) => () => (c.data.ask ? (i ? c.onAccept() : c.onAgain()) : c.onCast()),   // 每按一次都看一眼在不在问：慢的时候那两个按钮晚一点才出来
   'run-open': (c) => () => c.onKeep(),
   'run-points': (c) => () => c.onGo(),
   // 恢复球：这里没有画布，它自己补满，手指不用动
@@ -39,10 +39,12 @@ function nodesBody(o, done, run) {
   const d = { mode: 1, topicId: o.topic, topicName: '最后一件失物', productType: 2, registered: true, playable: true, chapters, nodes, look: o.look || null,
     routeState: { routeMode: 'LINEAR', status: next ? 'ACTIVE' : 'COMPLETED', sessionId: 's1', version: done.size + 1, currentNodeId: next ? next.nodeId : null, recommendedNodeId: next ? next.nodeId : null, nodeStates: Object.fromEntries(nodes.map((n) => [n.nodeId, n.done ? 'COMPLETED' : 'PLAYABLE'])), thoughts: [], opening: null } }
   if (o.dice) d.diceRun = { enabled: true, v: 1 }
+  if (o.body) o.body(d)      // 要别的玩法、别的站，用例自己改这一份
   return { code: 200, data: d }
 }
 
 async function open(o = {}) {
+  component.before = (name, k) => { if (name === 'q-shell' && !o.dead) k.onDead = () => {} }   // 这里没有画布，题组件都会报起不来；dead 才当真
   o = Object.assign({ topic: 1, dice: true }, o)
   global.__pack = o.pack
   const user = o.user || 'sp' + (++users), log = [], asked = [], done = o.done || new Set(); let ending = o.ending
@@ -53,6 +55,7 @@ async function open(o = {}) {
   const app = { globalData: {}, getAuthorization: () => 't', getUserID: () => 1, getRequestErrorMessage: (r, m) => m, sendRequest: (r) => {
     log.push(r.method + ' ' + r.url)
     setImmediate(() => {
+      if (o.serve && o.serve(r)) return      // 现有玩法接口的假回应，用例自己给
       if (r.url === '/api/play/nodes') return r.success(nodesBody(o, done))
       if (r.url === '/api/play/journey/ending') return r.success({ code: 200, data: ending ? { title: '结局', chapter: ending } : null })
       if (r.url.startsWith('/api/play/check/run/')) { if (o.net && o.net()) return r.fail({ errMsg: 'request:fail' }); if (o.expired && o.expired()) return r.successStatusAbnormal({ code: 401 }); return r.success(call(r.method, r.url, r.data)) }
@@ -79,7 +82,7 @@ async function open(o = {}) {
     async tap(part, i = 0) { await w.until(() => stage.c && stage.c.data.d[part], part + ' 出现'); const real = stage.c.kids[part]; if (real) return w.hand(part, i, real); const m = moves(part, stage.c.data.d[part], stage.c.data.run)[i]; if (!m) throw new Error(part + ' 没有动作'); log.push('tap ' + part + ' ' + m.text); if (m.on === 'act') stage.c.onAct({ detail: { type: m.name, payload: m.payload } }); else stage.c.onDone({ currentTarget: { dataset: { part } }, detail: m.detail }) },
     /** 真组件：手指按它自己的按钮，一直按到它发出那个动作或者演完 */
     async hand(part, i, c) {
-      const seen = c.sent.length, press = HAND[part](c, i), hit = (kind) => c.sent.slice(seen).find((e) => (e[0] === 'done' && at.part !== 'last') || (kind !== 'done' && e[0] === 'act')), at = stage.c.data.d[part]
+      const seen = c.sent.length, press = HAND[part](c, i), hit = (kind) => c.sent.slice(seen).find((e) => (e[0] === 'done' && at.part !== 'last') || (kind !== 'done' && e[0] === 'act' && e[1].type !== 'up')), at = stage.c.data.d[part]
       const shown = part === 'run-duel' && i === 0 && !c.data.ask && stage.c.data.run[at.kind === 'first' ? 'start' : at.kind]   // 点数已经来了：看它演完，手不用动
       await w.until(() => { if (!c.live || hit(shown ? 'done' : '')) return true; if (!shown) press(); return false }, part + (shown ? ' 演完' : ' 有反应'), 9000)
       log.push('hand ' + part + ' ' + JSON.stringify((hit('') || [])[1] || {}))
