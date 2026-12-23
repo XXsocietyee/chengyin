@@ -204,6 +204,9 @@ function blockPreview() {
     const acc = s === 'CYBER' ? '' : ` --lp-title: ${p.ink}; --lp-acc: ${p.a}; --lp-acc2: ${p.b};`;
     L.push(`.lpv.look--${s.toLowerCase()}.look-palette--${k.toLowerCase()} { --lp-bg: ${p.bg}; --lp-ink: ${p.ink};${acc} --lp-mute: ${p.mute}; --lp-soft: ${soft}; } /* ds-ok ${p.label} */`);
   }));
+  Object.keys(DICE).forEach((s) => Object.keys(DICE[s]).forEach((k) => {
+    L.push(`.lpv.look-dice.look--${s.toLowerCase()}.look-palette--${k.toLowerCase()} { --lp-acc: ${aText(dice(s, k))}; } /* ds-ok 掷骰 · ${LABELS[s][k]} */`);
+  }));
   return L.join('\n');
 }
 
@@ -213,6 +216,9 @@ function blockSwatch() {
     const p = get(s, k);
     // 色卡字用主色(sky-b 复审 P2-1:配色名「黄 / 红」与主色是补色,真机测出「颜色不对」—— 让作者在选的地方就看到这一档的主色)
     L.push(`.look-pal--${s.toLowerCase()} .atmosphere-swatch--${k.toLowerCase()}{ background:${p.bg}; color:${p.a}; } /* ds-ok ${STYLE_NAME[s]} · ${p.label} */`);
+  }));
+  Object.keys(DICE).forEach((s) => Object.keys(DICE[s]).forEach((k) => {
+    L.push(`.look-dice .look-pal--${s.toLowerCase()} .atmosphere-swatch--${k.toLowerCase()}{ color:${aText(dice(s, k))}; } /* ds-ok 掷骰 · ${LABELS[s][k]} */`);
   }));
   return L.join('\n');
 }

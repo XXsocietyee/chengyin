@@ -76,3 +76,22 @@ test('没开掷骰的题面:skin 第三个参数给 false,主色和故事页没�
     ;['stardust', 'paper', 'cyber'].forEach((l) => assert.deepEqual(skin(l, p, false), skin(l, p)))
   })
 })
+
+test('编辑页:打开掷骰,末世那几格和预览换成橙,关掉换回紫;存下来的外观一个字不多', () => {
+  const editor = require('../../pages/publish/fabu/theme-look-editor.js')
+  const form = (enabled) => ({ look: '{"style":"SURVIVAL","palette":"DEFAULT"}', chapters: [], journeyRules: JSON.stringify({ diceRun: { enabled } }) })
+  const page = Object.assign({ data: Object.assign({}, editor.data, { formData: form(true) }), setData(p) { Object.keys(p).forEach((k) => { if (k.startsWith('formData.')) this.data.formData[k.slice(9)] = p[k]; else this.data[k] = p[k] }) } }, editor.methods)
+  page._refreshLookView()
+  assert.equal(page.data.lookView.dice, true); assert.match(page.data.lookView.cls, / look-dice$/); assert.equal(page.data.lookView.look.dice, true)
+  page.onLookPalette({ currentTarget: { dataset: { value: 'BLUE' } } })
+  assert.equal(page.data.lookView.dice, true); assert.doesNotMatch(page.data.formData.look, /dice/)
+  page.data.formData.journeyRules = form(false).journeyRules; page._refreshLookView()
+  assert.equal(page.data.lookView.dice, false); assert.doesNotMatch(page.data.lookView.cls, /look-dice/); assert.equal('dice' in page.data.lookView.look, false)
+  for (const bad of ['', '{', '{}', undefined]) assert.equal(editor.diceOn({ journeyRules: bad }), false)
+  const sheet = read('pages/publish/fabu/look-sheet.wxss'), prev = read('pages/publishkit/components/look-preview/index.wxss')
+  Object.keys(LC.DICE_A.SURVIVAL).forEach((k) => {
+    const want = gen.aText(gen.dice('SURVIVAL', k)), p = k.toLowerCase()
+    assert.ok(sheet.includes(`.look-dice .look-pal--survival .atmosphere-swatch--${p}{ color:${want}; }`), p)
+    assert.ok(prev.includes(`.lpv.look-dice.look--survival.look-palette--${p} { --lp-acc: ${want}; }`), p)
+  })
+})
