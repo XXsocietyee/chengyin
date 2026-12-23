@@ -1,0 +1,15 @@
+{
+  "component": true,
+  "usingComponents": {
+    "run-duel": "./ph/index",
+    "run-open": "./ph/index",
+    "run-points": "./ph/index",
+    "run-ball": "./ph/index",
+    "run-pet": "./ph/index",
+    "run-pet-mode": "./ph/index",
+    "q-shell": "./ph/index",
+    "run-feel": "./ph/index",
+    "story-ending": "./ph/index",
+    "run-card": "./ph/index"
+  }
+}

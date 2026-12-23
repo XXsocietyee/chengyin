@@ -1,0 +1,25 @@
+<view class="rs" style="{{vars}}">
+  <run-duel wx:if="{{d['run-duel']}}" id="run-duel" data-part="run-duel" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{who}}" reduced="{{reduced}}" run="{{run}}" data="{{d['run-duel']}}" result="{{run}}" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" bind:cue="onCue" bind:overflow="onOverflow" />
+  <run-open wx:if="{{d['run-open']}}" id="run-open" data-part="run-open" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{who}}" reduced="{{reduced}}" run="{{run}}" data="{{d['run-open']}}" geo="{{d['run-open'].geo}}" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" bind:cue="onCue" bind:overflow="onOverflow" />
+  <run-points wx:if="{{d['run-points']}}" id="run-points" data-part="run-points" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{who}}" reduced="{{reduced}}" run="{{run}}" data="{{d['run-points']}}" geo="{{d['run-points'].geo}}" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" bind:cue="onCue" bind:overflow="onOverflow" />
+  <run-ball wx:if="{{d['run-ball']}}" id="run-ball" data-part="run-ball" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{who}}" reduced="{{reduced}}" run="{{run}}" data="{{d['run-ball']}}" geo="{{d['run-ball'].geo}}" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" bind:cue="onCue" bind:overflow="onOverflow" />
+  <run-pet wx:if="{{d['run-pet']}}" id="pet" data-part="run-pet" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{who}}" reduced="{{reduced}}" run="{{run}}" data="{{d['run-pet']}}" mode="corner" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" bind:cue="onCue" bind:overflow="onOverflow" />
+  <run-pet-mode wx:if="{{d['run-pet-mode']}}" id="run-pet-mode" data-part="run-pet-mode" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{who}}" reduced="{{reduced}}" run="{{run}}" data="{{d['run-pet-mode']}}" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" bind:cue="onCue" bind:overflow="onOverflow" />
+  <q-shell wx:if="{{d['q-shell']}}" id="q-shell" data-part="q-shell" show="{{!gone}}" look="{{look}}" pal="{{pal}}" pet="{{who}}" reduced="{{reduced}}" run="{{run}}" data="{{d['q-shell']}}" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" bind:cue="onCue" bind:overflow="onOverflow" />
+  <story-ending wx:if="{{d['story-ending']}}" id="story-ending" data-part="story-ending" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{who}}" reduced="{{reduced}}" run="{{run}}" part="{{d['story-ending'].part}}" page="{{d['story-ending']}}" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" bind:cue="onCue" bind:overflow="onOverflow" />
+  <run-card wx:if="{{d['run-card']}}" id="run-card" data-part="run-card" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{who}}" reduced="{{reduced}}" run="{{run}}" data="{{d['run-card']}}" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" bind:cue="onCue" bind:overflow="onOverflow" />
+  <run-feel wx:if="{{d['run-feel']}}" id="run-feel" data-part="run-feel" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{who}}" reduced="{{reduced || calm}}" run="{{run}}" data="{{d['run-feel']}}" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" bind:cue="onCue" bind:overflow="onOverflow" />
+  <view wx:if="{{still}}" class="rs__still" catchtouchmove="noop">
+    <text wx:if="{{still.num}}" class="rs__num">{{still.num}}</text>
+    <text wx:if="{{still.text}}" class="rs__text">{{still.text}}</text>
+    <view wx:if="{{still.rows}}" class="rs__rows"><text wx:for="{{still.rows}}" wx:key="k" class="rs__row">{{item.name}} {{item.n}}</text></view>
+    <view class="rs__acts">
+      <button class="rs__btn rs__btn--main" disabled="{{wait}}" data-on="still" data-do="{{still.do}}" bindtap="onPress">{{still.btn}}</button>
+      <button wx:if="{{still.btn2}}" class="rs__btn" disabled="{{wait}}" data-on="still" data-do="{{still.do2}}" bindtap="onPress">{{still.btn2}}</button>
+    </view>
+  </view>
+  <view wx:if="{{notice}}" class="rs__note" role="alert" style="top:{{top}}px">
+    <text class="rs__say">{{notice.text}}</text>
+    <button wx:if="{{notice.btn}}" class="rs__btn rs__btn--main" data-on="notice" data-do="{{notice.do}}" bindtap="onPress">{{notice.btn}}</button>
+  </view>
+</view>
