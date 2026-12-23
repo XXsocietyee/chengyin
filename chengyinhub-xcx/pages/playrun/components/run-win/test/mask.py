@@ -12,15 +12,20 @@ def cell(folder, name, f):
     foot = h * (1 - 38 / 508); box = (w / 2 - .75 * u, foot - 1.5 * u, w / 2 + .75 * u, foot)
     q = list(a.transform((N * 8, N * 8), Image.EXTENT, box).resize((N, N), Image.BOX).tobytes()) + [0, 0]
     v = [min(3, round(x / 85)) for x in q]; return ''.join(A[v[i] * 16 + v[i + 1] * 4 + v[i + 2]] for i in range(0, N * N, 3))
-out = {}
+def tint(folder):
+    im = Image.open(os.path.join(folder, 'idle.webp')).convert('RGBA'); w = im.width // 8; q = im.crop((w * 2, 0, w * 3, w * 508 // 480)); px = [p for p in (q.getpixel((x, y)) for x in range(0, q.width, 2) for y in range(0, q.height, 2)) if p[3] > 240]
+    return [round(sum(p[i] for p in px) / len(px)) for i in range(3)]
+out, tints = {}, {}
 for arg in sys.argv[1:]:
-    pet, folder = arg.split('='); out[pet] = [cell(folder, n, f) for n, f in CELLS]
+    pet, folder = arg.split('='); out[pet] = [cell(folder, n, f) for n, f in CELLS]; tints[pet] = tint(folder)
 js = """/* 宠物的小轮廓，光照到它身上、影子投下去都按这个来，光才不会蹭到它外面。test/mask.py 从切图里缩出来的，别手改。
    没有的宠物用两个椭圆代替，差一点但不会错。一格 32×32，每点四档，三点一个字符。 */
 const CELLS = [%s];
 const PETS = {
 %s
 };
-module.exports = { CELLS, PETS, N: %d };
-""" % (', '.join("['%s', %d]" % c for c in CELLS), ',\n'.join("  %s: [\n    '%s'\n  ]" % (p, "',\n    '".join(c)) for p, c in out.items()), N)
+/* 它身上的颜色，平均下来 */
+const TINT = { %s }; /* ds-ok 从切图量的 */
+module.exports = { CELLS, PETS, TINT, N: %d };
+""" % (', '.join("['%s', %d]" % c for c in CELLS), ',\n'.join("  %s: [\n    '%s'\n  ]" % (p, "',\n    '".join(c)) for p, c in out.items()), ', '.join('%s: %s' % q for q in tints.items()), N)
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../engine/mask.js'), 'w').write(js)

@@ -20,7 +20,7 @@ async function web(b, look, name) {
   try {
     await page.route('**/run.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(site, 'run.js'), 'utf8').replace('p = new Float32Array(n * 3), r = Math.random', 'p = new Float32Array(n * 3), r = window.__rng(20 + s.L.k)') }));   // 尘和雪撒在同样的地方
     await page.addInitScript(VT); await page.goto(SITE + '/index.html'); await page.waitForFunction(() => window.RP && document.fonts.status === 'loaded', null, { polling: 50 });
-    const go = ms => page.evaluate(n => window.__vt.adv(n, 16), ms); await page.evaluate(() => { while (GAMES.length < 5) GAMES.push(GAMES[0]); }); await go(64);
+    const go = ms => page.evaluate(n => window.__vt.adv(n, 16), ms); await page.evaluate(() => { while (GAMES.length < 5) GAMES.push(GAMES[0]); }); await go(64); await page.addStyleTag({ content: '#ph{border-radius:0!important;-webkit-mask-image:none!important;mask-image:none!important}#ph .sb,#ph .cap{visibility:hidden!important}' });   // 圆角、电量、胶囊是手机自己的
     await page.evaluate(([q, look, pal, still, W]) => {
       if (still) document.querySelector('#ph').classList.add('reduced'); if (W !== 390) document.querySelector('#ph').style.width = W + 'px'; const D = DICE.open, P = WIN.play;
       DICE.open = o => { Object.assign(ST(), { hp: q.hp || 3, luck: q.luck || 0, sta: 5 }); o.bonus = q.kind === 'first' ? [] : Array.from({ length: q.hp || 3 }, () => ({ k: 'hp', n: 1 })); DICE.force = q.n; const r = D(o); DICE.force = q.n; window.__me = DICE.cur; return r; };
