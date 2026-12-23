@@ -22,7 +22,7 @@ const TALLY = (() => {
     /* 两堆以内一行；三堆、四堆分两行：纸一行，立体的一行 */
     const rows = piles.length > 2 ? [piles.slice(0, piles.length - 2), piles.slice(-2)] : piles.length ? [piles] : [], rh = (hh - pad * 2) / (rows.length || 1);
     rows.forEach((q, j) => { const sum = q.reduce((s, p) => s + p.wt, 0), gap = 12, W = w - pad * 2 - gap * (q.length - 1); let x = pad; q.forEach(p => { const a = W * p.wt / sum; p.make(x + a / 2, pad + rh * (j + .5), a, rh - 8, p.at); x += a + gap; }); });
-    const title = t => { if (o.rm || t >= t9) return T.name; let s = T.city || T.name; for (const [a, f, m, d] of beats) if (t >= a) s = f(Math.min(m, 1 + Math.floor((t - a) / d))); return s; };
+    const title = t => { if (o.rm || t >= t9) return T.name; let s = T.name; for (const [a, f, m, d] of beats) if (t >= a) s = f(Math.min(m, 1 + Math.floor((t - a) / d))); return s; };
     return {top, bottom, title, frame(t) { for (const q of all) { const v = o.rm ? 1 : seg(t, q.at, q.at + 230), d = E.out3 ? E.out3(v) : v, back = o.rm ? 0 : Math.sin(seg(t, q.at + 150, q.at + 420) * Math.PI) * .035; q.m.style.opacity = o.rm ? 1 : Math.min(1, v * 3); q.m.style.transform = `translate3d(${(q.dx * (1 - d)).toFixed(2)}px,${(-34 * (1 - d)).toFixed(2)}px,0) rotate(${(q.rot + (1 - d) * q.dx * .5).toFixed(2)}deg) scale(${(q.k * (mix(1.55, 1, d) - back)).toFixed(4)})`; } }};
   }
   return {fill};

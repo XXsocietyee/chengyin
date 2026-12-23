@@ -363,8 +363,20 @@ body.tw{background:#101012}
 .kc-st{position:absolute;left:0;top:0}.kc-st>*{position:relative;margin:0!important;animation:none!important}
 .kc-die .kc-hx{position:absolute;inset:0;width:100%;height:100%}.kc-hx path{fill:#14181b;stroke:var(--qe);stroke-width:1.2;stroke-linejoin:round}[data-look=paper] .kc-hx,[data-look=stardust] .kc-hx{display:none}
 .kc-f:not([data-look=paper]):not([data-look=stardust]) .kc-die b{-webkit-text-fill-color:color-mix(in srgb,var(--dyn) 55%,#fff)}
-/* seal */
-/* pass */
+.kc-st.under .tok__n{visibility:hidden}
+/* 印章：几张烘好的图叠着，每帧只改 transform 和 opacity */
+.seal-t{position:absolute;left:0;top:0;width:200px;height:200px;margin:-100px 0 0 -100px;pointer-events:none}
+.seal-t canvas{position:absolute;left:0;top:0;will-change:transform}
+/* 护照【pass】 */
+.pp-st,.pp-g{position:absolute;left:0;top:0;width:0;height:0}.pp-st{width:100%;height:100%;overflow:hidden}
+.pp-g{transform-origin:0 0;will-change:transform}
+.pp-g>*,.pp-q>*{position:absolute}.pp-q{transform-origin:50% 0;will-change:transform}.pp-q>*{left:0;top:0;width:100%;height:100%;display:block}
+.pp-g canvas,.pp-c canvas{display:block}.pp-sh{background:#000;pointer-events:none}
+.pp-k{overflow:hidden}
+.pp-t{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:flex-end;white-space:nowrap;font-family:var(--fd);font-weight:700;color:#f6f2e8;line-height:1}.pp-t i{font-style:normal;display:block;transform-origin:50% 100%}
+.fin-l[data-look=stardust] .pp-t,.fin-l[data-look=survival] .pp-t{font-weight:400}
+.pp-pet{position:absolute;left:0;top:0;transform-origin:50% 100%}
+.pp-c{position:absolute}
 .tl-p{position:absolute;inset:0}.tl-i{position:absolute;will-change:transform,opacity}.tl-i>*{position:absolute;margin:0!important}
 .tl-i>.stamp,.tl-i>.tkt{left:0;top:0;animation:none!important;transform:none}
 .tl-ph{inset:0;padding:5% 5% 19%;background:#fbfaf6;box-shadow:0 1px 1px rgba(0,0,0,.25),0 6px 12px rgba(0,0,0,.24)}.tl-ph img{display:block;width:100%;height:100%;object-fit:cover;filter:contrast(.96) saturate(.92)}
@@ -373,16 +385,22 @@ body.tw{background:#101012}
 .tl-it.itile{left:0;top:0;width:58px;height:58px}.tl-it.itile--3d{filter:drop-shadow(0 5px 4px rgba(0,0,0,.34))}
 .tl-die.dz-die{left:0;top:0;width:60px;height:60px}.tl-die.dz-die b{font-size:21px}
 [data-look=cyber] .tl-cl{clip-path:none;border-radius:3px;background:#e9ebee;font-family:var(--ui)}[data-look=cyber] .tl-cl span{font-family:var(--ui)}[data-look=survival] .tl-cl{background:linear-gradient(94deg,rgba(0,0,0,.12),transparent 14%),#cdd0c6}
-
+/* 「纸本」的变法：票是一封折好的信。morph-a */
+.mo-r{position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none}
+.mo-p{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;visibility:hidden}
+.mo-p>i,.mo-p>b{position:absolute;inset:0;display:block}
+.mo-p>.mo-d{background:#120c04;opacity:0}
+.mo-c{position:absolute;left:0;top:0;overflow:hidden}
+.mo-c>*{position:absolute!important;left:0!important;top:0!important;margin:0!important;transform:none!important;opacity:1!important;visibility:inherit!important;box-shadow:none!important}
+.mo-f{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
 .mo-cv{position:absolute;left:0;top:0;width:100%;height:100%}.mo-bk{position:absolute}.mo-bk>*{position:absolute;inset:0}
 
-
+/* 「城市」的变法全画在一块画布上，不用样式。morph-a */
+/* 票夹。【卡片手感】纯黑底；卡是画布画的 */
 .wlt{position:absolute;inset:0;overflow:hidden;font-family:var(--ui)}.wlt-scr{background:#050505!important}
-.wlt-bg{position:absolute;left:-15%;top:-15%;width:130%;height:130%;object-fit:cover;filter:blur(50px) saturate(1.2)}.wlt-dim{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.3) 62%,rgba(0,0,0,.55))}
-.wlt-t{position:absolute;left:16px;top:94px;font:700 23px/46px var(--ui);color:#fff}
-.wlt-c{position:absolute;overflow:hidden;background:#1c1d1f;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),0 24px 50px rgba(0,0,0,.55)}.wlt-c>img{width:100%;height:100%;object-fit:cover}.wlt-c::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(0,0,0,.45) 64%,rgba(0,0,0,.86))}
-.wlt-ct{position:absolute;z-index:2;left:20px;right:20px;bottom:27px;text-align:center;color:#fff}.wlt-ct b{display:block;font:600 25px/1.18 var(--ui)}.wlt-ct span{display:block;margin-top:8px;font:400 12px/1 var(--ui);color:rgba(255,255,255,.78)}.wlt-ct em{display:inline-block;margin-bottom:10px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.24);font:400 11px/1.4 var(--ui)}
-.wlt-seal{position:absolute;z-index:3;right:14px;top:14px;width:132px;height:132px;transform:rotate(-9deg);opacity:.92}
+.wlt-gl{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.wlt-t{position:absolute;left:16px;top:94px;font:700 23px/46px var(--ui);color:#fff;pointer-events:none}
+.wlt-c{position:absolute;overflow:hidden;pointer-events:none}.wlt-c>img{display:block;width:100%;height:100%}
 .wlt-go{position:absolute;width:239px;height:54px;border-radius:27px;background:#fff;color:#111;font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center}.wlt-go:active{transform:scale(.97)}
 /* 抽卡光泽样张。【卡片手感】 */
 #ph.jn-hd.by-bad:has(.jn-spell) .scr>.pt{--by:.44;transform:translateX(260px);transition:transform .45s cubic-bezier(.5,0,.8,.6)}
