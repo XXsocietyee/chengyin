@@ -170,26 +170,26 @@ Component({
     onDown(e) {
       if (!this.k) return; const p = this.pt(e); if (this.gs) { this.feed('down', p); return; } if (this.data.face === 'end') return; this.wake();
       const b = this.body(), on = p.y > b.top - 6 && p.y < b.bottom + 8 && Math.abs(p.x - b.x) < Math.max(26, b.w) && !this.flying; this.touch = { p, l: p, on, mv: 0, rub: 0, h: [p] };
-      if (on && !this.data.held && !this.digging) { this.tell('press', p.x, p.y); this.touch.off = this.k.after(330, () => { const t = this.touch; if (t && t.mv < 10 && !t.rubbing) this.lift(t); }); }
+      if (on && !this.digging) { this.tell('press', p.x, p.y); this.touch.off = this.k.after(330, () => { const t = this.touch; if (!t || t.mv >= 10 || t.rubbing) return; if (this.data.held) this.take(); this.lift(t); }); }
     },
     onMove(e) {
       if (!this.k) return; const p = this.pt(e); if (this.gs) { this.feed('move', p); return; } const t = this.touch; if (!t) return;
-      const d = Math.hypot(p.x - t.l.x, p.y - t.l.y); t.mv = Math.max(t.mv, Math.hypot(p.x - t.p.x, p.y - t.p.y)); t.h.push(p); if (t.h.length > 6) t.h.shift(); t.l = p; if (!t.on || this.data.held || this.digging) return;
+      const d = Math.hypot(p.x - t.l.x, p.y - t.l.y); t.mv = Math.max(t.mv, Math.hypot(p.x - t.p.x, p.y - t.p.y)); t.h.push(p); if (t.h.length > 6) t.h.shift(); t.l = p; if (!t.on || this.digging) return;
       if (t.up) return this.tell('hold', p.x, p.y);
-      const a = t.h[t.h.length - 2] || p; if (!this.tell('stroke', p.x, p.y, p.x - a.x, p.y - a.y)) return; t.rub += d;
-      if (t.rub > 90 && !t.rubbing) { t.rubbing = 1; this.job++; this.playing = 0; this.tell('act', 'sleep'); } if (t.rub > (t.nx || 200)) { t.nx = t.rub + 150; this.fireFeel('tick'); this.tell('tuft', p.x, p.y); } if (t.rub > 620 && !t.said) { t.said = 1; this.say('rub'); }
+      const a = t.h[t.h.length - 2] || p; if (!this.tell('stroke', p.x, p.y, p.x - a.x, p.y - a.y, t.mv < 10)) return; t.rub += d;
+      if (t.rub > 90 && !t.rubbing) { t.rubbing = 1; if (!this.data.held) { this.job++; this.playing = 0; } this.tell('act', 'sleep'); } if (t.rub > (t.nx || 200)) { t.nx = t.rub + 150; this.fireFeel('tick'); this.tell('tuft', p.x, p.y); } if (t.rub > 620 && !t.said) { t.said = 1; this.say('rub'); }
     },
     onUp(e) {
       if (!this.k) return; const p = this.pt(e); if (this.gs) { this.feed('up', p); return; } const t = this.touch; this.touch = null; if (!t) return; if (t.off) t.off(); if (!t.up) this.tell('loose');
-      if (t.up) return this.drop(t, p); if (t.rubbing) { this.tell('act', 'cheer', 1100); this.tell('hop', 1); this.busyTill = this.k.now() + 1200; return; }
-      if (t.mv > 12) return; if (this.data.held && t.on) return this.take(); if (this.digging) return; if (t.on) return this.poke(p); this.tapGround(p);
+      if (t.up) return this.drop(t, p); if (t.rubbing) { if (this.data.held) this.tell('pose', 'cheer', 5); else this.tell('act', 'cheer', 1100); this.tell('hop', 1); this.busyTill = this.k.now() + 1200; return; }
+      if (t.on) { if (t.mv >= 12) return; if (this.data.held) return this.take(); if (!this.digging) this.poke(p); return; } if (t.mv <= 10 && !this.digging) this.tapGround(p);
     },
     onCancel() { if (this.gs) { this.feed('cancel', { x: 0, y: 0 }); return; } this.lift0(); },
     lift0() { const t = this.touch; this.touch = null; if (t && t.off) t.off(); if (t && t.up) this.drop(t, t.l); else if (t) this.tell('loose'); },
     poke(p) {
       const z = this.tell('prod', p.x, p.y), now = this.k.now(); this.taps = now - this.touchAt < 1600 ? this.taps + 1 : 1; this.touchAt = now; this.job++; this.playing = 0;
       if (z === 'head') this.say('head'); else if (z === 'foot') { this.tell('hop', 2); this.say('foot'); } else { this.tell('act', 'poke', 1000); this.tell('hop', this.taps > 2 ? 3 : 0); this.say(this.taps === 1 ? 'poke' : this.taps < 4 ? 'again' : 'lots'); }
-      this.fireFeel('tap'); this.busyTill = now + 1300;
+      this.fireFeel('press'); this.busyTill = now + 1300;
     },
     lift(t) { t.up = 1; this.job++; this.playing = 0; this.tell('pose', 'cheer', 5); this.tell('hold', t.l.x, t.l.y); this.fireFeel('hit'); this.say('lift'); },
     /* 松手：照手指最后那一下的快慢飞出去，落地了才知道是摔了、飞远了还是站稳了 */

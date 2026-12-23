@@ -114,7 +114,7 @@ function createScene(o) {
     if (lag) { lagV += (Math.min(Math.max(20, lag * 2.6), lag * 3.4 + 1) - lagV) * (1 - Math.exp(-dt * 7)); lag = Math.max(0, lag - lagV * dt); if (lag < .05 && cam.to === cam.s) { lag = lagV = 0; if (/^walk/.test(actor.want || '') && !mover.moving) actor.act('idle'); } }
     carryOn(dt);
     const m = mover.step(t); if (m.moving) { if (actor.want !== m.act || actor.wantFlip !== m.flip) { if (stepped !== m.act + m.flip) { actor.act(m.act, 0, { flip: m.flip }); stepped = m.act + m.flip; } } } else { stepped = null; if (lag > .3 && actor.want !== 'walkb') actor.act('walkb'); }
-    const st = actor.step(t), b = body.step(t), p = spot(), land = L.toLand(v, p), q = { X: land.X, s: cam.s + land.d };
+    if (!T.duel) body.world(puOf(14), T.kind === 'space' ? 18 : 34); const st = actor.step(t), b = body.step(t), p = spot(), land = L.toLand(v, p), q = { X: land.X, s: cam.s + land.d };
     if (was && !away && !reduced) { const dx = q.X - was.X, ds = q.s - was.s, L0 = Math.hypot(dx, ds); if ((m.moving || lag > .3) && L0 > 1e-4 && L0 < 6) { fx.walked(q, dx, ds, L0); if (T.kind !== 'space' && dt && L0 / dt > 13 && Math.random() < dt * 9) fx.puff(q, 1); } if (was.hop > .01 && b.hop <= .01 && was.hop0 > .25 && T.kind !== 'space') fx.puff(q, 3); }
     was = { ...q, hop: b.hop, hop0: b.hop > .01 ? Math.max(was && was.hop > .01 ? was.hop0 : 0, b.hop) : 0 };
     fx.step(dt, T); fx.dt = (fx.dt || 0) + dt; if (old && t - old.t > RISE) { old.g.free(); old = null; }
@@ -159,12 +159,12 @@ function createScene(o) {
     /* ---- 手指。位置都是组件里的 css px ---- */
     /* 按住：手指下面那一块陷下去；挪：毛跟着歪；松手：弹回来。不在身上返回 false */
     press(px, py) { if (away) return false; const q = local(px, py); body.press(q.x, q.y); return true; },
-    stroke(px, py, dx, dy) { const q = local(px, py), h = box().h; if (away || q.y > 1.05 || q.y < -.05 || Math.abs(q.x) > .6) return false; body.drag(q.x, q.y, dx / h, -dy / h); return true; },
+    stroke(px, py, dx, dy, still) { const q = local(px, py), h = box().h; if (away || q.y > 1.05 || q.y < -.05 || Math.abs(q.x) > .6) { if (!still) body.slip(); return false; } body.drag(q.x, q.y, dx / h, -dy / h, still); return true; },
     loose() { body.loose(); },
     /* 点一下：头顶往下按，肚子往旁边推，脚不变形。返回点到了哪儿 */
-    prod(px, py) { const q = local(px, py), d = q.x > 0 ? -1 : 1; if (q.y > .74) { body.kick(0, -5, q.x, q.y); body.squash(-3.4); return 'head'; } if (q.y < .2) return 'foot'; body.kick(d * 4, 0, q.x, q.y); body.lean(d * 2.2 / 2.4); body.squash(-1.6); return 'belly'; },
+    prod(px, py) { const q = local(px, py), d = q.x > 0 ? -1 : 1; if (q.y > .74) { body.kick(0, -5, q.x, q.y); body.squash(-3.4); return 'head'; } if (q.y < .2) { body.kick(0, 0, q.x, q.y); return 'foot'; } body.kick(d * 4, 0, q.x, q.y); body.lean(d * 2.2 / 2.4); body.squash(-1.6); return 'belly'; },
     /* 从手指那里飘一撮毛 */
-    tuft(px, py) { if (reduced || away) return; const q = local(px, py), l = L.toLand(v, mover.at()), PU = puOf(l.d); fx.puff({ X: l.X + q.x * PU, s: cam.s + l.d }, 1, FUR[idOf(o.pet)], (q.y + lift) * PU); },
+    tuft(px, py) { if (reduced || away) return; const q = local(px, py), l = L.toLand(v, mover.at()), PU = puOf(l.d); fx.puff({ X: l.X + q.x * PU, s: cam.s + l.d - .3 }, 1, FUR[idOf(o.pet)], (q.y + rect().up + s.body.hop) * PU); },
     /* 拎着跟手指走；松手给手指的快慢（px/秒，y 往上为正），落地才回：fly 飞远了 / drop 从高处摔下来 / land 站稳了 */
     hold(px, py) { if (away) return; if (!grip) { stopWalk(); mover.stop(); toss = null; settle('toss', false); held = true; body.squash(4); grip = { from: spot() }; } grip.x = px; grip.y = py; },
     fling(vx, vy) {
