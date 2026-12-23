@@ -26,7 +26,7 @@
       <view class="rm__sp"/>
       <view wx:if="{{part}}" class="rm__part {{part.now ? 'is-now' : ''}}" hover-class="rm-press" hover-stay-time="80" bindtap="tapPart" aria-role="button" aria-label="{{part.label || ''}}"><image wx:if="{{part.src}}" class="rm__img" src="{{part.src}}" mode="aspectFit"/><text wx:else>{{part.text || ''}}</text></view>
     </view>
-    <scroll-view wx:if="{{asks.length}}" class="rm__asks" scroll-x enhanced show-scrollbar="{{false}}" type="list"><view class="rm__row"><view wx:for="{{asks}}" wx:key="id" class="rm__ask" hover-class="rm-press" hover-stay-time="80" data-id="{{item.id}}" bindtap="ask" aria-role="button">{{item.q || ''}}</view></view></scroll-view>
+    <scroll-view wx:if="{{asks.length}}" class="rm__asks {{face === 'arrive' || fin ? 'is-up' : ''}}" scroll-x enhanced show-scrollbar="{{false}}" type="list"><view class="rm__row"><view wx:for="{{asks}}" wx:key="id" class="rm__ask" hover-class="rm-press" hover-stay-time="80" data-id="{{item.id}}" bindtap="ask" aria-role="button">{{item.q || ''}}</view></view></scroll-view>
     <view wx:if="{{face === 'arrive' || fin}}" class="rm__btn is-ink" hover-class="rm-press" hover-stay-time="80" bindtap="close" aria-role="button">回到故事</view>
   </view>
 
