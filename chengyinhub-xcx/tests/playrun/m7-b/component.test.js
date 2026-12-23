@@ -29,7 +29,7 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
   await t.test('支线：连点只发一次；opening 时点不动；失败改回 idle 能再点', async () => {
     await put(b, 'story-side', 'idle');
     await b.page.evaluate(() => { for (let i = 0; i < 6; i++) document.querySelector('.sd__go').click(); });
-    assert.deepEqual(await names(b), ['feel:tap', 'act:open-question']);
+    assert.deepEqual(await names(b), ['feel:press', 'act:open-question']);
     assert.deepEqual(await b.page.evaluate(() => window.M.events[3]), { type: 'open-question', payload: { where: 'side' } });
     await data(b, { state: 'opening' });
     await b.page.click('.sd__go', { force: true }); assert.equal((await names(b)).length, 2);
@@ -50,14 +50,14 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
     await put(b, 'story-side', 'idle'); await data(b, { state: 'done' }); await b.page.waitForTimeout(200);
     assert.equal(await b.page.evaluate(() => document.querySelectorAll('.ec').length), 0); assert.deepEqual(await names(b), ['done']);
   });
-  for (const kind of ['next', 'end', 'fin']) {
+  for (const kind of ['next', 'fin']) {
     await t.test('滑到底停稳发一次 next，离开再回来才有第二次：' + kind, async () => {
       await put(b, 'story-side', kind, {}, 900);
       assert.deepEqual(await names(b), []);
       await b.page.evaluate((k) => scrollTo(0, k === 'fin' ? 120 : 500), kind); await b.page.waitForTimeout(300);
       assert.deepEqual(await names(b), [], '还没到底就走了');
       await bottom(b); await b.page.waitForTimeout(1500);
-      assert.deepEqual(await names(b), ['feel:next', 'act:next']);
+      assert.deepEqual(await names(b), ['feel:press', 'act:next']);
       assert.equal(await b.page.evaluate(() => getComputedStyle(document.querySelector('.sd__next')).opacity), '1');
       const p = await b.page.evaluate(() => window.M.events[3].payload);
       assert.ok(p.kind === kind && p.from.y > 60 && p.from.y < 800 && p.from.fs > 10, JSON.stringify(p));
@@ -65,11 +65,16 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
       assert.equal((await names(b)).length, 4);
     });
   }
+  await t.test('最后一章的尽头不在这里：给了 end 也不画、不发', async () => {
+    await put(b, 'story-side', 'next', {}, 900); await data(b, { way: { kind: 'end', k: '', title: '结局' } }); await bottom(b); await b.page.waitForTimeout(300);
+    assert.equal(await b.page.evaluate(() => document.querySelectorAll('.sd__way, .sd__next, .sd image, .sd img').length), 0);
+    assert.deepEqual(await names(b), []);
+  });
   await t.test('下一章也能直接点；点了不会又自动发', async () => {
     await put(b, 'story-side', 'next', {}, 900);
     await b.page.evaluate(() => { const e = document.querySelector('.sd__next'); e.click(); e.click(); scrollTo(0, 1e6); });
     await b.page.waitForTimeout(700);
-    assert.deepEqual(await names(b), ['feel:next', 'act:next']);
+    assert.deepEqual(await names(b), ['feel:press', 'act:next']);
   });
   await t.test('弹层开着（hold）不走，关了再走；一打开就在底部不走', async () => {
     await put(b, 'story-side', 'next', {}, 900);
@@ -77,7 +82,7 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
     await data(b, { way: Object.assign({ hold: true }, way) }); await bottom(b); await b.page.waitForTimeout(300);
     assert.deepEqual(await names(b), []);
     await data(b, { way }); await b.page.waitForTimeout(400);
-    assert.deepEqual(await names(b), ['feel:next', 'act:next']);
+    assert.deepEqual(await names(b), ['feel:press', 'act:next']);
     await put(b, 'story-side', 'next', {}, 0); await b.page.waitForTimeout(500);
     assert.deepEqual(await names(b), []);
   });
@@ -87,7 +92,7 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
     await put(b, 'story-side', 'next', { reduced: true }, 900);
     assert.equal(await b.page.evaluate(() => document.querySelector('.sd__next').style.opacity), '1');
     await bottom(b);
-    assert.deepEqual(await names(b), ['feel:next', 'act:next']);
+    assert.deepEqual(await names(b), ['feel:press', 'act:next']);
     await put(b, 'story-echo', 'said', { reduced: true }); await b.page.waitForTimeout(300);
     assert.deepEqual(await names(b), ['done']);
   });
@@ -95,13 +100,13 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
     const made = () => b.page.evaluate(() => window.shotsMade || 0);
     const n0 = await made();
     await put(b, 'story-echo', 'two', { look: 'paper' }); await b.page.waitForTimeout(400);
-    assert.equal(await made(), n0 + 2);
+    assert.equal(await made(), n0 + 3); // 两句字、一个圆记号
     assert.equal(await b.page.evaluate(() => document.querySelectorAll('canvas').length), 0);
     const src = await b.page.evaluate(() => document.querySelector('.ec__img').src);
     await b.page.evaluate(() => window.M.set({ look: 'cyber' })); await b.page.waitForTimeout(500);
-    assert.equal(await made(), n0 + 4);
+    assert.equal(await made(), n0 + 6);
     await b.page.evaluate(() => window.M.set({ look: 'paper' })); await b.page.waitForTimeout(300);
-    assert.equal(await made(), n0 + 4);
+    assert.equal(await made(), n0 + 6);
     assert.equal(await b.page.evaluate(() => document.querySelector('.ec__img').src), src);
     assert.deepEqual(await names(b), ['done']);
   });
@@ -116,11 +121,55 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
   await t.test('读屏：每句手写字都有名字；能点的都不小于 44', async () => {
     await put(b, 'story-echo', 'two', {});
     assert.deepEqual(await b.page.evaluate(() => [...document.querySelectorAll('.ec__ink')].map((e) => e.getAttribute('aria-label'))), ['你写的：蹲下来，问它想不想留下', '你写的：在墨点旁边写上「阿蓬」']);
-    for (const s of ['idle', 'next', 'end', 'fin']) {
+    for (const s of ['idle', 'next', 'fin']) {
       await put(b, 'story-side', s, {});
       const h = await b.page.evaluate(() => [...document.querySelectorAll('[role=button]')].map((e) => [e.offsetHeight, e.offsetWidth, e.getAttribute('aria-label')]));
       assert.ok(h.length === 1 && h[0][0] >= 44 && h[0][1] >= 44 && h[0][2], s + JSON.stringify(h));
     }
+  });
+  await t.test('圆记号：缺口和外圈跟着数走，没给就是素圆；同一个样子全页只画一次，丢了补画', async () => {
+    const put1 = async (x) => { await put(b, 'story-echo', 'empty'); await data(b, x); await b.page.waitForTimeout(150); return b.page.evaluate(() => document.querySelector('.ec__face').src); };
+    const plain = await put1({}), bit = await put1({ misses: 3, clean: false }), full = await put1({ misses: 0, clean: true });
+    assert.ok(new Set([plain, bit, full]).size === 3);
+    assert.equal(await put1({ misses: '3', clean: 'yes' }), plain);
+    const n = await b.page.evaluate(() => window.shotsMade);
+    assert.equal(await put1({ misses: 3, clean: false }), bit);
+    assert.equal(await b.page.evaluate(() => window.shotsMade), n);
+    const r = await b.page.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(), m = q('.ec__face'), w = q('.ec__w'); return [m.left + m.width / 2 - w.left, m.top + m.height / 2 - w.top, m.width]; });
+    assert.ok(Math.abs(r[0] + 14) < 1 && Math.abs(r[1] - 15.9) < 1.2 && Math.abs(r[2] - 14.85) < 0.2, JSON.stringify(r)); // 网页量出来的位置和大小
+    await b.page.evaluate(() => document.querySelector('.ec__face').dispatchEvent(new Event('error'))); await b.page.waitForTimeout(150);
+    assert.equal(await b.page.evaluate(() => window.shotsMade), n + 1);
+    assert.deepEqual(await names(b), ['done']);
+  });
+  await t.test('选图题：「已完成」在图下面，不在右边', async () => {
+    await put(b, 'story-echo', 'image', {});
+    const r = await b.page.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(), a = q('.ec__pic'), k = q('.ec__k'); return { under: k.top - a.bottom, in: k.left - a.left, w: a.width, h: a.height, mid: (k.top + k.bottom) / 2 - a.bottom }; });
+    assert.ok(r.under >= 0 && Math.abs(r.in - 8) < 1 && Math.abs(r.w - 132) < 1 && Math.abs(r.h - 88) < 1 && Math.abs(r.mid - 11) < 2, JSON.stringify(r));
+  });
+  await t.test('「收下」那一行：位置照网页，字号和结局那一行一样', async () => {
+    await put(b, 'story-side', 'fin', { reduced: true }, 900); await bottom(b);
+    const r = await b.page.evaluate(() => { const e = document.querySelector('.sd__title'), q = e.getBoundingClientRect(), c = getComputedStyle(e); return { mid: q.top + q.height / 2, x: q.left + q.width / 2, fs: c.fontSize, fw: c.fontWeight, lh: c.lineHeight }; });
+    const l = require('../../../pages/playrun/components/story-ending/model.js').last({ W: 390, H: 844, take: '收下最后一张签', lines: ['登记簿的最后一行，是她自己签的名。'], version: 'whole' });
+    assert.ok(Math.abs(r.mid - 630) < 1.5 && Math.abs(r.x - 195) < 1, JSON.stringify(r)); // 网页四套主题停稳后量出来都是 630
+    assert.deepEqual([r.fs, r.fw, r.lh], [l.take.fs + 'px', '700', l.take.lh + 'px']);
+    await put(b, 'story-side', 'fin', { look: 'paper' });
+    assert.ok(!/WenKai|Kaiti/.test(await b.page.evaluate(() => getComputedStyle(document.querySelector('.sd__title')).fontFamily)), '网页和结局那一行都不用楷体');
+  });
+  await t.test('对比度：四主题五配色，「已完成」、答案、正文、「第 N 章」都不低于 4.5', async () => {
+    const low = await b.page.evaluate(async () => {
+      const K = window.load('pages/playrun/skins/index.js'), out = [], P = document.getElementById('page');
+      const nums = (c) => c.match(/[\d.]+/g).map(Number), hex = (v) => '#' + v.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('');
+      for (const look of ['stardust', 'paper', 'survival', 'cyber']) for (const pal of ['default', 'red', 'yellow', 'blue', 'white']) for (const [name, st, sel] of [['story-echo', 'text', '.ec__k,.ec__a'], ['story-echo', 'said', '.ec__k,.ec__p'], ['story-side', 'next', '.sd__k,.sd__title']]) {
+        window.M.kill(); P.className = 'play look--' + look + ' look-palette--' + pal; P.innerHTML = '<div id="h"></div>';
+        window.M = window.mount(name, document.getElementById('h'), Object.assign({}, window.load('pages/playrun/components/' + name + '/demo.js').states[st], { look, pal })); await new Promise((f) => setTimeout(f, 20));
+        const bg = nums(getComputedStyle(P).backgroundColor).slice(0, 3);
+        document.querySelectorAll(sel).forEach((e) => { const c = nums(getComputedStyle(e).color), a = c[3] == null ? 1 : c[3]; out.push([look + '/' + pal + ' ' + e.className, +K.contrast(hex(c.slice(0, 3).map((v, i) => v * a + bg[i] * (1 - a))), hex(bg)).toFixed(2)]); });
+      }
+      return out.sort((x, y) => x[1] - y[1]);
+    });
+    assert.equal(low.length, 120);
+    t.diagnostic('最低五处：' + low.slice(0, 5).map((x) => x.join(' ')).join('；'));
+    assert.ok(low[0][1] >= 4.5, JSON.stringify(low.slice(0, 5)));
   });
   await t.test('320 宽：最长的一句也不出界', async () => {
     const q = await open({ w: 320, h: 640 });

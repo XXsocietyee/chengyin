@@ -47,7 +47,8 @@ function tone(look, pal, colors) {
 /* 小程序里没有分词。只护住最常见的两字词，别把它们拆到两行 */
 const PAIR = new RegExp('^(' + '自己 什么 怎么 这么 那么 我们 你们 他们 她们 它们 咱们 大家 一个 一起 一直 一样 一下 没有 不要 不是 不会 不能 不用 可以 可是 但是 只是 还是 就是 如果 因为 所以 已经 以前 以后 以为 时候 现在 今天 明天 昨天 晚上 早上 天亮 起来 出来 出去 回来 回去 过来 过去 进来 进去 下来 下去 上来 上去 这里 那里 哪里 这儿 那儿 这个 那个 知道 觉得 喜欢 等等 旁边 地方 东西 朋友 故事 声音 名字 窗台 纸条 录音'.split(' ').join('|') + ')$');
 
-/* ---------- 断行：行数最少，尽量断在标点后面，长短差不多，标点不在行首，最后一行不剩一个字 ---------- */
+/* ---------- 断行：在逗号、句号后面换行；一句长过一行才硬断，硬断的那一行尽量写满。标点不在行首，最后一行不剩一个字 ---------- */
+const STOP = /[，。：；！？—、,.;:!?」』》】”]/, HARD = 1.2;
 function wrap(cs, W) {
   const n = cs.length, sum = [0], best = [0], from = [0];
   cs.forEach((c, i) => sum.push(sum[i] + c.w));
@@ -63,8 +64,8 @@ function wrap(cs, W) {
         if (NOHEAD.indexOf(b) >= 0 || NOTAIL.indexOf(a) >= 0) cost += 40;
         else if (word(a) && word(b)) cost += 12;
         else if (b === ' ') cost += 8;
-        else if (PAIR.test(a + b) || /[的了着过吗呢吧们]/.test(b)) cost += 0.8;
-        else if (/[，。：；！？—、,.;:!?]/.test(a)) cost -= 0.7;
+        else if (STOP.test(a) || (a === ' ' && i > 1 && STOP.test(cs[i - 2].c))) cost -= 0.7;
+        else if (a !== ' ') cost += HARD + r * 2 + (PAIR.test(a + b) || /[的了着过吗呢吧们]/.test(b) ? 0.8 : 0);
         if (i > 1 && i - j > 1 && /[，。：；！？]/.test(cs[i - 2].c)) cost += 0.6;
       } else if (j) {
         const left = cs.slice(j, n).filter((c) => !punct(c.c) && c.c !== ' ').length;
@@ -173,6 +174,7 @@ const fontOf = (o) => (o.font ? '"' + String(o.font).replace(/["\\]/g, '') + '",
 function glyphs(ctx, X, fn) {
   X.on.forEach((c) => {
     ctx.save();
+    if (c.v < 1) ctx.globalAlpha = c.v;
     ctx.translate(c.x + c.w / 2, c.y + X.l.lh / 2 + c.dy * X.fs + X.fs * 0.03);
     ctx.rotate(c.r);
     ctx.font = (X.fs * c.k).toFixed(2) + 'px ' + X.face;
@@ -188,6 +190,7 @@ function glow(ctx, X, color, blur) {
   ctx.fillStyle = '#000'; /* ds-ok 只取影子，字本身在画布外 */
   X.on.forEach((c) => {
     ctx.save();
+    if (c.v < 1) ctx.globalAlpha = c.v;
     ctx.translate(c.x + c.w / 2 - far, c.y + X.l.lh / 2 + c.dy * X.fs + X.fs * 0.03);
     ctx.rotate(c.r);
     ctx.font = (X.fs * c.k).toFixed(2) + 'px ' + X.face;
@@ -199,7 +202,7 @@ function glow(ctx, X, color, blur) {
 /* 停过的地方：一小团 */
 function dwell(ctx, X, color, a) {
   X.on.forEach((c) => {
-    if (c.d < 0.5) return;
+    if (c.d < 0.5 || c.v < 0.5) return;
     const x = c.x + c.w / 2, y = c.y + X.l.lh / 2, r = X.fs * (0.55 + c.d * 0.35), g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, rgba(color, a * c.d)); g.addColorStop(0.45, rgba(color, a * c.d * 0.5)); g.addColorStop(1, rgba(color, 0));
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
@@ -320,20 +323,63 @@ function stain(ctx, X) {
   ctx.fill();
 }
 
+/* 星尘写着的时候：手过之处先是一摊水雾，上沿和左边一道亮边；水干了字才一粒一粒显出来。
+   f = 还有多湿（1 刚写，0 干了）。只在写到一半时有，写完就没了 */
+const DRY = 1100;
+const ease = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function damp(l, p, c, at) {
+  const left = 1 - ease(0.8, 1, p), age = c.a + c.w > at + 0.01 ? 0 : Math.max(0, p - c.t) * time(l);
+  return left * Math.exp(-age / DRY);
+}
+function fog(ctx, X) {
+  const u = X.fs, rn = seeded(X.seed + 9), rim = mix(X.C.k, '#ffffff', 0.6), lines = [];
+  X.on.forEach((c) => { const q = lines[lines.length - 1]; if (q && q[0].y === c.y) q.push(c); else lines.push([c]); });
+  lines.forEach((cs) => {
+    const y = cs[0].y, z = cs[cs.length - 1], open = z.x + z.w > X.at - z.a + z.x + 0.01, end = open ? z.x + X.at - z.a : z.x + z.w, x0 = -u * 0.26, x1 = open ? end : end + u * 0.24, w = x1 - x0;
+    if (w <= 0 || cs.every((c) => c.f < 0.02)) return;
+    /* 每个字的顶和底各鼓一点，字和字之间凹下去；标点那一格矮 */
+    const top = [], bot = [];
+    cs.forEach((c, i) => {
+      const low = punct(c.c) && NOTAIL.indexOf(c.c) < 0, a = y + (low ? u * 0.5 : u * (-0.13 + rn() * 0.16)), b = y + u * (1.24 + rn() * 0.08), gap = rn();
+      if (i) { top.push([c.x, Math.max(a, top[top.length - 1][1]) + u * 0.18 * gap]); bot.push([c.x, b - u * 0.07 * gap]); }
+      [0.28, 0.74].forEach((k) => { if (c.x + c.w * k < x1) { top.push([c.x + c.w * k, a + u * 0.03 * rn()]); bot.push([c.x + c.w * k, b - u * 0.03 * rn()]); } });
+    });
+    if (!top.length) { top.push([(x0 + x1) / 2, y]); bot.push([(x0 + x1) / 2, y + u * 1.25]); }
+    const t0 = top[0][1], b0 = bot[0][1], tz = top[top.length - 1][1], bz = bot[bot.length - 1][1], m0 = (t0 + b0) / 2, mz = (tz + bz) / 2;
+    const run = (ps) => ps.forEach((q, i) => { const n = ps[i + 1]; if (n) ctx.quadraticCurveTo(q[0], q[1], (q[0] + n[0]) / 2, (q[1] + n[1]) / 2); else ctx.lineTo(q[0], q[1]); });
+    const over = () => { ctx.moveTo(x0 + u * 0.16, b0 - u * 0.03); ctx.quadraticCurveTo(x0 - u * 0.03, b0 - u * 0.12, x0, m0 + u * 0.1); ctx.quadraticCurveTo(x0 + u * 0.04, t0 + u * 0.02, Math.min(top[0][0], x0 + u * 0.4), t0); run(top); if (open) ctx.lineTo(x1, tz); else ctx.quadraticCurveTo(x1, tz, x1, mz); };
+    const under = () => { if (open) ctx.lineTo(x1, bz); else ctx.quadraticCurveTo(x1, bz, bot[bot.length - 1][0], bz); run(bot.slice().reverse()); ctx.lineTo(x0 + u * 0.16, b0 - u * 0.03); };
+    const shade = (color, a) => {
+      const g = ctx.createLinearGradient(x0, 0, x1, 0);
+      cs.forEach((c) => g.addColorStop(clamp((c.x + c.w / 2 - x0) / w, 0, open ? 0.9 : 1), rgba(color, (a * c.f).toFixed(3))));
+      if (open) g.addColorStop(1, rgba(color, (a * z.f * 0.3).toFixed(3)));
+      return g;
+    };
+    const line = (path, a, lw) => { ctx.beginPath(); path(); ctx.lineWidth = lw; ctx.strokeStyle = shade(rim, a); ctx.stroke(); };
+    ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+    line(over, 0.42, u * 0.055); line(over, 0.3, u * 0.12);
+    line(() => { ctx.moveTo(x1, bz); if (!open) ctx.moveTo(x1, mz); under(); }, 0.16, u * 0.07);
+    ctx.beginPath(); over(); under(); ctx.closePath(); ctx.fillStyle = shade(X.C.k, X.C.lt ? 0.09 : 0.15); ctx.fill();
+  });
+}
+
 const MAT = {
   /* 发光的粉笔：字身有细颗粒，外面一圈很淡的亮 */
   stardust(ctx, X) {
-    const C = X.C, a = C.lt ? 0.5 : 1;
+    const C = X.C, a = C.lt ? 0.5 : 1, wet = X.on.some((c) => c.f > 0.02);
+    if (wet && !X.own) fog(ctx, X);
     ctx.fillStyle = streak(ctx, X, C.k, 0.82);
     glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
     if (X.own) {
       ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,.34)';
       specks(ctx, X, X.fs * 9, 0.62, 1);
+      if (wet) { ctx.fillStyle = 'rgba(0,0,0,.9)'; specks(ctx, Object.assign({}, X, { on: X.on.filter((c) => c.f > 0.08 && c.v > 0) }), X.fs * 16, 0.8, 4); } /* 半干：字还是一粒一粒的 */
       ctx.globalCompositeOperation = 'destination-over';
     }
     glow(ctx, X, rgba(C.k, 0.34 * a), 7);
     glow(ctx, X, rgba(C.k, 0.2 * a), 20);
     dwell(ctx, X, C.k, 0.12 * a);
+    if (wet && X.own) fog(ctx, X);
   },
   /* 墨：有浓有淡，边上洇出一点 */
   paper(ctx, X) {
@@ -391,10 +437,11 @@ const MAT = {
 };
 
 function draw(ctx, l, o, look) {
-  const C = tone(look, o.pal, o.colors), at = reach(l, o.p, o.cut), on = [], off = [];
+  const C = tone(look, o.pal, o.colors), at = reach(l, o.p, o.cut), on = [], off = [], p = o.p == null ? 1 : clamp(+o.p || 0, 0, 1), mist = look === 'stardust' && p < 1;
   let part = null;
   l.lines.forEach((q) => q.cells.forEach((c) => {
-    const d = { c: c.c, x: c.x, w: c.w, y: q.y, k: c.k, dy: c.dy, r: c.r, d: c.d };
+    const d = { c: c.c, x: c.x, w: c.w, y: q.y, k: c.k, dy: c.dy, r: c.r, d: c.d, a: c.a, f: 0, v: 1 };
+    if (mist) { d.f = damp(l, p, c, at); d.v = ease(0.06, 0.62, 1 - d.f); }
     if (c.a < at - 0.01) { on.push(d); if (c.a + c.w > at + 0.01) part = { l: q, x: at - q.a }; } else off.push(d);
   }));
   const X = { l, o, C, fs: l.fs, at, on, s: scaleOf(ctx, o), own: !!o.own, seed: seedOf(l.text), face: fontOf(o), piped: !!o.piped };
@@ -440,7 +487,9 @@ function paint(ctx, l, o) {
   draw(ctx, l, o, look);
 }
 
-/* 量字：把画布变成 layout 要的 measure */
-const measurer = (ctx, font) => (t, fs) => { ctx.font = fs + 'px ' + fontOf({ font }); return ctx.measureText(t).width; };
+/* 量字：把画布变成 layout 要的 measure。每个字占的格子按故事正文的字体量，不按手写体量：
+   手写的英文字母很窄，照它量会挤成一团（网页同样）。look 只有纸本要给，它的正文是楷体 */
+const KAI = '"CyWenKai","Kaiti SC","STKaiti","Songti SC",serif';
+const measurer = (ctx, font, look) => (t, fs) => { ctx.font = fs + 'px ' + (look === 'paper' ? KAI : UI); return ctx.measureText(t).width; };
 
 module.exports = { PAD, layout, fit, paint, measurer, reach, cutAt, time, tone };
