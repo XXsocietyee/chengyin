@@ -50,3 +50,12 @@ git checkout -B dice/<你的编号> origin/dice/pet-integ   # 新建时
 
 ## 合同（backend 组已定稿）
 一局的状态 `run` 长什么样，以分支 `dice/m2-contract` 的 `contract/dice-run/` 为准：`README.md` 字段，`samples.json` 21 个状态的完整回应，`demo.js` 直接从它取样。句子里宠物名字的写法统一是 `{pet}`（和服务器一致），不是 `{name}`。`run.pet` 就是这一局的宠物。
+
+## 底座已到（base 组），先合再写
+`origin/dice/pet-integ` 已合入 `feat/dice-run` 的骨架。先读 `docs/delivery/dice-run/base-iface.md`，然后：
+- 时钟用 `core/clock.js`（`canvasClock` 真机、`fakeClock` 检查）；动画和计时全走它，不直接用 `setTimeout`、`Date.now`。注意 `clock.free()` 之后还在 `wait` 的 Promise 不会结束，我们的方法要自己把它 resolve(false)。
+- 组件带上 `core/base-behavior.js`；颜色从 `skins/index.js` 取，自己放的临时颜色表删掉；画布尺寸用 `core/canvas.js`。
+- 五个宠物的名字用 `core/pet.js` 的 `petOf`、`petLine`，不再另写 `run-pet/pets.js`；默认句子放 `run-pet/engine/lines.js`。
+- 目录：不碰 `wx` 的代码放组件自己的 `engine/`，测试放 `test/`，要总控怎么接写 `HOOK.md`。`clips.js`、`space.js` 位置不变。
+- 体积：整个 pet 组的代码（不算 `demo.js`、`test/`、`*.md`）目标 60 KB，写紧凑，不重复造；做完报实际数字，超了不删功能，写出来。
+- 小游戏奖励：组件发 `act {type:'pet.play', payload:{play, win:true, stop}}`（输了不发），总控去调合同里的 `deed`；回来的 `run.gifts` 里多一条 `{stop, k:'hint'|'luck', n}`，按它演「提示 +1」或「幸运 +1」，`n` 为 0 就只演做成了，不演加东西。饼干只在手机上算。
