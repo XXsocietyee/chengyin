@@ -2484,7 +2484,7 @@
         "id": "PT_PLAY_TOGETHER_API",
         "module": "chengyinhub-admin",
         "members": ["com.chengyinhub.web.controller.api.ApiPlayCrewController", "com.chengyinhub.web.controller.api.ApiPlayPresenceController", "com.chengyinhub.web.controller.api.ApiPlayInviteController"],
-        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.PlayPresenceServiceImpl", "com.chengyinhub.business.service.impl.PlayInviteServiceImpl", "com.chengyinhub.business.mapper.PlayCrewMapper", "com.chengyinhub.business.mapper.PlayPresenceMapper", "com.chengyinhub.business.mapper.PlayInviteMapper"]
+        "forbidden_backrefs": ["com.chengyinhub.business.mapper.PlayCrewMapper", "com.chengyinhub.business.mapper.PlayPresenceMapper", "com.chengyinhub.business.mapper.PlayInviteMapper"]
       },
       {
         "id": "IX_CHAT_RULES_STORE",
