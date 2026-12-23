@@ -8,7 +8,7 @@ Component({
   },
   data: { line: '' },
   methods: {
-    act() {}, pose() {}, to() { return later(true); }, at() { return { x: 0, near: 1 }; }, box() { return { x: 0, top: 0, bottom: 0, h: 0, w: 0 }; },
+    act() {}, pose() {}, put() {}, shade() {}, to() { return later(true); }, at() { return { x: 0, near: 1 }; }, box() { return { x: 0, top: 0, bottom: 0, h: 0, w: 0 }; },
     say(t) { this.setData({ line: t || '' }); }, hush() { this.setData({ line: '' }); }, hop() {}, squash() {}, lean() {},
     enter() { return later(true); }, leave() { return later(true); }, tuck() {}, good() { return later(true); }, bad() { return later(true); }, gone() {}, stop() {}
   }

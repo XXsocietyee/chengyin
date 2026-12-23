@@ -1,4 +1,4 @@
-# 阿蓬的接口（pet 组定，2026-12-23 第 2 版：加了 `pet`）
+# 阿蓬的接口（pet 组定，2026-12-23 第 3 版：加了 `pet`、`put`、`shade`，掷骰的地平线和原型对齐）
 
 改接口只由 pet 组长改；要加东西在自己的 PR 里写一句，或者找 pet 组长。
 
@@ -31,6 +31,8 @@
 | `act(name, ms)` | 做一个动作，`ms` 后回到待机；不写 `ms` 就一直做 |
 | `pose(name, frame, {flip})` | 定在某一帧不动，给输赢那种一拍一拍的表演用。下一次 `act` 解除 |
 | `to({x, near}, {run})` → Promise | 走过去，到了才 resolve。被新的 `to` 打断时 resolve(false) |
+| `put({x, near})` | 直接到位，不走路、不换动作，可以每帧调。掷骰时来回倒脚、慢慢走近用它，走路的动作自己用 `act('walkf')` 等配 |
+| `shade({dark, rim, color})` | 压暗身子（0～1）、描一圈边（0～1，颜色 `color`），输赢那一下用；都传 0 就恢复 |
 | `at()` | 现在的 `{x, near}` |
 | `box()` | 身子在组件里的矩形 `{x, top, bottom, w, h}`，`x` 是中线，css px。骰子避让、气泡定位都用它 |
 | `say(text, {ms, tap})` | 说一句。气泡不盖住脸。`tap:true` 时气泡能点，点了发 `act {type:'pet.say.tap'}` |
