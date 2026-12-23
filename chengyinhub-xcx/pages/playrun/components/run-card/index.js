@@ -5,7 +5,7 @@ const share = require('./share.js');
 const mini = require('./die-mini.js');
 const tint = require('./tint.js');
 const sky = require('./sky.js');
-const skins = require('./_stub-skin.js');
+const skins = require('./face.js');
 
 const px = (n) => n.toFixed(2) + 'px';
 const boxOf = (b) => 'left:' + px(b.x) + ';top:' + px(b.y) + ';width:' + px(b.w) + ';height:' + px(b.h) + ';';
@@ -57,7 +57,7 @@ Component({
       if (!this._live) return;
       if (!this.data.show) { this._key = ''; clearTimeout(this._timer); clearTimeout(this._slow); clearTimeout(this._ring); this._job = 0; if (this.data.on) this.setData({ on: false, arm: '', busy: '' }); return; }
       const p = this.data;
-      const d = model.normalize(p.data, { pal: p.pal, petName: p.petName });
+      const d = model.normalize(p.data, { pal: p.pal, petName: p.petName, pet: p.pet });
       const key = JSON.stringify([d, p.look, p.pal, p.reduced]);
       if (key === this._key) return;
       this._key = key;

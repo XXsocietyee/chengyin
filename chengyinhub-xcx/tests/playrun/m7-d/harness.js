@@ -7,7 +7,7 @@ const DIR = path.resolve(__dirname, '../../../pages/playrun/components/run-card'
 function runtime() {
   const cache = {};
   const load = (p) => { if (cache[p]) return cache[p].exports; const m = cache[p] = { exports: {} }; new Function('module', 'exports', 'require', 'wx', 'Component', 'Behavior', SRC[p])(m, m.exports, (r) => load(norm(p, r)), window.wx, window.Component, (b) => b); return m.exports; };
-  const norm = (from, r) => { const a = from.split('/').slice(0, -1); r.split('/').forEach((s) => { if (s === '..') a.pop(); else if (s !== '.') a.push(s); }); return a.join('/'); };
+  const norm = (from, r) => { if (/playrun|skins\/|core\//.test(r)) return r.replace(/^[./]+/, '@'); if (from[0] === '@') return '@skins/' + r.slice(2); const a = from.split('/').slice(0, -1); r.split('/').forEach((s) => { if (s === '..') a.pop(); else if (s !== '.') a.push(s); }); return a.join('/'); };
   window.LOAD = load;
   window.LOG = { events: [], sets: 0, saves: 0 };
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.createImage = () => { const i = new Image(); return i; }; return c; };
@@ -56,6 +56,7 @@ function runtime() {
 function page(o) {
   const src = {};
   fs.readdirSync(DIR).concat(['trio/index.js', 'trio/index.wxml']).filter((f) => /\.(js|wxml|wxs)$/.test(f)).forEach((f) => { src[f] = fs.readFileSync(path.join(DIR, f), 'utf8'); });
+  ['skins/index.js', 'skins/table.js', 'core/look.js', 'core/pet.js'].forEach((f) => { src['@' + f] = fs.readFileSync(path.join(DIR, '../..', f), 'utf8'); });
   if (o.ink) src['_stub-ink.js'] = o.ink;
   const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8') + fs.readFileSync(path.join(DIR, 'trio/index.wxss'), 'utf8');
   const safe = JSON.stringify(src).replace(/</g, '\\u003c');

@@ -4,7 +4,7 @@ const draw = require('../draw.js');
 const model = require('../model.js');
 const share = require('../share.js');
 const mini = require('../die-mini.js');
-const skins = require('../_stub-skin.js');
+const skins = require('../face.js');
 
 const DICE_H = 96;
 const SAID_H = 124;
@@ -31,7 +31,7 @@ Component({
       const p = this.data;
       if (!this._live) return;
       if (!p.show) { this._key = ''; return; }
-      const d = model.normalize(p.data, { pal: p.pal, petName: p.petName });
+      const d = model.normalize(p.data, { pal: p.pal, petName: p.petName, pet: p.pet });
       const key = JSON.stringify([d, p.look, p.pal]);
       if (key === this._key) return;
       this._key = key;
