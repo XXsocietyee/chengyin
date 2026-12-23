@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
+const { execPath } = require('node:process');
 const haptic = require('../haptic.js');
 
 const { createHaptic, TABLE, NAMES } = haptic;
@@ -193,7 +194,7 @@ test('不传东西的那一份:没有 wx 时安静,有 wx 时用全局的', () =
   // 单开一个进程放全局 wx,用真时钟走完整串;进程能自己退出,也说明没有定时器剩下
   const script = `global.wx = { vibrateShort(o) { console.log(o.type); } };
     const h = require(${JSON.stringify(require.resolve('../haptic.js'))}); h.play('luck');`;
-  const out = execFileSync(process.execPath, ['-e', script], { encoding: 'utf8', timeout: 10000 });
+  const out = execFileSync(execPath, ['-e', script], { encoding: 'utf8', timeout: 10000 });
   assert.deepEqual(out.trim().split('\n'), ['medium', 'heavy', 'heavy']);
 });
 
