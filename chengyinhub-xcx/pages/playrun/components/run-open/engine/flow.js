@@ -215,8 +215,9 @@ function createOpen(o) {
       // 原型塞的同时就开始分点：塞到一半的纸和塞完那一下，都交给 run-points 接着演；没人接就自己演完
       const id = r.id + ':' + r.start.n, clean = { mode: '', paper: null };
       st = 'done';
-      handoff.give({ key: id, stow, taken: () => { if (st !== 'done') return; L.clear(); set(clean); flush(); } });
-      L.later(300, () => { if (!handoff.drop(id)) return; L.tween(handoff.STOW, u => set({ paper: stow(u) }), () => { set(clean); handoff.sit(cue, io.feel); }); }, true);
+      const at = view.proj(foot.d, foot.x, 0);
+      handoff.give({ key: id, stow, at: { x: at.x, y: at.y, k: at.k }, taken: () => { if (st !== 'done') return; L.clear(); set(clean); flush(); } });
+      L.later(300, () => { if (!handoff.drop(id)) return; L.tween(handoff.STOW, u => set({ paper: stow(u) }), () => { set(p.show ? { paper: null } : clean); handoff.sit(cue, io.feel, L, p.show && at, q => set(q.length ? { dust: q } : { mode: '', dust: q })); }); }, true);
       done({ clue: false });
     });
   }
@@ -272,7 +273,7 @@ function createOpen(o) {
     keep() { if (bag) bag(); flush(); },
     /** 点一下快进：还在演就赶到下一个落点 */
     hurry() { if (st === 'clue' || st === 'share' || st === 'tuck') L.hurry(); },
-    stop() { L.clear(); calm(); st = ''; bag = null; played = ''; seen = 0; ui = {}; set({ mode: '', lead: [], bye: false, paper: null, sparks: [], trails: [], btn: '', hot: false }); flush(); },
+    stop() { L.clear(); calm(); st = ''; bag = null; played = ''; seen = 0; ui = {}; set({ mode: '', lead: [], bye: false, paper: null, dust: [], sparks: [], trails: [], btn: '', hot: false }); flush(); },
     free() { L.free(); calm(); bag = null; st = 'free'; },
   };
 }

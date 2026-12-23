@@ -9,7 +9,7 @@ const base = require('../../core/base-behavior.js');
 Component({
   behaviors: [base],
   properties: host.extra,
-  data: { vars: '', mode: '', lead: [], leadSize: 34, bye: false, paper: null, btn: '', hot: false, sparks: [], trails: [] },
+  data: { vars: '', mode: '', lead: [], leadSize: 34, bye: false, paper: null, dust: [], btn: '', hot: false, sparks: [], trails: [] },
   observers: {
     'look, pal': function (look, pal) { const vars = tone.vars(look, pal); if (vars !== this.data.vars) this.setData({ vars }); },
     'show, run, data, geo, look, reduced, pet, petName': function () { this._sync(); },
@@ -40,8 +40,9 @@ Component({
     _ui(q) {
       const k = Object.keys(q), only = (...a) => k.every(x => a.includes(x)), v = Object.assign({}, this.data, q);
       if (only('paper')) this.setData({ paper: v.paper });
+      else if (only('dust')) this.setData({ dust: v.dust });
       else if (only('sparks', 'trails')) this.setData({ sparks: v.sparks, trails: v.trails });
-      else this.setData({ mode: v.mode, lead: v.lead, leadSize: v.leadSize, bye: v.bye, paper: v.paper, btn: v.btn, hot: v.hot, sparks: v.sparks, trails: v.trails });
+      else this.setData({ mode: v.mode, lead: v.lead, leadSize: v.leadSize, bye: v.bye, paper: v.paper, dust: v.dust, btn: v.btn, hot: v.hot, sparks: v.sparks, trails: v.trails });
     },
     _sync() { if (this._flow) this._flow.update(host.props(this.data, this._win)); },
     onKeep() { if (this._flow) this._flow.keep(); },

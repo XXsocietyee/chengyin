@@ -8,7 +8,7 @@
 | `data.step` | `lead` 请你掷（两行大字）→ `roll` 骰子出手，字退下去 → `after` run-duel 的 `done` 来了，演后面的。三步按先后给 |
 | `data` 其他 | `hasClue:false` 这条线本来就没线索；`lead give keep none share clue` 换掉默认的字，名字写 `{pet}`。都可不给 |
 | `geo` | `run-duel.geo()` 原样给，`step` 变成 `after` 以后也要接着更新：每次 `cue` 之后再给一次（总控已经这样做）。它晚一格才取，不用抢在前面 |
-| `cue {who, do, args}` | 交给 `run-duel.cue(who, do, args)`。用到：`cam.to({dz, dx})`；`pet` 的 `act place squash lean hop puff say`；`rival.heat`；`die.face / heat` |
+| `cue {who, do, args}` | 交给 `run-duel.cue(who, do, args)`。用到：`cam.to({dz, dx})`；`pet` 的 `act place pose squash lean hop say`；`rival.heat`；`die.face / heat` |
 | `feel` | `clue`（递过来、收起来、塞回去）、`tick`（分点） |
 | `done {clue}` | 可以换成 run-points 了。没有 `act` |
 

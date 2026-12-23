@@ -9,7 +9,7 @@ const base = require('../../core/base-behavior.js');
 Component({
   behaviors: [base],
   properties: host.extra,
-  data: { vars: '', on: false, w: 342, cells: [], cols: [], knobs: [{ j: 0, x: 0 }, { j: 1, x: 0 }], knobOn: false, ready: false, sent: false, gone: false, hot: false, hint: false, grab: -1, go: '', paper: null, fold: null },
+  data: { vars: '', on: false, w: 342, cells: [], cols: [], knobs: [{ j: 0, x: 0 }, { j: 1, x: 0 }], knobOn: false, ready: false, sent: false, gone: false, hot: false, hint: false, grab: -1, go: '', paper: null, fold: null, dust: [] },
   observers: {
     'look, pal': function (look, pal) { const vars = tone.vars(look, pal); if (vars !== this.data.vars) this.setData({ vars }); },
     'show, run, data, geo, look, reduced, pet, petName': function () { this._sync(); },
@@ -43,8 +43,9 @@ Component({
       if (only('knobs')) this.setData({ knobs: v.knobs });
       else if (only('cells')) this.setData({ cells: v.cells });
       else if (only('cells', 'paper', 'fold')) this.setData({ cells: v.cells, paper: v.paper, fold: v.fold });
+      else if (only('cells', 'cols', 'dust')) this.setData({ cells: v.cells, cols: v.cols, dust: v.dust });
       else if (only('cells', 'cols', 'knobs')) this.setData({ cells: v.cells, cols: v.cols, knobs: v.knobs });
-      else this.setData({ on: v.on, w: v.w, cells: v.cells, cols: v.cols, knobs: v.knobs, knobOn: v.knobOn, ready: v.ready, sent: v.sent, gone: v.gone, hot: v.hot, hint: v.hint, grab: v.grab, go: v.go, paper: v.paper, fold: v.fold });
+      else this.setData({ on: v.on, w: v.w, cells: v.cells, cols: v.cols, knobs: v.knobs, knobOn: v.knobOn, ready: v.ready, sent: v.sent, gone: v.gone, hot: v.hot, hint: v.hint, grab: v.grab, go: v.go, paper: v.paper, fold: v.fold, dust: v.dust });
     },
     _sync() { if (this._flow) this._flow.update(host.props(this.data, this._win)); },
     _measure() { this._left = null; this.createSelectorQuery().select('.rp__bar').boundingClientRect(r => { if (r) this._left = r.left; }).exec(); },

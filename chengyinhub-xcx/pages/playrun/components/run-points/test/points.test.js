@@ -115,3 +115,11 @@ test('递完纸条没走完的路由分点接着走：到老地方、不跳、�
     Q.call('onGo'); Q.set({ run: run({ n: 14, phase: 'PLAY', ver: 2, stat: { hp: 4, sta: 6, luck: 4 } }) }); w.T.run(100); A.equal(Q.data.gone, true); A.equal(Q.data.on, true); A.equal(Q.data.cols[0].n, 4); w.T.run(300); A.equal(Q.of('done').length, 1); w.end();
   }
 });
+test('没过：折纸塞完那一下坐扁、扬尘，尘从脚边往外飘，六百毫秒散干净；没人接手 run-open 自己也演', () => {
+  for (const swap of [true, false]) {
+    const w = world(), R = run({ n: 8, ok: false }), O = w.mount(path.join(__dirname, '../../run-open'), { show: true, run: R, data: { step: 'after' } }); let Q = null, most = 0, sat = 0, wide = 0;
+    O.c.on = (n, d) => { if (n === 'cue' && d.do === 'squash' && d.args[0] === -8) sat++; if (n === 'done' && swap) { O.detach(); Q = w.mount(path.join(__dirname, '..'), { show: true, run: R }); Q.c.on = O.c.on; } };
+    for (let i = 0; i < 130; i++) { w.T.run(16); const d = (Q || O).data.dust; if (d.length) { most = Math.max(most, d.length); const x = d.map(q => +q.css.match(/translate\(([\d.-]+)px/)[1]); wide = Math.max(wide, Math.max(...x) - Math.min(...x)); } }
+    A.equal(sat, 1); A.equal(most, 4); A.ok(wide > 160 && wide < 280, String(wide)); A.deepEqual((Q || O).data.dust, []); w.end();
+  }
+});
