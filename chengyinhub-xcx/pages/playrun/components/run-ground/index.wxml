@@ -1,0 +1,1 @@
+<view wx:if="{{show}}" class="rg"><view wx:if="{{line}}" class="rg__say">{{line}}</view><slot/></view>

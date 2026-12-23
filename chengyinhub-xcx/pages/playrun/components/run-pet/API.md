@@ -1,0 +1,54 @@
+# 阿蓬的接口（pet 组定，2026-12-23 第 1 版）
+
+改接口只由 pet 组长改；要加东西在自己的 PR 里写一句，或者找 pet 组长。
+
+## 用哪一个
+| 场合 | 用什么 | 画布 |
+|---|---|---|
+| 掷骰、分点数、输赢、宠物模式 | `<run-ground id="pet">`：地面和阿蓬画在**同一块**画布里 | 1 块（骰子再占 1 块，正好两块） |
+| 做题、故事角落 | `<run-pet id="pet">`：只有阿蓬，没有地面 | 1 小块 |
+
+两个组件的方法一模一样，都用 `this.selectComponent('#pet')` 拿到再调。同一屏只放其中一个。
+
+## 属性
+`show` `look` `pal` `reduced` 照 RULES 第 3 节。另外：
+- `mode`：`run-pet` 用 `corner`（故事右下角）或 `quiz`（做题）；`run-ground` 用 `duel`（掷骰）、`free`（宠物模式）、`arrive`（到站）。
+- `data`：`{pos:{x,near}, tucked}` 一开始站哪、是不是收起来。
+
+## 位置和远近
+`{x, near}`。`x`：-1 左边缘，0 正中，1 右边缘。`near`：0 地平线，1 最近。大小跟着 `near` 走，不单独设。
+要换成屏幕像素用 `run-pet/space.js` 的 `toScreen` / `toGround`，骰子和东西也用它，才站在同一块地上。
+
+## 动作名（13 个，`run-pet/clips.js`）
+`idle` 待机、`talk` 说话、`cheer` 欢呼、`sad` 难过、`sniff` 嗅、`poke` 被戳、`sleep` 睡，
+`walkf` 朝你走来、`walkb` 背着走远、`walks` 侧着走、`walkq` 斜着走远、`walk` 斜着走近（左）、`walkr` 斜着走近（右）。
+走路的朝向由 `to()` 自己选，别的组不用管。
+
+## 方法
+| 方法 | 做什么 |
+|---|---|
+| `act(name, ms)` | 做一个动作，`ms` 后回到待机；不写 `ms` 就一直做 |
+| `pose(name, frame, {flip})` | 定在某一帧不动，给输赢那种一拍一拍的表演用。下一次 `act` 解除 |
+| `to({x, near}, {run})` → Promise | 走过去，到了才 resolve。被新的 `to` 打断时 resolve(false) |
+| `at()` | 现在的 `{x, near}` |
+| `box()` | 身子在组件里的矩形 `{x, top, bottom, w, h}`，`x` 是中线，css px。骰子避让、气泡定位都用它 |
+| `say(text, {ms, tap})` | 说一句。气泡不盖住脸。`tap:true` 时气泡能点，点了发 `act {type:'pet.say.tap'}` |
+| `hush()` | 收起气泡 |
+| `hop(n)` `squash(v)` `lean(v)` | 跳一下；压扁（负）或拉长（正）；歪一下。数值和原型一样 |
+| `enter({from})` / `leave({to})` → Promise | 进场、退场，`left` `right` `bottom` |
+| `tuck(on)` | 收到边上 / 叫出来，只在 `corner` 有用 |
+| `good({first, line, by, right, bottom})` → Promise | 做题答对。`first` 一次答对：跑进来、欢呼、跳两下；不是一次：走进来点点头 |
+| `bad({nth, hp, hint, line, by, right, bottom})` → Promise | 做题答错：从底下探出来垂着头，再缩回去。`hint:true` 时留下来，点它发 `act {type:'pet.hint'}` |
+| `gone()` | 立刻收场，题关掉时调 |
+| `stop()` | 停钟、放掉图。页面隐藏和卸载时组件自己会调 |
+
+`by` 是大小（0.5～0.92），`right` `bottom` 是离右边和底边多少 px，`line` 是这一句说什么。各种题的句子和站位由出题的组传进来；不传就用默认的。
+
+## 事件
+`act`：`{type:'pet.tap'}`、`{type:'pet.say.tap'}`、`{type:'pet.hint'}`。`feel`：`{name}`。`done`：进场退场完。
+
+## 规矩
+- 掷骰时它是对手，不帮腔；做题时它是朋友。
+- 不生成话。只说传进来的句子和写好的默认句子。
+- 同时在用的切图不超过两张。换动作叠化 140 毫秒，新图没到就停在旧动作，不闪空。
+- `reduced`：每个动作只放一张不动的图，`to` 直接到位，Promise 照样 resolve。
