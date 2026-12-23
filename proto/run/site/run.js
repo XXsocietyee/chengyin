@@ -2255,9 +2255,10 @@ const CARD = (() => {
 FIN.scene('keep', {async build(r, T, c) {
   const {seg, mix, E, pile} = FIN, k = await CARD.make(T), hd = c.hand, n = T.stops.length, st = c.rm ? [] : T.stops.map((_, i) => { const e = h('div', {class: 'kc-st' + (i < n - 1 ? ' under' : '')}, T.stampOf(i)); r.append(e); return e; }), sz = st.map(e => [e.firstChild.offsetWidth || 90, e.firstChild.offsetHeight || 110]); r.style.background = '#000'; r.append(k.el);
   /* 转：左右侧一侧 → 翻过去 → 停住看 → 翻回来 */
-  const turn = t => t < 1500 ? Math.sin(seg(t, 420, 1500) * Math.PI * 2) * -17 * seg(t, 420, 700) : t < 2150 ? mix(0, 180, E.io(seg(t, 1500, 2150))) : t < 3350 ? 180 + Math.sin(seg(t, 2150, 3350) * Math.PI * 2) * 6 : mix(180, 360, E.io(seg(t, 3350, 4080)));
+  const K = c.rm ? [] : [[0, 0], [350, 420], [700, 1500], [1120, 2150], [1960, 3350], [2390, 4080], [2500, 4300]], at = t => { for (let i = 1; i < K.length; i++) if (t <= K[i][0]) return mix(K[i - 1][1], K[i][1], (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return 4300; };   // 全长 2500：背面停 840 毫秒给人读
+  const turn = t => t < 1500 ? Math.sin(seg(t, 420, 1500) * Math.PI) * -9 : t < 2150 ? mix(0, 180, E.io(seg(t, 1500, 2150))) : t < 3350 ? 180 + Math.sin(seg(t, 2150, 3350) * Math.PI * 2) * 6 : mix(180, 360, E.io(seg(t, 3350, 4080)));
   return {frame(t) {
-    if (c.rm) return k.set({x: hd.card.x, y: hd.card.y, s: hd.k, o: seg(t, 0, 260)});
+    if (c.rm) return k.set({x: hd.card.x, y: hd.card.y, s: hd.k, o: seg(t, 0, 260)}); t = at(t);
     st.forEach((e, i) => { const p = pile(i, n), v = seg(t, 0, 420, E.out3), z = Math.min(hd.stack.w / sz[i][0], hd.stack.h / sz[i][1]), a = (i / n * 360 + 40) * Math.PI / 180; e.style.transform = `translate3d(${(hd.stack.x - sz[i][0] / 2 + p.x + Math.cos(a) * 60 * v).toFixed(1)}px,${(hd.stack.y - sz[i][1] / 2 + p.y + Math.sin(a) * 84 * v).toFixed(1)}px,0) rotate(${(p.rz * (1 + v)).toFixed(2)}deg) scale(${(z * (1 + v * .3)).toFixed(4)})`; e.style.opacity = i === n - 1 ? 1 - seg(t, 0, 60) : 1 - seg(t, 120, 400); });
     const g = E.spring(seg(t, 30, 830), 5.5, 5), y = turn(t), up = Math.sin(seg(t, 1500, 2150) * Math.PI) + Math.sin(seg(t, 3350, 4080) * Math.PI);
     k.set({x: hd.card.x, y: hd.card.y - up * 7, s: mix(hd.stack.w / CARD.W, hd.k, g) * (1 + up * .035), ry: y, rx: Math.sin(t / 900) * 2.2 * seg(t, 500, 900) * (1 - seg(t, 3900, 4250)), rz: mix(-1.5, 0, g), o: seg(t, 0, 50)}); }};
@@ -3476,8 +3477,8 @@ const WALLET = (() => {
   const all = [], clk = {now: () => performance.now(), raf: f => requestAnimationFrame(f)}, wait = ms => new Promise(r => setTimeout(r, ms));
   const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
   /* 看稿用的票夹：正中是这一趟，两边是几条真路线的封面和名字（公开仓库里本来就有的图），只有图和名字 */
-  const SIDE = [['cold', '末日寒冬'], ['cat', '一猫三主'], ['hk', '消失的她'], ['letter', '七封信']], pic = n => 'assets/wallet/' + n + '.jpg';
-  const tickets = (T, mark) => [{wKey: 'me', wTitle: T.name, wSub: '城市定向', wTag: mark ? '已通关' : '', wImg: /assets\/sample\//.test(T.cover) ? pic('radio') : T.cover, wMark: mark}, ...SIDE.map(([k, n]) => ({wKey: k, wTitle: n, wSub: '城市定向', wImg: pic(k)}))];
+  const SIDE = [['s6', '慢走的钟'], ['s7', '雪夜末班'], ['s8', '退潮以前'], ['s5', '阁楼来信']], pic = n => 'assets/sample/' + n + '.jpg';   // 旁边几张只是样例，名字是编的
+  const tickets = (T, mark) => [{wKey: 'me', wTitle: T.name, wSub: '城市定向', wTag: mark ? '已通关' : '', wImg: T.cover, wMark: mark}, ...SIDE.map(([k, n]) => ({wKey: k, wTitle: n, wSub: '城市定向', wImg: pic(k)}))];
   async function make(root, o) {
     while (all.length && !all[0].el.isConnected) all.shift().kill();
     const T = o.trip || FIN.trip(), k = FIN.hand().ticket, st = FIN.hand().start, W = ph().offsetWidth, H = ph().offsetHeight, dpr = clamp(window.devicePixelRatio || 1, 2, 3), rm = DICE.still();
