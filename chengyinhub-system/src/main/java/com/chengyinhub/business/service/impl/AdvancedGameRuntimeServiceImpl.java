@@ -753,6 +753,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         // 玩法判错在本事务内落进旅程本局:扣血/计数与本次玩法状态更新同生共死;
         // 非旅程主题在旅程运行时里 no-op,行为零变化。
         boolean scopedTheme=topicRouteRuntimeService!=null && topicRouteRuntimeService.nodeRuntimeConfig(memberId,session.getTopicId(),session.getNodeId(),session.getActivityId())!=null;
+        // 掷骰的局:答错扣生命、答对记下来。紧跟在上一行后面:没有掷骰的局查的是同一条、同一个事务里的缓存,不多查一次。
+        if (topicRouteRuntimeService != null && !zeroChallengeSession && sharedRun == null) topicRouteRuntimeService.diceAnswer(memberId, session.getTopicId(), session.getActivityId(), session.getNodeId(), idempotencyKey, normalizedAction, state, commandPayload);
         // 非通用主题里结果反馈判出的过/没过,按普通站点的成败事实记(没判出结果的动作不记)。
         Boolean r5Fact = gameplayDecision == null || "SKIPPED".equals(gameplayDecision.path("outcome").asText()) ? null : Boolean.valueOf("PASS".equals(gameplayDecision.path("outcome").asText()));
         if (zeroChallengeSession) {

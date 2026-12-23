@@ -6,6 +6,9 @@ import com.chengyinhub.common.constant.HttpStatus;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.core.text.Convert;
 import com.chengyinhub.common.exception.ServiceException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,7 +16,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import com.chengyinhub.business.service.support.CheckReceiptProjection;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.function.Supplier;
 
 /**
  * 旅程检定:掷骰 / 花幸运重掷 / 结算 / 力竭休整。
@@ -156,6 +162,107 @@ public class ApiPlayCheckController extends BaseController {
             return coded(400, e.getMessage(), "CHECK_BAD_REQUEST");
         }
     }
+
+    // ---- 掷骰一局(合同 contract/dice-run 第 1 节)。成功都回整份状态,规则全在服务层 ----
+
+    @Operation(summary = "掷骰一局:现在的状态")
+    @GetMapping("/run/state")
+    public AjaxResult runState(String topicId, String activityId, String sessionId, String pet) {
+        return answered(() -> topicRouteRuntimeService.diceRunState(currentMemberId(), id(topicId), id(activityId), id(sessionId), pet));
+    }
+
+    @Operation(summary = "掷骰一局:开局那一掷")
+    @PostMapping("/run/start")
+    public AjaxResult runStart(String topicId, String activityId, String sessionId, String pet) {
+        return run(topicId, activityId, sessionId, "start", args().put("pet", pet));
+    }
+
+    @Operation(summary = "掷骰一局:分点")
+    @PostMapping("/run/points")
+    public AjaxResult runPoints(String topicId, String activityId, String sessionId, String hp, String sta, String luck) {
+        return run(topicId, activityId, sessionId, "points", args().put("hp", number(hp)).put("sta", number(sta)).put("luck", number(luck)));
+    }
+
+    @Operation(summary = "掷骰一局:路上、结尾掷一次")
+    @PostMapping("/run/roll")
+    public AjaxResult runRoll(String topicId, String activityId, String sessionId, String at) {
+        return run(topicId, activityId, sessionId, "roll", args().put("at", at));
+    }
+
+    @Operation(summary = "掷骰一局:幸运烧光再掷一次")
+    @PostMapping("/run/reroll")
+    public AjaxResult runReroll(String topicId, String activityId, String sessionId, String at) {
+        return run(topicId, activityId, sessionId, "reroll", args().put("at", at));
+    }
+
+    @Operation(summary = "掷骰一局:不重掷")
+    @PostMapping("/run/accept")
+    public AjaxResult runAccept(String topicId, String activityId, String sessionId, String at) {
+        return run(topicId, activityId, sessionId, "accept", args().put("at", at));
+    }
+
+    @Operation(summary = "掷骰一局:归零以后恢复")
+    @PostMapping("/run/heal")
+    public AjaxResult runHeal(String topicId, String activityId, String sessionId, String what, String seq) {
+        return run(topicId, activityId, sessionId, "heal", args().put("what", what).put("seq", number(seq)));
+    }
+
+    @Operation(summary = "掷骰一局:跟宠物做成一件事")
+    @PostMapping("/run/deed")
+    public AjaxResult runDeed(String topicId, String activityId, String sessionId, String stop) {
+        return run(topicId, activityId, sessionId, "deed", args().put("stop", number(stop)));
+    }
+
+    @Operation(summary = "掷骰一局:交支线那道题")
+    @PostMapping("/run/side")
+    public AjaxResult runSide(String topicId, String activityId, String sessionId, String seq, String payload) {
+        return run(topicId, activityId, sessionId, "side", args().put("seq", number(seq)).put("payload", payload));
+    }
+
+    @Operation(summary = "掷骰一局:逐项判题")
+    @PostMapping("/run/check")
+    public AjaxResult runCheck(String topicId, String activityId, String sessionId, String stop, String seq, String payload) {
+        return run(topicId, activityId, sessionId, "check", args().put("stop", number(stop)).put("seq", number(seq)).put("payload", payload));
+    }
+
+    @Operation(summary = "掷骰一局:幸运换一条提示")
+    @PostMapping("/run/hint")
+    public AjaxResult runHint(String topicId, String activityId, String sessionId, String stop, String seq) {
+        return run(topicId, activityId, sessionId, "hint", args().put("stop", number(stop)).put("seq", number(seq)));
+    }
+
+    @Operation(summary = "掷骰一局:用掉、丢掉、装进背包")
+    @PostMapping("/run/item")
+    public AjaxResult runItem(String topicId, String activityId, String sessionId, @RequestParam(value = "do", required = false) String action, String stop) {
+        return run(topicId, activityId, sessionId, "item", args().put("do", action).put("stop", number(stop)));
+    }
+
+    private AjaxResult run(String topicId, String activityId, String sessionId, String op, ObjectNode args) {
+        return answered(() -> topicRouteRuntimeService.diceRunAct(currentMemberId(), id(topicId), id(activityId), id(sessionId), op, args));
+    }
+
+    private AjaxResult answered(Supplier<JsonNode> step) {
+        if (currentMemberId() == null) return coded(HttpStatus.UNAUTHORIZED, "请先登录", "DR_LOGIN");
+        if (topicRouteRuntimeService == null) return coded(HttpStatus.ERROR, "服务暂时不可用，请稍后再试", "DR_UNAVAILABLE");
+        try {
+            return success(step.get());
+        } catch (ServiceException e) {
+            return coded(e.getCode() == null ? HttpStatus.ERROR : e.getCode(), e.getMessage(),
+                    e.getDetailMessage() == null ? "DR_UNAVAILABLE" : e.getDetailMessage());
+        }
+    }
+
+    private static ObjectNode args() { return JsonNodeFactory.instance.objectNode(); }
+
+    /** 没传是 null;传了却不是编号,整个请求不认。 */
+    private static Long id(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return null;
+        if (raw.trim().matches("[0-9]{1,18}")) return Long.valueOf(raw.trim());
+        throw new ServiceException("这一步没认出来，再试一次", HttpStatus.BAD_REQUEST).setDetailMessage("DR_BAD_REQUEST");
+    }
+
+    /** 不是整数就不填,由服务层回「没认出来」。 */
+    private static Integer number(String raw) { return raw == null ? null : Convert.toInt(raw.trim(), null); }
 
     /** F6 新接口统一带 errorCode;老四个接口的返回形状不动。 */
     private static AjaxResult coded(int code, String message, String errorCode) {
