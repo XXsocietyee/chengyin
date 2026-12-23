@@ -12,3 +12,6 @@
     const t = [...st.n.name].slice(0, 8), per = t.length > 4 ? Math.ceil(t.length / 2) : t.length, z = Math.min(96, 380 / per); x.fillStyle = v('--ink'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `600 ${z}px "Songti SC",serif`; const cols = Math.ceil(t.length / per); t.forEach((q, i) => x.fillText(q, 180 + ((cols - 1) / 2 - Math.floor(i / per)) * z * 1.2, 220 + (i % per - (per - 1) / 2) * z * 1.08));
     const u = c.toDataURL('image/jpeg', .85); made.set(key, u); return u; };
   const _sp = stampPic; stampPic = function (st) { if (!S || S.g.xmas) return _sp(st); const p = (S.photos || []).find(q => q.name === st.n.name); if (p && p.src) return p.src; if (st.n.img) return st.n.img; const one = S.stops.filter(q => q.ci === st.ci).length === 1, ch = S.route[st.ci]; return one && ch && ch.img ? ch.img : tile(st); }; }
+/* 状态栏和胶囊跟着 light-sb 走，不让自动补对比度插手：它看不见画布底色，会把浅底上的字也改成白 */
+{ const free = () => ['.sb', '.cap'].forEach(q => { const e = ph() && ph().querySelector(':scope > ' + q); if (!e || 'noink' in e.dataset) return; e.dataset.noink = ''; e.querySelectorAll('[data-ink]').forEach(x => { x.style.removeProperty('color'); delete x.dataset.ink; }); });
+  const _sl = setLook; setLook = function () { const r = _sl.apply(this, arguments); free(); return r; }; }
