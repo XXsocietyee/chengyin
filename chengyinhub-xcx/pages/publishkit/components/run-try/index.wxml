@@ -66,7 +66,7 @@
 <root-portal enable="{{true}}">
 <view class="theme-topic-editor">
 <cy-sheet fixed="full" show="{{open}}" bind:close="onClose" class="rt-host">
-  <view class="rt-play" wx:if="{{open && s}}">
+  <view class="rt-play" wx:if="{{open}}">
     <cy-sheet-nav back="掷骰设定" title="试玩" bind:back="onClose" />
     <view class="rt-kinds">
       <view wx:for="{{steps}}" wx:key="key" class="rt-c {{step === item.key ? 'is-on' : ''}}" data-key="{{item.key}}" bindtap="onStep" aria-role="radio" aria-checked="{{step === item.key}}" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rt-c__t">{{item.name}}</text></view>
@@ -78,9 +78,8 @@
       <view wx:for="{{ends}}" wx:key="code" class="rt-c {{item.on ? 'is-on' : ''}}" data-code="{{item.code}}" bindtap="onEnding" aria-role="radio" aria-checked="{{item.on}}" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rt-c__t">{{item.name}}</text></view>
     </view>
 
-    <!-- 【口子 1】整块换成掷骰的正式组件:都收 show look pal pet run(把 index.js 的 this._run 一起 setData 出来),都发 act → onAct
-         START run-open · POINTS run-points · canRoll / ASK run-duel · zero run-ball · side story-side · DONE story-ending -->
-    <view class="rt-s">
+    <!-- 真画面上不来时的占位 -->
+    <view wx:if="{{s}}" class="rt-s">
       <view wx:if="{{s.stat}}" class="rt-stat">
         <view wx:for="{{s.stat}}" wx:key="k" class="rt-stat__r rt-stat__r--{{item.k}} {{item.full ? 'is-full' : ''}}" aria-label="{{item.name}} {{item.n}}">
           <text class="rt-stat__n">{{item.name}}</text>
@@ -109,8 +108,7 @@
         <view class="rt-ball__b"><view class="rt-ball__f" style="width: {{s.ball.pct || 0}}%"></view></view>
       </view>
 
-      <!-- 【口子 2】题:换成 <q-shell show look pal pet run data="{{ {kit, stop: 0} }}" bind:act="onAct" />,kit 已经是它要的样子 -->
-      <view wx:if="{{s.q && kit}}" class="rt-q {{s.q.wrong ? 'is-wrong' : ''}}">
+      <view wx:if="{{s.q}}" class="rt-q {{s.q.wrong ? 'is-wrong' : ''}}">
         <text wx:if="{{s.q.q}}" class="rt-q__q">{{s.q.q}}</text>
         <view wx:if="{{s.q.cells.length}}" class="rt-cells">
           <view wx:for="{{s.q.cells}}" wx:key="id" class="rt-cell {{item.fixed ? 'is-fixed' : ''}} {{item.bad ? 'is-bad' : ''}}" data-what="cell" data-id="{{item.id}}" bindtap="{{item.tap ? 'onPress' : ''}}" aria-role="button" aria-label="{{item.text || '空格'}}" hover-class="{{item.tap ? 'cy-pressed' : 'none'}}" hover-stay-time="80"><text>{{item.text}}</text></view>
@@ -137,11 +135,30 @@
     </view>
 
     <view class="rt-go">
+      <cy-btn wx:if="{{!flat}}" bindtap="onResume">接着玩</cy-btn>
       <cy-btn wx:if="{{s.main}}" disabled="{{s.main.off}}" bindtap="onMain">{{s.main.label}}</cy-btn>
       <cy-btn wx:if="{{s.other}}" variant="secondary" data-other="1" bindtap="onMain">{{s.other.label}}</cy-btn>
       <cy-btn wx:if="{{s.ends}}" bindtap="onAgain">再来一次</cy-btn>
     </view>
   </view>
 </cy-sheet>
+<view wx:if="{{live}}" class="rt-live" style="{{paint}}" catchtouchmove="noop">
+  <canvas wx:if="{{probe}}" type="2d" class="rt-probe" />
+  <scroll-view wx:if="{{tale}}" scroll-y="{{true}}" scroll-into-view="{{into}}" scroll-with-animation="{{true}}" bindscrolltolower="onLower" class="rt-tale {{lk === 'paper' ? 'rt-tale--paper' : ''}}">
+    <view class="rt-tale__in" style="padding-top:{{top + 64}}px">
+      <text wx:if="{{tale.title}}" class="rt-tale__t">{{tale.title}}</text>
+      <view wx:if="{{tale.mid}}" class="rt-tale__p"><story-die show="{{true}}" look="{{lk}}" pal="{{pl}}" pet="{{pet}}" reduced="{{reduced}}" data="{{tale.mid}}" bind:act="onDieAct" bind:feel="onFeel" /></view>
+      <view wx:for="{{tale.lines}}" wx:key="index" class="rt-tale__p">{{item}}</view>
+      <story-side wx:if="{{tale.side}}" show="{{true}}" look="{{lk}}" pal="{{pl}}" reduced="{{reduced}}" font="{{font}}" data="{{tale.side}}" bind:act="onSideAct" bind:feel="onFeel" />
+      <view wx:if="{{tale.label}}" class="rt-tale__go" bindtap="onGo" aria-role="button" aria-label="{{tale.label}}" hover-class="cy-pressed" hover-stay-time="80">{{tale.label}}</view>
+    </view>
+    <story-die wx:if="{{tale.end}}" class="rt-tale__end" show="{{true}}" look="{{lk}}" pal="{{pl}}" pet="{{pet}}" reduced="{{reduced}}" data="{{tale.end}}" bind:act="onDieAct" bind:feel="onFeel" />
+    <view id="rt-end" class="rt-tale__b"></view>
+  </scroll-view>
+  <run-pet wx:if="{{pets}}" class="rt-pet" show="{{true}}" mode="corner" look="{{lk}}" pal="{{pl}}" pet="{{pet}}" reduced="{{reduced}}" bind:feel="onFeel" />
+  <run-stage wx:if="{{staged}}" class="rt-stage" look="{{lk}}" pal="{{pl}}" pet="{{pet}}" page="{{stagePage}}" bind:run="onStageRun" bind:view="onStageView" bind:page="onStagePage" />
+  <q-try wx:if="{{quiz}}" show="{{true}}" kit="{{qkit}}" run="{{qrun}}" stop="{{0}}" hints="{{hints}}" look="{{lk}}" pal="{{pl}}" pet="{{pet}}" reduced="{{reduced}}" bind:act="onQuizAct" bind:feel="onFeel" bind:done="onQuizEnd" bind:close="onQuizEnd" bind:fall="onQuizFall" />
+  <view wx:if="{{!quiz}}" class="rt-back" style="top:{{top}}px" bindtap="onBack" aria-role="button" aria-label="退出试玩" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="40" /></view>
+</view>
 </view>
 </root-portal>
