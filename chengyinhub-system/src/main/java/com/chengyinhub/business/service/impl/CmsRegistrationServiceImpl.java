@@ -3523,7 +3523,12 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         return completed;
     }
 
+    /**
+     * 两个玩家同时免费报名时,{@link #ensureRegistrationScans} 的 insert…select…not exists 会互相持有间隙锁而死锁(1213)。
+     * 支付状态、积分、站点记录都在本事务内,整笔回滚后重来一次;通知只在提交后发,不会重发。
+     */
     @Override
+    @DeadlockRetry
     @Transactional(rollbackFor = Exception.class)
     public String completeZeroAmountPayment(String registrationNo) {
         RestoreDispatchGuard.requireDispatchAllowed();

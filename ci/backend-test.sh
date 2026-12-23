@@ -176,6 +176,8 @@ MYBATIS_ITS=(
   AnalyticsOptOutMySqlIT
   # Lane DL1:赏金 NESTED savepoint 内真 1213 死锁必须抛给外层 @DeadlockRetry 整笔重试;两笔并发核销赏金只入账一次。
   MerchantReferralBountyDeadlockRetryMySqlIT
+  # 2026-12-22 r17:两个玩家同时免费报名,补站点记录时真 1213 死锁;外层 @DeadlockRetry 整笔重试后两单都成功,各一条站点记录。
+  FreeSignupDeadlockRetryMySqlIT
   # 2026-10-22 F2 RPG P0:属性定义老注册 upsert 保留扩展列、改 label 不改键名;角色卡台账只随更新的来源前移。
   ThemeCharacterMapperMyBatisIT
   # 2026-10-28 文档二 L8:属性标记迁移(老自定义整数值登记为属性)可重跑、开局设置整行覆盖、我的申诉并表与有效封禁。
