@@ -213,22 +213,82 @@ const DISMISS_CEILING = {
   'pages/square/components/cy/popover/index.wxml': 1,
 }
 
+/** 盖在画布上的透明点按区:自己没有样子,按下的变化由画布画(骰子、宠物、题组)。读屏和代点要靠它们。
+ *  不进 RATCHET,也不混进上面两张表。逐文件写死处数;每一处都要登记类名,和「按下以后画布跟着变」的那一段代码。
+ *  看得见的按钮、纸条、选项、标签不许登记在这里 —— 下面有反查和反例。 */
+const PLAYRUN = 'pages/playrun/components/'
+const CANVAS_HIT_CEILING = {
+  [`${PLAYRUN}q-dot/index.wxml`]: { n: 1, hits: [['qd__key', 'engine/model.js', 'function tap(i) {', 'g.moving = true']] },
+  [`${PLAYRUN}q-image/index.wxml`]: { n: 1, hits: [['qi__pick', 'engine/model.js', 'function choose(i) {', 'close(S.ring(']] },
+  [`${PLAYRUN}q-match/index.wxml`]: { n: 1, hits: [['qm__key', 'engine/model.js', 'function tap(i) {', 'sel = sel === s ? null : s']] },
+  [`${PLAYRUN}q-order/index.wxml`]: { n: 2, hits: [['q-order__key', 'model.js', 'function tap(k) {', 'g.sel = s'], ['q-order__tool', 'model.js', 'function run() {', 'tool.y = ']] },
+  [`${PLAYRUN}q-sorting/index.wxml`]: { n: 1, hits: [['qso__hit', 'model.js', 'function tap(i) {', 'flip(i)']] },
+  [`${PLAYRUN}q-spell/index.wxml`]: { n: 1, hits: [['qs__g', 'draw.js', 'down(x, y) {', 'G.down = true']] },
+  [`${PLAYRUN}q-story/index.wxml`]: { n: 1, hits: [['qst__key', 'engine/model.js', 'function tap(i) {', 'auto: r']] },
+}
+const LOOKS_LIKE = /(?:^|[;{\s])(?:background(?:-[a-z]+)?|border(?!-radius)(?:-[a-z]+)*|box-shadow|outline)\s*:\s*(?!none|0\b|transparent)/
+
+/** 该文件里没有按压反馈的可点元素:{类名, 标签里面的东西} */
+function bareTapElements(source) {
+  const clean = stripComments(source)
+  const out = []
+  for (const match of clean.matchAll(TAG)) {
+    const [whole, tag, attrs] = match
+    if (!missingPressFeedback(whole).missing) continue
+    const cls = /\bclass\s*=\s*"([^"]*)"/.exec(attrs)
+    const rest = clean.slice(match.index + whole.length)
+    const end = rest.indexOf(`</${tag}>`)
+    const inside = whole.endsWith('/>') ? '' : rest.slice(0, end < 0 ? rest.length : end)
+    out.push({ classes: (cls ? cls[1] : '').replace(/\{\{[^}]*\}\}/g, ' ').split(/\s+/).filter(Boolean), style: /\bstyle\s*=\s*"([^"]*)"/.exec(attrs)?.[1] || '', inside: inside.trim() })
+  }
+  return out
+}
+
+/** 登记的真是透明点按区吗?不是就说哪里不对 */
+function canvasHitProblems(entry, wxml, wxss, script) {
+  const problems = []
+  const elements = bareTapElements(wxml)
+  if (!/<canvas\b/.test(stripComments(wxml))) problems.push('同一个组件里没有画布')
+  if (elements.length !== entry.n) problems.push(`实测 ${elements.length} 处,登记 ${entry.n} 处`)
+  const css = wxss.replace(/\/\*[\s\S]*?\*\//g, '')
+  for (const element of elements) {
+    if (!entry.hits.some(([name]) => element.classes.includes(name))) problems.push(`${element.classes.join(' ')} 没登记`)
+    if (element.inside) problems.push(`${element.classes.join(' ')} 里面有字或图,看得见`)
+    if (LOOKS_LIKE.test(element.style)) problems.push(`${element.classes.join(' ')} 行内样式有底色或边框`)
+    for (const name of element.classes) {
+      for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        if (new RegExp(`\\.${name}(?![\\w-])`).test(selector) && LOOKS_LIKE.test(body)) problems.push(`.${name} 有底色或边框,看得见`)
+      }
+    }
+  }
+  for (const [name, file, from, change] of entry.hits) {
+    const source = script(file)
+    const at = source.indexOf(from)
+    const body = at < 0 ? '' : source.slice(at, at + source.slice(at).search(/\n {2,4}\}/) + 1 || undefined)
+    if (!body.includes(change)) problems.push(`${name}:${file} 里找不到按下以后画布变化的那一处`)
+  }
+  return problems
+}
+const canvasHitCount = (byFile) => Object.keys(CANVAS_HIT_CEILING).reduce((sum, file) => sum + (byFile[file] || 0), 0)
+
 test('可点却无按压反馈的元素只减不增', () => {
   const survey = surveyAll()
   assert.ok(survey.fileCount >= 200, '扫描分母异常，必须覆盖全部生产 WXML')
+  const missing = survey.missing - canvasHitCount(survey.byFile)
   assert.ok(
-    survey.missing <= RATCHET,
-    `可点无按压反馈 ${survey.missing} 处 > 棘轮 ${RATCHET}：新增了按下去没有回应的元素`,
+    missing <= RATCHET,
+    `可点无按压反馈 ${missing} 处 > 棘轮 ${RATCHET}：新增了按下去没有回应的元素`,
   )
   assert.equal(
-    survey.missing, RATCHET,
-    `已修好一批(实测 ${survey.missing} < 棘轮 ${RATCHET})：必须把 RATCHET 显式调到实测值，否则等量替换会被总数掩盖`,
+    missing, RATCHET,
+    `已修好一批(实测 ${missing} < 棘轮 ${RATCHET})：必须把 RATCHET 显式调到实测值，否则等量替换会被总数掩盖`,
   )
 })
 
 test('剩余缺口只剩弹窗挡板，且逐文件锁死', () => {
   const { byFile } = surveyAll()
-  const registered = Object.assign({}, SWALLOWER_CEILING, DISMISS_CEILING)
+  const hits = Object.fromEntries(Object.entries(CANVAS_HIT_CEILING).map(([file, entry]) => [file, entry.n]))
+  const registered = Object.assign({}, SWALLOWER_CEILING, DISMISS_CEILING, hits)
   const unexpected = Object.keys(byFile).filter((f) => !(f in registered))
   assert.deepEqual(unexpected, [], '出现了挡板以外的新缺口：这些元素按下去没有任何回应')
   for (const [file, ceiling] of Object.entries(registered)) {
@@ -260,8 +320,9 @@ test('负控：新增一个裸可点元素必须判红', () => {
   const mutated = `${read(victim)}\n<view bindtap="onFakeTap">裸可点</view>\n`
   assert.notEqual(mutated, read(victim), '负控必须真实改动输入')
   const survey = surveyAll({ [victim]: mutated })
-  assert.equal(survey.missing, RATCHET + 1, '新增的裸可点元素必须被计入')
-  assert.ok(survey.missing > RATCHET, '超过棘轮必须判红')
+  const missing = survey.missing - canvasHitCount(survey.byFile)
+  assert.equal(missing, RATCHET + 1, '新增的裸可点元素必须被计入')
+  assert.ok(missing > RATCHET, '超过棘轮必须判红')
 })
 
 test('负控：把 hover-class 摘掉必须判红；条件式与自带按压标签不算缺口', () => {
@@ -286,6 +347,30 @@ test('负控：把 hover-class 摘掉必须判红；条件式与自带按压标�
   assert.equal(missingPressFeedback('<view class="pdim" bindtap="c"></view>').missing, 1, '遮罩没写 hover-class 仍是缺口')
   assert.equal(missingPressFeedback('<view class="masked-row" bindtap="c" hover-class="none"></view>').missing, 1, '不是遮罩的 none 仍是缺口')
   assert.equal(missingPressFeedback('<view class="row {{on ? \'x-mask\' : \'\'}}" bindtap="c" hover-class="none"></view>').missing, 1, '条件里的类名不算遮罩')
+})
+
+test('画布点按区不能被滥用：登记的必须透明、里面没东西、按下画布真会变', () => {
+  for (const [file, entry] of Object.entries(CANVAS_HIT_CEILING)) {
+    const dir = path.dirname(file)
+    assert.deepEqual(canvasHitProblems(entry, read(file), read(file.replace(/wxml$/, 'wxss')), (name) => read(path.join(dir, name))), [], file)
+  }
+})
+
+test('负控：把看得见的按钮登记成画布点按区必须判红', () => {
+  const canvas = '<canvas type="webgl" />'
+  const script = () => 'function tap(i) {\n    g.sel = i;\n  }'
+  const entry = { n: 1, hits: [['go', 'model.js', 'function tap(i) {', 'g.sel = i']] }
+  const problems = (wxml, wxss, over) => canvasHitProblems(Object.assign({}, entry, over), wxml, wxss, script).length
+  assert.equal(problems(`${canvas}<view class="go" bindtap="a" />`, '.go{position:absolute}'), 0, '真的透明区要能登记')
+  assert.equal(problems(`${canvas}<view class="go" bindtap="a"></view>`, '.go{border-radius:50%;border:0;background:none}'), 0)
+  assert.ok(problems(`${canvas}<view class="go" bindtap="a">继续</view>`, '.go{position:absolute}') > 0, '有字')
+  assert.ok(problems(`${canvas}<view class="go" bindtap="a"><image src="x" /></view>`, '.go{position:absolute}') > 0, '有图')
+  assert.ok(problems(`${canvas}<view class="go" bindtap="a" />`, '.go{background:var(--k)}') > 0, '有底色')
+  assert.ok(problems(`${canvas}<view class="go" bindtap="a" />`, '.x .go{border-bottom:1px solid currentColor}') > 0, '有边框')
+  assert.ok(problems(`${canvas}<view class="go" style="background:{{c}}" bindtap="a" />`, '') > 0, '行内底色')
+  assert.ok(problems('<view class="go" bindtap="a" />', '') > 0, '没有画布')
+  assert.ok(problems(`${canvas}<view class="go" bindtap="a" /><view class="other" bindtap="b" />`, '') > 0, '多出来一处')
+  assert.ok(problems(`${canvas}<view class="go" bindtap="a" />`, '', { hits: [['go', 'model.js', 'function tap(i) {', 'g.moving']] }) > 0, '按下什么都不变')
 })
 
 test('挡板豁免不能被滥用：登记在册的必须真是吞冒泡的 noop', () => {
