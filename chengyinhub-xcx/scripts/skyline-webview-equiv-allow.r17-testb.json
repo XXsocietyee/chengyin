@@ -22,5 +22,59 @@
   "selector": ".dk__acts .sbtn2",
   "decl": "white-space: nowrap",
   "reason": "r17 Test B:证词 / 推理玩法一排四颗按钮,原 38rpx 左右内距把「上一句 / 下一句」挤成两行;两端都该改(WebView 同样换行)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".finsheet__settle",
+  "decl": "position: fixed",
+  "reason": "r17 走查(WebView 截图):整局走完时钉住的 排行榜 / 评价 / 分享卡 一行压住「成就」页签和「查看全部」。WebView 改为跟在页签后面(常规流),钉住与两行托盘只留在 .play--sky(Skyline 画面不变);本来就是要改 WebView"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".finsheet__settle",
+  "decl": "z-index: 5",
+  "reason": "r17 走查(WebView 截图):整局走完时钉住的 排行榜 / 评价 / 分享卡 一行压住「成就」页签和「查看全部」。WebView 改为跟在页签后面(常规流),钉住与两行托盘只留在 .play--sky(Skyline 画面不变);本来就是要改 WebView"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".finsheet__settle",
+  "decl": "left: 38rpx",
+  "reason": "r17 走查(WebView 截图):整局走完时钉住的 排行榜 / 评价 / 分享卡 一行压住「成就」页签和「查看全部」。WebView 改为跟在页签后面(常规流),钉住与两行托盘只留在 .play--sky(Skyline 画面不变);本来就是要改 WebView"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".finsheet__settle",
+  "decl": "right: 38rpx",
+  "reason": "r17 走查(WebView 截图):整局走完时钉住的 排行榜 / 评价 / 分享卡 一行压住「成就」页签和「查看全部」。WebView 改为跟在页签后面(常规流),钉住与两行托盘只留在 .play--sky(Skyline 画面不变);本来就是要改 WebView"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".finsheet__settle",
+  "decl": "bottom: calc(188rpx + env(safe-area-inset-bottom))",
+  "reason": "r17 走查(WebView 截图):整局走完时钉住的 排行榜 / 评价 / 分享卡 一行压住「成就」页签和「查看全部」。WebView 改为跟在页签后面(常规流),钉住与两行托盘只留在 .play--sky(Skyline 画面不变);本来就是要改 WebView"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".finsheet__settle",
+  "decl": "margin: var(--cy-space-4) 38rpx 0",
+  "reason": "r17 走查(WebView 截图):整局走完时钉住的 排行榜 / 评价 / 分享卡 一行压住「成就」页签和「查看全部」。WebView 改为跟在页签后面(常规流),钉住与两行托盘只留在 .play--sky(Skyline 画面不变);本来就是要改 WebView"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".finsheet__dock--two",
+  "decl": "height: calc(323rpx + env(safe-area-inset-bottom))",
+  "reason": "r17 走查(WebView 截图):整局走完时钉住的 排行榜 / 评价 / 分享卡 一行压住「成就」页签和「查看全部」。WebView 改为跟在页签后面(常规流),钉住与两行托盘只留在 .play--sky(Skyline 画面不变);本来就是要改 WebView"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".finsheet__pad",
+  "decl": "height: 123rpx",
+  "reason": "r17 走查:WebView 那一行进了常规流,给钉住的行让位的 123rpx 占位块不再需要(wxml 一并删;Skyline 原本就 display:none,画面不变)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".play--sky .finsheet__pad",
+  "decl": "display: none",
+  "reason": "r17 走查:WebView 那一行进了常规流,给钉住的行让位的 123rpx 占位块不再需要(wxml 一并删;Skyline 原本就 display:none,画面不变)"
  }
 ]

@@ -11,7 +11,7 @@ test('R4-2:两按钮完成面板给路线卡多收 123rpx,保存图片/分享行
   assert.match(wxml, /class="finsheet \{\{allDone && !isPreview && !isMock && topicId \? 'finsheet--two' : ''\}\}"/)
   assert.match(wxss, /\.finsheet--two \.finsheet__routecv\{[^}]*100vh - 1023rpx/)
   // 与底座高度同源:dock--two 比单按钮多 123rpx
-  assert.match(wxss, /\.finsheet__dock--two\{ height:calc\(323rpx/)
+  assert.match(wxss, /\.play--sky \.finsheet__dock--two\{ height:calc\(323rpx/)
   assert.match(wxss, /\.finsheet__dock\{[^}]*calc\(200rpx/)
 })
 
