@@ -1,10 +1,9 @@
-# M1-b 底座 core  分支 `dice/m1-b`
-只能写：`chengyinhub-xcx/pages/playrun/core/`（`haptic.js`、`nudge.js` 除外）、`chengyinhub-xcx/tests/unit/playrun-core.test.js` 和同名前缀 `playrun-*.test.js`。
-骨架已在。**已有函数的名字、参数、返回值不许改**，别的组正在用。补齐：
-1. `touch.js`：点、拖、连线、横滑、双指取消，全部换算成组件内坐标；松手只触发一次；拖出边界、系统打断（`touchcancel`）都能收场。逻辑和 `wx` 分开，node 能测。
-2. `nudge.js` 归 m1-n，不用你写。
-3. `reduced.js`：是不是减弱动态。先查现有代码怎么判断（全仓搜 reduce、减弱），沿用。
-4. `assets.js`：取图和字体。地址从一张清单来（M1-c 产出 `skins/assets-manifest.js`，先放空表）；同一张只下一次；失败给 null 不抛错；`free()` 放掉；同时在用的大图不超过两张。图片域名沿用现有配置，不新写域名。
-5. `run-api.js`：发掷骰类请求。先读现有 `pages/play` 和 `playkit` 怎么调 `/api/play/check/`、怎么拿 token、怎么重试，沿用同一个请求工具。同一个 `rid` 重发；8 秒没回来交还给调用方；断网后恢复能接着交；重复回执只认一次。路径和字段等 `contract/dice-run/`（`git fetch` 看 feat/dice-run 或 `dice/backend-*` 分支有没有），全部集中在 `core/contract.js` 一处翻译。
-`skins/` 归 m1-s，不用你写。
-完成：每个文件都有测试；`node --test` 全过。先推 1 和 5，别的组等着用。
+# M1-b 底座 core：找毛病、补齐  分支 `dice/m1-b`
+**组长已经把 core 写好并推到 `feat/dice-run`（提交 210e0ba）：`run-api nudge touch assets clock canvas look pet base-behavior`，合同也已合进来。先 `git fetch` 最新的 `feat/dice-run` 再开工，不要重写这些文件。**
+只能写：`chengyinhub-xcx/pages/playrun/core/`（`haptic.js`、`nudge.js` 除外）、`chengyinhub-xcx/tests/unit/playrun-core-*.test.js`。
+1. 用现有真实代码对一遍 `run-api.js`：故事页的请求函数（`app.js`、`utils/transport/request-client.js`、`pages/play/index.js` 里的封装）成功、非 200、断网、超时、401 重登各给出什么形状，`run-api.js` 认不认得；POST 的编码对不对；写接口的登录判断认不认得 `run/*` 这几个路径。不认得就修，每个修复先写一条会失败的测试。
+2. 对着 `contract/dice-run/README.md` 逐条查：每个接口、每个错误码、`seq`、`all`、重复请求、晚到的回应、换账号、急停（`enabled=false`）。用 `mock-server.js` 随机玩 500 局，随机丢包、延迟、冲突，状态最后必须和服务器一致，没有死路。
+3. `assets.js`：接 `skins/assets-manifest.js`（还没有就按 m1-c 任务书的格式写替身），图和字体的域名沿用现有配置；失败重试一次；在低内存警告时放掉。加上字体：`loadFont(name)`，同一个字体能用在普通文字和画布里。
+4. `touch.js`：在 Skyline 里 `touches`、`changedTouches`、`timeStamp`、`clientX` 是否都有，查官方文档，没有的给退路。
+5. `canvas.js`：加 WebGL 上下文的获取、丢失和恢复（骰子要用），以及一屏最多两块画布的登记和检查。
+已有函数的名字和参数别的组在用，只许加，不许改。
