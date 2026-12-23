@@ -86,7 +86,9 @@ function home(at, to) {
   const k = to.w / at.w; return { x: to.x - at.x, y: to.y + (to.h ? (to.h - at.h * k) / 2 : 0) - at.y, k };
 }
 /** 答对时宠物站哪：回复下面有地方就站在「继续」上面；没地方就站到它右边，按钮让开（buddy.js good）。mute：那时话在按钮底下那条空里，要 32 高，没有就不说 */
-function stand(f, textBottom) {
+function stand(f, textBottom, story) {
+  // 剧情选择：脚正好踩在「继续」上沿，最大 .86，挡着字就小一点，小到 .5 还放不下就不来（原型 kinds/story/pet.js floor）
+  if (story) { const k = Math.min(0.86, (f.goTop - textBottom) / 112); return { low: k < 0.5, mute: true, by: Math.round(Math.max(0.5, k) * 100) / 100, right: 4, bottom: Math.round(f.h - f.goTop), goRight: f.side }; }
   const by0 = clamp((f.goTop - 8 - textBottom) / 150, 0.5, 0.92), low = by0 <= 0.7, by = low ? 0.5 : by0;
   return { low, mute: low && f.goBottom < 36, by: Math.round(by * 100) / 100, right: 4, bottom: low ? f.goBottom - 4 : Math.round(f.h - f.goTop - by * 9), goRight: low ? 98 : f.side };
 }
