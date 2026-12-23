@@ -101,7 +101,7 @@ const methods = {
       diceStops: stopsOf(form.chapters, endsOf(form, this._routeGraph)),
       diceEndings: refs.endingsOf(form.chapters, who, form.themeRuntimeConfig),
       dicePics: picsOf(form.chapters),
-      diceLook: pick(LOOKS, look.style), dicePal: pick(PALS, look.palette), dicePet: petChoice.current(),
+      diceLook: pick(LOOKS, look.style), dicePal: pick(PALS, look.palette), dicePet: run ? petChoice.current() : 'peng', // 没有掷骰的主题不去读宠物
     }));
   },
   onDiceRunChange(e) {
@@ -113,7 +113,7 @@ const methods = {
       rules.diceRun = value;
       const raw = storyInitialState.serializeChanges(form.journeyRules, rules);
       const next = refs.align(value, form.diceRefs, form.chapters, form.themeRuntimeConfig).refs;
-      this.setData({ 'formData.journeyRules': raw, 'formData.diceRefs': next, diceRun: value, diceOn: value.enabled === true });
+      this.setData({ 'formData.journeyRules': raw, 'formData.diceRefs': next, diceRun: value, diceOn: value.enabled === true, dicePet: petChoice.current() });
     } catch (error) {
       this.setData({ diceRun: this.data.diceRun, diceOn: this.data.diceOn }); // 没写进去:表回到原来的样子
       cyToast((error && error.message) || '没有保存成功，请再试一次。');
