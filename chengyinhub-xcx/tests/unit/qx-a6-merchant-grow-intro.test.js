@@ -19,20 +19,21 @@ test('W2-15:经营优化卡只在守卫放行且岗位有对应权限时出现',
   assert.equal(visibleGrowTips(owner)[0].url, undefined, '卡面数据不带路由,点卡按 key 查');
 });
 
-test('W2-15:每张卡都有封面和一个现有路由,图片都在商家分包里;r2 起不叠 3D 图标', () => {
+test('W2-15:每张卡都有封面和一个现有路由,图片走 OSS、原图有存档;r2 起不叠 3D 图标', () => {
   for (const tip of GROW_TIPS) {
     assert.ok(growTipUrl(tip.key).startsWith('/pages/') || growTipUrl(tip.key).startsWith('/subpackage'), tip.key);
     assert.equal(tip.icon, undefined, 'r2 a6-w2-15:没有 3D logo');
     for (const img of [tip.cover]) {
-      assert.match(img, /^\/pages\/merchant\/images\/grow\//);
-      assert.ok(fs.existsSync(path.join(root, img)), img);
-      assert.ok(fs.statSync(path.join(root, img)).size <= 60 * 1024, img + ' ≤ 60KB');
+      assert.ok(img.startsWith('https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/'), img);
+      const kept = path.join(root, '../docs/delivery/pkg-1223-cdn-upload', img.split('/pkg-1/')[1]);
+      assert.ok(fs.existsSync(kept), img);
+      assert.ok(fs.statSync(kept).size <= 60 * 1024, img + ' ≤ 60KB');
     }
     const route = growTipUrl(tip.key).split('?')[0].replace(/^\//, '');
     assert.ok(fs.existsSync(path.join(root, route + '.wxml')), route);
   }
   assert.equal(growTipUrl('nope'), '');
-  assert.ok(!fs.readdirSync(path.join(root, 'pages/merchant/images/grow')).some((f) => f.endsWith('.png')), '3D 图标随 r2 退场');
+  assert.ok(!GROW_TIPS.some((tip) => /\.png$/.test(tip.cover)), '3D 图标随 r2 退场');
 });
 
 test('W2-15:店铺参谋接守卫 state 事件,放行时按权限挑卡;页面渲染经营优化区', () => {

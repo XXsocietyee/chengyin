@@ -1,24 +1,24 @@
 'use strict'
 /* 归零那一场的物理。纯计算：固定步长 1/120 秒，随机数能给种子，时间从 0 数。数值照原型 ball.js。
    没有时间、没有输。球停下来会被宠物踢回去，所以完全不动也撞得满。 */
-const G = 620, STEP = 1000 / 120, VMAX = 1650, QUIET = 5000, LOST = 6000
+const G = 620, STEP = 1000 / 120, VMAX = 1650, LOST = 6000
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v)
 function rng(a) { a = (a >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 
-/** on(kind, data)：wall{v} hit{i,n,full} kick demo gone{i} full */
+/** on(kind, data)：wall{v} hit{i,n,full} kick demo touch（玩家在动）gone{i} full */
 function createSim({ lay, hits, seed, on }) {
   const rnd = rng(seed || 1), say = on || (() => {}), { R, s, X0, X1, Y0, Y1 } = lay
   const T = lay.targets.map((p, i) => ({ k: p.k, x: p.x, y: p.y, slot: p.slot, n: 0, u: 0, p: 0, t: i, hit: -1e9, born: 260 + i * 160, full: 0, f: 0, gone: 0 }))
-  const b = { x: lay.w * 0.59, y: Y0 + 18, vx: 60, vy: 0, sq: 0, sa: 0, r: 0 }, P = { x: lay.pet.x, y: lay.pet.y, r: lay.pet.r, at: -1e9, w: 0 }
-  const S = { b, T, P, now: 0, trail: [], rings: [], moved: false, over: false, aim: null }
+  const b = { x: lay.start.x, y: lay.start.y, vx: 60, vy: 0, sq: 0, sa: 0, r: 0 }, P = { x: lay.pet.x, y: lay.pet.y, r: lay.pet.r, at: -1e9, w: 0 }
+  const S = { b, T, P, now: 0, trail: [], rings: [], moved: false, over: false, aim: null, zone: null }   // zone：气泡底下那块，球只路过、不停
   // 完全不动时，宠物踢的那一脚算几下：原型是 2；发布者把颗数和下数都填得很满时按剩下的时间多算，一分钟内总能撞满（30 秒后每一下都算）
   const boost = () => Math.max(2, Math.ceil(T.reduce((a, q) => a + hits - q.n, 0) / Math.max(1, (40000 - S.now) / 5000)))
   const fly = 0.46 * Math.max(1, (Y1 - Y0) / 644)
-  let acc = 0, idle = 0, wall = -1e9, quiet = -3900, id = 0, half = 0, wind = 0, lastHit = 0
+  let acc = 0, idle = 0, wall = -1e9, id = 0, half = 0, wind = 0, lastHit = 0
   let tilt = null, tref = null, tstill = 0
 
   const cap = () => { const m = Math.hypot(b.vx, b.vy); if (m > VMAX) { b.vx *= VMAX / m; b.vy *= VMAX / m } }
-  const touch = () => { quiet = S.now; wind = 0; S.aim = null }
+  const touch = () => { wind = 0; S.aim = null; say('touch', {}) }
   function push(x, y) { if (!Number.isFinite(x) || !Number.isFinite(y)) return; b.vx += x; b.vy += y; cap(); if (Math.hypot(x, y) > 40) touch() }
   function boom(x, y, v, nx, ny) { b.sq = Math.min(0.42, v / 2600); b.sa = Math.atan2(ny, nx); if (v > 260) S.rings.push({ x, y, t: 0, v: v / VMAX }) }
   const open = () => T.filter((q) => q.n < hits)
@@ -33,8 +33,9 @@ function createSim({ lay, hits, seed, on }) {
     P.at = S.now; P.w = 0; idle = 0; wind = 0; S.aim = null
     shoot(q, (rnd() - 0.5) * 40, fly); boom(b.x, b.y, 700, b.vx, b.vy); say('kick', {})
   }
-  /** 示范：球缩一下，自己朝最近的那颗空心撞过去 */
-  function demo() { const a = open(); if (!a.length || wind) return; wind = S.now + 340; S.aim = near(); say('demo', {}) }
+  const under = (m) => { const z = S.zone; return !!z && b.x > z.l - m && b.x < z.r + m && b.y > z.t - m && b.y < z.b + m }
+  /** 示范：球缩一下，自己朝最近的那颗空心撞过去。什么时候示范由外面的 core/nudge 说了算 */
+  function demo() { const a = open(); if (!a.length || wind || S.over || S.now < 520 || S.now - P.at < 1500 || under(R)) return; wind = S.now + 340; S.aim = near(); say('demo', {}) }
   function score(q, v) {
     if (S.now - q.hit < 190 || v < 150) return
     q.hit = S.now; lastHit = S.now; q.p = 1; q.n = Math.min(hits, q.n + (!S.moved && (S.now - P.at < 900 || S.now > 30000) ? boost() : 1))
@@ -48,7 +49,7 @@ function createSim({ lay, hits, seed, on }) {
 
   function step(dt) {
     const now = (S.now += dt * 1000), ground = b.y > Y1 - R - 2; tstill += dt * 1000
-    if (wind) { b.vx *= Math.exp(-dt * 12); b.vy *= Math.exp(-dt * 12); b.sq = Math.min(0.3, b.sq + dt * 1.6); b.sa = Math.atan2(S.aim.y - b.y, S.aim.x - b.x); if (now >= wind) { const q = S.aim; wind = 0; S.aim = null; quiet = now; if (q.n < hits) shoot(q, 0, 0.42) } }
+    if (wind) { b.vx *= Math.exp(-dt * 12); b.vy *= Math.exp(-dt * 12); b.sq = Math.min(0.3, b.sq + dt * 1.6); b.sa = Math.atan2(S.aim.y - b.y, S.aim.x - b.x); if (now >= wind) { const q = S.aim; wind = 0; S.aim = null; if (q.n < hits) shoot(q, 0, 0.42) } }
     else {
       b.vx += (live() ? tilt.x * 900 : ground ? clamp(P.x - 30 - b.x, -1, 1) * 420 : 0) * dt
       b.vy += G * pull() * dt
@@ -58,11 +59,19 @@ function createSim({ lay, hits, seed, on }) {
       const q = near(), dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy) || 1, k = 1 - Math.exp(-dt * 5)
       b.vx += (dx / d * 520 - b.vx) * k; b.vy += (dy / d * 520 - b.vy) * k
     }
+    // 停在气泡底下会挡字：慢下来就往最近的空边滑出去。底下、右边贴着墙没地方去，就不往那边
+    if (!wind && under(R) && Math.hypot(b.vx, b.vy) < 300) {
+      const z = S.zone, go = [[b.x - z.l + R, -1, 0, z.l - R > X0 + R], [z.r + R - b.x, 1, 0, z.r + R < X1 - R], [z.b + R - b.y, 0, 1, z.b + R < Y1 - R]].filter((q) => q[3]).sort((p, q) => p[0] - q[0])[0]
+      if (go) { b.vx += go[1] * 1500 * dt; b.vy += (go[2] ? 1500 : -G * pull()) * dt }
+    }
     const air = Math.exp(-dt * 0.16); b.vx *= ground ? Math.exp(-dt * 0.5) : air; b.vy *= air
     const N = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 9))
     for (let i = 0; i < N; i++) {
       b.x += b.vx * dt / N; b.y += b.vy * dt / N
-      if (now > 520) {
+      if (now <= 520) {   // 刚掉下来就压在空心、宠物上：先慢慢让出来，不瞬移
+        for (const q of T) { const dx = b.x - q.x, dy = b.y - q.y, d = Math.hypot(dx, dy) || 1, r = s * 9 + R; if (d < r) { const m = Math.min(r - d, 420 * dt / N); b.x += dx / d * m; b.y += dy / d * m } }
+        const px = b.x - P.x, py = b.y - P.y, pd = Math.hypot(px, py) || 1, pr = P.r + R; if (pd < pr) { const m = Math.min(pr - pd, 420 * dt / N); b.x += px / pd * m; b.y += (py / pd || -1) * m }
+      } else {
         for (const q of T) {
           if (q.full) continue
           const dx = b.x - q.x, dy = b.y - q.y, d = Math.hypot(dx, dy) || 1, r = s * 9 + R; if (d >= r) continue
@@ -89,7 +98,6 @@ function createSim({ lay, hits, seed, on }) {
       // 停住了，或者很久没碰到东西又跑得很慢（夹在两样东西中间来回蹭）：宠物来一脚
       const dry = now - Math.max(lastHit, P.at)
       if (idle > 2.4 || (dry > 9000 && Math.hypot(b.vx, b.vy) < 160) || (!S.moved && now > 30000 && dry > 2500 && ground)) kick()
-      else if (now - quiet > QUIET && now - P.at > 1500) { quiet = now; demo() }
     }
     T.forEach((q, i) => {
       q.t += dt; q.u += (q.n / hits - q.u) * (1 - Math.exp(-dt * 10)); q.p *= Math.exp(-dt * 5)
@@ -99,7 +107,8 @@ function createSim({ lay, hits, seed, on }) {
     S.rings.forEach((r) => { r.t += dt / 0.36 }); while (S.rings[0] && S.rings[0].t >= 1) S.rings.shift()
   }
   Object.assign(S, {
-    push, kick, demo, touch,
+    push, kick, demo, touch, under,
+    place(p) { P.x = p.x; P.y = p.y; P.r = p.r },
     /** 倾斜 {x,y}，-1～1；没有感应传 null */
     tilt(v) {
       if (!v || !Number.isFinite(v.x) || !Number.isFinite(v.y)) { tilt = null; return }

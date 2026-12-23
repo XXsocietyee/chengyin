@@ -7,7 +7,7 @@ const KIND = ['start', 'mid', 'end']
 function judge(o) {
   if (o.bad.length) return o.bad[0]; const d = o.sv.r[o.sv.kind]; if (!o.done) return '没有演到 done'; if (o.dones !== 1) return 'done 发了 ' + o.dones + ' 次'; if (o.lands.slice(-1)[0] !== d.n) return `服务器 ${d.n}，画面落在 ${o.lands.slice(-1)[0]}`
   const f = o.landed.slice(-1)[0]; if (f && f.face !== d.n) return `朝人的是 ${f.face}，服务器 ${d.n}`; const w = o.wins.slice(-1)[0]; if (w) for (const k of ['ok', 'crit', 'lucky', 'total']) if (w[k] !== d[k]) return `输赢里的 ${k}=${w[k]}，服务器 ${d[k]}`
-  if (d.total !== d.n && o.face !== String(d.total)) return `合计 ${d.total}，骰子上写的 ${o.face}`; const fl = o.feel.map(q => q[1]), wi = fl.lastIndexOf('win'), lo = fl.lastIndexOf('lose'); if ((wi >= 0 || lo >= 0) && (wi > lo) !== d.ok) return `服务器${d.ok ? '赢' : '输'}，震动却是${wi > lo ? '赢' : '输'}`; return ''
+  if (d.total !== d.n && o.face !== String(d.total)) return `合计 ${d.total}，骰子上写的 ${o.face}`; const fl = o.feel.map(q => q[1]), wi = Math.max(...['win', 'close', 'big'].map(k => fl.lastIndexOf(k))), lo = fl.lastIndexOf('lose'); if ((wi >= 0 || lo >= 0) && (wi > lo) !== d.ok) return `服务器${d.ok ? '赢' : '输'}，震动却是${wi > lo ? '赢' : '输'}`; return ''
 }
 exports.judge = judge
 exports.run = async (ctx, sh, n) => {

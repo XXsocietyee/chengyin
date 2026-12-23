@@ -25,7 +25,8 @@ function createHost({ set, page }) {
     if (!run || !run.enabled) { set({ mid: null, side: null, end: null, echo: null }); return; }
     const paras = page.paras(), inks = ink.all(run), last = place.inksOf(run, inks), sig = JSON.stringify(last);
     if (sig !== sent) { sent = sig; set({ 'page.ending.inks': last, 'page.card.inks': last }); }
-    const at = place.midAt(run, paras, page.chapterId());
+    const at = place.midAt(run, paras, page.chapterId(), page.spot());
+    if (run.canRoll === 'mid') page.spot(at);   // 掷完还在这里
     const draw = (kind, text) => {
       const d = die.fromRun(run, { kind, text });
       return d && opening === kind ? { ...d, state: 'opening', die: null, miss: '' } : d;

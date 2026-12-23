@@ -5218,7 +5218,7 @@ Page({
       /* 故事变量的两个来源之一(另一个是 advanced 会话视图):/api/play/nodes 回包 data.vars。
          章节文本与节点 story 大多数时候在这个点的会话之前就被读到 —— 只从会话视图取的话
          {name} 会一直原样留着,所以这条必须在首屏成功分支里落。 */
-      that._applyStoryVars(d); that._applyLook(d.look); that._diceBoot(d); that._quizBoot(raw); that._probeCasebook(d.routeState); that._applyCast(d);
+      that._applyStoryVars(d); that._applyLook(d.look, d.diceRun); that._diceBoot(d); that._quizBoot(raw); that._probeCasebook(d.routeState); that._applyCast(d);
       that._puzzlePersonalBest = Number(d.puzzlePersonalBest) || 0;
       // 原局历史只认 /history 的冻结快照；/nodes 的当前作者投影不能冒充旧剧情。
       that._noteStationImageContext(d);
@@ -5391,7 +5391,7 @@ Page({
     that._versionedRouteState = that._routeStateVersionKnown(d.routeState) ? routeState : null;
     that._routeNodeCatalog = catalog;
     that._rootCorridorBeats = (d && (d.corridorBeats || d.corridor_beats)) || null;
-    that._applyLook(d.look); const chapter = that.buildChapter(d, nodes); /* 画面风格先落,章节配色 / 时间段才取得到 */
+    that._applyLook(d.look, d.diceRun); const chapter = that.buildChapter(d, nodes); /* 画面风格先落,章节配色 / 时间段才取得到 */
     const chapterCards = that.buildChapterCards(d, chapter);
     that._bootDone(nodes); that._fillStationPhotos([catalog, nodes], { chapter, chapterCards, topicCover: d.topicCover });
     that._serverPerkOnly = d.perkOnly === true; that._noteRunStart(d);   // FE-G7(#866):perkOnly 只在为真时下发,没下发 = 不是;CG-ALL-11 altStations / runStartMode
@@ -8731,7 +8731,7 @@ Page({
        (2026-10-27 生产实测:南京路结案三选一,选完直接跳进附录章节卡)。玩家读完点下面的「继续」。 */
     /* 抛硬币 / 抽卡 / 音乐角 / 相册首屏就「可继续」,但结果本身就是要看的:自动接走会 0.9 秒把抽到的卡翻走(实走 A18)。 */
     const skipped = !!this._skipPhotoNode && this._skipPhotoNode === String(active.node.nodeId); if (skipped && ready) this._skipPhotoNode = '';
-    const advanceStory = this.data.chapterFull && (this._storyOpenNode || skipped) && ready && !this.data.playKit.readyForBase
+    const advanceStory = !this._quizOn() && this.data.chapterFull && (this._storyOpenNode || skipped) && ready && !this.data.playKit.readyForBase
       && !['branch', 'random', 'musiccorner', 'album', 'coinflip', 'compass', 'scan', 'quiethold', 'shout', 'typein', 'steps', 'diceroll'].includes(kit.type) && !!previous.type && (previous.sessionId == null || kit.sessionId == null || String(previous.sessionId) === String(kit.sessionId)); /* 另外只在这一站的玩法已在屏上、从未就绪变成就绪时接着走;换了局也不翻 */
     // 填了一半的草稿按「账号 + 局 + 站」存本地(建档 / 留言组件自取);试玩不存
     if (kit.type === 'profile') this._profileNodeId = String(active.node.nodeId);
@@ -8747,7 +8747,7 @@ Page({
         this._openFaceDownRitual(kit.faceDownRitual);
       }
     }
-    if (advanceStory && !this._quizOn()) {
+    if (advanceStory) {
       const nodeId = String(active.node.nodeId);
       setTimeout(() => {
         const latest = this.data.advancedPlay;

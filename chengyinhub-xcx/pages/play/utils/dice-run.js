@@ -8,6 +8,7 @@ const finishShown = require('./finish-shown.js')
 const plain = require('./dice-plain.js')
 const cover = require('./dice-cover.js')
 const storyContinuous = require('./story-continuous.js')
+const storyResume = require('./story-resume.js')
 const cyModal = require('../../../utils/modal.js')
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
@@ -103,14 +104,19 @@ function methods(req, tools) {
     if (diff['dice.fall'] !== undefined) this._diceTip(patch.fall)
     if (Object.keys(diff).length) this.setData(diff)
   },
+  _diceTell(name, payload) {
+    if (name === 'ending-bottom') storyContinuous.markSeen(this._runSessionScope(), 'dice-tale')   // 讲完了，重进不再讲
+    if (this._diceStage) this._diceStage.tell(name, payload)
+  },
   _dicePage() {
     return {
-      tell: (name, payload) => { if (this._diceStage) this._diceStage.tell(name, payload) },
+      tell: (name, payload) => this._diceTell(name, payload),
       lay: () => { clearTimeout(this._diceLate); this._diceFresh = true; this.openChapterFull() },
       paras: () => this.data.chapterParas || [],
       prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
       chapterId: () => (this.data.chapter || {}).id,
       who: () => { const user = this._boundPlayOwner(); return user && user === this._playMember() ? { user, topic: this.data.topicId } : null },
+      spot: (at) => this._diceSpot(at),
       tale: (o) => this._diceTale(o),
       ending: () => (this.data.dice.page || {}).ending || {},
       finish: () => this._diceFinish(),
@@ -125,6 +131,14 @@ function methods(req, tools) {
       leave: () => this.goBackDetail(),
       toast: tools.toast,
     }
+  },
+  /** 路上那颗摆在第 at 段后面，记进这一局；不给 at 就是问记的是哪里 */
+  _diceSpot(at) {
+    const x = at >= 0 && this.data.chapterParas[at], scope = this._runSessionScope(), was = storyResume.read(scope).diceAt
+    if (!x) return was
+    const q = { ch: this.data.chapter.id, kind: x.kind, bk: x.bk, node: x.kind === 'text' ? undefined : x.nodeId, n: this.data.chapterParas.slice(0, at).filter((y) => y.kind === x.kind && y.bk === x.bk).length }
+    if (JSON.stringify(q) !== JSON.stringify(was)) storyResume.patch(scope, { diceAt: q })
+    return q
   },
   /** 开局那一掷以前不铺正文。true = 这次先别铺 */
   _diceHoldStory() {
@@ -159,7 +173,7 @@ function methods(req, tools) {
   /** 讲结局。照讲：原来的结局章，后面接 lines；整段换掉（replace）：只留原来的图，字换成 lines。lines 是最后一屏放不下的那几段。什么都没有就直接到最后一屏 */
   _diceTale(o) {
     const { replace, lines } = Object.assign({ replace: false, lines: [] }, o), more = lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))
-    const end = () => { storyContinuous.markSeen(this._runSessionScope(), 'dice-tale'); if (this._diceStage) this._diceStage.tell('ending-bottom') }
+    const end = () => this._diceTell('ending-bottom')
     const play = (ch) => {
       const own = (ch && Array.isArray(ch.blocks) && ch.blocks) || [], blocks = (replace ? own.filter((b) => b && (b.type === 'image' || b.type === 'dream')) : own).concat(more)
       if (!blocks.length) { end(); return }

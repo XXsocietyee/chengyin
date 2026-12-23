@@ -21,6 +21,9 @@ function tags(file) {
     out.push({ name, file: path.join(path.dirname(file), using[name]), at })
   } }); return out
 }
+/** 离屏画布：画什么都收下，不出图 */
+const pen = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'measureText' ? (t) => ({ width: String(t).length * 10 }) : k === 'getImageData' || k === 'createImageData' ? (...a) => { const [w, h] = a.slice(-2); return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) } } : pen), set: () => true, apply: () => pen })
+const canvas = (o) => ({ width: o.width, height: o.height, getContext: (t) => (t === '2d' ? pen : null), createImage: () => ({}), toDataURL: () => '' })
 function component(file, props, dataset) {
   let def; const was = global.Component; global.Component = (d) => { def = d }
   delete require.cache[require.resolve(file + '.js')]; require(file + '.js'); global.Component = was
@@ -56,4 +59,4 @@ function component(file, props, dataset) {
   c.gone = () => { Object.keys(kids).forEach((k) => { kids[k].gone(); delete kids[k] }); life('detached'); c.live = false }
   if (!props) c.up(); return c
 }
-module.exports = { component, fast, sleep: (ms) => new Promise((r) => real.wait(r, ms)), now: real.now }
+module.exports = { component, canvas, fast, sleep: (ms) => new Promise((r) => real.wait(r, ms)), now: real.now }
