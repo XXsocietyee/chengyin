@@ -54,6 +54,6 @@ function shape(k) {
     c.beginPath()
     CMD[k].forEach((q) => { if (q[0] === 'M') c.moveTo(q[1], q[2]); else if (q[0] === 'L') c.lineTo(q[1], q[2]); else if (q[0] === 'C') c.bezierCurveTo(q[1], q[2], q[3], q[4], q[5], q[6]); else c.closePath() })
   }
-  return (cache[k] = { mid, line: line.map((q) => [q[0] - 12, q[1] - mid]), fill, trace })
+  return (cache[k] = { mid, low: Math.max(...line.map((q) => q[1])) - mid, line: line.map((q) => [q[0] - 12, q[1] - mid]), fill, trace })
 }
 module.exports = { shape, seed, MID, TAU }

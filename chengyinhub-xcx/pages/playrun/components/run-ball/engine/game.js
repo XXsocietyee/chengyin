@@ -36,7 +36,7 @@ function createGame({ job, lay, reduced, seed, emit }) {
   }
   function submit() {
     if (ok) return win()
-    go('wait'); emit('act', { type: 'heal', payload: { what: job.what, seq: job.seq } })
+    go('wait'); pet('hush'); emit('act', { type: 'heal', payload: { what: job.what, seq: job.seq } })
   }
   function lost() { if (ph !== 'wait') return; go('retry'); hand.drop(); emit('act', { type: 'refresh', payload: {} }); pet('act', 'sniff', 1600); say(SAY.retry, 6e5) }
   function win() {

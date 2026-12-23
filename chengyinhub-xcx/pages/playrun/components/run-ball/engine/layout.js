@@ -6,14 +6,14 @@ const POS = [[], [[190, 350]], [[112, 310], [272, 455]], [[94, 290], [292, 350],
 /** 两样一起归零、每样又要撞回很多颗：最多十颗，错开摆，缝都比球宽 */
 function spread(n) {
   if (n < POS.length) return POS[n]
-  const row = n === 6 ? [2, 2, 2] : n === 7 ? [2, 3, 2] : n === 8 ? [3, 2, 3] : n === 9 ? [2, 3, 2, 2] : [3, 2, 3, 2], out = [], h = row.length === 3 ? 122 : 88
-  row.forEach((m, i) => { const xs = m === 3 ? [76, 195, 314] : i % 2 && row[i - 1] === 2 ? [100, 290] : [135, 255]; xs.forEach((x) => out.push([x, 268 + i * h])) })
+  const row = n === 6 ? [2, 2, 2] : n === 7 ? [2, 3, 2] : n === 8 ? [3, 2, 3] : n === 9 ? [2, 3, 2, 2] : [3, 2, 3, 2], out = [], h = row.length === 3 ? 122 : 82
+  row.forEach((m, i) => { const xs = m === 3 ? [76, 195, 314] : i % 2 && row[i - 1] === 2 ? [76, 314] : [135, 255]; xs.forEach((x) => out.push([x, 262 + i * h])) })
   return out
 }
 
 function layout(W, H, dpr, job, petBox) {
   const k = Math.min(W / 390, H / 720), w = W / k, h = H / k, ox = (w - 390) / 2
-  const rows = job.parts.length, Y0 = rows > 1 ? 192 : 172, Y1 = h - 28, f = (Y1 - Y0) / 644
+  const rows = job.parts.length, Y0 = rows > 1 ? 192 : 172, Y1 = h - 28, f = (Y1 - Y0 - (rows > 1 ? 20 : 0)) / 644   // 两排图标时再往上收一点，气泡不压最下面那排
   const n = job.parts.reduce((a, p) => a + p.n, 0), s = n < 3 ? 5.1 : n < 4 ? 4.4 : n < 6 ? 3.6 : n < 9 ? 2.9 : 2.5
   const at = spread(n), targets = [], slots = []
   let i = 0

@@ -74,6 +74,10 @@ function face(g, look, r, ink, marks, px) {
 function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
   const L = FILL[skin.look] ? skin.look : 'stardust', px = lay.canvas.pw / lay.w, { s, R } = lay, K = (k) => ({ c: skin.col[k], ink: skin.ink, tube: skin.tube, core: skin.core, edge: skin.edge })
   const col = { hp: K('hp'), sta: K('sta') }
+  // 黄的画在米色纸上看不见：和底色太接近时，外框改用字的颜色
+  const lum = (h) => { const v = [1, 3, 5].map((i) => { const q = parseInt(h.slice(i, i + 2), 16) / 255; return q <= 0.04 ? q / 12.92 : Math.pow((q + 0.055) / 1.055, 2.4) }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] }
+  const near = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) < 2.2 }
+  Object.keys(col).forEach((k) => { col[k].line = near(skin.col[k], skin.bg) ? skin.ink : skin.col[k] })
   const z = R * 3.3; let ball = null
   try {
     const cv = makeCanvas && makeCanvas(Math.ceil(z * 3), Math.ceil(z * 3)), g = cv && cv.getContext('2d')
@@ -84,10 +88,10 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
     const S = shape(q.k), a = q.size / 24; let m = 1
     if (v.pop != null && v.pop < 340) { const t = v.pop / 340; m = t < 0.6 ? 2 - 1.15 * ez(t / 0.6) : 0.85 + 0.15 * ez((t - 0.6) / 0.4) }
     c.save(); c.translate(q.x, q.y + (S.mid - 12) * a); c.scale(a * m, a * m); c.translate(-12, -S.mid)
-    c.globalAlpha = v.on ? 1 : 0.4; c.strokeStyle = c.fillStyle = col[q.k].c; c.lineWidth = 1.5; c.lineJoin = 'round'; S.trace(c); if (v.on) c.fill(); c.stroke(); c.restore()
+    c.globalAlpha = v.on ? 1 : 0.4; c.strokeStyle = col[q.k].line; c.fillStyle = col[q.k].c; c.lineWidth = 1.5; c.lineJoin = 'round'; S.trace(c); if (v.on) c.fill(); c.stroke(); c.restore()
   }
   /** 还差几下：空心底下一排小点，撞一下亮一颗 */
-  function pips(c, q, hits, e) { if (hits < 2 || q.full) return; const g = 8, y = s * 10.6; c.fillStyle = col[q.k].c; for (let i = 0; i < hits; i++) { const on = i < q.n; c.globalAlpha = e * (on ? 1 : 0.35); dot(c, (i - (hits - 1) / 2) * g, y, on ? 2.7 : 2) } }
+  function pips(c, q, hits, e) { if (hits < 2 || q.full) return; const g = 8, y = shape(q.k).low * s + 11; for (let i = 0; i < hits; i++) { const on = i < q.n; c.fillStyle = on ? col[q.k].line : skin.ink; c.globalAlpha = e * (on ? 1 : 0.35); dot(c, (i - (hits - 1) / 2) * g, y, on ? 2.7 : 2) } }
 
   /** V = {T, b, trail, rings, now, hits, off:[x,y], slots:[{on,pop}], hint: 第几颗被指着, call: 球在等人点, still} */
   return function draw(V) {
