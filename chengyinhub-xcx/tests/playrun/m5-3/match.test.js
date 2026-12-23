@@ -34,7 +34,7 @@ function game(o) {
     if (!keep) m.up(1);
   };
   if (!x.early) run(1.4);
-  return { m, log, run, push, slot, H, of: (n) => log.filter((q) => q[0] === n), tell: (k) => { const i = m.g.R[k].s.i; m.receive({ ok: x.right[i] === k, rows: [k] }); } };
+  return { idle: (sec) => { t += sec; }, m, log, run, push, slot, H, of: (n) => log.filter((q) => q[0] === n), tell: (k) => { const i = m.g.R[k].s.i; m.receive({ ok: x.right[i] === k, rows: [k] }); } };
 }
 
 test('推上去碰住就发，一对一发；对了咬死，不能再拿；全连上收尾，多出来的淡掉', () => {
@@ -189,6 +189,15 @@ test('不想拖：点右边一条，再点左边一行', () => {
   tap([90, 50]);
   x.run(0.6);
   assert.deepStrictEqual(x.of('ask'), [['ask', 0, 1]]);
+});
+
+test('画面停了几秒以后再叫示范，还是探得出来', () => {
+  const x = game();
+  x.run(3);
+  x.idle(5);
+  x.m.demo();
+  x.run(0.3);
+  assert.ok(x.m.g.S.find((s) => s.slot === 0).x < 15);
 });
 
 test('示范只探一下，不碰上；手一碰就停；来电打断，条回到原处', () => {
