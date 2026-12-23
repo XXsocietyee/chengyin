@@ -49,5 +49,4 @@ t('回复放不下：收到整行，能拖，拖到底不再渐隐；宠物站�
   P.s.onRoll({ detail: { scrollTop: 0, scrollHeight: y - 9 } }); assert.ok(!P.d().view.end); P.s.onRoll({ detail: { scrollTop: y - 9 - v.max, scrollHeight: y - 9 } }); eq(P.d().view.end, true);
   const g = P.pet.filter((x) => x[0] === 'good').pop()[1]; eq([g.line, g.by], ['', 0.5], m); assert.ok(f.w - g.right - 150 * g.by >= f.w - v.right, `${m} 宠物左边 ${f.w - g.right - 150 * g.by}，按钮右边 ${f.w - v.right}`);
 }, ['choice', 'order', 'match']));
-t('成品图四周留了光晕的：按图本身对齐，不按留边', () => { const f = L.frame({ w: 390, h: 844, safe: 34 }, { contentTop: 103, actionTop: 51, actionRight: 100 }), r = L.read(f, { x: 6, y: 100, w: 366, h: 324, pad: 12 }, 60); eq([r.img.y, r.img.k, r.textTop], [0, 1, 436]); });
 console.log(n + ' 项全过');

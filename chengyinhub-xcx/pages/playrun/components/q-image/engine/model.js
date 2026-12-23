@@ -308,7 +308,7 @@ function createModel(o) {
     const x = Math.max(0, end.at.x - M);
     const y = Math.max(-(o.up || 0), end.at.y - M);
     g.edge = [x, y, Math.min(W, end.at.x + end.at.w + M) - x, Math.min(H, end.at.y + end.at.h + M) - y];
-    o.settle({ ok: true, at: { x: g.edge[0], y: g.edge[1], w: g.edge[2], h: g.edge[3], pad: end.at.y - y } });   // pad：上边多裁了多少给光晕，外壳收位时扣掉
+    o.settle({ ok: true, at: { x: g.edge[0], y: g.edge[1], w: g.edge[2], h: g.edge[3] } });
   }
   function skip() {
     if (g.ph === 'bad') settle();

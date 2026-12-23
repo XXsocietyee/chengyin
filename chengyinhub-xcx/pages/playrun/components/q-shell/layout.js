@@ -68,7 +68,7 @@ function read(f, at, th) {
   const top = f.readTop, floor = f.goTop - 20;
   if (!at || !(at.w > 0) || !(at.h > 0)) return { img: null, textTop: top, textMax: floor - top, textBottom: Math.min(floor, top + th) };
   const need = th ? Math.min(th, (floor - top) * 0.5) + 24 : 0, k = clamp(Math.min((floor - top - need) / at.h, (f.w - 24) / at.w), 0.3, 1);
-  const x = (f.w - at.w * k) / 2, pad = (at.pad || 0) * k, y = (th ? top : Math.max(top, (floor - at.h * k) / 2)) - pad, textTop = Math.round(y + at.h * k - pad + 24);
+  const x = (f.w - at.w * k) / 2, y = th ? top : Math.max(top, (floor - at.h * k) / 2), textTop = Math.round(y + at.h * k + 24);
   return { img: { x: x - at.x, y: y - at.y, k }, textTop, textMax: Math.max(0, floor - textTop), textBottom: Math.min(floor, textTop + th) };
 }
 /** 飞回故事：home 是故事里放成品图的位置，页面没给就按原型那张卡的位置 */
