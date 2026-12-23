@@ -360,7 +360,6 @@ body.tw{background:#101012}
 .pp-t{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:flex-end;white-space:nowrap;font-family:var(--fd);font-weight:700;color:#f6f2e8;line-height:1}.pp-t i{font-style:normal;display:block;transform-origin:50% 100%}
 .fin-l[data-look=stardust] .pp-t,.fin-l[data-look=survival] .pp-t{font-weight:400}
 .pp-pet{position:absolute;left:0;top:0;transform-origin:50% 100%}
-.pp-card{position:absolute;left:0;top:0;width:280px;height:392px;margin:-196px 0 0 -140px}
 .pp-c{position:absolute}
 .tl-p{position:absolute;inset:0}.tl-i{position:absolute;will-change:transform,opacity}.tl-i>*{position:absolute;margin:0!important}
 .tl-i>.stamp,.tl-i>.tkt{left:0;top:0;animation:none!important;transform:none}
