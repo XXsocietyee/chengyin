@@ -4023,13 +4023,14 @@ DREAM.film = {async start(k, look, pal, hands) { const go = document.querySelect
    坐标两套：屏幕（CSS 像素，y 向下）和画里的像素（360×480 那张封面，下面都叫「画里」）。镜头把画里的点放到屏幕上。
    素材见 site/assets/dream/e/SOURCES.md。 */
 DREAM.of.e = (() => {
-  const MS = 5000, LAND = .79, HOLD = .6, DIR = 'assets/dream/e/';
+  /* 公用层在 LAND 那一刻要停半秒等第一屏画好：这半秒算进节拍里，画面不停。看到的一共 5 秒 */
+  const LM = 3450, WAIT = 500, END = 5000, MS = END - WAIT, LAND = LM / MS, HOLD = .6, DIR = 'assets/dream/e/';
   const ART = {x0: 36, w: 270, h: 480}, GX = 27, GY = 48;                 // 贴图只收了画里 x 36～306；余温的格子 10 像素一格
   const CAT = {x: 98, y: 248, w: 68, h: 76};
   /* 节拍，毫秒。灯：右边的卡、左边的卡、按钮、标题和票边 */
-  const LAMP = [260, 560, 900, 1140], DIM = [820, 1750], ZOOM = [1050, 2750], CLOCK = [620, 2450], DAWN = [2850, 3950], TURN = [2980, 3520], FULL = [3480, 3950];
+  const LAMP = [220, 480, 800, 1040], DIM = [780, 1700], ZOOM = [1050, 2750], CLOCK = [620, 2450], DAWN = [2750, 4250], TURN = [2950, 3450], FULL = [3450, 4250], REV = [3950, 5000];
   /* 没人碰的时候，火光自己走的路：[毫秒, 屏宽的几分之几, 屏高的几分之几]。先在猫背上停一停，再抬头看窗，看毛巾，扫过榻榻米，回到猫 */
-  const PATH = [[0, .44, .5], [1150, .44, .5], [1600, .36, .53], [2050, .52, .34], [2450, .78, .42], [2850, .8, .7], [3250, .42, .79], [3650, .36, .6], [5000, .4, .6]];
+  const PATH = [[0, .44, .5], [1150, .44, .5], [1600, .36, .53], [2050, .52, .34], [2450, .78, .42], [2800, .78, .69], [3150, .45, .74], [3500, .37, .6], [5000, .4, .58]];
 
   const VS = 'attribute vec2 aP;varying vec2 vP;uniform vec2 uRes;void main(){vP=vec2(aP.x*.5+.5,.5-aP.y*.5)*uRes;gl_Position=vec4(aP,0.,1.);}';
   const HEAD = `precision highp float;varying vec2 vP;uniform vec2 uRes,uCam,uCen,uPar;uniform float uS,uCatF;uniform vec4 uL;uniform sampler2D uNorm,uCatN;
@@ -4044,7 +4045,7 @@ DREAM.of.e = (() => {
     void main(){vec2 q=(vP-uCen)/uS+uCam;float h0=hAt(q)+.7,j=ign(gl_FragCoord.xy),occ=0.;vec3 d=vec3(uL.xy-q,uL.z-h0);float far=length(d.xy);
       if(far<150.){for(int i=0;i<15;i++){float t=(float(i)+.35+j)/15.;t*=t;t*=min(1.,70./max(far,1.));float o=hAt(q+d.xy*t)-(h0+d.z*t);occ=max(occ,smoothstep(0.,1.4+16.*t,o));}}
       gl_FragColor=vec4(1.-occ,h0/36.+.28,0.,1.);}`;
-  const FS = HEAD + `uniform sampler2D uWal,uRoom,uOut,uMask,uCat,uSh,uWarm;uniform vec4 uLamp,uGlow,uTk;uniform vec2 uCam0,uShPx;uniform vec3 uBounce,uBg;uniform float uS0,uR,uDim,uGain,uDawn,uFull,uSun,uRev,uSeed,uBtn;
+  const FS = HEAD + `uniform sampler2D uWal,uRoom,uOut,uMask,uCat,uSh,uWarm;uniform vec4 uLamp,uGlow,uTk;uniform vec2 uCam0,uShPx;uniform vec3 uBounce,uBg;uniform float uS0,uR,uDim,uGain,uDawn,uFull,uSun,uRev,uSeed,uBtn,uEdge;
     float box(vec2 p,vec4 b,float r){vec2 q=abs(p-b.xy-b.zw*.5)-b.zw*.5+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
     vec3 lampOut(vec3 c,float on,float g){float l=dot(c,vec3(.3,.59,.11));return c*on+vec3(1.,.42,.13)*(l*l*.9+l*.12)*g;}   // 灯丝：先丢掉颜色，最亮的地方最后才凉
     void main(){
@@ -4060,7 +4061,7 @@ DREAM.of.e = (() => {
       vec4 mk=texture2D(uMask,a);vec3 alb=texture2D(uRoom,a).rgb;
       vec2 qo=q+uPar;vec3 sky=texture2D(uOut,vec2((qo.x-${ART.x0}.)/${ART.w}.,clamp(qo.y/346.,0.,1.))).rgb;
       vec2 cu=catUV(q-uPar*.18);float cb=inBox(cu),cf=floor(uCatF),cm=uCatF-cf,cA=0.;
-      if(cb>.5){vec4 c1=texture2D(uCat,cell(cu,cf)),c2=texture2D(uCat,cell(cu,min(7.,cf+1.)));vec4 c=mix(c1,c2,smoothstep(.3,.7,cm));cA=c.a;vec3 cn=mix(texture2D(uCatN,cell(cu,cf)),texture2D(uCatN,cell(cu,min(7.,cf+1.))),cm).rgb;
+      if(cb>.5){vec4 c1=texture2D(uCat,cell(cu,cf)),c2=texture2D(uCat,cell(cu,min(7.,cf+1.)));vec4 c=mix(c1,c2,smoothstep(.42,.58,cm));cA=c.a;vec3 cn=mix(texture2D(uCatN,cell(cu,cf)),texture2D(uCatN,cell(cu,min(7.,cf+1.))),cm).rgb;
         alb=mix(alb,c.rgb,cA);vec3 m=vec3(cn.rg*2.-1.,0.);m.z=sqrt(max(.02,1.-dot(m.xy,m.xy)));n=normalize(mix(n,m,cA));h=mix(h,8.+cn.b*13.,cA);mk*=1.-cA;}
       float open=mk.r;alb=mix(alb,sky,open);alb*=alb;                    // 转成线性光再算
       vec2 su=vP/uRes;su.y=1.-su.y;float vis=(texture2D(uSh,su+uShPx*vec2(.7,.3)).r+texture2D(uSh,su+uShPx*vec2(-.3,.7)).r+texture2D(uSh,su+uShPx*vec2(-.7,-.3)).r+texture2D(uSh,su+uShPx*vec2(.3,-.7)).r)*.25;
@@ -4068,30 +4069,30 @@ DREAM.of.e = (() => {
       float wrap=max(0.,(nl+.22)/1.22);                                  // 纸会透一点、散一点：背光面不是全黑
       float r2=uL.w*uL.w,att=1./(1.+d2/r2*2.6);att*=att;float wide=1./(1.+dot(lv.xy,lv.xy)/(r2*5.));wide*=wide;
       vec3 fire=vec3(1.,.60,.27);
-      vec3 lit=alb*(fire*att*wrap*vis*11.*uGain+uBounce*fire*wide*.85*uGain);
+      vec3 lit=alb*(fire*att*wrap*vis*6.2*uGain+uBounce*fire*wide*.42*uGain);
       vec3 sp=texture2D(uWarm,a).rgb;float warm=sp.r,seen=sp.g;
-      lit+=alb*vec3(1.,.50,.24)*warm*warm*(.30+.35*max(0.,n.y*-.6+n.z*.5));
+      lit+=alb*vec3(1.,.50,.24)*warm*warm*(.05+.30*max(0.,n.y*-.7+n.z*.35));
       /* 天亮：光从窗外进来，窗格的影子落在窗台和榻榻米上，跟着太阳（和手机的倾斜）走 */
       float hz=smoothstep(-40.,190.,q.y);
       lit+=open*alb*uDawn*mix(vec3(.30,.42,.75),vec3(1.5,1.12,.82),hz*uDawn)*(.25+.62*uDawn);
       float bl=283.+(q.x-46.)*.2315,fl=391.5+(q.x-46.)*.3625,dy=q.y<fl-1.?q.y-bl:(q.y-fl)*.8+44.,xb=q.x-uSun*dy,pen=.05+dy*.0016;
       float st=abs(fract((xb-82.3)/39.8)-.5);st=smoothstep(.13-pen,.13+pen,.5-st);
-      float cs=0.;vec2 qc=catUV(vec2(q.x-uSun*(q.y-314.),314.-(q.y-314.)*1.5));if(q.y>312.&&inBox(qc)>.5)cs=texture2D(uCat,cell(qc,floor(uCatF+.5))).a;
+      float cs=0.;vec2 qc=catUV(vec2(q.x-uSun*(q.y-314.),314.-(q.y-314.)*1.5));if(q.y>312.&&inBox(qc)>.5)cs=smoothstep(.12,.62,texture2D(uCatN,cell(qc,floor(uCatF+.5))).b);
       float sun=mk.g*st*(1.-cs*.85)*uDawn;
       lit+=alb*(vec3(1.35,.92,.58)*sun*1.9+uDawn*vec3(.17,.18,.25)*(.55+.45*n.z)+mk.b*uDawn*vec3(.75,.62,.45));
       lit+=alb*uFull*vec3(.36,.25,.16)*(.6+.5*wrap);
       if(cA>.01)lit+=alb*cA*uDawn*vec3(.9,.62,.4)*pow(1.-n.z,1.5)*max(0.,-n.y+.35);   // 猫背上的一道边光
       float edge=smoothstep(38.,60.,q.x)*(1.-smoothstep(290.,305.,q.x));lit*=mix(1.,edge,step(q.x,60.)*step(uS,1.4)+step(290.,q.x));
-      lit*=step(0.,q.y)*step(q.y,480.);
+      lit*=step(0.,q.y)*step(q.y,480.);float rim=smoothstep(0.,130.,q.y)*(1.-smoothstep(340.,480.,q.y))*smoothstep(30.,125.,q.x)*(1.-smoothstep(200.,306.,q.x));rim=mix(1.,rim,uEdge);lit*=rim*mix(1.,exp(-dot(lv.xy,lv.xy)/(r2*1.5)),uEdge);
       lit=1.-exp(-lit*1.35);lit=sqrt(lit);
       /* 票：灯灭以后，只有火光照着的地方还看得见；看着看着，票面就成了屋子 */
-      if(dTk<1.){vec3 f=texture2D(uWal,clamp(p0/uRes,0.,1.)).rgb;float e=att*wrap;vec3 fl2=1.-exp(-f*f*(fire*(att*8.+.0)*uGain+uBounce*fire*wide*.6*uGain)*1.35);f=mix(f,sqrt(fl2),uDim);col=mix(col,f,1.-smoothstep(-.5,.5,dTk));}
+      if(dTk<1.){vec3 f=texture2D(uWal,clamp(p0/uRes,0.,1.)).rgb;float e=att*wrap;vec3 fl2=1.-exp(-f*f*(fire*att*3.6*uGain+uBounce*fire*wide*.4*uGain)*1.35);f=mix(f,sqrt(fl2)*rim,uDim);col=mix(col,f,1.-smoothstep(-.5,.5,dTk));}
       else col*=1.-uDim*uDim;
       col=mix(col,lit,seen);
       col+=(ign(gl_FragCoord.xy+uSeed)-.5)*(1.6/255.)*uDim;
       float al=1.;
       if(uRev>0.){ /* 低头：屋子往上走，榻榻米先化成第一屏的地，然后是墙，窗子的亮最后离开 */
-        float fd=q.y-(391.5+(q.x-46.)*.3625),gr=(nt.r-.5)*50.,line=mix(135.,-470.,uRev),k=fd+gr-line;
+        float fd=q.y-(391.5+(q.x-46.)*.3625),gr=(nt.r-.5)*50.,line=mix(130.,-225.,uRev),k=fd+gr-line;
         col=mix(col,uBg+col*vec3(.30,.27,.25),smoothstep(-110.,10.,k));al=1.-smoothstep(-55.,45.,k);al=mix(al,0.,smoothstep(.86,1.,uRev));col*=1.-.55*smoothstep(.2,.9,uRev);}
       gl_FragColor=vec4(col*al,al);}`;
   const VS_P = 'attribute vec2 aP,aT;attribute vec4 aC;varying vec2 vT;varying vec4 vC;uniform vec2 uRes;void main(){vT=aT;vC=aC;gl_Position=vec4(aP.x/uRes.x*2.-1.,1.-aP.y/uRes.y*2.,0.,1.);}';
@@ -4116,7 +4117,7 @@ DREAM.of.e = (() => {
 
   async function build(root, T, c, w) {
     const W = c.W, H = c.H, tk = c.hand.ticket, go = c.hand.start, dpr = Math.min(clamp(window.devicePixelRatio || 1, 2, 3), 2048 / H), t = c.touch, rnd = rng(T.seed || 7);
-    const [ims, face] = await Promise.all([Promise.all(['room.webp', 'out.webp', 'norm.webp', 'mask.webp', 'cat.webp', 'catn.webp'].map(load)), MORPH.face(T, tk.w, tk.h, dpr, false, w)]);
+    const ims = await Promise.all(['room.webp', 'out.webp', 'norm.webp', 'mask.webp', 'cat.webp', 'catn.webp'].map(load));
     const cv = h('canvas', {class: 'de-cv', width: Math.round(W * dpr), height: Math.round(H * dpr), 'aria-hidden': 'true'}), gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'high-performance'});
     if (!gl || ims.some(i => !i)) return MORPH.build(root, T, c, w);
     w.around = () => {};                                                 // 票夹其余的东西由这一层自己收
@@ -4124,8 +4125,10 @@ DREAM.of.e = (() => {
     /* ---- 票夹拍成一张，字单独拿出来 ---- */
     const mk = (a, b) => { const k = h('canvas', {width: Math.ceil(a * dpr), height: Math.ceil(b * dpr)}), x = k.getContext('2d', {willReadFrequently: true}); x.scale(dpr, dpr); return [k, x]; }, D = w.deck, deck = D.gl.canvas;
     const [wal, wx] = mk(W, H), [bare, bx] = mk(tk.w, tk.h), ui = getComputedStyle(w.go).fontFamily;
-    { const r = D.res[D.cards[0].key], keep = [r.text, r.ink, D.hideCentre, D.only]; r.text = D.blank; r.ink = null; D.hideCentre = false; D.only = 0; D.draw(); const z = deck.width / W; bx.drawImage(deck, Math.round(tk.x * z), Math.round(tk.y * z), Math.round(tk.w * z), Math.round(tk.h * z), 0, 0, tk.w, tk.h); [r.text, r.ink, D.hideCentre, D.only] = keep; D.draw(); }
-    const [ink, ix] = mk(tk.w, tk.h); { const a = face.getContext('2d').getImageData(0, 0, ink.width, ink.height), b = bx.getImageData(0, 0, ink.width, ink.height).data, d = a.data; for (let i = 0; i < d.length; i += 4) { const k = Math.max(0, (d[i] - b[i]) / Math.max(12, 255 - b[i]), (d[i + 1] - b[i + 1]) / Math.max(12, 255 - b[i + 1])); d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = k < .035 ? 0 : Math.min(255, k * 255); } ix.putImageData(a, 0, 0); }
+    /* 票拍两遍：有字的、没字的。同一个引擎、同样的取样，相减剩下的就只有字 */
+    const [full, fx] = mk(tk.w, tk.h), snap = x => { D.draw(); const z = deck.width / W; x.drawImage(deck, Math.round(tk.x * z), Math.round(tk.y * z), Math.round(tk.w * z), Math.round(tk.h * z), 0, 0, tk.w, tk.h); };
+    { const r = D.res[D.cards[0].key], keep = [r.text, r.ink, D.hideCentre, D.only]; D.hideCentre = false; D.only = 0; snap(fx); r.text = D.blank; r.ink = null; snap(bx); [r.text, r.ink, D.hideCentre, D.only] = keep; D.draw(); }
+    const [ink, ix] = mk(tk.w, tk.h); { const a = fx.getImageData(0, 0, ink.width, ink.height), b = bx.getImageData(0, 0, ink.width, ink.height).data, d = a.data; for (let i = 0; i < d.length; i += 4) { const k = Math.max(0, (d[i] - b[i]) / Math.max(12, 255 - b[i]), (d[i + 1] - b[i + 1]) / Math.max(12, 255 - b[i + 1])); d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = k < .035 ? 0 : Math.min(255, k * 255); } ix.putImageData(a, 0, 0); }
     wx.fillStyle = '#050505'; wx.fillRect(0, 0, W, H); wx.drawImage(deck, 0, 0, W, H);
     const rr = (x, a, b, e, f, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + e, b, a + e, b + f, r); x.arcTo(a + e, b + f, a, b + f, r); x.arcTo(a, b + f, a, b, r); x.arcTo(a, b, a + e, b, r); x.closePath(); };
     wx.save(); rr(wx, tk.x, tk.y, tk.w, tk.h, tk.r); wx.clip(); wx.drawImage(bare, tk.x, tk.y, tk.w, tk.h); wx.restore(); wx.fillStyle = '#fff'; rr(wx, go.x, go.y, go.w, go.h, go.h / 2); wx.fill();
@@ -4139,7 +4142,7 @@ DREAM.of.e = (() => {
       bits.push({u: s[0], v: s[1], a, b, x: o.x + (p.x0 + a / 2) / dpr, y: o.y + (p.y0 + b / 2) / dpr, z: o.z, t0: o.at + (p.x0 - L) / Math.max(1, R - L) * 420 + rnd() * 380, ms: 1250 + rnd() * 900, rot: (rnd() - .5) * 2.6, spin: 2 + rnd() * 5, ph: rnd() * 6.3, dx: 10 + rnd() * 46, dy: 34 + rnd() * 84, sw: 5 + rnd() * 9}); }); });
     /* 钟：和状态栏同一个位置、同一种字 */
     const sbs = $('.sb>span', ph()), clk = {ok: false, g: {}, x: 38, y: 17, m: 581, hh: 20}; if (sbs) { const b = sbs.getBoundingClientRect(), P = ph().getBoundingClientRect(), z = W / P.width, cs = getComputedStyle(sbs), f = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, lh = b.height * z; clk.ok = true; clk.x = (b.left - P.left) * z; clk.y = (b.top - P.top) * z; clk.lh = lh; clk.c = /rgb\((\d+), (\d+), (\d+)/.exec(cs.color).slice(1).map(v => v / 255);
-      '0123456789:'.split('').forEach(ch => { const [k, q] = mk(16, lh + 6); q.font = f; q.fillStyle = '#fff'; const m = q.measureText(ch), A = m.fontBoundingBoxAscent, B = m.fontBoundingBoxDescent; q.fillText(ch, 1, 3 + (lh - A - B) / 2 + A); const s = slot(k.width, k.height); ax.drawImage(k, s[0], s[1]); clk.g[ch] = {u: s[0], v: s[1], a: k.width, b: k.height, w: m.width}; }); }
+      '0123456789:'.split('').forEach(ch => { const [k, q] = mk(16, lh + 6); q.font = f; q.fillStyle = '#fff'; const m = q.measureText(ch), A = m.fontBoundingBoxAscent, B = m.fontBoundingBoxDescent; let gw = m.width; if (ch === ':') { /* 冒号夹在数字中间会抬高一点、收窄一点：照整串排，只裁它那一段 */ const d = q.measureText('9').width, r = q.measureText('41').width; gw = q.measureText('9:41').width - d - r; q.save(); q.beginPath(); q.rect(1, 0, gw, lh + 6); q.clip(); q.fillText('9:41', 1 - d, 3 + (lh - A - B) / 2 + A); q.restore(); } else q.fillText(ch, 1, 3 + (lh - A - B) / 2 + A); const s = slot(k.width, k.height); ax.drawImage(k, s[0], s[1]); clk.g[ch] = {u: s[0], v: s[1], a: k.width, b: k.height, w: gw}; }); }
     /* 火光落在什么颜色上，周围就染上一点那个颜色 */
     const tiny = h('canvas', {width: GX, height: GY}), tq = tiny.getContext('2d'); tq.drawImage(ims[0], 0, 0, GX, GY); const alb = tq.getImageData(0, 0, GX, GY).data;
 
@@ -4157,20 +4160,23 @@ DREAM.of.e = (() => {
     const s0 = Math.max(tk.w / 360, tk.h / 480), s1 = Math.max(H / 480, W / 222), C0 = [tk.x + tk.w / 2, tk.y + tk.h / 2], cam = {x: 180, y: 240, s: s0, cx: C0[0], cy: C0[1]}, vh = H / s1;
     const seg = FIN.seg, E = FIN.E, mix = FIN.mix, bgc = (() => { const d = document.createElement('canvas').getContext('2d'); d.fillStyle = getComputedStyle(root).getPropertyValue('--bg').trim() || '#0a0a0a'; d.fillRect(0, 0, 1, 1); return Array.from(d.getImageData(0, 0, 1, 1).data).slice(0, 3).map(v => v / 255); })();
     const walk = ms => { let i = 0; while (i < PATH.length - 2 && ms > PATH[i + 1][0]) i++; const P = j => PATH[clamp(j, 0, PATH.length - 1)], k = clamp((ms - P(i)[0]) / (P(i + 1)[0] - P(i)[0]), 0, 1), f = a => { const [p, q, r, s] = [P(i - 1)[a], P(i)[a], P(i + 1)[a], P(i + 2)[a]]; return .5 * (2 * q + (r - p) * k + (2 * p - 5 * q + 4 * r - s) * k * k + (3 * q - 3 * r + s - p) * k * k * k); }; return [f(1) * W, f(2) * H]; };
-    const L = {x: C0[0] - tk.w * .06, y: C0[1], vx: 0, vy: 0, hold: 0}, buzz = {}, once = (k, v) => { if (!buzz[k]) { buzz[k] = 1; c.vib(v); } }; let last = 0, wind = 0, ex = 0, lost = 0, px = 0, py = 0;
+    const L = {x: C0[0] - tk.w * .06, y: C0[1], vx: 0, vy: 0, hold: 0}, buzz = {}, once = (k, v) => { if (!buzz[k]) { buzz[k] = 1; c.vib(v); } }; let last = 0, wind = 0, ex = 0, lost = 0, hold0 = 0, idle = 0, lin = 0, lt = 0, side = 0, px = 0, py = 0;
     root.append(cv); root.classList.add('de-clk');
 
     function frame(u, n) {
-      const ms = u * MS, dt = last ? clamp(n - last, 0, 50) / 1000 : 0; last = n; if (lost) return;
+      if (u >= LAND - 1e-6 && !hold0) hold0 = n; const ms = u * MS + (hold0 ? u > LAND + 1e-6 ? WAIT : Math.min(WAIT, n - hold0) : 0), dt = last ? clamp(n - last, 0, 50) / 1000 : 0; last = n; if (lost) return;
       /* 灯：灭之前先亮一下，灭了以后灯丝慢慢凉 */
       const on = LAMP.map(a => ms < a - 70 ? 1 : ms < a ? 1.12 : ms < a + 45 ? .35 : ms < a + 85 ? .6 : 0), gw = LAMP.map(a => ms < a + 85 ? 0 : .62 * Math.exp(-(ms - a - 85) / 420)); LAMP.forEach((a, i) => { if (ms >= a) once('l' + i, i === 2 ? 14 : 7); });
-      const dim = seg(ms, DIM[0], DIM[1], E.io), z = seg(ms, ZOOM[0], ZOOM[1], E.io), push = 1 + .05 * seg(ms, ZOOM[1] - 500, MS, E.out2) + .06 * seg(ms, LAND * MS, MS, E.in2), rev = seg(ms, LAND * MS + 20, MS);
+      /* 网慢停在半路：火光不停，自己多转几圈，等到了再接着走 */
+      lin += ((idle ? 1 : 0) - lin) * Math.min(1, dt * 2.5); if (idle) lt += dt; idle = 0;
+      const dim = seg(ms, DIM[0], DIM[1], E.io), z = seg(ms, ZOOM[0], ZOOM[1], E.io), push = 1 + .05 * seg(ms, ZOOM[1] - 500, END, E.out2) + .06 * seg(ms, REV[0], END, E.in2), rev = seg(ms, REV[0], REV[1]);
       px += ((t.tx || 0) - px) * Math.min(1, dt * 5); py += ((t.ty || 0) - py) * Math.min(1, dt * 5);
       cam.s = Math.exp(mix(Math.log(s0), Math.log(s1), z)) * push; cam.cx = mix(C0[0], W / 2, z); cam.cy = mix(C0[1], H / 2, z); cam.x = mix(180, 170, z) + px * 3 * z; cam.y = mix(240, vh < 470 ? 262 : 240, z) + py * 3 * z + E.io(rev) * 250;
       /* 火光：弹簧牵着，慢半拍，拿不稳。松手以后停一停再自己走 */
-      if (t.down) L.hold = n; const mine = t.down ? 1 : clamp(1 - (n - L.hold - 350) / 600, 0, 1) * (L.hold ? 1 : 0), au = walk(ms), sha = mine > 0 ? 1 : .7, gx = mix(au[0], t.x, mine) + (Math.sin(n * .0031) * 5 + Math.sin(n * .0083 + 1) * 2.2) * sha * dim, gy = mix(au[1], t.y - 14, mine) + (Math.sin(n * .0026 + 2) * 6 + Math.sin(n * .0097) * 1.8) * sha * dim, k = mine ? 95 : 60, da = 2 * Math.sqrt(k) * .62;
+      if (t.down) L.hold = n; const mine = t.down ? 1 : clamp(1 - (n - L.hold - 350) / 600, 0, 1) * (L.hold ? 1 : 0), au = walk(ms), sha = mine > 0 ? 1 : .7, gx = mix(au[0], t.x, mine) + Math.sin(lt * .9) * W * .2 * lin * (1 - mine) + (Math.sin(n * .0031) * 5 + Math.sin(n * .0083 + 1) * 2.2) * sha * dim, gy = mix(au[1], t.y - 14, mine) + Math.sin(lt * 1.37) * H * .13 * lin * (1 - mine) + (Math.sin(n * .0026 + 2) * 6 + Math.sin(n * .0097) * 1.8) * sha * dim, k = mine ? 95 : 60, da = 2 * Math.sqrt(k) * .62;
       for (let i = 0; i < 4; i++) { const q = dt / 4; L.vx += ((gx - L.x) * k - L.vx * da) * q; L.vy += ((gy - L.y) * k - L.vy * da) * q; L.x += L.vx * q; L.y += L.vy * q; }
-      const lx = (L.x - cam.cx) / cam.s + cam.x, ly = (L.y - cam.cy) / cam.s + cam.y, fl = 1 + .05 * Math.sin(n * .013) + .035 * Math.sin(n * .031 + 1) + .02 * Math.sin(n * .071), sp = Math.min(.18, Math.hypot(L.vx, L.vy) / 6000), R = mix(150, 60, seg(ms, DIM[0], DIM[1] + 250, E.io)) * (1 + .16 * seg(t.hold, 200, 1400)), gain = fl * (1 - sp) * mix(1, .55, seg(ms, FULL[0], FULL[1]));
+      side += ((L.x / W - .5) * .55 * mine - side) * Math.min(1, dt * 4);
+      const lx = (L.x - cam.cx) / cam.s + cam.x, ly = (L.y - cam.cy) / cam.s + cam.y, fl = 1 + .05 * Math.sin(n * .013) + .035 * Math.sin(n * .031 + 1) + .02 * Math.sin(n * .071), sp = Math.min(.18, Math.hypot(L.vx, L.vy) / 6000), R = mix(170, 82, seg(ms, DIM[0], DIM[1] + 250, E.io)) * (1 + .16 * seg(t.hold, 200, 1400)), gain = fl * (1 - sp) * mix(1, .55, seg(ms, FULL[0], FULL[1]));
       /* 余温：照过的地方记住，慢慢往旁边漫 */
       const roomOn = seg(ms, 1150, 1700), full = seg(ms, FULL[0], FULL[1], E.io), dawn = seg(ms, DAWN[0], DAWN[1], E.io); let j = 0;
       for (let y = 0; y < GY; y++) for (let x = 0; x < GX; x++, j++) { const qx = ART.x0 + (x + .5) * 10 - lx, qy = (y + .5) * 10 - ly, d = qx * qx + qy * qy, e = Math.exp(-d / (R * R * 1.15)); if (dt) { heat[j] += e * dt * 2.1 * roomOn * (1 - heat[j]); heat[j] -= heat[j] * dt * .10; seen[j] = Math.max(seen[j], Math.min(1, seen[j] + Math.exp(-d / (R * R * 2.6)) * dt * 6.5 * roomOn)); if (x && x < GX - 1 && y && y < GY - 1) heat[j] += (heat[j - 1] + heat[j + 1] + heat[j - GX] + heat[j + GX] - 4 * heat[j]) * Math.min(.2, dt * 1.5); } grid[j * 4] = Math.min(255, Math.max(heat[j], 0) * 255); grid[j * 4 + 1] = Math.min(255, Math.max(seen[j], seg(ms, 2300, 2900)) * 255); }
@@ -4178,17 +4184,17 @@ DREAM.of.e = (() => {
       const turn = seg(ms, TURN[0], TURN[1], E.io) * 7; if (turn > .5) once('cat', [8, 70, 8]); if (rev > .02) once('land', [6, 40, 14]);
 
       gl.disable(gl.BLEND); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-      const use = (P, a, b) => { gl.useProgram(P.p); const l = gl.getAttribLocation(P.p, 'aP'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); gl.viewport(0, 0, a, b); gl.uniform2f(P.u.uRes, W, H); gl.uniform2f(P.u.uCam, cam.x, cam.y); gl.uniform2f(P.u.uCen, cam.cx, cam.cy); gl.uniform1f(P.u.uS, cam.s); gl.uniform1f(P.u.uCatF, turn); gl.uniform4f(P.u.uL, lx, ly, 30, R); }, bind = (P, m) => m.forEach(([a, o], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, o); gl.uniform1i(P.u[a], i); });
+      const use = (P, a, b) => { gl.useProgram(P.p); const l = gl.getAttribLocation(P.p, 'aP'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); gl.viewport(0, 0, a, b); gl.uniform2f(P.u.uRes, W, H); gl.uniform2f(P.u.uCam, cam.x, cam.y); gl.uniform2f(P.u.uCen, cam.cx, cam.cy); gl.uniform1f(P.u.uS, cam.s); gl.uniform1f(P.u.uCatF, turn); gl.uniform4f(P.u.uL, lx, ly, 34, R); }, bind = (P, m) => m.forEach(([a, o], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, o); gl.uniform1i(P.u[a], i); });
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx.warm); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GX, GY, gl.RGBA, gl.UNSIGNED_BYTE, grid);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb); use(pS, SW, SH); bind(pS, [['uNorm', tx.norm], ['uCatN', tx.catn]]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); use(pM, cv.width, cv.height); const U = pM.u; bind(pM, [['uNorm', tx.norm], ['uCatN', tx.catn], ['uWal', tx.wal], ['uRoom', tx.room], ['uOut', tx.out], ['uMask', tx.mask], ['uCat', tx.cat], ['uSh', tx.sh]].concat([['uWarm', tx.warm]]).slice(0, 9));
-      gl.uniform4f(U.uLamp, on[0], on[1], on[2], on[3]); gl.uniform4f(U.uGlow, gw[0], gw[1], gw[2], gw[3]); gl.uniform4f(U.uTk, tk.x, tk.y, tk.w, tk.h); gl.uniform1f(U.uR, tk.r); gl.uniform1f(U.uBtn, go.y + go.h / 2); gl.uniform2f(U.uCam0, 180, 240); gl.uniform1f(U.uS0, s0); gl.uniform2f(U.uShPx, 1 / SW, 1 / SH); gl.uniform2f(U.uPar, px * 5 * z + (cam.x - lx) * .02, py * 4 * z); gl.uniform3f(U.uBounce, L.b[0], L.b[1], L.b[2]); gl.uniform3f(U.uBg, bgc[0], bgc[1], bgc[2]); gl.uniform1f(U.uDim, dim); gl.uniform1f(U.uGain, gain); gl.uniform1f(U.uDawn, dawn); gl.uniform1f(U.uFull, full); gl.uniform1f(U.uSun, -.55 + .45 * seg(ms, DAWN[0], MS) + px * .4); gl.uniform1f(U.uRev, rev); gl.uniform1f(U.uSeed, (n % 640) | 0);
+      gl.uniform4f(U.uLamp, on[0], on[1], on[2], on[3]); gl.uniform4f(U.uGlow, gw[0], gw[1], gw[2], gw[3]); gl.uniform4f(U.uTk, tk.x, tk.y, tk.w, tk.h); gl.uniform1f(U.uR, tk.r); gl.uniform1f(U.uBtn, go.y + go.h / 2); gl.uniform2f(U.uCam0, 180, 240); gl.uniform1f(U.uS0, s0); gl.uniform2f(U.uShPx, 1 / SW, 1 / SH); gl.uniform2f(U.uPar, px * 5 * z + (cam.x - lx) * .02, py * 4 * z); gl.uniform3f(U.uBounce, L.b[0], L.b[1], L.b[2]); gl.uniform3f(U.uBg, bgc[0], bgc[1], bgc[2]); gl.uniform1f(U.uDim, dim); gl.uniform1f(U.uEdge, dim * (1 - seg(z, .8, 1))); gl.uniform1f(U.uGain, gain); gl.uniform1f(U.uDawn, dawn); gl.uniform1f(U.uFull, full); gl.uniform1f(U.uSun, -.55 + .45 * seg(ms, DAWN[0], END) + px * .4 + side); gl.uniform1f(U.uRev, rev); gl.uniform1f(U.uSeed, (n % 640) | 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
       /* 字和钟 */
       vn = 0; wind += (clamp((t.down ? t.vx : 0) * .05, -40, 40) - wind) * Math.min(1, dt * 3); ex += wind * dt * 3;
       for (const b of bits) { const v = clamp((ms - b.t0) / b.ms, 0, 1); if (v >= 1) continue; const loose = seg(v, 0, .2, E.io), fly = seg(v, .12, 1), f2 = Math.pow(fly, 1.7), lamp = b.z === 2 ? on[2] : b.z === 3 ? on[3] : 1 - dim * .8;
-        const x = b.x + b.dx * f2 + Math.sin(b.ph + fly * 5) * b.sw * fly + ex * fly, y = b.y - b.dy * f2 + Math.cos(b.ph + fly * 4) * b.sw * .5 * fly + loose * 1.2 * (1 - fly), d = Math.hypot(x - L.x, y - L.y) / (R * cam.s), li = Math.min(1, 1.5 / Math.pow(1 + d * d * 1.3, 2) + .10 * (1 - fly)), g = Math.max(lamp, li), a = 1 - seg(v, .55, 1, E.io), dark = b.z === 2 ? on[2] : 0;
+        const x = b.x + b.dx * f2 + Math.sin(b.ph + fly * 5) * b.sw * fly + ex * fly, y = b.y - b.dy * f2 + Math.cos(b.ph + fly * 4) * b.sw * .5 * fly + loose * 1.2 * (1 - fly), d = Math.hypot(x - L.x, y - L.y) / (R * cam.s), li = Math.min(1, 1.5 / Math.pow(1 + d * d * 1.3, 2) + .46 * (1 - fly * .4)), g = Math.max(lamp, li), a = 1 - seg(v, .55, 1, E.io), dark = b.z === 2 ? on[2] : 0;
         const r = mix(g, .067, dark), gg = mix(g * mix(1, .80, dim), .067, dark), bb = mix(g * mix(1, .56, dim), .067, dark); piece(b, x, y, b.rot * f2 + Math.sin(b.ph + n * .004) * .10 * loose, mix(1, Math.cos(fly * b.spin), fly), 1, r, gg, bb, a); }
       if (clk.ok) { const v = seg(ms, CLOCK[0], CLOCK[1]), e = Math.pow(v, 3.2), at0 = 581 - 389 * e, m = Math.max(192, Math.round(at0)), sp2 = v > 0 && v < 1 ? 389 * 3.2 * Math.pow(v, 2.2) / (CLOCK[1] - CLOCK[0]) * 16 : 0, a = (1 - .45 * seg(ms, CLOCK[1], CLOCK[1] + 700)) * (1 - seg(rev, .0, .35)); if (v >= 1) once('clk', 18);
         const put = (mm, al, dy) => { let x = clk.x; for (const ch of `${Math.floor(mm / 60)}:${String(mm % 60).padStart(2, '0')}`) { const g = clk.g[ch]; piece(g, x - 1 + g.a / dpr / 2, clk.y - 3 + g.b / dpr / 2, 0, 1, 1, clk.c[0], clk.c[1], clk.c[2], a * al, dy); x += g.w; } }; if (sp2 > 1.2) { put(m, .62, 0); put(m + Math.round(sp2 * .5) + 1, .30, 1.6); put(m + Math.round(sp2) + 3, .16, 3.2); } else put(m, 1, 0); }
@@ -4197,7 +4203,7 @@ DREAM.of.e = (() => {
       if (rev > .25) root.classList.add('de-back');
       if (u >= 1) { lost = 1; setTimeout(() => { const q = gl.getExtension('WEBGL_lose_context'); q && q.loseContext(); }, 200); }
     }
-    frame(0, 0); last = 0; return {frame, wait() {}};
+    frame(0, 0); last = 0; return {frame, wait() { idle = 1; }};
   }
   return {ms: MS, land: LAND, hold: HOLD, build};
 })();
