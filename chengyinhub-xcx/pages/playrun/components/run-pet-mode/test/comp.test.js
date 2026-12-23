@@ -13,8 +13,8 @@ async function hear(x) { const g = x.i.self.speak; x.i.said = []; x.i.self.speak
 const list = []; const it = (n, f) => list.push([n, f]);
 const arrive = o => ({ leg: leg('strike', Object.assign({ m: 0, arrived: true, got: true }, o)), anchor: 'A', seed: 5, art: { base: 'x' } });
 /* 打赢一局正点：指针到顶上就敲 */
-async function win(x) { for (let i = 0; i < 1500 && x.i.self.gs; i++) { const s = x.i.self.data; if (s.dial && s.dial.hot && x.i.self.gs.wait <= 0) x.i.fire(stage(x), 'touchstart', { x: 200, y: 300 }); await x.e.clock.tick(33); } await x.e.clock.wait(1200); }
-async function lose(x) { for (let i = 0; i < 1500 && x.i.self.gs; i++) { const s = x.i.self.data; if (s.dial && !s.dial.hot && x.i.self.gs.wait <= 0) x.i.fire(stage(x), 'touchstart', { x: 200, y: 300 }); await x.e.clock.tick(33); } await x.e.clock.wait(1200); }
+async function win(x) { for (let i = 0; i < 1500 && x.i.self.gs; i++) { const s = x.i.self.g.view(x.i.self.gs); if (s.dial && s.dial.hot && x.i.self.gs.wait <= 0) x.i.fire(stage(x), 'touchstart', { x: 200, y: 300 }); await x.e.clock.tick(33); } await x.e.clock.wait(1200); }
+async function lose(x) { for (let i = 0; i < 1500 && x.i.self.gs; i++) { const s = x.i.self.g.view(x.i.self.gs); if (s.dial && !s.dial.hot && x.i.self.gs.wait <= 0) x.i.fire(stage(x), 'touchstart', { x: 200, y: 300 }); await x.e.clock.tick(33); } await x.e.clock.wait(1200); }
 
 it('走一段路：聊一句、刨出来、嗅、到了，各一次；拿走那块只报一次', async () => {
   const x = open(); await hear(x); await x.e.clock.wait(1500); for (let m = 300; m >= 0; m -= 5) { x.i.props({ data: { leg: leg('strike', { m }), anchor: 'A' } }); await x.e.clock.wait(260); } await x.e.clock.wait(9000);

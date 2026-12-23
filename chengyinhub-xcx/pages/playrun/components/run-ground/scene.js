@@ -17,6 +17,7 @@ const { createThings } = require('./things.js');
 const { theme, rgba, WHITE } = require('./themes.js');
 const { bubble } = require('./talk.js');
 const L = require('./lens.js');
+const VEIL = [120, 230];
 const CARD = { tall: .34, flat: .26, at: .98 };   // at：离地几个身高，网页五只都放在这么高
 const BAKE = 9, RISE = 360, LATE = 1500, AMB = 33, CELL_FOOT = 38 / 508, CELL_BODY = 330 / 508;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -148,14 +149,16 @@ function createScene(o) {
     if (!T.duel) { x.globalAlpha = old && old.T.duel ? rise : 1; if (!old || old.T.duel) { x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } else { x.globalAlpha = rise; x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; }
     if (T.kind === 'space') fx.stars(x, v, reduced ? 0 : sec, rise);
     x.save(); if (bob) x.translate(0, bob * 14); ground.paintGround(x, v, T, sec, C); fx.low(x, v, T, sec, cam, rise, reduced); x.restore();
-    things.shadows(x, v, T, fx, 1);
+    const vt = { ...v, tall: goal.tall }; /* 别的东西大小按镜头停下来以后算：网页里只有宠物会跟着变大变小 */ things.shadows(x, vt, T, fx, 1);
     const part = things.split(grip || toss ? 99 : r.near); if (!away) { const p = spot(), q = L.toLand(v, p), h = s.body.hop + r.up, k = clamp(1 - h * 5 / 9, .45, 1) * r.tall / L.pxAt(v, q.d); if (T.kind !== 'space' && !sink) fx.shadow(x, v, q, q.d, .62 * k, .27 * k, T, .55); }
     const need = !away && s.st && s.st.name && (T.wet > .3 || tint.dark || tint.rim), m = need && petBuf(r); if (m && T.wet > .3 && T.duel) mirror(x, r, m, sec);
-    things.paint(x, v, part.back, 1);
+    things.paint(x, vt, part.back, 1);
     /* 纸插在头后面，照原型 */
     const cap = !away && !sink && cardBox(r); if (cap) { const n = warp(s.body.soft, s.body.lean)(0, CARD.at), sw = s.body.swing || 0; x.save(); x.translate(cap.x, cap.y); if (sw) { const y = (CARD.at - pin) * r.tall; x.translate(y * -Math.sin(sw), y * (1 - Math.cos(sw))); x.rotate(-sw); } x.translate(n[0] * r.tall, (CARD.at - n[1]) * r.tall); x.rotate((reduced ? 0 : -Math.sin(t / 700) * .04) + sw * .3); x.drawImage(cap.im, -cap.w / 2, -cap.h / 2, cap.w, cap.h); x.restore(); }
     if (!away && s.st && s.st.name) { const hop = s.body.hop + r.up; if (m && (tint.dark || tint.rim)) x.drawImage(m.c, r.x - m.w / 2, r.y - hop * r.tall - m.fy, m.w, m.h); else paintPet(x, s.st, sheets, r, { ...s.body, hop, shadow: 0, pin, pad }); }
-    things.paint(x, v, part.front, 1); fx.high(x, v, T, sec, fx.dt || 0, cam, rise, reduced); fx.dt = 0;
+    things.paint(x, vt, part.front, 1); fx.high(x, v, T, sec, fx.dt || 0, cam, rise, reduced); fx.dt = 0;
+    /* 最上面一截淡进天色，照网页 .pm__3d 的遮罩：120 以上全是天，230 以下全露出来 */
+    if (!T.duel) { const g = x.createLinearGradient(0, VEIL[0], 0, VEIL[1]); g.addColorStop(0, rgba(T.sky, rise)); g.addColorStop(1, rgba(T.sky, 0)); x.fillStyle = g; x.fillRect(0, 0, W, VEIL[1]); }
   }
 
   const s = {

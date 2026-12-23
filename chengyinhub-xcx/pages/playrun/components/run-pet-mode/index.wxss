@@ -25,16 +25,13 @@
 .rm__btn.is-hint,.rm__opt.is-hint{animation:rmPulse 1.2s ease-in-out infinite}.rm__btn.is-down{background:var(--hot);color:var(--on-hot);transform:scale(.97);animation:none}.rm__btn.is-wait{opacity:.55}
 @keyframes rmPulse{50%{transform:scale(1.03);box-shadow:0 0 0 5px rgba(255,138,43,.6)}} /* ds-ok 提示的橙圈，--hot 调淡 */
 /* 敲的那一排 */
-.rm__mark{position:absolute;left:0;top:0;border-radius:20px;background:var(--pr-ink);opacity:.26;transition:opacity .12s,background-color .12s}
-.rm__mark.is-on1{opacity:1}.rm__mark.is-on2{opacity:1;background:var(--pr-acc)}.rm__mark.is-now{opacity:.55}.rm__mark.is-bad{opacity:1;background:var(--bad)}
-/* 正点的表盘 */
-.rm__dial{position:absolute;left:0;top:0;border-radius:50%;border:3px solid rgba(255,255,255,.5);box-sizing:border-box;box-shadow:0 0 0 1px rgba(0,0,0,.35)} /* ds-ok 表盘的描边，压在哪种地面上都要看得见 */
-.rm__goal{position:absolute;left:50%;top:-9px;width:34%;height:15px;margin-left:-17%;border-radius:8px;background:#e8590c} /* ds-ok 表盘上的目标块，四种地面同一个橙 */
-.rm__dial.is-hot .rm__goal{box-shadow:0 0 0 4px #ffd27a}.rm__dial.is-ok{border-color:var(--good)}.rm__dial.is-ok .rm__goal{background:var(--good)}.rm__dial.is-bad{border-color:var(--bad)} /* ds-ok 指到了的那圈亮黄 */
+.rm__mark{position:absolute;left:0;top:0;border-radius:4px/50%;background-color:var(--face);background-image:linear-gradient(rgba(255,255,255,.12),rgba(0,0,0,.3));opacity:.22;transition:opacity .12s,background-color .12s} /* ds-ok 横着的短柱：上亮下暗 */
+.rm__mark.is-on1{opacity:1}.rm__mark.is-on2{opacity:1;background-color:var(--lit)}
 /* 示范 */
+.rm__cues{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:0;transition:opacity .2s linear}.rm__cues.is-on{opacity:1;transition-duration:.33s}
 .rm__cue{position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px}
 .rm__cue.is-turn{width:128px;height:128px;margin:-64px 0 0 -64px;animation:rmTurn 1.85s linear infinite}
-.rm__cue.is-tap{animation:rmTap .77s ease-out infinite}.rm__cue.is-side{width:116px;height:116px;margin:-58px 0 0 -58px;animation:rmSide 2.4s ease-in-out infinite}
+.rm__cue.is-tap{animation:rmTap .77s ease-out infinite}.rm__cue.is-side{width:116px;height:58px;margin:-29px 0 0 -58px;animation:rmSide 2.4s ease-in-out infinite}
 .rm__cue.is-still{animation:none}
 
 /* 顶在头上的那块 */
@@ -46,8 +43,8 @@
 .rm__seg{display:flex;flex-direction:row;border-radius:var(--r);background:var(--pr-ctl);pointer-events:auto}
 .rm__tab{height:44px;line-height:44px;padding:0 18px;border-radius:var(--r);font-size:var(--t14);font-weight:600;color:var(--pr-ink)}
 .rm__tab.is-on{background:var(--pr-ink);color:var(--pr-bg)}
-.rm__quit{width:44px;height:44px;border-radius:22px;background:var(--pr-popc);display:flex;align-items:center;justify-content:center;pointer-events:auto}
-.rm__ico{display:block;width:24px;height:24px}
+.rm__quit{position:absolute;right:16px;z-index:5;width:44px;height:44px;border-radius:22px;background:var(--pr-popc);display:flex;align-items:center;justify-content:center;pointer-events:auto}
+.rm__ico{display:block;width:24px;height:24px}.rm__quit .rm__ico{width:20px;height:20px}
 .rm__way{height:44px;padding:0 16px;border-radius:var(--r);background:var(--pr-popc);display:flex;flex-direction:row;align-items:center;font-size:var(--t15);font-weight:700}.rm__way .rm__ico{margin-right:6px;transition:transform .4s}
 .rm__toast{position:absolute;left:50%;z-index:4;width:120px;height:44px;line-height:44px;margin-left:-60px;border-radius:22px;background:var(--pr-ink);color:var(--pr-bg);font-size:var(--t15);font-weight:700;text-align:center;pointer-events:none}
 /* 底下 */
@@ -73,11 +70,11 @@
 .rm__btn.is-sec{background:var(--pr-popc);color:var(--pr-ink)}
 .rm__two{display:flex;flex-direction:row}.rm__two .rm__btn{flex:1}.rm__two .is-sec{margin-right:10px}
 /* 进度 */
-.rm__pips{display:flex;flex-direction:row;justify-content:space-around;min-height:14px;margin-bottom:8px}
+.rm__pips{display:flex;flex-direction:row;justify-content:space-around;min-height:14px;margin-bottom:12px}
 .rm__dots{display:flex;flex-direction:row}
 .rm__pip{width:12px;height:12px;margin:0 4px;border-radius:50%;background:var(--pip);opacity:.25;transition:opacity .25s,transform .25s}
-.rm__pip.is-on{opacity:1}.rm__pip.is-need{box-shadow:0 0 0 3px var(--pr-acc)}.rm__dots.is-him .rm__pip.is-on{background:var(--him)}
-.rm__bar{height:6px;border-radius:3px;background:rgba(128,128,128,.4);overflow:hidden;margin-bottom:8px} /* ds-ok 进度条的底，深浅地面都用这个灰 */
+.rm__pip.is-on{opacity:1}.rm__dots.is-him .rm__pip.is-on{background:var(--him)}
+.rm__bar{height:6px;border-radius:3px;background:var(--bar);overflow:hidden;margin-bottom:12px}
 .rm__fill{width:100%;height:100%;background:var(--pip);transform-origin:0 50%;transition:transform .2s linear}
 /* 玩完 */
 .rm__won{display:flex;flex-direction:row;align-items:center;justify-content:center;height:52px;margin-bottom:12px}
