@@ -83,7 +83,7 @@ function question(kit, look, extra) {
   }
   if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: base.step ? wordOf(e) : '', peek: base.step ? peekOf(e, rows(k.items)) : null, done: { order: toList(done.order).slice() } });
   if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
-  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement) } });
+  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats) } });
   if (kind === 'story') return Object.assign(base, { q: str(k.title), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
   return Object.assign(base, { judge: k.judge !== false, options: opts(k.options) });
 }

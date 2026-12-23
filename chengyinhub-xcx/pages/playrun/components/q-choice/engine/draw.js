@@ -9,7 +9,7 @@ const { VERT, frag } = require('./shaders.js');
 
 const D = 2;
 const WIRE = '#7fd4ff';
-const BIG = '"CY MaShan","Ma Shan Zheng","STKaiti"';   // 短句用的大字
+const BIG = 'CyMaShan,"STKaiti"';   // 短句用的大字
 
 /** 这一题要用的颜色，照原型本题的 build */
 function palette(look, pal) {

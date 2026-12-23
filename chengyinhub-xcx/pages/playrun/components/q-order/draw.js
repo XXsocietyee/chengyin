@@ -16,7 +16,7 @@ const box = (area) => ({ x: 0, y: area.top, w: area.w, h: Math.max(1, Math.min(a
 
 /**
  * o = { canvas, clock, look, pal, reduced, area, data, solved, busyMs, on(name, detail) }
- * data 是 contract.question() 的结果，word 只有答对以后才有。busyMs：真机给 Date.now，算不过来就少算几帧。
+ * data 是 contract.question() 的结果，word 只有答对以后才有，peek 只有答错过才有。busyMs：真机给 Date.now，算不过来就少算几帧。
  */
 function createOrder(o) {
   const { area, data, reduced } = o;
@@ -55,7 +55,8 @@ function createOrder(o) {
   let dby = null;
   let frame = 0;
   let slow = 0; // 算一行要几毫秒
-  let wanted = false; // 大字正在做
+  let shown = ''; // 条上切着的大字，对错都算；word 只有答对才有
+  let peeked = false;
   let dead = false;
   const parts = []; // 和 model 的 s 一一对应，存像素
   const ring = (x, y, a) => { if (!reduced) rg.push({ x, y, t: clock.now(), a }); };
@@ -78,7 +79,7 @@ function createOrder(o) {
     solved: o.solved,
     on,
     fx: {
-      ready: () => !jobs.length,
+      ready: () => !jobs.length && (!peeked || S.kw >= 1), // 错位的字浮出来了，工具才越过第一道缝
       dust,
       ring,
       wipe() {
@@ -123,15 +124,28 @@ function createOrder(o) {
   });
   const { g } = model;
 
-  // 大字只有答对以后才给进来；进来了才开始做字形
-  function setWord(w) {
-    const t = String(w || '').replace(/\s+/g, /^[\x20-\x7e’]+$/.test(w || '') ? ' ' : '').trim();
-    if (!t || word || wanted || dead) return;
-    wanted = true;
-    word = /^[\x20-\x7e’]+$/.test(t) ? t.slice(0, 12) : Array.from(t).slice(0, 6).join('');
-    const list = g.s.filter((s) => parts[s.i]).map((s) => [parts[s.i], s.slot * h]);
-    jobs = jobs.concat(S.wordJobs(word, list, () => S.bloom(clock.now())));
+  // 大字判过以后才给进来；进来了才开始做字形。place：这一条露整张字的第几段
+  function put(w, place) {
+    const en = /^[\x20-\x7e’]+$/.test(w || '');
+    const s = String(w || '').replace(/\s+/g, en ? ' ' : '').trim();
+    const t = en ? s.slice(0, 12) : Array.from(s).slice(0, 6).join('');
+    if (!t || t === shown || dead) return t;
+    shown = t;
+    jobs = jobs.concat(S.wordJobs(t, g.s.map((v) => [() => parts[v.i], place(v) * h]), () => {
+      S.bloom(clock.now());
+      parts.forEach((p) => { if (p && p.last >= 0) p.hot = true; }); // 等久了痕迹已经定住，叫醒它
+    }));
     clock.kick(tick);
+    return t;
+  }
+  function setWord(w) {
+    if (!word) word = put(w, (s) => s.slot);
+  }
+  // 答错过：每条露出自己该有的那一段，之后跟着条走
+  function setPeek(p) {
+    if (!p || !p.text || word || o.solved) return;
+    peeked = true;
+    put(p.text, (s) => p.at[s.id]);
   }
   const flush = () => { while (jobs.length) jobs.shift()(); };
 
@@ -411,6 +425,7 @@ function createOrder(o) {
     g.s.slice().sort((a, b) => a.slot - b.slot).forEach((s) => {
       jobs.push(() => { parts[s.i] = S.mk(s.i, h, [G.L[s.i]]); });
     });
+    setPeek(data.peek);
   }
   clock.kick(tick);
 
@@ -422,6 +437,7 @@ function createOrder(o) {
     at: { x: LX - 4, y: top - P, w: W + 8, h: H + 2 * P },
     cut: { x: LX - 4 - zone.x, y: top - P - zone.y, w: W + 8, h: H + 2 * P },
     setWord,
+    setPeek,
     // 回执里答对了，这时的顺序就是对的：整张按它写字
     receipt(r) {
       if (r.ok && g.sent) {
@@ -433,8 +449,9 @@ function createOrder(o) {
     },
     kick: () => clock.kick(tick),
     skip() {
-      while (jobs.length) jobs.shift()();
-      if (model.skip()) {
+      flush();
+      if (shown) S.bloom(Math.max(0, clock.now() - 9));
+      if (model.skip(peeked)) {
         flush();
         g.go = clock.now() - 9;
         g.winAt = 0;

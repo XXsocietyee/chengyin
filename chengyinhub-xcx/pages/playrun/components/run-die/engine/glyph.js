@@ -22,7 +22,7 @@ function draw(S, t, k) {
   if (!S.canvas2d) return out;
   const c = S.share('pen', () => { const q = S.canvas2d(w, h); return q && q.getContext('2d', {willReadFrequently: true}); });
   if (!c) return out;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.fillStyle = c.strokeStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.fillStyle = c.strokeStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; /* ds-ok: 字形贴图的遮罩，只取透明度 */
   const f = FS[k]; c.font = FONT[k](f);
   const sx = Math.min(1, (t.length > 2 ? 108 : 104) / c.measureText(t).width), by = h / 2 - LIFT * UNIT + f * .36;
   c.save(); c.translate(w / 2, by); c.scale(sx, 1); c.fillText(t, 0, 0);

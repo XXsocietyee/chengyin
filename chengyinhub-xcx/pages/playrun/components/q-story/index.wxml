@@ -1,0 +1,12 @@
+<view wx:if="{{on}}" class="qst">
+  <canvas wx:if="{{!plain}}" type="webgl" class="qst__cv" style="{{cv}}" />
+  <view wx:if="{{!plain}}" class="qst__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />
+  <view wx:if="{{!plain}}" class="qst__keys"><view wx:for="{{keys}}" wx:key="i" class="qst__key" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.w}}px;height:{{item.h}}px" data-i="{{item.i}}" bindtap="onTap" aria-role="button" aria-label="{{item.on ? '写完，' + item.t : item.t}}" /></view>
+  <scroll-view wx:if="{{plain}}" scroll-y class="qst__plain"><view class="qst__in" style="{{ink}}">
+    <view wx:if="{{step.q}}" class="qst__t">{{step.q}}</view>
+    <view wx:for="{{step.body}}" wx:key="index" class="qst__b">{{item}}</view>
+    <view wx:if="{{hint}}" class="qst__b qst__h">{{hint}}</view>
+    <view wx:for="{{step.options}}" wx:key="index" class="qst__o {{index === armed ? 'is-on' : ''}} {{sent >= 0 ? (index === sent ? 'is-sent' : 'is-gone') : ''}}" data-i="{{index}}" bindtap="onPick" aria-role="button">{{item}}</view>
+  </view></scroll-view>
+  <view class="qst__live" aria-live="polite">{{live}}</view>
+</view>

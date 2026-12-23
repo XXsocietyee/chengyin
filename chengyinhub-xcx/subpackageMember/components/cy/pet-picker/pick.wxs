@@ -1,0 +1,84 @@
+// 五个站成一排，手指左右拨。位置全在视图层算，转一圈接得上头。
+// pos：正中间是第几个（可以是小数，可以一直往一边加）
+var R = { near: 178, far: 94, small: 0.47, tiny: 0.37, step: 150, ms: 320 };
+
+function wrap(d, n) {
+  while (d > n / 2) d = d - n;
+  while (d < -n / 2) d = d + n;
+  return d;
+}
+// 离中间 d 个位置：横移（rpx）、大小、透明、前后
+function place(d) {
+  var a = Math.abs(d), s = d < 0 ? -1 : 1;
+  var x = a <= 1 ? R.near * a : R.near + R.far * (a - 1);
+  var k = a <= 1 ? 1 - (1 - R.small) * a : R.small - (R.small - R.tiny) * (a - 1);
+  var o = a <= 2 ? 1 : Math.max(0, 1 - (a - 2) * 2);
+  return { x: s * x, k: k, o: o, z: 10 - Math.round(a * 2) };
+}
+function nearest(pos, i, n) { return pos + wrap(i - pos, n); }
+function mod(i, n) { return ((i % n) + n) % n; }
+
+function lay(ins, st) {
+  var items = ins.selectAllComponents('.pp__it');
+  for (var i = 0; i < items.length; i++) {
+    var p = place(wrap(i - st.pos, items.length));
+    items[i].setStyle({
+      transform: 'translateX(' + p.x + 'rpx) scale(' + p.k + ')',
+      opacity: p.o,
+      'z-index': p.z
+    });
+  }
+}
+function glide(ins, st, to, rm) {
+  st.run = (st.run || 0) + 1;
+  if (rm) { st.pos = to; lay(ins, st); return; }
+  var mine = st.run, from = st.pos, t0 = 0;
+  function tick(t) {
+    if (mine !== st.run) return;
+    if (!t0) t0 = t;
+    var k = Math.min(1, (t - t0) / R.ms), e = 1 - (1 - k) * (1 - k) * (1 - k);
+    st.pos = from + (to - from) * e;
+    lay(ins, st);
+    if (k < 1) ins.requestAnimationFrame(tick);
+  }
+  ins.requestAnimationFrame(tick);
+}
+function isOn(v) { return v === true || v === 'true'; }
+
+function go(cmd, old, owner, ins) {
+  if (!cmd) return;
+  var st = ins.getState(), a = cmd.split(':'), i = parseInt(a[0]), n = 5;
+  if (st.pos === undefined || a[1] === 'set') { st.run = (st.run || 0) + 1; st.pos = i; lay(owner, st); return; }
+  glide(owner, st, nearest(st.pos, i, n), isOn(ins.getDataset().rm));
+}
+function start(e, owner) {
+  var st = e.instance.getState(), t = e.touches[0];
+  st.run = (st.run || 0) + 1;
+  st.x = t.pageX; st.y = t.pageY; st.from = st.pos || 0; st.axis = ''; st.lx = t.pageX; st.lt = e.timeStamp; st.v = 0;
+}
+function move(e, owner) {
+  var st = e.instance.getState(), t = e.touches[0];
+  if (st.x === undefined) return;
+  var dx = t.pageX - st.x, dy = t.pageY - st.y;
+  if (!st.axis) {
+    if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+    st.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if (st.axis === 'x') owner.callMethod('onDrag');
+  }
+  if (st.axis !== 'x') return;
+  if (e.timeStamp > st.lt) { st.v = (t.pageX - st.lx) / (e.timeStamp - st.lt); st.lx = t.pageX; st.lt = e.timeStamp; }
+  st.pos = st.from - dx / (R.step / 2);
+  lay(owner, st);
+  return false;
+}
+function end(e, owner) {
+  var st = e.instance.getState();
+  if (st.x === undefined) return;
+  st.x = undefined;
+  if (st.axis !== 'x') { if (st.pos !== Math.round(st.pos)) glide(owner, st, Math.round(st.pos), false); return; }
+  var to = Math.round(st.pos - (e.timeStamp - st.lt < 80 ? st.v * 0.9 : 0));
+  glide(owner, st, to, isOn(e.instance.getDataset().rm));
+  owner.callMethod('onSettle', { at: mod(to, 5) });
+}
+
+module.exports = { go: go, start: start, move: move, end: end, place: place, wrap: wrap };

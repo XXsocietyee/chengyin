@@ -1,0 +1,32 @@
+/* 问：跟立着的那样东西聊，宠物坐在旁边听。照原型 play3d.js 的 askIt 和 pet.js 的 askOn。
+   只点写好的选项，不打字，不接 AI。句子从外面放在 leg.ask 里：{open, more, items:[{q, say, back:[{t, say}]}]}，名字写 {pet}。
+   没有句子 can(leg) 就是假，不出入口。输入多一种 {type:'pick', i}：点了 view.options 的第几个。 */
+const K = require('./_kit.js');
+const list = leg => leg && leg.ask && Array.isArray(leg.ask.items) ? leg.ask.items.filter(q => q && q.q && q.say) : [];
+const options = s => s.back ? s.back.map(b => ({ t: b.t, say: b.say })) : s.left.length ? s.left.slice(0, 3).map(i => ({ t: s.items[i].q, i })) : [{ t: '聊完了', end: 1 }];
+function you(s) { s.st = 'you'; s.idle = 0; }
+function tell(s, a) { s.log.push({ me: 0, t: a.say }); const ms = K.clamp(a.say.length * 120, 1100, 3400); s.st = 'say'; s.talk = s.t + ms; s.prop.hop = .6; K.tone(s, 300, .08, .06); K.buzz(s, 'tick'); K.act(s, 'sniff'); K.later(s, ms, 'said', a.back || null); }
+module.exports = Object.assign(K.define('ask', {
+  max: 300000,
+  init(s, leg) {
+    const c = s.cam, low = c.h < 700, D = K.C.distRow(c, low ? .3 : .37), o = K.T.of(leg), z = Math.min(c.h * (low ? .23 : .27) / o.h, c.w * .46 / o.w) * D / c.f, a = leg.ask || {}, items = list(leg);
+    K.place(s, D, c.w * .13 * D / c.f, z / o.k); K.side(s, c.d1 / .45);   // 宠物比原型靠前一点：组件里大小只跟远近走
+    Object.assign(s, { open: a.open || '', more: a.more || '', items, left: items.map((_, i) => i), log: [], back: null, talk: 0, st: 'open' }); if (items.length) K.later(s, 650, 'open'); else K.end(s, false);
+  },
+  on: {
+    open(s) { if (s.open) tell(s, { say: s.open }); else you(s); }, answer: tell,
+    said(s, back) { K.act(s, 'idle'); if (back) s.back = back; else if (!s.left.length && s.more) { s.st = 'wait'; return K.later(s, 500, 'more'); } you(s); },
+    more(s) { const t = s.more; s.more = ''; tell(s, { say: t }); }
+  },
+  input(s, ev) {
+    if (ev.type !== 'pick' || s.st !== 'you') return; const o = options(s)[ev.i]; if (!o) return; if (o.end) return K.end(s, true);
+    const q = o.i == null ? o : s.items[o.i], back = o.i == null ? [] : (q.back || []).filter(b => b && b.t && b.say); s.back = null; s.left = s.left.filter(i => i !== o.i);
+    s.log.push({ me: 1, t: o.t }); s.st = 'think'; K.buzz(s, 'tick'); K.later(s, 450, 'answer', { say: q.say, back: back.length ? back : null });
+  },
+  step() {},
+  view(s) {
+    const on = s.t < s.talk, move = on && !s.reduced, q = K.propView(s, { talk: on ? 1 : 0, rot: move ? +(Math.sin(s.t / 90) * .045).toFixed(4) : 0 }); if (move) q.lift += Math.abs(Math.sin(s.t / 130)) * .05;
+    const ask = s.st === 'you' && !s.over;
+    return { things: [q], log: s.log.slice(-12), dots: s.st === 'think' ? 1 : 0, options: ask ? options(s).map(o => o.t) : [], prog: { n: s.items.length - s.left.length, of: s.items.length }, hint: ask ? K.hint(s, 'pick', []) : null };
+  }
+}), { can: leg => list(leg).length > 0 });
