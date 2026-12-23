@@ -34,7 +34,7 @@ function scene(at, opt, proto) {
       const right = MIX[all.length].map((i) => all[i]);
       const kit = { type: 'match', left: x.list.map((p, i) => ({ id: `l${i}`, label: p[0] })), right };
       const truth = x.list.map((_, i) => [`l${i}`, `r${i}`]);
-      let state = { run: { judges: {} }, stop: 1 };
+      let state = { run: { enabled: true, judges: {} }, stop: 1 };
       const data = C.question(kit, env.look, state);
       data.step = !x.whole;
       const y0 = top - ROOM;

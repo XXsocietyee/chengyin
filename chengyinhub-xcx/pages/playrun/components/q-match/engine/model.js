@@ -332,7 +332,7 @@ function createModel(o) {
       tx = Math.max(s.slot < N ? 0 : -60, hand.gx);
       ty = hand.gy;
       tr = mat === 'cyber' ? 0 : clamp(Math.abs(s.vy) / 1300) * (s.vy > 0 ? 0.035 : -0.035);
-    } else if (nud && nud.s === s) tx = nud.x;
+    } else if (nud && nud.s === s) tx = nud.x; else if (s === sel) tx = Math.max(2, lo - 9);   // 点选的往茬口探一点，深底上影子看不见
     if (mat === 'stardust' && !rm && !s.done && !held && lo && !(r && busyRow(r))) { ty += Math.sin(T * 0.9 + s.i * 2) * 1.2; tr += Math.sin(T * 0.7 + s.i) * 0.005; go = true; }
     if (rm && !held) {
       if (Math.abs(tx - s.x) + Math.abs(ty - s.y) > 0.1) go = true;
