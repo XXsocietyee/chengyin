@@ -1,7 +1,13 @@
 .pg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
 .pg__pet { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
-.pg__story { position: absolute; left: 32px; right: 32px; top: 190px; font-size: 19px; line-height: 2; opacity: 1; transition: opacity .35s; }
-.pg__story.is-quiet { opacity: 0; }
+.pg__lean, .pg__bg, .pg__quake { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-size: 100% 100%; }
+.pg__pet { animation: pg-in .4s ease; }
+@keyframes pg-in { 0% { opacity: 0; } 100% { opacity: 1; } }
+.pg__pet.is-bye { opacity: 0; transition: opacity .4s; }
+.pg__p { padding: 0 32px; }
+.pg__p:first-child { padding-top: 190px; }
+.pg__story { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-size: 100% 100%; font-size: 19px; line-height: 2; opacity: 1; }
+.pg__story.is-quiet { opacity: 0; transition: opacity .35s; }
 .pg__story.is-dim { opacity: .2; }
 .pg__p { margin-bottom: 24px; }
 .pg--a { animation: pg-a .22s linear; }
