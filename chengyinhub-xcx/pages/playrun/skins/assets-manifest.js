@@ -1,4 +1,6 @@
 // 宠物图：五个宠物同一套规格。换图用新前缀，不覆盖旧的；地址只写在这里。
+// 地上的小东西
+const PROP_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/ground-1/';
 const PET_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pets5-1/';
 const COLS = 8;
 const CELL = { stage: [360, 381], small: [240, 254] };
@@ -25,4 +27,10 @@ function petArt(pet, action, size = 'stage') {
 }
 const petStill = (pet) => `${PET_BASE}${pet}/still@small.webp`;
 
-module.exports = { PET_BASE, FRAMES, petArt, petStill };
+// 字体：name 是注册用的名字；file 是相对路径，上传后补前缀。由 tools/run-assets/fonts.py 切出
+const fonts = [
+  { name: 'CyMaShan', files: [{ file: 'fonts-1/ma-shan-zheng.woff2', chars: 3645, bytes: 1597628 }] },
+  { name: 'CyWenKai', files: [{ file: 'fonts-1/lxgw-wenkai.woff2', chars: 3666, bytes: 815452 }] },
+];
+
+module.exports = { PET_BASE, PROP_BASE, FRAMES, petArt, petStill, fonts };

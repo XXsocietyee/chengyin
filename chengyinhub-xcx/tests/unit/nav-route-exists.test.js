@@ -210,6 +210,8 @@ const ORPHAN_EXEMPT = new Map([
   // 2026-11-22 #895:pages/playkit 只放玩法组件,微信要求分包至少一页,否则 preloadRule 'subpackagePlaykit' 报找不到包。
   ['/pages/playkit/index/index', '玩法组件分包占位页:编译器要求分包至少一页,站内无入口,误入回首页'],
   // 2026-11-22 主包/创作分包瘦身:pages/publishkit 只放创作页非首屏组件,同样需要一页才能被 preloadRule 引用。
+  // 2026-12-23 掷骰分包 pages/playrun 只放组件，同样需要一页才能被 preloadRule 引用。
+  ['/pages/playrun/index/index', '掷骰组件分包占位页:编译器要求分包至少一页,站内无入口,误入回首页'],
   ['/pages/publishkit/index/index', '创作组件分包占位页:编译器要求分包至少一页,站内无入口,误入回首页'],
   ['/pages/topic/catalog/index', '已下线(F14c):旧分享卡重定向页,带 id 进主题页、其余回首页,2026-12-18 后删'],
   // 2026-09-22 Phase 0 立体藏品卡闸口页:走查用的实验室页,站内不给入口(卡好不好看还没拍板),

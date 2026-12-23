@@ -5,7 +5,8 @@ const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
 const ENTRY_PATHS = ['app.js', 'pages', 'components', 'subpackageA', 'subpackageP3', 'subpackageRoam', 'utils']
-const SKIP_DIRS = new Set(['ec-canvas', 'miniprogram_npm', 'tests', 'scripts'])
+// 掷骰各组件自己的 test 目录不进包(project.config.json packOptions)
+const SKIP_DIRS = new Set(['ec-canvas', 'miniprogram_npm', 'tests', 'test', 'scripts'])
 
 function jsFiles(entry) {
   const absolute = path.join(ROOT, entry)

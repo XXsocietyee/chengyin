@@ -1,0 +1,1 @@
+<view class="chip {{hot ? 'is-hot' : ''}}" bindtap="pick"><slot name="lead"></slot><text class="chip__t">{{label}}</text><slot></slot></view>

@@ -57,6 +57,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [],
   "tally": {
@@ -148,6 +149,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [],
   "tally": {
@@ -239,6 +241,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [],
   "tally": {
@@ -330,6 +333,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [],
   "tally": {
@@ -430,6 +434,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -550,6 +555,23 @@
       "1"
      ]
     ]
+   }
+  },
+  "judges": {
+   "2": {
+    "stop": 2,
+    "kind": "match",
+    "seq": 1,
+    "result": "step",
+    "bad": [],
+    "done": {
+     "pairs": [
+      [
+       "a",
+       "1"
+      ]
+     ]
+    }
    }
   },
   "words": [],
@@ -675,6 +697,26 @@
       "1"
      ]
     ]
+   }
+  },
+  "judges": {
+   "2": {
+    "stop": 2,
+    "kind": "match",
+    "seq": 2,
+    "result": "wrong",
+    "bad": [
+     "b",
+     "3"
+    ],
+    "done": {
+     "pairs": [
+      [
+       "a",
+       "1"
+      ]
+     ]
+    }
    }
   },
   "words": [],
@@ -809,6 +851,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -956,6 +999,7 @@
   },
   "swaps": 1,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -1078,6 +1122,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -1188,6 +1233,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -1321,6 +1367,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -1467,6 +1514,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -1659,6 +1707,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -1884,6 +1933,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -2109,6 +2159,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -2334,6 +2385,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -2531,6 +2583,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -2767,6 +2820,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -2956,6 +3010,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -3141,6 +3196,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -3414,6 +3470,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -3643,6 +3700,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -3915,6 +3973,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -4272,6 +4331,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
