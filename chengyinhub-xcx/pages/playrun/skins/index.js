@@ -9,7 +9,10 @@ const { choiceSkin } = require('./choice.js');
 function skin(look, pal) {
   const l = lookOf(look);
   const p = palOf(pal);
-  const c = table[l][p];
+  const { words, ...c } = table[l][p];
+  const m = material(l, c);
+  // 对、错、提示当文字写时用：浅底各有加深过的一组，深底就是原来的亮色
+  const [goodText, badText, tipText] = words || [OK, NO, m.gold];
   return {
     ...c,
     ...LAMP[l],
@@ -19,7 +22,10 @@ function skin(look, pal) {
     crit: CRIT,
     good: OK,
     bad: NO,
-    ...material(l, c),
+    goodText,
+    badText,
+    tipText,
+    ...m,
     dieOk: dieResult(c.die, true),
     dieNo: dieResult(c.die, false),
   };
@@ -30,6 +36,7 @@ const MATERIAL = {
   ui: 'ui', face: 'face', brush: 'brush', 'go-face': 'goFace', r: 'r', rs: 'rs', 'go-r': 'goR',
   'go-shadow': 'goShadow', go: 'go', 'go-ink': 'goInk', sub: 'sub', 'sub-ink': 'subInk',
   strong: 'strong', gold: 'gold', veil: 'veil',
+  good: 'goodText', bad: 'badText', tip: 'tipText',
 };
 
 function flatVars(name, die) {

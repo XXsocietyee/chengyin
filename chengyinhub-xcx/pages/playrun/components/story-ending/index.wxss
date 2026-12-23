@@ -1,0 +1,25 @@
+/* 结局。字号、行距、位置由 model.js 按屏高算好写在行内；这里只有样子和过渡。 */
+.se { position: fixed; left: 0; top: 0; right: 0; overflow: hidden; color: var(--se-ink); }
+.se--flow { position: relative; }
+.se__solo { position: absolute; left: 0; top: 0; right: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; opacity: 0; transform: translateY(-32%); transition: opacity 340ms ease-out, transform 600ms cubic-bezier(.5, 0, .3, 1); pointer-events: none; }
+.se__solo.is-on { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.se__ink { transition: transform 420ms ease-out; }
+.se__ink.is-nudge { transform: translateY(-14px); }
+.se__cv { display: block; }
+.se__plain { display: block; text-align: center; white-space: pre-wrap; font-family: "STKaiti", "KaiTi", "Kaiti SC", serif; }
+.se__last { position: absolute; left: 0; top: 0; right: 0; box-sizing: border-box; display: flex; flex-direction: column; pointer-events: none; }
+.se__last.is-on { pointer-events: auto; }
+.se__body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: stretch; text-align: center; }
+.se__body.is-lost { text-align: left; }
+.se__p { opacity: 0; transform: translateY(14px); transition: opacity 420ms ease-out, transform 420ms ease-out; }
+.is-on .se__p { opacity: 1; transform: translateY(0); }
+.se__t { display: block; white-space: pre-wrap; }
+.se__end { display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.is-lost .se__end { justify-content: flex-start; }
+.se__die { flex: none; display: block; margin-left: 8px; }
+.se__take { flex: none; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; opacity: 0; transform: translateY(24px); transition: opacity 300ms ease-out, transform 300ms ease-out; }
+.is-on .se__take { opacity: 1; transform: translateY(0); }
+.se__go { transition: transform 420ms ease-out; }
+.se__go.is-nudge { transform: translateY(-9px); }
+.se--paper .se__body { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", serif; }
+.is-cut .se__solo, .is-cut .se__p, .is-cut .se__take { transition: none; }
