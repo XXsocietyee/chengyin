@@ -6,7 +6,7 @@ const { tray } = require('./model.js');
 // 匾的下沿在哪，draw.js 摆好匾就记一笔；外壳给不出这个数。只认同一块 area 的
 let last = null;
 const same = (a, b) => ['w', 'h', 'top', 'bottom'].every((k) => a[k] === b[k]);
-const TALK = 66; // 站着说一句话，从脚底到气泡顶要这么高
+const TALK = 60; // 站着说一句话，从脚底到气泡顶要这么高
 const HEAD = { by: 0.4, tall: 42 }; // 只露头时小一点，字块底下那一条里看得见大半个头
 
 module.exports = {
@@ -18,6 +18,7 @@ module.exports = {
   slide: { up: 0, x: 260, ms: 500, ease: 'glide' },
   // 气泡：它缩到 .44，网页把气泡放大 2.27 倍补回来，这里直接写放大以后的数
   bub: { right: 132, bottom: 44, max: 476.7, size: 34.05, pad: [25, 34.05] },
+  // draw.js 摆好匾就来记一笔
   mark(area, foot) { last = { area: Object.assign({}, area), foot }; },
   /** area 是题组件的 area；box = { H 屏幕高, n 候选字个数 } */
   spot(area, box) {

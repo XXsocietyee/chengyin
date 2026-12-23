@@ -108,7 +108,7 @@ function layout(labels, area, mat, face, measure, bare) {
   const top = Math.round(area.top + HEAD + Math.max(0, room - keep - H) * 0.3);
   const { cw, mr } = pick;
   const rx = Math.round(W - mr - cw - FR);
-  return Object.assign(pick, { mat, n, W, h, H, top, cx: W - mr - cw / 2, rx, rw: W - rx, bottom: area.bottom,
+  return Object.assign(pick, { mat, n, W, h, H, top, cx: W - mr - cw / 2, rx, rw: W - rx, bottom: area.bottom, foot: (area.h || area.bottom + 2) + 22,
     bare: !!bare, ts: bare ? SMALL : 1, tall: TALL[mat] * (bare ? SMALL : 1), slack: Math.max(0, area.bottom - top - H) + under });
 }
 
