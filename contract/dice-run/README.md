@@ -59,7 +59,8 @@
   "items": [{"stop":1,"id":"cake","in":"bag","name":"桂花糕","stat":"sta","d":2}],   // 一次答对送的。in=wait：背包满了，先放着
   "passes": {"2":1},            // 哪一站还有几条免费提示没看（小游戏送的、幸运换的）
   "swaps": 0,                   // 用幸运换过几次，也是下一次 hint 的 seq
-  "judge": null,                // 逐项判到哪了，见第 9 节
+  "judge": null,                // 刚刚逐项判的那一题，见第 9 节
+  "judges": {},                 // 每一站判到哪了，键是站号，支线是 "0"。重进、换手机、在主线和支线之间来回，都照这里摆回来
   "words": [{"stop":6,"text":"灯"}],          // 排序拼出来的大词，答对才有；作者没填就没有这一条
   "log": [{"k":"sta","n":-1,"why":"stop","stop":3,"text":"走到旧书店 -1"}],  // 最近 12 次变化，新的在前
   "tally": {"first":2,"wrong":3,"act":4},     // 一次答对几题、答错几次、走过几站
@@ -128,7 +129,9 @@
 - 归零：生命回到 2，体力回到 3，不限次数，不收费。归零只挡掷骰，不挡答题、到站，也不清掉题目和已填的内容。**这三个数永远不能让人走不到结局。**
 - 路上那一掷：走过指定的那一站以后才有。有支线就有；只有线索没有支线，开局没赢到线索的才有。走过了还没掷，随时能补，但不掷它就掷不了结尾。**那一站被分支绕过去了，这一局就没有路上那一掷，也没有支线，不挡结尾。**
 - 结尾那一掷：**这条路走完**（现有走站引擎走到任何一个终点站，本局变成 `COMPLETED`）、路上那一掷定了以后。不要求每一站都走过，不许拿站数去数。支线没做完也能掷。
-- 站号一律是这一站在全部站里的固定序号，不是玩家走到的第几个。`deed` 只收走过的站和现在该去的站；`check`、`hint` 只收现在该去的站。
+- **站号从哪里来**：掷开局的那一次写回里，把这一局冻住的发布快照里作者排的站序存进 `run.order`（nodeId 数组，和玩家看到的站点列表同一个顺序），分支局、直线局都存。站号 = 在 `run.order` 里的位置，从 1 数，以后只读它。不许从 `State` 的 `nodeStates`、`nodeOrder` 或实时主题里数；作者后来删站、下架站，号不变，那一站照样占着号。没开局时用已发布快照的同一个顺序。现在该去的站不在里面，回 `DR_NEED_UPDATE`。
+- 开了掷骰的路线不许绕回走过的站（`allowLoop`），发布时拦下。
+- 站号不是玩家走到的第几个。`deed` 只收走过的站和现在该去的站；`check`、`hint` 只收现在该去的站。
 
 ## 4. 重复请求
 
@@ -178,7 +181,7 @@
 ```
 - 支线、线索、`win`、`lose`、`bad` 都可以不写。`lose` 和这个结局的 `bad` 都没写，没掷过就是 `plain`。`bad` 只按结局代码对，对不上任何结局的，发布时拦下，不能悄悄不生效。
 - 台词和故事里写 `{pet}`，服务器换成这一局那只宠物的名字（peng 阿蓬、douya 豆芽、gudu 咕嘟、mashu 麻薯、mian 绵绵）再下发，手机不用管。
-- 站号按现有的走站顺序从 1 数；超出站数的站号，发布时拦下。
+- 站号按作者排的站序从 1 数（第 3 节）；超出站数的站号，发布时拦下。
 - 没有 `diceRun` 或 `enabled=false`：保存、发布、下发的内容和今天**逐字节一样**，字段都不出现。
 - 主题详情里只下发 `{"enabled":true,"v":1}`，其余全部拿掉。支线答案、线索、两版结局只出现在编辑器和审核后台。
 - 所有文字进现有的内容审核。
@@ -206,7 +209,7 @@
   "done":{"pairs":[["a","1"]]}} // 已经判对的，重进、换手机照它摆回来。分类是 {"placement":{条:类}}，排序是 {"order":[…]}，选字是 {"text":"…"}
 ```
 - 不算进题目自己的冷却和次数上限。
-- 每错一步生命 −1、答错次数 +1，这一站就不算一次答对。`safeStops` 里的不扣生命。重发同一个 `seq` 不多扣，回同一份。
+- 每错一步生命 −1、答错次数 +1，这一站就不算一次答对；支线也一样，错过就不给幸运。`safeStops` 里的不扣生命。重发同一个 `seq` 不多扣，回同一份。
 - 暂时不能交（没到这一站、参数不对、判过的又交）：回错误，不扣东西。
 - `solved` 以后，照现有接口把整份交上去（连线 `pairs`、分类 `placement`、排序 `order`、选字的字，就用 `done` 里的），完成这一站。直接整份交也行，和今天一样判；答错按一次算。
 - 逐字猜词（hangman）那种选字，`text` 是整个词，本来就写好的字和中间的间隔符也算格子，一格一个；`bad` 按这个数。服务器比的时候也用整个词。
@@ -241,7 +244,7 @@ String text(String raw, String pet);                  // 换掉 {pet}
 
 // service.support.DiceRunEngine（B 写）：rules.js 的 Java 版，状态就是 State.diceRun 那个 ObjectNode
 static ObjectNode state(TopicRouteEngine.State s);    // 没有就建空的
-// Road 由服务层每次从 TopicRouteEngine.State 现算，不存进 run：stops 总站数，now 该去第几站（走完是 0），over 走完没有
+// Road 由服务层每次用 run.order 和 TopicRouteEngine.State 现算，不存进 run：stops = run.order 的长度，now 该去第几站（走完是 0），over 走完没有
 static final class Road { final int stops, now; final boolean over; }
 static boolean start(DiceRunRules c, ObjectNode run, String pet, IntSupplier d20);   // 返回有没有改动；出错抛 DiceRunEngine.Refusal(errorCode, 中文)
 static boolean points(…); roll(c, run, road, at, d20); reroll(…); accept(…); heal(…); deed(c, run, road, stop, hint); side(…);
