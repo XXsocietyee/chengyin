@@ -25,7 +25,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             "member_cash_withdraw", "oms_order", "refund_application", "merchant_lead", "cms_registration", "cms_registration_scan",
             "member_visited_poi", "roam_stamp", "player_node_progress", "roam_fog_tile", "roam_poi_found", "roam_poi_reward_log",
             "roam_session", "roam_shop_visit", "track_draft", "tms_browse_record", "play_attempt_log",
-            "event_arrival_verification", "biz_event_log", "member_interest_profile", "ums_creative_square",
+            "event_arrival_verification", "biz_event_log", "member_interest_profile", "recommendation_score_daily", "ums_creative_square",
             "merchant_customer_profile", "player_growth", "member_collectible", "player_badge", "sys_config",
             "npc_chat_log", "npc_chat_request", "ai_generation_log", "club_lead_checkin"};
     /** 快照之后才有的表 → 建表的 migration(只截取该表的 CREATE TABLE 原文)。 */
@@ -50,6 +50,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             {"player_topic_tag", "migration_20260820_new_city_preference_chain.sql"},
             {"content_draft", "migration_content_draft_im_poll_20260828.sql"},
             {"photo_check_intent", "migration_photo_check_intent_20261023.sql"},
+            {"member_analytics_preference", "migration_20261222_analytics_opt_out.sql"},
             {"topic_route_session", "migration_20260823_topic_route_graph.sql"},
             {"topic_route_action", "migration_20260823_topic_route_graph.sql"},
             {"circle_explore_record", "migration_circle_theme_batch2_20260821.sql"},
