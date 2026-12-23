@@ -96,7 +96,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
       if (q.gone) return
       const e = ez(clamp((V.now - q.born) / 420, 0, 1)); if (e <= 0) return
       const S = shape(q.k); let { x, y } = q, m = s
-      if (q.f) { const u = q.f * q.f * (3 - 2 * q.f), o = lay.slots[q.slot], a = o.size / 24; x += (o.x - x) * u; y += (o.y + (S.mid - 12) * a - y) * u; m += (a - m) * u }
+      if (q.f) { const u = q.f * q.f * (3 - 2 * q.f), o = lay.slots[q.slot], a = o.size / 24; x += (o.x - x) * u; y += (o.y + (S.mid - 12) * a - y) * u; m += (0.71 - m) * u }
       c.save(); c.translate(x, y)
       const kk = (1 + q.p * 0.12) * (0.6 + 0.4 * e); c.scale(kk, kk); c.globalAlpha = e
       if (q.f > 0.25) { c.scale(m, m); c.translate(-12, -S.mid); c.fillStyle = col[q.k].c; S.trace(c); c.fill(); if (skin.rim[q.k]) { c.strokeStyle = skin.rim[q.k]; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke() } } else { c.save(); FILL[L](c, q, S, m, col[q.k], px, e); c.restore() }

@@ -42,7 +42,7 @@ async function web(browser, look, dir) {
       const f = path.join(dir, `${name}-${n}.png`); await page.screenshot({ path: f, clip })
       await page.evaluate((c) => { const p = ph(); if (c) { if (window.__on) p.classList.add('bb-on'); p.style.translate = window.__keep; void getComputedStyle(p.querySelector('.rd') || p).opacity; p.classList.remove(c) } }, cls); return f
     }
-    shots.push({ n, web: await one('web', ''), bg: await one('bg', 'k-bg'), story: await one('story', 'k-story') })
+    shots.push({ n, web: await one('web', ''), bg: await one('bg', 'k-bg'), story: await page.evaluate(() => performance.now() - __t0 < 420 || !!__me.dead) ? await one('story', 'k-story') : path.join(dir, `bg-${n}.png`) })
   }
   await run(o.at, snap, async (n, ev) => page.evaluate(async ([n, ev, F, r, q]) => {
     const me = window.__me

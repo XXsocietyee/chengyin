@@ -127,7 +127,7 @@ function createGame({ job, lay, reduced, seed, emit }) {
       for (let i = 0; i < later.length; i++) if (later[i][0] <= now) { const f = later.splice(i--, 1)[0][1]; f() }
       slots.forEach((o) => { if (o.pop != null) o.pop += d })
       if (ph === 'retry') { const b = sim.b, k = 1 - Math.exp(-d / 160); b.x += (lay.w / 2 - b.x) * k; b.y += (lay.Y0 + (lay.Y1 - lay.Y0) * 0.36 - b.y) * k; b.vx = b.vy = 0; b.sq = 0; sim.trail.length = 0; sim.rings.length = 0 }
-      else if (ph !== 'over') {
+      else if (ph !== 'bye' && ph !== 'over') {   // 收场时球停在原地淡掉
         const u = (now - swayAt) / 1000; if (u < 0.7) hand.sway(Math.sin(u / 0.7 * Math.PI * 4) * 16)
         // 示范到点了，球却正被踢着：等它空下来马上补，不丢掉这一次；补完重新数五秒
         if (owed && ph === 'play') { if (sim.demo()) { if (owed === 'late') nudge.touch(); owed = false } else owed = 'late' }

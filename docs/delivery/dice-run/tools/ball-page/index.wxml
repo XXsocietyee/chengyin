@@ -3,7 +3,7 @@
   <view class="pg__lean" style="{{lean}}">
     <view class="pg__bg"></view>
     <view class="pg__story {{quiet ? 'is-quiet' : ''}} {{dim ? 'is-dim' : ''}} {{quake === 'ha' || quake === 'hb' ? 'pg--' + quake : ''}}"><view wx:for="{{lines}}" wx:key="*this" class="pg__p">{{item}}</view></view>
-    <view class="pg__pet {{quake ? 'pg--' + quake : ''}} {{bye ? 'is-bye' : ''}}"><run-pet wx:if="{{ball && !over}}" id="pet" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="{{petMode}}" /></view>
+    <view class="{{quake ? 'pg--' + quake : ''}}"><view class="pg__pet {{bye ? 'is-bye' : ''}}"><run-pet wx:if="{{ball && !over}}" id="pet" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="{{petMode}}" /></view></view>
   </view>
   <run-ball wx:if="{{ball && !over}}" id="ball" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{ball}}" data="{{data}}" geo="{{geo}}" bind:cue="onCue" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" />
   <run-feel wx:if="{{feel}}" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" data="{{feel}}" bind:stage="onStage" bind:done="onDone" bind:feel="onFeel" />
