@@ -48,7 +48,7 @@ Page({
   _leave() {
     if (this._over) return;
     this._over = true;
-    wx.navigateBack();
+    wx.navigateBack({ fail: () => wx.reLaunch({ url: '/pages/index/index' }) });
   },
   onBack() {
     if (getCurrentPages().length > 1) {

@@ -11,6 +11,7 @@
 |---|---|---|---|---|
 | `pages/play/utils/game-shell.js` | 1 | 整屏玩法收起、故事流淡入 | 无：r17-L20 改用 `story-sky.js skyFade`（200ms ease-out worklet） | 已补 |
 | `pages/play/utils/play-look.js` | 1 | 大图从缩略图长出来 | 大图直接出现，不从缩略图长出 | 暂接受（计划：`share-element` 或复用 `story-sky.js skyTween` 做位移 + 缩放；r17-L20 因包体棘轮余量不足暂未合入） |
+| `pages/playrun/core/canvas-host.js` | 1 | 掷骰的画布放故事页还是普通页面；手机上一律故事页，只有模拟器换普通页面 | 无（真机已确认故事页拿得到画布） | 接受 |
 | `pages/play/utils/story-sky.js` | 1 | `skyOn()`：worklet 能用才走 Skyline 路径 | 无（判定函数本身） | 接受 |
 | `pages/play/utils/menu-open.js` | 1 | 菜单缩放弹出 | 菜单直接出现，没有缩放 | 暂接受（计划：worklet scale） |
 | `pages/play/utils/play-stage-pops.js` | 1 | 地点卡逐行入场节奏 | 卡片各行同时出现 | 暂接受 |
