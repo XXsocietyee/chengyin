@@ -1,0 +1,71 @@
+/* 小游戏的公用底子：时钟、随机数、定时、宠物动作、示范、结束。全是纯函数，状态是能存成 JSON 的普通对象。
+   写法见 index.js 开头。 */
+const C = require('../cam.js'), T = require('../things.js');
+const TICK = 16, IDLE = 5000, MAX = 90000;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+function copy(o) { if (o === null || typeof o !== 'object') return o; if (Array.isArray(o)) { const a = new Array(o.length); for (let i = 0; i < a.length; i++) a[i] = copy(o[i]); return a; } const r = {}; for (const k in o) r[k] = copy(o[k]); return r; }
+function rnd(s) { s.seed = (s.seed + 0x6D2B79F5) | 0; let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+/* 过 ms 毫秒做 def.on[name](s, arg) */
+const later = (s, ms, name, arg) => { s.tm.push({ at: s.t + ms, name, arg: arg === undefined ? null : arg }); };
+/* 一下子的事：声音、震动、说话、跳。组件按 i 的先后各演一次 */
+const fx = (s, k, o) => { s.fx.push(Object.assign({ i: ++s.fxi, k }, o)); if (s.fx.length > 40) s.fx.shift(); };
+const tone = (s, hz, sec, vol) => fx(s, 'tone', { hz: Math.round(hz), ms: Math.round(sec * 1000), vol });
+const buzz = (s, name) => fx(s, 'feel', { name });       // tap | hit | bad | win
+const say = (s, key) => fx(s, 'say', { say: key });
+const hop = (s, n) => fx(s, 'hop', { n });
+const squash = (s, v) => fx(s, 'squash', { v });
+const lean = (s, v) => fx(s, 'lean', { v });
+const act = (s, name, ms) => { const p = s.pet; if (p.act === name && p.frame == null && !ms) return; p.act = name; p.frame = null; p.n++; p.end = ms ? s.t + ms : 0; };
+const pose = (s, name, frame) => { const p = s.pet; p.act = name; p.frame = frame; p.end = 0; };
+const busy = s => s.pet.end > s.t;
+const end = (s, win, more) => { if (!s.over) { s.over = Object.assign({ win: !!win }, more); s.tm = []; } };
+/* 照原型 go()：先提速，快到了自己慢下来。返回到了没有 */
+function go(s, x, d, dt, max) {
+  const p = s.pet, dx = x - p.x, dd = d - p.d, L = Math.hypot(dx, dd); p.v += (Math.min(max, L * 3.4 + 1) - p.v) * (1 - Math.exp(-dt * 7));
+  if (L < .25) { p.v = 0; return true; }
+  const st = Math.min(L, p.v * dt); p.x += dx / L * st; p.d += dd / L * st;
+  const a = Math.abs(Math.atan2(dx, dd)) * 57.3, r = dx > 0, w = a < 24 ? 'walkb' : a < 66 ? 'walkq' : a < 112 ? 'walks' : a < 154 ? (r ? 'walkr' : 'walk') : 'walkf';
+  act(s, w); p.flip = r && (w === 'walks' || w === 'walkq'); return L < .7;
+}
+const stand = s => { s.pet.v = 0; if (/^walk/.test(s.pet.act)) act(s, 'idle'); };
+/* 这一站立着的东西，放在 d、x，k 是再缩放多少 */
+function prop(s, k) { const o = T.of(s.leg), z = o.k * (k || 1), q = s.prop; q.z = z; q.top = o.top * z; q.w = o.w * z; q.spin = o.spin ? [o.spin[0] * z, o.spin[1] * z] : [0, o.top * z * .55]; q.mouth = (o.mouth || o.top * .7) * z; }
+function place(s, d, x, k) { s.prop.to = [d, x]; if (!s.prop.on) { s.prop.d = d; s.prop.x = x; s.prop.on = 1; } prop(s, k); return d; }
+function propView(s, more) { const o = T.of(s.leg), q = s.prop, c = s.cam; return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + o.dx * q.z, 0, o.w * q.z, o.h * q.z), more); }
+/* 宠物让到左边 */
+const side = (s, d) => { s.pet.d = d; s.pet.x = -(s.cam.wide(d) / 2 - s.cam.pu * .42); };
+const petView = s => { const p = s.pet, pos = C.at(s.cam, p.d, p.x), v = { pos: { x: pos.x, near: Math.min(1.15, pos.near) }, flip: !!p.flip, n: p.n }; if (p.frame == null) v.act = p.act; else v.pose = [p.act, p.frame]; return v; };
+/* 「现在该做什么」：没动过就一直示范；动过以后停手五秒再示范。at 是在哪示范（可以几处），u 是这一遍走到哪 0～1 */
+function hint(s, kind, at, ms) { if (s.touched && s.idle < IDLE) return null; const a = Array.isArray(at) ? at : [at]; return { kind, at: a, still: s.reduced, u: s.reduced ? 1 : +((s.t % (ms || 1400)) / (ms || 1400)).toFixed(3) }; }
+const demoing = s => !s.reduced && (!s.touched || s.idle >= IDLE);
+const spotAt = (s, d, x, y) => C.put(s.cam, d, x, y, 0, 0);
+const TUNE = [0, 4, 7, 9, 7, 4, 2, 4, 0, -3, 0, 2, 4, 2, 0, -3], note = (i, k) => 392 * Math.pow(2, TUNE[i % 16] / 12) * (k || 1);
+
+/* 把 {init, on, input, step, view} 包成 {id, start, input, step, view}：先抄一份再改，外面那份不动 */
+function define(id, def) {
+  const max = def.max || MAX;
+  return {
+    id,
+    start(o) {
+      o = o || {}; const w = o.w || 390, h = o.h || 844, cam = C.make(w, h); delete cam.wide;
+      const s = { id, seed: (o.seed == null ? 1 : o.seed) | 0, lv: o.lv || 0, reduced: !!o.reduced, leg: Object.assign({}, o.leg), cam, t: 0, idle: 0, touched: 0, tm: [], fx: [], fxi: 0, over: null, pet: { act: 'idle', frame: null, end: 0, n: 0, d: 15, x: 0, v: 0, flip: false }, prop: { on: 0, d: 22, x: 0, to: null, hop: 0, z: 1 } };
+      wide(s); def.init(s, s.leg); return strip(s);
+    },
+    input(s, ev) { if (!ev || s.over) return s; const n = wide(copy(s)); if (ev.type !== 'up' && ev.type !== 'cancel') { n.touched = 1; } n.idle = 0; def.input(n, ev); return strip(n); },
+    step(s, ms) {
+      if (s.over || !(ms > 0)) return s; const n = wide(copy(s)); let left = Math.min(ms, max);
+      while (left > 0 && !n.over) {
+        const k = Math.min(TICK, left), dt = k / 1000; left -= k; n.t += k; n.idle += k;
+        for (;;) { let j = -1; n.tm.forEach((q, i) => { if (q.at <= n.t && (j < 0 || q.at < n.tm[j].at)) j = i; }); if (j < 0 || n.over) break; const q = n.tm.splice(j, 1)[0]; def.on[q.name](n, q.arg); }
+        if (n.over) break;
+        if (n.pet.end && n.t >= n.pet.end) { n.pet.end = 0; act(n, 'idle'); }
+        const q = n.prop, e = 1 - Math.exp(-dt * 7); if (q.to) { q.d += (q.to[0] - q.d) * e; q.x += (q.to[1] - q.x) * e; } q.hop *= Math.exp(-dt * 7);
+        def.step(n, dt); if (n.t >= max) end(n, false, { late: true });
+      }
+      return strip(n);
+    },
+    view(s) { const n = wide(copy(s)), v = def.view(n); if (!v.pet) v.pet = petView(n); if (s.over) { v.hint = null; v.btn = null; } v.over = s.over; v.fx = s.fx; return v; }
+  };
+}
+const wide = s => { const c = s.cam; c.wide = d => c.w * d / c.f; return s; }, strip = s => { delete s.cam.wide; return s; };
+module.exports = { C, T, define, clamp, rnd, later, fx, tone, buzz, say, hop, squash, lean, act, pose, busy, end, go, stand, prop, place, propView, side, petView, hint, demoing, spotAt, note, IDLE, MAX };
