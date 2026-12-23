@@ -6230,7 +6230,8 @@ Page({
       },
       // L05-051:openSetting 只能在点按里调;异步回调里改成弹窗,由「去设置」那一下打开
       fail: (err) => {
-        if (this._unloaded || automatic === true || /cancel$/.test((err && err.errMsg) || '')) return;
+        const no = /cancel$/.test((err && err.errMsg) || ''); if (no) this._locNo = run;   // r17g:附近地图据此不再追问、也不读
+        if (this._unloaded || automatic === true || no) return;
         cyModal.show({ title: '需要定位权限', content: '在设置里允许使用位置后，再回来开启定位。', confirmText: '去设置', cancelText: '取消',
           success: (m) => { if (m.confirm) wx.openSetting({ fail() {} }); } });
       },

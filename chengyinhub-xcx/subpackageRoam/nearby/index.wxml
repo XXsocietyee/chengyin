@@ -62,6 +62,10 @@
     <cy-error load-failure="{{!nearbyReadAccess}}" title="{{nearbyReadAccess === 'denied' ? '当前内容无法查看' : '附近信息获取失败'}}" retry="重试" bind:retry="retryNearby" />
   </view>
 
+  <view class="nb-load-error" wx:elif="{{locAsk && !sheet}}" style="top:{{hudTop + (viewMode === 'map' ? 100 : 56)}}px;">
+    <cy-error load-failure title="未获取定位，当前显示默认位置" retry="开启定位" bind:retry="_locateMe" />
+  </view>
+
   <!-- P1 角控件(稿 591:1020 / 591:1022)。开卡片时收起。 -->
   <!-- 底栏:范围 · 我的队伍。开任何半屏时收起(9-08 裁决沿用) -->
   <!-- 2026-10-25 业主:附近的队伍 / 地点挪到底部横滑卡片(同漫游首页「附近活动」卡,加高);点卡片 = 点列表那一行 -->
