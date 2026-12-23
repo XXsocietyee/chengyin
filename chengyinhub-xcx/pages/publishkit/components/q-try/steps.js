@@ -33,7 +33,11 @@ const JUDGE = {
     const a = q.config.answerOrder;
     bad(!sameIds(p.order, a));
     const x = p.order.filter((i, k) => k && a.indexOf(i) !== a.indexOf(p.order[k - 1]) + 1);
-    if (x.length) return { bad: x };
+    if (x.length) {
+      const text = str(q.config.word).trim(), at = {};   // 填了大词的,排错以后给一眼:每一截头一条该在第几
+      [p.order[0]].concat(x).forEach((i) => { at[i] = a.indexOf(i); });
+      return text ? { bad: x, peek: { text, at } } : { bad: x };
+    }
     done.order = p.order.slice();
     return { bad: [], solved: true };
   },
@@ -53,7 +57,8 @@ function check(q, judge, stop, payload) {
   const j = judge ? JSON.parse(JSON.stringify(judge)) : { stop, kind: q.kind, seq: 0, result: '', bad: [], done: EMPTY[q.kind]() };
   if (j.result === 'solved') return j;
   const v = JUDGE[q.kind](q, j.done, payload || {}, j);
-  return Object.assign(j, { seq: j.seq + 1, bad: v.bad, result: v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step' });
+  delete j.peek;
+  return Object.assign(j, v.peek ? { peek: v.peek } : {}, { seq: j.seq + 1, bad: v.bad, result: v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step' });
 }
 
 module.exports = { JUDGE, EMPTY, check };

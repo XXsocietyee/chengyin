@@ -116,6 +116,22 @@ test('只给七种题挂新题面;打字、多选、别的玩法照旧;排着的
   assert.deepEqual(dress(ladder).fresh.hints, ['伞柄有字'])
 })
 
+test('填了大词的排序,排错给一眼,只说每一截头一条该在第几;排对、没填都没有', () => {
+  const q = (word) => ({ kind: 'order', config: { answerOrder: ['a', 'b', 'c', 'd'], word } })
+  const j = steps.check(q('末班船'), null, 1, { order: ['c', 'd', 'a', 'b'] })
+  assert.deepEqual(j.peek, { text: '末班船', at: { c: 2, a: 0 } })
+  assert.equal('peek' in steps.check(q('末班船'), j, 1, { order: ['a', 'b', 'c', 'd'] }), false)
+  assert.equal('peek' in steps.check(q(''), null, 1, { order: ['c', 'd', 'a', 'b'] }), false)
+})
+
+test('一道题错几步只算一次:错的那次记一次,只给一次机会的就结束', () => {
+  const c = make('order'); c.sort.maxAttempts = 1
+  const kit = verdict.next(c, preview.buildPreviewKit(c), 'miss', {})
+  assert.deepEqual([kit.attempts, kit.passed, kit.finished], [1, false, true])
+  const free = make('match'), one = verdict.next(free, preview.buildPreviewKit(free), 'miss', {}), done = verdict.next(free, one, ...RIGHT.match)
+  assert.deepEqual([one.attempts, one.finished, done.attempts, done.passed], [1, false, 2, true])
+})
+
 /* ---------- 外壳 q-try ---------- */
 function host({ pack = 'ok', canvas = true, shell = true } = {}) {
   let def = null, clock = 0, id = 0
@@ -218,11 +234,12 @@ test('逐项判:错了出作者那句,全对以后整份再交,排序的词这�
   assert.equal(h.c.data.game.judges[1].result, 'wrong')
   assert.equal(h.c.data.pack.kit.feedback, '再看看伞柄。')
   assert.deepEqual(h.c.data.game.words, [])
+  send(['s3', 's2', 's1'])
   send(['s1', 's2', 's3'])
   assert.equal(h.c.data.game.judges[1].result, 'solved')
   assert.deepEqual(h.c.data.game.words, [{ stop: 1, text: '回家' }])
   h.c.onAct({ detail: { type: 'kitaction', payload: { type: 'sort', action: 'submit', detail: { order: ['s1', 's2', 's3'] } } } })
-  assert.equal(h.events[0][0], 'kitaction')
+  assert.deepEqual(h.events.map((e) => [e[0], e[1].action]), [['kitaction', 'miss'], ['kitaction', 'submit']], '错两步只算一次')
 })
 
 test('提示一次给一条,给完就没有「提示」;支线的事件原样转出;看完只报一次', async () => {

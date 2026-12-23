@@ -108,7 +108,7 @@ function next(advanced, kit, action, detail) {
   const d = detail || {};
   if (!kit) return null;
   if (kit.type === 'branch') return action === 'choose' && !kit.ended ? branchStep(advanced, kit, d) : null;
-  const kind = action === 'submit' ? judge(advanced, kit, action, d) : '';
+  const kind = action === 'submit' ? judge(advanced, kit, action, d) : action === 'miss' ? 'fail' : '';
   if (!kind) return null;
   const win = kind === 'win', attempts = (Number(kit.attempts) || 0) + 1, max = Number(kit.maxTries || kit.maxAttempts) || 0;
   const mine = kit.type === 'qa' && d.mode === 'pick' && ((advanced.qa && advanced.qa.options) || []).find(o => o.id === d.optionId);

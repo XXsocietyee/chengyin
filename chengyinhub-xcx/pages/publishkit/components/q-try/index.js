@@ -4,7 +4,7 @@
 //   hints    [文字] 刚填的提示,点一次「提示」多给一条
 //   answer   {config, no} 连线、分类、排序、选字才给:做一步判一步,config 是刚填的那一段,no 是答错的话
 //   run stop 支线用:一局的状态从外面来(逐项判也在外面),stop 给 0
-// 事件 kitaction {type, action, detail}:和现有 cy-playkit 一样;act {type, payload}:run 给了以后原样转出 check / side;
+// 事件 kitaction {type, action, detail}:和现有 cy-playkit 一样,逐项判头一次错多发一个 action:'miss'(一道题错几步只算一次);act {type, payload}:run 给了以后原样转出 check / side;
 //      feel {name};done;close;fall {why}:'kind' 不是这七种 | 'pack' 分包没下到 | 'canvas' 画布起不来
 const steps = require('./steps.js');
 
@@ -47,7 +47,7 @@ Component({
       if (this._key && (key === this._key || (kit.type === 'branch' && kit.ended))) { this._feed(); return; }
       this._clear();
       this._key = key;
-      this._judge = null; this._seen = 0;
+      this._judge = null; this._missed = false; this._seen = 0;
       if (this.data.on || this.data.probe) this.setData({ probe: false, on: false, open: false }, () => this._begin(this._turn));   // 换题型:旧画布先拆掉,再请新的
       else this._begin(this._turn);
     },
@@ -123,8 +123,9 @@ Component({
     },
     _check(payload) {
       const kind = this._contract.kindOf(this.data.kit, this.data.look);
-      try { this._judge = steps.check({ kind, config: this.data.answer.config }, this._judge, STOP, payload); } catch (err) { if (!err.code) throw err; }
+      try { this._judge = steps.check({ kind, config: this.data.answer.config }, this._judge, STOP, payload); } catch (err) { if (!err.code) throw err; return; }
       this._feed();
+      if (this._judge.result === 'wrong' && !this._missed) { this._missed = true; this.triggerEvent('kitaction', { type: this.data.kit.type, action: 'miss', detail: {} }); }
     },
     onBack() { this.triggerEvent('close'); },
     onFeel(e) { this.triggerEvent('feel', e.detail); },
