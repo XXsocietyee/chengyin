@@ -22,9 +22,10 @@ Component({
     phase: { type: String, value: 'play' },
     receipt: { type: null, value: null },
     area: { type: null, value: null },
+    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
   },
   data: { on: false, plain: false, cv: '', ink: '', keys: [], live: '', step: null, armed: -1, sent: -1, hint: '' },
-  observers: { 'show, look, pal, reduced, area, data.**, receipt, phase': function sync() { this.sync(); } },
+  observers: { 'show, look, pal, dice, reduced, area, data.**, receipt, phase': function sync() { this.sync(); } },
   lifetimes: {
     attached() { this.ready = true; this.path = []; this.sync(); },
     detached() { this.ready = false; this.close(); },
@@ -32,12 +33,12 @@ Component({
   pageLifetimes: { hide() { this.onCancel(); }, show() { this.kick(); } },
   methods: {
     sync() {
-      const { show, look, pal, reduced, area: a, data: d, receipt } = this.properties;
+      const { show, look, pal, dice, reduced, area: a, data: d, receipt } = this.properties;
       if (!this.ready) return;
       if (!show || !d || !a || !a.w) { this.close(); this.path = []; return; }
       const q = norm(d);
       const r = receipt || {};
-      const key = [look, pal, reduced, a.w, a.h, a.top, a.bottom].join('|');
+      const key = [look, pal, dice, reduced, a.w, a.h, a.top, a.bottom].join('|');
       if (key !== this.key) { this.close(); this.key = key; this.open(q, a, r); return; }
       if (!this.m && !this.data.plain) { this.q = q; this.seen = r; return; }   // 画布还在拿
       const was = this.seen;
@@ -48,8 +49,8 @@ Component({
       if (q.hints.length > this.told) { this.told = q.hints.length; this.setData({ hint: h }); if (this.m) this.m.hint(h); }
     },
     open(q, a, r) {
-      const { look, pal, reduced } = this.properties;
-      const C = colors(look, pal);
+      const { look, pal, dice, reduced } = this.properties;
+      const C = colors(look, pal, dice);
       const roomy = a.h > 700;
       const TOP = a.top + (roomy ? 10 : 4);      // 844 高的屏上正好是网页的 122～800
       const BOT = a.bottom - (roomy ? 6 : 0);
@@ -66,7 +67,7 @@ Component({
           let draw = null;
           if (c) {
             st = stage(c.canvas, { w: a.w, h: y1 - y0, dpr: Math.min(2, a.dpr || 2), type: 'webgl' });
-            try { if (st.gl) draw = createDraw({ gl: st.gl, make2d: st.make2d, look, pal, W: a.w, top: y0, H: y1, k: st.dpr }); } catch (_) { draw = null; }
+            try { if (st.gl) draw = createDraw({ gl: st.gl, make2d: st.make2d, look, pal, dice, W: a.w, top: y0, H: y1, k: st.dpr }); } catch (_) { draw = null; }
           }
           if (!draw) { if (st) st.free(); this.toPlain(this.q); return; }
           const pen = st.make2d(1, 1).ctx;

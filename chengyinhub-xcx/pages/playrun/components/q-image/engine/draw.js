@@ -22,9 +22,9 @@ function pen(C) {
 const fadeBad = (g, i) => (g.win && i === g.pick ? g.bad[i] * (1 - smooth(0.1, 0.9, g.win)) : g.bad[i]);
 
 // top：y=0 在屏幕上的高；up：画布比 y=0 还高出多少
-function openGl(st, look, pal, up, top) {
+function openGl(st, look, pal, up, top, dice) {
   const { gl } = st;
-  const C = colors(look, pal);
+  const C = colors(look, pal, dice);
   const prog = program(gl, VS, frag(look));
   const tone = program(gl, VS, TONE);
   const q = quad(gl);
@@ -102,9 +102,9 @@ function openGl(st, look, pal, up, top) {
   };
 }
 
-function openFlat(st, look, pal, up) {
+function openFlat(st, look, pal, up, dice) {
   const c = st.ctx;
-  const C = colors(look, pal);
+  const C = colors(look, pal, dice);
   const ink = pen(C);
   let list = [];
   const tile = (r, f) => { c.save(); c.translate(r.x, r.y); c.rotate(r.a); f(); c.restore(); };

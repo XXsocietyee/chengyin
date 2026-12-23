@@ -18,7 +18,7 @@ function open(o) {
   const { st, clock, options } = o;
   const n = Math.min(4, options.length);
   const { face } = colors(o.look, o.pal);
-  const pen = st.gl ? openGl(st, o.look, o.pal, o.up || 0, o.top || 0) : openFlat(st, o.look, o.pal, o.up || 0);
+  const pen = st.gl ? openGl(st, o.look, o.pal, o.up || 0, o.top || 0, o.dice) : openFlat(st, o.look, o.pal, o.up || 0, o.dice);
   let dead = false;
   const kick = () => { if (!dead) clock.kick(loop); };
   const m = createModel({

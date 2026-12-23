@@ -29,7 +29,7 @@ function paints(C) {
 function openGl(o) {
   const { st, N, H } = o;
   const { gl } = st;
-  const C = colors(o.look, o.pal);
+  const C = colors(o.look, o.pal, o.dice);
   const P = paints(C);
   const prog = program(gl, VS, frag(o.look));
   const q = quad(gl);
@@ -103,7 +103,7 @@ function openGl(o) {
 function openFlat(o) {
   const { st, N, H } = o;
   const c = st.ctx;
-  const C = colors(o.look, o.pal);
+  const C = colors(o.look, o.pal, o.dice);
   const P = paints(C);
   const F = setType(c, o.T, C.mat, o.half, H, C.face);
   const E = edges(C.mat, H, (X0 + o.sw) * D + 52);

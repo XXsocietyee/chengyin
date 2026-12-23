@@ -17,7 +17,7 @@ function open(o) {
   const right = o.right.slice(0, 7);
   const L = layout(Math.max(N, right.length), o.W, ROOM, o.H);
   const { mat } = colors(o.look, o.pal);
-  const pen = openPen({ st, look: o.look, pal: o.pal, T: o.left.slice(0, N).concat(right), N, H: L.H, xs: L.xs, sw: L.sw, half: L.half, y: L.y });
+  const pen = openPen({ st, look: o.look, pal: o.pal, dice: o.dice, T: o.left.slice(0, N).concat(right), N, H: L.H, xs: L.xs, sw: L.sw, half: L.half, y: L.y });
   let dead = false;
   const kick = () => { if (!dead) clock.kick(loop); };
   // 最下面那行字的底边：宠物露头要避开它

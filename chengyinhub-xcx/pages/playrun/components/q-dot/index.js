@@ -13,6 +13,7 @@ Component({
     show: { type: Boolean, value: false },
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
+    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
     pet: { type: String, value: 'peng' },
     reduced: { type: Boolean, value: false },
     data: { type: null, value: null },
@@ -21,7 +22,7 @@ Component({
     area: { type: null, value: null },
   },
   data: { alive: false, still: false, lines: [], keys: [], bg: '', ff: '', fw: 600 },
-  observers: { 'show, look, pal, reduced, data, area, phase, receipt': function sync() { this.sync(); } },
+  observers: { 'show, look, pal, dice, reduced, data, area, phase, receipt': function sync() { this.sync(); } },
   lifetimes: {
     attached() { this.ready = true; this.sync(); },
     detached() { this.ready = false; this.drop(); },
@@ -29,11 +30,11 @@ Component({
   pageLifetimes: { hide() { this.onCancel(); } },
   methods: {
     sync() {
-      const { show, look, pal, reduced, data, area, phase, receipt } = this.properties;
+      const { show, look, pal, dice, reduced, data, area, phase, receipt } = this.properties;
       if (!this.ready) return;
       if (!show) this.want = false;
       if (!show || !data || !area || !area.w) { this.drop(); return; }
-      const id = [keyOf(data), look, pal, reduced, area.w, area.h, area.top].join('|');
+      const id = [keyOf(data), look, pal, dice, reduced, area.w, area.h, area.top].join('|');
       if (id !== this.key) { this.drop(); this.key = id; this.setData({ alive: true }, () => this.open(id)); return; }
       if (!this.scene) return;
       this.scene.update({ hints: toList(data.hints) });
@@ -42,9 +43,9 @@ Component({
     open(id) {
       pick(this, '.qd__cv').then((c) => {
         if (!c || this.key !== id || this.scene) return;
-        const { look, pal, reduced, data, area, phase, receipt } = this.properties;
+        const { look, pal, dice, reduced, data, area, phase, receipt } = this.properties;
         this.scene = Scene({
-          canvas: c.canvas, area, look, pal, reduced, receipt, data: Object.assign({}, data, { options: toList(data.options), hints: toList(data.hints) }), on: (n, x, then) => this.on(n, x, then),
+          canvas: c.canvas, area, look, pal, dice, reduced, receipt, data: Object.assign({}, data, { options: toList(data.options), hints: toList(data.hints) }), on: (n, x, then) => this.on(n, x, then),
         });
         this.setData({ ff: this.scene.S.ff, fw: this.scene.S.w });
         this.scene.receipt(receipt, phase);

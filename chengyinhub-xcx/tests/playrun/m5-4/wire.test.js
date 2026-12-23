@@ -41,7 +41,7 @@ async function boot(props) {
   c.triggerEvent = (n, d) => out.push([n, d]);
   c.fireFeel = (name) => out.push(['feel', { name }]);
   c.setData = (d, f) => { Object.assign(c.data, d); if (f) f(); };
-  c.put = (d) => { Object.assign(c.data, d); if ('receipt' in d) def.observers.receipt.call(c, d.receipt); if ('phase' in d) def.observers.phase.call(c, d.phase); def.observers['show, look, pal, reduced, area, data.**'].call(c); };
+  c.put = (d) => { Object.assign(c.data, d); if ('receipt' in d) def.observers.receipt.call(c, d.receipt); if ('phase' in d) def.observers.phase.call(c, d.phase); def.observers['show, look, pal, dice, reduced, area, data.**'].call(c); };
   Object.assign(c.data, props);
   def.lifetimes.created.call(c);
   def.lifetimes.attached.call(c);
