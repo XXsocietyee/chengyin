@@ -13,4 +13,8 @@ function art(look, s) {
     arrow: up(look === 'paper' ? '#ae3826' : '#e8590c')
   };
 }
-module.exports = { art };
+const lum = c => [1, 3, 5].reduce((n, i, k) => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return n + [0.2126, 0.7152, 0.0722][k] * (v <= 0.04 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); }, 0);
+const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+/* 平面的骰子没有刻痕，数字和底子太近就换成深的或白的 */
+const readable = (bg, c) => (con(bg, c) >= 3 ? c : lum(bg) > 0.3 ? '#2b3040' : '#ffffff');
+module.exports = { art, readable, con };

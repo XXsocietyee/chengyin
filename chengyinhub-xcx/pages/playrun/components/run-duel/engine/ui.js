@@ -48,14 +48,14 @@ function createUi(o) {
     leave(from, at, r, done) { const s0 = at.r / 66, s1 = from.w / 140, x1 = from.x + from.w / 2, y1 = from.y + from.w / 2, cls = r.lucky ? 'luck' : r.ok ? 'ok' : 'no'; tween(420, u => { const e = u * u * (3 - 2 * u); ui.dot({ x: at.x + (x1 - at.x) * e, y: at.y + (y1 - at.y) * e - Math.sin(u * Math.PI) * 40, z: s0 + (s1 - s0) * e, r: e * -360, cls, num: String(r.total) }); }, done); },
     flats(a) { a.forEach((q, i) => put(i ? 'flatB' : 'flatA', q)); },
     tween, hurry() { fast = true; }, calm() { fast = false; },
-    /* 每帧：气泡跟着头走，但不盖脸；箭头在骰子上面 */
+    /* 每帧：气泡跟着头走，但不盖脸（头上放不下就挪到脸下面）；箭头在骰子上面 */
     step(ms, head, die) {
       [...jobs].forEach(j => { j.t += ms * (fast ? 5 : 1); const u = Math.min(1, j.t / j.ms); if (u === 1) jobs.delete(j); j.f(u); if (u === 1 && j.done) j.done(); });
       if (trails.length) { const n = trails.length; trails.forEach(t => { t.t += ms; }); trails = trails.filter(t => t.t < 320); if (trails.length !== n && (!trails.length || n - trails.length > 2)) put('trails', trails.map(t => ({ id: t.id, x: t.x, y: t.y }))); }
       if (bubT && clock.now() > bubT) { bubT = 0; bub.on = false; put('bubOn', false); }
       if (bub.on && head) {
-        const w = bub.w, y = Math.max(52, head.top - bub.h - 12), right = y < 92 ? W - 105 : W - 14, x = clamp(head.x + 18, w / 2 + 14, Math.max(w / 2 + 14, right - w / 2)), tip = clamp(head.x - x, -w / 2 + 22, w / 2 - 22);
-        if (Math.abs((ui.bx || 0) - x) + Math.abs((ui.by || 0) - y) > 0.8 || ui.bw !== w) { ui.bx = x; ui.by = y; ui.bw = w; put('bubStyle', `width:${w}px;transform:translate(${px(x - w / 2)},${px(y)})`); put('tip', px(w / 2 + tip - 7)); }
+        const w = bub.w, over = head.top - bub.h - 12, low = over < 52, y = low ? head.top + head.h * 0.62 : over, right = y < 92 ? W - 105 : W - 14, x = clamp(head.x + 18, w / 2 + 14, Math.max(w / 2 + 14, right - w / 2)), tip = clamp(head.x - x, -w / 2 + 22, w / 2 - 22);
+        if (Math.abs((ui.bx || 0) - x) + Math.abs((ui.by || 0) - y) > 0.8 || ui.bw !== w) { ui.bx = x; ui.by = y; ui.bw = w; put('bubStyle', `width:${w}px;transform:translate(${px(x - w / 2)},${px(y)})`); put('tip', px(w / 2 + tip - 7)); put('bubLow', low); }
       }
       if (last.hand && die) { const x = Math.round(die.x), y = Math.round(die.y - die.r - 74); put('arrowStyle', `transform:translate(${x - 31}px,${y}px)`); }
     },

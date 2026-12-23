@@ -7,7 +7,7 @@
   </block>
 
   <view wx:if="{{hand}}" class="dz__arrow" style="{{arrowStyle}}" aria-hidden="{{true}}"><image class="dz__up" src="{{art.arrow}}" /></view>
-  <view class="dz__bub {{bubOn ? '' : 'off'}}" style="{{bubStyle}}" aria-role="status" aria-label="{{bubOn ? bubText : ''}}"><text class="dz__say">{{bubText}}</text><view class="dz__tip" style="left:{{tip}}"></view></view>
+  <view class="dz__bub {{bubOn ? '' : 'off'}} {{bubLow ? 'low' : ''}}" style="{{bubStyle}}" aria-role="status" aria-label="{{bubOn ? bubText : ''}}"><text class="dz__say">{{bubText}}</text><view class="dz__tip" style="left:{{tip}}"></view></view>
   <view wx:for="{{trails}}" wx:key="id" class="dz__tr" style="left:{{item.x}}px;top:{{item.y}}px"></view>
 
   <view wx:if="{{lead.length}}" class="dz__lead {{leadBye ? 'bye' : ''}}" aria-role="text" aria-label="{{leadText}}">
