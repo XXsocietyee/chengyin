@@ -15,12 +15,16 @@ const SAY = {
   stop: ['我数完了。'], dig: ['看，我刨到的！', '嘿，这儿有东西！'], far: ['还没到呢，往前走。', '那个？再走走就到了。'], shot: ['这张好看！', '再来一张！'], oops: ['还没摆好呢！', '别拍这张！'], done: ['它动了！', '修好了！']
 };
 const OWN = { peng: {}, douya: {}, gudu: {}, mashu: {}, mian: {} };
-/* 摸的时候飘出来的那一撮是什么颜色，从各自的图上量的；阿蓬照原型 */
-const FUR = { peng: '#ff9a3c', douya: '#f2b61c', gudu: '#3fbcaf', mashu: '#f3a3ad', mian: '#f1eee6' };
-const idOf = pet => petOf(pet).id;
+/* 五只的个头，从各自的图上量的，和 App 用同一份：top 头顶多高，half 半边多宽，都按画图用的那个身高（阿蓬站直）算 */
+const SIZE = { peng: { top: .98, half: .53 }, douya: { top: 1.02, half: .28 }, gudu: { top: .76, half: .44 }, mashu: { top: .73, half: .51 }, mian: { top: .82, half: .41 } };
+/* 摸的时候飘出来的那一撮是什么颜色 */
+const FUR = { peng: '#ff9a3c', douya: '#f5c53a', gudu: '#5fe0d2', mashu: '#f9bcc1', mian: '#f4efe6' };
+const idOf = pet => petOf(pet).id, sizeOf = pet => SIZE[idOf(pet)];
+/* 点到了哪儿：h 是离脚底多高（同上单位）。照原型阿蓬的 .74 和 .2，按各自的个头缩 */
+const zoneOf = (pet, h) => { const t = sizeOf(pet).top; return h > t * .755 ? 'head' : h < t * .204 ? 'foot' : 'belly'; };
 /* 一只宠物一份：同一类句子轮着说。line('ok') */
 function createLines(pet) {
   const id = idOf(pet), seq = {};
   return k => { const a = OWN[id][k] || SAY[k]; if (!a) return ''; seq[k] = (seq[k] == null ? -1 : seq[k]) + 1; return petLine(a[seq[k] % a.length], id); };
 }
-module.exports = { PETS, SAY, OWN, FUR, idOf, createLines };
+module.exports = { PETS, SAY, OWN, FUR, SIZE, sizeOf, zoneOf, idOf, createLines };

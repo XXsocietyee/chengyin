@@ -8,7 +8,7 @@ const { createBody } = require('../run-pet/body.js');
 const { createMover } = require('../run-pet/mover.js');
 const { paint: paintPet, boxOf, PIN } = require('../run-pet/painter.js');
 const { warp } = require('../run-pet/mesh.js');
-const { createLines, FUR, idOf } = require('../run-pet/pets.js');
+const { createLines, FUR, idOf, sizeOf, zoneOf } = require('../run-pet/pets.js');
 const { petLine } = require('../../core/pet.js');
 const { view: viewOf, toScreen } = require('../run-pet/space.js');
 const { create, homeLight, S0 } = require('./ground.js');
@@ -28,6 +28,7 @@ function createScene(o) {
   let W = o.W, H = o.H, look = o.look, pal = o.pal, mode = o.mode || 'duel', reduced = !!o.reduced, scale = o.scale || 1;
   const actor = createActor({ clock: now, sheets, reduced }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), things = createThings(o.load);
   let lift = 0, liftV = 0, held = true, card = null;   // 拎起来离地几个身高；头上带的那张纸
+  const size = sizeOf(o.pet), pin = PIN * size.top;   // 这一只的个头
   let grip = null, toss = null, swing = 0, swingV = 0; const pad = { make, c: null, k: scale };   // 手里拎着它、把它扔出去了、晃了多少
   let goal = viewOf(mode, W, H), v = { ...goal }, T = theme(look, pal, mode), old = null; const pos = (o.data && o.data.pos) || homeOf(mode, goal), mover = createMover({ view: goal, at: pos, clock: now, reduced });
   let ground = create(make), born = null, cam = { s: S0, to: S0 }, lag = 0, lagV = 0, tint = { dark: 0, rim: 0, color: WHITE }, light = null, off = null, away = false, sink = 0;
@@ -47,7 +48,7 @@ function createScene(o) {
   const floatUp = () => T.float && !reduced ? .7 + Math.sin(now() / 700) * .22 - Math.sin(now() / 1900) * .25 : T.float ? .7 : 0;
   function rect() { const p = spot(), r = toScreen(v, { x: p.x, near: p.near }), u = L.pxAt(v, L.dOfNear(v, p.near)); return { ...r, y: r.y + sink * r.tall, up: floatUp() * u / r.tall + lift, near: p.near }; }
   /* 手指在身上哪儿：x 往右 y 往上，按身高算，脚底正中是 0 */
-  const local = (px, py) => { const b = box(); return { x: (px - b.x) / b.h, y: (b.bottom - py) / b.h }; };
+  const local = (px, py) => { const b = box(), t = b.h / size.top; return { x: (px - b.x) / t, y: (b.bottom - py) / t, t }; };
   /* 一个身高在地面上有多长；离地多高也用它换 */
   const puOf = d => { const p = L.toPos(v, { X: 0, d }); return toScreen(v, p).tall / L.pxAt(v, d); };
   /* 拎着：跟着手指走，身子在后面甩；扔出去：照抛物线飞，落地才算完。数值照原型 play3d.js */
@@ -55,7 +56,7 @@ function createScene(o) {
     if (!grip && !toss) { if (swing || swingV) { swingV += (-swing * 120 - swingV * 9) * dt; swing = clamp(swing + swingV * dt, -.7, .7); if (Math.abs(swing) < .002 && Math.abs(swingV) < .02) swing = swingV = 0; } return; }
     const l = L.toLand(v, mover.at()), PU = puOf(l.d);
     if (grip) {
-      const f = L.focal(v.h), X = (grip.x - W / 2) * l.d / f, y = Math.max(0, L.EYE - (grip.y - v.hor) * l.d / f - PU * PIN), k = reduced ? 1 : 1 - Math.exp(-dt * 16), nx = l.X + (X - l.X) * k;
+      const f = L.focal(v.h), X = (grip.x - W / 2) * l.d / f, y = Math.max(0, L.EYE - (grip.y - v.hor) * l.d / f - PU * pin), k = reduced ? 1 : 1 - Math.exp(-dt * 16), nx = l.X + (X - l.X) * k;
       if (dt && !reduced) { swingV += (-swing * 60 - swingV * 3.4 - (nx - l.X) / dt * 2.2) * dt; swing = clamp(swing + swingV * dt, -.7, .7); }
       lift = (lift * PU + (y - lift * PU) * k) / PU; mover.place(L.toPos(v, { X: nx, d: l.d })); return;
     }
@@ -65,10 +66,10 @@ function createScene(o) {
   function land() {
     const t = toss; toss = null; lift = liftV = 0; held = true; const l = L.toLand(v, mover.at()), h = L.toLand(v, t.from), far = Math.hypot(l.X - h.X, l.d - h.d) > 5; body.squash(-7); if (!reduced && T.kind !== 'space') fx.puff({ X: l.X, s: cam.s + l.d }, 6); settle('toss', far ? 'fly' : t.hi > 6 ? 'drop' : 'land');
   }
-  const box = () => { const r = rect(); return boxOf(r, body.step().hop + r.up); };
+  const box = () => { const r = rect(); return boxOf(r, body.step().hop + r.up, size); };
 
   /* 头上顶着的那张：宽是身高的 CARD，压住头顶一点，跟着跳、跟着歪 */
-  function cardBox(r) { const im = card && (card.img || things.pic(card.src)); if (!im || !im.width) return null; const w = CARD * r.tall, h = w * im.height / im.width; return { im, w, h, x: r.x, y: r.y - ((s.body.hop || 0) + r.up + .985) * r.tall }; }
+  function cardBox(r) { const im = card && (card.img || things.pic(card.src)); if (!im || !im.width) return null; const w = CARD * r.tall, h = w * im.height / im.width; return { im, w, h, x: r.x, y: r.y - ((s.body.hop || 0) + r.up + size.top) * r.tall }; }
 
   /* ---- 气泡 ---- */
   function lay() { if (!bub) return; const b = box(), cap = cardBox(rect()), q = bubble(bub.text, { x: b.x, top: b.top - (cap ? cap.h * .8 : 0), body: b.h, W, H }); const s = `left:${q.left}px;top:${q.top}px;width:${q.w}px;height:${q.h}px;font-size:${q.size}px`; if (s === bub.css) return; bub.css = s; o.onView({ line: bub.text, lines: q.lines, say: s, tail: `left:${q.tail}px`, tap: bub.tap }); }
@@ -126,7 +127,7 @@ function createScene(o) {
 
   /* ---- 画 ---- */
   function petBuf(r) { // 要压暗、描边或者有倒影时，先单独画在一张小画布上
-    const w = r.tall * 1.7, h = r.tall * 1.7, k = Math.min(scale, 1.2 * s.sheets.get(s.st.name).width / 8 / (r.tall * 480 / 330), 1300 / w), pw = Math.ceil(w * k), ph = Math.ceil(h * k), fy = h - r.tall * .2; if (!buf || buf.w !== pw || buf.h !== ph) { buf = { c: make(pw, ph), t: null, w: pw, h: ph }; buf.x = buf.c.getContext('2d'); } const x = buf.x, key = [actor.key(), k, r.tall, s.body.squash, s.body.lean, s.body.swing, s.body.soft && Object.values(s.body.soft), tint.dark, tint.rim, tint.color].join(); if (buf.key === key) return { c: buf.c, k, w, h, fy }; buf.key = key; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, pw, ph); x.setTransform(k, 0, 0, k, 0, 0); const ok = paintPet(x, s.st, sheets, { x: w / 2, y: fy, tall: r.tall }, { squash: s.body.squash, lean: s.body.lean, soft: s.body.soft, swing: s.body.swing, pad });
+    const w = r.tall * 1.7, h = r.tall * 1.7, k = Math.min(scale, 1.2 * s.sheets.get(s.st.name).width / 8 / (r.tall * 480 / 330), 1300 / w), pw = Math.ceil(w * k), ph = Math.ceil(h * k), fy = h - r.tall * .2; if (!buf || buf.w !== pw || buf.h !== ph) { buf = { c: make(pw, ph), t: null, w: pw, h: ph }; buf.x = buf.c.getContext('2d'); } const x = buf.x, key = [actor.key(), k, r.tall, s.body.squash, s.body.lean, s.body.swing, s.body.soft && Object.values(s.body.soft), tint.dark, tint.rim, tint.color].join(); if (buf.key === key) return { c: buf.c, k, w, h, fy }; buf.key = key; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, pw, ph); x.setTransform(k, 0, 0, k, 0, 0); const ok = paintPet(x, s.st, sheets, { x: w / 2, y: fy, tall: r.tall }, { squash: s.body.squash, lean: s.body.lean, soft: s.body.soft, swing: s.body.swing, pin, pad });
     if (ok && (tint.dark || tint.rim)) { /* 从骰子那边照过来：右下亮，左上暗，和原型 PET_FS 一个方向 */
       if (!buf.t || buf.t.width !== pw || buf.t.height !== ph) { buf.t = make(pw, ph); } const e = buf.t.getContext('2d'), cw = r.tall * 480 / 330, ch = r.tall * 508 / 330, d = [cw * .0154, ch * .0132]; e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = 'source-over'; e.clearRect(0, 0, pw, ph); if (tint.rim) { e.drawImage(buf.c, 0, 0); e.globalCompositeOperation = 'source-in'; e.fillStyle = tint.color; e.fillRect(0, 0, pw, ph); e.globalCompositeOperation = 'destination-out'; e.drawImage(buf.c, -d[0] * k, -d[1] * k); e.globalCompositeOperation = 'source-over'; }
       const cx = w / 2, cy = fy - ch * (.5 - CELL_FOOT), g = x.createLinearGradient(cx - .7 * cw * .6, cy - .6 * ch * .6, cx + .7 * cw * .6, cy + .6 * ch * .6), li = x.createLinearGradient(cx - .7 * cw * .6, cy - .6 * ch * .6, cx + .7 * cw * .6, cy + .6 * ch * .6); for (let i = 0; i <= 4; i++) { const u = clamp(.55 + (i / 4 - .5) * 1.0, 0, 1); g.addColorStop(i / 4, 'rgba(0,0,0,' + (tint.dark * (1 - clamp(tint.rim * u, 0, 1))).toFixed(3) + ')'); li.addColorStop(i / 4, rgba(tint.color, tint.rim * u * .22)); }
@@ -146,8 +147,8 @@ function createScene(o) {
     const part = things.split(grip || toss ? 99 : r.near); if (!away) { const p = spot(), q = L.toLand(v, p), h = s.body.hop + r.up, k = clamp(1 - h * 5 / 9, .45, 1) * r.tall / L.pxAt(v, q.d); if (T.kind !== 'space' && !sink) fx.shadow(x, v, q, q.d, .62 * k, .27 * k, T, .55); }
     const need = !away && s.st && s.st.name && (T.wet > .3 || tint.dark || tint.rim), m = need && petBuf(r); if (m && T.wet > .3 && T.duel) mirror(x, r, m, sec);
     things.paint(x, v, part.back, 1);
-    if (!away && s.st && s.st.name) { const hop = s.body.hop + r.up; if (m && (tint.dark || tint.rim)) x.drawImage(m.c, r.x - m.w / 2, r.y - hop * r.tall - m.fy, m.w, m.h); else paintPet(x, s.st, sheets, r, { ...s.body, hop, shadow: 0, pad }); }
-    const cap = !away && !sink && cardBox(r); if (cap) { const n = warp(s.body.soft, s.body.lean)(0, .985), sw = s.body.swing || 0; x.save(); x.translate(cap.x, cap.y); if (sw) { const y = (.985 - PIN) * r.tall; x.translate(y * -Math.sin(sw), y * (1 - Math.cos(sw))); x.rotate(-sw); } x.translate(n[0] * r.tall, (.985 - n[1]) * r.tall); x.rotate(reduced ? 0 : Math.sin(t / 700) * .04); x.drawImage(cap.im, -cap.w / 2, -cap.h * .86, cap.w, cap.h); x.restore(); }
+    if (!away && s.st && s.st.name) { const hop = s.body.hop + r.up; if (m && (tint.dark || tint.rim)) x.drawImage(m.c, r.x - m.w / 2, r.y - hop * r.tall - m.fy, m.w, m.h); else paintPet(x, s.st, sheets, r, { ...s.body, hop, shadow: 0, pin, pad }); }
+    const cap = !away && !sink && cardBox(r); if (cap) { const n = warp(s.body.soft, s.body.lean)(0, size.top), sw = s.body.swing || 0; x.save(); x.translate(cap.x, cap.y); if (sw) { const y = (size.top - pin) * r.tall; x.translate(y * -Math.sin(sw), y * (1 - Math.cos(sw))); x.rotate(-sw); } x.translate(n[0] * r.tall, (size.top - n[1]) * r.tall); x.rotate(reduced ? 0 : Math.sin(t / 700) * .04); x.drawImage(cap.im, -cap.w / 2, -cap.h * .86, cap.w, cap.h); x.restore(); }
     things.paint(x, v, part.front, 1); fx.high(x, v, T, sec, fx.dt || 0, cam, rise, reduced); fx.dt = 0;
   }
 
@@ -159,10 +160,10 @@ function createScene(o) {
     /* ---- 手指。位置都是组件里的 css px ---- */
     /* 按住：手指下面那一块陷下去；挪：毛跟着歪；松手：弹回来。不在身上返回 false */
     press(px, py) { if (away) return false; const q = local(px, py); body.press(q.x, q.y); return true; },
-    stroke(px, py, dx, dy) { const q = local(px, py), h = box().h; if (away || q.y > 1.05 || q.y < -.05 || Math.abs(q.x) > .6) return false; body.drag(q.x, q.y, dx / h, -dy / h); return true; },
+    stroke(px, py, dx, dy) { const q = local(px, py); if (away || q.y > size.top + .07 || q.y < -.05 || Math.abs(q.x) > .6) return false; body.drag(q.x, q.y, dx / q.t, -dy / q.t); return true; },
     loose() { body.loose(); },
     /* 点一下：头顶往下按，肚子往旁边推，脚不变形。返回点到了哪儿 */
-    prod(px, py) { const q = local(px, py), d = q.x > 0 ? -1 : 1; if (q.y > .74) { body.kick(0, -5, q.x, q.y); body.squash(-3.4); return 'head'; } if (q.y < .2) return 'foot'; body.kick(d * 4, 0, q.x, q.y); body.lean(d * 2.2 / 2.4); body.squash(-1.6); return 'belly'; },
+    prod(px, py) { const q = local(px, py), d = q.x > 0 ? -1 : 1, z = zoneOf(o.pet, q.y); if (z === 'head') { body.kick(0, -5, q.x, q.y); body.squash(-3.4); return 'head'; } if (z === 'foot') return z; body.kick(d * 4, 0, q.x, q.y); body.lean(d * 2.2 / 2.4); body.squash(-1.6); return 'belly'; },
     /* 从手指那里飘一撮毛 */
     tuft(px, py) { if (reduced || away) return; const q = local(px, py), l = L.toLand(v, mover.at()), PU = puOf(l.d); fx.puff({ X: l.X + q.x * PU, s: cam.s + l.d }, 1, FUR[idOf(o.pet)], (q.y + lift) * PU); },
     /* 拎着跟手指走；松手给手指的快慢（px/秒，y 往上为正），落地才回：fly 飞远了 / drop 从高处摔下来 / land 站稳了 */

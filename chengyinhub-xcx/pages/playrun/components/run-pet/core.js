@@ -7,6 +7,7 @@ const { createLines } = require('./pets.js');
 const { petLine } = require('../../core/pet.js');
 const { layout } = require('./bubble.js');
 const { boxOf } = require('./painter.js');
+const { sizeOf } = require('./pets.js');
 const { toScreen, toGround } = require('./space.js');
 
 /* 原型里它的格子是 150×159；画布四周多留一点，跳起来、歪一下都不出边 */
@@ -176,7 +177,7 @@ function createPet(o) {
     pose(name, frame, x) { if (away) return; used = now(); halt(); actor.pose(name, frame, x); lay(); },
     to, put, enter, leave, tuck, good, bad, gone, hush, tap, bubble,
     at() { const p = where(), g = toGround(floor(), p.x, p.y); return { x: g.x, near: g.near }; },
-    box() { const p = where(); return boxOf({ x: p.x, y: p.y, tall: TALL * p.s }, body.step().hop); },
+    box() { const p = where(); return boxOf({ x: p.x, y: p.y, tall: TALL * p.s }, body.step().hop, sizeOf(o.pet)); },
     say(text, x) { used = now(); speak(text, x && x.ms, x && x.tap ? { onTap: () => o.emit('act', { type: 'pet.say.tap' }) } : null); },
     hop(n) { const up = 10 + Math.min(n == null ? 1 : n, 4) * 6; body.play([{ at: 0 }, { at: .18, sx: 1.06, sy: .92 }, { at: .5, up: up / TALL, sx: .96, sy: 1.05 }, { at: .82, sx: 1.05, sy: .94 }, { at: 1 }], 520); },
     shade(q) { const n = v => Math.max(0, Math.min(1, v || 0)); tint = { dark: n(q && q.dark), rim: n(q && q.rim), color: (q && q.color) || '#ffffff' }; },
