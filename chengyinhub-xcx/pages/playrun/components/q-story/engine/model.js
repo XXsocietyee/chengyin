@@ -110,7 +110,7 @@ function Model(o) {
       r.gone = 1;
       if (old && old[r.id]) r.dw.set(old[r.id].slice(0, r.dw.length));
     });
-    Object.assign(z, { cur: null, lost: null, armed: null, st: 'in', ti: o.now(), tt: 0, ready: null, dn: false, auto: null });
+    Object.assign(z, { cur: null, lost: null, sent: null, armed: null, st: 'in', ti: o.now(), tt: 0, ready: null, dn: false, auto: null });
     lay((d.hints || []).slice(-1)[0] || '');
     o.on('say', [d.q, d.body].filter(Boolean).join('。'));
     wake();
@@ -288,6 +288,8 @@ function Model(o) {
   /* ---------- 写完 ---------- */
   function commit(c, now, quiet) {
     c.s = c.L + 40;
+    c.gone = 0;
+    z.sent = c;
     z.m.o.forEach((r) => { if (r !== c) { r.s = r.s0; r.g0 = r.gone; } });
     Object.assign(z, { st: 'set', cur: c, tc: now, tt: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, armed: null, lost: null, lure: null });
     if (mat === 'stardust') ripple(z.C[0], z.C[1], 1.3);
@@ -317,7 +319,7 @@ function Model(o) {
     z.path.push({ text: c.text, fs: c.fs, lines: c.lines.map((l) => l.cs.map((q) => q.c).join('')), dwell: Array.from(c.dw, (v) => Math.round(clamp(v) * 9)).join(''), after, dw: c.dw.slice() });
   }
   // 以为没交上，其实到了：把那句补完，照常往下走
-  function late() { if (z.st === 'go' && z.lost) commit(z.lost, o.now(), true); return z.st === 'set' && !z.ready; }
+  function late() { if (z.st === 'go' && z.sent) commit(z.sent, o.now(), true); return z.st === 'set' && !z.ready; }
   /** 服务器回来了：接着往下写。别处已经选过的，直接换到新的一段 */
   function next(d) { if (!late()) { if (!start(d, null)) o.on('plain'); return; } keep(lines(d.body)); z.ready = { d }; o.on('step', { n: z.path.length }); wake(); }
   /** 走到结局 */

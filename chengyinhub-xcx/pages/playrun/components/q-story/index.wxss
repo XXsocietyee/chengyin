@@ -7,7 +7,7 @@
 .qst__in { box-sizing: border-box; }
 .qst__t { font-size: 20px; line-height: 1.5; font-weight: 600; }
 .qst__b { margin-top: 6px; font-size: 16px; line-height: 1.68; }
-.qst__h { color: var(--qst-acc); font-weight: 500; }
+.qst__h { color: var(--qst-hint); font-weight: 500; }
 .qst__o { margin-top: 18px; padding: 10px 0; border-bottom: 1px solid currentColor; font-size: 18px; line-height: 1.42; transition: opacity 0.3s, color 0.2s; }
 .qst__o.is-on { color: var(--qst-acc); border-bottom-width: 3px; font-weight: 600; }
 .qst__o.is-gone { opacity: 0.25; }

@@ -1,8 +1,9 @@
 'use strict';
 // 画。o = { gl, make2d, look, pal, W, top, H, k }：画布盖住 top～H 这一段，k 是像素倍数。状态在 model.js，坐标都是页面像素。
-const { noise, hex } = require('../../q-kit/u.js');
+const { noise, hex, mixHex } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { colors } = require('../../q-kit/colors.js');
+const { skin } = require('../../../skins/index.js');
 const { punct } = require('./type.js');
 const G = require('./shaders.js');
 
@@ -12,11 +13,14 @@ const WET = { stardust: 1.1, paper: 1.5, survival: 0.2, cyber: 0.3 };
 const BINS = 128;
 const ROWS = 64;
 const vec = (h) => hex(h).map((v) => v / 255);
+/** 提示的字色：浅底用 skins 给的加深色，还没给就按原型；深底照原型 */
+const hintInk = (look, pal, C) => (C.lt && skin(look, pal).hintText) || mixHex(look === 'cyber' ? C.acc : C.gold, C.ink, 0.25);
 
 function createDraw(o) {
   const { gl, W, top } = o;
   const tall = o.H - top;
   const C = colors(o.look, o.pal);
+  const hint = hintInk(o.look, o.pal, C);
   const cy = o.look === 'cyber';
   const R = [W, tall];
   const w = Math.floor(W * o.k);
@@ -158,7 +162,7 @@ function createDraw(o) {
     const rp = z.rp.slice();
     for (let i = 0; i < 6; i += 1) rp[i * 4 + 1] -= top;
     uniforms(gl, p, { R, T: 0, B: 1, F: 2, N: 3, t: now - z.t0, S: z.S, Y: z.Y + z.S + top, G: Math.max(z.G, z.pulse), lt: C.lt ? 1 : 0, al: 1, C: [z.C[0], z.C[1] - top], hy: [z.hy[0] - top, z.hy[1] - top], gp, rp,
-      cb: vec(C.bg), ci: vec(C.ink), ck: vec(C.k), ca: vec(cy ? C.acc : C.gold), cn: vec(C.neon) });
+      cb: vec(C.bg), ci: vec(C.ink), ck: vec(C.k), ca: vec(cy ? C.acc : C.gold), cn: vec(C.neon), ch: vec(hint) });
     plate.draw();
     if (!z.pt.length) return;
     const d = new Float32Array(z.pt.length * 4);
@@ -177,4 +181,4 @@ function createDraw(o) {
   return { paint, C, free: () => { bag.forEach((x) => x.free()); bag.length = 0; } };
 }
 
-module.exports = { createDraw };
+module.exports = { createDraw, hintInk };

@@ -2,10 +2,10 @@
 // 四种材料的着色器照搬原型 kinds/story/kind.js，只把写死的 390×844 换成 R（画布有多大），出画布上沿时淡出。
 // 后面几段是原型用 CPU 逐点算的：笔迹、糊开、灯管取中线，搬到显卡上算。手机上逐点算会卡。
 const VS = 'precision highp float;attribute vec2 a;varying vec2 p;uniform vec2 R;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5)*R;gl_Position=vec4(a,0.,1.);}';
-const COM = `precision highp float;varying vec2 p;uniform vec2 R;uniform sampler2D T,B,F,N;uniform float t,S,Y,G,lt,al;uniform vec2 C;uniform vec2 hy,gp;uniform vec4 rp[6];uniform vec3 cb,ci,ck,ca,cn;
+const COM = `precision highp float;varying vec2 p;uniform vec2 R;uniform sampler2D T,B,F,N;uniform float t,S,Y,G,lt,al;uniform vec2 C;uniform vec2 hy,gp;uniform vec4 rp[6];uniform vec3 cb,ci,ck,ca,cn,ch;
 float f(vec2 q){return texture2D(N,q/512.).r;}float wn(vec2 q){return texture2D(N,(floor(q*2.)+.5)/512.).a;}float hs(float x){return fract(sin(x*12.9898)*43758.5453);}
 vec4 TT(vec2 q){return texture2D(T,q/R);}vec4 BB(vec2 q){return texture2D(B,q/R);}vec4 FF(vec2 q){return texture2D(F,q/R);}
-vec4 ov(vec4 a,vec3 c,float k){k=clamp(k,0.,1.);return vec4(c*k,k)+a*(1.-k);}vec3 st(vec2 q){return q.y>hy.x&&q.y<hy.y?mix(ca,ci,.25):ci;}
+vec4 ov(vec4 a,vec3 c,float k){k=clamp(k,0.,1.);return vec4(c*k,k)+a*(1.-k);}vec3 st(vec2 q){return q.y>hy.x&&q.y<hy.y?ch:ci;}
 `;
 const END = 'gl_FragColor=o*al*smoothstep(0.,12.,p.y);}';
 const MAT = {

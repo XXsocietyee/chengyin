@@ -202,6 +202,20 @@ const tests = {
     assert.strictEqual(s.m.z.prev.text, A.options[0].label);
     assert.strictEqual(s.got('answer').length, 1);
   },
+  没交上以后改写别的_写到一半才知道先前那句到了() {
+    const s = play();
+    s.run(2);
+    s.write(0, 1);
+    s.m.back();
+    s.run(1);
+    s.write(1, 0.6, { keep: true });
+    s.m.end('好。');
+    s.m.skip();
+    s.run(0.6);
+    assert.strictEqual(s.m.z.st, 'over', '快进，马上收尾');
+    assert.deepStrictEqual(s.got('over')[0].said.map((x) => x.text), [A.options[0].label]);
+    assert.strictEqual(s.got('answer').length, 1);
+  },
   别处已经选过_直接换到新的一段() {
     const s = play();
     s.run(2);

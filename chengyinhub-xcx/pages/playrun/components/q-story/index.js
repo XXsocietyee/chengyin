@@ -10,7 +10,7 @@ const { shot } = require('../q-kit/shot.js');
 const { point } = require('../q-kit/touch.js');
 const { toList } = require('../q-shell/contract.js');
 const { Model, lines } = require('./engine/model.js');
-const { createDraw } = require('./engine/draw.js');
+const { createDraw, hintInk } = require('./engine/draw.js');
 
 const UP = 26;     // 画布比字的上下各多出这么多，放光和晕
 const norm = (d) => ({ q: d.q || '', body: d.body || '', stepId: String(d.stepId || ''), options: toList(d.options), hints: toList(d.hints) });
@@ -55,7 +55,7 @@ Component({
       const key = this.key;
       this.q = q;
       this.seen = r;
-      this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-acc:${C.acc};padding:${TOP}px 28px ${a.h - a.bottom}px`, keys: [], live: '', hint: q.hints[q.hints.length - 1] || '' }, () => {
+      this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-acc:${C.acc};--qst-hint:${hintInk(look, pal, C)};padding:${TOP}px 28px ${a.h - a.bottom}px`, keys: [], live: '', hint: q.hints[q.hints.length - 1] || '' }, () => {
         pickCanvas(this, '.qst__cv').then((c) => {
           if (this.key !== key || this.m) return;
           let st = null;
