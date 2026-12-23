@@ -82,6 +82,7 @@ function start(env, set, opt) {
   const win = env.root && env.root.ownerDocument && env.root.ownerDocument.defaultView;
   if (win) {
     const real = E.view.paint;
+    E.view.keep = () => ({ image: Promise.resolve('') }); // 存图要用 wx，截图不需要
     let asked = 0;
     E.view.paint = () => {
       if (!asked) asked = win.requestAnimationFrame(() => { asked = 0; if (!gone) { real(m.G); pins(); } });
