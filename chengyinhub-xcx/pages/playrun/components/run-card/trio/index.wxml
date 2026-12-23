@@ -1,0 +1,5 @@
+<view class="rt" wx:if="{{show && (dice.length || said)}}" style="height:{{h}}px">
+  <image wx:if="{{art}}" class="rt__art" src="{{art}}" mode="scaleToFill" style="height:{{h}}px" aria-hidden="true" />
+  <view wx:if="{{said}}" class="rt__said" aria-role="text" aria-label="你写的：{{said}}"><block wx:if="{{bad}}">{{said}}</block></view>
+  <view class="rt__die" wx:for="{{dice}}" wx:key="k" style="{{item.css}}" aria-role="text" aria-label="{{item.say}}"><block wx:if="{{bad}}">{{item.v}}</block></view>
+</view>

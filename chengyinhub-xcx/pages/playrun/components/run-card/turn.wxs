@@ -1,0 +1,102 @@
+/* 纪念卡转起来（WebView）。原型 finale 那条弹簧逐值照搬：a = -90·(ry - 目标) - 13·vy，每步最多 32ms；
+ * 拖 1px 转 0.6°，松手按 ry + vy·0.35 吸到最近一面，轻点翻面。只写 transform / opacity，不 setData。
+ * 正反面各自转、各自按角度藏：Skyline 不认 backface-visibility，两边用同一种写法（Skyline 走 sky.js）。 */
+var K = 90, C = 13, MAX_DT = 0.032, TAP = 6, DEG = 3.141592653589793 / 180;
+var HINT_MS = 1100, HINT_A = 15;
+
+function now() { return getDate().getTime(); }
+
+function step(ry, vy, target, dt) {
+  var d = dt > MAX_DT ? MAX_DT : dt;
+  var v = vy + (-K * (ry - target) - C * vy) * d;
+  return { ry: ry + v * d, vy: v };
+}
+function snap(ry, vy) { return Math.round((ry + vy * 0.35) / 180) * 180; }
+/* 示范：轻轻侧过去再回正 */
+function hintAngle(ms) {
+  if (ms <= 0 || ms >= HINT_MS) return 0;
+  var s = Math.sin(ms / HINT_MS * 180 * DEG);
+  return HINT_A * s * s;
+}
+function faces(ry, rx) {
+  var on = Math.cos(ry * DEG) >= 0, x = 'perspective(1100px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(';
+  return { front: { transform: x + ry.toFixed(2) + 'deg)', opacity: on ? 1 : 0 }, back: { transform: x + (ry + 180).toFixed(2) + 'deg)', opacity: on ? 0 : 1 } };
+}
+
+function paint(ins, st) {
+  var a = ins.selectComponent('.rc__front'), b = ins.selectComponent('.rc__back');
+  if (!a || !b) return false;
+  var f = faces(st.ry + hintAngle(st.hint || 0), st.rx || 0);
+  a.setStyle(f.front); b.setStyle(f.back);
+  return true;
+}
+function settle(ins, st) {
+  st.run = false;
+  var back = Math.cos(st.target * DEG) < 0;
+  if (back !== !!st.back) { st.back = back; ins.callMethod('onFace', { back: back }); }
+  if (!st.landed) { st.landed = true; ins.callMethod('onLanded'); }
+}
+function tick(ins) {
+  var st = ins.getState();
+  if (!st.run) return;
+  var t = now(), ms = t - st.t;
+  st.t = t;
+  if (!st.drag) {
+    var s = step(st.ry, st.vy, st.target, ms / 1000);
+    st.ry = s.ry; st.vy = s.vy;
+    if (Math.abs(st.ry - st.target) < 0.05 && Math.abs(st.vy) < 0.5) { st.ry = st.target; st.vy = 0; }
+  }
+  if (st.hint > 0) { st.hint += ms; if (st.hint >= HINT_MS) st.hint = 0; }
+  st.rx = (st.rx || 0) + ((st.drag ? (st.my - 0.5) * -14 : 0) - (st.rx || 0)) * 0.1;
+  if (!st.drag && st.ry === st.target && !(st.hint > 0) && Math.abs(st.rx) < 0.05) { st.rx = 0; paint(ins, st); settle(ins, st); return; }
+  if (!paint(ins, st)) { st.run = false; return; }
+  ins.requestAnimationFrame(function () { tick(ins); });
+}
+function kick(ins) {
+  var st = ins.getState();
+  if (st.run) return;
+  st.run = true; st.t = now();
+  ins.requestAnimationFrame(function () { tick(ins); });
+}
+function still(ins, st) { st.ry = st.target; st.vy = 0; st.rx = 0; st.hint = 0; paint(ins, st); settle(ins, st); }
+
+/* arm：'' 不动，'spin' 从 -540° 转进来，'still' 直接停在正面，'hint-N' 示范一次 */
+function arm(nv, ov, ins) {
+  var st = ins.getState(), v = '' + (nv || '');
+  if (v === 'spin' || v === 'still') {
+    st.target = 0; st.vy = 0; st.rx = 0; st.hint = 0; st.my = 0.5; st.drag = false; st.run = false; st.landed = false; st.back = false; st.rm = v === 'still';
+    st.ry = st.rm ? 0 : -540;
+    if (st.rm) { still(ins, st); return; }
+    paint(ins, st); kick(ins);
+  } else if (v.indexOf('hint-') === 0 && st.landed && !st.drag && !st.rm) { st.hint = 1; kick(ins); }
+}
+function start(e, ins) {
+  var st = ins.getState(), t = e.touches && e.touches[0];
+  if (!t || typeof st.ry !== 'number') return;   /* Skyline 不会走 arm，ry 没有值，这里直接退出，由 sky.js 管 */
+  st.ry += hintAngle(st.hint || 0); st.hint = 0;   /* 示范做到一半被按住，从眼前这个角度接着走 */
+  st.drag = true; st.moved = 0; st.lx = t.clientX; st.y0 = t.clientY; st.lt = now(); st.vy = 0; st.my = 0.5;
+  ins.callMethod('onTouched');
+  if (!st.rm) kick(ins);
+}
+function move(e, ins) {
+  var st = ins.getState(), t = e.touches && e.touches[0];
+  if (!t || !st.drag) return;
+  var k = +((e.currentTarget && e.currentTarget.dataset || {}).k) || 1, dx = (t.clientX - st.lx) / k, n = now(), dt = (n - st.lt) / 1000;
+  st.ry += dx * 0.6; st.vy = dx * 0.6 / (dt > 0.008 ? dt : 0.008); st.moved += Math.abs(dx);
+  st.my = Math.max(0, Math.min(1, 0.5 + (t.clientY - st.y0) / (420 * k)));
+  st.lx = t.clientX; st.lt = n;
+  if (st.rm) paint(ins, st);
+  return false;
+}
+function end(e, ins) {
+  var st = ins.getState();
+  if (!st.drag) return;
+  st.drag = false;
+  if (now() - st.lt > 90) st.vy = 0;               /* 停住了再松手，不甩 */
+  var tap = st.moved < TAP;
+  st.target = tap ? st.target + 180 : snap(st.ry, st.vy);
+  ins.callMethod('onTurn', { tap: tap });
+  if (st.rm) still(ins, st); else kick(ins);
+}
+
+module.exports = { arm: arm, start: start, move: move, end: end, step: step, snap: snap, hintAngle: hintAngle, faces: faces, HINT_MS: HINT_MS };
