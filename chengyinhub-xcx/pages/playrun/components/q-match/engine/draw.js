@@ -77,7 +77,7 @@ function openGl(o) {
       });
       rows(z, A.sh);
       box((X0 - 22) * D, oy - 44, (o.xs - X0 + 60) * D, N * HH + 100);
-      g.S.slice().sort((a, b) => a.up - b.up).forEach((s) => {
+      g.S.slice().sort((a, b) => a.up - b.up || a.y - b.y).forEach((s) => {
         if (s.al < 0.01) return;
         const v = (s.on && z[s.on.k]) || (g.R.some((r) => r.s === s) && z[s.slot]) || none;
         rows([v], [A.sh[N + s.i]]);
@@ -137,7 +137,7 @@ function openFlat(o) {
         piece(X0 + g.lx, o.xs + g.lx, k * H, 1);
         say(k, X0 + F.pad + g.lx, k * H, P.flat);
       });
-      g.S.slice().sort((a, b) => a.up - b.up).forEach((s) => {
+      g.S.slice().sort((a, b) => a.up - b.up || a.y - b.y).forEach((s) => {
         if (s.al < 0.01) return;
         const v = (s.on && z[s.on.k]) || (g.R.some((r) => r.s === s) && z[s.slot]) || {};
         c.globalAlpha = s.al * (1 - 0.35 * (v.bad || 0));
