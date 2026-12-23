@@ -15,3 +15,7 @@ M7-f（PR #611，分支 `dice/m7-f`）和 M7-g（PR #590，分支 `dice/m7-g`）
 4. 结算单的三颗骰子换成 `components/run-card/die-mini.js` 那一套，大小照网页（现在大三成）；末世、城市是深色透明。
 保持不变：分数条用主题色；归零那一行放最上面；幸运骰子金色。彩蛋那条不做。「没用一条提示」照 `run.swaps` 和提示记录，凑不准就不显示，写进 PR。
 图里要有纸纹和毛边。接好以后照 `accept-panels.md` 最后 9 步用真页面测试走一遍（在 `origin/dice/story-brief` 的 `brief/accept-panels.md`）。
+
+## 13:35 补充：接 #611（dice/m7-f）以前先改两处（review 跑出来的）
+- 它把一个对象存进 `this._dice`，和 `pages/play/utils/dice-run.js` 的 `this._dice` 抢名字：打开一次背包，骰子就没了，到不了结局。换成别的名字，加一条测试：打开背包再关，骰子还在，能走到结局。
+- 用道具、丢道具会报错。每样各一条测试。细节在 #611 的评论。

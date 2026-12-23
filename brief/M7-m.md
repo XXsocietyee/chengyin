@@ -11,3 +11,4 @@
 ## 13:20 补充（review 查到的）
 - 卡上现在没有宠物：`run-stage/engine/dress.js` 的 `card()` 没给 `pet`。选中的那只要上卡，图按素材表取，取不到就不放，不留空框。`dress.js` 是总控的文件，改动只许这一处，PR 里写明。
 - 三个震动名已换成表里的：进场、吸住 `snap`，轻点翻面 `tap`。`HOOK.md`、`COMPARE.md`、`browser-check.js` 里的旧名一起改。
+- 卡上的字偏小；缺结局名和地名。照网页补。
