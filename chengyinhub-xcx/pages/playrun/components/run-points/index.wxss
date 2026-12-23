@@ -2,7 +2,6 @@
 /* 盖在 run-duel（46）上面 */
 .rp { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 47; overflow: hidden; pointer-events: none; }
 .rp__tap { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: auto; }
-.rp__veil { position: absolute; left: 0; right: 0; bottom: 0; height: 336px; }
 /* 刚收下的那张纸，接着往下掉（样子和 run-open 一样） */
 .rp__paper { position: absolute; left: 0; top: 0; z-index: 5; width: calc(100% - 48px); max-width: 334px; box-sizing: border-box; padding: 22px; background: #fbf4e2; color: #241a10; font-weight: 600; line-height: 1.6; text-align: center; white-space: pre-wrap; transform-origin: 50% 50%; box-shadow: 0 18px 40px rgba(0, 0, 0, .333); } /* ds-ok */
 /* 塞回去塞到一半的那张折纸，也是接过来的 */

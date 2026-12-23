@@ -57,7 +57,7 @@ function createOpen(o) {
     const size = leadSize(lines, view.W), c = clearOf(view, view.near, view.H - 44 - (p.safe || 0) - lines.length * size * 1.24);
     if (c) cue('cam', 'to', { dz: -c, dx: 0 });      // 矮屏：镜头退一点，大字不压骰子
     set({ mode: 'lead', bye: false, leadText: lines.join('，'), leadSize: size,
-      lead: lines.map((l, j) => ({ id: j, chars: [...l].map((t, k) => ({ id: i++, t, ms: Math.round(450 + (k + j * 5) * 42) })) })) });
+      lead: lines.map((l, j) => ({ id: j, all: lines.join('，'), chars: [...l].map((t, k) => ({ id: i++, t, ms: Math.round(450 + (k + j * 5) * 42) })) })) });
   }
   function bye() {
     if (st !== 'lead') return;

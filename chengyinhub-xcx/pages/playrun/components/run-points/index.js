@@ -9,9 +9,9 @@ const base = require('../../core/base-behavior.js');
 Component({
   behaviors: [base],
   properties: host.extra,
-  data: { vars: '', veil: '', on: false, w: 342, cells: [], cols: [], knobs: [0, 0], knobOn: false, ready: false, sent: false, gone: false, hot: false, hint: false, grab: -1, go: '', paper: null, fold: null },
+  data: { vars: '', on: false, w: 342, cells: [], cols: [], knobs: [{ j: 0, x: 0 }, { j: 1, x: 0 }], knobOn: false, ready: false, sent: false, gone: false, hot: false, hint: false, grab: -1, go: '', paper: null, fold: null },
   observers: {
-    'look, pal': function (look, pal) { const vars = tone.vars(look, pal); if (vars !== this.data.vars) this.setData({ vars, veil: tone.veil(look, pal) }); },
+    'look, pal': function (look, pal) { const vars = tone.vars(look, pal); if (vars !== this.data.vars) this.setData({ vars }); },
     'show, run, data, geo, look, reduced, pet, petName': function () { this._sync(); },
   },
   lifetimes: {
@@ -39,6 +39,7 @@ Component({
     /* 每帧只送变了的那一两样；换步骤时整份送。字段一个个写出来，检查器才核对得到 */
     _ui(q) {
       const k = Object.keys(q), only = (...a) => k.every(x => a.includes(x)), v = Object.assign({}, this.data, q);
+      if (q.knobs) v.knobs = q.knobs.map((x, j) => ({ j, x }));   // 要有自己的 key：Skyline 不认 index，会不重画
       if (only('knobs')) this.setData({ knobs: v.knobs });
       else if (only('cells')) this.setData({ cells: v.cells });
       else if (only('cells', 'paper', 'fold')) this.setData({ cells: v.cells, paper: v.paper, fold: v.fold });

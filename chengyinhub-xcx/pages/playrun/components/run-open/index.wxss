@@ -6,7 +6,7 @@
 .ro__lead { position: absolute; left: 24px; right: 24px; bottom: calc(44px + env(safe-area-inset-bottom)); text-align: center; color: var(--pr-ink); font-weight: 700; line-height: 1.24; }
 .ro__lead.is-bye { opacity: 0; transform: translateY(26px); transition: opacity .22s, transform .3s ease-in; }
 .ro__line { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; }
-.ro__c { transform-origin: 50% 100%; white-space: pre; animation: ro-lead .96s var(--cy-ease-walk) backwards; }
+.ro__c { transform-origin: 50% 100%; white-space: pre; opacity: 0; animation: ro-lead .96s var(--cy-ease-walk, ease-out) both; }   /* 还没轮到的字先藏好：Skyline 没有 backwards，不写会先整行露一下 */
 /* 位移按字的行高算（行高 1.24 个字）：87.1% 就是原型的 1.08 个字 */
 @keyframes ro-lead {
   0% { opacity: 0; filter: blur(12px); transform: translateY(87.1%) skewY(12deg) scaleY(1.42); }
@@ -14,7 +14,7 @@
   78% { opacity: 1; filter: blur(.4px); transform: translateY(2.8%) skewY(1.5deg) scaleY(1.04); }
   100% { opacity: 1; filter: blur(0); transform: translateY(0) skewY(0deg) scaleY(1); }
 }
-.ro--reduced .ro__c { animation: none; }
+.ro--reduced .ro__c { opacity: 1; animation: none; }
 
 .ro__paper { position: absolute; left: 0; top: 0; z-index: 5; width: calc(100% - 48px); max-width: 334px; box-sizing: border-box; padding: 22px; background: #fbf4e2; color: #241a10; font-weight: 600; line-height: 1.6; text-align: center; white-space: pre-wrap; transform-origin: 50% 50%; box-shadow: 0 5px 14px rgba(0, 0, 0, .267); } /* ds-ok */
 .ro__paper.is-mine { box-shadow: 0 18px 40px rgba(0, 0, 0, .333); pointer-events: auto; } /* ds-ok */

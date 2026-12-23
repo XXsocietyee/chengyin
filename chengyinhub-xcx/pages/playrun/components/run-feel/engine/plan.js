@@ -2,7 +2,7 @@
    单位是设计稿像素（宽 390）。数字只照 from、to，不自己加减生命。 */
 const { MAT, nova, solid, REACH, ez, io } = require('./draw.js');
 /* 时间和原型一样：等 330、飞 260、碎 1150～1500；得到是碎的 .62 倍倒着放，再飞回去 280 */
-const LEAD = 330, FLY = 260, BREAK = { stardust: 1150, paper: 1500, survival: 1500, cyber: 1400 }, HOME = 280, JOIN = .62, NOVA = 900;
+const LEAD = 330, FLY = 260, BREAK = { stardust: 1150, paper: 1500, survival: 1500, cyber: 1400 }, HOME = 280, JOIN = .62, NOVA = 890;   // 二十道光原型 900，按 16 毫秒一格算到 896 收尾
 const HOLD = { lose: 900, gain: 1500 }, BYE = 320, GAP = 300;
 const CAP = { hp: 5, luck: 5, sta: 10 }, BIG = 5, SX = 230, DROP = 79, NAME = { hp: '生命', luck: '幸运', sta: '体力' };
 const has = k => Object.prototype.hasOwnProperty.call(CAP, k);

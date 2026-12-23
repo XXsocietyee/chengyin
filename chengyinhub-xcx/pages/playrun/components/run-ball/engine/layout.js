@@ -22,7 +22,7 @@ function petAt(box, k, w, h) {
 /** 气泡放哪（设计像素的边界，另带 css 像素的 right、bottom、max）。照原型：右边比宠物中线多 46，底边高出头顶 35，一行最宽 300 */
 function talkAt(lay, text) {
   const { k, w, h, pet: p } = lay, right = Math.min(w - 12 / k, p.given ? p.x + 46 : w - 32), low = clamp((780 - h) / 3, 0, 20), foot = (p.given ? p.top - 35 : h - 176) + low   // 矮屏：气泡贴近头顶一点，给空心让地方
-  const max = Math.min(300, (right - 12 / k) * k), all = [...text].length * 16 + 36, wide = Math.min(max, all), rows = Math.ceil((all - 36) / (max - 36))
+  const max = Math.min(300, (right - 12 / k) * k), ls = text.split('\n').map((t) => [...t].length * 16), wide = Math.min(max, Math.max(...ls) + 36), rows = ls.reduce((a, n) => a + Math.ceil(n / (max - 36)), 0)
   return { l: right - wide / k, r: right, t: foot - (26 + 24 * rows) / k, b: foot, right: (w - right) * k, bottom: (h - foot) * k, max }
 }
 
@@ -34,7 +34,7 @@ function layout(W, H, dpr, job, opt) {
   const n = job.parts.reduce((a, p) => a + p.n, 0), s = n < 3 ? 5.1 : n < 4 ? 4.4 : n < 6 ? 3.6 : n < 9 ? 2.9 : 2.5
   const pet = petAt(petBox, k, w, h), at = spread(n)
   // 两排图标时往上收一点；画布盖在气泡前面，所以最低那颗空心也要在气泡上面
-  const talk = talkAt({ k, w, h, pet }, '字'.repeat(rows > 1 ? 18 : 12)), low = Math.max(...at.map((p) => p[1])) - 172
+  const talk = talkAt({ k, w, h, pet }, rows > 1 ? '字'.repeat(10) + '\n' + '字'.repeat(8) : '字'.repeat(12)), low = Math.max(...at.map((p) => p[1])) - 172
   const f = Math.min((Y1 - Y0 - (rows > 1 ? 20 : 0)) / 644, Math.max(0.6, (talk.t - 6 - s * 9 - Y0) / low))
   const targets = [], slots = []
   let i = 0
