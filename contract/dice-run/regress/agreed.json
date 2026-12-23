@@ -9,6 +9,17 @@
   }
  },
  {
+  "kind": "added",
+  "path": ".diceRun",
+  "theme": "diceOff",
+  "step": "\\d+ (库 )?(保存草稿|编辑页读回|再存一次|编辑页再读回|存好以后的主题|发布以后的主题|审核后台详情)",
+  "value": {
+   "enabled": false
+  },
+  "contract": "第 6 节",
+  "why": "关着的骰子内容照存,编辑页和审核后台读得到;冻结快照、主题详情、玩家那边照旧当没有,不在这里"
+ },
+ {
   "kind": "order",
   "path": "$.data.rating.thresholds",
   "contract": "",

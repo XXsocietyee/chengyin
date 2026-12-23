@@ -63,7 +63,7 @@ final class Agreed {
                 String path = at + "." + k;
                 JsonNode x = was.get(k), y = now.get(k);
                 if (x == null) {
-                    if (rules.stream().anyMatch(r -> fits(r, "added", path) && holds(r, now))) { now.remove(k); changed = true; }
+                    if (rules.stream().anyMatch(r -> fits(r, "added", path) && holds(r.path("only"), now) && holds(r.path("value"), y))) { now.remove(k); changed = true; }
                 } else if (y.isTextual() && x.isTextual() && y.asText().startsWith("{")) {
                     String inner = strip(rules, path, x.asText(), y.asText());
                     if (inner != null) { now.put(k, inner); changed = true; }
@@ -92,8 +92,8 @@ final class Agreed {
         return kind.equals(rule.path("kind").asText()) && (want.startsWith("$") ? path.equals(want) : path.endsWith(want));
     }
 
-    private static boolean holds(JsonNode rule, ObjectNode row) {
-        for (Map.Entry<String, JsonNode> e : rule.path("only").properties()) if (!e.getValue().equals(row.get(e.getKey()))) return false;
+    private static boolean holds(JsonNode want, JsonNode row) {
+        for (Map.Entry<String, JsonNode> e : want.properties()) if (!e.getValue().equals(row.get(e.getKey()))) return false;
         return true;
     }
 }
