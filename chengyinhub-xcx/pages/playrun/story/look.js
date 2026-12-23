@@ -69,6 +69,7 @@ function createLook({ world, page }) {
       street(!down);
       const shade = down && back.top && back.ink ? shadeOf(back.ink, back.top) : '';
       page._diceSet({ shade: down ? { css: shade, on: !!shade } : { css: (page.data.dice.shade || {}).css || '', on: false } });
+      if (down && back.mid) page._diceSet({ tone: `rgb(${back.mid.join(',')})` });   // Skyline 盖字用的颜色
       if (down && page.data.dice.look === 'survival' && !still()) later(timers, () => { if (flat) land(); }, TILT * LAND);
     },
     rise() {

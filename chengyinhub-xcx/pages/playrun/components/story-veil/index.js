@@ -1,4 +1,4 @@
-// 只在 Skyline 挂。edge 两头各让多少；img 后面那张底图（没有就用纯色）；fall 同故事页的 dice.fall。
+// 只在 Skyline 挂。edge 两头各让多少；img 后面那张底图（没有就用纯色）；color 盖字用的颜色，不给按配色取；fall 同故事页的 dice.fall。
 const { BARS, bands, wave, toneOf } = require('./model.js');
 const W = typeof wx !== 'undefined' && wx.worklet ? wx.worklet : null;
 const DOWN = 560, UP = 520;   // 同 pages/play/utils/page-fall.js
@@ -17,14 +17,14 @@ const slatUp = (p, b) => () => {
 Component({
   properties: {
     look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' }, reduced: { type: Boolean, value: false },
-    h: { type: Number, value: 0 }, edge: { type: null, value: null }, img: { type: String, value: '' }, fall: { type: String, value: '' },
+    h: { type: Number, value: 0 }, edge: { type: null, value: null }, img: { type: String, value: '' }, color: { type: String, value: '' }, fall: { type: String, value: '' },
   },
   data: { bands: [], tone: '', wave: '', slats: [] },
   observers: {
     'edge, h': function (e, h) { this.setData({ bands: e && h ? bands(e, h) : [] }); },
-    'look, pal': function (look, pal) {
-      const tone = toneOf(look, pal);
-      this._p = null;
+    'look, pal, color': function (look, pal, color) {
+      const tone = color || toneOf(look, pal);
+      if (look !== this._look) { this._look = look; this._p = null; }
       this.setData({ tone, wave: look === 'survival' ? wave(tone) : '', slats: look === 'cyber' ? Array.from({ length: BARS }, (_, i) => i) : [] });
     },
     fall(v) { this._move(v); },
