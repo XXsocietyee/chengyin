@@ -50,7 +50,7 @@ test('刚打开:默认值直接在框里,写回去是空串;没填的可选项�
   const out = form.write(m);
   assert.deepEqual([out.startNeed, out.midNeed, out.endNeed], [11, 16, 22]);
   assert.deepEqual([out.lead, out.sayStart, out.sayMid, out.sayEnd, out.miss], ['', '', '', '', '']);
-  assert.deepEqual([out.afterStop, out.afterLine, out.afterChapter, out.afterKey], [3, 1, '702', 'b4']);
+  assert.deepEqual([out.afterStop, out.afterLine, out.afterChapter, out.afterKey], [3, 1, 'c3', 'b4']);
   assert.deepEqual(out.heal, { hp: 2, sta: 3, hits: 3 });
   assert.deepEqual([out.staStops, out.luckStops, out.itemStops, out.safeStops, out.quietStops, out.noBallStops], [null, null, null, [], [], []]);
   for (const k of ['side', 'win', 'lose', 'bad']) assert.ok(!(k in out), k);
@@ -84,7 +84,7 @@ test('骰子放在哪:终点站和没有正文的站选不到;存段落 key;收�
   assert.equal(v.lineText, '你听见楼上有脚步声。');
   const m = form.read(FULL, STOPS);
   form.placeAt(m, STOPS, 2, 1);
-  assert.deepEqual([m.afterStop, m.afterLine, m.afterChapter, m.afterKey], [2, 2, '701', 'b3']);
+  assert.deepEqual([m.afterStop, m.afterLine, m.afterChapter, m.afterKey], [2, 2, 'c2', 'b3']);
   assert.match(form.check(Object.assign(m, { afterKey: 'x' }), STOPS, ENDINGS).line, /重新选/);
   assert.match(form.check(Object.assign(m, { afterStop: 5 }), STOPS, ENDINGS).stop, /终点站/);
   assert.match(form.check(Object.assign(m, { afterStop: 9 }), STOPS, ENDINGS).stop, /没有了/);
@@ -186,4 +186,17 @@ test('模板:每一栏都在、都标得出错、都避让键盘;不发请求;�
   assert.ok(wxml.includes('<slot name="question">'));
   for (const tag of wxml.match(/<(textarea|input)[^>]*>/g)) assert.ok(/cursor-spacing="140" adjust-position="\{\{true\}\}"/.test(tag), tag);
   assert.doesNotMatch(fs.readFileSync(path.join(DIR, 'index.js'), 'utf8'), /sendRequest|wx\.request/);
+});
+
+test('段落的章和 key 一起存;两章有同名的段落,认章', () => {
+  const two = [
+    { name: '钟表铺', lines: [{ chapter: 'c1', key: 'cap-end', text: '一。' }, { chapter: 'c2', key: 'cap-end', text: '二。' }] },
+    { name: '码头', end: true, lines: [] },
+  ];
+  const saved = { enabled: true, afterStop: 1, afterLine: 2, afterChapter: 'c2', afterKey: 'cap-end' };
+  const m = form.read(saved, two);
+  assert.equal(form.view(m, two, []).lineText, '二。');
+  assert.equal(form.write(m).afterChapter, 'c2');
+  form.placeAt(m, two, 1, 0);
+  assert.deepEqual([m.afterChapter, m.afterKey], ['c1', 'cap-end']);
 });

@@ -47,14 +47,14 @@ function places(stops) {
 }
 function lineAt(m, stops) {
   const list = textOf(stops[m.afterStop - 1]);
-  return m.afterKey ? list.findIndex(l => l.key === m.afterKey) : (m.afterLine >= 1 && m.afterLine <= list.length ? m.afterLine - 1 : -1);
+  return m.afterKey ? list.findIndex(l => l.key === m.afterKey && (!m.afterChapter || !l.chapter || l.chapter === m.afterChapter)) : (m.afterLine >= 1 && m.afterLine <= list.length ? m.afterLine - 1 : -1);
 }
 function placeAt(m, stops, n, i) {
   const line = textOf(stops[n - 1])[i];
   m.afterStop = n;
   m.afterLine = i + 1;
   m.afterKey = (line && line.key) || '';
-  m.afterChapter = m.afterKey ? str((stops[n - 1] || {}).chapter) : ''; // 段落 key 只在一章里不重复
+  m.afterChapter = (line && line.chapter) || '';
 }
 
 function read(value, stops) {
