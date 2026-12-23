@@ -7,6 +7,7 @@ const { createModel } = require(DIR + 'model.js');
 const C = require('../../../pages/playrun/components/q-shell/contract.js');
 const F = require('../m5/fake-judge.js');
 const pet = require(DIR + 'pet.js');
+const S = require('../../../pages/playrun/components/q-shell/layout.js');
 
 const LOOKS = ['stardust', 'paper', 'survival', 'cyber'];
 const px = (font, s) => { // 汉字一个字宽，英文数字按 0.56
@@ -370,5 +371,32 @@ t('错位的字不进读屏和状态', () => {
   const js = require('node:fs').readFileSync(require.resolve(DIR + 'index.js'), 'utf8');
   assert.strictEqual((js.match(/peek/gi) || []).length, 2); // 只有 follow() 里转给画布那一行
   assert(/else if \(data\) game\.setPeek\(data\.peek\);/.test(js));
+});
+t('组件发出去的 answer，外壳和合同接得住', () => {
+  let def = null;
+  const was = global.Component;
+  global.Component = (d) => { def = d; };
+  require(DIR + 'index.js');
+  global.Component = was;
+  const kit = { type: 'sort', prompt: '先后', items: ['b', 'a'].map((id) => ({ id, label: id })) };
+  const out = [];
+  def.methods.hear.call({ on: true, triggerEvent: (n, d) => out.push([n, d]) }, 'answer', { order: ['a', 'b'] });
+  assert.strictEqual(out[0][0], 'answer');
+  for (const step of [true, false]) {
+    const q = C.question(kit, 'paper', step ? { run: { enabled: true, words: [] }, stop: 3 } : {});
+    const s = C.submit(q, out[0][1].answer);
+    assert(s && JSON.stringify(s).includes('["a","b"]'), '外壳收不到顺序');
+  }
+});
+t('地方够的时候，和网页落在同一处', () => {
+  const m = (f, x) => Array.from(x).length * parseFloat(/([\d.]+)px/.exec(f)[1]);
+  const four = ['有人捡起它，送到这儿', '船笛响了，她跑下船去', '姑娘坐下来，按了录音', '座位空了，带子还在转'];
+  // 网页：题面底 155，条顶 283（390×844）。top 由外壳给，排序是题面底 + 24
+  const f = { w: 390, h: 844, bottom: 806 };
+  assert.strictEqual(layout(four, S.area(Object.assign({ qTop: 0, qMax: 999 }, f), 155, 'order'), 'stardust', 'x', m).top, 283);
+  for (const top of [160, 207, 300, 420]) {
+    const L = layout(four, { w: 390, h: 844, top, bottom: 828 }, 'stardust', 'x', m);
+    assert(L.top >= top + 38 && L.top + L.H <= 828, String(top));
+  }
 });
 console.log(done.map((n) => `✓ ${n}`).join('\n') + `\n${done.length} 项全过`);

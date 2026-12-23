@@ -6,6 +6,7 @@ const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const { colors } = require('../q-kit/colors.js');
+const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { point } = require('../q-kit/touch.js');
 const { toList } = require('../q-shell/contract.js');
@@ -44,18 +45,21 @@ Component({
       if (r.all && !was.all) this.end(r);
       else if (q.stepId !== this.q.stepId) { this.q = q; this.next(q); } else if ((r.fail || 0) > (was.fail || 0)) this.back();
       const h = q.hints[q.hints.length - 1] || '';
-      if (h !== this.data.hint) { this.setData({ hint: h }); if (this.m) this.m.hint(h); }
+      if (q.hints.length > this.told) { this.told = q.hints.length; this.setData({ hint: h }); if (this.m) this.m.hint(h); }
     },
     open(q, a, r) {
       const { look, pal, reduced } = this.properties;
       const C = colors(look, pal);
-      const TOP = a.top + (a.h > 700 ? 14 : 4);
+      const roomy = a.h > 700;
+      const TOP = a.top + (roomy ? 10 : 4);      // 844 高的屏上正好是网页的 122～800
+      const BOT = a.bottom - (roomy ? 6 : 0);
       const y0 = Math.max(0, TOP - UP);
-      const y1 = Math.min(a.h, a.bottom + UP);
+      const y1 = Math.min(a.h, BOT + UP);
       const key = this.key;
       this.q = q;
       this.seen = r;
-      this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-acc:${C.acc};--qst-hint:${hintInk(look, pal, C)};padding:${TOP}px 28px ${a.h - a.bottom}px`, keys: [], live: '', hint: q.hints[q.hints.length - 1] || '' }, () => {
+      this.told = q.hints.length;
+      this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-acc:${C.acc};--qst-hint:${hintInk(look, pal, C)};padding:${TOP}px 28px ${a.h - BOT}px`, keys: [], live: '', hint: q.hints[q.hints.length - 1] || '' }, () => {
         pickCanvas(this, '.qst__cv').then((c) => {
           if (this.key !== key || this.m) return;
           let st = null;
@@ -72,8 +76,8 @@ Component({
           this.tick = canvasClock(c.canvas);
           this.clk = Clock({ clock: this.tick, reduced });
           this.m = Model({
-            W: a.w, top: TOP, bottom: a.bottom, look, reduced, data: this.q, now: this.clk.now, on: (n, x) => this.on(n, x),
-            measure: (t, z, wt) => { pen.font = `${wt} ${z}px ${C.face}`; return pen.measureText(t).width; },
+            W: a.w, top: TOP, bottom: BOT, look, reduced, data: this.q, now: this.clk.now, on: (n, x) => this.on(n, x),
+            measure: (t, z, wt) => hand.width(pen, t, `${wt} ${z}px ${C.face}`),
           });
           if (!this.m.z.fits) { this.toPlain(this.q); return; }
           this.kick();
@@ -118,8 +122,9 @@ Component({
       const { m, st } = this;
       const seq = this.seen.seq;
       if (!x.at) { this.triggerEvent('settle', { seq, image: '', at: null, said: x.said }); return; }
-      const at = Object.assign({}, x.at, { y: Math.max(this.y0, x.at.y) });
-      this.pen.paint(m.z, this.clk.now());
+      const y = Math.max(this.y0, x.at.y + 4);
+      const at = { x: 0, y, w: this.properties.area.w, h: x.at.y + x.at.h - 4 - y };   // 整屏宽、上下各留 12，缩多少、飞回去多大才和网页一样
+      this.pen.paint(m.z, this.clk.now(), true);
       shot(st, { x: at.x, y: at.y - this.y0, w: at.w, h: at.h }).then((image) => { if (this.m === m) this.triggerEvent('settle', { seq, image, at, said: x.said }); });
     },
     next(q) {

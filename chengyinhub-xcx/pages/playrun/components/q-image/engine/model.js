@@ -12,13 +12,14 @@ const SPOIL = [0.3, 0.5, 0.5, 0.6];   // 圈错过的图留下多少痕迹
 const GAP = 0.14;     // 没交上时圈松开多少
 
 /**
- * o = { n, look, W, H, y0, y1, reduced, seed, kick(), answer(i), settle({ok, at?}), feel(name), busy(on), step(n) }
- * y0～y1 是摆图的地方。
+ * o = { n, look, W, H, y0, y1, up, room, reduced, seed, kick(), answer(i), settle({ok, at?}), feel(name), busy(on), step(n) }
+ * y0～y1 是摆图的地方；镜片最多能到 y = -up；room 是推近以后图和那几句话一共能占多高。
  */
 function createModel(o) {
   const m = MATS[o.look] || 0;
   const { W, H, n } = o;
   const rm = !!o.reduced;
+  const sky = LENS - (o.up || -6);
   const fw = Math.ceil(W * K);
   const fh = Math.ceil(H * K);
   const N = fw * fh;
@@ -34,6 +35,7 @@ function createModel(o) {
   let T = 0;
   let t1 = 0;
   let born = null;
+  let shown = -9;         // 图是什么时候出来的：看清了再示范
   let st = null;          // 正按着的这一笔
   let ring = null;        // 合上的圈 {Q, u}
   let end = null;
@@ -149,6 +151,7 @@ function createModel(o) {
     light(plain || []);
     if (!rm && g.inn > 0.2) { from = { R: old, to: g.R, t: T }; g.R = old; }
     g.ph = 'play';
+    shown = T;
     if (tail) { const x = tail; tail = ''; restore(x); } else if (owed) demo();
     o.kick();
   }
@@ -158,7 +161,7 @@ function createModel(o) {
     const L = g.lens;
     let y = p[1] - LENS - 26;
     let x = p[0];
-    if (y < LENS + 6) { y = LENS + 6; x += (p[0] < W / 2 ? 1 : -1) * smooth(LENS + 30, LENS - 30, p[1] - y) * (LENS + 34); }
+    if (y < sky) { y = sky; x += (p[0] < W / 2 ? 1 : -1) * smooth(LENS + 30, LENS - 30, p[1] - y) * (LENS + 34); }
     L.tx = clamp((x - 10 - LENS * 0.7) / (W - 20 - LENS * 1.4)) * (W - 20 - LENS * 1.4) + 10 + LENS * 0.7;
     L.ty = y;
     if (L.r < 3) { L.x = p[0]; L.y = p[1] - 10; }
@@ -273,7 +276,7 @@ function createModel(o) {
     } else if (g.ph === 'wait') { g.ph = 'off'; slipTo = GAP; }
     o.kick();
   }
-  const shape = () => S.closeUp(g.R[g.pick], ring.Q, W, o.y0, Math.min(460, Math.max(120, H - o.y0 - 90 - (o.say ? o.say() : 0))));
+  const shape = () => S.closeUp(g.R[g.pick], ring.Q, W, o.y0, Math.min(460, Math.max(120, (o.room || H - o.y0 - 90) - (o.say ? o.say() : 0))));
   // 重进、换配色：直接是那个样子，不重演。right 是第几张，wrong 是圈错过的那几张
   function restore(x) {
     if (g.ph === 'load') { tail = x; return; }
@@ -320,13 +323,14 @@ function createModel(o) {
     if (g.ph === 'load' || from) { owed = true; return; }
     if (st || dm || (g.ph !== 'play' && g.ph !== 'off')) return;
     owed = false;
-    dm = { k: g.ph === 'off' ? 'gap' : first && !rm ? 'lens' : 'ring', t: T, at: 0, i: cyc % n };
+    dm = { k: g.ph === 'off' ? 'gap' : first && !rm ? 'lens' : 'ring', t: Math.max(T, shown + 0.55), at: 0, i: cyc % n };
     if (g.ph === 'play') first = false;
     o.kick();
   }
   function stopDemo() { owed = false; if (!dm) return; if (dm.k === 'gap') slipTo = GAP; else { g.lens.to = 0; fade = dm.k === 'ring'; if (dm.k === 'ring') cyc += 1; } dm = null; }
   function demoStep() {
     const t = T - dm.t;
+    if (t < 0) return;
     if (dm.k === 'gap') { slipTo = t < (rm ? 1.2 : 0.75) ? 0 : GAP; if (t > 1.3) dm = null; return; }
     if (dm.k === 'lens') {
       if (t < 1.5) { const a = g.R[0]; const b = g.R[1]; const u = smooth(0.25, 1.3, t); look([mix(a.x - a.w * 0.3, b.x + b.w * 0.2, u), mix(a.y, b.y, u)]); return; }

@@ -21,7 +21,8 @@ function pen(C) {
 }
 const fadeBad = (g, i) => (g.win && i === g.pick ? g.bad[i] * (1 - smooth(0.1, 0.9, g.win)) : g.bad[i]);
 
-function openGl(st, look, pal) {
+// top：y=0 在屏幕上的高；up：画布比 y=0 还高出多少
+function openGl(st, look, pal, up, top) {
   const { gl } = st;
   const C = colors(look, pal);
   const prog = program(gl, VS, frag(look));
@@ -43,8 +44,8 @@ function openGl(st, look, pal) {
   let first = true;
 
   return {
-    // 一张一张换上去，再让显卡自己量一遍明暗。传不上去会抛错，由外面换成平的画法
-    pics(list) {
+    // 一张一张换上去，再让显卡自己量一遍明暗：量的是没裁没缩过的原图 raw，缩过的细线会变淡，量出来和原型差很多。传不上去会抛错，由外面换成平的画法
+    pics(list, raw) {
       list.forEach((cv, i) => { if (cv) A[i].set(cv, i); });
       const fb = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
@@ -54,7 +55,7 @@ function openGl(st, look, pal) {
       const t = tex(gl);
       list.forEach((cv, i) => {
         if (!cv) return;
-        s.ctx.drawImage(cv, 0, 0, 48, 48);
+        s.ctx.drawImage(raw[i] || cv, 0, 0, 48, 48);
         t.set(s.canvas, 0);
         gl.viewport(i, 0, 1, 1);
         uniforms(gl, tone, { uP: 0 });
@@ -75,14 +76,14 @@ function openGl(st, look, pal) {
       N.bind(6);
       const uR = new Float32Array(16);
       const uS = new Float32Array(8);
-      g.R.forEach((r, i) => { uR.set([r.x, r.y, r.w, r.h], i * 4); uS.set([r.a, fadeBad(g, i)], i * 2); });
+      g.R.forEach((r, i) => { uR.set([r.x, r.y + top, r.w, r.h], i * 4); uS.set([r.a, fadeBad(g, i)], i * 2); });
       const L = g.lens;
       prog.use();
       gl.viewport(0, 0, st.canvas.width, st.canvas.height);
       uniforms(gl, prog, {
-        uR, uS, uZ: [g.zw, g.zh], uPx: [st.canvas.width, st.canvas.height, st.dpr], uE: g.edge && g.crop ? g.edge : [0, 0, 0, 0],
+        uR, uS, uZ: [g.zw, g.zh], uPx: [st.canvas.width, st.canvas.height, st.dpr, top], uO: [0, top - up], uE: g.edge && g.crop ? [g.edge[0], g.edge[1] + top, g.edge[2], g.edge[3]] : [0, 0, 0, 0],
         uT: m.now() % 600, uInkB: Math.max(0, g.ink), uWait: g.wait, uWin: g.win, uBad: g.badT, uOth: g.oth, uIn: g.inn,
-        uL: [L.x, L.y, L.fy, L.r], uC: [...g.cam, L.fx], uJ: [...g.join, 0], uP: [...g.fin, g.touch], uPick: g.pick, uTube: g.tube,
+        uL: [L.x, L.y + top, L.fy + top, L.r], uC: [g.cam[0], g.cam[1] + top * (1 - g.cam[2]), g.cam[2], L.fx], uJ: [g.join[0], g.join[1] + top, 0], uP: [g.fin[0], g.fin[1] + top, g.touch], uPick: g.pick, uTube: g.tube,
       });
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -92,7 +93,7 @@ function openGl(st, look, pal) {
     shot(m, box) {
       m.g.crop = true;
       this.paint(m);
-      const image = shot(st, box);   // 当场就把像素读走了
+      const image = shot(st, { ...box, y: box.y + up });   // 当场就把像素读走了
       m.g.crop = false;
       this.paint(m);
       return image;
@@ -101,7 +102,7 @@ function openGl(st, look, pal) {
   };
 }
 
-function openFlat(st, look, pal) {
+function openFlat(st, look, pal, up) {
   const c = st.ctx;
   const C = colors(look, pal);
   const ink = pen(C);
@@ -150,8 +151,8 @@ function openFlat(st, look, pal) {
     paint(m) {
       const { g } = m;
       const L = g.lens;
-      c.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
-      c.clearRect(0, 0, g.W, g.H);
+      c.setTransform(st.dpr, 0, 0, st.dpr, 0, up * st.dpr);
+      c.clearRect(0, -up, g.W, g.H + up);
       c.save();
       c.globalAlpha = g.inn;
       c.translate(g.cam[0], g.cam[1]);
@@ -187,7 +188,7 @@ function openFlat(st, look, pal) {
       const off = st.make2d(box.w * k, box.h * k);
       if (!off) return Promise.resolve('');
       const { width: w, height: h } = off.canvas;
-      off.ctx.drawImage(st.canvas, box.x * k, box.y * k, w, h, 0, 0, w, h);
+      off.ctx.drawImage(st.canvas, box.x * k, (box.y + up) * k, w, h, 0, 0, w, h);
       off.ctx.globalCompositeOperation = 'destination-in';
       [[w, 0], [0, h]].forEach(([a, b]) => {
         const l = off.ctx.createLinearGradient(0, 0, a, b);

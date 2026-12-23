@@ -9,6 +9,7 @@ const { canvasClock } = require('../../core/clock.js');
 const { Machine, keyOf } = require('./machine.js');
 const { PET } = require('./kinds.js');
 const { opening } = require('./entry.js');
+const { loadFonts } = require('../../core/fonts.js');
 const C = require('./contract.js');
 const L = require('./layout.js');
 const cue = require('./cue.js');
@@ -18,13 +19,18 @@ const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 const vars = (look, pal) => { const c = palette(look, pal); return `${skinVars(look, pal)};--qs-k:${c.k};--qs-veil:${c.veil}${look === 'paper' ? ';font-family:var(--pr-face)' : ''}`; };
 
+const AGAIN = {
+  order: (q) => { if (!q.onRun) return false; q.onRun(); return true; },
+  choice: (q, d) => { if (!q.onPick) return false; q.onPick({ currentTarget: { dataset: { i: d.index } } }); return true; },
+};
+
 Component({
   behaviors: [base],
   data: { on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, view: {}, vars: '', msgTop: 0, beat: 0, bare: false, ink: '', entering: false, entry: false },
   observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
-    attached() { this._ready = true; this.sync(); },
+    attached() { this._ready = true; this.sync(); this._font(); },
     detached() { this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); this._m.close(); },
   },
   pageLifetimes: { hide() { this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { this._aim(this._m.view()); }, resize() { this._f = null; this.sync(); } },
@@ -38,12 +44,25 @@ Component({
       const ph = m.view().ph, x = Object.assign({}, d, { look: p.look, reduced: p.reduced, run: p.run });
       this._home = d.home || null;
       if (!p.show) { this._doneKey = ''; if (ph === 'closed' || ph === 'fly') return; m.close(now); } else if (ph === 'closed' || ph === 'done') {
-        const q = C.question(d.kit, p.look, { run: p.run, stop: d.stop, name: d.name }), k = q ? keyOf(d.kit, q, d.stop) : '';
+        const q = C.question(d.kit, p.look, { run: p.run, stop: d.stop, node: d.node, name: d.name, stem: d.stem }), k = q ? keyOf(d.kit, q, d.stop) : '';
+        if (!k && !this._doneKey && d.stop === 0 && d.kit && !d.kit.ended) this.fireAct('fallback');   // 支线的题新画面不接
         if (!k || k === this._doneKey) return;                     // 刚做完的这一道，等页面收走
         this._doneKey = ''; this._key = k; this._petBox = null; m.open(x, now);
       } else m.update(x, now);
       this._flush();
     },
+    // 手写字体整个小程序只装一次。装好以前题已经摆出来、玩家还没碰过的，重开一次换上
+    _font() {
+      const look = this.properties.look; let late = false; Promise.resolve().then(() => { late = true; });
+      loadFonts(look).then((L) => { if (late && L.some(Boolean) && this._ready && this._up && !this._hand && this._m.view().ph === 'play') this._do({ t: 'redo' }); });
+    },
+    // 题组件真的出来了就告诉故事页；2.5 秒还没有就请它换回原来的画面
+    _alive(t0) {
+      if (this._up || !this._m.view().open) return;
+      if (this._kid()) { this._up = true; this.fireAct('up'); } else if (this._clk.now() - t0 >= 2500) this.fireAct('fallback'); else this._later('alive', 100, () => this._alive(t0));
+    },
+    // 题组件说画布起不来
+    onDead() { if (this._m.view().open) this.fireAct('fallback'); },
     _measure() {
       const w = cachedWindowInfo() || {}; let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (_) { menu = null; }
@@ -59,7 +78,7 @@ Component({
       put('on', v.open); put('phase', v.phase); put('receipt', v.receipt); put('q', v.data);
       put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); put('entering', v.ph === 'enter');
       const note = v.msg ? L.note(v.msg, f) : null, r = v.reply;
-      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: v.msg, bad: v.bad, own: v.bad && v.kind === 'choice' && !v.loose, wait: v.wait, off: v.off, long: !!note && note.long, noteMax: note ? note.max : 0, step: v.step, ready: v.ready });
+      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: v.msg, bad: v.bad, own: v.bad && v.kind === 'choice', wait: v.wait, off: v.off, long: !!note && note.long, noteMax: note ? note.max : 0, step: v.step, ready: v.ready });
       put('bare', v.kind === 'choice-dot' || v.kind === 'story');   // 圆形句号、剧情选择自己画题面、反馈和等待的样子
       put('pets', v.open && v.ph !== 'enter');
       if (v.data) put('stem', L.stem(v.data.q, v.data.body, f));
@@ -85,9 +104,10 @@ Component({
         play: (p) => { if (p > 0 && !up) { up = true; demo(); } else if (p === 0) up = false; }, still: (on) => { if (on) demo(); } });
       this._nudge.start();
     },
-    _poke() { if (this._nudge) this._nudge.touch(); },
+    _poke() { this._hand = true; if (this._nudge) this._nudge.touch(); },
     _after(was, v) {
       if (!this._ready || this._ph !== v.ph) return;
+      if (!v.open) { this._up = this._hand = false; } else if (v.ph !== 'enter' && !this._up && !this._offs.alive) this._alive(this._clk.now());
       const stemKey = v.data ? v.kind + v.data.q + v.data.body + this._f.w : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
       if (was === v.ph) { if (v.ph === 'read' && this._said !== v.reply) this._read(v); return; }   // 整份补交回来才有那句话，重新排一次
       if (v.ph === 'enter') this._enter();
@@ -96,7 +116,7 @@ Component({
     },
     _box(sel, fn) { this.createSelectorQuery().select(sel).boundingClientRect((r) => { if (this._ready && r) fn(r); }).exec(); },
     // 题面真正占多高，量出来再把下面那块地方给题组件
-    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ msgTop: L.msgTop(f, r.height), area: this.data.bare ? L.whole(f) : L.area(f, r.height) }); }); },
+    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ msgTop: L.msgTop(f, r.height), area: this.data.bare ? L.whole(f) : L.area(f, r.height, this._m.view().kind) }); }); },
     _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => { this._m.tick(this._clk.now()); this._flush(); }); },
     _later(k, ms, fn) { this._off(k); this._offs[k] = this._clk.after(ms, () => { delete this._offs[k]; if (this._ready) fn(); }); },
     _off(k) { if (this._offs[k]) { this._offs[k](); delete this._offs[k]; } },
@@ -142,42 +162,53 @@ Component({
       else if (x.t === 'feel') this.fireFeel(x.name);
       else if (x.t === 'done') this.fireDone(x.detail);
       else if (x.t === 'skip') this._later(x.t, 0, () => { const q = this._kid(); if (q && q[x.t]) q[x.t](); });
-      else if (x.t === 'pet') this._pet(x);
+      else if (x.t === 'redo') this._later('redo', 0, () => { const k = this.data.kind; if (k) this.setData({ kind: '' }, () => this._flush()); });
+      else if (x.t === 'pet' && x.m === 'bad') { this._bad = x; if (this._hurt) this._badNow(); } else if (x.t === 'pet') { this._bad = this._hold = null; this._hurt = false; this._pet(x); }
     },
     _kid() { return this.selectComponent('.qs__kid'); },
     // 站位要的东西由题组件在 settle 里带 box；选字只要知道有几个候选字
     _boxFor(kind) { const d = this.data.q || {}; return this._petBox || (kind === 'spell' ? { H: this._f.h, n: (d.pool || []).length } : null); },
-    _pet(x) {
+    // 判错的消息可能比东西坏掉早很多（排序捋第一下就问了）。各题的 wait.bad 从坏掉那一刻数；没报坏掉的，从演完数
+    _badNow() { const x = this._bad; this._bad = null; this._hurt = false; if (x) this._pet(x); },
+    _pet(x, ms) {
       const kind = this.data.kind || this._m.view().kind, c = PET[kind] || {}, p = this.properties, still = p.reduced, ph = () => this._m.view().ph;
       this._off('pet'); const who = () => this.selectComponent('.qs__pet');
       if (x.m === 'gone') { const q = who(); if (q) q.gone(); return; }
       if (kind === 'story') {                                      // 没有对错，不欢呼
-        if (x.m === 'good') this._later('pet', cue.storyDelay(this.data.reply.length, still), () => { const q = who(), s = this._stand; if (ph() === 'read' && q && s && !s.low) Promise.resolve(q.good({ first: false, line: '', by: s.by, right: s.right, bottom: s.bottom })).then(() => { if (ph() === 'read' && q.act) q.act('sniff', 1600); }); });
+        if (x.m === 'good') this._later('pet', cue.storyDelay(this.data.reply.length, still), () => { const q = who(), s = this._stand; if (ph() !== 'read' || !q || !s || s.low) return; this._mute(q); Promise.resolve(q.good({ first: false, line: '', by: s.by, right: s.right, bottom: s.bottom })).then(() => { if (ph() === 'read' && q.act) q.act('sniff', 1600); }); });
         return;
       }
-      this._later('pet', cue.delay(c, x.m === 'good' && !x.first ? 'ok2' : x.m === 'good' ? 'ok' : 'bad', still), () => {
+      this._later('pet', ms == null ? cue.delay(c, x.m === 'good' && !x.first ? 'ok2' : x.m === 'good' ? 'ok' : 'bad', still) : ms, () => {
         const q = who(), st = (p.run && p.run.stat) || {}; if (!q) return;
         const o = { pet: p.pet, area: this.data.area, box: this._boxFor(kind), first: x.first, nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintOn, stand: this._stand || L.stand(this._f, this._f.readTop) };
-        if (x.m === 'bad') { if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return; const a = cue.bad(c, o); if (a) { q.bad(a); this._trick(cue.tricks(c, 'bad', false), still); } return; }
+        if (x.m === 'bad') { if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return; if (kind === 'order' && !this._petBox) { this._hold = x; return; }   /* 排序站哪边要看条有多高，等它 settle 带来 */ const a = cue.bad(c, o); if (a) { if (a.line === '') this._mute(q); q.bad(a); this._trick(cue.tricks(c, 'bad', false), still); } return; }
         if (ph() !== 'read') return;
         if (o.stand.low) this.setData({ 'view.right': o.stand.goRight });
         q.good(cue.good(c, o)); this._trick(cue.tricks(c, 'good', x.first), still);
       });
     },
 
+    // 这一次不该说话。run-pet 把空句子当成没给、会说默认的，所以它一开口就收掉；它认空句子以后删掉这一段
+    _mute(q) { const end = this._clk.now() + 2600, look = () => { if (q.data && q.data.line) q.hush(); else if (this._clk.now() < end) this._later('mute', 40, look); }; this._later('mute', 40, look); },
+
     _trick(list, still) { if (!still) list.forEach((k, i) => this._later('trick' + i, k.ms, () => { const q = this.selectComponent('.qs__pet'); if (q && q[k.m] && this._m.view().open) q[k.m](k.v); })); },
 
     /* ---------- 题组件和手 ---------- */
     _busy(on) { this._poke(); this._m.busy(on, this._clk.now()); this._flush(); },
     // 排序现在发的是 {order}，没包 answer 那一层（API.md 是 {answer}）；两种都认，它改好以后这里可以收回去
-    onAnswer(e) { const d = e.detail || {}; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
+    onAnswer(e) { const d = e.detail || {}; this._hurt = false; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
     onStep(e) { this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
-    onSettle(e) { if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); },
-    onFeel(e) { this.fireFeel((e.detail || {}).name); },
+    onSettle(e) { if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
+    onFeel(e) { const k = (e.detail || {}).name; this.fireFeel(k); if (k === 'wrong') { if (this._bad) this._badNow(); else this._hurt = true; } },
     onBusy(e) { this._busy(!!(e.detail || {}).on); },
     onTouch() { this._poke(); this._m.touch(this._clk.now()); this._flush(); },
     onHint() { this._poke(); this._m.hint(this._clk.now()); this._flush(); },
-    onRetry() { this._m.retry(this._clk.now()); this._flush(); },
+    // 竹简、排序没交上时手已经收回去：按一下它们自己的读屏按钮，从头演一遍，发出来的还是原来那份（状态机会比对）。按了没动静就由外壳直接再交
+    onRetry() {
+      const v = this._m.view(), q = this._kid(), f = v.again && q && AGAIN[v.kind]; let ok = false;
+      const send = () => { if (this._m.view().ph === 'off') { this._m.retry(this._clk.now()); this._flush(); } };
+      if (f) ok = f(q, v.again); if (ok) this._later('again', 600, send); else send();
+    },
     onNext() { this._m.next(this._clk.now()); this._flush(); },
     onClose() { this.fireAct('close'); },
     onPetAct(e) { if ((e.detail || {}).type === 'pet.hint') this.onHint(); },

@@ -1,7 +1,7 @@
 // 选字。只做接线：画面和手都在 draw.js，状态在 model.js。接口见 ../q-shell/API.md
 const { Clock } = require('../q-kit/clock.js');
 const { toList } = require('../q-shell/contract.js');
-const { pickCanvas } = require('../../core/canvas.js');
+const { pick, dead } = require('../q-kit/pick.js');
 const { Play } = require('./draw.js');
 
 const norm = (d) => (d ? Object.assign({}, d, { slots: toList(d.slots), pool: toList(d.pool) }) : null);
@@ -47,11 +47,11 @@ Component({
       this.keep = keep;
       const mine = (this.opening = {});
       this.setData({ box: `width:${a.w}px;height:${a.h}px;`, said: '' }, () => {
-        pickCanvas(this, d.webgl ? '#gl' : '#flat').then((r) => {
+        pick(this, d.webgl ? '#gl' : '#flat').then((r) => {
           if (this.opening !== mine) return;
           this.opening = null;
           if (r) this.start(r.canvas, data, a, keep);
-        });
+        }).catch(() => dead(this));
         this.measure();
       });
     },

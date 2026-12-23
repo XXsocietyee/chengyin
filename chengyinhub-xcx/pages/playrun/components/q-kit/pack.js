@@ -2,6 +2,7 @@
 // 星尘 黑白瑞士海报；纸本 两三色套印（错版、网点、大色块）；末世 工业喷漆字（重、磨损、警示橙）；城市 发光管线
 const { mix, smooth, mixHex, noise, fb, wn } = require('./u.js');
 const { offscreen } = require('./stage.js');
+const pen = require('./pen.js');
 
 const DARK = '#1C1A18';
 const CREAM = '#FFF6E6';
@@ -77,12 +78,12 @@ function meter(S) {
   return mc;
 }
 
-function wrap(c, tokens, w) {
+function wrap(c, tokens, w, font) {
   const L = [];
   let s = '';
   let q = 0;
   tokens.forEach((k) => {
-    const a = c.measureText(k).width;
+    const a = pen.width(c, k, font);
     if (s && q + a > w && NOH.indexOf(k) < 0) {
       L.push([s, q]);
       s = '';
@@ -103,8 +104,7 @@ function fit(S, t, w, h, max, min) {
   let z = max;
   let L;
   for (;;) {
-    c.font = S.font(z);
-    L = wrap(c, tk, w);
+    L = wrap(c, tk, w, S.font(z));
     const lim = w + z * 0.6;
     if ((L.length * z * 1.26 <= h && L.every((l) => l[1] <= lim)) || z <= min) break;
     z -= 1;
@@ -113,9 +113,8 @@ function fit(S, t, w, h, max, min) {
   if (L.length > 1) {
     const all = L.reduce((n, l) => n + l[1], 0);
     let B = [];
-    c.font = S.font(z);
     for (let tw = Math.min(w, Math.max((all / L.length) * 1.08 + z * 0.5, z * 3)); tw <= w + 1; tw += z * 0.5) {
-      B = wrap(c, tk, tw);
+      B = wrap(c, tk, tw, S.font(z));
       if (B.length <= L.length) break;
     }
     if (B.length === L.length) L = B;
@@ -144,7 +143,7 @@ function text(c, S, f, x, y, opt) {
     const bh = (f.lh * n * Math.abs(tm.d)) / S.D;
     S.kp.push([tm.e / S.D - (mid ? bw / 2 : 0) - 3, tm.f / S.D - bh / 2 - 2, bw + 6, bh + 4]);
   }
-  c.font = S.font(f.z);
+  const font = S.font(f.z);
   c.textBaseline = 'middle';
   c.lineJoin = 'round';
   f.L.forEach((l, i) => {
@@ -153,21 +152,21 @@ function text(c, S, f, x, y, opt) {
     if (S.hv) {
       c.strokeStyle = col;
       c.lineWidth = f.z * S.hv;
-      c.strokeText(l[0], X, Y);
+      pen.stroke(c, l[0], X, Y, font);
     }
     c.fillStyle = col;
     if (S.glow && !o.flat) {
       c.save();
       c.shadowColor = o.gc || col;
       c.shadowBlur = S.glow * S.D * 0.7;
-      c.fillText(l[0], X, Y);
+      pen.fill(c, l[0], X, Y, font);
       c.shadowBlur = 0;
       if (!S.lt) {
         c.fillStyle = mixHex(/^#/.test(col) ? col : S.ink, '#ffffff', 0.62);   /* ds-ok 画布里的材料色 */
-        c.fillText(l[0], X, Y);
+        pen.fill(c, l[0], X, Y, font);
       }
       c.restore();
-    } else c.fillText(l[0], X, Y);
+    } else pen.fill(c, l[0], X, Y, font);
   });
   c.restore();
 }
