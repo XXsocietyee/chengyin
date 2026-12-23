@@ -1,10 +1,5 @@
-/* 别组的零件从哪儿拿，只在这一处写。合并时照右边换：
-   scene / die → '../run-die/engine/scene.js'（createScene）、'../run-die/engine/die.js'（makeDie、restDie）
-   view → '../run-die/engine/view.js'；win → '../run-win/engine/win.js'
-   宠物和地面在 index.json 里换：'./stub/ground/index' → '../run-ground/index' */
+/* 别的组件的零件从哪儿拿，只在这一处写。宠物和地面在 index.json：run-ground。 */
 'use strict';
-const { createScene } = require('./stub/scene.js');
-const { createView } = require('./stub/view.js');
-const { makeDie, restDie } = require('./stub/die.js');
-const { playWin } = require('./stub/win.js');
-module.exports = { createScene, createView, makeDie, restDie, playWin };
+const { createScene } = require('../run-die/engine/scene.js'), { makeDie, restDie } = require('../run-die/engine/die.js');
+const { playWin, prepareWin } = require('../run-win/engine/win.js'), { groundOf } = require('../run-win/engine/skin.js');
+module.exports = { createScene, makeDie, restDie, playWin, prepareWin, groundOf };

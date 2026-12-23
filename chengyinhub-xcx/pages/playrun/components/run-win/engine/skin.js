@@ -1,0 +1,17 @@
+/* 输赢那一下的颜色。主题和配色从底座认；这里只有底座没有的：光的颜色，和故事那张底压成地面以后有多亮（在网页上量的）。 */
+'use strict';
+const { lookOf, palOf, PALS } = require('../../../core/look.js'), { mix, rgb, skin: base } = require('../../../skins/index.js');
+/* 地面亮处，按 PALS 的顺序：默认、红、黄、蓝、白 */
+const G1 = { stardust: ['#606061', '#786367', '#78725f', '#626a67', '#f3f4f5'], paper: ['#6a665d', '#f4f0e8', '#ece3d1', '#e5d7c3', '#f2f0ec'], survival: ['#555963', '#788190', '#8b9bb2', '#7e8b98', '#d5d7d5'], cyber: ['#555555', '#67606b', '#655954', '#5c5f65', '#5f6268'] }; /* ds-ok 画布里的光，照原型 */
+/* a 光的亮处，f 光的本色；k 是主题编号，也决定光碰到的是什么（尘、纸、雪、石板） */
+const LIGHT = { stardust: { k: 0, a: '#f1fff6', f: '#6df0a8' }, paper: { k: 1, a: '#fff2c4', f: '#59b873' }, survival: { k: 2, a: '#ffe9b4', f: '#ffc766' }, cyber: { k: 3, a: '#d9ffe6', f: '#27e08a' } }; /* ds-ok 画布里的光，照原型 */
+/* 它的光；金的亮处和本色；差的那几格；没亮的格；雪 */
+const SAME = { hers: '#ffdf9a', gold: ['#ffe3a0', '#ffb21c'], miss: '#ff4a32', empty: '#ffffff', snow: '#ffffff' }; /* ds-ok 画布里的光，照原型 */
+const lightOf = (look, pal) => Object.assign({ g1: G1[lookOf(look)][PALS.indexOf(palOf(pal))] }, LIGHT[lookOf(look)], SAME);
+/* 地面没受光的地方 [r,g,b]：原型的 g1 是它往白（浅底）或往字色（深底）掺出来的，这里倒着算回去；lit 是脚下那一摊光 */
+function groundOf(look, pal) {
+  const c = base(look, pal), g = rgb(lightOf(look, pal).g1), pale = !!c.light, to = pale ? [255, 255, 255] : rgb(c.ink), k = pale ? 0.5 : 0.34, l = c.look;
+  const lit = pale ? '#fffcf4' : l === 'paper' ? '#ffce8a' : l === 'survival' ? mix(c.ink, '#bed2eb', 0.5) : l === 'cyber' ? mix(c.ink, c.acc2, 0.3) : mix(c.ink, c.acc, 0.5); /* ds-ok 原型 stage.js 的 lit */
+  return { low: g.map((v, i) => Math.max(0, Math.min(255, (v - to[i] * k) / (1 - k)))), lit: rgb(lit), pool: pale || l === 'survival' || l === 'cyber' ? 0.22 : 0.27 };
+}
+module.exports = { lightOf, groundOf };

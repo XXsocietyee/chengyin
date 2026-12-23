@@ -2,8 +2,8 @@
    layer = {z, step(dt 秒, t 秒), draw(gl, view), free()}，z 小的先画。
    没有 WebGL 时 gl 是 null：什么都不画，但每一步照样走完，不会把人卡住。 */
 const {createView} = require('./view');
-const {skin} = require('../stub/skin');
-const MAXPX = 1365;
+const {skin} = require('./skin');
+const {fitScale, freeCanvas} = require('../../../core/canvas.js');
 
 function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, onLost}) {
   const view = createView(W, H), layers = [], owned = new Set(), progs = new Map(), shared = new Map();
@@ -18,7 +18,7 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
 
     resize(w, h, d) {
       view.size(w, h);
-      S.dpr = Math.min(d || dpr || 1, MAXPX / w, MAXPX / h);
+      S.dpr = fitScale(w, h, d || dpr);
       if (canvas) { canvas.width = Math.floor(w * S.dpr); canvas.height = Math.floor(h * S.dpr); }
     },
     add(l) { if (!layers.includes(l)) { layers.push(l); layers.sort((a, b) => (a.z || 0) - (b.z || 0)); } return l; },
@@ -92,8 +92,8 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
       else { gl.enable(gl.BLEND); if (blend === 'pre') gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); else if (blend === 'add') gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ZERO, gl.ONE); else gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
       depth ? gl.enable(gl.DEPTH_TEST) : gl.disable(gl.DEPTH_TEST); gl.depthMask(!!write);
     },
-    /* 画字用的二维小画布：由外面传进来；不传就没有数字 */
-    canvas2d: canvas2d || null,
+    /* 画字用的二维小画布的笔。建不出来、画上去读不回来，都是 null：纸本照样有字（digits.js），别的主题由 run-duel 换平面骰子 */
+    get pen() { return S.share('pen', () => { try { const q = canvas2d && canvas2d(128, 160), c = q && q.getContext('2d', {willReadFrequently: true}); if (!c) return null; c.fillStyle = '#fff'; c.fillRect(0, 0, 4, 4); return c.getImageData(1, 1, 1, 1).data[3] ? c : null; } catch (e) { return null; } }); }, /* ds-ok 试笔，不是颜色 */
 
     draw() {
       if (!gl || dead) return;
@@ -118,7 +118,7 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
     free() {
       if (dead) return;
       S.stop(); layers.slice().forEach(l => l.free && l.free()); layers.length = 0; dead = true;
-      [...owned].forEach(o => o.free()); shared.clear(); progs.clear();
+      [...owned].forEach(o => o.free()); shared.clear(); progs.clear(); freeCanvas(canvas);
     }
   };
   /* 贴图还没好时先垫一张 1×1 的黑 */

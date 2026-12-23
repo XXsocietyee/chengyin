@@ -23,7 +23,7 @@ function createRoll(S, B, o) {
   const V = S.view, R = B.R, F = o.field, FL = INR * R, r = rng(Math.floor((o.random || Math.random)() * 1e9)), toL = p => [p[0] - V.dx, p[1], p[2] + V.dz], put = (p, q) => { B.p = [p[0] + V.dx, p[1], p[2] - V.dz]; B.q = q; };
   const p0 = toL(B.p); if (p0[1] < FL) p0[1] = FL;
   const mid = (F.zone.near + R + F.zone.far) / 2, l = o.launch ? o.launch(p0, r) : launch(o.v, p0, R, r, mid);
-  const base = {...PLAN, e: PLAN.e + .1 * (l.power - .4), R, walls: F.walls, cam: F.cam, zone: F.zone, avoid: o.avoid}, live = createSim({...base, p: p0, v: l.v, w: l.w, q: qn(B.q), seed: Math.floor(r() * 1e9)}), buf = buffer();
+  const base = {...PLAN, e: PLAN.e + .1 * (l.power - .4), R, walls: F.walls, cam: F.cam, zone: F.zone, pen: F.pen, avoid: o.avoid}, live = createSim({...base, p: p0, v: l.v, w: l.w, q: qn(B.q), seed: Math.floor(r() * 1e9)}), buf = buffer();
   let n = null, tense = 0, S2 = null, s0 = 0, plan = null, t = 0, acc = 0, idx = 0, hi = 0, slow = false, done = false, rush = false, ms = 0, tries = 0, quiet = 0, res;
   const promise = new Promise(q => { res = q; }), log = {power: l.power, waits: 0, tries: 0, seam: 0};
   B.kick(.3 + .4 * l.power);

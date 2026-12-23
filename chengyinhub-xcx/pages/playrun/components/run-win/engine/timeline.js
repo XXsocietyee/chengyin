@@ -41,7 +41,7 @@ const headAt = (p, t) => { const Q = p.Q; if (!Q.last) { const u = clamp(t / (p.
 function cues(p) {
   const { ok, tier, lucky, kind, Q, tFree, tEnd, tHead, tFlip, tPull, right, loud, tPet } = p, L = p.cues, add = (t, who, what, a, keep) => L.push({ t, who, what, a: a || [], keep: !!keep });
   const pose = (t, k, f, flip) => add(t, 'pet', 'pose', [k, f, { flip: !!flip }]), act = (t, k) => add(t, 'pet', 'act', [k]), sq = (t, v) => add(t, 'pet', 'squash', [v]), ln = (t, v) => add(t, 'pet', 'lean', [v]), hop = (t, v) => add(t, 'rival', 'hop', [v]), feel = (t, n) => add(t, 'feel', n), sag = (t, v) => add(t, 'sag', v);
-  const mine = tier === 'crit' ? 'crit' : lucky ? 'luck' : ok ? 'win' : 'lose';
+  const mine = tier === 'crit' || tier === 'big' ? 'big' : lucky ? 'luck' : tier === 'edge' ? 'close' : ok ? 'win' : 'lose';   // 掷出 20 落定时骰子已经响过 crit，这里是大胜那一下
   if (p.quiet) { add(0, 'die', 'glow', [tier === 'crit' ? 'crit' : lucky ? 'luck' : ok], true); if (lucky) add(0, 'tone', 'gold', [], true); if (ok) add(0, 'rival', 'off', [], true); act(0, ok ? 'sad' : 'cheer'); add(0, 'feel', mine, [], true); p.last = ['act', ok ? 'sad' : 'cheer']; return; }
   /* 光一格一格走过去，手里跟着轻轻响；最后两格重一点 */
   { let was = 0, at = -99; const end = lucky ? tHead : p.tHead; for (let t = 0; t <= end + 16; t += 8) { const h = Math.floor(headAt(p, t) + 1e-6), left = p.reach - h; if (h > was) { was = h; if (t - at > 55 || Q.last && left < 2) { at = t; feel(t, !lucky && left < 2 && Q.last ? 'last' : 'tick'); } } } }
