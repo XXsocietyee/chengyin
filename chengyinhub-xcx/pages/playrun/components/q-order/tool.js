@@ -143,7 +143,7 @@ function paintTool(G) {
     c.lineTo(-4.4, -24);
     c.closePath();
     c.fill();
-    c.fillStyle = '#121212';
+    c.fillStyle = '#121212'; /* ds-ok */
     c.beginPath();
     rr(c, -b / 2, -25, b, 13, 2);
     c.fill();
@@ -151,7 +151,7 @@ function paintTool(G) {
     c.strokeStyle = 'rgba(255,255,255,.3)';
     c.stroke();
     drop('transparent', 0, 0);
-    c.fillStyle = '#565654';
+    c.fillStyle = '#565654'; /* ds-ok */
     c.fillRect(-b / 2 + 2, -12, b - 4, 12);
     c.fillStyle = fade(-12, 1, 'rgba(255,255,255,.05)', 'rgba(255,255,255,.42)');
     c.fillRect(-b / 2 + 2, -12, b - 4, 12);
