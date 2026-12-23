@@ -89,7 +89,7 @@ function createOpen(o) {
     // 下一格再起步：这一刻外面给的 geo 还是上一步的，宠物和骰子已经不在那儿了
     L.later(0, () => {
       if (st !== 'clue') return;
-      const mx = view.W / 2, safe = p.safe || 0, g = geo(), die = view.die(g.die);
+      const mx = view.W / 2, safe = p.safe || 0, g = geo(), eye = (p.geo && p.geo.cam) || { dz: 0, dx: 0 }, off = q => ({ d: q.d + eye.dz, x: q.x + eye.dx }), die = off(view.die(g.die));      // 镜头刚把骰子带回来过：都换成从原来的地方算
       let endY = 0, cz = 0, pan = 0, trip = null;
       const fit = () => { endY = view.H - 106 - safe - H / 2; cz = back(view, die.d, endY - H / 2, 4); };
       fit();
@@ -131,7 +131,7 @@ function createOpen(o) {
       if (p.reduced) { look(0); io.feel('clue'); say('give', 1300); cue('pet', 'act', 'sad'); return ready(); }
 
       /* 纸条总从左边推过来，它自己那颗在右边，谁也不挡谁。骰子太靠左、过不去，镜头就往左挪一点 */
-      const f = view.f, foot = view.feet(g.pet), D1 = view.home.d - 12, R = 1.63;
+      const f = view.f, foot = off(view.feet(g.pet)), D1 = view.home.d - 12, R = 1.63;
       const gap = z => 3.2 * f / (z + cz) + R * 1.2 * f / (die.d + cz) + 10;
       const k1 = f / (D1 - 3.2 + cz), dx = Math.max(mx + die.x * f / (die.d + cz), gap(D1 - 3.2) + 2.7 * k1);
       look(Math.min(0, die.x - (dx - mx) * (die.d + cz) / f));

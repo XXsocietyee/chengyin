@@ -25,7 +25,7 @@ Component({
     petName: { type: String, value: '' },
     geo: { type: Object, value: null },        // {pet: run-pet 的 box()}，css 像素；不给就按原型的位置
   },
-  data: { on: false, vis: false, aria: '', box: { top: 0, height: 0 }, bub: null, talk: false },
+  data: { on: false, vis: false, high: 0, aria: '', box: { top: 0, height: 0 }, bub: null, talk: false },
   observers: {
     show(v) { if (v) this._open(); else this._close() },
     geo(g) { if (this._game && g && g.pet) this._game.pet(g.pet) },
@@ -50,7 +50,7 @@ Component({
       const job = F.job(this.data.run); if (!job) return
       const my = (this._job = { job })
       this._clock = canvasClock(null)
-      this._hit = null; this.setData({ on: true, vis: false, aria: this._label(job, job.parts.reduce((a, p) => a + p.n * job.hits, 0)) }, () => { if (this._job === my) this._mount(my, 0) })
+      this._hit = null; this.setData({ on: true, vis: false, high: tone(this.data.look, this.data.pal).high, aria: this._label(job, job.parts.reduce((a, p) => a + p.n * job.hits, 0)) }, () => { if (this._job === my) this._mount(my, 0) })
     },
     _label(job, left) { return LABEL[job.what] + '，还差' + left + '下' },
 
