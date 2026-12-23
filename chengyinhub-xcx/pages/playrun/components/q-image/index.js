@@ -134,7 +134,7 @@ Component({
         return;
       }
       this.say('圈对了');
-      const at = d.at ? { x: d.at.x, y: top + d.at.y, w: d.at.w, h: d.at.h, pad: d.at.pad } : null;
+      const at = d.at ? { x: d.at.x, y: top + d.at.y, w: d.at.w, h: d.at.h } : null;
       Promise.resolve(d.image || '').then((image) => { if (this.r === r) this.triggerEvent('settle', { seq, image, at, box }); });
     },
     demo() { if (this.r) this.r.m.demo(); },

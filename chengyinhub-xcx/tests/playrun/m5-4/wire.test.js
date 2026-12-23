@@ -76,7 +76,7 @@ const A = {
     live.run(3.5);
     await tick();
     const s = c.of('settle')[1];
-    assert.ok(s.image === 'tmp/a.png' && s.at.w > 100 && Math.abs(s.at.y + s.at.pad - area.peak) < 1 && s.at.y + s.at.h <= area.bottom, JSON.stringify(s));
+    assert.ok(s.image === 'tmp/a.png' && s.at.w > 100 && Math.abs(s.at.y + 12 - area.peak) < 1 && s.at.y + s.at.h <= area.bottom, JSON.stringify(s));
     assert.ok(c.of('feel').length > 3 && c.of('busy').length >= 4 && c.of('step').length > 0);
     // 关掉再开：直接是完成的样子
     c.put({ show: false });
