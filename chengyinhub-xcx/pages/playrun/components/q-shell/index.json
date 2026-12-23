@@ -1,0 +1,14 @@
+{
+  "component": true,
+  "usingComponents": {
+    "q-spell": "./ph/index",
+    "q-order": "./ph/index",
+    "q-match": "./ph/index",
+    "q-image": "./ph/index",
+    "q-sorting": "./ph/index",
+    "q-story": "./ph/index",
+    "q-choice": "./ph/index",
+    "q-dot": "./ph/index",
+    "run-pet": "./pet-ph/index"
+  }
+}

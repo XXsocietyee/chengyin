@@ -1,0 +1,25 @@
+<view wx:if="{{on}}" class="qs {{st.read ? 'is-read' : ''}} {{st.fly ? 'is-fly' : ''}} {{entering ? 'is-enter' : ''}} {{reduced ? 'is-still' : ''}}" style="{{vars}}" bindtouchstart="onTouch" catchtouchmove="noop">
+  <view class="qs__veil" />
+  <scroll-view scroll-y class="qs__q" style="top:{{f.qTop}}px;left:{{f.side}}px;right:{{f.side}}px;max-height:{{stem.max}}px"><view class="qs__stem" style="font-size:{{stem.fs}}px;line-height:{{stem.lh}}px"><view wx:if="{{q.q}}" class="qs__title" aria-role="heading">{{q.q}}</view><view wx:if="{{q.body}}" class="qs__body">{{q.body}}</view></view></scroll-view>
+  <q-spell wx:if="{{kind === 'spell'}}" class="qs__kid" show="{{on}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" data="{{q}}" phase="{{phase}}" receipt="{{receipt}}" area="{{area}}" bind:answer="onAnswer" bind:step="onStep" bind:settle="onSettle" bind:feel="onFeel" bind:busy="onBusy" />
+  <q-order wx:elif="{{kind === 'order'}}" class="qs__kid" show="{{on}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" data="{{q}}" phase="{{phase}}" receipt="{{receipt}}" area="{{area}}" bind:answer="onAnswer" bind:step="onStep" bind:settle="onSettle" bind:feel="onFeel" bind:busy="onBusy" />
+  <q-match wx:elif="{{kind === 'match'}}" class="qs__kid" show="{{on}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" data="{{q}}" phase="{{phase}}" receipt="{{receipt}}" area="{{area}}" bind:answer="onAnswer" bind:step="onStep" bind:settle="onSettle" bind:feel="onFeel" bind:busy="onBusy" />
+  <q-image wx:elif="{{kind === 'image'}}" class="qs__kid" show="{{on}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" data="{{q}}" phase="{{phase}}" receipt="{{receipt}}" area="{{area}}" bind:answer="onAnswer" bind:step="onStep" bind:settle="onSettle" bind:feel="onFeel" bind:busy="onBusy" />
+  <q-sorting wx:elif="{{kind === 'sorting'}}" class="qs__kid" show="{{on}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" data="{{q}}" phase="{{phase}}" receipt="{{receipt}}" area="{{area}}" bind:answer="onAnswer" bind:step="onStep" bind:settle="onSettle" bind:feel="onFeel" bind:busy="onBusy" />
+  <q-story wx:elif="{{kind === 'story'}}" class="qs__kid" show="{{on}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" data="{{q}}" phase="{{phase}}" receipt="{{receipt}}" area="{{area}}" bind:answer="onAnswer" bind:step="onStep" bind:settle="onSettle" bind:feel="onFeel" bind:busy="onBusy" />
+  <q-choice wx:elif="{{kind === 'choice'}}" class="qs__kid" show="{{on}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" data="{{q}}" phase="{{phase}}" receipt="{{receipt}}" area="{{area}}" bind:answer="onAnswer" bind:step="onStep" bind:settle="onSettle" bind:feel="onFeel" bind:busy="onBusy" />
+  <q-dot wx:elif="{{kind === 'choice-dot'}}" class="qs__kid" show="{{on}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" data="{{q}}" phase="{{phase}}" receipt="{{receipt}}" area="{{area}}" bind:answer="onAnswer" bind:step="onStep" bind:settle="onSettle" bind:feel="onFeel" bind:busy="onBusy" />
+  <view wx:if="{{msgTop}}" class="qs__m" style="top:{{msgTop}}px;left:{{f.side}}px;right:{{f.side}}px">
+    <scroll-view wx:if="{{st.msg}}" scroll-y class="qs__say {{st.bad ? 'is-bad' : ''}} {{st.long ? 'is-long' : ''}}" style="{{st.long ? 'max-height:' + st.noteMax + 'px' : ''}}"><view>{{st.msg}}</view></scroll-view>
+    <view wx:elif="{{st.wait}}" class="qs__wait" aria-label="在等结果"><view class="qs__dot" /><view class="qs__dot qs__dot--b" /><view class="qs__dot qs__dot--c" /></view>
+    <view wx:elif="{{st.off}}" class="qs__retry" bindtap="onRetry" aria-role="button">再交一次</view>
+  </view>
+  <view class="qs__live" aria-live="polite">{{st.wait ? '在等结果' : st.off ? '没交上，可以再交一次' : st.msg}}</view>
+  <canvas wx:if="{{entering || entry}}" type="2d" class="qs__entry" />
+  <view class="qs__back" style="top:{{f.headTop - 6}}px" bindtap="onClose" aria-role="button" aria-label="返回"><view class="qs__chev" /></view>
+  <view wx:if="{{data.hintOn}}" class="qs__hint" style="top:{{f.headTop - 6}}px" bindtap="onHint" aria-role="button">提示</view>
+  <view wx:if="{{img}}" class="qs__img" style="{{img.box}};transform:{{img.move || 'none'}}"><image class="qs__pic" src="{{img.src}}" mode="scaleToFill" aria-label="{{q.q}}" /></view>
+  <scroll-view wx:if="{{reply.length}}" scroll-y class="qs__r {{view.show ? 'is-in' : ''}}" style="top:{{view.top || f.readTop}}px;left:{{f.side}}px;right:{{f.side}}px;height:{{view.max || 200}}px"><view class="qs__text"><view wx:for="{{reply}}" wx:key="index" class="qs__p" style="transition-delay:{{item.d}}s">{{item.t}}</view></view></scroll-view>
+  <view wx:if="{{st.read || st.fly}}" class="qs__go {{view.show ? 'is-in' : ''}}" style="left:{{f.side}}px;right:{{view.right || f.side}}px;bottom:{{f.goBottom}}px;height:{{f.goH}}px" bindtap="onNext" aria-role="button">继续</view>
+  <run-pet wx:if="{{pets}}" class="qs__pet" show="{{true}}" mode="quiz" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" bind:act="onPetAct" bind:feel="onFeel" />
+</view>

@@ -1,0 +1,165 @@
+// 七种题的外壳：只做接线。什么时候变成什么样在 machine.js，尺寸在 layout.js，宠物在 cue.js。
+const base = require('../../core/base-behavior.js');
+const { skin, skinVars, mix } = require('../../skins/index.js');
+const { resolveMenuChrome, cachedWindowInfo } = require('../../../../utils/nav-safe-area.js');
+const { pickCanvas, sizeCanvas, freeCanvas } = require('../../core/canvas.js');
+const { canvasClock } = require('../../core/clock.js');
+const { Machine, keyOf } = require('./machine.js');
+const { PET } = require('./kinds.js');
+const { opening } = require('./entry.js');
+const C = require('./contract.js');
+const L = require('./layout.js');
+const cue = require('./cue.js');
+
+const real = { now: () => Date.now(), after(ms, fn) { const id = setTimeout(fn, Math.max(0, ms)); return () => clearTimeout(id); }, frames: canvasClock };
+const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+function colors(look, pal) {
+  const s = skin(look, pal), k = s.light ? mix(s.ink, '#0c0a08', 0.55) : mix(s.ink, '#ffffff', 0.25);   // 原型 core.js theme()
+  const veil = look === 'cyber' ? s.bg + 'e0' : look === 'survival' ? s.bg + (s.light ? 'a6' : '99') : 'transparent';
+  return { skin: s, vars: `${skinVars(look, pal)};--qs-k:${k};--qs-veil:${veil}` };
+}
+
+Component({
+  behaviors: [base],
+  data: { on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false },
+  observers: { 'show, look, pal, reduced, data.**': function () { this.sync(); } },
+  lifetimes: {
+    created() { this._clk = real; this._m = Machine(); this._offs = {}; this._home = null; },
+    attached() { this._ready = true; this.sync(); },
+    detached() { this._ready = false; this._drop(); this._m.close(); },
+  },
+  pageLifetimes: { hide() { this._busy(false); }, resize() { this._f = null; this.sync(); } },
+  methods: {
+    /* ---------- 页面 → 状态机 ---------- */
+    sync() {
+      if (!this._ready) return;
+      const p = this.properties, d = p.data || {}, m = this._m, now = this._clk.now();
+      if (!this._f) this._measure();
+      const lk = p.look + '|' + p.pal; if (lk !== this._lk) { this._lk = lk; this.setData({ vars: colors(p.look, p.pal).vars }); }
+      const ph = m.view().ph, x = Object.assign({}, d, { look: p.look, reduced: p.reduced });
+      this._home = d.home || null;
+      if (!p.show) { this._doneKey = ''; if (ph === 'closed' || ph === 'fly') return; m.close(now); } else if (ph === 'closed' || ph === 'done') {
+        const q = C.question(d.kit, p.look, d), k = q ? keyOf(d.kit, q) : '';
+        if (!k || k === this._doneKey) return;                     // 刚做完的这一道，等页面收走
+        this._doneKey = ''; this._key = k; m.open(x, now);
+      } else m.update(x, now);
+      this._flush();
+    },
+    _measure() {
+      const w = cachedWindowInfo() || {}; let menu = null;
+      try { menu = wx.getMenuButtonBoundingClientRect(); } catch (_) { menu = null; }
+      const W = w.windowWidth || 375, H = w.windowHeight || 667, safe = w.safeArea && w.screenHeight ? Math.max(0, w.screenHeight - w.safeArea.bottom) : 0;
+      this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, resolveMenuChrome(w, menu)); this._qh = 0;
+      this.setData({ f: this._f });
+    },
+
+    /* ---------- 状态机 → 画面 ---------- */
+    _flush() {
+      const m = this._m, v = m.view(), f = this._f, d = this.data, n = {}, put = (k, x) => { if (!same(d[k], x)) n[k] = x; };
+      const was = this._ph; this._ph = v.ph;
+      put('on', v.open); put('phase', v.phase); put('receipt', v.receipt); put('q', v.data);
+      put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); put('entering', v.ph === 'enter');
+      const note = v.msg ? L.note(v.msg, f) : null, r = v.reply;
+      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: v.msg, bad: v.bad, wait: v.wait, off: v.off, long: !!note && note.long, noteMax: note ? note.max : 0, step: v.step });
+      put('pets', v.open && v.ph !== 'enter');
+      if (v.data) put('stem', L.stem(v.data.q, v.data.body, f));
+      const paras = String(r || '').split('\n').filter(Boolean).map((t, i) => ({ t, d: (0.45 + i * 0.28).toFixed(2) })); put('reply', paras);
+      if (v.ph === 'closed' || v.ph === 'done') { put('img', null); put('view', null); if (was !== v.ph && v.ph === 'done') this._doneKey = this._key; this._drop(); }
+      const go = () => this._after(was, v);
+      if (Object.keys(n).length) this.setData(n, go); else go();
+      m.drain().forEach((x) => this._do(x));
+      this._arm();
+    },
+    _after(was, v) {
+      if (!this._ready || this._ph !== v.ph) return;
+      const stemKey = v.data ? v.data.q + v.data.body + this._f.w : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
+      if (was === v.ph) return;
+      if (v.ph === 'enter') this._enter();
+      if (v.ph === 'read') this._read(v);
+      if (v.ph === 'fly') this._fly(v);
+    },
+    _box(sel, fn) { this.createSelectorQuery().select(sel).boundingClientRect((r) => { if (this._ready && r) fn(r); }).exec(); },
+    // 题面真正占多高，量出来再把下面那块地方给题组件
+    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ msgTop: L.msgTop(f, r.height), area: L.area(f, r.height) }); }); },
+    _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => { this._m.tick(this._clk.now()); this._flush(); }); },
+    _later(k, ms, fn) { this._off(k); this._offs[k] = this._clk.after(ms, () => { delete this._offs[k]; if (this._ready) fn(); }); },
+    _off(k) { if (this._offs[k]) { this._offs[k](); delete this._offs[k]; } },
+    _drop() { Object.keys(this._offs).forEach((k) => this._off(k)); if (this._entry) { this._entry(); this._entry = null; } this._stem = ''; },
+
+    /* ---------- 进场：故事里的字变成题 ---------- */
+    _enter() {
+      const p = this.properties, from = C.toList((p.data || {}).from), v = this._m.view(), done = () => { this._m.entered(this._clk.now()); this._flush(); };
+      if (!from.length) { done(); return; }
+      pickCanvas(this, '.qs__entry').then((c) => {
+        if (!this._ready || this._ph !== 'enter') return;
+        const ctx = c && c.canvas.getContext('2d'); if (!ctx) { done(); return; }
+        const f = this._f, k = sizeCanvas(c.canvas, f.w, f.h, f.dpr), clk = this._clk.frames(c.canvas), t0 = clk.now();
+        const draw = opening({ kind: v.kind, look: p.look, skin: skin(p.look, p.pal), from, w: f.w, h: f.h, y0: f.qTop + this._qh, ctx }); let open = false;
+        const end = () => { clk.free(); freeCanvas(c.canvas); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }); };
+        this._entry = end; this.setData({ entry: true });
+        const step = () => { ctx.setTransform(k, 0, 0, k, 0, 0); const r = draw((clk.now() - t0) / 1000); if (r >= 1 && !open) { open = true; done(); } if (r >= 2) end(); else clk.raf(step); };
+        clk.raf(step);
+      });
+    },
+
+    /* ---------- 答对以后 ---------- */
+    _read(v) {
+      const paras = this.data.reply.length;
+      const lay = (th) => {
+        const f = this._f, r = L.read(f, v.at, th), s = L.stand(f, r.textBottom), at = v.at;
+        const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, move: '' } : null;
+        this._stand = s; this.setData({ img, view: { top: r.textTop, max: r.textMax, right: f.side, show: !img } });
+        if (img) this._later('img', 32, () => this.setData({ 'img.move': L.move(r.img), 'view.show': true }));
+      };
+      if (paras) this._box('.qs__text', (r) => lay(r.height)); else lay(0);
+    },
+    _fly(v) {
+      if (!v.image || !v.at) return;
+      // done 已经发出去了，故事正把成品图摆进去；等一拍，拿它量好的位置
+      this._later('fly', 48, () => this.setData({ 'img.move': L.move(L.home(this._f, v.at, this._home)) }));
+    },
+
+    /* ---------- 往外做的事 ---------- */
+    _do(x) {
+      if (x.t === 'act') this.fireAct(x.type, x.payload);
+      else if (x.t === 'feel') this.fireFeel(x.name);
+      else if (x.t === 'done') this.fireDone(x.detail);
+      else if (x.t === 'demo' || x.t === 'skip') this._later(x.t, 0, () => { const q = this._kid(); if (q && q[x.t]) q[x.t](); });
+      else if (x.t === 'pet') this._pet(x);
+    },
+    _kid() { return this.selectComponent('.qs__kid'); },
+    _pet(x) {
+      const kind = this.data.kind || this._m.view().kind, c = PET[kind] || {}, p = this.properties, still = p.reduced, ph = () => this._m.view().ph;
+      this._off('pet'); const who = () => this.selectComponent('.qs__pet');
+      if (x.m === 'gone') { const q = who(); if (q) q.gone(); return; }
+      if (kind === 'story') {                                      // 没有对错，不欢呼
+        if (x.m === 'good') this._later('pet', cue.storyDelay(this.data.reply.length, still), () => { const q = who(), s = this._stand; if (ph() === 'read' && q && s && !s.low) Promise.resolve(q.good({ first: false, line: '', by: s.by, right: s.right, bottom: s.bottom })).then(() => { if (ph() === 'read' && q.act) q.act('sniff', 1600); }); });
+        return;
+      }
+      this._later('pet', cue.delay(c, x.m, still), () => {
+        const q = who(), st = (p.run && p.run.stat) || {}; if (!q) return;
+        const o = { pet: p.pet, area: this.data.area, box: null, first: x.first, nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintOn, stand: this._stand || L.stand(this._f, this._f.readTop) };
+        if (x.m === 'bad') { if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return; const a = cue.bad(c, o); if (a) q.bad(a); return; }
+        if (ph() !== 'read') return;
+        if (o.stand.low) this.setData({ 'view.right': o.stand.goRight });
+        q.good(cue.good(c, o));
+      });
+    },
+
+    /* ---------- 题组件和手 ---------- */
+    _busy(on) { this._m.busy(on, this._clk.now()); this._flush(); },
+    onAnswer(e) { this._m.answer((e.detail || {}).answer, this._clk.now()); this._flush(); },
+    onStep(e) { this._m.step(e.detail, this._clk.now()); this._flush(); },
+    onSettle(e) { this._m.settle(e.detail, this._clk.now()); this._flush(); },
+    onFeel(e) { this.fireFeel((e.detail || {}).name); },
+    onBusy(e) { this._busy(!!(e.detail || {}).on); },
+    onTouch() { this._m.touch(this._clk.now()); this._flush(); },
+    onHint() { this._m.hint(this._clk.now()); this._flush(); },
+    onRetry() { this._m.retry(this._clk.now()); this._flush(); },
+    onNext() { this._m.next(this._clk.now()); this._flush(); },
+    onClose() { this.fireAct('close'); },
+    onPetAct(e) { if ((e.detail || {}).type === 'pet.hint') this.onHint(); },
+    noop() {},
+  },
+});

@@ -1,0 +1,48 @@
+'use strict';
+// 外壳的尺寸。原型按 390×844 定的数，换到别的屏幕按这里算。全部 px，纯函数。
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const len = (s) => Array.from(String(s || '')).length;
+
+/** win {w,h,dpr,safe} chrome {contentTop,actionTop,actionRight}（utils/nav-safe-area.js） */
+function frame(win, chrome) {
+  const w = win.w, h = win.h, safe = win.safe || 0, roomy = clamp((h - 568) / 276, 0, 1);
+  const side = w < 350 ? 20 : 28, goBottom = Math.max(safe + 10, 20), goH = 52;
+  return { w, h, dpr: Math.min(win.dpr || 1, 3), safe, side, qTop: Math.round(chrome.contentTop + 2 + roomy * 14), qMax: Math.round(h * 0.3),
+    headTop: chrome.actionTop, headRight: chrome.actionRight, goBottom, goH, goTop: h - goBottom - goH, bottom: h - Math.max(safe + 4, 16), readTop: Math.round(chrome.contentTop + 6) };
+}
+/** 题面字号：短的照原型 20，越长越小，再长就在自己那一块里滚 */
+function stem(q, body, f) {
+  const n = len(q) + len(body), fs = n <= 40 ? 20 : n <= 70 ? 18 : n <= 110 ? 16.5 : 15;
+  return { fs, lh: Math.round(fs * (n <= 40 ? 1.62 : 1.5)), max: f.qMax };
+}
+/** 反馈那一两行：照原型 14.5；三行以上铺一层底、往下盖，手一碰题就收起来 */
+function note(text, f) {
+  const per = Math.floor((f.w - f.side * 2) / 14.5), rows = Math.ceil(len(text) / Math.max(1, per));
+  return { long: rows > 2, max: Math.round(f.h * 0.4) };
+}
+const MSG = 44;
+/** 给题组件的那块地方。qh = 题面真正占的高 */
+function area(f, qh) { return { w: f.w, h: f.h, top: Math.round(f.qTop + Math.min(qh, f.qMax) + 8 + MSG), bottom: f.bottom, dpr: f.dpr }; }
+const msgTop = (f, qh) => Math.round(f.qTop + Math.min(qh, f.qMax) + 8);
+
+/** 读回复：成品图移到上面缩好，字接在下面。th = 回复那几段的真实高 */
+function read(f, at, th) {
+  const top = f.readTop, floor = f.goTop - 20;
+  if (!at || !(at.w > 0) || !(at.h > 0)) return { img: null, textTop: top, textMax: floor - top, textBottom: Math.min(floor, top + th) };
+  const need = th ? Math.min(th, (floor - top) * 0.5) + 24 : 0, k = clamp(Math.min((floor - top - need) / at.h, (f.w - 24) / at.w), 0.3, 1);
+  const x = (f.w - at.w * k) / 2, y = th ? top : Math.max(top, (floor - at.h * k) / 2), textTop = Math.round(y + at.h * k + 24);
+  return { img: { x: x - at.x, y: y - at.y, k }, textTop, textMax: Math.max(0, floor - textTop), textBottom: Math.min(floor, textTop + th) };
+}
+/** 飞回故事：home 是故事里放成品图的位置，页面没给就按原型那张卡的位置 */
+function home(f, at, to) {
+  const t = to && to.w > 0 ? to : { x: f.side, y: 156, w: f.w - f.side * 2 };
+  return { x: t.x - at.x, y: t.y - at.y, k: t.w / at.w };
+}
+/** 答对时宠物站哪：回复下面有地方就站在「继续」上面；没地方就站到它右边，按钮让开（buddy.js good） */
+function stand(f, textBottom) {
+  const by0 = clamp((f.goTop - 8 - textBottom) / 150, 0.5, 0.92), low = by0 <= 0.7, by = low ? 0.5 : by0;
+  return { low, by: Math.round(by * 100) / 100, right: 4, bottom: low ? f.goBottom - 4 : Math.round(f.h - f.goTop - by * 9), goRight: low ? 98 : f.side };
+}
+const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px) scale(' + m.k.toFixed(4) + ')';
+
+module.exports = { frame, stem, note, area, msgTop, read, home, stand, move, clamp, MSG };

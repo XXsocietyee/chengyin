@@ -1,0 +1,3 @@
+<view wx:if="{{show && area}}" class="ph {{phase === 'judging' ? 'is-wait' : ''}} {{phase === 'right' ? 'is-ok' : ''}}" style="top:{{area.top}}px;height:{{area.bottom - area.top}}px">
+  <view wx:for="{{rows}}" wx:key="index" class="ph__r {{item.on ? 'is-on' : ''}} {{item.alt ? 'is-alt' : ''}}" data-i="{{index}}" bindtap="onTap" aria-role="button" aria-label="{{item.label}}">{{item.label}}</view>
+</view>
