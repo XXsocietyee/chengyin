@@ -1,7 +1,7 @@
 .qs { position: absolute; left: 0; top: 0; }
 .qs__b { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .qs__b { transition: transform .25s ease-out; }
-.qs__i { position: absolute; opacity: 0; } /* 真的输入框，压在画布下面：手先到匾上，点了空才叫它 */
+.qs__i { position: absolute; opacity: 0; }
 .qs__c { position: absolute; }
 .qs__g { position: absolute; }
 .qs__t { position: absolute; transition: opacity .35s, transform .5s cubic-bezier(.4, 0, .8, .4); }

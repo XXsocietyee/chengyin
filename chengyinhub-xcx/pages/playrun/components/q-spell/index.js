@@ -132,7 +132,7 @@ Component({
     onKeysHigh(e) {
       const h = Number((e.detail || {}).height) || 0, { play } = this;
       if (!play) return;
-      const { B } = play.state(), D = B.RW / B.W, foot = B.y + (B.py + B.ph) / D + 14, free = this.data.area.h - h;
+      const { B } = play.state(), D = B.RW / B.W, foot = B.y + Math.max(B.py + B.ph, B.sheet[1] + B.sheet[3]) / D + 10, free = this.data.area.h - h;
       this.high = h ? Math.max(0, Math.round(foot - free)) : 0;
       this.setData({ up: this.high ? `transform:translateY(-${this.high}px);` : '' });
     },

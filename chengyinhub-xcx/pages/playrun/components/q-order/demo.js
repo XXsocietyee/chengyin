@@ -17,7 +17,7 @@ function scene(at, steps, over) {
     mount(env) {
       const o = Object.assign({ ids: START, text: TEXT, answer: ANSWER, word: WORD, wait: 0.25 }, over);
       const kit = kitOf(o.ids, o.text);
-      if (o.pics) kit.items.forEach((x) => { if (o.pics[x.id]) x.img = o.pics[x.id]; });
+      if (o.pics) kit.items.forEach((x) => { if (x.id in o.pics) x.img = (env.root.ownerDocument.defaultView.V3_PICS || {})[o.pics[x.id]] || 'data:image/png;base64,AAAA'; });
       let state = { run: { enabled: true, words: [] }, stop: 3 };
       if (o.done) state.run.judges = { 3: { stop: 3, kind: 'order', seq: 1, result: 'solved', bad: [], done: { order: o.answer } } };
       if (o.done) state.run.words = [{ stop: 3, text: o.word }];
@@ -95,9 +95,7 @@ const many = (ids) => scene([2300, 9500], (s) => {
 const longText = Object.fromEntries(eight.map((id, i) => [id, `${i + 1}${LONG}`.slice(0, 40)]));
 
 // 带图：样例主题的四张，图由 tests/playrun/v-3/shot.js 塞进网页；有的条有、有的没有、有的坏了
-const P = (k) => (typeof window !== 'undefined' && window.V3_PICS ? window.V3_PICS[k] : '');
-const PICS = { get a() { return P('tape-a'); }, get b() { return P('postcard'); }, get d() { return P('counter'); } };
-const BROKEN = { get a() { return P('tape-a'); }, b: 'data:image/png;base64,AAAA', get d() { return P('radio'); } };
+const PICS = { a: 'tape-a', b: 'postcard', d: 'counter' }, BROKEN = { a: 'tape-a', b: '', d: 'radio' };
 
 module.exports = {
   scenes: {
@@ -106,7 +104,7 @@ module.exports = {
     picWrong: scene([5600], (s) => s.at(GO, () => s.model.run()), { pics: PICS }),
     picRight: scene([4500, 6100, 9000], (s) => { s.at(GO, s.sort); s.drag(3, s.tool, s.foot, 1, false); }, { pics: PICS }),
     picBroken: scene([2300], () => {}, { pics: BROKEN }),
-    picLong: scene([2300], () => {}, { pics: { get a() { return P('clock'); }, get h() { return P('radio'); }, get b() { return P('tape-a'); }, get g() { return P('postcard'); } }, ids: ['h', 'c', 'a', 'f', 'b', 'g', 'e', 'd'], text: longText, answer: eight }),
+    picLong: scene([2300], () => {}, { pics: { a: 'clock', h: 'radio', b: 'tape-a', g: 'postcard' }, ids: ['h', 'c', 'a', 'f', 'b', 'g', 'e', 'd'], text: longText, answer: eight }),
     open: scene([400, 1300, 2300], () => {}),
     demo: scene([3300], (s) => s.at(GO, () => s.model.demo())),
     ready: scene([5300, 6100], (s) => {

@@ -18,8 +18,8 @@ const off = (w) => `${kid}K.onKeysOff(e({value:'${w}'}));KB(0);`, tap = `${kid}K
 const rub = `${kid}const p=K.play,B=p.state().B,v=p.model.vs[0],X=(q)=>B.x+(v.x+B.cw*q)/2,Y=(q)=>B.y+(v.y+B.ch*q)/2;p.board.down(X(0),Y(.1));for(let i=0;i<=40;i++)p.board.move(X(i/90),Y(i%8<4?(i%4)/4:1-(i%4)/4));p.board.up();`;
 const sort = (ids) => `${kid}const m=K.game.model,o=${JSON.stringify(ids)};o.forEach((id,k)=>{const s=m.g.s.find((x)=>x.id===id);if(s.slot!==k){m.tap(s.slot);m.tap(k);}});K.game.kick();`, run = `${kid}K.onRun();`;
 const PLAN = {
-  text: [['打开', '', 2300], ['在打字', word('桥头'), 700], ['打完', off('桥头'), 400], ['摸到一半', rub, 500], ['错', tap, 2600], ['接着改', word('渡口'), 700], ['对', off('渡口') + `setTimeout(()=>{${tap}},300);`, 2500], ['收场', '', 5200]],
-  pics: [['打开', '', 2600], ['拿在手里', `${kid}const G=K.game,L=G.layout;G.model.down([120,L.top+L.h*.5]);G.model.drag([128,L.top+L.h*1.9]);G.kick();`, 500], ['错', `${kid}K.game.model.up();${sort(['a2', 'a1', 'a3', 'a4'])}setTimeout(()=>{${run}},900);`, 4400], ['换位', `${kid}${sort(['a1', 'a2', 'a3', 'a4']).slice(kid.length)}`, 1100], ['对', run, 2700], ['大字拼成', '', 2300], ['收场', '', 5200]],
+  text: [['打开', '', 2300], ['在打字', word('桥头'), 700], ['打完', off('桥头'), 400], ['摸到一半', rub, 500], ['错', tap, 2600], ['接着改', word('渡口'), 700], ['对', off('渡口') + `setTimeout(()=>K.onGap({currentTarget:{dataset:{k:-1}}}),300);`, 2500], ['收场', '', 5200]],
+  pics: [['打开', '', 2600], ['拿在手里', `${kid}const G=K.game,L=G.layout;G.model.down([120,L.top+L.h*.5]);G.model.drag([128,L.top+L.h*1.9]);G.kick();`, 500], ['错', `${kid}K.game.model.up();${sort(['a2', 'a1', 'a3', 'a4']).slice(kid.length)}setTimeout(()=>K.onRun(),900);`, 4400], ['换位', `${kid}${sort(['a1', 'a2', 'a3', 'a4']).slice(kid.length)}`, 1100], ['对', run, 2700], ['大字拼成', '', 2300], ['收场', '', 5200]],
 };
 PLAN.slots = PLAN.text;
 
