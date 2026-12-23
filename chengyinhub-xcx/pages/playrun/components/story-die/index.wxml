@@ -1,0 +1,29 @@
+<block wx:if="{{v}}">
+  <view wx:if="{{v.kind === 'end'}}" class="sd-end">
+    <view class="sd-end__run"></view>
+    <view class="sd-end__at" style="opacity:{{way.op}};transform:translateX({{way.x}}rpx)">
+      <view class="sd__die sd__die--end {{v.slot === 'busy' ? 'is-busy' : ''}} {{v.slot === 'hole' ? 'is-hole' : ''}}">
+        <view class="sd__face" style="background-image:{{v.bg}};transform:rotate({{way.rot + rot}}deg);transition-duration:{{rotMs || 120}}ms"></view>
+        <text wx:if="{{v.num !== null}}" class="sd__num sd__num--end" style="color:{{v.ink}}" aria-role="text" aria-label="{{v.say}}">{{v.num}}</text>
+      </view>
+      <view wx:if="{{v.slot === 'idle'}}" class="sd__hit sd__hit--end" bindtouchstart="onTouch" catchtap="onOpen" aria-role="button" aria-label="{{v.say}}"></view>
+    </view>
+  </view>
+  <block wx:else>
+    <view class="sd">
+      <text class="sd__sr">{{v.text}}</text>
+      <block wx:for="{{v.head}}" wx:key="i"><view wx:if="{{item.br}}" class="sd__br"></view><text wx:else class="sd__c" aria-hidden="true">{{item.t}}</text></block>
+      <view wx:if="{{v.slot}}" class="sd__tail">
+        <text class="sd__c" aria-hidden="true">{{v.tail}}</text>
+        <view class="sd__slot">
+          <view class="sd__die {{v.slot === 'done' ? 'is-done' : ''}} {{v.slot === 'busy' ? 'is-busy' : ''}} {{v.slot === 'hole' ? 'is-hole' : ''}}">
+            <view class="sd__face" style="background-image:{{v.bg}};transform:rotate({{rot}}deg);transition-duration:{{rotMs}}ms"></view>
+            <text wx:if="{{v.num !== null}}" class="sd__num" style="color:{{v.ink}}" aria-role="text" aria-label="{{v.say}}">{{v.num}}</text>
+          </view>
+          <view wx:if="{{v.slot === 'idle'}}" class="sd__hit" bindtouchstart="onTouch" catchtap="onOpen" aria-role="button" aria-label="{{v.say}}"></view>
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{v.miss}}" class="sd__miss {{grown ? '' : 'is-low'}} {{v.still ? 'is-still' : ''}}">{{v.miss}}</view>
+  </block>
+</block>

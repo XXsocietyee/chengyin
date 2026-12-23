@@ -1,0 +1,3 @@
+<view wx:if="{{show && mounts.length}}" class="rd" role="button" aria-label="掷" catchtouchstart="down" catchtouchmove="move" catchtouchend="up" catchtouchcancel="drop" bindtap="tap">
+  <canvas wx:for="{{mounts}}" wx:key="*this" type="webgl" class="rd__c" disable-scroll />
+</view>
