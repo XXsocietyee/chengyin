@@ -1,7 +1,7 @@
 # story-die 接线（故事页）
 
 1. 登记 `"story-die": "/pages/playrun/components/story-die/index"`，占位 `"story-die": "view"`。没开掷骰的主题一个都不渲染。
-2. **路上**：第 `run.place.afterStop` 站后面的几段正文里，取 `model.lineIndex(段数, run.place.afterLine)` 那一段。
+2. **路上**：第 `run.place.afterStop` 站后面的几段正文里，取哪一段由 `pages/playrun/story/place.js` 的 `midAt` 定：先认 `afterChapter` 加 `afterKey`，没有 key 才数第 `afterLine` 段。
    `const d = fromRun(run, { kind: 'mid', text: 那一段 })`。`d` 为 null：照旧画普通正文。
    不为 null：在原来那个 `.chfull__para` **里面**，用下面这个替掉正文文字（外层留着，字体、字号、颜色都从它继承；逐字特效这一段不做）：
    `<story-die show look="{{look}}" pal="{{pal}}" pet="{{run.pet || pet}}" reduced="{{reducedMotion}}" data="{{d}}" bind:act bind:done bind:feel />`
