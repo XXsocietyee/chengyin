@@ -32,6 +32,7 @@ const nodeOutcomeContract = require('../utils/publish/node-outcome-contract.js')
 const supportMatrix = require('../utils/publish/gameplay-support-matrix.js');
 const templateTools = require('../utils/publish/template-tools.js');
 const r5Editor = require('./r5-editor.js'); const questoAuthor = require('./questo-author.js'); const barterMixerAuthor = require('./barter-mixer-author.js'); const deduceAuthor = require('../utils/publish/deduce-author.js'); const checkSection = require('./check-section.js'); const afterSection = require('./after-section.js');
+const questionTry = require('./question-try.js'); // 七种题的试玩用玩家那一套题面
 const { advancedFieldPatch } = require('./form-patch.js');
 const publishIssueTarget = require('../utils/publish/publish-issue-target.js');
 const templateAuthorFields = require('../utils/publish/template-author-fields.js');
@@ -228,7 +229,7 @@ function resolveValidationMethod(formData, gameKey, advanced) {
 }
 
 Page({
-  ...r5Editor.methods, ...checkSection.methods, ...afterSection.methods, ...questoAuthor.methods, ...barterMixerAuthor.methods,
+  ...r5Editor.methods, ...checkSection.methods, ...afterSection.methods, ...questoAuthor.methods, ...barterMixerAuthor.methods, ...questionTry.methods,
   MODULE_DEFS: MODULE_DEFS,
 
   _supportMatrix: null,
@@ -741,9 +742,8 @@ Page({
     this._setFormState({ [`advanced.${path}`]: list, advancedConfigError: '' });
   },
   _advancedList: function (path) {
-    const parts = path.split('.');
-    const section = this.data.advanced[parts[0]] || {};
-    return Array.isArray(section[parts[1]]) ? section[parts[1]] : [];
+    const list = path.split(/[.[\]]+/).filter(Boolean).reduce((value, key) => (value == null ? value : value[key]), this.data.advanced);
+    return Array.isArray(list) ? list : [];
   },
   addRandomItem: function () {
     const items = (this.data.advanced.random.items || []).concat({
@@ -1304,10 +1304,31 @@ Page({
     this._setFormState({ 'advanced.sort.items': items.filter((_, i) => i !== index), advancedConfigError: '' });
   },
   /* 连线按「左 | 右」成对录入:增删都成对动 left/right,下标对齐是 pairs 的前提。 */
+  /* 往前挪一条。连线的左右是一对,一起挪 */
+  moveRowUp: function (e) {
+    const path = e.currentTarget.dataset.path;
+    const index = Number(e.currentTarget.dataset.index);
+    if (!(index > 0)) return;
+    const patch = { advancedConfigError: '' };
+    (path === 'match.left' ? ['match.left', 'match.right'] : [path]).forEach((key) => {
+      const list = this._advancedList(key).slice();
+      if (!list[index]) return;
+      list.splice(index - 1, 0, list.splice(index, 1)[0]);
+      patch['advanced.' + key] = list;
+    });
+    this._setFormState(patch);
+  },
+  addMatchExtra: function () {
+    const match = this.data.advanced.match;
+    const extra = match.extra || [];
+    if ((match.right || []).length + extra.length >= 7) { toast('右边最多 7 条'); return; }
+    this._setFormState({ 'advanced.match.extra': extra.concat({ id: rowId('ext'), label: '' }), advancedConfigError: '' });
+  },
   addMatchPair: function () {
     const left = this.data.advanced.match.left || [];
     if (left.length >= 6) { toast('连线最多 6 对'); return; }
     const right = this.data.advanced.match.right || [];
+    if (right.length + (this.data.advanced.match.extra || []).length >= 7) { toast('右边最多 7 条'); return; }
     this._setFormState({
       'advanced.match.left': left.concat({ id: rowId('lft'), label: '' }),
       'advanced.match.right': right.concat({ id: rowId('rgt'), label: '' }),
@@ -1557,7 +1578,7 @@ Page({
   _setFormState: function (patch, callback, options) {
     const previousRefs = Object.keys(patch).some(key => key === 'advanced' || key.startsWith('advanced.'))
       ? templateTools.reservedRefs(this.data.advanced) : null;
-    const next = Object.assign({}, patch);
+    const next = Object.assign({}, patch, advancedGameConfig.answerPatch(this.data.advanced, patch));
     if (Object.prototype.hasOwnProperty.call(next, 'formData.validationMethod')
       && Number(next['formData.validationMethod']) !== Number(this.data.formData.validationMethod)
       && Number(next['formData.validationMethod']) !== 7
@@ -2830,7 +2851,7 @@ Page({
       与「先看再选」不同:那个用样例,这个用真配置 —— 商家要看的是自己填的东西。 */
   tryCurrentGame: function () {
     this._pvTypeStartedAt = 0; this._pvAdvanced = null;
-    const pvKit = advancedGamePreview.buildPreviewKit(this.data.advanced, {
+    const pvKit = this._pvBuild(this.data.advanced, {
       title: this.data.formData.title,
       limitSeconds: (this.data.advanced.timer && this.data.advanced.timer.enabled)
         ? Number(this.data.advanced.timer.durationSeconds) || 0 : 0,
@@ -2851,7 +2872,7 @@ Page({
     if (!draft) return; this._pvAdvanced = draft;   // 试玩判定按这份范例配置判,不按真配置
     /* 没有节点级配置的玩法(九宫格:九格与两档奖励配在主题上)永远建不出 kit ——
        给它一副范例屏,别让商家点了预览只吃到一句「要先配一点内容」、看不到这玩法长什么样。 */
-    const pvKit = advancedGamePreview.buildPreviewKit(draft, { title: this.data.formData.title, limitSeconds: 0 })
+    const pvKit = this._pvBuild(draft, { title: this.data.formData.title, limitSeconds: 0 })
       || advancedGamePreview.buildSampleKit(key);
     if (!pvKit) {
       app.tips(noPreviewTip(nodeGameCatalog.findGame(key) && nodeGameCatalog.findGame(key).section));
@@ -2877,7 +2898,7 @@ Page({
     /* 按**商家刚填的那份**配置造 kit,不是按已保存的 —— 预览的全部意义就在于
        还没保存也能看到改动。配置里的秘密字段(答案之类)只走本地这一条路,
        不经过任何下发通道。 */
-    const pvKit = advancedGamePreview.buildPreviewKit(this.data.advanced, {
+    const pvKit = this._pvBuild(this.data.advanced, {
       title: this.data.formData.title,
       limitSeconds: (this.data.advanced.timer && this.data.advanced.timer.enabled)
         ? Number(this.data.advanced.timer.durationSeconds) || 0 : 0,
@@ -2906,6 +2927,7 @@ Page({
     if (!kit || !this.data.previewVisible) return;
     // 找东西:范例图上点一下,按这份配置的热区本地判中没中(坐标只在作者本机,不进 kit)
     if (kit.type === 'hidden' && d.action === 'submit') { this._pvHiddenTap(kit, d.detail); return; }
+    if (kit.type === 'branch' && d.action === 'choose' && this.onPvQuestion(e)) return;
     const result = applyPreviewAction(kit, d, this._pvTypeStartedAt);
     if (result) {
       this._pvTypeStartedAt = result.startedAt;

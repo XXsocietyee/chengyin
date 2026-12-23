@@ -520,7 +520,7 @@ function defaultConfig() {
     /* 问答三种模式共一段,靠 mode 分:TYPE 打字 / PICK 选项 / SHOT 拍照。
        三段的话同一处改动要改三遍,而它们的题面、附件、次数、奖励是同一套。
        ★ answerText 与 options[].correct 是秘密,服务端不投影。 */
-    hangman: { enabled: false },
+    hangman: { enabled: false, prompt: '' },
     qa: {
       enabled: false, mode: 'TYPE', title: '', lead: '', imageUrl: '', audioUrl: '',
       // shotNote:拍照打卡的补充说明,提示词底下那行小字(原型 qaShot 的第二个字段)
@@ -642,7 +642,8 @@ function defaultConfig() {
         { id: 'item_2', label: '' },
         { id: 'item_3', label: '' }
       ],
-      answerOrder: ['item_1', 'item_2', 'item_3']
+      answerOrder: ['item_1', 'item_2', 'item_3'],
+      word: ''
     },
     /* 连线:面板按「左 | 右」成对录入,left[i] 与 right[i] 是一对。
        pairs 由 normalize 按下标对齐生成 —— 玩家端 right 会被服务端打乱。 */
@@ -650,7 +651,8 @@ function defaultConfig() {
       enabled: false, prompt: '',
       left: [{ id: 'left_1', label: '' }, { id: 'left_2', label: '' }],
       right: [{ id: 'right_1', label: '' }, { id: 'right_2', label: '' }],
-      pairs: [['left_1', 'right_1'], ['left_2', 'right_2']]
+      pairs: [['left_1', 'right_1'], ['left_2', 'right_2']],
+      extra: []
     },
     /* 分类:answer 是编辑期的事实源(itemId → binId),不是派生字段 ——
        每条归哪一类只有商家说了算,derive 不出来。未选类别的条目在 answer 里没有键,
@@ -786,6 +788,47 @@ function extraKeys(model) {
   return Object.keys(model).filter(key => key !== 'schemaVersion' && SECTIONS.indexOf(key) < 0);
 }
 
+/** 照答案的顺序排条目;答案缺了、重复、指向不存在的条目就原样,不猜 */
+function lineUp(list, ids) {
+  if (!Array.isArray(list) || new Set(ids).size !== ids.length) return list;
+  const head = ids.map((id) => list.find((row) => row && row.id === id));
+  return head.every(Boolean) ? head.concat(list.filter((row) => head.indexOf(row) < 0)) : list;
+}
+
+/** 编辑页从上到下就是答案。存的条目可能是另一种顺序,打开时先照存着的答案排好。
+ *  没存答案的(采用公共库模板时服务端剥掉了)不拿默认答案顶上:写出去服务端就当真,不再从源模板补回。 */
+function lineUpAnswers(value, source) {
+  if (source.sort && typeof source.sort === 'object') {
+    const order = source.sort.answerOrder;
+    if (!Array.isArray(order)) delete value.sort.answerOrder;
+    else if (Array.isArray(value.sort.items) && order.length === value.sort.items.length) value.sort.items = lineUp(value.sort.items, order);
+  }
+  if (source.match && typeof source.match === 'object') {
+    const pairs = source.match.pairs, left = value.match.left;
+    if (!Array.isArray(pairs)) delete value.match.pairs;
+    else if (Array.isArray(left) && pairs.length === left.length) {
+      value.match.right = lineUp(value.match.right, left.map((row) => (pairs.find((pair) => Array.isArray(pair) && row && pair[0] === row.id) || [])[1]));
+    }
+  }
+}
+
+/** 加、删、挪了条目,答案当场跟着变:没填完就存草稿是整份直接存,不能留着旧答案。只改字不动答案。 */
+function answerPatch(advanced, patch) {
+  const read = (section, key) => {
+    const path = 'advanced.' + section + '.' + key;
+    const was = (advanced && advanced[section] && advanced[section][key]) || [];
+    return { was, now: Array.isArray(patch[path]) ? patch[path] : was };
+  };
+  const ids = (list) => list.map((row) => row && row.id);
+  const moved = (list) => JSON.stringify(ids(list.was)) !== JSON.stringify(ids(list.now));
+  const out = {};
+  const items = read('sort', 'items');
+  if (moved(items)) out['advanced.sort.answerOrder'] = ids(items.now);
+  const left = read('match', 'left'), right = read('match', 'right');
+  if (moved(left) || moved(right)) out['advanced.match.pairs'] = left.now.map((row, i) => [row.id, (right.now[i] || {}).id || '']);
+  return out;
+}
+
 function parse(raw) {
   const fallback = defaultConfig();
   if (!raw) return { value: fallback, error: '' };
@@ -796,6 +839,7 @@ function parse(raw) {
     SECTIONS.forEach((key) => {
       if (source[key] && typeof source[key] === 'object') value[key] = Object.assign(value[key], clone(source[key]));
     });
+    lineUpAnswers(value, source);
     // ★ 未知段透传。以前这里只 copy 五段,其余的读进来就没了,存回去等于把玩法删掉 ——
     //   v5.1 的七款商家游戏就是这么被静默清空的。名单外的段一律原样保留。
     extraKeys(source).forEach((key) => { value[key] = clone(source[key]); });
@@ -1308,10 +1352,13 @@ function normalize(model) {
     return row;
   });
 
+  if (out.hangman && out.hangman.enabled) dropIfBlank(out.hangman, ['prompt']); // 题干没写就没有这个键
   const sort = out.sort;
   if (sort && sort.enabled) {
     sort.prompt = text(sort.prompt);
     sort.items = idLabelList(sort.items);
+    if (sort.word != null) sort.word = text(sort.word);
+    dropIfBlank(sort, ['word']);
     /* 条目顺序就是正确答案。玩家拿到的 items 由服务端打乱,answerOrder 是唯一判定依据;
        所以这里从录入顺序重算,而不是信任模型里可能过期的旧值。 */
     sort.answerOrder = sort.items.map((item) => item.id);
@@ -1322,6 +1369,8 @@ function normalize(model) {
     match.prompt = text(match.prompt);
     match.left = idLabelList(match.left);
     match.right = idLabelList(match.right);
+    if (match.extra) match.extra = idLabelList(match.extra);
+    if (!match.extra || !match.extra.length) delete match.extra;
     // 面板按「左 | 右」成对录入 ⇒ pairs 就是按下标对齐;玩家端 right 会被服务端打乱
     match.pairs = match.left.map((left, i) => [left.id, (match.right[i] || {}).id || '']);
   }
@@ -1827,9 +1876,10 @@ function validateNormalized(model, opts) {
     }
     if (qa.mode === 'PICK') {
       const options = Array.isArray(qa.options) ? qa.options : [];
-      // 每个选项都配了图(选图题)可以到 6 张,和服务端同一条
-      const most = options.length && options.every(option => text(option && option.img)) ? 6 : 4;
-      if (options.length < 2 || options.length > most) return '选项问答须为 2 至 4 个选项';
+      // 和服务端同一条:选择题最多 6 个,带证据表 12 个,开了指认结案 4 个
+      const accused = !!(model.accusation && model.accusation.enabled);
+      const most = accused ? 4 : qa.table ? 12 : 6;
+      if (options.length < 2 || options.length > most) return (qa.table && !accused ? '带证据表的问答' : '选项问答') + '须为 2 至 ' + most + ' 个选项';
       const ids = new Set();
       let correct = 0;
       for (const option of options) {
@@ -1840,7 +1890,7 @@ function validateNormalized(model, opts) {
         const label = text(option && option.label);
         if (!label) return '问答选项文案不能为空';
         if (label.length > 32) return '问答选项文案不能超过 32 字';
-        if (text(option && option.fb).length > 120) return '问答选项反馈不能超过 120 字';
+        if (text(option && option.fb).length > 300) return '问答选项反馈不能超过 300 字';
         const fbImgs = option && option.fbImgs;
         if (fbImgs != null && !Array.isArray(fbImgs)) return '问答选项反馈图片格式不对';
         if ((fbImgs || []).length > 3) return '每个选项最多 3 张反馈图片';
@@ -2131,6 +2181,7 @@ function validateNormalized(model, opts) {
     if (items.length < 2 || items.length > 8) return '排序的条目须为 2 至 8 条';
     const itemIssue = labelList(items, '排序条目');
     if (itemIssue) return itemIssue;
+    if (Array.from(text(sort.word)).length > 6) return '排序题拼出来的词最多 6 个字';
   }
 
   const match = model.match || {};
@@ -2145,6 +2196,10 @@ function validateNormalized(model, opts) {
     if (leftIssue) return leftIssue;
     const rightIssue = labelList(right, '连线右列');
     if (rightIssue) return rightIssue;
+    const extra = Array.isArray(match.extra) ? match.extra : [];
+    if (right.length + extra.length > 7) return '连线右边连同多出来的最多 7 条';
+    const extraIssue = labelList(right.concat(extra), '连线多出来的');
+    if (extraIssue) return extraIssue;
   }
 
   const classify = model.classify || {};
@@ -2299,13 +2354,20 @@ function serializeChanges(model, raw, opts) {
   if (JSON.stringify(before) === JSON.stringify(model)) return typeof raw === 'string' ? raw : JSON.stringify(raw);
   const serialized = serialize(model, opts);
   if (!serialized) return '';
-  return withDerivedKeys(require('./preserve-json-edit.js')(raw, before, model, serialized), serialized);
+  return withDerivedKeys(require('./preserve-json-edit.js')(raw, before, model, serialized), serialized, before, model);
 }
 
 /* normalize 从录入顺序重算的派生键(sort.answerOrder / match.pairs)编辑器从不改,
    preserve 看不出变化会留下旧值或干脆缺键,服务端随即拒存(L04-002)。这里一律以 serialize 结果为准。 */
 const DERIVED_KEYS = { sort: ['answerOrder'], match: ['pairs'] };
-function withDerivedKeys(preserved, serialized) {
+/* 条目没动过(同样的几条、同样的先后)就留着原来那份答案,原来没有就还是没有;动过才重算。 */
+const ENTRY_LISTS = { sort: ['items'], match: ['left', 'right'] };
+function entriesKept(section, before, model) {
+  const ids = (value) => JSON.stringify(ENTRY_LISTS[section].map((key) => (Array.isArray(value[key]) ? value[key] : []).map((row) => row && row.id)));
+  const was = before[section], now = model[section];
+  return !!was && !!now && !!was.enabled && !!now.enabled && ids(was) === ids(now);
+}
+function withDerivedKeys(preserved, serialized, before, model) {
   if (!preserved || !serialized) return preserved;
   const out = typeof preserved === 'string' ? JSON.parse(preserved) : preserved;
   const fresh = JSON.parse(serialized);
@@ -2313,7 +2375,7 @@ function withDerivedKeys(preserved, serialized) {
   Object.keys(DERIVED_KEYS).forEach((section) => {
     const src = fresh[section];
     const dst = out[section];
-    if (!src || !src.enabled || !dst || typeof dst !== 'object') return;
+    if (!src || !src.enabled || !dst || typeof dst !== 'object' || entriesKept(section, before, model)) return;
     DERIVED_KEYS[section].forEach((key) => {
       if (JSON.stringify(dst[key]) === JSON.stringify(src[key])) return;
       dst[key] = src[key];
@@ -2442,7 +2504,7 @@ function parseTopicCompletion(raw) {
 
 // L04-071:PLAY_SECTIONS / INFERENCE_SECTIONS / BINGO_CELLS / PRESENT_LOCK_REASON / HP_LADDER 无任何调用方,不再导出
 module.exports = { SCHEMA_VERSION, CORE_SECTIONS, KIT_SECTIONS, SECTIONS,
-  defaultConfig, parse, validate, qaAnswerError, serialize, serializeChanges, enabledSections, normalize,
+  defaultConfig, parse, answerPatch, validate, qaAnswerError, serialize, serializeChanges, enabledSections, normalize,
   mergeTopicCompletion, parseTopicCompletion,
   BINGO_DEFAULT_LABELS, BINGO_S_ORDER,
   PHOTO_CHECK_MODES, PHOTO_CARD_STYLES, PHOTO_CARD_FIELDS, BARTER_ICONS,
