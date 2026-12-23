@@ -6,6 +6,8 @@ const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const { open, ROOM } = require('./engine/run.js');
+const S = require('./engine/shape.js');
+const W = require('./who.js');
 
 const SKY = 78;                                          // 镜片最高到这里，再往上是返回和提示
 const low = (a) => Math.min(a.bottom, a.h - 38);         // 图的底边最低到哪
@@ -18,7 +20,7 @@ Component({
     receipt: { type: Object, value: null },
     area: { type: Object, value: null },
   },
-  data: { gl: true, cv: '', rows: [], live: '', reader: false },
+  data: { gl: true, cv: '', rows: [], live: '', reader: false, who: -1, card: '', cards: [], won: false },
   observers: {
     'show, look, pal, reduced, area, data.**': function () { this.open(); },
     receipt(r) { this.hear(r); },
@@ -47,12 +49,12 @@ Component({
       const ask = JSON.stringify([q.q, q.options]);
       const key = [ask, look, pal, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
       if (key === this.key) return;
-      if (ask !== this.ask) { this.bad = {}; this.ask = ask; }   // 换了题；只是转屏、换配色，圈错过的还在
+      if (ask !== this.ask) { this.bad = {}; this.ask = ask; this.setData({ who: -1 }); }   // 换了题；只是转屏、换配色，圈错过的还在
       this.close();
       this.key = key;
       const top = Math.max(0, a.top - ROOM);
       const up = Math.max(0, top - SKY);
-      this.setData({ cv: `top:${top - up}px;height:${foot(a) - top + up}px`, rows: [], live: '' }, () => {
+      this.setData({ cv: `top:${top - up}px;height:${foot(a) - top + up}px`, rows: [], live: '', card: q.suspects ? W.box(q.suspects, a) : '', cards: q.suspects || [], won: false }, () => {
         if (this.key !== key) return;
         pick(this, this.data.gl ? '.qi__cv--gl' : '.qi__cv--2d').then((r) => { if (this.on && this.key === key && r) this.start(r.canvas, top, up); }).catch(() => dead(this));
       });
@@ -69,11 +71,12 @@ Component({
       if (gl && !st.gl) { flat(); return; }
       try {
         this.r = open({
-          st, clock: this.clk, look, pal, reduced, options: q.options, W: a.w, H, up, top, y1: low(a) - top, room: a.h - 228, flat,
+          st, clock: this.clk, look, pal, reduced, options: q.options, W: a.w, H, up, top, y1: (q.suspects ? Math.min(low(a), W.top(q.suspects, a) - W.NAME) : low(a)) - top, room: a.h - 228, flat,
           say: () => this.room(),
-          answer: (i) => { this.say('在等结果'); this.triggerEvent('answer', { answer: { index: i } }); },
+          lost: q.suspects ? () => { if (this.on && this.key) this.triggerEvent('lost'); } : null,
+          answer: (i) => { this.see(i); this.say('在等结果'); this.triggerEvent('answer', { answer: { index: i } }); },
           settle: (d) => this.settled(d),
-          feel: (name) => this.fireFeel(name),
+          feel: (name) => { if (name === 'right' && q.suspects) this.setData({ won: true }); this.fireFeel(name); },
           busy: (on) => { if (this.on) this.triggerEvent('busy', { on }); },
           step: (n) => this.triggerEvent('step', { n, total: 1 }),
           loaded: (d) => this.rows(d),
@@ -95,15 +98,15 @@ Component({
       this.r = null; this.clk = null; this.tick = null; this.st = null;
     },
     rows({ R }) {
-      const { options } = this.data.data;
+      const { options, suspects } = this.data.data;
       this.setData({
         rows: R.map((r, i) => {
           const c = Math.abs(Math.cos(r.a));
           const s = Math.abs(Math.sin(r.a));
           const w = r.w * c + r.h * s;
           const h = r.w * s + r.h * c;
-          const t = options[i].alt || options[i].label;
-          return { id: options[i].id, name: `圈第 ${i + 1} 张${t ? `，${t}` : ''}`, box: `left:${r.x - w}px;top:${this.top + r.y - h}px;width:${w * 2}px;height:${h * 2}px` };
+          const t = suspects ? W.read(suspects[i]) : options[i].alt || options[i].label;
+          return { id: options[i].id, name: `圈第 ${i + 1} 张${t ? `，${t}` : ''}`, box: `left:${r.x - w}px;top:${this.top + r.y - h}px;width:${w * 2}px;height:${h * 2}px`, label: suspects ? options[i].label : '', tag: `left:${r.x - w - 12}px;top:${this.top + r.y + h + 3}px;width:${w * 2 + 24}px` };
         }),
       });
     },
@@ -126,7 +129,7 @@ Component({
       const { seq } = this.seen;
       const { r, top } = this;
       const { m } = r;
-      const box = { low: top + m.low(), floor: low(this.data.area), cw: m.cw() };
+      const box = { low: this.data.card ? low(this.data.area) : top + m.low(), floor: low(this.data.area), cw: m.cw() };
       if (!d.ok) {
         if (d.pick >= 0) { this.bad[this.data.data.options[d.pick].id] = true; this.say(`第 ${d.pick + 1} 张不是`); }
         this.triggerEvent('settle', { seq, box });
@@ -141,8 +144,10 @@ Component({
     skip() { if (this.r) { this.hear(this.data.receipt); this.r.m.skip(); } },
     say(live) { if (this.on) this.setData({ live }); },
 
+    // 指认：手碰到谁，下面就写谁；松手也留着，好读完
+    see(i) { if (this.data.card && i >= 0 && i !== this.data.who) this.setData({ who: i }); },
     at(t) { return [t.clientX, t.clientY - this.top]; },
-    onDown(e) { const t = e.changedTouches[0]; if (this.r) this.r.m.down(t.identifier, this.at(t)); },
+    onDown(e) { const t = e.changedTouches[0]; if (this.r && this.data.card) this.see(S.hit(this.r.m.home(), this.at(t))); if (this.r) this.r.m.down(t.identifier, this.at(t)); },
     onMove(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.move(t.identifier, this.at(t))); },
     onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); },
     onCancel() { if (this.r) this.r.m.cancel(); },

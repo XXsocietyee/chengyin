@@ -4,3 +4,8 @@
 .qi__pick { position: absolute; min-width: 44px; min-height: 44px; pointer-events: none; }
 .is-reader { pointer-events: auto; }
 .qi__live { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.qi__name { position: absolute; overflow: hidden; font-size: 14px; line-height: 19px; text-align: center; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; } /* ds-ok 字号和外壳的反馈同一档 */
+.qi__name.is-on { font-weight: 600; }
+.qi__who { position: absolute; pointer-events: auto; }
+.qi__is { font-size: 16px; line-height: 24px; font-weight: 600; } /* ds-ok 字号和题面同一档 */
+.qi__line { font-size: 14.5px; line-height: 21px; } /* ds-ok 字号和外壳的反馈同一档 */

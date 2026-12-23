@@ -1,0 +1,20 @@
+<view class="qk {{on ? 'is-on' : ''}} {{reduced ? 'is-still' : ''}}" catchtouchstart="noop" catchtouchmove="noop">
+  <view class="qk__dim" bindtap="onShut" aria-role="button" aria-label="收起" />
+  <view class="qk__paper" catchtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+    <view class="qk__row {{held ? 'is-held' : ''}}" style="transform:translateX({{dx}}px)">
+      <block wx:for="{{list}}" wx:key="k">
+        <scroll-view wx:if="{{index === at}}" scroll-y class="qk__page">
+          <image wx:if="{{item.img}}" class="qk__img {{item.face ? 'is-face' : ''}} {{item.text ? '' : 'is-whole'}}" src="{{item.img}}" mode="aspectFit" data-i="{{index}}" binderror="onLost" aria-label="{{item.alt || item.title}}" />
+          <view wx:if="{{item.title}}" class="qk__title">{{item.title}}</view>
+          <view wx:if="{{item.text}}" class="qk__text">{{item.text}}</view>
+          <view wx:if="{{!item.img && !item.text && !item.title}}" class="qk__text">{{item.alt}}</view>
+        </scroll-view>
+      </block>
+    </view>
+    <view wx:if="{{list.length > 1}}" class="qk__foot">
+      <view class="qk__turn {{at === 0 ? 'is-end' : ''}}" bindtap="onPrev" aria-role="button" aria-label="上一张" hover-class="is-press" hover-stay-time="80"><view class="qk__chev" /></view>
+      <view class="qk__dots" aria-label="第 {{at + 1}} 张，共 {{list.length}} 张"><view wx:for="{{list}}" wx:key="k" class="qk__dot {{index === at ? 'is-on' : ''}}" /></view>
+      <view class="qk__turn {{at === list.length - 1 ? 'is-end' : ''}}" bindtap="onNext" aria-role="button" aria-label="下一张" hover-class="is-press" hover-stay-time="80"><view class="qk__chev is-next" /></view>
+    </view>
+  </view>
+</view>

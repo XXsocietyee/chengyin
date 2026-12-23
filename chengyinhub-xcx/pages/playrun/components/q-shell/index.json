@@ -9,6 +9,7 @@
     "q-story": "../q-story/index",
     "q-choice": "../q-choice/index",
     "q-dot": "../q-dot/index",
-    "run-pet": "../run-pet/index"
+    "run-pet": "../run-pet/index",
+    "q-clue": "../q-clue/index"
   }
 }

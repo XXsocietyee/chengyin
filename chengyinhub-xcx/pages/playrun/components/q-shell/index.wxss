@@ -49,3 +49,8 @@
 .qs.is-fly .qs__kid,.qs.is-fly .qs__r,.qs.is-fly .qs__go,.qs.is-fly .qs__veil{opacity:0;pointer-events:none;transition:opacity .25s}
 .qs.is-still .qs__kid,.qs.is-still .qs__img,.qs.is-still .qs__p,.qs.is-still .qs__go,.qs.is-still .qs__veil,.qs.is-still .qs__q,.qs.is-still .qs__hint,.qs.is-still .qs__time{transition:none}
 .qs__back.is-press,.qs__hint.is-press,.qs__retry.is-press,.qs__go.is-in.is-press{opacity:.6;transition:opacity .08s}
+.qs__file{position:absolute;min-width:44px;height:44px;box-sizing:border-box;padding:0 8px;font-size:14px;font-weight:500;line-height:44px;text-align:center;z-index:4;transition:opacity .3s .2s} /* ds-ok 和「提示」同一档，跟主题走 --pr-* */
+.qs__file.is-press{opacity:.6}
+.qs.is-file .qs__title{padding-right:56px}
+.qs.is-enter .qs__file,.qs.is-won .qs__file,.qs.is-shut .qs__file,.qs.is-read .qs__file,.qs.is-fly .qs__file{opacity:0;pointer-events:none}
+.qs__sheet{position:absolute;left:0;top:0;right:0;bottom:0;z-index:5}

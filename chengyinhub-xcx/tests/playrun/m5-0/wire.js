@@ -9,6 +9,7 @@ function wired() {
   const using = {}, pets = [];
   Object.keys(KID).forEach((n) => { using[n] = has(n + '/index.json') ? `../${n}/index` : './ph/index'; if (has(n + '/pet.js')) pets.push(`  '${KID[n]}': require('../${n}/pet.js'),`); });
   using['run-pet'] = has('run-pet/index.json') ? '../run-pet/index' : './pet-ph/index';
+  using['q-clue'] = '../q-clue/index';
   const kinds = fs.readFileSync(path.join(SH, 'kinds.js'), 'utf8').replace(/(\/\* wire:start \*\/\n)[\s\S]*?( *\/\* wire:end \*\/)/, (_, a, b) => a + pets.map((p) => p + '\n').join('') + b);
   return { 'index.json': JSON.stringify({ component: true, usingComponents: using }, null, 2) + '\n', 'kinds.js': kinds };
 }

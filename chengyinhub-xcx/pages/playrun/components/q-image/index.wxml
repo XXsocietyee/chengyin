@@ -3,5 +3,11 @@
   <canvas wx:else type="2d" class="qi__cv qi__cv--2d" style="{{cv}}" />
   <view class="qi__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />
   <view wx:for="{{rows}}" wx:key="id" class="qi__pick {{reader ? 'is-reader' : ''}}" style="{{item.box}}" data-i="{{index}}" bindtap="onPick" aria-role="button" aria-label="{{item.name}}" />
+  <view wx:for="{{rows}}" wx:key="id" wx:if="{{card && !won}}" class="qi__name {{index === who ? 'is-on' : ''}}" style="{{item.tag}}" aria-hidden="true">{{item.label}}</view>
+  <scroll-view wx:if="{{card && !won && who >= 0}}" scroll-y class="qi__who" style="{{card}}">
+    <view class="qi__is">{{cards[who].name}}</view>
+    <view wx:if="{{cards[who].identity}}" class="qi__line">{{cards[who].identity}}</view>
+    <view wx:for="{{cards[who].testimony}}" wx:key="*this" class="qi__line">「{{item}}」</view>
+  </scroll-view>
   <view class="qi__live" aria-live="polite">{{live}}</view>
 </view>

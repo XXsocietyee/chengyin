@@ -16,10 +16,12 @@ function toList(v) {
   return Object.keys(v).filter((k) => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b).map((k) => v[k]);
 }
 const str = (v) => (v == null ? '' : String(v));
+const accuse = require('../q-clue/accuse.js')(toList);   // 指认：有图走选图，没图走选择
 
 /** 这个 kit 用哪种题；'' = 新题不接，照旧走现有组件 */
 function kindOf(kit, look) {
   const k = kit || {};
+  if (k.type === 'accusation') return accuse.kindOf(k, DOT_LOOKS.indexOf(look) >= 0);
   if (k.type === 'qa') {
     if (k.mode === 'type') return k.letterPool && toList(k.letterPool.chars).length && k.letterPool.answerLength > 0 ? 'spell' : '';
     if (k.mode !== 'pick' || k.multi || k.table || k.audioUrl || k.imageUrl) return '';
@@ -79,6 +81,7 @@ function question(kit, look, extra) {
   if (!kind) return null;
   const two = kind === 'spell' && k.title && k.prompt && k.title !== k.prompt;   // 标题和做法分开写的，两句都要在
   const base = { kind, q: str(two ? k.title : k.prompt || k.title || e.stem), body: two ? str(k.prompt) : '', hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
+  if (k.type === 'accusation') return accuse.question(k, base);
   const done = base.step && (judged(e) || {}).done || {};
   if (kind === 'spell') {
     const qa = k.type === 'qa';
@@ -136,6 +139,7 @@ function whole(d, a) {
   switch (d.kind) {
     case 'choice': case 'choice-dot': case 'image': {
       const o = d.options[a.index];
+      if (o && d.from === 'accusation') return kit('submit', { optionId: o.id });
       return o ? kit('submit', { mode: 'pick', index: a.index, optionId: o.id }) : null;
     }
     case 'story': {
@@ -179,6 +183,7 @@ function some(ids, list) { return ids.every((id, i) => ids.indexOf(id) === i && 
  * data 是 question() 的结果；run、stop 同 question 的 extra；extra.fail 是逐项判没交上的次数，外壳自己数。
  */
 function receipt(kit, data, extra) {
+  if (kit && kit.type === 'accusation') return accuse.receipt(kit, (Number(kit.failureSeq) || 0) + (Number(extra && extra.fail) || 0));
   const k = kit || {}, d = data || {}, hm = k.type === 'hangman', passed = hm ? !!k.solved : !!k.passed, j = d.step ? judged(extra) : null;
   const text = j && typeof j.text === 'string' ? j.text : hm ? (k.solved ? k.feedback : k.wrongFeedback) : k.feedback;
   let wrong = null;
@@ -230,4 +235,4 @@ function closing(kit, timeUp, said) {
   return [head].concat(body).map(str).filter(Boolean).join('\n') || '本次玩法未通过';
 }
 
-module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, slot, judged, receipt, wordOf, sideKit, refusal, closing };
+module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, slot, judged, receipt, wordOf, sideKit, refusal, closing, accuse };
