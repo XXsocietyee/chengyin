@@ -7,12 +7,13 @@ const SONG = 'Songti SC,STSong,Noto Serif SC,serif';
 const KAI = 'CyWenKai,Kaiti SC,STKaiti,Songti SC,Noto Serif SC,serif';
 const BRUSH = `CyMaShan,STKaiti,${UI}`;
 
-// go 主按钮 [底, 字]，sub 次按钮 [底, 字]，null 的由配色算
+// go 主按钮 [底, 字]，sub 次按钮 [底, 字]
 const LOOK = {
   stardust: {
     face: UI, goFace: UI, r: '26px', rs: '16px', goR: '999px', goShadow: '0 8px 22px rgba(0,0,0,.28)',
-    go: () => ['#ffffff', '#0b0b10'],
-    sub: () => ['rgba(255,255,255,.1)', '#ffffff'],
+    // 网页的白药丸只放在深色玻璃上；浅底那一套直接放页面上会看不见，换成网页给它的另一对（--gk-hi、--gk-on）
+    go: (c) => (c.light ? [c.ink, '#ffffff'] : ['#ffffff', '#0b0b10']),
+    sub: (c) => (c.light ? [`rgba(${rgb(c.ink).join(',')},.1)`, c.ink] : ['rgba(255,255,255,.1)', '#ffffff']),
   },
   paper: {
     face: KAI, goFace: SONG, r: '5px', rs: '3px', goR: '2px', goShadow: 'none',

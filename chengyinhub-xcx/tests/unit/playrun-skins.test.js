@@ -60,7 +60,7 @@ const WEB = {
     ink: '#ffffff',
     ok: '#1b1c21 #22b455 #1f703e',
     no: '#1b1c21 #ff3b30 #982d29',
-    go: '#ffffff #0b0b10 rgba(255,255,255,.1) #ffffff #0e0e0f',
+    go: '#111318 #ffffff rgba(17,19,24,.1) #111318 #0e0e0f', // 网页是深色玻璃上的白药丸，这里换了，见 material.js
     choice: '#0e0e0f #f5f6f8 #f5f6f8 #0e0e0f',
   },
   'paper/default': {
@@ -260,7 +260,8 @@ test('选择题两种样子的颜色和网页一样，样子由主题定', () =>
 test('看得清：正文和按钮 4.5，没亮的骰子数字 3', () => {
   all((l, p, web, at) => {
     const s = skin(l, p);
-    for (const [bg, ink] of [[s.bg, s.ink], [s.card, s.ink], [s.popc, s.ink], [s.go, s.goInk]]) {
+    for (const [bg, ink] of [[s.bg, s.ink], [s.card, s.ink], [s.popc, s.ink], [s.go, s.goInk],
+      [s.sub[0] === '#' ? s.sub : s.bg, s.subInk]]) {
       assert.ok(contrast(bg, ink) >= 4.5, `${at} ${bg} ${ink}`);
     }
     const d = dieLook(l, p);
