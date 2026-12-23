@@ -1,7 +1,10 @@
-<!-- 只给对照图用：一页故事垫在后面，真宠物、真球、真反馈，接法和 status/r5-ball.md 里给总控、故事页的补丁一样。不进包。 -->
+<!-- 只给对照图用：故事页的底图、一页字垫在后面，真宠物、真球、真反馈，接法和 status/r6-ball.md 里给总控、故事页的一样。不进包。 -->
 <view class="pg">
-  <view class="pg__story {{quiet ? 'is-quiet' : ''}} {{dim ? 'is-dim' : ''}} {{quake ? 'pg--' + quake : ''}}"><view wx:for="{{lines}}" wx:key="*this" class="pg__p">{{item}}</view></view>
-  <view class="pg__pet {{quake ? 'pg--' + quake : ''}}"><run-pet wx:if="{{ball}}" id="pet" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="{{petMode}}" /></view>
-  <run-ball wx:if="{{ball}}" id="ball" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{ball}}" data="{{data}}" geo="{{geo}}" bind:cue="onCue" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" />
+  <view class="pg__lean" style="{{lean}}">
+    <view class="pg__bg"></view>
+    <view class="pg__story {{quiet ? 'is-quiet' : ''}} {{dim ? 'is-dim' : ''}} {{quake === 'ha' || quake === 'hb' ? 'pg--' + quake : ''}}"><view wx:for="{{lines}}" wx:key="*this" class="pg__p">{{item}}</view></view>
+    <view class="pg__pet {{quake ? 'pg--' + quake : ''}} {{bye ? 'is-bye' : ''}}"><run-pet wx:if="{{ball && !over}}" id="pet" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="{{petMode}}" /></view>
+  </view>
+  <run-ball wx:if="{{ball && !over}}" id="ball" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{ball}}" data="{{data}}" geo="{{geo}}" bind:cue="onCue" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" />
   <run-feel wx:if="{{feel}}" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" data="{{feel}}" bind:stage="onStage" bind:done="onDone" bind:feel="onFeel" />
 </view>
