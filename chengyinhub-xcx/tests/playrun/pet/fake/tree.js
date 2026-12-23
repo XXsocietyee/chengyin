@@ -55,7 +55,7 @@ F['run-pet/index.js'] = `Component(require('./core.js')('pet'));`; F['run-ground
 F['run-pet/index.wxml'] = `<view wx:if="{{show}}" class="rp"><canvas type="2d" id="c" class="rp__c"/><view wx:if="{{line}}" class="rp__say" catchtap="onSay">{{line}}</view><view class="rp__hit" bindtap="onPet"/></view>`;
 F['run-ground/index.wxml'] = F['run-pet/index.wxml'] + ''; F['run-ground/index.wxml'] = F['run-ground/index.wxml'].replace('</view>\n', '');
 F['run-pet/index.json'] = F['run-ground/index.json'] = `{"component":true,"usingComponents":{}}`; F['run-pet/index.wxss'] = F['run-ground/index.wxss'] = `.rp{position:absolute}.rp__say{max-width:200px;font-size:15px}`;
-function build(to, real, patch) { fs.mkdirSync(path.join(to, D), { recursive: true }); const all = { ...F, ...(module.exports.more || {}) }; for (const f of ['run-pet/clips.js', 'run-pet/space.js']) all[f] = fs.readFileSync(path.join(real, D, f), 'utf8');
+function build(to, real, patch, add) { fs.mkdirSync(path.join(to, D), { recursive: true }); const all = { ...F, ...require('./mode.js'), ...add }; for (const f of ['run-pet/clips.js', 'run-pet/space.js']) all[f] = fs.readFileSync(path.join(real, D, f), 'utf8');
   for (const p of patch || []) { if (all[p.file] == null || !all[p.file].includes(p.from)) throw new Error('反例对不上：' + p.file + ' 里没有 ' + p.from); all[p.file] = all[p.file].replace(p.from, () => p.to); }
   for (const f in all) { const t = f.startsWith('/') ? path.join(to, f) : path.join(to, D, f); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, all[f]); } return to; }
 module.exports = { F, build };
