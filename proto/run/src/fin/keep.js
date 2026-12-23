@@ -78,6 +78,6 @@ FIN.scene('keep', {async build(r, T, c) {
   return {frame(t) {
     if (c.rm) return k.set({x: hd.card.x, y: hd.card.y, s: hd.k, o: seg(t, 0, 260)});
     st.forEach((e, i) => { const p = pile(i, n), v = seg(t, 0, 420, E.out3), z = Math.min(hd.stack.w / sz[i][0], hd.stack.h / sz[i][1]), a = (i / n * 360 + 40) * Math.PI / 180; e.style.transform = `translate3d(${(hd.stack.x - sz[i][0] / 2 + p.x + Math.cos(a) * 60 * v).toFixed(1)}px,${(hd.stack.y - sz[i][1] / 2 + p.y + Math.sin(a) * 84 * v).toFixed(1)}px,0) rotate(${(p.rz * (1 + v)).toFixed(2)}deg) scale(${(z * (1 + v * .3)).toFixed(4)})`; e.style.opacity = i === n - 1 ? 1 - seg(t, 0, 60) : 1 - seg(t, 120, 400); });
-    const g = E.spring(seg(t, 40, 760), 6, 8), y = turn(t), up = Math.sin(seg(t, 1500, 2150) * Math.PI) + Math.sin(seg(t, 3350, 4080) * Math.PI);
+    const g = E.spring(seg(t, 30, 830), 5.5, 5), y = turn(t), up = Math.sin(seg(t, 1500, 2150) * Math.PI) + Math.sin(seg(t, 3350, 4080) * Math.PI);
     k.set({x: hd.card.x, y: hd.card.y - up * 7, s: mix(hd.stack.w / CARD.W, hd.k, g) * (1 + up * .035), ry: y, rx: Math.sin(t / 900) * 2.2 * seg(t, 500, 900) * (1 - seg(t, 3900, 4250)), rz: mix(-1.5, 0, g), o: seg(t, 0, 50)}); }};
 }});

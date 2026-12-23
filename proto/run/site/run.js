@@ -1818,7 +1818,17 @@ const FIN = (() => {
 /* 地图的底和线，四套主题各画各的。【F1b】现在是占位
    LAND.bake(T, view) → Promise<{base, lit}>：两张同样大的 canvas（view.W×view.H×view.dpr）。base 还没走过，lit 走过以后亮起来的样子；map.js 沿着路一点点把 lit 刷上去
    LAND.line(x, look, pts, n, t)：在 x 上把 pts 的前 n 个点画成走过的路，纯函数；LAND.dash(x, look, pts)：还没走的路 */
-const LAND = {async bake(T, v) { const m = c => { const e = h('canvas', {width: v.W * v.dpr, height: v.H * v.dpr}), x = e.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, e.width, e.height); return e; }; return {base: m('#8a7d63'), lit: m('#b3a37e')}; }, line(x, look, p, n) { x.strokeStyle = '#b0301f'; x.lineWidth = 4; x.beginPath(); p.slice(0, n).forEach((q, i) => i ? x.lineTo(q.x, q.y) : x.moveTo(q.x, q.y)); x.stroke(); }, dash() {}};
+/* 每套主题一个文件：land-<主题>.js 里写 LAND.of.<主题> = {bake, line, dash}，三个函数的参数和下面一样；没有的用占位 */
+const LAND = {of: {}, get(k) { return this.of[k] || this.none; }, bake(T, v) { return this.get(T.look).bake(T, v); }, line(x, look, ...a) { return this.get(look).line(x, look, ...a); }, dash(x, look, ...a) { return this.get(look).dash(x, look, ...a); },
+  none: {async bake(T, v) { const m = c => { const e = h('canvas', {width: v.W * v.dpr, height: v.H * v.dpr}), x = e.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, e.width, e.height); return e; }; return {base: m('#8a7d63'), lit: m('#b3a37e')}; }, line(x, look, p, n) { x.strokeStyle = '#b0301f'; x.lineWidth = 4; x.beginPath(); p.slice(0, n).forEach((q, i) => i ? x.lineTo(q.x, q.y) : x.moveTo(q.x, q.y)); x.stroke(); }, dash() {}}};
+
+/* 地图的底和线：paper。空着时用 land.js 里的占位 */
+
+/* 地图的底和线：stardust。空着时用 land.js 里的占位 */
+
+/* 地图的底和线：survival。空着时用 land.js 里的占位 */
+
+/* 地图的底和线：cyber。空着时用 land.js 里的占位 */
 
 /* 地图走一遍。【F1】现在是占位 */
 FIN.scene('map', {build(r, T, c) { r.style.background = 'var(--bg)'; const s = T.stops.map(q => T.stampOf(q.i)); s.forEach(e => { e.style.position = 'absolute'; r.append(e); }); return {frame(t, D) { s.forEach((e, i) => FIN.put(e, {x: 40 + i % 4 * 78, y: 160 + (i >> 2) * 130, o: FIN.seg(t, D * i / s.length, D * i / s.length + 200)})); }}; }});
@@ -1903,7 +1913,7 @@ FIN.scene('keep', {async build(r, T, c) {
   return {frame(t) {
     if (c.rm) return k.set({x: hd.card.x, y: hd.card.y, s: hd.k, o: seg(t, 0, 260)});
     st.forEach((e, i) => { const p = pile(i, n), v = seg(t, 0, 420, E.out3), z = Math.min(hd.stack.w / sz[i][0], hd.stack.h / sz[i][1]), a = (i / n * 360 + 40) * Math.PI / 180; e.style.transform = `translate3d(${(hd.stack.x - sz[i][0] / 2 + p.x + Math.cos(a) * 60 * v).toFixed(1)}px,${(hd.stack.y - sz[i][1] / 2 + p.y + Math.sin(a) * 84 * v).toFixed(1)}px,0) rotate(${(p.rz * (1 + v)).toFixed(2)}deg) scale(${(z * (1 + v * .3)).toFixed(4)})`; e.style.opacity = i === n - 1 ? 1 - seg(t, 0, 60) : 1 - seg(t, 120, 400); });
-    const g = E.spring(seg(t, 40, 760), 6, 8), y = turn(t), up = Math.sin(seg(t, 1500, 2150) * Math.PI) + Math.sin(seg(t, 3350, 4080) * Math.PI);
+    const g = E.spring(seg(t, 30, 830), 5.5, 5), y = turn(t), up = Math.sin(seg(t, 1500, 2150) * Math.PI) + Math.sin(seg(t, 3350, 4080) * Math.PI);
     k.set({x: hd.card.x, y: hd.card.y - up * 7, s: mix(hd.stack.w / CARD.W, hd.k, g) * (1 + up * .035), ry: y, rx: Math.sin(t / 900) * 2.2 * seg(t, 500, 900) * (1 - seg(t, 3900, 4250)), rz: mix(-1.5, 0, g), o: seg(t, 0, 50)}); }};
 }});
 
@@ -1964,15 +1974,36 @@ const WALLET = (() => {
 
 /* 票变成开场（进），护照变回票（出）。【finale 组长】这里只管分派，四种变法在 morph-<主题>.js
    MORPH.of.paper = {ms, hold, build(root, T, ctx, wallet) → {frame(u), wait(now)}, out(root, T, ctx, wallet) → {frame(u)}} */
-const MORPH = {of: {}, cur: null, get ms() { return (this.cur || {}).ms || 1900; }, get hold() { return (this.cur || {}).hold || .55; },
+const MORPH = {of: {}, cur: null,
+  /* 票夹里那张票，照样画到画布上（不画圆角外面；done 时盖着章）。w×h 是票的大小，D 是像素比 */
+  async face(T, w, hh, D, done) { const c = h('canvas', {width: Math.round(w * D), height: Math.round(hh * D)}), x = c.getContext('2d'); x.scale(D, D); const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = T.cover || 'data:,'; }); x.fillStyle = '#1c1d1f'; x.fillRect(0, 0, w, hh); if (im) { const k = Math.max(w / im.width, hh / im.height); x.drawImage(im, (w - im.width * k) / 2, (hh - im.height * k) / 2, im.width * k, im.height * k); } const g = x.createLinearGradient(0, 0, 0, hh); [[.4, 0], [.64, .45], [1, .86]].forEach(q => g.addColorStop(q[0], `rgba(0,0,0,${q[1]})`)); x.fillStyle = g; x.fillRect(0, 0, w, hh);
+    if (done) { const p = await SEAL.print(T, {color: '#fff', px: 360}); x.save(); x.translate(w - 14 - 66, 14 + 66); x.rotate(-9 * Math.PI / 180); x.globalAlpha = .92; x.drawImage(p, -66, -66, 132, 132); x.restore(); } return c; },
+  wx() { return (typeof WEATHER_OF !== 'undefined' && WEATHER_OF[S.pal]) || 'storm'; }, get ms() { return (this.cur || {}).ms || 1900; }, get hold() { return (this.cur || {}).hold || .55; },
   plain: {build(r, T, c) { const e = h('div', {}); e.style.cssText = 'position:absolute;inset:0;background:var(--bg)'; r.append(e); return {frame(u) { const k = c.hand.ticket, v = FIN.seg(u, .3, 1, FIN.E.io); e.style.clipPath = `inset(${k.y * (1 - v)}px ${k.x * (1 - v)}px ${(c.H - k.y - k.h) * (1 - v)}px ${k.x * (1 - v)}px round ${k.r * (1 - v)}px)`; e.style.opacity = FIN.seg(u, .1, .3); }}; }, out(r, T, c, w) { return {frame(u) { w.card.style.opacity = FIN.seg(u, 0, .5); w.set({s: FIN.mix(.8, 1, FIN.seg(u, 0, .7, FIN.E.out3))}); }}; }},
   build(r, T, c, w) { this.cur = !c.rm && this.of[T.look] || null; const m = this.cur || this.plain; return c.rm ? {frame: (v => u => { v.style.opacity = u; })(r.appendChild(h('div', {style: 'position:absolute;inset:0;background:var(--bg)'})))} : m.build(r, T, c, w); }};
 /* 出：开头是合上的护照（hand.book），结尾是票夹，票上盖着章 */
-FIN.scene('home', {async build(r, T, c) { r.style.background = '#050505'; const w = await WALLET.make(r, {trip: T, done: true}), m = await ((!c.rm && MORPH.of[T.look] || {}).out || MORPH.plain.out)(r, T, c, w); return {frame(t, D) { const u = t / D; w.around(1 - FIN.seg(u, .4, 1, FIN.E.io)); m.frame(u); }}; }});
+FIN.scene('home', {async build(r, T, c) { r.style.background = '#050505'; const w = await WALLET.make(r, {trip: T, done: true}), m = await (!c.rm && (MORPH.of[T.look] || {}).out ? MORPH.of[T.look] : MORPH.plain).out(r, T, c, w); return {frame(t, D) { const u = t / D; w.around(1 - FIN.seg(u, .4, 1, FIN.E.io)); m.frame(u); }}; }});
 
 /* 「paper」的变法。空着时用 morph.js 里的 plain */
 
-/* 「stardust」的变法。空着时用 morph.js 里的 plain */
+/* 星尘：票上的图从左下角开始碎成星点，顺着一股风散开，铺成整片星空；出来时星点收拢，落回票的样子。【F5b】 */
+MORPH.of.stardust = {ms: 2300, hold: .6,
+  async make(root, T, c, done) {
+    const D = Math.min(2, 1365 / c.H), k = c.hand.ticket, cv = h('canvas', {class: 'mo-cv', width: Math.round(c.W * D), height: Math.round(c.H * D)}), x = cv.getContext('2d'), r = rng(T.seed + 77), Z = 6.5, nx = Math.ceil(k.w / Z), ny = Math.ceil(k.h / Z), face = await MORPH.face(T, k.w, k.h, D, done), px = (() => { const s = h('canvas', {width: nx, height: ny}), y = s.getContext('2d', {willReadFrequently: true}); y.drawImage(face, 0, 0, nx, ny); return y.getImageData(0, 0, nx, ny).data; })(), bg = getComputedStyle(ph()).getPropertyValue('--bg').trim() || '#0a0a0c', light = !!(PAL_LIGHT.stardust || {})[T.pal]; root.append(cv);
+    const P = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = i * Z, b = j * Z, q = (j * nx + i) * 4, w = Math.min(Z, k.w - a), hh = Math.min(Z, k.h - b), front = (1 - j / ny) * .62 + i / nx * .38, z = r(), far = r() * r(); let R = px[q], G = px[q + 1], B = px[q + 2]; const m = Math.max(R, G, B, 40), up = (120 + 135 * z) / m; const col = light ? `rgb(${R * .5 | 0},${G * .5 | 0},${B * .55 | 0})` : `rgb(${Math.min(255, R * up * .6 + 90) | 0},${Math.min(255, G * up * .6 + 96) | 0},${Math.min(255, B * up * .6 + 112) | 0})`;
+      P.push({a, b, w, hh, x: k.x + a + w / 2, y: k.y + b + hh / 2, s: front * .7 + r() * r() * .16, tx: r() * (c.W + 40) - 20, ty: r() * (c.H + 40) - 20, cx: (r() - .3) * 190, cy: -60 - r() * 170, z: far > .55 ? 2.1 + r() * 1.7 : .55 + z * 1.15, col, tw: r() * 6.3, big: far > .82, keep: r() < .52}); }
+    const glow = (() => { const g = h('canvas', {width: 48, height: 48}), y = g.getContext('2d'), q = y.createRadialGradient(24, 24, 0, 24, 24, 24), w = light ? '20,24,36' : '255,255,255'; q.addColorStop(0, `rgba(${w},1)`); q.addColorStop(.12, `rgba(${w},.75)`); q.addColorStop(.35, `rgba(${w},.16)`); q.addColorStop(1, `rgba(${w},0)`); y.fillStyle = q; y.fillRect(0, 0, 48, 48); return g; })();
+    /* v：0 是整张票，1 是满天的星；e：底色铺了多少；ph：等的时候慢慢飘 */
+    return {cv, draw(v, e, o, ph) { const {seg, mix, E} = FIN; x.setTransform(D, 0, 0, D, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, c.W, c.H); if (e > 0) { x.globalAlpha = e; x.fillStyle = bg; x.fillRect(0, 0, c.W, c.H); } if (o <= 0) return; x.globalAlpha = o;
+      if (v < .86) { x.save(); rrect(x, k.x, k.y, k.w, k.h, k.r); x.clip(); for (const p of P) if (v < p.s) p.on = 1; else p.on = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if (!P[j * nx + i].on) continue; let n = i; while (n + 1 < nx && P[j * nx + n + 1].on) n++; const a = i * Z, w = Math.min(k.w, (n + 1) * Z) - a, b = j * Z, hh = P[j * nx].hh; x.drawImage(face, a * D, b * D, w * D, hh * D, k.x + a, k.y + b, w + .4, hh + .4); i = n; } x.restore(); }
+      for (const p of P) { const u = seg(v, p.s, p.s + .24); if (u <= 0) continue; const t = E.io(u), arc = Math.sin(u * Math.PI), q = ph * (.25 + p.z * .3), X = mix(p.x, p.tx, t) + p.cx * arc * .55 + q * 7, Y = mix(p.y, p.ty, t) + p.cy * arc * .55 - q * 3, a = p.keep ? 1 : 1 - seg(u, .55, 1); if (a <= .01) continue; const tw = .62 + .38 * Math.sin(p.tw + ph * 2.2 + v * 5); x.globalAlpha = o * a * (u < 1 ? 1 : tw); if (u < .3) { const z = mix(Z, 2, E.out2(u / .3)); x.fillStyle = p.col; if (u < .05) x.fillRect(X - z / 2, Y - z / 2, z, z); else { x.beginPath(); x.arc(X, Y, z / 2, 0, 6.3); x.fill(); } } else if (p.big) { const z = p.z * 7 * (.8 + tw * .35); x.drawImage(glow, X - z / 2, Y - z / 2, z, z); } else { const z = p.z; x.fillStyle = p.col; x.beginPath(); x.arc(X, Y, z / 2 + .25, 0, 6.3); x.fill(); } }
+      x.globalAlpha = 1; }};
+  },
+  async build(root, T, c, w) { const {seg, E} = FIN, m = await this.make(root, T, c), txt = w.card.querySelector('.wlt-ct'); let ph = 0, l = 0;
+    return {frame(u) { txt.style.opacity = 1 - seg(u, 0, .12); const cv = seg(u, .05, .13); w.card.style.opacity = u > .13 ? 0 : 1; m.draw(seg(u, .13, .98) * 1.02, seg(u, .16, .6, E.io), cv, ph + u * 1.4); }, wait(n) { if (l) ph += Math.min(50, n - l) / 1000 * .5; l = n; }}; },
+  async out(root, T, c, w) { const {seg, mix, E} = FIN, m = await this.make(root, T, c, true), hd = c.hand, bk = typeof BOOK !== 'undefined' ? BOOK.closed(T) : null; if (bk) { const e = h('div', {class: 'mo-bk'}, bk); e.style.cssText = `left:${hd.book.x - hd.book.w / 2}px;top:${hd.book.y - hd.book.h / 2}px;width:${hd.book.w}px;height:${hd.book.h}px`; root.append(e); root.append(m.cv); m.e = e; } const txt = w.card.querySelector('.wlt-ct');
+    return {frame(u) { if (m.e) { const q = seg(u, 0, .3, E.in2); m.e.style.opacity = 1 - seg(u, .08, .3); m.e.style.transform = `scale(${mix(1, .9, q)})`; } const v = 1 - seg(u, .12, .84, E.io), on = seg(u, .86, .93); m.draw(v * 1.02, 0, seg(u, .06, .22) * (1 - on), u * 1.6); w.card.style.opacity = u > .84 ? 1 : 0; txt.style.opacity = seg(u, .86, 1); }}; }};
+function rrect(x, a, b, w, hh, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + hh, r); x.arcTo(a + w, b + hh, a, b + hh, r); x.arcTo(a, b + hh, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
 
 /* 「survival」的变法。空着时用 morph.js 里的 plain */
 
