@@ -17,6 +17,7 @@ const d20 = () => 1 + Math.floor(Math.random() * 20);
 const DICE = [{ key: '', name: '随机' }, { key: 'ok', name: '掷过' }, { key: 'no', name: '没掷过' }];
 
 Component({
+  behaviors: [live],
   options: { styleIsolation: 'apply-shared' },
   properties: {
     value: { type: Object, value: null },
@@ -47,7 +48,7 @@ Component({
   },
   lifetimes: { attached() { this._paint(); this.setData({ grow: true }); }, detached() { this._quiet(); } },
   pageLifetimes: { hide() { this._commit(); } },
-  methods: Object.assign({}, live, {
+  methods: {
     _paint() {
       const v = form.view(this._q || null, { pics: this.data.pics, fold: this._fold, tried: this._tried });
       this.setData({ v: Object.assign({ more: '' }, v) });
@@ -189,5 +190,5 @@ Component({
       this.triggerEvent('sheetchange', { open: false });
       this.triggerEvent('close');
     },
-  }),
+  },
 });

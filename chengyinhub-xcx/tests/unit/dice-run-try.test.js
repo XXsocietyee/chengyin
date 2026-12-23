@@ -19,11 +19,13 @@ const KINDS = form.KINDS.map((k) => k.kind);
 
 function mount(props) {
   let cfg;
-  global.Component = (c) => { cfg = c; };
+  global.Component = (c) => { cfg = c; c.methods = Object.assign({}, ...c.behaviors.map((b) => b.methods), c.methods); };
+  global.Behavior = (b) => b;
   const file = path.join(DIR, 'index.js');
   delete require.cache[file];
   require(file);
   delete global.Component;
+  delete global.Behavior;
   const events = [];
   const vm = {
     ...cfg.methods,
@@ -590,7 +592,7 @@ function mountLive(props, { pack = 'ok', canvas = true, stageUp = true } = {}) {
     if (cache[file]) return cache[file].exports;
     const m = cache[file] = { exports: {} }, dir = path.dirname(file), req = (p) => (/^\.\/(live|stage|fake|form)\.js$/.test(p) ? load(path.resolve(dir, p)) : require(path.resolve(dir, p)));
     req.async = (p) => { assert.ok(fs.existsSync(path.resolve(dir, p)), p); return pack === 'ok' ? Promise.resolve(p.includes('fonts') ? { loadFonts: () => Promise.resolve(['CyMaShan']) } : p.includes('haptic') ? { play() {} } : require(path.resolve(dir, p))) : pack === 'fail' ? Promise.reject(new Error('no pack')) : new Promise(() => {}); };
-    new Function('module', 'exports', 'require', 'wx', 'Component', fs.readFileSync(file, 'utf8'))(m, m.exports, req, wx, (c) => { cfg = c; });
+    new Function('module', 'exports', 'require', 'wx', 'Component', 'Behavior', fs.readFileSync(file, 'utf8'))(m, m.exports, req, wx, (c) => { cfg = c; c.methods = Object.assign({}, ...c.behaviors.map((b) => b.methods), c.methods); }, (b) => b);
     return m.exports;
   };
   load(path.join(DIR, 'index.js'));

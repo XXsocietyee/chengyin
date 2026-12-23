@@ -48,19 +48,19 @@ const scene = (value, more) => ({ component: true, props: Object.assign({ value,
 
 const scenes = { none: scene(null), readonly: scene(story, { readonly: true }), thin: scene(form.setText(form.create('spell'), 'pool', '走')) };
 form.KINDS.forEach(k => { scenes[k.kind] = scene(questions[k.kind]); scenes[k.kind + '-long'] = scene(longest(k.kind)); });
-// 真画面的截图:scripts/dice-shot。点开试玩,走到要看的那一步
+// 真画面的截图:scripts/dice-shot 的 shot.js / pair.js。点开试玩,走到要看的那一步;proto 是网页那边的同一步
 const go = step => ({ call: ['onTry', { currentTarget: { dataset: { step } } }] });
-const CAST = { drag: [195, 560, 195, 330], ms: 160 };
-const live = (value, step, steps) => Object.assign(scene(value), { steps: [go(step)].concat(steps) });
+const CAST = { drag: [195, 560, 195, 330], ms: 160 }, OK = { call: ['onDice', { currentTarget: { dataset: { key: 'ok' } } }] };
+const live = (value, step, proto, steps) => Object.assign(scene(value), { proto, steps: [OK, go(step)].concat(steps, { shot: '1' }) });
 Object.assign(scenes, {
-  '真-开局': live(story, 'start', [{ wait: 3000 }, { shot: '1' }]),
-  '真-路上': live(story, 'mid', [{ wait: 2500 }, { shot: '1' }]),
-  '真-支线': live(story, 'side', [{ wait: 2500 }, { shot: '1' }]),
-  '真-归零': live(story, 'zero', [{ wait: 2500 }, { shot: "1" }, { wait: 5000 }, { shot: "2" }]),
-  '真-结尾': live(story, 'end', [{ wait: 3000 }, { shot: '1' }]),
-  '真-分点': live(story, 'start', [{ wait: 3000 }, CAST, { wait: 5000 }, { shot: '1' }, { wait: 4000 }, { shot: '2' }]),
-  '真-较量': live(story, 'mid', [{ wait: 2000 }, { tap: '.sd__hit' }, { wait: 3000 }, { shot: '1' }, CAST, { wait: 3500 }, { shot: '2' }, { wait: 4000 }, { shot: '3' }]),
-  '真-结局': live(story, 'end', [{ call: ['onDice', { currentTarget: { dataset: { key: 'ok' } } }] }, { wait: 2500 }, { tap: '.sd__hit' }, { wait: 3000 }, CAST, { wait: 8000 }, { shot: '1' }, { wait: 6000 }, { shot: '2' }]),
+  '真-开局': live(story, 'start', { go: ['start', '18'], wait: 3000 }, [{ wait: 3000 }]),
+  '真-分点': live(story, 'start', { go: ['start', '18'], cast: true, wait: 9000 }, [{ wait: 3000 }, CAST, { wait: 9000 }]),
+  '真-路上': live(story, 'mid', { go: ['mid', '18'], wait: 2500 }, [{ wait: 2500 }]),
+  '真-较量': live(story, 'mid', { go: ['mid', '18'], wait: 3000 }, [{ wait: 2000 }, { tap: '.sd__hit' }, { wait: 3000 }]),
+  '真-支线': live(story, 'side', { go: ['side'], wait: 3000 }, [{ wait: 2500 }]),
+  '真-归零': live(story, 'zero', { go: ['zero'], wait: 9000 }, [{ wait: 3500 }]),
+  '真-结尾': live(story, 'end', { go: ['end', '18'], wait: 3000 }, [{ wait: 2500 }, { tap: '.sd__hit' }, { wait: 3000 }]),
+  '真-结局': live(story, 'end', { go: ['fin'], wait: 3000 }, [{ wait: 2500 }, { tap: '.sd__hit' }, { wait: 3000 }, CAST, { wait: 9000 }, { call: ['onGo'] }, { wait: 4000 }, { tap: '.se__take' }, { wait: 4000 }]),
 });
-form.KINDS.forEach(k => { scenes['真-题-' + k.kind] = live(questions[k.kind], 'side', [{ wait: 2000 }, { call: ['_ask'] }, { wait: 2500 }, { shot: "1" }, { wait: 5000 }, { shot: "2" }]); });
+form.KINDS.forEach(k => { scenes['真-题-' + k.kind] = live(questions[k.kind], 'side', { q: k.kind, wait: 3500 }, [{ wait: 2000 }, { call: ['_ask'] }, { wait: 3500 }]); });
 module.exports = { scenes, questions, rules, pics, endings };
