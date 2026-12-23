@@ -2,7 +2,7 @@
    一屏一个文件，自己登记：FIN.scene('map', {build(root, trip, ctx) → {frame(t, dur)}})
    frame 是 t 的纯函数：给它任何一个时间，画出来的都一样；往回拨也一样。这样能截图、能快进，小程序和 App 也能照搬。 */
 const FIN = (() => {
-  const scenes = {}, scene = (k, o) => { scenes[k] = o; }, now = () => performance.now(), rm = () => DICE.still();
+  const scenes = {}, scene = (k, o) => { scenes[k] = o; }, now = () => FIN.clk == null ? performance.now() : FIN.clk, frame1 = f => FIN.clk == null ? requestAnimationFrame(f) : (FIN._f = f), rm = () => DICE.still();
   const W = () => ph().offsetWidth, H = () => ph().offsetHeight;
   const E = {lin: u => u, in2: u => u * u, in3: u => u * u * u, out2: u => 1 - (1 - u) * (1 - u), out3: u => 1 - Math.pow(1 - u, 3), io: u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, back: u => 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2), spring: (u, z = 7, w = 13) => u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.exp(-z * u) * Math.cos(w * u)};
   /* 一段：t 从 a 到 b 走成 0～1，再过一条曲线 */
@@ -15,7 +15,7 @@ const FIN = (() => {
   function trip() { DSKIN.vars();
     const g = S.g, f = S.run || {}, st = ST(), R = RUN.R(), end = S.ending || g.chapters.find(c => c.end) || null, d = new Date(), t1 = Date.now(), mins = Math.max(1, Math.round((t1 - S.t0) / 60000));
     const lines = end ? end.blocks.filter(b => b.k === 'text').map(b => b.text).join('\n').split('\n').map(x => x.trim()).filter(Boolean) : [], die = (r, need) => r && {v: r === f.start ? r.n : r.total, need, ok: !!r.ok, lucky: !!r.lucky};
-    const T = {id: String(g.id), name: g.name, city: g.city || '', look: S.fam, pal: S.pal, cover: g.cover, date: `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`, mins, km: g.km || 0, seed: hash(g.id),
+    const T = {id: String(g.id), name: g.name, city: g.city || '', look: S.fam, pal: S.pal, cover: FIN.cover || g.cover, date: `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`, mins, km: g.km || 0, seed: hash(g.id),
       stops: S.stops.map(s => ({i: s.i, name: s.n.name, geo: s.n.geo || null, pic: stampPic(s), at: s.at || '', done: !!s.done})),
       end: end ? {name: end.name.replace(/^结局\s*·\s*/, ''), ok: !f.end || !!f.end.ok, last: lines[lines.length - 1] || ''} : null,
       said: ECHO.lastSaid(), side: ECHO.sideSaid(), dice: [die(f.start, R.need), die(f.mid, R.mid), die(f.end, R.end)].filter(Boolean),
@@ -63,11 +63,15 @@ const FIN = (() => {
 
   /* ---------- 进游戏：票夹 → 票变成这个主题的开场。ready：底下那一屏好了没有 ---------- */
   async function enter(w, open) {
-    kill(); const T = trip(), el = h('div', {class: 'fin-l on', 'data-look': T.look, 'data-pal': T.pal}), hd = hand(), me = run = {el, T, t: 0}; ph().insertBefore(el, $('.sb', ph())); const m = MORPH.build(el, T, {hand: hd, W: W(), H: H(), rm: rm()}, w), D = rm() ? 400 : MORPH.ms || 2000, HOLD = rm() ? 1 : MORPH.hold || .55;
-    let ready = 0, l = now(), u = 0; if (m && m.then) me.m = await m; else me.m = m; if (me.dead) return; const pre = Promise.resolve(FIN.slow ? sleep(FIN.slow) : 0).then(() => { ready = 1; });
-    me.draw = v => { w.around(seg(v, 0, .3, E.out2)); me.m.frame(v); ph().classList.toggle('light-sb', v > .6 && !!(PAL_LIGHT[T.look] || {})[T.pal]); };
-    await new Promise(res => { const f = () => { if (me.dead) return res(); const n = now(), dt = Math.min(50, n - l); l = n; const nx = u + dt / D; if (!ready && nx > HOLD) { u = HOLD; me.m.wait && me.m.wait(n); } else u = Math.min(1, nx); me.draw(u); if (u >= 1) return res(); requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    if (me.dead) return; await pre; open(); w.kill && w.kill(); await sleep(rm() ? 30 : 120); el.animate([{opacity: 1}, {opacity: 0}], {duration: rm() ? 160 : 480, easing: 'ease-out', fill: 'forwards'}); await sleep(rm() ? 170 : 490); el.remove(); if (run === me) run = null;
+    kill(); const T = trip(), el = h('div', {class: 'fin-l on', 'data-look': T.look, 'data-pal': T.pal}), hd = hand(), me = run = {el, T, t: 0}; ph().insertBefore(el, $('.sb', ph()));
+    const dr = DREAM.of[DREAM.pick] || null, tc = dr && DREAM.hands(el), c = {hand: hd, W: W(), H: H(), rm: rm(), touch: tc, vib: p => vibrate(p)}, m = dr && !rm() ? dr.build(el, T, c, w) : MORPH.build(el, T, c, w), D = rm() ? 400 : (dr || MORPH).ms || 2000, HOLD = rm() ? 1 : (dr || MORPH).hold || .55, LAND = dr && !rm() ? dr.land || .8 : 1;
+    let ready = 0, rate = 1, opened = 0, l = now(), u = 0; me.m = m && m.then ? await m : m; if (me.dead) return; Promise.resolve(FIN.slow ? sleep(FIN.slow) : 0).then(() => { ready = 1; }); if (tc) tc.tap = () => { rate = 5; };
+    me.draw = v => { w.around(seg(v, 0, .3, E.out2)); me.m.frame(v, now()); ph().classList.toggle('light-sb', v > .6 && !!(PAL_LIGHT[T.look] || {})[T.pal]); };
+    /* LAND 这一刻整屏必须盖满：底下换成游戏第一屏，之后这一层可以透开，露出来的就是真的那一屏 */
+    const land = () => { if (opened) return; opened = now(); open(); w.kill && w.kill(); };
+    await new Promise(res => { const f = () => { if (me.dead) return res(); const n = now(), dt = Math.min(50, n - l); l = n; tc && tc.tick(n); let nx = u + dt / D * rate; if (!ready && nx > HOLD) { nx = HOLD; me.m.wait && me.m.wait(n); } if (dr && nx >= LAND) { land(); if (n - opened < 500) nx = Math.min(nx, LAND); } u = Math.min(1, nx); me.draw(u); if (u >= 1) return res(); frame1(f); }; frame1(f); });
+    tc && tc.off(); if (me.dead) return; if (opened) { el.remove(); if (run === me) run = null; return; }
+    land(); await sleep(rm() ? 30 : 120); el.animate([{opacity: 1}, {opacity: 0}], {duration: rm() ? 160 : 480, easing: 'ease-out', fill: 'forwards'}); await sleep(rm() ? 170 : 490); el.remove(); if (run === me) run = null;
   }
 
   /* ---------- 看稿和截图用 ---------- */
