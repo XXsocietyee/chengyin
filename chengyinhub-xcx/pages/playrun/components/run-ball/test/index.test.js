@@ -34,7 +34,7 @@ test('从头到尾：撞满发 heal，回执到了 done，收干净', () => {
   assert.deepEqual(w.order, ['acc.start', 'acc.on', 'mot.start', 'mot.on'], '先 start 再挂监听')
   assert.ok(w.cv.width <= 1365 && w.cv.height <= 1365); w.run(60000)
   const a = w.of('act'); assert.equal(a[0].type, 'heal'); assert.equal(w.of('done').length, 0)
-  const r = reply(RUN.hp, a[0].payload); w.set({ run: r }); w.set({ run: r }); w.run(2000); assert.equal(w.of('done').length, 1); assert.equal(w.c.data.on, false); w.clean('done 以后')
+  const r = reply(RUN.hp, a[0].payload); w.set({ run: r }); w.set({ run: r }); w.run(1700); assert.equal(w.c.data.vis, false, '先淡出'); assert.equal(w.of('done').length, 0); w.run(400); assert.equal(w.of('done').length, 1); assert.equal(w.c.data.on, false); w.clean('done 以后')
   const q = w.of('cue').filter((e) => e.who === 'page'); assert.deepEqual(q.map((e) => e.args[0]), [true, false])
 })
 test('30 次进出，什么都不剩', () => {
@@ -58,7 +58,7 @@ test('没归零、没开掷骰：什么都不出现；中途急停：收干净�
 })
 test('画布拿不到：直接去恢复，不把人卡住', (c, done) => {
   const w = world({ noCanvas: true }); w.set({ run: RUN.hp }); w.set({ show: true }); assert.equal(w.of('act')[0].type, 'heal')
-  w.set({ run: reply(RUN.hp, w.of('act')[0].payload) }); setTimeout(() => { assert.equal(w.of('done').length, 1); w.clean('没画布'); done() }, 2200)
+  w.set({ run: reply(RUN.hp, w.of('act')[0].payload) }); setTimeout(() => { assert.equal(w.of('done').length, 1); w.clean('没画布'); done() }, 2600)
 })
 test('宠物不写死：代码和句子里没有阿蓬；替身用传进来的名字', () => {
   const fs = require('node:fs'), d = path.join(__dirname, '..')

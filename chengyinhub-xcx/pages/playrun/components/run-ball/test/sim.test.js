@@ -56,27 +56,27 @@ function full(o = {}) {
 }
 test('撞满只是演出：没回执不 done，回执到了才 done；同一份来两次只 done 一次', () => {
   const x = full(); assert.deepEqual(x.acts(), [{ type: 'heal', payload: { what: 'hp', seq: 0 } }]); x.wait(3000); assert.equal(x.done(), 0)
-  const r = reply(x.run, x.acts()[0].payload); x.g.receipt(r); x.g.receipt(r); x.wait(1600); x.g.receipt(r); x.wait(9000); assert.equal(x.done(), 1); assert.equal(x.acts().length, 1)
+  const r = reply(x.run, x.acts()[0].payload); x.g.receipt(r); x.g.receipt(r); x.wait(2100); x.g.receipt(r); x.wait(9000); assert.equal(x.done(), 1); assert.equal(x.acts().length, 1)
 })
 test('断网：停在撞满，8 秒后能再点；再点用同一个 seq，服务器只补一次', () => {
   const x = full({ run: RUN.all }); x.wait(7900); assert.equal(x.g.phase, 'wait'); x.g.down(1, 1, 0); x.g.up(); assert.equal(x.acts('heal').length, 1, '等的时候点了不重发')
   x.wait(200); assert.equal(x.g.phase, 'retry'); assert.equal(x.acts('refresh').length, 1); assert.ok(x.g.sim.T.every((q) => q.gone)); assert.equal(x.done(), 0)
   x.g.up(); const h = x.acts('heal'); assert.equal(h.length, 2); assert.deepEqual(h[0], h[1]); assert.deepEqual(h[0].payload, { what: 'all', seq: 3 })
   const a = reply(x.run, h[0].payload), b = reply(a, h[1].payload); assert.deepEqual(a.stat, b.stat); assert.deepEqual(a.heals, { hp: 2, sta: 3 })
-  x.g.receipt(b); x.wait(1600); assert.equal(x.done(), 1)
+  x.g.receipt(b); x.wait(2100); assert.equal(x.done(), 1)
 })
 test('页面说没成（fail）：马上能再点；重读状态发现其实补上了，就直接收场', () => {
-  const x = full(); x.g.fail(); assert.equal(x.g.phase, 'retry'); x.g.receipt(x.run); assert.equal(x.g.phase, 'retry'); x.g.receipt(reply(x.run, { what: 'hp', seq: 0 })); x.wait(1600); assert.equal(x.done(), 1); assert.equal(x.acts('heal').length, 1)
+  const x = full(); x.g.fail(); assert.equal(x.g.phase, 'retry'); x.g.receipt(x.run); assert.equal(x.g.phase, 'retry'); x.g.receipt(reply(x.run, { what: 'hp', seq: 0 })); x.wait(2100); assert.equal(x.done(), 1); assert.equal(x.acts('heal').length, 1)
 })
 test('更旧的、别的局的回执不认；撞到一半别处已补好就收场', () => {
   const x = full({ run: RUN.sta }), ok = reply(x.run, { what: 'sta', seq: 0 }); x.g.receipt({ ...ok, stateVersion: 2 }); x.g.receipt({ ...ok, sessionId: 'x' }); assert.equal(x.g.phase, 'wait')
-  const y = full({ stay: true }); y.wait(1000); y.g.receipt(reply(y.run, { what: 'hp', seq: 0 })); y.wait(1600); assert.equal(y.done(), 1); assert.equal(y.acts().length, 0)
+  const y = full({ stay: true }); y.wait(1000); y.g.receipt(reply(y.run, { what: 'hp', seq: 0 })); y.wait(2100); assert.equal(y.done(), 1); assert.equal(y.acts().length, 0)
 })
 test('两样都归零只补好一样，不算完', () => { const x = full({ run: RUN.all }); x.g.receipt({ ...x.run, stateVersion: 9, zero: ['sta'], heals: { hp: 2, sta: 2 }, stat: { hp: 2, sta: 0 } }); assert.equal(x.g.phase, 'wait') })
 test('减弱动态：点几下和撞几下一样多，feel 照发；不点也走得完', () => {
   const x = full({ stay: true, reduced: true }); let n = 0; while (x.g.phase === 'play') { x.g.down(1, 1, 0); x.g.up(); n++ } assert.equal(n, 6)
   const f = x.log.filter((e) => e[0] === 'feel').map((e) => e[1]); assert.equal(f.filter((k) => k === 'hit' || k === 'heal').length, 6); assert.equal(f.filter((k) => k === 'gain').length, 2)
-  x.g.receipt(reply(x.run, { what: 'hp', seq: 0 })); x.wait(800); assert.equal(x.done(), 1)
+  x.g.receipt(reply(x.run, { what: 'hp', seq: 0 })); x.wait(900); assert.equal(x.done(), 1)
   const y = full({ reduced: true }); assert.equal(y.g.phase, 'wait')
 })
 test('一开场球自己先撞一下示范；五秒没动再来一次；一直在动就不示范', () => {

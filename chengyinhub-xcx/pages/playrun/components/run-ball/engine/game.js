@@ -1,6 +1,6 @@
 'use strict'
 /* 一场归零：撞满 → 交给服务器 → 回执到了才算恢复 → 完。不碰 wx，没有定时器，时间全靠 tick(毫秒)。
-   play 在撞 / wait 撞满了，等回执 / retry 没等到，点一下再交 / cheer 恢复了 / over 完
+   play 在撞 / wait 撞满了，等回执 / retry 没等到，点一下再交 / cheer 恢复了 / bye 淡出 / over 完
    撞满只是演出，恢复几颗由服务器说了算；同一场永远是同一个 seq，重复交不会多补。 */
 const F = require('./fields.js')
 const { createSim } = require('./sim.js')
@@ -11,7 +11,7 @@ const SAY = {
   hand: '按住屏幕，来回晃！', tap: '点一下，撞回来！', retry: '没连上，点一下球！',
 }
 
-/** emit(kind, data)：act {type,payload} / feel 名字 / cue {who,do,args} / hit（整屏抖一下）/ count 还差几下 / done */
+/** emit(kind, data)：act {type,payload} / feel 名字 / cue {who,do,args} / hit（整屏抖一下）/ count 还差几下 / bye 淡出 / done */
 function createGame({ job, lay, reduced, seed, emit }) {
   const sim = createSim({ lay, hits: job.hits, seed, on }), T = sim.T, hand = createHand(sim.push), words = SAY[job.what]
   const slots = lay.slots.map((q) => ({ on: q.on, pop: null })), later = []
@@ -59,7 +59,7 @@ function createGame({ job, lay, reduced, seed, emit }) {
     receipt(run) {
       if (!run || F.session(run) !== job.session || F.version(run) < ver) return
       ver = F.version(run); if (ok || !F.healed(job, run)) return
-      ok = true; if (ph === 'over' || ph === 'cheer') return
+      ok = true; if (ph === 'over' || ph === 'bye' || ph === 'cheer') return
       win()   // 撞到一半别的手机已经补好了，也直接收场
     },
     /** 页面知道请求没成（断网、409）就叫一声，不用等满 8 秒 */
@@ -103,7 +103,8 @@ function createGame({ job, lay, reduced, seed, emit }) {
         if (ph === 'play' && !told && !sim.moved && !sensor && now > 4600) { told = true; say(SAY.hand); pet('act', 'talk', 1200) }
       }
       if (ph === 'wait' && now - since > WAIT) lost()
-      if (ph === 'cheer' && now - since > (reduced ? 700 : 1500)) { go('over'); emit('done') }
+      if (ph === 'cheer' && now - since > (reduced ? 700 : 1500)) { go('bye'); emit('bye') }
+      if (ph === 'bye' && now - since > (reduced ? 60 : 400)) { go('over'); emit('done') }
     },
     view() {
       const i = T.findIndex((q) => q.n < job.hits)

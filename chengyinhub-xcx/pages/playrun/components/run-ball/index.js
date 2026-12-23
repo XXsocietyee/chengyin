@@ -97,6 +97,7 @@ Component({
       else if (kind === 'cue') { this.triggerEvent('cue', v); if (this.data.stub && v.who === 'pet') this._stub(v) }
       else if (kind === 'hit') { if (!this.data.reduced) this.setData({ shake: this.data.shake === 'a' ? 'b' : 'a' }) }
       else if (kind === 'count') this.setData({ aria: this._label(this._job.job, v) })
+      else if (kind === 'bye') this.setData({ vis: false })
       else if (kind === 'done') this._finish()
     },
     _stub(v) {
