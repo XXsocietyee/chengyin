@@ -6,6 +6,7 @@ const { skyOn } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
 const finishShown = require('./finish-shown.js')
 const cover = require('./dice-cover.js')
+const cyModal = require('../../../utils/modal.js')
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
 const WAIT = 4000   // 这么久还没读到，先让玩家读正文
@@ -105,12 +106,18 @@ function methods(req, tools) {
   /** 原来的结局章照讲；没有就直接到最后一屏 */
   _diceTale() {
     const end = () => { if (this._diceStage) this._diceStage.tell('ending-bottom') }
+    // 没拿到不能当成没有：作者写的结局只在这里讲一次
+    const lost = () => {
+      if (this._playDisposed || !this.data.dice.on) return
+      cyModal.show({ title: '没连上', content: '结局还没拿到', confirmText: '再试一次', cancelText: '先跳过', success: (r) => { if (this._playDisposed || !this.data.dice.on) return; if (r.confirm) this._diceTale(); else end() } })
+    }
     req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true).then((r) => {
-      const d = Number(r.code) === 200 && r.data, ch = d && (d.chapter || (d.story && d.story.chapter))
       if (!this.data.dice.on) return
+      if (Number(r.code) !== 200) { lost(); return }
+      const d = r.data, ch = d && (d.chapter || (d.story && d.story.chapter))
       if (!ch || !Array.isArray(ch.blocks) || !ch.blocks.length) { end(); return }
       this._playEndingChapter(Object.assign({}, ch, { chapterId: ch.id }), end)
-    }, end)
+    }, lost)
   },
   _diceFinish() {
     this._diceEnded = true

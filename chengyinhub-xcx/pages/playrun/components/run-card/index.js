@@ -135,7 +135,7 @@ Component({
         if (this._live && this._sky) this._skyArm(still ? 'still' : 'spin');
       });
       clearTimeout(this._ring);
-      if (!still) this._ring = setTimeout(() => this._feel('card-in'), 900);
+      if (!still) this._ring = setTimeout(() => this._feel('snap'), 900);
       /* 转动没回话也不能把流程卡住 */
       clearTimeout(this._slow);
       this._slow = setTimeout(() => this.onLanded(), still ? 60 : 3000);
@@ -162,7 +162,7 @@ Component({
       }, wait);
     },
     onTouched() { if (this._hint) this._hint.touched = true; clearTimeout(this._timer); },
-    onTurn(e) { this._feel(e && e.tap ? 'card-flip' : 'card-snap'); },
+    onTurn(e) { this._feel(e && e.tap ? 'tap' : 'snap'); },
     onFace(e) { const back = !!(e && e.back); if (this._live && back !== this.data.back) this.setData({ back }); },
     /* WebView 的轻点在 turn.wxs 里认，这里只管 Skyline */
     onTapCard() { if (this._sky) this._skyTap(); },

@@ -5671,7 +5671,7 @@ Page({
       mapStateLabel: targetState.cardLabel,
       mapA11yLabel: targetState.readerLabel,
     });
-    let activeChapter = this.data.chapter;
+    let activeChapter = (mode === 1 && !rawNextNode && !this._afterEndingChapter && this.data.dice && this.data.dice.on && this._diceLastChapter(nodes)) || this.data.chapter;   // 掷骰的站都走完了：停在最后那一章，等结尾那一掷
     if (mode === 1 && rawNextNode && !this._afterEndingChapter && !this.data.isPreview
         && !(this._routeState.opening && !this._routeState.opening.complete)) {
       const activeNode = this._nodeById(rawNextNode.nodeId);
