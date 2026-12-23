@@ -93,3 +93,55 @@ test('没有答案的(采用来的模板):只改题目、只改一条的字,都�
   assert.equal('pairs' in draft.match, false)
   assert.deepEqual(edit(source, (m) => { m.sort.items.reverse() }).sort.answerOrder, ['item_2', 'item_1', 'item_3'])
 })
+
+/* 页面真的那几个方法:挪、加、删以后别处还空着就存草稿(整份直接存),再打开 */
+const pageModule = require.resolve('../../pages/publish/temp/index.js')
+function editor(sections) {
+  let definition
+  const old = { Page: global.Page, getApp: global.getApp, wx: global.wx }
+  Object.assign(global, { Page: (d) => { definition = d }, getApp: () => ({ globalData: {} }), wx: { getStorageSync() {}, getWindowInfo: () => ({}) } })
+  delete require.cache[pageModule]
+  try { require(pageModule) } finally { Object.assign(global, old) }
+  const p = Object.assign({}, definition, { data: { formData: {}, advanced: cfg.parse(raw(sections)).value }, _affectedRefreshers: () => ({}), _refreshR5Editor() {} })
+  p.setData = (patch, done) => {
+    Object.keys(patch).forEach((path) => { const keys = path.split('.'), last = keys.pop(); keys.reduce((o, k) => o[k], p.data)[last] = patch[path] })
+    if (done) done.call(p)
+  }
+  return p
+}
+const tap = (dataset) => ({ currentTarget: { dataset }, detail: {} })
+const reopen = (p) => cfg.parse(JSON.stringify(p.data.advanced)).value
+const idsOf = (list) => list.map((x) => x.id)
+
+test('加一条、删一条以后还没填完就存草稿,再打开先后和答案都是新的', () => {
+  const p = editor({ sort: SORT, match: MATCH })
+  p.removeSortItem(tap({ index: 0 }))
+  p.addSortItem()
+  p.removeMatchPair(tap({ index: 0 }))
+  p.addMatchPair()
+  const { sort, match } = p.data.advanced, again = reopen(p)
+  assert.deepEqual(sort.answerOrder, idsOf(sort.items))
+  assert.deepEqual(sort.answerOrder.slice(0, 2), ['b', 'c'])
+  assert.deepEqual(match.pairs.slice(0, 2), [['l2', 'r2'], ['l3', 'r3']])
+  assert.deepEqual(idsOf(again.sort.items), idsOf(sort.items))
+  assert.deepEqual(idsOf(again.match.right), idsOf(match.right))
+})
+
+test('只改字的时候,答案不动', () => {
+  const p = editor({ sort: SORT, match: MATCH })
+  p._setFormState({ 'advanced.sort.items': p.data.advanced.sort.items.map((x) => Object.assign({}, x, { label: '改' })) })
+  assert.deepEqual(p.data.advanced.sort.answerOrder, SORT.answerOrder)
+  assert.deepEqual(p.data.advanced.match.pairs, MATCH.pairs)
+})
+
+test('往前挪一位以后还没填完就存草稿,再打开先后和答案都是新的', () => {
+  const p = editor({ sort: SORT, match: MATCH })
+  p.moveRowUp(tap({ path: 'sort.items', index: 2 }))
+  p.moveRowUp(tap({ path: 'match.left', index: 1 }))
+  p.data.advanced.sort.items[0].label = ''
+  assert.deepEqual(p.data.advanced.sort.answerOrder, ['a', 'c', 'b'])
+  assert.deepEqual(p.data.advanced.match.pairs, [['l2', 'r2'], ['l1', 'r1'], ['l3', 'r3']])
+  const again = reopen(p)
+  assert.deepEqual(idsOf(again.sort.items), ['a', 'c', 'b'])
+  assert.deepEqual(idsOf(again.match.right), ['r2', 'r1', 'r3'])
+})

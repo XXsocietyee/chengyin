@@ -14,7 +14,7 @@
 | 排序 | 捋出来的词 | 没有 | `sort.word`，1～6 字 | #582 收；没开掷骰的主题照 #619 下发 | 已补 | `temp/index.wxml`、`advanced-game-config.js` |
 | 排序 | 先后 | 只能删了重写 | `sort.items` 的顺序 | 收 | 只缺编辑页 | 每行加一个往前的箭头 |
 | 连线 | 多出来的 | 没有 | `match.extra`，和右边合起来最多 7 条 | #585 收 | 只缺编辑页，等 #585 合入才生效 | `temp/index.wxml`、`advanced-game-config.js` |
-| 选图 | 最多 6 张 | 4 张 | `qa.options` | #604 收 | #604 连编辑页一起改了 | 不重复做 |
+| 选图 | 最多 6 张 | 4 张 | `qa.options` | 收，2～6 个（#612） | 有图没图都到 6 个；开了指认结案 4 个 | `temp/index.wxml`、`advanced-game-config.js` |
 | 选择、选图、连线、分类、剧情选择 | 选项的先后 | 只能删了重写 | 各自列表的顺序 | 收 | 只缺编辑页 | 同排序的箭头 |
 | 选择（带证据表） | 选项最多 12 个 | 4 个，超过就存不了 | `qa.options` | 收，12 个 | 只缺编辑页 | `temp/index.wxml`、`advanced-game-config.js` |
 | 剧情选择 | 新写一道 | 「选择玩法」列表里没有它，只有老题打得开 | `branch` | 收 | 等组长定（`generic-gameplay-r5-editor.test.js` 写明不许列） | `node-game-catalog.js` |

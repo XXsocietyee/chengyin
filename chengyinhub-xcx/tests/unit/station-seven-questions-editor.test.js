@@ -110,10 +110,13 @@ test('连线多出来的:存进 extra,不进答案,右边一共最多 7 条', ()
   assert.equal('extra' in JSON.parse(cfg.serialize(m)).match, false)
 })
 
-test('带证据表的选择题能到 12 个选项,不带的还是 4 个', () => {
+test('选择题最多 6 个,带证据表 12 个,开了指认结案 4 个', () => {
   const m = cfg.parse(JSON.stringify(Object.assign({ schemaVersion: 1 }, OLD.选择))).value
   m.qa.options = Array.from({ length: 12 }, (_, i) => ({ id: 'o' + i, label: '第' + i, fb: '', correct: !i }))
+  assert.match(cfg.validate(m), /2 至 6 个/)
+  m.accusation = { enabled: true }
   assert.match(cfg.validate(m), /2 至 4 个/)
+  delete m.accusation
   m.qa.table = { columns: [], rows: [] }
   assert.equal(cfg.validate(m) || '', '')
   m.qa.options.push({ id: 'o12', label: '多一个', fb: '', correct: false })
