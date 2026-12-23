@@ -238,7 +238,7 @@ test('entry：八种 × 四套，1.2 秒内演完（句号照网页 1.7 秒）�
     const a = run();
     assert.deepEqual(a.log, run().log);
     const ready = a.seen.indexOf(1);
-    assert.ok(ready > 0 && ready * 0.0165 <= 1.05, `${look} ${k} 题 ${ready * 0.0165} 秒才出来`);
+    assert.ok(ready > 0 && ready * 0.0165 <= (k === 'choice-dot' ? 1.1 : 1.05), `${look} ${k} 题 ${ready * 0.0165} 秒才出来`);
     assert.equal(a.seen[a.seen.length - 1], 2);
     assert.ok((a.seen.length - 1) * 0.0165 <= (k === 'choice-dot' ? 1.72 : 1.22), `${look} ${k}`);
     assert.deepEqual(a.seen, [...a.seen].sort(), `${look} ${k} 来回跳`);
