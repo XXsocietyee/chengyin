@@ -523,6 +523,30 @@ class ApiPlayProgressCompletionTruthTest
                 "答错必须带标记,否则前端的错次/揭示无法与前端的业务拒绝区分");
     }
 
+    /** 掷骰:没有掷骰的局答错时一次都不问,回包一字不变;有掷骰的局只多问一次,回包也不变。 */
+    @Test
+    void onlyADiceRunReportsAWrongBasicAnswer() {
+        com.chengyinhub.business.service.ITopicRouteRuntimeService route = mock(com.chengyinhub.business.service.ITopicRouteRuntimeService.class);
+        when(route.canPlay(anyLong(), anyLong(), anyLong(), anyLong())).thenReturn(true);
+        PlayNodeAccessTestFixtures.setField(controller, "topicRouteRuntimeService", route);
+        topic.setProductType(ProductType.ORIENTEERING);
+        node.setTemplateId(900L);
+        BasicPlayCommandFixtures.frozenRun(controller, ACTIVITY, TOPIC, NODE, 2, new com.fasterxml.jackson.databind.ObjectMapper()
+                .createObjectNode().put("validationMethod", 1).put("questionAnswer", "雨伞"));
+        com.chengyinhub.business.domain.TopicRouteSession run = ((com.chengyinhub.business.mapper.TopicRouteSessionMapper)
+                PlayNodeAccessTestFixtures.getField(controller, "playCommandRouteMapper")).selectCurrentByOwner(ACTIVITY, TOPIC, PLAYER);
+
+        AjaxResult plain = BasicPlayCommandFixtures.answer(controller, String.valueOf(ACTIVITY), String.valueOf(NODE), "灯", null, "plain-1", 2);
+        assertEquals("答案不正确", plain.get("msg"));
+        verify(route, never()).diceAnswer(any(), any(), any(), any(), any(), any(), any(), any());
+
+        run.setConfigSnapshotJson(run.getConfigSnapshotJson().replaceFirst("\\{", "{\"journeyRules\":{\"diceRun\":{\"enabled\":true}},"));
+        AjaxResult dice = BasicPlayCommandFixtures.answer(controller, String.valueOf(ACTIVITY), String.valueOf(NODE), "灯", null, "dice-1", 2);
+        BasicPlayCommandFixtures.answer(controller, String.valueOf(ACTIVITY), String.valueOf(NODE), "灯", null, "dice-1", 2);
+        assertEquals(plain, dice);
+        verify(route).diceAnswer(PLAYER, TOPIC, ACTIVITY, NODE, "dice-1:灯", "BASIC_TEXT", null, null);
+    }
+
     @Test
     void merchantCompletionFeedbackCannotReplaceWrongAnswerMessage() {
         com.chengyinhub.business.service.INodeMerchantOverrideService overrides =

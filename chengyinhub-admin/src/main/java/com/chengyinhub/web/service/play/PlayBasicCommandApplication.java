@@ -464,6 +464,8 @@ public class PlayBasicCommandApplication {
         }
         if (!ok) {
             playNodeCompletionApplication.logAttempt(memberId, node, actId, 1, 0, ans); // M9 答错(带用户答案供AI评估)
+            // 掷骰的局按题型扣生命;没有掷骰的局不进这一行,不多查
+            if (topicRouteRuntimeService != null && com.chengyinhub.business.service.support.DiceRunStory.frozen(originalRun.session()) != null) topicRouteRuntimeService.diceAnswer(memberId, ctx.topicId, actId, node.getId(), routeActionId + ":" + ans, vm == 1 ? "BASIC_TEXT" : "BASIC_OPTION", null, null);
             // 明确标记「这是答案错」:前端据此才计一次错 / 才可能解锁揭示。业务拒绝
             // (活动已结束/未报名/先扫码进店/本章未放行…)不带这个标记,不得被当成答错。
             // 答错已落一次失误事实(logAttempt),故不声称 intentNotExecuted;该动作号已终态。
