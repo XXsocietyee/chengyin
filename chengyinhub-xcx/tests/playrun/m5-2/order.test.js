@@ -7,6 +7,7 @@ const { createModel } = require(DIR + 'model.js');
 const C = require('../../../pages/playrun/components/q-shell/contract.js');
 const F = require('../m5/fake-judge.js');
 const pet = require(DIR + 'pet.js');
+const S = require('../../../pages/playrun/components/q-shell/layout.js');
 
 const LOOKS = ['stardust', 'paper', 'survival', 'cyber'];
 const px = (font, s) => { // 汉字一个字宽，英文数字按 0.56
@@ -390,9 +391,9 @@ t('组件发出去的 answer，外壳和合同接得住', () => {
 t('地方够的时候，和网页落在同一处', () => {
   const m = (f, x) => Array.from(x).length * parseFloat(/([\d.]+)px/.exec(f)[1]);
   const four = ['有人捡起它，送到这儿', '船笛响了，她跑下船去', '姑娘坐下来，按了录音', '座位空了，带子还在转'];
-  // 网页：题面底 155，条顶 283（390×844）
-  assert.strictEqual(layout(four, { w: 390, h: 844, top: 155 + 52, bottom: 828 }, 'stardust', 'x', m).top, 283);
-  assert.strictEqual(layout(four, { w: 390, h: 844, top: 155 + 52, bottom: 806 }, 'stardust', 'x', m).top, 283); // 有安全区的机型
+  // 网页：题面底 155，条顶 283（390×844）。top 由外壳给，排序是题面底 + 24
+  const f = { w: 390, h: 844, bottom: 806 };
+  assert.strictEqual(layout(four, S.area(Object.assign({ qTop: 0, qMax: 999 }, f), 155, 'order'), 'stardust', 'x', m).top, 283);
   for (const top of [160, 207, 300, 420]) {
     const L = layout(four, { w: 390, h: 844, top, bottom: 828 }, 'stardust', 'x', m);
     assert(L.top >= top + 38 && L.top + L.H <= 828, String(top));
