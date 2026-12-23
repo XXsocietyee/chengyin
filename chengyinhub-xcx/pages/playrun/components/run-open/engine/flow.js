@@ -21,13 +21,24 @@ function leadSize(lines, W) {
 /** 纸条的字：两行以内 21，长了往下收 */
 function clueSize(t) { const n = [...t].length; return n <= 30 ? 21 : n <= 60 ? 18 : 16; }
 
-/** 正好两行的，在靠中间的标点后面断开，不把一个词拆成两半（原型用 text-wrap: balance，小程序没有） */
+/** 几行匀开，不留一两个字的尾巴（原型用 text-wrap: balance，小程序没有）。正好两行的先找靠中间的标点断；标点不放行首；有外文单词的不动 */
 function balance(t, size, W) {
-  const c = [...t], n = Math.floor((Math.min(334, W - 48) - 44) / size);
-  if (c.length <= n || c.length > n * 2 || t.includes('\n')) return t;
-  let at = 0;
-  c.forEach((x, i) => { const k = i + 1; if ('，。；：、！？,;!?'.includes(x) && k <= n && c.length - k <= n && Math.abs(k - c.length / 2) < Math.abs(at - c.length / 2)) at = k; });
-  return at ? c.slice(0, at).join('') + '\n' + c.slice(at).join('') : t;
+  const c = [...t], n = Math.floor((Math.min(334, W - 48) - 44) / size), END = '，。；：、！？）」』”’…,;:!?)';
+  if (c.length <= n || t.includes('\n')) return t;
+  if (c.length <= n * 2) {
+    let at = 0;
+    c.forEach((x, i) => { const k = i + 1; if ('，。；：、！？,;!?'.includes(x) && k <= n && c.length - k <= n && Math.abs(k - c.length / 2) < Math.abs(at - c.length / 2)) at = k; });
+    if (at) return c.slice(0, at).join('') + '\n' + c.slice(at).join('');
+  }
+  if (/[a-z]{2}/i.test(t)) return t;
+  const rows = Math.ceil(c.length / n), out = []; let k = 0;
+  for (let r = rows; r > 0 && k < c.length; r--) {
+    let e = Math.min(c.length, k + Math.ceil((c.length - k) / r));
+    if (END.includes(c[e])) { if (e - k < n && !END.includes(c[e + 1])) e++; else e--; }
+    if (r === 1 && c.length - k > n) return t;      // 匀不开就照原样，让它自己折
+    out.push(c.slice(k, r === 1 ? c.length : e).join('')); k = e;
+  }
+  return out.join('\n');
 }
 
 /**

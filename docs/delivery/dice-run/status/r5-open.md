@@ -28,6 +28,7 @@ STATUS: PARTIAL 只差真机：大字模糊那一屏的帧数、手感、读屏�
 | 收回去的折纸 | 偏右 26 个像素；塞的时候淡成半透明 | 位置重合；裁窄，不淡 |
 | 分你 N 点的光 | 落在骰子外面 | 每颗出发时再看骰子在哪 |
 | 点「出发」以后 | 三个数提前淡掉 | 只有按钮先没，和网页一样 |
+| 窄屏纸条断行 | 三行时最后只剩「今天。」 | 几行匀开，320 宽和网页断在同样的地方 |
 
 ## 落定到能点「收进背包」（毫秒，整套真组件，假时钟，一格 16）
 | 点数、主题 | 小程序 | 网页 |
@@ -71,4 +72,8 @@ STATUS: PARTIAL 只差真机：大字模糊那一屏的帧数、手感、读屏�
 四套主题、赢和输、掷出 20、掷出 1、宽 320／390／430、五个宠物、减弱动态都有。用不上的：**幸运那颗**（开局没有幸运，合同里 `lucky` 恒为假；分点拖幸运时骰子转过来在图里有）、**只剩一颗心**（开局还没有心）。
 
 ## 查过的
-GATES
+- `run-open` 22 条、`run-points` 24 条测试全过；`tests/unit/playrun-stage.test.js` 和 `run-duel` 的 flow／games／index 测试也过。
+- `scripts/dice-check/run.js --only open,points`：29 过、2 没过、1 缺文件、1 未验。没过的两条不是这两个目录：`run-duel/test/index.test.js:30` 有服务器地址；`playrun/` 总代码 1436 KB，超过 1200。这一轮 `run-open`、`run-points` 合起来 62 KB。
+- 减弱动态、按压反馈、动画棘轮、曲线字面量四份仓库测试，加 `ui-integrity`、`setdata-dead-field-lint`：都是红的，拿 `dice/dice-integ` 原样跑了一遍，红的条目一样，没有新增这两个目录的。
+- `tests/playrun/story-page/page.test.js` 有 4 条不过，`dice/dice-integ` 原样跑也是这 4 条。
+- `ci/xcx-check.sh` 整个没跑。开发者工具、真机、Skyline 没验：截图都是无头浏览器画的。
