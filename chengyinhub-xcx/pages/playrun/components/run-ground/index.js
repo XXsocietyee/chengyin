@@ -12,6 +12,7 @@ const { createScene } = require('./scene.js');
 const { theme } = require('./themes.js');
 const { createSheets } = require('../run-pet/sheets.js');
 const { idOf } = require('../run-pet/pets.js');
+const { petOf } = require('../../core/pet.js');
 const { petArt } = require('../../skins/assets-manifest.js');
 const { pickCanvas, fitScale, freeCanvas } = require('../../core/canvas.js');
 const { view } = require('../run-pet/space.js');
@@ -23,7 +24,7 @@ Component({
     show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
     reduced: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, data: { type: Object, value: {} }
   },
-  data: { line: '', lines: [], say: '', tail: '', kind: '', tap: false, area: '', sky: '' },
+  data: { line: '', lines: [], say: '', tail: '', kind: '', tap: false, area: '', sky: '', name: '', foot: '' },
   observers: {
     'show, pet': function () { if (this._on) this._build(); },
     'look, pal': function (l, p) { if (this._s) { this._s.skin(l, p); this._sky(); this._run(); } },
@@ -34,7 +35,7 @@ Component({
   pageLifetimes: { show() { this._hid = false; if (this._s && !this._off) this._run(); }, hide() { this._hid = true; this._halt(); if (this._s) this._s.pause(); }, resize() { this._measure(); } },
   methods: {
     _build() {
-      const d = this.data, key = d.show ? d.pet : ''; if (key === this._key) return; this._drop(); this._key = key; if (!key) return;
+      const d = this.data, key = d.show ? d.pet : ''; if (key === this._key) return; this._drop(); this._key = key; if (!key) return; this.setData({ name: petOf(d.pet).name });
       const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2); this._w = win.windowWidth; this._h = win.windowHeight;
       this._s = createScene({
         W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scale: this._fit().k,
@@ -63,6 +64,9 @@ Component({
     _frame() { const s = this._s; if (!s.frame() || s !== this._s) return; const c = this._ctx, f = this._f; c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.clearRect(0, f.top, this._w, f.h); c.imageSmoothingEnabled = true; s.paint(c); },
     _call(n, a) { const s = this._s; if (!s) return undefined; if (this._off) { this._off = false; this._run(); } return s[n](...a); },
     /* ---- 手指 ---- */
+    /* 按到它了：身上陷下去，脚下亮一圈（foot 是那一圈的位置）；按在空地上什么都没有 */
+    onDown(e) { const t = e.touches[0], b = this.press(t.clientX, t.clientY) && this.box(); if (b) this.setData({ foot: `left:${Math.round(b.x - b.w * .45)}px;top:${Math.round(b.bottom - this._fit().top - 10)}px;width:${Math.round(b.w * .9)}px;height:20px` }); },
+    onUp() { if (this.data.foot) { this.loose(); this.setData({ foot: '' }); } },
     onTap(e) { const t = (e.changedTouches && e.changedTouches[0]) || e.detail; this._call('tap', [(t.clientX == null ? t.x : t.clientX) - (this._x || 0), (t.clientY == null ? t.y : t.clientY) - (this._y || 0)]); },
     _at(e) { return [e[0] - (this._x || 0), e[1] - (this._y || 0)].concat(e.slice(2)); },
     press(...a) { return !!this._call('press', this._at(a)); }, stroke(...a) { return !!this._call('stroke', this._at(a)); }, loose() { this._call('loose', []); }, prod(...a) { return this._call('prod', this._at(a)) || ''; }, tuft(...a) { this._call('tuft', this._at(a)); }, hold(...a) { this._call('hold', this._at(a)); }, fling(...a) { return this._call('fling', a) || NO(); },

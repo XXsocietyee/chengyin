@@ -1,6 +1,6 @@
 /* 骰子、光圈、饼干渣、本章走完、相片、气泡：node test/die.test.js */
 const assert = require('assert'), path = require('path'), fs = require('fs'), F = require('../../run-die/test/fake.js'), { shown, flush } = require('../../run-die/test/help.js');
-const { createDie } = require('../die.js'), G = require('../games/index.js'), C = require('../cam.js'), { LEG } = require('../games/extra-demo.js'), { bubble } = require('../../run-ground/talk.js'), { createFx } = require('../../run-ground/fx.js');
+const { createDie } = require('../die.js'), G = require('../games/index.js'), C = require('../cam.js'), { LEG } = require('./extra-demo.js'), { bubble } = require('../../run-ground/talk.js'), { createFx } = require('../../run-ground/fx.js');
 const XCX = path.resolve(__dirname, '../../../../..'), LIB = process.env.PET_LIB || path.join(XCX, 'tests/playrun/pet/lib'), DIR = 'pages/playrun/components/run-pet-mode/index';
 const list = [], it = (n, f) => list.push([n, f]), pen = (w, h) => ({ width: w, height: h, getContext: () => null });
 const die = o => { const cam = C.make(o.W || 390, o.H || 844), canvas = F.canvas(), hits = [], D = createDie(Object.assign({ canvas, W: 390, H: 844, dpr: 2, hor: cam.hor, look: 'paper', pal: 'red', clock: F.clock(), canvas2d: () => null, onHit: h => hits.push(h) }, o)); return { D, cam, canvas, hits }; };
