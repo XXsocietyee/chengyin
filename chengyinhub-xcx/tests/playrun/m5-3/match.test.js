@@ -298,4 +298,35 @@ test('宠物台词不写死名字；底下不够一颗头就缩小', () => {
   assert.strictEqual(pet.spot({ h: 844 }, { low: 700 }).by, 0.9);
 });
 
+test('点选右边那条：原地不动，只抬起影子（照网页）', () => {
+  MATS.filter((m) => m !== 'stardust').forEach((mat) => {
+    const x = game({ mat }); const s = x.m.g.S[1]; const at = s.x;
+    x.m.tap(1); x.run(0.6);
+    assert.ok(Math.abs(s.x - at) < 0.2, `${mat} 挪了 ${s.x - at}`); assert.ok(s.up > 0.55);
+  });
+});
+
+test('判错那条还没弹开就点左边：记下来，弹开以后自己接上，后面再点不会配错', () => {
+  MATS.forEach((mat) => {
+    const x = game({ mat });
+    x.push(0, 0); x.tell(0);                                    // 第 0 条贴在第 0 行，是错的，还没弹开
+    x.m.tap(1); x.m.tapLeft(0);                                 // 对的是第 1 条：先点它，再点第 0 行
+    assert.strictEqual(x.m.sel(), null, '还拿着，下一下会配错');
+    x.run(0.1); assert.strictEqual(x.of('ask').length, 1); assert.ok(x.m.g.S[1].up > 0.3, '看不出它在等');
+    x.m.tapLeft(2); x.run(0.1);                                 // 又点了别的行：手里没有东西，什么也不发生
+    x.run(2);
+    assert.deepStrictEqual(x.of('ask').slice(1), [['ask', 0, 1]], mat);
+    x.tell(0); x.run(1); assert.ok(x.m.g.R[0].ok);
+    assert.strictEqual(x.of('settle').filter((s) => !s[1]).length, 1, '多扣了一颗心');
+  });
+});
+
+test('点的那一行后来判对了：手里那条留着，能去别的行；再点它一下就放下', () => {
+  const x = game({}); x.push(1, 0); x.m.tap(2); x.m.tapLeft(0); x.tell(0); x.run(1);
+  assert.strictEqual(x.m.sel(), x.m.g.S[2]); x.m.tapLeft(1); x.run(0.6);
+  assert.deepStrictEqual(x.of('ask').pop(), ['ask', 1, 2]);
+  const y = game({}); y.push(0, 0); y.tell(0); y.m.tap(1); y.m.tapLeft(0); y.m.tap(1); y.m.tap(1); y.run(3);
+  assert.strictEqual(y.of('ask').length, 1); assert.strictEqual(y.m.sel(), null);
+});
+
 console.log(`\n${ok} 项都过`);

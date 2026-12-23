@@ -12,7 +12,7 @@ function bad(c, o) {
   if (o.hp != null && o.hp < 1) return null;
   const hint = o.nth > 1 && !!o.hintOn, line = o.hp === 1 ? ONE : pick(c.bad, 'bad');
   const s = spotOf(c, o.area, o.box), mute = s.tight;                           // 底下没地方，只露头不说话；有线索时那句话放到「提示」旁边（tip）
-  return Object.assign({ nth: o.nth, hp: o.hp, hint, wait: 0 }, c.slide ? { slide: c.slide } : {}, c.bub ? { bub: c.bub } : {}, s, mute ? { line: '', tip: hint } : hint || line === undefined ? {} : { line: petLine(line, o.pet) });
+  return Object.assign({ nth: o.nth, hp: o.hp, hint, wait: 0 }, c.slide ? { slide: c.slide } : {}, c.bub ? { bub: c.bub } : {}, c.tug && !hint && o.hp !== 1 ? { tug: c.tug } : {}, s, mute ? { line: '', tip: hint } : hint || line === undefined ? {} : { line: petLine(line, o.pet) });
 }
 /** 答对。first 一次答对：走进来跳两下；不是：走进来点点头。一答对就动身，站着等到 at（各题的 wait.ok）才说话、跳；
  * 题自己写了 hop、spin 的，交给它盖掉默认那一下跳 */
@@ -27,11 +27,4 @@ const delay = (c, still) => (still ? 0 : secs((c.wait || {}).bad, 0.52));
 const storyDelay = (paras, still) => (still ? 0 : 1050 + 280 * Math.max(0, paras - 1));
 /** 欢呼完再做的那一下（连线转身看一眼合好的整张）：从开口算过多久。没有就是 null */
 function after(c, first) { const t = c.turn; return t ? { act: t.act, ms: t.ms, at: secs(first ? t.after.ok : t.after.ok2, 0) } : null; }
-/** 题自己写在 pet.js 里的小动作，换成 run-pet 有的方法：tug 答错跟着拽两下。→ [{ms, m, v}]
- * lean 收的是歪几个身高（弹簧会再打个折），不是度数：转 4.5 度加挪 9 px 差不多是 0.9 */
-function tricks(c) {
-  const g = c.tug, r = [];
-  if (g && g.x) g.x.forEach((v, i) => { const d = i ? (v - g.x[i - 1]) * (g.turn || 0) / 5 : 0; if (d) r.push({ ms: (g.delay || 0) + g.ms * i / (g.x.length - 1), m: 'lean', v: d }); });
-  return r;
-}
-module.exports = { tricks, after, bad, good, delay, storyDelay, reset() { turn = { ok: 0, ok2: 0, bad: 0 }; } };
+module.exports = { after, bad, good, delay, storyDelay, reset() { turn = { ok: 0, ok2: 0, bad: 0 }; } };

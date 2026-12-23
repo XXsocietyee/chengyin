@@ -415,4 +415,20 @@ function fillField(G, f, oy, paper) {
   return grow;
 }
 
-module.exports = { SIDE, D, DIP, LEAST, calm, wrap, sheet, strips, pathOf, lenAt, sigOf, makeField, fillField };
+// CSS 的过渡曲线 cubic-bezier(a, b, c, d)。网页换纸用的是 CSS 过渡
+function curve(a, b, c, d) {
+  const at = (p, q, t) => 3 * (1 - t) * (1 - t) * t * p + 3 * (1 - t) * t * t * q + t * t * t;
+  return (x) => {
+    if (x <= 0 || x >= 1) return clamp(x);
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 20; i += 1) {
+      const t = (lo + hi) / 2;
+      if (at(a, c, t) < x) lo = t;
+      else hi = t;
+    }
+    return at(b, d, lo);
+  };
+}
+
+module.exports = { curve, SIDE, D, DIP, LEAST, calm, wrap, sheet, strips, pathOf, lenAt, sigOf, makeField, fillField };

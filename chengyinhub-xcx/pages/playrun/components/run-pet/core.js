@@ -16,6 +16,8 @@ const { toScreen, toGround } = require('./space.js');
 const CELL = { w: 150, h: 159 }, TALL = 330 * 159 / 508, LIFT = 38 * 159 / 508;
 const BOX = { w: 198, h: 205, x: 99, y: 191 };
 const EASE = { linear: [0, 0, 1, 1], up: [.2, 1.2, .4, 1], glide: [.3, .9, .4, 1], down: [.5, 0, .8, .6], tuck: [.3, 1.2, .4, 1], walk: [.35, 0, .3, 1] };
+/* ease-in-out 走到 v 时过了几成时间 */
+const inout = v => { const f = bezier(.42, 0, .58, 1); let a = 0, b = 1; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (f(m) < v) a = m; else b = m; } return (a + b) / 2; };
 const FN = Object.keys(EASE).reduce((o, k) => { o[k] = k === 'linear' ? u => u : bezier(...EASE[k]); return o; }, {});
 const SLEEP = 22000, PAINT = 34, LATE = 1500, AGAIN = 5000;
 const jump = up => [{ at: 0 }, { at: .16, sx: 1.08, sy: .9 }, { at: .48, up: up / TALL, sx: .95, sy: 1.06 }, { at: .82, sx: 1.07, sy: .92 }, { at: 1 }];
@@ -127,10 +129,10 @@ function createPet(o) {
   function bad(x) {
     x = x || {}; const p = promise('quiz'); cancel('quiz'); used = now(); unspin();
     if (tucked || (x.hp != null && x.hp < 1)) { if (scene === 'bad') gone(); settle('quiz', false); return p; }
-    const text = x.line || (x.hint ? line('hint') : x.hp === 1 ? line('one') : line('bad')), hold = x.hint ? 7000 : 2700;
-    const say = () => { speak(!x.hint && x.hp === 1 ? line('one') : text, x.hint ? hold - 300 : hold - 500, { at: up, box: x.bub, onTap: x.hint ? take : null }); if (x.hint) show(700); };
+    const text = x.line != null ? x.line : (x.hint ? line('hint') : x.hp === 1 ? line('one') : line('bad')), hold = x.hint ? 7000 : 2700;
+    const say = () => { speak(!x.hint && x.hp === 1 && x.line !== '' ? line('one') : text, x.hint ? hold - 300 : hold - 500, { at: up, box: x.bub, onTap: x.hint ? take : null }); if (x.hint) show(700); };
     if (!quiz) { actor.act('sad', 2600); const ms = x.hint ? 6000 : 2800; speak(text, ms, x.hint ? { onTap: () => { o.emit('act', { type: 'pet.hint' }); cancel('quiz'); settle('quiz', true); } } : null); if (x.hint) show(700); after('quiz', ms, () => settle('quiz', true)); return p; }
-    const by = x.by == null ? .9 : x.by, sp = seat(x.right == null ? 4 : x.right, x.bottom || 0, by), sl = x.slide || {}, up = shift(sp, 0, sl.up == null ? 46 : sl.up), down = shift(sp, 0, sl.down == null ? 170 : sl.down), rise = sl.ms || 500, how = sl.ease || 'up';
+    const by = x.by == null ? .9 : x.by, sp = seat(x.right == null ? 4 : x.right, x.bottom || 0, by), sl = x.slide || {}, up = shift(sp, 0, sl.up == null ? 46 : sl.up), down = shift(sp, sl.x || 0, sl.down != null ? sl.down : sl.x ? sl.up || 0 : 170), rise = sl.ms || 500, how = sl.ease || 'up';
     const back = () => { hush(); go(down, 420, 'down'); scene = 'back'; after('quiz', reduced ? 0 : 430, () => { park(); settle('quiz', true); }); };
     /* 点了提示：交出去，嗅两下，缩回去 */
     function take() { o.emit('act', { type: 'pet.hint' }); cancel('quiz'); actor.act('sniff', 1500); after('quiz', 1300, back); }
@@ -138,9 +140,18 @@ function createPet(o) {
       const here = scene === 'bad' || scene === 'back'; if (!here) { actor.rest(); go(down, 0); }
       away = false; scene = 'bad'; actor.warm(x.hint ? ['sniff'] : []); actor.act('sad', x.hint ? 7000 : 3200);
       if (here || reduced) go(up, rise, how); else after('quiz', PAINT, () => go(up, rise, how));
-      say(); after('quiz', hold, back);
+      say(); if (x.tug && !reduced) tug(up, x.tug); after('quiz', hold, back);
     }));
     return p;
+  }
+  /* 帮着拽两下：整个身子左右挪、跟着歪。x 是一格一格挪到哪（px），turn 是每挪 1 px 歪几度。
+     原型 kinds/sorting/pet.js 绕身子正中转，这里的支点在脚底，脚往反方向补回去；快慢是整段 ease-in-out，拆成每格各走多久 */
+  function tug(at, g) {
+    const n = g.x.length - 1; let t0 = 0;
+    for (let i = 1; i <= n; i++) {
+      const r = g.x[i] * (g.turn || 0), p = { ...shift(at, g.x[i] - 89 * Math.sin(r * Math.PI / 180), 0), r }, t1 = i === n ? 1 : inout(i / n), ms = (t1 - t0) * g.ms;
+      after('quiz', (g.delay || 0) + t0 * g.ms, () => go(p, ms, 'linear')); t0 = t1;
+    }
   }
   function gone() { off(); body.reset(); if (quiz) { go(shift(seat(4, 0, .9), 0, 170), 0); park(); } else if (!away) actor.act('idle'); }
 
