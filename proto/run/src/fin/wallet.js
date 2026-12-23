@@ -852,7 +852,7 @@ const WALLET = (() => {
     all.push(w); w.around(0); return w;
   }
   async function show(o = {}) {
-    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live();
+    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live(); const pd = !o.done && DREAM.of[DREAM.pick]; if (pd && pd.prep) pd.prep(FIN.trip());
     w.go.onclick = async () => { if (w.busy) return; w.busy = 1; vibrate(12); if (o.done) return recapSheet(), w.busy = 0; await w.flat(); FIN.enter(w, o.open || (() => showRoute())); }; return w;
   }
   return {make, show, clk};
