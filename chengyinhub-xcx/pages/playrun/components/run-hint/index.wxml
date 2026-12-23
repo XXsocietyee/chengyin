@@ -1,0 +1,6 @@
+<wxs module="h" src="./say.wxs"></wxs>
+<view class="rh" aria-role="status" aria-live="polite" aria-label="{{h.say(show, from, kind, label)}}">
+  <block wx:if="{{on}}">
+    <view wx:for="{{parts}}" wx:key="id" style="{{item.css}}{{moves[index] || 'opacity:0'}}"></view>
+  </block>
+</view>

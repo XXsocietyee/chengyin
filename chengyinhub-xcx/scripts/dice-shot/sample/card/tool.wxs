@@ -1,0 +1,5 @@
+var up = function (n) { return n * 2; };
+module.exports = {
+  up: up,
+  arm: function (now, old, page, me) { if (now) me.setStyle({ opacity: 0.5 }); }
+};

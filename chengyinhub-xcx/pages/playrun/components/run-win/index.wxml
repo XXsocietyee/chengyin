@@ -1,0 +1,1 @@
+<view wx:if="{{on}}" class="rw" catchtap="onTap" aria-role="button" aria-label="{{label}}" aria-live="polite"></view>
