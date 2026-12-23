@@ -1,0 +1,54 @@
+<wxs src="./turn.wxs" module="turn" />
+<view class="rc {{on ? 'is-on' : ''}} {{reduced ? 'is-still' : ''}}" wx:if="{{show && front}}" style="{{vars}}">
+  <view class="rc__head" wx:if="{{head}}" style="top:{{fit.headTop}}px">
+    <view class="rc__kicker" wx:if="{{head.kicker}}">{{head.kicker}}</view>
+    <view class="rc__take" wx:if="{{head.take}}">{{head.take}}</view>
+  </view>
+
+  <view class="rc__fit" style="{{fitCard}}">
+    <view class="rc__drop">
+      <pan-gesture-handler worklet:ongesture="onPan">
+        <view class="rc__card" data-k="{{fit.scale}}" arm="{{arm}}" change:arm="{{turn.arm}}"
+              bindtouchstart="{{sky ? '' : turn.start}}" catchtouchmove="{{sky ? '' : turn.move}}" bindtouchend="{{sky ? '' : turn.end}}" bindtouchcancel="{{sky ? '' : turn.end}}" bindtap="onTapSky"
+              aria-role="group" aria-label="{{back ? '纪念卡背面，轻点翻回正面' : '纪念卡，轻点翻面'}}">
+          <view class="rc__face rc__front" style="{{front.face}}" aria-hidden="{{back}}">
+            <image wx:if="{{front.photo && photoOk}}" class="rc__photo" style="{{front.photoBox}}" src="{{front.photo}}" mode="aspectFill" binderror="onPhotoBad" aria-hidden="true" />
+            <view wx:else class="rc__wash" style="{{front.wash}}" aria-hidden="true"></view>
+            <view wx:if="{{front.pet && petOk}}" class="rc__pet" style="{{front.pet.box}}" aria-role="img" aria-label="{{front.pet.name}}">
+              <image class="{{front.pet.sheet ? 'rc__sheet' : 'rc__one'}}" style="{{front.pet.pic}}" src="{{front.pet.img}}" mode="{{front.pet.sheet ? 'scaleToFill' : 'aspectFit'}}" binderror="onPetBad" aria-hidden="true" />
+            </view>
+            <image wx:if="{{art}}" class="rc__art" src="{{art}}" mode="scaleToFill" aria-hidden="true" />
+            <view wx:if="{{front.words}}" class="rc__words" style="{{front.words.box}}" aria-role="text" aria-label="{{front.words.say}}">
+              <block wx:if="{{!front.words.ink || artBad}}"><view class="rc__line" wx:for="{{front.words.lines}}" wx:key="k" style="{{item.css}}">{{item.text}}</view></block>
+            </view>
+            <view class="rc__die" wx:for="{{front.dice}}" wx:key="k" style="{{item.css}}" aria-role="text" aria-label="{{item.say}}"><block wx:if="{{artBad}}">{{item.v}}</block></view>
+            <view class="rc__row" wx:for="{{front.rows}}" wx:key="k" style="{{item.css}}">{{item.text}}</view>
+            <view class="rc__glare" aria-hidden="true"></view>
+          </view>
+
+          <view class="rc__face rc__back" style="{{front.face}}" aria-hidden="{{!back}}">
+            <image wx:if="{{reverse.map}}" class="rc__map" style="{{reverse.mapCss}}" src="{{reverse.map}}" mode="aspectFill" aria-hidden="true" />
+            <view class="rc__chs" wx:if="{{reverse.chapters.length}}" style="{{reverse.chsCss}}">
+              <view class="rc__ch" wx:for="{{reverse.chapters}}" wx:key="k" style="{{item.css}}"><view class="rc__chn">{{item.n}}</view><view class="rc__cht">{{item.t}}</view></view>
+            </view>
+            <view class="rc__foot" style="{{reverse.footCss}}">
+              <block wx:if="{{reverse.said}}">
+                <image wx:if="{{noteArt}}" class="rc__side" src="{{noteArt}}" mode="aspectFit" aria-role="img" aria-label="你写的：{{reverse.said}}" />
+                <view wx:else class="rc__plain">{{reverse.said}}</view>
+              </block>
+              <block wx:elif="{{reverse.photos.length}}"><image class="rc__ph" wx:for="{{reverse.photos}}" wx:key="k" src="{{item.u}}" mode="aspectFill" aria-hidden="true" /></block>
+              <view wx:elif="{{reverse.note}}" class="rc__note">“{{reverse.note}}”</view>
+            </view>
+          </view>
+        </view>
+      </pan-gesture-handler>
+    </view>
+  </view>
+
+  <view class="rc__acts {{fit.pair ? 'is-pair' : ''}}" style="top:{{fit.actsTop}}px;height:{{fit.actsH}}px">
+    <view class="rc__btn {{item.main ? 'is-main' : ''}} {{busy === item.type ? 'is-busy' : ''}}" wx:for="{{acts}}" wx:key="k" style="height:{{fit.btnH}}px" data-type="{{item.type}}" bindtap="onAct" hover-class="is-down" hover-stay-time="80" aria-role="button" aria-label="{{item.text}}" aria-disabled="{{busy === item.type}}">
+      <view class="rc__fill" wx:if="{{item.main}}"></view>
+      <view class="rc__txt">{{item.text}}</view>
+    </view>
+  </view>
+</view>
