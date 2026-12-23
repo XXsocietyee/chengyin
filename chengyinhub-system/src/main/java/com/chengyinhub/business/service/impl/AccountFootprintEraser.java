@@ -82,6 +82,7 @@ public class AccountFootprintEraser {
     @Autowired private ClubEventRsvpMapper clubEventMapper;
     @Autowired private ClubCalendarFeedMapper clubCalendarMapper;
     @Autowired private ClubLeadMapper clubLeadMapper;
+    @Autowired private AccountPublicContentEraser publicContentEraser;
 
     /** 必须在注销事务内调用。 */
     public void erase(Long memberId) {
@@ -102,6 +103,8 @@ public class AccountFootprintEraser {
                 log.info("注销足迹清理:当前库没有所需表,跳过 tables={}", step.tables);
             }
         }
+        // 本人的公开帖文、评论、评价与互评;开关 chengyin.deregistration.erase-public-content.enabled 默认关,关着时一行不动
+        publicContentEraser.erase(memberId);
     }
 
     private List<Step> steps() {

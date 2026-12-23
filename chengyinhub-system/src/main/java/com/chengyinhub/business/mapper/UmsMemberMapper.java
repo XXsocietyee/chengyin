@@ -237,4 +237,7 @@ public interface UmsMemberMapper
     /** 昵称按数据库唯一键同口径（trim + 大小写不敏感）检查；excludeMemberId 用于本人改资料。 */
     int countActiveNickname(@Param("nickname") String nickname,
                             @Param("excludeMemberId") Long excludeMemberId);
+
+    /** 这些编号里已注销(del_flag=2)的。 */
+    java.util.List<Long> selectDeletedMemberIds(@org.apache.ibatis.annotations.Param("ids") java.util.Collection<Long> ids);
 }

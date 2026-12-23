@@ -71,6 +71,10 @@ import com.chengyinhub.business.access.merchant.MerchantPermission;
 @RequestMapping("/api/activity")
 
 public class ApiActivityController extends BaseController {
+    /** 已注销作者的公开作品:作者在读取时换成中性显示(开关 chengyin.deregistration.erase-public-content.enabled)。 */
+    @Autowired
+    private com.chengyinhub.business.service.support.DeletedAuthors deletedAuthors = new com.chengyinhub.business.service.support.DeletedAuthors(); // 未注入时 = 开关关
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.chengyinhub.business.service.IClubService clubService;
     @Autowired
@@ -1380,6 +1384,7 @@ public class ApiActivityController extends BaseController {
                 for (CmsMemberTemplate template : listMemberTemplate) {
                     com.chengyinhub.business.util.TemplateSecrets.strip(template);
                 }
+                deletedAuthors.maskMemberTemplates(listMemberTemplate);
                 activityInfoVO.setMemberTemplateList(listMemberTemplate);
             }
             if (cmsActivity.getTopicId() != null && cmsActivity.getTopicId() > 0) {

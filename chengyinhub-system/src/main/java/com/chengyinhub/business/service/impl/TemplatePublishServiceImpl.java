@@ -49,6 +49,10 @@ import java.util.stream.Collectors;
 // TemplatePublishServiceImpl.java
 @Service
 public class TemplatePublishServiceImpl implements ITemplatePublishService {
+    /** 已注销作者的公开模板:作者在读取时换成中性显示(开关 chengyin.deregistration.erase-public-content.enabled)。 */
+    @Autowired
+    private com.chengyinhub.business.service.support.DeletedAuthors deletedAuthors = new com.chengyinhub.business.service.support.DeletedAuthors(); // 未注入时 = 开关关
+
 
     private static final Logger logger = LoggerFactory.getLogger(TemplatePublishServiceImpl.class);
 
@@ -1605,6 +1609,7 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
         }
         // K3-1224:玩家侧目录与 getHomeData 同一道剥离,答案/提示/揭晓/玩法私有配置不出接口。
         templates.forEach(TemplateSecrets::strip);
+        deletedAuthors.maskLibraryTemplates(templates);
 
         // 4. 按分类ID分组
         Map<Long, List<TemplateLibraryVO>> templatesByCategory = templates.stream()
@@ -1654,6 +1659,7 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
         // 该聚合端点支持游客首屏，所有板块共用同一批公开投影。
         // 排序前统一剥离，避免新增板块时遗漏答案、付费提示或未公开玩法配置。
         all.forEach(TemplateSecrets::strip);
+        deletedAuthors.maskLibraryTemplates(all);
 
         // 2. 按 useNum 倒序（null 视为 0）
         all.sort(Comparator.comparingInt((CmsTemplateLibrary t) -> Convert.toInt(t.getUseNum(), 0)).reversed());

@@ -91,4 +91,21 @@ public interface ClubPostMapper
     /** 全站帖文流(发现页):审核通过且对 viewer 可见的俱乐部的帖文,排除双向拉黑,按 id 倒序,beforeId 为翻页游标;authorId 非空时只取该作者的帖文(我的主页 → 帖文)。 */
     List<ClubPost> selectSiteFeed(@Param("viewerId") Long viewerId, @Param("beforeId") Long beforeId,
                                   @Param("limit") int limit, @Param("authorId") Long authorId);
+
+    /** 注销清除本人公开内容:有未结审核/举报单的行留证,不公开。 */
+    int holdForErasureByMember(@Param("memberId") Long memberId, @Param("now") java.util.Date now);
+
+    /** 留证行中已结案的编号。 */
+    java.util.List<Long> selectReleasedHoldIds(@Param("limit") int limit);
+
+    /** 结案后补清留证行;语句自己再查一次是否仍无未结单。 */
+    int eraseHeldForErasure(@Param("ids") java.util.List<Long> ids, @Param("now") java.util.Date now);
+
+    int subtractCommentsOfMember(@Param("memberId") Long memberId);
+
+    int subtractRepostsOfMember(@Param("memberId") Long memberId);
+
+    int cancelRepostsByMember(@Param("memberId") Long memberId);
+
+    int eraseByAuthor(@Param("memberId") Long memberId, @Param("now") java.util.Date now);
 }

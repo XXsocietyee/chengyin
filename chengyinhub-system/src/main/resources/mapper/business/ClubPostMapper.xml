@@ -169,7 +169,7 @@
             update_time = now(),
             version = version + 1,
         </trim>
-        where id = #{id}
+        where id = #{id} and (hide_lane is null or hide_lane not in ('ERASED', 'ERASURE_HOLD'))
     </update>
 
     <update id="updateContentCas">
@@ -269,5 +269,58 @@
         order by r.create_time desc, r.id desc
         limit #{limit}
     </select>
+
+    <!-- ==== 注销清除本人公开内容(chengyin.deregistration.erase-public-content.enabled) ==== -->
+    <!-- 本人仍公开的评论/转发即将不公开:先从帖子的计数里减掉。重跑时这些行已不公开,减 0。 -->
+    <update id="subtractCommentsOfMember">
+        update club_post p
+        join (select post_id, count(*) as n from club_post_comment
+              where member_id = #{memberId} and del_flag = 0 group by post_id) x on x.post_id = p.id
+        set p.comment_count = greatest(ifnull(p.comment_count, 0) - x.n, 0)
+    </update>
+
+    <update id="subtractRepostsOfMember">
+        update club_post p
+        join (select post_id, count(*) as n from club_post_repost
+              where member_id = #{memberId} and del_flag = 0 group by post_id) x on x.post_id = p.id
+        set p.repost_count = greatest(ifnull(p.repost_count, 0) - x.n, 0)
+    </update>
+
+    <update id="cancelRepostsByMember">
+        update club_post_repost set del_flag = 2
+        where member_id = #{memberId} and del_flag = 0
+    </update>
+
+    <!-- 有未结审核/举报单的帖先留证:del_flag=3 + hide_lane=ERASURE_HOLD,不公开、举报无效也不会恢复。 -->
+    <update id="holdForErasureByMember">
+        update club_post p
+        set p.del_flag = 3, p.hide_lane = 'ERASURE_HOLD', p.update_time = #{now}, p.version = p.version + 1
+        where p.author_member_id = #{memberId} and coalesce(p.del_flag, 0) &lt;&gt; 3
+          and exists(select 1 from audit_task t where t.biz_type = 'CLUB_POST' and t.biz_id = p.id and t.status in (0, 3))
+    </update>
+
+    <update id="eraseByAuthor">
+        update club_post
+        set author_member_id = 0, content = '', images = null, is_pinned = 0, pinned_at = null,
+            del_flag = 2, hide_lane = 'ERASED', update_time = #{now}, version = version + 1
+        where author_member_id = #{memberId} and coalesce(del_flag, 0) &lt;&gt; 3
+    </update>
+
+    <select id="selectReleasedHoldIds" resultType="long" useCache="false" flushCache="true">
+        select p.id from club_post p
+        where p.del_flag = 3 and exists(select 1 from ums_member m where m.id = p.author_member_id and m.del_flag = 2) and p.hide_lane = 'ERASURE_HOLD'
+          and not exists(select 1 from audit_task t where t.biz_type = 'CLUB_POST' and t.biz_id = p.id and t.status in (0, 3))
+        order by p.id limit #{limit}
+    </select>
+
+    <update id="eraseHeldForErasure">
+        update club_post p
+        set p.author_member_id = 0, p.content = '', p.images = null, p.is_pinned = 0, p.pinned_at = null,
+            p.del_flag = 2, p.hide_lane = 'ERASED', p.update_time = #{now}, p.version = p.version + 1
+        where p.del_flag = 3 and exists(select 1 from ums_member m where m.id = p.author_member_id and m.del_flag = 2) and p.hide_lane = 'ERASURE_HOLD'
+          and not exists(select 1 from audit_task t where t.biz_type = 'CLUB_POST' and t.biz_id = p.id and t.status in (0, 3))
+          and p.id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
 
 </mapper>

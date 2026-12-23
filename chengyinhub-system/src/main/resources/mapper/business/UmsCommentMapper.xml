@@ -278,4 +278,45 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select count(*) from ums_comment where owner_type=4 and owner_id=#{poiId} and member_id=#{memberId}
             and del_flag=0 and (reply_id is null or reply_id=0)
     </select>
+
+    <!-- 注销清除本人公开内容:有未结审核/举报单的评论先留证(del_flag=3,不公开);
+         仍公开的顶层评价留一个空壳(无人、无字、无图,create_by='account-erased'),评分照常计入平均分与条数,列表不再列出;
+         本人的回复和本来就不公开的行清空后保持不公开。 -->
+    <update id="holdForErasureByMember">
+        update ums_comment c
+        set c.del_flag = 3, c.status = 2, c.update_time = #{now}
+        where c.member_id = #{memberId} and coalesce(c.del_flag, 0) &lt;&gt; 3
+          and exists(select 1 from audit_task t where t.biz_type = 'COMMENT' and t.biz_id = c.id and t.status in (0, 3))
+    </update>
+
+    <update id="eraseToRatingShellByMember">
+        update ums_comment
+        set member_id = null, contents = '', img_arr = null, create_by = 'account-erased', update_by = '', update_time = #{now}
+        where member_id = #{memberId} and del_flag = 0 and status = 1 and (reply_id is null or reply_id = 0)
+    </update>
+
+    <update id="eraseByMember">
+        update ums_comment
+        set member_id = null, contents = '', img_arr = null, create_by = 'account-erased', update_by = '',
+            status = 2, del_flag = 2, update_time = #{now}
+        where member_id = #{memberId} and coalesce(del_flag, 0) &lt;&gt; 3
+    </update>
+
+    <select id="selectReleasedHoldIds" resultType="long" useCache="false" flushCache="true">
+        select c.id from ums_comment c
+        where c.del_flag = 3 and exists(select 1 from ums_member m where m.id = c.member_id and m.del_flag = 2)
+          and not exists(select 1 from audit_task t where t.biz_type = 'COMMENT' and t.biz_id = c.id and t.status in (0, 3))
+        order by c.id limit #{limit}
+    </select>
+
+    <update id="eraseHeldForErasure">
+        update ums_comment c
+        set c.member_id = null, c.contents = '', c.img_arr = null, c.create_by = 'account-erased', c.update_by = '',
+            c.status = 2, c.del_flag = 2, c.update_time = #{now}
+        where c.del_flag = 3 and exists(select 1 from ums_member m where m.id = c.member_id and m.del_flag = 2)
+          and not exists(select 1 from audit_task t where t.biz_type = 'COMMENT' and t.biz_id = c.id and t.status in (0, 3))
+          and c.id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
 </mapper>

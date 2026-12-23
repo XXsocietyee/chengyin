@@ -20,4 +20,7 @@ public interface CoopReviewMapper {
 
     /** 某被评人的均分 + 条数 */
     public Map<String, Object> summaryByToId(@Param("toId") Long toId);
+
+    /** 注销清除本人公开内容:评语清空、评分留下,from_id 改成 -id。 */
+    int eraseByFromMember(@Param("memberId") Long memberId);
 }

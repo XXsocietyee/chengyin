@@ -120,4 +120,7 @@ public interface CmsTemplateLibraryMapper
     /** 举报下架申诉成立：从驳回态恢复到下架前记录的状态。 */
     int restoreReportTakedown(@Param("id") Long id, @Param("status") Long status,
                               @Param("reason") String reason);
+
+    /** 注销清除本人公开内容:见 mapper XML 同名语句。 */
+    int eraseAuthorLoginNamesByMember(@org.apache.ibatis.annotations.Param("memberId") Long memberId);
 }

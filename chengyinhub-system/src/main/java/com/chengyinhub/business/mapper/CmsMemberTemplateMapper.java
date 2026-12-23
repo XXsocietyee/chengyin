@@ -102,4 +102,7 @@ public interface CmsMemberTemplateMapper
     int restoreReportTakedown(@Param("id") Long id, @Param("ownerId") Long ownerId, @Param("status") Long status,
                               @Param("checkStatus") Integer checkStatus, @Param("publishStatus") Long publishStatus,
                               @Param("reason") String reason);
+
+    /** 注销清除本人公开内容:见 mapper XML 同名语句。 */
+    int eraseAuthorLoginNamesByMember(@org.apache.ibatis.annotations.Param("memberId") Long memberId);
 }

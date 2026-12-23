@@ -304,4 +304,7 @@ public interface CmsTopicMapper
     int clearContentSafetyHold(@Param("id") Long id);
 
     Integer selectContentSafetyHold(@Param("id") Long id);
+
+    /** 注销清除本人公开内容:见 mapper XML 同名语句。 */
+    int eraseAuthorLoginNamesByMember(@org.apache.ibatis.annotations.Param("memberId") Long memberId);
 }
