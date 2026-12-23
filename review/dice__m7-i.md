@@ -5,7 +5,7 @@
 
 ### 1. [重要] 走完全程、还没掷结尾，「接着上次」回到第一章
 - 位置：chengyinhub-xcx/pages/play/utils/dice-cover.js:49；chengyinhub-xcx/pages/play/index.js:5297、:5593
-- 触发和证据：见 dice__story-real.md 第 4 条。走 2、4、5 站时都对。
+- 触发和证据：见 dice__story-real.md 第 5 条。走 2、4、5 站时都对。
 - 应该：照 `run.road.chapterId`、`run.road.nodeId` 落位。
 - 把握：跑出来的
 

@@ -24,7 +24,7 @@
 ### 3. [重要] 同一站有两件东西时会认错
 - 位置：chengyinhub-xcx/pages/playrun/components/panel-items/index.js 的 `bag`（编号只用站号 `run:2`）和 `itemAct`
 - 触发：第 2 站答对送了护身符，在宠物模式问话又拿到一张纸条。点纸条「丢掉」，丢掉的是护身符。纸条的图也没用作者给的 `img`。
-- 应该：合同第 1 节：问话送的那件要带 `from=ask`。编号带上 `from`，发出去也带上；core/contract.js 的 `item` 现在也不传 `from`，要一起补。
+- 应该：合同第 1 节：问话送的那件要带 `from=ask`。编号带上 `from`，发出去也带上；core/contract.js 在 #623 最新提交里已经认 `from`，run-stage/engine/wire.js:7 还没传。
 - 证据：`点「纸条」丢掉 → {"name":"护身符","payload":{"do":"drop","stop":2}}`
 - 把握：跑出来的
 
