@@ -1,0 +1,36 @@
+'use strict';
+// node chengyinhub-xcx/tests/playrun/m5-10/plain.test.js   不掷骰的主题也一步一判
+const assert = require('assert');
+const C = require('../../../pages/playrun/components/q-shell/contract.js');
+const { Machine } = require('../../../pages/playrun/components/q-shell/machine.js');
+const eq = assert.deepStrictEqual; let n = 0; const t = (name, f) => { f(); n += 1; console.log('✓ ' + name); };
+const row = (...a) => a.map((id) => ({ id, label: id }));
+const KIT = { match: { type: 'match', left: row('a', 'b'), right: row('1', '2', '3') }, order: { type: 'sort', items: row('x', 'y', 'z') } };
+/** 页面和假服务器：run 照 GET state 的样子给，act 记下来 */
+function rig(kit, o = {}) {
+  let k = { attempts: 0, failureSeq: 0, ...kit, ...o.kit }, st = { stop: null, node: 9004, run: 'run' in o ? o.run : { v: 1, enabled: false }, checkFail: 0, checkWait: 0 }, now = 0;
+  const m = Machine({ look: 'paper' }), acts = [], pull = () => { m.drain().forEach((e) => { if (e.t === 'act') acts.push({ type: e.type, payload: e.payload }); }); };
+  m.open({ kit: k, noEntry: true, ...st }, 0); pull();
+  return { m, acts, v: () => m.view(), at: () => now, go: (d) => { now += d; m.tick(now); pull(); }, ans: (a) => { const r = m.answer(a, now); pull(); return r; }, set: (p, kk) => { Object.assign(st, p); k = { ...k, ...kk }; m.update({ kit: k, ...st }, now); pull(); },
+    judge: (j) => { st.run = { v: 1, enabled: false, judges: { 9004: { nodeId: '9004', kind: kit.type, ...j } } }; m.update({ kit: k, ...st }, now); pull(); } };
+}
+t('连线一次一对，按 nodeId 问，全对了再整份交一次', () => {
+  const s = rig(KIT.match); eq(s.v().data.step, true);
+  s.ans({ pairs: [['a', '1']] }); eq(s.acts, [{ type: 'check', payload: { nodeId: '9004', payload: { pair: ['a', '1'] } } }]);
+  s.judge({ seq: 1, result: 'step', bad: [], done: { pairs: [['a', '1']] } }); eq(s.v().phase, 'play');
+  s.ans({ pairs: [['b', '3']] }); s.judge({ seq: 2, result: 'wrong', bad: ['b', '3'], done: { pairs: [['a', '1']] } }); eq([s.v().phase, s.v().receipt.wrong], ['wrong', ['b']]); s.m.settle({ seq: 2 }, s.at());
+  s.ans({ pairs: [['b', '2']] }); s.judge({ seq: 3, result: 'solved', bad: [], done: { pairs: [['a', '1'], ['b', '2']] } });
+  eq(s.v().phase, 'right'); eq(s.acts[3], { type: 'kitaction', payload: { type: 'match', action: 'submit', detail: { pairs: [['a', '1'], ['b', '2']] } } });
+});
+t('重进从判过的那里接着做', () => { const s = rig(KIT.match, { run: { v: 1, enabled: false, judges: { 9004: { kind: 'match', seq: 1, result: 'step', bad: [], done: { pairs: [['a', '1']] } } } } }); eq([s.v().data.done.pairs, s.v().phase], [[['a', '1']], 'play']); });
+t('接口问不到：整份交，和现在一样', () => { for (const run of [null, undefined, {}]) { const s = rig(KIT.order, { run }); eq(s.v().data.step, false); s.ans({ order: ['x', 'y', 'z'] }); eq(s.acts[0].type, 'kitaction'); } });
+t('掷骰的局照旧按站号问', () => { eq(C.slot({ run: { v: 1, enabled: true }, stop: 5, node: 9004 }), { stop: 5 }); eq(C.slot({ run: { v: 1, enabled: true }, node: 9004 }), null); eq(C.slot({ run: { v: 1, enabled: false }, stop: 0, node: 9004 }), null); });
+t('题目自己的冷却：答错以后等够了再发', () => {
+  const s = rig(KIT.order, { kit: { mistakeCooldownSec: 5 } }); s.ans({ order: ['y', 'x', 'z'] }); s.judge({ seq: 1, result: 'wrong', bad: ['x'], done: {} }); s.go(100); s.m.settle({ seq: 1 }, s.at());
+  s.ans({ order: ['x', 'y', 'z'] }); eq(s.acts.length, 1); s.go(4000); eq(s.acts.length, 1); s.go(1000); eq(s.acts.length, 2);
+});
+t('重进以后服务器说冷却没过：等够秒数自己再发，不说没交上', () => {
+  const s = rig(KIT.order); s.ans({ order: ['x', 'y', 'z'] }); s.set({ checkFail: 1, checkWait: 3 }); eq([s.v().phase, s.v().off], ['judging', false]); s.go(2900); eq(s.acts.length, 1); s.go(200); eq(s.acts.length, 2); eq(s.acts[0], s.acts[1]);
+});
+t('次数用完：正在等的那一次收下来，不再让答', () => { const s = rig(KIT.order); s.ans({ order: ['y', 'x', 'z'] }); s.set({}, { finished: true, feedback: '到此为止' }); eq([s.v().phase, s.v().receipt.over], ['wrong', true]); s.m.settle({ seq: s.v().receipt.seq }, s.at()); eq(s.ans({ order: ['x', 'y', 'z'] }), false); });
+console.log(n + ' 项全过');

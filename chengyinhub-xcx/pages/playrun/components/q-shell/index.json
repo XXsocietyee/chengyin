@@ -3,8 +3,8 @@
   "usingComponents": {
     "q-spell": "../q-spell/index",
     "q-order": "../q-order/index",
-    "q-match": "./ph/index",
-    "q-image": "./ph/index",
+    "q-match": "../q-match/index",
+    "q-image": "../q-image/index",
     "q-sorting": "../q-sorting/index",
     "q-story": "../q-story/index",
     "q-choice": "../q-choice/index",
