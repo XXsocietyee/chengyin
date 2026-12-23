@@ -55,7 +55,7 @@ function sideKit(run) {
   }
   if (type === 'qa') return Object.assign(base, { mode: str(c.mode).toLowerCase(), multi: !!c.multi, judge: c.judge, imageUrl: c.imageUrl, audioUrl: c.audioUrl, table: c.table, rules: c.rules, title: str(c.title), options: toList(c.options).map((o) => ({ id: o.id, t: o.label, img: o.img || '', alt: str(o.alt) })) });
   if (type === 'hangman') return Object.assign(base, { title: str(q.q || c.title), inputMode: c.inputMode, slots: toList(c.slots).map((x, i) => Object.assign({ i: x.i == null ? i : x.i, kind: x.kind, ch: x.ch }, x.stub ? { stub: x.stub } : {})), pool: toList(c.pool), solved: !!s.done, wrongFeedback: s.done ? '' : said });
-  return Object.assign(base, { prompt: str(c.prompt), items: toList(c.items), left: toList(c.left), right: toList(c.right), bins: toList(c.bins) });
+  return Object.assign(base, { prompt: str(c.prompt), first: c.first || null, items: toList(c.items), left: toList(c.left), right: toList(c.right), bins: toList(c.bins) });
 }
 
 /** 这一站在 judges 里的键：掷骰的局是站号，别的局是 nodeId。没问到这个接口（run 是空的）就是 null，照现有接口整份交 */
@@ -78,7 +78,8 @@ function judged(extra) {
 function question(kit, look, extra) {
   const k = kit || {}, e = extra || {}, kind = kindOf(k, look);
   if (!kind) return null;
-  const base = { kind, q: str(k.prompt || k.title || e.stem), hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
+  const two = kind === 'spell' && k.title && k.prompt && k.title !== k.prompt;   // 标题和做法分开写的，两句都要在
+  const base = { kind, q: str(two ? k.title : k.prompt || k.title || e.stem), body: two ? str(k.prompt) : '', hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
   const done = base.step && (judged(e) || {}).done || {};
   if (kind === 'spell') {
     const qa = k.type === 'qa';
@@ -88,9 +89,9 @@ function question(kit, look, extra) {
     if (text.length === slots.length) cells.forEach((s) => { picks[s.i] = text[slots.indexOf(s)]; });
     return Object.assign(base, { from: k.type, slots, pool: toList(qa ? k.letterPool.chars : k.pool).slice(), done: { picks } });
   }
-  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(e, rows(k.items)) : null, done: { order: toList(done.order).slice() } });
+  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(e, rows(k.items)) : null, first: k.first || null, done: { order: toList(done.order).slice() } });
   if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
-  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats) } });
+  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats), rounds: done.rounds } });
   if (kind === 'story') return Object.assign(base, { q: str(k.title), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
   if (kind === 'table') Object.assign(base, tableOf(k), { memo: JSON.stringify([str(k.sessionId), str(k.nodeId || e.node)]) });   // memo：划掉的行按这一局这一站记
   return Object.assign(base, { judge: k.judge !== false, multi: many(k), options: opts(k.options) });

@@ -5,3 +5,4 @@
 .qt__cut { position: absolute; right: 0; top: 0; width: 44px; height: 44px; pointer-events: none; }
 .qt__all { position: absolute; right: 12px; height: 44px; padding: 0 8px; font-size: 13.5px; font-weight: 500; line-height: 44px; pointer-events: auto; } /* ds-ok 字号跟题里别的字一样 */
 .qt__live { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.qt__all.is-press { opacity: 0.6; }

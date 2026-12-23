@@ -5,6 +5,6 @@
   <block wx:for="{{rows}}" wx:key="id">
     <view wx:if="{{!item.off}}" class="qt__key" style="{{item.box}}" data-i="{{index}}" bindtap="onPick" aria-role="button" aria-label="{{item.name}}"><view class="qt__cut" data-i="{{index}}" catchtap="onCut" aria-role="button" aria-label="{{item.cut}}" /></view>
   </block>
-  <view wx:if="{{all}}" class="qt__all" style="{{all}}" bindtap="onAll" aria-role="button">全部恢复</view>
+  <view wx:if="{{all}}" class="qt__all" style="{{all}}" bindtap="onAll" aria-role="button" hover-class="is-press" hover-stay-time="80">全部恢复</view>
   <view class="qt__live" aria-live="polite">{{live}}</view>
 </view>

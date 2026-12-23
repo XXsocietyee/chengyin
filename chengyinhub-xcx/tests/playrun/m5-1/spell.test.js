@@ -207,6 +207,12 @@ test('重进已经判对的：直接是演完的样子，不重演', async () =>
   assert.equal(t.all('settle')[0].seq, 3);
 });
 
+test('老匾从右往左排；答案是数字、字母的不倒，题面里那句说的是别的', () => {
+  const kit = (title, word, more) => Object.assign({ type: 'hangman', inputMode: 'pool', title, slots: Array.from(word).map((_, i) => ({ i, kind: 'BLANK' })), pool: Array.from(word).concat(word[0]) }, more);
+  const rtl = (k) => Model(contract.question(k, 'paper', {})).rtl;
+  assert.deepEqual([rtl(kit('老匾从右往左念', '渡口')), rtl(kit('每行从右向左数，一共多少人', '41')), rtl(kit('从右向左读', 'HI')), rtl(kit('门外几个字', '渡口')), rtl(kit('一块匾', '渡口', { prompt: '从右向左念' }))], [true, false, false, false, true]);
+});
+
 test('排得下：1～40 格、1～30 个字，320～430 宽，字块不小于 44，画布不超过 1365', () => {
   for (const [w, h] of [[320, 568], [375, 667], [390, 844], [430, 932], [768, 1024]]) {
     for (const n of [1, 4, 8, 10, 12, 21, 30]) {

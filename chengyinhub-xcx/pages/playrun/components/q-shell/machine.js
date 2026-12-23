@@ -59,6 +59,7 @@ function Machine(opt) {
   /** 逐项判的题：一路没错的话该判几次。多出来的就是错过的 */
   // 分好了几类：服务器没记就从分好的条反推，和 q-sorting/model.js 的 resumeRound 一样；最后一类不用划
   function sorted(d, done) {
+    if (Number.isInteger(done.rounds)) return done.rounds;
     const cats = Object.keys(done.cats || {}).length, at = done.placement || {}, bins = C.toList(d.bins), top = Math.max(-1, ...Object.keys(at).map((id) => bins.findIndex((b) => b.id === at[id])));
     return cats || Math.min(bins.length - 1, top + 1);
   }
