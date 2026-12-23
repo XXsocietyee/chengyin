@@ -1,0 +1,22 @@
+<view class="p">
+  <stack wx:if="{{step === 'look'}}" bind:hit="hit" bind:rolled="rolled" />
+  <view wx:if="{{step === 'run'}}" class="p__stage">
+    <block wx:for="{{cv}}" wx:key="id">
+      <canvas wx:if="{{item.gl}}" type="webgl" id="{{item.id}}" class="p__cv" />
+      <canvas wx:else type="2d" id="{{item.id}}" class="p__cv" />
+    </block>
+  </view>
+  <far-box wx:if="{{box}}" bind:on="boxOn" />
+
+  <view wx:if="{{step === 'home'}}" class="p__mid">
+    <view class="p__h">{{again ? '上次停在「' + again + '」' : '放在手里，屏幕亮着'}}</view>
+    <view class="p__b" bindtap="start">{{again ? '接着跑' : '开始'}}</view>
+    <view wx:if="{{again}}" class="p__b p__b--2" bindtap="clear">从头跑</view>
+  </view>
+  <view wx:if="{{step === 'run'}}" class="p__bar">{{at}} / {{all}}  {{say}}</view>
+  <ask wx:if="{{step === 'look'}}" bind:done="looked" />
+  <scroll-view wx:if="{{step === 'end'}}" class="p__end" scroll-y type="list">
+    <view class="p__b p__b--top" bindtap="copy">{{copied ? '已复制' : '复制结果'}}</view>
+    <view wx:for="{{rows}}" wx:key="id" class="p__r"><view class="p__k">{{item.name}}</view><view class="p__v">{{item.text}}</view></view>
+  </scroll-view>
+</view>

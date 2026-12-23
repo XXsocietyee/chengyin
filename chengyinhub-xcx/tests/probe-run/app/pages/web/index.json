@@ -1,0 +1,1 @@
+{ "renderer": "webview", "navigationStyle": "custom", "disableScroll": true, "usingComponents": { "stack": "/components/stack/index", "ask": "/components/ask/index" } }

@@ -1,0 +1,6 @@
+<view class="a">
+  <view class="a__r">
+    <view wx:for="{{qs}}" wx:key="k" class="a__c {{bad[item.k] ? 'a__c--on' : ''}}" data-k="{{item.k}}" bindtap="pick">{{item.k}}</view>
+  </view>
+  <view class="a__go" bindtap="done">{{any ? '有这些问题，下一步' : '都没问题，下一步'}}</view>
+</view>

@@ -1,0 +1,21 @@
+{
+  "pages": ["pages/index/index", "pages/web/index"],
+  "subPackages": [{ "root": "pkg", "pages": ["blank"] }],
+  "window": { "navigationStyle": "custom", "navigationBarTextStyle": "white", "backgroundColor": "#0A0A0A" },
+  "style": "v2",
+  "componentFramework": "glass-easel",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json",
+  "rendererOptions": {
+    "skyline": {
+      "defaultDisplayBlock": true,
+      "defaultContentBox": true,
+      "tagNameStyleIsolation": "legacy",
+      "enableScrollViewAutoSize": true,
+      "keyframeStyleIsolation": "legacy",
+      "disableABTest": true,
+      "sdkVersionBegin": "3.1.0",
+      "sdkVersionEnd": "15.255.255"
+    }
+  }
+}

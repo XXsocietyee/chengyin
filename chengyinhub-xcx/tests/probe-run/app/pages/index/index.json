@@ -1,0 +1,8 @@
+{
+  "renderer": "skyline",
+  "componentFramework": "glass-easel",
+  "navigationStyle": "custom",
+  "disableScroll": true,
+  "usingComponents": { "stack": "/components/stack/index", "ask": "/components/ask/index", "far-box": "/pkg/box/index" },
+  "componentPlaceholder": { "far-box": "view" }
+}
