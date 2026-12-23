@@ -64,7 +64,7 @@ Component({
             if (!cv) { ok(null); return; }
             this._cv = cv;
             const g = cv.getContext('2d'), info = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {};
-            const l = ink.layout(ink.measurer(g, o.font), s, { fs: s.fs, width: o.width }), z = model.sizeOf(l, info.pixelRatio);
+            const l = ink.layout(ink.measurer(g, o.font, o.look), s, { fs: s.fs, width: o.width }), z = model.sizeOf(l, info.pixelRatio);
             cv.width = z.pw; cv.height = z.ph;
             g.setTransform(z.k, 0, 0, z.k, ink.PAD * z.k, ink.PAD * z.k);
             const off = typeof wx.createOffscreenCanvas === 'function' ? (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }) : null;
