@@ -831,3 +831,74 @@ test('L04-051 检定派生态没变就不 setData;放宽选项变了照常刷新
   p._writeMods(cfg.applyLuck([], 0));
   assert.ok(keys.includes('luckIndex'), '改了幸运加分要刷新');
 });
+
+// ===== 选择题:给某个选项新加消耗与效果(总负责 2026-12-23) =====
+const freshPick = () => { const raw = Object.assign({ schemaVersion: 1 }, base()); delete raw.outcomeRules; return raw; };
+const openPick = (raw) => { const p = page(); p.data.advanced = cfg.parse(raw).value; p.data.gameKey = 'qaPick'; p.data.gameSection = 'qa'; p._refreshR5Editor(); return p; };
+const store = (p, raw) => cfg.serializeChanges(p.data.advanced, JSON.stringify(raw));
+
+test('新题给第二个选项加消耗与效果:存、再打开还在;删掉后不留空壳', () => {
+  const raw = freshPick(), p = openPick(raw);
+  assert.deepEqual(p.data.r5Editor.optionAfterRows, []);
+  assert.deepEqual(p.data.r5Editor.optionAfterAdds, [{ path: 'qa.options.0.after', label: 'A' }, { path: 'qa.options.1.after', label: 'B' }]);
+  p.toggleOptAdd(); assert.equal(p.data.optAddOpen, true);
+  p.openAfterSheet(event({ path: 'qa.options.1.after' }));
+  assert.equal(p.data.afterEditor.title, '选「B」之后'); assert.equal(p.data.optAddOpen, false);
+  p.inputAfterReply(event({}, '风更大了')); p.addAfterCost(event({ key: 'vital' })); p.pickAfterAddName(event({ op: 'INC', key: 'vital' }));
+  assert.equal(p.saveAfterSheet(), true, p.data.afterEditor.error);
+  const wrote = { reply: '风更大了', costs: [{ statKey: 'vital', amount: 1 }], effects: [{ var: 'vital', op: 'INC', value: 1 }] };
+  const saved = JSON.parse(store(p, raw));
+  assert.deepEqual(saved.qa.options[1].after, wrote); assert.equal('after' in saved.qa.options[0], false);
+  assert.equal(cfg.validate(p.data.advanced), '');
+
+  const q = openPick(saved);
+  assert.deepEqual(q.data.r5Editor.optionAfterRows.map(row => row.path), ['qa.options.1.after']);
+  assert.deepEqual(q.data.r5Editor.optionAfterAdds.map(row => row.path), ['qa.options.0.after']);
+  q.openAfterSheet(event({ path: 'qa.options.1.after' }));
+  assert.deepEqual(q.data.afterEditor.draft.costs, wrote.costs); assert.deepEqual(q.data.afterEditor.draft.effects, wrote.effects);
+  q.inputAfterReply(event({}, '')); q.removeAfterRowInline(event({ kind: 'costs', index: 0 })); q.removeAfterRowInline(event({ kind: 'effects', index: 0 }));
+  assert.equal(q.saveAfterSheet(), true);
+  const gone = JSON.parse(store(q, saved)); // 没人用的数值照旧由保存时收走
+  assert.deepEqual(gone.qa, raw.qa); assert.equal('outcomeRules' in gone, false);
+});
+
+test('选项的消耗与效果:点开没填就完成、取消、老题没改就完成,都一字不变', () => {
+  const raw = freshPick(), p = openPick(raw), json = JSON.stringify(raw);
+  p.openAfterSheet(event({ path: 'qa.options.1.after' })); assert.equal(p.saveAfterSheet(), true);
+  assert.equal(store(p, raw), json); assert.equal(p.data.advanced.outcomeRules, undefined);
+  p.openAfterSheet(event({ path: 'qa.options.1.after' })); p.inputAfterReply(event({}, '算了')); p.closeAfterSheet();
+  assert.equal(store(p, raw), json);
+  const old = Object.assign({ schemaVersion: 1 }, base()); old.qa.options[1].after = { effects: [{ var: 'vital', op: 'INC', value: 2 }] };
+  const q = openPick(old); q.openAfterSheet(event({ path: 'qa.options.1.after' })); assert.equal(q.saveAfterSheet(), true);
+  assert.equal(store(q, old), JSON.stringify(old));
+});
+
+test('删光选项那份时,作者写过的成功反馈留着;任务站的结果规则也留着', () => {
+  const clear = (p) => { p.openAfterSheet(event({ path: 'qa.options.1.after' })); p.inputAfterReply(event({}, '')); assert.equal(p.saveAfterSheet(), true); assert.equal(p.data.advanced.qa.options[1].after, undefined); };
+  const raw = base(); raw.qa.options[1].after = { reply: '换一句' }; raw.outcomeRules.pass = { reply: '好' };
+  const p = openPick(raw); clear(p); assert.deepEqual(p.data.advanced.outcomeRules.pass, { reply: '好' });
+  const task = base(); task.qa.options[1].after = { reply: '换一句' };
+  const q = openPick(task); q._supportContext = Object.assign({}, q._supportContext, { settled: true }); clear(q);
+  assert.ok(q.data.advanced.outcomeRules);
+});
+
+test('选项的费用照旧和旧费用、投票互相挡住;多选题不给加', () => {
+  const paid = freshPick(); paid.interactionRules.hpCost = 1;
+  const p = openPick(paid); p.openAfterSheet(event({ path: 'qa.options.1.after' })); p.addAfterCost(event({ key: 'vital' }));
+  assert.equal(p.saveAfterSheet(), false); assert.match(p.data.afterEditor.error, /旧费用/); assert.equal(p.data.advanced.qa.options[1].after, undefined);
+  const vote = freshPick(); vote.interactionTools = { version: 1, plans: [{ id: 'p' }], votePolicy: 'MAJORITY' };
+  const v = openPick(vote); v.openAfterSheet(event({ path: 'qa.options.1.after' })); v.inputAfterReply(event({}, 'x'));
+  assert.equal(v.saveAfterSheet(), false); assert.match(v.data.afterEditor.error, /投票/);
+  const multi = freshPick(); multi.qa.multi = true; multi.qa.options[1].correct = true;
+  assert.deepEqual(openPick(multi).data.r5Editor.optionAfterAdds, []);
+});
+
+test('试玩:选了自己写过一份的选项,判定屏用它的;没写的用成功 / 失败那份', () => {
+  const pv = require('../../pages/publish/temp/preview-verdict.js'), config = base();
+  config.outcomeRules = { version: 1, pass: { reply: '对' }, fail: { reply: '错' } }; config.qa.options[1].after = { reply: '风更大了' };
+  const pick = (index, id) => ({ mode: 'pick', index, optionId: id });
+  assert.equal(pv.feedback(config, 'fail', pick(1, 'b')).text, '风更大了');
+  assert.equal(pv.feedback(config, 'win', pick(0, 'a')).text, '对');
+  assert.equal(pv.feedback(config, 'fail').text, '错');
+  assert.equal(pv.judge({ qa: Object.assign({}, config.qa, { judge: false }) }, { type: 'qa' }, 'answer', pick(1, 'b')), 'win', '没有对错的题选哪个都算完成');
+});
