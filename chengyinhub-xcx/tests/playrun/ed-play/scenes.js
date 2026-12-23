@@ -28,6 +28,6 @@ const props = (name) => ({ look, pal }) => {
 const PROTO = { dot: 'choice-dot' };
 const scenes = {};
 Object.keys(FORM).forEach((name) => {
-  scenes[name] = { component: true, props: props(name), at: [4000], assets: { [SAMPLE]: './sample/', [PET]: './sample/' }, wx: { loadFontFace: (o) => o.success && o.success(), checkIsOpenAccessibility: (o) => o.success && o.success({ open: false }) }, proto: { q: PROTO[name] || name, wait: 3000 } };
+  scenes[name] = { component: true, props: props(name), at: [4000], assets: { [SAMPLE]: './sample/', [PET]: './sample/' }, wx: { loadFontFace: (o) => o.success && o.success(), checkIsOpenAccessibility: (o) => o.success && o.success({ open: false }), setNavigationBarColor: (o) => o.success && o.success() }, proto: { q: PROTO[name] || name, wait: 3000 } };
 });
 module.exports = { scenes };
