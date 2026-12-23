@@ -1,7 +1,7 @@
 // 在 node 里把真正的 index.js 装起来：假的 Component / Behavior / wx，时间是假的，走多快由测试说了算。四个组件共用。
 // 数得出：还剩几个定时器、几格画面、几个传感器监听、画布有没有还回去。
 const path = require('path');
-const G = globalThis;
+const G = require('node:vm').runInThisContext('this');
 
 /** 接管 Date.now、setTimeout。用完 restore() */
 function virtual() {

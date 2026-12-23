@@ -1,3 +1,4 @@
+/* ds-ok：字号、颜色照原型原值，和掷骰画布里的坐标同一套 px；纸、心红、体力黄、幸运绿是材料本色，不跟主题走 */
 /* 盖在 run-duel（46）上面 */
 .ro { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 47; overflow: hidden; pointer-events: none; }
 .ro__tap { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: auto; }
@@ -14,12 +15,12 @@
 }
 .ro--still .ro__c { animation: none; }
 
-.ro__paper { position: absolute; left: 0; top: 0; z-index: 5; width: calc(100% - 48px); max-width: 334px; box-sizing: border-box; padding: 22px; background: #fbf4e2; color: #241a10; font-weight: 600; line-height: 1.6; text-align: center; white-space: pre-wrap; transform-origin: 50% 50%; box-shadow: 0 5px 14px rgba(0, 0, 0, .27); }
-.ro__paper.is-mine { box-shadow: 0 18px 40px rgba(0, 0, 0, .33); pointer-events: auto; }
-.ro__fold { position: absolute; left: 0; top: 0; z-index: 5; background: #fbf4e2; transform-origin: 50% 50%; }
-.ro__crease { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #cbbd9b; }
+.ro__paper { position: absolute; left: 0; top: 0; z-index: 5; width: calc(100% - 48px); max-width: 334px; box-sizing: border-box; padding: 22px; background: #fbf4e2; color: #241a10; font-weight: 600; line-height: 1.6; text-align: center; white-space: pre-wrap; transform-origin: 50% 50%; box-shadow: 0 5px 14px rgba(0, 0, 0, .27); } /* ds-ok */
+.ro__paper.is-mine { box-shadow: 0 18px 40px rgba(0, 0, 0, .33); pointer-events: auto; } /* ds-ok */
+.ro__fold { position: absolute; left: 0; top: 0; z-index: 5; background: #fbf4e2; transform-origin: 50% 50%; } /* ds-ok */
+.ro__crease { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #cbbd9b; } /* ds-ok */
 
-.ro__sp { position: absolute; left: 0; top: 0; z-index: 6; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff6d8; box-shadow: 0 0 12px 3px rgba(255, 233, 168, .8); }
+.ro__sp { position: absolute; left: 0; top: 0; z-index: 6; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff6d8; box-shadow: 0 0 12px 3px rgba(255, 233, 168, .8); } /* ds-ok */
 .ro__tr { position: absolute; z-index: 3; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--pr-ink); animation: ro-tr .3s ease-out both; }
 .ro--paper .ro__tr { border-radius: 1px; background: var(--pr-acc); }
 .ro--survival .ro__tr { width: 2px; height: 12px; border-radius: 0; }
@@ -27,7 +28,7 @@
 @keyframes ro-tr { 0% { opacity: .6; transform: scale(1); } 100% { opacity: 0; transform: scale(.2); } }
 
 .ro__foot { position: absolute; left: 24px; right: 24px; bottom: calc(34px + env(safe-area-inset-bottom)); z-index: 4; }
-.ro__btn { height: 54px; line-height: 54px; border-radius: 27px; text-align: center; font-size: 17px; font-weight: 600; background: var(--pr-ink); color: var(--pr-bg); pointer-events: auto; }
+.ro__btn { height: 54px; line-height: 54px; border-radius: 27px; text-align: center; font-size: 17px; font-weight: 600; background: var(--pr-ink); color: var(--pr-bg); pointer-events: auto; } /* ds-ok */
 .ro__btn.is-down { transform: scale(.97); }
 .ro__btn.is-hot { animation: ro-hot .9s ease-in-out; }
 .ro--still .ro__btn.is-hot { animation: none; box-shadow: 0 0 0 4px var(--pr-acc); }

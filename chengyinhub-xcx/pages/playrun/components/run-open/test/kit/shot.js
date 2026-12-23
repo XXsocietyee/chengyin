@@ -25,9 +25,9 @@ for (const look of LOOKS) for (const p of ['default', 'red', 'yellow', 'blue', '
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = q.shift());) {
     const p = await b.newPage({ viewport: { width: j.W, height: j.H }, deviceScaleFactor: 2 }); p.on('pageerror', e => { bad++; console.log(j.n, e.message); });
     await p.clock.install({ time: 1e12 }); await p.goto('file://' + html); await p.clock.pauseAt(1e12 + 5000);
-    await p.evaluate(o => window.go(o), j); if (j.keep) { await p.clock.runFor(j.keep); await p.evaluate(() => window.X.c['run-open'].onKeep()); }
+    await p.evaluate(`go(${JSON.stringify(j)})`); if (j.keep) { await p.clock.runFor(j.keep); await p.evaluate(`X.c['run-open'].onKeep()`); }
     await p.clock.runFor(j.ms); await p.waitForTimeout(j.keep || j.ms < 1200 ? 260 : 1700); await p.screenshot({ path: path.join(out, j.n + '.png') });
-    const o = await p.evaluate(() => [...document.querySelectorAll('.ro__btn,.rp__btn,.rp__col,.rp__bar,.ro__line,.ro__paper.is-mine')].filter(e => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight || r.top < 0 || (r.height < 44 && !/line/.test(e.className)); }).map(e => e.className)); if (o.length) { bad++; console.log(j.n, '出界或太小', o); } await p.close();
+    const o = await p.evaluate(`[...document.querySelectorAll('.ro__btn,.rp__btn,.rp__col,.rp__bar,.ro__line,.ro__paper.is-mine')].filter(e => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight || r.top < 0 || (r.height < 44 && !/line/.test(e.className)); }).map(e => e.className)`); if (o.length) { bad++; console.log(j.n, '出界或太小', o); } await p.close();
   } }));
   await b.close(); console.log(bad ? bad + ' 处不对' : n + ' 张，没有出界，没有报错'); process.exit(bad ? 1 : 0);
 })();

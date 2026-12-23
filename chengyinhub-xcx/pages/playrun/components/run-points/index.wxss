@@ -1,17 +1,18 @@
+/* ds-ok：字号、颜色照原型原值，和掷骰画布里的坐标同一套 px；纸、心红、体力黄、幸运绿是材料本色，不跟主题走 */
 /* 盖在 run-duel（46）上面 */
 .rp { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 47; overflow: hidden; pointer-events: none; }
 .rp__tap { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: auto; }
 .rp__veil { position: absolute; left: 0; right: 0; bottom: 0; height: 336px; }
 /* 刚收下的那张纸，接着往下掉（样子和 run-open 一样） */
-.rp__paper { position: absolute; left: 0; top: 0; z-index: 5; width: calc(100% - 48px); max-width: 334px; box-sizing: border-box; padding: 22px; background: #fbf4e2; color: #241a10; font-weight: 600; line-height: 1.6; text-align: center; white-space: pre-wrap; transform-origin: 50% 50%; box-shadow: 0 18px 40px rgba(0, 0, 0, .33); }
+.rp__paper { position: absolute; left: 0; top: 0; z-index: 5; width: calc(100% - 48px); max-width: 334px; box-sizing: border-box; padding: 22px; background: #fbf4e2; color: #241a10; font-weight: 600; line-height: 1.6; text-align: center; white-space: pre-wrap; transform-origin: 50% 50%; box-shadow: 0 18px 40px rgba(0, 0, 0, .33); } /* ds-ok */
 .rp__foot { position: absolute; left: 24px; right: 24px; bottom: calc(34px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; transition: opacity .22s; }
 .rp__foot.is-gone { opacity: 0; }
 
 .rp__nums { width: 100%; display: flex; flex-direction: row; margin-bottom: 14px; pointer-events: auto; }
 .rp__col { flex: 1; display: flex; flex-direction: column; align-items: center; color: var(--pr-ink); }
 .rp__col.is-down { transform: scale(1.08); }
-.rp__n { height: 44px; line-height: 44px; font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
-.rp__k { display: flex; flex-direction: row; align-items: center; height: 17px; margin-top: 7px; font-size: 14px; line-height: 17px; font-weight: 600; }
+.rp__n { height: 44px; line-height: 44px; font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.03em; } /* ds-ok */
+.rp__k { display: flex; flex-direction: row; align-items: center; height: 17px; margin-top: 7px; font-size: 14px; line-height: 17px; font-weight: 600; } /* ds-ok */
 .rp__ic { width: 17px; height: 17px; margin-right: 5px; background-repeat: no-repeat; background-size: 100% 100%; }
 .rp__ic--hp { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%23ff453a%22 d=%22M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z%22/%3E%3C/svg%3E"); }
 .rp__ic--sta { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%23e8a800%22 d=%22M13.5 2.5 5 13.5h5.5L9.5 21.5 19 10h-6z%22/%3E%3C/svg%3E"); }
@@ -19,13 +20,13 @@
 
 .rp__bar { position: relative; height: 56px; margin-bottom: 18px; pointer-events: auto; }
 .rp__i { position: absolute; top: 14px; height: 28px; border-radius: 3px; transition: background-color .12s; }
-.rp__i--hp { background: #ff453a; }
-.rp__i--sta { background: #f0b414; }
-.rp__i--luck { background: #34c759; }
+.rp__i--hp { background: #ff453a; } /* ds-ok */
+.rp__i--sta { background: #f0b414; } /* ds-ok */
+.rp__i--luck { background: #34c759; } /* ds-ok */
 .rp__i.is-air { border-radius: 9px; transition: none; }
-.rp__i--hp.is-air { box-shadow: 0 0 14px 3px #ff453a; }
-.rp__i--sta.is-air { box-shadow: 0 0 14px 3px #f0b414; }
-.rp__i--luck.is-air { box-shadow: 0 0 14px 3px #34c759; }
+.rp__i--hp.is-air { box-shadow: 0 0 14px 3px #ff453a; } /* ds-ok */
+.rp__i--sta.is-air { box-shadow: 0 0 14px 3px #f0b414; } /* ds-ok */
+.rp__i--luck.is-air { box-shadow: 0 0 14px 3px #34c759; } /* ds-ok */
 
 .rp__h { position: absolute; top: 4px; width: 44px; height: 48px; margin-left: -22px; opacity: 0; transition: opacity .18s; }
 .rp__h.is-on { opacity: 1; }
@@ -36,7 +37,7 @@
 .rp__ar--l { left: 0; border-left: 3px solid var(--pr-ink); transform: rotate(-45deg); }
 .rp__ar--r { right: 0; border-right: 3px solid var(--pr-ink); transform: rotate(45deg); }
 
-.rp__btn { position: relative; width: 100%; height: 54px; line-height: 54px; margin-top: 10px; border-radius: 27px; text-align: center; font-size: 17px; font-weight: 600; background: var(--pr-ink); color: var(--pr-bg); opacity: .34; transition: opacity .2s; pointer-events: auto; }
+.rp__btn { position: relative; width: 100%; height: 54px; line-height: 54px; margin-top: 10px; border-radius: 27px; text-align: center; font-size: 17px; font-weight: 600; background: var(--pr-ink); color: var(--pr-bg); opacity: .34; transition: opacity .2s; pointer-events: auto; } /* ds-ok */
 .rp__btn.is-ready { opacity: 1; }
 .rp__btn.is-down { transform: scale(.97); }
 .rp__btn.is-hot { animation: rp-hot .9s ease-in-out; }
