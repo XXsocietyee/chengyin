@@ -151,7 +151,107 @@ class TopicJourneyStoryCarryTest {
         assertNull(insert.getValue().getJourneyStoryJson(), "源主题未配置时副本不得凭空生成剧情");
     }
 
+    private static final String DICE = "{\"schemaVersion\":1,\"diceRun\":{\"enabled\":true,\"afterStop\":1,\"afterChapter\":\"11\",\"afterKey\":\"p1\"}}";
+
+    @Test
+    void templateCopyMovesTheDiceToTheNewChapter() {
+        topicMapper.selectCmsTopicById(SOURCE_TOPIC).setJourneyStoryJson(null);
+        topicMapper.selectCmsTopicById(SOURCE_TOPIC).setJourneyRulesJson(DICE);
+
+        copyWithChapters();
+
+        ArgumentCaptor<CmsTopic> update = ArgumentCaptor.forClass(CmsTopic.class);
+        verify(topicMapper).updateCmsTopic(update.capture());
+        assertEquals(DICE.replace("\"afterChapter\":\"11\"", "\"afterChapter\":\"" + NEW_CHAPTER + "\""),
+                update.getValue().getJourneyRulesJson(), "只换章 id,其余一字不变");
+        assertNull(update.getValue().getJourneyStoryJson());
+    }
+
+    @Test
+    void copyWithoutDiceKeepsTheRulesAndWritesNothingMore() {
+        String rules = "{\"schemaVersion\":1,\"checkEnabled\":true}";
+        topicMapper.selectCmsTopicById(SOURCE_TOPIC).setJourneyStoryJson(null);
+        topicMapper.selectCmsTopicById(SOURCE_TOPIC).setJourneyRulesJson(rules);
+
+        copyWithChapters();
+
+        ArgumentCaptor<CmsTopic> insert = ArgumentCaptor.forClass(CmsTopic.class);
+        verify(topicMapper).insertCmsTopic(insert.capture());
+        assertEquals(rules, insert.getValue().getJourneyRulesJson());
+        verify(topicMapper, org.mockito.Mockito.never()).updateCmsTopic(any(CmsTopic.class));
+    }
+
+    private void copyWithChapters() {
+        Map<String, Object> params = new HashMap<String, Object>();
+        params.put("copyType", 2);
+        params.put("memberId", MEMBER);
+        com.chengyinhub.business.service.support.TopicCopyTestWiring.owner(service).copyCmsTopic(SOURCE_TOPIC, params);
+    }
+
     // ---------- 重开一期 ----------
+
+    @Test
+    void reopenMovesTheDiceToTheNewChapter() {
+        TopicEditionReopenMapper reopenMapper = reopen(DICE);
+        ArgumentCaptor<String> rules = ArgumentCaptor.forClass(String.class);
+        verify(reopenMapper).updateReopenedJourneyRules(eq(NEW_TOPIC), rules.capture());
+        assertEquals(DICE.replace("\"afterChapter\":\"11\"", "\"afterChapter\":\"" + NEW_CHAPTER + "\""), rules.getValue());
+    }
+
+    @Test
+    void reopenWithoutDiceKeepsTheRulesAndWritesNothingMore() {
+        String rules = "{\"schemaVersion\":1,\"checkEnabled\":true}";
+        TopicEditionReopenMapper reopenMapper = reopen(rules);
+        ArgumentCaptor<CmsTopic> inserted = ArgumentCaptor.forClass(CmsTopic.class);
+        verify(reopenMapper).insertReopenedTopic(inserted.capture());
+        assertEquals(rules, inserted.getValue().getJourneyRulesJson());
+        verify(reopenMapper, org.mockito.Mockito.never()).updateReopenedJourneyRules(any(), any());
+    }
+
+    private TopicEditionReopenMapper reopen(String rules) {
+        TopicEditionReopenMapper reopenMapper = mock(TopicEditionReopenMapper.class);
+        ProductRoleMapper productRoleMapper = mock(ProductRoleMapper.class);
+        TopicEditionReopenServiceImpl reopenService = new TopicEditionReopenServiceImpl(
+                reopenMapper, productRoleMapper, mock(CmsMemberTemplateMapper.class), mock(ClubMapper.class), mock(UmsMemberMapper.class),
+                mock(com.chengyinhub.business.mapper.NpcProfileMapper.class));
+        ReflectionTestUtils.setField(reopenService, "platformMemberId", PLATFORM_MEMBER);
+        CmsTopic source = new CmsTopic();
+        source.setId(SOURCE_TOPIC);
+        source.setMemberId(PLATFORM_MEMBER);
+        source.setDelFlag(0);
+        source.setLifecycle(TopicLifecycleState.SELLING.getCode());
+        source.setProductType(ProductType.ORIENTEERING);
+        source.setJourneyRulesJson(rules);
+        when(reopenMapper.selectSourceTopicForUpdate(SOURCE_TOPIC)).thenReturn(source);
+        ProductRole content = new ProductRole();
+        content.setSlot("CONTENT");
+        content.setEntityType(RoleEntityType.PLATFORM);
+        content.setStatus(1);
+        when(reopenMapper.selectSourceContentForUpdate(SOURCE_TOPIC)).thenReturn(content);
+        CmsTopicChapter chapter = new CmsTopicChapter();
+        chapter.setId(SOURCE_CHAPTER);
+        chapter.setTopicId(SOURCE_TOPIC);
+        chapter.setSortId(1L);
+        when(reopenMapper.selectSourceChapters(SOURCE_TOPIC)).thenReturn(Collections.singletonList(chapter));
+        when(reopenMapper.selectSourceNodes(SOURCE_TOPIC)).thenReturn(Collections.<CmsTopicNode>emptyList());
+        doAnswer(invocation -> {
+            ((TopicEditionReopenRequest) invocation.getArgument(0)).setId(801L);
+            return 1;
+        }).when(reopenMapper).insertReopenRequest(any(TopicEditionReopenRequest.class));
+        doAnswer(invocation -> {
+            ((CmsTopic) invocation.getArgument(0)).setId(NEW_TOPIC);
+            return 1;
+        }).when(reopenMapper).insertReopenedTopic(any(CmsTopic.class));
+        doAnswer(invocation -> {
+            ((CmsTopicChapter) invocation.getArgument(0)).setId(NEW_CHAPTER);
+            return 1;
+        }).when(reopenMapper).insertReopenedChapter(any(CmsTopicChapter.class));
+        when(productRoleMapper.insertProductRole(any(ProductRole.class))).thenReturn(1);
+        when(reopenMapper.updateReopenedJourneyRules(any(), any())).thenReturn(1);
+        when(reopenMapper.completeReopenRequest(anyLong(), anyLong())).thenReturn(1);
+        assertEquals(NEW_TOPIC, reopenService.reopenNextEdition(SOURCE_TOPIC, "edition-dice"));
+        return reopenMapper;
+    }
 
     @Test
     void reopenCarriesStoryAndRemapsChapterIds() {

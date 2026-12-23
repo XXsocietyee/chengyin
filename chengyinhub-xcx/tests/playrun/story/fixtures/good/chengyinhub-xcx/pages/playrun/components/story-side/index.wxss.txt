@@ -1,0 +1,4 @@
+.side { font-size: 32rpx; line-height: 1.8; }
+.side__go { display: inline-block; min-height: 44px; min-width: 44px; }
+.side__ln { height: 1px; background: var(--lk-ink); }
+.side__way { min-height: 60px; line-height: 60px; font-size: 44rpx; }

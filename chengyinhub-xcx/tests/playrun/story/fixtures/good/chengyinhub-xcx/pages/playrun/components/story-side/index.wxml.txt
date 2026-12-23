@@ -1,0 +1,4 @@
+<view class="side" bindtouchstart="quiet"><view class="side__p" wx:for="{{lines}}" wx:key="index">{{item}}</view>
+<view class="side__go" wx:if="{{d.title && d.state !== 'done'}}" bindtap="onOpen" role="button" aria-label="{{d.title}}"><text>{{d.title}}</text><view class="side__ln"></view></view>
+<block wx:if="{{d.state === 'done'}}"><view class="side__p" wx:if="{{d.said}}" role="text" aria-label="你写的：{{d.said.text}}">{{d.said.text}}</view><view class="side__p" wx:if="{{gift}}">{{gift}}</view></block>
+<view class="side__way" wx:if="{{way}}" bindtap="onWay" role="button" aria-label="{{way.title}}">{{way.title}}</view></view>

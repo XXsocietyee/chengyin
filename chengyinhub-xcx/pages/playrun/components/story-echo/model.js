@@ -27,7 +27,11 @@ function saidOf(v) {
   }).filter((s) => s.text);
 }
 
-/* → { kind, station, img, answer, said, label }；kind: said | image | text | none */
+/* 这一站错过几次、是不是一次答对：只认传进来的，没给就是 null */
+const missesOf = (v) => (typeof v === 'number' && v >= 0 ? Math.min(9, Math.floor(v)) : null);
+const cleanOf = (v) => (typeof v === 'boolean' ? v : null);
+
+/* → { kind, station, img, answer, said, label, misses, clean }；kind: said | image | text | none */
 function view(data) {
   const d = data && typeof data === 'object' ? data : {};
   const said = saidOf(d.said), img = str(d.img), answer = str(d.answer).replace(/[。；;]$/, ''), station = str(d.station);
@@ -36,11 +40,13 @@ function view(data) {
   else if (d.kind === 'image' && img) kind = 'image';
   else if (d.kind !== 'said' && answer) kind = 'text';
   const tail = kind === 'text' ? '，' + answer : kind === 'image' ? '，你圈出的那一张' : '';
-  return { kind, station, img: kind === 'image' ? img : '', answer: kind === 'text' ? answer : '', said: kind === 'said' ? said : [], label: (station ? station + '，' : '') + '已完成' + tail };
+  return { kind, station, img: kind === 'image' ? img : '', answer: kind === 'text' ? answer : '', said: kind === 'said' ? said : [], label: (station ? station + '，' : '') + '已完成' + tail, misses: missesOf(d.misses), clean: cleanOf(d.clean) };
 }
 
 /* 同一句、同一套样子只画一次 */
 const inkKey = (s, o) => [s.text, s.fs, s.lines.join('/'), s.dwell, o.look, o.pal, o.font || '', Math.round(o.width)].join('|');
+
+const dotKey = (m, o) => ['dot', o.look, o.pal, m.misses, m.clean].join('|');
 
 /* 画布不能超过 1365：太大就降清晰度，不裁字 */
 function sizeOf(l, dpr) {
@@ -49,4 +55,4 @@ function sizeOf(l, dpr) {
   return { w, h, k, pw: Math.floor(w * k), ph: Math.floor(h * k) };
 }
 
-module.exports = { PAD, MAX, lookOf, palOf, str, list, saidOf, view, inkKey, sizeOf };
+module.exports = { missesOf, cleanOf, PAD, MAX, lookOf, palOf, str, list, saidOf, view, inkKey, dotKey, sizeOf };

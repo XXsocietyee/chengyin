@@ -1334,7 +1334,7 @@ public final class AdvancedActionJudgement {
         Set<String> leftIds = new HashSet<>();
         for (JsonNode item : left) leftIds.add(item.path("id").asText(""));
         Set<String> rightIds = new HashSet<>();
-        for (JsonNode item : cfg.path("right")) rightIds.add(item.path("id").asText(""));
+        for (JsonNode item : com.chengyinhub.business.util.AdvancedGamePublicProjection.matchRight(cfg)) rightIds.add(item.path("id").asText(""));
 
         Set<String> seenLeft = new HashSet<>();
         Set<String> seenRight = new HashSet<>();

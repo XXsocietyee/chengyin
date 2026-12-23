@@ -32,6 +32,23 @@ test('断行：任意 1 到 40 字都守住同样的规矩', () => {
     if (l.lines.length > 1) assert.ok(cn(l.lines[l.lines.length - 1].text) > 1, at);
   }
 });
+test('断行：先在逗号、句号后面换；一句长过一行才硬断', () => {
+  const L = (text, fs, width) => ink.layout(measure, { text }, { fs, width }).lines.map((q) => q.text);
+  /* 这几句的断法和网页量出来的一样 */
+  assert.deepEqual(L(CN[0], 26, 330), [CN[0]]);
+  assert.deepEqual(L(CN[0], 40, 300), ['把门留着，', '等她自己来拿']);
+  assert.deepEqual(L(CN[1], 40, 300), ['蹲下来，', '问它想不想留下']);
+  assert.deepEqual(L(LONG.slice(0, -1), 26, 330), ['抱上录音机，', '绕三公里的桥，赶在天亮以', '前把那句只录过一遍的话，', '亲手送回到她的窗台上']);
+  /* 每一小句都放得下一行时，只在标点后面断 */
+  const text = '抱上录音机，绕三公里的桥，趁天还没亮，给她送过河去，顺便告诉她。';
+  for (const [fs, width] of [[26, 330], [30, 254], [34, 316], [40, 300]]) L(text, fs, width).slice(0, -1).forEach((q) => assert.ok(/[，。]$/.test(q), fs + ' ' + q));
+});
+test('英文字距：格子按正文字体量，不按手写体量；纸本按楷体', () => {
+  const seen = [], g = { set font(v) { this.f = v; seen.push(v); }, measureText() { return { width: /Rub/.test(this.f) ? 5 : 9 }; } };
+  assert.equal(ink.measurer(g, 'Rub')('a', 26), 9);
+  ink.measurer(g, 'Rub', 'paper')('a', 26);
+  assert.ok(!/Rub/.test(seen.join()) && /PingFang/.test(seen[0]) && /WenKai/.test(seen[1]));
+});
 test('纯英文：不拆单词，行首没有空格', () => {
   const text = 'Leave the door open, and wait for her to come back';
   const l = ink.layout(measure, { text }, { fs: 26, width: 317 });
@@ -78,7 +95,7 @@ test('写到哪：只前进不后退，停过的地方更慢，没写完停在�
 
 /* 记下每一次落笔的假画布 */
 function fake() {
-  const log = [], g = { save() {}, restore() {}, translate() {}, rotate() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, rect() {}, clip() { log.push(['clip']); }, fill() {}, stroke() {}, fillRect() {}, strokeText() {}, clearRect() {}, setTransform() {},
+  const log = [], g = { save() {}, restore() {}, translate() {}, rotate() {}, beginPath() {}, moveTo() {}, lineTo() {}, quadraticCurveTo() {}, closePath() {}, rect() {}, clip() { log.push(['clip']); }, fill() {}, stroke() {}, fillRect() {}, strokeText() {}, clearRect() {}, setTransform() {},
     createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), fillText(t) { log.push(['t', t, g.globalCompositeOperation]); } };
   return { g, log };
 }
@@ -92,6 +109,14 @@ test('四种主题：写到 0 什么都没有；写完每个字都在；没写�
     if (!own) assert.ok(f.log.every((x) => x[2] !== 'destination-out'), '共用画布上不许擦');
   }
 });
+test('星尘写到一半有雾：刚写的字被雾盖着，早写的显出来了；写完、别的主题都没有', () => {
+  const l = ink.layout(measure, { text: CN[0] }, { fs: 40, width: 300 });
+  const shot = (o) => { const f = fake(), a = []; let mist = 0; f.g.globalAlpha = 1; f.g.save = () => a.push(f.g.globalAlpha); f.g.restore = () => { f.g.globalAlpha = a.pop(); }; f.g.quadraticCurveTo = () => { mist++; }; const lit = {}; f.g.fillText = (t) => { lit[t] = Math.max(lit[t] || 0, f.g.globalAlpha); }; ink.paint(f.g, l, Object.assign({ pal: 'default', own: true }, o)); return { mist, lit }; };
+  const m = shot({ look: 'stardust', p: 0.6 }), on = Object.keys(m.lit);
+  assert.ok(m.mist > 0 && m.lit['把'] > 0.8 && m.lit[on[on.length - 1]] < 0.1, JSON.stringify(m.lit));
+  assert.ok(shot({ look: 'stardust', p: 0.6, own: false }).mist > 0);
+  for (const o of [{ look: 'stardust', p: 1 }, { look: 'stardust' }, { look: 'stardust', p: 1, cut: true }, { look: 'paper', p: 0.6 }, { look: 'survival', p: 0.6 }]) { const r = shot(o); assert.equal(r.mist, 0); assert.ok(Object.values(r.lit).every((v) => v === 1)); }
+});
 test('配色：没写完的印刷字、写好的字，在二十套底色上都看得清', () => {
   const lum = (c) => { const q = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2]; };
   const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -99,7 +124,7 @@ test('配色：没写完的印刷字、写好的字，在二十套底色上都�
     const c = ink.tone(look, pal);
     assert.ok(con(c.k, c.bg) >= 4.5, look + pal);
     const h = (q) => [1, 3, 5].map((i) => parseInt(q.slice(i, i + 2), 16)), k = h(c.ink), g = h(c.bg);
-    const tail = '#' + k.map((v, i) => Math.round(v * 0.72 + g[i] * 0.28).toString(16).padStart(2, '0')).join('');
+    const tail = '#' + k.map((v, i) => Math.round(v * c.soft + g[i] * (1 - c.soft)).toString(16).padStart(2, '0')).join('');
     assert.ok(con(tail, c.bg) >= 4.5, '没写成的 ' + look + pal);
     if (look === 'cyber') assert.ok(con(c.neon, c.bg) >= 3, pal + con(c.neon, c.bg));
   }
