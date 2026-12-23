@@ -1,0 +1,20 @@
+<view wx:if="{{on}}" class="se se--{{skin}} {{flow ? 'se--flow' : ''}} {{cut ? 'is-cut' : ''}}" style="{{root}}" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd" bindtouchcancel="onTouchCancel">
+  <view wx:if="{{solo}}" class="se__solo {{at === 'solo' ? 'is-on' : ''}}" style="{{solo.box}}" aria-role="text" aria-label="{{solo.label}}" aria-hidden="{{at !== 'solo'}}">
+    <view class="se__ink {{nudge === 'solo' ? 'is-nudge' : ''}}">
+      <text wx:if="{{plain}}" class="se__plain" style="{{solo.plain}}">{{solo.text}}</text>
+      <canvas wx:else type="2d" id="se-ink" class="se__cv" style="{{solo.canvas}}"></canvas>
+    </view>
+  </view>
+  <view wx:if="{{last}}" class="se__last {{at === 'last' ? 'is-on' : ''}}" style="{{last.box}}" aria-hidden="{{at !== 'last'}}">
+    <view class="se__body {{lost ? 'is-lost' : ''}}">
+      <view wx:for="{{last.paras}}" wx:key="i" class="se__p" style="{{item.style}}" aria-role="text" aria-label="{{item.label}}">
+        <text wx:if="{{item.head}}" class="se__t">{{item.head}}</text>
+        <view class="se__end" style="{{item.endStyle}}">
+          <text class="se__t">{{item.end}}</text>
+          <canvas wx:if="{{item.die}}" type="2d" id="se-die" class="se__die" style="{{item.dieStyle}}"></canvas>
+        </view>
+      </view>
+    </view>
+    <view class="se__take" style="{{last.take}}" catchtap="onTake" aria-role="button" aria-label="{{last.takeText}}"><text class="se__t se__go {{nudge === 'last' ? 'is-nudge' : ''}}">{{last.takeShow}}</text></view>
+  </view>
+</view>
