@@ -1,4 +1,6 @@
-# story-pic 接线(故事页 pages/play,M0 接)
+# story-pic 接线(故事页 pages/play)
+
+**已接**(M7-i):只换章首图,代码在 `pages/play/utils/dice-cover.js`;前几章没有章首图,不接。没绑 `settle()`:正文底下留白够,章首图总能滚到揭满的位置。下面是当初的接法说明。
 
 **放在哪**:`index.wxml` 里 `lookOn` 时的章首图(`item.kind === 'cover'`)和前几章的图,替换 `.hero` 里面的 `<image>`,外层 `.chfull__para` 不动。
 ```xml
