@@ -1,0 +1,1075 @@
+[
+ {
+  "key": "plain",
+  "name": "最后一件失物·没有规则",
+  "chapters": [
+   {
+    "name": "第一章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "a",
+      "name": "旧书店",
+      "basic": {
+       "validationMethod": 1,
+       "questionName": "店名是什么？",
+       "questionAnswer": "拾遗",
+       "hint1": "抬头看",
+       "hint2": "两个字"
+      }
+     },
+     {
+      "key": "p",
+      "name": "柜台",
+      "basic": {
+       "validationMethod": 3,
+       "questionName": "少了哪件？",
+       "questionA": "铜铃",
+       "questionB": "怀表",
+       "questionC": "钢笔",
+       "questionD": "账本",
+       "correctAnswer": "B",
+       "hint1": "听声音",
+       "hint2": "会走的",
+       "answerReveal": "怀表不见了"
+      }
+     }
+    ]
+   },
+   {
+    "name": "第二章",
+    "text": "第二章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "g",
+      "name": "码头",
+      "basic": {
+       "validationMethod": 5
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "rules",
+  "name": "最后一件失物·只有老规则",
+  "rules": {
+   "schemaVersion": 1,
+   "stateEnabled": true
+  },
+  "story": {
+   "schemaVersion": 1,
+   "ending": {
+    "endings": [
+     {
+      "code": "FOUND",
+      "title": "物归原主",
+      "summary": "怀表回到了主人手里",
+      "when": [
+       {
+        "var": "clue.watch",
+        "op": "GTE",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "code": "LOST",
+      "title": "还在架上",
+      "summary": "怀表还在等人",
+      "fallback": true
+     }
+    ]
+   }
+  },
+  "keys": [
+   {
+    "key": "clue.watch",
+    "type": "flag",
+    "label": "怀表"
+   }
+  ],
+  "chapters": [
+   {
+    "name": "第一章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "qaPick",
+      "name": "柜台",
+      "kit": "qaPick",
+      "effects": [
+       {
+        "op": "SET",
+        "var": "clue.watch",
+        "value": 1
+       }
+      ],
+      "hint": true
+     },
+     {
+      "key": "sort",
+      "name": "车票",
+      "kit": "sort"
+     }
+    ]
+   },
+   {
+    "name": "第二章",
+    "text": "第二章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "match",
+      "name": "还东西",
+      "kit": "match",
+      "skip": true
+     },
+     {
+      "key": "classify",
+      "name": "失物架",
+      "kit": "classify"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "check",
+  "name": "最后一件失物·老检定",
+  "rules": {
+   "schemaVersion": 1,
+   "checkEnabled": true,
+   "hp": {
+    "enabled": true,
+    "max": 10,
+    "init": 2
+   },
+   "luck": {
+    "enabled": true,
+    "max": 3,
+    "init": 2
+   },
+   "tiers": {
+    "easy": {
+     "dc": 8,
+     "damage": 1
+    },
+    "medium": {
+     "dc": 12,
+     "damage": 2
+    },
+    "hard": {
+     "dc": 16,
+     "damage": 3
+    }
+   },
+   "recovery": {
+    "stationEndIfHurt": 1,
+    "stageRestHpFloor": 2,
+    "stageRestLuckFloor": 1,
+    "exhaustRestHp": 4
+   },
+   "fumbleExtraDamage": 1,
+   "modCap": 4
+  },
+  "story": {
+   "schemaVersion": 1,
+   "ending": {
+    "endings": [
+     {
+      "code": "FOUND",
+      "title": "物归原主",
+      "summary": "怀表回到了主人手里",
+      "when": [
+       {
+        "var": "clue.watch",
+        "op": "GTE",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "code": "LOST",
+      "title": "还在架上",
+      "summary": "怀表还在等人",
+      "fallback": true
+     }
+    ]
+   }
+  },
+  "keys": [
+   {
+    "key": "clue.watch",
+    "type": "flag",
+    "label": "怀表"
+   }
+  ],
+  "dice": [
+   3,
+   15,
+   1,
+   2,
+   4,
+   9
+  ],
+  "chapters": [
+   {
+    "name": "第一章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "compass",
+      "name": "找门",
+      "kit": "compass",
+      "check": "easy",
+      "checkAfter": true
+     }
+    ]
+   },
+   {
+    "name": "第二章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "compass2",
+      "name": "找窗",
+      "kit": "compass",
+      "check": "hard",
+      "checkAfter": true
+     }
+    ]
+   },
+   {
+    "name": "第三章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "qaPick",
+      "name": "问店主",
+      "kit": "qaPick",
+      "effects": [
+       {
+        "op": "SET",
+        "var": "clue.watch",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "key": "hangman",
+      "name": "信上的字",
+      "kit": "hangman"
+     },
+     {
+      "key": "sort",
+      "name": "排票",
+      "kit": "sort"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "branch",
+  "name": "最后一件失物·分岔",
+  "rules": {
+   "schemaVersion": 1,
+   "stateEnabled": true
+  },
+  "story": {
+   "schemaVersion": 1,
+   "ending": {
+    "endings": [
+     {
+      "code": "FOUND",
+      "title": "物归原主",
+      "summary": "怀表回到了主人手里",
+      "when": [
+       {
+        "var": "clue.watch",
+        "op": "GTE",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "code": "LOST",
+      "title": "还在架上",
+      "summary": "怀表还在等人",
+      "fallback": true
+     }
+    ]
+   }
+  },
+  "keys": [
+   {
+    "key": "clue.watch",
+    "type": "flag",
+    "label": "怀表"
+   }
+  ],
+  "routeMode": "BRANCH_GRAPH",
+  "graph": {
+   "schemaVersion": 1,
+   "startNodeKey": "branch",
+   "terminalNodeKeys": [
+    "match",
+    "qaText"
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "fromNodeKey": "branch",
+     "toNodeKey": "match",
+     "trigger": {
+      "type": "ADVANCED_RESULT",
+      "outcomeCode": "KNOCK"
+     }
+    },
+    {
+     "id": "e2",
+     "fromNodeKey": "branch",
+     "toNodeKey": "qaText",
+     "trigger": {
+      "type": "ADVANCED_RESULT",
+      "outcomeCode": "PUSH"
+     }
+    }
+   ],
+   "fallbacks": [
+    {
+     "fromNodeKey": "branch",
+     "toNodeKey": "qaText"
+    }
+   ]
+  },
+  "chapters": [
+   {
+    "name": "第一章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "branch",
+      "name": "半掩的门",
+      "kit": "branch"
+     }
+    ]
+   },
+   {
+    "name": "第二章",
+    "text": "第二章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "match",
+      "name": "还东西",
+      "kit": "match",
+      "effects": [
+       {
+        "op": "SET",
+        "var": "clue.watch",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "key": "qaText",
+      "name": "招牌",
+      "kit": "qaText"
+     }
+    ]
+   }
+  ],
+  "second": {
+   "branch": [
+    [
+     "CHOOSE",
+     {
+      "optionId": "o2"
+     }
+    ]
+   ]
+  }
+ },
+ {
+  "key": "explore",
+  "name": "最后一件失物·随便走",
+  "productType": 2,
+  "rules": {
+   "schemaVersion": 1,
+   "stateEnabled": true
+  },
+  "chapters": [
+   {
+    "name": "第一章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "qaPick",
+      "name": "书店",
+      "kit": "qaPick"
+     },
+     {
+      "key": "note",
+      "name": "留言",
+      "kit": "note"
+     },
+     {
+      "key": "estimate",
+      "name": "数书",
+      "kit": "estimate"
+     }
+    ]
+   }
+  ],
+  "recruitDeadline": "2026-12-30 00:00:00"
+ },
+ {
+  "key": "team",
+  "name": "最后一件失物·一起找",
+  "rules": {
+   "schemaVersion": 1,
+   "stateEnabled": true
+  },
+  "story": {
+   "schemaVersion": 1,
+   "ending": {
+    "endings": [
+     {
+      "code": "FOUND",
+      "title": "物归原主",
+      "summary": "怀表回到了主人手里",
+      "when": [
+       {
+        "var": "clue.watch",
+        "op": "GTE",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "code": "LOST",
+      "title": "还在架上",
+      "summary": "怀表还在等人",
+      "fallback": true
+     }
+    ]
+   }
+  },
+  "keys": [
+   {
+    "key": "clue.watch",
+    "type": "flag",
+    "label": "怀表"
+   }
+  ],
+  "team": true,
+  "chapters": [
+   {
+    "name": "第一章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "qaPick",
+      "name": "柜台",
+      "kit": "qaPick",
+      "effects": [
+       {
+        "op": "SET",
+        "var": "clue.watch",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "key": "sort",
+      "name": "车票",
+      "kit": "sort"
+     }
+    ]
+   },
+   {
+    "name": "第二章",
+    "text": "第二章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "match",
+      "name": "还东西",
+      "kit": "match"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "unknown",
+  "name": "最后一件失物·不认识的字段",
+  "rules": {
+   "schemaVersion": 1,
+   "stateEnabled": true,
+   "futureThing": {
+    "a": 1,
+    "b": [
+     null,
+     "x"
+    ]
+   },
+   "zz": null
+  },
+  "story": {
+   "schemaVersion": 1,
+   "ending": {
+    "endings": [
+     {
+      "code": "FOUND",
+      "title": "物归原主",
+      "summary": "怀表回到了主人手里",
+      "when": [
+       {
+        "var": "clue.watch",
+        "op": "GTE",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "code": "LOST",
+      "title": "还在架上",
+      "summary": "怀表还在等人",
+      "fallback": true
+     }
+    ]
+   }
+  },
+  "keys": [
+   {
+    "key": "clue.watch",
+    "type": "flag",
+    "label": "怀表"
+   }
+  ],
+  "chapters": [
+   {
+    "name": "第一章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "qaPick",
+      "name": "柜台",
+      "kit": "qaPick",
+      "effects": [
+       {
+        "op": "SET",
+        "var": "clue.watch",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "key": "sort",
+      "name": "车票",
+      "kit": "sort"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "diceOff",
+  "name": "最后一件失物·关着的骰子",
+  "rules": {
+   "schemaVersion": 1,
+   "stateEnabled": true,
+   "diceRun": {
+    "enabled": false,
+    "startNeed": 11,
+    "midNeed": 16,
+    "endNeed": 22,
+    "afterStop": 1,
+    "afterLine": 1,
+    "afterChapter": "",
+    "afterKey": "",
+    "lead": "",
+    "clue": "抽屉里有半张票",
+    "win": [
+     "灯灭了，人还在。"
+    ],
+    "lose": [
+     "灯灭了。"
+    ]
+   }
+  },
+  "story": {
+   "schemaVersion": 1,
+   "ending": {
+    "endings": [
+     {
+      "code": "FOUND",
+      "title": "物归原主",
+      "summary": "怀表回到了主人手里",
+      "when": [
+       {
+        "var": "clue.watch",
+        "op": "GTE",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "code": "LOST",
+      "title": "还在架上",
+      "summary": "怀表还在等人",
+      "fallback": true
+     }
+    ]
+   }
+  },
+  "keys": [
+   {
+    "key": "clue.watch",
+    "type": "flag",
+    "label": "怀表"
+   }
+  ],
+  "chapters": [
+   {
+    "name": "第一章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "qaPick",
+      "name": "柜台",
+      "kit": "qaPick",
+      "effects": [
+       {
+        "op": "SET",
+        "var": "clue.watch",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "key": "sort",
+      "name": "车票",
+      "kit": "sort"
+     }
+    ]
+   },
+   {
+    "name": "第二章",
+    "text": "第二章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "match",
+      "name": "还东西",
+      "kit": "match"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "oldRun",
+  "name": "最后一件失物·开着门的老局",
+  "rules": {
+   "schemaVersion": 1,
+   "stateEnabled": true
+  },
+  "story": {
+   "schemaVersion": 1,
+   "ending": {
+    "endings": [
+     {
+      "code": "FOUND",
+      "title": "物归原主",
+      "summary": "怀表回到了主人手里",
+      "when": [
+       {
+        "var": "clue.watch",
+        "op": "GTE",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "code": "LOST",
+      "title": "还在架上",
+      "summary": "怀表还在等人",
+      "fallback": true
+     }
+    ]
+   }
+  },
+  "keys": [
+   {
+    "key": "clue.watch",
+    "type": "flag",
+    "label": "怀表"
+   }
+  ],
+  "later": {
+   "schemaVersion": 1,
+   "stateEnabled": true,
+   "diceRun": {
+    "enabled": true,
+    "startNeed": 11,
+    "midNeed": 16,
+    "endNeed": 22,
+    "afterStop": 1,
+    "afterLine": 1,
+    "afterChapter": "",
+    "afterKey": "",
+    "lead": "",
+    "clue": "抽屉里有半张票",
+    "win": [
+     "灯灭了，人还在。"
+    ],
+    "lose": [
+     "灯灭了。"
+    ]
+   }
+  },
+  "chapters": [
+   {
+    "name": "第一章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "qaPick",
+      "name": "柜台",
+      "kit": "qaPick",
+      "effects": [
+       {
+        "op": "SET",
+        "var": "clue.watch",
+        "value": 1
+       }
+      ],
+      "hint": true
+     },
+     {
+      "key": "sort",
+      "name": "车票",
+      "kit": "sort"
+     }
+    ]
+   },
+   {
+    "name": "第二章",
+    "text": "第二章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "match",
+      "name": "还东西",
+      "kit": "match"
+     },
+     {
+      "key": "qaText",
+      "name": "招牌",
+      "kit": "qaText"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "kits1",
+  "name": "最后一件失物·玩法1",
+  "rules": {
+   "schemaVersion": 1,
+   "stateEnabled": true
+  },
+  "chapters": [
+   {
+    "name": "第一章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "qaPick",
+      "name": "qaPick",
+      "kit": "qaPick"
+     },
+     {
+      "key": "qaStory",
+      "name": "qaStory",
+      "kit": "qaStory"
+     },
+     {
+      "key": "match",
+      "name": "match",
+      "kit": "match"
+     },
+     {
+      "key": "hangman",
+      "name": "hangman",
+      "kit": "hangman"
+     },
+     {
+      "key": "hiddenObject",
+      "name": "hiddenObject",
+      "kit": "hiddenObject"
+     },
+     {
+      "key": "note",
+      "name": "note",
+      "kit": "note"
+     },
+     {
+      "key": "dice",
+      "name": "dice",
+      "kit": "dice"
+     },
+     {
+      "key": "barter",
+      "name": "barter",
+      "kit": "barter"
+     },
+     {
+      "key": "testimony",
+      "name": "testimony",
+      "kit": "testimony"
+     },
+     {
+      "key": "diyName",
+      "name": "diyName",
+      "kit": "diyName"
+     },
+     {
+      "key": "ballShake",
+      "name": "ballShake",
+      "kit": "ballShake"
+     },
+     {
+      "key": "shout",
+      "name": "shout",
+      "kit": "shout"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "kits2",
+  "name": "最后一件失物·玩法2",
+  "rules": {
+   "schemaVersion": 1,
+   "checkEnabled": true,
+   "hp": {
+    "enabled": true,
+    "max": 10,
+    "init": 6
+   },
+   "luck": {
+    "enabled": true,
+    "max": 3,
+    "init": 2
+   },
+   "tiers": {
+    "easy": {
+     "dc": 8,
+     "damage": 1
+    },
+    "medium": {
+     "dc": 12,
+     "damage": 2
+    },
+    "hard": {
+     "dc": 16,
+     "damage": 3
+    }
+   },
+   "recovery": {
+    "stationEndIfHurt": 1,
+    "stageRestHpFloor": 4,
+    "stageRestLuckFloor": 1,
+    "exhaustRestHp": 4
+   },
+   "fumbleExtraDamage": 1,
+   "modCap": 4
+  },
+  "chapters": [
+   {
+    "name": "第一章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "qaText",
+      "name": "qaText",
+      "kit": "qaText"
+     },
+     {
+      "key": "branch",
+      "name": "branch",
+      "kit": "branch"
+     },
+     {
+      "key": "classify",
+      "name": "classify",
+      "kit": "classify"
+     },
+     {
+      "key": "estimate",
+      "name": "estimate",
+      "kit": "estimate"
+     },
+     {
+      "key": "random",
+      "name": "random",
+      "kit": "random"
+     },
+     {
+      "key": "typeIn",
+      "name": "typeIn",
+      "kit": "typeIn"
+     },
+     {
+      "key": "d20",
+      "name": "d20",
+      "kit": "d20"
+     },
+     {
+      "key": "mixer",
+      "name": "mixer",
+      "kit": "mixer"
+     },
+     {
+      "key": "streetSeq",
+      "name": "streetSeq",
+      "kit": "streetSeq"
+     },
+     {
+      "key": "dailySign",
+      "name": "dailySign",
+      "kit": "dailySign"
+     },
+     {
+      "key": "quietHold",
+      "name": "quietHold",
+      "kit": "quietHold"
+     },
+     {
+      "key": "countdown",
+      "name": "countdown",
+      "kit": "countdown"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "kits3",
+  "name": "最后一件失物·玩法3",
+  "rules": {
+   "schemaVersion": 1,
+   "stateEnabled": true
+  },
+  "chapters": [
+   {
+    "name": "第一章",
+    "text": "第一章。雨停了，失物招领处的灯还亮着。",
+    "nodes": [
+     {
+      "key": "qaMulti",
+      "name": "qaMulti",
+      "kit": "qaMulti"
+     },
+     {
+      "key": "sort",
+      "name": "sort",
+      "kit": "sort"
+     },
+     {
+      "key": "compare",
+      "name": "compare",
+      "kit": "compare"
+     },
+     {
+      "key": "pricePair",
+      "name": "pricePair",
+      "kit": "pricePair"
+     },
+     {
+      "key": "profile",
+      "name": "profile",
+      "kit": "profile"
+     },
+     {
+      "key": "coinFlip",
+      "name": "coinFlip",
+      "kit": "coinFlip"
+     },
+     {
+      "key": "scan",
+      "name": "scan",
+      "kit": "scan"
+     },
+     {
+      "key": "casebook",
+      "name": "casebook",
+      "kit": "casebook"
+     },
+     {
+      "key": "blindTaste",
+      "name": "blindTaste",
+      "kit": "blindTaste"
+     },
+     {
+      "key": "reaction",
+      "name": "reaction",
+      "kit": "reaction"
+     },
+     {
+      "key": "compass",
+      "name": "compass",
+      "kit": "compass"
+     },
+     {
+      "key": "stopwatch",
+      "name": "stopwatch",
+      "kit": "stopwatch"
+     },
+     {
+      "key": "silentOrder",
+      "name": "silentOrder",
+      "kit": "silentOrder"
+     },
+     {
+      "key": "musicCorner",
+      "name": "musicCorner",
+      "kit": "musicCorner"
+     },
+     {
+      "key": "timeWindow",
+      "name": "timeWindow",
+      "kit": "timeWindow"
+     },
+     {
+      "key": "photoCheck",
+      "name": "photoCheck",
+      "kit": "photoCheck"
+     },
+     {
+      "key": "slowTask",
+      "name": "slowTask",
+      "kit": "slowTask"
+     },
+     {
+      "key": "steps",
+      "name": "steps",
+      "kit": "steps"
+     },
+     {
+      "key": "album",
+      "name": "album",
+      "kit": "album"
+     },
+     {
+      "key": "predict",
+      "name": "predict",
+      "kit": "predict"
+     }
+    ]
+   }
+  ]
+ }
+]

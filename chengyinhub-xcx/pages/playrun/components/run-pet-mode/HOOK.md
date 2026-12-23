@@ -30,6 +30,6 @@
 - `act {type:'pet.play', payload:{play, win:true, stop}}`：玩成了，每站一次，输了不发。总控去调 `deed`，把回来的整份状态放进 `run`；`run.gifts` 里有了这一站就演。六秒没回来玩家能再点一次，这时会再发一遍，`deed` 重复发没事。
 - `act {type:'pet.take', payload:{stop, part}}`：捡到那一块，外面记到 `leg.got`。
 - `act {type:'pet.story', payload:{do:'again'|'pause'|'play'}}`：问答里点到的，没有朗读就不用管。
-- `feel {name}`：`tap` `tick` `hit` `bad` `win` `bounce` `crit`。
+- `feel {name}`：`press` `tick` `hit` `bad` `win` `arrive`（走到了、走完一章） `cheer`（小游戏赢了） `bounce` `crit`。
 
 `dice`、`d20` 用 dice 组那颗骰子，玩的时候多一块 WebGL 画布（一共两块），玩完就收；起不来就用画好的那张，照样能玩完。

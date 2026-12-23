@@ -1,5 +1,5 @@
 // 选择题 · 圆形句号（星尘、末世）。只做接线：手和状态在 engine/model.js，画法在 engine/draw.js。接口见 ../q-shell/API.md
-const { pickCanvas } = require('../../core/canvas.js');
+const { pick, dead } = require('../q-kit/pick.js');
 const { point } = require('../q-kit/touch.js');
 const { save } = require('../q-kit/shot.js');
 const { toList } = require('../q-shell/contract.js');
@@ -40,7 +40,7 @@ Component({
       this.scene.receipt(receipt, phase);
     },
     open(id) {
-      pickCanvas(this, '.qd__cv').then((c) => {
+      pick(this, '.qd__cv').then((c) => {
         if (!c || this.id !== id || this.scene) return;
         const { look, pal, reduced, data, area, phase, receipt } = this.properties;
         this.scene = Scene({
@@ -50,7 +50,7 @@ Component({
         this.scene.receipt(receipt, phase);
         if (this.want) { this.want = false; this.scene.demo(); }
         this.createSelectorQuery().select('.qd').boundingClientRect((r) => { this.box = r; }).exec();
-      });
+      }).catch(() => dead(this));
     },
     drop() {
       if (this.scene) this.scene.free();

@@ -10,8 +10,8 @@ const VT = `const ga=document.getAnimations.bind(document);document.getAnimation
 async function act(side, q, tag) {
   const until = async s => { for (let i = 0; i < 700; i++) { if ([].concat(s).includes(await side.st())) return; await side.go(16, 1); } throw new Error(`${q.out} ${tag}：没走到 ${s}，停在 ${await side.st()}`); }, marks = [];
   for (const [k, a, b] of q.plan) {
-    if (k === 'wait') await until('wait'); else if (k === 'until') await until(a); else if (k === 'go') await side.go(a);
-    else if (k === 'snap') for (let i = 0; i < b; i++) { if (i) await side.go(q.step || 96); await side.shot(path.join(out, `${q.out}~${a}~${String(i).padStart(2, '0')}~${tag}.png`)); marks.push(Object.assign({ s: a, i }, await side.where())); }
+    if (k === 'wait') { await until('wait'); if (side.ready) await side.ready(); } else if (k === 'until') await until(a); else if (k === 'go') await side.go(a);
+    else if (k === 'snap') for (let i = 0; i < b; i++) { if (i) await side.go(q.step || 96); const w = await side.where(); if (!w) break; await side.shot(path.join(out, `${q.out}~${a}~${String(i).padStart(2, '0')}~${tag}.png`)); marks.push(Object.assign({ s: a, i }, w)); }   // 网页掷完就把这一层拆了，那以后没得拍
     else await side[k](a, b);
   }
   fs.writeFileSync(path.join(out, `${q.out}~${tag}.json`), JSON.stringify(marks));
@@ -24,20 +24,22 @@ async function web(browser, q, keep) {
     const go = ms => page.evaluate(async ([n]) => { await window.__vt.adv(n, n > 600 ? 48 : 16); }, [ms]); await page.evaluate(() => { while (GAMES.length < 5) GAMES.push(GAMES[0]); }); await go(64);
     await page.evaluate(q => {
       const D = DICE.open; window.__dice = q.n.slice(); if (q.reduced) document.querySelector('#ph').classList.add('reduced');
+      if (q.W) { const p = document.querySelector('#ph'); for (const [k, v] of [['width', q.W], ['height', q.H]]) p.style.setProperty(k, v + 'px', 'important'); }   // 网页那台手机本来固定 390×844
       DICE.open = o => { if (q.stat) Object.assign(ST(), q.stat); const pic = k => PLAY3.pic(k[0], k.slice(2)); if (q.kind !== 'first') { const b = Array.from({ length: ST().hp }, () => ({ k: 'hp', n: 1 })); (q.deeds || []).forEach((s, i) => b.push({ k: 'pic', n: 1, src: pic(q.icons[s]) })); if (q.kind === 'mid' && q.clue !== false) b.push({ k: 'clue', n: 2, src: pic('c-letter') }); if (q.kind === 'end' && q.side) b.push({ k: 'side', n: 2, src: pic('c-letter') }); o.bonus = b; } if (q.say) o[q.kind === 'end' ? 'sayEnd' : 'say'] = q.say; DICE.force = window.__dice.shift(); const r = D(o); DICE.force = window.__first = q.n[0]; window.__me = DICE.cur; window.__opt = o; return r; };
       RP.set(0, q.look, q.pal || 'default'); RP.go(q.kind === 'first' ? 'start' : q.kind, '');
     }, Object.assign({ icons }, q));
     if (q.kind === 'mid') { await go(1100); await page.evaluate(() => document.querySelector('#ph .dz-dot').click()); } else for (let i = 0; i < 80 && !(await page.evaluate(() => !!window.__me)); i++) await go(48);
     const ph = page.locator('#ph'), side = {
       go, st: () => page.evaluate(() => window.__me.st),
-      where: () => page.evaluate(() => { const m = window.__me, b = m.g3.petBox() || {}, r = q => q && [q.x, q.y, q.r].map(v => Math.round(v * 10) / 10), e = document.querySelector('#ph .dz .pm__bub'), z = e.getBoundingClientRect(), p = document.querySelector('#ph').getBoundingClientRect(); return { pet: Object.fromEntries(Object.entries(b).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 10) / 10 : v])), act: m.a.state, die: m.die ? r(m.die.at()) : null, foe: m.rival && r(m.rival.at()), bub: e.classList.contains('off') ? null : [z.left - p.left, z.top - p.top, z.width, z.height].map(Math.round) }; }), shot: file => page.evaluate(() => window.__vt.paint()).then(() => ph.screenshot({ path: file })),
+      where: () => page.evaluate(() => { const m = window.__me; if (!document.querySelector('#ph .dz .pm__bub') || !m.g3) return null; const b = m.g3.petBox() || {}, r = q => q && [q.x, q.y, q.r].map(v => Math.round(v * 10) / 10), e = document.querySelector('#ph .dz .pm__bub'), z = e.getBoundingClientRect(), p = document.querySelector('#ph').getBoundingClientRect(); return { pet: Object.fromEntries(Object.entries(b).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 10) / 10 : v])), act: m.a.state, die: m.die ? r(m.die.at()) : null, foe: m.rival && r(m.rival.at()), bub: e.classList.contains('off') ? null : [z.left - p.left, z.top - p.top, z.width, z.height].map(Math.round) }; }), shot: file => page.evaluate(() => window.__vt.paint()).then(() => ph.screenshot({ path: file })),
       cast: () => page.evaluate(() => { DICE.force = window.__first; window.__me.cast(); }), again: () => page.evaluate(n => { window.__first = n; window.__me.again(); }, q.n[1]), accept: () => page.evaluate(() => document.querySelector('#ph .dz__quit').click())
     };
     const o = await page.evaluate(() => ({ from: window.__opt.from || null, say: window.__opt.say, clue: RUN.R().clue })); keep.from = o.from; keep.say = o.say; keep.clue = o.clue; keep.icons = await page.evaluate(m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, PLAY3.pic(v[0], v.slice(2))])), Object.assign({ L: 'c-letter' }, icons));
     /* 背景：把掷骰这一层藏起来，拍一张故事自己的底，给右边垫着 */
     keep.bg = async () => { const f = path.join(out, `${q.out}~bg.jpg`); await page.addStyleTag({ content: '.nodz .dz,.nodz .dz__dot{opacity:0!important;transition:none!important}' }); await page.evaluate(() => document.querySelector('#ph').classList.add('nodz')); await ph.screenshot({ path: f, type: 'jpeg', quality: 92 }); await page.evaluate(() => document.querySelector('#ph').classList.remove('nodz')); return f; };
+    side.ready = async () => { if (!keep.bgFile) keep.bgFile = await keep.bg(); };   // 轮到你扔的时候拍：故事的字已经藏好了，掷完再拍会透出来
     keep.box = await ph.boundingBox(); await act(side, q, 'w'); if (errors.length) console.log(q.out, '网页报错', errors[0]);
-    keep.bgFile = await keep.bg();
+    await side.ready();
   } finally { await close(); }
 }
 let html = '';
@@ -45,7 +47,7 @@ async function mini(browser, q, keep) {
   html = html || buildPage(path.join(__dirname, '..'), true).html.replace('bottom: tall ? 34 : 0', 'bottom: Object.__film ? 0 : tall ? 34 : 0').replace('const stage = this._s = createStage(', 'const stage = this._s = Object.__stage = createStage(').replace(/module\.exports = \{ createServer, CASES[^\n]*/g, m => `${m} if (Object.__film) { scenes.film = one(Object.__film, {}); Object.__reply = reply; }`);
   const { page, errors, close } = await openPage(browser, { w: q.W || 390, h: q.H || 844, scale: q.scale || 1, mounts: { '/page.html': html, '/fs': '/', '/site': site, '/out': path.resolve(out) } });
   try {
-    await page.route(PET_BASE + '**', r => { const f = path.join(pets, new URL(r.request().url()).pathname.split('/').slice(-2).join('/')); return fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp', body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });
+    await page.route(PET_BASE + '**', r => { const name = new URL(r.request().url()).pathname.split('/').slice(-2).join('/'), f = [name, name.replace('@stage', '')].map(n => path.join(pets, n)).find(n => fs.existsSync(n)) || ''; return fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp', body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });
     await page.goto(SITE + '/page.html');
     const at = p => (p ? (/^data:|^http/.test(p) ? p : `${SITE}/site/${p}`) : ''), ic = keep.icons || {}, c = { kind: q.kind, dice: q.n, stat: q.stat, deeds: q.deeds || [], clue: q.clue, sideDone: !!q.side, from: q.from === undefined ? keep.from : q.from, icons: { deed: Object.fromEntries((q.deeds || []).map(s => [s, at(ic[s])])), side: at(ic.L) }, say: q.say || keep.say, clueText: keep.clue };
     await page.evaluate(async ([c, q]) => {

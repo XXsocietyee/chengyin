@@ -1,0 +1,1748 @@
+[
+ {
+  "key": "qaPick",
+  "config": {
+   "schemaVersion": 1,
+   "qa": {
+    "enabled": true,
+    "mode": "PICK",
+    "title": "柜台上少了哪一件？",
+    "lead": "看一眼柜台",
+    "options": [
+     {
+      "id": "a",
+      "label": "铜铃",
+      "correct": false,
+      "fb": "铃还在"
+     },
+     {
+      "id": "b",
+      "label": "怀表",
+      "correct": true,
+      "fb": "对，表不见了"
+     },
+     {
+      "id": "c",
+      "label": "钢笔",
+      "correct": false
+     }
+    ],
+    "maxTries": 3,
+    "xp": 10
+   },
+   "hintLadder": [
+    {
+     "level": 1,
+     "type": "TEXT",
+     "payload": "听一听有没有滴答声"
+    },
+    {
+     "level": 2,
+     "type": "TEXT",
+     "payload": "看看柜台左边"
+    }
+   ]
+  },
+  "miss": [
+   [
+    "SUBMIT_QA",
+    {
+     "optionId": "a"
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_QA",
+    {
+     "optionId": "b"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "qaText",
+  "config": {
+   "schemaVersion": 1,
+   "qa": {
+    "enabled": true,
+    "mode": "TYPE",
+    "title": "招牌上写着什么？",
+    "answerText": "拾遗",
+    "xp": 10
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_QA",
+    {
+     "input": "旧书"
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_QA",
+    {
+     "input": "拾遗"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "qaMulti",
+  "config": {
+   "schemaVersion": 1,
+   "qa": {
+    "enabled": true,
+    "mode": "PICK",
+    "multi": true,
+    "title": "哪两件是新放上来的？",
+    "options": [
+     {
+      "id": "a",
+      "label": "茶杯",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "label": "账本",
+      "correct": true
+     },
+     {
+      "id": "c",
+      "label": "台灯"
+     }
+    ]
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_QA",
+    {
+     "optionIds": [
+      "a",
+      "c"
+     ]
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_QA",
+    {
+     "optionIds": [
+      "a",
+      "b"
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "key": "qaStory",
+  "config": {
+   "schemaVersion": 1,
+   "qa": {
+    "enabled": true,
+    "mode": "PICK",
+    "judge": false,
+    "title": "你想先问谁？",
+    "options": [
+     {
+      "id": "a",
+      "label": "问店主",
+      "fb": "店主抬起头"
+     },
+     {
+      "id": "b",
+      "label": "问客人",
+      "fb": "客人摆摆手"
+     }
+    ]
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "SUBMIT_QA",
+    {
+     "optionId": "a"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "branch",
+  "config": {
+   "schemaVersion": 1,
+   "branch": {
+    "enabled": true,
+    "startStepId": "s1",
+    "steps": [
+     {
+      "id": "s1",
+      "title": "门半掩着",
+      "body": "灯还亮着",
+      "options": [
+       {
+        "id": "o1",
+        "label": "敲门",
+        "nextStepId": "s2"
+       },
+       {
+        "id": "o2",
+        "label": "推门",
+        "nextStepId": "s3"
+       }
+      ]
+     },
+     {
+      "id": "s2",
+      "title": "有人应声",
+      "body": "进来吧",
+      "terminal": true,
+      "outcomeCode": "KNOCK",
+      "options": []
+     },
+     {
+      "id": "s3",
+      "title": "没有人",
+      "body": "桌上有张纸",
+      "terminal": true,
+      "outcomeCode": "PUSH",
+      "options": []
+     }
+    ]
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "CHOOSE",
+    {
+     "optionId": "o1"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "sort",
+  "config": {
+   "schemaVersion": 1,
+   "sort": {
+    "enabled": true,
+    "prompt": "按先后把四张票排好",
+    "items": [
+     {
+      "id": "a",
+      "label": "早班车票"
+     },
+     {
+      "id": "b",
+      "label": "戏票"
+     },
+     {
+      "id": "c",
+      "label": "收据"
+     },
+     {
+      "id": "d",
+      "label": "晚班车票"
+     }
+    ],
+    "answerOrder": [
+     "a",
+     "c",
+     "b",
+     "d"
+    ],
+    "xp": 10
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_SORT",
+    {
+     "order": [
+      "d",
+      "c",
+      "b",
+      "a"
+     ]
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_SORT",
+    {
+     "order": [
+      "a",
+      "c",
+      "b",
+      "d"
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "key": "match",
+  "config": {
+   "schemaVersion": 1,
+   "match": {
+    "enabled": true,
+    "prompt": "把东西还给主人",
+    "left": [
+     {
+      "id": "a",
+      "label": "伞"
+     },
+     {
+      "id": "b",
+      "label": "帽子"
+     },
+     {
+      "id": "c",
+      "label": "手套"
+     }
+    ],
+    "right": [
+     {
+      "id": "x",
+      "label": "老周"
+     },
+     {
+      "id": "y",
+      "label": "阿宁"
+     },
+     {
+      "id": "z",
+      "label": "小何"
+     }
+    ],
+    "pairs": [
+     [
+      "a",
+      "y"
+     ],
+     [
+      "b",
+      "x"
+     ],
+     [
+      "c",
+      "z"
+     ]
+    ],
+    "xp": 10
+   },
+   "hintLadder": [
+    {
+     "level": 1,
+     "type": "TEXT",
+     "payload": "伞是阿宁的"
+    },
+    {
+     "level": 2,
+     "type": "SKIP"
+    }
+   ]
+  },
+  "miss": [
+   [
+    "SUBMIT_MATCH",
+    {
+     "pairs": [
+      [
+       "a",
+       "x"
+      ],
+      [
+       "b",
+       "y"
+      ],
+      [
+       "c",
+       "z"
+      ]
+     ]
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_MATCH",
+    {
+     "pairs": [
+      [
+       "a",
+       "y"
+      ],
+      [
+       "b",
+       "x"
+      ],
+      [
+       "c",
+       "z"
+      ]
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "key": "classify",
+  "config": {
+   "schemaVersion": 1,
+   "classify": {
+    "enabled": true,
+    "prompt": "分一分失物",
+    "bins": [
+     {
+      "id": "p",
+      "label": "纸"
+     },
+     {
+      "id": "m",
+      "label": "铁"
+     }
+    ],
+    "items": [
+     {
+      "id": "a",
+      "label": "车票"
+     },
+     {
+      "id": "b",
+      "label": "钥匙"
+     },
+     {
+      "id": "c",
+      "label": "信封"
+     },
+     {
+      "id": "d",
+      "label": "发卡"
+     }
+    ],
+    "answer": {
+     "a": "p",
+     "b": "m",
+     "c": "p",
+     "d": "m"
+    },
+    "xp": 10
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_CLASSIFY",
+    {
+     "placement": {
+      "a": "m",
+      "b": "m",
+      "c": "p",
+      "d": "p"
+     }
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_CLASSIFY",
+    {
+     "placement": {
+      "a": "p",
+      "b": "m",
+      "c": "p",
+      "d": "m"
+     }
+    }
+   ]
+  ]
+ },
+ {
+  "key": "compare",
+  "config": {
+   "schemaVersion": 1,
+   "compare": {
+    "enabled": true,
+    "prompt": "两份口供对不上的地方",
+    "left": {
+     "label": "店主",
+     "items": [
+      {
+       "id": "l1",
+       "time": "七点",
+       "text": "开门"
+      },
+      {
+       "id": "l2",
+       "time": "八点",
+       "text": "有人来过"
+      }
+     ]
+    },
+    "right": {
+     "label": "客人",
+     "items": [
+      {
+       "id": "r1",
+       "time": "七点",
+       "text": "门锁着"
+      },
+      {
+       "id": "r2",
+       "time": "八点",
+       "text": "我来过"
+      }
+     ]
+    },
+    "answer": [
+     "r1"
+    ],
+    "xp": 10
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_COMPARE",
+    {
+     "marked": [
+      "l2"
+     ]
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_COMPARE",
+    {
+     "marked": [
+      "r1"
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "key": "hangman",
+  "config": {
+   "schemaVersion": 1,
+   "hangman": {
+    "enabled": true,
+    "answer": "等她来",
+    "format": [
+     null,
+     "她",
+     null
+    ],
+    "pool": [
+     "等",
+     "来",
+     "去",
+     "我"
+    ]
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_HANGMAN",
+    {
+     "input": "去来"
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_HANGMAN",
+    {
+     "input": "等来"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "estimate",
+  "config": {
+   "schemaVersion": 1,
+   "estimate": {
+    "enabled": true,
+    "title": "架上有多少本书？",
+    "unit": "本",
+    "min": 0,
+    "max": 200,
+    "answer": 120,
+    "tolerance": 10,
+    "reveal": "一共 120 本"
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_ESTIMATE",
+    {
+     "value": 20
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_ESTIMATE",
+    {
+     "value": 118
+    }
+   ]
+  ]
+ },
+ {
+  "key": "pricePair",
+  "config": {
+   "schemaVersion": 1,
+   "pricePair": {
+    "enabled": true,
+    "title": "哪一件最旧？",
+    "items": [
+     {
+      "id": "a",
+      "name": "茶壶",
+      "imageUrl": "/images/a.png"
+     },
+     {
+      "id": "b",
+      "name": "皮箱",
+      "imageUrl": "/images/b.png",
+      "correct": true
+     },
+     {
+      "id": "c",
+      "name": "台钟",
+      "imageUrl": "/images/c.png"
+     }
+    ]
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_PRICE_PAIR",
+    {
+     "pickId": "a"
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_PRICE_PAIR",
+    {
+     "pickId": "b"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "hiddenObject",
+  "config": {
+   "schemaVersion": 1,
+   "hiddenObject": {
+    "enabled": true,
+    "title": "找出三样小东西",
+    "imageUrl": "/images/desk.png",
+    "hotspots": [
+     {
+      "id": "h1",
+      "label": "发卡",
+      "x": 0.2,
+      "y": 0.2,
+      "r": 0.05
+     },
+     {
+      "id": "h2",
+      "label": "纽扣",
+      "x": 0.5,
+      "y": 0.5,
+      "r": 0.05
+     },
+     {
+      "id": "h3",
+      "label": "车票",
+      "x": 0.8,
+      "y": 0.8,
+      "r": 0.05
+     }
+    ]
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_HIDDEN_OBJECT",
+    {
+     "x": 0.9,
+     "y": 0.1
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_HIDDEN_OBJECT",
+    {
+     "x": 0.2,
+     "y": 0.2
+    }
+   ],
+   [
+    "SUBMIT_HIDDEN_OBJECT",
+    {
+     "x": 0.5,
+     "y": 0.5
+    }
+   ],
+   [
+    "SUBMIT_HIDDEN_OBJECT",
+    {
+     "x": 0.8,
+     "y": 0.8
+    }
+   ]
+  ]
+ },
+ {
+  "key": "predict",
+  "config": {
+   "schemaVersion": 1,
+   "predict": {
+    "enabled": true,
+    "question": "明天会有人来认领吗？",
+    "options": [
+     {
+      "key": "y",
+      "label": "会"
+     },
+     {
+      "key": "n",
+      "label": "不会"
+     }
+    ],
+    "closeAtHour": 18,
+    "revealDays": 1,
+    "revealHour": 20
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "SUBMIT_PREDICT",
+    {
+     "optionKey": "y"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "random",
+  "config": {
+   "schemaVersion": 1,
+   "random": {
+    "enabled": true,
+    "drawCount": 1,
+    "items": [
+     {
+      "id": "a",
+      "label": "旧照片",
+      "weight": 1,
+      "content": "背面有字"
+     },
+     {
+      "id": "b",
+      "label": "旧信",
+      "weight": 1,
+      "content": "没有寄出"
+     }
+    ]
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "DRAW",
+    {}
+   ]
+  ]
+ },
+ {
+  "key": "profile",
+  "config": {
+   "schemaVersion": 1,
+   "profile": {
+    "enabled": true,
+    "title": "登记",
+    "questions": [
+     {
+      "key": "name",
+      "label": "怎么称呼",
+      "kind": "text",
+      "maxLength": 12
+     },
+     {
+      "key": "way",
+      "label": "怎么来的",
+      "kind": "pick",
+      "options": [
+       {
+        "key": "walk",
+        "label": "走来的"
+       },
+       {
+        "key": "bus",
+        "label": "坐车"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "SUBMIT_PROFILE",
+    {
+     "answers": {
+      "name": "阿宁",
+      "way": "walk"
+     }
+    }
+   ]
+  ]
+ },
+ {
+  "key": "note",
+  "config": {
+   "schemaVersion": 1,
+   "note": {
+    "enabled": true,
+    "title": "留一句话",
+    "prompt": "写给失主",
+    "maxLength": 40,
+    "presets": [
+     "东西我收好了"
+    ]
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "SUBMIT_NOTE",
+    {
+     "text": "东西我收好了"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "typeIn",
+  "config": {
+   "schemaVersion": 1,
+   "typeIn": {
+    "enabled": true,
+    "title": "照着打一遍",
+    "target": "物归原主",
+    "seconds": 20,
+    "tries": 2
+   }
+  },
+  "miss": [
+   [
+    "START_CHALLENGE",
+    {
+     "game": "typeIn"
+    }
+   ],
+   [
+    "SUBMIT_TYPE_IN",
+    {
+     "text": "物归",
+     "elapsedMs": 4000
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "START_CHALLENGE",
+    {
+     "game": "typeIn"
+    }
+   ],
+   [
+    "SUBMIT_TYPE_IN",
+    {
+     "text": "物归原主",
+     "elapsedMs": 4000
+    }
+   ]
+  ]
+ },
+ {
+  "key": "coinFlip",
+  "config": {
+   "schemaVersion": 1,
+   "coinFlip": {
+    "enabled": true,
+    "heads": {
+     "label": "正面",
+     "action": "往左走"
+    },
+    "tails": {
+     "label": "反面",
+     "action": "往右走"
+    }
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "FLIP_COIN",
+    {}
+   ]
+  ]
+ },
+ {
+  "key": "dice",
+  "config": {
+   "schemaVersion": 1,
+   "diceRoll": {
+    "enabled": true,
+    "diceCount": 1,
+    "faces": [
+     "看门口",
+     "看柜台",
+     "看窗边",
+     "看地上",
+     "看架子",
+     "问店主"
+    ]
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "ROLL_DICE",
+    {}
+   ]
+  ]
+ },
+ {
+  "key": "d20",
+  "config": {
+   "schemaVersion": 1,
+   "diceRoll": {
+    "enabled": true,
+    "mode": "d20",
+    "dc": 12,
+    "modifier": 1,
+    "rollMode": "normal",
+    "successText": "锁开了",
+    "failText": "锁没动"
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "ROLL_DICE",
+    {}
+   ]
+  ]
+ },
+ {
+  "key": "scan",
+  "config": {
+   "schemaVersion": 1,
+   "scan": {
+    "enabled": true,
+    "kind": "TEXT",
+    "reply": "柜台下面有张便条"
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_SCAN",
+    {
+     "code": "nope"
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_SCAN",
+    {
+     "code": "{code}"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "barter",
+  "config": {
+   "schemaVersion": 1,
+   "barter": {
+    "enabled": true,
+    "title": "换回怀表",
+    "start": [
+     "i1"
+    ],
+    "items": [
+     {
+      "id": "i1",
+      "name": "雨伞"
+     },
+     {
+      "id": "i2",
+      "name": "围巾"
+     },
+     {
+      "id": "i3",
+      "name": "怀表"
+     }
+    ],
+    "goals": [
+     {
+      "id": "g1",
+      "label": "拿到怀表",
+      "need": "i3"
+     }
+    ],
+    "offers": [
+     {
+      "id": "t1",
+      "key": "阿宁",
+      "give": "i1",
+      "get": "i2",
+      "fb": "还没轮到我"
+     },
+     {
+      "id": "t2",
+      "key": "老周",
+      "give": "i2",
+      "get": "i3",
+      "fb": "我要围巾"
+     }
+    ]
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_BARTER",
+    {
+     "order": [
+      "t2",
+      "t1"
+     ]
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_BARTER",
+    {
+     "order": [
+      "t1",
+      "t2"
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "key": "mixer",
+  "config": {
+   "schemaVersion": 1,
+   "mixer": {
+    "enabled": true,
+    "title": "哪一轨没声音",
+    "tracks": [
+     {
+      "id": "drum",
+      "label": "鼓",
+      "muted": false
+     },
+     {
+      "id": "voc",
+      "label": "人声",
+      "muted": true
+     }
+    ],
+    "answer": "voc",
+    "wrongReply": "再听听",
+    "maxTries": 3
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_MIXER",
+    {
+     "trackId": "drum",
+     "unmuted": []
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_MIXER",
+    {
+     "trackId": "voc",
+     "unmuted": [
+      "voc"
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "key": "casebook",
+  "config": {
+   "schemaVersion": 1,
+   "casebook": {
+    "enabled": true,
+    "title": "怀表去哪了",
+    "chips": [
+     {
+      "id": "p1",
+      "label": "老周",
+      "kind": "person"
+     },
+     {
+      "id": "p2",
+      "label": "阿宁",
+      "kind": "person"
+     },
+     {
+      "id": "l1",
+      "label": "柜台",
+      "kind": "place"
+     },
+     {
+      "id": "l2",
+      "label": "窗边",
+      "kind": "place"
+     }
+    ],
+    "panels": [
+     {
+      "id": "s1",
+      "text": "{b1}在{b2}拿走了怀表",
+      "blanks": [
+       {
+        "id": "b1",
+        "accepts": [
+         "person"
+        ]
+       },
+       {
+        "id": "b2",
+        "accepts": [
+         "place"
+        ]
+       }
+      ],
+      "answer": {
+       "b1": "p1",
+       "b2": "l1"
+      }
+     }
+    ],
+    "closeWithin": 1,
+    "confirmInSets": 0,
+    "maxTries": 0
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_CASEBOOK",
+    {
+     "panelId": "s1",
+     "fill": {
+      "b1": "p2",
+      "b2": "l2"
+     }
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_CASEBOOK",
+    {
+     "panelId": "s1",
+     "fill": {
+      "b1": "p1",
+      "b2": "l1"
+     }
+    }
+   ]
+  ]
+ },
+ {
+  "key": "testimony",
+  "config": {
+   "schemaVersion": 1,
+   "testimony": {
+    "enabled": true,
+    "speaker": {
+     "name": "老周"
+    },
+    "statements": [
+     {
+      "id": "t1",
+      "text": "我一直在门口",
+      "press": "那会儿下着雨"
+     },
+     {
+      "id": "t2",
+      "text": "我没见过怀表",
+      "press": "什么怀表？"
+     }
+    ],
+    "evidence": [
+     {
+      "id": "o1",
+      "label": "怀表链"
+     },
+     {
+      "id": "o2",
+      "label": "雨伞"
+     }
+    ],
+    "accept": [
+     {
+      "statement": "t2",
+      "evidence": "o1"
+     }
+    ],
+    "credibility": 3,
+    "wrongReply": "他摇摇头"
+   }
+  },
+  "miss": [
+   [
+    "PRESS_TESTIMONY",
+    {
+     "statementId": "t1"
+    }
+   ],
+   [
+    "SUBMIT_TESTIMONY",
+    {
+     "statementId": "t1",
+     "evidenceId": "o2"
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_TESTIMONY",
+    {
+     "statementId": "t2",
+     "evidenceId": "o1"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "streetSeq",
+  "config": {
+   "schemaVersion": 1,
+   "streetSeq": {
+    "enabled": true,
+    "prompt": "照着墙上的箭头走",
+    "mode": "heading",
+    "directions": 4,
+    "tolerance": 20,
+    "holdSeconds": 1,
+    "variants": [
+     {
+      "id": "v1",
+      "pictogram": "/images/v1.png",
+      "answer": [
+       "N",
+       "E",
+       "E",
+       "S"
+      ]
+     },
+     {
+      "id": "v2",
+      "pictogram": "/images/v2.png",
+      "answer": [
+       "N",
+       "E",
+       "E",
+       "S"
+      ]
+     }
+    ]
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_STREET_SEQ",
+    {
+     "seq": [
+      "S",
+      "E",
+      "E",
+      "N"
+     ],
+     "bearings": [
+      180,
+      90,
+      90,
+      0
+     ]
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_STREET_SEQ",
+    {
+     "seq": [
+      "N",
+      "E",
+      "E",
+      "S"
+     ],
+     "bearings": [
+      0,
+      90,
+      90,
+      180
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "key": "blindTaste",
+  "config": {
+   "schemaVersion": 1,
+   "blindTaste": {
+    "enabled": true,
+    "title": "闻一闻是哪种茶",
+    "options": [
+     {
+      "key": "a",
+      "label": "绿茶"
+     },
+     {
+      "key": "b",
+      "label": "红茶"
+     }
+    ],
+    "answerKey": "b"
+   }
+  },
+  "miss": [
+   [
+    "SUBMIT_BLIND_TASTE",
+    {
+     "key": "a"
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "SUBMIT_BLIND_TASTE",
+    {
+     "key": "b"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "diyName",
+  "config": {
+   "schemaVersion": 1,
+   "diyName": {
+    "enabled": true,
+    "title": "给它起个名字",
+    "maxLength": 16,
+    "suggestions": [
+     "等等"
+    ]
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "SUBMIT_DIY_NAME",
+    {
+     "name": "等等"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "dailySign",
+  "config": {
+   "schemaVersion": 1,
+   "dailySign": {
+    "enabled": true,
+    "poems": [
+     [
+      "灯还亮着",
+      "人会回来"
+     ]
+    ],
+    "signer": "店主"
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "CLAIM_DAILY_SIGN",
+    {}
+   ]
+  ]
+ },
+ {
+  "key": "slowTask",
+  "config": {
+   "schemaVersion": 1,
+   "slowTask": {
+    "enabled": true,
+    "title": "等一天再来",
+    "unlockText": "有人来过",
+    "waitDays": 1
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "START_SLOW_TASK",
+    {}
+   ]
+  ]
+ },
+ {
+  "key": "silentOrder",
+  "config": {
+   "schemaVersion": 1,
+   "silentOrder": {
+    "enabled": true,
+    "title": "不说话点一杯",
+    "rule": "只能比划",
+    "limitSeconds": 60
+   }
+  },
+  "miss": [],
+  "hit": []
+ },
+ {
+  "key": "musicCorner",
+  "config": {
+   "schemaVersion": 1,
+   "musicCorner": {
+    "enabled": true,
+    "title": "放一首歌",
+    "trackName": "旧唱片",
+    "durationSeconds": 60
+   }
+  },
+  "miss": [],
+  "hit": []
+ },
+ {
+  "key": "timeWindow",
+  "config": {
+   "schemaVersion": 1,
+   "timeWindow": {
+    "enabled": true,
+    "openFrom": "08:00",
+    "openTo": "22:00",
+    "title": "白天开门"
+   }
+  },
+  "miss": [],
+  "hit": []
+ },
+ {
+  "key": "album",
+  "config": {
+   "schemaVersion": 1,
+   "album": {
+    "enabled": true,
+    "images": [
+     {
+      "url": "/images/p1.png",
+      "line": "门口"
+     }
+    ]
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "SUBMIT_ALBUM",
+    {
+     "viewed": true
+    }
+   ]
+  ]
+ },
+ {
+  "key": "photoCheck",
+  "config": {
+   "schemaVersion": 1,
+   "photoCheck": {
+    "enabled": true,
+    "title": "拍下招牌",
+    "requirement": "能看清招牌",
+    "maxTries": 3,
+    "fallback": "pass"
+   }
+  },
+  "miss": [],
+  "hit": []
+ },
+ {
+  "key": "steps",
+  "config": {
+   "schemaVersion": 1,
+   "steps": {
+    "enabled": true,
+    "goal": 1000
+   }
+  },
+  "miss": [],
+  "hit": []
+ },
+ {
+  "key": "reaction",
+  "config": {
+   "schemaVersion": 1,
+   "reaction": {
+    "enabled": true,
+    "rounds": 2,
+    "goalMs": 800
+   }
+  },
+  "miss": [
+   [
+    "START_CHALLENGE",
+    {
+     "game": "reaction"
+    }
+   ],
+   [
+    "SUBMIT_REACTION",
+    {
+     "roundsMs": [
+      1500,
+      1500
+     ],
+     "game": "reaction",
+     "attemptId": "{attempt}"
+    }
+   ]
+  ],
+  "hit": []
+ },
+ {
+  "key": "ballShake",
+  "config": {
+   "schemaVersion": 1,
+   "ballShake": {
+    "enabled": true,
+    "goal": 5
+   }
+  },
+  "miss": [
+   [
+    "START_CHALLENGE",
+    {
+     "game": "ballShake"
+    }
+   ],
+   [
+    "SUBMIT_BALL_SHAKE",
+    {
+     "hits": 1,
+     "game": "ballShake",
+     "attemptId": "{attempt}"
+    }
+   ]
+  ],
+  "hit": []
+ },
+ {
+  "key": "quietHold",
+  "config": {
+   "schemaVersion": 1,
+   "quietHold": {
+    "enabled": true,
+    "seconds": 5
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "START_CHALLENGE",
+    {
+     "game": "quietHold"
+    }
+   ],
+   [
+    "SUBMIT_QUIET_HOLD",
+    {
+     "heldMs": 5200,
+     "game": "quietHold",
+     "attemptId": "{attempt}"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "compass",
+  "config": {
+   "schemaVersion": 1,
+   "compass": {
+    "enabled": true,
+    "bearing": 90,
+    "tolerance": 15,
+    "holdSeconds": 1,
+    "allowSkip": true
+   }
+  },
+  "miss": [
+   [
+    "START_CHALLENGE",
+    {
+     "game": "compass"
+    }
+   ],
+   [
+    "SUBMIT_COMPASS",
+    {
+     "bearing": 200,
+     "heldMs": 1500,
+     "game": "compass",
+     "attemptId": "{attempt}"
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "START_CHALLENGE",
+    {
+     "game": "compass"
+    }
+   ],
+   [
+    "SUBMIT_COMPASS",
+    {
+     "bearing": 92,
+     "heldMs": 1500,
+     "game": "compass",
+     "attemptId": "{attempt}"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "shout",
+  "config": {
+   "schemaVersion": 1,
+   "shout": {
+    "enabled": true,
+    "seconds": 5
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "START_CHALLENGE",
+    {
+     "game": "shout"
+    }
+   ],
+   [
+    "SUBMIT_SHOUT",
+    {
+     "heldMs": 5200,
+     "game": "shout",
+     "attemptId": "{attempt}"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "countdown",
+  "config": {
+   "schemaVersion": 1,
+   "countdown": {
+    "enabled": true,
+    "seconds": 5,
+    "doneText": "到点了"
+   }
+  },
+  "miss": [],
+  "hit": [
+   [
+    "START_CHALLENGE",
+    {
+     "game": "countdown"
+    }
+   ],
+   [
+    "SUBMIT_COUNTDOWN",
+    {
+     "game": "countdown",
+     "attemptId": "{attempt}"
+    }
+   ]
+  ]
+ },
+ {
+  "key": "stopwatch",
+  "config": {
+   "schemaVersion": 1,
+   "stopwatch": {
+    "enabled": true,
+    "targetSeconds": 5,
+    "toleranceMs": 500,
+    "tries": 3
+   }
+  },
+  "miss": [
+   [
+    "START_CHALLENGE",
+    {
+     "game": "stopwatch"
+    }
+   ],
+   [
+    "SUBMIT_STOPWATCH",
+    {
+     "stoppedMs": 9000,
+     "game": "stopwatch",
+     "attemptId": "{attempt}"
+    }
+   ]
+  ],
+  "hit": [
+   [
+    "START_CHALLENGE",
+    {
+     "game": "stopwatch"
+    }
+   ],
+   [
+    "SUBMIT_STOPWATCH",
+    {
+     "stoppedMs": 5100,
+     "game": "stopwatch",
+     "attemptId": "{attempt}"
+    }
+   ]
+  ]
+ }
+]

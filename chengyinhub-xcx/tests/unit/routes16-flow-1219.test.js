@@ -9,7 +9,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 
 test('K8 章末一行「轻点 · 去下一站 X / 下一章」:不是按钮组件,复用 .nxd 行,点它与点屏同一出口', () => {
   const w = read('pages/play/index.wxml')
-  const row = w.match(/<view wx:if="\{\{!chapter\.ending && !isPreview && chapterParas\.length <= paraLimit && plim\.end\(chapterParas\)\}\}" class="nxd"[^>]*catchtap="onStoryDone"[^>]*>([\s\S]*?)<\/view><\/view>/)
+  const row = w.match(/<view wx:if="\{\{!\(\(dice\.end \|\| dice\.plain\) && allDone\) && !chapter\.ending && !isPreview && chapterParas\.length <= paraLimit && plim\.end\(chapterParas\)\}\}" class="nxd"[^>]*catchtap="onStoryDone"[^>]*>([\s\S]*?)<\/view><\/view>/)
   assert.ok(row, '章末提示行')
   assert.match(row[1], /轻点 · \{\{nextNode\.name \? '去下一站 ' \+ nextNode\.name : '下一章'\}\}/)
   assert.doesNotMatch(row[0], /cy-btn/)

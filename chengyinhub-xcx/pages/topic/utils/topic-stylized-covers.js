@@ -4,27 +4,28 @@
 
 const stationImage = require('./station-image.js');
 
+const COVER_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/topic-covers/';   // 图在 OSS,原图存在 docs/delivery/pkg-1223-cdn-upload
 const OFFICIAL_STYLIZED_COVERS = Object.freeze({
-  '9913001': '/pages/topic/images/covers/9913001.jpg', // 夜巡 · 深圳大鹏古城暗夜水墨悬疑
-  '9913101': '/pages/topic/images/covers/9913101.jpg', // 密信 · 1949上海外滩复古密电报纸谍战
-  '9913201': '/pages/topic/images/covers/9913201.jpg', // 消失的她 · 香港中环霓虹雨夜电影胶片
-  '9913301': '/pages/topic/images/covers/9913301.jpg', // 迟到情书 · 天津解放北路火漆信封复古油画
-  '9913401': '/pages/topic/images/covers/9913401.jpg', // 震惊体 · 天津五大道复古幽默小报拼贴
-  '9913501': '/pages/topic/images/covers/9913501.jpg', // 铅字 · 上海商务印书馆金属活字印刷插画
-  '9913601': '/pages/topic/images/covers/9913601.jpg', // 七封信 · 上海邮政大楼复古邮戳信笺手绘
-  '9913701': '/pages/topic/images/covers/9913701.jpg', // 洋楼怪谈 · 天津意风区哥特洋楼烛光志怪
-  '9913801': '/pages/topic/images/covers/9913801.jpg', // 蓝宝石 · 上海外白渡桥月夜蓝宝石星盘航海
-  '9913901': '/pages/topic/images/covers/9913901.jpg', // 失忆之夜 · 南京老门东雾夜秦淮灯影推理
-  '9914001': '/pages/topic/images/covers/9914001.jpg', // 爷爷的画 · 杭州吴山河坊街温暖水彩速写
-  '9914101': '/pages/topic/images/covers/9914101.jpg', // 抢稿 · 1931上海报社印刷机霓虹雨夜谍影
-  '9914201': '/pages/topic/images/covers/9914201.jpg', // 替身 · 上海老电影院聚光灯双面剪影黑色电影
-  '9914301': '/pages/topic/images/covers/9914301.jpg', // 旧物罢工 · 上海武夷路奇幻会动的旧物插画
-  '9914401': '/pages/topic/images/covers/9914401.jpg', // 陌生同学 · 上海大学路日系青春梧桐街角
-  '9914501': '/pages/topic/images/covers/9914501.jpg', // 冒牌货 · 上海静安咖啡馆都市轻喜剧波普
-  '9914601': '/pages/topic/images/covers/9914601.jpg', // 一猫三主 · 上海永嘉路老洋房窗台治愈绘本
-  '9914701': '/pages/topic/images/covers/9914701.jpg', // 乐队重聚 · 西安红砖水塔电吉他磁带摇滚海报
-  '9914801': '/pages/topic/images/covers/9914801.jpg', // 毕业清仓 · 厦门海风骑楼夏日青春插画
-  '9915101': '/pages/topic/images/covers/9915101.jpg', // 末日寒冬 · 零下28°C冰封上海暴雪警报科幻
+  '9913001': COVER_BASE + '9913001-810a37977a.jpg', // 夜巡 · 深圳大鹏古城暗夜水墨悬疑
+  '9913101': COVER_BASE + '9913101-4952b4c1d9.jpg', // 密信 · 1949上海外滩复古密电报纸谍战
+  '9913201': COVER_BASE + '9913201-227f252762.jpg', // 消失的她 · 香港中环霓虹雨夜电影胶片
+  '9913301': COVER_BASE + '9913301-f478184670.jpg', // 迟到情书 · 天津解放北路火漆信封复古油画
+  '9913401': COVER_BASE + '9913401-479a11c509.jpg', // 震惊体 · 天津五大道复古幽默小报拼贴
+  '9913501': COVER_BASE + '9913501-6e5d040673.jpg', // 铅字 · 上海商务印书馆金属活字印刷插画
+  '9913601': COVER_BASE + '9913601-71a0615807.jpg', // 七封信 · 上海邮政大楼复古邮戳信笺手绘
+  '9913701': COVER_BASE + '9913701-a398781f97.jpg', // 洋楼怪谈 · 天津意风区哥特洋楼烛光志怪
+  '9913801': COVER_BASE + '9913801-b8da68374c.jpg', // 蓝宝石 · 上海外白渡桥月夜蓝宝石星盘航海
+  '9913901': COVER_BASE + '9913901-a88a9b8fc4.jpg', // 失忆之夜 · 南京老门东雾夜秦淮灯影推理
+  '9914001': COVER_BASE + '9914001-61bb46e2b4.jpg', // 爷爷的画 · 杭州吴山河坊街温暖水彩速写
+  '9914101': COVER_BASE + '9914101-c07ef71697.jpg', // 抢稿 · 1931上海报社印刷机霓虹雨夜谍影
+  '9914201': COVER_BASE + '9914201-062e261b83.jpg', // 替身 · 上海老电影院聚光灯双面剪影黑色电影
+  '9914301': COVER_BASE + '9914301-03f62bd6e5.jpg', // 旧物罢工 · 上海武夷路奇幻会动的旧物插画
+  '9914401': COVER_BASE + '9914401-24b8e5e2a4.jpg', // 陌生同学 · 上海大学路日系青春梧桐街角
+  '9914501': COVER_BASE + '9914501-5da865576b.jpg', // 冒牌货 · 上海静安咖啡馆都市轻喜剧波普
+  '9914601': COVER_BASE + '9914601-6bbf5ce083.jpg', // 一猫三主 · 上海永嘉路老洋房窗台治愈绘本
+  '9914701': COVER_BASE + '9914701-d63d9b69da.jpg', // 乐队重聚 · 西安红砖水塔电吉他磁带摇滚海报
+  '9914801': COVER_BASE + '9914801-bc73892cdc.jpg', // 毕业清仓 · 厦门海风骑楼夏日青春插画
+  '9915101': COVER_BASE + '9915101-6a93b48171.jpg', // 末日寒冬 · 零下28°C冰封上海暴雪警报科幻
 });
 
 function topicKey(topicOrId) {

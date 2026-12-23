@@ -167,6 +167,8 @@ public final class DiceRunEngine {
     public static boolean deed(DiceRunRules c, ObjectNode run, Road road, int stop, boolean hint) {
         if (!run.hasNonNull("points")) throw order();
         if (stop < 1 || stop > road.stops) throw badRequest();
+        // 配过宠物模式的主题:这一站没有小游戏就不收
+        if (c.petStops != null && (!c.petStops.containsKey(stop) || !c.petStops.get(stop).has("play"))) throw badRequest();
         if (stop != road.now && !has(run.get("done"), stop)) throw order();
         if (has(run.get("deeds"), stop)) return false;
         ((ArrayNode) run.get("deeds")).add(stop);
@@ -229,6 +231,7 @@ public final class DiceRunEngine {
         out.putObject("need").put("start", c.startNeed).put("mid", c.midNeed).put("end", c.endNeed);
         ObjectNode place = out.putObject("place").put("afterStop", c.afterStop).put("afterLine", c.afterLine)
                 .put("afterChapter", c.afterChapter).put("afterKey", c.afterKey);
+        if (c.afterPara > 0) place.put("afterPara", c.afterPara);
         place.set("quiet", array(c.quietStops));
         place.set("noBall", array(c.noBallStops));
         out.set("start", copy(run, "start"));
@@ -238,6 +241,18 @@ public final class DiceRunEngine {
         out.set("deeds", array(sorted(run.path("deeds"))));
         out.set("gifts", run.path("gifts").isArray() ? run.get("gifts").deepCopy() : NODES.arrayNode());
         out.set("side", copy(run, "side"));
+        if (c.petStops != null) out.set("leg", leg(c, road));
+        return out;
+    }
+
+    /** 现在该去的那一站立着什么、玩什么。没配、安静、走完都是 null。问话里能送东西的不说,问到再给。 */
+    private static JsonNode leg(DiceRunRules c, Road road) {
+        ObjectNode mine = road.over || c.quietStops.contains(road.now) ? null : c.petStops.get(road.now);
+        if (mine == null) return NODES.nullNode();
+        ObjectNode out = NODES.objectNode().put("stop", road.now);
+        out.setAll(mine.deepCopy());
+        if (!c.petPaper.isEmpty()) out.put("paper", c.petPaper);
+        for (JsonNode one : out.path("ask").path("items")) ((ObjectNode) one).remove("give");
         return out;
     }
 

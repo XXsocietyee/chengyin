@@ -77,3 +77,7 @@
 .gk-look--survival { --gk-glow: 0 0 46rpx rgba(169, 155, 255, .42); } /* ds-ok r7 末世光晕(业主 12-11 不用橙:雷暴紫) ≈ 24px */
 .gk-look--survival { --gk-k-font: var(--lk-fm, monospace); --gk-k-ls: .12; --gk-num-font: var(--lk-fm, monospace); --gk-num-ls: .12; }
 .gk-look--cyber { --gk-num-font: var(--lk-fm, monospace); --gk-k-font: var(--lk-fm, monospace); --gk-k-ls: .1; } /* 原型 gameskin.css:167 城市眉标等宽、字距 .1em */
+/* 开了掷骰的末世主题:强调色跟掷骰那一层(与 look-tokens.wxss 的 look-dice 同值) */
+.gk-dice.gk-look--survival.gk-pal--default { --gk-hi: #FF8A3D; --gk-on: #150C04; --gk-glow: 0 0 46rpx rgba(255,138,61,.42); } /* ds-ok 掷骰 · 末世 */
+.gk-dice.gk-look--survival.gk-pal--blue { --gk-hi: #FFB35C; --gk-on: #150C04; --gk-glow: 0 0 46rpx rgba(255,179,92,.42); } /* ds-ok 掷骰 · 末世 */
+.gk-dice.gk-look--survival.gk-pal--white { --gk-hi: #D4561E; --gk-on: #150C04; --gk-glow: 0 0 46rpx rgba(212,86,30,.42); } /* ds-ok 掷骰 · 末世 */

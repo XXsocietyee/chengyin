@@ -33,7 +33,7 @@ function game(o) {
     run(0.35);
     if (!keep) m.up(1);
   };
-  run(1.4);
+  if (!x.early) run(1.4);
   return { m, log, run, push, slot, H, of: (n) => log.filter((q) => q[0] === n), tell: (k) => { const i = m.g.R[k].s.i; m.receive({ ok: x.right[i] === k, rows: [k] }); } };
 }
 
@@ -230,6 +230,28 @@ test('晚到的判对：手上已经换了别的条，也摆得回来', () => {
   x.run(0.1);
   assert.deepStrictEqual([1, 2, 0].map(x.slot), [0, 1, 2]);
   assert.ok(x.of('settle').pop()[1] && x.m.g.S[3].al === 0);
+});
+
+test('弹开以后马上又抓同一条：演完那一声照样说，只说一次', () => {
+  const x = game();
+  x.push(0, 0);
+  x.m.receive({ ok: false, rows: [0] });
+  x.m.up(1);
+  x.run(0.65);
+  const n = x.of('settle').length;
+  x.m.down(3, [280, (x.slot(0) + 0.5) * 100]);
+  x.run(1.5);
+  x.m.up(3);
+  assert.deepStrictEqual([n <= 1, x.of('settle').length], [true, 1]);
+});
+
+test('还没撕开就叫示范：进场 2.2 秒时动一次', () => {
+  const x = game({ early: true });
+  x.m.demo();
+  x.run(2.0);
+  assert.ok(x.m.g.S[0].x > 12);
+  x.run(0.5);
+  assert.ok(x.m.g.S[0].x < 12);
 });
 
 test('减弱动态：马上到位，还是问服务器', () => {

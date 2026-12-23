@@ -71,4 +71,7 @@ t('题出来了报一声 up，只报一次；一直没出来报 fallback', () =>
   const P = page('choice'), of = (k) => P.got.filter((x) => x.type === k).length; P.clk.go(1500); eq([of('up'), of('fallback')], [1, 0]); P.clk.go(5000); eq([of('up'), of('fallback')], [1, 0]);
   P.got.length = 0; P.put({}); P.s.setProps({ show: false }); P.s.selectComponent = () => null; P.s.setProps({ show: true }); P.clk.go(2000); eq([of('up'), of('fallback')], [0, 0]); P.clk.go(2500); eq([of('up'), of('fallback')], [0, 1]);
 });
+t('题组件说画布起不来：报 fallback', () => {
+  const P = page('order'); P.clk.go(1500); P.s.onDead(); eq(P.got.filter((x) => x.type === 'fallback').length, 1);
+});
 console.log(n + ' 项全过'); process.exit(0);

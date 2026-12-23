@@ -27,10 +27,10 @@
     }
     return out;
   };
-  // 每个选项都配了图可以到 6 张,不然 4 个
-  var qaMost = function (list) {
-    for (var i = 0; i < (list || []).length; i++) { if (!list[i].img) return 4; }
-    return (list || []).length ? 6 : 4;
+  // 选择题最多 6 个;开了指认结案 4 个,带证据表 12 个
+  var qaMost = function (advanced) {
+    if (advanced.accusation && advanced.accusation.enabled) return 4;
+    return advanced.qa.table ? 12 : 6;
   };
   module.exports = {
     qaMost: qaMost,
@@ -286,6 +286,7 @@
     <view class="cg-adv-repeat" wx:for="{{advanced.qa.options}}" wx:key="id" wx:for-index="qi">
       <view class="cg-adv-repeat-head">
         <text>选项 {{qi + 1}}</text>
+        <view wx:if="{{qi}}" class="cg-adv-del cg-adv-del--up" data-path="qa.options" data-index="{{qi}}" bindtap="moveRowUp" aria-role="button" aria-label="选项 {{qi + 1}} 往前一位" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="chevron-right" size="28" /></view>
         <view class="cg-adv-del" data-path="qa.options" data-index="{{qi}}" bindtap="removeAdvancedRow" aria-role="button" aria-label="删除选项 {{qi + 1}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
       </view>
       <!-- UG-02 r2:选项图与文案并排一行;图片说明默认取选项文案,不另设一栏 -->
@@ -300,7 +301,7 @@
       <view class="cg-qz-err" wx:if="{{qzOptionErrors[qi]}}">{{qzOptionErrors[qi]}}</view>
       <view class="cg-qa-fb">
         <view class="cg-cfg-label">选中后的反馈</view>
-        <textarea class="cg-cfg-textarea" value="{{item.fb}}" placeholder="选了它之后玩家看到的文字" maxlength="120" data-path="qa.options" data-index="{{qi}}" data-field="fb" bindinput="updateAdvancedRow" />
+        <textarea class="cg-cfg-textarea" value="{{item.fb}}" placeholder="选了它之后玩家看到的文字" maxlength="300" data-path="qa.options" data-index="{{qi}}" data-field="fb" bindinput="updateAdvancedRow" />
         <view class="cg-qmedia cg-qa-imgs">
           <view class="cg-qmedia-slot" wx:for="{{item.fbImgs}}" wx:key="*this" wx:for-item="img" wx:for-index="ii" data-index="{{qi}}" data-img="{{ii}}" bindtap="tapQaFbImg" aria-role="button" aria-label="选项 {{qi + 1}} 反馈图片 {{ii + 1}}" hover-class="cy-pressed" hover-stay-time="80">
             <image class="cg-qmedia-img" src="{{img}}" mode="aspectFill" />
@@ -329,7 +330,7 @@
     </view>
     <cy-inline-error kind="error" class="cg-inline-error" wx:if="{{advanced.qa.judge !== false && qaAnswerError}}" title="{{qaAnswerError}}" />
     <cy-inline-error kind="field" class="cg-inline-error" wx:if="{{errors.advanced && advancedErrorField === 'qa.options'}}" title="{{errors.advanced}}" />
-    <view class="cg-adv-add" wx:if="{{advanced.qa.options.length < opt.qaMost(advanced.qa.options)}}" data-path="qa.options" bindtap="addAdvancedRow" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加选项</view>
+    <view class="cg-adv-add" wx:if="{{advanced.qa.options.length < opt.qaMost(advanced)}}" data-path="qa.options" bindtap="addAdvancedRow" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加选项</view>
     <block wx:if="{{advanced.qa.judge !== false && !advanced.qa.multi}}">
     <view class="cg-qa-sec">指认结案</view>
     <view class="cg-rw-line"><view class="cg-rw-meta"><view class="cg-rw-name">把选项做成人物指认</view></view><cy-switch checked="{{qzAccusationOn}}" bindchange="qzAccusationToggle" accessibility-label="把选项做成人物指认" /></view>
@@ -375,6 +376,8 @@
     <view class="cg-gcfg" wx:if="{{gameSection === 'hangman'}}">
       <view class="cg-adv-body">
     <view class="cg-rw-line"><view class="cg-rw-meta"><view class="cg-rw-name">逐字猜词</view></view><cy-switch checked="{{true}}" bindchange="qzHangmanForm" accessibility-label="逐字猜词" /></view>
+    <view class="cg-cfg-label">题干</view>
+    <input class="cg-cfg-input" value="{{advanced.hangman.prompt}}" maxlength="120" placeholder="例如 捡到的地方在哪里" data-section="hangman" data-field="prompt" bindinput="onAdvancedField" />
     <view class="cg-cfg-label">答案 <text class="req" aria-hidden="true">*</text></view>
     <input class="cg-cfg-input" value="{{advanced.hangman.answer}}" maxlength="40" placeholder="例如 ENDLESS" bindinput="qzHangmanAnswer" />
     <block wx:if="{{qzHangmanGroups.length}}">
@@ -392,6 +395,10 @@
     </view>
     </block>
     <cy-inline-error class="cg-qz-err" wx:if="{{qzHangmanError}}" kind="field" title="{{qzHangmanError}}" />
+    <view class="cg-cfg-label">备选的字</view>
+    <input class="cg-cfg-input" value="{{qzPoolText}}" maxlength="200" placeholder="例如 回 家 走 开 等 我" bindinput="qzHangmanPool" bindblur="qzHangmanPoolBlur" />
+    <cy-inline-error class="cg-qz-err" wx:if="{{qzPoolError}}" kind="field" title="{{qzPoolError}}" />
+    <view class="cg-cfg-hint" wx:elif="{{qzPoolThin}}">字太少，至少 {{qzPoolThin || 2}} 个</view>
     <view class="cg-cfg-label">其他可接受写法</view>
     <view class="cg-qz-line" wx:for="{{advanced.hangman.aliases}}" wx:key="index">
       <input class="cg-cfg-input" value="{{item}}" placeholder="例如 NICOLAS AND PERNELLE" data-index="{{index}}" bindinput="qzHangmanAlias" />
@@ -657,11 +664,14 @@
     <view class="cg-adv-repeat" wx:for="{{advanced.sort.items}}" wx:key="id" wx:for-index="si">
     <view class="cg-adv-repeat-head">
       <text>第 {{si + 1}} 步</text>
+      <view wx:if="{{si}}" class="cg-adv-del cg-adv-del--up" data-path="sort.items" data-index="{{si}}" bindtap="moveRowUp" aria-role="button" aria-label="第 {{si + 1}} 步往前一位" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="chevron-right" size="28" /></view>
       <view class="cg-adv-del" data-index="{{si}}" bindtap="removeSortItem" aria-role="button" aria-label="删除" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
     </view>
     <input class="cg-cfg-input" value="{{item.label}}" placeholder="例如 先温杯" data-path="sort.items" data-index="{{si}}" data-field="label" bindinput="updateAdvancedRow" />
     </view>
     <view class="cg-adv-add" bindtap="addSortItem" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加一步</view>
+    <view class="cg-cfg-label">捋出来的词</view>
+    <input class="cg-cfg-input" value="{{advanced.sort.word}}" maxlength="6" placeholder="例如 开门" data-section="sort" data-field="word" bindinput="onAdvancedField" />
       </view>
     </view>
     <view class="cg-gcfg" wx:if="{{gameSection === 'match' || segmentOn.match}}">
@@ -673,6 +683,7 @@
     <view class="cg-adv-repeat" wx:for="{{advanced.match.left}}" wx:key="id" wx:for-index="mi" wx:for-item="leftRow">
     <view class="cg-adv-repeat-head">
       <text>第 {{mi + 1}} 对</text>
+      <view wx:if="{{mi}}" class="cg-adv-del cg-adv-del--up" data-path="match.left" data-index="{{mi}}" bindtap="moveRowUp" aria-role="button" aria-label="第 {{mi + 1}} 对往前一位" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="chevron-right" size="28" /></view>
       <view class="cg-adv-del" data-index="{{mi}}" bindtap="removeMatchPair" aria-role="button" aria-label="删除" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
     </view>
     <view class="cg-adv-grid">
@@ -681,6 +692,12 @@
     </view>
     </view>
     <view class="cg-adv-add" bindtap="addMatchPair" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加一对</view>
+    <view class="cg-cfg-label">右边多出来的</view>
+    <view class="cg-qz-line" wx:for="{{advanced.match.extra}}" wx:key="id" wx:for-index="ei">
+      <input class="cg-cfg-input" value="{{item.label}}" maxlength="40" placeholder="例如 送报的小孩" data-path="match.extra" data-index="{{ei}}" data-field="label" bindinput="updateAdvancedRow" />
+      <view class="cg-adv-del" data-path="match.extra" data-index="{{ei}}" bindtap="removeAdvancedRow" aria-role="button" aria-label="删除多出来的 {{ei + 1}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
+    </view>
+    <view class="cg-adv-add" bindtap="addMatchExtra" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加一条</view>
       </view>
     </view>
     <view class="cg-gcfg" wx:if="{{gameSection === 'classify' || segmentOn.classify}}">
@@ -692,6 +709,7 @@
     <view class="cg-adv-repeat" wx:for="{{advanced.classify.bins}}" wx:key="id" wx:for-index="bi" wx:for-item="binRow">
     <view class="cg-adv-repeat-head">
       <text>类别 {{bi + 1}}</text>
+      <view wx:if="{{bi}}" class="cg-adv-del cg-adv-del--up" data-path="classify.bins" data-index="{{bi}}" bindtap="moveRowUp" aria-role="button" aria-label="类别 {{bi + 1}} 往前一位" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="chevron-right" size="28" /></view>
       <view class="cg-adv-del" data-index="{{bi}}" bindtap="removeClassifyBin" aria-role="button" aria-label="删除" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
     </view>
     <input class="cg-cfg-input" value="{{binRow.label}}" placeholder="例如 器具 / 耗材" data-path="classify.bins" data-index="{{bi}}" data-field="label" bindinput="updateAdvancedRow" />
@@ -701,6 +719,7 @@
     <view class="cg-adv-repeat" wx:for="{{advanced.classify.items}}" wx:key="id" wx:for-index="ci" wx:for-item="itemRow">
     <view class="cg-adv-repeat-head">
       <text>条目 {{ci + 1}}</text>
+      <view wx:if="{{ci}}" class="cg-adv-del cg-adv-del--up" data-path="classify.items" data-index="{{ci}}" bindtap="moveRowUp" aria-role="button" aria-label="条目 {{ci + 1}} 往前一位" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="chevron-right" size="28" /></view>
       <view class="cg-adv-del" data-index="{{ci}}" bindtap="removeClassifyItem" aria-role="button" aria-label="删除" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
     </view>
     <input class="cg-cfg-input" value="{{itemRow.label}}" placeholder="例如 滤杯" data-path="classify.items" data-index="{{ci}}" data-field="label" bindinput="updateAdvancedRow" />
@@ -1082,6 +1101,33 @@
     </view>
     </view>
 
+    <view class="cg-gcfg" wx:if="{{advanced.branch.enabled || (!r5Editor.nextDisabledReason && gameSection && !lockedGames.branch)}}">
+      <view class="cg-adv-body">
+      <view class="cg-r5-sec" wx:if="{{gameSection !== 'branch'}}">{{advanced.branch.enabled && advanced.outcomeRules.version !== 1 ? '剧情选择' : '反馈分段（本站内）'}}</view>
+
+    <view class="cg-adv-repeat" wx:for="{{advanced.branch.steps}}" wx:key="id" wx:for-index="si" wx:for-item="step">
+    <view class="cg-adv-repeat-head"><text>第 {{si + 1}} 段</text><view class="cg-adv-del" data-index="{{si}}" bindtap="removeBranchStep" aria-role="button" aria-label="删除" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view></view>
+    <input class="cg-cfg-input" value="{{step.title}}" placeholder="标题" data-index="{{si}}" data-field="title" bindinput="updateBranchStep" />
+    <textarea class="cg-cfg-textarea" value="{{step.body}}" maxlength="1000" placeholder="这一段的内容" data-index="{{si}}" data-field="body" bindinput="updateBranchStep" />
+    <view class="cg-rw-line compact"><view class="cg-rw-name">到这里结束</view><cy-switch checked="{{step.terminal}}" data-index="{{si}}" bindchange="toggleBranchTerminal" /></view>
+    <view wx:if="{{step.terminal && advanced.branch.enabled && advanced.outcomeRules.version !== 1}}" class="cg-outcome-fields">
+      <view class="cg-cfg-label">名称（仅自己可见）</view>
+      <input class="cg-cfg-input" value="{{step.outcomeLabel}}" placeholder="例如 找到钟楼" data-index="{{si}}" data-field="outcomeLabel" bindinput="updateBranchStep" />
+    </view>
+    <view wx:if="{{!step.terminal}}" class="cg-adv-options">
+      <view class="cg-adv-repeat" wx:for="{{step.options}}" wx:key="id" wx:for-index="oi" wx:for-item="option">
+        <view class="cg-adv-repeat-head"><text>选项 {{oi + 1}}</text><view wx:if="{{oi}}" class="cg-adv-del cg-adv-del--up" data-path="branch.steps[{{si}}].options" data-index="{{oi}}" bindtap="moveRowUp" aria-role="button" aria-label="选项 {{oi + 1}} 往前一位" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="chevron-right" size="28" /></view><view class="cg-adv-del" data-stepindex="{{si}}" data-optionindex="{{oi}}" bindtap="removeBranchOption" aria-role="button" aria-label="删除选项" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view></view>
+        <input class="cg-cfg-input" value="{{option.label}}" placeholder="选项" data-stepindex="{{si}}" data-optionindex="{{oi}}" data-field="label" bindinput="updateBranchOption" />
+        <cy-dropdown topic-editor columns="{{2}}" range="{{r5Editor.feedbackStepOptions}}" range-key="label" reason-key="reason" value="{{opt.idx(r5Editor.feedbackStepOptions, option.nextStepId)}}" data-stepindex="{{si}}" data-optionindex="{{oi}}" bind:change="pickBranchNextStep"><view class="cg-pick"><text class="cg-pick-text">{{opt.label(r5Editor.feedbackStepOptions, option.nextStepId)}}</text><view class="cg-caret"><cy-icon name="back" size="28" /></view></view></cy-dropdown>
+        <input class="cg-cfg-input" wx:if="{{advanced.branch.enabled && advanced.outcomeRules.version !== 1}}" type="number" value="{{option.score}}" placeholder="得分" data-stepindex="{{si}}" data-optionindex="{{oi}}" data-field="score" data-numeric="1" bindinput="updateBranchOption" />
+      </view>
+      <view class="cg-adv-add" data-index="{{si}}" bindtap="addBranchOption" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加选项</view>
+    </view>
+    </view>
+    <view class="cg-adv-add" bindtap="addBranchStep" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加一段</view>
+      </view>
+    </view>
+
     <view class="cg-try" wx:if="{{gameKey && gameCurrent.section}}" bindtap="tryCurrentGame"
         aria-role="button" aria-label="按这份配置试玩" hover-class="cy-pressed" hover-stay-time="80">
     <cy-icon name="play" size="32" />按这份配置试玩
@@ -1229,33 +1275,6 @@
       </block>
     </view>
     </block>
-    <view class="cg-gcfg" wx:if="{{advanced.branch.enabled || (!r5Editor.nextDisabledReason && gameSection && !lockedGames.branch)}}">
-      <view class="cg-adv-body">
-      <view class="cg-r5-sec">{{advanced.branch.enabled && advanced.outcomeRules.version !== 1 ? '分支剧情（旧设置）' : '反馈分段（本站内）'}}</view>
-
-    <view class="cg-adv-repeat" wx:for="{{advanced.branch.steps}}" wx:key="id" wx:for-index="si" wx:for-item="step">
-    <view class="cg-adv-repeat-head"><text>步骤 {{si + 1}}</text><view class="cg-adv-del" data-index="{{si}}" bindtap="removeBranchStep" aria-role="button" aria-label="删除" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view></view>
-    <input class="cg-cfg-input" value="{{step.title}}" placeholder="步骤标题" data-index="{{si}}" data-field="title" bindinput="updateBranchStep" />
-    <textarea class="cg-cfg-textarea" value="{{step.body}}" placeholder="这一段的反馈内容" data-index="{{si}}" data-field="body" bindinput="updateBranchStep" />
-    <view class="cg-rw-line compact"><view class="cg-rw-name">这一段结束反馈</view><cy-switch checked="{{step.terminal}}" data-index="{{si}}" bindchange="toggleBranchTerminal" /></view>
-    <view wx:if="{{step.terminal && advanced.branch.enabled && advanced.outcomeRules.version !== 1}}" class="cg-outcome-fields">
-      <view class="cg-cfg-label">名称（仅自己可见）</view>
-      <input class="cg-cfg-input" value="{{step.outcomeLabel}}" placeholder="例如 找到钟楼" data-index="{{si}}" data-field="outcomeLabel" bindinput="updateBranchStep" />
-    </view>
-    <view wx:if="{{!step.terminal}}" class="cg-adv-options">
-      <view class="cg-adv-repeat" wx:for="{{step.options}}" wx:key="id" wx:for-index="oi" wx:for-item="option">
-        <view class="cg-adv-repeat-head"><text>选项 {{oi + 1}}</text><view class="cg-adv-del" data-stepindex="{{si}}" data-optionindex="{{oi}}" bindtap="removeBranchOption" aria-role="button" aria-label="删除选项" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view></view>
-        <input class="cg-cfg-input" value="{{option.label}}" placeholder="选项文案" data-stepindex="{{si}}" data-optionindex="{{oi}}" data-field="label" bindinput="updateBranchOption" />
-        <cy-dropdown topic-editor columns="{{2}}" range="{{r5Editor.feedbackStepOptions}}" range-key="label" reason-key="reason" value="{{opt.idx(r5Editor.feedbackStepOptions, option.nextStepId)}}" data-stepindex="{{si}}" data-optionindex="{{oi}}" bind:change="pickBranchNextStep"><view class="cg-pick"><text class="cg-pick-text">{{opt.label(r5Editor.feedbackStepOptions, option.nextStepId)}}</text><view class="cg-caret"><cy-icon name="back" size="28" /></view></view></cy-dropdown>
-        <input class="cg-cfg-input" wx:if="{{advanced.branch.enabled && advanced.outcomeRules.version !== 1}}" type="number" value="{{option.score}}" placeholder="得分" data-stepindex="{{si}}" data-optionindex="{{oi}}" data-field="score" data-numeric="1" bindinput="updateBranchOption" />
-      </view>
-      <view class="cg-adv-add" data-index="{{si}}" bindtap="addBranchOption" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加选项</view>
-    </view>
-    </view>
-    <view class="cg-adv-add" bindtap="addBranchStep" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加反馈分段</view>
-      </view>
-    </view>
-
     <view class="cg-gcfg" wx:if="{{r5Editor.legacyRows.length}}">
       <view class="cg-r5-sec">旧设置（只读，保存时原样保留）</view>
       <view class="cg-cfg-hint" wx:for="{{r5Editor.legacyRows}}" wx:key="path">{{item.label}}：{{item.displayValue}}</view>

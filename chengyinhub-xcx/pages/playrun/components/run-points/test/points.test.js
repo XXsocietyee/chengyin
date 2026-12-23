@@ -103,3 +103,15 @@ test('宽 320～430：骰子整颗都在数字上面，横杠、按钮不出界'
     const g = duel.geo(), top = H - 34 - 64 - 156; A.ok(g.die.y + g.die.r <= top, `${W}x${H} 骰子 ${g.die.y + g.die.r} 数字 ${top}`); A.ok(g.rival.y + g.rival.r <= top); A.ok(f.ui.w <= W - 48);
   }
 });
+test('递完纸条没走完的路由分点接着走：到老地方、不跳、难过；点「出发」以后三个数还在，只有按钮先没', () => {
+  for (const at of [0, 700, 1000]) for (const swap of [0, 100]) {
+    const w = world(), R = run({ n: 14 }), O = w.mount(path.join(__dirname, '../../run-open'), { show: true, run: R, data: { step: 'after' } }), road = []; let Q = null;
+    const keep = (n, d) => { if (n === 'cue' && d.who === 'pet') road.push(d); };
+    O.c.on = (n, d) => { keep(n, d); if (n !== 'done') return; const go = () => { O.detach(); Q = w.mount(path.join(__dirname, '..'), { show: true, run: R }); Q.c.on = keep; }; if (swap) setTimeout(go, swap); else go(); };
+    for (let i = 0; i < 200 && !O.data.btn; i++) w.T.run(16);
+    w.T.run(at); O.call('onKeep'); w.T.run(2400);
+    const p = road.filter(q => q.do === 'place').map(q => q.args[0]), home = require('../../run-open/engine/view.js').createView({ W: 390, H: 844 }).home, end = p[p.length - 1];
+    A.ok(Math.hypot(end.d - home.d, end.x - home.x) < 1e-6, `${at} ${swap} 没走到`); A.ok(p.slice(1).every((q, i) => Math.hypot(q.d - p[i].d, q.x - p[i].x) < 2.4), `${at} ${swap} 跳了`); A.equal(road.filter(q => q.do === 'act').pop().args[0], 'sad');
+    Q.call('onGo'); Q.set({ run: run({ n: 14, phase: 'PLAY', ver: 2, stat: { hp: 4, sta: 6, luck: 4 } }) }); w.T.run(100); A.equal(Q.data.gone, true); A.equal(Q.data.on, true); A.equal(Q.data.cols[0].n, 4); w.T.run(300); A.equal(Q.of('done').length, 1); w.end();
+  }
+});

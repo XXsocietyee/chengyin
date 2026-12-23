@@ -46,6 +46,19 @@ t('外壳走完两段剧情，第二段只有一个选项', () => {
   const s = rig(k1, { kit: {} }); s.ans({ index: 1 }); eq(s.acts.length, 1); s.m.update({ kit: k2, stem: '' }, s.at()); s.go(1500); s.m.settle({ seq: 1 }, s.at()); s.go(1500);
   eq([s.v().open, s.v().kind, s.v().data.options.length], [true, 'story', 1]); s.ans({ index: 0 }); eq(s.acts.length, 2);
 });
+t('错了还没演完就改好再交：照收，不会一直等', () => {
+  const s = rig(KIT.order); s.ans({ order: ['y', 'x', 'z'] }); s.judge({ seq: 1, result: 'wrong', bad: ['x'], done: {} }); s.go(300); eq(s.v().phase, 'wrong');
+  s.ans({ order: ['x', 'y', 'z'] }); eq(s.acts.length, 2); s.judge({ seq: 2, result: 'solved', bad: [], done: { order: ['x', 'y', 'z'] } }); eq(s.v().phase, 'right');
+});
+t('重进以后没有当时那一份：不画错位的大字', () => {
+  const run = { v: 1, enabled: false, judges: { 9004: { kind: 'order', seq: 1, result: 'wrong', bad: ['x'], done: {}, peek: { text: '末班船', at: { z: 2, x: 0 } } } } }; eq(rig(KIT.order, { run }).v().data.peek, null);
+});
+t('五张以上的图先走原来的画面；支线题带图、带语音不丢；支线残笔带着', () => {
+  const pics = (n) => ({ type: 'qa', mode: 'pick', options: Array.from({ length: n }, (_, i) => ({ id: 'o' + i, label: 'x', img: 'a.jpg' })) }); eq([C.kindOf(pics(4), 'paper'), C.kindOf(pics(6), 'paper')], ['image', '']);
+  const side = (kit, config) => C.sideKit({ side: { question: { kit, config } } }), o = [{ id: 'a', label: 'a' }, { id: 'b', label: 'b' }];
+  eq([C.kindOf(side('qa', { mode: 'pick', options: o }), 'paper'), C.kindOf(side('qa', { mode: 'pick', options: o, audioUrl: 'a.mp3' }), 'paper')], ['choice', '']);
+  eq(side('hangman', { inputMode: 'pool', pool: ['灯'], slots: [{ i: 0, kind: 'BLANK', stub: { box: [0, 0, 9, 9] } }] }).slots[0].stub.box.length, 4);
+});
 t('重进以后服务器说冷却没过：等够秒数自己再发，不说没交上', () => {
   const s = rig(KIT.order); s.ans({ order: ['x', 'y', 'z'] }); s.set({ checkFail: 1, checkWait: 3 }); eq([s.v().phase, s.v().off], ['judging', false]); s.go(2900); eq(s.acts.length, 1); s.go(200); eq(s.acts.length, 2); eq(s.acts[0], s.acts[1]);
 });
