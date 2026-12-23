@@ -46,11 +46,10 @@ function asks(c) { return QA.map((x, i) => ({ x, i, k: x.first(c) })).filter(o =
 function answer(id, c) { const x = QA.find(o => o.id === id); return x ? { lines: x.a(c), do: x.do ? x.do(c) : {} } : null; }
 /* 同一类轮着说。seq 是调用者自己拿着的计数 */
 function pick(seq, k) { const a = SAY[k]; if (!a) return ''; seq[k] = (seq[k] == null ? -1 : seq[k]) + 1; return a[seq[k] % a.length]; }
-const named = (t, name) => String(t || '').replace(/\{pet\}/g, name || '');
 /* 检查用：把所有可能说出来的句子都列出来 */
 function all() {
   const out = []; Object.keys(SAY).forEach(k => out.push(...SAY[k])); Object.keys(NEAR).forEach(k => out.push(NEAR[k]));
   [{ m: null }, { m: 400 }, { m: 60 }, { m: 0, arrived: true }].forEach(b => Object.keys(ON).forEach(k => Object.keys(VERB).forEach(v => QA.forEach(x => { const c = Object.assign({ thing: ON[k], verb: VERB[v], voice: 'on' }, b); out.push(x.q, ...x.a(c)); }))));
   return Array.from(new Set(out));
 }
-module.exports = { SAY, ON, PN, NEAR, VERB, QA, asks, answer, pick, named, all };
+module.exports = { SAY, ON, PN, NEAR, VERB, QA, asks, answer, pick, all };

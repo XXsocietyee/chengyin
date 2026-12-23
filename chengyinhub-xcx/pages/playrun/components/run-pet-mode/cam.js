@@ -2,8 +2,9 @@
    高和离地的高都用「几个宠物身高」表示：scale=1 就和站在同一处的宠物一样高。这样换画布、换机型都不用改。 */
 const space = require('../run-pet/space.js');
 const EYE = 9.6, NEAREST = 1.15;   // space.toScreen 只认到 1.2
-function make(w, h) {
-  const v = space.view(space.VIEW.play ? 'play' : 'arrive', w, h), f = 603 * Math.max(.72, h / 844), foot = v.foot - v.hor;
+const PLAY = space.VIEW.play ? 'play' : 'arrive';   // 小游戏用的镜头
+function make(w, h, name) {
+  const v = space.view(name || PLAY, w, h), f = 603 * Math.max(.72, h / 844), foot = v.foot - v.hor;
   return { w, h, f, hor: v.hor, foot: v.foot, tall: v.tall, d1: EYE * f / foot, pu: v.tall * EYE / foot, row: (h - 350), wide: d => w * d / f };
 }
 const nearOf = (c, d) => c.d1 / d;
@@ -17,4 +18,6 @@ function put(c, d, x, y, w, h) {
   const k = c.f / d, n = nearOf(c, d), nn = Math.min(NEAREST, n), t = c.tall * nn, foot = c.hor + (c.foot - c.hor) * nn, bottom = c.hor + (EYE - y) * k;
   return { x: x * k / (c.w / 2), near: nn, scale: h * k / t, wide: w * k / t, lift: (foot - bottom) / t };
 }
-module.exports = { EYE, make, nearOf, distY, distRow, at, px, toX, put };
+/* put() 的结果 → 屏幕上的方框，css px */
+function box(c, o) { const t = c.tall * o.near, w = (o.wide || 0) * t, h = (o.scale || 0) * t, y = c.hor + (c.foot - c.hor) * o.near - (o.lift || 0) * t; return { x: c.w / 2 * (1 + o.x), y, w, h, left: c.w / 2 * (1 + o.x) - w / 2, top: y - h }; }
+module.exports = { PLAY, box, EYE, make, nearOf, distY, distRow, at, px, toX, put };

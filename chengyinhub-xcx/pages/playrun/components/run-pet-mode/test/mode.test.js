@@ -1,5 +1,5 @@
-/* 只在 node 里跑：node check.js。六个小游戏各赢一局输一局，路上的事，会说的话。小程序里没有谁引用它。 */
-const assert = require('assert'), G = require('./games/index.js'), L = require('./leg.js'), W = require('./lines.js'), C = require('./cam.js'), space = require('../run-pet/space.js');
+/* 只在 node 里跑：node test/mode.test.js。六个小游戏各赢一局输一局，路上的事，会说的话。小程序里没有谁引用它。 */
+const assert = require('assert'), G = require('../games/index.js'), L = require('../leg.js'), W = require('../lines.js'), C = require('../cam.js'), space = require('../../run-pet/space.js');
 const LEG = { turn: { thing: 'gramo', part: 'crank' }, code: { thing: 'telegraph', part: 'knob' }, strike: { thing: 'clock', part: 'hand' }, catch: { thing: 'rail', part: 'rope', count: 7, item: 'card' }, hide: { thing: 'portico', part: 'wing', cover: 'column' }, toss: { thing: 'mailbox', part: 'stamp', count: 7 } };
 /* 会玩的和不会玩的。每 32 毫秒看一眼，返回要喂进去的手势 */
 const BOT = {
@@ -40,7 +40,7 @@ ok('路上：每件事只发生一次，顺序对', () => {
 });
 ok('会说的话：没有地点名、剧情、示例文字、表情，气泡不过两行', () => {
   const all = W.all(), bad = /示例|车站|包子铺|咖啡|书店|照相馆|邮局|博物馆|公园|码头|外滩|街|凶手|真相|线索|结局|遗物|失物|阿蓬|豆芽|咕嘟|麻薯|绵绵|\{name\}|[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/u;
-  const x = all.filter(t => bad.test(t)); assert(!x.length, x.join(' ')); const long = all.map(t => W.named(t, '阿蓬')).filter(t => t.length > 28); assert(!long.length, '太长：' + long.join(' ')); return all.length + ' 句，最长「' + all.slice().sort((a, b) => b.length - a.length)[0] + '」';
+  const x = all.filter(t => bad.test(t)); assert(!x.length, x.join(' ')); const long = all.map(t => t.replace('{pet}', '阿蓬')).filter(t => t.length > 28); assert(!long.length, '太长：' + long.join(' ')); return all.length + ' 句，最长「' + all.slice().sort((a, b) => b.length - a.length)[0] + '」';
 });
 ok('问答：十七条都在，跟当下有关的在前', () => { assert.strictEqual(W.QA.length, 17); const c = { thing: '留声机', verb: '一起摇', m: 200, voice: 'on' }; const a = W.asks(c).map(x => x.id); assert.strictEqual(a[0], 'what'); assert.strictEqual(a[1], 'far'); assert(W.asks({ m: null }).every(x => x.id !== 'far' && x.id !== 'what')); W.QA.forEach(x => assert(W.answer(x.id, c).lines.length)); });
 ok('换算和 space.js 一致', () => [[390, 844], [320, 568], [430, 932]].forEach(z => { const c = C.make(z[0], z[1]), v = space.view(space.VIEW.play ? 'play' : 'arrive', z[0], z[1]); [16, 20, 30].forEach(d => { const p = C.put(c, d, 2, 0, 3, 5), a = space.toScreen(v, p), b = C.px(c, d, 2, 0); assert(Math.abs(a.x - b.x) < .01 && Math.abs(a.y - p.lift * a.tall - b.y) < .01, z + ' ' + d); }); }));
