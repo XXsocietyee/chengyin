@@ -13,7 +13,7 @@ const { skin, contrast } = require(path.join(RUN, 'skins/index.js'));
 test('假时钟：等到点才放行，free 之后不再跑', async () => {
   const clock = fakeClock();
   let done = false;
-  const p = clock.wait(100).then(() => { done = true; });
+  const p = clock.wait(100).then((v) => { done = v; });
   clock.adv(90);
   await Promise.resolve();
   assert.equal(done, false);
@@ -22,9 +22,12 @@ test('假时钟：等到点才放行，free 之后不再跑', async () => {
   assert.equal(done, true);
   let ran = false;
   clock.raf(() => { ran = true; });
+  const cut = clock.wait(500);
   clock.free();
   clock.adv(100);
   assert.equal(ran, false);
+  assert.equal(await cut, false);
+  assert.equal(await clock.wait(10), false);
 });
 
 test('画布任何一边不超过 1365 像素', () => {

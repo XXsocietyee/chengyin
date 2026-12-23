@@ -43,7 +43,7 @@ this.nudge.done();    // 这一步做完
 
 ## 体积
 - `playrun` 目标 680 KB，单个包上限 2 MB。**不许为了体积删功能、降画面**；超了告诉 base，由 base 想办法。
-- 图片、字体走 OSS，three.js 不带。参考分配：dice 180、questions 200、story 80、pet 60、base 60 KB。
+- 图片、字体走 OSS，three.js 不带。参考分配：dice 180、questions 200、story 80、pet 110、base 60 KB。
 
 ## 公用文件
 `app.json`、`app.js`、`project.config.json`、`pages/play/index.*`、各种登记文件只有 base 改。要改的写进自己的 `HOOK.md`。
