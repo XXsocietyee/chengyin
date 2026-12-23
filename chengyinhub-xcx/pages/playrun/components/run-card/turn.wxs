@@ -5,7 +5,6 @@ var K = 90, C = 13, MAX_DT = 0.032, TAP = 6, DEG = 3.141592653589793 / 180;
 var HINT_MS = 1100, HINT_A = 15;
 
 function now() { return getDate().getTime(); }
-function yes(v) { return v === true || v === 'true'; }
 
 function step(ry, vy, target, dt) {
   var d = dt > MAX_DT ? MAX_DT : dt;
@@ -73,7 +72,7 @@ function arm(nv, ov, ins) {
 }
 function start(e, ins) {
   var st = ins.getState(), t = e.touches && e.touches[0];
-  if (!t || typeof st.ry !== 'number') return;
+  if (!t || typeof st.ry !== 'number') return;   /* Skyline 不会走 arm，ry 没有值，这里直接退出，由 sky.js 管 */
   st.ry += hintAngle(st.hint || 0); st.hint = 0;   /* 示范做到一半被按住，从眼前这个角度接着走 */
   st.drag = true; st.moved = 0; st.lx = t.clientX; st.y0 = t.clientY; st.lt = now(); st.vy = 0; st.my = 0.5;
   ins.callMethod('onTouched');
