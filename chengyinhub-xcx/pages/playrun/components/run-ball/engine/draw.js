@@ -90,10 +90,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
     c.save(); c.translate(q.x, q.y + (S.mid - 12) * a); c.scale(a * m, a * m); c.translate(-12, -S.mid)
     c.globalAlpha = v.on ? 1 : 0.4; c.strokeStyle = col[q.k].line; c.fillStyle = col[q.k].c; c.lineWidth = 1.5; c.lineJoin = 'round'; S.trace(c); if (v.on) c.fill(); c.stroke(); c.restore()
   }
-  /** 还差几下：空心底下一排小点，撞一下亮一颗 */
-  function pips(c, q, hits, e) { if (hits < 2 || q.full) return; const g = 8, y = shape(q.k).low * s + 11; for (let i = 0; i < hits; i++) { const on = i < q.n; c.fillStyle = on ? col[q.k].line : skin.ink; c.globalAlpha = e * (on ? 1 : 0.35); dot(c, (i - (hits - 1) / 2) * g, y, on ? 2.7 : 2) } }
-
-  /** V = {T, b, trail, rings, now, hits, off:[x,y], slots:[{on,pop}], hint: 第几颗被指着, call: 球在等人点, still} */
+  /** V = {T, b, trail, rings, now, off:[x,y], slots:[{on,pop}], hint: 第几颗被指着, call: 球在等人点, still} */
   return function draw(V) {
     const c = ctx, off = V.off || [0, 0]
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, lay.canvas.pw, lay.canvas.ph)
@@ -107,7 +104,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
       c.save(); c.translate(x, y)
       if (i === V.hint) { c.save(); c.globalAlpha = 0.85; c.strokeStyle = col[q.k].c; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, s * 13.2, 0, TAU); c.stroke(); c.restore() }
       const kk = (1 + q.p * 0.12) * (0.6 + 0.4 * e) * (V.still || q.f || q.n ? 1 : 1 + 0.025 * Math.sin(q.t * 3.4)); c.scale(kk, kk); c.globalAlpha = e
-      if (q.f > 0.25) { c.scale(m, m); c.translate(-12, -S.mid); c.fillStyle = col[q.k].c; S.trace(c); c.fill() } else { c.save(); FILL[L](c, q, S, m, col[q.k], px, e); c.restore(); pips(c, q, V.hits, e) }
+      if (q.f > 0.25) { c.scale(m, m); c.translate(-12, -S.mid); c.fillStyle = col[q.k].c; S.trace(c); c.fill() } else { c.save(); FILL[L](c, q, S, m, col[q.k], px, e); c.restore() }
       c.restore()
     })
     if (!V.still) { if (V.trail.length > 1) { c.save(); TRAIL[L](c, V.trail, skin.ink, px); c.restore() } }

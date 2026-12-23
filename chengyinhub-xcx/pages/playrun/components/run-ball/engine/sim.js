@@ -1,7 +1,7 @@
 'use strict'
 /* 归零那一场的物理。纯计算：固定步长 1/120 秒，随机数能给种子，时间从 0 数。数值照原型 ball.js。
    没有时间、没有输。球停下来会被宠物踢回去，所以完全不动也撞得满。 */
-const G = 620, STEP = 1000 / 120, VMAX = 1650, QUIET = 5000
+const G = 620, STEP = 1000 / 120, VMAX = 1650, QUIET = 5000, LOST = 6000
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v)
 function rng(a) { a = (a >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 
@@ -22,6 +22,8 @@ function createSim({ lay, hits, seed, on }) {
   function push(x, y) { if (!Number.isFinite(x) || !Number.isFinite(y)) return; b.vx += x; b.vy += y; cap(); if (Math.hypot(x, y) > 40) touch() }
   function boom(x, y, v, nx, ny) { b.sq = Math.min(0.42, v / 2600); b.sa = Math.atan2(ny, nx); if (v > 260) S.rings.push({ x, y, t: 0, v: v / VMAX }) }
   const open = () => T.filter((q) => q.n < hits)
+  const lost = () => !S.over && S.now - lastHit > LOST
+  const near = () => open().reduce((m, q) => (Math.hypot(q.x - b.x, q.y - b.y) < Math.hypot(m.x - b.x, m.y - b.y) ? q : m))
   function shoot(q, off, f) {
     const g = G * pull(), tx = q.x + off
     b.vx = (tx - b.x) / f; b.vy = (q.y + (b.y > q.y ? 26 : -8) - b.y) / f - 0.5 * g * f
@@ -32,7 +34,7 @@ function createSim({ lay, hits, seed, on }) {
     shoot(q, (rnd() - 0.5) * 40, fly); boom(b.x, b.y, 700, b.vx, b.vy); say('kick', {})
   }
   /** 示范：球缩一下，自己朝最近的那颗空心撞过去 */
-  function demo() { const a = open(); if (!a.length || wind) return; wind = S.now + 340; S.aim = a.reduce((m, q) => (Math.hypot(q.x - b.x, q.y - b.y) < Math.hypot(m.x - b.x, m.y - b.y) ? q : m)); say('demo', {}) }
+  function demo() { const a = open(); if (!a.length || wind) return; wind = S.now + 340; S.aim = near(); say('demo', {}) }
   function score(q, v) {
     if (S.now - q.hit < 190 || v < 150) return
     q.hit = S.now; lastHit = S.now; q.p = 1; q.n = Math.min(hits, q.n + (!S.moved && (S.now - P.at < 900 || S.now > 30000) ? boost() : 1))
@@ -51,6 +53,11 @@ function createSim({ lay, hits, seed, on }) {
       b.vx += (live() ? tilt.x * 900 : ground ? clamp(P.x - 30 - b.x, -1, 1) * 420 : 0) * dt
       b.vy += G * pull() * dt
     }
+    // 6 秒没撞到空着的（一直在晃也算）：球自己往最近的那颗偏，偏到撞上为止
+    if (!wind && lost()) {
+      const q = near(), dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy) || 1, k = 1 - Math.exp(-dt * 5)
+      b.vx += (dx / d * 520 - b.vx) * k; b.vy += (dy / d * 520 - b.vy) * k
+    }
     const air = Math.exp(-dt * 0.16); b.vx *= ground ? Math.exp(-dt * 0.5) : air; b.vy *= air
     const N = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 9))
     for (let i = 0; i < N; i++) {
@@ -60,7 +67,8 @@ function createSim({ lay, hits, seed, on }) {
           if (q.full) continue
           const dx = b.x - q.x, dy = b.y - q.y, d = Math.hypot(dx, dy) || 1, r = s * 9 + R; if (d >= r) continue
           const ux = dx / d, uy = dy / d, w = -(b.vx * ux + b.vy * uy); b.x = q.x + ux * r; b.y = q.y + uy * r; if (w <= 0) continue
-          b.vx += 1.86 * w * ux; b.vy += 1.86 * w * uy; boom(b.x - ux * R, b.y - uy * R, w, ux, uy); score(q, w)
+          const m = lost() && w < 150 ? w + 460 : 1.86 * w   // 贴着蹭不算撞：先弹开，再撞回来
+          b.vx += m * ux; b.vy += m * uy; boom(b.x - ux * R, b.y - uy * R, w, ux, uy); score(q, w)
         }
         const dx = b.x - P.x, dy = b.y - P.y, d = Math.hypot(dx, dy) || 1
         if (d < P.r + R && !S.over && now - P.at > 420) {

@@ -89,3 +89,9 @@ test('摇：手往右一带球往左；重力不算摇；倾斜 25 度到头', (
   const f = createShake(); f({ x: 0, y: 1, z: 0 }, 0); for (let t = 20; t < 400; t += 20) assert.equal(f({ x: 0, y: 1, z: 0 }, t).m, 0); assert.ok(f({ x: 1, y: 1, z: 0 }, 420).x < 0)
   assert.deepEqual(tiltOf({ gamma: 60, beta: 0 }), { x: 1, y: -1 }); assert.equal(tiltOf({ gamma: NaN, beta: 1 }), null)
 })
+test('一直在晃也不会绕着走撞不到：6 秒没撞到空着的，球自己偏过去，10 秒内一定撞到', () => {
+  for (const [how, tilt] of [['慢晃', (t, i) => ({ gamma: Math.sin(t / 2600 + i) * 5, beta: 38 + Math.cos(t / 3100) * 6 })], ['转圈', (t, i) => ({ gamma: Math.sin(t / 700 + i) * 22, beta: 27 + Math.cos(t / 700 + i) * 22 })]]) for (let i = 0; i < 40; i++) {
+    const job = F.job(runs[i % 4]), z = SIZE[(i >> 2) % 4], g = createGame({ job, lay: layout(z[0], z[1], 3, job), seed: i + 1, emit() {} })
+    let t = 0, last = 0, n = 0; while (g.phase === 'play') { t += 18; g.tilt(tiltOf(tilt(t, i))); g.tick(18); const m = g.sim.T.reduce((a, q) => a + q.n, 0); if (m !== n) { n = m; last = t } assert.ok(t - last < 10000, how + ' 第 ' + i + ' 局 ' + t) }
+  }
+})
