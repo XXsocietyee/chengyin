@@ -3,6 +3,9 @@ const { toList } = require('../q-shell/contract.js');
 const { pick, dead } = require('../q-kit/pick.js');
 const { point } = require('../q-kit/touch.js');
 const { shot } = require('../q-kit/shot.js');
+const { sized } = require('../../../../utils/image-url.js');
+// 和 playkit/utils/kit-img.js 的 fit(url, 'thumb') 一样；那个文件在另一个分包里，这里不能直接取
+const fit = (url) => { try { return sized(url, 'thumb', { dpr: 2, webp: true }) || url; } catch (_) { return url; } };
 const { createOrder, box } = require('./draw.js');
 
 Component({
@@ -45,7 +48,7 @@ Component({
     question() {
       const d = this.data.data;
       const a = this.data.area;
-      const items = toList(d && d.items).map((x) => ({ id: String(x.id), label: String(x.label || '') }));
+      const items = toList(d && d.items).map((x) => ({ id: String(x.id), label: String(x.label || ''), img: String(x.img || '') }));
       return items.length > 1 && a && a.w && a.bottom > a.top ? Object.assign({}, d, { items }) : null;
     },
     // 题、主题、大小变了才重来；同一道题只是多了结果，不动
@@ -53,11 +56,12 @@ Component({
       if (!this.on) return;
       const { show, look, pal, reduced, area } = this.data;
       const data = show ? this.question() : null;
-      const key = data ? JSON.stringify([look, pal, reduced, area, data.items]) : '';
+      const list = data && JSON.stringify(data.items.map((x) => [x.id, x.label, !!x.img])); // 图的地址会重新签名，不算换题
+      const key = data ? JSON.stringify([look, pal, reduced, area, list]) : '';
       if (key === this.key) return;
-      const kept = this.game && JSON.stringify(data && data.items) === this.items ? this.game.model.order() : null; // 转屏、换肤：排到哪还在哪
+      const kept = this.game && list === this.items ? this.game.model.order() : null; // 转屏、换肤：排到哪还在哪
       this.key = key;
-      this.items = JSON.stringify(data && data.items);
+      this.items = list;
       this.drop();
       if (!data) {
         this.setData({ zone: null, keys: [], toolKey: null, live: '' });
@@ -75,7 +79,7 @@ Component({
         return;
       }
       this.game = createOrder({
-        canvas: cv.canvas, look, pal, reduced, area, data, solved, busyMs: Date.now,
+        canvas: cv.canvas, look, pal, reduced, area, data, solved, busyMs: Date.now, fit,
         order: done.length ? done : kept || toList(data.lastOrder).map(String),
         on: (name, detail) => this.hear(name, detail),
       });

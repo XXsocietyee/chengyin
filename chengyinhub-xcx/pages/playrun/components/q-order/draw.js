@@ -4,7 +4,8 @@ const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const { colors } = require('../q-kit/colors.js');
 const pen = require('../q-kit/pen.js');
-const { layout, D, LX, P } = require('./layout.js');
+const { layout, wrap, D, LX, P, MAT } = require('./layout.js');
+const { createPics, take } = require('./pic.js');
 const { createModel } = require('./model.js');
 const { createStrips, palette, rgba } = require('./strips.js');
 const { paintTool, spark } = require('./tool.js');
@@ -36,8 +37,10 @@ function createOrder(o) {
     return t;
   };
   const ruler = make(8, 8).ctx;
-  const G = layout(data.items.map((x) => x.label), area, m, C.face, (font, s) => pen.width(ruler, s, font));
-  Object.assign(G, { C, K, make, reduced: !!reduced });
+  const wide = (font, s) => pen.width(ruler, s, font);
+  const G = layout(data.items.map((x) => x.label), area, m, C.face, wide, o.solved ? null : data.items.map((x) => !!x.img));
+  let pics = null;
+  Object.assign(G, { C, K, make, reduced: !!reduced, shy: (i) => (pics && pics.has(i) ? G.ps + 8 : 0) });
   const { W, h, H, n, top, cx } = G;
   const S = createStrips(G);
   const art = paintTool(G);
@@ -156,6 +159,7 @@ function createOrder(o) {
     }
     if (parts.filter(Boolean).length < n && !o.solved) return true; // 还在备料，进场等一等
     let busy = model.tick(dt, T) || jobs.length > 0;
+    if (fresh) busy = true;
     if (lone && g.moved && !shown) { S.solo(lone); lone = null; } // 挪过条就不再露，等判完
     S.step(T);
     pt = pt.filter((p) => {
@@ -195,6 +199,9 @@ function createOrder(o) {
   }
 
   // ---- 画 ----
+  // 答对了要拼大字：图退下去，字跟着挪回左边
+  let fresh = false;
+  const away = (T) => (g.ph === 'win' ? (reduced ? 1 : sm(0, Math.min(0.5, MAT[m].wait), T - g.wt)) : 0);
   function strip(s, T) {
     const p = parts[s.i];
     const lf = s.lift;
@@ -213,6 +220,8 @@ function createOrder(o) {
       c.globalAlpha = s.a;
     }
     c.drawImage(p.base, -P, -P, w, hh);
+    const gone = away(T);
+    if (pics && pics.draw(c, s.i, T, s.a, gone, reduced)) fresh = true;
     if (p.last >= 0) {
       const a = s.a * (g.clr ? cl(g.clr) : 1);
       c.globalAlpha = a;
@@ -226,7 +235,7 @@ function createOrder(o) {
       }
       c.globalAlpha = s.a;
     }
-    c.drawImage(p.txt, -P, -P, w, hh);
+    c.drawImage(p.txt, -P - G.shy(s.i) * gone, -P, w, hh);
     if (m === 'cyber' && lf > 0.01) {
       S.shape(c, h);
       c.lineWidth = 1.4;
@@ -242,6 +251,7 @@ function createOrder(o) {
   }
   function draw(T) {
     wash();
+    fresh = false;
     const list = g.s.slice().sort((a, b) => a.slot - b.slot);
     list.forEach((s) => s.lift < 0.05 && strip(s, T));
     list.forEach((s) => s.lift >= 0.05 && strip(s, T));
@@ -429,6 +439,19 @@ function createOrder(o) {
     const f = data.first && data.first[{ stardust: 'song', cyber: 'line' }[C.mat] || 'kai'];
     if (f && f.length && !peeked && g.s[0].slot === 0) jobs.push(() => { S.firstJob(lone = parts[0], f); });
   }
+  if (!o.solved && data.items.some((x) => x.img)) {
+    pics = createPics({
+      G, items: data.items, now: clock.now, kick: () => clock.kick(tick), load: (url) => take(st, url), fit: o.fit || ((url) => url),
+      // 图坏了：这一条照没有图的重写一遍
+      lost(i) {
+        jobs.push(() => {
+          if (g.sent && g.res && g.res.ok) return; // 已经在收尾，图反正要退下去
+          G.L[i] = wrap((s) => wide(G.font, s), data.items[i].label, G.tw);
+          if (parts[i]) parts[i].txt = S.words(h, [G.L[i]], 0);
+        });
+      },
+    });
+  }
   clock.kick(tick);
 
   return {
@@ -463,6 +486,7 @@ function createOrder(o) {
     free() {
       dead = true;
       clock.stop();
+      if (pics) pics.free();
       st.free();
       pt = [];
       rg = [];

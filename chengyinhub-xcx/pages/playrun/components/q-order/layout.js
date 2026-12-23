@@ -46,22 +46,25 @@ function wrap(width, t, w) {
 
 /**
  * 先排文字，剩下的地方全给大字。area 见 API.md。
+ * pics[i] 真：这一条带图，字从图右边写起；没有图的照旧顶到左边。
  * 大字几个字也算答案的一部分，答对以前不知道，一律按三个字留宽。
  */
-function layout(labels, area, mat, face, measure) {
+function layout(labels, area, mat, face, measure, pics) {
   const M = MAT[mat];
   const n = labels.length;
   const W = area.w - LX * 2;
   const room = area.bottom - area.top - HEAD;
   const h = Math.floor(Math.min(ROW[n] || 72, room / n) * D) / D;
+  const shy = (i, ps) => (pics && pics[i] ? ps + 8 : 0);
   let pick = null;
   const attempt = (fs, cw, lh, pad, mr = M.mr, tx = M.tx, gap = 14) => {
     const font = `400 ${fs}px ${face}`;
     const tw = W - cw - mr - tx - gap;
-    const L = labels.map((t) => wrap((s) => measure(font, s), t, tw));
+    const ps = Math.floor(Math.min(fs > 12.5 ? 56 : 34, h - (fs > 12.5 ? 14 : 8)));
+    const L = labels.map((t, i) => wrap((s) => measure(font, s), t, tw - shy(i, ps)));
     const rows = Math.max(...L.map((l) => l.length));
     if (rows * lh + pad > h) return null;
-    return { fs, cw, L, lh, font, rows, mr, tx, tw };
+    return { fs, cw, L, lh, font, rows, mr, tx, tw, ps };
   };
   const wide = Math.min(150, Math.round(((h * n) / 3) * 1.12));
   for (let fs = 21; fs >= 12.5 && !pick; fs -= 0.5) {
@@ -79,7 +82,7 @@ function layout(labels, area, mat, face, measure) {
   if (!pick) {
     const fs = 9;
     const font = `400 ${fs}px ${face}`;
-    pick = { fs, cw: 38, lh: 11, font, mr: 8, tx: 10, tw: W - 68, L: labels.map((t) => wrap((s) => measure(font, s), t, W - 68)) };
+    pick = { fs, cw: 38, lh: 11, font, mr: 8, tx: 10, tw: W - 68, ps: Math.min(28, h - 8), L: labels.map((t, i) => wrap((s) => measure(font, s), t, W - 68 - shy(i, 28))) };
   }
   const H = h * n;
   const top = Math.round(area.top + HEAD + Math.max(0, room - H) * 0.3);

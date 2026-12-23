@@ -241,17 +241,17 @@ function createStrips(G) {
     }
     return t.canvas;
   }
-  function write(c, L, y, col) {
+  function write(c, L, y, col, dx) {
     c.font = G.font;
     c.fillStyle = col;
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
     const a = (G.h - L.length * G.lh) / 2 + ey(60) * 0.6;
-    L.forEach((l, k) => pen.fill(c, l, G.tx, y + a + k * G.lh + G.lh * 0.5 + G.fs * 0.36, G.font));
+    L.forEach((l, k) => pen.fill(c, l, G.tx + (dx || 0), y + a + k * G.lh + G.lh * 0.5 + G.fs * 0.36, G.font));
   }
-  function words(h, list) {
+  function words(h, list, dx) {
     const t = sheet(h);
-    list.forEach((L, n) => write(t.ctx, L, n * G.h, K.text));
+    list.forEach((L, n) => write(t.ctx, L, n * G.h, K.text, dx));
     return t.canvas;
   }
   function shade(h) {
@@ -396,7 +396,7 @@ function createStrips(G) {
     s.rc = t.ctx;
     s.im = t.ctx.createImageData(rw, rh);
     s.base = base(i, h, full);
-    s.txt = words(h, list);
+    s.txt = words(h, list, full || !G.shy ? 0 : G.shy(i));
     if (!full) s.sh = shade(h);
     cut(s, 0);
     return s;
@@ -741,7 +741,7 @@ function createStrips(G) {
   }
 
   return {
-    mk, dev, sweep, dab, clean, shape, ey, drawHalo, wordJobs, wholeJobs, firstJob, solo,
+    mk, words, dev, sweep, dab, clean, shape, ey, drawHalo, wordJobs, wholeJobs, firstJob, solo,
     get kw() { return big; },
     // 字到齐了，从现在起慢慢浮出来
     bloom(T) { kt = T; },
