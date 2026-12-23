@@ -20,11 +20,12 @@ const TO_PAGE = ['kitaction', 'hint', 'drift', 'overflow', 'share', 'share-faile
 const SHOWS_STAT = ['story', 'quiz'];
 
 // remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit 把整份状态带给普通页面里的另一个总控，演完 resume 带回来
-function create({ pet = 'peng', remote = false } = {}) {
+// taleDone：故事页记的「结局正文讲完没有」。false 是没讲完，重进先接着讲；不传直接到最后一屏
+function create({ pet = 'peng', remote = false, taleDone } = {}) {
   return {
     run: null, seen: null, pet, lock: '', scene: 'boot', step: '', visit: 0, kind: '', from: null, want: null, quiz: null, resumed: false,
     n: 0, flight: null, queue: [], reading: 0, dirty: false, retry: null, fails: 0, reads: 0, why: '', notice: null, broken: {}, feels: [],
-    remote, away: false, parked: null, // 出去演了 | 玩家半路返回，等再点
+    remote, taleDone, away: false, parked: null, // 出去演了 | 玩家半路返回，等再点
   };
 }
 
@@ -44,6 +45,7 @@ function home(s, first) {
   if (run.phase === 'START') return go(s, 'open');
   if (run.phase === 'POINTS') return go(s, 'points');
   if (run.phase === 'ASK') return go(s, 'duel', { kind: run.end ? 'end' : 'mid', from: s.want ? s.want.from : null, want: null });
+  if (run.phase === 'DONE' && first && s.taleDone === false) return go(s, 'read', { step: 'text', want: null, feels: [] });
   if (run.phase === 'DONE') return go(s, 'ending', { step: first ? 'last' : 'solo', resumed: !!first, want: null, feels: [] });
   if (!s.feels.length && ballDue(s)) return go(s, 'ball');
   if (s.want && !run.zero.length) {
@@ -123,6 +125,7 @@ function send(s, op, args) {
 function fail(s, job, res) {
   const { why } = res;
   if (why === 'off') { turnOff(s); return; }
+  if (job.op === 'ask' && why === 'refused') { s.dirty = true; return; } // 问话照样聊，只是这句没有东西送
   const read = job.op === 'state';
   const held = !read && !['story', 'read'].includes(s.scene); // 手里的东西还在，再做一次就行，不另给按钮
   const n = { id: s.visit + '-' + job.id, why, text: (why === 'refused' && res.msg) || NOTE[why] || NOTE.refused, btn: '', do: '', owed: read ? null : job };
@@ -176,6 +179,8 @@ const ACT = {
   check: (s, p) => send(s, 'check', { stop: p.stop, payload: p.payload }),
   side: (s, p) => send(s, 'side', { payload: p }),
   'pet.play': (s, p) => send(s, 'deed', { stop: p.stop }),
+  // 问了一句：这一句带不带东西由服务器说
+  'pet.ask': (s, p) => send(s, 'ask', { stop: p.stop, i: p.i }),
   refresh: (s) => { s.dirty = true; },
   close: (s) => { if (s.scene === 'quiz' && s.step !== 'leave') { s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } }); endQuiz(s); } },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, 'card'); },
