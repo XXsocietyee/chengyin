@@ -2109,7 +2109,7 @@ Page({
   /** 停下来这一刻,量所有行相对视口的位置:在屏内且还没显形的,让它上浮一行、由虚到实。
    *  出了屏的复位 —— 再滚回来要能重演一次,而不是「向下滚完再向上就没效果了」。 */
   _settleStory() {
-    if (!this.data.chapStory.show && !this.data.chapterFull) return;
+    if (this._diceLate || (!this.data.chapStory.show && !this.data.chapterFull)) return;
     this._revealAt = Date.now();   // 显形开始:这之后一小会儿内的点击只落定文字(skipReveal)
     if (this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': false });   // 停下来,底栏弹回来
     const that = this;
