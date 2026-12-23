@@ -125,6 +125,7 @@ function send(s, op, args) {
 function fail(s, job, res) {
   const { why } = res;
   if (why === 'off') { turnOff(s); return; }
+  if (job.op === 'ask' && why === 'refused') { s.dirty = true; return; } // 问话照样聊，只是这句没有东西送
   const read = job.op === 'state';
   const held = !read && !['story', 'read'].includes(s.scene); // 手里的东西还在，再做一次就行，不另给按钮
   const n = { id: s.visit + '-' + job.id, why, text: (why === 'refused' && res.msg) || NOTE[why] || NOTE.refused, btn: '', do: '', owed: read ? null : job };
@@ -177,6 +178,8 @@ const ACT = {
   check: (s, p) => send(s, 'check', { stop: p.stop, payload: p.payload }),
   side: (s, p) => send(s, 'side', { payload: p }),
   'pet.play': (s, p) => send(s, 'deed', { stop: p.stop }),
+  // 问了一句：这一句带不带东西由服务器说
+  'pet.ask': (s, p) => send(s, 'ask', { stop: p.stop, i: p.i }),
   refresh: (s) => { s.dirty = true; },
   close: (s) => { if (s.scene === 'quiz' && s.step !== 'leave') { s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } }); endQuiz(s); } },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, 'card'); },
