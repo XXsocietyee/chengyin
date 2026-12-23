@@ -124,3 +124,7 @@ test('组件里没有写死的东西：不发请求、不用 eval、engine 不�
   const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8'), code = ['index.js', 'parts.js'].concat(fs.readdirSync(root + '/engine').map(f => 'engine/' + f));
   for (const f of code) { const t = read(f); assert.ok(!/wx\.request|Math\.random|\beval\(|new Function|three/.test(t), f); assert.ok(!/阿蓬/.test(t.replace(/\/\*[\s\S]*?\*\//g, '')), f); if (/^engine/.test(f)) assert.ok(!/\bwx\./.test(t), f); }
 });
+test('结尾那句：服务器给的是默认的就用网页那句，作者写过的照作者的', () => {
+  const say = c => { const s = go(Object.assign({}, CASES['end-win'], c)); s.until('wait'); return s.of('ui', 'say').map(x => x.a[0]).filter(Boolean)[0]; };
+  assert.equal(say({}), SAY.end); assert.equal(say({ say: '灯还亮着，我等你。' }), '灯还亮着，我等你。');
+});

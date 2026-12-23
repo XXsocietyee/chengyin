@@ -68,3 +68,13 @@ test('亮几格：赢了亮满要够的那几格，掷出 20 要 22 也亮满 22
     assert.equal(p.reach, ok ? need : sum, at); assert.ok(Math.abs(T.headAt(p, p.tHead + 1) - p.reach) < .01, at + ' 光头 ' + T.headAt(p, p.tHead + 1));
   }
 });
+test('补亮照它真画出来的那一格：换了格才重做一次，收场小画布还回去；量不到像素就退回缩好的几格', () => {
+  for (const blind of [false, true]) {
+    const s = stage(make('mid', '大胜')), cvs = []; let read = 0; const im = { width: 2880, height: 1524 }; s.pet.drawn = () => ({ name: 'idle', frame: Math.floor(s.now() / 160) % 8, flip: false, im, squash: 0, lean: 0, tall: 194 });
+    const canvas2d = (w, h) => { const c = { width: w, height: h, getContext: () => ({ clearRect() {}, drawImage() {}, getImageData(x, y, a, b) { read++; if (blind) throw new Error('脏'); return { data: new Uint8ClampedArray(a * b * 4) }; } }) }; cvs.push(c); return c; };
+    const w = s.play({ canvas2d }); s.go(800); assert.equal(cvs.length, 1); assert.ok(blind ? read === 1 : read >= 4 && read <= 7, '量了 ' + read); w.free(); if (!blind) assert.equal(cvs[0].width, 1);
+  }
+});
+test('它低头看自己那颗：身子不左右翻，和网页画面上一样', () => {
+  for (const k of KINDS) for (const c of Object.keys(CASES)) for (const right of [true, false]) { const o = make(k, c), p = T.plan(Object.assign({ dPet: 10, right }, o)); assert.ok(p.cues.every(q => q.what !== 'pose' || !(q.a[2] && q.a[2].flip)), k + c); }
+});

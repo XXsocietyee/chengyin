@@ -111,3 +111,6 @@ test('照原型：宠物的动作到点不自己回待机，拎起来也不插�
   assert.ok(acts().length > 0); assert.ok(acts().every(q => q[2] === undefined), '不给组件时长'); assert.ok(!acts().some(q => q[1] === 'idle'), '没插待机');
   await x.until('ask'); await x.go(100); const turns = [], turn = x.s.die.turn; x.s.die.turn = (n, q) => { turns.push(n); return turn(n, q); }; x.s.flow.again(); await x.until('wait'); await x.go(900); assert.deepEqual(turns, [3, 0]); x.free();
 });
+test('快停的时候镜头往前压，不往旁边挪', async () => {
+  const x = deal('mid-near'); await to(x, 'net'); let dz = 0, dx = 0; for (let i = 0; i < 400 && !/sum|show/.test(x.s.flow.st); i++) { await x.go(16); const v = x.s.scene.view; dz = Math.max(dz, v.dz); dx = Math.max(dx, Math.abs(v.dx)); } assert.ok(dz > 0.02, '没往前压 ' + dz); assert.ok(dx < 1e-6, '往旁边挪了 ' + dx); x.free();
+});

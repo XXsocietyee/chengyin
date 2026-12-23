@@ -1,6 +1,6 @@
 /* 连续并排图：左边网页原型，右边整套真的组件（run-stage 带着 run-duel、run-open、run-points、run-ground 和宠物图），两边同一组点数、从同一步起走同样多的毫秒。
    node run-open/test/kit/film.js --proto <原型目录> --pets <pet-art 目录> --out <目录> <清单.json>；再用 film-sheet.py 拼成并排图。
-   清单一条一段戏：{out, look, pal, n, v 右边那颗怎么扔（好让两边落在差不多的地方）, W, H, reduced, pet, only:'web'|'mini', step:每格毫秒, plan:[['until',步],['snap',名,张数,每格毫秒],['go',毫秒],['cast'],['pin'] 落定后把骰子挪到网页停的地方,['keep'],['add',哪样],['drag',第几个把手,差几格],['leave']]}
+   清单一条一段戏：{out, look, pal, n, none 本来就没线索, v 右边那颗怎么扔（好让两边落在差不多的地方）, W, H, reduced, pet, only:'web'|'mini', step:每格毫秒, plan:[['until',步],['snap',名,张数,每格毫秒],['go',毫秒],['cast'],['pin'] 落定后把骰子挪到网页停的地方,['keep'],['add',哪样],['drag',第几个把手,差几格],['leave']]}
    步：lead 大字出来 → wait 能掷 → roll → sum 落定 → after 演后面的 → read 纸条到手 → points 分点 → free 分好了 → gone */
 'use strict';
 const fs = require('fs'), path = require('path'), { argv, env } = require('process'), KIT = __dirname, PLAY = path.join(KIT, '../../../..'), SHOT = path.join(PLAY, '../../scripts/dice-shot');
@@ -32,7 +32,7 @@ async function web(browser, q, keep) {
     const go = (ms, f) => page.evaluate(([n, k]) => window.__vt.adv(n, k || (n > 600 ? 48 : 16)), [ms, f]); await go(64);
     if (q.W || q.H) await page.addStyleTag({ content: `#ph{width:${q.W || 390}px!important;height:${q.H || 844}px!important}` });
     await page.evaluate(q => {
-      const D = DICE.open; if (q.reduced) document.querySelector('#ph').classList.add('reduced'); if (q.clue) RUN.R().clue = q.clue;
+      const D = DICE.open; if (q.reduced) document.querySelector('#ph').classList.add('reduced'); if (q.clue) RUN.R().clue = q.clue; if (q.none) RUN.R().clue = '';
       DICE.open = o => { if (window.__opt) return D(o); const f = o.after; window.__opt = o; o.after = (r, x) => { window.__x = x; window.__after = 1; return f(r, x); }; const r = D(o); window.__me = DICE.cur; r.then(() => { window.__gone = 1; }); return r; };
       RP.set(0, q.look, q.pal || 'default'); RP.go('start', '');
     }, q);
@@ -61,7 +61,7 @@ function shell() {
   w('index.json', JSON.stringify({ component: true, usingComponents: { 'run-stage': '/pages/playrun/components/run-stage/index' } }));
   w('index.wxml', '<run-stage id="stage" look="{{look}}" pal="{{pal}}" pet="{{pet}}" />'); w('index.wxss', '');
   w('index.js', `const { createHost } = require('./${host}');
-Component({ properties: { show: Boolean, look: String, pal: String, pet: String, reduced: Boolean, run: Object }, methods: { begin() { const c = Object.__film, h = createHost({ stops: 4, dice: [c.n] }), put = r => { const v = r.data; if (v) { v.say = Object.assign({}, v.say, { lead: c.lead, start: c.say }); if (v.clue) v.clue = c.clue; } return r; }; Object.__host = h; if (c.reduced) wx.setStorageSync('play_reduced_motion', true); const s = Object.__stage = this.selectComponent('#stage'); s.start({ topicId: 4, send: (a, b, d) => h.send(a, b, d).then(put) }); } } });`);
+Component({ properties: { show: Boolean, look: String, pal: String, pet: String, reduced: Boolean, run: Object }, methods: { begin() { const c = Object.__film, h = createHost({ stops: 4, dice: [c.n] }), put = r => { const v = r.data; if (v) { v.say = Object.assign({}, v.say, { lead: c.lead, start: c.say }); if (v.clue) v.clue = c.clue; } return r; }; Object.__host = h; if (c.reduced) wx.setStorageSync('play_reduced_motion', true); const s = Object.__stage = this.selectComponent('#stage'), set = s.setData; if (c.none) s.setData = function (v, f) { if (v.d && v.d['run-open']) v.d['run-open'].hasClue = false; return set.call(this, v, f); }; s.start({ topicId: 4, send: (a, b, d) => h.send(a, b, d).then(put) }); } } });`);
   w('demo.js', `module.exports = { scenes: { film: { component: true, at: [0], props: {}, wx: { onError() {}, offError() {}, getNetworkType: o => o && o.success && o.success({ networkType: 'wifi' }), loadFontFace() {}, getFileSystemManager: () => ({ access(o) { o.fail && o.fail({}); } }), downloadFile() {} } } } };`);
   return buildPage(dir).html.replace('bottom: tall ? 34 : 0', 'bottom: Object.__safe ? 34 : 0');   // 网页原型底下没有安全区，比的时候右边也不留；清单写 safe:true 才留
 }
@@ -74,7 +74,7 @@ async function mini(browser, q, keep) {
     await page.addInitScript(SEED + PIN.OPEN_PIC); await page.goto(SITE + '/page.html');
     if (keep.fonts !== false) await page.addStyleTag({ content: `@font-face{font-family:"CyWenKai";src:url("${FONT_BASE}fonts-1/lxgw-wenkai.woff2")}` });
     await page.route(FONT_BASE + 'fonts**', r => file(r, path.join(site, 'assets/fonts', /wenkai/.test(r.request().url()) ? 'wenkai-sub.woff2' : 'none'), 'font/woff2'));
-    await page.evaluate(async ([c, q]) => { Object.__film = c; Object.__safe = !!q.safe; await SHOT.open({ scene: 'film', look: q.look, pal: q.pal || 'default', pet: q.pet || 'peng', reduced: !!q.reduced, w: q.W || 390, h: q.H || 844, force: ['pet'] }); SHOT.live.step({ call: ['begin'] }); }, [{ n: q.n, clue: q.clue || keep.clue, lead: keep.lead || '跟我摇骰子\n决定你的点数', say: keep.say || '掷到 11，我给你看样东西。', reduced: !!q.reduced }, q]);
+    await page.evaluate(async ([c, q]) => { Object.__film = c; Object.__safe = !!q.safe; await SHOT.open({ scene: 'film', look: q.look, pal: q.pal || 'default', pet: q.pet || 'peng', reduced: !!q.reduced, w: q.W || 390, h: q.H || 844, force: ['pet'] }); SHOT.live.step({ call: ['begin'] }); }, [{ n: q.n, clue: q.clue || keep.clue, lead: keep.lead || '跟我摇骰子\n决定你的点数', say: keep.say || '掷到 11，我给你看样东西。', reduced: !!q.reduced, none: !!q.none }, q]);
     if (keep.bg) await page.evaluate(u => { document.getElementById('phone').style.background = `url(${u}) 0 0/100% 100%`; }, `${SITE}/out/${keep.bg}`);
     const side = {
       settle: () => page.evaluate(() => SHOT.vt.settle()),
