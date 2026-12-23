@@ -11,3 +11,15 @@ audit 看完并排图，总负责定了要改回来的：
 ## 13:35 补充
 - 结局放不下的那几句已改成讲结局时先读（`playrun/story/ending-text.js`），整段换掉的也先开结局章、图留着。你不用再做，出图时放一张长的遗憾版：先读的那几段，和最后一屏。
 - 写过的话被白底盖住半个字、单个字断到下一行；星尘白的字有灰影。这两样归你，样例自己造长句，不用真实路线的字。
+
+
+## 13:50 补充：逐行对照查出来的
+- **L2-078** 字、字号、位置一样（差 3.5 像素）；网页 0.9 秒后写约 2.3 秒，小程序 0.12 秒后写 0.9 秒；手写字体页面没传，真机会成系统楷体。看 `chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:13`；图 `shots/cL2-23.jpg`
+- **L2-080** 网页写完停 2.4 秒、滑 2.6 秒；小程序停 0.65 秒、换屏 0.6 秒。看 `chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:13`；图 `shots/cL2-23.jpg`
+- **L2-081** 网页跟着手指走三分之一、400 像素内淡完；小程序是一次 0.34 秒的过渡，不跟手。看 `chengyinhub-xcx/pages/playrun/components/story-ending/index.wxss`；图 `shots/cL2-23.jpg`
+- **L2-082** 网页写的时候顶栏、宠物全收起；小程序宠物不在，但顶栏、罗盘没有收。看 `chengyinhub-xcx/pages/play/utils/dice-run.js`
+- **L2-083** 字号 21 和 27 一样；第一句到最后一句的空，网页约 104 像素、小程序 52。看 `chengyinhub-xcx/pages/playrun/components/story-ending/model.js`；图 `shots/cL2-23.jpg`
+- **L2-085** 网页每行多 30 像素；小程序每行多 26，几段合在一屏后字号从 21 变 18.5。看 `chengyinhub-xcx/pages/playrun/components/story-ending/model.js`；图 `shots/cL2-24.jpg`
+- **L2-088** 网页直接写好、停在那里不自己走；小程序写好 1.8 秒后自己换到最后一屏。看 `chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:12`；图 `shots/cL2-25.jpg`
+- **L2-101** 网页结算有三颗小骰子；小程序 trio 组件写了，结算页没放。看 `chengyinhub-xcx/pages/playrun/components/run-card/trio/`
+手写字体用 `core/fonts.js` 登记的名字，页面把名字传进来。
