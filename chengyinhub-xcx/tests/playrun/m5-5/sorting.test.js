@@ -4,7 +4,7 @@
 const A = require('node:assert/strict');
 const { test } = require('node:test');
 const { createModel } = require('../../../pages/playrun/components/q-sorting/model.js');
-const { wrap, makeField, fillField } = require('../../../pages/playrun/components/q-sorting/layout.js');
+const { wrap, sheet, makeField, fillField } = require('../../../pages/playrun/components/q-sorting/layout.js');
 const C = require('../../../pages/playrun/components/q-shell/contract.js');
 const J = require('../m5/fake-judge.js');
 
@@ -209,4 +209,9 @@ test('线的两边：线左边是负，右边是正', () => {
   const r = rig(2, [0, 1]); r.draw([1, -1]); const { G } = r.m; const f = makeField(390, 300); const oy = G.L.top - 16; fillField(G, f, oy, false);
   const at = (x, y) => f.near[(Math.floor((y - oy) / 2) * f.gw + Math.floor(x / 2)) * 4] / 255 - 0.5;
   const y = (G.L.rows[0].y0 + G.L.rows[0].y1) / 2; A.ok(at(G.L.rows[0].cx - 60, y) < 0); A.ok(at(370, y) > 0);
+});
+
+test('箱名的粗细：文楷不加粗，别的字体比句子重一档', () => {
+  const hf = (face) => sheet({ measure: (f, t) => t.length * 15, W: 390, face, names: ['找得到', '找不到'], items: [{ label: '写着名字的课本' }], top: 200, bot: 700 }).hf;
+  A.ok(hf('CyWenKai,serif').startsWith('500 ')); A.ok(hf('sans-serif').startsWith('600 '));
 });
