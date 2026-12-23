@@ -7,6 +7,6 @@
 - 答案、没判对的项、整份归类，任何回应、日志、错误信息里都不出现。写一个测试证明。
 - `log` 的字和 `items` 的名字照 `rules.js`；站名取前 6 个字，宠物名换成这一局的。
 - 给 M2-b 一个入口：`static boolean apply(DiceRunRules c, ObjectNode run, String op, JsonNode args, DiceRunJudge.Answers answers)`，返回有没有改动；出错抛 `DiceRunEngine.Refusal`。
-- 合同 17:22 改了「走完」的算法（分支路线），`DiceRunEngine` 的 `Road` 由 M2-e 加；开工先看 `dice/m2-e` 有没有，没有就等 5 分钟再拉一次，还没有就照合同第 8 节自己加上并写进 PR。
+- 开工第一件事：`dice/m2-e` 最新一次提交是组长直接改的（分支路线、`Road`），**没编译也没跑测试**。先编译、跑 `DiceRunEngineTest`，坏了就在你的分支上修好，写进 PR。
 - 共用考题全部走一遍，一条不许跳。
 完成：考题全过，写清跑了哪条命令。
