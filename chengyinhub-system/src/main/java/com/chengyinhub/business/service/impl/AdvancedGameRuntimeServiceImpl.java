@@ -3675,6 +3675,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             if (current != null && current.get("currentStep") != null) {
                 value.put("currentStep", current.get("currentStep"));
             }
+            if (current != null && current.get("remember") != null) value.put("remember", current.get("remember")); // r17 #13
             kit.put("branch", value);
         }
         /* 盲盒:**一件都不下发**,只给「一共能抽几次」和「已经抽到的是什么」。

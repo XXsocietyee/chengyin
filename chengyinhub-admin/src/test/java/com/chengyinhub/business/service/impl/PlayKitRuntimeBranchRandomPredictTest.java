@@ -72,6 +72,15 @@ class PlayKitRuntimeBranchRandomPredictTest {
         assertFalse(json.contains("另一条路的正文"), "整棵树下发等于把所有结局提前剧透");
     }
 
+    /** r17 #13:选完之后「X会记住这件事」要的角色名得跟着 playKit 下发;没人记就不带这一项。 */
+    @Test
+    void branchShipsWhoRemembersTheLastChoice() {
+        assertEquals("更夫老李", kit(view(branchConfig(),
+                "{\"branch\":{\"currentStepId\":\"start\",\"visitedStepIds\":[],\"lastRemember\":\"更夫老李\"}}"), "branch").get("remember"));
+        assertFalse(kit(view(branchConfig(),
+                "{\"branch\":{\"currentStepId\":\"start\",\"visitedStepIds\":[]}}"), "branch").containsKey("remember"));
+    }
+
     @Test
     void randomShipsHowManyDrawsAndWhatYouGotButNeverTheBox() {
         Map<String, Object> random = kit(view(randomConfig(),
