@@ -330,6 +330,24 @@ another name with the same columns), and has undo steps in its header:
 Neither #451 (club and club member) nor #458 adds any of these. `PersonalDataCopyIndexMySqlIT` runs `EXPLAIN` on the
 real mapper statements before and after the migration on MySQL 8.0.45.
 
+`usageEvents` and `supportTickets` have a member index already, but its second column is a time
+(`biz_event_log.idx_biz_event_member_time (member_id, occurred_at)`,
+`cms_support_ticket.idx_member_create (member_id, create_time)`), so paging by id has to read all of the
+person's rows and sort them for every page. `migration_20261223_personal_data_copy_usage_indexes.sql` (a new
+file; no existing migration is changed) adds `idx_biz_event_member_id (member_id, id)` and
+`idx_support_ticket_member_id (member_id, id)` the same way. On MySQL 8.0.45 the optimizer still keeps
+choosing the old index plus a sort for a large account even after the new one exists (it overestimates the
+rows of the id range), so the two page queries name the index with `force index`, as some other mappers in
+this repository do. `PersonalDataCopyUsageIndexMySqlIT` shows it on 40 members with 600 events each plus one
+member with 5,600: before the migration the plain query uses `idx_biz_event_member_time` with
+`Using filesort`; after it, the first and later pages use `idx_biz_event_member_id` as a range with no sort.
+`tms_browse_record` already has `idx_member_id (member_id)` (InnoDB adds the id), and `member_interest_profile`
+is keyed by `member_id`, so they need nothing.
+
+**Order for switching on:** run both index migrations before setting `feature.flag.personalDataCopy` to
+`true`. Without `idx_biz_event_member_id` and `idx_support_ticket_member_id` the two page queries are refused
+by MySQL, so the download would fail. With the switch off (the default) nothing reads these tables.
+
 ## Storage
 
 `member_data_copy_request` (migration `chengyinhub-admin/sql/migration_20261222_personal_data_copy.sql`,
