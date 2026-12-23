@@ -13,7 +13,7 @@ test('落定到能点下一步 ≤ 4000 毫秒：每种结局、四套主题，�
 });
 test('赢了画面上亮满要够的格数：结尾要 22，掷出 20 也亮 22 格', async () => {
   for (const [k, n] of [['end-20', 22], ['end-win', 22], ['mid-win', 16], ['mid-20', 16], ['first-20', 11], ['end-lose', null]]) {
-    const x = deal(k); await to(x, 'show'); let top = 0; const w = x.wins[0]; for (let i = 0; i < 200 && x.s.flow.st === 'show'; i++) { top = Math.max(top, w.state.head); await x.go(16); } const want = n === null ? x.s.flow.cur.total : n; assert.ok(Math.floor(top + 0.02) === want, `${k} 亮了 ${top}，要 ${want}`); x.free();
+    const x = deal(k); await to(x, 'net'); await x.until('show'); let top = 0; const w = x.wins[0]; for (let i = 0; i < 200 && x.s.flow.st === 'show'; i++) { top = Math.max(top, w.state.head); await x.go(16); } const want = n === null ? x.s.flow.cur.total : n; assert.ok(Math.floor(top + 0.02) === want, `${k} 亮了 ${top}，要 ${want}`); x.free();
   }
 });
 test('每一步都能随时收掉：图层、程序、着色器、缓冲、贴图、钟全还回去；连着三十局不涨', async () => {

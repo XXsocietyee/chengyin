@@ -36,7 +36,7 @@ async function web(browser, q, keep) {
     };
     const o = await page.evaluate(() => ({ from: window.__opt.from || null, say: window.__opt.say, clue: RUN.R().clue })); keep.from = o.from; keep.say = o.say; keep.clue = o.clue; keep.icons = await page.evaluate(m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, PLAY3.pic(v[0], v.slice(2))])), Object.assign({ L: 'c-letter' }, icons));
     /* 背景：把掷骰这一层藏起来，拍一张故事自己的底，给右边垫着 */
-    keep.bg = async () => { const f = path.join(out, `${q.out}~bg.jpg`); await page.addStyleTag({ content: '.nodz .dz,.nodz .dz__dot{opacity:0!important;transition:none!important}' }); await page.evaluate(() => document.querySelector('#ph').classList.add('nodz')); await ph.screenshot({ path: f, type: 'jpeg', quality: 92 }); await page.evaluate(() => document.querySelector('#ph').classList.remove('nodz')); return f; };
+    keep.bg = async () => { const f = path.join(out, `${q.out}~bg.jpg`); await page.addStyleTag({ content: '.nodz .dz,.nodz .dz__dot{opacity:0!important;transition:none!important}' }); await page.evaluate(() => document.querySelector('#ph').classList.add('nodz')); await ph.screenshot({ path: f, type: 'jpeg', quality: 92 }); await page.evaluate(() => { const c = document.querySelector('#ph').classList, d = document.querySelector('#ph .dz'); if (d) d.style.transition = 'none'; c.remove('nodz'); if (d) { void getComputedStyle(d).opacity; d.style.transition = ''; } }); return f; };   // 藏起来再放出来不能再淡入一遍
     side.ready = async () => { if (!keep.bgFile) keep.bgFile = await keep.bg(); };   // 轮到你扔的时候拍：故事的字已经藏好了，掷完再拍会透出来
     keep.box = await ph.boundingBox(); await act(side, q, 'w'); if (errors.length) console.log(q.out, '网页报错', errors[0]);
     await side.ready();
