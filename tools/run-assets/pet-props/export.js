@@ -1,13 +1,80 @@
 #!/usr/bin/env node
-/* 把原型里宠物模式的东西一样样拍成透明底的 webp，放在本目录，并写一份 list.json。不进小程序包。
-   用法：node export.js <原型的 proto/run/site 目录>      需要能 require('playwright')
-   画法和原型 PLAY3.pic 完全一样，只是把画布从 180 放大，再裁掉四周的空白。
-   list.json：id 代号，kind o 大件 / p 零件 / c 纸，name 中文名，w h bytes，
-     scale 站在宠物旁边时有几个宠物身高那么高，直接当 run-ground things() 的 scale 用。 */
-const fs = require('fs'), path = require('path'), http = require('http');
-const { chromium } = require('playwright');
-const SITE = path.resolve(process.argv[2] || '/tmp/proto/proto/run/site'), OUT = __dirname, LONG = { o: 480, p: 240, c: 240 }, MAX = 700 * 1024;
+/* 把原型里宠物模式的东西拍成透明底的 webp，放在本目录，并写 list.json 和小程序用的 run-pet-mode/parts.js。图不进小程序包。
+   用法：node export.js [原型的 proto/run/site 目录]      需要能 require('playwright')
+   灯光、镜头和原型 PROPS.pic 一样；随机的木纹用固定种子，重跑出来一样。会动的部分从底图里拿掉，单独一张。
+   list.json：id，kind o 大件 / p 零件 / c 纸 / x 球饼干水滴，name，w h bytes，scale 有几个宠物身高那么高（run-ground things() 的 scale），
+     layers [{name, file, x, y, w, px, py}]：字段含义见 run-ground/things.js 文件头；under 没有写就是画在底图前面，按数组先后叠。
+     all 是拼好的小整图，托盘里用。front 那一层不动，是挡在会动的东西前面的柱子、井沿。怎么动写在 run-pet-mode/move.js。
+   parts.js：同一份数字，外加 u [图宽, 图高, 中心偏右, 底边离地]，单位是原型里的长度。 */
+const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
+const SITE = path.resolve(process.argv[2] || '/tmp/proto/proto/run/site'), OUT = __dirname, PARTS = path.resolve(OUT, '../../../chengyinhub-xcx/pages/playrun/components/run-pet-mode/parts.js'), MAX = 700 * 1024;
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
+
+/* 在原型的网页里跑 */
+async function shoot() {
+  let sd = 7; Math.random = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const T = THREE, N = 1800, YAW = -.35, PU = 5.58, LONG = { o: 480, p: 240, c: 240, x: 120 }, V = (x, y, z) => new T.Vector3(x || 0, y || 0, z || 0), out = [], NONE = new T.BufferGeometry();
+  const R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setClearColor(0, 0); R.setPixelRatio(1); R.setSize(N, N, false); PROPS.env(R);
+  /* 只拍 list 里的几块；clip：只留下模型里 z 比它大的部分 */
+  function snap(sc, g, cam, list, clip) {
+    const on = new Set(), dad = [], up = m => { for (let q = m; q; q = q.parent) { on.add(q); if (q !== m && q.isMesh) dad.push([q, q.geometry]); } }; list.forEach(m => { up(m); m.traverse(q => { if (!q.userData.cut) on.add(q); }); });
+    const was = []; g.traverse(q => { was.push([q, q.visible]); q.visible = on.has(q); }); dad.forEach(([q]) => { q.geometry = NONE; }); g.updateMatrixWorld(true);
+    R.clippingPlanes = clip == null ? [] : [new T.Plane(V(0, 0, 1).applyQuaternion(g.quaternion), -clip)]; R.clear(); R.render(sc, cam); R.clippingPlanes = []; was.forEach(([q, v]) => { q.visible = v; }); dad.reverse().forEach(([q, e]) => { q.geometry = e; });
+    const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(R.domElement, 0, 0); const d = x.getImageData(0, 0, N, N).data; let l = N, t = N, r = -1, b = -1;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (d[(j * N + i) * 4 + 3] > 8) { if (i < l) l = i; if (i > r) r = i; if (j < t) t = j; if (j > b) b = j; }
+    return { c, l, t, w: r - l + 1, h: b - t + 1, cut: r < 0 || l === 0 || t === 0 || r === N - 1 || b === N - 1 };
+  }
+  const save = (s, k) => { let c = s.c, l = s.l, t = s.t, w = s.w, h = s.h; const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)); while (w > W * 2) { const n = document.createElement('canvas'); n.width = Math.ceil(w / 2); n.height = Math.ceil(h / 2); const x = n.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, l, t, w, h, 0, 0, n.width, n.height); c = n; l = t = 0; w = n.width; h = n.height; } const a = document.createElement('canvas'); a.width = W; a.height = H; const y = a.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(c, l, t, w, h, 0, 0, W, H); return { w: W, h: H, data: a.toDataURL('image/webp', .82).split(',')[1] }; };
+  function stage(o) {
+    const s = new T.Scene(), l = new T.DirectionalLight('#ffffff', .8); s.add(new T.HemisphereLight('#ffffff', '#c9b384', .9)); l.position.set(-4, 7, 6); s.add(l, o); o.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(o), q = b.getCenter(V()), z = b.getSize(V()), r = Math.max(z.x, z.y) * .56, c = new T.PerspectiveCamera(28, 1, .1, 400); c.position.set(q.x, q.y + r * .3, q.z + r / Math.tan(.244) + z.z / 2); c.lookAt(q); c.updateMatrixWorld(true); return { s, c, r };
+  }
+  const at = (c, p) => { const v = p.clone().project(c); return [(v.x + 1) / 2 * N, (1 - v.y) / 2 * N]; }, wp = m => m.getWorldPosition(V());
+
+  /* 哪些会动。at 转轴（一块东西就是它的原点）；face：正对着拍，转起来才不歪；back：转到背面拍；set：拍之前摆好 */
+  const kid = (g, ...i) => i.map(k => g.children[k]), glow = (m, v) => { m.material.emissiveIntensity = v; };
+  const PART = {
+    gramo: g => { const [disc, cr, horn] = kid(g, 4, 5, 8), dot = new T.Mesh(new T.BoxGeometry(.62, .02, .3), new T.MeshBasicMaterial({ color: '#f3e7c4' })); dot.position.set(0, .1, 1.6); disc.add(dot); return [{ n: 'shine', m: [dot] }, { n: 'horn', m: [horn] }, { n: 'arm', m: [cr.children[1]], at: V(4.05, 2.3, .4) }, { n: 'grip', m: [cr.children[2]] }]; },
+    telegraph: g => { const [lamp, lev] = kid(g, 7, 8); return [{ n: 'lever', m: [lev] }, { n: 'front', m: kid(g, 2, 3), clip: .36, keep: 1 }, { n: 'lamp', m: [lamp], keep: 1, set: v => glow(lamp, v ? 2.2 : .15) }]; },
+    clock: g => { const [f, bell] = kid(g, 3, 4), [, hh, mm] = f.children; hh.rotation.z = mm.rotation.z = 0; return [{ n: 'hour', m: [hh], face: 1 }, { n: 'min', m: [mm], face: 1 }, { n: 'bell', m: [bell] }, { n: 'front', m: kid(g, 8, 9), keep: 1 }]; },
+    sign: g => { const [p] = kid(g, 3); return [{ n: 'a', m: [p], face: 1 }, { n: 'b', m: [p], face: 1, set: v => { p.rotation.y = v ? Math.PI : 0; } }]; },
+    gate: g => { const [a, b] = kid(g, 8, 9); return [{ n: 'left', m: [a] }, { n: 'right', m: [b] }, { n: 'front', m: kid(g, 3, 4, 5), clip: .86, keep: 1 }]; },
+    tree: g => [{ n: 'crown', m: kid(g, 3) }],
+    safe: g => { const [a, b] = kid(g, 2, 3); return [{ n: 'wheel', m: [b], face: 1 }, { n: 'dial', m: [a], face: 1 }]; },
+    well: (g, o) => { o.lift(0); const [wall, rl, bk, rp] = kid(g, 0, 3, 4, 5); return [{ n: 'rope', m: [rp], at: V(0, 8.2, 0) }, { n: 'bucket', m: [bk] }, { n: 'front', m: [wall, rl], clip: 0, keep: 1 }, { n: 'arm', m: [rl.children[1]], at: V(3.8, 8.4, 0) }, { n: 'grip', m: [rl.children[2]] }]; },
+    meter: g => { const [disc, kb] = kid(g, 4, 5); return [{ n: 'mark', m: [disc.children[0]] }, { n: 'knob', m: [kb], face: 1 }]; },
+    radio: g => { const [sp, ring, nd, kb] = kid(g, 2, 3, 5, 6); nd.position.x = 2.7; return [{ n: 'horn', m: [sp, ring], at: sp }, { n: 'needle', m: [nd] }, { n: 'knob', m: [kb], face: 1 }]; },
+    boat: g => { const s = kid(g, 5, 6, 7); s.forEach(m => { m.material.opacity = 1; }); s[1].position.set(-.5, 10.8, 0); return [{ n: 'smoke', m: [s[1]], also: s }]; },
+    seal: g => [{ n: 'stamp', m: kid(g, 2) }],
+    robot: g => { const [hd, l, r, key] = kid(g, 5, 6, 7, 8), eye = hd.children[1]; return [{ n: 'key', m: [key] }, { n: 'left', m: [l] }, { n: 'right', m: [r] }, ...[0, 1, 2, 3, 4].map(i => ({ n: 'head' + i, m: [hd], set: v => { hd.rotation.y = v ? (i - 2) * .2 : 0; } })), { n: 'eye', m: [eye], face: 1, keep: 1, set: v => glow(eye, v ? 1.2 : .15) }]; },
+    projector: g => { const [a, c, beam] = kid(g, 7, 8, 9); beam.material.opacity = 1; return [{ n: 'beam', m: [beam], at: V(-3.7, 5.6, .6) }, { n: 'reel2', m: [c], face: 1, as: 'reel' }, { n: 'reel', m: [a], face: 1 }]; }
+  };
+  const names = { o: { ...LEGS.ON, column: '石柱', doll: '套娃', robot: '铁皮机器人', projector: '放映机' }, p: LEGS.PN, c: LEGS.CN };
+  for (const id of Object.keys(names.o)) {
+    const o = PROPS.O[id] && PROPS.O[id](); if (!o) { out.push({ id, kind: 'o', miss: 1 }); continue; }
+    const g = o.g, L = PART[id] ? PART[id](g, o) : []; g.rotation.y = YAW; const { s, c } = stage(g); L.forEach(q => { if (!q.keep) (q.also || q.m).forEach(m => { m.userData.cut = 1; m.traverse(k => { k.userData.cut = 1; }); }); });
+    let all = null; const b = snap(s, g, c, [g]); g.traverse(m => { m.userData.cut = 0; }); L.forEach(q => q.keep || (q.also || q.m).forEach(m => { m.userData.cut = 0; }));
+    const cutAll = v => L.forEach(q => { if (!q.keep) (q.also || q.m).forEach(m => m.traverse(k => { k.userData.cut = v; })); });
+    const zero = at(c, V()), one = Math.hypot(...[0, 1].map(i => at(c, V(1).applyQuaternion(c.quaternion))[i] - zero[i])), k = LONG.o / Math.max(b.w, b.h), base = save(b, k), kk = o.k || 1, u = [b.w / one, b.h / one, (b.l + b.w / 2 - zero[0]) / one, (zero[1] - b.t - b.h) / one];
+    const layers = L.map(q => {
+      const p0 = !q.at ? wp(q.m[0]) : q.at.isVector3 ? g.localToWorld(q.at.clone()) : wp(q.at), P = at(c, p0); let r, pv;
+      if (q.set) q.set(1); if (q.keep && q.n === 'front') cutAll(1);
+      if (q.face) { g.rotation.y = 0; g.updateMatrixWorld(true); const p = wp(q.m[0]), f = c.clone(), D = p0.distanceTo(c.position); new T.Box3().setFromObject(q.m[0]).getCenter(f.position); f.position.z = p.z + D; f.rotation.set(0, 0, 0); f.updateMatrixWorld(true); r = snap(s, g, f, q.m); pv = at(f, p); g.rotation.y = YAW; g.updateMatrixWorld(true); } else { r = snap(s, g, c, q.m, q.clip); pv = q.n === 'front' ? [r.l + r.w / 2, r.t + r.h / 2] : P; }
+      if (q.keep && q.n === 'front') cutAll(0); if (q.set) q.set(0); const X = q.n === 'front' ? pv : P;
+      return { name: q.n, as: q.as, x: (X[0] - b.l) / b.w, y: (X[1] - b.t) / b.h, w: r.w / b.w, px: (pv[0] - r.l) / r.w, py: (pv[1] - r.t) / r.h, cut: r.cut, pic: q.as ? null : save(r, k) };
+    });
+    if (L.length) { if (id === 'projector') g.children[9].visible = false; const f = snap(s, g, c, g.children.filter(m => m.visible)); all = save(f, 200 / Math.max(f.w, f.h)); }
+    out.push({ id, kind: 'o', name: names.o[id], all, ...base, scale: u[1] * kk / PU, cut: b.cut, u, layers });
+  }
+  /* 球、饼干、水滴：材质照抄 play3d.js */
+  const tex = f => { const c = document.createElement('canvas'); c.width = c.height = 256; f(c.getContext('2d'), 256); return new T.CanvasTexture(c); }, lam = o => new T.MeshLambertMaterial(o), ball = (n, o) => new T.Mesh(new T.IcosahedronGeometry(.62, n), lam(o));
+  const cook = () => { const f = lam({ map: tex((x, w) => { x.scale(2, 2); x.fillStyle = '#c98a45'; x.fillRect(0, 0, w, w); x.fillStyle = '#4a2a14'; [[40, 38, 9], [78, 30, 7], [92, 66, 9], [60, 70, 8], [36, 82, 8], [74, 98, 7]].forEach(p => { x.beginPath(); x.arc(...p, 0, 7); x.fill(); }); }) }), m = new T.Mesh(new T.CylinderGeometry(.75, .75, .255, 40), [lam({ color: '#a96c30' }), f, f]); m.rotation.x = 1.2; return m; };
+  const X = { 'ball-paper': ['纸球', () => ball(0, { color: '#fbf3df' })], 'ball-cyber': ['霓虹球', () => ball(3, { color: '#ff5fbf', emissive: '#ff5fbf', emissiveIntensity: .4 })], 'ball-survival': ['雪球', () => ball(3, { color: '#ffffff' })], 'ball-stardust': ['花皮球', () => { const m = ball(3, { map: tex((x, w) => { x.fillStyle = '#e2492f'; x.fillRect(0, 0, w, w); x.fillStyle = '#fff6e6'; x.fillRect(0, w * .37, w, w * .26); }) }); m.rotation.z = .3; return m; }], cookie: ['饼干', cook], drop: ['水滴', () => PROPS.drop()] };
+  const boxH = o => { const q = new T.Box3().setFromObject(o); return q.max.y - q.min.y; };
+  const small = [...Object.keys(names.p).map(id => ['p', id, names.p[id], PROPS.part(id)]), ...Object.keys(names.c).map(id => ['c', id, names.c[id], PROPS.paper(id)]), ...Object.keys(X).map(id => ['x', id, X[id][0], X[id][1]()])];
+  for (const [kind, id, name, o] of small) { const hh = boxH(o), { s, c } = stage(o), b = snap(s, o, c, [o]); out.push({ id, kind, name, ...save(b, LONG[kind] / Math.max(b.w, b.h)), scale: hh * { p: 1.15, c: .2 * PU, x: 1 }[kind] / PU, cut: b.cut }); }
+  return out;
+}
 
 (async () => {
   const srv = http.createServer((q, r) => {
@@ -18,22 +85,21 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   try {
-    const p = await b.newPage(); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof PROPS !== 'undefined' && typeof LEGS !== 'undefined'); await p.evaluate(() => document.fonts.ready);
-    const all = await p.evaluate(async LONG => {
-      const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), size = R.setSize.bind(R), out = []; R.setClearColor(0, 0); let N = 0; R.setSize = () => size(N, N, false);
-      const PU = 5.58, boxH = o => { const q = new THREE.Box3().setFromObject(o); return q.max.y - q.min.y; };
-      const names = { o: LEGS.ON, p: LEGS.PN, c: LEGS.CN };
-      for (const kind of ['o', 'p', 'c']) for (const id of Object.keys(names[kind])) {
-        N = LONG[kind] * 3; const url = PROPS.pic(R, kind, id); if (!url) { out.push({ id, kind, miss: 1 }); continue; }
-        const im = new Image(); im.src = url; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
-        const d = x.getImageData(0, 0, N, N).data; let l = N, t = N, r = 0, e = 0; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (d[(j * N + i) * 4 + 3] > 8) { if (i < l) l = i; if (i > r) r = i; if (j < t) t = j; if (j > e) e = j; }
-        const w = r - l + 1, h = e - t + 1, k = LONG[kind] / Math.max(w, h), a = document.createElement('canvas'); a.width = Math.round(w * k); a.height = Math.round(h * k); const y = a.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(c, l, t, w, h, 0, 0, a.width, a.height);
-        let scale; if (kind === 'o') { const o = PROPS.O[id](); scale = o.h * (o.k || 1) / PU; } else if (kind === 'p') scale = boxH(PROPS.part(id)) * 1.15 / PU; else scale = boxH(PROPS.paper(id)) * .2;
-        out.push({ id, kind, name: names[kind][id], w: a.width, h: a.height, scale: +scale.toFixed(2), cut: l === 0 || t === 0 || r === N - 1 || e === N - 1, data: a.toDataURL('image/webp', .82).split(',')[1] });
-      } return out;
-    }, LONG);
-    const bad = all.filter(q => q.miss || q.cut); if (bad.length) console.warn('没拍到或被切边：' + bad.map(q => q.kind + ':' + q.id).join(' '));
-    let sum = 0; const list = all.filter(q => !q.miss).map(({ data, cut, miss, ...q }) => { const buf = Buffer.from(data, 'base64'), file = `${q.kind}-${q.id}.webp`; fs.writeFileSync(path.join(OUT, file), buf); sum += buf.length; return { ...q, file, bytes: buf.length }; });
-    fs.writeFileSync(path.join(OUT, 'list.json'), JSON.stringify(list, null, 1) + '\n'); console.log(`${list.length} 张，共 ${(sum / 1024).toFixed(0)} KB`); if (sum > MAX) { console.error('超过 700 KB'); process.exitCode = 1; }
+    const p = await b.newPage(); p.on('pageerror', e => console.error('网页报错 ' + e.message)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof PROPS !== 'undefined' && typeof LEGS !== 'undefined'); await p.evaluate(() => document.fonts.ready);
+    const all = await p.evaluate(shoot), bad = all.flatMap(q => [q, ...(q.layers || []).map(l => ({ ...l, kind: q.id, id: l.name }))]).filter(q => q.miss || q.cut);
+    if (bad.length) { console.error('没拍到或被切边：' + bad.map(q => q.kind + ':' + q.id).join(' ')); process.exitCode = 1; }
+    let sum = 0; const n3 = v => +v.toFixed(3), put = (file, pic) => { const buf = Buffer.from(pic, 'base64'); fs.writeFileSync(path.join(OUT, file), buf); sum += buf.length; return buf.length; }, parts = {}, ratio = {};
+    fs.readdirSync(OUT).filter(f => f.endsWith('.webp')).forEach(f => fs.unlinkSync(path.join(OUT, f)));
+    const list = all.filter(q => !q.miss).map(({ data, cut, u, layers, all, ...q }) => {
+      const file = `${q.kind}-${q.id}.webp`, row = { ...q, scale: +q.scale.toFixed(2), file, bytes: put(file, data) }; if (q.kind !== 'o') { ratio[q.kind + ':' + q.id] = n3(q.w / q.h); return row; }
+      const ls = layers.map(l => { const o = { name: l.name, file: `o-${q.id}-${l.as || l.name}.webp`, x: n3(l.x), y: n3(l.y), w: n3(l.w), px: n3(l.px), py: n3(l.py) }; if (l.pic) o.bytes = put(o.file, l.pic.data); return o; });
+      parts[q.id] = { u: u.map(n3), l: ls.map(l => [l.name, l.x, l.y, l.w, l.px, l.py]) }; if (ls.length) { row.layers = ls; row.all = `o-${q.id}-all.webp`; put(row.all, all.data); } return row;
+    });
+    fs.writeFileSync(path.join(OUT, 'list.json'), JSON.stringify(list, null, 1) + '\n');
+    const js = v => JSON.stringify(v).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'");
+    fs.writeFileSync(PARTS, `/* 由 tools/run-assets/pet-props/export.js 写出，不手改。u：图宽、图高、中心偏右多少、底边离地多少（原型里的长度）；
+   l：会动的层，按先后叠：[名字, 转轴在整图里的 x, y, 这一层占整图多宽, 转轴在这一层里的 px, py]。RATIO：小东西的宽高比 */
+const PARTS = {\n${Object.keys(parts).map(k => `  ${k}: ${js(parts[k])}`).join(',\n')}\n};\nconst RATIO = ${js(ratio)};\nmodule.exports = { PARTS, RATIO };\n`);
+    const files = fs.readdirSync(OUT).filter(f => f.endsWith('.webp')).length; console.log(`${files} 张，共 ${(sum / 1024).toFixed(0)} KB`); if (sum > MAX) { console.error('超过 700 KB'); process.exitCode = 1; }
   } finally { await b.close(); srv.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

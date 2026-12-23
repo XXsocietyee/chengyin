@@ -34,7 +34,7 @@ module.exports = K.define('hop', {
     if (f) { const u = s.reduced ? 1 : K.clamp((s.t - f.t0) / f.ms, 0, 1), p = s.pads[f.i]; s.pet.x = f.x + (p[1] - f.x) * u; s.pet.d = f.d + (p[0] - f.d) * u; y += Math.sin(u * Math.PI) * 3.4; }
     return {
       pet: Object.assign(K.petView(s), { lift: y / c.pu }),
-      things: [K.propView(s)].concat(s.pads.map((p, i) => Object.assign({ id: 'p' + i, img: 'x:pad', on: +Math.min(1, s.lit[i] * 1.4).toFixed(3) }, K.C.put(c, p[0], p[1], 0, s.r * 2, .5)))),
+      things: [K.propView(s)].concat(s.pads.map((p, i) => Object.assign({ id: 'p' + i, img: 'x:pad', d: p[0], r: s.r, on: +Math.min(1, s.lit[i] * 1.4).toFixed(3) }, K.C.put(c, p[0], p[1], 0, s.r * 2, UP)))),
       prog: { n: s.over && s.over.win ? s.need : s.seq.length - 1, of: s.need },
       hint: s.st === 'you' && !f && s.seq.length === 1 ? K.hint(s, 'tap', K.spotAt(s, s.pads[s.seq[0]][0], s.pads[s.seq[0]][1], UP)) : null
     };

@@ -10,7 +10,7 @@ module.exports = Object.assign(K.define('ask', {
   max: 300000,
   init(s, leg) {
     const c = s.cam, low = c.h < 700, D = K.C.distRow(c, low ? .3 : .37), o = K.T.of(leg), z = Math.min(c.h * (low ? .23 : .27) / o.h, c.w * .46 / o.w) * D / c.f, a = leg.ask || {}, items = list(leg);
-    K.place(s, D, c.w * .13 * D / c.f, z / o.k); K.side(s, c.d1 / .45);   // 宠物比原型靠前一点：组件里大小只跟远近走
+    K.place(s, D, c.w * .13 * D / c.f, z / o.k); K.side(s, c.d1 / .45, 1);   // 宠物比原型靠前一点：组件里大小只跟远近走
     Object.assign(s, { open: a.open || '', more: a.more || '', items, left: items.map((_, i) => i), log: [], back: null, talk: 0, st: 'open' }); if (items.length) K.later(s, 650, 'open'); else K.end(s, false);
   },
   on: {
@@ -25,7 +25,7 @@ module.exports = Object.assign(K.define('ask', {
   },
   step() {},
   view(s) {
-    const on = s.t < s.talk, move = on && !s.reduced, q = K.propView(s, { talk: on ? 1 : 0, rot: move ? +(Math.sin(s.t / 90) * .045).toFixed(4) : 0 }); if (move) q.lift += Math.abs(Math.sin(s.t / 130)) * .05;
+    const on = s.t < s.talk, move = on && !s.reduced, q = K.propView(s, { mv: { talk: on ? 1 : 0 }, rot: move ? +(Math.sin(s.t / 90) * .045).toFixed(4) : 0 }); if (move) q.lift += Math.abs(Math.sin(s.t / 130)) * .05;
     const ask = s.st === 'you' && !s.over;
     return { things: [q], log: s.log.slice(-12), dots: s.st === 'think' ? 1 : 0, options: ask ? options(s).map(o => o.t) : [], prog: { n: s.items.length - s.left.length, of: s.items.length }, hint: ask ? K.hint(s, 'pick', []) : null };
   }

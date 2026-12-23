@@ -1,18 +1,15 @@
 <view wx:if="{{on}}" class="rm {{skinCls}} is-{{face}} {{reduced ? 'is-still' : ''}}" style="{{vars}}">
   <run-ground id="pet" class="rm__gnd" show="{{true}}" pet="{{run.pet || pet}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" mode="{{mode}}" data="{{home}}" bind:act="onPetAct" bind:feel="onPetFeel"/>
   <view class="rm__touch" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
-    <view wx:if="{{prop}}" class="rm__thing has-sh {{prop.far ? 'is-far' : ''}}" style="{{prop.st}}"><image wx:if="{{prop.src}}" class="rm__img" src="{{prop.src}}" mode="aspectFit"/><text wx:elif="{{prop.text}}" class="rm__word">{{prop.text}}</text></view>
-    <view wx:for="{{things}}" wx:key="id" class="rm__thing {{item.cls}}" style="{{item.st}}"><image wx:if="{{item.src}}" class="rm__img" src="{{item.src}}" mode="aspectFit" data-src="{{item.src}}" binderror="onArtFail"/><view wx:elif="{{item.cell}}" class="rm__cell"><image class="rm__sheet" src="{{item.cell.src}}" style="{{item.cell.st}}"/></view><text wx:elif="{{item.text}}" class="rm__word">{{item.text}}</text></view>
+    <view wx:if="{{prop}}" class="rm__thing has-sh {{prop.far ? 'is-far' : ''}}" style="{{prop.st}}"><text class="rm__word">{{prop.text}}</text></view>
+    <view wx:for="{{things}}" wx:key="id" class="rm__thing {{item.cls}}" style="{{item.st}}"><text class="rm__word">{{item.text}}</text></view>
     <view wx:for="{{marks}}" wx:key="id" class="rm__mark {{item.cls}}" style="{{item.st}}"/>
-    <view wx:if="{{dial}}" class="rm__dial {{dial.hot ? 'is-hot' : ''}} {{dial.last ? 'is-' + dial.last : ''}}" style="{{dial.st}}"><view class="rm__goal"/><view class="rm__hand" style="transform:rotate({{dial.a}}deg)"><view class="rm__dot"/></view></view>
-    <view wx:if="{{ball}}" class="rm__ball is-fly" style="{{ball.st}}"/>
-    <view wx:if="{{bite}}" class="rm__cookie is-bite" style="{{bite.st}}"/>
+    <view wx:if="{{dial}}" class="rm__dial {{dial.hot ? 'is-hot' : ''}} {{dial.last ? 'is-' + dial.last : ''}}" style="{{dial.st}}"><view class="rm__goal"/></view>
     <block wx:if="{{ping}}"><view wx:for="{{[ping]}}" wx:key="n" class="rm__ping" style="{{item.st}}"/></block>
     <block wx:if="{{hint}}"><view wx:for="{{hint.at}}" wx:key="index" class="rm__cue is-{{hint.kind}} {{hint.still ? 'is-still' : ''}}" style="{{item}}"><image class="rm__img" src="{{cue[hint.kind]}}"/></view></block>
   </view>
   <view wx:if="{{finder}}" class="rm__finder"/>
-  <view wx:if="{{held && held.st}}" class="rm__held {{demo === 'held' ? 'is-demo' : ''}}" style="{{held.st}}" catchtap="tapHeld" aria-role="button"><view class="rm__heldin"><image class="rm__img" src="{{held.src}}" mode="aspectFit"/></view><image class="rm__heldcue" src="{{cue.tap}}"/></view>
-  <view wx:if="{{stamp}}" class="rm__stamp"><image class="rm__img" src="{{stamp.src}}" mode="aspectFit"/><view class="rm__seal">{{stamp.n}}</view></view>
+  <view wx:if="{{held && held.st}}" class="rm__held {{demo === 'held' ? 'is-demo' : ''}}" style="{{held.st}}" catchtap="tapHeld" aria-role="button"><image class="rm__heldcue" src="{{cue.tap}}"/></view>
 
   <view class="rm__top" style="top:{{top}}px">
     <view class="rm__seg"><view class="rm__tab" bindtap="close" aria-role="button">故事</view><view class="rm__tab is-on">{{name}}</view></view>

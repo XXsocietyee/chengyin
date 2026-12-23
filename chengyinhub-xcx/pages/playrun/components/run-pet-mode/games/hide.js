@@ -24,12 +24,12 @@ module.exports = K.define('hide', {
     s.w = s.w.map(v => v * Math.exp(-dt * 6));
   },
   view(s) {
-    const o = K.T.O[s.cover], g = K.T.size(o, s.cover), z = Math.min(s.gap * .76 / (o.w > 5 ? o.w * .55 : o.w), 16 / o.h), show = s.st === 'pick' && K.demoing(s);
+    const o = K.T.O[s.cover], g = K.T.fit(o, s.cover), z = Math.min(s.gap * .76 / (o.w > 5 ? o.w * .55 : o.w), 16 / o.h), show = s.st === 'pick' && K.demoing(s);
     /* 藏好以后再退远一点，直到整个身子比柱身窄：不然胳膊露在外面，等于告诉了答案 */
-    const deep = Math.max(s.back, s.cam.tall * s.cam.d1 * 1.35 / (g[0] * z * (s.cover === 'column' ? .56 : .7) * s.cam.f / s.d)), pet = K.petView(s);
+    const deep = Math.max(s.back, s.cam.tall * s.cam.d1 * 1.35 / ((s.cover === 'column' ? 2.2 : o.w * .7) * z * s.cam.f / s.d)), pet = K.petView(s);
     if (s.st === 'pick') pet.pos = K.C.at(s.cam, deep, bx(s, s.at) * deep / s.d);
     return {
-      pet, things: [0, 1, 2].map(i => Object.assign({ id: 'c' + i, img: 'o:' + s.cover, shadow: 1, pick: s.pick === i ? (s.ok ? 'ok' : 'bad') : '', rot: +(Math.sin(s.t / 34) * (s.w[i] * .035 + (show && Math.floor(s.t / 420) % 4 === i ? .012 : 0))).toFixed(4) }, K.C.put(s.cam, s.d, bx(s, i), 0, g[0] * z, g[1] * z))),
+      pet, things: [0, 1, 2].map(i => Object.assign({ id: 'c' + i, img: 'o:' + s.cover, shadow: 1, pick: s.pick === i ? (s.ok ? 'ok' : 'bad') : '', rot: +(Math.sin(s.t / 34) * (s.w[i] * .035 + (show && Math.floor(s.t / 420) % 4 === i ? .012 : 0))).toFixed(4) }, K.C.put(s.cam, s.d, bx(s, i) + g.dx * z, g.y * z, g.w * z, g.h * z))),
       prog: { n: s.got, of: 3, need: 2 }, tries: 3 - s.round,
       hint: s.st === 'pick' ? K.hint(s, 'tap', [0, 1, 2].map(i => K.spotAt(s, s.d - .5, bx(s, i), o.h * z * .5))) : null
     };
