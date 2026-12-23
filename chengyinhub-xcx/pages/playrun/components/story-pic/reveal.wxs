@@ -12,9 +12,9 @@ function paint(st, p) {
 function tick(owner, ins, tok) {
   var st = ins.getState();
   if (!st.on || st.tok !== tok || st.full) return;
-  var ds = ins.getDataset() || {}, r = ins.getBoundingClientRect();
+  var r = ins.getBoundingClientRect();
   if (r && r.height) {
-    var p = Math.max(st.p || 0, reveal(r.top - ds.vt * 1, ds.vh * 1));
+    var p = Math.max(st.p || 0, reveal(r.top - st.vt, st.vh));
     if (p !== st.p) {
       st.p = p;
       if (p >= 1) { st.full = true; st.on = false; owner.callMethod('_onFull'); return; }
@@ -23,16 +23,16 @@ function tick(owner, ins, tok) {
   }
   owner.requestAnimationFrame(function () { tick(owner, ins, tok); });
 }
-/** change:go —— '' = 停;「边 # 图」= 开。换了图从头揭;同一张图离屏再回来接着原来的进度 */
+/** change:go —— '' = 停;「边,滚动区顶,滚动区高 # 图」= 开。换了图从头揭;同一张图离屏再回来接着原来的进度 */
 function go(nv, ov, owner, ins) {
   var st = ins.getState();
   st.tok = (st.tok || 0) + 1;
   st.on = !!nv;
   if (!nv || !owner) return;
-  var at = nv.indexOf('#'), kind = nv.substring(0, at), id = nv.substring(at + 1);
+  var at = nv.indexOf('#'), a = nv.substring(0, at).split(','), kind = a[0], id = nv.substring(at + 1);
   if (st.id !== id) { st.id = id; st.p = 0; st.full = false; }
   if (st.full) return;
-  st.kind = kind;
+  st.kind = kind; st.vt = a[1] * 1; st.vh = a[2] * 1;
   st.els = owner.selectAllComponents(kind === 'slat' ? '.sp__sl' : '.sp__pl') || [];
   if (st.p) paint(st, st.p);
   tick(owner, ins, st.tok);
