@@ -15,7 +15,7 @@ import com.chengyinhub.business.mapper.MemberCashWithdrawMapper;
 import com.chengyinhub.business.service.ICmsSupportTicketService;
 
 /**
- * 留存到期清理(dataRetentionEndDateTask)的三步:提现收款 openid、同意记录 IP、客服工单联系方式。
+ * 留存到期清理(dataRetentionEndDateTask)的四步:玩家付款 openid、向个人出款的 openid、同意记录 IP、客服工单联系方式。
  *
  * <p>与 {@link DataRetentionServiceImpl} 同法:方法不开事务,每批一条语句各自提交,中途失败已提交的批不回滚,
  * 重跑无害(条件里都带「还没清」)。两台机器同时跑时,同一行只会被其中一条语句改到,另一条改 0 行。
@@ -37,9 +37,21 @@ public class DataRetentionEndDateService {
     @Autowired
     private ICmsSupportTicketService supportTicketService;
 
-    /** 提现单:终态、无未了事项、最后事件早于 cutoff 的,只清收款 openid。 */
-    public StepReport clearPaymentOpenids(Date cutoff, boolean countOnly, int batchSize, int maxBatches) {
-        StepReport report = new StepReport("payment_openid");
+    /**
+     * 玩家付款:wx_pay_order_intent.payer_openid 是 request_hash 的一部分,重放时会复核,
+     * 并被抄进 wx_verified_payment_fact 的哈希;按规则不绕过,本步不读不写任何表,只报告留着不清的原因。
+     * 本步永远不碰出款行。
+     */
+    public StepReport clearPlayerPaymentOpenids(Date cutoff, boolean countOnly, int batchSize, int maxBatches) {
+        StepReport report = new StepReport("player_payment_openid");
+        if (!validArguments(report, cutoff, batchSize, maxBatches)) return report;
+        report.skip("wx_pay_order_intent_left_out_request_hash_checked_again", 1);
+        return report;
+    }
+
+    /** 向个人出款(提现单):终态、无未了事项、最后事件早于 cutoff 的,只清收款 openid。本步永远不碰玩家付款行。 */
+    public StepReport clearPayoutOpenids(Date cutoff, boolean countOnly, int batchSize, int maxBatches) {
+        StepReport report = new StepReport("payout_openid");
         if (!validArguments(report, cutoff, batchSize, maxBatches)) return report;
         if (memberCashWithdrawMapper.fundFactTableExists() == 0) {
             // 缺资金事实表就证明不了「没有未决结果」:整步不做。

@@ -26,13 +26,16 @@ class DataRetentionEndDateTaskTest {
     @Test
     void defaultsAreOffAndCountOnlyWithThreeYearAndHalfYearPeriods() {
         DataRetentionEndDateTask task = new DataRetentionEndDateTask();
-        assertFalse(task.paymentEnabled);
+        assertFalse(task.playerPaymentEnabled);
+        assertFalse(task.payoutEnabled);
         assertFalse(task.consentEnabled);
         assertFalse(task.ticketEnabled);
-        assertTrue(task.paymentCountOnly);
+        assertTrue(task.playerPaymentCountOnly);
+        assertTrue(task.payoutCountOnly);
         assertTrue(task.consentCountOnly);
         assertTrue(task.ticketCountOnly);
-        assertEquals(1096, task.paymentDays);
+        assertEquals(1096, task.playerPaymentDays);
+        assertEquals(1096, task.payoutDays);
         assertEquals(1096, task.consentDays);
         assertEquals(180, task.ticketDays);
         assertEquals(90, task.ticketInactiveDays);
@@ -49,35 +52,64 @@ class DataRetentionEndDateTaskTest {
     @Test
     void enablingAStepKeepsCountOnlyUntilThatIsSwitchedOffToo() {
         DataRetentionEndDateService service = mock(DataRetentionEndDateService.class);
-        when(service.clearPaymentOpenids(any(), anyBoolean(), anyInt(), anyInt())).thenReturn(new StepReport("payment_openid"));
+        when(service.clearPlayerPaymentOpenids(any(), anyBoolean(), anyInt(), anyInt()))
+                .thenReturn(new StepReport("player_payment_openid"));
+        when(service.clearPayoutOpenids(any(), anyBoolean(), anyInt(), anyInt())).thenReturn(new StepReport("payout_openid"));
         when(service.clearConsentIps(any(), anyBoolean(), anyInt(), anyInt())).thenReturn(new StepReport("consent_ip"));
         when(service.clearSupportTicketContacts(any(), any(), any(), anyBoolean(), anyInt(), anyInt()))
                 .thenReturn(new StepReport("support_ticket"));
         DataRetentionEndDateTask task = task(service, null);
-        task.paymentEnabled = true;
+        task.playerPaymentEnabled = true;
+        task.payoutEnabled = true;
         task.consentEnabled = true;
         task.ticketEnabled = true;
         task.run();
-        verify(service).clearPaymentOpenids(any(), eq(true), eq(500), eq(200));
+        verify(service).clearPlayerPaymentOpenids(any(), eq(true), eq(500), eq(200));
+        verify(service).clearPayoutOpenids(any(), eq(true), eq(500), eq(200));
         verify(service).clearConsentIps(any(), eq(true), eq(500), eq(200));
         verify(service).clearSupportTicketContacts(any(), any(), any(), eq(true), eq(500), eq(200));
     }
 
     @Test
+    void playerPaymentStepOnNeverRunsThePayoutStep() {
+        DataRetentionEndDateService service = mock(DataRetentionEndDateService.class);
+        when(service.clearPlayerPaymentOpenids(any(), anyBoolean(), anyInt(), anyInt()))
+                .thenReturn(new StepReport("player_payment_openid"));
+        DataRetentionEndDateTask task = task(service, null);
+        task.playerPaymentEnabled = true;
+        task.playerPaymentCountOnly = false;
+        task.run();
+        verify(service).clearPlayerPaymentOpenids(any(), eq(false), anyInt(), anyInt());
+        verify(service, never()).clearPayoutOpenids(any(), anyBoolean(), anyInt(), anyInt());
+    }
+
+    @Test
+    void payoutStepOnNeverRunsThePlayerPaymentStep() {
+        DataRetentionEndDateService service = mock(DataRetentionEndDateService.class);
+        when(service.clearPayoutOpenids(any(), anyBoolean(), anyInt(), anyInt())).thenReturn(new StepReport("payout_openid"));
+        DataRetentionEndDateTask task = task(service, null);
+        task.payoutEnabled = true;
+        task.payoutCountOnly = false;
+        task.run();
+        verify(service).clearPayoutOpenids(any(), eq(false), anyInt(), anyInt());
+        verify(service, never()).clearPlayerPaymentOpenids(any(), anyBoolean(), anyInt(), anyInt());
+    }
+
+    @Test
     void cutoffsFollowTheConfiguredPeriods() {
         DataRetentionEndDateService service = mock(DataRetentionEndDateService.class);
-        when(service.clearPaymentOpenids(any(), anyBoolean(), anyInt(), anyInt())).thenReturn(new StepReport("payment_openid"));
+        when(service.clearPayoutOpenids(any(), anyBoolean(), anyInt(), anyInt())).thenReturn(new StepReport("payout_openid"));
         when(service.clearSupportTicketContacts(any(), any(), any(), anyBoolean(), anyInt(), anyInt()))
                 .thenReturn(new StepReport("support_ticket"));
         DataRetentionEndDateTask task = task(service, null);
-        task.paymentEnabled = true;
-        task.paymentDays = 1200;
+        task.payoutEnabled = true;
+        task.payoutDays = 1200;
         task.ticketEnabled = true;
         long before = System.currentTimeMillis();
         task.run();
         long after = System.currentTimeMillis();
         ArgumentCaptor<Date> payment = ArgumentCaptor.forClass(Date.class);
-        verify(service).clearPaymentOpenids(payment.capture(), anyBoolean(), anyInt(), anyInt());
+        verify(service).clearPayoutOpenids(payment.capture(), anyBoolean(), anyInt(), anyInt());
         assertBetween(before - 1200 * DAY, after - 1200 * DAY, payment.getValue());
         ArgumentCaptor<Date> closed = ArgumentCaptor.forClass(Date.class);
         ArgumentCaptor<Date> inactive = ArgumentCaptor.forClass(Date.class);
@@ -90,9 +122,12 @@ class DataRetentionEndDateTaskTest {
     void periodsBelowTheMinimumAreRefusedNotRaised() {
         DataRetentionEndDateService service = mock(DataRetentionEndDateService.class);
         DataRetentionEndDateTask task = task(service, null);
-        task.paymentEnabled = true;
-        task.paymentCountOnly = false;
-        task.paymentDays = 1095;
+        task.payoutEnabled = true;
+        task.payoutCountOnly = false;
+        task.payoutDays = 1095;
+        task.playerPaymentEnabled = true;
+        task.playerPaymentCountOnly = false;
+        task.playerPaymentDays = 1000;
         task.consentEnabled = true;
         task.consentCountOnly = false;
         task.consentDays = 365;
@@ -111,20 +146,20 @@ class DataRetentionEndDateTaskTest {
         DataRetentionEndDateService service = mock(DataRetentionEndDateService.class);
         AlarmService alarm = mock(AlarmService.class);
         IllegalStateException failure = new IllegalStateException("db down");
-        when(service.clearPaymentOpenids(any(), anyBoolean(), anyInt(), anyInt())).thenThrow(failure);
+        when(service.clearPayoutOpenids(any(), anyBoolean(), anyInt(), anyInt())).thenThrow(failure);
         when(service.clearConsentIps(any(), anyBoolean(), anyInt(), anyInt())).thenReturn(new StepReport("consent_ip"));
         when(service.clearSupportTicketContacts(any(), any(), any(), anyBoolean(), anyInt(), anyInt()))
                 .thenReturn(new StepReport("support_ticket"));
         DataRetentionEndDateTask task = task(service, alarm);
-        task.paymentEnabled = true;
+        task.payoutEnabled = true;
         task.consentEnabled = true;
         task.ticketEnabled = true;
         IllegalStateException thrown = assertThrows(IllegalStateException.class, task::run);
         assertSame(failure, thrown.getCause());
-        assertTrue(thrown.getMessage().contains("payment_openid"));
+        assertTrue(thrown.getMessage().contains("payout_openid"));
         verify(service).clearConsentIps(any(), anyBoolean(), anyInt(), anyInt());
         verify(service).clearSupportTicketContacts(any(), any(), any(), anyBoolean(), anyInt(), anyInt());
-        verify(alarm).alarmThrottled(eq("job.data_retention_end_date.failed"), anyString(), contains("payment_openid"));
+        verify(alarm).alarmThrottled(eq("job.data_retention_end_date.failed"), anyString(), contains("payout_openid"));
     }
 
     private static void assertBetween(long low, long high, Date actual) {

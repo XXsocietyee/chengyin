@@ -215,7 +215,7 @@ MYBATIS_ITS=(
   ImChatImageFallbackMysqlIntegrationTest
   # 12-22 发帖图片先审后发(#490):无小程序 openid 的会员,真库上的审核单、发布状态与同图同版本不重审。
   PostPhotoFallbackMySqlIT
-  # 2026-12-22 留存到期清理:提现 openid / 同意记录 IP / 客服工单联系方式;全关与只计数零改动、期限前后一天、
+  # 2026-12-22 留存到期清理:玩家付款与向个人出款两步互不影响、提现 openid / 同意记录 IP / 客服工单联系方式;全关与只计数零改动、期限前后一天、
   #   未了事项(在途 / 冻结 / 未决 / 后续退款)不清、仍有效的同意不动、等待答复的工单不关、重复无害、批次上限、两台并发、EXPLAIN 走索引。
   DataRetentionEndDateMySqlIT
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,

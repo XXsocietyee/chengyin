@@ -37,10 +37,10 @@ class DataRetentionEndDateServiceTest {
     }
 
     @Test
-    void paymentCountOnlyReadsButNeverWrites() {
+    void payoutCountOnlyReadsButNeverWrites() {
         when(withdraws.countOpenidRetentionCandidates(cutoff, 30)).thenReturn(7);
         when(withdraws.countOpenidRetentionNotFinished(cutoff, 30)).thenReturn(2);
-        StepReport r = service.clearPaymentOpenids(cutoff, true, 10, 3);
+        StepReport r = service.clearPayoutOpenids(cutoff, true, 10, 3);
         assertEquals(7, r.candidates);
         assertEquals(0, r.changed);
         assertEquals(7, r.skipped.get("count_only"));
@@ -49,31 +49,40 @@ class DataRetentionEndDateServiceTest {
     }
 
     @Test
-    void paymentStopsAtTheBatchLimitAndReportsWhatIsLeft() {
+    void payoutStopsAtTheBatchLimitAndReportsWhatIsLeft() {
         when(withdraws.countOpenidRetentionCandidates(cutoff, 20)).thenReturn(20, 5);
         when(withdraws.clearFinishedOpenid(cutoff, 10)).thenReturn(10);
-        StepReport r = service.clearPaymentOpenids(cutoff, false, 10, 2);
+        StepReport r = service.clearPayoutOpenids(cutoff, false, 10, 2);
         assertEquals(20, r.changed);
         assertEquals(5, r.skipped.get("batch_limit_next_run"));
         verify(withdraws, times(2)).clearFinishedOpenid(cutoff, 10);
     }
 
     @Test
-    void paymentStopsWhenABatchIsShort() {
+    void payoutStopsWhenABatchIsShort() {
         when(withdraws.clearFinishedOpenid(cutoff, 10)).thenReturn(10, 3);
-        StepReport r = service.clearPaymentOpenids(cutoff, false, 10, 50);
+        StepReport r = service.clearPayoutOpenids(cutoff, false, 10, 50);
         assertEquals(13, r.changed);
         assertFalse(r.skipped.containsKey("batch_limit_next_run"));
         verify(withdraws, times(2)).clearFinishedOpenid(cutoff, 10);
     }
 
     @Test
-    void paymentWithoutFundFactTableDoesNothing() {
+    void payoutWithoutFundFactTableDoesNothing() {
         when(withdraws.fundFactTableExists()).thenReturn(0);
-        StepReport r = service.clearPaymentOpenids(cutoff, false, 10, 2);
+        StepReport r = service.clearPayoutOpenids(cutoff, false, 10, 2);
         assertEquals(1, r.skipped.get("fund_fact_table_missing"));
         verify(withdraws).fundFactTableExists();
         verifyNoMoreInteractions(withdraws);
+    }
+
+    @Test
+    void playerPaymentStepNeverTouchesAnyTableAndSaysWhy() {
+        StepReport r = service.clearPlayerPaymentOpenids(cutoff, false, 10, 2);
+        assertEquals("player_payment_openid", r.step);
+        assertEquals(0, r.changed);
+        assertEquals(1, r.skipped.get("wx_pay_order_intent_left_out_request_hash_checked_again"));
+        verifyNoInteractions(withdraws, consents, tickets);
     }
 
     @Test
@@ -144,7 +153,7 @@ class DataRetentionEndDateServiceTest {
 
     @Test
     void invalidArgumentsDoNothing() {
-        assertEquals(1, service.clearPaymentOpenids(null, false, 10, 1).skipped.get("invalid_arguments"));
+        assertEquals(1, service.clearPayoutOpenids(null, false, 10, 1).skipped.get("invalid_arguments"));
         assertEquals(1, service.clearConsentIps(cutoff, false, 0, 1).skipped.get("invalid_arguments"));
         assertEquals(1, service.clearSupportTicketContacts(new Date(), cutoff, null, false, 10, 1)
                 .skipped.get("invalid_arguments"));

@@ -15,7 +15,7 @@ import com.chengyinhub.business.service.impl.DataRetentionEndDateService;
 import com.chengyinhub.business.service.impl.DataRetentionEndDateService.StepReport;
 
 /**
- * 留存到期清理:提现收款 openid、同意记录 IP、客服工单联系方式。与 dataRetentionCleanupTask 分开,
+ * 留存到期清理:玩家付款 openid、向个人出款的 openid(两步分开)、同意记录 IP、客服工单联系方式。与 dataRetentionCleanupTask 分开,
  * 不进那条可能正在跑的作业。说明与 sys_job 登记方式见 ops/data-retention-end-dates.md。
  *
  * <p>每步一个开关(默认关)和一个只计数开关(默认开):打开一步后仍只计数,要再关掉只计数才会改数据。
@@ -38,12 +38,24 @@ public class DataRetentionEndDateTask {
     @Value("${chengyin.retention.end-date.max-batches:200}")
     int maxBatches = 200;
 
-    @Value("${chengyin.retention.end-date.payment-openid.enabled:false}")
-    boolean paymentEnabled;
-    @Value("${chengyin.retention.end-date.payment-openid.count-only:true}")
-    boolean paymentCountOnly = true;
-    @Value("${chengyin.retention.end-date.payment-openid.days:1096}")
-    int paymentDays = MIN_PAYMENT_DAYS;
+    /** 玩家付款(wx_pay_order_intent 及其副本)。本步不碰任何出款行;表都因请求哈希会被复核而留着不清,见文档。 */
+    @Value("${chengyin.retention.end-date.player-payment-openid.enabled:false}")
+    boolean playerPaymentEnabled;
+    @Value("${chengyin.retention.end-date.player-payment-openid.count-only:true}")
+    boolean playerPaymentCountOnly = true;
+    @Value("${chengyin.retention.end-date.player-payment-openid.days:1096}")
+    int playerPaymentDays = MIN_PAYMENT_DAYS;
+
+    /**
+     * 向个人出款(member_cash_withdraw 等)。stays off until the rules for payout records are confirmed:
+     * 出款记录的规则确认之前保持关闭。本步不碰任何玩家付款行。
+     */
+    @Value("${chengyin.retention.end-date.payout-openid.enabled:false}")
+    boolean payoutEnabled;
+    @Value("${chengyin.retention.end-date.payout-openid.count-only:true}")
+    boolean payoutCountOnly = true;
+    @Value("${chengyin.retention.end-date.payout-openid.days:1096}")
+    int payoutDays = MIN_PAYMENT_DAYS;
 
     @Value("${chengyin.retention.end-date.consent-ip.enabled:false}")
     boolean consentEnabled;
@@ -67,7 +79,7 @@ public class DataRetentionEndDateTask {
     @Autowired(required = false)
     AlarmService alarmService;
 
-    /** 三步互相独立,一步失败不挡后面;全部跑完后告警并重抛,sys_job_log 记失败。 */
+    /** 四步互相独立,一步失败不挡后面;全部跑完后告警并重抛,sys_job_log 记失败。 */
     public void run() {
         long now = System.currentTimeMillis();
         List<String> failed = new ArrayList<>();
@@ -75,9 +87,14 @@ public class DataRetentionEndDateTask {
         List<StepReport> reports = new ArrayList<>();
 
         try {
-            reports.add(step("payment_openid", paymentEnabled, paymentCountOnly, paymentDays, MIN_PAYMENT_DAYS,
-                    () -> service.clearPaymentOpenids(cutoff(now, paymentDays), paymentCountOnly, batchSize, maxBatches)));
-        } catch (RuntimeException e) { first = record(failed, "payment_openid", e, first); }
+            reports.add(step("player_payment_openid", playerPaymentEnabled, playerPaymentCountOnly, playerPaymentDays,
+                    MIN_PAYMENT_DAYS, () -> service.clearPlayerPaymentOpenids(cutoff(now, playerPaymentDays),
+                            playerPaymentCountOnly, batchSize, maxBatches)));
+        } catch (RuntimeException e) { first = record(failed, "player_payment_openid", e, first); }
+        try {
+            reports.add(step("payout_openid", payoutEnabled, payoutCountOnly, payoutDays, MIN_PAYMENT_DAYS,
+                    () -> service.clearPayoutOpenids(cutoff(now, payoutDays), payoutCountOnly, batchSize, maxBatches)));
+        } catch (RuntimeException e) { first = record(failed, "payout_openid", e, first); }
         try {
             reports.add(step("consent_ip", consentEnabled, consentCountOnly, consentDays, MIN_CONSENT_DAYS,
                     () -> service.clearConsentIps(cutoff(now, consentDays), consentCountOnly, batchSize, maxBatches)));

@@ -96,7 +96,8 @@ class DataRetentionEndDateMySqlIT {
             for (String table : Arrays.asList("member_cash_withdraw", "consent_record", "account_deregistration")) {
                 st.execute(createTable(base, table));
             }
-            ItSchema.applyMigrations(c, "sql/migration_20261023_cash_withdraw_fund_fact.sql",
+            ItSchema.applyMigrations(c, "sql/migration_20261023_wx_pay_order_intent.sql",
+                    "sql/migration_20261023_cash_withdraw_fund_fact.sql",
                     "sql/migration_20261025_cash_withdraw_fund_request_compat.sql",
                     "sql/migration_merchant_onsite_consent_scope_20260815.sql",
                     "sql/migration_20261203_support_ticket.sql");
@@ -142,7 +143,7 @@ class DataRetentionEndDateMySqlIT {
                 // 资金事实表有禁删触发器;TRUNCATE 不触发触发器,外键检查在本连接内暂关。
                 st.execute("SET FOREIGN_KEY_CHECKS=0");
                 for (String table : Arrays.asList("member_cash_withdraw_fund_fact", "member_cash_withdraw",
-                        "consent_record", "account_deregistration")) {
+                        "consent_record", "account_deregistration", "wx_pay_order_intent")) {
                     st.execute("TRUNCATE TABLE `" + table + "`");
                 }
                 st.execute("DELETE FROM cms_support_ticket WHERE ticket_no <> 'LEGACY-1'");
@@ -183,7 +184,7 @@ class DataRetentionEndDateMySqlIT {
         assertEquals(before, snapshot());
     }
 
-    // ==================== (a) 提现收款 openid ====================
+    // ==================== (a2) 向个人出款:提现收款 openid ====================
 
     @Test
     void paymentOpenidIsClearedOnlyAfterTheFullPeriodFromTheLastEvent() {
@@ -241,6 +242,32 @@ class DataRetentionEndDateMySqlIT {
         assertNull(openid(resolvedUnknown), "未决结果已有终局事实的,按完结处理");
         assertEquals(1, report.changed);
         assertTrue(report.skipped.get("not_finished_or_open_items") >= 9);
+    }
+
+    // ==================== 玩家付款与向个人出款两步互不影响 ====================
+
+    @Test
+    void onlyThePlayerPaymentStepOnLeavesEveryPayoutRowUnchanged() {
+        seedEverything();
+        String payouts = db.queryForList(PAYOUT_ROWS).toString();
+        DataRetentionEndDateTask task = task();
+        ReflectionTestUtils.setField(task, "playerPaymentEnabled", true);
+        ReflectionTestUtils.setField(task, "playerPaymentCountOnly", false);
+        task.run();
+        assertEquals(payouts, db.queryForList(PAYOUT_ROWS).toString());
+    }
+
+    @Test
+    void onlyThePayoutStepOnLeavesEveryPaymentRowUnchanged() {
+        seedEverything();
+        String payments = db.queryForList(PAYMENT_ROWS).toString();
+        DataRetentionEndDateTask task = task();
+        ReflectionTestUtils.setField(task, "payoutEnabled", true);
+        ReflectionTestUtils.setField(task, "payoutCountOnly", false);
+        task.run();
+        assertEquals(payments, db.queryForList(PAYMENT_ROWS).toString());
+        assertEquals(0, db.queryForObject("select count(*) from member_cash_withdraw where status = 1 and openid is not null",
+                Integer.class), "出款步确实跑了");
     }
 
     // ==================== (b) 同意记录 IP ====================
@@ -349,11 +376,11 @@ class DataRetentionEndDateMySqlIT {
         for (int i = 1; i <= 5; i++) withdrawal(i, 1, old);
         DataRetentionEndDateService service = service();
         Date cutoff = new Date(System.currentTimeMillis() - 1096 * DAY);
-        DataRetentionEndDateService.StepReport first = service.clearPaymentOpenids(cutoff, false, 2, 2);
+        DataRetentionEndDateService.StepReport first = service.clearPayoutOpenids(cutoff, false, 2, 2);
         assertEquals(4, first.changed);
         assertEquals(1, first.skipped.get("batch_limit_next_run"));
         assertEquals(1, db.queryForObject("select count(*) from member_cash_withdraw where openid is not null", Integer.class));
-        assertEquals(1, service.clearPaymentOpenids(cutoff, false, 2, 2).changed);
+        assertEquals(1, service.clearPayoutOpenids(cutoff, false, 2, 2).changed);
     }
 
     @Test
@@ -441,14 +468,14 @@ class DataRetentionEndDateMySqlIT {
     }
 
     private static void enableAll(DataRetentionEndDateTask task, boolean countOnly) {
-        for (String step : Arrays.asList("payment", "consent", "ticket")) {
+        for (String step : Arrays.asList("playerPayment", "payout", "consent", "ticket")) {
             ReflectionTestUtils.setField(task, step + "Enabled", true);
             ReflectionTestUtils.setField(task, step + "CountOnly", countOnly);
         }
     }
 
     private static DataRetentionEndDateService.StepReport runPayment(boolean countOnly) {
-        return service().clearPaymentOpenids(new Date(System.currentTimeMillis() - 1096 * DAY), countOnly, 500, 200);
+        return service().clearPayoutOpenids(new Date(System.currentTimeMillis() - 1096 * DAY), countOnly, 500, 200);
     }
 
     private static DataRetentionEndDateService.StepReport runConsent(boolean countOnly) {
@@ -464,6 +491,8 @@ class DataRetentionEndDateMySqlIT {
     /** 每类都有满期候选,外加不该动的行。 */
     private static void seedEverything() {
         long now = System.currentTimeMillis();
+        paymentIntent("OLD1", now - 1500 * DAY, now - 1500 * DAY);
+        paymentIntent("OLD2", now - 1500 * DAY, null);
         withdrawal(1, 1, now - 1500 * DAY);
         withdrawal(2, 0, now - 1500 * DAY);
         consent(1, "privacy_policy", "app_launch", "AGREE", now - 1600 * DAY);
@@ -476,10 +505,15 @@ class DataRetentionEndDateMySqlIT {
         ticket("S3", 2, "refund", 0, null, now - 300 * DAY);
     }
 
+    private static final String PAYOUT_ROWS =
+            "select id, member_id, openid, amount, status, out_batch_no, finish_time from member_cash_withdraw order by id";
+    private static final String PAYMENT_ROWS =
+            "select mchid, out_trade_no, payer_openid, request_hash, total_fen, created_at, closed_confirmed_at"
+                    + " from wx_pay_order_intent order by out_trade_no";
+
     private static String snapshot() {
         StringBuilder out = new StringBuilder();
-        for (String q : Arrays.asList(
-                "select id, member_id, openid, amount, status, out_batch_no, finish_time from member_cash_withdraw order by id",
+        for (String q : Arrays.asList(PAYOUT_ROWS, PAYMENT_ROWS,
                 "select id, member_id, doc_type, event_type, ip_address, occurred_at from consent_record order by id",
                 "select id, ticket_no, contact, source_ip, status, closed_time, update_time from cms_support_ticket order by id")) {
             out.append(db.queryForList(q)).append('\n');
@@ -494,6 +528,15 @@ class DataRetentionEndDateMySqlIT {
         db.update("update member_cash_withdraw set out_batch_no=?, out_detail_no=?, transfer_batch_id=?, wechat_detail_id=? where id=?",
                 "CW" + id, "CD" + id, "TB" + id, "WD" + id, id);
         return id;
+    }
+
+    /** 玩家付款意图:四年前下单(可选已确认关闭)。 */
+    private static void paymentIntent(String outTradeNo, long createdAt, Long closedAt) {
+        db.update("insert into wx_pay_order_intent(mchid, out_trade_no, business_out_trade_no, biz_type, biz_id, attempt_no,"
+                + " appid, trade_type, currency, total_fen, payer_openid, request_description, notify_url, request_hash,"
+                + " created_at, closed_confirmed_at) values('M1', ?, ?, 'REG', ?, 1, 'APP1', 'JSAPI', 'CNY', 1234, ?, 'd', 'n',"
+                + " repeat('a', 64), ?, ?)", outTradeNo, outTradeNo, (long) outTradeNo.hashCode(), "payer-" + outTradeNo,
+                ts(createdAt), closedAt == null ? null : ts(closedAt));
     }
 
     private static long insert(String statement, Object... args) {
