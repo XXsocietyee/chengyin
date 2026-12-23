@@ -9774,7 +9774,7 @@ Page({
       const ending = d && d.title ? d : { code: '', title: this.data.topicName || '本局完成', summary: '' };
       this._lifeEndingMeta = { title: d && d.title ? String(d.title) : '', summary: ending.summary ? String(ending.summary) : '', code: d && d.code ? String(d.code) : '' }; if (this.setData) this.setData({ finishEnding: d && d.title ? { title: String(d.title) } : null }); // review-1221 P2-4:完成面板写出这局走到的结局
       const archive = lifeArchive.fromServer(d && d.archive, this.data.nodes);
-      const card = () => { if (xmasPlay.isXmas(this._look)) { finish(); return; } if (isCurrent()) this._showEnding({ show: true, real: true, idx: 0, list: [{ code: ending.code, title: ending.title, summary: ending.summary || '' }],
+      const card = (behind) => { if (xmasPlay.isXmas(this._look)) { finish(); return; } if (isCurrent()) this._showEnding({ show: !behind, real: true, idx: 0, list: [{ code: ending.code, title: ending.title, summary: ending.summary || '' }],
         archive, hasArchive: !lifeArchive.isEmpty(archive) }); };
       // 结局章(2026-09-24):服务端挑中的那一章先当故事流读,读完才出结局卡与这一生的档案。
       // 局已结束时服务端回的是归档结果,结局章在 story.chapter 里(进行中的局才在顶层):两处都认,
@@ -9785,7 +9785,7 @@ Page({
           atmospherePreset: ch.atmospherePreset, audioUrl: ch.audioUrl, videoUrl: ch.videoUrl, videoPosterUrl: ch.videoPosterUrl }, card, isCurrent);
         return;
       }
-      if (this._finSeen && this._finSeen()) finish(); else card(); // review-1221 P1-6:这一局的结局看过了,「查看记录」直接到完成面板,不再重放结局章 / 结局卡
+      if (this._finSeen && this._finSeen()) { card(true); finish(); } else card(); // review-1221 P1-6:这一局的结局看过了,「查看记录」直接到完成面板,不再重放结局章 / 结局卡;r17 真机:结局卡仍在面板后面备好(不显示),面板才有 ‹、安卓返回回结局,不落到「暂停」
     }).catch(finish);
   },
   /** 把一章结局章当故事流播;章末「继续」时收起它并走 after(出结局卡) */
@@ -9886,7 +9886,7 @@ Page({
     const finishResultLocal = { topicCompleted: !!this.data.topicCompleted, allDone: !!this.data.allDone, chapterDone: finishChapterDone };
     this._finishShownKey = this._finishKey();
     this.setData({
-      showFinish: true, finTab: 'rec', finAll: false,   // z54 结算分页回到「战绩」、半屏收起
+      showFinish: true, finTab: 'rec', finAll: false, finFit: {},   // z54 结算分页回到「战绩」、半屏收起
       finishResult: finishResult.resolveFinishResult(null, finishResultLocal, 'pending'),
       finishScore: earnedXp,
       finishPuzzleScore: puzzleSummary.score,
@@ -9902,7 +9902,7 @@ Page({
     }, () => { this._syncStatusBar();
       if (!this._isFinishViewCurrent(finishView) || !this.data.showFinish) return;
       this._triggerCelebration(this.data.mode === 2 ? 'free-finish' : 'classic-finish');
-      this.buildReview(); this._startRouteCard();
+      this.buildReview(); this._startRouteCard(); if (this._finFit) this._finFit(20);   // r17 真机:Skyline 内容框按实量的高
       // L01-029:连线缩略图只在看得见时画 —— 路线卡没开(点不够 / 预览)或生活圈层在上;路线卡失败时由它的 fail 补画
       if (!(this.data.routeCard || {}).on || (this.data.newLifeOS || {}).show) this.paintRouteThumb();
       this._fbRunFinish(); /* r17-L22 route_finish 按局号幂等 */ if (this.data.allDone && !isShopDay && !(this._finSeen && this._finSeen())) this._chapterShown(true, true); /* r17-L04 结局屏埋点,回看不记 */ if (this._finSeen && this._finSeen()) { /* review-1221 P1-6 回看不重放 */ } else this._xmasFinale(isShopDay); if (this._markFinSeen) this._markFinSeen(); // z54 Q111c:结局 → 完成面板两屏,不再叠纪念卡(圣诞寻树仍接管);B:轨迹回顾层(渐进描线 + 成就气泡 + 用时/距离);v13 整个主题走完时盖上通关勋章页
@@ -10412,7 +10412,7 @@ Page({
     const current = () => this._isFinishArtworkCurrent(artwork);
     const fail = () => {
       if (!current()) return;
-      this.setData({ routeCard: { on: true, ready: false, error: true } });
+      this.setData({ routeCard: { on: true, ready: false, error: true } }, () => this._finFit && this._finFit(1));
       if (!this.data.finishSnap) this.paintRouteThumb();   // L01-029 失败兜底的连线图到这时才画
     };
     this._routeCardFile = '';
@@ -10462,7 +10462,7 @@ Page({
                   im.src = src;
                 }));
               };
-              const draw = (img, medalImg) => { if (!current()) return; routeCard.drawCard(g, full, 1, img, base, medalImg); [img, base, medalImg].forEach((i) => { if (i) { i.onload = i.onerror = null; i.src = ''; } }); this.setData({ 'routeCard.ready': true }); };   // BUG-17:画上卡就把解出的图放掉
+              const draw = (img, medalImg) => { if (!current()) return; routeCard.drawCard(g, full, 1, img, base, medalImg); [img, base, medalImg].forEach((i) => { if (i) { i.onload = i.onerror = null; i.src = ''; } }); this.setData({ 'routeCard.ready': true }, () => this._finFit && this._finFit(1)); };   // BUG-17:画上卡就把解出的图放掉
               if (!codeUrl && !full.medalImg) { draw(null, null); return; }
               Promise.all([loadCvImg(codeUrl), loadCvImg(full.medalImg)]).then(([cImg, mImg]) => draw(cImg, mImg));
             });

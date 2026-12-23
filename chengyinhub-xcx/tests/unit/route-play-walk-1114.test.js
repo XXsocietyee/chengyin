@@ -59,7 +59,7 @@ test('旧结算页的迟到快照失败不能改写新页面', async () => {
 
 test('结算使用可滚动内容区，保留真实成就和勋章，离屏导出画布不露出', () => {
   const wxml = read('pages/play/index.wxml');
-  assert.match(wxml, /<scroll-view scroll-y="\{\{!sky\}\}" enhanced[^>]*class="finsheet /);   // z54 业主结算一屏:Skyline 外层不滚,分页里的「查看全部」半屏才滚
+  assert.match(wxml, /<scroll-view scroll-y="\{\{!sky \|\| finFit\.over\}\}" enhanced[^>]*class="finsheet /);   // z54 业主结算一屏:Skyline 外层不滚,分页里的「查看全部」半屏才滚(r17f:特别矮的屏两样都收到底还放不下才滚)
   assert.match(wxml, /routeCard.error && finishSnap && !routeCard.ready/);
   assert.match(wxml, /wx:if="\{\{finishAchievements.length \|\| finishMedalList.length\}\}"/);
   assert.match(wxml, /cy-finish-medals items="\{\{finishMedalList\}\}"/);
