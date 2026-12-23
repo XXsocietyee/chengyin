@@ -1356,7 +1356,7 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
         java.util.List<String> order = new java.util.ArrayList<>();
         sort.path("answerOrder").forEach(id -> order.add(id.asText()));
         return !shown.isEmpty() && order.equals(shown) && shown.equals(ids(com.chengyinhub.business.util.AdvancedGamePublicProjection
-                .sortOrder(source)));
+                .displayOrder(source.path("items"))));
     }
 
     /** 同上,连线:一左一右按画面上的先后配成对,而两边都还是当初下发的先后。 */
