@@ -60,9 +60,9 @@ function createFlow(o) {
     if (!s || s.off || s.error) { st = 'done'; result = { kind, off: true }; emit('done', result); return; }
     S = s; ver = s.ver; sid = s.sid; luck = s.luck; setRow(s.die && !s.die.final ? s.die.bonus : s.hand);
     const d = s.die;
-    if (d && kind === 'first') { played = keyOf(d); cur = d; emit('die', 'place', d.n, luck); return finish(true); }   // 掷过了，回来接着分点
+    if (d && kind === 'first') { played = keyOf(d); cur = d; emit('die', 'place', d.n, d.n); return finish(true); }   // 掷过了，回来接着分点
     if (d && !d.final) {                                                                                            // 掷过、没过、还没回答
-      played = keyOf(d); cur = d; tot = d.total; emit('die', 'place', d.total, luck); row.forEach((b, i) => emit('ui', 'hit', i)); foe(0.8); return choose();
+      played = keyOf(d); cur = d; tot = d.total; emit('die', 'place', d.n, d.total); row.forEach((b, i) => emit('ui', 'hit', i)); foe(0.8); return choose();
     }
     known = d; later(BEAT.door, () => enter());
   }

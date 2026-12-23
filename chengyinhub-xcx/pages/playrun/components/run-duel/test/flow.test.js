@@ -95,7 +95,7 @@ test('震动名：结尾出场 stomp，烧掉幸运 burn', () => {
   const a = play(go(CASES['mid-again']), true); assert.equal(a.of('feel', 'burn').length, 1); assert.equal(a.of('feel', 'shake').length, 0);
 });
 test('回来接着做：问到一半、掷完没分点、已经定了', () => {
-  const v = createServer(CASES['mid-again']); v.act('roll', { at: 'mid' }); const s = sim({ kind: 'mid', server: v }); s.flow.open(v.state()); assert.equal(s.flow.st, 'ask'); assert.equal(s.of('die', 'place')[0].a[0], 14); s.flow.accept(); s.until('done');
+  const v = createServer(CASES['mid-again']); v.act('roll', { at: 'mid' }); const s = sim({ kind: 'mid', server: v }); s.flow.open(v.state()); assert.equal(s.flow.st, 'ask'); assert.deepEqual(s.of('die', 'place')[0].a, [6, 14]); s.flow.accept(); s.until('done');
   const f = createServer(CASES['first-win']); f.act('start'); const q = sim({ kind: 'first', server: f }); q.flow.open(f.state()); assert.equal(q.flow.st, 'done'); assert.equal(q.flow.result.resumed, true); assert.equal(q.sent.length, 0);
 });
 test('另一台手机先做了：重掷了就演，认了就过', () => {

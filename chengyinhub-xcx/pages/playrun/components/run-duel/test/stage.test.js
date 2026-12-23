@@ -75,6 +75,12 @@ test('递线索和余光一起演：onHand 一到就报 done，只报一次；�
     const n = x.pet.log.length; await x.go(800); assert.equal(x.pet.log.slice(n).filter(q => /^(act|pose|hop|squash)$/.test(q[0])).length, 0, '交接以后不再动宠物'); x.s.cue('pet', 'act', ['sad']); assert.equal(x.pet.log.filter(q => q[0] === 'act').pop()[1], 'sad'); await x.go(1500); assert.equal(w.left, 1); assert.equal(x.done.length, 1); x.free();
   }
 });
+test('退出再进来：骰子上写的是服务器给的数，不是幸运', async () => {
+  for (const [name, act, want] of [['first-win', ['roll', { at: 'start' }], d => d.n], ['mid-again', ['roll', { at: 'mid' }], d => d.total]]) {
+    const c = CASES[name], v = createServer(c); v.act(...act); const run = v.state(), d = c.kind === 'first' ? run.start : run.mid, x = rig({ kind: c.kind, run, net: () => ({ ms: 200, run }) }), said = []; const die = x.s.die, face = die.face; die.face = (t, q) => { said.push(t); return face.call(die, t, q); };
+    await x.go(400); assert.ok(d && d.n, name + ' 服务器没掷'); assert.equal(said.filter(t => t !== null).pop(), String(want(d)), name); x.free();
+  }
+});
 test('光放开以前点了不算，整段输赢照样演；放开以后点一下才往下走', async () => {
   const x = deal('mid-win', { playWin: handWin(300, 1500, 900) }); await to(x, 'show'); const w = x.wins[0], tapAt = () => x.s.hand.down({ x: 5, y: 5 });
   await x.go(400); tapAt(); tapAt(); await x.go(100); assert.equal(x.s.flow.st, 'show', '光还在路上，点了没用'); assert.equal(x.done.length, 0);
