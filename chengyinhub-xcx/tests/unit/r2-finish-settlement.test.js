@@ -58,7 +58,7 @@ test('r2-finish 结算页:注册在分包、挂隐私弹窗、评价走既有评
   const api = read('subpackageJourney/utils/journey-api.js')
   assert.match(api, /rate: .*'\/api\/comment\/add', 'POST', \{ owner_type: ownerType, owner_id: ownerId, rating, contents, reply_id: 0, request_id: requestId \}, false, true\)/)
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<view class="finsheet__settle" wx:if="\{\{allDone && !isPreview && !isMock && topicId\}\}"><view class="finsheet__sb" data-k="rank" bindtap="openSettlement"/)   // z54 Q111c:直达 排行榜 / 评价 那一步
+  assert.match(wxml, /<view class="finsheet__settle" wx:if="\{\{allDone && !isPreview && !isMock && topicId && !finAll\}\}"><view class="finsheet__sb" data-k="rank" bindtap="openSettlement"/)   // z54 Q111c:直达 排行榜 / 评价 那一步
   const sjs = read('subpackageJourney/pages/settle/index.js')
   assert.match(sjs, /this\._open = STEPS\.indexOf\(o\.step\) > 0 \? o\.step : '';/)
   assert.match(sjs, /if \(this\._open\) this\._go\(this\._open\);/)

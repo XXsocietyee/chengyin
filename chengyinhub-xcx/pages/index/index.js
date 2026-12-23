@@ -1377,15 +1377,15 @@ Page({
       
       if (shareType === 'topic') {
         path = `/pages/topic/index/index?id=${id}`;
-        title = `推荐路线：${name}`;
+        title = name ? `推荐路线：${name}` : '';
       } else if (shareType === 'activity') {
-        const activityShare = buildActivityShare({ id, name: `推荐场次：${name}`, imgUrl: imageUrl });
+        const activityShare = buildActivityShare({ id, name: name ? `推荐场次：${name}` : '', imgUrl: imageUrl });
         path = activityShare.path;
         title = activityShare.title;
       }
       
       // r17-L24 c8 P2-4:当前基础库不再回调 success / fail,删掉不会触发的「分享成功」提示
-      return { title: title, path: path, imageUrl: imageUrl };
+      return { title: title || '城瘾 · 城市剧情定向，边走边解谜', path: path || '/pages/index/index', imageUrl: imageUrl };   // r17 分享标题不留空(空标题微信只写小程序名)
     }
     // 第七轮 C 第 3 项:固定卡片图,不让微信截首页;r17-L24:标题说清是什么(不附任何分享奖励)
     return { title: '城瘾 · 城市剧情定向，边走边解谜', path: '/pages/index/index', imageUrl: ROAM_SHARE_COVER };

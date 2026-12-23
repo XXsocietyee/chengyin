@@ -33,7 +33,7 @@ test('游玩页 onShareAppMessage 走 playMenuShare,每条返回都有 imageUrl;
   assert.match(src, /onShareAppMessage\(event\) \{\n\s*const activity = activityShareFromEvent\(event\);\n\s*if \(activity\) return activity;[\s\S]{0,200}const share = playMenuShare\(this\.data\);/);
   assert.match(src, /promise: referral\.sharePathPromise\(app, 1, this\.data\.topicId, share\.path\)/);
   assert.doesNotMatch(src, /path: '\/pages\/play\/index\?activityId=' \+ this\.data\.activityId/);
-  assert.ok(fs.existsSync(path.join(root, ROAM_SHARE_COVER.slice(1))));
+  assert.match(ROAM_SHARE_COVER, /^https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261223\/share\/cy-share-default-v1\.png$/);   // 业主 12-23:默认分享图在 OSS(5:4)
 });
 
 test('c1-P1-8:走完以后分享标题写「我走完了」,读不到城市 / 用时就少写一段', () => {

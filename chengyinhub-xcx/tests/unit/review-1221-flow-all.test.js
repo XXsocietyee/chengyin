@@ -37,7 +37,7 @@ test('P1-3 / P1-5 / P1-7 / P2-1 / P2-8:文案照实写(离开不说「这一站�
   assert.match(w, /body="进度已保存，回来后从故事里接着走。"/)
   assert.doesNotMatch(read('pages/playkit/components/chapter-flip/index.wxml'), /再走一条线|保存通关卡/)
   assert.match(w, /class="finmask" catchtouchmove="noop" wx:if="\{\{showFinish\}\}" bindtap="\{\{allDone \? 'noop' : 'closeFinish'\}\}"/)
-  assert.match(w, /class="finsheet__cta" bindtap="closeFinish" aria-role="button" aria-label="\{\{allDone \? '完成' : '继续'\}\}"/)
+  assert.match(w, /class="finsheet__cta" wx:if="\{\{!finAll\}\}" bindtap="closeFinish" aria-role="button" aria-label="\{\{allDone \? '完成' : '继续'\}\}"/)
   assert.match(read('pages/topic/index/index.wxml'), /bindtap="startPrepPlay">开始游戏<\/cy-btn>/)
   assert.match(read('pages/playkit/components/finish-medals/index.wxml'), /本局勋章 · \{\{items\.length\}\} 枚/)
 })

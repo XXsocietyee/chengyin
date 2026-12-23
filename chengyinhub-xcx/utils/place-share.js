@@ -9,7 +9,7 @@ function placeShare(kind, id, name, image) {
   const key = kind === 'poi' ? 'poiId' : (kind === 'merchant' ? 'merchantId' : '')
   const value = id == null ? '' : String(id)
   if (!key || !/^\d+$/.test(value)) return null
-  return { title: name || '这个地点', path: PLACE_PATH + '?' + key + '=' + value, imageUrl: image || ROAM_SHARE_COVER }
+  return { title: String(name || '').trim() || '这个地点', path: PLACE_PATH + '?' + key + '=' + value, imageUrl: image || ROAM_SHARE_COVER }
 }
 
 function placeShareFromEvent(event) {

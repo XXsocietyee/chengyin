@@ -1237,7 +1237,7 @@ Page({
     const imageUrl = (this.data.hostTopic && this.data.hostTopic.img) || '';
     const slot = ds.recruitSlot ? (this.data.recruitStations || []).find((s) => String(s.chapterId) === String(ds.recruitSlot)) : null;
     const share = {
-      title: slot ? name + ' · 招募「' + slot.name + '」' : name,
+      title: (slot ? (name || '城瘾城市路线') + ' · 招募「' + slot.name + '」' : name) || '城瘾城市路线',   // r17:主题名还没读到时标题不留空
       path: '/pages/topic/merchantinfo/merchantinfo?id=' + topicId + (slot ? '&chapterId=' + slot.chapterId : ''),
     };
     if (imageUrl) share.imageUrl = imageUrl;

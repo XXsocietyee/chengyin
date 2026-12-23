@@ -120,13 +120,8 @@ test('U-100 右上角转发返回固定插画封面,不让微信截漫游地图'
   const share = page.onShareAppMessage({ from: 'menu' })
   assert.ok(share && typeof share === 'object')
   assert.equal(share.path, '/pages/roam/index')
-  assert.equal(share.imageUrl, '/images/route_city_cover.png')
-  const fs = require('node:fs')
-  const path = require('node:path')
-  const root = path.resolve(__dirname, '../..')
-  assert.ok(fs.existsSync(path.join(root, share.imageUrl)), '封面必须是仓内真实文件')
-  const ignore = JSON.parse(fs.readFileSync(path.join(root, 'project.config.json'), 'utf8')).packOptions.ignore
-  assert.ok(!ignore.some((x) => x.value === share.imageUrl.slice(1)), '封面不能在打包排除名单里')
+  // 业主 12-23:默认分享图换成 OSS 上的 5:4 图(固定、不含位置;OSS 域名已在 downloadFile 合法域名里)
+  assert.equal(share.imageUrl, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/share/cy-share-default-v1.png')
   // 活动分享按钮仍走活动卡
   const activity = page.onShareAppMessage({ from: 'button', target: { dataset: { shareType: 'activity', activityId: 7, activityName: 'A' } } })
   assert.equal(activity.path, '/pages/activity/detail/index?id=7')

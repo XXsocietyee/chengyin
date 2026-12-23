@@ -1,0 +1,73 @@
+'use strict';
+// r17 Test B(DevTools,r17 jar)七条小修 + 业主 12-23 分享默认图 / 分享标题不留空 / 占位图换新。
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const ROOT = path.join(__dirname, '../..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+
+test('1 城市日课:服务端「*」(各城通用题)不露星号 —— 显示首页记下的城市,没有就不写城市', () => {
+  assert.match(read('subpackageTools/components/city-daily/index.js'), /if \(q && q\.city === '\*'\) q\.city = city;/);
+  assert.match(read('subpackageTools/components/city-daily/index.wxml'), /#\{\{q\.no\}\}\{\{q\.city \? ' · ' \+ q\.city : ''\}\}/);
+});
+
+test('2 作者漏斗:站名自带「1 · 」时去掉,行首编号只出现一次', () => {
+  const { funnel } = require('../../subpackageA/utils/topic-funnel.js');
+  const t = funnel({ runs: 3, nodes: [{ nodeId: 1, order: 1, title: '1 · 起点' }, { nodeId: 2, order: 2, title: '2. 钟楼' }, { nodeId: 3, order: 3, title: '' }, { nodeId: 4, order: 4, title: '2026 年的信' }] }).nodes.map((x) => x.t);
+  assert.deepEqual(t, ['起点', '钟楼', '节点 3', '2026 年的信']);
+});
+
+test('3 探索目标:周格定宽靠左,8 格最宽 483rpx < 右下 + 浮钮左缘 604rpx', () => {
+  const css = read('subpackageTools/components/city-daily/index.wxss');
+  assert.match(css, /\.dq-c \{ flex: none; width: 46rpx; height: 46rpx;/);
+  assert.ok(31 + 8 * 46 + 7 * 12 < 750 - 38 - 108);
+});
+
+test('4 完成面板:「查看全部」半屏打开时托盘 / 三颗按钮 / 完成都不画', () => {
+  const w = read('pages/play/index.wxml');
+  assert.match(w, /class="finsheet__dock [^"]*" wx:if="\{\{!finAll\}\}"/);
+  assert.match(w, /<view class="finsheet__settle" wx:if="\{\{allDone && !isPreview && !isMock && topicId && !finAll\}\}">/);
+  assert.match(w, /<view class="finsheet__cta" wx:if="\{\{!finAll\}\}" bindtap="closeFinish"/);
+});
+
+test('5 提示面板:服务端 tag 跟类型名一样时不再拼成「答案 · 答案」', () => {
+  const { project } = require('../../pages/play/utils/play-help-panel.js');
+  const rows = project({ enabled: true, layers: [{ level: 1, type: 'TEXT', usable: true, tag: '方向' }, { level: 2, type: 'ANSWER', usable: true, tag: '答案' }] }).rows;
+  assert.deepEqual(rows.map((r) => [r.label, r.tag]), [['文字提示', '方向'], ['答案', '']]);
+});
+
+test('6 证词四颗按钮一排:内距收窄、不换行(上一句 / 下一句不再两行)', () => {
+  assert.match(read('pages/playkit/style/deduce.wxss'), /\.dk__acts \.sbtn2 \{ flex: 1; min-width: 0; padding: 0 8rpx; white-space: nowrap; \}/);
+});
+
+test('7 整页空态(含「请先购买自玩通行证」)有标准 ‹,在 z200 幕布里面', () => {
+  assert.match(read('pages/play/index.wxml'), /<view class="play-empty" wx:if="\{\{!loading && emptyTip\}\}"><view class="play-back cyb cyb--at" style="top:\{\{chrome\.backMid\}\}px;[^"]*" bindtap="goBackDetail" aria-role="button" aria-label="返回"/);
+});
+
+test('8 分享默认图 = OSS 5:4 图;占位图文件名不变', () => {
+  const { ROAM_SHARE_COVER, roamMenuShare } = require('../../utils/roam-menu-share.js');
+  assert.equal(ROAM_SHARE_COVER, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/share/cy-share-default-v1.png');
+  assert.equal(roamMenuShare().imageUrl, ROAM_SHARE_COVER);
+  assert.ok(fs.existsSync(path.join(ROOT, 'images/route_city_cover.png')));
+});
+
+test('9 分享标题不留空(空标题微信只写小程序名「城瘾 Hub」)', () => {
+  const { buildActivityShare } = require('../../utils/activity-share.js');
+  assert.equal(buildActivityShare({ id: 3, name: '  ' }).title, '精彩活动');
+  const { placeShare } = require('../../utils/place-share.js');
+  assert.equal(placeShare('poi', 5, ' ', '').title, '这个地点');
+  assert.match(read('pages/index/index.js'), /return \{ title: title \|\| '城瘾 · 城市剧情定向，边走边解谜', path: path \|\| '\/pages\/index\/index', imageUrl: imageUrl \};/);
+  assert.doesNotMatch(read('pages/index/index.js'), /title: '城瘾Hub'/, '线上首页右上角转发写死「城瘾Hub」的那一处在 r17 已改');
+  assert.match(read('pages/topic/merchantinfo/merchantinfo.js'), /: name\) \|\| '城瘾城市路线',/);
+  assert.match(read('subpackageMember/market/pass/index.js'), /name = String\(this\.data\.card\.name \|\| ''\)\.trim\(\) \|\| '城瘾通行证'/);
+});
+
+test('10 占位图换成业主的新图(812×487,15639 B)', () => {
+  const buf = fs.readFileSync(path.join(ROOT, 'images/route_city_cover.png'));
+  assert.equal(crypto.createHash('sha256').update(buf).digest('hex'), 'b226e9bca836d19472eb45ad3ee52911640a67c407083d7c8e9ddccf049e0762');
+  assert.equal(buf.readUInt32BE(16), 812);
+  assert.equal(buf.readUInt32BE(20), 487);
+});

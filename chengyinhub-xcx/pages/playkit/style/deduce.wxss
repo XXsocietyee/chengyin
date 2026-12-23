@@ -18,5 +18,5 @@
 .dk__tab.is-on { background: currentColor; opacity: 1; }
 .dk__note { margin-top: 16rpx; font-size: 26rpx; opacity: .7; }
 .dk__acts { display: flex; gap: 16rpx; margin-top: 28rpx; }
-.dk__acts .sbtn2 { flex: 1; }
+.dk__acts .sbtn2 { flex: 1; min-width: 0; padding: 0 8rpx; white-space: nowrap; } /* r17 Test B:一排四颗,原 38rpx 左右内距把「上一句 / 下一句」挤成两行(375 宽每颗约 145rpx,三字约 90rpx) */
 .dk--on { opacity: .6; }

@@ -67,7 +67,8 @@ function project(view) {
     else if (usable && cost === 0) state = 'free';   // 作者明确标 0 = 免费,不消耗共享次数
     // 2026-12-07 原型 hints.js「用幸运值换提示」:后端通道在层上标 costUnit: 'LUCK' 才换单位;没标照旧是积分(价格永远由服务端给)
     const unit = layer.costUnit === 'LUCK' ? '点幸运值' : '积分';
-    rows.push({ level: layer.level, type, label: TYPE_LABEL[type] || '提示', tag: layer.tag || '', state, cost: state === 'cost' ? cost : 0, unit,
+    const label = TYPE_LABEL[type] || '提示', tag = String(layer.tag || '').trim();   // r17 Test B:服务端 tag 跟类型名一样时不再拼一遍(「答案 · 答案」)
+    rows.push({ level: layer.level, type, label, tag: tag === label ? '' : tag, state, cost: state === 'cost' ? cost : 0, unit,
       answer: type === 'ANSWER',
       action: { review: '重看', gated: '需先看上一层', free: layer.freeReason === 'ARRIVAL' ? '到站免费' : '免费', cost: cost + ' ' + unit, unavailable: '暂不可用', locked: layer.lockText }[state],
       hintChallenge: layer.hintChallenge || rootChallenge || null,

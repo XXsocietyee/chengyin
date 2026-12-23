@@ -1652,11 +1652,11 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   </view>
   </scroll-view>
   <view class="fin-pane__more" wx:if="{{!finAll}}" bindtap="openFinAll" aria-role="button" aria-label="查看全部" hover-class="cy-pressed" hover-stay-time="80">查看全部</view></view>
-  <!-- r2-finish:底部按钮固定在实底托盘上(内容不再从按钮下面露出来);整局走完时多一颗「查看结算」进结算流程(总览 → 排行榜 → 评价 → 分享) -->
+  <!-- r17 Test B:「查看全部」半屏打开时托盘 / 三颗按钮 / 完成都不画(原来从半屏下面露出来);r2-finish:底部按钮固定在实底托盘上(内容不再从按钮下面露出来);整局走完时多一颗「查看结算」进结算流程(总览 → 排行榜 → 评价 → 分享) -->
   <view class="finsheet__pad" wx:if="{{allDone && !isPreview && !isMock && topicId}}"></view>
-  <view class="finsheet__dock {{allDone && !isPreview && !isMock && topicId ? 'finsheet__dock--two' : ''}}"></view>
-  <view class="finsheet__settle" wx:if="{{allDone && !isPreview && !isMock && topicId}}"><view class="finsheet__sb" data-k="rank" bindtap="openSettlement" aria-role="button" aria-label="排行榜" hover-class="cy-pressed" hover-stay-time="80">排行榜</view><view class="finsheet__sb" data-k="rate" bindtap="openSettlement" aria-role="button" aria-label="评价" hover-class="cy-pressed" hover-stay-time="80">评价</view><view class="finsheet__sb" data-k="share" bindtap="openPSheet" aria-role="button" aria-label="生成分享卡" hover-class="cy-pressed" hover-stay-time="80">分享卡</view></view>
-  <view class="finsheet__cta" bindtap="closeFinish" aria-role="button" aria-label="{{allDone ? '完成' : '继续'}}" hover-class="cy-pressed" hover-stay-time="80">{{allDone ? '完成' : '继续'}}</view>
+  <view class="finsheet__dock {{allDone && !isPreview && !isMock && topicId ? 'finsheet__dock--two' : ''}}" wx:if="{{!finAll}}"></view>
+  <view class="finsheet__settle" wx:if="{{allDone && !isPreview && !isMock && topicId && !finAll}}"><view class="finsheet__sb" data-k="rank" bindtap="openSettlement" aria-role="button" aria-label="排行榜" hover-class="cy-pressed" hover-stay-time="80">排行榜</view><view class="finsheet__sb" data-k="rate" bindtap="openSettlement" aria-role="button" aria-label="评价" hover-class="cy-pressed" hover-stay-time="80">评价</view><view class="finsheet__sb" data-k="share" bindtap="openPSheet" aria-role="button" aria-label="生成分享卡" hover-class="cy-pressed" hover-stay-time="80">分享卡</view></view>
+  <view class="finsheet__cta" wx:if="{{!finAll}}" bindtap="closeFinish" aria-role="button" aria-label="{{allDone ? '完成' : '继续'}}" hover-class="cy-pressed" hover-stay-time="80">{{allDone ? '完成' : '继续'}}</view>
 </scroll-view><view class="finsheet__band" wx:if="{{sky && showFinish && routeCard.on && !newLifeOS.show}}" style="height:{{chrome.contentTop}}px"></view><view class="play-back cyb cyb--at pv-ending__back" wx:if="{{showFinish && previewEnding.real}}" style="top:{{chrome.backMid}}px;z-index:122;--cyb-ink:#FFFFFF;--cyb-ink-rgb:255,255,255;--cyb-bg:rgba(0,0,0,.36)" bindtap="backToEnding" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
 
 <!-- v13 通关勋章页(业主 2026-10-22):整个主题走完时盖在完成面板上面;「查看记录」露出下面的完成面板 -->
@@ -1702,7 +1702,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <!-- 非阻断横幅:活动未开始/已结束(仍可查看足迹) -->
 <view class="play-timebar" wx:elif="{{!loading && timeBanner}}" style="top:calc({{chrome.sheetTop}}px + 8rpx)">{{timeBanner}}</view>
 <!-- 空态遮罩:缺活动信息 / 加载失败 / 未报名 / 无打卡点 -->
-<view class="play-empty" wx:if="{{!loading && emptyTip}}">
+<view class="play-empty" wx:if="{{!loading && emptyTip}}"><view class="play-back cyb cyb--at" style="top:{{chrome.backMid}}px;--cyb-ink:#FFFFFF;--cyb-ink-rgb:255,255,255" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view><!-- r17 Test B:幕布 z200 压住了页上所有 ‹(「请先购买自玩通行证」等整页态没有返回),同其它整页态补一颗 -->
   <view class="play-empty-card">
     <view class="play-empty-txt">{{emptyTip}}</view>
     <cy-btn wx:if="{{emptyKind=='signup'}}" variant="primary" style="margin-top:var(--cy-space-5)" bindtap="goSignup">去报名</cy-btn>

@@ -4,7 +4,7 @@ function buildActivityShare(activity = {}) {
   const id = activity.id == null ? '' : String(activity.id)
   if (!id) return null
   return {
-    title: activity.name || '精彩活动',
+    title: String(activity.name || '').trim() || '精彩活动',
     path: `/pages/activity/detail/index?id=${encodeURIComponent(id)}`,
     imageUrl: activity.imgUrl || '',
   }

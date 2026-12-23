@@ -3,7 +3,7 @@
   <view class="tu-msg tu-msg--err tu-msg--row" wx:if="{{err}}" aria-role="alert"><text>{{err}}</text><view class="tu-retry" bindtap="load" aria-role="button" aria-label="重试" hover-class="cy-pressed" hover-stay-time="80">重试</view></view>
   <view class="tu-loading" wx:if="{{busy && !q}}">读取中…</view>
   <view class="tu-card" wx:if="{{q}}">
-    <text class="tu-row__s">#{{q.no}} · {{q.city}}</text>
+    <text class="tu-row__s">#{{q.no}}{{q.city ? ' · ' + q.city : ''}}</text>
     <text class="dq-p">{{q.prompt}}</text>
     <view wx:for="{{opts}}" wx:key="id" class="tu-btn tu-btn--s dq-o {{item.st}}" data-id="{{item.id}}" bindtap="pick" aria-role="button" aria-label="{{item.text}}" hover-class="cy-pressed" hover-stay-time="80">{{item.text}}</view>
     <block wx:if="{{q.answered}}">

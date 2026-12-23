@@ -250,10 +250,10 @@ Page({
     wx.redirectTo({ url: '/subpackageMember/market/passes/index?tab=gifts' })
   },
   onShareAppMessage() {
-    const token = this._giftToken
-    if (!token) return { title: this.data.card.name, path: '/subpackageMember/market/pass/index?id=' + encodeURIComponent(this._id) }
+    const token = this._giftToken, name = String(this.data.card.name || '').trim() || '城瘾通行证'   // r17:卡名没读到时标题不留空
+    if (!token) return { title: name, path: '/subpackageMember/market/pass/index?id=' + encodeURIComponent(this._id) }
     // 微信在拉起转发菜单时就调用这里,用户仍可取消。不能当成已经发给好友,否则关掉面板会跳过未发出确认。
-    return { title: '送你一份「' + this.data.card.name + '」', path: '/subpackageMember/market/gift/index?token=' + encodeURIComponent(token) }
+    return { title: '送你一份「' + name + '」', path: '/subpackageMember/market/gift/index?token=' + encodeURIComponent(token) }
   },
   goBack() {
     if (getCurrentPages().length > 1) wx.navigateBack()

@@ -227,7 +227,7 @@ test('独立建队页已下线，只保留详情与邀请落点', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(page.onShareAppMessage())), {
     title: '夜行小队',
     path: '/pages/team/join/index?code=safe_code-31',
-    imageUrl: '/images/route_city_cover.png',
+    imageUrl: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/share/cy-share-default-v1.png',
   })
 })
 
@@ -252,7 +252,7 @@ test('详情尚未加载时系统分享不抛异常或生成空邀请码链接',
   assert.deepEqual(JSON.parse(JSON.stringify(page.onShareAppMessage())), {
     title: '队伍邀请已失效',
     path: '/pages/index/index',
-    imageUrl: '/images/route_city_cover.png',
+    imageUrl: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/share/cy-share-default-v1.png',
   })
 })
 

@@ -13,7 +13,8 @@ Component({
       const city = String(wx.getStorageSync('home_city_last') || '').replace(/市$/, ''), c = city ? { city } : {};
       this.setData({ busy: true, err: '', grid: null });
       Promise.all([f.req(app, '/api/retention/daily-question', c), f.req(app, '/api/retention/streak').catch(() => null), f.req(app, '/api/festival/calendar', c).catch(() => null)])
-        .then(([q, s, fe]) => { this.setData({ q, opts: f.options(q, q && q.answered && q.result), s: f.streak(s), fest: f.festival(fe) }); if (q && q.answered) this.grid(); })
+        .then(([q, s, fe]) => { if (q && q.city === '*') q.city = city;   // 服务端 "*" = 各城通用题:显示首页记下的城市,没有就不写城市(不露出星号)
+          this.setData({ q, opts: f.options(q, q && q.answered && q.result), s: f.streak(s), fest: f.festival(fe) }); if (q && q.answered) this.grid(); })
         .catch(e => { if (e && e.code == 404) this.setData({ off: true }); else this.setData({ err: fail(e) }); })   // 后端还没有这个接口(回退到旧 jar):整块不出,不是玩家能重试好的
         .then(() => this.setData({ busy: false }));
     },
