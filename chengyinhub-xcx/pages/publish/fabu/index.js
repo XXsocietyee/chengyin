@@ -3915,8 +3915,7 @@ Page({
       'formData.chapters': chapters,
       pendingMaterials
     });
-    // 章在这里换了本机编号,掷骰的结局按先后重记(_keepDiceRefs)
-    if (sourceData.diceRefs) this.setData({ 'formData.diceRefs': { stops: sourceData.diceRefs.stops, pets: sourceData.diceRefs.pets, todo: sourceData.diceRefs.todo || 0 } });
+    if (sourceData.diceRefs) this.setData({ 'formData.diceRefs': { stops: sourceData.diceRefs.stops, pets: sourceData.diceRefs.pets, todo: sourceData.diceRefs.todo || 0 } }); // 章在这里换了本机编号,结局按先后重记
     const aiDraftKey = aiDraftStorageKey();
     if (aiDraftKey) wx.removeStorageSync(aiDraftKey);
     this.updateAllStatistics();
