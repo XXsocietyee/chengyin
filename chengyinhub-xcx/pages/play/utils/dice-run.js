@@ -100,7 +100,7 @@ function methods(req, tools) {
     this._diceT = setTimeout(() => { if (this._diceStage) this._diceStage.tell('stopped') }, 120)
   },
   /** 通关先等结尾那一掷和纪念卡 */
-  _diceHoldFinish() { return this.data.dice.on && !this._diceEnded && (!this._dice || this._dice.holds()) },
+  _diceHoldFinish() { return !!this.data.dice && this.data.dice.on && !this._diceEnded && (!this._dice || this._dice.holds()) },
   _diceTail() { return this.data.dice.on && !!this._dice && (this.data.chapter || {}).ending && this._dice.tail() },
   /** 原来的结局章照讲；没有就直接到最后一屏 */
   _diceTale() {
@@ -132,7 +132,9 @@ function methods(req, tools) {
     if (held) { this._diceFresh = true; this.openChapterFull() }
   },
   _diceFree() {
-    clearTimeout(this._diceT); clearTimeout(this._diceLate)
+    if (this._diceT) clearTimeout(this._diceT)
+    if (this._diceLate) clearTimeout(this._diceLate)
+    this._diceT = this._diceLate = null
     if (this._diceStage) this._diceStage.stop()
     this._diceStage = this._dice = this._diceP = null; this._diceWant = this._diceEarly = false
     if (live === this) live = null
