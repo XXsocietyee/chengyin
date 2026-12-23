@@ -21,3 +21,5 @@ git show origin/dice/m2-contract:contract/dice-run/rules.js    # 参考实现
 
 交付：推分支，开草稿 PR 到 `feat/dice-run`，标题以编号开头。正文第一行 `STATUS: DONE` 或 `STATUS: PARTIAL 还差…` 或 `STATUS: BLOCKED 因为…`；下面写改了哪些文件、跑了什么命令、真实输出的最后几行、没验的。每做完一块就提交推送，不要攒到最后。提交用中文，带 feat/fix/test 前缀。结束时用中文写三五句总结。
 没有 `gh` 或开不了 PR，就把同样的正文写进分支根目录的 `PR-<编号>.md` 推上去。
+- PR 里附一张「网页对照表」：原型里和你这块有关的每一处（写源码位置），对应你的哪个文件，做到没有，差在哪。
+- 一次把活做完整，做完就停。
