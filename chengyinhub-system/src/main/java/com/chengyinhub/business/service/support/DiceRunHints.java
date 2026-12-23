@@ -32,11 +32,11 @@ public final class DiceRunHints {
     private final ObjectNode run;
     private final int stop;
 
-    private DiceRunHints(TopicRouteSession session, DiceRunRules rules, ObjectNode root, int stop) {
+    private DiceRunHints(TopicRouteSession session, DiceRunRules rules, ObjectNode root, ObjectNode run, int stop) {
         this.session = session;
         this.rules = rules;
         this.root = root;
-        this.run = root.path(RUN).isObject() ? (ObjectNode) root.get(RUN) : root.putObject(RUN);
+        this.run = run;
         this.stop = stop;
     }
 
@@ -76,16 +76,14 @@ public final class DiceRunHints {
         return out;
     }
 
-    /** 这一站在全部站里的固定序号,从 1 数;认不出来是 0。 */
-    public static int stopOf(JsonNode snapshot, JsonNode state, long nodeId) {
-        List<Long> ids = new ArrayList<Long>();
-        for (JsonNode id : state.path("nodeOrder")) ids.add(id.asLong());
-        if (ids.isEmpty()) for (JsonNode one : snapshot.path("routeStations")) ids.add(one.path("nodeId").asLong());
-        if (ids.isEmpty()) {
-            Iterator<String> keys = state.path("nodeStates").fieldNames();
-            while (keys.hasNext()) ids.add(Long.valueOf(keys.next()));
+    /** 站号:这一站在 run.order 里的位置,从 1 数;没掷开局(还没有 order)或不在里面是 0。 */
+    public static int stopOf(JsonNode run, long nodeId) {
+        int at = 0;
+        for (JsonNode id : run.path("order")) {
+            at++;
+            if (id.asLong() == nodeId) return at;
         }
-        return ids.indexOf(nodeId) + 1;
+        return 0;
     }
 
     // ---- 给看提示的三个入口 ----
@@ -99,7 +97,7 @@ public final class DiceRunHints {
         return dice && id > 0 ? Long.valueOf(id) : null;
     }
 
-    /** 打开这一局的掷骰状态;不掷、已结束、急停都是 null,调用方照旧走。 */
+    /** 打开这一局的掷骰状态;不掷、没掷开局、已结束、急停都是 null,调用方照旧走。 */
     public static DiceRunHints open(TopicRouteSession session, long nodeId,
             com.chengyinhub.system.service.ISysConfigService configs) {
         if (session == null || !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(session.getStatus())) return null;
@@ -110,8 +108,8 @@ public final class DiceRunHints {
         if (rules == null || bypassed(configs)) return null;
         try {
             JsonNode state = JSON.readTree(session.getStateJson());
-            int stop = state.isObject() ? stopOf(JSON.readTree(snapshot), state, nodeId) : 0;
-            return stop == 0 ? null : new DiceRunHints(session, rules, (ObjectNode) state, stop);
+            int stop = stopOf(state.path(RUN), nodeId);
+            return stop == 0 ? null : new DiceRunHints(session, rules, (ObjectNode) state, (ObjectNode) state.get(RUN), stop);
         } catch (com.fasterxml.jackson.core.JsonProcessingException broken) {
             throw new IllegalStateException("本局状态读不出来", broken);
         }

@@ -28,7 +28,7 @@ import static org.mockito.Mockito.*;
 class DiceRunHintsTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final long MEMBER = 7L, TOPIC = 90L, NODE = 31L, RUN = 5001L;
-    private static final String ORDER = "\"nodeOrder\":[30,31,32]";
+    private static final String ORDER = "\"order\":[32,31,30]";
     private static final String PUZZLE = "\"nodeAnswers\":{\"31\":{\"hint1\":\"看伞架\",\"hint2\":\"数伞骨\"}}";
     private static final String LADDER = "\"nodeConfigs\":{\"31\":{\"hintLadder\":["
             + "{\"level\":1,\"type\":\"TEXT\",\"payload\":\"看伞架\",\"cost\":{\"points\":10}},"
@@ -126,11 +126,20 @@ class DiceRunHintsTest {
     }
 
     @Test
-    void stopIsTheFixedOrderOfAllStations() throws Exception {
-        JsonNode snapshot = JSON.readTree("{\"routeStations\":[{\"nodeId\":32},{\"nodeId\":31}]}");
-        assertEquals(2, DiceRunHints.stopOf(snapshot, JSON.readTree("{" + ORDER + "}"), NODE));
-        assertEquals(2, DiceRunHints.stopOf(snapshot, JSON.readTree("{}"), NODE), "分支局按冻结站点表");
-        assertEquals(0, DiceRunHints.stopOf(snapshot, JSON.readTree("{" + ORDER + "}"), 99L));
+    void stopComesOnlyFromTheFrozenOrder() throws Exception {
+        // 作者的站序和站 id 大小相反。
+        assertEquals(2, DiceRunHints.stopOf(JSON.readTree("{\"order\":[32,31,30]}"), NODE));
+        assertEquals(2, DiceRunHints.stopOf(JSON.readTree("{\"order\":[\"32\",\"31\"]}"), NODE), "站 id 存成字符串也认");
+        assertEquals(0, DiceRunHints.stopOf(JSON.readTree("{\"order\":[32]}"), NODE));
+        assertEquals(0, DiceRunHints.stopOf(JSON.readTree("{}"), NODE), "没掷开局就没有站号");
+    }
+
+    @Test
+    void beforeTheOpeningRollHintsWorkTheOldWay() {
+        puzzleRun(DICE, "{}");
+        session.setStateJson("{\"nodeOrder\":[30,31,32]}");
+        assertEquals(70, puzzleHint(1).getScoreCap());
+        assertEquals("{\"nodeOrder\":[30,31,32]}", session.getStateJson());
     }
 
     // ---------- 文字、选项题:看提示扣解谜分 ----------
@@ -323,7 +332,8 @@ class DiceRunHintsTest {
         session.setStatus(TopicRouteSession.STATUS_RUNNING);
         session.setVersion(3);
         session.setConfigSnapshotJson(snapshot);
-        session.setStateJson("{" + ORDER + ",\"pull\":0,\"diceRun\":" + dice + "}");
+        session.setStateJson("{\"nodeOrder\":[31,30,32],\"pull\":0,\"diceRun\":{" + ORDER
+                + ("{}".equals(dice) ? "" : ",") + dice.substring(1) + "}");
     }
 
     private void puzzleRun(String rules, String dice) {
