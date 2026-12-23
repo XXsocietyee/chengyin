@@ -730,7 +730,8 @@
         "com.chengyinhub.business.it.ApplePassMySqlIT",
         "com.chengyinhub.business.it.ContactlessStartMySqlIT",
         "com.chengyinhub.business.it.SeatProductBackfillMySqlIT",
-        "com.chengyinhub.business.it.PlatformCodeSeatOrderMySqlIT"
+        "com.chengyinhub.business.it.PlatformCodeSeatOrderMySqlIT",
+        "com.chengyinhub.business.it.ClubEventTimezoneMySqlIT"
       ]
     },
     "launch-l-payout": {
@@ -2256,6 +2257,14 @@
         "CHENGYIN_MYBATIS_IT": "1"
       },
       "note": "US route pass proof; publish-status after every step and refusal points (no own club, stop outside country, dates). Fixture needs CHENGYIN_TEST_MYSQL_* as well."
+    },
+    "com.chengyinhub.business.it.ClubEventTimezoneMySqlIT": {
+      "tests": 4,
+      "storage": [
+        "mysql"
+      ],
+      "gates": {},
+      "note": "Club event time zone: migration repeatable and additive, rows without a zone unchanged, Los Angeles weekly series stored as China time of the same moment across DST, resolver and Los Angeles month border on real SQL."
     }
   }
 }
