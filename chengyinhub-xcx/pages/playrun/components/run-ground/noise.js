@@ -1,6 +1,7 @@
 /* 和原型着色器里同一组噪声，结果一样，所以灯牌的倒影、水洼、颗粒都落在同一个地方。 */
-const fr = v => v - Math.floor(v);
-function H(x, y) { let a = fr(x * 123.34), b = fr(y * 456.21); const q = a * (a + 45.32) + b * (b + 45.32); a += q; b += q; return fr(a * b); }
+/* 显卡用单精度算，这里也得按单精度，不然落点全变 */
+const F = Math.fround, KX = F(123.34), KY = F(456.21), KD = F(45.32);
+function H(x, y) { let a = F(F(x) * KX), b = F(F(y) * KY); a = F(a - Math.floor(a)); b = F(b - Math.floor(b)); const q = F(F(a * F(a + KD)) + F(b * F(b + KD))); a = F(a + q); b = F(b + q); const c = F(a * b); return F(c - Math.floor(c)); }
 /* px、py 给了就按这么多格循环，能无缝拼 */
 function N(x, y, px, py) {
   const ix = Math.floor(x), iy = Math.floor(y); let f = x - ix, g = y - iy; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g);
