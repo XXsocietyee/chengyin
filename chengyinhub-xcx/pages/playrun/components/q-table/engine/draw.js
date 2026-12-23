@@ -109,8 +109,10 @@ function createDraw(o) {
     pen.fill(c, t, x, y, f);
     c.restore();
   }
-  function cells(L, list, y, h, bold, col, a, dx) {
-    list.forEach((lines, i) => lines.forEach((t, k) => word(t, L.cx[i] + (dx || 0), y + h / 2 + (k - (lines.length - 1) / 2) * L.lh, L.z, bold, col, a)));
+  function cells(L, list, y, h, bold, col, a) {
+    const z = bold ? L.hz : L.z;
+    const lh = bold ? L.hlh : L.lh;
+    list.forEach((lines, i) => lines.forEach((t, k) => word(t, L.cx[i], y + h / 2 + (k - (lines.length - 1) / 2) * lh, z, bold, col, a)));
   }
   // 选中：纸上用色笔圈，石头上填漆，相纸显影，屏幕点亮
   function chosen(x, y, w, h, r, u, now, wait) {
@@ -120,7 +122,7 @@ function createDraw(o) {
     if (paper) {
       const P = [];
       const cx = x + w / 2; const cy = y + h / 2;
-      for (let i = 0; i <= 72 * u * 1.06; i += 1) { const a = -2.6 + (i / 72) * Math.PI * 2; const q = Math.cos(a); const s = Math.sin(a); const e = 1 + rough(i * 6, 9) * 0.05 - i * 0.0002; P.push([cx + Math.sign(q) * Math.abs(q) ** 0.34 * (w / 2 - 5) * e, cy + Math.sign(s) * Math.abs(s) ** 0.5 * (h / 2 - 2) * e]); }
+      for (let i = 0; i <= 72 * u * 1.06; i += 1) { const a = -2.6 + (i / 72) * Math.PI * 2; const q = Math.cos(a); const s = Math.sin(a); const e = 1 + rough(i * 6, 9) * 0.05 - i * 0.0002; P.push([cx + Math.sign(q) * Math.abs(q) ** 0.34 * (w / 2 - 1) * e, cy + Math.sign(s) * Math.abs(s) ** 0.5 * (h / 2 - 2) * e]); }
       c.strokeStyle = C.mark; c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha *= 0.9 * k; c.lineWidth = 2.8;
       c.beginPath(); P.forEach((p) => c.lineTo(p[0], p[1])); c.stroke();
       c.globalAlpha *= 0.12; c.fillStyle = C.mark; c.fillRect(x + 6, y + 3, w - 12, h - 6);
@@ -148,18 +150,31 @@ function createDraw(o) {
 
   function rules(m, a) {
     const { g } = m;
+    if (a <= 0) return;
     const { L } = g;
     const list = L.rules.map((r, i) => i).sort((p, q) => g.rules[p].open - g.rules[q].open);
     list.forEach((i) => {
       const r = L.rules[i];
       const s = g.rules[i];
-      const y = m.rule(i) - o.y0;
+      let y = m.rule(i) - o.y0;
       const on = clamp((g.shown - i * 0.05) * 4) * a;
       const col = s.hot > 0.5 ? (photo ? '#e5482d' : C.mark) : photo || neon ? C.ink : C.k;   /* ds-ok 红蜡笔 */
-      const wide = s.open > 0.5 || !L.fold;
+      if (L.chip) {                          // 一排编号；点开的那条接在下面
+        c.save();
+        c.globalAlpha = on;
+        c.fillStyle = col;
+        c.textBaseline = 'middle';
+        c.textAlign = 'center';
+        pen.fill(c, r.k, r.x + r.w / 2, y + 13, `700 ${L.rz + 1}px ${C.face}`);
+        if (s.open > 0.05 || s.hot > 0.05) c.fillRect(r.x + r.w / 2 - 14, y + 26, 28 * Math.max(s.open, s.hot), 2);
+        c.restore();
+        if (s.open < 0.02) return;
+        y += 38;
+      }
+      const wide = L.chip || s.open > 0.5 || !L.fold;
       const lines = wide ? r.full : [r.short];
-      if (L.fold && s.open > 0.01) { c.save(); c.globalAlpha = a * s.open; c.fillStyle = C.bg; c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 8 * o.dpr; c.fillRect(L.x - 2, y - 3, L.w + 4, mix(1, r.full.length, s.open) * L.rlh + 7); c.restore(); }
-      const put = (t, x, v, b) => { c.save(); c.globalAlpha = on; c.fillStyle = col; c.textBaseline = 'middle'; c.textAlign = 'left'; pen.fill(c, t, x, v, `${b || s.hot > 0.5 ? 700 : 500} ${L.rz}px ${C.face}`); c.restore(); };
+      if (L.fold && s.open > 0.01) { c.save(); c.globalAlpha = a * s.open; c.fillStyle = C.bg; c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 8 * o.dpr; c.fillRect(L.x - 2, y - 3, L.w + 4, mix(1, r.full.length, s.open) * L.rlh + 7 + (L.chip ? 3 : 0)); c.restore(); }
+      const put = (t, x, v, b) => { c.save(); c.globalAlpha = L.chip ? on * s.open : on; c.fillStyle = col; c.textBaseline = 'middle'; c.textAlign = 'left'; pen.fill(c, t, x, v, `${b || s.hot > 0.5 ? 700 : 500} ${L.rz}px ${C.face}`); c.restore(); };
       put(r.k, L.x + 4, y + L.rlh / 2, true);
       lines.forEach((t, k) => put(t, L.x + 4 + L.kw, y + (k + 0.5) * L.rlh));
       if (s.hot > 0.02) lines.forEach((t, k) => { const f = `500 ${L.rz}px ${C.face}`; const w = pen.width(c, t, f) * s.hot; c.save(); c.globalAlpha = a; c.strokeStyle = photo ? '#e5482d' : C.mark; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); for (let x = 0; x <= w; x += 7) c.lineTo(L.x + 4 + L.kw + x, y + (k + 1) * L.rlh - 1 + (neon ? 0 : rough(x, i + k) * 2.4)); c.stroke(); c.restore(); });   /* ds-ok 红蜡笔 */
@@ -185,7 +200,6 @@ function createDraw(o) {
     const sh = g.shown;
     c.setTransform(o.dpr, 0, 0, o.dpr, 0, 0);
     c.clearRect(0, 0, o.W, o.H);
-    if (!bare) rules(m, 1 - smooth(0, 0.5, g.win));
     c.save();
     c.globalAlpha = smooth(0, 0.3, sh);
     const y0 = B.y0 - o.y0;
@@ -226,6 +240,7 @@ function createDraw(o) {
       c.save(); c.globalAlpha *= 0.45; c.fillStyle = neon ? C.wire : C.k; c.fillRect(L.x + L.w - 5, y0 + L.headH + (L.view - bar) * (g.y / L.max), 2.5, bar); c.restore();
     }
     c.restore();
+    if (!bare) rules(m, 1 - smooth(0, 0.5, g.win));   // 最后画：展开的那条盖在表上
   }
   return {
     colors: C, font, paint, boxes,

@@ -18,7 +18,7 @@ const COMMON = () => {
   const now = (g) => { if (!g._last) return; draw.apply(g, g._last); }; G.readPixels = function (...a) { now(this); return read.apply(this, a); }; window.DRAW = () => all.forEach(now);
   window.PUMP = (ms) => document.getAnimations().forEach((a) => { try { if (a.playState === 'finished') return; if (a.playState !== 'paused') { a.pause(); a.currentTime = a.currentTime > 40 ? 0 : a.currentTime || 0; } const t = Number(a.currentTime) + ms, e = a.effect.getComputedTiming().endTime; if (Number.isFinite(e) && t >= e) a.finish(); else a.currentTime = t; } catch (_) { /* 已经没了 */ } }); };
 (async () => {
-  const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-web-security'] });
   const html = path.join(os.tmpdir(), `v1-${process.pid}.html`), built = buildPage(__dirname); fs.writeFileSync(html, built.html || built);
   const f64 = (n) => fs.readFileSync(path.join(SITE, 'assets/fonts', n)).toString('base64'), errs = [];
   const one = async (look, pal, L) => {

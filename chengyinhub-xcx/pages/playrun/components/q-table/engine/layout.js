@@ -7,6 +7,8 @@ const SIDE = 12;        // 表离屏幕边
 const PAD = 13;         // 表的里边距
 const GAP = 9;          // 两列之间
 const ROW = 44;         // 一行至少这么高，手指点得准
+const CHIPS = 38;       // 规则收成一排编号时多高
+const LEAST = 150;      // 行至少露出这么多，不然规则收成一排编号
 const FOOT = 30;        // 表下面留给「全部恢复」
 const SIZES = [17, 16, 15, 14, 13, 12];
 
@@ -42,7 +44,7 @@ function layout(o) {
   const all = rules.reduce((s, r) => s + r.full.length * rlh + 4, 0);
   const room = o.bottom - FOOT - o.top;
   const fold = all > room * 0.34;          // 规则太占地方：每条先只露一行，点了展开
-  const rulesH = !rules.length ? 0 : (fold ? rules.length * (rlh + 4) : all) + 12;
+  let rulesH = !rules.length ? 0 : (fold ? rules.length * (rlh + 4) : all) + 12;
 
   let best = null;
   for (let i = 0; i < SIZES.length; i += 1) {
@@ -50,17 +52,21 @@ function layout(o) {
     const lh = Math.round(z * 1.36);
     const cw = columns(o, z, wide);
     const cut = (t, c, h) => wrap(t, cw[c], (s) => o.measure(s, z, h));
-    const head = o.columns.map((t, c) => cut(t, c, 1));
-    const headH = Math.max(...head.map((l) => l.length)) * lh + 14;
+    const hz = z < 14 ? z - 1 : z;
+    const hlh = Math.round(hz * 1.3);
+    const head = o.columns.map((t, c) => wrap(t, cw[c], (s) => o.measure(s, hz, 1)));
+    const headH = Math.max(...head.map((l) => l.length)) * hlh + 14;
     const rows = o.rows.map((r) => {
       const cells = r.cells.map((t, c) => cut(t, c));
       return { id: r.id, cells, h: Math.max(ROW, Math.max(...cells.map((l) => l.length)) * lh + 16) };
     });
     const sum = rows.reduce((s, r) => s + r.h, 0);
     const broken = rows.concat({ cells: head }).some((r) => r.cells.some((l) => l.length > 2));
-    best = { z, lh, cw, head, headH, rows, sum };
+    best = { z, lh, hz, hlh, cw, head, headH, rows, sum };
     if (rulesH + headH + sum + 8 <= room && !broken) break;
   }
+  const chip = fold && room - rulesH - best.headH - 8 < Math.min(LEAST, best.sum);
+  if (chip) { rulesH = CHIPS; const each = w / rules.length; rules.forEach((r, i) => { r.x = x + each * i; r.w = each; }); }
   // 还有富余就把行撑开一点，最多撑一半
   const spare = room - rulesH - best.headH - best.sum - 8;
   if (spare > 0) best.rows.forEach((r) => { const more = Math.min(18, spare / best.rows.length); r.h += more; best.sum += more; });
@@ -70,7 +76,7 @@ function layout(o) {
   best.rows.forEach((r) => { r.y = y; y += r.h; });
   const y0 = o.top + rulesH;
   const view = Math.min(best.sum, room - rulesH - best.headH - 8);
-  return Object.assign(best, { x, w, cx, rules, rz, rlh, kw, fold, y0, view, max: Math.max(0, best.sum - view), body: y0 + best.headH, top: o.top });
+  return Object.assign(best, { x, w, cx, rules, rz, rlh, kw, fold, chip, y0, view, max: Math.max(0, best.sum - view), body: y0 + best.headH, top: o.top });
 }
 
-module.exports = { layout, SIDE, PAD, GAP, FOOT };
+module.exports = { layout, SIDE, PAD, GAP, FOOT, CHIPS };

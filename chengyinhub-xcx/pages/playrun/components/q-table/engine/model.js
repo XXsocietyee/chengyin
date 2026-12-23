@@ -43,8 +43,9 @@ function createModel(o) {
     if (s !== label) { label = s; o.ready(s); }
   }
   // 规则每条在哪：折着的只占一行，展开的往下盖
-  const rule = (i) => { let y = L.top; for (let k = 0; k < i; k += 1) y += (L.fold ? 1 : L.rules[k].full.length) * L.rlh + 4; return y; };
-  const ruleAt = (py) => L.rules.findIndex((r, i) => py >= rule(i) - 2 && py < rule(i) + (L.fold && g.open !== i ? 1 : r.full.length) * L.rlh + 3);
+  // 收成一排编号时（L.chip）都在同一行，展开的那条盖在表上
+  const rule = (i) => { let y = L.top; if (L.chip) return y; for (let k = 0; k < i; k += 1) y += (L.fold ? 1 : L.rules[k].full.length) * L.rlh + 4; return y; };
+  const ruleAt = (py, px) => (L.chip ? (g.open >= 0 && py > L.top + 34 && py < L.top + 44 + L.rules[g.open].full.length * L.rlh ? g.open : L.rules.findIndex((r) => py > L.top - 8 && py <= L.top + 34 && px >= r.x && px < r.x + r.w)) : L.rules.findIndex((r, i) => py >= rule(i) - 2 && py < rule(i) + (L.fold && g.open !== i ? 1 : r.full.length) * L.rlh + 3));
 
   function save() { keep.save(o.memo, struck); }
   function strike(i, on, dir) {
@@ -77,14 +78,15 @@ function createModel(o) {
     o.feel('snap');
     o.changed();
   }
-  function toggle(i) { if (!L.fold || !L.rules[i] || L.rules[i].full.length < 2) return; g.open = g.open === i ? -1 : i; o.changed(); }
+  function toggle(i) { if (!L.fold || !L.rules[i] || (!L.chip && L.rules[i].full.length < 2)) return; g.open = g.open === i ? -1 : i; o.changed(); }
 
   function down(id, x, y) {
     if (busy() || held) return false;
     demo = null;
     to = null;
     if (g.shown < 1) g.shown = 1;
-    held = { id, x, y, i: at(y), rule: ruleAt(y), y0: g.y, k: '', x1: x, ly: y };
+    const k = ruleAt(y, x);
+    held = { id, x, y, i: k >= 0 ? -1 : at(y), rule: k, y0: g.y, k: '', x1: x, ly: y };
     g.vy = 0;
     return held.i >= 0 || held.rule >= 0;
   }
@@ -105,7 +107,7 @@ function createModel(o) {
     if (h.k === 'cut') { if (Math.abs(h.x1 - h.x) > L.w * 0.26) strike(h.i, !g.rows[h.i].struck, Math.sign(h.x1 - h.x)); return; }
     if (h.k) return;
     g.vy = 0;
-    if (h.i >= 0) pick(h.i, h.x); else if (h.rule >= 0) toggle(h.rule);
+    if (h.i >= 0) { if (L.chip) g.open = -1; pick(h.i, h.x); } else if (h.rule >= 0) toggle(h.rule);
   }
 
   function submit() {

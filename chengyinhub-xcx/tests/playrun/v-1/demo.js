@@ -3,12 +3,10 @@
 const { open } = require('../m5-0/stage.js');
 const V = require('./kits.js');
 const M = require('../m5-0/kits.js');
-const STOP = { picks: ['half', 'wait', 'wrong', 'right', 'off', 'over'] };
 const mounted = (name, act) => (env) => {
   const q = V.KITS[name], long = act === 'long';
   M.KITS[name] = { kit: q.kit, ok: q.ok, no: q.no, key: {} };       // stage 按名字取题
   const P = open(env, { name, kit: long ? V.LONG[name] : {}, walk: true, entry: act === 'enter' });
-  let fast = 0;
   P.judge = () => { const a = P.acts[P.acts.length - 1]; P.set(V.judge(name, P.kit, a.payload.detail, act === 'over' ? { tries: 1, reveal: true } : null)); };
   const shell = P.s, kid = () => P.kid();
   const tap = (i) => { const k = kid(); if (k.m) { k.m.choose(i); k.kick(); } else if (k.scene) k.scene.tap(i); else if (k.r) k.r.m.choose(i); };
@@ -21,7 +19,7 @@ const mounted = (name, act) => (env) => {
     if (act === 'off') P.at(t + 300, () => P.fail()); else if (act !== 'wait') P.at(t + 300, () => P.judge());
     if (act === 'again') { const u = each(q.right, t + 5200); P.at(u, () => shell.onGo()); P.at(u + 300, () => P.judge()); }
   }
-  void fast; void STOP; return P;
+  return P;
 };
 const AT = { open: [2800], enter: [400, 900, 1500], half: [5000], wait: [5600], wrong: [4900, 5300, 7500], right: [5400, 6200, 10500], off: [6500], over: [6000, 7600], again: [14000], long: [2800, 5000] };
 const scenes = {};

@@ -44,10 +44,10 @@ Component({
       const { show, area: a, look, pal, reduced, data: q } = this.data;
       if (!this.on) return;
       if (!show || !q || !a || !a.w) { this.close(); return; }
-      const ask = JSON.stringify([q.q, q.options]);
+      const ask = JSON.stringify([q.q, q.multi, q.options]);
       const key = [ask, look, pal, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
       if (key === this.key) return;
-      if (ask !== this.ask) { this.bad = {}; this.ask = ask; }   // 换了题；只是转屏、换配色，圈错过的还在
+      if (ask !== this.ask) { this.bad = {}; this.kept = null; this.ask = ask; }   // 换了题；只是转屏、换配色，圈错过的还在
       this.close();
       this.key = key;
       const top = Math.max(0, a.top - ROOM);
@@ -69,9 +69,11 @@ Component({
       if (gl && !st.gl) { flat(); return; }
       try {
         this.r = open({
-          st, clock: this.clk, look, pal, reduced, options: q.options, W: a.w, H, up, top, y1: low(a) - top, room: a.h - 228, flat,
+          st, clock: this.clk, look, pal, reduced, multi: q.multi, options: q.options, W: a.w, H, up, top, y1: low(a) - top, room: a.h - 228, flat,
           say: () => this.room(),
-          answer: (i) => { this.say('在等结果'); this.triggerEvent('answer', { answer: { index: i } }); },
+          answer: (i) => { this.say('在等结果'); this.triggerEvent('answer', { answer: q.multi ? { indexes: i } : { index: i } }); },
+          ready: (label) => this.triggerEvent('ready', { on: !!label, label }),
+          changed: (list) => { this.kept = list; this.names(); },
           settle: (d) => this.settled(d),
           feel: (name) => this.fireFeel(name),
           busy: (on) => { if (this.on) this.triggerEvent('busy', { on }); },
@@ -84,6 +86,7 @@ Component({
       const at = (id) => q.options.findIndex((x) => x.id === id);
       if (!r.all && r.pick && this.seen.seq) this.bad[r.pick] = true;
       const { m } = this.r;
+      if (q.multi) { const list = r.all ? r.picks.map(at) : this.kept || []; if (r.all || list.length) m.restore({ picks: list, done: !!r.all }); return; }
       const wrong = Object.keys(this.bad).map(at);
       if (r.all || wrong.length) m.restore({ wrong, right: r.all ? at(r.pick || r.answer) : -1, done: !!r.all });
     },
@@ -105,8 +108,15 @@ Component({
           const t = options[i].alt || options[i].label;
           return { id: options[i].id, name: `圈第 ${i + 1} 张${t ? `，${t}` : ''}`, box: `left:${r.x - w}px;top:${this.top + r.y - h}px;width:${w * 2}px;height:${h * 2}px` };
         }),
-      });
+      }, () => { if (this.r) this.names(); });
     },
+    // 多选：圈着的那几张，读屏念「已圈」
+    names() {
+      const p = {};
+      this.data.rows.forEach((r, i) => { const on = (this.kept || []).indexOf(i) >= 0; if (!!r.on !== on) { p[`rows[${i}].on`] = on; p[`rows[${i}].name`] = on ? `已圈，${r.name}` : r.name.replace(/^已圈，/, ''); } });
+      if (Object.keys(p).length) this.setData(p);
+    },
+    submit() { if (this.r && (this.data.phase === 'play' || this.data.phase === 'off')) this.r.m.submit(); },
     // 答对以后那几句要占多高，推近的时候给它留出来
     room() {
       const w = this.data.area.w - 60;
@@ -118,8 +128,8 @@ Component({
       const { m } = this.r;
       const was = this.seen;
       this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
-      if (r.all) m.receive({ kind: 'win', pick: this.data.data.options.findIndex((x) => x.id === r.pick) });
-      else if (this.seen.seq > was.seq) m.receive({ kind: 'wrong', over: r.over });
+      if (r.all) m.receive({ kind: 'win', picks: (r.picks || []).map((id) => this.data.data.options.findIndex((x) => x.id === id)).sort((a, b) => a - b), pick: this.data.data.options.findIndex((x) => x.id === r.pick) });
+      else if (this.seen.seq > was.seq) m.receive({ kind: 'wrong', over: r.over, answers: (r.answers || []).map((id) => this.data.data.options.findIndex((x) => x.id === id)) });
       else if (this.seen.fail > was.fail) { this.say('没交上'); m.receive({ kind: 'back' }); }
     },
     settled(d) {
@@ -127,6 +137,7 @@ Component({
       const { r, top } = this;
       const { m } = r;
       const box = { low: top + m.low(), floor: low(this.data.area), cw: m.cw() };
+      if (!d.ok && this.data.data.multi) { this.say(''); this.triggerEvent('settle', { seq, box }); return; }
       if (!d.ok) {
         this.bad[this.data.data.options[d.pick].id] = true;
         this.say(`第 ${d.pick + 1} 张不是`);

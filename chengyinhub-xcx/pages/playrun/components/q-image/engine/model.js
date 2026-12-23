@@ -52,6 +52,11 @@ function createModel(o) {
   let last = null;        // {over} 这次错了以后还能不能再来
   let from = null;        // 图从占位的地方挪到摆好的地方
   let tail = '';
+  const many = !!o.multi;  // 多选：圈可以有好几道，合上了就留着，点一下圈着的那张就擦掉；按了外壳的按钮才算交
+  let rings = [];          // [{i, Q, u}]
+  let label = '';
+  let lost = false;
+  if (many) g.me = new Array(n).fill(false);
 
   /* ---------- 场。最外一圈格子永远空着：镜头拉远时贴图边上的值会被一直拉长 ---------- */
   function seg(a, b, pa, pb, rad) {
@@ -78,7 +83,7 @@ function createModel(o) {
     g.dirty = true;
   }
   function clean() { for (let i = 0; i < F.length; i += 4) { F[i] = 0; F[i + 1] = 0; } g.dirty = true; }
-  function wipe() { clean(); g.ink = 1; fade = false; ring = null; slip = 0; slipTo = 0; }
+  function wipe() { clean(); g.ink = 1; fade = false; ring = null; slip = 0; slipTo = 0; if (many) rings.forEach((r) => { for (let i = 1; i < r.Q.length; i += 1) seg(r.Q[i - 1], r.Q[i], r.u[i - 1], r.u[i]); }); }
   // 画合上的圈，留 cut 这么长的口子
   function trace(cut) {
     const { Q, u } = ring;
@@ -217,6 +222,7 @@ function createModel(o) {
     if (T - s.t < 0.26 && s.len < 12) {
       const i = S.hit(g.R, s.at);
       if (g.ph === 'off' && i >= 0 && i === g.pick) { rejoin(true); return; }   // 没交上，点一下圈着的那张，圈重新合上
+      if (many && rings.some((r) => r.i === i)) { drop(i); return; }
       if (i >= 0) look(s.at);
       g.lens.hold = T + 1.3;
     } else g.lens.to = 0;
@@ -234,6 +240,7 @@ function createModel(o) {
   // 圈合上，就是回答
   function close(P, i) {
     const Q = S.tidy(P, g.R[i]);
+    if (many) { rings = rings.filter((r) => r.i !== i).concat({ i, Q, u: S.along(Q) }); g.join = [Q[0][0], Q[0][1]]; wipe(); return; }
     wipe();
     ring = { Q, u: S.along(Q) };
     trace(0);
@@ -250,13 +257,20 @@ function createModel(o) {
     o.busy(false);
     hand();
   }
-  function hand() { g.ph = 'wait'; t1 = T; o.feel('snap'); o.step(1); o.answer(g.pick); o.kick(); }
+  function hand() { if (many) { g.ph = 'play'; changed(); o.feel('snap'); return; } g.ph = 'wait'; t1 = T; o.feel('snap'); o.step(1); o.answer(g.pick); o.kick(); }
   function rejoin(send) { if (g.ph !== 'off') return; dm = null; slipTo = 0; if (send) hand(); else { g.ph = 'wait'; t1 = T; o.kick(); } }
+  const picks = () => rings.map((r) => r.i).sort((a, b) => a - b);
+  function tell() { const s = !many || g.ph !== 'play' || !rings.length ? '' : lost ? '重试' : '提交'; if (s !== label) { label = s; o.ready(s); } }
+  function changed() { lost = false; tell(); o.changed(picks()); o.step(rings.length); o.kick(); }
+  function drop(i) { rings = rings.filter((r) => r.i !== i); g.lens.to = 0; g.lens.hold = 0; wipe(); o.feel('touch'); changed(); }
+  function submit() { if (!many || g.ph !== 'play' || !rings.length) return; cancel(); stopDemo(); wipe(); lost = false; g.ph = 'wait'; t1 = T; tell(); o.feel('snap'); o.answer(picks()); o.kick(); }
+  const circle = (list) => { rings = []; list.forEach((i) => { if (i >= 0 && i < n) close(S.ring(g.R[i], i, 90, m), i); }); wipe(); };
   // 不用手指画：读屏点一下就圈上
-  function choose(i) { if ((g.ph !== 'play' && g.ph !== 'off') || from || !(i >= 0 && i < n)) return; stopDemo(); cancel(); close(S.ring(g.R[i], i, 90, m), i); hand(); }
+  function choose(i) { if ((g.ph !== 'play' && g.ph !== 'off') || from || !(i >= 0 && i < n)) return; stopDemo(); if (many && rings.some((r) => r.i === i)) { drop(i); return; } cancel(); close(S.ring(g.R[i], i, 90, m), i); hand(); }
 
   /* ---------- 回来了 ---------- */
   function receive(r) {
+    if (many) { receiveMany(r); return; }
     if (r.kind === 'win') {
       if (g.ph === 'win' || g.ph === 'end') return;
       if (g.ph === 'load') { tail = { right: r.pick, play: true }; return; }
@@ -276,10 +290,45 @@ function createModel(o) {
     } else if (g.ph === 'wait') { g.ph = 'off'; slipTo = GAP; }
     o.kick();
   }
-  const shape = () => S.closeUp(g.R[g.pick], ring.Q, W, o.y0, Math.min(460, Math.max(120, (o.room || H - o.y0 - 90) - (o.say ? o.say() : 0))));
+  function receiveMany(r) {
+    if (g.ph === 'win' || g.ph === 'end') return;
+    if (r.kind === 'win') {
+      if (g.ph === 'load') { tail = { picks: r.picks, play: true }; return; }
+      cancel(); stopDemo();
+      if (r.picks.length && r.picks.join() !== picks().join()) circle(r.picks);
+      if (!rings.length) { g.ph = 'end'; o.settle({ ok: true, at: null }); return; }
+      wipe(); rings.forEach((q) => { g.me[q.i] = true; });
+      g.ph = 'win'; t1 = T; g.wait = 0; end = shape(); o.feel('right');
+    } else if (r.kind === 'wrong') {
+      if (g.ph !== 'wait' && !(g.ph === 'play' && rings.length)) { if (g.ph === 'play') o.settle({ ok: false }); return; }
+      cancel(); stopDemo(); wipe();
+      last = { over: !!r.over, answers: r.answers || [] };
+      g.ph = 'bad'; t1 = T; g.wait = 0;
+      drops = m === 1 ? [].concat(...rings.map((q) => S.drips(q.Q))) : null;
+      bits = m === 2 ? [].concat(...rings.map((q) => S.shards(q.Q))) : null;
+      o.feel('wrong');
+    } else if (g.ph === 'wait') { g.ph = 'play'; lost = true; }
+    tell();
+    o.kick();
+  }
+  // 几张一起的外框：镜头推到装得下它们
+  function group() {
+    const c = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
+    rings.forEach((q) => { const r = g.R[q.i]; const w = r.w * Math.abs(Math.cos(r.a)) + r.h * Math.abs(Math.sin(r.a)); const h = r.w * Math.abs(Math.sin(r.a)) + r.h * Math.abs(Math.cos(r.a)); c.l = Math.min(c.l, r.x - w); c.r = Math.max(c.r, r.x + w); c.t = Math.min(c.t, r.y - h); c.b = Math.max(c.b, r.y + h); });
+    return { x: (c.l + c.r) / 2, y: (c.t + c.b) / 2, w: (c.r - c.l) / 2, h: (c.b - c.t) / 2, a: 0 };
+  }
+  const shape = () => S.closeUp(many ? group() : g.R[g.pick], many ? [].concat(...rings.map((q) => q.Q)) : ring.Q, W, o.y0, Math.min(460, Math.max(120, (o.room || H - o.y0 - 90) - (o.say ? o.say() : 0))));
   // 重进、换配色：直接是那个样子，不重演。right 是第几张，wrong 是圈错过的那几张
   function restore(x) {
     if (g.ph === 'load') { tail = x; return; }
+    if (many) {
+      if (x.play) { receiveMany({ kind: 'win', picks: x.picks }); return; }
+      circle(x.picks || []);
+      if (x.done && !rings.length) { g.ph = 'end'; o.settle({ ok: true, at: null }); } else if (x.done) { rings.forEach((q) => { g.me[q.i] = true; }); end = shape(); finish(); }
+      tell();
+      o.kick();
+      return;
+    }
     (x.wrong || []).forEach((i) => { if (i >= 0) g.bad[i] = SPOIL[m]; });
     if (x.right >= 0) {
       if (x.play) { receive({ kind: 'win', pick: x.right }); return; }
@@ -290,6 +339,15 @@ function createModel(o) {
     o.kick();
   }
   function settle() {
+    if (many) {
+      drops = null; bits = null; g.badT = 0;
+      if (g.ph !== 'show') { rings = []; wipe(); }
+      if (g.ph === 'bad' && last.over && last.answers.length) { circle(last.answers); g.ph = 'show'; t1 = T; o.feel('snap'); return; }
+      g.ph = last.over ? 'end' : 'play';
+      changed();
+      o.settle({ ok: false });
+      return;
+    }
     const { pick } = g;
     g.bad[pick] = SPOIL[m];
     g.badT = 0;
@@ -323,10 +381,12 @@ function createModel(o) {
     if (g.ph === 'load' || from) { owed = true; return; }
     if (st || dm || (g.ph !== 'play' && g.ph !== 'off')) return;
     owed = false;
-    dm = { k: g.ph === 'off' ? 'gap' : first && !rm ? 'lens' : 'ring', t: Math.max(T, shown + 0.55), at: 0, i: cyc % n };
+    dm = { k: g.ph === 'off' ? 'gap' : first && !rm ? 'lens' : 'ring', t: Math.max(T, shown + 0.55), at: 0, i: free(cyc % n) };
     if (g.ph === 'play') first = false;
     o.kick();
   }
+  // 示范找一张还没圈的
+  function free(i) { for (let k = 0; many && k < n; k += 1) if (!rings.some((r) => r.i === (i + k) % n)) return (i + k) % n; return i; }
   function stopDemo() { owed = false; if (!dm) return; if (dm.k === 'gap') slipTo = GAP; else { g.lens.to = 0; fade = dm.k === 'ring'; if (dm.k === 'ring') cyc += 1; } dm = null; }
   function demoStep() {
     const t = T - dm.t;
@@ -414,6 +474,8 @@ function createModel(o) {
       if (L.to) { L.x += (L.tx - L.x) * k; L.y += (L.ty - L.y) * k; } else L.y += (L.fy - 10 - L.y) * k * 0.5;
       go = true;
     } else L.r = 0;
+    if (fade && many) { wipe(); go = true; }   // 别的圈还在，这一笔直接收掉
+    if (g.ph === 'show') { if (T - t1 > 1.6) settle(); go = true; }
     if (fade) { g.ink -= dt * (m === 3 ? 4 : 2.1); if (g.ink <= 0) wipe(); go = true; }
     if (g.touch > 0) { g.touch = st ? 1 : Math.max(0, g.touch - dt * 1.6); go = true; }
     if (g.tube > 0 && !(st && st.m === 'pen')) { g.tube = Math.max(0, g.tube - dt * 3); go = true; }
@@ -443,13 +505,15 @@ function createModel(o) {
   const cw = () => !!ring && ring.Q.reduce((s, a, i) => { const b = ring.Q[(i + 1) % ring.Q.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) > 0;
   // 现在看得见的那条线，只给没有 webgl 时的画法用
   function line() {
+    if (many) return st && st.m === 'pen' ? st.p : dm && dm.P ? dm.P.slice(0, dm.at + 1) : [];
     if (ring) return ring.Q.filter((_, i) => ring.u[i] <= 1 - slip);
     if (st && st.m === 'pen') return st.p;
     return dm && dm.P ? dm.P.slice(0, dm.at + 1) : [];
   }
 
   g.R = place(new Array(n).fill(1));
-  return { g, cw, line, place, ready, light, down, move, up, cancel, choose, rejoin, receive, restore, demo, skip, step, now: () => T, home: () => (from ? from.to : g.R), low: () => Math.max(...g.R.map((r) => r.y + r.h)) };
+  const lines = () => rings.map((r) => r.Q).concat([line()]);
+  return { g, cw, lines, picks, submit, place, ready, light, down, move, up, cancel, choose, rejoin, receive, restore, demo, skip, step, now: () => T, home: () => (from ? from.to : g.R), low: () => Math.max(...g.R.map((r) => r.y + r.h)) };
 }
 
 module.exports = { createModel, MATS };

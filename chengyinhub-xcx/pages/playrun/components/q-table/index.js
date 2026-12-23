@@ -103,7 +103,7 @@ Component({
           const line = q.columns.map((c, k) => `${c}：${q.rows[i].cells[k] || '空'}`).join('，');
           return { id: r.id, box: `top:${b.y}px;height:${Math.max(0, b.h)}px;left:${L.x}px;width:${L.w}px`, off: b.h < 8, name: `${line}${s.bad ? '，不是这一行' : g.sel === i ? '，已选' : s.struck ? '，已划掉' : ''}`, cut: s.struck ? '恢复这一行' : '划掉这一行' };
         }),
-        rules: q.rules.map((r, i) => ({ i, box: `top:${m.rule(i)}px;height:${L.rlh}px;left:${L.x}px;width:${L.w}px`, name: `规则 ${r.k}：${r.t}${g.hot === i + 1 ? '，没对上' : ''}` })),
+        rules: q.rules.map((r, i) => ({ i, box: L.chip ? `top:${L.top - 6}px;height:44px;left:${L.rules[i].x}px;width:${L.rules[i].w}px` : `top:${m.rule(i)}px;height:${L.rlh}px;left:${L.x}px;width:${L.w}px`, name: `规则 ${r.k}：${r.t}${g.hot === i + 1 ? '，没对上' : ''}` })),
         all: live && g.rows.some((r) => r.struck) ? `top:${L.body + L.view + 6 + (FOOT - 44) / 2 + 2}px` : '',
       });
     },
