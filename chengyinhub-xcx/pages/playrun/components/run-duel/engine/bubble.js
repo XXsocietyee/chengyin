@@ -1,7 +1,7 @@
 /* 一句话排成几行、多大的字。只往上长：底边贴着头顶，最多四行；上面放不下就把字缩小。右上角有胶囊，长到那么高就让开它。
    行自己断好（逗号句号不落在行首），量出来多高就是多高，才敢说一定盖不住脸。纯函数。 */
 'use strict';
-const SIZES = [16, 15, 14, 13, 12, 11, 10], MAX = 4, SAY = 13, STOP = /[，。！？、；：…—～」』”’）》,.!?;:)\]%]/, OPEN = /[「『“‘（《(\[]/, END = /[。！？…!?][」』”’）》)]*$/, MID = /[，、；：,;:—][」』”’）》)]*$/, TAIL = /^[的了吗呢吧啊呀着过们得地么]/;
+const SIZES = [16, 15, 14, 13, 12, 11, 10], MAX = 4, SAY = 13, STOP = /[，。！？、；：…—～」』”’）》,.!?;:)\]%]/, OPEN = /[「『“‘（《(\[]/, END = /[。！？…!?][」』”’）》)]*$/, MID = /[，、；：,;:—][」』”’）》)]*$/, TAIL = /^[的了吗呢吧啊呀着过们得地么]/, NUM = /[一二三四五六七八九十百千两半几第]$/;
 const wide = c => (/[\x20-\x7e]/.test(c) ? (/[ ilj.,;:!'|]/.test(c) ? 0.3 : /[mwMW@]/.test(c) ? 0.9 : c === '1' ? 0.5 : 0.58) : 1);
 const len = t => [...t].reduce((n, c) => n + wide(c), 0), trim = t => t.replace(/ +$/, '');
 /* 断行：不许留一个字单独成行，标点跟着上一个字算一个。放不下一行时先找句子断，再找逗号断，再匀开；数字和外文单词不拆。
@@ -20,7 +20,7 @@ function row(p, per) {
       C[k] = Array(n + 1).fill(1e9); B[k] = [];
       for (let j = k; j <= n; j++) for (let i = j - 1; i >= k - 1; i--) {
         const l = w(i, j); if (l > per + 0.01 && j - i > 1) break; if (C[k - 1][i] >= 1e9 || (strict && lone(i, j))) continue;
-        const s = u[j - 1].trim(), c = C[k - 1][i] + Math.pow((l - avg) / per, 2) + (j === n || END.test(s) ? 0 : MID.test(s) ? 0.12 : 0.5 + (TAIL.test(u[j]) ? 0.3 : 0)); if (c < C[k][j]) { C[k][j] = c; B[k][j] = i; }
+        const s = u[j - 1].trim(), c = C[k - 1][i] + Math.pow((l - avg) / per, 2) + (j === n || END.test(s) ? 0 : MID.test(s) ? 0.12 : 0.5 + (TAIL.test(u[j]) ? 0.3 : 0) + (NUM.test(s) ? 0.3 : 0)); if (c < C[k][j]) { C[k][j] = c; B[k][j] = i; }
       }
     }
     if (C[K][n] < 1e9) { const out = []; for (let k = K, j = n; k; j = B[k--][j]) out.unshift(trim(u.slice(B[k][j], j).join(''))); return out; }
