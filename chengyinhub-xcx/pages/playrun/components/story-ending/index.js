@@ -78,7 +78,7 @@ Component({
         const text = l.head.join('');
         if (text && text !== this._told) { this._told = text; this.triggerEvent('overflow', { text, lines: l.head }); }
       }
-      this.setData(out);
+      this.setData({ skin: out.skin, flow: out.flow, lost: out.lost, root: out.root, solo: out.solo, last: out.last });
     },
     /** 放在故事流里的那一屏：滑到它露出来才开始。 */
     _wait() {
@@ -99,12 +99,10 @@ Component({
       const f = this._flow;
       if (!f) return;
       const s = f.s, hint = s.hint;
-      const all = ev.concat(f.tick(Date.now())), patch = {};
-      if (s.at !== this.data.at) patch.at = s.at;
-      if (s.cut && !this.data.cut) patch.cut = true;
-      if (s.hint !== hint && !this.properties.reduced) { patch.nudge = s.at; clearTimeout(this._nt); this._nt = setTimeout(() => this.setData({ nudge: '' }), NUDGE_MS); }
-      if (this._gone()) patch.on = false;   // 那句话已经让开，别挡着下面的故事
-      if (Object.keys(patch).length) this.setData(patch);
+      const all = ev.concat(f.tick(Date.now())), d = this.data;
+      if (s.hint !== hint && !this.properties.reduced) { this.setData({ nudge: s.at }); clearTimeout(this._nt); this._nt = setTimeout(() => this.setData({ nudge: '' }), NUDGE_MS); }
+      if (s.at !== d.at || (s.cut && !d.cut)) this.setData({ at: s.at, cut: s.cut || d.cut });
+      if (this._gone() && d.on) this.setData({ on: false });   // 那句话已经让开，别挡着下面的故事
       if (s.at !== 'solo') this._stopInk();
       if (s.wrote) this._drawInk(1);
       clearTimeout(this._timer);
