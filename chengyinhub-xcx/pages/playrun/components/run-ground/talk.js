@@ -10,7 +10,12 @@ function fit(text, max) {
 function bubble(text, o) {
   let max = Math.min(WIDE, o.W - EDGE * 2) - PX * 2, f = fit(text, max); const size = () => [Math.ceil(Math.max(...f.lines.map(len)) * f.size) + PX * 2 + 2, Math.ceil(f.lines.length * f.size * LINE) + PY * 2]; let [w, h] = size(), top = o.top - h - 12, cx = Math.max(w / 2 + EDGE, Math.min(o.W - w / 2 - EDGE, o.x + 18));
   /* 脸在身子上半截。压到了就放旁边 */
-  if (top < TOP) { const half = o.body * .34, right = o.W - o.x > o.x, room = (right ? o.W - o.x : o.x) - half - EDGE; if (TOP + h > o.top + o.body * .05 && room > 90) { f = fit(text, Math.min(max, room - PX * 2)); [w, h] = size(); cx = right ? o.W - EDGE - w / 2 : EDGE + w / 2; } top = TOP; }
+  const eye = o.top + o.body * .05;
+  if (top < TOP) {
+    top = TOP; const half = o.body * .3, right = o.W - o.x >= o.x, room = (right ? o.W - o.x : o.x) - half - EDGE;
+    if (TOP + h > eye && room > 96) { f = fit(text, Math.min(max, room - PX * 2)); [w, h] = size(); cx = right ? o.W - EDGE - w / 2 : EDGE + w / 2; }
+    else if (TOP + h > eye) top = o.top + o.body * .5; /* 它占满了屏幕：盖在肚子上，脸露出来 */
+  }
   return { lines: f.lines, size: f.size, w, h, left: Math.round(cx - w / 2), top: Math.round(top), tail: Math.round(Math.max(22, Math.min(w - 22, o.x - (cx - w / 2)))) };
 }
 module.exports = { bubble };

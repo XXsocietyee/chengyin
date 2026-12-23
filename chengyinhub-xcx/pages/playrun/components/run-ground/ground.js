@@ -9,7 +9,7 @@
 const { H, N, step, rng } = require('./noise.js');
 const { EYE, focal, dOfY, yOfD, pxAt } = require('./lens.js');
 const { rgb, rgba } = require('./themes.js');
-const MELT = 170, S0 = 130, CELL = 8, SEE = 46;
+const MELT = 170, S0 = 130, CELL = 8, SEE = 46, SLIM = .5;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* 上缘融进故事页的底色：离地平线 170 像素以内慢慢没有，看不出边 */
 const melt = (v, y) => step(0, 1, (y - v.hor) / MELT);
@@ -22,7 +22,7 @@ function glowAt(L, X, d) {
 function create(make) {
   let job = null, want = '';
   const cv = (w, h) => { const c = make(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); return { c, x: c.getContext('2d') }; };
-  const drop = o => { if (o) [o.layer, o.field, o.sun, ...(o.levels || [])].forEach(q => { if (q) q.c.width = q.c.height = 1; }); };
+  const drop = o => { if (o) [o.comp, o.layer, o.field, o.sun, ...(o.levels || [])].forEach(q => { if (q) q.c.width = q.c.height = 1; }); };
   /* 按行填一张小图：每次算几行，时间到了就让出去 */
   const pixels = (w, h, f, done) => {
     const o = cv(w, h); let im = null, y = 0;
@@ -91,12 +91,13 @@ function create(make) {
     if (T.kind === 'star') [[1.1, 0, .075, .55, .9, 1.1], [2.3, 3.3, .10, .75, .62, .7], [4.7, 7.1, .13, .9, .38, .4]].forEach(([s, off, r, den, w, sp], i) => once(() => { const G = (X, d) => glowAt(L, X, d); grains(v, s, off, r, (X, d) => den * clamp(G(X, d) * 1.25 + .16, 0, 1), (X, y, rx, ry, k, b, wx, d) => { const a = Math.min(.95, w * k * (.5 + G(wx, d) * .75)) * melt(v, y); if (a < .015) return; if (!i && a > .3 && o.tw.length < 90) return void o.tw.push([X, y, rx, ry, a, b, sp]); x.fillStyle = rgba(T.ink, a * (.55 + .45 * Math.sin(b * 90))); dot(x, X, y, rx, ry); }); }));
     if (T.kind === 'sheet') { let s = null; once(() => { s = sheet(T); }); once(() => { const U = 410 / 62.2; strips(x, v, { levels: [s], w: U * 2, h: 864 / 62.2, flip: 1, x0: -U / 2 }, d => (d - 9.7) / (864 / 62.2), y => melt(v, y), sc); creases(x, v, T); s.c.width = 1; }); }
     if (T.kind === 'street') { field(streetField(v, T, st)); once(() => joints(x, v, T)); }
-    if (T.kind === 'weather') { field(weatherField(v, T, st)); if (T.snow) once(() => grains(v, 3.1, 0, .07, () => .18, (X, y, rx, ry, k, b) => { x.fillStyle = rgba(WHITE, k * T.snow * (.55 + .45 * Math.sin(b * 90)) * melt(v, y)); dot(x, X, y, rx, ry); })); if (T.sun) { o.sunAt = -9; o.sunF = sunField(v, T, CELL); } }
+    if (T.kind === 'weather') { field(weatherField(v, T, st)); if (T.snow) once(() => grains(v, 3.1, 0, .07, () => .18, (X, y, rx, ry, k, b) => { x.fillStyle = rgba(WHITE, k * T.snow * (.55 + .45 * Math.sin(b * 90)) * melt(v, y)); dot(x, X, y, rx, ry); })); if (T.rain) once(() => { const f = focal(v.h), q = rng(9); x.strokeStyle = rgba(T.ink, .34 * T.rain); x.lineWidth = .8; x.beginPath(); for (let d = 62; d > 26; d -= 1 / .95) { const h = v.w / 2 * d / f; for (let X = -h; X < h; X += 1 / .95) { const g = q(), e = d + q() * 1.6 - .8, Y = yOfD(v, e); if (g > .75 || melt(v, Y) * 1.6 < q()) continue; const k = f / e, r = (.06 + g * .3) * k, Z = v.w / 2 + (X + q()) * k; x.moveTo(Z + r, Y); x.ellipse(Z, Y, r, Math.max(.35, r * EYE / d), 0, 0, 6.2832); } } x.stroke(); }); if (T.sun) { o.sunAt = -9; o.sunF = sunField(v, T, CELL); } }
     return o;
   }
+  const lightKey = L => [L.die.X, L.die.d, L.pet.X, L.pet.d].map(n => n.toFixed(1)).concat(L.dc || '', L.da || 0).join();
   /* 那一摊光：很软，用很小的一张图放大。光挪了才重算 */
   function light(o, L) {
-    const { v, T } = o, w = Math.ceil(v.w / CELL) + 1, h = Math.ceil((v.h - v.hor) / CELL) + 1, key = [L.die.X, L.die.d, L.pet.X, L.pet.d].map(n => n.toFixed(1)).join() + (T.dc || ''); if (o.lk === key) return; o.lk = key; if (!o.field) o.field = cv(w, h);
+    const { v, T } = o, w = Math.ceil(v.w / CELL) + 1, h = Math.ceil((v.h - v.hor) / CELL) + 1, key = lightKey(L); if (o.lk === key) return; o.lk = key; if (!o.field) o.field = cv(w, h);
     const im = o.field.x.createImageData(w, h), q = [0, 0, 0, 0], da = L.da || 0; for (let y = 0; y < h; y++) { const sy = v.hor + y * CELL, m = melt(v, sy), d = dOfY(v, sy), k = d / focal(v.h); if (m > .003) for (let x = 0; x < w; x++) { const X = (x * CELL - v.w / 2) * k, g = glowAt(L, X, d); q[0] = q[1] = q[2] = q[3] = 0; over(q, T.lit, g * T.pool * (T.kind === 'sheet' ? 1 + .25 * N(X * 3, (-S0 - d) * 3) : 1)); if (T.kind === 'sheet') over(q, BLACK, (1 - g) * (T.light ? .035 : .10)); if (da) { const a = (X - L.die.X) / 3.3, b = (L.die.d - d + 1.6) / 5.4; over(q, L.dc, Math.min(1, Math.exp(-a * a - b * b) * 1.25) * da); }
       const i = (y * w + x) * 4, a = q[3]; if (a > .001) { im.data[i] = q[0] / a; im.data[i + 1] = q[1] / a; im.data[i + 2] = q[2] / a; im.data[i + 3] = a * m * 255; } } } o.field.x.putImageData(im, 0, 0);
   }
@@ -104,7 +105,7 @@ function create(make) {
   /* ---------- 实地 ---------- */
   /* 按行贴透视。tile：{levels 越远越缩的几张, w、h 一张顶多少长度, x0}；at(d) 这一行对着纹理的第几遍；al(y) 这一行多实 */
   function strips(x, v, tile, at, al, sc, fast) {
-    const f = focal(v.h), c = v.w / 2, y1 = v.h; let y = v.hor + 1; while (y < y1) { const dy = fast ? Math.max(1, Math.min(3, (y - v.hor) * .012)) : Math.max(1 / sc, Math.min(2, (y - v.hor) * .006)), d = dOfY(v, y + dy / 2), a = al(y, d); if (a < .004) { y += dy; continue; }
+    const f = focal(v.h), c = v.w / 2, y1 = v.h; let y = v.hor + 1; while (y < y1) { const dy = fast ? Math.max(1.3, Math.min(4, (y - v.hor) * .016)) : Math.max(1 / sc, Math.min(2, (y - v.hor) * .006)), d = dOfY(v, y + dy / 2), a = al(y, d); if (a < .004) { y += dy; continue; }
       const k = f / d, n = Math.min(tile.levels.length - 1, Math.max(0, Math.round(Math.log2(tile.levels[0].c.width / tile.w / (k * sc) * Math.sqrt(d / EYE) * .5)))), im = tile.levels[n].c, wu = tile.w * Math.pow(2, n), dens = im.width / wu, hp = tile.h * dens, sh = Math.max(1, Math.min(hp, d * d / (EYE * f) * dy * dens)); let u = at(d), i = Math.floor(u); u -= i; if (tile.flip && i & 1) u = 1 - u; const sy = clamp(u * hp - sh / 2, 0, hp - sh); x.globalAlpha = a;
       const half = c / k, x0 = tile.x0 || 0; for (let X = Math.floor((-half - x0) / wu) * wu + x0; X < half; X += wu) { const l = Math.max(X, -half), r = Math.min(X + wu, half); if (r - l > .001) x.drawImage(im, (l - X) * dens, sy, (r - l) * dens, sh, c + l * k, y, (r - l) * k, dy + .5 / sc); } y += dy; } x.globalAlpha = 1;
   }
@@ -136,12 +137,15 @@ function create(make) {
   function paintGround(x, v, T, t, cam) {
     cam = cam || {}; if (!job || job.T !== T || job.tasks.length) return false; const a = cam.alpha == null ? 1 : cam.alpha; if (a <= 0) return true; x.save();
     if (job.kind === 'land') { const o = job, s = cam.s == null ? S0 : cam.s, k = s.toFixed(3) + '|' + v.hor.toFixed(2); if (!o.levels.length) { x.restore(); return true; }
-      /* 镜头停住以后存成一张，之后每帧只贴图；走动时直接画 */
-      if (k !== o.at) { o.at = k; o.kept = 0; land(x, o, v, s, a, 1); } else { if (!o.kept) { if (!o.layer) o.layer = cv(v.w * o.sc, (v.h - v.hor) * o.sc + 2); const q = o.layer; q.x.setTransform(1, 0, 0, 1, 0, 0); q.x.clearRect(0, 0, q.c.width, q.c.height); q.x.setTransform(o.sc, 0, 0, o.sc, 0, -v.hor * o.sc); q.x.imageSmoothingEnabled = true; land(q.x, o, v, s, 1); o.kept = 1; } x.globalAlpha = a; x.drawImage(o.layer.c, 0, v.hor, o.layer.c.width / o.sc, o.layer.c.height / o.sc); } }
+      /* 镜头停住以后存成一张，之后每帧只贴图；走动时先画在一张小的上再放大，动着看不出 */
+      if (k !== o.at) { o.at = k; o.kept = 0; const z = o.sc * SLIM, w = Math.ceil(v.w * z), hh = Math.ceil((v.h - v.hor) * z); if (!o.comp || o.comp.c.width !== w || o.comp.c.height !== hh) { if (o.comp) o.comp.c.width = 1; o.comp = cv(w, hh); } const q = o.comp; q.x.setTransform(1, 0, 0, 1, 0, 0); q.x.clearRect(0, 0, w, hh); q.x.setTransform(z, 0, 0, z, 0, -v.hor * z); q.x.imageSmoothingEnabled = true; land(q.x, { ...o, sc: z }, v, s, 1, 1); x.globalAlpha = a; x.drawImage(q.c, 0, v.hor, w / z, hh / z); } else { if (!o.kept) { if (!o.layer) o.layer = cv(v.w * o.sc, (v.h - v.hor) * o.sc + 2); const q = o.layer; q.x.setTransform(1, 0, 0, 1, 0, 0); q.x.clearRect(0, 0, q.c.width, q.c.height); q.x.setTransform(o.sc, 0, 0, o.sc, 0, -v.hor * o.sc); q.x.imageSmoothingEnabled = true; land(q.x, o, v, s, 1); o.kept = 1; } x.globalAlpha = a; const top = cam.top || 0; x.drawImage(o.layer.c, 0, top + Math.round((v.hor - top) * o.sc) / o.sc, o.layer.c.width / o.sc, o.layer.c.height / o.sc); } }
     else { const o = job, y0 = v.hor, L = cam.light || o.rest, w = (Math.ceil(v.w / CELL) + 1) * CELL, h = (Math.ceil((v.h - o.v.hor) / CELL) + 1) * CELL, glow = () => { light(o, L); x.imageSmoothingEnabled = true; x.drawImage(o.field.c, -CELL / 2, y0 - CELL / 2, w, h); }; x.globalAlpha = a;
-      if (T.kind === 'star') glow(); x.drawImage(o.layer.c, 0, y0, v.w, o.v.h - o.v.hor);
+      /* 光没挪的时候，光和地合成一张，每帧只贴一次；对齐到整像素，贴得快也不糊 */
+      const top = cam.top || 0, Y = top + Math.round((y0 - top) * o.sc) / o.sc, put = c => x.drawImage(c, 0, Y, c.width / o.sc, c.height / o.sc), k = lightKey(L), one = !o.sunF && o.ck === k;
+      if (one) { if (!o.comp) { const q = o.comp = cv(o.layer.c.width, o.layer.c.height); q.x.imageSmoothingEnabled = true; const g = () => { light(o, L); q.x.drawImage(o.field.c, -CELL / 2 * o.sc, -CELL / 2 * o.sc, w * o.sc, h * o.sc); }; if (T.kind === 'star') g(); q.x.drawImage(o.layer.c, 0, 0); if (T.kind !== 'star') g(); } put(o.comp.c); }
+      else { if (o.comp) { o.comp.c.width = 1; o.comp = null; } o.ck = k; if (T.kind === 'star') glow(); put(o.layer.c); }
       if (o.sunF) { if (Math.abs(t - o.sunAt) > .2 && !(cam.still && o.sun)) { o.sunAt = t; const q = pixels(w / CELL, h / CELL, o.sunF(t), c => { if (o.sun) o.sun.c.width = 1; o.sun = c; }); q(Infinity); } x.drawImage(o.sun.c, 0, y0, w, h); }
-      if (T.kind !== 'star') glow(); o.tw.forEach(q => { x.fillStyle = rgba(T.ink, a * q[4] * (.55 + .45 * Math.sin((cam.still ? 0 : t) * q[6] + q[5] * 90))); dot(x, q[0], q[1] - o.v.hor + y0, q[2], q[3]); }); }
+      if (!one && T.kind !== 'star') glow(); o.tw.forEach(q => { x.fillStyle = rgba(T.ink, a * q[4] * (.55 + .45 * Math.sin((cam.still ? 0 : t) * q[6] + q[5] * 90))); dot(x, q[0], q[1] - o.v.hor + y0, q[2], q[3]); }); }
     x.restore(); return true;
   }
   return { prepare, work, paintGround, get ready() { return !!job && !job.tasks.length; }, free() { drop(job); job = null; want = ''; } };

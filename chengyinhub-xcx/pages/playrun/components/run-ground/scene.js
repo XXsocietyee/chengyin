@@ -80,7 +80,7 @@ function createScene(o) {
     const t = now(), dt = clamp((t - lt) / 1000, 0, .09); lt = t;
     for (let g = 0; g < 50; g++) { let k = -1; jobs.forEach((j, i) => { if (j.t <= t && (k < 0 || j.t < jobs[k].t)) k = i; }); if (k < 0) break; jobs.splice(k, 1)[0].fn(); }
     if (off) { const u = clamp((t - off.t) / off.ms, 0, 1), e = 1 - Math.pow(1 - u, 3); sink = off.from + (off.to - off.from) * e; if (u >= 1) { const f = off.end; off = null; f(); } }
-    if (!ground.ready && ground.work(BAKE)) { born = t; ver++; }
+    if (born == null && ground.work(BAKE)) { born = t; ver++; }
     const moving = Object.keys(goal).some(k => Math.abs(goal[k] - v[k]) > .15); if (moving) { v = L.mixView(v, goal, 1 - Math.exp(-dt * 4.5)); } else if (v.hor !== goal.hor || v.tall !== goal.tall || v.foot !== goal.foot) v = { ...goal };
     /* 镜头往前 */
     if (cam.to !== cam.s) { const d = cam.to - cam.s, ds = reduced || d < .02 ? d : d * (1 - Math.exp(-dt * 1.9)); cam.s += ds; if (!reduced) lag += ds; }
@@ -98,7 +98,7 @@ function createScene(o) {
 
   /* ---- 画 ---- */
   function petBuf(r) { // 要压暗、描边或者有倒影时，先单独画在一张小画布上
-    const w = r.tall * 1.9, h = r.tall * 1.75, k = Math.min(scale, 1300 / w), pw = Math.ceil(w * k), ph = Math.ceil(h * k), fy = h - r.tall * .2; if (!buf || buf.w !== pw || buf.h !== ph) { buf = { c: make(pw, ph), t: null, w: pw, h: ph }; buf.x = buf.c.getContext('2d'); } const x = buf.x; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, pw, ph); x.setTransform(k, 0, 0, k, 0, 0); const ok = paintPet(x, s.st, sheets, { x: w / 2, y: fy, tall: r.tall }, { squash: s.body.squash, lean: s.body.lean });
+    const w = r.tall * 1.7, h = r.tall * 1.7, k = Math.min(scale, 1.2 * s.sheets.get(s.st.name).width / 8 / (r.tall * 480 / 330), 1300 / w), pw = Math.ceil(w * k), ph = Math.ceil(h * k), fy = h - r.tall * .2; if (!buf || buf.w !== pw || buf.h !== ph) { buf = { c: make(pw, ph), t: null, w: pw, h: ph }; buf.x = buf.c.getContext('2d'); } const x = buf.x, key = [actor.key(), k, r.tall, s.body.squash, s.body.lean, tint.dark, tint.rim, tint.color].join(); if (buf.key === key) return { c: buf.c, k, w, h, fy }; buf.key = key; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, pw, ph); x.setTransform(k, 0, 0, k, 0, 0); const ok = paintPet(x, s.st, sheets, { x: w / 2, y: fy, tall: r.tall }, { squash: s.body.squash, lean: s.body.lean });
     if (ok && (tint.dark || tint.rim)) { /* 从骰子那边照过来：右下亮，左上暗，和原型 PET_FS 一个方向 */
       if (!buf.t || buf.t.width !== pw || buf.t.height !== ph) { buf.t = make(pw, ph); } const e = buf.t.getContext('2d'), cw = r.tall * 480 / 330, ch = r.tall * 508 / 330, d = [cw * .0154, ch * .0132]; e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = 'source-over'; e.clearRect(0, 0, pw, ph); if (tint.rim) { e.drawImage(buf.c, 0, 0); e.globalCompositeOperation = 'source-in'; e.fillStyle = tint.color; e.fillRect(0, 0, pw, ph); e.globalCompositeOperation = 'destination-out'; e.drawImage(buf.c, -d[0] * k, -d[1] * k); e.globalCompositeOperation = 'source-over'; }
       const cx = w / 2, cy = fy - ch * (.5 - CELL_FOOT), g = x.createLinearGradient(cx - .7 * cw * .6, cy - .6 * ch * .6, cx + .7 * cw * .6, cy + .6 * ch * .6), li = x.createLinearGradient(cx - .7 * cw * .6, cy - .6 * ch * .6, cx + .7 * cw * .6, cy + .6 * ch * .6); for (let i = 0; i <= 4; i++) { const u = clamp(.55 + (i / 4 - .5) * 1.0, 0, 1); g.addColorStop(i / 4, 'rgba(0,0,0,' + (tint.dark * (1 - clamp(tint.rim * u, 0, 1))).toFixed(3) + ')'); li.addColorStop(i / 4, rgba(tint.color, tint.rim * u * .22)); }
@@ -109,7 +109,7 @@ function createScene(o) {
     const n = 26, top = r.tall * 1.2, y0 = r.y + (s.body.hop + r.up) * r.tall; for (let i = 0; i < n; i++) { const a = i / n * top, b = (i + 1) / n * top, u = clamp((a + b) / 2 / r.tall * CELL_BODY + CELL_FOOT, 0, 1), al = .34 * T.wet * Math.pow(1 - u, 1.5); if (al < .012) continue; const dx = Math.sin(u * 46 + (reduced ? 0 : t) * 1.7) * .012 * u * r.tall * 480 / 330, h = (b - a), Y0 = Math.round((y0 + a) * scale) / scale, Y1 = Math.round((y0 + b) * scale) / scale; if (Y1 <= Y0) continue; x.save(); x.globalAlpha = al; x.translate(0, Y1); x.scale(1, -1); x.drawImage(m.c, 0, (m.fy - b) * m.k, m.w * m.k, h * m.k, r.x - m.w / 2 + dx, 0, m.w, Y1 - Y0); x.restore(); }
   }
   function paint(x) {
-    const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16, C = { s: cam.s, light, still: reduced, alpha: rise };
+    const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16, C = { s: cam.s, top: s.top, light, still: reduced, alpha: rise };
     if (old) { if (!old.T.duel) { x.globalAlpha = 1; x.fillStyle = old.T.sky; x.globalAlpha = T.duel ? 1 - rise : 1; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } old.g.paintGround(x, v, old.T, sec, { ...C, alpha: T.duel ? 1 - rise : 1 }); }
     if (!T.duel) { x.globalAlpha = old && old.T.duel ? rise : 1; if (!old || old.T.duel) { x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } else { x.globalAlpha = rise; x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; }
     if (T.kind === 'space') fx.stars(x, v, reduced ? 0 : sec, rise);
@@ -123,7 +123,7 @@ function createScene(o) {
   }
 
   const s = {
-    st: null, body: { hop: 0, squash: 0, lean: 0 }, frame, paint, to, enter, leave, say, hush, box,
+    top: 0, st: null, body: { hop: 0, squash: 0, lean: 0 }, frame, paint, to, enter, leave, say, hush, box,
     act(n, ms, x) { if (away) return; stopWalk(); mover.stop(); actor.act(n, ms, x); }, pose(n, f, x) { if (away) return; stopWalk(); mover.stop(); actor.pose(n, f, x); },
     put(q) { off = null; sink = 0; const had = mover.moving; mover.place(q); if (had && /^walk/.test(actor.want || '')) actor.act('idle'); }, at: () => spot(),
     shade(q) { tint = { dark: clamp((q && q.dark) || 0, 0, 1), rim: clamp((q && q.rim) || 0, 0, 1), color: (q && q.color) || '#ffffff' }; },
