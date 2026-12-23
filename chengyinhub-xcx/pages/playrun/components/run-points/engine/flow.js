@@ -1,0 +1,161 @@
+// 分点数：骰子里的光一点一点漏下来，落成一条横杠；两个把手拨开三份；出发。
+// 状态：pour（光在漏）→ free（可以拨）→ sent（等服务器）→ done
+const { createLine } = require('../../run-open/engine/line.js');
+const { createView, back, restGeo } = require('../../run-open/engine/view.js');
+const { read } = require('../../run-open/engine/fields.js');
+const { line } = require('../../run-open/engine/say.js');
+const D = require('./deal.js');
+
+const ease = u => u * u * (3 - 2 * u);
+const n2 = v => Math.round(v * 100) / 100;
+const IDLE = 5000, WAIT = 8000, BOX = 156;    // BOX：数字、横杠这一块多高（原型 .dz__pts）
+
+/** io: {ui(patch), cue(who, do, args), feel(name), act(type, payload), done(detail)} */
+function createPoints(o) {
+  const { clock, io } = o;
+  let p = { look: 'stardust', data: {} }, view = null, st = '', key = '', seen = 0, N = 0, caps = null, v = null, lay = null, hold = null, cam = null, off = [], stop = null, ui = {}, patch = null;
+  const L = createLine(clock, () => !!p.reduced);
+  const set = q => { Object.assign(ui, q); patch = Object.assign(patch || {}, q); };
+  const flush = () => { if (patch) { const q = patch; patch = null; io.ui(q); } };
+  L.frame(flush);
+  const cue = (who, act, ...args) => io.cue(who, act, args);
+  const words = k => line(k, p.data, { pet: p.pet, petName: p.petName });
+  const kind = i => i < v.hp ? 'hp' : i < v.hp + v.sta ? 'sta' : 'luck';
+  const cells = () => Array.from({ length: N }, (_, i) => { const c = lay.cell(i); return { id: i, k: kind(i), left: n2(c.x), w: n2(c.w), css: (off[i] && off[i].css) || '', air: !!(off[i] && off[i].air) }; });
+  const knobs = d => { const q = lay.knobs(v), m = d || [0, 0]; return [n2(q[0] + m[0]), n2(q[1] + m[1])]; };
+  const can = k => !D.same(v, D.add(v, k, caps));
+  const cols = q => D.KS.map(k => ({ k, name: words(k), n: q[k], max: !can(k) }));
+  /* 幸运有几颗，台上那颗就有几个数变暖；转过来给你看，拖满就是金的 */
+  const lucky = (n, ms) => { cue('die', 'luck', n, { ms }); cue('die', 'turn', n, { ms: ms + 90 }); };
+  const draw = () => set({ cells: cells(), cols: cols(v), knobs: knobs() });
+
+  function begin(r) {
+    N = r.start.base; caps = r.caps; v = D.first(r.suggest, N, caps); lay = D.layout(N, view.W);
+    hold = null; off = [];
+    const safe = p.safe || 0, g = p.geo || {}, die = g.die || restGeo(view).die, w = view.die(die);
+    // 镜头已经退过的，那段算在 geo 里了，这里只补差的
+    const cz = back(view, w.d, view.H - 34 - 64 - safe - BOX, 0);
+    if (cz) cue('cam', 'by', { dz: -cz, dx: 0 });
+    cue('die', 'glow', null);
+    set({ on: true, w: lay.w, go: words('go'), sent: false, hint: false, knobOn: false, ready: false });
+    if (p.reduced) { cue('die', 'heat', 0.1); draw(); lucky(v.luck, 1); D.KS.forEach(() => io.feel('tick')); set({ knobOn: true }); return free(); }
+    /* 光漏完，骰子就暗了 */
+    st = 'pour';
+    const bx = (view.W - lay.w) / 2, by = view.H - 34 - 64 - safe - 18 - 56 + 28, cnt = { hp: 0, sta: 0, luck: 0 };
+    let n = 0;
+    cue('die', 'heat', 1);
+    off = Array.from({ length: N }, () => ({ css: 'opacity:0' }));
+    draw(); set({ cols: cols(cnt) });
+    for (let i = 0; i < N; i++) {
+      const dx = die.x - (bx + lay.l + (i + 0.5) * lay.u), dy = die.y - by, k = kind(i);
+      L.later(60 + 560 * Math.pow(i / N, 0.72), () => L.tween(330, t => {
+        const m = ease(t), q = 1 - m;
+        off[i] = { air: true, css: `transform:translate(${n2(dx * q + Math.sin(t * Math.PI) * (dx > 0 ? 22 : -22))}px,${n2(dy * (1 - t * t))}px) scale(${n2(1 + q * (12 / Math.max(6, lay.u - 2) - 1))},${n2(1 - q * 0.57)})` };
+        set({ cells: cells() });
+      }, () => {
+        off[i] = null; n++; cnt[k]++;
+        set({ cells: cells(), cols: cols(cnt) });
+        if (k === 'luck') lucky(cnt.luck, 150);
+        cue('die', 'heat', 1 - 0.92 * n / N); io.feel('tick');
+        if (n === N) { draw(); set({ knobOn: true }); free(); }
+      }));
+    }
+  }
+
+  function free() {
+    st = 'free'; L.calm();
+    set({ ready: true, sent: false, hint: !!p.reduced });
+    nudge(700);
+  }
+  /* 分界自己左右滑一下给你看；五秒没动，再滑一次。点数不变，只是把手在动 */
+  function nudge(ms) {
+    if (stop) stop();
+    if (p.reduced) return;
+    stop = L.later(ms, () => {
+      if (st !== 'free' || hold) return;
+      const free2 = [0, 1].filter(j => [-1, 1].some(q => !D.same(v, D.move(v, j, (j ? v.hp + v.sta : v.hp) + q, caps))));
+      if (!free2.length) { set({ hot: true }); stop = L.later(900, () => { set({ hot: false }); nudge(IDLE); }, true); return; }   // 二十点只有一种分法：直接出发
+      const far = Math.min(22, lay.u * 0.9);
+      stop = L.tween(1500, u => {
+        const m = [0, 0], one = 1 / free2.length;
+        free2.forEach((j, i) => { const t = Math.max(0, Math.min(1, (u - i * one) / one)); m[j] = Math.sin(t * Math.PI * 2) * far * Math.sin(t * Math.PI); });
+        set({ knobs: knobs(m) });
+      }, () => { set({ knobs: knobs() }); nudge(IDLE); }, true);
+    }, true);
+  }
+  const touched = () => { if (stop) stop(); stop = null; set({ hot: false, hint: false, knobs: knobs() }); };
+
+  function change(q) {
+    const w = v;
+    if (D.same(w, q)) return false;
+    v = q; io.feel('drag'); draw();
+    if (w.luck !== v.luck) lucky(v.luck, 170);
+    return true;
+  }
+  function send() {
+    st = 'sent'; touched();
+    set({ sent: true });
+    io.feel('press');
+    io.act('points', { hp: v.hp, sta: v.sta, luck: v.luck });
+    stop = L.later(WAIT, () => { if (st === 'sent') { io.act('refresh', {}); free(); } }, true);   // 太久没回来：分好的还在，能再点
+  }
+  function finish(r) {
+    if (stop) stop();
+    stop = null; hold = null;
+    if (st === 'pour') { L.clear(); off = []; set({ knobOn: true }); }
+    // 以服务器记下的为准（另一台手机先交了，就显示那一份）
+    if (D.fits(r.stat, N, caps) && !D.same(r.stat, v)) { v = { hp: r.stat.hp, sta: r.stat.sta, luck: r.stat.luck }; lucky(v.luck, 170); }
+    st = 'done'; draw(); set({ sent: false, gone: true, ready: false });
+    io.feel('right'); cue('pet', 'act', 'poke', 900); cue('pet', 'hop', 1);
+    L.later(260, () => { flush(); io.done({ hp: v.hp, sta: v.sta, luck: v.luck }); });
+  }
+
+  return {
+    get state() { return st; }, get value() { return v && Object.assign({}, v); }, get ui() { return ui; }, get busy() { return L.busy; },
+    update(props) {
+      const was = p; p = Object.assign({}, p, props);
+      const W = p.W || 390, H = p.H || 844;
+      if (!view || view.W !== W || view.H !== H || was.geo !== p.geo) view = createView({ W, H, view: p.geo && p.geo.view });
+      const r = read(p.run);
+      if (!r.on || !p.show) { if (st) this.stop(); return flush(); }
+      if (!r.start || !r.start.base) return flush();
+      const id = r.id + ':' + r.start.n + ':' + r.start.base;
+      if (id === key && r.ver < seen) return flush();            // 迟到的旧状态，丢掉
+      seen = r.ver;
+      if (r.phase === 'POINTS') { if (id !== key) { L.clear(); key = id; begin(r); } else if (was.W !== p.W && st === 'free') { lay = D.layout(N, W); set({ w: lay.w }); draw(); } }
+      else if (id === key && r.stat && st !== 'done' && st) finish(r);
+      flush();
+    },
+    /** 手指：x 是离横杠左边多远 */
+    down(x) {
+      if (st === 'pour') { L.hurry(); return; }
+      if (st !== 'free') return;
+      touched();
+      const q = lay.knobs(v); let j = Math.abs(x - q[0]) <= Math.abs(x - q[1]) ? 0 : 1;
+      if (q[1] - q[0] <= 26.01 && Math.abs(x - q[0]) < 26 && Math.abs(x - q[1]) < 26) j = x < (q[0] + q[1]) / 2 ? 0 : 1;
+      hold = { j, x, far: 0, on: Math.min(Math.abs(x - q[0]), Math.abs(x - q[1])) <= 14 };
+      set({ grab: j }); flush();
+    },
+    move(x) {
+      if (!hold || st !== 'free') return;
+      hold.far = Math.max(hold.far, Math.abs(x - hold.x));
+      if (hold.far < 4) return;
+      change(D.move(v, hold.j, lay.at(x), caps)); flush();
+    },
+    up(cancel) {
+      if (!hold) return;
+      const h = hold; hold = null; set({ grab: -1 });
+      if (st === 'free') { if (!cancel && h.far < 4 && !h.on) { const i = Math.floor(lay.at(h.x)); if (i >= 0 && i < N) change(D.add(v, kind(i), caps)); } nudge(IDLE); }
+      flush();
+    },
+    add(k) { if (st === 'pour') return L.hurry(); if (st !== 'free' || !D.KS.includes(k)) return; touched(); change(D.add(v, k, caps)); nudge(IDLE); flush(); },
+    go() { if (st === 'pour') return L.hurry(); if (st !== 'free') return; send(); flush(); },
+    hurry() { if (st === 'pour') L.hurry(); },
+    /** 页面知道这次没交上去（断网、报错）：马上让玩家能再点，不用等满八秒 */
+    fail() { if (st === 'sent') { free(); flush(); } },
+    stop() { L.clear(); st = ''; key = ''; seen = 0; hold = null; stop = null; ui = {}; set({ on: false, cells: [], cols: [], sent: false, ready: false, gone: false, hot: false }); flush(); },
+    free() { L.free(); st = 'free!'; },
+  };
+}
+
+module.exports = { createPoints, WAIT, IDLE, BOX };

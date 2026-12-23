@@ -1,0 +1,402 @@
+[
+ {
+  "id": "gramo",
+  "kind": "o",
+  "name": "留声机",
+  "w": 364,
+  "h": 480,
+  "scale": 1.97,
+  "file": "o-gramo.webp",
+  "bytes": 14826
+ },
+ {
+  "id": "telegraph",
+  "kind": "o",
+  "name": "电报机",
+  "w": 480,
+  "h": 172,
+  "scale": 1,
+  "file": "o-telegraph.webp",
+  "bytes": 7930
+ },
+ {
+  "id": "clock",
+  "kind": "o",
+  "name": "大钟",
+  "w": 205,
+  "h": 480,
+  "scale": 2.5,
+  "file": "o-clock.webp",
+  "bytes": 10692
+ },
+ {
+  "id": "rail",
+  "kind": "o",
+  "name": "石桥栏",
+  "w": 480,
+  "h": 328,
+  "scale": 1.47,
+  "file": "o-rail.webp",
+  "bytes": 14150
+ },
+ {
+  "id": "portico",
+  "kind": "o",
+  "name": "石柱廊",
+  "w": 480,
+  "h": 469,
+  "scale": 2.09,
+  "file": "o-portico.webp",
+  "bytes": 15764
+ },
+ {
+  "id": "camera",
+  "kind": "o",
+  "name": "老相机",
+  "w": 222,
+  "h": 480,
+  "scale": 2.33,
+  "file": "o-camera.webp",
+  "bytes": 11058
+ },
+ {
+  "id": "frame",
+  "kind": "o",
+  "name": "画架",
+  "w": 380,
+  "h": 480,
+  "scale": 2.06,
+  "file": "o-frame.webp",
+  "bytes": 12800
+ },
+ {
+  "id": "mailbox",
+  "kind": "o",
+  "name": "绿信筒",
+  "w": 223,
+  "h": 480,
+  "scale": 2.08,
+  "file": "o-mailbox.webp",
+  "bytes": 6426
+ },
+ {
+  "id": "sign",
+  "kind": "o",
+  "name": "路牌",
+  "w": 340,
+  "h": 480,
+  "scale": 2.08,
+  "file": "o-sign.webp",
+  "bytes": 6410
+ },
+ {
+  "id": "gate",
+  "kind": "o",
+  "name": "大门",
+  "w": 480,
+  "h": 463,
+  "scale": 2.22,
+  "file": "o-gate.webp",
+  "bytes": 20832
+ },
+ {
+  "id": "tree",
+  "kind": "o",
+  "name": "梧桐树",
+  "w": 317,
+  "h": 480,
+  "scale": 2.28,
+  "file": "o-tree.webp",
+  "bytes": 9862
+ },
+ {
+  "id": "safe",
+  "kind": "o",
+  "name": "保险柜",
+  "w": 476,
+  "h": 480,
+  "scale": 1.76,
+  "file": "o-safe.webp",
+  "bytes": 9418
+ },
+ {
+  "id": "well",
+  "kind": "o",
+  "name": "老井",
+  "w": 392,
+  "h": 480,
+  "scale": 2.04,
+  "file": "o-well.webp",
+  "bytes": 12828
+ },
+ {
+  "id": "meter",
+  "kind": "o",
+  "name": "电表",
+  "w": 283,
+  "h": 480,
+  "scale": 2.22,
+  "file": "o-meter.webp",
+  "bytes": 6954
+ },
+ {
+  "id": "radio",
+  "kind": "o",
+  "name": "收音机",
+  "w": 404,
+  "h": 480,
+  "scale": 1.79,
+  "file": "o-radio.webp",
+  "bytes": 13196
+ },
+ {
+  "id": "boat",
+  "kind": "o",
+  "name": "老船",
+  "w": 480,
+  "h": 371,
+  "scale": 1.48,
+  "file": "o-boat.webp",
+  "bytes": 8342
+ },
+ {
+  "id": "seal",
+  "kind": "o",
+  "name": "大印章",
+  "w": 416,
+  "h": 480,
+  "scale": 1.61,
+  "file": "o-seal.webp",
+  "bytes": 10578
+ },
+ {
+  "id": "crate",
+  "kind": "o",
+  "name": "木箱",
+  "w": 480,
+  "h": 296,
+  "scale": 0.97,
+  "file": "o-crate.webp",
+  "bytes": 12896
+ },
+ {
+  "id": "crank",
+  "kind": "p",
+  "name": "摇把",
+  "w": 240,
+  "h": 175,
+  "scale": 0.29,
+  "file": "p-crank.webp",
+  "bytes": 1610
+ },
+ {
+  "id": "knob",
+  "kind": "p",
+  "name": "电键帽",
+  "w": 240,
+  "h": 217,
+  "scale": 0.28,
+  "file": "p-knob.webp",
+  "bytes": 3042
+ },
+ {
+  "id": "hand",
+  "kind": "p",
+  "name": "指针",
+  "w": 187,
+  "h": 240,
+  "scale": 0.45,
+  "file": "p-hand.webp",
+  "bytes": 3922
+ },
+ {
+  "id": "rope",
+  "kind": "p",
+  "name": "麻绳",
+  "w": 240,
+  "h": 225,
+  "scale": 0.37,
+  "file": "p-rope.webp",
+  "bytes": 8352
+ },
+ {
+  "id": "wing",
+  "kind": "p",
+  "name": "铜翅膀",
+  "w": 227,
+  "h": 240,
+  "scale": 0.35,
+  "file": "p-wing.webp",
+  "bytes": 6654
+ },
+ {
+  "id": "film",
+  "kind": "p",
+  "name": "胶卷",
+  "w": 240,
+  "h": 190,
+  "scale": 0.41,
+  "file": "p-film.webp",
+  "bytes": 4602
+ },
+ {
+  "id": "lens",
+  "kind": "p",
+  "name": "镜头",
+  "w": 240,
+  "h": 236,
+  "scale": 0.36,
+  "file": "p-lens.webp",
+  "bytes": 6162
+ },
+ {
+  "id": "stamp",
+  "kind": "p",
+  "name": "邮票",
+  "w": 240,
+  "h": 161,
+  "scale": 0.27,
+  "file": "p-stamp.webp",
+  "bytes": 3248
+ },
+ {
+  "id": "key",
+  "kind": "p",
+  "name": "铜钥匙",
+  "w": 174,
+  "h": 240,
+  "scale": 0.52,
+  "file": "p-key.webp",
+  "bytes": 6546
+ },
+ {
+  "id": "ring",
+  "kind": "p",
+  "name": "门环",
+  "w": 202,
+  "h": 240,
+  "scale": 0.36,
+  "file": "p-ring.webp",
+  "bytes": 7390
+ },
+ {
+  "id": "leaf",
+  "kind": "p",
+  "name": "梧桐叶",
+  "w": 178,
+  "h": 240,
+  "scale": 0.46,
+  "file": "p-leaf.webp",
+  "bytes": 5134
+ },
+ {
+  "id": "bulb",
+  "kind": "p",
+  "name": "灯泡",
+  "w": 172,
+  "h": 240,
+  "scale": 0.34,
+  "file": "p-bulb.webp",
+  "bytes": 3358
+ },
+ {
+  "id": "bucket",
+  "kind": "p",
+  "name": "水桶",
+  "w": 192,
+  "h": 240,
+  "scale": 0.38,
+  "file": "p-bucket.webp",
+  "bytes": 5872
+ },
+ {
+  "id": "brush",
+  "kind": "p",
+  "name": "毛笔",
+  "w": 170,
+  "h": 240,
+  "scale": 0.53,
+  "file": "p-brush.webp",
+  "bytes": 3898
+ },
+ {
+  "id": "coin",
+  "kind": "p",
+  "name": "旧硬币",
+  "w": 240,
+  "h": 234,
+  "scale": 0.32,
+  "file": "p-coin.webp",
+  "bytes": 4884
+ },
+ {
+  "id": "note",
+  "kind": "c",
+  "name": "便条",
+  "w": 240,
+  "h": 161,
+  "scale": 0.26,
+  "file": "c-note.webp",
+  "bytes": 4328
+ },
+ {
+  "id": "ticket",
+  "kind": "c",
+  "name": "电影票",
+  "w": 240,
+  "h": 161,
+  "scale": 0.26,
+  "file": "c-ticket.webp",
+  "bytes": 4754
+ },
+ {
+  "id": "card",
+  "kind": "c",
+  "name": "明信片",
+  "w": 240,
+  "h": 161,
+  "scale": 0.26,
+  "file": "c-card.webp",
+  "bytes": 4202
+ },
+ {
+  "id": "letter",
+  "kind": "c",
+  "name": "信",
+  "w": 240,
+  "h": 161,
+  "scale": 0.26,
+  "file": "c-letter.webp",
+  "bytes": 2572
+ },
+ {
+  "id": "poster",
+  "kind": "c",
+  "name": "启事",
+  "w": 177,
+  "h": 240,
+  "scale": 0.34,
+  "file": "c-poster.webp",
+  "bytes": 3886
+ },
+ {
+  "id": "sketch",
+  "kind": "c",
+  "name": "画稿",
+  "w": 177,
+  "h": 240,
+  "scale": 0.34,
+  "file": "c-sketch.webp",
+  "bytes": 3540
+ },
+ {
+  "id": "notice",
+  "kind": "c",
+  "name": "告示",
+  "w": 240,
+  "h": 161,
+  "scale": 0.26,
+  "file": "c-notice.webp",
+  "bytes": 4684
+ }
+]

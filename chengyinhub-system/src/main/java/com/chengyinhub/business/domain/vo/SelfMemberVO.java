@@ -36,6 +36,8 @@ public class SelfMemberVO {
     private String avatar;
     private String casePics;
     private String heroBg;
+    /** 选中的伙伴;没选过是 null,客户端按阿蓬显示 */
+    private String pet;
     private String caseIntroducton;
     private String website;
     private String introduction;
@@ -111,6 +113,8 @@ public class SelfMemberVO {
     public void setCasePics(String value) { casePics = value; }
     public String getHeroBg() { return heroBg; }
     public void setHeroBg(String value) { heroBg = value; }
+    public String getPet() { return pet; }
+    public void setPet(String value) { pet = value; }
 
     public String getCaseIntroducton() { return caseIntroducton; }
     public void setCaseIntroducton(String value) { caseIntroducton = value; }
