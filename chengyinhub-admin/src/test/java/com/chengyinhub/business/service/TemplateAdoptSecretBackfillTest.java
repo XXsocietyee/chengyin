@@ -459,6 +459,47 @@ class TemplateAdoptSecretBackfillTest {
         assertFalse(projection.contains("\"correct\""));
     }
 
+    /** 编辑器拿打乱过的题面自动补的那份排序、连线答案不能当真;作者自己挪过的才算数。 */
+    @Test
+    void adoptedAnswersDerivedFromTheShuffledScreenAreReplacedByTheSource() throws Exception {
+        String config = R3_SOURCE_CONFIG;
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode src = mapper.readTree(config);
+        when(libraryService.selectCmsTemplateLibraryById(9001L)).thenAnswer(call -> visibleSource(config));
+
+        com.fasterxml.jackson.databind.node.ObjectNode shown = (com.fasterxml.jackson.databind.node.ObjectNode)
+                mapper.readTree(AdvancedGamePublicProjection.safeConfigJson(config));
+        deriveLikeTheEditor(shown);
+        assertFalse(src.path("sort").path("answerOrder").equals(shown.path("sort").path("answerOrder")), "前提:打乱后的先后不是答案");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) shown.path("sort").path("items").get(0)).put("label", "改过字");
+        service.publishTemplateWithTransaction(adoptedRequest(9001L, shown.toString()), 7L, "member7");
+        JsonNode saved = mapper.readTree(inserted.get().getAdvancedConfigJson());
+        assertEquals(src.path("sort").path("answerOrder"), saved.path("sort").path("answerOrder"));
+        assertEquals(src.path("match").path("pairs"), saved.path("match").path("pairs"));
+
+        for (JsonNode rows : java.util.Arrays.asList(shown.path("sort").path("items"), shown.path("match").path("right"))) {
+            com.fasterxml.jackson.databind.node.ArrayNode list = (com.fasterxml.jackson.databind.node.ArrayNode) rows;
+            list.add(list.remove(0));
+        }
+        deriveLikeTheEditor(shown);
+        service.publishTemplateWithTransaction(adoptedRequest(9001L, shown.toString()), 7L, "member7");
+        saved = mapper.readTree(inserted.get().getAdvancedConfigJson());
+        assertEquals(shown.path("sort").path("answerOrder"), saved.path("sort").path("answerOrder"), "作者挪过,以作者的为准");
+        assertEquals(shown.path("match").path("pairs"), saved.path("match").path("pairs"), "作者挪过,以作者的为准");
+    }
+
+    private static void deriveLikeTheEditor(com.fasterxml.jackson.databind.node.ObjectNode root) {
+        com.fasterxml.jackson.databind.node.ArrayNode order =
+                ((com.fasterxml.jackson.databind.node.ObjectNode) root.get("sort")).putArray("answerOrder");
+        for (JsonNode item : root.path("sort").path("items")) order.add(item.path("id").asText());
+        com.fasterxml.jackson.databind.node.ArrayNode pairs =
+                ((com.fasterxml.jackson.databind.node.ObjectNode) root.get("match")).putArray("pairs");
+        for (int i = 0; i < root.path("match").path("left").size(); i++) {
+            pairs.addArray().add(root.path("match").path("left").get(i).path("id").asText())
+                    .add(root.path("match").path("right").get(i).path("id").asText());
+        }
+    }
+
     /** R16 对照题:answer(该标哪几条)被投影剥掉,采用时必须从源模板整段补回。 */
     private static final String COMPARE_SOURCE_CONFIG = "{\"schemaVersion\":1,"
             + "\"compare\":{\"enabled\":true,\"prompt\":\"找出两版对不上的地方\",\"xp\":10,\"maxAttempts\":3,"
