@@ -1763,20 +1763,21 @@ const FIN = (() => {
   }
 
   /* ---------- 各屏之间怎么接：位置都在这里，谁也不自己量别人的 ---------- */
-  const hand = () => { const w = W(), hh = H(), k = Math.min(1, w / 390, hh / 800), tw = 300 * Math.min(1, w / 390), th = tw * 1.5, tt = Math.max(hh / 2 - th * .478, 128); return {
+  const hand = () => { const w = W(), hh = H(), k = Math.min(1, w / 390, hh / 800), tw = 300 * Math.min(1, w / 390), th = tw * 1.5, tt = Math.max(hh / 2 - th * .478, 128), bt = hh < 700 ? 142 : 156, bb = hh - 30 - 54 - 16; return {
+    title: {x: w / 2, y: bt - 30, size: hh < 700 ? 30 : 38},                // 护照和清点的标题：永远在这一个位置（中心点）
     k,                                                                   // 小屏整体缩多少
     ticket: {x: (w - tw) / 2, y: Math.min(tt, hh - th - 100), w: tw, h: th, r: 28 * tw / 300},   // 票夹正中那张票
     start: {x: w / 2 - 119.5, y: hh - 30 - 54, w: 239, h: 54},              // 「开始游戏」，也是每一屏底下那个按钮的位置
     stack: {x: w / 2, y: hh * .43, w: 92 * k, h: 112 * k},                  // 地图收尾：邮票都飞到这儿叠成一摞（中心点）
     card: {x: w / 2, y: hh * .43, w: 280 * k, h: 392 * k},                  // 纪念卡停稳的位置（中心点）
-    book: {x: w / 2, y: hh * .5, w: Math.min(w - 48, 330), h: Math.min(w - 48, 330) * .69}};   // 合上的护照（中心点）；翻开是上下两页，书脊在中心线
+    book: {x: w / 2, y: (bt + bb) / 2, w: w - 24, h: (bb - bt) / 2}};   // 合上的护照（中心点）；翻开是上下两页，书脊在中心线
   };
 
   /* 地图收尾那一摞：第 i 张（共 n 张）歪多少。map 结尾和 keep 开头都用它，才接得上；最上面一张是最后一站，几乎不歪 */
   const pile = (i, n) => i === n - 1 ? {x: 0, y: 0, rz: -1.5} : {x: ((i * 53) % 11 - 5) * 1.1, y: ((i * 29) % 9 - 4) * 1.1, rz: ((i * 37) % 23 - 11) * 1.25};
 
   /* ---------- 顺序和时长。wait：停在这一段末尾等玩家按 ---------- */
-  const plan = T => { const n = T.stops.length; return rm() ? [['map', 1500], ['keep', 1500], ['pass', 600, '盖章'], ['press', 500], ['tally', 900, '回到票夹'], ['home', 500]] : [['map', clamp(1100 + n * 610, 3000, 6300)], ['keep', 4300], ['pass', 1700, '盖章'], ['press', 1350], ['tally', 2500, '回到票夹'], ['home', 1820]]; };
+  const plan = T => { const n = T.stops.length; return rm() ? [['map', 1500], ['keep', 1500], ['pass', 600, '盖章'], ['press', 500], ['tally', 900, '回到票夹'], ['home', 500]] : [['map', n < 5 ? 2800 : 3400], ['keep', 2500], ['pass', 2000, '盖章'], ['press', 1200], ['tally', 2000, '回到票夹'], ['home', 1800]]; };
   let run = null;
   const kill = () => { if (run) { run.dead = 1; run.el.remove(); run = null; } };
   /* 出游戏。o.from：从哪一段看起 */
@@ -1784,8 +1785,8 @@ const FIN = (() => {
     kill(); const T = trip(), el = h('div', {class: 'fin-l', 'data-look': T.look, 'data-pal': T.pal, role: 'group', 'aria-label': '这一趟'}), P = plan(T).map(([k, ms, wait]) => ({k, ms, wait})); let at = 0; P.forEach(p => { p.a = at; at += p.ms; }); const me = run = {el, T, P, t: 0, end: at, rate: 1, hold: null, done: {}}; ph().insertBefore(el, $('.sb', ph()));
     const bt = h('button', {class: 'fin-b', type: 'button'}), hd = hand(), ctx = {hand: hd, W: W(), H: H(), rm: rm(), press: () => go(), vib: p => vibrate(p)}; Object.assign(bt.style, {left: hd.start.x + 'px', top: hd.start.y + 'px'});
     const go = () => { if (!me.hold) return; const k = me.hold; me.hold = null; me.done[k.k] = 1; me.rate = 1; vibrate(12); bt.classList.remove('on'); }; bt.onclick = e => { e.stopPropagation(); go(); };
-    /* 点一下就快进到下一处停；等着按的时候，点别处不算 */
-    el.addEventListener('click', () => { if (!me.hold) me.rate = 7; });
+    /* 点一下就跳到这一段的末尾；等着按的时候，点别处不算 */
+    el.addEventListener('click', () => { if (me.hold || !me.draw) return; const c = P.filter(p => me.t >= p.a - .5 && me.t < p.a + p.ms - .5).pop(); if (c) me.t = c.a + c.ms - .4; });
     for (const p of P) { const s = scenes[p.k]; if (!s) continue; const r = h('div', {class: 'fin-s fin-' + p.k}); r.style.visibility = 'hidden'; el.append(r); p.r = r; try { p.s = await s.build(r, T, ctx, me) || {frame() {}}; } catch (e) { console.error('fin ' + p.k, e); p.s = {frame() {}}; } if (me.dead) return; }
     el.append(bt); el.classList.add('on');
     /* 画 t 这一刻：前一段画完停在末尾，由下一段决定什么时候把它盖住（s.keep = 下一段开始后还留多久） */
@@ -3440,7 +3441,7 @@ const MORPH = {of: {}, cur: null,
   plain: {build(r, T, c) { const e = h('div', {}); e.style.cssText = 'position:absolute;inset:0;background:var(--bg)'; r.append(e); return {frame(u) { const k = c.hand.ticket, v = FIN.seg(u, .3, 1, FIN.E.io); e.style.clipPath = `inset(${k.y * (1 - v)}px ${k.x * (1 - v)}px ${(c.H - k.y - k.h) * (1 - v)}px ${k.x * (1 - v)}px round ${k.r * (1 - v)}px)`; e.style.opacity = FIN.seg(u, .1, .3); }}; }, out(r, T, c, w) { return {frame(u) { w.card.style.opacity = FIN.seg(u, 0, .5); w.set({s: FIN.mix(.8, 1, FIN.seg(u, 0, .7, FIN.E.out3))}); }}; }},
   build(r, T, c, w) { this.cur = !c.rm && this.of[T.look] || null; const m = this.cur || this.plain; return c.rm ? {frame: (v => u => { v.style.opacity = u; })(r.appendChild(h('div', {style: 'position:absolute;inset:0;background:var(--bg)'})))} : m.build(r, T, c, w); }};
 /* 出：开头是合上的护照（hand.book），结尾是票夹，票上盖着章 */
-FIN.scene('home', {async build(r, T, c) { r.style.background = '#050505'; const w = await WALLET.make(r, {trip: T, done: true}), m = await (!c.rm && (MORPH.of[T.look] || {}).out ? MORPH.of[T.look] : MORPH.plain).out(r, T, c, w); return {frame(t, D) { const u = c.rm ? t / D : FIN.seg(t, 420, D); r.style.opacity = c.rm || t >= 420 ? 1 : 0; /* 前 420 毫秒是护照自己合上，由 pass 画 */ w.around(1 - FIN.seg(u, .4, 1, FIN.E.io)); m.frame(u); }}; }});
+FIN.scene('home', {async build(r, T, c) { r.style.background = '#050505'; const w = await WALLET.make(r, {trip: T, done: true}), m = await (!c.rm && (MORPH.of[T.look] || {}).out ? MORPH.of[T.look] : MORPH.plain).out(r, T, c, w); return {frame(t, D) { const u = c.rm ? t / D : FIN.seg(t, 200, D); r.style.opacity = c.rm || t >= 200 ? 1 : 0; /* 前 200 毫秒是护照自己合上，由 pass 画 */ w.around(1 - FIN.seg(u, .4, 1, FIN.E.io)); m.frame(u); }}; }});
 
 /* 「纸本」的变法。morph-a
    进：票是一封三乘三折好的信。封面往左翻，右边一折翻出来，下面、上面两大折翻开，再走近，铺满，折痕抚平。
