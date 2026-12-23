@@ -19,7 +19,6 @@ import com.chengyinhub.business.service.IPlayJourneyStoryService;
 import com.chengyinhub.business.service.support.DiceRunEngine;
 import com.chengyinhub.business.service.support.DiceRunRules;
 import com.chengyinhub.business.service.support.DiceRunStory;
-import com.chengyinhub.business.service.support.DiceRunView;
 import com.chengyinhub.business.service.support.NodeJourneySnapshot;
 import com.chengyinhub.business.service.support.JourneyInitialState;
 import com.chengyinhub.business.service.support.ThemeStateKeyService;
@@ -224,7 +223,7 @@ public class PlayJourneyStoryServiceImpl implements IPlayJourneyStoryService {
     private static Map<String, Object> withDice(Map<String, Object> ending, DiceEnd dice) {
         if (dice == null) return ending;
         Object code = ending.get("code");
-        return DiceRunStory.close(ending, DiceRunView.ending(dice.rules, dice.run, code == null ? null : String.valueOf(code)));
+        return DiceRunStory.close(ending, DiceRunStory.ending(dice.rules, dice.run, code == null ? null : String.valueOf(code)));
     }
 
     @Override
