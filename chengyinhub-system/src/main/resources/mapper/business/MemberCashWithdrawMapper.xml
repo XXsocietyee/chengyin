@@ -403,14 +403,20 @@
         ) candidate
     </select>
 
-    <!-- 提交时间早于 cutoff、仍留着 openid、却不满足完结条件的单(未完结 / 有未了事项):只计数,作业报 skipped。 -->
+    <!-- 仍留着 openid、早于 cutoff、却不满足完结条件的单:在途(0/3/4)按提交时间,终态(1/2)按完结时间。
+         只计数,作业报 skipped。两段各走 status 索引,不扫全表。 -->
     <select id="countOpenidRetentionNotFinished" resultType="int">
-        select count(*) from (
-            select w.id from member_cash_withdraw w
-            where w.status in (0, 1, 2, 3, 4) and w.openid is not null and w.create_time &lt; #{cutoff}
-              and not (<include refid="openidRetentionFinished"/>)
-            limit #{cap}
-        ) open_row
+        select
+          (select count(*) from (
+              select w.id from member_cash_withdraw w
+              where w.status in (0, 3, 4) and w.openid is not null and w.create_time &lt; #{cutoff}
+              limit #{cap}) in_flight)
+          +
+          (select count(*) from (
+              select w.id from member_cash_withdraw w
+              where w.status in (1, 2) and w.finish_time &lt; #{cutoff} and w.openid is not null
+                and not (<include refid="openidRetentionFinished"/>)
+              limit #{cap}) open_items)
     </select>
 
     <update id="clearFinishedOpenid">
