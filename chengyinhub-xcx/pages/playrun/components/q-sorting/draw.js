@@ -14,7 +14,7 @@ const MAX = 1365;
 // 纸、字、两边的光，和原型 colors(x) 同一套算法
 function tones(look, pal) {
   const C = colors(look, pal);
-  const t = { C, look: C.mat, lt: C.lt, face: C.face, tb: 1, bad: skin(look, pal).bad };
+  const t = { C, look: C.mat, lt: C.lt, face: C.face, tb: 1, bad: skin(look, pal).badText };
   if (C.mat === 'paper') return Object.assign(t, { cp: C.lt ? mixHex(C.bg, '#fffdf4', 0.62) : mixHex(C.bg, '#ffffff', 0.11), ck: C.k, ca: C.gold, cb: C.gold, ct: C.lt ? '#b9cad3' : '#ffd08a', tb: C.lt ? 1 : 1.62 });
   if (C.mat === 'survival') return Object.assign(t, { cp: C.lt ? mixHex(C.bg, C.ink, 0.2) : mixHex(mixHex(C.bg, '#2b3238', 0.6), '#a9b0ae', 0.3), ck: C.k, ca: C.lt ? '#c8912c' : '#f0b950', cb: C.gold, ct: C.gold });
   if (C.mat === 'cyber') return Object.assign(t, { cp: mixHex('#171a26', C.lt ? '#343847' : C.bg, 0.35), ck: '#ffffff', ca: NEON[C.pal] || NEON.default, cb: '#35b6ff', ct: C.gold });

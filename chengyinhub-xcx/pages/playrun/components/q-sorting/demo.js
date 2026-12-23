@@ -27,7 +27,7 @@ function start(env, set, opt) {
   const qh = long ? env.H * 0.3 : 32;
   const top = Math.round((env.H > 700 ? 122 : 96) + qh + 52);
   const area = { w: env.W, h: env.H, top, bottom: env.H - 16, dpr: 2 };
-  const face = env.look === 'paper' ? 'CY WenKai,Kaiti SC,serif' : 'PingFang SC,sans-serif';
+  const face = env.look === 'paper' ? 'CyWenKai,Kaiti SC,serif' : 'PingFang SC,sans-serif';
   const side = env.W < 350 ? 20 : 28;
   env.text(kit0.prompt, `left:${side}px;right:${side}px;top:${top - 52 - qh}px;max-height:${qh}px;overflow:hidden;font:500 ${long ? 15 : 20}px/${long ? 1.5 : 1.62} ${face}`);
   const msg = env.text('', `left:${side}px;right:${side}px;top:${top - 42}px;font:500 14.5px/1.5 ${face}`);

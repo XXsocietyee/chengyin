@@ -16,7 +16,7 @@ const cue = require('./cue.js');
 const real = { now: () => Date.now(), after(ms, fn) { const id = setTimeout(fn, Math.max(0, ms)); return () => clearTimeout(id); }, frames: canvasClock };
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
-const vars = (look, pal) => { const c = palette(look, pal); return `${skinVars(look, pal)};--qs-k:${c.k};--qs-veil:${c.veil}${look === 'paper' ? ';font-family:CY WenKai,Kaiti SC,STKaiti,serif' : ''}`; };
+const vars = (look, pal) => { const c = palette(look, pal); return `${skinVars(look, pal)};--qs-k:${c.k};--qs-veil:${c.veil}${look === 'paper' ? ';font-family:var(--pr-face)' : ''}`; };
 
 Component({
   behaviors: [base],

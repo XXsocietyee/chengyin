@@ -10,8 +10,8 @@ const page = require('../../../scripts/dice-shot/page.js');
 const root = process.env.DICE_PROTO || path.resolve(__dirname, '../../../../../proto');
 const font = fs.readFileSync(path.join(root, 'proto/run/site/assets/fonts/mashan.woff2')).toString('base64');
 const build = page.buildPage;
-page.buildPage = (dir) => `${build(dir)}<style>@font-face{font-family:Rub;src:url(data:font/woff2;base64,${font}) format("woff2");font-display:block}</style>
-<script>(function(){var o=SHOT.open;SHOT.open=async function(q){await document.fonts.load('40px Rub','渡口');return o.call(SHOT,q);};})();</script>`;
+page.buildPage = (dir) => `${build(dir)}<style>@font-face{font-family:CyMaShan;src:url(data:font/woff2;base64,${font}) format("woff2");font-display:block}</style>
+<script>(function(){var o=SHOT.open;SHOT.open=async function(q){await document.fonts.load('40px CyMaShan','渡口');return o.call(SHOT,q);};})();</script>`;
 const which = process.argv[2];
 process.argv.splice(2, 1);
 // 当主程序跑：side.js 只在直接运行时才动

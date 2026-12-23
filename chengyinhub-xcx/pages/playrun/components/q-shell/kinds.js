@@ -6,6 +6,7 @@ const PET = {
   'spell': require('../q-spell/pet.js'),
   'order': require('../q-order/pet.js'),
   'sorting': require('../q-sorting/pet.js'),
+  'story': require('../q-story/pet.js'),
   'choice': require('../q-choice/pet.js'),
   'choice-dot': require('../q-dot/pet.js'),
   /* wire:end */

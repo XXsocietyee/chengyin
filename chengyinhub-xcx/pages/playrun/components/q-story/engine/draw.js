@@ -7,14 +7,14 @@ const { skin } = require('../../../skins/index.js');
 const { punct } = require('./type.js');
 const G = require('./shaders.js');
 
-const HAND = 'Rub,"CY MaShan","Ma Shan Zheng","STKaiti","KaiTi",serif';
+const HAND = 'CyMaShan,"STKaiti","KaiTi",serif';
 const SOFT = { stardust: 13, paper: 9, survival: 4, cyber: 4 };
 const WET = { stardust: 1.1, paper: 1.5, survival: 0.2, cyber: 0.3 };
 const BINS = 128;
 const ROWS = 64;
 const vec = (h) => hex(h).map((v) => v / 255);
 /** 提示的字色：浅底用 skins 给的加深色，还没给就按原型；深底照原型 */
-const hintInk = (look, pal, C) => (C.lt && skin(look, pal).hintText) || mixHex(look === 'cyber' ? C.acc : C.gold, C.ink, 0.25);
+const hintInk = (look, pal, C) => (C.lt && skin(look, pal).tipText) || mixHex(look === 'cyber' ? C.acc : C.gold, C.ink, 0.25);
 
 function createDraw(o) {
   const { gl, W, top } = o;
