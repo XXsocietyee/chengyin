@@ -37,7 +37,7 @@ server.listen(0, '127.0.0.1', async () => {
     await dev('off?on=1'); ok('急停后，已经结束的局照旧显示', (await get('topicId=5')).data.phase === 'DONE' && !(await get('topicId=77')).data.enabled); await dev('off?on=0')
     ok('换成样例', (await dev('sample?name=' + encodeURIComponent('圆满'))).data.ending.version === 'whole' && (await get()).data.good === undefined)
     ok('不开端口直接叫，结果一样', JSON.stringify(call('me', 'GET', '/api/play/check/run/state', { topicId: 1 }).data) === JSON.stringify((await get()).data) && call('me', 'GET', '/api/play/check/run/state', { topicId: 0 }).data.enabled === false)
-    await dev('off'); ok('急停', (await get()).data.enabled === false)
+    await dev('off'); ok('急停，没走完的局关掉', (await get('topicId=88')).data.enabled === false && (await post('start', { topicId: 88 })).errorCode === 'DR_OFF')
     console.log(n + ' 条全过')
   } catch (e) { console.log('没过 ' + e.message); process.exitCode = 1 } finally { server.closeAllConnections(); server.close() }
 })
