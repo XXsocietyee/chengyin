@@ -36,7 +36,7 @@ const WK = 'lxgw-wenkai.woff2';
 const BOTH = ['webview', 'native'];
 
 // 小字体只有四个字，普通文字用眼睛看
-const CASES = [
+const ALL = [
   { id: 'A', name: '毛笔，正式地址', get: () => BASE + MS },
   { id: 'B', name: '文楷，正式地址', get: () => BASE + WK },
   { id: 'C', name: '毛笔，下载成临时文件', get: () => down(MS) },
@@ -50,7 +50,11 @@ const CASES = [
   { id: 'K', name: '小字体 ttf 文件', get: () => tinyFile('ttf'), tiny: 1 },
   { id: 'L', name: '小字体 ttf 文件，只给画布', get: () => tinyFile('ttf'), scopes: ['native'], tiny: 1 },
   { id: 'M', name: '毛笔，正式地址，只给画布', get: () => BASE + MS, scopes: ['native'] },
+  { id: 'N', name: '毛笔读成代码，webview 加 skyline', get: () => read64(MS), scopes: ['webview', 'skyline'] },
+  { id: 'O', name: '文楷读成代码，webview 加 skyline', get: () => read64(WK), scopes: ['webview', 'skyline'] },
 ];
+const ONLY = ['M', 'N', 'O']; // 只量还没定的；要全量就清空
+const CASES = ONLY.length ? ALL.filter((c) => ONLY.includes(c.id)) : ALL;
 
 // 一块画布上写四个字，回像素指纹
 function print(canvas, font) {
