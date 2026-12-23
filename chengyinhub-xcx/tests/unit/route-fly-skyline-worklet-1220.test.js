@@ -9,6 +9,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '../..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const RF = require('../../pages/play/utils/route-fly.js');
+require('../../pages/playkit/components/route-fly/parts.js').take(RF, require('../../pages/play/utils/fly-video.js'));   // 组件在 playkit 分包,这两份由页面递进去
 const MAN = JSON.parse(fs.readFileSync(path.join(ROOT, '../assets/xfer-20261207/maps/9914301.json'), 'utf8'));
 
 /** 假 wx.worklet:shared 是普通对象,timing 记下参数,applyAnimatedStyle 记下 selector → updater */
@@ -23,8 +24,8 @@ function mount(props, opts) {
   global.getApp = () => ({ globalData: {} });
   global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), nextTick: (f) => f(), vibrateShort() {} };
   if (opts.worklet) global.wx.worklet = opts.worklet;
-  for (const m of ['../../pages/play/components/route-fly/index.js', '../../pages/play/components/route-fly/fly-sky.js']) delete require.cache[require.resolve(m)];
-  require('../../pages/play/components/route-fly/index.js');
+  for (const m of ['../../pages/playkit/components/route-fly/index.js', '../../pages/playkit/components/route-fly/fly-sky.js']) delete require.cache[require.resolve(m)];
+  require('../../pages/playkit/components/route-fly/index.js');
   const sets = []; const styles = {}; const animated = [];
   const inst = {
     renderer: opts.renderer,
@@ -69,7 +70,7 @@ test('Skyline + worklet:起跑绑相机 / 起点 / 终点 / 我 / 站钉 / 光�
   assert.equal(W.log.cancel, 1); assert.equal(m.inst._wk, null);
   assert.ok(m.inst.data.cardOn); assert.ok(m.inst.data.cam.startsWith('transform:'));
   // 读数跳动是 this.animate,Skyline 不支持:worklet 路径不调
-  assert.match(read('pages/play/components/route-fly/index.js'), /if \(this\._anim && !this\._wk && this\._lastLv\) this\._bump\(\);/);
+  assert.match(read('pages/playkit/components/route-fly/index.js'), /if \(this\._anim && !this\._wk && this\._lastLv\) this\._bump\(\);/);
 });
 
 test('updater 与静态帧同式:取样点上相机串 = RF.camCss,标记 = RF.project 落点,站钉弹跳 / 光圈 = 时间线;样间线性', () => {
@@ -139,14 +140,14 @@ test('WebView 不变:不建 worklet、照旧 this.animate;没有 wx.worklet 的 
   assert.notEqual(old.inst.data.wk, true);
   const r2 = fly(old, 150);
   assert.ok(r2.camWrites > 10, '退路:逐帧写相机 ' + r2.camWrites);
-  assert.match(read('pages/play/components/route-fly/index.wxml'), /<view class="m3 \{\{sky && !wk \? 'm3--sky' : ''\}\}" bindtouchend="onSkip">/);
+  assert.match(read('pages/playkit/components/route-fly/index.wxml'), /<view class="m3 \{\{sky && !wk \? 'm3--sky' : ''\}\}" bindtouchend="onSkip">/);
 });
 
 test('fly-sky.js:worklet 函数带指令;at / proj 与 route-fly.js 同式', () => {
-  const src = read('pages/play/components/route-fly/fly-sky.js');
+  const src = read('pages/playkit/components/route-fly/fly-sky.js');
   assert.equal((src.match(/'worklet';/g) || []).length, 5);
-  delete require.cache[require.resolve('../../pages/play/components/route-fly/fly-sky.js')];
-  const FS = require('../../pages/play/components/route-fly/fly-sky.js');
+  delete require.cache[require.resolve('../../pages/playkit/components/route-fly/fly-sky.js')];
+  const FS = require('../../pages/playkit/components/route-fly/fly-sky.js');
   assert.deepEqual(FS.at(0.5, [0, 10, 2, 20, 4, 30], 2, 3), [2, 20]);
   assert.deepEqual(FS.at(0.75, [0, 10, 2, 20, 4, 30], 2, 3), [3, 25]);
   const c = { tilt: 50, rot: 0.7, s: 1.4, x: 300, y: 200 }; const q = { x: 340, y: 180 };

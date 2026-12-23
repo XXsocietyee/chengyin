@@ -9,7 +9,7 @@
 //   「由 worklet 函数捕获的外部变量，实际上会被序列化后生成在 UI 线程的拷贝」(取样表绑定时一次带过去)、
 //   「当依赖的 sharedValue 值更新时，updater 函数将被重新执行」、「StyleObject 的 key 为 css 属性的驼峰写法」、
 //   「worklet 动画相关接口仅在 Skyline 渲染模式下才能使用」;timing / Easing / cancelAnimation 见 api/ui/worklet。
-const RF = require('../../utils/route-fly.js');
+const { RF } = require('./parts.js');
 
 const W = typeof wx !== 'undefined' && wx.worklet ? wx.worklet : null;
 const SAMPLE = 50;

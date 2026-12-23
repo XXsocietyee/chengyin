@@ -9,6 +9,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '../..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const RF = require('../../pages/play/utils/route-fly.js');
+require('../../pages/playkit/components/route-fly/parts.js').take(RF, require('../../pages/play/utils/fly-video.js'));   // 组件在 playkit 分包,这两份由页面递进去
 const GEO = require('../../pages/playkit/utils/fly-geo.js');
 const MAN = JSON.parse(fs.readFileSync(path.join(ROOT, '../assets/xfer-20261207/maps/9914301.json'), 'utf8'));
 
@@ -73,8 +74,8 @@ function mountFly(props) {
   global.Component = (d) => { def = d; };
   global.getApp = () => ({ globalData: {} });
   global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), nextTick: (f) => f(), vibrateShort() {} };
-  delete require.cache[require.resolve('../../pages/play/components/route-fly/index.js')];
-  require('../../pages/play/components/route-fly/index.js');
+  delete require.cache[require.resolve('../../pages/playkit/components/route-fly/index.js')];
+  require('../../pages/playkit/components/route-fly/index.js');
   const inst = {
     data: Object.assign({}, def.data, { layout: null, img: '', kind: 'dark', glow: '#5AB8FF', me: '我', card: { city: '', name: 'x', stats: [], chs: [] }, look: 'cyber', pal: 'default', reducedMotion: false }, props),
     setData(o, cb) { Object.assign(this.data, o); if (cb) cb(); },
@@ -94,7 +95,7 @@ test('P0-2 / KNOWN 11 站号按站编,读数「x / N 站」N = 站数;章间进�
   assert.equal(fly.data.pins.at(-1).n + 1, n);   // 终点是最后一个站钉的下一站
   fly.seek(fly._tl.T_END); assert.equal(fly.data.lvN, n, '飞完 N / N');
   fly.seek(fly._tl.rideEnd - 1); assert.ok(fly.data.lvN >= 1 && fly.data.lvN < n, '起点那站一开始就算上');
-  assert.match(read('pages/play/components/route-fly/index.wxml'), /<text>第<\/text><text class="m3lv__b">\{\{lvN \|\| 1\}\}<\/text><text>站<\/text>/);   // z53 Q110i:不写「8 / 9 站」,飞越读数会被当成走过的进度
+  assert.match(read('pages/playkit/components/route-fly/index.wxml'), /<text>第<\/text><text class="m3lv__b">\{\{lvN \|\| 1\}\}<\/text><text>站<\/text>/);   // z53 Q110i:不写「8 / 9 站」,飞越读数会被当成走过的进度
   // 章间:下一站是红钉,站号 = 下一站的站号
   const leg = mountFly({ layout: Object.assign({}, L, { first: 1 }), card: { leg: true, a: 2, b: 3, meters: 200, minutes: 3 } });
   leg.seek(1000);
@@ -103,21 +104,21 @@ test('P0-2 / KNOWN 11 站号按站编,读数「x / N 站」N = 站数;章间进�
   assert.equal(leg.data.flagNext, false);
   const end = mountFly({ layout: Object.assign({}, L, { first: 1 }), card: { leg: true, a: n - 2, b: n - 1, meters: 200, minutes: 3 } });
   assert.equal(end.data.flagNext, true); assert.equal(end.data.flagLab, '终点 · 第' + n + '站');
-  assert.match(read('pages/play/components/route-fly/index.wxml'), /class="mk mk--flag \{\{flagOn \? 'on' : ''\}\} \{\{flagNext \? 'next' : ''\}\}"[^>]*><view class="mk__c m3flag"><text class="m3lab">\{\{flagLab\}\}<\/text>/);
-  assert.match(read('pages/play/components/route-fly/index.wxss'), /\.mk--flag\.next \.m3lab \{ background:#FF3B30;/);
+  assert.match(read('pages/playkit/components/route-fly/index.wxml'), /class="mk mk--flag \{\{flagOn \? 'on' : ''\}\} \{\{flagNext \? 'next' : ''\}\}"[^>]*><view class="mk__c m3flag"><text class="m3lab">\{\{flagLab\}\}<\/text>/);
+  assert.match(read('pages/playkit/components/route-fly/index.wxss'), /\.mk--flag\.next \.m3lab \{ background:#FF3B30;/);
   const pf = read('pages/play/utils/play-fly.js');
   assert.equal((pf.match(/layout: this\._flyLayoutFor\(L\)/g) || []).length, 2, '开场与章间都带 first');
 });
 
 test('P0-1 第二轮:相机 / 标记 / 光圈 / 旗布各一次 this.animate(50ms 取样);逻辑层只发离散状态;跳过 = clearAnimation + 终帧', () => {
-  const wxml = read('pages/play/components/route-fly/index.wxml');
+  const wxml = read('pages/playkit/components/route-fly/index.wxml');
   assert.match(wxml, /<view class="op [^"]*" style="--glow:\{\{glow\}\};\{\{persp\}\}"/);
   assert.match(wxml, /<view class="m3__lit \{\{litMode\}\}">/);
   assert.match(wxml, /<view class="m3__sw \{\{litMode\}\}" wx:if="\{\{!leg\}\}">/);
   for (const id of ['mkm', 'mks', 'mkf', 'mkfc', 'mk{{index}}', 'mkr{{index}}']) assert.ok(wxml.includes('id="' + id + '"'), id);
   assert.match(wxml, /class="op2__black \{\{blackOff \? 'off' : ''\}\}"/);
   assert.match(wxml, /class="m3__haze \{\{hazeOn \? 'on' : ''\}\}"/);
-  const css = read('pages/play/components/route-fly/index.wxss');
+  const css = read('pages/playkit/components/route-fly/index.wxss');
   assert.match(css, /\.m3__lit\.go \.cur \.seg__in \{ transform:none; transition:transform var\(--lt\) linear; \}/);   // perf 第五轮:只有线头所在段在播
   assert.doesNotMatch(css, /@keyframes/);
   assert.match(css, /\.op2__black \{[^}]*transition:opacity 1\.2s var\(--cy-ease-standard, ease\);/);
@@ -202,20 +203,23 @@ function loadPlayFly() {
   new Function('module', 'exports', 'require', fs.readFileSync(file, 'utf8'))(module, module.exports, req);
   return module.exports;
 }
+/** 等 playkit 分包到(飞越组件在那边,没到就不飞) */
+const packIn = () => new Promise((r) => setImmediate(r));
 function flyPage(nodes, extra) {
   global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }) };
   const PF = loadPlayFly();
-  const page = Object.assign({ data: Object.assign({ nodes, storyIntro: { brief: true, show: false, bg: 'data:image/jpeg;base64,AAAA' }, chapterCards: [], topicName: 't' }, extra), _look: {}, _topicMeta: {} }, PF.methods());
+  const page = Object.assign({ data: Object.assign({ nodes, storyIntro: { brief: true, show: false, bg: 'data:image/jpeg;base64,AAAA' }, chapterCards: [], topicName: 't' }, extra), _look: {}, _topicMeta: {}, selectComponent: () => ({ seek() {} }) }, PF.methods());
   page.setData = function (o) { for (const k of Object.keys(o)) { if (k.indexOf('.') > 0) { const [a, b] = k.split('.'); this.data[a] = Object.assign({}, this.data[a], { [b]: o[k] }); } else this.data[k] = o[k]; } };
   return page;
 }
 
-test('真机 12-19:路线卡「N 个玩法」= 实际用到的玩法种类(读页面节点的 advancedConfig,不再落到入口卡的 4 类)', () => {
+test('真机 12-19:路线卡「N 个玩法」= 实际用到的玩法种类(读页面节点的 advancedConfig,不再落到入口卡的 4 类)', async () => {
   const on = (k, extra) => ({ advancedConfig: { schemaVersion: 2, present: 'page', [k]: Object.assign({ enabled: true }, extra) } });
   const nodes = [on('qa'), on('qa', { mode: 'shot' }), on('photoCheck'), on('sort'), on('type'), on('hangman'), on('branch'), on('qa'), { vm: 0 }, { vm: 0 }, on('sort')]
     .map((n, i) => Object.assign({ nodeId: i + 1, gameKind: n.advancedConfig && n.advancedConfig.photoCheck ? 'photo' : 'play', hasTemplate: !!n.advancedConfig }, n));
   const page = flyPage(nodes);
   page._flyLayout = RF.layoutFromCoords(nodes.map((n, i) => [121.43 + i * 0.001, 31.21 + i * 0.0005]));
+  await packIn();
   page._flyStart(() => {});
   const stats = page.data.routeFly.card.stats;
   assert.deepEqual(stats.find((s) => s.k === '个玩法'), { v: '6', k: '个玩法' });
@@ -224,18 +228,18 @@ test('真机 12-19:路线卡「N 个玩法」= 实际用到的玩法种类(读�
   assert.equal(page.data.routeFly.layout.first, 1);
 });
 
-test('真机 12-19 第二轮「3 个玩法」:服务端投影把 hintChallenge / timer 写在玩法前面,不算玩法;有玩法站读不出种类就不写数', () => {
+test('真机 12-19 第二轮「3 个玩法」:服务端投影把 hintChallenge / timer 写在玩法前面,不算玩法;有玩法站读不出种类就不写数', async () => {
   // 爷爷的画(restored 9914001)11 站:qa photoCheck sort hangman match compass estimate classify qa note branch,公开投影的键序 = schemaVersion, present, hintChallenge, timer, 玩法
   const kinds = ['qa', 'photoCheck', 'sort', 'hangman', 'match', 'compass', 'estimate', 'classify', 'qa', 'note', 'branch'];
   const proj = (k) => ({ schemaVersion: 2, present: 'page', hintChallenge: { enabled: true, kind: 'TAPS' }, timer: { enabled: true }, leaderboard: { enabled: true }, [k]: { enabled: true } });
   const nodes = kinds.map((k, i) => ({ nodeId: i + 1, vm: 0, hasTemplate: true, hasAdvanced: true, advancedConfig: proj(k), lng: 120.16 + i * 0.001, lat: 30.24 }));
-  const count = (ns) => { const page = flyPage(ns); page._flyLayout = RF.layoutFromCoords(ns.map((n) => [n.lng, n.lat])); page._flyStart(() => {}); return page.data.routeFly.card.stats.find((x) => x.k === '个玩法'); };
-  assert.deepEqual(count(nodes), { v: '10', k: '个玩法' });
+  const count = async (ns) => { const page = flyPage(ns); await packIn(); page._flyLayout = RF.layoutFromCoords(ns.map((n) => [n.lng, n.lat])); page._flyStart(() => {}); return page.data.routeFly.card.stats.find((x) => x.k === '个玩法'); };
+  assert.deepEqual(await count(nodes), { v: '10', k: '个玩法' });
   // 有一站是玩法站、配置还没带下来:不写一个错的数
   const partial = nodes.map((n, i) => (i === 3 ? Object.assign({}, n, { advancedConfig: null, hasAdvanced: false, hasTemplate: false, gameTitle: '城隍阁' }) : n));   // normNode:配置没下发 → hasTemplate 也是 false,只剩模板标题
-  assert.equal(count(partial), undefined);
+  assert.equal(await count(partial), undefined);
   // 到点即完成的站不算,也不挡
-  assert.deepEqual(count(nodes.concat([{ nodeId: 99, vm: 0, hasTemplate: false, lng: 120.2, lat: 30.24 }])), { v: '10', k: '个玩法' });
+  assert.deepEqual(await count(nodes.concat([{ nodeId: 99, vm: 0, hasTemplate: false, lng: 120.2, lat: 30.24 }])), { v: '10', k: '个玩法' });
 });
 
 test('P1-6 / KNOWN 9:这一段 = 进下一站的那段;没有定位不估进度、不写「0 米」', async () => {
@@ -357,7 +361,7 @@ test('真机 12-19 第三轮:底图没在等待时限里到 —— 这一程不�
   assert.equal(fly.data.imgHold, true);
   fly.onSkip();
   assert.equal(fly.data.imgHold, false);
-  const wxml = read('pages/play/components/route-fly/index.wxml');
+  const wxml = read('pages/playkit/components/route-fly/index.wxml');
   assert.match(wxml, /<image class="m3__img" src="\{\{src\}\}" wx:if="\{\{src\}\}" hidden="\{\{imgHold\}\}"/);   // hidden = display:none:不解码、不上传纹理
 });
 
@@ -378,7 +382,7 @@ test('perf 第五轮:路线不再起跑时给每段挂带延时的过渡(几百�
   // 往返的直路不能并成一段(回头)
   const back = { path: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }, { x: 5, y: 0 }], cum: [0, 10, 20, 35] };
   assert.equal(RF.segments(back, 6, 0.6).length, 2);
-  const wxml = read('pages/play/components/route-fly/index.wxml'); const css = read('pages/play/components/route-fly/index.wxss');
+  const wxml = read('pages/playkit/components/route-fly/index.wxml'); const css = read('pages/playkit/components/route-fly/index.wxss');
   assert.doesNotMatch(wxml, /--ld:|--sd:/);
   assert.doesNotMatch(css, /var\(--ld\)|var\(--sd\)/);
   assert.match(wxml, /<view class="m3__rt"><view class="seg seg--base"/);
@@ -454,10 +458,10 @@ test('perf 第六轮:卸载还内存 —— 模块不再挂住旧页、画布缩
 });
 
 test('perf 第六轮:开飞不黑屏 —— 用预取的本地底图、最多等 1.2s;本地文件坏了退回网络地址;彩纸搬去 playkit 按需载入', () => {
-  const src = read('pages/play/components/route-fly/index.js');
+  const src = read('pages/playkit/components/route-fly/index.js');
   assert.match(src, /setTimeout\(begin, \(this\._leg \? 1000 : 1200\) \* motionScale\(\)\)/);
   assert.match(src, /if \(r && s !== r && !\/\^https\?:\/\.test\(s\)\) \{ this\.setData\(\{ src: r \}\); return; \}/);
-  assert.match(src, /require\.async\('\.\.\/\.\.\/\.\.\/playkit\/utils\/confetti\.js'\)/);
+  assert.match(src, /require\.async\('\.\.\/\.\.\/utils\/confetti\.js'\)/);
   assert.ok(!fs.existsSync(path.join(ROOT, 'pages/play/utils/confetti.js')));
   assert.match(read('pages/play/utils/play-fly.js'), /remote: this\._flyImg \|\| '' \}\);/);
 });

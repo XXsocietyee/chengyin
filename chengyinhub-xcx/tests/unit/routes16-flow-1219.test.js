@@ -291,8 +291,13 @@ test('BUG-9 故事流里的玩法展开在玩时「边走边听」胶囊收起,�
   assert.ok(pill[1].includes('!(advancedPlay.show && !playKit.kit && !advancedPlay.inline)'))
 })
 
-test('F-R5d 换章:先单放「第 N 章完成」,点了才起章间骑行(路线卡)→ 章门;同一章只放一次', () => {
-  const fly = require('../../pages/play/utils/play-fly.js')
+test('F-R5d 换章:先单放「第 N 章完成」,点了才起章间骑行(路线卡)→ 章门;同一章只放一次', async () => {
+  // 飞越组件在 playkit 分包:按小程序的 require 载入(带 require.async),等它到了再换章
+  const file = path.join(ROOT, 'pages/play/utils/play-fly.js'), req = (p) => require(path.resolve(path.dirname(file), p)), mod = { exports: {} }
+  req.async = (p) => Promise.resolve().then(() => req(p))
+  new Function('module', 'exports', 'require', fs.readFileSync(file, 'utf8'))(mod, mod.exports, req)   // eslint-disable-line no-new-func
+  await new Promise((r) => setImmediate(r))
+  const fly = mod.exports
   const api = fly.methods()
   const order = []
   const page = Object.assign({}, api, {

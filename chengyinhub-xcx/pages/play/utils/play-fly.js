@@ -39,6 +39,16 @@ let fmP = null; let FMc = null;
 function flatMap() {
   try { return fmP || (fmP = require.async('../../playkit/utils/flat-map.js').then((f) => (FMc = f(RF))).catch((e) => { fmP = null; throw e; })); } catch (e) { return Promise.reject(e); }
 }
+/** 飞越地图的组件在 playkit 分包:载入页面就开始取。返回 true = 已经到了、能放;没到就再取一次,这一回不飞,直接进故事 */
+let flyIn = false; let packP = null;
+function flyPack() {
+  try {
+    if (!flyIn && !packP) packP = require.async('../../playkit/components/route-fly/parts.js').then((p) => { p.take(RF, FV); flyIn = true; }).catch(() => { packP = null; });
+  } catch (e) { packP = null; }   // 没有 require.async 的机型:不飞
+  return flyIn;
+}
+flyPack();
+const HOLD_MS = 3000;   // 放出来这么久组件还没顶上占位:收掉,接着进故事
 const { stripNo } = flowWalk;   // 站名去序号,与 flow-walk 同一份
 function nodeLL(n) {
   if (!n) return null;
@@ -87,6 +97,7 @@ function methods() {
     },
     /** 进页拿到主题后调一次:取烘好的路线清单(失败 → 站点现算),顺手把出发前背景画出来 */
     _flyPrep() {
+      flyPack();
       flowWalk.attachRide(this);
       const id = String(this.data.topicId || '');
       if (!id || this._flyFor === id) return;
@@ -108,7 +119,7 @@ function methods() {
             const nodes = this.data.nodes || [];
             const co = nodes.map((n) => { const q = nodeLL(n); return q ? [q.lng, q.lat] : null; }).filter(Boolean);
             const take = (G) => {
-              if (this._flyFor !== id) return;
+              if (this._flyFor !== id || this._playDisposed) return;
               // code-perf P0-2:GCJ 站点 → WGS 清单(L.dll);清单过期 → 站点现算
               if (G) {
                 L.dll = G.offset(co.length ? co : L.bounds ? [[(L.bounds[0] + L.bounds[2]) / 2, (L.bounds[1] + L.bounds[3]) / 2]] : []);
@@ -136,6 +147,7 @@ function methods() {
     },
     /** 卸载:画布缩 0、图解掉、放掉模块里挂的本页(原生内存不等 GC) */
     _flyFree() {
+      clearTimeout(this._flyWT);
       flowWalk.detachRide(this);
       const z = (c) => { try { if (c) { c.width = 0; c.height = 0; } } catch (e) { /* 已释放 */ } };
       const r = this._flatImgObj; if (r) { try { r.img.src = ''; } catch (e) { /* 已释放 */ } z(r.cv); }
@@ -188,7 +200,7 @@ function methods() {
       if (si.bg && !si.show) this.setData({ 'storyIntro.bg': '' });
       const L = this._flyLayout;
       if (this.data.carol) return false;
-      if (!si.brief || !L || !L.path || L.path.length < 2) return false;
+      if (!si.brief || !L || !L.path || L.path.length < 2 || !flyPack()) return false;
       const look = this._look || {};
       const nodes = this.data.nodes || [];
       const chs = (this.data.chapterCards || []).filter((c) => c && !c.opening && !c.ending).map((c, i) => ({ no: CN[i] || String(i + 1), name: c.title || c.name || '', n: nodes.filter((n) => String(n.chapterId) === String(c.id)).length }));
@@ -204,6 +216,7 @@ function methods() {
         // code-perf P0-3:清单声明了片子才请求
         video: (L.video && FV.clip(this._flyVideoBase, this.data.topicId, look)) || {},   // 没有片子给 {}(属性是 Object,给 null 会报类型告警)
         card: { city: meta.city || '', name: this.data.topicName || '', stats, chs } } });
+      this._flyWatch();
       return true;
     },
     /** first = 1:stopPts[0] 就是第 1 站 */
@@ -211,7 +224,17 @@ function methods() {
       const n = (this.data.nodes || []).length;
       return Object.assign({}, L, { first: n && L.stopPts && L.stopPts.length === n ? 1 : 0, remote: this._flyImg || '' });
     },
+    /** 飞越挂出来了却一直只有占位:当它飞完,不把人留在底色上 */
+    _flyWatch() {
+      clearTimeout(this._flyWT);
+      this._flyWT = setTimeout(() => {
+        if (this._playDisposed || !this.data.routeFly.show) return;
+        const c = this.selectComponent('#routeFly');
+        if (!c || !c.seek) this.onRouteFlyGo();
+      }, HOLD_MS);
+    },
     onRouteFlyGo() {
+      clearTimeout(this._flyWT);
       const done = this._flyDone; this._flyDone = null;
       const reveal = this._legReveal; this._legReveal = null;
       this.setData({ 'routeFly.show': false }, () => {
@@ -265,7 +288,7 @@ function methods() {
       const ord = this._chapterOrd();
       if (this._legOrd == null || ord !== this._legOrd + 1 || ord < 1) return false;
       const L = this._layoutNow();
-      if (!L) return false;
+      if (!L || !flyPack()) return false;
       // routes16 五轮:上一章完成屏先放,点了再起章间骑行(原来是骑行 → 路线卡 → 章门里才出「第 N 章完成」)
       const go = () => this._legStart(L) === true;
       if (!this._chapterEndFirst(() => { if (!go()) this._revealChapterAfterLeg(); }) && !go()) return false;
@@ -378,6 +401,7 @@ function methods() {
           go: '开始第' + cn + '章', nav: nll ? { lng: nll.lng, lat: nll.lat, name: name, address: String((nxt && nxt.address) || '') } : null,   /* 原型路线卡的「腾讯地图」 */
         },
       } });
+      this._flyWatch();
       return true;
     },
     /** 导航弹层(playkit 分包)不能同步 require 本包的 route-fly.js:向页面要 */

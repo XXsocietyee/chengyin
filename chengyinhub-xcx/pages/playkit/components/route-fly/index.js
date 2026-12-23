@@ -8,11 +8,10 @@
 //   逻辑层只留一个 50ms 的离散循环,状态变了才 setData(站点亮、读数、卡、米数、轻震)。跳过 / 截图 / 减弱动效 / 跑完落静态终帧并 clearAnimation。
 //   基础库没有 this.animate 时退回每 33ms 写相机与标记。
 // 时间线是 t 的纯函数(utils/route-fly.js timeline),seek(t) 给对照截图用。点任意处跳过飞行。无声音,经过站点轻震。
-const RF = require('../../utils/route-fly.js');
-const FV = require('../../utils/fly-video.js');
+const { RF, FV } = require('./parts.js');   // 由页面递进来(本组件在 playkit 分包)
 const FS = require('./fly-sky.js');   // Skyline:worklet 在 UI 线程驱动相机与标记(没有 wx.worklet 时退回逐帧 setData)   // 开场飞越视频(原型预渲染);缺 / 慢 / 出错退回下面这套动画
 // 开场彩纸(原型 celebrate):拉回全线后、路线卡之前放一次。第六轮:物理在 playkit(进游玩页即预下载),按需异步载入,不占 pages/play 体积
-let CF = null; try { require.async('../../../playkit/utils/confetti.js').then((m) => { CF = m; }).catch(() => {}); } catch (e) { /* 载不到就不放彩纸 */ }
+let CF = null; try { require.async('../../utils/confetti.js').then((m) => { CF = m; }).catch(() => {}); } catch (e) { /* 载不到就不放彩纸 */ }
 const MS = require('../../../../utils/motion-scale.js');
 const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本路线卡的毛边 / 印字边,与弹层同一份(主包)
 
@@ -293,7 +292,7 @@ Component({
     /** 现画街区(pages/playkit/utils/fly-street.js,按需异步载入,不占 pages/play 体积) */
     _street() {
       try {
-        const p = this._sp || (require.async && (this._sp = require.async('../../../playkit/utils/fly-street.js')));
+        const p = this._sp || (require.async && (this._sp = require.async('../../utils/fly-street.js')));
         if (p) p.then((x) => { const s = x.bake(this._L, this.data.kind); if (s && (this._imgFail || !this.data.img)) this.setData({ src: s }); }).catch(() => {});
       } catch (e) { /* 分包异步载入不可用:留底色 */ }
     },

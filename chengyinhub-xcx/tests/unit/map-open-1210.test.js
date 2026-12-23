@@ -9,9 +9,10 @@ const path = require('path');
 const ROOT = path.join(__dirname, '../..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const RF = require('../../pages/play/utils/route-fly.js');
+require('../../pages/playkit/components/route-fly/parts.js').take(RF, require('../../pages/play/utils/fly-video.js'));   // 组件在 playkit 分包,这两份由页面递进去
 const FM = require('../../pages/playkit/utils/flat-map.js')(RF);   // perf 第二轮:挪到 playkit 分包,工厂接 route-fly
-const WXML = read('pages/play/components/route-fly/index.wxml');
-const CSS = read('pages/play/components/route-fly/index.wxss');
+const WXML = read('pages/playkit/components/route-fly/index.wxml');
+const CSS = read('pages/playkit/components/route-fly/index.wxss');
 const rule = (css, sel) => (css.split('\n').find((l) => l.startsWith(sel + ' {')) || '');
 const LAYOUT = RF.layoutFromCoords([[121.43, 31.21], [121.432, 31.212], [121.435, 31.211], [121.437, 31.214], [121.44, 31.215], [121.443, 31.217]]);
 
@@ -50,8 +51,8 @@ function mountFly(props) {
   global.Component = (d) => { def = d; };
   const buzz = [];
   global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), nextTick: (f) => f(), vibrateShort: (o) => buzz.push(o.type) };
-  delete require.cache[require.resolve('../../pages/play/components/route-fly/index.js')];
-  require('../../pages/play/components/route-fly/index.js');
+  delete require.cache[require.resolve('../../pages/playkit/components/route-fly/index.js')];
+  require('../../pages/playkit/components/route-fly/index.js');
   const inst = {
     data: Object.assign({}, def.data, { layout: LAYOUT, img: 'https://x/a.jpg', kind: 'dark', glow: '#5AB8FF', me: '我', card: { city: '上海', name: '路线', stats: [], chs: [] }, look: 'stardust', pal: 'default', reducedMotion: false }, props),
     setData(o, cb) { Object.assign(this.data, o); if (cb) cb(); },
@@ -166,8 +167,8 @@ test('O19 / L4 图源署名:开场贴底让开安全区;章间挪到顶上 100px
 test('O1v 开场视频:黑幕留到片子真开播才撤;片子不行退回动画时黑幕一直在(不先露底色、不二次变黑)', () => {
   let def; global.Component = (d) => { def = d; };
   global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), nextTick: (f) => f(), vibrateShort() {}, createVideoContext: () => ({ seek() {}, pause() {} }) };
-  delete require.cache[require.resolve('../../pages/play/components/route-fly/index.js')];
-  require('../../pages/play/components/route-fly/index.js');
+  delete require.cache[require.resolve('../../pages/playkit/components/route-fly/index.js')];
+  require('../../pages/playkit/components/route-fly/index.js');
   const inst = { data: Object.assign({}, def.data, { layout: LAYOUT, img: '', kind: 'dark', glow: '#5AB8FF', card: { city: '', name: '', stats: [], chs: [] }, look: 'stardust', video: { srcs: ['a.mp4', 'b.mp4'], posters: ['a.jpg', 'b.jpg'] } }), setData(o, cb) { Object.assign(this.data, o); if (cb) cb(); }, createSelectorQuery() { return { select() { return { boundingClientRect() { return { exec() {} }; } }; } }; }, triggerEvent() {} };
   Object.assign(inst, def.methods); inst._autoplay = false; inst._sp = Promise.resolve({ bake: () => '' });
   def.lifetimes.attached.call(inst); clearInterval(inst._wd);
@@ -282,8 +283,8 @@ test('O4c 飞完关数停在 N / N,到终点 900ms 后淡出;卡一出来关数�
   // 开场视频路:片子播完 → 卡浮上,底下的平面落在终帧(有相机、各站点亮、关数 N / N)
   let def; global.Component = (d) => { def = d; };
   global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), nextTick: (f) => f(), vibrateShort() {}, createVideoContext: () => ({ seek() {}, pause() {} }) };
-  delete require.cache[require.resolve('../../pages/play/components/route-fly/index.js')];
-  require('../../pages/play/components/route-fly/index.js');
+  delete require.cache[require.resolve('../../pages/playkit/components/route-fly/index.js')];
+  require('../../pages/playkit/components/route-fly/index.js');
   const v = { data: Object.assign({}, def.data, { layout: LAYOUT, img: '', kind: 'dark', glow: '#5AB8FF', card: { city: '', name: '', stats: [], chs: [] }, look: 'stardust', video: { srcs: ['a.mp4'], posters: [] } }), setData(o, cb) { Object.assign(this.data, o); if (cb) cb(); }, createSelectorQuery() { return { select() { return { boundingClientRect() { return { exec() {} }; }, fields() { return { exec() {} }; } }; } }; }, triggerEvent() {} };
   Object.assign(v, def.methods); v._autoplay = false; v._sp = Promise.resolve({ bake: () => '' });
   def.lifetimes.attached.call(v); clearInterval(v._wd);

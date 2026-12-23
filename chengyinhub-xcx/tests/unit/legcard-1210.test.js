@@ -6,8 +6,8 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const read = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
-const WXML = read('pages/play/components/route-fly/index.wxml');
-const CSS = read('pages/play/components/route-fly/index.wxss');
+const WXML = read('pages/playkit/components/route-fly/index.wxml');
+const CSS = read('pages/playkit/components/route-fly/index.wxss');
 const rule = (sel) => (CSS.split('\n').find((l) => l.startsWith(sel + ' {')) || '');
 
 test('站号永远在头像上面:「我」先画,起点 / 站点 / 终点后画;头像抬到 40px,不压 30px 的下一站红点', () => {
@@ -40,7 +40,7 @@ test('章间路线卡 = 标准弹层材质(.op2__pop 外观皮),贴底升起;一
 });
 
 test('纸本章间卡同样生成毛边与印字边(legOn 也触发 _tear)', () => {
-  const js = read('pages/play/components/route-fly/index.js');
+  const js = read('pages/playkit/components/route-fly/index.js');
   assert.match(js, /legOn\(on\) \{ if \(on\) \{ this\._tear\(\); this\._rise\(\); \} \}/);
   assert.match(js, /_tear\(\) \{\s*if \(this\.data\.look !== 'paper' \|\| this\._tearAsked\) return;/);
 });

@@ -11,6 +11,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '../..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const RF = require('../../pages/play/utils/route-fly.js');
+require('../../pages/playkit/components/route-fly/parts.js').take(RF, require('../../pages/play/utils/fly-video.js'));   // 组件在 playkit 分包,这两份由页面递进去
 const L = RF.layoutFromManifest(JSON.parse(fs.readFileSync(path.join(ROOT, '../assets/xfer-20261207/maps/9914301.json'), 'utf8')));
 
 test('开场事件时刻与原型实测相差 ≤ 50ms', () => {
@@ -24,7 +25,7 @@ test('开场事件时刻与原型实测相差 ≤ 50ms', () => {
 });
 
 test('投影:透视 1.5×屏高,消失点 = 跟随点(开场 60%、章间 52%)', () => {
-  const css = read('pages/play/components/route-fly/index.wxss');
+  const css = read('pages/playkit/components/route-fly/index.wxss');
   assert.match(css, /\.m3 \{[^}]*perspective:var\(--pd, 1266px\); perspective-origin:50% 60%;/);
   assert.match(css, /\.is-leg \.m3__cam \{ top:52%; \} \.is-leg \.m3 \{ perspective-origin:50% 52%; \}/);
   assert.doesNotMatch(css, /perspective:820px/);
@@ -35,8 +36,8 @@ function mount(scale) {
   global.Component = (d) => { def = d; };
   global.getApp = () => ({ globalData: { motionScale: scale } });
   global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), nextTick: (f) => f(), vibrateShort() {} };
-  delete require.cache[require.resolve('../../pages/play/components/route-fly/index.js')];
-  require('../../pages/play/components/route-fly/index.js');
+  delete require.cache[require.resolve('../../pages/playkit/components/route-fly/index.js')];
+  require('../../pages/playkit/components/route-fly/index.js');
   const inst = {
     data: Object.assign({}, def.data, { layout: L, img: '', kind: 'dark', glow: '#5AB8FF', me: '我', card: { city: '上海', name: 'x', stats: [], chs: [] }, look: 'cyber', pal: 'default', reducedMotion: false }),
     setData(o, cb) { Object.assign(this.data, o); if (cb) cb(); },
@@ -61,7 +62,7 @@ test('透视距离按屏高写进 --pd;慢放倍数拉长时间线', () => {
 });
 
 test('路线样式对原型 vmStyle:光晕总宽 16(6 + 2×5 模糊,不外扩);走完白光是「透明 → 主色 → 白头」渐变,不是整段白', () => {
-  const css = read('pages/play/components/route-fly/index.wxss');
+  const css = read('pages/playkit/components/route-fly/index.wxss');
   assert.match(css, /\.seg__in \{[^}]*box-shadow:0 0 calc\(5px \/ var\(--s\)\) 0 var\(--glowa/);
   // perf 第二轮:每段是裁切框,里面一条光带(宽 = 路线 7%)按时间线排好的延时从段头扫到段尾
   const sweep = css.split('\n').find((l) => l.startsWith('.sw__in'));
@@ -70,7 +71,7 @@ test('路线样式对原型 vmStyle:光晕总宽 16(6 + 2×5 模糊,不外扩);�
   assert.doesNotMatch(sweep, /background:#ffffff/);
   assert.match(css, /\.m3__sw\.go \.sw \.sw__in \{ transform:translateX\(calc\(var\(--len\) \* 1px\)\); transition:transform var\(--st\) linear; \}/);   // perf 第五轮:只有白光经过的几段挂 sw
   // 底线(未走的虚点)全程都在(原型矢量版 route-base 常显;栅格版 .m3--draw 那套不适用)
-  assert.doesNotMatch(read('pages/play/components/route-fly/index.wxml'), /seg--base[^"]*\{\{/);
+  assert.doesNotMatch(read('pages/playkit/components/route-fly/index.wxml'), /seg--base[^"]*\{\{/);
 });
 
 test('飞越期间没有返回钮(原型开场 / 章间只有胶囊);预览返回钮与章节门同一套淡出', () => {

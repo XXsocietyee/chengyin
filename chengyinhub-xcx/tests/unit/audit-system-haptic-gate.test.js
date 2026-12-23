@@ -9,7 +9,7 @@ const test = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.resolve(__dirname, '../..')
-const ALLOW = new Set(['pages/play/utils/flow-walk.js', 'pages/play/components/route-fly/index.js'])
+const ALLOW = new Set(['pages/play/utils/flow-walk.js', 'pages/playkit/components/route-fly/index.js'])
 
 function walk(dir, out) {
   fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).forEach((d) => {
