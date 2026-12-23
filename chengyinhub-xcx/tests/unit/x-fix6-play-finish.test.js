@@ -8,7 +8,7 @@ const wxml = fs.readFileSync(path.join(root, 'pages/play/index.wxml'), 'utf8')
 const wxss = fs.readFileSync(path.join(root, 'pages/play/index.wxss'), 'utf8')
 
 test('R4-2:两按钮完成面板给路线卡多收 123rpx,保存图片/分享行不被查看成绩压住', () => {
-  assert.match(wxml, /class="finsheet \{\{allDone && !isPreview && !isMock && topicId \? 'finsheet--two' : ''\}\}"/)
+  assert.match(wxml, /class="finsheet \{\{allDone && !isPreview && !isMock && topicId \? 'finsheet--two' : ''\}\}[ "]/)   // r17f 后面多一个 finsheet--card(有路线卡时藏大数字,Skyline 不认相邻兄弟选择器)
   assert.match(wxss, /\.finsheet--two \.finsheet__routecv\{[^}]*100vh - 1023rpx/)
   // 与底座高度同源:dock--two 比单按钮多 123rpx
   assert.match(wxss, /\.play--sky \.finsheet__dock--two\{ height:calc\(323rpx/)

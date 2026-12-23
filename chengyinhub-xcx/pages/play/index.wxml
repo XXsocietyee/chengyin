@@ -1425,7 +1425,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <!-- ===================== 章节结算(半屏,用户裁决:非全屏,底部=继续) ===================== -->
 <view class="finmask" catchtouchmove="noop" wx:if="{{showFinish}}" bindtap="{{allDone ? 'noop' : 'closeFinish'}}" aria-role="button" aria-label="关闭完成面板" hover-class="cy-pressed" hover-stay-time="80"></view>
-<scroll-view scroll-y="{{!sky}}" enhanced show-scrollbar="{{false}}" class="finsheet {{allDone && !isPreview && !isMock && topicId ? 'finsheet--two' : ''}}" wx:if="{{showFinish}}" type="list">
+<scroll-view scroll-y="{{!sky || finFit.over}}" enhanced show-scrollbar="{{false}}" class="finsheet {{allDone && !isPreview && !isMock && topicId ? 'finsheet--two' : ''}} {{routeCard.on && !newLifeOS.show ? 'finsheet--card' : ''}}" wx:if="{{showFinish}}" type="list">
   <!-- 2026-10-28 业主定稿(claude.ai/artifact/DF1tPhSNWFrzQhDu8hoUAy):整屏深色,NRC 跑步总结顺序 —— 地图 → 标题 → 大数字 → 成绩行 → 分组卡 → 一颗按钮 -->
   <!-- 第九轮 m2 第 3 项:路线分享卡(原型 m-card2)。有路线时代替上面的地图盒 -->
   <view class="finsheet__shade" wx:if="{{routeCard.on && !newLifeOS.show}}" style="height:{{chrome.contentTop}}px"></view><view class="finsheet__card finsheet__card--route" wx:if="{{routeCard.on && !newLifeOS.show}}">
@@ -1433,7 +1433,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <view class="finsheet__top">
     <template is="finishHeader" data="{{finishDateLabel, allDone, topicCompleted, topicName, chapter, finishResult}}" />
   </view>
-    <view class="finsheet__routewrap {{routeCard.error && !routeCard.ready ? 'is-fallback' : ''}}">
+    <view class="finsheet__routewrap {{routeCard.error && !routeCard.ready ? 'is-fallback' : ''}}" style="{{finFit.rw}}">
       <free-map id="routemap" class="finsheet__routemap" wx:if="{{routeMap.points.length && !routeCard.error}}" nodes="{{[]}}" fit="{{true}}" fit-points="{{routeMap.points}}" fit-padding="{{[96, 72, 400, 72]}}"
                 map-polyline="{{routeMap.lines}}" scale="14" center="{{fmCenter}}" subkey="{{routeMap.subkey}}" layer-style="{{routeMap.layerStyle}}" tone="{{routeMap.tone}}" palette="{{routeMap.palette}}"
                 show-controls="{{false}}" show-photo-callouts="{{false}}" interactive="{{false}}" bindupdated="onRouteMapUpdated" />
@@ -1446,7 +1446,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <cy-btn variant="primary" style="flex:1" bindtap="shareRouteCard">分享</cy-btn>
     </view>
   </view>
-  <view class="finsheet__map" wx:if="{{!routeCard.on || newLifeOS.show}}">
+  <view class="finsheet__map" wx:if="{{!routeCard.on || newLifeOS.show}}" style="{{finFit.rw}}">
     <image class="finsheet__map-fallback" wx:if="{{finishSnap}}" src="{{finishSnap}}" mode="aspectFit"></image>
     <free-map class="finsheet__map-native" wx:if="{{fmStyleReady}}" nodes="{{newLifeOS.show && newLifeOS.mapNodes.length ? newLifeOS.mapNodes : fmNodes}}" player="{{fmPlayer}}"
               center="{{fmCenter}}" scale="14" map-polyline="{{fmPolyline}}" fit="{{true}}" fit-padding="{{[112, 36, 36, 36]}}"
@@ -1472,7 +1472,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <!-- z54 业主「结算一屏不滚」:路线卡 / 大数字 / 主按钮常驻;其余分 战绩 / 故事 / 手记 / 下一站 四页,「查看全部」把这一页在同一屏拉成半屏,不删内容 -->
   <view class="fin-seg"><cy-tabs variant="chip" shared-slab="{{true}}" tabs="{{ft.tabs(gameModule.story.ending || finishEnding || (cast.on && cast.ending) || (stageEnd && !allDone) || branchPath.length || newLifeOS.show || endingError, finishPhotos.length || themeBag.result || canReplayJournal || (mode==2 && finishStamps.length), finishRouteRecommendation || finishPassOffer)}}" active="{{finTab}}" reduced-motion="{{reducedMotion}}" bind:change="onFinTab" /></view>
   <view class="fin-pane {{finAll ? 'is-all' : ''}}"><view class="fin-pane__hd" wx:if="{{finAll}}"><text>{{finTab === 'story' ? '故事' : finTab === 'log' ? '手记' : finTab === 'next' ? '下一站' : '战绩'}}</text><view class="fin-pane__x" bindtap="closeFinAll" aria-role="button" aria-label="收起" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="36" /></view></view>
-  <scroll-view class="fin-pane__sc" scroll-y="{{finAll}}" type="list" enhanced show-scrollbar="{{false}}">
+  <scroll-view class="fin-pane__sc" scroll-y="{{finAll || sky}}" style="{{finAll ? '' : finFit.sc}}" type="list" enhanced show-scrollbar="{{false}}">
   <view hidden="{{finTab !== 'rec'}}">
   <finish-loop wx:if="{{finishLoop}}" grid="{{finishLoop.grid}}" gallery="{{finishLoop.gallery}}" rating="{{finishLoop.rating}}" bind:copy="copyShareGrid" />
   <!-- 2026-12-07 原型结算单:逐站结果(服务端战报 nodes;没给就不出) -->
