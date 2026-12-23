@@ -173,10 +173,11 @@ function methods(req) {
       if (!this._playDisposed) this.setData({ themeBagBusy: false });
     },
     /** 归零:背包收起,进恢复球 */
-    openDiceHeal() {
-      if (!this._dice || typeof this.onDiceAct !== 'function') return;
+    _openDiceHeal() {
+      if (typeof this.onDiceAct !== 'function') return true;
       this.setData({ themeBackpackOpen: false });
       this.onDiceAct({ type: 'heal-open', payload: { zero: this._dice.run.zero } });
+      return true;
     },
     /** 一次来几件,一件件提示 */
     _showGains(cards) {
@@ -447,7 +448,7 @@ function methods(req) {
         return Promise.resolve(true);
       }
       if (d.operation === 'RECEIVE' && rewards.ended(this.data.themeBag)) return this.openThemePendingClaim(d.id);
-      if (this._dice && this._diceItem(d.operation, d.id)) return Promise.resolve(true);
+      if (this._dice && (d.operation === 'HEAL' ? this._openDiceHeal() : this._diceItem(d.operation, d.id))) return Promise.resolve(true);
       const item = this.data.themeBag.items.find(row => row.id === d.id);
       if (item && (d.operation === 'USE' && !item.canUse || d.operation === 'DISCARD' && !item.canDiscard)) return Promise.resolve(false);
       this.setData({ themeItemDetail: null }); return this._themeCommand(d.operation, d.id);

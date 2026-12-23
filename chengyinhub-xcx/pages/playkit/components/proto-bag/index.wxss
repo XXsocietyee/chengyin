@@ -112,6 +112,12 @@
 .pb-row__b { display: block; font-size: 28rpx; font-weight: 600; line-height: 1.3; } /* ds-ok 原型 14.5px */
 .pb-row__s { display: block; font-size: 24rpx; font-weight: 500; line-height: 1.4; color: var(--pb-mute); } /* ds-ok 原型 12.5px */
 .pb-btn { flex: none; display: flex; align-items: center; justify-content: center; min-width: 169rpx; height: 77rpx; padding: 0 27rpx; box-sizing: border-box; border-radius: 999rpx; background: rgba(var(--pb-ink-rgb), .1); font-size: 26rpx; font-weight: 600; } /* ds-ok 原型 .bag2__row .sbtn2 */
+.pb-btn--pri { height: 88rpx; background: var(--pb-ink); color: var(--pb-bg); }
+/* 任务页每站一行(原型 .bag2__task) */
+.pb-task { display: flex; align-items: center; gap: 23rpx; padding: 17rpx 0; }
+.pb-task__i { flex: none; width: 50rpx; height: 50rpx; border-radius: 50%; background: rgba(var(--pb-grey), .2); font-size: 23rpx; font-weight: 700; line-height: 50rpx; text-align: center; } /* ds-ok 原型 26px 圆 / 12px */
+.pb-task.is-done .pb-task__i { background: #34C759; color: #0B0B10; } /* ds-ok 原型 .bag2__task.done i 的绿;白勾对比 2.2:1 不够,改深色 */
+.pb-task.is-now .pb-task__i { background: var(--pb-acc); color: var(--pb-on-acc); }
 .pb-btn.is-busy, .pb-sbtn.is-busy { opacity: .55; }
 .pb-empty { display: flex; flex-direction: column; align-items: center; padding: 35rpx 15rpx 15rpx; text-align: center; }
 .pb-empty__b { font-size: 31rpx; font-weight: 700; line-height: 1.4; margin-bottom: 8rpx; } /* ds-ok 原型 16px */

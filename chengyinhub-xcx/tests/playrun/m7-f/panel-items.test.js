@@ -57,13 +57,14 @@ test('PN-015 归零：没有挑战、微信运动、等待，只有恢复球这�
   assert.equal(p.data.zeroHpView, null);
   p.openThemeBackpack();
   assert.equal(p.data.themeBackpackTab, 'game');
-  const all = rig.bagTree(p);
+  const bag = rig.bagOf(p);
+  const all = rig.bagTree(p).concat(bag.tree());
   assert.doesNotMatch(all.map(flat).join(' '), /挑战|微信运动|等待|休息/);
-  const go = find(all, 'pb-task__go');
+  const go = find(all, 'pb-btn--pri');
   assert.equal(go.length, 1);
-  assert.equal(go[0][1].bindtap, 'openDiceHeal');
-  assert.match(flat(find(all, 'pb-task')[0]), /生命值归零\s+先恢复一下\s+恢复/);
-  p.openDiceHeal();
+  assert.match(flat(find(all, 'pb-row')[0]), /生命值归零\s+先恢复一下\s+恢复/);
+  bag.onAction({ currentTarget: { dataset: { operation: go[0][1]['data-operation'] } } });
+  p.onThemeBagAction({ detail: bag.events[0][1] });
   assert.equal(p.data.themeBackpackOpen, false);
   assert.deepEqual(p.acts, [{ type: 'heal-open', payload: { zero: ['hp'] } }]);
   assert.equal(open(run('走故事'), 1).data.themeBag.healRow, null);
@@ -104,7 +105,9 @@ test('PN-014 任务页：这一章每一站一行，没到的只有站名', () =
   p.data.chapter = { id: 703 };
   p.openThemeBackpack();
   assert.deepEqual(p.data.themeBag.taskRows, [{ id: 9005, state: 'wait', mark: 5, name: '阁楼的箱子', text: '还没到' }, { id: 9006, state: 'wait', mark: 6, name: '十一年', text: '还没到' }]);
-  assert.doesNotMatch(rig.bagTree(p).map(flat).join(' '), /当前没有可用任务|作者写的|早就忘了/);
+  const seen = rig.bagTree(p).concat(rig.bagOf(p).tree());
+  assert.deepEqual(find(seen, 'pb-task').map((x) => flat(x).replace(/\s+/g, ' ')), ['5 阁楼的箱子 还没到', '6 十一年 还没到']);
+  assert.doesNotMatch(seen.map(flat).join(' '), /当前没有可用任务|作者写的|早就忘了/);
 });
 
 test('PN-017 做完的站：大字是玩家自己的答案', () => {

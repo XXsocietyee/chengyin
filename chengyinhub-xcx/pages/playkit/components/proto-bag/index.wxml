@@ -135,7 +135,11 @@
       <view class="pb-empty{{_sky ? ' k--sky' : ''}}" wx:if="{{counts.empty}}"><text class="pb-empty__b">背包还是空的</text><text class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。</text></view>
     </view>
     <view class="pb-pane {{tabs[tabIndex].key === 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'clues'}}"><slot name="clues" /></view>
-    <view class="pb-pane {{tabs[tabIndex].key !== 'items' && tabs[tabIndex].key !== 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key === 'items' || tabs[tabIndex].key === 'clues'}}"><slot name="tasks" /></view>
+    <view class="pb-pane {{tabs[tabIndex].key !== 'items' && tabs[tabIndex].key !== 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key === 'items' || tabs[tabIndex].key === 'clues'}}">
+      <!-- 掷骰局(原型 .bag2__task):这一章每站一行;归零时最上面多一行恢复 -->
+      <view class="pb-row" wx:if="{{bag.healRow}}"><view class="pb-row__c"><text class="pb-row__b">{{bag.healRow.title}}</text><text class="pb-row__s">{{bag.healRow.text}}</text></view><view class="pb-btn pb-btn--pri" data-operation="HEAL" bindtap="onAction" aria-role="button" aria-label="{{bag.healRow.title}}，恢复" hover-class="pb-press" hover-stay-time="80">恢复</view></view>
+      <view class="pb-task is-{{item.state}}" wx:for="{{bag.taskRows}}" wx:key="id"><text class="pb-task__i" aria-hidden="true">{{item.mark}}</text><view class="pb-row__c"><text class="pb-row__b">{{item.name}}</text><text class="pb-row__s">{{item.text}}</text></view></view>
+      <slot name="tasks" /></view>
     </view>
   </view>
 </view>
