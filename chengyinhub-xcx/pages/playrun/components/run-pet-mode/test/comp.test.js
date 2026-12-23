@@ -66,4 +66,40 @@ it('页面藏起来：钟停住，回来接着走', async () => { const x = open
 it('reduced：流程不少，示范是不动的', async () => { const x = open({ reduced: true, data: { leg: leg('strike', { m: 100 }), anchor: 1 } }); await x.e.clock.wait(4000); assert(x.cls('rm__held').length); assert(x.cls('rm__held')[0].at.class.includes('is-demo')); assert(x.cls('is-still').length); clean(x); });
 it('五个宠物、没有 run、空 data 都不出错', async () => { for (const pet of ['peng', 'douya', 'gudu', 'mashu', 'mian', '']) { const x = open({ pet, run: null, data: null }); await x.e.clock.wait(3000); assert(x.cls('rm__tab').length === 2); assert(x.cls('rm__asks').length); clean(x); } });
 it('同屏只有一块画布，没有网络请求', async () => { const x = open({ data: arrive() }); await x.e.clock.wait(3000); assert(x.e.wmax <= 1, '画布 ' + x.e.wmax); assert(!x.e.calls.length); });
-(async () => { let bad = 0; for (const [n, f] of list) { try { await f(); console.log('过\t' + n); } catch (e) { bad++; console.log('没过\t' + n + '\t' + String(e.stack || e).split('\n').slice(0, 3).join(' | ')); } } process.exit(bad ? 1 : 0); })();
+/* ---- 拎、扔、溜达、睡（M4-g） ---- */
+const SAYS = require('../lines.js').SAY, road = o => ({ data: { leg: leg('strike', Object.assign({ m: 300, got: true }, o)), anchor: 1, art: { base: 'x' } } });
+const mid = (x, k) => { const b = x.i.self.body(); return { x: b.x, y: b.bottom - b.h * (k == null ? .6 : k) }; }, fire = (x, t, p) => x.i.fire(stage(x), 'touch' + t, p), press = (x, p) => { fire(x, 'start', p); fire(x, 'end', p); };
+async function grab(x, up) { const p = mid(x); fire(x, 'start', p); await x.e.clock.wait(400); assert(x.i.self.touch.up, '没拎起来'); for (let i = 0; i < 20; i++) { p.y -= up / 20; fire(x, 'move', Object.assign({}, p)); await x.e.clock.tick(16); } for (let i = 0; i < 8; i++) { fire(x, 'move', Object.assign({}, p)); await x.e.clock.tick(16); } return p; }
+/* 记下它做过的动作和走过的地方 */
+const track = x => { const l = [], t = x.i.self.tell; x.i.self.tell = function (m, ...a) { if (/^(act|pose|to|fling)$/.test(m)) l.push([m, ...a]); return t.call(this, m, ...a); }; return l; };
+/* 没卡住：它可能刚好自己溜达去了，等它回来；最多等五秒 */
+const free = async (x, w) => { const c = x.i.self; for (let i = 0; i < 160 && (c.air || c.playing || c.out); i++) await x.e.clock.tick(33); assert(!c.air && !c.playing && !c.touch && !c.out, (w || '') + '卡住了'); clean(x); };
+it('从高处放下：难过 1.1 秒说摔疼；提到旁边放下：自己走回来', async () => {
+  const x = open(road()); await hear(x); await x.e.clock.wait(2500); const l = track(x), p = await grab(x, 340); await x.e.clock.wait(800); fire(x, 'end', p); await x.e.clock.wait(1500); assert(SAYS.drop.includes(x.i.said.at(-1)), x.i.said.at(-1)); assert(l.some(q => q[1] === 'sad' && q[2] === 1100)); await free(x);
+  await x.e.clock.wait(1500); const q = await grab(x, 60); for (let i = 0; i < 8; i++) { q.x += 12; fire(x, 'move', Object.assign({}, q)); await x.e.clock.tick(16); } for (let i = 0; i < 8; i++) { fire(x, 'move', Object.assign({}, q)); await x.e.clock.tick(16); } fire(x, 'end', q); await x.e.clock.wait(2500); assert(l.some(z => z[0] === 'to' && z[2].home), '没回家'); assert(Math.abs(x.i.self.tell('at').x) < .1); await free(x);
+});
+it('拎着、飞着的时候：页面藏起来、取消、关掉、换主题、换宠物、戳它，都不卡住', async () => {
+  for (const when of ['拎着', '飞着']) for (const what of ['hide', 'cancel', 'shut', 'look', 'pet', 'tap']) {
+    const x = open(road()); await x.e.clock.wait(2500); const ends = [], t = x.i.self.tell; x.i.self.tell = function (m, ...a) { const r = t.call(this, m, ...a); if (m === 'fling') { const o = { v: 'none' }; ends.push(o); Promise.resolve(r).then(v => { o.v = v; }); } return r; };
+    const p = await grab(x, 200); if (when === '飞着') { fire(x, 'end', p); await x.e.clock.wait(60); assert(x.i.self.air, '没在飞'); }
+    if (what === 'hide') { x.i.page('hide'); await x.e.clock.wait(3000); x.i.page('show'); } else if (what === 'cancel') fire(x, 'cancel', p); else if (what === 'shut') { x.i.self.close(); x.i.props({ show: false }); await x.e.clock.wait(50); assert.strictEqual(x.e.clock.count(), 0, what); x.i.props({ show: true }); } else if (what === 'look') x.i.props({ look: 'stardust' }); else if (what === 'pet') x.i.props({ pet: 'mian', run: null }); else press(x, mid(x, .5));
+    await x.e.clock.wait(200); if (x.i.self.touch) fire(x, 'end', p); await x.e.clock.wait(9000); ends.forEach(o => assert.notStrictEqual(o.v, 'none', when + what + ' fling 没有结果')); if (!(what === 'shut' && when === '拎着')) assert(ends.length, when + what + ' 没松手'); await free(x, when + what); const a = x.i.self.tell('at'); assert(Math.abs(a.x) < .15 && a.near > .8, when + what + ' 没回家 ' + JSON.stringify(a)); }
+});
+it('走着点别处马上改道；飞着点地，落地就过去；到了站点地不走', async () => {
+  const x = open(road()); await x.e.clock.wait(2500); const l = track(x), tos = () => l.filter(q => q[0] === 'to'); press(x, { x: 60, y: 430 }); await x.e.clock.wait(400); assert(x.i.self.tell('at').x < -.05); press(x, { x: 330, y: 470 }); assert.strictEqual(tos().length, 2); assert(tos()[1][1].x > .3); await x.e.clock.wait(700); assert(x.i.self.tell('at').x > .1, '没改道'); await x.e.clock.wait(4000); assert.strictEqual(tos().length, 3); assert(tos()[2][2].home); await free(x);
+  const p = await grab(x, 200); fire(x, 'end', p); await x.e.clock.wait(60); press(x, { x: 60, y: 440 }); const n = tos().length; await x.e.clock.wait(1200); assert(tos().length > n && tos()[n][1].x < -.3, '落地没过去'); await x.e.clock.wait(5000); await free(x);
+  const y = open({ data: arrive() }); await y.e.clock.wait(5000); const k = track(y); press(y, { x: 330, y: 660 }); await y.e.clock.wait(500); assert(!k.some(q => q[0] === 'to')); clean(y);
+});
+it('自己溜达：闲够五秒才会，平均八秒一趟，走了就回；减弱动态不溜达', async () => {
+  { let n = 0, sum = 0; const x = open(road()); await x.e.clock.wait(2500); const l = track(x); for (let i = 0; i < 60; i++) { x.i.self.last = x.i.self.k.now(); const t0 = x.i.self.last; l.length = 0; while (!l.some(q => q[0] === 'to' && !q[2].home)) { await x.e.clock.tick(33); if (x.i.self.k.now() - t0 > 90000) break; } const w = x.i.self.k.now() - t0 - 5000; assert(w > -40, '没闲够 ' + w); sum += w; n++; while (x.i.self.playing || x.i.self.out) await x.e.clock.tick(33); } const avg = sum / n / 1000; assert(avg > 5.8 && avg < 11.5, '平均 ' + avg); clean(x); }
+  { const x = open(Object.assign({ reduced: true }, road())); await x.e.clock.wait(2500); const l = track(x); await x.e.clock.wait(60000); assert(!l.some(q => q[0] === 'to')); }
+});
+it('四十秒没人碰就睡；手按着还睡，点一下松手才醒；到了站不睡', async () => {
+  const x = open(road()); await hear(x); await x.e.clock.wait(2500); const l = track(x), slept = () => l.filter(q => q[1] === 'sleep').length; await x.e.clock.wait(36000); assert.strictEqual(slept(), 0, '睡早了'); await x.e.clock.wait(4000); assert.strictEqual(slept(), 1); const n = l.length, p = mid(x, .85); fire(x, 'start', p); await x.e.clock.wait(150); assert.strictEqual(l.length, n, '手刚按下就醒'); fire(x, 'end', p); await x.e.clock.wait(60); assert.deepStrictEqual(l.at(-1).slice(0, 2), ['act', 'idle']); assert(!x.i.said.some(t => SAYS.wake.includes(t))); clean(x);
+  const y = open({ data: arrive() }); await y.e.clock.wait(3000); const k = track(y); await y.e.clock.wait(45000); assert(!k.some(q => q[1] === 'sleep')); clean(y);
+});
+it('问一句：先想 450 毫秒再答，连点只算一次；在外面先回来再做动作', async () => {
+  const x = open(road()); await hear(x); await x.e.clock.wait(3000); const l = track(x), a = () => x.cls('rm__ask').find(n => n.at['data-id'] === 'spin'); x.i.said.length = 0; x.i.tap(a()); x.i.tap(a()); assert.deepStrictEqual(x.i.said, ['…']); await x.e.clock.wait(500); assert.deepStrictEqual(x.i.said, ['…', '看好了！']); assert(l.some(q => q[1] === 'cheer' && q[2] === 1900));
+  await x.e.clock.wait(3000); l.length = 0; press(x, { x: 60, y: 430 }); await x.e.clock.wait(500); x.i.tap(a()); await x.e.clock.wait(3000); const h = l.findIndex(q => q[0] === 'to' && q[2].home), c = l.findIndex(q => q[1] === 'cheer'); assert(h >= 0 && c > h, JSON.stringify(l)); await free(x);
+});
+(async () => { let bad = 0; for (const [n, f] of list.filter(q => !process.argv[2] || q[0].includes(process.argv[2]))) { try { await f(); console.log('过\t' + n); } catch (e) { bad++; console.log('没过\t' + n + '\t' + String(e.stack || e).split('\n').slice(0, 3).join(' | ')); } } process.exit(bad ? 1 : 0); })();
