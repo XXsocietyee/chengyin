@@ -1,716 +1,716 @@
 [
  {
   "id": "L3-001",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "七种题的进场逐格对，字的位置、大小、颜色和网页一致；纸本一格一格、末世带震、城市字带光都有。小程序这边的字是测试台喂进去的，真故事页还没把字传给外壳（故事页里题目外壳还是占位的，见 L3-017）",
+  "shot": "shots/cL3-03.jpg shots/cL3-04.jpg shots/cL3-54.jpg shots/cL3-55.jpg shots/cL3-56.jpg shots/cL3-57.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:133"
  },
  {
   "id": "L3-002",
   "status": "一样",
-  "diff": "选字进题逐格对，抽字、飞到中间放大、留空格都在同一毫秒；四套主题都对过。题面出来比网页早，见 L3-009",
+  "diff": "抽字、飞到中间放大、留空格都在同一毫秒，抽的都是「开」，不是答案；四套主题都对过",
   "shot": "shots/cL3-03.jpg shots/cL3-11.jpg shots/cL3-12.jpg shots/cL3-13.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-kit/entry.js:126"
  },
  {
   "id": "L3-003",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "变条子、换次序、从两边抽走，四套主题同一毫秒",
+  "shot": "shots/cL3-54.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-kit/entry.js:151"
  },
  {
   "id": "L3-004",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "从中间裂开、两半退开，四套主题同一毫秒",
+  "shot": "shots/cL3-55.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-kit/entry.js:176"
  },
  {
   "id": "L3-005",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "绕一圈再掐成两个圈，四套主题同一毫秒",
+  "shot": "shots/cL3-56.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-kit/entry.js:202"
  },
  {
   "id": "L3-006",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "别的句子退下、最后一句描一笔再往下走，四套主题同一毫秒",
+  "shot": "shots/cL3-57.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-kit/entry.js:227"
  },
  {
   "id": "L3-007",
   "status": "一样",
-  "diff": "逐格对，压成线和变成竹简在同一毫秒",
+  "diff": "压成线再变成竹简，纸本、城市同一毫秒",
   "shot": "shots/cL3-04.jpg shots/cL3-27.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-kit/entry.js:252"
  },
  {
   "id": "L3-008",
   "status": "一样",
-  "diff": "镜片扫过、变大贴近同一毫秒；放大到第几行随字的位置走，两边样例行距不同，不算差",
+  "diff": "镜片扫过、变大贴近，同一毫秒；放大到哪几个字随行距走，两边样例行距不同，不算差",
   "shot": "shots/cL3-05.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-kit/entry.js:267"
  },
  {
   "id": "L3-009",
-  "status": "差",
-  "diff": "位置 28/122、20 像素、粗细 500 都一样。两处不同：①断行，网页「是哪／一件？」，小程序「是哪一／件？」（网页有 text-wrap:pretty）；②进场演完后网页空 0.2 秒再淡入，小程序马上淡入，早 0.2 秒",
-  "shot": "shots/cL3-16.jpg shots/cL3-03.jpg",
+  "status": "一样",
+  "diff": "量出来 20 像素、粗 500、顶 122、左右 28，断行「是哪／一件？」也一样；进场演完空 0.2 秒再淡入。圆形句号自己画大标题，见 L3-092",
+  "shot": "shots/cL3-16.jpg shots/cL3-22.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxss:5"
  },
  {
   "id": "L3-010",
   "status": "一样",
-  "diff": "14.5 像素、答错粗 500、左 28、在题面下 10，量出来一样（行高 21.75 对 21）",
+  "diff": "14.5 像素、答错粗 500、在题面下 10，量出来一样；行高网页 21.75、小程序 21",
   "shot": "shots/cL3-08.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxss:8"
  },
  {
   "id": "L3-011",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "东西先坏、话后出：选字都在 0.76 秒那格已出，选图都在 0.83 秒那格已出。记一次错由服务器管，这里没验",
+  "shot": "shots/cL3-08.jpg shots/cL3-16.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/machine.js:173"
  },
  {
   "id": "L3-012",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "左 62、顶 50、高 44、字 14，点一下多出一条，答对那刻收掉，都一样。没有提示时该不出现：外壳看故事页传的 hintOn，那一种没拍",
+  "shot": "shots/cL3-31.jpg shots/cL3-25.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:20"
  },
  {
   "id": "L3-013",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "成品 0.7 秒移到顶 112、宽 366，第一句 0.45 秒后、第二句再隔 0.28 秒，逐格量的透明度和位置最多差一帧（约 0.03 秒）",
+  "shot": "shots/cL3-10.jpg shots/cL3-26.jpg shots/cL3-33.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:149"
  },
  {
   "id": "L3-014",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "离底 44、高 52、左右 28、圆角 26、字 16 粗 600，0.9 秒后淡入，四套主题底色都和网页同一个值（末世是浅灰白，不是紫）",
+  "shot": "shots/cL3-10.jpg shots/cL3-26.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxss:29"
  },
  {
   "id": "L3-015",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "0.62 秒缩小飞过去、题和按钮 0.25 秒淡掉，只差一两帧。落点是测试台给的，真故事页还没接（故事页里题目外壳还是占位的，见 L3-017）",
+  "shot": "shots/cL3-10.jpg shots/cL3-26.jpg shots/cL3-33.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:160"
  },
  {
   "id": "L3-016",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "网页：题 0.25 秒淡掉，故事同时淡入。小程序：外壳一帧就没了，没有淡出；故事回到原来那一行要故事页接上才看得到（故事页里题目外壳还是占位的，见 L3-017）",
+  "shot": "shots/cL3-45.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:236"
  },
  {
   "id": "L3-017",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "没做",
+  "diff": "网页做题时标题、三个数、宠物、听读 0.22 秒收起。小程序故事页还没接真的题目外壳：三条分支里 run-stage 的 q-shell 都指向占位组件 ./ph/index（只有「答对」「答错」「关」三个按钮），收起这一步也没有",
+  "shot": "shots/cL3-45.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/index.json:10"
  },
  {
   "id": "L3-018",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
+  "status": "差",
+  "diff": "四套主题五种配色逐个量，19 种一样；只有纸本蓝不同：网页底 #d2b286、强调 #8e2a1e，字底对比 9.0；小程序底 #b08c62、强调 #521811，对比 5.8",
   "shot": "",
-  "code": ""
+  "code": "chengyinhub-xcx/pages/playrun/components/q-kit/colors.js:10"
  },
  {
   "id": "L3-019",
   "status": "没验",
-  "diff": "还没查到，下一批补",
+  "diff": "反馈有 aria-live 会念；回复那几段没写进念的那一格（网页也只有反馈那格带 role=status，按「继续」拿焦点）。要真机开读屏才算验",
   "shot": "",
-  "code": ""
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:17"
  },
  {
   "id": "L3-020",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "不演进场、66 毫秒就是题，答完直接到结果，东西不移动。句号题里宠物的话先出来、宠物没画出来，可能是测试台取图慢，要真机看一眼",
+  "shot": "shots/cL3-41.jpg shots/cL3-42.jpg shots/cL3-43.jpg shots/cL3-44.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxss:39"
  },
  {
   "id": "L3-021",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "网页没有这一步。小程序：0.4 秒没回来出三个轮着亮的点，不露对错；断网出「再交一次」；句号停在要胀不胀、竹简停在发颤。真断网没试",
+  "shot": "chengyinhub-xcx/tests/playrun/m5-0/shots/states.jpg chengyinhub-xcx/tests/playrun/cmp-dot/shots/stardust-7-wait.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/machine.js:9"
  },
  {
   "id": "L3-022",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "网页看稿工具的手指本来就不进产品，小程序没有；各题自己的示范见 L3-034、055、078、099",
+  "shot": "shots/cL3-29.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:104"
  },
  {
   "id": "L3-023",
   "status": "没验",
-  "diff": "还没查到，下一批补",
+  "diff": "声音这次不查",
   "shot": "",
   "code": ""
  },
  {
   "id": "L3-024",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "没做",
+  "diff": "匾、四种材料、边框、竖格、砖墙和缺口都一样；缺口里剩下的那约三分之一笔画小程序没有，后端在出图（分支 dice/cmp-spell）",
+  "shot": "shots/cL3-06.jpg shots/cL3-11.jpg shots/cL3-12.jpg shots/cL3-13.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:64"
  },
  {
   "id": "L3-025",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "同一根手指同一毫秒：显影、洇水、沾墨、通电都对得上；差的只是缺口里没有剩下的笔画（L3-024）",
+  "shot": "shots/cL3-07.jpg shots/cL3-11.jpg shots/cL3-12.jpg shots/cL3-13.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:161"
  },
  {
   "id": "L3-026",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "4、8、12、21 个候选字逐块量，位置和大小都一样（66 或 48 像素），一行最多 6 个",
+  "shot": "shots/cL3-53.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/model.js:8"
  },
  {
   "id": "L3-027",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "拖的时候放大 1.12、抬高 26，四个时刻位置一样",
+  "shot": "shots/cL3-07.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:241"
  },
  {
   "id": "L3-028",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "点「渡」自己填进第一个空格",
+  "shot": "shots/cL3-43.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:135"
  },
  {
   "id": "L3-029",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "点已填的字，0.3 秒后都退回空格、字块亮回来",
+  "shot": "shots/cL3-08.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:144"
  },
  {
   "id": "L3-030",
   "status": "没验",
-  "diff": "还没查到，下一批补",
+  "diff": "数不同：网页震 14（轻的一档），小程序发的是 snap，中档（22～26）",
   "shot": "",
-  "code": ""
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:140"
  },
  {
   "id": "L3-031",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "最后一次离手到判错：星尘、纸本、末世 0.32 秒，城市 0.82 秒，两边一样；判对错改成问服务器",
+  "shot": "shots/cL3-08.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:172"
  },
  {
   "id": "L3-032",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "星尘、纸本、末世一样。城市：说明写「只灭错的那几格」，小程序照做，「头」0.1～0.6 秒里逐笔灭掉；网页这一次一直亮着（算完灭灯时间画面就停了，是网页自己的毛病）。建议留小程序的",
+  "shot": "shots/cL3-13.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:360"
  },
  {
   "id": "L3-033",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "2.1 秒连成一整块，量到 2106 毫秒两边相同；边框、金线、全亮的过程逐格一样。震动数没验",
+  "shot": "shots/cL3-09.jpg shots/cL3-11.jpg shots/cL3-12.jpg shots/cL3-13.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:370"
  },
  {
   "id": "L3-034",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "手指开始、走法、走完的时间都一样。城市主题：网页手指走过时剩下的笔画会亮，小程序匾上没有笔画，手指划过去什么都不发生（等 L3-024 的图）",
+  "shot": "shots/cL3-06.jpg shots/cL3-13.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:301"
  },
  {
   "id": "L3-035",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "同一块「振威将军第」，两边都从右往左排，缺口在最右边两格",
+  "shot": "shots/cL3-50.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/model.js:4"
  },
  {
   "id": "L3-036",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "66 毫秒匾就显好，之后一秒不动、没有示范",
+  "shot": "shots/cL3-43.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:91"
  },
  {
   "id": "L3-037",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「一笔都没差。」，轮着说的次序一样。气泡的字网页 15、小程序 14 像素，框大小差 5 像素以内",
+  "shot": "shots/cL3-40.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:8"
  },
  {
   "id": "L3-038",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「接上了！」，轮着说的次序一样。气泡的字网页 15、小程序 14 像素，框大小差 5 像素以内",
+  "shot": "shots/cL3-40.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:8"
  },
  {
   "id": "L3-039",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「这几个字我会念。」，轮着说的次序一样。气泡的字网页 15、小程序 14 像素，框大小差 5 像素以内",
+  "shot": "shots/cL3-40.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:8"
  },
  {
   "id": "L3-040",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「这下顺眼了。」，轮着说的次序一样。气泡的字网页 15、小程序 14 像素，框大小差 5 像素以内",
+  "shot": "shots/cL3-10.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:9"
  },
  {
   "id": "L3-041",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「早该是它。」，轮着说的次序一样。气泡的字网页 15、小程序 14 像素，框大小差 5 像素以内",
+  "shot": "shots/cL3-10.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:9"
  },
  {
   "id": "L3-042",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「好像差了一笔。」，轮着说的次序一样。站的位置不对，见 L3-045",
+  "shot": "shots/cL3-08.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:10"
  },
  {
   "id": "L3-043",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「看着有点别扭。」，轮着说的次序一样。站的位置不对，见 L3-045",
+  "shot": "shots/cL3-08.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:10"
  },
  {
   "id": "L3-044",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「我认字也不多。」，轮着说的次序一样。站的位置不对，见 L3-045",
+  "shot": "shots/cL3-08.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:10"
  },
  {
   "id": "L3-045",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "网页：从右边滑进来，脚在 659，刚好站在字块上沿（669）上面。小程序：从下面冒出来，脚在 679，压住「上」字块 10 像素；话那格也低 14",
+  "shot": "shots/cL3-08.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:15"
  },
  {
   "id": "L3-046",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "四张图的位置和大小量出来一样，斜的角度一样；5、6 张的没比（现在五张以上走原来的画面）",
+  "shot": "shots/cL3-14.jpg shots/cL3-19.jpg shots/cL3-20.jpg shots/cL3-21.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/engine/model.js:141"
  },
  {
   "id": "L3-047",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "底片、薄纸、蒙灰的石面、暗墙，四套都一样",
+  "shot": "shots/cL3-14.jpg shots/cL3-19.jpg shots/cL3-20.jpg shots/cL3-21.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/engine/glsl.js:1"
  },
  {
   "id": "L3-048",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "镜片大小、抬高、位置同一毫秒一样，四种镜片都对",
+  "shot": "shots/cL3-15.jpg shots/cL3-19.jpg shots/cL3-20.jpg shots/cL3-21.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/engine/model.js:160"
  },
  {
   "id": "L3-049",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "星尘留着、纸本两秒后变干、末世灰擦掉不回、城市一走就暗，都一样",
+  "shot": "shots/cL3-15.jpg shots/cL3-19.jpg shots/cL3-20.jpg shots/cL3-21.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/engine/model.js:103"
  },
  {
   "id": "L3-050",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "四种笔触和画到 15%～90% 的样子一样，差一点也合上。起笔震动没验",
+  "shot": "shots/cL3-15.jpg shots/cL3-19.jpg shots/cL3-20.jpg shots/cL3-21.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/engine/model.js:186"
  },
  {
   "id": "L3-051",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "半圈、一圈套两张都不算，0.5 秒左右自己散掉，没记错",
+  "shot": "shots/cL3-17.jpg shots/cL3-51.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/engine/model.js:206"
  },
  {
   "id": "L3-052",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "合上后理顺、多出一点尾巴，一样。震动没验：网页对 18-70-30、错 26；小程序对是轻中两下隔 55 毫秒，错是中档两下，数不同",
+  "shot": "shots/cL3-16.jpg shots/cL3-17.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/engine/model.js:243"
  },
  {
   "id": "L3-053",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "四种坏法和 1.65 秒都一样。纸本往下淌的墨：网页一合上就有一条，0.17 秒已经淌出一截；小程序 0.33 秒才冒头，慢约 0.2 秒",
+  "shot": "shots/cL3-16.jpg shots/cL3-19.jpg shots/cL3-20.jpg shots/cL3-21.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/engine/model.js:362"
  },
  {
   "id": "L3-054",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "2.7 秒、别的图退下、圈留着都一样。推近停的位置不同：网页停在顶 106（就是读回复的位置）；小程序停低约 80 像素，读回复时再往上移一次",
+  "shot": "shots/cL3-17.jpg shots/cL3-18.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/engine/model.js:428"
  },
  {
   "id": "L3-055",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "0.5 秒后开始，镜片从第一张滑到第二张再绕第一张大半圈，三秒里逐格一样；停手 9 秒再来那次没拍",
+  "shot": "shots/cL3-14.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/engine/model.js:322"
  },
  {
   "id": "L3-056",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "每张图一个按钮，按了就圈，2.77 秒到读回复，两边一样；小程序的名字多了图的说明「圈第 3 张，录音机」",
+  "shot": "shots/cL3-39.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/engine/model.js:256"
  },
  {
   "id": "L3-057",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "网页没有这一步。小程序四张都下载失败时，换成写着字的纸，照样能圈、能答对",
+  "shot": "shots/cL3-52.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/engine/run.js:47"
  },
  {
   "id": "L3-058",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「你眼睛真尖。」，轮着说的次序一样。气泡的字网页 15、小程序 14 像素，框大小差 5 像素以内",
+  "shot": "shots/cL3-39.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:4"
  },
  {
   "id": "L3-059",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「我也是看的这张！」，轮着说的次序一样。气泡的字网页 15、小程序 14 像素，框大小差 5 像素以内",
+  "shot": "shots/cL3-39.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:4"
  },
  {
   "id": "L3-060",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「圈得真圆。」，轮着说的次序一样。气泡的字网页 15、小程序 14 像素，框大小差 5 像素以内",
+  "shot": "shots/cL3-39.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:4"
  },
  {
   "id": "L3-061",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「嗯，就是它。」，轮着说的次序一样。气泡的字网页 15、小程序 14 像素，框大小差 5 像素以内",
+  "shot": "shots/cL3-18.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:5"
  },
  {
   "id": "L3-062",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「我就说再看看嘛。」，轮着说的次序一样。气泡的字网页 15、小程序 14 像素，框大小差 5 像素以内",
+  "shot": "shots/cL3-18.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:5"
  },
  {
   "id": "L3-063",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「我也看花眼了。」，轮着说的次序一样。站的位置不对，见 L3-067",
+  "shot": "shots/cL3-16.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:6"
  },
  {
   "id": "L3-064",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「凑近点，再瞧瞧。」，轮着说的次序一样。站的位置不对，见 L3-067",
+  "shot": "shots/cL3-16.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:6"
  },
  {
   "id": "L3-065",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「我刚也盯着它看。」，轮着说的次序一样。站的位置不对，见 L3-067",
+  "shot": "shots/cL3-16.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:6"
  },
  {
   "id": "L3-066",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "没做",
+  "diff": "网页跳完以后原地转一圈（约 1.95～3 秒）。小程序只反复欢呼，不转：外壳已把转圈的数传过去，run-pet 的 good() 还不认",
+  "shot": "shots/cL3-39.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-pet/core.js:87"
  },
  {
   "id": "L3-067",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "网页：脚在 839，话贴着屏幕底（813～841），不碰图。小程序：脚在 822，下面空出 20 像素；话在 741～781，盖住图的下边",
+  "shot": "shots/cL3-16.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:11"
  },
  {
   "id": "L3-068",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "字号、行、纸的位置、四句的高一样；纸和灯箱都对过。6 句的没拍",
+  "shot": "shots/cL3-22.jpg shots/cL3-27.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/engine/model.js:22"
  },
  {
   "id": "L3-069",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "推到 20%～95% 每格一样，先顶一下再让开；往下推也一样",
+  "shot": "shots/cL3-23.jpg shots/cL3-25.jpg shots/cL3-27.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/engine/model.js:121"
  },
  {
   "id": "L3-070",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两根手指各推一头，五个时刻一样；放开后收紧也一样",
+  "shot": "shots/cL3-47.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/engine/model.js:121"
  },
  {
   "id": "L3-071",
   "status": "没验",
-  "diff": "还没查到，下一批补",
+  "diff": "数不同：网页 8（轻）、末世 16；小程序每压过一句都是 snap，中档，纸本和城市偏重",
   "shot": "",
-  "code": ""
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/engine/model.js:137"
  },
  {
   "id": "L3-072",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "0.62 秒僵住、微颤，之后才揭晓，同一毫秒",
+  "shot": "shots/cL3-23.jpg shots/cL3-24.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/engine/model.js:190"
  },
  {
   "id": "L3-073",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "撑大、墨吃足、灯全亮的过程逐格一样；松手到读回复，纸本、城市都只差两三帧",
+  "shot": "shots/cL3-25.jpg shots/cL3-28.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/engine/model.js:225"
  },
  {
   "id": "L3-074",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "压扁、墨挤出来、过载冒火花、弹开、写上回应，逐格一样（弹开最多晚两帧）",
+  "shot": "shots/cL3-24.jpg shots/cL3-27.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/engine/model.js:209"
  },
  {
   "id": "L3-075",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "压到只剩坏过的那句，松手 0.45 秒弹开，不交",
+  "shot": "shots/cL3-48.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/engine/model.js:159"
  },
  {
   "id": "L3-076",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "选了就活过来，过程一样。「选了 ·」网页的故事卡上自己也没显示，小程序没有这几个字",
+  "shot": "shots/cL3-49.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/engine/model.js:203"
  },
  {
   "id": "L3-077",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "这句两边各顶一下，0.7 秒内每格一样",
+  "shot": "shots/cL3-22.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/engine/model.js:150"
  },
  {
   "id": "L3-078",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "打开后合一下再展开，1.3～2.8 秒每格一样",
+  "shot": "shots/cL3-22.jpg shots/cL3-27.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/engine/model.js:280"
  },
  {
   "id": "L3-079",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "每句一个按钮，按了自己压到只剩它，再揭晓",
+  "shot": "shots/cL3-37.jpg shots/cL3-49.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/engine/model.js:170"
  },
  {
   "id": "L3-080",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "都能用。网页四行挤在上面，每行高 51，回应写在题面下；小程序每行高 113、铺满一屏，字往里缩 16，回应写在那一行里，选对后要约 1 秒才到回复（网页马上）",
+  "shot": "shots/cL3-46.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/index.wxss:6"
  },
  {
   "id": "L3-081",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "都不弹不颤，直接到结果。小程序答对时，坏过那句的回应还在空处留约 0.3 秒才淡掉；网页没有。（网页的墨团会停在半路，是网页的毛病）",
+  "shot": "shots/cL3-41.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/index.js:135"
  },
  {
   "id": "L3-082",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "字一样：两边都念出「我也想选它！」。时刻不同：网页走进来站稳，1.3 秒才开口；小程序 0.7 秒就开口，run-pet 还不认外壳传的时间",
+  "shot": "shots/cL3-37.jpg shots/cL3-38.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/pet.js:4"
  },
  {
   "id": "L3-083",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "字一样：两边都念出「嘿，跟我想的一样。」。时刻不同：网页走进来站稳，1.3 秒才开口；小程序 0.7 秒就开口，run-pet 还不认外壳传的时间",
+  "shot": "shots/cL3-37.jpg shots/cL3-38.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/pet.js:4"
  },
  {
   "id": "L3-084",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "字一样：两边都念出「就是它，我刚要说。」。时刻不同：网页走进来站稳，1.3 秒才开口；小程序 0.7 秒就开口，run-pet 还不认外壳传的时间",
+  "shot": "shots/cL3-37.jpg shots/cL3-38.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/pet.js:4"
  },
  {
   "id": "L3-085",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "字一样：两边都念出「这回选稳了。」。时刻不同：网页走进来站稳，1.3 秒才开口；小程序 0.7 秒就开口，run-pet 还不认外壳传的时间",
+  "shot": "shots/cL3-26.jpg shots/cL3-33.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/pet.js:5"
  },
  {
   "id": "L3-086",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "字一样：两边都念出「绕了一圈，找着了。」。时刻不同：网页走进来站稳，1.3 秒才开口；小程序 0.7 秒就开口，run-pet 还不认外壳传的时间",
+  "shot": "shots/cL3-26.jpg shots/cL3-33.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/pet.js:5"
  },
  {
   "id": "L3-087",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「它装得真像。」，轮着说的次序一样。竹简里气泡顶边高出 13 像素、宽出 8 像素；句号里的见 L3-102",
+  "shot": "shots/cL3-24.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/pet.js:6"
  },
  {
   "id": "L3-088",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「我差点也信了。」，轮着说的次序一样。竹简里气泡顶边高出 13 像素、宽出 8 像素；句号里的见 L3-102",
+  "shot": "shots/cL3-24.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/pet.js:6"
  },
  {
   "id": "L3-089",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "两边都念出「少一个，更好挑了。」，轮着说的次序一样。竹简里气泡顶边高出 13 像素、宽出 8 像素；句号里的见 L3-102",
+  "shot": "shots/cL3-24.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-choice/pet.js:6"
  },
  {
   "id": "L3-090",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "没做",
+  "diff": "网页：站稳后先压到很扁（只剩 42 高），再弹起 26，1.3～1.95 秒。小程序：0.85 秒普通跳两下，没有压扁那一下，外壳已传数，run-pet 还不认",
+  "shot": "shots/cL3-37.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-pet/core.js:87"
  },
  {
   "id": "L3-091",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "胀满的时间（1.02 秒）、星尘一刀切、末世横闸都一样了。字掉进圆里早约 0.15 秒：1.09 秒网页的字刚松动，小程序已经散开；1.29 秒网页还在飞，小程序已经掉完",
+  "shot": "shots/cL3-01.jpg shots/cL3-02.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-kit/entry.js:305"
  },
  {
   "id": "L3-092",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "星尘黑白、末世橙和灰白，整屏两色、返回跟着换色，都一样。胶囊在微信里只能变黑白，没真机看",
+  "shot": "shots/cL3-30.jpg shots/cL3-34.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-dot/engine/model.js:18"
  },
  {
   "id": "L3-093",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "四个、三个圆的圆心、半径、字号，两边读出来的数一样；5、6 个的没拍",
+  "shot": "shots/cL3-30.jpg shots/cL3-31.jpg shots/cL3-34.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-dot/engine/model.js:44"
  },
  {
   "id": "L3-094",
   "status": "没验",
-  "diff": "还没查到，下一批补",
+  "diff": "样例里没有带括号的选项，两边都没出现这种断行，只看到代码有",
   "shot": "",
-  "code": ""
+  "code": "chengyinhub-xcx/pages/playrun/components/q-dot/engine/type.js:50"
  },
  {
   "id": "L3-095",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "沿圈拨到底，20%～100% 每格一样。震动：到底中档，和 22 对得上；路上每格轻，和 3 对得上（没真机）",
+  "shot": "shots/cL3-30.jpg shots/cL3-34.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-dot/engine/model.js:141"
  },
  {
   "id": "L3-096",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "转回去 0.81 秒（量到两边同值），再停 0.62 秒要胀不胀，每格一样",
+  "shot": "shots/cL3-30.jpg shots/cL3-34.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-dot/engine/model.js:167"
  },
  {
   "id": "L3-097",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "胀破、翻色、海报、缩回句号，星尘和末世 15 格都一样",
+  "shot": "shots/cL3-32.jpg shots/cL3-36.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-dot/engine/model.js:257"
  },
  {
   "id": "L3-098",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "鼓起、瘪掉、缩成句号、剩下的圆让开变大，八格一样；标题收起那一下最多差一帧",
+  "shot": "shots/cL3-31.jpg shots/cL3-35.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-dot/engine/model.js:236"
  },
  {
   "id": "L3-099",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "网页：3.4 秒后第一个圆往底下晃到约四成，每 5.2 秒一次，没有手指。小程序：刚能动就示范，一路转到最底下还停一下，带手指点；之后 5 秒没动再来",
+  "shot": "shots/cL3-29.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-dot/engine/model.js:194"
  },
  {
   "id": "L3-100",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "每个选项都有按钮。网页按一下就选；小程序第一下只把圆转到底（名字变成「就选它，…」），再按一下才选",
+  "shot": "shots/cL3-38.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-dot/engine/model.js:180"
  },
  {
   "id": "L3-101",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "一样",
+  "diff": "66 毫秒就是摆好的题，没有进场。答完小程序直接到结果，网页还会把整段演完",
+  "shot": "shots/cL3-42.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-dot/engine/model.js:370"
  },
  {
   "id": "L3-102",
-  "status": "没验",
-  "diff": "还没查到，下一批补",
-  "shot": "",
-  "code": ""
+  "status": "差",
+  "diff": "宠物的位置一样（右边再出去 22）。话那格不同：网页 77 宽、折成两行、紧挨着宠物；小程序 114 宽、一行，往左伸 67 像素，盖住底下正中那颗句号",
+  "shot": "shots/cL3-31.jpg shots/cL3-35.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-pet/bubble.js:26"
  }
 ]
