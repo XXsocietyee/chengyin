@@ -1,1 +1,1 @@
-<view class="w"><stack bind:hit="hit" bind:rolled="rolled" bind:dead="dead" /><ask bind:done="done" /></view>
+<view class="w"><stack id="stack" bind:hit="hit" bind:rolled="rolled" bind:dead="dead" /><ask id="ask" bind:done="done" /></view>

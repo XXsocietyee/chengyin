@@ -1,4 +1,4 @@
-.a { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; padding: 14px 16px 34px; background: #1d1d1c; color: #f2f2f0; }
+.a { position: absolute; left: 0; right: 0; bottom: 0; height: 158px; box-sizing: border-box; padding: 14px 16px 34px; background: #1d1d1c; color: #f2f2f0; }
 .a__r { display: flex; flex-direction: row; margin-bottom: 12px; }
 .a__c { flex: 1; height: 46px; line-height: 46px; margin: 0 4px; border-radius: 23px; text-align: center; font-size: 17px; background: #343433; }
 .a__c--on { background: #ff5b4d; color: #0a0a0a; }

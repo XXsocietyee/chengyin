@@ -1,7 +1,7 @@
 <view class="s">
   <scroll-view class="s__sc" scroll-y type="list" enable-flex>
     <view class="s__top">上下滑一滑，再拎起骰子甩出去</view>
-    <view wx:for="{{lines}}" wx:key="*this" class="s__p">{{item}}</view>
+    <view class="s__p">{{lines[0]}}</view>
     <canvas type="2d" id="pic" class="s__pic" />
     <view class="s__hand">等她来拿</view>
     <view class="s__b" bindtap="hit">点我 {{hits}}</view>

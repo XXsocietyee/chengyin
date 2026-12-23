@@ -31,7 +31,7 @@ Component({
       const loop = () => {
         if (this.gone) return;
         t += 1;
-        for (let y = 0; y < 10; y += 1) for (let x = 0; x < 10; x += 1) {
+        for (let y = 0; y < 6; y += 1) for (let x = 0; x < 10; x += 1) {
           c.fillStyle = (x + y + Math.floor(t / 30)) % 2 ? '#d8a552' : '#2b5a7a';
           c.fillRect(x * 30, y * 30, 30, 30);
         }
