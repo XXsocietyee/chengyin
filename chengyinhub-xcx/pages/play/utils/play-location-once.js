@@ -94,7 +94,7 @@ function methods() {
     },
     /** 开局动作(开游戏 / 到达 / 提交)缺定位时先挂起,定位拿到后自动接着做;换局就作废 */
     _setPendingStart(resume) {
-      const key = this._sessionKey(); this._switchAsk = '';   // r17g:这一次是开局动作在问,不是抽屉开关
+      const key = this._sessionKey(); this._switchAsk = ''; this._fromSwitch = false;   // r17g:这一次是开局动作在问,不是抽屉开关
       this._pendingStart = () => { if (key === this._sessionKey()) resume(); };
     },
     _runPendingStart() {
@@ -105,7 +105,7 @@ function methods() {
     /** 站点卡「开启定位」:系统已拒绝 → 去设置;从没问过系统 → 重新给一次用途说明 */
     onEnableLocation() {
       if (this._isPlayAccountCurrent && !this._isPlayAccountCurrent()) return;
-      this._playLocationDeclined = false; this._locConsent = true; this._switchAsk = '';
+      this._playLocationDeclined = false; this._locConsent = true; this._switchAsk = ''; this._fromSwitch = false;
       if (this._runSessionScope) storyResume.patch(this._runSessionScope(), { locationDeclined: false });
       if (typeof wx.getSetting !== 'function') return;
       wx.getSetting({
@@ -151,7 +151,7 @@ function methods() {
     _locationSwitch(row) {
       if (this._locationRequesting) return;
       this._loadSwitches();
-      if (!this.data.gpsOk) { this._askAgain(); this._switchAsk = row; this.requestPlayLocation(); return; }
+      if (!this.data.gpsOk) { this._askAgain(); this._switchAsk = row; this._fromSwitch = true; this.requestPlayLocation(); return; }
       const key = row + 'Off', off = !this.data[key];
       this._setSwitches({ [key]: off });
       if (!off) { if (!this.data.allDone && this.data.runState !== 'paused') this.watchLocation(); return; }
@@ -239,7 +239,7 @@ function methods() {
     },
     /** 定位说明里点「扫站点码」:有要到的站就直接打开扫码到达(扫的是站点码);到达规则不变 */
     _scanInstead() {
-      if (this._locSilent || this._playDisposed || this._themeHidden || this._freeStart() || !this._hasStationCodes() || typeof this.onScanArrive !== 'function') return;
+      if (this._fromSwitch || this._locSilent || this._playDisposed || this._themeHidden || this._freeStart() || !this._hasStationCodes() || typeof this.onScanArrive !== 'function') return;
       const node = typeof this._arriveTarget === 'function' ? this._arriveTarget() : null;
       if (node && !node.done) this.onScanArrive();
     },
@@ -247,7 +247,7 @@ function methods() {
     _locationGuide(err) { return locStart.guide(this, err); },
     /** 圣诞颂歌:开局不卡定位、没有站点码(2026-12-14 业主) */
     _freeStart() { return locStart.freeStart(this.data.topicId); },
-    _locAsk() { const a = locStart.ask(this.data.topicId); if (this._switchAsk) a.content = locStart.SWITCH_WHY; if (!this._hasStationCodes()) a.cancel = '暂不开启'; return a; },   // routes16 N2:没有站点码的路线取消键不写「扫站点码」
+    _locAsk() { const a = locStart.ask(this.data.topicId); if (this._fromSwitch) a.content = locStart.SWITCH_WHY; if (this._fromSwitch || !this._hasStationCodes()) a.cancel = '暂不开启'; return a; },   // routes16 N2:没有站点码的路线取消键不写「扫站点码」
     /** routes16 N2:现场有能扫的站点码 = 路线里有合作商家站(店内静态码 / 商家出示的一次性码);城市街面路线没有,不给「扫站点码 / 扫码到达」 */
     _hasStationCodes() { return Number(this.data.merchantCount) > 0; },
     /** 50 米内点亮「我已到达」(F08:只点亮,不自动到达)。routes16 五轮(模拟器 9914001:每秒推定位、人在站上,nearNodeId 一直是 null):

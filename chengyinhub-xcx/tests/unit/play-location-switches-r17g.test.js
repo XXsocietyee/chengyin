@@ -132,3 +132,13 @@ test('说明文案(业主 12-23 确认):两枚开关问的是记录路线和到�
   const h = phone(); h.tap(TRAIL); h.log.asks[0].fail(); h.page._locateThen(() => {})
   assert.equal(h.log.asks[1].content, START); h.agree(); assert.deepEqual(h.on(), [true, true])
 })
+
+test('有站点码的路线:从开关问时取消键是「暂不开启」,点了留在本局、不开扫码;「怎么打开」引导也一样;到达那张仍是「扫站点码」', () => {
+  const mk = () => { const h = phone(); h.scans = 0; h.page.data.merchantCount = 2; h.page._arriveTarget = () => ({ nodeId: 5, done: false }); h.page.onScanArrive = () => { h.scans++ }; h.page._offerStartModes = () => false; return h }
+  for (const row of [TRAIL, REMIND]) {
+    const h = mk(); h.tap(row); assert.equal(h.log.asks[0].cancelText, '暂不开启'); h.answer(false); assert.equal(h.scans, 0)
+    h.tap(row); h.answer(true); h.log.reads.at(-1).fail({ errMsg: 'getLocation:fail auth deny' })
+    assert.equal(h.log.asks.at(-1).title, '打开定位'); assert.equal(h.log.asks.at(-1).cancelText, '暂不开启'); h.answer(false); assert.equal(h.scans, 0)
+    h.page._askAgain(); h.page._locateThen(() => {}); assert.equal(h.log.asks.at(-1).cancelText, '扫站点码'); h.answer(false); assert.equal(h.scans, 1)
+  }
+})
