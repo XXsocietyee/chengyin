@@ -547,7 +547,7 @@ class RegistryContractTest(unittest.TestCase):
                     "launch-f-money": 2,  # f-money CreatorIncomeDetailIdempotencyMySqlIT
                     "launch-f-money3": 4,  # f-money3 FreeExploreSelfPlayPriceGateMySqlIT
                     "us-route-pass-proof": 5,  # backend-1222 U3 UsRoutePassSaleMySqlIT
-                    "data-retention-end-dates": 14}  # backend-1222 P3 DataRetentionEndDateMySqlIT
+                    "data-retention-end-dates": 13}  # backend-1222 P3 DataRetentionEndDateMySqlIT
         reg = registry()
         totals = {name: sum(reg["classes"][fqcn]["tests"] for fqcn in batch["classes"])
                   for name, batch in reg["batches"].items()}

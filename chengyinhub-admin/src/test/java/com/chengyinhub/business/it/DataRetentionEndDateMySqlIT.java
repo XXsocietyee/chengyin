@@ -244,26 +244,14 @@ class DataRetentionEndDateMySqlIT {
         assertTrue(report.skipped.get("not_finished_or_open_items") >= 9);
     }
 
-    // ==================== 玩家付款与向个人出款两步互不影响 ====================
+    // ==================== 玩家付款不在本作业里 ====================
 
     @Test
-    void onlyThePlayerPaymentStepOnLeavesEveryPayoutRowUnchanged() {
-        seedEverything();
-        String payouts = db.queryForList(PAYOUT_ROWS).toString();
-        DataRetentionEndDateTask task = task();
-        ReflectionTestUtils.setField(task, "playerPaymentEnabled", true);
-        ReflectionTestUtils.setField(task, "playerPaymentCountOnly", false);
-        task.run();
-        assertEquals(payouts, db.queryForList(PAYOUT_ROWS).toString());
-    }
-
-    @Test
-    void onlyThePayoutStepOnLeavesEveryPaymentRowUnchanged() {
+    void everyStepOnNeverChangesAPlayerPaymentRow() {
         seedEverything();
         String payments = db.queryForList(PAYMENT_ROWS).toString();
         DataRetentionEndDateTask task = task();
-        ReflectionTestUtils.setField(task, "payoutEnabled", true);
-        ReflectionTestUtils.setField(task, "payoutCountOnly", false);
+        enableAll(task, false);
         task.run();
         assertEquals(payments, db.queryForList(PAYMENT_ROWS).toString());
         assertEquals(0, db.queryForObject("select count(*) from member_cash_withdraw where status = 1 and openid is not null",
@@ -468,7 +456,7 @@ class DataRetentionEndDateMySqlIT {
     }
 
     private static void enableAll(DataRetentionEndDateTask task, boolean countOnly) {
-        for (String step : Arrays.asList("playerPayment", "payout", "consent", "ticket")) {
+        for (String step : Arrays.asList("payout", "consent", "ticket")) {
             ReflectionTestUtils.setField(task, step + "Enabled", true);
             ReflectionTestUtils.setField(task, step + "CountOnly", countOnly);
         }

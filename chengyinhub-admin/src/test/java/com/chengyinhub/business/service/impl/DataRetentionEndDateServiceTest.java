@@ -77,15 +77,6 @@ class DataRetentionEndDateServiceTest {
     }
 
     @Test
-    void playerPaymentStepNeverTouchesAnyTableAndSaysWhy() {
-        StepReport r = service.clearPlayerPaymentOpenids(cutoff, false, 10, 2);
-        assertEquals("player_payment_openid", r.step);
-        assertEquals(0, r.changed);
-        assertEquals(1, r.skipped.get("wx_pay_order_intent_left_out_request_hash_checked_again"));
-        verifyNoInteractions(withdraws, consents, tickets);
-    }
-
-    @Test
     void consentCountOnlyPagesByIdAndNeverWrites() {
         when(consents.selectWithdrawnIpCandidateIds(cutoff, 0L, 2)).thenReturn(Arrays.asList(3L, 4L));
         when(consents.selectWithdrawnIpCandidateIds(cutoff, 4L, 2)).thenReturn(Collections.singletonList(9L));
