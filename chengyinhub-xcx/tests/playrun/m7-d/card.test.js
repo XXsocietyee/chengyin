@@ -85,7 +85,7 @@ test('对比度（算的）：卡上每行字 ≥ 4.5，骰子的数 ≥ 3，按
     const c = skin(l, p);
     c.face.forEach((g) => ['ink', 'mute', 'acc'].forEach((k) => { const v = tint.contrast(c[k], g); low = Math.min(low, v); assert.ok(v >= 4.5, [l, p, k, v.toFixed(2)].join(' ')); }));
     assert.ok(tint.contrast(c.pageInk, c.bg) >= 4.5);
-    assert.ok(tint.contrast(tint.mix(c.bg, c.pageInk, 0.8), c.bg) >= 4.5, l + p);
+    assert.ok(tint.contrast(tint.mix(c.bg, c.pageInk, c.kick), c.bg) >= 4.5, l + p);
     assert.ok(tint.contrast(c.pageInk, tint.mix(c.bg, c.pageInk, 0.08)) >= 4.5);
     assert.ok(tint.contrast(c.mid, c.acc) >= 4.5);
   }));

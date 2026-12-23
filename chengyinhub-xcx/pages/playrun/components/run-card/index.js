@@ -77,7 +77,7 @@ Component({
       this._sky = sky.ok(this);
       this.setData({
         fit, busy: '', art: '', artBad: false, noteArt: '', photoOk: true, petOk: true,
-        vars: '--ink:' + card.pageInk + ';--bg:' + card.bg + ';--soft:' + tint.alpha(card.pageInk, 0.08) + ';--line:' + tint.alpha(card.pageInk, 0.14) + ';--card-ink:' + card.ink + ';--card-mute:' + card.mute + ';--card-acc:' + card.acc + ';--card-mid:' + card.mid + ';',
+        vars: '--kick:' + card.kick + ';--ink:' + card.pageInk + ';--bg:' + card.bg + ';--soft:' + tint.alpha(card.pageInk, 0.08) + ';--line:' + tint.alpha(card.pageInk, 0.14) + ';--card-ink:' + card.ink + ';--card-mute:' + card.mute + ';--card-acc:' + card.acc + ';--card-mid:' + card.mid + ';',
         head: d.kicker || d.take ? { kicker: d.kicker, take: d.take } : null,
         fitCard: 'left:' + px(fit.cardLeft) + ';top:' + px(fit.cardTop) + ';transform:scale(' + fit.scale.toFixed(4) + ');',
         front: {

@@ -1,113 +1,100 @@
-// 故事页和掷骰之间的先后：什么时候放倒这一页、什么时候让玩家抓骰子、掷完怎么立起来。不碰页面和微信，都由外面传。
-// createHost({ clock, api, set, page, reduced })
-//   set(patch)  写进页面的 dice.*：on fall stage mid side end ending
-//   page        { lock(on) 锁滚动  relay(run) 重铺正文  open(kind) 换成新的一页：start 第一章 | ending 结局  tell(why) 没做成时给玩家看的话 }
+// 故事页这一侧：总控（run-stage）说到哪一场了，这里定那一页什么时候倒、什么时候立、骰子和支线放在哪一段。
+// 不发请求、不算规则、不碰微信。createHost({ set, page })
+//   set(patch)  写进页面的 dice.*
+//   page.tell(name, payload)  跟总控说话          page.lay()     把正文铺出来（第一次）
+//   page.paras() page.prior() 现在铺着的正文、前几章   page.chapterId()
+//   page.tale()  原来的结局照讲                    page.finish()  打开原来的记录面板
+//   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
+//   其余 page.share again login update leave hint toast：玩家点了哪个就叫哪个
 const place = require('./place.js');
 const die = require('../components/story-die/model.js');
 
-const FALL = 560, RISE = 520, STAGE_OUT = 460, GRACE = 240;
+const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
+const VEIL = ['ending', 'card', 'pet'];           // 那一页先收起
+const READ = ['story', 'read', 'off'];            // 玩家在读
 
-function createHost({ clock, api, set, page, reduced }) {
-  let run = null, busy = '', n = 0, waiting = null, live = true, sideState = 'idle';
-  let paras = [], chapterId = '', opening = '';
+function createHost({ set, page }) {
+  let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false;
 
-  // 页面那边的动画演完会来说一声；没来也不能卡住
-  const until = (dir, ms) => new Promise((ok) => {
-    let done = false;
-    const end = () => { if (!done) { done = true; waiting = null; ok(live); } };
-    waiting = { dir, end };
-    clock.wait(reduced ? GRACE : ms + GRACE).then(end);
-  });
-  const turn = (dir) => { set({ fall: `${dir}#${++n}` }); return until(dir, dir === 'down' ? FALL : RISE); };
-
-  function view() {
-    if (!run || !run.enabled) return { on: false, mid: null, side: null, end: null, ending: null };
-    const at = place.midAt(run, paras, chapterId), text = at < 0 ? '' : (paras[at].kind === 'text' && paras[at].text) || '';
-    const show = (kind, t) => { const d = die.fromRun(run, { kind, text: t }); return d && opening === kind ? { ...d, state: 'opening', die: null, miss: '' } : d; };
-    const mid = at < 0 ? null : show('mid', text), won = !!mid && mid.state === 'done' && run.mid.ok;
-    return { on: true, run, mid: mid && { at, d: mid }, side: won ? place.sideOf(run, sideState) : null, end: show('end', ''), ending: opening ? null : run.ending };
-  }
-  const paint = () => set(view());
-
-  function take(next) {
-    run = next;
-    if (run && run.enabled && run.side && run.side.done) sideState = 'done';
-    return run;
+  function paint() {
+    if (!run || !run.enabled) { set({ mid: null, side: null, end: null, echo: null }); return; }
+    const paras = page.paras();
+    const at = place.midAt(run, paras, page.chapterId());
+    const draw = (kind, text) => {
+      const d = die.fromRun(run, { kind, text });
+      return d && opening === kind ? { ...d, state: 'opening', die: null, miss: '' } : d;
+    };
+    const mid = at < 0 ? null : draw('mid', paras[at].kind === 'text' ? paras[at].text : '');
+    const won = !!mid && mid.state === 'done' && run.mid.ok;
+    const echo = {};
+    paras.concat(page.prior()).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x); });
+    set({ mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side) } : null, end: draw('end', ''), echo });
   }
 
-  /** 打开掷骰那一屏。from = 正文里那颗小骰子的位置 */
-  async function roll(kind, from) {
-    if (busy || !live) return false;
-    busy = kind; opening = kind;
-    page.lock(true);
+  const fall = (dir) => { n += 1; set({ fall: `${dir}#${n}` }); };
+
+  function view(v) {
+    const was = scene;
+    scene = v.scene;
+    step = v.step;
+    if (scene === 'boot') return;
+    opening = scene === 'duel' ? v.kind : '';
+    const flat = DOWN.includes(scene) && step !== 'leave';
+    if (flat && !down) { down = true; fall('down'); }
+    const first = !ready && !DOWN.includes(scene);
+    if (first) { ready = true; page.lay(); }
+    if (!flat && down) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else fall('up'); }
+    set({ veil: VEIL.includes(scene), lock: !READ.includes(scene), scene });
     paint();
-    set({ stage: { show: true, kind, from: from || null, hold: true } });
-    if (!(await turn('down'))) return false;
-    set({ 'stage.hold': false });
-    return true;
+    if (was === 'ball' && scene !== 'ball') page.tilt();
+    if (scene === 'read' && step === 'text' && !told) { told = true; page.tale(); }
   }
 
-  /** 掷骰那一屏演完了 */
-  async function rolled(kind) {
-    if (!busy || busy === 'out' || !live) return;
-    const was = busy;
-    busy = 'out';
-    set({ 'stage.show': false });   // 它自己淡出，这一页同时立起来
-    const still = !run || (was === 'end' ? run.phase !== 'DONE' : was === 'mid' && !(run.mid && run.mid.final));
-    opening = was === 'mid' && !still ? 'mid' : '';   // 骰子飞回来以前先不露点数
-    if (was === 'first' && run && run.phase === 'PLAY') page.open('start');
-    else if (was === 'end' && !still) page.open('ending');
-    paint();
-    const up = turn('up');
-    await Promise.all([up, clock.wait(STAGE_OUT)]);
-    if (!live) return;
-    opening = ''; busy = '';
-    set({ stage: null, fall: '' });
-    page.lock(false);
-    paint();
-    follow();
-  }
-
-  /** 服务器说现在就该演的（开局、归零、问重掷），自己打开 */
-  function follow() {
-    const kind = busy ? '' : place.due(run);
-    if (kind) roll(kind, null);
-  }
-
-  /** 答完题、走完站以后再问一次服务器 */
-  async function refresh() {
-    let next;
-    try { next = await api.state(); } catch (e) { return null; }   // 没读到：留着上一份，下次再读
-    if (!live) return null;
-    take(next);
-    if (!busy) { page.relay(run); paint(); follow(); }
-    return run;
-  }
+  const PAGE = {
+    'die-idle': () => { opening = ''; paint(); },
+    off: () => page.off(),
+    'question-done': (p) => closed(p),
+    'question-closed': (p) => closed(p),
+    'question-fallback': (p) => closed(p),
+    drift: () => set({ veil: false }),
+    overflow: (p) => set({ more: p.text || '' }),
+    share: (p) => page.share(p.path),
+    'share-failed': () => page.toast('没画好，再试一次'),
+    again: () => page.again(),
+    record: () => page.finish(),
+    'pet.hint': () => page.hint(),
+    hint: () => page.hint(),
+    login: () => page.login(),
+    update: () => page.update(),
+    leave: () => page.leave(),
+  };
+  function closed({ stop }) { if (stop === 0 && side === 'opening') { side = 'idle'; paint(); } }
 
   return {
-    refresh,
-    run: () => run,
-    resumeAt: () => place.resumeAt(run),
-    /** 正文重新铺过：骰子跟着换位置 */
-    laid(list, chapter) { paras = list || []; chapterId = chapter; if (run) paint(); },
-    /** 总控拿到了新的一局状态 */
-    onRun(next) { take(next); if (!busy) paint(); else set({ run }); },
+    view,
+    run(next) { run = next; paint(); },
+    page(type, payload) { if (Object.hasOwn(PAGE, type)) PAGE[type](payload || {}); },
+    paint,
+    /** 骰子、支线、下一章这几个组件要做的事 */
     act(type, payload) {
       const p = payload || {};
-      if (type === 'open-roll') return roll(p.kind, p.from);
-      if (type === 'open-question') { sideState = 'opening'; paint(); return Promise.resolve(true); }
-      return Promise.resolve(false);
+      if (type === 'open-roll') { opening = p.kind; paint(); page.tell('open-roll', p); }
+      if (type === 'mid-seen') page.tell('mid-seen');
+      if (type === 'open-question') { side = 'opening'; paint(); page.tell('question', { stop: 0 }); }
     },
-    /** 支线那道题关上了：做完由服务器说，没做完就还能再点 */
-    sideClosed() { if (sideState === 'opening') sideState = 'idle'; return refresh(); },
-    stageDone: (e) => rolled((e && e.kind) || busy),
-    /** 没掷成、玩家退出来 */
-    stageQuit(why) { if (why) page.tell(why); return rolled(busy); },
-    fallen(dir) { if (waiting && waiting.dir === dir) waiting.end(); },
-    leave() { set({ fall: '' }); },
-    free() { live = false; if (waiting) waiting.end(); clock.free(); },
-    get busy() { return busy; },
+    /** 章末那一下点在结局章上：讲完了，轮到最后一屏；从纪念卡回来的再点，就再看卡 */
+    tail() {
+      if (scene !== 'read') return false;
+      page.tell(step === 'over' ? 'memento' : 'ending-bottom');
+      return true;
+    },
+    /** 掷完结尾以前，原来的通关先别出来 */
+    holds: () => !run || run.phase !== 'DONE' || scene !== 'off',
+    /** 等得太久：先让玩家读 */
+    late() { if (!ready && scene === 'boot') { ready = true; page.lay(); set({ veil: false, lock: false }); } },
+    ready: () => ready,
+    resumeAt: () => place.resumeAt(run),
   };
 }
 
-module.exports = { createHost, FALL, RISE, STAGE_OUT };
+module.exports = { createHost };

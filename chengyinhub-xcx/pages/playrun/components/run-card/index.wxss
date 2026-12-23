@@ -2,7 +2,7 @@
    卡面是 300×420 的固定稿，再整张等比缩放，所以这里用 px。 */
 .rc { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
 .rc__head { position: absolute; left: 24px; right: 24px; text-align: center; color: var(--ink); opacity: 0; transition: opacity .9s ease .4s; }
-.rc__kicker { font-size: 12px; line-height: 12px; font-weight: 600; letter-spacing: 4px; margin-bottom: 8px; opacity: .8; } /* ds-ok 卡面定稿 */
+.rc__kicker { font-size: 12px; line-height: 12px; font-weight: 600; letter-spacing: 4px; margin-bottom: 8px; opacity: var(--kick); } /* ds-ok 卡面定稿 */
 .rc__take { font-size: 24px; line-height: 31px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* ds-ok 卡面定稿 */
 .rc__fit { position: absolute; width: 300px; height: 420px; transform-origin: 0 0; }
 .rc__drop { width: 300px; height: 420px; opacity: 0; transform: translateY(-120px) scale(.8); transition: opacity .6s ease, transform 1.2s cubic-bezier(.22, 1.25, .36, 1); }

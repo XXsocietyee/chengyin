@@ -1,0 +1,81 @@
+'use strict'
+// 真的 pages/play 页面 + 真的 run-stage + 真的请求和流程，对着合同里的假服务器走。画面里的子组件用占位替身的动作代替手指。
+const fs = require('node:fs'), path = require('node:path'), Module = require('node:module')
+const X = path.join(__dirname, '../../..'), RUN = path.join(X, 'pages/playrun'), H = require(path.join(X, 'tests/helpers/route-playthrough-page.js'))
+const CT = process.env.DICE_CONTRACT || path.join(X, '../contract/dice-run')
+const mock = require(path.join(CT, 'mock-server.js')), { moves } = require(path.join(RUN, 'components/run-stage/ph/model.js'))
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+let users = 0
+
+// 小程序的分包异步加载，只给 dice-run.js 补上，记下取过哪个
+const fetched = []
+const compile = Module.prototype._compile
+Module.prototype._compile = function (src, file) {
+  if (!file.endsWith('pages/play/utils/dice-run.js')) return compile.call(this, src, file)
+  global.__fetch = (id) => { fetched.push(id); return Promise.resolve().then(() => require(path.join(path.dirname(file), id))) }
+  return compile.call(this, 'require.async = global.__fetch;' + src, file)
+}
+/** 小程序的 Component，够 run-stage 用 */
+function component(file) {
+  let def; const was = global.Component; global.Component = (d) => { def = d }
+  delete require.cache[require.resolve(file)]; require(file); global.Component = was
+  const c = Object.assign({}, def.methods), on = {}
+  c.data = Object.fromEntries(Object.entries(def.properties).map(([k, v]) => [k, v.value])); Object.assign(c.data, JSON.parse(JSON.stringify(def.data)))
+  c.setData = (p, cb) => { Object.assign(c.data, p); if (cb) setImmediate(() => cb.call(c)) }
+  c.selectComponent = (id) => (c.data.d[id === '#pet' ? 'run-pet' : id.slice(1)] ? {} : null)
+  c.triggerEvent = (n, detail) => { if (on[n]) on[n]({ detail }) }
+  c.on = on; def.lifetimes.attached.call(c); return c
+}
+
+const CH = [[1, 2], [3, 4], [5, 6], [7, 8]]
+function nodesBody(o, done, run) {
+  const chapters = CH.map((ids, i) => ({ chapterId: 701 + i, name: '第' + (i + 1) + '章', sortId: i, blocks: [].concat(...[[{ type: 'text', key: 'o' + i, content: '第' + (i + 1) + '章开头。' }]], ...ids.map((n) => [{ type: 'node', nodeId: 9000 + n }, { type: 'text', key: 't' + n, content: '走过第' + n + '站。\n往前走。' }])) }))
+  const nodes = [].concat(...CH.map((ids, i) => ids.map((n) => ({ nodeId: 9000 + n, chapterId: 701 + i, sortId: n, name: '第' + n + '站', done: done.has(n), hookText: '', advancedConfigJson: null }))))
+  const next = nodes.find((n) => !n.done)
+  const d = { mode: 1, topicId: o.topic, topicName: '最后一件失物', productType: 2, registered: true, playable: true, chapters, nodes, look: o.look || null,
+    routeState: { routeMode: 'LINEAR', status: next ? 'ACTIVE' : 'COMPLETED', sessionId: 's1', version: done.size + 1, currentNodeId: next ? next.nodeId : null, recommendedNodeId: next ? next.nodeId : null, nodeStates: Object.fromEntries(nodes.map((n) => [n.nodeId, n.done ? 'COMPLETED' : 'PLAYABLE'])), thoughts: [], opening: null } }
+  if (o.dice) d.diceRun = { enabled: true, v: 1 }
+  return { code: 200, data: d }
+}
+
+async function open(o = {}) {
+  o = Object.assign({ topic: 1, dice: true }, o)
+  const user = o.user || 'sp' + (++users), log = [], asked = [], done = o.done || new Set(); let ending = o.ending
+  const call = (m, u, q) => mock.call(user, m, u, Object.fromEntries(Object.entries(q || {}).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])))
+  if (o.rolls) call('POST', '/dev/dice', { n: o.rolls.join(',') })
+  H.installGlobals(); Object.assign(global.wx, { onError() {}, offError() {}, onNetworkStatusChange() {}, offNetworkStatusChange() {} })
+  global.getCurrentPages = () => []
+  const app = { globalData: {}, getUserID: () => 1, getRequestErrorMessage: (r, m) => m, sendRequest: (r) => {
+    log.push(r.method + ' ' + r.url)
+    setImmediate(() => {
+      if (r.url === '/api/play/nodes') return r.success(nodesBody(o, done))
+      if (r.url === '/api/play/journey/ending') return r.success({ code: 200, data: ending ? { title: '结局', chapter: ending } : null })
+      if (r.url.startsWith('/api/play/check/run/')) { if (o.net && o.net()) return r.fail({ errMsg: 'request:fail' }); return r.success(call(r.method, r.url, r.data)) }
+      return r.success({ code: 200, data: null })
+    })
+  } }
+  global.getApp = () => app
+  const config = H.loadPageConfig()
+  const page = H.makePage(config, { topicId: o.topic, kind: 'x' })
+  page.openFinish = function () { page.finishes += 1; return config.openFinish.call(page) }
+  page._fbRunStart = page._restoreRunSession = page.loadTeamProgress = page._loadPlayerGameModule = page.refreshThemeBackpack = page.loadHudCharacter = page.loadSessionStats = () => {}
+  const stage = { c: null }, sel = page.selectComponent
+  page.selectComponent = (s) => {
+    if (s !== '#diceStage') return sel(s)
+    if (!page.data.dice.ready) return null
+    if (!stage.c) { const c = stage.c = component(path.join(RUN, 'components/run-stage/index.js')); c.setData({ look: page.data.dice.look, pal: page.data.dice.pal, page: page.data.dice.page }); c.on.run = (e) => page.onDiceRun(e); c.on.view = (e) => { log.push('view ' + e.detail.scene + (e.detail.step ? '/' + e.detail.step : '')); page.onDiceView(e) }; c.on.page = (e) => { log.push('page ' + e.detail.type); page.onDicePage(e) } }
+    return stage.c
+  }
+  const setData = page.setData; page.setData = (p, cb) => { Object.keys(p).forEach((k) => { if (k === 'dice.fall' && p[k]) log.push('fall ' + p[k].split('#')[0]) }); setData(p, cb) }
+  const w = { page, log, done, call, stage, user, asked, H, app,
+    get run() { return stage.c && stage.c._s && stage.c._s.run }, get scene() { return page.data.dice.scene },
+    async until(fn, why, ms = 4000) { const t = Date.now(); while (!fn()) { if (Date.now() - t > ms) throw new Error('等不到：' + why + '；现在 ' + w.scene + ' ' + JSON.stringify(log.slice(-8))); await sleep(5) } },
+    /** 点画面上那个组件的第 i 个动作 */
+    async tap(part, i = 0) { await w.until(() => stage.c && stage.c.data.d[part], part + ' 出现'); const m = moves(part, stage.c.data.d[part], stage.c.data.run)[i]; if (!m) throw new Error(part + ' 没有动作'); log.push('tap ' + part + ' ' + m.text); if (m.on === 'act') stage.c.onAct({ detail: { type: m.name, payload: m.payload } }); else stage.c.onDone({ currentTarget: { dataset: { part } }, detail: m.detail }) },
+    async enter() { page.loadData(true); await sleep(30); if (page.data.storyIntro.show) { log.push('intro'); page.setData({ 'storyIntro.show': false }); page.openChapterFull() } await sleep(20) },
+    /** 走完下一站；这一章读完了先点「下一章」 */
+    async stop(kind) { if (page._chapterTrailNext) { page.onStoryDone(); await sleep(60) } const n = done.size + 1; call('GET', '/dev/stop', { topicId: o.topic, stop: n, kind: kind || 'image' }); done.add(n); page.loadData(); await sleep(170) },
+    close() { if (stage.c) stage.c.stop(); page._playDisposed = true; page._diceFree() } }
+  return w
+}
+module.exports = { open, fetched, sleep, mock, H, X }
