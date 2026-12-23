@@ -1,7 +1,7 @@
 // run-stage 总控。故事页只认识它：流程在 engine/flow.js，画什么在 engine/view.js，这里只接线（请求、钟、震动、子组件）。
 const { createRunApi } = require('../../core/run-api.js');
 const { canvasClock } = require('../../core/clock.js');
-const { skinVars } = require('../../skins/index.js');
+const { skin, skinVars } = require('../../skins/index.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
 const { cachedWindowInfo, resolveMenuChrome } = require('../../../../utils/nav-safe-area.js');
 const { loadFonts } = require('../../core/fonts.js');
@@ -123,12 +123,12 @@ Component({
       this._ring();
       this._watch();
     },
-    // 题自己换了字色（圆形句号那种整屏翻色）：心和星跟着题的字，网页 feel.js:36 也是。一件事从头到尾用一个颜色
+    // 圆形句号：心和星跟着题的字色，翻没翻色都是，网页 feel.js:36 也是。一件事从头到尾用一个颜色
     _tint(event) {
       if (event && event.id !== this._inkOf) {
         const shell = this.selectComponent('#q-shell');
         this._inkOf = event.id;
-        this._ink = (shell && shell.data.ink) || '';
+        this._ink = shell && shell.data.kind === 'choice-dot' ? shell.data.ink || skin(this.data.look, this.data.pal).ink : '';
       }
       return this._ink || '';
     },
