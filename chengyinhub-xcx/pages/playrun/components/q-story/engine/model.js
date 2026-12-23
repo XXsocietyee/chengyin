@@ -286,11 +286,12 @@ function Model(o) {
   }
 
   /* ---------- 写完 ---------- */
-  function commit(c, now) {
+  function commit(c, now, quiet) {
     c.s = c.L + 40;
     z.m.o.forEach((r) => { if (r !== c) { r.s = r.s0; r.g0 = r.gone; } });
     Object.assign(z, { st: 'set', cur: c, tc: now, tt: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, armed: null, lost: null, lure: null });
     if (mat === 'stardust') ripple(z.C[0], z.C[1], 1.3);
+    if (quiet) return;
     o.on('feel', 'snap');
     o.on('say', '在等结果');
     o.on('answer', { index: c.i });
@@ -315,10 +316,12 @@ function Model(o) {
     z.m.o.forEach((r) => { mm[r.id] = r.dw.slice(); });
     z.path.push({ text: c.text, fs: c.fs, lines: c.lines.map((l) => l.cs.map((q) => q.c).join('')), dwell: Array.from(c.dw, (v) => Math.round(clamp(v) * 9)).join(''), after, dw: c.dw.slice() });
   }
-  /** 服务器回来了：接着往下写 */
-  function next(d) { if (z.st !== 'set' || z.ready) return; keep(lines(d.body)); z.ready = { d }; o.on('step', { n: z.path.length }); wake(); }
+  // 以为没交上，其实到了：把那句补完，照常往下走
+  function late() { if (z.st === 'go' && z.lost) commit(z.lost, o.now(), true); return z.st === 'set' && !z.ready; }
+  /** 服务器回来了：接着往下写。别处已经选过的，直接换到新的一段 */
+  function next(d) { if (!late()) { if (!start(d, null)) o.on('plain'); return; } keep(lines(d.body)); z.ready = { d }; o.on('step', { n: z.path.length }); wake(); }
   /** 走到结局 */
-  function end(text) { if (z.st !== 'set' || z.ready) return; keep(lines(text)); z.ready = { end: true }; o.on('step', { n: z.path.length }); wake(); }
+  function end(text) { if (!late()) { if (z.st === 'go' || z.st === 'in') { z.st = 'over'; o.on('over', { said: z.path }); } return; } keep(lines(text)); z.ready = { end: true }; o.on('step', { n: z.path.length }); wake(); }
 
   // 其余几句退掉 → 纸往上走，写好的这句到页顶 → 下一段
   function settle(dt, now) {
@@ -384,7 +387,7 @@ function Model(o) {
     z.st = 'over';
     const a = z.runs[0];
     const b = z.runs[z.runs.length - 1];
-    o.on('over', { at: { x: 0, y: a.y - 16, w: o.W, h: b.y + b.h - a.y + 32 }, said: z.path.map((q) => ({ text: q.text, fs: q.fs, lines: q.lines, dwell: q.dwell, after: q.after })) });
+    o.on('over', { at: { x: LX - 12, y: a.y - 16, w: TW + 24, h: b.y + b.h - a.y + 32 }, said: z.path.map((q) => ({ text: q.text, fs: q.fs, lines: q.lines, dwell: q.dwell, after: q.after })) });
   }
 
   /** 走一帧，返回还要不要下一帧 */

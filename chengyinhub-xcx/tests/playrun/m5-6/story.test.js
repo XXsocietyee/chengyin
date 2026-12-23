@@ -157,7 +157,7 @@ const tests = {
     assert.deepStrictEqual(said[0].after, [B.body]);
     assert.deepStrictEqual(said[1].after, ['结局 · 听见了', '对岸有人应了一声。']);
     said.forEach((x) => { assert.strictEqual(x.lines.join(''), x.text); assert.ok(/^[0-9]+$/.test(x.dwell)); assert.ok(x.fs > 14); });
-    assert.ok(at.h > 60 && at.w === 390);
+    assert.ok(at.h > 60 && at.x === 16 && at.w === 358);
   },
   字号只减不增() {
     const s = play();
@@ -189,6 +189,28 @@ const tests = {
     s.run(1.2);
     s.write(0, 1);
     assert.strictEqual(s.got('answer').length, 2);
+  },
+  以为没交上_其实到了_接着往下走() {
+    const s = play();
+    s.run(2);
+    s.write(0, 1);
+    s.m.back();
+    s.run(1);
+    s.m.next(B);
+    s.run(4);
+    assert.strictEqual(s.m.z.data, B);
+    assert.strictEqual(s.m.z.prev.text, A.options[0].label);
+    assert.strictEqual(s.got('answer').length, 1);
+  },
+  别处已经选过_直接换到新的一段() {
+    const s = play();
+    s.run(2);
+    s.m.next(B);
+    s.run(2);
+    assert.strictEqual(s.m.z.data, B);
+    assert.strictEqual(s.m.z.prev, null);
+    s.m.end('好。');
+    assert.strictEqual(s.got('over').length, 1);
   },
   没交上_改写另一句() {
     const s = play();

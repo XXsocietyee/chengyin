@@ -116,14 +116,16 @@ Component({
     // 成品图：画完的同一刻取，隔一帧画面就没了
     over(x) {
       const { m, st } = this;
-      this.pen.paint(m.z, this.clk.now());
       const seq = this.seen.seq;
+      if (!x.at) { this.triggerEvent('settle', { seq, image: '', at: null, said: x.said }); return; }
       const at = Object.assign({}, x.at, { y: Math.max(this.y0, x.at.y) });
+      this.pen.paint(m.z, this.clk.now());
       shot(st, { x: at.x, y: at.y - this.y0, w: at.w, h: at.h }).then((image) => { if (this.m === m) this.triggerEvent('settle', { seq, image, at, said: x.said }); });
     },
     next(q) {
       if (this.m) { this.m.next(q); this.kick(); return; }
-      this.path[this.path.length - 1].after = lines(q.body);
+      const last = this.path[this.path.length - 1];
+      if (last) last.after = lines(q.body);
       this.toPlain(q);
     },
     end(r) {
