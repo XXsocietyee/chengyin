@@ -11,6 +11,10 @@ const slotsOf = (text, miss) => Array.from(text).map((c, i) => ({ i, kind: miss.
 const BOARD = { type: 'hangman', inputMode: 'pool', title: '登记簿封皮上写着什么？', slots: slotsOf('失物招领处', [1, 3]), pool: ['物', '领', '人', '牌', '令', '勿', '头', '票'] };
 const LONG = { type: 'hangman', inputMode: 'pool', title: '把登记簿上的这一行补完整，缺的字都在下面，一个字只能用一次，顺序别弄错了。', slots: slotsOf('末班船停了十一年·座位上的录音机还在转', [1, 4, 6, 9, 13, 16]), pool: Array.from('班了一座音还船停末位录机在转桥头车站山上口') };
 const MAX = { type: 'hangman', inputMode: 'pool', title: LONG.title, slots: slotsOf('末班船停了十一年·座位上的录音机还在转·她在对岸等着有人把带子送过河去·听得见吗', [1, 4, 13]), pool: Array.from('班了的船停末位录机在转桥头车站山上口河对岸等着有人把带子') };
+// 服务器带了残笔的：没有 stub 的那几份就是老题
+const { stubs } = require('../../../../tests/playrun/spell-2/stubs.js');
+const PORT = stubs({ type: 'hangman', inputMode: 'pool', title: KIT.prompt, slots: slotsOf('渡口', [0, 1]), pool: KIT.letterPool.chars }, '渡口');
+const BOARD2 = stubs(BOARD, '失物招领处');
 const RUN = { enabled: true, judge: null };
 
 /** 一张桌子：外壳那几件事（题面、判题、状态）在这里用最少的代码替一下 */
@@ -31,10 +35,9 @@ function table(env, kit, opt) {
     set(p) {
       if ('tray' in p) node('tray', p.tray);
       if (p.tiles) el.tray.innerHTML = p.tiles.map((t) => `<div style='position:absolute;${FONT}${t.style.replace(/'/g, '"')}'>${t.t}</div>`).join('');
-      if (p.gaps) node('gaps', '').innerHTML = p.gaps.map((g) => `<div style='position:absolute;${g.style}'><div style='position:absolute;box-sizing:border-box;border-radius:50%;${g.ring}'></div></div>`).join('');
+      if (p.gaps) node('gaps', '').innerHTML = p.gaps.map((g) => `<div style='position:absolute;${g.style}'></div>`).join('');
       if ('pad' in p) node('pad', `left:0;top:0;border-radius:50%;z-index:3;${p.pad}`);
       if ('ghost' in p) { const g = node('ghost', p.ghost ? `z-index:4;${FONT}${p.ghost.style}` : 'display:none'); g.textContent = p.ghost ? p.ghost.t : ''; }
-      if ('shake' in p) cv.style.transform = (p.shake.match(/translateX\([^)]*\)/) || [''])[0];
     },
     fire(name, d) {
       if (name === 'settle' && !contract.receipt(kit, data(), state).all) say.textContent = '船从哪儿开？';
@@ -86,7 +89,7 @@ const BAD = answer('渡', '头', 2.2), GOOD = answer('渡', '口', 2.2);
 
 module.exports = {
   table,
-  KIT, BOARD, LONG, MAX,
+  KIT, BOARD, LONG, MAX, PORT, BOARD2,
   scenes: {
     open: { at: [1900], mount: script(KIT, {}, []), proto: { at: 1900 } },
     board: { at: [2050, 2900], mount: script(BOARD, { key: '失物招领处' }, []) },
@@ -100,6 +103,14 @@ module.exports = {
     offline: { at: [5600], mount: script(KIT, { off: true }, GOOD) },
     long: { at: [2400], mount: script(LONG, {}, [[2.1, (t) => t.pick('班')], [2.2, (t) => t.pick('了')]]) },
     max: { at: [2400], mount: script(MAX, {}, []) },
+    stub: { at: [1900], mount: script(PORT, {}, []), proto: { at: 1900 } },
+    stubHalf: { at: [3000], mount: script(PORT, {}, [[2.2, (t) => t.pick('渡')], [2.5, (t) => t.rub(0)]]), proto: { js: "JN.test.spell.put('渡',0);JN.test.spell.scrub(0)", at: 800 } },
+    stubWrong: { at: [4400], mount: script(PORT, {}, BAD), proto: { js: "JN.test.spell.put('渡',0);JN.test.spell.put('头',1);JN.test.spell.scrub(0);JN.test.spell.scrub(1)", at: 1300 } },
+    stubBack: { at: [6400], mount: script(PORT, {}, BAD.concat([[6, (t) => t.back(1)]])) },
+    stubRight: { at: [7000], mount: script(PORT, {}, GOOD), proto: { js: "JN.test.spell.put('渡',0);JN.test.spell.put('口',1);JN.test.spell.scrub(0);JN.test.spell.scrub(1)", at: 2350 } },
+    stubBoard: { at: [2900], mount: script(BOARD2, { key: '失物招领处' }, []) },
+    stubBoardWrong: { at: [6400], mount: script(BOARD2, { key: '失物招领处' }, answer('人', '领', 2.8)) },
+    stubFlat: { at: [4400, 7000], mount: script(PORT, { flat: true }, GOOD) },
     flat: { at: [3000, 7000], mount: script(KIT, { flat: true }, GOOD) },
   },
 };

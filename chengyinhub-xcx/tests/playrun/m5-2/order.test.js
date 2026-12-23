@@ -342,6 +342,28 @@ const swept = (b) => { b.until(() => b.g.ph === 'play' && !b.g.clr, 6); b.game.m
     assert(Math.abs(got - rowOf(at[i] * lay.h * 2 + k) / 255) < 1e-6, `第 ${i} 条裁错了`);
   });
 }));
+LOOKS.forEach((look) => t(`${look}：开场只有最上面那条露出自己那一截；挪过条就收，一个字都没画`, () => {
+  const FIRST = { kai: [[0, 0, 900, 0, 900, 900]], song: [[0, 0, 500, 0, 500, 900]], line: [[0, 0, 200, 0, 200, 900]] };
+  const lay = layout(['一', '二', '三'], area(), look, 'x', px);
+  const C2 = colors(look, 'default');
+  const path = [];
+  const make = (w, h) => { const c = paper2d([]); const x = new Proxy(c, { get: (o, k) => (k === 'lineTo' ? (...p) => path.push(p) : o[k]), set: (o, k, v) => { o[k] = v; return true; } }); return { canvas: { width: Math.ceil(w), height: Math.ceil(h) }, ctx: x, free() {} }; };
+  const S = createStrips(Object.assign({}, lay, { C: C2, K: palette(C2), make, font: '14px x' }));
+  const parts = lay.L.map((l, i) => S.mk(i, lay.h, [l]));
+  path.length = 0;
+  S.firstJob(parts[0], FIRST.kai);
+  assert.deepStrictEqual(path, [[26 + 0.9 * lay.cw, 0], [26 + 0.9 * lay.cw, 0.9 * lay.h]]);
+  const full = (p) => p.M.some((v) => v > 0);
+  assert.deepStrictEqual([full(parts[0]), full(parts[1]), parts[0].solo], [true, false, true]);
+  S.solo(parts[0]);
+  assert.deepStrictEqual([full(parts[0]), parts[0].solo], [false, false]);
+  const b = board(look, { first: FIRST });
+  b.until(() => b.g.ph === 'play' && !b.g.clr, 6);
+  assert(!b.drew());
+  swept(b);
+  b.game.receipt(MISS); b.game.setPeek(PEEK);
+  b.until(() => b.g.over, 12);
+}));
 LOOKS.forEach((look) => t(`${look}：第一次错，字浮出来了工具才过第一道缝；判以前一个字都没画`, () => {
   const b = board(look);
   swept(b);

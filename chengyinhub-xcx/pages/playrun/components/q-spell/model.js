@@ -46,15 +46,18 @@ function board(text, area, y1, mat, D) {
   return { W, H, RW, RH, co: best.co, ro: best.ro, cw, ch, px, py, pw, ph, board: [px, py, pw, ph], sheet, x: Math.round((area.w - W) / 2), y: area.top };
 }
 
+// 服务器给的残笔：这个字露在缺口外面那几笔的轮廓。样子不对就当没有
+const stubOf = (s) => { const t = s.stub; return t && !s.ch && Array.isArray(t.box) && t.box.length === 4 && t.box[2] > t.box[0] && t.box[3] > t.box[1] && Array.isArray(t.o) && Array.isArray(t.d) ? t : null; };
+
 function Model(data) {
   const me = { tiles: [], vs: [], last: null, rtl: false, q: '', slots: [] };
 
   const open = (d) => {
     me.q = d.q;
-    me.slots = d.slots.map((s) => ({ i: s.i, kind: s.kind, ch: s.ch || '' }));
+    me.slots = d.slots.map((s) => ({ i: s.i, kind: s.kind, ch: s.ch || '', stub: stubOf(s) }));
     me.rtl = RTL.test(d.q || '');
     // srv：服务器已揭开的字，能换；拿开自己放的就露出它
-    me.vs = me.slots.filter((s) => FIXED.indexOf(s.kind) < 0).map((s, k) => ({ no: k + 1, i: s.i, slot: me.slots.indexOf(s), tile: null, srv: s.ch }));
+    me.vs = me.slots.filter((s) => FIXED.indexOf(s.kind) < 0).map((s, k) => ({ no: k + 1, i: s.i, slot: me.slots.indexOf(s), tile: null, srv: s.ch, stub: s.stub }));
     me.tiles = d.pool.map((t) => ({ t, v: null }));
     me.last = null;
     const done = (d.done && d.done.picks) || {};
@@ -71,7 +74,7 @@ function Model(data) {
   me.sync = (d) => {
     const was = me.vs.map((v) => me.char(v));
     const left = me.tiles.slice(), next = [];
-    me.vs.forEach((v) => { v.srv = d.slots[v.slot].ch || v.srv; });
+    me.vs.forEach((v) => { v.srv = d.slots[v.slot].ch || v.srv; if (v.srv) v.stub = null; });
     // 放在缺口里的先对上号：同样的字有两份、拿走一份时，先拿没用上的那份
     const spare = (t) => { let k = left.findIndex((b) => b.t === t && b.v); if (k < 0) k = left.findIndex((b) => b.t === t); return k < 0 ? null : left.splice(k, 1)[0]; };
     d.pool.forEach((t) => next.push(spare(t) || { t, v: null }));
