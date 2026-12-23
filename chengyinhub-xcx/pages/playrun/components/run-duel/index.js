@@ -7,10 +7,14 @@ const { createStage } = require('./engine/stage.js');
 const { relay } = require('./engine/relay.js');
 const { art } = require('./engine/art.js');
 const { tint, readable } = require('./engine/tint.js');
+const { even } = require('./engine/bubble.js');
 const { nameOf } = require('./engine/pets.js');
 const { canvasClock } = require('../../core/clock.js');
 const base = require('../../core/base-behavior.js'), { petOf } = require('../../core/pet.js');
 const SLOT = { first: 'start', mid: 'mid', end: 'end' }, RETRY = 2;
+/* 每次打开时画面上的东西都从这儿开始 */
+const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], trails: [], flatA: {}, flatB: {}, row: [], used: [], rowCls: '', leapAt: -1, hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: '' });
+const OFTEN = ['lens', 'bubStyle', 'tip', 'arrowStyle', 'dotStyle', 'fly', 'starFly', 'trails', 'flatA', 'flatB'], SELDOM = Object.keys(blank()).filter(k => !OFTEN.includes(k));
 
 Component({
   options: { virtualHost: true },
@@ -19,7 +23,11 @@ Component({
     result: { type: Object, value: null }, petName: { type: String, value: '' },
     hold: { type: Boolean, value: false }   // 真：照常淡入，但还不轮到玩家（故事那一页倒下去的 560 毫秒）
   },
-  data: { live: false, out: false, flat: false, cvs: [], lens: '', row: [], lead: [], trails: [], stars: [], askStars: [], names: { hp: '一颗心', deed: '一起做成的事', clue: '线索', side: '支线' }, art: {}, safe: 0, leapAt: -1 },
+  data: {
+    live: false, out: false, flat: false, cvs: [], ink: '', art: {}, safe: 0, names: { hp: '一颗心', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', clue: '',
+    lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], trails: [], flatA: {}, flatB: {},
+    row: [], used: [], rowCls: '', leapAt: -1, hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: ''
+  },
   observers: {
     show(v) { v ? this._open() : this._leave(); },
     run(v) { if (!this._s) { if (this.properties.show) this._open(); } else if (v) this._s.flow.receive(v); },
@@ -39,7 +47,9 @@ Component({
       const d = p.data || {}, kind = SLOT[d.kind] ? d.kind : run.phase === 'START' || run.phase === 'POINTS' ? 'first' : run.canRoll === 'end' || (run.end && !run.end.final) ? 'end' : 'mid';
       if (run.enabled === false) { this.triggerEvent('done', { kind, off: true }); return; }
       this._opening = true; this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
-      const c = this._paint(p.look, p.pal); this.setData({ art: c.art, ink: c.ink, live: true, out: false, flat: false, cvs: [token], lens: '', safe, clue: run.clue || '', who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '', row: [], lead: [], trails: [], stars: [], ask: 0, askStars: [], askHint: '', hand: false, sr: false, dotOn: false, bubOn: false, bubLines: '', leapAt: -1, rowCls: '' }, () => {
+      const c = this._paint(p.look, p.pal); this._v = blank();
+      this.setData({ live: true, out: false, flat: false, cvs: [token], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
+      this._show(this._v, () => {
         const q = this.createSelectorQuery(); q.select('.dz').boundingClientRect(); q.select('.dz__cv').fields({ node: true });
         q.exec(r => { if (token !== this._token || !this._opening) return; this._start(kind, d, run, r[0] || { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, r[1] && r[1].node, win, safe); });
       });
@@ -51,7 +61,7 @@ Component({
         parts, canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max(0, (win.statusBarHeight || 0) - box.top) + 4, cap, dpr: Math.min(win.pixelRatio || 2, 2), pet: this.selectComponent('#pet'),
         canvas2d: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         icons: b => (b.k === 'hp' ? this.data.art.heart : b.k === 'deed' ? (icons.deed && icons.deed[b.stop]) || this.data.art.paw : icons[b.k] || (b.k === 'clue' && run.clue ? '' : this.data.art.paw)),
-        set: q => { ['flatA', 'flatB'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k]); }); this.setData(q); },
+        set: q => { ['flatA', 'flatB'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k]); }); Object.assign(this._v, q); this._show(q); },
         act: (type, payload) => this.fireAct(type, payload), feel: name => this.fireFeel(name),
         flat: drawing => { this.setData({ flat: true }); if (!drawing) this._remount(); }, solid: () => this.setData({ flat: false }),
         done: r => { this.fireDone(r); if (r.off || r.blocked || r.kind !== 'first') this._leave(); }
@@ -64,6 +74,12 @@ Component({
     _remount() {
       if (!this._clock || !this._cv || this._lost >= RETRY) return; this._lost++; this._clock.use(canvasClock(null)); this._cv = null; const token = this._token;
       this._later(() => this.setData({ cvs: [`${token}-${this._lost}`] }, () => { const q = this.createSelectorQuery(); q.select('.dz__cv').fields({ node: true }); q.exec(r => { const c = r && r[0] && r[0].node; if (!c || token !== this._token || !this._s) return; this._cv = c; this._clock.use(canvasClock(c)); this._s.revive(c); }); }), 0);
+    },
+    /* 画面上会变的分两拨：每帧都可能动的位置，和偶尔才换的内容。哪一拨变了就发哪一拨 */
+    _show(q, then) {
+      const v = this._v;
+      if (SELDOM.some(k => k in q)) this.setData({ row: v.row, used: v.used, rowCls: v.rowCls, leapAt: v.leapAt, hand: v.hand, arrow: v.arrow, sr: v.sr, bubOn: v.bubOn, bubLines: v.bubLines, ask: v.ask, askStars: v.askStars, askHint: v.askHint, stars: v.stars, dotOn: v.dotOn, dotCls: v.dotCls, dotNum: v.dotNum });
+      if (OFTEN.some(k => k in q)) this.setData({ lens: v.lens, bubStyle: v.bubStyle, tip: v.tip, arrowStyle: v.arrowStyle, dotStyle: v.dotStyle, fly: v.fly, starFly: v.starFly, trails: v.trails, flatA: v.flatA, flatB: v.flatB }, then);
     },
     _flat(v) { if (!v) return { on: false }; const [cls, num, s] = v.split('|'); return { on: true, cls, num, s, pic: cls === 'warm' || !cls ? 'n' : cls }; },
     /* 收场：路上那颗先飞回去，整屏淡掉，然后什么都不留 */

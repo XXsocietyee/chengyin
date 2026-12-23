@@ -28,8 +28,8 @@ function createServer(o) {
     return JSON.parse(JSON.stringify({
       v: 1, enabled: !o.off, pet, sessionId: 'demo', stateVersion: s.ver, phase: !s.start ? 'START' : !s.points ? 'POINTS' : open ? 'ASK' : s.end ? 'DONE' : 'PLAY',
       canRoll: o.kind === 'first' || open || (o.kind && s[SLOT[o.kind]]) ? '' : SLOT[o.kind] || '', stat: s.points ? s.stat : null, need, deeds: s.deeds, start: s.start, mid: s.mid, end: s.end,
-      side: s.sideDone ? { done: true } : null, clue: s.start && s.start.ok ? '录音机底下压着半张船票，日期是十一年前的今天。' : null,
-      say: { lead: '跟我摇骰子\n决定你的点数', start: '掷到 11，我给你看样东西。', mid: o.long ? text('{pet}说那边好像有东西，灯一亮一灭的，要不要一起过去看看究竟是谁落下的？') : '那边好像有东西，要不要看看？', end: '最后一次，我陪你掷。' }
+      side: s.sideDone ? { done: true } : null, clue: s.start && s.start.ok ? o.clueText || '录音机底下压着半张船票，日期是十一年前的今天。' : null,
+      say: { lead: '跟我摇骰子\n决定你的点数', start: o.kind === 'first' && o.say ? o.say : '掷到 11，我给你看样东西。', mid: o.kind === 'mid' && o.say ? o.say : o.long ? text('{pet}说那边好像有东西，灯一亮一灭的，要不要一起过去看看究竟是谁落下的？') : '那边好像有东西，要不要看看？', end: o.kind === 'end' && o.say ? o.say : '最后一次，我陪你掷。' }
     }));
   }
   function act(type, p) {
@@ -52,4 +52,22 @@ const CASES = {
   'end-win': { kind: 'end', dice: [18], sideDone: true, deeds: [1, 2, 4] }, 'end-leap': { kind: 'end', dice: [14], sideDone: true, stat: { hp: 5, sta: 2, luck: 1 }, deeds: [1, 2, 4] },
   'end-lose': { kind: 'end', dice: [5] }, 'end-20': { kind: 'end', dice: [20], sideDone: true }, 'end-lucky': { kind: 'end', dice: [1] }
 };
-module.exports = { createServer, CASES, PET };
+
+/* ---------- 给 scripts/dice-shot 用的场景 ---------- */
+let desk = null;                                                       // 正在演的那一局的假服务器
+const reply = (run, a) => desk.act(a.type, a.payload);
+const one = (c, more) => Object.assign({ component: true, props: ({ pet }) => { desk = createServer(Object.assign({ pet }, c)); return { run: desk.state(), data: { kind: c.kind, from: c.from || null, icons: c.icons || {} } }; } }, more);
+const cast = type => [{ call: ['onCast'] }, { expect: 'act', type }, { server: reply }], SHOWN = { 'mid-again': 6200, 'mid-far': 5200, 'mid-near': 6200, 'mid-gold': 6200, 'mid-long': 6200, 'end-lose': 5600 };
+const web = (c, more) => Object.assign({ go: [c.kind === 'first' ? 'start' : c.kind, String(c.dice[0])] }, more);
+const scenes = {};
+/* 前四个只是等着：开局、手里 1 样、3 样、7 样 */
+scenes['开局'] = one({ kind: 'first', dice: [15] }, { at: [2600], proto: { go: ['start', '15'], wait: 2600 } });
+[['1 样', { hp: 1, sta: 5, luck: 1 }, [], false], ['3 样', { hp: 1, sta: 5, luck: 3 }, [1], true], ['7 样', { hp: 3, sta: 5, luck: 5 }, [1, 2, 3], true]].forEach(([k, stat, deeds, clue]) => { const c = { kind: 'mid', dice: [18], stat, deeds, clue }; scenes[k] = one(c, { at: [2600], proto: web(c, { wait: 2600 }) }); });
+Object.keys(CASES).forEach(k => {
+  const c = CASES[k]; scenes[k] = one(c, { steps: [{ wait: 1800 }, ...cast(c.kind === 'first' ? 'start' : 'roll'), { wait: SHOWN[k] || 4200 }, { shot: '演完' }], proto: web(c, { cast: true, wait: SHOWN[k] || 4200 }) });
+});
+scenes['再掷'] = one(CASES['mid-again'], { steps: [{ wait: 1800 }, ...cast('roll'), { wait: 7000 }, { shot: '问你' }, { tap: '.dz__star2' }, { wait: 240 }, { shot: '烧掉' }, { wait: 1800 }, ...cast('reroll'), { wait: 4200 }, { shot: '再掷完' }] });
+scenes['不肯重掷'] = one(CASES['mid-again'], { steps: [{ wait: 1800 }, ...cast('roll'), { wait: 7000 }, { tap: '.dz__quit' }, { expect: 'act', type: 'accept' }, { server: reply }, { wait: 200 }, { shot: '认了' }] });
+scenes['断网'] = one(CASES['mid-win'], { steps: [{ wait: 1800 }, { call: ['onCast'] }, { expect: 'act', type: 'roll' }, { wait: 600 }, { call: ['fail', 'NET'] }, { wait: 1200 }, { shot: '回手里' }] });
+
+module.exports = { createServer, CASES, PET, scenes, one, reply };

@@ -6,7 +6,7 @@ const flush = async () => { for (let i = 0; i < 8; i++) await null; };
 function rig(o) {
   const W = o.W || 390, H = o.H || 844, F = o.frame || 16, base = fakeClock(F), clock = relay(base), cv = o.gl === false ? null : o.canvas || canvas(), pet = ground(W, H), view = {}, sent = [], feel = [], done = [], sets = []; let flat = false;
   const pen = () => ({ getContext: () => (o.pen === false ? null : new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'measureText' ? () => ({ width: 60 }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(255) }) : () => 0), set: (t, k, v) => { t[k] = v; return true; } })) });
-  const wins = [], mine = Object.assign({}, parts, { playWin: q => { const w = parts.playWin(q); wins.push(w); return w; } });
+  const wins = [], mine = Object.assign({}, parts, { playWin: q => { const w = (o.playWin || parts.playWin)(q); wins.push(w); return w; } });
   const s = createStage({
     parts: mine, canvas: cv, clock, kind: o.kind, run: o.run, look: o.look || 'stardust', pal: o.pal || 'default', reduced: !!o.reduced, hold: !!o.hold, from: o.from || null, W, H, safe: o.safe || 0, top: o.top === undefined ? 24 : o.top, cap: o.cap, dpr: 2, pet, canvas2d: pen, icons: b => b.k,
     set: q => { sets.push(q); Object.keys(q).forEach(k => { view[k] = q[k]; }); }, feel: n => feel.push([clock.now(), n]), flat: () => { flat = true; }, solid: () => { flat = false; }, done: r => done.push([clock.now(), r]),
