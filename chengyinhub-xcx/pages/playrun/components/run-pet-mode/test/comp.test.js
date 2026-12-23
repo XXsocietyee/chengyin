@@ -116,6 +116,6 @@ it('整屏那一层：按到宠物、按到东西才有按下去的样子，空�
 it('读屏：念的是这一只自己的名字，要做的事写得出来，没有空着的', async () => {
   const lab = (x, c) => x.cls(c)[0].at['aria-label'];
   for (const [pet, name] of [['peng', '阿蓬'], ['mian', '绵绵']]) { const x = open({ run: Object.assign({}, RUN, { pet }), data: arrive() }); await x.e.clock.wait(2500); assert.strictEqual(lab(x, 'rm__poke'), '戳一下' + name); assert.strictEqual(lab(x, 'rm__part'), '把指针装上去'); assert.strictEqual(lab(x, 'rm__ck'), '喂一块饼干，还有 3 块'); assert.deepStrictEqual(x.cls('rm__tab').map(n => String(n.at['aria-selected'])), ['false', 'true']); x.i.find(n => n.at['aria-label'] != null).forEach(n => assert(String(n.at['aria-label']).trim() && !/undefined|null|NaN/.test(n.at['aria-label']), n.at.class)); clean(x); }
-  const y = open({ data: arrive({ play: 'ask', thing: 'radio', part: '' }) }); await y.e.clock.wait(2500); assert.strictEqual(lab(y, 'rm__part'), '跟收音机聊聊'); clean(y);
+  const y = open({ data: arrive({ play: 'ask', thing: 'radio', part: '', ask: require('./extra-demo.js').ASK }) }); await y.e.clock.wait(2500); assert.strictEqual(lab(y, 'rm__part'), '跟收音机聊聊'); clean(y);
 });
 (async () => { let bad = 0; for (const [n, f] of list) { try { await f(); console.log('过\t' + n); } catch (e) { bad++; console.log('没过\t' + n + '\t' + String(e.stack || e).split('\n').slice(0, 3).join(' | ')); } } process.exit(bad ? 1 : 0); })();
