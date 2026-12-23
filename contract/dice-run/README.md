@@ -1,0 +1,201 @@
+# 掷骰一局：接口合同 v1
+
+- `rules.js`：参考实现，纯函数。`dice-run-cases.json`：三端共用考题。`node contract/dice-run/check.js` 跑一遍。
+- `samples.json`：每个状态一份完整的服务器回应，各组件的 `demo.js` 直接用。
+- 数字有出入时，以考题为准。要改合同找后端组长，不自己改。
+
+## 1. 接口
+
+全部在 `/api/play/check/run/` 下，表单参数，和现有 `/api/play/check/*` 同一种写法，要登录。
+公共参数：`topicId`（必填）、`activityId`（活动局才有）、`sessionId`（拿到以后每次都带）。
+
+| 方法 | 路径 | 另外的参数 | 什么时候 |
+|---|---|---|---|
+| GET | `state` | `pet`（可不传，只用来填开局前台词里的名字） | 随时，只读。还没开局时 `phase=START` |
+| POST | `start` | `pet=peng\|douya\|gudu\|mashu\|mian` | 开局那一掷。没有局就先建局。宠物从这一刻起定死，中途换了下一局才算 |
+| POST | `points` | `hp` `sta` `luck` | 分点 |
+| POST | `roll` | `at=mid\|end` | `canRoll` 等于这个值时 |
+| POST | `reroll` | `at` | `canReroll=true` 时，幸运一次烧光 |
+| POST | `accept` | `at` | 不重掷，认了 |
+| POST | `heal` | `what=hp\|sta\|all` `seq` | 球撞满以后。`seq` 传 `heals[what]`；`all` 是一颗球补齐所有归零的，`seq` 传 `heals.hp+heals.sta` |
+| POST | `deed` | `stop`（第几站，从 1 数） | 宠物模式里这一段路的小游戏赢了。算做成一件事，同时发奖励，都在这一次里。每站一次，再玩再赢也不再给 |
+| POST | `side` | `seq` `payload`（JSON 字符串） | 交支线那道题。`seq` 传 `side.tries` |
+
+每个接口成功都回**整份一局状态**：`{"code":200,"msg":"…","data":{…}}`。组件的 `run` 属性就是 `data`。
+
+答题、到站沿用现有接口，不变。它们会改一局的状态，所以**交完题、走完站以后再 GET 一次 `state`**。
+
+## 2. 一局的状态
+
+```jsonc
+{
+  "v": 1,
+  "enabled": true,              // false 时没有别的字段：照今天的样子玩，一个骰子都不出现
+  "pet": "peng",                // 这一局是谁。开局掷完才有，之前是 null：先用玩家当下选中的
+  "sessionId": "123",           // 字符串
+  "stateVersion": 12,
+  "phase": "PLAY",              // START 没掷开局 | POINTS 等分点 | PLAY 走故事 | ASK 没掷过、在问要不要重掷 | DONE 结尾掷完
+  "canRoll": "mid",             // "" | "mid" | "end"
+  "stat": {"hp":5,"sta":8,"luck":1},          // 分点以前是 null
+  "caps": {"hp":5,"sta":10,"luck":5},
+  "zero": ["sta"],              // 归零的，要先进恢复球。两样都归零就两样都在
+  "heals": {"hp":0,"sta":1},    // 各恢复过几次，也是下一次 heal 的 seq
+  "healTo": {"hp":2,"sta":3,"hits":3},        // 撞回几颗、每颗撞几下
+  "need": {"start":11,"mid":16,"end":22},
+  "place": {"afterStop":3,"afterLine":1,      // 骰子长在第几站之后、第几段的末尾
+            "quiet":[2],"noBall":[5]},        // 宠物安静的站；去这几站的路上不弹撞球，等到下一站再弹
+  "start": {/* 一颗骰子 */},
+  "suggest": {"hp":4,"sta":6,"luck":4},       // 只在 POINTS 时有：先替玩家分好的样子
+  "mid": null,
+  "end": null,
+  "deeds": [1,2],               // 跟宠物一起做成的，按站号
+  "gifts": [{"stop":1,"k":"hint","n":1},{"stop":2,"k":"luck","n":1}],  // 每件事给了什么。n=0：幸运已经满了，没加上
+  "say": {"lead":"跟我摇骰子\n决定你的点数","start":"…","mid":"…","end":"…"},
+  "clue": null,                 // 线索。开局赢了或路上赢了才有
+  "miss": null,                 // 路上没掷过时接的那一句
+  "side": null,                 // 支线，路上赢了才有
+  "ending": null,               // 结尾掷完才有
+  "echo": [{"stop":4,"text":"…"}],            // 玩家在剧情选择里选过的话，服务器存着，换手机也在。支线的 stop 是 0
+  "card": null                  // {"serial":"004217","completedAt":"2026-12-23 20:15"}
+}
+```
+
+一颗骰子（`start` / `mid` / `end`）：
+```jsonc
+{
+  "kind": "mid", "n": 9, "need": 16, "total": 16, "ok": true,
+  "crit": false,                // 掷出 20
+  "lucky": false,               // 落在幸运面上
+  "luck": 4,                    // 掷的那一刻有几颗幸运，1～luck 是幸运面。开局没有这个字段
+  "bonus": [{"k":"hp","n":1},{"k":"deed","n":1,"stop":2},{"k":"clue","n":2},{"k":"side","n":2}],
+  "canReroll": false, "rerolled": false, "final": true,
+  "first": {"n":8,"total":9,"luck":1},        // 重掷过才有：重掷以前那一次
+  "extra": 3, "base": 6         // 只有开局有：宠物补了几点、一共可以分几点
+}
+```
+
+支线：
+```jsonc
+{"title":"…","lines":["…","…"],"tries":0,"done":false,
+ "question":{"kind":"story","kit":"branch","config":{}},   // 已去掉答案。没有题就是 null，读到就算做完
+ "reply":null,                  // 最近一次交题的回话
+ "gift":null}                   // 做完才下发
+```
+`kind`：`choice image spell order match sorting story`。`kit` 和 `config` 与现有玩法的下发格式一字不差，`payload` 也和现有玩法提交的一样。
+
+结局：
+```jsonc
+{"version":"whole","endingId":"…","replace":false,"lines":["…"]}
+```
+`version`：`whole` 圆满；`regret` 遗憾；`plain` 没掷过，但作者没写遗憾版，原结局照给，什么都不接。
+`endingId` 是现有的结局代码，没有结局章的主题是 null，照样有 `lines`。
+`replace=false`：原来的结局照讲，后面接 `lines`。`replace=true`：结局里的图留着，字换成 `lines`。没选中的那一版不下发，也不提它存在。
+
+## 3. 规则（公式）
+
+- 骰子由服务器掷，1～20 均匀。
+- 开局：`n==20` 或 `n>=start 门槛` 赢。可分 `base = max(6, n)`，加起来等于 `base`。生命 1～5，体力 1～10，幸运 0～5。（生命、体力至少 1：不然故意分 0，马上撞球白拿 2 颗心。）
+- 建议分法：`hp=luck=⌊base×0.25+0.5⌋`，剩下的给体力；体力超过 10 就退回来，先补生命再补幸运。
+- 加成：每颗心 +1；最近做成的事每件 +1，最多 3 件；**路上**再加 开局赢来的线索 +2；**结尾**再加 做完支线 +2。
+- 输赢，按这个顺序看：
+  1. `n==20`：赢，`total=20`，不算加成
+  2. `n<=luck`：赢，`total=n`，不算加成
+  3. `total = n + 加成`，`total>=门槛` 赢
+- 重掷：没掷过、有幸运、没重掷过。幸运先归 0，再掷，加成重算。重掷完就定了。
+- 赢了、或者没有幸运，掷完就定（`final=true`），不用 `accept`。
+- **有对错的题**：选择、选图、选字、排序、连线、分类、估数（`choice image spell order match sorting estimate`）。只有它们答错扣生命、一次答对给幸运。拍照、罗盘、留言、剧情选择都不算。
+- 到站：体力 −1；有对错的题一次答对，幸运 +1（封顶 5）。作者可以指定哪几站扣体力（`staStops`）、哪几站给幸运（`luckStops`），不填就是每一站。用「跳过」离开的站：不扣、不给、不算跟宠物一起做过，但算走完了。
+- 支线那道题：一次答对幸运也 +1，答错也扣生命，不扣体力。
+- 答错：生命 −1，**第一次也扣**，到 0 为止。`safeStops` 里的站不扣。
+- 小游戏赢了（`deed`）：这一站的题还没做完、而且有没看过的提示，就送这道题的下一条提示（`k=hint`，去看时不扣东西）；不然幸运 +1（`k=luck`，封顶 5）。给哪一种由服务器定，手机不能选。只能报已经走到的下一站以内的站。
+- 归零：生命回到 2，体力回到 3，不限次数，不收费。归零只挡掷骰，不挡答题、到站，也不清掉题目和已填的内容。**这三个数永远不能让人走不到结局。**
+- 路上那一掷：有支线就有；只有线索没有支线，开局没赢到线索的才有。走过了指定的站还没掷，随时能补，但不掷它就掷不了结尾。
+- 结尾那一掷：全部站走完、路上那一掷定了以后。支线没做完也能掷。
+
+## 4. 重复请求
+
+不用传请求号。每一掷、分点一局只有一次，服务器自己认得：再发一遍，或者两台手机一起发，都回已经定下的那一份。`heal` 和 `side` 用 `seq` 认。
+收到 409 `DR_CONFLICT`：两边同时改了，重新 GET `state` 再决定，不要自动重发。
+断网：GET `state`。骰子有结果就演那个结果，没有就让玩家再扔。
+
+## 5. 错误
+
+回应带 `code`、`msg`（给玩家看的中文）、`errorCode`。
+
+| errorCode | code | 意思 |
+|---|---|---|
+| `DR_LOGIN` | 401 | 没登录 |
+| `DR_BAD_REQUEST` | 400 | 参数不对 |
+| `DR_POINTS` | 400 | 分点加起来不对或超过上限 |
+| `DR_NOT_YOURS` | 404 | 这一局不存在，或不是你的（两种不区分） |
+| `DR_OFF` | 409 | 这个主题没开掷骰，或是多人局 |
+| `DR_ORDER` | 409 | 还没轮到这一步 |
+| `DR_ZERO` | 409 | 归零了，先恢复 |
+| `DR_NO_LUCK` | 409 | 没有幸运可以烧 |
+| `DR_SETTLED` | 409 | 已经定了 |
+| `DR_ENDED` | 409 | 这一局已经结束（作废、重开） |
+| `DR_CONFLICT` | 409 | 同时改了，重新读 |
+| `DR_NEED_UPDATE` | 409 | 这一局有骰子，到站时却还没掷开局：老版本小程序，提示更新。没有骰子的老局永远不会遇到 |
+
+出错时什么都不改。
+
+## 6. 发布者填的（主题 `journeyRules.diceRun`）
+
+```jsonc
+{
+  "enabled": true,
+  "startNeed": 11, "midNeed": 16, "endNeed": 22,      // 5～20 / 8～26 / 8～30
+  "afterStop": 3, "afterLine": 1,                     // 第几站之后（不能是最后一站）、第几段
+  "lead": "", "sayStart": "", "sayMid": "", "sayEnd": "",   // 空着用默认
+  "clue": "", "miss": "",
+  "side": {"title":"","lines":["…"],"gift":"","question":{"kind":"story","kit":"branch","config":{}}},  // 可以整个没有
+  "win": ["…"], "lose": ["…"],                        // 圆满、遗憾各接哪几段
+  "bad": [{"endingId":"…","lines":["…"]}],            // 某个结局的遗憾版，整段换掉
+  "heal": {"hp":2,"sta":3,"hits":3},                  // 1～5 / 1～5 / 1～6
+  "staStops": null, "luckStops": null,                // null = 每一站；数组 = 只有这几站；[] = 哪站都不
+  "safeStops": [], "quietStops": [], "noBallStops": []
+}
+```
+- 支线、线索、`win`、`lose`、`bad` 都可以不写。`lose` 和这个结局的 `bad` 都没写，没掷过就是 `plain`。`bad` 只按结局代码对，对不上任何结局的，发布时拦下，不能悄悄不生效。
+- 台词和故事里写 `{pet}`，服务器换成这一局那只宠物的名字（peng 阿蓬、douya 豆芽、gudu 咕嘟、mashu 麻薯、mian 绵绵）再下发，手机不用管。
+- 站号按现有的走站顺序从 1 数；超出站数的站号，发布时拦下。
+- 没有 `diceRun` 或 `enabled=false`：保存、发布、下发的内容和今天**逐字节一样**，字段都不出现。
+- 主题详情里只下发 `{"enabled":true,"v":1}`，其余全部拿掉。支线答案、线索、两版结局只出现在编辑器和审核后台。
+- 所有文字进现有的内容审核。
+- 选字题的候选字用现有的 `hangman.pool`，不新增字段；编辑器补一栏就行。
+- 第一版：开了掷骰的主题不能同时有老的 d20 检定（`checkEnabled`），发布时拦下。一局只有一套生命。
+
+默认的话：`lead`「跟我摇骰子\n决定你的点数」，`sayStart`「掷到 11，我给你看样东西。」（数字跟着门槛变），`sayMid`「那边好像有东西，要不要看看？」，`sayEnd`「最后一次，我陪你掷。」，`miss`「{pet}绕了一圈回来，什么也没找着。」。
+
+## 7. 老局、快照、急停
+
+- **掷骰配置在建局那一刻冻进这一局的快照，之后只读快照。快照里没有 `journeyRules.diceRun`，这一局就是不掷。绝不回退去读主题现在的配置。** 现有的 `sessionRules()` / `journeyRules(session, topic)` 在快照缺规则时会读实时主题，掷骰不能走这两个方法，只能走 `DiceRunRules.frozen(快照)`。
+- 所以：已经开局的照老样子走完；走完再玩一次、买了票没开局的，新局才有骰子。票价、有效期、退款不变。
+- 没开局时 `state` 看的是主题现在**已发布**的那一份，只用来决定显示不显示开局。
+- 组队局不掷（`enabled=false`）。双人票、四人票按一台手机一起玩算一局。
+- **急停**：系统参数 `play.diceRun.bypass=true`。打开以后，没走完的局一律回 `{"v":1,"enabled":false}`，不扣任何东西，给原结局；已经掷完结尾的（`DONE`）照旧显示。关掉以后接着原来的状态走。默认关。
+
+## 8. 后端怎么放，为什么
+
+- **放在旁边，不接进老检定。** 老检定一站一次、重掷扣 1 点幸运、第一次答错不扣、站末回血、有力竭；这里一样都对不上。混在一起，老主题一定会变。
+- **共用同一局、同一次写入。** 状态放 `TopicRouteEngine.State.diceRun`（对象，为空不序列化），跟着现有 `state_json` 和版本号一起写；每一步在 `topic_route_action` 登记一行，靠它的唯一键挡重复。**不用改表。**
+- **不建新的 Service / Controller / Mapper**：接口加在 `ApiPlayCheckController`，方法加在 `ITopicRouteRuntimeService` / `TopicRouteRuntimeServiceImpl`；规则是 `service.support` 里的纯函数类 `DiceRunEngine`、`DiceRunRules`。所以这一版**没有要登记的新边界**。
+- 最后一站走完，本局会变成 `COMPLETED`。结尾那一掷必须在这之后还能掷：掷骰接口接受 `RUNNING` 和 `COMPLETED`，别的状态回 `DR_ENDED`。
+
+Java 约定（B、C、D 三人照这个互相接）：
+```java
+// service.support.DiceRunRules（C 写）：不可变，字段同第 6 节
+static ObjectNode normalize(JsonNode raw);            // null 进 null 出；坏配置抛 IllegalArgumentException，中文
+static DiceRunRules frozen(String configSnapshotJson); // 只认快照；没有、没开都回 null，不查库
+static DiceRunRules published(String journeyRulesJson); // 还没开局时看已发布的配置用
+String text(String raw, String pet);                  // 换掉 {pet}
+// JourneyRules 加字段 ObjectNode diceRun，null 不输出
+
+// service.support.DiceRunEngine（B 写）：rules.js 的 Java 版，状态就是 State.diceRun 那个 ObjectNode
+static ObjectNode state(TopicRouteEngine.State s);    // 没有就建空的
+static boolean start(DiceRunRules c, ObjectNode run, IntSupplier d20);   // 返回有没有改动；出错抛 DiceRunEngine.Refusal(errorCode, 中文)
+static boolean points(…); roll(…); reroll(…); accept(…); heal(…); deed(…); side(…);
+static boolean wrong(DiceRunRules c, ObjectNode run, int stop, String kind);   // D 在答错时调
+static boolean stop(DiceRunRules c, ObjectNode run, int stop, String kind, boolean clean, boolean skip);  // D 在到站时调
+static ObjectNode view(DiceRunRules c, ObjectNode run, int stops);       // 第 2 节里纯数字的部分
+```
