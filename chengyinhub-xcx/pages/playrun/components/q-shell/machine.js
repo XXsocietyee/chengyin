@@ -53,7 +53,7 @@ function Machine(opt) {
     sent = null; queue = []; last = null; held = null; fin = null; wrongs = 0; hinted = false; missed = false; msg = ''; bad = false; reply = ''; out = {}; hold = false; instant = false; loose = false; step = null; tried = null; told = false; raw = null; rec = null;
   }
 
-  const ext = () => ({ run: x.run, stop: x.stop, node: x.node, hints: x.hints, name: x.name, tried, fail: num(x.checkFail) });
+  const ext = () => ({ run: x.run, stop: x.stop, node: x.node, hints: x.hints, name: x.name, stem: x.stem, tried, fail: num(x.checkFail) });
   const ask = (k) => C.question(k, look, ext());
   /** 逐项判的题：一路没错的话该判几次。多出来的就是错过的 */
   function slips(d) {

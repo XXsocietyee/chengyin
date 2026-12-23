@@ -37,6 +37,15 @@ t('大词不掷骰也有；残笔原样带给题', () => {
   eq(C.question(KIT.order, 'paper', { node: 9004, run: { v: 1, enabled: false, words: [{ nodeId: '9004', text: '末班船' }] } }).word, '末班船');
   const stub = { box: [0, 0, 900, 900], o: [1, 0], d: [[0, 0, 10, 10]] }; eq(C.question({ type: 'hangman', inputMode: 'pool', pool: ['灯'], slots: [{ i: 0, kind: 'BLANK', stub }] }, 'paper', {}).slots[0].stub, stub);
 });
+t('剧情走到只剩一个选项的段，新题面照接；题里没写题目就用站点题干', () => {
+  const k = { type: 'branch', sessionId: 's', version: 3, title: '最后', body: '门开了。', stepId: 'z', options: [{ id: 'a', label: '走进去' }], ended: false }; eq(C.kindOf(k, 'paper'), 'story'); eq(C.kindOf({ ...k, options: [], ended: true }, 'paper'), '');
+  eq(C.question({ type: 'hangman', inputMode: 'pool', pool: ['灯'], slots: [{ i: 0, kind: 'BLANK' }] }, 'paper', { stem: '船从哪儿开' }).q, '船从哪儿开');
+});
+t('外壳走完两段剧情，第二段只有一个选项', () => {
+  const k1 = { type: 'branch', sessionId: 's', version: 1, title: '门口', body: '灯灭了。', stepId: 'a', options: [{ id: 'x', label: '等' }, { id: 'y', label: '走' }], ended: false }, k2 = { ...k1, version: 2, stepId: 'b', title: '最后', options: [{ id: 'z', label: '走进去' }] }, k3 = { ...k2, version: 3, ended: true, title: '结局', body: '天亮了。', options: [] };
+  const s = rig(k1, { kit: {} }); s.ans({ index: 1 }); eq(s.acts.length, 1); s.m.update({ kit: k2, stem: '' }, s.at()); s.go(1500); s.m.settle({ seq: 1 }, s.at()); s.go(1500);
+  eq([s.v().open, s.v().kind, s.v().data.options.length], [true, 'story', 1]); s.ans({ index: 0 }); eq(s.acts.length, 2);
+});
 t('重进以后服务器说冷却没过：等够秒数自己再发，不说没交上', () => {
   const s = rig(KIT.order); s.ans({ order: ['x', 'y', 'z'] }); s.set({ checkFail: 1, checkWait: 3 }); eq([s.v().phase, s.v().off], ['judging', false]); s.go(2900); eq(s.acts.length, 1); s.go(200); eq(s.acts.length, 2); eq(s.acts[0], s.acts[1]);
 });

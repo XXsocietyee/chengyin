@@ -5,6 +5,7 @@
 **传什么**
 - `show` `look` `pal` `pet`（`run.pet`，还没定就用玩家选中的）`reduced` `run`（`check/run/state` 回的整份，不掷骰的主题也要：开题前带 `nodeId` 问一次。没问到就不传，外壳退回整份交）。
 - `data.kit`：`playKit.kit` 原样给，照旧按路径更新。`data.stop`：第几站，从 1 数，掷骰的局才给。`data.node`：这道题的 `nodeId`，不掷骰的局必给。
+- `data.stem`：站点题干。作者没在题里写题目时用它顶上。
 - `data.hintOn`：还有没看的提示。`data.hints`：看过的提示原文，新的放最后。`data.name` 站名。
 - `data.checkFail`：`check` 或 `side` 没交上（`why` 是 `slow` `net` `refused`）就加一。回 `DR_WAIT` 时同时给 `data.checkWait` = `data.wait` 秒，外壳等够自己再发；别的时候给 0。回 404、`DR_OFF`、`DR_BAD_REQUEST` 时把 `run` 换成空的，外壳自己改成整份交。回 `DR_ENDED` 不加，重新取一次 `kit`，`finished` 变真外壳就收。
 - `data.from`：打开那一刻屏幕上正在读的几段，`[{text,x,y,w,z 字号,lh 行高,weight,col,a}]`，px。没有就不演进场。

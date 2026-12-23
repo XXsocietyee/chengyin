@@ -34,7 +34,7 @@ function kindOf(kit, look) {
   if (k.type === 'sort') { const o = toList(k.items); return o.length > 1 && !o.some((x) => x && x.img) ? 'order' : ''; }
   if (k.type === 'match') return toList(k.left).length > 1 && toList(k.left).length <= toList(k.right).length ? 'match' : '';   // 右边可以多出几条
   if (k.type === 'classify') return toList(k.bins).length > 1 && toList(k.items).length ? 'sorting' : '';
-  if (k.type === 'branch') return !k.ended && toList(k.options).length > 1 ? 'story' : '';
+  if (k.type === 'branch') return !k.ended && toList(k.options).length ? 'story' : '';   // 走到只剩一个选项的段也要接
   return '';
 }
 
@@ -77,7 +77,7 @@ function judged(extra) {
 function question(kit, look, extra) {
   const k = kit || {}, e = extra || {}, kind = kindOf(k, look);
   if (!kind) return null;
-  const base = { kind, q: str(k.prompt || k.title), hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
+  const base = { kind, q: str(k.prompt || k.title || e.stem), hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
   const done = base.step && (judged(e) || {}).done || {};
   if (kind === 'spell') {
     const qa = k.type === 'qa';
