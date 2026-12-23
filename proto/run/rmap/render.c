@@ -109,7 +109,7 @@ static void surf_(const Hit*h,f3 p,Surf*s){
   else if(h->k==3){const Prism*b=P+h->id;int ty=b->ty,sd=SD[h->id];float dm;inP(b,p.x,p.y,&dm);float n=fbm(p.x*.3f,p.y*.3f,sd&1023),f=ns(p.x*3,p.y*3,9);
     if(ty<=TOWER){f3 c;float r=(sd%97)/97.f;c=r<.42f?F3(.27,.27,.28):r<.66f?F3(.17,.175,.185):r<.86f?F3(.29,.245,.215):F3(.13,.20,.175);
       if(ty==HOUSE){float a=(p.x-b->cx)*-b->ay+(p.y-b->cy)*b->ax,l=(p.x-b->cx)*b->ax+(p.y-b->cy)*b->ay;c=r<.6f?F3(.17,.10,.08):F3(.10,.10,.11);float w=fmodf(fabsf(l),.6f)<.18f?.65f:1;c*=w;float sl=a>0?.55f:-.55f;s->n=nz(F3(-b->ay*sl,b->ax*sl,1));if(fabsf(a)<.22f)c*=1.5f;}
-      else{c*=.5f+.9f*n+.15f*f;float pt=ss(.52f,.6f,fbm(p.x*.17f,p.y*.17f,77));s->wet=WX==0?.7f:0;s->sg=.12f;s->F0=.03f+.06f*pt;c*=1-.45f*pt;if(fmodf(fabsf(p.x*b->ax+p.y*b->ay),5.5f)<.12f)c*=.7f;if(dm<.42f)c=F3(.52,.50,.49);else if(dm<1.5f)c*=.55f+.3f*dm;}
+      else{c*=WX==0?.5f+.9f*n+.15f*f:.82f+.22f*n+.10f*f;float al_=p.x*b->ax+p.y*b->ay,ac_=(p.y-b->cy)*b->ax-(p.x-b->cx)*b->ay;float pt=WX==0?ss(.52f,.6f,fbm(p.x*.17f,p.y*.17f,77)):.55f*ss(.3f,.8f,ns(ac_*1.6f,al_*.10f,sd&255));s->wet=WX==0?.7f:0;s->sg=.12f;s->F0=.03f+.06f*pt;c*=1-.45f*pt;if(fmodf(fabsf(p.x*b->ax+p.y*b->ay),5.5f)<.12f)c*=.7f;if(dm<.42f)c=F3(.52,.50,.49);else if(dm<1.5f)c*=.55f+.3f*dm;}
       s->al=c;if(ty==OLD&&(int)b->fl==1&&dm<.42f)s->em.v[3]=F3(1,.6,.24)*.5f;}
     else if(ty==DECK){s->al=F3(.055,.055,.06);s->wet=WX==0;s->sg=.14f;s->F0=.05f;}
     else if(ty==CAR){s->al=(int)b->fl==2?F3(b->r,b->g,b->b)*.9f:tint(b);s->F0=.06f;s->wet=.8f;s->sg=.1f;}
@@ -121,10 +121,10 @@ static void surf_(const Hit*h,f3 p,Surf*s){
   }else{const Ball*b=Q+h->id;s->leaf=1;float r=h3(floorf(p.x*3.1f),floorf(p.y*3.1f),floorf(p.z*3.1f)),v=h3(h->id/9,2,3);s->al=(v<.72f?F3(.040,.052,.024):F3(.078,.056,.026))*(.4f+1.1f*r);s->n=nz(h->n+F3(r-.5f,h3(floorf(p.y*3.1f),floorf(p.x*3.1f),7)-.5f,.2f));}
 }
 static void snow(const Hit*h,f3 p,Surf*s){
-  if(WX==1)for(int i=2;i<4;i++)s->em.v[i]=F3(0,0,0);
+  if(WX==1){for(int i=2;i<4;i++)s->em.v[i]=F3(0,0,0);int q=h->k==2||h->k==3?(int)P[h->id].ty:-1;if(q==SIGN||q==SCREEN)s->al=F3(.08,.085,.10);if(q==STONE)s->al*=1.7f;if(q==COPPER)s->al*=1.5f;}
   if(WX!=2)return;s->em.v[2]=s->em.v[3]=F3(0,0,0);if(h->k==2){float r=h3(h->id,floorf(p.z/3.4f),floorf(h->u/3.2f));if(r>.045f)s->em.v[4]=F3(0,0,0);else s->em.v[4]*=F3(1,.62,.30);}
   int ty=h->k==2||h->k==3?(int)P[h->id].ty:-1;if(ty==SIGN||ty==SCREEN)s->al=F3(.10,.11,.12);
-  if(h->k==1&&s->wat){float wx=p.x*.030f+fbm(p.x*.02f,p.y*.02f,4)*2,wy=p.y*.022f+fbm(p.x*.02f,p.y*.02f,6)*2,b1=9,b2=9;int wi=floorf(wx),wj=floorf(wy);for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){float q=wi+a+h3(wi+a,wj+b,71)-wx,w=wj+b+h3(wi+a,wj+b,72)-wy,e=q*q+w*w;if(e<b1){b2=b1;b1=e;}else if(e<b2)b2=e;}float gap=sqrtf(b2)-sqrtf(b1),c=ss(.10f,.14f,gap)*(h3(floorf(p.x*.004f+3),floorf(p.y*.004f),7)*.0f+ss(.40f,.46f,fbm(p.x*.006f,p.y*.004f,75)));s->al=s->al*(1-c)+F3(.62,.68,.76)*(c*(.75f+.4f*ns(p.x*.8f,p.y*.8f,74)));s->F0*=1-c;if(c>.5f){s->wat=0;s->wet=0;s->n=F3(0,0,1);}return;}
+  if(h->k==1&&s->wat){float wx=p.x*.030f+fbm(p.x*.02f,p.y*.02f,4)*2,wy=p.y*.022f+fbm(p.x*.02f,p.y*.02f,6)*2,b1=9,b2=9;int wi=floorf(wx),wj=floorf(wy);for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){float q=wi+a+h3(wi+a,wj+b,71)-wx,w=wj+b+h3(wi+a,wj+b,72)-wy,e=q*q+w*w;if(e<b1){b2=b1;b1=e;}else if(e<b2)b2=e;}float gap=sqrtf(b2)-sqrtf(b1),c=ss(.10f,.14f,gap)*(h3(floorf(p.x*.004f+3),floorf(p.y*.004f),7)*.0f+(h3(floorf(p.x*.004f+3),1,1)>=0&&fbm((wi+.5f)*.17f,(wj+.5f)*.15f,75)>.42f?1.f:0.f));s->al=s->al*(1-c)+F3(.62,.68,.76)*(c*(.75f+.4f*ns(p.x*.8f,p.y*.8f,74)));s->F0*=1-c;if(c>.5f){s->wat=0;s->wet=0;s->n=F3(0,0,1);}return;}
   float up=h->k==4?ss(-.1f,.5f,s->n.z):h->k==2?0:ss(.4f,.7f,s->n.z);float d=fbm(p.x*.16f,p.y*.16f,81),c=.93f;f3 w=F3(.80,.84,.90)*(.80f+.30f*d);
   if(h->k==1){int i=(p.y-Y0)*4,j=(p.x-X0)*4,m=(i<0||j<0||i>=GH||j>=GW)?0:mat[i*(size_t)GW+j];if(m==ASP||m==WHT||m==YEL){c=.62f+.36f*ss(.35f,.6f,d);}else if(m==GRN)c=.88f;float e=.028f;s->n=nz(F3((fbm(p.x*.3f+e*8,p.y*.3f,83)-fbm(p.x*.3f-e*8,p.y*.3f,83))*1.1f,(fbm(p.x*.3f,p.y*.3f+e*8,83)-fbm(p.x*.3f,p.y*.3f-e*8,83))*1.1f,1));}
   else if(h->k==3&&ty<=TOWER){s->n=nz(s->n*F3(.6,.6,1)+F3((ns(p.x*.7f+1,p.y*.7f,84)-.5f)*.35f,(ns(p.x*.7f,p.y*.7f+5,85)-.5f)*.35f,0));c=.96f;}

@@ -58,8 +58,9 @@ def storm(L,dep,lamps,on=1):
     """末世：大雪停电。天光发灰，路线上是一盏盏马灯，雪把光兜住"""
     h,w=dep.shape;S=w/1536;c=L[:,:,0]*1.0+L[:,:,4]*.35
     if on:
-        k=L[:,:,1]*np.array([1,.74,.50],np.float32)*.085+stars((h,w),lamps,14,S,{4});c=c+k+.05*blur(k,4*S+.3)+.05*blur(k,24*S)+.05*blur(k,70*S)
-    f=.10+.62*np.clip((dep-dep.min())/(dep.max()-dep.min()),0,1)[...,None]**1.3;c=c*(1-f)+np.array([.036,.046,.064],np.float32)*f;return grade(c,2.75,1.0,(.004,.007,.014),(.97,1,1.08))
+        k=L[:,:,1]*np.array([1,.62,.34],np.float32)*.052+stars((h,w),lamps,14,S,{4});c=c+k+.05*blur(k,4*S+.3)+.05*blur(k,24*S)+.05*blur(k,70*S)
+    f=.02+.60*np.clip((dep-dep.min())/(dep.max()-dep.min())-.12,0,1)[...,None]**1.5;c=np.maximum(c-.006,0)*1.12;c=c*(1-f)+np.array([.040,.052,.074],np.float32)*f
+    return grade(c,4.3,.80,(.030,.042,.064),(.98,1,1.05))
 CTX={}   # make.py 放进来：路线（米）、名楼
 def engrave(L,dep,lamps,on=1):
     """纸本：真街道刻成的老鸟瞰图。墨线从真轮廓来，明暗用排线；路线两旁画细，远处减线减色；颜色是手涂的，顺着屋顶的边走笔，留白边"""
