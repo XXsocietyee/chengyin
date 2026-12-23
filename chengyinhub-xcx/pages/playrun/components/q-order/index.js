@@ -1,9 +1,16 @@
 // 排序。接线：属性、触摸、读屏、成品图。画和逻辑在 draw.js、model.js。接口见 ../q-shell/API.md
+// 比 API.md 多两样，外壳接：
+//   属性 note：反馈、提示那块的底边，px，和 area.top 同一个原点（外壳把题往下推了 push，要先减掉）。没有就是 0。
+//     给了工具就坐到它下面，收了自己回去。
+//   settle 里的 least：答对时才带，成品图最小能缩到几成，再小条上的字就不到 9 px。外壳算出来的 k 比它小，
+//     就按 least 缩，放不下的裁掉，别再往下缩。
 const { toList } = require('../q-shell/contract.js');
 const { pick, dead } = require('../q-kit/pick.js');
 const { point } = require('../q-kit/touch.js');
 const { shot } = require('../q-kit/shot.js');
 const { createOrder, box } = require('./draw.js');
+
+const least = (fs) => Math.min(1, Math.ceil((9 / fs) * 1000) / 1000);
 
 Component({
   properties: {
@@ -16,11 +23,18 @@ Component({
     phase: { type: String, value: 'play' },
     receipt: { type: null, value: null },
     area: { type: null, value: null },
+    note: { type: Number, value: 0 },
   },
   data: { zone: null, keys: [], toolKey: null, over: false, live: '' },
   observers: {
     'show, look, pal, reduced, data, area': function () { this.build().catch(() => dead(this)); },
     'phase, receipt, data': function () { this.follow(); },
+    note(y) {
+      if (!this.game) return;
+      this.game.model.note(y);
+      this.names();
+      this.game.kick();
+    },
   },
   lifetimes: {
     attached() {
@@ -79,6 +93,7 @@ Component({
         order: done.length ? done : kept || toList(data.lastOrder).map(String),
         on: (name, detail) => this.hear(name, detail),
       });
+      this.game.model.note(this.data.note);
       this.names();
       this.place();
       this.follow();
@@ -98,7 +113,7 @@ Component({
         h: layout.h,
         label: g.sel && g.sel !== s ? `放到第 ${s.slot + 1} 条，现在是：${text(s)}` : `第 ${s.slot + 1} 条：${text(s)}${g.sel === s ? '，已拿起' : ''}`,
       }));
-      this.setData({ keys, toolKey: { x: 16 + layout.cx - 40, y: layout.top - 34, h: 56 } });
+      this.setData({ keys, toolKey: { x: 16 + layout.cx - 40, y: model.seat() - (layout.bare ? 44 : 64), h: layout.bare ? 44 : 56 } });
     },
     hear(name, detail) {
       if (!this.on) return;
@@ -121,7 +136,7 @@ Component({
       const { game } = this;
       this.setData({ over: true, live: game.word ? `拼出来的是：${game.word}` : '接上了' });
       shot(game.stage, game.cut).then((image) => {
-        if (this.on && this.game === game) this.triggerEvent('settle', { seq, image, at: game.at, box: this.where() });
+        if (this.on && this.game === game) this.triggerEvent('settle', { seq, image, at: game.at, least: least(game.layout.fs), box: this.where() });
       });
     },
     follow() {
