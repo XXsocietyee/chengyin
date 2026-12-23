@@ -22,4 +22,4 @@
 - 中途换 `look`、`pal`：同一块画布重画，演到哪还在哪。`reduced` 只在打开那一刻看。
 
 ## 依赖
-`index.json` 指着 `../run-ground/index`。那个目录在 `dice/pet-integ`，合到一起以后才能打包。
+`index.json` 指着 `../run-ground/index`。
