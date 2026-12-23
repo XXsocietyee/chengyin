@@ -4,21 +4,25 @@
 //   page.tell(name, payload)  跟总控说话          page.lay()     把正文铺出来（第一次）
 //   page.paras() page.prior() 现在铺着的正文、前几章   page.chapterId()
 //   page.tale()  原来的结局照讲                    page.finish()  打开原来的记录面板
+//   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
 //   其余 page.share again login update leave hint toast：玩家点了哪个就叫哪个
 const place = require('./place.js');
 const die = require('../components/story-die/model.js');
+const { createInkMemory } = require('./ink-memory.js');
 
 const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
 const VEIL = ['ending', 'card', 'pet'];           // 那一页先收起
 const READ = ['story', 'read', 'off'];            // 玩家在读
 
 function createHost({ set, page }) {
-  let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false;
+  let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, sent = '{}';
+  const ink = createInkMemory(page.who);
 
   function paint() {
     if (!run || !run.enabled) { set({ mid: null, side: null, end: null, echo: null }); return; }
-    const paras = page.paras();
+    const paras = page.paras(), inks = ink.all(run), last = place.inksOf(run, inks), sig = JSON.stringify(last);
+    if (sig !== sent) { sent = sig; set({ 'page.ending.inks': last, 'page.card.inks': last }); }
     const at = place.midAt(run, paras, page.chapterId());
     const draw = (kind, text) => {
       const d = die.fromRun(run, { kind, text });
@@ -27,8 +31,8 @@ function createHost({ set, page }) {
     const mid = at < 0 ? null : draw('mid', paras[at].kind === 'text' ? paras[at].text : '');
     const won = !!mid && mid.state === 'done' && run.mid.ok;
     const echo = {};
-    paras.concat(page.prior()).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x); });
-    set({ mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side) } : null, end: draw('end', ''), echo });
+    paras.concat(page.prior()).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks); });
+    set({ mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side, inks) } : null, end: draw('end', ''), echo });
   }
 
   const fall = (dir) => { n += 1; set({ fall: `${dir}#${n}` }); };
@@ -53,7 +57,7 @@ function createHost({ set, page }) {
   const PAGE = {
     'die-idle': () => { opening = ''; paint(); },
     off: () => page.off(),
-    'question-done': (p) => closed(p),
+    'question-done': (p) => { ink.put(run, p.stop, p.said); closed(p); paint(); },
     'question-closed': (p) => closed(p),
     'question-fallback': (p) => closed(p),
     drift: () => set({ veil: false }),

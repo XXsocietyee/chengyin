@@ -12,6 +12,11 @@ const saidOf = (s, name) => {
   const t = q ? fillPet(q.text, name) : '';
   return t ? Object.assign({}, q, { text: t }) : null;
 };
+/* 本机记着这一句当时怎么写的，就带上；对不上就只有字 */
+const inkOf = (q, inks) => {
+  const k = q && inks && inks[q.stop];
+  return k && k.text === q.text ? Object.assign({}, q, { fs: k.fs, lines: k.lines, dwell: k.dwell }) : q;
+};
 /* 结局最后一句：去掉破折号开头 */
 const closingOf = (t, name) => fillPet(t, name).replace(/^——/, '').trim();
 
@@ -26,7 +31,7 @@ function normalize(data, props) {
     kicker: text(d.kicker), take: fillPet(d.take, name),
     title: text(d.title), place: text(d.place), date: text(d.date),
     endingName: text(d.endingName), serial: text(d.serial), photo: text(d.photo),
-    said: saidOf(d.said, name), sideSaid: saidOf(d.sideSaid, name), closing: closingOf(d.closing, name),
+    said: inkOf(saidOf(d.said, name), d.inks), sideSaid: inkOf(saidOf(d.sideSaid, name), d.inks), closing: closingOf(d.closing, name),
     dice: list(d.dice).filter(Boolean).slice(0, 3),
     actions: list(d.actions).filter((a) => a && a.type && text(a.text)).map((a) => ({ type: a.type, text: text(a.text) })),
     font: text(d.font), pet: pet ? Object.assign({}, pet, { name }) : null,

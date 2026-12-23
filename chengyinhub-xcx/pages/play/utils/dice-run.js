@@ -6,6 +6,8 @@ const { skyOn } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
 const finishShown = require('./finish-shown.js')
 const plain = require('./dice-plain.js')
+const cover = require('./dice-cover.js')
+const cyModal = require('../../../utils/modal.js')
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
 const WAIT = 4000   // 这么久还没读到，先让玩家读正文
@@ -19,7 +21,8 @@ const palOf = (cls) => { const p = (/\blook-palette--([a-z]+)\b/.exec(cls || '')
 /** 现有接口改过这一局（到站、答题、提示）：重读一次。没开掷骰时什么都不做 */
 function ping() { if (live) live._diceStopped() }
 
-const methods = (req, tools) => Object.assign({
+function methods(req, tools) {
+  const m = {
   /** /nodes 回来了。第一次：记下开关、去取分包；以后每次：走过站了，重读 */
   _diceBoot(d) {
     const on = !!(d.diceRun && d.diceRun.enabled) && !this.data.isPreview && !this.data.isMock
@@ -106,6 +109,7 @@ const methods = (req, tools) => Object.assign({
       paras: () => this.data.chapterParas || [],
       prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
       chapterId: () => (this.data.chapter || {}).id,
+      who: () => { const user = this._boundPlayOwner(); return user && user === this._playMember() ? { user, topic: this.data.topicId } : null },
       tale: () => this._diceTale(),
       finish: () => this._diceFinish(),
       tilt: () => this._tiltStart(),
@@ -122,6 +126,7 @@ const methods = (req, tools) => Object.assign({
   /** 开局那一掷以前不铺正文。true = 这次先别铺 */
   _diceHoldStory() {
     if (!this.data.dice.on || !this._diceP || this._diceEarly || (this._dice && this._dice.ready())) return false
+    if (this.data.storyIntro.show) return true   // 还在出发页：切到后台再回来会重读一次，别在它底下开局
     if (!this.data.chapterFull) this.setData({ chapterFull: true, chapterParas: [] })
     if (!this._diceWant) { this._diceWant = true; this._diceLate = setTimeout(() => this._diceSlow(), WAIT); this._diceStart(0) }
     return true
@@ -136,7 +141,7 @@ const methods = (req, tools) => Object.assign({
   },
   /** 开场那一掷以后的第一次铺，按新开的一章算 */
   _diceOpenFresh() { const f = !!this._diceFresh; this._diceFresh = false; return f },
-  _diceLaid() { if (this._dice) this._dice.paint(); else this._plainPaint() },
+  _diceLaid() { if (this._dice) { this._dice.paint(); this._dicePicLink() } else this._plainPaint() },
   _diceStopped() {
     // 没理「再试一次」就往前走了：按钮路自己接上
     if (this.data.dice.lost && !this._plain) { this._plainGo(); return }
@@ -146,7 +151,7 @@ const methods = (req, tools) => Object.assign({
     this._diceT = setTimeout(() => { if (this._diceStage) this._diceStage.tell('stopped') }, 120)
   },
   /** 通关先等结尾那一掷和纪念卡 */
-  _diceHoldFinish() { return this.data.dice.on && !this._diceEnded && (!this._dice || this._dice.holds()) },
+  _diceHoldFinish() { return !!this.data.dice && this.data.dice.on && !this._diceEnded && (!this._dice || this._dice.holds()) },
   _diceTail() { return this.data.dice.on && !!this._dice && (this.data.chapter || {}).ending && this._dice.tail() },
   /** 原来的结局章照讲；没有就直接到最后一屏 */
   _diceTale() {
@@ -157,11 +162,22 @@ const methods = (req, tools) => Object.assign({
       this._playEndingChapter(Object.assign({}, ch, { chapterId: ch.id }), end)
     })
   },
+  /** 作者写的结局，没写或玩家先跳过是 null。没拿到不能当成没有：只在这里讲一次，问要不要再试 */
   _diceEndingChapter() {
-    return req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true).then((r) => {
-      const d = r && Number(r.code) === 200 && r.data
-      return (d && (d.chapter || (d.story && d.story.chapter))) || null
-    }, () => null)
+    const gone = () => this._playDisposed || !this.data.dice.on
+    return new Promise((give) => {
+      const ask = () => req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true).then((r) => {
+        if (gone()) return
+        if (Number(r.code) !== 200) { lost(); return }
+        const d = r.data
+        give((d && (d.chapter || (d.story && d.story.chapter))) || null)
+      }, lost)
+      const lost = () => {
+        if (gone()) return
+        cyModal.show({ title: '没连上', content: '结局还没拿到', confirmText: '再试一次', cancelText: '先跳过', success: (r) => { if (gone()) return; if (r.confirm) ask(); else give(null) } })
+      }
+      ask()
+    })
   },
   _diceFinish() {
     this._diceEnded = true
@@ -175,6 +191,7 @@ const methods = (req, tools) => Object.assign({
     this.setData({ dice: OFF })
     // 走完的人重进：进页时因为骰子跳过了自动打开通关，照原来的条件补上
     if (this.data.allDone && !this._diceEnded && finishShown.shouldAutoOpenFinish(this._finishShownKey, this._finishKey())) {
+      if (this.data.storyIntro.show) this.setData({ 'storyIntro.show': false })   // 别让出发页垫在底下
       this.setData(held ? { screen: '', chapterFull: false } : { screen: '' })
       this.openFinish()
       return
@@ -182,7 +199,10 @@ const methods = (req, tools) => Object.assign({
     if (held) { this._diceFresh = true; this.openChapterFull() }
   },
   _diceFree() {
-    clearTimeout(this._diceT); clearTimeout(this._diceLate); clearTimeout(this._diceTryT); this._diceTrying = false; this._plainStop()
+    if (this._diceT) clearTimeout(this._diceT)
+    if (this._diceLate) clearTimeout(this._diceLate)
+    this._diceT = this._diceLate = null
+    clearTimeout(this._diceTryT); this._diceTrying = false; this._plainStop()
     if (this._diceStage) this._diceStage.stop()
     this._diceStage = this._dice = this._diceP = null; this._diceWant = this._diceEarly = false
     if (live === this) live = null
@@ -208,6 +228,10 @@ const methods = (req, tools) => Object.assign({
   onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload) },
   onDiceAct(e) { if (this._dice) this._dice.act(e.detail.type, e.detail.payload) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
-}, plain.methods(req, tools))
+}
+  return Object.assign(m, plain.methods(req, tools))
+}
 
-module.exports = { STAGE, ping, methods, data: { dice: OFF } }
+const all = (req, tools) => Object.assign(cover.methods((url, method, data) => req(url, method, data, undefined, true)), methods(req, tools))
+
+module.exports = { STAGE, ping, methods: all, data: { dice: OFF } }
