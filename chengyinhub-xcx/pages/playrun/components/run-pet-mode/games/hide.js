@@ -5,7 +5,7 @@ const bx = (s, i) => (i - 1) * s.gap, px = (s, i) => bx(s, i) * s.back / s.d;
 function run(s) { const L = [0, 1, 2].filter(i => i !== s.at); s.goal = L[Math.floor(K.rnd(s) * 2)]; s.left--; }
 function begin(s) { K.act(s, 'poke', 500); s.st = 'run'; s.left = [3, 5, 7][s.lv] + s.round; K.later(s, 300, 'run'); }
 module.exports = K.define('hide', {
-  init(s, leg) { const d = K.C.distRow(s.cam, .6), w = s.cam.wide(d); Object.assign(s, { d, gap: w * .315, back: d + 8, cover: K.T.O[leg.cover] ? leg.cover : 'column', at: 1, goal: 1, round: 0, got: 0, st: 'run', left: 0, peek: 0, pick: -1, ok: 0, w: [0, 0, 0] }); s.pet.d = s.back; begin(s); },
+  init(s, leg) { const d = K.C.distRow(s.cam, .6), w = s.cam.wide(d); Object.assign(s, { d, gap: w * .315, back: d + 14, cover: K.T.O[leg.cover] ? leg.cover : 'column', at: 1, goal: 1, round: 0, got: 0, st: 'run', left: 0, peek: 0, pick: -1, ok: 0, w: [0, 0, 0] }); s.pet.d = s.back; begin(s); },
   on: {
     run,
     tell(s) { if (s.ok) { s.got++; K.act(s, 'cheer', 1200); K.hop(s, 3); K.say(s, 'found'); K.tone(s, 784, .3, .16); K.buzz(s, 'win'); } else { K.act(s, 'poke', 1200); K.hop(s, 1); K.say(s, 'miss'); K.tone(s, 170, .3, .16); K.buzz(s, 'bad'); } },
@@ -24,7 +24,7 @@ module.exports = K.define('hide', {
     s.w = s.w.map(v => v * Math.exp(-dt * 6));
   },
   view(s) {
-    const o = K.T.O[s.cover], z = Math.min(s.gap * .74 / (o.w > 5 ? o.w * .55 : o.w), 13 / o.h), show = s.st === 'pick' && K.demoing(s);
+    const o = K.T.O[s.cover], z = Math.min(s.gap * .76 / (o.w > 5 ? o.w * .55 : o.w), 16 / o.h), show = s.st === 'pick' && K.demoing(s);
     return {
       things: [0, 1, 2].map(i => Object.assign({ id: 'c' + i, img: 'o:' + s.cover, shadow: 1, pick: s.pick === i ? (s.ok ? 'ok' : 'bad') : '', rot: +(Math.sin(s.t / 34) * (s.w[i] * .035 + (show && Math.floor(s.t / 420) % 4 === i ? .012 : 0))).toFixed(4) }, K.C.put(s.cam, s.d, bx(s, i), 0, o.w * z, o.h * z))),
       prog: { n: s.got, of: 3, need: 2 }, tries: 3 - s.round,

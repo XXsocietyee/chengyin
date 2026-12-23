@@ -1,7 +1,7 @@
 /* 宠物模式：盖在故事页上面的一屏。属性、事件、怎么接看 HOOK.md。
    这里只管三件事：把手势交给纯逻辑（leg / games / ball / reward），把结果摆到画面上，把该问外面的事用 act 发出去。
    不定位，不发请求，不加幸运也不加提示。所有定时都在 this.k 里，收起时一次清干净。 */
-const base = require('../../core/base-behavior.js'), { petOf, petLine } = require('../../core/pet.js'), { lookOf } = require('../../core/look.js'), { skin, skinVars } = require('../../skins/index.js');
+const base = require('../../core/base-behavior.js'), { petOf, petLine } = require('../../core/pet.js'), { lookOf } = require('../../core/look.js'), K = require('./ink.js');
 const C = require('./cam.js'), T = require('./things.js'), L = require('./leg.js'), W = require('./lines.js'), G = require('./games/index.js'), R = require('./reward.js'), B = require('./ball.js'), I = require('./icons.js'), art = require('./art.js'), { createClock } = require('./clock.js');
 const FRAME = 33, HOME = { free: { x: 0, near: .99 }, arrive: { x: -.42, near: .99 } }, IDLE = 5000, SNACK = 3;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), n1 = v => Math.round(v * 10) / 10;
@@ -12,13 +12,13 @@ Component({
   data: {
     on: false, vars: '', skinCls: '', face: 'road', mode: 'free', home: { pos: HOME.free }, top: 96, name: '', ic: {}, cue: {},
     prop: null, held: null, part: null, asks: [], snack: SNACK, ballOut: false, ballDrag: '', ckDrag: '', demo: '', ping: null, ball: null, bite: null,
-    things: [], marks: [], dial: null, hint: null, prog: null, bar: null, btn: null, finder: false, flash: 0, stamp: null, end: null, gift: null
+    things: [], marks: [], dial: null, hint: null, prog: null, bar: null, btn: null, finder: false, log: [], dots: false, options: [], pick: false, flash: 0, stamp: null, end: null, gift: null
   },
   lifetimes: { attached() { this.up = 1; if (this.data.show) this.open(); }, detached() { this.shut(); this.up = 0; } },
   pageLifetimes: { show() { if (this.k) this.k.resume(); }, hide() { this.lift0(); if (this.k) this.k.pause(); } },
   observers: {
     show(v) { if (this.up) { if (v) this.open(); else this.shut(); } },
-    'look, pal, pet, reduced'() { if (this.data.on) this.paint(); },
+    'look, pet, reduced'() { if (this.data.on) this.paint(); },
     data() { if (this.data.on) this.road(); },
     run(v) { if (this.data.on && this.rw) this.pay(R.onRun(this.rw, v)); }
   },
@@ -39,7 +39,7 @@ Component({
       if (this.digging || (this.todo || []).some(e => e.k === 'dig')) delete this.mem.said.dig;   // 还没刨出来就收了，下次再刨
       this.digging = 0; this.todo = [];
       const p = this.selectComponent && this.selectComponent('#pet'); if (p && p.stop) p.stop();
-      if (this.up) this.setData({ on: false, things: [], marks: [], dial: null, hint: null, prog: null, bar: null, btn: null, stamp: null, end: null, gift: null, ball: null, bite: null, ping: null, finder: false });
+      if (this.up) this.setData({ on: false, things: [], marks: [], dial: null, hint: null, prog: null, bar: null, btn: null, log: [], dots: false, options: [], stamp: null, end: null, gift: null, ball: null, bite: null, ping: null, finder: false });
     },
     /* 回到故事：锚点原样还回去 */
     close() { if (!this.k) return; const a = (this.data.data || {}).anchor; this.shut(); this.fireDone({ anchor: a, snack: this.snack }); },
@@ -48,8 +48,8 @@ Component({
       return { w: w.windowWidth || 390, h: w.windowHeight || 844, top: Math.round((m && m.bottom ? m.bottom : (w.statusBarHeight || 44) + 40) + 10) };
     },
     paint() {
-      const { look, pal } = this.data, k = lookOf(look), c = skin(look, pal);
-      this.ground = k; this.setData({ vars: skinVars(look, pal), skinCls: 'rm--' + k, name: petOf(this.petId()).name, ic: { close: I.close(c.ink), retry: I.retry(c.ink) }, cue: { turn: I.cue('turn', I.CUE[k]), tap: I.cue('tap', I.CUE[k]), up: I.cue('up', I.CUE[k]), side: I.cue('side', I.CUE[k]) } });
+      const k = lookOf(this.data.look), c = K.ink(k);
+      this.ground = k; this.setData({ vars: K.vars(k), skinCls: 'rm--' + k, name: petOf(this.petId()).name, ic: { close: I.close(c.ink), retry: I.retry(c.ink) }, cue: { turn: I.cue('turn', I.CUE[k]), tap: I.cue('tap', I.CUE[k]), up: I.cue('up', I.CUE[k]), side: I.cue('side', I.CUE[k]) } });
     },
     petId() { const r = this.data.run; return r && r.pet || this.data.pet; },
     /* 叫宠物做事。方法名见 run-pet/API.md */
@@ -198,28 +198,35 @@ Component({
     holdOn() { if (this.gs) this.gs = this.g.input(this.gs, { type: 'hold', on: true }); }, holdOff() { if (this.gs) this.gs = this.g.input(this.gs, { type: 'hold', on: false }); },
     draw() {
       const v = this.g.view(this.gs), c = C.make(this.w, this.h), a = (this.data.data || {}).art, p = v.pet || {};
-      const key = (p.pose ? p.pose.join() : p.act) + (p.flip ? 'f' : '') + (p.n || 0); if (key !== this.petKey) { this.petKey = key; if (p.pose) this.tell('pose', p.pose[0], p.pose[1], { flip: p.flip }); else this.tell('act', p.act, 0, { flip: p.flip }); } if (p.pos) this.tell('put', p.pos);
+      const key = (p.pose ? p.pose.join() : p.act) + (p.flip ? 'f' : '') + (p.n || 0); if (key !== this.petKey) { this.petKey = key; if (p.pose) this.tell('pose', p.pose[0], p.pose[1], { flip: p.flip }); else this.tell('act', p.act, 0, { flip: p.flip }); } if (p.pos) this.tell('put', p.pos); if ((p.lift || 0) !== (this.up0 || 0)) { this.up0 = p.lift || 0; this.tell('raise', this.up0); }
       (v.fx || []).forEach(f => { if (f.i <= this.fxAt) return; this.fxAt = f.i; if (f.k === 'tone') this.triggerEvent('feel', { name: 'pet.tone', hz: f.hz, ms: f.ms, vol: f.vol }); else if (f.k === 'feel') this.fireFeel(f.name); else if (f.k === 'say') this.say(f.say); else if (f.k === 'flash') this.setData({ flash: this.data.flash + 1 }); else this.tell(f.k, f.n == null ? f.v : f.n); });
       const st = o => { const b = C.box(c, o), z = o.bump || o.press ? ' scale(' + (1 + (o.bump || 0) * .08).toFixed(3) + ',' + (1 - (o.bump || 0) * .1 - (o.press ? .03 : 0)).toFixed(3) + ')' : ''; return place(b, (o.rot ? ' rotate(' + o.rot + 'rad)' : '') + z) + (o.alpha != null ? ';opacity:' + o.alpha : '') + (o.text ? ';font-size:' + n1(b.h / 1.16) + 'px' : ''); };
       const h = v.hint, hs = h && { kind: h.kind, still: !!h.still, at: h.at.map(q => { const b = C.box(c, q); return 'left:' + n1(b.x) + 'px;top:' + n1(b.y) + 'px'; }) }, o = this.data, set = {}, put = (k, x) => { if (JSON.stringify(o[k]) !== JSON.stringify(x)) set[k] = x; };
-      put('things', (v.things || []).map(q => ({ id: q.id, src: art.src(a, this.swap(q.img)), text: q.text || '', st: st(q), cls: (q.shadow ? 'has-sh ' : '') + (q.pick ? 'is-' + q.pick : '') })));
+      put('things', (v.things || []).map(q => this.thing(q, st(q), a)));
       put('marks', (v.marks || []).map((q, i) => ({ id: i, st: place(C.box(c, q)), cls: (q.on ? 'is-on' + q.on : '') + (q.bad ? ' is-bad' : '') + (q.now ? ' is-now' : '') })));
-      put('dial', v.dial ? { st: place(C.box(c, v.dial)), a: (v.dial.a * 57.2958).toFixed(1), hot: !!v.dial.hot, last: v.dial.last } : null); put('hint', hs || null);
-      put('prog', v.prog ? { on: v.prog.n, of: v.prog.of, need: v.prog.need || 0, him: v.prog.him == null ? -1 : v.prog.him, dots: Array.from({ length: v.prog.of }, (_, i) => i) } : null); put('bar', v.bar == null ? null : +v.bar.toFixed(3)); put('btn', v.btn || null); put('finder', !!v.finder);
+      put('dial', v.dial ? { st: place(C.box(c, v.dial)), a: (v.dial.a * 57.2958).toFixed(1), hot: !!v.dial.hot, last: v.dial.last } : null); put('hint', hs && hs.at.length ? hs : null);
+      put('prog', v.prog ? { on: v.prog.n, of: v.prog.of, need: v.prog.need || 0, him: v.prog.him == null ? -1 : v.prog.him, dots: Array.from({ length: v.prog.of }, (_, i) => i) } : null); put('bar', v.bar == null ? null : +v.bar.toFixed(3)); put('btn', v.btn ? { text: v.btn.text, hold: !!v.btn.hold, cls: (v.btn.on ? 'is-down ' : '') + (v.btn.wait ? 'is-wait ' : '') + (h && (h.kind === 'btn' || h.kind === 'hold') ? 'is-hint' : '') } : null); put('log', (v.log || []).map((q, i) => ({ id: i, me: q.me, t: petLine(q.t, this.petId()) }))); put('dots', !!v.dots); put('options', (v.options || []).map(t => petLine(t, this.petId()))); put('pick', !!(h && h.kind === 'pick')); put('finder', !!v.finder);
       if (Object.keys(set).length) this.setData(set); if (v.over) this.over(v.over);
     },
+    /* x: 开头的没有图，这里自己画：垫子、骰子、影子、相片 */
+    thing(q, st, a) {
+      const x = /^x:(pad|die6|die20|ghost|shot)$/.exec(q.img || ''), k = x ? x[1] : '', mid = q.id !== 'prop' && !/^c\d/.test(q.id), pic = q.pic || {};
+      return { id: q.id, k, src: k ? '' : art.src(a, this.swap(q.img)), text: /^die/.test(k) ? String(q.face) : q.text || '', st: st + (k === 'pad' ? ';opacity:' + (.35 + .65 * (q.on || 0)).toFixed(2) : ''), cell: k === 'ghost' ? art.cell(a, this.petId(), q.act, 0) : k === 'shot' ? art.cell(a, this.petId(), pic.act, pic.frame, pic.ms) : null,
+        cls: (q.shadow ? 'has-sh ' : '') + (mid ? 'is-mid ' : '') + (k ? 'is-' + k + ' ' : '') + (q.pick ? 'is-' + q.pick + ' ' : '') + (q.on && k !== 'pad' ? 'is-hot ' : '') + (q.down ? 'is-fall' : '') };
+    },
+    tapOption(e) { if (this.gs) { this.gs = this.g.input(this.gs, { type: 'pick', i: +e.currentTarget.dataset.i }); this.draw(); } },
     /* 柱子的图没有就换成树：「藏」总得有东西可躲 */
     swap(id) { return id === 'o:column' && this.noCol ? 'o:tree' : id; },
     onArtFail(e) { if (/column/.test(e.currentTarget.dataset.src || '')) this.noCol = 1; },
     /* 不玩了 */
-    leave() { if (this.loop) this.loop(); this.loop = null; this.gs = null; this.g = null; this.tell('raise', 0); this.setData({ face: 'none', things: [], marks: [], dial: null, hint: null, prog: null, bar: null, btn: null, finder: false, stamp: null, end: null, gift: null }); },
+    leave() { if (this.loop) this.loop(); this.loop = null; this.gs = null; this.g = null; this.tell('raise', 0); this.setData({ face: 'none', things: [], marks: [], dial: null, hint: null, prog: null, bar: null, btn: null, log: [], dots: false, options: [], finder: false, stamp: null, end: null, gift: null }); },
     quit() { if (!this.k || !this.gs) return; this.fireFeel('tap'); this.leave(); this.road(1); },
     over(r) {
-      const l = this.leg() || {}, play = this.gs.id, k = this.k, win = !!r.win, d = this.data.data || {}, paper = win && l.carry; this.leave(); this.job++; const id = this.job; this.setData({ face: 'end' }); this.tell('put', { x: 0, near: .95 });
-      if (win) { this.mine().done = 1; this.snack++; this.tell('act', 'cheer', 3600); this.tell('hop', 3); [523, 659, 784].forEach((q, i) => k.after(i * 110, () => this.tone(q, .25, .15))); this.fireFeel('win'); } else { this.tell('act', 'sad', 2600); this.tone(220, .3, .15); this.fireFeel('bad'); }
+      const l = this.leg() || {}, prize = this.g.prize !== false && r.prize !== false, play = this.gs.id, k = this.k, win = !!r.win, d = this.data.data || {}, paper = win && l.carry; this.leave(); this.job++; const id = this.job; this.setData({ face: 'end' }); this.tell('put', { x: 0, near: .95 });
+      if (win) { this.mine().done = 1; if (prize) this.snack++; this.tell('act', 'cheer', 3600); this.tell('hop', 3); [523, 659, 784].forEach((q, i) => k.after(i * 110, () => this.tone(q, .25, .15))); this.fireFeel('win'); } else { this.tell('act', 'sad', 2600); this.tone(220, .3, .15); this.fireFeel('bad'); }
       this.setData({ prop: null }); if (!paper) this.scene(); if (paper) this.setData({ stamp: { src: art.src(d.art, 'c:' + l.carry), n: l.stop == null ? '' : l.stop } });
-      k.after(paper && !this.data.reduced ? 850 : 30, () => { if (this.job !== id) return; if (paper) { this.fireFeel('hit'); this.tone(95, .3, .34); this.tell('squash', -4); } if (win) this.say('done'); this.setData({ end: { win }, snack: this.snack }); });
-      this.pay(R.finish(this.rw, { play, win, stop: l.stop }, this.data.run));
+      k.after(paper && !this.data.reduced ? 850 : 30, () => { if (this.job !== id) return; if (paper) { this.fireFeel('hit'); this.tone(95, .3, .34); this.tell('squash', -4); } if (win) this.say('done'); this.setData({ end: { win, prize }, snack: this.snack }); });
+      if (prize) this.pay(R.finish(this.rw, { play, win, stop: l.stop }, this.data.run));
     },
     /* 等服务器回话：没回来是等着的样子，久了能再点一次，回来了才演 */
     pay(r) {
