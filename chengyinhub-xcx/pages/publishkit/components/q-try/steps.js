@@ -9,6 +9,15 @@ const bad = (on) => { if (on) { const e = new Error('DR_BAD_REQUEST'); e.code = 
 const fold = (c, q) => { const k = str(c).normalize('NFKC'); return q.config.caseSensitive === true ? k : k.toLowerCase(); };
 const sameIds = (a, b) => Array.isArray(a) && a.length === b.length && new Set(a).size === b.length && a.every((x) => b.indexOf(x) >= 0);
 
+const letters = (v) => Array.from(str(v)).filter((c) => /[\p{L}\p{Nd}]/u.test(c));
+/** 选字算对的每一种写法,一格一个字。打字题几个答案用顿号逗号分号隔开,标点空格不占格;猜词的间隔符占格,写成什么都行 */
+function answers(c, typed) {
+  const more = arr(c.aliases).map(letters);
+  if (c.answer == null) return str(c.answerText).split(/[、,，;；]/).map(letters).concat(more).filter((a) => a.length);
+  const cells = Array.from(str(c.answer)), open = letters(c.answer).length;
+  return [letters(c.answer)].concat(more).filter((a) => a.length === open).map((a) => { let n = 0; return cells.map((ch, i) => (letters(ch).length ? a[n++] : typed[i])); });
+}
+
 /** 每种:(q, done, payload, judge) → {bad:[错在哪], solved};对了的写进 done */
 const JUDGE = {
   match(q, done, p) {
@@ -42,9 +51,10 @@ const JUDGE = {
     return { bad: [], solved: true };
   },
   spell(q, done, p) {
-    const a = Array.from(q.config.answer), t = Array.from(str(p.text));
-    bad(t.length !== a.length);
-    const x = t.map((ch, i) => (fold(ch, q) === fold(a[i], q) ? -1 : i)).filter((i) => i >= 0);
+    const t = Array.from(str(p.text)), miss = (a) => t.map((ch, i) => (fold(ch, q) === fold(a[i], q) ? -1 : i)).filter((i) => i >= 0);
+    const all = answers(q.config, t).filter((a) => a.length === t.length).map(miss);
+    bad(!all.length);
+    const x = all.reduce((a, b) => (b.length < a.length ? b : a));   // 几个写法都算对的,按差得最少的那个说错在哪
     if (x.length) return { bad: x };
     done.text = p.text;
     return { bad: [], solved: true };

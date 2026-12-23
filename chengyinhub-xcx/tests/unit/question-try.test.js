@@ -116,6 +116,27 @@ test('只给七种题挂新题面;打字、多选、别的玩法照旧;排着的
   assert.deepEqual(dress(ladder).fresh.hints, ['伞柄有字'])
 })
 
+test('带候选字的打字题也是选字:题面、逐项判、整份交都接得上;没有候选字的照旧', () => {
+  const c = make('choice')
+  c.qa = { enabled: true, mode: 'TYPE', title: '伞是在哪儿捡的？', answerText: '渡 口、码头', letterPool: { enabled: true, chars: ['渡', '口', '码', '头', '桥'] } }
+  c.answerPolicy = { acceptedAliases: ['河边'] }
+  const kit = tryer.dress(preview.buildPreviewKit(c), c, {}, { look: 'paper', pal: 'default' })
+  assert.equal(contract.kindOf(kit, 'paper'), 'spell')
+  assert.deepEqual([kit.letterPool.answerLength, kit.letterPool.chars.slice().sort()], [2, ['渡', '口', '码', '头', '桥'].sort()])
+  const ask = (text) => steps.check({ kind: 'spell', config: kit.fresh.answer.config }, null, 1, { text })
+  assert.deepEqual([ask('渡口').result, ask('码头').result, ask('河边').result], ['solved', 'solved', 'solved'])
+  assert.deepEqual(ask('码桥').bad, [1], '按差得最少的写法说错在哪')
+  assert.equal(verdict.next(c, kit, 'submit', { mode: 'type', input: '渡口' }).passed, true)
+  c.qa.letterPool.enabled = false
+  assert.equal(tryer.dress(preview.buildPreviewKit(c), c, {}, { look: 'paper', pal: 'default' }).fresh, undefined)
+})
+
+test('猜词的别的写法也算对,间隔符占格、写成什么都行', () => {
+  const ask = (text) => steps.check({ kind: 'spell', config: { answer: '老·渡口', aliases: ['旧码头'] } }, null, 1, { text })
+  assert.deepEqual([ask('老 渡口').result, ask('旧·码头').result], ['solved', 'solved'])
+  assert.deepEqual(ask('旧·码口').bad, [3])
+})
+
 test('填了大词的排序,排错给一眼,只说每一截头一条该在第几;排对、没填都没有', () => {
   const q = (word) => ({ kind: 'order', config: { answerOrder: ['a', 'b', 'c', 'd'], word } })
   const j = steps.check(q('末班船'), null, 1, { order: ['c', 'd', 'a', 'b'] })

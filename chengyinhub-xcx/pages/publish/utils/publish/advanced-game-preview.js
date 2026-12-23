@@ -18,6 +18,7 @@
 /* 优先级:一个节点理论上能同时开好几段,但预览一次只演一屏。
    先演「要玩家动手」的,再演展示型 —— 与 playkit-view 的排法同源。 */
 const advancedGameConfig = require('./advanced-game-config.js');
+const answerText = require('../answer-text.js');
 
 const PREVIEW_PRIORITY = [
   'profile', 'photoCheck', 'note', 'typeIn',
@@ -45,6 +46,15 @@ const rotateOne = (list) => (list.length > 1 ? list.slice(1).concat(list.slice(0
 /** 商家没填就别拿 demo 顶上去 —— 自己的标题配着内置示例,看着就是「预览没理我」。
  *  空位反而说清楚了:这儿还没填。 */
 const orBlank = (v) => txt(v);
+
+/** 候选字换个次序:作者多半先写答案再写干扰字,照原样摆就把答案摆出来了。同一题每次一样 */
+const mixed = (pool) => pool.map((ch, i) => [(ch.codePointAt(0) * 31 + i * 17) % 101, i, ch]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+/** 打字题带的候选字,字段同玩家页 playkit-questo 的 qaLetterPool;格数照后端 LetterPoolSupport.qaAnswerLength:第一个答案里的字,标点空格不占格 */
+function qaPool(c) {
+  const p = c.mode === 'PICK' || c.mode === 'SHOT' ? null : c.letterPool, chars = p && p.enabled && Array.isArray(p.chars) ? p.chars.map(txt).filter(Boolean) : [];
+  const answerLength = p && p.answerLength > 0 ? Number(p.answerLength) : Array.from(answerText.split(c.answerText)[0] || '').filter(ch => /[\p{L}\p{Nd}]/u.test(ch)).length;
+  return chars.length && answerLength ? { letterPool: { chars: mixed(chars), answerLength } } : {};
+}
 
 /* 每段一个转换器。键名 = 配置段名,返回 cy-playkit 认的 kit 对象。 */
 const BUILDERS = {
@@ -291,7 +301,7 @@ const BUILDERS = {
   }),
   /* 问答三种模式共一段。预览演的是玩家看到的那一屏,所以答案与选项反馈都不带 ——
      商家要核对的是「屏上长这样」,不是「答案对不对」,那在配置里他自己写的。 */
-  qa: (c) => ({
+  qa: (c) => Object.assign({
     type: 'qa',
     mode: ({ TYPE: 'type', PICK: 'pick', SHOT: 'shot' })[c.mode] || 'type',
     theme: 'dark',
@@ -308,7 +318,7 @@ const BUILDERS = {
     shotNote: orBlank(c.shotNote),
     limitSeconds: 0,
     maxTries: num(c.maxTries, 0),
-  }),
+  }, qaPool(c)),
   /* UG-01 逐字猜词:作者自己的预填格照演(本地预览,不经下发通道);待补格空着。 */
   hangman: (c) => {
     const answer = Array.from(String(c.answer || ''));
@@ -320,9 +330,7 @@ const BUILDERS = {
       return given ? { i, kind: 'PREFILLED', ch } : { i, kind: 'BLANK', ch: '' };
     });
     const pool = c.inputMode === 'pool' && Array.isArray(c.pool) ? c.pool.map(txt).filter(Boolean) : [];
-    // 候选字换个次序:作者多半先写答案再写干扰字,照原样摆就把答案摆出来了。同一题每次一样
-    const mixed = pool.map((ch, i) => [(ch.codePointAt(0) * 31 + i * 17) % 101, i, ch]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
-    return Object.assign({ type: 'hangman', title: txt(c.prompt), slots, solved: false, display: '' }, pool.length ? { inputMode: 'pool', pool: mixed } : {});
+    return Object.assign({ type: 'hangman', title: txt(c.prompt) || txt(c.title) || txt(c.question), slots, solved: false, display: '' }, pool.length ? { inputMode: 'pool', pool: mixed(pool) } : {});
   },
   /* 扫码:预览直接演「扫完之后」那一屏 —— 商家要核的就是那句回复长什么样。
      真链路里回复要扫完才下发,预览没有下发通道,不冲突。 */

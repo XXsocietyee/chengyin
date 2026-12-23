@@ -4,7 +4,8 @@ const preview = require('../utils/publish/advanced-game-preview.js');
 const themeLook = require('../utils/publish/theme-look.js');
 const verdict = require('./preview-verdict.js');
 
-const SECTION = { sort: 'sort', match: 'match', classify: 'classify', hangman: 'hangman' };   // 逐项判的四种 → 配置段
+const STEP = ['sort', 'match', 'classify', 'hangman'];   // 逐项判的四种,kit.type 就是配置段名;选字还有一种是带候选字的打字题
+const spelled = kit => kit.type === 'qa' && kit.mode === 'type' && !!kit.letterPool;
 
 /** 当前主题的外观、配色。主题编辑页就在下面那一层;单独编辑玩法时没有主题,用默认 */
 function themeOf(pages) {
@@ -21,8 +22,9 @@ function hintsOf(advanced, form) {
 
 /** 这副 kit 该不该请新题面。准不准以玩家那边的 contract.kindOf 为准,这里只挡掉肯定不是的 */
 function maybe(kit) {
+  if (spelled(kit)) return true;
   if (kit.type === 'qa') return kit.mode === 'pick' && !kit.multi && !kit.imageUrl && !kit.audioUrl;
-  return kit.type === 'branch' || kit.type in SECTION;
+  return kit.type === 'branch' || STEP.includes(kit.type);
 }
 
 /** 给 kit 挂上新题面要的东西;不是七种题的原样还回去 */
@@ -30,7 +32,8 @@ function dress(kit, advanced, form, theme) {
   if (!kit) return kit;
   const one = k => {
     if (!maybe(k)) return k;
-    const seg = SECTION[k.type], answer = seg ? { config: advanced[seg], no: verdict.feedback(advanced, 'fail').text } : null;
+    const policy = advanced.answerPolicy || {}, config = STEP.includes(k.type) ? advanced[k.type] : spelled(k) ? Object.assign({}, advanced.qa, { aliases: policy.acceptedAliases }) : null;
+    const answer = config ? { config, no: verdict.feedback(advanced, 'fail').text } : null;
     return Object.assign({}, k, { fresh: { look: theme.look, pal: theme.pal, hints: hintsOf(advanced, form), answer } });
   };
   const out = one(kit);
