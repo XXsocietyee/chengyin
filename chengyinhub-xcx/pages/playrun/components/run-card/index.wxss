@@ -1,0 +1,55 @@
+/* 纪念卡。位置和颜色由 draw.js / model.js 算好写进内联样式，这里只有不变的部分。
+   卡面是 300×420 的固定稿，再整张等比缩放，所以这里用 px。 */
+.rc { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+.rc__head { position: absolute; left: 24px; right: 24px; text-align: center; color: var(--ink); opacity: 0; transition: opacity .9s ease .4s; }
+.rc__kicker { font-size: 12px; line-height: 12px; font-weight: 600; letter-spacing: 4px; margin-bottom: 8px; opacity: .88; } /* ds-ok 卡面定稿 */
+.rc__take { font-size: 24px; line-height: 31px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* ds-ok 卡面定稿 */
+.rc__fit { position: absolute; width: 300px; height: 420px; transform-origin: 0 0; }
+.rc__drop { width: 300px; height: 420px; opacity: 0; transform: translateY(-120px) scale(.8); transition: opacity .6s ease, transform 1.2s cubic-bezier(.22, 1.25, .36, 1); }
+.rc__card { position: relative; width: 300px; height: 420px; }
+.rc__face { position: absolute; left: 0; top: 0; width: 300px; height: 420px; overflow: hidden; color: var(--card-ink); box-shadow: 0 18px 50px rgba(0, 0, 0, .35); } /* ds-ok 卡影 */
+.rc__front { z-index: 1; }
+.rc__back { opacity: 0; }
+.is-back .rc__back { z-index: 2; }
+.rc__photo { position: absolute; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); } /* ds-ok 遮罩 */
+.rc__wash { position: absolute; left: 0; top: 0; right: 0; }
+.rc__pet { position: absolute; overflow: hidden; }
+.rc__sheet { position: absolute; left: 0; top: 0; }
+.rc__one { width: 100%; height: 100%; }
+.rc__art { position: absolute; left: 0; top: 0; width: 300px; height: 420px; }
+.rc__words { position: absolute; font-weight: 700; color: var(--card-ink); }
+.rc__line { position: absolute; left: 0; white-space: nowrap; }
+.rc__die { position: absolute; text-align: center; font-weight: 800; }
+.rc__row { position: absolute; white-space: nowrap; }
+.rc__glare { position: absolute; left: -150px; top: -210px; width: 600px; height: 840px; opacity: .08; background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, .8), rgba(255, 255, 255, 0) 34%); } /* ds-ok 高光 */
+
+.rc__map { position: absolute; left: 16px; top: 16px; width: 268px; border-radius: 14px; } /* ds-ok 卡面定稿 */
+.rc__chs { position: absolute; left: 18px; width: 268px; display: flex; flex-direction: row; flex-wrap: wrap; }
+.rc__ch { display: flex; flex-direction: row; align-items: center; height: 26px; }
+.rc__chn { flex: none; width: 20px; height: 20px; line-height: 20px; border-radius: 10px; margin-right: 8px; text-align: center; font-size: 12px; font-weight: 700; background: var(--card-acc); color: var(--card-mid); } /* ds-ok 卡面定稿 */
+.rc__ph:first-child { margin-left: 12px; }
+.rc__ph:last-child { margin-right: 12px; }
+.rc__cht { flex: 1; font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* ds-ok 卡面定稿 */
+.rc__foot { position: absolute; left: 4px; width: 292px; height: 74px; display: flex; flex-direction: row; overflow: hidden; }
+.rc__side { width: 284px; height: 74px; }
+.rc__plain { margin: 6px 14px 0; font-size: 16px; line-height: 22px; } /* ds-ok 卡面定稿 */
+.rc__ph { flex: 1; margin: 6px 0 0 6px; height: 62px; border-radius: 8px; } /* ds-ok 卡面定稿 */
+.rc__note { margin: 6px 14px 0; font-size: 13px; line-height: 21px; color: var(--card-mute); } /* ds-ok 卡面定稿 */
+
+.rc__acts { position: absolute; left: 24px; right: 24px; display: flex; flex-direction: column; justify-content: space-between; opacity: 0; transition: opacity .6s ease .5s; }
+.rc__acts.is-pair { flex-direction: row; flex-wrap: wrap; align-content: space-between; }
+.rc__btn { position: relative; width: 100%; box-sizing: border-box; border-radius: 25px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--soft); color: var(--ink); border: 1px solid var(--line); transition: transform .12s ease; } /* ds-ok 卡面定稿 */
+.is-pair .rc__btn { width: 48.5%; }
+.is-pair .rc__btn.is-main { width: 100%; }
+.rc__btn.is-main { background: var(--ink); color: var(--bg); border-color: transparent; }
+.rc__btn.is-down { transform: scale(.97); }
+.rc__txt { position: relative; font-size: 15px; line-height: 20px; font-weight: 700; } /* ds-ok 卡面定稿 */
+.rc__btn.is-main .rc__txt { font-weight: 800; }
+/* 等着出图：底下一条慢慢推过去 */
+.rc__fill { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--bg); opacity: 0; transform: translateX(-100%); }
+.is-busy .rc__fill { opacity: .28; transform: translateX(-8%); transition: transform 2.4s cubic-bezier(.1, .7, .3, 1), opacity .2s; }
+
+.is-on .rc__head, .is-on .rc__acts { opacity: 1; }
+.is-on .rc__drop { opacity: 1; transform: none; }
+.is-still .rc__head, .is-still .rc__acts, .is-still .rc__drop, .is-still .rc__btn { transition: none; }
+.is-still .is-busy .rc__fill { transform: none; transition: none; }
