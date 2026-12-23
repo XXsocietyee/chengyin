@@ -166,7 +166,8 @@ Component({
     find(e) { return toList(e.changedTouches).find((t) => t.identifier === this.finger); },
     onDown(e) {
       const t = e.changedTouches[0];
-      if (!this.m || this.finger != null) return;
+      if (!this.m || (this.finger != null && e.touches && e.touches.length > 1)) return;
+      if (this.finger != null) this.onCancel();   // 上一下没收到松手
       if (this.m.down(this.at(t))) { this.finger = t.identifier; this.busy(true); }
     },
     onMove(e) { const t = this.m && this.find(e); if (t) this.m.move(this.at(t)); },

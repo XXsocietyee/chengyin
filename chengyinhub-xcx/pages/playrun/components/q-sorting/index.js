@@ -107,7 +107,9 @@ Component({
     /* ---------- 手 ---------- */
     onDown(e) {
       if (!this._e) return;
-      if (this._held) { this._lift(); return; }             // 第二根手指按下来，先放手
+      const two = this._held && e.touches && e.touches.length > 1;
+      this._lift();                                               // 按着的那一条被换掉时收不到松手，从这一下重新算
+      if (two) return;                                            // 真有第二根手指，先放手
       const t = e.changedTouches[0];
       this._held = true;
       this._id = t.identifier;
