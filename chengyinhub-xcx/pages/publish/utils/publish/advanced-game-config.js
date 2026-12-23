@@ -520,7 +520,7 @@ function defaultConfig() {
     /* 问答三种模式共一段,靠 mode 分:TYPE 打字 / PICK 选项 / SHOT 拍照。
        三段的话同一处改动要改三遍,而它们的题面、附件、次数、奖励是同一套。
        ★ answerText 与 options[].correct 是秘密,服务端不投影。 */
-    hangman: { enabled: false },
+    hangman: { enabled: false, prompt: '' },
     qa: {
       enabled: false, mode: 'TYPE', title: '', lead: '', imageUrl: '', audioUrl: '',
       // shotNote:拍照打卡的补充说明,提示词底下那行小字(原型 qaShot 的第二个字段)
@@ -1335,6 +1335,7 @@ function normalize(model) {
     return row;
   });
 
+  if (out.hangman && out.hangman.enabled) dropIfBlank(out.hangman, ['prompt']); // 题干没写就没有这个键
   const sort = out.sort;
   if (sort && sort.enabled) {
     sort.prompt = text(sort.prompt);
@@ -1871,7 +1872,7 @@ function validateNormalized(model, opts) {
         const label = text(option && option.label);
         if (!label) return '问答选项文案不能为空';
         if (label.length > 32) return '问答选项文案不能超过 32 字';
-        if (text(option && option.fb).length > 120) return '问答选项反馈不能超过 120 字';
+        if (text(option && option.fb).length > 300) return '问答选项反馈不能超过 300 字';
         const fbImgs = option && option.fbImgs;
         if (fbImgs != null && !Array.isArray(fbImgs)) return '问答选项反馈图片格式不对';
         if ((fbImgs || []).length > 3) return '每个选项最多 3 张反馈图片';

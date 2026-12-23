@@ -301,7 +301,7 @@
       <view class="cg-qz-err" wx:if="{{qzOptionErrors[qi]}}">{{qzOptionErrors[qi]}}</view>
       <view class="cg-qa-fb">
         <view class="cg-cfg-label">选中后的反馈</view>
-        <textarea class="cg-cfg-textarea" value="{{item.fb}}" placeholder="选了它之后玩家看到的文字" maxlength="120" data-path="qa.options" data-index="{{qi}}" data-field="fb" bindinput="updateAdvancedRow" />
+        <textarea class="cg-cfg-textarea" value="{{item.fb}}" placeholder="选了它之后玩家看到的文字" maxlength="300" data-path="qa.options" data-index="{{qi}}" data-field="fb" bindinput="updateAdvancedRow" />
         <view class="cg-qmedia cg-qa-imgs">
           <view class="cg-qmedia-slot" wx:for="{{item.fbImgs}}" wx:key="*this" wx:for-item="img" wx:for-index="ii" data-index="{{qi}}" data-img="{{ii}}" bindtap="tapQaFbImg" aria-role="button" aria-label="选项 {{qi + 1}} 反馈图片 {{ii + 1}}" hover-class="cy-pressed" hover-stay-time="80">
             <image class="cg-qmedia-img" src="{{img}}" mode="aspectFill" />
@@ -376,6 +376,8 @@
     <view class="cg-gcfg" wx:if="{{gameSection === 'hangman'}}">
       <view class="cg-adv-body">
     <view class="cg-rw-line"><view class="cg-rw-meta"><view class="cg-rw-name">逐字猜词</view></view><cy-switch checked="{{true}}" bindchange="qzHangmanForm" accessibility-label="逐字猜词" /></view>
+    <view class="cg-cfg-label">题干</view>
+    <input class="cg-cfg-input" value="{{advanced.hangman.prompt}}" maxlength="120" placeholder="例如 捡到的地方在哪里" data-section="hangman" data-field="prompt" bindinput="onAdvancedField" />
     <view class="cg-cfg-label">答案 <text class="req" aria-hidden="true">*</text></view>
     <input class="cg-cfg-input" value="{{advanced.hangman.answer}}" maxlength="40" placeholder="例如 ENDLESS" bindinput="qzHangmanAnswer" />
     <block wx:if="{{qzHangmanGroups.length}}">

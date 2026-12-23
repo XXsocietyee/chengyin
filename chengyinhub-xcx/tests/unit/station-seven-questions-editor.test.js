@@ -130,3 +130,19 @@ test('往前一位:选项、连线两边一起、剧情某一段的选项都换�
   assert.deepEqual(up('branch.steps[1].options', 1), { advancedConfigError: '', 'advanced.branch.steps[1].options': ['y', 'x'] })
   assert.equal(up('match.left', 0), null)
 })
+
+test('选字的题干:写了才存,清掉就没有这个键;选项回话到 300 字', () => {
+  const raw = JSON.stringify(Object.assign({ schemaVersion: 1 }, OLD.选字备选))
+  const m = cfg.parse(raw).value
+  m.hangman.prompt = '捡到的地方？'
+  const out = save(m, raw)
+  assert.equal(JSON.parse(out).hangman.prompt, '捡到的地方？')
+  const again = cfg.parse(out).value
+  again.hangman.prompt = ''
+  assert.deepEqual(JSON.parse(save(again, out)).hangman, OLD.选字备选.hangman)
+  const q = cfg.parse(JSON.stringify(Object.assign({ schemaVersion: 1 }, OLD.选择))).value
+  q.qa.options[0].fb = '字'.repeat(300)
+  assert.equal(cfg.validate(q) || '', '')
+  q.qa.options[0].fb += '字'
+  assert.match(cfg.validate(q), /300/)
+})
