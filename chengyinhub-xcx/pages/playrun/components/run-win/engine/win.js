@@ -9,7 +9,7 @@
      lens({z, x, y, up}) 镜头凑近：整块（地面、宠物、骰子两块画布一起）以屏幕上 (x, y) 为中心放大 z 倍，再往上挪 up 像素
      who     哪个宠物，挑轮廓用；不给就是 peng
      org     [x, z]，地面砖缝的起点离世界原点多远，和 run-ground 对齐用；不给就是 [0, 0]
-     next、onHand  后面还有一段要多少毫秒（递线索）；到了该交接的时候叫一次 onHand，之后不再碰宠物，灯照样演完
+     next、onHand  后面还有一段要多少毫秒（递线索）；到了该交接的时候叫一次 onHand，之后不再碰宠物；这时叫 leave() 只收灯，不跳到终点
      skin    {k, a, f, g1, …}，不给就按 look、pal 从 skin.js 取
    演完以后画面停着不动，等 leave() 慢慢收灯，或 free() 立刻收掉。 */
 const G = require('./gl.js'), S = require('./shaders.js'), T = require('./timeline.js'), { lightOf, groundOf } = require('./skin.js'), MASK = require('./mask.js');
@@ -99,7 +99,7 @@ function playWin(o) {
     if (dt > 0) { tall += (tallTo - tall) * (1 - Math.exp(-dt * 22)); for (let j = Math.ceil(dt / .016), h = dt / j; j > 0; j--) { sqv += (-sq * 210 - sqv * 11) * h; sq += sqv * h; lnv += (-ln * 150 - lnv * 8) * h; ln += lnv * h; } }
     if (dt > 0 && !bye) { if (sag) { sqv += sag * 210 * dt; call(pet, 'squash', [sag * 210 * dt]); } if (shiver) { lnv += Math.sin(t / 21) * shiver * dt; call(pet, 'lean', [Math.sin(t / 21) * shiver * dt / 2.4]); } }
     /* 镜头 */
-    const c = over ? lensAt.st : lensAt.to(t), z = Math.round(Math.max(1, c.z) * 1e4) / 1e4, who = c.who === 'die' || !rv0 ? at0 : { x: (at0.x + rv0.x) / 2, y: at0.y * .45 + rv0.y * .55 }, up = clamp(c.k * view.H / 2, -(z - 1) * who.y, (z - 1) * (view.H - who.y)), L = { z, x: who.x, y: who.y, up: Math.round(up * 100) / 100 || 0 };   // 挪到哪都不露出边
+    const c = over ? lensAt.st : lensAt.to(t), cz = 1 + (Math.max(1, c.z) - 1) * (bye ? fade : 1), z = Math.round(cz * 1e4) / 1e4, who = c.who === 'die' || !rv0 ? at0 : { x: (at0.x + rv0.x) / 2, y: at0.y * .45 + rv0.y * .55 }, up = clamp(c.k * view.H / 2, -(z - 1) * who.y, (z - 1) * (view.H - who.y)), L = { z, x: who.x, y: who.y, up: Math.round(up * 100) / 100 || 0 };   // 挪到哪都不露出边
     const lk = L.z + '/' + L.up + (L.z > 1 ? '/' + L.x : ''); if (o.lens && lk !== lensWas) { lensWas = lk; o.lens(L); }
     /* 宠物身上的光：明暗在 pet 那一层画，这里只要它朝着光的那圈边 */
     const f = clamp(u.on, 0, 1), rim = f * .55 * fade, col = G.hex(mixc(gold ? goldA : colA, gold ? goldF : colF, .4)), sh = rim.toFixed(2) + col;
@@ -131,7 +131,7 @@ function playWin(o) {
   }
   /* 收场：300 毫秒里把暗的、亮的都收掉，然后撒手。宠物、骰子、镜头都还给叫它的人。再掷一次之前叫它 */
   /* keep：它那颗别再亮回来（整屏正在淡掉，不会再掷了） */
-  function leave(ms, keep) { if (dead) return Promise.resolve(); if (bye) return bye.promise; if (!over) skip(); sag = shiver = 0; const b = { t: clock.now(), ms: quiet ? 1 : ms || 300, keep: !!keep }; b.promise = new Promise(r => { b.done = r; }); bye = b; return b.promise; }
+  function leave(ms, keep) { if (dead) return Promise.resolve(); if (bye) return bye.promise; if (!over && !handed) skip(); sag = shiver = 0; if (!over) call(die, 'heat', [clamp(T.at(plan, plan.tEnd).heat, 0, 1)]); const b = { t: clock.now(), ms: quiet ? 1 : ms || 300, keep: !!keep }; b.promise = new Promise(r => { b.done = r; }); bye = b; return b.promise; }
   /* 玩家点了一下：压灭、放开那一口气之前不理，之后点了就往下走 */
   const tap = () => { if (over || dead || clock.now() - t0 < (quiet ? 0 : plan.tFree + 320)) return false; skip(); return true; };
   const me = { promise, skip, free, tap, leave, marks, get over() { return over; }, get state() { return u; } }; LIVE.set(scene, me); update(0); return me;

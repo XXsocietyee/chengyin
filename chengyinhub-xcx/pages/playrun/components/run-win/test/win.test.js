@@ -57,6 +57,10 @@ test('后面还要递线索：落定到交接再加那一段不超过 4000，只
   } console.log(rows.join('\n'));
   let n = 0; const s = stage(make('first', '险胜', { next: 1264 })), w = s.play({ onHand: () => { n++; } }); s.go(100); w.skip(); assert.equal(n, 1, '快进马上交接'); w.free(); const z = s.play({ next: 0, onHand: () => { n++; } }); await settle(s, z); assert.equal(n, 1); z.free();
 });
+test('交接以后收灯：不跳到终点，300 毫秒收完；骰子的热落到演完以后那么低', async () => {
+  let w = null, at = 0; const s = stage(make('first', '险胜', { next: 1264 })), t0 = s.now(); w = s.play({ onHand: () => { at = s.now(); } }); let done = false; w.promise.then(() => { done = true; });
+  for (let i = 0; i < 400 && !at; i++) s.go(16); assert.ok(at); const hot = w.state.lit; w.leave(300); assert.equal(w.over, false, '没有跳到终点'); s.go(160); assert.ok(w.state.lit <= hot + .01); s.go(200); await null; await null; assert.ok(done, String(s.now() - t0));
+});
 test('它那颗灭到几成和网页一样：大胜灭不透，险胜、二十灭透；没赢不灭', () => {
   const d = o => T.plan(Object.assign({ kind: 'mid', need: 16, n: 16 }, o)); const big = d({ ok: true, n: 19, total: 22 }), edge = d({ ok: true, total: 16 }), crit = d({ ok: true, n: 20, total: 20, crit: true }), miss = d({ ok: false, n: 9, total: 9 });
   assert.ok(big.dark > 0 && big.dark < .5, String(big.dark)); assert.equal(edge.dark, 1); assert.equal(crit.dark, 1); assert.equal(T.at(miss, miss.tEnd).off, 0); assert.equal(T.at(big, big.tEnd).off, big.dark);
