@@ -6,7 +6,7 @@
 - 拿它去比 m2-y → 红 8 条，指得出是哪一步、哪个字段（见 m2-y 的报告）。说明它真会失败
 - GitHub 上这个提交的 Backend tests：查的时候在重跑，没有结果。PR 评论说前一次整套只红一条别处的并发测试
 没跑：整套 22035 条；真的 MySQL（这组用的是 H2）
-和 feat/dice-run（28aae710e）试合并：没有冲突
+和 feat/dice-run（28aae710e，审完又用 6ee9cebe0 试了一次）试合并：没有冲突
 
 ### 上次的问题（e92d813e）
 - 1 标准答案收不下合同同意的变化：**已改**。`agreed.json` 写明哪一步、哪条路径、合同第几节，只扣那一处；`stub` 只放过还空着的格子。`CatchesMistakesTest.agreedListLetsOnlyThatThrough` 验了旁边几种（放错格子、多别的字段、小数写法变了）照样报

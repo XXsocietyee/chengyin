@@ -6,7 +6,7 @@
 - `CapabilityGuardImplTest` 11 条 → 过
 - GitHub 上这个提交：Migration layout、Migration safety、Backend tests → 都成功
 没跑：真的 MySQL；没有碰任何线上库
-和 feat/dice-run（28aae710e）试合并：没有冲突
+和 feat/dice-run（28aae710e，审完又用 6ee9cebe0 试了一次）试合并：没有冲突
 
 ### 要业主点头的一件
 - 改什么：`user_permission` 里普通发布者默认那一行，`can_branch` 从 0 改成 1。这是线上权限数据
