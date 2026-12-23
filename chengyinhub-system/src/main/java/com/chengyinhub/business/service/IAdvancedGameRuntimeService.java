@@ -28,7 +28,7 @@ public interface IAdvancedGameRuntimeService {
 
     Map<String, Object> state(Long memberId, Long sessionId);
 
-    /** 没有掷骰的局逐项判题(合同第 9 节):判一步,错一步和整份交错一次同一条路。payload 是 JSON 字符串。 */
+    /** 没有掷骰的局逐项判题(合同第 9 节):判一步或重新来过,一遍里头一次错和整份交错一次同一条路。payload 是 JSON 字符串。 */
     default com.fasterxml.jackson.databind.node.ObjectNode checkStep(Long memberId, Long activityId, Long topicId, Long nodeId,
             Integer seq, String payload) {
         throw new UnsupportedOperationException("不支持逐项判题");

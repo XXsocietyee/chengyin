@@ -169,6 +169,7 @@ public final class DiceRunExtras {
                 .put("result", !v.bad.isEmpty() ? "wrong" : v.solved ? "solved" : "step");
         judge.set("bad", v.bad);
         judge.set("done", done);
+        if (v.peek != null) judge.set("peek", v.peek);
         run.put("judgeAt", stop);
         if (!v.bad.isEmpty()) {
             missed(run, stop);

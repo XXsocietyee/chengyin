@@ -9,8 +9,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 /**
  * 没有掷骰的局逐项判题(合同第 9 节)。进度放在这一题玩法局的 state_json 里,没判过就没有这个键。
  *
- * <p>判错的一步换成一份整份交错的答案({@link Step#whole}),交回原来的判题动作去记次数和后果;
- * 这里自己不记次数。那份答案里有对的内容,只在服务器里转手,不存、不回、不写日志。
+ * <p>一道题错几步只算一次:头一次错换成一份整份交错的答案({@link Step#whole}),交回原来的判题动作去记次数和后果;
+ * 全部做对或者重新来过以后再错,才再算。这里自己不记次数。那份答案里有对的内容,只在服务器里转手,不存、不回、不写日志。
  */
 public final class StepCheck {
     /** 高级玩法动作名。 */
@@ -20,7 +20,7 @@ public final class StepCheck {
 
     private StepCheck() { }
 
-    /** 判完的一步。whole 是 null 就是这一步对;不是 null 就照 action 当整份交错处理。 */
+    /** 判完的一步。whole 是 null 就只存进度;不是 null 就照 action 当整份交错处理。 */
     public static final class Step {
         public final String kit;
         public final String action;
@@ -36,7 +36,7 @@ public final class StepCheck {
         public boolean filledIn() { return "match".equals(kit) || "classify".equals(kit); }
     }
 
-    /** 题目答错以后还要等几秒。 */
+    /** 重新来过以前还要等几秒。 */
     public static final class Wait extends RuntimeException {
         private static final long serialVersionUID = 1L;
         public final int seconds;
@@ -50,15 +50,22 @@ public final class StepCheck {
     /** 判一步,进度写进 state。command 是 {seq, payload}。 */
     public static Step judge(JsonNode config, ObjectNode state, JsonNode command, long now) {
         JsonNode payload = command.path("payload");
-        String kind = DiceRunJudge.kind(payload);
+        JsonNode old = state.path(STATE);
+        boolean again = again(payload);
+        String kind = again ? old.path("kind").asText(null) : DiceRunJudge.kind(payload);
         String kit = kind == null ? null : DiceRunJudge.kit(config, kind);
         if (kit == null) throw DiceRunJudge.badRequest();
         if (over(state, kit)) throw new Refusal("DR_ENDED", "这一题已经结束");
-        JsonNode old = state.path(STATE);
         int seq = old.path("seq").asInt();
         if (!command.path("seq").isInt() || command.get("seq").asInt() != seq) throw DiceRunJudge.badRequest();
-        int wait = wait(config, kit, old, now);
-        if (wait > 0) throw new Wait(wait);
+        if (again) {
+            int wait = wait(config, kit, old, now);
+            if (wait > 0) throw new Wait(wait);
+            ObjectNode fresh = state.putObject(STATE).put("kind", kind).put("seq", seq + 1).put("result", "");
+            fresh.putArray("bad");
+            fresh.set("done", DiceRunJudge.nothingDone(kind));
+            return new Step(kit, null);
+        }
 
         boolean same = kind.equals(old.path("kind").asText());
         // 一站有两道题:先做完一道,另一道才从头记
@@ -67,30 +74,41 @@ public final class StepCheck {
         JsonNode answer = DiceRunJudge.answer(config, kind, payload.path("text").asText());
         DiceRunJudge.Verdict v = DiceRunJudge.judge(kind, answer, done, payload);
         boolean wrong = !v.bad.isEmpty();
+        // hitAt:这一遍已经算过一次,冷却从那时起
+        boolean hit = same && old.has("hitAt");
 
         ObjectNode step = state.putObject(STATE).put("kind", kind).put("seq", seq + 1)
                 .put("result", wrong ? "wrong" : v.solved ? "solved" : "step");
         step.set("bad", v.bad);
         step.set("done", done);
-        if (wrong) step.put("wrongAt", now);
-        return new Step(kit, wrong ? whole(kind, config.path(kit), answer, done, payload) : null);
+        if (v.peek != null) step.set("peek", v.peek);
+        if (hit) step.set("hitAt", old.get("hitAt"));
+        else if (wrong) step.put("hitAt", now);
+        return new Step(kit, wrong && !hit ? whole(kind, config.path(kit), answer, done, payload) : null);
     }
 
     /** 这个 seq 已经判过,或者这一题已经全部做对:回存着的那一份,不再判。 */
     public static boolean settled(JsonNode state, int seq, JsonNode payload) {
         JsonNode old = state.path(STATE);
         return seq < old.path("seq").asInt() || "solved".equals(old.path("result").asText())
-                && old.path("kind").asText().equals(DiceRunJudge.kind(payload));
+                && (again(payload) || old.path("kind").asText().equals(DiceRunJudge.kind(payload)));
     }
 
-    /** 回给手机的那一份。没判过和不带 nodeId 时一样。 */
+    private static boolean again(JsonNode payload) { return payload.path("again").asBoolean(); }
+
+    /** 回给手机的那一份。没判过和不带 nodeId 时一样;排序填了大词、已经排对的多一个 words。 */
     public static ObjectNode view(Long nodeId, JsonNode config, JsonNode state) {
         ObjectNode out = DiceRunView.off();
         JsonNode old = state.path(STATE);
+        String word = state.path("sort").path("passed").asBoolean()
+                || DiceRunJudge.ORDER.equals(old.path("kind").asText()) && "solved".equals(old.path("result").asText())
+                ? DiceRunRules.word(config.path("sort")) : null;
+        if (word != null) out.putArray("words").addObject().put("nodeId", String.valueOf(nodeId)).put("text", word);
         if (!old.isObject()) return out;
         ObjectNode judge = out.putObject("judges").putObject(String.valueOf(nodeId)).put("nodeId", String.valueOf(nodeId));
         for (String key : new String[]{"kind", "seq", "result", "bad", "done"}) judge.set(key, old.get(key).deepCopy());
         ((ObjectNode) judge.get("done")).remove("cats");
+        if (old.has("peek")) judge.set("peek", old.get("peek").deepCopy());
         String kit = DiceRunJudge.kit(config, old.path("kind").asText());
         int most = "sort".equals(kit) ? config.path(kit).path("maxAttempts").asInt()
                 : "qa".equals(kit) ? AccusationTemplateSupport.allowedTries(config, config.path(kit)) : 0;
@@ -107,10 +125,10 @@ public final class StepCheck {
 
     /** 作者给这道题填的答错冷却,没填看整站的。 */
     private static int wait(JsonNode config, String kit, JsonNode old, long now) {
-        if (!old.has("wrongAt")) return 0;
+        if (!old.has("hitAt")) return 0;
         JsonNode own = config.path(kit).path("mistakeCooldownSec");
         int cooldown = Math.max(0, Math.min(15, (own.isInt() ? own : config.path("mistakeCooldownSec")).asInt()));
-        long left = old.get("wrongAt").asLong() + cooldown * 1000L - now;
+        long left = old.get("hitAt").asLong() + cooldown * 1000L - now;
         return left <= 0 ? 0 : (int) ((left + 999) / 1000);
     }
 

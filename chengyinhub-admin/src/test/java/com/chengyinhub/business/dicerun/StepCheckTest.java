@@ -45,7 +45,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** 没有掷骰的局逐项判题:错一步等于整份交错一次,对的一步只存进度,答案哪里都不漏。 */
+/** 没有掷骰的局逐项判题:一遍里头一次错等于整份交错一次,别的只存进度,答案哪里都不漏。 */
 class StepCheckTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final long NOW = 1_775_000_000_000L, MEMBER = 7L, ACTIVITY = 9L, TOPIC = 19L, NODE = 29L, GAME = 51L;
@@ -151,12 +151,12 @@ class StepCheckTest {
         open(CLASSIFY);
         assertEquals("[\"a\"]", one(check(0, "{'cat':'keep','rows':['a','b','c'],'in':['a']}")).get("bad").toString());
         assertEquals("[\"c\"]", one(check(1, "{'cat':'keep','rows':['a','b','c'],'in':[]}")).get("bad").toString(), "少划一条也是错");
-        assertEquals(2, state().path("classify").path("attempts").asInt());
+        assertEquals(1, state().path("classify").path("attempts").asInt(), "错两步只算一次");
         assertFalse(state().path("classify").path("lastCorrect").asBoolean(true));
         assertEquals(judged("{'kind':'sorting','seq':3,'result':'step','bad':[],'done':{'placement':{'c':'keep'}},'left':null}"),
                 check(2, "{'cat':'keep','rows':['a','b','c'],'in':['c']}"));
         assertEquals("solved", result(check(3, "{'cat':'send','rows':['a','b'],'in':['b']}")));
-        verify(route, times(2)).recordMistake(MEMBER, TOPIC, ACTIVITY, NODE);
+        verify(route, times(1)).recordMistake(MEMBER, TOPIC, ACTIVITY, NODE);
 
         submit("SUBMIT_CLASSIFY", "{'placement':{'a':'back','b':'send','c':'keep'}}");
         assertTrue(state().path("classify").path("passed").asBoolean());
@@ -187,7 +187,7 @@ class StepCheckTest {
         assertTrue(state().path("qa").path("passed").asBoolean());
     }
 
-    // ---- 错一步 = 整份交错一次 ----
+    // ---- 头一次错 = 整份交错一次 ----
 
     @Test
     void aWrongStepLeavesExactlyWhatAWrongWholeAnswerLeaves() throws Exception {
@@ -208,14 +208,39 @@ class StepCheckTest {
     }
 
     @Test
+    void oneQuestionCostsOneTryUntilItIsDoneOver() throws Exception {
+        open(SORT.replace("'maxAttempts':2", "'maxAttempts':3"));
+        for (int seq = 0; seq < 3; seq++) assertEquals(2, one(check(seq, "{'order':['a','b','c']}")).get("left").asInt());
+        assertEquals(judged("{'kind':'order','seq':4,'result':'','bad':[],'done':{'order':[]},'left':2}"), check(3, "{'again':true}"));
+        assertEquals(1, one(check(4, "{'order':['a','b','c']}")).get("left").asInt());
+        assertEquals("solved", result(check(5, "{'order':['c','a','b']}")));
+        assertEquals("solved", result(check(6, "{'again':true}")), "做完了就不再重来");
+        submit("SUBMIT_SORT", "{'order':['c','a','b']}");
+        verify(route, times(2)).recordMistake(MEMBER, TOPIC, ACTIVITY, NODE);
+    }
+
+    @Test
+    void whatWasRightIsGoneAfterStartingOver() throws Exception {
+        open(MATCH);
+        refused("DR_BAD_REQUEST", 400, () -> check(0, "{'again':true}"));
+        check(0, "{'pair':['l1','r2']}");
+        check(1, "{'pair':['l2','r3']}");
+        assertEquals("[]", one(check(2, "{'again':true}")).path("done").path("pairs").toString());
+        assertEquals("step", result(check(3, "{'pair':['l1','r2']}")));
+        assertEquals(1, state().path("match").path("attempts").asInt(), "错过没有还看得出来");
+    }
+
+    @Test
     void whenTheTriesAreUsedUpNothingMoreCanBeHandedIn() throws Exception {
         open(SORT);
         check(0, "{'order':['a','b','c']}");
-        JsonNode last = check(1, "{'order':['b','a','c']}");
+        check(1, "{'again':true}");
+        JsonNode last = check(2, "{'order':['b','a','c']}");
         assertEquals(0, one(last).get("left").asInt());
-        refused("DR_ENDED", 409, () -> check(2, "{'order':['c','a','b']}"));
+        refused("DR_ENDED", 409, () -> check(3, "{'order':['c','a','b']}"));
+        refused("DR_ENDED", 409, () -> check(3, "{'again':true}"));
         assertThrows(IllegalStateException.class, () -> submit("SUBMIT_SORT", "{'order':['c','a','b']}"));
-        assertEquals(last, check(1, "{'order':['b','a','c']}"), "重发最后那一次还是同一份");
+        assertEquals(last, check(2, "{'order':['b','a','c']}"), "重发最后那一次还是同一份");
         assertEquals(2, state().path("sort").path("attempts").asInt());
     }
 
@@ -229,16 +254,51 @@ class StepCheckTest {
     }
 
     @Test
-    void theCooldownIsKeptByTheServer() throws Exception {
+    void theCooldownOnlyHoldsBackStartingOver() throws Exception {
         open(SORT.replace("'maxAttempts':2", "'mistakeCooldownSec':5"));
         check(0, "{'order':['a','b','c']}");
         now = NOW + 2_100;
+        check(1, "{'order':['b','a','c']}");
         String before = row.getStateJson();
-        ServiceException wait = refused("DR_WAIT", 409, () -> check(1, "{'order':['c','a','b']}"));
+        ServiceException wait = refused("DR_WAIT", 409, () -> check(2, "{'again':true}"));
         assertEquals(Map.of("wait", 3), wait.getData());
         assertEquals(before, row.getStateJson());
         now = NOW + 5_000;
-        assertEquals("solved", result(check(1, "{'order':['c','a','b']}")));
+        assertEquals("", result(check(2, "{'again':true}")));
+
+        open(SORT.replace("'maxAttempts':2", "'mistakeCooldownSec':5"));
+        check(0, "{'order':['a','b','c']}");
+        assertEquals("solved", result(check(1, "{'order':['c','a','b']}")), "手里这道接着做,不用等");
+        submit("SUBMIT_SORT", "{'order':['c','a','b']}");
+        assertTrue(state().path("sort").path("passed").asBoolean());
+    }
+
+    // ---- 大词 ----
+
+    @Test
+    void onlyAWrongOrderOfAQuestionWithAWordGetsAGlimpse() throws Exception {
+        open(SORT);
+        assertFalse(check(0, "{'order':['a','b','c']}").toString().contains("peek"));
+        assertFalse(check(1, "{'order':['b','a','c']}").toString().contains("peek"));
+        assertFalse(service.stepChecks(MEMBER, ACTIVITY, TOPIC, NODE).toString().contains("peek"), "没填大词,重进也没有");
+
+        open(SORT.replace("'items'", "'word':'末班船','items'"));
+        JsonNode told = check(0, "{'order':['a','b','c']}");
+        assertEquals(json("{'text':'末班船','at':{'a':1,'c':0}}"), one(told).get("peek"), "只说每一截头一条该在第几");
+        assertFalse(told.has("words"));
+        assertEquals(told, service.stepChecks(MEMBER, ACTIVITY, TOPIC, NODE), "重进还在");
+        assertFalse(check(1, "{'again':true}").toString().contains("peek"));
+        assertFalse(service.stepChecks(MEMBER, ACTIVITY, TOPIC, NODE).toString().contains("末班船"));
+        told = check(2, "{'order':['c','a','b']}");
+        assertFalse(one(told).has("peek"));
+        assertEquals(json("[{'nodeId':'29','text':'末班船'}]"), told.get("words"));
+    }
+
+    @Test
+    void aWholeAnswerThatIsRightAlsoGetsTheWord() throws Exception {
+        open(SORT.replace("'items'", "'word':'末班船','items'"));
+        submit("SUBMIT_SORT", "{'order':['c','a','b']}");
+        assertEquals(json("{'v':1,'enabled':false,'words':[{'nodeId':'29','text':'末班船'}]}"), service.stepChecks(MEMBER, ACTIVITY, TOPIC, NODE));
     }
 
     @Test

@@ -243,7 +243,9 @@ class DiceRunExtrasTest {
             return new DiceRunJudge.Answers() {
                 @Override public Road road() { return Game.this.road(); }
                 @Override public boolean hint() { return s.path("hint").asBoolean(); }
-                @Override public JsonNode answer(ObjectNode run, int stop, String kind, String text) { return s.get("answer"); }
+                @Override public JsonNode answer(ObjectNode run, int stop, String kind, String text) {
+                    return s.has("word") ? JSON.createObjectNode().put("word", s.get("word").asText()).set("order", s.get("answer")) : s.get("answer");
+                }
             };
         }
     }

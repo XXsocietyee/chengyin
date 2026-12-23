@@ -576,7 +576,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 throw new IllegalStateException("高级玩法已结束");
             StepCheck.Step step = StepCheck.judge(config, state, objectMapper.valueToTree(commandPayload), clock.now().getTime());
             if (step.whole == null) return keepStep(session, state, memberId, idempotencyKey, requestFingerprint);
-            // 错一步 = 整份交错一次:换成那道题自己的提交往下走,次数、扣血、失败后果都是同一条路
+            // 这一遍头一次错 = 整份交错一次:换成那道题自己的提交往下走,次数、扣血、失败后果都是同一条路
             wrongStep = step;
             normalizedAction = step.action;
             safePayload = objectMapper.convertValue(step.whole, new TypeReference<Map<String, Object>>() {});
@@ -852,7 +852,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         return view;
     }
 
-    /** 逐项判题对的一步:只存进度,不算次数、不记成败。 */
+    /** 逐项判题里不算次数的一步(对的、已经算过一次又错的、重新来过):只存进度,不记成败。 */
     private Map<String, Object> keepStep(GameRuntimeSession session, ObjectNode state, Long memberId,
             String idempotencyKey, String requestFingerprint) {
         int oldVersion = session.getVersion();
