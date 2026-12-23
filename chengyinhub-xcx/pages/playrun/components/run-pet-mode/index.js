@@ -128,7 +128,7 @@ Component({
       const f = this.fly; if (f) { const T = now - f.t, u = Math.min(1, T / 550), e = u * u * (3 - 2 * u), s = Math.cos(f.a + T / 1000 * 12); if (u >= 1 || still) this.fly = null; else small('part', f.img, f.x + (f.to[0] - f.x) * e, f.y + (f.to[1] - f.y) * e - Math.sin(u * Math.PI) * c.h * .06, f.s * (1 - e * .7) * .957 * f.d / (12 - e * 3), 1.15, { sx: Math.abs(s) < .12 ? .12 : s }); }
       const g = this.bp; if (g) { const m = g.hold, q = m ? { x: b.x, y: b.bottom - b.h / .98 * .45 } : C.px(c, g.d, g.x, g.y), r = m ? B.R / c.pu * b.h / .98 : B.R * c.f / g.d; small('ball', 'x:ball-' + this.ground, q.x, q.y, r * 2, m ? front : Math.min(1.15, C.nearOf(c, g.d)), { rot: g.rot, shadow: m ? 0 : 1 }); }
       /* 饼干翻着跟头送到嘴边：翻的时候压扁，最扁剩一条边，照原型 eat() */
-      if (this.bite) { const T = now - this.bite, u = Math.min(1, T / 500), z = T < 500 ? 1 : 1 - (T - 500) / 500, H = b.h / .98, s = H * .294 * z, sy = Math.max(.17, Math.abs(Math.sin(1.2 + u * 5))); if (z <= 0 || still) this.bite = null; else small('cookie', 'x:cookie', b.x, b.bottom - H * (.45 + Math.sin(u * Math.PI) * 2.4 / c.pu) - s * (1 - sy) / 2, s, front, { sy }); }
+      if (this.bite) { const T = now - this.bite, u = Math.min(1, T / 500), z = T < 500 ? 1 : 1 - (T - 500) / 500, H = b.h / .98, s = H * .294 * z, sy = Math.max(.17, Math.abs(Math.sin(1.6 + u * 5))); if (z <= 0 || still) this.bite = null; else small('cookie', 'x:cookie', b.x, b.bottom - H * (.45 + Math.sin(u * Math.PI) * 2.4 / c.pu) - s * (1 - sy) / 2, s, front, { sy }); }
       if (this.seal) { const t = still ? 9 : (now - this.seal) / 1000, e = 1 - Math.pow(1 - Math.min(1, t / .55), 3), hit = t > .85, k = hit ? Math.exp((.85 - t) * 9) : 0, id = 'c:' + l.carry, r = RATIO[id] || 1, z = (.8 + 1.5 * e) * (1 - .1 * k), H = (r < 1 ? 1.7 : 1.3) * z, /* 原型玩完那一屏地平线高一格 */ q = C.px(c, 12 - 3 * e, 0, 4.2 + 3.3 * e), s = c.f / (12 - 3 * e); a.push(this.spot('paper', q.x, q.y - (c.h - 350) * .1, H * r * s, H * s, 1.15, Object.assign({ rot: .05 + .12 * k }, hit ? { img: this.stamp() } : { src: this.src(id) }))); }
       this.lay(a); this.wear(l);
     },
@@ -267,7 +267,7 @@ Component({
     dragMove(e) { const d = this.drag; if (!d) return; const p = this.pt(e), x = p.x - d.p.x, y = p.y - d.p.y; d.mv = Math.max(d.mv, Math.hypot(x, y)); d.h.push(p); if (d.h.length > 6) d.h.shift(); const st = 'transform:translate3d(' + n1(x) + 'px,' + n1(y) + 'px,0) scale(1.12);transition:none'; if (d.k === 'ball') this.setData({ ballDrag: st }); else this.setData({ ckDrag: st }); },
     dragUp(e) {
       const d = this.drag; this.drag = null; if (!d || !this.k) return; const p = this.pt(e), a = d.h[0], z = d.h[d.h.length - 1], dt = Math.max(16, z.t - a.t), tap = d.mv < 8, up = d.p.y - p.y; this.setData({ ballDrag: '', ckDrag: '' }); if (e.type === 'touchcancel') return this.tell('act', 'idle');
-      if (d.k === 'ball') { if (tap || up > 40) this.throwBall(tap ? 0 : (z.x - a.x) / dt, tap ? 1.1 : Math.max(.5, (a.y - z.y) / dt));   // 快慢只看手指挪动的那几下，和网页一样 return; }
+      if (d.k === 'ball') { if (tap || up > 40) this.throwBall(tap ? 0 : (z.x - a.x) / dt, tap ? 1.1 : Math.max(.5, (a.y - z.y) / dt)); /* 快慢只看手指挪动的那几下，和网页一样 */ return; }
       const b = this.body(); if (tap || (Math.abs(p.x - b.x) < b.w * 1.3 && p.y > b.top - 30 && p.y < b.bottom + 40)) this.eat(); else if (!this.playing && !this.data.held) this.tell('act', 'idle');
     },
     /* 扔出去它就追：球在哪儿追到哪儿，叼住了跑回来。戳它一下不耽误；拎起来、摸着它、开始玩了，球就回到托盘里。照原型 brain() 的 fetch / back */
