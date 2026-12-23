@@ -176,6 +176,26 @@
         "type": "file"
       },
       {
+        "value": "pages/playrun/components/q-choice/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-choice/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-kit/API.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-kit/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-shell/API.md",
+        "type": "file"
+      },
+      {
         "value": "pages/playrun/components/run-ball/demo.js",
         "type": "file"
       },
@@ -188,7 +208,23 @@
         "type": "file"
       },
       {
+        "value": "pages/playrun/components/run-duel/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-duel/demo.js",
+        "type": "file"
+      },
+      {
         "value": "pages/playrun/components/run-feel/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-ground/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-ground/demo.js",
         "type": "file"
       },
       {
@@ -197,6 +233,38 @@
       },
       {
         "value": "pages/playrun/components/run-hint/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-open/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-pet-mode/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-pet-mode/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-pet/API.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-pet/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-pet/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-points/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-win/demo.js",
         "type": "file"
       },
       {
@@ -236,7 +304,35 @@
         "type": "folder"
       },
       {
+        "value": "pages/playrun/components/run-duel/test",
+        "type": "folder"
+      },
+      {
         "value": "pages/playrun/components/run-feel/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-ground/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-open/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-pet-mode/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-pet/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-points/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-win/test",
         "type": "folder"
       },
       {
