@@ -256,7 +256,7 @@ function fakeGl() {
   return new Proxy({ log }, { get(o, k) {
     if (k in o) return o[k];
     if (typeof k === 'string' && /^[A-Z_0-9]+$/.test(k)) return num(o, k);
-    return (...a) => { log.push(String(k)); if (/^create/.test(k)) return {}; if (/Parameter$/.test(k)) return k === 'getParameter' ? 16 : true; if (/InfoLog/.test(k)) return ''; if (k === 'getAttribLocation') return 0; if (k === 'getShaderPrecisionFormat') return { precision: 23 }; if (k === 'getUniformLocation') return {}; if (k === 'getExtension') return {}; return undefined; };
+    return (...a) => { log.push(String(k)); if (/^create/.test(k)) return {}; if (/^getActive/.test(k)) return { name: `v${a[1]}`, type: 1, size: 1 }; if (/Parameter$/.test(k)) return k === 'getParameter' ? 16 : true; if (/InfoLog/.test(k)) return ''; if (k === 'getAttribLocation') return 0; if (k === 'getShaderPrecisionFormat') return { precision: 23 }; if (k === 'getUniformLocation') return {}; if (k === 'getExtension') return {}; return undefined; };
   } });
 }
 let noGl = false;

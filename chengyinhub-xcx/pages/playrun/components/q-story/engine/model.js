@@ -211,20 +211,19 @@ function Model(o) {
 
   // 正文从句尾长出来，再是几句话，各自起个头
   function enter(now) {
-    const t = now - z.ti;
+    const t = (now - z.ti) * (o.reduced ? 9 : 1);
     const { m } = z;
-    const fast = o.reduced ? 9 : 1;
     let a = 0;
     [m.t, m.b].forEach((r) => {
       if (!r) return;
       const v = r === m.t ? 620 : 1250;
-      const tt = (t - a) * fast;
+      const tt = t - a;
       if (tt > 0 && r.s < r.L) wetTo(r, Math.min(r.L, tt * v), now);
       a += (r.L / v) * 0.82;
     });
     let done = !m.b || m.b.s >= m.b.L;
     m.o.forEach((r, i) => {
-      const k = clamp(((t - a * 0.8 - 0.1 - i * 0.13) * fast) / 0.5);
+      const k = clamp((t - a * 0.8 - 0.1 - i * 0.13) / 0.5);
       r.gone = 1 - k;
       if (k > 0.3) { const s = Math.min(r.s0, ((k - 0.3) / 0.7) * r.s0); if (s > r.s) ink(r, s, 0.004, now); }
       if (k < 1) done = false;
