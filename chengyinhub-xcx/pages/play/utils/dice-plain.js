@@ -39,13 +39,22 @@ function isStale(a, b) {
 }
 
 const same = (a, b) => a != null && b != null && String(a) === String(b)
+const nodeOf = (run, stop) => { const a = run.answers.find((x) => x.stop === stop); return a ? a.nodeId : null }
 const lineIndex = (count, afterLine) => (count > 0 ? Math.min(Math.max(1, Math.floor(+afterLine) || 1), count) - 1 : -1)
-/** 路上那一掷跟在哪一段后面，不在这一章是 -1 */
+/** 路上那一掷跟在哪一段后面，不在这一章是 -1。走过了还没掷、那一段又不在眼前：放在下一站前面，没有下一站就放章末 */
 function midAt(run, paras, chapterId) {
+  const at = midIn(run, paras, chapterId), p = run.place
+  if (at >= 0 || run.canRoll !== 'mid' || !p || !paras.length) return at
+  const node = nodeOf(run, p.afterStop), here = node != null && paras.some((x) => x.kind === 'stopdone' && same(x.nodeId, node))
+  if (here && p.afterChapter && !same(p.afterChapter, chapterId) && !run.road.over) return -1   // 作者放在下一章开头：读到那里再出
+  const i = paras.findIndex((x) => x.kind !== 'text' && x.kind !== 'stopdone' && x.nodeId != null && !x.done)
+  return i < 1 ? paras.length - 1 : i - 1
+}
+function midIn(run, paras, chapterId) {
   const p = run.place
   if (!p || (p.afterChapter && !same(p.afterChapter, chapterId))) return -1
   if (p.afterKey && p.afterChapter) return paras.reduce((at, x, i) => (x.kind === 'text' && x.bk === p.afterKey ? i : at), -1)
-  const a = run.answers.find((x) => x.stop === p.afterStop), from = a ? paras.findIndex((x) => x.kind === 'stopdone' && same(x.nodeId, a.nodeId)) : -1
+  const node = nodeOf(run, p.afterStop), from = node == null ? -1 : paras.findIndex((x) => x.kind === 'stopdone' && same(x.nodeId, node))
   if (from < 0) return -1
   const rest = paras.slice(from + 1), stop = rest.findIndex((x) => x.kind !== 'text' && x.nodeId != null)
   const mine = (stop < 0 ? rest : rest.slice(0, stop)).map((x, i) => ({ x, i: from + 1 + i })).filter((q) => q.x.kind === 'text')
@@ -82,8 +91,9 @@ function due(run) {
     return { where: at, ...face(run[at]), btns: [btn('重掷', 'reroll', at), btn('认了', 'accept', at)] }
   }
   if (run.phase === 'DONE') return null
-  if (run.zero.length && (run.road.over || !((run.place || {}).noBall || []).includes(run.road.now))) {
-    return { where: 'next', rows: rows(run.stat, [run.zero[0]]), btns: [btn('恢复', 'heal', run.zero[0])] }
+  const quiet = !run.road.over && ((run.place || {}).noBall || []).includes(run.road.now)   // 作者写了去这一站的路上不弹；要掷的时候照样先恢复
+  if (run.zero.length && (!quiet || run.canRoll)) {
+    return { where: quiet ? run.canRoll : 'next', rows: rows(run.stat, [run.zero[0]]), btns: [btn('恢复', 'heal', run.zero[0])] }
   }
   if (run.canRoll) return { where: run.canRoll, text: lines(run.say[run.canRoll]), btns: [btn('掷', 'roll', run.canRoll)] }
   return null
@@ -97,7 +107,8 @@ function blocks(run, paras, chapter) {
   }
   const out = [], mid = midAt(run, paras, chapter.id), now = due(run)
   if (mid >= 0 && run.mid && run.mid.final) out.push({ k: 'mid', at: mid, ...face(run.mid), text: lines(run.miss), btns: [] })
-  if (now) out.push({ k: 'now', ...now, at: now.where === 'next' ? nextAt(paras) : now.where === 'mid' ? (mid < 0 ? nextAt(paras) : mid) : TAIL })
+  const wait = !!now && now.where === 'mid' && mid < 0 && run.canRoll === 'mid' && paras.length > 0   // 作者放在下一章开头：读到那里再出
+  if (now && !wait) out.push({ k: 'now', ...now, at: now.where === 'next' ? nextAt(paras) : now.where === 'mid' ? (mid < 0 ? nextAt(paras) : mid) : TAIL })
   if (mid >= 0 && run.side && run.mid && run.mid.ok) {
     const ask = !now && !run.side.done && !run.road.over ? sideAsk(run.side) : null
     out.push({ k: 'side', at: mid, head: run.side.title, text: lines(...run.side.lines, ask && ask.body, run.side.reply, run.side.gift), btns: ask ? ask.btns : [] })
@@ -149,6 +160,7 @@ const methods = (req, tools) => ({
   _plainTake(run) {
     const p = this._plain
     if (!run.enabled) { this._diceOff(); return }
+    if (this.data.allDone && !run.stat) { this._diceOff(); return }   // 走完了却没掷过开局：老局，照原来的样子到通关
     if (isStale(run, p.run)) return
     if (p.run && p.run.sessionId && p.run.sessionId !== run.sessionId) { p.told = false; this._diceEnded = false }
     p.run = run

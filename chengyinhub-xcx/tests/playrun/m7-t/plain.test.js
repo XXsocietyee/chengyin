@@ -102,9 +102,69 @@ test('杀掉重进：正问要不要重掷、结尾没掷、结局没读完，�
   const d = await open({ user: a.user, done: a.done, pack: dead(), ending: ENDING }); t.after(() => d.close()); await d.enter(); await finish(d)
 })
 
-test('没理提示条就走了一站：按钮路自己接上', async (t) => {
-  const w = await open({ pack: dead() }); t.after(() => w.close()); await w.enter(); await w.until(() => D(w).lost, '提示条'); assert.ok(!list(w).length)
+/** 真的「我已到达」：没掷开局服务器不收，和线上一样；收了才算走过 */
+function doors(w) {
+  const send = w.app.sendRequest, seen = []
+  w.app.sendRequest = (r) => {
+    if (r.url !== '/api/play/arrive') return send(r)
+    setImmediate(() => {
+      if (state(w).phase === 'START' || state(w).phase === 'POINTS') { seen.push('拦'); return r.success({ code: 409, errorCode: 'DR_NEED_UPDATE', msg: '小程序要更新', intentTerminal: true }) }
+      const n = w.done.size + 1; w.call('GET', '/dev/stop', { topicId: 1, stop: n, kind: 'image' }); w.done.add(n); seen.push('过')
+      r.success({ code: 200, intentTerminal: true, data: { nodeId: String(9000 + n), firstTime: true, done: n } })
+    })
+  }
+  return seen
+}
+async function arrive(w, seen) {
+  const n = w.done.size + 1, was = seen.length
+  if (w.page._chapterTrailNext) { w.page.onStoryDone(); await sleep(60) }
+  w.page.arrive(9000 + n); await w.until(() => seen.length > was, '第' + n + '站到站'); await sleep(60); w.page.loadData(); await sleep(170)
+  return seen[seen.length - 1]
+}
+
+test('分包没下到：不用先点「再试一次」，第一站前面就有「掷」，掷完真的到得了站', async (t) => {
+  const w = await open({ pack: dead(), rolls: [15] }); t.after(() => w.close()); await w.enter(); await w.until(() => names(w).includes('掷'), '按钮'); const seen = doors(w)
+  assert.equal(D(w).lost, true, '没有「再试一次」'); const ps = w.page.data.chapterParas, at = list(w)[0].at; assert.equal(ps[at + 1].nodeId, 9001, '按钮不在第一站前面')
+  assert.equal(await arrive(w, seen), '拦'); assert.deepEqual(names(w), ['掷'], '被拦了以后按钮没了')
+  await begin(w); assert.equal(await arrive(w, seen), '过'); assert.equal(w.page.data.nodes[0].done, true)
+})
+
+test('断网进来，一直没有分包：网回来以后一站一站到站，走到结尾和通关', async (t) => {
+  let off = true; const w = await open({ pack: dead(), ending: ENDING, rolls: [15, 19, 18], net: () => off }); t.after(() => w.close()); await w.enter()
+  await w.until(() => names(w).includes('再试一次'), '断网的提示'); assert.ok(w.page.data.chapterParas.length, '断网时正文没给'); assert.deepEqual(list(w)[0].text, ['断网了'])
+  const seen = doors(w); off = false; await press(w, '再试一次'); await begin(w)
+  for (let i = 0; i < 30 && !names(w).includes('掷') || state(w).canRoll === 'mid'; i++) {
+    if (names(w).includes('恢复')) await press(w, '恢复'); else if (state(w).canRoll === 'mid') { await press(w, '掷'); assert.ok(state(w).mid.final) } else assert.equal(await arrive(w, seen), '过')
+  }
+  assert.equal(w.done.size, 8); assert.equal(seen.filter((x) => x === '过').length, 8); assert.equal(state(w).canRoll, 'end'); assert.equal(w.page.data.showFinish, false)
+  await press(w, '掷'); await finish(w); assert.equal(w.stage.c, null, '中间用到了分包')
+})
+
+test('路上那颗没掷就读进后面的章：按钮跟过来，掷了还能到结尾', async (t) => {
+  const w = await plain({ rolls: [15, 19, 18] }); t.after(() => w.close()); await begin(w); await to(w, 'mid')
+  while (w.done.size < 8) { await w.stop(); assert.deepEqual(names(w), ['掷'], '第' + w.done.size + '站以后按钮没了') }
+  await press(w, '掷'); assert.ok(state(w).mid.final); await w.until(() => names(w).includes('掷') && state(w).canRoll === 'end', '结尾'); await press(w, '掷'); await finish(w)
+})
+
+test('掷完结尾，结局没拿到：问要不要再试，拿到了照讲；先跳过也到得了通关', async (t) => {
+  for (const skip of [false, true]) {
+    const w = await plain({ rolls: [15, 19, 18] }); await begin(w); await to(w, 'mid'); await press(w, '掷'); await to(w, 'end')
+    const send = w.app.sendRequest, was = wx.showModal, asked = []; let bad = true
+    w.app.sendRequest = (r) => (r.url === '/api/play/journey/ending' && bad ? setImmediate(() => r.fail({ errMsg: 'request:fail' })) : send(r))
+    wx.showModal = (o) => { asked.push(o.confirmText); bad = false; o.success({ confirm: !skip, cancel: skip }) }
+    try { await press(w, '掷'); await finish(w); assert.deepEqual(asked, ['再试一次']); assert.equal(paras(w).includes('故事讲完了。'), !skip) } finally { wx.showModal = was; w.close() }
+  }
+})
+
+test('分包没回音又没理提示条就走了一站：按钮路自己接上', async (t) => {
+  const w = await open({ pack: new Promise(() => {}) }); t.after(() => w.close()); await w.enter(); await w.until(() => D(w).lost, '提示条'); assert.ok(!list(w).length)
   w.page._diceStopped(); await w.until(() => names(w).includes('掷'), '按钮')
+})
+
+test('老系统没有的全局函数删掉，照样从开局走到通关', async (t) => {
+  const gone = [[Object, 'hasOwn'], [Array.prototype, 'at'], [String.prototype, 'at'], [global, 'structuredClone'], [Array.prototype, 'findLast'], [Object, 'groupBy'], [String.prototype, 'replaceAll'], [Promise, 'any']].map(([o, k]) => [o, k, Object.getOwnPropertyDescriptor(o, k)]).filter((x) => x[2])
+  gone.forEach(([o, k]) => { delete o[k] }); t.after(() => gone.forEach(([o, k, d]) => Object.defineProperty(o, k, d)))
+  const w = await plain({ rolls: [15, 19, 18] }); t.after(() => w.close()); await begin(w); await to(w, 'mid'); await press(w, '掷'); await to(w, 'end'); await press(w, '掷'); await finish(w); assert.equal(Object.hasOwn, undefined)
 })
 
 test('分包一直没回音：四秒给正文和提示，再试也没回音就走按钮路', async (t) => {

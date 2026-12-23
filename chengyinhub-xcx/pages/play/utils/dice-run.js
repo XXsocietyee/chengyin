@@ -51,25 +51,24 @@ function methods(req, tools) {
     this._diceSet({ lost: false, plain: null, wait: false })
     this.setData({ 'dice.ready': true }, () => this._diceStart(0))
   },
-  /** 分包没来，或者（broken）来了却起不来。头一次没来先问要不要再试，再不行就走按钮路 */
+  /** 分包没来，或者（broken）来了却起不来：正文先给，上面一条「再试一次」，下面按钮路马上接上。没掷开局服务器不让到站，按钮不能等他先点再试 */
   _diceFail(broken) {
     if (this._playDisposed || !this.data.dice.on || (this._dice && !broken)) return
     clearTimeout(this._diceTryT)
-    const again = broken || this._diceTrying || !!this._plain
     if (this._diceStage) { try { this._diceStage.stop() } catch (e) { /* 本来就坏了 */ } }
     this._diceStage = this._dice = null; this._diceTrying = false
     this._diceSet({ ready: false, fall: '', mid: null, side: null, end: null, echo: null, more: '' })
-    if (this.data.allDone && !this._plain) { this._diceWalked(again); return }
+    if (this.data.allDone && !this._plain) { this._diceWalked(); return }
     this._diceRead()
-    if (again) this._plainGo()
+    this._plainGo()
   },
   /** 站都走完了：还差结尾那一掷就接着，没掷过开局的老局照原来的样子到通关 */
-  _diceWalked(again) {
+  _diceWalked() {
     this._plainAsk(plain.STATE, 'GET').then((r) => {
       if (this._playDisposed || !this.data.dice.on || this._dice || this._plain) return
       if (r.why === 'off' || (!r.why && !(r.run.enabled && r.run.road.over && r.run.stat))) { this._diceOff(); return }
       this._diceRead()
-      if (!r.why || again) this._plainGo(r.run)
+      this._plainGo(r.run)
     })
   },
   /** 正文先给，上面一条「骰子没拿到」 */
