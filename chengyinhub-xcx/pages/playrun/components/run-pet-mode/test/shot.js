@@ -10,7 +10,7 @@ function page() {
 }
 const serve = html => new Promise(ok => { const s = http.createServer((q, r) => {
   const u = decodeURIComponent(q.url.split('?')[0]), send = f => { if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }; if (u === '/mini') { r.writeHead(200, { 'content-type': MIME['.html'] }); return r.end(html); }
-  let m = u.match(/^\/props\/([\w-]+\.webp)$/); if (m) return send(path.join(ART, m[1])); m = u.match(/^\/petimg\/(\w+)\/(\w+)@(\w+)\.webp$/); if (m) return send(PETS && fs.existsSync(path.join(PETS, m[1])) ? path.join(PETS, m[1], m[2] + '@' + m[3] + '.webp') : path.join(PROTO, 'pet', m[2] + '.webp')); send(path.join(PROTO, u === '/' ? 'index.html' : path.normalize(u)));
+  let m = u.match(/^\/props\/(\w+\/[\w-]+\.webp)$/); if (m) return send(path.join(ART, m[1])); m = u.match(/^\/petimg\/(\w+)\/(\w+)@(\w+)\.webp$/); if (m) return send(PETS && fs.existsSync(path.join(PETS, m[1])) ? path.join(PETS, m[1], m[2] + '@' + m[3] + '.webp') : path.join(PROTO, 'pet', m[2] + '.webp')); send(path.join(PROTO, u === '/' ? 'index.html' : path.normalize(u)));
 }); s.listen(0, '127.0.0.1', () => ok(s)); });
 /* 每样东西的几个姿势：mini 是给 move.js 的，real 在原型里摆同一个样子 */
 const turn = a => ({ mv: { a, v: 6, lift: a / 5 }, run: 'o.spin.rotation[o.ax]=' + 'o.ax==="z"?-a:a;' + 'o.lift&&o.lift(a/5);', a }), POSE = {
