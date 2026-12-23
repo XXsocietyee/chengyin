@@ -12,7 +12,7 @@ const { bundle } = require('../../../scripts/dice-shot/bundle.js');
 const ROOT = path.resolve(__dirname, '../../..');
 const shim = () => {
   window.OUT = [];
-  window.wx = { canvasToTempFilePath(o) { window.CUT = o; o.canvas.toBlob((b) => (b ? o.success({ tempFilePath: `tmp-${b.size}` }) : o.fail())); } };
+  window.wx = { canvasToTempFilePath(o) { o.canvas.toBlob((b) => (b ? o.success({ tempFilePath: `tmp-${b.size}` }) : o.fail())); } };
   window.Component = (def) => {
     window.mount = (props) => {
       const me = Object.assign(Object.create(def.methods), { data: JSON.parse(JSON.stringify(def.data)), properties: Object.fromEntries(Object.entries(def.properties).map(([k, v]) => [k, v.value])) });
@@ -59,11 +59,11 @@ async function run(browser, html, noGl) {
     const cv = me._e.canvas; const size = [cv.width, cv.height];
     me.set({ look: 'cyber' }); await nap(60);
     me.off(); const freed = [cv.width, cv.height, me._e]; await nap(60);
-    return { answer, names, settle, busy, size, freed, flat: me.data.flat, cut: [window.CUT.width, window.CUT.height] };
+    return { answer, names, settle, busy, size, freed, flat: me.data.flat };
   }, noGl);
   A.deepEqual(errors, []);
   A.deepEqual(out.answer, [{ answer: { bin: 'a', rows: ['x', 'y'], in: ['x'] } }]);
-  A.equal(out.settle.length, 1); A.equal(out.settle[0][1].seq, 1); A.match(out.settle[0][1].image, /^tmp-\d{4,}/); A.ok(out.settle[0][1].at.w > 300);
+  A.equal(out.settle.length, 1); A.equal(out.settle[0][1].seq, 1); A.match(out.settle[0][1].image, /^tmp-\d{4,}/); A.ok(out.settle[0][1].at.w > 300); A.ok(out.settle[0][1].box.bottom > 206);
   A.deepEqual(out.busy, [true, false, true, false]);
   A.ok(out.size[0] <= 1365 && out.size[1] <= 1365);
   A.deepEqual(out.freed, [1, 1, null]);

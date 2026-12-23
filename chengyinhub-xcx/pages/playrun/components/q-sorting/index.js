@@ -3,7 +3,6 @@ const { pickCanvas } = require('../../core/canvas.js');
 const { point } = require('../q-kit/touch.js');
 const { toList } = require('../q-shell/contract.js');
 const { createEngine, boxOf } = require('./engine.js');
-const pet = require('./pet.js');
 
 const norm = (d) => (d ? Object.assign({}, d, { bins: toList(d.bins), items: toList(d.items), done: d.done || {} }) : null);
 const keyOf = (d) => (d ? JSON.stringify([d.q, d.step, d.bins, d.items]) : '');
@@ -85,7 +84,6 @@ Component({
       const { model } = this._e;
       const top = this.data.box.y;
       const list = model.hits();
-      if (model.G.L) pet.sheet(model.G.L.bot);
       const n = { hits: list.map((h) => Object.assign({}, h, { top: h.top - top })), pins: model.pins() };
       const { cp, ck, pin } = this._e.view.tones;
       const [bg, ink] = pin || [cp, ck];
@@ -93,18 +91,14 @@ Component({
       if (i != null && list[i + 1]) n.live = list[i + 1].label;
       this.setData(n);
     },
-    _settle({ seq, final, crop }) {
+    _settle({ seq, final, at, image }) {
+      const box = { bottom: this._e ? this._e.model.G.L.bot : 0 };  // 宠物站位要知道纸的下沿
       if (!final) {
-        this.triggerEvent('settle', { seq });
+        this.triggerEvent('settle', { seq, box });
         return;
       }
-      const send = (image) => { if (this._in) this.triggerEvent('settle', { seq, image, at: crop.at }); };
-      if (!this._e) return;
-      const { px, at } = crop;
-      wx.canvasToTempFilePath({
-        canvas: this._e.canvas, x: px.x, y: px.y, width: px.w, height: px.h, destWidth: Math.round(at.w * 2), destHeight: Math.round(at.h * 2), fileType: 'png',
-        success: (r) => send(r.tempFilePath), fail: () => send(''),
-      }, this);
+      const e = this._e;
+      image.then((src) => { if (this._in && e === this._e) this.triggerEvent('settle', { seq, image: src, at, box }); });
     },
 
     /* ---------- 手 ---------- */

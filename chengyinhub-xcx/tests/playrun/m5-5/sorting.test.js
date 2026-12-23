@@ -17,7 +17,7 @@ function rig(bins, cls, opt) {
   const o = Object.assign({ step: true, area: AREA }, opt);
   let kit = kitOf(bins, cls, o.label);
   const key = { cats: kit.bins.map((b) => b.id), placement: Object.fromEntries(cls.map((c, i) => [`i${i}`, `b${c}`])) };
-  let st = { run: { enabled: true, judge: o.judge || null }, stop: 3 };
+  let st = { run: { enabled: true, judges: o.judge ? { 3: o.judge } : {} }, stop: 3 };
   let fail = 0;
   const data = () => C.question(kit, 'paper', o.step ? st : {});
   const rec = () => C.receipt(kit, data(), Object.assign({ fail }, o.step ? st : {}));
@@ -191,6 +191,13 @@ test('2～10 条、每条 40 字、320 和 430 宽：字不出纸，放不下就
 
 test('换行不丢字，标点不落行首', () => {
   ['她说：「放这儿吧。我每天都把它擦一遍。」', 'https://example.com/a/very/long/path/that/never/ends', '第1类 · mixed 文字 (abc)'].forEach((s) => { const o = wrap(measure, s, '500 18px x', 120); A.equal(o.L.join('').replace(/\s/g, ''), s.replace(/\s/g, '')); A.ok(o.L.every((l) => !/^[，。」]/.test(l))); });
+});
+
+test('宠物：句子齐、不写死名字，纸下面空就多探一点', () => {
+  const pet = require('../../../pages/playrun/components/q-sorting/pet.js'); const cue = require('../../../pages/playrun/components/q-shell/cue.js');
+  A.equal(pet.ok.length + pet.ok2.length + pet.bad.length, 8); A.ok(!JSON.stringify(pet).includes('阿蓬'));
+  A.equal(pet.spot(AREA, { bottom: 480 }).bottom, 40); A.equal(pet.spot(AREA, { bottom: 780 }).bottom, 14); A.equal(pet.spot(AREA, null).bottom, 0);
+  const t = cue.tricks(pet, 'bad', false); A.ok(t.length >= 4); A.ok(t.every((x) => x.m === 'lean'));
 });
 
 test('线的两边：线左边是负，右边是正', () => {

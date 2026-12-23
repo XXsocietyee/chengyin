@@ -1,6 +1,7 @@
 // 把 model 的 G 画出来。有 webgl 用原型的着色器；没有就退成二维画布，题照样能做完。
 const { clamp, mix, hex, mixHex, noise } = require('../q-kit/u.js');
 const { stage, offscreen } = require('../q-kit/stage.js');
+const { shot } = require('../q-kit/shot.js');
 const { program, quad, tex, uniforms } = require('../q-kit/gl.js');
 const { colors } = require('../q-kit/colors.js');
 const { skin } = require('../../skins/index.js');
@@ -56,7 +57,7 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
   let T = tones(look, pal);
   let st = null;
   try {
-    st = stage(canvas, { w: box.w, h: box.h, dpr: Math.min(dpr || 2, 2), type: flat ? '2d' : 'webgl', attrs: { preserveDrawingBuffer: true } });
+    st = stage(canvas, { w: box.w, h: box.h, dpr: Math.min(dpr || 2, 2), type: flat ? '2d' : 'webgl' });
   } catch (_) {
     st = null;
   }
@@ -242,16 +243,16 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
         boot();
       }
     },
-    // 成品在组件里的位置，和要从画布上裁的那一块（画布里的像素）
-    crop(G) {
+    // 停在最后一帧，把成品存成图。读像素要和画在同一刻，所以先画再存
+    keep(G) {
       const m = 13;
       const z = G.zoom;
       const x = mix(box.w / 2, G.L.sl - m, z);
       const w = (G.L.sr - G.L.sl + m * 2) * z;
       const y = Math.max(box.y, G.L.top - m * z);
       const h = Math.min(box.y + box.h - y, (G.L.bot - G.L.top + m * 2 + 4) * z);
-      const k = st.dpr;
-      return { at: { x, y, w, h }, px: { x: x * k, y: (y - box.y) * k, w: w * k, h: h * k } };
+      paint(G);
+      return { at: { x, y, w, h }, image: shot(st, { x: x - box.x, y: y - box.y, w, h }) };
     },
     free() {
       if (gl) {

@@ -31,7 +31,7 @@ function start(env, set, opt) {
   const side = env.W < 350 ? 20 : 28;
   env.text(kit0.prompt, `left:${side}px;right:${side}px;top:${top - 52 - qh}px;max-height:${qh}px;overflow:hidden;font:500 ${long ? 15 : 20}px/${long ? 1.5 : 1.62} ${face}`);
   const msg = env.text('', `left:${side}px;right:${side}px;top:${top - 42}px;font:500 14.5px/1.5 ${face}`);
-  let st = { run: { enabled: true, judge: o.judge || null }, stop: 5 };
+  let st = { run: { enabled: true, judges: o.judge ? { 5: o.judge } : {} }, stop: 5 };
   let kit = kit0;
   let fail = 0;
   const data = () => C.question(kit, env.look, o.step ? st : {});
@@ -179,6 +179,7 @@ module.exports = {
     ready: scene(TWO, { go: (h) => h.draw(h.want()) }, [3600], proto('T.right()', 0, 300)),
     judging: scene(TWO, { lag: Infinity, go: right }, [4600]),
     wrong: scene(TWO, { go: wrongLast }, [4350, 6200], { at: { 4350: 20, 6200: 1500 }, js: proto('T.wrong(3)', 170).js }),
+    back1: scene(TWO, { go: wrongLast }, [6200], proto('T.wrong(3)', 300, 1000)),
     'wrong-right': scene(TWO, { go: async (h) => { await wrongLast(h); await h.wait(1600); await h.all(); } }, [11500]),
     right: scene(TWO, { go: right }, [4000, 7200], proto('T.right()', 400, 1800)),
     off: scene(TWO, { off: true, go: right }, [6500]),

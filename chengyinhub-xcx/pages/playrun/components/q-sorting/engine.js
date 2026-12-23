@@ -29,10 +29,8 @@ function createEngine(o) {
     if (dead) return;
     if (name === 'kick') kick();
     else if (name === 'final') {
-      // 停在最后一帧，再把成品裁下来
       clock.after(0, () => {
-        view.paint(m.G);
-        if (on.settle) on.settle({ seq: detail.seq, final: true, crop: view.crop(m.G) });
+        if (on.settle) on.settle(Object.assign({ seq: detail.seq, final: true }, view.keep(m.G)));
       });
     } else if (on[name]) on[name](detail);
   };
