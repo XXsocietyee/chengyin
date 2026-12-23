@@ -21,8 +21,8 @@ const F = require('../m5/fake-judge.js');
 /** 掷骰的一局，只留外壳看得到的 */
 const run = (hp) => ({ enabled: true, stat: { hp: hp == null ? 5 : hp, sta: 8, luck: 2 }, judges: {}, words: [] });
 /** 整份交：选择类按 key 判；没开掷骰的四种自己比（假判题器只管逐项判过的） */
-function whole(name, kit, detail) {
-  const q = KITS[name]; let ok = true;
+function whole(name, kit, detail, answer) {
+  const q = answer ? Object.assign({}, KITS[name], { answer }) : KITS[name]; let ok = true;
   if (q.key) ok = detail.optionId === q.key.id; else if (detail.order) ok = detail.order.join() === q.answer.join(); else if (detail.pairs) ok = detail.pairs.every((p) => q.answer.some((a) => a.join() === p.join())); else if (detail.placement) ok = Object.keys(q.answer.placement).every((k) => detail.placement[k] === q.answer.placement[k]); else if (detail.slots) ok = Object.keys(detail.slots).map((k) => detail.slots[k]).join('') === q.answer; else if (detail.input != null) ok = detail.input === q.answer;
   const n = Object.assign(F.kit(kit, detail, q.key), { version: (kit.version || 0) + 1 }); if (!ok && !q.key) { delete n.passed; delete n.solved; Object.assign(n, kit.type === 'hangman' ? { solved: false } : { passed: false }); }
   if (kit.type !== 'hangman') n.attempts = (kit.attempts || 0) + 1;

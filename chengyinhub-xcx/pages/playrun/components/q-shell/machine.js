@@ -9,11 +9,14 @@ const T = {
   wait: 400,        // 等多久才显出在等
   giveup: 8000,     // 等多久算没交上，回到能动
   again: [1500, 3000, 6000, 12000],   // 整份补交没成，隔多久悄悄再交
+  loose: 700,       // 接不住的那一次答错了，隔多久说话
   wrongMax: 6000,   // 题组件没说演完时的兜底
   rightMax: 14000,
   instant: 1500,    // 重进已答对的题：成品图最多等这么久
   fly: 620,         // 飞回故事，原型 core.js done()
 };
+// 没交上时手已经收回去、点「再交一次」不会自己再绷住的题：回执到了它们不演。对就直接摆好，错就马上说话。题组件补上以后从这里拿掉
+const LOOSE = ['choice', 'order'];
 const CHILD = { enter: 'play', play: 'play', judging: 'judging', wrong: 'wrong', right: 'right', off: 'off', read: 'right', fly: 'right', done: 'right', closed: 'play' };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -37,7 +40,7 @@ function Machine(opt) {
   let held = null;                   // 上一次还没着落、玩家又做了新的：先放着
   let fin = null;                    // 逐项判全对以后的整份补交 {detail, action, at, n, next, ok}
   let wrongs = 0, hinted = false, missed = false;
-  let msg = '', bad = false, reply = '', out = {}, hold = false, phAt = 0, coolUntil = 0, instant = false, step = null;
+  let msg = '', bad = false, reply = '', out = {}, hold = false, phAt = 0, coolUntil = 0, instant = false, loose = false, step = null;
   let fx = [];
   const cool = {};                   // 题 → 冷却到几点；关掉再开也算数
 
@@ -47,7 +50,7 @@ function Machine(opt) {
   const isStepMatch = () => !!data && data.kind === 'match' && data.step;
 
   function reset() {
-    sent = null; queue = []; last = null; held = null; fin = null; wrongs = 0; hinted = false; missed = false; msg = ''; bad = false; reply = ''; out = {}; hold = false; instant = false; step = null; raw = null; rec = null;
+    sent = null; queue = []; last = null; held = null; fin = null; wrongs = 0; hinted = false; missed = false; msg = ''; bad = false; reply = ''; out = {}; hold = false; instant = false; loose = false; step = null; raw = null; rec = null;
   }
 
   const ext = () => ({ run: x.run, stop: x.stop, hints: x.hints, name: x.name, fail: num(x.checkFail) });
@@ -135,7 +138,7 @@ function Machine(opt) {
     return send(s, one.slice());
   }
   function send(s, pair) {
-    sent = { via: s.via, action: s.action, detail: s.detail, payload: s.payload, pair, at: null }; last = null; msg = ''; bad = false;
+    sent = { via: s.via, action: s.action, detail: s.detail, payload: s.payload, pair, at: null }; last = null; msg = ''; bad = false; loose = false;
     if (ph !== 'judging') go('judging');
     fire();
     return true;
@@ -160,7 +163,7 @@ function Machine(opt) {
 
   /* ---------- 回来了 ---------- */
   function verdict(v, r) {
-    const h = held, late = !sent; sent = null; last = null; held = null;
+    const h = held, late = !sent || loose; sent = null; last = null; held = null;
     if (v.ok && !v.all) {                                          // 这一步对了，接着做
       mark(v, r); step = null; go('play'); flush(); return;
     }
@@ -171,7 +174,7 @@ function Machine(opt) {
     const s = h && C.submit(data, h); if (s) { send(s); return; }
     mark(v, r);
     if (!data.step && r.cool > 0) { coolUntil = now + r.cool * 1000; cool[key] = coolUntil; }
-    reply = v.text || ''; go('wrong'); emit('pet', { m: 'bad', nth: wrongs });
+    reply = v.text || ''; loose = late && LOOSE.indexOf(data.kind) >= 0; go('wrong'); emit('pet', { m: 'bad', nth: wrongs });
     if (v.over || r.over) queue = [];
     flush();
   }
@@ -184,7 +187,7 @@ function Machine(opt) {
     if (text) { say(text); go('play'); } else { msg = ''; go('off'); }
   }
   /** 没交上，原样再交一次 */
-  function retry(t) { if (t != null) now = t; if (ph !== 'off' || !last) return false; const l = last; return send(l, l.pair); }
+  function retry(t) { if (t != null) now = t; if (ph !== 'off' || !last) return false; const l = last; send(l, l.pair); loose = LOOSE.indexOf(data.kind) >= 0; return true; }
 
   /** 题组件演完了 */
   function settle(d, t) {
@@ -221,7 +224,7 @@ function Machine(opt) {
     if (ph === 'judging') {
       fire();
       if (sent && sent.at != null && now - sent.at >= T.giveup) failed();
-    } else if (ph === 'wrong') { if (instant || now - phAt >= T.wrongMax) settle({ seq: rec.seq }); } else if (ph === 'right') { if (now - phAt >= (instant ? T.instant : T.rightMax)) settle({ seq: rec.seq }); } else if (ph === 'fly') { if (now - phAt >= T.fly) go('done'); }
+    } else if (ph === 'wrong') { if (instant || now - phAt >= (loose ? T.loose : T.wrongMax)) settle({ seq: rec.seq }); } else if (ph === 'right') { if (now - phAt >= (instant ? T.instant : T.rightMax)) settle({ seq: rec.seq }); } else if (ph === 'fly') { if (now - phAt >= T.fly) go('done'); }
   }
   /** 下一次该叫 tick 的时刻；没有就是 0 */
   function due() {
@@ -229,7 +232,7 @@ function Machine(opt) {
   }
   function mine() {
     if (ph === 'judging' && sent) return sent.at == null ? coolUntil : now - sent.at < T.wait ? sent.at + T.wait : sent.at + T.giveup;
-    if (ph === 'wrong') return instant ? now + 1 : phAt + T.wrongMax;
+    if (ph === 'wrong') return instant ? now + 1 : phAt + (loose ? T.loose : T.wrongMax);
     if (ph === 'right') return phAt + (instant ? T.instant : T.rightMax);
     return ph === 'fly' ? phAt + T.fly : 0;
   }
@@ -240,7 +243,7 @@ function Machine(opt) {
       msg: ph === 'read' || ph === 'fly' ? '' : msg, bad,
       wait: ph === 'judging' && !!sent && (sent.at == null || now - sent.at >= T.wait),
       reply: ph === 'read' || ph === 'fly' ? reply : '', off: ph === 'off', first: !missed && !hinted, step,
-      image: out.image || '', at: out.at || null, wrongs, instant, ready: ready(), idle: (ph === 'play' || ph === 'off') && !hold,
+      image: out.image || '', at: out.at || null, wrongs, instant, loose, ready: ready(), idle: (ph === 'play' || ph === 'off') && !hold,
     };
   }
   const drain = () => { const f = fx; fx = []; return f; };

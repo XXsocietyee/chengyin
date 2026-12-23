@@ -7,8 +7,8 @@ const len = (s) => Array.from(String(s || '')).length;
 function frame(win, chrome) {
   const w = win.w, h = win.h, safe = win.safe || 0, roomy = clamp((h - 568) / 276, 0, 1);
   const side = w < 350 ? 20 : 28, goBottom = Math.max(safe + 10, 20), goH = 52;
-  return { w, h, dpr: Math.min(win.dpr || 1, 3), safe, side, qTop: Math.round(chrome.contentTop + 2 + roomy * 14), qMax: Math.round(h * 0.3),
-    headTop: chrome.actionTop, headRight: chrome.actionRight, goBottom, goH, goTop: h - goBottom - goH, bottom: h - Math.max(safe + 4, 16), readTop: Math.round(chrome.contentTop + 6) };
+  return { w, h, dpr: Math.min(win.dpr || 1, 3), safe, side, qTop: Math.round(chrome.contentTop + 2 + roomy * 17), qMax: Math.round(h * 0.3),
+    headTop: chrome.actionTop, headRight: chrome.actionRight, goBottom, goH, goTop: h - goBottom - goH, bottom: h - Math.max(safe + 4, 16), readTop: Math.round(chrome.contentTop + 6 + roomy * 3) };
 }
 /** 题面字号：短的照原型 20，越长越小，再长就在自己那一块里滚 */
 function stem(q, body, f) {
@@ -23,9 +23,9 @@ function note(text, f) {
 const MSG = 44;
 /** 给题组件的那块地方。qh = 题面真正占的高 */
 function area(f, qh) { return { w: f.w, h: f.h, top: Math.round(f.qTop + Math.min(qh, f.qMax) + 8 + MSG), bottom: f.bottom, dpr: f.dpr }; }
-/** 整块都归题组件，只让开返回和提示那一行 */
-const whole = (f) => ({ w: f.w, h: f.h, top: Math.round(f.headTop + 44), bottom: f.bottom, dpr: f.dpr });
-const msgTop = (f, qh) => Math.round(f.qTop + Math.min(qh, f.qMax) + 8);
+/** 整块都归题组件，只让开返回和提示那一行；高的屏再空一点，标题和原型同高（112） */
+const whole = (f) => ({ w: f.w, h: f.h, top: Math.round(f.headTop + 44 + clamp((f.h - 568) / 276, 0, 1) * 13), bottom: f.bottom, dpr: f.dpr });
+const msgTop = (f, qh) => Math.round(f.qTop + Math.min(qh, f.qMax) + 10);
 
 /** 读回复：成品图移到上面缩好，字接在下面。th = 回复那几段的真实高 */
 function read(f, at, th) {
