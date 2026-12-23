@@ -1,8 +1,11 @@
 // WebGL 1 的几件小事：编译、铺满的方块、贴图、传值。只用 WebGL 1 有的东西。
 
-// 原型写 precision highp；有的安卓片元着色器没有 highp，退到 mediump
+// 原型写 precision highp；有的安卓片元着色器没有 highp，退到 mediump。
+// 顶点那边也用同一句：两边共用的 uniform 精度不一样会连不上
 const HIGHP = /precision\s+highp\s+float\s*;/;
 const SAFE = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+const LOW = 'precision mediump float;\n';
+const fit = (src, head) => (HIGHP.test(src) ? src.replace(HIGHP, head) : head + src);
 
 function compile(gl, type, src) {
   const s = gl.createShader(type);
@@ -16,10 +19,12 @@ function compile(gl, type, src) {
   return s;
 }
 
-// → { p, u:{名字:位置}, use(), free() }。顶点里的第一个 attribute 固定在 0 号，和 quad() 对上
-function program(gl, vs, fs) {
-  const v = compile(gl, gl.VERTEX_SHADER, vs);
-  const f = compile(gl, gl.FRAGMENT_SHADER, fs.replace(HIGHP, SAFE));
+// → { p, u:{名字:位置}, use(), free() }。顶点里的第一个 attribute 固定在 0 号，和 quad() 对上。
+// low：强行用低精度编，只给检查用
+function program(gl, vs, fs, low) {
+  const head = low ? LOW : SAFE;
+  const v = compile(gl, gl.VERTEX_SHADER, fit(vs, head));
+  const f = compile(gl, gl.FRAGMENT_SHADER, fit(fs, head));
   const p = gl.createProgram();
   gl.attachShader(p, v);
   gl.attachShader(p, f);

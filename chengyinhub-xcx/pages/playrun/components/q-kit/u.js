@@ -95,7 +95,10 @@ const ease = {
   // t 在 a～b 里走了多少，0～1
   seg: (t, a, b) => clamp((t - a) / (b - a)),
   out: (x) => 1 - Math.pow(1 - clamp(x), 3),
-  in: (x) => Math.pow(clamp(x), 3),
+  in: (v) => {
+    const x = clamp(v);
+    return x * x * x;
+  },
   io: (v) => {
     const x = clamp(v);
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
