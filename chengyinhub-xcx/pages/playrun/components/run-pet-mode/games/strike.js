@@ -1,0 +1,22 @@
+/* 正点：指针走到顶上那一下，敲。敲准三次赢，敲空四次输。照原型 play3d.js 的 strike。 */
+const K = require('./_kit.js'), D = 25, S = [2.5, 3.3, 4.2], TOL = [.34, .28, .22];
+const off = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+module.exports = K.define('strike', {
+  init(s) { Object.assign(s, { a: 2.2, n: 0, miss: 0, wait: 0, last: '' }); K.place(s, D, .8, 1); K.side(s, 15); },
+  on: { win(s) { K.end(s, true); }, lose(s) { K.end(s, false); } },
+  input(s, ev) {
+    if (ev.type !== 'down' || s.wait > 0 || s.n >= 3 || s.miss >= 4) return; s.wait = 1.1;
+    if (off(s.a) < TOL[s.lv] + .06) { s.n++; s.a = 0; s.last = 'ok'; K.tone(s, 196, 1.6, .26); K.tone(s, 392, 1.1, .12); K.tone(s, 587, .7, .06); K.buzz(s, 'win'); K.act(s, 'cheer', 1000); K.hop(s, 3); s.prop.hop = 1; if (s.n >= 3) K.later(s, 1500, 'win'); }
+    else { s.miss++; s.last = 'bad'; K.tone(s, 140, .25, .18); K.act(s, 'sad', 900); K.buzz(s, 'bad'); if (s.miss >= 4) K.later(s, 800, 'lose'); }
+  },
+  step(s, dt) { s.wait -= dt; if (s.wait > 0 || s.n >= 3 || s.miss >= 4) return; s.last = ''; const b = s.a; s.a = (s.a + S[s.lv] * dt) % (Math.PI * 2); if (Math.floor(b / .5236) !== Math.floor(s.a / .5236)) K.tone(s, 1200, .03, .04); },
+  view(s) {
+    const c = s.cam, d = s.prop.d - 3.5, r = Math.min(4.4, c.wide(s.prop.d) * .3), y = s.prop.top * .55, near = off(s.a) < TOL[s.lv] + .06;
+    return {
+      things: [K.propView(s)], prog: { n: s.n, of: 3 }, left: 4 - s.miss,
+      dial: Object.assign({ a: +s.a.toFixed(3), tol: TOL[s.lv], hot: near ? 1 : 0, last: s.last }, K.C.put(c, d, s.prop.x - .1, y - r, r * 2, r * 2)),
+      /* 示范的那一圈正好在指针走到顶上时亮：看一遍就知道什么时候敲 */
+      hint: s.wait > 0 ? null : near || s.reduced ? K.hint(s, 'tap', K.spotAt(s, d, s.prop.x - .1, y + r)) : null
+    };
+  }
+});
