@@ -15,6 +15,17 @@ function stem(q, body, f) {
   const n = len(q) + len(body), fs = n <= 40 ? 20 : n <= 70 ? 18 : n <= 110 ? 16.5 : 15;
   return { fs, lh: Math.round(fs * (n <= 40 ? 1.62 : 1.5) * 10) / 10, max: f.qMax };
 }
+const NOH = '，。、；：？！）」』》”’…—,.;:?!)';
+/** 最后一行别只剩一个字：从上一行让一个字下来（网页是 text-wrap: pretty，小程序没有）。只管整句中文，夹着字母数字的量不准，不动 */
+function tail(text, w, fs) {
+  const c = Array.from(String(text || '')), per = Math.floor(w / fs + 0.01);
+  if (c.length <= per || per < 4 || c.some((x) => x < '\u2000')) return c.join('');
+  let at = 0;
+  while (c.length - at > per) { let n = at + per; while (n > at + 1 && NOH.includes(c[n])) n -= 1; at = n; }
+  const real = c.slice(at).filter((x) => !NOH.includes(x)).length;
+  if (real > 1 || at < 2) return c.join('');
+  return `${c.slice(0, at - 1).join('')}\n${c.slice(at - 1).join('')}`;
+}
 /** 反馈那一两行：照原型 14.5；三行以上铺一层底、往下盖，手一碰题就收起来 */
 function note(text, f) {
   const per = Math.floor((f.w - f.side * 2) / 14.5), rows = Math.ceil(len(text) / Math.max(1, per));
@@ -50,4 +61,4 @@ function stand(f, textBottom) {
 }
 const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px) scale(' + m.k.toFixed(4) + ')';
 
-module.exports = { frame, stem, note, area, whole, msgTop, read, home, stand, move, clamp, MSG };
+module.exports = { frame, stem, tail, note, area, whole, msgTop, read, home, stand, move, clamp, MSG };

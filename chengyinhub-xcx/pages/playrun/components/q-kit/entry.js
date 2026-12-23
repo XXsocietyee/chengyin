@@ -4,13 +4,14 @@
 //   const Z = gait(look, { C, W, H, y0, dpr, top });   一次进场一个
 //   const story = chars(ctx, from, C) 或 fromText(ctx, 题面, {…});
 //   clock.kick(() => { const r = enter('order', ctx, clock.now() - t0, story, Z); … return r < 2; });
-// enter 回 0 还在变 | 1 题可以出来了（上面还有一点没散完）| 2 演完，把画布拿掉。最长 1.2 秒。
+// enter 回 0 还在变 | 1 题可以出来了（上面还有一点没散完）| 2 演完，把画布拿掉。最长 1.2 秒，句号 1.7 秒。
 const { mix, ease, mixHex } = require('./u.js');
 const { pack, unpack, worn } = require('./pack.js');
 const pen = require('./pen.js');
 
 const { seg, out: eo, in: ei, io, back } = ease;
 const END = 1.2;
+const endOf = (kind) => (kind === 'choice-dot' ? 1.7 : END);   // 句号题的字要一群一群掉进各自的圆，收得晚
 const PI = Math.PI;
 
 // 主题的动法：星尘顺滑，纸本一格一格（定格动画），末世带震，城市会闪。
@@ -301,9 +302,9 @@ const E = {
     return t > 0.9 ? 1 : 0;
   },
   // 选择（句号）：最后那个「。」胀到比屏幕还大，字被罩进去的地方反色，再一群一群掉进各自的圆。
-  // 原型这一段 2.05 秒，后半是题自己的圆和标题长出来；这里压到 1.2 秒，只管胀和字，回 1 以后底色归题自己画
+  // 原型这一段 2.05 秒，1.02 秒胀满，后半是题自己的圆和标题长出来；这里只管胀和字，回 1 以后底色归题自己画
   'choice-dot': function dot(c, now, S, Z) {
-    const t = now * 1.25;
+    const t = now;
     if (!Z.P) {
       Z.P = pack(Z.C, Z.look, Z.dpr);
       Z.dot = S.filter((q) => q.c === '。').pop() || null;
@@ -419,7 +420,7 @@ function enter(kind, c, sec, story, Z) {
   c.globalAlpha = 1;
   c.shadowBlur = 0;
   c.clearRect(0, 0, Z.W, Z.H);
-  if (Z.reduced || !E[kind] || !story || !story.length || sec >= END) {
+  if (Z.reduced || !E[kind] || !story || !story.length || sec >= endOf(kind)) {
     Z.free();
     return 2;
   }
