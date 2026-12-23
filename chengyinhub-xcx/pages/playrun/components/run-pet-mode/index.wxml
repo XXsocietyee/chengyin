@@ -6,10 +6,9 @@
     <view wx:for="{{things}}" wx:key="id" class="rm__thing {{item.cls}}" style="{{item.st}}"><text class="rm__word">{{item.text}}</text></view>
     <view wx:for="{{marks}}" wx:key="id" class="rm__mark {{item.cls}}" style="{{item.st}}"/>
     <view wx:if="{{dial}}" class="rm__dial {{dial.hot ? 'is-hot' : ''}} {{dial.last ? 'is-' + dial.last : ''}}" style="{{dial.st}}"><view class="rm__goal"/></view>
-    <block wx:if="{{ping}}"><view wx:for="{{[ping]}}" wx:key="n" class="rm__ping" style="{{item.st}}"/></block>
     <block wx:if="{{hint}}"><view wx:for="{{hint.at}}" wx:key="index" class="rm__cue is-{{hint.kind}} {{hint.still ? 'is-still' : ''}}" style="{{item}}"><image class="rm__img" src="{{cue[hint.kind]}}"/></view></block>
   </view>
-  <view wx:if="{{finder}}" class="rm__finder"/>
+  <view wx:if="{{finder}}" class="rm__finder"><view class="rm__fc is-a"/><view class="rm__fc is-b"/><view class="rm__fc is-c"/><view class="rm__fc is-d"/></view>
   <view wx:if="{{held && held.st}}" class="rm__held {{demo === 'held' ? 'is-demo' : ''}}" style="{{held.st}}" catchtap="tapHeld" aria-role="button"><image class="rm__heldcue" src="{{cue.tap}}"/></view>
 
   <view class="rm__top" style="top:{{top}}px">
@@ -27,7 +26,7 @@
       <view wx:if="{{part}}" class="rm__part {{part.now ? 'is-now' : ''}}" bindtap="tapPart" aria-role="button" aria-label="{{part.label}}"><image wx:if="{{part.src}}" class="rm__img" src="{{part.src}}" mode="aspectFit"/><text wx:else>{{part.text}}</text></view>
     </view>
     <scroll-view wx:if="{{asks.length && !fin}}" class="rm__asks" scroll-x enhanced show-scrollbar="{{false}}" type="list"><view class="rm__row"><view wx:for="{{asks}}" wx:key="id" class="rm__ask" data-id="{{item.id}}" bindtap="ask" aria-role="button">{{item.q}}</view></view></scroll-view>
-    <view wx:if="{{face === 'arrive' || fin}}" class="rm__btn {{todoGame ? 'is-sec' : ''}}" bindtap="close" aria-role="button">回到故事</view>
+    <view wx:if="{{face === 'arrive' || fin}}" class="rm__btn is-ink" bindtap="close" aria-role="button">回到故事</view>
   </view>
 
   <view wx:if="{{face === 'play'}}" class="rm__foot is-play">

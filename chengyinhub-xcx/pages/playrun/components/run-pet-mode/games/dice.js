@@ -23,9 +23,9 @@ module.exports = K.define('dice', {
     else if (s.way === 'back' && walk(s, s.home, 16, dt)) { s.way = ''; s.pet.flip = false; K.stand(s); }
   },
   view(s) {
-    const d = s.die, word = (id, n, x, on) => Object.assign({ id, img: '', text: String(n), shadow: 1, on: on ? 1 : 0 }, K.C.put(s.cam, s.D + 14, x, 0, 4.8, 9.3));
+    const d = s.die, word = (id, n, x, on) => ({ id, text: String(n), d: s.D + 14, x, u: 8, hv: 5, on: on ? 1 : 0 });
     return {
-      things: [].concat(s.a ? word('me', s.a, -8, s.a > s.b && s.b) : [], s.b ? word('him', s.b, 8, s.b > s.a) : [], K.dieView(s, d, s.D, 0, R)), die: { k: d.k, n: d.n, on: d.on, d: s.D, x: 0, r: R },
+      things: [].concat(K.dieView(s, d, s.D, 0, R)), words: [].concat(s.a ? word('me', s.a, -8, s.a > s.b && s.b) : [], s.b ? word('him', s.b, 8, s.b > s.a) : []), die: { k: d.k, n: d.n, on: d.on, d: s.D, x: 0, r: R },
       prog: { n: s.me, of: 2, him: s.him }, btn: s.st === 'you' ? { text: '掷' } : null, hint: s.st === 'you' ? K.hint(s, 'btn', []) : null
     };
   }

@@ -8,6 +8,7 @@
      layers   会动的部分，一层一张图：[{ src, x, y, w, px, py, rot, dx, dy, sx, sy, alpha, under }]
               x、y 是这一层的转轴落在整张图的哪里（0..1，左上起）；w 是它的宽占整张图的几分之几
               px、py 是转轴在这一层自己图里的位置（0..1，默认正中）；dx、dy 挪多少，按整张图的宽、高算；under 画在底图后面
+     draw     自己画的，draw(画笔, 镜头, 透明度)；变了样要换一个 ph，画面才会重画
    split(near) → { back, front }  远的在前，近的在后；back 先画，再画宠物，再画 front
    boxOf(view, item) → { x, y, w, h }  它在组件里的矩形，css px，点按用同一份
    load()   给一张空图（小程序 canvas.createImage()）；取不到就一直不画，画面上不会有破图框 */
@@ -37,6 +38,7 @@ function createThings(load) {
     shadows(x, v, T, fx, a) { if (T.so) list.map(full).forEach(q => { if (q.shadow === 0 || !ratio(q.img)) return; const l = toLand(v, q), h = (q.scale == null ? .3 : q.scale) * toScreen(v, q).tall / pxAt(v, l.d), k = Math.max(.35, 1 - (q.up || 0) * .5), w = h * ratio(q.img) * .62 * k; const s = Array.isArray(q.shadow) ? [h * q.shadow[0] * k, h * q.shadow[1] * k] : [w, Math.min(w * .6, w * .3 + .3)]; fx.shadow(x, v, l, l.d, s[0], s[1], T, a * .5 * (q.alpha == null ? 1 : q.alpha) * k); }); },
     paint(x, v, part, a) {
       part.forEach(q => {
+        if (q.draw) return q.draw(x, v, a * (q.alpha == null ? 1 : q.alpha));
         if (!ratio(q.img)) return; const b = boxOf(v, q), al = a * (q.alpha == null ? 1 : q.alpha);
         const one = l => { const im = imgOf(l), r = ratio(im); if (!r) return; const w = l.w * b.w, h = w / r; x.save(); x.globalAlpha = al * (l.alpha == null ? 1 : l.alpha); x.translate((l.x + (l.dx || 0) - .5) * b.w, (l.y + (l.dy || 0) - .5) * b.h); if (l.rot) x.rotate(l.rot); if (l.sx != null || l.sy != null) x.scale(l.sx == null ? 1 : l.sx, l.sy == null ? 1 : l.sy); x.drawImage(im, -w * (l.px == null ? .5 : l.px), -h * (l.py == null ? .5 : l.py), w, h); x.restore(); };
         x.save(); x.translate(b.x + b.w / 2, b.y + b.h / 2); if (q.sx != null || q.sy != null) { x.translate(0, b.h / 2); x.scale(q.sx == null ? 1 : q.sx, q.sy == null ? 1 : q.sy); x.translate(0, -b.h / 2); } if (q.rot) x.rotate(q.rot); if (q.flip) x.scale(-1, 1);
