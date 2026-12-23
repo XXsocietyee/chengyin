@@ -58,6 +58,23 @@ test('下一章没有名字：不显示，也不会走', () => {
   assert.equal(side.view({ way: { kind: 'end', title: '结局' } }).way, null);
   assert.deepEqual(Object.keys(require(D + 'demo.js').states).filter((k) => (require(D + 'demo.js').states[k].data.way || {}).kind === 'end'), []);
 });
+test('「第 N 章」那行：取 skins 的强调色，末世是橙；只有看不清的才往墨色靠', () => {
+  const { skin, contrast } = require('../../../pages/playrun/skins/index.js'), css = require('fs').readFileSync(require('path').join(__dirname, '../../../pages/play/look-tokens.wxss'), 'utf8'), moved = [];
+  assert.equal(side.eyebrow('survival', 'default').toUpperCase(), '#FF8A3D');
+  for (const l of ['stardust', 'paper', 'survival', 'cyber']) for (const p of ['default', 'red', 'yellow', 'blue', 'white']) {
+    const bg = new RegExp('\\.look--' + l + '\\.look-palette--' + p + ', [^{]*\\{ --lk-bg:([^;]+)').exec(css)[1], c = side.eyebrow(l, p);
+    assert.ok(contrast(c, bg) >= 4.5, l + p + contrast(c, bg));
+    if (c !== skin(l, p).acc) moved.push(l + ' ' + p);
+  }
+  assert.deepEqual(moved, ['paper blue', 'survival white']);
+});
+test('「收下」那一行：和结局同一套算法，长名字一样折行', () => {
+  const { last } = require('../../../pages/playrun/components/story-ending/model.js');
+  for (const [W, H] of [[320, 568], [375, 667], [390, 844], [430, 932]]) for (const t of ['收下最后一张签', '收下《一个特别特别特别长的主题名字放在这里》的纪念']) {
+    const a = side.takeAt(t, W, H), l = last({ W, H, take: t, lines: ['她自己签的名。'], version: 'whole' });
+    assert.deepEqual(a, { show: l.take.show, fs: l.take.fs, lh: l.take.lh, h: l.take.h, base: l.base });
+  }
+});
 test('名字升起：四成以前看不见，到底正好到位', () => {
   assert.equal(side.rise(0.3), 0); assert.equal(side.rise(1), 1);
   let last = 0; side.STEPS.forEach((s) => { assert.ok(s >= 0 && s <= 1); assert.ok(side.rise(s) >= last); last = side.rise(s); });

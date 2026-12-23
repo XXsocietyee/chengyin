@@ -35,12 +35,12 @@
 /* 一章的尽头：一屏空白，名字从底下升上来 */
 .sd__way { position: relative; height: 85vh; }
 .sd__next { position: absolute; left: 58rpx; right: 58rpx; bottom: 46vh; min-height: 124rpx; transition: opacity 120ms linear, transform 120ms linear; }
-.sd__k { display: block; font-size: 23rpx; line-height: 1; font-weight: 700; letter-spacing: .24em; color: var(--lk-a-text, var(--lk-a, #E9E2D0)); } /* ds-ok 同 .chh__k */
+.sd__k { display: block; font-size: 23rpx; line-height: 1; font-weight: 700; letter-spacing: .24em; } /* ds-ok 同 .chh__k；颜色由 model.js eyebrow 给 */
 .sd__title { display: block; margin-top: 19rpx; font-size: 46rpx; line-height: 1.3; font-weight: 700; color: var(--lk-ink, #F2F2F0); } /* ds-ok 同 .chh__t */
 .sd--paper .sd__title, .sd--paper .sd__k { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 同故事页纸本 */
-/* 收下纪念：和结局最后几行在同一屏，再往下滑才走 */
-.sd__way--fin { height: 380rpx; }
-.sd__way--fin .sd__next { bottom: 258rpx; min-height: 96rpx; text-align: center; }
+/* 收下纪念：和结局最后几行在同一屏，再往下滑才走。位置和字号由 model.js takeAt 给，和结局那一行同一处 */
+.sd__way--fin .sd__next { display: flex; align-items: center; justify-content: center; }
+.sd__way--fin .sd__title { margin-top: 0; text-align: center; white-space: pre-wrap; }
 .sd__end { position: absolute; left: 0; right: 0; bottom: 0; height: 4rpx; pointer-events: none; }
 
 .is-still .sd__p, .is-still .sd__go, .is-still .sd__next, .is-still .sd__ui, .is-still .sd__arrow { transition: none; }

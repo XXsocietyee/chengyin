@@ -10,7 +10,7 @@ Component({
     font: { type: String, value: '' },   // 手写字体名；页面确认字体装好了再传，没装好传空
     data: { type: null, value: null },
   },
-  data: { m: null, lk: 'stardust', rows: [], job: -1 },
+  data: { m: null, lk: 'stardust', pl: 'default', rows: [], job: -1 },
   observers: {
     'show, look, pal, font, data': function () { this._sync(); },
   },
@@ -30,7 +30,7 @@ Component({
       const turn = this._turn = (this._turn || 0) + 1;
       this._free();
       const rows = m.said.map((s) => ({ text: s.text, after: s.after, h: Math.round(Math.max(1, s.lines.length) * s.fs * 1.42), img: '', w: 0, ih: 0 }));
-      this.setData({ m, lk, rows, job: -1 }, () => {
+      this.setData({ m, lk, pl: pal, rows, job: -1 }, () => {
         if (!m.said.length) { this._done(m); return; }
         this._write(m, { look: lk, pal, font: p.font }, turn);
       });

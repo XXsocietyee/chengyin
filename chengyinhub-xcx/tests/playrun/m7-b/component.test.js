@@ -127,6 +127,35 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
       assert.ok(h.length === 1 && h[0][0] >= 44 && h[0][1] >= 44 && h[0][2], s + JSON.stringify(h));
     }
   });
+  await t.test('选图题：「已完成」在图下面，不在右边', async () => {
+    await put(b, 'story-echo', 'image', {});
+    const r = await b.page.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(), a = q('.ec__pic'), k = q('.ec__k'); return { under: k.top - a.bottom, in: k.left - a.left, w: a.width, h: a.height, mid: (k.top + k.bottom) / 2 - a.bottom }; });
+    assert.ok(r.under >= 0 && Math.abs(r.in - 8) < 1 && Math.abs(r.w - 132) < 1 && Math.abs(r.h - 88) < 1 && Math.abs(r.mid - 11) < 2, JSON.stringify(r));
+  });
+  await t.test('「收下」那一行和结局同一个位置、同一个字号，离网页不超过 5px', async () => {
+    await put(b, 'story-side', 'fin', { reduced: true }, 900); await bottom(b);
+    const r = await b.page.evaluate(() => { const e = document.querySelector('.sd__title'), q = e.getBoundingClientRect(), c = getComputedStyle(e); return { mid: q.top + q.height / 2, x: q.left + q.width / 2, fs: c.fontSize, fw: c.fontWeight, lh: c.lineHeight }; });
+    const l = require('../../../pages/playrun/components/story-ending/model.js').last({ W: 390, H: 844, take: '收下最后一张签', lines: ['登记簿的最后一行，是她自己签的名。'], version: 'whole' });
+    assert.ok(Math.abs(r.mid - (844 - l.base - l.take.h / 2)) < 1, JSON.stringify(r));
+    assert.ok(Math.abs(r.mid - 584) < 5 && Math.abs(r.x - 195) < 1, JSON.stringify(r)); // 网页星尘、纸本量出来是 584
+    assert.deepEqual([r.fs, r.fw, r.lh], [l.take.fs + 'px', '700', l.take.lh + 'px']);
+  });
+  await t.test('对比度：四主题五配色，「已完成」、答案、正文、「第 N 章」都不低于 4.5', async () => {
+    const low = await b.page.evaluate(async () => {
+      const K = window.load('pages/playrun/skins/index.js'), out = [], P = document.getElementById('page');
+      const nums = (c) => c.match(/[\d.]+/g).map(Number), hex = (v) => '#' + v.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('');
+      for (const look of ['stardust', 'paper', 'survival', 'cyber']) for (const pal of ['default', 'red', 'yellow', 'blue', 'white']) for (const [name, st, sel] of [['story-echo', 'text', '.ec__k,.ec__a'], ['story-echo', 'said', '.ec__k,.ec__p'], ['story-side', 'next', '.sd__k,.sd__title']]) {
+        window.M.kill(); P.className = 'play look--' + look + ' look-palette--' + pal; P.innerHTML = '<div id="h"></div>';
+        window.M = window.mount(name, document.getElementById('h'), Object.assign({}, window.load('pages/playrun/components/' + name + '/demo.js').states[st], { look, pal })); await new Promise((f) => setTimeout(f, 20));
+        const bg = nums(getComputedStyle(P).backgroundColor).slice(0, 3);
+        document.querySelectorAll(sel).forEach((e) => { const c = nums(getComputedStyle(e).color), a = c[3] == null ? 1 : c[3]; out.push([look + '/' + pal + ' ' + e.className, +K.contrast(hex(c.slice(0, 3).map((v, i) => v * a + bg[i] * (1 - a))), hex(bg)).toFixed(2)]); });
+      }
+      return out.sort((x, y) => x[1] - y[1]);
+    });
+    assert.equal(low.length, 120);
+    t.diagnostic('最低五处：' + low.slice(0, 5).map((x) => x.join(' ')).join('；'));
+    assert.ok(low[0][1] >= 4.5, JSON.stringify(low.slice(0, 5)));
+  });
   await t.test('320 宽：最长的一句也不出界', async () => {
     const q = await open({ w: 320, h: 640 });
     try {

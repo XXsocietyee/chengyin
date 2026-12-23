@@ -8,7 +8,7 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 function files() {
   const o = {};
   ['story-echo', 'story-side'].forEach((n) => fs.readdirSync(path.join(root, C + n)).filter((f) => /\.(js|json|wxml|wxss)$/.test(f)).forEach((f) => { o[C + n + '/' + f] = read(C + n + '/' + f); }));
-  ['skins/index.js', 'skins/table.js', 'core/look.js', 'core/base-behavior.js'].forEach((f) => { o['pages/playrun/' + f] = read('pages/playrun/' + f); });
+  ['skins/index.js', 'skins/table.js', 'core/look.js', 'core/base-behavior.js', 'core/pet.js', 'components/story-ending/model.js'].forEach((f) => { o['pages/playrun/' + f] = read('pages/playrun/' + f); });
   return o;
 }
 async function open(opts) {

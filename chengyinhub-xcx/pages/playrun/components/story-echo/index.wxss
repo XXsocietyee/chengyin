@@ -13,8 +13,12 @@
 .ec__line { display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; min-height: 59rpx; }
 .ec__line--said { align-items: center; }
 .ec__a { font-size: 31rpx; line-height: 1.9; font-weight: 600; color: var(--lk-ink, #F2F2F0); margin-right: 16rpx; } /* ds-ok 同正文 */
-.ec__k { font-size: 24rpx; line-height: 59rpx; color: rgba(var(--lk-ink-rgb, 242,242,240), .72); } /* ds-ok 对比度不低于 4.5:1 */
-.ec__pic { width: 254rpx; height: 170rpx; border-radius: 6rpx; margin-right: 16rpx; } /* ds-ok 原型 132 x 88 */
+.ec__k { font-size: 23rpx; line-height: 59rpx; font-weight: 500; color: rgba(var(--lk-ink-rgb, 242,242,240), .72); } /* ds-ok 原型 12px；对比度不低于 4.5:1 */
+.ec--paper-blue .ec__k { color: rgba(var(--lk-ink-rgb, 42,30,18), .94); } /* ds-ok 牛皮纸的底和墨离得近，淡了就看不清 */
+/* 选图题：图在上，「已完成」在图下面，往里缩一点 */
+.ec__line--pic { flex-direction: column; align-items: flex-start; }
+.ec__line--pic .ec__k { margin-left: 15rpx; line-height: 46rpx; } /* ds-ok 原型 8px */
+.ec__pic { width: 254rpx; height: 170rpx; border-radius: 6rpx; } /* ds-ok 原型 132 x 88 */
 .ec--survival .ec__pic { border-radius: 16rpx; } /* ds-ok 原型圆角 */
 .ec--cyber .ec__pic { border-radius: 0; }
 

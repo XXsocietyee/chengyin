@@ -6,10 +6,10 @@
   </view>
   <story-echo wx:if="{{echo}}" show="{{true}}" look="{{look}}" pal="{{pal}}" run="{{run}}" reduced="{{reduced}}" font="{{font}}" data="{{echo}}" bind:done="told" />
   <view class="sd__p" wx:if="{{m.state === 'done' && m.gift}}">{{m.gift}}</view>
-  <view class="sd__way sd__way--{{m.way.kind}}" wx:if="{{m.way}}">
-    <view class="sd__next" bindtap="go" aria-role="button" aria-label="{{m.way.kind === 'next' ? '进入下一章：' + m.way.title : m.way.title}}" style="opacity:{{0.1 + p * 0.9}};transform:translateY({{(1 - p) * 46}}px)">
-      <text class="sd__k" wx:if="{{m.way.k}}">{{m.way.k}}</text>
-      <text class="sd__name sd__title">{{m.way.title}}</text>
+  <view class="sd__way sd__way--{{m.way.kind}}" wx:if="{{m.way}}" style="{{take ? 'height:' + (take.base + take.h + 4) + 'px' : ''}}">
+    <view class="sd__next" bindtap="go" aria-role="button" aria-label="{{m.way.kind === 'next' ? '进入下一章：' + m.way.title : m.way.title}}" style="opacity:{{0.1 + p * 0.9}};transform:translateY({{(1 - p) * 46}}px){{take ? ';bottom:' + take.base + 'px;min-height:' + take.h + 'px' : ''}}">
+      <text class="sd__k" wx:if="{{m.way.k}}" style="color:{{acc}}">{{m.way.k}}</text>
+      <text class="sd__name sd__title" style="{{take ? 'font-size:' + take.fs + 'px;line-height:' + take.lh + 'px' : ''}}">{{take ? take.show : m.way.title}}</text>
     </view>
     <view class="sd__end"></view>
   </view>

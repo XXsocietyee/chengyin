@@ -1,5 +1,7 @@
 /* 支线和一章尽头的规则，不依赖微信。 */
 const { str, list, saidOf } = require('../story-echo/model.js');
+const { last } = require('../story-ending/model.js');
+const { skin, contrast, mix } = require('../../skins/index.js');
 
 const STATES = ['idle', 'opening', 'done'];
 const KINDS = ['next', 'fin'];   // 最后一章的尽头是 story-die 的 end，不在这里
@@ -81,4 +83,20 @@ const FROM = 0.42;
 const rise = (ratio) => Math.max(0, Math.min(1, ((Number(ratio) || 0) - FROM) / (0.98 - FROM)));
 const STEPS = [0].concat(Array.from({ length: 21 }, (_, i) => +(FROM + (i * (1 - FROM)) / 20).toFixed(3)));
 
-module.exports = { view, gate, arrival, rise, STEPS, STILL, AGAIN };
+/* 「第 N 章」那行的颜色：skins 的强调色（末世是橙）。小字要看得清，不够 4.5:1 就往墨色靠。
+   故事页纸本 blue 的底比 skins 深，按 look-tokens.wxss 的算；底座改齐以后删掉 GROUND */
+const GROUND = { 'paper|blue': '#B08C62' }; /* ds-ok 同故事页 --lk-bg */
+function eyebrow(look, pal) {
+  const s = skin(look, pal), bg = GROUND[s.look + '|' + s.pal] || s.bg;
+  let c = s.acc;
+  for (let t = 0.05; t <= 1 && contrast(c, bg) < 4.5; t += 0.05) c = mix(s.acc, s.ink, t);
+  return c;
+}
+
+/* 「收下…」那一行：位置、字号、折行直接用结局那一屏的算法，两处永远是同一行 */
+function takeAt(title, W, H) {
+  const l = last({ W, H, take: title, lines: [] });
+  return { show: l.take.show, fs: l.take.fs, lh: l.take.lh, h: l.take.h, base: l.base };
+}
+
+module.exports = { eyebrow, takeAt, view, gate, arrival, rise, STEPS, STILL, AGAIN };
