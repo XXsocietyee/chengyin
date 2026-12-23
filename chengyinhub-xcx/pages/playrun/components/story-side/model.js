@@ -100,4 +100,7 @@ function takeAt(title, W, H) {
   return { show: l.take.show, fs: l.take.fs, lh: l.take.lh, h: l.take.h, base: Math.round(H * TAKE_AT - l.take.h / 2) };
 }
 
-module.exports = { eyebrow, takeAt, view, gate, arrival, rise, STEPS, STILL, AGAIN };
+/* 箭头：每 every 毫秒一次，at 开始往右，back 开始回来；FLOW 线走一趟（网页 5 秒 70 像素，这里一趟 700） */
+const TAP = { every: 2600, at: 1430, back: 1872 }, FLOW = 50000;
+
+module.exports = { TAP, FLOW, eyebrow, takeAt, view, gate, arrival, rise, STEPS, STILL, AGAIN };

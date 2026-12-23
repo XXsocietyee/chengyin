@@ -5566,7 +5566,7 @@ Page({
       category: c.category || '',
       // 占位/空名时标题本身就是「第 N 章」,上面再挂一个同样的序数标签是同一件事说两遍。
       meta: (isChapterPlaceholderName(c.name) || !String(c.name || '').trim())
-        ? '' : (c.idxLabel || ('第 ' + (i + 1) + ' 章')),
+        ? '' : (c.idxLabel || diceRun.no(i, (d.diceRun || {}).enabled)),
       title: displayChapterName(c.name, i, '第 ' + (i + 1) + ' 章'),
       sub: c.description || '',
       cover: c.imgArr ? String(c.imgArr).split(/[,;]/)[0] : (c.cover || ''),
