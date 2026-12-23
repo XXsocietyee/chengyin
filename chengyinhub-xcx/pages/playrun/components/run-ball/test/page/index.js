@@ -1,5 +1,6 @@
 'use strict'
 // 只给对照图用，见 index.wxml
+const { reply } = require('../../demo.js')
 const base = require('../../../../core/base-behavior.js')
 const flip = (v, a, b) => (v === a ? b : a)
 Component({
@@ -18,6 +19,6 @@ Component({
       if (e.detail.type === 'shake') this.setData({ quake: flip(this.data.quake, 'ha', 'hb') })
       else { this.setData({ dim: true }); setTimeout(() => this.setData({ dim: false }), e.detail.ms) }
     },
-    onAct(e) { this.fireAct(e.detail.type, e.detail.payload) }, onDone(e) { this.fireDone(e.detail) }, onFeel(e) { this.fireFeel(e.detail.name) },
+    onAct(e) { const { type, payload } = e.detail; this.fireAct(type, payload); if (type === 'heal') setTimeout(() => this.setData({ ball: reply(this.data.ball, payload) }), 16) }, onDone(e) { this.fireDone(e.detail) }, onFeel(e) { this.fireFeel(e.detail.name) },
   },
 })
