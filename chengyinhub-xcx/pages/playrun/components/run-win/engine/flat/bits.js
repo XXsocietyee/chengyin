@@ -14,7 +14,7 @@ function drawFan(g, k, W, die, u, cA, cF, pen) {
   g.save(); g.lineJoin = 'round'; if (k === 1) { path(sets[0].concat(sets[1])); g.strokeStyle = 'rgb(0,0,0)'; line(7, .16); } /* ds-ok 纸片的影子 */
   g.globalCompositeOperation = 'lighter'; sets.forEach((L, i) => {
     path(L); g.fillStyle = g.strokeStyle = css(mix(cA, cF, i ? .45 : .25)); if (k === 3) { line(8, .2); line(2.4, .95); return; }
-    if (k === 0) { z(.08); g.fill(); g.setLineDash([2, 4]); line(3.4, .95); g.setLineDash([]); return; } z(k === 1 ? .4 : .42); g.fill(); });
+    if (k === 0) { z(.08); g.fill(); g.setLineDash([2, 4]); line(3.4, .95); g.setLineDash([]); return; } z(k === 1 ? .4 : .32); g.fill(); });
   g.restore();
 }
 /* 尘（星尘）、雪（末世）。原来 900 和 620 粒，这里留一半，撒的位置一样 */

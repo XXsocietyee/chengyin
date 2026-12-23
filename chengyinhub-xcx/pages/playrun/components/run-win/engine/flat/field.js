@@ -11,30 +11,37 @@ const gon = (l, a, n, r) => { const s = 2 * PI / n, m = a + r; return l * cos(m 
 
 /* q：{k, low, sky, lamp, pool, flr, gain, org} 都是这一套颜色定死的 */
 function field(q) {
-  const { k, low, sky, lamp, flr, gain, org } = q; let n = 0, gw = 0, gh = 0, key = '', did = '', G = null; const F = [0, 0], O = [0, 0, 0, 0], c = [0, 0, 0], b = [0, 0, 0];
+  const { k, low, sky, lamp, flr, gain, org } = q; let n = 0, gw = 0, gh = 0, key = '', near = '', did = '', G = null; const F = [0, 0], O = [0, 0, 0, 0], c = [0, 0, 0], b = [0, 0, 0];
   const NAMES = ['ga', 'al', 'd', 'e', 'eb', 'fall', 'near', 'sh', 'gr', 'pool', 'tp', 'g0', 'g1', 'g2', 'g3', 'sd', 'st', 's0', 's1', 's2', 's3', 'sf', 'win'];
   function place(v, A, B, P, psz, die) {
-    const id = [v.dz, v.dx, A[0], A[2], P[0], P[2], B[0], B[2], die.x, die.y].map(x => (x || 0).toFixed(1)).join() + v.W + v.H; if (id === key) return; key = id; did = '';
+    /* 宠物、它那颗会挪：只重算跟着它们走的那几样，挪够四分之一格才算 */
+    const id = [v.dz, v.dx, A[0], A[2], die.x, die.y].map(x => (x || 0).toFixed(1)).join() + v.W + v.H, at = [P[0], P[2], B[0], B[2]].map(x => Math.round(x * 4)).join(), all = id !== key; if (!all && at === near) return; key = id; near = at; did = '';
     gw = Math.ceil(v.W / STEP); gh = Math.ceil(v.H / STEP); if (n !== gw * gh) { n = gw * gh; G = {}; NAMES.forEach(s => { G[s] = new Float32Array(n); }); }
     const cx = v.dx || 0, cz = -(v.dz || 0), nx = cx - P[0], nz = cz - P[2], nl = hypot(nx, nz) || 1, ux = nx / nl, uz = nz / nl, up = (P[0] - A[0]) * ux + (P[2] - A[2]) * uz, bx = B[0] - A[0], bz = B[2] - A[2];
     for (let j = 0, i = 0; j < gh; j++) for (let m = 0; m < gw; m++, i++) {
-      const sx = (m + .5) * v.W / gw, sy = (j + .5) * v.H / gh, dn = sy - v.hz, qx = sx - die.x, qy = die.y - sy, ql = hypot(qx, qy), sd = ql / v.W * 60; let ga = 0;
+      const sx = (m + .5) * v.W / gw, sy = (j + .5) * v.H / gh, dn = sy - v.hz; if (all) still(i, sx, sy, dn, v, A, die, cx, cz); if (dn > 1) moving(i, cx + (sx - v.W / 2) * EYE / dn, cz - EYE * v.f / dn);
+    }
+    function moving(i, x, z) {
+      const dx = x - A[0], dz = z - A[2], d = G.d[i]; G.eb[i] = exp(-((x - B[0]) ** 2 + (z - B[2]) ** 2) / 30);
+      /* 宠物和它那颗在地上的影子 */
+      let o = 0; const kk = dx * ux + dz * uz, s = up / (Math.abs(kk) < .001 ? .001 : kk); if (s > 0 && s < 1) { const qx2 = dx * s + A[0] - P[0], qz2 = dz * s + A[2] - P[2]; o = body((-qx2 * uz + qz2 * ux) / psz[0] + .5, 3 * (1 - s) / psz[1]) * (1 - sm(.96, 1, s)) * exp(-(1 - s) * max(d, 1) * .022); }
+      const t = clamp((bx * dx + bz * dz) / max(d * d, .01), 0, 1); if (t > 0 && t < .995 && 3 * (1 - t) < 2.8) o = max(o, 1 - sm(.84, 1.54, hypot(dx * t - bx, dz * t - bz))); G.sh[i] = o * .8 * G.near[i];
+      const lx = dx / 3.3, lz = (dz + 1.6) / 5.4, mx = (x - P[0]) / 9, mz = (z - P[2] + 3) / 11; G.pool[i] = max(exp(-lx * lx - lz * lz), exp(-mx * mx - mz * mz) * .9) * q.pool;
+    }
+  }
+  function still(i, sx, sy, dn, v, A, die, cx, cz) {
+      const qx = sx - die.x, qy = die.y - sy, ql = hypot(qx, qy), sd = ql / v.W * 60; let ga = 0;
       G.sd[i] = sd; G.sf[i] = 1 / (1 + sd * sd * .0011); G.win[i] = 1;
       if (k === 1) { const a = atan2(qy, qx), l = ql / v.W * 92; for (let f = 0; f < 4; f++) G['s' + f][i] = gon(l, a, 9 + f * 2, f * 1.7 + .4) * 1.04; }
       if (k === 3) { const x = sx / v.W * 2 - 1, y = 1 - 2 * sy / v.H, w = floor(x * 13), h = H(w, 4); G.st[i] = reach(26 + h * 40) + H(w + 3, 12) * .13; G.win[i] = (1 - sm(0, .95 * h + .15, (y - .28) / 1.3)) * .8; } else G.st[i] = reach(sd);
       if (dn > 1) {
         const D = EYE * v.f / dn, x = cx + (sx - v.W / 2) * D / v.f, z = cz - D, dx = x - A[0], dz = z - A[2], d = hypot(dx, dz), cd = hypot(x - cx, EYE, D); ga = (1 - sm(200, 280, D)) * melt(dn); G.al[i] = (1 - sm(200, 280, cd)) * melt(dn);
-        const px = x + org[0], pz = z + org[1], r = floor(pz / 3), odd = fr(r / 2), ce = floor(px / 4.5 + odd); G.d[i] = d; G.e[i] = exp(-d * d / 26); G.eb[i] = exp(-((x - B[0]) ** 2 + (z - B[2]) ** 2) / 30); G.near[i] = 1 - sm(26, 72, cd);
+        const px = x + org[0], pz = z + org[1], r = floor(pz / 3), odd = fr(r / 2), ce = floor(px / 4.5 + odd); G.d[i] = d; G.e[i] = exp(-d * d / 26); G.near[i] = 1 - sm(26, 72, cd);
         const w = k === 0 ? .06 : k === 2 ? .2 : .35; G.fall[i] = w + (1 - w) / (1 + d * d * (k === 0 ? .011 : k === 2 ? .003 : .0016)); G.gr[i] = k === 2 ? .8 + .45 * N(px * 1.7, pz * 1.7) : k === 3 ? (.7 + .5 * H(ce, r)) * .92 : 1;
         if (k === 1) { const a = atan2(dz, dx); for (let f = 0; f < 4; f++) G['g' + f][i] = gon(d, a, 9 + f * 2, f * 1.7 + .4) * 1.04; }
         G.tp[i] = k === 3 ? reach(hypot((ce + .5 - odd) * 4.5 - org[0] - A[0], (r + .5) * 3 - org[1] - A[2])) + H(ce + 3, r + 3) * .13 : reach(d);
-        /* 宠物和它那颗在地上的影子 */
-        let o = 0; const kk = dx * ux + dz * uz, s = up / (Math.abs(kk) < .001 ? .001 : kk); if (s > 0 && s < 1) { const qx2 = dx * s + A[0] - P[0], qz2 = dz * s + A[2] - P[2]; o = body((-qx2 * uz + qz2 * ux) / psz[0] + .5, 3 * (1 - s) / psz[1]) * (1 - sm(.96, 1, s)) * exp(-(1 - s) * max(d, 1) * .022); }
-        const t = clamp((bx * dx + bz * dz) / max(d * d, .01), 0, 1); if (t > 0 && t < .995 && 3 * (1 - t) < 2.8) o = max(o, 1 - sm(.84, 1.54, hypot(dx * t - bx, dz * t - bz))); G.sh[i] = o * .8 * G.near[i];
-        const lx = dx / 3.3, lz = (dz + 1.6) / 5.4, mx = (x - P[0]) / 9, mz = (z - P[2] + 3) / 11; G.pool[i] = max(exp(-lx * lx - lz * lz), exp(-mx * mx - mz * mz) * .9) * q.pool;
       } else G.al[i] = 0;
       G.ga[i] = ga;
-    }
   }
   /* 光走到这儿没有：F[0] 亮了几成，F[1] 边上那一圈 */
   function front(i, d, tp, a, u) {

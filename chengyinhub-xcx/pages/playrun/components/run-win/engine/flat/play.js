@@ -28,7 +28,7 @@ function puffsOf(L, o, s) {
 function playWin(o) {
   const { scene, die, rival, pet } = o, clock = o.clock || scene.clock, quiet = o.reduced != null ? !!o.reduced : !!scene.reduced; { const was = LIVE.get(scene); if (was) was.free(); }
   const { s, who, kit } = take(o), L = layout(o, s, quiet), { A, B, P, plan, way } = L, k = s.k, gnd = groundOf(o.look, o.pal), org = o.org || [0, 0], puffs = puffsOf(L, o, s), dust = quiet ? null : dustOf(k), pc = of255(MASK.TINT[who] || MASK.TINT.peng);
-  const map = field({ k, low: of255(gnd.low), sky: s.sky, lamp: of255(gnd.lit), pool: gnd.pool, flr: s.flr, gain: L.gain, org }), pen = { n: 0 }, t0 = clock.now(); let dead = false, bye = null, cut = false, lines = null;
+  const map = field({ k, low: of255(gnd.low), sky: s.sky, lamp: of255(gnd.lit), pool: gnd.pool, flr: s.flr, gain: L.gain, org }), pen = { n: 0 }, t0 = clock.now(); let dead = false, bye = null, cut = false, odd = false, lines = plan.lucky || k === 3 ? cracks(k, A, org, scene.view) : null;   // 光图平常隔一帧算一次，铺开那一段每帧都算
   /* 宠物和它那颗被叫去做什么，在路上记一份：轮廓要跟着换 */
   const shape = { n: 'idle', f: 0, flip: 1, t: t0 }; let sq = 0, sqv = 0, ln = 0, lnv = 0, lt = t0;
   const spy = (who, more) => (who ? Object.assign(Object.create(who), more) : who), pass = (who, m, a) => (typeof who[m] === 'function' ? who[m](...a) : undefined), see = (n, f, flip) => { Object.assign(shape, { n, f, flip: flip ? -1 : 1, t: clock.now() }); };
@@ -48,9 +48,9 @@ function playWin(o) {
   function under(g, v) {
     pen.n = 0; const u = now(), a = die.at(), b = pet && pet.box && pet.box(); if (die.pos) A.splice(0, 3, ...vec(die.pos));
     const D = Math.max(1, -P[2] - (v.dz || 0)), H = b && b.h ? b.h / .98 : 0; g.save();
-    if (u.solid > .004) { map.place(v, A, B, P, [Math.max(1, H * D / v.f), Math.max(1, H * D / v.f)], a); const pad = kit.pad('map', map.w, map.h); if (pad.by !== me) { pad.by = me; map.stale(); } if (map.paint(pad, u, u.cA, u.cF, s.hers)) pen.n++; stick(g, pad.cv, 0, 0, v.W, v.H, 1); }
-    if (k === 3 && (u.lit > .02 || u.ka > .05)) { lines = lines || cracks(k, A, org, v); drawJoints(g, lines, v, u, pen); }
-    if (u.au > .004) { lines = lines || cracks(k, A, org, v); drawCracks(g, lines, k, v, u, pen); }
+    if (u.solid > .004) { map.place(v, A, B, P, [Math.max(1, H * D / v.f), Math.max(1, H * D / v.f)], a); const pad = kit.pad('map', map.w, map.h); if (pad.by !== me) { pad.by = me; pad.fresh = true; map.stale(); } const t = clock.now() - t0; if (pad.fresh || (odd = !odd) || plan.ok && t > plan.tFree - 20 && t < plan.tFree + plan.turn + 700) { pad.fresh = false; map.paint(pad, u, u.cA, u.cF, s.hers); } pen.n++; stick(g, pad.cv, 0, 0, v.W, v.H, 1); }
+    if (k === 3 && (u.lit > .02 || u.ka > .05)) { drawJoints(g, lines, v, u, pen); }
+    if (u.au > .004) { drawCracks(g, lines, k, v, u, pen); }
     if (k === 1 && u.lit > .1 && u.R > 3 && u.R < 120) drawPaper(g, A, v, u, pen);
     if (u.glo > .01) drawFan(g, k, v.W, a, u, u.cA, u.cF, pen);
     /* 宠物在底下那块画布：把它的样子挖出来，再给它自己的明暗 */
