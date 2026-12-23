@@ -223,6 +223,8 @@ const MATRIX = [
   /* 2026-09-24 结局 + 这一生的档案:ApiPlayJourneyController.ending currentMemberId()<=0 直接拒,
      读的是本人本局(完成后才给)的结局与本人各站留下的东西 —— 与 /api/play/nodes 同档。 */
   ['pages/play/index.js', "req('/api/play/journey/ending'", 'required', 'member', 'current-session'],
+  /* 2026-12-23 掷骰主题讲结局时取同一份结局章：同一个接口、同一道登录与本局归属校验 */
+  ['pages/play/utils/dice-run.js', "req('/api/play/journey/ending', 'GET'", 'required', 'member', 'current-session'],
   /* 2026-10-22 L21 BL-186 章节阶段结算:ApiPlayJourneyController.stageEnd 同一控制器,currentMemberId()<=0 直接拒,
      读本人本局 session 的本章结算 —— 与 /journey/ending 同档。 */
   ['pages/play/index.js', "req('/api/play/journey/stage-end'", 'required', 'member', 'current-session'],
@@ -624,7 +626,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-12-21 审查 A3:完成页读通行证概览一处(已入 MATRIX),52 → 53。
   // 2026-12-22 r17-L10 自检:角色反应改走 L13 的 POST /api/play/reactive/line(非 GET),不新增 GET。
   // 2026-12-22 r17-L16:游玩页进故事流读一次节日覆盖层(playkit/utils/festival-overlay.js,已入 MATRIX),53 → 54。
-  assert.equal(wrapperCount, 54, 'req 包装 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-23 掷骰主题讲结局时取结局章一处(同 /ending 权限档,已入 MATRIX),54 → 55。
+  assert.equal(wrapperCount, 55, 'req 包装 GET 数量变化时必须逐条复核权限并更新矩阵');
   assert.equal(ownMediaWrapperCount, 5, '作者媒体实际GET调用点变化需显式复核');
   assert.equal(MATRIX.length, directCount + wrapperCount + ownMediaWrapperCount);
 

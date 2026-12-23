@@ -11,7 +11,7 @@ test('从头到尾：撞满发 heal，回执到了 done，收干净', async () =
   assert.ok(w.canvases[0].width <= 1365 && w.canvases[0].height <= 1365 && w.canvases[0].height > 700); w.T.run(60000)
   const a = m.of('act'); assert.equal(a[0].type, 'heal'); assert.equal(m.of('done').length, 0)
   const r = reply(RUN.hp, a[0].payload); m.set({ run: r }); m.set({ run: r }); w.T.run(1700); assert.equal(m.data.vis, false, '先淡出'); assert.equal(m.of('done').length, 0); w.T.run(400); assert.deepEqual(m.of('done'), [{ what: 'hp', stat: r.stat }]); assert.equal(m.data.on, false); assert.deepEqual(w.left(), NONE)
-  assert.deepEqual(m.of('cue').filter((e) => e.who === 'page').map((e) => e.args[0]), [true, false]); w.end()
+  assert.deepEqual(m.of('cue').filter((e) => e.do === 'quiet').map((e) => e.args[0]), [true, false]); w.end()
 })
 test('30 次进出、切后台、做到一半收起或拆掉，什么都不剩', async () => {
   const w = world()
@@ -46,6 +46,15 @@ test('画布拿不到：直接去恢复，不把人卡住', async () => {
 test('宠物后来才站定：球认新位置；from 换成场地里的位置', async () => {
   const w = world(), m = await start(w, { run: RUN.hp, data: { from: { x: 120, y: 500 } } }); const b = m.c._game.sim.b; assert.ok(Math.abs(b.x - 120) < 12 && Math.abs(b.y - 500) < 12, b.x + ',' + b.y)
   m.set({ geo: { pet: { x: 100, top: 600, bottom: 760, w: 110, h: 160 } } }); assert.equal(m.c._game.sim.P.x, 100); assert.ok(Number.isFinite(m.c._game.sim.P.y)); m.detach(); w.end()
+})
+test('撞一下发一次抖：幅度、时长、曲线和 wxss 是同一组数；减弱动态不发', async () => {
+  const { SHAKE } = require('../engine/game.js'), w = world(), m = await start(w, { run: RUN.hp }); w.T.run(60000)
+  const hits = m.of('feel').filter((e) => e.name === 'hit' || e.name === 'heal').length, q = m.of('cue').filter((e) => e.do === 'shake'); assert.ok(hits >= 2); assert.equal(q.length, hits)
+  q.forEach((e) => assert.deepEqual(e, { who: 'page', do: 'shake', args: [SHAKE] })); m.detach()
+  const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8'), n = (v) => +v.toFixed(2)
+  for (const k of ['rb-a', 'rb-b']) { const f = css.split('@keyframes ' + k)[1].split('\n')[0]; SHAKE.at.slice(1, 4).forEach((v, i) => assert.ok(f.includes((i + 1) * 25 + '% { transform: translate(' + n(v * SHAKE.x) + 'px, ' + n(v * SHAKE.y) + 'px)'), k + i)) }
+  assert.ok(css.includes('rb-a .22s linear') && css.includes('rb-b .22s linear')); assert.equal(SHAKE.ms, 220)
+  const r = await start(w, { run: RUN.hp, reduced: true }); w.T.run(20000); assert.ok(r.of('feel').some((e) => e.name === 'hit')); assert.equal(r.of('cue').filter((e) => e.do === 'shake').length, 0); r.detach(); w.end()
 })
 test('代码和句子里没有写死的宠物，也没有替身', () => {
   const all = ['index.js', 'index.wxml', 'index.wxss'].concat(fs.readdirSync(path.join(DIR, 'engine')).map((f) => 'engine/' + f)); all.forEach((f) => assert.ok(!/阿蓬|stub|'peng'/.test(fs.readFileSync(path.join(DIR, f), 'utf8')), f))
