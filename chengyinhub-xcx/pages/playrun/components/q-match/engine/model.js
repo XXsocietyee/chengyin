@@ -43,13 +43,15 @@ function createModel(o) {
   let sel = null;       // 点选的那条
   let nud = null;       // 示范：哪条、到几点
   let later = [];
-  let bad = 0;          // 这一次错还没跟外壳说演完
+  let early = false;    // 撕开以前就叫了示范
 
   const at = (k) => S.find((s) => s.slot === k);
   const busyRow = (r) => !!(r && r.t && (r.ok || !r.off));
   const fixed = (r) => busyRow(r) && (o.step || r.ok || r.sent);      // 不逐项判时，还没交的能再拿开
   const drop = (x, y, a) => { if (mat === 'stardust' && !rm) { g.dr.set([(x + g.ox) * D, (y + (o.y || 0)) * D, T - g.t0, a], (di % 8) * 4); di += 1; } };
-  const free = (r) => { if (r.s) r.s.on = null; Object.assign(r, { s: null, t: 0, tv: 0, off: 0, ok: false, said: false, sent: false, hold: false }); };
+  // 错了的那一次跟外壳说一声；一起交的，全说完才说。原型从吃不住那一刻数 0.6 秒，灯牌 0.8
+  const tell = (r) => { if (!r.due) return; r.due = false; if (!R.some((q) => q.due)) o.settle({ ok: false }); };
+  const free = (r) => { tell(r); if (r.s) r.s.on = null; Object.assign(r, { s: null, t: 0, tv: 0, off: 0, ok: false, said: false, sent: false, hold: false }); };
   const after = (sec, fn) => { later.push({ at: T + sec, fn }); o.kick(); };
 
   function put(s, k) {
@@ -105,7 +107,7 @@ function createModel(o) {
   function judge(r, ok, wait) {
     if (!r || !r.t || r.tv) return;
     Object.assign(r, { ok, hold: false, sent: true, tv: Math.max(T, r.t + h0) + (rm ? 0 : wait || 0) });
-    if (!ok) bad += 1;
+    r.due = !ok;
     o.kick();
   }
   /** v = { ok, rows 这次说的是哪几行，null 就是全部 } */
@@ -267,16 +269,17 @@ function createModel(o) {
     if (g.al < 1) go = true;
     if (!g.split && g.T > (rm ? 0 : 0.6)) { g.split = true; S.forEach((s) => { s.hold = T + (rm ? 0 : s.slot * 0.085); }); }
     if (!g.split) go = true;
+    if (early) { go = true; if (g.T > 2.2) { early = false; if (!sel && !R.some((r) => r.t)) api.demo(); } }
     R.forEach((r) => { r.near = 0; if (!r.t) r.s = null; });
     // 拿着的那条正对着哪一行、离多近；贴住一会儿就算碰上
-    const fr = hand && hand.go ? hand.s : null;
+    const fr = hand && hand.s;
     if (fr && fr.slot < N && !fr.on && !R[fr.slot].t) {
       const r = R[fr.slot];
       const dy = Math.abs(fr.y - fr.slot * H);
       r.s = fr;
       r.cy = H / 2 + (fr.y - fr.slot * H) * 0.4;
       r.near = clamp(1 - fr.x / 24) * clamp(1.3 - dy / (H * 0.5));
-      if (fr.x < 2.5 && dy < H * 0.42 && Math.hypot(fr.vx, fr.vy) < 260) { hand.dw = (hand.dw || 0) + dt; if (hand.dw > 0.13) bite(r, fr); } else hand.dw = 0;
+      if (hand.go && fr.x < 2.5 && dy < H * 0.42 && Math.hypot(fr.vx, fr.vy) < 260) { hand.dw = (hand.dw || 0) + dt; if (hand.dw > 0.13) bite(r, fr); } else hand.dw = 0;
     }
     S.forEach((s) => { if (body(s, dt)) go = true; });
     // 左边那张也受力
@@ -301,7 +304,7 @@ function createModel(o) {
     if (!r.said) { r.said = true; if (r.ok) win(r); else o.feel('wrong'); }
     if (r.ok) return t < 2.6;
     if (!r.off && t > 0.22 && (!(hand && hand.s === r.s) || t > 1.5)) letGo(r);
-    if (r.off && r.told !== r.off && T - r.off > (rm ? 0 : 0.45)) { r.told = r.off; bad -= 1; if (bad <= 0) { bad = 0; o.settle({ ok: false }); } }
+    if (r.due && t > (rm ? 0 : mat === 'cyber' ? 0.8 : 0.6)) tell(r);
     if (r.off && T - r.off > (mat === 'paper' ? 3 : 1.6)) free(r);
     return true;
   }
@@ -377,13 +380,14 @@ function createModel(o) {
     o.settle({ ok: true, at: { x: X0 + g.ox - p, y: -p, w: o.sw + 2 * p, h: N * H + 2 * p } });
   }
 
-  return {
+  const api = {
     g, look, step, down, move, up, tap, tapLeft, receive, back, rejoin, resend, restore, kept,
     cancel: () => up(null, true),
     sel: () => sel,
     // 没人动：最上面那条自己往里探一下，再退回来。没交上时动的是没交上的那条
     demo() {
-      if (hand || g.fin || !g.split || rm) return;
+      if (hand || g.fin || rm) return;
+      if (!g.split) { early = true; return; }          // 外壳一进场就叫，纸还没撕开：和原型一样进场 2.2 秒再动
       const h = R.find((r) => r.hold);
       const s = h ? h.s : S.filter((q) => !q.done && !q.on).sort((a, b) => a.slot - b.slot)[0];
       if (h) { h.hold = false; after(0.5, () => { if (h.t && !h.tv && !h.off) h.hold = true; }); } else if (s && !sel) nud = { s, t: T + 0.38, x: 5 };
@@ -393,6 +397,7 @@ function createModel(o) {
     skip(pairs) {
       if (g.end) return;
       const p = pairs || [];
+      R.forEach((r) => { r.due = false; });
       if (p.length === N) {
         p.forEach(([k, i]) => { const r = R[k]; if (r.t && r.s && r.s.i !== i) free(r); });
         p.forEach(([k, i]) => { const { on } = S[i]; if (on && on.k !== k) free(on); });
@@ -406,6 +411,7 @@ function createModel(o) {
       o.kick();
     },
   };
+  return api;
 }
 
 module.exports = { createModel, layout, LOOSE, TOUCH };
