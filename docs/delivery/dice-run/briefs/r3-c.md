@@ -31,3 +31,9 @@
 - **默认跑在故事页（Skyline）里**，普通页面只是退路，两边都要能用；写法逐项对照微信官方 Skyline 文档。真机已验：安卓 14 的 Skyline 拿得到 WebGL 画布、骰子在滚。云端测不了的写「未验」。拿不到画布的退路不许删。
 - 落点、点数、输赢只认服务器；「赢了就亮满要够的格数」、每帧 16 毫秒线都不许改回去或放宽。
 - 交一张表：每一处不同、改没改掉、证据是哪张图。做成一块推一次。不许自己建定时任务或「复查 PR」的任务，做完就停。
+
+## 合并组整套检查查出来的，这一轮改掉
+- 减少动态时还会动的：你这两个组件里有就补。在 wxss 里给每条写 `.xx--still .那个类 { animation: none }`（只在 wxml 里不加类，检查器看不见，也要补）。
+- 能点但没登记按压反馈的：`run-die`。按钮加 `hover-class`，整屏手势层写条件式 `hover-class`。
+- 写死的曲线换成 `style/tokens.wxss` 里的 `--cy-ease-*` 变量。
+- 自查：`node --test chengyinhub-xcx/tests/unit/reduced-motion-coverage-contract.test.js chengyinhub-xcx/tests/unit/press-feedback-coverage-contract.test.js chengyinhub-xcx/tests/unit/motion-property-ratchet.test.js`。

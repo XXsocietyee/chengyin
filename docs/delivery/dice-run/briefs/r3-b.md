@@ -25,3 +25,9 @@
 - 截图你自己逐张看，看出不同先改再交。
 - 做成一块推一次。
 - 不许自己建定时任务或「复查 PR」的任务，做完就停。
+
+## 合并组整套检查查出来的，这一轮改掉
+- 减少动态时还会动的：`run-ball` 的 `.rb--sa`、`.rb--sb`，`run-feel` 的 `.rf__row--hp/luck/sta`、`.rf__i--beat`、`.rf__i--pop`，`run-open` 的 `.ro__tr`。在 wxss 里给每条写 `.xx--still .那个类 { animation: none }`（只在 wxml 里不加类，检查器看不见，也要补）。
+- 能点但没登记按压反馈的：`run-open`、`run-points`。按钮加 `hover-class`，整屏手势层写条件式 `hover-class`。
+- 写死的曲线：`run-open/index.wxss` 第 7 行，换成 `style/tokens.wxss` 里的 `--cy-ease-*` 变量；换完动作要和网页一样，找不到一样的曲线就写清差多少。
+- 自查：`node --test chengyinhub-xcx/tests/unit/reduced-motion-coverage-contract.test.js chengyinhub-xcx/tests/unit/press-feedback-coverage-contract.test.js chengyinhub-xcx/tests/unit/motion-property-ratchet.test.js`。
