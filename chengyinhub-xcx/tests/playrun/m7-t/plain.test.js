@@ -1,7 +1,8 @@
 'use strict'
 // 骰子画面起不来：真页面加假服务器，全程只按故事流里的文字按钮，从开局走到通关。
 const test = require('node:test'), assert = require('node:assert/strict')
-const { open, sleep, fetched } = require('../story-page/kit.js')
+const { open, sleep, fetched, H } = require('../story-page/kit.js')
+let real = null; const make = H.makePage; H.makePage = (config, o) => { real = config; return make(config, o) }   // 走查用的页面把到站换成了记一笔，这里要真的那个
 const dead = () => { const p = Promise.reject(new Error('分包没下来')); p.catch(() => {}); return p }
 const D = (w) => w.page.data.dice, list = (w) => D(w).plain || []
 const btns = (w) => [].concat(...list(w).map((b, bi) => b.btns.map((o, oi) => ({ t: o.t, bi, oi, b }))))
@@ -104,8 +105,10 @@ test('杀掉重进：正问要不要重掷、结尾没掷、结局没读完，�
 
 /** 真的「我已到达」：没掷开局服务器不收，和线上一样；收了才算走过 */
 function doors(w) {
-  const send = w.app.sendRequest, seen = []
+  const send = w.app.sendRequest, seen = [], arrive = real.arrive; w.page.arrive = (id) => arrive.call(w.page, id, 'tap')
+  w.app.getUserID = () => 'walk'   // 走查用的页面自己起了个账号名，请求那边要对得上
   w.app.sendRequest = (r) => {
+    if (r.url === '/api/play/action-context') return setImmediate(() => r.success({ code: 200, data: { routeSessionId: 's1', expectedRouteVersion: w.done.size + 1 } }))
     if (r.url !== '/api/play/arrive') return send(r)
     setImmediate(() => {
       if (state(w).phase === 'START' || state(w).phase === 'POINTS') { seen.push('拦'); return r.success({ code: 409, errorCode: 'DR_NEED_UPDATE', msg: '小程序要更新', intentTerminal: true }) }
@@ -124,7 +127,7 @@ async function arrive(w, seen) {
 
 test('分包没下到：不用先点「再试一次」，第一站前面就有「掷」，掷完真的到得了站', async (t) => {
   const w = await open({ pack: dead(), rolls: [15] }); t.after(() => w.close()); await w.enter(); await w.until(() => names(w).includes('掷'), '按钮'); const seen = doors(w)
-  assert.equal(D(w).lost, true, '没有「再试一次」'); const ps = w.page.data.chapterParas, at = list(w)[0].at; assert.equal(ps[at + 1].nodeId, 9001, '按钮不在第一站前面')
+  assert.equal(D(w).lost, true, '没有「再试一次」'); assert.equal(list(w)[0].at, -1, '按钮不在第一站前面'); assert.ok(!w.page.data.chapterParas.some((p) => p.kind === 'stopdone'))
   assert.equal(await arrive(w, seen), '拦'); assert.deepEqual(names(w), ['掷'], '被拦了以后按钮没了')
   await begin(w); assert.equal(await arrive(w, seen), '过'); assert.equal(w.page.data.nodes[0].done, true)
 })
@@ -142,7 +145,7 @@ test('断网进来，一直没有分包：网回来以后一站一站到站，�
 
 test('路上那颗没掷就读进后面的章：按钮跟过来，掷了还能到结尾', async (t) => {
   const w = await plain({ rolls: [15, 19, 18] }); t.after(() => w.close()); await begin(w); await to(w, 'mid')
-  while (w.done.size < 8) { await w.stop(); assert.deepEqual(names(w), ['掷'], '第' + w.done.size + '站以后按钮没了') }
+  while (w.done.size < 8) { await w.stop(); if (names(w).includes('恢复')) await press(w, '恢复'); assert.deepEqual(names(w), ['掷'], '第' + w.done.size + '站以后按钮没了') }
   await press(w, '掷'); assert.ok(state(w).mid.final); await w.until(() => names(w).includes('掷') && state(w).canRoll === 'end', '结尾'); await press(w, '掷'); await finish(w)
 })
 
