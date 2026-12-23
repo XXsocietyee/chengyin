@@ -139,7 +139,14 @@ Component({
       const at = { x: d.at.x, y: top + d.at.y, w: d.at.w, h: d.at.h };
       d.image.then((image) => { if (this.r === r) this.triggerEvent('settle', { seq, image, at, box }); });
     },
-    demo() { if (this.r) this.r.m.demo(); },
+    // 外壳进场就叫、每 5 秒叫一次；网页是能动以后 2.2 秒第一次，再每 5 秒，所以每次都晚 2.2 秒动。碰过以后外壳隔 3.6 秒叫，补到 5 秒
+    demo() {
+      if (!this.r) return;
+      const { m } = this.r;
+      const n = m.touched();
+      if (!m.g.split) { m.demo(); return; }
+      this.clk.after(n ? 1.4 : 2.2, () => { if (this.r && this.r.m === m && m.touched() === n) m.demo(); });
+    },
     // 判对可能在「没交上」以后才到：外壳直接叫这里，摆成全连上的样子，再说一声演完
     skip() {
       if (!this.r) return;
