@@ -28,7 +28,7 @@ const leapOf = (o, tier) => !!o.ok && tier !== 'lucky' && o.n !== 20 && o.n < o.
 function plan(o) {
   const kind = PACE[o.kind] ? o.kind : 'mid', tier = tierOf(o), ok = !!o.ok, lucky = tier === 'lucky', full = lucky && o.luck >= 5, again = !ok && !!o.again, need = Math.max(1, o.need), Q = {};
   const leap = leapOf(o, tier); Object.keys(TIME[tier]).forEach(k => { Q[k] = k === 'stop' ? TIME[tier][k] : TIME[tier][k] * PACE[kind] * (leap ? .66 : 1); });   // 最后那颗加成已经替这一把悬过一次了，光不再慢慢走
-  const before = o.before == null ? beforeOf(o, tier) : Math.max(0, o.before), loud = LOUD[kind] * (ok ? GROW[tier] : 1) * (full ? 1.18 : 1), reach = clamp(o.total, 0, need);
+  const before = o.before == null ? beforeOf(o, tier) : Math.max(0, o.before), loud = LOUD[kind] * (ok ? GROW[tier] : 1) * (full ? 1.18 : 1), reach = ok && !lucky ? need : clamp(o.total, 0, need);   // 赢了就亮满：掷出 20 不算加成，要 22 也得亮满 22 格
   const nl = Math.min(2, reach), n0 = reach - nl, tRun = Q.run * (Q.last ? n0 / need + .25 : reach / need + .15), tHead = lucky ? Q.run : tRun + nl * Q.last, tFlip = tHead + (Q.lose || 0), tPull = tFlip + (Q.pull || 0);
   const tFree = lucky ? tPull + Q.still : ok ? tHead + Q.still : tHead + Q.reach, turn = ok ? Q.stop : Q.ebb, room = Math.min(LIMIT - before, OWN) - tFree - turn;
   const tail = Math.min(again ? AGAIN : TAIL[kind][tier], OWN - tFree - turn, Math.max(700, room)), tEnd = o.quiet ? STILL : tFree + turn + tail, tPet = SPREAD * Math.pow((o.dPet || 10) / FAR, .4545);

@@ -50,3 +50,9 @@ test('那条路：屏幕宽 320、390、430，两颗挨着或离得远，格数�
 test('没有 WebGL、没有宠物或对手，也照样演完', async () => { const s = stage(make('mid', '险胜')); s.scene.gl = null; const w = s.play({ rival: null, pet: null }); s.scene.paint = () => {}; await settle(s, w); w.free(); });
 test('结尾输了：它走过来，但不会站到自己那颗前面，两颗也不压着', async () => { const s = stage(make('end', '惨败')), w = s.play(), d0 = s.pet.s.d, r0 = s.rival.pos[2]; await settle(s, w); assert.ok(s.pet.s.d < d0 - .5, '走近了'); assert.ok(s.pet.s.d >= -s.rival.pos[2] + .39); assert.ok(s.rival.pos[2] > r0, '它那颗也往你这边推'); const a = s.die.at(), b = s.rival.at(); assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > a.r + b.r * .9); w.free(); });
 test('engine 不碰 wx、不随机点数、不用定时器、不引依赖', () => { const d = path.join(__dirname, '../engine'); fs.readdirSync(d).forEach(f => { const s = fs.readFileSync(path.join(d, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); assert.ok(!/\bwx\.|Math\.random|setTimeout|setInterval|Date\.now|performance\.|new Function|\beval\(|document\.|window\./.test(s), f); (s.match(/require\('([^']+)'\)/g) || []).forEach(q => assert.ok(/'\.\.?\//.test(q), f + q)); }); });
+test('亮几格：赢了亮满要够的那几格，掷出 20 要 22 也亮满 22；没赢掷出几点亮几格', () => {
+  for (const kind of ['first', 'mid', 'end']) for (let need = 11; need <= 22; need++) for (let total = 1; total <= 24; total++) for (const n of [Math.min(20, total), 20]) {
+    const crit = n === 20, ok = crit || total >= need, sum = crit ? 20 : total, p = T.plan({ kind, ok, n, total: sum, need, crit }), at = [kind, need, sum, crit].join();
+    assert.equal(p.reach, ok ? need : sum, at); assert.ok(Math.abs(T.headAt(p, p.tHead + 1) - p.reach) < .01, at + ' 光头 ' + T.headAt(p, p.tHead + 1));
+  }
+});
