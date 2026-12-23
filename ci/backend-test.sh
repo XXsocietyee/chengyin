@@ -221,6 +221,9 @@ MYBATIS_ITS=(
   ImChatImageFallbackMysqlIntegrationTest
   # 12-22 发帖图片先审后发(#490):无小程序 openid 的会员,真库上的审核单、发布状态与同图同版本不重审。
   PostPhotoFallbackMySqlIT
+  # 12-22 注销关系清理(#538):关注两向、俱乐部成员与计数、主理人保留与补完、积分流水、举报人(未结案不动)、时光胶囊;
+  #   开关关/只报数/开三种状态,并入账号、重复执行、两个补完同时跑。
+  AccountRelationErasureMySqlIT
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
   #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
   TopicDeliveryMetadataMySqlIT
