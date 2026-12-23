@@ -286,10 +286,7 @@ test('随机走 400 局,每一步的数和参考实现 rules.js 一样', () => {
       ][rnd(13)];
       if (op === 'stop' && !args.stop) continue;
       let a = '', b = '';
-      // 参考实现每错一步扣一次;任务书定的是一道题错几步只算一次,所以这道题里第二次起的错,把参考那边的数放回去
-      const again = mine.hit && (op === 'check' || op === 'side'), keep = again && structuredClone([ref.stat, ref.tally, ref.misses, ref.log]);
       try { R.step(ref, Object.assign({ op }, args, extra), () => dieNow); } catch (e) { a = e.code; }
-      if (again && !a && ref.tally.wrong > keep[1].wrong) [ref.stat, ref.tally, ref.misses, ref.log] = keep;
       try { fake.act(mine, op, args); } catch (e) { if (!e.code) throw e; b = e.code; }
       assert.equal(!!b, !!a, op + ' ' + a + '/' + b);
       assert.deepEqual(numbers(fake.state(mine)), numbers(Object.assign({}, R.view(ref))), 'game ' + game + ' ' + op);
@@ -481,21 +478,21 @@ test('不发请求;表单和假服务器不碰 wx、不用定时器;每个绑定
   assert.equal(endings.length, 2);
 });
 
-/* ---------- 判题:一道题错几步只算一次 ---------- */
-test('一道题错几步只掉一颗心、只记一次;重来以后再错才再算;选择题每交一次算一次', () => {
+/* ---------- 判题:每错一步都算 ---------- */
+test('每错一步掉一颗心、记一次,对的一步不算;重来以后接着算;选择题每交一次算一次', () => {
   const g = fake.create({ rules, question: questions.match, die: () => 15 });
   let run = fake.jump(g, 'side');
   const hp = run.stat.hp, pair = (l, r) => { run = fake.act(g, 'check', { stop: 0, seq: run.judge ? run.judge.seq : 0, payload: { pair: ['left_' + l, 'right_' + r] } }); };
   pair(1, 2); pair(1, 3); pair(1, 1); pair(2, 3);
-  assert.deepEqual([run.stat.hp, run.tally.wrong, run.misses[0], run.judge.result], [hp - 1, 1, 1, 'wrong']);
+  assert.deepEqual([run.stat.hp, run.tally.wrong, run.misses[0], run.judge.result], [hp - 3, 3, 3, 'wrong']);
   run = fake.act(g, 'check', { stop: 0, seq: run.judge.seq, payload: { again: true } });
-  assert.deepEqual([run.judge.done.pairs, run.judge.seq, run.stat.hp], [[], 5, hp - 1]);
+  assert.deepEqual([run.judge.done.pairs, run.judge.seq, run.stat.hp], [[], 5, hp - 3]);
   pair(1, 2); pair(1, 3);
-  assert.deepEqual([run.stat.hp, run.tally.wrong], [hp - 2, 2]);
+  assert.deepEqual([run.stat.hp, run.tally.wrong], [Math.max(0, hp - 5), 5]);
   [1, 2, 3, 4].forEach((n) => pair(n, n));
   assert.equal(run.judge.result, 'solved');
   run = fake.act(g, 'side', { seq: 0, payload: { pairs: run.judge.done.pairs } });
-  assert.deepEqual([run.side.done, run.stat.hp], [true, hp - 2]);
+  assert.deepEqual([run.side.done, run.stat.hp], [true, Math.max(0, hp - 5)]);
   const c = fake.create({ rules, question: questions.choice, die: () => 15 });
   fake.jump(c, 'side');
   fake.act(c, 'side', { seq: 0, payload: { optionId: 'opt_1' } });

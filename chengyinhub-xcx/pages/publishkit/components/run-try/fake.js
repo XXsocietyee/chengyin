@@ -204,9 +204,8 @@ function core(r, type, p) {
     const j = r.judge, seq = j ? j.seq : 0, pay = p.payload || {};
     if (r.branch.done || p.seq < seq || (j && j.result === 'solved')) return;
     bad(p.seq > seq);
-    if (pay.again) { // 重新来过:判对的全拿掉,再错才再算
+    if (pay.again) { // 重新来过:判对的全拿掉
       r.judge = { stop: 0, kind: r.q.kind, seq: seq + 1, result: '', bad: [], done: steps.EMPTY[r.q.kind]() };
-      r.hit = false;
       r.reply = null;
       return;
     }
@@ -214,8 +213,7 @@ function core(r, type, p) {
     delete now.peek;
     r.judge = eye ? Object.assign(now, { peek: eye }) : now;
     r.reply = no ? said(r.q, false) : null;
-    if (no) wrong(r, true);
-    if (now.result === 'solved') r.hit = false;
+    if (no) wrong(r);
   } else if (type === 'side') {
     if (!r.branch || !r.q) throw fail('DR_ORDER');
     const b = r.branch, graded = GRADED.indexOf(r.q.kind) >= 0;
@@ -228,13 +226,11 @@ function core(r, type, p) {
       b.done = true;
       if (b.tries === 1 && graded && !r.misses[0]) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1);
       if (r.q.kind === 'order') r.word = str(r.q.config.word);
-    } else if (graded) wrong(r, !!steps.JUDGE[r.q.kind]);
+    } else if (graded) wrong(r);
   } else bad(true);
 }
-/** once:做一步判一步的题,一道里错几步只算错一次(hit),全部做对或重来以后才再算。一次交一整个的(选择、选图)每交一次就是重来 */
-function wrong(r, once) {
-  if (once && r.hit) return;
-  r.hit = !!once;
+/** 掷骰的局每错一步都算一次:生命 −1、答错 +1(合同第 9 节) */
+function wrong(r) {
   r.tally.wrong += 1;
   r.misses[0] = (r.misses[0] || 0) + 1;
   r.stat.hp = Math.max(0, r.stat.hp - 1);
