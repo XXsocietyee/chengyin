@@ -6,14 +6,21 @@ const { tint, free } = require('./tint.js');
 const { canvasClock } = require('../../core/clock.js');
 const { sizeCanvas, freeCanvas } = require('../../core/canvas.js');
 const base = require('../../core/base-behavior.js');
-const { idOf } = require('./pets.js');
+const { idOf, sizeOf } = require('./pets.js');
+const { petOf } = require('../../core/pet.js');
 const { petArt } = require('../../skins/assets-manifest.js');
+const { setBig } = require('./bubble.js');
+/* 微信里的字号设置换成倍数，和 utils/font-scale.js 一样算；不引它是因为对拍的工具只装 pages/playrun */
+const fontScale = () => { const i = wx.getAppBaseInfo ? wx.getAppBaseInfo() : null; return Math.max(1, Math.min(1.3, ((i && +i.fontSizeSetting) || 16) / 16)); };
 const NO = () => Promise.resolve(false);
+/* 照原型：影子比脚下的点偏右 3、低 5.4；头顶那张纸的中心偏右 3，比头顶低 8，露出一截插在头后面 */
+const SH = { x: 3, y: 5.4 }, CARD = { x: 3, down: 8.1, size: 44 }, FADE = 200;
 
+const rows = a => (a || []).map((t, i) => ({ i, t }));   // wx:key 要真有、不重的属性
 Component({
   behaviors: [base],
   properties: { mode: { type: String, value: 'corner' } },
-  data: { line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', move: '', tucked: false },
+  data: { line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', move: '', tucked: false, name: '' },
   observers: {
     'show, pet, mode': function () { if (this._on) this._build(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }
@@ -26,27 +33,47 @@ Component({
   methods: {
     _build() {
       const d = this.data, key = d.show ? [d.pet, d.mode].join() : ''; if (key === this._key) return;
-      this._drop(); this._key = key; if (!key) return;
-      const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2);
+      this._drop(); this._key = key; if (!key) return; setBig(fontScale());
+      this.setData({ name: petOf(d.pet).name }); const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2);
       this._core = createPet({ base: () => (this._clk ? this._clk.now() : 0),
-        W: win.windowWidth, H: win.windowHeight, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.data,
+        make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), W: win.windowWidth, H: win.windowHeight, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.data,
         sheets: clock => createSheets({ clock, resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
-        onView: v => this._show(v), emit: (n, e) => (n === 'act' ? this.fireAct(e.type) : n === 'feel' ? this.fireFeel(e.name) : this.fireDone(e))
+        onView: v => this._show(v), emit: (n, e) => (n === 'act' ? this.fireAct(e.type) : n === 'feel' ? this.fireFeel(e.name === 'tap' ? 'press' : e.name) : this.fireDone(e))
       });
       wx.nextTick(() => this._measure());
     },
+    /* 气泡照原型：说完淡掉再拿走；还没淡就换下一句，只换字不重弹；收起、叫回来时跟着身子一起转 */
     _show(p) {
-      const d = this.data, v = { move: d.move, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, nudge: d.nudge, ...p };
+      const d = this.data, corner = d.mode === 'corner' && !d.reduced; p = { ...p };
+      if (p.tail) this._tail = p.tail; if (p.tucked === false && d.tucked) { this._out = true; wx.nextTick(() => { this._out = false; }); }
+      if (p.line) { if (!d.line || this._bye === 2) this._how = !corner ? (d.reduced ? ' is-quiet' : '') : this._out ? ' is-pull' : ''; this._bye = 0; }
+      else if (p.line === '' && d.line && corner && this._clk) { delete p.line; if (!this._bye) { this._bye = 1; wx.nextTick(() => this._fade()); } }
+      if (p.line || p.tail) p.tail = this._tail + (this._how || '');
+      const v = { move: d.move, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, nudge: d.nudge, ...p, ...(p.lines && { lines: rows(p.lines) }) };
       this.setData({ move: v.move, tucked: v.tucked, line: v.line, lines: v.lines, say: v.say, tail: v.tail, tap: v.tap, nudge: v.nudge });
     },
-    _drop() { this._halt(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = false; },
+    _fade() {
+      const clk = this._clk, id = this._id = (this._id || 0) + 1; if (this._bye !== 1 || !clk) return; this._bye = 2; this.setData({ tail: this._tail + (this.data.tucked ? ' is-bye is-push' : ' is-bye') });
+      clk.wait(FADE).then(() => { if (this._clk === clk && this._bye === 2 && this._id === id) this._hush(); });
+    },
+    _hush() { this._bye = 0; if (this.data.line) this.setData({ line: '' }); },
+    _drop() { this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); free(); this._core = this._cv = this._ctx = this._clk = this._card = null; this._key = ''; this._stopped = false; },
     _measure() {
       const core = this._core; if (!core) return;
       this.createSelectorQuery().select('.rp').boundingClientRect().select('.rp__cv').node().exec(r => {
         if (core !== this._core) return; if (r[0] && r[0].width && r[0].height) core.resize(r[0].width, r[0].height);
         const cv = r[1] && r[1].node; if (!cv || this._cv) return;
-        this._k = sizeCanvas(cv, BOX.w, BOX.h, this._dpr); this._clk = canvasClock(cv); this._cv = cv; this._ctx = cv.getContext('2d'); this._last = ''; this._run();
+        this._k = sizeCanvas(cv, BOX.w, BOX.h, this._dpr); this._clk = canvasClock(cv); this._cv = cv; this._ctx = cv.getContext('2d'); this._last = ''; this._paper(); this._run();
       });
+    },
+    /* 头顶那张纸（故事角落）：到了才画，换得快也只留最后一张 */
+    _paper() {
+      const src = this._src; this._card = null; this._last = ''; if (!src || !this._cv) return;
+      const im = this._cv.createImage(); im.onload = () => { if (this._src === src && im.width) { this._card = im; this._last = ''; } }; im.src = src;
+    },
+    _pin(c, hop) {
+      const im = this._card; if (!im || this.data.mode !== 'corner') return; const z = CARD.size / Math.max(im.width, im.height), w = im.width * z, h = im.height * z;
+      c.save(); c.translate(BOX.x + CARD.x, BOX.y - (sizeOf(this.data.pet).top + hop) * TALL + CARD.down); c.rotate(-5 * Math.PI / 180); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
     },
     /* ---- 每帧 ---- */
     _run() {
@@ -58,19 +85,20 @@ Component({
       const core = this._core, f = core.step(); if (core !== this._core || f.key === this._last) return;
       /* 图刚被放掉、还没取回来：留着上一帧，不闪空 */
       if (f.st.name && !core.sheets.get(f.st.name)) return; this._last = f.key;
-      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h);
-      paint(c, f.st, core.sheets, at, { ...f.body, shadow: dye ? 0 : 1 }); if (!dye || !f.st.name) return;
+      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }, sh = { x: BOX.x + SH.x, y: BOX.y + SH.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); if (!dye && f.st.name) shade(c, sh, f.body.hop, 1); this._pin(c, f.body.hop);
+      paint(c, f.st, core.sheets, at, { ...f.body, shadow: 0 }); if (!dye || !f.st.name) return;
       tint(c, { cv: this._cv, w: BOX.w, h: BOX.h, k, ...at }, t, (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }));
-      c.globalCompositeOperation = 'destination-over'; shade(c, at, f.body.hop, 1); c.globalCompositeOperation = 'source-over';
+      c.globalCompositeOperation = 'destination-over'; shade(c, sh, f.body.hop, 1); c.globalCompositeOperation = 'source-over';
     },
     _call(name, a) { const c = this._core; if (!c) return undefined; if (this._stopped) { this._stopped = false; this._run(); } return c[name](...a); },
     /* ---- 手指 ---- */
     onTap() { if (!this._swiped) this._call('tap', []); },
     onDown(e) { this._sx = e.touches[0].clientX; this._swiped = false; },
     onUp(e) { const t = e.changedTouches[0], d = t.clientX - this._sx; if (this.data.mode === 'corner' && Math.abs(d) > 26) { this._swiped = true; this._call('tuck', [d > 0]); } },
-    onFold() { this.fireFeel('tap'); this._call('tuck', [true]); },
+    onFold() { this.fireFeel('press'); this._call('tuck', [true]); },
     onSay() { this._call('bubble', []); },
     /* ---- 接口 ---- */
+    carry(src) { if ((src || '') === (this._src || '')) return; this._src = src || ''; this._paper(); },
     act(...a) { this._call('act', a); }, pose(...a) { this._call('pose', a); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },
     put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); },
     say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck(...a) { this._call('tuck', a); }, gone() { this._call('gone', []); },

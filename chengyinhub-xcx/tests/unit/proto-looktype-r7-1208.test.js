@@ -48,8 +48,9 @@ test('主色:d20 / 作品命名 / 沉默点单 / 慢任务读卡面高亮色,不
 
 test('末世暖橙光只由末世给,相册 / 找东西的照片框和主钮读它', () => {
   const looks = css('pages/playkit/style/gk-looks.wxss');
-  const defs = looks.match(/--gk-glow:/g) || [];
-  assert.equal(defs.length, 1);
+  const defs = looks.split('\n').filter((l) => l.includes('--gk-glow:'));
+  assert.ok(defs.every((l) => l.includes('.gk-look--survival')));
+  assert.equal(defs.filter((l) => !l.startsWith('.gk-dice')).length, 1);
   assert.match(looks, /\.gk-look--survival \{ --gk-glow: 0 0 46rpx rgba\(169, 155, 255, \.42\); \}/);
   assert.match(css('pages/playkit/components/playkit-album/index.wxss'), /\.al \{[^}]*box-shadow: var\(--gk-glow, none\)/);
   assert.match(css('pages/playkit/components/playkit-album/index.wxss'), /\.al-k \.sbtn2\.pri \{ box-shadow: var\(--gk-glow, var\(--gk-sel-sh, none\)\)/);

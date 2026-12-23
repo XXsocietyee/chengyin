@@ -28,6 +28,17 @@ public interface IAdvancedGameRuntimeService {
 
     Map<String, Object> state(Long memberId, Long sessionId);
 
+    /** 没有掷骰的局逐项判题(合同第 9 节):判一步或重新来过,一遍里头一次错和整份交错一次同一条路。payload 是 JSON 字符串。 */
+    default com.fasterxml.jackson.databind.node.ObjectNode checkStep(Long memberId, Long activityId, Long topicId, Long nodeId,
+            Integer seq, String payload) {
+        throw new UnsupportedOperationException("不支持逐项判题");
+    }
+
+    /** 这一题逐项判到哪了;只读,没判过回 {"v":1,"enabled":false}。 */
+    default com.fasterxml.jackson.databind.node.ObjectNode stepChecks(Long memberId, Long activityId, Long topicId, Long nodeId) {
+        return com.chengyinhub.business.service.support.DiceRunView.off();
+    }
+
     List<Map<String, Object>> leaderboard(Long memberId, Long activityId, Long topicId, Long nodeId);
 
     /** 完成节点门禁，并返回终点声明的稳定 outcomeCode；无分支玩法时返回 null。 */

@@ -1,4 +1,4 @@
-<view wx:if="{{on}}" class="se se--{{skin}} {{flow ? 'se--flow' : ''}} {{cut ? 'is-cut' : ''}}" style="{{root}}" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd" bindtouchcancel="onTouchCancel">
+<view wx:if="{{on}}" class="se se--{{skin}} {{cut ? 'is-cut' : ''}}" style="{{root}}" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd" bindtouchcancel="onTouchCancel">
   <view wx:if="{{solo}}" class="se__solo {{at === 'solo' ? 'is-on' : ''}}" style="{{solo.box}}" aria-role="text" aria-label="{{solo.label}}" aria-hidden="{{at !== 'solo'}}">
     <view class="se__ink {{nudge === 'solo' ? 'is-nudge' : ''}}">
       <text wx:if="{{plain}}" class="se__plain" style="{{solo.plain}}">{{solo.text}}</text>
@@ -15,6 +15,6 @@
         </view>
       </view>
     </view>
-    <view class="se__take" style="{{last.take}}" catchtap="onTake" aria-role="button" aria-label="{{last.takeText}}"><text class="se__t se__go {{nudge === 'last' ? 'is-nudge' : ''}}">{{last.takeShow}}</text></view>
+    <view class="se__take" style="{{last.take}}" catchtap="onTake" hover-class="is-down" hover-stay-time="80" aria-role="button" aria-label="{{last.takeText}}"><text class="se__t se__go {{nudge === 'last' ? 'is-nudge' : ''}}">{{last.takeShow}}</text></view>
   </view>
 </view>

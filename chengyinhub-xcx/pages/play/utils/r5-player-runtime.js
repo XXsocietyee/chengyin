@@ -75,7 +75,7 @@ function methods() {
       this._r5OutcomeSeeded = true;
       if (fresh) {
         this._r5VerdictShownId = reply.id;
-        this.setData({ r5Verdict: Object.assign({ show: true, kind: reply.outcome === 'PASS' ? 'win' : 'fail', text: this._noPhotoReply(reply.reply, reply.outcome, String(reply.id).split(':')[1]), images: reply.images }, this._r5VerdictVoice(view, reply.outcome)) });
+        const v = Object.assign({ show: true, kind: reply.outcome === 'PASS' ? 'win' : 'fail', text: this._noPhotoReply(reply.reply, reply.outcome, String(reply.id).split(':')[1]), images: reply.images }, this._r5VerdictVoice(view, reply.outcome)); if (!(this._quizTail && this._quizTail(v))) this.setData({ r5Verdict: v });
       }
       if (this._r5CheckView && this.data.journeyCheck.r5) {
         const receipt = checkView(this._r5CheckView, view).receipt;
@@ -177,7 +177,7 @@ function methods() {
       const id = fb ? key + ':' + view.version : '';
       if (!(key in seen) || !fb || seen[key] === id) { seen[key] = id; return; }
       seen[key] = id;
-      this.setData({ r5Verdict: Object.assign({ show: true, kind: fb.outcome === 'PASS' ? 'win' : 'fail', text: this._noPhotoReply(fb.reply || '', fb.outcome, view.sessionId), images: (fb.images || []).slice(0, 3) }, this._r5VerdictVoice(view, fb.outcome)) });
+      const v = Object.assign({ show: true, kind: fb.outcome === 'PASS' ? 'win' : 'fail', text: this._noPhotoReply(fb.reply || '', fb.outcome, view.sessionId), images: (fb.images || []).slice(0, 3) }, this._r5VerdictVoice(view, fb.outcome)); if (!(this._quizTail && this._quizTail(v))) this.setData({ r5Verdict: v });
     },
     _r5CheckAction(action) {
       const kit = this.data.journeyCheck;

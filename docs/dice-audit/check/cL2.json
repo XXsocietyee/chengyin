@@ -1,0 +1,814 @@
+[
+ {
+  "id": "L2-001",
+  "status": "差",
+  "diff": "角度、透明度、位置逐点一样（相差 0.3 像素内）；网页末世边沿化掉加两圈水纹加震 8，城市横条一条条收；小程序 Skyline 上末世、城市只有倒和淡出，水纹和震动没接",
+  "shot": "shots/cL2-07.jpg",
+  "code": "chengyinhub-xcx/pages/play/utils/page-fall.js:28"
+ },
+ {
+  "id": "L2-002",
+  "status": "差",
+  "diff": "立起 520 毫秒两边数一样；网页开局和结局标题先到、280 毫秒后才写正文，小程序写了 TITLE=280 但没人用，标题正文一起起",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/play/utils/page-fall.js:7"
+ },
+ {
+  "id": "L2-003",
+  "status": "差",
+  "diff": "星尘、纸本、城市的纹理一样；末世网页是带天色的深蓝湿地，小程序是近黑灰（底色取纯色，不取故事底图）；城市红配色网页近黑、小程序偏紫",
+  "shot": "shots/cL2-08.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ground/themes.js"
+ },
+ {
+  "id": "L2-004",
+  "status": "没验",
+  "diff": "图里没放骰子，脚下变深变亮没看到；算法代码里有",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ground/ground.js"
+ },
+ {
+  "id": "L2-005",
+  "status": "没验",
+  "diff": "水纹要骰子落地才出，没截到；代码里最多四圈",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ground/fx.js"
+ },
+ {
+  "id": "L2-006",
+  "status": "没验",
+  "diff": "末世默认、城市默认图上都有倒影；会不会晃、按天气有没有没逐个看",
+  "shot": "shots/cL2-08.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ground/scene.js"
+ },
+ {
+  "id": "L2-007",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-08.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ground/ground.js"
+ },
+ {
+  "id": "L2-008",
+  "status": "没做",
+  "diff": "网页亮底时顶栏后压一条淡影，最多六成；小程序各分支都没有",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/play/index.wxml"
+ },
+ {
+  "id": "L2-009",
+  "status": "没做",
+  "diff": "网页翻页、掷骰后停 1.6 秒不打闪；小程序打闪照自己的钟走，没有让开",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/play/utils/proto-world.js:325"
+ },
+ {
+  "id": "L2-010",
+  "status": "没做",
+  "diff": "网页掷骰时街景停住；小程序没有停的代码",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/play/utils/proto-world.js"
+ },
+ {
+  "id": "L2-011",
+  "status": "差",
+  "diff": "网页两道边现量：上边约 131 像素起 34 像素渐显、下边留约 149；小程序写死上 118 到 196、下 70，字会从罗盘旁和底下透出来；量边的 page-edges.js 写了没接",
+  "shot": "shots/cL2-05.jpg",
+  "code": "chengyinhub-xcx/pages/play/index.wxss:2366"
+ },
+ {
+  "id": "L2-012",
+  "status": "差",
+  "diff": "网页停 0.9 秒就展开；小程序往回滑 24 像素或到底才展开（pillRest 写了没接）",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/play/utils/flow-walk.js:223"
+ },
+ {
+  "id": "L2-013",
+  "status": "没做",
+  "diff": "网页气泡碰到「边走边听」时按钮让开；小程序判断函数 yields 写了，页面没用",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/play/utils/page-edges.js"
+ },
+ {
+  "id": "L2-014",
+  "status": "差",
+  "diff": "网页气泡在宠物左边、最宽 236；小程序在头顶、最宽 190",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-pet/bubble.js:5"
+ },
+ {
+  "id": "L2-015",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-05.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-pic/model.js"
+ },
+ {
+  "id": "L2-016",
+  "status": "没验",
+  "diff": "上下各 11% 的位移没量到画面",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-pic/index.js:104"
+ },
+ {
+  "id": "L2-017",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-05.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-pic/index.wxss:2"
+ },
+ {
+  "id": "L2-018",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-06.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-pic/index.js:64"
+ },
+ {
+  "id": "L2-019",
+  "status": "没验",
+  "diff": "整页走到站这一段没跑起来看；q-shell 只有题壳，没找到每段 260 毫秒、最多 9 秒自己进的代码",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js"
+ },
+ {
+  "id": "L2-020",
+  "status": "差",
+  "diff": "记号、答案、132×88 小图、圆角都一样；「已完成」网页透明度 50%、小程序 72%（纸本牛皮配色 94%）",
+  "shot": "shots/cL2-01.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-echo/index.wxss:16"
+ },
+ {
+  "id": "L2-021",
+  "status": "差",
+  "diff": "画法一样；网页按整局错几次缺口、按一次答对的比例画弧，小程序每一站只算自己的，一次答对画整圈",
+  "shot": "shots/cL2-03.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/story/place.js"
+ },
+ {
+  "id": "L2-022",
+  "status": "差",
+  "diff": "网页是毛笔手写体；小程序故事页没把手写字体名传给回声，真机会落到系统楷体。传了字体时四套笔迹、断行一样",
+  "shot": "shots/cL2-15.jpg",
+  "code": "chengyinhub-xcx/pages/play/index.wxml:297"
+ },
+ {
+  "id": "L2-023",
+  "status": "没做",
+  "diff": "网页写的那句直接飞进故事；小程序回来就在那里，没有飞",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-echo/"
+ },
+ {
+  "id": "L2-024",
+  "status": "差",
+  "diff": "静态一样；网页线一直在走、箭头每 2.6 秒点一下，小程序线和箭头一起来回走；纸本、末世的线两头没有网页那样收尖",
+  "shot": "shots/cL2-02.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-side/index.wxss"
+ },
+ {
+  "id": "L2-025",
+  "status": "没验",
+  "diff": "做完后的字图上一样；线索进背包、骰子 +2 没走到；震动数对得上（20-40-60 对中、重）",
+  "shot": "shots/cL2-02.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-side/index.wxml"
+ },
+ {
+  "id": "L2-026",
+  "status": "没验",
+  "diff": "代码里念的字一样，没在读屏上听",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-side/index.wxml"
+ },
+ {
+  "id": "L2-027",
+  "status": "差",
+  "diff": "网页滑到章底名字升上来，停 170 毫秒自己进；小程序故事页没接（组件写好了），仍要点「轻点 · 下一章」，字散成粒子再换章",
+  "shot": "shots/cL2-04.jpg",
+  "code": "chengyinhub-xcx/pages/play/index.wxml:366"
+ },
+ {
+  "id": "L2-028",
+  "status": "没做",
+  "diff": "网页名字 760 毫秒自己走到下一页标题处；小程序算法在 carry.js，页面没用",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-side/carry.js"
+ },
+ {
+  "id": "L2-029",
+  "status": "没做",
+  "diff": "网页章底写「第二章 · 最后一件失物」和「簿子上的名字」；小程序页面上是「轻点 · 下一章」，那两行只在没接上的组件里",
+  "shot": "shots/cL2-04.jpg",
+  "code": "chengyinhub-xcx/pages/play/index.wxml:366"
+ },
+ {
+  "id": "L2-030",
+  "status": "没验",
+  "diff": "滚动过程没截；数对得上：46 像素、-480 度、从左 150 像素，小程序分 21 档",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-die/model.js"
+ },
+ {
+  "id": "L2-031",
+  "status": "没做",
+  "diff": "网页点了提示「还有一站没到：站名」；小程序搜不到这句",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/play/utils/story-next-blocked.js"
+ },
+ {
+  "id": "L2-032",
+  "status": "没验",
+  "diff": "「接着上次」按钮图上有、位置一样；点进去回到哪一章没走",
+  "shot": "shots/cL2-09.jpg",
+  "code": "chengyinhub-xcx/pages/play/utils/dice-cover.js:36"
+ },
+ {
+  "id": "L2-033",
+  "status": "没验",
+  "diff": "前几章里做完的站接了同一个回声组件，没看到画面；手写字体同样没传",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/play/index.wxml:254"
+ },
+ {
+  "id": "L2-034",
+  "status": "差",
+  "diff": "网页答题时心没了，1.9 秒后当场开始，平时 0.5 秒；小程序题里不弹，要做完或退出这道题才开始（跑流程看到的）",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:293"
+ },
+ {
+  "id": "L2-035",
+  "status": "差",
+  "diff": "网页回到故事再等 1.7 秒；小程序题收起 0.64 秒就开始",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:92"
+ },
+ {
+  "id": "L2-036",
+  "status": "没做",
+  "diff": "网页 400 毫秒把故事的字退下去；小程序组件发了 quiet，故事页没接，字还在球后面",
+  "shot": "shots/cL2-10.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/story/host.js:83"
+ },
+ {
+  "id": "L2-037",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-10.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/layout.js"
+ },
+ {
+  "id": "L2-038",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-10.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/layout.js:9"
+ },
+ {
+  "id": "L2-039",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-10.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/draw.js"
+ },
+ {
+  "id": "L2-040",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-10.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/draw.js"
+ },
+ {
+  "id": "L2-041",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-10.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/draw.js"
+ },
+ {
+  "id": "L2-042",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-10.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/draw.js"
+ },
+ {
+  "id": "L2-043",
+  "status": "没验",
+  "diff": "要真机；代码里系数一样（210）",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/sense.js"
+ },
+ {
+  "id": "L2-044",
+  "status": "差",
+  "diff": "偏多少一样（最多 30 像素）；网页整个画面连宠物和底图一起动，小程序只有球场动",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/draw.js"
+ },
+ {
+  "id": "L2-045",
+  "status": "没验",
+  "diff": "没截；推力和震 8 的数对得上",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/game.js"
+ },
+ {
+  "id": "L2-046",
+  "status": "没做",
+  "diff": "网页方向键能推，读屏念「把心撞满。摇手机，或者按方向键」；小程序没有方向键，念「摇手机，或者按住屏幕来回晃」",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/index.wxml:6"
+ },
+ {
+  "id": "L2-047",
+  "status": "差",
+  "diff": "网页停 2.4 秒才踢、踢中算两下；小程序规则一样，另加球自己朝空心撞的示范、6 秒没撞到自己偏过去，30 秒后算得更多",
+  "shot": "shots/cL2-10.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/sim.js"
+ },
+ {
+  "id": "L2-048",
+  "status": "没验",
+  "diff": "规则读过代码，没有计时没有输；没从头玩到底",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/game.js"
+ },
+ {
+  "id": "L2-049",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-10.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/game.js"
+ },
+ {
+  "id": "L2-050",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-11.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/game.js"
+ },
+ {
+  "id": "L2-051",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-10.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/game.js"
+ },
+ {
+  "id": "L2-052",
+  "status": "差",
+  "diff": "460 毫秒、弹一下都一样；网页飞到第一个空格，小程序飞到这颗自己的格（先补第二颗时，第一格空着、第二格先亮）",
+  "shot": "shots/cL2-10.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/layout.js"
+ },
+ {
+  "id": "L2-053",
+  "status": "没验",
+  "diff": "数对得上：16 中，20-30-40 中加重，踢 14 轻，墙 6 轻",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/core/haptic.js:41"
+ },
+ {
+  "id": "L2-054",
+  "status": "没验",
+  "diff": "「活过来了！」图上一样；「有劲了，走！」只看了代码",
+  "shot": "shots/cL2-12.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/game.js"
+ },
+ {
+  "id": "L2-055",
+  "status": "差",
+  "diff": "1.5 秒后退下一样；网页回到没做完的那道题，小程序因为题里不弹，总是回到故事",
+  "shot": "shots/cL2-12.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:293"
+ },
+ {
+  "id": "L2-056",
+  "status": "没验",
+  "diff": "默认 2 和 3 对得上，服务器给",
+  "shot": "",
+  "code": "contract/dice-run/README.md:50"
+ },
+ {
+  "id": "L2-057",
+  "status": "差",
+  "diff": "网页减弱动态只去掉抖，球照样玩；小程序没有球的物理，点一下算撞一下",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-ball/engine/game.js"
+ },
+ {
+  "id": "L2-058",
+  "status": "差",
+  "diff": "组件一样（等 330、飞 260 毫秒）；但题里答错时不放，只换图标",
+  "shot": "shots/cL2-31.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:119"
+ },
+ {
+  "id": "L2-059",
+  "status": "差",
+  "diff": "组件四套材料逐帧一样；但题里答错时走 calm，不碎，题面也不变淡",
+  "shot": "shots/cL2-13.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:119"
+ },
+ {
+  "id": "L2-060",
+  "status": "差",
+  "diff": "网页抖 300 毫秒加红边 600 毫秒；小程序题里两样都没有，平时有红边没有抖（stage 事件没人接）",
+  "shot": "shots/cL2-13.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml"
+ },
+ {
+  "id": "L2-061",
+  "status": "没验",
+  "diff": "数对得上：30-30-60 对中加重，40 对重；题里两下会同时发",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/core/haptic.js:29"
+ },
+ {
+  "id": "L2-062",
+  "status": "差",
+  "diff": "组件跳法一样（1.05 秒一次）；题里走 calm，只是放大不跳，做完题才跳",
+  "shot": "shots/cL2-14.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:119"
+ },
+ {
+  "id": "L2-063",
+  "status": "差",
+  "diff": "组件逐帧一样（只有纸本碎片背面网页红、小程序深绿，已定）；题里得星不拼、不飞，只亮图标",
+  "shot": "shots/cL2-16.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:119"
+ },
+ {
+  "id": "L2-064",
+  "status": "没验",
+  "diff": "由服务器给不给星决定，没走到",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:78"
+ },
+ {
+  "id": "L2-065",
+  "status": "没验",
+  "diff": "由服务器给不给星决定，没走到",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:78"
+ },
+ {
+  "id": "L2-066",
+  "status": "没做",
+  "diff": "网页满 5 颗再答对，那排亮一下；小程序数没变就不发事件，什么都没有（组件本身能亮）",
+  "shot": "shots/cL2-17.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:85"
+ },
+ {
+  "id": "L2-067",
+  "status": "没验",
+  "diff": "字对得上：生命还剩 N、幸运 N；没听读屏",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/plan.js"
+ },
+ {
+  "id": "L2-068",
+  "status": "没验",
+  "diff": "小程序减弱动态图上直接变；网页这一格没截",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/player.js"
+ },
+ {
+  "id": "L2-069",
+  "status": "没验",
+  "diff": "网页没有调用这一段，不比；小程序也不放",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/draw.js"
+ },
+ {
+  "id": "L2-070",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-18.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-pet/core.js"
+ },
+ {
+  "id": "L2-071",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-19.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-pet/core.js"
+ },
+ {
+  "id": "L2-072",
+  "status": "差",
+  "diff": "位置、0.52 秒来、2.7 秒走一样；网页气泡窄、折成两行，走时变淡，小程序一行、不变淡",
+  "shot": "shots/cL2-20.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-pet/bubble.js"
+ },
+ {
+  "id": "L2-073",
+  "status": "没验",
+  "diff": "留 7 秒图上一样；点它给提示没走到。小程序多了每五秒跳一下",
+  "shot": "shots/cL2-21.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-pet/core.js"
+ },
+ {
+  "id": "L2-074",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-22.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-pet/pets.js"
+ },
+ {
+  "id": "L2-075",
+  "status": "没验",
+  "diff": "没截；缩到一半、话放脚下代码里有",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-pet/core.js"
+ },
+ {
+  "id": "L2-076",
+  "status": "没验",
+  "diff": "规则代码里有，没截",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-pet/core.js"
+ },
+ {
+  "id": "L2-077",
+  "status": "没验",
+  "diff": "规则代码里有，没截",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/cue.js"
+ },
+ {
+  "id": "L2-078",
+  "status": "差",
+  "diff": "字、字号、位置一样（差 3.5 像素）；网页 0.9 秒后写约 2.3 秒，小程序 0.12 秒后写 0.9 秒；手写字体页面没传，真机会成系统楷体",
+  "shot": "shots/cL2-23.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:13"
+ },
+ {
+  "id": "L2-079",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-24.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-echo/ink.js:145"
+ },
+ {
+  "id": "L2-080",
+  "status": "差",
+  "diff": "网页写完停 2.4 秒、滑 2.6 秒；小程序停 0.65 秒、换屏 0.6 秒",
+  "shot": "shots/cL2-23.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:13"
+ },
+ {
+  "id": "L2-081",
+  "status": "差",
+  "diff": "网页跟着手指走三分之一、400 像素内淡完；小程序是一次 0.34 秒的过渡，不跟手",
+  "shot": "shots/cL2-23.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-ending/index.wxss"
+ },
+ {
+  "id": "L2-082",
+  "status": "没做",
+  "diff": "网页写的时候顶栏、宠物全收起；小程序宠物不在，但顶栏、罗盘没有收",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/play/utils/dice-run.js"
+ },
+ {
+  "id": "L2-083",
+  "status": "差",
+  "diff": "字号 21 和 27 一样；第一句到最后一句的空，网页约 104 像素、小程序 52",
+  "shot": "shots/cL2-23.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-ending/model.js"
+ },
+ {
+  "id": "L2-084",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-23.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-ending/model.js"
+ },
+ {
+  "id": "L2-085",
+  "status": "差",
+  "diff": "网页每行多 30 像素；小程序每行多 26，几段合在一屏后字号从 21 变 18.5",
+  "shot": "shots/cL2-24.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-ending/model.js"
+ },
+ {
+  "id": "L2-086",
+  "status": "没验",
+  "diff": "两版字图上不一样，哪版由服务器选，没走到服务器那步",
+  "shot": "shots/cL2-24.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-ending/model.js"
+ },
+ {
+  "id": "L2-087",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-23.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-ending/model.js"
+ },
+ {
+  "id": "L2-088",
+  "status": "差",
+  "diff": "网页直接写好、停在那里不自己走；小程序写好 1.8 秒后自己换到最后一屏",
+  "shot": "shots/cL2-25.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:12"
+ },
+ {
+  "id": "L2-089",
+  "status": "没验",
+  "diff": "没截；流程里没写过就跳过那一屏",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:297"
+ },
+ {
+  "id": "L2-090",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-23.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js"
+ },
+ {
+  "id": "L2-091",
+  "status": "差",
+  "diff": "位置一样；字号小程序小约 2 像素；手写字体页面没传，真机会成系统楷体",
+  "shot": "shots/cL2-26.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-card/draw.js"
+ },
+ {
+  "id": "L2-092",
+  "status": "差",
+  "diff": "网页纸本用楷体；小程序纸本用宋体。字号规则 25、19 一样",
+  "shot": "shots/cL2-27.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-card/draw.js"
+ },
+ {
+  "id": "L2-093",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-26.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-card/draw.js"
+ },
+ {
+  "id": "L2-094",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-28.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-card/die-mini.js"
+ },
+ {
+  "id": "L2-095",
+  "status": "差",
+  "diff": "同一句，网页放大后折三行，小程序两行；其余重排一样",
+  "shot": "shots/cL2-29.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-card/draw.js"
+ },
+ {
+  "id": "L2-096",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-26.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-card/draw.js"
+ },
+ {
+  "id": "L2-097",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-26.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-card/draw.js"
+ },
+ {
+  "id": "L2-098",
+  "status": "差",
+  "diff": "字和大小一样；网页紧跟在章节下面，小程序靠在卡底，低约 60 像素",
+  "shot": "shots/cL2-26.jpg",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-card/index.wxss"
+ },
+ {
+  "id": "L2-099",
+  "status": "没验",
+  "diff": "比例一样（网页 240×336，小程序 900×1260）；没点分享看成图",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-card/share.js"
+ },
+ {
+  "id": "L2-100",
+  "status": "没验",
+  "diff": "代码里念的字一样，没听",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-card/index.wxml"
+ },
+ {
+  "id": "L2-101",
+  "status": "没做",
+  "diff": "网页结算有三颗小骰子；小程序 trio 组件写了，结算页没放",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-card/trio/"
+ },
+ {
+  "id": "L2-102",
+  "status": "没验",
+  "diff": "声音这次不查",
+  "shot": "",
+  "code": ""
+ },
+ {
+  "id": "L2-103",
+  "status": "没验",
+  "diff": "样例数据，不是画面；各组件 demo 用的就是《最后一件失物》",
+  "shot": "",
+  "code": ""
+ },
+ {
+  "id": "L2-104",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-05.jpg",
+  "code": "chengyinhub-xcx/pages/play/index.wxml:199"
+ },
+ {
+  "id": "L2-105",
+  "status": "没验",
+  "diff": "罗盘在；米数、变雷达、开地图要定位，截图里没有",
+  "shot": "shots/cL2-05.jpg",
+  "code": "chengyinhub-xcx/pages/play/index.wxml:183"
+ },
+ {
+  "id": "L2-106",
+  "status": "没验",
+  "diff": "「0/8」图上一样；走了几站以后那条进度没截",
+  "shot": "shots/cL2-05.jpg",
+  "code": "chengyinhub-xcx/pages/play/index.wxml:202"
+ },
+ {
+  "id": "L2-107",
+  "status": "差",
+  "diff": "网页「第一章 · 主题名」，小程序「第 1 章 · 主题名」；纸本章名网页楷体、截图里小程序是黑体；末世主色待换橙",
+  "shot": "shots/cL2-05.jpg",
+  "code": "chengyinhub-xcx/pages/play/index.js:5569"
+ },
+ {
+  "id": "L2-108",
+  "status": "没验",
+  "diff": "没截连续画面；代码是 200 毫秒出章名、第一段出完再放开，点一下跳过",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/play/index.js:4290"
+ },
+ {
+  "id": "L2-109",
+  "status": "没验",
+  "diff": "没截连续画面",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/play/utils/reading-motion.js"
+ },
+ {
+  "id": "L2-110",
+  "status": "没验",
+  "diff": "没截",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/play/index.wxml:260"
+ },
+ {
+  "id": "L2-111",
+  "status": "没验",
+  "diff": "没截",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/play/utils/flow-walk.js:330"
+ },
+ {
+  "id": "L2-112",
+  "status": "没做",
+  "diff": "网页左右滑过 70 像素，故事和宠物互换；小程序故事页没有左右滑，只能点宠物进",
+  "shot": "",
+  "code": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:187"
+ },
+ {
+  "id": "L2-113",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-05.jpg",
+  "code": ""
+ },
+ {
+  "id": "L2-114",
+  "status": "没做",
+  "diff": "网页纸本每走一站多一个红印；小程序没有",
+  "shot": "shots/cL2-09.jpg",
+  "code": "chengyinhub-xcx/pages/play/index.wxml"
+ },
+ {
+  "id": "L2-115",
+  "status": "一样",
+  "diff": "",
+  "shot": "shots/cL2-05.jpg",
+  "code": ""
+ },
+ {
+  "id": "L2-116",
+  "status": "差",
+  "diff": "排法、实色圆一样；网页纸本直接写在纸上，小程序纸本垫了一张灰底卡片；末世主色待换橙",
+  "shot": "shots/cL2-30.jpg",
+  "code": "chengyinhub-xcx/pages/play/index.wxss:2371"
+ }
+]

@@ -1,0 +1,12 @@
+<view wx:if="{{show && box}}" class="qso">
+  <canvas wx:if="{{!flat}}" type="webgl" class="qso__can" style="top:{{box.y}}px;width:{{box.w}}px;height:{{box.h}}px" aria-hidden="true" />
+  <canvas wx:else type="2d" class="qso__can" style="top:{{box.y}}px;width:{{box.w}}px;height:{{box.h}}px" aria-hidden="true" />
+  <view class="qso__hits" style="top:{{box.y}}px;height:{{box.h}}px" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onUp">
+    <view wx:for="{{hits}}" wx:key="i" class="qso__hit" style="top:{{item.top}}px;height:{{item.h}}px" data-i="{{item.i}}" bindtap="onTap" aria-role="button" aria-label="{{item.label}}" />
+  </view>
+  <view wx:if="{{pins}}" class="qso__pins" style="top:{{box.y}}px;{{ink}}" aria-hidden="true">
+    <view class="qso__pin"><view wx:for="{{pins.left}}" wx:key="*this" class="qso__name {{pins.left.length < 2 ? 'is-two' : ''}}">{{item}}</view></view>
+    <view class="qso__pin qso__pin--r"><view wx:for="{{pins.right}}" wx:key="*this" class="qso__name {{pins.right.length < 2 ? 'is-two' : ''}}">{{item}}</view></view>
+  </view>
+  <view class="qso__live" aria-live="polite">{{live}}</view>
+</view>

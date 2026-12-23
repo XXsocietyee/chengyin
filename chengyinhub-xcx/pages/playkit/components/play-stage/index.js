@@ -85,7 +85,7 @@ function gkLookClass(lookClass) {
   const look = /\slook--([a-z]+)\s/.exec(s);
   if (!look) return '';
   const pal = /\slook-palette--([a-z]+)\s/.exec(s);
-  return 'gk-look--' + look[1] + ' gk-pal--' + (pal ? pal[1] : 'default');
+  return 'gk-look--' + look[1] + ' gk-pal--' + (pal ? pal[1] : 'default') + (/\slook-dice\s/.test(s) ? ' gk-dice' : '');
 }
 /** 沿宿主往上:第一层是玩法组件(inline 属性),再往上找 cy-playkit 的 kit 与玩家页的 lookClass(最多五层) */
 function cardOfHost(comp) {

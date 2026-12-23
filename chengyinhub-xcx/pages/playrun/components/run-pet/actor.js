@@ -1,6 +1,6 @@
 /* 一个会动的宠物：现在是哪个动作、第几帧、叠化到哪。纯逻辑，不碰 wx，不碰画布。
-   const a = createActor({ clock, sheets, reduced });
-   a.act('cheer', 900)   做 900 毫秒回待机；不写就一直做。第三个参数 {flip} 左右翻
+   const a = createActor({ clock, sheets, reduced, fade });  fade 换动作叠化多少毫秒，不写是 140；掷骰那一场网页是直接换，传 0
+   a.act('cheer', 900)   做 900 毫秒回待机；不写就一直做。第三个参数 {flip} 左右翻；{from:'sleep'} 正在睡才换
    a.pose('cheer', 5)    定在第 5 帧，下一次 act 解除
    a.warm(['walk'])      接下来要用的图，有空位才先取
    a.rest()              不在场：什么都不画，只留 warm 的图
@@ -14,7 +14,7 @@ const KEEP = 2;
 
 function createActor(opt) {
   const o = opt || {}, clock = o.clock || Date.now, sheets = o.sheets || null;
-  let reduced = !!o.reduced, want = 'idle', wantFlip = false, fix = null, end = 0, warm = [];
+  let reduced = !!o.reduced, fade = o.fade == null ? FADE : o.fade, want = 'idle', wantFlip = false, fix = null, end = 0, warm = [];
   let cur = null, prev = null, t0 = 0, fade0 = 0, mix = 1;
 
   const posed = () => fix != null && cur && cur.name === want && cur.flip === wantFlip;
@@ -24,7 +24,7 @@ function createActor(opt) {
   const known = name => (CLIP[name] ? name : 'idle');
 
   function act(name, ms, x) {
-    const now = clock(); unfix(now);
+    if (x && x.from && x.from !== want) return; const now = clock(); unfix(now);
     want = known(name); wantFlip = !!(x && x.flip); end = ms > 0 ? now + ms : 0;
   }
   function pose(name, frame, x) {
@@ -34,15 +34,15 @@ function createActor(opt) {
   function step(at) {
     const now = at == null ? clock() : at;
     if (end && now >= end) act('idle');
-    if (prev && (reduced || now - fade0 >= FADE)) prev = null;
+    if (prev && (reduced || now - fade0 >= fade)) prev = null;
     let target = want, flip = wantFlip;
     if (target && sheets && sheets.failed(target)) { target = 'idle'; flip = false; }
     if (target && !prev && (!cur || cur.name !== target || cur.flip !== flip) && (!sheets || sheets.ready(target))) {
-      if (cur && !reduced) prev = { name: cur.name, frame: last.frame, flip: cur.flip };
+      if (cur && !reduced && fade) prev = { name: cur.name, frame: last.frame, flip: cur.flip };
       cur = { name: target, flip }; t0 = fade0 = now;
     }
     if (sheets) sheets.keep([cur && cur.name, prev && prev.name, target].concat(warm).filter((n, i, l) => n && l.indexOf(n) === i).slice(0, KEEP));
-    mix = prev ? Math.min(1, Math.max(0, (now - fade0) / FADE)) : 1;
+    mix = prev ? Math.min(1, Math.max(0, (now - fade0) / fade)) : 1;
     last = cur ? { name: cur.name, frame: frameNow(now), flip: cur.flip, prev, mix } : { name: null, frame: 0, flip: false, prev: null, mix: 1 };
     return last;
   }
@@ -52,7 +52,7 @@ function createActor(opt) {
     act, pose, step,
     warm(names) { warm = (names || []).slice(); },
     rest() { want = null; wantFlip = false; fix = null; end = 0; cur = prev = null; },
-    setReduced(v) { reduced = !!v; },
+    setReduced(v) { reduced = !!v; }, setFade(v) { fade = v == null ? FADE : v; },
     get want() { return want; },
     get busy() { return end > clock(); },
     get posed() { return fix != null; },
