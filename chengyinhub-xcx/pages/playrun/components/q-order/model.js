@@ -331,7 +331,7 @@ function createModel(o) {
     g.act = !!act;
     if (act) {
       let nf = Math.min(tool.y, g.front + q.vmax * dt);
-      if (g.ph === 'play') nf = Math.min(nf, g.front + Math.max(0, gate() - g.front) * (1 - Math.exp(-dt * 16)));
+      if (g.ph === 'play' && !g.res) nf = Math.min(nf, g.front + Math.max(0, gate() - g.front) * (1 - Math.exp(-dt * 16)));
       if (tool.y >= g.end - 1 && nf > g.end - 1) nf = g.end + 2;
       if (g.ph === 'play' && g.sent) seams(g.front, nf, T);
       fx.sweep(g.front, nf, tool.x, T, dt);
