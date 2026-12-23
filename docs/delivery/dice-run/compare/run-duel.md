@@ -5,7 +5,7 @@
 ## 图和字
 | 网页元素 | 原型 | 小程序 | 做到没有、差在哪 |
 |---|---|---|---|
-| 地面、宠物 | `dice.js:50`、`stage.js:72` | `index.wxml` 的 `run-ground` | 接口接好了。画归 pet 组，那个目录还没合进来，截图用它分支上的真代码 |
+| 地面、宠物 | `dice.js:50`、`stage.js:72` | `index.wxml` 的 `run-ground` | 接好了。画归 pet 组，截图用的是它的真代码 |
 | 不铺底，故事的背景透出来 | `stage.js:2` | `index.wxss` `.dz` | 齐。城市五种配色并排看过 |
 | 故事的字怎么藏 | `stage.js:102` `tip`、`:108` `enter` | 不在这里 | 归故事页：那一页倒下去、字淡到 0，再放开 `hold`。这里不藏，写在 `HOOK.md` |
 | 地上那摊光跟着骰子、宠物 | `stage.js:82`、`:83` | `engine/lamp.js` → `run-ground.glow` | 齐 |

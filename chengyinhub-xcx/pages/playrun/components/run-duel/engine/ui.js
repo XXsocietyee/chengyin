@@ -27,7 +27,7 @@ function createUi(o) {
   }
   const ui = {
     lead(t) { put('lead', (t || '').split('\n').filter(Boolean).slice(0, 2).map((l, j) => ({ id: j, c: [...l].map((s, i) => ({ id: i, s, d: 450 + (i + j * 5) * 42 })) }))); put('leadText', (t || '').replace(/\n/g, '，')); put('leadBye', false); },
-    say(t, ms) { bubT = 0; if (!t) { bub.on = false; put('bubOn', false); return; } bub = { on: true, text: t, fit: null, room: -1 }; put('bubText', t); put('bubOn', true); if (ms !== 0) bubT = clock.now() + (ms || 1600 + t.length * 110); },
+    say(t, ms) { bubT = 0; if (!t) { bub.on = false; put('bubOn', false); return; } bub = { on: true, text: t, fit: null, room: -1 }; put('bubOn', true); if (ms !== 0) bubT = clock.now() + (ms || 1600 + t.length * 110); },
     row(list) { row = list; place(); put('row', list.map((b, i) => ({ id: i, k: b.k, n: b.n, src: icons(b), used: false, s: '' }))); row.forEach((b, i) => { last[`row[${i}].s`] = ''; last[`row[${i}].used`] = false; }); put('rowCls', list.length > 8 ? 'many' : ''); },
     hit(i) { put(`row[${i}].used`, true); },
     fly(i, ms, s1, leap, to) { if (leap) put('leapAt', i); if (spots[i]) lob(spots[i], to, ms, s1, `row[${i}].s`); },
