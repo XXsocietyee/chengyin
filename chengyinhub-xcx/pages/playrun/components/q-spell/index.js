@@ -19,7 +19,7 @@ Component({
     receipt: { type: null, value: null },
     area: { type: null, value: null },
   },
-  data: { webgl: true, box: '', canvas: '', tray: '', shake: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '' },
+  data: { webgl: true, box: '', canvas: '', tray: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '' },
   observers: {
     'show, look, pal, reduced, area, data': function () { this.open(); },
     'phase, receipt': function (phase, receipt) { if (this.play) this.play.apply(phase, receipt); },

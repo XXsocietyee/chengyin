@@ -513,7 +513,7 @@ function createModel(o) {
 
   g.R = place(new Array(n).fill(1));
   const lines = () => rings.map((r) => r.Q).concat([line()]);
-  return { g, cw, lines, picks, submit, place, ready, light, down, move, up, cancel, choose, rejoin, receive, restore, demo, skip, step, now: () => T, home: () => (from ? from.to : g.R), low: () => Math.max(...g.R.map((r) => r.y + r.h)) };
+  return { g, cw, line, lines, picks, submit, place, ready, light, down, move, up, cancel, choose, rejoin, receive, restore, demo, skip, step, now: () => T, home: () => (from ? from.to : g.R), low: () => Math.max(...g.R.map((r) => r.y + r.h)) };
 }
 
 module.exports = { createModel, MATS };

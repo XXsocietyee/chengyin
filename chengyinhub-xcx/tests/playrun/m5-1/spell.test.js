@@ -106,10 +106,10 @@ for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
     t.clock.adv(1.5);
     assert.deepEqual(t.all('settle'), [{ seq: 1 }]);
     assert.deepEqual(t.play.model.picks(), { 0: '渡', 1: '头' });
-    if (look === 'cyber') { // 只灭错的那一格
+    if (look === 'cyber') { // 照网页，错的那格也不灭
       const { m, B } = t.play.state(), lit = (v) => m.co.filter((c) => c.t0 >= 0 && c.px.some((p) => { const x = (p % (B.RW >> 1)) * 2; return x >= v.x && x < v.x + B.cw; })).length;
       assert.ok(lit(t.play.model.vs[0]) > 0);
-      assert.equal(lit(t.play.model.vs[1]), 0);
+      assert.ok(lit(t.play.model.vs[1]) > 0);
     }
     t.clock.adv(3);
     assert.equal(t.all('answer').length, 1, '同一份不自己再交');
@@ -142,14 +142,15 @@ test('断网：字还在，再摸一遍原样再交；不自己反复交', () =>
   assert.equal(JSON.stringify(t.all('answer')[1]), JSON.stringify(t.all('answer')[0]));
 });
 
-test('整份交（没开掷骰）：wrong 是 null，灯牌全灭；对了只看 all', () => {
+test('整份交（没开掷骰）：wrong 是 null，灯牌不灭、每格都错开；对了只看 all', () => {
   const kit = clone(demo.KIT), t = open(kit, { extra: {}, look: 'cyber' });
   t.clock.adv(1);
   t.pick('渡'); t.pick('头'); t.tapGap(0); t.clock.adv(3);
   assert.deepEqual(contract.submit(t.data, t.all('answer')[0].answer).detail, { mode: 'type', input: '渡头' });
   t.play.apply('wrong', { seq: 1, ok: false, all: false, wrong: null, fail: 0 });
   t.clock.adv(2);
-  assert.ok(t.play.state().m.co.every((c) => c.t0 < 0));
+  assert.ok(t.play.state().m.co.length && t.play.state().m.co.every((c) => c.t0 >= 0));
+  assert.ok(t.play.model.vs.every((v) => v.off));
   t.play.apply('right', { seq: 1, ok: true, all: true, wrong: null, fail: 0 });
   assert.ok(t.play.state().G.won > 0);
 });

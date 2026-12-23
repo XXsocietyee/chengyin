@@ -8,6 +8,9 @@ const KITS = {
   pics: { kit: { ...QA, multi: true, title: '哪几件，还能发出声音？', options: opt(['钟', '收音机', '录音机', '明信片']).map((o, i) => ({ ...o, alt: o.t, img: 'https://sample.test/' + ['clock', 'radio', 'tape-a', 'postcard'][i] + '.jpg' })) }, key: ['o2', 'o3'], right: [1, 2], wrong: [0, 2], ok: '拧到最响，它们说的是同一句话。', no: '有一件早就停了。' },
   table: { kit: { ...QA, title: '簿子上哪一行，写的是她？', table: T, rules: [{ k: '①', t: '周一闭馆，没人来过' }, { k: '②', t: '她坐的是周六的末班船' }, { k: '③', t: '她丢的东西会出声' }], options: T.rows.map((r) => ({ id: r.id, t: r.cells[0] })) }, key: 'r4', bad: { r1: 1, r2: 2, r3: 2, r5: 3 }, right: 3, wrong: 1, ok: '周六，一盘录音带。\n名字写得很轻：阿禾。', no: '那天没有船。' },
 };
+// 同一道题的单选，只为和多选并排看像不像一家
+KITS.one = { ...KITS.multi, kit: { ...KITS.multi.kit, multi: false }, key: 'o1', right: [0, 0] };
+KITS.onepic = { ...KITS.pics, kit: { ...KITS.pics.kit, multi: false }, key: 'o2', right: [1] };
 // 最长：后端 QaEvidenceTableSupport 的上限 5 列 12 行、列名 12 字、格子 24 字、规则 6 条各 30 字；多选 4 项
 const S = '那天夜里最后一班船靠岸的时候码头上只剩下一个抱着录音机等人的姑娘灯还亮着没有人答应';
 const cut = (n, k) => Array.from({ length: n }, (_, i) => S[(i + k) % S.length]).join('');
