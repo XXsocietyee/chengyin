@@ -76,7 +76,7 @@
     ['width', 'height'].forEach((k) => { const p = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, k); Object.defineProperty(c, k, { get: () => p.get.call(c), set: (v) => { p.set.call(c, v); clear(); log('size', { w: c.width, h: c.height, off: !!off }); } }); });
     c.createImage = () => hookImg(new window.Image()); c.requestAnimationFrame = clock.raf; c.cancelAnimationFrame = clock.caf;
     c.createPath2D = (p) => (p ? new Path2D(p) : new Path2D());
-    const tdu = c.toDataURL.bind(c); c.toDataURL = (...a) => { const u = tdu(...a); temp.set(u, { url: u, rec: snap(c) }); log('export', { off: !!off }); exports.push(c); return u; };
+    const tdu = c.toDataURL.bind(c); c.toDataURL = (...a) => { const u = tdu(...a), rec = snap(c); temp.set(u, { url: u, rec }); log('export', { off: !!off }); exports.push({ url: u, width: c.width, height: c.height, _rec: rec }); return u; };
     let g = null;
     c.getContext = (t) => {
       if (t && !/^2d/.test(t)) return null;
@@ -118,7 +118,7 @@
     const W = Math.max(2, Math.round(w * 0.9)), H = Math.max(2, Math.round(h * 0.8)), X = Math.round(x - W / 2), Y = Math.round(y - H / 2);
     let d; try { d = g.getImageData(X, Y, W, H).data; } catch (_) { return null; }
     const px = []; for (let i = 0; i < d.length; i += 4 * Math.max(1, Math.floor(d.length / 4 / 120))) px.push([d[i], d[i + 1], d[i + 2], d[i + 3] / 255]);
-    px.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); return [px[0], px[px.length >> 1], px[px.length - 1]];
+    px.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); return [px[Math.floor(px.length * 0.25)], px[px.length >> 1], px[Math.floor(px.length * 0.75)]];
   }
 
   /* ---------- 动画线程的替身 ---------- */
@@ -199,11 +199,11 @@
       if ('wx:for' in A && !n._in) {
         let l = val(A['wx:for'], sc); if (typeof l === 'number') l = Array.from({ length: l }, (_, i) => i); const it = A['wx:for-item'] || 'item', ix = A['wx:for-index'] || 'index', key = A['wx:key'];
         const list = Array.isArray(l) ? l.map((v, i) => [i, v]) : l && typeof l === 'object' ? Object.entries(l) : typeof l === 'string' ? [...l].map((v, i) => [i, v]) : [];
-        list.forEach(([i, v]) => { const s2 = scope(Object.assign(Object.create(sc.__raw || null), { __raw: null })); const raw = Object.assign({}, I._scopeRaw(sc), { [it]: v, [ix]: i }), sc2 = I._mk(raw); const m = Object.assign({}, n, { attrs: Object.assign({}, A) }); ['wx:for', 'wx:if', 'wx:elif', 'wx:else'].forEach((k) => delete m.attrs[k]); const b = out.length; build([m], sc2, I, out, slots); for (let q = b; q < out.length; q++) out[q].key = (key === '*this' ? v : key && v && v[key] != null ? v[key] : i) + '/' + (q - b); void s2; }); return;
+        list.forEach(([i, v]) => { const s2 = scope(Object.assign(Object.create(sc.__raw || null), { __raw: null })); const raw = Object.assign({}, I.$m_scopeRaw(sc), { [it]: v, [ix]: i }), sc2 = I.$m_mk(raw); const m = Object.assign({}, n, { attrs: Object.assign({}, A) }); ['wx:for', 'wx:if', 'wx:elif', 'wx:else'].forEach((k) => delete m.attrs[k]); const b = out.length; build([m], sc2, I, out, slots); for (let q = b; q < out.length; q++) out[q].key = (key === '*this' ? v : key && v && v[key] != null ? v[key] : i) + '/' + (q - b); void s2; }); return;
       }
       if (n.tag === 'block') return build(n.kids, sc, I, out, slots);
       if (n.tag === 'include') { const p = base(A.src, I.dir); return build(WXML.parse(F[p] || ''), sc, I, out, slots); }
-      if (n.tag === 'template') { const d = A.data ? ev('{' + A.data.trim().replace(/^\{\{|\}\}$/g, '') + '}', sc) : {}, tp = I.tpl[val(A.is, sc)]; if (tp) build(tp, I._mk(Object.assign({}, I.wxs, d)), I, out, slots); return; }
+      if (n.tag === 'template') { const d = A.data ? ev('{' + A.data.trim().replace(/^\{\{|\}\}$/g, '') + '}', sc) : {}, tp = I.tpl[val(A.is, sc)]; if (tp) build(tp, I.$m_mk(Object.assign({}, I.wxs, d)), I, out, slots); return; }
       if (n.tag === 'slot') { out.push({ t: 'slot', at: A.name ? { name: String(val(A.name, sc)) } : {}, kids: [], ev: {} }); return; }
       const v = { t: n.tag, at: {}, ev: {}, ch: {}, props: {}, ds: {}, kids: [], key: null }, child = I.using[n.tag];
       Object.keys(A).forEach((k) => {
@@ -242,10 +242,10 @@
     let at = v.t === 'image' ? el._img : null; const box = el._box || el;
     next.forEach(([k, c]) => { const ref = at ? at.nextSibling : box.firstChild; if (k !== ref) box.insertBefore(k, ref); at = k; if (c.t === '#text') { if (k.data !== c.text) { k.data = c.text; if (!k._new) log('text', {}); } } else patch(k, c, I); k._new = 0; });
     el._kids = next.map((x) => x[0]); el._v = v;
-    if (v.comp) { if (!el._inst) mount(v.comp, v.props, el, I); else el._inst._props(v.props); }
+    if (v.comp) { if (!el._inst) mount(v.comp, v.props, el, I); else el._inst.$m_props(v.props); }
     Object.keys(v.ch).forEach((k) => { const a = v.props[k], b = o.props[k]; if (typeof v.ch[k] === 'function' && (!el._chd || JSON.stringify(a) !== JSON.stringify(b))) { const f = v.ch[k]; clock.setTimeout(() => { try { f(a, b, desc(I.host, I), desc(el, I)); } catch (e) { fail(e, 'wxs'); } }, 1); } }); el._chd = 1; el._live = 1;
   }
-  function drop(k) { if (k._inst) k._inst._gone(); if (k._kids) k._kids.forEach(drop); }
+  function drop(k) { if (k._inst) k._inst.$m_gone(); if (k._kids) k._kids.forEach(drop); }
 
   /* wxs 里拿到的组件描述 */
   function desc(el, I) {
@@ -280,23 +280,23 @@
     const root = I.root = host.attachShadow({ mode: 'open' }); roots.add(root); const st = document.createElement('style'); st.textContent = UA + wx2css(css(path + '.wxss')); root.append(st);
     const box = I.box = document.createElement('mp-root'); box.style.display = 'contents'; root.append(box); box._v = { at: {}, props: {}, kids: [], ch: {}, ds: {} };
     const ast = WXML.parse(F[path + '.wxml'] || ''); (function scan(k) { k.forEach((n) => { if (n.tag === 'wxs') { const m = n.attrs.module; if (n.attrs.src) { const f = base(n.attrs.src, dir); I.wxs[m] = loadWxs(F[f] || '', f, f.replace(/\/[^/]*$/, '')); } else I.wxs[m] = loadWxs(n.kids.map((x) => x.text).join(''), path + '#' + m, dir); } if (n.tag === 'import') { const f = base(n.attrs.src, dir); if (F[f]) scan(WXML.parse(F[f])); } if (n.tag === 'template' && n.attrs.name) I.tpl[n.attrs.name] = n.kids; if (n.kids) scan(n.kids); }); })(ast);
-    const raws = new WeakMap(); I._mk = (r) => { const s = scope(r); raws.set(s, r); return s; }; I._scopeRaw = (s) => raws.get(s) || {};
+    const raws = new WeakMap(); I.$m_mk = (r) => { const s = scope(r); raws.set(s, r); return s; }; I.$m_scopeRaw = (s) => raws.get(s) || {};
     const data = I.data = clone(spec.data) || {}; I.properties = data; Object.keys(spec.properties).forEach((k) => { data[k] = coerce(spec.properties[k], props[k]); });
     Object.keys(spec.methods).forEach((k) => { I[k] = spec.methods[k]; });
     const life = (n, a) => spec.life.forEach((l) => { if (l[n]) try { l[n].apply(I, a || []); } catch (e) { fail(e, path + ' ' + n); } });
     let ready = false, dirty = false;
-    const render = () => { if (I._dead) return; try { patch(box, { t: 'mp-root', at: {}, props: {}, ev: {}, ch: {}, ds: {}, kids: build(ast, I._mk(Object.assign({}, I.wxs, data)), I, []) }, I); } catch (e) { fail(e, path + ' 渲染'); } };
+    const render = () => { if (I.$m_dead) return; try { patch(box, { t: 'mp-root', at: {}, props: {}, ev: {}, ch: {}, ds: {}, kids: build(ast, I.$m_mk(Object.assign({}, I.wxs, data)), I, []) }, I); } catch (e) { fail(e, path + ' 渲染'); } };
     const watch = (names) => { const get = (p) => p.replace(/\.?\*\*$/, '').replace(/\[(\w+)\]/g, '.$1').split('.').reduce((o, k) => (o == null || k === '' ? o : o[k]), data); spec.observers.forEach(([k, f]) => { const ks = k.split(',').map((x) => x.trim()); if (k === '**' || ks.some((p) => names.has(p.split(/[.[]/)[0]))) { const fn = typeof f === 'string' ? I[f] : f; try { fn.apply(I, ks.map(get)); } catch (e) { fail(e, path + ' observer ' + k); } } }); };
-    I.setData = (o, cb) => { if (I._dead) return; const ns = new Set(); Object.keys(o || {}).forEach((k) => ns.add(setPath(data, k, clone(o[k])))); log('set', { keys: Object.keys(o || {}), text: probeText ? JSON.stringify(safe(o)) : '', c: path }); if (ready || dirty) watch(ns); if (ready) render(); if (cb) clock.setTimeout(() => cb.call(I), 1); };
-    I._props = (p) => { const ns = new Set(), ch = []; Object.keys(p).forEach((k) => { if (!(k in spec.properties)) return; const v = coerce(spec.properties[k], p[k]), b = data[k]; if (v === b && (typeof v !== 'object' || v === null)) return; if (JSON.stringify(v) === JSON.stringify(b)) return; data[k] = clone(v); ns.add(k); ch.push([k, v, b]); }); if (!ns.size) return; ch.forEach(([k, v, b]) => { const ob = spec.properties[k] && spec.properties[k].observer; if (ob) try { (typeof ob === 'string' ? I[ob] : ob).call(I, v, b, [k]); } catch (e) { fail(e, path + ' ' + k); } }); watch(ns); render(); };
+    I.setData = (o, cb) => { if (I.$m_dead) return; const ns = new Set(); Object.keys(o || {}).forEach((k) => ns.add(setPath(data, k, clone(o[k])))); log('set', { keys: Object.keys(o || {}), text: probeText ? JSON.stringify(safe(o)) : '', c: path }); if (ready || dirty) watch(ns); if (ready) render(); if (cb) clock.setTimeout(() => cb.call(I), 1); };
+    I.$m_props = (p) => { const ns = new Set(), ch = []; Object.keys(p).forEach((k) => { if (!(k in spec.properties)) return; const v = coerce(spec.properties[k], p[k]), b = data[k]; if (v === b && (typeof v !== 'object' || v === null)) return; if (JSON.stringify(v) === JSON.stringify(b)) return; data[k] = clone(v); ns.add(k); ch.push([k, v, b]); }); if (!ns.size) return; ch.forEach(([k, v, b]) => { const ob = spec.properties[k] && spec.properties[k].observer; if (ob) try { (typeof ob === 'string' ? I[ob] : ob).call(I, v, b, [k]); } catch (e) { fail(e, path + ' ' + k); } }); watch(ns); render(); };
     I.triggerEvent = (n, d) => { if (!parent) log('event', { name: n, detail: safe(d) }); const h = host._ev && host._ev[n]; if (h && host._I) call(host._I, h.fn, { type: n, detail: d, target: { id: host.id, dataset: host._ds || {} }, currentTarget: { id: host.id, dataset: host._ds || {} } }); };
     I.createSelectorQuery = () => query(I); I.createIntersectionObserver = (o) => observer(I, o); I.createMediaQueryObserver = () => ({ observe() {}, disconnect() {} });
     I.selectComponent = (s) => { const e = root.querySelector(cssSel(s)); return e && e._inst || null; }; I.selectAllComponents = (s) => [...root.querySelectorAll(cssSel(s))].map((e) => e._inst).filter(Boolean); I.selectOwnerComponent = () => parent || null; I.groupSetData = (f) => f && f.call(I); I.getRelationNodes = () => []; I.setUpdatePerformanceListener = () => {}; I.hasBehavior = () => false; I.getPageId = () => 'page'; I.triggerPageLifetime = () => {};
     I.animate = (s, kf, ms, cb) => { [...root.querySelectorAll(cssSel(s))].forEach((e) => { const T3 = { translateX: (v) => px(v), translateY: (v) => px(v), translate: (v) => [].concat(v).map(px).join(','), translate3d: (v) => [].concat(v).map(px).join(','), rotate: deg, rotateX: deg, rotateY: deg, rotateZ: deg, scale: (v) => [].concat(v).join(','), scaleX: (v) => v, scaleY: (v) => v, skew: (v) => [].concat(v).map(deg).join(',') }; const fr = kf.map((k) => { const o = {}, t = []; Object.keys(k).forEach((n) => { if (n === 'ease') o.easing = k[n]; else if (n === 'offset' || n === 'opacity') o[n] = +k[n]; else if (T3[n]) t.push(n + '(' + T3[n](k[n]) + ')'); else o[n] = rpx(k[n]); }); if (t.length) o.transform = t.join(' '); return o; }); log('anim', { ms }); try { e.animate(fr, { duration: ms, fill: 'forwards' }); } catch (x) { fail(x, 'animate'); } }); if (cb) clock.setTimeout(() => cb.call(I), ms); };
     I.clearAnimation = (s, o, cb) => { [...root.querySelectorAll(cssSel(s))].forEach((e) => e.getAnimations().forEach((a) => a.cancel())); const f = typeof o === 'function' ? o : cb; if (f) clock.setTimeout(() => f.call(I), 1); };
-    I.applyAnimatedStyle = (s, up, o, cb) => { const es = [...root.querySelectorAll(cssSel(s))]; let last = ''; const w = () => { if (I._dead) return worklets.delete(w); const r = up() || {}, k = JSON.stringify(r); if (k === last) return; last = k; es.forEach((e) => Object.keys(r).forEach((n) => { e.style[n] = rpx(r[n]); })); log('style', { by: 'worklet' }); }; w(); worklets.add(w); cb && cb({ styleId: 1 }); }; I.clearAnimatedStyle = () => {};
-    I._gone = () => { if (I._dead) return; life('detached'); I._dead = true; roots.delete(root); (box._kids || []).forEach(drop); }; I._page = (n) => spec.pageLife.forEach((l) => l[n] && l[n].call(I));
-    I._spec = spec; life('created'); dirty = true;
+    I.applyAnimatedStyle = (s, up, o, cb) => { const es = [...root.querySelectorAll(cssSel(s))]; let last = ''; const w = () => { if (I.$m_dead) return worklets.delete(w); const r = up() || {}, k = JSON.stringify(r); if (k === last) return; last = k; es.forEach((e) => Object.keys(r).forEach((n) => { e.style[n] = rpx(r[n]); })); log('style', { by: 'worklet' }); }; w(); worklets.add(w); cb && cb({ styleId: 1 }); }; I.clearAnimatedStyle = () => {};
+    I.$m_gone = () => { if (I.$m_dead) return; life('detached'); I.$m_dead = true; roots.delete(root); (box._kids || []).forEach(drop); }; I.$m_page = (n) => spec.pageLife.forEach((l) => l[n] && l[n].call(I));
+    I.$m_spec = spec; life('created'); dirty = true;
     Object.keys(spec.properties).forEach((k) => { const ob = spec.properties[k] && spec.properties[k].observer; if (ob && props[k] !== undefined) try { (typeof ob === 'string' ? I[ob] : ob).call(I, data[k], undefined, [k]); } catch (e) { fail(e, path + ' ' + k); } });
     watch(new Set(Object.keys(props))); life('attached'); ready = true; render(); life('ready'); return I;
   }
@@ -316,13 +316,13 @@
   function open(o) {
     close(); now = 0; T.clear(); R.clear(); worklets.clear(); anims.clear(); LOG.length = 0; errs.length = 0; exports.length = 0; probe = !!o.probe; probeText = !!o.probe || !!o.texts; loading = 0;
     Object.keys(mods).forEach((k) => delete mods[k]); Object.keys(wxsMod).forEach((k) => delete wxsMod[k]);
-    const p = o.props; document.getElementById('app-css').textContent = 'html,body{margin:0;height:100%;overflow:hidden}' + UA.replace(':host{display:block}', '') + wx2css(css('app.wxss')) + wx2css(css('pages/play/look-tokens.wxss')) + '#page{position:relative;width:100vw;height:100vh;overflow-y:auto;overflow-x:hidden;background:var(--lk-bg);color:var(--lk-ink);font-family:-apple-system,"PingFang SC","Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif;font-size:16px}#page::-webkit-scrollbar{display:none}';
+    const p = o.props; document.getElementById('app-css').textContent = 'html,body{margin:0;height:100%;overflow:hidden}' + UA.replace(':host{display:block}', '') + wx2css(css('app.wxss')) + wx2css(css('pages/play/look-tokens.wxss')) + '#page{position:relative;width:100vw;height:100vh;overflow-y:auto;overflow-x:hidden;background:var(--lk-bg);color:var(--lk-ink);font-family:-apple-system,"PingFang SC","Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif;font-size:4.5333vw;line-height:1.95}#page::-webkit-scrollbar{display:none}';
     const pal = p.pal || 'default'; stage = document.createElement('div'); stage.id = 'page'; stage.className = 'play look--' + p.look + ' look-palette--' + pal + (o.cls ? ' ' + o.cls : '');
     const a = document.createElement('div'), b = document.createElement('div'), h = document.createElement('mp-c'); a.style.height = (o.before || 0) + 'px'; b.style.height = (o.after || 0) + 'px'; h.style.display = 'block'; if (o.full) h.style.height = innerHeight + 'px'; else if (o.pad) h.style.margin = '0 ' + o.pad + 'px';
     stage.append(a, h, b); document.body.append(stage); h._ev = {}; h._ds = {};
     try { comp = mount('pages/playrun/components/' + o.name + '/index', p, h, null); } catch (e) { fail(e, '挂载'); comp = null; } return !!comp;
   }
-  function close() { if (comp) comp._gone(); if (stage) stage.remove(); comp = null; stage = null; roots.clear(); }
+  function close() { if (comp) comp.$m_gone(); if (stage) stage.remove(); comp = null; stage = null; roots.clear(); }
 
   /* ---------- 看画面 ---------- */
   const flipped = (e) => { let n = e, hide = []; while (n && n.nodeType === 1) { if (getComputedStyle(n).backfaceVisibility === 'hidden') hide.push(n); n = n.parentNode instanceof ShadowRoot ? n.parentNode.host : n.parentElement; } return hide.some((h) => { let M = new DOMMatrix(), q = h; while (q && q.nodeType === 1) { const t = getComputedStyle(q).transform; if (t && t !== 'none') M = new DOMMatrix(t).multiply(M); q = q.parentNode instanceof ShadowRoot ? q.parentNode.host : q.parentElement; } return M.m33 < 0; }); };
@@ -334,7 +334,7 @@
     const out = [];
     walk((n) => {
       if (n.nodeType === 1 && /^(STYLE|SCRIPT)$/.test(n.tagName)) return false;
-      if (n.nodeType === 3) { const t = n.data; if (!t.trim()) return; const p = parentOf(n), o = vis(p); const g = document.createRange(), cs = getComputedStyle(p); g.selectNodeContents(n); const rs = [...g.getClientRects()].filter((r) => r.width > 0.5); if (!rs.length) return; const b = g.getBoundingClientRect(); out.push({ text: t.trim(), dom: 1, o, color: cs.color, fs: parseFloat(cs.fontSize), l: b.left, t: b.top, r: b.right, b: b.bottom, x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2, lines: rs.length, hide: cs.color === 'rgba(0, 0, 0, 0)', clip: clipped(p, b) }); return; }
+      if (n.nodeType === 3) { const t = n.data; if (!t.trim()) return; const p = parentOf(n), o = vis(p); const g = document.createRange(), cs = getComputedStyle(p); g.selectNodeContents(n); const rs = [...g.getClientRects()].filter((r) => r.width > 0.5); if (!rs.length) return; const b = g.getBoundingClientRect(); out.push({ text: t.trim(), dom: 1, o, color: cs.color, fs: parseFloat(cs.fontSize), l: b.left, t: b.top, r: b.right, b: b.bottom, x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2, lines: rs.length, tops: rs.map((r) => r.top), hide: cs.color === 'rgba(0, 0, 0, 0)', clip: clipped(p, b) }); return; }
       const rec = n.tagName === 'CANVAS' ? n._rec && { texts: n._rec.texts, w: n.width, h: n.height } : n._tag === 'image' ? n._rec : null;
       if (rec && rec.texts.length) { const o = vis(n), m = matrixOf(n), W = n.offsetWidth || 1, H = n.offsetHeight || 1; rec.texts.forEach((q) => { const [x, y] = m(q.x / rec.w * W, q.y / rec.h * H), k = W / rec.w * m.k; out.push({ text: q.text, dom: 0, o: o * q.alpha, color: q.color, fs: q.h * k, l: x - q.w * k / 2, r: x + q.w * k / 2, t: y - q.h * k / 2, b: y + q.h * k / 2, x, y, under: q.under, rot: q.rot }); }); }
     }); return out;
@@ -342,7 +342,7 @@
   /* 逐个字的位置和颜色。画布上一次落笔好几个字的，按宽度摊开；叠着画了好几层的算一个，n 记层数 */
   const spread = (q, W) => { const cs = [...q.text], a = q.rot || 0, u = cs.map((c) => (c.charCodeAt(0) > 0x2e7f ? 1 : 0.55)), sum = u.reduce((x, y) => x + y, 0) || 1; let at = -q.w / 2; return cs.map((c, i) => { const w = q.w * u[i] / sum, m = at + w / 2; at += w; return { c, x: q.x + Math.cos(a) * m, y: q.y + Math.sin(a) * m, color: q.color, one: cs.length === 1 }; }); };
   const dedupe = (l, near) => { const o = []; l.forEach((q) => { if (!q.c.trim()) return; const s = o.find((p) => p.c === q.c && Math.hypot(p.x - q.x, p.y - q.y) < near); if (s) { s.n++; s.color = q.color; } else o.push(Object.assign({ n: 1 }, q)); }); return o; };
-  function chars() { const o = []; const btn = []; walk((n) => { if (n.nodeType === 1 && n._ev && n._ev.tap && n !== comp.host) btn.push(n); });
+  function chars() { const o = []; const btn = []; walk((n) => { if (n.nodeType === 1 && n._ev && n._ev.tap && n !== comp.host && n.getBoundingClientRect().height < 100) btn.push(n); });
     walk((n) => { if (n.nodeType === 1 && (n.tagName === 'STYLE' || btn.includes(n) && textIn(n))) return false; if (n.nodeType === 3) { const p = parentOf(n); if (vis(p) < 0.05) return; const col = getComputedStyle(p).color; let i = 0; for (const c of n.data) { const g = document.createRange(); g.setStart(n, i); g.setEnd(n, i + c.length); i += c.length; const r = g.getBoundingClientRect(); if (c.trim() && r.width) o.push({ c, x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2, color: col, dom: 1 }); } return; } });
     texts().filter((t) => !t.dom && t.o > 0.05).forEach((t) => spread({ text: t.text, x: t.x, y: t.y, w: t.r - t.l, rot: t.rot, color: t.color }).forEach((q) => o.push(q))); return dedupe(o, 4); }
   const charsOf = (c) => { const l = []; c._rec.texts.forEach((t) => spread(t).forEach((q) => l.push(q))); return dedupe(l, c.width / 90); };
@@ -350,7 +350,7 @@
   function matrixOf(el) { const r = el.getBoundingClientRect(); let M = new DOMMatrix(), n = el; while (n && n.nodeType === 1) { const t = getComputedStyle(n).transform; if (t && t !== 'none') M = new DOMMatrix(t).multiply(M); n = n.parentNode instanceof ShadowRoot ? n.parentNode.host : n.parentElement; } const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, w = el.offsetWidth, h = el.offsetHeight; const f = (x, y) => { const X = x - w / 2, Y = y - h / 2; return [cx + M.a * X + M.c * Y, cy + M.b * X + M.d * Y]; }; f.k = Math.hypot(M.a, M.b) || 1; return f; }
   function taps() { const out = []; walk((n) => { if (n.nodeType !== 1 || !n._ev || !n._ev.tap || n === comp.host) return; const r = rect(n), o = vis(n); if (r.width < 1 || o < 0.1 || getComputedStyle(n).pointerEvents === 'none') return; let inner = 0; walk((q) => { if (q !== n && q._ev && q._ev.tap && vis(q) > 0.1) inner++; }, n); out.push(Object.assign(r, { o, inner, text: textIn(n), role: n.getAttribute('role') || '', label: n.getAttribute('aria-label') || '', dis: n.hasAttribute('disabled') || n.getAttribute('aria-disabled') === 'true', big: r.width * r.height > innerWidth * innerHeight * 0.55, bg: getComputedStyle(n).backgroundColor, color: getComputedStyle(n).color })); }); return out; }
   const textIn = (n) => { let s = ''; walk((q) => { if (q.nodeType === 1 && q.tagName === 'STYLE') return false; if (q.nodeType === 3) s += q.data; }, n); return s.trim(); };
-  function images() { const out = []; walk((n) => { if (n._tag === 'image') out.push(Object.assign(rect(n), { src: n._props.src || '', o: vis(n), st: n._st || '' })); else if (n.tagName === 'CANVAS' && n._rec) n._rec.images.forEach((q) => { const W = n.offsetWidth, [x, y] = matrixOf(n)(q.x / n.width * W, q.y / n.height * n.offsetHeight), k = W / n.width; out.push({ src: q.src, o: vis(n), left: x - q.w * k / 2, top: y - q.h * k / 2, width: q.w * k, height: q.h * k, st: 'ok' }); }); else if (n.nodeType === 1) { const m = /url\(["']?([^"')]+)/.exec(getComputedStyle(n).backgroundImage); if (m) out.push(Object.assign(rect(n), { src: m[1], o: vis(n), st: 'css' })); } }); return out; }
+  function images() { const out = []; walk((n) => { if (n._tag === 'image') out.push(Object.assign(rect(n), { src: n._props.src || '', o: vis(n), st: n._st || '' })); else if (n.tagName === 'CANVAS' && n._rec) n._rec.images.forEach((q) => { const W = n.offsetWidth, [x, y] = matrixOf(n)(q.x / n.width * W, q.y / n.height * n.offsetHeight), k = W / n.width; out.push({ src: q.src, cv: 1, o: vis(n), left: x - q.w * k / 2, top: y - q.h * k / 2, width: q.w * k, height: q.h * k, st: 'ok' }); }); else if (n.nodeType === 1) { const m = /url\(["']?([^"')]+)/.exec(getComputedStyle(n).backgroundImage); if (m) out.push(Object.assign(rect(n), { src: m[1], o: vis(n), st: 'css' })); } }); return out; }
   function labels() { const out = []; walk((n) => { if (n.nodeType === 1 && n.getAttribute('aria-label') && vis(n) > 0.01) out.push(n.getAttribute('aria-label')); }); return out; }
   function scrollers() { const out = []; walk((n) => { if (n.nodeType !== 1) return; const c = getComputedStyle(n); if (/auto|scroll/.test(c.overflowY) && n.scrollHeight > n.clientHeight + 1 || /auto|scroll/.test(c.overflowX) && n.scrollWidth > n.clientWidth + 1) out.push((n.className || n.tagName) + ' ' + n.scrollHeight + '>' + n.clientHeight); }); return out; }
   function canvases() { const out = []; walk((n) => { if (n.tagName === 'CANVAS') out.push(Object.assign(rect(n), { pw: n.width, ph: n.height, o: vis(n) })); }); return out; }
@@ -363,11 +363,14 @@
     const r = rect(comp.host), a = { y: r.top, top: r.top, height: r.height, viewH: innerHeight, scrollTop: stage.scrollTop, scrollHeight: stage.scrollHeight, clientHeight: stage.clientHeight, atBottom: stage.scrollTop + stage.clientHeight >= stage.scrollHeight - 3 };
     let d = null; try { d = requireFrom(comp.dir)('./demo.js'); } catch (_) { d = null; }
     if (d && typeof d.drive === 'function') { try { d.drive(comp, a); } catch (e) { fail(e, 'demo.drive'); } return 'demo.drive'; }
+    if (typeof comp.link === 'function' && !comp.$m_link) { comp.$m_link = 1; const all = () => { const q = query({ root: document }); const f = q.select; q.select = () => f('#page'); return q; }; try { comp.link({ host: { createSelectorQuery: all, animate: () => log('timeline', {}), clearAnimation: () => {} }, scroll: '#page' }); } catch (e) { fail(e, 'link'); } }
+    if (typeof comp.link === 'function') return 'link()';
+    if (typeof comp.moved === 'function') { if (comp.$m_y !== stage.scrollTop) { comp.$m_y = stage.scrollTop; comp.moved(); } return 'moved()'; }
     const m = ['onScroll', 'onPageScroll', 'scroll', 'setScroll', 'onChapterScroll'].find((k) => typeof comp[k] === 'function'); if (m) { try { comp[m](Object.assign({ detail: a, type: 'scroll' }, a)); } catch (e) { fail(e, m); } return m + '()'; }
-    const p = Object.keys(comp._spec.properties).find((k) => /^(scroll|scrollTop|scrollY)$/.test(k)); if (p) { comp._props({ [p]: a.scrollTop }); return p + ' 属性'; }
+    const p = Object.keys(comp.$m_spec.properties).find((k) => /^(scroll|scrollTop|scrollY)$/.test(k)); if (p) { comp.$m_props({ [p]: a.scrollTop }); return p + ' 属性'; }
     return '';
   }
-  window.MINI = { chars, charsOf, F, LOG, errs, tick, settle, open, close, touch, texts, taps, images, labels, scrollers, canvases, hostRect, look, drive, exports, temp, snap, requireFrom, hookCanvas, getComp: () => comp, getStage: () => stage, set: (p) => comp._props(p), scrollTo: (y) => { stage.scrollTop = y; }, clearLog: () => { LOG.length = 0; }, now: () => now, count: (ks) => LOG.filter((e) => ks.includes(e.k)).length, events: () => LOG.filter((e) => e.k === 'event').map((e) => ({ t: e.t, name: e.name, detail: e.detail })), probe: (v) => { probe = v; } };
+  window.MINI = { chars, charsOf, F, LOG, errs, tick, settle, open, close, touch, texts, taps, images, labels, scrollers, canvases, hostRect, look, drive, exports, temp, snap, requireFrom, hookCanvas, getComp: () => comp, getStage: () => stage, set: (p) => comp.$m_props(p), scrollTo: (y) => { stage.scrollTop = y; }, clearLog: () => { LOG.length = 0; }, now: () => now, count: (ks) => LOG.filter((e) => ks.includes(e.k)).length, events: () => LOG.filter((e) => e.k === 'event').map((e) => ({ t: e.t, name: e.name, detail: e.detail })), probe: (v) => { probe = v; } };
 })();
 /* 几个常用的组合动作 */
 (function () {

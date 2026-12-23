@@ -42,10 +42,12 @@ function old(c, dir, base) {
 
 /* ---------- 10 体积 ---------- */
 function size(c, dir) {
-  const root = path.join(dir, PR), n = (d) => walk(d).filter((f) => !/\.md$/.test(f)).reduce((a, f) => a + fs.statSync(f).size, 0);
+  const root = path.join(dir, PR), n = (d) => walk(d).filter((f) => /\.(js|json|wxml|wxss|wxs)$/.test(f) && !/(^|[\\/])demo\.js$/.test(f)).reduce((a, f) => a + fs.statSync(f).size, 0), etc = (d) => walk(d).filter((f) => !/\.(js|json|wxml|wxss|wxs|md)$/.test(f)).reduce((a, f) => a + fs.statSync(f).size, 0);
   if (!fs.existsSync(root)) return c.add('未交付', 'pages/playrun', '分包还不存在');
-  const all = n(root); c.is(all <= 1200 * 1024, 'pages/playrun 合计 ≤ 1200 KB', kb(all) + '（源码字节，不含 .md；真实包大小以开发者工具为准）');
-  D.NAMES.forEach((k) => { const d = path.join(root, 'components', k); if (fs.existsSync(d)) c.add('过', k, kb(n(d))); else c.none(k); });
+  const all = n(root) + etc(root); c.is(all <= 680 * 1024, 'pages/playrun 合计 ≤ 680 KB', kb(all) + '（未压缩，不算 demo.js 和 .md；真实包大小以开发者工具为准）');
+  const has = D.NAMES.filter((k) => fs.existsSync(path.join(root, 'components', k))), one = has.map((k) => [k, n(path.join(root, 'components', k))]), sum = one.reduce((a, x) => a + x[1], 0);
+  if (has.length) c.is(sum <= 80 * 1024, '本组组件合计 ≤ 80 KB', kb(sum) + '：' + one.map(([k, v]) => k + ' ' + kb(v) + '（分到 ' + D.KB[k] + (v > D.KB[k] * 1024 ? '，超了' : '') + '）').join('、'));
+  D.NAMES.filter((k) => !has.includes(k)).forEach((k) => c.none(k));
 }
 
 /* ---------- 11 卫生 ---------- */
@@ -62,7 +64,8 @@ function clean(c, dir, base) {
   else l = walk(dir).map((f) => path.relative(dir, f));
   /* 改过的旧文件只看新加的行，不翻旧账 */
   const bad = []; let n = 0;
-  l.forEach((f) => { const p = path.join(dir, f); if (!fs.existsSync(p) || !fs.statSync(p).isFile() || /\.(png|jpe?g|webp|gif|woff2?|ttf|mp3|mp4|zip)$/i.test(f)) return; n++; let s = fs.readFileSync(p, 'utf8'); if (rev != null && tryGit(dir, 'cat-file', '-e', rev.trim() + ':' + f) != null) s = git(dir, 'diff', '-U0', '--no-color', rev.trim(), '--', f).split('\n').filter((x) => x[0] === '+' && !x.startsWith('+++')).map((x) => x.slice(1)).join('\n'); RULES.forEach(([k, re]) => hits(s, re).forEach(([ln]) => bad.push(k + ' ' + f + ':' + ln))); });
+  l.forEach((f) => { const p = path.join(dir, f); if (!fs.existsSync(p) || !fs.statSync(p).isFile() || /\.(png|jpe?g|webp|gif|woff2?|ttf|mp3|mp4|zip)$/i.test(f)) return; n++; let s = fs.readFileSync(p, 'utf8'); if (rev != null && tryGit(dir, 'cat-file', '-e', rev.trim() + ':' + f) != null) s = git(dir, 'diff', '-U0', '--no-color', rev.trim(), '--', f).split('\n').filter((x) => x[0] === '+' && !x.startsWith('+++')).map((x) => x.slice(1)).join('\n'); /* 各组测试里拿占位文案当禁词来查，不算抄进来 */
+    RULES.filter(([k]) => !(k === '占位文案' && /(^|\/)tests\/.*\.js$/.test(f))).forEach(([k, re]) => hits(s, re).forEach(([ln]) => bad.push(k + ' ' + f + ':' + ln))); });
   if (!n) return c.skip('新文件', '一个新加或改过的文件也没找到');
   c.is(!bad.length, '新文件里没有占位文案、密钥、IP、手机号', '看了 ' + n + ' 个新加或改过的文件', bad.length + ' 处：' + bad.slice(0, 30).join('；'));
 }
@@ -76,14 +79,14 @@ function compare(c, dir, P) {
     const id = D.ID[k], has = fs.existsSync(path.join(dir, PR, 'components', k)), f = [id, id.toUpperCase(), k].flatMap((n) => [path.join(dir, X, 'tests/playrun', n, 'COMPARE.md'), path.join(dir, PR, 'components', n, 'COMPARE.md')]).find((q) => fs.existsSync(q));
     if (!f) return has ? c.is(false, k, 'tests/playrun/' + id + '/COMPARE.md 不在') : c.none(k);
     if (seen[f]) return c.is(new RegExp(k).test(seen[f]), k, '和同组的写在一张表里', '同组那张表里没提到 ' + k); const s = seen[f] = fs.readFileSync(f, 'utf8');
-    const rows = s.split('\n').filter((l) => /^\s*\|/.test(l) && !/^\s*\|[\s:|-]+\|?\s*$/.test(l)).filter((l) => !/网页出处/.test(l)), bad = [], diff = []; let refs = 0;
+    const none = [], rows = s.split('\n').filter((l) => /^\s*\|/.test(l) && !/^\s*\|[\s:|-]+\|?\s*$/.test(l)).filter((l) => !/网页出处/.test(l)), bad = [], diff = []; let refs = 0;
     rows.forEach((r) => {
-      const cells = r.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((x) => x.trim()), name = cells[0].slice(0, 24), st = cells.map((x) => /^\**(做到|没做|有差别)/.exec(x)).find(Boolean), rf = [...r.matchAll(/([\w./-]+\.(?:js|css|html|json|py)):(\d+)/g)].filter((m) => !/^(pages|components|story-|run-card)/.test(m[1]));
-      if (!st) bad.push(name + ' 没写状态'); else if (st[1] !== '做到') diff.push(name + '（' + st[1] + '）' + (cells[cells.length - 1] === st[0] ? '' : cells[cells.length - 1].slice(0, 40)));
-      if (!rf.length) bad.push(name + ' 没写网页出处');
+      const cells = r.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((x) => x.trim()), name = cells[0].slice(0, 24), st = cells.map((x) => /^\**(做到|没做|有差别|不涉及)/.exec(x)).find(Boolean), rf = [...r.matchAll(/([\w./-]+\.(?:js|css|html|json|py)):(\d+)/g)].filter((m) => !/^(pages|components|story-|run-card)/.test(m[1]));
+      if (!st) bad.push(name + ' 没写状态'); else if (st[1] === '没做' || st[1] === '有差别') diff.push(name + '（' + st[1] + '）' + (cells[cells.length - 1] === st[0] ? '' : cells[cells.length - 1].slice(0, 40)));
+      if (!rf.length) { if (/网页.{0,8}(没|是)|浏览器|原型.{0,6}没|^(无|没有|新加|—|-)/.test(cells[1] || '')) none.push(name); else bad.push(name + ' 没写网页出处（要有 文件:行）'); }
       rf.forEach((m) => { if (!P) return; refs++; const q = protoFile(P, m[1]); if (!q) bad.push(name + '：原型里没有 ' + m[1]); else if (+m[2] < 1 || +m[2] > P.lines(q).length) bad.push(name + '：' + m[1] + ' 没有第 ' + m[2] + ' 行'); });
     });
-    c.is(rows.length > 0 && !bad.length && new RegExp(k).test(s), k, rows.length + ' 行，' + refs + ' 处出处都在' + (diff.length ? '。没做／有差别：' + diff.join('；') : ''), !rows.length ? '表是空的' : bad.slice(0, 20).join('；') || '表里没提到 ' + k);
+    c.is(rows.length > 0 && !bad.length && new RegExp(k).test(s), k, rows.length + ' 行，' + refs + ' 处出处都在' + (none.length ? '，' + none.length + ' 行写明网页没有' : '') + (diff.length ? '。没做／有差别：' + diff.join('；') : ''), !rows.length ? '表是空的' : bad.slice(0, 20).join('；') || '表里没提到 ' + k);
   });
   if (!P) c.skip('抽查出处', '取不到 origin/proto/dice-run');
 }
