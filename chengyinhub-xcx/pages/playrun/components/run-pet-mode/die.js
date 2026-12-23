@@ -29,6 +29,7 @@ function createDie(o) {
       return a.land(n).then(() => { if (off || act !== a) return false; act = null; B.light(true, S.reduced); return true; });
     },
     glow(k) { if (!B || act || k === last || k == null) return; last = k; const c = B.k; B.light(true, true); B.tint(k === 'crit' ? c.crit : k ? c.ok : c.no, 620); B.kick(.8); },
+    look: () => Object.assign(at(), { body: B }),
     start() { if (B && !off) S.start(); }, stop() { S.stop(); },
     free() { if (off) return; off = true; act = null; S.free(); }
   };
