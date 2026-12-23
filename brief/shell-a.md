@@ -1,5 +1,5 @@
 # 外壳第三轮 · 画面（shell-a）
-先读 `00-共同.md`。从最新 `dice/questions-integ` 切 `dice/shell-a`。
+先读 `00-共同.md`。从最新 `dice/questions-integ` 切 `dice/m5-0-r3`。
 只动：`q-shell/` 的 `entry.js`、`index.wxss`、`layout.js`、`cue.js`、`index.js`、`index.wxml` 里和画面有关的行，`q-kit/entry.js`，`q-dot/engine/model.js` 的 `FROM`，`tests/playrun/m5-0/`。
 **不动** `machine.js`、`contract.js`、反馈那一行的重来/限时逻辑：另一个代理 `shell-b` 在写。
 以跑起来的网页为准（`../proto/proto/run/site`）。下面是逐帧对照后归外壳的差别：
@@ -24,6 +24,9 @@
 
 14. 选图答对：题面从 0.5 秒起用 0.4 秒淡掉（现在到读回复才淡），图推近到上沿 112（`m5-4/wire.test.js` 里「不高于 area.top-26」那条跟着改）；答错那句话判错后 0.85 秒出，不等 `settle`。选图一次答对的宠物转圈数在 `q-image/pet.js` 的 `spin`，说明见 PR 643。
 15. 连线整张底边是屏高减 32（现在高 2 px）；出那句话时整张往下让约 5 px。
+
+16. 剧情的宠物慢慢走来、闻一闻、坐下（PR 624 正文「要外壳改的」）；PR 614、624、635、638 正文同一节里还没列到这里的，一起核一遍。
+17. 剧情选择纸本：「提示」那句是棕黄色，现在是墨色（`q-story`）。
 
 `walk.js` 网页那边 `clock.install` 后加 `pauseAt`；第 108 行、`m5-1/shot.js:13`、`m5-10/side.js:160` 写文件时取 `buildPage().html`。
 别重做：`act up/fallback`、`core/fonts.js` 装好后重开、`judge.text`、`slots[].stub`、`peek` 已经在集成分支里。
