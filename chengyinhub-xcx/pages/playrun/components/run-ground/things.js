@@ -17,7 +17,7 @@ const { toLand, pxAt, EYE } = require('./lens.js');
 const { fog, LIFT } = require('./fx.js');
 const { rgba, rgb, WHITE } = require('./themes.js');
 const KAI = 'CyWenKai,"Kaiti SC",STKaiti,"Songti SC",serif';   // 网络字体没下到就用后面的系统字
-const HOLD = 24, AGAIN = 5000;
+const HOLD = 24, AGAIN = 5000, DARK = '#000000'; /* ds-ok 大字的暗边，照原型 */
 const ratio = im => { const w = im && (im.naturalWidth || im.width), h = im && (im.naturalHeight || im.height); return w && h ? w / h : 0; };
 function boxOf(v, q) { const p = toScreen(v, q), h = p.tall * (q.scale == null ? .3 : q.scale), w = h * (ratio(q.img) || 1); return { x: p.x - w / 2, y: p.y - h - (q.up || 0) * p.tall, w, h }; }
 function createThings(load, now) {
@@ -40,7 +40,7 @@ function createThings(load, now) {
     if (!air) return null; if (words.has(t)) return words.get(t); const W = air.T.word, soft = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, font = W.fat ? '700 ' + PX + 'px ' + KAI : '800 ' + PX + 'px sans-serif', probe = air.make(4, 4).getContext('2d'); probe.font = font;
     const w = Math.ceil((probe.measureText(t).width || PX * t.length) + PAD * 2), h = Math.ceil(PX * 1.16 + PAD), U = t.length > 2 ? 4.6 : 6.4, one = PX / U, M = 24, cv = (a, b) => { const c = air.make(Math.ceil(a), Math.ceil(b)), y = c.getContext('2d'); return { c, y }; };
     const tint = c => { const o = cv(w, h), y = o.y; y.font = font; y.textAlign = 'center'; y.textBaseline = 'alphabetic'; y.fillStyle = y.strokeStyle = c; y.lineJoin = 'round'; const by = PAD / 2 + PX * .96; y.fillText(t, w / 2, by); if (W.fat) { y.lineWidth = PX * W.fat; y.strokeText(t, w / 2, by); } return o; }, near = (a, b, k) => 'rgb(' + rgb(a).map((n, i) => Math.round(n + (rgb(b)[i] - n) * k)).join() + ')';
-    const face = tint(near(W.face, WHITE, .3)), dark = tint(near(W.face, '#000000', .3)), flat = tint(W.face), gone = []; face.y.globalCompositeOperation = 'source-atop'; face.y.drawImage(dark.c, 1.6, 1.6); flat.y.globalCompositeOperation = 'destination-in'; flat.y.drawImage(dark.c, 1.6, 1.6); flat.y.drawImage(dark.c, -1.6, -1.6); face.y.drawImage(flat.c, 0, 0); if (W.cap) { const s = tint(WHITE); s.y.globalCompositeOperation = 'source-atop'; s.y.drawImage(face.c, 0, 5.5); gone.push(s); }
+    const face = tint(near(W.face, WHITE, .3)), dark = tint(near(W.face, DARK, .3)), flat = tint(W.face), gone = []; face.y.globalCompositeOperation = 'source-atop'; face.y.drawImage(dark.c, 1.6, 1.6); flat.y.globalCompositeOperation = 'destination-in'; flat.y.drawImage(dark.c, 1.6, 1.6); flat.y.drawImage(dark.c, -1.6, -1.6); face.y.drawImage(flat.c, 0, 0); if (W.cap) { const s = tint(WHITE); s.y.globalCompositeOperation = 'source-atop'; s.y.drawImage(face.c, 0, 5.5); gone.push(s); }
     /* 雪：每一笔顶上往下五六个像素是白的，边上一波一波 */
     const snow = (o, n) => { if (!W.cap) return o; const top = tint(WHITE), m = cv(w, h); for (let i = 0; i < w; i += 4) m.y.drawImage(dark.c, i, 0, 4, h, i, n + (n > 5 ? 1.5 * Math.sin(i / w * 90) : 0), 4, h); m.y.globalCompositeOperation = 'source-in'; m.y.drawImage(o.c, 0, 0); top.y.drawImage(m.c, 0, 0); gone.push(top, m); return top; };
     /* 一层一层往前：越靠前越大，往左下挪。z 是往前多少 */
