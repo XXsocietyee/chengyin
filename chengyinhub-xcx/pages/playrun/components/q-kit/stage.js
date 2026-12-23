@@ -1,13 +1,15 @@
 // 一块画布，浏览器和微信同一套写法。大小走 playrun/core/canvas.js（单边 ≤ 1365）。
 const { sizeCanvas, freeCanvas } = require('../../core/canvas.js');
 
+// 浏览器才有 document 和 Image，小程序里是空的，只在截图和检查时用到
+const web = typeof globalThis === 'undefined' ? {} : globalThis;
 const inWx = () => typeof wx !== 'undefined' && typeof wx.createOffscreenCanvas === 'function';
 
 // 离屏画布：画字形、做贴图用。没有画布的地方（node）给 null
 function offscreen(w, h) {
   let canvas = null;
   if (inWx()) canvas = wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
-  else if (typeof document !== 'undefined') canvas = document.createElement('canvas');
+  else if (web.document) canvas = web.document.createElement('canvas');
   if (!canvas) return null;
   canvas.width = w;
   canvas.height = h;
@@ -36,7 +38,7 @@ function stage(canvas, opts) {
     },
     image(url) {
       return new Promise((resolve, reject) => {
-        const img = typeof canvas.createImage === 'function' ? canvas.createImage() : new Image();
+        const img = typeof canvas.createImage === 'function' ? canvas.createImage() : new web.Image();
         img.onload = () => (dead ? reject(new Error('画布已经放掉')) : resolve(img));
         img.onerror = () => reject(new Error('图没取到'));
         img.src = url;
