@@ -56,11 +56,12 @@ Component({
       if (!this._ready) return;
       const p = this.properties, d = p.data || {}, m = this._m, now = this._clk.now();
       if (!this._f) this._measure();
-      if (this._back) { if (!p.show) return; this._gone(); }          // 正往回收，又点开了
+      const show = p.show && !d.back;                                 // data.back：玩家按了返回，倒着收回去，外面到时间再拆
+      if (this._back) { if (!show) return; this._gone(); }          // 正往回收，又点开了
       const dice = !!(p.run && p.run.enabled), lk = [p.look, p.pal, dice].join('|'); if (lk !== this._lk) { this._lk = lk; this.setData({ dice, vars: vars(p.look, p.pal, dice) }); }   // 开没开掷骰只在这里认一次，题跟着
       const ph = m.view().ph, x = Object.assign({}, d, { look: p.look, reduced: p.reduced, run: p.run });
       this._home = d.home || null;
-      if (!p.show) { this._doneKey = ''; if (ph === 'closed' || ph === 'fly') return; if (ph !== 'done') { this._leave(); return; } m.close(now); } else if (ph === 'closed' || ph === 'done') {
+      if (!show) { this._doneKey = ''; if (ph === 'closed' || ph === 'fly') return; if (ph !== 'done') { this._leave(); return; } m.close(now); } else if (ph === 'closed' || ph === 'done') {
         const q = C.question(d.kit, p.look, { run: p.run, stop: d.stop, node: d.node, name: d.name, stem: d.stem }), k = q ? keyOf(d.kit, q, d.stop) : '';
         if (!k && !this._doneKey && d.stop === 0 && d.kit && !d.kit.ended) this.fireAct('fallback');   // 支线的题新画面不接
         if (!k || k === this._doneKey) return;                     // 刚做完的这一道，等页面收走
@@ -94,7 +95,7 @@ Component({
       const m = this._m, v = m.view(), f = this._f, d = this.data, n = {}, put = (k, x) => { if (!same(d[k], x)) n[k] = x; };
       const was = this._ph; this._ph = v.ph;
       put('on', v.open); put('phase', v.phase); put('receipt', v.receipt); put('q', v.data);
-      put('leaving', false); put('keep', v.open ? KEPT.get(this._key) || null : null); put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); put('entering', v.ph === 'enter');
+      put('leaving', false); put('keep', v.open ? KEPT.get(this._key) || (this.properties.data || {}).kept || null : null); put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); put('entering', v.ph === 'enter');
       if (d.tip && ['play', 'wrong', 'judging', 'off'].indexOf(v.ph) < 0) put('tip', '');
       if (v.ph !== 'right' && v.ph !== 'read' && v.ph !== 'fly') { if (!(v.kind === 'sorting' && v.ph === 'judging')) put('won', false); put('shut', false); }
       const said = v.msg || (v.ph === 'wrong' && this._soon && v.receipt ? v.receipt.text : ''), bad = v.bad || (!v.msg && !!said), own = bad && v.kind === 'choice' && !(v.data && v.data.multi), r = v.reply;
@@ -172,7 +173,7 @@ Component({
     /* ---------- 没做完就回故事：进来那一段倒着演，题收回成那几行字 ---------- */
     _leave() {
       const from = C.toList((this.properties.data || {}).from), still = this.properties.reduced, v = this._m.view(), kid = this._kid();
-      if (kid && kid.save && v.phase !== 'right' && !v.over) hold(this._key, kid.save());
+      if (kid && kid.save && v.phase !== 'right' && !v.over) { const s = kid.save(); hold(this._key, s); if (s) this.fireAct('keep', { state: s }); }
       const at = Math.min(WHOLE(v.kind), this._entry ? this._ent : v.ph === 'enter' ? 0 : 9), end = () => this._gone();   // 进到一半就按返回，从那一刻往回倒
       Object.keys(this._offs).forEach((k) => this._off(k)); if (this._nudge) this._nudge.pause(); this._back = true; if (this._entry) this._entry();
       this.setData({ leaving: true, pets: false, entry: true });

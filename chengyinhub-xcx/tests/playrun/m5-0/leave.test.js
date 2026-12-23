@@ -15,6 +15,10 @@ function page(name, data) {
   const P = { clk, acts, env, s: mount(), show(v, x) { show = v; if (x) more = x; P.s.setProps(props()); }, again() { P.s = mount(); } };
   return P;
 }
+test('故事页给 back：一样倒着收，收完不再自己打开；上次的样子从 kept 来', () => {
+  const P = page('match'); P.show(true, { back: true }); eq(P.s.data.leaving, true); P.clk.go(300); eq([gone(P), P.s.data.on], [1, false]); P.clk.go(3000); P.show(true, { back: true }); eq(P.s.data.on, false);
+  P.show(true, { back: false, kept: { slots: [1, 0], wait: [] } }); eq([P.s.data.on, P.s.data.keep], [true, { slots: [1, 0], wait: [] }]);
+});
 const gone = (P) => P.acts.filter((x) => x === 'gone').length;
 
 test('按返回：外壳先不拆，收完发一次 gone 再拆', () => {
