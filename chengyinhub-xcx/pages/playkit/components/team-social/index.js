@@ -54,7 +54,7 @@ Component({
       const data = this.data.open ? { activityId: id, progress: 1 } : { activityId: id };
       getApp().sendRequest({ url: '/api/team/social/state', method: 'GET', data, hideLoading: true, silentError: true,
         success: (r) => { if (id === this.data.activityId) { if (this.data.offline) this.setData({ offline: false }); this._apply(r || {}); this._solo(); } },
-        fail: () => { if (id === this.data.activityId && !this.data.offline) this.setData({ offline: true }); } });
+        fail: (r) => { if (id !== this.data.activityId) return; if (r && r.code == 404) { this._idle = true; this._stop(); return; } /* 后端还没有这个接口(回退到旧 jar):停轮询,开下一站再问一次 */ if (!this.data.offline) this.setData({ offline: true }); } });
     },
     /** 服务端答「不在队伍」就停轮询;请求失败不算 */
     _solo() {

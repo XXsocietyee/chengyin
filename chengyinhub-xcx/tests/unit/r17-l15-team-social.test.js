@@ -152,6 +152,18 @@ test('接线:导演台读写同一个 /api/team/social/director,改目标走 mod
   for (const act of ["item.on ? 'OFF' : 'ON'", 'GOAL', 'OPEN_VOTE', 'CLOSE_VOTE', 'ASSIGN']) assert.ok(wxml.includes('data-act="' + (act.includes('?') ? '{{' + act + '}}' : act) + '"'), act)
 })
 
+test('旧后端没有队伍接口(404):停轮询、不标「网络不稳」;断网照旧接着问', () => {
+  let def; const prev = { C: global.Component, g: global.getApp }
+  let reply = { code: 404, msg: '请求路径不存在' }
+  global.Component = (d) => { def = d }; global.getApp = () => ({ sendRequest: (o) => o.fail(reply) })
+  const file = path.join(ROOT, 'pages/playkit/components/team-social/index.js'); delete require.cache[file]; require(file)
+  const make = () => Object.assign({ data: { activityId: 5, open: false, offline: false, v: { show: false } }, setData(p) { Object.assign(this.data, p) }, triggerEvent() {}, _t: setInterval(() => {}, 1e6) }, def.methods)
+  try {
+    const a = make(); a._read(); assert.equal(a._t, null); assert.equal(a._idle, true); assert.equal(a.data.offline, false)
+    reply = {}; const b = make(); b._read(); assert.ok(b._t); assert.equal(b.data.offline, true); clearInterval(b._t)
+  } finally { global.Component = prev.C; global.getApp = prev.g }
+})
+
 test('服务端路径与客户端逐字对齐', () => {
   const ctl = fs.readFileSync(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiTeamSocialController.java'), 'utf8')
   assert.match(ctl, /@RequestMapping\("\/api\/team\/social"\)/)

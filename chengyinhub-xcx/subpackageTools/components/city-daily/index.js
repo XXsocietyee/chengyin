@@ -4,7 +4,7 @@ const fail = e => (e && e.msg) || '网络不太好，请重试';
 // 城市日课:今日城谜 + 无剧透格 + 每周连签 + 节日日历(契约 L16 §1 §3 §4)。不开新页,嵌在探索目标页顶部;城市沿用首页记下的城市
 Component({
   options: { styleIsolation: 'apply-shared' },
-  data: { q: null, opts: [], grid: null, s: null, fest: null, err: '', busy: false },
+  data: { q: null, opts: [], grid: null, s: null, fest: null, err: '', busy: false, off: false },
   lifetimes: { attached() { this.refresh(); } },
   pageLifetimes: { show() { this.refresh(); } },
   methods: {
@@ -14,7 +14,7 @@ Component({
       this.setData({ busy: true, err: '', grid: null });
       Promise.all([f.req(app, '/api/retention/daily-question', c), f.req(app, '/api/retention/streak').catch(() => null), f.req(app, '/api/festival/calendar', c).catch(() => null)])
         .then(([q, s, fe]) => { this.setData({ q, opts: f.options(q, q && q.answered && q.result), s: f.streak(s), fest: f.festival(fe) }); if (q && q.answered) this.grid(); })
-        .catch(e => this.setData({ err: fail(e) }))
+        .catch(e => this.setData(e && e.code == 404 ? { off: true } : { err: fail(e) }))   // 后端还没有这个接口(回退到旧 jar):整块不出,不是玩家能重试好的
         .then(() => this.setData({ busy: false }));
     },
     pick(e) {

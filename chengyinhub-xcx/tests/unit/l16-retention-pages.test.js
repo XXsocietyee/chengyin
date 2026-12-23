@@ -107,6 +107,21 @@ test('城市日课组件:登录后才读,换账号重读,失败可重试且不�
   delete global.getApp; delete global.Component; delete global.wx;
 });
 
+test('城市日课组件:旧后端没有接口(404)→ 整块不出,不报错;断网仍可重试', async () => {
+  let def; let reply = { code: 404, msg: '请求路径不存在' };
+  global.getApp = () => ({ getUserID: () => 'u1', sendRequest: o => o.fail(reply) });
+  global.Component = d => { def = d; };
+  global.wx = { getStorageSync: () => '' };
+  delete require.cache[require.resolve('../../subpackageTools/components/city-daily/index.js')];
+  require('../../subpackageTools/components/city-daily/index.js');
+  const mount = async () => { const c = Object.assign({ data: JSON.parse(JSON.stringify(def.data)), setData(p) { Object.assign(this.data, p); } }, def.methods); c.refresh(); await new Promise(r => setImmediate(r)); return c; };
+  const old = await mount(); assert.equal(old.data.off, true); assert.equal(old.data.err, '');
+  reply = { msg: '断网' };
+  const cut = await mount(); assert.equal(cut.data.off, false); assert.equal(cut.data.err, '断网');
+  assert.match(read('subpackageTools/components/city-daily/index.wxml'), /^<view class="dq" wx:if="\{\{!off\}\}">/);
+  delete global.getApp; delete global.Component; delete global.wx;
+});
+
 test('入口:个人页成就 tab → 探索目标页(城市日课);我的项目操作面板 → 本页漏斗面板', () => {
   assert.match(read('subpackageMember/components/cy/profile/index.wxml'), /bindtap="goDaily"/);
   assert.match(read('subpackageMember/components/cy/profile/index.js'), /goDaily: function \(\) \{ wx\.navigateTo\(\{ url: '\/subpackageTools\/exploration-goals\/index' \}\)/);

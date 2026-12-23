@@ -1,4 +1,4 @@
-<view class="dq">
+<view class="dq" wx:if="{{!off}}">
   <view class="tu-sec">城市日课</view>
   <view class="tu-msg tu-msg--err tu-msg--row" wx:if="{{err}}" aria-role="alert"><text>{{err}}</text><view class="tu-retry" bindtap="load" aria-role="button" aria-label="重试" hover-class="cy-pressed" hover-stay-time="80">重试</view></view>
   <view class="tu-loading" wx:if="{{busy && !q}}">读取中…</view>
