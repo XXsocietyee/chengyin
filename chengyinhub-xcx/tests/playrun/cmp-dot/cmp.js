@@ -4,6 +4,7 @@
 //   git worktree add ../proto origin/proto/dice-run
 //   node tests/playrun/cmp-dot/cmp.js stardust default --proto ../proto [--out 目录] [--only bad,right]
 //   加 --first：不错过，直接一次答对，看宠物压扁再弹起；小程序另截等回执的样子。
+//   加 --long：任务书定的十二个时刻拼一张长图 shots/<主题>.jpg，格上写两边各自的毫秒。TRACE=1 每一帧报一次转角，查示范从哪一刻起。
 // 要装中文字体（Noto Sans / Serif CJK SC），两边都把它当苹方和宋体用。
 // 每组时刻出一张，名字见 SHEET。日志里是每一帧两边各自走到哪。
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
@@ -11,7 +12,7 @@ const { chromium } = require('playwright');
 const { buildPage } = require('../../../scripts/dice-shot/page.js');
 const { back } = require('../m5-0/back.js');
 const XCX = path.resolve(__dirname, '../../..'), A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(k); return i < 0 ? d : A.splice(i, 2)[1]; };
-const PROTO = path.resolve(opt('--proto', path.join(XCX, '../../proto'))), OUT = path.resolve(opt('--out', path.join(__dirname, 'shots'))), TILE = opt('--tile', ''), RAW = opt('--raw', ''), FIRST = A.includes('--first') && !!A.splice(A.indexOf('--first'), 1);
+const PROTO = path.resolve(opt('--proto', path.join(XCX, '../../proto'))), OUT = path.resolve(opt('--out', path.join(__dirname, 'shots'))), TILE = opt('--tile', ''), RAW = opt('--raw', ''), FIRST = A.includes('--first') && !!A.splice(A.indexOf('--first'), 1), LONG = A.includes('--long') && !!A.splice(A.indexOf('--long'), 1);
 const [look, pal = 'default'] = A, S1 = 16.5, MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 
 const serve = (dirs) => new Promise((ok) => { const s = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = dirs.map((d) => path.join(d, path.normalize(u))).find((x) => fs.existsSync(x) && fs.statSync(x).isFile()); if (!f) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0, '127.0.0.1', () => ok(s)); });
@@ -26,9 +27,10 @@ const STATE = {
   shell: () => { const P = SHOT.live, k = P.kid(), v = P.s._m.view(), g = k && k.scene && k.scene.g; if (v.ph === 'read') return { ph: 'read', t: 0 }; if (v.ph === 'fly' || v.ph === 'done') return { ph: 'end', t: 0 }; if (!g) return { ph: v.ph === 'enter' ? 'in' : 'none', t: 0 }; return { ph: g.ph, t: g.t(), tt: g.tt, C: g.C, RH: g.RH, r: g.r, z: g.lay.q.z, zs: g.o.map((q) => q.f.z), dot: g.lay.dot, sw: g.pk ? g.pk.sw : 0, rot: g.rot.x, o: g.o.map((q) => ({ a0: q.a0, need: g.need(q), t: q.t })) }; },
 };
 
+// 两边都走整毫秒，16、17 轮着来：小程序的钟只认整毫秒，走 16.5 会每隔几帧多算 1 毫秒，两秒快出 70 毫秒
 async function side(name, page, clip) {
   const isP = name === 'proto', S = { page, t: 0, pics: {}, log: [] };
-  S.go = async (ms) => { for (let n = Math.max(1, Math.round(ms / S1)); n > 0; n--) { if (isP) { await page.clock.runFor(n % 2 ? 17 : 16); await page.evaluate((m) => PUMP(m), S1); } else { const k = Math.min(n, 6); await page.evaluate(async ([m, c]) => { for (let i = 0; i < c; i++) { await SHOT.to(SHOT.t + m); PUMP(m); } }, [S1, k]); n -= k - 1; S.t += S1 * (k - 1); } S.t += S1; } };
+  S.go = async (ms) => { for (let n = Math.max(1, Math.round(ms / S1)); n > 0; n--) { if (isP) { await page.clock.runFor(n % 2 ? 17 : 16); await page.evaluate((m) => PUMP(m), S1); } else { const k = Math.min(n, 6); await page.evaluate(async ([m, c, n0]) => { for (let i = 0; i < c; i++) { await SHOT.to(SHOT.t + ((n0 - i) % 2 ? 17 : 16)); PUMP(m); } }, [S1, k, n]); n -= k - 1; S.t += S1 * (k - 1); } S.t += S1; } };
   S.st = () => page.evaluate(STATE[name]);
   S.shot = async (tag, note) => { S.pics[tag] = await page.screenshot({ clip }); const s = await S.st(), r = (x) => Math.round(x * 100) / 100; S.log.push(`${tag}: ${note || ''} ${s.ph} ${r(s.t)}s 总 ${r(S.t / 1000)}s${s.C ? ` C${r(s.C)} RH${r(s.RH)} r${r(s.r)} 题${s.z} 圆字${s.zs} 胀${r(s.sw)} 转${r(s.rot)}` : ''}`); };
   // 走到某个阶段的第几秒
@@ -42,7 +44,7 @@ async function side(name, page, clip) {
 
 async function run(S, isP, shared) {
   const sel = isP ? { hint: '.jn-h', go: '.jn-go' } : { hint: '.qs__hint', go: '.qs__go' }, bad = 2, good = 0;
-  if (FIRST) return first(S, isP);
+  if (FIRST) return first(S, isP); if (LONG) return long(S, isP);
   for (const [k, ms] of [['1a', 280], ['1b', 660], ['1c', 1220], ['1d', 1600]]) { await S.go(ms - S.t); await S.shot(k); }
   await S.go(2190 - S.t); await S.shot('1e'); S.g = await S.st(); await S.go(3600 - S.t); await S.shot('1g', '进来示范');
   await S.go(3900 + 2050 - S.t); await S.shot('1f', '五秒没动');
@@ -67,7 +69,19 @@ async function first(S, isP) {
   await S.to('read', 0); for (const [k, ms] of [['8a', 700], ['8b', 1420], ['8c', 1550], ['8d', 1740], ['8e', 2300]]) { S.r0 = S.r0 || S.t; await S.go(ms - (S.t - S.r0)); await S.shot(k); }
 }
 
-const SHEET = FIRST ? { '7-wait': ['7a', '7b'], '8-jump': ['8a', '8b', '8c', '8d', '8e'] } : { '1-open': ['1a', '1b', '1c', '1d'], '1-play': ['1e', '1g', '1f', '2a'], '3-drag': ['3a', '3b', '3c', '3d'], '4-wrong': ['4a', '4b', '4c', '4d'], '4-said': ['4e', '4f', '4g'], '5-burst': ['5a', '5b', '5c'], '5-shrink': ['5d', '5e', '5f'], '6-read': ['6a', '6b', '6e'], '6-fly': ['6f', '6g'] };
+// 十二个时刻：前六格从题打开数，后面从判完那一帧数
+async function long(S, isP) {
+  S.ms = {}; const cut = async (k, t0) => { await S.shot(k); S.ms[k] = Math.round(S.t - (t0 || 0)); };
+  for (const [k, ms] of [['开场 1', 660], ['开场 2', 1220], ['开场 3', 1600], ['能动 2 秒', 4050], ['示范最大', 6340]]) { await S.go(ms - S.t); await cut(k); }
+  if (process.env.TRACE) for (let i = 0; i < 40; i++) { await S.go(S1); const s = await S.st(); console.log(isP ? '网页' : '小程序', Math.round(S.t), s.rot.toFixed(3)); }
+  await S.go(8600 - S.t); S.g = await S.st(); await S.arc(2, 0, 0.5, 400); await cut('拖到一半'); await S.arc(2, 0.5, 1, 400); await S.go(99); await S.up();
+  await S.to('bad', 0); let t0 = S.t; await cut('判错', t0); await S.go(500); await cut('错 0.5 秒', t0); await S.go(1500); await cut('错 2 秒', t0);
+  await S.go(2000); S.g = await S.st(); await S.arc(0, 0, 1, 700); await S.go(66); await S.up();
+  await S.to('hit', 0); t0 = S.t; await S.go(200); await cut('答对', t0); await S.go(800); await cut('对 1 秒', t0); await S.go(1000); await cut('对 2 秒', t0);
+  await S.to('read', 0); await S.go(2600); await cut('读回复', t0);
+}
+
+const SHEET = LONG ? { long: ['开场 1', '开场 2', '开场 3', '能动 2 秒', '示范最大', '拖到一半', '判错', '错 0.5 秒', '错 2 秒', '答对', '对 1 秒', '对 2 秒', '读回复'] } : FIRST ? { '7-wait': ['7a', '7b'], '8-jump': ['8a', '8b', '8c', '8d', '8e'] } : { '1-open': ['1a', '1b', '1c', '1d'], '1-play': ['1e', '1g', '1f', '2a'], '3-drag': ['3a', '3b', '3c', '3d'], '4-wrong': ['4a', '4b', '4c', '4d'], '4-said': ['4e', '4f', '4g'], '5-burst': ['5a', '5b', '5c'], '5-shrink': ['5d', '5e', '5f'], '6-read': ['6a', '6b', '6e'], '6-fly': ['6f', '6g'] };
 const NAMES = { '7a': '等回执 1.7s', '7b': '等回执 3.2s', '8a': '跑来 0.7s', '8b': '站定 1.42s', '8c': '压扁 1.55s', '8d': '弹起 1.74s', '8e': '落定 2.3s', '1a': '开场 0.28s', '1b': '开场 0.66s', '1c': '开场 1.22s', '1d': '开场 1.6s', '1e': '能动', '1g': '进来 3.6s', '1f': '五秒没动', '2a': '按下', '3a': '转到一半', '3b': '到底', '3c': '松手转回', '3d': '胀 0.3s', '4a': '鼓起', '4b': '瘪 0.1s', '4c': '瘪 0.4s', '4d': '让开 0.72s', '4e': '那句话', '4f': '宠物', '4g': '提示', '5a': '胀破 0.2s', '5b': '胀破 0.42s', '5c': '胀破 0.8s', '5d': '海报', '5e': '收回 0.34s', '5f': '收回 0.85s', '6a': '上移 0.26s', '6b': '回复 1s', '6c': '宠物 1.6s', '6d': '宠物 1.77s', '6e': '回复停住', '6f': '飞回 0.23s', '6g': '飞回 0.7s' };
 
 const half = (page, n) => page.evaluate(async (name) => { const i = new Image(); i.src = `/pet/${name}.webp`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width / 2; c.height = i.height / 2; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c.toDataURL().split(',')[1]; }, n).then((x) => Buffer.from(x, 'base64'));
@@ -94,7 +108,11 @@ async function main() {
   const fails = (await Promise.all([run(P, true, shared), run(H, false, shared)].map((r) => r.then(() => null, (e) => e)))).filter(Boolean); fs.unlinkSync(html);
   P.log.forEach((l, i) => console.log('网页   ' + l + '\n小程序 ' + (H.log[i] || '')));
   fs.mkdirSync(OUT, { recursive: true }); const im = (x) => (x ? `<img src="data:image/png;base64,${x.toString('base64')}">` : '<i></i>');
-  for (const k of Object.keys(SHEET)) {
+  if (LONG) {
+    const L = SHEET.long, n = 7, cell = (S, t) => `<figure><p>${S === P ? '网页' : '小程序'} ${S.ms && S.ms[t] != null ? S.ms[t] + ' ms' : '没拍到'}</p>${im(S.pics[t])}</figure>`; await m.setViewportSize({ width: n * 498 + 6, height: 900 });
+    await m.setContent(`<style>body{margin:0;background:#8a8a8a;font:13px/18px "Noto Sans CJK SC";color:#fff}main{display:flex;flex-wrap:wrap;gap:10px 6px;padding:4px}section{width:492px}h4{margin:0;font-size:15px}section>div{display:flex;gap:4px}figure,p{margin:0}img,i{width:244px;height:528px;display:block}</style><main>${L.map((t) => `<section><h4>${t}</h4><div>${cell(P, t)}${cell(H, t)}</div></section>`).join('')}</main>`);
+    const file = path.join(OUT, `${look}${pal === 'default' ? '' : '-' + pal}.jpg`); let Q = 88; do { await m.screenshot({ path: file, type: 'jpeg', quality: Q, fullPage: true }); Q -= 6; } while (fs.statSync(file).size > 400 * 1000 && Q > 30); console.log(path.basename(file), Math.round(fs.statSync(file).size / 1024) + ' KB', 'Q' + (Q + 6));
+  } else for (const k of Object.keys(SHEET)) {
     if (TILE && !TILE.split(',').includes(k)) continue; const L = SHEET[k]; await m.setViewportSize({ width: L.length * 796 - 8, height: 866 });
     await m.setContent(`<style>body{margin:0;background:#8a8a8a;font:14px/22px "Noto Sans CJK SC";color:#fff}main{display:flex;gap:8px}section{width:788px;display:flex;flex-wrap:wrap;gap:0 8px}p{margin:0;width:390px}img,i{width:390px;height:844px;display:block;background:#777}</style><main>${L.map((t) => `<section><p>${NAMES[t]} · 网页</p><p>小程序</p>${im(P.pics[t])}${im(H.pics[t])}</section>`).join('')}</main>`);
     const file = path.join(OUT, `${look}${pal === 'default' ? '' : '-' + pal}-${k}.jpg`); let Q = 90; do { await m.screenshot({ path: file, type: 'jpeg', quality: Q }); Q -= 6; } while (fs.statSync(file).size > 300 * 1024 && Q > 40); console.log(path.basename(file), Math.round(fs.statSync(file).size / 1024) + ' KB');
