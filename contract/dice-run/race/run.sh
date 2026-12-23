@@ -4,6 +4,7 @@
 #   RACE_GAMES=500             随机跑少跑几局,默认 5000
 #   RACE_SEED=… RACE_ONLY=17   只重放那一局
 #   RACE_STAGES=1,8            两两同时做只跑第 1、8 处
+#   RACE_GAMES=500 RACE_MYSQL=no   约一分钟的快跑;全跑(5000 局加真库)4 核约四分钟
 #   RACE_MYSQL=no              不跑真 MySQL。装了 mysqld 8 就自己起一个临时的,只听本机,跑完删掉
 # 结果和表在 chengyinhub-admin/target/race/ 下。最后一行是总的过没过。
 set -uo pipefail
@@ -33,9 +34,6 @@ if [ -n "${RACE_ON:-}" ]; then
 fi
 cd "$TREE"
 echo "产品代码:$(git log -1 --format='%h %s')"
-
-if grep -q 'void diceAnswer' chengyinhub-system/src/main/java/com/chengyinhub/business/service/ITopicRouteRuntimeService.java; then echo "答题、到站:真的(diceAnswer、advance)"
-else echo "答题、到站:替身 ArrivalStandIn,等 M2-d 合进来"; fi
 
 # 合同以 dice/m2-contract 最新的为准;没取到就用手边这份
 RULES=$WORK/rules.js

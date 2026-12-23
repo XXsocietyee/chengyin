@@ -77,26 +77,16 @@ final class Phone {
     /** 主线上答错一次。actionId 是手机那一次提交的编号,重发不变。 */
     Out wrong(int stop, String actionId) {
         return then(() -> {
-            if (RaceWorld.DICE_ANSWER == null) { ArrivalStandIn.wrong(world, member, theme, stop, actionId); return; }
-            try {
-                String[] real = wrongAnswer(RaceTheme.KIND[stop]);
-                RaceWorld.DICE_ANSWER.invoke(world.runtime, member, theme.id, null, RaceTheme.node(stop), actionId, real[0], RaceWorld.read(real[1]), Map.of());
-            } catch (java.lang.reflect.InvocationTargetException failed) {
-                if (failed.getCause() instanceof RuntimeException) throw (RuntimeException) failed.getCause();
-                throw new IllegalStateException(failed.getCause());
-            } catch (IllegalAccessException never) {
-                throw new IllegalStateException(never);
-            }
+            String[] real = wrongAnswer(RaceTheme.KIND[stop]);
+            world.runtime.diceAnswer(member, theme.id, null, RaceTheme.node(stop), actionId, real[0], RaceWorld.read(real[1]), Map.of());
         });
     }
 
     /** 走完一站。version 是手机手里那一份的 stateVersion。 */
     Out arrive(int stop, String outcome, boolean skip, String actionId, int version) {
         world.finish(member, RaceTheme.node(stop), skip);
-        return then(() -> {
-            if (RaceWorld.DICE_ANSWER == null) ArrivalStandIn.arrive(world, member, theme, stop, outcome, skip, actionId, version);
-            else world.runtime.advance(member, theme.id, null, version, actionId, "CHOICE", new NodeOutcome(RaceTheme.node(stop), outcome, "r:" + stop));
-        });
+        return then(() -> world.runtime.advance(member, theme.id, null, version, actionId, "CHOICE",
+                new NodeOutcome(RaceTheme.node(stop), outcome, "r:" + stop)));
     }
 
     /** 再玩一次。 */

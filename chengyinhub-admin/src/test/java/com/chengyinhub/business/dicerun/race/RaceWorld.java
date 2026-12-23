@@ -40,7 +40,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -70,8 +69,6 @@ import static org.mockito.Mockito.when;
 final class RaceWorld implements AutoCloseable {
     static final ObjectMapper JSON = new ObjectMapper();
     static final String MYSQL = System.getProperty("race.mysql", "");
-    /** 答题、到站接上了没有(M2-d)。没有就用 {@link ArrivalStandIn}。 */
-    static final Method DICE_ANSWER = diceAnswer();
 
     /** 故意写坏的三种。 */
     enum Broken { NONE, IGNORES_VERSION, SKIPS_ACTION, REPLIES_BEFORE_SAVING }
@@ -335,11 +332,6 @@ final class RaceWorld implements AutoCloseable {
             return out;
         });
         return mapper;
-    }
-
-    private static Method diceAnswer() {
-        for (Method one : ITopicRouteRuntimeService.class.getMethods()) if ("diceAnswer".equals(one.getName())) return one;
-        return null;
     }
 
     static JsonNode read(String json) {
