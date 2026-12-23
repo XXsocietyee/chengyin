@@ -28,9 +28,9 @@ Component({
     data: { type: null, value: null },   // 直接给就不看 run 和 page
     pet: { type: String, value: 'peng' },
     petName: { type: String, value: '' },
-    part: { type: String, value: 'all' },   // all 两屏连着 | solo 只有那句话 | last 只有最后一屏，放在故事流里
+    part: { type: String, value: 'all' },   // all 两屏连着 | solo 只有那句话 | last 只有最后一屏；同一个实例可以从 solo 换到 last
   },
-  data: { on: false, skin: 'stardust', flow: false, cut: false, root: '', solo: null, last: null, lost: false, plain: false, at: '', nudge: '' },
+  data: { on: false, skin: 'stardust', cut: false, root: '', solo: null, last: null, lost: false, plain: false, at: '', nudge: '' },
   observers: {
     'show, data, run, page, look, pal, reduced, pet, petName, part'() { if (this._live) this._sync(); },
   },
@@ -49,24 +49,28 @@ Component({
       const key = model.keyOf(m), face = [p.look, p.pal, p.part].join();
       // 页面按路径更新时会把同一份数据再传一遍：没换内容就不重演
       if (key !== this._key) { this._drop(); this._key = key; this._m = m; this._told = ''; this._face = ''; }
+      if (p.part !== this._part) { this._drop(); this._part = p.part; }   // 总控用同一个实例接着演下一段
       if (!m) { if (this.data.on) this.setData({ on: false }); return; }
       if (face !== this._face) { this._face = face; this._lay(); if (this._flow) this._paintAll(); }
       if (!p.show && this._flow) this._drop();
-      const on = p.part === 'last' || (p.show && !this._gone());
+      const on = p.show && !this._gone();
       if (on !== this.data.on) this.setData({ on });
-      if (p.show && !this._flow && !this._io) this._wait();
+      if (p.show && !this._flow) this._begin();
     },
     /** 排版：两屏各自算好，写成行内样式。 */
     _lay() {
       const p = this.properties, m = this._m, s = this._screen = screenOf(), look = lookOf(p.look);
-      const c = this._tone = skin.tone(look, p.pal), out = { skin: look, flow: p.part === 'last', lost: m.version === 'regret', solo: null, last: null };
+      const c = this._tone = skin.tone(look, p.pal), out = { skin: look, lost: m.version === 'regret', solo: null, last: null };
       out.root = 'height:' + px(s.H) + ';--se-ink:' + c.ink;
       const hasSolo = !!m.said && p.part !== 'last', hasLast = p.part !== 'solo';
       if (hasSolo) {
         const box = model.soloBox(s), b = this._ink = draw.inkBox(m.said, box, m.version === 'regret');
         out.solo = { text: b.l.lines.map((l) => l.text).join('\n'), label: '你写的：' + m.said.text, box: 'height:' + px(s.H) + ';padding:' + px(box.top) + ' 0 ' + px(box.bottom + box.top * 1.2), canvas: 'width:' + px(b.w) + ';height:' + px(b.h), plain: 'font-size:' + px(b.l.fs) + ';line-height:1.42' };
       } else this._ink = null;
-      const l = hasLast ? model.last(Object.assign({}, s, { lines: m.lines, version: m.version, die: m.die, take: m.take })) : null;
+      const fit = model.last(Object.assign({}, s, { lines: m.lines, version: m.version, die: m.die, take: m.take })), l = hasLast ? fit : null;
+      const text = fit.head.join('');
+      // 只演那句话的时候就先说：等最后一屏挂上来，故事流已经读完了
+      if (text && text !== this._told) { this._told = text; this.triggerEvent('overflow', { text, lines: fit.head }); }
       this._tl = flow.timeline({ solo: hasSolo, chars: hasSolo ? Array.from(m.said.text).length : 0, lines: l ? l.paras.length : 0, reduced: p.reduced });
       this._die = l && l.paras.length && m.die ? l.paras[l.paras.length - 1].die : 0;
       if (l) {
@@ -76,16 +80,8 @@ Component({
           take: 'height:' + px(l.take.h) + ';margin-top:20px;font-size:' + px(l.take.fs) + ';line-height:' + px(l.take.lh) + ';transition-delay:' + this._tl.take + 'ms',
           takeText: l.take.text, takeShow: l.take.show,
         };
-        const text = l.head.join('');
-        if (text && text !== this._told) { this._told = text; this.triggerEvent('overflow', { text, lines: l.head }); }
       }
-      this.setData({ skin: out.skin, flow: out.flow, lost: out.lost, root: out.root, solo: out.solo, last: out.last });
-    },
-    /** 放在故事流里的那一屏：滑到它露出来才开始。 */
-    _wait() {
-      if (this.properties.part !== 'last' || typeof this.createIntersectionObserver !== 'function') { this._begin(); return; }
-      this._io = this.createIntersectionObserver({ thresholds: [0.35, 0.98] }).relativeToViewport();
-      this._io.observe('.se', (r) => { this._full = r.intersectionRatio >= 0.97; if (r.intersectionRatio >= 0.35 && !this._flow) this._begin(); });
+      this.setData({ skin: out.skin, lost: out.lost, root: out.root, solo: out.solo, last: out.last });
     },
     _begin() {
       const m = this._m, p = this.properties;
@@ -114,7 +110,7 @@ Component({
     _tell(e) {
       if (e === 'done') this.triggerEvent('done');
       else if (e === 'drift') this.triggerEvent('act', { type: 'drift' });
-      else if (e === 'memento') { this.triggerEvent('feel', { name: 'take' }); this.triggerEvent('act', { type: 'memento' }); }
+      else if (e === 'memento') { this.triggerEvent('feel', { name: 'press' }); this.triggerEvent('act', { type: 'memento' }); }
     },
 
     onTouchStart(e) { const t = e.touches && e.touches[0]; this._from = t ? { x: t.clientX, y: t.clientY } : null; if (this._flow) { this._armed = this._flow.s.ready; clearTimeout(this._nt); if (this.data.nudge) this.setData({ nudge: '' }); this._run(this._flow.touch(Date.now())); } },
@@ -125,7 +121,6 @@ Component({
       const dx = t.clientX - a.x, dy = t.clientY - a.y, now = Date.now();
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) { if (!f.s.ready || f.s.at === 'solo') this._run(f.tap(now)); return; }
       if (Math.abs(dy) < 40 || Math.abs(dy) < Math.abs(dx)) return;
-      if (this.properties.part === 'last' && f.s.ready && !this._full) return;   // 还在故事流里滑，不算收下
       this._run(f.swipe(dy < 0, now));
     },
     onTouchCancel() { this._from = null; },
@@ -169,8 +164,7 @@ Component({
     _stopInk() { clearTimeout(this._ink_t); this._ink_t = 0; },
     _drop() {
       clearTimeout(this._timer); clearTimeout(this._nt); this._stopInk();
-      if (this._io) this._io.disconnect();
-      this._io = null; this._flow = null; this._cv = null; this._from = null; this._full = false;
+      this._flow = null; this._cv = null; this._from = null; this._armed = undefined;
       if (this._live) this.setData({ at: '', cut: false, nudge: '', plain: false });
     },
   },

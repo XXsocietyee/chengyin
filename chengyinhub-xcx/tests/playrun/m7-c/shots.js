@@ -5,17 +5,18 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 const arg = (k) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : ''; };
 const DIR = path.join(__dirname, '../../../pages/playrun/components/story-ending'), OUT = path.join(__dirname, 'shots'), PROTO = arg('proto'), CHECK = process.argv.includes('--check');
 const read = (p) => fs.readFileSync(p, 'utf8'), { states } = require(DIR + '/demo.js'), { tone } = require(DIR + '/deps.js').skin;
-const files = {};
-['model', 'flow', 'draw', 'deps', 'index', '_stub-ink', '_stub-die'].forEach((n) => { files[n + '.js'] = read(DIR + '/' + n + '.js'); });
-['core/look', 'core/pet', 'skins/index', 'skins/table'].forEach((n) => { files[n + '.js'] = read(path.join(DIR, '../..', n + '.js')); });
-if (arg('ink')) files['_stub-ink.js'] = read(arg('ink'));
-if (arg('die')) { files['_stub-die.js'] = read(arg('die')); files['tint.js'] = read(path.join(path.dirname(arg('die')), 'tint.js')); }
+/* 键是相对 playrun/ 的路径；底座整个目录都带上，那边加文件不用改这里 */
+const files = {}, BASE = path.join(DIR, '../..'), ME = 'components/story-ending/';
+const take = (dir) => fs.readdirSync(path.join(BASE, dir)).filter((f) => f.endsWith('.js')).forEach((f) => { files[dir + '/' + f] = read(path.join(BASE, dir, f)); });
+['core', 'skins', 'components/story-ending'].forEach(take);
+if (arg('ink')) files[ME + '_stub-ink.js'] = read(arg('ink'));
+if (arg('die')) { files[ME + '_stub-die.js'] = read(arg('die')); files[ME + 'tint.js'] = read(path.join(path.dirname(arg('die')), 'tint.js')); }
 const html = `<!doctype html><meta charset=utf8><style>@font-face{font-family:Rub;src:url(/assets/fonts/mashan.woff2)}@font-face{font-family:CyWenKai;src:url(/assets/fonts/wenkai-sub.woff2)}
 body{margin:0;font-family:-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC",sans-serif}wx-view{display:block}${read(DIR + '/index.wxss')}#cap{position:fixed;right:7px;width:87px;height:32px;box-sizing:border-box;border:1px solid #8888;border-radius:16px;z-index:9}</style><div id=app></div><i id=cap></i><script>${read(path.join(__dirname, 'host.js'))}</script><script>
-const files=${JSON.stringify(files)},mods={};const req=(n,from)=>{n=n.replace(/^(\\.\\.?\\/)+/,'');if(n==='table.js'||n==='index.js'&&from==='skins')n='skins/'+n;if(mods[n])return mods[n].exports;const m=mods[n]={exports:{}};new Function('module','exports','require',files[n])(m,m.exports,k=>req(k,n.split('/')[0]));return m.exports};
+const files=${JSON.stringify(files)},mods={};const req=(n,from)=>{const at=from?from.split('/').slice(0,-1):[];n.split('/').forEach(x=>x==='..'?at.pop():x!=='.'&&at.push(x));let k=at.join('/');if(!files[k])k+='.js';if(!files[k])throw new Error('没有 '+n+' ← '+from);if(mods[k])return mods[k].exports;const m=mods[k]={exports:{}};new Function('module','exports','require',files[k])(m,m.exports,x=>req(x,k));return m.exports};
 let spec;window.Component=s=>{spec=s};
 window.boot=(props,scr)=>{window.wx={getWindowInfo:()=>({windowWidth:innerWidth,windowHeight:innerHeight,pixelRatio:devicePixelRatio,statusBarHeight:scr.top-36,screenHeight:innerHeight,safeArea:{bottom:innerHeight-scr.bottom}}),getMenuButtonBoundingClientRect:()=>({bottom:scr.top})};
-document.querySelector('#cap').style.top=scr.top-32+'px';if(!spec)req('./index.js');const tree=HOST.compile(${JSON.stringify(read(DIR + '/index.wxml'))}),box=document.querySelector('#app');window.inst&&inst.detach();box.replaceChildren();document.body.style.background=props.bg;
+document.querySelector('#cap').style.top=scr.top-32+'px';if(!spec)req('components/story-ending/index.js');const tree=HOST.compile(${JSON.stringify(read(DIR + '/index.wxml'))}),box=document.querySelector('#app');window.inst&&inst.detach();box.replaceChildren();document.body.style.background=props.bg;
 window.inst=HOST.mount(spec,props,{render:i=>HOST.render(tree,i,box),canvas:s=>document.querySelector(s)});HOST.render(tree,inst,box)};
 window.finish=()=>{const t=[{clientX:60,clientY:300}];inst.onTouchStart({touches:t});inst.onTouchEnd({changedTouches:t})};
 window.audit=()=>{const o=[],H=innerHeight,W=innerWidth,cap=parseFloat(document.querySelector('#cap').style.top)+32,q=s=>[...document.querySelectorAll(s)];
