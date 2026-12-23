@@ -367,6 +367,30 @@ class DiceRunRuntimeTest {
         assertEquals("{\"version\":\"regret\",\"endingId\":\"e1\",\"replace\":true,\"lines\":[\"车开走了。\"]}", state().path("ending").toString());
     }
 
+    @Test
+    void aPassedRollIsTheWholeEndingEvenWhenTheAuthorWroteNothingForIt() {
+        publish("BRANCH_GRAPH", dice(STORY).replace("'win':['{pet}把灯留着。'],", ""));
+        started(14);
+        walk("SHORT");
+        walk("LEFT");
+        walk("COMPLETED");
+        roll(20);
+        assertEquals("{\"version\":\"whole\",\"endingId\":null,\"replace\":false,\"lines\":[]}", act("roll", "at", "end").path("ending").toString());
+    }
+
+    @Test
+    void aRunThatWalkedBeforeTheFirstRollIsNeverAskedToRoll() {
+        started(14);
+        change(state -> {
+            state.getDiceRun().removeAll();
+            state.getCompletedNodeIds().add(state.getCurrentNodeId());
+        });
+        String before = row().getStateJson();
+        assertEquals("{\"v\":1,\"enabled\":false}", state().toString());
+        refused("DR_OFF", 409, () -> act("start"));
+        assertEquals(before, row().getStateJson());
+    }
+
     // ---- 路上和支线 ----
 
     @Test
