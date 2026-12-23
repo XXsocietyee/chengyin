@@ -68,7 +68,7 @@ function wrap(cs, W) {
         if (NOHEAD.indexOf(b) >= 0 || NOTAIL.indexOf(a) >= 0) cost += 40;
         else if (word(a) && word(b)) cost += 12;
         else if (b === ' ') cost += 8;
-        else if (PAIR.test(a + b)) cost += 0.8;
+        else if (PAIR.test(a + b) || /[的了着过吗呢吧们]/.test(b)) cost += 0.8;
         else if (/[，。：；！？—、,.;:!?]/.test(a)) cost -= 0.7;
         if (i > 1 && i - j > 1 && /[，。：；！？]/.test(cs[i - 2].c)) cost += 0.6;
       } else if (j) {
@@ -190,7 +190,7 @@ function glow(ctx, X, color, blur) {
   const far = 4000;
   ctx.save();
   ctx.shadowColor = color; ctx.shadowBlur = blur * X.s; ctx.shadowOffsetX = far * X.s; ctx.shadowOffsetY = 0;
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = '#000'; /* ds-ok 只取影子，字本身在画布外 */
   X.on.forEach((c) => {
     ctx.save();
     ctx.translate(c.x + c.w / 2 - far, c.y + X.l.lh / 2 + c.dy * X.fs + X.fs * 0.03);
@@ -267,7 +267,7 @@ function thin(b, w) {
 function tubeOf(X, ch) {
   const w = TUBE, g = X.pad, b = new Uint8Array(w * w), at = new Map(), seg = [];
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, w);
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = EM + 'px ' + X.face;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = EM + 'px ' + X.face; /* ds-ok 取字形用 */
   g.fillText(ch, w / 2, w / 2);
   const d = g.getImageData(0, 0, w, w).data;
   for (let y = 2; y < w - 2; y++) for (let x = 2; x < w - 2; x++) b[y * w + x] = d[(y * w + x) * 4 + 3] > 127 ? 1 : 0;
@@ -379,7 +379,7 @@ const MAT = {
     ctx.lineJoin = 'round';
     if (X.own) {
       ctx.fillStyle = core; glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
-      ctx.globalCompositeOperation = 'destination-out'; ctx.strokeStyle = '#000'; ctx.lineWidth = fs * 0.075;
+      ctx.globalCompositeOperation = 'destination-out'; ctx.strokeStyle = '#000'; ctx.lineWidth = fs * 0.075; /* ds-ok 擦除用 */
       glyphs(ctx, X, (c) => ctx.strokeText(c.c, 0, 0));
       ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = C.neon; glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
       ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = fs * 0.044; ctx.strokeStyle = '#000';

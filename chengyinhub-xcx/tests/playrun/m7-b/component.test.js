@@ -1,0 +1,130 @@
+/* 在无头浏览器里跑组件真代码：点、滑、换主题、减弱动态。装不了浏览器就跳过，不算过 */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+let ok = true;
+try { require.resolve('playwright'); require('playwright'); } catch (_) { ok = false; }
+const { open } = require('./browser.js');
+
+async function put(b, name, state, extra, gap) {
+  await b.page.evaluate(([n, s, x, g]) => {
+    if (window.M) window.M.kill();
+    const P = document.getElementById('page');
+    P.className = 'play look--' + ((x && x.look) || 'stardust');
+    P.innerHTML = '<div style="height:' + g + 'px"></div><div id="h"></div>';
+    scrollTo(0, 0);
+    const d = window.load('pages/playrun/components/' + n + '/demo.js').states[s];
+    window.M = window.mount(n, document.getElementById('h'), Object.assign({}, d, x));
+  }, [name, state, extra || {}, gap || 0]);
+  await b.page.waitForTimeout(250);
+}
+const names = (b) => b.page.evaluate(() => window.M.events.filter((e) => typeof e === 'string'));
+const data = (b, x) => b.page.evaluate((q) => window.M.set({ data: Object.assign({}, window.M.c.data.data, q) }), x);
+const bottom = async (b) => { await b.page.evaluate(() => scrollTo(0, 1e6)); await b.page.waitForTimeout(450); };
+
+test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
+  const b = await open({});
+  b.page.setDefaultTimeout(5000);
+  t.after(() => b.browser.close());
+
+  await t.test('支线：连点只发一次；opening 时点不动；失败改回 idle 能再点', async () => {
+    await put(b, 'story-side', 'idle');
+    await b.page.evaluate(() => { for (let i = 0; i < 6; i++) document.querySelector('.sd__go').click(); });
+    assert.deepEqual(await names(b), ['feel:tap', 'act:open-question']);
+    assert.deepEqual(await b.page.evaluate(() => window.M.events[3]), { type: 'open-question', payload: { where: 'side' } });
+    await data(b, { state: 'opening' });
+    await b.page.click('.sd__go', { force: true }); assert.equal((await names(b)).length, 2);
+    await data(b, { state: 'idle' });
+    await b.page.click('.sd__go'); assert.equal((await names(b)).length, 4);
+  });
+  await t.test('支线做完：入口换成回声，后面接 gift，done 报一次', async () => {
+    await put(b, 'story-side', 'idle');
+    await data(b, { state: 'done', said: [{ text: '在墨点旁边写上「阿蓬」', after: ['它把纸条看了三遍。'] }] });
+    await b.page.waitForTimeout(500);
+    const r = await b.page.evaluate(() => ({ go: !!document.querySelector('.sd__go'), ink: document.querySelectorAll('.ec__img').length, cv: document.querySelectorAll('canvas').length, last: document.querySelector('#h .sd').lastElementChild.textContent }));
+    assert.deepEqual(r, { go: false, ink: 1, cv: 0, last: '你在登记簿上添了一行：阿蓬，已领走。' });
+    assert.deepEqual(await names(b), ['done']);
+  });
+  for (const kind of ['next', 'end', 'fin']) {
+    await t.test('滑到底停稳发一次 next，离开再回来才有第二次：' + kind, async () => {
+      await put(b, 'story-side', kind, {}, 900);
+      assert.deepEqual(await names(b), []);
+      await b.page.evaluate((k) => scrollTo(0, k === 'fin' ? 120 : 500), kind); await b.page.waitForTimeout(300);
+      assert.deepEqual(await names(b), [], '还没到底就走了');
+      await bottom(b); await b.page.waitForTimeout(1500);
+      assert.deepEqual(await names(b), ['feel:next', 'act:next']);
+      assert.equal(await b.page.evaluate(() => getComputedStyle(document.querySelector('.sd__next')).opacity), '1');
+      const p = await b.page.evaluate(() => window.M.events[3].payload);
+      assert.ok(p.kind === kind && p.from.y > 60 && p.from.y < 800 && p.from.fs > 10, JSON.stringify(p));
+      await b.page.evaluate(() => scrollTo(0, 0)); await b.page.waitForTimeout(200); await bottom(b);
+      assert.equal((await names(b)).length, 4);
+    });
+  }
+  await t.test('下一章也能直接点；点了不会又自动发', async () => {
+    await put(b, 'story-side', 'next', {}, 900);
+    await b.page.evaluate(() => { const e = document.querySelector('.sd__next'); e.click(); e.click(); scrollTo(0, 1e6); });
+    await b.page.waitForTimeout(700);
+    assert.deepEqual(await names(b), ['feel:next', 'act:next']);
+  });
+  await t.test('弹层开着（hold）不走，关了再走；一打开就在底部不走', async () => {
+    await put(b, 'story-side', 'next', {}, 900);
+    const way = { kind: 'next', k: '', title: '簿子上的名字' };
+    await data(b, { way: Object.assign({ hold: true }, way) }); await bottom(b); await b.page.waitForTimeout(300);
+    assert.deepEqual(await names(b), []);
+    await data(b, { way }); await b.page.waitForTimeout(400);
+    assert.deepEqual(await names(b), ['feel:next', 'act:next']);
+    await put(b, 'story-side', 'next', {}, 0); await b.page.waitForTimeout(500);
+    assert.deepEqual(await names(b), []);
+  });
+  await t.test('减弱动态：直接是最后的样子，事件一个不少', async () => {
+    await put(b, 'story-side', 'fresh', { reduced: true });
+    assert.equal(await b.page.evaluate(() => getComputedStyle(document.querySelector('.sd__go')).opacity), '1');
+    await put(b, 'story-side', 'next', { reduced: true }, 900);
+    assert.equal(await b.page.evaluate(() => document.querySelector('.sd__next').style.opacity), '1');
+    await bottom(b);
+    assert.deepEqual(await names(b), ['feel:next', 'act:next']);
+    await put(b, 'story-echo', 'said', { reduced: true }); await b.page.waitForTimeout(300);
+    assert.deepEqual(await names(b), ['done']);
+  });
+  await t.test('回声：画一次存成图，不留画布；换主题重画一次，换回来不再画', async () => {
+    const made = () => b.page.evaluate(() => window.shotsMade || 0);
+    const n0 = await made();
+    await put(b, 'story-echo', 'two', { look: 'paper' }); await b.page.waitForTimeout(400);
+    assert.equal(await made(), n0 + 2);
+    assert.equal(await b.page.evaluate(() => document.querySelectorAll('canvas').length), 0);
+    const src = await b.page.evaluate(() => document.querySelector('.ec__img').src);
+    await b.page.evaluate(() => window.M.set({ look: 'cyber' })); await b.page.waitForTimeout(500);
+    assert.equal(await made(), n0 + 4);
+    await b.page.evaluate(() => window.M.set({ look: 'paper' })); await b.page.waitForTimeout(300);
+    assert.equal(await made(), n0 + 4);
+    assert.equal(await b.page.evaluate(() => document.querySelector('.ec__img').src), src);
+    assert.deepEqual(await names(b), ['done']);
+  });
+  await t.test('回声：图丢了先显示普通文字，再补画一次', async () => {
+    await put(b, 'story-echo', 'one', {}); await b.page.waitForTimeout(300);
+    const n = await b.page.evaluate(() => window.shotsMade);
+    assert.equal(await b.page.evaluate(() => { document.querySelector('.ec__img').dispatchEvent(new Event('error')); return document.querySelector('.ec__plain').textContent; }), '等');
+    await b.page.waitForTimeout(400);
+    assert.equal(await b.page.evaluate(() => window.shotsMade), n + 1);
+    assert.equal(await b.page.evaluate(() => document.querySelectorAll('.ec__img').length), 1);
+  });
+  await t.test('读屏：每句手写字都有名字；能点的都不小于 44', async () => {
+    await put(b, 'story-echo', 'two', {});
+    assert.deepEqual(await b.page.evaluate(() => [...document.querySelectorAll('.ec__ink')].map((e) => e.getAttribute('aria-label'))), ['你写的：蹲下来，问它想不想留下', '你写的：在墨点旁边写上「阿蓬」']);
+    for (const s of ['idle', 'next', 'end', 'fin']) {
+      await put(b, 'story-side', s, {});
+      const h = await b.page.evaluate(() => [...document.querySelectorAll('[role=button]')].map((e) => [e.offsetHeight, e.offsetWidth, e.getAttribute('aria-label')]));
+      assert.ok(h.length === 1 && h[0][0] >= 44 && h[0][1] >= 44 && h[0][2], s + JSON.stringify(h));
+    }
+  });
+  await t.test('320 宽：最长的一句也不出界', async () => {
+    const q = await open({ w: 320, h: 640 });
+    try {
+      for (const s of ['long', 'english']) {
+        await put(q, 'story-echo', s, {}); await q.page.waitForTimeout(400);
+        assert.ok(await q.page.evaluate(() => document.documentElement.scrollWidth <= 320 && document.querySelector('.ec__img').getBoundingClientRect().right <= 320), s);
+      }
+      assert.deepEqual(q.errors, []);
+    } finally { await q.browser.close(); }
+  });
+  assert.deepEqual(b.errors, []);
+});

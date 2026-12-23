@@ -55,6 +55,8 @@ function arrival() {
       if (!on) { away = true; fired = false; } else if (!bottom) since = now;
       bottom = on;
     },
+    /* 换了下一章：重新算，但记得此刻是不是正停在底部 */
+    reset() { away = !bottom; fired = false; sent = -1e9; },
     /* 又滑动了（页面愿意告诉的话）：重新数 */
     move(now) { if (bottom && !fired) since = now; },
     /* 到点了没有 */

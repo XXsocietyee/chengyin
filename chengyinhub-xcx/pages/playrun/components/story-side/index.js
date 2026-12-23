@@ -36,15 +36,19 @@ Component({
       const wait = this._gate.state(m.state, now());
       if (wait > 0) this._tGate = setTimeout(() => this._gate.state('idle', now() + 1), wait);
       const way = m.way ? m.way.kind + '|' + m.way.k + '|' + m.way.title : '';
-      if (way !== this._way) { this._way = way; this._end = model.arrival(); }
-      const first = !this.data.m, d = { m, lk, echo: m.state === 'done' && m.said.length ? { station: m.title, kind: 'said', said: m.said } : null };
-      d.die = m.way && m.way.kind === 'end' ? d20(tone(lk, p.pal).ink) : '';
-      if (first) d.on = !(m.fresh && !p.reduced);
-      if (p.reduced) { d.on = true; d.p = 1; d.live = false; }
-      this.setData(d, () => {
+      if (way !== this._way) { if (this._way && way) this._end.reset(); else this._end = model.arrival(); this._way = way; }
+      const first = !this.data.m, still = p.reduced;
+      const echo = m.state === 'done' && m.said.length ? { station: m.title, kind: 'said', said: m.said } : null;
+      this.setData({
+        m, lk, echo,
+        die: m.way && m.way.kind === 'end' ? d20(tone(lk, p.pal).ink) : '',
+        on: still || (first ? !m.fresh : this.data.on),
+        live: !still && this.data.live,
+        p: still ? 1 : this.data.p,
+      }, () => {
         if (!this.data.on) { clearTimeout(this._tIn); this._tIn = setTimeout(() => this._up && this.setData({ on: true }), 60); }
         this._watch(m, p.reduced);
-        if (m.state === 'done' && !d.echo) this.told();
+        if (m.state === 'done' && !echo) this.told();
       });
     },
     /* 看得见才动：入口那道线、章末的名字、最底下那条底线 */

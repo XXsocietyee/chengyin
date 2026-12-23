@@ -15,7 +15,7 @@
 .ec__a { font-size: 31rpx; line-height: 1.9; font-weight: 600; color: var(--lk-ink, #F2F2F0); margin-right: 16rpx; } /* ds-ok 同正文 */
 .ec__k { font-size: 24rpx; line-height: 59rpx; color: rgba(var(--lk-ink-rgb, 242,242,240), .72); } /* ds-ok 对比度不低于 4.5:1 */
 .ec__pic { width: 254rpx; height: 170rpx; border-radius: 6rpx; margin-right: 16rpx; } /* ds-ok 原型 132 x 88 */
-.ec--survival .ec__pic { border-radius: 16rpx; }
+.ec--survival .ec__pic { border-radius: 16rpx; } /* ds-ok 原型圆角 */
 .ec--cyber .ec__pic { border-radius: 0; }
 
 .ec__ink { position: relative; margin: 12rpx 0 42rpx; }

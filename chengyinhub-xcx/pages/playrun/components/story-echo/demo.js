@@ -1,5 +1,5 @@
 /* 每个状态一份假数据，只用样例主题《最后一件失物》 */
-const tape = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 88"><rect width="132" height="88" fill="#4a3a2c"/><rect x="16" y="14" width="100" height="60" rx="4" fill="#2a211a" stroke="#c9a86a"/><circle cx="46" cy="44" r="14" fill="none" stroke="#c9a86a" stroke-width="3"/><circle cx="86" cy="44" r="14" fill="none" stroke="#c9a86a" stroke-width="3"/></svg>');
+const tape = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 88"><rect width="132" height="88" fill="#4a3a2c"/><rect x="16" y="14" width="100" height="60" rx="4" fill="#2a211a" stroke="#c9a86a"/><circle cx="46" cy="44" r="14" fill="none" stroke="#c9a86a" stroke-width="3"/><circle cx="86" cy="44" r="14" fill="none" stroke="#c9a86a" stroke-width="3"/></svg>'); /* ds-ok 样例图 */
 const base = { show: true, look: 'stardust', pal: 'default', run: null, reduced: false, font: '' };
 const at = (data) => Object.assign({}, base, { data });
 

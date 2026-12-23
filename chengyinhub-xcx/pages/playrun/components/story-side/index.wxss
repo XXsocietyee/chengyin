@@ -41,8 +41,8 @@
 .sd__die { display: flex; justify-content: center; padding: 18rpx 0; transition: transform 120ms linear; }
 .sd__dieimg { width: 88rpx; height: 88rpx; }
 /* 收下纪念：和结局最后几行在同一屏，再往下滑才走 */
-.sd__way--fin { height: 300rpx; }
-.sd__way--fin .sd__next { bottom: 170rpx; min-height: 96rpx; text-align: center; }
+.sd__way--fin { height: 380rpx; }
+.sd__way--fin .sd__next { bottom: 258rpx; min-height: 96rpx; text-align: center; }
 .sd__end { position: absolute; left: 0; right: 0; bottom: 0; height: 4rpx; pointer-events: none; }
 
 .is-still .sd__p, .is-still .sd__go, .is-still .sd__next, .is-still .sd__ui, .is-still .sd__arrow, .is-still .sd__die { transition: none; }
