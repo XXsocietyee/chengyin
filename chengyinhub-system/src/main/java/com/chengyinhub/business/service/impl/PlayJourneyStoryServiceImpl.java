@@ -16,6 +16,9 @@ import com.chengyinhub.business.mapper.CmsTopicNodeMapper;
 import com.chengyinhub.business.mapper.TopicRouteSessionMapper;
 import com.chengyinhub.business.service.IPlayEncounterService;
 import com.chengyinhub.business.service.IPlayJourneyStoryService;
+import com.chengyinhub.business.service.support.DiceRunEngine;
+import com.chengyinhub.business.service.support.DiceRunRules;
+import com.chengyinhub.business.service.support.DiceRunStory;
 import com.chengyinhub.business.service.support.NodeJourneySnapshot;
 import com.chengyinhub.business.service.support.JourneyInitialState;
 import com.chengyinhub.business.service.support.ThemeStateKeyService;
@@ -74,6 +77,10 @@ public class PlayJourneyStoryServiceImpl implements IPlayJourneyStoryService {
     /** 结局页「这一生的档案」读本局各站的个人玩法会话;可选注入,缺装配时结局照常只是没有档案。 */
     @Autowired(required = false)
     private com.chengyinhub.business.mapper.GameRuntimeSessionMapper gameSessionMapper;
+
+    /** 掷骰的急停开关;手工 new 的单测不注入 = 没开。只有掷骰的局读它。 */
+    @Autowired(required = false)
+    private com.chengyinhub.system.service.ISysConfigService sysConfigService;
 
     @Autowired
     public PlayJourneyStoryServiceImpl(CmsTopicMapper topicMapper, CmsTopicChapterMapper chapterMapper,
@@ -155,6 +162,8 @@ public class PlayJourneyStoryServiceImpl implements IPlayJourneyStoryService {
         CmsTopic topic = requireTopic(topicId);
         // 剧情优先读本局建局冻结值(R11-A);老局快照没有冻结键时回退实时主题配置。
         TopicRouteSession session = TopicRouteSessionScope.findCurrent(sessionMapper, memberId, topicId, activityId);
+        DiceEnd dice = diceEnd(session);
+        if (dice != null && dice.run == null) return DiceRunStory.pendingEnding();
         if (session != null && session.getStatus() != null && session.getStatus() != TopicRouteSession.STATUS_RUNNING) {
             TopicRouteEngine.State frozenState = readState(session);
             if (frozenState.getThemeRuntime().has("result")) {
@@ -173,13 +182,13 @@ public class PlayJourneyStoryServiceImpl implements IPlayJourneyStoryService {
                 }
                 // 角色 Cast v1:结算页同样带本局信任(老局没有 = 空对象)。
                 if (!result.containsKey("trust")) result.put("trust", new LinkedHashMap<String, Integer>(frozenState.getTrust()));
-                return result;
+                return withDice(result, dice);
             }
         }
         // 主题没配剧情 / 没配结局是合法状态(种子主题、纯路线主题),如实回空结果,客户端据此跳过结局页,不是 500。
         JourneyStory story = findStory(topic, session);
         if (story == null || story.getEnding() == null) {
-            return new java.util.LinkedHashMap<>();
+            return withDice(new java.util.LinkedHashMap<>(), dice);
         }
         requireSession(session, memberId);
         if (session.getStatus() == null
@@ -188,7 +197,33 @@ public class PlayJourneyStoryServiceImpl implements IPlayJourneyStoryService {
         }
         TopicRouteEngine.State state = readState(session);
 
-        return evaluateEnding(topicId,story,state,topic,session,memberId,true);
+        return withDice(evaluateEnding(topicId,story,state,topic,session,memberId,true), dice);
+    }
+
+    /** 掷骰一局走完以后的结尾。run 为 null = 还没掷完。 */
+    private static final class DiceEnd {
+        private final DiceRunRules rules;
+        private final com.fasterxml.jackson.databind.node.ObjectNode run;
+
+        private DiceEnd(DiceRunRules rules, com.fasterxml.jackson.databind.node.ObjectNode run) { this.rules = rules; this.run = run; }
+    }
+
+    /**
+     * null = 结局照旧:没有掷骰、还没走完、急停时走完的(没掷过开局,或者开关还开着)。
+     * 结尾已经掷完的不看急停,结果一直在。
+     */
+    private DiceEnd diceEnd(TopicRouteSession session) {
+        DiceRunRules rules = DiceRunStory.frozen(session);
+        if (rules == null || !Integer.valueOf(TopicRouteSession.STATUS_COMPLETED).equals(session.getStatus())) return null;
+        com.fasterxml.jackson.databind.node.ObjectNode run = readState(session).getDiceRun();
+        if (DiceRunEngine.good(run) != null) return new DiceEnd(rules, run);
+        return run.hasNonNull("points") && DiceRunStory.rules(session, sysConfigService) != null ? new DiceEnd(rules, null) : null;
+    }
+
+    private static Map<String, Object> withDice(Map<String, Object> ending, DiceEnd dice) {
+        if (dice == null) return ending;
+        Object code = ending.get("code");
+        return DiceRunStory.close(ending, DiceRunStory.ending(dice.rules, dice.run, code == null ? null : String.valueOf(code)));
     }
 
     @Override
