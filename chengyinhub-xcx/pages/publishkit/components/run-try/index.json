@@ -1,0 +1,15 @@
+{
+  "component": true,
+  "usingComponents": {
+    "cy-icon": "/components/cy/icon/index",
+    "cy-btn": "/components/cy/btn/index",
+    "cy-sheet": "/components/cy/sheet/index",
+    "cy-inline-error": "/components/cy/inline-error/index",
+    "cy-sheet-nav": "/pages/publish/components/sheet-nav/index",
+    "cy-stepper": "/pages/publish/components/stepper/index"
+  },
+  "componentPlaceholder": {
+    "cy-sheet-nav": "view",
+    "cy-stepper": "view"
+  }
+}
