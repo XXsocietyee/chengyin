@@ -31,10 +31,9 @@ function table(env, kit, opt) {
     set(p) {
       if ('tray' in p) node('tray', p.tray);
       if (p.tiles) el.tray.innerHTML = p.tiles.map((t) => `<div style='position:absolute;${FONT}${t.style.replace(/'/g, '"')}'>${t.t}</div>`).join('');
-      if (p.gaps) node('gaps', '').innerHTML = p.gaps.map((g) => `<div style='position:absolute;${g.style}'><div style='position:absolute;box-sizing:border-box;border-radius:50%;${g.ring}'></div></div>`).join('');
+      if (p.gaps) node('gaps', '').innerHTML = p.gaps.map((g) => `<div style='position:absolute;${g.style}'></div>`).join('');
       if ('pad' in p) node('pad', `left:0;top:0;border-radius:50%;z-index:3;${p.pad}`);
       if ('ghost' in p) { const g = node('ghost', p.ghost ? `z-index:4;${FONT}${p.ghost.style}` : 'display:none'); g.textContent = p.ghost ? p.ghost.t : ''; }
-      if ('shake' in p) cv.style.transform = (p.shake.match(/translateX\([^)]*\)/) || [''])[0];
     },
     fire(name, d) {
       if (name === 'settle' && !contract.receipt(kit, data(), state).all) say.textContent = '船从哪儿开？';

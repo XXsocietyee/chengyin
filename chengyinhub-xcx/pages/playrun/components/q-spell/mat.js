@@ -1,6 +1,6 @@
 'use strict';
-// 材质用 q-kit/mat.js。这里只补选字自己要的：直接算摸过、断网暗回去、答错整块坏一下，和没有 webgl 时的简单画法。
-const { mix, hex, fb } = require('../q-kit/u.js');
+// 材质用 q-kit/mat.js。这里只补选字自己要的：直接算摸过、断网暗回去，和没有 webgl 时的简单画法。
+const { mix, hex } = require('../q-kit/u.js');
 const kit = require('../q-kit/mat.js');
 
 // 没有 webgl：给 q-kit 一个什么都不做的 gl，手感和灯管线路照旧用它的，只把画换掉
@@ -16,7 +16,7 @@ function blankGl(keep) {
 
 function Mat(st, o) {
   const { w, h, C, now, board, sheet } = o, cy = C.mat === 'cyber', hw = w >> 1, hh = h >> 1, keep = { lit: null };
-  let n = 7, R0 = null;
+  let n = 7;
   // 灯管熄灭的先后有点乱，但每次一样
   const rand = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
   const me = kit.Mat({ C, now, rand }, { gl: st.gl || blankGl(keep), w, h, board, sheet, bad: o.bad });
@@ -31,14 +31,6 @@ function Mat(st, o) {
   };
   // 断网没交上：那几条线路暗下来，再摸一遍就是再交一次
   me.dark = (t) => { me.co.forEach((c) => { if (t(c, hw)) Object.assign(c, { t0: -1, die: -1, spent: false }); }); me.dirty = true; };
-  // 答错：k 1 最坏，0 复原。墨和显影褪掉一片又回来
-  me.hurt = (k) => {
-    if (cy || (!R0 && k <= 0)) return;
-    if (!R0) R0 = me.R.slice();
-    for (let i = 0; i < R0.length; i++) me.R[i] = R0[i] * (1 - k * Math.min(1, 0.35 + fb((i % gw) * 5.2 + 40, (i / gw | 0) * 5.2) * 0.9));
-    if (k <= 0) R0 = null;
-    me.dirty = true;
-  };
   if (st.gl) return me;
 
   // 一半大小，一格一格算。看得清字、缺口、摸没摸过、补没补上

@@ -17,13 +17,15 @@ const SHIFT = [[-0.1, 0.1], [0.1, 0.1], [0.08, -0.08], [-0.08, -0.1], [0, 0.12],
 const PAD = { survival: 7, cyber: 24, paper: 5, stardust: 8 };
 
 function Play(o) {
-  const { area, clock, out, reduced } = o;
+  const { clock, out, reduced } = o;
   const C = colors(o.look, o.pal), mat = C.mat, cy = mat === 'cyber';
   const m0 = Model(o.keep ? Object.assign({}, o.data, { done: { picks: o.keep.picks } }) : o.data);
   const now = clock.now;
-  // said 这一份已经交过或说过错；wait 在等回执；won 开始收尾的时刻
-  const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, off: false, dead: false, gl: {}, swept: false };
+  // said 这一份已经交过或说过错；wait 在等回执，dim 等久了；won 开始收尾的时刻
+  const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, off: false, dead: false, dim: false, gl: {} };
   const K = o.keep || null;
+  // 外壳留的地方比原型矮一点：匾往上 5，字块往上 2，正好落在网页的位置
+  const area = Object.assign({}, o.area, { top: o.area.top - 5, bottom: o.area.bottom - 2 });
   let seen = K ? K.seen : null, L, B, m, st, id;
 
   // ---------- 摆匾 ----------
@@ -69,15 +71,15 @@ function Play(o) {
     lines();
     m0.slots.forEach((s, i) => {
       const k = i % B.co, cx = B.px + 18 * D + (m0.rtl ? B.co - 1 - k : k) * B.cw, cyy = B.py + 13 * D + (i / B.co | 0) * B.ch;
-      if (FIXED.indexOf(s.kind) >= 0) { stamp(shape(s.ch), cx, cyy, 0, 0); return; }
+      if (FIXED.indexOf(s.kind) >= 0) { stamp(shape(s.ch), cx, cyy, 0); return; }
       const v = m0.vs.find((q) => q.slot === i);
-      v.x = cx; v.y = cyy; v.o = SHIFT[(i * 3) % 8].map((k) => k * 0.4); // 原型按答案的笔画挑偏向；这里没有答案，按格号挑，偏得少一点免得切到格子边
+      v.x = cx; v.y = cyy; v.o = SHIFT[(i * 3) % 8]; // 原型按答案的笔画挑偏向；这里没有答案，按格号挑
       for (let y = 0; y < B.ch; y++) for (let X = 0; X < B.cw; X++) { const q = (cyy + y) * B.RW + cx + X, z = (dist(v, cx + X, cyy + y) - 1) * 0.384 * Math.min(B.cw, B.ch); m.v[q] = z; if (z < 0) id[q] = v.no; }
     });
-    m0.vs.forEach((v) => m0.char(v) && ink(v, 0));
+    m0.vs.forEach((v) => { v.off = !!K && K.bad.indexOf(v.i) >= 0; if (m0.char(v)) ink(v); });
     // 手指示范时从笔画最多的那一行抹过去
     let top = -1;
-    B.dy = B.py + (B.ph >> 1);
+    B.dy = B.py + Math.round(B.ph * 0.42);
     for (let y = B.py + 24 * D; y < B.py + B.ph - 24 * D; y += 6) { let su = 0; for (let k = -16; k <= 16; k += 8) for (let X = B.px + (B.pw * 0.2 | 0); X < B.px + B.pw * 0.84; X += 3) su += m.g[(y + k) * B.RW + X]; if (su > top) { top = su; B.dy = y; } }
     bloom();
     m.sync();
@@ -85,7 +87,7 @@ function Play(o) {
     // 重开：只把摸过的那几格摆回来，没摸过的还要玩家自己摸；交过、说过错的不会再交一次
     const wet = K ? known.filter((v) => K.wet.indexOf(v.i) >= 0) : known;
     if (wet.length) m.soak(round(wet));
-    if (K) { G.said = K.said; G.off = K.off; G.wait = K.wait ? now() : 0; G.swept = true; }
+    if (K) { G.said = K.said; G.off = K.off; G.wait = K.wait ? now() : 0; }
     m.I = reduced || K ? 1 : 0;
     return true;
   }
@@ -93,11 +95,14 @@ function Play(o) {
   // 缺口连同外面一圈，毛边，不露出方框
   const round = (list) => (x, y) => list.some((v) => cell([v])(x, y) && dist(v, x, y) < 1.6);
   const tubeAt = (list) => { const t = cell(list); return (c, hw) => t((c.px[0] % hw) * 2, (c.px[0] / hw | 0) * 2); };
-  function stamp(a, x0, y0, dx, no) { for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (y0 + y) * B.RW + x0 + x, X = no && id[i] === no ? x - dx : x; m.g[i] = X >= 0 && X < B.cw ? a[y * B.cw + X] : 0; } }
-  // 缺口里外一起换字；dx 是里面那一块错开多少
-  function ink(v, dx) {
+  function stamp(a, x0, y0, no) {
+    const dx = Math.round(B.cw * 0.1), dy = Math.round(B.ch * -0.08);
+    for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (y0 + y) * B.RW + x0 + x, on = no && id[i] === no, X = on ? x - dx : x, Y = on ? y - dy : y; m.g[i] = X >= 0 && X < B.cw && Y >= 0 && Y < B.ch ? a[Y * B.cw + X] : 0; }
+  }
+  // 缺口里外一起换字。判错的那格（off）里面那一块错开，笔画接不上，像网页那样一直留到换字
+  function ink(v) {
     const ch = m0.char(v), a = ch ? shape(ch) : null;
-    if (a) stamp(a, v.x, v.y, dx, v.no);
+    if (a) stamp(a, v.x, v.y, v.off ? v.no : 0);
     for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x; if (!a) m.g[i] = 0; m.f[i] = a ? 1 : 0; }
   }
   // 星尘：字周围一圈光晕
@@ -112,7 +117,7 @@ function Play(o) {
     }
   }
   function fill(vs) {
-    vs.forEach((v) => ink(v, 0));
+    vs.forEach((v) => { v.off = false; ink(v); });
     bloom();
     m.wipe(inGap(vs));
     m.sync();
@@ -168,6 +173,7 @@ function Play(o) {
     if (G.said || !free() || G.down || t - G.idle < 0.3 || !ready() || (cy && t - G.idle < 0.8)) return;
     G.said = true;
     G.wait = t;
+    G.dim = false;
     paint();
     out.fire('answer', { answer: { picks: m0.picks() } });
   }
@@ -226,6 +232,7 @@ function Play(o) {
       if (!b || !free()) return;
       touched();
       tile = { b, k, x, y, on: false };
+      paint();
     },
     move(x, y) {
       if (!tile || tile.b.v) return;
@@ -246,7 +253,8 @@ function Play(o) {
       const on = tile.on;
       tile = null;
       G.idle = now();
-      if (on) { ghost(-1); out.fire('busy', { on: false }); paint(); }
+      if (on) { ghost(-1); out.fire('busy', { on: false }); }
+      paint();
       clock.kick(loop);
     },
     tap(k) {
@@ -270,26 +278,23 @@ function Play(o) {
   function paint() {
     const wait = !!G.wait;
     const p = {
-      tray: S.tray(L, G.won ? 'won' : wait ? 'wait' : ''),
-      tiles: m0.tiles.map((b, k) => { const q = L.at(k), off = !!b.v || (tile && tile.on && tile.b === b); return { k, t: b.t, style: S.tile(C, m, L.size, k) + S.place(q.x - L.x, q.y - L.y) + (off ? 'opacity:.13;' : ''), label: b.v ? `${b.t}，已放上，点一下拿回来` : `${b.t}，点一下放进空里` }; }),
-      gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D), ring: S.ring(C, B, v, D, G.won || G.wait ? '' : !m0.char(v) ? 'blank' : covered(v) ? '' : 'fresh'), label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
+      tray: S.tray(L, G.won ? 'won' : wait && G.dim ? 'wait' : ''),
+      tiles: m0.tiles.map((b, k) => { const q = L.at(k), off = !!b.v || (tile && tile.on && tile.b === b); return { k, t: b.t, style: S.tile(C, m, L.size) + S.place(q.x - L.x, q.y - L.y) + (off ? 'opacity:.13;' : '') + (tile && tile.b === b ? 'transform:scale(.95);' : ''), label: b.v ? `${b.t}，已放上，点一下拿回来` : `${b.t}，点一下放进空里` }; }),
+      gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D), label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
       locked: wait || !!G.won,
     };
     const key = JSON.stringify(p);
     if (key !== shown) { shown = key; out.set(p); }
   }
   const pad = (x, y, on) => out.set({ pad: S.pad(mat, C, B.x + x, B.y + y, on) });
-  const ghost = (k, dx, dy, z, a) => out.set(k < 0 ? { ghost: null } : { ghost: { t: m0.tiles[k].t, style: S.tile(C, m, L.size, k) + S.lift(mat) + S.place(L.at(k).x, L.at(k).y) + `transform:translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${z});opacity:${a == null ? 1 : a};` } });
+  const ghost = (k, dx, dy, z, a) => out.set(k < 0 ? { ghost: null } : { ghost: { t: m0.tiles[k].t, style: S.tile(C, m, L.size) + S.lift(mat) + S.place(L.at(k).x, L.at(k).y) + `transform:translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${z});opacity:${a == null ? 1 : a};` } });
 
   // ---------- 示范 ----------
   function demo() {
-    if (!free() || G.down || tile || G.demo) return;
-    const blank = m0.vs.filter((v) => !m0.char(v));
-    const start = Math.max(now(), G.t + 0.75);
+    if (!free() || G.down || tile || (G.demo && !(G.demo.sweep && now() < G.demo.t))) return;
     const kind = m0.full() ? 'rub' : 'put';
     if (kind === 'rub' && ready()) return;
-    // 头一回先把匾抹一遍，让还在的笔画出来；手指只抹给人看的时候不留痕迹
-    G.demo = { t: start, sweep: !G.swept && blank.length === m0.vs.length && blank.length < m0.slots.length, kind, v: m0.vs.find((v) => !m0.char(v) || (kind === 'rub' && !covered(v))), k: m0.tiles.findIndex((b) => !b.v), p: null };
+    G.demo = { t: Math.max(now(), G.t + 0.75), kind, v: m0.vs.find((v) => !m0.char(v) || (kind === 'rub' && !covered(v))), k: m0.tiles.findIndex((b) => !b.v), p: null };
     clock.kick(loop);
   }
   function stopDemo() { if (!G.demo) return; G.demo = null; pad(0, 0, false); ghost(-1); }
@@ -299,7 +304,7 @@ function Play(o) {
     if (u < 0) return;
     if (reduced) { // 不动的样子：手指停在该去的地方
       const v = d.v;
-      if (!d.p) { d.p = 1; G.swept = true; pad((v.x + B.cw / 2) / D, (v.y + B.ch / 2) / D, true); if (d.kind === 'put' && d.k >= 0) ghost(d.k, 0, -10, 1.12); }
+      if (!d.p) { d.p = 1; pad((v.x + B.cw / 2) / D, (v.y + B.ch / 2) / D, true); if (d.kind === 'put' && d.k >= 0) ghost(d.k, 0, -10, 1.12); }
       if (u > 1.6) stopDemo();
       return;
     }
@@ -308,8 +313,7 @@ function Play(o) {
       if (d.p) { m.line(d.p[0], d.p[1], X, y, !d.p2); d.p2 = 1; }
       d.p = [X, y];
       pad(X / D, y / D, k < 0.97);
-      if (k < 1) return;
-      d.sweep = false; G.swept = true; d.t = t + 0.25;
+      if (k >= 1) stopDemo();
       return;
     }
     if (d.kind === 'rub') {
@@ -332,9 +336,14 @@ function Play(o) {
     let on = false;
     if (m.I < 1 && !G.wait) { m.I = reduced ? 1 : Math.max(m.I, smooth(0, 0.55, t - G.t)); m.dirty = true; on = true; }
     if (G.demo) { runDemo(t); on = true; }
-    // 在等：整块轻轻浮着，回执来了落回去
-    if (G.wait) { if (!reduced) { m.I = 1 - 0.05 * (1 - Math.cos((t - G.wait) * 3.2)); m.dirty = true; } on = true; }
-    if (G.hurt) { on = true; pain(t); }
+    // 在等：头 0.4 秒和网页一样不动，再久就整块轻轻浮着，回执来了落回去
+    if (G.wait) {
+      const u = t - G.wait - 0.4;
+      if (u > 0 && !G.dim) { G.dim = true; paint(); }
+      if (u > 0 && !reduced) { m.I = 1 - 0.05 * (1 - Math.cos(u * 3.2)); m.dirty = true; }
+      on = true;
+    }
+    if (G.hurt) { on = true; if (t - G.hurt >= (cy ? 1.1 : 0.7)) { G.hurt = 0; out.fire('settle', { seq: seen.seq }); } }
     if (G.won) {
       m.W = clamp((t - G.won - 0.2) / 1.5);
       m.dirty = true;
@@ -352,26 +361,15 @@ function Play(o) {
     const bad = ids ? m0.vs.filter((v) => ids.indexOf(String(v.i)) >= 0) : m0.vs;
     out.fire('feel', { name: 'wrong' });
     if (cy) m.fail(tubeAt(bad.length ? bad : m0.vs));
-    // 另外三种不说是哪一格：缺口里那一块全都错开一下，墨褪一片，再合上
-    else { if (!reduced) { m0.vs.forEach((v) => ink(v, Math.round(B.cw * 0.07))); m.sync(); } if (mat === 'stardust') m.touch(B.RW / 2, B.RH / 2, 1); }
+    // 另外三种：匾不动，错的那格笔画接不上
+    else { (bad.length ? bad : m0.vs).forEach((v) => { v.off = true; ink(v); }); bloom(); m.dirty = true; m.sync(); }
     G.hurt = now();
     out.set({ said: '不对，换一个字' });
     clock.kick(loop);
   }
-  function pain(t) {
-    const u = t - G.hurt, len = cy ? 1.1 : 0.7;
-    if (!cy) {
-      m.hurt(u < 0.1 ? u / 0.1 : Math.max(0, 1 - (u - 0.1) / 0.6));
-      if (!reduced) out.set({ shake: u < 0.42 ? `transform:translateX(${(Math.sin(u * 62) * 5 * (1 - u / 0.42)).toFixed(1)}px);` : '' });
-    }
-    if (u < len) return;
-    G.hurt = 0;
-    if (!cy) { m.hurt(0); if (!reduced) { m0.vs.forEach((v) => ink(v, 0)); m.sync(); } }
-    out.set({ shake: '' });
-    out.fire('settle', { seq: seen.seq });
-  }
   function right() {
-    settleHurt();
+    G.hurt = 0;
+    join();
     stopDemo();
     board_.cancel(); tiles.cancel();
     G.wait = 0;
@@ -384,7 +382,7 @@ function Play(o) {
     paint();
     clock.kick(loop);
   }
-  const settleHurt = () => { if (!G.hurt) return; G.hurt = 0; m.hurt(0); if (!cy) { m0.vs.forEach((v) => ink(v, 0)); m.sync(); } out.set({ shake: '' }); };
+  const join = () => { const L2 = m0.vs.filter((v) => v.off); L2.forEach((v) => { v.off = false; ink(v); }); if (L2.length) { bloom(); m.sync(); } };
   function offline() {
     G.wait = 0;
     m.I = 1;
@@ -436,11 +434,11 @@ function Play(o) {
       if (ch.length) out.fire('step', { n: m0.filled(), total: m0.vs.length });
       return true;
     },
-    snapshot: () => ({ picks: m0.picks(), wet: m0.vs.filter((v) => m0.char(v) && covered(v)).map((v) => v.i), said: G.said, off: G.off, wait: !!G.wait, seen, hurt: !!G.hurt }),
+    snapshot: () => ({ picks: m0.picks(), wet: m0.vs.filter((v) => m0.char(v) && covered(v)).map((v) => v.i), said: G.said, bad: m0.vs.filter((v) => v.off).map((v) => v.i), off: G.off, wait: !!G.wait, seen, hurt: !!G.hurt }),
     /** 演完的样子 */
     skip() {
       if (G.ended || !(seen && seen.all)) return;
-      settleHurt(); stopDemo();
+      join(); stopDemo();
       G.wait = 0;
       if (!G.won) { G.won = now(); if (cy) m.strikeAll(m.C[0], m.C[1]); }
       m.I = 1; m.W = 1;
@@ -452,7 +450,7 @@ function Play(o) {
     },
     free() { if (G.dead) return; G.dead = true; clock.stop(); if (m) m.free(); st.free(); id = null; G.gl = {}; },
   };
-  if (me.ok) { paint(); out.fire('step', { n: m0.filled(), total: m0.vs.length }); if (K && K.hurt) G.hurt = now(); clock.kick(loop); }
+  if (me.ok) { paint(); out.fire('step', { n: m0.filled(), total: m0.vs.length }); if (K && K.hurt) G.hurt = now(); if (!K && !reduced && m0.blank()) G.demo = { t: G.t + 0.75, sweep: true, p: null }; clock.kick(loop); }
   return me;
 }
 
