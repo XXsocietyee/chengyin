@@ -123,6 +123,7 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
   };
   /* 贴图还没好时先垫一张 1×1 的黑 */
   const blank = () => S.share('blank', () => S.texture({w: 1, h: 1, gray: true}));
+  if (gl) blank();   // 先建好：画到一半再建会顶掉已经放好的贴图
   S.resize(W, H, dpr);
   return S;
 }

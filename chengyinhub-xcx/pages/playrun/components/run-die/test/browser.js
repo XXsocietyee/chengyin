@@ -16,7 +16,7 @@ async function open(w, h, dpr) {
     /* 一格画面：底色和地面照原型的颜色铺，动画全靠手动 tick */
     window.cell = (o, W = 390, H = 844) => {
       const G = RD.skin(o.look, o.pal).ground, d = document.createElement('div'), c = document.createElement('canvas'), hz = 200 + (H - 350) * .1;
-      d.className = 'c'; d.style.cssText = `width:${W}px;height:${H}px;background:linear-gradient(${G.sky} ${hz}px,${G.g2} ${hz}px,${G.g1} 100%)`; c.style.cssText = `width:${W}px;height:${H}px`; d.append(c); document.body.append(d);
+      d.className = 'c'; d.style.cssText = `width:${W}px;height:${H}px;background:linear-gradient(rgba(0,0,0,${o.look === 'paper' ? .78 : o.look === 'survival' ? .74 : 0}) 0 100%),linear-gradient(${G.sky} ${hz}px,${G.g2} ${hz}px,${G.g1} 100%)`; c.style.cssText = `width:${W}px;height:${H}px`; d.append(c); document.body.append(d);
       let t = 0; return RD.createScene({canvas: c, W, H, dpr: o.dpr || 1, look: o.look, pal: o.pal || 'default', reduced: o.reduced, clock: {now: () => t, raf: () => 0, caf() {}}});
     };
     window.rival = (S, n) => { const V = S.view, F = V.dist(V.Y(.4)) - 5; return RD.restDie(S, {n, d: F, x: V.W * F / V.f * .25, scale: 1.34}); };
