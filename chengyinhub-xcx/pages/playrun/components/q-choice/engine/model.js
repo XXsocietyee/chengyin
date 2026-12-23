@@ -248,7 +248,7 @@ function createModel(o) {
     let on = false;
     if (g.shown < 1) { g.shown = cl(t / 0.8); on = true; }
     if (g.intro && t < 0.25) { place(); return true; }
-    if (!g.intro && wantDemo && !busy() && !handsOn()) { wantDemo = false; nudge = { a: 1, b: 1, at, k: 0.8 }; }
+    if (!g.intro && wantDemo && !nudge && !busy() && !handsOn()) { wantDemo = false; nudge = { a: 1, b: 1, at, k: 0.8 }; }
     if (nudge) {
       const u = (at - nudge.at) / 0.55;
       const w = u >= 1 || u < 0 ? 0 : Math.sin(Math.PI * u) * 0.26 * nudge.k;
@@ -260,7 +260,7 @@ function createModel(o) {
     if (spring(g.a, dt)) on = true;
     if (spring(g.b, dt)) on = true;
     if (g.intro) {
-      if (Math.abs(g.a.x) < 0.02 && Math.abs(g.a.v) < 0.3) { g.intro = false; [g.a, g.b].forEach((j) => { j.x = 0; j.v = 0; }); }
+      if (Math.abs(g.a.x) < 0.02 && Math.abs(g.a.v) < 0.3) { g.intro = false; [g.a, g.b].forEach((j) => { j.x = 0; j.v = 0; }); nudge = { a: 1, b: 1, at: at + 0.55, k: 0.8 }; wantDemo = false; }   // 摊开了歇半秒，自己先顶一下
       on = true;
     }
     g.dust *= Math.exp(-dt * 3.4);
