@@ -304,7 +304,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <select id="selectReleasedHoldIds" resultType="long" useCache="false" flushCache="true">
         select c.id from ums_comment c
-        where c.del_flag = 3 and not exists(select 1 from audit_task t where t.biz_type = 'COMMENT' and t.biz_id = c.id and t.status in (0, 3))
+        where c.del_flag = 3 and exists(select 1 from ums_member m where m.id = c.member_id and m.del_flag = 2)
+          and not exists(select 1 from audit_task t where t.biz_type = 'COMMENT' and t.biz_id = c.id and t.status in (0, 3))
         order by c.id limit #{limit}
     </select>
 
@@ -312,7 +313,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         update ums_comment c
         set c.member_id = null, c.contents = '', c.img_arr = null, c.create_by = 'account-erased', c.update_by = '',
             c.status = 2, c.del_flag = 2, c.update_time = #{now}
-        where c.del_flag = 3 and not exists(select 1 from audit_task t where t.biz_type = 'COMMENT' and t.biz_id = c.id and t.status in (0, 3))
+        where c.del_flag = 3 and exists(select 1 from ums_member m where m.id = c.member_id and m.del_flag = 2)
+          and not exists(select 1 from audit_task t where t.biz_type = 'COMMENT' and t.biz_id = c.id and t.status in (0, 3))
           and c.id in
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
     </update>

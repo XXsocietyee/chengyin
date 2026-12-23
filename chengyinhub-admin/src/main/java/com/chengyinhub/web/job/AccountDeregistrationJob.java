@@ -21,7 +21,7 @@ public class AccountDeregistrationJob {
 
     public AccountDeregistrationJob(IAccountDeregistrationService deregistrationService,
                                     AppleTokenService appleTokenService,
-                                    AccountPublicContentEraser publicContentEraser) {
+                                    @org.springframework.context.annotation.Lazy AccountPublicContentEraser publicContentEraser) {
         this.deregistrationService = deregistrationService;
         this.appleTokenService = appleTokenService;
         this.publicContentEraser = publicContentEraser;

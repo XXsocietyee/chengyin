@@ -35,7 +35,7 @@ class DeletedAuthorsTest {
         assertEquals(5101L, topic.getMemberId());
         assertEquals("login", topic.getCreateBy());
         assertEquals(5101L, template.getMemberId());
-        assertEquals("nick", authors.publisher(member).getNickname());
+        assertEquals("nick", authors.mask(com.chengyinhub.business.domain.vo.PublicMemberSummaryVO.from(member)).getNickname());
         verifyNoInteractions(members);
     }
 

@@ -2616,7 +2616,7 @@ public class ApiTopicController extends BaseController {
 
             // 发布者只下发 id/昵称/头像白名单，避免 UmsMember 新增字段自动进入公开响应。
             UmsMember publisher = umsMemberService.selectUmsMemberById(topicInfoVO.getMemberId());
-            topicInfoVO.setUmsMember(deletedAuthors.publisher(publisher));
+            topicInfoVO.setUmsMember(deletedAuthors.mask(PublicMemberSummaryVO.from(publisher)));
 
 
             //查询是否报名
@@ -3471,7 +3471,7 @@ public class ApiTopicController extends BaseController {
 
             // 发布者只下发 id/昵称/头像白名单，避免 UmsMember 新增字段自动进入公开响应。
             UmsMember publisher = umsMemberService.selectUmsMemberById(topicInfoVO.getMemberId());
-            topicInfoVO.setUmsMember(deletedAuthors.publisher(publisher));
+            topicInfoVO.setUmsMember(deletedAuthors.mask(PublicMemberSummaryVO.from(publisher)));
             if (deletedAuthors.isDeleted(topicInfoVO.getMemberId())) topicInfoVO.setMemberId(null);
 
             return success(topicInfoVO);

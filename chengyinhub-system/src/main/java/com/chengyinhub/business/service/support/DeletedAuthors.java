@@ -3,7 +3,6 @@ package com.chengyinhub.business.service.support;
 import com.chengyinhub.business.domain.CmsMemberTemplate;
 import com.chengyinhub.business.domain.CmsTemplateLibrary;
 import com.chengyinhub.business.domain.CmsTopic;
-import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.domain.vo.PublicMemberSummaryVO;
 import com.chengyinhub.business.mapper.UmsMemberMapper;
 import com.chengyinhub.business.service.impl.AccountPublicContentEraser;
@@ -45,10 +44,9 @@ public class DeletedAuthors {
         return memberId != null && !among(List.of(memberId)).isEmpty();
     }
 
-    /** 主题详情的发布者白名单:作者已注销时不带会员号与头像,昵称用中性文字。 */
-    public PublicMemberSummaryVO publisher(UmsMember member) {
-        PublicMemberSummaryVO out = PublicMemberSummaryVO.from(member);
-        if (member != null && isDeleted(member.getId())) {
+    /** 主题详情的发布者白名单({@link PublicMemberSummaryVO#from}):作者已注销时不带会员号与头像,昵称用中性文字。 */
+    public PublicMemberSummaryVO mask(PublicMemberSummaryVO out) {
+        if (out != null && isDeleted(out.getId())) {
             out.setId(null);
             out.setNickname(NEUTRAL_NAME);
             out.setAvatar(null);

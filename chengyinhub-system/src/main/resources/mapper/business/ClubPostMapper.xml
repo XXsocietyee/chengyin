@@ -308,7 +308,8 @@
 
     <select id="selectReleasedHoldIds" resultType="long" useCache="false" flushCache="true">
         select p.id from club_post p
-        where p.del_flag = 3 and not exists(select 1 from audit_task t where t.biz_type = 'CLUB_POST' and t.biz_id = p.id and t.status in (0, 3))
+        where p.del_flag = 3 and exists(select 1 from ums_member m where m.id = p.author_member_id and m.del_flag = 2) and p.hide_lane = 'ERASURE_HOLD'
+          and not exists(select 1 from audit_task t where t.biz_type = 'CLUB_POST' and t.biz_id = p.id and t.status in (0, 3))
         order by p.id limit #{limit}
     </select>
 
@@ -316,7 +317,8 @@
         update club_post p
         set p.author_member_id = 0, p.content = '', p.images = null, p.is_pinned = 0, p.pinned_at = null,
             p.del_flag = 2, p.hide_lane = 'ERASED', p.update_time = #{now}, p.version = p.version + 1
-        where p.del_flag = 3 and not exists(select 1 from audit_task t where t.biz_type = 'CLUB_POST' and t.biz_id = p.id and t.status in (0, 3))
+        where p.del_flag = 3 and exists(select 1 from ums_member m where m.id = p.author_member_id and m.del_flag = 2) and p.hide_lane = 'ERASURE_HOLD'
+          and not exists(select 1 from audit_task t where t.biz_type = 'CLUB_POST' and t.biz_id = p.id and t.status in (0, 3))
           and p.id in
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
     </update>

@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,7 +28,9 @@ class ClubPostAnnouncementContractTest {
         String revision = read("../chengyinhub-system/src/main/resources/mapper/business/ClubPostRevisionMapper.xml");
         assertTrue(revision.contains("insertClubPostRevision"));
         assertTrue(revision.contains("selectByPostId"));
-        assertFalse(revision.contains("<update"));
+        // 修改历史只追加;唯一例外是注销清除本人公开内容时清空正文/图片的两条语句(docs/api/deregistration-public-content.md)
+        assertEquals(java.util.List.of("eraseByAuthor", "eraseByPostIds"), java.util.regex.Pattern.compile("<update id=\"([^\"]+)\"")
+                .matcher(revision).results().map(m -> m.group(1)).toList());
         assertFalse(revision.contains("<delete"));
         String migration = read("sql/migration_club_post_announcement_20260823.sql");
         String normalizedMigration = migration.replace("`", "");

@@ -82,6 +82,10 @@ class AccountPublicContentErasureMySqlIT {
                 + " (select count(0) from ums_comment_like where ums_comment_like.comment_id = c.id) AS like_count"
                 + " from ums_comment c left join ums_member m on c.member_id = m.id and m.del_flag = 0"
                 + " where c.del_flag = 0 and c.status = 1");
+        ddl.execute("CREATE VIEW view_creative_square AS select c.id AS id, c.member_id AS member_id, c.contents AS contents,"
+                + " c.pics AS pics, c.status AS status, c.del_flag AS del_flag, m.nickname AS member_nickname"
+                + " from ums_creative_square c left join ums_member m on c.member_id = m.id and m.del_flag = 0"
+                + " where c.del_flag = 0 and c.status = 1");
         f = new Fixture();
         f.wire(mysql);
         db = f.db;
@@ -298,6 +302,64 @@ class AccountPublicContentErasureMySqlIT {
         assertEquals(0, textCount("reported"));
     }
 
+    /** 结案补清只认已注销账号的行:在用会员的 del_flag=3 行(例如后台手工改成 3)四张表都原样不动。 */
+    @Test
+    void theFollowUpStepOnlyTouchesRowsOfDeletedAccounts() throws Exception {
+        switchOn();
+        long square = square(B, "square of " + B, null);
+        long review = comment(B, 1, TOPIC, 4, null, "review of " + B);
+        long post = clubPost(B, "club of " + B, null);
+        long clubComment = clubComment(B, post, "comment of " + B);
+        db.update("update ums_creative_square set del_flag=3 where id=?", square);
+        db.update("update ums_comment set del_flag=3 where id=?", review);
+        db.update("update club_post set del_flag=3, hide_lane='ERASURE_HOLD' where id=?", post);
+        db.update("update club_post_comment set del_flag=3 where id=?", clubComment);
+        // 已注销账号的帖,但不是留证(hide_lane 不是 ERASURE_HOLD):也不动
+        f.member(JOINED);
+        long notHeld = clubPost(JOINED, "club of " + JOINED, null);
+        db.update("update club_post set del_flag=3, hide_lane='REPORT' where id=?", notHeld);
+        db.update("update ums_member set del_flag=2 where id=?", JOINED);
+        Map<String, String> before = contentRows();
+
+        assertEquals(0, content.releaseHeld(new Date()));
+
+        assertEquals(before, contentRows(), "四张表里在用会员的行与非留证行一行不动");
+    }
+
+    /**
+     * 版主对留证行作出「内容通过 / 举报不成立」的结论时(AuditTaskServiceImpl.applyModeration 对 COMMENT 写 status=1,
+     * 对 SQUARE 写 status=1 + check_status=1),在补清作业跑之前也不得重新公开。
+     */
+    @Test
+    void aModeratorDecisionDoesNotBringAHeldReviewOrSquarePostBack() throws Exception {
+        switchOn();
+        long review = comment(A, 1, TOPIC, 5, null, "reported review of A");
+        long square = square(A, "reported square of " + A, null);
+        comment(B, 1, TOPIC, 3, null, "review of " + B);
+        audit("COMMENT", review, 0);
+        audit("SQUARE", square, 0);
+        f.deregister(A);
+
+        com.chengyinhub.business.domain.UmsComment approve = new com.chengyinhub.business.domain.UmsComment();
+        approve.setId(review);
+        approve.setStatus(1);
+        f.sql.getMapper(UmsCommentMapper.class).updateUmsComment(approve);
+        com.chengyinhub.business.domain.UmsCreativeSquare approveSquare = new com.chengyinhub.business.domain.UmsCreativeSquare();
+        approveSquare.setId(square);
+        approveSquare.setStatus(1);
+        approveSquare.setCheckStatus(1);
+        f.sql.getMapper(com.chengyinhub.business.mapper.UmsCreativeSquareMapper.class).updateUmsCreativeSquare(approveSquare);
+        db.update("update audit_task set status=1");
+
+        assertEquals(0, db.queryForObject("select count(*) from view_comment where id=?", Integer.class, review));
+        assertEquals(0, db.queryForObject("select count(*) from view_creative_square where id=?", Integer.class, square));
+        assertEquals(3.0, f.sql.getMapper(UmsCommentMapper.class).selectTopicAggregatedAvgRating(TOPIC), 0.001,
+                "留证评价的评分不计入");
+        assertEquals(2, content.releaseHeld(new Date()), "结案后补清");
+        assertEquals(0, db.queryForObject("select count(*) from view_comment where id=?", Integer.class, review));
+        assertEquals(0, textCount("reported"));
+    }
+
     @Test
     void runningTheErasureAgainChangesNothing() throws Exception {
         switchOn();
@@ -338,12 +400,18 @@ class AccountPublicContentErasureMySqlIT {
         seed(JOINED);
         joined(JOINED, A);
         seed(A);
+        long held = comment(JOINED, 1, TOPIC, 2, null, "reported review of joined");
+        long task = audit("COMMENT", held, 0);
 
         f.deregister(A);
 
         assertEquals(0, mentions(A));
-        assertEquals(0, mentions(JOINED), "并入的账号的内容同样清除");
+        assertEquals(1, mentions(JOINED), "并入账号只剩留证中的那一条");
         assertEquals(0, textCount("of " + JOINED));
+        db.update("update audit_task set status=1 where id=?", task);
+        assertEquals(1, content.releaseHeld(new Date()), "并入账号的留证行结案后同样补清");
+        assertEquals(0, mentions(JOINED), "并入的账号的内容同样清除");
+        assertEquals(0, textCount("reported"));
     }
 
     /** 买过的主题与别人在用的模板留着;作者的登录名副本清掉,读出时没有作者的会员号、昵称、头像或登录名。 */
@@ -397,8 +465,8 @@ class AccountPublicContentErasureMySqlIT {
         used.setMemberId(A);
         used.setUpdateBy(phone);
         authors.maskMemberTemplates(List.of(used));
-        com.chengyinhub.business.domain.vo.PublicMemberSummaryVO publisher = authors.publisher(
-                f.sql.getMapper(com.chengyinhub.business.mapper.UmsMemberMapper.class).selectUmsMemberById(A));
+        com.chengyinhub.business.domain.vo.PublicMemberSummaryVO publisher = authors.mask(com.chengyinhub.business.domain.vo.PublicMemberSummaryVO
+                .from(f.sql.getMapper(com.chengyinhub.business.mapper.UmsMemberMapper.class).selectUmsMemberById(A)));
         String answers = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(List.of(listed, shelf, used, publisher));
         for (String trace : List.of(String.valueOf(A), phone, "nick-" + A, "avatar-of-A", "real name of A")) {
             assertFalse(answers.contains(trace), "回答里不得出现作者的 " + trace + ":" + answers);

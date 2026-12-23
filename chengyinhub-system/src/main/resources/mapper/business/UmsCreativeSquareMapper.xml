@@ -194,7 +194,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </update>
 
     <!-- 注销清除本人公开内容(chengyin.deregistration.erase-public-content.enabled):有未结审核/举报单的帖先留证,
-         del_flag=3 不公开、不清内容,只给后台看;结案后由 eraseHeldForErasure 补清。其余本人帖清空并断开与人的关联。 -->
+         del_flag=3 不公开、不清内容,只给后台看;结案后由 eraseHeldForErasure 补清(只认已注销账号的行)。其余本人帖清空并断开与人的关联。 -->
     <update id="holdForErasureByMember">
         update ums_creative_square s
         set s.del_flag = 3, s.status = 2, s.update_time = #{now}
@@ -212,7 +212,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <select id="selectReleasedHoldIds" resultType="long" useCache="false" flushCache="true">
         select s.id from ums_creative_square s
-        where s.del_flag = 3 and not exists(select 1 from audit_task t where t.biz_type = 'SQUARE' and t.biz_id = s.id and t.status in (0, 3))
+        where s.del_flag = 3 and exists(select 1 from ums_member m where m.id = s.member_id and m.del_flag = 2)
+          and not exists(select 1 from audit_task t where t.biz_type = 'SQUARE' and t.biz_id = s.id and t.status in (0, 3))
         order by s.id limit #{limit}
     </select>
 
@@ -221,7 +222,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         set s.member_id = null, s.contents = '', s.pics = null, s.file_url = null, s.address = null, s.longitude = null,
             s.latitude = null, s.route_preview_img = null, s.request_id = null, s.request_signature = null, s.create_by = '',
             s.update_by = '', s.status = 2, s.del_flag = 2, s.update_time = #{now}
-        where s.del_flag = 3 and not exists(select 1 from audit_task t where t.biz_type = 'SQUARE' and t.biz_id = s.id and t.status in (0, 3))
+        where s.del_flag = 3 and exists(select 1 from ums_member m where m.id = s.member_id and m.del_flag = 2)
+          and not exists(select 1 from audit_task t where t.biz_type = 'SQUARE' and t.biz_id = s.id and t.status in (0, 3))
           and s.id in
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
     </update>
