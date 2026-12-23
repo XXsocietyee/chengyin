@@ -23,4 +23,4 @@
 
 `show=true` 时把故事里的字藏起来（`opacity:0`），不滚动；外壳是透明底，主题背景留着。
 
-**支线**：同一个外壳，`data.stop=0`，`data.kit = sideKit(run.side, pickPlayKit)`（`q-shell/side.js`），`run` 每次回来再过一遍。
+**支线**：同一个外壳，`data.stop=0`，`data.kit = contract.sideKit(run)`（`q-shell/contract.js`），`run` 每次回来再过一遍。

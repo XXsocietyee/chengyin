@@ -1,11 +1,11 @@
 {
   "component": true,
   "usingComponents": {
-    "q-spell": "./ph/index",
+    "q-spell": "../q-spell/index",
     "q-order": "../q-order/index",
     "q-match": "./ph/index",
     "q-image": "./ph/index",
-    "q-sorting": "./ph/index",
+    "q-sorting": "../q-sorting/index",
     "q-story": "./ph/index",
     "q-choice": "../q-choice/index",
     "q-dot": "../q-dot/index",
