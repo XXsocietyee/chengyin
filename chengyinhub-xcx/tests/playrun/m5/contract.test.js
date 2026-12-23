@@ -88,6 +88,8 @@ t('排序说断在哪', () => {
   assert.deepStrictEqual(g.go({ order: ['b', 'c', 'a', 'd'] }).wrong, ['a', 'd']);
   assert.strictEqual(g.go({ order: ['a', 'b', 'c', 'd'] }).all, true);
   assert.deepStrictEqual(C.finish(g.data, g.judge).detail, { order: ['a', 'b', 'c', 'd'] });
+  const k6 = { type: 'sort', items: rows('ab') };
+  assert.deepStrictEqual([C.question(k6, 'paper', { run: run(), stop: 6 }).word, C.question(k6, 'paper', { run: run(), stop: 2 }).word, C.question(k6, 'paper').word], ['灯', '', '']);
   assert.deepStrictEqual([C.wordOf({ run: run(), stop: 6 }), C.wordOf({ run: run(), stop: 2 })], ['灯', '']);
 });
 t('选字说错哪格，格号对得上', () => {
