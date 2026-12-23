@@ -63,9 +63,9 @@ function whole28(ps, max) {
   return h || max;
 }
 
-/** 读回复：成品图移到上面缩好，字接在下面。th = 回复那几段的真实高 */
-function read(f, at, th) {
-  const top = f.readTop, floor = f.goTop - 20;
+/** 读回复：成品图移到上面缩好，字接在下面。th = 回复那几段的真实高。board：收场时题板还留着，字最低到它上面，长了在里面滚 */
+function read(f, at, th, board) {
+  const top = f.readTop, floor = board ? clamp(board - 4, top + 56, f.goTop - 20) : f.goTop - 20;
   if (!at || !(at.w > 0) || !(at.h > 0)) return { img: null, textTop: top, textMax: floor - top, textBottom: Math.min(floor, top + th) };
   const need = th ? Math.min(th, (floor - top) * 0.5) + 24 : 0, k = clamp(Math.min((floor - top - need) / at.h, (f.w - 24) / at.w), 0.3, 1);
   const x = (f.w - at.w * k) / 2, y = th ? top : Math.max(top, (floor - at.h * k) / 2), textTop = Math.round(y + at.h * k + 24);

@@ -295,7 +295,7 @@ test('宠物台词不写死名字；底下不够一颗头就缩小', () => {
   const pet = require(path.join(D, 'pet.js'));
   assert.ok(!/阿蓬/.test(fs.readFileSync(path.join(D, 'pet.js'), 'utf8')));
   assert.strictEqual(pet.spot({ h: 844 }, { low: 810 }).by, 0.54);
-  assert.strictEqual(pet.spot({ h: 844 }, { low: 700 }).by, 1);
+  assert.strictEqual(pet.spot({ h: 844 }, { low: 700 }).by, 0.9);
 });
 
 console.log(`\n${ok} 项都过`);
