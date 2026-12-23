@@ -971,6 +971,11 @@ class JourneyFullFlowMySqlIT {
         }
 
         @Override
+        public int updateDiceRunCas(TopicRouteSession session) {
+            return real.updateDiceRunCas(session);
+        }
+
+        @Override
         public TopicRouteAction selectActionByReceipt(Long sessionId, String receiptId) {
             return real.selectActionByReceipt(sessionId, receiptId);
         }
