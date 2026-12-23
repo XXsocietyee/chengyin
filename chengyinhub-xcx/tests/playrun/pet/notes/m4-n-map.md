@@ -13,7 +13,7 @@
 | 到站欢呼 | play3d.js `pend` | index.js `react` | 边走边做 | 站好了欢呼 2.8 秒。网页只闪一下就被走路盖掉，任务书要欢呼，没照抄 | arrive |
 | 东西脚下的光圈 | play3d.js `road` | 没改 | 一样 | 一样 | arrive |
 | 走到旁边刨 | play3d.js `dig` | index.js `dig` | 位置差半格，走得慢，低头被走路盖掉 | 站的地方一样，低头刨 1.3 秒、扬七次土 | dig、soil |
-| 举过头顶、说一句、走回来 | play3d.js `held` | index.js `dig`、`stage` | 先举手再走 | 跳一下就往回走，差 1.6 格停住举手；高低大小一样，整段晚 0.2 秒左右 | dig |
+| 举过头顶、说一句、走回来 | play3d.js `held` | index.js `dig`、`stage` | 先举手再走 | 跳一下就往回走，离家门口一格半停住举手；站的地方差 0.3 格，高低大小一样，整段晚 0.2 秒左右。组长加的 `shy()` 停得远了一点点，收下以后它会马上走开，改成 `to` 的 tol，`shy()` 没人用就删了 | dig |
 | 点一下收下 | play3d.js `take` | index.js `take`、`stage` | 平着转，落点高 | 竖着打转、先大后小、0.55 秒，和网页一样。**方向不一样**：网页飞去右上角的背包，这里照任务书飞进托盘 | take |
 | 甩球 | pet.js `thrower`、play3d.js `throw` | index.js `dragUp`、ball.js | 慢一成多，滚得近 | 快慢、弹、滚一样，全程差不到一格 | ball |
 | 追球、叼回来 | play3d.js `fetch`、`back` | index.js `throwBall` | 等 350 毫秒，先算好落点直接去 | 马上追，球到哪儿追到哪儿；叼着的球在肚子上缘，跑回来放下再欢呼 | ball、carry |
@@ -26,8 +26,7 @@
 
 ## 要别人改的
 1. **`run-ground/scene.js` 的 `road()`**：网页里宠物是朝「镜头要去的地方」跑，所以会先跑到前头，再等镜头跟上。现在是镜头挪多少它才欠多少。改法在 `m4-n-scene.patch`（四处，各一行）。我只在拷贝上试过：走一截和网页差不到半格（step-patched），`scene.test.js`、`carry.test.js` 都过。打上以后，到站欢呼会晚一点，等镜头停稳才做；一次跳几十米时它会跑得比网页远。
-2. `index.wxml` 的 `rm__ping`、`index.wxss` 的 `.rm__ping`、`index.js` 里 `ping`、`pingGo` 两个字段没人用了，可以删。
-3. 走快了扬的土：网页每个脚印一团，scene.js 是按概率出，少一些。
+2. 走快了扬的土：网页每个脚印一团，scene.js 是按概率出，少一些。
 
 ## 没验
 - 另外四只；真机；到站以后才刨的那一种（只有代码照抄，没并排看）。
