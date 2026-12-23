@@ -2352,6 +2352,19 @@ function entriesKept(section, before, model) {
   const was = before[section], now = model[section];
   return !!was && !!now && !!was.enabled && !!now.enabled && ids(was) === ids(now);
 }
+/** 旧编辑页存的没填完的草稿:条目加过、删过,答案还停在以前。旧编辑页只在末尾加,所以剩下的答案和画面先后一致、
+ *  新条目都在末尾,才算这种,可以照画面重算;别的残缺答案不猜,留着原样。 */
+function answersStale(section, dst) {
+  const ids = (key) => (dst[key] || []).map((row) => row && row.id);
+  const grown = (list, known) => {
+    const kept = known.filter((id) => list.indexOf(id) >= 0);
+    return kept.length > 0 && (kept.length < known.length || kept.length < list.length)
+      && JSON.stringify(list.slice(0, kept.length)) === JSON.stringify(kept);
+  };
+  if (section === 'sort') return Array.isArray(dst.answerOrder) && grown(ids('items'), dst.answerOrder);
+  if (!Array.isArray(dst.pairs) || !dst.pairs.every(Array.isArray)) return false;
+  return grown(ids('left'), dst.pairs.map((pair) => pair[0])) && grown(ids('right'), dst.pairs.map((pair) => pair[1]));
+}
 function withDerivedKeys(preserved, serialized, before, model) {
   if (!preserved || !serialized) return preserved;
   const out = typeof preserved === 'string' ? JSON.parse(preserved) : preserved;
@@ -2360,7 +2373,7 @@ function withDerivedKeys(preserved, serialized, before, model) {
   Object.keys(DERIVED_KEYS).forEach((section) => {
     const src = fresh[section];
     const dst = out[section];
-    if (!src || !src.enabled || !dst || typeof dst !== 'object' || entriesKept(section, before, model)) return;
+    if (!src || !src.enabled || !dst || typeof dst !== 'object' || (entriesKept(section, before, model) && !answersStale(section, dst))) return;
     DERIVED_KEYS[section].forEach((key) => {
       if (JSON.stringify(dst[key]) === JSON.stringify(src[key])) return;
       dst[key] = src[key];
