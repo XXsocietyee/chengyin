@@ -253,8 +253,13 @@ class DiceRunJudgeTest {
         args.set("payload", json(payload));
         String frozen = snapshot == null ? null : snapshot.replace('\'', '"');
         int now = run.path("done").isEmpty() ? 1 : 2;
-        return DiceRunExtras.apply(rules, run, "check", args, DiceRunJudge.frozen(frozen, new Road(2, now, false), false,
+        JsonNode shared = JSON.readTree(frozen);
+        try {
+            return DiceRunExtras.apply(rules, run, "check", args, DiceRunJudge.frozen(shared, new Road(2, now, false), false,
                 (block, kit, text) -> block.path("outcomeRules").path("fail").path("reply").asText("").replace("{字}", text)));
+        } finally {
+            assertEquals(JSON.readTree(frozen), shared, "快照整局共用一份,判题不能改它");
+        }
     }
 
     private static String station(String nodeId, String kits) { return "{'nodeConfigs':{'" + nodeId + "':{" + kits + "}}}"; }

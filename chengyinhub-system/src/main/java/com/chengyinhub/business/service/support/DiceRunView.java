@@ -69,8 +69,7 @@ public final class DiceRunView {
         out.set("answers", list(run, "answers"));
         out.setAll(DiceRunExtras.view(run, DiceRunRules.petName(pet),
                 stop -> station(snapshot, order.path(stop - 1).asText()).path("nodeName").asText()));
-        String frozen = session == null ? null : session.getConfigSnapshotJson();
-        out.set("words", frozen == null ? NODES.arrayNode() : DiceRunStory.words(frozen, run));
+        out.set("words", session == null ? NODES.arrayNode() : DiceRunStory.words(snapshot, run));
 
         if (out.has("leg")) out.set("leg", named(out.get("leg"), pet));
         out.set("made", named(out.get("made"), pet));
@@ -81,7 +80,7 @@ public final class DiceRunView {
         out.set("side", side(rules, run.path("side"), pet, session == null || session.getSeed() == null ? 0L : session.getSeed()));
         ObjectNode ending = DiceRunStory.ending(rules, run, endingId);
         out.set("ending", ending == null ? NODES.nullNode() : ending);
-        out.set("echo", frozen == null ? NODES.arrayNode() : named(DiceRunStory.echo(frozen, run), pet));
+        out.set("echo", session == null ? NODES.arrayNode() : named(DiceRunStory.echo(snapshot, run), pet));
         ObjectNode card = ending == null ? null : DiceRunStory.card(session);
         out.set("card", card == null ? NODES.nullNode() : card);
         return out;
