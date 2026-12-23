@@ -134,7 +134,7 @@ class PersonalDataCopyServiceTest {
         assertFalse(root.at("/sections/signInMethods/rows/4/linked").asBoolean(), "apple 未绑定");
         assertEquals(PersonalDataCopyServiceImpl.PAGE_SIZE + 1, root.at("/sections/messagesSent/rows").size());
         assertFalse(root.at("/sections/messagesSent/rows/0").has("receiver_id"), "收件人 id 不在白名单里");
-        assertEquals(24, root.get("sections").size());
+        assertEquals(25, root.get("sections").size(), "24 个表段 + 当前登录会话");
     }
 
     @Test
@@ -181,6 +181,36 @@ class PersonalDataCopyServiceTest {
         JsonNode root = new ObjectMapper().readTree(text);
         assertEquals("/pages/topic/detail", root.at("/sections/usageEvents/rows/0/page_path").asText());
         assertEquals("/pages/topic/detail?inviteCode=INV-SECRET&fromMember=2002", event.get("page_path"), "读出的行本身不改");
+    }
+
+    @Test
+    void activeSignInsCarryOnlyTimeAddressAndDeviceNeverTheToken() throws Exception {
+        com.chengyinhub.business.service.IAppSessionRegistryService sessions =
+                mock(com.chengyinhub.business.service.IAppSessionRegistryService.class);
+        Map<String, Object> session = new LinkedHashMap<>();
+        session.put("loginTime", Date.from(NOW.minusSeconds(600)));
+        session.put("ipaddr", "198.51.100.7");
+        session.put("loginLocation", "上海");
+        session.put("browser", "Safari");
+        session.put("os", "iOS");
+        session.put("token", "SESSION-TOKEN-MUST-NOT-LEAK");
+        when(sessions.describeActiveSessions(1001L)).thenReturn(List.of(session));
+        ReflectionTestUtils.setField(service, "sessionRegistry", sessions);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        service.writeCopy(1001L, out);
+        String text = out.toString(StandardCharsets.UTF_8);
+        JsonNode rows = new ObjectMapper().readTree(text).at("/sections/activeSignIns/rows");
+        assertEquals(1, rows.size());
+        assertEquals("198.51.100.7", rows.get(0).get("ipaddr").asText());
+        assertEquals("Safari", rows.get(0).get("browser").asText());
+        assertFalse(text.contains("SESSION-TOKEN-MUST-NOT-LEAK"), "令牌不得写进副本");
+
+        when(sessions.describeActiveSessions(1001L)).thenThrow(new IllegalStateException("redis down"));
+        ByteArrayOutputStream again = new ByteArrayOutputStream();
+        service.writeCopy(1001L, again);
+        JsonNode down = new ObjectMapper().readTree(again.toByteArray()).at("/sections/activeSignIns");
+        assertTrue(down.get("unavailable").asBoolean(), "读不到会话时明说,不装作没有");
+        assertEquals(0, down.get("rows").size());
     }
 
     @Test

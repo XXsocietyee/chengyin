@@ -186,6 +186,74 @@ public class AppSessionRegistryServiceImpl implements IAppSessionRegistryService
         return CacheConstants.LOGIN_APP_MEMBER_EPOCH_KEY + memberId;
     }
 
+    @Override
+    public List<java.util.Map<String, Object>> describeActiveSessions(Long memberId)
+    {
+        List<java.util.Map<String, Object>> sessions = new ArrayList<>();
+        Set<Object> tokens = redisTemplate.opsForSet().members(memberTokensKey(memberId));
+        if (tokens == null)
+        {
+            return sessions;
+        }
+        for (Object token : tokens)
+        {
+            Object stored = redisTemplate.opsForValue().get(CacheConstants.LOGIN_APP_TOKEN_KEY + token);
+            java.util.Map<String, Object> view = sessionView(stored);
+            // 会话已到期被清掉但索引里还有令牌:不算有效会话。也不核对属主以外的会话。
+            if (view != null && memberId.equals(view.remove("userId")))
+            {
+                sessions.add(view);
+            }
+        }
+        sessions.sort(java.util.Comparator.comparing(row -> String.valueOf(row.get("loginTime"))));
+        return sessions;
+    }
+
+    /** 只取给本人看的几项;令牌、会话代次、权限等一律不带。 */
+    private static java.util.Map<String, Object> sessionView(Object stored)
+    {
+        java.util.Map<String, Object> source;
+        if (stored instanceof com.chengyinhub.common.core.domain.model.LoginAppUser user)
+        {
+            source = new java.util.HashMap<>();
+            source.put("userId", user.getUserId());
+            source.put("loginTime", user.getLoginTime());
+            source.put("expireTime", user.getExpireTime());
+            source.put("ipaddr", user.getIpaddr());
+            source.put("loginLocation", user.getLoginLocation());
+            source.put("browser", user.getBrowser());
+            source.put("os", user.getOs());
+        }
+        else if (stored instanceof java.util.Map<?, ?> map)
+        {
+            source = new java.util.HashMap<>();
+            for (String key : List.of("userId", "loginTime", "expireTime", "ipaddr", "loginLocation", "browser", "os"))
+            {
+                source.put(key, map.get(key));
+            }
+            Object userId = source.get("userId");
+            source.put("userId", userId instanceof Number n ? n.longValue() : userId);
+        }
+        else
+        {
+            return null;
+        }
+        java.util.Map<String, Object> view = new java.util.LinkedHashMap<>();
+        view.put("userId", source.get("userId"));
+        view.put("loginTime", toDate(source.get("loginTime")));
+        view.put("expireTime", toDate(source.get("expireTime")));
+        view.put("ipaddr", source.get("ipaddr"));
+        view.put("loginLocation", source.get("loginLocation"));
+        view.put("browser", source.get("browser"));
+        view.put("os", source.get("os"));
+        return view;
+    }
+
+    private static Object toDate(Object millis)
+    {
+        return millis instanceof Number n ? new java.util.Date(n.longValue()) : millis;
+    }
+
     private String memberTokensKey(Long memberId)
     {
         if (memberId == null)

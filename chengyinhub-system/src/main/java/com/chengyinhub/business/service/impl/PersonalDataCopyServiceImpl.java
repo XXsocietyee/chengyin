@@ -55,6 +55,10 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
     private static final JsonFactory JSON = new JsonFactory();
     private static final com.fasterxml.jackson.databind.ObjectMapper PATH_JSON = new com.fasterxml.jackson.databind.ObjectMapper();
 
+    /** 当前仍有效的登录会话(Redis);读不到时副本里这一段标 unavailable,不影响其余各段。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.IAppSessionRegistryService sessionRegistry;
+
     private final MemberDataCopyRequestMapper requestMapper;
     private final PersonalDataCopyMapper copyMapper;
     private final TransactionTemplate transaction;
@@ -181,6 +185,9 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
                 break;
             }
         }
+        if (stoppedAt == null) {
+            writeActiveSignIns(json, memberId);
+        }
         json.writeEndObject();
         json.writeBooleanField("complete", stoppedAt == null);
         if (stoppedAt != null) json.writeStringField("stoppedAtSection", stoppedAt);
@@ -243,6 +250,36 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
             if (linked) json.writeStringField("value", (String) present(column.treatment(), raw));
             json.writeEndObject();
         }
+    }
+
+    static final String ACTIVE_SIGN_INS = "activeSignIns";
+    private static final List<String> SIGN_IN_FIELDS = List.of("loginTime", "expireTime", "ipaddr", "loginLocation",
+            "browser", "os");
+
+    /** 不在数据库:当前仍有效的登录会话。只写白名单里的几项,不写令牌。 */
+    private void writeActiveSignIns(JsonGenerator json, Long memberId) throws IOException {
+        List<Map<String, Object>> sessions;
+        boolean unavailable = false;
+        try {
+            sessions = sessionRegistry == null ? null : sessionRegistry.describeActiveSessions(memberId);
+        } catch (RuntimeException unreadable) {
+            sessions = null;
+        }
+        if (sessions == null) {
+            sessions = List.of();
+            unavailable = true;
+        }
+        json.writeObjectFieldStart(ACTIVE_SIGN_INS);
+        json.writeStringField("description", "当前仍有效的登录(时间、IP、所在地、浏览器、系统)");
+        if (unavailable) json.writeBooleanField("unavailable", true);
+        json.writeArrayFieldStart("rows");
+        for (Map<String, Object> session : sessions) {
+            json.writeStartObject();
+            for (String field : SIGN_IN_FIELDS) writeValue(json, field, session.get(field));
+            json.writeEndObject();
+        }
+        json.writeEndArray();
+        json.writeEndObject();
     }
 
     static Object present(Treatment treatment, Object raw) {
