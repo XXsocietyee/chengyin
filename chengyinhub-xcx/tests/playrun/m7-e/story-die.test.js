@@ -264,3 +264,20 @@ test('点按区 ≥ 44px（按最窄的 320 宽算）', () => {
   const hit = /\.sd__hit\{[^}]*width:(\d+)rpx; height:(\d+)rpx/.exec(css);
   assert.ok(+hit[1] * 320 / 750 >= 44, hit[1] + 'rpx'); assert.ok(+hit[2] * 320 / 750 >= 44);
 });
+
+/* ---------- 合同样例 ---------- */
+test('合同里每一份样例都接得住：入口只跟 canRoll 走，点数只跟定了的那颗走', () => {
+  const all = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../../contract/dice-run/samples.json'), 'utf8'));
+  const names = Object.keys(all);
+  assert.ok(names.length >= 21);
+  names.forEach((k) => ['mid', 'end'].forEach((kind) => {
+    const run = all[k].data || all[k];
+    const d = M.fromRun(run, { kind, text: '甲。' });
+    const die = run[kind];
+    const want = run.enabled === false ? null : die ? (die.final ? 'done' : 'opening') : run.canRoll === kind ? 'idle' : null;
+    assert.equal(d && d.state, want, k + kind);
+    const r = rig({ show: true, data: d || { kind, text: '甲。' } });
+    if (want === 'done') assert.equal(r.c.data.v.num, die.total, k);
+    else assert.ok(!r.c.data.v || r.c.data.v.num === null, k);
+  }));
+});
