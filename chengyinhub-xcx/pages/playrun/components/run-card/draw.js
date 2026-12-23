@@ -112,15 +112,13 @@ function petBox(p) {
   return { img: p.img, name: p.name || '', x: right - w * PET.edge, y: PET.foot - h * sole, w, h, sheet: { col: f.col, row: f.row, cols: f.cols || 8, rows: f.rows || 2 } };
 }
 
+/* 主字不改色：卡面是中间调、字看不清时，把卡面往反方向压一点（末世的蓝天上就是这样），再让次要的字跟上 */
 function skinOf(card, die) {
-  const ground = card.face;
-  return Object.assign({}, card, {
-    ink: tint.readable(card.ink, ground, 4.5),
-    mute: tint.readable(card.mute, ground, 4.5),
-    acc: tint.readable(card.acc, ground, 4.5),
-    mid: tint.mix(ground[0], ground[1], 0.6),
-    dice: mini.palette(die, 'card'),
-  });
+  const away = tint.lum(card.ink) > tint.lum(card.face[1]) ? '#000000' : '#ffffff';
+  let face = card.face;
+  for (let i = 0; i < 12 && Math.min(tint.contrast(card.ink, face[0]), tint.contrast(card.ink, face[1])) < 5; i += 1) face = face.map((c) => tint.mix(c, away, 0.05));
+  const fix = (c) => tint.readable(c, face, 4.5, card.ink);
+  return Object.assign({}, card, { face, mute: fix(card.mute), acc: fix(card.acc), mid: tint.mix(face[0], face[1], 0.6), dice: mini.palette(die, 'card') });
 }
 
 function layout(ctx, d, skin) {
