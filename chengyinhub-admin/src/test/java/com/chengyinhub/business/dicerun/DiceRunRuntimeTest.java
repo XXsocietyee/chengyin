@@ -612,8 +612,11 @@ class DiceRunRuntimeTest {
         JsonNode dropped = act("item", "do", "drop", "stop", 1, "from", "ask");
         assertEquals("[]", dropped.path("items").toString());
         assertEquals(dropped, act("ask", "stop", 1, "i", 1), "丢掉以后也不再给");
+        assertEquals("[]", state().path("made").toString());
+        act("deed", "stop", 1);
         walk("LONG");
         assertEquals("{\"stop\":2,\"thing\":\"mailbox\",\"paper\":\"card\"}", state().path("leg").toString());
+        assertEquals("[{\"stop\":1,\"thing\":\"gate\"}]", state().path("made").toString(), "走过去了还记得");
         refused("DR_BAD_REQUEST", 400, () -> act("deed", "stop", 2));
     }
 
@@ -622,6 +625,7 @@ class DiceRunRuntimeTest {
         JsonNode before = started(14);
         JsonNode after = act("deed", "stop", 1);
         assertEquals(before.path("stat").path("luck").asInt() + 1, after.path("stat").path("luck").asInt());
+        assertEquals("[]", after.path("made").toString(), "没配宠物模式");
         assertEquals(after, act("deed", "stop", 1));
         refused("DR_ORDER", 409, () -> act("deed", "stop", 2));
         refused("DR_BAD_REQUEST", 400, () -> act("deed"));

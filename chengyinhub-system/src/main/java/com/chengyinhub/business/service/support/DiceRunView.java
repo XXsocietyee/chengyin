@@ -73,6 +73,7 @@ public final class DiceRunView {
         out.set("words", frozen == null ? NODES.arrayNode() : DiceRunStory.words(frozen, run));
 
         if (out.has("leg")) out.set("leg", named(out.get("leg"), pet));
+        out.set("made", named(out.get("made"), pet));
         JsonNode mid = run.path("mid");
         out.set("say", say(rules, run, road, pet));
         out.set("clue", (won(run.path("start")) || won(mid)) && rules.hasClue ? said(rules.clue, pet) : NODES.nullNode());
