@@ -21,11 +21,12 @@ function legacyRows(config) {
   if (config.variants?.length) add('variants', '旧放宽条件');
   return rows;
 }
-function view(config, validationMethod, support, context, category = '全部') {
+function view(config, validationMethod, support, context, category = '全部', noBranch = false) {
+  const games = catalog.BASE_GAMES.filter(item => !(noBranch && item.key === 'branch'));   // 没有分支能力的作者不列剧情选择
   const selected = catalog.selection(catalog.detectGame(config));
   const participation = config.scan?.enabled || Number(validationMethod) === 4 ? 'scan' : Number(validationMethod) === 5 ? 'gps' : 'direct';
   const section = catalog.findGame(catalog.detectGame(config))?.section;
-  const gameItems = catalog.BASE_GAMES.filter(item => category === '全部' || item.category === category).map(item => {
+  const gameItems = games.filter(item => category === '全部' || item.category === category).map(item => {
     const key = item.gameKey || item.forms?.[0].gameKey;
     const reason = item.reason || matrix.choice(support, key, matrix.pickAs(config, context), context);
     return Object.assign({}, item, { sub: item.sub || '', disabled: !!reason, reason });
@@ -42,12 +43,12 @@ function view(config, validationMethod, support, context, category = '全部') {
   // 2026-10-23 主人:选择玩法照原型 —— 每个玩法自己一枚标签(选项问答 / 猜图 / 闭眼盲品 / 竞猜 …),
   // 不再先选一类再在卡里挑「形式」。有形式的那几类按形式摊开,标签 key 用玩法 key。
   const flat = item => (item.forms || []).length ? item.forms.map(f => { const g = catalog.findGame(f.gameKey) || {}; return { key: f.gameKey, pickKey: f.gameKey, label: g.label || f.label, icon: g.icon || item.icon, sub: g.sub || '', category: item.category }; }) : [Object.assign({}, item, { pickKey: item.gameKey || '' })];
-  const gameGroups = catalog.CATEGORIES.filter(title => title !== '全部').map(title => ({ title, items: [].concat(...catalog.BASE_GAMES.filter(item => item.category === title).map(flat)).map(item => Object.assign({}, item, { sub: item.sub || '', reason: item.reason || (item.pickKey ? matrix.choice(support, item.pickKey, matrix.pickAs(config, context), context) : '') })) })).filter(group => group.items.length);
+  const gameGroups = catalog.CATEGORIES.filter(title => title !== '全部').map(title => ({ title, items: [].concat(...games.filter(item => item.category === title).map(flat)).map(item => Object.assign({}, item, { sub: item.sub || '', reason: item.reason || (item.pickKey ? matrix.choice(support, item.pickKey, matrix.pickAs(config, context), context) : '') })) })).filter(group => group.items.length);
   gameGroups.forEach(group => { group.rows = tagRows(group.items); });
   // 玩法图标按分类上一层浅色(2026-10-22 原型定稿:只有玩法有图标,颜色不用渐变)
   const tint = { 问答: 'qa', 推理: 'logic', 互动: 'play', 挑战: 'challenge' }[(catalog.BASE_GAMES.find(item => item.key === selected.baseKey) || {}).category] || 'plain';
   selected.forms = selected.forms.map(item => Object.assign({}, item, { sub: '', reason: matrix.choice(support, item.gameKey, matrix.pickAs(config, context), context) }));
-  return Object.assign(selected, { toolRows, toolOptions, gameSummary: game ? game.label + ((selected.forms.find(item => item.key === selected.formKey)?.label) ? ' · ' + selected.forms.find(item => item.key === selected.formKey).label : '') + ' · ' + summary(config.outcomeRules?.pass) : '未选择玩法', scanSummary: config.scan?.kind === 'VOICE' ? '语音回复' : config.scan?.kind === 'IMAGE' ? '图片回复' : config.scan?.reply || '未配置扫码回复', participation, participationOptions: context && context.settled ? PARTICIPATION.map(row => row.key === 'direct' ? Object.assign({}, row, { reason: '开了状态或 d20 检定的主题里要选定位到达或扫码' }) : row) : PARTICIPATION, category, categories: catalog.CATEGORIES, gameItems, gameGroups, afterRows: rows, fbRows: feedbackRows(config, rows), optionAfterRows: rows.filter(row => !FB_KEYS[row.path]).map(row => Object.assign({}, row, { label: afterLabel(config, row.path, row.label) })), fbSteps: feedbackSteps(config, section, after.once(config)), gameTint: tint, valueSlots: tools.slotsOf(config).filter(slot => slot.kind === 'VALUE'), legacyRows: legacyRows(config), nextStepOptions, feedbackStepOptions: nextStepOptions.slice(1).map(({ key, label }) => ({ key, label })), nextDisabledReason: support?.outcomeRules?.nextStepId === 'SETTLED_FEEDBACK' ? '' : '暂未开放', error: '' });
+  return Object.assign(selected, { toolRows, toolOptions, gameSummary: game ? game.label + ((selected.forms.find(item => item.key === selected.formKey)?.label) ? ' · ' + selected.forms.find(item => item.key === selected.formKey).label : '') + ' · ' + summary(config.outcomeRules?.pass) : '未选择玩法', scanSummary: config.scan?.kind === 'VOICE' ? '语音回复' : config.scan?.kind === 'IMAGE' ? '图片回复' : config.scan?.reply || '未配置扫码回复', participation, participationOptions: context && context.settled ? PARTICIPATION.map(row => row.key === 'direct' ? Object.assign({}, row, { reason: '开了状态或 d20 检定的主题里要选定位到达或扫码' }) : row) : PARTICIPATION, category, categories: catalog.CATEGORIES, gameItems, gameGroups, afterRows: rows, fbRows: feedbackRows(config, rows), optionAfterRows: rows.filter(row => !FB_KEYS[row.path] && !(section === 'qa' && after.get(config, row.path) == null)).map(row => Object.assign({}, row, { label: afterLabel(config, row.path, row.label) })), fbSteps: feedbackSteps(config, section, after.once(config)), gameTint: tint, valueSlots: tools.slotsOf(config).filter(slot => slot.kind === 'VALUE'), legacyRows: legacyRows(config), nextStepOptions, feedbackStepOptions: nextStepOptions.slice(1).map(({ key, label }) => ({ key, label })), nextDisabledReason: support?.outcomeRules?.nextStepId === 'SETTLED_FEEDBACK' ? '' : '暂未开放', error: '' });
 }
 // 结果反馈(2026-10-22 主人定稿):三步说明 + 成功/失败各一行;其余「选了某项之后」单独列出,标签写清是哪一项。
 const FB_KEYS = { 'outcomeRules.pass': 'pass', 'outcomeRules.fail': 'fail' };
@@ -247,11 +248,12 @@ const methods = {
   // 高级配置里视图真正用到的部分变了才重建(L04-011)。题干逐字输入签名不变，直接返回，不整份 setData。
   _refreshR5Editor() {
     const deps = JSON.stringify(viewDeps(this.data.advanced, this.data.formData && this.data.formData.validationMethod, this.data.r5Editor && this.data.r5Editor.category));
-    const ctx = JSON.stringify(this._supportContext || null);
+    const noBranch = !!(this.data.lockedGames || {}).branch && this.data.gameKey !== 'branch';
+    const ctx = JSON.stringify([this._supportContext || null, noBranch]);
     if (deps === this._r5Deps && ctx === this._r5Ctx && this._r5Matrix === this._supportMatrix) return;
     this._r5Deps = deps; this._r5Ctx = ctx; this._r5Matrix = this._supportMatrix;
     const effectScopeOptions = tools.TARGETS.map(item => { const config = clone(this.data.advanced); config.interactionRules = Object.assign({}, config.interactionRules, { targetScope: item.key }); return Object.assign({}, item, { reason: matrix.validate(this._supportMatrix, Object.assign({}, this.data.formData, { advancedConfigJson: config }), this._supportContext) || (item.key !== 'OWNER' && this._supportContext?.runtime?.runtimeScope && !(this._supportContext.runtime.runtimeScope === 'TEAM' && this._supportContext.runtime.worldMode === 'WORLD_SHARED') ? '仅全场共享的组队主题可用' : '') }); });
-    this._setR5View(effectScopeOptions, view(this.data.advanced, this.data.formData.validationMethod, this._supportMatrix, this._supportContext, this.data.r5Editor?.category));
+    this._setR5View(effectScopeOptions, view(this.data.advanced, this.data.formData.validationMethod, this._supportMatrix, this._supportContext, this.data.r5Editor?.category, noBranch));
   },
   // 只把变了的键送去渲染层(L04-011):整份 r5Editor 约 17KB,每次输入都整份 setData 会拖慢打字
   _setR5View(effectScopeOptions, next) {

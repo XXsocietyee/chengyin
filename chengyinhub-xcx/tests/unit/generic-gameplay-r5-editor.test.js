@@ -678,7 +678,9 @@ test('L04-011 模板字段逐字输入不重建整份 r5Editor；视图用到的
   assert.equal(options.data.r5Editor.gameSummary, 'STALE');
   assert.deepEqual(r5Keys, []);
 
-  const labels = primed(base());
+  // 2026-12-23:选择题只列写过单独回复的那几项
+  const replied = base(); replied.qa.options[0].after = { reply: '选后' };
+  const labels = primed(replied);
   labels.data.gameKey = 'qaPick';
   labels.data.gameSection = 'qa';
   labels.updateAdvancedRow(event({ path: 'qa.options', index: 0, field: 'label' }, '甲选项'));
