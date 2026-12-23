@@ -1,7 +1,7 @@
 'use strict'
 // 只给对照图用，见 index.wxml
-const { reply } = require('../../demo.js')
-const base = require('../../../../core/base-behavior.js')
+const { reply } = require('../../../../../chengyinhub-xcx/pages/playrun/components/run-ball/demo.js')
+const base = require('../../../../../chengyinhub-xcx/pages/playrun/core/base-behavior.js')
 const flip = (v, a, b) => (v === a ? b : a)
 Component({
   behaviors: [base],
