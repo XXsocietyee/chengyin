@@ -1557,7 +1557,7 @@ Page({
   _setFormState: function (patch, callback, options) {
     const previousRefs = Object.keys(patch).some(key => key === 'advanced' || key.startsWith('advanced.'))
       ? templateTools.reservedRefs(this.data.advanced) : null;
-    const next = Object.assign({}, patch);
+    const next = Object.assign({}, patch, advancedGameConfig.answerPatch(this.data.advanced, patch));
     if (Object.prototype.hasOwnProperty.call(next, 'formData.validationMethod')
       && Number(next['formData.validationMethod']) !== Number(this.data.formData.validationMethod)
       && Number(next['formData.validationMethod']) !== 7
