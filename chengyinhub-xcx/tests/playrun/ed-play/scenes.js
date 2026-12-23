@@ -1,8 +1,9 @@
 'use strict';
-// 截图用。编辑页里填的一段 → 试玩的 kit → q-try，走的就是编辑页那条路；判题也用编辑页自己的。样例《最后一件失物》。
-const cfg = require('../../../publish/utils/publish/advanced-game-config.js');
-const preview = require('../../../publish/utils/publish/advanced-game-preview.js');
-const tryer = require('../../../publish/temp/question-try.js');
+// 截图用：在 q-try 目录临时放一个 demo.js，写 module.exports = require('../../../../tests/playrun/ed-play/scenes.js')，再跑 scripts/dice-shot/pair.js。
+// 编辑页里填的一段 → 试玩的 kit → q-try，走的就是编辑页那条路；判题也用编辑页自己的。样例《最后一件失物》。
+const cfg = require('../../../pages/publish/utils/publish/advanced-game-config.js');
+const preview = require('../../../pages/publish/utils/publish/advanced-game-preview.js');
+const tryer = require('../../../pages/publish/temp/question-try.js');
 
 const id = (p, a) => a.map((label, i) => ({ id: p + (i + 1), label }));
 const opt = (a, ok, x) => a.map((label, i) => Object.assign({ id: 'o' + (i + 1), label, fb: '', correct: i === ok }, x && x(i)));
