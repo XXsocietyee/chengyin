@@ -303,6 +303,7 @@ const ownership = require('./theme-ownership.js');
 const d20Page = require('./theme-d20-page.js');
 const keysItems = require('./theme-keys-items.js');
 const linesTable = require('./theme-lines-table.js'); // L13 台词表
+const diceRun = require('./theme-dice-run.js'); // 掷骰一局
 const initialCarry = require('./theme-initial-carry.js'); // 文档二 L1;L2 线索与物品 · 物品一组;初始状态 · 开局带着
 const themeMedia = require('./theme-media.js');
 const imageUrl = require('../../../utils/image-url.js'); // L03-099:编辑器缩略图按槽位出图(img.wxs fit)
@@ -315,7 +316,7 @@ Page({
   ...structure.methods, // structure
   ...survivalEditor.methods, // survival
   ...zeroHpEditor.methods, /* R5 HP 归零 */ ...lookEditor.methods, /* 画面风格 */
-  ...ownership.methods, ...feVisitConfig.methods, ...d20Page.methods, ...keysItems.methods, ...linesTable.methods, ...initialCarry.methods,
+  ...ownership.methods, ...feVisitConfig.methods, ...d20Page.methods, ...keysItems.methods, ...linesTable.methods, ...initialCarry.methods, ...diceRun.methods,
   _routeGraph: topicRouteGraph.emptyGraph(),
   _routeMappingSourceNodeId: '',
   _routeMappingReturnToNodeEditor: false,
@@ -327,7 +328,7 @@ Page({
     ...runtimeEditor.data, ...routeNames.data, ...zeroHpEditor.data, /* R5 HP 归零 */ ...themeMedia.data, /* 章节视频/音频 */
     ...structure.data, // structure
     ...survivalEditor.data, /* survival */ ...lookEditor.data, /* 画面风格 */
-    ...ownership.data, ...feVisitConfig.data, ...d20Page.data, ...keysItems.data, ...initialCarry.data,
+    ...ownership.data, ...feVisitConfig.data, ...d20Page.data, ...keysItems.data, ...initialCarry.data, ...diceRun.data,
     ...themeCast.data, ...themeCorridor.data, corridorCount: 0,
     // 氛围块的选择器:cy-dropdown 吃 {value,label} 数组(全仓禁原生 picker),块上回显要 key→中文的映射。
     storyWhenOptions: [], storyWhenLabelOf: {},
@@ -1465,6 +1466,7 @@ Page({
       [!!d.castSheetShow, () => this.closeCastSheet()],
       [on(d.d20Sheet), () => this.closeD20Sheet(), true],
       [on(d.prepSheet), () => this.closePrepSheet(), true],
+      [!!(d.diceSheetOpen || d.diceTryOpen), () => {}, true], // 组件自己处理返回:先关试玩,再关掷骰设定
       [on(d.playWindowSheet), () => this.closePlayWindow(), true],
       [on(d.startTimePicker), () => this.closeStartTimePicker()],
       [on(d.endTimePicker), () => this.closeEndTimePicker()],
@@ -3015,6 +3017,7 @@ Page({
     this.loadMyClubs();
     this._ensureLocalIds();
     this._materializeCityStoryChapters();
+    this._keepDiceRefs();
     this.setDefaultDates();
     // L03-027/065:我的模板与公共库只在第一次打开选玩法面板时读(showTemp),开编辑器不再先下全库
 
@@ -3135,6 +3138,7 @@ Page({
    */
   applyEditingTopic(detail) {
     if (!isEditingTopicPayload(detail)) { this._resetStructureAlts(); return false; }
+    const heldSide = this._adoptServerDraft && diceRun.unfinished(this.data.formData); // 刚存完换版本:没送上去的支线要留住
     this._playSetupLoadedFor = ''; // L03-082:换上服务端版本(规则里已无可玩时段)后,下次打开主题详情重读游玩设置
     const topic = detail.topic || {};
     const productType = Number(topic.productType) === 2 ? 2 : 1;
@@ -3227,6 +3231,7 @@ Page({
     this._syncRuntimeStats();
     this._ensureLocalIds();
     this._materializeCityStoryChapters();
+    this._captureDice(detail.chapters, heldSide);
     this.captureEntryTicketSnapshot();
     this._captureLockedSnapshot();
     this.updateAllStatistics();
@@ -3408,6 +3413,7 @@ Page({
       ownership.copyReferences(runtime, reselect);
       formData.themeRuntimeConfig = JSON.stringify(runtime);
     }
+    diceRun.settle(formData); // 掷骰记的站号、结局代码先按现在的先后换好
     formData.productType = nextMode;
     formData.tickets = (formData.tickets || []).map(ticket => Object.assign({}, ticket, { mode: nextMode }));
     return {
@@ -3909,6 +3915,7 @@ Page({
       'formData.chapters': chapters,
       pendingMaterials
     });
+    if (sourceData.diceRefs) this.setData({ 'formData.diceRefs': { stops: sourceData.diceRefs.stops, pets: sourceData.diceRefs.pets, todo: sourceData.diceRefs.todo || 0 } }); // 章在这里换了本机编号,结局按先后重记
     const aiDraftKey = aiDraftStorageKey();
     if (aiDraftKey) wx.removeStorageSync(aiDraftKey);
     this.updateAllStatistics();
@@ -5209,7 +5216,7 @@ Page({
 
   // L03-166:打开主题详情前的五块视图刷新与开弹层合成一次 setData
   openTopicDetail() {
-    this._collectSetData(() => { this._syncRuntimeStats(); this._syncD20Rows(); this._loadPlaySetup(); this._syncKeysItems(); this._refreshLookView(); this.setData({ topicDetailShow: true }); });
+    this._collectSetData(() => { this._syncRuntimeStats(); this._syncD20Rows(); this._loadPlaySetup(); this._syncKeysItems(); this._refreshLookView(); this._syncDiceRun(); this.setData({ topicDetailShow: true }); });
   },
   closeTopicDetail() { this.setData({ topicDetailShow: false }); },
 
@@ -7794,7 +7801,8 @@ Page({
     const productType = Number(this.data.formData.productType) === 2 ? 2 : 1;
     let chapters, journeyRules, castConfig;
     try {
-      const currentRules = this.data.formData.journeyRules || '';
+      const currentRules = this.data.editScope === 'WHITELIST' ? this.data.formData.journeyRules || ''
+        : diceRun.rulesForSave(this.data.formData, this._routeGraph, !!(options && options.draft));
       if (this.data.editScope !== 'WHITELIST' && attributeBinding.parse(currentRules).attributeBinding && !this._attributeRegistryWriteReady) {
         throw new Error('请在顶部设置的初始状态中重新读取并确认属性；当前内容已保留在本机');
       }
@@ -7832,7 +7840,7 @@ Page({
     }));
 
     // 准备API数据
-    const runtimeIssue = draft ? '' : (this._structureIssue() || {}).error || this._validateRuntimeConfig(); // structure
+    const runtimeIssue = draft ? '' : (this._structureIssue() || {}).error || this._validateRuntimeConfig() || diceRun.publishIssue(this.data.formData, this._routeGraph); // structure
     if (runtimeIssue) { cyToast(runtimeIssue); return null; }
     let apiData = {
       name: this.data.formData.name,
@@ -8231,6 +8239,7 @@ Page({
                 }
               } catch (invalid) { cb({ ok: false, msg: invalid.message }); return; }
             }
+            if (result.ok && this._diceFollow) this._diceFollow(result.data); // 章号换了,核对前跟上
             cb(result);
           }, isEditingTopicPayload);
           app.sendRequest({ url: '/api/topic/author-saved-detail', hideLoading: true,
@@ -8408,11 +8417,16 @@ Page({
         this.setData({ draftSaving: false,
           submitError: err.submitError, submitErrorRetry: err.submitErrorRetry, submitErrorNeedsEdit: err.submitErrorNeedsEdit,
           themeSaveState: 'saved', themeSaveLabel: SAVE_STATE_LABELS.saved });
-        if (automatic) return;
+        const partSaved = !!diceRun.unfinished(this.data.formData);
+        if (automatic) {
+          if (partSaved && !this._diceHeldTold) cyToast('支线没填完，先只存在本机');
+          this._diceHeldTold = partSaved;
+          return;
+        }
         this._resultSheetNext = '';
         this.setData({
           resultSheet: { show: true, kind: 'success', title: recheck ? '已核对上次保存，请再点发布' : '草稿已保存到云端',
-            sub: '已存草稿，可在「我的项目」继续编辑', meta: '',
+            sub: '已存草稿，可在「我的项目」继续编辑', meta: partSaved ? '支线没填完，先只存在本机' : '',
             why: '', duration: RESULT_SHEET_MS }
         });
       },
@@ -8434,6 +8448,8 @@ Page({
         }), publish, owner, automatic);
       }
     };
+    apiData = Object.assign({}, apiData);
+    if (!saver.isBusy()) this._diceFollow = diceRun.follower(apiData);
     const started = publish ? saver.saveAndPublish(apiData, handlers) : saver.save(apiData, handlers);
     if (!started) {
       if (!automatic) cyLoading.hide();
