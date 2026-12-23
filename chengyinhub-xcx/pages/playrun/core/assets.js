@@ -67,32 +67,56 @@ function createAssets({ canvas, base = baseImgUrl, limit = 2, list = {}, wait = 
   return assets;
 }
 
-const fonts = new Map(); // 字体名 → 装字体的 Promise
+const fonts = new Map(); // 装过的字体 → 装字体的 Promise
 
-// 装字体：整个小程序一个名字只装一次。成了给字体名，失败给 null，下次还能再装。
-// native 是给画布用的
-function loadFont({ family, path, base = baseImgUrl, api = typeof wx === 'undefined' ? null : wx }) {
-  if (fonts.has(family)) return fonts.get(family);
+const once = (key, make) => {
+  if (!fonts.has(key)) {
+    fonts.set(key, make().then((name) => {
+      if (!name) fonts.delete(key); // 没装上，下次还能再装
+      return name;
+    }));
+  }
+  return fonts.get(key);
+};
+const face = (api, family, source, scopes) => new Promise((resolve) => {
+  try {
+    api.loadFontFace({
+      global: true, family, source: `url("${source}")`, scopes, success: () => resolve(family), fail: () => resolve(null),
+    });
+  } catch (e) {
+    resolve(null);
+  }
+});
+const readFont = (api, url) => new Promise((resolve) => {
+  try {
+    api.downloadFile({
+      url,
+      success: (r) => api.getFileSystemManager().readFile({
+        filePath: r.tempFilePath, encoding: 'base64', success: (f) => resolve(f.data), fail: () => resolve(null),
+      }),
+      fail: () => resolve(null),
+    });
+  } catch (e) {
+    resolve(null);
+  }
+});
+const rendererNow = () => {
+  const page = typeof getCurrentPages === 'function' && getCurrentPages().pop();
+  return page && page.renderer === 'skyline' ? 'skyline' : 'webview';
+};
+
+// 装字体，成了给字体名，失败给 null。真机上画布只认网址，普通文字只认读成代码的，所以各装一次；
+// 回的是画布那一次，画布要等它好了再重画，普通文字自己会换。
+// skyline 只在 Skyline 页面写：普通页面写了，开发者工具里一直不回。
+function loadFont({ family, path, base = baseImgUrl, api = typeof wx === 'undefined' ? null : wx, renderer = rendererNow() }) {
   if (!path || !api || typeof api.loadFontFace !== 'function') return Promise.resolve(null);
-  const job = new Promise((resolve) => {
-    try {
-      api.loadFontFace({
-        global: true,
-        family,
-        source: `url("${base}${path}")`,
-        scopes: ['webview', 'native'],
-        success: () => resolve(family),
-        fail: () => resolve(null),
-      });
-    } catch (e) {
-      resolve(null);
-    }
-  }).then((name) => {
-    if (!name) fonts.delete(family);
-    return name;
+  const url = base + path;
+  once(`${family}|${renderer}`, async () => {
+    const data = await readFont(api, url);
+    const scopes = renderer === 'skyline' ? ['webview', 'skyline'] : ['webview'];
+    return data && face(api, family, `data:font/${path.split('.').pop()};base64,${data}`, scopes);
   });
-  fonts.set(family, job);
-  return job;
+  return once(`${family}|canvas`, () => face(api, family, url, ['native']));
 }
 
 module.exports = { createAssets, loadFont };
