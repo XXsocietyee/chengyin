@@ -1,5 +1,4 @@
 // 一站的答案，写成玩家自己的那句；没有记录就写「已完成」
-// 按 id 找选项
 function seek(v, id) {
   if (!v || typeof v !== 'object') return '';
   if (Array.isArray(v)) {

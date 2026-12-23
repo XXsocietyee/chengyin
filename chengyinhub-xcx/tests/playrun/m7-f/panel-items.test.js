@@ -15,8 +15,8 @@ const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 const open = (r, done, more) => {
   const p = rig.page({ nodes: nodes(done, more), themeBackpackOpen: true });
-  p.onDiceAct = (a) => p.acts.push(a);
-  p._applyDiceRun(r, panel);
+  p.onDiceAct = (e) => p.acts.push(e.detail);
+  p._applyBagRun(r, panel);
   return p;
 };
 
@@ -27,14 +27,14 @@ test('没开掷骰：数据、画面、请求和改之前一字不差', async ()
 test('没开掷骰：给一份 enabled=false，什么都不写；急停以后回到原来那一包', () => {
   const p = rig.page({ nodes: nodes(1) });
   const was = JSON.stringify(p.data);
-  p._applyDiceRun({ v: 1, enabled: false }, panel);
-  p._applyDiceRun(null, panel);
+  p._applyBagRun({ v: 1, enabled: false }, panel);
+  p._applyBagRun(null, panel);
   assert.equal(p.sets.length, 0);
   assert.equal(JSON.stringify(p.data), was);
-  p._applyDiceRun(run('背包里有东西'), panel);
-  p._applyDiceRun({ v: 1, enabled: false });
+  p._applyBagRun(run('背包里有东西'), panel);
+  p._applyBagRun({ v: 1, enabled: false });
   const { taskRows, healRow, ...bag } = p.data.themeBag;
-  assert.deepEqual([taskRows, healRow, p.data.diceOn], [null, null, false]);
+  assert.deepEqual([taskRows, healRow, p.data.bagRunOn], [null, null, false]);
   assert.equal(bag.items.length + bag.clues.length, 0);
 });
 
@@ -83,7 +83,7 @@ test('PN-019、PN-020 证据卡是拍过的照片，三列方格；0 张也有�
   assert.equal(find(t, 'ls-row').length, 0);
   const none = open(run('走故事'), 1);
   none.openEvidenceCards();
-  assert.deepEqual([none.data.diceOn, none.data.evidence.show, none.data.evidence.count], [true, true, 0]);
+  assert.deepEqual([none.data.bagRunOn, none.data.evidence.show, none.data.evidence.count], [true, true, 0]);
   assert.equal(flat(find(rig.sheetOf(none.data.evidence.rows, '打卡站拍的照片会变成证据卡。').tree(), 'ls-sub')[0]), '打卡站拍的照片会变成证据卡。');
 });
 
@@ -160,7 +160,7 @@ test('PN-031 一次来两件，一件件提示；重进页面已有的不提示'
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const p = open(run('走故事', { items: [item(1, 'cake')] }), 1);
   assert.equal(p.data.pReward, undefined);
-  p._applyDiceRun(run('走故事', { items: [item(1, 'cake'), item(2, 'charm'), item(3, 'ticket', 'wait')], stateVersion: 4 }));
+  p._applyBagRun(run('走故事', { items: [item(1, 'cake'), item(2, 'charm'), item(3, 'ticket', 'wait')], stateVersion: 4 }));
   assert.deepEqual([p.data.pReward.t, p.data.pReward.s], ['获得 护身符', '幸运值 +1 · 已装进背包']);
   t.mock.timers.tick(3100);
   assert.equal(p.data.pReward.t, '获得 护身符');
@@ -168,7 +168,7 @@ test('PN-031 一次来两件，一件件提示；重进页面已有的不提示'
   assert.deepEqual([p.data.pReward.t, p.data.pReward.s], ['获得 旧车票', '背包满了，先放在待领取']);
   t.mock.timers.tick(9000);
   const n = p.sets.length;
-  p._applyDiceRun(run('走故事', { items: [item(1, 'cake'), item(2, 'charm'), item(3, 'ticket')], stateVersion: 5 }));
+  p._applyBagRun(run('走故事', { items: [item(1, 'cake'), item(2, 'charm'), item(3, 'ticket')], stateVersion: 5 }));
   assert.ok(!p.sets.slice(n).some((s) => s.pReward), '从待领取装进来的不算新的');
 });
 
@@ -184,10 +184,10 @@ test('PN-011、PN-012 用、丢、装：发 act，数等服务器回应；满的
   assert.deepEqual(p.acts, [{ type: 'item', payload: { do: 'use', stop: 1 } }]);
   assert.equal(p.data.themeBag.valueRows[1].value, 7, '不在手机上加数');
   assert.equal(p.data.themeBagBusy, true);
-  p._applyDiceRun(run('走故事', { items: items.slice(1), stat: { hp: 4, sta: 9, luck: 5 }, stateVersion: 5 }));
+  p._applyBagRun(run('走故事', { items: items.slice(1), stat: { hp: 4, sta: 9, luck: 5 }, stateVersion: 5 }));
   assert.deepEqual([p.data.themeBag.valueRows[1].value, p.data.themeBagBusy, p.data.themeBag.used], [9, false, 2]);
   act('DISCARD', 'run:3');
-  p._applyDiceRun(run('走故事', { items: items.slice(1, 2), stat: { hp: 4, sta: 9, luck: 5 }, stateVersion: 6 }));
+  p._applyBagRun(run('走故事', { items: items.slice(1, 2), stat: { hp: 4, sta: 9, luck: 5 }, stateVersion: 6 }));
   assert.equal(rig.toasts[1], '丢掉了 旧车票');
   act('DISCARD', 'run:2');
   assert.equal(p.data.themeBagBusy, true);
@@ -196,6 +196,46 @@ test('PN-011、PN-012 用、丢、装：发 act，数等服务器回应；满的
   const d = rig.bagOf(p);
   d.openItem({ currentTarget: { dataset: { id: 'run:2' } } });
   assert.match(flat(find(d.tree(), 'pb-det')[0]).replace(/\s+/g, ' '), /护身符 效果 幸运值 \+1 占格 1 来自 洇开的两个字/);
+});
+
+test('同一站两件：答对送的护身符、问话送的纸条，各丢各的，问话那件带 from', () => {
+  const note = { stop: 2, from: 'ask', id: 'note', in: 'bag', name: '纸条', img: 'https://example.com/note.jpg', stat: null, d: 0 };
+  const p = open(run('走故事', { items: [item(2, 'charm'), note, { ...note, stop: 1, in: 'wait' }] }), 2);
+  assert.deepEqual(p.data.themeBag.items.map((i) => i.id), ['run:2', 'run:2ask']);
+  const c = rig.bagOf(p);
+  assert.deepEqual(find(c.tree(), 'pb-art--img').concat(find(c.tree(), 'pb-row__art')).map((i) => i[1].src), [note.img, note.img]);
+  rig.toasts.length = 0;
+  p.onThemeBagAction({ detail: { operation: 'DISCARD', id: 'run:2ask' } });
+  assert.deepEqual(p.acts, [{ type: 'item', payload: { do: 'drop', stop: 2, from: 'ask' } }]);
+  p._applyBagRun(run('走故事', { items: [item(2, 'charm')], stateVersion: 9 }));
+  assert.deepEqual([rig.toasts, p.data.themeBagBusy], [['丢掉了 纸条'], false]);
+  p.onThemeBagAction({ detail: { operation: 'DISCARD', id: 'run:2' } });
+  assert.deepEqual(p.acts[1].payload, { do: 'drop', stop: 2 });
+  p._freeBagJob();
+});
+
+test('和故事页真的接线放在一起：开背包、开证据卡，接线还在；动作送得到', () => {
+  const wiring = require(rig.at('pages/play/utils/dice-run.js')).methods(() => Promise.resolve({}), { toast() {} });
+  const p = rig.page({ nodes: nodes(2) });
+  const clash = Object.keys(rig.kit.methods(() => {})).concat(Object.keys(rig.evidence.methods())).filter((k) => k in wiring);
+  assert.deepEqual(clash, [], '方法不重名');
+  Object.assign(p, wiring);
+  const got = [];
+  const host = { act: (type, payload) => got.push([type, payload]), run() {}, paint() {}, ready: () => true };
+  p._dice = host;
+  p.openThemeBackpack();
+  p.openEvidenceCards();
+  assert.equal(p._dice, host, '还没给一局状态的时候也不碰');
+  p._applyBagRun(run('走故事', { items: [item(1, 'cake')], zero: ['hp'] }), panel);
+  p.openThemeBackpack();
+  p.openThemeGameplay();
+  p.openEvidenceCards();
+  p.onThemeBagAction({ detail: { operation: 'USE', id: 'run:1' } });
+  p.onThemeBagAction({ detail: { operation: 'HEAL' } });
+  p._applyBagRun({ v: 1, enabled: false });
+  assert.equal(p._dice, host);
+  assert.deepEqual(got, [['item', { do: 'use', stop: 1 }], ['heal-open', { zero: ['hp'] }]]);
+  assert.doesNotMatch(require('node:fs').readFileSync(rig.at('pages/play/utils/theme-backpack.js'), 'utf8'), /this\._dice\w*/);
 });
 
 test('主题自己也配了物品：两份放在一起显示，各走各的请求', async () => {
@@ -213,7 +253,7 @@ test('主题自己也配了物品：两份放在一起显示，各走各的请�
 test('合同里每一份样例都排得出来', () => {
   Object.entries(samples).forEach(([name, r]) => {
     const p = open(r, 8);
-    assert.equal(p.data.diceOn, r.enabled, name);
+    assert.equal(p.data.bagRunOn, r.enabled, name);
     ['items', 'clues', 'game'].forEach((k) => { p.data.themeBackpackTab = k; rig.bagTree(p); rig.bagOf(p).tree(); });
     assert.doesNotMatch(JSON.stringify([p.data.themeBag, r.enabled ? panel.clueRows(r, nodes(8), []) : 0]), /undefined|NaN|\{pet\}/, name);
   });

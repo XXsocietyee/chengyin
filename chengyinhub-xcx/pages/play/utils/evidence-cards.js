@@ -11,7 +11,7 @@ function clueText(c) {
   const parts = [String((c && c.content) || '').trim()].concat(((c && c.blocks) || []).map((b) => String((b && b.text) || '').trim()));
   return parts.filter(Boolean).join('\n');
 }
-/** dice = 页面的 _dice(掷骰局才有):行由 playrun 的 panel-items 排 */
+/** dice = 页面的 _bagRun(掷骰局才有):行由 playrun 的 panel-items 排 */
 function clueRows(nodes, clues, dice) {
   if (dice) return dice.panel.clueRows(dice.run, nodes || [], clues);
   const stops = [];
@@ -26,8 +26,8 @@ function methods() {
   // 写成 const 对象再返回:台账 / 处理器门禁只扫模块里 `const X = {` 的键
   const api = {
     openEvidenceCards() {
-      const items = this._dice ? this._dice.panel.photos(this._dice.run, this.data.nodes) : evidenceCards(this.data.nodes);   // 掷骰局:拍过的照片
-      this.setData({ sessionToolsOpen: false, evidence: { show: true, items, rows: this._dice ? items : evidenceRows(items), count: items.length } });
+      const items = this._bagRun ? this._bagRun.panel.photos(this._bagRun.run, this.data.nodes) : evidenceCards(this.data.nodes);   // 掷骰局:拍过的照片
+      this.setData({ sessionToolsOpen: false, evidence: { show: true, items, rows: this._bagRun ? items : evidenceRows(items), count: items.length } });
     },
     closeEvidenceCards() { this.setData({ 'evidence.show': false }); },
   };

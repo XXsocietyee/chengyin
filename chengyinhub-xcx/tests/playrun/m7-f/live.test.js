@@ -30,9 +30,9 @@ test('从开局走到第七站：送、用、丢、装，全由服务器说了�
   };
   const dev = (op, q) => fetch(url(`/dev/${op}?topicId=1&${q}`));
   const p = rig.page({ nodes: nodes(0) });
-  const api = createRunApi({ send, topicId: '1', onRun: (run) => { p.data.nodes = nodes(run.enabled ? run.answers.length : 0); p._applyDiceRun(run, panel); } });
+  const api = createRunApi({ send, topicId: '1', onRun: (run) => { p.data.nodes = nodes(run.enabled ? run.answers.length : 0); p._applyBagRun(run, panel); } });
   let job;
-  p.onDiceAct = ({ payload }) => { job = api.item(payload.do, payload.stop); };
+  p.onDiceAct = ({ detail: { payload } }) => { job = api.item(payload.do, payload.stop, payload.from); };
   const tap = async (operation, id) => { job = null; p.onThemeBagAction({ detail: { operation, id } }); return job; };
   const bag = () => p.data.themeBag;
   const stat = () => bag().valueRows.map((r) => r.value);
@@ -63,5 +63,5 @@ test('从开局走到第七站：送、用、丢、装，全由服务器说了�
   assert.equal((await tap('DISCARD', 'run:3')).ok, true);
   assert.equal(rig.toasts[2], '丢掉了 旧车票');
   assert.deepEqual([bag().items.length, bag().pendingRows.length], [4, 0]);
-  assert.equal(panel.clueRows(p._dice.run, p.data.nodes, []).length, 8);
+  assert.equal(panel.clueRows(p._bagRun.run, p.data.nodes, []).length, 8);
 });

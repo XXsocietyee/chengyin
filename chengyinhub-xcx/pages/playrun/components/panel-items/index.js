@@ -7,6 +7,8 @@ const CAP = 6; // 合同第 3 节
 const TIP = { tea: '走累了喝一口。', plaster: '磕到碰到的时候用。' };
 const list = (v) => v || [];
 const inBag = (i) => i.in === 'bag';
+// 同一站可能有两件
+const idOf = (i) => `run:${i.stop}${i.from || ''}`;
 const bagged = (run) => run.items.filter(inBag).length;
 const dots = (...a) => a.filter(Boolean).join(' · ');
 
@@ -22,12 +24,11 @@ const walk = (run, nodes) => nodes.map((n, i) => {
 const nameAt = (stops, stop) => (stops.find((s) => s.stop === stop) || { name: '' }).name;
 const photos = (run, nodes) => walk(run, nodes).filter((s) => s.pic).map((s) => ({ id: s.pic, name: s.name, photo: s.pic, run: true }));
 
-// 原来的背包上叠这一局的
 function bag(base, run, { nodes, chapterId, art }) {
   const stops = walk(run, nodes);
   const mine = run.items.map((i) => {
     const fx = i.stat ? `${nameOf(i.stat, base.names)} +${i.d}` : '纪念品，不能使用';
-    return { id: `run:${i.stop}`, in: i.in, name: i.name, initial: i.name[0], art: art(i.name), fx, effectText: fx, content: TIP[i.id],
+    return { id: idOf(i), in: i.in, name: i.name, initial: i.name[0], image: i.img, art: i.img ? '' : art(i.name), fx, effectText: fx, content: TIP[i.id],
       from: nameAt(stops, i.stop).slice(0, 8), slotCost: 1, canUse: !!i.stat, canDiscard: true, canClaim: true };
   });
   const own = base.inventoryEnabled ? base : {};
@@ -65,12 +66,12 @@ function clueRows(run, nodes, clues) {
   ];
 }
 
-// 能办给 payload，办不了给一句话，不是这一局的给 null
+// 不是这一局的给 null
 function itemAct(run, id, op, names) {
-  const it = run.items.find((i) => `run:${i.stop}` === id);
+  const it = run.items.find((i) => idOf(i) === id);
   if (!it) return null;
   if (op === 'USE' && run.stat[it.stat] >= run.caps[it.stat]) return { say: `${nameOf(it.stat, names)}已经是满的` };
   if (op === 'RECEIVE' && bagged(run) >= CAP) return { say: '背包满了，先用掉或丢掉一件' };
-  return { name: it.name, payload: { do: { USE: 'use', DISCARD: 'drop', RECEIVE: 'take' }[op], stop: it.stop } };
+  return { name: it.name, payload: { do: { USE: 'use', DISCARD: 'drop', RECEIVE: 'take' }[op], stop: it.stop, ...(it.from && { from: it.from }) } };
 }
 module.exports = { photos, bag, clueRows, itemAct };
