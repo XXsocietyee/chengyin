@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw
 from scipy.interpolate import splprep, splev
 from scipy.ndimage import gaussian_filter, map_coordinates
 import os; OUT=os.path.dirname(os.path.abspath(__file__))+'/'
-src=np.asarray(Image.open(OUT+'../cover.jpg').convert('RGB')).astype(np.float32)
+src=np.asarray(Image.open(OUT+'../cover.jpg').convert('RGB').resize((360,480),3)).astype(np.float32)
 rs=np.random.RandomState(101)
 INK=(46,37,29,255); CREAM=(247,236,212,255); SS=2
 class Lay:
@@ -114,7 +114,7 @@ c.line(z2([(425,950),(418,990)]),.5); put('pins',c)
 
 # ---- 富士
 c=Lay(60,155,160,42,7); L=[(66,196),(84,189),(100,184.5),(112,178.5),(122,171.5),(130,165.5),(134,163)]; R=[(151,163),(157,167),(166,174),(176,180),(190,185),(206,190),(218,196)]
-top=[(134,163),(138,162.6),(143,163.2),(147,162.5),(151,163)]; sl=spl(L,80)+top+spl(R,80); c.poly(sl+[(218,197),(66,197)],(250,243,226,255))
+top=[(134,163),(138,162.6),(143,163.2),(147,162.5),(151,163)]; sl=spl(L,80)+top+spl(R,80); c.poly(sl+[(218,197),(66,197)],(246,236,208,255))
 for i in range(46):
     u=rs.rand(); sd=rs.choice([-1,1]); x=143+sd*(6+u*46); y0=np.interp(x,[p[0] for p in sl],[p[1] for p in sl])+1; l=(3+rs.rand()*9)*(.4+u*.6); c.line([(x,y0+.5),(x+sd*l*.9,y0+l*.72)],.22,(206,204,196,255),taper=.8)
 c.line(sl,.5,(66,58,52,255),rough=.12); put('fuji',c)
@@ -218,9 +218,59 @@ x0,x1,y0,y1=20,41,96,216; r=src[y0:y1,x0:x1].mean(2); k=7; b=cv2.resize(r,None,f
 n=64; a=np.linspace(0,1,n)[:,None]; m[:n]=m[:n]*a+m[-n:]*(1-a); m=m[:-n]; col=np.array([25,27,31.])*(1-m[...,None])+np.array([68,74,82.])*m[...,None]
 S['silk']=(np.concatenate([col/255,np.ones_like(col[...,:1])],2).astype(np.float32),[20,96,21,112])
 
+
+# ================= 从高清扫描 print.jpg 里抠的层（盖掉上面手描的同名层） =================
+PR=np.asarray(Image.open(OUT+'../print.jpg').convert('RGB')).astype(np.float32); PK=1365/360
+def crop(x0,y0,x1,y1,k=2):   # 封面坐标 → 放大 k 倍的扫描
+    a=PR[int(round(y0*PK+109)):int(round(y1*PK+109)),int(round(x0*PK)):int(round(x1*PK))]; b=cv2.resize(a,None,fx=k,fy=k,interpolation=cv2.INTER_LANCZOS4); return np.clip(b+(b-gaussian_filter(b,(1.6,1.6,0)))*.5,0,255)
+def add(n,rgb,al,box): S[n]=(np.dstack([rgb/255*al[...,None],al]).astype(np.float32),box)
+def cut(n,pts,org,sc,m=2.0,grow=1.1,band=1.6,smooth=True,grab=True):
+    P=np.array([(org[0]+a/sc,org[1]+b/sc) for a,b in pts]); x0,y0=P.min(0)-m; x1,y1=P.max(0)+m; rgb=crop(x0,y0,x1,y1); H,W=rgb.shape[:2]; k=PK*2
+    q=np.array(spl(P.tolist(),400,True,s=.4) if smooth else P); q=np.stack([(q[:,0]-x0)*k,(q[:,1]-y0)*k],1).astype(np.int32)
+    M=np.zeros((H,W),np.uint8); cv2.fillPoly(M,[q],1); E=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*int(r*k)+1,)*2)
+    if grab:
+        g=np.full((H,W),cv2.GC_BGD,np.uint8); g[cv2.dilate(M,E(grow))>0]=cv2.GC_PR_FGD; g[cv2.erode(M,E(band))>0]=cv2.GC_FGD; cv2.grabCut(rgb.astype(np.uint8),g,None,np.zeros((1,65)),np.zeros((1,65)),4,cv2.GC_INIT_WITH_MASK)
+        M=((g==1)|(g==3)).astype(np.uint8); M=cv2.morphologyEx(M,cv2.MORPH_OPEN,E(.4)); M=cv2.morphologyEx(M,cv2.MORPH_CLOSE,E(.9))
+        c,l,st,_=cv2.connectedComponentsWithStats(M); M=(l==1+st[1:,4].argmax()).astype(np.uint8)
+    al=np.clip((gaussian_filter(M.astype(np.float32),2.0)-.42)*4,0,1); return rgb,al,[x0,y0,W/k,H/k]
+C0=((95,245),12.89); T0=((236,335),9.86)
+rgb,al,b=cut('cat',[(160,490),(240,385),(320,330),(410,322),(470,335),(500,318),(530,322),(560,300),(610,265),(655,250),(735,278),(790,310),(825,360),(838,420),(835,480),(815,515),(740,570),(725,630),(690,710),(665,752),(690,768),(690,800),(640,825),(578,835),(560,870),(520,930),(470,960),(340,972),(300,1005),(240,1022),(180,1005),(130,960),(115,910),(90,860),(75,760),(85,640),(110,570)],*C0,grab=False)
+add('cat',rgb,al,b)
+rgb,al,b=cut('earR',[(655,285),(700,215),(750,152),(747,210),(735,280),(722,338),(706,334),(690,300)],*C0,smooth=False,grab=False); add('earR',rgb,al,b)
+rgb,al,b=cut('earL',[(610,275),(650,210),(690,166),(692,205),(676,248),(655,275)],*C0,smooth=False,grab=False); add('earL',rgb,al,b)
+rgb,al,b=cut('towel',[(108,268),(122,240),(150,214),(250,180),(400,148),(490,116),(520,126),(556,168),(622,180),(630,230),(642,276),(560,302),(420,338),(345,372),(324,400),(320,500),(318,590),(328,680),(306,718),(302,918),(255,893),(236,960),(176,908),(172,872),(134,886),(58,820),(50,775),(70,650),(86,520),(98,400)],*T0,smooth=False,grab=False); add('towel',rgb,al,b)
+rgb,al,b=cut('bowl',[(779,52),(740,55),(690,64),(645,84),(620,112),(622,170),(634,225),(655,265),(690,298),(722,314),(730,332),(779,336)],*T0,smooth=False,grab=False)
+w_=int((236+777/9.86-b[0])*PK*2); rgb=np.concatenate([rgb[:,:w_],rgb[:,:w_][:,::-1]],1); al=np.concatenate([al[:,:w_],al[:,:w_][:,::-1]],1); al[:,w_-14:w_+14]=np.maximum(al[:,w_-14:w_-13],al[:,w_+13:w_+14]); add('bowl',rgb,al,[b[0],b[1],rgb.shape[1]/PK/2,b[3]])
+D=1.01942
+def disp(x0,y0,x1,y1): return [x0*D/PK,(y0*D-109)/PK,x1*D/PK,(y1*D-109)/PK]
+for n,bx in (('seal1',(1187,119,1262,464)),('seal2',(1010,155,1184,346)),('sign',(1213,1470,1289,1756))):
+    q=disp(*bx); rgb=crop(*q,1.7); al=np.zeros(rgb.shape[:2],np.float32); al[3:-3,3:-3]=1; al=gaussian_filter(al,1); add(n,rgb,al,[q[0],q[1],q[2]-q[0],q[3]-q[1]])
+for n,bx in (('emb1',(204,1442,296,1510)),('emb2',(386,1519,486,1606))):
+    q=disp(*bx); rgb=crop(*q); L=rgb.mean(2); al=np.clip((L-75)/90,0,1).astype(np.float32); rgb=np.maximum(rgb,[205,198,180]); add(n,rgb,al,[q[0],q[1],q[2]-q[0],q[3]-q[1]])
+q=disp(177,1672,382,1850); rgb=crop(*q); gd=np.abs(rgb-np.array([44,118,98.])).max(2); gd=np.minimum(gd,255); L=rgb.mean(2); fg=((rgb[...,0]>110)|(L<58)).astype(np.uint8); fg=cv2.morphologyEx(fg,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8)); fg=cv2.morphologyEx(fg,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); c_,l_,st,_=cv2.connectedComponentsWithStats(fg); fg=np.isin(l_,[i for i in range(1,c_) if st[i,4]>260]).astype(np.float32)
+add('pins',rgb,np.clip((gaussian_filter(fg,1.3)-.4)*4,0,1),[q[0],q[1],q[2]-q[0],q[3]-q[1]])
+q=disp(84,300,151,880); rgb=crop(*q,1.4); n_=80; a_=np.linspace(0,1,n_)[:,None,None]; rgb[:n_]=rgb[:n_]*a_+rgb[-n_:]*(1-a_); rgb=rgb[:-n_]; add('silk',rgb,np.ones(rgb.shape[:2],np.float32),[20.4,96,20.6,112])
+# 远山树丛、赶庙会的人：窗棂挡住的几条，用右边一段接着画
+POST=[(97,107.6),(136.6,147.4),(176.6,187.2),(216.6,227.4),(256.6,267)]
+def unpost(x0,y0,x1,y1,d=12.5):
+    k=PK*2; a=crop(x0,y0,x1+16,y1); W=int((x1-x0)*k)
+    for p,q in POST:
+        i,j=int((p-x0)*k),int((q-x0)*k); sh_=int(d*k); f_=10
+        if j<0 or i>W: continue
+        i=max(i,0); m=np.zeros(a.shape[1],np.float32); m[i:j]=1; m=np.clip(gaussian_filter(m,3)*2,0,1)[None,:,None]; src_=np.roll(a,-sh_,1); a=a*(1-m)+src_*m
+    return a[:,:W]
+x0,x1,y0,y1=71,290,178,215; a=unpost(x0,y0,x1,y1); mx,mn=a.max(2),a.min(2); gray=((mx-mn)<38)&(mx<172); H,W=gray.shape
+g=cv2.morphologyEx(gray.astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); c_,l_,st,_=cv2.connectedComponentsWithStats(g); g=(l_==1+st[1:,4].argmax()); top=np.where(g.any(0),g.argmax(0),H//5).astype(float); top=np.minimum(top,9*PK*2+18)
+from scipy.ndimage import median_filter
+rd=(a[...,0]-a[...,2]>34)[...,None]; a=np.where(rd,np.minimum(a.mean(2,keepdims=True)*.5,60)*np.array([1,.95,.86]),a); tm=median_filter(top,9); al=np.clip(np.arange(H)[:,None]-tm[None]+1,0,1).astype(np.float32); add('trees',a,al,[x0,y0,x1-x0,y1-y0])
+x0,x1,y0,y1=80,290,226,252.5; a=unpost(x0,y0,x1,y1); L=a.mean(2); al=np.clip((92-L)/34,0,1).astype(np.float32); a=np.minimum(a,[62,56,48]); fade=np.ones(L.shape[0]); fade[:10]=np.linspace(0,1,10); al*=fade[:,None]; add('crowd',a,al,[x0,y0,x1-x0,y1-y0])
+# 三棵田里的灌木（窗棂之间完整的那棵）
+x0,x1,y0,y1=187.6,217,270,304; a=crop(x0,y0,x1,y1); L=a.mean(2); al=np.clip((62-L)/20,0,1).astype(np.float32); h_,w2=al.shape; yy,xx=np.mgrid[0:h_,0:w2]; al*=np.clip((h_*.80-(yy))/16,0,1); al*=np.clip(np.minimum(xx,w2-xx)/8,0,1); add('bush',np.minimum(a,[40,52,44]),al,[x0,y0,x1-x0,y1-y0])
+S.pop('reed'); S.pop('folk')
+
 # ---- 装进 2048×2048
 pad=6; uv={}
-ROOM=['cat','earL','earR','towel','bowl','seal1','seal2','sign','emb1','emb2','pins','silk','goose0','goose1','goose2','goose3']
+ROOM=['bush','cat','earL','earR','towel','bowl','seal1','seal2','sign','emb1','emb2','pins','silk','goose0','goose1','goose2','goose3']
 def pack(order,HM):
     sk_=np.zeros(512,int); o={}
     for n in order:
@@ -236,7 +286,7 @@ for pg,names,HM in ((0,ROOM,1024),(1,[n for n in S if n not in ROOM],2048)):
     AT=np.zeros((HM,2048,4),np.float32)
     for n,(x,y) in best[1].items():
         a,b=S[n]; h,w=a.shape[:2]; AT[y+pad:y+pad+h,x+pad:x+pad+w]=a
-        if n in('trees','reed'): AT[y+pad:y+pad+h,x:x+pad]=a[:,-pad:]; AT[y+pad:y+pad+h,x+pad+w:x+w+2*pad]=a[:,:pad]
+        if n in(): AT[y+pad:y+pad+h,x:x+pad]=a[:,-pad:]; AT[y+pad:y+pad+h,x+pad+w:x+w+2*pad]=a[:,:pad]
         if n=='silk': AT[y:y+pad,x+pad:x+pad+w]=a[-pad:]; AT[y+pad+h:y+h+2*pad,x+pad:x+pad+w]=a[:pad]
         uv[n]=[pg,*[round((x+pad)/2048,5),round((y+pad)/HM,5),round(w/2048,5),round(h/HM,5)],*[round(float(v),2) for v in b]]
     al=AT[...,3:]; rgb=np.where(al>.003,AT[...,:3]/np.maximum(al,.003),0); f=AT[...,:3]
