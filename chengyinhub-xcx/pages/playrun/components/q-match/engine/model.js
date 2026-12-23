@@ -1,0 +1,411 @@
+'use strict';
+// 连线的手和状态，不碰画布和 wx。规则、弹簧、时间搬自原型；原型当场知道对错，这里要问服务器：
+//   碰住（t）→ 等（sent）→ 回来了（tv 从这一刻开始演）→ 咬死，或者弹开（off）
+//   没交上（hold）：松开一条缝，一碰它就把同一对再交一次。
+// 坐标：页面像素，y=0 是第一行的顶。s.x 是这条离茬口多远，0 就是贴上了。
+const { clamp, smooth } = require('../../q-kit/u.js');
+const { D, X0 } = require('./type.js');
+
+const LOOSE = 17;
+const TOUCH = { paper: 0.40, survival: 0.14, stardust: 0.44, cyber: 0.30 };     // 碰上到有结果，原型就停这么久
+const SPRING = { paper: [120, 20], survival: [330, 36], stardust: [46, 9], cyber: [460, 27] };   // 纸软，石头沉，灯牌脆，相纸漂
+const GRAB = { paper: [440, 35], survival: [300, 32], stardust: [260, 25], cyber: [900, 56] };
+const KICK = { paper: 90, survival: 760, stardust: 110, cyber: 360 };
+const GAP = 0.28;     // 一起交的：对了以后从上到下一对隔多久
+
+/** 板子摆在哪：n 行，w 宽，top～bottom 之间。行高和偏上一点的位置照原型 */
+function layout(n, w, top, bottom) {
+  const H = Math.floor(Math.min(126, (bottom - top) / n));
+  const sw = w - 34;
+  return { H, y: Math.round(top + Math.max(0, (bottom - top - n * H) * 0.36)), sw, xs: X0 + sw / 2, half: sw / 2 };
+}
+
+/**
+ * o = { mat, N 左边几行, SN 右边几条, H, xs, sw, y 第一行的顶在画布里多低, step, reduced, rand(), kick(),
+ *       bite(k, i) 推上去一对   all([[k, i]…]) 不逐项判时全碰住了
+ *       settle({ok}) feel(name) busy(on) count(n) moved() }
+ */
+function createModel(o) {
+  const { mat, N, SN, H } = o;
+  const rm = !!o.reduced;
+  const h0 = rm ? 0.02 : TOUCH[mat];
+  const rnd = o.rand || Math.random;
+  const jit = () => (mat === 'cyber' ? 0 : (rnd() - 0.5) * (mat === 'survival' ? 0.014 : 0.03));
+  const g = {
+    mat, N, SN, H, al: 0, t0: null, T: 0, split: false, ox: 0, lx: 0, lv: 0, fa: 0, fy: 0, fin: 0, rang: false, end: false, dr: new Float32Array(32),
+    S: Array.from({ length: SN }, (_, i) => ({ i, slot: i, home: i, was: i, fade: 1, x: 0, y: i * H, r: 0, vx: 0, vy: 0, vr: 0, up: 0, al: 0, hold: 0, jx: mat === 'cyber' ? 0 : rnd() * 3 - 1.5, rj: jit(), on: null, done: false })),
+    R: Array.from({ length: N }, (_, k) => ({ k, s: null, t: 0, tv: 0, ok: false, said: false, off: 0, sent: false, hold: false, cy: H / 2, near: 0 })),
+  };
+  const { S, R } = g;
+  let T = 0;
+  let di = 0;
+  let hand = null;      // 手里的 {id, s, x0, y0, px, py, gx, gy, mv, go, left}
+  let sel = null;       // 点选的那条
+  let nud = null;       // 示范：哪条、到几点
+  let later = [];
+  let bad = 0;          // 这一次错还没跟外壳说演完
+
+  const at = (k) => S.find((s) => s.slot === k);
+  const busyRow = (r) => !!(r && r.t && (r.ok || !r.off));
+  const fixed = (r) => busyRow(r) && (o.step || r.ok || r.sent);      // 不逐项判时，还没交的能再拿开
+  const drop = (x, y, a) => { if (mat === 'stardust' && !rm) { g.dr.set([(x + g.ox) * D, (y + (o.y || 0)) * D, T - g.t0, a], (di % 8) * 4); di += 1; } };
+  const free = (r) => { if (r.s) r.s.on = null; Object.assign(r, { s: null, t: 0, tv: 0, off: 0, ok: false, said: false, sent: false, hold: false }); };
+  const after = (sec, fn) => { later.push({ at: T + sec, fn }); o.kick(); };
+
+  function put(s, k) {
+    const q = at(k);
+    if (q && q !== s) { if (q.on) free(q.on); q.slot = s.slot; q.rj = jit(); }
+    s.slot = k;
+    o.moved();
+  }
+  function bite(r, s) {
+    Object.assign(r, { s, t: T, tv: 0, off: 0, said: false, ok: false, sent: false, hold: false, cy: H / 2 });
+    s.on = r;
+    nud = null;
+    drop(o.xs, (r.k + 0.5) * H, 0.8);
+    o.feel('touch');
+    if (o.step) { r.sent = true; o.bite(r.k, s.i); } else if (R.every((q) => q.t && !q.off)) { R.forEach((q) => { q.sent = true; q.hold = false; }); o.all(R.map((q) => [q.k, q.s.i])); }
+    o.kick();
+  }
+  // 没交上的再交一次：给外面的内容和上一次一样
+  function resend() {
+    const w = R.filter((r) => r.hold);
+    if (!w.length) return false;
+    w.forEach((r) => { r.hold = false; });
+    if (o.step) w.forEach((r) => o.bite(r.k, r.s.i)); else o.all(R.map((q) => [q.k, q.s.i]));
+    o.kick();
+    return true;
+  }
+  function win(r) {
+    const { s } = r;
+    if (hand && hand.s === s) hand.s = null;
+    s.done = true;
+    if (s.home !== r.k) { s.was = s.home; s.home = r.k; s.fade = rm ? 1 : 0; }   // 纹理接到这一行去，盖着换
+    g.lv = mat === 'survival' ? 60 : 0;
+    drop(o.xs, (r.k + 0.5) * H, 1);
+    const n = R.filter((q) => q.ok && q.said).length;
+    o.feel('snap');
+    o.count(n);
+    o.moved();
+    if (n === N) { g.fin = T; g.fy = (r.k + 0.5) * H; o.feel('right'); }
+  }
+  function letGo(r) {
+    if (r.ok || r.off) return;
+    r.off = T;
+    const { s } = r;
+    if (hand && hand.s === s) hand.s = null;
+    s.vx += KICK[mat];
+    s.vr = (rnd() - 0.5) * (mat === 'cyber' ? 0.2 : 0.9) * (mat === 'stardust' ? 0.5 : 1);
+    if (mat === 'cyber') s.vy += 70;
+    g.lv = mat === 'survival' ? -90 : mat === 'cyber' ? -30 : 0;
+    drop(o.xs + 6, (r.k + 0.5) * H, 0.9);
+  }
+
+  /* ---------- 服务器 ---------- */
+  function judge(r, ok, wait) {
+    if (!r || !r.t || r.tv) return;
+    Object.assign(r, { ok, hold: false, sent: true, tv: Math.max(T, r.t + h0) + (rm ? 0 : wait || 0) });
+    if (!ok) bad += 1;
+    o.kick();
+  }
+  /** v = { ok, rows 这次说的是哪几行，null 就是全部 } */
+  function receive(v) {
+    const w = R.filter((r) => r.t && r.sent && !r.tv && !r.off);
+    const list = v.rows ? v.rows.map((k) => R[k]).filter((r) => w.includes(r)) : w;
+    list.forEach((r, i) => judge(r, v.ok, v.ok ? i * GAP : 0));
+    return list.length;
+  }
+  const back = () => { R.forEach((r) => { if (r.t && r.sent && !r.tv) r.hold = true; }); o.kick(); };
+  const rejoin = () => { R.forEach((r) => { r.hold = false; }); o.kick(); };
+  /** 一开就摆好：pairs [[行, 条]…] 已经连上的；wait 还在等的；slots 每条在第几格 */
+  function restore(d) {
+    if (d.slots) d.slots.forEach((k, i) => { S[i].slot = k; });
+    (d.pairs || []).forEach(([k, i]) => {
+      const s = S[i];
+      if (!s || !R[k] || R[k].ok) return;
+      put(s, k);
+      Object.assign(R[k], { s, t: -99, tv: -99, ok: true, said: true, sent: true });
+      Object.assign(s, { on: R[k], done: true, home: k, x: 0 });
+    });
+    (d.wait || []).forEach(([k, i, sent]) => { if (S[i] && R[k] && !R[k].t && !S[i].done) { put(S[i], k); S[i].on = R[k]; Object.assign(R[k], { s: S[i], t: 0.001, sent, hold: false }); } });
+    S.forEach((s) => { s.y = s.slot * H; });
+    if (R.every((r) => r.ok)) { g.fin = -99; g.split = true; }
+    o.moved();
+    o.kick();
+  }
+  const kept = () => ({ slots: S.map((s) => s.slot), wait: R.filter((r) => r.t && !r.off && !r.ok).map((r) => [r.k, r.s.i, r.sent]) });
+
+  /* ---------- 手 ---------- */
+  function down(id, [px, py]) {
+    if (hand || g.fin || g.end || !g.split) return false;
+    const x = px - g.ox;
+    const k = Math.floor(py / H);
+    const s = at(k);
+    hand = { id, s: null, x0: x, y0: py, mv: 0, go: false, left: null };
+    if (x < o.xs + 4 && !(s && x > o.xs + s.x - 12)) hand.left = k;
+    else if (s && !s.done && s.on && s.on.hold) { resend(); hand.again = true; } else if (s && !s.done && !fixed(R[k])) {
+      if (s.on) free(s.on);
+      Object.assign(hand, { s, px: s.x, py: s.y, gx: s.x, gy: s.y });
+      nud = null;
+      drop(x, py, 0.45);
+    }
+    if (hand.left != null && R[k] && R[k].hold) { resend(); hand.again = true; }
+    o.busy(true);
+    o.kick();
+    return true;
+  }
+  function move(id, [px, py]) {
+    if (!hand || hand.id !== id) return;
+    const x = px - g.ox;
+    const dx = x - hand.x0;
+    const dy = py - hand.y0;
+    hand.mv = Math.max(hand.mv, Math.hypot(dx, dy));
+    const { s } = hand;
+    if (hand.left != null) { if (hand.mv > 6 && g.lx < 2) { g.lv += dx * 0.8; hand.x0 = x; o.kick(); } return; }
+    if (!s) return;
+    if (!hand.go && hand.mv > 5) { hand.go = true; sel = null; o.feel('touch'); }
+    if (!hand.go) return;
+    hand.gx = hand.px + dx;
+    hand.gy = hand.py + dy;
+    if (!s.on) {
+      const j = Math.max(0, Math.min(SN - 1, Math.round(hand.gy / H)));
+      if (j !== s.slot && !busyRow(R[j])) put(s, j);
+    }
+    o.kick();
+  }
+  function up(id, lost) {
+    if (!hand || (id != null && hand.id !== id)) return;
+    const q = hand;
+    const { s } = q;
+    hand = null;
+    o.busy(false);
+    if (q.left != null) { if (q.mv < 7 && !lost && !q.again) tapLeft(q.left); } else if (s && !lost) {
+      if (!q.go) tap(s.i);
+      else if (s.slot < N && !s.on && s.x < 10 && Math.abs(s.y - s.slot * H) < H * 0.5) bite(R[s.slot], s);
+    }
+    o.kick();
+  }
+  // 不想拖：点右边一条，再点左边一行，它自己过去碰
+  function tap(i) {
+    const s = S[i];
+    if (!s || s.done || g.fin) return;
+    if (s.on && s.on.hold) { resend(); return; }
+    if (fixed(R[s.slot])) return;
+    if (s.on) free(s.on);
+    sel = sel === s ? null : s;
+    o.feel('touch');
+    o.moved();
+    o.kick();
+  }
+  function tapLeft(k) {
+    if (R[k] && R[k].hold) { resend(); return; }
+    const s = sel;
+    if (!s || k < 0 || k >= N || busyRow(R[k]) || g.fin) return;
+    if (at(k) !== s) put(s, k);
+    sel = null;
+    after(rm ? 0.02 : 0.34, () => { if (s.slot === k && !s.on && !s.done && !(hand && hand.s === s)) bite(R[k], s); });
+  }
+
+  /* ---------- 一行现在什么样 ---------- */
+  // R 长合走了多远，near 靠近，bad 吃不住，bl 边往外鼓，wet 潮，ts 字往中间走了多少，fl 灯，mode 铁屑相吸还是相斥
+  function look(r) {
+    const { s } = r;
+    const gap = s ? Math.max(0, s.x) : 0;
+    const z = { R: 0, near: 0, bad: 0, bl: 0, wet: 0, ts: 0, fl: 1, cy: r.cy, mode: 0 };
+    if (!s) return z;
+    if (!r.t) {
+      z.near = r.near;
+      if (mat === 'paper') { z.wet = 34 * z.near; z.bl = Math.min(gap * D * 0.46, 13) * z.near * (0.8 + 0.2 * Math.sin(T * 5)); }
+      return z;
+    }
+    if (!r.tv || T < r.tv) {
+      // 贴着，还不知道对不对：交出去了就一起一伏；没交、没交上是静的
+      const t = T - r.t;
+      const beat = r.sent && !r.hold && !rm ? 0.5 - 0.5 * Math.cos(Math.max(0, t - h0) * 4) : 0;
+      z.near = r.hold ? 0.35 : mat === 'survival' ? 1 - 0.45 * beat : 1;
+      if (mat === 'paper') { z.wet = r.hold ? 16 : 34 + 24 * Math.min(1, t / h0) + 16 * beat; z.bl = gap * D * 0.5 + (r.hold ? 0 : 2); }
+      if (mat === 'cyber') z.fl = r.hold ? 0.35 : 1 - 0.6 * beat;
+      return z;
+    }
+    const t = T - r.tv;
+    if (r.ok) {
+      z.R = rm ? 2000 : t * { paper: 420, survival: 700, stardust: 460, cyber: 1100 }[mat];
+      z.mode = 1;
+      z.near = mat === 'cyber' ? 0 : Math.max(0, 1 - t / (mat === 'survival' ? 0.55 : 0.3));
+      if (mat === 'paper') { z.wet = (58 + 90 * (1 - Math.exp(-t * 2.6))) * (1 - smooth(0.7, 2, t)); z.bl = 2; }
+      z.ts = smooth(0.12, { paper: 0.95, survival: 0.5, stardust: 1.3, cyber: 0.42 }[mat], t);
+      if (mat === 'cyber' && t < 0.36) z.fl = Math.sin(t * 95) + Math.sin(t * 61) > -0.1 ? 1 : 0.2;
+      return z;
+    }
+    // 吃不住：手还按着就一直在抖；松手弹开
+    const q = r.off ? T - r.off : -1;
+    z.mode = -1;
+    z.near = q < 0 ? 1 : Math.max(0, 1 - q / 0.7);
+    z.bad = smooth(0, 0.25, t) * (q < 0 ? 1 : 1 - smooth(0.35, 1.25, q));
+    if (mat === 'paper') {
+      z.wet = 58 * (q < 0 ? 1 : 1 - smooth(1.1, 2.9, q));
+      z.bl = q < 0 ? gap * D * 0.5 + 1 : q < 0.22 ? Math.min(gap * D * 0.5 + 1, 22) * (1 - smooth(0.12, 0.22, q)) : 0;
+    }
+    if (mat === 'cyber') { z.fl = Math.sin(t * 80) + Math.sin(t * 47) > 0.1 + t * 1.6 ? 1 : 0.06; if (q > 0.3) z.near = 0; }
+    return z;
+  }
+
+  /* ---------- 一帧 ---------- */
+  function step(dt0, now) {
+    if (g.t0 === null) g.t0 = now;
+    if (g.end) return false;
+    let dt = dt0;
+    T = now;
+    g.T = now - g.t0;
+    if (rm) dt = Math.max(dt, 0.016);
+    let go = false;
+    const due = later.filter((q) => T >= q.at);
+    later = later.filter((q) => T < q.at);
+    due.forEach((q) => q.fn());
+    if (later.length) go = true;
+    if (g.al < 1) g.al = g.fin === -99 || rm ? 1 : Math.max(g.al, clamp(g.T / 0.4));
+    if (g.al < 1) go = true;
+    if (!g.split && g.T > (rm ? 0 : 0.6)) { g.split = true; S.forEach((s) => { s.hold = T + (rm ? 0 : s.slot * 0.085); }); }
+    if (!g.split) go = true;
+    R.forEach((r) => { r.near = 0; if (!r.t) r.s = null; });
+    // 拿着的那条正对着哪一行、离多近；贴住一会儿就算碰上
+    const fr = hand && hand.go ? hand.s : null;
+    if (fr && fr.slot < N && !fr.on && !R[fr.slot].t) {
+      const r = R[fr.slot];
+      const dy = Math.abs(fr.y - fr.slot * H);
+      r.s = fr;
+      r.cy = H / 2 + (fr.y - fr.slot * H) * 0.4;
+      r.near = clamp(1 - fr.x / 24) * clamp(1.3 - dy / (H * 0.5));
+      if (fr.x < 2.5 && dy < H * 0.42 && Math.hypot(fr.vx, fr.vy) < 260) { hand.dw = (hand.dw || 0) + dt; if (hand.dw > 0.13) bite(r, fr); } else hand.dw = 0;
+    }
+    S.forEach((s) => { if (body(s, dt)) go = true; });
+    // 左边那张也受力
+    g.lv += (-g.lx * 420 - g.lv * 30) * dt;
+    g.lx += g.lv * dt;
+    if (Math.abs(g.lx) + Math.abs(g.lv) > 0.05) go = true; else { g.lx = 0; g.lv = 0; }
+    R.forEach((r) => { if (r.t && row(r)) go = true; });
+    if (hand && hand.s) go = true;
+    if (mat === 'stardust') for (let i = 0; i < 8; i += 1) if (g.dr[i * 4 + 3] > 0 && g.T - g.dr[i * 4 + 2] < 2.6) go = true;
+    if (nud) { if (T > nud.t) nud = null; go = true; }
+    if (g.fin) { finale(); return !g.end; }
+    return go;
+  }
+  function row(r) {
+    if (!r.tv) {
+      if (!r.sent || r.hold || rm) return T - r.t < 0.6;
+      if (mat === 'stardust' && T - r.t > h0 && T > (r.next || 0)) { r.next = T + 1.1; drop(o.xs, (r.k + 0.5) * H, 0.75); }   // 相纸看不出潮不潮，等的时候从茬口一圈圈荡开
+      return true;
+    }
+    if (T < r.tv) return true;
+    const t = T - r.tv;
+    if (!r.said) { r.said = true; if (r.ok) win(r); else o.feel('wrong'); }
+    if (r.ok) return t < 2.6;
+    if (!r.off && t > 0.22 && (!(hand && hand.s === r.s) || t > 1.5)) letGo(r);
+    if (r.off && r.told !== r.off && T - r.off > (rm ? 0 : 0.45)) { r.told = r.off; bad -= 1; if (bad <= 0) { bad = 0; o.settle({ ok: false }); } }
+    if (r.off && T - r.off > (mat === 'paper' ? 3 : 1.6)) free(r);
+    return true;
+  }
+  function body(s, dt) {
+    const r = s.on;
+    const held = !!hand && hand.s === s && !(r && r.ok);
+    const lo = g.split && T >= s.hold ? LOOSE + s.jx : 0;
+    let go = g.split && T < s.hold;
+    let tx = lo;
+    let ty = s.slot * H;
+    let tr = lo ? s.rj : 0;
+    let q = SPRING[mat];
+    if (r && busyRow(r)) {
+      tx = r.hold ? 8 : mat === 'cyber' && r.sent && !r.tv && !rm ? 2.6 : 0;   // 灯牌等的时候留一丝缝，电一直在跳
+      ty = r.k * H;
+      tr = 0;
+      q = r.hold ? SPRING[mat] : [640, 48];
+      if (!r.ok && r.said) {
+        const j = rm ? 0 : 1;
+        if (held) {
+          tx = Math.max(0.6, hand.gx * 0.25) + (mat === 'paper' ? 0.8 : 1.6) * j * (Math.sin(T * { paper: 31, survival: 74, stardust: 14, cyber: 90 }[mat]) * 0.5 + 0.5);
+          ty += Math.sin(T * 43) * 0.5 * j;
+        }
+        go = true;
+      }
+    } else if (held) {
+      q = GRAB[mat];
+      tx = Math.max(s.slot < N ? 0 : -60, hand.gx);
+      ty = hand.gy;
+      tr = mat === 'cyber' ? 0 : clamp(Math.abs(s.vy) / 1300) * (s.vy > 0 ? 0.035 : -0.035);
+    } else if (nud && nud.s === s) tx = nud.x; else if (s === sel) tx = Math.max(2, lo - 9);   // 点选的往茬口探一点，深底上影子看不见
+    if (mat === 'stardust' && !rm && !s.done && !held && lo && !(r && busyRow(r))) { ty += Math.sin(T * 0.9 + s.i * 2) * 1.2; tr += Math.sin(T * 0.7 + s.i) * 0.005; go = true; }
+    if (rm && !held) {
+      if (Math.abs(tx - s.x) + Math.abs(ty - s.y) > 0.1) go = true;
+      Object.assign(s, { x: tx, y: ty, r: tr, vx: 0, vy: 0, vr: 0 });
+    } else {
+      for (let n = 0, h = dt / 3; n < 3; n += 1) {
+        s.vx += ((tx - s.x) * q[0] - s.vx * q[1]) * h;
+        s.vy += ((ty - s.y) * q[0] - s.vy * q[1]) * h;
+        s.vr += ((tr - s.r) * q[0] - s.vr * q[1]) * h;
+        s.x += s.vx * h;
+        s.y += s.vy * h;
+        s.r += s.vr * h;
+        if (s.x < 0 && s.slot < N) { s.x = 0; s.vx *= mat === 'survival' ? -0.15 : 0; }
+      }
+    }
+    const u = held && hand.go && !(r && r.t) ? 1 : s === sel ? 0.6 : 0;
+    const wa = g.fin && !s.done ? 0 : g.al;     // 多出来的，左边全连上以后自己淡掉
+    s.up += (u - s.up) * Math.min(1, dt * 14);
+    if (!u && s.up < 0.01) s.up = 0;
+    s.al = g.al < 1 || (rm && g.fin) ? wa : s.al + (wa - s.al) * Math.min(1, dt * 7);
+    if (Math.abs(wa - s.al) < 0.004) s.al = wa;
+    if (s.fade < 1) { s.fade = Math.min(1, s.fade + dt / 0.35); go = true; }
+    return go || Math.abs(tx - s.x) + Math.abs(ty - s.y) > 0.12 || Math.abs(s.vx) + Math.abs(s.vy) > 0.8 || s.up !== u || s.al !== wa;
+  }
+  // 全连上：行和行之间的缝也长合，变回完整的一张
+  function finale() {
+    const f0 = rm ? 0 : mat === 'survival' || mat === 'cyber' ? 0.7 : 1.1;
+    const t = g.fin === -99 ? 99 : T - g.fin - f0;
+    if (t > 0) {
+      g.fa = rm ? 4000 : t * 1150;
+      g.ox = 9 * smooth(0, 0.6, t);
+      if (!g.rang) { g.rang = true; if (t < 90) { drop(o.xs, g.fy, 1); o.feel('right'); } }
+    }
+    if (t > (rm ? 0.1 : mat === 'stardust' ? 1.7 : 1.35)) end();
+  }
+  function end() {
+    g.dr.fill(0);
+    R.forEach((r) => { r.t = -99; r.tv = -99; r.said = true; });
+    S.forEach((s) => { if (s.done) Object.assign(s, { x: 0, y: s.home * H, r: 0, vx: 0, vy: 0, vr: 0, up: 0, al: 1, fade: 1 }); else s.al = 0; });
+    Object.assign(g, { al: 1, fa: 4000, ox: 9, lx: 0, lv: 0, end: true });
+    const p = mat === 'cyber' ? 8 : 12;
+    o.settle({ ok: true, at: { x: X0 + g.ox - p, y: -p, w: o.sw + 2 * p, h: N * H + 2 * p } });
+  }
+
+  return {
+    g, look, step, down, move, up, tap, tapLeft, receive, back, rejoin, resend, restore, kept,
+    cancel: () => up(null, true),
+    sel: () => sel,
+    // 没人动：最上面那条自己往里探一下，再退回来。没交上时动的是没交上的那条
+    demo() {
+      if (hand || g.fin || !g.split || rm) return;
+      const h = R.find((r) => r.hold);
+      const s = h ? h.s : S.filter((q) => !q.done && !q.on).sort((a, b) => a.slot - b.slot)[0];
+      if (h) { h.hold = false; after(0.5, () => { if (h.t && !h.tv && !h.off) h.hold = true; }); } else if (s && !sel) nud = { s, t: T + 0.38, x: 5 };
+      o.kick();
+    },
+    /** 直接摆成演完的样子。pairs 是服务器说对的那几对；判对来晚了，手上可能已经换过别的 */
+    skip(pairs) {
+      if (g.end) return;
+      const p = pairs || [];
+      if (p.length === N) {
+        p.forEach(([k, i]) => { const r = R[k]; if (r.t && r.s && r.s.i !== i) free(r); });
+        p.forEach(([k, i]) => { const { on } = S[i]; if (on && on.k !== k) free(on); });
+        restore({ pairs: p });
+      }
+      if (R.every((r) => r.ok)) {
+        R.forEach((r) => { Object.assign(r, { t: -99, tv: -99, said: true }); Object.assign(r.s, { done: true, home: r.k, fade: 1 }); });
+        g.fin = -99;
+        g.split = true;
+      }
+      o.kick();
+    },
+  };
+}
+
+module.exports = { createModel, layout, LOOSE, TOUCH };

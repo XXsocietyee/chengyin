@@ -1,0 +1,6 @@
+.qm { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+.qm__cv { position: absolute; left: 0; width: 100%; pointer-events: none; }
+.qm__hand { position: absolute; left: 0; width: 100%; pointer-events: auto; }
+.qm__key { position: absolute; min-width: 44px; min-height: 44px; pointer-events: none; }
+.is-reader { pointer-events: auto; }
+.qm__live { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
