@@ -14,8 +14,6 @@
   {"file": "subpackageMember/components/cy/pet-picker/index.wxss", "selector": ".pp__img", "decl": "display: block", "reason": "2026-12-23 选伙伴面板是新组件,基线里没有这个文件,不改任何已有画面"},
   {"file": "subpackageMember/components/cy/pet-picker/index.wxss", "selector": ".pp__img", "decl": "width: 100%", "reason": "2026-12-23 选伙伴面板是新组件,基线里没有这个文件,不改任何已有画面"},
   {"file": "subpackageMember/components/cy/pet-picker/index.wxss", "selector": ".pp__img", "decl": "height: 100%", "reason": "2026-12-23 选伙伴面板是新组件,基线里没有这个文件,不改任何已有画面"},
-  {"file": "subpackageMember/components/cy/pet-picker/index.wxss", "selector": ".pp__it--down .pp__img", "decl": "transform: scale(.95)", "reason": "2026-12-23 选伙伴面板是新组件,基线里没有这个文件,不改任何已有画面"},
-  {"file": "subpackageMember/components/cy/pet-picker/index.wxss", "selector": ".pp__it--down .pp__img", "decl": "transform-origin: 50% 93%", "reason": "2026-12-23 选伙伴面板是新组件,基线里没有这个文件,不改任何已有画面"},
   {"file": "subpackageMember/components/cy/pet-picker/index.wxss", "selector": ".pp__img--off", "decl": "opacity: 0", "reason": "2026-12-23 选伙伴面板是新组件,基线里没有这个文件,不改任何已有画面"},
   {"file": "subpackageMember/components/cy/pet-picker/index.wxss", "selector": ".pp__cv", "decl": "z-index: 11", "reason": "2026-12-23 选伙伴面板是新组件,基线里没有这个文件,不改任何已有画面"},
   {"file": "subpackageMember/components/cy/pet-picker/index.wxss", "selector": ".pp__cv", "decl": "opacity: 0", "reason": "2026-12-23 选伙伴面板是新组件,基线里没有这个文件,不改任何已有画面"},
@@ -39,5 +37,6 @@
   {"file": "subpackageMember/components/cy/profile/index.wxss", "selector": ".pc-asset__pet", "decl": "left: 0", "reason": "2026-12-23 「我的资产」多了第三张「我的伙伴」(业主 12-23 看图同意):两张时宽度不变,三张时第三张换到第二行"},
   {"file": "subpackageMember/components/cy/profile/index.wxss", "selector": ".pc-asset__pet", "decl": "bottom: 4rpx", "reason": "2026-12-23 「我的资产」多了第三张「我的伙伴」(业主 12-23 看图同意):两张时宽度不变,三张时第三张换到第二行"},
   {"file": "subpackageMember/components/cy/profile/index.wxss", "selector": ".pc-asset__pet", "decl": "width: 132rpx", "reason": "2026-12-23 「我的资产」多了第三张「我的伙伴」(业主 12-23 看图同意):两张时宽度不变,三张时第三张换到第二行"},
-  {"file": "subpackageMember/components/cy/profile/index.wxss", "selector": ".pc-asset__pet", "decl": "height: 140rpx", "reason": "2026-12-23 「我的资产」多了第三张「我的伙伴」(业主 12-23 看图同意):两张时宽度不变,三张时第三张换到第二行"}
+  {"file": "subpackageMember/components/cy/profile/index.wxss", "selector": ".pc-asset__pet", "decl": "height: 140rpx", "reason": "2026-12-23 「我的资产」多了第三张「我的伙伴」(业主 12-23 看图同意):两张时宽度不变,三张时第三张换到第二行"},
+  {"file": "subpackageMember/components/cy/pet-picker/index.wxss", "selector": ".pp__it--down", "decl": "filter: brightness(.82)", "reason": "2026-12-23 选伙伴面板是新组件,基线里没有这个文件,不改任何已有画面"}
 ]
