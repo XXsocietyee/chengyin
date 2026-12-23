@@ -15,7 +15,7 @@
 | 主题图，下半截渐隐 | `src/echo.css:40`、`src/base.html:8032` | `index.wxml`、`draw.js` | 做到 | |
 | 图没有、没下来 | 网页没有处理 | `draw.js`、`index.js` | 做到 | 新加：顶上一层强调色 |
 | 写过的话，四种材料 | `src/echo.js:105`、`src/echo.css:41` | `draw.js` | 有差别 | 笔迹用 M7-b 的 `ink.js`；它没合进来以前仓库里是没有材料的替身，截图用的是 `dice/m7-b` 那份真的。最大字号约小 2px，给骰子让出不压字的缝 |
-| 没写过话用结局最后一句 | `src/echo.js:106`、`src/echo.css:41` | `draw.js`、`model.js` | 有差别 | 哪一句由页面给，组件不拆结局 |
+| 没写过话用结局最后一句 | `src/echo.js:106`、`src/echo.css:41` | `draw.js`、`model.js` | 有差别 | 哪一句由页面给，组件不拆结局。纸本网页用霞鹜文楷，这里用系统宋体 |
 | 没有骰子时字更大 | `src/echo.js:107`、`src/echo.css:44` | `draw.js` | 做到 | 字号减一点能少一行时少一行 |
 | 骰子落点和角度 `place` | `src/echo.js:99` | `draw.js` | 做到 | 公式逐字照搬 |
 | 三颗骰子，最险的最大 | `src/echo.js:101`、`src/echo.css:49` | `draw.js`、`die-mini.js` | 做到 | |
