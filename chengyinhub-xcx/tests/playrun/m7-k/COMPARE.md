@@ -9,7 +9,7 @@
 | 掷骰时返回钮的底 | src/stage.css:4 | dice-bar.js `back` | 有差别 | 只在压了淡影时换；纸本默认配色的返回钮本来就偏灰、箭头看不清，没开掷骰也这样，没动 |
 | 宠物模式的顶栏：名字、背包、故事、齿轮、罗盘和米数 | site/hands.css:55-57、site/pet.js:181 | index.wxml `.dice-bar`、dice-bar.js `petBar` | 有差别 | 宠物模式组件自己还有一排「故事 / 名字 / 几米」，没有开关能关，现在让到下面不叠着。纸本、末世按钮的颜色跟脚下的地走 |
 | 返回先回故事，再按才离开 | site/pet.js:174 | dice-run.js `openLeaveConfirm`、dice-pet.js `back` | 做到 | |
-| L5-024 下一站卡片右边那样东西 | site/pet.js:43、hands.css:160 | dice-pet.js `propPic`、index.wxml `.dice-obj` | 接好了，还看不见 | 图的地址在 `dice/pet-integ` 的公共清单里，那边合进来才有；截图是临时填上地址拍的 |
+| L5-024 下一站卡片右边那样东西 | site/pet.js:43、hands.css:160 | dice-pet.js `propPic`、index.wxml `.dice-obj` | 做到 | 图的地址已经在公共清单里；没连图床看过，截图用的是仓库里的同名图 |
 | L5-028 滑着走，停 420 毫秒站住 | site/pet.js:33,50 | dice-pet.js `guide.scroll` | 做到 | |
 | L5-029 程序自己滚的不走（1.2 秒、0.9 秒） | site/pet.js:162,182 | `guide.skip`、`done` | 做到 | |
 | L5-031 点别处就醒，说一句 | site/pet.js:34 | `guide.touch` | 做到 | |
@@ -31,6 +31,6 @@
 | L5-200 进宠物模式 0.45 秒淡入，故事 0.3 秒淡出 | site/pet.css:16-20 | `fadeIn`、`soft`、`under` | 有差别 | 网页一开始就换成宠物模式的底色，小程序是两边叠着淡 |
 | 回故事 0.45 秒淡出 | site/pet.js:162 | `close` | 有差别 | 角落里那只网页马上在，小程序等 0.45 秒再淡进来：同屏不多开画布 |
 | L5-341 「获得」提示，2.6 秒 | site/pet.js:137、src/base.html:8460 | `take`，复用 proto-sheets | 有差别 | 没写「已装进背包」（没进服务器背包），小图是名字第一个字 |
-| 头顶那张纸 | site/pet.js:43 | — | 没做 | run-pet 还没有收纸的属性，页面传了也没用 |
+| 头顶那张纸 | site/pet.js:43 | 总控把 `leg.paper` 交给 run-pet | 别组做的 | 样例第一站没有纸，图里看不到，这里没验 |
 | 按压反馈、44px 热区、读屏名字 | — | index.wxml、index.wxss | 做到 | |
 | 没开掷骰的主题 | — | 全部挂在 `dice.on` 后面 | 做到 | 测试逐个节点比过，不取分包、不发请求 |
