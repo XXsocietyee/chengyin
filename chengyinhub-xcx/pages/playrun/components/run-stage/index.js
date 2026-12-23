@@ -4,6 +4,7 @@ const { canvasClock } = require('../../core/clock.js');
 const { skinVars } = require('../../skins/index.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
 const { cachedWindowInfo, resolveMenuChrome } = require('../../../../utils/nav-safe-area.js');
+const { loadFonts } = require('../../core/fonts.js');
 const flow = require('./engine/flow.js');
 const wire = require('./engine/wire.js');
 const { dress } = require('./engine/dress.js');
@@ -58,6 +59,7 @@ Component({
       const api = createRunApi({ send, topicId, activityId, sessionId: sessionId || (state && state.run && state.run.sessionId), slow: SLOW, onRun: (run) => { if (this._api === api) this._go({ type: 'run', run }); } });
       this._api = api;
       this._listen();
+      loadFonts(this.data.look);
       this._go({ type: 'begin' });
     },
     tell(name, payload) { if (this._s) this._go({ type: 'page', name, payload }); },
