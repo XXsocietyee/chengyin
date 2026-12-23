@@ -45,7 +45,7 @@ function home(s, first) {
   if (run.phase === 'START') return go(s, 'open');
   if (run.phase === 'POINTS') return go(s, 'points');
   if (run.phase === 'ASK') return go(s, 'duel', { kind: run.end ? 'end' : 'mid', from: s.want ? s.want.from : null, want: null });
-  if (run.phase === 'DONE' && first && s.taleDone === false && !run.ending.replace) return go(s, 'read', { step: 'text', want: null, feels: [] });
+  if (run.phase === 'DONE' && first && s.taleDone === false) return go(s, 'read', { step: 'text', want: null, feels: [] });
   if (run.phase === 'DONE') return go(s, 'ending', { step: first ? 'last' : 'solo', resumed: !!first, want: null, feels: [] });
   if (!s.feels.length && ballDue(s)) return go(s, 'ball');
   if (s.want && !run.zero.length) {

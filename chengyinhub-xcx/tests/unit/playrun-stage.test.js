@@ -188,7 +188,7 @@ test('全输：补到 6、没有支线、遗憾版直接接最后一屏', async 
   assert.deepEqual([t.v.scene, t.v.step, t.s.run.ending.version], ['ending', 'last', 'regret']);
 });
 
-test('结局讲到一半退出：重进先接着讲原来的结局，讲完到最后一屏；讲完了的、遗憾版的直接到最后一屏', async () => {
+test('结局讲到一半退出：重进先接着讲，遗憾版也一样，讲完到最后一屏；讲完了的直接到最后一屏', async () => {
   const run = async (topicId, points) => {
     const t = await opening(table({ topicId }), points);
     for (let i = 0; i < 8; i += 1) await walk(t, { skip: 1 });
@@ -201,15 +201,17 @@ test('结局讲到一半退出：重进先接着讲原来的结局，讲完到�
     return t;
   };
   const again = (t, topicId, taleDone) => table({ user: t.user, topicId, taleDone }).open();
-  const plain = await run(6, 4);
-  assert.equal(plain.s.run.ending.replace, false);
-  const half = await again(plain, 6, false);
-  assert.deepEqual([half.v.scene, half.v.step], ['read', 'text']);
-  await half.page('ending-bottom');
-  assert.deepEqual([half.v.scene, half.v.step], ['ending', 'last']);
-  for (const told of [true, undefined]) {
-    const t = await again(plain, 6, told);
-    assert.deepEqual([t.v.scene, t.v.step], ['ending', 'last']);
+  for (const [topicId, replace] of [[6, false], [4, true]]) {
+    const one = await run(topicId, 4);
+    assert.equal(!!one.s.run.ending.replace, replace);
+    const half = await again(one, topicId, false);
+    assert.deepEqual([half.v.scene, half.v.step], ['read', 'text']);
+    await half.page('ending-bottom');
+    assert.deepEqual([half.v.scene, half.v.step], ['ending', 'last']);
+    for (const told of [true, undefined]) {
+      const t = await again(one, topicId, told);
+      assert.deepEqual([t.v.scene, t.v.step], ['ending', 'last']);
+    }
   }
 });
 
