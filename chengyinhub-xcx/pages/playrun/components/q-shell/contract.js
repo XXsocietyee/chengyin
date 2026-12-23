@@ -21,6 +21,7 @@ const str = (v) => (v == null ? '' : String(v));
 function kindOf(kit, look) {
   const k = kit || {};
   if (k.type === 'qa') {
+    if (k.referenceUrl) return '';                                 // 「看不清？查看资料图」新画面还没有，先用现有画面
     if (k.mode === 'type') return k.letterPool && toList(k.letterPool.chars).length && k.letterPool.answerLength > 0 ? 'spell' : '';
     if (k.mode !== 'pick' || k.audioUrl || k.imageUrl) return '';
     if (tableOf(k)) return 'table';   // 表和选项对不上、又是多选的，照旧当普通选项
@@ -79,7 +80,7 @@ function question(kit, look, extra) {
   const k = kit || {}, e = extra || {}, kind = kindOf(k, look);
   if (!kind) return null;
   const two = kind === 'spell' && k.title && k.prompt && k.title !== k.prompt;   // 标题和做法分开写的，两句都要在
-  const base = { kind, q: str(two ? k.title : k.prompt || k.title || e.stem), body: two ? str(k.prompt) : '', hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
+  const base = { kind, q: str(two ? k.title : k.prompt || k.title || e.stem), body: [k.lead, two ? k.prompt : ''].map(str).filter(Boolean).join('\n'), hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
   const done = base.step && (judged(e) || {}).done || {};
   if (kind === 'spell') {
     const qa = k.type === 'qa';
