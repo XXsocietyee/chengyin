@@ -46,6 +46,15 @@ const TABLE = {
   // 手
   press: [beat('light')],                                       // 按钮 8
   drag: [beat('light')],                                        // 拖过一格 5
+  tap: [beat('light')],                                         // 点宠物、骰子、支线 10
+  next: [beat('light')],                                        // 去下一站;原型这里不震
+  arrive: [beat('medium'), beat('medium', 90)],                 // 走到了 [30,60,30]
+  // 题和小游戏
+  touch: [beat('light')],                                       // 拿起、转过一格、落笔 3～14
+  snap: [beat('medium')],                                       // 卡到位、停住 22～26
+  wrong: [beat('medium'), beat('medium', 70)],                  // 答错 [30,40,30]
+  bad: [beat('heavy')],                                         // 小游戏失手、输了 40
+  cheer: [beat('medium'), beat('heavy', 60)],                   // 小游戏赢了、支线做完 [20,40,60]
 };
 const NAMES = Object.keys(TABLE);
 

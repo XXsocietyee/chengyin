@@ -26,7 +26,7 @@ this.setData({ from: left[0], to: right[0], show: true });
 `touch()` 放在 `bindtouchstart` 里，别等拖动开始；`bindtouchmove`、`bindtouchend` 里也调，不然按住超过五秒，示范会在手底下冒出来。
 
 ## 主次 `focus.wxss`
-`@import "../run-hint/focus.wxss";`，根节点 `style` 写 `skinVars(look, pal)`，减弱动态加 `rf-still`。
+`@import "../run-hint/focus.wxss";`，根节点 `style` 写 `skinVars(look, pal)`，减弱动态加 `rf--reduced`。
 
 | 类 | 什么时候 |
 |---|---|

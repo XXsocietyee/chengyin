@@ -7,7 +7,7 @@ const haptic = require('../haptic.js');
 const { createHaptic, TABLE, NAMES } = haptic;
 
 // dice-iface.md 第 8 节原文
-const IFACE = 'grab shake bounce slam crit luck tick leap win lose loss gain last right burn hit kick heal press drag big close stomp clue crack wall'.split(' ');
+const IFACE = 'grab shake bounce slam crit luck tick leap win lose loss gain last right burn hit kick heal press drag big close stomp clue crack wall tap next touch snap wrong bad arrive cheer'.split(' ');
 
 // 每个名字应该怎么震:[档位, 第几毫秒]
 const EXPECT = {
@@ -21,6 +21,8 @@ const EXPECT = {
   heal: [['medium', 0], ['heavy', 50]], press: [['light', 0]], drag: [['light', 0]],
   big: [['heavy', 0], ['heavy', 90], ['heavy', 170]], close: [['heavy', 0], ['heavy', 110]], stomp: [['heavy', 0]],
   clue: [['medium', 0]], crack: [['heavy', 0]], wall: [['light', 0]],
+  tap: [['light', 0]], next: [['light', 0]], arrive: [['medium', 0], ['medium', 90]], cheer: [['medium', 0], ['heavy', 60]], touch: [['light', 0]], snap: [['medium', 0]],
+  wrong: [['medium', 0], ['medium', 70]], bad: [['heavy', 0]],
 };
 
 /** 假时钟:run(ms) 往前走,到点的按先后执行 */
