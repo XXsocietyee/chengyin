@@ -1,0 +1,7 @@
+<wxs module="rv" src="./reveal.wxs"></wxs>
+<view class="sp {{sky ? 'sp--sky' : ''}} {{fail ? 'sp--fail' : ''}}" style="{{box}}" change:go="{{rv.go}}" go="{{go}}" data-vt="{{vt}}" data-vh="{{vh}}" aria-role="img" aria-label="{{alt}}">
+  <view class="sp__im" aria-hidden="true"><image wx:if="{{src && !fail}}" class="sp__img" src="{{src}}" mode="aspectFill" webp="{{true}}" lazy-load="{{true}}" bindload="onLoad" binderror="onError" /></view>
+  <view wx:if="{{sky && !fail}}" class="sp__fd" style="{{fade}}" aria-hidden="true"></view>
+  <view wx:if="{{!open && plate}}" class="sp__pl" style="{{plate}}" aria-hidden="true"></view>
+  <block wx:if="{{!open && !plate}}"><view wx:for="{{slats}}" wx:key="i" class="sp__sl sp__sl--{{item.i}}" style="{{item.s}}" aria-hidden="true"></view></block>
+</view>

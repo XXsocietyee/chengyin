@@ -1,0 +1,8 @@
+/* 框:4:3(Skyline 不认 aspect-ratio,用底内距),给了 h 就用 h;高度从头到尾不变 */
+.sp { position: relative; width: 100%; padding-bottom: 75%; overflow: hidden; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.sp--sky, .sp--fail { -webkit-mask-image: none; mask-image: none; }
+.sp__im { position: absolute; left: 0; top: -16%; width: 100%; height: 132%; }
+.sp__img { display: block; width: 100%; height: 100%; }
+.sp__fd { position: absolute; left: 0; right: 0; bottom: 0; height: 28%; }
+.sp__pl { position: absolute; left: -1px; right: -1px; top: 0; background-size: 100% 100%; background-repeat: no-repeat; }
+.sp__sl { position: absolute; left: 0; right: 0; transform-origin: 50% 0; }
