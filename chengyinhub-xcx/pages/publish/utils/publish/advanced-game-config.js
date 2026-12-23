@@ -1483,10 +1483,10 @@ function validateNormalized(model, opts) {
   if (model.branch.enabled) {
     const steps = Array.isArray(model.branch.steps) ? model.branch.steps : [];
     const ids = new Set(steps.map(step => step.id));
-    if (!steps.length || !ids.has(model.branch.startStepId)) return '分支剧情必须配置有效起点';
+    if (!steps.length || !ids.has(model.branch.startStepId)) return '剧情选择至少写一段';
     const outcomeCodes = new Set();
     for (const step of steps) {
-      if (!step.id || (!step.terminal && !(step.options || []).length)) return '分支剧情的非终点必须配置选项';
+      if (!step.id || (!step.terminal && !(step.options || []).length)) return '剧情没结束的段落要有选项';
       if (step.terminal) {
         if (!KEY_PATTERN.test(String(step.outcomeCode || ''))) {
           return '分支终点 outcomeCode 只能使用1至64位字母、数字、下划线和短横线';
@@ -1495,7 +1495,7 @@ function validateNormalized(model, opts) {
         outcomeCodes.add(step.outcomeCode);
       }
       for (const option of (step.options || [])) {
-        if (!option.id || !option.label || !ids.has(option.nextStepId)) return '分支选项必须指向有效步骤';
+        if (!option.id || !option.label || !ids.has(option.nextStepId)) return '剧情的每个选项都要写字，并选好去哪一段';
       }
     }
   }
