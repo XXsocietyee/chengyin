@@ -47,7 +47,7 @@ public final class DiceRunEngine {
     }
 
     /**
-     * 走到哪了,由服务层每次从走站引擎的状态现算,不存进来。站号是这一站在全部站里的固定序号。
+     * 走到哪了,由服务层每次现算,不存进来。站号是这一站在 run.order(开局时存下的作者站序)里的位置,从 1 数。
      * 走到任何一个终点站就是走完,有分支的路线不会每一站都走过,所以这里不数站数。
      */
     public static final class Road {
@@ -176,7 +176,7 @@ public final class DiceRunEngine {
         return true;
     }
 
-    /** 交支线那道题。right 是服务器判的对错。 */
+    /** 交支线那道题。right 是服务器判的对错。missed 是逐项判题记下的错过的站,0 是支线:错过就不算一次答对。 */
     public static boolean side(DiceRunRules c, ObjectNode run, int seq, boolean right, String kind) {
         if (!run.hasNonNull("side")) throw order();
         ObjectNode side = (ObjectNode) run.get("side");
@@ -186,7 +186,7 @@ public final class DiceRunEngine {
         side.put("tries", tries + 1);
         if (right) {
             side.put("done", true);
-            if (tries == 0 && GRADED.contains(kind)) addLuck(run);
+            if (tries == 0 && GRADED.contains(kind) && !has(run.path("missed"), 0)) addLuck(run);
         } else if (GRADED.contains(kind)) {
             lose(run, "hp");
         }
