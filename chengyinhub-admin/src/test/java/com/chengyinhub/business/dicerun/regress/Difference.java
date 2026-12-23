@@ -9,15 +9,19 @@ final class Difference {
 
     private Difference() { }
 
-    static List<String> between(List<OldTheme.Step> golden, List<OldTheme.Step> now) {
+    static List<String> between(List<OldTheme.Step> golden, List<OldTheme.Step> now, Agreed agreed, boolean withSql) {
         List<String> out = new ArrayList<>();
         for (int i = 0; i < Math.max(golden.size(), now.size()); i++) {
             if (i >= golden.size()) { out.add("多走了一步:" + now.get(i).name()); continue; }
             if (i >= now.size()) { out.add("少走了一步:" + golden.get(i).name()); continue; }
             OldTheme.Step a = golden.get(i), b = now.get(i);
             if (!a.name().equals(b.name())) { out.add("步子对不上:原来「" + a.name() + "」,现在「" + b.name() + "」"); return out; }
-            if (!a.text().equals(b.text())) out.add("「" + a.name() + "」" + text(a.text(), b.text()));
-            if (!a.sql().equals(b.sql())) out.add("「" + a.name() + "」" + sql(a.sql(), b.sql()));
+            String text = agreed.without(a.name(), a.text(), b.text());
+            if (!a.text().equals(text)) out.add("「" + a.name() + "」" + text(a.text(), text));
+            if (!withSql) continue;
+            List<String> sent = new ArrayList<>(b.sql());
+            for (int q = 0; q < Math.min(sent.size(), a.sql().size()); q++) sent.set(q, agreed.without(a.name(), a.sql().get(q), sent.get(q)));
+            if (!a.sql().equals(sent)) out.add("「" + a.name() + "」" + sql(a.sql(), sent));
         }
         return out;
     }
@@ -43,7 +47,7 @@ final class Difference {
     }
 
     /** 接口那一步前面有「200 」这样的状态码。 */
-    private static int body(String s) { return s.matches("(?s)\\d{3} .*") ? 4 : 0; }
+    static int body(String s) { return s.matches("(?s)\\d{3} .*") ? 4 : 0; }
 
     private static String walk(String at, JsonNode a, JsonNode b) {
         if (a.isObject() && b.isObject()) {

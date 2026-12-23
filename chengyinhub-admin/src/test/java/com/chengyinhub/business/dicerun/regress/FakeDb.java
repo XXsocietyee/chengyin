@@ -44,10 +44,21 @@ final class FakeDb {
     /** 这一句是哪个 Mapper 方法发的,由 {@link Stage} 里的拦截器填。 */
     static final ThreadLocal<String> FROM = new ThreadLocal<>();
     private boolean counting;
+    private DataSource open;
     final List<String> views = new ArrayList<>();
     private final List<String> tables;
 
-    FakeDb(String name, Path repo) throws Exception {
+    private static FakeDb only;
+
+    /** 建几百张表要一会儿:一个进程只建一次,每次用之前清空。 */
+    static synchronized FakeDb empty(Path repo) throws Exception {
+        if (only == null) only = new FakeDb("regress", repo);
+        only.counting(false);
+        only.clear();
+        return only;
+    }
+
+    private FakeDb(String name, Path repo) throws Exception {
         JdbcDataSource h2 = new JdbcDataSource();
         h2.setURL("jdbc:h2:mem:" + name + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1;TIME ZONE=Asia/Shanghai"
                 + ";NON_KEYWORDS=VALUE,USER,KEY,DAY,YEAR,MONTH,HOUR,MINUTE,SECOND,INTERVAL,END,ROW,LEFT,RIGHT,CHECK");
@@ -68,7 +79,7 @@ final class FakeDb {
     }
 
     /** 走 JDBC 代理的数据源。 */
-    DataSource open() { return wrap(DataSource.class, raw, null); }
+    synchronized DataSource open() { return open == null ? open = wrap(DataSource.class, raw, null) : open; }
 
     void clear() throws SQLException {
         try (Connection c = raw.getConnection(); Statement st = c.createStatement()) {

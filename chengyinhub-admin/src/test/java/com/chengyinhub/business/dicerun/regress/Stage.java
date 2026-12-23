@@ -39,6 +39,9 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.type.classreading.MetadataReader;
+import org.springframework.core.type.classreading.MetadataReaderFactory;
+import org.springframework.core.type.filter.TypeFilter;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
@@ -69,21 +72,24 @@ final class Stage implements AutoCloseable {
     @EnableConfigurationProperties
     @Import({Jackson2AutoConfiguration.class, AppMediaOutputConfiguration.class})
     @MapperScan(basePackages = "com.chengyinhub.**.mapper", lazyInitialization = "true")
-    @ComponentScan(basePackages = "com.chengyinhub", excludeFilters = @ComponentScan.Filter(type = FilterType.REGEX, pattern = {
+    @ComponentScan(basePackages = "com.chengyinhub", excludeFilters = {@ComponentScan.Filter(type = FilterType.CUSTOM, classes = FromTests.class), @ComponentScan.Filter(type = FilterType.REGEX, pattern = {
             "com\\.chengyinhub\\.RuoYiApplication", "com\\.chengyinhub\\.framework\\.(config|aspectj\\.(?!AgeGateAspect).*|interceptor|manager|web\\.idempotency)(\\..*)?",
             "com\\.chengyinhub\\.web\\.(core|runner|task|job|health|interceptor)\\..*", "com\\.chengyinhub\\.quartz\\..*",
-            "com\\.chengyinhub\\.generator\\..*", ".*(Test|IT|Fixture|Fixtures)(\\$.*)?", ".*\\.business\\.it\\..*",
-            "com\\.chengyinhub\\.business\\.service\\.impl\\.WxContentSecurityServiceImpl",
-            ".*(DatabaseSessionTimeZoneCheck|TimedStationDowntimeCompensator|ReconciliationJob)"}))
+            "com\\.chengyinhub\\.generator\\..*", "com\\.chengyinhub\\.business\\.service\\.impl\\.WxContentSecurityServiceImpl",
+            ".*(DatabaseSessionTimeZoneCheck|TimedStationDowntimeCompensator|ReconciliationJob)"})})
     static class Wiring {
         @Bean DataSource dataSource(FakeDb db) { return db.open(); }
         @Bean PlatformTransactionManager transactionManager(DataSource ds) { return new DataSourceTransactionManager(ds); }
+        /** 三百多份 Mapper 的 XML 一个进程只读一次;里面没有二级缓存,查过什么不会带到下一份。 */
+        private static SqlSessionFactory mappers;
+
         @Bean SqlSessionFactory sqlSessionFactory(DataSource ds, org.springframework.core.env.Environment env) throws Exception {
+            if (mappers != null) return mappers;
             com.chengyinhub.framework.config.MyBatisConfig real = new com.chengyinhub.framework.config.MyBatisConfig();
             ReflectionTestUtils.setField(real, "env", env);
             SqlSessionFactory factory = real.sqlSessionFactory(ds);
             factory.getConfiguration().addInterceptor(new Who());
-            return factory;
+            return mappers = factory;
         }
         @Bean org.springframework.boot.jackson2.autoconfigure.Jackson2ObjectMapperBuilderCustomizer timeZone() {
             return new com.chengyinhub.framework.config.ApplicationConfig().jacksonObjectMapperCustomization();
@@ -118,6 +124,13 @@ final class Stage implements AutoCloseable {
         @Bean org.springframework.jdbc.core.JdbcTemplate jdbcTemplate(DataSource ds) { return new org.springframework.jdbc.core.JdbcTemplate(ds); }
         @Bean IWxContentSecurityService wxContentSecurityService() {
             return answer(IWxContentSecurityService.class, (p, m, a) -> m.getReturnType() == boolean.class ? "isEnabled".equals(m.getName()) : null);
+        }
+    }
+
+    /** 别的测试也有带注解的类,不能装进来;换上去的写坏的替身是点名给的,不靠扫描。 */
+    static final class FromTests implements TypeFilter {
+        @Override public boolean match(MetadataReader reader, MetadataReaderFactory factory) throws java.io.IOException {
+            return reader.getResource().getURL().toString().contains("/test-classes/");
         }
     }
 
@@ -186,7 +199,7 @@ final class Stage implements AutoCloseable {
     private final Map<Class<?>, MockMvc> web = new LinkedHashMap<>();
 
     /** swaps:只给「故意写坏」那几条用,把某一个 bean 换成写坏的。 */
-    Stage(String name, Class<?>... swaps) throws Exception {
+    Stage(Class<?>... swaps) throws Exception {
         FixedWorld.install();
         TimeZone home = TimeZone.getDefault();
         TimeZone.setDefault(SHANGHAI);
@@ -195,7 +208,7 @@ final class Stage implements AutoCloseable {
         System.setProperty("spring.devtools.restart.enabled", "false");
         System.setProperty("org.springframework.boot.logging.LoggingSystem", "none");
         Object[] outside = statics(null);
-        db = new FakeDb(name, repo());
+        db = FakeDb.empty(repo());
         Class<?>[] sources = new Class<?>[swaps.length + 1];
         sources[0] = Wiring.class;
         System.arraycopy(swaps, 0, sources, 1, swaps.length);

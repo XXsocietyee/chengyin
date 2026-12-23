@@ -1,0 +1,24 @@
+[
+ {
+  "kind": "added",
+  "path": ".slots[*].stub",
+  "contract": "第 9 节",
+  "why": "选字题还空着的格子多一个残笔,普通主题也有",
+  "only": {
+   "kind": "BLANK"
+  }
+ },
+ {
+  "kind": "order",
+  "path": "$.data.rating.thresholds",
+  "contract": "",
+  "why": "起点就是这样:Map.of 的顺序每次开机都随机,跟掷骰无关"
+ },
+ {
+  "kind": "order",
+  "path": "$.records[*]",
+  "step": ".*审核后台详情",
+  "contract": "",
+  "why": "起点就是这样:reason 只有取值方法没有字段,JDK 每次开机给的方法顺序不定,跟掷骰无关"
+ }
+]

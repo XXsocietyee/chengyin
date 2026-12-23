@@ -17,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class Golden {
 
     static final boolean RECORD = Boolean.getBoolean("regress.record");
-    private static Stage shared;
 
     private Golden() { }
 
@@ -26,32 +25,34 @@ final class Golden {
         return set == null ? Stage.repo().resolve("contract/dice-run/regress") : Path.of(set);
     }
 
-    /** 装一次要好几秒,同一个 JVM 里的几个测试类共用一份。 */
-    static synchronized Stage stage() throws Exception {
-        if (shared == null) shared = new Stage("regress");
-        return shared;
-    }
-
-    static List<OldTheme.Step> play(Stage stage, String key, boolean later) throws Exception {
+    static List<OldTheme.Step> play(String key, boolean later, Class<?>... swaps) throws Exception {
         JsonNode theme = null;
         for (JsonNode t : read("themes.json")) if (key.equals(t.path("key").asText())) theme = t;
         if (theme == null) throw new IllegalArgumentException("themes.json 里没有 " + key);
         Map<String, JsonNode> kits = new LinkedHashMap<>();
         for (JsonNode k : read("kits.json")) kits.put(k.path("key").asText(), k);
         JsonNode one = theme;
-        return stage.inside(() -> OldTheme.play(stage, one, kits, later));
+        // 每次都从头装一份:产品里有懒加载和进程内的缓存,共用一份的话,谁先跑会影响后面的
+        try (Stage stage = new Stage(swaps)) {
+            return stage.inside(() -> OldTheme.play(stage, one, kits, later));
+        }
     }
 
     static void same(String key) throws Exception { same(key, false); }
 
     static void same(String key, boolean later) throws Exception {
-        List<OldTheme.Step> now = play(stage(), key, later && !RECORD);
+        List<OldTheme.Step> now = play(key, later && !RECORD);
         if (RECORD) {
             write(key, now);
             return;
         }
-        List<String> diff = Difference.between(load(key), now);
+        List<String> diff = compare(key, now, Boolean.getBoolean("regress.sql"));
         assertTrue(diff.isEmpty(), () -> "主题「" + key + "」和起点不一样,共 " + diff.size() + " 处:\n" + String.join("\n", diff));
+    }
+
+    /** withSql:发出去的每一条 SQL 也比。平时整套测试只比回来的内容,别组改查询不该让它红;run.sh 里才比。 */
+    static List<String> compare(String key, List<OldTheme.Step> now, boolean withSql) throws Exception {
+        return Difference.between(load(key), now, new Agreed(read("agreed.json"), key), withSql);
     }
 
     static List<OldTheme.Step> load(String key) throws Exception {
