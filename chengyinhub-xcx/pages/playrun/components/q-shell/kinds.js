@@ -4,6 +4,7 @@
 const PET = {
   /* wire:start */
   'order': require('../q-order/pet.js'),
+  'sorting': require('../q-sorting/pet.js'),
   'choice': require('../q-choice/pet.js'),
   'choice-dot': require('../q-dot/pet.js'),
   /* wire:end */

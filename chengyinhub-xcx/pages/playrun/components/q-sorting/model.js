@@ -684,9 +684,10 @@ function createModel(o) {
   build(resumeRound(), o.now ? o.now() : 0);
   if (rec.all) finish();
 
-  // 已经分好的类不再出现。从分好的条反推做到第几类（中间有空类时推不出来，见 PR）
+  // 已经分好的类不再出现。服务器记着判过哪几类；没有就从分好的条反推
   function resumeRound() {
-    const at = data.bins.reduce((m, b, k) => (data.items.some((q) => placed[q.id] === b.id) ? k + 1 : m), 0);
+    const cats = (data.done && data.done.cats) || {};
+    const at = data.bins.some((b) => b.id in cats) ? data.bins.filter((b) => b.id in cats).length : data.bins.reduce((m, b, k) => (data.items.some((q) => placed[q.id] === b.id) ? k + 1 : m), 0);
     return Math.min(at, data.bins.length - 2);
   }
 
