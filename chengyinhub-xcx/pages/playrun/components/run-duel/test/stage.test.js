@@ -65,15 +65,20 @@ test('脚下那摊光跟着骰子走，磕地荡一圈；减弱动态不荡', as
 });
 
 /* 输赢那段的替身：照说好的，交接时刻叫一次 onHand，余光演到 tail 才算完 */
-const handWin = (hand, tail) => q => {
+const handWin = (hand, tail, free = 0) => q => {
   let t = 0, res, over = false, told = false; const tell = () => { if (!told && q.next) { told = true; q.onHand(); } }, end = () => { if (over) return; over = true; tell(); res(); }, L = q.scene.add({ z: 9, step(dt) { t += dt * 1000; if (t >= hand) tell(); if (t >= tail) end(); }, draw() {}, free() {} }), promise = new Promise(r => { res = r; });
-  return { promise, q, left: 0, skip: end, leave() { this.left++; q.scene.remove(L); }, free() { over = true; q.scene.remove(L); }, state: {} };
+  return { promise, q, left: 0, skip: end, tap() { if (t < free) return false; end(); return true; }, leave() { this.left++; q.scene.remove(L); }, free() { over = true; q.scene.remove(L); }, state: {} };
 };
 test('递线索和余光一起演：onHand 一到就报 done，只报一次；画面留着，余光演完才收灯', async () => {
   for (const reduced of [false, true]) {
     const x = deal('first-20', { playWin: handWin(1500, 2600), reduced }); await to(x, 'show'); const w = x.wins[0]; assert.equal(w.q.next, 1264); await x.until('done'); const at = x.clock.now(); assert.equal(x.done.length, 1); assert.equal(w.left, 0, '灯还亮着'); assert.ok(at - x.s.flow.landed + 1264 <= 4000, String(at - x.s.flow.landed));
     const n = x.pet.log.length; await x.go(800); assert.equal(x.pet.log.slice(n).filter(q => /^(act|pose|hop|squash)$/.test(q[0])).length, 0, '交接以后不再动宠物'); x.s.cue('pet', 'act', ['sad']); assert.equal(x.pet.log.filter(q => q[0] === 'act').pop()[1], 'sad'); await x.go(1500); assert.equal(w.left, 1); assert.equal(x.done.length, 1); x.free();
   }
+});
+test('光放开以前点了不算，整段输赢照样演；放开以后点一下才往下走', async () => {
+  const x = deal('mid-win', { playWin: handWin(300, 1500, 900) }); await to(x, 'show'); const w = x.wins[0], tapAt = () => x.s.hand.down({ x: 5, y: 5 });
+  await x.go(400); tapAt(); tapAt(); await x.go(100); assert.equal(x.s.flow.st, 'show', '光还在路上，点了没用'); assert.equal(x.done.length, 0);
+  await x.go(500); tapAt(); await x.until('done'); assert.equal(x.done.length, 1); assert.equal(x.wins.length, 1); assert.ok(w); x.free();
 });
 test('没有线索、没过、不是开局：next 是 0，和以前一样等它演完', async () => {
   for (const [k, o] of [['first-lose', {}], ['mid-win', {}], ['end-win', {}]]) { const x = deal(k, Object.assign({ playWin: handWin(300, 900) }, o)); await to(x, 'show'); const w = x.wins[0]; assert.equal(w.q.next, 0, k); await x.go(400); assert.equal(x.s.flow.st, 'show', k); await x.until('done'); assert.equal(x.done.length, 1); x.free(); }

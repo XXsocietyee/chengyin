@@ -23,7 +23,7 @@ function createStage(o) {
   const icons = o.icons || (() => '');
   const ui = createUi({ W, H, safe: o.safe || 0, top: o.top || 0, cap: o.cap, look, clock, reduced: still, set: o.set, icons });
   const port = petPort({ get W() { return view.W; }, get dx() { return view.dx; }, get dz() { return view.dz; }, get f() { return view.f; }, proj: (...a) => view.proj(...a), Y: q => view.Y(q) }, o.pet, (t, ms) => ui.say(t, ms)), pet = port; let lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still });
-  flow = createFlow({ kind, from: !!from, reduced: still, now: clock.now, emit: (who, what, ...a) => { if (!off) (DO[who][what] || DO[who]._)(...a, what); } });
+  flow = createFlow({ kind, from: !!from, reduced: still, now: clock.now, tapWin: () => !win || win.tap(), emit: (who, what, ...a) => { if (!off) (DO[who][what] || DO[who]._)(...a, what); } });
 
   /* ---------- 宠物：站位用 d（多远）和 x，身子用 sq（拔高、缩）和 ln（歪） ---------- */
   const HOME = [F, -W * F / view.f * 0.1], pose = { d: HOME[0], x: HOME[1], sq: 0, ln: 0, v: 5, eye: false }, at = pet.here; at.d = HOME[0]; at.x = HOME[1];

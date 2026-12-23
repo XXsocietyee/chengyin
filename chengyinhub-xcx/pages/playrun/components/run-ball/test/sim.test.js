@@ -123,3 +123,8 @@ test('一直在晃也不会绕着走撞不到：6 秒没撞到空着的，球自
     let t = 0, last = 0, n = 0; while (g.phase === 'play') { t += 18; g.tilt(tiltOf(tilt(t, i))); g.tick(18); const m = g.sim.T.reduce((a, q) => a + q.n, 0); if (m !== n) { n = m; last = t } assert.ok(t - last < 10000, how + ' 第 ' + i + ' 局 ' + t) }
   }
 })
+
+test('黄色在浅底上有深色外框，红心和深底没有', () => {
+  const { tone } = require('../engine/tone.js'), p = tone('paper', 'yellow'), d = tone('stardust', 'default')
+  assert.equal(p.rim.sta, p.ink); assert.equal(p.rim.hp, ''); assert.deepEqual(d.rim, { hp: '', sta: '' })
+})

@@ -43,8 +43,8 @@ function createFlow(o) {
   const next = () => q.reduce((m, j) => Math.min(m, j.at), Infinity);
   /* 点一下：赶到下一个落点。什么都不跳过，只是快 */
   function hurry() {
-    if (rush) return;
-    rush = true; if (st === 'roll') emit('die', 'skip'); if (st === 'show') emit('win', 'skip');
+    if (rush || (st === 'show' && o.tapWin && !o.tapWin())) return;   // 光放开以前点了不算，和网页一样
+    rush = true; if (st === 'roll') emit('die', 'skip'); if (st === 'show' && !o.tapWin) emit('win', 'skip');
     emit('ui', 'hurry'); const t = now();
     q.filter(j => !j.keep).sort((a, b) => a.at - b.at || a.i - b.i).forEach((j, i) => { j.at = Math.min(j.at, t + 16 + i * 22); });
   }
@@ -73,7 +73,7 @@ function createFlow(o) {
     } else foe(0.8);
     if (o.from) later(kind === 'end' ? 420 : 0, () => {
       emit('ui', 'arrive', reduced ? 0 : BEAT.fly); pet('watch', true);
-      later(BEAT.fly, () => { emit('ui', 'arrived'); emit('die', 'show'); feel('bounce'); pet('flinch', kind === 'end' ? 1 : 0.6); later(BEAT.ready[kind], ready); });
+      later(BEAT.fly, () => { emit('ui', 'arrived'); emit('die', 'show'); feel(kind === 'end' ? 'slam' : 'bounce'); pet('flinch', kind === 'end' ? 1 : 0.6); later(BEAT.ready[kind], ready); });
     }); else later(BEAT.ready[kind], ready);
   }
   function ready() {
@@ -182,7 +182,7 @@ function createFlow(o) {
     emit('die', 'land', d.n, { tense });
     later(NET.land, () => { if (st !== 'roll') return; emit('die', 'skip'); later(600, () => settled(cur.n), true); }, true);
   }
-  function bounce(i, v) { if (rush || (st !== 'net' && st !== 'roll')) return; pet('flinch', clamp(v || 0, 0.1, 1)); if (!i) emit('rival', 'hop', 4); if (i < 6) feel('bounce'); }
+  function bounce(i, v) { if (rush || (st !== 'net' && st !== 'roll')) return; pet('flinch', clamp(v || 0, 0.1, 1)); if (!i) emit('rival', 'hop', 4); }   // 网页滚的时候不震
   /* 快停了：这几个数里有的够、有的不够，它就慌 */
   function slow(near) {
     if (rush || st !== 'roll') return;
