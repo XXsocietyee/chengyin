@@ -396,6 +396,7 @@ body.tw{background:#101012}
 .mo-cv{position:absolute;left:0;top:0;width:100%;height:100%}.mo-bk{position:absolute}.mo-bk>*{position:absolute;inset:0}
 
 /* 「城市」的变法全画在一块画布上，不用样式。morph-a */
+/* 票夹。【卡片手感】纯黑底；卡是画布画的 */
 .wlt{position:absolute;inset:0;overflow:hidden;font-family:var(--ui)}.wlt-scr{background:#050505!important}
 .wlt-gl{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
 .wlt-t{position:absolute;left:16px;top:94px;font:700 23px/46px var(--ui);color:#fff;pointer-events:none}
