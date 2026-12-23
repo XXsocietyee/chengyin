@@ -40,7 +40,8 @@
   "stateVersion": 12,
   "phase": "PLAY",              // START 没掷开局 | POINTS 等分点 | PLAY 走故事 | ASK 没掷过、在问要不要重掷 | DONE 结尾掷完
   "canRoll": "mid",             // "" | "mid" | "end"
-  "road": {"now":4,"over":false},   // 该去第几站；over = 走到终点站了，这条路走完，这时 now=0
+  "road": {"now":4,"over":false,"nodeId":"9004","chapterId":"702"},   // 该去第几站；over = 走到终点站了，这条路走完，这时 now=0。nodeId、chapterId 是「接着上次」要回到的那一站和那一章，走完了是最后走的那一站
+  "answers": [{"stop":1,"nodeId":"9001","kind":"choice","payload":{}}],   // 已经走完的各站，玩家当时交的那份（和提交的格式一样），回看用。跳过的、没存到的 payload=null
   "stat": {"hp":5,"sta":8,"luck":1},          // 分点以前是 null
   "caps": {"hp":5,"sta":10,"luck":5},
   "zero": ["sta"],              // 归零的，要先进恢复球。两样都归零就两样都在
@@ -116,7 +117,7 @@
 - 重掷：没掷过、有幸运、没重掷过。幸运先归 0，再掷。加成用第一次那份，中间多做的事、掉的心都不算。重掷完就定了。
 - 赢了、或者没有幸运，掷完就定（`final=true`），不用 `accept`。
 - **有对错的题**：选择、选图、选字、排序、连线、分类、估数（`choice image spell order match sorting estimate`）。只有它们答错扣生命、一次答对给幸运。拍照、罗盘、留言、剧情选择都不算。
-- 到站：体力 −1；有对错的题一次答对，幸运 +1（封顶 5）。作者可以指定哪几站扣体力（`staStops`）、哪几站给幸运（`luckStops`），不填就是每一站。用「跳过」离开的站：不扣、不给、不算跟宠物一起做过，但算走完了。
+- 到站：体力 −1；有对错的题一次答对，幸运 +1（封顶 5）。**走到终点站那一次不扣体力**，免得撞球挡在结局前面。作者可以指定哪几站扣体力（`staStops`，10 站以上的路线用）、哪几站给幸运（`luckStops`），不填就是每一站。用「跳过」离开的站：不扣、不给、不算跟宠物一起做过，但算走完了。
 - 支线那道题：一次答对幸运也 +1，答错也扣生命，不扣体力。
 - 答错：生命 −1，**第一次也扣**，到 0 为止。`safeStops` 里的站不扣。
 - 小游戏赢了（`deed`）：这一站的题还没做完、而且有没看过的提示，就送这道题的下一条提示（`k=hint`，去看时不扣东西）；不然幸运 +1（`k=luck`，封顶 5）。给哪一种由服务器定，手机不能选。只能报已经走到的下一站以内的站。
@@ -208,6 +209,8 @@
 - 每错一步生命 −1、答错次数 +1，这一站就不算一次答对。`safeStops` 里的不扣生命。重发同一个 `seq` 不多扣，回同一份。
 - 暂时不能交（没到这一站、参数不对、判过的又交）：回错误，不扣东西。
 - `solved` 以后，照现有接口把整份交上去（连线 `pairs`、分类 `placement`、排序 `order`、选字的字，就用 `done` 里的），完成这一站。直接整份交也行，和今天一样判；答错按一次算。
+- 逐字猜词（hangman）那种选字，`text` 是整个词，本来就写好的字和中间的间隔符也算格子，一格一个；`bad` 按这个数。服务器比的时候也用整个词。
+- 分类的「类的顺序」就是下发的 `bins` 的顺序。
 - 选择、选图、估数一次就判完，用现有接口。
 - 没开掷骰的局调这个接口回 `DR_OFF`，现有接口一个字段都不加。
 
@@ -215,6 +218,7 @@
 
 - **掷骰配置在建局那一刻冻进这一局的快照，之后只读快照。快照里没有 `journeyRules.diceRun`，这一局就是不掷。绝不回退去读主题现在的配置。** 现有的 `sessionRules()` / `journeyRules(session, topic)` 在快照缺规则时会读实时主题，掷骰不能走这两个方法，只能走 `DiceRunRules.frozen(快照)`。
 - 所以：已经开局的照老样子走完；走完再玩一次、买了票没开局的，新局才有骰子。票价、有效期、退款不变。
+- **`state` 只读，绝不建局。** 有没有一局没走完：`sessionId` 不是 null，而且 `road.over=false` 或 `phase` 不是 `DONE`。出发页就用它。
 - 没开局时 `state` 看的是主题现在**已发布**的那一份，只用来决定显示不显示开局。
 - 组队局不掷（`enabled=false`）。双人票、四人票：每个人各开各的一局，互不影响。
 - **急停**：系统参数 `play.diceRun.bypass=true`。打开以后，没走完的局一律回 `{"v":1,"enabled":false}`，不扣任何东西，给原结局；已经掷完结尾的（`DONE`）照旧显示。关掉以后接着原来的状态走。默认关。
@@ -242,7 +246,7 @@ static final class Road { final int stops, now; final boolean over; }
 static boolean start(DiceRunRules c, ObjectNode run, String pet, IntSupplier d20);   // 返回有没有改动；出错抛 DiceRunEngine.Refusal(errorCode, 中文)
 static boolean points(…); roll(c, run, road, at, d20); reroll(…); accept(…); heal(…); deed(c, run, road, stop, hint); side(…);
 static boolean wrong(DiceRunRules c, ObjectNode run, int stop, String kind);   // D 在答错时调
-static boolean stop(DiceRunRules c, ObjectNode run, int stop, String kind, boolean clean, boolean skip);  // D 在到站时调
+static boolean stop(DiceRunRules c, ObjectNode run, Road road, int stop, String kind, boolean clean, boolean skip);  // D 在到站时调，road 是走完这一站以后的
 // service.support.DiceRunExtras：rules.js 里 core 外面那一层（记录、计数、道具、幸运换提示、逐项判题）的 Java 版。
 // DiceRunEngine 不改，调用的人先存一份旧数，走完一步再交给它：DiceRunExtras.after(c, run, before, op, stop, kind, clean, skip)
 static ObjectNode view(DiceRunRules c, ObjectNode run, Road road);       // 第 2 节里纯数字的部分

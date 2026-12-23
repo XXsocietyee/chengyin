@@ -167,7 +167,8 @@ function core(r, o, die) {
       if (r.done.includes(o.stop)) return r
       r.done.push(o.stop); road(r, o)
       if (o.skip) return r
-      if (!r.cfg.staStops || r.cfg.staStops.includes(o.stop)) r.stat.sta = Math.max(0, r.stat.sta - 1)
+      /* 走到终点站那一次不扣，免得撞球挡在结局前面 */
+      if (!r.over && (!r.cfg.staStops || r.cfg.staStops.includes(o.stop))) r.stat.sta = Math.max(0, r.stat.sta - 1)
       if (o.clean && GRADED.includes(o.kind) && (!r.cfg.luckStops || r.cfg.luckStops.includes(o.stop))) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1)
       return r
     }
