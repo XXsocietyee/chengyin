@@ -384,6 +384,7 @@ class DiceRunRuntimeTest {
         assertEquals("登记簿上添了一行：阿蓬。", two.path("side").path("gift").asText());
         assertEquals("[{\"stop\":0,\"text\":\"在墨点旁边写上「阿蓬」\",\"after\":[\"它把纸条看了三遍。\"]},"
                 + "{\"stop\":0,\"text\":\"等它看完\",\"after\":[\"阿蓬坐得端端正正。\"]}]", two.path("echo").toString());
+        assertFalse(two.has("picks"), "怎么记的不下发");
         assertEquals(one.path("stat"), two.path("stat"), "剧情选择没有对错,不扣也不给");
     }
 

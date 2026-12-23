@@ -22,16 +22,16 @@ public final class DiceRunSide {
 
     /** 剧情选择走了一步。 */
     public static final class Step {
-        /** 选的那句。 */
-        public final String text;
+        /** 从哪一步选的。 */
+        public final String from;
         /** 选完看到的那段,就是下一步的正文。 */
         public final String body;
         public final String next;
         /** 走到头了。 */
         public final boolean last;
 
-        private Step(String text, String body, String next, boolean last) {
-            this.text = text;
+        private Step(String from, String body, String next, boolean last) {
+            this.from = from;
             this.body = body;
             this.next = next;
             this.last = last;
@@ -77,11 +77,12 @@ public final class DiceRunSide {
 
     /** 选了一项。选项不在现在这一步里,就是没认出来。 */
     public static Step choose(JsonNode question, JsonNode side, JsonNode payload) {
-        JsonNode option = byId(find(question.path("config"), at(question, side)).path("options"), payload.path("optionId").asText());
+        String from = at(question, side);
+        JsonNode option = byId(find(question.path("config"), from).path("options"), payload.path("optionId").asText());
         if (option == null) throw badRequest();
         String next = option.path("nextStepId").asText();
         JsonNode to = find(question.path("config"), next);
-        return new Step(option.path("label").asText(), to.path("body").asText(), next,
+        return new Step(from, to.path("body").asText(), next,
                 to.path("terminal").asBoolean() || to.path("options").isEmpty());
     }
 

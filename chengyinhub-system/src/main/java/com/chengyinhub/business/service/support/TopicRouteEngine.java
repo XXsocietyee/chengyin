@@ -542,7 +542,7 @@ public class TopicRouteEngine {
         private List<Long> nodeOrder = new ArrayList<Long>();
         /** 掷骰一局的状态,规则在 DiceRunEngine。没掷过就没有,不写出,老局的 state_json 一个字节都不变。 */
         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
-        private com.fasterxml.jackson.databind.node.ObjectNode diceRun;
+        private com.fasterxml.jackson.databind.node.ObjectNode diceRun = JSON.createObjectNode();
 
         public State() {}
         public State copy() {
@@ -561,11 +561,11 @@ public class TopicRouteEngine {
             out.actorRoleCode = actorRoleCode; out.rewardCeilingXpBadgeOnly = rewardCeilingXpBadgeOnly;
             out.trust.putAll(trust); out.playerProfile.putAll(playerProfile); out.storyChoices.putAll(storyChoices);
             out.nodeOrder.addAll(nodeOrder);
-            out.diceRun = diceRun == null ? null : diceRun.deepCopy();
+            out.diceRun = diceRun.deepCopy();
             return out;
         }
         public com.fasterxml.jackson.databind.node.ObjectNode getDiceRun() { return diceRun; }
-        public void setDiceRun(com.fasterxml.jackson.databind.node.ObjectNode value) { diceRun = value; }
+        public void setDiceRun(com.fasterxml.jackson.databind.node.ObjectNode value) { diceRun = value == null ? JSON.createObjectNode() : value; }
         public List<Long> getNodeOrder() { return nodeOrder; }
         public void setNodeOrder(List<Long> nodeOrder) { this.nodeOrder = nodeOrder == null ? new ArrayList<Long>() : nodeOrder; }
         public Map<String, Integer> getTrust() { return trust; }

@@ -1313,8 +1313,8 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 String frozenRules = NodeJourneySnapshot.journeyRules(published.toString());
                 if (frozenRules == null) throw new IllegalStateException("本局数值规则快照不可用");
                 JsonNode ruleFields = validator.readTree(frozenRules);
-                if (JourneyRules.parse(frozenRules).hasRuntimeState() || DiceRunRules.published(frozenRules) != null || ruleFields.path("attributes").size() > 0
-                        || ruleFields.path("statLinks").size() > 0 || published.path("themeConfig").isObject()
+                if (JourneyRules.parse(frozenRules).hasRuntimeState() || ruleFields.path("attributes").size() > 0
+                        || ruleFields.path("statLinks").size() > 0 || ruleFields.path(DiceRunRules.KEY).path("enabled").asBoolean(false) || published.path("themeConfig").isObject()
                         || JourneyStory.openingChapterId(NodeJourneySnapshot.journeyStory(published.toString())) != null
                         || JourneyStory.hasEnding(NodeJourneySnapshot.journeyStory(published.toString()))) return true;
                 for (JsonNode block : published.path("nodeConfigs"))
@@ -1329,6 +1329,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         if (JourneyStory.hasEnding(scope.topic.getJourneyStoryJson())) return true;
         if (scope.topic.getPublishedThemeRuntimeConfigJson() != null) return true;
         if (journeyRules(scope.topic).hasRuntimeState()) return true;
+        // 只开了掷骰也要一局权威状态。急停时照样建局:开关关掉以后这一局还能接着掷。
         if (DiceRunRules.published(scope.topic.getJourneyRulesJson()) != null) return true;
         Map<Long, String> configByTemplate = probe.configs();
         for (CmsTopicNode node : liveNodes) {
@@ -4886,10 +4887,8 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             // 没走到头不用回话:下一步的正文就在题里。
             reply = !right ? "" : question.path("ok").asText("").isEmpty() ? step.body : question.get("ok").asText();
             ((ObjectNode) mine).put("step", step.next);
-            String pet = run.get("pet").asText();
-            ArrayNode after = run.withArray("echo").addObject().put("stop", 0).put("text", DiceRunRules.text(step.text, pet))
-                    .putArray("after");
-            if (!step.body.isEmpty()) after.add(DiceRunRules.text(step.body, pet));
+            // 和主线的剧情选择记在一处,DiceRunStory.echo 按快照还原那句话。
+            run.withArray("picks").addObject().put("stop", 0).put("step", step.from).put("option", payload.path("optionId").asText());
         } else {
             AdvancedActionJudgement.Action action = DICE_SIDE_ACTIONS.get(kit);
             if (action == null) throw new IllegalStateException("支线用了还不支持的题：" + kit);
