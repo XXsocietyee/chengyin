@@ -1907,6 +1907,7 @@ public class AdvancedGameConfigValidator {
         requireObject(sort, "排序题配置格式不正确");
         requiredText(sort, "prompt", MAX_GAME_PROMPT,
                 "排序题题干不能为空", "排序题题干不能超过 " + MAX_GAME_PROMPT + " 字");
+        DiceRunRules.word(sort);
 
         JsonNode items = sort.get("items");
         if (items == null || !items.isArray()

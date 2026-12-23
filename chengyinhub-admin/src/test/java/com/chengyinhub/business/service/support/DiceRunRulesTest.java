@@ -192,6 +192,11 @@ class DiceRunRulesTest {
         refused("最多 6 个字", side(order.replace("\"prompt\"", "\"word\":\"一二三四五六七\",\"prompt\"")));
         assertEquals("一二三四五六", DiceRunRules.word(JSON.readTree("{\"word\":\"一二三四五六\"}")));
         assertNull(DiceRunRules.word(JSON.readTree("{}")));
+        // 站点上的排序题走同一条规则
+        String station = "{\"schemaVersion\":1,\"sort\":" + JSON.readTree(order).get("config").toString().replace("{\"prompt\"", "{\"enabled\":true,\"word\":\"等她来\",\"prompt\"") + "}";
+        assertTrue(new AdvancedGameConfigValidator().validateAndNormalize(station).contains("\"word\":\"等她来\""));
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> new AdvancedGameConfigValidator()
+                .validateAndNormalize(station.replace("等她来", "一二三四五六七"))).getMessage().contains("最多 6 个字"));
     }
 
     @Test
