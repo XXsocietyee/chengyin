@@ -81,6 +81,7 @@ function page(o) {
     }
     P.judged += 1; let k = srv.kit;
     if (isStory) k = Object.assign({}, k, { version: k.version + 1, ended: true, title: '结局', body: '天亮了。', options: [] });
+    else if (o.set) { const got = m.detail.optionIds || [m.detail.optionId], ok = got.slice().sort().join() === o.set.slice().sort().join(); k = Object.assign({}, k, { version: k.version + 1, attempts: k.attempts + 1, passed: ok, lastOptionId: got[0], lastOptionIds: got, feedback: ok ? q.ok : q.no }); if (!ok) { P.wrongs += 1; P.hp -= 1; } }   // 多选、证据表：o.set 是对的那几个 id
     else { k = K.whole(o.name, k, m.detail, P.answer); if (P.key && P.key !== q.key) { const ok = m.detail.optionId === P.key.id; k = Object.assign({}, srv.kit, { version: srv.kit.version + 1, attempts: srv.kit.attempts + 1, passed: ok, lastOptionId: m.detail.optionId, feedback: ok ? q.ok : q.no }); } if (!(k.passed || k.solved)) { P.wrongs += 1; P.hp -= 1; } }
     srv.kit = k; const snap = clone(k); return () => { P.kit = Object.assign({}, snap, { failureSeq: P.kit.failureSeq }); };
   }
@@ -114,7 +115,7 @@ const reset = () => { Q = []; cvs.length = 0; Object.assign(mode, { gl: true, fl
 /* ---------- 手：一次把答案摆成 ans 并交出去 ---------- */
 const head = (t) => (s) => s.replace(/^(就选它|写完)，/, '').indexOf(t) === 0 || s.indexOf(t) >= 0;
 const HAND = {
-  choice: async (P, i) => { P.press((s, n) => n.at.class && /qc__row/.test(n.at.class) && n.data.i === i); },
+  choice: async (P, i) => { P.press((s, n) => n.on.tap.fn === 'onPick' && n.data.i === i); },
   'choice-dot': async (P, i) => { const t = P.kit.options[i].t; P.press(head(t)); P.env.flush(); await idle(); P.press((s) => s.indexOf('就选它') === 0 && s.indexOf(t) > 0); },
   image: async (P, i) => { P.press((s, n) => n.data.i === i); },
   story: async (P, i) => { const t = P.kit.options[i].t; const f = (s) => s.indexOf(t) >= 0; P.press(f); await idle(); P.press(f); },
