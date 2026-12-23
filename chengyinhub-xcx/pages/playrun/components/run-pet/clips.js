@@ -1,18 +1,18 @@
 /* 阿蓬的动作表。所有组只从这里取动作名，不自己写字符串以外的东西。
    n 帧数，fps 帧率，pp 1 = 往返播放。每张图 8 列，从左到右、从上到下。 */
 const CLIP = {
-  idle: { n: 32, fps: 12, pp: 1 }, walk: { n: 16, fps: 20, pp: 0 }, walkr: { n: 16, fps: 20, pp: 0 },
+  idle: { n: 32, fps: 12, pp: 1, still: 12 }, walk: { n: 16, fps: 20, pp: 0 }, walkr: { n: 16, fps: 20, pp: 0 },
   walkf: { n: 16, fps: 20, pp: 0 }, walkb: { n: 16, fps: 20, pp: 0 }, walks: { n: 16, fps: 20, pp: 0 }, walkq: { n: 16, fps: 20, pp: 0 },
   sniff: { n: 24, fps: 15, pp: 0 }, cheer: { n: 14, fps: 15, pp: 0 }, sad: { n: 16, fps: 10, pp: 1 },
   sleep: { n: 16, fps: 8, pp: 1 }, talk: { n: 24, fps: 15, pp: 0 }, poke: { n: 20, fps: 18, pp: 0 }
 };
 /* 两档切图：stage 用在掷骰和宠物模式，small 用在故事角落和做题。w/h 是一格的像素。 */
 const TIER = { stage: { w: 360, h: 381 }, small: { w: 240, h: 254 } };
-const COLS = 8, STILL = 4, FADE = 140;
+const COLS = 8, STILL = 4, /* 减弱动态停在哪一帧；待机第 4 帧是闭眼的，另给 12 */ FADE = 140;
 /* 过了 ms 毫秒该放第几帧。reduced：停在一张不动的 */
 function frameAt(name, ms, reduced) {
   const c = CLIP[name] || CLIP.idle;
-  if (reduced) return Math.min(STILL, c.n - 1);
+  if (reduced) return Math.min(c.still || STILL, c.n - 1);
   let f = Math.floor(Math.max(0, ms) / 1000 * c.fps);
   if (!c.pp) return f % c.n;
   const L = 2 * c.n - 2; f %= L;

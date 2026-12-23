@@ -1,0 +1,58 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+const RUN = path.resolve(__dirname, '../../pages/playrun');
+const { fakeClock } = require(path.join(RUN, 'core/clock.js'));
+const { fitScale } = require(path.join(RUN, 'core/canvas.js'));
+const { LOOKS, PALS, choiceStyle } = require(path.join(RUN, 'core/look.js'));
+const { petOf, petLine } = require(path.join(RUN, 'core/pet.js'));
+const { newRid } = require(path.join(RUN, 'core/rid.js'));
+const { skin, contrast } = require(path.join(RUN, 'skins/index.js'));
+
+test('假时钟：等到点才放行，free 之后不再跑', async () => {
+  const clock = fakeClock();
+  let done = false;
+  const p = clock.wait(100).then(() => { done = true; });
+  clock.adv(90);
+  await Promise.resolve();
+  assert.equal(done, false);
+  clock.adv(20);
+  await p;
+  assert.equal(done, true);
+  let ran = false;
+  clock.raf(() => { ran = true; });
+  clock.free();
+  clock.adv(100);
+  assert.equal(ran, false);
+});
+
+test('画布任何一边不超过 1365 像素', () => {
+  assert.ok(844 * fitScale(390, 844, 3) <= 1365);
+  assert.equal(fitScale(300, 300, 2), 2);
+});
+
+test('二十套配色齐全，正文对比度够', () => {
+  for (const look of LOOKS) {
+    for (const pal of PALS) {
+      const s = skin(look, pal);
+      assert.ok(contrast(s.bg, s.ink) >= 4.5, `${look}/${pal}`);
+      assert.equal(s.die.length, 3);
+      assert.equal(s.luck.length, 5);
+    }
+  }
+});
+
+test('选择题样子由主题定', () => {
+  assert.deepEqual(LOOKS.map(choiceStyle), ['choice-dot', 'choice', 'choice-dot', 'choice']);
+});
+
+test('宠物：不认识的落回阿蓬，台词里的名字会换', () => {
+  assert.equal(petOf('nobody').id, 'peng');
+  assert.equal(petLine('{pet}分你 3 点', 'mian'), '绵绵分你 3 点');
+});
+
+test('动作编号不重复', () => {
+  assert.equal(new Set(Array.from({ length: 1000 }, () => newRid('roll'))).size, 1000);
+});
