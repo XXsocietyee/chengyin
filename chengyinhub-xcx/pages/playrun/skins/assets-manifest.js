@@ -25,4 +25,11 @@ function petArt(pet, action, size = 'stage') {
 }
 const petStill = (pet) => `${PET_BASE}${pet}/still@small.webp`;
 
-module.exports = { PET_BASE, FRAMES, petArt, petStill };
+const FONT_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/';
+// 字体：name 是注册用的名字；file 接在 FONT_BASE 后面。由 tools/run-assets/fonts.py 切出
+const fonts = [
+  { name: 'CyMaShan', files: [{ file: 'fonts-1/ma-shan-zheng.woff2', chars: 3645, bytes: 1597628 }] },
+  { name: 'CyWenKai', files: [{ file: 'fonts-1/lxgw-wenkai.woff2', chars: 3666, bytes: 815452 }] },
+];
+
+module.exports = { PET_BASE, FRAMES, petArt, petStill, FONT_BASE, fonts };

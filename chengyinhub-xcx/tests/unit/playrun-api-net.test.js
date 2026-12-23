@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
 const { createRunApi } = require(path.join(ROOT, 'pages/playrun/core/run-api.js'));
-const { ACTIONS, BASE, verdict, isStale } = require(path.join(ROOT, 'pages/playrun/core/contract.js'));
+const { ACTIONS, verdict, isStale } = require(path.join(ROOT, 'pages/playrun/core/contract.js'));
 const { connectionFailure } = require(path.join(ROOT, 'pages/play/utils/play-net-fail.js'));
 const { fromHttpStatusAbnormal } = require(path.join(ROOT, 'utils/transport/failure-envelope.js'));
 const { call } = require(path.join(ROOT, '../contract/dice-run/mock-server.js'));
@@ -29,7 +29,7 @@ function setup(opts = {}) {
     if (net.lost && method === 'POST') return connectionFailure({ errMsg: 'request:fail timeout' });
     return res;
   };
-  const posts = (name) => sent.filter((x) => x.method === 'POST' && (!name || x.url === BASE + name));
+  const posts = (name) => sent.filter((x) => x.method === 'POST' && (!name || x.url === ACTIONS[name].url));
   return { api: createRunApi({ send, topicId: 4, slow: 60, ...opts }), dev, posts, net };
 }
 

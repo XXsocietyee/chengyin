@@ -10,7 +10,7 @@
 //     login / update / off / refused
 // slow、net 以后 pending() 是那一步的名字；网回来了调 resume()：先重读，做成了就当成功；
 //   没做成的，掷骰等玩家再扔，别的用原来那份参数补交。
-const { BASE, ACTIONS, verdict, isStale } = require('./contract.js');
+const { STATE, ACTIONS, verdict, isStale } = require('./contract.js');
 
 // 请求函数用 reject 交回应体时也认
 function bodyOf(err) {
@@ -49,7 +49,7 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
   };
 
   const read = async (pet) => {
-    const res = await send(`${BASE}state`, 'GET', pet ? { ...common(), pet } : common());
+    const res = await send(STATE, 'GET', pet ? { ...common(), pet } : common());
     if (verdict(res) !== 'ok') throw res;
     return take(res.data);
   };
@@ -69,7 +69,7 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
   const post = async (step) => {
     let body;
     try {
-      body = await send(BASE + step.name, 'POST', { ...common(), ...step.params });
+      body = await send(ACTIONS[step.name].url, 'POST', { ...common(), ...step.params });
     } catch (err) {
       body = bodyOf(err);
     }
