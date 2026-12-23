@@ -126,9 +126,11 @@ Component({
       }
       /* 收下的那块：一边打转一边飞进托盘，先凑到眼前大一下再变小，照原型 part.st 'fly' */
       const f = this.fly; if (f) { const T = now - f.t, u = Math.min(1, T / 550), e = u * u * (3 - 2 * u), s = Math.cos(f.a + T / 1000 * 12); if (u >= 1 || still) this.fly = null; else small('part', f.img, f.x + (f.to[0] - f.x) * e, f.y + (f.to[1] - f.y) * e - Math.sin(u * Math.PI) * c.h * .06, f.s * (1 - e * .7) * .957 * f.d / (12 - e * 3), 1.15, { sx: Math.abs(s) < .12 ? .12 : s }); }
-      const g = this.bp; if (g) { const m = g.hold, q = m ? { x: b.x, y: b.bottom - b.h / .98 * .45 } : C.px(c, g.d, g.x, g.y), r = m ? B.R / c.pu * b.h / .98 : B.R * c.f / g.d; small('ball', 'x:ball-' + this.ground, q.x, q.y, r * 2, m ? front : Math.min(1.15, C.nearOf(c, g.d)), { rot: g.rot, shadow: m ? 0 : 1 }); }
+      /* 嘴边那一处：比身子靠前 .7 格，所以在屏幕上低一点、大一点。up 是比嘴高多少格 */
+      const mouth = up => { const d = LENS.toLand(this.view(), this.tell('at') || HOME.free).d, z = d / Math.max(1, d - .7), H = b.h / .98; return { H: H * z, y: c.hor + (b.bottom - H * (.45 + up / c.pu) - c.hor) * z }; };
+      const g = this.bp; if (g) { const m = g.hold && mouth(0), q = m ? { x: b.x, y: m.y } : C.px(c, g.d, g.x, g.y), r = m ? B.R / c.pu * m.H : B.R * c.f / g.d; small('ball', 'x:ball-' + this.ground, q.x, q.y, r * 2, m ? front : Math.min(1.15, C.nearOf(c, g.d)), { rot: g.rot, shadow: m ? 0 : 1 }); }
       /* 饼干翻着跟头送到嘴边：翻的时候压扁，最扁剩一条边，照原型 eat() */
-      if (this.bite) { const T = now - this.bite, u = Math.min(1, T / 500), z = T < 500 ? 1 : 1 - (T - 500) / 500, H = b.h / .98, s = H * .294 * z, sy = Math.max(.17, Math.abs(Math.sin(1.6 + u * 5))); if (z <= 0 || still) this.bite = null; else small('cookie', 'x:cookie', b.x, b.bottom - H * (.45 + Math.sin(u * Math.PI) * 2.4 / c.pu) - s * (1 - sy) / 2, s, front, { sy }); }
+      if (this.bite) { const T = now - this.bite, u = Math.min(1, T / 500), z = T < 500 ? 1 : 1 - (T - 500) / 500, m = mouth(Math.sin(u * Math.PI) * 2.4), s = m.H * .28 * z, sy = Math.max(.17, Math.abs(Math.sin(1.6 + u * 5))); if (z <= 0 || still) this.bite = null; else small('cookie', 'x:cookie', b.x, m.y - s * (1 - sy) / 2, s, front, { sy }); }
       if (this.seal) { const t = still ? 9 : (now - this.seal) / 1000, e = 1 - Math.pow(1 - Math.min(1, t / .55), 3), hit = t > .85, k = hit ? Math.exp((.85 - t) * 9) : 0, id = 'c:' + l.carry, r = RATIO[id] || 1, z = (.8 + 1.5 * e) * (1 - .1 * k), H = (r < 1 ? 1.7 : 1.3) * z, /* 原型玩完那一屏地平线高一格 */ q = C.px(c, 12 - 3 * e, 0, 4.2 + 3.3 * e), s = c.f / (12 - 3 * e); a.push(this.spot('paper', q.x, q.y - (c.h - 350) * .1, H * r * s, H * s, 1.15, Object.assign({ rot: .05 + .12 * k }, hit ? { img: this.stamp() } : { src: this.src(id) }))); }
       this.lay(a); this.wear(l);
     },
@@ -151,7 +153,7 @@ Component({
     async react(e) {
       const id = ++this.job, k = this.k, live = () => this.k === k && this.job === id, [act, ms] = { chat: ['talk', 1900], near: ['sniff', 2200], here: ['cheer', 2800] }[e.k];
       this.playing = 1; if (e.k === 'here') this.fireFeel('arrive'); this.say(e.k, e.line); { const q = HOME[this.data.mode], p = this.pr; if (this.off(q) > 1.6 || p && p.d !== p.to[0]) await this.reach(q, 24, live); } if (!live()) return;
-      this.playing = 0; this.tell('act', act, ms); this.busyTill = k.now() + (this.data.reduced ? 300 : e.k === 'here' ? 2800 : 2200); k.after(100, () => this.next());
+      this.playing = 0; if (this.data.held) { this.tell('pose', 'cheer', 5); this.onHead(); } else this.tell('act', act, ms); this.busyTill = k.now() + (this.data.reduced ? 300 : e.k === 'here' ? 2800 : 2200); k.after(100, () => this.next());
     },
     /* 离 q 多远，地面单位 */
     off(q) { const v = this.view(), a = LENS.toLand(v, this.tell('at') || q), b = LENS.toLand(v, q); return Math.hypot(a.X - b.X, a.d - b.d); },
@@ -161,9 +163,9 @@ Component({
       const id = ++this.job, k = this.k, fast = this.data.reduced, live = () => this.k === k && this.job === id; this.playing = this.digging = 1; const d = LENS.toLand(this.view(), HOME.free).d + 2.4, X = this.data.face === 'arrive' ? -1.4 : 2.8, soil = Object.assign(this.land(d - .4, X + .6), { n: 2, up: .02 });   // 往前两格多、往边上挪一点，土从脚边扬起来，都照原型
       await this.reach(this.land(d, X), 22, live); if (!live()) { this.playing = 0; return; }
       for (let i = 0; i < 7 && live(); i++) { this.tell('act', 'sniff'); this.tell('squash', -1.4); this.tell('puff', soil); this.fireFeel('tick'); if (!await k.wait(fast ? 10 : i < 6 ? 195 : 130)) break; }
-      this.playing = 0; if (!live()) return; this.digging = 0; const l = this.leg(); if (!l) return;
+      if (!live()) { this.playing = 0; return; } this.digging = 0; const l = this.leg(); if (!l) { this.playing = 0; return; }
       this.hold = null; this.heldAt = k.now(); this.setData({ held: { st: '' } }); this.tell('hop', 2); this.say('dig'); this.fireFeel('hit'); this.last = k.now() - IDLE; this.demoAt = -1e9;
-      await this.tell('to', HOME[this.data.mode], { land: 1, max: 22, tol: 1.6 }); if (live() && this.data.held) { this.tell('pose', 'cheer', 5); this.onHead(); } this.busyTill = k.now() + 600; this.next();
+      await this.tell('to', HOME[this.data.mode], { land: 1, max: 22, tol: 1.6 }); if (!live()) return; this.playing = 0; if (this.data.held) { this.tell('pose', 'cheer', 5); this.onHead(); } this.busyTill = k.now() + 600; this.next();
     },
     /* 刨到的那块举在手边，不和头顶的气泡叠在一起 */
     onHead() { const b = this.body(), s = 66; if (this.data.held) this.setData({ 'held.st': 'transform:translate3d(' + n1(b.x - s / 2) + 'px,' + n1(b.bottom - b.h / .98 * 1.22 - s / 2) + 'px,0)' }); },
@@ -272,15 +274,17 @@ Component({
     },
     /* 扔出去它就追：球在哪儿追到哪儿，叼住了跑回来。戳它一下不耽误；拎起来、摸着它、开始玩了，球就回到托盘里。照原型 brain() 的 fetch / back */
     throwBall(vx, vy) {
-      if (this.data.ballOut || this.data.held || this.digging || this.gs || !this.k) return; const k = this.k, still = this.data.reduced, home = () => HOME[this.data.mode]; this.job++; this.playing = 1; this.bp = B.start(vx, vy, this.ground === 'stardust'); this.setData({ ballOut: true }); this.fireFeel('press');
-      const back = () => { off(); if (this.k !== k) return; this.flying = this.bp = null; this.setData({ ballOut: false }); }, done = () => { back(); this.tell('act', 'cheer', 1500); this.say('fetch'); this.busyTill = k.now() + 1600; this.playing = 0; this.last = k.now(); this.next(); };
+      if (this.data.ballOut || this.data.held || this.digging || this.gs || !this.k) return; const k = this.k, home = () => HOME[this.data.mode]; this.job++; if (this.data.reduced) { this.tell('put', home()); this.fireFeel('press'); this.fetched(); return; }
+      this.playing = 1; this.bp = B.start(vx, vy, this.ground === 'stardust'); this.setData({ ballOut: true }); this.fireFeel('press');
+      const back = () => { off(); if (this.k !== k) return; this.flying = this.bp = null; this.setData({ ballOut: false }); };
       let lt = k.now(); const off = k.every(FRAME, () => {
-        const n = k.now(), dt = still ? 4000 : Math.min(100, n - lt), t = this.touch; lt = n; if (this.gs || this.air || t && (t.up || t.rubbing)) return back(); this.playing = 1;
-        if (this.bp.hold) { if (still || this.off(home()) < 1) return done(); return this.tell('to', home(), { land: 1, max: 26, tol: .7 }); }
+        const n = k.now(), dt = Math.min(100, n - lt), t = this.touch; lt = n; if (this.gs || this.air || t && (t.up || t.rubbing)) return back(); this.playing = 1;
+        if (this.bp.hold) { if (this.off(home()) < 1) { back(); return this.fetched(); } return this.tell('to', home(), { land: 1, max: 26, tol: .7 }); }
         const b = this.bp = B.step(this.bp, dt), at = this.land(b.d, b.x); if (b.hit) this.tell('puff', Object.assign({ n: 1 }, at)); this.tell('to', at, { land: 1, max: 30, tol: .7 });
         if (b.y < 4.5 && this.off(at) < .8) { this.bp = this.flying = { hold: 1, rot: b.rot }; this.tell('hop', 1); this.fireFeel('tick'); }
       });
     },
+    fetched() { this.playing = 0; this.tell('act', 'cheer', 1500); this.say('fetch'); this.last = this.k.now(); this.busyTill = this.last + 1600; this.next(); },
     eat() {
       if (!this.k || this.gs || this.data.held || this.digging) return; if (!(this.snack > 0)) { this.say('full'); if (!this.data.reduced && !this.data.shake) this.play(SHAKE, () => !this.gs, shake => this.setData({ shake })); return; }
       this.job++; this.playing = 0; this.snack--; const k = this.k; this.bite = k.now(); this.setData({ snack: this.snack }); this.tell('hop', 2); this.tell('act', 'poke', 1100); this.fireFeel('press'); this.busyTill = k.now() + 1100;

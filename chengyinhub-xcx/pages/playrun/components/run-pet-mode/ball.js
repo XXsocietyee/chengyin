@@ -7,6 +7,4 @@ function step(b, ms) {
   for (let i = 0; i < n; i++) { o.t += dt; o.vy -= o.g * dt; o.d += o.vd * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.rot += dt * 7; if (o.y < R) { o.y = R; if (o.vy < -3) o.hit++; o.vy = Math.abs(o.vy) > 3 ? -o.vy * .5 : 0; o.vx *= .7; o.vd *= .7; } }
   return o;
 }
-/* 最后停在哪 */
-function rest(b) { let o = b; for (let i = 0; i < 400 && (o.vd > .4 || o.y > R + .01); i++) o = step(o, 16); return { d: Math.min(o.d, 60), x: o.x }; }
-module.exports = { R, start, step, rest };
+module.exports = { R, start, step };
