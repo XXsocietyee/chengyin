@@ -7,6 +7,7 @@ const T = require('../utils/map-team.js');
 const modal = require('../../utils/modal');
 const cyToast = require('../../utils/toast.js');
 const { readReducedMotion } = require('../../utils/motion-preference.js');
+const { askedLocation } = require('../../utils/location/play-start.js');
 const app = getApp();
 const teamOperation = require('../utils/roam-team-operation.js');
 const teamRecovery = require('../utils/roam-team-recovery.js');
@@ -62,12 +63,13 @@ Page({
     const ownerChanged = this._owner !== owner;
     this._owner = owner; this._navigating = false;
     const guest = !app.getUserID();
+    if (this._locOk === 'm') this._locOk = this._locRun();   // 游客同意过、刚登录的是同一个人,不再问
     if (guest !== this.data.guest) this.setData({ guest });
-    if (guest) { this.setData({ loading: false, mineError: false, groups: [] }); if (this.data.tab === 'open' && !this.data.openLoaded) this.loadOpen(); return; }
+    if (guest) { this.setData({ loading: false, mineError: false, groups: [] }); if (this.data.tab === 'open' && !this.data.openLoaded) this.loadOpen(true); return; }
     // L05-134
     const stale = ownerChanged || !this._loadedOnce || this._refreshOnShow || this.data.mineError
       || (this._hiddenAt && Date.now() - this._hiddenAt > SHOW_REFRESH_MS);
-    if (!stale) { if (this.data.tab === 'open' && !this.data.openLoaded && !this.data.openLoading) this.loadOpen(); return; }
+    if (!stale) { if (this.data.tab === 'open' && !this.data.openLoaded && !this.data.openLoading) this.loadOpen(true); return; }
     this._refreshOnShow = false; this._loadedOnce = true;
     this.reload();
   },
@@ -133,7 +135,7 @@ Page({
     this._rows = { lead, ok, wait, bad };
     this.setData({ loading: false, groups, stats: [{ k: '已通过', v: got && !got.joined ? null : ok.length }, { k: '审核中', v: got && !got.apps ? null : wait.length }, { k: '带队', v: got && !got.joined ? null : lead.length }, { k: '未通过', v: got && !got.apps ? null : bad.length }] });
     // 没有任何队伍时,「我的」下面直接接附近招募,不让页面停在空态
-    if (!groups.length || this.data.tab === 'open') this.loadOpen();
+    if (!groups.length || this.data.tab === 'open') this.loadOpen(true);
     this._loadPending(lead);
   },
   // j4 F4:我带的、还在招募的队伍在卡片上写出待处理的入队申请数;进队伍详情就能处理(与地图半屏同一接口)。
@@ -160,13 +162,17 @@ Page({
 
   switchTab(e) { const tab = e.currentTarget.dataset.tab; if (tab === this.data.tab) return; this.setData({ tab }); if (tab === 'open' && !this.data.openLoaded) this.loadOpen(); },
 
-  loadOpen() {
+  _locRun() { return 'm' + (app.getUserID() || ''); },
+  /** auto === true:页面自己发起(进页 / 回前台 / 刷新),不是玩家点的。没同意过定位时,在「我的」不弹说明,点过「暂不开启」也不再追问 */
+  loadOpen(auto) {
     if (this.data.openLoading) return;
     if (this.data.lobby) { this.loadLobby(); return; }
+    const run = this._locRun();
+    if (auto === true && this._locOk !== run && (this.data.tab !== 'open' || this._locNo === run)) return;
     const that = this;
     const current = teamOperation.capture(this, app);
     this.setData({ openLoading: true, openError: '' });
-    wx.getLocation({ type: 'gcj02',
+    askedLocation(this, run, { type: 'gcj02', why: '用来显示你附近的活动和距离。',
       success(loc) {
         if (!current()) return;
         app.sendRequest({ url: '/api/team/nearby', method: 'GET', hideLoading: true, silentError: true, data: { lat: loc.latitude, lng: loc.longitude, radius: RADIUS },
@@ -182,7 +188,7 @@ Page({
           fail() { if (!current()) return; that.setData({ openLoading: false, openError: '附近的队伍获取失败' }); },
           successStatusAbnormal() { if (!current()) return; that.setData({ openLoading: false, openError: '附近的队伍获取失败' }); } });
       },
-      fail() { if (!current()) return; that.setData({ openLoading: false, openError: '需要定位才能看附近的队伍' }); } });
+      fail(e) { if (!current()) return; if (/cancel/.test(e && e.errMsg)) that._locNo = run; that.setData({ openLoading: false, openError: '需要定位才能看附近的队伍' }); } });
   },
 
   loadLobby() {

@@ -260,6 +260,7 @@ test('附近商家权限态打开设置后重新定位，成功空态可刷新�
   let settings
   const { page } = createPage('pages/coop/nearby/index.js', {}, {
     getLocation(options) { locations.push(options) },
+    showModal(options) { options.success({ confirm: true }) },   // r17:先答「开启定位」,这里按已同意(没同意见 location-ask-first-r17)
     openSetting(options) { settings = options },
   })
 
@@ -275,7 +276,7 @@ test('附近商家权限态打开设置后重新定位，成功空态可刷新�
   assert.equal(page.data.pageState, 'loading')
 
   const view = read('pages/coop/nearby/index.wxml')
-  assert.match(view, /pageState === 'permission'[^>]*cta="去设置"[^>]*bind:cta="openLocationSettings"/)
+  assert.match(view, /pageState === 'permission'[^>]*cta="\{\{locAsk \? '开启定位' : '去设置'\}\}"[^>]*bind:cta="openLocationSettings"/)
   assert.match(view, /wx:else[^>]*cta="刷新附近商家"[^>]*bind:cta="retry"/)
 })
 

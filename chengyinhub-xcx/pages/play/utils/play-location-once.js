@@ -125,6 +125,12 @@ function methods() {
         fail() {},
       });
     },
+    /** 抽屉里「自动记录足迹 / 到点提醒」:点过「暂不开启」的也重新出「开启定位」,不留一行按下去没反应的 */
+    _askAgain() {
+      if (this._locationRequesting) return;
+      this._locAsked = this._locConsent = this._playLocationDeclined = false;
+      if (this._runSessionScope) storyResume.patch(this._runSessionScope(), { locationDeclined: false });
+    },
     /** 开局动作缺定位:没问过就问;问过没开就查一次系统设置,已授权接着做,否则轻提示 */
     _locateThen(resume) {
       this._setPendingStart(resume);

@@ -2,6 +2,7 @@ const moneyFormat = require('../../../utils/money-format.js')
 const { distanceText } = require('../../../utils/geo.js')
 const toast = require('../../../utils/toast.js');
 const modal = require('../../../utils/modal.js');
+const { askedLocation } = require('../../../utils/location/play-start.js');
 const app = getApp();
 const merchantTheme = require('../../../utils/merchant-theme.js');
 const session = require('../../../utils/session/login-reload.js');
@@ -82,7 +83,7 @@ function merchantDistanceText(value) {
 
 function isLocationPermissionFailure(value) {
   const message = String(value && value.errMsg || '');
-  return /auth deny|authorize|permission denied|权限|拒绝授权/i.test(message);
+  return /cancel|auth deny|authorize|permission denied|权限|拒绝授权/i.test(message);
 }
 
 /**
@@ -111,6 +112,7 @@ Page({
     navBarHeight: getApp().globalData.navBarHeight,
     merchants: [],
     pageState: 'loading',
+    locAsk: false,   // 在「开启定位」里点过「暂不开启」:按钮重新问,不去微信设置
     pageTitle: '附近商家',
     refreshing: false,
     refreshErrorKind: '',
@@ -252,10 +254,10 @@ Page({
     this._locationEpoch = epoch;
     const hadSnapshot = this._loadedScope === scope;
     this.setData({
-      pageState: hadSnapshot ? 'ready' : 'loading', refreshing: hadSnapshot,
+      pageState: hadSnapshot ? 'ready' : 'loading', refreshing: hadSnapshot, locAsk: false,
       refreshErrorKind: '', refreshErrorText: '', errorKind: '', errorText: '',
     });
-    wx.getLocation({
+    askedLocation(this, scope, {
       type: 'gcj02',
       success(res) {
         if (epoch !== that._locationEpoch || scope !== that._scope()) return;
@@ -265,6 +267,7 @@ Page({
       fail(value) {
         if (epoch !== that._locationEpoch || scope !== that._scope()) return;
         that._locating = false;
+        that.setData({ locAsk: /cancel/.test(value && value.errMsg) });
         const failure = isLocationPermissionFailure(value)
           ? Object.assign({}, value, { code: 403, msg: '需要定位权限才能找附近商家' })
           : Object.assign({}, value, { msg: '定位服务暂不可用，请稍后重试' });
@@ -547,9 +550,10 @@ Page({
 
   goBack() { wx.navigateBack({ fail() { wx.reLaunch({ url: '/pages/merchant/index/index' }); } }); },
 
-  loginToView() { session.retryLogin(this, app, function () { this.locate(); }); },
+  loginToView() { session.retryLogin(this, app, function () { if (this._locOk) this._locOk = this._scope(); this.locate(); }); },   // 同一个人刚登录,同意过定位的不再问
 
   openLocationSettings() {
+    if (this.data.locAsk) { this.locate(); return; }
     const key = 'location-settings';
     if (!this._beginAction(key)) return;
     wx.openSetting({

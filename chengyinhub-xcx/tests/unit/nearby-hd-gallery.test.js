@@ -32,7 +32,7 @@ function mount() {
   const app = { getImgUrl: key => 'https://asset.example/' + key, sendRequest: r => requests.push(r) };
   const filename = path.resolve(__dirname, '../../subpackageRoam/nearby/index.js');
   vm.runInNewContext(fs.readFileSync(filename, 'utf8'), { Page: d => { definition = d; }, getApp: () => app,
-    wx, require: createRequire(filename),
+    wx, require: id => (/play-start/.test(id) ? { askedLocation: (host, run, o) => wx.getLocation(o) } : createRequire(filename)(id)),   // r17:先答「开启定位」,这里按已同意(没同意见 location-ask-first-r17)
     setTimeout: () => 1, clearTimeout() {},
   }, { filename });
   const page = { ...definition, data: { ...definition.data }, _pois: [{ id: 10, type: 1, name: 'Museum', coverImg: cover, tags: '["roam:seed:v1:test"]' }],

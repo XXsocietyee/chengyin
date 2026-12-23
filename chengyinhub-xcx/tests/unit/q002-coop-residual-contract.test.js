@@ -85,6 +85,7 @@ test('nearby keeps permission, request error, and true empty states separate', a
   let locate
   const { page, requests } = createPage('pages/coop/nearby/index.js', null, {
     getLocation: (options) => { locate = options },
+    showModal: (options) => options.success({ confirm: true }),   // r17:先答「开启定位」,这里按已同意(没同意见 location-ask-first-r17)
   })
   page.onLoad()
   locate.success({ longitude: 120, latitude: 30 })

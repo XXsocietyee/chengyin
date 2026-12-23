@@ -298,7 +298,7 @@ test('C56 定位拒绝走权限空态，不去空态位图', () => {
   const perm = wxml.match(/<cy-empty[^>]*pageState === 'permission'[^>]*>/)
   assert.ok(perm, '定位拒绝必须走 cy-empty')
   assert.match(perm[0], /kind="permission"/)
-  assert.match(perm[0], /cta="去设置"/)
+  assert.match(perm[0], /cta="\{\{locAsk \? '开启定位' : '去设置'\}\}"/)
   assert.doesNotMatch(perm[0], /icon=/)
   assert.doesNotMatch(wxml, /pageState === 'permission'[^>]*icon="\/images\/no_data\.svg"/)
 })
