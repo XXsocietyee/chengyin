@@ -20,7 +20,7 @@ const vars = (look, pal) => { const c = palette(look, pal); return `${skinVars(l
 
 Component({
   behaviors: [base],
-  data: { on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, view: {}, vars: '', msgTop: 0, beat: 0, entering: false, entry: false },
+  data: { on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, view: {}, vars: '', msgTop: 0, beat: 0, bare: false, ink: '', entering: false, entry: false },
   observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
@@ -60,6 +60,7 @@ Component({
       put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); put('entering', v.ph === 'enter');
       const note = v.msg ? L.note(v.msg, f) : null, r = v.reply;
       put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: v.msg, bad: v.bad, wait: v.wait, off: v.off, long: !!note && note.long, noteMax: note ? note.max : 0, step: v.step, ready: v.ready });
+      put('bare', v.kind === 'choice-dot');                         // 圆形句号自己画题面、反馈和等待的样子（q-dot/HOOK.md）
       put('pets', v.open && v.ph !== 'enter');
       if (v.data) put('stem', L.stem(v.data.q, v.data.body, f));
       const paras = String(r || '').split('\n').filter(Boolean).map((t, i) => ({ t, d: (0.45 + i * 0.28).toFixed(2) })); put('reply', paras);
@@ -87,7 +88,7 @@ Component({
     _poke() { if (this._nudge) this._nudge.touch(); },
     _after(was, v) {
       if (!this._ready || this._ph !== v.ph) return;
-      const stemKey = v.data ? v.data.q + v.data.body + this._f.w : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
+      const stemKey = v.data ? v.kind + v.data.q + v.data.body + this._f.w : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
       if (was === v.ph) { if (v.ph === 'read' && this._said !== v.reply) this._read(v); return; }   // 整份补交回来才有那句话，重新排一次
       if (v.ph === 'enter') this._enter();
       if (v.ph === 'read') this._read(v);
@@ -95,7 +96,7 @@ Component({
     },
     _box(sel, fn) { this.createSelectorQuery().select(sel).boundingClientRect((r) => { if (this._ready && r) fn(r); }).exec(); },
     // 题面真正占多高，量出来再把下面那块地方给题组件
-    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ msgTop: L.msgTop(f, r.height), area: L.area(f, r.height) }); }); },
+    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ msgTop: L.msgTop(f, r.height), area: this.data.bare ? L.whole(f) : L.area(f, r.height) }); }); },
     _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => { this._m.tick(this._clk.now()); this._flush(); }); },
     _later(k, ms, fn) { this._off(k); this._offs[k] = this._clk.after(ms, () => { delete this._offs[k]; if (this._ready) fn(); }); },
     _off(k) { if (this._offs[k]) { this._offs[k](); delete this._offs[k]; } },
@@ -180,8 +181,8 @@ Component({
     onClose() { this.fireAct('close'); },
     onPetAct(e) { if ((e.detail || {}).type === 'pet.hint') this.onHint(); },
     /* 圆形句号整屏翻色：胶囊和时间跟着换。dark = 这时的底是深的，字用白 */
-    onTone(e) { const t = e.detail || {}; this._toned = true; this._bar(!!t.dark, t.ms); },
-    _toneBack() { if (this._toned) { this._toned = false; this._bar(!palette(this.properties.look, this.properties.pal).lt, 200); } },
+    onTone(e) { const t = e.detail || {}; this._toned = true; this._bar(!!t.dark, t.ms); if (t.ink) this.setData({ ink: t.ink }); },
+    _toneBack() { if (this._toned) { this._toned = false; this.setData({ ink: '' }); this._bar(!palette(this.properties.look, this.properties.pal).lt, 200); } },
     _bar(dark, ms) { if (typeof wx.setNavigationBarColor === 'function') wx.setNavigationBarColor({ frontColor: dark ? '#ffffff' : '#000000', backgroundColor: dark ? '#000000' : '#ffffff', animation: { duration: Number(ms) || 0, timingFunc: 'linear' }, fail() {} }); },
     noop() {},
   },

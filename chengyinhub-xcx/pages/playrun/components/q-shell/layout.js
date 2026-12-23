@@ -23,6 +23,8 @@ function note(text, f) {
 const MSG = 44;
 /** 给题组件的那块地方。qh = 题面真正占的高 */
 function area(f, qh) { return { w: f.w, h: f.h, top: Math.round(f.qTop + Math.min(qh, f.qMax) + 8 + MSG), bottom: f.bottom, dpr: f.dpr }; }
+/** 整块都归题组件，只让开返回和提示那一行 */
+const whole = (f) => ({ w: f.w, h: f.h, top: Math.round(f.headTop + 44), bottom: f.bottom, dpr: f.dpr });
 const msgTop = (f, qh) => Math.round(f.qTop + Math.min(qh, f.qMax) + 8);
 
 /** 读回复：成品图移到上面缩好，字接在下面。th = 回复那几段的真实高 */
@@ -45,4 +47,4 @@ function stand(f, textBottom) {
 }
 const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px) scale(' + m.k.toFixed(4) + ')';
 
-module.exports = { frame, stem, note, area, msgTop, read, home, stand, move, clamp, MSG };
+module.exports = { frame, stem, note, area, whole, msgTop, read, home, stand, move, clamp, MSG };

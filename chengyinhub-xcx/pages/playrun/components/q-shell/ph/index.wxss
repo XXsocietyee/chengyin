@@ -4,3 +4,4 @@
 .ph__r.is-on{opacity:.5}
 .ph.is-wait{opacity:.6}
 .ph.is-ok{opacity:.35}
+.ph__q{padding:12px 4px 20px;font-size:20px;font-weight:600;color:var(--pr-ink)} /* ds-ok 占位，真组件到了就删 */

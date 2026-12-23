@@ -9,6 +9,7 @@ const { stale } = require('./wire.js');
 const eq = assert.deepStrictEqual; let n = 0; const t = (name, f) => { f(); n += 1; console.log('✓ ' + name); };
 // 真题组件并进来以后，这份检查仍用占位题：查的是外壳，不是题
 const SH = 'pages/playrun/components/q-shell';
+const { PET } = require('../../../pages/playrun/components/q-shell/kinds.js'); Object.keys(PET).forEach((k) => delete PET[k]);   // 各题自己的时机不影响这里
 
 function clock() { let now = 0, L = []; return { now: () => now, after(ms, fn) { const x = { at: now + Math.max(0, ms), fn }; L.push(x); return () => { L = L.filter((y) => y !== x); }; }, go(ms) { const end = now + ms; for (let g = 0; g < 9999; g++) { const x = L.filter((y) => y.at <= end).sort((a, b) => a.at - b.at)[0]; if (!x) break; L = L.filter((y) => y !== x); now = Math.max(now, x.at); x.fn(); } now = end; }, left: () => L.length }; }
 /** 一页：故事页该做的事都在这里（见 HOOK.md） */
@@ -41,7 +42,7 @@ const walk = (k, step) => {
 Object.keys(TAPS).forEach((k) => t('点着做完，整份交：' + k, () => walk(k, false)));
 ['spell', 'hangman', 'order', 'match', 'sorting'].forEach((k) => t('点着做完，逐项判：' + k, () => assert.ok(walk(k, true).posts().some((x) => x.type === 'check'))));
 t('整份补交没成，「继续」不出来，三个点亮着；成了就出来', () => { const P = page('order', { step: true }); TAPS.order.forEach((x) => P.row(x)); P.judge(); P.clk.go(800); eq([P.see('qs__go'), P.see('qs__late')], [0, 1]); P.set({ ...P.kit, failureSeq: 1 }); P.clk.go(1700); eq(P.acts().length, 2); eq(P.see('qs__retry'), 0); P.judge(); eq([P.see('qs__go'), P.see('qs__late')], [1, 0]); assert.ok(P.txt('qs__r').includes('她下船太急')); });
-t('圆形句号换色：胶囊跟着换，关掉换回来', () => { const c = []; global.wx.setNavigationBarColor = (o) => c.push(o.frontColor); const P = page('choice-dot'); P.s.onTone({ detail: { dark: false, ms: 300 } }); P.s.setProps({ show: false }); eq(c, ['#000000', '#ffffff']); });
+t('圆形句号换色：胶囊跟着换，关掉换回来', () => { const c = []; global.wx.setNavigationBarColor = (o) => c.push(o.frontColor); const P = page('choice-dot'); eq([P.see('is-bare'), P.see('qs__m')], [1, 0]); assert.ok(P.s.data.area.top < 110); P.s.onTone({ detail: { dark: false, ms: 300, ink: '#123456' } }); eq(P.s.data.ink, '#123456'); P.s.setProps({ show: false }); eq(c, ['#000000', '#ffffff']); });
 t('等过 0.4 秒才显出在等；断网出「再交一次」，点了逐字节一样', () => {
   const P = page('choice'); P.row('她早就忘了这件事'); P.clk.go(300); eq(P.see('qs__wait'), 0); P.clk.go(150); eq(P.see('qs__wait'), 1); P.set({ ...P.kit, failureSeq: 1 }); eq([P.see('qs__retry'), P.see('qs__wait')], [1, 0]); P.env.tap(P.s, 'qs__retry'); const a = P.acts(); eq(a.length, 2); eq(JSON.stringify(a[0]), JSON.stringify(a[1])); eq(P.see('qs__retry'), 0);
 });
