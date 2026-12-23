@@ -1,9 +1,10 @@
-分支：dice/questions-integ　提交：f77b1936b5742bc8108d7d95e00daf3f35d7fd43　PR：没有
+分支：dice/questions-integ　提交：56174fbc7e08c5745f75085b72333d958e136025　PR：没有
 结论：改完再合（第 1、2 条是会做不完的题，先改；第 3～6 条合进 `feat/dice-run` 前也要改）
 跑过：`m5` 合同、`m5-0` 五份、`m5-1` 两份、`m5-2/order`、`m5-3` 两份、`m5-4` 两份、`m5-5/sorting`、`m5-6`、`m5-7`、`m5-8`、`m5-10` 的 pen 和 plain、`cmp-dot` → 全过；`tests/unit/playrun-*` → 只有 `playrun-feel-names` 不过，见第 10 条；和 `feat/dice-run` 试合并 → 无冲突
 没跑：`m5-2/wiring`、`m5-5/wire` 只在旧提交 9d7f713f6 上过；整套门禁；真机、微信开发者工具
 审的时候从 5334b3605 前进到 f77b1936b，多的是 `dice/m5-3` 和 `dice/m5-look-os` 两个已审过的提交；连线、分类、排序、外壳的测试和第 1、4、5 条的脚本在新提交上重跑过，问题都还在
-还没合进来的：`dice/cmp-spell`、`dice/cmp-image` 的三个提交
+随后又并入 `dice/cmp-image`（只改了成品图边上的透明度，选图两份测试重跑都过）
+还没合进来的：`dice/cmp-spell`
 
 ### 1. [严重] 排序、选字：答错后、还没演完就重排再交，会永远卡在「等结果」
 - 位置：`q-shell/machine.js` 的 `answer()`（`wrong` 时除了逐对判的连线一律不收）；`q-order/model.js:34` 的 `free()`、`q-spell/draw.js` 的 `free()`（都没挡 `wrong`）
