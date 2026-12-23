@@ -1317,7 +1317,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 if (frozenRules == null) throw new IllegalStateException("本局数值规则快照不可用");
                 JsonNode ruleFields = validator.readTree(frozenRules);
                 if (JourneyRules.parse(frozenRules).hasRuntimeState() || ruleFields.path("attributes").size() > 0
-                        || ruleFields.path("statLinks").size() > 0 || ruleFields.path(DiceRunRules.KEY).path("enabled").asBoolean(false) && !diceTooLate(scope) || published.path("themeConfig").isObject()
+                        || ruleFields.path("statLinks").size() > 0 || ruleFields.path(DiceRunRules.KEY).path("enabled").asBoolean(false) || published.path("themeConfig").isObject()
                         || JourneyStory.openingChapterId(NodeJourneySnapshot.journeyStory(published.toString())) != null
                         || JourneyStory.hasEnding(NodeJourneySnapshot.journeyStory(published.toString()))) return true;
                 for (JsonNode block : published.path("nodeConfigs"))
@@ -1333,7 +1333,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         if (scope.topic.getPublishedThemeRuntimeConfigJson() != null) return true;
         if (journeyRules(scope.topic).hasRuntimeState()) return true;
         // 只开了掷骰也要一局权威状态。急停时照样建局:开关关掉以后这一局还能接着掷。
-        if (DiceRunRules.published(scope.topic.getJourneyRulesJson()) != null && !diceTooLate(scope)) return true;
+        if (DiceRunRules.published(scope.topic.getJourneyRulesJson()) != null) return true;
         Map<Long, String> configByTemplate = probe.configs();
         for (CmsTopicNode node : liveNodes) {
             if (blockNeedsJourneyState(configByTemplate.get(node.getTemplateId()))) return true;
@@ -1560,6 +1560,10 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             // 建局前已经走过站 = 这一局早就开始了,只是现在才补建状态:按老规则走完,不中途加代价。
             ObjectNode started = (ObjectNode) validator.readTree(frozenSnapshot);
             com.chengyinhub.business.service.support.RunScoringVersion.stamp(started, false);
+            // 走了一半才开的掷骰也一样:这一局不掷,不然第一次到站就被拦下要他先掷开局。
+            if (started.path(NodeJourneySnapshot.JOURNEY_RULES_KEY).isObject()) {
+                ((ObjectNode) started.get(NodeJourneySnapshot.JOURNEY_RULES_KEY)).remove(DiceRunRules.KEY);
+            }
             frozenSnapshot = write(started);
         }
         TopicRouteEngine.State initial = new TopicRouteEngine.State();
@@ -2129,9 +2133,6 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         }
     }
 
-    /** 开掷骰以前就走了一半、又没有局的老线性玩家:不为掷骰补建局,照老样子走完。 */
-    private boolean diceTooLate(Scope scope) { return routeStarted(scope.memberId, scope.topic.getId(), scope.activityId); }
-
     /** 这一局掷不掷,和 openDice 同一个口径。没有掷骰的局只看一眼快照的文字,不多查一次库。 */
     private DiceRunRules diceRules(TopicRouteSession session) {
         DiceRunRules rules = DiceRunStory.frozen(session);
@@ -2147,7 +2148,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         ObjectNode run = DiceRunEngine.state(state.getDiceRun());
         int stop = DiceRunStory.stop(run, nodeId);
         if (!run.hasNonNull("points")) {
-            // 没掷就已经走过别的站 = 开掷骰以前、或者急停那阵子走的局,照老样子走完
+            // 没掷就已经走过别的站 = 急停那阵子走的局,照老样子走完
             for (Long done : state.getCompletedNodeIds()) if (!done.equals(nodeId)) return null;
         }
         if (!run.hasNonNull("points") || stop == 0) {
@@ -2201,7 +2202,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             DiceRunEngine.wrong(rules, run, stop, answer.kind);
             DiceRunExtras.after(rules, run, before, "wrong", stop, answer.kind, false, false);
         } else {
-            DiceRunStory.keep(session, run, stop, nodeId, answer);
+            DiceRunStory.keep(run, stop, answer);
         }
         Map<String, Object> receipt = new LinkedHashMap<String, Object>();
         receipt.put("stop", stop); receipt.put("kind", answer.kind); receipt.put("right", answer.right);
@@ -4982,10 +4983,8 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             // 没走到头不用回话:下一步的正文就在题里。
             reply = !right ? "" : question.path("ok").asText("").isEmpty() ? step.body : question.get("ok").asText();
             ((ObjectNode) mine).put("step", step.next);
-            String pet = run.get("pet").asText();
-            ArrayNode after = run.withArray("echo").addObject().put("stop", 0).put("text", DiceRunRules.text(step.text, pet))
-                    .putArray("after");
-            if (!step.body.isEmpty()) after.add(DiceRunRules.text(step.body, pet));
+            // 和主线的剧情选择记在一处,DiceRunStory.echo 按快照还原那句话。
+            run.withArray("picks").addObject().put("stop", 0).put("step", step.from).put("option", payload.path("optionId").asText());
         } else {
             AdvancedActionJudgement.Action action = DICE_SIDE_ACTIONS.get(kit);
             if (action == null) throw new IllegalStateException("支线用了还不支持的题：" + kit);

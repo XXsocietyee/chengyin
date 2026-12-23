@@ -3,6 +3,7 @@ package com.chengyinhub.business.dicerun;
 import com.chengyinhub.business.domain.CmsRegistration;
 import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.CmsTopicNode;
+import com.chengyinhub.business.domain.PlayerNodeProgress;
 import com.chengyinhub.business.domain.TopicRouteAction;
 import com.chengyinhub.business.domain.TopicRouteSession;
 import com.chengyinhub.business.domain.route.NodeOutcome;
@@ -51,6 +52,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -80,6 +82,8 @@ class DiceRunRuntimeTest {
             + "{'id':'s3','title':'坐好','body':'{pet}坐得端端正正。','terminal':true,'options':[]}]}}";
     private static final String PICK = "{'kind':'choice','kit':'qa','config':{'enabled':true,'mode':'PICK','title':'谁来领过？','options':["
             + "{'id':'a','label':'没人','correct':true,'fb':'登记簿是空的。'},{'id':'b','label':'她','correct':false,'fb':'再翻一页。'}]}}";
+    private static final String SPELL = "{'kind':'spell','kit':'hangman','q':'录音里说了什么？','ok':'听见了。','no':'再听一遍。','config':{'enabled':true,"
+            + "'answer':'等她来','inputMode':'pool','pool':['等','她','来','走','别']}}";
     private static final String MATCH = "{'kind':'match','kit':'match','config':{'enabled':true,'prompt':'谁的东西','left':["
             + "{'id':'a','label':'伞'},{'id':'b','label':'船票'}],'right':[{'id':'1','label':'雨天'},{'id':'2','label':'码头'}],"
             + "'pairs':[['a','1'],['b','2']]}}";
@@ -88,6 +92,7 @@ class DiceRunRuntimeTest {
     private final CmsTopicNodeMapper nodes = mock(CmsTopicNodeMapper.class);
     private final CmsActivityMapper activities = mock(CmsActivityMapper.class);
     private final CmsRegistrationMapper tickets = mock(CmsRegistrationMapper.class);
+    private final PlayerNodeProgressMapper progress = mock(PlayerNodeProgressMapper.class);
     private final ISysConfigService config = mock(ISysConfigService.class);
     private final IGameSessionRuntimeService teams = mock(IGameSessionRuntimeService.class);
     private final CmsTopic topic = new CmsTopic();
@@ -126,7 +131,7 @@ class DiceRunRuntimeTest {
         }).when(watched).insertAction(any(TopicRouteAction.class));
 
         runtime = new TopicRouteRuntimeServiceImpl(watched, topics, nodes, mock(CmsMemberTemplateMapper.class),
-                mock(PlayerNodeProgressMapper.class), activities, tickets, mock(PlayerActivityRoleMapper.class), null,
+                progress, activities, tickets, mock(PlayerActivityRoleMapper.class), null,
                 () -> 12345L, dice::pop, Clock.systemUTC(), RouteReachabilityProvider.UNKNOWN);
         ReflectionTestUtils.setField(runtime, "sysConfigService", config);
         ReflectionTestUtils.setField(runtime, "gameSessionRuntimeService", teams);
@@ -231,6 +236,37 @@ class DiceRunRuntimeTest {
         assertEquals("[\"50\",\"40\",\"30\",\"20\",\"10\"]", run().path("order").toString());
         assertEquals(1, view.path("road").path("now").asInt());
         assertEquals(TopicRouteSession.STATUS_RUNNING, row().getStatus());
+    }
+
+    /** 直线主题要不要建局:开了掷骰才多建,没开的和以前一样没有局。 */
+    @Test
+    void onlyDiceMakesAPlainLinearTopicKeepARun() throws Exception {
+        publish("LINEAR", null);
+        assertNull(runtime.state(ME, TOPIC, null).getSessionId());
+        assertEquals(0, count("topic_route_session"));
+
+        publish("LINEAR", dice(STORY));
+        assertEquals(runtime.state(ME, TOPIC, null).getSessionId(), row().getId());
+        assertEquals("START", state().path("phase").asText());
+
+        // 还没有发布快照的老主题看它自己的规则
+        topic.setPublishedRouteGraphJson(null);
+        assertNull(runtime.state(OTHER, TOPIC, null).getSessionId());
+        topic.setJourneyRulesJson(rules(dice(STORY)));
+        assertNotNull(runtime.state(OTHER, TOPIC, null).getSessionId());
+    }
+
+    @Test
+    void someoneHalfwayBeforeDiceWasTurnedOnFinishesTheOldWay() throws Exception {
+        PlayerNodeProgress done = new PlayerNodeProgress();
+        done.setMemberId(ME); done.setTopicId(TOPIC); done.setNodeId(50L); done.setStatus(1);
+        when(progress.selectPlayerNodeProgressList(any())).thenReturn(List.of(done));
+        publish("LINEAR", dice(STORY));
+        assertFalse(state().path("enabled").asBoolean());
+        refused("DR_OFF", 409, () -> act("start"));
+        runtime.state(ME, TOPIC, null);
+        assertFalse(row().getConfigSnapshotJson().contains("diceRun"));
+        assertFalse(state().path("enabled").asBoolean());
     }
 
     @Test
@@ -348,6 +384,7 @@ class DiceRunRuntimeTest {
         assertEquals("登记簿上添了一行：阿蓬。", two.path("side").path("gift").asText());
         assertEquals("[{\"stop\":0,\"text\":\"在墨点旁边写上「阿蓬」\",\"after\":[\"它把纸条看了三遍。\"]},"
                 + "{\"stop\":0,\"text\":\"等它看完\",\"after\":[\"阿蓬坐得端端正正。\"]}]", two.path("echo").toString());
+        assertFalse(two.has("picks"), "怎么记的不下发");
         assertEquals(one.path("stat"), two.path("stat"), "剧情选择没有对错,不扣也不给");
     }
 
@@ -366,6 +403,23 @@ class DiceRunRuntimeTest {
         assertTrue(right.path("side").path("done").asBoolean());
         assertEquals("登记簿是空的。", right.path("side").path("reply").asText());
         assertEquals(wrong.path("stat"), right.path("stat"), "第二次才对,不给幸运");
+    }
+
+    @Test
+    void spellingSideLooksLikeTheOneOnTheMainRoad() throws Exception {
+        publish("BRANCH_GRAPH", dice(SPELL));
+        JsonNode question = side().path("side").path("question");
+        assertEquals("录音里说了什么？", question.path("q").asText());
+        JsonNode config = question.path("config");
+        assertEquals("pool", config.path("inputMode").asText());
+        assertEquals(5, config.path("pool").size());
+        assertEquals("[{\"i\":0,\"kind\":\"BLANK\"},{\"i\":1,\"kind\":\"BLANK\"},{\"i\":2,\"kind\":\"BLANK\"}]", config.path("slots").toString());
+        assertFalse(question.toString().contains("等她来"));
+        assertFalse(question.toString().contains("听见了"));
+        assertEquals("再听一遍。", act("side", "seq", 0, "payload", "{\"input\":\"等来她\"}").path("side").path("reply").asText());
+        JsonNode right = act("side", "seq", 1, "payload", "{\"input\":\"等她来\"}").path("side");
+        assertTrue(right.path("done").asBoolean());
+        assertEquals("听见了。", right.path("reply").asText());
     }
 
     @Test
@@ -540,9 +594,11 @@ class DiceRunRuntimeTest {
                 + "'win':['{pet}把灯留着。'],'lose':['灯灭了。'],'bad':[{'endingId':'e1','lines':['车开走了。']}]}";
     }
 
+    private static String rules(String diceRun) { return ("{'schemaVersion':1,'diceRun':" + diceRun + "}").replace('\'', '"'); }
+
     private void publish(String mode, String diceRun) {
         topic.setRouteMode(mode);
-        topic.setJourneyRulesJson(diceRun == null ? null : ("{'schemaVersion':1,'diceRun':" + diceRun + "}").replace('\'', '"'));
+        topic.setJourneyRulesJson(diceRun == null ? null : rules(diceRun));
         topic.setRouteGraphJson("LINEAR".equals(mode) ? null : GRAPH.replace('\'', '"'));
         topic.setPublishedRouteGraphJson(runtime.freezePublication(topic, topic.getRouteGraphJson()));
         topic.setJourneyRulesJson(null); // 草稿后来怎么改都和已开的局无关

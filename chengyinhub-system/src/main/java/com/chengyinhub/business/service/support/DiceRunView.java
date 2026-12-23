@@ -8,8 +8,6 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
@@ -19,7 +17,6 @@ import java.util.List;
  */
 public final class DiceRunView {
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
-    private static final DateTimeFormatter MINUTE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.of("Asia/Shanghai"));
 
     private DiceRunView() { }
 
@@ -72,29 +69,19 @@ public final class DiceRunView {
         out.set("answers", list(run, "answers"));
         out.setAll(DiceRunExtras.view(run, DiceRunRules.petName(pet),
                 stop -> station(snapshot, order.path(stop - 1).asText()).path("nodeName").asText()));
-        out.set("words", list(run, "words"));
+        String frozen = session == null ? null : session.getConfigSnapshotJson();
+        out.set("words", frozen == null ? NODES.arrayNode() : DiceRunStory.words(frozen, run));
 
         JsonNode mid = run.path("mid");
         out.set("say", say(rules, run, road, pet));
         out.set("clue", (won(run.path("start")) || won(mid)) && rules.hasClue ? said(rules.clue, pet) : NODES.nullNode());
         out.set("miss", mid.path("final").asBoolean() && !won(mid) ? said(rules.miss, pet) : NODES.nullNode());
         out.set("side", side(rules, run.path("side"), pet));
-        ObjectNode ending = ending(rules, run, endingId);
+        ObjectNode ending = DiceRunStory.ending(rules, run, endingId);
         out.set("ending", ending == null ? NODES.nullNode() : ending);
-        out.set("echo", list(run, "echo"));
-        out.set("card", ending == null || session == null ? NODES.nullNode() : card(run, session));
-        return out;
-    }
-
-    /** 收尾讲哪一版;结尾没掷完是 null。没选中的那一版不给,也不提。 */
-    public static ObjectNode ending(DiceRunRules rules, ObjectNode run, String endingId) {
-        Boolean good = DiceRunEngine.good(run);
-        if (good == null) return null;
-        List<String> own = good || endingId == null ? null : rules.bad.get(endingId);
-        List<String> lines = good ? rules.win : own == null ? rules.lose : own;
-        ObjectNode out = NODES.objectNode().put("version", good ? "whole" : lines.isEmpty() ? "plain" : "regret")
-                .put("endingId", endingId).put("replace", own != null);
-        out.set("lines", said(lines, run.path("pet").asText()));
+        out.set("echo", frozen == null ? NODES.arrayNode() : named(DiceRunStory.echo(frozen, run), pet));
+        ObjectNode card = ending == null ? null : DiceRunStory.card(session);
+        out.set("card", card == null ? NODES.nullNode() : card);
         return out;
     }
 
@@ -130,13 +117,6 @@ public final class DiceRunView {
         out.set("reply", reply.isEmpty() ? NODES.nullNode() : said(reply, pet));
         out.set("gift", done && !rules.sideGift.isEmpty() ? said(rules.sideGift, pet) : NODES.nullNode());
         return out;
-    }
-
-    /** 票根。M2-d 存了 run.card 就用它;没有就用局号后六位和完成时间。 */
-    private static JsonNode card(ObjectNode run, TopicRouteSession session) {
-        if (run.path("card").isObject()) return run.get("card").deepCopy();
-        ObjectNode out = NODES.objectNode().put("serial", String.format("%06d", session.getId() % 1_000_000));
-        return out.put("completedAt", session.getCompletedAt() == null ? null : MINUTE.format(session.getCompletedAt().toInstant()));
     }
 
     private static boolean won(JsonNode die) { return die.path("final").asBoolean() && die.path("ok").asBoolean(); }

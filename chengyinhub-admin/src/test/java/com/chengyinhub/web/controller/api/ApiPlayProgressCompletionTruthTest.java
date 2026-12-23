@@ -527,7 +527,7 @@ class ApiPlayProgressCompletionTruthTest
     @Test
     void onlyADiceRunReportsAWrongBasicAnswer() {
         com.chengyinhub.business.service.ITopicRouteRuntimeService route = mock(com.chengyinhub.business.service.ITopicRouteRuntimeService.class);
-        when(route.canPlay(anyLong(), anyLong(), anyLong(), anyLong())).thenReturn(true);
+        when(route.canPlay(anyLong(), anyLong(), anyLong(), anyLong(), any())).thenReturn(true);
         PlayNodeAccessTestFixtures.setField(controller, "topicRouteRuntimeService", route);
         topic.setProductType(ProductType.ORIENTEERING);
         node.setTemplateId(900L);

@@ -9,22 +9,30 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 有掷骰的一局里,走站、答题、结局这三处要用的那些「取」和「记」:题型、玩家交了什么、选过哪句、收尾是哪一版。
  *
- * <p>只看这一局冻住的快照和 State.diceRun,不查库。往 run 里加 {@code answers}(到站以后的)、{@code echo}(选过的话)、
- * {@code words}(大词),DiceRunView 原样下发;{@code given} 是答过还没到站的,只给自己看。
+ * <p>只看这一局冻住的快照和 State.diceRun,不查库。读的那几个(echo words card ending)M2-b 拼 state 时也用。
+ * 往 run 里只加三样:{@code given}(答过还没到站的)、{@code picks}(剧情选择)、{@code answers}(到站以后的)。
  */
 public final class DiceRunStory {
+    /** 急停开关,和 DiceRunHints 里的是同一个键。 */
+    static final String BYPASS_KEY = "play.diceRun.bypass";
     private static final int MAX_PAYLOAD = 2000;
     private static final String STORY = "story";
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final DateTimeFormatter MINUTE =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.of("Asia/Shanghai"));
     /** 一站开了几种玩法时先认有对错的。左边是玩法段,右边是题型;qa 要看它自己的设置。 */
     private static final String[][] KITS = {
             {"hangman", "spell"}, {"qa", null}, {"pricePair", "image"}, {"sort", "order"}, {"match", "match"},
@@ -64,7 +72,7 @@ public final class DiceRunStory {
     private static boolean bypassed(ISysConfigService configs) {
         if (configs == null) return false;
         try {
-            return "true".equalsIgnoreCase(configs.selectConfigByKey(DiceRunHints.BYPASS_KEY));
+            return "true".equalsIgnoreCase(configs.selectConfigByKey(BYPASS_KEY));
         } catch (RuntimeException unreadable) {
             return false;
         }
@@ -141,11 +149,11 @@ public final class DiceRunStory {
     }
 
     /** 记下答对或选过的一次,到站时再搬进 answers。一站几道题时留有对错的那道。 */
-    public static void keep(TopicRouteSession session, ObjectNode run, int stop, Long nodeId, Answer answer) {
-        JsonNode block = block(read(session.getConfigSnapshotJson()), nodeId);
-        if (answer.step != null) echo(run, stop, block, answer);
-        String word = "order".equals(answer.kind) ? DiceRunRules.word(block.path("sort")) : null;
-        if (word != null) run.withArray("words").addObject().put("stop", stop).put("text", word);
+    public static void keep(ObjectNode run, int stop, Answer answer) {
+        if (answer.step != null) {
+            ArrayNode picks = run.path("picks").isArray() ? (ArrayNode) run.get("picks") : run.putArray("picks");
+            picks.addObject().put("stop", stop).put("step", answer.step).put("option", answer.payload.path("optionId").asText());
+        }
         ObjectNode given = run.path("given").isObject() ? (ObjectNode) run.get("given") : run.putObject("given");
         String key = String.valueOf(stop);
         if (answer.right == null && given.path(key).path("graded").asBoolean(false)) return;
@@ -200,17 +208,66 @@ public final class DiceRunStory {
 
     // ---- 取 ----
 
-    /** 玩家选的那句,和选完以后给他看的那段。只记走到的,没走到的分支不在里面。 */
-    private static void echo(ObjectNode run, int stop, JsonNode block, Answer answer) {
-        boolean qa = "qa".equals(answer.step);
-        JsonNode steps = block.path("branch").path("steps");
-        JsonNode option = find(qa ? block.path("qa").path("options") : find(steps, answer.step).path("options"),
-                answer.payload.path("optionId").asText());
-        String text = option.path("label").asText("").trim();
-        if (text.isEmpty()) return;
-        String shown = (qa ? option.path("fb") : find(steps, option.path("nextStepId").asText()).path("body")).asText("").trim();
-        ArrayNode after = run.withArray("echo").addObject().put("stop", stop).put("text", text).putArray("after");
-        if (!shown.isEmpty()) after.add(shown);
+    /** 玩家选过的那句,和选完以后已经给他看过的正文。没走到的分支不在里面。支线的 stop 是 0。 */
+    public static ArrayNode echo(String configSnapshotJson, ObjectNode run) {
+        ArrayNode out = JSON.createArrayNode();
+        if (run.path("picks").isEmpty()) return out;
+        JsonNode snapshot = read(configSnapshotJson);
+        for (JsonNode pick : run.get("picks")) {
+            int stop = pick.path("stop").asInt();
+            JsonNode section = question(snapshot, run, stop, "qa".equals(pick.path("step").asText()) ? "qa" : "branch");
+            JsonNode options = "qa".equals(pick.path("step").asText()) ? section.path("options")
+                    : find(section.path("steps"), pick.path("step").asText()).path("options");
+            JsonNode option = find(options, pick.path("option").asText());
+            String text = option.path("label").asText("").trim();
+            if (text.isEmpty()) continue;
+            ObjectNode one = out.addObject().put("stop", stop).put("text", text);
+            ArrayNode after = one.putArray("after");
+            String shown = option.has("nextStepId") ? find(section.path("steps"), option.path("nextStepId").asText()).path("body").asText("")
+                    : option.path("fb").asText("");
+            if (!shown.trim().isEmpty()) after.add(shown.trim());
+        }
+        return out;
+    }
+
+    /** 排序题答对以后拼出来的大词。没答对的、跳过的不下发。 */
+    public static ArrayNode words(String configSnapshotJson, ObjectNode run) {
+        Set<Integer> right = new HashSet<Integer>();
+        for (JsonNode one : run.path("judges")) if ("order".equals(one.path("kind").asText()) && "solved".equals(one.path("result").asText())) right.add(one.path("stop").asInt());
+        for (Map.Entry<String, JsonNode> one : run.path("given").properties()) if ("order".equals(one.getValue().path("kind").asText())) right.add(Integer.valueOf(one.getKey()));
+        for (JsonNode one : run.path("answers")) if ("order".equals(one.path("kind").asText()) && one.hasNonNull("payload")) right.add(one.path("stop").asInt());
+        if (run.path("side").path("done").asBoolean(false)) right.add(0);
+        ArrayNode out = JSON.createArrayNode();
+        if (right.isEmpty()) return out;
+        JsonNode snapshot = read(configSnapshotJson);
+        for (int stop = 0; stop <= run.path("order").size(); stop++) {
+            String word = right.contains(stop) ? DiceRunRules.word(question(snapshot, run, stop, "sort")) : null;
+            if (word != null) out.addObject().put("stop", stop).put("text", word);
+        }
+        return out;
+    }
+
+    /** 完成卡。现在没有完成编号或证书号,用局号后六位;还没走完是 null。 */
+    public static ObjectNode card(TopicRouteSession session) {
+        if (session == null || session.getId() == null || session.getCompletedAt() == null) return null;
+        return JSON.createObjectNode().put("serial", String.format("%06d", session.getId() % 1_000_000L))
+                .put("completedAt", MINUTE.format(session.getCompletedAt().toInstant()));
+    }
+
+    /**
+     * 合同里的 ending。圆满接 win;遗憾先找这个结局自己的遗憾版(整段换掉),没有再接 lose;作者都没写就是 plain。
+     * 结尾没定回 null。
+     */
+    public static ObjectNode ending(DiceRunRules rules, ObjectNode run, String endingId) {
+        Boolean good = DiceRunEngine.good(run);
+        if (good == null) return null;
+        List<String> own = good ? null : rules.bad.get(endingId);
+        List<String> lines = good ? rules.win : own != null ? own : rules.lose;
+        ObjectNode out = JSON.createObjectNode().put("version", lines.isEmpty() ? "plain" : good ? "whole" : "regret")
+                .put("endingId", endingId).put("replace", own != null && !lines.isEmpty());
+        ArrayNode shown = out.putArray("lines");
+        for (String line : lines) shown.add(DiceRunRules.text(line, run.path("pet").asText()));
+        return out;
     }
 
     /** 结局接口:结尾还没掷完,只回这个。 */
@@ -274,6 +331,14 @@ public final class DiceRunStory {
             if (!option.path(QaOptionMediaSupport.FIELD_IMAGE).asText("").trim().isEmpty()) return "image";
         }
         return "choice";
+    }
+
+    /** 站上的题,或者支线那道题(stop 是 0)里的一个玩法段。没有是空的。 */
+    private static JsonNode question(JsonNode snapshot, ObjectNode run, int stop, String kit) {
+        if (stop > 0) return block(snapshot, run.path("order").path(stop - 1).asLong()).path(kit);
+        JsonNode rules = snapshot.path(NodeJourneySnapshot.JOURNEY_RULES_KEY);
+        JsonNode question = (rules.isTextual() ? read(rules.asText()) : rules).path(DiceRunRules.KEY).path("side").path("question");
+        return kit.equals(question.path("kit").asText()) ? question.path("config") : JSON.missingNode();
     }
 
     private static JsonNode block(JsonNode snapshot, Long nodeId) {

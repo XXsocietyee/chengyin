@@ -34,6 +34,7 @@ import com.chengyinhub.business.service.support.AdvancedGameRandom;
 import com.chengyinhub.business.service.support.CurrentPlayTestFixtures;
 import com.chengyinhub.business.service.support.DiceRunEngine;
 import com.chengyinhub.business.service.support.DiceRunRules;
+import com.chengyinhub.business.service.support.DiceRunStory;
 import com.chengyinhub.business.service.support.RouteReachabilityProvider;
 import com.chengyinhub.business.service.support.ThemeStateKeyService;
 import com.chengyinhub.common.exception.ServiceException;
@@ -68,7 +69,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /** 掷骰接到答题、到站、结局。例子是《最后一件失物》。没有掷骰的局什么都不变。 */
@@ -294,7 +294,8 @@ class DiceRunWiringTest {
         topic.setConfigVersion(1L);
         topic.setPublishedRouteGraphJson(j("{'schemaVersion':1,'startNodeId':30,'terminalNodeIds':[5],'edges':["
                 + edge("e1", 30, 20, "COMPLETED") + "," + edge("e2", 30, 10, "LAMP") + ","
-                + edge("e3", 20, 5, "COMPLETED") + "," + edge("e4", 10, 5, "COMPLETED") + "]}"));
+                + edge("e3", 20, 5, "COMPLETED") + "," + edge("e4", 10, 5, "COMPLETED") + "],"
+                + "'fallbacks':[{'fromNodeId':30,'toNodeId':20}]}"));
         play();
 
         arrive(30L, "SOLVED", "go-1", "LAMP");
@@ -323,7 +324,7 @@ class DiceRunWiringTest {
     }
 
     @Test
-    void aPlayerWhoStartedBeforeTheDiceFinishesTheOldWay() throws Exception {
+    void aRunThatWalkedWhileTheDiceWereOffFinishesTheOldWay() throws Exception {
         runtime.state(MEMBER, TOPIC, 0L);
         ObjectNode state = (ObjectNode) JSON.readTree(session.getStateJson());
         state.putArray("completedNodeIds").add(30L);
@@ -331,11 +332,6 @@ class DiceRunWiringTest {
 
         arrive(20L, "SOLVED", "go-2");
         assertFalse(session.getStateJson().contains("diceRun"));
-
-        session = null;
-        actions.clear();
-        runtime.state(MEMBER, TOPIC, 0L);
-        assertNull(session, "有走站记录、没有局的老玩家,不为掷骰补建局");
     }
 
     // ---- 急停、没有掷骰 ----
@@ -370,7 +366,7 @@ class DiceRunWiringTest {
         assertEquals(1, actions.size());
         assertFalse(actions.get(0).getResponseJson().contains("dice"));
         verify(progress, times(1)).selectPlayerNodeProgressList(org.mockito.ArgumentMatchers.argThat(probe -> probe != null && probe.getNodeId() != null));
-        verifyNoInteractions(configs);
+        verify(configs, never()).selectConfigByKey("play.diceRun.bypass");
     }
 
     @Test
@@ -469,17 +465,17 @@ class DiceRunWiringTest {
         play();
         runtime.diceAnswer(MEMBER, TOPIC, 0L, 5L, "s1", "CHOOSE", tree("{'branch':{'visitedStepIds':['s1','s2']}}"), Map.of("optionId", "mine"));
 
-        assertEquals(tree("[{'stop':4,'text':'是我的','after':['他把伞递过来']}]"), run().path("echo"));
+        assertEquals(tree("[{'stop':4,'text':'是我的','after':['他把伞递过来']}]"), DiceRunStory.echo(session.getConfigSnapshotJson(), run()));
     }
 
     @Test
     void theBigWordComesOnlyAfterTheOrderIsRight() throws Exception {
         play();
         runtime.diceAnswer(MEMBER, TOPIC, 0L, 10L, "no", "SUBMIT_SORT", tree("{'sort':{'lastCorrect':false}}"), Map.of("order", List.of("a", "b")));
-        assertFalse(run().has("words"));
+        assertEquals(0, DiceRunStory.words(session.getConfigSnapshotJson(), run()).size());
 
         runtime.diceAnswer(MEMBER, TOPIC, 0L, 10L, "ok", "SUBMIT_SORT", tree("{'sort':{'lastCorrect':true}}"), Map.of("order", List.of("b", "a")));
-        assertEquals(tree("[{'stop':3,'text':'回家'}]"), run().path("words"));
+        assertEquals(tree("[{'stop':3,'text':'回家'}]"), DiceRunStory.words(session.getConfigSnapshotJson(), run()));
     }
 
     // ---- 里面用的 ----
