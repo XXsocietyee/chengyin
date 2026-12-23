@@ -16,7 +16,10 @@ function of(leg) {
   if (leg && leg.word) { const n = String(leg.word).length, u = n > 2 ? 4.6 : 6.4; return { w: u * n, h: u * 1.16, dx: 0, k: 1, top: u * 1.16, word: 1 }; }
   return UNKNOWN;
 }
+/* 图的宽高比（M4-b 导出的那一批，斜着看所以和外形不完全一样）。按它画，底边才贴着地 */
+const RATIO = { boat: 1.29, camera: 0.46, clock: 0.43, column: 0.34, crate: 1.62, frame: 0.79, gate: 1.04, gramo: 0.76, mailbox: 0.46, meter: 0.59, portico: 1.02, radio: 0.84, rail: 1.46, safe: 0.99, seal: 0.87, sign: 0.71, telegraph: 2.79, tree: 0.66, well: 0.82 };
+function size(o, name) { const q = RATIO[name]; if (!q) return [o.w, o.h]; const w = Math.min(o.w, o.h * q); return [w, w / q]; }
 const PAPER = ['card', 'letter', 'poster', 'sketch', 'notice', 'note', 'ticket'];
 /* 图的代号：o: 立着的东西，p: 缺的那块，c: 纸 */
 const itemImg = k => (PAPER.indexOf(k) >= 0 ? 'c:' : 'p:') + (k || 'card');
-module.exports = { O, of, itemImg };
+module.exports = { O, of, size, itemImg };

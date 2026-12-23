@@ -24,9 +24,9 @@ module.exports = K.define('hide', {
     s.w = s.w.map(v => v * Math.exp(-dt * 6));
   },
   view(s) {
-    const o = K.T.O[s.cover], z = Math.min(s.gap * .76 / (o.w > 5 ? o.w * .55 : o.w), 16 / o.h), show = s.st === 'pick' && K.demoing(s);
+    const o = K.T.O[s.cover], g = K.T.size(o, s.cover), z = Math.min(s.gap * .76 / (o.w > 5 ? o.w * .55 : o.w), 16 / o.h), show = s.st === 'pick' && K.demoing(s);
     return {
-      things: [0, 1, 2].map(i => Object.assign({ id: 'c' + i, img: 'o:' + s.cover, shadow: 1, pick: s.pick === i ? (s.ok ? 'ok' : 'bad') : '', rot: +(Math.sin(s.t / 34) * (s.w[i] * .035 + (show && Math.floor(s.t / 420) % 4 === i ? .012 : 0))).toFixed(4) }, K.C.put(s.cam, s.d, bx(s, i), 0, o.w * z, o.h * z))),
+      things: [0, 1, 2].map(i => Object.assign({ id: 'c' + i, img: 'o:' + s.cover, shadow: 1, pick: s.pick === i ? (s.ok ? 'ok' : 'bad') : '', rot: +(Math.sin(s.t / 34) * (s.w[i] * .035 + (show && Math.floor(s.t / 420) % 4 === i ? .012 : 0))).toFixed(4) }, K.C.put(s.cam, s.d, bx(s, i), 0, g[0] * z, g[1] * z))),
       prog: { n: s.got, of: 3, need: 2 }, tries: 3 - s.round,
       hint: s.st === 'pick' ? K.hint(s, 'tap', [0, 1, 2].map(i => K.spotAt(s, s.d - .5, bx(s, i), o.h * z * .5))) : null
     };

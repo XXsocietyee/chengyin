@@ -32,7 +32,7 @@ const stand = s => { s.pet.v = 0; if (/^walk/.test(s.pet.act)) act(s, 'idle'); }
 /* 这一站立着的东西，放在 d、x，k 是再缩放多少 */
 function prop(s, k) { const o = T.of(s.leg), z = o.k * (k || 1), q = s.prop; q.z = z; q.top = o.top * z; q.w = o.w * z; q.spin = o.spin ? [o.spin[0] * z, o.spin[1] * z] : [0, o.top * z * .55]; q.mouth = (o.mouth || o.top * .7) * z; }
 function place(s, d, x, k) { s.prop.to = [d, x]; if (!s.prop.on) { s.prop.d = d; s.prop.x = x; s.prop.on = 1; } prop(s, k); return d; }
-function propView(s, more) { const o = T.of(s.leg), q = s.prop, c = s.cam; return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + o.dx * q.z, 0, o.w * q.z, o.h * q.z), more); }
+function propView(s, more) { const o = T.of(s.leg), q = s.prop, c = s.cam, z = T.size(o, s.leg.thing); return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + o.dx * q.z, 0, z[0] * q.z, z[1] * q.z), more); }
 /* 宠物让到左边 */
 const side = (s, d) => { s.pet.d = d; s.pet.x = -(s.cam.wide(d) / 2 - s.cam.pu * .42); };
 const petView = s => { const p = s.pet, pos = C.at(s.cam, p.d, p.x), v = { pos: { x: pos.x, near: Math.min(1.15, pos.near) }, flip: !!p.flip, n: p.n }; if (p.frame == null) v.act = p.act; else v.pose = [p.act, p.frame]; return v; };

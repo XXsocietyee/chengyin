@@ -76,7 +76,7 @@ Component({
     /* 立着的东西：走近一米它就近一米 */
     scene() {
       const l = this.leg(); if (!l || !(l.thing || l.word)) return this.setData({ prop: null });
-      const c = C.make(this.w, this.h, this.data.mode), o = T.of(l), d = L.away(this.mem.u), x = Math.min(2.4, Math.max(0, 9.2 - o.w * o.k * .56)), b = C.box(c, C.put(c, d, x, 0, o.w * o.k, o.h * o.k));
+      const c = C.make(this.w, this.h, this.data.mode), o = T.of(l), z = T.size(o, l.thing), d = L.away(this.mem.u), x = Math.min(2.4, Math.max(0, 9.2 - o.w * o.k * .56)), b = C.box(c, C.put(c, d, x, 0, z[0] * o.k, z[1] * o.k));
       this.propBox = b; this.setData({ prop: { src: art.src((this.data.data || {}).art, l.thing ? 'o:' + l.thing : ''), text: l.thing ? '' : l.word, st: place(b) + ';font-size:' + n1(b.h / 1.16) + 'px', far: this.mem.u < 1 } });
     },
     tray() {
