@@ -1,7 +1,7 @@
 <!-- 一栏文字:名称在上,字在下 -->
 <template name="field">
-  <view class="rt-f {{f.err && !f.thin ? 'is-bad' : ''}} {{hr ? 'rt-hr' : ''}}">
-    <text class="rt-t">{{f.label}}</text>
+  <view class="rt-f {{f.err && !f.thin ? 'is-bad' : ''}} {{hr ? 'rt-hr' : ''}} {{bare ? 'rt-f--bare' : ''}}">
+    <text wx:if="{{!bare}}" class="rt-t">{{f.label}}</text>
     <textarea class="rt-in" value="{{f.value}}" maxlength="{{f.max}}" auto-height="{{grow}}" disabled="{{readonly}}" fixed="{{true}}" cursor-spacing="140" adjust-position="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" data-key="{{f.key}}" bindinput="onText" bindblur="onBlur" aria-label="{{f.label}}" />
     <cy-inline-error wx:if="{{f.err}}" kind="field" title="{{f.err}}" />
   </view>
@@ -26,7 +26,7 @@
       <text class="rt-h__t">{{g.header}}</text>
       <view wx:if="{{g.del && !readonly}}" class="rt-x" data-k="step" data-i="{{g.i}}" bindtap="onRemove" aria-role="button" aria-label="删除{{g.header}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="32" /></view>
     </view>
-    <template wx:if="{{g.body}}" is="field" data="{{f: g.body, hr: !g.header, grow, readonly}}" />
+    <template wx:if="{{g.body}}" is="field" data="{{f: g.body, hr: !g.header, bare: !!g.header, grow, readonly}}" />
     <view wx:for="{{g.rows}}" wx:key="id" class="rt-r">
       <view class="rt-r__l">
         <view wx:if="{{item.mark}}" class="rt-m {{item.on ? 'is-on' : ''}}" data-i="{{index}}" bindtap="{{readonly ? '' : 'onMark'}}" aria-role="radio" aria-checked="{{item.on}}" aria-label="对的是{{item.a.value || item.a.label}}" hover-class="cy-pressed" hover-stay-time="80"><view class="rt-m__o"><cy-icon wx:if="{{item.on}}" name="check" size="24" /></view></view>
@@ -78,7 +78,7 @@
       <view wx:for="{{ends}}" wx:key="code" class="rt-c {{item.on ? 'is-on' : ''}}" data-code="{{item.code}}" bindtap="onEnding" aria-role="radio" aria-checked="{{item.on}}" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rt-c__t">{{item.name}}</text></view>
     </view>
 
-    <!-- 【口子 1】整块换成掷骰的正式组件:都收 show look pal pet run,都发 act → onAct
+    <!-- 【口子 1】整块换成掷骰的正式组件:都收 show look pal pet run(把 index.js 的 this._run 一起 setData 出来),都发 act → onAct
          START run-open · POINTS run-points · canRoll / ASK run-duel · zero run-ball · side story-side · DONE story-ending -->
     <view class="rt-s">
       <view wx:if="{{s.stat}}" class="rt-stat">
@@ -104,7 +104,7 @@
         <text class="rt-pts__l">还剩 {{s.points.left || 0}}</text>
       </view>
 
-      <view wx:if="{{s.ball}}" class="rt-ball" aria-label="{{s.ball.name}}恢复到 {{s.ball.pct}}%">
+      <view wx:if="{{s.ball}}" class="rt-ball" aria-label="{{s.ball.name}}恢复到 {{s.ball.pct || 0}}%">
         <text class="rt-ball__n">{{s.ball.name}}</text>
         <view class="rt-ball__b"><view class="rt-ball__f" style="width: {{s.ball.pct || 0}}%"></view></view>
       </view>

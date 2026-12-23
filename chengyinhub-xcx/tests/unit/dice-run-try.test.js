@@ -208,7 +208,7 @@ test('四种逐项判和参考实现一样', () => {
 /** 一路点到底,只点画面上有的东西 */
 function playOut(vm, answer) {
   for (let i = 0; i < 200; i += 1) {
-    const s = vm.data.s, run = vm.data.run;
+    const s = vm.data.s, run = vm._run;
     if (run.phase === 'DONE') return run;
     if (s.q) { answer(vm, s.q); continue; }
     assert.ok(s.main && !s.main.off, '卡住了:' + run.phase);
@@ -231,7 +231,7 @@ test('试玩:七种题都能从开局点到圆满,也能一路没掷过点到遗
   for (const kind of KINDS) {
     const { vm } = mount(scenes[kind].props);
     vm.onTry(at({ step: 'start' }));
-    assert.equal(vm.data.run.phase, 'START');
+    assert.equal(vm._run.phase, 'START');
     vm.onDice(at({ key: 'ok' }));
     const win = playOut(vm, SOLVE[kind]);
     assert.equal(win.ending.version, 'whole', kind);
@@ -249,19 +249,19 @@ test('试玩:七种题都能从开局点到圆满,也能一路没掷过点到遗
 test('试玩:答错掉心、错的标出来;心掉光先撞回来,题还在,接着做', () => {
   const { vm } = mount(scenes.choice.props);
   vm.onTry(at({ step: 'side' }));
-  const hp = vm.data.run.stat.hp;
+  const hp = vm._run.stat.hp;
   tap(vm, 'opt', 'opt_1');
-  assert.equal(vm.data.run.stat.hp, hp - 1);
+  assert.equal(vm._run.stat.hp, hp - 1);
   assert.ok(vm.data.s.q.items.find((x) => x.id === 'opt_1').bad);
   assert.equal(vm.data.s.q.reply, '对岸的灯还亮着。');
   for (let i = 1; i < hp; i += 1) tap(vm, 'opt', 'opt_1');
-  assert.deepEqual(vm.data.run.zero, ['hp']);
+  assert.deepEqual(vm._run.zero, ['hp']);
   assert.equal(vm.data.s.q, null);
   for (let i = 0; i < 6; i += 1) vm.onMain(at({}));
-  assert.equal(vm.data.run.stat.hp, 2);
+  assert.equal(vm._run.stat.hp, 2);
   assert.ok(vm.data.s.q);
   tap(vm, 'opt', 'opt_3');
-  assert.equal(vm.data.run.side.done, true);
+  assert.equal(vm._run.side.done, true);
   const s = mount(scenes.spell.props).vm;
   s.onTry(at({ step: 'side' }));
   Array.from('渡山').forEach((c) => tap(s, 'key', s.data.s.q.keys.find((k) => k.text === c).id));
@@ -271,18 +271,18 @@ test('试玩:答错掉心、错的标出来;心掉光先撞回来,题还在,接�
 test('试玩:每一步都站得到;归零有没心和没体力两种;结局能换着看;没写遗憾版就给原来的', () => {
   const { vm, events } = mount(scenes.story.props);
   vm.onTry(at({ step: 'end' }));
-  assert.equal(vm.data.run.canRoll, 'end');
+  assert.equal(vm._run.canRoll, 'end');
   assert.equal(vm.data.ends.length, 2);
   vm.onStep(at({ key: 'zero' }));
-  assert.deepEqual(vm.data.run.zero, ['hp']);
+  assert.deepEqual(vm._run.zero, ['hp']);
   vm.onStep(at({ key: 'zero' }));
-  assert.deepEqual(vm.data.run.zero, ['sta']);
+  assert.deepEqual(vm._run.zero, ['sta']);
   vm.onStep(at({ key: 'mid' }));
-  assert.equal(vm.data.run.canRoll, 'mid');
+  assert.equal(vm._run.canRoll, 'mid');
   vm.onDice(at({ key: 'no' }));
   vm.onEnding(at({ code: 'e2' }));
-  while (vm.data.run.phase !== 'DONE') vm.onMain(at({}));
-  assert.deepEqual([vm.data.run.ending.version, vm.data.s.ends], ['plain', '原来的结局']);
+  while (vm._run.phase !== 'DONE') vm.onMain(at({}));
+  assert.deepEqual([vm._run.ending.version, vm.data.s.ends], ['plain', '原来的结局']);
   vm.onClose();
   assert.deepEqual(events.map((e) => e.name), ['sheetchange', 'sheetchange', 'close']);
 });
@@ -292,7 +292,7 @@ test('支线、线索都没写,没有题,也能走到结局', () => {
     const { vm } = mount({ rules: r });
     for (const step of ['start', 'mid', 'zero', 'end']) {
       vm.onTry(at({ step }));
-      assert.equal(playOut(vm, () => assert.fail('不该有题')).ending.version, vm.data.run.end.ok ? 'whole' : 'plain');
+      assert.equal(playOut(vm, () => assert.fail('不该有题')).ending.version, vm._run.end.ok ? 'whole' : 'plain');
     }
   }
 });

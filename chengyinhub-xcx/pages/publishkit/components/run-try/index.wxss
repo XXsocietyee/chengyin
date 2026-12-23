@@ -11,6 +11,8 @@
 .rt-f.is-bad .rt-t, .rt-f.is-bad .rt-in, .rt-in.is-bad { color: var(--cy-color-status-danger); }
 .rt-e { padding: 0 var(--cy-space-4) 20rpx; }
 
+.rt-f--bare { padding-top: 0; }
+
 /* 点选 */
 .rt-kinds { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); padding: 20rpx var(--cy-space-4); }
 .rt-kinds--in { padding-top: 0; }
@@ -49,8 +51,11 @@
 
 /* ---------- 试玩:占位的样子,正式组件合进来就换掉 ---------- */
 .rt-play { padding-bottom: var(--cy-space-4); }
-.rt-play .rt-kinds { padding-bottom: 0; }
-.rt-s { display: flex; flex-direction: column; gap: var(--cy-space-3); margin: var(--cy-space-3) var(--cy-space-4); padding: var(--cy-space-4); box-sizing: border-box; border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-surface); color: var(--cy-color-text-primary); }
+/* 左右边距由 cy-sheet 给 */
+.rt-play .rt-kinds { padding: 20rpx 0 0; }
+.rt-play .rt-c { background: var(--cy-color-bg-surface); }
+.rt-play .rt-c.is-on { background: var(--cy-color-action-primary-bg); }
+.rt-s { display: flex; flex-direction: column; gap: var(--cy-space-3); margin: var(--cy-space-3) 0; padding: var(--cy-space-4); box-sizing: border-box; border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-surface); color: var(--cy-color-text-primary); }
 .rt-stat { display: flex; flex-direction: column; gap: 12rpx; }
 .rt-stat__r { display: flex; align-items: center; gap: 16rpx; }
 .rt-stat__n { flex: none; font-size: var(--cy-type-label); color: var(--cy-color-text-tertiary); }
@@ -108,4 +113,4 @@
 .rt-img { width: 48.5%; height: 240rpx; box-sizing: border-box; border: 4rpx solid transparent; border-radius: var(--cy-radius-sm); overflow: hidden; }
 .rt-img.is-bad { border-color: var(--cy-color-status-danger); }
 .rt-img__i { width: 100%; height: 100%; }
-.rt-go { display: flex; flex-direction: column; gap: var(--cy-space-2); padding: 0 var(--cy-space-4); }
+.rt-go { display: flex; flex-direction: column; gap: var(--cy-space-2); }

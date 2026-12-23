@@ -286,7 +286,7 @@ function view(q, opt) {
     const names = c.steps.map((s, i) => ({ id: s.id, text: s.id === c.startStepId ? '开头' : '第 ' + (i + 1) + ' 段' + (trim(s.body) ? ' · ' + trim(s.body).slice(0, 8) : '') }));
     c.steps.forEach((s, i) => out.groups.push(group('step.' + i, s.id === c.startStepId ? '开头' : '第 ' + (i + 1) + ' 段', s.options.map((x, j) => ({
       id: s.id + x.id, a: field('opt.' + i + '.' + j, '选项 ' + (j + 1), x.label, 80), k: 'opt', i, j, del: true, to: chips('to.' + i + '.' + j, names.filter(n => n.id !== s.id), x.nextStepId),
-    })), { body: field('body.' + i, '这一段的故事', s.body, 1000), add: s.options.length < STEP_OPTIONS ? '加一个选项' : '', addKey: 'opt', i, del: s.id !== c.startStepId })));
+    })), { body: field('body.' + i, (s.id === c.startStepId ? '开头' : '第 ' + (i + 1) + ' 段') + '的故事', s.body, 1000), add: s.options.length < STEP_OPTIONS ? '加一个选项' : '', addKey: 'opt', i, del: s.id !== c.startStepId })));
     out.more = c.steps.length < STEPS_MAX ? '加一段' : '';
   }
   return out;

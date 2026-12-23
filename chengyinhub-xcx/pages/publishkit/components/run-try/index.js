@@ -27,7 +27,7 @@ Component({
   },
   data: {
     v: { kinds: [], kind: '', title: null, groups: [], pics: [], pool: null, foot: [], issues: 0, more: '' }, grow: false,
-    open: false, run: null, kit: null, s: null, steps: [], dice: DICE, step: 'start', want: '', ends: [],
+    open: false, kit: null, s: null, steps: [], dice: DICE, step: 'start', want: '', ends: [],
   },
   observers: {
     value(value) {
@@ -110,7 +110,8 @@ Component({
     },
     _show(run) {
       const q = run.side && !run.side.done ? run.side.question : null;
-      this.setData({ run, kit: q ? stage.kitOf(q) : null, s: stage.view(run, this._play, this.data.look, this.data.pet) });
+      this._run = run;
+      this.setData({ kit: q ? stage.kitOf(q) : null, s: stage.view(run, this._play, this.data.look, this.data.pet) });
     },
     onStep(e) { this._begin(e.currentTarget.dataset.key, false); },
     onEnding(e) { this._end = e.currentTarget.dataset.code; this._begin('end', false); },
@@ -121,7 +122,7 @@ Component({
     onAct(e) {
       const type = e.detail.type === 'kitaction' ? 'side' : e.detail.type, raw = e.detail.payload || {}, p = e.detail.type === 'kitaction' ? raw.detail : raw;
       if (type === 'close') { this.onClose(); return; }
-      const was = this.data.run, args = {};
+      const was = this._run, args = {};
       if (type === 'check') Object.assign(args, p, { seq: was.judge ? was.judge.seq : 0 });
       else if (type === 'side') Object.assign(args, { payload: p, seq: was.side.tries });
       else Object.assign(args, p);
@@ -136,16 +137,16 @@ Component({
       if (type === 'side' && !run.side.done && was.side.question.kit === 'qa') this._play.bad = [p.optionId];
       if (type === 'heal') this._play.hits = 0;
       const more = stage.finish(run);
-      if (more) { this.data.run = run; this.onAct({ detail: more }); return; }
+      if (more) { this._run = run; this.onAct({ detail: more }); return; }
       this._show(run);
     },
     onPress(e) {
-      const d = e.currentTarget.dataset, r = stage.press(this.data.run, this._play, d.what, d.id);
+      const d = e.currentTarget.dataset, r = stage.press(this._run, this._play, d.what, d.id);
       this._play = r.play;
-      if (r.act) this.onAct({ detail: r.act }); else this._show(this.data.run);
+      if (r.act) this.onAct({ detail: r.act }); else this._show(this._run);
     },
     onMain(e) {
-      const run = this.data.run, m = e.currentTarget.dataset.other ? this.data.s.other : this.data.s.main, fire = (type, payload) => this.onAct({ detail: { type, payload } });
+      const run = this._run, m = e.currentTarget.dataset.other ? this.data.s.other : this.data.s.main, fire = (type, payload) => this.onAct({ detail: { type, payload } });
       if (m.off) return;
       if (m.act === 'points') { const v = this._play.points || run.suggest; fire('points', { hp: v.hp, sta: v.sta, luck: v.luck }); return; }
       if (m.act === 'hit') {
@@ -163,8 +164,8 @@ Component({
       fire(m.act, m.at ? { at: m.at } : {});
     },
     onPoint(e) {
-      this._play.points = Object.assign({}, this._play.points || this.data.run.suggest, { [e.currentTarget.dataset.key]: e.detail.value });
-      this._show(this.data.run);
+      this._play.points = Object.assign({}, this._play.points || this._run.suggest, { [e.currentTarget.dataset.key]: e.detail.value });
+      this._show(this._run);
     },
     onAgain() { this._begin(this.data.step === 'end' ? 'end' : 'start', false); },
     onClose() {
