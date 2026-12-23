@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '../..');
-const SKIP = new Set(['node_modules', 'tests', 'scripts', 'miniprogram_npm', '.git']);
+const SKIP = new Set(['node_modules', 'tests', 'test', 'scripts', 'miniprogram_npm', '.git']);
 
 function walk(dir, out) {
   for (const name of fs.readdirSync(dir)) {
