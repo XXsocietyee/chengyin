@@ -1,0 +1,280 @@
+'use strict';
+// 一局的流程。纯函数：next(state, event) → { state, view, ask, tell }
+//   view  现在该演什么（见 view.js）；ask 要问服务器的一件事 { id, op, args }，没有就是 null；tell 要告诉故事页的话 [{ type, payload }]
+// 点数、输赢、生命、体力、幸运、结局版本一个都不算，全部照抄服务器给的 run。
+// 事件：
+//   begin {}                    开始，先读一局
+//   run {run}                   服务器给了新的一份（晚到的、别处来的也走这里）
+//   answer {id, res}            ask 的回话，res 就是 run-api 的 { ok, why, run, msg }
+//   act {name, payload}         子组件要做的事；done {part, detail} 子组件演完了
+//   page {name, payload}        故事页说的话，见 HOOK.md
+//   press {on, do}              点了提示条（notice）或静态画面（still）上的按钮
+//   broken {part}               子组件坏了；tick {key} view.timers 里的一条到点；online {} 网回来了
+const { SLOT, dieOf, mark, timers, still, view } = require('./view.js');
+
+const NOTE = {
+  slow: '还没回来', net: '断网了', conflict: '刚才有别的操作', login: '登录过期了', update: '小程序要更新', refused: '没办成',
+};
+const TO_PAGE = ['kitaction', 'hint', 'drift', 'overflow', 'share', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
+const SHOWS_STAT = ['story', 'quiz'];
+
+function create({ pet = 'peng' } = {}) {
+  return {
+    run: null, seen: null, pet, lock: '', scene: 'boot', step: '', visit: 0, kind: '', from: null, want: null, quiz: null, resumed: false,
+    n: 0, flight: null, queue: [], reading: 0, dirty: false, retry: null, fails: 0, why: '', notice: null, broken: {}, feels: [],
+  };
+}
+
+function go(s, scene, more) {
+  s.visit += 1;
+  Object.assign(s, { scene, step: '', kind: '', from: null }, more);
+  if (scene !== 'quiz') s.quiz = null;
+  if (s.notice && !s.notice.btn) s.notice = null;
+}
+
+// 作者写了「去这几站的路上不弹」，就等下一站再弹；玩家自己要掷的时候照样先恢复
+const ballDue = (s) => s.run.zero.length > 0 && (!!s.want || s.run.road.over || !((s.run.place || {}).noBall || []).includes(s.run.road.now));
+
+// 照服务器的状态决定该在哪。杀掉重进、另一台手机改过、每一段演完，都从这里走
+function home(s, first) {
+  const { run } = s;
+  if (run.phase === 'START') return go(s, 'open');
+  if (run.phase === 'POINTS') return go(s, 'points');
+  if (run.phase === 'ASK') return go(s, 'duel', { kind: run.end ? 'end' : 'mid', from: s.want ? s.want.from : null, want: null });
+  if (run.phase === 'DONE') return go(s, 'ending', { step: first ? 'last' : 'solo', resumed: !!first, want: null, feels: [] });
+  if (!s.feels.length && ballDue(s)) return go(s, 'ball');
+  if (s.want && !run.zero.length) {
+    const { kind, from } = s.want;
+    s.want = null;
+    if (run.canRoll === kind) return go(s, 'duel', { kind, from });
+    s.tell.push({ type: 'die-idle', payload: { kind } });
+  }
+  return go(s, 'story');
+}
+
+function turnOff(s) {
+  if (s.scene !== 'off') s.tell.push({ type: 'off' });
+  go(s, 'off', { notice: null, queue: [], want: null, feels: [], retry: null });
+}
+
+// 掉心、得幸运：只比较两份服务器给的数，不自己加减。掷骰、恢复球、宠物模式里各自会演，不重复
+function noteFeels(s, was, run) {
+  if (!was || !was.stat || !run.stat || s.broken['run-feel'] || !SHOWS_STAT.includes(s.scene)) return;
+  const add = (type, k) => s.feels.push({ id: `${run.sessionId}-${run.stateVersion}-${k}`, type, k, from: was.stat[k], to: run.stat[k] });
+  s.feels = s.feels.slice();
+  if (run.stat.hp !== was.stat.hp) add(run.stat.hp < was.stat.hp ? 'lose' : 'gain', 'hp');
+  if (run.stat.luck > was.stat.luck) add('gain', 'luck');
+}
+
+function take(s, run) {
+  if (!run) return;
+  if (!run.enabled) { s.run = null; turnOff(s); return; }
+  let was = s.run;
+  if (was && was.sessionId && run.sessionId && was.sessionId !== run.sessionId) { // 换了一局：从头来
+    Object.assign(s, { lock: '', scene: 'boot', want: null, quiz: null, feels: [], queue: [], retry: null, notice: null });
+    was = null;
+  }
+  if (was && run.stateVersion < was.stateVersion) return; // 晚到的旧状态
+  s.run = run;
+  if (run.pet && !s.lock) s.lock = run.pet;
+  const owed = s.notice && s.notice.owed;
+  if (owed && mark(run, owed) !== owed.mark) s.notice = null; // 以为没成，其实成了
+  noteFeels(s, was, run);
+  if (s.scene === 'boot' || s.scene === 'off') home(s, true);
+}
+
+function send(s, op, args) {
+  const key = JSON.stringify([op, args]);
+  if ([s.flight].concat(s.queue).some((q) => q && JSON.stringify([q.op, q.args]) === key)) return; // 连点
+  s.queue = s.queue.concat({ op, args });
+  s.notice = null;
+}
+
+function fail(s, job, res) {
+  const { why } = res;
+  if (why === 'off') { turnOff(s); return; }
+  const read = job.op === 'state';
+  const held = !read && !['story', 'read'].includes(s.scene); // 手里的东西还在，再做一次就行，不另给按钮
+  const n = { id: s.visit + '-' + job.id, why, text: (why === 'refused' && res.msg) || NOTE[why] || NOTE.refused, btn: '', do: '', owed: read ? null : job };
+  s.why = why;
+  if (!read) s.fails += 1;
+  if (why === 'login') Object.assign(n, { btn: '重新登录', do: 'login' });
+  else if (why === 'update') Object.assign(n, { btn: '更新', do: 'update' });
+  else if (why === 'slow' || why === 'net') { if (!held) Object.assign(n, { btn: '再试一次', do: read ? 'reread' : 'retry' }); }
+  else if (read) Object.assign(n, { btn: '返回', do: 'leave' });
+  else { n.brief = true; s.dirty = true; }
+  s.notice = n;
+}
+
+const endQuiz = (s) => { s.dirty = true; home(s); };
+const afterSolo = (s) => {
+  if (s.run.ending.replace) go(s, 'ending', { step: 'last' });
+  else go(s, 'read', { step: 'text' }); // 原来的结局照讲，讲完故事页说一声 ending-bottom
+};
+
+const DONE = {
+  'run-duel'(s, d) {
+    if (s.scene === 'open' && s.step !== 'after' && s.run.start) {
+      if (d.resumed) home(s); else s.step = 'after';
+    } else if (s.scene === 'duel') {
+      const die = dieOf(s);
+      if (die && die.final) s.step = 'leave';
+      else if (d.blocked || d.off) { s.dirty = true; s.step = 'leave'; }
+    }
+  },
+  'run-open'(s) { if (s.scene === 'open' && s.step === 'after') home(s); },
+  'run-points'(s) { if (s.scene === 'points' && s.run.stat) home(s); },
+  'run-ball'(s) { if (s.scene !== 'ball') return; if (s.run.zero.length) s.dirty = true; else home(s); },
+  'q-shell'(s, d) {
+    if (s.scene !== 'quiz') return;
+    s.tell.push({ type: 'question-done', payload: { stop: s.quiz.stop, ...d } });
+    endQuiz(s);
+  },
+  'run-pet-mode'(s, d) { if (s.scene === 'pet') { s.tell.push({ type: 'pet-done', payload: d }); home(s); } },
+  'story-ending'(s) { if (s.scene === 'ending' && s.step === 'solo') afterSolo(s); },
+  'run-feel'(s, d) { s.feels = s.feels.filter((f) => f.id !== d.id); },
+};
+
+const ACT = {
+  start: (s) => send(s, 'start', { pet: s.pet }),
+  points: (s, p) => send(s, 'points', { hp: p.hp, sta: p.sta, luck: p.luck }),
+  roll: (s, p) => send(s, 'roll', { at: p.at }),
+  reroll: (s, p) => send(s, 'reroll', { at: p.at }),
+  accept: (s, p) => send(s, 'accept', { at: p.at }),
+  heal: (s, p) => send(s, 'heal', { what: p.what }),
+  check: (s, p) => send(s, 'check', { stop: p.stop, payload: p.payload }),
+  side: (s, p) => send(s, 'side', { payload: p }),
+  'pet.play': (s, p) => send(s, 'deed', { stop: p.stop }),
+  refresh: (s) => { s.dirty = true; },
+  close: (s) => { if (s.scene === 'quiz') { s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } }); endQuiz(s); } },
+  memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, 'card'); },
+  'pet.tap': (s) => { if (s.scene === 'story' && !s.broken['run-pet-mode']) go(s, 'pet', { feels: [] }); },
+};
+
+const PAGE = {
+  // 正文里的小骰子点了
+  'open-roll'(s, { kind, from }) {
+    if (s.scene !== 'story' || !SLOT[kind]) { s.tell.push({ type: 'die-idle', payload: { kind } }); return; }
+    if (!s.run.zero.length && s.run.canRoll !== kind) s.dirty = true;
+    Object.assign(s, { want: { kind, from: from || null }, feels: [] });
+    home(s);
+  },
+  // 打开一道题；支线的题 stop=0，题面在 run.side.question
+  question(s, p) {
+    const { side } = s.run;
+    if (s.scene !== 'story' || (p.stop === 0 && !(side && side.question && !side.done))) { s.tell.push({ type: 'question-closed', payload: { stop: p.stop } }); return; }
+    if (s.broken['q-shell']) { s.tell.push({ type: 'question-fallback', payload: { stop: p.stop } }); return; }
+    go(s, 'quiz', { quiz: p, feels: [] });
+  },
+  'question-update'(s, p) { if (s.scene === 'quiz') s.quiz = { ...s.quiz, ...p }; },
+  'question-close': (s) => ACT.close(s),
+  stopped: (s) => { s.dirty = true; }, // 走完一站、答错、看了提示：现有接口改过这一局，重读
+  'pet-open': (s) => ACT['pet.tap'](s),
+  'mid-seen'(s) { if (s.scene === 'story' && s.run.canRoll === 'mid') s.tell.push({ type: 'pet-say', payload: { text: s.run.say.mid } }); },
+  'ending-bottom'(s) { if (s.scene === 'read' && s.step === 'text') go(s, 'ending', { step: 'last' }); },
+  memento: (s) => ACT.memento(s),
+  back(s) { if (s.scene === 'card' || (s.scene === 'ending' && s.step === 'last')) go(s, 'read', { step: 'over' }); },
+  act: (s, p) => send(s, p.op, p.args), // 故事页自己的几件：hint {stop}、item {do, stop}
+};
+
+const PRESS = {
+  reread: (s) => { s.notice = null; s.dirty = true; },
+  retry(s) { s.retry = s.notice.owed; s.notice = null; s.dirty = true; }, // 先重读，确实没做成才再发同一份
+  login: (s) => { s.notice = null; s.dirty = true; s.tell.push({ type: 'login' }); },
+  update: (s) => { s.tell.push({ type: 'update' }); },
+  leave: (s) => { s.tell.push({ type: 'leave' }); },
+  // 下面是静态画面上的
+  start: (s) => ACT.start(s),
+  roll: (s) => send(s, 'roll', { at: s.kind }),
+  reroll: (s) => send(s, 'reroll', { at: s.kind }),
+  accept: (s) => send(s, 'accept', { at: s.kind }),
+  points: (s) => send(s, 'points', { ...s.run.suggest }),
+  heal: (s) => send(s, 'heal', { what: s.run.zero.length > 1 ? 'all' : s.run.zero[0] }),
+  memento: (s) => ACT.memento(s),
+  back: (s) => PAGE.back(s),
+  again: (s) => { s.tell.push({ type: 'again' }); },
+  next(s) { if (s.scene === 'open' && s.step !== 'after') s.step = 'after'; else home(s); },
+};
+
+const TICK = {
+  notice: (s) => { s.notice = null; },
+  leave: (s) => home(s),
+  feel: (s) => { s.feels = s.feels.slice(1); },
+  stuck: (s, t) => { s.broken = { ...s.broken, [t.part]: true }; },
+  home: (s) => home(s),
+};
+
+const ON = {
+  begin(s) { s.dirty = true; },
+  run(s, e) { take(s, e.run); },
+  answer(s, { id, res }) {
+    const job = s.flight && s.flight.id === id ? s.flight : s.reading === id ? { id, op: 'state' } : null;
+    if (job === s.flight) s.flight = null; else if (job) s.reading = 0;
+    take(s, res.run);
+    if (!job) return; // 同一份回执来第二次
+    const again = job.op === 'state' ? s.retry : null;
+    if (again) s.retry = null;
+    if (!res.ok) { fail(s, again ? { ...again, id } : job, res); return; }
+    if (s.notice && (job.op !== 'state' || s.notice.do === 'reread')) s.notice = null;
+    if (again && s.run && mark(s.run, again) === again.mark) send(s, again.op, again.args);
+  },
+  act(s, { name, payload }) {
+    if (TO_PAGE.includes(name)) s.tell.push({ type: name, payload: payload || {} });
+    else if (s.run && Object.hasOwn(ACT, name)) ACT[name](s, payload || {});
+  },
+  done(s, { part, detail }) { if (s.run && DONE[part]) DONE[part](s, detail || {}); },
+  page(s, { name, payload }) { if (s.run && Object.hasOwn(PAGE, name)) PAGE[name](s, payload || {}); },
+  press(s, e) {
+    const from = e.on === 'notice' ? s.notice : still(s);
+    if (from && (from.do === e.do || from.do2 === e.do)) PRESS[e.do](s);
+  },
+  broken(s, { part }) { s.broken = { ...s.broken, [part]: true }; },
+  tick(s, { key }) { const t = timers(s).find((x) => x.key === key); if (t) TICK[t.do](s, t); },
+  online(s) {
+    const n = s.notice;
+    if (n && (n.why === 'net' || n.why === 'slow') && n.btn) PRESS[n.do](s); else if (s.run) s.dirty = true;
+  },
+};
+
+// 不用等谁点，自己就该往下走的
+function settle(s) {
+  if (!s.run) return;
+  const { broken: b, run } = s;
+  if (b['run-feel']) s.feels = [];
+  if (s.scene === 'quiz' && b['q-shell']) {
+    s.tell.push({ type: 'question-fallback', payload: { stop: s.quiz.stop } });
+    endQuiz(s);
+  }
+  if ((s.scene === 'pet' && b['run-pet-mode']) || (s.scene === 'points' && b['run-points'] && run.stat) || (s.scene === 'ball' && b['run-ball'] && !run.zero.length)) home(s);
+  if (s.scene === 'story' && (run.phase !== 'PLAY' || (!s.feels.length && ballDue(s)))) home(s);
+  if (s.scene === 'ending' && s.step === 'solo' && (b['story-ending'] || !run.echo.length)) afterSolo(s); // 没写过话，没有第一屏
+}
+
+// 一次只问一件：先办玩家的事，再重读
+function pump(s) {
+  if (s.flight) return null;
+  if (s.queue.length) {
+    const { op, args } = s.queue[0];
+    s.n += 1;
+    s.queue = s.queue.slice(1);
+    s.flight = { id: s.n, op, args, mark: s.run ? mark(s.run, { op, args }) : '' };
+    return { id: s.n, op, args };
+  }
+  if (!s.dirty || s.reading) return null;
+  s.n += 1;
+  Object.assign(s, { dirty: false, reading: s.n });
+  return { id: s.n, op: 'state', args: { pet: s.pet } };
+}
+
+function next(state, event) {
+  const s = { ...state, tell: [] };
+  if (Object.hasOwn(ON, event.type)) ON[event.type](s, event);
+  settle(s);
+  const ask = pump(s);
+  // 掷骰还没演完，故事页先看旧的那一份，免得正文里提前露出点数
+  if (s.run && (!s.seen || !['open', 'points', 'duel'].includes(s.scene))) s.seen = s.run;
+  const { tell, ...rest } = s;
+  return { state: rest, view: view(rest), ask, tell };
+}
+
+module.exports = { create, next, NOTE };

@@ -1,0 +1,123 @@
+'use strict';
+// 流程状态 → 现在画什么。只读，不改状态。
+const SLOT = { mid: 'mid', end: 'end' };
+const FIRST = 'first';
+// 每个子组件最多占几块画布；同屏加起来不超过两块
+const CANVAS = { 'run-duel': 2, 'run-open': 0, 'run-points': 0, 'run-ball': 1, 'run-pet': 1, 'run-pet-mode': 2, 'q-shell': 2, 'run-feel': 1, 'story-ending': 2, 'run-card': 2 };
+
+const dieOf = (s) => (s.scene === 'duel' ? s.run[s.kind] : s.run.start);
+
+// 某一步做成了没有的记号：前后不一样就是做成了
+const MARK = {
+  start: (r) => !!r.start,
+  points: (r) => !!r.stat,
+  roll: (r, a) => !!r[a.at],
+  reroll: (r, a) => !!(r[a.at] && r[a.at].rerolled),
+  accept: (r, a) => !!(r[a.at] && r[a.at].final),
+  heal: (r) => `${r.heals.hp}-${r.heals.sta}`,
+  deed: (r, a) => r.deeds.includes(a.stop),
+  side: (r) => (r.side ? r.side.tries : ''),
+  check: (r, a) => (r.judge && r.judge.stop === a.stop ? r.judge.seq : 0),
+  hint: (r) => r.swaps,
+  item: (r, a) => (r.items.find((i) => i.stop === a.stop) || {}).in,
+};
+const mark = (run, job) => String(MARK[job.op] ? MARK[job.op](run, job.args) : '');
+
+const quiet = (run) => ((run.place || {}).quiet || []).includes(run.road.now);
+
+// 现在该动的是谁
+function focus(s) {
+  const { scene, step, run } = s;
+  if (s.notice && s.notice.btn) return 'notice';
+  if (scene === 'off') return 'story';
+  if (!run) return 'wait';
+  if (s.flight) return 'wait';
+  if (still(s)) return 'still';
+  const die = scene === 'open' || scene === 'duel' ? dieOf(s) : null;
+  if (scene === 'open') return step === 'after' ? (run.clue ? 'clue' : 'watch') : die ? 'watch' : 'die';
+  if (scene === 'points') return run.stat ? 'watch' : 'points';
+  if (scene === 'duel') return step === 'leave' || (die && die.final) ? 'watch' : die ? 'ask' : 'die';
+  if (scene === 'ball') return run.zero.length ? 'ball' : 'watch';
+  if (scene === 'quiz') return 'question';
+  if (scene === 'pet') return 'pet';
+  if (scene === 'card') return 'card';
+  if (scene === 'ending') return step === 'solo' ? 'watch' : 'memento';
+  if (scene === 'read') return step === 'text' ? 'ending-text' : 'memento';
+  if (run.zero.length && s.feels.length) return 'watch';
+  if (run.canRoll) return `${run.canRoll}-die`;
+  if (run.side && !run.side.done && !run.road.over) return 'side';
+  return 'stop';
+}
+
+// 子组件坏了，给一个能继续的静态画面。开局和分点在这里也一步不少
+function still(s) {
+  const { scene, step, run, broken: b } = s;
+  if (!run) return null;
+  const stat = (v) => [{ k: 'hp', name: '生命', n: v.hp }, { k: 'sta', name: '体力', n: v.sta }, { k: 'luck', name: '幸运', n: v.luck }];
+  const over = (d) => ({ num: String(d.n), ok: d.ok, text: d.ok ? '过了' : '没过' });
+  if (scene === 'open' && step !== 'after' && b['run-duel']) return run.start ? { ...over(run.start), btn: '继续', do: 'next' } : { text: run.say.lead, btn: '掷', do: 'start' };
+  if (scene === 'open' && step === 'after' && b['run-open']) return { text: run.clue || '', num: String(run.start.base), btn: run.clue ? '收下' : '继续', do: 'next' };
+  if (scene === 'points' && b['run-points'] && !run.stat) return { rows: stat(run.suggest), btn: '就这样分', do: 'points' };
+  if (scene === 'duel' && step !== 'leave' && b['run-duel']) {
+    const d = dieOf(s);
+    if (!d) return { text: run.say[s.kind], btn: '掷', do: 'roll' };
+    return { ...over(d), num: String(d.total), ...(d.final ? { btn: '继续', do: 'next' } : { btn: '重掷', do: 'reroll', btn2: '认了', do2: 'accept' }) };
+  }
+  if (scene === 'ball' && b['run-ball'] && run.zero.length) return { rows: stat(run.stat).filter((r) => run.zero.includes(r.k)), btn: '恢复', do: 'heal' };
+  if (scene === 'ending' && b['story-ending']) return { text: run.ending.lines.join('\n'), btn: '收下', do: 'memento' };
+  if (scene === 'card' && b['run-card']) return { num: run.card ? run.card.serial : '', btn: '再走一条线', do: 'again', btn2: '返回', do2: 'back' };
+  return null;
+}
+
+// 现在有哪些钟在走：到点了发 tick {key}。换了画面 key 就变，旧的自然作废
+function timers(s) {
+  const out = [];
+  const add = (what, ms, more) => out.push({ key: `${what}:${s.visit}:${(more && more.id) || ''}`, ms, do: what, ...more });
+  if (s.notice && s.notice.brief) add('notice', 2400, { id: s.notice.id });
+  if (!s.run) return out;
+  if (s.scene === 'duel' && s.step === 'leave') add('leave', 460); // 大骰子飞回正文里
+  if (s.feels.length) add('feel', 5000, { id: s.feels[0].id });
+  // 回执已经到了，组件却迟迟不说演完：换静态画面
+  const stuck = (part, ms) => { if (!s.broken[part]) add('stuck', ms, { part, id: part }); };
+  const die = s.scene === 'open' || s.scene === 'duel' ? dieOf(s) : null;
+  if (die && die.final && s.step === '') stuck('run-duel', 20000);
+  if (s.scene === 'open' && s.step === 'after' && !s.run.clue) stuck('run-open', 12000);
+  if (s.scene === 'points' && s.run.stat && !s.broken['run-points']) add('home', 8000);
+  if (s.scene === 'ball' && !s.run.zero.length && !s.broken['run-ball']) add('home', 8000);
+  if (s.scene === 'ending' && s.step === 'solo') stuck('story-ending', 30000);
+  return out;
+}
+
+function parts(s) {
+  const { scene, step, run, broken: b } = s;
+  const list = [];
+  const put = (name, data, more) => { if (!b[name]) list.push({ name, data: data || {}, ...more }); };
+  if (scene === 'open') {
+    put('run-duel', { kind: FIRST });
+    put('run-open', { step: step === 'after' ? 'after' : run.start || (s.flight && s.flight.op === 'start') ? 'roll' : 'lead' });
+  } else if (scene === 'points') {
+    put('run-duel', { kind: FIRST });
+    put('run-points');
+  } else if (scene === 'duel') put('run-duel', { kind: s.kind, from: s.from });
+  else if (scene === 'ball') { put('run-ball'); put('run-pet'); } else if (scene === 'quiz') put('q-shell', { ...s.quiz, checkFail: s.fails });
+  else if (scene === 'pet') put('run-pet-mode');
+  else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed });
+  else if (scene === 'card') put('run-card');
+  else if (scene === 'story' && !quiet(run)) put('run-pet');
+  // 题里已经有两块画布，掉心只动那一排图标，不再开画布
+  if (s.feels.length) put('run-feel', { event: s.feels[0], over: scene !== 'quiz' }, { calm: scene === 'quiz' });
+  return list;
+}
+
+function view(s) {
+  const list = s.run && s.scene !== 'off' ? parts(s) : [];
+  const f = focus(s);
+  list.forEach((p) => { p.data = { ...p.data, focus: f }; });
+  return {
+    scene: s.scene, step: s.step, kind: s.kind, focus: f, parts: list, still: s.run ? still(s) : null, notice: s.notice,
+    pet: s.lock || s.pet, wait: !!s.flight || (!s.run && !!s.reading), fails: s.fails, why: s.why, timers: timers(s),
+    canvas: list.reduce((n, p) => n + (p.calm ? 0 : CANVAS[p.name]), 0),
+  };
+}
+
+module.exports = { SLOT, CANVAS, dieOf, mark, still, timers, view };

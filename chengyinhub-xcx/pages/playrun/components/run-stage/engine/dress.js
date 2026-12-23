@@ -1,0 +1,37 @@
+'use strict';
+// 子组件的 data 里，要从一局状态和故事页资料（page）拼出来的那几份。接口见各组件的 HOOK.md。
+const last = (list) => list[list.length - 1] || null;
+
+function side(run, d) {
+  const q = run.side && run.side.question;
+  return q && !d.kit ? { ...d, kit: { ...q.config, type: q.kit }, name: d.name || run.side.title } : d;
+}
+
+function card(run, page) {
+  const { ending } = run;
+  const echo = run.echo || [];
+  return {
+    actions: [{ type: 'share', text: '分享' }, { type: 'again', text: '再走一条线' }, { type: 'record', text: '这一趟的记录' }],
+    ...page.card,
+    dice: [run.start, run.mid, run.end].filter(Boolean),
+    serial: run.card ? run.card.serial : '',
+    date: run.card ? run.card.completedAt : '',
+    said: last(echo.filter((e) => e.stop !== 0)),
+    sideSaid: last(echo.filter((e) => e.stop === 0)),
+    closing: last(ending.lines) || (page.ending || {}).closing || '',
+  };
+}
+
+function dress(part, run, page = {}) {
+  const d = part.data;
+  if (part.name === 'run-duel') return { ...d, icons: page.icons || {} };
+  if (part.name === 'run-points' || part.name === 'run-ball') return { ...d, ...(page.ball && part.name === 'run-ball' ? page.ball : {}) };
+  if (part.name === 'q-shell') return d.stop === 0 ? side(run, d) : d;
+  if (part.name === 'run-pet-mode') return { ...page.petMode, ...d };
+  if (part.name === 'run-pet') return { ...page.petAt, ...d };
+  if (part.name === 'story-ending') return { ...page.ending, ...d };
+  if (part.name === 'run-card') return { ...card(run, page), ...d };
+  return d;
+}
+
+module.exports = { dress };
