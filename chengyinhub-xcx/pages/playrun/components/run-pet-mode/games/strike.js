@@ -2,6 +2,7 @@
 const K = require('./_kit.js'), D = 25, S = [2.5, 3.3, 4.2], TOL = [.34, .28, .22];
 const off = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
 module.exports = K.define('strike', {
+  pu: 3.7,
   init(s) { Object.assign(s, { a: 2.2, n: 0, miss: 0, wait: 0, last: '' }); K.place(s, D, .8, 1); K.side(s, 15); },
   on: { win(s) { K.end(s, true); }, lose(s) { K.end(s, false); } },
   input(s, ev) {

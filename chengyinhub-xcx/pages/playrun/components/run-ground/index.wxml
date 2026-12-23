@@ -3,8 +3,8 @@
     <canvas type="2d" class="rg__cv" disable-scroll="{{false}}" aria-hidden="true"></canvas>
   </view>
   <slot/>
-  <view wx:if="{{line}}" class="rg__say {{kind}} {{tap ? 'is-act' : ''}}" style="{{say}}" hover-class="{{tap ? 'rg-press' : 'none'}}" hover-stay-time="80" aria-role="{{tap ? 'button' : 'text'}}" aria-live="polite" aria-label="{{line || ''}}" catchtap="onSay">
+  <view wx:if="{{line}}" class="rg__say {{kind}} {{pre ? 'is-pre' : ''}} {{tap ? 'is-act' : ''}}" style="{{say}}" hover-class="{{tap ? 'rg-press' : 'none'}}" hover-stay-time="80" aria-role="{{tap ? 'button' : 'text'}}" aria-live="polite" aria-label="{{line || ''}}" catchtap="onSay">
     <view class="rg__tip" style="{{tail}}"></view>
-    <view wx:for="{{lines}}" wx:key="index" class="rg__line">{{item || ''}}</view>
+    <view wx:for="{{lines}}" wx:key="i" class="rg__line">{{item.t || ''}}</view>
   </view>
 </view>
