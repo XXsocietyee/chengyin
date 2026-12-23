@@ -40,6 +40,8 @@ const { chromium } = require('playwright');
           return;
         }
         st = F.check(st, s.payload, key);
+        const j = st.run.judges[3];
+        if (j.result === 'wrong') j.peek = { text: '渡口', at: { a: 0, b: 1, c: 2 } }; // 服务器答错以后带的
         const r = C.receipt(kit, q, st);
         if (r.all) st.run.words = [{ stop: 3, text: '渡口' }];
         me.setData({ phase: r.all ? 'right' : 'wrong', receipt: r, data: C.question(kit, look, st) });

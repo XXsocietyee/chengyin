@@ -47,6 +47,10 @@ async function run(browser, html, noGl) {
     const R = G().L.rows;
     await go([[195, G().tip[1]], [320, R[0].y0 - 9], [320, R[0].y1 + 6], [70, R[1].y0 - 9], [70, R[1].y1 + 40]]);
     await until(() => G().ph === 'pull');
+    // 读屏代点：只有按下和点按，没有松手。换过去再换回来，不能卡在按着
+    const tap = (i) => { me.onDown({ touches: [touch(undefined, 195, 330)], changedTouches: [touch(undefined, 195, 330)] }); me.onTap({ currentTarget: { dataset: { i } } }); };
+    tap(1); const other = G().L.rows[1].side; tap(1); if (other !== 1 || G().L.rows[1].side !== -1 || G().dn) throw new Error('点按卡住了');
+    window.OUT = window.OUT.filter((x) => x[0] !== 'busy');
     me.demo(); await nap(80);
     await go([[210, 260], [330, 260]]);
     me.set({ phase: 'judging' });
@@ -64,7 +68,7 @@ async function run(browser, html, noGl) {
   A.deepEqual(errors, []);
   A.deepEqual(out.answer, [{ answer: { bin: 'a', rows: ['x', 'y'], in: ['x'] } }]);
   A.equal(out.settle.length, 1); A.equal(out.settle[0][1].seq, 1); A.match(out.settle[0][1].image, /^tmp-\d{4,}/); A.ok(out.settle[0][1].at.w > 300); A.ok(out.settle[0][1].box.bottom > 206);
-  A.deepEqual(out.busy, [true, false, true, false]);
+  A.deepEqual(out.busy, [true, false]);
   A.ok(out.size[0] <= 1365 && out.size[1] <= 1365);
   A.deepEqual(out.freed, [1, 1, null]);
   A.equal(out.flat, noGl);

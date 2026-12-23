@@ -216,6 +216,22 @@ public class UmsMemberServiceImpl implements IUmsMemberService
         return id == null ? null : umsMemberMapper.selectHeroBgById(id);
     }
 
+    /** 现有的五个伙伴:阿蓬、豆芽、咕嘟、麻薯、绵绵 */
+    private static final java.util.Set<String> PETS = java.util.Set.of("peng", "douya", "gudu", "mashu", "mian");
+
+    @Override
+    public String selectPetById(Long id)
+    {
+        String pet = id == null ? null : umsMemberMapper.selectPetById(id);
+        return pet != null && PETS.contains(pet) ? pet : null;
+    }
+
+    @Override
+    public boolean updatePet(Long id, String pet)
+    {
+        return id != null && pet != null && PETS.contains(pet) && umsMemberMapper.updatePet(id, pet) > 0;
+    }
+
     @Override
     public Long lockMemberById(Long id)
     {

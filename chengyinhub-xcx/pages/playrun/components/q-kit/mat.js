@@ -6,7 +6,7 @@ const { offscreen } = require('./stage.js');
 const { NEON } = require('./colors.js');
 const { VS, COM, FS } = require('./mat-glsl.js');
 
-const FONT = 'Rub,"STKaiti",serif';
+const FONT = 'CyMaShan,STKaiti,serif';   // 毛笔字，名字同 skins 的 brush
 
 // 盒式模糊，t 遍，直接改 a
 function blur(a, w, h, r, t) {

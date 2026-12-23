@@ -12,7 +12,7 @@ const { Model, tray, board, FIXED } = require('./model.js');
 const S = require('./style.js');
 
 const D = 2;
-const FACE = 'Rub,STKaiti,"Kaiti SC",KaiTi,serif';
+const FACE = 'CyMaShan,STKaiti,"Kaiti SC",KaiTi,serif';
 const SHIFT = [[-0.1, 0.1], [0.1, 0.1], [0.08, -0.08], [-0.08, -0.1], [0, 0.12], [0.12, 0], [-0.12, 0], [0, -0.1]];
 const PAD = { survival: 7, cyber: 24, paper: 5, stardust: 8 };
 

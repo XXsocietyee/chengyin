@@ -198,7 +198,7 @@ test('读屏：只点按就能做完', () => {
 });
 
 test('重进已经判对的：直接是演完的样子，不重演', async () => {
-  const run = { enabled: true, judge: { stop: 2, kind: 'spell', seq: 3, result: 'solved', bad: [], done: { text: '渡口' } } };
+  const run = { enabled: true, judges: { 2: { stop: 2, kind: 'spell', seq: 3, result: 'solved', bad: [], done: { text: '渡口' } } } };
   const t = open(demo.KIT, { extra: { run, stop: 2 } });
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(t.play.model.picks(), { 0: '渡', 1: '口' });

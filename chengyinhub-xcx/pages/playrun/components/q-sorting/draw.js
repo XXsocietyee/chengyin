@@ -14,7 +14,7 @@ const MAX = 1365;
 // 纸、字、两边的光，和原型 colors(x) 同一套算法
 function tones(look, pal) {
   const C = colors(look, pal);
-  const t = { C, look: C.mat, lt: C.lt, face: C.face, tb: 1, bad: skin(look, pal).bad };
+  const t = { C, look: C.mat, lt: C.lt, face: C.face, tb: 1, bad: skin(look, pal).badText };
   if (C.mat === 'paper') return Object.assign(t, { cp: C.lt ? mixHex(C.bg, '#fffdf4', 0.62) : mixHex(C.bg, '#ffffff', 0.11), ck: C.k, ca: C.gold, cb: C.gold, ct: C.lt ? '#b9cad3' : '#ffd08a', tb: C.lt ? 1 : 1.62 });
   if (C.mat === 'survival') return Object.assign(t, { cp: C.lt ? mixHex(C.bg, C.ink, 0.2) : mixHex(mixHex(C.bg, '#2b3238', 0.6), '#a9b0ae', 0.3), ck: C.k, ca: C.lt ? '#c8912c' : '#f0b950', cb: C.gold, ct: C.gold });
   if (C.mat === 'cyber') return Object.assign(t, { cp: mixHex('#171a26', C.lt ? '#343847' : C.bg, 0.35), ck: '#ffffff', ca: NEON[C.pal] || NEON.default, cb: '#35b6ff', ct: C.gold });
@@ -167,7 +167,7 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
     });
     uniforms(gl, prog, {
       X: X.bind(0), D: near.bind(1), Q: far.bind(2), N: grain.bind(3),
-      S: [box.w * D, H * D], tp: [G.dot[0] * D, (G.dot[1] - oy) * D],
+      S: [box.w * D, H * D], tp: G.dotR > 0.3 ? [G.dot[0] * D, (G.dot[1] - oy) * D] : [-600, -600],
       R: [L.sl * D, (L.top - oy) * D, (L.sr - L.sl) * D, (L.bot - L.top) * D],
       rw, pl: [G.dl[0] * D, G.dr[0] * D, G.dl[1] * D, G.dr[1] * D],
       T: (G.now - G.t0) % 60, I: G.I, lt: T.lt ? 1 : 0, uF: (G.fy - oy) * D, uE: G.fs / (G.maxLen || 1),

@@ -16,7 +16,7 @@ const RUN = { enabled: true, judge: null };
 /** 一张桌子：外壳那几件事（题面、判题、状态）在这里用最少的代码替一下 */
 function table(env, kit, opt) {
   const o = Object.assign({ key: KEY, delay: 0.25 }, opt), W = env.W, H = env.H;
-  const kai = env.look === 'paper' ? '"CY WenKai","Kaiti SC",STKaiti,serif' : '-apple-system,"PingFang SC","Noto Sans SC",sans-serif';
+  const kai = env.look === 'paper' ? 'CyWenKai,"Kaiti SC",STKaiti,serif' : '-apple-system,"PingFang SC","Noto Sans SC",sans-serif';
   const say = env.text('', `left:28px;right:28px;font:500 14.5px/1.5 ${kai}`);
   const q = env.text(kit.prompt || kit.title, `left:28px;right:28px;top:122px;font:500 20px/1.62 ${kai}`);
   const y0 = Math.ceil(q.offsetTop + q.offsetHeight);
@@ -26,7 +26,7 @@ function table(env, kit, opt) {
   const area = { w: W, h: H, top: y0 + 46, bottom: H - 40, dpr: env.dpr };
   const el = {}, clock = Clock({ clock: env.clock, reduced: env.reduced });
   const node = (k, css) => { if (!el[k]) { el[k] = env.root.ownerDocument.createElement('div'); env.root.appendChild(el[k]); } el[k].style.cssText = `position:absolute;${css}`; return el[k]; };
-  const FONT = 'text-align:center;font-family:Rub,STKaiti,"Kaiti SC",KaiTi,serif;';
+  const FONT = 'text-align:center;font-family:CyMaShan,STKaiti,"Kaiti SC",KaiTi,serif;';
   const out = {
     set(p) {
       if ('tray' in p) node('tray', p.tray);

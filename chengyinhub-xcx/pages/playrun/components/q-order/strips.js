@@ -1,6 +1,6 @@
 // 一条一条的材料：撕口、底子、字、显字。算法照搬原型 kinds/order/kind.js，改动：
 //   字形外框自己扫像素（微信 measureText 只有 width）；阴影自己糊（不靠画布外的 shadow）；
-//   大字答对以后才有，所以分两段：先只有痕迹，字来了再从痕迹里浮出来（kw 0～1）。
+//   大字判过以后才有（对了是 word，错了是 peek），所以分两段：先只有痕迹，字来了再从痕迹里浮出来（kw 0～1）。
 const { clamp: cl, smooth: sm, mix, hex: hx, mixHex: mx, lum, fb, wn } = require('../q-kit/u.js');
 const { MAT, D, P, FR } = require('./layout.js');
 
@@ -593,7 +593,7 @@ function createStrips(G) {
     s.rc.clearRect(0, 0, rw, s.rh);
   }
 
-  // 大字来了。拆成几步，一帧做一步，不卡手
+  // 大字来了。拆成几步，一帧做一步，不卡手。list：[取这一条, 它露整张字的哪一段（离顶多远）]
   function wordJobs(word, list, after) {
     let q;
     return [
@@ -618,7 +618,9 @@ function createStrips(G) {
           }
         } else fB = blur(fM.slice(), rw, fh, paper ? 3 : stone ? 2 : 4);
       },
-    ].concat(list.map(([s, y]) => () => {
+    ].concat(list.map(([get, y]) => () => {
+      const s = get();
+      if (!s) return;
       cut(s, y);
       if (neon) halo(s);
     }), after);
