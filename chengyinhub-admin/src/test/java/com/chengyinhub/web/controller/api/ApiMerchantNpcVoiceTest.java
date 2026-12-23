@@ -143,6 +143,8 @@ class ApiMerchantNpcVoiceTest {
                     return list == null || list.isEmpty() ? null : list.get(0);
                 });
         ReflectionTestUtils.setField(controller, "voiceEnrollmentService", enrollment.service);
+        ReflectionTestUtils.setField(controller, "voiceWithdrawal", new com.chengyinhub.business.service.ai.NpcVoiceWithdrawalService(
+                enrollment.service, mock(com.chengyinhub.business.service.ai.NpcVoiceRetirement.class), npcProfileMapper));
     }
 
     @Test

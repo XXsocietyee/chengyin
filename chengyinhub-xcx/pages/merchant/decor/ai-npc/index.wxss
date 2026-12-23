@@ -294,3 +294,15 @@
 .npc-option { transition: var(--cy-tr-press); }
 .npc-voice-hold { transition: var(--cy-tr-press); }
 .cy-spr:not(.cy-pressed) { transition: var(--cy-tr-release), transform var(--cy-motion-standard) var(--cy-ease-standard); }
+
+/* 声音克隆开关:一行标签 + 开关,无动效 */
+.npc-voice-clone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--cy-space-2) 0;
+}
+.npc-voice-clone__label {
+  font-size: var(--cy-type-body);
+  color: var(--cy-color-text-primary);
+}

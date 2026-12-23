@@ -27,6 +27,8 @@ function fixture(kind, previousStorage) {
   const file=path.resolve(__dirname,'../../',kind==='merchant'?'pages/merchant/decor/ai-npc/index.js':'pages/topic/components/cy/node-npc-form/index.js');
   vm.runInNewContext(fs.readFileSync(file,'utf8'),{getApp:()=>app,Page:d=>{definition=d;},Component:d=>{definition=d;},wx:storage,
     setTimeout:()=>0,clearTimeout(){},console,require(id){
+      // 声音克隆开关另有专测(voice-clone-switch.test.js);这里只给不发请求的桩,本文件断言的请求序列不变。
+      if (id.endsWith('voice-clone-switch.js')) return { createVoiceCloneSwitch: () => ({ load: () => Promise.resolve(), change: () => Promise.resolve() }) };
       if(id.endsWith('voice-enrollment-journal.js'))return journal;
       if(id.endsWith('modal.js'))return {show:options=>modals.push(options)};
       if(id.endsWith('merchant-theme.js'))return {merchantPageShow(){},merchantPageRestore(){}};

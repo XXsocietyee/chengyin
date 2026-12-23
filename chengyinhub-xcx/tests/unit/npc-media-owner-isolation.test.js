@@ -28,6 +28,8 @@ function fixture(kind) {
     getApp: () => app, wx, Page: d => { definition = d; }, Component: d => { definition = d; },
     setTimeout(fn) { state.timers.push(fn); return state.timers.length; }, clearTimeout() {}, console,
     require(id) {
+      // 声音克隆开关另有专测(voice-clone-switch.test.js);这里只给不发请求的桩,本文件断言的请求序列不变。
+      if (id.endsWith('voice-clone-switch.js')) return { createVoiceCloneSwitch: () => ({ load: () => Promise.resolve(), change: () => Promise.resolve() }) };
       if (id.endsWith('voice-enrollment-journal.js')) return require('../../pages/topic/utils/voice-enrollment-journal.js');
       if (id.endsWith('pixel-avatar.js')) return { AVATAR_IDS: ['one'], stringifyCode: () => 'px1:one', isPixelAvatar: () => false };
       if (id.endsWith('pixel-avatar-data.js')) return { AVATARS: { one: { name: 'fixture' } } };

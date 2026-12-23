@@ -40,6 +40,10 @@
 
     <view class="nnf-field">
       <view class="nnf-label">声音 <text class="nnf-optional">选填</text></view>
+      <view class="nnf-voice-clone">
+        <text class="nnf-voice-clone__label">声音克隆</text>
+        <cy-switch checked="{{voiceCloneOn}}" disabled="{{voiceCloneBusy}}" bind:change="onVoiceCloneChange" accessibility-label="声音克隆" />
+      </view>
       <view class="nnf-voice-status">{{voiceStatusText}}</view>
       <cy-inline-error wx:if="{{voiceError}}" kind="error" title="声音暂未完成" sub="{{voiceError}}"
         action="{{voiceUnknown ? '查询原请求' : ''}}" bind:action="refreshVoice" />

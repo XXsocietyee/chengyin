@@ -63,6 +63,8 @@ function load(options = {}) {
   };
   require('../helpers/voice-enrollment-environment.cjs').install(app, wx);
   const localRequire = (id) => {
+    // 声音克隆开关另有专测(voice-clone-switch.test.js);这里只给不发请求的桩,本文件断言的请求序列不变。
+    if (id.endsWith('voice-clone-switch.js')) return { createVoiceCloneSwitch: () => ({ load: () => Promise.resolve(), change: () => Promise.resolve() }) };
     if (id.endsWith('voice-enrollment-journal.js')) return require('../../pages/topic/utils/voice-enrollment-journal.js');
     if (id.endsWith('modal.js')) return { show() {} };
     if (id.endsWith('pixel-avatar.js')) return {

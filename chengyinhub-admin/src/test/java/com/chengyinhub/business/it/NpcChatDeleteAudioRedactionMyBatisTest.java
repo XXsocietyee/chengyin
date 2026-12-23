@@ -45,7 +45,7 @@ class NpcChatDeleteAudioRedactionMyBatisTest {
                     + " status varchar(16) not null, safety_decision varchar(16), error_code varchar(64),"
                     + " limit_type varchar(32), retry_after_seconds int, retryable tinyint, safe_text varchar(512),"
                     + " ai tinyint, lease_token varchar(64), lease_until datetime, active_slot tinyint,"
-                    + " completed_at datetime, create_time datetime, update_time datetime, audio_asset_id bigint)");
+                    + " completed_at datetime, create_time datetime, update_time datetime, audio_asset_id bigint, audio_voice_hash char(64))");
         }
         return session;
     }
