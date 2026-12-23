@@ -49,7 +49,7 @@ function playWin(o) {
     pen.n = 0; const u = now(), a = die.at(), b = pet && pet.box && pet.box(); if (die.pos) A.splice(0, 3, ...vec(die.pos));
     const D = Math.max(1, -P[2] - (v.dz || 0)), H = b && b.h ? b.h / .98 : 0; g.save();
     if (u.solid > .004) { map.place(v, A, B, P, [Math.max(1, H * D / v.f), Math.max(1, H * D / v.f)], a); const pad = kit.pad('map', map.w, map.h); if (pad.by !== me) { pad.by = me; map.stale(); } if (map.paint(pad, u, u.cA, u.cF, s.hers)) pen.n++; stick(g, pad.cv, 0, 0, v.W, v.H, 1); }
-    if (k === 3 && u.lit > .02 && u.R > 0) { lines = lines || cracks(k, A, org, v); drawJoints(g, lines, v, u, pen); }
+    if (k === 3 && (u.lit > .02 || u.ka > .05)) { lines = lines || cracks(k, A, org, v); drawJoints(g, lines, v, u, pen); }
     if (u.au > .004) { lines = lines || cracks(k, A, org, v); drawCracks(g, lines, k, v, u, pen); }
     if (k === 1 && u.lit > .1 && u.R > 3 && u.R < 120) drawPaper(g, A, v, u, pen);
     if (u.glo > .01) drawFan(g, k, v.W, a, u, u.cA, u.cF, pen);

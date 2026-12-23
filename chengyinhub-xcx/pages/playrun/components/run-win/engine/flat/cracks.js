@@ -28,7 +28,7 @@ const G = 'rgb(255,163,31)', M = 'rgb(255,189,82)', W = 'rgb(255,226,151)'; /* d
 /* pen 记着画了几笔 */
 function drawCracks(g, C, k, view, u, pen) {
   const cz = -(view.dz || 0), cx = view.dx || 0, X = (x, z) => view.W / 2 + (x - cx) * view.f / max(3, cz - z), Y = z => view.hz + 9.6 * view.f / max(3, cz - z), sets = [[], [], []], head = [];
-  C.lines.forEach(l => { const r = u.aR - l[4] - l[5] * 7; if (r < .8) return; sets[l[4] < 15 ? 0 : l[4] < 32 ? 1 : 2].push(l); if (Math.abs(r - 1.6) < 3.2 || Math.abs(u.aP - l[4] - l[5] * 4) < 3) head.push(l); });
+  C.lines.forEach(l => { const r = u.aR - l[4] - l[5] * 7; if (r < .8) return; sets[l[4] < 15 ? 0 : l[4] < 32 ? 1 : 2].push(l); if (l[4] < 36 && (Math.abs(r - 1.6) < 3.2 || Math.abs(u.aP - l[4] - l[5] * 4) < 3)) head.push(l); });
   const path = L => { g.beginPath(); L.forEach(l => { g.moveTo(X(l[0], l[1]), Y(l[1])); g.lineTo(X(l[2], l[3]), Y(l[3])); }); }, stroke = (w, c, a) => { g.lineWidth = w; g.strokeStyle = c; g.globalAlpha = min(1, a); g.stroke(); pen.n++; };
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const thin = k === 0 ? .8 : 1.35, soft = k === 1 ? .7 : k === 2 ? .8 : k === 0 ? .6 : 1;
   if (u.full) [[0, 99], [1, 9]].forEach(([wave, w]) => { const L = C.cells.filter(c => u.aR - c[2] - c[1] * 7 > 4 && (!wave || Math.abs(u.aP - c[2] - c[1] * 4) < w)); if (!L.length) return; g.beginPath(); L.forEach(([P]) => { P.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[0], p[1]), Y(p[1]))); g.closePath(); }); g.fillStyle = G; g.globalAlpha = min(1, u.au * (wave ? .26 : .15)); g.fill(); pen.n++; });
@@ -47,6 +47,9 @@ function drawPaper(g, A, view, u, pen) {
 function drawJoints(g, C, view, u, pen) {
   const cz = -(view.dz || 0), cx = view.dx || 0, X = (x, z) => view.W / 2 + (x - cx) * view.f / max(3, cz - z), Y = z => view.hz + 9.6 * view.f / max(3, cz - z);
   g.save(); g.strokeStyle = 'rgb(0,0,0)'; g.lineCap = 'butt'; /* ds-ok 砖缝 */
-  [[0, 17, 5.5, .62], [17, 27, 3, .55], [27, 46, 1.6, .42]].forEach(([a, b, w, al]) => { g.beginPath(); let n = 0; C.lines.forEach(l => { const D = cz - (l[1] + l[3]) / 2; if (D < a || D >= b || u.t - reach(l[4]) < .12) return; n++; g.moveTo(X(l[0], l[1]), Y(l[1])); g.lineTo(X(l[2], l[3]), Y(l[3])); }); if (!n) return; g.lineWidth = w; g.globalAlpha = min(1, al * u.lit); g.stroke(); pen.n++; }); g.restore();
+  [[0, 17, 5.5, .62], [17, 27, 3, .55], [27, 46, 1.6, .42]].forEach(([a, b, w, al]) => { g.beginPath(); let n = 0; C.lines.forEach(l => { const D = cz - (l[1] + l[3]) / 2; if (D < a || D >= b || u.t - reach(l[4]) < .12) return; n++; g.moveTo(X(l[0], l[1]), Y(l[1])); g.lineTo(X(l[2], l[3]), Y(l[3])); }); if (!n) return; g.lineWidth = w; g.globalAlpha = min(1, al * u.lit); g.stroke(); pen.n++; });
+  /* 还没放开：只有你那颗脚下亮着的那一小块看得见砖缝 */
+  if (u.lit < .02 && u.ka > .05) { g.beginPath(); C.lines.forEach(l => { if (l[4] < 9) { g.moveTo(X(l[0], l[1]), Y(l[1])); g.lineTo(X(l[2], l[3]), Y(l[3])); } }); g.lineWidth = 4; g.globalAlpha = min(1, u.ka * .5); g.stroke(); pen.n++; }
+  g.restore();
 }
 module.exports = { drawJoints, drawPaper, cracks, drawCracks };
