@@ -7,6 +7,10 @@ const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const { open, ROOM } = require('./engine/run.js');
 
+const SKY = 78;                                          // 镜片最高到这里，再往上是返回和提示
+const low = (a) => Math.min(a.bottom, a.h - 38);         // 图的底边最低到哪
+const foot = (a) => Math.min(a.h, low(a) + ROOM);         // 画布的底边：圈和水痕还要往下一点
+
 Component({
   behaviors: [base],
   properties: {
@@ -47,15 +51,16 @@ Component({
       this.close();
       this.key = key;
       const top = Math.max(0, a.top - ROOM);
-      this.setData({ cv: `top:${top}px;height:${a.bottom - top}px`, rows: [], live: '' }, () => {
+      const up = Math.max(0, top - SKY);
+      this.setData({ cv: `top:${top - up}px;height:${foot(a) - top + up}px`, rows: [], live: '' }, () => {
         if (this.key !== key) return;
-        pickCanvas(this, this.data.gl ? '.qi__cv--gl' : '.qi__cv--2d').then((r) => { if (this.on && this.key === key && r) this.start(r.canvas, top); });
+        pickCanvas(this, this.data.gl ? '.qi__cv--gl' : '.qi__cv--2d').then((r) => { if (this.on && this.key === key && r) this.start(r.canvas, top, up); });
       });
     },
-    start(canvas, top) {
+    start(canvas, top, up) {
       const { area: a, look, pal, reduced, data: q, gl } = this.data;
-      const H = a.bottom - top;
-      const st = stage(canvas, { w: a.w, h: H, dpr: Math.min(2, a.dpr || 2), type: gl ? 'webgl' : '2d' });
+      const H = foot(a) - top;
+      const st = stage(canvas, { w: a.w, h: H + up, dpr: Math.min(2, a.dpr || 2), type: gl ? 'webgl' : '2d' });
       const flat = () => { this.close(); this.setData({ gl: false }, () => this.open()); };
       this.top = top;
       this.st = st;
@@ -64,7 +69,7 @@ Component({
       if (gl && !st.gl) { flat(); return; }
       try {
         this.r = open({
-          st, clock: this.clk, look, pal, reduced, options: q.options, W: a.w, H, flat,
+          st, clock: this.clk, look, pal, reduced, options: q.options, W: a.w, H, up, top, y1: low(a) - top, room: a.h - 228, flat,
           say: () => this.room(),
           answer: (i) => { this.say('在等结果'); this.triggerEvent('answer', { answer: { index: i } }); },
           settle: (d) => this.settled(d),
@@ -121,7 +126,7 @@ Component({
       const { seq } = this.seen;
       const { r, top } = this;
       const { m } = r;
-      const box = { low: top + m.low(), floor: this.data.area.bottom - 22, cw: m.cw() };
+      const box = { low: top + m.low(), floor: low(this.data.area), cw: m.cw() };
       if (!d.ok) {
         this.bad[this.data.data.options[d.pick].id] = true;
         this.say(`第 ${d.pick + 1} 张不是`);
