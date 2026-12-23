@@ -199,6 +199,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         update cms_topic set journey_story_json = #{journeyStoryJson} where id = #{topicId}
     </update>
 
+    <update id="updateReopenedJourneyRules">
+        update cms_topic set journey_rules_json = #{journeyRulesJson} where id = #{topicId}
+    </update>
+
     <update id="completeReopenRequest">
         update topic_edition_reopen_request
            set new_topic_id = #{newTopicId}

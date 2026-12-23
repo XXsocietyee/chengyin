@@ -793,6 +793,12 @@ test('remote 接线：真的 index.js 不建子组件、不开钟，visit 交给
     assert.equal(q.out.run[q.out.run.length - 1].run.start, null);
     away.stage.life('detached');
     assert.equal(away.stage.state(), null);
+    q.stage.onPress({ currentTarget: { dataset: { on: 'still', do: 'visit' } } });
+    assert.equal(q.stage._s.away, true);
+    q.stage.resume(null, false); // 那边什么都没带回来
+    await q.wait();
+    assert.equal(q.stage._s.away, false);
+    assert.equal(q.stage.data.still.do, 'visit', '能再点一次');
     q.stage.life('detached');
   } finally { rt.end(); }
 });

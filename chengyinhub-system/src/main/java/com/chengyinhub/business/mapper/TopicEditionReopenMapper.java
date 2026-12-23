@@ -35,5 +35,8 @@ public interface TopicEditionReopenMapper {
     /** R8-STORY:新期剧情配置在章节重建后按 old→new 章节 id 重映射再回填。 */
     int updateReopenedJourneyStory(@Param("topicId") Long topicId, @Param("journeyStoryJson") String journeyStoryJson);
 
+    /** 掷骰一局:新期章节重建后,骰子放的那一章按 old→new 章节 id 换好再回填。 */
+    int updateReopenedJourneyRules(@Param("topicId") Long topicId, @Param("journeyRulesJson") String journeyRulesJson);
+
     int completeReopenRequest(@Param("requestId") Long requestId, @Param("newTopicId") Long newTopicId);
 }
