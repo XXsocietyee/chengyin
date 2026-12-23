@@ -1,8 +1,9 @@
 // 时钟。动画一律走它，不直接用 Date.now / setTimeout，检查时才能快进。
-// clock = { now(), raf(fn) -> id, caf(id), wait(ms) -> Promise, free() }
+// clock = { now(), raf(fn) -> id, caf(id), wait(ms) -> Promise<到点 true，中途 free 是 false>, free() }
 function build(now, raf, caf) {
   let dead = false;
   const live = new Set();
+  const waiting = new Set();
   const clock = {
     now,
     raf(fn) {
@@ -19,9 +20,18 @@ function build(now, raf, caf) {
       caf(id);
     },
     wait(ms) {
+      if (dead) return Promise.resolve(false);
       const end = now() + ms;
       return new Promise((resolve) => {
-        const step = () => (now() >= end ? resolve() : clock.raf(step));
+        waiting.add(resolve);
+        const step = () => {
+          if (now() < end) {
+            clock.raf(step);
+            return;
+          }
+          waiting.delete(resolve);
+          resolve(true);
+        };
         step();
       });
     },
@@ -30,6 +40,8 @@ function build(now, raf, caf) {
       dead = true;
       live.forEach((id) => caf(id));
       live.clear();
+      waiting.forEach((resolve) => resolve(false));
+      waiting.clear();
     },
   };
   return clock;

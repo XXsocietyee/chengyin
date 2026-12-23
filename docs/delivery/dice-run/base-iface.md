@@ -34,6 +34,13 @@ this.nudge.done();    // 这一步做完
 ```
 `play(0)` 必须是东西在原位的样子。示范只改画面，不许发 `act`。每一步开一个新的。页面隐藏调 `pause()`，回来调 `resume()`，卸载调 `free()`。
 
+## 配色的名字
+`paper` 的 `default` 是「乌金笺」：深底金字。原型截图第二格看着是米白，因为样例故事写了 `pals: {paper: 'yellow'}`，点「纸本」自动选了「旧纸」。照截图对的时候，纸本要用 `yellow`；要看 `default`，在网页右边点「乌金笺」。
+`pal` 用主题里发布者选的那一个，没选才是 `default`。组件里不做换算。
+
+## 宠物图
+`skins/assets-manifest.js`：`petArt(pet, action, 'stage'|'small')`、`petStill(pet)`。别处不写图片地址。
+
 ## 每个组件目录
 `index.{js,json,wxml,wxss}`、`engine/*.js`（不碰 `wx`，node 能 require）、`demo.js`（给截图工具用）、`test/*.test.js`、`HOOK.md`（要总控或故事页怎么接，写清属性从哪来、事件接到哪）。
 `demo.js`、`test/`、`stub/`、`*.md` 不进小程序包，由 base 在 `project.config.json` 里排除，各组不用管。
@@ -43,7 +50,7 @@ this.nudge.done();    // 这一步做完
 
 ## 体积
 - `playrun` 目标 680 KB，单个包上限 2 MB。**不许为了体积删功能、降画面**；超了告诉 base，由 base 想办法。
-- 图片、字体走 OSS，three.js 不带。参考分配：dice 180、questions 200、story 80、pet 60、base 60 KB。
+- 图片、字体走 OSS，three.js 不带。参考分配：dice 180、questions 200、story 80、pet 110、base 60 KB。
 
 ## 公用文件
 `app.json`、`app.js`、`project.config.json`、`pages/play/index.*`、各种登记文件只有 base 改。要改的写进自己的 `HOOK.md`。

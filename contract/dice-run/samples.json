@@ -13,8 +13,11 @@
   "canRoll": "",
   "road": {
    "now": 1,
-   "over": false
+   "over": false,
+   "nodeId": "9001",
+   "chapterId": "701"
   },
+  "answers": [],
   "stat": null,
   "caps": {
    "hp": 5,
@@ -39,6 +42,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -83,8 +87,11 @@
   "canRoll": "",
   "road": {
    "now": 1,
-   "over": false
+   "over": false,
+   "nodeId": "9001",
+   "chapterId": "701"
   },
+  "answers": [],
   "stat": null,
   "caps": {
    "hp": 5,
@@ -109,6 +116,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -170,8 +178,11 @@
   "canRoll": "",
   "road": {
    "now": 1,
-   "over": false
+   "over": false,
+   "nodeId": "9001",
+   "chapterId": "701"
   },
+  "answers": [],
   "stat": null,
   "caps": {
    "hp": 5,
@@ -196,6 +207,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -257,8 +269,11 @@
   "canRoll": "",
   "road": {
    "now": 1,
-   "over": false
+   "over": false,
+   "nodeId": "9001",
+   "chapterId": "701"
   },
+  "answers": [],
   "stat": null,
   "caps": {
    "hp": 5,
@@ -283,6 +298,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -344,8 +360,20 @@
   "canRoll": "",
   "road": {
    "now": 2,
-   "over": false
+   "over": false,
+   "nodeId": "9002",
+   "chapterId": "701"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
    "sta": 9,
@@ -374,6 +402,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -439,8 +468,20 @@
   "canRoll": "",
   "road": {
    "now": 2,
-   "over": false
+   "over": false,
+   "nodeId": "9002",
+   "chapterId": "701"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
    "sta": 9,
@@ -469,6 +510,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -548,8 +590,20 @@
   "canRoll": "",
   "road": {
    "now": 2,
-   "over": false
+   "over": false,
+   "nodeId": "9002",
+   "chapterId": "701"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 3,
    "sta": 9,
@@ -578,6 +632,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -667,8 +722,28 @@
   "canRoll": "",
   "road": {
    "now": 3,
-   "over": false
+   "over": false,
+   "nodeId": "9003",
+   "chapterId": "702"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
    "sta": 10,
@@ -697,6 +772,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -799,8 +875,20 @@
   "canRoll": "",
   "road": {
    "now": 2,
-   "over": false
+   "over": false,
+   "nodeId": "9002",
+   "chapterId": "701"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
    "sta": 9,
@@ -829,6 +917,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -919,8 +1008,20 @@
   "canRoll": "",
   "road": {
    "now": 2,
-   "over": false
+   "over": false,
+   "nodeId": "9002",
+   "chapterId": "701"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 3,
    "sta": 6,
@@ -949,6 +1050,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -1014,8 +1116,20 @@
   "canRoll": "",
   "road": {
    "now": 2,
-   "over": false
+   "over": false,
+   "nodeId": "9002",
+   "chapterId": "701"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 0,
    "sta": 9,
@@ -1046,6 +1160,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -1118,8 +1233,36 @@
   "canRoll": "",
   "road": {
    "now": 4,
-   "over": false
+   "over": false,
+   "nodeId": "9004",
+   "chapterId": "702"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 3,
+    "nodeId": "9003",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 1,
    "sta": 0,
@@ -1150,6 +1293,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -1229,8 +1373,36 @@
   "canRoll": "mid",
   "road": {
    "now": 4,
-   "over": false
+   "over": false,
+   "nodeId": "9004",
+   "chapterId": "702"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 3,
+    "nodeId": "9003",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -1259,6 +1431,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -1353,8 +1526,36 @@
   "canRoll": "",
   "road": {
    "now": 4,
-   "over": false
+   "over": false,
+   "nodeId": "9004",
+   "chapterId": "702"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 3,
+    "nodeId": "9003",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -1383,6 +1584,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -1549,8 +1751,36 @@
   "canRoll": "",
   "road": {
    "now": 4,
-   "over": false
+   "over": false,
+   "nodeId": "9004",
+   "chapterId": "702"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 3,
+    "nodeId": "9003",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -1579,6 +1809,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -1745,8 +1976,36 @@
   "canRoll": "",
   "road": {
    "now": 4,
-   "over": false
+   "over": false,
+   "nodeId": "9004",
+   "chapterId": "702"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 3,
+    "nodeId": "9003",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -1775,6 +2034,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -1941,8 +2201,36 @@
   "canRoll": "",
   "road": {
    "now": 4,
-   "over": false
+   "over": false,
+   "nodeId": "9004",
+   "chapterId": "702"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 3,
+    "nodeId": "9003",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -1971,6 +2259,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -2104,8 +2393,36 @@
   "canRoll": "",
   "road": {
    "now": 4,
-   "over": false
+   "over": false,
+   "nodeId": "9004",
+   "chapterId": "702"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 3,
+    "nodeId": "9003",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -2134,6 +2451,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -2311,8 +2629,36 @@
   "canRoll": "",
   "road": {
    "now": 4,
-   "over": false
+   "over": false,
+   "nodeId": "9004",
+   "chapterId": "702"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 3,
+    "nodeId": "9003",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -2341,6 +2687,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -2485,8 +2832,36 @@
   "canRoll": "",
   "road": {
    "now": 4,
-   "over": false
+   "over": false,
+   "nodeId": "9004",
+   "chapterId": "702"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 3,
+    "nodeId": "9003",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 5,
    "sta": 7,
@@ -2515,6 +2890,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -2632,8 +3008,36 @@
   "canRoll": "",
   "road": {
    "now": 4,
-   "over": false
+   "over": false,
+   "nodeId": "9004",
+   "chapterId": "702"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 3,
+    "nodeId": "9003",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
    "sta": 7,
@@ -2662,6 +3066,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -2836,11 +3241,79 @@
   "canRoll": "end",
   "road": {
    "now": 0,
-   "over": true
+   "over": true,
+   "nodeId": "9008",
+   "chapterId": "704"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 3,
+    "nodeId": "9003",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 4,
+    "nodeId": "9004",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 5,
+    "nodeId": "9005",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 6,
+    "nodeId": "9006",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 7,
+    "nodeId": "9007",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 8,
+    "nodeId": "9008",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
-   "sta": 2,
+   "sta": 3,
    "luck": 2
   },
   "caps": {
@@ -2866,6 +3339,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -2942,13 +3416,6 @@
   "judge": null,
   "words": [],
   "log": [
-   {
-    "k": "sta",
-    "n": -1,
-    "why": "stop",
-    "stop": 8,
-    "text": "走到第 8 站 -1"
-   },
    {
     "k": "sta",
     "n": -1,
@@ -3082,11 +3549,47 @@
   "canRoll": "end",
   "road": {
    "now": 0,
-   "over": true
+   "over": true,
+   "nodeId": "9008",
+   "chapterId": "704"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 4,
+    "nodeId": "9004",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 8,
+    "nodeId": "9008",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
-   "sta": 6,
+   "sta": 7,
    "luck": 1
   },
   "caps": {
@@ -3112,6 +3615,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -3141,13 +3645,6 @@
   "judge": null,
   "words": [],
   "log": [
-   {
-    "k": "sta",
-    "n": -1,
-    "why": "stop",
-    "stop": 8,
-    "text": "走到第 8 站 -1"
-   },
    {
     "k": "sta",
     "n": -1,
@@ -3206,11 +3703,79 @@
   "canRoll": "",
   "road": {
    "now": 0,
-   "over": true
+   "over": true,
+   "nodeId": "9008",
+   "chapterId": "704"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 3,
+    "nodeId": "9003",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 4,
+    "nodeId": "9004",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 5,
+    "nodeId": "9005",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 6,
+    "nodeId": "9006",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 7,
+    "nodeId": "9007",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 8,
+    "nodeId": "9008",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
-   "sta": 2,
+   "sta": 3,
    "luck": 2
   },
   "caps": {
@@ -3236,6 +3801,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -3351,13 +3917,6 @@
   "judge": null,
   "words": [],
   "log": [
-   {
-    "k": "sta",
-    "n": -1,
-    "why": "stop",
-    "stop": 8,
-    "text": "走到第 8 站 -1"
-   },
    {
     "k": "sta",
     "n": -1,
@@ -3501,11 +4060,79 @@
   "canRoll": "",
   "road": {
    "now": 0,
-   "over": true
+   "over": true,
+   "nodeId": "9008",
+   "chapterId": "704"
   },
+  "answers": [
+   {
+    "stop": 1,
+    "nodeId": "9001",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 2,
+    "nodeId": "9002",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 3,
+    "nodeId": "9003",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 4,
+    "nodeId": "9004",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 5,
+    "nodeId": "9005",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 6,
+    "nodeId": "9006",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 7,
+    "nodeId": "9007",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   },
+   {
+    "stop": 8,
+    "nodeId": "9008",
+    "kind": "image",
+    "payload": {
+     "optionId": "a"
+    }
+   }
+  ],
   "stat": {
    "hp": 4,
-   "sta": 2,
+   "sta": 3,
    "luck": 2
   },
   "caps": {
@@ -3531,6 +4158,7 @@
   "place": {
    "afterStop": 3,
    "afterLine": 1,
+   "afterChapter": "",
    "afterKey": "",
    "quiet": [],
    "noBall": []
@@ -3646,13 +4274,6 @@
   "judge": null,
   "words": [],
   "log": [
-   {
-    "k": "sta",
-    "n": -1,
-    "why": "stop",
-    "stop": 8,
-    "text": "走到第 8 站 -1"
-   },
    {
     "k": "sta",
     "n": -1,
