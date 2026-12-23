@@ -83,8 +83,10 @@ Component({
       put('on', v.open); put('phase', v.phase); put('receipt', v.receipt); put('q', v.data);
       put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); put('entering', v.ph === 'enter');
       if (v.ph !== 'right' && v.ph !== 'read' && v.ph !== 'fly') { put('won', false); put('shut', false); }
-      const said = v.msg || (v.ph === 'wrong' && this._soon && v.receipt ? v.receipt.text : ''), bad = v.bad || (!v.msg && !!said), note = said ? L.note(said, f) : null, r = v.reply;
-      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own: bad && v.kind === 'choice', wait: v.wait, off: v.off, long: !!note && note.long, noteMax: note ? note.max : 0, step: v.step, ready: v.ready });
+      const said = v.msg || (v.ph === 'wrong' && this._soon && v.receipt ? v.receipt.text : ''), bad = v.bad || (!v.msg && !!said), own = bad && v.kind === 'choice', r = v.reply;
+      if (said !== this._words) { this._words = said; this._rows = 0; }
+      const note = said && !own ? L.note(said, f, this._qh || 0, v.kind, this._rows) : {};
+      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own, wait: v.wait, off: v.off, plate: !!note.plate, long: !!note.long, noteH: note.h || 0, top: note.top || 0, push: this._held || v.ph === 'right' || v.ph === 'read' ? 0 : note.push || 0, step: v.step, ready: v.ready });
       put('bare', v.kind === 'choice-dot' || v.kind === 'story');   // 圆形句号、剧情选择自己画题面、反馈和等待的样子
       put('pets', v.open && v.ph !== 'enter');
       if (v.data) { const z = L.stem(v.data.q, v.data.body, f), w = f.w - f.side * 2; put('stem', Object.assign(z, { q: L.tail(v.data.q, w, z.fs) })); }
@@ -115,6 +117,7 @@ Component({
       if (!this._ready || this._ph !== v.ph) return;
       if (!v.open) { this._up = this._hand = false; } else if (v.ph !== 'enter' && !this._up && !this._offs.alive) this._alive(this._clk.now());
       const stemKey = v.data ? v.kind + v.data.q + v.data.body + this._f.w : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
+      if (this.data.st.msg && !this.data.st.own && !this.data.bare && this._seen !== this._words) { this._seen = this._words; this._box('.qs__words', (b) => { const n = Math.round(b.height / 21); if (n > 0 && n !== this._rows && this._words) { this._rows = n; this._flush(); } }); } else if (!this._words) this._seen = '';   // 几行先估、再量
       if (was !== v.ph) { this._soon = false; this._off('soon'); if (v.ph === 'wrong' && v.kind === 'image') this._later('soon', 850, () => { this._soon = true; this._flush(); }); }   // 选图坏掉那一圈要 1.65 秒，话先出来
       if (was === v.ph) { if (v.ph === 'read' && this._said !== v.reply) this._read(v); return; }   // 整份补交回来才有那句话，重新排一次
       if (v.ph === 'enter') this._enter();
@@ -123,7 +126,7 @@ Component({
     },
     _box(sel, fn) { this.createSelectorQuery().select(sel).boundingClientRect((r) => { if (this._ready && r) fn(r); }).exec(); },
     // 题面真正占多高，量出来再把下面那块地方给题组件
-    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ msgTop: L.msgTop(f, r.height), area: this.data.bare ? L.whole(f) : L.area(f, r.height, this._m.view().kind) }); }); },
+    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ msgTop: L.msgTop(f, r.height), area: this.data.bare ? L.whole(f) : L.area(f, r.height, this._m.view().kind) }, () => { if (this._words) this._flush(); }); }); },
     _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => { this._m.tick(this._clk.now()); this._flush(); }); },
     _later(k, ms, fn) { this._off(k); this._offs[k] = this._clk.after(ms, () => { delete this._offs[k]; if (this._ready) fn(); }); },
     _off(k) { if (this._offs[k]) { this._offs[k](); delete this._offs[k]; } },
@@ -148,14 +151,16 @@ Component({
     /* ---------- 答对以后 ---------- */
     _read(v) {
       const paras = this.data.reply.length; this._said = v.reply; this._stand = null;
-      const lay = (th) => {
-        const f = this._f, r = L.read(f, v.at, th), s = L.stand(f, r.textBottom), at = v.at;
-        const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.move': L.move(r.img), view: { top: r.textTop, max: r.textMax, right: this.data.view.right, show: true } }); return; }
+      const lay = (th, ps) => {
+        const f = this._f, r = L.read(f, v.at, th), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, s = L.stand(f, r.textBottom), at = v.at;
+        const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.move': L.move(r.img), view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
         const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, move: '' } : null;
-        this._stand = s; this.setData({ img, view: { top: r.textTop, max: r.textMax, right: f.side, show: !img } });
+        this._stand = s; this.setData({ img, view: { top: r.textTop, max, more, right: f.side, show: !img } });
         if (img) this._later('img', 16, () => this.setData({ 'img.move': L.move(r.img), 'view.show': true }));
       };
-      if (paras) this._box('.qs__text', (r) => lay(r.height)); else lay(0);
+      if (!paras) { lay(0); return; }
+      // 站位照原型把最后一段的 9 像素也算进去；能不能拖按真的字算
+      this.createSelectorQuery().selectAll('.qs__p').boundingClientRect((a) => { if (!this._ready || !a || !a.length) return; const y = a[0].top, ps = a.map((b) => ({ top: b.top - y, height: b.height })), z = ps[ps.length - 1]; lay(z.top + z.height + 9, ps); }).exec();
     },
     _fly(v) {
       if (!v.image || !v.at) return;
@@ -201,19 +206,20 @@ Component({
           Promise.resolve(q.good({ first: false, line: '', by: s.by, right: s.right, bottom: s.bottom, slow: c.slow, then: { act: 'sniff', ms: c.sniff } })).then(() => { if (this._m.view().ph === 'read' && q.act) q.act('sniff', c.sniff); });
           return;
         }
-        if (s.low) this.setData({ 'view.right': s.goRight });
-        q.good(cue.good(c, { pet: p.pet, first: x.first, stand: s, box: this._petBox }));
+        const a = cue.good(c, { pet: p.pet, first: x.first, stand: s, box: this._petBox });
+        if (s.low) { this.setData({ 'view.right': s.goRight }); this._mute(q, a.at); }
+        q.good(a);
       };
       if (story) this._later('pet', cue.storyDelay(this.data.reply.length, still), come); else come();
     },
 
     // 这一次不该说话。run-pet 把空句子当成没给、会说默认的，所以它一开口就收掉；它认空句子以后删掉这一段
-    _mute(q) { const end = this._clk.now() + 2600, look = () => { if (q.data && q.data.line) q.hush(); else if (this._clk.now() < end) this._later('mute', 40, look); }; this._later('mute', 40, look); },
+    _mute(q, at) { const end = this._clk.now() + 2600 + (at || 0), look = () => { if (q.data && q.data.line) q.hush(); else if (this._clk.now() < end) this._later('mute', 40, look); }; this._later('mute', 40, look); },
 
     _trick(list, still) { if (!still) list.forEach((k, i) => this._later('trick' + i, k.ms, () => { const q = this.selectComponent('.qs__pet'); if (q && q[k.m] && this._m.view().open) q[k.m](k.v); })); },
 
     /* ---------- 题组件和手 ---------- */
-    _busy(on) { this._poke(); this._m.busy(on, this._clk.now()); this._flush(); },
+    _busy(on) { this._held = !!on; this._poke(); this._m.busy(on, this._clk.now()); this._flush(); },
     // 排序现在发的是 {order}，没包 answer 那一层（API.md 是 {answer}）；两种都认，它改好以后这里可以收回去
     onAnswer(e) { const d = e.detail || {}; this._hurt = false; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
     onStep(e) { this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
@@ -232,6 +238,7 @@ Component({
       const send = () => { if (this._m.view().ph === 'off') { this._m.retry(this._clk.now()); this._flush(); } };
       if (f) ok = f(q, v.again); if (ok) this._later('again', 600, send); else send();
     },
+    onRoll(e) { const d = e.detail || {}, v = this.data.view, end = d.scrollTop + v.max >= d.scrollHeight - 2; if (v.more && end !== !!v.end) this.setData({ 'view.end': end }); },
     onNext() { this._m.next(this._clk.now()); this._flush(); },
     onClose() { this.fireAct('close'); },
     onPetAct(e) { if ((e.detail || {}).type === 'pet.hint') this.onHint(); },
