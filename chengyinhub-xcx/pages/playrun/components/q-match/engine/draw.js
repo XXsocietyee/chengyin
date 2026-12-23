@@ -1,0 +1,166 @@
+'use strict';
+// 连线的两种画法：WebGL（照原型），和拿不到 WebGL 时的二维。都是 { paint(model), shot(框) → 成品图路径, free() }
+const { hex, mixHex, noise } = require('../../q-kit/u.js');
+const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
+const { shot } = require('../../q-kit/shot.js');
+const { colors } = require('../../q-kit/colors.js');
+const { VS, frag } = require('./glsl.js');
+const { D, X0, edges, setType, atlas } = require('./type.js');
+
+const ROW = { RR: 'R', NR: 'near', BD: 'bad', BL: 'bl', WT: 'wet', CY: 'cy', FL: 'fl' };
+const rgb = (h) => hex(h).map((v) => v / 255);
+
+/** 料子的颜色 pp、字的颜色 ci */
+function paints(C) {
+  const { mat, bg, ink, lt } = C;
+  const pp = {
+    paper: () => (lt ? mixHex(bg, '#fffdf4', 0.68) : mixHex(bg, '#ffffff', 0.12)),
+    survival: () => mixHex(bg, ink, lt ? 0.16 : 0.17),
+    cyber: () => mixHex('#12141b', bg, 0.32),
+    stardust: () => mixHex('#f2efe8', bg, lt ? 0 : 0.05),
+  }[mat]();
+  const ci = mat === 'cyber' ? mixHex(ink, bg, 0.12) : mat === 'survival' && !lt ? mixHex(ink, bg, 0.05) : ink;
+  return { pp, ci, gold: lt ? '#7d5410' : C.gold };
+}
+
+/** o = { st, look, pal, T 两边的字, N, H, w, xs, sw, half, y 第一行的顶在画布里多低 } */
+function openGl(o) {
+  const { st, N, H } = o;
+  const { gl } = st;
+  const C = colors(o.look, o.pal);
+  const P = paints(C);
+  const prog = program(gl, VS, frag(o.look));
+  const q = quad(gl);
+  const LA = gl.LUMINANCE_ALPHA;
+  const no = noise();
+  const nd = new Uint8Array(no.n * no.n * 2);
+  for (let i = 0; i < no.fb.length; i += 1) { nd[i * 2] = no.fb[i] * 255; nd[i * 2 + 1] = no.wn[i] * 255; }
+  const R1 = (X0 + o.sw) * D;
+  const A = atlas(st.make2d, o.T, N, C.mat, o.half, H, C.face);
+  const Tx = [
+    tex(gl, { w: no.n, h: no.n, data: nd, fmt: LA }, { repeat: true }),
+    tex(gl, { w: A.w, h: A.h, data: A.data, fmt: LA }),
+    tex(gl, { w: 1024, h: 1, data: edges(C.mat, H, R1 + 52), fmt: LA }),
+  ];
+  Tx.forEach((t, i) => t.bind(i));
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.clearColor(0, 0, 0, 0);
+  prog.use();
+  uniforms(gl, prog, {
+    NZ: 0, X: 1, E: 2, S: [st.w * D, st.h * D], XZ: [A.w, A.h], XX: o.xs * D, R1, H: H * D, Nn: N, cw: A.cw, lt: C.lt ? 1 : 0,
+    ck: rgb(C.k), ca: rgb(C.neon), cp: rgb(P.pp), ci: rgb(P.ci), cr: rgb(C.acc), cg: rgb(P.gold),
+  });
+  const box = (x, y, w, h) => { uniforms(gl, prog, { V: [x, y, w, h] }); q.draw(); };
+  const six = new Float32Array(6);
+  const rows = (z, ts) => {
+    Object.keys(ROW).forEach((k) => { six.fill(0); z.forEach((v, i) => { six[i] = v[ROW[k]] * (k === 'CY' ? D : 1); }); uniforms(gl, prog, { [k]: six }); });
+    six.fill(0);
+    z.forEach((v, i) => { six[i] = v.ts * ts[i]; });
+    uniforms(gl, prog, { TS: six });
+  };
+  const none = { R: 0, near: 0, bad: 0, bl: 0, wet: 0, ts: 0, cy: H / 2, fl: 1, mode: 0 };
+
+  return {
+    paint(m) {
+      const { g } = m;
+      const z = g.R.map((r) => m.look(r));
+      const oy = o.y * D;
+      const HH = H * D;
+      gl.viewport(0, 0, st.canvas.width, st.canvas.height);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      uniforms(gl, prog, {
+        dr: g.dr, T: g.T, fa: g.fa, fc: [o.xs * D, g.fy * D],
+        side: 0, hm: 0, tr: 0, O: [(g.ox + g.lx) * D, oy], Cc: [0, 0], rot: 0, up: 0, al: g.al, gap: 0, mode: 0,
+        fl: Math.sin(g.T * 61) + Math.sin(g.T * 37) > -0.5 ? 0.85 : 0.2,
+      });
+      rows(z, A.sh);
+      box((X0 - 22) * D, oy - 44, (o.xs - X0 + 60) * D, N * HH + 100);
+      g.S.slice().sort((a, b) => a.up - b.up).forEach((s) => {
+        if (s.al < 0.01) return;
+        const v = (s.on && z[s.on.k]) || (g.R.some((r) => r.s === s) && z[s.slot]) || none;
+        rows([v], [A.sh[N + s.i]]);
+        const near = v.near > 0 ? 66 * D : 30 * D;
+        const one = (home, al) => {
+          uniforms(gl, prog, {
+            side: 1, hm: home, tr: s.i - home, O: [(g.ox + s.x) * D, oy + (s.y - home * H) * D], Cc: [(o.xs + o.half / 2) * D, (home + 0.5) * HH],
+            rot: s.r, up: s.up, al, gap: Math.max(0, s.x) * D, mode: v.mode,
+          });
+          box((o.xs + g.ox + s.x) * D - near, oy + s.y * D - 60, o.half * D + near + 60, HH + 136);
+        };
+        if (s.fade < 1) one(s.was, s.al);
+        one(s.home, s.al * s.fade);
+      });
+    },
+    shot: (b) => shot(st, b),
+    lines: A.F,
+    free() { Tx.forEach((t) => t.free()); q.free(); prog.free(); },
+  };
+}
+
+function openFlat(o) {
+  const { st, N, H } = o;
+  const c = st.ctx;
+  const C = colors(o.look, o.pal);
+  const P = paints(C);
+  const F = setType(c, o.T, C.mat, o.half, H, C.face);
+  const E = edges(C.mat, H, (X0 + o.sw) * D + 52);
+  const side = (y) => (E[Math.min(1023, Math.max(0, Math.round((y / H) * 1023))) * 2] / 255 - 0.5) * 32;
+  const glow = { paper: C.k, survival: P.gold, stardust: C.k, cyber: C.neon }[C.mat];
+  // 一块：左边一行，或右边一条，茬口照样是撕开的
+  const piece = (x0, x1, y, tear) => {
+    c.beginPath();
+    c.moveTo(tear < 0 ? x1 : x0, y + 1);
+    for (let i = 0; i <= 24; i += 1) c.lineTo((tear < 0 ? x0 : x1) + side((i / 24) * H), y + 1 + (i / 24) * (H - 2));
+    c.lineTo(tear < 0 ? x1 : x0, y + H - 1);
+    c.closePath();
+    c.fill();
+  };
+  const say = (n, x, y, dark) => {
+    const l = F.l[n];
+    c.font = `500 ${F.z}px ${C.face}`;
+    c.textBaseline = 'middle';
+    c.fillStyle = dark;
+    l.forEach((t, k) => c.fillText(t, x, y + H / 2 + (k - (l.length - 1) / 2) * F.lh));
+  };
+  return {
+    paint(m) {
+      const { g } = m;
+      const z = g.R.map((r) => m.look(r));
+      c.clearRect(0, 0, st.w, st.h);
+      c.save();
+      c.translate(g.ox, o.y);
+      g.R.forEach((r, k) => {
+        c.globalAlpha = g.al;
+        c.fillStyle = P.pp;
+        piece(X0 + g.lx, o.xs + g.lx, k * H, 1);
+        say(k, X0 + F.pad + g.lx, k * H, P.ci);
+      });
+      g.S.slice().sort((a, b) => a.up - b.up).forEach((s) => {
+        if (s.al < 0.01) return;
+        const v = (s.on && z[s.on.k]) || (g.R.some((r) => r.s === s) && z[s.slot]) || {};
+        c.globalAlpha = s.al * (1 - 0.35 * (v.bad || 0));
+        c.fillStyle = s.up > 0.05 ? mixHex(P.pp, P.ci, 0.12 * s.up) : P.pp;
+        piece(o.xs + s.x, X0 + o.sw + s.x, s.y, -1);
+        say(N + s.i, o.xs + 19 + s.x, s.y, P.ci);
+        // 贴着在等：细线一明一暗；咬住了：整条实线
+        const on = v.R > 0 ? 1 : v.near > 0 && !v.bad ? 0.55 * (s.on ? v.near * v.fl : v.near) : 0;
+        if (on) {
+          c.globalAlpha = s.al * on;
+          c.strokeStyle = glow;
+          c.lineWidth = v.R > 0 ? 3 : 1.5;
+          c.beginPath();
+          for (let i = 0; i <= 24; i += 1) c.lineTo(o.xs + s.x / 2 + side((i / 24) * H), s.y + (i / 24) * H);
+          c.stroke();
+        }
+      });
+      c.restore();
+    },
+    shot: (b) => shot(st, b),
+    lines: F,
+    free() {},
+  };
+}
+
+const openPen = (o) => (o.st.gl ? openGl(o) : openFlat(o));
+module.exports = { openPen };

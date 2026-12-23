@@ -1,0 +1,150 @@
+'use strict';
+// 连线。只做接线：手和规则在 engine/model.js，画在 engine/draw.js。接口见 ../q-shell/API.md
+const base = require('../../core/base-behavior.js');
+const { pickCanvas } = require('../../core/canvas.js');
+const { canvasClock } = require('../../core/clock.js');
+const { Clock } = require('../q-kit/clock.js');
+const { stage } = require('../q-kit/stage.js');
+const { open, ROOM } = require('./engine/run.js');
+
+Component({
+  behaviors: [base],
+  properties: {
+    phase: { type: String, value: 'play' },
+    receipt: { type: Object, value: null },
+    area: { type: Object, value: null },
+  },
+  data: { gl: true, cv: '', keys: [], live: '', reader: false },
+  observers: {
+    'show, look, pal, reduced, area, data.**': function () { this.open(); },
+    'receipt, data': function (r) { this.hear(r); },
+    phase(p) { if (this.r && p === 'judging') this.r.m.rejoin(); },   // 外壳的「再交一次」
+  },
+  lifetimes: {
+    attached() {
+      this.on = true;
+      // 读屏：先点右边一条，再点左边一行。平时直接在画布上拖或点
+      if (wx.checkIsOpenAccessibility) wx.checkIsOpenAccessibility({ success: (r) => { if (this.on && r.open) this.setData({ reader: true }); } });
+      this.open();
+    },
+    detached() { this.on = false; this.close(); },
+  },
+  pageLifetimes: {
+    hide() { if (this.r) this.r.m.cancel(); },
+    show() { if (this.r) this.r.kick(); },
+  },
+  methods: {
+    open() {
+      const { show, area: a, look, pal, reduced, data: q } = this.data;
+      if (!this.on) return;
+      if (!show || !q || !a || !a.w) { this.close(); this.kept = null; return; }
+      const ask = JSON.stringify([q.q, q.step, q.left, q.right]);
+      const key = [ask, look, pal, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
+      if (key === this.key) return;
+      this.kept = ask === this.ask && this.r ? this.r.m.kept() : this.ask === ask ? this.kept : null;   // 转屏、换配色：条在哪还在哪
+      this.ask = ask;
+      this.close();
+      this.key = key;
+      const top = Math.max(0, a.top - ROOM);
+      this.setData({ cv: `top:${top}px;height:${a.h - top}px`, keys: [], live: '' }, () => {
+        if (this.key !== key) return;
+        pickCanvas(this, this.data.gl ? '.qm__cv--gl' : '.qm__cv--2d').then((r) => { if (this.on && this.key === key && r) this.start(r.canvas, top); });
+      });
+    },
+    start(canvas, top) {
+      const { area: a, look, pal, reduced, data: q, gl } = this.data;
+      const st = stage(canvas, { w: a.w, h: a.h - top, dpr: Math.min(2, a.dpr || 2), type: gl ? 'webgl' : '2d' });
+      const flat = () => { this.close(); this.setData({ gl: false }, () => this.open()); };
+      this.top = top;
+      this.st = st;
+      this.tick = canvasClock(canvas);
+      this.clk = Clock({ clock: this.tick, reduced });
+      if (gl && !st.gl) { flat(); return; }
+      try {
+        this.r = open({
+          st, clock: this.clk, look, pal, reduced, step: q.step, W: a.w, H: a.bottom - top, left: q.left.map((x) => x.label), right: q.right.map((x) => x.label),
+          answer: (p) => { this.say('在等结果'); this.triggerEvent('answer', { answer: { pairs: p.map(([k, i]) => [q.left[k].id, q.right[i].id]) } }); },
+          settle: (d) => this.settled(d),
+          feel: (name) => this.fireFeel(name),
+          busy: (on) => { if (this.on) this.triggerEvent('busy', { on }); },
+          count: (n) => { this.say(`连上 ${n} 对`); this.triggerEvent('step', { n, total: q.left.length }); },
+          moved: () => this.names(),
+        });
+      } catch (_) { if (gl) flat(); return; }   // 着色器没编过
+      const r = this.data.receipt || {};
+      this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
+      const kept = this.kept || {};
+      const pairs = this.pairs();
+      // 整份交的题重进时服务器不给连法，只知道过了：没有可摆的，直接交给外壳读回复
+      if (r.all && pairs.length < q.left.length && !(kept.wait || []).length) { this.r.m.g.al = 0; this.triggerEvent('settle', { seq: this.seen.seq, image: '', at: null }); this.close(); return; }
+      this.r.m.restore({ pairs: r.all && pairs.length < q.left.length ? kept.wait.map((x) => x.slice(0, 2)) : pairs, slots: kept.slots, wait: kept.wait });
+      this.kept = null;
+      this.names();
+    },
+    close() {
+      this.key = '';
+      if (this.r) { this.r.m.cancel(); this.r.free(); }
+      if (this.clk) { this.clk.stop(); this.tick.free(); }
+      if (this.st) this.st.free();
+      this.r = null; this.clk = null; this.tick = null; this.st = null;
+    },
+    /** 服务器说已经连上的，换成 [第几行, 第几条] */
+    pairs() {
+      const { left, right, done } = this.data.data;
+      return done.pairs.map((p) => [left.findIndex((x) => x.id === p[0]), right.findIndex((x) => x.id === p[1])]).filter((p) => p[0] >= 0 && p[1] >= 0);
+    },
+    names() {
+      if (!this.on || !this.r) return;
+      const { left, right } = this.data.data;
+      const { m } = this.r;
+      const b = this.r.boxes();
+      const css = (x) => `left:${x.x}px;top:${this.top + x.y}px;width:${x.w}px;height:${x.h}px`;
+      const has = (k) => { const s = m.g.S.find((q) => q.done && q.home === k); return s ? `，连着：${right[s.i].label}` : ''; };
+      this.setData({
+        keys: b.left.map((x, k) => ({ id: `l${k}`, left: true, i: k, name: `第 ${k + 1} 行：${left[k].label}${has(k)}`, box: css(x) }))
+          .concat(b.right.map((x, i) => ({ id: `r${i}`, left: false, i, name: `${right[i].label}${x.done ? '，已经连上' : m.sel() && m.sel().i === i ? '，拿着' : ''}`, box: css(x) }))),
+      });
+    },
+    hear(r) {
+      if (!this.r || !r) return;
+      const { m } = this.r;
+      const was = this.seen;
+      this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
+      if (this.seen.fail > was.fail) { this.say('没交上'); m.back(); return; }
+      if (!r.all && this.seen.seq <= was.seq) return;
+      const { left, step } = this.data.data;
+      if (!step) { m.receive({ ok: !!r.all, rows: null }); return; }
+      // 逐对判：对的看服务器记下了哪几对，错的看它说的那一行
+      const done = this.pairs().map((p) => p[0]);
+      const wait = m.g.R.filter((x) => x.t && x.sent && !x.tv && !x.off).sort((a, b) => a.t - b.t).map((x) => x.k);
+      if (r.ok || r.all) {
+        const hit = wait.filter((k) => done.includes(k));
+        m.receive({ ok: true, rows: hit.length ? hit : wait.slice(0, 1) });
+      } else {
+        const bad = (r.wrong || []).map((id) => left.findIndex((x) => x.id === id)).filter((k) => wait.includes(k));
+        m.receive({ ok: false, rows: bad.length ? bad : wait.slice(0, 1) });
+      }
+      // 没交上时外壳把后面排队的也清了：还贴着在等的，重新报一次，已经在路上的它自己会认出来
+      m.g.R.filter((x) => x.t && x.sent && !x.tv && !x.off && !x.hold).forEach((x) => this.triggerEvent('answer', { answer: { pairs: [[left[x.k].id, this.data.data.right[x.s.i].id]] } }));
+    },
+    settled(d) {
+      const { seq } = this.seen;
+      const { r, top } = this;
+      const box = { low: top + d.low };
+      if (!d.ok) { this.say('没咬住'); this.triggerEvent('settle', { seq, box }); return; }
+      this.say('全部连上了');
+      const at = { x: d.at.x, y: top + d.at.y, w: d.at.w, h: d.at.h };
+      d.image.then((image) => { if (this.r === r) this.triggerEvent('settle', { seq, image, at, box }); });
+    },
+    demo() { if (this.r) this.r.m.demo(); },
+    skip() { if (this.r) this.r.m.skip(); },
+    say(live) { if (this.on) this.setData({ live }); },
+
+    at(t) { return [t.clientX, t.clientY - this.top - this.r.y]; },
+    onDown(e) { const t = e.changedTouches[0]; if (this.r) this.r.m.down(t.identifier, this.at(t)); },
+    onMove(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.move(t.identifier, this.at(t))); },
+    onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); },
+    onCancel() { if (this.r) this.r.m.cancel(); },
+    onKey(e) { const { left, i } = e.currentTarget.dataset; if (this.r) this.r.m[left ? 'tapLeft' : 'tap'](Number(i)); },
+  },
+});
