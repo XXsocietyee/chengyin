@@ -20,7 +20,7 @@ function cracks(k, A, org, view) {
   for (let j = floor((cz - 84 + org[1]) / s) - 1; j <= (cz + org[1]) / s + 1; j++) for (let i = floor((cx - w0 + org[0]) / s) - 1; i <= (cx + w0 + org[0]) / s + 1; i++) {
     const mz = (j + .5) * s - org[1]; if (Math.abs((i + .5) * s - org[0] - cx) > wide(max(6, cz - mz)) + s * 1.5) continue; const P = polygon(i, j), h = H(i + 5, j + 5), W = [];
     P.forEach((p, m) => { const q = P[(m + 1) % P.length], cut = k === 2 ? 3 : 1; for (let t = 0; t < cut; t++) { const a = wob([p[0] + (q[0] - p[0]) * t / cut, p[1] + (q[1] - p[1]) * t / cut]), b = wob([p[0] + (q[0] - p[0]) * (t + 1) / cut, p[1] + (q[1] - p[1]) * (t + 1) / cut]), id = [(a[0] + b[0]).toFixed(1), (a[1] + b[1]).toFixed(1)].join(); W.push([a[0] - org[0], a[1] - org[1]]); if (seen.has(id)) continue; seen.add(id); add(a[0] - org[0], a[1] - org[1], b[0] - org[0], b[1] - org[1], h); } });
-    if (h > .66 && see(W[0][0], W[0][1])) cells.push([W, h, hypot((i + .5) * s - org[0] - A[0], (j + .5) * s - org[1] - A[2])]);
+    if (h > .66 && W.some(p => see(p[0], p[1]))) cells.push([W, h, hypot((i + .5) * s - org[0] - A[0], (j + .5) * s - org[1] - A[2])]);
   }
   return { lines, cells };
 }
@@ -31,11 +31,16 @@ function drawCracks(g, C, k, view, u, pen) {
   C.lines.forEach(l => { const r = u.aR - l[4] - l[5] * 7; if (r < .8) return; sets[l[4] < 15 ? 0 : l[4] < 32 ? 1 : 2].push(l); if (Math.abs(r - 1.6) < 3.2 || Math.abs(u.aP - l[4] - l[5] * 4) < 3) head.push(l); });
   const path = L => { g.beginPath(); L.forEach(l => { g.moveTo(X(l[0], l[1]), Y(l[1])); g.lineTo(X(l[2], l[3]), Y(l[3])); }); }, stroke = (w, c, a) => { g.lineWidth = w; g.strokeStyle = c; g.globalAlpha = min(1, a); g.stroke(); pen.n++; };
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const thin = k === 0 ? .8 : 1.35, soft = k === 1 ? .7 : k === 2 ? .8 : k === 0 ? .6 : 1;
-  if (u.full) [[0, 99], [1, 9]].forEach(([wave, w]) => { const L = C.cells.filter(c => u.aR - c[2] - c[1] * 7 > 4 && (!wave || Math.abs(u.aP - c[2] - c[1] * 4) < w)); if (!L.length) return; g.beginPath(); L.forEach(([P]) => { P.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[0], p[1]), Y(p[1]))); g.closePath(); }); g.fillStyle = G; g.globalAlpha = min(1, u.au * (wave ? .26 : .16)); g.fill(); pen.n++; });
+  if (u.full) [[0, 99], [1, 9]].forEach(([wave, w]) => { const L = C.cells.filter(c => u.aR - c[2] - c[1] * 7 > 4 && (!wave || Math.abs(u.aP - c[2] - c[1] * 4) < w)); if (!L.length) return; g.beginPath(); L.forEach(([P]) => { P.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[0], p[1]), Y(p[1]))); g.closePath(); }); g.fillStyle = G; g.globalAlpha = min(1, u.au * (wave ? .26 : .15)); g.fill(); pen.n++; });
   sets.forEach((L, i) => { if (!L.length) return; const a = u.au * [.92, .66, .38][i]; path(L); stroke(13, G, a * .11 * soft); stroke(5, G, a * .24 * soft); stroke(thin * [1.5, 1.15, .9][i], M, a); });
   if (head.length) { path(head); stroke(9, W, u.au * .3 * soft); stroke(2.4, W, u.au * .95); }
   /* 尘：连线的地方各有一颗亮的 */
   if (k === 0) { g.beginPath(); sets.forEach((L, i) => L.forEach(l => { const s = [2.6, 1.8, 1.2][i]; g.rect(X(l[0], l[1]) - s, Y(l[1]) - s * .7, s * 2, s * 1.4); })); g.fillStyle = W; g.globalAlpha = min(1, u.au * .8); g.fill(); pen.n++; }
   g.restore();
 }
-module.exports = { cracks, drawCracks };
+/* 纸本的光是一层层纸铺开的，边是硬的：光图太糊，边上补一道影子 */
+function drawPaper(g, A, view, u, pen) {
+  const cz = -(view.dz || 0), cx = view.dx || 0; g.beginPath(); for (let f = 0; f < 3; f++) { const n = 9 + f * 2, r = u.R * (1 - .21 * f) / 1.04 / Math.cos(Math.PI / n); let on = false; for (let i = 0; i <= n; i++) { const a = i / n * 2 * Math.PI - f * 1.7 - .4, x = A[0] + Math.cos(a) * r, z = A[2] + Math.sin(a) * r, D = cz - z; if (D < 5) { on = false; continue; } g[on ? 'lineTo' : 'moveTo'](view.W / 2 + (x - cx) * view.f / D, view.hz + 9.6 * view.f / D); on = true; } }
+  g.lineJoin = 'round'; g.strokeStyle = 'rgb(0,0,0)'; g.lineWidth = 2; g.globalAlpha = min(1, .3 * u.lit); g.stroke(); pen.n++; /* ds-ok 纸边的影子 */
+}
+module.exports = { drawPaper, cracks, drawCracks };

@@ -3,7 +3,8 @@
 'use strict';
 const { SPREAD, FAR } = require('../shaders.js'), { clamp, sm } = require('../timeline.js');
 const STEP = 12, EYE = 9.6, { exp, max, min, hypot, floor, atan2, cos, PI } = Math, fr = v => v - floor(v);
-const H = (x, y) => { x = fr(x * 123.34); y = fr(y * 456.21); const d = x * (x + 45.32) + y * (y + 45.32); return fr((x + d) * (y + d)); };
+/* 按显卡的单精度算，撒出来的格子才和立体的一样 */
+const f1 = Math.fround, k1 = f1(123.34), k2 = f1(456.21), k3 = f1(45.32), H = (x, y) => { x = f1(fr(f1(f1(x) * k1))); y = f1(fr(f1(f1(y) * k2))); const d = f1(f1(x * f1(x + k3)) + f1(y * f1(y + k3))); return fr(f1(f1(x + d) * f1(y + d))); };
 const N = (x, y) => { const i = floor(x), j = floor(y); let a = x - i, b = y - j; a *= a * (3 - 2 * a); b *= b * (3 - 2 * b); return (H(i, j) * (1 - a) + H(i + 1, j) * a) * (1 - b) + (H(i, j + 1) * (1 - a) + H(i + 1, j + 1) * a) * b; };
 const melt = v => sm(0, 170, v), reach = d => SPREAD / 1000 * Math.pow(max(d, .001) / FAR, .4545), body = (x, y) => 1 - sm(.86, 1.06, min(hypot((x - .5) / .5, (y - .36) / .4), hypot((x - .5) / .34, (y - .7) / .3)));
 const gon = (l, a, n, r) => { const s = 2 * PI / n, m = a + r; return l * cos(m - s * floor(m / s) - s / 2); };
@@ -56,7 +57,7 @@ function field(q) {
     for (let i = 0; i < n; i++) {
       const ga = G.ga[i], w = solid * (1 - ga), fl = flr * ga, pp = G.pool[i] * ga, ks = (1 - fl) * (1 - pp), own = ks * mSky, sh = own / max(.001, own + pp * mLamp + (k === 1 ? fl * (1 - pp) * mLow : 0));
       front(i, G.sd[i], G.st[i], ss, u); let on = F[0] * lit * G.win[i], a = dim * (1 - clamp(on, 0, 1)); if (F[1] < 0) a -= .3 * F[1] * lit; a = clamp(a, 0, .92) * sh;
-      let v = on * gain * G.sf[i] * part, z = 0; if (k === 0 && u.R > 0) { const g = (G.sd[i] - u.R * .62) / max(2.5, u.R * .16), e = g > 3 || g < -3 ? 0 : exp(-g * g); v += e * .14 * lit * fade1; z = e * .16 * lit * fade1 + e * .05 * lit * fade2; }
+      let v = on * gain * G.sf[i] * part, z = 0; if (k === 0 && u.R > 0) { const g = (G.sd[i] - u.R * .62) / max(2.5, u.R * .16), e = g > 3 || g < -3 ? 0 : exp(-g * g); v += e * .14 * lit * fade1; z = e * .1 * lit * fade1 + e * .05 * lit * fade2; }
       for (let j = 0; j < 3; j++) { c[j] = (cA[j] * v + cF[j] * z) * ks + (1 - a) * (w * sky[j] + (1 - w) * solid * ks * (sky[j] - low[j])); L0[j] = low[j]; } over(c, 1 - (1 - a) * (1 - w), L0);
       let r0 = O[0], r1 = O[1], r2 = O[2], r3 = O[3];
       const al = G.al[i]; if (al > .004) {
