@@ -780,6 +780,14 @@
       "classes": [
         "com.chengyinhub.business.service.impl.UsRoutePassSaleMySqlIT"
       ]
+    },
+    "data-retention-end-dates": {
+      "lineage": "backend-1222 P3: end dates for payment identifiers, consent IPs and support tickets (dataRetentionEndDateTask)",
+      "registered_source": "d711e758d5632a320ac3e4d89235c879302c7f1a",
+      "note": "DataRetentionEndDateMySqlIT (12): base_schema member_cash_withdraw / consent_record / account_deregistration, fund-fact and consent-scope migrations, cms_support_ticket migration, then migration_20261222_data_retention_end_dates.sql applied twice. Real MemberCashWithdrawMapper / ConsentRecordMapper / CmsSupportTicketMapper XML through DataRetentionEndDateService and the task. Source registration only, execution evidence is the dispatched run receipt.",
+      "classes": [
+        "com.chengyinhub.business.it.DataRetentionEndDateMySqlIT"
+      ]
     }
   },
   "classes": {
@@ -2256,6 +2264,16 @@
         "CHENGYIN_MYBATIS_IT": "1"
       },
       "note": "US route pass proof; publish-status after every step and refusal points (no own club, stop outside country, dates). Fixture needs CHENGYIN_TEST_MYSQL_* as well."
+    },
+    "com.chengyinhub.business.it.DataRetentionEndDateMySqlIT": {
+      "tests": 12,
+      "storage": [
+        "mysql"
+      ],
+      "gates": {
+        "CHENGYIN_MYBATIS_IT": "1"
+      },
+      "note": "Data retention end-date job on real MySQL; task-owned scratch schema dropped and read back at the end."
     }
   }
 }
