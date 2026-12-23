@@ -8,12 +8,14 @@
    /dev/dice?n=15,7,12            接下来依次掷出这些数，用完恢复随机
    /dev/stop?stop=1&kind=choice&clean=1&skip=0     走完一站；stop 不填就是下一站
    /dev/wrong?stop=2&kind=choice  答错一次
-   /dev/hint?stop=2&on=1          这一站有没有还没看过的提示（决定小游戏给提示还是幸运）
+   /dev/hint?stop=2&on=1          这一站有没有还没看过的提示（决定小游戏给提示还是幸运，也决定能不能用幸运换）
+   /dev/look?stop=2               看了一条提示
    /dev/sample                    列出样例名字；/dev/sample?name=圆满  以后 state 就回这一份，动作照样能走规则；name 空着取消
    /dev/fail?code=DR_CONFLICT&times=1   接下来几次动作回这个错；code=DROP 直接断开，code=LOST 做了但不回
    /dev/slow?ms=1500              每次都慢一点
    /dev/off?on=1                  急停
-   topicId=0 是没开掷骰的主题；topicId=4 是四站的短主题，其余八站 */
+   topicId=0 是没开掷骰的主题；topicId=4 是四站的短主题；topicId=6 没写遗憾版；其余八站直线。
+   topicId=5 有分支：1→2→3 或 4→5→7 或 8，7 和 8 都是终点。/dev/stop?to=4 选走哪条，不填走前一条；走 4 就绕过了骰子那一站 */
 'use strict'
 const http = require('http'), R = require('./rules.js'), SAMPLES = require('./samples.json')
 const PORT = +(process.argv[2] || process.env.PORT || 8787)
@@ -28,24 +30,28 @@ const T = {
   bad: ['八点，车来了，她还没到。', '你把录音机放在门口的台阶上，底下压着登记簿，翻在她那一页。', '车开出去很远，{pet}还趴在后窗上看。'],
   echo: '把门留着，等她自己来拿'
 }
-const MSG = { DR_BAD_REQUEST: [400, '参数不对'], DR_POINTS: [400, '点数加起来不对'], DR_NOT_YOURS: [404, '找不到这一局'], DR_OFF: [409, '这个主题不掷骰'], DR_ORDER: [409, '还没到这一步'], DR_ZERO: [409, '先恢复一下'], DR_NO_LUCK: [409, '没有幸运可以烧了'], DR_SETTLED: [409, '已经定了'], DR_ENDED: [409, '这一局已经结束'], DR_CONFLICT: [409, '刚刚有别的操作，再看一眼'], DR_LOGIN: [401, '请先登录'], DR_NEED_UPDATE: [409, '请更新小程序'] }
+/* 假的题只有一份答案：连线 a-1 b-2 c-3 d-4；分类 x y z 三类；排序 a b c d；选字 等她来。界面自己的题面随便，id 用这些 */
+const FORK = { 1: [2], 2: [3, 4], 3: [5], 4: [5], 5: [7, 8], 7: [], 8: [] }
+const ANSWER = { match: [['a', '1'], ['b', '2'], ['c', '3'], ['d', '4']], sorting: { cats: ['x', 'y', 'z'], placement: { a: 'x', b: 'y', c: 'z', d: 'x', e: 'y' } }, order: ['a', 'b', 'c', 'd'], spell: '等她来' }
+const MSG = { DR_FULL: [409, '已经是满的'], DR_BAG_FULL: [409, '背包满了，先用掉或丢掉一件'], DR_BAD_REQUEST: [400, '参数不对'], DR_POINTS: [400, '点数加起来不对'], DR_NOT_YOURS: [404, '找不到这一局'], DR_OFF: [409, '这个主题不掷骰'], DR_ORDER: [409, '还没到这一步'], DR_ZERO: [409, '先恢复一下'], DR_NO_LUCK: [409, '没有幸运可以烧了'], DR_SETTLED: [409, '已经定了'], DR_ENDED: [409, '这一局已经结束'], DR_CONFLICT: [409, '刚刚有别的操作，再看一眼'], DR_LOGIN: [401, '请先登录'], DR_NEED_UPDATE: [409, '请更新小程序'] }
 const games = new Map(); let nextId = 9000001, dice = [], fail = null, slow = 0, off = false, serial = 0
 const d20 = () => dice.length ? dice.shift() : 1 + require('crypto').randomInt(20)
 const fill = (v, pet) => JSON.parse(JSON.stringify(v).split('{pet}').join(NAME[pet] || NAME.peng))
 const key = p => p.user + '|' + p.topicId
-const game = p => { const k = key(p); if (!games.has(k)) games.set(k, { r: R.create({}, p.topicId === '4' ? 4 : 8), id: null, ver: 0, hints: new Set(), sample: '', pick: '', at: null }); return games.get(k) }
+const game = p => { const k = key(p); if (!games.has(k)) games.set(k, { r: R.create({}, p.topicId === '4' ? 4 : 8), id: null, ver: 0, hints: new Set(), kinds: {}, plain: p.topicId === '6', sample: '', pick: '', at: null }); return games.get(k) }
 
 function full(g, peek) {
   if (g.sample) return SAMPLES[g.sample]
   const r = g.r, v = R.view(r), pet = v.pet || (R.PETS.includes(peek) ? peek : 'peng'), die = (kind, d) => d ? Object.assign({ kind }, d) : null, won = d => !!(d && d.final && d.ok)
   const out = {
-    v: 1, enabled: true, sessionId: g.id, stateVersion: g.ver, pet: v.pet, phase: v.phase, canRoll: v.canRoll, stat: v.stat, caps: R.CAP, zero: v.zero, heals: v.heals,
-    healTo: { hp: r.cfg.heal.hp, sta: r.cfg.heal.sta, hits: 3 }, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed }, place: { afterStop: r.cfg.afterStop, afterLine: 1, quiet: [], noBall: [] },
-    start: die('start', v.start), suggest: v.phase === 'POINTS' ? R.suggest(v.start.base) : null, mid: die('mid', v.mid), end: die('end', v.end), deeds: v.deeds, gifts: v.gifts, say: T.say,
+    v: 1, enabled: true, sessionId: g.id, stateVersion: g.ver, pet: v.pet, phase: v.phase, canRoll: v.canRoll, road: v.road, stat: v.stat, caps: R.CAP, zero: v.zero, heals: v.heals,
+    healTo: { hp: r.cfg.heal.hp, sta: r.cfg.heal.sta, hits: 3 }, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed }, place: { afterStop: r.cfg.afterStop, afterLine: 1, afterKey: '', quiet: [], noBall: [] },
+    start: die('start', v.start), suggest: v.phase === 'POINTS' ? R.suggest(v.start.base) : null, mid: die('mid', v.mid), end: die('end', v.end), deeds: v.deeds, gifts: v.gifts,
+    items: v.items, passes: v.passes, swaps: v.swaps, judge: v.judge, words: r.done.filter(n => g.kinds[n] === 'order').map(n => ({ stop: n, text: '灯' })), log: v.log.map(l => Object.assign({}, l, { text: R.LOGTEXT(l, NAME[pet], '第 ' + l.stop + ' 站') })), tally: v.tally, say: T.say,
     clue: won(v.start) || won(v.mid) ? T.clue : null, miss: v.mid && v.mid.final && !v.mid.ok ? T.miss : null,
     side: v.side ? { title: T.side.title, lines: T.side.lines, tries: v.side.tries, done: v.side.done, question: { kind: 'story', kit: 'branch', config: { title: T.side.title, start: 's1', steps: { s1: { text: T.side.q, options: T.side.options } } } }, reply: v.side.done ? T.side.reply : null, gift: v.side.done ? T.side.gift : null } : null,
-    ending: v.good === null ? null : v.good ? { version: 'whole', endingId: 'e1', replace: false, lines: T.win } : { version: 'regret', endingId: 'e1', replace: true, lines: T.bad },
-    echo: [...(g.pick ? [{ stop: 0, text: T.side.options.find(o => o.id === g.pick).text }] : []), ...(r.done.length === r.stops ? [{ stop: r.stops, text: T.echo }] : [])],
+    ending: v.good === null ? null : v.good ? { version: 'whole', endingId: 'e1', replace: false, lines: T.win } : g.plain ? { version: 'plain', endingId: 'e1', replace: false, lines: [] } : { version: 'regret', endingId: 'e1', replace: true, lines: T.bad },
+    echo: [...(g.pick ? [{ stop: 0, text: T.side.options.find(o => o.id === g.pick).text, after: [T.side.reply] }] : []), ...(r.over ? [{ stop: r.done[r.done.length - 1], text: T.echo, after: ['你把门虚掩着，灯没有关。'] }] : [])],
     card: v.good === null ? null : g.card
   }
   return fill(out, pet)
@@ -66,12 +72,23 @@ function act(g, op, p) {
     o._pick = id && id.optionId || id
     if (!o._pick && !(g.r.side && g.r.side.done)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
   }
-  if (op === 'heal' || op === 'side') if (Number.isNaN(o.seq)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
-  if (op === 'stop' || op === 'wrong') { o.stop = p.stop ? num(p.stop) : g.r.done.length + 1; o.kind = p.kind || 'choice'; o.clean = p.clean === '1' || p.clean === 'true'; o.skip = p.skip === '1' || p.skip === 'true'
+  if (op === 'item') { o.do = p.do; o.stop = num(p.stop) }
+  if (op === 'hint') { o.stop = num(p.stop); o.seq = num(p.seq); o.hint = g.hints.has(o.stop) }
+  if (op === 'look') { o.stop = num(p.stop); g.hints.delete(o.stop) }
+  if (op === 'check') { let c = {}; try { c = JSON.parse(p.payload || '{}') } catch (_) { throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' }) }
+    const kind = c.pair ? 'match' : c.rows ? 'sorting' : c.text !== undefined ? 'spell' : 'order'; Object.assign(o, c, { stop: num(p.stop), seq: num(p.seq), kind, answer: ANSWER[kind] }) }
+  if (['heal', 'side', 'hint', 'check'].includes(op)) if (Number.isNaN(o.seq)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
+  if (op === 'stop' || op === 'wrong') { o.stop = p.stop ? num(p.stop) : g.r.now; o.kind = p.kind || 'choice'; o.clean = p.clean === '1' || p.clean === 'true'; o.skip = p.skip === '1' || p.skip === 'true'
+    if (op === 'stop' && p.topicId === '5') {
+      if (o.stop !== g.r.now && !g.r.done.includes(o.stop)) throw Object.assign(new Error(), { code: 'DR_ORDER' })
+      const to = FORK[o.stop]; if (p.to && !to.includes(num(p.to))) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
+      if (to.length) o.next = p.to ? num(p.to) : to[0]; else o.over = true
+    }
     if (!(o.stop >= 1 && o.stop <= g.r.stops)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' }) }
   const was = JSON.stringify(g.r), next = JSON.parse(was); R.step(next, o, d20)
   if (JSON.stringify(next) === was) return
   g.r = next; g.ver++; g.sample = ''
+  if (op === 'stop') g.kinds[o.stop] = o.kind
   if (!g.id) g.id = String(nextId++)
   if (op === 'side' && next.side.done && !g.pick) g.pick = o._pick
   if (next.end && next.end.final && !g.card) g.card = { serial: String(++serial).padStart(6, '0'), completedAt: new Date(Date.now() + 288e5).toISOString().slice(0, 16).replace('T', ' ') }
@@ -86,7 +103,7 @@ function dev(op, p) {
     case 'fail': fail = p.code ? { code: p.code, times: num(p.times || '1') } : null; return { fail }
     case 'slow': slow = Math.max(0, num(p.ms || '0') || 0); return { slow }
     case 'off': off = p.on !== '0'; return { off }
-    case 'stop': case 'wrong': act(g, op, p); return full(g)
+    case 'stop': case 'wrong': case 'look': act(g, op, p); return full(g)
   }
   return { error: '没有这个' }
 }
@@ -98,10 +115,10 @@ function route(method, path, p) {
     m = path.match(/\/api\/play\/check\/run\/(\w+)$/); if (!m) return { miss: true }
     const op = m[1], g = game(p), yes = data => ({ code: 200, msg: 'ok', data })
     if ((op === 'state') !== (method === 'GET')) return no('DR_BAD_REQUEST')
-    if (off || p.topicId === '0') return op === 'state' ? yes({ v: 1, enabled: false }) : no('DR_OFF')
+    if (p.topicId === '0' || (off && full(g).phase !== 'DONE')) return op === 'state' ? yes({ v: 1, enabled: false }) : no('DR_OFF')
     if (p.sessionId && ![g.id, full(g).sessionId].includes(String(p.sessionId))) return no('DR_NOT_YOURS')
     if (op === 'state') return yes(full(g, p.pet))
-    if (!['start', 'points', 'roll', 'reroll', 'accept', 'heal', 'deed', 'side'].includes(op)) return no('DR_BAD_REQUEST')
+    if (!['start', 'points', 'roll', 'reroll', 'accept', 'heal', 'deed', 'side', 'check', 'hint', 'item'].includes(op)) return no('DR_BAD_REQUEST')
     const f = fail && fail.times-- > 0 ? fail.code : ''; if (fail && fail.times <= 0) fail = null
     if (f === 'DROP') return { drop: true }
     if (f && f !== 'LOST') return no(f)
