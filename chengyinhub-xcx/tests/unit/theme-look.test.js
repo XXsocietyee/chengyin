@@ -215,7 +215,7 @@ test('星尘与末世优化(2026-10-30 业主):字处在环境里、浅底深色
 test('整流程走查修正(2026-10-30):预览带风格、故事流铺主题底色、浅底状态栏只在故事流里换黑、雷达真的变大', () => {
   // 玩家页预览链(applyPreviewData)在建章节之前落风格(L03-049 起编辑器的未保存草稿预览已删,预览链仍供隔离预览态使用)
   const js = read('pages/play/index.js')
-  assert.match(js, /that\._applyLook\(d\.look\); const chapter = that\.buildChapter\(d, nodes\);/, '预览链先落风格再建章节')
+  assert.match(js, /that\._applyLook\(d\.look, d\.diceRun\); const chapter = that\.buildChapter\(d, nodes\);/, '预览链先落风格再建章节')
 
   // 故事流根节点:章节故事流 chfull 一律铺本路线的章节 / 主题配色(2026-11-21 业主:别每条路线都同一种底);自由探索 fx-story 仍只给选过风格的主题
   const wxml = read('pages/play/index.wxml')

@@ -57,6 +57,8 @@ const PAL = {
     WHITE: ['#1A2230', '#FFFFFF', '#E1E6EC', '#FF3B4E', '#00C2D1', '#243042', '#2C384B', '#243042', '#E1E6EC'],
   },
 };
+// 开了掷骰的主题:末世整页用掷骰那一层的橙(pages/playrun/skins/table.js 的 acc),没开的不动。没列的两档本来就一样
+const DICE = { SURVIVAL: { DEFAULT: '#FF8A3D', BLUE: '#FFB35C', WHITE: '#D4561E' } };
 // 每种风格的五档叫什么(原型 palettes.js PAL_LABELS;星尘仍是颜色名)
 const LABELS = {
   STARDUST: { DEFAULT: '黑', BLUE: '松绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
@@ -122,6 +124,8 @@ function all() {
   return out;
 }
 const get = (s, k) => resolve(s, k);
+/** 开了掷骰时的这一档:只换主色和压在主色上的字 */
+function dice(s, k) { const p = get(s, k), a = (DICE[s] || {})[k]; return a ? Object.assign({}, p, { a, onA: onFill(a) }) : p; }
 
 // ---------- 各文件的生成段 ----------
 const lkVars = (p) => `--lk-bg:${p.bg}; --lk-ink:${p.ink}; --lk-mute:${p.mute}; --lk-a:${p.a}; --lk-b:${p.b}; --lk-ink-rgb:${rgbStr(p.ink)}; --lk-a-rgb:${rgbStr(p.a)}; --lk-b-rgb:${rgbStr(p.b)}; --lk-bg-rgb:${rgbStr(p.bg)}; --lk-card:${p.card}; --lk-pop:${p.pop}; --lk-ctl:${p.ctl}; --lk-dim:${p.dim}; --lk-on-a:${p.onA}; --lk-shade-rgb:${p.light ? '255,255,255' : '0,0,0'};`;
@@ -159,6 +163,10 @@ function blockTokens() {
   L.push('/* x-fix4 N-14:黑(默认)配色与默认章节配色下,霓虹参数照样生效(配色规则同级且靠后,会把强调色重置回黄青) */');
   L.push('.look--cyber.look-neon--cyan_pink.look-palette--default, .look--cyber.look-neon--cyan_pink .atmosphere--default { --lk-a:#2DE2E6; --lk-b:#FF3B6B; --lk-a-rgb:45,226,230; --lk-b-rgb:255,59,107; } /* ds-ok */');
   L.push('.look--cyber.look-neon--red_cyan.look-palette--default, .look--cyber.look-neon--red_cyan .atmosphere--default { --lk-a:#FF2E4C; --lk-b:#2DE2E6; --lk-a-rgb:255,46,76; --lk-b-rgb:45,226,230; } /* ds-ok */');
+  Object.keys(DICE).forEach((s) => KEYS.forEach((k) => {
+    const st = `.look-dice.look--${s.toLowerCase()}`, kk = k.toLowerCase(), p = dice(s, k);
+    L.push(`${k === 'DEFAULT' ? st + ', ' : ''}${st}.look-palette--${kk}, ${st} .atmosphere--${kk} { --lk-a:${p.a}; --lk-a-rgb:${rgbStr(p.a)}; --lk-on-a:${p.onA}; --lk-a-text:${aText(p)}; --look-a:${p.a}; --gk-hi:${p.a}; --gk-on:${p.onA}; } /* ds-ok 掷骰 · ${STYLE_NAME[s]} · ${p.label} */`);
+  }));
   return L.join('\n');
 }
 
@@ -171,6 +179,8 @@ function blockColors() {
   L.push('};');
   return L.join('\n');
 }
+
+function blockDice() { return 'var DICE_A = ' + JSON.stringify(DICE).replace(/"([A-Z]+)":/g, '$1: ').replace(/"/g, "'").replace(/,/g, ', ').replace(/\{/g, '{ ').replace(/\}/g, ' }') + ';'; }
 
 function blockAtmo() {
   const L = [];
@@ -210,6 +220,7 @@ function blockSwatch() {
 const TARGETS = [
   { file: 'pages/play/look-tokens.wxss', id: 'tokens', build: blockTokens, copyTo: 'pages/publish/fabu/look-tokens.wxss' },
   { file: 'pages/play/utils/look-colors.js', id: 'colors', build: blockColors, js: true },
+  { file: 'pages/play/utils/look-colors.js', id: 'dice', build: blockDice, js: true, copyTo: 'pages/playkit/utils/look-colors.js' },
   { file: 'pages/topic/utils/look-preview.js', id: 'colors', build: blockColors, js: true },
   { file: 'pages/play/index.wxss', id: 'atmo', build: blockAtmo },
   { file: 'pages/publishkit/components/look-preview/index.wxss', id: 'preview', build: blockPreview },
@@ -248,4 +259,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { aText, PAL, LABELS, STYLES, KEYS, resolve, all, contrast, luminance, ensure, plan };
+module.exports = { aText, dice, DICE, PAL, LABELS, STYLES, KEYS, resolve, all, contrast, luminance, ensure, plan };
