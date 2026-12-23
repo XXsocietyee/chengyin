@@ -1,0 +1,17 @@
+<view class="sd sd--{{lk}} {{on ? 'is-on' : ''}} {{live ? 'is-live' : ''}} {{reduced ? 'is-still' : ''}}" wx:if="{{m}}">
+  <view class="sd__p" wx:for="{{m.lines}}" wx:key="index" style="transition-delay:{{index * 260}}ms">{{item}}</view>
+  <view class="sd__go" wx:if="{{m.title && m.state !== 'done'}}" style="transition-delay:{{m.lines.length * 260}}ms" bindtap="open" aria-role="button" aria-label="支线：{{m.title}}" aria-disabled="{{m.state === 'opening'}}">
+    <view class="sd__t"><text>{{m.title}}</text><view class="sd__u"><view class="sd__ui"></view></view></view>
+    <view class="sd__arrow {{m.state === 'opening' ? 'is-gone' : ''}}"><view class="sd__chev"></view></view>
+  </view>
+  <story-echo wx:if="{{echo}}" show="{{true}}" look="{{look}}" pal="{{pal}}" run="{{run}}" reduced="{{reduced}}" font="{{font}}" data="{{echo}}" bind:done="told" />
+  <view class="sd__p" wx:if="{{m.state === 'done' && m.gift}}">{{m.gift}}</view>
+  <view class="sd__way sd__way--{{m.way.kind}}" wx:if="{{m.way}}">
+    <view class="sd__next" bindtap="go" aria-role="button" aria-label="{{m.way.kind === 'next' ? '进入下一章：' + m.way.title : m.way.kind === 'end' ? '进入结局' : m.way.title}}" style="opacity:{{0.1 + p * 0.9}};transform:translateY({{(1 - p) * 46}}px)">
+      <text class="sd__k" wx:if="{{m.way.k}}">{{m.way.k}}</text>
+      <view class="sd__die" wx:if="{{m.way.kind === 'end' && !m.way.title && die}}" style="transform:translateX({{(p - 1) * 150}}px) rotate({{(p - 1) * 480}}deg)"><image class="sd__name sd__dieimg" src="{{die}}" binderror="noDie" /></view>
+      <text class="sd__name sd__title" wx:else>{{m.way.title || '结局'}}</text>
+    </view>
+    <view class="sd__end"></view>
+  </view>
+</view>
