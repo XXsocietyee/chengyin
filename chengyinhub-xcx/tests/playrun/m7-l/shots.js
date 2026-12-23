@@ -70,9 +70,9 @@ async function web(br, ctx, look, kind, my) {
 }
 
 async function sheet(br, file, cols, note) {
-  const p = await br.newPage({ viewport: { width: 200, height: 200 } }), w = 250;
+  const p = await br.newPage({ viewport: { width: 200, height: 200 } }), w = 216;
   await p.setContent(`<body style="margin:0;background:#555;color:#fff;font:13px sans-serif"><div id=a style="display:inline-block;padding:8px"><div style="padding:0 0 6px">${note}</div><div style="display:grid;grid-template-columns:repeat(4,${w * 2 + 8}px);gap:10px 14px">${cols.map(([t, a, b]) => `<div><div style="padding-bottom:4px">第 ${t} 毫秒 · 左网页 右小程序</div><img style="width:${w}px" src="data:image/png;base64,${a.toString('base64')}"> <img style="width:${w}px" src="data:image/png;base64,${b.toString('base64')}"></div>`).join('')}</div></div>`);
-  await p.waitForFunction(() => [...document.images].every((i) => i.complete)); for (let q = 80; q > 20; q -= 6) { await p.locator('#a').screenshot({ path: file, type: 'jpeg', quality: q }); if (fs.statSync(file).size <= 195e3) break; } await p.close();
+  await p.waitForFunction(() => [...document.images].every((i) => i.complete)); for (let q = 80; q > 14; q -= 6) { await p.locator('#a').screenshot({ path: file, type: 'jpeg', quality: q }); if (fs.statSync(file).size <= 98e3) break; } await p.close();
 }
 
 (async () => {
@@ -82,8 +82,8 @@ async function sheet(br, file, cols, note) {
   const lane = async () => { for (;;) { const j = jobs.shift(); if (!j) return; const [l, k] = j; try {
     const my = await mini(br, ctx, l, k), its = await web(br, ctx, l, k, { run: my.run, text: my.text, info: my.info });
     if (process.argv.includes('--raw')) [['web', its.png], ['mini', my.png]].forEach(([w, o]) => Object.entries(o).forEach(([t, b]) => fs.writeFileSync(path.join(OUT, `raw-${l}-${k}-${t}-${w}.png`), b)));
-    await sheet(br, path.join(OUT, `那句话-${k}-${l}.jpg`), SOLO[k].map((t) => [t, its.png['S' + t], my.png['S' + t]]), `${CN[l]} · ${k} · 写的那句话`);
-    await sheet(br, path.join(OUT, `最后一屏-${k}-${l}.jpg`), LAST.map((t) => [t, its.png['L' + t], my.png['L' + t]]), `${CN[l]} · ${k} · 最后一屏（网页从底往回滚了 ${its.back} 像素，让第一句露出来）`);
+    await sheet(br, path.join(OUT, `那句话-${SAID ? '长句-' : ''}${k}-${l}.jpg`), SOLO[k].map((t) => [t, its.png['S' + t], my.png['S' + t]]), `${CN[l]} · ${k} · 写的那句话`);
+    if (!SAID) await sheet(br, path.join(OUT, `最后一屏-${k}-${l}.jpg`), LAST.map((t) => [t, its.png['L' + t], my.png['L' + t]]), `${CN[l]} · ${k} · 最后一屏（网页从底往回滚了 ${its.back} 像素，让第一句露出来）`);
     console.log(l, k, JSON.stringify({ solo: my.text.solo, back: its.back, web: its.info, mini: my.info }));
   } catch (e) { bad++; console.log(l, k, '没拍成', e.message.slice(0, 600)); } } };
   for (const k of KINDS) { jobs = LOOKS.map((l) => [l, k]); await Promise.all([lane(), lane(), lane()]); }   // 假服务器的骰子是排队出的，两种结局一起拍会串

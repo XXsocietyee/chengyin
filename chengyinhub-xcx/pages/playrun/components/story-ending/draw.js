@@ -26,8 +26,8 @@ function inkBox(said, box, cut, by) {
   const end = ink.reach(l, 1, cut);
   let lo = 0, hi = 1;
   for (let i = 0; i < 20; i++) { const p = (lo + hi) / 2; if (ink.reach(l, p, cut) < end - 0.5) lo = p; else hi = p; }
-  /* 网页四个像素一格地写，写到最后那一格就算完，早这一点点 */
-  return { l, ms: ink.time(l), stop: Math.max(0, hi - (cut ? 12 : 4) / (l.L + 8)), w: Math.ceil(l.w + pad * 2), h: Math.ceil(l.h + pad * 2), pad };
+  /* 网页四个像素一格地写，没写成的那句停在格子边上，早这一点点 */
+  return { l, ms: ink.time(l), stop: Math.max(0, hi - (cut ? 6 / (l.L + 8) : 0)), w: Math.ceil(l.w + pad * 2), h: Math.ceil(l.h + pad * 2), pad };
 }
 function paintInk(ctx, b, o) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
