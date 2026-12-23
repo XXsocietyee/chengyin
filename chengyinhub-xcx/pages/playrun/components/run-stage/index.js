@@ -142,7 +142,10 @@ Component({
         this._shut();
         if (!on()) return;
         const shell = this.selectComponent('#q-shell');
-        if (shell && shell.data.st && shell.data.st.read) this._go({ type: 'seen', what: 'read' }); else this._watch();
+        if (shell && shell.data.st && shell.data.st.read) {
+          const q = shell._m ? shell._m.view() : {};
+          this._go({ type: 'seen', what: 'read', clean: q.kind !== 'story' && !!(q.receipt && q.receipt.all) && !q.wrongs });
+        } else this._watch();
       });
     },
     _shut() { if (this._eye) this._eye.free(); this._eye = null; },

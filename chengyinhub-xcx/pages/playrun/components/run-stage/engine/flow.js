@@ -9,7 +9,7 @@
 //   act {name, payload}         子组件要做的事；done {part, detail} 子组件演完了
 //   page {name, payload}        故事页说的话，见 HOOK.md
 //   press {on, do}              点了提示条（notice）或静态画面（still）上的按钮
-//   seen {what}                 题里演到哪了：wrong 东西坏掉的那一下，read 答对收好、开始读回复
+//   seen {what}                 题里演到哪了：wrong 东西坏掉的那一下，read 收好、开始读回复，clean 这一次打开里有对错、答对了、一次没错
 //   broken {part}               子组件坏了；tick {key} view.timers 里的一条到点；online {} 网回来了
 const { SLOT, VISIT, onBall, dieOf, mark, timers, still, view } = require('./view.js');
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // 老 iOS 没有 Object.hasOwn
@@ -21,7 +21,6 @@ const TO_PAGE = ['kitaction', 'up', 'fallback', 'hint', 'drift', 'overflow', 'sh
 const SHOWS_STAT = ['story', 'quiz'];
 // 恢复球什么时候来，照网页 proto/run/src/ball.js:132：题里心没了 1900，平时（和减弱动态）500；体力从点「继续」起 1700
 const WAIT_BALL = { quiz: 1900, hp: 500, sta: 1700 };
-const SCORED = ['choice', 'image', 'spell', 'order', 'match', 'sorting', 'estimate']; // 一次答对给幸运的题（contract/dice-run/README.md 第 3 节）
 
 // remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit 把整份状态带给普通页面里的另一个总控，演完 resume 带回来
 // taleDone：故事页记的「结局正文讲完没有」。false 是没讲完，重进先接着讲；不传直接到最后一屏
@@ -30,7 +29,7 @@ function create({ pet = 'peng', remote = false, taleDone, reduced = false } = {}
   return {
     run: null, seen: null, pet, lock: '', scene: 'boot', step: '', visit: 0, kind: '', from: null, want: null, quiz: null, resumed: false,
     n: 0, flight: null, queue: [], reading: 0, dirty: false, retry: null, fails: 0, reads: 0, why: '', notice: null, broken: {}, feels: [],
-    due: null, rest: '', rested: false, hurt: '', read: '', reduced, // 归零了等多久来球 | 刚做完题，体力的球先等着 | 题里的东西坏没坏 | 题读到哪
+    due: null, rest: '', rested: false, hurt: '', read: '', clean: false, gave: '', reduced, // 归零了等多久来球 | 刚做完题，体力的球先等着 | 题里的东西坏没坏 | 题读到哪、是不是一次答对 | 哪一站的星先演过了
     remote, taleDone, away: false, parked: null, // 出去演了 | 玩家半路返回，等再点
   };
 }
@@ -47,7 +46,7 @@ function free(s, which) {
 function go(s, scene, more) {
   s.visit += 1;
   Object.assign(s, { scene, step: '', kind: '', from: null, away: false, parked: null }, more);
-  Object.assign(s, { hurt: '', read: '', rested: false });
+  Object.assign(s, { hurt: '', read: '', clean: false, rested: false });
   if (scene !== 'quiz') { s.quiz = null; free(s, () => true); }
   if (scene !== 'quiz' && scene !== 'story') Object.assign(s, { due: null, rest: '' });
   if (s.notice && !s.notice.btn) s.notice = null;
@@ -79,12 +78,21 @@ function turnOff(s) {
   go(s, 'off', { notice: null, queue: [], want: null, feels: [], retry: null });
 }
 
-// 这一站（或支线）刚做完、一次没错过：满着的幸运服务器不再加，网页那一排照样亮一下
-function clean(s, was, run) {
-  if (!s.quiz || (run.misses || {})[s.quiz.stop]) return false;
-  if (s.quiz.stop === 0) return !!(run.side && run.side.done && !(was.side && was.side.done) && SCORED.includes((run.side.question || {}).kind));
-  const mine = (r) => (r.answers || []).find((a) => a.stop === s.quiz.stop), a = mine(run);
-  return !!a && !mine(was) && SCORED.includes(a.kind);
+// 网页在题收好那一刻就拼星（feel.js:78），数是到站才加的；服务器也是点了「继续」、到站才给。照网页先演，回来的那一份不再演第二遍。
+// 已经给了的（支线、别处来的）放行那一件就行。满着的照样亮一下
+function star(s) {
+  s.read = 'open';
+  if (free(s, (f) => f.k === 'luck') || !s.clean || s.step === 'leave') return;
+  const { run } = s, { stop } = s.quiz, from = run.stat.luck;
+  s.gave = String(stop);
+  s.feels = s.feels.concat({ id: `${run.sessionId}-${s.visit}-${stop}-star`, type: 'gain', k: 'luck', from, to: Math.min((run.caps || {}).luck || from, from + 1), on: true });
+}
+// 先演过的那颗，服务器给到了没有
+function given(s, run) {
+  if (!s.gave) return false;
+  const done = s.gave === '0' ? !!(run.side && run.side.done) : (run.answers || []).some((a) => String(a.stop) === s.gave);
+  if (done) s.gave = '';
+  return done;
 }
 
 // 掉心、得幸运：只比较两份服务器给的数，不自己加减。掷骰、恢复球、宠物模式里各自会演，不重复
@@ -96,7 +104,8 @@ function noteFeels(s, was, run) {
   const add = (type, k) => s.feels.push({ id: `${run.sessionId}-${run.stateVersion}-${k}`, type, k, from: was.stat[k], to: run.stat[k], on: on(type, k) });
   s.feels = s.feels.slice();
   if (run.stat.hp !== was.stat.hp) add(run.stat.hp < was.stat.hp ? 'lose' : 'gain', 'hp');
-  if (run.stat.luck > was.stat.luck || (run.stat.luck === was.stat.luck && run.stat.luck >= (run.caps || {}).luck && clean(s, was, run))) add('gain', 'luck');
+  const shown = given(s, run) ? 1 : 0;
+  if (run.stat.luck > was.stat.luck + shown) add('gain', 'luck');
 }
 
 // 归零了：先让碎心、收题演完，到点再来球。重进、玩家自己要掷的不等
@@ -278,7 +287,7 @@ const TICK = {
   leave: (s) => home(s),
   feel: (s, t) => { s.feels = s.feels.filter((f) => f.id !== t.id); },
   free: (s, t) => { free(s, (f) => f.id === t.id); },
-  star: (s) => { s.read = 'open'; free(s, (f) => f.k === 'luck'); },
+  star: (s) => star(s),
   due: (s) => { s.due = null; },
   rest: (s) => { s.rest = ''; s.rested = true; },
   stuck: (s, t) => { s.broken = { ...s.broken, [t.part]: true }; },
@@ -319,11 +328,11 @@ const ON = {
     const from = e.on === 'notice' ? s.notice : still(s);
     if (from && (from.do === e.do || from.do2 === e.do)) PRESS[e.do](s);
   },
-  seen(s, { what }) {
+  seen(s, { what, clean }) {
     if (s.scene !== 'quiz') return;
     if (what === 'wrong') s.hurt = 'yes';
     if (what === 'wrong') free(s, (f) => f.type === 'lose');
-    else if (what === 'read' && !s.read) s.read = 'wait';
+    else if (what === 'read' && !s.read) Object.assign(s, { read: 'wait', clean: !!clean && !(s.run.misses || {})[s.quiz.stop] });
   },
   broken(s, { part }) { s.broken = { ...s.broken, [part]: true }; },
   tick(s, { key }) { const t = timers(s).find((x) => x.key === key); if (t) TICK[t.do](s, t); },

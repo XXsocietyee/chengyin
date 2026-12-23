@@ -405,9 +405,9 @@ test('体力没了：题做完不在题里弹，从点「继续」起 1.7 秒', 
   assert.equal(t.v.scene, 'ball');
 });
 
-test('得星：收好以后 650 毫秒才拼；满着也亮一下；答错过、剧情题没有', async () => {
-  for (const [luck, clean, kind] of [[1, true, 'image'], [5, true, 'image'], [5, false, 'image'], [5, true, 'story']]) {
-    const t = table();
+test('得星：收好以后 650 毫秒当场拼，到站真给的时候不演第二遍；满着也亮；答错过、剧情题没有', async () => {
+  for (const [luck, wrong, clean] of [[1, 0, true], [5, 0, true], [5, 1, true], [1, 0, false]]) {
+    const t = table(), why = `${luck} ${wrong} ${clean}`;
     t.dev('dice', { n: 14 });
     await t.open();
     await t.does('run-duel'); await t.does('run-duel'); await t.does('run-open');
@@ -415,19 +415,25 @@ test('得星：收好以后 650 毫秒才拼；满着也亮一下；答错过、
     await t.rest();
     await t.does('run-points');
     await t.page('question', { stop: 1, kit: {} });
-    if (!clean) { t.dev('wrong', { stop: 1 }); await t.page('stopped'); await t.wait(); await t.does('run-feel'); }
-    t.dev('stop', { stop: 1, kind, clean: clean ? 1 : 0 });
-    await t.page('stopped');
-    const event = () => t.v.parts.find((p) => p.name === 'run-feel').data.event;
-    assert.equal(event(), null);
-    t.go({ type: 'seen', what: 'read' });
-    assert.equal(event(), null);
+    if (wrong) { t.dev('wrong', { stop: 1 }); await t.page('stopped'); await t.wait(); await t.does('run-feel'); }
+    const feel = () => (t.v.parts.find((p) => p.name === 'run-feel') || { data: {} }).data;
+    t.go({ type: 'seen', what: 'read', clean });
+    assert.equal(feel().event, null);
+    assert.equal(feel().over, true, '剩一颗的不再跳');
     assert.equal(t.v.timers.find((x) => x.do === 'star').ms, 650);
-    assert.equal(t.v.parts.find((p) => p.name === 'run-feel').data.over, true, '剩一颗的不再跳');
     await t.tick('star');
-    const e = event(), why = `${luck} ${clean} ${kind}`;
-    if (!clean || kind === 'story') assert.equal(e, null, why);
-    else assert.deepEqual([e.type, e.k, e.from, e.to], ['gain', 'luck', luck, Math.min(5, luck + 1)], why);
+    const e = feel().event;
+    if (wrong || !clean) { assert.equal(e, null, why); continue; }
+    assert.deepEqual([e.type, e.k, e.from, e.to], ['gain', 'luck', luck, Math.min(5, luck + 1)], why);
+    await t.does('run-feel');
+    await t.does('q-shell', 2).catch(() => {}); // 还没到站，替身不会说演完
+    t.dev('stop', { stop: 1, clean: 1 });
+    await t.page('stopped');
+    assert.equal(t.s.run.stat.luck, Math.min(5, luck + 1));
+    assert.deepEqual(t.s.feels, [], `${why}：又演了一遍`);
+    t.dev('stop', { stop: 2, clean: 1 });
+    await t.page('stopped');
+    assert.equal(t.s.feels.length, luck === 5 ? 0 : 1, '后面真的又得一颗照演');
   }
 });
 

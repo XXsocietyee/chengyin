@@ -41,8 +41,8 @@ test('球到一半杀掉重进：先把球补完，题还在、还能做', async
   const a = await start(t, 'match'); a.answer(KINDS.match.steps.right[0]); await a.until(() => a.shell._m.view().receipt.seq > 0 && a.ph === 'play', '先连对一根')
   await broke(a, 'match'); await a.until(() => a.stage.c.kids['run-ball'], '来球', 6000); const kept = JSON.stringify(a.run.judges[1].done), store = a.kept(); a.close()
   const w = await open({ kinds: ['match'], dice: true, user: a.user, done: a.done, store }); t.after(() => w.close()); await w.enter()
-  await w.until(() => w.scene === 'ball', '重进先补'); await w.tap('run-ball'); await w.until(() => w.scene === 'story' && w.run.stat.hp > 0, '补完回故事', 9000)
-  await w.start(1); assert.equal(JSON.stringify(w.run.judges[1].done), kept)
+  await w.until(() => w.scene === 'ball', '重进先补'); await w.tap('run-ball'); await w.until(() => w.scene !== 'ball' && w.run.stat.hp > 0, '补完回故事', 9000)
+  if (w.scene === 'story') await w.start(1); await w.until(() => w.ph === 'play', '题自己又打开了', 6000); assert.equal(JSON.stringify(w.run.judges[1].done), kept)
   for (const x of KINDS.match.steps.right.slice(1)) { const q = w.shell._m.view().receipt.seq; w.answer(x); await w.until(() => w.shell._m.view().receipt.seq > q, '接着连') }
   await w.go(); await w.until(() => w.done.has(1), '做完')
 })
@@ -57,7 +57,7 @@ test('减弱动态：不抖、不让字，半秒就来球，回来还是那道�
 
 test('答错：题跟着抖，题面让开；故事里掉心抖的是故事那一页', async (t) => {
   const w = await open({ kinds: ['choice'], dice: true, rolls: [15] }); t.after(() => w.close()); await w.opening(); await w.start(1)
-  const dims = []; w.shell.animate = (sel, f, ms) => dims.push([sel, ms, f.map((x) => x.opacity).join()]); w.answer(wrongOf('choice'))
+  const dims = []; w.shell.animate = (sel, f, ms) => dims.push([sel, ms, f.map((x) => x.opacity).join()]); w.call('GET', '/dev/wrong', { topicId: 1, stop: 1, kind: 'choice' }); w.answer(wrongOf('choice'))
   await w.until(() => w.run.stat.hp < 5 && w.stage.c._s.feels.length, '服务器扣了'); w.stage.c.onFeel({ detail: { name: 'wrong' }, currentTarget: { dataset: { part: 'q-shell' } } })
   await w.until(() => w.stage.c.data.quake, '题抖'); await w.until(() => dims.length, '题面让开', 6000); assert.deepEqual(dims, [['.qs__stem', 940, '1,0.2,0.2,1']], '星尘碎 1150，让 690，再用 250 回来')
   assert.equal(w.page.data.dice.quake, undefined)
@@ -71,7 +71,8 @@ test('答对得星：题收好以后当场拼；满五颗也亮', async (t) => {
     await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '掷出'); if (!w.run.start.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.tap('run-open'); await w.until(() => w.scene === 'points', '分点')
     w.stage.c.onAct({ detail: { type: 'points', payload: { hp: 5, sta: 10 - luck, luck } } }); await w.until(() => w.run.stat, '分好'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '故事'); await w.start(1)
     w.answer(KINDS.choice.right); let at = 0; await w.until(() => { if (!at && w.ph === 'read') at = Date.now(); return feel(w) && feel(w).event }, '得星', 9000)
-    assert.ok(at && Date.now() - at >= 600, '没等收好'); const e = feel(w).event; assert.deepEqual([e.type, e.k, e.from, e.to], ['gain', 'luck', luck, Math.min(5, luck + 1)]); assert.equal(w.scene, 'quiz')
+    assert.ok(at && Date.now() - at >= 600, '没等收好'); const e = feel(w).event; assert.deepEqual([e.type, e.k, e.from, e.to], ['gain', 'luck', luck, Math.min(5, luck + 1)]); assert.equal(w.scene, 'quiz'); assert.equal(w.run.stat.luck, luck, '这时服务器还没给，到站才给')
+    await w.until(() => !feel(w).event, '拼完', 9000); await w.go(); await w.until(() => w.done.has(1) && w.scene === 'story', '到站'); assert.deepEqual(w.stage.c._s.feels, [], '又演了一遍')
   }
 })
 
