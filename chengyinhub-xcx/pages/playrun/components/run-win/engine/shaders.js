@@ -12,7 +12,7 @@ const UNI = 'uniform float dim,ka,kb,t,R,lit,glo,gain,au,aR,aP,full;uniform vec3
 const SIL = `uniform sampler2D mask;uniform vec4 cell,cel2;uniform vec3 bend;uniform vec2 fade;
 float body(vec2 q){return min(length((q-vec2(.5,.36))/vec2(.50,.40)),length((q-vec2(.5,.70))/vec2(.34,.30)));}
 float one(vec4 c,vec2 u){u=vec2(u.x*c.w/1.5+.5,(u.y+.1)/1.5);if(u.x<.02||u.x>.98||u.y<0.||u.y>.98)return 0.;u.y=clamp(u.y,.02,.98);return texture2D(mask,c.xy+vec2(u.x*.125,(1.-u.y)*.25)).r;}
-float raw(vec2 q){vec2 u=vec2((q.x-.5)*petBox.z/petBox.w,q.y)*.98;u.y/=bend.y;float k=clamp(u.y+.02,0.,1.1);u.x=(u.x-bend.z*k*k)/bend.x;float a=fade.x*smoothstep(.42,.8,one(cell,u));return fade.y>.01?1.-(1.-a)*(1.-fade.y*smoothstep(.42,.8,one(cel2,u))):a;}
+float raw(vec2 q){vec2 u=vec2((q.x-.5)*petBox.z/petBox.w,q.y)*.98;u.y/=bend.y;float k=clamp(u.y+.02,0.,1.1);u.x=(u.x-bend.z*k*k)/bend.x;float a=fade.x*smoothstep(.62,.96,one(cell,u));return fade.y>.01?1.-(1.-a)*(1.-fade.y*smoothstep(.62,.96,one(cel2,u))):a;}
 float sil(vec2 q){if(cell.z<.5)return 1.-smoothstep(.86,1.06,body(q));return raw(q);}
 float petTo(vec2 o){vec2 p=vec2(gl_FragCoord.x*res.x,vh-gl_FragCoord.y*res.y)+o*petBox.w;return petBox.w<1.?0.:sil(vec2((p.x-petBox.x)/petBox.z+.5,(petBox.y-p.y)/petBox.w));}float petAt(){return petTo(vec2(0.));}`;
 const FIN = 'vec4 fin(vec3 c,float a){c=clamp(c,0.,1.);return vec4(c,clamp(max(a,max(c.r,max(c.g,c.b))),0.,1.));}';
@@ -77,12 +77,12 @@ const PET_FS = `${HEAD}varying vec2 v;uniform vec3 pc;${UNI}${SIL}${LIT}${FIN}
 void main(){float pm=petAt();if(pm<.01){gl_FragColor=vec4(0.);return;}vec3 m=petLit();
   float k=min(m.r,min(m.g,m.b)),a=1.-min(k,1.),e=max(k-1.,0.)*.25;gl_FragColor=fin(pc*(m-k)+min(pc*2.,1.)*e,a+e)*pm;}`;
 /* 空气：骰子周围的光晕、放开那一下 */
-const AIR_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float r,core,veil,rim;${UNI}${SIL}${LIT}
+const AIR_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float r,core,veil,rim,hzn;${UNI}${SIL}${LIT}
 void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x*x*.9)+.3*exp(-x*.85))*mix(1.,.16+.84*smoothstep(.55,1.05,x),rim)+mix(cA,cF,.25)*veil*exp(-d/S.x*2.3);
-  /* 它身上那层暗已经有不透明度了，加光时先用掉这一份，不再往上垒，不然放开那一下它就看不见了 */
-  c=clamp(c,0.,1.);float pm=petAt(),room=0.;if(pm>.01){vec3 m=petLit();room=pm*clamp(1.-max(m.r,max(m.g,m.b)),0.,1.);}gl_FragColor=vec4(c,max(0.,max(c.r,max(c.g,c.b))-room));}`;
+  /* 它身上、光还没照到的地上，那层暗已经有不透明度了，加光时先用掉这一份，不再往上垒，不然放开那一下底下就看不见了 */
+  c=clamp(c,0.,1.);float pm=petAt(),room=v.y<hzn?dim*.85*clamp(veil*4.,0.,1.)*smoothstep(R*2.,R*4.+20.,d/S.x*60.):0.;if(pm>.01){vec3 m=petLit();room=mix(room,clamp(1.-max(m.r,max(m.g,m.b)),0.,1.),pm);}gl_FragColor=vec4(c,max(0.,max(c.r,max(c.g,c.b))-room));}`;
 /* 掷出 20：二十个面，一面一片光，从骰子里推出去。不做放射线。beams 决定推多远，glo 决定还剩多亮 */
-const FAN_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float beams,spin,edge;${UNI}${NOISE}${SIL}${FIN}
+const FAN_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform vec3 low;uniform float beams,spin,edge,hzn;${UNI}${MELT}${NOISE}${SIL}${OVER}
 void main(){vec2 q=(v-D)*S*.5;float a=atan(q.y,q.x)/6.2832*20.+spin,k0=floor(a);vec3 c=vec3(0.);float dk=0.;
   for(int j=-1;j<=1;j++){float k=k0+float(j),m=mod(k,20.),h=H(vec2(m,2.)),h2=H(vec2(m,7.)),h3=H(vec2(m,12.)),g=(k+.5-spin)/20.*6.2832,ro=S.x*(.26+.92*fract(m*.618+h*.2))*(1.-exp(-beams*(2.6+2.2*h2)));vec2 u=vec2(cos(g),sin(g)),w=q-u*ro;
     float sz=ro*.105*(.75+.5*h3)+1.,d=gon(w,3.,-g+(h2-.5)*(1.+beams*1.4)+3.1416)-sz,b;
@@ -91,7 +91,7 @@ void main(){vec2 q=(v-D)*S*.5;float a=atan(q.y,q.x)/6.2832*20.+spin,k0=floor(a);
     else if(look==0){b=exp(-d*d/14.)*(grain(w+m*37.,2.8,.12)*1.9+.16)+step(d,0.)*grain(w+m*17.,4.4,.45)*.75;}
     else b=smoothstep(5.,-6.,d)*(.55+.35*N(w*.09+m));
     c+=mix(cA,cF,.15+.4*h3)*b*(.55+.45*h);}
-  float pm=1.-petAt();gl_FragColor=edge>.5?vec4(0.,0.,0.,clamp(dk,0.,1.)*pm):fin(c*glo*(look==1||look==2?.62:1.)*pm,0.);}`.replace('smoothstep(5.,-6.,d)', '(1.-smoothstep(-6.,5.,d))');
+  float pm=1.-petAt();gl_FragColor=edge>.5?vec4(0.,0.,0.,clamp(dk,0.,1.)*pm):over(c*glo*(look==1||look==2?.62:1.),0.,low*(1.-dim*(1.-clamp(lit,0.,1.)))*.8*melt((hzn-v.y)*S.y*.5))*pm;}`.replace('smoothstep(5.,-6.,d)', '(1.-smoothstep(-6.,5.,d))');
 /* 一格一格：要够到几就有几格，掷出几点亮几格 */
 const STEP_VS = 'attribute vec3 c;attribute vec2 k;attribute float i;uniform float sz,pxk,tot,ember,few;uniform vec3 cam;uniform mat4 vp;varying vec2 u;varying float n;void main(){u=k;n=i;float sz0=sz*(1.+few*ember*step(tot,i+.5)),s=sz0*distance(c.xz,cam.xz)*pxk;gl_Position=vp*vec4(c.x+k.x*s,c.y,c.z-k.y*s*1.9,1.);}';
 const STEP_FS = `${HEAD}varying vec2 u;varying float n;uniform float head,tot,op,ember,sec,bright,bk,cnt;uniform vec3 cA,cF,cX,cU;${FIN}
