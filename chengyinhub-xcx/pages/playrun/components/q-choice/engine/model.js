@@ -171,6 +171,7 @@ function createModel(o) {
   // 读屏、点两下：直接压到只剩这一句
   function choose(i) {
     if (busy() || !g.rows[i] || g.rows[i].fail >= 1) return;
+    if (o.now) now = Math.max(now, o.now());   // 停着时不走帧，钟是旧的：不对一次，压下去那一下会直接跳到底
     wake();
     g.a.t = i; g.a.c = i;
     g.b.t = n - 1 - i; g.b.c = g.b.t;

@@ -91,6 +91,11 @@ t('示范只动画面，不算作答；手一碰就停', () => {
   r.m.up('a'); r.run(6);
   assert.strictEqual(r.of('answer').length, 0);
 });
+t('停了几秒再点读屏按钮：还是慢慢压下去，不会一步到底', () => {
+  let at = 0; const r = rig({ now: () => at }); for (let k = 0; k < 125; k += 1) { at += 0.016; r.m.step(0.016, at); }
+  at += 6; r.m.choose(0); at += 0.016; r.m.step(0.016, at);
+  assert.strictEqual(r.m.g.state, 'fall'); assert.ok(r.m.g.b.x < 1);
+});
 t('来电打断：手没了，放回去，不误交', () => {
   const r = rig(); r.run(2); r.drag('a', 230, 700, true); r.run(1); r.m.cancel(); r.run(1);
   assert.strictEqual(r.of('answer').length, 0);

@@ -112,8 +112,10 @@ function createMulti(o) {
   /** 读屏、没有画布时：点一下抽出来，再点一下推回去 */
   function choose(i) { if (busy() || !g.rows[i]) return; wake(); set(g.rows[i], !g.rows[i].on); }
 
+  const fresh = () => { if (o.now) now = Math.max(now, o.now()); };   // 停着时不走帧，钟是旧的
   function submit() {
     if (busy() || !picks().length) return;
+    fresh();
     held = null;
     demo = null;
     g.state = 'hold';
@@ -216,7 +218,7 @@ function createMulti(o) {
       g.state = 'hold'; tj = now - HOLD_SEC; verdict = v; held = null; demo = null;
       tell();
     },
-    demo() { if (busy() || held || still || demo) return; const L = g.rows.filter((q) => !q.on); if (L.length) demo = { i: L[turn % L.length].i, at: Math.max(now, (t0 || 0) + 1) }; },
+    demo() { if (busy() || held || still || demo) return; fresh(); const L = g.rows.filter((q) => !q.on); if (L.length) demo = { i: L[turn % L.length].i, at: Math.max(now, (t0 || 0) + 1) }; },
     /** {right:[id]} 已经答对；{on:[第几句]} 换配色、转屏以前抽着的 */
     restore({ right, on }) {
       if (right) { g.rows.forEach((q) => { q.on = right.indexOf(q.id) >= 0; }); finish(); return; }
