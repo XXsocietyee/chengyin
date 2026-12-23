@@ -6003,12 +6003,12 @@ Page({
         if (!current()) { that._lateLocAnswer(result, epoch, sessionKey); return; } that._locWait = 0; that._locConsent = !!result.confirm;   // z53
         if (!result.confirm) {
           const resume = that._pendingStart; unavailable(that._hasStationCodes() ? '定位未开启 · 可扫码完成到达' : '定位未开启');
-          that._playLocationDeclined = true; that._loc = null;
+          that._playLocationDeclined = true; that._loc = null; that._switchAsk = '';
           storyResume.patch(that._runSessionScope(), { locationDeclined: true });
           that._stopTracking(); that._scanInstead(); if (resume && that._declinedDesk) that._declinedDesk(resume);   // z53 Q110g
           return;
         }
-        that._playLocationDeclined = false;
+        that._playLocationDeclined = false; if (that._switchAgreed) that._switchAgreed();   // r17g:从哪一行点进来就只开哪一行
         wx.getLocation({
           type: 'gcj02', isHighAccuracy: true,
           success(loc) {
@@ -6060,7 +6060,7 @@ Page({
     return this._trail;
   },
   _noteMyTrail(loc) {
-    if (this.data.isPreview || this.data.isMock) return;
+    if (this.data.isPreview || this.data.isMock || this.data.trailOff) return;
     if (this._playTrail().note(loc)) { this._flushTrail(false); this._carolTick(); }
   },
   _trailVisible() {
@@ -6163,7 +6163,7 @@ Page({
   watchLocation() {
     const that = this;
     if (!this._isPlayAccountCurrent() || this._themeHidden || this._playLocationDeclined) { this._stopTracking(); return; }
-    if (this._watching) return; // 同一持有者不重复注册监听。
+    if (this._watching || (this._switchesOff && this._switchesOff())) return; // 同一持有者不重复注册监听;两行都关着不持续读(r17g)
     this._watching = true;
     const epoch = this._playLocationEpoch || 0;
     const sessionKey = this._sessionKey();
@@ -8527,11 +8527,11 @@ Page({
   toggleSessionTools() { if (this.data.sessionToolsOpen) this._toolsClose(); else { this._toolsOrigin = this._pressOrigin || null; this.setData({ sessionToolsOpen: true, toolsOut: false }); this.loadSessionStats(); this.loadPlayContact(); } },
   onPressOrigin(r) { recordPressOrigin(this, r); if (this._huTap) this._huTap(); },   /* xfer-20261207 POP:utils/wxs/press.wxs 交来刚按下的控件矩形,弹层从这里长出来(原型 LAST_PRESS) */
   closeSessionTools() { this._toolsClose(); },
-  /* 定位驱动的两行(自动记录足迹 / 到点提醒)在这一页翻不动:它们跟着系统定位权限走。
-   * 没开就去要权限,已经开着就说清楚它由谁决定 —— 不留一枚按下去毫无反应的开关。 */
-  onLocationRowTap() {
-    if (!this.data.gpsOk) { this._askAgain(); this.requestPlayLocation(); return; }
-    cyToast('跟着定位权限走，去微信设置里改');
+  /* 定位驱动的两行(自动记录足迹 / 到点提醒):各开各的,开着的点一下当场关;都关了就停掉定位(r17g 真机 P1)。
+   * 没开定位先出「开启定位」。实现在 utils/play-location-once.js 的 _locationSwitch。 */
+  onLocationRowTap(e) {
+    const row = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    this._locationSwitch(row.t === 'c7' ? 'remind' : 'trail');
   },
 
   toggleReducedMotion() {

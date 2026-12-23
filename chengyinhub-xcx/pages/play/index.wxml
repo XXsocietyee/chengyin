@@ -495,29 +495,29 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
           <view class="darr"></view>
         </view>
         <template is="toolsTicketJournal" data="{{regId, isPreview, isMock, mode}}" />   <!-- L01-125 两种模式共用的「入场码 / 旅程手记」两行 -->
-        <view class="drow dt-c6 {{gpsOk ? '' : 'is-off'}}" bindtap="onLocationRowTap" aria-role="button" aria-label="自动记录足迹{{gpsOk ? '，已开启' : '，定位未开启'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c6">
+        <view class="drow dt-c6 {{gpsOk ? '' : 'is-off'}}" bindtap="onLocationRowTap" aria-role="button" aria-label="自动记录足迹{{gpsOk ? (trailOff ? '' : '，已开启') : '，定位未开启'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c6">
           <view class="dic pic pic--track"></view>
           <view class="dcopy"><text class="dt">自动记录足迹</text><text class="ds">{{gpsOk ? (perkOnlyTopic ? '走过的路会记下来' : '走过的路线画进手记') : '定位没开，路画不出来'}}</text></view>
-          <view class="dsw {{gpsOk ? 'is-on' : ''}}" aria-role="switch" aria-checked="{{gpsOk}}" aria-label="自动记录足迹"><view class="dsw-i"></view></view>
+          <view class="dsw {{gpsOk && !trailOff ? 'is-on' : ''}}" aria-role="switch" aria-checked="{{gpsOk && !trailOff}}" aria-label="自动记录足迹"><view class="dsw-i"></view></view>
         </view>
         </block>
         <!-- 城市定向。稿上没有这一模式的抽屉页,行目是城瘾真实存在的功能,一条不编。 -->
         <block wx:else>
         <!-- 稿「记录圈数 / 手动记录圈数 · 开关」→ 自动记录足迹。
-             它跟着定位权限走,在这一页翻不动 —— 所以定位没开时整行画成失效态(灰、无箭头),
-             点它说明为什么还不能用并去要权限,而不是摆一枚点不动的开关让人猜。 -->
-        <view class="drow dt-c6 {{gpsOk ? '' : 'is-off'}}" bindtap="onLocationRowTap" aria-role="button" aria-label="自动记录足迹{{gpsOk ? '，已开启' : '，定位未开启'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c6">
+             定位没开时整行画成失效态(灰、无箭头),点它先问「开启定位」,只开这一行;
+             开着时点一下当场关,两行都关就停掉定位(r17g)。 -->
+        <view class="drow dt-c6 {{gpsOk ? '' : 'is-off'}}" bindtap="onLocationRowTap" aria-role="button" aria-label="自动记录足迹{{gpsOk ? (trailOff ? '' : '，已开启') : '，定位未开启'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c6">
           <view class="dic pic pic--track"></view>
           <view class="dcopy"><text class="dt">自动记录足迹</text><text class="ds">{{gpsOk ? '走过的路线画进手记' : '定位没开，路线画不出来'}}</text></view>
-          <view class="dsw {{gpsOk ? 'is-on' : ''}}" aria-role="switch" aria-checked="{{gpsOk}}" aria-label="自动记录足迹"><view class="dsw-i"></view></view>
+          <view class="dsw {{gpsOk && !trailOff ? 'is-on' : ''}}" aria-role="switch" aria-checked="{{gpsOk && !trailOff}}" aria-label="自动记录足迹"><view class="dsw-i"></view></view>
         </view>
-        <!-- 稿「路线提醒 · 关 ›」→ 到点提醒,同样跟着定位权限走。
+        <!-- 稿「路线提醒 · 关 ›」→ 到点提醒,自己一枚开关(r17g)。
              ⚠️ 这一行原来绑的是 onGoTap(前往 / 我到了),标签和动作对不上;那条路径由
              节点半屏的 onSheetGoTap 承担,是它唯一该在的地方,这里只留提醒本身。 -->
-        <view class="drow dt-c7 {{gpsOk ? '' : 'is-off'}}" bindtap="onLocationRowTap" aria-role="button" aria-label="到点提醒{{gpsOk ? '，已开启' : '，定位未开启'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c7">
+        <view class="drow dt-c7 {{gpsOk ? '' : 'is-off'}}" bindtap="onLocationRowTap" aria-role="button" aria-label="到点提醒{{gpsOk ? (remindOff ? '' : '，已开启') : '，定位未开启'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c7">
           <view class="dic pic pic--bell"></view>
           <view class="dcopy"><text class="dt">到点提醒</text><text class="ds">{{gpsOk ? (gpsLowAcc ? '定位精度不足 · 可扫码完成' : '快到下一站时轻震一下') : '定位没开，到站提不了醒'}}</text></view>
-          <view class="dsw {{gpsOk ? 'is-on' : ''}}" aria-role="switch" aria-checked="{{gpsOk}}" aria-label="到点提醒"><view class="dsw-i"></view></view>
+          <view class="dsw {{gpsOk && !remindOff ? 'is-on' : ''}}" aria-role="switch" aria-checked="{{gpsOk && !remindOff}}" aria-label="到点提醒"><view class="dsw-i"></view></view>
         </view>
         <!-- 稿「添加传感器 ›」→ 入场码 -->
         <template is="toolsTicketJournal" data="{{regId, isPreview, isMock, mode}}" />   <!-- L01-125 两种模式共用的「入场码 / 旅程手记」两行 -->
