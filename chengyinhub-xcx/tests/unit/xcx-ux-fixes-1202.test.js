@@ -31,10 +31,10 @@ test('2026-12-02 商家入驻开场顶部带柔和动态头图且支持减少动
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/merchant/apply/index.wxml'), 'utf8');
   const wxss = fs.readFileSync(path.join(ROOT, 'pages/merchant/apply/index.wxss'), 'utf8');
   assert.match(wxml, /class="intro-hero"/);
-  assert.match(wxml, /merchant_coop_banner\.jpg/);
+  assert.ok(wxml.includes('/upload/xfer-20261223/pkg-1/page-art/merchant-coop-banner-0c13f705e4.jpg'));
   assert.match(wxss, /\.intro-hero__img\s*\{[^}]*merchantHeroFloat/);
   assert.match(wxss, /\.cy-motion-reduced \.intro-hero__img\s*\{\s*animation:\s*none;\s*\}/);
-  assert.ok(fs.existsSync(path.join(ROOT, 'pages/merchant/images/merchant_coop_banner.jpg')));
+  assert.ok(fs.existsSync(path.join(ROOT, '../docs/delivery/pkg-1223-cdn-upload/page-art/merchant-coop-banner-0c13f705e4.jpg')));
 });
 
 test('2026-12-02 探索地图 ALL_RADIUS 不超过后端 50km 上限且 profile-loading 透传 debugView', () => {
