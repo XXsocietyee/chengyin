@@ -6,6 +6,7 @@
     <view class="p__h">{{again ? '上次停在「' + again + '」' : '放在手里，屏幕亮着'}}</view>
     <view class="p__b" bindtap="start">{{again ? '接着跑' : '开始'}}</view>
     <view wx:if="{{again}}" class="p__b p__b--2" bindtap="clear">从头跑</view>
+    <view class="p__b p__b--2" bindtap="font">只量字体</view>
   </view>
   <ask id="ask" wx:if="{{step === 'look'}}" bind:done="looked" />
   <scroll-view wx:if="{{step === 'end'}}" class="p__end" scroll-y type="list">

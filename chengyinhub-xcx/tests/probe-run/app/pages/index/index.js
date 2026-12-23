@@ -21,6 +21,7 @@ Page({
   },
   go(away) { this.away = away; wx.navigateTo({ url: `/pages/${away}/index` }); },
   clear() { this.wipe(); this.start(); },
+  font() { wx.navigateTo({ url: '/pages/font/index' }); },
 
   async start() {
     this.setData({ step: 'run' });

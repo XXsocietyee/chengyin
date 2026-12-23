@@ -1,0 +1,14 @@
+<view class="top">
+  <view class="btn" wx:if="{{step === 'run'}}">在跑，约 2 分钟</view>
+  <view class="btn on" wx:else bindtap="next">截图，再点这里</view>
+</view>
+<scroll-view class="list" scroll-y>
+  <view class="row"><text class="k">系统字</text><view class="line"><text class="h">{{hand}}</text><text id="w0" class="h">{{wide}}</text></view></view>
+  <view class="row" wx:for="{{rows}}" wx:key="id">
+    <text class="k">{{item.id}} {{item.name}}</text>
+    <view class="line" style="{{item.fam ? 'font-family:' + item.fam : ''}}"><text class="h" style="{{item.fam ? 'font-family:' + item.fam : ''}}">{{hand}}</text><text id="{{'w' + item.id}}" class="h" style="{{item.fam ? 'font-family:' + item.fam : ''}}">{{wide}}</text></view>
+    <text class="v">{{item.text}}</text>
+  </view>
+</scroll-view>
+<canvas id="cv" type="2d" class="cv"></canvas>
+<canvas id="gl" type="webgl" class="cv"></canvas>
