@@ -4,15 +4,17 @@
 <proto-sheet wx:if="{{on && on !== 'share'}}" class="ps-fill" show="{{!!on}}" out="{{out}}" look="{{look}}" kicker="{{v.kicker}}" title="{{v.title}}" mask-id="psMask" reduced-motion="{{reducedMotion}}" bind:close="onClose">
   <view class="ps ps--{{lk}}">
     <block wx:if="{{on === 'recap'}}">
-      <view class="rc__score"><text class="rc__n">{{v.score.total}}</text><text class="rc__u">{{v.score.of}}</text><view class="rc__bar"><view class="rc__fill" style="width:{{v.score.w}}"></view></view></view>
+      <view wx:if="{{v.score}}" class="rc__score"><text class="rc__n">{{v.score.total}}</text><text class="rc__u">{{v.score.of}}</text><view class="rc__bar"><view class="rc__fill" style="width:{{v.score.w}}"></view></view></view>
       <view class="rc__facts"><view class="rc__f" wx:for="{{v.facts || []}}" wx:key="k"><text class="rc__fv">{{item.v}}</text><text>{{item.k}}</text></view></view>
-      <text class="ps__h">本局结局</text>
-      <text class="rc__end">{{v.ending}}</text>
-      <text class="ps__h">他们怎么看你</text>
-      <view class="rc__say"><text class="rc__who">{{v.who}}</text><text class="rc__line">{{v.line}}</text></view>
-      <text class="ps__h">成就</text>
-      <view class="rc__chips"><text class="rc__chip" wx:for="{{v.chips || []}}" wx:key="*this">{{item}}</text></view>
+      <run-trio wx:if="{{v.dice}}" class="rc__dice" show="{{true}}" look="{{lk}}" pal="{{v.pal}}" data="{{v.dice}}" />
+      <text wx:if="{{v.ending}}" class="ps__h">本局结局</text>
+      <text wx:if="{{v.ending}}" class="rc__end">{{v.ending}}</text>
+      <text wx:if="{{v.line}}" class="ps__h">他们怎么看你</text>
+      <view wx:if="{{v.line}}" class="rc__say"><text class="rc__who">{{v.who}}</text><text class="rc__line">{{v.line}}</text></view>
+      <text wx:if="{{!v.noChips}}" class="ps__h">成就</text>
+      <view wx:if="{{!v.noChips}}" class="rc__chips"><text class="rc__chip" wx:for="{{v.chips || []}}" wx:key="*this">{{item}}</text></view>
       <text class="ps__h">{{v.stamps}}</text>
+      <scroll-view wx:if="{{v.keeps}}" type="list" scroll-x enhanced show-scrollbar="{{false}}" class="stamprow"><view class="stamprow__l"><view class="keep keep--{{v.keepKind}}" wx:for="{{v.keeps}}" wx:key="k"><view class="keep__mark"></view><text class="keep__n">{{item.t}}</text></view></view></scroll-view>
     </block>
     <block wx:else>
       <view wx:if="{{v.hasRows}}" class="ps__list">
@@ -49,4 +51,4 @@
   </view>
 </proto-sheet>
 </view>
-<view wx:if="{{rw}}" class="rwd {{rwOn ? 'is-on' : ''}} {{reducedMotion ? 'is-rm' : ''}}" aria-role="status" aria-live="polite" aria-label="{{rw.t}}，{{rw.s}}"><text class="rwd__g">{{rw.g}}</text><view class="rwd__b"><text class="rwd__t">{{rw.t}}</text><text class="rwd__s">{{rw.s}}</text></view></view>
+<view wx:if="{{rw}}" class="rwd {{rwOn ? 'is-on' : ''}} {{reducedMotion ? 'is-rm' : ''}}" aria-role="status" aria-live="polite" aria-label="{{rw.t}}，{{rw.s}}"><image wx:if="{{rw.art}}" class="rwd__art" src="{{rw.art}}" mode="aspectFit" binderror="onRewardArtErr" aria-hidden="true" /><text wx:else class="rwd__g">{{rw.g}}</text><view class="rwd__b"><text class="rwd__t">{{rw.t}}</text><text class="rwd__s">{{rw.s}}</text></view></view>

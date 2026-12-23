@@ -27,6 +27,9 @@
 .hl__err { display: block; margin-top: 8rpx; font-size: 24rpx; color: var(--cy-color-status-danger); } /* ds-ok */
 .hl__pay { display: flex; gap: 15rpx; margin-top: 19rpx; } /* ds-ok 原型 .hl__pay gap 8 / mt 10 */
 .hl__btn { flex: 1; min-width: 0; height: 88rpx; display: flex; align-items: center; justify-content: center; padding: 0 15rpx; border-radius: 48rpx; font-size: 26rpx; font-weight: 600; line-height: 1; background: var(--lk-ink, #FFFFFF); color: var(--lk-bg, #0B0B10); } /* ds-ok 原型 .hl__pay .sbtn.pri 44px / 圆角 25 / 13.5px */
+.hl__btn--luck { background: rgba(127,127,127,.2); color: inherit; } /* ds-ok 原型 .hl__pay 第二个 .sbtn2:次要按钮 */
+.hl__btn--luck.is-no { opacity: .4; }
+.hl__now { margin-left: auto; margin-right: 19rpx; font-size: 37rpx; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } /* ds-ok 原型 .hl__score b 19px */
 .hl__charge { display: flex; align-items: center; gap: 23rpx; padding: 8rpx 4rpx; } /* ds-ok 原型 .hl__charge 4 2 / gap 12 */
 .hl__orb { position: relative; flex: none; width: 100rpx; height: 100rpx; border-radius: 50%; background: conic-gradient(var(--lk-ink, #FFFFFF) var(--c, 0deg), rgba(127,127,127,.22) var(--c, 0deg)); } /* ds-ok 原型 .hl__orb 52px 充能环 */
 .hl__orb-i { position: absolute; left: 8rpx; top: 8rpx; right: 8rpx; bottom: 8rpx; border-radius: 50%; background: var(--lk-pop, rgba(20,20,24,.9)); } /* ds-ok */

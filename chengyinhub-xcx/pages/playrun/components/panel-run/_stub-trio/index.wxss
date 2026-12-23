@@ -1,0 +1,4 @@
+.t { display: flex; justify-content: center; gap: 40rpx; } /* ds-ok */
+.t__d { position: relative; width: 104rpx; height: 104rpx; display: flex; align-items: center; justify-content: center; } /* ds-ok */
+.t__i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.t__n { position: relative; font-weight: 800; font-size: 34rpx; line-height: 1; } /* ds-ok */

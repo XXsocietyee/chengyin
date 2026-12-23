@@ -1,0 +1,1 @@
+<view class="t"><view class="t__d" wx:for="{{dice}}" wx:key="k" aria-role="text" aria-label="{{item.say}}"><image class="t__i" src="{{item.img}}" aria-hidden="true" /><text class="t__n" style="color:{{item.ink}}">{{item.v}}</text></view></view>
