@@ -62,6 +62,14 @@ public class JourneyRulesValidator {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /** finished = 这次保存就要发布:掷骰没填完的当场拒绝,只报第一项。存草稿不查这一样,留到发布。 */
+    public String validateAndNormalize(String rawJson, boolean finished) {
+        String out = validateAndNormalize(rawJson);
+        java.util.List<String> todo = finished ? DiceRunRules.unfinished(out) : java.util.Collections.<String>emptyList();
+        if (!todo.isEmpty()) throw new IllegalArgumentException(todo.get(0));
+        return out;
+    }
+
     /** 空配置代表未启用;非空配置经校验后返回紧凑、稳定的 JSON(只含契约字段)。 */
     public String validateAndNormalize(String rawJson) {
         if (StringUtils.isBlank(rawJson)) {
