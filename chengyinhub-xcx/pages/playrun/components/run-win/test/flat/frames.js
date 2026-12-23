@@ -1,6 +1,6 @@
 /* 左网页、中立体、右放图，同一毫秒、同一站位的并排图。不是测试用例，手动跑，先后两步：
    node test/frames.js --only --proto … --pets … --out <目录>   网页那一列（run-win 自己的脚本，拍一次就存着）
-   node test/flat/frames.js --pets … --film <出好的图> --out <同一目录> [--look a,b] [--case a,b] [--pal default] [--at 毫秒,毫秒] [--reduced] [--sheet 目录] [--side f] */
+   node test/flat/frames.js --pets … --film <出好的图> --out <同一目录> [--look a,b] [--case a,b] [--pal default] [--at 毫秒,毫秒] [--reduced] [--sheet 目录] [--side f] [--slow 6：处理器放慢几倍，量一帧多久] */
 'use strict';
 const fs = require('fs'), path = require('path'), { argv, env } = process, SHOT = path.join(__dirname, '../../../../../../scripts/dice-shot'), { bundle } = require(path.join(SHOT, 'bundle.js')), { SITE, launch, openPage } = require(path.join(SHOT, 'browser.js'));
 const arg = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; }, OUT = arg('out'), PAL = arg('pal', 'default'), still = argv.includes('--reduced'), W = +arg('w', 390), at = arg('at', ''), list = (k, d) => arg(k, d).split(',').filter(Boolean);
@@ -13,12 +13,13 @@ const NAME = { win: '赢', edge: '险胜', near: '差一点', far: '输', one: '
   const one = async ([look, name, side]) => {
     const w = JSON.parse(fs.readFileSync(path.join(OUT, stem(look, name) + '.json'))), { page, errors, close } = await openPage(b, { w: w.W, h: w.H, scale: 1, mounts: { '/page.html': html, '/pets': path.resolve(arg('pets')), '/film': path.resolve(arg('film')), '/out': path.resolve(OUT) } });
     try {
+      if (+arg('slow', 0)) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +arg('slow') });
       await page.goto(SITE + '/page.html'); await page.evaluate(async ([o, w, bg]) => { const p = document.getElementById('p'); p.style.width = w.W + 'px'; p.style.height = w.H + 'px'; p.style.background = `url(${bg}) 0 0/100% 100%`; window.M = await FLATF.mount(o, w); }, [{ look, pal: PAL, pet: arg('pet', 'peng'), reduced: still, gl: side === 'm' }, w, `/out/${stem(look, name)}-bg-w.png`]);
       for (const t of times(look, name)) { const r = await page.evaluate(n => window.M.go(n), t); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await page.locator('#p').screenshot({ path: file(look, name, t, side) }); if (side === 'f') console.log(look, name, t, '笔数', r.pen, '一帧(九成)', r.cost.toFixed(1), '最慢', r.top.toFixed(1), '备图', r.prep.toFixed(0)); }
       if (errors.length) { bad++; console.log(look, name, side, '报错', errors.slice(0, 2)); }
     } finally { await close(); }
   };
-  const lane = async () => { for (let j = jobs.shift(); j; j = jobs.shift()) try { await one(j); } catch (e) { bad++; console.log(...j, e.message.slice(0, 500)); } }; await Promise.all([lane(), lane(), lane()]);
+  const lane = async () => { for (let j = jobs.shift(); j; j = jobs.shift()) try { await one(j); } catch (e) { bad++; console.log(...j, e.message.slice(0, 500)); } }; await Promise.all(Array.from({ length: +arg('lanes', 3) }, lane));
   /* 一套主题一张：一行一个时刻，左网页、中立体、右放图 */
   if (arg('sheet')) { fs.mkdirSync(arg('sheet'), { recursive: true }); for (const look of LOOKS) for (const name of CASES) {
     const T = times(look, name), img = f => (fs.existsSync(f) ? `<img src="data:image/png;base64,${fs.readFileSync(f).toString('base64')}">` : '<i></i>'), p = await b.newPage({ viewport: { width: 200, height: 100 } });

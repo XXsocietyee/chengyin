@@ -37,8 +37,8 @@ class DiceRunEngineTest {
     private static final long SEED = 20261223L;
 
     /** rules.js 里 core 外面那一层,归 DiceRunExtras(M2-g),由 DiceRunExtrasTest 走完整考题。 */
-    private static final List<String> EXTRA_OPS = Arrays.asList("check", "hint", "look", "item");
-    private static final List<String> EXTRA_FIELDS = Arrays.asList("items", "passes", "swaps", "judge", "judges", "log", "tally");
+    private static final List<String> EXTRA_OPS = Arrays.asList("check", "hint", "look", "item", "ask");
+    private static final List<String> EXTRA_FIELDS = Arrays.asList("items", "passes", "swaps", "judge", "judges", "log", "misses", "tally");
 
     // ---- 共用考题 ----
 
@@ -326,7 +326,7 @@ class DiceRunEngineTest {
         boolean clue = config.path("hasClue").asBoolean(true);
         boolean side = config.path("hasSide").asBoolean(true);
         boolean question = config.path("hasSideQuestion").asBoolean(true);
-        dice.remove(Arrays.asList("hasClue", "hasSide", "hasSideQuestion"));
+        dice.remove(Arrays.asList("hasClue", "hasSide", "hasSideQuestion", "sideHints"));
         dice.put("enabled", true);
         if (clue) dice.put("clue", "录音机底下压着半张船票。");
         if (side) {

@@ -19,7 +19,7 @@ const site = path.join(arg('proto'), 'proto/run/site'), file = (l, c, t, s) => p
 async function web(b, look, name) {
   const q = CASES[name], tw = W, { page, errors, close } = await openPage(b, { w: 1440, h: 1000, scale: 1, mounts: { '/': site } });
   try {
-    await page.route('**/run.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(site, 'run.js'), 'utf8').replace('p = new Float32Array(n * 3), r = Math.random', 'p = new Float32Array(n * 3), r = window.__rng(20 + s.L.k)') }));   // 尘和雪撒在同样的地方
+    await page.route('**/run.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(site, 'run.js'), 'utf8').replace('p = new Float32Array(n * 3), r = Math.random', 'p = new Float32Array(n * 3), r = window.__rng(20 + s.L.k)').replace('1.5,26.);gl_Position', '1.5,13.);gl_Position') }));   // 尘和雪撒在同样的地方；最大 26 是按两倍屏写的，这里一倍屏拍，减半才是手机上看见的大小
     await page.addInitScript(VT); await page.goto(SITE + '/index.html'); await page.waitForFunction(() => window.RP && document.fonts.status === 'loaded', null, { polling: 50 });
     const go = ms => page.evaluate(n => window.__vt.adv(n, 16), ms); await page.evaluate(() => { while (GAMES.length < 5) GAMES.push(GAMES[0]); }); await go(64); await page.addStyleTag({ content: '#ph{border-radius:0!important;-webkit-mask-image:none!important;mask-image:none!important}#ph .sb,#ph .cap{visibility:hidden!important}' });   // 圆角、电量、胶囊是手机自己的
     await page.evaluate(([q, look, pal, still, W]) => {
@@ -45,7 +45,8 @@ async function mini(b, look, name) {
   const { page, errors, close } = await openPage(b, { w: at.W, h: at.H, scale: 1, mounts: { '/page.html': html, '/pets': path.resolve(arg('pets')), '/out': path.resolve(OUT) } });
   try {
     await page.goto(SITE + '/page.html'); await page.evaluate(async ([o, w, bg]) => { const p = document.getElementById('p'); p.style.width = w.W + 'px'; p.style.height = w.H + 'px'; p.style.background = `url(${bg}) 0 0/100% 100%`; await new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = bg; }); window.M = await WINF.mount(o, w); }, [{ look, pal: PAL, pet: arg('pet', 'peng'), reduced: still }, at, `/out/${path.basename(file(look, name, 'bg', 'w'))}`]);
-    const pos = []; for (const k of q.at) { const r = await page.evaluate(n => window.M.go(n), k); if (r.errs.length || r.gl) console.log(look, name, k, r.errs, r.gl); pos.push(r); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await page.locator('#p').screenshot({ path: file(look, name, k, 'm') }); }
+    const pos = []; for (const k of q.at) { const r = await page.evaluate(n => window.M.go(n), k); if (r.errs.length || r.gl) console.log(look, name, k, r.errs, r.gl); pos.push(r); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await page.locator('#p').screenshot({ path: file(look, name, k, 'm') });
+      if (has('split')) for (const c of ['a', 'b']) { await page.evaluate(c => { document.getElementById(c).style.visibility = 'hidden'; }, c); await page.locator('#p').screenshot({ path: file(look, name, k, 'no-' + c) }); await page.evaluate(c => { document.getElementById(c).style.visibility = ''; }, c); } }
     if (errors.length) console.log(look, name, '小程序报错', errors[0]); return { at, pos };
   } finally { await close(); }
 }

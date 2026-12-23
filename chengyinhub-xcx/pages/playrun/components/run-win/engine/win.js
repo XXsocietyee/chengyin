@@ -102,7 +102,7 @@ function playWin(o) {
     const c = over ? lensAt.st : lensAt.to(t), z = Math.round(Math.max(1, c.z) * 1e4) / 1e4, who = c.who === 'die' || !rv0 ? at0 : { x: (at0.x + rv0.x) / 2, y: at0.y * .45 + rv0.y * .55 }, up = clamp(c.k * view.H / 2, -(z - 1) * who.y, (z - 1) * (view.H - who.y)), L = { z, x: who.x, y: who.y, up: Math.round(up * 100) / 100 || 0 };   // 挪到哪都不露出边
     const lk = L.z + '/' + L.up + (L.z > 1 ? '/' + L.x : ''); if (o.lens && lk !== lensWas) { lensWas = lk; o.lens(L); }
     /* 宠物身上的光：明暗在 pet 那一层画，这里只要它朝着光的那圈边 */
-    const f = clamp(u.on, 0, 1), rim = f * .8 * fade, col = G.hex(mixc(gold ? goldA : colA, gold ? goldF : colF, .4)), sh = rim.toFixed(2) + col;
+    const f = clamp(u.on, 0, 1), rim = f * .55 * fade, col = G.hex(mixc(gold ? goldA : colA, gold ? goldF : colF, .4)), sh = rim.toFixed(2) + col;
     if (sh !== was) { was = sh; call(pet, 'shade', [{ dark: 0, rim: +rim.toFixed(2), color: col }]); }
     if (bye && now - bye.t >= bye.ms) free();
   }
@@ -119,7 +119,7 @@ function playWin(o) {
   layer(-11, () => { uniforms(); if (U.solid > .004) show('sky', K.M.quad); }, () => { const now = clock.now(), dt = clamp((now - lt) / 1000, 0, .05); lt = now; if (!dead) update(dt); });
   layer(-3, () => { if (U.dim > .004 || U.ka > .004 || U.kb > .004 || U.lit > .004) show('ground', K.M.quad); });
   layer(-1, () => { if (U.op > .004) show('step', cells); });
-  layer(-.5, () => { if (U.glo > .01) show('fan', K.M.quad, { add: skin.k !== 1 }); });
+  layer(-.5, () => { if (!(U.glo > .01)) return; if (skin.k === 1) show('fan', K.M.quad, null, { edge: 1 }); show('fan', K.M.quad, { add: true }, { edge: 0 }); });   // 纸片先压一圈影子，再把亮的加上去
   layer(-.4, () => { if (U.petBox[3] > 1 && (U.dim > .004 || U.onp > .004)) show('pet', K.M.quad); });
   if (puffs) layer(11, () => { if (!skipped) show('puff', puffs, { points: true }); });
   if (K && K.M.dust && !quiet) layer(21, () => { if (u.dust >= 0 && U.amp > .004) show('dust', K.M.dust, { add: true, points: true }, { t: u.dust, cF: skin.k === 2 && !gold ? snow : U.cF }); });

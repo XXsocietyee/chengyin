@@ -1,0 +1,1 @@
+{ "component": true, "usingComponents": { "run-ball": "../../../../../chengyinhub-xcx/pages/playrun/components/run-ball/index", "run-feel": "../../../../../chengyinhub-xcx/pages/playrun/components/run-feel/index", "run-pet": "../../../../../chengyinhub-xcx/pages/playrun/components/run-pet/index" } }

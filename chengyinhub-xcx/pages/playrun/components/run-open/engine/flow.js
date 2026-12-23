@@ -21,13 +21,24 @@ function leadSize(lines, W) {
 /** 纸条的字：两行以内 21，长了往下收 */
 function clueSize(t) { const n = [...t].length; return n <= 30 ? 21 : n <= 60 ? 18 : 16; }
 
-/** 正好两行的，在靠中间的标点后面断开，不把一个词拆成两半（原型用 text-wrap: balance，小程序没有） */
+/** 几行匀开，不留一两个字的尾巴（原型用 text-wrap: balance，小程序没有）。正好两行的先找靠中间的标点断；标点不放行首；有外文单词的不动 */
 function balance(t, size, W) {
-  const c = [...t], n = Math.floor((Math.min(334, W - 48) - 44) / size);
-  if (c.length <= n || c.length > n * 2 || t.includes('\n')) return t;
-  let at = 0;
-  c.forEach((x, i) => { const k = i + 1; if ('，。；：、！？,;!?'.includes(x) && k <= n && c.length - k <= n && Math.abs(k - c.length / 2) < Math.abs(at - c.length / 2)) at = k; });
-  return at ? c.slice(0, at).join('') + '\n' + c.slice(at).join('') : t;
+  const c = [...t], n = Math.floor((Math.min(334, W - 48) - 44) / size), END = '，。；：、！？）」』”’…,;:!?)';
+  if (c.length <= n || t.includes('\n')) return t;
+  if (c.length <= n * 2) {
+    let at = 0;
+    c.forEach((x, i) => { const k = i + 1; if ('，。；：、！？,;!?'.includes(x) && k <= n && c.length - k <= n && Math.abs(k - c.length / 2) < Math.abs(at - c.length / 2)) at = k; });
+    if (at) return c.slice(0, at).join('') + '\n' + c.slice(at).join('');
+  }
+  if (/[a-z]{2}/i.test(t)) return t;
+  const rows = Math.ceil(c.length / n), out = []; let k = 0;
+  for (let r = rows; r > 0 && k < c.length; r--) {
+    let e = Math.min(c.length, k + Math.ceil((c.length - k) / r));
+    if (END.includes(c[e])) { if (e - k < n && !END.includes(c[e + 1])) e++; else e--; }
+    if (r === 1 && c.length - k > n) return t;      // 匀不开就照原样，让它自己折
+    out.push(c.slice(k, r === 1 ? c.length : e).join('')); k = e;
+  }
+  return out.join('\n');
 }
 
 /**
@@ -204,8 +215,9 @@ function createOpen(o) {
       // 原型塞的同时就开始分点：塞到一半的纸和塞完那一下，都交给 run-points 接着演；没人接就自己演完
       const id = r.id + ':' + r.start.n, clean = { mode: '', paper: null };
       st = 'done';
-      handoff.give({ key: id, stow, taken: () => { if (st !== 'done') return; L.clear(); set(clean); flush(); } });
-      L.later(300, () => { if (!handoff.drop(id)) return; L.tween(handoff.STOW, u => set({ paper: stow(u) }), () => { set(clean); handoff.sit(cue, io.feel); }); }, true);
+      const at = view.proj(foot.d, foot.x, 0);
+      handoff.give({ key: id, stow, at: { x: at.x, y: at.y, k: at.k }, taken: () => { if (st !== 'done') return; L.clear(); set(clean); flush(); } });
+      L.later(300, () => { if (!handoff.drop(id)) return; L.tween(handoff.STOW, u => set({ paper: stow(u) }), () => { set(p.show ? { paper: null } : clean); handoff.sit(cue, io.feel, L, p.show && at, q => set(q.length ? { dust: q } : { mode: '', dust: q })); }); }, true);
       done({ clue: false });
     });
   }
@@ -261,7 +273,7 @@ function createOpen(o) {
     keep() { if (bag) bag(); flush(); },
     /** 点一下快进：还在演就赶到下一个落点 */
     hurry() { if (st === 'clue' || st === 'share' || st === 'tuck') L.hurry(); },
-    stop() { L.clear(); calm(); st = ''; bag = null; played = ''; seen = 0; ui = {}; set({ mode: '', lead: [], bye: false, paper: null, sparks: [], trails: [], btn: '', hot: false }); flush(); },
+    stop() { L.clear(); calm(); st = ''; bag = null; played = ''; seen = 0; ui = {}; set({ mode: '', lead: [], bye: false, paper: null, dust: [], sparks: [], trails: [], btn: '', hot: false }); flush(); },
     free() { L.free(); calm(); bag = null; st = 'free'; },
   };
 }

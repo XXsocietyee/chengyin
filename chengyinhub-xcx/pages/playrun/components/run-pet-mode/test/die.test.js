@@ -1,16 +1,16 @@
 /* 骰子、光圈、饼干渣、本章走完、相片、气泡：node test/die.test.js */
 const assert = require('assert'), path = require('path'), fs = require('fs'), F = require('../../run-die/test/fake.js'), { shown, flush } = require('../../run-die/test/help.js');
-const { createDie } = require('../die.js'), G = require('../games/index.js'), C = require('../cam.js'), { LEG } = require('../games/extra-demo.js'), { bubble } = require('../../run-ground/talk.js'), { createFx } = require('../../run-ground/fx.js');
+const { createDie } = require('../die.js'), G = require('../games/index.js'), C = require('../cam.js'), { LEG } = require('./extra-demo.js'), { bubble } = require('../../run-ground/talk.js'), { createFx } = require('../../run-ground/fx.js');
 const XCX = path.resolve(__dirname, '../../../../..'), LIB = process.env.PET_LIB || path.join(XCX, 'tests/playrun/pet/lib'), DIR = 'pages/playrun/components/run-pet-mode/index';
 const list = [], it = (n, f) => list.push([n, f]), pen = (w, h) => ({ width: w, height: h, getContext: () => null });
 const die = o => { const cam = C.make(o.W || 390, o.H || 844), canvas = F.canvas(), hits = [], D = createDie(Object.assign({ canvas, W: 390, H: 844, dpr: 2, hor: cam.hor, look: 'paper', pal: 'red', clock: F.clock(), canvas2d: () => null, onHit: h => hits.push(h) }, o)); return { D, cam, canvas, hits }; };
 const run = async (D, p, max = 9000) => { let r, t = 0; p.then(v => { r = v; }); await flush(); while (r === undefined && t < max) { D.scene.tick(1000 / 60); t += 1000 / 60; await flush(); } assert.notStrictEqual(r, undefined, '没停'); return t; };
 
 it('二十个数、三种屏：停下来朝人的就是那个数，离原来的地方不远，没出屏', async () => {
-  for (const [W, H] of [[390, 844], [320, 568], [430, 932]]) for (const [id, r] of [['d20', 2.35], ['dice', 2.05]]) {
-    const g = G.get(id), v = g.view(g.start({ seed: 3, w: W, h: H, leg: Object.assign({ play: id }, LEG[id]) })).die, q = die({ W, H }), { D, cam } = q; assert.strictEqual(v.r, r); assert(D.put(v)); let far = 0, long = 0;
-    for (let n = 1; n <= 20; n++) { long = Math.max(long, await run(D, D.roll(n))); const b = D.scene, s = D.look(), x = C.px(cam, s.d, s.x, 0).x, w = r * cam.f / s.d; assert.strictEqual(shown(s.body, b.view).num, n, id + ' ' + W + ' 掷 ' + n); far = Math.max(far, Math.hypot(s.x - v.x, s.d - v.d)); assert(x - w > 0 && x + w < W, id + ' ' + W + ' 出屏了 ' + x); }
-    assert(far < 9, id + ' 滚太远 ' + far); assert(long < 4600, '滚太久 ' + long); assert(q.hits.length > 20, '没有磕地'); D.free(); Object.keys(q.canvas.live).forEach(k => assert.strictEqual(q.canvas.live[k], 0, k + ' 没收'));
+  for (const [W, H] of [[390, 844], [320, 568], [430, 932]]) for (const [id, r] of [['d20', 2.9], ['dice', 3]]) {
+    const g = G.get(id), v = g.view(g.start({ seed: 3, w: W, h: H, leg: Object.assign({ play: id }, LEG[id]) })).die, q = die({ W, H }), { D, cam } = q; assert.strictEqual(v.r, r); assert(D.put(v)); let far = 0, long = 0, close = 0; /* 平时离原处 1～2；机器忙、来不及挑好的时候，最远停在四条边上，不到 8 */
+    for (let n = 1; n <= 20; n++) { long = Math.max(long, await run(D, D.roll(n))); const b = D.scene, s = D.look(), x = C.px(cam, s.d, s.x, 0).x, w = r * cam.f / s.d; assert.strictEqual(shown(s.body, b.view).num, n, id + ' ' + W + ' 掷 ' + n); close = Math.max(close, v.d - s.d); far = Math.max(far, Math.hypot(s.x - v.x, s.d - v.d)); assert(x - w > 0 && x + w < W, id + ' ' + W + ' 出屏了 ' + x); }
+    assert(far < 8, id + ' 滚太远 ' + far); assert(close < 1.8, id + ' 滚到跟前盖住它了 ' + close); assert(long < 4600, '滚太久 ' + long); assert(q.hits.length > 20, '没有磕地'); D.free(); Object.keys(q.canvas.live).forEach(k => assert.strictEqual(q.canvas.live[k], 0, k + ' 没收'));
   }
 });
 it('没有 WebGL、着色器编不过、减弱动态：该退的退，该停的马上停', async () => {
