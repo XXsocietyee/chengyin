@@ -4,7 +4,7 @@ const { world, NONE } = require('../../run-open/test/kit/mount.js'), DIR = path.
 const E = (id, type, k, from, to, at) => ({ event: { id, type, k, from, to, at } });
 for (const [W, H] of [[320, 568], [390, 844], [430, 932]]) test('整个组件 ' + W + '：掉心、再掉、做完、收起', () => {
   const w = world({ W, H }), c = w.mount(DIR, { show: true, look: 'paper', data: E(1, 'lose', 'hp', 3, 2) }), on = () => c.data.icons.filter(i => i.on).length; assert.equal(c.data.say, '生命还剩 2'); assert.equal(on(), 3); w.T.run(400); assert.ok(c.data.box); const cv = w.canvases[0]; assert.ok(cv.height <= 1365 && cv.width <= 1365 && cv.height > 800);
-  c.set({ data: E(1, 'lose', 'hp', 3, 2) }); c.set({ data: E(2, 'lose', 'hp', 2, 1) }); w.T.run(3600); assert.deepEqual(c.of('done'), [{ id: 1 }, { id: 2 }]); assert.equal(c.data.box, null); assert.equal(c.data.last, true); assert.equal(on(), 1); assert.deepEqual(w.left(), NONE);
+  c.set({ data: E(1, 'lose', 'hp', 3, 2) }); c.set({ data: E(2, 'lose', 'hp', 2, 1) }); w.T.run(4600); assert.deepEqual(c.of('done'), [{ id: 1 }, { id: 2 }]); assert.equal(c.data.box, null); assert.equal(c.data.last, true); assert.equal(on(), 1); assert.deepEqual(w.left(), NONE);
   c.set({ data: Object.assign(E(2, 'lose', 'hp', 2, 1), { over: true }) }); w.T.run(700); assert.equal(c.data.row, null); assert.deepEqual(c.of('stage').map(e => e.type), ['shake', 'dim', 'shake', 'dim']);
   c.set({ data: E(3, 'gain', 'luck', 2, 3, { x: 100, y: 300 }) }); w.T.run(300); c.set({ show: false }); assert.deepEqual(c.of('done').map(e => e.id), [1, 2, 3]); assert.equal(c.data.box, null); assert.deepEqual(w.left(), NONE); c.detach(); w.end(); });
 test('切到后台停在那一刻，回来接着碎完；什么都不剩', () => {

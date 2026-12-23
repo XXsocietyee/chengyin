@@ -8,5 +8,5 @@
 - `act`：`points {hp, sta, luck}`；8 秒没回来再发一次 `refresh {}`。
 - **没交成要告诉它**：`selectComponent('#run-points').fail(why)`，马上能再点，分好的不丢。不叫也会在 8 秒后自己放开。
 - 交成了：把新的一局放进 `run`（`stat` 有了、`phase` 变了），它收场，260 毫秒后 `done {hp, sta, luck}`（服务器记下的那份）。
-- `cue`：`cam.by({dz, dx})`；`die` 的 `glow heat luck turn`；`pet` 的 `act hop`。`feel`：`tick drag press right`。
+- `cue`：`cam.to({dz, dx})`（从镜头原来的地方算，不是在现在的上面加）；`die` 的 `glow heat luck turn`；`pet` 的 `act hop`。`feel`：`tick drag press`；接折纸时还有一下 `clue`。
 - z-index 47，没有画布。用了 `../run-open/engine/` 里的几个文件，两个目录要一起带。

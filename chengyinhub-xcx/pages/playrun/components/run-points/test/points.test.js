@@ -74,7 +74,7 @@ test('藏起来、拆掉：不留定时器', () => {
 });
 test('真组件：手指事件进，act 出', () => {
   const w = world(), m = w.mount(path.join(__dirname, '..'), { show: true, run: run({ n: 14 }), look: 'cyber' }); w.T.run(1500);
-  const x = m.data.knobs[0], e = c => ({ touches: [{ clientX: 24 + c }] }); m.call('onDown', e(x)); m.call('onMove', e(lay(m, 2))); m.call('onUp'); A.deepEqual(m.data.cols.map(c => c.n), [2, 8, 4]);
+  const x = m.data.knobs[0].x, e = c => ({ touches: [{ clientX: 24 + c }] }); m.call('onDown', e(x)); m.call('onMove', e(lay(m, 2))); m.call('onUp'); A.deepEqual(m.data.cols.map(c => c.n), [2, 8, 4]);
   m.call('onAdd', { currentTarget: { dataset: { k: 'hp' } } }); m.call('onGo'); A.deepEqual(m.of('act'), [{ type: 'points', payload: { hp: 3, sta: 7, luck: 4 } }]); m.detach(); w.T.run(9000); A.deepEqual(w.left(), NONE); w.end();
 });
 const lay = (m, i) => { const c = m.data.cells; return c[0].left - 1 + (c[1].left - c[0].left) * i; };
