@@ -31,24 +31,44 @@ const TEXT_MAX = 600;
 const TITLE_MAX = 40; // 后端同一个上限
 const WORD_MAX = 6;
 const LINES_MAX = 40;
+const PARAS = ['side', 'win', 'lose'];
+const GONE = 900; // 站删了,页面把号换成 900 以上的(theme-dice-refs.js)
 const OWN = ['enabled', 'afterStop', 'afterLine', 'afterChapter', 'afterKey', 'clue', 'side', 'win', 'lose', 'bad', 'heal'];
 
 const str = v => (v == null ? '' : String(v));
 const lines = t => str(t).split('\n').map(x => x.trim()).filter(Boolean);
 const block = a => (Array.isArray(a) ? a.map(str).join('\n') : '');
-/** 一行一段。原来一段里就有换行的,那几行没改过就还是一段;整块没动就原样还回去。 */
-function paras(text, before) {
-  const had = before || [];
-  if (text === block(had)) return had.slice();
-  const rows = str(text).split('\n'), out = [];
-  const multi = had.map(p => ({ p, rows: str(p).split('\n') })).filter(x => x.rows.length > 1).sort((a, b) => b.rows.length - a.rows.length);
-  for (let i = 0; i < rows.length;) {
-    const hit = multi.find(x => x.rows.every((r, j) => rows[i + j] === r));
-    if (hit) { out.push(hit.p); i += hit.rows.length; continue; }
-    if (rows[i].trim()) out.push(rows[i].trim());
-    i += 1;
+const rowsOf = p => str(p).split('\n');
+/** 每一行是原来的第几行,新写的是 -1(最长公共子序列)。 */
+function sameRows(rows, old) {
+  const n = old.length, best = [new Array(n + 1).fill(0)];
+  rows.forEach((row, i) => { const up = best[i], now = [0]; for (let j = 0; j < n; j += 1) now.push(row === old[j] ? up[j] + 1 : Math.max(up[j + 1], now[j])); best.push(now); });
+  const from = new Array(rows.length).fill(-1);
+  for (let i = rows.length, j = n; i && j;) {
+    if (rows[i - 1] === old[j - 1]) { i -= 1; j -= 1; from[i] = j; } else if (best[i - 1][j] >= best[i][j - 1]) i -= 1; else j -= 1;
   }
-  return out;
+  return from;
+}
+/**
+ * 一行一段。原来一段里就有换行的:没动过的行,前后还连在一起;行数没变就只是改字,原来怎么分段还怎么分。
+ * 整块没动就原样还回去。
+ */
+function paras(text, before) {
+  const had = (before || []).map(str);
+  if (text === block(had)) return had;
+  const old = [], join = []; // join[i]:原来第 i 行和下一行是同一段
+  had.forEach(p => rowsOf(p).forEach((row, i, all) => { old.push(row); join.push(i < all.length - 1); }));
+  const rows = rowsOf(text), from = rows.length === old.length ? rows.map((_, i) => i) : sameRows(rows, old);
+  const joined = i => from[i] >= 0 && from[i + 1] === from[i] + 1 && join[from[i]];
+  const out = [];
+  rows.forEach((row, i) => { if (i && joined(i - 1)) out[out.length - 1] += '\n' + row; else out.push(row); });
+  return out.map(p => (had.indexOf(p) >= 0 ? p : p.trim())).filter(p => p.trim());
+}
+/** 打完一栏字。分好的段一起记下,下一次改从这里比,连着改几处也不拆。 */
+function put(m, key, text) {
+  const id = key.indexOf('bad:') === 0 ? key.slice(4) : '', box = id ? m.before.bad : m.before, k = id || key;
+  if (id || PARAS.indexOf(key) >= 0) box[k] = paras(text, box[k]);
+  if (id) m.bad[id] = text; else m[key] = text;
 }
 const int = (v, def) => (v != null && v !== '' && Number.isInteger(Number(v)) ? Number(v) : def);
 const copy = v => JSON.parse(JSON.stringify(v));
@@ -64,15 +84,15 @@ function places(stops) {
   return stops.map((s, i) => ({ n: i + 1, name: str(s.name) })).filter((p, i) => !isEnd(stops, i) && hasText(stops[i]));
 }
 function lineAt(m, stops) {
-  const list = textOf(stops[m.afterStop - 1]);
-  return m.afterKey ? list.findIndex(l => l.key === m.afterKey && (!m.afterChapter || !l.chapter || l.chapter === m.afterChapter)) : (m.afterLine >= 1 && m.afterLine <= list.length ? m.afterLine - 1 : -1);
+  const list = textOf(stops[m.afterStop - 1]), nth = list.filter(l => !l.cap)[m.afterLine - 1];
+  return m.afterKey ? list.findIndex(l => l.key === m.afterKey && (!m.afterChapter || !l.chapter || l.chapter === m.afterChapter)) : list.indexOf(nth);
 }
 /** i 不传:那一站后面第一段有字的。 */
 function placeAt(m, stops, n, at) {
   const list = textOf(stops[n - 1]), i = at == null ? Math.max(0, list.findIndex(l => str(l.text).trim())) : at;
   const line = list[i];
   m.afterStop = n;
-  m.afterLine = i + 1;
+  m.afterLine = Math.max(1, list.slice(0, i + 1).filter(l => !l.cap).length); // 只数正文,结语不占号
   m.afterKey = (line && line.key) || '';
   m.afterChapter = (line && line.chapter) || '';
 }
@@ -169,7 +189,7 @@ function check(m, stops, endings) {
   else if (!hasText(stops[m.afterStop - 1])) e.stop = '这一站后面没有正文，换一站';
   else if (lineAt(m, stops) < 0) e.line = '这一段已经没有了，重新选一段';
   const many = (text, before) => (paras(text, before).length > LINES_MAX ? '最多 ' + LINES_MAX + ' 段' : '');
-  ['side', 'win', 'lose'].forEach(k => { if (!e[k] && many(m[k], m.before[k])) e[k] = many(m[k], m.before[k]); });
+  PARAS.forEach(k => { if (!e[k] && many(m[k], m.before[k])) e[k] = many(m[k], m.before[k]); });
   if (hasSide(m)) {
     if (!m.title.trim()) e.title = '给支线起个名字';
     else if (lines(m.title).join('').length > TITLE_MAX) e.title = '最多 ' + TITLE_MAX + ' 字';
@@ -217,7 +237,7 @@ function view(m, stops, endings) {
       .map(b => Object.assign(b, { text: m.bad[b.id] || '', err: err['bad:' + b.id] || '' })),
     sets: SETS.map(s => {
       const can = pool(s.key, stops), list = m[s.key] && m[s.key].filter(n => can.indexOf(n) >= 0 || n < 1 || n > stops.length);
-      const gone = (list || []).filter(n => n < 1 || n > stops.length).map(n => ({ n, name: '第 ' + n + ' 站', on: true, gone: true }));
+      const gone = (list || []).filter(n => n < 1 || n > stops.length).map(n => ({ n, name: n > GONE ? '已删除的站' : '第 ' + n + ' 站', on: true, gone: true }));
       return {
         key: s.key, label: s.label, err: err[s.key] || '',
         value: !list ? '每一站' : list.length ? list.length + ' 站' : '无',
@@ -232,4 +252,4 @@ function tail(text) {
   return t.length > 14 ? '…' + t.slice(-14) : t;
 }
 
-module.exports = { NEEDS, HEAL, SETS, TEXT_MAX, read, write, setNeed, toggleStop, placeAt, check, odds, view };
+module.exports = { NEEDS, HEAL, SETS, TEXT_MAX, read, write, put, setNeed, toggleStop, placeAt, check, odds, view };

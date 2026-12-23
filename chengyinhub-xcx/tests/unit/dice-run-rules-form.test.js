@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const DIR = path.resolve(__dirname, '../../pages/publishkit/components/run-rules');
 const form = require(path.join(DIR, 'form.js'));
-const { stopsOf } = require(path.join(DIR, 'stops.js'));
+const { stopsOf } = require('../../pages/publish/fabu/theme-dice-stops.js');
 const { scenes } = require(path.join(DIR, 'demo.js'));
 const wxml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8');
 const { value: FULL, stops: STOPS, endings: ENDINGS } = scenes.full.props;
@@ -181,7 +181,7 @@ const CHAPTERS = [
   { id: 702, nodes: [{ _localId: 'b', id: 2, name: '码头' }], blocks: [text('t1', '第二天。'), node('b'), text('t3', '船来了。')], _capOpen: '又一章。' },
 ];
 
-test('stopsOf:章末结语也能放骰子,序号和后端一样数(空段落占号,开场白和图不算)', () => {
+test('stopsOf:章末结语也能放骰子,序号和后端一样数(空段落占号,结语、开场白和图不占)', () => {
   const [first] = stopsOf(CHAPTERS);
   assert.deepEqual(first.lines.map((l) => [l.chapter, l.key]), [['701', 't1'], ['701', 't2'], ['701', 'cap-end'], ['702', 't1']]);
   const saved = JSON.parse(JSON.stringify(CHAPTERS)); // 服务端存着的样子:结语就是最后一块
@@ -193,7 +193,7 @@ test('stopsOf:章末结语也能放骰子,序号和后端一样数(空段落占�
   assert.deepEqual(form.view(m, stops, []).lineRows.map((r) => r.i), [0, 2, 3], '空段落不列出来,号不变');
   form.placeAt(m, stops, 1, 2);
   const out = form.write(m);
-  assert.deepEqual([out.afterStop, out.afterLine, out.afterChapter, out.afterKey], [1, 3, '701', 'cap-end']);
+  assert.deepEqual([out.afterStop, out.afterLine, out.afterChapter, out.afterKey], [1, 2, '701', 'cap-end']);
   assert.deepEqual(form.check(m, stops, []), {});
 });
 
@@ -201,7 +201,7 @@ test('stopsOf:下一章开头也能放,到下一站为止;已经放好的骰子�
   const stops = stopsOf(CHAPTERS), m = form.read(null, stops);
   form.placeAt(m, stops, 1, 3);
   const out = form.write(m);
-  assert.deepEqual([out.afterLine, out.afterChapter, out.afterKey], [4, '702', 't1']);
+  assert.deepEqual([out.afterLine, out.afterChapter, out.afterKey], [3, '702', 't1']);
   assert.equal(form.view(form.read(out, stops), stops, []).lineText, '第二天。', '两章都有 t1,认章');
   const old = { enabled: true, afterStop: 1, afterLine: 1, afterChapter: '701', afterKey: 't1' };
   const kept = form.write(form.read(old, stops));

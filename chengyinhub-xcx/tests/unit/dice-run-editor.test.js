@@ -1,0 +1,304 @@
+'use strict';
+// M8-c 掷骰的表接进主题详情:真的 fabu 页面,从云端读回 → 打开主题详情 → 改 → 组出要存的内容。
+const { test, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const PAGE = '../../pages/publish/fabu/index.js';
+const { readbackIssue } = require('../../pages/publish/utils/publish/server-draft.js');
+const { stopsOf, CAP_END } = require('../../pages/publish/fabu/theme-dice-stops.js');
+const refs = require('../../pages/publish/fabu/theme-dice-refs.js');
+const form = require('../../pages/publishkit/components/run-rules/form.js');
+const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/publish/fabu/topic-detail-sheet.wxml'), 'utf8');
+
+let toasts = [], storage = {}, config = null;
+global.getApp = () => ({
+  globalData: { statusBarHeight: 20, navBarHeight: 44 }, sendRequest: () => {}, tips: (m) => toasts.push(m), chooseImage: () => {},
+  getRequestErrorMessage: (e, fallback) => (e && (e.message || e.msg)) || fallback,
+  getUserID: () => 7, getAuthorization: () => 's', getSession: () => ({ getRevision: () => 1 }), getNickname: () => '', getAvatar: () => '', getUserInfo: () => null, getToken: () => '',
+});
+global.wx = {
+  getStorageSync: (k) => storage[k], setStorageSync: (k, v) => { storage[k] = v; }, removeStorageSync: (k) => { delete storage[k]; },
+  getSystemInfoSync: () => ({ windowWidth: 375 }), showToast: (o) => toasts.push(o.title), showLoading() {}, hideLoading() {}, showModal() {}, navigateTo() {}, redirectTo() {},
+  createMapContext: () => ({}), pageScrollTo() {}, nextTick: (f) => f(),
+};
+beforeEach(() => {
+  toasts = []; storage = {};
+  global.Page = (c) => { config = c; };
+  delete require.cache[require.resolve(PAGE)];
+  require(PAGE);
+});
+
+const text = (key, content) => ({ type: 'text', key, content });
+const stop = (id) => ({ type: 'node', key: 'n' + id, nodeId: id });
+const chapter = (id, name, nodes, blocks) => ({ id, name, cmsTopicNodeList: nodes.map((n) => ({ id: n[0], name: n[1], address: '街角', nodeTime: 20 })), blocks });
+const RUN = {
+  enabled: true, startNeed: 11, midNeed: 16, endNeed: 22, afterStop: 2, afterLine: 1, afterKey: 't2',
+  side: { title: '楼上的脚步声', lines: ['楼梯很窄。\n只能一个人走。', '门缝里透出一点光。'] },
+  win: ['船开了。\n她回头看了一眼。'], lose: ['船已经开了。'],
+  bad: [{ endingId: 'ending1', lines: ['没有人来。\n灯灭了。'] }, { endingId: 'ending2', lines: ['抽屉里空了。'] }],
+  heal: { hp: 2, sta: 3, hits: 3 }, staStops: null, luckStops: [1, 3], itemStops: null, safeStops: [2], quietStops: [], noBallStops: [],
+  petStops: { 2: { thing: 'rail' }, 3: { thing: 'clock' } },
+};
+const story = () => JSON.stringify({ schemaVersion: 1, ending: { endings: [{ code: 'ending1', title: '还回去', chapterId: 81, when: [{ op: 'HAS_TAG', value: 'tag.a' }] }, { code: 'ending2', title: '留下', chapterId: 82, fallback: true }] } });
+const rulesOf = (run, more) => JSON.stringify(Object.assign({ schemaVersion: 1, hp: { enabled: false, init: 10, max: 10 }, luck: { enabled: false, init: 3, max: 3 } }, more, run && { diceRun: run }));
+function detail(rules, scope) {
+  return {
+    editScope: scope || 'FULL', isDraft: true,
+    topic: { id: 77, name: '最后一件失物', subtitle: '样例', startDate: '2026-09-01', endDate: '2026-09-30', productType: 1, publishMode: 'pro', journeyRulesJson: rules, journeyStoryJson: story() },
+    chapters: [
+      chapter(71, '第一章', [[1, '钟表铺'], [2, '码头']], [stop(1), text('t1', '钟停了。'), { type: 'image', key: 'p1', url: 'a.jpg', altText: '钟' }, stop(2), text('t2', '船来了。'), { type: 'cap', key: 'cap-end', cap: 'end', content: '这一章完了。' }]),
+      chapter(72, '第二章', [[3, '车站'], [4, '灯塔']], [text('t1', '第二天。'), stop(3), text('t3', '车开了。'), stop(4), text('t4', '灯亮着。')]),
+      chapter(81, '还回去', [], [text('e1', '还了。')]),
+      chapter(82, '留下', [], [text('e2', '留着。')]),
+    ],
+    tickets: [],
+  };
+}
+function open(rules, scope) {
+  const page = Object.assign({}, config);
+  page.data = JSON.parse(JSON.stringify(config.data));
+  Object.assign(page.data, { draftUuid: 'd', draftMemberId: 7, editingTopicId: '77' });
+  page.setData = function (patch, cb) {
+    Object.keys(patch).forEach((k) => {
+      const parts = k.replace(/\[(\d+)\]/g, '.$1').split('.');
+      let o = this.data;
+      for (let i = 0; i < parts.length - 1; i += 1) o = o[parts[i]];
+      o[parts[parts.length - 1]] = patch[k];
+    });
+    if (cb) cb();
+  };
+  page.applyEditingTopic(detail(rules, scope));
+  return page;
+}
+const saved = (page) => { const p = page._buildSubmitPayload({ draft: true }); assert.ok(p, toasts.join()); return p; };
+const diceOf = (page) => JSON.parse(saved(page).journeyRules).diceRun;
+const chapters = (page) => page.data.formData.chapters;
+/** 重排、删站都走编辑器的块流:块的先后就是站的先后 */
+function moveStops(page, ci, order) {
+  const ch = chapters(page)[ci], groups = [], lead = [];
+  ch.blocks.forEach((b) => { if (b.type === 'node') groups.push([b]); else (groups.length ? groups[groups.length - 1] : lead).push(b); });
+  ch.blocks = lead.concat(...order.map((i) => groups[i]));
+  ch.nodes = order.map((i) => ch.nodes[i]);
+}
+function addStop(page, ci, lid) {
+  const ch = chapters(page)[ci];
+  ch.nodes.unshift({ _localId: lid, clientNodeKey: lid, name: '新站', address: '街角', nodeTime: 20 });
+  ch.blocks.unshift({ type: 'node', key: 'b' + lid, nodeKey: lid });
+}
+
+test('老主题:打开主题详情再存,规则一个字都不变,本机草稿也不多东西', () => {
+  for (const raw of [rulesOf(null, { natAuto: true, zz: '不认识的' }), rulesOf(null, { checkEnabled: true }), '']) {
+    const page = open(raw);
+    page.openTopicDetail();
+    assert.equal(page.data.formData.journeyRules, raw);
+    assert.equal(saved(page).journeyRules, raw || null);
+    assert.ok(!('diceRefs' in page.data.formData));
+    assert.equal(page.data.diceRun, null);
+  }
+});
+
+test('打开主题详情:站、结局、图、外观都传到了', () => {
+  const page = open(rulesOf(RUN));
+  page.data.formData.look = JSON.stringify({ style: 'PAPER', palette: 'YELLOW' });
+  page.openTopicDetail();
+  const d = page.data;
+  assert.deepEqual(d.diceStops.map((s) => s.name), ['钟表铺', '码头', '车站', '灯塔']);
+  assert.deepEqual(d.diceEndings, [{ code: 'ending1', name: '还回去' }, { code: 'ending2', name: '留下' }]);
+  assert.deepEqual(d.dicePics, [{ url: 'a.jpg', alt: '钟' }]);
+  assert.deepEqual([d.diceOn, d.diceLook, d.dicePal, d.dicePet], [true, 'paper', 'yellow', 'peng']);
+  assert.deepEqual(form.check(form.read(d.diceRun, d.diceStops), d.diceStops, d.diceEndings), {});
+});
+
+test('结语的 key 和真的存盘函数写出来的一样;别处写的 key 读进来跟着换', () => {
+  const page = open(rulesOf(Object.assign({}, RUN, { afterKey: 'cap-end' })));
+  const ch = saved(page).chapters[0], cap = ch.blocks[ch.blocks.length - 1];
+  assert.deepEqual([cap.type, cap.cap, cap.key], ['cap', 'end', CAP_END]);
+  page.openTopicDetail();
+  const m = form.read(page.data.diceRun, page.data.diceStops);
+  assert.equal(form.view(m, page.data.diceStops, []).lineText, '这一章完了。');
+  form.placeAt(m, page.data.diceStops, 2, 1);
+  assert.deepEqual([m.afterKey, m.afterLine], [cap.key, 1], '结语不占正文的号');
+
+  const d = detail(rulesOf(Object.assign({}, RUN, { afterKey: 'old-cap' })));
+  d.chapters[0].blocks[5].key = 'old-cap';
+  page.applyEditingTopic(d);
+  assert.equal(diceOf(page).afterKey, CAP_END);
+});
+
+test('关掉再打开:填过的都在,存的只有 enabled 变了', () => {
+  const page = open(rulesOf(RUN));
+  page.openTopicDetail();
+  const before = diceOf(page), m = form.read(page.data.diceRun, page.data.diceStops);
+  page.onDiceRunChange({ detail: { value: form.write(m, false) } });
+  assert.equal(page.data.diceOn, false);
+  assert.deepEqual(diceOf(page), Object.assign({}, before, { enabled: false }));
+  page.applyEditingTopic(detail(saved(page).journeyRules)); // 存完读回来
+  page.openTopicDetail();
+  page.onDiceRunChange({ detail: { value: form.write(form.read(page.data.diceRun, page.data.diceStops)) } });
+  assert.deepEqual(diceOf(page), before);
+});
+
+test('一段里有换行:打开、改一个字又改回来、存,和原来一样;只改字不拆段', () => {
+  const page = open(rulesOf(RUN));
+  page.openTopicDetail();
+  const m = form.read(page.data.diceRun, page.data.diceStops);
+  for (const [key, now] of [['side', m.side], ['win', m.win], ['bad:ending1', m.bad.ending1]]) {
+    form.put(m, key, now + '啊'); form.put(m, key, now);
+  }
+  page.onDiceRunChange({ detail: { value: form.write(m) } });
+  const out = diceOf(page);
+  assert.deepEqual([out.side.lines, out.win, out.bad], [RUN.side.lines, RUN.win, RUN.bad]);
+  form.put(m, 'side', '楼梯很窄。\n只能一个人慢慢走。\n门缝里透出一点光。');
+  assert.deepEqual(form.write(m).side.lines, ['楼梯很窄。\n只能一个人慢慢走。', '门缝里透出一点光。']);
+  form.put(m, 'side', '先敲了门。\n' + m.side + '\n有人应了一声。');
+  form.put(m, 'side', m.side + '\n又没声了。');
+  assert.deepEqual(form.write(m).side.lines, ['先敲了门。', '楼梯很窄。\n只能一个人慢慢走。', '门缝里透出一点光。', '有人应了一声。', '又没声了。']);
+});
+
+test('前面加一站、换先后:骰子、几组站、宠物模式都跟着原来那一站', () => {
+  const page = open(rulesOf(RUN));
+  addStop(page, 0, 'new1');
+  let out = diceOf(page);
+  assert.deepEqual([out.afterStop, out.afterKey, out.luckStops, out.safeStops, out.staStops], [3, 't2', [2, 4], [3], null]);
+  assert.deepEqual(out.petStops, { 3: { thing: 'rail' }, 4: { thing: 'clock' } });
+  assert.equal(JSON.parse(page.data.formData.journeyRules).diceRun.afterStop, 2, '组装保存内容不动草稿,连着组两次一样');
+  assert.deepEqual(diceOf(page), out);
+  page.openTopicDetail();
+  assert.deepEqual([page.data.diceRun.afterStop, page.data.diceStops[2].name], [3, '码头']);
+  moveStops(page, 0, [0, 2, 1]); // 新站、码头、钟表铺
+  out = diceOf(page);
+  assert.deepEqual([out.afterStop, out.luckStops, out.safeStops], [2, [3, 4], [2]]);
+});
+
+test('那一站删了:空着、标出来,不指到别的站;撤销删除就回来', () => {
+  const page = open(rulesOf(RUN));
+  page.openTopicDetail();
+  const before = JSON.parse(JSON.stringify(chapters(page)));
+  moveStops(page, 0, [0]); // 删掉第 2 站「码头」
+  page.openTopicDetail();
+  const { diceRun, diceStops, diceEndings } = page.data;
+  assert.ok(diceRun.afterStop > diceStops.length && diceRun.safeStops[0] > diceStops.length);
+  assert.deepEqual([diceRun.luckStops, diceRun.petStops], [[1, 2], { 2: { thing: 'clock' } }]);
+  const v = form.view(form.read(diceRun, diceStops), diceStops, diceEndings);
+  assert.deepEqual([v.stopName, v.lineText, v.err.stop, v.err.safeStops], ['', '', '这一站已经没有了，重新选一站', '有的站已经没有了，点一下去掉']);
+  assert.equal(v.sets.find((s) => s.key === 'safeStops').chips.pop().name, '已删除的站');
+  addStop(page, 1, 'n8'); addStop(page, 1, 'n9');
+  assert.ok(diceOf(page).afterStop > 900, '后来又加了站,也不会顶上去');
+  page.data.formData.chapters = before;
+  const back = diceOf(page);
+  assert.deepEqual([back.afterStop, back.luckStops, back.safeStops, back.petStops], [2, [1, 3], [2], RUN.petStops]);
+});
+
+test('结局章换先后、删一个:遗憾版跟着原来那个结局', () => {
+  const page = open(rulesOf(RUN));
+  const list = chapters(page), [a, b] = [list[2], list[3]];
+  page.data.formData.chapters = [list[0], list[1], b, a];
+  let out = diceOf(page);
+  assert.deepEqual(out.bad.map((x) => [x.endingId, x.lines[0]]), [['ending2', '没有人来。\n灯灭了。'], ['ending1', '抽屉里空了。']]);
+  page.openTopicDetail();
+  assert.deepEqual(page.data.diceEndings, [{ code: 'ending1', name: '留下' }, { code: 'ending2', name: '还回去' }]);
+
+  page.data.formData.chapters = [list[0], list[1], b]; // 删掉「还回去」
+  page.openTopicDetail();
+  out = diceOf(page);
+  assert.deepEqual(out.bad.map((x) => x.endingId), ['gone1', 'ending1']);
+  const m = form.read(page.data.diceRun, page.data.diceStops);
+  assert.deepEqual(form.check(m, page.data.diceStops, page.data.diceEndings), { 'bad:gone1': '这个结局已经没有了，清空这一栏' });
+  page.data.formData.chapters = [list[0], list[1], b, a];
+  assert.deepEqual(diceOf(page).bad.map((x) => x.endingId), ['ending2', 'ending1'], '撤销删除就回来');
+});
+
+test('场景自己的结局不是结局章:代码不动', () => {
+  const runtime = JSON.stringify({ scenes: [{ journeyStory: { ending: { endings: [{ code: 'night', title: '夜场' }] } } }] });
+  const run = { bad: [{ endingId: 'night', lines: ['黑了。'] }] };
+  const list = [{ _localId: 'x', name: '还回去', ending: { fallback: true } }];
+  assert.equal(refs.align(run, null, list, runtime).run, run);
+  assert.deepEqual(refs.endingsOf(list, null, runtime).map((r) => r.code), ['ending1', 'night']);
+});
+
+test('本机草稿、复制成新草稿:号还对得上', () => {
+  const page = open(rulesOf(RUN));
+  addStop(page, 0, 'new1');
+  const kept = JSON.parse(JSON.stringify(page.data.formData)); // 落在本机的样子
+  const again = open(rulesOf(null));
+  again._applyDraftEnvelope({ formData: kept });
+  assert.equal(diceOf(again).afterStop, 3);
+
+  const list = chapters(page);
+  page.data.formData.chapters = [list[0], list[1], list[3], list[2]];
+  const copy = page._buildCopiedDraft(1, false).formData;
+  assert.equal(JSON.parse(copy.journeyRules).diceRun.afterStop, 3);
+  assert.deepEqual(JSON.parse(copy.journeyRules).diceRun.bad.map((x) => x.endingId), ['ending2', 'ending1']);
+});
+
+test('存完核对能过:服务端把章号换了、空栏不存,都不算对不上', () => {
+  const run = Object.assign({}, RUN, { afterChapter: '71', lead: '', clue: '', side: Object.assign({}, RUN.side, { gift: '' }) });
+  const sent = JSON.parse(saved(open(rulesOf(run))).journeyRules).diceRun;
+  // 服务端存下的样子(DiceRunRules.normalize + remapChapters)
+  const stored = (r) => JSON.parse(JSON.stringify(r, (k, v) => (v === '' ? undefined : k === 'afterChapter' ? '171' : v)));
+  const issue = (r) => readbackIssue({ name: 'x', chapters: [], journeyRules: rulesOf(r) }, { chapters: [], topic: { name: 'x', journeyRulesJson: rulesOf(stored(r)) } });
+  assert.match(issue(run), /旅程规则与本机不一致/, '不整理就对不上');
+  assert.equal(issue(sent), '');
+});
+
+test('骰子跨到下一章的要写章;新章第一次存还没有章号,读回来补上', () => {
+  assert.equal(diceOf(open(rulesOf(Object.assign({}, RUN, { afterKey: 't1', afterChapter: '72' })))).afterChapter, '72');
+  assert.equal(diceOf(open(rulesOf(Object.assign({}, RUN, { afterKey: 't1' })))).afterChapter, '72');
+});
+
+test('两种骰子不能同时开', () => {
+  const page = open(rulesOf(null, { checkEnabled: true }));
+  page.openTopicDetail();
+  page.onDiceRunChange({ detail: { value: RUN } });
+  assert.deepEqual([page.data.diceOn, 'diceRun' in JSON.parse(page.data.formData.journeyRules)], [false, false]);
+  assert.match(toasts.pop(), /d20/);
+  const dice = open(rulesOf(RUN));
+  dice.openTopicDetail();
+  dice.onD20Toggle({ detail: { value: true } });
+  assert.equal(JSON.parse(dice.data.formData.journeyRules).checkEnabled, undefined);
+  assert.equal(dice.data.d20Enabled, false);
+  assert.match(wxml, /<block wx:if="\{\{!diceOn \|\| d20Enabled\}\}">[\s\S]{0,400}d20 检定/);
+  assert.match(wxml, /<run-rules wx:if="\{\{!d20Enabled \|\| diceOn\}\}"/);
+});
+
+test('只能看:两块都只读,号不换、什么都不写', () => {
+  const page = open(rulesOf(RUN), 'WHITELIST');
+  page.openTopicDetail();
+  const raw = page.data.formData.journeyRules;
+  page.onDiceRunChange({ detail: { value: Object.assign({}, RUN, { startNeed: 5 }) } });
+  page.onDiceQuestion({ detail: { value: null } });
+  assert.equal(page.data.formData.journeyRules, raw);
+  assert.equal(raw, rulesOf(RUN));
+  for (const tag of ['run-rules', 'run-try']) assert.match(wxml, new RegExp('<' + tag + ' [^>]*readonly="\\{\\{editScope === \'WHITELIST\'\\}\\}"'));
+});
+
+test('支线的题:填、清空;新主题从零打开也写得进去', () => {
+  const page = open('');
+  page.openTopicDetail();
+  page.onDiceRunChange({ detail: { value: form.write(form.read(null, page.data.diceStops)) } });
+  assert.deepEqual([page.data.diceOn, diceOf(page).afterStop], [true, 3]);
+  const question = { kind: 'choice', kit: 'qa', config: { enabled: true } };
+  page.onDiceQuestion({ detail: { value: question } });
+  assert.deepEqual(diceOf(page).side.question, question);
+  page.onDiceQuestion({ detail: { value: null } });
+  assert.ok(!('side' in diceOf(page)));
+});
+
+test('返回键:掷骰设定、试玩在最上面时页面让位给它们;关了轮到主题详情', () => {
+  const page = open(rulesOf(RUN));
+  page.openTopicDetail();
+  assert.equal(page._backGuardOn(), true);
+  page.onDiceSheet({ detail: { open: true } });
+  assert.deepEqual([page._backGuardOn(), page._overlayStack().length], [false, 2]);
+  page.onDiceTry({ detail: { open: true } });
+  page.onDiceTry({ detail: { open: false } });
+  assert.equal(page._backGuardOn(), false, '试玩关了,掷骰设定还开着');
+  page.onDiceSheet({ detail: { open: false } });
+  assert.equal(page._backGuardOn(), true);
+  page.onNativeBackGuard();
+  assert.equal(page.data.topicDetailShow, false);
+  assert.match(wxml, /stacked="\{\{[^"]*diceSheetOpen/);
+  assert.match(wxml, /<run-try [^>]*bind:sheetchange="onDiceTry"/);
+});

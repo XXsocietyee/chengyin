@@ -1,7 +1,7 @@
 // 掷骰一局(发布者填的表):主题详情里一行开关,打开后下面一行进半屏。字段见合同 contract/dice-run 第 6 节。
 // 即改即生效:每改完一栏发 change {value: 整个对象},关掉开关只把 enabled 写成 false,内容全留着,再打开原样回来。不发网络请求。
 //   value     合同第 6 节的对象,或 null
-//   stops     [{name, end, lines: [{chapter, key, text}]}] 按作者排的站序;chapter = 章 id,段落 key 只在一章里不重复;end = 终点站;lines = 这一站后面、下一站前面的正文段落,由 stops.js 算
+//   stops     [{name, end, lines: [{chapter, key, text}]}] 按作者排的站序;chapter = 章 id,段落 key 只在一章里不重复;end = 终点站;lines = 这一站后面、下一站前面的正文段落,由 pages/publish/fabu/theme-dice-stops.js 算;cap = 章末结语,能放但不占序号
 //   endings   [{code, name}] 这条主题现有的结局
 //   readonly  只看
 // 支线的题由 run-try 填,放进 slot="question";它改了 value.side.question,这里跟着读。
@@ -25,7 +25,7 @@ Component({
       if (value && JSON.stringify(value) !== this._sent) {
         this._sent = JSON.stringify(value);
         this._m = form.read(value, this._stops());
-        Object.keys(this._typing || {}).forEach(k => this._put(this._m, k, this._typing[k])); // 正在打的字不被外面的更新冲掉
+        Object.keys(this._typing || {}).forEach(k => form.put(this._m, k, this._typing[k])); // 正在打的字不被外面的更新冲掉
       }
       this._paint(!!value && value.enabled !== false);
     },
@@ -33,7 +33,6 @@ Component({
   pageLifetimes: { hide() { this._commit(); } },
   methods: {
     _stops() { return this.data.stops || []; },
-    _put(m, key, text) { if (key.indexOf('bad:') === 0) m.bad[key.slice(4)] = text; else m[key] = text; },
     _paint(on) {
       if (!this._m) { this.setData({ on }); return; }
       const v = form.view(this._m, this._stops(), this.data.endings || []);
@@ -58,7 +57,7 @@ Component({
     _commit() {
       const typed = this._typing;
       this._typing = null;
-      if (typed) this._edit(m => Object.keys(typed).forEach(k => this._put(m, k, typed[k])));
+      if (typed) this._edit(m => Object.keys(typed).forEach(k => form.put(m, k, typed[k])));
     },
     onText(e) {
       if (!this.data.readonly) (this._typing = this._typing || {})[e.currentTarget.dataset.key] = e.detail.value;
