@@ -31,6 +31,11 @@ server.listen(0, '127.0.0.1', async () => {
     ok('整局没有漏掉没换的名字', !JSON.stringify(a.data).includes('{pet}'))
     ok('每个阶段的字段和样例一样', Object.values(seen).every(d => { const s = Object.values(S).find(x => x.phase === d.phase); return keys(s) === keys(d) && (!d.start || keys(s.start) === keys(d.start)) }) && Object.keys(seen).length === 5)
     ok('别人看不到这一局', (await post('accept', { at: 'end', sessionId: a.data.sessionId }, { 'x-mock-user': 'other' })).errorCode === 'DR_NOT_YOURS')
+    { const pl = (seq, pair, x) => post('check', { topicId: 0, nodeId: 7001, seq, payload: JSON.stringify({ pair }), ...x })
+      const a1 = await pl(0, ['a', '1']), a2 = await pl(1, ['b', '3']), a3 = await pl(1, ['b', '3']), s1 = await get('topicId=0&nodeId=7001')
+      ok('没有掷骰也能逐项判：只回对错和进度，重发一样，重进能摆回来', a1.data.judges[7001].result === 'step' && a2.data.judges[7001].bad.join() === 'b,3' && JSON.stringify(a3.data) === JSON.stringify(a2.data) && JSON.stringify(s1.data) === JSON.stringify(a2.data) && a2.data.enabled === false && !('stat' in a2.data) && a2.data.judges[7001].left === null)
+      const q3 = { nodeId: 7002, limit: 2 }; await pl(0, ['a', '2'], q3); const b1 = await pl(1, ['a', '3'], q3)
+      ok('设了次数的题，错一步算一次，用完就不能再判', b1.data.judges[7002].left === 0 && (await pl(2, ['a', '1'], q3)).errorCode === 'DR_ENDED') }
     ok('没开掷骰的主题', (await get('topicId=0')).data.enabled === false && (await post('start', { topicId: 0 })).errorCode === 'DR_OFF')
     { const q = { topicId: 9 }; await dev('dice?n=14'); const s = await post('start', q); await post('points', { ...q, hp: 4, sta: 8, luck: 2 }); await dev('stop?kind=image&topicId=9')
       const l = (await get('topicId=9')).data; const g = await post('ask', { ...q, stop: 2, i: 1 }); const u = await post('item', { ...q, stop: 2, do: 'use', from: 'ask' })

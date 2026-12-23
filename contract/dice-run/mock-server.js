@@ -15,6 +15,7 @@
    /dev/slow?ms=1500              每次都慢一点
    /dev/off?on=1                  急停
    topicId=0 是没开掷骰的主题；topicId=4 是四站的短主题；topicId=6 没写遗憾版；其余八站直线。
+   topicId=0 没有掷骰：POST check 带 nodeId 逐项判，带 limit=3 就是错三次结束。
    topicId=9 配了宠物模式：第 2 站问话送桂花糕，第 4 站安静，第 6 站往后没配。
    topicId=5 有分支：1→2→3 或 4→5→7 或 8，7 和 8 都是终点。/dev/stop?to=4 选走哪条，不填走前一条；走 4 就绕过了骰子那一站 */
 'use strict'
@@ -116,6 +117,17 @@ function dev(op, p) {
   }
   return { error: '没有这个' }
 }
+/** topicId=0 是没有掷骰的主题：只有逐项判。limit=3 时错三次就结束 */
+const plains = new Map()
+function plain(p) {
+  const k = p.user + '|' + p.nodeId; if (!plains.has(k)) plains.set(k, { judges: {}, tries: 0, limit: num(p.limit || '0') || 0, over: false }); return plains.get(k)
+}
+function plainAct(p) {
+  let c = {}; try { c = JSON.parse(p.payload || '{}') } catch (_) { throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' }) }
+  const kind = c.pair ? 'match' : c.rows ? 'sorting' : c.text !== undefined ? 'spell' : 'order', seq = num(p.seq)
+  if (!p.nodeId || Number.isNaN(seq)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
+  const s = plain(p); R.plainCheck(s, Object.assign({}, c, { nodeId: String(p.nodeId), seq, kind, answer: ANSWER[kind] })); return s
+}
 const no = c => { const m = MSG[c] || [500, '出错了']; return { code: m[0], msg: m[1], errorCode: c } }
 /** 一次请求 → 一份回应。{drop:true} 是断网，{miss:true} 是没这个地址 */
 function route(method, path, p) {
@@ -124,6 +136,8 @@ function route(method, path, p) {
     m = path.match(/\/api\/play\/check\/run\/(\w+)$/); if (!m) return { miss: true }
     const op = m[1], g = game(p), yes = data => ({ code: 200, msg: 'ok', data })
     if ((op === 'state') !== (method === 'GET')) return no('DR_BAD_REQUEST')
+    if (p.topicId === '0' && op === 'check') return yes(R.plainView(plainAct(p)))
+    if (p.topicId === '0' && op === 'state' && p.nodeId && Object.keys(plain(p).judges).length) return yes(R.plainView(plain(p)))
     if (p.topicId === '0' || (off && full(g).phase !== 'DONE')) return op === 'state' ? yes({ v: 1, enabled: false }) : no('DR_OFF')
     if (p.sessionId && ![g.id, full(g).sessionId].includes(String(p.sessionId))) return no('DR_NOT_YOURS')
     if (op === 'state') return yes(full(g, p.pet))
