@@ -2,6 +2,7 @@ package com.chengyinhub.web.job;
 
 import com.chengyinhub.business.appleauth.AppleTokenService;
 import com.chengyinhub.business.service.IAccountDeregistrationService;
+import com.chengyinhub.business.service.impl.AccountPublicContentEraser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -16,11 +17,14 @@ public class AccountDeregistrationJob {
 
     private final IAccountDeregistrationService deregistrationService;
     private final AppleTokenService appleTokenService;
+    private final AccountPublicContentEraser publicContentEraser;
 
     public AccountDeregistrationJob(IAccountDeregistrationService deregistrationService,
-                                    AppleTokenService appleTokenService) {
+                                    AppleTokenService appleTokenService,
+                                    AccountPublicContentEraser publicContentEraser) {
         this.deregistrationService = deregistrationService;
         this.appleTokenService = appleTokenService;
+        this.publicContentEraser = publicContentEraser;
     }
 
     public void executeDueDeregistrations() {
@@ -34,6 +38,12 @@ public class AccountDeregistrationJob {
                 appleTokenService.revokeDue(now);
             } catch (RuntimeException e) {
                 log.warn("apple token revoke step failed type={}", e.getClass().getSimpleName());
+            }
+            // 可重复步骤:注销时因未结审核/举报单留证的公开内容,结案后在这里清空(开关关着时什么都不做)。
+            try {
+                publicContentEraser.releaseHeld(now);
+            } catch (RuntimeException e) {
+                log.warn("public content release step failed type={}", e.getClass().getSimpleName());
             }
         }
     }

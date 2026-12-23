@@ -100,4 +100,18 @@ public interface UmsCommentMapper
     public List<Long> selectReviewCommentIds(@Param("ownerType") Long ownerType,
                                                        @Param("ownerId") Long ownerId,
                                                        @Param("memberId") Long memberId);
+
+    /** 注销清除本人公开内容:有未结审核/举报单的行留证,不公开。 */
+    int holdForErasureByMember(@Param("memberId") Long memberId, @Param("now") java.util.Date now);
+
+    /** 留证行中已结案的编号。 */
+    java.util.List<Long> selectReleasedHoldIds(@Param("limit") int limit);
+
+    /** 结案后补清留证行;语句自己再查一次是否仍无未结单。 */
+    int eraseHeldForErasure(@Param("ids") java.util.List<Long> ids, @Param("now") java.util.Date now);
+
+    /** 仍公开的顶层评价留评分空壳:无人、无字、无图,评分仍计入平均分。 */
+    int eraseToRatingShellByMember(@Param("memberId") Long memberId, @Param("now") java.util.Date now);
+
+    int eraseByMember(@Param("memberId") Long memberId, @Param("now") java.util.Date now);
 }

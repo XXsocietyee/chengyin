@@ -24,10 +24,18 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="memberUserType"    column="member_user_type"    />
         <result property="memberLevelId"    column="member_level_id"    />
         <result property="likeCount"    column="like_count"    />
+        <result property="deletedPlaceholder"    column="deleted_placeholder"    />
     </resultMap>
 
     <sql id="selectViewCommentVo">
-        select id, member_id, owner_type, owner_id, rating, contents, reply_id, img_arr, status, del_flag, create_by, create_time, update_by, update_time, member_nickname, member_avatar, member_user_type, member_level_id, like_count from view_comment
+        select id, member_id, owner_type, owner_id, rating, contents, reply_id, img_arr, status, del_flag, create_by, create_time, update_by, update_time, member_nickname, member_avatar, member_user_type, member_level_id, like_count,
+            case when create_by = 'account-erased' then 1 end as deleted_placeholder from view_comment
+    </sql>
+
+    <!-- 注销清除后的评价空壳(无人无字,评分仍计入平均分)不作为评价列出;别人仍公开的回复指向它时,作为「已删除」占位出现一次。 -->
+    <sql id="notAnErasedShell">
+        (create_by is null or create_by &lt;&gt; 'account-erased'
+         or exists(select 1 from ums_comment r where r.reply_id = view_comment.id and r.status = 1 and r.del_flag = 0))
     </sql>
 
     <select id="selectViewCommentList" parameterType="ViewComment" resultMap="ViewCommentResult">
@@ -47,6 +55,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="memberUserType != null "> and member_user_type = #{memberUserType}</if>
             <if test="memberLevelId != null "> and member_level_id = #{memberLevelId}</if>
             <if test="likeCount != null "> and like_count = #{likeCount}</if>
+            and <include refid="notAnErasedShell"/>
         </where>
 
         order by id desc
@@ -63,6 +72,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                   SELECT id FROM cms_activity WHERE topic_id = #{topicId} AND del_flag = 0
               ))
           )
+          AND <include refid="notAnErasedShell"/>
         ORDER BY id DESC
     </select>
     

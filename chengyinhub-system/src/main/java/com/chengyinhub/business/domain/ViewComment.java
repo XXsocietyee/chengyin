@@ -75,6 +75,10 @@ public class ViewComment extends BaseEntity
     @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
     private Long likeCount;
 
+    /** 1 = 注销清除后留下的「已删除」占位(无人、无字),只在别人仍公开的回复指向它时返回;平常为空、不出现在 JSON 里。 */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Integer deletedPlaceholder;
+
     /** 自己是否点赞  0未点赞  1已点赞*/
     @Excel(name = "是否点赞  0未点赞  1已点赞")
     private Integer isLiked;
@@ -243,6 +247,16 @@ public class ViewComment extends BaseEntity
     public Long getMemberLevelId() 
     {
         return memberLevelId;
+    }
+
+    public Integer getDeletedPlaceholder()
+    {
+        return deletedPlaceholder;
+    }
+
+    public void setDeletedPlaceholder(Integer deletedPlaceholder)
+    {
+        this.deletedPlaceholder = deletedPlaceholder;
     }
 
     public void setLikeCount(Long likeCount) 

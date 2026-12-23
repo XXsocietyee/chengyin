@@ -313,7 +313,11 @@ public class ApiCommentController extends BaseController {
                 } else {
                     comment.setIsLiked(0);
                 }
-                //查询用户对该评论发表者是否关注
+                //查询用户对该评论发表者是否关注;注销清除后的占位没有发表者,不能按空条件查出全部关注
+                if (comment.getMemberId() == null) {
+                    comment.setIsFollowTheUser(0);
+                    continue;
+                }
                 UmsMemberFollow umsMemberFollow = new UmsMemberFollow();
                 umsMemberFollow.setFollowMemberId(comment.getMemberId());
                 umsMemberFollow.setMemberId(member_id);

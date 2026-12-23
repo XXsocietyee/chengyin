@@ -27,7 +27,7 @@
 
     <select id="selectByToId" resultMap="CoopReviewResult">
         select id, topic_id, from_id, to_id, rating, comment, create_time, del_flag
-        from coop_review where to_id = #{toId} and del_flag = 0
+        from coop_review where to_id = #{toId} and del_flag = 0 and from_id &gt; 0
         order by create_time desc
     </select>
 
@@ -35,5 +35,12 @@
         select COALESCE(ROUND(AVG(rating),1),0) as avgRating, COUNT(1) as reviewCount
         from coop_review where to_id = #{toId} and del_flag = 0
     </select>
+
+    <!-- 注销清除本人公开内容:评语清空,评分留在被评人的平均分里。from_id 非空且在 (topic_id,from_id,to_id) 唯一键里,
+         改成本行 id 的负数:每行不同、不撞键,也不会是任何会员。互评没有举报/申诉记录,没有留证这一步。 -->
+    <update id="eraseByFromMember">
+        update coop_review set from_id = -id, comment = null
+        where from_id = #{memberId}
+    </update>
 
 </mapper>

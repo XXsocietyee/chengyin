@@ -48,7 +48,35 @@
             <if test="delFlag != null">del_flag = #{delFlag},</if>
             <if test="content != null">content = #{content},</if>
         </set>
-        where id = #{id}
+        where id = #{id} and coalesce(del_flag, 0) &lt;&gt; 3 and member_id &lt;&gt; 0
+    </update>
+
+    <!-- 注销清除本人公开内容:有未结审核/举报单的评论先留证(del_flag=3);其余本人评论清空、不再指向本人。 -->
+    <update id="holdForErasureByMember">
+        update club_post_comment c
+        set c.del_flag = 3
+        where c.member_id = #{memberId} and coalesce(c.del_flag, 0) &lt;&gt; 3
+          and exists(select 1 from audit_task t where t.biz_type = 'CLUB_POST_COMMENT' and t.biz_id = c.id and t.status in (0, 3))
+    </update>
+
+    <update id="eraseByMember">
+        update club_post_comment
+        set member_id = 0, content = '', del_flag = 2
+        where member_id = #{memberId} and coalesce(del_flag, 0) &lt;&gt; 3
+    </update>
+
+    <select id="selectReleasedHoldIds" resultType="long" useCache="false" flushCache="true">
+        select c.id from club_post_comment c
+        where c.del_flag = 3 and not exists(select 1 from audit_task t where t.biz_type = 'CLUB_POST_COMMENT' and t.biz_id = c.id and t.status in (0, 3))
+        order by c.id limit #{limit}
+    </select>
+
+    <update id="eraseHeldForErasure">
+        update club_post_comment c
+        set c.member_id = 0, c.content = '', c.del_flag = 2
+        where c.del_flag = 3 and not exists(select 1 from audit_task t where t.biz_type = 'CLUB_POST_COMMENT' and t.biz_id = c.id and t.status in (0, 3))
+          and c.id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
     </update>
 
 </mapper>

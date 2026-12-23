@@ -115,6 +115,21 @@ public class AccountMediaErasureService {
             new Source("roam_hangout", "member_id", null, "cover_url"),
             new Source("ums_creative_square", "member_id", null, "route_preview_img"));
 
+    /**
+     * 开关 {@link AccountPublicContentEraser#SWITCH} 打开时注销还会清空的公开内容列(旧广场帖、评论与评价、俱乐部动态/评论/修改历史)。
+     * 不并进 {@link #SOURCES}:开关关着时注销不得多排一个文件;存量脚本也只认 SOURCES。留证中的行仍引用这些文件,
+     * 删除前的「仍在使用」复查会一直保留,结案清空后才删。
+     */
+    public static final List<Source> PUBLIC_CONTENT_SOURCES = List.of(
+            new Source("ums_creative_square", "member_id", null, "contents", "pics", "file_url"),
+            new Source("ums_comment", "member_id", null, "contents", "img_arr"),
+            new Source("club_post", "author_member_id", null, "content", "images"),
+            new Source("club_post_comment", "member_id", null, "content"),
+            new Source("club_post_revision", "editor_member_id", null, "content", "images"));
+
+    @org.springframework.beans.factory.annotation.Value("${" + AccountPublicContentEraser.SWITCH + ":false}")
+    private boolean publicContentEnabled;
+
     /** via 非空:ownerColumn 指向 via.id,由 via.member_id 认人。 */
     public record Source(String table, String ownerColumn, String via, String... columns) {
     }
@@ -139,7 +154,9 @@ public class AccountMediaErasureService {
         }
         Map<String, String> found = new LinkedHashMap<>();
         Map<Long, String> foundAssets = new LinkedHashMap<>();
-        for (Source source : SOURCES) {
+        List<Source> sources = new ArrayList<>(SOURCES);
+        if (publicContentEnabled) sources.addAll(PUBLIC_CONTENT_SOURCES);
+        for (Source source : sources) {
             Map<String, String> columns = live.get(source.table());
             if (columns == null || source.via() != null && !live.containsKey(source.via())) continue;
             for (String column : source.columns()) {

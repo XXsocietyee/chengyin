@@ -10,6 +10,7 @@ import com.chengyinhub.business.service.ai.PhotoCheckVisionService;
 import com.chengyinhub.business.service.impl.AccountDeregistrationServiceImpl;
 import com.chengyinhub.business.service.impl.AccountFootprintEraser;
 import com.chengyinhub.business.service.impl.AccountMediaErasureService;
+import com.chengyinhub.business.service.impl.AccountPublicContentEraser;
 import com.chengyinhub.business.service.impl.AlarmService;
 import com.chengyinhub.business.service.impl.CmsSupportTicketServiceImpl;
 import com.chengyinhub.business.service.impl.NpcChatWriteService;
@@ -125,7 +126,8 @@ abstract class AccountFootprintErasureScenarios {
         ReflectionTestUtils.setField(chats, "aiLogs", sql.getMapper(AiGenerationLogMapper.class));
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
             if (field.isAnnotationPresent(org.springframework.beans.factory.annotation.Autowired.class)) {
-                ReflectionTestUtils.setField(eraser, field.getName(), field.getType() == NpcChatWriteService.class
+                ReflectionTestUtils.setField(eraser, field.getName(), field.getType() == AccountPublicContentEraser.class
+                        ? publicContent(dataSource) : field.getType() == NpcChatWriteService.class
                         ? chats : field.getType() == ICmsSupportTicketService.class
                         ? tickets : field.getType() == PhotoCheckIntentService.class
                         ? new PhotoCheckIntentService(sql.getMapper(PhotoCheckIntentMapper.class), mock(AiGatewayService.class),
@@ -164,6 +166,17 @@ abstract class AccountFootprintErasureScenarios {
         ReflectionTestUtils.setField(service, "mediaErasure", media);
     }
 
+    /** 注销公开内容清除:真实现 + 真 mapper,开关保持默认关(足迹用例证明关着时一行不动)。 */
+    AccountPublicContentEraser publicContent(DataSource dataSource) {
+        AccountPublicContentEraser created = new AccountPublicContentEraser();
+        for (Field field : AccountPublicContentEraser.class.getDeclaredFields()) {
+            if (!field.isAnnotationPresent(org.springframework.beans.factory.annotation.Autowired.class)) continue;
+            ReflectionTestUtils.setField(created, field.getName(), field.getType() == org.springframework.transaction.PlatformTransactionManager.class
+                    ? new DataSourceTransactionManager(dataSource) : sql.getMapper(field.getType()));
+        }
+        return created;
+    }
+
     /** 真实现 + 真 mapper;只有对象存储、开关和告警是替身。每次新建一个,可当成另一台服务器上的进程。 */
     AccountMediaErasureService mediaErasure() {
         AccountMediaErasureService created = new AccountMediaErasureService();
@@ -185,8 +198,10 @@ abstract class AccountFootprintErasureScenarios {
                 "NpcChatRequestMapper", "NpcChatLogMapper", "NpcAsrIntentMapper",
                 // RecommendationScoreDailyMapper 跨文件 include 这两份里的公开门槛片段
                 "ContentSearchMapper", "CmsActivityMapper"));
-        for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
-            if (field.getType().getSimpleName().endsWith("Mapper")) names.add(field.getType().getSimpleName());
+        for (Class<?> owner : List.of(AccountFootprintEraser.class, AccountPublicContentEraser.class)) {
+            for (Field field : owner.getDeclaredFields()) {
+                if (field.getType().getSimpleName().endsWith("Mapper")) names.add(field.getType().getSimpleName());
+            }
         }
         org.springframework.core.io.support.PathMatchingResourcePatternResolver files =
                 new org.springframework.core.io.support.PathMatchingResourcePatternResolver();
