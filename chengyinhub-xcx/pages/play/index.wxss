@@ -2733,6 +2733,7 @@ page { background: var(--cy-color-bg-page); }
 .dice-shade { position: absolute; left: 0; right: 0; top: 0; height: 190px; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .36s; }
 .dice-shade.is-on { opacity: 1; }
 .play--reduced-motion .dice-shade { transition: none; }
+.chfull.is-proto.is-edge .chfull__scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - var(--rb) - 34px), transparent calc(100% - var(--rb))); mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - var(--rb) - 34px), transparent calc(100% - var(--rb))); } /* ds-ok 遮罩只看透明度；两道边现量，网页 stage.css:17 */
 .dice-veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; }
 .play--sky .chfull.is-proto.is-edge .chfull__cap, .play--sky .chfull.is-proto.is-edge .chfull__stage::after { display: none; }
 .chfull.is-rise.ch-cin .ch-cin__veil { opacity: 0; transition: none; }

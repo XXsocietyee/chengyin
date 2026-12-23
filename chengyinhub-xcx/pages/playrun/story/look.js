@@ -4,7 +4,7 @@
 //   rise()     立起来的是新的一页（开局的第一章、结局）：标题先到，正文过一会儿才写
 //   free()     离开页面
 const { createBackdrop } = require('./backdrop.js');
-const { edges, mask } = require('./page-edges.js');
+const { edges } = require('./page-edges.js');
 const { shadeOf } = require('./shade.js');
 
 const TILT = 560;       // 倒下去多久，同 page-fall.js 的 DOWN
@@ -27,7 +27,7 @@ function createLook({ world, page }) {
     const big = d.navMap && !(d.playKit && d.playKit.kit);   // 小地图展开时网页也不算它
     const pill = !!(d.walkPill && d.walkPill.voice && d.themeBgmOn && !(d.playKit && d.playKit.show));
     const e = edges({ page: box, tops: rects.slice(big ? 2 : 1), bottoms: pet, pill });
-    page._diceSet({ edge: { top: e.top, bottom: e.bottom, mask: d.sky ? '' : mask(e) } });
+    page._diceSet({ edge: { top: e.top, bottom: e.bottom } });   // WebView 由 index.wxss 的 is-edge 抠，Skyline 由 story-veil 盖
   }
   function measure() {
     if (page._playDisposed || !page.data.chapterFull) return;

@@ -92,10 +92,12 @@ test('010 城市：倒下去街景停住，立起来接着动；别的主题、�
   for (const [look, data] of [['paper', {}], ['cyber', { lookCityVideo: '' }], ['cyber', { reducedMotion: true }]]) { const c = rig(t, look, { data }); c.look.fall('down#1'); c.look.fall('up#2'); assert.equal(c.log.length, 0) }
 })
 
-test('011 两头现量：让出最低的控件和最高的控件，渐隐 34；Skyline 只给数，不给遮罩', (t) => {
+test('011 两头现量：让出最低的控件和最高的控件，渐隐 34', (t) => {
   const a = rig(t, 'paper'); a.look.laid(); a.go(100); const e = a.page.data.dice.edge
-  assert.equal(e.top, 165); assert.equal(e.bottom, 844 - 698 + 3); assert.match(e.mask, /transparent 165px,#000 199px/)
-  const b = rig(t, 'paper', { data: { sky: true } }); b.look.view(); b.go(100); assert.equal(b.page.data.dice.edge.mask, '')
+  assert.equal(e.top, 165); assert.equal(e.bottom, 844 - 698 + 3);
+  // 样式里那条渐变和 page-edges.js 的 mask() 是同一条
+  const css = /is-edge \.chfull__scroll \{ -webkit-mask-image: (.*?); mask-image/.exec(read('pages/play/index.wxss'))[1].replace(/var\(--rt\) \+ 34px/, '199px').replace(/var\(--rb\) - 34px/, '183px').replace(/var\(--rt\)/, '165px').replace(/var\(--rb\)/, '149px').replace('calc(199px)', '199px').replace(/, /g, ',')
+  assert.ok(require(path.join(X, 'pages/playrun/story/page-edges.js')).mask(e).includes('mask-image:' + css), css)
   const c = rig(t, 'paper', { data: { dice: { on: true, look: 'paper', scene: 'duel' }, walkPill: {} } }); c.look.view(); c.go(100); assert.equal(c.page.data.dice.edge.bottom, 3)
   const d = rig(t, 'paper'); d.look.view(); d.look.free(); d.go(9000); assert.equal(d.page.data.dice.edge, undefined)
   const r = V.bands({ top: 165, bottom: 149 }, 844); assert.equal(r.length, 18); assert.deepEqual([r[0], r[17]], [{ y: 0, h: 165, o: 1 }, { y: 695, h: 149, o: 1 }]); assert.ok(r[1].o > 0.9 && r[8].o < 0.1 && r[9].o < 0.1 && r[16].o > 0.9)
@@ -106,7 +108,7 @@ test('没有掷骰的主题：不挂、不量、不写', async () => {
   const w = await open({ dice: false, look: { style: 'SURVIVAL', palette: 'DEFAULT' } })
   await w.enter(); await sleep(400)
   assert.deepEqual(w.page.data.dice, { on: false }); assert.ok(!w.page._diceLook); assert.ok(!w.page._diceLate); w.close()
-  const x = read('pages/play/index.wxml'); ;['dice.shade}}', 'dice.edge ? dice.edge.mask', 'sky && dice.ready', "dice.rise ? 'is-rise' : ''"].forEach((s) => assert.ok(x.includes(s), s))
+  const x = read('pages/play/index.wxml'); ;['dice.shade}}', "dice.edge ? '--rt:'", 'sky && dice.ready', "dice.rise ? 'is-rise' : ''"].forEach((s) => assert.ok(x.includes(s), s))
 })
 
 test('011、001 Skyline 那两处：钉着的盖两头，倒下去让开；跟着倒的不画两头', () => {
