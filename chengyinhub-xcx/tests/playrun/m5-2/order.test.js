@@ -95,9 +95,41 @@ t('碰一下工具不算交', () => {
   r.m.up();
   r.run(1);
   assert.strictEqual(r.of('answer').length, 0);
-  assert(r.g.front < r.lay.top);
+  const y = r.g.tool.y;
+  r.run(2);
+  assert.strictEqual(r.g.tool.y, y);
+  r.m.down([100, r.lay.top + r.lay.h * 2.5]); r.run(0.6); r.m.up(); r.run(1);
+  assert(r.g.front < r.lay.top, '挪条以后痕迹要散');
+  assert.strictEqual(r.of('answer').length, 0);
 });
-t('交了松手也会自己捋完；等结果时条拿不动', () => {
+t('没到第一道缝就松手：停住，不交；接着捋才交', () => {
+  const r = rig('paper');
+  r.run(2.5);
+  r.swipe(0.3, r.lay.top + r.lay.h * 0.8 - 20);
+  r.m.up();
+  const y = r.g.tool.y;
+  r.run(3);
+  assert.deepStrictEqual([r.of('answer').length, r.g.tool.y], [0, y]);
+  r.swipe(0.4);
+  assert.strictEqual(r.of('answer').length, 1);
+});
+t('过了缝松手：停在那儿不往下走；看见裂缝又去挪条，才算错', () => {
+  const r = rig('paper', { ids: ['b', 'a', 'c', 'd'] });
+  r.run(2.5);
+  r.swipe(0.4, r.lay.top + r.lay.h * 1.5);
+  r.m.receipt({ ok: false, wrong: ['a'], seq: 1 });
+  r.run(1);
+  r.m.up();
+  const y = r.g.tool.y;
+  r.run(8);
+  assert.deepStrictEqual([r.g.tool.y, r.of('settle').length, Object.keys(r.g.fault)], [y, 0, ['1']]);
+  assert.strictEqual(r.of('busy').pop(), true);
+  assert(r.m.down([100, r.lay.top + r.lay.h * 2.6]));
+  assert.deepStrictEqual(r.of('settle'), [{ seq: 1, ok: false }]);
+  r.m.up(); r.run(1);
+  assert.strictEqual(r.of('settle').length, 1);
+});
+t('等结果时条拿不动；点「从头捋到尾」替他捋完', () => {
   const r = rig('survival');
   r.run(2.5);
   r.swipe(0.3, r.lay.top + r.lay.h);
@@ -105,6 +137,7 @@ t('交了松手也会自己捋完；等结果时条拿不动', () => {
   assert.strictEqual(r.m.down([100, r.lay.top + r.lay.h * 2.5]), false);
   r.run(1);
   r.m.receipt({ ok: false, wrong: null, seq: 1 });
+  r.m.run();
   r.run(4);
   assert.strictEqual(r.of('settle').length, 1);
   assert.strictEqual(r.of('answer').length, 1);

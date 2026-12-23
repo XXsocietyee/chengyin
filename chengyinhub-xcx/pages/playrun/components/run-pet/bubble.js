@@ -1,10 +1,10 @@
 /* 气泡放哪、怎么断行。纯函数，单位 css px。
    layout(text, { x, y, tall, W, H, place, act }) → { lines, left, bottom, w, h, size, tail }
-   x、y、tall 是宠物脚下的点和身高；place：'up' 头顶（故事角落）、'side' 旁边（做题）、'low' 脚下一条（没地方站的时候）
+   x、y、tall 是宠物脚下的点和身高；place：'head' 头的旁边（故事角落）、'side' 旁边（做题）、'low' 脚下一条（没地方站的时候）
    最长两行，字先缩到 12，再不够就省略。 */
 const EDGE = 12, PX = 14, PY = 10, LINE = 1.4, WIDE = 190;
-/* 头顶离脚多高，按身高算：量自切图（待机 147/508，欢呼会蹿到顶） */
-const TOP = { cheer: 1.43 }, TOP0 = 1.02;
+/* 故事角落照原型：离中线 43、上沿离脚 135（身高 103），最宽 236，字 15；都按那时的大小 .9 换算 */
+const HEAD = { side: 43 / 103.3, top: 135.1 / 103.3, wide: 212, size: 13.5 };
 const wide = c => (c.charCodeAt(0) > 0x2e7f || c === '…' ? 1 : .58);
 const len = t => Array.from(t).reduce((s, c) => s + wide(c), 0);
 const STICK = /[，。！？、；：…）」』”,.!?]/;
@@ -13,8 +13,8 @@ function wrap(text, em) {
   c.forEach(k => { if (s && len(s + k) > em) { if (STICK.test(k) && s.length > 1) { out.push(s.slice(0, -1)); s = s.slice(-1) + k; } else { out.push(s); s = k; } } else s += k; });
   if (s) out.push(s); return out;
 }
-function fit(text, max) {
-  for (const size of [14, 13, 12]) {
+function fit(text, max, big) {
+  for (const size of [big || 14, 13, 12]) {
     const em = max / size, all = len(text); if (all <= em) return { size, lines: [text] };
     /* 两行尽量一样长，别剩一个字 */
     for (let e = Math.max(all / 2, 3); e <= em; e += .5) { const l = wrap(text, e); if (l.length <= 2) return { size, lines: l }; }
@@ -25,13 +25,14 @@ function fit(text, max) {
 }
 function layout(text, o) {
   const half = o.tall * .55, l = o.x - half - EDGE, r = o.W - EDGE - (o.x + half), right = r > l;
-  let place = o.place || 'side', max = Math.min(WIDE, place === 'side' ? Math.max(l, r) : o.W - 2 * EDGE) - 2 * PX, f;
+  const gap = o.tall * HEAD.side, room = Math.max(o.x, o.W - o.x) - gap - EDGE;
+  let place = o.place || 'side', max = (place === 'head' ? Math.min(HEAD.wide, room) : Math.min(WIDE, place === 'side' ? Math.max(l, r) : o.W - 2 * EDGE)) - 2 * PX, f;
   if (place === 'low') { f = { size: 14, lines: [text] }; if (len(text) * 14 > o.W - 2 * EDGE - 2 * PX) { place = 'side'; max = Math.min(WIDE, Math.max(l, r)) - 2 * PX; f = null; } }
-  f = f || fit(text, max);
+  f = f || fit(text, max, place === 'head' ? HEAD.size : 0);
   const py = place === 'low' ? 6 : PY, w = Math.ceil(Math.max(...f.lines.map(len)) * f.size) + 2 * PX + 2, h = Math.ceil(f.lines.length * f.size * LINE) + 2 * py;
   const inside = (v, n) => Math.max(EDGE, Math.min(o.W - EDGE - n, v)), foot = o.H - o.y;
   let left, bottom, tail = right ? 'l' : 'r';
-  if (place === 'up') { left = inside(right ? o.x - half * .3 : o.x + half * .3 - w, w); bottom = foot + o.tall * (TOP[o.act] || TOP0) + 6; }
+  if (place === 'head') { left = right ? o.x + gap : o.x - gap - w; bottom = Math.max(EDGE, foot + o.tall * HEAD.top - h); tail = right ? 'hl' : 'hr'; }
   else if (place === 'low') { left = inside(o.x + half - w, w); bottom = Math.max(4, foot - 6 - h); tail = 't'; }
   else { left = right ? o.x + half : o.x - half - w; bottom = Math.max(EDGE, foot + o.tall * .5); }
   bottom = Math.min(bottom, o.H - EDGE - h);

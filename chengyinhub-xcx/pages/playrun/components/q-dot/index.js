@@ -34,14 +34,14 @@ Component({
       if (!show) this.want = false;
       if (!show || !data || !area || !area.w) { this.drop(); return; }
       const id = [keyOf(data), look, pal, reduced, area.w, area.h, area.top].join('|');
-      if (id !== this.id) { this.drop(); this.id = id; this.setData({ alive: true }, () => this.open(id)); return; }
+      if (id !== this.key) { this.drop(); this.key = id; this.setData({ alive: true }, () => this.open(id)); return; }
       if (!this.scene) return;
       this.scene.update({ hints: toList(data.hints) });
       this.scene.receipt(receipt, phase);
     },
     open(id) {
       pick(this, '.qd__cv').then((c) => {
-        if (!c || this.id !== id || this.scene) return;
+        if (!c || this.key !== id || this.scene) return;
         const { look, pal, reduced, data, area, phase, receipt } = this.properties;
         this.scene = Scene({
           canvas: c.canvas, area, look, pal, reduced, receipt, data: Object.assign({}, data, { options: toList(data.options), hints: toList(data.hints) }), on: (n, x, then) => this.on(n, x, then),
@@ -55,7 +55,7 @@ Component({
     drop() {
       if (this.scene) this.scene.free();
       this.scene = null;
-      if (this.id) { this.id = ''; if (this.ready) this.setData({ alive: false, still: false, lines: [], keys: [], bg: '' }); }
+      if (this.key) { this.key = ''; if (this.ready) this.setData({ alive: false, still: false, lines: [], keys: [], bg: '' }); }
     },
     on(name, x, then) {
       if (name === 'answer') this.triggerEvent('answer', { answer: x });
