@@ -18,7 +18,7 @@ observers:{show(v){this.up&&(v?this.open():this.shut());},data(){this.on&&this.l
 lifetimes:{attached(){this.up=1;this.data.show&&this.open();},detached(){this.shut(1);}},
 methods:{open(){if(this.on)return;this.on=1;this.mem=L.create();this.ts=new Set();this.leg();const n=()=>{this.setData({nudge:true});this.data.reduced||this.later(1200,()=>this.setData({nudge:false}));this.later(5000,n);};n();},
 shut(d){if(!this.on)return;this.on=0;this.ts.forEach(clearTimeout);clearInterval(this.iv);this.iv=0;d||this.setData({line:'',wait:false,gift:'',nudge:false});},
-later(ms,f){const t=setTimeout(()=>{this.ts.delete(t);f();},ms);this.ts.add(t);},say(t){this.setData({line:t});clearTimeout(this.st);this.ts.add(this.st=setTimeout(()=>this.setData({line:''}),500));},
+later(ms,f){const t=setTimeout(()=>{this.ts.delete(t);f();},ms);this.ts.add(t);},say(t){const g=this.selectComponent('#pet');g&&g.say(t,{ms:3000});this.setData({line:t});clearTimeout(this.st);this.ts.add(this.st=setTimeout(()=>this.setData({line:''}),500));},
 leg(){const l=(this.data.data||{}).leg,r=L.update(this.mem,l);this.mem=r.mem;r.events.forEach((e,i)=>this.later(i*600,()=>this.say(SAY[e.k][0])));this.setData({can:!!(l&&l.play&&(l.arrived||l.m<=20)&&!this.sent)});},
 play(){if(this.iv||this.sent)return;const g=G.get(this.data.data.leg.play);let s=g.start({seed:3,w:390,h:844,leg:this.data.data.leg});this.setData({can:false});this.iv=setInterval(()=>{s=g.step(s,50);if(s.over){clearInterval(this.iv);this.iv=0;if(s.over.win)this.send();else this.setData({can:true});}},50);},
 send(){this.sent=1;this.sentAt=Date.now();this.setData({wait:true});const l=this.data.data.leg;this.triggerEvent('act',{type:'pet.play',payload:{play:l.play,win:true,stop:l.stop}});},
@@ -27,4 +27,5 @@ back(){if(!this.sent||this.got)return;const g=((this.data.run||{}).gifts||[]).fi
 close(){this.triggerEvent('done',{anchor:(this.data.data||{}).anchor});}}});`;
 for (const d of ['run-pet', 'run-ground', 'run-pet-mode']) F[d + '/demo.js'] = `module.exports={scenes:{a:{},b:{}}};`;
 const map = `| 网页元素 | 出处 | 小程序文件 | 做到没有 | 差在哪 |\n|---|---|---|---|---|\n` + [1, 2, 3, 4, 5].map(i => `| 第${i}条 | pet.js ${i} | index.js | 做到 | — |`).join('\n') + `\n| 打字 | pet.js 9 | — | 没做 | 总负责定了不打字，换成点选项 |\n`; ['a', 'b', 'c', 'd'].forEach(x => { F['/tests/playrun/pet/notes/m4-' + x + '-map.md'] = map; });
+F['/tools/run-assets/pet-props/list.json'] = JSON.stringify([{ file: 'o-clock.webp' }]);
 module.exports = F;

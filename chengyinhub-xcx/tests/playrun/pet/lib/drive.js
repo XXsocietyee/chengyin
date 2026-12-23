@@ -23,4 +23,9 @@ const need = (ctx, l) => { for (const f of l) if (/\.js$/.test(f) ? !has(ctx, f)
 const FILES = { logic: ['run-pet/actor.js', 'run-pet/sheets.js', 'run-pet/painter.js'], pet: ['run-pet'], ground: ['run-ground'] }, NAME = { logic: '逻辑', pet: 'run-pet', ground: 'run-ground' };
 const ok = note => ({ ok: true, note }), no = note => ({ ok: false, note }), nil = note => ({ ok: null, note });
 const each = (id, name, kinds, run) => kinds.map((k, i) => ({ id: id + 'abc'[['logic', 'pet', 'ground'].indexOf(k)], name: name + '（' + NAME[k] + '）', needs: FILES[k], run: ctx => run(ctx, k) }));
-module.exports = { DIR, ACTS, open, see, settle, has, src, shell, need, each, ok, no, nil, url };
+/* 气泡的框，从 wxml 的 style 里读（left/right/top/bottom/width/height 都是 px）；读不出来给 null。
+   脸：身子中线两边各四分之一宽，从头顶往下 8%～45% */
+const css = t => { const o = {}; String(t || '').replace(/(left|right|top|bottom|width|height)\s*:\s*(-?[\d.]+)px/g, (_, k, v) => { o[k] = +v; }); return o; };
+function bubble(inst, env) { const n = inst.find(q => /say|bub/i.test(String(q.at.class || '')) && String(q.at.style || '').includes('px'))[0]; if (!n) return null; const c = css(n.at.style), W = env.size.w, H = env.size.h, t = require('./wxml.js').text(n), lines = inst.find(q => /line/i.test(String(q.at.class || ''))).length || 1, w = c.width || Math.min(200, t.length * 15 / lines + 30), h = c.height || lines * 22 + 22, l = c.left != null ? c.left : c.right != null ? W - c.right - w : null, top = c.top != null ? c.top : c.bottom != null ? H - c.bottom - h : null; return l == null || top == null ? null : { l, t: top, r: l + w, b: top + h, text: t, lines }; }
+function covers(u, b) { if (!u || !(b.h > 10)) return 0; const f = { l: b.x - b.w * .25, r: b.x + b.w * .25, t: b.top + b.h * .08, b: b.top + b.h * .45 }, x = Math.min(u.r, f.r) - Math.max(u.l, f.l), y = Math.min(u.b, f.b) - Math.max(u.t, f.t); return x > 0 && y > 0 ? x * y / ((f.r - f.l) * (f.b - f.t)) : 0; }
+module.exports = { bubble, covers, DIR, ACTS, open, see, settle, has, src, shell, need, each, ok, no, nil, url };

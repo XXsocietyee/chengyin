@@ -3,7 +3,7 @@
    --all          把 m4-a～m4-d 各自名下的文件叠到 dice/pet-integ 上一起查（也可以 --ref 分支,分支）
    --only 2,4.1   只跑这几条
    --self         反例自检：故意写错的假实现，每一处都要被抓到
-   --shots        另外出截图（shots.js）
+   --shots        另外出截图（shots.js），后面可以加 pet、ground、mode 只出一组
    --keep         临时目录留着，好查原因
    --md           输出成可以贴进 PR 的表
    结果：过 / 没过 / 未验。有没过的，退出码是 1。 */
@@ -29,6 +29,6 @@ if (require.main === module) (async () => {
       root = path.join(tmp, 'chengyinhub-xcx'); }
     const base0 = { root, repo: path.dirname(root), git, ref, head: head || 'HEAD', base, local: !ref }; const rows = await split(base0, only); if (flag('md')) console.log('`' + (ref || '当前目录') + '` ' + git('rev-parse', '--short', head || 'HEAD') + '\n'); print(rows, flag('md'));
     const n = k => rows.filter(r => r.ok === k).length; console.log('\n过 ' + n(true) + '，没过 ' + n(false) + '，未验 ' + n(null) + '。用时 ' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒');
-    if (flag('shots')) await require('./shots.js').shoot({ root, tag: ref ? ref.replace(/\W+/g, '-') : '' }); process.exitCode = n(false) ? 1 : 0;
+    if (flag('shots')) await require('./shots.js').shoot({ root, part: /^(pet|ground|mode)$/.test(opt('shots')) ? opt('shots') : '', tag: !ref ? '' : ref.includes(',') ? 'all' : ref.replace(/.*\//, '') }); process.exitCode = n(false) ? 1 : 0;
   } finally { if (tmp && flag('keep')) console.log('留着没删：' + tmp); else if (tmp) { try { git('worktree', 'remove', '--force', tmp); } catch (e) { fs.rmSync(tmp, { recursive: true, force: true }); } } }
 })();
