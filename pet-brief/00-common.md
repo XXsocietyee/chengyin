@@ -70,3 +70,4 @@ git checkout -B dice/<你的编号> origin/dice/pet-integ   # 新建时
 - 声音这一版不做，不留声音开关；原型里小游戏的提示音换成画面和震动（`feel`），对照表记「业主说先不做」。
 - 减弱动态时待机停在第 12 帧（第 4 帧是闭眼的），`clips.js` 已改在 `dice/pet-integ`，自己的检查里写死 4 的改掉。
 - 宠物多一张 `<pet>/still@small.webp` 静图可用。
+- `talk` 改成往返播放（首尾接不上），`clips.js` 已改；M4-v 比对原型动作表时这一条按 `clips.js` 为准。
