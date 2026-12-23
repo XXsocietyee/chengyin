@@ -20,10 +20,12 @@ Contract for the iOS lanes. Prototype: `chein-app` branch `proto/bets-clubs-crea
   registration and order flow, and full events still use the existing waitlist (`club_event_waitlist`).
 - **Envelope:** the usual `AjaxResult`: `{"code":200,"msg":"操作成功","data":{…}}`. On errors `code` is the HTTP-like
   status and `data.reason` holds a stable reason code (see the table at the end).
-- **Times:** ISO-8601 in UTC (`2026-12-20T11:30:00Z`), plus `event.timezone`, an IANA zone. The zone comes from the
-  event's series (`club_event_series.timezone`). When the event has no series, or the stored zone is invalid,
-  `timezone` is **`null`**: neither the club nor the event has a country field, so the server doesn't guess. Show the
-  UTC times in the device's zone in that case.
+- **Times:** ISO-8601 in UTC (`2026-12-20T11:30:00Z`), plus `event.timezone`, an IANA zone. The zone is the event's
+  own zone (`cms_activity.timezone`, set when the club sent `timezone` while creating or editing the event); if the
+  event has none, the zone of its series (`club_event_series.timezone`); otherwise **`null`**. An invalid stored value
+  counts as missing. Existing events in China have no own zone; series events keep answering `Asia/Shanghai` from the
+  series, and single events keep answering `null`, exactly as before. With `null`, show the UTC times in the device's
+  zone. See **Time zones** at the end.
 - **Blocking:** the photo wall, the guest list and the faces row leave out anyone the viewer blocked and anyone who
   blocked the viewer. This is the same table and rule as the community feed (`im_block`, both directions, see
   `CommunityPostMapper`). Guests who replied through a link aren't affected. The host (club owner or admin) sees
@@ -298,6 +300,24 @@ rule in §6.
 | `club_event_photo` | Photo-wall entries that point at reviewed media | `UNIQUE(media_asset_id)`, state `VISIBLE`/`HIDDEN`/`DELETED`, index on `hidden_by_member_id` (account deletion) |
 
 The rollback statements are in the migration header. No existing table is altered.
+
+## Time zones
+
+| Field | Zone |
+|---|---|
+| `event.startAt`, `event.endAt`, `repliedAt`, `createdAt` | UTC (ISO-8601, ends in `Z`) |
+| `event.timezone` | IANA name of the event's local zone, or `null` (event column → series → `null`) |
+
+Example, a club in Los Angeles (`event.timezone = "America/Los_Angeles"`):
+
+| Local event time | `startAt` | Shown to players |
+|---|---|---|
+| Winter: Thu 14 Jan 2027, 19:00 PST (UTC−8) | `2027-01-15T03:00:00Z` | 1月14日 19:00 PST |
+| Summer: Wed 14 Jul 2027, 19:00 PDT (UTC−7) | `2027-07-15T02:00:00Z` | 7月14日 19:00 PDT |
+
+The same event in China time (what `startDate` holds on routes that still use China text) is `2027-01-15 11:00:00`
+in winter and `2027-07-15 10:00:00` in summer. Where to send `timezone` when creating or editing an event is listed in
+`docs/api/club-loop-calendar.md`, section **Time zones**.
 
 ## Reason codes
 
