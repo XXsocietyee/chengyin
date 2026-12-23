@@ -1,4 +1,4 @@
-/* 较量。尺寸照原型 run.css、duel.css，单位 px：和画布里的坐标是同一套。颜色从 stub/skin.js 来，写在根上 */
+/* 较量。尺寸照原型 run.css、duel.css，单位 px：和画布里的坐标是同一套。颜色从底座 skins/ 来，写在根上 */
 .dz { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 46; overflow: hidden; background: var(--bg); opacity: 1; animation: dz-in .34s linear; }
 .dz.out { opacity: 0; transition: opacity .4s linear; pointer-events: none; }
 @keyframes dz-in { from { opacity: 0; } to { opacity: 1; } }

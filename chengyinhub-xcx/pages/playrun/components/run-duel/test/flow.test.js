@@ -94,6 +94,17 @@ test('手里的加成照合同摆：没掷时摆的和回执里的一样', () =>
   for (const k of ['mid-win', 'end-win', 'mid-far', 'end-lose']) { const v = createServer(CASES[k]), before = F.preview(v.state(), CASES[k].kind); const r = v.act('roll', { at: CASES[k].kind }); assert.deepEqual(before, F.readDie(r[CASES[k].kind]).bonus, k); }
 });
 test('四套主题 × 五种配色：按钮上的字、画面上的大字都看得清', () => {
-  const { skin, T } = require('../stub/skin.js'), lum = c => { const q = [1, 3, 5].map(i => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v <= 0.04 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2]; }, con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  for (const l of Object.keys(T)) for (const p of Object.keys(T[l])) { const s = skin(l, p); assert.ok(con(s.ink, s.popc) >= 4.5, `${l}/${p} 按钮 ${con(s.ink, s.popc)}`); assert.ok(con(s.ink, s.bg) >= 4.5, `${l}/${p} 大字`); }
+  const { tint, contrast } = require('../engine/tint.js');
+  for (const l of ['stardust', 'paper', 'survival', 'cyber']) for (const p of ['default', 'red', 'yellow', 'blue', 'white']) { const s = tint(l, p); assert.ok(contrast(s.ink, s.popc) >= 4.5, `${l}/${p} 按钮`); assert.ok(contrast(s.ink, s.bg) >= 4.5, `${l}/${p} 大字`); }
+});
+test('假服务器和合同的参考实现一致：20 个点数 × 路上、结尾', () => {
+  const rules = require('../../../../../../contract/dice-run/rules.js');
+  for (let n = 1; n <= 20; n++) for (const kind of ['mid', 'end']) for (const luck of [0, 3, 5]) {
+    const v = createServer({ kind, dice: [n], stat: { hp: 4, sta: 5, luck }, deeds: [1, 2], sideDone: true }), d = v.act('roll', { at: kind })[kind], plus = d.bonus.reduce((a, b) => a + b.n, 0), j = rules.judge(n, d.need, plus, luck);
+    assert.deepEqual({ total: d.total, ok: d.ok, crit: d.crit, lucky: d.lucky }, j); assert.deepEqual(d.bonus, rules.bonus(kind, { hp: 4, deeds: [1, 2], startOk: true, sideDone: true }));
+  }
+});
+test('组件里没有写死的东西：不发请求、不用 eval、engine 不碰 wx、不写死宠物', () => {
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8'), code = ['index.js', 'parts.js'].concat(fs.readdirSync(root + '/engine').map(f => 'engine/' + f));
+  for (const f of code) { const t = read(f); assert.ok(!/wx\.request|Math\.random|\beval\(|new Function|three/.test(t), f); assert.ok(!/阿蓬/.test(t.replace(/\/\*[\s\S]*?\*\//g, '')), f); if (/^engine/.test(f)) assert.ok(!/\bwx\./.test(t), f); }
 });

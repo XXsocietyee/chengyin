@@ -4,7 +4,8 @@
 'use strict';
 const parts = require('./parts.js');
 const { createStage } = require('./engine/stage.js');
-const { art, readable } = require('./engine/art.js');
+const { art } = require('./engine/art.js');
+const { tint, readable } = require('./engine/tint.js');
 const { nameOf } = require('./engine/pets.js');
 const SLOT = { first: 'start', mid: 'mid', end: 'end' };
 
@@ -27,7 +28,7 @@ Component({
       const p = this.properties, run = p.run; if (this._s || this._opening || !run) return;
       const d = p.data || {}, kind = SLOT[d.kind] ? d.kind : run.phase === 'START' || run.phase === 'POINTS' ? 'first' : run.canRoll === 'end' || (run.end && !run.end.final) ? 'end' : 'mid';
       if (run.enabled === false) { this.triggerEvent('done', { kind, off: true }); return; }
-      this._opening = true; this._token = (this._token || 0) + 1; const token = this._token, s = parts.skin(p.look, p.pal), win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
+      this._opening = true; this._token = (this._token || 0) + 1; const token = this._token, s = tint(p.look, p.pal), win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
       const names = { ink: s.ink, bg: s.bg, popc: s.popc, acc: s.acc, dn: readable(s.d2, s.dn), warm: readable(s.d2, '#ff9c4a') === '#ff9c4a' ? '#ff9c4a' : '#c2500a', dyn: s.dyn, dxn: s.dxn };
       this.setData({ live: true, out: false, flat: !!this._noGl, safe, art: art(p.look, s), ink: Object.keys(names).map(k => `--${k}:${names[k]}`).join(';'), clue: run.clue || '', who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '', row: [], lead: [], trails: [], stars: [], ask: 0, askStars: [], askHint: '', hand: false, sr: false, dotOn: false, bubOn: false, bubText: '', leapAt: -1, rowCls: '' }, () => {
         const q = this.createSelectorQuery(); q.select('.dz').boundingClientRect(); q.select('#dz').fields({ node: true });

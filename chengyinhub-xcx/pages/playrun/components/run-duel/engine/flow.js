@@ -154,7 +154,7 @@ function createFlow(o) {
   /* 没成：骰子回手里，再去问一次现在是什么样 */
   function fail(code) {
     if (freed || st === 'done') return;
-    if (st !== 'net' || !wait) { probe = 0; return; }
+    if (st !== 'net' || !wait) { if (code !== 'slow') probe = 0; return; }      // slow：我自己早数到 8 秒了
     if (!wait.sent && code !== 'TIMEOUT') { send(); return; }      // 重读没成，那就真的发
     const w = wait; drop(w.end); drop(w.hold); wait = null; checked = true;
     if (w.type === 'accept') { choose(); refresh(); return; }
