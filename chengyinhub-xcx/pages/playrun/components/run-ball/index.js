@@ -83,7 +83,7 @@ Component({
         this._paint = createPainter({ ctx, lay, skin: tone(d.look, d.pal), marks: d.data && d.data.marks, makeCanvas })
       }
       this._clock.free(); this._clock = canvasClock(ctx ? cv : null)
-      this._emit('cue', { who: 'page', do: 'quiet', args: [true] })   // 字先退下去
+      this._hush(true)   // 字先退下去
       this.setData({ vis: true })
       g.receipt(d.run)
       if (!ctx) g.giveUp()   // 画布起不来，不让人卡在这儿
@@ -98,10 +98,11 @@ Component({
         if (!v) { if (this.data.talk) this.setData({ talk: false }) } else this.setData({ bub: { text: v.text, right: v.at.right, bottom: v.at.bottom, max: v.at.max } }, () => { if (this._game) this.setData({ talk: true }) })
       } else if (kind === 'hit') { if (!this.data.reduced) this.setData({ shake: this.data.shake === 'a' ? 'b' : 'a' }) }
       else if (kind === 'count') this.setData({ aria: this._label(this._job.job, v) })
-      else if (kind === 'bye') this.setData({ vis: false })
+      else if (kind === 'bye') { this.setData({ vis: false }); this._hush(false) }   // 开始淡出，字和题这时就回来（原型 ball.js close()）
       else if (kind === 'done') this._finish()
     },
 
+    _hush(on) { if (!!this._quieted === on) return; this._quieted = on; this._emit('cue', { who: 'page', do: 'quiet', args: [on] }) },
     _frame() {
       this._id = null
       const g = this._game; if (!g || this._away) return
@@ -152,13 +153,12 @@ Component({
     /** 演完：先收掉画面再说 done */
     _finish() { const j = this._job && this._job.job, s = this._game && this._game.stat; this._close(); this.fireDone({ what: j ? j.what : '', stat: s || null }) },
     _close() {
-      const was = !!this._game
       this._pause()
       if (this._game) this._game.free()
       if (this._clock) this._clock.free()
       freeCanvas(this._cv)
       this._game = this._paint = this._job = this._clock = this._cv = null
-      if (was) this._emit('cue', { who: 'page', do: 'quiet', args: [false] })
+      this._hush(false)
       if (this.data.on && this._ready) this.setData({ on: false, vis: false, bub: null, talk: false })
     },
 
