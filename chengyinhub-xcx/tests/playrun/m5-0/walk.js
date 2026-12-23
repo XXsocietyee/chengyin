@@ -49,7 +49,7 @@ const GEO = {
     sorting: () => { const k = SHOT.live.kid(), G = k && k._e && k._e.model.G; return G && (G.ph === 'draw' || G.ph === 'pull') && { tip: G.tip.slice(), lock: G.lock, rows: G.L.rows.map((r) => ({ y0: r.y0, y1: r.y1, cx: r.cx, w: r.w, ok: /课本|手帕/.test(r.id + (k.data.data.items.find((q) => q.id === r.id) || {}).label) ? 1 : -1 })) }; },
     choice: () => { const k = SHOT.live.kid(), m = k && k.m; return m && !m.g.intro && !m.busy() && { rows: m.g.rows.map((q) => ({ y0: q.y0, H: q.H })) }; },
     'choice-dot': () => { const k = SHOT.live.kid(), g = k && k.scene && k.scene.g; return g && g.ph === 'play' && { C: g.C, RH: g.RH, o: g.o.map((q) => ({ a0: q.a0, need: g.need(q) })) }; },
-    order: () => { const k = SHOT.live.kid(), G = k && k.game; if (!G || G.model.g.ph !== 'play') return null; const L = G.layout, g = G.model.g; return { n: L.n, top: L.top, h: L.h, tx: 16 + L.cx, ty: L.top - 8 + (g.ty || 0), end: L.top + L.H, slots: g.s.slice().sort((a, b) => a.slot - b.slot).map((s) => ['a1', 'a2', 'a3', 'a4'].indexOf(s.id)) }; },
+    order: () => { const k = SHOT.live.kid(), G = k && k.game; if (!G || G.model.g.ph !== 'play') return null; const L = G.layout, g = G.model.g; return { n: L.n, top: L.top, h: L.h, tx: 16 + L.cx, ty: L.top + 22 + (g.moved ? Math.max(0, Math.min(12, L.h - 52)) : 0), end: g.end, slots: g.s.slice().sort((a, b) => a.slot - b.slot).map((s) => ['a1', 'a2', 'a3', 'a4'].indexOf(s.id)) }; },
   },
 };
 

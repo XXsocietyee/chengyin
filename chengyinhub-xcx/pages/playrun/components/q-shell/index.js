@@ -241,7 +241,7 @@ Component({
         if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return;
         if (BOXED.indexOf(kind) >= 0 && !this._petBox) { this._hold = x; return; }   /* 站哪、缩不缩要看题画到多低，等它 settle 带来 */
         const a = cue.bad(c, { pet: p.pet, area: this.data.area, box: this._boxFor(kind), nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintOn });
-        if (a) { this._tip(a.tip); delete a.tip; if (a.line === '') this._mute(q); q.bad(a); this._sad = kind === 'order' && !a.tight && !a.hint ? this._clk.now() + 2700 : 0; if (!a.hint && !(st.hp < 2)) this._trick(cue.tricks(c), still); }
+        if (a) { this._tip(a.tip); delete a.tip; q.bad(a); this._sad = kind === 'order' && !a.tight && !a.hint ? this._clk.now() + 2700 : 0; }
       });
     },
     // 一答对它就从边上走进来。站哪要等回复排好（_read 量完放在 _stand）
@@ -261,11 +261,6 @@ Component({
       };
       if (story) this._later('pet', cue.storyDelay(this.data.reply.length, still), come); else come();
     },
-
-    // 答错只露头不说话。run-pet 的 bad 把空句子当成没给、会说默认的，所以它一开口就收掉；它认空句子以后删掉这一段
-    _mute(q) { const end = this._clk.now() + 2600, look = () => { if (q.data && q.data.line) q.hush(); else if (this._clk.now() < end) this._later('mute', 40, look); }; this._later('mute', 40, look); },
-
-    _trick(list, still) { if (!still) list.forEach((k, i) => this._later('trick' + i, k.ms, () => { const q = this.selectComponent('.qs__pet'); if (q && q[k.m] && this._m.view().open) q[k.m](k.v); })); },
 
     /* ---------- 题组件和手 ---------- */
     _busy(on) { this._held = !!on; this._poke(); this._m.busy(on, this._clk.now()); this._flush(); },

@@ -219,12 +219,8 @@ test('宠物：句子齐、不写死名字，纸下面空就多探一点', () =>
   const pet = require('../../../pages/playrun/components/q-sorting/pet.js'); const cue = require('../../../pages/playrun/components/q-shell/cue.js');
   A.equal(pet.ok.length + pet.ok2.length + pet.bad.length, 8); A.ok(!JSON.stringify(pet).includes('阿蓬'));
   A.equal(pet.spot(AREA, { bottom: 480 }).bottom, 40); A.equal(pet.spot(AREA, { bottom: 780 }).bottom, 14); A.equal(pet.spot(AREA, null).bottom, 0);
-  const t = cue.tricks(pet, 'bad', false); A.ok(t.length >= 4); A.ok(t.every((x) => x.m === 'lean'));
-  // 拽的幅度：头顶最多偏一成多（原型横挪 9～11 px、歪 5 度），不能歪倒
-  const { createBody } = require('../../../pages/playrun/components/run-pet/body.js');
-  let ms = 0; let i = 0; let top = 0; const b = createBody({ clock: () => ms });
-  for (; ms < 1800; ms += 16) { while (i < t.length && t[i].ms <= ms) { b.lean(t[i].v); i += 1; } top = Math.max(top, Math.abs(b.step().lean)); }
-  A.ok(top > 0.08 && top < 0.17, String(top));
+  // 拽两下照网页 kinds/sorting/pet.js；怎么挪由 run-pet 管，有线索、只剩一颗心时不拽
+  const o = { nth: 1, hp: 3, area: AREA, box: { bottom: 480 }, pet: 'peng' }; A.deepEqual(cue.bad(pet, o).tug, { x: [0, 9, 1, 11, -3, 0], turn: 0.5, ms: 900, delay: 420 }); A.equal(cue.bad(pet, { ...o, hp: 1 }).tug, undefined);
 });
 
 test('线的两边：线左边是负，右边是正', () => {
