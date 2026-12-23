@@ -86,7 +86,7 @@ function act(g, op, p) {
   if (op === 'hint') { o.stop = num(p.stop); o.seq = num(p.seq); o.hint = g.hints.has(o.stop) }
   if (op === 'look') { o.stop = num(p.stop); g.hints.delete(o.stop) }
   if (op === 'check') { let c = {}; try { c = JSON.parse(p.payload || '{}') } catch (_) { throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' }) }
-    const kind = c.pair ? 'match' : c.rows ? 'sorting' : c.text !== undefined ? 'spell' : 'order'; Object.assign(o, c, { stop: num(p.stop), seq: num(p.seq), kind, answer: ANSWER[kind] }) }
+    const kind = c.pair ? 'match' : c.rows ? 'sorting' : c.text !== undefined ? 'spell' : 'order'; Object.assign(o, c, { stop: num(p.stop), seq: num(p.seq), kind, word: kind === 'order' ? '末班船' : '', answer: ANSWER[kind] }) }
   if (['heal', 'side', 'hint', 'check'].includes(op)) if (Number.isNaN(o.seq)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
   if (op === 'stop' || op === 'wrong') { o.stop = p.stop ? num(p.stop) : g.r.now; o.kind = p.kind || 'choice'; o.clean = p.clean === '1' || p.clean === 'true'; o.skip = p.skip === '1' || p.skip === 'true'
     if (op === 'stop' && p.topicId === '5') {
@@ -126,7 +126,7 @@ function plainAct(p) {
   let c = {}; try { c = JSON.parse(p.payload || '{}') } catch (_) { throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' }) }
   const kind = c.pair ? 'match' : c.rows ? 'sorting' : c.text !== undefined ? 'spell' : 'order', seq = num(p.seq)
   if (!p.nodeId || Number.isNaN(seq)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
-  const s = plain(p); R.plainCheck(s, Object.assign({}, c, { nodeId: String(p.nodeId), seq, kind, wait: num(p.wait || '0'), answer: ANSWER[kind] })); return s
+  const s = plain(p); R.plainCheck(s, Object.assign({}, c, { nodeId: String(p.nodeId), seq, kind, word: kind === 'order' ? '末班船' : '', wait: num(p.wait || '0'), answer: ANSWER[kind] })); return s
 }
 const no = c => { const m = MSG[c] || [500, '出错了']; return { code: m[0], msg: m[1], errorCode: c } }
 /** 一次请求 → 一份回应。{drop:true} 是断网，{miss:true} 是没这个地址 */
