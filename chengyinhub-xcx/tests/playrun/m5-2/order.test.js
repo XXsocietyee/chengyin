@@ -37,6 +37,20 @@ function rig(look, over) {
 }
 
 LOOKS.forEach((look) => {
+  t(`${look}：捋完接不上，再碰它：工具贴着最后一条底边等痕迹散完，才弹回上面（照网页）`, () => {
+    const r = rig(look, { ids: ['a', 'b', 'd', 'c'] });
+    r.run(2.5); r.swipe(0.4); r.m.receipt({ ok: false, wrong: ['d'], seq: 1 }); r.m.up(); r.m.run();
+    for (let i = 0; i < 600 && !r.g.over; i += 1) r.run(0.0165);
+    r.run(2); assert(r.g.over);
+    r.m.down([r.X, r.g.tool.y - 5]); r.m.up();
+    let n = 0;
+    for (r.run(0.0165); r.g.clr; r.run(0.0165)) { n += 1; assert.strictEqual(r.g.tool.y, r.g.end); }
+    assert(n > 3, '痕迹没在散');
+    r.run(2); assert(Math.abs(r.g.tool.y - r.lay.top - 30) < 14, '没弹回去');
+  });
+});
+
+LOOKS.forEach((look) => {
   t(`${look}：回执没到，工具停在第一道缝前面，不露对错`, () => {
     const r = rig(look);
     r.run(2.5);
