@@ -1,6 +1,7 @@
 # 掷骰一局：接口合同 v1
 
 - `rules.js`：参考实现，纯函数。`dice-run-cases.json`：三端共用考题。`node contract/dice-run/check.js` 跑一遍。
+- `mock-server.js`：假服务器，`node contract/dice-run/mock-server.js 8787`，照本合同回应，能从开局玩到结局；用法在文件开头。`node contract/dice-run/mock-check.js` 自检。
 - `samples.json`：每个状态一份完整的服务器回应，各组件的 `demo.js` 直接用。
 - 数字有出入时，以考题为准。要改合同找后端组长，不自己改。
 
