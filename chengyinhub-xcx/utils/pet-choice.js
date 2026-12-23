@@ -74,7 +74,7 @@ function mine() {
       storage: wx,
       member: () => (app.getAuthorization() ? app.getUserID() : ''),
       post: (pet) => new Promise((resolve, reject) => app.sendRequest({
-        url: '/api/user/pet', method: 'POST', data: { pet }, hideLoading: true, silentError: true,
+        url: '/api/user/pet', method: 'POST', header: { 'content-type': 'application/json' }, data: { pet }, hideLoading: true, silentError: true,
         success: (res) => (res && res.code == '200' ? resolve() : reject(res)), fail: reject,
       })),
     });

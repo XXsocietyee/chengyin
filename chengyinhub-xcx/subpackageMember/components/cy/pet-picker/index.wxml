@@ -2,7 +2,7 @@
 <cy-sheet show="{{show}}" title="我的伙伴" footer="{{true}}" reduced-motion="{{reduced}}" bind:close="onClose">
   <view class="pp" data-rm="{{reduced}}" change:cmd="{{pk.go}}" cmd="{{cmd}}"
         bindtouchstart="{{pk.start}}" catchtouchmove="{{pk.move}}" bindtouchend="{{pk.end}}" bindtouchcancel="{{pk.end}}">
-    <view class="pp__it" wx:for="{{pets}}" wx:key="id" data-i="{{index}}" bindtap="onTap"
+    <view class="pp__it" wx:for="{{pets}}" wx:key="id" data-i="{{index}}" bindtap="onTap" hover-class="pp__it--down" hover-stay-time="80"
           aria-role="button" aria-label="{{item.name}}{{index === using ? '，正在用' : ''}}">
       <image class="pp__img {{live && index === at ? 'pp__img--off' : ''}}" src="{{item.still}}" mode="aspectFit" aria-hidden="true" />
     </view>
