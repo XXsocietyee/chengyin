@@ -49,6 +49,7 @@ class DiceRunHintsTest {
     private IUmsMemberPointsDetailService details;
     private PuzzlePlayServiceImpl puzzles;
     private PlayHelpApplication help;
+    private ITopicRouteRuntimeService routes;
 
     @BeforeEach
     void setUp() {
@@ -189,6 +190,9 @@ class DiceRunHintsTest {
         assertEquals(List.of(1, 2), logs.stream().map(PlayAttemptLog::getResult).toList());
         assertEquals(before, session.getStateJson());
         verifyNoInteractions(sessions, configs);
+        // 每看一次仍然只读一次快照,没有为掷骰多读。
+        verify(routes, times(2)).queryNodeContentSnapshot(any(), any(), any(), any());
+        verify(routes, never()).nodeAnswers(any(), any(), any(), any());
     }
 
     @Test
@@ -340,7 +344,7 @@ class DiceRunHintsTest {
         CmsPointsSetting price = new CmsPointsSetting();
         price.setPointsNum(10);
         when(settings.selectCmsPointsSettingList(any())).thenReturn(List.of(price));
-        ITopicRouteRuntimeService routes = mock(ITopicRouteRuntimeService.class);
+        routes = mock(ITopicRouteRuntimeService.class);
         when(routes.queryNodeContentSnapshot(MEMBER, TOPIC, 0L, NODE)).thenAnswer(call ->
                 ((ObjectNode) JSON.readTree(session.getConfigSnapshotJson())).put("contentRouteSessionId", RUN));
         puzzles = new PuzzlePlayServiceImpl(templates, attempts, mock(PlayerNodeProgressMapper.class), members,

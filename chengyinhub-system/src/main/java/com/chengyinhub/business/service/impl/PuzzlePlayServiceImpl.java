@@ -87,7 +87,8 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
     @Override
     public PuzzleHintResult requestHint(Long memberId, Long topicId, CmsTopicNode node, Long activityId, int level)
     {
-        CmsMemberTemplate template = originalHintTemplate(memberId, topicId, node, activityId);
+        FrozenHints frozen = frozenHints(memberId, topicId, node, activityId);
+        CmsMemberTemplate template = frozen.template();
         if (template != null && !Integer.valueOf(1).equals(template.getValidationMethod())
                 && !Integer.valueOf(3).equals(template.getValidationMethod())) template = null;
         if (template == null) throw new IllegalArgumentException("该节点未配置文字或选项谜题");
@@ -104,10 +105,9 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
         }
         if (level < 1 || level > configuredHints.size()) throw new IllegalArgumentException("该级提示未配置");
 
-        Long diceRunId = diceRunId(memberId, topicId, node.getId(), activityId);
         lockMember(memberId);
         int scoredLevel = readHintLevel(memberId, topicId, node.getId(), activityId, "提示状态暂时不可用,请重试");
-        DiceRunHints dice = lockDiceRun(diceRunId, memberId, node.getId());
+        DiceRunHints dice = lockDiceRun(frozen.diceRunId(), memberId, node.getId());
         int currentLevel = dice == null ? scoredLevel : dice.seenLevel(scoredLevel);
         int shownCount = 0;
         for (Integer configuredLevel : configuredLevels) {
@@ -147,15 +147,9 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
                 PuzzleScorePolicy.solvedScore(scoredLevel));
     }
 
-    /** 掷骰的个人局的局号,没有是 null。读的是本事务里刚读过的同一份快照(MyBatis 一级缓存),不多查库。 */
-    private Long diceRunId(Long memberId, Long topicId, Long nodeId, Long activityId) {
-        return topicRouteRuntimeService == null || topicRouteSessionMapper == null ? null
-                : DiceRunHints.runId(topicRouteRuntimeService.queryNodeContentSnapshot(memberId, topicId, activityId, nodeId));
-    }
-
     /** 先锁会员再锁局,和答题结算同一个顺序。 */
     private DiceRunHints lockDiceRun(Long runId, Long memberId, Long nodeId) {
-        return runId == null ? null : DiceRunHints.open(
+        return runId == null || topicRouteSessionMapper == null ? null : DiceRunHints.open(
                 topicRouteSessionMapper.selectAccessibleByIdForUpdate(runId, memberId), nodeId, sysConfigService);
     }
 
@@ -168,12 +162,33 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
 
     /** Hint/reveal bodies remain server-only and keep the original unlock/attempt ledger. */
     private CmsMemberTemplate originalHintTemplate(Long memberId, Long topicId, CmsTopicNode node, Long activityId) {
-        if (node == null) return null;
-        com.fasterxml.jackson.databind.JsonNode answer = topicRouteRuntimeService == null ? null
-                : topicRouteRuntimeService.nodeAnswers(memberId, topicId, activityId, node.getId());
-        if (com.chengyinhub.business.service.support.NodeJourneySnapshot.hasContent(answer))
-            return com.chengyinhub.business.service.support.NodeJourneySnapshot.contentTemplate(answer);
-        return node.getTemplateId() == null ? null : templateService.selectCmsMemberTemplateById(node.getTemplateId());
+        return frozenHints(memberId, topicId, node, activityId).template();
+    }
+
+    private record FrozenHints(CmsMemberTemplate template, Long diceRunId) {}
+
+    /**
+     * 提示正文和「这一局掷不掷骰」从同一次快照读取里拿,不为掷骰多查一次库。
+     * 整份快照没有时照旧问 nodeAnswers(它内部读的就是这一份,结论相同)。
+     */
+    private FrozenHints frozenHints(Long memberId, Long topicId, CmsTopicNode node, Long activityId) {
+        if (node == null) return new FrozenHints(null, null);
+        com.fasterxml.jackson.databind.JsonNode snapshot = topicRouteRuntimeService == null ? null
+                : topicRouteRuntimeService.queryNodeContentSnapshot(memberId, topicId, activityId, node.getId());
+        com.fasterxml.jackson.databind.JsonNode answer;
+        if (snapshot != null) {
+            answer = com.chengyinhub.business.service.support.NodeJourneySnapshot.answerFromSnapshot(snapshot, node.getId());
+            if (com.chengyinhub.business.service.support.NodeJourneySnapshot.hasContent(answer)
+                    && answer.path("nodePresentation").path("topicId").asLong() != topicId)
+                throw new IllegalStateException("本局内容归属不可用");
+        } else {
+            answer = topicRouteRuntimeService == null ? null
+                    : topicRouteRuntimeService.nodeAnswers(memberId, topicId, activityId, node.getId());
+        }
+        CmsMemberTemplate template = com.chengyinhub.business.service.support.NodeJourneySnapshot.hasContent(answer)
+                ? com.chengyinhub.business.service.support.NodeJourneySnapshot.contentTemplate(answer)
+                : node.getTemplateId() == null ? null : templateService.selectCmsMemberTemplateById(node.getTemplateId());
+        return new FrozenHints(template, DiceRunHints.runId(snapshot));
     }
 
     @Override
@@ -327,7 +342,8 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
         if (leadErr != null) return hintFailure(leadErr);
         String routeErr = accessService.routeAccessError(memberId, ctx.activityId(), ctx.topicId(), nodeScope(node), null);
         if (routeErr != null) return hintFailure(routeErr);
-        CmsMemberTemplate tpl = originalHintTemplate(memberId, ctx.topicId(), node, ctx.activityId());
+        FrozenHints frozen = frozenHints(memberId, ctx.topicId(), node, ctx.activityId());
+        CmsMemberTemplate tpl = frozen.template();
         if (tpl == null || (StringUtils.isEmpty(tpl.getHint1()) && StringUtils.isEmpty(tpl.getHint2()))) {
             return hintFailure("该节点无提示");
         }
@@ -348,9 +364,8 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
         if (alreadyUnlocked(memberId, nodeId)) {
             return hintResult(tpl, 0);
         }
-        Long diceRunId = diceRunId(memberId, ctx.topicId(), nodeId, ctx.activityId());
-        if (diceRunId != null) lockMember(memberId);
-        DiceRunHints dice = lockDiceRun(diceRunId, memberId, nodeId);
+        if (frozen.diceRunId() != null) lockMember(memberId);
+        DiceRunHints dice = lockDiceRun(frozen.diceRunId(), memberId, nodeId);
         // 这个入口一次给出两条,一张免单抵这一次;流水照登记一行 0 分,以后重看认得出来。
         boolean waived = dice != null && dice.waives(1, PlayHelpUsagePolicy.TYPE_TEXT);
         if (waived) cost = 0;
