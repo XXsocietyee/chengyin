@@ -1,0 +1,17 @@
+// 读屏念的那一句，画面上不出现
+var SAY = {
+  tap: '点一下',
+  drag: '按住拖过去',
+  link: '从这一个连到另一个',
+  swipe: '滑一下',
+  hold: '按住不放',
+  tilt: '左右倾斜手机',
+  shake: '摇一摇手机',
+  throw: '按住，扔出去',
+};
+module.exports = {
+  say: function (show, from, kind, label) {
+    if (!show || !from) return '';
+    return label || SAY[kind] || SAY.tap;
+  },
+};

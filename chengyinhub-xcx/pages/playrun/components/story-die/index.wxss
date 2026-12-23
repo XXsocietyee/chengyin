@@ -1,0 +1,27 @@
+/* 字体、字号、行高、颜色全部从故事页那一段继承；骰子浮在行里，不参与行高。 */
+.sd{ position:relative; display:flex; flex-direction:row; flex-wrap:wrap; align-items:stretch; }
+.sd__c{ display:block; flex:none; white-space:pre; }
+.sd__br{ flex:none; width:100%; height:0; }
+.sd__sr{ position:absolute; left:0; top:0; width:2rpx; height:2rpx; overflow:hidden; opacity:0; }
+.sd__tail{ display:flex; flex-direction:row; flex:none; align-items:stretch; }
+/* 入口、藏住、点数三种样子占同一块地方：换样子时正文不重排 */
+.sd__slot{ position:relative; flex:none; width:82rpx; }
+.sd__die{ position:absolute; left:10rpx; top:50%; width:68rpx; height:68rpx; margin-top:-40rpx; }
+.sd__die.is-done{ left:2rpx; width:80rpx; height:80rpx; margin-top:-40rpx; }
+.sd__die.is-busy{ opacity:.55; }
+.sd__die.is-hole{ opacity:0; }
+.sd__face{ position:absolute; left:0; top:0; width:100%; height:100%; background-size:100% 100%; background-repeat:no-repeat; transform-origin:50% 60%; transition-property:transform; transition-timing-function:ease-in-out; }
+.sd__num{ position:absolute; left:0; top:0; width:80rpx; height:80rpx; line-height:80rpx; text-align:center; font-family:-apple-system, "PingFang SC", sans-serif; font-size:30rpx; font-weight:800; letter-spacing:0; text-shadow:none; } /* ds-ok 骰面上的点数，原型 15px，跟骰子大小走 */
+.sd__hit{ position:absolute; left:-8rpx; top:50%; width:104rpx; height:104rpx; margin-top:-58rpx; }
+.sd__miss{ margin-top:42rpx; opacity:1; transform:translateY(0); transition:opacity 520ms ease-out 250ms, transform 520ms ease-out 250ms; }
+.sd__miss.is-low{ opacity:0; transform:translateY(28rpx); transition:none; }
+.sd__miss.is-still{ transition:none; }
+
+/* 最后一章的尽头 */
+.sd-end{ position:relative; height:1440rpx; }
+/* 骰子从露头到停稳走过的那一段：露出几成，就滚到几成 */
+.sd-end__run{ position:absolute; left:0; right:0; bottom:0; height:832rpx; }
+.sd-end__at{ position:absolute; left:50%; bottom:784rpx; width:128rpx; height:128rpx; margin-left:-64rpx; transition:transform 120ms linear, opacity 120ms linear; }
+.sd__die--end{ left:18rpx; top:18rpx; width:92rpx; height:92rpx; margin-top:0; }
+.sd__num--end{ width:92rpx; height:92rpx; line-height:92rpx; font-size:34rpx; } /* ds-ok 骰面上的点数，跟骰子大小走 */
+.sd__hit--end{ left:0; top:0; width:128rpx; height:128rpx; margin-top:0; }

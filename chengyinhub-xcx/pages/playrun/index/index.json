@@ -3,6 +3,7 @@
   "navigationBarTextStyle": "white",
   "backgroundColor": "#000000",
   "usingComponents": {
-    "cy-error": "/components/cy/error/index"
+    "cy-error": "/components/cy/error/index",
+    "run-stage": "../components/run-stage/index"
   }
 }

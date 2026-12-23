@@ -504,4 +504,4 @@ async function walkRoute(config, model, routeIn, opts) {
   return out;
 }
 
-module.exports = { loadFixture, wxmlModel, cuesOf, installGlobals, loadPageConfig, walkRoute, playOrder, answerPlan, fakeServerJudge, PLAY, WXML };
+module.exports = { makePage, readToEnd, loadFixture, wxmlModel, cuesOf, installGlobals, loadPageConfig, walkRoute, playOrder, answerPlan, fakeServerJudge, PLAY, WXML };

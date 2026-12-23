@@ -63,7 +63,11 @@ test('宠物图地址拼得对', () => {
   assert.match(petStill('peng'), /\/peng\/still@small\.webp$/);
 });
 
-test('纸本蓝用网页后来改过的底和字', () => {
+test('二十套的底和故事页一样，进出不跳色', () => {
+  const { colorsFor } = require(path.resolve(RUN, '../play/utils/look-colors.js'));
+  for (const style of LOOKS) {
+    for (const palette of PALS) assert.equal(skin(style, palette).bg.toUpperCase(), colorsFor({ style, palette }).bg, `${style}/${palette}`);
+  }
   const s = skin('paper', 'blue');
-  assert.deepEqual([s.bg, s.ink], ['#D2B286', '#1E140A']);
+  assert.ok(contrast(s.bg, s.acc) >= 4.5);
 });
