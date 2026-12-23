@@ -1,10 +1,12 @@
 /* 气泡放哪、怎么断行。纯函数，单位 css px。
    layout(text, { x, y, tall, W, H, place, act }) → { lines, left, bottom, w, h, size, tail }
    x、y、tall 是宠物脚下的点和身高；place：'head' 头的旁边（故事角落）、'side' 旁边（做题）、'low' 脚下一条（没地方站的时候）
-   故事角落照原型：字不缩，写满一行再换；挤在屏幕中间时最多三行。别处最长两行，字先缩到 12，再不够就省略。 */
+   故事角落照原型写满一行再换，别处两行尽量一样长。最长两行，字先缩到 12，再不够就省略。 */
 const EDGE = 12, PX = 14, PY = 10, LINE = 1.4, WIDE = 190;
 /* 故事角落照原型：离中线 43、上沿离脚 135（身高 103），最宽 236，字 15；都按那时的大小 .9 换算 */
 const HEAD = { side: 43 / 103.3, top: 135.1 / 103.3, wide: 212, size: 13.5, px: 13.5 };
+/* 微信里把字调大了，故事角落的气泡跟着放大（1～1.3），index.js 建的时候给 */
+let big = 1; const setBig = k => { big = k || 1; };
 const wide = c => (c.charCodeAt(0) > 0x2e7f || c === '…' ? 1 : .58);
 const len = t => Array.from(t).reduce((s, c) => s + wide(c), 0);
 const STICK = /[，。！？、；：…）」』”,.!?]/;
@@ -23,12 +25,15 @@ function fit(text, max, big) {
   const l = wrap(text, max / 12), last = Array.from(l[1]); while (last.length && len(last.join('') + '…') > max / 12) last.pop();
   return { size: 12, lines: [l[0], last.join('') + '…'] };
 }
-/* 写满再换行，和网页一样；三行还放不下才走上面的缩字 */
-function fill(text, max) { const l = wrap(text, max / HEAD.size); return l.length > 3 ? fit(text, max, HEAD.size) : { size: HEAD.size, lines: l, full: l.length > 1 }; }
+/* 写满再换行，和网页一样；地方窄、两行放不下就先退回原来的大小，再不行走上面的缩字 */
+function fill(text, max) {
+  for (const size of [+(HEAD.size * big).toFixed(2), HEAD.size]) { const lines = wrap(text, max / size); if (lines.length < 3) return { size, lines, full: lines.length > 1 }; }
+  return fit(text, max, HEAD.size);
+}
 function layout(text, o) {
   const half = o.tall * .55, l = o.x - half - EDGE, r = o.W - EDGE - (o.x + half), right = r > l;
   const gap = o.tall * HEAD.side, room = Math.max(o.x, o.W - o.x) - gap - EDGE;
-  let place = o.place || 'side', px = place === 'head' ? HEAD.px : PX, max = (place === 'head' ? Math.min(HEAD.wide, room) : Math.min(WIDE, place === 'side' ? Math.max(l, r) : o.W - 2 * EDGE)) - 2 * px, f;
+  let place = o.place || 'side', px = place === 'head' ? HEAD.px : PX, max = (place === 'head' ? Math.min(HEAD.wide * big, room) : Math.min(WIDE, place === 'side' ? Math.max(l, r) : o.W - 2 * EDGE)) - 2 * px, f;
   if (place === 'low') { f = { size: 14, lines: [text] }; if (len(text) * 14 > o.W - 2 * EDGE - 2 * PX) { place = 'side'; max = Math.min(WIDE, Math.max(l, r)) - 2 * PX; f = null; } }
   f = f || (place === 'head' ? fill(text, max) : fit(text, max));
   const py = place === 'low' ? 6 : PY, w = f.full ? Math.floor(max + 2 * px) : Math.ceil(Math.max(...f.lines.map(len)) * f.size + 2 * px) + (place === 'head' ? 0 : 2), h = Math.ceil(f.lines.length * f.size * LINE) + 2 * py;
@@ -40,4 +45,4 @@ function layout(text, o) {
   bottom = Math.min(bottom, o.H - EDGE - h);
   return { lines: f.lines, size: f.size, w, h, py, left: Math.round(left), bottom: Math.round(bottom), tail };
 }
-module.exports = { layout, len };
+module.exports = { layout, len, setBig };
