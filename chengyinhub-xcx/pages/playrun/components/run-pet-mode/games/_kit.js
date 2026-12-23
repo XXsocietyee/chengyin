@@ -16,6 +16,8 @@ const say = (s, key) => fx(s, 'say', { say: key });
 const hop = (s, n) => fx(s, 'hop', { n });
 const squash = (s, v) => fx(s, 'squash', { v });
 const puff = (s, d, x, n) => { const p = C.at(s.cam, d, x); fx(s, 'puff', { v: { x: p.x, near: p.near, n } }); };
+/* 东西一震，脚下扩开一圈：敲中、对上、骰子停下 */
+const shock = s => { const q = s.prop, p = C.at(s.cam, q.d, q.x); q.hop = 1; fx(s, 'halo', { v: { x: p.x, near: p.near, big: 4 } }); };
 const lean = (s, v) => fx(s, 'lean', { v });
 const act = (s, name, ms) => { const p = s.pet; if (p.act === name && p.frame == null && !ms) return; p.act = name; p.frame = null; p.n++; p.end = ms ? s.t + ms : 0; };
 const pose = (s, name, frame) => { const p = s.pet; p.act = name; p.frame = frame; p.end = 0; };
@@ -41,6 +43,12 @@ const petView = s => { const p = s.pet, pos = C.at(s.cam, p.d, p.x), v = { pos: 
 /* 「现在该做什么」：没动过就一直示范；动过以后停手五秒再示范。at 是在哪示范（可以几处），u 是这一遍走到哪 0～1 */
 function hint(s, kind, at, ms) { if (s.touched && s.idle < IDLE) return null; const a = Array.isArray(at) ? at : [at]; return { kind, at: a, still: s.reduced, u: s.reduced ? 1 : +((s.t % (ms || 1400)) / (ms || 1400)).toFixed(3) }; }
 const demoing = s => !s.reduced && (!s.touched || s.idle >= IDLE);
+/* 画好的骰子：那颗真的起不来时才用。k 0 是还没掷过，drop 是开场从上面落下来；抛起来的高低和快慢照原型 roll() */
+const FLY = 1700;
+function dieView(s, d, D, x, r, drop) {
+  const t = (s.t - d.t0) / 1000, fall = drop && t < 1.7, move = (d.on || fall) && t < 1.7 && !s.reduced, a = fall ? .874 : 1, k = t - a, u = fall ? 12.5 : 7.14, up = !move ? 0 : t < a ? fall ? 13 - 17 * t * t : 17 * t - 17 * t * t : Math.max(0, u * k - 17 * k * k);
+  return Object.assign({ id: 'die', img: 'x:die', shadow: 1, face: d.on && move ? 1 + Math.floor(t * 11 + d.n * 3) % 20 : d.n, rot: move ? +(9 * Math.pow(1 - t / 1.7, 2)).toFixed(3) : 0 }, C.put(s.cam, D, x, up, r * 1.9, r * 1.9));
+}
 const spotAt = (s, d, x, y) => C.put(s.cam, d, x, y, 0, 0);
 const TUNE = [0, 4, 7, 9, 7, 4, 2, 4, 0, -3, 0, 2, 4, 2, 0, -3], note = (i, k) => 392 * Math.pow(2, TUNE[i % 16] / 12) * (k || 1);
 
@@ -71,4 +79,4 @@ function define(id, def) {
   };
 }
 const wide = s => { const c = s.cam; c.wide = d => c.w * d / c.f; return s; }, strip = s => { delete s.cam.wide; return s; };
-module.exports = { C, T, define, clamp, rnd, later, fx, tone, buzz, say, hop, squash, lean, puff, act, pose, busy, end, go, stand, prop, place, propView, side, petView, hint, demoing, spotAt, note, IDLE, MAX };
+module.exports = { C, T, define, clamp, rnd, later, fx, tone, buzz, say, hop, squash, lean, puff, act, pose, busy, end, go, stand, prop, place, propView, dieView, FLY, shock, side, petView, hint, demoing, spotAt, note, IDLE, MAX };

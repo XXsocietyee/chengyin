@@ -2,19 +2,16 @@
 .rm{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;color:var(--pr-ink);--r:26px}
 .rm--paper{--r:6px}.rm--cyber{--r:8px}
 .rm__gnd,.rm__touch{position:absolute;left:0;right:0;top:0;bottom:0}
+.rm__die{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .rm__touch{z-index:1}
 .rm__img{display:block;width:100%;height:100%}
 /* 东西 */
 .rm__thing{position:absolute;left:0;top:0;transform-origin:50% 100%}
-.rm__thing.is-mid{transform-origin:50% 50%}
 .rm__thing.is-far{transition:transform .9s ease-out,width .9s ease-out,height .9s ease-out}
 .rm__thing.has-sh::before{content:"";position:absolute;left:4%;right:4%;bottom:-7px;height:14px;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.34),rgba(0,0,0,0))}
 .rm--stardust .rm__thing.has-sh::before{display:none}
 .rm__word{display:block;width:100%;text-align:center;font-weight:800;line-height:1.16;white-space:nowrap;color:var(--pr-ink)}
-/* 骰子先用一块方的顶着，等 dice 组的 */
 .rm__thing.is-hot .rm__word{color:var(--pr-acc)}.rm__thing.is-fall{transition:opacity .5s;opacity:0}
-.rm__thing.is-die{border-radius:22%;background:#b8372a;box-shadow:inset 0 0 0 3px #ffd9c0;display:flex;align-items:center;justify-content:center}
-.is-die .rm__word{color:#fff4dc;font-size:34px}
 /* 跟东西聊 */
 .rm__log{max-height:190px;margin-bottom:10px;pointer-events:auto}
 .rm__msg{width:fit-content;max-width:78%;margin-bottom:8px;padding:9px 14px;border-radius:18px;background:var(--pr-popc);color:var(--pr-ink);font-size:15px;line-height:1.5}.rm__msg.is-me{margin-left:auto;background:var(--pr-ink);color:var(--pr-bg)}

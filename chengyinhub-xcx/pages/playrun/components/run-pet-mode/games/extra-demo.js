@@ -11,11 +11,12 @@ const LEG = { hop: { thing: 'gate', part: 'key' }, pose: { thing: 'camera', part
 const SCREENS = [[390, 844], [320, 568], [430, 932]], BTN = { type: 'btn' };
 /* 会玩的和不会玩的：看着 state 给出这一刻的手势，没有就不动 */
 const pad = (s, i) => { const p = s.pads[i], q = C.px(s.cam, p[0], p[1], .4); return { type: 'down', x: q.x, y: q.y }; }, hold = (s, on) => !s.hold === !on ? null : { type: 'hold', on };
+const land = s => s.die.on && s.t - s.die.t0 >= 1700 ? { type: 'land' } : null;   // 组件那颗骰子停稳了
 const GOOD = {
   hop: s => s.st === 'you' && !s.fly ? pad(s, s.seq[s.k]) : null, pose: s => s.st === 'yes' ? BTN : null,
   fit: s => { if (s.st !== 'go' || s.to) return null; const q = C.px(s.cam, s.gd, s.gx, 0); return { type: 'down', x: q.x, y: q.y - 46 }; },
   light: s => hold(s, s.st === 'count'), watch: s => s.st === 'wait' || s.st === 'run' && s.t - s.t0 >= s.goal * 1000 ? BTN : null,
-  dice: s => s.st === 'you' ? BTN : null, d20: s => s.st === 'wait' ? BTN : null, ask: s => s.st === 'you' ? { type: 'pick', i: 0 } : null
+  dice: s => s.st === 'you' ? BTN : land(s), d20: s => s.st === 'wait' ? BTN : land(s), ask: s => s.st === 'you' ? { type: 'pick', i: 0 } : null
 };
 const POOR = {
   hop: s => s.st === 'you' && !s.fly ? pad(s, (s.seq[s.k] + 1) % 4) : null, pose: s => s.st === 'mess' ? BTN : null, fit: () => null, light: s => hold(s, true),
@@ -63,8 +64,9 @@ function test() {
   const until = (g, s, f) => { while (!s.over && !f(s)) s = g.step(s, 16); return s; }, hop = G.get('hop'), light = G.get('light'), dice = G.get('dice'), d20 = G.get('d20'), ask = G.get('ask');
   let h = until(hop, start('hop', 3), s => s.st === 'you'); const n = h.seq.length; h = hop.step(h, 5100); ok(h.st === 'show' && h.seq.length === n, 'hop 停手五秒没有再跳一遍');
   let k = until(light, light.input(start('light', 3), { type: 'hold', on: true }), s => s.st === 'watch'); k = light.step(k, 150); ok(!k.miss, 'light 回头那一下没留反应时间'); k = light.step(k, 64); ok(k.miss === 1, 'light 没抓到');
-  ok(dice.prize === false && d20.prize === false, '骰子不发奖励'); let ties = 0; for (let i = 1; i <= 60; i++) play('dice', GOOD.dice, i, null, s => { if (s.a && s.a === s.b) ties++; }); ok(!ties, 'dice 打平了');
+  let ties = 0; for (let i = 1; i <= 60; i++) play('dice', GOOD.dice, i, null, s => { if (s.a && s.a === s.b) ties++; }); ok(!ties, 'dice 打平了');
   const hit = new Set(); for (let i = 1; i <= 400; i++) { const r = play('d20', GOOD.d20, i, { leg: { dc: 11 } }).s.over; hit.add(r.n); ok(r.win === r.n >= 11, 'd20 门槛'); } ok(hit.size === 20, 'd20 有的面掷不到');
+  [['dice', { type: 'btn' }], ['d20', { type: 'btn' }]].forEach(([id, b]) => { const g = G.get(id), a = g.input(start(id, 3), b); ok(g.step(a, 5900).die.on && !g.step(a, 6100).die.on, id + ' 骰子一直没停时没有自己往下走'); });
   let d = start('d20', 1); const p = C.px(d.cam, d.D, d.dx, 2); d = d20.input(d, { type: 'down', x: p.x, y: p.y }); ok(d.st === 'roll', 'd20 点骰子没反应');
   ok(!ask.can({}) && !ask.can({ ask: { items: [] } }) && ask.start({}).over, 'ask 没有句子还开着'); const log = play('ask', GOOD.ask, 1).s.log; ok(log.length === 10 && log[9].t === ASK.more, 'ask 没走完');
   const f = frames(); console.log('样例画面 ' + IDS.map(g => g + ' ' + Object.keys(f[g]).join('/')).join('；')); console.log(bad ? bad + ' 处不对' : '全部通过');

@@ -15,7 +15,7 @@ module.exports = K.define('fit', {
     if (s.to) { if (s.reduced) { p.d = s.to[0]; p.x = s.to[1]; } else if (Math.hypot(s.to[0] - p.d, s.to[1] - p.x) > .35) K.go(s, s.to[1], s.to[0], dt, 40); else K.stand(s); }
     if (Math.hypot((p.d - s.gd) / (s.gd / 15), (p.x - s.gx) * 1.1) >= TOL[s.lv]) { s.inn = 0; return; }
     s.inn += dt; if (s.inn <= .35) return;
-    s.st = 'ok'; s.i++; s.to = null; p.v = 0; K.act(s, 'cheer', 900); K.hop(s, 2); K.tone(s, K.note(s.i * 2), .3, .16); K.buzz(s, 'hit'); s.prop.hop = 1; K.later(s, 900, 'next');
+    s.st = 'ok'; s.i++; s.to = null; p.v = 0; K.act(s, 'cheer', 900); K.hop(s, 2); K.tone(s, K.note(s.i * 2), .3, .16); K.buzz(s, 'hit'); K.shock(s); K.later(s, 900, 'next');
   },
   view(s) {
     const c = s.cam, on = s.st === 'ok' || s.inn > 0, to = K.spotAt(s, s.gd, s.gx, 0), h = K.hint(s, 'side', K.spotAt(s, s.pet.d, s.pet.x, 1.6));
