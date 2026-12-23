@@ -29,9 +29,13 @@ const ROUTE = {
   order: (g, i) => { const L = []; if (i != null) for (let k = 0; k < g.n; k++) { const slot = g.slots.indexOf(k); if (slot === k) continue; const y = g.top + g.h * (slot + 0.5); L.push([[[250, y], [258, y - g.h * (slot - k)]], 460]); g.slots.splice(slot, 1); g.slots.splice(k, 0, k); } L.push([[[g.tx, g.ty], [g.tx, g.end + 30]], 1500, 260]); return L; },
   spell: (g) => { const P = []; g.cells.forEach((c) => { for (let j = 0; j <= 6; j++) P.push([c.x + c.w * (j % 2 ? 0.97 : 0.03), c.y + c.h * (0.04 + 0.92 * j / 6)]); }); return [[P, 1100 * g.cells.length]]; },
   sorting: (g, i) => { const P = [g.tip]; g.rows.forEach((r, k) => { if (k < g.lock) return; const sd = i != null && k === i ? -r.ok : r.ok, x = r.cx + sd * (r.w / 2 + 25); P.push([x, r.y0 - 4], [x, r.y1 + 4]); }); P.push([P[P.length - 1][0], g.rows[g.rows.length - 1].y1 + 60]); return [[P, 1800], [[[120, 480], [385, 480]], 1000, 300]]; },
+  image: (g, i) => { const r = g.R[i], P = [], TAU = Math.PI * 2; for (let k = 0; k <= 60; k++) { const a = -2.2 + i * 0.4 + k / 60 * TAU, c = Math.cos(a), s = Math.sin(a), wb = 1 + 0.018 * Math.sin(a * 3 + i) + 0.012 * Math.sin(a * 5), X = Math.sign(c) * Math.pow(Math.abs(c), 0.66) * (r.w + 11) * wb, Y = Math.sign(s) * Math.pow(Math.abs(s), 0.66) * (r.h + 11) * wb, co = Math.cos(r.a), si = Math.sin(r.a); P.push([r.x + X * co - Y * si, r.y + X * si + Y * co]); } return [[P, 1300]]; },
+  story: (g) => g.lines.map((l) => [[[l.x + 4, l.y + g.lh / 2], [l.x + l.w + 6, l.y + g.lh / 2]], Math.max(500, l.w * 4.2), 120]),
 };
 const GEO = {
   proto: {
+    image: () => { const G = JN.kinds.image._.G(); return G && G.ph === 'play' && G.R && { R: G.R.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, a: r.a })) }; },
+    story: () => { const z = JN.story.z(); return z && z.st === 'go' && { lh: z.m.o[0].lh, lines: z.m.o[0].lines.map((l) => ({ x: l.x, y: l.y, w: l.w })) }; },
     spell: () => { const G = JN.test.spell.G(), cv = G && G.x.live.querySelector('canvas'); if (!cv || JN.X().ph !== 'play') return null; const r = JN.u.rect(cv), k = r.w / cv.width; return { cells: G.vs.map((v) => ({ x: r.x + v.x * k, y: r.y + v.y * k, w: G.cw * k, h: G.ch * k })) }; },
     sorting: () => { const G = JN.test.sorting.G(); return G && (G.ph === 'draw' || G.ph === 'pull') && { tip: G.tip.slice(), lock: G.lock, rows: G.L.rows.map((r) => ({ y0: r.y0, y1: r.y1, cx: r.cx, w: r.w, ok: r.cls === G.round ? 1 : -1 })) }; },
     choice: () => { const G = JN.test.choice.G(); return G && !G.intro && !G.busy && { rows: G.it.map((q) => ({ y0: q.y0, H: q.H })) }; },
@@ -39,6 +43,8 @@ const GEO = {
     order: () => { const G = JN._od.G(); return G && G.ph === 'play' && { n: G.n, top: G.top, h: G.h, tx: G.tool.x, ty: G.tool.y - 8, end: G.end, slots: G.s.slice().sort((a, b) => a.slot - b.slot).map((s) => s.i) }; },
   },
   shell: {
+    image: () => { const k = SHOT.live.kid(), m = k && k.r && k.r.m; return m && m.g.ph === 'play' && m.g.R && { R: m.g.R.map((r) => ({ x: r.x, y: r.y + k.top, w: r.w, h: r.h, a: r.a })) }; },
+    story: () => { const k = SHOT.live.kid(), z = k && k.m && k.m.z; return z && z.st === 'go' && { lh: z.m.o[0].lh, lines: z.m.o[0].lines.map((l) => ({ x: l.x, y: l.y, w: l.w })) }; },
     spell: () => { const k = SHOT.live.kid(), pl = k && k.play; if (!pl) return null; const { B } = pl.state(), D = B.RW / B.W; return { cells: pl.model.vs.map((v) => ({ x: B.x + v.x / D, y: B.y + v.y / D, w: B.cw / D, h: B.ch / D })) }; },
     sorting: () => { const k = SHOT.live.kid(), G = k && k._e && k._e.model.G; return G && (G.ph === 'draw' || G.ph === 'pull') && { tip: G.tip.slice(), lock: G.lock, rows: G.L.rows.map((r) => ({ y0: r.y0, y1: r.y1, cx: r.cx, w: r.w, ok: /课本|手帕/.test(r.id + (k.data.data.items.find((q) => q.id === r.id) || {}).label) ? 1 : -1 })) }; },
     choice: () => { const k = SHOT.live.kid(), m = k && k.m; return m && !m.g.intro && !m.busy() && { rows: m.g.rows.map((q) => ({ y0: q.y0, H: q.H })) }; },
@@ -64,20 +70,21 @@ async function side(name, page) {
 }
 
 async function run(S, isP, home) {
-  const I = { choice: [0, 2], 'choice-dot': [2, 0], order: [null, 1], spell: [['渡', '头'], ['渡', '口']], sorting: [3, null] }[kind], sel = isP ? { hint: '.jn-h', go: '.jn-go' } : { hint: '.qs__hint', go: '.qs__go' };
+  const I = { choice: [0, 2], 'choice-dot': [2, 0], order: [null, 1], spell: [['渡', '头'], ['渡', '口']], sorting: [3, null], story: [0], image: [0, 2] }[kind], sel = isP ? { hint: '.jn-h', go: '.jn-go' } : { hint: '.qs__hint', go: '.qs__go' };
   const p = S.page, at = {};
   await S.go(500); await S.shot('进场');
   const g0 = await S.geo(); S.first = g0.slots; await S.go(1500); await S.shot('打开');
-  await S.go(kind === 'choice-dot' ? 2500 : 3900); if (!isP) { for (let i = 0; i < 90 && !(await p.evaluate((k) => { const q = SHOT.live.kid(); return k === 'choice' ? q.m.g.a.n > 0.2 : k === 'choice-dot' ? q.scene.g.show && q.scene.g.show.at : k === 'order' ? q.game.model.g.demo && q.game.model.g.demo.t && SHOT.t : k === 'spell' ? q.play.state().G.demo : q._e.model.G.demo; }, kind)); i++) await S.go(66); await S.go(kind === 'choice' || kind === 'choice-dot' ? 0 : 700); } await S.shot('示范');
+  await S.go(kind === 'choice-dot' ? 2500 : 3900); if (!isP) { for (let i = 0; i < 90 && !(await p.evaluate((k) => { const q = SHOT.live.kid(); return k === 'choice' ? q.m.g.a.n > 0.2 : k === 'choice-dot' ? q.scene.g.show && q.scene.g.show.at : k === 'order' ? q.game.model.g.demo && q.game.model.g.demo.t && SHOT.t : k === 'spell' ? q.play.state().G.demo : k === 'story' ? q.m.z.lure : k === 'image' ? true : q._e.model.G.demo; }, kind)); i++) await S.go(66); await S.go(kind === 'choice' || kind === 'choice-dot' ? 0 : 700); } await S.shot('示范');
   await S.go(1700);
-  await S.play(I[0]); const w = { choice: [1000, 2000], 'choice-dot': [900, 1900], order: [500, 2600], spell: [900, 1500], sorting: [600, 2000] }[kind];
+  if (kind === 'story') { await S.play(0); await S.go(700); await S.shot('对'); } else {
+  await S.play(I[0]); const w = { choice: [1000, 2000], 'choice-dot': [900, 1900], order: [500, 2600], spell: [900, 1500], sorting: [600, 2000], image: [900, 2000] }[kind];
   await S.go(w[0]); await S.shot('错'); await S.go(w[1]); await S.shot('那句话');
   await S.go(3000); await S.tap(sel.hint); if (!isP) { const n = await p.evaluate(() => { const P = SHOT.live, a = P.hints.length; P.hints = P.hints.concat([P.opt.tip]); P.put(); return a; }); void n; } await S.go(1100); await S.shot('提示');
   if (!isP) { // 没交上：原型没有这一样
     await p.evaluate(() => { SHOT.live.judgeNow = false; }); await S.play(I[1]); await S.go(1500); await S.shot('等结果'); await p.evaluate(() => SHOT.live.fail()); await S.go(1300); await S.shot('没交上');
     await p.evaluate(() => { SHOT.live.judgeNow = true; SHOT.live.s.onRetry(); }); at.retry = S.t;
   } else { await S.play(I[1]); }
-  const t = { choice: [900, 1000], 'choice-dot': [1300, 700], order: [1200, 1600], spell: [900, 1200], sorting: [500, 700] }[kind]; await S.go(t[0]); await S.shot('对'); await S.go(t[1]); await S.shot('对 2');
+  const t = { choice: [900, 1000], 'choice-dot': [1300, 700], order: [1200, 1600], spell: [900, 1200], sorting: [500, 700], image: [900, 1200] }[kind]; await S.go(t[0]); await S.shot('对'); await S.go(t[1]); await S.shot('对 2'); }
   const read = isP ? () => p.evaluate(() => JN.X() && JN.X().ph === 'read') : () => p.evaluate(() => SHOT.live.s.data.st.read);
   for (let i = 0; i < 160 && !(await read()); i++) await S.go(66); if (!(await read())) throw new Error('没走到读回复');
   S.log.push(await p.evaluate((x) => { const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(), o = document.querySelector(x ? '#ph' : '#phone').getBoundingClientRect(); return [b.left - o.left, b.top - o.top, b.width, b.height].map((v) => Math.round(v * 10) / 10); }; return { at: x ? JN.X().o.at : SHOT.live.s._m.view().at, img: r(document.querySelector(x ? '.jn-o' : '.qs__img')) }; }, isP));
@@ -93,13 +100,16 @@ async function main() {
   const srv = await serve(path.join(PROTO, 'proto/run/site')), b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const errs = [], watch = (n, p) => p.on('pageerror', (e) => errs.push(n + '：' + e.message));
   const q = await b.newPage({ viewport: { width: 1300, height: 900 } }); watch('原型', q); await q.clock.install({ time: 1.7e12 }); await q.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await q.evaluate(COMMON); await q.clock.runFor(1000);
-  const tip = await q.evaluate(([k, l, c]) => { Element.prototype.setPointerCapture = () => {}; Element.prototype.releasePointerCapture = () => {}; window.F = FINGER((el, t, p) => el.dispatchEvent(new PointerEvent('pointer' + t, { pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1, clientX: p[0], clientY: p[1] }))); RP.set(0, l, c === 'default' ? '' : c); RP.q(k); return null; }, [kind, look, pal]);
+  const tip = await q.evaluate(([k, l, c, story]) => { Element.prototype.setPointerCapture = () => {}; Element.prototype.releasePointerCapture = () => {}; window.F = FINGER((el, t, p) => el.dispatchEvent(new PointerEvent('pointer' + t, { pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1, clientX: p[0], clientY: p[1] }))); RP.set(0, l, c === 'default' ? '' : c); if (k === 'story') QUIZ.open('story', l, GAMES.findIndex((g) => g.id === '9900001'), c === 'default' ? null : c, { k: 'story', q: '', ok: '', no: '', h: ['两句都可以写。'], a: 'go', s: { go: story, x: { t: '', b: '天亮了。', e: 1, o: [] } } }); else RP.q(k); return null; }, [kind, look, pal, { t: KITS.story.kit.title, b: KITS.story.kit.body, o: KITS.story.kit.options.map((o) => [o.t, 'x']) }]);
   void tip; const P = await side('proto', q); let bad = null; await q.clock.runFor(16); for (let i = 0; i < 200 && !(await q.evaluate(() => !!JN.X())); i++) await q.clock.runFor(16);
   const box = await q.evaluate(() => { const r = document.querySelector('#ph').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; }); P.clip = box; if (Math.abs(box.width - 390) > 0.5) throw new Error('原型的手机不是 390 宽：' + box.width);
   const tipText = await q.evaluate(() => JN.X().data.h[0]);
   try { await run(P, true); } catch (e) { bad = e; await P.shot('停在这里'); } await q.close();
-  const html = path.join(os.tmpdir(), `walk-${kind}-${look}-${pal}-${process.pid}.html`); fs.writeFileSync(html, buildPage(path.join(XCX, 'pages/playrun/components/q-shell')));
-  const s = await b.newPage({ viewport: { width: 390, height: 844 } }); watch('外壳', s); await s.goto('file://' + html); await s.evaluate(COMMON); await s.evaluate(back(look, pal));
+  const html = path.join(os.tmpdir(), `walk-${kind}-${look}-${pal}-${process.pid}.html`); const built = buildPage(path.join(XCX, 'pages/playrun/components/q-shell')); fs.writeFileSync(html, built.html || built);
+  const s = await b.newPage({ viewport: { width: 390, height: 844 } }); watch('外壳', s); await s.route(/pets5-1\//, (r) => { const m = /pets5-1\/\w+\/(\w+)@/.exec(r.request().url()), f = path.join(PROTO, 'proto/run/site/pet', m[1] + '.webp'); return fs.existsSync(f) ? r.fulfill({ path: f, headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });   // 宠物图用原型那一份，不上网
+  await s.route(/sample\.test\//, (r) => r.fulfill({ path: path.join(PROTO, 'proto/run/site/assets/sample', path.basename(r.request().url())), headers: { 'access-control-allow-origin': '*' } }));
+  await s.goto('file://' + html); await s.evaluate(COMMON); await s.evaluate(back(look, pal)); const F64 = (n) => fs.readFileSync(path.join(PROTO, 'proto/run/site/assets/fonts', n)).toString('base64');
+  await s.addStyleTag({ content: [['CyMaShan', 'mashan.woff2'], ['CyWenKai', 'wenkai-sub.woff2']].map(([n, f]) => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${F64(f)}) format('woff2')}`).join('') }); await s.evaluate(() => Promise.all(['CyMaShan', 'CyWenKai'].map((n) => document.fonts.load('20px ' + n, '末班船她'))));   // 真机由页面 loadFontFace
   await s.evaluate(async ([k, l, c, pet, tip2, first]) => { window.F = FINGER((el, t, p) => { const x = new Touch({ identifier: 1, target: el, clientX: p[0], clientY: p[1] }); el.dispatchEvent(new TouchEvent({ down: 'touchstart', move: 'touchmove', up: 'touchend' }[t], { bubbles: true, cancelable: true, touches: t === 'up' ? [] : [x], changedTouches: [x] })); }); window.WALK_SLOTS = first; await SHOT.open({ scene: 'walk-' + k, look: l, pal: c, pet }); BACK(document.getElementById('phone')); const L = SHOT.live; L.opt.tip = tip2; L.judgeNow = true; let n = 0; const tick = () => { if (L.acts.length > n && L.judgeNow) { n = L.acts.length; L.judge(); } SHOT.clock.raf(tick); }; tick(); const f = L.fail; L.fail = () => { n = L.acts.length; f(); }; }, [kind, look, pal, PET, tipText, P.first]);
   const H = await side('shell', s); try { await run(H, false, P.home); } catch (e) { bad = e; await H.shot('停在这里'); } fs.unlinkSync(html);
   /* 拼 */
