@@ -1,4 +1,4 @@
-/* 替身：dice/m7-d 的 run-card/die-mini.js 合进 feat/dice-run 以后，把 draw.js 第一行的路径换过去并删掉本文件。
+/* 替身：dice/m7-d 的 run-card/die-mini.js 合进 feat/dice-run 以后，把 draw.js 里那句 require 换过去并删掉本文件。
  * 画法逐行照抄那一份，颜色算术改取 skins/index.js（tint.js 还没合进来）。 */
 const skins = require('../../skins/index.js');
 

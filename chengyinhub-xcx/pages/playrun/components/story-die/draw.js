@@ -31,12 +31,14 @@ function svgPen() {
 }
 
 const cache = {};
-/* → { bg: 可以写进 background-image 的值, num: 点数颜色, grounds: 点数压着的几个面 } */
-function face(look, pal, die) {
+/* solid：棱画实。原型里正文那颗的棱是八成，尽头那颗是实的
+ * → { bg: 可以写进 background-image 的值, num: 点数颜色, grounds: 点数压着的几个面 } */
+function face(look, pal, die, solid) {
   const tone = mini.tone(die);
-  const k = [look, pal, tone].join('/');
+  const k = [look, pal, tone, solid ? 1 : 0].join('/');
   if (cache[k]) return cache[k];
   const colors = mini.palette(skin(look, pal).die, 'line');
+  if (solid) colors.line = 1;
   const pen = svgPen();
   // 只给输赢，不给点数：数字不进图
   mini.paint(pen.ctx, { x: 20, y: 20, size: 40 }, die ? { kind: die.kind, ok: die.ok, lucky: die.lucky } : null, colors);

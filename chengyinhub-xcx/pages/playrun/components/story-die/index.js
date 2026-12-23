@@ -32,7 +32,7 @@ Component({
       const was = this._state;
       if (M.unlocks(was, d.state) || d.state === 'done') this._lock = false;
       const slot = this.data.show ? M.slotOf(d, this._lock) : '';
-      const face = slot ? draw.face(look, pal, slot === 'done' ? d.die : null) : null;
+      const face = slot ? draw.face(look, pal, slot === 'done' ? d.die : null, d.kind === 'end') : null;
       const out = this.data.show ? M.outcome(d, was === 'idle' || was === 'opening', reduced) : null;
       if (this.data.show) this._state = d.state;
       const text = petLine(d.text, pet);
@@ -44,13 +44,16 @@ Component({
         miss: out ? petLine(out.miss, pet) : '',
         still: reduced,
       };
-      const next = { v };
-      if (reduced && d.kind === 'end') next.way = M.rolled(1);
-      if (slot !== 'idle' || reduced) Object.assign(next, { rot: 0, rotMs: 0 });
-      const first = out && !this._told;
-      if (first && out.grow) next.grown = false;
-      if (!out) { this._told = false; clearTimeout(this._doneT); clearTimeout(this._growT); next.grown = true; }
-      this.setData(next);
+      const first = !!out && !this._told;
+      if (!out) { this._told = false; clearTimeout(this._doneT); clearTimeout(this._growT); }
+      const calm = slot !== 'idle' || reduced;
+      this.setData({
+        v,
+        way: reduced && d.kind === 'end' ? M.rolled(1) : this.data.way,
+        rot: calm ? 0 : this.data.rot,
+        rotMs: calm ? 0 : this.data.rotMs,
+        grown: first && out.grow ? false : out ? this.data.grown : true,
+      });
       if (first) this._tell(out);
       const key = v ? v.kind + (slot ? 1 : 0) : '';
       if (key !== this._key) { this._key = key; if (this._ready) this._watch(); }
