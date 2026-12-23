@@ -9,6 +9,9 @@ const X = 'chengyinhub-xcx/', PR = X + 'pages/playrun/', kb = (n) => (n / 1024).
 const bare = (s) => s.replace(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(^|[^:\\])\/\/[^\n]*/g, (m, q, p) => (q ? q : (p || '') + m.slice((p || '').length).replace(/[^\n]/g, ' ')));
 const hits = (s, re) => { const o = []; s.split('\n').forEach((l, i) => { const m = l.match(re); if (m) o.push([i + 1, m[0], l.trim()]); }); return o; };
 
+/* dir 得正好是仓库根，不然 git 只看得到一部分，会白给一个「过」 */
+const isRoot = (dir) => { const t = tryGit(dir, 'rev-parse', '--show-toplevel'); return !!t && fs.realpathSync(t.trim()) === fs.realpathSync(dir); };
+
 /* ---------- 9 旧主题 ---------- */
 const SW = /playrun|play-run|dice[-_]?run|run[-_]?dice|\brunOn\b|掷骰/i;
 /* 一行算不算在开关后面：自己带开关；或者外层某个 if / wx:if / 方法名 / 选择器带开关 */
@@ -21,6 +24,7 @@ function guarded(src, n, ext) {
   return st.some((h) => SW.test(h) && !/!\s*[\w.]*(playrun|dice[-_]?run)/i.test(h));
 }
 function old(c, dir, base) {
+  if (!isRoot(dir)) return c.skip('和起点比', dir + ' 不是 git 仓库根，没法和起点比');
   const rev = tryGit(dir, 'rev-parse', '--verify', '-q', base + '^{commit}');
   if (rev == null) return c.skip('和起点比', '取不到起点提交 ' + base + '，先 git fetch origin feat/dice-run');
   const out = git(dir, 'diff', '--no-color', '-U0', '--no-renames', rev.trim(), '--', X + 'pages/play'), un = (tryGit(dir, 'ls-files', '--others', '--exclude-standard', '--', X + 'pages/play') || '').split('\n').filter(Boolean);
@@ -53,12 +57,13 @@ const RULES = [
   ['手机号', /(?<![\d.])1[3-9]\d{9}(?!\d)/],
 ];
 function clean(c, dir, base) {
-  const rev = tryGit(dir, 'rev-parse', '--verify', '-q', base + '^{commit}'); let l;
+  const rev = !isRoot(dir) ? null : tryGit(dir, 'rev-parse', '--verify', '-q', base + '^{commit}'); let l;
   if (rev != null) l = git(dir, '-c', 'core.quotepath=off', 'diff', '--name-only', '--diff-filter=AM', rev.trim(), '--', '.').split('\n').concat((tryGit(dir, '-c', 'core.quotepath=off', 'ls-files', '--others', '--exclude-standard') || '').split('\n')).filter(Boolean).filter((f) => !/playrun\/story\/out\//.test(f));
   else l = walk(dir).map((f) => path.relative(dir, f));
   /* 改过的旧文件只看新加的行，不翻旧账 */
   const bad = []; let n = 0;
   l.forEach((f) => { const p = path.join(dir, f); if (!fs.existsSync(p) || !fs.statSync(p).isFile() || /\.(png|jpe?g|webp|gif|woff2?|ttf|mp3|mp4|zip)$/i.test(f)) return; n++; let s = fs.readFileSync(p, 'utf8'); if (rev != null && tryGit(dir, 'cat-file', '-e', rev.trim() + ':' + f) != null) s = git(dir, 'diff', '-U0', '--no-color', rev.trim(), '--', f).split('\n').filter((x) => x[0] === '+' && !x.startsWith('+++')).map((x) => x.slice(1)).join('\n'); RULES.forEach(([k, re]) => hits(s, re).forEach(([ln]) => bad.push(k + ' ' + f + ':' + ln))); });
+  if (!n) return c.skip('新文件', '一个新加或改过的文件也没找到');
   c.is(!bad.length, '新文件里没有占位文案、密钥、IP、手机号', '看了 ' + n + ' 个新加或改过的文件', bad.length + ' 处：' + bad.slice(0, 30).join('；'));
 }
 

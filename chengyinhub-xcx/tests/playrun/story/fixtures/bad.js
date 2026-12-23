@@ -62,6 +62,7 @@ module.exports = [
   ['正文太淡', 8, /story-side/, SIDE + 'index.wxss', '.side { ', '.side { opacity: .35; '],
   ['骰子数字太暗', 8, /run-card|story-die/, 'pages/playrun/skins/index.js', "no: '#ff9a9a'", "no: '#5a2020'"],
   ['卡上小字太淡', 8, /run-card/, CARD + 'face.js', 'g.fillStyle = c.ink; g.textAlign', "g.fillStyle = '#777777'; g.textAlign"],
+  ['手写字太淡', 8, /story-echo/, ECHO + 'ink.js', 'ctx.fillStyle = o.colors.ink;', "ctx.fillStyle = '#6b6b6b';"],
   ['旧主题多了一行', 9, /不变/, 'pages/play/index.wxml', '旧主题</view>', '旧主题</view>\n<view class="new">人人都看得到</view>'],
   ['旧主题删了一行', 9, /不变/, 'pages/play/index.js', '    return 1;\n', ''],
   ['写在「不是掷骰」那一支', 9, /不变/, 'pages/play/index.js', 'onOld() {\n', 'onOld() {\n    if (!this.data.diceRun) {\n      this.x = 2;\n    }\n'],
