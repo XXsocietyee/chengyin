@@ -213,10 +213,11 @@ Component({
     },
     lift(t) { t.up = 1; this.grip = t; this.air = 0; this.want = null; this.job++; this.playing = 0; this.tell('pose', 'cheer', 5); this.tell('hold', t.l.x, t.l.y); this.fireFeel('hit'); this.say('lift'); },
     /* 松手：照手指最后那一下的快慢飞出去，落地了才知道是摔了（drop）、飞远了（fly）还是站稳了（land）。p 是 0 就直直放下。
+       只看松手前 0.1 秒：手停稳了再松就直着落下。网页会照停之前的快慢甩出去，那是毛病，不照抄。
        空中这一段记在 this.air：飞着的时候戳它、点地都不打断；六秒还没落地就当没扔过 */
     async drop(t, p) {
       this.grip = null;
-      const a = t.h[0], b = t.h[t.h.length - 1], T0 = p ? Math.max(.03, (b.t - a.t) / 1000) : Infinity, k = this.k, id = this.air = this.airs = (this.airs || 0) + 1; this.job++; this.playing = 1; let off;
+      const h = p ? t.h.filter(q => p.t - q.t < 100) : [], a = h[0] || t.l, b = h[h.length - 1] || t.l, T0 = p ? Math.max(.03, (b.t - a.t) / 1000) : Infinity, k = this.k, id = this.air = this.airs = (this.airs || 0) + 1; this.job++; this.playing = 1; let off;
       const r = await Promise.race([this.tell('fling', (b.x - a.x) / T0, (a.y - b.y) / T0), new Promise(go => { off = k.after(6000, go); })]); off(); if (this.air !== id) return;
       const to = this.want; this.air = this.playing = 0; this.want = null; this.out = 1; if (!r || this.k !== k || this.gs || this.data.face === 'end') return;
       this.fireFeel('hit'); this.tell('act', r === 'drop' ? 'sad' : 'poke', r === 'drop' ? 1100 : 900); this.say(r); this.last = this.busyTill = k.now() + 1000; if (to) this.walk(to); else this.brain(0);

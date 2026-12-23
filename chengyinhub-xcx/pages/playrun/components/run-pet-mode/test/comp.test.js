@@ -83,6 +83,10 @@ it('从高处放下：难过 1.1 秒说摔疼；提到旁边放下：自己走�
   const x = open(road()); await hear(x); await x.e.clock.wait(2500); const l = track(x), p = await grab(x, 340); await x.e.clock.wait(800); fire(x, 'end', p); await x.e.clock.wait(1500); assert(SAYS.drop.includes(x.i.said.at(-1)), x.i.said.at(-1)); assert(l.some(q => q[1] === 'sad' && q[2] === 1100)); await free(x);
   await x.e.clock.wait(1500); const q = await grab(x, 60); for (let i = 0; i < 8; i++) { q.x += 12; fire(x, 'move', Object.assign({}, q)); await x.e.clock.tick(16); } for (let i = 0; i < 8; i++) { fire(x, 'move', Object.assign({}, q)); await x.e.clock.tick(16); } fire(x, 'end', q); await x.e.clock.wait(2500); assert(l.some(z => z[0] === 'to' && z[2].home), '没回家'); assert(Math.abs(x.i.self.tell('at').x) < .1); await free(x);
 });
+it('甩着松手飞出去；甩完停稳再松手直着落下（真手机停住以后不再报位置）', async () => {
+  for (const [still, moves] of [[0, 0], [300, 0], [300, 1]]) { const x = open(road()); await x.e.clock.wait(2500); const l = track(x), p = await grab(x, 120); for (let i = 0; i < 8; i++) { p.x += 14; fire(x, 'move', Object.assign({}, p)); await x.e.clock.tick(16); } for (let i = 0; i < still / 16; i++) { if (moves) fire(x, 'move', Object.assign({}, p)); await x.e.clock.tick(16); }
+    const at = x.i.self.tell('at').x; fire(x, 'end', p); const f = l.filter(q => q[0] === 'fling').at(-1); still ? assert.deepStrictEqual([Math.abs(f[1]), Math.abs(f[2])], [0, 0]) : assert(f[1] > 500, '没甩出去 ' + f[1]); await x.e.clock.wait(260); const d = Math.abs(x.i.self.tell('at').x - at); assert(still ? d < .06 : d > .12, still + ' 横着走了 ' + d); await free(x); }
+});
 it('拎着、飞着的时候：页面藏起来、取消、关掉、换主题、换宠物、戳它，都不卡住', async () => {
   for (const when of ['拎着', '飞着']) for (const what of ['hide', 'cancel', 'shut', 'look', 'pet', 'tap']) {
     const x = open(road()); await x.e.clock.wait(2500); const ends = [], t = x.i.self.tell; x.i.self.tell = function (m, ...a) { const r = t.call(this, m, ...a); if (m === 'fling') { const o = { v: 'none' }; ends.push(o); Promise.resolve(r).then(v => { o.v = v; }); } return r; };
