@@ -95,7 +95,7 @@ MORPH.of.paper = (() => {
     return {frame(u) {
       const p = seg(u, .06, .62, E.io), go = seg(u, 0, .66, E.io), ink = 1 - seg(u, .66, .94, E.io), V = {cx: mix(bk.x, tk.x + w1 / 2, go), cy: mix(bk.y - bk.h / 2, tk.y + hf, go), p: 1100, s: mix(k0, 1, go), rx: Math.sin(Math.PI * p) * 10, ry: 0}, a = p * 180 * R, C = Math.cos(a), D = Math.sin(a), end = u > .97;
       low.style.transform = mat(V, [-w1 / 2, 0, 0], X, [0, 1, 0]).css; const m = mat(V, [-w1 / 2, 0, 1.2], X, [0, C, D]), f = front(m, 20, 20); fl.style.transform = m.css; fr.style.visibility = f ? 'inherit' : 'hidden'; bc.style.visibility = f ? 'hidden' : 'inherit'; d.style.opacity = shade(f ? [0, -D, C] : [0, D, -C]); low.lastChild.style.opacity = .55 * (1 - seg(p, .1, .7));
-      [low, bc].forEach(e => { e.querySelector('.mo-c>i').style.opacity = ink; }); cr.style.transform = mat(V, [-w1 / 2, -13, 1.4], X, [0, 1, 0]).css; cr.style.opacity = seg(p, .9, 1) * ink; const q = mix(3, tk.r, 1 - ink) + 'px'; low.style.borderRadius = `0 0 ${q} ${q}`; bc.style.borderRadius = `0 0 ${q} ${q}`; bc.style.overflow = 'hidden';
+      [low, bc].forEach(e => { e.querySelector('.mo-c>i').style.opacity = ink; }); cr.style.transform = mat(V, [-w1 / 2, -13, 1.4], X, [0, 1, 0]).css; cr.style.opacity = seg(p, .9, 1) * ink; const q = mix(3, tk.r, 1 - ink) + 'px'; low.style.borderRadius = `0 0 ${q} ${q}`; bc.style.borderRadius = `${q} ${q} 0 0`; bc.style.overflow = 'hidden';
       low.style.visibility = !end && p > .02 ? 'visible' : 'hidden'; fl.style.visibility = cr.style.visibility = end ? 'hidden' : 'visible'; w.card.style.visibility = end ? '' : 'hidden'; if (end) w.set({});
     }}; }
   return {ms: 2300, hold: HOLD, build, out};

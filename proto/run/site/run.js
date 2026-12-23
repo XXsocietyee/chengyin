@@ -2081,7 +2081,7 @@ MORPH.of.paper = (() => {
     return {frame(u) {
       const p = seg(u, .06, .62, E.io), go = seg(u, 0, .66, E.io), ink = 1 - seg(u, .66, .94, E.io), V = {cx: mix(bk.x, tk.x + w1 / 2, go), cy: mix(bk.y - bk.h / 2, tk.y + hf, go), p: 1100, s: mix(k0, 1, go), rx: Math.sin(Math.PI * p) * 10, ry: 0}, a = p * 180 * R, C = Math.cos(a), D = Math.sin(a), end = u > .97;
       low.style.transform = mat(V, [-w1 / 2, 0, 0], X, [0, 1, 0]).css; const m = mat(V, [-w1 / 2, 0, 1.2], X, [0, C, D]), f = front(m, 20, 20); fl.style.transform = m.css; fr.style.visibility = f ? 'inherit' : 'hidden'; bc.style.visibility = f ? 'hidden' : 'inherit'; d.style.opacity = shade(f ? [0, -D, C] : [0, D, -C]); low.lastChild.style.opacity = .55 * (1 - seg(p, .1, .7));
-      [low, bc].forEach(e => { e.querySelector('.mo-c>i').style.opacity = ink; }); cr.style.transform = mat(V, [-w1 / 2, -13, 1.4], X, [0, 1, 0]).css; cr.style.opacity = seg(p, .9, 1) * ink; const q = mix(3, tk.r, 1 - ink) + 'px'; low.style.borderRadius = `0 0 ${q} ${q}`; bc.style.borderRadius = `0 0 ${q} ${q}`; bc.style.overflow = 'hidden';
+      [low, bc].forEach(e => { e.querySelector('.mo-c>i').style.opacity = ink; }); cr.style.transform = mat(V, [-w1 / 2, -13, 1.4], X, [0, 1, 0]).css; cr.style.opacity = seg(p, .9, 1) * ink; const q = mix(3, tk.r, 1 - ink) + 'px'; low.style.borderRadius = `0 0 ${q} ${q}`; bc.style.borderRadius = `${q} ${q} 0 0`; bc.style.overflow = 'hidden';
       low.style.visibility = !end && p > .02 ? 'visible' : 'hidden'; fl.style.visibility = cr.style.visibility = end ? 'hidden' : 'visible'; w.card.style.visibility = end ? '' : 'hidden'; if (end) w.set({});
     }}; }
   return {ms: 2300, hold: HOLD, build, out};
@@ -2108,7 +2108,82 @@ function rrect(x, a, b, w, hh, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a
 
 /* 「survival」的变法。空着时用 morph.js 里的 plain */
 
-/* 「cyber」的变法。空着时用 morph.js 里的 plain */
+/* 「城市」的变法。morph-a
+   进：票按地砖的错缝一块块亮灯，裂成砖，从下往上一块块翻下来，落到掷骰那一屏地上真正那块砖的位置；远处的霓虹倒影最后亮。
+   出：护照上一格格亮起来，亮满了就是一堆砖，飞起来翻个面，拼回那张票。
+   整件事画在一块画布上。镜头、砖的大小、地面的颜色都和掷骰那一屏同一套数（play3d.js 的镜头，stage.js 的城市地面）。 */
+MORPH.of.cyber = (() => {
+  const {seg, mix, E} = FIN, EYE = 9.6, BW = 4.6, BH = 3.1, fr = v => v - Math.floor(v), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  const F = Math.fround, FX = F(123.34), FY = F(456.21), FZ = F(45.32), H2 = (x, y) => { x = F(F(x) * FX); x = F(x - Math.floor(x)); y = F(F(y) * FY); y = F(y - Math.floor(y)); const d = F(F(x * F(x + FZ)) + F(y * F(y + FZ))), q = F(F(x + d) * F(y + d)); return q - Math.floor(q); }, NZ = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let a = x - i, b = y - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return mix(mix(H2(i, j), H2(i + 1, j), a), mix(H2(i, j + 1), H2(i + 1, j + 1), a), b); };
+  const NEON = {default: [1, 1], yellow: [.7, .6], red: [.7, .7], blue: [.4, .8], white: [.18, .2]};
+  const rgb = s => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = s.trim() || '#888'; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); }, ca = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a.toFixed(3)})`, mc = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
+  const colors = root => { const s = getComputedStyle(root), g = n => rgb(s.getPropertyValue('--' + n)); return {bg: g('bg'), ink: g('ink'), ac: g('acc'), ac2: g('acc2')}; };
+  const camera = c => ({f: 603 * Math.max(.72, c.H / 844), hz: c.H * .2955, cx: c.W / 2});
+
+  /* 地面：逐点照 stage.js 里城市那段算。一张是砖，一张只有霓虹的倒影 */
+  function floor(c, K, C, pal) {
+    const D = 1.25, w = Math.round(c.W * D), y0 = Math.ceil(K.hz * D), hh = Math.round(c.H * D) - y0, mk = () => { const q = h('canvas', {width: w, height: hh}); q.x = q.getContext('2d'); q.d = q.x.createImageData(w, hh); return q; }, A = mk(), B = mk(), [neon, wet] = NEON[pal] || NEON.default, lit = mc(C.ink, C.ac2, .3), nz = new Float32Array(w * 2); for (let i = 0; i < w; i++) { const sx = (i / D - K.cx) / K.f; nz[i * 2] = sx; }
+    const ln = (x, wd, q) => { const f = Math.abs(fr(x - .5) - .5); return (1 - ss(wd, wd + q * 1.3, f)) * clamp(wd * 2.6 / Math.max(q, 1e-4), 0, 1); };
+    for (let j = 0; j < hh; j++) { const sy = (j + y0 + .5) / D - K.hz, z = K.f * EYE / sy, pz = -130 - z, r = Math.floor(pz / BH), qy = pz / BH, wx = z / K.f / D / BW, wy = z * z / (K.f * EYE) / D / BH, jy = ln(qy, .016, wy), hy = ln(qy + .03, .010, wy), odd = ((r % 2) + 2) % 2 * .5, fa = ss(16, 60, z), up = ss(0, 26, sy), g2z = (z - 40) / 17;
+      for (let i = 0; i < w; i++) { const sx = nz[i * 2], px = sx * z, qx = px / BW + odd, hs = H2(Math.floor(qx), r), jo = Math.max(ln(qx, .011, wx), jy); let R = C.bg[0], G = C.bg[1], L = C.bg[2]; const ov = (k, a) => { a = clamp(a, 0, 1); R += (k[0] - R) * a; G += (k[1] - G) * a; L += (k[2] - L) * a; }; const O = [0, 0, 0];
+        ov(O, (.06 + .2 * hs) * .7 * up); ov(C.ink, .018 * hs * up); ov(C.ink, (ln(qx + .018, .008, wx) + hy) * .07 * (1 - jo) * up); ov(O, jo * .55 * up); const a = px / 4.4, b = (z - 17) / 6, g = Math.max(Math.exp(-a * a - b * b), .9 * Math.exp(-px * px / 100 - g2z * g2z)); ov(lit, g * .22 * up);
+        const o = (j * w + i) * 4; A.d.data[o] = R; A.d.data[o + 1] = G; A.d.data[o + 2] = L; A.d.data[o + 3] = 255;
+        const ds = NZ(px * 1.7, pz * 1.7) * .05 + hs * .02, s1 = Math.pow(NZ((sx + ds) * 15 + 3, 1), 5), s2 = Math.pow(NZ((sx + ds) * 11 + 31, 4), 5), m = neon * 1.7 * (.35 + .65 * NZ(px * .7, pz * .9)) * fa * (1 - jo * .6) * (.25 + .75 * wet) * up, n1 = clamp(s1 * m, 0, 1), n2 = clamp(s2 * m, 0, 1), al = n1 + n2 - n1 * n2; if (al > .004) { const t = n2 / (n1 + n2); B.d.data[o] = mix(C.ac[0], C.ac2[0], t); B.d.data[o + 1] = mix(C.ac[1], C.ac2[1], t); B.d.data[o + 2] = mix(C.ac[2], C.ac2[2], t); B.d.data[o + 3] = al * 255; } } }
+    A.x.putImageData(A.d, 0, 0); B.x.putImageData(B.d, 0, 0); return {A, B, y: y0 / D, h: hh / D}; }
+
+  /* 票上的砖：5 块宽，11 排，错半块。每块 {x,y,w,h} 是在票里的位置 */
+  const cells = (w, hh) => { const o = [], n = 11, bh = hh / n, bw = w / 5; for (let r = 0; r < n; r++) for (let i = r % 2 ? -.5 : 0; i < 5; i++) { const a = Math.max(0, i) * bw, b = Math.min(5, i + 1) * bw; o.push({x: a, y: r * bh, w: b - a, h: bh, r}); } return o; };
+  /* 一块砖：中心 P（右、上、远），半宽 a 半高 b 厚 t，绕横轴转 q、绕竖轴转 v；s 每一面怎么画 */
+  function brick(x, K, P, a, b, t, q, v, paint) {
+    const cq = Math.cos(q), sq = Math.sin(q), cv = Math.cos(v), sv = Math.sin(v), ax = (X, Y, Z) => { const y = -Y * cq - Z * sq, d = -Y * sq + Z * cq; return [P[0] + X * cv + d * sv, P[1] + y, P[2] - X * sv + d * cv]; }, pj = p => { const k = K.f / Math.max(3, p[2]); return [K.cx + p[0] * k, K.hz - (p[1] - EYE) * k]; };
+    const c = [[-a, -b, 0], [a, -b, 0], [a, b, 0], [-a, b, 0], [-a, -b, t], [a, -b, t], [a, b, t], [-a, b, t]].map(p => pj(ax(...p))), F = [['s', 0, 4, 5, 1], ['s', 3, 2, 6, 7], ['s', 0, 3, 7, 4], ['s', 1, 5, 6, 2], ['b', 5, 4, 7, 6], ['f', 0, 1, 2, 3]];
+    for (const [k, ...i] of F) { const p = i.map(j => c[j]), ar = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0]); if (ar <= .2) continue; x.beginPath(); p.forEach((w, j) => j ? x.lineTo(w[0], w[1]) : x.moveTo(w[0], w[1])); x.closePath(); paint(k, p, i); } }
+  const layer = (root, c) => { const D = Math.min(2, 1365 / c.H), cv = h('canvas', {width: Math.round(c.W * D), height: Math.round(c.H * D)}); cv.style.cssText = `position:absolute;left:0;top:0;width:${c.W}px;height:${c.H}px;z-index:6;pointer-events:none`; root.append(cv); const x = cv.getContext('2d'); return {cv, x, D, clear() { x.setTransform(D, 0, 0, D, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, c.W, c.H); }}; };
+  /* 把票面的一块贴到四边形 p 上（砖不大，用仿射就够） */
+  const paste = (x, face, D, e, p) => { x.save(); x.clip(); x.transform((p[1][0] - p[0][0]) / e.w, (p[1][1] - p[0][1]) / e.w, (p[3][0] - p[0][0]) / e.h, (p[3][1] - p[0][1]) / e.h, p[0][0], p[0][1]); x.drawImage(face, e.x * D, e.y * D, e.w * D, e.h * D, -.5, -.5, e.w + 1, e.h + 1); x.restore(); };
+  /* 四种光：砖面、砖侧、亮着的灯边 */
+  const skin = (x, C, e, on, face, D) => (k, p) => { const n = e.n ? C.ac : C.ac2; if (k === 'f') { paste(x, face, D, e, p); if (on > 0) { x.fillStyle = ca(mc(n, [255, 255, 255], .25), on * .3); x.fill(); } } else if (k === 'b') { paste(x, C.slab, 1, C.slab.e, p); x.fillStyle = ca(n, on * .13); x.fill(); } else { x.fillStyle = ca(mc(mc(C.stone, [0, 0, 0], .35), n, .25 + on * .75), 1); x.fill(); } if (k !== 's' && on > .02) { x.lineJoin = 'round'; x.strokeStyle = ca(n, on * .28); x.lineWidth = 4.5; x.stroke(); x.strokeStyle = ca(mc(n, [255, 255, 255], .55), on * .95); x.lineWidth = 1.1; x.stroke(); } };
+
+  /* 砖的石头面：颗粒、几点亮的石英、四边倒角 */
+  const slab = (C, rd) => { const q = h('canvas', {width: 138, height: 93}), x = q.getContext('2d'); x.fillStyle = ca(C.stone, 1); x.fillRect(0, 0, 138, 93); for (let i = 0; i < 1500; i++) { x.fillStyle = ca(rd() < .5 ? [0, 0, 0] : C.ink, .03 + rd() * .1); const s = .6 + rd() * rd() * 2.4; x.fillRect(rd() * 138, rd() * 93, s, s); } for (let i = 0; i < 16; i++) { x.fillStyle = ca(C.ink, .2 + rd() * .3); x.fillRect(rd() * 138, rd() * 93, 1, 1); } const g = x.createLinearGradient(0, 0, 138, 93); g.addColorStop(0, ca(C.ink, .12)); g.addColorStop(.55, ca(C.ink, 0)); g.addColorStop(1, 'rgba(0,0,0,.3)'); x.fillStyle = g; x.fillRect(0, 0, 138, 93); x.lineWidth = 3; x.strokeStyle = ca(C.ink, .16); x.beginPath(); x.moveTo(0, 93); x.lineTo(0, 0); x.lineTo(138, 0); x.stroke(); x.strokeStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.moveTo(138, 0); x.lineTo(138, 93); x.lineTo(0, 93); x.stroke(); q.e = {x: 0, y: 0, w: 138, h: 93}; return q; };
+
+  async function build(root, T, c, w) {
+    const C = colors(root), K = camera(c), tk = c.hand.ticket, L = layer(root, c), x = L.x, rd = rng(T.seed + 31), face = await MORPH.face(T, tk.w, tk.h, L.D, false), G = floor(c, K, C, T.pal), txt = w.card.querySelector('.wlt-ct'); C.stone = mc(mc(C.bg, [0, 0, 0], .1), C.ink, .13); C.slab = slab(C, rd);
+    const B = cells(tk.w, tk.h), zt = BW * K.f / (tk.w / 5), k = zt / K.f;
+    /* 地上从近到远的砖，一块对一块地分给票上从下到上的砖 */
+    const S = [], dn = K.f * EYE / (c.H - K.hz); for (let r = Math.floor((-130 - 60) / BH); r <= Math.floor((-130 - dn) / BH); r++) { const near = -130 - (r + 1) * BH, far = near + BH, lim = c.W / 2 / K.f * far + .2, o = ((r % 2) + 2) % 2 * .5; for (let i = Math.floor(-lim / BW + o); (i - o) * BW < lim; i++) S.push({x: (i - o + .5) * BW, z: near + BH / 2, r}); }
+    S.sort((a, b) => a.z - b.z || Math.abs(a.x) - Math.abs(b.x)); B.sort((a, b) => b.r - a.r || Math.abs(a.x + a.w / 2 - tk.w / 2) - Math.abs(b.x + b.w / 2 - tk.w / 2));
+    B.forEach((e, i) => { const s = S[Math.min(i, S.length - 1)]; e.i = i; e.s = s; e.n = rd() < .42; e.P = [(tk.x + e.x + e.w / 2 - K.cx) * k, EYE - (tk.y + e.y + e.h / 2 - K.hz) * k, zt]; e.t0 = .17 + i / B.length * .37 + rd() * .05; e.du = .25 + rd() * .05; e.l0 = .02 + (1 - e.r / 10) * .1 + rd() * .06; e.ph = rd() * 6.3; e.q = Math.PI * 1.5 * (rd() < .5 ? 1 : -1 / 3); e.v = (rd() - .5) * 1.1; }); const rows = [...new Set(S.map(s => s.r))].sort((a, b) => b - a), used = {}; B.forEach(e => { (used[e.s.r] = used[e.s.r] || new Set()).add(e.s.x); });
+    const left = S.slice(B.length), yz = z => K.hz + K.f * EYE / z, quad = s => { const a = s.z - BH / 2, b = s.z + BH / 2, q = (X, z) => [K.cx + X * K.f / z, yz(z)]; return [q(s.x - BW / 2, b), q(s.x + BW / 2, b), q(s.x + BW / 2, a), q(s.x - BW / 2, a)]; }, trace = p => { x.beginPath(); p.forEach((w, j) => j ? x.lineTo(...w) : x.moveTo(...w)); x.closePath(); }; B.forEach(e => { e.Q = quad(e.s); }); left.forEach(s => { s.Q = quad(s); s.t0 = .6 + (s.z - 40) / 20 * .14 + rd() * .06; }); const zf = Math.max(...S.map(s => s.z)) + BH / 2, yf = yz(zf);
+    let ph = 0, l = 0, amp = 0;
+    function frame(u) {
+      const wob = amp * (u <= HOLD + 1e-6 ? 1 : 1 - seg(u, HOLD, HOLD + .12)), nw = ph + u * 5; txt.style.opacity = 1 - seg(u, 0, .1); w.card.style.opacity = u > .1 ? 0 : 1; L.clear(); if (u <= 0) return;
+      const bg = seg(u, .12, .5); if (bg > 0) { x.fillStyle = ca(C.bg, bg); x.fillRect(0, 0, c.W, c.H); }
+      /* 已经铺好的 */
+      const down = B.filter(e => u >= e.t0 + e.du), more = left.filter(s => u > s.t0); if (down.length + more.length) { const full = u >= .9; x.save(); if (!full) { x.beginPath(); [...down.map(e => e.Q), ...more.map(s => s.Q)].forEach(p => { p.forEach((w, j) => j ? x.lineTo(...w) : x.moveTo(...w)); x.closePath(); }); x.clip(); } x.drawImage(G.A, 0, G.y, c.W, G.h); x.restore(); const fz = seg(u, .74, .9); if (!full && fz > 0) { const q = fz * (yf - G.y), kk = G.A.height / G.h; x.drawImage(G.A, 0, (yf - q - G.y) * kk, G.A.width, (q + 1) * kk, 0, yf - q, c.W, q + 1); } }
+      const fl = u < .66 ? 0 : u < .7 ? .5 : u < .73 ? .12 : seg(u, .73, .92, E.out2) * .8 + .2; if (fl > 0) { x.save(); if (u < .9) { x.beginPath(); [...down.map(e => e.Q), ...more.map(s => s.Q)].forEach(p => { p.forEach((w, j) => j ? x.lineTo(...w) : x.moveTo(...w)); x.closePath(); }); { const q = seg(u, .74, .9) * (yf - G.y); x.rect(0, yf - q, c.W, q + 1); } x.clip(); } x.globalAlpha = fl; x.drawImage(G.B, 0, G.y, c.W, G.h); x.restore(); }
+      /* 刚落下的砖缝里亮一下 */
+      for (const e of down) { const g = 1 - seg(u, e.t0 + e.du, e.t0 + e.du + .13); if (g <= 0) continue; const n = e.n ? C.ac : C.ac2; trace(e.Q); x.fillStyle = ca(n, g * .2); x.fill(); x.strokeStyle = ca(n, g * .35); x.lineWidth = 5; x.stroke(); x.strokeStyle = ca(mc(n, [255, 255, 255], .5), g * .9); x.lineWidth = 1.2; x.stroke(); }
+      /* 还在票上的：先亮灯，再裂开 */
+      const rest = B.filter(e => u < e.t0), fly = B.filter(e => u >= e.t0 && u < e.t0 + e.du), gap = seg(u, .1, .2, E.out2) * 1.3;
+      if (rest.length) { x.save(); rrect(x, tk.x, tk.y, tk.w, tk.h, tk.r); x.clip(); for (const e of rest) { const X = tk.x + e.x, Y = tk.y + e.y, li = seg(u, e.l0, e.l0 + .03) * (1 - .62 * seg(u, e.l0 + .03, e.l0 + .12)), on = li * (.8 + .2 * Math.sin(nw * 1.7 + e.ph)) + wob * .22 * Math.max(0, Math.sin(ph * 2.2 + e.ph)), n = e.n ? C.ac : C.ac2, g = gap * seg(u, e.l0, e.l0 + .06); if (u > .1) x.drawImage(face, e.x * L.D, e.y * L.D, e.w * L.D, e.h * L.D, X + g, Y + g, e.w - g * 2, e.h - g * 2); if (on > .01) { x.fillStyle = ca(mc(n, [255, 255, 255], .2), on * .42); x.fillRect(X + g, Y + g, e.w - g * 2, e.h - g * 2); x.strokeStyle = ca(mc(n, [255, 255, 255], .5), on * .95); x.lineWidth = 1.1; x.strokeRect(X + g + .5, Y + g + .5, e.w - g * 2 - 1, e.h - g * 2 - 1); } } x.restore(); }
+      /* 正在飞的：远的先画 */
+      fly.map(e => { const t = seg(u, e.t0, e.t0 + e.du), m = t * t * (1.7 - .7 * t), y = E.in2(t), hop = Math.sin(Math.PI * t), z = mix(e.P[2], e.s.z, m); return {e, t, z, P: [mix(e.P[0], e.s.x, m), mix(e.P[1], 0, y) + hop * 5.5 + wob * Math.sin(ph * 1.7 + e.ph) * .5 * hop, z], q: e.q * E.io(clamp(t * 1.06, 0, 1)) + wob * Math.sin(ph * 1.3 + e.ph) * .16 * hop, v: e.v * hop, m}; }).sort((a, b) => b.z - a.z).forEach(o => { const e = o.e; brick(x, K, o.P, mix(e.w * k / 2, BW / 2, o.m), mix(e.h * k / 2, BH / 2, o.m), .55 * seg(o.t, 0, .15) * (1 - seg(o.t, .85, 1)) + .01, o.q, o.v, skin(x, C, e, .35 + .65 * Math.sin(Math.PI * Math.min(1, o.t * 1.1)), face, L.D)); });
+    }
+    return {frame, wait(n) { if (l) { const d = Math.min(50, n - l) / 1000; ph += d; amp = Math.min(1, amp + d * 1.6); } l = n; }};
+  }
+  const HOLD = .4;
+
+  async function out(root, T, c, w) {
+    const C = colors(root), tk = c.hand.ticket, bk = c.hand.book, L = layer(root, c), x = L.x, rd = rng(T.seed + 53), face = await MORPH.face(T, tk.w, tk.h, L.D, true), txt = w.card.querySelector('.wlt-ct'), K = {f: 900, hz: c.H / 2, cx: c.W / 2}, zt = 60, k = zt / K.f; C.stone = mc(mc(C.bg, [0, 0, 0], .1), C.ink, .13); C.slab = slab(C, rd);
+    let bx = null; if (typeof BOOK === 'object' && BOOK.closed) { bx = h('div', {}, await BOOK.closed(T)); bx.style.cssText = `position:absolute;left:${bk.x - bk.w / 2}px;top:${bk.y - bk.h / 2}px;width:${bk.w}px;height:${bk.h}px`; root.insertBefore(bx, L.cv); }
+    const B = cells(tk.w, tk.h), n = B.length, cols = 10, rws = Math.ceil(n / cols), at = (X, Y) => [(X - K.cx) * k, EYE - (Y - K.hz) * k, zt]; const id = B.map((_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(rd() * (i + 1)), t = id[i]; id[i] = id[j]; id[j] = t; }
+    /* 护照上的格子：同一排的砖留在同一侧，飞起来不乱 */
+    B.forEach((e, i) => { const r = Math.floor(i / cols), m = r === rws - 1 ? n - cols * (rws - 1) : cols, a = i % cols; e.g = {w: bk.w / m, h: bk.h / rws}; e.b = [bk.x - bk.w / 2 + (a + .5) * e.g.w, bk.y - bk.h / 2 + (r + .5) * e.g.h]; e.A = at(...e.b); e.Z = at(tk.x + e.x + e.w / 2, tk.y + e.y + e.h / 2); e.n = rd() < .42; e.l0 = .02 + (a / cols + r / rws) * .07 + rd() * .05; e.t0 = .24 + (rws - r) / rws * .02 + rd() * .16; e.du = .34 + rd() * .06; e.v = (rd() - .5) * 1.4; });
+    return {frame(u) { L.clear(); const on = seg(u, .88, .97), all = u >= .22; if (bx) bx.style.visibility = all ? 'hidden' : 'inherit'; else if (!all) { x.fillStyle = ca(C.stone, 1); rrect(x, bk.x - bk.w / 2, bk.y - bk.h / 2, bk.w, bk.h, 10); x.fill(); } w.card.style.opacity = u >= .97 ? 1 : 0; txt.style.opacity = on; if (u >= .97) return; const cp = c => { if (c) { x.save(); rrect(x, tk.x, tk.y, tk.w, tk.h, tk.r * seg(u, .82, .92)); x.clip(); } }, end = u > .82; cp(end);
+      B.map(e => { const t = seg(u, e.t0, e.t0 + e.du), m = E.io(t); return {e, t, m, z: mix(e.A[2], e.Z[2], m) - Math.sin(Math.PI * t) * 20}; }).sort((a, b) => b.z - a.z).forEach(({e, t, m, z}) => { const li = seg(u, e.l0, e.l0 + .04); if (li <= 0) return; x.globalAlpha = li; const hop = Math.sin(Math.PI * t), glow = Math.max(li * (1 - .55 * seg(u, e.l0 + .04, .24)) * (1 - seg(t, .7, 1)), hop * .9, 0), g = mix(1.2, 0, seg(t, .8, 1)); brick(x, K, [mix(e.A[0], e.Z[0], m), mix(e.A[1], e.Z[1], m) + hop * 3, z], (mix(e.g.w, e.w, m) / 2 - g / 2 + .15) * k, (mix(e.g.h, e.h, m) / 2 - g / 2 + .15) * k, .02 + hop * .5, Math.PI * (1 - m), e.v * hop, skin(x, C, e, glow * (1 - seg(u, .74, .86)), face, L.D)); x.globalAlpha = 1; }); if (end) x.restore(); }}; }
+  return {ms: 2300, hold: HOLD, build, out};
+})();
 
 /* 抽卡光泽样张。【卡片手感】 */
 
