@@ -1,0 +1,21 @@
+<import src="./tpl.wxml" />
+<wxs src="./tool.wxs" module="tool" />
+<!-- 注释里的 {{ 不算 -->
+<view class="card" wx:if="{{show}}" style="top:{{100}}rpx" bindtap="onCard">
+  <view class="title" id="title">{{title || '没有'}} · {{pet}} · {{tool.up(3)}}</view>
+  <view class="state" wx:if="{{step === 0}}">等</view>
+  <view class="state" wx:elif="{{step === 1 && list.length > 2}}">一</view>
+  <view class="state" wx:else>其余</view>
+  <block wx:for="{{list}}" wx:for-item="item" wx:for-index="i" wx:key="id">
+    <template is="row" data="{{item, i, tail: '。'}}" />
+  </block>
+  <view class="grid"><view class="g" wx:for="{{[1, 2]}}" wx:for-item="a" wx:key="*this"><view class="gi" wx:for="{{2}}" wx:for-item="b" wx:key="*this">{{a}}{{b}}</view></view></view>
+  <view class="chips"><chip wx:for="{{['甲', '乙']}}" wx:key="*this" label="{{item}}" hot="{{picked === index}}" n="{{index}}" bind:pick="onPick" class="c{{index}}"><view slot="lead" class="dot"></view><text class="in">{{step}}</text></chip></view>
+  <view class="art"><image class="pic" src="./dot.svg" mode="aspectFit" bindload="onPic" /><canvas type="2d" class="cv" id="cv"></canvas></view>
+  <view class="bar" catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp"><view class="knob" style="transform:translateX({{x}}px)" arm="{{step > 0}}" change:arm="{{tool.arm}}"></view></view>
+  <input class="say" value="{{word}}" placeholder="写" bindinput="onWord" />
+  <scroll-view class="sv" scroll-y scroll-top="{{40}}" type="list"><view class="tall"></view></scroll-view>
+  <view class="mut" mut-bind:tap="onMut"><view class="mut2" mut-bind:tap="onMut"></view></view>
+  <button class="go" hover-class="is-down" data-kind="roll" data-n-up="{{7}}" catchtap="onGo">{{run.n ? run.n : '掷'}}</button>
+  <view class="fade {{gone ? 'is-gone' : ''}}" bindtransitionend="onGone"></view>
+</view>

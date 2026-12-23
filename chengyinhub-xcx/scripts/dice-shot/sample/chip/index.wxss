@@ -1,0 +1,4 @@
+:host { margin-right: 20rpx; }
+.chip { display: flex; padding: 16rpx 24rpx; border-radius: 32rpx; background: #333; color: #fff; }
+.chip.is-hot { background: #c33; }
+.title { color: #f0f; }

@@ -185,6 +185,7 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
 
   /* ---- 组件实例 ---- */
   const waiting = [];
+  const settled = []; // 排好版以后再做的：scroll-top 之类
   function make(id, el, given, slots, owner) {
     const def = defOf(id);
     const inst = { def, el, slots, owner, hold: 0, data: copy(def.data), props: given };
@@ -232,6 +233,7 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       if (!R.shown) list.forEach((i) => !i.dead && page(i, 'show'));
       list.reverse().forEach((i) => !i.dead && life(i, 'ready'));
     }
+    settled.splice(0).forEach((fn) => fn());
   }
   function kill(v) {
     if (v.kids) v.kids.forEach(kill);
@@ -305,7 +307,6 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       if (old) { if (old !== v) patch(old, v); } else born(v);
       if (v.el === ref) ref = ref.nextSibling;
       else el.insertBefore(v.el, ref);
-      if (!old && v.after) { v.after(); v.after = null; }
     });
   }
   const LEAFS = {
@@ -355,7 +356,7 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       dress(v, {});
       if (!LEAFS[v.t]) patchKids(el, [], v.kids);
     }
-    if (v.ch.length) v.after = () => changed(v, []);
+    if (v.ch.length) changed(v, []);
   }
   const camel = (a) => Object.fromEntries(Object.entries(a).map(([k, x]) => [k.replace(/-(\w)/g, (m, c) => c.toUpperCase()), x]));
   function patch(old, v) {
@@ -393,14 +394,12 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       else if (k === 'hidden') el.toggleAttribute('hidden', !!x);
       else if (/^(aria-)?role$/.test(k)) el.setAttribute('role', x);
       else if (k.startsWith('aria-')) { if (x === undefined) el.removeAttribute(k); else el.setAttribute(k, x); } else if (def && camel({ [k]: 1 }) && Object.keys(camel({ [k]: 1 }))[0] in def.props) { /* 属性，另外传 */ } else if (def && def.classes.includes(k)) { el.ext = { ...el.ext, [k]: x }; } else if (/^(data-|mark:)/.test(k)) { /* 事件里取 */ } else if (v.t === 'image' && k === 'src') { el.img.src = x || ''; if (x) el.fitImage(); } else if (v.t === 'image' && k === 'mode') el.fitImage();
-      else if (el.field && FIELD[k]) { if (k !== 'value' || el.field.value !== String(x ?? '')) el.field[FIELD[k]] = k === 'maxlength' && x < 0 ? 524288 : x ?? ''; } else if (v.t === 'scroll-view' && /^scroll-(top|left)$/.test(k)) v.after = chain(v.after, () => { el[k === 'scroll-top' ? 'scrollTop' : 'scrollLeft'] = parseFloat(x) || 0; });
-      else if (v.t === 'scroll-view' && k === 'scroll-into-view') v.after = chain(v.after, () => { const to = x && el.querySelector(`#${CSS.escape(x)}`); if (to) el.scrollTop += to.getBoundingClientRect().top - el.getBoundingClientRect().top; });
+      else if (el.field && FIELD[k]) { if (k !== 'value' || el.field.value !== String(x ?? '')) el.field[FIELD[k]] = k === 'maxlength' && x < 0 ? 524288 : x ?? ''; } else if (v.t === 'scroll-view' && /^scroll-(top|left)$/.test(k)) settled.push(() => { el[k === 'scroll-top' ? 'scrollTop' : 'scrollLeft'] = parseFloat(x) || 0; });
+      else if (v.t === 'scroll-view' && k === 'scroll-into-view') settled.push(() => { const to = x && el.querySelector(`#${CSS.escape(x)}`); if (to) el.scrollTop += to.getBoundingClientRect().top - el.getBoundingClientRect().top; });
       else if (def) { if (k !== 'slot') warn(`${v.owner.def.name} 给 <${v.t}> 传了 ${k}，它没有这个属性`); } else if (!SILENT.test(k) && !v.ch.some(([c]) => c === k)) throw nope(`${v.owner.def.name}：截图工具没实现 <${v.t}> 的 ${k}`);
     });
     if (v.t === 'scroll-view') { el.style.overflowX = a['scroll-x'] ? 'auto' : 'hidden'; el.style.overflowY = a['scroll-y'] ? 'auto' : 'hidden'; if (!el.heard) { el.heard = true; el.addEventListener('scroll', () => fire(el, 'scroll', { scrollTop: el.scrollTop, scrollLeft: el.scrollLeft, scrollHeight: el.scrollHeight, scrollWidth: el.scrollWidth })); } }
-    if (v.after && el.parentNode) { const f = v.after; v.after = null; f(); }
   }
-  const chain = (a, b) => (a ? () => { a(); b(); } : b);
   HTMLElement.prototype.wxClass = function wxClass(x) {
     this.names = x === null || x === undefined ? '' : String(x);
     const out = [];
@@ -550,6 +549,7 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
   const hand = { el: null };
   const point = (x, y) => ({ identifier: 0, pageX: x, pageY: y, clientX: x, clientY: y });
   const at = (x, y) => { let e = document.elementFromPoint(x, y); while (e && !e.owner) e = e.parentElement; return e && box.contains(e) ? e : null; };
+  const unhover = (h) => { h.extra = (h.extra || []).filter((c) => c !== h.at['hover-class']); h.wxClass(h.names); };
   const finger = {
     down(x, y) {
       const el = at(x, y);
@@ -558,7 +558,7 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       fire(el, 'touchstart', {}, { touch: true, touches: { touches: [point(x, y)], changedTouches: [point(x, y)] } });
       let h = el;
       while (h && !(h.at && h.at['hover-class'] && h.at['hover-class'] !== 'none')) h = h.parentElement === box ? null : h.parentElement;
-      if (h) { hand.hot = h; const my = hand.press = {}; vt.setTimeout(() => { if (hand.press === my && hand.hot) { h.extra = [...(h.extra || []), h.at['hover-class']]; h.wxClass(h.names); } }, Number(h.at['hover-start-time'] ?? (h.tag === 'button' ? 20 : 50))); }
+      if (h) { hand.hot = h; vt.clear(h.cool); unhover(h); const my = hand.press = {}; vt.setTimeout(() => { if (hand.press === my && hand.hot) { h.extra = [...(h.extra || []), h.at['hover-class']]; h.wxClass(h.names); } }, Number(h.at['hover-start-time'] ?? (h.tag === 'button' ? 20 : 50))); }
       hand.long = vt.setTimeout(() => { if (hand.el === el && !hand.far) { hand.lp = true; const p = { touches: [point(hand.x, hand.y)], changedTouches: [point(hand.x, hand.y)] }; fire(el, 'longpress', { x, y }, { touch: true, touches: p }); fire(el, 'longtap', { x, y }, { touch: true, touches: p }); } }, 350);
       hand.lp = false;
     },
@@ -573,7 +573,7 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
       vt.clear(hand.long);
       if (!el) return;
       hand.press = null;
-      if (hot) vt.setTimeout(() => { hot.extra = (hot.extra || []).filter((c) => c !== hot.at['hover-class']); hot.wxClass(hot.names); }, Number(hot.at['hover-stay-time'] ?? (hot.tag === 'button' ? 70 : 400)));
+      if (hot) hot.cool = vt.setTimeout(() => unhover(hot), Number(hot.at['hover-stay-time'] ?? (hot.tag === 'button' ? 70 : 400)));
       const p = { touches: [], changedTouches: [point(x, y)] };
       fire(el, cancel ? 'touchcancel' : 'touchend', {}, { touch: true, touches: p });
       if (!cancel && !hand.far && !hand.lp && document.contains(el) && !(el.tag === 'button' && el.at.disabled)) { if (el.field && !el.field.disabled) el.field.focus(); fire(el, 'tap', { x, y }, { touch: true, touches: p }); }
@@ -610,6 +610,8 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
   host.setAttribute(`h-${def.id}`, '');
   host.setAttribute('style', units(o.scene.host || ''));
   box.appendChild(host);
+  // 这几个事件不冒泡，只给真正在动的那个节点
+  ['transitionend', 'animationstart', 'animationiteration', 'animationend'].forEach((n) => host.addEventListener(n, (e) => { if (e.target.on) fire(e.target, n, {}); }));
   R.root = { el: host };
   if (def.options.virtualHost) host.style.display = 'contents';
   R.root = make(PACK.root, host, props, [], null);

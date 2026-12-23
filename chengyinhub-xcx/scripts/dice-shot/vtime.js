@@ -87,9 +87,9 @@ window.makeVTime = function makeVTime(takeOver) {
       if (!s) {
         if (a.playState !== 'running') return;
         a.pause();
-        s = { from: t - (Number(a.currentTime) > 40 ? Number(a.currentTime) : 0), last: t };
+        s = { from: t, last: t };
         seen.set(a, s);
-        a.currentTime = t - s.from;
+        a.currentTime = 0;
         return;
       }
       if (s.done) return;
@@ -111,6 +111,17 @@ window.makeVTime = function makeVTime(takeOver) {
     window.requestAnimationFrame = vt.raf;
     window.cancelAnimationFrame = vt.caf;
     performance.now = () => t;
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    const Real = window.Image;
+    window.Image = function Image(...a) { // 只等脚本里 new 出来的图；页面上的 <img> 截图前再等
+      const im = new Real(...a);
+      let done = null;
+      const end = () => { if (done) done(); done = null; };
+      im.addEventListener('load', end); im.addEventListener('error', end);
+      Object.defineProperty(im, 'src', { get: () => src.get.call(im), set(v) { end(); done = vt.hold(); src.set.call(im, v); } });
+      return im;
+    };
+    window.Image.prototype = Real.prototype;
   }
   return vt;
 };

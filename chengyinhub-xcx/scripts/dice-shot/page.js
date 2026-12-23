@@ -12,7 +12,7 @@ const own = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
 function SCENES(demo) {
   if (demo.scenes) return demo.scenes;
   const out = {};
-  Object.entries(demo.states || {}).forEach(([k, v]) => {
+  Object.entries(demo.states || demo.STATES || {}).forEach(([k, v]) => {
     const one = { component: true, at: demo.at || [0, 1200] };
     if (Array.isArray(v)) { // 一条条塞给 data
       one.props = { data: v[0] };
@@ -25,6 +25,7 @@ function SCENES(demo) {
 
 function boot() {
   const errors = [];
+  if (!Object.keys(SCENES(DEMO)).length) throw new Error('demo.js 里没有 scenes，也没有 states');
   window.SHOT = {
     scenes: Object.keys(SCENES(DEMO)),
     info(k) {
@@ -91,7 +92,7 @@ function buildPage(dir, loose) {
   let problems = [];
   if (fs.existsSync(path.join(dir, 'index.wxml'))) {
     const demo = fs.readFileSync(path.join(dir, 'demo.js'), 'utf8');
-    if (/\bcomponent\s*:\s*true/.test(demo) || /\bstates\b/.test(demo) || !/\bmount\b/.test(demo)) {
+    if (/\bcomponent\s*:\s*true/.test(demo) || /\bstates\b/i.test(demo) || !/\bmount\b/.test(demo)) {
       const r = compile(dir, loose);
       ({ notes, problems } = r);
       parts.push(own('vtime.js'), bundle(path.join(__dirname, 'wxss.js'), 'WXSS'), own('runtime-wx.js'), own('runtime.js'), r.code);
