@@ -1,0 +1,277 @@
+/* 掷骰一局的参考实现：纯函数，不碰网络、不碰时间。Java、小程序、App 各写各的，但都要和这一份算出同样的结果。
+   数字来自原型：open.js（分点、补点）、run.js（加成、幸运 +1、体力 -1）、dice.js（输赢、重掷）、ball.js（归零）。 */
+'use strict'
+const CAP = { hp: 5, sta: 10, luck: 5 }
+const MIN = { hp: 1, sta: 1, luck: 0 }
+const PETS = ['peng', 'douya', 'gudu', 'mashu', 'mian']
+/** 有对错的题。只有这些答错扣生命、一次答对给幸运；拍照、罗盘、留言、剧情选择都不算 */
+const GRADED = ['choice', 'image', 'spell', 'order', 'match', 'sorting', 'estimate']
+const DEF = { startNeed: 11, midNeed: 16, endNeed: 22, afterStop: 3, heal: { hp: 2, sta: 3 }, hasClue: true, hasSide: true, hasSideQuestion: true, staStops: null, safeStops: [], luckStops: null, itemStops: null }
+const BAG = 6, LOG = 12
+/** 一次答对送的东西，第几站送哪一件按这个顺序轮 */
+const ITEMS = {
+  cake: { name: '桂花糕', stat: 'sta', d: 2 }, charm: { name: '护身符', stat: 'luck', d: 1 }, ticket: { name: '旧车票', stat: null, d: 0 },
+  plaster: { name: '创可贴', stat: 'hp', d: 1 }, tea: { name: '凉茶', stat: 'sta', d: 3 }
+}
+const GIVE = ['cake', 'charm', 'ticket', 'plaster', 'tea']
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const err = code => { const e = new Error(code); e.code = code; return e }
+
+/** 可以分的点数：不到 6 的补到 6 */
+const base = n => Math.max(6, n)
+/** 打开分点那一屏时，先替玩家分好的样子 */
+function suggest(total) {
+  const v = { hp: Math.floor(total * 0.25 + 0.5), sta: 0, luck: Math.floor(total * 0.25 + 0.5) }
+  v.sta = total - v.hp - v.luck
+  while (v.sta > CAP.sta) { v.sta--; if (v.hp < CAP.hp) v.hp++; else v.luck++ }
+  return v
+}
+const pointsOk = (total, v) => ['hp', 'sta', 'luck'].every(k => Number.isInteger(v[k]) && v[k] >= MIN[k] && v[k] <= CAP[k]) && v.hp + v.sta + v.luck === total
+
+/** 加成。at = mid | end */
+function bonus(at, s) {
+  const out = []
+  for (let i = 0; i < s.hp; i++) out.push({ k: 'hp', n: 1 })
+  s.deeds.slice().sort((a, b) => a - b).slice(-3).forEach(stop => out.push({ k: 'deed', n: 1, stop }))
+  if (at === 'mid' && s.startOk) out.push({ k: 'clue', n: 2 })
+  if (at === 'end' && s.sideDone) out.push({ k: 'side', n: 2 })
+  return out
+}
+/** 一颗骰子的输赢。先看 20，再看幸运面，再看加起来够不够 */
+function judge(n, need, plus, luck) {
+  if (n === 20) return { total: 20, ok: true, crit: true, lucky: false }
+  if (n <= luck) return { total: n, ok: true, crit: false, lucky: true }
+  return { total: n + plus, ok: n + plus >= need, crit: false, lucky: false }
+}
+
+function create(cfg, stops) {
+  return { cfg: Object.assign({}, DEF, cfg), stops, now: 1, over: false, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], items: [], gone: [], passes: {}, swaps: 0, judge: null, missed: [], hinted: [], log: [], tally: { first: 0, wrong: 0, act: 0 }, done: [], side: null, heals: { hp: 0, sta: 0 } }
+}
+const zero = r => r.stat ? ['hp', 'sta'].filter(k => r.stat[k] === 0) : []
+/** 路上那一掷有没有：骰子放的那一站走过，而且有支线；或者只有线索、开局又没赢到。
+    那一站被分支绕过去了，这一局就没有路上那一掷，也没有支线 */
+const hasMid = r => r.done.includes(r.cfg.afterStop) && (r.cfg.hasSide || (r.cfg.hasClue && !!r.start && !r.start.ok))
+/** 现在该去哪一站、这条路走完没有，由服务器的走站引擎说了算（走到终点站就是走完，不要求每一站都走过）。
+    站号是这一站在全部站里的固定序号。没给就当直线：下一个没走的，全走过就是走完 */
+function road(r, o) {
+  if (o.over !== undefined || o.next !== undefined) { r.over = !!o.over; r.now = r.over ? 0 : o.next; return }
+  r.over = r.done.length === r.stops; r.now = 0
+  for (let i = 1; i <= r.stops && !r.over && !r.now; i++) if (!r.done.includes(i)) r.now = i
+}
+const reached = (r, s) => s === r.now || r.done.includes(s)
+const open = r => r.mid && !r.mid.final ? 'mid' : r.end && !r.end.final ? 'end' : ''
+function phase(r) {
+  if (!r.start) return 'START'
+  if (!r.points) return 'POINTS'
+  if (open(r)) return 'ASK'
+  return r.end ? 'DONE' : 'PLAY'
+}
+/** 现在能掷哪一颗，没有就是空 */
+function canRoll(r) {
+  if (phase(r) !== 'PLAY' || zero(r).length) return ''
+  if (!r.mid && hasMid(r)) return 'mid'
+  return r.over ? 'end' : ''
+}
+function throwDie(r, at, n, same) {
+  const list = same || bonus(at, { hp: r.stat.hp, deeds: r.deeds, startOk: r.start.ok, sideDone: !!(r.side && r.side.done) })
+  const need = at === 'mid' ? r.cfg.midNeed : r.cfg.endNeed, luck = r.stat.luck
+  return Object.assign({ n, need, luck, bonus: list }, judge(n, need, list.reduce((s, b) => s + b.n, 0), luck))
+}
+function settle(r, at) {
+  const d = r[at]; d.final = true; d.canReroll = false
+  if (at === 'mid' && d.ok && r.cfg.hasSide) r.side = { tries: 0, done: !r.cfg.hasSideQuestion }
+}
+/* ---------- 逐项判题：答案在服务器，只回这一步对不对、错的是哪一项 ---------- */
+const bad = c => { if (c) throw err('DR_BAD_REQUEST') }
+/** 连线：一次一对。answer = [[左,右],…] */
+function judgeMatch(answer, done, p) {
+  const [l, k] = Array.isArray(p.pair) ? p.pair : []
+  bad(!answer.some(a => a[0] === l) || !answer.some(a => a[1] === k) || done.pairs.some(a => a[0] === l || a[1] === k))
+  if (!answer.some(a => a[0] === l && a[1] === k)) return { bad: [l, k] }
+  done.pairs.push([l, k]); return { bad: [], solved: done.pairs.length === answer.length }
+}
+/** 分类：一次一类，按 cats 的顺序。rows = 画面从上到下剩下的每一条，in = 划到这一类里的。只回第一条错的；它上面的都对 */
+function judgeSort(answer, done, p) {
+  const left = Object.keys(answer.placement).filter(i => !done.placement[i]), n = Object.keys(done.cats).length, cat = answer.cats[n]
+  bad(p.cat !== cat || !Array.isArray(p.rows) || !Array.isArray(p.in) || p.rows.length !== left.length || new Set(p.rows).size !== left.length || p.rows.some(i => !left.includes(i)) || p.in.some(i => !left.includes(i)))
+  const x = p.rows.find(i => (answer.placement[i] === cat) !== p.in.includes(i)); if (x !== undefined) return { bad: [x] }
+  p.in.forEach(i => { done.placement[i] = cat }); done.cats[cat] = 1
+  const last = n === answer.cats.length - 2; if (last) p.rows.forEach(i => { if (!done.placement[i]) done.placement[i] = answer.cats[n + 1] })
+  return { bad: [], solved: last }
+}
+/** 排序：回每一条接不上的缝，用缝下面那一条的 id */
+function judgeOrder(answer, done, p) {
+  bad(!Array.isArray(p.order) || p.order.length !== answer.length || new Set(p.order).size !== answer.length || p.order.some(i => !answer.includes(i)))
+  const x = p.order.filter((i, k) => k && answer.indexOf(i) !== answer.indexOf(p.order[k - 1]) + 1)
+  if (x.length) return { bad: x }; done.order = p.order.slice(); return { bad: [], solved: true }
+}
+/** 选字：回错在第几个字，从 0 数 */
+function judgeSpell(answer, done, p) {
+  const a = [...answer], t = typeof p.text === 'string' ? [...p.text] : []; bad(t.length !== a.length)
+  const x = t.map((c, i) => c === a[i] ? -1 : i).filter(i => i >= 0)
+  if (x.length) return { bad: x }; done.text = p.text; return { bad: [], solved: true }
+}
+const JUDGE = { match: judgeMatch, sorting: judgeSort, order: judgeOrder, spell: judgeSpell }
+
+/** 记一笔变化。why：wrong stop clean pet reroll heal use swap */
+const note = (r, k, n, why, x) => { if (n) { r.log.unshift(Object.assign({ k, n, why }, x)); r.log.length = Math.min(r.log.length, LOG) } }
+const isMiss = (r, s) => r.missed.includes(s)
+/** 走一步。die() 只在真的要掷的时候才叫；重复的请求不叫它，也不改任何东西。
+    core 是原来的规则；外面这一层只加记录、计数、道具，不改 core 算出来的数 */
+function step(r, o, die) {
+  if (o.op === 'stop' && isMiss(r, o.stop)) o = Object.assign({}, o, { clean: false })
+  const was = r.stat && Object.assign({}, r.stat), n0 = r.done.length, t0 = r.side && r.side.tries
+  core(r, o, die)
+  const why = { wrong: 'wrong', deed: 'pet', reroll: 'reroll', heal: 'heal', item: 'use', hint: 'swap', check: 'wrong' }[o.op], graded = GRADED.includes(o.kind)
+  if (o.op === 'wrong' && graded) { r.tally.wrong++; if (!isMiss(r, o.stop)) r.missed.push(o.stop) }
+  if (o.op === 'side' && r.side.tries !== t0 && graded && !o.right) r.tally.wrong++
+  if (was) for (const k of ['hp', 'sta', 'luck']) note(r, k, r.stat[k] - was[k], why || (k === 'sta' ? 'stop' : k === 'hp' ? 'wrong' : 'clean'), o.op === 'item' ? { id: itemAt(o.stop) } : o.op === 'side' ? { stop: 0 } : o.stop !== undefined ? { stop: o.stop } : {})
+  if (o.op === 'stop' && r.done.length !== n0 && !o.skip) {
+    r.tally.act++
+    if (o.clean && graded) {
+      if (!r.hinted.includes(o.stop)) r.tally.first++
+      if (!r.cfg.itemStops || r.cfg.itemStops.includes(o.stop)) r.items.push({ stop: o.stop, id: itemAt(o.stop), in: r.items.filter(i => i.in === 'bag').length < BAG ? 'bag' : 'wait' })
+    }
+  }
+  return r
+}
+const WHY = { wrong: '答错', clean: '一次答对', reroll: '重掷', heal: '撞回来的', swap: '换提示' }
+/** 一笔变化给玩家看的字。pet 是名字，place 是站名（取前 6 个字） */
+const LOGTEXT = (l, pet, place) => (l.why === 'stop' ? '走到' + String(place).slice(0, 6) : l.why === 'pet' ? '和' + pet + '一起' : l.why === 'use' ? '使用' + ITEMS[l.id].name : WHY[l.why]) + ' ' + (l.n > 0 ? '+' : '') + l.n
+const itemAt = stop => GIVE[(stop - 1) % GIVE.length]
+function core(r, o, die) {
+  if (o.by === 'other') throw err('DR_NOT_YOURS')
+  switch (o.op) {
+    case 'start': {
+      if (r.start) return r
+      const n = die(), need = r.cfg.startNeed
+      r.start = { n, need, total: n, ok: n === 20 || n >= need, crit: n === 20, lucky: false, bonus: [], extra: base(n) - n, base: base(n), canReroll: false, final: true }
+      r.pet = PETS.includes(o.pet) ? o.pet : 'peng'
+      return r
+    }
+    case 'points': {
+      if (!r.start) throw err('DR_ORDER')
+      const v = { hp: o.hp, sta: o.sta, luck: o.luck }
+      if (r.points) return r
+      if (!pointsOk(r.start.base, v)) throw err('DR_POINTS')
+      r.points = v; r.stat = Object.assign({}, v)
+      return r
+    }
+    case 'wrong': {
+      if (!r.points) throw err('DR_ORDER')
+      if (GRADED.includes(o.kind) && !r.cfg.safeStops.includes(o.stop)) r.stat.hp = Math.max(0, r.stat.hp - 1)
+      return r
+    }
+    case 'stop': {
+      if (!r.points) throw err('DR_ORDER')
+      if (r.done.includes(o.stop)) return r
+      r.done.push(o.stop); road(r, o)
+      if (o.skip) return r
+      /* 走到终点站那一次不扣，免得撞球挡在结局前面 */
+      if (!r.over && (!r.cfg.staStops || r.cfg.staStops.includes(o.stop))) r.stat.sta = Math.max(0, r.stat.sta - 1)
+      if (o.clean && GRADED.includes(o.kind) && (!r.cfg.luckStops || r.cfg.luckStops.includes(o.stop))) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1)
+      return r
+    }
+    case 'deed': {
+      if (!r.points) throw err('DR_ORDER')
+      if (!Number.isInteger(o.stop) || o.stop < 1 || o.stop > r.stops) throw err('DR_BAD_REQUEST')
+      if (!reached(r, o.stop)) throw err('DR_ORDER')
+      if (r.deeds.includes(o.stop)) return r
+      r.deeds.push(o.stop)
+      /* 小游戏奖励，每站一次。hint 由服务器自己查：这一站的题有没有还没看过的提示，手机传的不算 */
+      if (o.hint && !r.done.includes(o.stop)) { r.gifts.push({ stop: o.stop, k: 'hint', n: 1 }); r.passes[o.stop] = (r.passes[o.stop] || 0) + 1 }
+      else { const v = Math.min(CAP.luck, r.stat.luck + 1); r.gifts.push({ stop: o.stop, k: 'luck', n: v - r.stat.luck }); r.stat.luck = v }
+      return r
+    }
+    case 'roll': {
+      if (o.at !== 'mid' && o.at !== 'end') throw err('DR_BAD_REQUEST')
+      if (r[o.at]) return r
+      if (r.points && zero(r).length) throw err('DR_ZERO')
+      if (canRoll(r) !== o.at) throw err('DR_ORDER')
+      const d = r[o.at] = throwDie(r, o.at, die())
+      d.rerolled = false; d.final = false; d.canReroll = !d.ok && r.stat.luck > 0
+      if (!d.canReroll) settle(r, o.at)
+      return r
+    }
+    case 'reroll': {
+      if (o.at !== 'mid' && o.at !== 'end') throw err('DR_BAD_REQUEST')
+      const d = r[o.at]; if (!d) throw err('DR_ORDER')
+      if (d.rerolled) return r
+      if (d.final) throw err(d.ok || d.luck > 0 ? 'DR_SETTLED' : 'DR_NO_LUCK')
+      r.stat.luck = 0
+      const first = { n: d.n, total: d.total, luck: d.luck }
+      r[o.at] = Object.assign(throwDie(r, o.at, die(), d.bonus), { rerolled: true, first })
+      settle(r, o.at)
+      return r
+    }
+    case 'accept': {
+      if (o.at !== 'mid' && o.at !== 'end') throw err('DR_BAD_REQUEST')
+      if (!r[o.at]) throw err('DR_ORDER')
+      if (!r[o.at].final) settle(r, o.at)
+      return r
+    }
+    case 'heal': {
+      if (!['hp', 'sta', 'all'].includes(o.what)) throw err('DR_BAD_REQUEST')
+      if (!r.points) throw err('DR_ORDER')
+      const seq = o.what === 'all' ? r.heals.hp + r.heals.sta : r.heals[o.what]
+      if (o.seq < seq) return r
+      if (o.seq > seq) throw err('DR_BAD_REQUEST')
+      const need = zero(r).filter(k => o.what === 'all' || k === o.what)
+      if (!need.length) throw err('DR_ORDER')
+      need.forEach(k => { r.stat[k] = clamp(r.cfg.heal[k], 1, 5); r.heals[k]++ })
+      return r
+    }
+    case 'side': {
+      if (!r.side) throw err('DR_ORDER')
+      if (r.side.done || o.seq < r.side.tries) return r
+      if (o.seq > r.side.tries) throw err('DR_BAD_REQUEST')
+      r.side.tries++
+      if (o.right) { r.side.done = true; if (r.side.tries === 1 && GRADED.includes(o.kind)) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1) } else if (GRADED.includes(o.kind)) r.stat.hp = Math.max(0, r.stat.hp - 1)
+      return r
+    }
+    /* 逐项判题。o.answer 是服务器自己从这一局冻住的题里拿的，手机不传 */
+    case 'check': {
+      if (!r.points) throw err('DR_ORDER')
+      const f = JUDGE[o.kind], side = o.stop === 0; if (!f) throw err('DR_BAD_REQUEST')
+      if (side ? r.side && r.side.done : r.done.includes(o.stop)) return r
+      if (side ? !r.side : o.stop !== r.now) throw err('DR_ORDER')
+      const j = r.judge && r.judge.stop === o.stop ? r.judge : { stop: o.stop, kind: o.kind, seq: 0, result: '', bad: [], done: o.kind === 'match' ? { pairs: [] } : o.kind === 'sorting' ? { placement: {}, cats: {} } : o.kind === 'spell' ? { text: '' } : { order: [] } }
+      if (o.seq < j.seq || j.result === 'solved') return r
+      if (o.seq > j.seq) throw err('DR_BAD_REQUEST')
+      const v = f(o.answer, j.done, o); r.judge = j; j.seq++; j.bad = v.bad; j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
+      if (v.bad.length) { r.tally.wrong++; if (!isMiss(r, o.stop)) r.missed.push(o.stop); if (!r.cfg.safeStops.includes(o.stop)) r.stat.hp = Math.max(0, r.stat.hp - 1) }
+      return r
+    }
+    /* 用 1 点幸运换这一站下一条提示。o.hint：服务器查到还有没看过的 */
+    case 'hint': {
+      if (!r.points) throw err('DR_ORDER')
+      if (o.seq < r.swaps) return r
+      if (o.seq > r.swaps) throw err('DR_BAD_REQUEST')
+      if (o.stop !== r.now || !o.hint || r.passes[o.stop]) throw err('DR_ORDER')
+      if (r.stat.luck < 1) throw err('DR_NO_LUCK')
+      r.stat.luck--; r.swaps++; r.passes[o.stop] = 1; return r
+    }
+    /* 看了一条提示（现有的看提示接口里调，不是单独的接口）。有免单就用掉一张 */
+    case 'look': {
+      if (!r.hinted.includes(o.stop)) r.hinted.push(o.stop)
+      if (r.passes[o.stop]) { r.passes[o.stop]--; if (!r.passes[o.stop]) delete r.passes[o.stop] }
+      return r
+    }
+    case 'item': {
+      if (!r.points) throw err('DR_ORDER')
+      if (!['use', 'drop', 'take'].includes(o.do)) throw err('DR_BAD_REQUEST')
+      if (r.gone.includes(o.stop)) return r
+      const i = r.items.findIndex(x => x.stop === o.stop), it = r.items[i]; if (!it) throw err('DR_ORDER')
+      if (o.do === 'take') { if (it.in === 'bag') return r; if (r.items.filter(x => x.in === 'bag').length >= BAG) throw err('DR_BAG_FULL'); it.in = 'bag'; return r }
+      if (o.do === 'use') { const d = ITEMS[it.id]; if (it.in !== 'bag' || !d.stat) throw err('DR_ORDER'); if (r.stat[d.stat] >= CAP[d.stat]) throw err('DR_FULL'); r.stat[d.stat] = Math.min(CAP[d.stat], r.stat[d.stat] + d.d) }
+      r.items.splice(i, 1); r.gone.push(o.stop); return r
+    }
+    default: throw err('DR_BAD_REQUEST')
+  }
+}
+/** 对外的样子（只有数，不含文字） */
+function view(r) {
+  const s = JSON.parse(JSON.stringify(r))
+  return { pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), gifts: s.gifts, items: s.items.map(i => Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judge && Object.assign(s.judge, s.judge.kind === 'sorting' ? { done: { placement: s.judge.done.placement } } : {}), log: s.log, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }
+}
+module.exports = { LOGTEXT, BAG, LOG, ITEMS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, judge, create, step, view }

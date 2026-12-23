@@ -25,6 +25,13 @@
       ]
     },
     {
+      "root": "pages/playrun",
+      "name": "subpackagePlayrun",
+      "pages": [
+        "index/index"
+      ]
+    },
+    {
       "root": "pages/publishkit",
       "name": "subpackagePublishkit",
       "pages": [

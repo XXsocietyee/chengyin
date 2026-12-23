@@ -1,0 +1,89 @@
+// 时钟。动画一律走它，不直接用 Date.now / setTimeout，检查时才能快进。
+// clock = { now(), raf(fn) -> id, caf(id), wait(ms) -> Promise<到点 true，中途 free 是 false>, free() }
+function build(now, raf, caf) {
+  let dead = false;
+  const live = new Set();
+  const waiting = new Set();
+  const clock = {
+    now,
+    raf(fn) {
+      if (dead) return 0;
+      const id = raf((t) => {
+        live.delete(id);
+        if (!dead) fn(t);
+      });
+      live.add(id);
+      return id;
+    },
+    caf(id) {
+      live.delete(id);
+      caf(id);
+    },
+    wait(ms) {
+      if (dead) return Promise.resolve(false);
+      const end = now() + ms;
+      return new Promise((resolve) => {
+        waiting.add(resolve);
+        const step = () => {
+          if (now() < end) {
+            clock.raf(step);
+            return;
+          }
+          waiting.delete(resolve);
+          resolve(true);
+        };
+        step();
+      });
+    },
+    // 组件离开时调用：还没跑的帧全部作废
+    free() {
+      dead = true;
+      live.forEach((id) => caf(id));
+      live.clear();
+      waiting.forEach((resolve) => resolve(false));
+      waiting.clear();
+    },
+  };
+  return clock;
+}
+
+// 真机：用画布自己的 requestAnimationFrame；没有画布时退回 16ms 定时器
+function canvasClock(canvas) {
+  const t0 = Date.now();
+  const has = canvas && typeof canvas.requestAnimationFrame === 'function';
+  return build(
+    () => Date.now() - t0,
+    has ? (fn) => canvas.requestAnimationFrame(fn) : (fn) => setTimeout(fn, 16),
+    has ? (id) => canvas.cancelAnimationFrame(id) : (id) => clearTimeout(id),
+  );
+}
+
+// 检查和截图：adv(ms) 才往前走，一格 frame 毫秒
+function fakeClock(frame = 16) {
+  let t = 0;
+  let seq = 0;
+  let queue = [];
+  const clock = build(
+    () => t,
+    (fn) => {
+      seq += 1;
+      queue.push({ id: seq, fn });
+      return seq;
+    },
+    (id) => {
+      queue = queue.filter((q) => q.id !== id);
+    },
+  );
+  clock.adv = (ms) => {
+    const end = t + ms;
+    while (t < end) {
+      t = Math.min(end, t + frame);
+      const run = queue;
+      queue = [];
+      run.forEach((q) => q.fn(t));
+    }
+  };
+  return clock;
+}
+
+module.exports = { canvasClock, fakeClock };
