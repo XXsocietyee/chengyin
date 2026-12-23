@@ -3138,6 +3138,7 @@ Page({
    */
   applyEditingTopic(detail) {
     if (!isEditingTopicPayload(detail)) { this._resetStructureAlts(); return false; }
+    const heldSide = this._adoptServerDraft && diceRun.unfinished(this.data.formData); // 刚存完换版本:没送上去的支线要留住
     this._playSetupLoadedFor = ''; // L03-082:换上服务端版本(规则里已无可玩时段)后,下次打开主题详情重读游玩设置
     const topic = detail.topic || {};
     const productType = Number(topic.productType) === 2 ? 2 : 1;
@@ -3230,7 +3231,7 @@ Page({
     this._syncRuntimeStats();
     this._ensureLocalIds();
     this._materializeCityStoryChapters();
-    this._captureDice(detail.chapters);
+    this._captureDice(detail.chapters, heldSide);
     this.captureEntryTicketSnapshot();
     this._captureLockedSnapshot();
     this.updateAllStatistics();
@@ -3914,7 +3915,7 @@ Page({
       'formData.chapters': chapters,
       pendingMaterials
     });
-    if (sourceData.diceRefs) this.setData({ 'formData.diceRefs': { stops: sourceData.diceRefs.stops, pets: sourceData.diceRefs.pets } }); // 章在这里换了本机编号,结局按先后重记
+    if (sourceData.diceRefs) this.setData({ 'formData.diceRefs': { stops: sourceData.diceRefs.stops, pets: sourceData.diceRefs.pets, todo: sourceData.diceRefs.todo || 0 } }); // 章在这里换了本机编号,结局按先后重记
     const aiDraftKey = aiDraftStorageKey();
     if (aiDraftKey) wx.removeStorageSync(aiDraftKey);
     this.updateAllStatistics();
@@ -7801,7 +7802,7 @@ Page({
     let chapters, journeyRules, castConfig;
     try {
       const currentRules = this.data.editScope === 'WHITELIST' ? this.data.formData.journeyRules || ''
-        : diceRun.rulesForSave(this.data.formData, this._routeGraph);
+        : diceRun.rulesForSave(this.data.formData, this._routeGraph, !!(options && options.draft));
       if (this.data.editScope !== 'WHITELIST' && attributeBinding.parse(currentRules).attributeBinding && !this._attributeRegistryWriteReady) {
         throw new Error('请在顶部设置的初始状态中重新读取并确认属性；当前内容已保留在本机');
       }
@@ -7839,7 +7840,7 @@ Page({
     }));
 
     // 准备API数据
-    const runtimeIssue = draft ? '' : (this._structureIssue() || {}).error || this._validateRuntimeConfig() || diceRun.placeIssue(this.data.formData, this._routeGraph); // structure
+    const runtimeIssue = draft ? '' : (this._structureIssue() || {}).error || this._validateRuntimeConfig() || diceRun.publishIssue(this.data.formData, this._routeGraph); // structure
     if (runtimeIssue) { cyToast(runtimeIssue); return null; }
     let apiData = {
       name: this.data.formData.name,
@@ -8416,11 +8417,16 @@ Page({
         this.setData({ draftSaving: false,
           submitError: err.submitError, submitErrorRetry: err.submitErrorRetry, submitErrorNeedsEdit: err.submitErrorNeedsEdit,
           themeSaveState: 'saved', themeSaveLabel: SAVE_STATE_LABELS.saved });
-        if (automatic) return;
+        const partSaved = !!diceRun.unfinished(this.data.formData);
+        if (automatic) {
+          if (partSaved && !this._diceHeldTold) cyToast('支线没填完，先只存在本机');
+          this._diceHeldTold = partSaved;
+          return;
+        }
         this._resultSheetNext = '';
         this.setData({
           resultSheet: { show: true, kind: 'success', title: recheck ? '已核对上次保存，请再点发布' : '草稿已保存到云端',
-            sub: '已存草稿，可在「我的项目」继续编辑', meta: '',
+            sub: '已存草稿，可在「我的项目」继续编辑', meta: partSaved ? '支线没填完，先只存在本机' : '',
             why: '', duration: RESULT_SHEET_MS }
         });
       },

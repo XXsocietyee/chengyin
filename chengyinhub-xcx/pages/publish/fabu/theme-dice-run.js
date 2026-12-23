@@ -25,11 +25,28 @@ function picsOf(chapters) {
 }
 const endsOf = (form, graph) => (form.routeMode === 'BRANCH_GRAPH' && graph ? graph.terminalNodeIds : []);
 
+/**
+ * 支线没填完时回 {side, todo},填完了回 null。服务端存草稿也按填完的标准查,带着它整份草稿都会被拒,
+ * 所以存草稿时没填完的先不送,留在本机;存完换上云端那一份时再放回来(_captureDice)。发布时照送,由 publishIssue 拦下。
+ */
+function unfinished(form) {
+  const side = (runOf(form.journeyRules) || {}).side, todo = (form.diceRefs || {}).todo || 0;
+  return side && (noStory(side) || (side.question && todo)) ? { side, todo } : null;
+}
+const noStory = side => !String(side.title || '').trim() || !(side.lines || []).some(t => String(t).trim());
+function withoutUnfinished(run) {
+  const out = Object.assign({}, run);
+  if (noStory(run.side)) delete out.side;
+  else { out.side = Object.assign({}, run.side); delete out.side.question; }
+  return out;
+}
+
 /** 组装保存内容用:号照现在的先后换好、空栏去掉。没有掷骰的规则原样返回,一个字不变。不动 formData。 */
-function rulesForSave(form, graph) {
+function rulesForSave(form, graph, draft) {
   const raw = form.journeyRules || '', run = runOf(raw);
   if (!run) return raw;
-  const now = refs.align(run, form.diceRefs, form.chapters, form.themeRuntimeConfig).run;
+  let now = refs.align(run, form.diceRefs, form.chapters, form.themeRuntimeConfig).run;
+  if ((draft || run.enabled !== true) && unfinished(form)) now = withoutUnfinished(now);
   return withRun(raw, refs.outgoing(now, stopsOf(form.chapters, endsOf(form, graph))));
 }
 
@@ -46,10 +63,11 @@ function follower(payload) {
   };
 }
 
-/** 发布前:骰子在下一章,而那一章还没存过、没有章号,发出去玩家那边找不到它。 */
-function placeIssue(form, graph) {
+/** 发布前:支线没填完;骰子在下一章,而那一章还没存过、没有章号,发出去玩家那边找不到它。 */
+function publishIssue(form, graph) {
   const run = runOf(form.journeyRules);
   if (!run || run.enabled !== true) return '';
+  if (unfinished(form)) return '掷骰的支线还没填完';
   const chapters = (form.chapters || []).map((ch, i) => (ch && !ch.id ? Object.assign({}, ch, { id: 'new-' + i }) : ch));
   const now = refs.align(run, form.diceRefs, chapters, form.themeRuntimeConfig).run;
   return /^new-/.test(refs.outgoing(now, stopsOf(chapters, endsOf(form, graph))).afterChapter || '')
@@ -69,15 +87,21 @@ function settle(form) {
 const data = { diceRun: null, diceOn: false, diceStops: [], diceEndings: [], dicePics: [], diceLook: 'stardust', dicePal: 'default', dicePet: 'peng', diceSheetOpen: false, diceTryOpen: false };
 
 const methods = {
-  /** 内容刚换成云端的:记下每个号是哪一站、哪个结局。saved = 云端那几章,结语还在正文块里。 */
-  _captureDice(saved) {
-    const form = this.data.formData, run = runOf(form.journeyRules);
+  /** 内容刚换成云端的:记下每个号是哪一站、哪个结局。saved = 云端那几章,结语还在正文块里;held = 存草稿时留在本机的支线。 */
+  _captureDice(saved, held) {
+    const form = this.data.formData;
+    let run = runOf(form.journeyRules);
     if (!run) { if (form.diceRefs) this.setData({ 'formData.diceRefs': null }); return; }
     const patch = { 'formData.diceRefs': refs.loaded(form.chapters, form.journeyStory) };
     // 别处写进库的结语可能是别的 key,编辑器一存就换成 cap-end,骰子跟着换
     const onCap = run.afterKey && run.afterKey !== CAP_END && (saved || []).some(ch => ch && (!run.afterChapter || String(ch.id) === String(run.afterChapter))
       && (ch.blocks || []).some(b => b && b.type === 'cap' && b.cap === 'end' && b.key === run.afterKey));
-    if (onCap && this.data.editScope !== 'WHITELIST') patch['formData.journeyRules'] = withRun(form.journeyRules, Object.assign({}, run, { afterKey: CAP_END }));
+    if (onCap && this.data.editScope !== 'WHITELIST') run = Object.assign({}, run, { afterKey: CAP_END });
+    if (held) {
+      run = Object.assign({}, run, { side: held.side });
+      if (held.todo) patch['formData.diceRefs'].todo = held.todo;
+    }
+    if (held || (onCap && this.data.editScope !== 'WHITELIST')) patch['formData.journeyRules'] = withRun(form.journeyRules, run);
     this.setData(patch);
   },
   /** 本机草稿、复制来的草稿:记过的留着,缺的按现在的先后补上。 */
@@ -96,12 +120,13 @@ const methods = {
       run = next.run;
       who = next.refs;
     }
+    if (run) patch.dicePet = petChoice.current();
     this.setData(Object.assign(patch, {
       diceRun: run, diceOn: !!run && run.enabled === true,
       diceStops: stopsOf(form.chapters, endsOf(form, this._routeGraph)),
       diceEndings: refs.endingsOf(form.chapters, who, form.themeRuntimeConfig),
       dicePics: picsOf(form.chapters),
-      diceLook: pick(LOOKS, look.style), dicePal: pick(PALS, look.palette), dicePet: run ? petChoice.current() : 'peng', // 没有掷骰的主题不去读宠物
+      diceLook: pick(LOOKS, look.style), dicePal: pick(PALS, look.palette),
     }));
   },
   onDiceRunChange(e) {
@@ -121,15 +146,16 @@ const methods = {
   },
   onDiceQuestion(e) { // run-try 的 change
     const run = this.data.diceRun;
-    if (!run) return;
+    if (!run || this.data.editScope === 'WHITELIST') return;
     const side = Object.assign({ title: '', lines: [], gift: '' }, run.side, { question: e.detail.value });
     if (!side.question) delete side.question;
     const next = Object.assign({}, run, { side });
     if (!side.question && !side.title && !side.lines.length && !side.gift) delete next.side;
     this.onDiceRunChange({ detail: { value: next } });
+    if (this.data.formData.diceRefs) this.setData({ 'formData.diceRefs': Object.assign({}, this.data.formData.diceRefs, { todo: side.question ? e.detail.issues || 0 : 0 }) });
   },
   onDiceSheet(e) { this.setData({ diceSheetOpen: !!e.detail.open }); },
   onDiceTry(e) { this.setData({ diceTryOpen: !!e.detail.open }); },
 };
 
-module.exports = { data, methods, picsOf, rulesForSave, settle, follower, placeIssue };
+module.exports = { data, methods, picsOf, rulesForSave, settle, follower, publishIssue, unfinished };
