@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+'use strict';
+// 选图：六个时刻，左网页右小程序，同一刻。手、假时钟、开页面都用 ../m5-0/walk.js 的。
+//   git worktree add ../proto origin/proto/dice-run
+//   node chengyinhub-xcx/tests/playrun/cmp-image/six.js image paper yellow [--out 目录] [--only 开场,答错]
+// KEEP=目录：网页那一版只拍一次；V=1：每拍一张说一声；XCX=目录：换一份小程序代码来拍（改之前的）
+const fs = require('fs'), os = require('os'), path = require('path');
+const { chromium } = require('playwright');
+const only = (() => { const i = process.argv.indexOf('--only'); return i < 0 ? null : process.argv.splice(i, 2)[1].split(','); })();
+const { serve, COMMON, side, PROTO, XCX } = require('../m5-0/walk.js');
+const { buildPage } = require('../../../scripts/dice-shot/page.js');
+const { ring } = require('../../../pages/playrun/components/q-image/engine/shape.js');
+const { back } = require('../m5-0/back.js');
+const A = process.argv.slice(2), i0 = A.indexOf('--out'), OUT = path.resolve(i0 < 0 ? path.join(__dirname, 'shots') : A.splice(i0, 2)[1]), [, look, pal = 'default'] = A;
+
+// 云端没有显卡，一帧要画几百毫秒：不截的帧只走时间不画，截之前那一帧才画
+const LAZY = () => { window.DRAW = 1; const P = WebGLRenderingContext.prototype, d = P.drawArrays; P.drawArrays = function (...a) { if (window.DRAW || !this.canvas.isConnected || this.getParameter(this.FRAMEBUFFER_BINDING)) d.apply(this, a); }; };
+const lazy = (S) => { const shot = S.shot; S.draw = (on) => S.page.evaluate((v) => { window.DRAW = v; const k = window.SHOT && SHOT.live.kid(); if (v && k && k.r && k.r.kick) k.r.kick(); }, on); S.shot = async (k) => { await S.draw(1); await S.go(33); await shot(k); await S.draw(0); if (process.env.V) console.log(S.name, k, Math.round(S.t), Math.round(performance.now())); }; return S; };
+const touch = (el, t, p) => { const x = new Touch({ identifier: 1, target: el, clientX: p[0], clientY: p[1] }); el.dispatchEvent(new TouchEvent({ down: 'touchstart', move: 'touchmove', up: 'touchend' }[t], { bubbles: true, cancelable: true, touches: t === 'up' ? [] : [x], changedTouches: [x] })); };
+async function proto(b, port) {
+  const p = await b.newPage({ viewport: { width: 1300, height: 900 } }); await p.route((u) => u.hostname !== '127.0.0.1' && u.protocol.startsWith('http'), (r) => r.abort()); await p.clock.install({ time: 1.7e12 }); await p.goto(`http://127.0.0.1:${port}/index.html`); await p.evaluate(COMMON); await p.evaluate(LAZY); await p.clock.pauseAt(1.7e12 + 60000);   // 不停住的话假时钟还会跟着真时间走，云端画得慢，网页就跑到前面去了
+ 
+  await p.evaluate(([l, c]) => { Element.prototype.setPointerCapture = () => {}; Element.prototype.releasePointerCapture = () => {}; window.F = FINGER((el, t, q) => el.dispatchEvent(new PointerEvent('pointer' + t, { pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1, clientX: q[0], clientY: q[1] }))); RP.set(0, l, c === 'default' ? '' : c); RP.q('image'); }, [look, pal]);
+  const S = await side('proto', p); await p.clock.runFor(16); for (let i = 0; i < 200 && !(await p.evaluate(() => !!JN.X())); i++) await p.clock.runFor(16);
+  S.clip = await p.evaluate(() => { const r = document.querySelector('#ph').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; });
+  S.go0 = () => p.waitForTimeout(150);
+  return lazy(Object.assign(S, { name: '网页' }));
+}
+async function shell(b) {
+  const html = path.join(os.tmpdir(), `six-${look}-${pal}-${process.pid}.html`); fs.writeFileSync(html, buildPage(path.join(process.env.XCX || XCX, 'pages/playrun/components/q-shell')).html);
+  const p = await b.newPage({ viewport: { width: 390, height: 844 } }), site = path.join(PROTO, 'proto/run/site'), give = (r, f) => (fs.existsSync(f) ? r.fulfill({ path: f, headers: { 'access-control-allow-origin': '*' } }) : r.abort());
+  await p.route(/pets5-1\//, (r) => give(r, path.join(site, 'pet', /pets5-1\/\w+\/(\w+)@/.exec(r.request().url())[1] + '.webp'))); await p.route(/sample\.test\//, (r) => give(r, path.join(site, 'assets/sample', path.basename(r.request().url()))));
+  await p.goto('file://' + html); await p.evaluate(COMMON); await p.evaluate(LAZY); await p.evaluate(back(look, pal)); const F64 = (n) => fs.readFileSync(path.join(site, 'assets/fonts', n)).toString('base64');
+  await p.addStyleTag({ content: [['CyMaShan', 'mashan.woff2'], ['CyWenKai', 'wenkai-sub.woff2']].map(([n, f]) => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${F64(f)}) format('woff2')}`).join('') }); await p.evaluate(() => Promise.all(['CyMaShan', 'CyWenKai'].map((n) => document.fonts.load('20px ' + n, '末班船她'))));
+  await p.evaluate(`window.F = FINGER(${touch})`);
+  await p.evaluate(async ([l, c]) => {
+    Math.random = () => 0.01;   // 示范从第一张开始，和原型同一张
+    const mk = document.createElement.bind(document); window.Image = function () { return Object.assign(mk('img'), { crossOrigin: 'anonymous' }); };   // 样例图不能弄脏画布，不然贴图传不上去
+    await SHOT.open({ scene: 'walk-image', look: l, pal: c, pet: 'peng' }); BACK(document.getElementById('phone'));
+    const L = SHOT.live; let n = 0; const tick = () => { if (L.acts.length > n) { n = L.acts.length; L.judge(); } SHOT.clock.raf(tick); }; tick();
+  }, [look, pal]);
+  fs.unlinkSync(html);
+  return Object.assign(lazy(await side('shell', p)), { go0: () => p.waitForTimeout(150), name: '小程序' });
+}
+
+// 手停在半路，截完再走。P 是一串点，cut 是走到哪几成停
+async function path_(S, isP, P, ms, cut, tag) {
+  const off = isP ? [S.clip.x, S.clip.y] : [0, 0], n = P.length - 1, at = (u) => { const k = Math.min(n - 1e-6, u * n), i = Math.floor(k), t = k - i; return [P[i][0] + (P[i + 1][0] - P[i][0]) * t + off[0], P[i][1] + (P[i + 1][1] - P[i][1]) * t + off[1]]; };
+  await S.page.evaluate((p) => F.down(p), at(0)); const N = Math.round(ms / 33);
+  for (let i = 1; i <= N; i++) { await S.go(33); await S.page.evaluate((p) => F.move(p), at(i / N)); const c = cut.findIndex((x) => Math.round(x * N) === i); if (c >= 0) await S.shot(tag[c]); }
+  S.last = at(1);
+}
+const lift = (S) => S.page.evaluate((p) => F.up(p), S.last);
+const reading = (isP) => (isP ? () => JN.X() && JN.X().ph === 'read' : () => SHOT.live.s.data.st.read);
+
+async function run(S, isP, home) {
+  const p = S.page, box = (r) => [r.x, r.y, r.w, r.h].map((v) => Math.round(v * 10) / 10);
+  if (!isP) await S.page.waitForTimeout(100); await S.go(450); await S.shot('开场 1'); await S.go(500); await S.shot('开场 2');
+  if (isP) { for (let i = 0; i < 60 && !(await p.evaluate(() => { const G = JN.kinds.image._.G(); if (G) G.cyc = 0; return !!G; })); i++) await S.go(33); }
+  await S.go0(); await S.go(600); await S.go0(); await S.shot('开场 3');
+  const c = isP ? 'JN.kinds.image._.G()' : '(SHOT.live.kid()||{r:{m:{}}}).r.m.g';
+  for (let i = 0; i < 120 && !(await p.evaluate(`${c}.lens.r>40&&${c}.ph==='play'`)); i++) await S.go(33); S.log.push(['示范镜片', Math.round(S.t)]); await S.go(500); await S.shot('示范 1'); await S.go(1700); await S.shot('示范 2');
+  await S.go(1300); if (isP) await S.geo();
+  const g = await S.geo(), R = g.R, a = R[1]; S.log.push(['图', R.map(box)]);
+  // 按下：图里按住不动
+  const L = [[a.x - a.w * 0.45, a.y + 6], [a.x - a.w * 0.45, a.y + 6.5]];
+  await path_(S, isP, L, 330, [1], ['按下']);
+  // 在图里慢慢看过去，放手
+  await lift(S); await S.go(500);
+  await path_(S, isP, Array.from({ length: 24 }, (_, i) => [a.x + a.w * (-0.6 + i * 0.05), a.y + Math.sin(i / 3.2) * a.h * 0.4]), 900, [0.6], ['按下 2']); await lift(S); await S.go(400); await S.shot('拖动 1');
+  // 圈到一半、快合上，接着就圈错
+  const loop = (i) => ring(R[i], i, 60, 0).map((q) => [q[0], q[1]]);
+  await path_(S, isP, loop(3), 1300, [0.5, 0.86], ['拖动 2', '拖动 3']); await lift(S);
+  S.log.push(['错 圈合上', S.t]); await S.go(260); await S.shot('答错 1'); await S.go(660); await S.shot('答错 2'); await S.go(1900); await S.shot('答错 3'); await S.go(3000); await S.shot('圈错过的');
+  await path_(S, isP, loop(2), 1300, [], []); await lift(S); const t0 = S.t;
+  await S.go(330); await S.shot('答对 1'); await S.go(700); await S.shot('答对 2'); await S.go(800); await S.shot('答对 3');
+  for (let i = 0; i < 160 && !(await p.evaluate(reading(isP))); i++) { if (await p.evaluate(`!!${c}&&${c}.win>2.6`)) await S.draw(1); await S.go(33); } await S.go0(); S.log.push(['读回复，圈合上以后', S.t - t0]); await S.go(1000); await S.shot('答对 4');
+  await S.go(2600); await S.shot('收场 1');
+  S.log.push(await p.evaluate((x) => { const o = document.querySelector(x ? '#ph' : '#phone').getBoundingClientRect(), r = (s) => { const e = document.querySelector(s); if (!e) return null; const q = e.getBoundingClientRect(); return [q.left - o.left, q.top - o.top, q.width, q.height].map((v) => Math.round(v * 10) / 10); }; return x ? { 图: r('.jn-o'), 字: r('.jn-r p'), 继续: r('.jn-go') } : { 图: r('.qs__img'), 字: r('.qs__p'), 继续: r('.qs__go') }; }, isP));
+  if (home) await p.evaluate((h) => { SHOT.live.opt.home2 = h; }, home);
+  await S.tap(isP ? '.jn-go' : '.qs__go'); await S.go0(); await S.go(isP ? 231 : 264); await S.shot('收场 2');
+  if (isP) S.home = await p.evaluate(() => { const o = document.querySelector('#ph').getBoundingClientRect(), q = document.querySelector('.jnim').getBoundingClientRect(); return { x: q.left - o.left, y: q.top - o.top, w: q.width }; });
+}
+
+async function main() {
+  const srv = await serve(path.join(PROTO, 'proto/run/site')), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
+  const one = async (S, isP, home) => { S.page.on('pageerror', (e) => errs.push(e.message)); try { await run(S, isP, home); } catch (e) { errs.push((isP ? '网页 ' : '小程序 ') + e.message); await S.shot('停在这里'); } return S; };
+  // 网页那一版不变，拍过一次就留着
+  const kept = process.env.KEEP && path.join(process.env.KEEP, `${look}-${pal}.json`), old = kept && fs.existsSync(kept) && JSON.parse(fs.readFileSync(kept, 'utf8'), (k, v) => (v && v.type === 'Buffer' ? Buffer.from(v.data) : v));
+  const [P, H] = await Promise.all([old || proto(b, srv.address().port).then((S) => one(S, true)), shell(b).then((S) => one(S, false, { x: 24, y: 156, w: 342 }))]);
+  if (kept && !old) fs.writeFileSync(kept, JSON.stringify({ shots: P.shots, log: P.log, home: P.home }));
+  const at = (S, k) => { const x = S.shots.find((y) => y[0] === k); return x ? `<img src="data:image/png;base64,${x[1].toString('base64')}">` : '<i></i>'; };
+  const tags = [...new Set(P.shots.concat(H.shots).map((x) => x[0]))], G = {}; tags.forEach((k) => { const n = k.split(' ')[0]; (G[{ 示范: '开场示范', 圈错过的: '答错' }[n] || n] = G[{ 示范: '开场示范', 圈错过的: '答错' }[n] || n] || []).push(k); });
+  fs.mkdirSync(OUT, { recursive: true });
+  for (const n of Object.keys(G)) {
+    if (only && !only.includes(n)) continue;
+    const w = G[n].length * 796 - 8, m = await b.newPage({ viewport: { width: w, height: 844 } }); await m.setContent(`<style>body{margin:0;background:#f0f;display:flex;gap:8px;width:${w}px}div{display:flex;gap:4px}img,i{width:390px;height:844px;display:block}</style>${G[n].map((k) => `<div>${at(P, k)}${at(H, k)}</div>`).join('')}`);
+    const f = path.join(OUT, `${look}${pal === 'default' ? '' : '-' + pal}-${n}.jpg`); let q = 90; do { await m.screenshot({ path: f, type: 'jpeg', quality: q }); q -= 6; } while (fs.statSync(f).size > 300 * 1024 && q > 20); console.log(path.basename(f), Math.round(fs.statSync(f).size / 1024) + ' KB', 'Q' + (q + 6)); await m.close();
+  }
+  console.log('网页   ', JSON.stringify(P.log), JSON.stringify(P.home)); console.log('小程序 ', JSON.stringify(H.log)); if (errs.length) console.log('报错', errs.join('\n'));
+  await b.close(); srv.close(); process.exitCode = errs.length ? 1 : 0;
+}
+main().catch((e) => { console.error(e); process.exit(1); });
