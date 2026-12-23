@@ -10,6 +10,7 @@ const { colors } = require('../q-kit/colors.js');
 const { Mat, glyph, stub, tube, blur } = require('./mat.js');
 const { Model, tray, board, FIXED } = require('./model.js');
 const S = require('./style.js');
+const { mark } = require('./pet.js');
 
 const D = 2;
 const FACE = 'CyMaShan,STKaiti,"Kaiti SC",KaiTi,serif';
@@ -31,13 +32,20 @@ function Play(o) {
   // ---------- 摆匾 ----------
   const shape = (ch) => {
     if (G.gl[ch]) return G.gl[ch];
-    return (G.gl[ch] = pipe(glyph(ch, B.cw, B.ch, cy ? 1.06 : 0, FACE)));
+    return (G.gl[ch] = pipe(glyph(ch, B.cw, B.ch, cy ? 1.06 : 0, m0.abc ? S.SANS : FACE)));
   };
   const pipe = (k) => (cy ? tube(k, B.cw, B.ch, Math.max(Math.min(5, B.cw * 0.05), Math.min(8.5, B.cw * 0.03))) : k);
   // 灯牌上的缺口本身看不见，没有残笔就是一块空牌子：空位上弯一圈没亮的管子，放了字就没了
   const ring = (v, x, y) => Math.max(0, 1 - Math.abs(oval(v, x, y) - 0.94) * 0.384 * Math.min(B.cw, B.ch) / Math.max(4, B.cw * 0.018));
   // 缺口外面露着的那几笔
   const rest = (v) => v.left || (v.left = pipe(stub(v.stub, B.cw, B.ch, cy ? 1.06 : 0, cy ? (x, y) => oval(v, x, y) < 1 : null)));
+  // 残笔够不够看出这里缺一个字：缺口四周分八面，六面都有笔画才算够。不够就再给一圈淡的
+  const enough = (v) => {
+    if (v.see != null) return v.see;
+    const s = rest(v), n = new Array(8).fill(0);
+    for (let y = 0; y < B.ch; y += 2) for (let x = 0; x < B.cw; x += 2) if (s[y * B.cw + x] > 0.3 && oval(v, x, y) >= 0.94) n[Math.floor((Math.atan2(y / B.ch - 0.5 - v.o[1], x / B.cw - 0.5 - v.o[0]) / Math.PI + 1) * 4) % 8] += 1;
+    return (v.see = n.filter((k) => k > B.cw * 0.06).length >= 6);
+  };
   const oval = (v, x, y) => { const dx = x / B.cw - 0.5 - v.o[0], dy = y / B.ch - 0.5 - v.o[1]; return Math.sqrt(dx * dx / 0.152 + dy * dy / 0.14); };
   // 缺口的边：一个毛边的椭圆，0 在边上，负数在里面
   // 残笔只画到椭圆的 0.94，毛边不能缩得比它还小，不然笔画和缺口之间露出一条白
@@ -81,6 +89,7 @@ function Play(o) {
       v.x = cx; v.y = cyy; v.o = v.stub ? v.stub.o : SHIFT[(i * 3) % 8].map((k, j) => k * (j ? 0.6 : 0.2)); // 偏向跟残笔一起来；老题没有，按格号挑，横着少偏，不然切到格子边是一刀直线
       for (let y = 0; y < B.ch; y++) for (let X = 0; X < B.cw; X++) { const q = (cyy + y) * B.RW + cx + X, z = (dist(v, cx + X, cyy + y) - 1) * 0.384 * Math.min(B.cw, B.ch); m.v[q] = z; if (z < 0) id[q] = v.no; }
     });
+    mark(o.area, B.y + (B.py + B.ph) / D + 3);
     m0.vs.forEach((v) => { v.off = !!K && K.bad.indexOf(v.i) >= 0; ink(v); });
     // 手指示范时从笔画最多的那一行抹过去
     let top = 0;
@@ -92,16 +101,25 @@ function Play(o) {
     // 重开：只把摸过的那几格摆回来，没摸过的还要玩家自己摸；交过、说过错的不会再交一次
     const wet = K ? known.filter((v) => K.wet.indexOf(v.i) >= 0) : known;
     if (wet.length) m.soak(round(wet));
+    if (mat === 'survival') open(wet);
     if (K) { G.said = K.said; G.off = K.off; G.wait = K.wait ? now() : 0; }
     m.I = reduced || K ? 1 : 0;
     return true;
+  }
+  // 末世一开场是一整块黑石头：给好的字整格显出来，空位外面抹一圈淡的，数得出有几个。残笔没擦以前也看不见，都给
+  function open(wet) {
+    const own = m0.slots.map((s, i) => { const k = i % B.co; return FIXED.indexOf(s.kind) >= 0 && String(s.ch).trim() ? { x: B.px + 18 * D + (m0.rtl ? B.co - 1 - k : k) * B.cw, y: B.py + 13 * D + (i / B.co | 0) * B.ch } : wet.find((v) => v.slot === i); }).filter(Boolean);
+    if (own.length) m.show((x, y) => own.reduce((a, c) => Math.min(a, Math.max(c.x - x, x - c.x - B.cw, c.y - y, y - c.y - B.ch)), 99));
+    const bare = m0.vs.filter((v) => !m0.char(v)), w = 0.384 * Math.min(B.cw, B.ch);
+    m.rim((x, y) => bare.reduce((a, v) => (cell([v])(x, y) ? Math.max(a, 0.62 * (1 - Math.min(1, Math.abs((dist(v, x, y) - 1) * w - 9) / 7))) : a), 0));
   }
   const cell = (list) => (x, y) => list.some((v) => x >= v.x && x < v.x + B.cw && y >= v.y && y < v.y + B.ch);
   // 缺口连同外面一圈，毛边，不露出方框
   const round = (list) => (x, y) => list.some((v) => cell([v])(x, y) && dist(v, x, y) < 1.6);
   const tubeAt = (list) => { const t = cell(list); return (c, hw) => t((c.px[0] % hw) * 2, (c.px[0] / hw | 0) * 2); };
   function stamp(a, x0, y0, no) {
-    const dx = Math.round(B.cw * 0.16), dy = Math.round(B.ch * -0.14);
+    const tame = mat === 'stardust' && B.cw < 60 * D ? 0.5 : 1; // 小格子里错太开就认不出是哪个字了
+    const dx = Math.round(B.cw * 0.16 * tame), dy = Math.round(B.ch * -0.14 * tame);
     for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (y0 + y) * B.RW + x0 + x, on = no && id[i] === no, X = on ? x - dx : x, Y = on ? y - dy : y; m.g[i] = X >= 0 && X < B.cw && Y >= 0 && Y < B.ch ? a[Y * B.cw + X] : 0; }
   }
   // 有残笔：外面一直是残笔，里面是放的字，接不接得上自己看得出，和网页一样；全对以后（sure）换成整个字。
@@ -109,8 +127,8 @@ function Play(o) {
   function ink(v) {
     const ch = m0.char(v), a = ch ? shape(ch) : null;
     if (v.stub && !v.sure) {
-      const s = rest(v);
-      for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x, q = y * B.cw + x; m.g[i] = id[i] !== v.no ? s[q] : a ? a[q] : 0; m.f[i] = a ? 1 : 0; }
+      const s = rest(v), dim = cy && !a && !enough(v) ? 0.28 : 0;
+      for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x, q = y * B.cw + x; m.g[i] = id[i] !== v.no ? s[q] : a ? a[q] : 0; if (dim) m.g[i] = Math.max(m.g[i], dim * ring(v, x, y)); m.f[i] = a ? 1 : 0; }
       return;
     }
     if (a) stamp(a, v.x, v.y, v.off ? v.no : 0);
@@ -290,7 +308,7 @@ function Play(o) {
     const wait = !!G.wait;
     const p = {
       tray: S.tray(L, G.won ? 'won' : wait && G.dim ? 'wait' : ''),
-      tiles: m0.tiles.map((b, k) => { const q = L.at(k), off = !!b.v || (tile && tile.on && tile.b === b); return { k, t: b.t, style: S.tile(C, m, L.size) + S.place(q.x - L.x, q.y - L.y) + (off ? 'opacity:.13;' : '') + (tile && tile.b === b ? 'transform:scale(.95);' : ''), label: b.v ? `${b.t}，已放上，点一下拿回来` : `${b.t}，点一下放进空里` }; }),
+      tiles: m0.tiles.map((b, k) => { const q = L.at(k), off = !!b.v || (tile && tile.on && tile.b === b); return { k, t: b.t, style: S.tile(C, m, L.size, m0.abc) + S.place(q.x - L.x, q.y - L.y) + (off ? 'opacity:.13;' : '') + (tile && tile.b === b ? 'transform:scale(.95);' : ''), label: b.v ? `${b.t}，已放上，点一下拿回来` : `${b.t}，点一下放进空里` }; }),
       gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D), label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
       locked: wait || !!G.won,
     };
@@ -298,7 +316,7 @@ function Play(o) {
     if (key !== shown) { shown = key; out.set(p); }
   }
   const pad = (x, y, on) => out.set({ pad: S.pad(mat, C, B.x + x, B.y + y, on) });
-  const ghost = (k, dx, dy, z, a) => out.set(k < 0 ? { ghost: null } : { ghost: { t: m0.tiles[k].t, style: S.tile(C, m, L.size) + S.lift(mat) + S.place(L.at(k).x, L.at(k).y) + `transform:translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${z});opacity:${a == null ? 1 : a};` } });
+  const ghost = (k, dx, dy, z, a) => out.set(k < 0 ? { ghost: null } : { ghost: { t: m0.tiles[k].t, style: S.tile(C, m, L.size, m0.abc) + S.lift(mat) + S.place(L.at(k).x, L.at(k).y) + `transform:translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${z});opacity:${a == null ? 1 : a};` } });
 
   // ---------- 示范 ----------
   function demo() {
