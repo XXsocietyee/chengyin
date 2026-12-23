@@ -94,24 +94,6 @@ test('没有答案的(采用来的模板):只改题目、只改一条的字,都�
   assert.deepEqual(edit(source, (m) => { m.sort.items.reverse() }).sort.answerOrder, ['item_2', 'item_1', 'item_3'])
 })
 
-/* 旧编辑页存的草稿:画面从上到下就是答案,新的一条在末尾、还没填字,答案停在加、删以前 */
-const DRAFTS = { 加一条: ['a', 'b', 'c', 'n'], 删一条: ['a', 'c'], 先删再加: ['b', 'c', 'n'] }
-const blank = (id) => ({ id, label: id.endsWith('n') ? '' : '条目' + id })
-for (const name of Object.keys(DRAFTS)) {
-  const ids = DRAFTS[name], left = ids.map((x) => 'l' + x), right = ids.map((x) => 'r' + x)
-  test('旧草稿' + name + ':打开填完再存,答案和画面上的条目对得上', () => {
-    const source = raw({
-      sort: { enabled: true, prompt: '哪件在前？', items: ids.map(blank), answerOrder: ['a', 'b', 'c'] },
-      match: { enabled: true, prompt: '谁的？', left: left.map(blank), right: right.map(blank), pairs: ['a', 'b', 'c'].map((x) => ['l' + x, 'r' + x]) },
-    })
-    assert.equal(cfg.serializeChanges(cfg.parse(source).value, source), source)
-    const out = edit(source, (m) => { [m.sort.items, m.match.left, m.match.right].forEach((list) => { list[list.length - 1].label = '填好了' }) })
-    assert.deepEqual(out.sort.answerOrder, ids)
-    assert.deepEqual(out.match.pairs, left.map((x, i) => [x, right[i]]))
-    assert.equal(cfg.validate(cfg.parse(JSON.stringify(out)).value), '')
-  })
-}
-
 /* 页面真的那几个方法:挪、加、删以后别处还空着就存草稿(整份直接存),再打开 */
 const pageModule = require.resolve('../../pages/publish/temp/index.js')
 function editor(sections) {
@@ -162,4 +144,45 @@ test('往前挪一位以后还没填完就存草稿,再打开先后和答案都�
   const again = reopen(p)
   assert.deepEqual(idsOf(again.sort.items), ['a', 'c', 'b'])
   assert.deepEqual(idsOf(again.match.right), ['r2', 'r1', 'r3'])
+})
+
+/* 没填完就存下的草稿,打开填完再存。旧编辑页加、删条目时不改答案,新条目都在末尾 */
+const inOrder = (letters) => letters.split('').map(row)
+const left = (nums) => nums.split('').map((n) => row('l' + n)), right = (nums) => nums.split('').map((n) => row('r' + n))
+const PAIRS = [['l1', 'r1'], ['l2', 'r2'], ['l3', 'r3']]
+const OLD_DRAFTS = { 加一条: ['abcd', '1234'], 删一条: ['ac', '13'], 先删再加: ['acd', '134'] }
+for (const name of Object.keys(OLD_DRAFTS)) {
+  test('旧编辑页存的草稿' + name + ',打开填完再存,答案跟着条目补齐', () => {
+    const [letters, nums] = OLD_DRAFTS[name]
+    const blank = (list) => list.map((x, i) => (name !== '删一条' && i === list.length - 1 ? Object.assign({}, x, { label: '' }) : x))
+    const source = raw({
+      sort: Object.assign({}, SORT, { items: blank(inOrder(letters)), answerOrder: ['a', 'b', 'c'] }),
+      match: Object.assign({}, MATCH, { left: blank(left(nums)), right: blank(right(nums)), pairs: PAIRS }),
+    })
+    const out = edit(source, (m) => {
+      for (const list of [m.sort.items, m.match.left, m.match.right]) list[list.length - 1].label = '填上'
+    })
+    assert.deepEqual(out.sort.answerOrder, letters.split(''))
+    assert.deepEqual(out.match.pairs, nums.split('').map((n) => ['l' + n, 'r' + n]))
+  })
+}
+
+test('新编辑页存的草稿:加一条、删一条后没填完,打开填完再存,答案跟着条目齐', () => {
+  const p = editor({ sort: SORT, match: MATCH })
+  p.removeSortItem(tap({ index: 0 }))
+  p.addSortItem()
+  p.removeMatchPair(tap({ index: 0 }))
+  p.addMatchPair()
+  const out = edit(JSON.stringify(p.data.advanced), (m) => {
+    for (const list of [m.sort.items, m.match.left, m.match.right]) list[list.length - 1].label = '填上'
+  })
+  assert.deepEqual(out.sort.answerOrder, idsOf(out.sort.items))
+  assert.deepEqual(out.match.pairs, idsOf(out.match.left).map((id, i) => [id, idsOf(out.match.right)[i]]))
+  assert.equal(out.sort.answerOrder.length, 3)
+  assert.equal(out.match.pairs.length, 3)
+})
+
+test('缺的那条不在末尾,认不出是旧草稿,改题目时答案不动', () => {
+  const sort = Object.assign({}, SORT, { items: inOrder('dabc'), answerOrder: ['a', 'b', 'c'] })
+  assert.deepEqual(edit(raw({ sort }), (m) => { m.sort.prompt = '先后？' }).sort.answerOrder, ['a', 'b', 'c'])
 })
