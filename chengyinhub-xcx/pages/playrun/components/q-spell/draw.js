@@ -7,7 +7,7 @@ const { mix, clamp, smooth, fb } = require('../q-kit/u.js');
 const { stage } = require('../q-kit/stage.js');
 const { shot } = require('../q-kit/shot.js');
 const { colors } = require('../q-kit/colors.js');
-const { Mat, glyph, tube, blur } = require('./mat.js');
+const { Mat, glyph, stub, tube, blur } = require('./mat.js');
 const { Model, tray, board, FIXED } = require('./model.js');
 const S = require('./style.js');
 
@@ -31,12 +31,17 @@ function Play(o) {
   // ---------- 摆匾 ----------
   const shape = (ch) => {
     if (G.gl[ch]) return G.gl[ch];
-    let k = glyph(ch, B.cw, B.ch, cy ? 1.06 : 0, FACE);
-    if (cy) k = tube(k, B.cw, B.ch, Math.max(Math.min(5, B.cw * 0.05), Math.min(8.5, B.cw * 0.03)));
-    return (G.gl[ch] = k);
+    return (G.gl[ch] = pipe(glyph(ch, B.cw, B.ch, cy ? 1.06 : 0, FACE)));
   };
+  const pipe = (k) => (cy ? tube(k, B.cw, B.ch, Math.max(Math.min(5, B.cw * 0.05), Math.min(8.5, B.cw * 0.03))) : k);
+  // 灯牌上的缺口本身看不见，没有残笔就是一块空牌子：空位上弯一圈没亮的管子，放了字就没了
+  const ring = (v, x, y) => Math.max(0, 1 - Math.abs(oval(v, x, y) - 0.94) * 0.384 * Math.min(B.cw, B.ch) / Math.max(4, B.cw * 0.018));
+  // 缺口外面露着的那几笔
+  const rest = (v) => v.left || (v.left = pipe(stub(v.stub, B.cw, B.ch, cy ? 1.06 : 0, cy ? (x, y) => oval(v, x, y) < 1 : null)));
+  const oval = (v, x, y) => { const dx = x / B.cw - 0.5 - v.o[0], dy = y / B.ch - 0.5 - v.o[1]; return Math.sqrt(dx * dx / 0.152 + dy * dy / 0.14); };
   // 缺口的边：一个毛边的椭圆，0 在边上，负数在里面
-  const dist = (v, x, y) => { const dx = (x - v.x) / B.cw - 0.5 - v.o[0], dy = (y - v.y) / B.ch - 0.5 - v.o[1]; return Math.sqrt(dx * dx / 0.152 + dy * dy / 0.14) + (fb(x * 1.1 + v.i * 97, y * 1.1) - 0.5) * 0.62; };
+  // 残笔只画到椭圆的 0.94，毛边不能缩得比它还小，不然笔画和缺口之间露出一条白
+  const dist = (v, x, y) => { const e = oval(v, x - v.x, y - v.y), z = e + (fb(x * 1.1 + v.i * 97, y * 1.1) - 0.5) * 0.62; return v.stub ? Math.min(z, e / 0.95) : z; };
   const inGap = (list) => (x, y) => { const q = y < B.RH && id[(y | 0) * B.RW + (x | 0)]; return !!q && (!list || list.indexOf(m0.vs[q - 1]) >= 0); };
   const tubeIn = (list) => (c, hw) => { const t = inGap(list); return c.px.some((p) => t((p % hw) * 2, (p / hw | 0) * 2)); };
   const near = (x, y) => { const t = inGap(m0.vs.filter((v) => !m0.char(v))); for (let a = -4; a < 5; a += 4) for (let c = -4; c < 5; c += 4) if (t(x + c, y + a)) return true; return false; };
@@ -73,10 +78,10 @@ function Play(o) {
       const k = i % B.co, cx = B.px + 18 * D + (m0.rtl ? B.co - 1 - k : k) * B.cw, cyy = B.py + 13 * D + (i / B.co | 0) * B.ch;
       if (FIXED.indexOf(s.kind) >= 0) { stamp(shape(s.ch), cx, cyy, 0); return; }
       const v = m0.vs.find((q) => q.slot === i);
-      v.x = cx; v.y = cyy; v.o = SHIFT[(i * 3) % 8].map((k, j) => k * (j ? 0.6 : 0.2)); // 原型按答案的笔画挑偏向；这里没有答案，按格号挑，横着少偏，不然切到格子边是一刀直线
+      v.x = cx; v.y = cyy; v.o = v.stub ? v.stub.o : SHIFT[(i * 3) % 8].map((k, j) => k * (j ? 0.6 : 0.2)); // 偏向跟残笔一起来；老题没有，按格号挑，横着少偏，不然切到格子边是一刀直线
       for (let y = 0; y < B.ch; y++) for (let X = 0; X < B.cw; X++) { const q = (cyy + y) * B.RW + cx + X, z = (dist(v, cx + X, cyy + y) - 1) * 0.384 * Math.min(B.cw, B.ch); m.v[q] = z; if (z < 0) id[q] = v.no; }
     });
-    m0.vs.forEach((v) => { v.off = !!K && K.bad.indexOf(v.i) >= 0; if (m0.char(v)) ink(v); });
+    m0.vs.forEach((v) => { v.off = !!K && K.bad.indexOf(v.i) >= 0; ink(v); });
     // 手指示范时从笔画最多的那一行抹过去
     let top = 0;
     B.dy = B.py + Math.round(B.ph * 0.36);
@@ -99,11 +104,17 @@ function Play(o) {
     const dx = Math.round(B.cw * 0.16), dy = Math.round(B.ch * -0.14);
     for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (y0 + y) * B.RW + x0 + x, on = no && id[i] === no, X = on ? x - dx : x, Y = on ? y - dy : y; m.g[i] = X >= 0 && X < B.cw && Y >= 0 && Y < B.ch ? a[Y * B.cw + X] : 0; }
   }
-  // 缺口里外一起换字。判错的那格（off）里面那一块错开，笔画接不上，像网页那样一直留到换字
+  // 有残笔：外面一直是残笔，里面是放的字，接不接得上自己看得出，和网页一样；全对以后（sure）换成整个字。
+  // 没有残笔的老题：里外一起换字，判错的那格（off）里面那一块错开，一直留到换字
   function ink(v) {
     const ch = m0.char(v), a = ch ? shape(ch) : null;
+    if (v.stub && !v.sure) {
+      const s = rest(v);
+      for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x, q = y * B.cw + x; m.g[i] = id[i] !== v.no ? s[q] : a ? a[q] : 0; m.f[i] = a ? 1 : 0; }
+      return;
+    }
     if (a) stamp(a, v.x, v.y, v.off ? v.no : 0);
-    for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x; if (!a) m.g[i] = 0; m.f[i] = a ? 1 : 0; }
+    for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x; if (!a) m.g[i] = cy ? ring(v, x, y) : 0; m.f[i] = a ? 1 : 0; }
   }
   // 星尘：字周围一圈光晕
   function bloom() {
@@ -360,9 +371,9 @@ function Play(o) {
   function wrong(ids) {
     const bad = ids ? m0.vs.filter((v) => ids.indexOf(String(v.i)) >= 0) : m0.vs;
     out.fire('feel', { name: 'wrong' });
-    if (cy) m.fail(tubeAt(bad.length ? bad : m0.vs));
-    // 另外三种：匾不动，错的那格笔画接不上
-    else { (bad.length ? bad : m0.vs).forEach((v) => { v.off = true; ink(v); }); bloom(); m.dirty = true; m.sync(); }
+    // 匾不动、灯也不灭：错的那格笔画接不上。有残笔的本来就接不上，老题把里面那块错开
+    const old = (bad.length ? bad : m0.vs).filter((v) => !v.stub);
+    if (old.length) { old.forEach((v) => { v.off = true; ink(v); }); bloom(); m.sync(); if (cy) m.soak(round(old)); }
     G.hurt = now();
     out.set({ said: '不对，换一个字' });
     clock.kick(loop);
@@ -382,7 +393,7 @@ function Play(o) {
     paint();
     clock.kick(loop);
   }
-  const join = () => { const L2 = m0.vs.filter((v) => v.off); L2.forEach((v) => { v.off = false; ink(v); }); if (L2.length) { bloom(); m.sync(); } };
+  const join = () => { const L2 = m0.vs.filter((v) => v.off || v.stub); L2.forEach((v) => { v.off = false; v.sure = true; ink(v); }); if (L2.length) { bloom(); m.sync(); } };
   function offline() {
     G.wait = 0;
     m.I = 1;
