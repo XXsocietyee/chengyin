@@ -1,0 +1,15 @@
+'use strict'
+const { ok, un, miss } = require('../lib/ctx'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), st = require('./10-static')
+exports.meta = { id: 15, area: [], title: '网页对照表', basis: '接口第 11 节 3「把原型文件里每一个元素逐条列出，写原型出处 文件:行」' }
+const SRC = { 'm3-a': ['die.js', 'skin.js'], 'm3-b': ['dice.js', 'duel.css'], 'm3-c': ['open.js'], 'm3-d': ['win.js'], 'm6-a': ['ball.js'], 'm6-b': ['feel.js'], 'm6-c': ['dice.js', 'open.js', 'ball.js', 'feel.js'] }
+const PAT = { 图字按钮: /h\('\w+',\s*\{class:|btn\('/, 震动: /vibrate\(/, 台词: /\.say\(|say:\s*'/, 读屏: /aria-label/, 手势: /addEventListener\('(pointer|touch|key)/, 动效: /\.animate\(|tween\(/ }
+const elements = exports.elements = (f, src, only) => src.split('\n').flatMap((s, i) => Object.entries(PAT).filter(([k, r]) => (!only || only === k) && r.test(s)).map(([k]) => ({ f, line: i + 1, k })))
+/* 表里写到的行：a.js:12、a.js:12-30、a.js:12～30、a.js:12,15、a.js:12、15 */
+const cited = exports.cited = body => { const o = {}; for (const m of body.matchAll(/([\w-]+\.(?:js|css))`?\s*[:：]\s*L?((?:\d+(?:\s*[-–~～]\s*L?\d+)?(?:\s*[,，、/]\s*)?)+)/g)) for (const r of m[2].split(/[,，、/]/)) { const [a, b] = r.split(/[-–~～]/).map(s => parseInt(s.replace(/\D/g, ''))); if (a) (o[m[1]] = o[m[1]] || []).push([a, b || a]) } return o }
+const lint = exports.lint = (id, body, read) => { if (!/网页对照表/.test(body)) return '正文里没有「网页对照表」'; if (!/^STATUS:/.test(body.trim())) return '正文第一行不是 STATUS'; const c = cited(body), left = SRC[id].flatMap(f => { const s = read(f); return s ? elements(f, s, id === 'm6-c' ? '震动' : '') : [] }).filter(e => !(c[e.f] || []).some(([a, b]) => e.line >= a - 1 && e.line <= b + 1)); return left.length ? `漏了 ${left.length} 处：` + left.slice(0, 6).map(e => `${e.f}:${e.line}（${e.k}）`).join('、') : '' }
+exports.run = async ctx => {
+  const read = f => { const p = ctx.proto && path.join(ctx.proto, 'proto/run/src', f); if (p && fs.existsSync(p)) return fs.readFileSync(p, 'utf8'); try { return st.git(ctx.repo, 'show', 'origin/proto/dice-run:proto/run/src/' + f) } catch (e) { return '' } }
+  if (ctx.mem) { const e = lint('m6-b', ctx.body, () => "h('i', {class: 'fl__a'})\nx\nx\nvibrate(8)\n"); return [ok('网页对照表 · 假 PR', !e, e || '都写到了')] }
+  const bs = st.branches(ctx.repo).map(b => b.split('/').pop()); if (!bs.length) return [miss('每个 PR 都有对照表', '远端还没有本组分支')]; if (!read('die.js')) return [un('每个 PR 都有对照表', '读不到原型')]
+  return bs.map(id => { let body = ''; try { const l = JSON.parse(execFileSync('gh', ['api', `repos/xxsocietyee/chengyin/pulls?head=xxsocietyee:dice/${id}&state=all`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 20000 })); body = l[0] && l[0].body || '' } catch (e) { return un('网页对照表 · ' + id, '读不到 PR（没有 gh 或没网）') } if (!body) try { body = st.git(ctx.repo, 'show', `origin/dice/${id}:docs/delivery/dice-run/status/${id}.md`) } catch (e) { return ok('网页对照表 · ' + id, false, '没有 PR，也没有 status 文件') } const e = lint(id, body, read); return ok('网页对照表 · ' + id, !e, e || '原型里认得出的元素都有出处') })
+}

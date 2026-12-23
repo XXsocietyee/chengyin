@@ -1,0 +1,14 @@
+'use strict'
+const { ok, un, miss } = require('../lib/ctx'), { phone } = require('../lib/env'), P = require('../lib/play'), M = P.M
+exports.meta = { id: 7, area: ['feel'], title: '反馈', basis: 'm6-b「id 相同只演一次；一个接一个来要排队，不能丢」「掉心 ≤ 1600，20 ≤ 900」' }
+const EV = { lose: { k: 'hp', from: 4, to: 3 }, last: { k: 'hp', from: 2, to: 1 }, gain: { k: 'luck', from: 1, to: 2 }, back: { type: 'gain', k: 'hp', from: 0, to: 2 }, nova: { k: 'luck', from: 0, to: 0 } }
+exports.feel = (ctx, o = {}) => { const host = phone(ctx.files, {}), done = [], names = [], h = host.mount(P.D + 'run-feel', { show: true, look: o.look || 'stardust', pal: 'default', run: null, reduced: !!o.reduced, data: {}, pet: 'peng', petName: '阿蓬' }, { onEvent: e => { if (e.name === 'done') done.push([e.detail.id, e.t]); if (e.name === 'feel') names.push(e.detail.name) } }); return { host, done, names, h, send: (id, k, x) => h.set({ data: { event: { id, type: k, at: { x: 195, y: 420 }, ...EV[k], ...x } } }) } }
+exports.run = async ctx => {
+  if (!ctx.has('feel')) return [miss('事件不丢不重', 'run-feel')]; const o = [], ids = q => q.done.map(d => d[0]).join()
+  { const t = [], bad = []; for (const k in EV) { const q = exports.feel(ctx); await q.host.clock.run(100); const t0 = q.host.clock.now(), d0 = q.host.book.draws; q.send('a', k); await q.host.clock.run(4000); if (ids(q) !== 'a') { bad.push(k + ' 没演完'); continue } const ms = q.done[0][1] - t0; t.push(k + ' ' + ms); if (q.host.book.draws === d0) bad.push(k + ' 没画东西'); if (!q.names.length) bad.push(k + ' 没发震动'); if (/lose|last/.test(k) && ms > 1600 || k === 'nova' && ms > 900) bad.push(k + ' ' + ms + ' 毫秒，超了'); q.h.detach() } o.push(ok('五种事件都有，不超时', !bad.length, bad.join('；') || t.join('、') + ' 毫秒')) }
+  { const q = exports.feel(ctx); q.send('a', 'lose'); await q.host.clock.run(50); q.send('a', 'lose'); await q.host.clock.run(5000); q.send('a', 'lose'); await q.host.clock.run(3000); o.push(ok('同一个 id 只演一次', ids(q) === 'a', '演完的：' + ids(q))) }
+  { const q = exports.feel(ctx); q.send('a', 'lose'); q.send('b', 'lose', { from: 3, to: 2 }); q.send('c', 'gain'); await q.host.clock.run(600); q.send('d', 'last'); await q.host.clock.run(12000); const gap = q.done.slice(1).map((d, i) => d[1] - q.done[i][1]); o.push(ok('连着来四个：排队，不丢不叠', ids(q) === 'a,b,c,d' && gap.every(g => g >= 150), `演完的：${ids(q)}，间隔 ${gap}`)) }
+  { const q = exports.feel(ctx); q.send('a', 'lose'); await q.host.clock.run(300); q.h.detach(); await q.host.clock.run(300); const n = q.host.clock.size(); o.push(ok('演到一半拆掉', !n && !q.h.c.late, `剩 ${n} 个定时器，拆后还 setData ${q.h.c.late || 0} 次`)) }
+  { const q = exports.feel(ctx, { reduced: true }); q.send('a', 'lose'); await q.host.clock.run(150); const s = q.h.nodes(() => true).map(M.label).join() + M.text(q.h.render()); await q.host.clock.run(2500); o.push(ok('减弱动态：直接到结果，读屏有「生命还剩 3」', /生命还?剩\s*3/.test(s) && ids(q) === 'a', /生命还?剩\s*3/.test(s) ? '有' : '没读到')) }
+  return o
+}
