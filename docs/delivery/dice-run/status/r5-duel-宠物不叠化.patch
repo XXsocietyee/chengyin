@@ -1,0 +1,64 @@
+diff --git a/chengyinhub-xcx/pages/playrun/components/run-ground/scene.js b/chengyinhub-xcx/pages/playrun/components/run-ground/scene.js
+index 922c7f05a..d56ae2126 100644
+--- a/chengyinhub-xcx/pages/playrun/components/run-ground/scene.js
++++ b/chengyinhub-xcx/pages/playrun/components/run-ground/scene.js
+@@ -25,7 +25,7 @@ function homeOf(mode, v) { if (mode === 'duel') return { x: -.2, near: (200 + (v
+ function createScene(o) {
+   const clock = createClock(o.base || Date.now), now = clock.now, sheets = o.sheets ? o.sheets(now) : null, make = o.make;
+   let W = o.W, H = o.H, look = o.look, pal = o.pal, mode = o.mode || 'duel', reduced = !!o.reduced, scale = o.scale || 1;
+-  const actor = createActor({ clock: now, sheets, reduced }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), things = createThings(o.load);
++  const actor = createActor({ clock: now, sheets, reduced, cut: mode === 'duel' }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), things = createThings(o.load);
+   let lift = 0, liftV = 0, held = true, card = null;   // 拎起来离地几个身高；头上带的那张纸
+   let goal = viewOf(mode, W, H), v = { ...goal }, T = theme(look, pal, mode), old = null; const pos = (o.data && o.data.pos) || homeOf(mode, goal), mover = createMover({ view: goal, at: pos, clock: now, reduced });
+   let ground = create(make), born = null, cam = { s: S0, to: S0 }, lag = 0, lagV = 0, tint = { dark: 0, rim: 0, color: WHITE }, light = null, off = null, away = false, sink = 0;
+@@ -78,7 +78,7 @@ function createScene(o) {
+   function dress() {
+     const n = theme(look, pal, mode); if (n === T) return; if (old) old.g.free(); old = null; if (reduced || !ground.ready) ground.free(); else old = { g: ground, T, t: now() }; if (n.key !== T.key) { fx.free(); } T = n; ground = create(make); ground.prepare(goal, T, scale); born = null; ver++;
+   }
+-  function setMode(m) { if (m === mode) return; mode = m; goal = viewOf(m, W, H); if (reduced) v = { ...goal }; light = null; dress(); const h = homeOf(m, goal); if (!away) { if (reduced) mover.place(h); else mover.to(h).then(() => { if (!mover.moving && /^walk/.test(actor.want || '')) actor.act('idle'); }); } mover.setView(goal); }
++  function setMode(m) { if (m === mode) return; mode = m; actor.setCut(m === 'duel'); goal = viewOf(m, W, H); if (reduced) v = { ...goal }; light = null; dress(); const h = homeOf(m, goal); if (!away) { if (reduced) mover.place(h); else mover.to(h).then(() => { if (!mover.moving && /^walk/.test(actor.want || '')) actor.act('idle'); }); } mover.setView(goal); }
+ 
+   /* ---- 每帧一次 ---- */
+   function frame() {
+diff --git a/chengyinhub-xcx/pages/playrun/components/run-pet/actor.js b/chengyinhub-xcx/pages/playrun/components/run-pet/actor.js
+index 2248b3724..73fe11e0c 100644
+--- a/chengyinhub-xcx/pages/playrun/components/run-pet/actor.js
++++ b/chengyinhub-xcx/pages/playrun/components/run-pet/actor.js
+@@ -1,5 +1,5 @@
+ /* 一个会动的宠物：现在是哪个动作、第几帧、叠化到哪。纯逻辑，不碰 wx，不碰画布。
+-   const a = createActor({ clock, sheets, reduced });
++   const a = createActor({ clock, sheets, reduced, cut });   cut 真：换动作不叠化，直接换（掷骰照原型 dice.js 的 actor，它没有叠化）
+    a.act('cheer', 900)   做 900 毫秒回待机；不写就一直做。第三个参数 {flip} 左右翻
+    a.pose('cheer', 5)    定在第 5 帧，下一次 act 解除
+    a.warm(['walk'])      接下来要用的图，有空位才先取
+@@ -14,7 +14,7 @@ const KEEP = 2;
+ 
+ function createActor(opt) {
+   const o = opt || {}, clock = o.clock || Date.now, sheets = o.sheets || null;
+-  let reduced = !!o.reduced, want = 'idle', wantFlip = false, fix = null, end = 0, warm = [];
++  let reduced = !!o.reduced, cut = !!o.cut, want = 'idle', wantFlip = false, fix = null, end = 0, warm = [];
+   let cur = null, prev = null, t0 = 0, fade0 = 0, mix = 1;
+ 
+   const posed = () => fix != null && cur && cur.name === want && cur.flip === wantFlip;
+@@ -34,11 +34,11 @@ function createActor(opt) {
+   function step(at) {
+     const now = at == null ? clock() : at;
+     if (end && now >= end) act('idle');
+-    if (prev && (reduced || now - fade0 >= FADE)) prev = null;
++    if (prev && (reduced || cut || now - fade0 >= FADE)) prev = null;
+     let target = want, flip = wantFlip;
+     if (target && sheets && sheets.failed(target)) { target = 'idle'; flip = false; }
+     if (target && !prev && (!cur || cur.name !== target || cur.flip !== flip) && (!sheets || sheets.ready(target))) {
+-      if (cur && !reduced) prev = { name: cur.name, frame: last.frame, flip: cur.flip };
++      if (cur && !reduced && !cut) prev = { name: cur.name, frame: last.frame, flip: cur.flip };
+       cur = { name: target, flip }; t0 = fade0 = now;
+     }
+     if (sheets) sheets.keep([cur && cur.name, prev && prev.name, target].concat(warm).filter((n, i, l) => n && l.indexOf(n) === i).slice(0, KEEP));
+@@ -53,6 +53,7 @@ function createActor(opt) {
+     warm(names) { warm = (names || []).slice(); },
+     rest() { want = null; wantFlip = false; fix = null; end = 0; cur = prev = null; },
+     setReduced(v) { reduced = !!v; },
++    setCut(v) { cut = !!v; },
+     get want() { return want; },
+     get busy() { return end > clock(); },
+     get posed() { return fix != null; },
