@@ -18,14 +18,13 @@
 .lk-popwrap--mo.is-rm .lk-pop-mask, .lk-popwrap--mo.is-rm .lk-pop { opacity: 1; transition: none; }
 
 /* ===== 玩法开始弹窗(proto pop-kitstart / .kstart) ===== */
-.ks__h { display: flex; align-items: center; justify-content: space-between; padding: 36rpx 36rpx 0; flex: none; }
-.ks__hk { display: flex; align-items: baseline; gap: var(--cy-space-2); min-width: 0; flex: 1; }
-.ks__t { flex: none; font-size: 40rpx; } /* ds-ok 原型 px×2;圆角随外观 --lk-r */
-.ks__c { flex: 1; min-width: 0; font-size: var(--cy-type-caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 章名小字:站序后面另起,不和站名挤一串 */
+.ks__h { padding: 36rpx 36rpx 0; }
+.ks__t, .voucher__code, .fx-perk__n { font-size: 40rpx; /* ds-ok 原处已标 */ } /* ds-ok 原型 px×2;圆角随外观 --lk-r */ /* 章名小字:站序后面另起,不和站名挤一串 */
 .ks__x { position: relative; width: 62rpx; height: 62rpx; border-radius: 50%; background: var(--lk-ctl); color: var(--lk-ink); display: flex; align-items: center; justify-content: center; }
 .ks__x::after { content: ""; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; margin: -44rpx 0 0 -44rpx; } /* 命中区 44px(同 .pp__x) */
 .look--stardust .ks__x { background: rgba(var(--lk-ink-rgb), .16); }
-.ks__b { flex: 1; min-height: 0; padding: 28rpx 36rpx 12rpx; box-sizing: border-box; }
+.ks__b, .pbag-n, .chfull__tasks-n, .flow-legtoggle, .cstart, .navtop__main, .navtop__meta, .tools, .chfull__album-tile, .branchpath__dot, .fx-npc__inp, .pv-ending, .team-rail__i, .st-intro, .st-stats, .chfull__kitcard, .fd-ritual, .lbx { box-sizing: border-box; }
+.ks__b { padding: 28rpx 36rpx 12rpx; }
 .ks__cov { display: block; width: 100%; height: 300rpx; border-radius: calc(var(--lk-r) - 4rpx); background: var(--lk-ctl); } /* ds-ok 原型 px×2;圆角随外观 --lk-r */
 .ks__cov { position: relative; overflow: hidden; }
 .ks__cov-img { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity var(--cy-motion-fade-swap) var(--cy-ease-out); } /* 占位底色(--lk-ctl)先在,图到了淡入;尺寸固定,不跳 */
@@ -33,15 +32,18 @@
 .ks__cov-img.is-still { opacity: 1; transition: none; } /* 减弱动态:直接出现 */
 .ks__cov--illus { display: flex; align-items: center; justify-content: center; }
 .look--stardust .ks__cov { -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); } /* ds-ok 原型:星尘封面下沿融进玻璃 */
-.ks__name { font-size: 48rpx; line-height: 1.3; margin: 20rpx 0 8rpx; } /* ds-ok 原型 px×2;圆角随外观 --lk-r */
-.ks__lede { font-size: 30rpx; line-height: 1.8; } /* ds-ok 原型 px×2 */
-.ks__row { display: flex; align-items: center; justify-content: space-between; gap: 24rpx; min-height: 92rpx; margin-top: 16rpx; border-top: 1rpx solid; font-size: 30rpx; color: var(--lk-ink); } /* ds-ok 原型 px×2 */
-.ks__v { font-family: var(--lk-fm); font-weight: 700; }
-.ks__seg { display: flex; padding: 6rpx; margin: 24rpx 0 8rpx; border-radius: var(--lk-rb); background: var(--lk-ctl); gap: 4rpx; clip-path: var(--lk-cut); }
+.ks__name { font-size: 48rpx; margin: 20rpx 0 8rpx; } /* ds-ok 原型 px×2;圆角随外观 --lk-r */ /* ds-ok 原型 px×2 */
+.ks__row, .xd__no { color: var(--lk-ink); }
+.ks__row { gap: 24rpx; min-height: 92rpx; margin-top: 16rpx; border-top: 1rpx solid; } /* ds-ok 原型 px×2 */
+.ks__v, .xd__no, .xd__k, .theme-gpill, .xd__i { font-family: var(--lk-fm); }
+.ks__seg, .ks__m { border-radius: var(--lk-rb); clip-path: var(--lk-cut); }
+.ks__seg, .sheet-dist { display: flex; margin: 24rpx 0 8rpx; }
+.ks__seg { padding: 6rpx; background: var(--lk-ctl); gap: 4rpx; }
 .look--stardust .ks__seg { background: rgba(var(--lk-ink-rgb), .10); }
-.ks__m { flex: 1; min-height: 72rpx; display: flex; align-items: center; justify-content: center; border-radius: var(--lk-rb); clip-path: var(--lk-cut); font-size: var(--cy-type-body); font-weight: 600; color: var(--lk-mute); transition: background var(--cy-motion-fast) ease, color var(--cy-motion-fast) ease; }
+.ks__m, .theme-hp, .gmod__team-row { min-height: 72rpx; }
+.ks__m { flex: 1; transition: background var(--cy-motion-fast) ease, color var(--cy-motion-fast) ease; }
 .ks__m.is-on { background: var(--lk-ink); color: var(--lk-bg); }
-.ks__f { flex: none; padding: 20rpx 36rpx 36rpx; }
+.ks__f { padding: 20rpx 36rpx 36rpx; }
 
 /* ===== 城市定向地点卡(proto gp-place):整屏照片 + 玻璃面板,返回在左上,站序药丸在顶上,没有分享 ===== */
 .sheet.sheet--game .sheet-cover { position: absolute; left: 0; top: 0; right: 0; bottom: 0; height: auto; }
@@ -60,17 +62,22 @@
 .look--stardust .sheet.sheet--game .sheet-body.lk-pop { color: #FFFFFF; } /* ds-ok 原型:照片上的玻璃字永远白 */
 .look--stardust .sheet--game .sheet-desc, .look--stardust .sheet--game .sheet-meta, .look--stardust .sheet--game .sheet-dist__k { color: rgba(255,255,255,.8); } /* ds-ok 原型 */
 .look--stardust .sheet--game .sheet-name, .look--stardust .sheet--game .sheet-dist__n { color: #FFFFFF; } /* ds-ok 原型 */
-.sheet-dist { display: flex; gap: 36rpx; margin: 24rpx 0 8rpx; }
+.sheet-dist { gap: 36rpx; }
 .sheet.sheet--game .sheet-dist { padding-right: 148rpx; } /* 让开右侧的圆形完成章(92rpx + 右边距 40rpx + 间隙),不压「距离」 */
 .sheet-dist__n { display: block; font-size: 44rpx; font-weight: 700; color: var(--lk-ink, #FFFFFF); } /* ds-ok 回落白 */
 .sheet-dist__k { display: block; margin-top: 2rpx; font-size: 22rpx; letter-spacing: 2.2rpx; color: var(--lk-mute, #8A93A0); } /* ds-ok 回落原值 */
 .sheet-kit { display: flex; align-items: center; gap: 24rpx; margin: 16rpx 0 24rpx; padding: 20rpx; transition: transform var(--cy-motion-press) ease; }
 .sheet-kit--press { transform: scale(.98); }
 .look--stardust .sheet-kit { background: rgba(255,255,255,.08); } /* ds-ok 原型 .glass-panel .kitc */
-.sheet-kit__img { flex: none; width: 168rpx; height: 128rpx; border-radius: calc(var(--lk-r) - 8rpx); background: var(--lk-ctl); } /* ds-ok 原型 px×2;圆角随外观 --lk-r */
+.sheet-kit__img, .xd__cov { flex: none; background: var(--lk-ctl); }
+.sheet-kit__img { width: 168rpx; height: 128rpx; border-radius: calc(var(--lk-r) - 8rpx); } /* ds-ok 原型 px×2;圆角随外观 --lk-r */
 .sheet-kit__copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
-.sheet-kit__t { font-size: 30rpx; font-weight: 600; font-family: var(--lk-fd); color: var(--lk-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* ds-ok: 上线波次原型逐值(装饰 / 品牌色块) */
-.sheet-kit__s { font-size: var(--cy-type-label); color: var(--lk-mute); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sheet-kit__t, .sc-p__n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-kit__t, .xd__t { font-weight: 600; font-family: var(--lk-fd); color: var(--lk-ink); }
+.ks__lede, .ks__row, .sheet-kit__t { font-size: 30rpx; /* ds-ok 原处已标 */ } /* ds-ok: 上线波次原型逐值(装饰 / 品牌色块) */
+.ks__m, .sheet-kit__s, .xd__k, .xd__i { color: var(--lk-mute); }
+.sheet-kit__s, .fx-tile.is-stamp-locked .fx-tile__p { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sheet-kit__s { font-size: var(--cy-type-label); text-overflow: ellipsis; }
 .sheet-row { display: flex; gap: 16rpx; margin-top: 20rpx; }
 .sheet-row > .lk-btn, .sheet-row > .cy-btn, .sheet-row > cy-btn { flex: 1; min-width: 0; }
 .sheet-row .lk-btn--ghost { flex: 0 0 200rpx; }
@@ -80,8 +87,9 @@
 .sheet-row--cy .lk-btn--ghost { min-height: 88rpx; }
 
 /* ===== 延伸任务翻页卡(proto pop-ext / .flipdeck):一次一张,绕竖轴翻到下一张;圆点 + 右下箭头;「去做」 ===== */
-.xd { height: 820rpx; position: relative; } /* 透视写在每张卡自己的 transform 里:父级一开 3D 渲染上下文,外层玻璃的 backdrop-filter 会把卡上的白按钮糊成一道光(Chrome) */
-.xd__c { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; overflow: hidden; transform-origin: 50% 50%; transform: perspective(2200rpx) rotateY(90deg) translateX(80rpx); opacity: 0; pointer-events: none; transition: transform .52s cubic-bezier(.45,0,.2,1), opacity .4s ease; }
+.xd, .theme-gpill, .tb-select-icon, .sc-hero, .sc-kicker, .sc-pre, .ccp__radar, .hl__h, .hl__orb, .play-scene-host, .gp2__ctaw, .finsheet__map, .fx-ring, .fx-tile, .fx-pack, .fx-pack__body, .fx-npc__fig, .drow--hold, .finsheet__head, .fin-pane, .frow, .fx-story__chr, .finish-milestone__rail { position: relative; }
+.xd { height: 820rpx; } /* 透视写在每张卡自己的 transform 里:父级一开 3D 渲染上下文,外层玻璃的 backdrop-filter 会把卡上的白按钮糊成一道光(Chrome) */
+.xd__c { transform-origin: 50% 50%; transform: perspective(2200rpx) rotateY(90deg) translateX(80rpx); transition: transform .52s cubic-bezier(.45,0,.2,1), opacity .4s ease; }
 .xd__c.is-on { transform: perspective(2200rpx) rotateY(0deg); opacity: 1; pointer-events: auto; z-index: 2; }
 /* 没在台上的卡整张不画(只靠 opacity:0 时,正好侧立 90° 的卡在 Chrome 里会糊成一道白光) */
 .xd__c { visibility: hidden; }
@@ -91,34 +99,29 @@
 /* 翻页卡会转(transform),MOTION.md:动的元素上不放 backdrop-filter;外层弹窗已是玻璃,卡面用半透明实底 */
 .look--stardust .xd__c { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(var(--lk-ink-rgb), .08); }
 .play--reduced-motion .xd__c { transition: none; }
-.xd__cov { flex: none; position: relative; width: 100%; height: 300rpx; background: var(--lk-ctl); display: flex; align-items: center; justify-content: center; }
-.xd__img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--cy-color-play-surface-subtle); }
-.xd__no { font-size: 56rpx; font-weight: 800; font-family: var(--lk-fm); color: var(--lk-ink); } /* ds-ok: 上线波次原型逐值(装饰 / 品牌色块) */
-.xd__b { flex: 1; min-height: 0; padding: 24rpx 28rpx 0; display: flex; flex-direction: column; gap: 8rpx; }
-.xd__k { font-size: var(--cy-type-caption); letter-spacing: calc(var(--cy-type-caption) * 0.22); font-family: var(--lk-fm); color: var(--lk-mute); }
-.xd__t { font-size: var(--cy-type-section-title); line-height: 1.3; font-weight: 600; font-family: var(--lk-fd); letter-spacing: var(--lk-ls); color: var(--lk-ink); }
-.xd__p { font-size: 26rpx; line-height: 1.6; color: var(--lk-dim); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; } /* ds-ok: 上线波次原型逐值(装饰 / 品牌色块) */
-.xd__i { display: flex; gap: 28rpx; margin-top: auto; font-size: var(--cy-type-label); font-family: var(--lk-fm); color: var(--lk-mute); }
+.xd__cov { width: 100%; height: 300rpx; } /* ds-ok: 上线波次原型逐值(装饰 / 品牌色块) */
+.xd__b { flex: 1; min-height: 0; padding: 24rpx 28rpx 0; flex-direction: column; gap: 8rpx; }
+.xd__k { letter-spacing: calc(var(--cy-type-caption) * 0.22); }
+.xd__t { letter-spacing: var(--lk-ls); }
+.xd__p { color: var(--lk-dim); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; } /* ds-ok: 上线波次原型逐值(装饰 / 品牌色块) */
+.xd__i { gap: 28rpx; margin-top: auto; }
 .xd__i text { color: var(--lk-ink); font-weight: 700; margin-left: 6rpx; }
-.xd__go { margin: 20rpx 28rpx 28rpx; min-height: 84rpx; font-size: var(--cy-type-body); }
-.xd__ctl { display: flex; align-items: center; justify-content: space-between; margin: 24rpx 4rpx 0; }
-.xd__dots { display: flex; gap: 12rpx; }
+.xd__go { margin: 20rpx 28rpx 28rpx; min-height: 84rpx; }
+.xd__ctl { margin: 24rpx 4rpx 0; }
 .xd__dot { width: 32rpx; height: 12rpx; border-radius: 6rpx; background: rgba(var(--lk-ink-rgb), .2); transform: scaleX(.375); transition: transform var(--cy-motion-standard) ease, background var(--cy-motion-standard) ease; } /* ds-ok 原型圆点;当前那颗拉长只动 transform,不动宽度 */
 .xd__dot.is-on { transform: none; background: var(--lk-ink); }
-.xd__arrow { width: 80rpx; height: 80rpx; border-radius: 50%; background: var(--lk-ink); color: var(--lk-bg); display: flex; align-items: center; justify-content: center; clip-path: var(--lk-cut); }
+.xd__arrow { width: 80rpx; height: 80rpx; background: var(--lk-ink); color: var(--lk-bg); clip-path: var(--lk-cut); }
 
 /* ===== 本局完成(proto gp-run-end):整屏泛绿,勋章插图落下 + 光环外扩 + 闪光,「本局完成 · 获得勋章」,底部按钮 ===== */
 .pv-ending--run { background: linear-gradient(180deg, rgba(var(--lk-ok-rgb, 34,197,94), .22), rgba(var(--lk-ok-rgb, 34,197,94), .22)), #000000; } /* ds-ok 原型 .runend:成功绿 22% 叠在玩家黑上 */
 .pv-ending__hero { position: relative; width: 420rpx; height: 400rpx; margin: 0 auto 24rpx; display: flex; align-items: center; justify-content: center; }
-.pv-ending__glow { position: absolute; left: 50%; top: 50%; width: 840rpx; height: 840rpx; margin: -420rpx 0 0 -420rpx; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(var(--lk-ok-rgb, 34,197,94), .55), transparent 70%); opacity: 0; transform: scale(.3); transition: opacity var(--cy-motion-read-transition) ease, transform var(--cy-motion-read-transition) ease; } /* ds-ok 原型 .runend .glow */
-.pv-ending--in .pv-ending__glow { opacity: 1; transform: none; }
-.pv-ending__illus { position: relative; z-index: 1; }
-.pv-ending__ring { position: absolute; left: 50%; top: 50%; width: 280rpx; height: 280rpx; margin: -140rpx 0 0 -140rpx; border-radius: 50%; border: 4rpx solid var(--lk-ok, #22C55E); opacity: .9; transform: scale(.6); pointer-events: none; transition: transform var(--cy-motion-read-transition) ease-out var(--cy-motion-read-fade), opacity var(--cy-motion-read-transition) ease-out var(--cy-motion-read-fade); } /* ds-ok 回落成功绿 */
+.pv-ending__glow { left: 50%; top: 50%; width: 840rpx; height: 840rpx; margin: -420rpx 0 0 -420rpx;
+  background: radial-gradient(closest-side, rgba(var(--lk-ok-rgb, 34,197,94), .55), transparent 70%); transform: scale(.3); transition: opacity var(--cy-motion-read-transition) ease, transform var(--cy-motion-read-transition) ease; } /* ds-ok 原型 .runend .glow */
+.pv-ending__illus, .finish-milestone__tier, .fx-pass, .fx-lhd, .fx-grid { position: relative; z-index: 1; }
+.pv-ending__ring { left: 50%; top: 50%; width: 280rpx; height: 280rpx; margin: -140rpx 0 0 -140rpx; border: 4rpx solid var(--lk-ok, #22C55E); opacity: .9; transform: scale(.6); transition: transform var(--cy-motion-read-transition) ease-out var(--cy-motion-read-fade), opacity var(--cy-motion-read-transition) ease-out var(--cy-motion-read-fade); } /* ds-ok 回落成功绿 */
 .pv-ending--in .pv-ending__ring { opacity: 0; transform: scale(2.2); }
 .pv-ending--run .pv-ending__k, .pv-ending--run .pv-ending__title, .pv-ending--run .pv-ending__copy { opacity: 0; transform: translateY(36rpx); transition: opacity var(--cy-motion-read-fade) ease, transform var(--cy-motion-read-rise) cubic-bezier(.16,1,.3,1); }
 .pv-ending--run .pv-ending__k { transition-delay: var(--cy-motion-read-fade); } .pv-ending--run .pv-ending__title { transition-delay: calc(var(--cy-motion-read-fade) + var(--cy-motion-read-stagger)); } .pv-ending--run .pv-ending__copy { transition-delay: calc(var(--cy-motion-read-fade) + 2 * var(--cy-motion-read-stagger)); }
-.pv-ending--in .pv-ending__k, .pv-ending--in .pv-ending__title, .pv-ending--in .pv-ending__copy { opacity: 1; transform: none; }
 .pv-ending--run .pv-ending__go { background: #FFFFFF; color: #072B15; } /* ds-ok 原型 .runend .gb--primary:白药丸上的字取泛绿底色。routes16 K12:结局底总是黑 + 22% 主色,纸本牛皮纸 / 星尘白的 --lk-ink 是深墨,不能拿来当药丸底 —— 每个外观都用白药丸 */
 .pv-ending--reduced .pv-ending__glow, .pv-ending--reduced .pv-ending__k, .pv-ending--reduced .pv-ending__title, .pv-ending--reduced .pv-ending__copy { transition: none; opacity: 1; transform: none; }
 .pv-ending--reduced .pv-ending__ring { display: none; }
@@ -154,9 +157,9 @@
 .lk-popwrap--branch .bp__b.chfull__kit { --pk-embed-bg: var(--lk-pop); --pk-embed-ink: var(--lk-ink); --pk-embed-sub: var(--lk-mute); --pk-embed-soft: rgba(var(--lk-ink-rgb), .1); --pk-embed-accent: var(--lk-a); --pk-embed-ok: var(--lk-ok); }
 
 /* ===== 顶栏进度药丸(proto hud .gpill):N/M 站,底边一条随进度长 ===== */
-.theme-story-hud .theme-hp, .theme-story-hud .theme-bag-entry { white-space: nowrap; flex: none; }
-.theme-gpill { position: relative; flex: none; height: 48rpx; padding: 0 18rpx; display: inline-flex; align-items: center; border-radius: var(--lk-rb, var(--cy-radius-pill)); clip-path: var(--lk-cut); overflow: hidden; background: var(--lk-ink, #FFFFFF); color: var(--lk-bg, #000000); font-size: 22rpx; font-weight: 700; font-family: var(--lk-fm); } /* ds-ok 回落玩家黑白 */
-.theme-gpill__i { position: absolute; left: 0; right: 0; bottom: 0; height: 6rpx; background: var(--lk-bg, #000000); transform-origin: left; transition: transform .9s cubic-bezier(.16,1,.3,1); } /* ds-ok 回落黑 */
+.theme-story-hud .theme-hp { white-space: nowrap; flex: none; }
+.theme-gpill { flex: none; height: 48rpx; padding: 0 18rpx; display: inline-flex; border-radius: var(--lk-rb, var(--cy-radius-pill)); clip-path: var(--lk-cut); background: var(--lk-ink, #FFFFFF); color: var(--lk-bg, #000000); font-size: 22rpx; } /* ds-ok 回落玩家黑白 */
+.theme-gpill__i { bottom: 0; height: 6rpx; background: var(--lk-bg, #000000); transform-origin: left; transition: transform .9s cubic-bezier(.16,1,.3,1); } /* ds-ok 回落黑 */
 /* f-play V3-05:进度游标改用药丸自己的字色(--lk-bg,与「1/2」同一对比度)。原来用强调色 --lk-a:星尘默认 #E9E2D0 压在 #F2F2F0 的药丸上对比 1.15,
    25 套外观里 20 套低于 2:1,游标基本看不见;加粗到 6rpx(原型 2px)让走一站就能看出长了一截。 */
 .play--reduced-motion .theme-gpill__i { transition: none; }
@@ -166,6 +169,5 @@
 /* ===== 细节打磨 2026-11-12 · S1 地点卡:顶边高光 + 外观色柔光 + 读数等宽(版式、文案、配色不动) ===== */
 .sheet.sheet--game .sheet-body.lk-pop { isolation: isolate; }
 .sheet.sheet--game .sheet-body.lk-pop::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 220rpx; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.22), rgba(255,255,255,0)) top / 100% 2rpx no-repeat, radial-gradient(ellipse 70% 100% at 50% 0%, rgba(var(--lk-a-rgb, 255,255,255), .24), rgba(var(--lk-a-rgb, 255,255,255), 0)); } /* ds-ok G1 顶边 1px 内高光 + 外观强调色 24% 顶边柔光;::before 留给星尘玻璃的原有高光 */
-.sheet-dist__n { font-variant-numeric: tabular-nums; }
-.sheet-row .lk-btn { transition: var(--cy-tr-press); }
-.ks__t { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* 外壳:抬头写「第N站 · 站名」,长站名一行省略,不挤掉关闭钮 */
+.sheet-dist__n, .tb-total, .tb-total-unit, .tb-value, .tb-number, .sc-rank__n, .ccp__b, .ccp__fv, .ptb__r, .chfull__tasks-n, .hl__kv-v, .chfull__choice-n, .frow__v, .lg-num, .lg-num-sub, .board__rank, .board__score, .board__me-rank, .board__me-score, .gmod__leaderboard-score, .compass__dist, .st-stats__k, .st-stats__l, .st-stats__v, .fx-unlock__n, .gp2__cd-t, .fd-ritual__num, .st-intro__mv { font-variant-numeric: tabular-nums; }
+.sheet-row .lk-btn { transition: var(--cy-tr-press); } /* 外壳:抬头写「第N站 · 站名」,长站名一行省略,不挤掉关闭钮 */
