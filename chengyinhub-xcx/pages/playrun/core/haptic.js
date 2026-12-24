@@ -51,6 +51,7 @@ const TABLE = {
   next: [beat('light')],                                        // 去下一站;原型这里不震
   arrive: [beat('medium'), beat('medium', 90)],                 // 走到了 [30,60,30]
   // 题和小游戏
+  end: [beat('light')],                                         // 整道题演完、回复出来；原型不震,只补一下轻的
   touch: [beat('light')],                                       // 拿起、转过一格、落笔 3～14
   snap: [beat('medium')],                                       // 卡到位、停住 22～26
   wrong: [beat('medium'), beat('medium', 70)],                  // 答错 [30,40,30]

@@ -112,7 +112,7 @@ function methods(req, tools) {
     clearTimeout(this._diceTryT); this._diceTrying = false; this._diceHush()
     try {
       this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }), kit.bag(kit.panelItems, tools))
-      kit.reading.into(this)
+      kit.reading.into(this); kit.quizSound.into(this)
       this._diceLook = kit.createLook({ world, page: this })   // 后面的底图、正文两头、倒下立起时跟着动的
       this._diceLook.laid(); if (this._sky) this._diceSet({ ico: kit.icons(LC.colorsFor(this._look), /look--paper.*look-palette--default/.test(this.data.lookClass)) })
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
@@ -404,6 +404,7 @@ function methods(req, tools) {
     this._applyRunPanels(run, k.panelRun)
   },
   _diceFree() {
+    if (this._diceKit) this._diceKit.quizSound.left(this)
     this._diceLeft(); if (this._diceHomeT) clearTimeout(this._diceHomeT)
     this._goEnd(); this._seatOff()
     tap.drop(this)

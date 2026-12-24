@@ -16,6 +16,7 @@ module.exports = {
   bag: require('./story/bag.js').methods,
   panelRun: require('./components/panel-run/index.js'),
   reading: require('./story/reading.js'),
+  quizSound: require('./story/quiz-sound.js'),
   canvasHost: require('./core/canvas-host.js'),
   visit: require('./core/visit.js'),
   // 角落里的宠物和它的顶栏要的：名字和句子、东西叫什么、地的颜色、图的地址（pages/play/utils/dice-pet.js）
