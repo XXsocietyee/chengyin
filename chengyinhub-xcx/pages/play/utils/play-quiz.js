@@ -6,7 +6,7 @@
 //   quiz          { show 页面根上那一个开着, lock 正文不让滚, veil 正文收起（ms 毫秒淡掉，第 lo 到 hi 段一下子收）, fold 正往回收, kept 收回去过、外壳留着, data 给外壳的 }
 const { TYPE_OF, pickPlayKit } = require('./playkit-view.js')
 const { mineMap, saidParas } = require('./story-continuous.js')
-const { doneStopCard } = require('./flow-walk.js')
+const { doneStopCard, compassView } = require('./flow-walk.js')
 const storyResume = require('./story-resume.js')
 const cyModal = require('../../../utils/modal.js')
 const cyToast = require('../../../utils/toast.js')
@@ -59,7 +59,7 @@ function methods(req) {
     const fail = () => { this._quizP = null; if (this._quizHeld && !this._playDisposed) { this._quizOld = this._quizHeld; this._quizAgain() } }   // 正等着它的那一站马上用现有面板
     try {
       this._quizP = Promise.all([require.async('../../playrun/components/q-shell/contract.js'), require.async('../../playrun/story/quiz.js')]).then(([c, live]) => {
-        Object.assign(this, live.methods({ passed, lookOf, mineMap, req })); this._quizC = c; this._quizP = null; this._quizAgain()
+        Object.assign(this, live.methods({ passed, lookOf, mineMap, req, compassView })); this._quizC = c; this._quizP = null; this._quizAgain()
       }).catch(fail)
       require.async('../../playrun/core/haptic.js').then((h) => { this._quizFeel = h }, () => {})
       return true
@@ -120,7 +120,7 @@ function methods(req) {
     clearTimeout(this._quizN)
     this._quizN = setTimeout(() => { const a = this.data.advancedPlay || {}; if (!this._playDisposed && a.show && !a.err && str((a.node || {}).nodeId) === id && !(this.data.playKit || {}).kit) this._quizPanel() }, SEAT_MS)
     if (ps.some((p) => (p.kind === 'game' || p.kind === 'kit') && str(p.nodeId) === id)) return
-    this.setData({ ['chapterParas[' + n + ']']: { i: n, kind: 'game', nodeId: node.nodeId, text: node.name || '', url: '', audioKey: 'ch' + n, in: true, dir: 'up', d: 0 }, paraLimit: Math.max(this.data.paraLimit || 0, n + 1) })
+    this.setData({ ['chapterParas[' + n + ']']: { i: n, kind: 'game', seat: 1, nodeId: node.nodeId, text: node.name || '', url: '', audioKey: 'ch' + n, in: true, dir: 'up', d: 0 }, paraLimit: Math.max(this.data.paraLimit || 0, n + 1) })
   },
   /** 玩法自己画的那张面板（留言这类没有题面的、一直没消息的）放出来 */
   _quizPanel() { if ((this.data.dice || {}).on && (this.data.advancedPlay || {}).inline) this.setData({ 'advancedPlay.inline': false }) },
@@ -270,6 +270,7 @@ function methods(req) {
     saidParas((this._quizSaid || {})[str(nodeId)] || (this._mineFor && this._mineFor(nodeId) || {}).said, story, add)
   },
   _quizNodes(nodes) { return nodes },
+  _quizHud() { return null },
   _quizPin() { return false },
   _quizStay() {},
   _quizCome() { return false },
