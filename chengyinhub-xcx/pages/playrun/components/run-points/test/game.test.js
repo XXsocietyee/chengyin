@@ -27,7 +27,7 @@ async function game(topicId, dice, play, size) {
       await slow.start('mian'); live.set({ data: { step: 'roll' } }); await w.T.go(400); live.set({ data: { step: 'after' } });
       const t0 = w.T.now(); if (api.run().clue) { await until(() => m.data.btn, '收进背包'); at.clue = w.T.now() - t0; m.call('onKeep'); }
       await until(() => m.of('done').length, '开局演完'); if (!api.run().clue) at.open = w.T.now() - t0; G.said = m.of('cue').filter(c => c.do === 'say').map(c => c.args[0]); m.detach();
-      m = await put('run-points'); const t1 = w.T.now(); await until(() => m.data.knobOn, '分好'); at.pour = w.T.now() - t1; A.deepEqual(m.data.cols.map(c => c.n), ['hp', 'sta', 'luck'].map(k => api.run().suggest[k]));
+      m = await put('run-points'); const t1 = w.T.now(); await until(() => m.data.ready, '分好'); at.pour = w.T.now() - t1; A.deepEqual(m.data.cols.map(c => c.n), ['hp', 'sta', 'luck'].map(k => api.run().suggest[k]));
       if (tap) await tap(m); else m.call('onGo'); await until(() => m.of('done').length, '分完'); A.deepEqual(m.of('done')[0], api.run().stat); drop(m);
     },
     async ball(hit) {

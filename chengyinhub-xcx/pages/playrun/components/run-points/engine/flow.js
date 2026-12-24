@@ -1,138 +1,130 @@
-// 分点数：骰子里的光一点一点漏下来，落成一条横杠；两个把手拨开三份；出发。
-// 状态：pour（光在漏）→ free（可以拨）→ sent（等服务器）→ done
+// 分点数：骰子碎成光点，落下来拼成一排小图形，心、闪电、星各归各的一段；两个把手拨开三份；出发。
+// 状态：pour（光点在落）→ free（可以拨；ready 以后按钮才在）→ sent（等服务器）→ done
 const { createLine } = require('../../run-open/engine/line.js');
-const { createView, back, restGeo } = require('../../run-open/engine/view.js');
+const { createView, restGeo } = require('../../run-open/engine/view.js');
 const { read } = require('../../run-open/engine/fields.js');
 const { line } = require('../../run-open/engine/say.js');
-const { createNudge } = require('../../../core/nudge.js');
 const handoff = require('../../run-open/engine/handoff.js');
-const D = require('./deal.js');
+const D = require('./deal.js'), { createDust, BAR } = require('./dust.js');
 const { BACK, FADE } = require('../../run-duel/engine/ease.js');
 
-const ease = u => u * u * (3 - 2 * u);
 const n2 = v => Math.round(v * 100) / 100;
-const WAIT = 8000, BOX = 156;    // BOX：数字、横杠这一块多高（原型 .dz__pts）
+const WAIT = 8000, UNDER = 34 + 64 + 22 + BAR, BOX = 192;    // UNDER：图形那一条的上沿离屏幕底多高；BOX：数字和这一条多高
+const CRACK = 130, SOON = 320, LAP = 4200, SWAY = 1300;      // 骰子亮一下就碎；数字停住再等这么久按钮才出来；没人动，每 LAP 示范一次
 
-/** io: {ui(patch), cue(who, do, args), feel(name), act(type, payload), done(detail)} */
+/** io: {ui(patch), cue(who, do, args), feel(name), act(type, payload), done(detail), paint(dust) 光点变了，画一遍} */
 function createPoints(o) {
   const { clock, io } = o;
-  let p = { look: 'stardust', data: {} }, view = null, st = '', key = '', seen = 0, N = 0, caps = null, v = null, lay = null, hold = null, off = [], stop = null, nudge = null, ui = {}, patch = null;
+  let p = { look: 'stardust', data: {} }, view = null, st = '', key = '', seen = 0, N = 0, caps = null, v = null, lay = null, hold = null, stop = null, ui = {}, patch = null;
+  let dust = null, raf = 0, last = 0, hx = 0, sway = [0, 0], touched = false, live0 = 0, rush = 1, odd = 0, count = null, walk = null;
   const L = createLine(clock, () => !!p.reduced);
   const set = q => { Object.assign(ui, q); patch = Object.assign(patch || {}, q); };
   const flush = () => { if (patch) { const q = patch; patch = null; io.ui(q); } };
   L.frame(flush);
   const cue = (who, act, ...args) => io.cue(who, act, args);
   const words = k => line(k, p.data, { pet: p.pet, petName: p.petName });
-  const kind = i => i < v.hp ? 'hp' : i < v.hp + v.sta ? 'sta' : 'luck';
-  const cells = () => Array.from({ length: N }, (_, i) => { const c = lay.cell(i); return { id: i, k: kind(i), left: n2(c.x), w: n2(c.w), css: (off[i] && off[i].css) || '', air: !!(off[i] && off[i].air) }; });
-  const knobs = d => { const q = lay.knobs(v), m = d || [0, 0]; return [n2(q[0] + m[0]), n2(q[1] + m[1])]; };
+  /* 把手：x 是它的位置，dx 是示范时晃开多少、手里拿着时偏开多少 */
+  const knobs = () => lay.knobs(v).map((x, j) => ({ x: n2(x), dx: n2(hold && hold.j === j ? hx - x : sway[j]) }));
+  /* 画布只要下半屏：骰子炸开、落下来都在里面，两倍像素也不超过微信的上限 */
+  const room = () => ({ top: Math.max(0, view.H - 682), tall: Math.min(682, view.H) });
   const can = k => !D.same(v, D.add(v, k, caps));
-  const cols = q => D.KS.map(k => ({ k, name: words(k), n: q[k], max: !can(k) }));
-  /* 幸运有几颗，台上那颗就有几个数变暖；转过来给你看，拖满就是金的 */
-  const lucky = (n, ms) => { cue('die', 'luck', n, { ms }); cue('die', 'turn', n, { ms: ms + 90 }); };
-  const draw = () => set({ cells: cells(), cols: cols(v), knobs: knobs() });
+  const cols = q => { const at = lay.heads(v); return D.KS.map((k, i) => ({ k, name: words(k), n: q[k], x: n2(at[i]), max: !can(k), off: st === 'pour' && !q[k], zero: st !== 'pour' && !q[k] })); };
+  const cells = () => Array.from({ length: N }, (_, i) => ({ id: i, k: i < v.hp ? 'hp' : i < v.hp + v.sta ? 'sta' : 'luck', x: n2(lay.mid(i, v)) }));
+  const tell = () => { if (dust) dust.set({ v, hold: hold ? hold.j : null, hx, sway }); };
+  const draw = () => { set({ cells: cells(), cols: cols(count || v), knobs: knobs() }); tell(); if (p.reduced && dust) io.paint(dust); };
+  const shape = still => { dust = createDust({ N, v, lay, W: view.W, top: view.H - UNDER - (p.safe || 0), light: !!p.light, still, die: (p.geo && p.geo.die) || restGeo(view).die, rand: o.rand, land }); };
 
   function begin(r) {
     const kept = p.data && p.data.kept;      // 上次按返回时拨到哪：同一局、同一掷、加起来还对得上才用
     N = r.start.base; caps = r.caps; v = kept && kept.at === r.id + ':' + r.start.n && D.fits(kept, N, caps) ? { hp: kept.hp, sta: kept.sta, luck: kept.luck } : D.first(r.suggest, N, caps); lay = D.layout(N, view.W);
-    hold = null; off = [];
-    const slip = handoff.take(r.id + ':' + r.start.n);      // 刚收下的那张纸：从 run-open 手里接过来，接着掉
-    if (slip && slip.stow) { L.tween(handoff.STOW, u => set({ fold: slip.stow(u) }), () => { set({ fold: null }); handoff.sit(cue, io.feel, L, slip.at, q => set({ dust: q })); }); }
-    else if (slip && !p.reduced) { const paper = u => set({ paper: { text: slip.text, size: slip.size, css: handoff.fall(slip, u) } }); L.tween(handoff.FALL, paper, () => set({ paper: null })); }
-    if (slip && slip.trip && !p.reduced) handoff.stroll(L, cue, slip.trip);      // 它还在往回走
-    const safe = p.safe || 0, g = p.geo || {}, die = g.die || restGeo(view).die, w = view.die(die);
-    // 递纸条时退过的那段先扣掉，从原来的地方重新算退多远：多半会再走近一点，骰子变大
-    const was = handoff.camera(r.id + ':' + r.start.n), cz = back(view, w.d + was.dz, view.H - 34 - 64 - safe - BOX, 0);
-    if (cz || was.dz || was.dx) cue('cam', 'to', { dz: -cz, dx: was.dx });
-    cue('die', 'glow', null);
-    set({ on: true, gone: false, w: lay.w, go: words('go'), sent: false, hint: false, knobOn: false, ready: false });
-    if (p.reduced) { set({ ready: true }); cue('die', 'heat', 0.1); draw(); lucky(v.luck, 1); D.KS.forEach(() => io.feel('tick')); set({ knobOn: true }); return free(); }
-    /* 光漏完，骰子就暗了 */
-    st = 'pour'; set({ ready: true });      // 「出发」一出来就是亮的、能点，和网页一样
-    const bx = (view.W - lay.w) / 2, by = view.H - 34 - 64 - safe - 18 - 56 + 28, cnt = { hp: 0, sta: 0, luck: 0 };
-    let n = 0;
-    cue('die', 'heat', 1);
-    off = Array.from({ length: N }, () => ({ css: 'opacity:0' }));
-    draw(); set({ cols: cols(cnt) });
-    for (let i = 0; i < N; i++) {
-      const dx = die.x - (bx + lay.l + (i + 0.5) * lay.u), dy = die.y - by, k = kind(i);
-      L.later(60 + 560 * Math.pow(i / N, 0.72), () => L.tween(330, t => {
-        const m = ease(t), q = 1 - m;
-        off[i] = { air: true, css: `transform:translate(${n2(dx * q + Math.sin(t * Math.PI) * (dx > 0 ? 22 : -22))}px,${n2(dy * (1 - t * t))}px) scale(${n2(1 + q * (12 / Math.max(6, lay.u - 2) - 1))},${n2(1 - q * 0.57)})` };
-        set({ cells: cells() });
-      }, () => {
-        off[i] = null; n++; cnt[k]++;
-        set({ cells: cells(), cols: cols(cnt) });
-        if (k === 'luck') lucky(cnt.luck, 150);
-        cue('die', 'heat', 1 - 0.92 * n / N); io.feel('tick');
-        if (n === N) { draw(); set({ knobOn: true }); free(); }
-      }));
-    }
+    hold = null; sway = [0, 0]; touched = false; rush = 1; count = null; walk = null; if (raf) clock.caf(raf); raf = 0;
+    const id = r.id + ':' + r.start.n, slip = handoff.take(id), from = handoff.stand(id) || view.home, mid = { d: view.home.d - 0.4, x: 0 };
+    if (slip) handoff.drift(L, slip.at, slip.u, q => set({ dust: q }));      // 刚坐扁扬起来的尘，接着散
+    if (from.walk) cue('pet', 'act', 'sad');      // 它往回走到一半：不走了，直接去中间
+    cue('cam', 'to', { dz: 1.2, dx: 0 }); cue('pet', 'say', '', { ms: 0 });
+    set({ on: true, gone: false, w: lay.w, ...room(), go: words('go'), sent: false, knobOn: false, ready: false, hot: false });
+    /* 台上只剩它和这一条：你的碎掉，它那颗收走 */
+    if (p.reduced) { cue('die', 'smash'); cue('rival', 'vanish', 0); cue('pet', 'place', mid); shape(true); st = 'free'; draw(); D.KS.forEach(() => io.feel('tick')); set({ knobOn: true, ready: true, hot: !loose().length }); return; }
+    st = 'pour'; count = { hp: 0, sta: 0, luck: 0 }; walk = { from, mid, t: 0, k: 0 };
+    shape(false); draw();
+    cue('die', 'heat', 1); cue('rival', 'vanish', 300);
+    L.later(CRACK, () => { dust.smash(); cue('die', 'smash'); cue('pet', 'squash', -3); io.feel('slam'); });
+    last = clock.now(); raf = clock.raf(loop);
   }
-
-  /* 光还没落完就点了「出发」：直接到落完的样子，马上走 */
-  function land() { L.clear(); off = []; draw(); set({ knobOn: true, paper: null, fold: null, dust: [] }); cue('die', 'heat', 0.08); lucky(v.luck, 150); }
-
-  function free() {
-    st = 'free'; L.calm();
-    set({ ready: true, sent: false });
-    calm();
-    nudge = createNudge({ clock, reduced: !!p.reduced, play: wiggle, still: on => { if (st !== 'free') return; set(loose().length ? { hint: on } : { hot: on }); flush(); } });
-    nudge.start();
+  /* 一个图形拼好了：它那一份加一。全拼好就能拨，再过一会儿按钮才浮上来 */
+  function land(k) {
+    if (st !== 'pour') return;
+    count[k]++; io.feel('tick'); set({ cols: cols(count) });
+    if (D.KS.reduce((n, q) => n + count[q], 0) < N) return;
+    st = 'free'; count = null; rush = 1; L.calm(); live0 = clock.now() + 500; draw(); set({ knobOn: true });
+    L.later(SOON, () => { if (st === 'free') set({ ready: true }); });
   }
-  const calm = () => { if (nudge) nudge.free(); nudge = null; };
   /* 哪个把手还动得了。二十点只有一种分法，两个都动不了：直接指着「出发」 */
   const loose = () => [0, 1].filter(j => [-1, 1].some(q => !D.same(v, D.move(v, j, (j ? v.hp + v.sta : v.hp) + q, caps))));
-  /* 分界自己左右滑一下给你看。点数不变，只是把手在动 */
-  function wiggle(u) {
-    if (st !== 'free' || hold) return;
-    const ks = loose();
-    if (!ks.length) set({ hot: u > 0 });
-    else {
-      const m = [0, 0], one = 1 / ks.length, far = Math.min(22, lay.u * 0.9);
-      ks.forEach((j, i) => { const t = Math.max(0, Math.min(1, (u - i * one) / one)); m[j] = Math.sin(t * Math.PI * 2) * far * Math.sin(t * Math.PI); });
-      set({ knobs: knobs(m) });
+  /* 没人动它，把手自己左右挪一下给你看。点数不变，只是把手在动 */
+  function hint() {
+    const t = clock.now() - live0, u = st === 'free' && !touched && t > 0 ? t % LAP : SWAY, on = u < SWAY, w = on ? Math.sin(u / SWAY * Math.PI * 2) * 9 * Math.sin(u / SWAY * Math.PI) : 0;
+    if (st === 'free' && !loose().length) { if (ui.ready && ui.hot !== on) set({ hot: on }); return; }
+    if (w === 0 && !sway[0]) return;
+    sway = on ? [w, -w] : [0, 0]; set({ knobs: knobs() }); tell();
+  }
+  function loop() {
+    raf = 0; if (!dust) return;
+    const n = clock.now(), dt = Math.min(0.034, (n - last) / 1000); last = n;
+    if (walk) {
+      walk.t += dt; walk.k += (1 - walk.k) * (1 - Math.exp(-dt * 5)); const q = walk, k = q.t >= 1 ? 1 : q.k;
+      if (st !== 'back') cue('pet', 'place', { d: q.from.d + (q.mid.d - q.from.d) * k, x: q.from.x + (q.mid.x - q.from.x) * k }); if (k === 1) walk = null;
     }
+    hint(); for (let i = 0; i < rush && dust; i++) dust.step(dt);
+    if (dust) { odd = 1 - odd; if (!dust.quiet || odd) io.paint(dust); raf = clock.raf(loop); }
     flush();
   }
-  const touched = () => { if (nudge) nudge.touch(); set({ hot: false, hint: false, knobs: knobs() }); };
+  const rest = () => { if (raf) clock.caf(raf); raf = 0; dust = null; };
+  const hurry = () => { if (st === 'pour') { rush = 4; L.hurry(); } };
+  const touch = () => { touched = true; sway = [0, 0]; set({ hot: false }); };
 
   function change(q) {
-    const w = v;
-    if (D.same(w, q)) return false;
-    v = q; io.feel('drag'); draw();
-    if (w.luck !== v.luck) lucky(v.luck, 170);
+    if (D.same(v, q)) return false;
+    v = q; io.feel('drag');
     return true;
   }
+  /* 手拿着第 j 个：分界跟着手走，把手最多偏开大半格 */
+  function pull(x) {
+    const h = hold, at = Math.max(lay.l, Math.min(lay.w - lay.l, x - h.off));
+    change(D.move(v, h.j, lay.cut(h.j, at), caps));
+    const k = lay.knobs(v)[h.j]; hx = Math.max(k - lay.u * 0.62, Math.min(k + lay.u * 0.62, at)); draw();
+  }
   function send() {
-    touched(); calm(); st = 'sent';
-    set({ sent: true });
+    touch(); hold = null; st = 'sent'; draw();
+    set({ sent: true, grab: -1 });
     io.feel('press');
     io.act('points', { hp: v.hp, sta: v.sta, luck: v.luck });
-    stop = L.later(WAIT, () => { if (st === 'sent') { io.act('refresh', {}); free(); } }, true);   // 太久没回来：分好的还在，能再点
+    stop = L.later(WAIT, () => { if (st === 'sent') { io.act('refresh', {}); again(); } }, true);   // 太久没回来：分好的还在，能再点
   }
+  const again = () => { st = 'free'; set({ sent: false, ready: true }); };
   function finish(r) {
     if (stop) stop();
-    stop = null; hold = null; calm();
-    if (st === 'pour') { L.clear(); off = []; set({ knobOn: true, paper: null, fold: null, dust: [] }); }
+    stop = null; hold = null; touch(); L.clear();
+    if (st === 'pour') { count = null; set({ dust: [] }); shape(true); }      // 还没落完就有结果了：直接摆好
     // 以服务器记下的为准（另一台手机先交了，就显示那一份）
-    if (D.fits(r.stat, N, caps) && !D.same(r.stat, v)) { v = { hp: r.stat.hp, sta: r.stat.sta, luck: r.stat.luck }; lucky(v.luck, 170); }
-    st = 'done'; draw(); set({ sent: false, gone: true, ready: false });
+    if (D.fits(r.stat, N, caps)) v = { hp: r.stat.hp, sta: r.stat.sta, luck: r.stat.luck };
+    st = 'done'; draw(); set({ sent: false, gone: true, ready: false, knobOn: false, grab: -1 });
+    if (dust) dust.leave(); if (p.reduced) io.paint(null);
     cue('pet', 'act', 'poke', 900); cue('pet', 'hop', 1);
-    L.later(260, () => { flush(); io.done({ hp: v.hp, sta: v.sta, luck: v.luck }); });
+    L.later(260, () => { rest(); flush(); io.done({ hp: v.hp, sta: v.sta, luck: v.luck }); });
   }
 
-  /* 按了返回：拨到哪先报出去，手上的都停，数字、横杠、按钮往下退掉（样式 .is-back）。已经交出去的不再交 */
+  /* 按了返回：拨到哪先报出去，手上的都停，数字、图形、按钮往下退掉（样式 .is-back）。已经交出去的不再交 */
   function quit() {
     if (st === 'back') return;
     if (v && /^(pour|free|sent)$/.test(st)) io.act('keep', { part: 'points', state: { at: key.split(':').slice(0, 2).join(':'), hp: v.hp, sta: v.sta, luck: v.luck } });
-    st = 'back'; hold = stop = null; L.clear(); calm(); handoff.reset();
-    set({ back: true, grab: -1, hot: false, hint: false, dust: [] });
-    L.later(p.reduced ? FADE : BACK, () => set({ on: false, paper: null, fold: null }), true);
+    st = 'back'; hold = stop = null; L.clear(); handoff.reset(); if (raf) clock.caf(raf); raf = 0;
+    set({ back: true, grab: -1, hot: false, dust: [] });
+    L.later(p.reduced ? FADE : BACK, () => { rest(); set({ on: false }); }, true);
   }
 
   return {
-    get state() { return st; }, get value() { return v && Object.assign({}, v); }, get ui() { return ui; }, get busy() { return L.busy; },
+    get state() { return st; }, get value() { return v && Object.assign({}, v); }, get ui() { return ui; }, get busy() { return L.busy; }, get dust() { return dust; },
     update(props) {
       const was = p; p = Object.assign({}, p, props);
       const W = p.W || 390, H = p.H || 844;
@@ -145,39 +137,31 @@ function createPoints(o) {
       const id = r.id + ':' + r.start.n + ':' + r.start.base;
       if (id === key && r.ver < seen) return flush();            // 迟到的旧状态，丢掉
       seen = r.ver;
-      if (r.phase === 'POINTS') { if (id !== key) { L.clear(); key = id; begin(r); } else if (was.W !== p.W && st === 'free') { lay = D.layout(N, W); set({ w: lay.w }); draw(); } }
+      if (r.phase === 'POINTS') { if (id !== key) { L.clear(); key = id; begin(r); } else if (dust && st !== 'pour' && (was.W !== p.W || was.H !== p.H || was.light !== p.light)) { hold = null; lay = D.layout(N, W); set({ w: lay.w, ...room(), grab: -1 }); shape(true); draw(); io.paint(dust); } }
       else if (id === key && r.stat && st !== 'done' && st) finish(r);
       flush();
     },
-    /** 手指：x 是离横杠左边多远 */
+    /** 手指：x 是离这一条左边多远。按哪儿，近的那个把手就过来 */
     down(x) {
-      if (st === 'pour') { L.hurry(); return; }
+      if (st === 'pour') return hurry();
       if (st !== 'free') return;
-      touched();
+      touch();
       const q = lay.knobs(v); let j = Math.abs(x - q[0]) <= Math.abs(x - q[1]) ? 0 : 1;
-      if (q[1] - q[0] <= 26.01 && Math.abs(x - q[0]) < 26 && Math.abs(x - q[1]) < 26) j = x < (q[0] + q[1]) / 2 ? 0 : 1;
-      hold = { j, x, far: 0, on: Math.min(Math.abs(x - q[0]), Math.abs(x - q[1])) <= 14 };
-      set({ grab: j }); flush();
+      if (q[1] - q[0] < D.GAP + 2) j = x < (q[0] + q[1]) / 2 ? 0 : 1;
+      hold = { j, off: Math.abs(x - q[j]) < 26 ? x - q[j] : 0 };
+      set({ grab: j }); pull(x); flush();
     },
-    move(x) {
-      if (!hold || st !== 'free') return;
-      hold.far = Math.max(hold.far, Math.abs(x - hold.x));
-      if (hold.far < 4) return;
-      change(D.move(v, hold.j, lay.at(x), caps)); flush();
-    },
-    up(cancel) {
-      if (!hold) return;
-      const h = hold; hold = null; set({ grab: -1 });
-      if (st === 'free') { if (!cancel && h.far < 4 && !h.on) { const i = Math.floor(lay.at(h.x)); if (i >= 0 && i < N) change(D.add(v, kind(i), caps)); } if (nudge) nudge.touch(); }
-      flush();
-    },
-    add(k) { if (st === 'pour') return L.hurry(); if (st !== 'free' || !D.KS.includes(k)) return; touched(); change(D.add(v, k, caps)); flush(); },
-    go() { if (st === 'pour') land(); else if (st !== 'free') return; send(); flush(); },
-    hurry() { if (st === 'pour') L.hurry(); },
+    move(x) { if (hold && st === 'free') { pull(x); flush(); } },
+    up() { if (!hold) return; hold = null; set({ grab: -1 }); draw(); flush(); },
+    add(k) { if (st === 'pour') return hurry(); if (st !== 'free' || !D.KS.includes(k)) return; touch(); change(D.add(v, k, caps)); draw(); flush(); },
+    go() { if (st === 'pour') return hurry(); if (st !== 'free' || !ui.ready) return; send(); flush(); },
+    hurry,
     /** 页面知道这次没交上去（断网、报错）：马上让玩家能再点，不用等满八秒 */
-    fail() { if (st === 'sent') { if (stop) stop(); stop = null; free(); flush(); } },
-    stop() { L.clear(); calm(); st = ''; key = ''; seen = 0; hold = null; stop = null; ui = {}; set({ back: false, grab: -1, on: false, cells: [], cols: [], sent: false, ready: false, gone: false, hot: false, hint: false, paper: null, fold: null, dust: [] }); flush(); },
-    free() { L.free(); calm(); st = 'free!'; },
+    fail() { if (st === 'sent') { if (stop) stop(); stop = null; again(); flush(); } },
+    /** 画布晚到、换了一块：把现在的样子再画一遍 */
+    repaint() { if (dust) io.paint(dust); },
+    stop() { L.clear(); rest(); st = ''; key = ''; seen = 0; hold = stop = null; count = walk = null; ui = {}; set({ back: false, grab: -1, on: false, cells: [], cols: [], sent: false, ready: false, gone: false, hot: false, dust: [] }); flush(); },
+    free() { L.free(); rest(); st = 'free!'; },
   };
 }
 

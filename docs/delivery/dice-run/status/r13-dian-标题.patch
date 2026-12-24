@@ -1,0 +1,13 @@
+diff --git a/chengyinhub-xcx/pages/play/index.wxss b/chengyinhub-xcx/pages/play/index.wxss
+index c31d60434..822b19081 100644
+--- a/chengyinhub-xcx/pages/play/index.wxss
++++ b/chengyinhub-xcx/pages/play/index.wxss
+@@ -2497,6 +2497,8 @@ page { background: var(--cy-color-bg-page); }
+ .st-intro--brief .st-intro__go{ font-weight:700; } /* ds-ok 原型定值 */
+ .st-intro--brief .st-intro__line{ max-width:577rpx; } /* ds-ok 原型定值 */
+ .st-intro__top{ position:fixed; z-index:122; } /* 样子见 ./cy-back.wxss .cyb-t(原型 .tophd__t) */
++/* 字的柔影原来被自己的框切成直边:框往外放 30,字的位置不动 */
++.story-map__hdt.cyb-t, .st-intro__top.cyb-t{ padding:30px 0 30px 30px; margin-left:-30px; margin-top:calc(-18.1rpx - 30px); }
+ /* Skyline:fixed 节点嵌在 fixed 的 .st-intro 里不上屏(开发者工具 Skyline 实测量得到尺寸但不画;真机 sk8s 返回钮 / 标题缺失)。.st-intro 本身铺满视口(fixed 0/0/0/0、无 transform),改相对它绝对定位,WebView 位置不变 */
+ .st-intro .play-back, .st-intro .st-intro__top{ position:absolute; }
+ /* Skyline:章节门 / 通关卡组件宿主是 .chfull(z-index:106)的兄弟,z-index 只对兄弟节点生效(skyline/wxss.html),门里 .cf 的 130 / 320 压不过阅读面和顶栏(真机 skc*:HUD 画在章节门上)。

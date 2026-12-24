@@ -130,3 +130,11 @@ test('骰子磕地荡一圈：照它掉得多快算，慢的不算，只在滚�
 test('进场时骰子花那一头朝着你，轮到你掷才转到幸运那一面；读它多亮只多画一遍', async () => {
   const { capPose } = require('../../run-die/engine/geom.js'), x = deal('mid-win'), q = x.s.die.body.q.slice(); assert.deepEqual(q, capPose(0)); const S = x.s.scene, { draw, tick } = S; let n = 0; S.draw = () => { n++; draw(); }; S.tick = ms => { n--; tick(ms); }; await to(x, 'wait'); await x.go(900); assert.notDeepEqual(x.s.die.body.q, q); assert.equal(n, 1); x.s.free();
 });
+test('分点那屏：die.smash 你那颗当场没了、脚下那摊也收；rival.vanish 在三百毫秒里缩没，给 0 立刻没；平面的也一样，换画布不冒回来', async () => {
+  for (const o of [{}, { gl: false }, { reduced: true }]) {
+    const x = deal('first-win', o); await to(x, 'wait'); x.s.flow.cast([0, -1]); await x.until('done'); await x.go(600); const on = k => (k.flat || k.body).visible; assert.ok(on(x.s.die) && on(x.s.rival));
+    x.s.cue('rival', 'vanish', [300]); x.s.cue('die', 'smash'); x.s.cue('die', 'smash'); assert.equal(on(x.s.die), false, '当场'); if (!o.reduced) { await x.go(200); assert.equal(on(x.s.rival), true, '还在缩'); await x.go(200); } assert.equal(on(x.s.rival), false); assert.ok(x.s.geo().die.r > 0, '位置还问得到');
+    if (o.gl !== false && !o.reduced) { x.s.revive(canvas()); await x.go(200); assert.equal(on(x.s.die), false); assert.equal(on(x.s.rival), false); } x.free();
+  }
+  const y = deal('first-win'); await to(y, 'wait'); y.s.cue('rival', 'vanish', [0]); assert.equal(y.s.rival.body.visible, false); y.free();
+});
