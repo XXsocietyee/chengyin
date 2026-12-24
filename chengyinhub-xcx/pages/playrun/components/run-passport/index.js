@@ -22,7 +22,8 @@ const TONE = require('../../skins/passport.js');
 const { createBook } = require('./book.js');
 const { createTurn } = require('./turn-gl.js');
 const { paint } = require('./page.js');
-const { createFilm, BACK } = require('./film.js');
+const { createFilm, warm, BACK } = require('./film.js');
+const T = require('./times.js');
 const { createAssets } = require('../../core/assets.js');
 const { skin, rgb } = require('../../skins/index.js');
 
@@ -53,10 +54,16 @@ function blank(look, sw, sh) {
   return { x: Math.round((sw - w) / 2 + F.open[0]), y: Math.round(sh / 2 + F.open[1] - h), w: Math.round(w), h: Math.round(h), up: TONE.blank[look][0], down: TONE.blank[look][1] };
 }
 
+// 点了还没备好：先飞进来一本合着的，落在第一格那本落下的地方。位置照 kit.js 的 fit，合着时占屏宽 84%
+function closed(look, sw, sh) {
+  const Z = measure(sw, sh), F = fit(Z, FOOT), w = Math.round(sw * .84), h = Math.round(Z.H * F.s0 * .95), [cover, desk] = TONE.shut[look];
+  return { x: Math.round((sw - w) / 2), y: Math.round(sh * .49 - h / 2), w, h, cover, desk };
+}
+
 Component({
   options: { virtualHost: true },   // 组件外壳不自成一层：层级和掷骰那几层在同一处比，铺满的是 run-stage 的 .rs
   behaviors: [base],
-  data: { on: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, blank: null },
+  data: { on: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, blank: null, shut: null, near: '' },
   observers: {
     // 只是票上的字晚到、别的数跟着重给一遍，不从头演
 'show, data'(show) { if (this._job && this._key === this._sign()) { this._wait(this._job); return; } if (show) this._open(); else this._close(); },
@@ -83,7 +90,7 @@ Component({
       this._job = job;
       this._key = this._sign();
       const g = (typeof getApp === 'function' && getApp() || {}).globalData || {};   // 导航实高同票夹页
-      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !none && !!BOOKS[this.data.look] && !at, ready: false, wait: !!wait, seen: job.seen, blank: seen ? blank(this.data.look, win.windowWidth, win.windowHeight) : null, acts: seen && !none ? actions || [] : [], busy: false, btn: '', headOn: false, wallet: false, go: '', box: job.box, turning: false, faded: false, say: none ? '护照' : this._say(job, job.book.view()) }, () => { if (!none) this._mount(job); });
+      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !none && !!BOOKS[this.data.look] && !at, ready: false, wait: !!wait, seen: job.seen, blank: seen ? blank(this.data.look, win.windowWidth, win.windowHeight) : null, acts: seen && !none ? actions || [] : [], busy: false, btn: '', headOn: false, wallet: false, go: '', box: job.box, turning: false, faded: false, say: none ? '护照' : this._say(job, job.book.view()) }, () => { if (none) return; if (job.gone && !job.seen && !was && this.data.scene) this._come(job); this._mount(job); });
     },
     async _mount(job) {
       if (this.data.scene) {
@@ -187,8 +194,9 @@ Component({
         });
         if (!alive()) { book.off(); return false; }
         job.sceneBook = book;
-        if (job.gone && !job.seen && !job.was && job.gone + LATE < Date.now()) job.was = { t: book.ms.pass };
-        if (job.gone) this._film(job, trip);
+        if (!job.gone) job.hot = await warm(book, () => job.clock.wait(1).then((ok) => ok && alive() && !job.gone && !job.rest), job.seen) && !job.seen;
+        if (!alive()) return false;
+        if (job.gone && !job.film) this._late(job, trip);
         return true;
       } catch (e) { if (alive()) console.warn('[run-passport] 画不出来，换平页'); return false; } finally { if (assets) assets.free(); }   // 书备好了才放：图一放就空了，先放的话票和照片画出来是黑的、白的
     },
@@ -198,8 +206,22 @@ Component({
       if (wait && job.gone) { this._open(); return; }   // 演到一半退回去的：重新备一本
       if (wait || job.gone) return;
       job.gone = Date.now();
-      this.setData({ wait: false });
-      if (job.sceneBook) this._film(job, job.all[1].trip); else if (!job.seen && !this.data.scene && !(this.data.data || {}).at) this.setData({ btn: BACK });
+      this.setData({ wait: false, ready: !!job.hot });   // 第一格早就在屏上了，露出来就是
+      if (job.sceneBook) { this._film(job, job.all[1].trip); return; }
+      if (this.data.scene && !job.seen) this._come(job); else if (!job.seen && !this.data.scene && !(this.data.data || {}).at) this.setData({ btn: BACK });
+    },
+    // 还没备好：合着的一本先飞进来落下，备着的时候轻轻浮着，不让整屏停住
+    async _come(job) {
+      const clock = canvasClock(null), { windowWidth: sw, windowHeight: sh } = wx.getWindowInfo(), on = () => this._job === job && !job.film && this.data.scene;
+      this.setData({ shut: closed(this.data.look, sw, sh), near: job.still ? 'is-in' : '' });
+      if (job.still) return;
+      await clock.wait(16);
+      for (let i = 0; on(); i += 1) { this.setData({ near: i % 2 ? 'is-in is-up' : 'is-in' }); await clock.wait(i ? 900 : 480); }
+    },
+    // 点了以后才备好：等得不久，从那本落在桌上接着演；久了走短版，直接从摊开等盖章接
+    _late(job, trip) {
+      if (!job.seen && !job.was) { const t = job.gone + LATE < Date.now() ? job.sceneBook.ms.pass : this.data.shut ? T.pass.land : 0; if (t) job.was = { t, clock: t }; }
+      this._film(job, trip);
     },
     // 按到了没用的地方也轻轻应一下
     _nod() { this.fireFeel('tick'); },
@@ -211,7 +233,7 @@ Component({
       job.film = createFilm({
         book: job.sceneBook, clock: job.clock, stiff: this.data.look === 'cyber', still: job.still, at: job.was, seen: job.seen,
         on: {
-          frame: () => { if (live()) this.setData({ ready: true, headTop: job.sceneBook.F.title }); },
+          frame: () => { if (live()) this.setData({ ready: true, shut: null, near: '', headTop: job.sceneBook.F.title }); },
           button: (btn) => { if (live()) this.setData({ btn, was: btn || this.data.was }); },   // was：淡出的时候字还在
           title: (v) => { if (live()) this.setData({ headOn: v !== null, head: v === null ? this.data.head : (v ? [v] : name).map((t, k) => ({ k, t })) }); },
           wallet: () => { if (live() && !this.data.wallet) this.setData({ wallet: true, go: (this._ticket() || {}).go || '' }); },
@@ -446,7 +468,7 @@ Component({
         (job.flat || []).concat(job.glCanvas, job.seal, ...job.sheets.values()).forEach(freeCanvas);
       };
       if (later) setTimeout(free, later); else free();
-      if (this._ready) this.setData({ on: false, turning: false, btn: '', headOn: false, wallet: false, acts: [], busy: false, blank: null });
+      if (this._ready) this.setData({ on: false, shut: null, near: '', turning: false, btn: '', headOn: false, wallet: false, acts: [], busy: false, blank: null });
     },
   },
 });

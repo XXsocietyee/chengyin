@@ -9,6 +9,7 @@ const { layout, fill, large, FROM } = require('./stardust-bag.js');
 const { engine, shoot, hold, quick, lit, lower, flying, bits, stamp, begin, flatly } = require('./stardust-gl.js');
 const card = require('./stardust-ticket.js');
 const { stillScale, MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
+const { createCalm } = require('./calm.js');
 const T = require('./times.js');
 
 const { FLAT, u01, out3 } = move;
@@ -104,6 +105,9 @@ async function prepare(o) {
   const lying = []; for (const q of drawn) { if (!seen.has(q.c)) seen.set(q.c, X.tex(q.c)); lying.push(X.thing(q, seen.get(q.c))); lap('清点'); await rest(); }
   drawn.forEach((q) => [q.c, ...(q.roll || [])].forEach(freeCanvas)); lap('清点');
 
+  // 停着的时候：桌面最后一次怎么铺的记着，换个钟再铺一张小的
+  let calm = null, last = null; if (!still && !backdrop && !o.once) { const { plain } = X; X.plain = (k, ...a) => { if (k === 'calm') { if (calm && calm.skip) return; last = a; } plain(k, ...a); }; calm = createCalm(gl, { size: X.view, scale: 1 / 4, desk: (clk, R) => { const [m, n, u, t] = last; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, X.still.shade); plain('calm', m, n, { ...u, uBg: [u.uBg[0], u.uBg[1], clk / 1e3 % 3600, u.uBg[3]], uZ: R }, t); } }); keep(calm.off); await rest(); }
+
   const lie = (t) => move.lying(lying, t);
   const LAY = T.tally.items[0] - FROM, [T0, T1] = T.tally.turn, all = lie(Infinity);
   const show = (p, which = 'first') => quick(X, B, F, p, which);
@@ -152,7 +156,7 @@ async function prepare(o) {
     if (id === 'sticker') { const canvas = make(sticker.width, sticker.height); canvas.getContext('2d').drawImage(sticker, 0, 0); return { canvas, w: c.w, h: c.h }; }
     const i = Number(id.slice(6)); return { canvas: plate(make, photos[i], c.w, c.h, W, 1000 / c.w, seed + i, false), w: c.w, h: c.h };
   };
-  return { Z, F, ms, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(m), get level() { return X.level; }, set level(n) { X.level = n; }, pace: pacer({ slow: 24, run: 8, most: 1, get: () => X.level, set: (n) => { X.level = n; } }), scene, shot, things, lift: big, title: (t) => bag.title(t - LAY), off() { book.off(); X.off(); }, sheets: N, load: book.load, drop: book.drop, get held() { return book.held; } };
+  return { Z, F, ms, calm: calm && calm.frame, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(m), get level() { return X.level; }, set level(n) { X.level = n; }, pace: pacer({ slow: 24, run: 8, most: 1, get: () => X.level, set: (n) => { X.level = n; } }), scene, shot, things, lift: big, title: (t) => bag.title(t - LAY), off() { if (calm) calm.off(); book.off(); X.off(); }, sheets: N, load: book.load, drop: book.drop, get held() { return book.held; } };
 }
 
 module.exports = { open, opening, passing, pressing, desk, closing, wind, cues };

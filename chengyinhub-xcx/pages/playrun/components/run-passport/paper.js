@@ -7,6 +7,7 @@ const { riffle, unfold, flight, flips, END: FLIPPED } = require('./paper-flip.js
 const { uni } = require('./paper-bg.js');
 const V = require('./paper-visa.js');
 const { slot, lifter } = require('./ticket.js');
+const { createCalm } = require('./calm.js');
 const { FS, FIELD } = require('./paper-gl.js');
 const P = require('./paper-paint.js');
 const { paintLine } = require('./paper-stop.js');
@@ -99,6 +100,7 @@ async function start(o) {
       const { draw, g } = E; me.E = E; me.B = B; B.moving = !!o.backdrop;
       /* 共用的 shoot 只认两张纸，每一面该是哪张在这里换上 */
       E.draw = (k, m, u, t) => {
+        if (k === 'desk') { if (me.calm && me.calm.skip) return; me.last = [m, u, t]; }
         if (k !== 'page') { draw(k, m, u, t); return; }
         const up = u.uF[0] < 0, l = u.uLf[2] ? cur.L.find((n) => n.t * RAD === u.uLf[0] && n.k === u.uLf[1]) : null, s = l ? l.i + (up ? 1 : 0) : up ? cur.under : cur.low, p = s < 0 ? front.at(s) : null;
         const v = { ...u }, on = me.hand && l && up && !s && me.pics; if (!l && up && cur.shade) v.uLs = cur.shade; if (!l && up && s) v.uA = NONE; // 照片不在这一页，影子也不在
@@ -112,6 +114,7 @@ async function start(o) {
     },
   }, me = {};
   const b = await book({ ...o, backdrop: back, photos: [] }, X), { sw, sh } = b.Z, card = lifter(o.gl, b.Z, o.make, o.ticket, o.dpr), k = slot(sw, sh), ms = TIMES.long('paper', o.still); if (card) o.keep(card.off); o.lap('票'); await o.rest();
+  if (!o.still && !o.once) { me.calm = createCalm(o.gl, { size: me.E.size, scale: 1 / 4, desk: (clk, R) => { const [m, u, t] = me.last; me.E.draw('desk', m, { ...u, uBg: [u.uBg[0], u.uBg[1], clk / 1000 % 3600, u.uBg[3]], uZ: R }, t); me.last = [m, u, t]; } }); o.keep(me.calm.off); await o.rest(); }
   const up = card && ((t, al) => { if (t >= HOME.rise[0]) card.draw(V.rise(t, sh, k), al); });
   me.F = b.F;
   // 减弱动态：不飞、不翻、绒布不动，直接是每一段最后的样子；合上那一段换成暗下去、票夹亮起来
@@ -138,13 +141,14 @@ async function start(o) {
       const L = p.leaves.map((l) => ({ ...l, i: l.i - n })), top = L.find((l) => l.rest && l.i === -1); now = { clk: p.clock == null ? TIMES.from.home : p.clock, still: o.still, land: 1e6 };
       me.under = top ? 0 : null; me.hand = true; me.deep = false; b.shot({ ...p, low: p.low - n, leaves: top ? L.filter((l) => l !== top) : L });
     },
+    calm: me.calm && me.calm.frame,
     sheets: n,
     load: (i) => front.load(i),
     drop: (i) => front.drop(i),
     things: b.things.map((q) => ({ ...q, name: (me.B.bag.list.find((v) => v.id === q.id) || q).name || '图' })),
     async lift(id) { const q = me.B.bag.list.find((v) => v.id === id); if (!q) return b.lift(id); return { canvas: q.big(Math.min(1000 / q.w, MAX_SIDE / Math.max(q.w, q.h))), w: q.w, h: q.h }; },
     get level() { return save; }, set level(n) { save = n; }, pace: pacer({ ...THRIFT, get: () => save, set: (n) => { save = n; } }),
-    off() { front.off(); if (card) card.off(); b.off(); },
+    off() { if (me.calm) me.calm.off(); front.off(); if (card) card.off(); b.off(); },
   };
 }
 
