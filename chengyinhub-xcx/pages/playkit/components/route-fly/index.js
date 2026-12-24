@@ -140,7 +140,7 @@ Component({
       const W = sys.windowWidth || 390; const H = sys.windowHeight || 844;
       this._D = PERSP_K * H; this._W = W; this._H = H;
       const card = this.data.card || {};
-      const leg = !!card.leg;
+      const leg = !!card.leg; this._quick = !!card.quick;   // 布局的 observer 会赶在 attached 前面跑进来：不在这儿认一次，就排成带黑幕的长版，露出来先停 417 毫秒
       this._leg = leg; this._top = leg ? 0.52 : 0.6;   // 跟随点 = 消失点(原型 VMap top:开场 .6、章间 .52)
       this._tl = leg
         ? RF.legTimeline(L, { W, H, a: card.a, b: card.b, meters: card.meters, minutes: card.minutes, reduced: !!this.data.reducedMotion })
