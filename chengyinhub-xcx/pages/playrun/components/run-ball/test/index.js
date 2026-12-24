@@ -3,3 +3,4 @@
 require('./sim.test.js')
 require('./index.test.js')
 require('./nocanvas.test.js')
+require('./back.test.js')

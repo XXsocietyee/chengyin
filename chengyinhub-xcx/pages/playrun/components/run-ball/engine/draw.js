@@ -108,7 +108,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
     V.rings.forEach((r) => { c.save(); c.globalAlpha = (1 - r.t) * 0.7 * Math.min(1, 0.4 + r.v); c.strokeStyle = skin.ink; c.lineWidth = 2.4 * (1 - r.t); c.beginPath(); c.arc(r.x, r.y, 8 + (22 + 46 * r.v) * ez(r.t), 0, TAU); c.stroke(); c.restore() })
     const b = V.b, v = Math.hypot(b.vx, b.vy), st = Math.min(0.22, v / 6500)
     if (V.call != null) { const t = (V.call / 1300) % 1; c.save(); c.globalAlpha = (1 - t) * 0.8; c.strokeStyle = skin.ink; c.lineWidth = 2.4; c.beginPath(); c.arc(b.x, b.y, 30 + 34 * ez(t), 0, TAU); c.stroke(); c.restore() }
-    c.save(); c.translate(b.x, b.y); if (V.call != null) c.scale(1.7, 1.7)
+    c.save(); c.translate(b.x, b.y); if (V.call != null) c.scale(1.7, 1.7); if (V.size < 1) c.scale(Math.max(0.001, V.size), Math.max(0.001, V.size))
     if (b.sq > 0.02) { c.rotate(b.sa); c.scale(1 - b.sq, 1 + b.sq * 0.7); c.rotate(-b.sa) } else if (st > 0.03) { const a = Math.atan2(b.vy, b.vx); c.rotate(a); c.scale(1 + st, 1 - st * 0.7); c.rotate(-a) }
     c.rotate(b.r); if (ball) c.drawImage(ball, -z / 2, -z / 2, z, z); else face(c, L, R, skin.ink, marks, px); c.restore()
   }

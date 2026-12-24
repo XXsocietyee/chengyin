@@ -7,6 +7,7 @@ const { line } = require('./say.js');
 const { path } = require('./path.js');
 const { createNudge } = require('../../../core/nudge.js');
 const handoff = require('./handoff.js');
+const { home, BACK, FADE } = require('../../run-duel/engine/ease.js');
 
 const ease = u => u * u * (3 - 2 * u);
 const n2 = n => Math.round(n * 100) / 100;
@@ -46,7 +47,7 @@ function balance(t, size, W) {
  */
 function createOpen(o) {
   const { clock, io } = o;
-  let p = { look: 'stardust', data: {} }, view = null, played = '', seen = 0, st = '', bag = null, nid = 1, sid = '', nudge = null;
+  let p = { look: 'stardust', data: {} }, view = null, played = '', seen = 0, st = '', bag = null, nid = 1, sid = '', nudge = null, undo = null;
   const L = createLine(clock, () => !!p.reduced);
   let ui = {}, patch = null;
   const set = q => { Object.assign(ui, q); patch = Object.assign(patch || {}, q); };
@@ -83,7 +84,7 @@ function createOpen(o) {
     if (played === key) return;                    // 同一份回执来两次，第二次不再演
     played = key;
     L.clear(); calm();
-    set({ mode: '', lead: [], bye: false, sparks: [], trails: [], hot: false });
+    undo = null; set({ mode: '', lead: [], bye: false, sparks: [], trails: [], hot: false });
     if (s.ok && r.clue) return clue(r);
     if (s.extra > 0) return share(r);
     const hasClue = !(p.data && p.data.hasClue === false);
@@ -125,7 +126,7 @@ function createOpen(o) {
       };
       bag = () => {
         if (st !== 'read') return;
-        st = 'done'; bag = null;
+        st = 'done'; bag = undo = null;
         L.clear(); calm();
         io.feel('clue');
         const clean = { mode: '', paper: null, btn: '', hot: false }, id = r.id + ':' + r.start.n, q = { x: Math.round(mx * 100) / 100, y: endY };
@@ -160,6 +161,7 @@ function createOpen(o) {
         const cx = q.x + (mx - q.x) * u * u, cy = q.y + (endY - q.y) * u, k = s + (1 - s) * u * u;
         paper({ css: `transform:translate(${px(cx)},${px(cy)}) translate(-50%,-50%) perspective(900px) rotateX(${(TILT * (1 - u)).toFixed(2)}deg) rotate(${(-7 * (1 - u) - 1.2 * u).toFixed(2)}deg) scale(${k.toFixed(4)})` });
       };
+      undo = () => { const from = push; return e => { push = from * (1 - e); lay(); }; };      // 按了返回：从现在这儿原路缩回它脚边
       const walk = (d0, x0, ms, fn) => {
         const a = d, b = sx; let n = 0;
         cue('pet', 'act', 'walkf');
@@ -249,6 +251,15 @@ function createOpen(o) {
     });
   }
 
+  /* 按了返回：手上的都停，只收一次。纸条原路缩回去，大字、按钮往下退掉（样式 .is-back），收完什么都不留 */
+  function quit() {
+    if (st === 'back') return;
+    const go = undo && undo(); st = 'back'; bag = undo = null; L.clear(); calm(); handoff.reset();
+    set({ back: true, sparks: [], trails: [], dust: [], hot: false });
+    if (go && !p.reduced) L.tween(BACK, u => go(home(u)));
+    L.later(p.reduced ? FADE : BACK, () => set({ mode: '', lead: [], paper: null, btn: '' }), true);
+  }
+
   return {
     get state() { return st; },
     get ui() { return ui; },
@@ -261,6 +272,8 @@ function createOpen(o) {
       const r = read(p.run);
       if (!r.on) { if (st) this.stop(); return flush(); }
       if (!p.show) { if (st && st !== 'done') this.stop(); return flush(); }
+      if (p.data && p.data.back) { quit(); return flush(); }
+      if (st === 'back') this.stop();                           // 没拆就又打开了：从头来
       if (r.ver < seen && r.id === sid) return flush();        // 迟到的旧状态，丢掉
       seen = r.ver; sid = r.id;
       const step = (p.data && p.data.step) || (r.phase === 'START' ? 'lead' : r.start ? 'after' : '');
@@ -273,8 +286,8 @@ function createOpen(o) {
     keep() { if (bag) bag(); flush(); },
     /** 点一下快进：还在演就赶到下一个落点 */
     hurry() { if (st === 'clue' || st === 'share' || st === 'tuck') L.hurry(); },
-    stop() { L.clear(); calm(); st = ''; bag = null; played = ''; seen = 0; ui = {}; set({ mode: '', lead: [], bye: false, paper: null, dust: [], sparks: [], trails: [], btn: '', hot: false }); flush(); },
-    free() { L.free(); calm(); bag = null; st = 'free'; },
+    stop() { L.clear(); calm(); st = ''; bag = undo = null; played = ''; seen = 0; ui = {}; set({ back: false, mode: '', lead: [], bye: false, paper: null, dust: [], sparks: [], trails: [], btn: '', hot: false }); flush(); },
+    free() { L.free(); calm(); bag = undo = null; st = 'free'; },
   };
 }
 

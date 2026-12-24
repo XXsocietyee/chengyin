@@ -10,6 +10,7 @@ const WHEN = {
   刚进来: ['mid-win', s => s.go(80)], 正飞进来: ['mid-win', s => s.go(360)], 等你扔: ['mid-win', async s => { await s.until('wait'); await s.go(900); }], 手里拖着: ['mid-win', grab],
   等服务器: ['mid-again', cast], 朝点数滚着: ['mid-again', async s => { await cast(s); serve(s); await s.go(200); }], 加成在飞: ['mid-again', async s => { await cast(s); serve(s); await s.until('sum'); await s.go(300); }],
   光还在走: ['mid-again', async s => { await cast(s); serve(s); await s.until('show'); await s.go(500); }], 问你: ['mid-again', async s => { await cast(s); serve(s); await s.until('ask'); await s.go(1500); }],
+  结尾等你扔: ['end-win', async s => { await s.until('wait'); await s.go(900); }], 结尾等服务器: ['end-win', cast], 结尾光在走: ['end-win', async s => { await cast(s); serve(s); await s.until('show'); await s.go(500); }],
   开局等你扔: ['first-win', async s => { await s.until('wait'); await s.go(900); }], 开局掷完: ['first-win', async s => { await cast(s); serve(s); await s.until('done'); await s.go(300); }]
 };
 for (const [name, [game, walk]] of Object.entries(WHEN)) for (const mode of ['立体', '平面', '减弱动态']) test(`${name}（${mode}）：收一次，收干净，再进来接得上`, async () => {
@@ -24,7 +25,7 @@ for (const [name, [game, walk]] of Object.entries(WHEN)) for (const mode of ['�
     assert.ok(!c._s); assert.equal(c.data.live, false); assert.ok(s.w.T.now() - t0 < 800); assert.equal(c.events.length, n, '收的时候不许再报'); assert.equal(s.left(), 0, '东西放干净'); assert.ok(s.cvs.every(k => k.width === 1), '画布还掉');
     const run = s.v.state(); s.set({ run: JSON.parse(JSON.stringify(run)) }); await s.go(100); assert.ok(!c._s, '收完又来一份状态，不许又冒出来');
     /* 再点正文里那颗。没问过服务器的接着掷；问过的不掷第二次 */
-    s.set({ data: { kind, from } }); await s.go(50); assert.ok(c._s); const slot = { first: 'start', mid: 'mid' }[kind], d = run[slot];
+    s.set({ data: { kind, from } }); await s.go(50); assert.ok(c._s); const slot = { first: 'start', mid: 'mid', end: 'end' }[kind], d = run[slot];
     if (d && !d.final) { await s.until('ask', 3000); assert.equal(c.data.ask, 3); c.onAccept(); assert.equal(s.of('act').slice(-1)[0].type, 'accept'); } else if (d) assert.equal(s.of('done').slice(-1)[0].resumed, true); else { await s.until('wait'); c.onCast(); assert.equal(s.of('act').filter(q => q.type !== 'refresh').length, 1); }
     assert.ok(s.v.log.filter(q => q !== 'accept').length <= 1, '不掷第二次'); assert.ok(s.v.log.length >= rolls); s.detach(); await s.go(32); assert.equal(s.left(), 0);
   } finally { s.w.end(); }
@@ -36,5 +37,13 @@ test('画布还没到就按：不冒出来，也不剩东西；收到一半拆�
 test('扔出去了、还在等重读：收之前把这一掷问出去，不白扔', async () => {
   const s = shell({ name: 'mid-win' }), c = s.c; try {
     await cast(s); c.fail('NET'); await s.until('wait'); assert.deepEqual(s.of('act').map(a => a.type), ['roll', 'refresh']); c.onCast(); await s.go(64); assert.equal(s.of('act').length, 2, '先等重读'); s.set({ data: { kind: 'mid', back: true } }); assert.deepEqual(s.of('act').map(a => a.type), ['roll', 'refresh', 'roll']); await s.go(800); assert.equal(s.left(), 0); s.detach();
+  } finally { s.w.end(); }
+});
+test('进出 30 次：画布、定时器都不涨；一半走完，一半收到一半就拆', async () => {
+  const s = shell({ name: 'mid-win', props: { data: { kind: 'mid', from: FROM } } }), c = s.c; try {
+    for (let i = 0; i < 30; i++) {
+      await s.until('wait', 4000); await s.go([0, 200, 700][i % 3]); s.set({ data: { kind: 'mid', from: FROM, back: true } }); await s.go(i % 2 ? 620 : 700); if (i % 2) s.c._free(); assert.equal(s.left(), 0, '第 ' + (i + 1) + ' 次'); assert.ok(s.cvs.every(k => k.width === 1)); s.set({ data: { kind: 'mid', from: FROM } }); await s.go(32);
+    }
+    s.detach(); assert.equal(s.left(), 0); assert.equal(s.of('act').length, 0);
   } finally { s.w.end(); }
 });
