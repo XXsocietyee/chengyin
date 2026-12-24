@@ -13,7 +13,7 @@ const L = require('../../subpackagePass/enter/star-lens.js')
 
 /** 记账的假显卡:每次绘制记下用的哪个程序、那一刻的参数 */
 function fakeGl(ext = () => ({ HALF_FLOAT_OES: 36193 })) {
-  const names = 'aP aC a aU uS uM uF uE uT uT2 uN uR uP uQ uH uI uG uX uX2 uC uK uV uW uL uBg uInk uLit uA'.split(' '), log = [], vals = new Map()
+  const names = 'aP aC a aU uS uM uF uE uT uT2 uN uR uP uN1 uP1 uPn uQ uH uI uG uX uX2 uC uK uV uW uL uBg uInk uLit uA'.split(' '), log = [], vals = new Map()
   let cur = null, clear = null
   const base = {
     log, drawingBufferWidth: 585, drawingBufferHeight: 1266, getExtension: ext,
@@ -56,10 +56,18 @@ test('盖布和那一格是同一颗灯,别处全黑', () => {
   assert.equal(d.data[0], 0, '灯的边上是黑的')
 })
 
-test('半精度贴图两样都要有,只有前一半就换普通贴图', async () => {
-  const only = fakeGl((n) => (n === 'OES_texture_half_float_linear' ? null : { HALF_FLOAT_OES: 1 }))
+test('光线表:能存、能平滑两样都要有,半精度没有用全精度,再没有换普通贴图', async () => {
+  const only = fakeGl((n) => (/^OES_texture_(half_float_linear|float)$/.test(n) ? null : { HALF_FLOAT_OES: 1 }))
   assert.equal((await star.front(Object.assign({ gl: only, page }, size))).soft, false)
-  await assert.rejects(star.front(Object.assign({ gl: fakeGl((n) => (n === 'EXT_shader_texture_lod' ? null : {})), page }, size)), /EXT_shader_texture_lod/)
+  const phone = await star.front(Object.assign({ gl: fakeGl((n) => (/^OES_(standard_derivatives|texture_float(_linear)?)$/.test(n) ? {} : null)), page }, size))
+  assert.deepEqual([phone.soft, phone.lod], ['float', false])
+})
+test('只硬要算边缘那一样:别的一个没有也演得了,着色器里不提没有的功能', async () => {
+  const gl = fakeGl((n) => (n === 'OES_standard_derivatives' ? {} : null)), f = await star.front(Object.assign({ gl, page }, size))
+  f.draw(2000)
+  const hole = gl.log.find((q) => q.u && q.u.uH)
+  assert.equal(f.soft, false); assert.doesNotMatch(hole.s, /shader_texture_lod|texture2DLodEXT/); assert.ok(hole.u.uN1 && hole.u.uP1, '各级拼图接上了')
+  await assert.rejects(star.front(Object.assign({ gl: fakeGl(() => null), page }, size)), /OES_standard_derivatives/)
 })
 
 /** 拨钟的一局 */

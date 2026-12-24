@@ -88,28 +88,44 @@ function cover(page, make) {
 
 async function front(o) {
   const { gl, w: W, h: H, make, page } = o, rest = o.rest || (() => Promise.resolve())
-  const hf = gl.getExtension('OES_texture_half_float'), soft = !o.plain && !!hf && !!gl.getExtension('OES_texture_half_float_linear')   // 两样都有才行，只查前一半会整片黑
-  const G = kit(gl, ['OES_standard_derivatives', 'EXT_shader_texture_lod'])
+  // 光线表用哪种数：半精度、全精度都要「能存」「能平滑」两样都有才行，只查前一半会整片黑；都没有就拆成高低两格
+  const both = (n) => { const x = !o.plain && gl.getExtension(n); return x && gl.getExtension(n + '_linear') ? x : null }
+  const hf = both('OES_texture_half_float'), soft = hf ? true : both('OES_texture_float') ? 'float' : false, lod = !o.plain && !!gl.getExtension('EXT_shader_texture_lod')
+  const G = kit(gl)
   try {
     const card = page.boxes.find((q) => q.id === 'card0'), at = L.place(W, H, o.at || (card && [card.x + card.w / 2, card.y + card.h / 2])), CW = gl.drawingBufferWidth, CH = gl.drawingBufferHeight
-    const P = { hole: G.program(S.hole(soft)), blit: G.program(S.BLIT), dot: G.program(S.DOT) }, D = dashes(G, W, H, 1320)
+    const P = { hole: G.program(S.hole(soft, lod)), copy: lod ? null : G.program(S.COPY), blit: G.program(S.BLIT), dot: G.program(S.DOT) }, D = dashes(G, W, H, 1320)
     await rest()
     // 光线表
     const T = [], inv = []
     let t0 = Date.now()
     for (let k = 0; k < FAR; k++) {
       const q = L.sheet(k, soft)
-      T.push(G.tex(q.data, { w: NX, h: NY, type: soft ? hf.HALF_FLOAT_OES : gl.UNSIGNED_BYTE, near: !soft }))
       inv.push(q.inv)
+      if (soft === 'float') {   // 一张是别的四倍大：算完先看要不要让一帧，再分四条传
+        const t = G.tex(null, { w: NX, h: NY, type: gl.FLOAT }), n = NY / 4
+        T.push(t)
+        for (let j = 0; j < 4; j++) {
+          if (Date.now() - t0 > REST_MS) { await rest(); t0 = Date.now() }
+          gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, j * n, NX, n, gl.RGBA, gl.FLOAT, q.data.subarray(j * n * NX * 4, (j + 1) * n * NX * 4))
+        }
+      } else T.push(G.tex(q.data, { w: NX, h: NY, type: soft ? hf.HALF_FLOAT_OES : gl.UNSIGNED_BYTE, near: !soft }))
       if (Date.now() - t0 > REST_MS) { await rest(); t0 = Date.now() }
     }
-    const silk = await threads(rest), nz = G.tex(silk.data, { w: silk.w, h: silk.h, rs: 1, rt: 1, mip: 1 })
+    const silk = await threads(rest), nz = G.tex(silk.data, { w: silk.w, h: silk.h, rs: 1, rt: 1, mip: 1 }), nz1 = lod ? null : G.levels(P.copy, nz, silk.w, silk.h)
     await rest()
-    const cv = cover(page, make), rg = await ring(cv.getContext('2d').getImageData(0, 0, 256, 256).data, rest), rt = G.tex(rg.data, { w: rg.w, h: rg.h, rs: 1, mip: 1 }), tone = rg.tone
+    const cv = cover(page, make), rg = await ring(cv.getContext('2d').getImageData(0, 0, 256, 256).data, rest), tone = rg.tone
+    let rt = G.tex(rg.data, { w: rg.w, h: rg.h, rs: 1, mip: 1 })
+    if (!lod) {   // 颜色只取第 4 级，抄出来单独一张
+      const big = rt, f = G.target(rg.w >> 4, rg.h >> 4, G.tex(null, { w: rg.w >> 4, h: rg.h >> 4, rs: 1 })), u = P.copy.use()
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f.f); gl.disable(gl.BLEND); gl.viewport(0, 0, f.w, f.h); G.bind(u.uT, big, 0); gl.uniform2f(u.uR, 0.5, 0.5); G.full(P.copy)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      G.drop(big); rt = f.t
+    }
     await rest()
     // 整页：屏幕里照原样，屏幕外垫小图，拼进一张带各级缩小的大图
-    let pg
-    if (page.whole) pg = G.tex(page.whole, { pre: 1, mip: 1 })
+    let pg, pn = [PAGE, PAGE]
+    if (page.whole) { pg = G.tex(page.whole, { pre: 1, mip: 1 }); pn = [page.whole.width, page.whole.height] }
     else {
       const side = await G.canvas(around(Object.assign({ w: W }, page), make, W, H), rest), mid = await G.canvas(page.canvas, rest)
       pg = G.tex(null, { w: PAGE, h: PAGE })
@@ -122,6 +138,7 @@ async function front(o) {
       await rest()
       gl.bindTexture(gl.TEXTURE_2D, pg); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     }
+    const pg1 = lod ? null : G.levels(P.copy, pg, pn[0], pn[1])
     await rest()
     P.hole.ask()
     await rest()
@@ -165,6 +182,7 @@ async function front(o) {
     function hole(s, A) {
       const c = A.c, pc = L.psiC(c.R), u = P.hole.use(), k = L.where(c.X), end = (a) => 1 - sm(HAND - a, HAND - 2, s)
       G.bind(u.uT, T[k.i], 0); G.bind(u.uN, nz, 1); G.bind(u.uR, rt, 2); G.bind(u.uP, pg, 3); G.bind(u.uT2, T[k.i + 1], 4)
+      if (!lod) { G.bind(u.uN1, nz1, 5); G.bind(u.uP1, pg1, 6); gl.uniform2f(u.uPn, pn[0], pn[1]) }
       gl.uniform3f(u.uQ, g.tap, g.silk, k.k)
       gl.uniform4f(u.uS, W, H, A.mx, A.my); gl.uniform4f(u.uH, c.R, pc, A.sky, c.F); gl.uniform2f(u.uI, A.si, A.ci)
       gl.uniform4f(u.uG, c.spin, c.disc * end(30), c.az * RD, 0)
@@ -188,7 +206,7 @@ async function front(o) {
       },
       grade(n) { g = GRADE[clamp(n, 0, GRADE.length - 1)] },
       off() { G.off() },
-      soft, at: [at.CX, at.CY],
+      soft, lod, at: [at.CX, at.CY],
     }
   } catch (e) { G.off(); throw e }
 }
