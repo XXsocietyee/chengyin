@@ -69,6 +69,7 @@ test('真故事页：开了掷骰的赋值，重读不清空；没开的一直�
 
 /* ---------- 四套都是平底（业主 12-24）：场景图一张不取、一次不铺 ---------- */
 const { store } = require(path.join(X, 'pages/playrun/components/run-pet/store.js'))
+const scene = require(path.join(X, 'pages/playrun/components/scene-pic/scene.js'))
 test('四套五色：不取 story 图，不写 worldFit；城市留自己的平底色，不画图', async () => {
   const old = store.get, asked = []; store.get = (u) => { asked.push(u); return Promise.resolve('wxfile://pic.webp') }
   for (const style of ['STARDUST', 'PAPER', 'SURVIVAL', 'CYBER']) for (const palette of ['DEFAULT', 'RED', 'YELLOW', 'BLUE', 'WHITE']) {
@@ -79,7 +80,7 @@ test('四套五色：不取 story 图，不写 worldFit；城市留自己的平�
 })
 test('进掷骰以前先取的那几张里没有 story', () => {
   const old = store.get, asked = []; store.get = (u) => { asked.push(u); return Promise.resolve('') }
-  require(path.join(X, 'pages/playrun/components/scene-pic/scene.js')).early('PAPER', 'DEFAULT'); store.get = old
+  scene.early('PAPER', 'DEFAULT'); store.get = old
   assert.equal(asked.length, 3); assert.ok(asked.every((u) => !/-story-/.test(u)))
 })
 test('真故事页，城市，主题有封面：从头到尾没有一次把封面写进底图', async () => {
