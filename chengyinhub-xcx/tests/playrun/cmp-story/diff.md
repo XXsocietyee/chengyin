@@ -4,6 +4,8 @@
 重拍：`node tests/playrun/cmp-story/cmp.js <主题> --long --proto <原型目录> --out tests/playrun/cmp-story/shots`，一套约一分钟。两边字体都是 Noto CJK SC。
 同一目录里带数字开头的图是上一轮的，没有重拍。
 
+原尺寸单格在 `gate/`（两倍，四套各六张：开场、写到一半、选定、下一段、接上结局、站定）：把上面的 `--out` 换成 `--gate tests/playrun/cmp-story/gate`。
+
 剧情选择没有对错，所以「判错」三格没有，「答对」三格换成写完最后一句的那一刻、过 1 秒、过 2 秒。假服务器下一拍就回，等回执那一小段这里看不到。
 
 ## 这一轮改的
