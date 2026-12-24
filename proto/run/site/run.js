@@ -4537,7 +4537,7 @@ const BOOK2 = (() => {
   const cv = (w, q) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(q); return c; }, img = u => new Promise(r => { if (!u) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; }), beat = () => new Promise(r => setTimeout(r)), css = (v, a = 1) => `rgba(${v.map(q => Math.round(cl(q) * 255)).join(',')},${a})`;
   const SANS = '"PingFang SC","Noto Sans SC","Heiti SC","Microsoft YaHei",sans-serif';
   /* 大字用真的特黑：思源黑体 Heavy 裁出来的子集（assets/book/heavy.woff2，出处见那里的 SOURCES.md）。一行里有一个字不在子集里，整行就用系统最粗的，不混着排 */
-  const HAVE = new Set('0123456789一七万三上下东两个中乐九乡书了二云五井京亭亮人仓仙以件伞低体佛信光入全八公六兰共关兴内军冬凤出分利前剧包化北区医十千半华单南博厂县友双口古台右号吃后和咖商啡四团园国图圃圆土圣地圳场坊坡坪城堂堤塔塘墙声处复夏外夜大天太失头子字学宁宅安官客室宫家宾宿对寺小局层居屋展山岛岩岭岸峰州工左巷市带平年幸广庆库店庙府廊建开弄影心忆思情想意成截房所报招放文斜断新方旅日旧早明星春晚晨最月有木术机杏村条杭松林果枫架柏柳栈树校株桂桃桥梅梦梯楼横正步武民水永汉江池沙没沪河油泉洇洞津洲浅海深清渡港湖湘湾溪滩潭火灯灰点爱牛牧物狮玉王环田电登白百的盐直着石码社神祠福秋稻窗站竹第签箱簿米粮紫红线终结绿羊美老肉育胜舍花苏苑茶草药荷莲菊菜营蓝虎行街衙西观览角解认记设谊谷走起超路车轮近远道那邮都酒里重野金钟铁银铺镇长门阁阳院隔雨雪雷青静面音顶领风食餐饭馆马高鱼鹤鹿麦黄黑龙'), fat = s => [...s].every(ch => HAVE.has(ch)) ? 'BkHei,' + SANS : SANS;
+  const HAVE = new Set('0123456789一七万三上下东两个中乐九乡书了二云五井京亭亮人仓仙以件伞低体佛信光入全八公六兰共关兴内军冬凤出分利前剧包化北区医十千半华单南博厂县友双口古台右号吃后和咖商啡四团园国图圃圆土圣地圳场坊坡坪城堂堤塔塘墙声处复夏外夜大天太失头子字学宁宅安官客室宫家宾宿对寺小局层居屋展山岛岩岭岸峰州工左巷市带平年幸广庆库店庙府廊建开弄影心忆思情想意成截房所报招放文斜断新方旅日旧早明星春晚晨最月有木术机杏村条杭松林果枫架柏柳栈树校株桂桃桥梅梦梯楼横正步武民水永汉江池沙没沪河油泉洇洞津洲浅海深清渡港湖湘湾溪滩潭火灯灰点爱牛牧物狮玉王环田电登白百的盐直着石码社神祠福秋稻窗站竹第签箱簿米粮紫红线终结绿羊美老肉育胜舍花苏苑茶草药荷莲菊菜营蓝虎行街衙西观览角解认记设谊谷走起超路车轮近远道那邮都酒里重野金钟铁银铺镇长门阁阳院陵隔雨雪雷青静面音顶领风食餐饭馆马高鱼鹤鹿麦黄黑龙'), fat = s => [...s].every(ch => HAVE.has(ch)) ? 'BkHei,' + SANS : SANS;
   let face = null; const hei = () => face || (face = new FontFace('BkHei', 'url(assets/book/heavy.woff2)', {weight: '900'}).load().then(f => { document.fonts.add(f); }).catch(() => { HAVE.clear(); }));
   const RATIO = 1.63, ROSE = {x: .168, y: .46, r0: .078, R: .2875, n: 26}, SEAL = {x: .683, y: .455, r: .225}, LEFT = .045;
 
@@ -4577,9 +4577,10 @@ const BOOK2 = (() => {
 
   /* ---------- 5 字：一种深墨 ---------- */
   const two = v => String(v).padStart(2, '0'), short = v => String(v).replace(/[（(].*$/, '').trim();
-  /* 起点和终点写地点名，和上面的标题是一类。站上没有地点名、名字太长、两头写的是同一个，才退回章名。示范路线每站都只写着同一个地点，这里补两个虚构的 */
-  const SAMPLE = {9900001: {ends: ['失物招领处', '对岸十七号'], dice: [12, 20, 17]}};
-  function names(T) { const s = T.stops, e = [s[0] || {}, s[s.length - 1] || {}], raw = (typeof S === 'object' && S && S.g && String(S.g.id) === T.id && S.stops) || [], P = e.map(q => short(q.place || ((raw[q.i] || {}).n || {}).addr || '')), ok = P.every(p => p && [...p].length <= 10) && P[0] !== P[1]; return ok ? P : T.ends || (SAMPLE[T.id] || {}).ends || e.map(q => short(q.name || T.name)); }
+  /* 起点和终点写地点名，和上面的标题是一类。站上没有地点名、名字太长、两头写的是同一个，才退回章名。示范路线的样例字还是旧的（白塔渡口），改好以前先用外滩示范线的两个地名；改好以后这里自动让开 */
+  const SAMPLE = {9900001: {old: '白塔渡口', ends: ['外白渡桥', '金陵东路渡口'], dice: [12, 20, 17]}};
+  function names(T) { const s = T.stops, e = [s[0] || {}, s[s.length - 1] || {}], raw = (typeof S === 'object' && S && S.g && String(S.g.id) === T.id && S.stops) || [], P = e.map(q => short(q.place || ((raw[q.i] || {}).n || {}).addr || '')), ok = P.every(p => p && [...p].length <= 10) && P[0] !== P[1]; const q = SAMPLE[T.id]; return T.ends || (ok ? P : q && q.old === T.city ? q.ends : null) || e.map(q => short(q.name || T.name)); }
+  const place = T => { const q = SAMPLE[T.id]; return q && q.old === T.city ? q.ends[1] : short(T.city || T.name); };
   function words(x, W, H, T, ink, km) { const at = W * LEFT, max = W * (SEAL.x - SEAL.r - .035) - at, N = names(T), done = T.stops.filter(s => s.done).length || T.stops.length; x.fillStyle = ink; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
     /* 量着排：行的正中落在给定的高度上；两个地名差太多时，短的跟着小一点，看着是一对 */
     const row = (s, y, f, wt, font, gap) => { const set = () => { x.font = `${wt} ${f}px ${font}`; return [...s].reduce((w, ch) => w + x.measureText(ch).width + f * gap, -f * gap); }, w = set(); if (w > max) { f *= max / w; set(); } const m = x.measureText('国'), b = y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; let a = at + x.measureText(s[0]).actualBoundingBoxLeft; for (const ch of s) { x.fillText(ch, a, b); a += x.measureText(ch).width + f * gap; } };
@@ -4587,12 +4588,12 @@ const BOOK2 = (() => {
   function code(x, W, H, T, ink, m) { const D = T.dice || [], s = (`P<CHEIN<<${T.date.replace(/\D/g, '')}<<${two(T.stops.length)}ST<<${String(Math.round(m)).padStart(4, '0')}M<<${D.map(d => 'D' + two(d.v)).join('')}` + '<'.repeat(44)).slice(0, 40), q = W * .022, k = q / 6, a0 = W * LEFT, st = (W * (1 - LEFT * 2) - 4 * k) / (s.length - 1), P = new Path2D(); [...s].forEach((ch, i) => { if (OCR[ch]) P.addPath(new Path2D(OCR[ch]), new DOMMatrix([k, 0, 0, k, a0 + i * st, H * .895 - q / 2])); }); x.save(); x.globalAlpha = .6; x.strokeStyle = ink; x.lineWidth = W * .0024; x.lineCap = x.lineJoin = 'round'; x.stroke(P); x.restore(); }
 
   /* ---------- 9 真实街道和走过的路 ----------
-     北朝上，方位、先后、拐弯都照数据，不转不拉直。街道和水岸像铅笔稿，比扭索花还淡，铺在两页上，花和字压在它上面；
-     走过的路用深墨，八站各一个小点。前几站在照片底下，最后三站从照片底下走出来，停在中缝下面，正好不碰字也不碰印 */
+     方位、先后、拐弯都照数据，不拉直；朝向听数据的 flip，和结尾那张地图一致。街道和水岸像铅笔稿，比扭索花还淡，铺在两页上，花和字压在它上面；
+     走过的路用深墨，八站各一个小点。露在照片外面的那一段停在中缝下面，不碰字也不碰印 */
   const maps = {}, lines = T => { const k = T.map || 'demo'; return maps[k] || (maps[k] = fetch(`assets/rmap/${k}-lines.json`).then(r => r.ok ? r.json() : null).catch(() => null)); };
-  const ROAD = {k: .000543, x: .40, y: .075}; /* 一米多大（页宽的倍数）；路线正中的 x；最后一站的 y */
+  const ROAD = {k: .000543, x: .45, y: .075}; /* 一米多大（页宽的倍数）；路线原点的 x；路线最低处的 y */
   const walked = (G, T) => { const n = T.stops.length, done = T.stops.filter(s => s.done).length || n, m = G.stops.length, i = n < 2 ? m - 1 : Math.min(m - 1, Math.round((done - 1) / (n - 1) * (m - 1))); return {end: G.stopAt[i], len: G.stopLen[i]}; };
-  function road(x, W, H, D, G, T, ink) { const k = W * ROAD.k, S0 = G.stops[G.stops.length - 1], at = (e, n) => [W * ROAD.x + e * k, W * ROAD.y - (n - S0[1]) * k], go = P => { for (let i = 0; i < P.length; i += 2) x[i ? 'lineTo' : 'moveTo'](...at(P[i], P[i + 1])); }, {end} = walked(G, T), [bx] = at(G.bounds[2], 0), [, by] = at(0, G.bounds[1]);
+  function road(x, W, H, D, G, T, ink) { const k = W * ROAD.k, f = G.flip ? -1 : 1, low = Math.min(...G.route.filter((_, i) => i % 2).map(n => n * f)), at = (e, n) => [W * ROAD.x + e * f * k, W * ROAD.y - (n * f - low) * k], go = P => { for (let i = 0; i < P.length; i += 2) x[i ? 'lineTo' : 'moveTo'](...at(P[i], P[i + 1])); }, {end} = walked(G, T), [bx] = at(G.bounds[f > 0 ? 2 : 0], 0), [, by] = at(0, G.bounds[f > 0 ? 1 : 3]);
     x.save(); x.lineJoin = x.lineCap = 'round'; /* 数据到头的右边和下边慢慢淡掉，不露出一刀切：先画在另一张上，再抹 */ const c = cv(W * D, H * 2 * D), y = c.getContext('2d'); y.setTransform(D, 0, 0, D, 0, H * D); y.lineJoin = y.lineCap = 'round';
     const v = (P, w, o) => { y.strokeStyle = `rgba(58,60,132,${o})`; y.lineWidth = Math.max(.8 / D, w); y.beginPath(); P.forEach(q => { for (let i = 0; i < q.length; i += 2) y[i ? 'lineTo' : 'moveTo'](...at(q[i], q[i + 1])); }); y.stroke(); }; v(G.streets.filter(s => s[0] >= 2).map(s => s[2]), .32, .17); v(G.streets.filter(s => s[0] < 2).map(s => s[2]), .5, .20); v(G.shore, .6, .24);
     y.globalCompositeOperation = 'destination-in'; for (const [x1, y1, a, b] of [[1, 0, bx - W * .34, bx - W * .02], [0, 1, by - H * .42, by - H * .02]]) { const g = y.createLinearGradient(x1 * a, y1 * a, x1 * b, y1 * b); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); y.fillStyle = g; y.fillRect(0, -H, W, H * 2); } x.drawImage(c, 0, -H, W, H * 2);
@@ -4651,7 +4652,7 @@ const BOOK2 = (() => {
   let cur = null; const kill = () => { if (!cur) return; cur.dead = 1; removeEventListener('keydown', cur.key, true); cur = null; };
   async function open(T, o = {}) { kill(); clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('bk-scr'), me = cur = {s, T}, Z = size(); DESK.tone(T).then(t => { s.style.background = css(t.rgb); }); s._cleanup = () => { if (cur === me) kill(); };
     me.leave = () => { if (me.out) return; me.out = 1; o.back && o.back(); }; me.key = e => { if (e.key === 'Escape' && o.back) { e.preventDefault(); me.leave(); } }; addEventListener('keydown', me.key, true); let x0 = null; s.addEventListener('pointerdown', e => { if (o.back && e.clientX - s.getBoundingClientRect().left < 22) x0 = e.clientX; }); s.addEventListener('pointermove', e => { if (x0 != null && e.clientX - x0 > 56) { x0 = null; me.leave(); } }); ['pointerup', 'pointercancel'].forEach(n => s.addEventListener(n, () => { x0 = null; }));
-    const B = await prep(T); if (me.dead) return; me.bake = B.ms; const c = B.c, d = T.date.split('.'), hd = document.createElement('h1'); c.className = 'bk-gl'; hd.className = 'bk-n'; hd.innerHTML = '<b data-noink></b><b data-noink></b>'; hd.dataset.noink = ''; /* 自动补对比度的看不见画布底色，会把白字改黑 */ hd.children[0].textContent = short(T.city || T.name); hd.children[1].textContent = `${+d[1]}月${+d[2]}日`; hd.style.top = Z.mid - Z.H - Z.W * .06 - 22 - 26 + 'px'; s.append(c, hd); me.ready = 1; return me; }
+    const B = await prep(T); if (me.dead) return; me.bake = B.ms; const c = B.c, d = T.date.split('.'), hd = document.createElement('h1'); c.className = 'bk-gl'; hd.className = 'bk-n'; hd.innerHTML = '<b data-noink></b><b data-noink></b>'; hd.dataset.noink = ''; /* 自动补对比度的看不见画布底色，会把白字改黑 */ hd.children[0].textContent = place(T); hd.children[1].textContent = `${+d[1]}月${+d[2]}日`; hd.style.top = Z.mid - Z.H - Z.W * .06 - 22 - 26 + 'px'; s.append(c, hd); me.ready = 1; return me; }
   const show = (T, o) => open(T, o).catch(e => console.error('book', e.stack || e));
   return {show, prep, kill, dpr: 0, bare: 0, ghost: 0, PETS, SEAL, get cur() { return cur; }};
 })();
