@@ -1,4 +1,3 @@
-<wxs module="ln" src="../q-shell/ln.wxs"></wxs>
 <view wx:if="{{on}}" class="qst">
   <canvas wx:if="{{!plain}}" type="webgl" class="qst__cv" style="{{cv}}" />
   <view wx:if="{{!plain}}" class="qst__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />
@@ -12,3 +11,4 @@
   </view></scroll-view>
   <view class="qst__live" aria-live="polite">{{live}}</view>
 </view>
+<wxs module="ln" src="../q-shell/ln.wxs"></wxs>
