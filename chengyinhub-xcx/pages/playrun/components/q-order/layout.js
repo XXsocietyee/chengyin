@@ -64,8 +64,9 @@ function tail(L) {
 /**
  * 先排文字，剩下的地方全给大字。area 见 API.md。
  * 大字几个字也算答案的一部分，答对以前不知道，一律按三个字留宽。bare：这道题没有大词，整条都给字。
+ * dice：开了掷骰的，字从 26 往下找一行放得下的（最小 18），离纸边 28，整块占空当的七八成、中心在屏高 55%。放不下先收条高，再照原来那套缩字。
  */
-function layout(labels, area, mat, face, measure, bare) {
+function layout(labels, area, mat, face, measure, bare, dice) {
   const M = MAT[mat];
   const n = labels.length;
   const W = area.w - LX * 2;
@@ -73,7 +74,9 @@ function layout(labels, area, mat, face, measure, bare) {
   // 缝裂开要占的地方：底边到屏幕底那一截先用，不够才从条高里匀，每道缝留够 THIN
   const under = Math.max(0, area.h - area.bottom - EDGE) || 0;
   const keep = Math.max(0, THIN * (n - 1) - under);
-  const h = Math.floor(Math.min(ROW[n] || 72, (room - keep) / n) * D) / D;
+  const full = Math.floor(((room - keep) / n) * D) / D;
+  let h = Math.min(Math.floor((ROW[n] || 72) * D) / D, full);
+  const edge = Math.round(28 * Math.min(1, area.w / 390));
   let pick = null;
   const attempt = (fs, cw, lh, pad, mr = M.mr, tx = M.tx, gap = 14) => {
     const font = `400 ${fs}px ${face}`;
@@ -86,6 +89,15 @@ function layout(labels, area, mat, face, measure, bare) {
     if (rows * lh + pad > h) return null;
     return { fs, cw, L, lh, font, rows, mr, tx, tw };
   };
+  if (dice) {
+    const old = h;
+    const big = (v, most) => {
+      if (!pick) h = Math.min(v, full);
+      for (let fs = 26; fs >= 18; fs -= 0.5) for (let cw = Math.min(150, Math.round(h * n * 0.373)); cw >= 88 && !pick; cw -= 6) { const a = attempt(fs, cw, fs * 1.36, 14, M.mr, edge); if (a && a.rows <= most && a.L.every((l) => l.length < 2 || real(l[l.length - 1]) > 1)) pick = a; }
+    };
+    [Math.floor(Math.min(250, (room * 0.8) / n) * D) / D, full].forEach((v) => { big(v, 1); big(v, 2); });
+    if (!pick) h = Math.max(old, Math.min(full, 90));
+  }
   const wide = Math.min(150, Math.round(((h * n) / 3) * 1.12));
   for (let fs = 21; fs >= 12.5 && !pick; fs -= 0.5) {
     for (let cw = wide; cw >= 88 && !pick; cw -= 6) {
@@ -107,7 +119,8 @@ function layout(labels, area, mat, face, measure, bare) {
   pick.rows = Math.max(...pick.L.map((l) => l.length));
   if (bare) pick.cw = BARE;
   const H = h * n;
-  const top = Math.round(area.top + HEAD + Math.max(0, room - keep - H) * 0.3);
+  const spare = Math.max(0, room - keep - H);
+  const top = Math.round(area.top + HEAD + (dice ? Math.max(0, Math.min(spare, area.h * 0.55 - H / 2 - area.top - HEAD)) : spare * 0.3));
   const { cw, mr } = pick;
   const rx = Math.round(W - mr - cw - FR);
   return Object.assign(pick, { mat, n, W, h, H, top, cx: W - mr - cw / 2, rx, rw: W - rx, bottom: area.bottom, foot: (area.h || area.bottom + 2) + 22,

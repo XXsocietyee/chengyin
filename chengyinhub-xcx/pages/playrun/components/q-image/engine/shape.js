@@ -7,30 +7,37 @@ const TAU = Math.PI * 2;
 const GAP = 30;
 
 // 一行里的一格可以是一张，也可以是上下叠着的两张；所有摆法都算一遍，取最小那张也够大的
-function layout(ar, y0, y1, W) {
+function layout(ar, y0, y1, W, dice) {
+  const gap = dice ? 16 : GAP;
   const n = ar.length;
-  const w = W - 52;
+  const w = W - (dice ? 40 : 52);
   const hh = y1 - y0;
   const slim = (c) => 1 / (1 / ar[c[0]] + 1 / ar[c[1]]);
-  const wide = (c, h) => (c.length === 1 ? h * ar[c[0]] : (h - GAP) * slim(c));
+  const wide = (c, h) => (c.length === 1 ? h * ar[c[0]] : (h - gap) * slim(c));
   const fitRow = (r) => {
     let a = 0;
     let b = 0;
     r.forEach((c) => {
       const q = c.length === 1 ? ar[c[0]] : slim(c);
       a += q;
-      if (c.length > 1) b += q * GAP;
+      if (c.length > 1) b += q * gap;
     });
-    return Math.min(r.some((c) => c.length > 1) ? 390 : 330, (w - GAP * (r.length - 1) + b) / a);
+    return Math.min(dice ? 1e4 : r.some((c) => c.length > 1) ? 390 : 330, (w - gap * (r.length - 1) + b) / a);
   };
   let best = null;
+  const all = [];
   const judge = (rows) => {
     let hs = rows.map(fitRow);
     const sum = hs.reduce((a, b) => a + b, 0);
-    const k = Math.min(1, (hh - GAP * (rows.length - 1)) / sum);
+    const k = Math.min(1, (hh - gap * (rows.length - 1)) / sum);
     if (k <= 0) return;
-    hs = hs.map((h) => h * k);
+    if (dice && k < 1) {      // 高不够：先收图大的那几行，让各行最小的那张一样大
+      const f = rows.map((r, a) => Math.min(...r.map((c) => Math.min(...c.map((j) => wide(c, hs[a]) / Math.sqrt(ar[j]))))) / hs[a]);
+      const most = hs;
+      for (let v = Math.max(...hs.map((h, a) => h * f[a])); hs.reduce((a, b) => a + b, 0) > hh - gap * (rows.length - 1); v *= 0.998) hs = most.map((h, a) => Math.min(h, v / f[a]));
+    } else hs = hs.map((h) => h * k);
     let least = 1e9;
+    let small = 1e9;
     let total = 0;
     let bad = false;
     rows.forEach((r, a) => r.forEach((c) => {
@@ -40,11 +47,13 @@ function layout(ar, y0, y1, W) {
         const q = Math.sqrt(ww * h);
         if (ww < 40 || h < 40) bad = true;
         least = Math.min(least, q, Math.min(ww, h) * 1.3);
+        small = Math.min(small, q);
         total += q;
       });
     }));
     const score = least * 1.7 + total / n;
-    if (!bad && (!best || score > best.score)) best = { score, rows, hs, sum: sum * k + GAP * (rows.length - 1) };
+    const now = { score, least: small, lines: rows.reduce((s, r) => s + (r.some((c) => c.length > 1) ? 2 : 1), 0), rows, hs, sum: hs.reduce((a, b) => a + b, 0) + gap * (rows.length - 1) };
+    if (dice) { if (!bad) all.push(now); } else if (!bad && (!best || score > best.score)) best = now;
   };
   const go = (i, rows) => {
     if (i === n) { judge(rows); return; }
@@ -57,26 +66,31 @@ function layout(ar, y0, y1, W) {
     row(i, []);
   };
   go(0, []);
+  // 开了掷骰的：取最小那张最大的；差不到一成的里头取行数少的
+  const top = Math.max(...all.map((x) => x.least));
+  all.filter((x) => x.least >= top * 0.9).forEach((x) => { if (!best || x.lines < best.lines || (x.lines === best.lines && x.least > best.least)) best = x; });
   if (!best) return ar.map((q, i) => ({ x: W / 2, y: y0 + (hh * (i + 0.5)) / n, w: w / 2, h: Math.max(16, hh / n / 2 - 8), a: 0 }));   // 屏幕矮得哪种都摆不下
   const out = [];
-  let y = y0 + (hh - best.sum) * 0.42;
+  let y = y0 + (hh - best.sum) * (dice ? 0.5 : 0.42);
   best.rows.forEach((r, a) => {
     const h = best.hs[a];
-    let x = (W - r.reduce((s, c) => s + wide(c, h), GAP * (r.length - 1))) / 2;
+    let x = (W - r.reduce((s, c) => s + wide(c, h), gap * (r.length - 1))) / 2;
     r.forEach((c) => {
       const ww = wide(c, h);
       let yy = y;
       c.forEach((j) => {
         const z = ww / ar[j];
         out[j] = { x: x + ww / 2, y: yy + z / 2, w: ww / 2, h: z / 2, a: 0 };
-        yy += z + GAP;
+        yy += z + gap;
       });
-      x += ww + GAP;
+      x += ww + gap;
     });
-    y += h + GAP;
+    y += h + gap;
   });
   return out;
 }
+/** 图的宽比高跟占位的不一样：缩在那一格里，正中不动 */
+const inBox = (c, ar) => { const w = Math.min(c.w, c.h * ar); return { ...c, w, h: w / ar }; };
 
 function loc(r, p) {
   const x = p[0] - r.x;
@@ -197,14 +211,15 @@ function along(Q) {
   return len.map((v) => v / L);
 }
 
-// 自己绕第 i 张走一圈：示范、读屏点选、重进时摆回来都用它。within = [左, 右]：起笔顺着圈挪到这中间
-function ring(r, i, n, m, within) {
+// 自己绕第 i 张走一圈：示范、读屏点选、重进时摆回来都用它。within = [左, 右]：起笔顺着圈挪到这中间。edge 离图边多远
+function ring(r, i, n, m, within, edge) {
+  const pad = edge || 11;
   const P = [];
   const at = (a) => {
     const c = Math.cos(a);
     const s = Math.sin(a);
-    const wb = 1 + 0.018 * Math.sin(a * 3 + i) + 0.012 * Math.sin(a * 5);
-    return out(r, Math.sign(c) * Math.abs(c) ** 0.66 * (r.w + 11) * wb, Math.sign(s) * Math.abs(s) ** 0.66 * (r.h + 11) * wb);
+    const wb = 1 + (0.018 * Math.sin(a * 3 + i) + 0.012 * Math.sin(a * 5)) * (edge ? 0.5 : 1);
+    return out(r, Math.sign(c) * Math.abs(c) ** 0.66 * (r.w + pad) * wb, Math.sign(s) * Math.abs(s) ** 0.66 * (r.h + pad) * wb);
   };
   let a0 = -2.2 + i * 0.4;
   for (let k = 0; within && k < 126 && (at(a0)[0] < within[0] || at(a0)[0] > within[1]); k += 1) a0 += 0.05;
@@ -267,4 +282,4 @@ function closeUp(r, Q, W, top, room) {
   return { z, x: x - x0 * z, y: top - y0 * z, at: { x, y: top, w: w * z, h: h * z } };
 }
 
-module.exports = { layout, loc, ell, hit, nib, inside, loopOf, tidy, along, ring, drips, shards, closeUp, clamp };
+module.exports = { layout, inBox, loc, ell, hit, nib, inside, loopOf, tidy, along, ring, drips, shards, closeUp, clamp };

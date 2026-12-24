@@ -66,7 +66,7 @@ Component({
       if (gl && !st.gl) { flat(); return; }
       try {
         this.r = open({
-          st, clock: this.clk, look, pal, dice, reduced, step: q.step, W: a.w, H: a.bottom - top, left: q.left.map((x) => x.label), right: q.right.map((x) => x.label),
+          st, clock: this.clk, look, pal, dice, reduced, step: q.step, W: a.w, H: a.bottom - top, mid: a.h * 0.55 - top, left: q.left.map((x) => x.label), right: q.right.map((x) => x.label),
           answer: (p) => { this.say('在等结果'); this.triggerEvent('answer', { answer: { pairs: p.map(([k, i]) => [q.left[k].id, q.right[i].id]) } }); },
           settle: (d) => this.settled(d),
           feel: (name) => { if (name === 'wrong' && this.r) this.triggerEvent('feel', { name, box: { low: this.top + this.r.low() } }); else this.fireFeel(name); },   // 「错」带上题画到多低：减弱动态的宠物这一刻就来，不等那句话
@@ -132,6 +132,8 @@ Component({
       // 没交上时外壳把后面排队的也清了：还贴着在等的，重新报一次，已经在路上的它自己会认出来
       m.g.R.filter((x) => x.t && x.sent && !x.tv && !x.off && !x.hold).forEach((x) => this.triggerEvent('answer', { answer: { pairs: [[left[x.k].id, this.data.data.right[x.s.i].id]] } }));
     },
+    /** 外壳要给那几行字让位：整块的顶边、一条多高，页面像素。只有开着掷骰的给 */
+    seat() { return this.r && this.data.dice ? { y: this.top + this.r.top, one: this.r.H } : null; },
     settled(d) {
       const { seq } = this.seen;
       const { r, top } = this;

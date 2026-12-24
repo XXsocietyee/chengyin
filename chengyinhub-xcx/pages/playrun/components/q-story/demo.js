@@ -30,7 +30,7 @@ function scene(steps, act, at, x) {
       let failed = false;
       const log = [];
       const m = Model({
-        W, top, bottom, look: env.look, reduced: env.reduced, data: steps[0], now, measure: (t, z, wt) => { pen.font = `${wt} ${z}px ${draw.C.face}`; return pen.measureText(t).width; },
+        W, H, top, bottom, look: env.look, reduced: env.reduced, data: steps[0], now, measure: (t, z, wt) => { pen.font = `${wt} ${z}px ${draw.C.face}`; return pen.measureText(t).width; },
         on(name, v) {
           log.push([name, v]);
           if (name !== 'answer' || act === 'wait') return;
