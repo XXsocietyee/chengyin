@@ -12,9 +12,9 @@ let users = 0
 const fetched = []
 const compile = Module.prototype._compile
 Module.prototype._compile = function (src, file) {
-  if (!/pages\/play\/utils\/(dice-run|play-quiz)\.js$/.test(file)) return compile.call(this, src, file)
-  global.__fetch = (id) => { fetched.push(id); return Promise.resolve(typeof global.__pack === 'function' ? global.__pack(id) : global.__pack).then(() => require(path.join(path.dirname(file), id))) }
-  return compile.call(this, 'require.async = global.__fetch;' + src, file)
+  if (!/pages\/play\/utils\/(dice-run|play-quiz|play-order)\.js$/.test(file)) return compile.call(this, src, file)
+  global.__fetch = (dir, id) => { fetched.push(id); return Promise.resolve(typeof global.__pack === 'function' ? global.__pack(id) : global.__pack).then(() => require(path.join(dir, id))) }
+  return compile.call(this, 'require.async = (id) => global.__fetch(' + JSON.stringify(path.dirname(file)) + ', id);' + src, file)
 }
 
 // 每个真组件：手指按下去叫的是它自己 wxml 里绑的方法
