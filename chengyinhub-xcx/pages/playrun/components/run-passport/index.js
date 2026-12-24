@@ -179,6 +179,7 @@ Component({
       this.fireFeel('press');
       if (job.film) { job.film.press(); return; }
       this.setData({ btn: '' });   // 平页那一套没有合上，直接回去
+      job.over = true;
       this.fireDone();
     },
     onAct(e) {

@@ -69,7 +69,7 @@ Page({
     ticketList: [],
     imgOn: {}, imgBad: {}, currentSwiperTicket: 0, deckCmd: '', deckStrips: DECK_STRIPS, wbg: ['', ''], wbgOn: 0, navH: appGlobal.navBarHeight || 44, // peek 卡带(位姿在 deck.wxs,不进 data)/ 两层模糊背景;F13 删掉「票夹 ▾」筛选,一个列表
     flipped: false, qrState: 'idle', qrUrl: '', entering: false, startLit: false, reduced: false, // 2026-10-28 翻面入场码 + 开始游戏
-    glassWant: false, glassWait: false, glassOn: false, glassAway: true, glassTop: 0, glassBandTop: 0, glassBandH: 0, gbgA: '', gbgB: '', gbgMix: 0, enterWant: false, enterOn: false, enterDim: false, enterPic: '', // 进场(只有开了掷骰的票):挂上画布 / 换上来演 / 盖黑淡入。玻璃卡带:挂上画布 / 画布已接管(此后隐藏 WXML 卡带)/ 画布移出屏(未接管或翻到背面)
+    glassWant: false, glassWait: false, glassOn: false, glassAway: true, glassTop: 0, glassBandTop: 0, glassBandH: 0, gbgA: '', gbgB: '', gbgMix: 0, enterWant: false, enterOn: false, enterShow: false, enterDim: false, enterPic: '', enterCut: false, // 进场(只有开了掷骰的票):挂上画布 / 换上来演 / 盖黑淡入。玻璃卡带:挂上画布 / 画布已接管(此后隐藏 WXML 卡带)/ 画布移出屏(未接管或翻到背面)
     walletState: 'loading', // loading | ready | error | login | empty —— 由两条支线的状态合成
     walletErrorMsg: '',
     focusState: '',
@@ -919,39 +919,37 @@ Page({
   },
 
   /* ===== 进场(只有开了掷骰的主题) =====
-     代码在 subpackagePass/enter/wallet.js,停着时备好,点「开始游戏」才演。还没备好、画不了、减弱动态:盖黑 0.4 秒再进。 */
+     代码在 subpackagePass/enter/wallet.js,停着时备好,点「开始游戏」才演。没备好就停在票夹这一格等;画不了、减弱动态:拿票夹这张图盖着换页。哪条路都不盖黑。 */
   _enterArm() {
     const t = (this.data.ticketList || [])[this.data.currentSwiperTicket];
     if (!t || !t.wEnter || this.data.reduced || this._enterBad) { if (this._enter && !this._enter.busy) this._enter.off(); return; }
     if (this._enter) { this._enter.arm(); return; }
     if (this._enterAsk || typeof require.async !== 'function') return;
     this._enterAsk = true;
-    require.async('../../subpackagePass/enter/wallet.js').then(m => {
+    this._enterLoad().then(() => {
       if (this._unloaded) return;
-      this._enter = m.create(this);
       if (this._enterHome) { this._enterHome = false; this._enter.home(); }
       this._enterArm();
     }).catch(() => { this._enterAsk = false; });
   },
+  _enterLoad() { return this._enter ? Promise.resolve() : require.async('../../subpackagePass/enter/wallet.js').then(m => { if (!this._unloaded && !this._enter) this._enter = m.create(this); }); },
   _enterGo(item, kind) {
-    if (this._navigating || this.data.enterDim || (this._enter && this._enter.busy)) return;
+    if (this._navigating || this.data.enterDim || this._enterGoing || (this._enter && this._enter.busy)) return;
     const target = this._ticketTarget(item, kind);
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
-    const fade = () => {
-      this.setData({ enterDim: true, enterPic: '' });
-      this._goTimer = setTimeout(() => {
-        if (this._unloaded) return;
-        this._openTicket(item, kind);
-        this._goTimer = setTimeout(() => { if (!this._unloaded) this.setData({ enterDim: false }); }, 600);
-      }, 400);
-    };
-    if (this.data.reduced || !this._enter || !this._enter.go(target.url, fade)) fade();
+    if (this.data.flipped) { this.setData({ flipped: false }); this._glassFlip(); }
+    const plain = () => { this._enterGoing = false; if (!this._unloaded && !this._hidden) this._openTicket(item, kind); };   // 分包没下来、图也画不出:照平常开页,票夹留在底下
+    const go = () => { this._enterGoing = false; if (!this._unloaded && !this._hidden) this._enter.go(target.url, plain); };
+    if (this._enter) { go(); return; }
+    if (typeof require.async !== 'function') { plain(); return; }
+    this._enterGoing = true;
+    this._enterLoad().then(go, plain);
   },
   _enterStop() {
     if (this._dimTimer) clearTimeout(this._dimTimer);
     if (this._enter) this._enter.off();
-    if (this.data.enterDim && !this._unloaded) this.setData({ enterDim: false });
+    if (this.data.enterDim && !this._unloaded) this.setData({ enterDim: false, enterCut: false });
   },
   onEnterTap(e) { const p = this._glassPt(e); if (p && this._enter) this._enter.tap(p.x, p.y); },
 
