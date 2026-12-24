@@ -9,7 +9,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), soft = (dt, k) => 1 - Ma
 function createStage(o) {
   const { parts, kind, clock, run, W, H } = o, still = !!o.reduced; let { look, pal, from } = o;
   let scene, die, rival, dust, view, win = null, past = null, off = false, raf = null, last = 0, un = null, out = null, warm = null, frames = 0, spare = null, shared = false, seenDie = o.park ? kind === 'first' : !from, face1 = null, flow = null, nudge = null, wantHold = !!o.hold;
-  let seen0 = !from, gone = null, parts3 = [[], []], cam = { x: 0, y: 0, z: 1, up: 0 };   // gone：按了返回，正在缩回去
+  let seen0 = !from, gone = null, parts3 = [[], []], lensAt = { x: 0, y: 0, z: 1, up: 0 };   // gone：按了返回，正在缩回去
   /* film: {pick, manifest, base}：没有 WebGL、出错、丢了、太慢，换成预先画好的那颗。没给就还是平面的两颗 */
   const pick = o.film && o.film.pick || null, drawn = () => !!pick && pick.kind === 'film'; let bad = false, spot = null; if (pick) pick.hear(() => { bad = true; });
   const open = canvas => {
@@ -69,7 +69,7 @@ function createStage(o) {
       puff: n => { dust.add(at.x, -at.d, n); }, puffAt: n => { const p = die.pos; dust.add(p.x, p.z, n); }, _() {}
     },
     win: {
-      play: q => { ui.calm(); shared = false; if (past) past.free(); const w = win = past = parts.playWin(Object.assign({ scene, die, rival, pet, clock, look, pal, who: o.who, feel: n => { if (!gone) o.feel(n); }, lens: l => { cam = l; ui.lens(l); }, org: [0, -130], onHand: () => { if (!off && win === w) flow.handoff(); } }, q)); w.promise.then(() => { if (!off && win === w) flow.won(); }); },   // -130：run-ground 的砖缝从那儿数起
+      play: q => { ui.calm(); shared = false; if (past) past.free(); const w = win = past = parts.playWin(Object.assign({ scene, die, rival, pet, clock, look, pal, who: o.who, feel: n => { if (!gone) o.feel(n); }, lens: l => { lensAt = l; ui.lens(l); }, org: [0, -130], onHand: () => { if (!off && win === w) flow.handoff(); } }, q)); w.promise.then(() => { if (!off && win === w) flow.won(); }); },   // -130：run-ground 的砖缝从那儿数起
       /* 慢慢收灯；画面一直留到收完 */
       skip: () => win && win.skip(), leave: () => { const w = win; win = null; if (w) w.leave(); theirs = false; },
       /* 灯还亮着，宠物和骰子的亮先还给我：问要不要重掷那一段，它走近、骰子慢慢暗下去 */
@@ -135,10 +135,10 @@ function createStage(o) {
     if (low) { low = g.low * (1 - e); ui.sink(low); }
     if (g.die) {
       /* 场面可能正放大着、或者还没抬到位：把正文里的位置换成画布上的 */
-      const y = to && (low ? to.y - low : (to.y + cam.up - cam.y) / cam.z + cam.y), x = to && (to.x - cam.x) / cam.z + cam.x, s = to ? to.r / g.a.r / cam.z * (die.flat ? 1 : 0.85) : 0;   // 0.85：立体的那颗画出来比正文里的满一圈
+      const y = to && (low ? to.y - low : (to.y + lensAt.up - lensAt.y) / lensAt.z + lensAt.y), x = to && (to.x - lensAt.x) / lensAt.z + lensAt.x, s = to ? to.r / g.a.r / lensAt.z * (die.flat ? 1 : 0.85) : 0;   // 0.85：立体的那颗画出来比正文里的满一圈
       const n = g.n = to ? { x: k.x + (x - k.x) * v, y: k.y + (y - k.y) * v - Math.sin(v * Math.PI) * 74 * (1 - v) * (k.t ? 0 : 1), s: k.s + (s - k.s) * v, t: g.t } : { x: g.a.x, y: g.a.y, s: 1 - e, t: g.t }; g.die.set(n.x, n.y, n.s);
       /* 快到了就换成正文里那张图，换场那一刻看不出来 */
-      if (to && g.seat) { const o = clamp((u - 0.5) / 0.3, 0, 1), w = to.w / 140, j = g.seat.num && !g.seat.end ? to.w / 68 : 0; if (o) ui.dot({ x: (n.x - cam.x) * cam.z + cam.x - 2 * j, y: (low ? n.y + low : (n.y - cam.y) * cam.z + cam.y - cam.up) + 6 * j, z: w * (j ? 80 / 68 : 1) * n.s / s, r: 0, num: g.seat.num, o }); if (o === 1) parts3[0].forEach(l => { l.draw = l.draw2d = null; }); }
+      if (to && g.seat) { const o = clamp((u - 0.5) / 0.3, 0, 1), w = to.w / 140, j = g.seat.num && !g.seat.end ? to.w / 68 : 0; if (o) ui.dot({ x: (n.x - lensAt.x) * lensAt.z + lensAt.x - 2 * j, y: (low ? n.y + low : (n.y - lensAt.y) * lensAt.z + lensAt.y - lensAt.up) + 6 * j, z: w * (j ? 80 / 68 : 1) * n.s / s, r: 0, num: g.seat.num, o }); if (o === 1) parts3[0].forEach(l => { l.draw = l.draw2d = null; }); }
       if (scene.gl && g.q) die.body.q = qn(qm(qa([0, 0, 1], -380 * e * Math.PI / 180), g.q));
     }
     g.rival.set(g.b.x, g.b.y, 1 - e); if (u === 1 && !to) parts3[0].forEach(l => { l.draw = l.draw2d = null; });
