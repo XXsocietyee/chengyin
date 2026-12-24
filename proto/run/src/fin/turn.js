@@ -82,7 +82,7 @@ const TURN = (() => {
     async function lift1(q) { if (LIFT.cur || q.busy || busy()) return; q.busy = 1; let m; try { m = await q.make(); } catch (e) { console.error('turn', e); } q.busy = 0; if (!m || !on || LIFT.cur || busy()) return; const b = box(q), from = {x: b.x, y: b.y, w: b.w, h: b.h, rz: b.rz}, back = document.activeElement; snd('grab', {v: .35, rate: 1.2});
       LIFT.open({from, make: m, name: q.name, quiet: q.quiet, facts: q.facts || [], see: 1, T, fine: m.fine, hide() { root.parentNode.classList.add('tn-up'); hid = q.src || q.it; dirty = 1; }, show() { hid = null; dirty = 1; snd('tick', {v: .5}); }, back() { root.parentNode && root.parentNode.classList.remove('tn-up'); hid = null; dirty = 1; const f = bs.find(b => b._q === q); f && back && back._q === q && f.focus({preventScroll: true}); if (wait && !busy()) { const f = wait; wait = null; f(); } }}); }
 
-    return {el, get on() { return on; }, get at() { return at(); }, L, TOP, book, box, here, busy, go, draw, hit, lift: lift1, mark, wake() { dirty = 1; },
+    return {el, get on() { return on; }, get at() { return at(); }, L, TOP, book, box, here, hitsOf: s => o.hits().filter(q => q.s === s), set(s) { L.forEach((q, i) => { q.s = null; q.held = q.v = q.b = 0; q.goal = q.m = i < s ? TOP : 0; }); mark(); }, busy, go, draw, hit, lift: lift1, mark, wake() { dirty = 1; },
       start(s = 1) { if (on) return; on = began = true; last = performance.now(); L.forEach((q, i) => { q.goal = q.m = i < s ? TOP : 0; }); root.parentNode.append(el); addEventListener('keydown', key); mark(); }, frame,
       /* 收起来以前：手里的放回去，半空的落完 */
       before(f) { const q = L.find(q => q.held); if (q) { q.held = 0; q.goal = q.m > TOP / 2 && q.i < N - 1 ? TOP : 0; ptr = null; } book.held = 0; if (LIFT.cur) { wait = f; LIFT.cur.close(); } else if (busy()) wait = f; else f(); },
@@ -90,5 +90,6 @@ const TURN = (() => {
       /* 合上：上片转到 a 度，翻过去的那几张跟着它 */
       rest: a => { const s = began ? at() : 1; return {leaves: s ? [{i: s - 1, t: 180 - a - .6, k: 0, tw: 0, rest: true}] : [], low: s, cast: [0, 1, 0], shade: [0, 1, 0]}; }};
   }
-  let dbg = null; return {make: o => dbg = make(o), get dbg() { return dbg; }};
+  let dbg = null;   // 截图和录像用
+  return {make: o => dbg = make(o), get dbg() { return dbg; }};
 })();
