@@ -26,5 +26,6 @@ test('读正文时就取下一题的图；每张 1.5 秒，读了 5 秒再点开
   global.wx.createOffscreenCanvas = () => ({ width: 1, height: 1, getContext: () => null, createImage() { const im = { width: 240, height: 180 }; let src = ''; Object.defineProperty(im, 'src', { get: () => src, set(v) { src = v; if (/x\.test/.test(v)) { asked.push(v); jobs.push(() => im.onload && im.onload()) } } }); return im } })
   await w.opening(); w.page.data.nodes.forEach((n) => { n.advancedConfig = { qa: { enabled: true, mode: 'PICK', options: [0, 1, 2].map((i) => ({ id: 'abc'[i], label: 'abc'[i], img: url(i) })) } } })
   w.page.openChapterFull(); await sleep(30); A.deepEqual(asked, [0, 1, 2].map(url), '读正文时没去取'); jobs.forEach((f) => f()); await sleep(5); w.page.openChapterFull(); await sleep(20); A.equal(asked.length, 3, '重铺一遍又取了')
-  const got = await Promise.race([Promise.all([0, 1, 2].map((i) => ahead.take(url(i)))), sleep(20)]); A.ok(got && got.every((im) => im && im.width === 240), '点开时图不在手上')
+  const live = require(path.join(D, 'ahead.js'))   // 页面开起来以后模块是新的一份
+  const got = await Promise.race([Promise.all([0, 1, 2].map((i) => live.take(url(i)))), sleep(20)]); A.ok(got && got.every((im) => im && im.width === 240), '点开时图不在手上')
 })
