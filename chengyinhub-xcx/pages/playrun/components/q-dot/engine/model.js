@@ -26,11 +26,16 @@ function snug(n, far, r0, lim) {
   while (n > 1 && r > r0 * 0.8 && Math.min(gap(r, END), gap(r, END + PI / n)) < TOUCH) r -= 0.25;
   return r;
 }
+// 最左最右那两个的圆心离屏边至少 side（宽 390 算）：离圆心多远收到刚好。五个、六个才用得着
+const reach = (n, side) => {
+  const far = Math.max(...Array.from({ length: n }, (_, i) => Math.abs(Math.cos(END + ((2 * PI) / n) * (i + 0.5)))));
+  return side && far > 0.01 ? Math.min(RING[n][0], (CX - side) / far) : RING[n][0];
+};
 const { seg, out, back } = ease;
 const expo = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k < 0.5 ? Math.pow(2, 18 * k - 9) / 2 : (2 - Math.pow(2, 9 - 18 * k)) / 2);
 const turn = (d) => { let v = d % (2 * PI); if (v > PI) v -= 2 * PI; if (v <= -PI) v += 2 * PI; return v; };
 
-// o.edge：圆离左右屏边至少多远（宽 390 算）。没给就是没开掷骰，照网页的数，圆会出屏一点
+// o.edge：圆离左右屏边至少多远（宽 390 算）。没给就是没开掷骰，照网页的数，圆会出屏一点。o.side：圆心离左右屏边至少多远，从圆心起手往底下拨不会变成返回
 // o：S 画风（pack 的结果，要带 mc 量字）、data contract.question()、H 这一屏多高、top 标题从哪开始（都按宽 390 算）、reduced、emit(名字, 内容)
 function Dot(o) {
   const S = o.S;
@@ -64,7 +69,7 @@ function Dot(o) {
   function ring(k) {
     const a = live();
     const n = a.length;
-    const v = RING[n].map((x) => x * k);
+    const v = [reach(n, o.side), RING[n][1], RING[n][2]].map((x) => x * k);
     const st = (2 * PI) / n;
     let m = 99;
     g.rot.x = g.rot.v = 0;
@@ -422,10 +427,10 @@ function Dot(o) {
   return Object.assign(g, { live, t, need, pos, down, move, up, tap, choose, demo, receipt, step, skip, update, poster, expo, busy: () => sent });
 }
 
-// 进场时故事的字往哪几个圆里掉，给外壳的 gait({ holes }) 用：n 个选项、屏幕宽高 → [[x, y, 半径]]
-function holes(n, w, h) {
+// 进场时故事的字往哪几个圆里掉，给外壳的 gait({ holes }) 用：n 个选项、屏幕宽高 → [[x, y, 半径]]。side 同 o.side，页面像素
+function holes(n, w, h, side) {
   const k = w / 390;
-  const [far, r] = RING[Math.min(6, n)];
+  const [, r] = RING[Math.min(6, n)], far = reach(Math.min(6, n), side ? side / k : 0);
   return Array.from({ length: Math.min(6, n) }, (_, i) => { const a = END + ((2 * PI) / Math.min(6, n)) * (i + 0.5); return [w / 2 + Math.cos(a) * far * k, h - (10 + far + r) * k + Math.sin(a) * far * k, r * k]; });
 }
 
