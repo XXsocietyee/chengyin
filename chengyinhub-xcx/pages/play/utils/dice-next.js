@@ -43,7 +43,7 @@ const height = (W, two) => (two ? (W < 360 ? 116 : 108) : W < 360 ? 84 : 88)
 /** page 故事页，put 写 dice.* */
 function create(page, put, now) {
   const clock = now || Date.now, W = wx.getWindowInfo().windowWidth
-  let mode = 'dial', st = null, seen = false, touched = 0, last = 0, y0 = 0, y = 0, calm = 0, back = false, seat = null, asking = false, tried = 0, ate = -1e9, edge = null, spot = null, linked = false, dead = false, landT = 0, was = ''
+  let mode = 'dial', st = null, seen = false, touched = 0, last = 0, y0 = 0, y = 0, calm = 0, back = false, seat = null, asking = false, tried = 0, ate = -1e9, edge = null, spot = null, linked = false, dead = false, landT = 0, was = '', flow = false
   const d = () => page.data
   const calmNow = () => clear(d()) && !page._chEnterPending
   /** 同一站换了章也算新的：每章开头都弹一次 */
@@ -53,19 +53,21 @@ function create(page, put, now) {
 
   function paint() {
     if (dead) return
-    if (!st || d().navMap) { if (d().dice.next) { put({ next: null }); linked = false } return }
+    if (!st || d().navMap) { if (d().dice.next) { put({ next: null, inn: null }); linked = false; edges() } return }
     const w = where(d(), st, page._loc), on = clear(d()) || mode !== 'dial' && d().dice.lock && !!going()
-    put({ seatH: height(W, w.s === 'noloc'), next: { id: st.nodeId, name: String(st.name), s: w.s, min: w.min, needle: w.needle, map: placed(st), x: 16, y: top(), w: W, mode, seat, top: y, going: going(), back: back && w.s === 'noloc', off: !on } })
+    const fresh = !d().dice.next, next = { id: st.nodeId, name: String(st.name), s: w.s, min: w.min, needle: w.needle, map: placed(st), x: 16, y: top(), w: W, mode, seat, top: y, going: going(), back: back && w.s === 'noloc', off: !on, flow }
+    // 手机上落好以后换成正文里真放着的那一张：跟着正文滑，不用谁去挪它
+    put({ seatH: height(W, w.s === 'noloc'), next, inn: page._sky ? Object.assign({}, next, { x: 0, y: 0, mode: 'end', seat: { x: 0, y: 0, s: 0 }, top: 0, flow: false, inn: true, off: !on || !flow }) : null })
+    if (fresh) edges()
     if (!linked) link()
     if (!spot) measure()
   }
-  /** 卡挂上以后把滚动位置交给它 */
+  /** 卡挂上以后把页面交给它 */
   function link() {
     const c = page.selectComponent && page.selectComponent('#diceNav')
     if (!c || !c.link) return
     linked = true
-    if (page._sky && !page._skyTop && wx.worklet) { const S = wx.worklet.shared; page._skyTop = S(y); page._skyGx = S(0); page._skyGy = S(0); page._skyBound = {} }   // 同 dice-cover.js：背景层关了它不建
-    c.link({ host: page, top: page._skyTop })
+    c.link({ host: page })
   }
   /** 原来那个罗盘在哪，卡就从哪长出来 */
   function measure() {
@@ -73,9 +75,10 @@ function create(page, put, now) {
     page.createSelectorQuery().select('.fx-story__compass').boundingClientRect((r) => { if (!dead && r && r.height && r.top > 0 && Math.abs(r.top - spot.y) > 0.5) { spot = { y: r.top }; paint() } }).exec()
   }
   /** 展开着的时候正文从卡下面开始，不盖正在读的那几行 */
+  const chart = () => (d().navMap ? d().chrome.contentTop + 272 * W / 750 : 0)   // 小地图和收起它的那颗：字也从它们下面开始，不压半行
   const under = () => (mode === 'open' ? top() + D0 + GAP + height(W, where(d(), st, page._loc).s === 'noloc') + 3 : 0)
   function edges() { if (edge) put({ edge }) }
-  function to(m) { if (mode === m) return; mode = m; paint(); edges() }
+  function to(m) { if (mode === m) return; mode = m; flow = false; paint(); edges() }
   function open() { if (!st || mode !== 'dial') return; seen = true; y0 = y; touched = clock(); page.onDiceFeel({ detail: { name: 'tap' } }); to('open') }
   function shut() { if (mode !== 'open') return; to('dial') }
   const soft = (v) => { if (!d().reducedMotion) put({ soft: v }) }
@@ -83,6 +86,13 @@ function create(page, put, now) {
   /** 空位在哪：没有就不落、不报错 */
   function find(cb) {
     if (asking) return
+    if (page._sky) {   // 问正文里那张自己。不回话也照样落：直接在正文里出来
+      const c = page.selectComponent && page.selectComponent('#nextCard'); let told = false
+      if (!c || !c.spot) return
+      asking = true
+      const got = (r) => { if (told) return; told = true; clearTimeout(late); asking = false; if (!dead && d().dice.gate) cb(r ? { x: Math.round(r.left), y: Math.round(r.top * 10) / 10, s: y, max: 0 } : null) }, late = setTimeout(got, 400)
+      c.spot(got); return
+    }
     asking = true
     const late = setTimeout(() => { asking = false }, 400); let told = false   // Skyline 里不在屏上的不回话
     const got = (r) => {
@@ -97,9 +107,11 @@ function create(page, put, now) {
     find((s) => {
       if (!st || mode === 'end' || landT) return
       seen = true; soft('transition:opacity .16s;opacity:0;')
-      landT = setTimeout(() => { landT = 0; if (dead) return; if (!st || !d().dice.gate) { soft(''); return } find((q) => { seat = q; to('end') }); setTimeout(() => { if (!dead && mode !== 'end') soft('') }, 450) }, d().reducedMotion ? 0 : FADE)
+      landT = setTimeout(() => { landT = 0; if (dead) return; if (!st || !d().dice.gate) { soft(''); return } find((q) => { seat = q; to('end'); if (!q) rest() }); setTimeout(() => { if (!dead && mode !== 'end') soft('') }, 450) }, d().reducedMotion ? 0 : FADE)
     })
   }
+  /** 落好了：换正文里那张 */
+  function rest() { if (mode !== 'end') return; if (page._sky && !flow) { flow = true; paint() } soft('transition:opacity .22s;') }
   function lift() { if (mode === 'end') { to('dial'); soft('') } }
 
   /** 每 0.1 秒看一眼 */
@@ -120,7 +132,7 @@ function create(page, put, now) {
       return
     }
     if (d().dice.gate && mode !== 'end' && n - tried > 500) { tried = n; land() }
-    if (mode === 'end' && d().dice.gate && n - tried > 1000 && n - last > CALM) { tried = n; find((q) => { if (mode === 'end' && seat && Math.abs(q.y + q.s - seat.y - seat.s) > 1) { seat = q; paint() } }) }
+    if (mode === 'end' && !flow && d().dice.gate && n - tried > 1000 && n - last > CALM) { tried = n; find((q) => { if (q && mode === 'end' && seat && Math.abs(q.y + q.s - seat.y - seat.s) > 1) { seat = q; paint() } }) }
     if (mode === 'open' && where(d(), st, page._loc).s !== 'near' && n - touched > IDLE) { shut(); return }
     if (!seen && mode === 'dial' && !d().dice.gate) open()
   }
@@ -150,7 +162,7 @@ function create(page, put, now) {
       if (mode === 'open') { mode = 'dial'; edges() }
       page.onNavTap()   // 罗盘 → 小地图
     }
-    else if (type === 'next-set' && mode === 'end') soft('transition:opacity .22s;')
+    else if (type === 'next-set') rest()
   }
   const tap = page.onStoryTap
   if (tap) page.onStoryTap = function () { if (clock() - ate < 600) { ate = -1e9; return undefined } return tap.apply(page, arguments) }   // 点别处只是收起来，不顺手翻下去
@@ -166,7 +178,7 @@ function create(page, put, now) {
     },
     locate() { paint(); if (page._diceMapSync) page._diceMapSync() },
     /** 页面量好的两头：展开着时上面让到卡底下 */
-    edge(e) { edge = e; const t = st ? under() : 0; return t > e.top ? { top: t, bottom: e.bottom } : e },
+    edge(e) { edge = e; const t = Math.max(chart(), st ? under() : 0); return t > e.top ? { top: t, bottom: e.bottom } : e },
     get mode() { return mode },
     free() { dead = true; clearInterval(timer); clearTimeout(landT); if (tap) page.onStoryTap = tap },
   }

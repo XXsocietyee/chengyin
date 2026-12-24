@@ -44,15 +44,12 @@ test('真页面，开了掷骰：读到正文自己出一次；goStop 接住', a
   await w.until(() => p.data.dice.next.mode === 'open', '自己出来', 9000); const got = []; p.goStop = (id) => { got.push(id); return true }; p.onDiceNext({ detail: { type: 'next-here' } }); assert.deepEqual(got, [p.data.nextNode.nodeId])
 })
 
-test('Skyline：刚接上那一刻改的数画面收不到，也照样站在返回键下面；点开、收回都走得到', async () => {
-  const now = global.wx, seen = {}; global.wx = { worklet: { shared: (value) => ({ value }), spring: (to) => to, withDelay: (_, v) => v, delay: (_, v) => v } }
-  try {
-    const c = { applyAnimatedStyle(sel, f) { seen[sel] = [f(), f] } }, s = M.sky(c), z = { w: 358, h: 88, ds: 60, pad: 13, rad: 3, two: false, thin: false }, to = (mode) => M.goal({ mode, x: 0, y: 0, w: 358, h: 88, seat: null })
-    s.go({ z, to: to('dial'), turn: 90, push: 0, P: null }); assert.equal(seen['.nc'][0].transform, 'translate(0.00px,0.00px)'); assert.equal(seen['.nc'][0].width, '46.00px'); assert.equal(seen['.nc__pin'][0].transform, 'rotate(90.00deg)', '第一次就带着对的数')
-    s.go({ z, to: to('open'), turn: null, push: 0, P: M.OPEN }); assert.equal(seen['.nc'][1]().width, '46.00px', '刚接上就改，先排着'); await new Promise((r) => setTimeout(r, 260)); assert.equal(seen['.nc'][1]().width, '358.00px')
-    s.go({ z, to: to('dial'), turn: null, push: 0, P: M.SHUT }); assert.equal(seen['.nc'][1]().width, '46.00px')
-    for (const k in seen) delete seen[k]; s.late(); assert.deepEqual(Object.keys(seen).sort(), ['.nc__art', '.nc__disc', '.nc__glass', '.nc__mid'], '图后到的那几层补接')
-    for (const k in seen) delete seen[k]; M.sky(c).go({ z, to: to('dial'), turn: 0, push: 0, P: null }); assert.ok(seen['.nc'] && seen['.nc__dial'], '收起再来，换一个新的就全接上')
-  } finally { global.wx = now }
-  assert.match(require('node:fs').readFileSync(require.resolve('../../../pages/playrun/components/story-next/index.wxml'), 'utf8'), /class="nc-roll" style="left:\{\{m\.x\}\}px;top:\{\{m\.y\}\}px"/)
+test('Skyline：终点直接写在节点上，不靠共享变量；展开、落下、收回宽高都到位，路上交给样式过渡', () => {
+  const z = { w: 375, h: 108, ds: 60, pad: 13, rad: 9, two: true, thin: false }, to = (mode, seat) => M.goal({ mode, x: 0, y: 0, w: 375, h: 108, seat })
+  const dial = M.pose(to('dial'), z, '', false); assert.match(dial.box, /translate\(0\.00px,0\.00px\);width:46\.00px;height:46\.00px;transition:none/); assert.match(dial.full, /^opacity:0;/); assert.match(dial.disc, /^opacity:1;/); assert.match(dial.mid, /^opacity:0;/)
+  const open = M.pose(to('open'), z, 'open', true); assert.match(open.box, /translate\(0\.00px,52\.00px\);width:375\.00px;height:108\.00px;transition:transform 300ms .*width 320ms .*height 300ms/); assert.match(open.full, /^opacity:1;/); assert.match(open.acts, /^opacity:1;/); assert.match(open.words, /^opacity:1;/)
+  const end = M.pose(to('end', { x: 0, y: 469 }), z, 'end', true); assert.match(end.box, /translate\(0\.00px,469\.00px\);width:375\.00px;height:108\.00px/); assert.match(end.mid, /^opacity:1;/)
+  assert.match(M.pose(to('dial'), z, 'dial', true).box, /width:46\.00px;height:46\.00px;transition:transform/); assert.match(M.pin(90, false), /rotate\(90\.00deg\);transition:none/)
+  const dir = require('node:path').dirname(require.resolve('../../../pages/playrun/components/story-next/index.wxml')), read = (n) => require('node:fs').readFileSync(dir + '/' + n, 'utf8')
+  assert.match(read('index.wxml'), /class="nc-roll" style="left:\{\{m\.x\}\}px;top:\{\{m\.y\}\}px"/); assert.ok(!/applyAnimatedStyle|worklet/.test(read('index.js') + read('move.js')))
 })

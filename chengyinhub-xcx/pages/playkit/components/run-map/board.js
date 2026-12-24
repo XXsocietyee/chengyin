@@ -16,6 +16,8 @@ function word(x, a0, b0, w, hh, name, i, lk) { const t = [...name.replace(/[\s·
 const SLIP = ['#e9d3a4', '#e3cba0', '#edd9b2', '#dfc89c'], PAGE = {cyber: '#f0cf96', paper: '#f8dfae'};
 /* 是不是一整张信纸：到处一样亮，几乎没有明暗 */
 const plain = (im, make) => { if (im._pl != null) return im._pl; const c = make(12, 12), x = c.getContext('2d'); x.drawImage(im, 0, 0, 12, 12); const d = x.getImageData(0, 0, 12, 12).data; let s = 0, q = 0; for (let i = 0; i < 576; i += 4) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3; s += l; q += l * l; } s /= 144; return im._pl = s > 150 && Math.sqrt(Math.max(0, q / 144 - s * s)) < 24; };
+/* 画进二维画布以后读回来看一眼：全透明的当没取到（手机上出过图画过去是空的、宽高却对）。一张图只看一次，只在备的时候看。part 是只看原图的哪一块 */
+const shows = (im, make, warn, part) => { if (im._see != null) return im._see; let see = true; try { const c = make(24, 24), x = c.getContext('2d'); if (part) x.drawImage(im, ...part, 0, 0, 24, 24); else x.drawImage(im, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data; see = false; for (let i = 3; i < d.length && !see; i += 4) see = d[i] > 0; c.width = c.height = 1; } catch (e) { /* 读不了像素就照画 */ } if (!see) warn(); return im._see = see; };
 /* o：{ stops [{name}], look, make, pics [Promise<图|null>], wait(毫秒) → Promise, late 图最多等多久, moving() 已经在动了没有：在动就不再换图 } */
 async function boards(o) {
   const { stops, look: lk, make, pics, wait } = o, n = stops.length, cols = 4, rows = Math.max(1, Math.ceil(n / cols)), c = make(cols * CW, rows * CH), x = c.getContext('2d'), av = [], out = { c, cols, rows, av, v: 0 }, slow = Promise.resolve(wait(o.late || 900)).then(() => undefined), moving = () => !!(o.moving && o.moving());
@@ -31,8 +33,8 @@ async function boards(o) {
     /* 站名：一行，字数多就小一点。没有图的牌子上已经是站名，不再写一遍 */
     if (!none) { const pp = lk === 'paper', ff = pp ? '"Songti SC","STSong",serif' : '"PingFang SC",sans-serif', t = s.name.replace(/\s*·\s*/g, '·'); let f = 50; x.font = `800 ${f}px ${ff}`; f = Math.min(f, f * (W0 - 26) / x.measureText(t).width); x.font = `800 ${f}px ${ff}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = pp ? 'rgba(244,232,206,1)' : 'rgba(0,0,0,.9)'; x.shadowBlur = 12; x.fillStyle = pp ? '#2a1a16' : '#fff'; for (let j = 0; j < (pp ? 5 : 2); j++) x.fillText(t, W0 / 2, H0 + N0 / 2); } x.restore(); };
     /* 图到了才出现；等过 0.9 秒还没到，先用这一站的纸色，到了再淡进来 */
-    const got = pics[i], ok = await Promise.race([got, slow]); im = ok || null; none = ok === null; tint(); one();
-    if (ok === undefined) got.then(async (q) => { if (moving()) return; if (!q) { none = true; x.clearRect(X, Y, CW, CH); one(); out.v++; return; } im = q; tint(); for (let v = 1; v <= 6; v++) { x.clearRect(X, Y, CW, CH); one(v / 6); out.v++; if (await wait(40) === false || moving()) return; } });
+    const got = pics[i], see = (q) => shows(q, make, () => console.warn('[run-map] 站图画出来是空的')), ok = await Promise.race([got, slow]); im = ok && see(ok) ? ok : null; none = ok !== undefined && !im; tint(); one();
+    if (ok === undefined) got.then(async (q) => { if (moving()) return; if (!q || !see(q)) { none = true; x.clearRect(X, Y, CW, CH); one(); out.v++; return; } im = q; tint(); for (let v = 1; v <= 6; v++) { x.clearRect(X, Y, CW, CH); one(v / 6); out.v++; if (await wait(40) === false || moving()) return; } });
   }));
   return out;
 }
@@ -47,4 +49,4 @@ function labels(m, P, W, lk, AV, make) { const k = Math.min(1024, MAX_SIDE / P.a
     if (!best) continue; let q = best[1]; const an = q[n >> 1][2], up = Math.abs(Math.sin(an)) > .74, flip = up ? q[n - 1][1] < q[0][1] : q[n - 1][0] < q[0][0]; if (flip) q = q.slice().reverse(); q.forEach((e, i) => { let a = e[2]; if (up) { a = a > 0 ? a - Math.PI / 2 : a + Math.PI / 2; } else if (flip) a += Math.PI; while (a > Math.PI / 2) a -= Math.PI; while (a < -Math.PI / 2) a += Math.PI; put(g[i], e[0] / W, e[1] / (W * P.a), a, sz); used.push(e); }); left--; }
   return c; }
 
-module.exports = { boards, labels, hash, CW, CP, CN, CH };
+module.exports = { boards, labels, shows, hash, CW, CP, CN, CH };

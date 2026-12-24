@@ -68,6 +68,13 @@ test('展开着正文从卡下面开始，收了还原', (t) => {
 test('罗盘在卡开着时点：卡收起，出小地图；卡只有一个节点，页面上只挂一处，原来的罗盘这时藏着', (t) => {
   const w = use(t); w.c.act('next-dial'); assert.equal(w.mode, 'dial'); assert.equal(w.did('小地图'), 1)
   const page = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), own = fs.readFileSync(path.join(X, 'pages/playrun/components/story-next/index.wxml'), 'utf8')
-  assert.equal(page.split('<story-next').length, 2); assert.match(page, /<story-next wx:if="\{\{dice\.next\}\}"/); assert.equal(own.split('class="nc"').length, 2); assert.match(page, /fx-story__compass [^>]*visibility:hidden[^>]*bindtap="onNavTap"/)
+  assert.equal(page.split('<story-next').length, 3, '天上一张，正文空位里一张'); assert.match(page, /id="nextSeat"[^>]*><story-next wx:if="\{\{dice\.inn && !dice\.seat\.own\}\}" id="nextCard"/); assert.match(page, /<story-next wx:if="\{\{dice\.next\}\}"/); assert.equal(own.split('class="nc"').length, 2); assert.match(page, /fx-story__compass [^>]*visibility:hidden[^>]*bindtap="onNavTap"/)
+})
+test('手机上（Skyline）：落下时问正文里那张自己；落好换正文里那张；不回话也照样在正文里出来', (t) => {
+  let box = { left: 16, top: 560, width: 375 }; const w = use(t, { page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => { if (box) cb(box) } } : { link() {} }) } })
+  assert.equal(w.d.dice.inn.off, true, '没落的时候藏着'); w.scroll(491); w.d.dice.gate = true; w.go(1500); assert.equal(w.mode, 'end'); assert.deepEqual([w.card.seat.x, w.card.seat.y, w.card.flow], [16, 560, false])
+  w.c.act('next-set'); assert.equal(w.card.flow, true); assert.deepEqual([w.d.dice.inn.off, w.d.dice.inn.mode, w.d.dice.inn.x, w.d.dice.inn.y], [false, 'end', 0, 0]); assert.ok(!/opacity:0/.test(w.d.dice.soft))
+  w.d.dice.gate = false; w.go(100); assert.equal(w.mode, 'dial'); assert.equal(w.d.dice.inn.off, true)
+  box = null; w.d.dice.gate = true; w.go(2500); assert.equal(w.mode, 'end'); assert.equal(w.card.seat, null); assert.equal(w.d.dice.inn.off, false, '问不到位置也出得来')
 })
 test('收走以后什么都不剩：点正文还是原来的', () => { const w = open(), was = w.page.onStoryTap; w.close(); assert.notEqual(w.page.onStoryTap, was); w.page.onStoryTap(); assert.equal(w.did('翻页'), 1) })

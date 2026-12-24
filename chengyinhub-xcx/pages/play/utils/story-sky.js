@@ -278,7 +278,7 @@ const methods = {
     const kind = this.data.wfxKind || '', dots = this.data.wfxDots || [];
     if (!kind || !dots.length || !this.data.chapterFull || (this.data.wfxOff && kind !== 'star') || this._skyDotsKey === kind + ':' + dots.length) return;   // 同 index.wxml .wfx 的 wx:if:节点不在就不挂(真机「applyAnimatedStyle can not find corresponding nodes」)
     const W = wx.worklet;
-    if (!this._skyClock) { this._skyClock = W.shared(0); this._skyClock.value = W.timing(1e6, { duration: 1e9, easing: W.Easing.linear }); }   // 秒
+    if (!this._skyClock) { const s = this._skyAt || 0; this._skyClock = W.shared(s); this._skyClock.value = W.timing(s + 1e6, { duration: 1e9, easing: W.Easing.linear }); }   // 秒
     const win = (wx.getWindowInfo && wx.getWindowInfo()) || {}, H = win.windowHeight || 844;
     this._skyDotsKey = kind + ':' + dots.length;
     dots.forEach((d, i) => {
@@ -286,8 +286,14 @@ const methods = {
       if (sp) this.applyAnimatedStyle('#wfx-' + i, dotUpdater(this._skyClock, H, (Number(d.y) || 0) / 100 * H, sp.v, sp.sx, sp.rot));
     });
   },
+  /** 页面走了、外观换了:漂浮物的钟一走 11 天,不停的话界面线程还在每帧改已经拆掉的节点 */
+  _skyOff() {
+    if (!this._skyClock) return;
+    try { wx.worklet.cancelAnimation(this._skyClock); } catch (e) { /* 老基础库没有 */ }
+    this._skyAt = this._skyClock.value; this._skyClock = null; this._skyDotsKey = '';   // 换外观时新的一只接着走,不跳
+  },
   /** 外观换了:层节点重建,下次 _skyBind 全部重挂 */
-  _skyReset() { if (this._skyBound) this._skyBound = {}; this._skyDotsKey = ''; },
+  _skyReset() { if (this._skyBound) this._skyBound = {}; this._skyOff(); this._skyDotsKey = ''; },
   /** 纸本卷边:_paperTick 每拍算好的三个数。Skyline 写共享变量,界面那边自己画;返回 false = 不是 Skyline,照旧 setData。节点会重建,每次开始滑重挂一次 */
   _skyPaper(b, t, lift) {
     if (!this._sky || typeof this.applyAnimatedStyle !== 'function') return false;

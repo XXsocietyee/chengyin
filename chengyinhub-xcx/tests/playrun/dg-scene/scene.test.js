@@ -30,7 +30,7 @@ test('中途换主题、换颜色：只换那一张图，不退地', async () =>
 /* ---------- 换镜头 ---------- */
 const { view } = require(path.join(C, 'run-pet/space.js')), { createScene } = require(path.join(C, 'run-ground/scene.js')), SIZES = [[320, 568], [360, 640], [375, 667], [390, 844], [390, 867], [430, 932]]
 test('镜头换挡：六种尺寸，图的地平线和宠物的每一刻都在一起，一格不跳，半秒走完', () => {
-  const css = require('node:fs').readFileSync(path.join(C, 'scene-pic/index.wxss'), 'utf8'), [, sec, b] = /\.sp__cam \{[^}]*transition: transform ([\d.]+)s cubic-bezier\(([^)]*)\)/.exec(css), [x1, y1, x2, y2] = b.split(',').map(Number), at = (p, q, s) => 3 * (1 - s) ** 2 * s * p + 3 * (1 - s) * s * s * q + s ** 3
+  const css = require('node:fs').readFileSync(path.join(C, 'scene-pic/index.wxss'), 'utf8'), [, sec, ease] = /\.sp__cam \{[^}]*transition: transform ([\d.]+)s var\((--[\w-]+)\)/.exec(css), b = new RegExp(ease + ':\\s*cubic-bezier\\(([^)]*)\\)').exec(require('node:fs').readFileSync(path.join(C, '../../../style/tokens.wxss'), 'utf8'))[1], [x1, y1, x2, y2] = b.split(',').map(Number), at = (p, q, s) => 3 * (1 - s) ** 2 * s * p + 3 * (1 - s) * s * s * q + s ** 3
   const curve = (u) => { let a = 0, z = 1; for (let i = 0; i < 40; i++) { const m = (a + z) / 2; if (at(x1, x2, m) < u) a = m; else z = m } return at(y1, y2, a) }
   const cv = () => { const c = { width: 1, height: 1 }, x = new Proxy({}, { get: (o, k) => (k in o ? o[k] : /Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}), set: (o, k, v) => { o[k] = v; return true } }); c.getContext = () => x; return c }
   const real = Date.now; let now = 1e6; Date.now = () => now

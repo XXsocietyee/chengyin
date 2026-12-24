@@ -57,11 +57,11 @@ function open(o) {
   }
   const here = new Array(n).fill(false);   // 到了的，取不到的也算（写着字的卡）
   const size = new Array(n).fill(0);       // 已经给显卡的那张多大
-  // 开着掷骰的：到一张出一张。还没到的按 4:3 占位。占位露过面以后格子就不再挪，后到的缩在自己那一格里
+  // 开着掷骰的：到一张出一张，没到的不画。第一张到的时候排好格子（别的先按 4:3 留），以后不再挪，后到的缩在自己那一格里
   let cells = null;
   function lay() {
     if (!o.dice) return m.place(imgs.map((im) => (im ? P.ratio(im) : 1.25)));
-    if (!cells || m.g.inn === 0) cells = m.place(imgs.map((im) => (im ? P.ratio(im) : 4 / 3)));
+    if (!cells || m.g.inn === 0 || !m.g.on.some((v) => v > 0)) cells = m.place(imgs.map((im) => (im ? P.ratio(im) : 4 / 3)));
     return cells.map((c, i) => (imgs[i] ? inBox(c, P.ratio(imgs[i])) : c));
   }
   function part(i) {
