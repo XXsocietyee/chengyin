@@ -177,6 +177,9 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
                     ? RECALLED_SUMMARY : Integer.valueOf(ImMessage.MSG_IMAGE).equals(latest.getMsgType())
                     ? "[图片]" : projectRouteMessage(latest, memberId).getContent());
             row.put("lastMsgAt", latest == null ? null : latest.getCreateTime());
+            // 1224:同一条最新可见消息的发送者;系统 / 客服(0 或缺失)与无消息都回 null,撤回的仍保留发送者。
+            row.put("lastMsgSenderId", latest == null || latest.getSenderId() == null || latest.getSenderId() <= 0
+                    ? null : latest.getSenderId());
             row.put("unread", m.getUnreadCount());
             row.put("muted", m.getMuted() == null ? 0 : m.getMuted());
             row.put("counterparty", clubId == null ? summaryCounterparty(m, memberId) : clubSummaryCounterparty(c, club));
