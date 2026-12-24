@@ -18,8 +18,8 @@ const thing = (n, image = () => '') => THINGS.slice(0, n).map((name, i) => ({ id
 const mine = (i) => ({ picUrl: PICS[i % PICS.length], imgUrl: SITE, chapterImg: CHAPTER });
 
 // 盖章后面那几页的样例：数、得到的、路线卡。路线卡的图拿章节封面占位
-const SUM = { km: 3.2, minutes: 112, steps: 6420, score: 640, best: 720, hp: 18, stamina: 6, luck: 12 };
-const GOT = { badges: ['拾光者', '雨夜归人', '守信的人'].map((name, i) => ({ name, image: i < 2 ? PICS[3 + i] : '' })), badgeTotal: 8, cards: [{ name: '旧书店的老板', image: PICS[5] }], rewards: [{ name: '热饮券', kind: 'coupon', taken: true }, { name: '明信片一张', kind: 'item', taken: false }] };
+const SUM = { km: 3.2, minutes: 112, score: 640, best: 720, hp: 18, stamina: 6, luck: 12 };
+const GOT = { badges: ['拾光者', '雨夜归人', '守信的人'].map((name, i) => ({ name, image: i < 2 ? PICS[3 + i] : '' })), rewards: [{ name: '热饮券', kind: 'coupon', taken: true }, { name: '明信片一张', kind: 'item', taken: false }] };
 const CARD = { url: COVER, title: '最后一件失物' };
 
 const PLAY = {
@@ -30,7 +30,7 @@ const PLAY = {
   十二站: { cover: COVER, ending: '伞还了回去，雨也停了。', bag: { items: thing(12), clues: CLUES }, nodes: stops(12, (i) => (i % 2 ? { imgUrl: SITE } : mine(i))) },
   一站: { cover: COVER, bag: { items: thing(1), clues: [] }, nodes: stops(1, mine) },
   最空: { nodes: stops(1, () => ({ doneAt: null })) },              // 一站，别的都没有
-  最长: { sum: { km: 128.4, minutes: 718, steps: 23456, score: 1280, best: 1280, hp: 100, stamina: 20, luck: 100 }, got: { badges: Array.from({ length: 8 }, () => ({ name: LONGITEM })), badgeTotal: 24, cards: [], rewards: Array.from({ length: 6 }, (_, i) => ({ name: LONGITEM, kind: 'item', taken: i % 2 > 0 })) }, card: { url: COVER, title: LONG }, cover: COVER, ending: SAID, bag: { items: thing(12).map((q) => ({ ...q, name: LONGITEM })), clues: [SAID] }, nodes: stops(12, (i) => ({ ...mine(i), name: `${i + 1} · ${LONG}` })) },
+  最长: { sum: { km: 128.4, minutes: 718, score: 1280, best: 1280, hp: 100, stamina: 20, luck: 100 }, got: { badges: Array.from({ length: 8 }, () => ({ name: LONGITEM })), rewards: Array.from({ length: 6 }, (_, i) => ({ name: LONGITEM, kind: 'item', taken: i % 2 > 0 })) }, card: { url: COVER, title: LONG }, cover: COVER, ending: SAID, bag: { items: thing(12).map((q) => ({ ...q, name: LONGITEM })), clues: [SAID] }, nodes: stops(12, (i) => ({ ...mine(i), name: `${i + 1} · ${LONG}` })) },
 };
 const RUN = {
   enabled: true, sessionId: 'sample', card: { serial: 'CY-2612-0042', completedAt: '2026-12-23 15:40:00' }, road: { over: true },
