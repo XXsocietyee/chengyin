@@ -132,8 +132,8 @@ async function open(o) {
       Object.assign(V, cam(MS)); reset(); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); const p = use('gone'); bind(0, 'shot'); g.uniform1i(p.u.T, 0); g.uniform2f(p.u.o, seg(t, 0, EXIT), look === 'paper' ? 1 : 0); full(p);
       if (t < 520 && !still && petAt('cheer', clk)) { const q = P.at(P.stops[n - 1]), h = K.petH(V.z), x = K.petX(sx(q[0]), h, V.z), a = E.out2(seg(t, 0, 60)), v = seg(t, 60, 520), kx = 1 + .02 * a + v * .5, ky = 1 - .06 * a * (1 - v) + v * .5, y = sy(q[1]) - v * (1.5 - .1 * v) * H * .95 + 5 * a * (1 - v), w = h * 480 / 508; quad(x - w * kx / 2, y - h * .955 * ky, w * kx, h * ky, 0, 0, 1, 1, [...Q.pet, 1], [4, 0, 1, 0]); flush(); }
     },
-    /* 最后一站在屏幕上哪儿：故事那一页缩到这里 */
-    end() { Object.assign(V, cam(0)); const q = P.at(P.stops[n - 1]); return { x: sx(q[0]), y: sy(q[1]) }; },
+    /* 故事那一页缩到哪儿：升到一半时最后一站在的地方，留在画面里 */
+    end() { Object.assign(V, cam(0, 1 - E.io(.55))); const q = P.at(P.stops[n - 1]); return { x: clamp(sx(q[0]), W * .25, W * .75), y: clamp(sy(q[1]), H * .25, H * .7) }; },
     boxes: () => FP.map((e) => e.box), at: (t) => { Object.assign(V, cam(t)); return P.stops.map((e) => { const q = P.at(e); return [sx(q[0]), sy(q[1])]; }); },
     pace(gap) { slow = gap > SLOW && gap < 200 ? slow + 1 : 0; if (slow >= RUN && !level) level = 1; return level; },
     get level() { return level; }, set level(v) { level = v; },
