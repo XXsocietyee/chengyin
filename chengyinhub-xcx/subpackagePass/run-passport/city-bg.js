@@ -1,4 +1,4 @@
-// 城市那本底下会动的石板：砖上的霓虹倒影一直往下流，砖缝里也有光走过；书落下时倒影晃开；合上时整条街灭一下再亮，水珠被压出去。
+// 城市那本底下会动的石板：砖上的霓虹倒影一直往下流，砖缝里也有光走过；书落下时倒影晃开；合上时整条街的灯暗一下再亮（不灭），水珠被压出去。
 // 着色器从网页 book-bg.js（85bab4f3）搬来，没有改算法，只留城市这一套；地图那一屏没搬。底图是 city-gl.js 烘好的石板，不另加图。
 // uBg：落下以后几秒、盖到底以后几秒（没到是 -1）、钟、活不活；uBr：屏宽、屏高；uFa：书在半空 x、y、转了多少、离桌多高；uLt：省着画到第几档
 /* 着色器里的注释（写在字符串里会跟着进包，搬出来；「」是它说的那一段的开头）
@@ -16,13 +16,13 @@ float specks(vec2 p,float t,float n,float reach,float up,float sz){float s=0.;ve
 vec3 wave(float d,float t,float sp,float amp,float dec){if(t<=0.||t>2.6)return vec3(0.);float r=t*sp*(1.-.12*t),w=20.+r*.20,x=(d-r+w*.6)/w,e=exp(-x*x)*exp(-t*dec)*smoothstep(-6.,10.,d+t*60.),a=(d-r)*.125;return vec3(sin(a)*e*amp,cos(a)*e,e);}`;
 /* 着色器里的注释（写在字符串里会跟着进包，搬出来；「」是它说的那一段的开头）
    「if(uLt<2.5){vec2 h=vec2(」砖缝：比两边暗的细线，里面积着一线水，映着离它近的那盏灯
-   「float b=uBg.y;if(b>0.&&b」眨眼：灭一下，亮回来时稍微过一点 */
+   「float b=uBg.y;if(b>0.&&b」扣上那一下：灯匀着暗到七成，再匀着亮回来，不灭、不冲过头 */
 const CITY = `float sat(vec3 c){return max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));}
 vec3 bg(vec2 q){vec2 R=uBr.xy,x=q*R;vec3 c=texture2D(uT,q).rgb;if(uBg.w<=0.)return c;float T=uBg.z;vec3 a=away(vP.xy),w=wave(a.x,uBg.x,400.,1.5,1.05)+wave(a.x,uBg.y,340.,1.3,1.5);
 float n=bn(vec2(x.y*.030-T*.85,2.))-.5,m=bn(vec2(x.y*.085-T*1.7,7.))-.5;vec2 o=vec2(n*15.+m*3.+w.x*15.,w.y*4.);vec3 d=texture2D(uT,q+o/R).rgb;float k=smoothstep(.035,.16,max(sat(c),sat(d)));vec3 e=mix(c,d,k);float l=bn(vec2(x.x*.018,x.y*.013-T*.42))*.75+bn(vec2(x.x*.05+9.,x.y*.045-T*1.1))*.45;e*=mix(1.,.52+.95*l,k);
 if(uLt<2.5){vec2 h=vec2(2.6,0.)/R;float g=dot(c,vec3(.33)),v=.25*dot(texture2D(uT,q+h.xy).rgb+texture2D(uT,q-h.xy).rgb+texture2D(uT,q+vec2(0.,2.6/R.y)).rgb+texture2D(uT,q-vec2(0.,2.6/R.y)).rgb,vec3(.33)),j=smoothstep(.006,.030,v-g),p=pow(bn(vec2(x.x*.011+x.y*.004,x.y*.014-T*.50)),2.5)*2.2;vec3 nc=mix(vec3(.78,.86,.16),vec3(.10,.82,.90),smoothstep(.18,.55,q.x));e+=nc*j*(p*.70+w.z*1.3);
 e+=nc*max(w.y,0.)*w.z*.075;}e*=1.+w.y*.16;
-float b=uBg.y;if(b>0.&&b<1.4)e*=1.-.84*smoothstep(.02,.07,b)*(1.-smoothstep(.13,.24,b))+.55*smoothstep(.16,.26,b)*exp(-max(b-.26,0.)*5.);return e;}
+float b=uBg.y;if(b>0.&&b<.36)e*=1.-.3*smoothstep(0.,.14,b)*(1.-smoothstep(.16,.36,b));return e;}
 vec3 bgd(vec3 c){float t=uBg.y;vec3 a=away(vP.xy);if(t<=0.||t>1.6||uBg.w<=0.||a.x<-3.||a.x>210.)return c;return c+vec3(.45,.90,.95)*specks(vP.xy,t,70.,190.,1.3,.8)*(1.-smoothstep(.6,1.5,t))*.5;}`;
 
 // land、shut 是过了多少毫秒，没到不写；clk 是一直走的钟；still 减弱动态，就是原来那张不动的
