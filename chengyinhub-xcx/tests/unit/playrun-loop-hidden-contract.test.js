@@ -3,7 +3,7 @@
    以后谁再加一条循环，没写藏起来怎么停，这里就红。 */
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..'), DIR = path.join(ROOT, 'pages/playrun');
-const LOOPS = ['dz-up', 'dz-st', 'rp-sent', 'rf-beat', 'rmPulse', 'rmTurn', 'rmTap', 'rmSide', 'rmNow', 'rmDot'];
+const LOOPS = ['dz-up', 'dz-st', 'rp-sent', 'hp-beat', 'hp-last', 'hp-turn', 'hp-blink', 'rmPulse', 'rmTurn', 'rmTap', 'rmSide', 'rmNow', 'rmDot'];
 
 function files(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
