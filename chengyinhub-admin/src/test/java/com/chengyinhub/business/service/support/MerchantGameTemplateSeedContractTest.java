@@ -146,12 +146,15 @@ class MerchantGameTemplateSeedContractTest {
                 variable(sql, "rhythm_blind_guess", "advanced_config")));
         assertEquals("ELAPSED_TIME", rhythm.path("leaderboard").path("metric").asText());
         assertEquals(3, rhythm.path("random").path("items").size());
+        String assets = new String(Files.readAllBytes(Paths.get("..", "chengyinhub-xcx", "pages", "play", "utils", "merchant-game-assets.js")), StandardCharsets.UTF_8);
         for (JsonNode item : rhythm.path("random").path("items")) {
             String audioUrl = item.path("audioUrl").asText();
             assertTrue(audioUrl.startsWith("/audio/merchant-games/rhythm-"), audioUrl);
-            // #1103 主包瘦身:库值仍下发 /audio/merchant-games/*,实体 mp3 已下沉 pages/play 分包,
-            // 客户端(merchant-game-assets.js)按同一路径映射播放;文件存在性按分包内路径校验。
-            assertTrue(Files.isRegularFile(Paths.get("..", "chengyinhub-xcx", "pages", "play", audioUrl.substring(1))), audioUrl);
+            // 库值仍下发 /audio/merchant-games/*,音频在 OSS,客户端(merchant-game-assets.js)按同一路径换成 OSS 地址;
+            // 原文件留在 docs/delivery/pkg-1223-cdn-upload,两边都要有。
+            java.util.regex.Matcher moved = java.util.regex.Pattern.compile("'" + java.util.regex.Pattern.quote(audioUrl) + "': 'https://[^']+/([^/']+\\.mp3)'").matcher(assets);
+            assertTrue(moved.find(), audioUrl + " 在客户端没有对应的音频");
+            assertTrue(Files.isRegularFile(Paths.get("..", "docs", "delivery", "pkg-1223-cdn-upload", "rhythm", moved.group(1))), moved.group(1));
         }
     }
 
