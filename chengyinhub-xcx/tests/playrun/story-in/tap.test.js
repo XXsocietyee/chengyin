@@ -44,10 +44,12 @@ test('做到一半退出，重进接着做', async (t) => {
   const b = await open({ sky: true, user: a.user, store: a.kept(), done: a.done }); t.after(() => b.close()); await b.enter(); await b.until(() => b.scene === 'story', '进故事'); await b.ready(1); assert.equal(b.cards, 0)
   await b.watch(() => b.end(), b.can, '题'); clean(assert, b)
 })
-test('题里按返回：回到故事原来的地方，再点还能开', async (t) => {
-  const w = await start(t); w.end(); await w.until(w.can, '题'); w.shell.onClose(); await w.until(() => !w.kit.kit && w.scene === 'story', '回故事')
-  assert.equal(w.cards, 0); await w.until(() => !w.page.data.quiz.veil, '正文露回来'); await w.watch(() => w.page.openSheet(w.node(1)), w.can, '题'); clean(assert, w)
-  w.shell.onClose(); await w.until(() => !w.kit.kit, '又回来'); const c = w.paras().find((p) => p.kind === 'game'); if (c) { await w.watch(() => w.card(1), w.can, '题'); clean(assert, w) }
+test('题里按返回：回到故事原来的地方，再点还能开；来回三次，故事每次都露回来', async (t) => {
+  const w = await start(t); w.end(); await w.until(w.can, '题')
+  for (const again of [() => w.page.openSheet(w.node(1)), () => w.card(1), () => w.card(1)]) {
+    await w.until(() => w.page.data.quiz.veil, '正文收起'); w.shell.onClose(); await w.until(() => !w.kit.kit && w.scene === 'story', '回故事'); await w.until(() => !w.page.data.quiz.veil, '正文露回来', 1500); assert.equal(w.cards, 0)
+    await w.watch(again, w.can, '题'); clean(assert, w)
+  }
 })
 test('没打开（断网）：故事还在，那一站下面有重试，点了能开', async (t) => {
   const w = await start(t); let off = true; w.srv.cut = (r) => off && r.url.includes('/advanced/start')
