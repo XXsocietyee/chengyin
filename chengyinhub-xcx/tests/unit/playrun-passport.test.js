@@ -27,9 +27,11 @@ test('走完的一局：站名去掉序号，三次点数、写过的那句、�
   assert.equal(p.km, '2.2');
 });
 
-test('玩家自己拍的照片排在站点图前面', () => {
+test('照片只收玩家自己拍的，站点图留给各站那几面', () => {
   const nodes = [stop(1, { imgUrl: 'site.jpg' }), stop(2, { picUrl: 'mine.jpg', imgUrl: 'x.jpg' })];
-  assert.deepEqual(M.passport(whole, { ...play, nodes }).photos, [{ url: 'mine.jpg', mine: true }, { url: 'site.jpg', mine: false }]);
+  const p = M.passport(whole, { ...play, nodes });
+  assert.deepEqual(p.photos, [{ url: 'mine.jpg', mine: true }]);
+  assert.deepEqual(p.stops.map((s) => s.pics.map((q) => q.url)), [['site.jpg'], ['mine.jpg', 'x.jpg']]);
 });
 
 test('分支线按走的先后，没走的那几支不算没到', () => {
@@ -271,7 +273,9 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) {
       assert.deepEqual([d.wallet, d.go, d.headOn], [true, '查看记录', false]); assert.equal(m.log.events.filter(([e]) => e === 'done').length, 1);
       const { draws } = m.log; await m.run(300); assert.equal(m.log.draws, draws, '停在最后一格就不再画');
     } finally { m.end(); }
-    assert.ok(m.log.freed > 0); assert.equal(m.log.freed, m.log.made); assert.equal(m.vm._job, null);
+    assert.equal(m.vm._job, null); assert.ok(m.log.freed < m.log.made, '换页的动画里最后一格还看得见，先不放');
+    await new Promise((r) => { setTimeout(r, 1050); });
+    assert.ok(m.log.freed > 0); assert.equal(m.log.freed, m.log.made, '走完了放干净');
   });
 }
 
