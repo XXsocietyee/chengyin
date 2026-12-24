@@ -34,6 +34,7 @@ test('读过的直接是出完的样子，不再报；上面盖着别的先等�
   const c = put({ data: voice('规矩'), hold: true }); c.see(); assert.equal(c.data.st, 'wait'); c.setData({ hold: false }); assert.equal(c.data.st, 'on')
   c.setData({ data: voice('规矩', { old: true }) }); assert.equal(c.data.st, 'on', '页面记下读过了，不打断'); await sleep(110); assert.equal(c.data.st, 'still'); c.setData({ look: 'paper' }); assert.equal(c.data.st, 'still', '换主题不再出一遍'); assert.equal(c.acts().length, 1); c.gone()
 })
+test('读完换主题：页面还没记下读过了，也不再出一遍', async () => { const c = put({ data: voice('心') }); c.see(); await sleep(110); c.setData({ look: 'cyber' }); assert.equal(c.data.st, 'still'); assert.equal(c.data.lk, 'cyber'); c.gone() })
 test('走掉的时候停下来', async () => { const c = put({ data: voice('心'), low: true }); c.see(); c.gone(); let n = 0; c.setData = () => { n += 1 }; await sleep(120); assert.equal(n, 0) })
 test('念头：名字和一句话；想通了加名字；没有步数', async () => {
   for (const look of LOOKS) {

@@ -1,19 +1,19 @@
 /* 正文里的念头。行首外面挂一个圈：得到是空的，想通是实的。字号、行高、左边和正文一致；颜色取故事页根上的 --lk-*。 */
 .th { position: relative; margin: 0 18rpx; --th-lh: 59rpx; } /* ds-ok 同正文，外面已经让了 40 */
 .th__m { position: absolute; left: -36rpx; top: 0; width: 20rpx; height: var(--th-lh); display: flex; align-items: center; justify-content: center; }
-.th__dot { box-sizing: border-box; width: 18rpx; height: 18rpx; border-radius: 50%; border: 3rpx solid var(--lk-ink, #F2F2F0); } /* ds-ok 同外观 */
-.is-done .th__dot { background: var(--lk-ink, #F2F2F0); } /* ds-ok 同外观 */
+.th__dot { box-sizing: border-box; width: 18rpx; height: 18rpx; border-radius: 50%; border: 3rpx solid var(--lk-ink); }
+.is-done .th__dot { background: var(--lk-ink); }
 .th__row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
-.th__n { font-size: 31rpx; line-height: var(--th-lh); font-weight: 600; color: var(--lk-ink, #F2F2F0); margin-right: 20rpx; } /* ds-ok 同正文 */
-.th__d { font-size: 31rpx; line-height: var(--th-lh); color: var(--lk-mute, #9AA0AA); } /* ds-ok 同正文 */
-.th__k { font-size: 24rpx; line-height: var(--th-lh); color: var(--lk-mute, #9AA0AA); margin-right: 18rpx; } /* ds-ok 比正文小一档 */
+.th__n { font-size: 31rpx; line-height: var(--th-lh); font-weight: 600; color: var(--lk-ink); margin-right: 20rpx; } /* ds-ok 同正文 */
+.th__d { font-size: 31rpx; line-height: var(--th-lh); color: var(--lk-mute); } /* ds-ok 同正文 */
+.th__k { font-size: 24rpx; line-height: var(--th-lh); color: var(--lk-mute); margin-right: 18rpx; } /* ds-ok 比正文小一档 */
 .is-wait { opacity: 0; }
 .is-on { opacity: 1; transition: opacity .4s ease; }
-.th--paper { --th-lh: 68rpx; } /* ds-ok 同故事页纸本 */
-.th--paper .th__n, .th--paper .th__d, .th--paper .th__k { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 同故事页纸本 */
-.th--paper .th__n, .th--paper .th__d { font-size: 35rpx; } /* ds-ok 同故事页纸本 */
+.th--paper { --th-lh: 68rpx; } /* ds-ok 纸本 */
+.th--paper .th__n, .th--paper .th__d, .th--paper .th__k { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 纸本 */
+.th--paper .th__n, .th--paper .th__d { font-size: 35rpx; } /* ds-ok 纸本 */
 .th--paper .th__n { font-weight: 400; } /* 文楷只有一种粗细 */
-.th--survival .th__dot { border-radius: 4rpx; border-color: var(--lk-a, #FF8A3D); } /* ds-ok 同外观 */
-.th--survival.is-done .th__dot { background: var(--lk-a, #FF8A3D); } /* ds-ok 同外观 */
-.th--cyber .th__dot { border-radius: 0; border-color: var(--lk-b, #24E0E8); } /* ds-ok 同外观 */
-.th--cyber.is-done .th__dot { background: var(--lk-b, #24E0E8); } /* ds-ok 同外观 */
+.th--survival .th__dot { border-radius: 4rpx; border-color: var(--lk-a); }
+.th--survival.is-done .th__dot { background: var(--lk-a); }
+.th--cyber .th__dot { border-radius: 0; border-color: var(--lk-b); }
+.th--cyber.is-done .th__dot { background: var(--lk-b); }

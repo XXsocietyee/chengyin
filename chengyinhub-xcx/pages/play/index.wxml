@@ -301,8 +301,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
           <view class="chfull__reveal-b cy-story-hand" wx:for="{{lk.rows(item.lines)}}" wx:for-item="line" wx:key="key">{{line.text}}</view>
         </view>
         <!-- 内心声音(咔哒等):原型 .voice —— 左对齐,名字前一颗发光的点,颜色随说话的那个声音 -->
-        <story-voice wx:elif="{{item.v && item.kind === 'voice'}}" show="{{true}}" look="{{dice.look}}" reduced="{{reducedMotion}}" low="{{dice.low}}" lit="{{dice.lit}}" hold="{{dice.veil || dice.lock || !!chEnter || chapterGate.show}}" data="{{item.v}}" bind:act="onDiceAct" /><story-thought wx:elif="{{item.v}}" show="{{true}}" look="{{dice.look}}" reduced="{{reducedMotion}}" hold="{{dice.veil || dice.lock || !!chEnter || chapterGate.show}}" data="{{item.v}}" bind:act="onDiceAct" />
-        <view wx:elif="{{item.kind === 'voice'}}" class="chfull__voice" style="--vc:{{item.color}}" aria-role="text" aria-label="{{item.who}}:{{item.text}}">
+        <story-voice wx:elif="{{item.v && item.kind === 'voice'}}" show="{{true}}" look="{{dice.look}}" reduced="{{reducedMotion}}" low="{{dice.low}}" lit="{{dice.lit}}" hold="{{dice.veil || dice.lock || !!chEnter || chapterGate.show}}" data="{{item.v}}" bind:act="onDiceAct" /><story-thought wx:elif="{{item.v}}" show="{{true}}" look="{{dice.look}}" reduced="{{reducedMotion}}" hold="{{dice.veil || dice.lock || !!chEnter || chapterGate.show}}" data="{{item.v}}" bind:act="onDiceAct" /><view wx:elif="{{item.kind === 'voice'}}" class="chfull__voice" style="--vc:{{item.color}}" aria-role="text" aria-label="{{item.who}}:{{item.text}}">
           <text class="chfull__cond" wx:if="{{item.cond}}">{{item.cond}}</text>
           <view class="chfull__voice-n"><text class="chfull__voice-dot"></text>{{item.who}}</view>
           <view class="chfull__voice-t cy-story-hand">{{item.text}}</view>
