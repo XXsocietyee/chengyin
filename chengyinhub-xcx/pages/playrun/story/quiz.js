@@ -4,7 +4,8 @@
 const { current: petNow } = require('../../../utils/pet-choice.js')
 const { createStepCheck } = require('../core/step-check.js')
 const { edges, pad } = require('./page-edges.js')
-const { pad: page } = require('../components/q-story/engine/model.js')
+const { penX: page } = require('../components/q-story/engine/model.js')
+const ahead = require('../components/q-image/engine/ahead.js')
 
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
 const BORN_MS = 1000     // 总控里连外壳都没有：不等满，换页面根上那一个。两次加起来不过 3 秒
@@ -26,6 +27,8 @@ const FLY_MS = 760       // 外壳飞回故事要 620 毫秒，飞完才好打�
 const PALS = /\blook-palette--(red|yellow|blue|white)\b/
 const palOf = (cls) => (PALS.exec(cls || '') || [0, 'default'])[1]
 const str = (v) => (v == null ? '' : String(v))
+/** 写下的那句在成品图里从哪一列起 */
+const pen = (q, w) => { const s = q && q.read && q.read.said; return s && s[0] && s[0].x || page(w) }
 
 const join = (list) => { let o = ''; for (const t of list.filter(Boolean)) { if ((o + t).length > 30) break; o += (o ? '、' : '') + t } return o || list[0] || '' }
 /** 玩家的答案，写在做完那一行（网页 echo.js answer()）：选图题是那张图，别的是字 */
@@ -41,9 +44,20 @@ function answerOf(kit, d, word) {
   return typeof d.input === 'string' ? text(d.input) : null
 }
 
-/** 参数是故事页那边的。resume 本机存的这一局；done(view) 这一站的题都过了没有；isStaleFix、stamp 定位读数过没过期、盖上时刻 */
-function methods({ passed, lookOf, mineMap, req, compassView, resume, isStaleFix, stamp, done }) {
+/** 参数是故事页那边的。opts 选项里的图变成能显示的地址；resume 本机存的这一局；done(view) 这一站的题都过了没有；isStaleFix、stamp 定位读数过没过期、盖上时刻 */
+function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isStaleFix, stamp, done }) {
   const m = {
+  /* ---------- 照片题的图先取好 ---------- */
+  /** node 这一站的图；kit 是开了局以后服务器给的那一份，和 q-image 拿的同一个地址。只有开着掷骰的要 */
+  _quizPics(node, kit) {
+    const o = kit ? kit.options : node && !node.done && opts((((node.advancedConfig || {}).qa || {}).enabled && node.advancedConfig.qa.options) || [])
+    if (!this.data.dice.on || !Array.isArray(o) || kit && passed(kit)) return
+    const urls = o.map((x) => x.img).filter(Boolean)
+    if (urls.length > 1) ahead.want(urls)
+  },
+  /** 这一站答完了：下一站要是照片题，趁读回复先取 */
+  _quizNext(id) { const L = this.data.nodes || [], at = L.findIndex((n) => str(n.nodeId) === id); this._quizPics(L.slice(at + 1).find((n) => !n.done)) },
+  _quizQuit() { ahead.stop() },
   /* ---------- 开、换、关 ---------- */
   _quizOpen(key, kit, stop) {
     const node = this.data.advancedPlay.node || {}, q = this._quizNow = { key, kit, type: kit.type, nodeId: str(node.nodeId), stop, at: Date.now(), hints: [], top: this._storyTop }
@@ -53,7 +67,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, resume, isStaleFix
     const go = (from) => {
       if (this._quizNow !== q || q.sent) return
       q.sent = true; q.at = Date.now(); q.ink = !from.length
-      const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn(), dice: /\blook-dice\b/.test(this.data.lookClass || '') }, from.length ? { from } : null)
+      const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn(), dice: /\blook-dice\b/.test(this.data.lookClass || ''), petOff: !(this.data.dice || {}).on }, from.length ? { from } : null)
       if (stop) this._dice.quiz(Object.assign({ stop }, d))
       else this.setData({ quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
       this._quizWatch(q)
@@ -200,7 +214,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, resume, isStaleFix
     else if (type === 'check') this._quizStep(q, p.payload)
     else if (type === 'gone') this._quizFolded(q)
     else if (type === 'ink') { q.ink = true; this._quizVeil(q) }
-    else if (type === 'read') { q.read = p; if (this._quizWrote(q)) this._dice.act('written', { stop: q.stop, said: this._quizInk(q) }); this._quizLay(q) }
+    else if (type === 'read') { this._quizNext(q.nodeId); q.read = p; if (this._quizWrote(q)) this._dice.act('written', { stop: q.stop, said: this._quizInk(q) }); this._quizLay(q) }
     else if (type === 'up') this._quizUp(q)
     else if (type === 'fallback') { if (p && p.stop) this._quizFall(q); else this._quizBack(true) }   // 带站号的是总控说的：外壳没起来或坏了；不带的是题自己画不出，换一个壳也一样
     else if (type === 'close') { if (this._landGo) this._landGo(); q.shut = !!q.stop; if (q.stop || q.fold) q.folded = true; this.closePlayKit() }
@@ -317,7 +331,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, resume, isStaleFix
     const end = (r) => this._quizRects([], (box) => cb(box, r, h * 276 / 844))
     if (l && !this.data.dice.on) { this._quizTick(l.id, end); return }
     if (!c || !c.spot) { this._quizRects([], (box) => cb(box, null, h * 276 / 844)); return }   // 列表里不在屏上的行没有组件，量不到
-    if (l.ink) { c.where().then((r) => { const w = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowWidth || 375; end(r && { left: 0, top: r.top, width: w, height: 0, drawn: r.drawn, fly: { x: r.x - page(w).l, y: r.y - 12, w, whole: true } }) }); return }   // 成品图整屏宽，字从 q-story 的版心起、上面空 12
+    if (l.ink) { c.where().then((r) => { const w = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowWidth || 375; end(r && { left: 0, top: r.top, width: w, height: 0, drawn: r.drawn, fly: { x: r.x - pen(this._quizNow, w), y: r.y - 12, w, whole: true } }) }); return }   // 成品图整屏宽，字从写的时候那一列起（短选项往中间挪过）、上面空 12
     c.spot(end)
   },
   /** 那一站完成卡上的勾在哪 */

@@ -797,6 +797,7 @@ Page({
     if (!node || !node.hasAdvanced || node.done) return;
     const active = this.data.advancedPlay || {};
     if (active.show && active.node && String(active.node.nodeId) === String(node.nodeId)) return;
+    this._quizPics(node);   // 照片题：看得见这一站的卡，图先取好
     const game = this._advancedGameComponent();
     if (game && typeof game.prefetch === 'function') game.prefetch(node);
   },
@@ -6990,7 +6991,7 @@ Page({
         if (r.code == 200 || r.code == '200') {
           committed = true;
           that._resolveRouteAction('arrive', nodeId);
-          that.setData({ arrivalGuard: NO_GUARD });
+          that.setData({ arrivalGuard: NO_GUARD }); that._cardOf = '';   // 收下了：站点卡用不着了，商家日也不出
           that._noteArrivalReading(nodeId, r.data && r.data.arrivalReading);
           // 完整结算回执的 done 是完成计数；只有纯到店回执才进入商家三步条。
           const completedReceipt = r.data && typeof r.data.firstTime === 'boolean' && Number.isInteger(r.data.done) && String(r.data.nodeId) === String(nodeId);
@@ -7030,7 +7031,7 @@ Page({
         if (!isCurrent() || committed || !notSent) return;
         that.recordArrivalNetworkFailure('打卡请求没有送达', { type: 'arrive', nodeId, via });
       }).finally(() => {
-        that._finishRouteWriteContext(context); that._quizLand(nodeId);
+        that._finishRouteWriteContext(context); that._quizLand(nodeId); that._cardBack(nodeId);
       });
   },
   checkin(nodeId, code, source) {
@@ -7370,8 +7371,8 @@ Page({
        放行,于是落到老任务页 —— 那屏只写了 vm 1/2/3/4/6,这三个进来只剩一屏
        标题文字、零按钮的死路。 */
       if (node.vm === 0 || node.vm === 5 || node.vm === 8 || node.vm === 9 || node.vm === 10) {
-        if (this._quizCome(node)) return;
-        this.setData({ 'sheet.show': !(this.data.dice || {}).on, sheetOut: false });
+        if (this._quizCome(node) || this._cardLate(node)) return;
+        this.setData({ 'sheet.show': false, sheetOut: false });
         this.onSheetGoTap();
       } else {
         this.startGame();
