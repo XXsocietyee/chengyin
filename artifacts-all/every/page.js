@@ -56,5 +56,7 @@ const quiet = async (T) => { // 照玩家的走法：出发页点开始，路线
   if (kind === '掷骰') return;
   if (kind !== '老场次') await visit(8, '走完', async (T) => { await T.page("(p._passClose(), p._passWalking = true, p._chapterTrailRead = {701: 1, 702: 1, 703: 1, 704: 1}, p._passFinish(), 1)"); await T.until(BOOK, '护照'); await T.run(4500); });
   if (kind === '城市') await visit(8, '回到路线', async (T) => { await T.until(BOOK, '护照'); await T.run(600); await T.page("(p.onPass({ type: 'act', detail: { type: 'route' } }), 1)"); await T.until('d.showFinish', '完成面板'); await T.run(3000); });
+  // 翻到路线卡那一面（卡要现画，画不出来就没有这一面，用封面顶一张）
+  if (kind === '城市') await visit(8, '路线卡那面', async (T) => { await T.until(BOOK, '护照'); await T.run(9000); if (!(await T.page("!!(d.pass.data.trips[0].card)"))) await T.page("(p.setData({ 'pass.data.trips': [Object.assign({}, d.pass.data.trips[0], { card: { url: '/img/cover2.jpg', title: '最后一件失物' } })] }), 1)"); await T.run(2500); for (let i = 0; i < 6 && !(await T.page("p.selectComponent('#passBook').data.pair")); i += 1) { await T.pg.evaluate(([x, h]) => window.SHOT.live.step({ drag: [x, h * .66, x, h * .36], ms: 260 }), [T.o.w / 2, T.o.h]); await T.run(2500); } });
   await visit(8, '从票夹重开', async (T) => { await T.until(BOOK, '护照'); await T.run(1200); });
 })().catch((e) => { console.error('不过', kind, look, e.message.slice(0, 700)); process.exit(1); });

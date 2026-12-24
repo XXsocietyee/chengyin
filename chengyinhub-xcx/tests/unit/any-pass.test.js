@@ -130,10 +130,10 @@ test('外观对照：现有的每一种外观、每一档配色都有护照', ()
 
 test('两排按钮：「分享」、路线卡那面的「保存图片」「分享」都在上排，「回到路线」在下排，每一面位置一样，不压书、不出屏', () => {
   const K = require('../../subpackagePass/run-passport/kit.js'), css = fs.readFileSync(path.join(X, 'subpackagePass/run-passport/index.wxss'), 'utf8'), num = (re) => +re.exec(css)[1]
-  const foot = num(/is-column \{[^}]*bottom: calc\((\d+)rpx/), high = num(/is-column \.rp__act \{[^}]*height: (\d+)rpx/), gap = num(/is-column \.rp__act \+ \.rp__act \{[^}]*margin-top: (\d+)rpx/)
-  assert.equal(num(/is-column \.rp__pair \{[^}]*height: (\d+)rpx/), high); assert.equal(num(/is-column \.rp__pair \+ \.rp__act \{[^}]*margin-top: (\d+)rpx/), gap); assert.ok(foot >= 0)
+  const foot = num(/is-column \{[^}]*bottom: calc\((\d+)rpx/), high = num(/is-column \.rp__act \{[^}]*height: min\((\d+)rpx, 40px\)/), gap = num(/is-column \.rp__act \+ \.rp__act \{[^}]*margin-top: (\d+)rpx/)
+  assert.equal(num(/is-column \.rp__pair \{[^}]*height: min\((\d+)rpx, 40px\)/), high); assert.equal(num(/is-column \.rp__pair \+ \.rp__act \{[^}]*margin-top: (\d+)rpx/), gap); assert.ok(foot >= 0)
   for (const [sw, sh, safe] of [[320, 568, 0], [360, 640, 0], [375, 667, 0], [414, 736, 0], [375, 812, 34], [390, 844, 34], [430, 932, 34]]) {
-    const Z = K.measure(sw, sh), F = K.fit(Z, K.FOOT), P = K.pose(1, 0, Z), low = Math.max(...[-1, 1].map((k) => P.go([k * (Z.W / 2 + Z.E), Z.H + Z.E, -13], F.s)[1])) + sh / 2 + F.open[1], top = sh - safe - (foot + 2 * high + gap) * sw / 750
+    const Z = K.measure(sw, sh), F = K.fit(Z, K.FOOT), P = K.pose(1, 0, Z), low = Math.max(...[-1, 1].map((k) => P.go([k * (Z.W / 2 + Z.E), Z.H + Z.E, -13], F.s)[1])) + sh / 2 + F.open[1], top = sh - safe - (foot + gap) * sw / 750 - 2 * Math.min(high * sw / 750, 40)
     assert.ok(low <= top, `${sw}×${sh} 书到 ${low.toFixed(1)}，按钮从 ${top.toFixed(1)} 起`)
   }
 })
