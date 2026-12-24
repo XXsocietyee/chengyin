@@ -69,11 +69,11 @@ function engine(g, B) {
     page: put(gridOf(28, 44, (a, b) => { const x = (a - .5) * W, v = b ** 1.8 * H - 1.4 * (1 - b); return [x, v, bump(x, Math.max(0, v))]; }, (a, b) => [a, b])),
     block: put(rimOf(W / 2, H, r, 0, -TP)), shell: put(rimOf(W / 2 + E, H + E, r + E, -TP, -TP - TC)), full: disc(0), rim: disc(.9),
   };
-  // 照片只有上边贴着纸，下边自己翘开一点
-  const card = (q, h) => put(gridOf(q.print ? 6 : 3, q.print ? 10 : 6, (a, b) => { const x = (a - .5) * q.w, y = (b - .5) * q.h, co = Math.cos(q.r), si = Math.sin(q.r); return [q.x - W / 2 + x * co - y * si, -(q.y + x * si + y * co), h(a, b)]; }, (a, b) => [a, b]));
+  // 照片只有上边贴着纸，下边自己翘开一点。网格里 y 是离中缝多远，上页要倒过来
+  const card = (q, h, down) => put(gridOf(q.print ? 6 : 3, q.print ? 10 : 6, (a, b) => { const x = (a - .5) * q.w, y = (b - .5) * q.h, co = Math.cos(q.r), si = Math.sin(q.r); return [q.x - W / 2 + x * co - y * si, (q.y + x * si + y * co) * (down ? 1 : -1), h(a, b)]; }, (a, b) => [a, b]));
   const cards = B.cards.map((q) => ({ id: q.id, print: q.print, x: q.x, y: q.y, w: q.w, h: q.h, r: q.r, t: tex(q.c), m: card(q, q.print ? (a, b) => 1.5 + 5 * b * b + 10 * (a - .5) * (a - .5) * b : () => 6) }));
   // 第二个跨页上的一样。上页的 y 是从上沿往下量的，换成离中缝多远
-  const thing = (q, t) => ({ of: q.of, up: q.up, at: q.at, t, roll: q.roll && q.roll.map(tex), m: card({ ...q, y: q.up ? q.y - H : q.y, r: q.r }, () => 1.2), low: !q.up });
+  const thing = (q, t) => ({ of: q.of, up: q.up, at: q.at, t, roll: q.roll && q.roll.map(tex), m: card(q.up ? { ...q, y: q.y - H } : q, () => 1.2, !q.up) });
 
   /* ---------- 整张的 ---------- */
   const tri = g.createBuffer(); made.buf.push(tri); g.bindBuffer(g.ARRAY_BUFFER, tri); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
