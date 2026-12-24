@@ -286,6 +286,12 @@ const methods = {
       if (sp) this.applyAnimatedStyle('#wfx-' + i, dotUpdater(this._skyClock, H, (Number(d.y) || 0) / 100 * H, sp.v, sp.sx, sp.rot));
     });
   },
+  /** 页面走了:漂浮物的钟一走 11 天,不停的话界面线程还在每帧改已经拆掉的节点 */
+  _skyOff() {
+    if (!this._skyClock) return;
+    try { wx.worklet.cancelAnimation(this._skyClock); } catch (e) { /* 老基础库没有 */ }
+    this._skyClock = null; this._skyDotsKey = '';
+  },
   /** 外观换了:层节点重建,下次 _skyBind 全部重挂 */
   _skyReset() { if (this._skyBound) this._skyBound = {}; this._skyDotsKey = ''; },
   /** 纸本卷边:_paperTick 每拍算好的三个数。Skyline 写共享变量,界面那边自己画;返回 false = 不是 Skyline,照旧 setData。节点会重建,每次开始滑重挂一次 */

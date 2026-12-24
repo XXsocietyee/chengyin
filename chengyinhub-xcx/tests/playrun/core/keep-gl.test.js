@@ -25,3 +25,13 @@ test('页面那头：进页就记，走的时候在收骰子以前做记号，�
   left(p); assert.equal(p._playLeft, true); t.mock.timers.tick(3000); assert.equal(g.playPage, null)
   mark(p); p._playLeft = false; global.getCurrentPages = () => []; t.mock.timers.tick(1000); assert.equal(g.playPage, null)
 })
+
+test('离开游玩页：漂浮物那只走 11 天的钟停掉，再进来重新起', () => {
+  const was = global.wx, off = []; global.wx = { worklet: { cancelAnimation: (v) => off.push(v) } }
+  try {
+    const { methods } = require('../../../pages/play/utils/story-sky.js'), { left } = require('../../../pages/play/utils/play-boot.js'), clock = { value: 3 }
+    const page = Object.assign({ data: {} }, { _skyOff: methods._skyOff, _skyClock: clock, _skyDotsKey: 'snow:9' })
+    left(page); assert.deepEqual(off, [clock]); assert.equal(page._skyClock, null); assert.equal(page._skyDotsKey, '')
+    left(page); assert.equal(off.length, 1)
+  } finally { global.wx = was }
+})
