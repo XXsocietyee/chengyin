@@ -106,8 +106,31 @@ function home(at, to) {
   const k = to.w / at.w; return { x: to.x - at.x, y: to.y + (to.h ? (to.h - at.h * k) / 2 : 0) - at.y, k };
 }
 /** 答对时宠物站哪：回复下面有地方就站在「继续」上面；没地方就站到它右边，按钮让开（buddy.js good）。mute：那时话在它头顶、回复和按钮之间，要 45 高，没有就不说；most：放得下几个字，两行要 66 高 */
-function stand(f, textBottom, story) {
+/** 回复每一行占到哪：[左, 右, 上, 下]。ps = 各段量出来的 {top, height}（从第一段顶算起），折行照字宽估（同 rowsOf） */
+function inkOf(f, texts, ps, top, max, fs, lh) {
+  const w = f.w - f.side * 2, out = [];
+  texts.forEach((t, i) => {
+    let y = top + (ps[i] ? ps[i].top : 0);
+    String(t || '').split('\n').forEach((l) => {
+      const all = Array.from(l).reduce((s, x) => s + (x < '\u2000' ? 0.56 : 1), 0) * fs, n = Math.max(1, Math.ceil(all / w - 0.01));
+      for (let k = 0; k < n; k += 1, y += lh) if (y < top + max - 1) out.push([f.side, f.side + (k < n - 1 ? w : Math.min(w, all - w * (n - 1))), y, y + lh]);
+    });
+  });
+  return out;
+}
+/** 剧情选择里宠物蹲哪（原型 kinds/story/pet.js floor）：「继续」上沿和右边每一行的上沿都能当地面，挑头顶最空、放得最大的一处；左边的短行不挡。没有就是 null */
+function perch(f, ink) {
+  let best = null;
+  [f.goTop, ...ink.filter((l) => l[1] > f.w - 90).map((l) => l[2] + 3)].forEach((y) => {
+    for (let by = 0.86; by >= 0.5 - 1e-6; by -= 0.04) {
+      if (y - 112 * by > 100 && !ink.some((l) => l[1] > f.w - 22 - 114 * by && l[3] > y - 112 * by && l[2] < y - 4)) { if (!best || by > best.by + 0.01) best = { y, by }; break; }
+    }
+  });
+  return best;
+}
+function stand(f, textBottom, story, ink) {
   // 剧情选择：脚正好踩在「继续」上沿，最大 .86，挡着字就小一点，小到 .5 还放不下就不来（原型 kinds/story/pet.js floor）
+  if (story && ink) { const p = perch(f, ink); return { low: !p, mute: true, by: p ? Math.round(p.by * 100) / 100 : 0.5, right: 4, bottom: Math.round(f.h - (p ? p.y : f.goTop)), goRight: f.side }; }
   if (story) { const k = Math.min(0.86, (f.goTop - textBottom) / 112); return { low: k < 0.5, mute: true, by: Math.round(Math.max(0.5, k) * 100) / 100, right: 4, bottom: Math.round(f.h - f.goTop), goRight: f.side }; }
   const by0 = clamp((f.goTop - 8 - textBottom) / 150, 0.5, 0.92), low = by0 <= 0.7, by = low ? 0.5 : by0;
   return { low, mute: low && f.goTop - textBottom < 45, most: low ? Math.floor((Math.min(327, f.w - 63) - 26) / 15) * (f.goTop - textBottom < 66 ? 1 : 2) : 99, by: Math.round(by * 100) / 100, right: 4, bottom: low ? f.goBottom - 4 : Math.round(f.h - f.goTop - by * 9), goRight: low ? 98 : f.side,
@@ -118,4 +141,4 @@ const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px
 /** 题的画布照成品图那样挪：整块按图的左上角缩 */
 const tow = (at, m, lag) => `;--qs-ox:${at.x}px;--qs-oy:${at.y}px;--qs-tx:${m.x.toFixed(1)}px;--qs-ty:${m.y.toFixed(1)}px;--qs-tk:${m.k.toFixed(4)};--qs-tl:${lag}ms`;
 
-module.exports = { ROW, tow, frame, stem, tail, note, rowsOf, whole28, area, whole, under, msgTop, read, home, stand, move, clamp, MSG };
+module.exports = { ROW, tow, frame, stem, tail, note, rowsOf, whole28, area, whole, under, msgTop, read, home, stand, inkOf, perch, move, clamp, MSG };

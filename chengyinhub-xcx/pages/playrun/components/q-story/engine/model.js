@@ -10,7 +10,7 @@ const { lead } = require('../../q-kit/lead.js');
 
 const BIN = 4;
 const HOLD = 0.42;      // 等结果时，写完以后的动作停在这一刻
-// 开了掷骰的长选项（多于一行，或多于 LONG 个字）：描过的停手不退。过了 DONE 成再松手，隔 REST 秒自己描完；不到的停着等，接着描能续上；改描别的一条，才跟着那一条一点点退
+// 长选项（多于一行，或多于 LONG 个字，开没开掷骰都算）：描过的停手不退。过了 DONE 成再松手，隔 REST 秒自己描完；不到的停着等，接着描能续上；改描别的一条，才跟着那一条一点点退
 const LONG = 8, DONE = 0.8, REST = 0.35;
 // 开了掷骰的短选项（都不超过 LONG 个字）：一行放得下就尽量大，从 BIG 里挑一屏放得下的最大一档，先缩选项再缩正文，右边至少留 EDGE；几句一起往中间挪，隔开 APART。按 390 宽写的，别的宽照比例
 const BIG = [64, 56, 48, 40], EDGE = 44, APART = 58;
@@ -21,8 +21,8 @@ const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boo
 
 /** 题面和正文的版心：左右各空多少。没开掷骰的照旧 */
 const pad = (w, dice) => { const r = w < 350 ? 24 : 28; return { l: dice === false ? r : 44, r }; };
-/** 要写的几句、写好的那句从哪起：开了掷骰的比题面再往里缩一截，起笔离开屏边（q-kit/lead.js） */
-const penX = (w, dice) => Math.max(pad(w, dice).l, lead(w, dice));
+/** 要写的几句、写好的那句从哪起：比题面再往里缩一截，起笔离开屏边（q-kit/lead.js）。安卓的边上右划不分开没开掷骰 */
+const penX = (w, dice) => Math.max(pad(w, dice).l, lead(w));
 
 function Model(o) {
   const LX = pad(o.W, o.dice).l;
@@ -36,7 +36,8 @@ function Model(o) {
   const bold = mat === 'paper' ? 400 : 600;   // 楷体只有一种粗细，网页也不加粗；写 600 会被系统描粗
   const sparks = mat === 'survival' || mat === 'cyber';
   const rate = () => (o.reduced || z.hurry ? 6 : 1);
-  const shows = demos();
+  const steps = o.dice === true;   // 开了掷骰：碰过没写完，停手了还示范
+  const shows = demos(steps);
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const z = {
@@ -162,11 +163,12 @@ function Model(o) {
       if (mat === 'survival' && o.W < SMALL) r.s0 = chip(r, c0);
       r.lo = r.s0;
       r.keep = 0;
-      r.long = dice && (r.lines.length > 1 || Array.from(r.text).length > LONG);
+      r.long = r.lines.length > 1 || Array.from(r.text).length > LONG;
       r.gone = 1;
       if (old && old[r.id]) r.dw.set(old[r.id].slice(0, r.dw.length));
     });
     z.half = resume(d.stepId);
+    if (steps) shows.touch();   // 新的一段，重新数
     Object.assign(z, { cur: null, lost: null, sent: null, st: 'in', ti: o.now(), wait: 0, ready: null, dn: false, auto: null });
     lay('');
     o.on('say', [d.q, d.body].filter(Boolean).join('。'));
@@ -227,6 +229,7 @@ function Model(o) {
     const r = near(p[1]);
     unlure(r);
     if (!r) { if (z.hint && z.st === 'go') lay(''); wake(); return false; }
+    shows.touch();
     Object.assign(z, { touched: true, lure: null, cur: r, fx: p[0], fy: p[1], dn: true, mv: 0, sd: r.s, auto: null, at: o.now() });
     o.on('feel', 'touch');
     if (mat === 'stardust') ripple(p[0], p[1], 1);
@@ -258,6 +261,7 @@ function Model(o) {
     if (!r || !free() || z.dn || z.left) return;
     if (z.st === 'in') z.ti -= 9;
     unlure(r);
+    shows.touch();
     Object.assign(z, { touched: true, lure: null, cur: r, auto: r });
     wake();
   }
@@ -270,8 +274,10 @@ function Model(o) {
   }
   /** 示范：短选项从头描到尾再退掉，一条一条轮；长的往前探一小截，自己退回去。最多两轮，碰过就不再出 */
   function demo() {
-    if (z.st !== 'go' || z.left || z.dn || z.auto || z.lure || o.reduced || z.touched || !shows.can()) return false;
+    if (z.st !== 'go' || z.left || z.dn || z.auto || z.lure || o.reduced || (z.touched && !steps) || !shows.can()) return false;
     shows.did();
+    const on = steps ? z.m.o.findIndex((r) => r.keep || r === z.half) : -1;   // 有一条写到一半：从停下的地方往前探
+    if (on >= 0) { z.lure = { t: o.now(), i: on, n: 1 }; wake(); return true; }
     z.lure = z.big ? { t: o.now(), i: 0, n: z.m.o.length, all: true } : { t: o.now(), i: z.nth = ((z.nth == null ? -1 : z.nth) + 1) % z.m.o.length, n: 1 };
     wake();
     return true;
@@ -385,9 +391,10 @@ function Model(o) {
         const e = q % 1;
         m.o.forEach((x) => {
           let g = 0;
+          const lo = Math.max(x.lo, x.keep);
           if (x === r && z.lure.all) g = (smooth(0.02, 0.5, e) - smooth(0.6, 0.8, e)) * (x.L - x.lo);   // 从头描到尾，停一下，退掉
-          else if (x === r && e < 0.62) g = Math.sin(Math.PI * smooth(0, 0.62, e)) * Math.max(0, Math.min(46, x.L - x.lo - 8));
-          const s = x.lo + g;
+          else if (x === r && e < 0.62) g = Math.sin(Math.PI * smooth(0, 0.62, e)) * Math.max(0, Math.min(46, x.L - lo - 8));
+          const s = lo + g;
           if (s > x.s) wetTo(x, s, now); else x.s = s;
         });
       }
@@ -401,11 +408,12 @@ function Model(o) {
     c.s = c.L + 40;
     c.gone = 0;
     z.sent = c;
+    shows.done();
     z.pt.forEach((q) => { q.l = Math.min(q.l, 0.3); });   // 写完了，飞着的灰和火星赶紧落完
     z.m.o.forEach((r) => { r.keep = 0; if (r !== c) { r.s = r.s0; r.g0 = r.gone; } });
     Object.assign(z, { st: 'set', cur: c, tc: now, wait: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, lost: null, half: null, lure: null, rest: null });
     if (quiet) return;
-    o.on('feel', mat === 'survival' ? 'snap' : 'touch');
+    o.on('feel', mat === 'survival' ? 'burn' : 'touch');   // 末世两连震（网页 [10,30,16]），声音照「放下」
     o.on('say', '在等结果');
     o.on('answer', { index: c.i });
   }
@@ -415,6 +423,7 @@ function Model(o) {
     const c = z.cur;
     c.lo = tail(c);
     c.s = Math.min(c.s, c.L);
+    shows.touch();
     Object.assign(z, { st: 'go', lost: c, cur: null, up: o.now() - 1, G: 0, dim: 0 });
     keys();
     o.on('say', '没交上，点一下再交');

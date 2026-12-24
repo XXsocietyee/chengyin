@@ -19,10 +19,12 @@ function sit(s, to, dt, tiny, k) {
   if (Math.abs(s.x - to) < tiny && Math.abs(s.v) < tiny * 40) { s.x = to; s.v = 0; }
   return s.x;
 }
-/** 示范记数：can() 还能不能示范，did() 演了一次，touch() 碰过了 */
-function demos() {
+/** 示范记数：can() 还能不能示范，did() 演了一次，touch() 碰过了，done() 交出去了。
+ * again（开了掷骰）：碰过没做成的不算会了，手停了重新数，每一步都还有两次；交出去以后不自己演，再碰了、没交上、做对了一步还有下一步，才重新数。没开的碰过就不再出 */
+function demos(again) {
   let n = 0;
-  return { can: () => n < DEMOS, did() { n += 1; }, touch() { n = DEMOS; } };
+  let over = false;
+  return { can: () => !over && n < DEMOS, did() { n += 1; }, touch() { over = !again; n = 0; }, done() { over = true; } };
 }
 
 module.exports = { land, breath, sit, demos, LAND, DEMOS };

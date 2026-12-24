@@ -11,7 +11,7 @@ const talk = require('./engine/chat.js');
 const { dress } = require('./engine/dress.js');
 const { early } = require('../scene-pic/scene.js');
 const { createDim } = require('./engine/dim.js');
-const { haptic } = require('./parts.js');
+const { haptic, quizSound } = require('./parts.js');
 const act = require('../../../../utils/act.js');
 const { createReady } = require('./engine/ready.js');
 const duelParts = require('../run-duel/parts.js');
@@ -349,6 +349,7 @@ Component({
     onFeel(e) {
       if (this._s && this._s.scene === 'duel' && this._s.kind === 'end' && /^(slam|crit)$/.test(e.detail.name)) this._stop();
       if (!e.detail.quiet) haptic.play(e.detail.name, e.detail.step);
+      if (e.currentTarget.dataset.part === 'q-shell') quizSound.hear(e.detail);
       // 题里的东西真的坏掉了：掉心、抖、红边都从这一下开始
       if (this._s && e.detail.name === 'wrong' && e.currentTarget.dataset.part === 'q-shell') this._go({ type: 'seen', what: 'wrong' });
     },

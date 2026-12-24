@@ -1,7 +1,7 @@
 'use strict';
 // 竹简多选。材质、排字、画法都用单选那一套，换的只有手：一根竹简往右抽，抽出一半就停住，再点一下推回去。
 // 交了以后：对，没抽的压扁、抽出来的归位撑大；错，抽出来的一起被撞回去，墨晃开又收拢，不说是哪几根。
-const { layout } = require('./type.js');
+const { layout, roomy } = require('./type.js');
 const { land, breath, sit, demos } = require('../../q-kit/still.js');
 const { lead } = require('../../q-kit/lead.js');
 const { EDGE, FLAT, WIN_SEC, HOLD_SEC } = require('./model.js');
@@ -21,7 +21,8 @@ function createMulti(o) {
   const still = !!o.reduced;
   const avail = o.bottom - o.top - EDGE * 2;
   const left = Math.max(LEFT, lead(o.W, o.dice));
-  const plan = layout(o.options.map((q) => q.label), avail, o.W, o.measure, false, left - LEFT);
+  const base = layout(o.options.map((q) => q.label), avail, o.W, o.measure, false, left - LEFT);
+  const plan = (o.dice === true && roomy(o.options.map((q) => q.label), avail, o.W, o.measure, base, (left - LEFT) * 2)) || base;
   // 矮屏加长字：下面还有按钮，放不下就把每根的上下空收紧，不伸到按钮底下
   if (plan.sum > avail) {
     const text = plan.rows.reduce((s, q) => s + q.h, 0);
@@ -30,7 +31,7 @@ function createMulti(o) {
     plan.sum = text + pad * plan.rows.length;
   }
   const n = o.options.length;
-  const grow = Math.max(0, Math.min(avail - plan.sum, plan.sum * 0.42));
+  const grow = plan.grow != null ? plan.grow : Math.max(0, Math.min(avail - plan.sum, plan.sum * 0.42));
   const g = {
     mat, n, plan, FLAT, EDGE, inset: INSET, left, out: OUT,
     mid: plan.rows.every((q) => q.lines.length < 3 && q.w < 220 && q.lines[0].big && (o.W - q.w) / 2 >= left),
@@ -52,7 +53,7 @@ function createMulti(o) {
   let verdict = null;
   let demo = null;               // {i, at}
   let turn = 0;
-  const shows = demos();
+  const shows = demos(o.dice === true);
   let label = '';
   let lost = false;              // 上一次没交上
 
@@ -122,6 +123,7 @@ function createMulti(o) {
     fresh();
     held = null;
     demo = null;
+    shows.done();
     g.state = 'hold';
     tj = now;
     verdict = null;
@@ -141,7 +143,7 @@ function createMulti(o) {
       if (!verdict || t < (still ? 0.15 : HOLD_SEC)) return;
       tj = now;
       g.breath = 0;
-      if (verdict.kind === 'back') { g.state = ''; lost = true; tell(); return; }
+      if (verdict.kind === 'back') { g.state = ''; lost = true; shows.touch(); tell(); return; }
       if (verdict.kind === 'win') { g.state = 'win'; o.feel('right'); return; }
       g.state = 'crush';
       g.hit = on;
