@@ -12,7 +12,7 @@ const { skin, PALS } = { ...require('../../pages/playrun/skins/index.js'), ...re
 function fake({ deriv = true, units = 32 } = {}) {
   const log = [], live = new Set(); let id = 0;
   const base = {
-    drawingBufferWidth: 585, drawingBufferHeight: 1266, canvas: { createImage: () => { const i = { width: 4, height: 4 }; setTimeout(() => i.onload(), 0); return i; } },
+    drawingBufferWidth: 585, drawingBufferHeight: 1266, canvas: {},
     getExtension: (n) => (n === 'OES_standard_derivatives' && !deriv ? null : {}), getShaderParameter: () => true, getProgramParameter: (p, k) => (k === 'LINK_STATUS' ? true : p.names.length),
     getParameter: (k) => (k === 'MAX_TEXTURE_SIZE' ? 4096 : units), checkFramebufferStatus: () => 'FRAMEBUFFER_COMPLETE', getShaderInfoLog: () => '', getProgramInfoLog: () => '',
     createShader: () => ({}), shaderSource: (s, t) => { s.t = t; }, attachShader: (p, s) => { p.names = [...new Set([...(p.names || []), ...[...s.t.matchAll(/uniform\s+(?:highp\s+|mediump\s+)?\w+\s+([^;]+);/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().replace(/\[.*/, '')))])]; },
@@ -27,7 +27,8 @@ function fake({ deriv = true, units = 32 } = {}) {
 }
 const ctx = () => new Proxy({}, { get: (o, k) => (k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}), set: () => true });
 const make = (w, h) => ({ width: w, height: h, getContext: ctx });
-const opts = (f, more) => ({ gl: f.gl, w: 390, h: 844, dpr: 1.5, make, rest: () => new Promise((r) => { setImmediate(r); }), page: { canvas: make(585, 1266), boxes: [{ id: 'card0', x: 45, y: 207, w: 300, h: 450 }] }, buddy: { draw: () => 1 }, ...more });
+const maps = () => Object.fromEntries(S.MAPS.front.map((n) => [n, { width: 4, height: 4 }]));
+const opts = (f, more) => ({ gl: f.gl, w: 390, h: 844, dpr: 1.5, make, maps: maps(), rest: () => new Promise((r) => { setImmediate(r); }), page: { canvas: make(585, 1266), boxes: [{ id: 'card0', x: 45, y: 207, w: 300, h: 450 }] }, buddy: { draw: () => 1 }, ...more });
 const draws = (f, fn) => { f.log.length = 0; fn(); return JSON.stringify(f.log); };
 
 test('钟：交接在 2640，总长 4910，顺序不乱', () => {
@@ -83,6 +84,23 @@ test('减弱动态、没开掷骰、手机给不了：都给回 null，什么也
     assert.equal(f.live.size, 0);
   }
   assert.equal(await S.front({}), null);
+});
+
+test('底图从外面传进来：少一张、坏一张都报「没备好」，什么也不建；后半和盖布只要两张', async () => {
+  for (const [k, names] of [['front', S.MAPS.front], ['back', S.MAPS.back], ['cover', S.MAPS.back]]) for (const n of names) for (const bad of [undefined, null, { width: 0, height: 0 }]) {
+    const f = fake(), m = maps(); m[n] = bad;
+    await assert.rejects(S[k](opts(f, { maps: m })), (e) => e.code === 'enter-maps' && /没备好/.test(e.message) && e.bad.join() === n);
+    assert.equal(f.live.size, 0);
+  }
+  const f = fake(); await assert.rejects(S.front(opts(f, { maps: undefined })), (e) => e.bad.length === 6); assert.equal(f.live.size, 0);
+  const m = maps(), two = Object.fromEntries(S.MAPS.back.map((n) => [n, m[n]])); assert.ok(await S.back(opts(fake(), { maps: two })));
+});
+
+test('线上的六张：文件名带的短哈希就是内容的，清单和代码对得上，包里不带图', () => {
+  const at = path.join(__dirname, '../../../artifacts-enter/surv/online'), list = JSON.parse(fs.readFileSync(path.join(at, '清单.json'), 'utf8'))['文件'];
+  assert.deepEqual(Object.fromEntries(list.map((q) => [q['名字'], q['文件']])), S.FILES); assert.deepEqual(Object.keys(S.FILES).sort(), S.MAPS.front.slice().sort());
+  for (const q of list) { const b = fs.readFileSync(path.join(at, q['文件'])); assert.equal(b.length, q['字节']); assert.equal(require('node:crypto').createHash('sha256').update(b).digest('hex').slice(0, 8), /-([0-9a-f]{8})\.webp$/.exec(q['文件'])[1]); }
+  fs.readdirSync(DIR).filter((n) => /^survival/.test(n)).forEach((n) => { assert.match(n, /\.js$/); assert.doesNotMatch(fs.readFileSync(path.join(DIR, n), 'utf8'), /base64/, n); });
 });
 
 test('省开销的开关：纸没撕开前不涂底下的路，撕开以后和全开一样', async () => {
