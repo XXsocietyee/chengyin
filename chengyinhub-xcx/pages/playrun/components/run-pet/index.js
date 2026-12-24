@@ -59,7 +59,7 @@ Component({
     _tell() {
       const clk = this._clk, m = this._mood(), was = this._due; this._due = false; if (!clk || m.pick() == null) return;
       if (!was || this._busy()) this._free = clk.now(); const left = this._free + WAIT - clk.now();
-      if (left > 0) { this._due = true; clk.wait(Math.min(100, left)).then(ok => ok && this._clk === clk && this._tell()); return; }
+      if (left > 0) { this._due = true; clk.wait(Math.min(250, left)).then(ok => ok && this._clk === clk && this._tell()); return; }
       const k = m.take(); this.act(k === 1 ? 'idle' : k > 3 ? 'cheer' : 'talk', 1900); this.say(mood.text(k, this.data.pet));
     },
     /* 气泡照原型：说完淡掉再拿走，角落和做题都一样；cut 是题关了，马上拿走。还没淡就换下一句，只换字不重弹；收起、叫回来时跟着身子一起转 */
