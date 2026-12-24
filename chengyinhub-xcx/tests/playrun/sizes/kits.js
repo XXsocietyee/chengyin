@@ -38,7 +38,7 @@ function make(q, look, v = 0) {
   if (q.k === 'classify') { const b = ids('b', q.b), it = ids('i', q.o.map((x) => x[0])); o.kit = Object.assign({}, base, { type: 'classify', prompt: q.q, bins: b, items: it }); o.answer = { cats: b.map((x) => x.id), placement: Object.fromEntries(q.o.map((x, i) => [`i${i + 1}`, `b${x[1] + 1}`])) }; }
   if (q.k === 'choice') {
     o.kit = Object.assign({}, base, { type: 'qa', mode: 'pick', title: q.q, lead: q.sub || '', options: q.o.map((x, i) => ({ id: `o${i + 1}`, t: x[0] })) });
-    o.right = q.o.findIndex((x) => x[1]); const bad = q.o.map((x, i) => i).filter((i) => i !== o.right); // 答错挑回话最长的那一项
+    o.right = q.o.findIndex((x) => x[1]); if (o.right < 0) { o.kit.judge = false; o.right = 0; o.wrong = -1; o.ok = q.o[0][2] || q.ok; return o; } const bad = q.o.map((x, i) => i).filter((i) => i !== o.right); // 答错挑回话最长的那一项；没有对错的题（哪一项都行）不走答错
     o.wrong = bad.reduce((a, i) => (len(q.o[i][2] || q.no) > len(q.o[a][2] || q.no) ? i : a), bad[0]); o.no = q.o[o.wrong][2] || q.no;
   }
   if (q.k === 'branch') { o.steps = steps(q, v); o.kit = branch(o.steps[0]); o.next = o.steps.slice(1).map((s) => (s.e ? { ended: true, title: '', body: s.b, options: [] } : branch(s))); }

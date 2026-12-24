@@ -80,6 +80,8 @@ function layout(labels, area, mat, face, measure, bare) {
     const tw = bare ? W - tx * 2 : W - cw - mr - tx - gap;
     let L = labels.map((t) => wrap((s) => measure(font, s), t, tw));
     if (fs <= 14.6) L = L.map((l) => tail(l)).map((l, i) => (measure(font, l[l.length - 1]) <= tw + fs ? l : L[i]));
+    // 行尾的标点可以探出去一点，探到条的外面就不行：换小一号
+    if (bare && L.some((l) => l.some((t) => measure(font, t) > W - tx - 4))) return null;
     const rows = Math.max(...L.map((l) => l.length));
     if (rows * lh + pad > h) return null;
     return { fs, cw, L, lh, font, rows, mr, tx, tw };
@@ -90,7 +92,7 @@ function layout(labels, area, mat, face, measure, bare) {
       const a = attempt(fs, cw, fs * 1.42, 18);
       if (!a) continue;
       if (fs > 16.5 && a.rows > 1) continue;
-      if (fs > 14.6 && (a.rows > 3 || a.L.some((l) => l.length > 1 && Array.from(l[l.length - 1]).length < 2))) continue;
+      if (fs > 14.6 && (a.rows > 3 || a.L.some((l) => l.length > 1 && real(l[l.length - 1]) < 2))) continue;
       pick = a;
     }
   }

@@ -137,4 +137,4 @@ function gaps(P, H, tags, eps = 0.35) {
 }
 function args(d) { const A = process.argv.slice(2), opt = (k, v) => { const i = A.indexOf(k); return i < 0 ? v : A.splice(i, 2)[1]; }; const o = { proto: path.resolve(opt('--proto', path.join(XCX, '../../proto'))), out: path.resolve(opt('--out', d)), raw: opt('--raw', ''), way: opt('--way', ''), gate: opt('--gate', ''), burst: opt('--burst', ''), from: opt('--from', '判错') }; [o.look = 'paper', o.pal = 'default'] = A; return o; }
 function raw(dir, tag, P, H) { if (!dir) return; fs.mkdirSync(dir, { recursive: true }); [['p', P], ['m', H]].forEach(([n, S]) => S && Object.keys(S.pics).forEach((t) => fs.writeFileSync(path.join(dir, `${tag}-${t}-${n}.png`), S.pics[t]))); }
-module.exports = { both, sheet, gate, strip, jolt, gaps, args, raw, F };
+module.exports = { both, sheet, gate, strip, jolt, gaps, args, raw, F, COMMON };

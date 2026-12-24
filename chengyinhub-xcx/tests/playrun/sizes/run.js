@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // 126 道题 × 四套外观 × 两种宽，真外壳里走一遍，量字框。一个页面里换数据跑，最多三个浏览器。
-//   node tests/playrun/sizes/run.js --proto ../../proto            写 表.md 和 --out 里的 all.json
+//   node tests/playrun/sizes/run.js --proto ../../proto            全量，十来分钟；--table 表.md 重写表的下半截，--out 目录里留 all.json
 //   --id 1,2  --look paper  --w 320  --k spell                     只跑一部分，只打印不写表
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
@@ -45,11 +45,13 @@ async function batch(jobs, proto, { n = 3, each } = {}) {
   srv.close(); return out;
 }
 
-/* ---------- 表 ---------- */
-function table(rows, file) {
-  const L = rows.flatMap((x) => (x.bad || []).map((b) => Object.assign({ id: x.id, k: x.k, look: x.look, w: x.w }, b))), kind = {}, m = new Map();
-  L.forEach((x) => { const key = [x.id, x.look, x.w, x.at, x.k, x.w2, x.w].join(); void key; (kind[x.k] = kind[x.k] || []).push(x); });
-  void m; return { L, kind, file };
+/* ---------- 表：四套外观一样的合成一行 ---------- */
+const KIND = { spell: '选字', sort: '排序', match: '连线', classify: '分类', branch: '剧情', choice: '选择' };
+function table(rows) {
+  const m = new Map(); rows.forEach((x) => (x.bad || []).forEach((b) => { const key = [x.id, x.w, b.at, b.k, b.w].join('|'), o = m.get(key) || { id: x.id, k: x.k, w: x.w, at: b.at, what: b.k, where: b.w, d: 0, u: b.u, looks: new Set() }; o.looks.add(x.look); if (b.d > o.d) o.d = b.d; m.set(key, o); }));
+  const L = [...m.values()].sort((a, b) => (a.what < b.what ? -1 : a.what > b.what ? 1 : b.d - a.d || a.id - b.id)), out = ['| 题号 | 题型 | 外观 | 宽 | 时刻 | 哪里 | 差 |', '|---|---|---|---|---|---|---|'], sec = []; let was = '';
+  L.forEach((o) => { if (o.what !== was) { was = o.what; sec.push(`\n### ${was}\n`, ...out); } sec.push(`| ${o.id} | ${KIND[o.k]} | ${LOOKS.filter((l) => o.looks.has(l)).map((l) => FACE[l]).join(' ')} | ${o.w} | ${o.at} | ${o.where} | ${o.d}${o.u || ' px'} |`); });
+  return `${sec.join('\n')}\n`;
 }
 
 async function main() {
@@ -57,6 +59,7 @@ async function main() {
   const jobs = load().flatMap((q) => LOOKS.flatMap((look) => [390, 320].flatMap((w) => Array.from({ length: trips(q) }, (_, trip) => ({ q, look, w, trip }))))).filter((j) => has('--id', j.q.id) && has('--look', j.look) && has('--w', j.w) && has('--k', j.q.k));
   const t0 = Date.now(); let n = 0; const rows = await batch(jobs, opt('--proto', path.join(XCX, '../../proto')), { each: () => { n += 1; if (n % 100 === 0) console.error(`${n}/${jobs.length} ${Math.round((Date.now() - t0) / 1000)} 秒`); } });
   const out = opt('--out', path.join(os.tmpdir(), 'sizes')); fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, opt('--name', 'all') + '.json'), JSON.stringify(rows));
+  if (opt('--table')) { const f = opt('--table'), old = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('<!-- 下面是量出来的 -->')[0] : ''; fs.writeFileSync(f, `${old}<!-- 下面是量出来的 -->\n${table(rows)}`); }
   const cnt = {}; rows.forEach((x) => { if (x.err) console.log('✗', x.id, x.k, x.look, x.w, x.trip, x.err); (x.errs || []).forEach((e) => console.log('页面报错', x.id, x.look, e)); (x.bad || []).forEach((b) => { const c = cnt[`${x.k} ${x.w} ${b.k}`] = cnt[`${x.k} ${x.w} ${b.k}`] || { n: 0, max: 0 }; c.n += 1; if (b.d > c.max) Object.assign(c, { max: b.d, at: `${x.id} ${x.look} ${b.at} ${b.w}` }); }); });
   Object.keys(cnt).sort().forEach((k) => console.log(k, cnt[k].n, '最重', cnt[k].max, cnt[k].at)); console.log(`${rows.length} 趟，${Math.round((Date.now() - t0) / 1000)} 秒`);
 }

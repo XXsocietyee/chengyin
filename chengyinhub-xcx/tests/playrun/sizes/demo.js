@@ -12,11 +12,13 @@ window.WALK = async (raw, look, W, H, trip, o = {}) => {
   const q = now = make(raw, look, trip || 0), out = [], phone = document.getElementById('phone');
   if (o.edit) o.edit(q);
   await SHOT.open({ scene: 'one', look, pal: 'default', pet: 'peng', w: W, h: H });
-  const P = SHOT.live, go = (ms) => SHOT.to(SHOT.t + ms), kid = () => P.kid(), D = () => P.s.data; let keep = null, acts = 0, last = null;
+  const P = SHOT.live, go = (ms) => SHOT.to(SHOT.t + ms), kid = () => P.kid(), D = () => P.s.data; let keep = null, acts = 0;
   const until = async (f, why, max = 9000) => { for (let i = 0; i < max; i += 100) { if (f()) return; await go(100); } throw new Error(`等不到${why}：${JSON.stringify([D().kind, D().phase, D().st && D().st.msg])}`); };
-  const look1 = (at) => { const r = probe(P, phone, W, H, keep); r.at = at; r.t = Math.round(SHOT.t); out.push(r); if (o.stop && o.stop === `${at}` && r.go !== false) last = r; return r; };
-  const shot = async (at, ...ms) => { let t = 0; for (const x of ms) { await go(x - t); t = x; look1(at); if (o.shoot && o.shoot.at === at && o.shoot.n === out.filter((r) => r.at === at).length - 1) { o.shoot.hit = true; await window.STOP(); } } };
+  const look1 = (at) => { const r = probe(P, phone, W, H, keep); r.at = at; r.t = Math.round(SHOT.t); out.push(r); return r; };
+  const shot = async (at, ...ms) => { let t = 0; for (const x of ms) { await go(x - t); t = x; look1(at); if (o.shoot && o.shoot.at === at && o.shoot.n === out.filter((r) => r.at === at).length - 1) { window.FAST = false; await redraw(kid()); await window.STOP(); } } };
   // 整份交的，照服务器那样回；逐项判的走假判题器
+  // 截图前真的画一帧
+  const redraw = async (k) => { if (k) { const q = k.game || k.r || k._e || (k.kick ? k : null); if (q) q.kick(); if (k.play) { const { m } = k.play.state(), t = SHOT.t / 1000; m.dirty = true; m.step(0.001, t); m.draw(t); } } await go(17); };
   const judge = () => {
     if (P.acts.length <= acts) return; acts = P.acts.length; const a = P.acts[acts - 1];
     if (a.type === 'check') { P.judge(); return; }
@@ -38,8 +40,8 @@ window.WALK = async (raw, look, W, H, trip, o = {}) => {
   const pick = async (i) => { const m = q.name === 'choice' ? 'onPick' : 'onTap'; say(kid(), m, { i }); await go(250); if (P.acts.length === acts && live()) say(kid(), m, { i }); };
 
   /* ---------- 答错 ---------- */
-  const wrong = { hangman: () => { const p = q.kit.pool.filter((c) => !q.answer.includes(c)); return spell(q.kit.slots.map((s, i) => (s.kind === 'PREFILLED' ? s.ch : p[i % p.length])).join('')); }, order: () => order(q.kit.items.map((x) => x.id)), match: () => pair('l1', 'r2'), sorting: () => cut(kid()._e.model.G.L.rows.length - 2), choice: () => pick(q.wrong), 'choice-dot': () => pick(q.wrong) }[q.name];
-  if (wrong) {
+  const wrong = { hangman: () => { const p = q.kit.pool.filter((c) => !q.answer.includes(c)); const a = Array.from(q.answer), e = q.kit.slots.map((s, i) => (s.kind === 'BLANK' ? i : -1)).filter((i) => i >= 0); e.slice(-p.length).forEach((i, n) => { a[i] = p[n]; }); return spell(a.join('')); }, order: () => order(q.kit.items.map((x) => x.id)), match: () => pair('l1', 'r2'), sorting: () => cut(kid()._e.model.G.L.rows.length - 2), choice: () => pick(q.wrong), 'choice-dot': () => pick(q.wrong) }[q.name];
+  if (wrong && q.wrong !== -1) {
     const s0 = D().receipt.seq, hp = P.st.run.stat.hp; await wrong(); await until2(() => P.st.run.stat.hp < hp || D().receipt.seq > s0, '判错');
     await until2(() => D().phase !== 'judging' && (D().st.msg || D().bare || q.name === 'choice'), '那句话');
     await shot('答错', 500, 900, 1300, 1700, 2100, 2500, 2900, 3300, 3700);
@@ -47,6 +49,7 @@ window.WALK = async (raw, look, W, H, trip, o = {}) => {
   }
 
   /* ---------- 答对 ---------- */
+  if (o.shoot) window.FAST = !['答对', '站定'].includes(o.shoot.at);   // 成品图要真的画出来
   const grab = () => { const k = kid(); if (k && !D().st.read) { const l = canvasLines(k, D().kind, W, true); if (l.length) keep = { lines: l, at: null }; } const at = P.s._m.view().at; if (at && keep) keep.at = at; };
   const done = () => { judge(); grab(); return D().st.read && D().view.show; };
   if (q.name === 'story') {
