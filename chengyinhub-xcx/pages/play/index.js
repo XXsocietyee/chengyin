@@ -683,7 +683,7 @@ Page({
     this._playDisposed = false;
     this._wrapToolsSwitch();
     options = options || {};
-    this._entryTicket = options.entry === 'ticket';
+    this._byTicket = options.entry === 'ticket';
     this._entryTopicName = options.topicName ? safeDecode(options.topicName) : '';
     this._routeState = normalizeRouteState(null);
     const win = (wx.getWindowInfo && wx.getWindowInfo()) || wx.getSystemInfoSync();
@@ -3772,7 +3772,7 @@ Page({
       },
     });
   },
-  noop() {}, onAdvancedStartError(e) { if (this.data.advancedPlay.inline) this.setData({ 'advancedPlay.err': e.detail.error || '玩法没打开' }); }, retryAdvancedStart() { this.setData({ 'advancedPlay.err': '' }); const g = this.selectComponent('#advancedGame'); if (g) g.start(); }, /* P1-9:就地开局失败 → 停骨架,给「重试 / 收起」 */ _finSeen() { return !this.data.carol && !xmasPlay.isXmas(this._look) && (!!storyResume.read(this._runSessionScope()).finSeen || !!this._passBack && this._passBack === this._finishKey()); }, _markFinSeen() { if (this.data.allDone) storyResume.patch(this._runSessionScope(), { finSeen: 1 }); }, // P1-6:本局结局 / 纪念卡 / 勋章页已放过(本机按账号 + 局号记);圣诞路线回看照放,礼物页只在那里
+  noop() {}, onAdvancedStartError(e) { if (this.data.advancedPlay.inline) this.setData({ 'advancedPlay.err': e.detail.error || '玩法没打开' }); }, retryAdvancedStart() { this.setData({ 'advancedPlay.err': '' }); const g = this.selectComponent('#advancedGame'); if (g) g.start(); }, /* P1-9:就地开局失败 → 停骨架,给「重试 / 收起」 */ _finSeen() { return !this.data.carol && !xmasPlay.isXmas(this._look) && !!storyResume.read(this._runSessionScope()).finSeen; }, _markFinSeen() { if (this.data.allDone) storyResume.patch(this._runSessionScope(), { finSeen: 1 }); }, // P1-6:本局结局 / 纪念卡 / 勋章页已放过(本机按账号 + 局号记);圣诞路线回看照放,礼物页只在那里
   /* 原型 sheet(inner, closeTo) 的 closeTo:能返回上一层就返回,否则整个收掉
      (脏态确认仍归 requestSceneClose)。漫游页同名同逻辑。 */
   onProtoSheetClose() {
@@ -5218,7 +5218,7 @@ Page({
           }
           else that._openStory();
         } else if (!first && that.data.chapterFull) that.openChapterFull();
-        else if (first && that._entryTicket && that.data.allDone && !that.data.canContinueGames) that._passFinish();   // 自由探索走完了,票夹「查看记录」:护照盖在卡包上面
+        else if (that._byTicket && !that.data.canContinueGames) that._passFinish();   // 自由探索走完了,票夹「查看记录」:护照盖在卡包上面
         // R9-21:服务端态允许继续时,把上次暂停的会话恢复成 paused(不重开、不丢用时)
         that._restoreRunSession(d, routeState, nodes);
         // N3(2026-11-21 新玩家走查):进页不再弹定位说明 —— 那一刻玩家还没看到封面与故事。
@@ -5732,7 +5732,7 @@ Page({
       wx.nextTick(() => this._measureDeal());   // 布局落定后才量得到瓦片/卡包的真实矩形
       // 探店日:核销完最后一家回到本页(onShow 重拉)时自动弹结算 —— 只认 allDone 上升沿,
       // 重进一个早已完成的主题不重放仪式。经典定向有自己的 completed→openFinish 链,不走这里。
-      if (!allDone && nodes.length) this._passWalking = true;   // 这次进来以后才走完的:护照从飞进来开始演(utils/any-pass.js)
+      if (!allDone && nodes.length) this._passNew = true;   // 这次进来以后才走完的:护照从飞进来开始演(utils/any-pass.js)
       if (mode === 2 && !this.data.isPreview) {
         if (!allDone || canContinueGames) { this._sawIncomplete = true; }
         else if (this._sawIncomplete && !this._finCelebrated) {
@@ -9778,7 +9778,7 @@ Page({
   openFinish() {
     this._endTeamTrail(); if (this._diceHoldFinish()) return;   // 站都走完了就停收队伍轨迹；结尾那一掷没做完，通关页等它
     if (this._festLine) this._festLine('finish');
-    if (!this._passWalking && this._passFinish()) return;   // 以前走完的、从票夹「查看记录」进来的:直接是护照
+    if (this._passFinish(1)) return;   // 以前走完的、从票夹「查看记录」进来的:直接是护照
     // R9-21 + R1:通关是会话终点,不管从哪条入口进来都要走统一收尾 —— 只清快照不置 _runStarted,
     // 离页时会被写回;正在跑的那局也在这一刻停表,不能再被当成「暂停中」恢复。
     // (先于下面的结局页:结局页也是通关之后,这一刻就得停表)

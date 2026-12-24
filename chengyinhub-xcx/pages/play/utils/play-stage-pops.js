@@ -289,7 +289,7 @@ function methods() {
       const d = this.data;
       const wait = this._finishTrailWait;
       const drop = () => { if (wait && wait.timer) clearTimeout(wait.timer); this._finishTrailWait = null; };
-      if (d.isPreview || d.isMock || Number(d.mode) === 2 || d.showFinish || (this._passBack && this._passBack === this._finishKey()) || this._afterEndingChapter || this._chapterReadCursor) { drop(); return false; }
+      if (d.isPreview || d.isMock || Number(d.mode) === 2 || d.showFinish || this._afterEndingChapter || this._chapterReadCursor) { drop(); return false; }
       const id = (d.chapter || {}).id;
       const card = id == null ? null : (d.chapterCards || []).find((c) => c && !c.history && String(c.id) === String(id));
       const scope = this._runSessionScope();
@@ -330,7 +330,6 @@ function methods() {
     /** f-play V3-07/08:真实局走完后,完成页「继续」回到故事流的只读回看(最后一章已完成的那章,停在末尾,往上滑读完整个故事;
      *  多章时「…」里有「切换章节」换章)。不是走完的局 / 自由探索 / 一章都没读完时返回 false,照旧离开。 */
     _reviewAfterFinish() {
-      if (this._passAgain && this._passAgain()) return true;   // 从护照的「回到路线」开的:关掉回到护照
       const d = this.data;
       if (!d.allDone || d.isPreview || d.isMock || Number(d.mode) === 2 || typeof this.onPickChapter !== 'function') return false;
       // 只回看真有故事可读的已完成章:城市路线往往只有站点没有正文,回过去是一张空故事页,这时直接按走完离开

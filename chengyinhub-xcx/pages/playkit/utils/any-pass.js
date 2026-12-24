@@ -10,6 +10,7 @@ const TRIES = 3   // 打不开最多连着几次
 const methods = (deps) => ({
   /** kind：first 刚走完，seen 看过的再进来，open 走到一半 */
   _passOpen(kind) {
+    if (this._playDisposed) return
     if (kind === 'open' && !this.data.doneCount) { this._passJob = null; toast('走过一站就有护照'); return }
     const key = this._finishKey(), job = this._passJob = { kind, key, live: () => this._passJob === job && !this._playDisposed && key === this._finishKey() }
     const live = () => { loading.hide(); if (job.live()) return true; if (this._passJob === job) this._passJob = null; return false }
@@ -31,13 +32,11 @@ const methods = (deps) => ({
     if (job && job.free) job.free()
     if (job && this.data.pass && !this._playDisposed) this.setData({ pass: null })
   },
-  /** 完成面板关掉以后（_reviewAfterFinish）：是从护照的「回到路线」开的就回到护照。true = 接住了 */
-  _passAgain() {
-    if (!this._passBack || this._passBack !== this._finishKey()) return false
-    this._passBack = this._passSkip = ''
-    this._passOpen('seen')
-    return true
-  },
+  /** 原来的完成面板。同故事页那份，先把护照收了 */
+  _passOld() { this._passClose(); this._passSkip = this._finishKey(); this.openFinish() },
 })
 
-module.exports = { methods }
+/** 挂到故事页上，打开 */
+const open = (page, kind, deps) => Object.assign(page, methods(deps))._passOpen(kind)
+
+module.exports = { open }

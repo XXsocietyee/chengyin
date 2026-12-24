@@ -33,6 +33,4 @@ function gotOf(page, rows, more) {
   return Object.assign({}, badges.length ? { badges } : null, rewards.length ? { rewards } : null, total ? { badgeTotal: Math.max(total, badges.length) } : null, cards.length ? { cards } : null)
 }
 
-/** 护照里那张路线卡，画法在护照的分包里：要它的时候护照正要出来。画不成回空，那一页就不出 */
-const cardOf = (page, look) => Promise.resolve().then(() => require.async('../../../subpackagePass/run-passport/lib/card.js')).then((m) => m.cardOf(page, look)).catch(() => '')
-module.exports = { sumOf, gotOf, rewardsOf, cardOf }
+module.exports = { sumOf, gotOf, rewardsOf }

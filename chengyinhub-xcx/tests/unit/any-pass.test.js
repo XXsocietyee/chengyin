@@ -70,7 +70,7 @@ test('走到一半、护照下不来：问要不要再试，不看了就留在�
 })
 
 test('自由探索走完了从票夹「查看记录」进来：护照盖在卡包上；「回到路线」卡包还在', async (t) => {
-  const free = body((d) => { d.mode = 2; d.nodes.forEach((n) => { n.storyLocked = false }) }), w = await start(t, { done: all(), body: free }); w.page._entryTicket = true; await w.enter(); await w.until(() => passport(w), '护照')
+  const free = body((d) => { d.mode = 2; d.nodes.forEach((n) => { n.storyLocked = false }) }), w = await start(t, { done: all(), body: free }); w.page._byTicket = true; await w.enter(); await w.until(() => passport(w), '护照')
   const trip = w.page.data.pass.data.trips[0]; assert.deepEqual([trip.total, trip.sum && trip.sum.total], [null, null]); assert.equal(trip.done, 8)
   w.page.onPass({ type: 'act', detail: { type: 'route' } }); await sleep(30); assert.ok(!passport(w)); assert.ok(!w.left); assert.equal(w.page.data.showFinish, false)
   const b = await start(t, { done: all(), body: free }); await b.enter(); await sleep(60); assert.ok(!passport(b), '不是从票夹来的自己开了')

@@ -2,6 +2,8 @@
 /* 护照打开以后，故事页（pages/play）那一侧的事：读、摆上去、合上以后去哪。放在这个分包里，故事页只留开关（pages/play/utils/any-pass.js）。
    page 是故事页，job 是这一次打开 {kind: 'first' | 'seen' | 'open', key, live()}。 */
 const { tripOf, passLook, createWallet, back } = require('./any.js');
+const { cardOf } = require('./card.js');
+const { toTimestamp } = require('../../../utils/datetime.js');
 const toast = require('../../../utils/toast.js');
 const { haptic } = require('../../../utils/motion.js');
 const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js');
@@ -12,6 +14,12 @@ const AGAIN = [1000, 2000, 4000];  // 票夹的分包没取到，隔这么久自
 const HEAVY = { stamp: 'heavy', slam: 'medium', snap: 'medium', take: 'medium' };
 const soon = (p) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((f) => setTimeout(() => f(null), READ_WAIT))]);
 
+/** 这一局走了几秒：战报的两头相减，和完成面板同一个数（finish-result.js 的 reportTiming）。缺一头、超过一周的不算 */
+function tookOf(report) {
+  const r = report || {}, s = Math.round((toTimestamp(r.completedAt || r.endedAt) - toTimestamp(r.startedAt)) / 1000);
+  return s > 0 && s <= 7 * 86400 ? s : 0;
+}
+
 /** 结局那句和结局徽章。刚走完的讲结局时读过了；从票夹直接进来的读一次 */
 function endingOf(page) {
   if (page._lifeEndingMeta) return { ...page._lifeEndingMeta, badge: page._endingBadge };
@@ -19,20 +27,20 @@ function endingOf(page) {
 }
 
 /** 读齐了回一个 show()：摆上去。背包已经在手上的不再读 */
-async function read(page, job, { req, book, finishResult }) {
+async function read(page, job, { req, book }) {
   const half = job.kind === 'open';
   const [report, , end] = await Promise.all([soon(page.loadFinishResult({})), (page.data.themeBag || {}).sessionId ? null : soon(page.refreshThemeBackpack()), half ? null : endingOf(page)]);
   return () => {
-    const timing = finishResult.reportTiming(report), { summary, title, badge } = end || {}, { book: more, rewards } = report || {};
-    if (!half && timing && timing.elapsedSeconds > 0) { page._reportElapsed = timing.elapsedSeconds; page._reportElapsedKey = job.key; } // 用时先认战报的
+    const elapsed = tookOf(report), { summary, title, badge } = end || {}, { book: more, rewards } = report || {};
+    if (!half && elapsed) { page._reportElapsed = elapsed; page._reportElapsedKey = job.key; } // 用时先认战报的
     if (end) page._endingBadge = badge || null;
     const trip = tripOf(page.data, { half, report, id: (page._routeState || {}).sessionId, ending: summary || title || '', sum: book.sumOf(page, null, more), got: book.gotOf(page, (rewards || {}).nodes, more) }); // 和掷骰那本同一份算法
     if (!trip) { if (half) page._passClose(); else page._passOld(); return; }
-    show(page, job, trip, req, book);
+    show(page, job, trip, req);
   };
 }
 
-function show(page, job, trip, req, book) {
+function show(page, job, trip, req) {
   const half = job.kind === 'open', seen = job.kind !== 'first', on = () => job.live() && (page.data.pass || {}).on;
   const data = { trips: [trip], seen, column: true, road: { ok: half } };
   if (seen) data.actions = half ? [] : [{ type: 'share', text: '分享' }, { type: 'route', text: '回到路线' }];
@@ -49,7 +57,7 @@ function show(page, job, trip, req, book) {
     if (half) return;
     page._fbRunFinish();
     // 路线卡要现画，晚几秒补进来；画不成那一页就不出
-    book.cardOf(page, look).then((url) => { if (url && on()) page.setData({ 'pass.data.trips': [{ ...trip, card: { url, title: trip.route } }] }); });
+    cardOf(page, look).then((url) => { if (url && on()) page.setData({ 'pass.data.trips': [{ ...trip, card: { url, title: trip.route } }] }); });
   });
 }
 
@@ -67,7 +75,7 @@ function done(page, job) {
   if (job.home) return;
   if (job.kind === 'open') { page._passClose(); return; }
   job.home = true;
-  page._passWalking = false;
+  page._passNew = false;
   page._markFinSeen();
   releaseNativeBackGuards(() => back(page.data, job.wallet.hand(page._boundPlayOwner())).catch(() => { job.home = false; if (job.live()) page.setData({ 'pass.data.road': { ok: true, again: true } }); }));
 }
@@ -88,17 +96,27 @@ function backKey(page, job) {
   if (book && book.onAct) book.onAct({ currentTarget: { dataset: { type: 'back' } } }); else done(page, job);
 }
 
-/** 「回到路线」：打开原来那块完成面板，关掉回到护照（故事页的 _passAgain）。自由探索的地点就在底下，收起来就是，面板从卡包上那条横幅开 */
+/** 「回到路线」：打开原来那块完成面板，关掉回到护照。自由探索的地点就在底下，收起来就是，面板从卡包上那条横幅开 */
 function route(page) {
   page._markFinSeen();
   if (Number(page.data.mode) === 2) { page._passSkip = page._finishKey(); leave(page); return; }
+  panel(page);
   page._passBack = page._finishKey();
   page._passOld();
+}
+/* 面板开着的时候，故事页有三问要另答：结局看过了、末章收尾不用再读、关掉以后回护照。只对这一局作数，换了一局照原来的 */
+function panel(page) {
+  if (page._passAsked) return;
+  page._passAsked = true;
+  const mine = () => !!page._passBack && page._passBack === page._finishKey(), or = (name, say) => { const was = page[name]; page[name] = function (...a) { return mine() ? say() : was.apply(this, a); }; };
+  or('_finSeen', () => true);
+  or('_holdFinishForTrail', () => false);
+  or('_reviewAfterFinish', () => { page._passBack = page._passSkip = ''; page._passOpen('seen'); return true; });
 }
 
 /** 收起来，留在这条路线：城市路线回故事里回看，自由探索就在底下 */
 function leave(page) {
-  page._passWalking = false;
+  page._passNew = false;
   page._markFinSeen();
   page._passClose();
   if (Number(page.data.mode) !== 2) page.closeFinish();
