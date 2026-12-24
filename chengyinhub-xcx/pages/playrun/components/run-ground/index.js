@@ -44,7 +44,7 @@ Component({
     _build() {
       const d = this.data, key = d.show ? d.pet : ''; if (key === this._key) return; this._drop(); this._key = key; if (!key) return;
       const win = wx.getWindowInfo(); this._w = win.windowWidth; this._h = win.windowHeight;
-      readBig(); this._s = createScene({
+      readBig(); this._inked = false; this._s = createScene({
         W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scene: d.scene, scale: this._fit().k,
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         load: () => (this._cv ? this._cv.createImage() : null),
@@ -80,9 +80,9 @@ Component({
     /* ---- 每帧 ---- */
     /* 跟不上：画布小一档，烘好的地不重烘，不闪 */
     _pace() { return this._pc || (this._pc = pace(() => { this._less = 1; this._size(); })); },
-    _run() { if (!this._s || !this._cv || this._hid || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { this._raf = cv.requestAnimationFrame(tick); this._pace().frame(Date.now()); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
+    _run() { if (!this._s || !this._cv || this._hid || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { this._raf = cv.requestAnimationFrame(tick); if (!this._veil) this._pace().frame(Date.now()); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
     _halt() { this._pace().rest(); if (this._raf && this._cv) this._cv.cancelAnimationFrame(this._raf); this._raf = 0; },
-    _frame() { const s = this._s; if (!s.frame() || s !== this._s) return; const c = this._ctx, f = this._f; c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.clearRect(0, f.top, this._w, f.h); c.imageSmoothingEnabled = true; s.paint(c); },
+    _frame() { const s = this._s; if (!s.frame() || s !== this._s) return; if (this._veil && this._inked) return; this._inked = true; const c = this._ctx, f = this._f; c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.clearRect(0, f.top, this._w, f.h); c.imageSmoothingEnabled = true; s.paint(c); },
     _call(n, a) { const s = this._s; if (!s) return undefined; if (this._off) { this._off = false; this._run(); } return s[n](...a); },
     /* ---- 手指 ---- */
     /* 按到它了：身上陷下去；按在空地上什么都没有 */
@@ -96,7 +96,7 @@ Component({
     _gaze(q) { const k = q ? q.dz.toFixed(3) + q.dx.toFixed(3) : ''; if (k === this._eye) return; this._eye = k; this._pic('gaze', q || { dz: 0, dx: 0 }); },
     /* ---- 接口 ---- */
     act(...a) { this._call('act', a); }, pose(...a) { this._call('pose', a); }, put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },
-    say(...a) { return this._call('say', a) || 0; }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._pic('busy'); this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, room(...a) { this._call('room', a); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._pic('busy'); this._call('glow', a); }, gaze(...a) { this._gaze(a[0]); this._call('gaze', a); }, far(...a) { this._call('far', a); }, dice(...a) { this._call('dice', a); },
+    say(...a) { return this._call('say', a) || 0; }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._pic('busy'); this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, room(...a) { this._call('room', a); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._pic('busy'); this._call('glow', a); }, gaze(...a) { this._gaze(a[0]); this._call('gaze', a); }, dice(...a) { this._call('dice', a); },
     to(...a) { return this._call('to', a) || NO(); }, enter(...a) { return this._call('enter', a) || NO(); }, leave(...a) { return this._call('leave', a) || NO(); }, good(...a) { return this._call('good', a) || NO(); }, bad(...a) { return this._call('bad', a) || NO(); },
     cover(c, ms) { if (c) this._under = c; if (!this._under || !theme(this.data.look, this.data.pal, this.data.mode, this.data.scene).duel) return; const n = this._under; this.setData({ sky: c || `rgba(${[1, 3, 5].map(i => parseInt(n.slice(i, i + 2), 16)).join()},0)`, ease: Math.max(0, ms || 0) }); },
     /* 画布一点有几个像素：自己画进来的东西（立着的字）按它对齐 */
@@ -104,6 +104,8 @@ Component({
     at() { return this._s ? this._s.at() : { x: 0, near: 1 }; }, box() { return this._s ? this._s.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
     /* 刚改完就画，不等下一帧：小游戏里点下去才跟手。同一刻再到这一帧，没变就不重画 */
     flush() { if (this._raf) this._frame(); },
+    /* 上面整个盖着（进场还没让开）：照样往前走，只是不画；第一格画一次，把用到的都备好。掀开那一下补上现在这一格 */
+    veil(on) { on = !!on; if (!!this._veil === on) return; this._veil = on; this._pace().rest(); if (!on && this._s) this._s.repaint(); },
     /* 画面留着，只是不再每帧画：较量提前挂好等人点开时用 */
     rest(on) { this._rest = !!on; if (on) this._halt(); else this._run(); },
     seen() { return !this._s || !!this._s.seen(); },
