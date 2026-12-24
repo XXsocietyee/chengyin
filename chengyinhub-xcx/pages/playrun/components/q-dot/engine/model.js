@@ -22,7 +22,7 @@ function Dot(o) {
   const emit = o.emit || (() => {});
   const g = {
     S, H: o.H, top: o.top, q: o.data.q, ph: 'in', now: 0, pt: 0, rot: { x: 0, v: 0 }, hs: { x: 1, v: 0 },
-    rf: -9, lt: -9, full: 0, held: null, pk: null, arm: null, lost: false, show: null, fl: 0, breath: 0, tone: 0, seq: 0, fail: 0, moving: true,
+    rf: -9, lt: -9, full: 0, held: null, pk: null, arm: null, lost: false, show: null, fl: 0, breath: null, tone: 0, seq: 0, fail: 0, moving: true,
     o: o.data.options.slice(0, 6).map((q, i) => ({ i, id: q.id, t: q.label, s: { x: 1, v: 0 }, sw: 0, dead: false })),
   };
   let hints = (o.data.hints || []).length;
@@ -310,10 +310,10 @@ function Dot(o) {
       const w = g.ph === 'wait' ? 1 : clamp((T - g.tt) / 0.62);
       // 胀到顶就停住，等久了只有明暗；对和错在回执到之前一模一样
       g.pk.sw = g.ph === 'wait' ? 1 : out((T - g.tt) / 0.34);
-      g.breath = g.ph === 'wait' ? breath(T) : 0;
+      g.breath = g.ph === 'wait' && !o.reduced ? breath(T + 0.6) : null;   // 胀满已经过了 0.6 秒
       if (w >= 1) {
         if (!verdict) { if (g.ph === 'judge') set('wait'); } else {
-          g.breath = 0;
+          g.breath = null;
           g.rot.x = 0;
           if (verdict.ok) { g.o0 = pos(g.pk); poster(); set('hit'); } else fall();
           verdict = null;

@@ -338,6 +338,7 @@ function Model(o) {
     c.s = c.L + 40;
     c.gone = 0;
     z.sent = c;
+    z.pt.forEach((q) => { q.l = Math.min(q.l, 0.3); });   // 写完了，飞着的灰和火星赶紧落完
     z.m.o.forEach((r) => { if (r !== c) { r.s = r.s0; r.g0 = r.gone; } });
     Object.assign(z, { st: 'set', cur: c, tc: now, wait: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, lost: null, half: null, lure: null });
     if (mat === 'stardust') ripple(z.C[0], z.C[1], 1.3);
