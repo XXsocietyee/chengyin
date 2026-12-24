@@ -63,7 +63,8 @@ Component({
       const p = this.properties, run = p.run; if (this._s || this._opening || !run || (p.data && p.data.back)) return;
       const kind = this._kind(run);
       if (run.enabled === false) { this.triggerEvent('done', { kind, off: true }); return; }
-      this._opening = true; this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
+      this._opening = true; this._said = [];   /* 画布还没到时别人叫它做的事：先记着，建好了按次序补上 */
+      this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
       const d = p.data || {}, pick = this._pick = d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
       const c = this._paint(p.look, p.pal); this._v = blank();
       this.setData({ body: { tall: tallOf(kind, win.windowHeight) }, live: true, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
@@ -88,7 +89,7 @@ Component({
     },
     /* 画布给了，可是一帧都不走：也算不能用。切到后台本来就不走，回来再数 */
     _pulse(flat) {
-      const s = this._s; let beat = false; if (!s) return; this._clock.raf(() => { beat = true; });
+      const s = this._s; let beat = false; if (!s) return; this._clock.raf(() => { beat = true; this._said = null; });
       const look = () => { if (beat || this._s !== s || this._out) return; if (this._hid) { this._later(look, WAIT); return; } const c = this._cv; this._drop(); freeCanvas(c); flat(); };
       this._later(look, Math.max(300, this._due - Date.now()));
     },
@@ -109,7 +110,7 @@ Component({
       this._opening = false;
       if (p.park) { this._parked = this._key(run); stage.ready(() => { this._warm(); if (stage.scene.film) stage.scene.draw(); }); this._later(() => { const g = this._parked && this.selectComponent('#pet'); if (g && g.rest) g.rest(true); }, REST); if (this._key(p.run) !== this._parked) this._again(); return; }
       if (p.run !== run && p.run) stage.flow.receive(p.run);
-      stage.open(); if (this._s === stage) stage.start(); this._later(() => this._warm(), 200);
+      stage.open(); if (this._s === stage) { stage.start(); (this._said || []).forEach(q => stage.cue(...q)); if (!canvas) this._said = null; } this._later(() => this._warm(), 200);
     },
     /* 放图的骰子：输赢要用的小图先画好，分出高下那一刻不卡。立体的那一套由 stage 自己备 */
     _warm() {
@@ -148,7 +149,7 @@ Component({
       if (this._parked) { this._free(); return; } if (this._out) return; this._out = true; this.setData({ out: true }); s.leave(() => {}); this._later(() => this._free(), 460);
     },
     _free() {
-      this._opening = false; this._parked = ''; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout); const s = this._s, c = this._clock; this._s = this._clock = this._cv = null; this._out = false;
+      this._opening = false; this._said = null; this._parked = ''; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout); const s = this._s, c = this._clock; this._s = this._clock = this._cv = null; this._out = false;
       if (this._lit) { this._lit.free(); this._lit = null; } if (s) { s.free(); if (this.data.live) this.setData({ live: false, out: false, back: false, cvs: [] }); } if (c) c.free();
     },
     _later(f, ms) { const id = setTimeout(() => { const i = this._timers.indexOf(id); if (i >= 0) this._timers.splice(i, 1); f(); }, ms); this._timers.push(id); return id; },
@@ -162,7 +163,10 @@ Component({
 
     /* 给盖在上面的组件用 */
     geo() { return this._s ? this._s.geo() : null; },
-    cue(who, what, args) { return this._s ? this._s.cue(who, what, args) : undefined; },
+    cue(who, what, args) {
+      const q = this._said; if (q) { const i = what === 'by' ? -1 : q.findIndex(k => k[0] === who && k[1] === what); if (i >= 0) q.splice(i, 1); q.push([who, what, args]); }
+      return this._s ? this._s.cue(who, what, args) : undefined;
+    },
     /* 没拿到回执：断网、DR_CONFLICT、别的错误码。也可以把 {errorCode} 放进 result */
     fail(code) { if (this._s) this._s.flow.fail(code || 'NET'); }
   }
