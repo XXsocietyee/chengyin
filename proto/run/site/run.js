@@ -4150,15 +4150,28 @@ DREAM.of.e = (() => {
     return out.filter(p => p.px.length).map(p => { for (const q of p.px) { const x = q % W, y = (q - x) / W; p.x0 = Math.min(p.x0, x); p.x1 = Math.max(p.x1, x + 1); p.y0 = Math.min(p.y0, y); p.y1 = Math.max(p.y1, y + 1); } p.src = px; p.W = W; return p; });
   }
 
+  /* 换了别的封面：没有分层素材，就从这一张图现算。照票上的裁法摆进画里的坐标；亮的当凸、暗的当凹，算出高度和法线；没有窗格和猫，火最后停在最亮的那一处 */
+  const PRINT = /assets\/dream\/cover\.jpg$/;
+  async function plain(src) {
+    const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src || 'data:,'; }); if (!im) return null;
+    const K = Math.max(320 / im.width, 480 / im.height), put = (w, hh) => { const c = h('canvas', {width: w, height: hh}), x = c.getContext('2d', {willReadFrequently: w < 400}), z = w / ART.w; x.fillStyle = '#14161c'; x.fillRect(0, 0, w, hh); x.imageSmoothingQuality = 'high'; x.drawImage(im, (180 - im.width * K / 2 - ART.x0) * z, (240 - im.height * K / 2) * z, im.width * K * z, im.height * K * z); return [c, x]; };
+    const [room] = put(810, 1440), NW = 270, NH = 480, [nc, nx] = put(NW, NH), d = nx.getImageData(0, 0, NW, NH), px = d.data, lum = new Float32Array(NW * NH), tmp = new Float32Array(NW * NH);
+    for (let i = 0; i < lum.length; i++) lum[i] = (px[i * 4] * .3 + px[i * 4 + 1] * .59 + px[i * 4 + 2] * .11) / 255;
+    const blur = (a, r) => { const o = new Float32Array(a.length); for (let y = 0; y < NH; y++) { let t = 0; for (let x = -r; x <= r; x++) t += a[y * NW + clamp(x, 0, NW - 1)]; for (let x = 0; x < NW; x++) { tmp[y * NW + x] = t / (2 * r + 1); t += a[y * NW + Math.min(NW - 1, x + r + 1)] - a[y * NW + Math.max(0, x - r)]; } } for (let x = 0; x < NW; x++) { let t = 0; for (let y = -r; y <= r; y++) t += tmp[clamp(y, 0, NH - 1) * NW + x]; for (let y = 0; y < NH; y++) { o[y * NW + x] = t / (2 * r + 1); t += tmp[Math.min(NH - 1, y + r + 1) * NW + x] - tmp[Math.max(0, y - r) * NW + x]; } } return o; };
+    const fine = blur(lum, 1), soft = blur(blur(lum, 7), 7), H0 = (x, y) => { const i = clamp(y, 0, NH - 1) * NW + clamp(x, 0, NW - 1); return soft[i] * 26 + fine[i] * 3.2; }, mc = h('canvas', {width: NW, height: NH}), mx = mc.getContext('2d'), md = mx.createImageData(NW, NH); let best = -1, spot = [170, 240];
+    for (let y = 0, i = 0; y < NH; y++) for (let x = 0; x < NW; x++, i++) { const gx = (H0(x + 1, y) - H0(x - 1, y)) / 2, gy = (H0(x, y + 1) - H0(x, y - 1)) / 2, l = Math.hypot(gx, gy, 1); px[i * 4] = (-gx / l * .5 + .5) * 255; px[i * 4 + 1] = (-gy / l * .5 + .5) * 255; px[i * 4 + 2] = (10 + soft[i] * 9 + fine[i] * 2) / 36 * 255; px[i * 4 + 3] = 255; md.data[i * 4 + 2] = clamp((soft[i] - .35) * 1.6, 0, 1) * 255; md.data[i * 4 + 3] = 255; const q = soft[i]; if (x > 60 && x < 210 && y > 110 && y < 370 && q > best) { best = q; spot = [ART.x0 + x, y]; } }
+    nx.putImageData(d, 0, 0); mx.putImageData(md, 0, 0); const none = h('canvas', {width: 2, height: 2}); return {ims: [room, none, nc, mc, none, none], spot};
+  }
+
   /* 提前备好：票夹一打开就取图、编着色器、传贴图、拆「票夹」和按钮上的字。点下去只剩拍一张票夹 */
   let P = null;
   function prep(T) {
-    const W = ph().offsetWidth, H = ph().offsetHeight, dpr = Math.min(clamp(window.devicePixelRatio || 1, 2, 3), 2048 / H), key = [W, H, dpr].join();
+    const W = ph().offsetWidth, H = ph().offsetHeight, dpr = Math.min(clamp(window.devicePixelRatio || 1, 2, 3), 2048 / H), cover = T.cover || '', key = [W, H, dpr, cover].join();
     if (P && !P.used && !P.dead && P.key === key) return P; if (P) P.free();
     const p = P = {key, W, H, dpr, used: false, dead: false, ok: false}, cv = p.cv = h('canvas', {class: 'de-cv', width: Math.round(W * dpr), height: Math.round(H * dpr), 'aria-hidden': 'true'}), gl = p.gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'high-performance'});
     p.free = () => { if (p.dead) return; p.dead = true; p.mo && p.mo.disconnect(); const x = gl && gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); cv.width = cv.height = 1; p.tx = p.at = p.bits = null; if (P === p) P = null; };
     p.ready = (async () => {
-      const ims = await Promise.all(['room.webp', 'out.webp', 'norm.webp', 'mask.webp', 'cat.webp', 'catn.webp'].map(load)); if (p.dead) return; if (!gl || ims.some(i => !i)) { p.bad = true; return; }
+      const t0 = performance.now(), any = PRINT.test(cover) ? null : await plain(cover), ims = any ? any.ims : await Promise.all(['room.webp', 'out.webp', 'norm.webp', 'mask.webp', 'cat.webp', 'catn.webp'].map(load)); p.any = any && any.spot; p.took = performance.now() - t0; if (p.dead) return; if (!gl || ims.some(i => !i)) { p.bad = true; return; }
       const sh1 = (k, s) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }, prog = (v, f) => { const q = gl.createProgram(); gl.attachShader(q, sh1(gl.VERTEX_SHADER, v)); gl.attachShader(q, sh1(gl.FRAGMENT_SHADER, f)); gl.linkProgram(q); const u = {}, n = gl.getProgramParameter(q, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(q, i).name; u[a] = gl.getUniformLocation(q, a); } return {p: q, u, a: gl.getAttribLocation(q, 'aP')}; };
       const tex = p.tex = src => { const o = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, o); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(q => gl.texParameteri(gl.TEXTURE_2D, q[0], q[1])); if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); return o; };
       p.pS = prog(VS, FS_SH); p.pM = prog(VS, FS); p.pP = prog(VS_P, FS_P); await sleep(0); if (p.dead) return;
@@ -4208,7 +4221,8 @@ DREAM.of.e = (() => {
     /* ---- 镜头 ---- */
     const s0 = Math.max(tk.w / 360, tk.h / 480), s1 = Math.max(H / 480, W / 222), C0 = [tk.x + tk.w / 2, tk.y + tk.h / 2], cam = {x: 180, y: 240, s: s0, cx: C0[0], cy: C0[1]}, vh = H / s1;
     const seg = FIN.seg, E = FIN.E, mix = FIN.mix, bgc = (() => { const d = document.createElement('canvas').getContext('2d'); d.fillStyle = getComputedStyle(root).getPropertyValue('--bg').trim() || '#0a0a0a'; d.fillRect(0, 0, 1, 1); return Array.from(d.getImageData(0, 0, 1, 1).data).slice(0, 3).map(v => v / 255); })();
-    const walk = ms => { let i = 0; while (i < PATH.length - 2 && ms > PATH[i + 1][0]) i++; const P = j => PATH[clamp(j, 0, PATH.length - 1)], k = clamp((ms - P(i)[0]) / (P(i + 1)[0] - P(i)[0]), 0, 1), f = a => { const [p, q, r, s] = [P(i - 1)[a], P(i)[a], P(i + 1)[a], P(i + 2)[a]]; return .5 * (2 * q + (r - p) * k + (2 * p - 5 * q + 4 * r - s) * k * k + (3 * q - 3 * r + s - p) * k * k * k); }; return [f(1) * W, f(2) * H]; };
+    const way = p.any ? PATH.map(([m, x, y]) => m >= 2850 ? [m, clamp((p.any[0] - 170) * s1 / W + .5, .15, .85), clamp((p.any[1] - (vh < 470 ? 262 : 240)) * s1 / H + .5, .2, .8)] : [m, x, y]) : PATH;
+    const walk = ms => { let i = 0; while (i < way.length - 2 && ms > way[i + 1][0]) i++; const P = j => way[clamp(j, 0, way.length - 1)], k = clamp((ms - P(i)[0]) / (P(i + 1)[0] - P(i)[0]), 0, 1), f = a => { const [p, q, r, s] = [P(i - 1)[a], P(i)[a], P(i + 1)[a], P(i + 2)[a]]; return .5 * (2 * q + (r - p) * k + (2 * p - 5 * q + 4 * r - s) * k * k + (3 * q - 3 * r + s - p) * k * k * k); }; return [f(1) * W, f(2) * H]; };
     const MAT = {stardust: 0, paper: 1, survival: typeof WEATHER_OF !== 'undefined' && WEATHER_OF[T.pal] === 'snow' ? 4 : 2, cyber: 3}[T.look] || 0, L = {x: C0[0] - tk.w * .06, y: C0[1], vx: 0, vy: 0, hold: 0}, buzz = {}, once = (k, v) => { if (!buzz[k] && !rewind) { buzz[k] = 1; c.vib(v); } }; const lean = [0, 0]; let relit = 0, rewind = false, last = 0, wind = 0, ex = 0, lost = 0, hold0 = 0, pu = 0, idle = 0, lin = 0, lt = 0, px = 0, py = 0;
     root.append(cv);
 
