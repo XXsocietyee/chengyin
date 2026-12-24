@@ -1,6 +1,7 @@
 // 编辑页试玩里的题:用玩家那一套 q-shell,只管把它请出来、收干净、请不出来就让外面退回现有试玩画面。
 // 主线(pages/publish/temp)和支线(run-try)都用这一个。不发网络请求。
 //   show kit look pal pet reduced   原样给 q-shell;kit 是现有玩法的 kit,判完由外面更新
+//   stem     站点题干;题里没写题目时 q-shell 拿它当标题,和玩家那边一样
 //   hints    [文字] 刚填的提示,点一次「提示」多给一条
 //   answer   {config, no} 连线、分类、排序、选字才给:做一步判一步,config 是刚填的那一段,no 是答错的话
 //   run stop 支线用:一局的状态从外面来(逐项判也在外面),stop 给 0
@@ -20,6 +21,7 @@ Component({
     pet: { type: String, value: 'peng' },
     reduced: { type: Boolean, value: false },
     hints: { type: null, value: [] },   // 不写 Array:外面从对象里点着取,真机上会丢成空
+    stem: { type: String, value: '' },
     answer: { type: null, value: null },
     run: { type: null, value: null },
     stop: { type: Number, value: STOP },
@@ -102,7 +104,7 @@ Component({
     _pack() {
       const d = this.data, j = this._judge, no = d.answer && d.answer.no, slip = j && j.result === 'wrong' && no ? { feedback: no, wrongFeedback: no } : null, hints = (d.hints || []).filter(Boolean), seen = Math.min(this._seen || 0, hints.length);
       return {
-        pack: { kit: slip ? Object.assign({}, d.kit, slip) : d.kit, stop: d.stop, hintOn: seen < hints.length, hints: hints.slice(0, seen) },
+        pack: { kit: slip ? Object.assign({}, d.kit, slip) : d.kit, stop: d.stop, stem: d.stem, hintOn: seen < hints.length, hints: hints.slice(0, seen) },
         game: d.run || (d.answer ? this._local() : null),
       };
     },
