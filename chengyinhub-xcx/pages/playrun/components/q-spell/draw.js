@@ -376,7 +376,9 @@ function Play(o) {
     if (G.won) {
       m.W = clamp((t - G.won - 0.2) / 1.5);
       m.dirty = true;
-      if (t - G.won > 2.1) { m.W = 1; m.step(dt, t); m.draw(t); end(); return false; }
+      // 收场前 0.2 秒已经不变样了，先去存成品图：存图要两三帧，等演完再存，往上移就比网页晚。存了就停住不画，换上图的时候不跳
+      if (!G.pic && t - G.won > 1.9) { m.W = 1; m.step(dt, t); m.draw(t); G.pic = snap(); }
+      if (G.pic) { if (t - G.won <= 2.1) return true; end(); return false; }
       on = true;
     }
     const a = m.step(dt, t);
@@ -422,13 +424,18 @@ function Play(o) {
     paint();
     clock.kick(loop);
   }
+  // 要在画完的同一刻叫，隔一帧画布就空了
+  function snap() {
+    const s = mat === 'survival' || cy ? B.board : B.sheet, p = PAD[mat] * D;
+    const x = Math.max(0, s[0] - p), y = Math.max(0, s[1] - p), w = Math.min(B.RW, s[0] + s[2] + p) - x, h = Math.min(B.RH, s[1] + s[3] + p) - y;
+    const at2 = { x: B.x + x / D, y: B.y + y / D, w: w / D, h: h / D };
+    return { at: at2, image: shot(st, { x: x / D, y: y / D, w: w / D, h: h / D }).catch(() => '') };
+  }
   function end() {
     if (G.ended) return;
     G.ended = true;
-    const s = mat === 'survival' || cy ? B.board : B.sheet, p = PAD[mat] * D;
-    const x = Math.max(0, s[0] - p), y = Math.max(0, s[1] - p), w = Math.min(B.RW, s[0] + s[2] + p) - x, h = Math.min(B.RH, s[1] + s[3] + p) - y;
-    const at2 = { x: B.x + x / D, y: B.y + y / D, w: w / D, h: h / D }, seq = seen ? seen.seq : 0;
-    shot(st, { x: x / D, y: y / D, w: w / D, h: h / D }).then((image) => { if (!G.dead) out.fire('settle', { seq, image: image || '', at: at2 }); });
+    const { at, image } = G.pic || (G.pic = snap()), seq = seen ? seen.seq : 0;
+    image.then((src) => { if (!G.dead) out.fire('settle', { seq, image: src || '', at }); });
   }
 
   const me = {
