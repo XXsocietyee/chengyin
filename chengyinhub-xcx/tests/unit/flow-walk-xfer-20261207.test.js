@@ -69,9 +69,9 @@ test('入口胶囊:往下读收起,往回或到顶放开;只在变化时返回',
 
 test('导航去这里:交给微信地图,坐标原样(节点本来就是 GCJ-02)', () => {
   const src = read('pages/play/index.js')
-  assert.match(src, /openNextStopNav\(\) \{[\s\S]{0,200}wx\.openLocation\(\{ latitude: Number\(n\.lat\), longitude: Number\(n\.lng\)/)
+  assert.match(src, /openNextStopNav\(to\) \{[\s\S]{0,300}if \(!n \|\| !n\.lat \|\| !n\.lng\) return;\s*wx\.openLocation\(\{ latitude: Number\(n\.lat\), longitude: Number\(n\.lng\)/)
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /bindtap="openNextStopNav"[^>]*>导航去这里</)
+  assert.match(wxml, /bindtap="openNextStopNav"[^>]*>\{\{dice\.map \? '去这里' : '导航去这里'\}\}</)
   assert.match(wxml, /nodes="\{\{storyLeg\.on && !storyLeg\.all \? storyLeg\.nodes : fmNodes\}\}"/)
 })
 

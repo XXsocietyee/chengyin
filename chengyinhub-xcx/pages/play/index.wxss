@@ -1566,6 +1566,7 @@ page { background: var(--cy-color-bg-page); }
 .story-map{ position:fixed; z-index:108; background:var(--lk-bg, #000000); } /* ds-ok 压过 .chfull(106),低于结局卡(110) */
 .story-map__map{ position:absolute; }
 .story-map__spot{ position:absolute; box-sizing:border-box; border-radius:50%; }
+.story-map__spot--press{ background:rgba(255,255,255,.28); } /* ds-ok 按住时压在画上的一层亮 */
 .story-map__spot.is-on{ border:2px solid #FFFFFF; } /* ds-ok 选中的那一站 */
 /* 第九轮 m2 第 2 项:同场队伍头像一排(原型 m-team .mz-rail),点一队地图跟随 */
 .fx-card3d__back, .team-rail, .finsheet__records { display: flex; flex-direction: column; gap: var(--cy-space-3); }
@@ -2464,7 +2465,7 @@ page { background: var(--cy-color-bg-page); }
 .gmod__task-capture, .gmod__choice, .pref-option, .fin-pane__x, .rpt-flag { padding: 0 var(--cy-space-3); }
 .rpt-flag, .rpt-leave { font-size: var(--cy-type-caption); }
 .rpt-flag { position: fixed; left: 136rpx; z-index: 950; height: 64rpx; margin-top: -32rpx; display: flex; align-items: center; border-radius: var(--cy-radius-pill); background: rgba(var(--lk-ink-rgb, 242, 242, 240), .16); color: var(--lk-ink, #F2F2F0); } /* ds-ok 与 .cyb 同色 */
-.fin-pane__x:not(.cy-pressed), .fin-pane__more:not(.cy-pressed), .finsheet__sb:not(.cy-pressed), .rpt-flag:not(.cy-pressed), .rpt-leave:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.fin-pane__x:not(.cy-pressed), .finsheet__retry:not(.cy-pressed), .fin-pane__more:not(.cy-pressed), .finsheet__sb:not(.cy-pressed), .rpt-flag:not(.cy-pressed), .rpt-leave:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .rpt-leave { display: block; margin-top: var(--cy-space-3); text-align: center; opacity: .72; text-decoration: underline; }
 /* 减弱动态(sky-b 复审 P2-6):app.wxss 的 prefers-reduced-motion 块在 Skyline 上整块丢弃(@supports),页面里没被 .play--reduced-motion 关掉的位移 / 循环动画在 Skyline 照跑。
  * 同 app.wxss 的做法跳到终帧(不写 animation:none,免得出场动画停在起始帧);只挂在 .play--sky 下,WebView 照旧由 app.wxss 管 */

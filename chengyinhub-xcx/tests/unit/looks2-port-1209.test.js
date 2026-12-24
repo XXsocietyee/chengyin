@@ -63,7 +63,7 @@ test('故事地图相机飞入:先框全景,地图铺好后停一拍,平移到�
     page.data.reducedMotion = false; page._mapFlyIn(); page.data.storyMap = false; page.onStoryMapUpdated(); timers[1].fn()
     assert.equal(moves.length, 1, '地图已关不飞')
   } finally { global.setTimeout = realST; global.clearTimeout = realCT }
-  assert.match(read('pages/play/index.wxml'), /<free-map class="story-map__map" wx:if="\{\{storyMap\}\}" id="storyMap" bindupdated="onStoryMapUpdated"/)
+  assert.match(read('pages/play/index.wxml'), /<free-map class="story-map__map" wx:elif="\{\{storyMap\}\}" id="storyMap" bindupdated="onStoryMapUpdated"/)
   const fly = read('pages/play/utils/play-look.js'); const body = fly.slice(fly.indexOf('_mapFlyIn() {'), fly.indexOf('_applyMapLook(look) {'))
   assert.ok(!/skew|rotate|bearing|setTilt/i.test(body), '平面俯视')
   assert.match(read('pages/play/index.js'), /sessionToolsOpen: false \}, \(\) => this\._mapFlyIn\(\)\);/)

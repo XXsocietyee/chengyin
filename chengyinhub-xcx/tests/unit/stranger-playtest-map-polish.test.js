@@ -75,7 +75,7 @@ test('雷达以玩家为中心、下一站超出范围钉在边上;完成卡地�
   assert.match(wxml, /fx-story__radar-map[\s\S]{0,700}center="\{\{fmPlayer && fmPlayer\.lat \? fmPlayer/);
   assert.match(wxml, /class="radar__rim" wx:if="\{\{navRim !== null\}\}"/);
   assert.match(wxml, /finsheet__map-native[\s\S]{0,300}fit="\{\{true\}\}"/);
-  assert.match(read('components/cy/free-map/index.js'), /this\.data\.compact \? 22 : 34/);
+  assert.match(read('components/cy/free-map/index.js'), /const sz = this\.data\.compact \? 22 : this\.data\.picked && this\.data\.picked === String\(n\.nodeId\) \? 46 : 34;/, '雷达上一律 22;大地图平时 34,点中的那一站 46');
 });
 
 test('开场副标只取简介第一行,不以分隔符结尾', () => {

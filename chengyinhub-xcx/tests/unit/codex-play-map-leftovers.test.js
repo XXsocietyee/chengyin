@@ -21,6 +21,6 @@ test('N7:可重试的失败只显示终局重试屏,不先叠一次判定屏', (
 });
 test('N13:待放行时地图不再指向锁住的下一站,标题显示正在阅读的章节', () => {
   const wxml = read('pages/play/index.wxml');
-  assert.match(wxml, /nextNode && !\(chapterGate.show && chapterGate.held\)/);
+  assert.match(wxml, /class="story-map__card" wx:if="\{\{\(dice\.map \? dice\.map\.id : nextNode\) && !\(chapterGate\.show && chapterGate\.held\)\}\}"/);
   assert.match(wxml, /chapterFull && chapter.name \? chapter.name : lead.chapterName/);
 });

@@ -52,7 +52,7 @@ function cardOf(page) {
     const dpr = stillScale(w, h), cv = wx.createOffscreenCanvas({ type: '2d', width: Math.round(w * dpr), height: Math.round(h * dpr) })
     return local(far.src || far.tiny).then((p) => load(cv, p)).then((bg) => {
       still.drawRoute(cv.getContext('2d'), { w, h, dpr, look: dice.look, pal: dice.pal, stops: road.map((n) => ({ name: String(n.name || ''), state: n.done ? 'done' : 'todo' })), bg, pad })
-      return new Promise((give) => wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.92, success: (r) => give(r.tempFilePath), fail: () => give('') }))
+      return new Promise((give) => wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.92, success: (r) => give(r.tempFilePath), fail: () => give(''), complete: () => { if (bg) bg.src = '' } }))
     }).then((url) => { cv.width = cv.height = 0; return url })
   }).catch(() => '')
   return Promise.race([paint, late])

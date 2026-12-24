@@ -29,7 +29,7 @@ for (const kind of ['match', 'spell', 'choice']) {
     const beats = [], n = w.shell._nudge; if (n) ['pause', 'touch'].forEach((k) => { const f = n[k]; n[k] = (...a) => { beats.push(k); return f.apply(n, a) } })
     await w.until(() => w.stage.c.data.under, '题退下去'); assert.equal(w.page.data.dice.quiet, true)
     await w.tap('run-ball'); await w.until(() => !w.stage.c.kids['run-ball'], '球走了', 9000)
-    assert.equal(w.run.stat.hp, w.run.healTo.hp); assert.equal(w.stage.c.data.under, false); assert.equal(w.page.data.dice.quiet, false); assert.ok(!n || beats.includes('touch'), '露出来没有从头数五秒')
+    assert.equal(w.run.stat.hp, w.run.healTo.ball.n, '一场只补一点'); assert.equal(w.stage.c.data.under, false); assert.equal(w.page.data.dice.quiet, false); assert.ok(!n || beats.includes('touch'), '露出来没有从头数五秒')
     assert.equal(w.scene, 'quiz'); assert.equal(w.shell, shell); assert.equal(w.page._quizNow.key, key); assert.equal(done(), kept, '做到哪一步变了')
     await w.until(() => w.ph === 'play', '又能动')
     if (kind === 'match') for (const a of KINDS.match.steps.right.slice(1)) { const q = w.shell._m.view().receipt.seq; w.answer(a); await w.until(() => w.shell._m.view().receipt.seq > q, '接着连') } else await w.give(kind, true)
