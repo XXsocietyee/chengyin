@@ -27,7 +27,8 @@ async function back(o) {
     // 说话那 24 格一次传上去，之后只换取哪一格
     const pet = buddy && buddy.src ? G.tex(buddy.src, { pre: 1 }) : null
     await rest()
-    const dice = (die || []).map((q) => Object.assign({}, q, { t: G.tex(q.src.data || q.src, q.src.data ? { w: q.src.w, h: q.src.h } : { pre: 1 }) }))
+    const same = new Map(), once = (src, t) => { if (!same.has(src)) same.set(src, t()); return same.get(src) }     // 两颗在同一张上，只传一次
+    const dice = (die || []).map((q) => Object.assign({}, q, { t: once(q.src, () => G.tex(q.src.data || q.src, q.src.data ? { w: q.src.w, h: q.src.h } : { pre: 1 })) }))
     await rest()
     P.land.ask(); P.dot.ask()
     await rest()

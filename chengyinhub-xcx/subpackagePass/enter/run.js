@@ -33,11 +33,11 @@ let grade = 0            // 降到第几档。两页接着用，下一次进场�
 let note = null
 
 /** 换页前留个口信，另一页拿走就没了 */
-function give(o, now) { note = Object.assign({ at: (now || Date.now)() }, o) }
+function give(o, now) { note = Object.assign({}, o, { since: (now || Date.now)() }) }
 function take(now) {
   const n = note
   note = null
-  return n && (now || Date.now)() - n.at < KEEP ? n : null
+  return n && (now || Date.now)() - n.since < KEEP ? n : null
 }
 
 /**
