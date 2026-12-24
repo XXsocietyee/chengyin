@@ -14,6 +14,7 @@ function where(page) {
 
 function join(stage, page) {
   let args = null;
+  stage.setData({ remote: true }); // 要在 start 以前
   const away = () => (visit.now() || {}).stage || null;
   return {
     start(o) { args = o; stage.start(o); },

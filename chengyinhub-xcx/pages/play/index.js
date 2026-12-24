@@ -8228,8 +8228,8 @@ Page({
     if (node.done && !(completionNode && completionNode.done) && !node.skipped && !(data && data.skipped)) this.issueThemeCollectible(node);
     const score = Number(data && (data.xp != null ? data.xp : data.score));
     // M8 到达双震:两次短震间隔 ~120ms,只强化到达这一处;彩蛋(light)/券(heavy)分级不动
-    if (!diceRun.came()) motion.haptic({ type: 'light', reducedMotion: this.data.reducedMotion });   // proto-1208 原型 stop.js 答对 [15,40,25]:一短、停 40ms、一稍长;走 haptic() 以尊重减少动态效果
-    setTimeout(() => { if (effectsCurrent() && !diceRun.came()) motion.haptic({ type: 'medium', reducedMotion: this.data.reducedMotion }); }, 55);
+    if (!diceRun.ping.came()) motion.haptic({ type: 'light', reducedMotion: this.data.reducedMotion });   // proto-1208 原型 stop.js 答对 [15,40,25]:一短、停 40ms、一稍长;走 haptic() 以尊重减少动态效果
+    setTimeout(() => { if (effectsCurrent() && !diceRun.ping.came()) motion.haptic({ type: 'medium', reducedMotion: this.data.reducedMotion }); }, 55);
     // 飞字(双轨文案:探索值升等级,区别于可抵现积分)
     if (Number.isFinite(score) && score > 0 && data.firstTime !== false) {
       this.setData({ flyScore: true, flyText: '+' + score + ' 探索值' });

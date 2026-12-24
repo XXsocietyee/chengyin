@@ -35,7 +35,7 @@ async function first(p) {
 
 test('开局、分点在那边演完自己回来；故事页接着读，路上那一掷再过去一次', async (t) => {
   const p = await pair(t), { w, v } = p; await first(p)
-  assert.equal(v.opened, 1, '开局到分点只过去一次'); assert.equal(w.page.data.dice.remote, true); assert.equal(w.page.data.dice.lock, false); assert.ok(w.page.data.chapterParas.length); assert.ok(w.run.stat)
+  assert.equal(v.opened, 1, '开局到分点只过去一次'); assert.equal(w.stage.c.data.remote, true); assert.equal(w.page.data.dice.lock, false); assert.ok(w.page.data.chapterParas.length); assert.ok(w.run.stat)
   assert.deepEqual(Object.keys(w.stage.c.data.d).filter((k) => ['run-duel', 'run-open', 'run-points'].includes(k)), [], '故事页自己不建要画布的')
   let g = 0; while (w.run.canRoll !== 'mid') { assert.ok(g++ < 12); if (at(p) === 'ball') { await p.there('run-ball'); await w.until(() => !v.page && w.scene === 'story', '回来') } else await w.stop() } await sleep(80)
   const n = v.opened; w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.until(() => at(p) === 'duel', '那边掷骰'); assert.equal(v.opened, n + 1)
@@ -57,7 +57,7 @@ test('普通页面打不开：接回来，不卡住', async (t) => {
 })
 test('故事页收了以后，那边的话和状态都不再接', () => {
   fresh()
-  const log = [], real = { start: () => log.push('start'), stop: () => log.push('stop'), resume: () => log.push('resume'), tell: () => log.push('tell') }
+  const log = [], real = { setData: () => {}, start: () => log.push('start'), stop: () => log.push('stop'), resume: () => log.push('resume'), tell: () => log.push('tell') }
   const s = dv.join(real, { data: { dice: { look: 'paper', pal: 'blue', pet: 'mian', page: {} } }, onDicePage: () => log.push('hear') }); wx.navigateTo = () => {}
   s.start({ topicId: 1 }); s.open({ scene: 'duel' }); const job = visit.now(); assert.equal(job.look, 'paper'); assert.deepEqual(job.start, { topicId: 1 })
   s.stop(); job.onPage({ type: 'quiet' }); visit.close(null, true); s.open({}); assert.equal(visit.now(), null); assert.deepEqual(log, ['start', 'stop'])
@@ -65,5 +65,5 @@ test('故事页收了以后，那边的话和状态都不再接', () => {
 test('平时就在故事页：问不出来、问的时候出错，都不换页', async (t) => {
   fresh(); assert.equal(await dv.where({ renderer: 'webview' }), 'here')
   const g = wx.getDeviceInfo; wx.getDeviceInfo = undefined; assert.equal(await dv.where({ renderer: 'skyline' }), 'here'); wx.getDeviceInfo = g
-  const w = await open({ rolls: [15] }); t.after(() => w.close()); wx.navigateTo = () => assert.fail('不该换页'); await w.enter(); await w.until(() => w.scene === 'open', '开局'); assert.equal(w.page.data.dice.remote, false); assert.equal(w.page._diceStage, w.stage.c)
+  const w = await open({ rolls: [15] }); t.after(() => w.close()); wx.navigateTo = () => assert.fail('不该换页'); await w.enter(); await w.until(() => w.scene === 'open', '开局'); assert.equal(w.stage.c.data.remote, false); assert.equal(w.page._diceStage, w.stage.c)
 })

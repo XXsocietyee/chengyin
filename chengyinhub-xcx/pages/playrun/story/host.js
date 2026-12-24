@@ -7,13 +7,13 @@
 //                                 page.finish()  打开原来的记录面板
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
-//   page.again(这一局) 再开一局，回成没成；page.why() 没成的原因
 //   其余 page.share login update leave hint toast：玩家点了哪个就叫哪个
+//   page.again(这一局) 再开一局，回成没成；page.why() 没成的原因；page.visit(state) 这一场换到普通页面演
+const { createAgain } = require('./again.js');
 const place = require('./place.js');
 const die = require('../components/story-die/model.js');
 const { headOf } = require('./ending-text.js');
 const { createInkMemory } = require('./ink-memory.js');
-const { createAgain } = require('./again.js');
 
 const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
 const VEIL = ['ending', 'card', 'pet'];           // 那一页先收起
@@ -22,7 +22,6 @@ const READ = ['story', 'read', 'off'];            // 玩家在读
 function createHost({ set, page }) {
   let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}';
   const ink = createInkMemory(page.who);
-  const again = createAgain(page);
 
   function paint() {
     if (!run || !run.enabled) { set({ mid: null, side: null, end: null, echo: null }); return; }
@@ -61,7 +60,9 @@ function createHost({ set, page }) {
     if (scene === 'read' && step === 'text' && !told) { told = true; page.tale({ replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
   }
 
+  const again = createAgain(page);
   const PAGE = {
+    visit: (p) => page.visit(p.state),
     'die-idle': () => { opening = ''; paint(); },
     off: () => page.off(),
     kitaction: (p) => page.quiz('kitaction', p),
