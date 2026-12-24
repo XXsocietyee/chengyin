@@ -27,10 +27,14 @@ function prepare() {
   const { validateEvidenceOverlay } = require('../chengyinhub-xcx/scripts/uiaudit/build-action-ledger');
   const errors = validateEvidenceOverlay(ledger, overlay);
   if (errors.length) throw new Error(errors.join('\n'));
-  if (ledger.controlCount !== ledger.controls.length
-      || new Set(ledger.controls.map(item => item.id)).size !== ledger.controlCount
-      || ledger.controls.some(item => !item.control.handler || !item.evidence.staticSource || /:0$/.test(item.evidence.staticSource) || !item.requiredBranches.length))
-    throw new Error('generated ledger has missing/duplicate/unmapped controls');
+  const seen = new Set();
+  const bad = ledger.controls.filter(item => {
+    const twice = seen.has(item.id);
+    seen.add(item.id);
+    return twice || !item.control.handler || !item.evidence.staticSource || /:0$/.test(item.evidence.staticSource) || !item.requiredBranches.length;
+  });
+  if (ledger.controlCount !== ledger.controls.length || bad.length)
+    throw new Error(['generated ledger has missing/duplicate/unmapped controls', ...bad.slice(0, 40).map(item => `${item.id} ${item.evidence.staticSource || ''}`)].join('\n'));
   if (source !== sourceDigest()) throw new Error('source changed during generation');
   fs.writeFileSync(path.join(root, 'chengyinhub-xcx/scripts/uiaudit/generated-source.json'), JSON.stringify({
     sourceSha: cp.execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
