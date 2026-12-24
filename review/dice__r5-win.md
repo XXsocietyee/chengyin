@@ -1,6 +1,6 @@
 分支：dice/r5-win　提交：86bcd481ca　PR：#723
 结论：可以合
-试合并：对 `dice/dice-integ` 0aac0a240 没有冲突，对 `dice/r7-back` 没有冲突，对 `feat/dice-run` 没有冲突。和 `dice/r6-duel` 撞得厉害（`win.js` 两边都改了轮廓怎么取），先合谁，另一支都要手收
+试合并：对 `dice/dice-integ` c25d09484（最新）没有冲突，合好再跑一遍 run-duel、run-win、恢复球、开局、分点，304 过、3 份红；红的是 `run-win/test/flat/` 三份，最新 `dice-integ` 自己就红（见 `dice__dice-integ.md` 第 2 条），不是这一支带来的；连续两次输赢 76 场照样都走到头，对 `dice/r7-back` 没有冲突，对 `feat/dice-run` 没有冲突。和 `dice/r6-duel` 撞得厉害（`win.js` 两边都改了轮廓怎么取），先合谁，另一支都要手收
 
 跑过
 - 合进 `dice-integ` 以后，骰子十个目录、总控、故事页 47 份 → 445 过、4 红；`dice-integ` 自己红的是同样 4 条（旧假环境），没有多红

@@ -1,45 +1,34 @@
-分支：dice/r7-back　提交：c653e891c5（接着 dice-integ 0aac0a240 往后长）　PR：#729
-结论：改完再合。第 1 条不改，较量这一屏一打开就报错，骰子出不来。只改一行
-试合并：对 `dice/dice-integ` 0aac0a240 没有冲突。对 `dice/back-guard` 只有 stage.js 开头引用那几行冲突。对 `dice/r7-jia` 有 3 个文件冲突，还有一处不报冲突但会坏，见 `dice__r7-jia.md`
+分支：dice/r7-back　提交：a7ad7fe075（先审 c653e891c，又接着验新推的）　PR：#729
+结论：可以合。上一版的大问题已经改好；它已经收进 `dice-integ`
+试合并：已经在 `dice/dice-integ` c25d09484 里。`dice/back-guard` 和最新 `dice-integ` 没有冲突
 
 跑过
-- 合并以后，骰子十个目录、总控、故事页共 50 份测试 → 501 过、4 红。4 红都在 `story-page/page.test.js`，`dice-integ` 自己也红同样 4 条，是假环境旧了；把 `dice-integ` 合进最新 `feat/dice-run`，201 条全过
-- 合上 `back-guard`（按返回的入口在那一支）后，故事页、总控、底座 → 211 过
+- 收进 `dice-integ` 以后：较量 123 + 12、恢复球、开局、分点、输赢、手感、放图骰子共 200 → 全过
+- 再合上 `back-guard`（按返回的入口在那一支）：故事页和总控 157 → 全过
+- 静态检查 8 份：没有多红的
 - 新脚本在 `review/scripts/dice/`：`duel-first`、`duel-win`、`page-back`、`page-back2`、`act-back`；旧脚本 `drag`
 
-没跑：开发者工具、真机、Skyline、真的侧滑和安卓返回键、真机显存。下面的毫秒都是电脑上量的，不能当手机的数
+没跑：开发者工具、真机、Skyline、真的侧滑和安卓返回键、真机显存；它给总控的补丁 `status/r7-back.patch` 没打上试。下面的毫秒是电脑上量的，不能当手机的数
 
-### 1. [严重] 一打开就报错，骰子出不来
-- 位置：run-duel/index.js:68（`_open` 里马上叫 `_later`）、:142（`this._timers.push`）、:43（`_timers` 到 `attached` 才建）
-- 触发：总控用 `wx:if` 建它，建出来时 `show` 就是真。属性初值的 observers 比 `attached` 早，这时 `_timers` 还没有
-- 看到：`TypeError: Cannot read properties of undefined (reading 'push')`。报错以前 `_opening` 已经是真，等到 `attached` 再叫 `_open` 会直接退出，所以后面也不会自己好
-- 应该：和合前一样，能打开。合前这里不会同步用到 `_timers`
-- 复现一：`node scripts/dice-shot/shot.js pages/playrun/components/run-duel --look stardust --scene "3 样" --at 0,2600 --out /tmp/x` → 0 张图、报错 1 条；`dice-integ` 出 2 张
-- 复现二：`KIT=<这份> QROOT=<这份> node review/scripts/dice/duel-first.js` → 同一个报错
-- 先后顺序的依据：同目录的 run-feel、gk-mark 都写着「属性初值的 observer 比 attached 早」并做了防备，另有一条写明实测过的测试 `participation-detail-observer-before-attached`。真机我没跑
-- 改法：`_later` 里先 `this._timers = this._timers || []`，`attached` 里也别再清空。我在自己的副本里这样改，`duel-first` 能走到 `wait`，`drag.js` 三个高度都掷得出去
-- 测试为什么没红：`test/shell.js` 先空着装好、再把 `show` 置真；故事页的假环境也不按这个先后。补一条「装的时候 show 就是真」
-- 把握：两套假环境都跑出来的
+## 上次（c653e891c）的问题
+- **[严重] 一打开就报错，骰子出不来**：已改（502fb1efb）。原来 `_open` 里马上用 `_timers`，可总控建它时 `show` 就是真，监听比 `attached` 早，`_timers` 还没有，报 `Cannot read properties of undefined (reading 'push')`。现在 `duel-first.js` 走得到「等你扔」，`dice-shot` 出得了图，也补了测试
+- **只做了较量一屏**：已改。开局、分点、恢复球也倒着收，拨到哪、撞了几下会报出去
 
-## 记后补
-2. **只做了较量这一屏。** run-open、run-points、run-ball 里没有接 `data.back`，状态文件也写着 PARTIAL。现在靠 `back-guard` 的整层淡出兜着，能回去，但不是倒着收；分点拨到哪、球撞了几下，回来从头来。服务器上的点数和血不受影响。
-3. **这一支单独合进去，玩家还按不出来。** `dice-integ` 里没人传 `data.back`，要等 `dice/back-guard`。三条路在那一支才汇到一处：左上角和 `cy-back-guard`（侧滑、安卓返回键）都叫 `openLeaveConfirm`。
-4. **「收之前把这一掷问出去」会被总控挡掉。** `flow.quit()` 补发 `roll`，可 `back-guard` 的 `flow.js` 在 `s.back` 时除了 `keep` 都不收。`act-back.js` → 总控问服务器 `null`。只在「上一次没交上、正在等重读、又扔了一把、马上按返回」时碰到；没有掷出点数，回来再掷就行，不占便宜也不丢。
-
-## 查过、没有问题的（第 1 条修好以后的样子）
-真故事页 + 真总控 + 真组件（合上 `back-guard`）。这份假环境不给画布，走的是平面骰子；立体的另用组件测试查：
-
-| 按返回的时刻 | 结果 |
+## 要点逐条
+| 要点 | 结果 |
 |---|---|
-| 开局等你扔、掷完那一刻、分点 | 回故事，再点接着来；掷过的直接到分点，还是那个点数 |
-| 路上等你扔 | 回故事，没发请求，再点能掷 |
-| 路上刚扔出去 | 服务器的 6 点留着，再点是「问你」，没有掷第二次 |
-| 问你 | 再点还是问你，幸运 4 颗没少 |
-| 点了再掷、还没扔 | 幸运还是 4 颗，再点还是问你 |
-| 恢复球 | 血还是 0，没多发请求，不自己再开；走到下一站再弹 |
+| 三条走同一条路 | 左上角和 `cy-back-guard`（侧滑、安卓返回键）在页面上都叫 `openLeaveConfirm`。读代码追到的，没有真手势 |
+| 收完才换场景 | 600 毫秒后总控才换；减弱动态 200 毫秒淡完，但还是等满 600 |
+| 回到同一行，不重铺 | 从按下到落回故事，没有改过 `chapterParas`，也没写过滚动 |
+| 不自己再开，再点接着做 | 对。开局、分点、路上、问你、恢复球都试了 |
+| 已经掷出 | 服务器的 6 点留着，再点是「问你」，没有掷第二次 |
+| 较量打到一半 | 幸运 4 颗没少；点了再掷但没扔，回来还是问你 |
+| 恢复球 | 血还是 0，没多发请求 |
+| 连按 | 每次连按三下，没离开主题，也没弹确认 |
+| 按下到开始收 | 代码这一段 0.5～5.3 毫秒 |
+| 进出十次 | 掷骰画布同时最多 1 块，加底下地面 1 块共 2 块；最后剩 0；显卡对象、定时器剩 0；内存没有一直涨 |
 
-- 每次连按三下：没离开主题，也没弹「要不要离开」。
-- 正文没有重铺，也没写过滚动位置：这一段里没有任何一次改 `chapterParas` 或滚动。
-- 按下到开始收，代码这一段 0.4～3.5 毫秒。
-- 进出十次：同时没还的画布最多 1 块，最后 0 块；显卡对象和定时器剩 0；内存多 1.5 MB（含第一次装载）。run-duel 自己是 1 块，加上底下的地面 1 块，一共 2 块。
-- 较量 11 个时刻 × 立体、平面、减弱动态的自带测试都过；画布不回话、晚到、不走，1.5 秒后出平面的。
+## 记后补（都在总控和故事页那边，不挡这一支）
+1. **从「接着上次」进来以后，按返回可能直接去问要不要离开。** `back-guard` 的 `pages/play/utils/dice-cover.js:60、66` 把页面上的 `_diceBack` 写成真假值，盖掉了 `dice-run.js:108` 的同名方法；`play-look.js:374` 先看它真不真，再当方法叫。写成 `false` 就跳过掷骰那一步，还是 `true` 的时候叫它会报错。`r7-back.patch` 里已经改了名，**合 `back-guard` 之前一定要带上**。读代码追到的，没有单独跑
+2. **没带那份补丁时，进度留不住。** 总控没存 `keep`，分点拨到哪、球撞了几下回来从头来。服务器上的点数和血不受影响
+3. **补发的那一掷会被总控挡掉。** `back-guard` 在往回走时不收 `roll`（`act-back.js` → `null`）。只在上一次没交上、正在重读时又扔、马上按返回才碰到；没有掷出点数，不占便宜也不丢。补丁里也放行了
