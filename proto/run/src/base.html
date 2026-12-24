@@ -4752,7 +4752,7 @@ function storyHud(el, getP, onChar) {
   el.append(h('div', {class: 'hud2'}, navBox, h('div', {class: 'hud2__r'}, pill, bag, chr, tools)));
   return {
     update(p) {
-      const st = S.next(); const left = st && st.ci === S.ci && !S.inEnding ? Math.max(0, Math.round(st.m * (1 - clamp(p, 0, 1)))) : null;
+      const st = S.next(); p = window.legP ? legP(p) : p; const left = st && st.ci === S.ci && !S.inEnding ? Math.max(0, Math.round(st.m * (1 - clamp(p, 0, 1)))) : null;
       const setT = (n, v) => { if (n.textContent !== v) n.textContent = v; };
       setT(dist, left == null ? (S.inEnding ? '结局' : '本章走完') : left > 20 ? left + ' 米' : '到了');
       if (nav._dial) { const L = cityLayout(S.g); const pp = playerPos(L, p); const tgt = L.stopPts[Math.min(S.si + 1, L.stopPts.length - 1)]; nav._dial.style.setProperty('--a', (Math.atan2(tgt.y - pp.y, tgt.x - pp.x) * 180 / Math.PI + 90) + 'deg'); }
@@ -4779,7 +4779,7 @@ function mapPopup() {
       turn.textContent = gd.turn === '到达' ? Math.max(0, m) + ' 米后到达' : gd.toTurn + ' 米后' + gd.turn; sub.textContent = gd.turn === '到达' ? st.n.name : '进入 ' + gd.street;
       left.textContent = m + ' 米'; eta.textContent = '约 ' + Math.max(1, Math.ceil(st.min * (1 - sim))) + ' 分钟 · ' + st.n.name; setTimeout(tick, 300); };
     const lab = h('span', {class: 'mapv__lab', text: '跟随'}); const mv = h('div', {class: 'mapv', onclick: () => { follow = !follow; lab.textContent = follow ? '跟随' : '全段'; }}, cv, lab);
-    v.append(shTop('导航 · 第 ' + (st.i + 1) + ' 站', v), h('div', {class: 'nav2'}, arrow, h('div', {}, turn, sub)), mv, h('div', {class: 'nav2__foot'}, h('div', {}, left, eta)), h('div', {class: 'acts'}, P.mp ? sbtn('导航去这里', () => openInMaps(st), 'pri w') : null, sbtn('好的', () => v.close(), (P.mp ? '' : 'pri ') + 'w')));
+    v.append(shTop('导航 · 第 ' + (st.i + 1) + ' 站', v), h('div', {class: 'nav2'}, arrow, h('div', {}, turn, sub)), mv, h('div', {class: 'nav2__foot'}, h('div', {}, left, eta)), h('div', {class: 'acts'}, P.mp && S.g.xmas ? sbtn('导航去这里', () => openInMaps(st), 'pri w') : null, sbtn('好的', () => v.close(), (P.mp && S.g.xmas ? '' : 'pri ') + 'w')));
     tick();
   }, {cls: 'neutral' + (S.mapKind === 'light' ? ' light' : '')});
 }
@@ -8675,7 +8675,7 @@ openChapter = function () { _openChapterHints.apply(this, arguments); const scr 
   /* arrival: beyond 50 m the stop card says how far it is; within 50 m its button lights up as 我已到达 */
   const near = () => { if (SCR !== scr || !S) return; const st = S.next(); scr.querySelectorAll('.nx').forEach(c => { const go = c.querySelector('.nx__go'); if (!go || !c._st || c._st.done || c._st.n.choice || (c._st.n.tree && c._st.n.tree.anywhere)) return;   /* a story choice is not a place: no distance, no 我已到达 */ const cur = st && c._st === st, m = cur ? Math.max(0, Math.round(st.m * (1 - (S._readP || 0)))) : null, far = cur && m > 50; c.classList.toggle('far', !!far); const t = far ? '还有 ' + m + ' 米' : '我已到达'; if (go.textContent !== t) go.textContent = t;
       if (!c._farBound) { c._farBound = true; c.addEventListener('click', e => { if (!c.classList.contains('far') || c._okFar || typeof window.__drv === 'string' || e.target.closest('.nx__how,.nx__map')) return; e.stopImmediatePropagation(); pop({k: '还没到这一站', t: c._st.n.name, b: '示例文字', acts: [['再走走', false, 'ghost'], ['我已经到了', true]]}).then(v => { if (v) { c._okFar = true; c.click(); } }); }, true); } }); };
-  const said = {}; const iv = setInterval(() => { if (SCR !== scr) return clearInterval(iv); near(); const st = S.next(); if (!st || st.ci !== S.ci || document.querySelector('.walk:not(.out),.popw,.shw,.gfull,.nx__play,.gpopw')) return; const p = S._readP || 0, fb = (S.ex && S.ex.char && S.ex.char.fb) || [];
+  const said = {}; const iv = setInterval(() => { if (SCR !== scr) return clearInterval(iv); near(); const st = S.next(); if (!st || st.ci !== S.ci || document.querySelector('.walk:not(.out),.popw,.shw,.gfull,.nx__play,.gpopw,.scr.nc-on,#ph.jn-on,.jn')) return; const p = S._readP || 0, fb = (S.ex && S.ex.char && S.ex.char.fb) || [];
     [[.5, 'a'], [.9, 'b']].forEach(([at, tag]) => { const key = st.i + tag; if (p >= at && !said[key] && fb.length) { said[key] = true; const line = fb[(st.i + (tag === 'b' ? 1 : 0)) % fb.length];
         if (typeof islandNotify === 'function' && islandNotify({title: (S.ex.char.n || '同伴').slice(0, 6), sub: line, tile: (S.ex.char.n || '伴').slice(0, 1), color: 'var(--acc)', ms: 4200})) { S.eggs++; return; }
         const b = h('button', {class: 'eggb', onclick: () => { b.remove(); if (!said[key + 'x']) { said[key + 'x'] = true; S.eggs++; } }}, h('b', {text: (S.ex.char.n || '同伴').slice(0, 6)}), h('span', {text: line})); scr.append(b); requestAnimationFrame(() => b.classList.add('on')); setTimeout(() => { b.classList.remove('on'); setTimeout(() => b.remove(), 500); }, 5200); } }); }, 700); };
