@@ -54,4 +54,8 @@ run('走到一半分包回来：换回真画面，走到纪念卡', async () => 
 })
 run('分包先到一半卡住（一直没回音）', async () => { const w = await P({ pack: new Promise(() => {}), rolls: [15, 19, 18] }); try { await w.enter(); await w.until(() => D(w).lost, '提示条'); w.page.onDiceAgain(); await w.until(() => names(w).includes('掷'), '按钮路'); return (await go(w)).join(' → ') } finally { w.close() } })
 run('没理提示条，直接去做第一站', async () => { const w = await P({ rolls: [15, 19, 18] }); try { await w.enter(); await w.until(() => D(w).lost, '提示条'); if (w.page.data.order === undefined) must(w.page.data.chapterParas.length, '没正文'); else { must(!w.page.data.chapterParas.length, '没掷就露正文'); return '新次序：没掷完正文不露，绕不过去' } w.page._diceStopped(); await w.until(() => names(w).includes('掷'), '按钮'); return (await go(w)).join(' → ') } finally { w.close() } })
+run('分包到了但画面起不来（一启动就抛错）', async () => {
+  const path = require('node:path'), L = require('./lib.js'), f = path.join(L.X, 'pages/playrun/entry.js'); const w = await open(Object.assign({ rolls: [15, 19, 18] }, base)); const kit = require(f), was = kit.createHost; kit.createHost = () => { throw new Error('画布起不来') }
+  try { await enter(w); must(D(w).lost, '没出提示条'); return (await go(w)).join(' → ') } finally { kit.createHost = was; w.close() }
+})
 end()

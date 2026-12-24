@@ -27,7 +27,7 @@ run('宠物模式按系统返回 → 故事，不动那一行，不自动再开'
 run('宠物模式里开着小游戏按返回 → 故事，再点能玩', async () => {
   const w = await start(); w.page.setData({ nextNode: { ...w.page.data.nextNode, lat: 31.2, lng: 121.4 }, flowCompass: { needle: 0, state: 'here' } }); w.page._loc = { latitude: 31.2, longitude: 121.4 }
   const r = { ...w.run, leg: { stop: 1, thing: 'gate', part: '', play: 'strike', count: 5, paper: 'note' }, deeds: [] }; w.page._dicePet.run(r); w.rec = 1; await toPet(w); const m = mode(w); await sleep(600)
-  const go = () => { const c = mode(w); const f = c.play && c.play.length < 3 ? c.play : c.start; if (!f) throw new Error('没有开始'); f.call(c) }; go(); await sleep(120); must(mode(w).gs, '小游戏没开起来 face=' + m.data.face)
+  const go = () => { const c = mode(w); const f = c.start || c.play; if (!f) throw new Error('没有开始'); f.call(c) }; go(); await sleep(120); must(mode(w).gs, '小游戏没开起来 face=' + m.data.face)
   sys(w); await w.until(() => w.scene === 'story', '回故事'); await sleep(200); must(!m.k && !m.gs, '钟没停'); must(!w.moved.length, '动了 ' + w.moved); await toPet(w); must(!mode(w).gs, '自动又开了'); w.page._dicePet.run(r); await sleep(500); go(); await sleep(100); must(mode(w).gs, '再点不能玩'); w.close(); return '好'
 })
 run('宠物模式的组件还没挂上来就按返回', async () => {
