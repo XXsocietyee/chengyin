@@ -11,13 +11,15 @@ test('没开掷骰：新加的样式一条都碰不到（每个选择器都带 l
     const heads = [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(',').map((x) => x.trim())); assert.ok(heads.length > 3, f)
     heads.forEach((h) => assert.match(h, /\.look-dice\b|\.is-dice\b|^\.pb--(stardust|paper|survival|cyber)\b/, f + ' ' + h))
   }
-  assert.match(read('pages/play/index.wxss'), /^\.cyb\.look-dice\.look--paper\.look-palette--default \{ --cyb-bg: rgba\(62,57,51,\.82\); \}/m)
+  assert.match(read('pages/play/index.wxss'), /^\.rd-back\.look-dice\.look--paper\.look-palette--default \{ --cyb-bg: var\(--lk-ink\); --cyb-ink: var\(--lk-bg\); \}/m)
 })
 
 test('开了掷骰：节点一个不多一个不少，只有类名和行内样式不同（邮票的号码 stamps.js 有意写短，不算）', () => {
   const bare = (t) => (typeof t === 'string' ? t.replace(/^No\.(?=\d\d$)/, '') : [t[0], Object.fromEntries(Object.entries(t[1]).filter(([k, v]) => typeof v !== 'function' && k !== 'class' && !/^(style|look|data-press-look)$/.test(k))), t[2].map(bare)])
-  const off = all(X), on = all(X, ' look-dice'); for (const k of Object.keys(off)) { if (!k.includes('look--') || k.startsWith('页面')) continue; assert.deepEqual(on[k].map(bare), off[k].map(bare), k); assert.match(text(on[k]), /look-dice/, k) }
-  for (const [k, n] of [['背包点开', '丢弃、使用'], ['背包', '装进背包、恢复']]) assert.equal(text(on[k + ' look--paper look-palette--default']).split('background-image:url(').length - 1, 2, n + '各一块印字'); assert.match(text(on['背包 look--survival look-palette--default']), /--s0:#1A2233/)
+  // 掷骰局：收藏挪进物品那一栏，多一行归零，空栏写「还没有」；别的一个不差
+  const mine = (t) => typeof t !== 'string' && /(^| )(pb-sr|pb-heal|pb-empty)( |$)/.test(t[1].class || ''), cut = (t) => (typeof t === 'string' ? t : [t[0], t[1], t[2].filter((c) => !mine(c)).map(cut)])
+  const off = all(X), on = all(X, ' look-dice'); for (const k of Object.keys(off)) { if (!k.includes('look--') || k.startsWith('页面')) continue; assert.deepEqual(on[k].map(cut).map(bare), off[k].map(cut).map(bare), k); assert.match(text(on[k]), /look-dice/, k) }
+  for (const [k, n, c] of [['背包点开', '恢复、丢弃、使用', 3], ['背包', '装进背包、恢复', 2]]) assert.equal(text(on[k + ' look--paper look-palette--default']).split('background-image:url(').length - 1, c, n + '各一块印字'); assert.match(text(on['背包 look--survival look-palette--default']), /--s0:#1A2233/)
   assert.doesNotMatch(text(on['底部卡 look--paper look-palette--red']), /--tear:/)
 })
 

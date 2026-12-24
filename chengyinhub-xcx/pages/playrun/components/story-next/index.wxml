@@ -19,7 +19,7 @@
           </view>
         </view></view>
         <view class="nc__dial" style="width:{{m.ds}}px;height:{{m.ds}}px" catchtap="face" hover-class="is-hit" hover-stay-time="80" aria-role="button" aria-label="下一站：{{m.name}}{{m.s === 'near' ? '，到了' : m.s === 'far' && m.min ? '，走过去 ' + m.mins : ''}}">
-          <image class="nc__f" src="{{dial.face}}" mode="aspectFit" /><view class="nc__here"><view class="nc__ping"></view></view>
+          <image class="nc__f nc__dish" src="{{dial.face}}" mode="aspectFit" /><view class="nc__here"><view class="nc__ping"></view></view>
           <view class="nc__pin"><image class="nc__f nc__ptr" src="{{dial.pin}}" mode="aspectFit" /><image class="nc__f nc__hub" src="{{dial.hub}}" mode="aspectFit" /></view><view class="nc__hit"></view>
         </view>
       </view>
