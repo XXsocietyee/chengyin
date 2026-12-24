@@ -2,11 +2,13 @@
    const m = create();  step(m, mv, 秒)  每帧一次；draw(代号, m, mv, {t 秒, date, still, view 哪一套图, 不给就是路上那套}) → {rot, k, layers}，层的 pic 是图的代号
    mv：现在在对它做什么，都可以不给 {a 转了多少弧度, v 转得多快, down 按着, hits 敲中几次, hand 指针指哪, open 门开多少 0～1, lift 桶升多少 0～1, talk 在说话}
    rot 是整个绕脚底歪多少，k 是整个缩放。图是照网页的镜头、在那个角度拍的（parts.js 的 AT），绕竖轴、横轴转的用压扁来表现，按拍的那个地方的透视算：斜 WY 弧度，立在 FAR 外、偏右 OFF，眼睛高 EYE（折成东西自己的单位）。 */
-const { AT } = require('./parts.js'), { O, VIEW, ROAD } = require('./things.js');
+const PARTS = require('./parts.js'), { O, VIEW, ROAD } = require('./things.js');
 const { sin, cos, min, max, abs, hypot, atan2, exp, PI } = Math
-const create = () => ({ down: 0, hits: 0, sw: 0, d: 0, kn: 0, eye: 0, beam: 0, open: 0 });
+const AT = { ...PARTS.AT, 12: { ...PARTS.AT[15], ...PARTS.ASK_AT } };
+const create = () => ({ tune: null, down: 0, hits: 0, sw: 0, d: 0, kn: 0, eye: 0, beam: 0, open: 0 });
 function step(m, mv, dt) {
   const v = abs(mv.v || 0), go = (k, to, r) => { m[k] += (to - m[k]) * (1 - exp(-dt * r)); };
+  if (mv.a != null) m.tune = mv.a;
   if (mv.down && !m.down || (mv.hits || 0) > m.hits) m.sw = m.d = m.kn = 1; m.down = mv.down ? 1 : 0; m.hits = mv.hits || 0;
   m.sw *= exp(-dt * 1.4); m.d *= exp(-dt * 6); m.kn *= exp(-dt * 12); if (m.sw < .004) m.sw = 0; if (m.d < .004) m.d = 0; if (m.kn < .01) m.kn = 0;
   if (m.down || mv.talk) { m.eye = 1; m.beam = .34; } else { go('eye', max(min(1, v / 7), mv.open ? 1 : 0), 6); go('beam', max(min(1, v / 8) * .34, mv.open ? .3 : 0), 5); if (m.eye < .01) m.eye = 0; if (m.beam < .005) m.beam = 0; } go('open', mv.open || 0, 9); if (m.open < .002) m.open = 0;
@@ -26,7 +28,7 @@ const HOW = {
   safe: q => ({ dial: { rot: q.a }, wheel: { rot: -q.a * .3 } }),
   well(q) { const l = min(1, q.mv.lift || 0); return { ...crank(q.a, 1.6, q.u, 3.8, 8.4, q.e), bucket: { dy: -l * 4.4 / q.u[1] }, rope: { sy: max(.02, 1 - l * 4.4 / 5.1) } }; },
   meter(q) { const { WY, SY, OFF, FAR } = q.e, c = cos(q.a + WY + OFF / FAR); return { knob: { rot: q.a }, mark: c > .05 && { dx: 1.75 * (sin(q.a + WY) + SY) / q.u[0], sx: c / cos(WY + OFF / FAR) } }; },
-  radio(q) { const s = q.m.down ? 1.1 : 1 + sin(q.t / .06) * .03 * min(1, q.v / 4), e = q.e, x = -1.7 * sin(q.a * .5) * e.CY; return { knob: { rot: q.a }, needle: { dx: x / q.u[0], dy: x * e.SY / e.CY * (e.EYE - 5.2) / e.FAR / q.u[1] }, horn: { sx: s, sy: s } }; },
+  radio(q) { const s = q.m.down ? 1.1 : 1 + sin(q.t / .06) * .03 * min(1, q.v / 4), e = q.e, x = (q.m.tune == null ? -2.7 : -1.7 * sin((q.still ? 0 : q.m.tune) * .5)) * e.CY; /* 没拧过，指针还在刻度外面、喇叭右边，同网页 */ return { knob: { rot: q.a }, needle: { dx: x / q.u[0], dy: x * e.SY / e.CY * (e.EYE - 5.2) / e.FAR / q.u[1] }, horn: { sx: s, sy: s } }; },
   boat: q => ({ smoke: [0, 1, 2].map(i => { const u = (q.t * .3 + i / 3) % 1, s = (.4 + u) * (.7 + i * .3); return { dx: -u * 2.6 / q.u[0], dy: -u * 3.6 / q.u[1], sx: s, sy: s, alpha: .55 * (1 - u) }; }) }),
   seal: q => ({ stamp: { dy: -sin(q.m.d * PI) * 3.4 / q.u[1] } }),
   robot(q) {

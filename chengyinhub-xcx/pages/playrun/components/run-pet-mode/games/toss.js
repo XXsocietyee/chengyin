@@ -5,7 +5,7 @@ const rise = (s, h, y) => { if (h) { h.rise = Math.round(2.4 * s.cam.f / (NEARD 
 const rest = s => K.C.EYE - (s.cam.h - 205 - s.cam.hor) * NEARD / s.cam.f;
 module.exports = K.define('toss', {
   pu: 3.4,
-  init(s, leg) { s.all = K.clamp(leg.count || 7, 3, 20); s.need = Math.ceil(s.all * .57); Object.assign(s, { D: DS[0], left: s.all, n: 0, s0: null, fly: null, cur: 1, px: 0, ids: 1, last: '' }); K.place(s, DS[0], 0, .95); K.side(s, 16, 1); },
+  init(s, leg) { s.all = K.clamp(leg.count || 7, 3, 20); s.need = Math.ceil(s.all * .57); Object.assign(s, { D: DS[0], left: s.all, n: 0, s0: null, fly: null, cur: 1, px: 0, ids: 1, last: '' }); K.place(s, DS[0], 0, .95); K.side(s, 16); },
   on: { cur(s) { s.cur = ++s.ids; s.last = ''; }, fin(s) { K.end(s, s.n >= s.need); } },
   input(s, ev) {
     const at = ev.t == null ? s.t : ev.t;
@@ -31,6 +31,6 @@ module.exports = K.define('toss', {
     const lean = y => { const e = K.C.EYE - y, H = ih * .31, a = (e - H * .969) / (NEARD + H * .247), b = (e + H * .969) / (NEARD - H * .247), k = (b - a) * NEARD / H / 2; return Object.assign({ sy: +k.toFixed(3), lit: img[0] === 'c' }, K.C.put(c, NEARD, s.px, K.C.EYE - (a + b) / 2 * NEARD - H, iw * .62, H * 2)); };
     if (s.cur) things.push(Object.assign({ id: 'i' + s.cur, img, rot: 0 }, lean(y0 + (s.reduced ? 0 : Math.sin(s.t / 420) * .08) + (demo ? Math.sin(Math.min(1, u0 * 1.6) * Math.PI) * 1.1 : 0))));
     if (s.fly) { const F = s.fly, u = Math.min(1, F.u), d = NEARD + (s.D - NEARD) * u * F.pw, y = y0 + (s.prop.mouth * .95 - y0) * u + Math.sin(u * Math.PI) * 5 * F.pw, z = .62 + u * .3, k = Math.cos(u * 9); things.push(Object.assign({ id: 'i' + F.id, img, rot: +(-u * 3).toFixed(3), sy: +(Math.abs(k) < .06 ? .06 : k).toFixed(3) }, K.C.put(c, d, F.ax * u, y - ih * z / 2, iw * z, ih * z))); }
-    return { things, prog: { n: s.n, of: s.all, need: s.need }, left: s.left, last: s.last, hint: s.cur && !s.s0 ? rise(s, K.hint(s, 'up', K.spotAt(s, NEARD - .1, 0, y0 + 1), 1111), y0 + 1) : null };
+    return { things, prog: { n: s.n, of: s.all, need: s.need }, left: s.left, last: s.last, hint: s.cur && !s.s0 ? rise(s, K.hint(s, 'up', K.spotAt(s, NEARD - .1, 0, y0 + 1)), y0 + 1) : null };
   }
 });

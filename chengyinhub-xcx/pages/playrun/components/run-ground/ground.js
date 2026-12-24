@@ -148,17 +148,18 @@ function create(make) {
   }
   const FAR = { paper: .54, city: .775, snow: .35 }, MARK = [250, 225, 200, 175, 150, 130, 110, 90, 70, 55, 42, 32, 24, 18, 14, 10], FOLD = [255, 239, 202];
   const eye = d => Math.hypot(d * 1.017, EYE), gone = d => step(70, 250, eye(d));   // 原型按离眼睛的直线距离算远近；1.017 是一行里左右两边平均远出来的
-  /* 折痕一道，两边各八条由浓到淡：k 离折痕多远，0～1 */
-  const PLEAT = Array.from({ length: 8 }, (_, i) => [i / 8, (i + 1) / 8, (1 - step(0, 1, (i + .5) / 8)) * (i ? 1 : .7)]);
+  /* 折痕一道，两边各十条由浓到淡，贴着折痕的两条细的是陡起来那一下：k 离折痕多远，0～1 */
+  const PLEAT = [0, .02, .04, .125, .25, .375, .5, .625, .75, .875, 1].reduce((l, q, i, a) => i ? l.concat([[a[i - 1], q, (1 - step(0, 1, (a[i - 1] + q) / 2)) * step(0, .04, (a[i - 1] + q) / 2)]]) : l, []);
   function land(x, o, v, s, a, fast) {
     const { T, sc } = o; if (!o.levels.length) return; strips(x, v, o, d => -(s + d) / o.h, (y, d) => d < 262 ? a : 0, sc, fast);
-    if (T.kind === 'paper') { /* 竖的每 34 一道，横的每 46 一道，横的跟着往后退 */
+    /* 远处先往第二种地色里掺，再化进天的颜色。近地平线的地方挤在几像素里，所以按远近取点，不按高低 */
+    const D = MARK[MARK.length - 1], end = yOfD(v, D), wash = (c, f) => { const g = x.createLinearGradient(0, v.hor, 0, end); g.addColorStop(0, rgba(c, a * f(1e4))); MARK.forEach(d => g.addColorStop(D / d, rgba(c, a * f(d)))); x.fillStyle = g; x.fillRect(0, v.hor, v.w, end - v.hor); };
+    wash(T.g2, d => FAR[T.kind] * step(14, 150, eye(d)));
+    if (T.kind === 'paper') { /* 在掺地色之后加，远处才和近处一样深，同网页的先后。竖的每 34 一道，横的每 46 一道，横的跟着往后退 */
       const f = focal(v.h), d0 = dOfY(v, v.h), fold = (k, pale, dark) => { x.fillStyle = rgba(FOLD, a * .34 * k); pale(); x.fillStyle = 'rgba(0,0,0,' + (a * .055 * k).toFixed(3) + ')'; dark(); };
       PLEAT.forEach(([p, q, k]) => [-34, 0, 34].forEach(X => { fold(k, () => slab(x, v, X + p * 3.4, X + q * 3.4, d0, 250), () => slab(x, v, X - q * 3.4, X - p * 3.4, d0, 250)); }));
       for (let j = Math.ceil(s / 46); j * 46 - s < 190; j++) { const d = j * 46 - s, X = v.w * d / f; if (d < 6) continue; PLEAT.forEach(([p, q, k]) => fold(k, () => d - q * 3.68 > 4 && slab(x, v, -X, X, d - q * 3.68, d - p * 3.68), () => slab(x, v, -X, X, d + p * 3.68, d + q * 3.68))); } }
-    /* 远处先往第二种地色里掺，再化进天的颜色。近地平线的地方挤在几像素里，所以按远近取点，不按高低 */
-    const D = MARK[MARK.length - 1], end = yOfD(v, D), wash = (c, f) => { const g = x.createLinearGradient(0, v.hor, 0, end); g.addColorStop(0, rgba(c, a * f(1e4))); MARK.forEach(d => g.addColorStop(D / d, rgba(c, a * f(d)))); x.fillStyle = g; x.fillRect(0, v.hor, v.w, end - v.hor); };
-    wash(T.g2, d => FAR[T.kind] * step(14, 150, eye(d))); wash(T.sky, gone);
+    wash(T.sky, gone);
   }
 
   const keyOf = (v, T, sc) => T.key + '|' + (T.duel ? [v.w, v.h, Math.round(v.hor)].join() : [v.w, v.h, 'land'].join()) + '|' + sc.toFixed(3);
