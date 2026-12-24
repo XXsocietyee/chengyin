@@ -99,7 +99,7 @@ module.exports = { KS, TINT, BOX, LONG, stamp, css };
 /* HP：一颗实心的心配「HP 4/5」，掉、加、归零、背包、加成那一排都用这一份。和小程序 run-hp 同一组数。
    图形只从 SOLIDM（小程序 run-points/engine/solid.js 原样）取，四套材质整块填满，不描边、不拼点。没开掷骰的路线，字照原来的。 */
 const HPX = (() => {
-  const TAU = Math.PI * 2, BOX = SOLIDM.BOX, mem = {}, on = () => { try { return !!S && !S.g.xmas && STEPS.rolls(); } catch (_) { return false; } }, look = () => { const l = ph().dataset.look; return ['paper', 'survival', 'cyber'].includes(l) ? l : 'stardust'; }, mk = (w, hh) => h('canvas', {width: w, height: hh, 'aria-hidden': 'true'});
+  const BOX = SOLIDM.BOX, mem = {}, on = () => { try { return !!S && !S.g.xmas && STEPS.rolls(); } catch (_) { return false; } }, look = () => { const l = ph().dataset.look; return ['paper', 'survival', 'cyber'].includes(l) ? l : 'stardust'; }, mk = (w, hh) => h('canvas', {width: w, height: hh, 'aria-hidden': 'true'});
   /* 字是深的，底就是亮的 */
   const light = c => { const q = mk(1, 1).getContext('2d'); q.fillStyle = c; q.fillRect(0, 0, 1, 1); const d = q.getImageData(0, 0, 1, 1).data; return d[0] * .3 + d[1] * .59 + d[2] * .11 < 128; }, inkOf = e => { const v = getComputedStyle(e || ph()); return v.getPropertyValue('--ink').trim() || v.color; };
   /* 裂口：从上到下折几折，左右两半各沿着它剪 */
@@ -110,7 +110,7 @@ const HPX = (() => {
     px = Math.round(px); const id = [look(), k, +!!lt, px, what || ''].join(); if (mem[id]) return mem[id]; if (Object.keys(mem).length > 160) Object.keys(mem).forEach(i => delete mem[i]);
     const c = mk(px, px), g = c.getContext('2d');
     /* 星尘那圈同色的光，小图上是光，放到大图上就成了一圈红边：大图只留图形本身 */
-    if (!what) { const q = SOLIDM.stamp(mk, k, look(), lt, px); if (look() !== 'stardust' || px < 200) return mem[id] = q; outline(g, k, px); SOLIDM.trace(g, k); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(q, 0, 0); return mem[id] = c; }
+    if (!what) { const q = SOLIDM.stamp(mk, k, look(), lt, px); if (look() !== 'stardust' || px < 150) return mem[id] = q; outline(g, k, px); SOLIDM.trace(g, k); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(q, 0, 0); return mem[id] = c; }
     if (what === 'lit') { outline(g, k, px); SOLIDM.trace(g, k); g.fillStyle = '#fff4ef'; g.fill(); return mem[id] = c; }
     if (what === 'dim') { g.drawImage(pic(k, lt, px), 0, 0); outline(g, k, px); g.globalCompositeOperation = 'source-atop'; if (lt) { SOLIDM.trace(g, k); g.fillStyle = 'rgba(250,246,238,.62)'; g.fill(); } else { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .74; g.fillStyle = {hp: '#4a101b', sta: '#4a3308', luck: '#0a4227'}[k]; g.fillRect(0, 0, px, px); } return mem[id] = c; }
     const s = what === 'l' ? -9 : 33; outline(g, k, px); g.beginPath(); g.moveTo(s, -4); CUT.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(s, 28); g.closePath(); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(pic(k, lt, px), 0, 0); return mem[id] = c;
@@ -119,28 +119,21 @@ const HPX = (() => {
   /* 画在大画布上：s 是 24 格里一格多大 */
   const draw = (c, k, x, y, s, lt, what) => { const z = BOX * s; c.drawImage(pic(k, lt, s > 2 ? 320 : 102, what), x - z / 2, y - z / 2, z, z); };
 
-  /* 大的那颗怎么没的。t：0 完整，1 没了；得到就是倒着放。四套分量不一样：石头滑开、纸打着转飘、铁直着砸下去、灯先闪几下 */
-  const FLICK = [1, .25, 1, 1, .2, .8, .2, 1, .35];
-  function crack(c, k, t, x, y, s, lt) {
-    const L = look(), a = L === 'cyber' ? .4 : .16, gap = Math.min(1, t / .16), u = clamp((t - a) / (1 - a), 0, 1), e = 1 - Math.pow(1 - u, 3), out = 1 - clamp((u - .72) / .28, 0, 1), m = c.globalAlpha;
-    [-1, 1].forEach(d => { let X = d * 4.5 * gap, Y = 0, r = d * .07 * gap, z = 1, f = 1, o = out;
-      if (L === 'stardust') { X += d * 46 * e; Y = 70 * u * u; r += d * .3 * e; z = 1 - .4 * u; o = 1 - u * u; }
-      else if (L === 'paper') { f = Math.cos(u * (d > 0 ? 6 : 4.8)); f = Math.sign(f) * Math.max(.12, Math.abs(f)); X += d * 74 * u + Math.sin(u * 6 + d) * 22 * u; Y = 560 * u * u + (d > 0 ? 70 * u : 0); r += d * .85 * u; }
-      else if (L === 'survival') { X += d * 40 * u; Y = 640 * u * u; r += d * .75 * u; }
-      else { if (t < a) o = FLICK[Math.min(8, Math.floor(t / a * 9))]; else o *= .55; X += d * 52 * u; Y = 620 * u * u - 26 * u; r += d * 1.4 * u; }
-      c.save(); c.globalAlpha = m * o; c.translate(x + X, y + Y); c.rotate(r); c.scale(f * z, z); draw(c, k, 0, 0, s, lt, d < 0 ? 'l' : 'r'); c.restore(); });
-  }
-
-  /* 一颗图形加「HP 4/5」。o = {k, n, max, ink}；to(n) 换数，自己演；满了再 to 同一个数，只胀一下 */
+  /* 一颗图形加「HP 4/5」。o = {k, n, max, ink, big}；to(n) 换数，自己演；满了再 to 同一个数，只胀一下。
+     big：先放大到约 44，往左、往下长，演完缩回来。少了：裂开、合上、数字翻下去；多了：亮一下、数字翻上去。毫秒都在 T 里 */
+  const LONG = 1080, T = {grow: 200, open: [200, 360], shut: [520, 660], roll: [640, 960], back: 820, lit: [200, 700], up: [300, 620]};
   const NAME = {hp: () => on() ? 'HP' : '', sta: () => '体力', luck: () => '幸运'};
   function chip(o) {
-    const k = o.k || 'hp', lt = light(o.ink), name = NAME[k](), G = w => el(k, 34, lt, w, 'hpx__i'), all = G(''), l = G('l'), r = G('r'), lit = G('lit'), beat = h('span', {class: 'hpx__beat'}, all, l, r, lit), at = h('span', {class: 'hpx__at'}, beat), d = [h('b'), h('b')], roll = h('span', {class: 'hpx__roll'}, ...d), e = h('div', {class: 'hpx is-' + k, role: 'status'}, at, name ? h('span', {class: 'hpx__k', text: name}) : null, h('span', {class: 'hpx__n'}, roll), h('span', {class: 'hpx__m', text: '/' + o.max}));
+    const k = o.k || 'hp', lt = light(o.ink), name = NAME[k](), G = w => { const c = el(k, 62, lt, w, 'hpx__i'); c.style.width = c.style.height = '34px'; return c; }, all = G(''), l = G('l'), r = G('r'), lit = G('lit'), beat = h('span', {class: 'hpx__beat'}, all, l, r, lit), at = h('span', {class: 'hpx__at'}, beat), d = [h('b'), h('b')], roll = h('span', {class: 'hpx__roll'}, ...d), e = h('div', {class: 'hpx is-' + k, role: 'status'}, at, name ? h('span', {class: 'hpx__k', text: name}) : null, h('span', {class: 'hpx__n'}, roll), h('span', {class: 'hpx__m', text: '/' + o.max}));
     e.style.color = o.ink; let n = o.n; [l, r, lit].forEach(q => { q.style.opacity = 0; });
-    const paint = () => { d[0].textContent = n; d[1].textContent = ''; e.classList.toggle('is-last', k === 'hp' && n === 1); e.classList.toggle('is-out', !n); e.setAttribute('aria-label', (name ? name + ' ' : '还剩 ') + n + '/' + o.max); };
+    const paint = () => { roll.getAnimations().forEach(a => a.cancel()); d[0].textContent = n; d[1].textContent = ''; e.classList.toggle('is-last', k === 'hp' && n === 1); e.classList.toggle('is-out', !n); e.setAttribute('aria-label', (name ? name + ' ' : '还剩 ') + n + '/' + o.max); };
     const to = v => { const p = n; n = v; paint(); if (DICE.still()) return; const ease = 'cubic-bezier(.3,.7,.3,1)';
-      if (v < p) { d[1].textContent = p; roll.animate([{transform: 'translateY(-22px)'}, {transform: 'none'}], {duration: 320, easing: ease}); at.animate([{transform: 'none'}, {transform: 'scale(.76)', offset: .28}, {transform: 'scale(.82)', offset: .58}, {transform: 'none'}], {duration: 500, easing: 'ease-out'});
-        all.animate([{opacity: 0}, {opacity: 0}], 620); [[l, -1], [r, 1]].forEach(([q, s]) => q.animate([{opacity: 1, transform: 'none'}, {opacity: 1, transform: `translateX(${s * 2.6}px) rotate(${s * 7}deg)`, offset: .24}, {opacity: 1, transform: `translateX(${s * 2.6}px) rotate(${s * 7}deg)`, offset: .55}, {opacity: 1, transform: 'none'}], {duration: 620, easing: 'ease-in-out'})); }
-      else { if (v > p) { d[0].textContent = p; d[1].textContent = v; roll.animate([{transform: 'none'}, {transform: 'translateY(-22px)'}], {duration: 320, easing: ease}).finished.then(() => { if (n === v) paint(); }, () => {}); setTimeout(() => n === v && paint(), 330); } at.animate([{transform: 'none'}, {transform: 'scale(1.22)', offset: .4}, {transform: 'none'}], {duration: 420, easing: 'ease-out'}); lit.animate([{opacity: 0}, {opacity: .85, offset: .35}, {opacity: 0}], {duration: 500, easing: 'ease-out'}); } };
+      if (o.big) { const u = m => m / LONG, B = `scale(${k !== 'hp' && ph().offsetWidth < 360 ? 1.8 : 2.05})`/* 窄屏「幸运」两个字更长，让开「提示」 */; e.getAnimations({subtree: true}).forEach(a => a instanceof CSSAnimation || a.cancel());
+        at.animate([{transform: 'none', easing: 'cubic-bezier(.2,.8,.3,1)'}, {transform: B, offset: u(T.grow)}, {transform: B, offset: u(T.back), easing: 'cubic-bezier(.4,0,.3,1)'}, {transform: 'none'}], LONG);
+        const less = v < p, [r0, r1] = less ? T.roll : T.up; if (v !== p) { d[0].textContent = less ? v : p; d[1].textContent = less ? p : v; const q = [{transform: 'translateY(-22px)'}, {transform: 'none'}]; roll.animate(less ? q : q.reverse(), {delay: r0, duration: r1 - r0, easing: ease, fill: 'both'}); setTimeout(() => n === v && paint(), LONG); }
+        if (less) { all.animate([{opacity: 0}, {opacity: 0}], {delay: T.open[0], duration: T.shut[1] - T.open[0]}); const D = T.shut[1] - T.open[0], f = m => (m - T.open[0]) / D; /* 右边挨着字，主要往左裂 */ [[l, -3.8, -9], [r, .3, 3]].forEach(([q, X, d]) => { const g = {opacity: 1, transform: `translateX(${X}px) rotate(${d}deg)`}; q.animate([{opacity: 1, transform: 'none', easing: ease}, {...g, offset: f(T.open[1])}, {...g, offset: f(T.shut[0]), easing: 'ease-in'}, {opacity: 1, transform: 'none'}], {delay: T.open[0], duration: D}); }); }
+        else lit.animate([{opacity: 0}, {opacity: .85, offset: .3}, {opacity: 0}], {delay: T.lit[0], duration: T.lit[1] - T.lit[0], easing: 'ease-out'}); return; }
+      if (v > p) { d[0].textContent = p; d[1].textContent = v; roll.animate([{transform: 'none'}, {transform: 'translateY(-22px)'}], {duration: 320, easing: ease}).finished.then(() => { if (n === v) paint(); }, () => {}); setTimeout(() => n === v && paint(), 330); } at.animate([{transform: 'none'}, {transform: 'scale(1.22)', offset: .4}, {transform: 'none'}], {duration: 420, easing: 'ease-out'}); lit.animate([{opacity: 0}, {opacity: .85, offset: .35}, {opacity: 0}], {duration: 500, easing: 'ease-out'}); };
     paint(); return {el: e, to, heart: at, light: lt, get n() { return n; }};
   }
 
@@ -148,9 +141,11 @@ const HPX = (() => {
   const swap = (box, sel) => { if (!box || !on()) return; const lt = light(inkOf(SCR)); ['hp', 'sta', 'luck'].forEach(k => box.querySelectorAll(sel + k + ' svg').forEach(s => { const c = el(k, 26, lt); if (k === 'hp') c.classList.add(ST().hp === 1 ? 'hpx--last' : ST().hp ? 'hpx--beat' : 'hpx--out'); s.replaceWith(c); })); };
   const _ss = statsStrip; statsStrip = function () { const e = _ss.apply(this, arguments); swap(e, '.stats__c--'); return e; };
   const _cc = charCard; charCard = function () { const r = _cc.apply(this, arguments); document.querySelectorAll('#ph .cc').forEach(e => swap(e, '.cc__row--')); return r; };
+  /* 开了掷骰，「幸运值」写「幸运」 */
+  [[STAT_META.luck, 'n', ''], [ITEMS.charm, 'fx', ' +1']].forEach(([o, k, t]) => Object.defineProperty(o, k, {enumerable: true, get: () => (on() ? '幸运' : '幸运值') + t}));
   /* 加成那一排的掌印：一整块，跟着字的颜色 */
   const PAW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11.200c-3 0-6.300 3.500-6.300 6.300 0 1.900 1.400 2.900 3.100 2.900 1.300 0 2-.6 3.200-.6s1.900.6 3.200.6c1.700 0 3.100-1 3.100-2.900 0-2.800-3.300-6.300-6.300-6.300Z"/><ellipse cx="9" cy="6.500" rx="2.100" ry="2.900" transform="rotate(-8 9 6.500)"/><ellipse cx="15" cy="6.500" rx="2.100" ry="2.900" transform="rotate(8 15 6.500)"/><ellipse cx="4.600" cy="11.200" rx="1.900" ry="2.500" transform="rotate(-24 4.600 11.200)"/><ellipse cx="19.400" cy="11.200" rx="1.900" ry="2.500" transform="rotate(24 19.400 11.200)"/></svg>';
-  return {on, look, light, inkOf, pic, el, draw, crack, chip, PAW};
+  return {on, look, light, inkOf, pic, el, draw, chip, PAW, LONG};
 })();
 
 const SFXMAP={"stardust":{"grab":[0.1,0.7277],"shake":[0.8877,1.3305],"die1":[2.2782,0.1591],"die2":[2.4974,0.16],"die3":[2.7174,0.16],"die4":[2.9374,0.1513],"hop":[3.1486,0.1815],"step":[3.3902,0.1826],"whoosh":[3.6328,0.473],"knock1":[4.1658,0.3967],"knock2":[4.6224,0.4961],"knock3":[5.1786,0.4252],"tick1":[5.6638,0.3128],"tick2":[6.0365,0.3251],"low":[6.4216,1.0277],"slam":[7.5093,2.3586],"crack":[9.9279,1.102],"rub":[11.0899,2.95],"tone3":[14.0999,2.1554],"tone4":[16.3153,1.6498],"tone5":[18.0251,1.352],"tone6":[19.4372,0.8368]},"paper":{"grab":[0.1,0.7277],"shake":[0.8877,1.3305],"die1":[2.2782,0.1591],"die2":[2.4974,0.16],"die3":[2.7174,0.16],"die4":[2.9374,0.1513],"hop":[3.1486,0.1815],"step":[3.3902,0.1826],"whoosh":[3.6328,0.473],"knock1":[4.1658,0.2012],"knock2":[4.427,0.2197],"knock3":[4.7067,0.2213],"tick1":[4.988,0.14],"tick2":[5.188,0.14],"low":[5.388,0.1881],"slam":[5.6361,0.5],"crack":[6.1961,0.6165],"rub":[6.8726,2.95],"tone3":[9.8826,0.8568],"tone4":[10.7994,0.6654],"tone5":[11.5247,0.4767],"tone6":[12.0615,0.3079]},"survival":{"grab":[0.1,0.7277],"shake":[0.8877,1.3305],"die1":[2.2782,0.1591],"die2":[2.4974,0.16],"die3":[2.7174,0.16],"die4":[2.9374,0.1513],"hop":[3.1486,0.1815],"step":[3.3902,0.1826],"whoosh":[3.6328,0.473],"knock1":[4.1658,0.4019],"knock2":[4.6276,0.4766],"knock3":[5.1642,0.2589],"tick1":[5.4831,0.2275],"tick2":[5.7706,0.3662],"low":[6.1967,0.5156],"slam":[6.7723,0.9665],"crack":[7.7988,0.6202],"rub":[8.4789,2.95],"tone3":[11.4889,1.6582],"tone4":[13.2072,1.3842],"tone5":[14.6514,0.8504],"tone6":[15.5618,0.7135]},"cyber":{"grab":[0.1,0.7277],"shake":[0.8877,1.3305],"die1":[2.2782,0.1591],"die2":[2.4974,0.16],"die3":[2.7174,0.16],"die4":[2.9374,0.1513],"hop":[3.1486,0.1815],"step":[3.3902,0.1826],"whoosh":[3.6328,0.473],"knock1":[4.1658,0.2079],"knock2":[4.4337,0.1288],"knock3":[4.6225,0.1597],"tick1":[4.8422,0.1198],"tick2":[5.022,0.0843],"low":[5.1663,0.5],"slam":[5.7263,1.1],"crack":[6.8863,0.7499],"rub":[7.6963,2.95],"tone3":[10.7063,2.6],"tone4":[13.3663,2.3],"tone5":[15.7262,1.9],"tone6":[17.6862,1.3753]}};
@@ -1174,19 +1169,19 @@ const DICE = (() => {
         /* ---------- 只剩一颗星：它一步一步过来收你的骰子。再把骰子拎起来（或者点那颗星）就是再掷 ---------- */
         let take = null; const back = () => { bon.forEach((b, i) => { const m = b.el.style.transform; b.el.classList.remove('used'); if (still() || !m) { b.el.style.transform = ''; return; } const an = b.el.animate([{transform: m, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 300, delay: i * 26, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards'}); b.el.style.transform = ''; }); };
         function choose(n, tot) {
-          me.st = 'ask'; const L = ST().luck, star = btn('再掷', () => again(), 'pri dz__star2'), i = h('span', {class: 'dz__stars n' + L}, ...Array.from({length: L}, () => { const e = h('i', {class: 'dz__star'}); e.innerHTML = STAT_IC.luck; return e; })); i.classList.add('full'); const e0 = h('span', {class: 'dz__stars left', 'aria-hidden': 'true'}, ...Array.from({length: L}, () => { const e = h('i', {class: 'dz__no'}); e.innerHTML = STAT_IC.luck; return e; })), cost = h('span', {class: 'dz__cost'}, i, e0); cost.children[0].insertAdjacentHTML('afterend', '<svg class="dz__to" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 3l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'); star.append(cost); star.setAttribute('aria-label', '再掷一次，花光 ' + L + ' 颗幸运，剩 0 颗');
+          me.st = 'ask'; const L = ST().luck, star = btn('再掷', () => again(), 'pri dz__star2'), cost = h('span', {class: 'dz__cost'}, HPX.el('luck', 28, pm.dataset.tone === 'light'), h('b', {text: String(L)})); cost.insertAdjacentHTML('beforeend', '<svg class="dz__to" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 3l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>0</b>'); star.append(cost); star.setAttribute('aria-label', '再掷一次，幸运从 ' + L + ' 变成 0');
           act.classList.add('is-ask'); act.replaceChildren(btn('认了', () => { if (me.st !== 'ask') return; me.st = 'done'; act.replaceChildren(); act.classList.remove('is-ask'); const end = () => out({n, total: tot, ok: false, re: used}); if (!o.lost) return end(); if (take) clearTimeout(take.id); say(o.lost, 0); later(1100, end); }, 'dz__quit'), star); say(SAY.ask, 0); heat(.55); seen = '';
           const n0 = now(), d1 = HOME[0] - 5.7, rv = rival && rival.at(), x1 = rv ? Math.min(HOME[1], (rv.x - rv.r - 120 - X.W() / 2) * d1 / X.f()) : HOME[1]; take = later(700, function go() { if (me.st !== 'ask') return; const s = Math.min(5, Math.floor((now() - n0) / 700)); step(HOME[0] + (d1 - HOME[0]) * s / 5, HOME[1] + (x1 - HOME[1]) * s / 5, 4); raw(s < 5 ? 'walkf' : 'idle', s < 5 ? 420 : 900); X.squash(-1.5); heat(.55 - s * .07); take = later(s < 5 ? 700 : 1500, go); });
           me.again = again;
         }
         function again(p) {
           if (me.st !== 'ask') return; me.st = 'in'; used = 1; const L = ST().luck, q = K.at ? K.at() : {x: 195, y: 560}, z = pm.getBoundingClientRect(), f = z.width / pm.offsetWidth;
-          const fly = [...act.querySelectorAll('.dz__star')].map(s => { const c = s.cloneNode(true), r = s.getBoundingClientRect(); c.classList.add('fly'); c.style.left = (r.left - z.left) / f + 'px'; c.style.top = (r.top - z.top) / f + 'px'; c.style.width = c.style.height = r.width / f + 'px'; return c; }); pm.append(...fly);
+          const fly = [...act.querySelectorAll('.dz__cost .hpx__g')].map(s => { const c = HPX.el('luck', 28, pm.dataset.tone === 'light', '', 'dz__star'), r = s.getBoundingClientRect(); c.classList.add('fly'); c.style.left = (r.left - z.left) / f + 'px'; c.style.top = (r.top - z.top) / f + 'px'; c.style.width = c.style.height = r.width / f + 'px'; return c; }); pm.append(...fly);
           act.replaceChildren(); act.classList.remove('is-ask'); statAdd('luck', -L, '重掷'); SFX.cue('shake'); vibrate([12, 30, 24]);
           raw('poke', 700); X.hop(1); home(9); say(SAY.re, 1100); back();
           K.reset(); K.face && K.face(null); turn(L, 240);   // 先看清手里有什么，再烧掉
           const on = () => { hk = 1; heat(.2); foe(.8); me.st = 'wait'; rush = 0; taunt = now() + 2200; act.replaceChildren(btn('掷', () => cast(), 'sr')); };
-          /* 手里几颗就飞几颗，一起扑进去；最后一颗到，金色烧掉 */
+          /* 那颗星扑进骰子，一到就金色烧掉 */
           let left = fly.length; const w = p ? 200 : 340; fly.forEach((c, i) => later(i * 34, () => lob(c, q.x, q.y, w, .5, () => { c.remove(); hk = 1.2; SFX.play('tick', {v: .5}); if (--left) return; K.luck && K.luck(0, {burn: 1, ms: 600}); on(); later(700, () => me.st === 'wait' && !held && turn(20, 320)); if (p && me.dn) grab(me.dn); })));
           if (p) me.dn = p;
         }
@@ -1902,44 +1897,23 @@ const HEAVEN = (() => {
 })();
 
 /* 看得见的后果：扣一点 HP、只剩 1、一次答对得一颗星、掷出 20。哪种题都走这里，题自己不用管。
-   图形和怎么裂都在 hp.js：四套是四种材质，整块实心，裂成两半。得到就是失去倒着放。 */
+   图形和怎么裂都在 hp.js：四套是四种材质，整块实心。只有顶上这一颗在演，题目上不再另放一颗。 */
 const FEEL = (() => {
-  const SX = 230, SY = 142, BIG = 5, SMALL = {hp: 34 / SOLIDM.BOX, luck: 24 / SOLIDM.BOX, sta: 24 / SOLIDM.BOX}, TAU = Math.PI * 2;
-  const look = HPX.look, ez = t => 1 - Math.pow(1 - t, 3), io = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-  const DUR = {stardust: 1150, paper: 1500, survival: 1500, cyber: 1400};
-
-  let cv = null, jobs = [], raf = 0;
-  const run = (ms, draw, end) => { if (!cv || !cv.isConnected) { cv = h('canvas', {class: 'fl-c', width: 780, height: 1688, 'aria-hidden': 'true'}); ph().append(cv); } jobs.push({t0: performance.now(), ms: ms * API.slow, draw, end}); if (!raf) raf = requestAnimationFrame(tick); };
-  function tick(n) { raf = 0; const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 390, 844); const done = []; jobs = jobs.filter(j => { const t = clamp((n - j.t0) / j.ms, 0, 1); if (t < 1) { c.save(); j.draw(c, t); c.restore(); return true; } done.push(j); return false; }); done.forEach(j => j.end && j.end()); if (jobs.length) { if (!raf) raf = requestAnimationFrame(tick); } else if (cv) { cv.remove(); cv = null; } }
-
   let row = null, rt = 0;
   const X = () => JN.X && JN.X(), inkOf = () => { const x = X(); return !x ? HPX.inkOf(SCR) : /-dot$/.test(x.kind.id) ? getComputedStyle(x.root.querySelector('.jn-h')).color : x.C.ink; };
-  /* 只在变的那一刻出来：HP 是一颗心配「HP 4/5」，幸运是一排实心的星。HP 只剩 1 时留着，一直跳到这道题做完 */
-  function strip(k, n) { clearTimeout(rt); row && row.remove(); const x = X(), r = row = h('div', {class: 'fl is-' + k, role: 'status'}), ink = inkOf(), lt = r._lt = HPX.light(ink); if (k === 'hp') { r._c = HPX.chip({k, n, max: ST().hpMax, ink}); r.append(r._c.el); } else for (let i = 0; i < 5; i++) r.append(h('i', {class: i < n ? '' : 'off'}, HPX.el(k, 24, lt, '', 'on'), HPX.el(k, 24, lt, 'dim', 'no'))); (x ? x.root : ph()).append(r); if (!DICE.still()) r.animate([{opacity: 0, transform: 'translateY(-10px)'}, {opacity: 1, transform: 'none'}], {duration: 200, easing: 'ease-out'}); return r; }
+  /* 只在变的那一刻出来：一颗图形配「HP 4/5」「幸运 3/5」。HP 只剩 1 时留着，一直跳到这道题做完 */
+  function strip(k, n) { clearTimeout(rt); row && row.remove(); const x = X(), r = row = h('div', {class: 'fl'}); r._c = HPX.chip({k, n, max: ST()[STAT_META[k].max], ink: inkOf(), big: 1}); r.append(r._c.el); (x ? x.root : ph()).append(r); if (!DICE.still()) r.animate([{opacity: 0, transform: 'translateY(-10px)'}, {opacity: 1, transform: 'none'}], {duration: 200, easing: 'ease-out'}); return r; }
   const gone = (r, ms) => { rt = setTimeout(() => { r.classList.add('bye'); setTimeout(() => r.remove(), 320); if (row === r) row = null; }, ms); };
-  const slot = (r, i) => { const q = JN.u.rect(r._c ? r._c.heart : r.children[i]); return [q.x + q.w / 2, q.y + q.h / 2]; };
-
   function hit(a, el) { const e = h('i', {class: 'fl-h'}); ph().append(e); setTimeout(() => e.remove(), 620); el = el || (X() ? X().root : SCR); if (DICE.still() || !el) return; el.animate([0, -1, .85, -.55, .3, 0].map((v, i) => ({translate: v * a + 'px ' + (i % 2 ? .3 : -.3) * v * a + 'px'})), {duration: 300, easing: 'ease-out'}); }
 
+  /* 顶上那一颗自己演：红一下，0.33 秒后放大、裂开、合上，数字翻下去，缩回来 */
   function lose(v0, v1) {
-    const x = X(), still = DICE.still(); hit(8); vibrate([30, 30, 60]); SFX.cue('no'); if (!x) return still || brk(195, 300, false, null);
-    const r = strip('hp', v0); const end = () => v1 === 1 ? r.classList.add('last') : gone(r, 900);
-    if (still) { r._c.to(v1); return end(); }
-    const S = SMALL.hp; setTimeout(() => { if (!r.isConnected) return; const [sx, sy] = slot(r); r._c.to(v1); run(260, (c, t) => { const u = ez(t); HPX.draw(c, 'hp', sx + (SX - sx) * u, sy + (SY - sy) * u, S + (BIG - S) * u, r._lt); }, () => brk(SX, SY, r._lt, end)); }, 330);
+    const still = DICE.still(), r = strip('hp', v0), act = () => { if (!r.isConnected) return; r._c.to(v1); SFX.cue('lose'); v1 === 1 ? r.classList.add('last') : gone(r, (still ? 0 : HPX.LONG) + 900); };
+    hit(8); vibrate([30, 30, 60]); SFX.cue('no'); if (still) return act(); setTimeout(() => { vibrate(40); act(); }, 330);
   }
-  function brk(x, y, lt, end) { const L = look(), q = X() && X().root; q && (q.classList.add('fl-q'), setTimeout(() => q.classList.remove('fl-q'), DUR[L] * .6 * API.slow)); SFX.cue('lose'); vibrate(40); run(DUR[L], (c, t) => HPX.crack(c, 'hp', t, x, y, BIG, lt), end); }
+  function gain(k, v0, v1) { const r = strip(k, v0); r._c.to(v1); vibrate(16); SFX.cue('gain'); if (v1 > 1 || k !== 'hp') gone(r, 1500); }
 
-  /* 得到：同一种材料倒着放，拼好了落回那一排 */
-  function gain(k, v0, v1, at) {
-    const r = strip(k, v0), i = v1 - 1, e = r.children[i], full = v0 === v1, S = SMALL[k]; if (!r._c) r.setAttribute('aria-label', '幸运 ' + v1); const end = () => { if (r._c) r._c.to(v1); else e.classList.remove('off'); vibrate(16); SFX.cue('gain'); if (!r._c && !DICE.still()) e.animate([{transform: 'scale(1.7)'}, {transform: 'scale(.9)', offset: .6}, {transform: 'none'}], {duration: 340, easing: 'ease-out'}); if (v1 > 1 || k !== 'hp') gone(r, 1500); };
-    if (DICE.still() || full) return end(); const L = look(), [x, y] = at || [SX, SY];
-    run(DUR[L] * .62, (c, t) => HPX.crack(c, k, 1 - io(t), x, y, BIG, r._lt), () => { const [sx, sy] = slot(r, i); run(280, (c, t) => { const u = io(t); HPX.draw(c, k, x + (sx - x) * u, y + (sy - y) * u, BIG + (S - BIG) * u, r._lt); }, end); });
-  }
-  /* 掷出 20：二十道光，一面一道 */
-  function nova(x, y, col) { if (DICE.still()) return; const L = look(); run(900, (c, t) => { const e = ez(t); c.strokeStyle = c.fillStyle = col; c.globalAlpha = 1 - t * t; c.lineCap = L === 'paper' ? 'butt' : 'round'; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU - Math.PI / 2, r0 = 70 + 250 * e * e, r1 = 70 + 330 * e, p = [Math.cos(a), Math.sin(a)]; if (L === 'stardust') { for (let j = 0; j < 5; j++) { const r = r0 + (r1 - r0) * j / 4; c.beginPath(); c.arc(x + p[0] * r, y + p[1] * r, 2.6 - j * .4, 0, TAU); c.fill(); } } else { c.lineWidth = L === 'paper' ? 7 : 3; if (L === 'cyber') { c.shadowColor = col; c.shadowBlur = 14; } c.beginPath(); c.moveTo(x + p[0] * r0, y + p[1] * r0); c.lineTo(x + p[0] * r1, y + p[1] * r1); c.stroke(); } } }); }
-
-  /* slow 只给截图检查用：放慢几倍 */
-  const API = {lose, gain, hit, nova, slow: 1};
+  const API = {lose, gain, hit};
 
   /* 接到规则上 */
   const _sa = statAdd; statAdd = function (k, d, why) { const v0 = ST()[k], q = _sa.apply(this, arguments); if (k === 'hp' && q < 0) lose(v0, v0 + q); else if (k === 'hp' && q > 0 && X() && !HEAL.on) gain('hp', v0, v0 + q); return q; };
