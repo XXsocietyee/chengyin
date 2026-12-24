@@ -44,6 +44,7 @@ class Inst {
   setProps(p) { const n = {}; Object.keys(p).forEach((k) => { if (!eq(this.data[k], p[k])) n[k] = p[k]; else if (this._d.properties[k]) this.data[k] = clone(p[k]); }); if (Object.keys(n).length) this._put(n); }
   triggerEvent(name, detail) { const f = this._host && this._host.on[name]; if (f) f({ type: name, detail, currentTarget: { dataset: this._host.data || {} } }); (this._env.log || []).push([name, clone(detail)]); }
   selectComponent(sel) { const c = sel.replace(/^[.#]/, ''); this._env.flush(); for (const k of this._kids.values()) if ((' ' + k._host.cls + ' ').includes(' ' + c + ' ') || k._host.id === c) return k; return null; }
+  selectOwnerComponent() { return this._up || null; }
   selectAllComponents(s) { const a = this.selectComponent(s); return a ? [a] : []; }
   createSelectorQuery() { return this._env.query(this); }
   detach() { this._kids.forEach((k) => k.detach()); this._kids.clear(); this._live = false; this._d.life.detached.forEach((f) => f.call(this)); }
@@ -105,7 +106,7 @@ function world(o) {
       if (using) {
         let c = i._kids.get(n.key); const def = o.load(using), props = {}; Object.keys(n.at).forEach((k) => { const p = k.replace(/-(\w)/g, (_, x) => x.toUpperCase()); if (p in def.def.properties) props[p] = n.at[k]; });
         const host = { cls: String(n.at.class || ''), id: n.at.id || '', data, on: {} }; Object.keys(on).forEach((k) => { host.on[k] = i[on[k].fn]; });
-        if (!c) { c = make(def, host, e || null); i._kids.set(n.key, c); c.attach(props); dirty.add(c); } else { Object.assign(c._host, host); c.setProps(props); }
+        if (!c) { c = make(def, host, e || null); c._up = i; i._kids.set(n.key, c); c.attach(props); dirty.add(c); } else { Object.assign(c._host, host); c.setProps(props); }
         return;
       }
       walk(i, n.kids, parent ? e : null, seen);
