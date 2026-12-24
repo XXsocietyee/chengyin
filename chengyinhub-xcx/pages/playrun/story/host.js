@@ -14,6 +14,7 @@
 //   page.way(wait) 章底下一章的名字   page.next(from) 进下一章   page.miss(run) page.tellMiss(name) 还差哪一站，都在 way.js
 //   page.home(said, cb)  支线那句写好了：把故事停到那一块，量出它在屏幕上哪里 → cb({x,y,w})       page.still()  减弱动态开着
 //   page.sideFrom(cb)  支线那几行现在在屏幕上哪里 → cb([…])，进题过场从这些字里长出来   page.asks() 这条路上有几站是有对错的题   page.walked() 眼前这一章的站都走完了
+//   page.heard({ k, lit, ms })  正文里哪一句声音、哪个念头开始出了
 //   page.hud()   刚做完、服务器还没回话的那一站：{ id, sum 走过几站, near 离再下一站多远 }，顶上先照它写；没有是 null
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
 //   其余 page.share save login update leave hint toast：玩家点了哪个就叫哪个
@@ -177,6 +178,7 @@ function createHost({ set, page }) {
     act(type, payload) {
       const p = payload || {};
       if (type === 'next') { page.next(p.from); return; }
+      if (type === 'heard') { page.heard(p); return; }
       const early = type === 'open-roll' && p.kind === 'end' && page.miss && page.miss(run);
       if (early) { opening = 'end'; paint(); page.tellMiss(early); setTimeout(() => { opening = ''; paint(); }, 60); return; }   // 骰子只认 opening → idle 才放开
       if (type === 'open-roll') { opening = p.kind; paint(); page.tell('open-roll', p); }
