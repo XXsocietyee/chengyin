@@ -26,6 +26,12 @@ test('结局的字停住：有图可走只先备图，没有才先备护照，�
   const names = (v) => v.parts.map((p) => p.name + (p.data.warm ? ':备' : p.data.wait ? ':等' : '')).join(' ');
   for (const [m, want] of [[true, 'run-map:备'], [false, 'run-passport:等']]) { const g = stage({ map: m }), v = g.go({ type: 'done', part: 'story-ending' }); assert.equal(names(v), 'story-ending ' + want); assert.ok(v.canvas <= 2); }
 });
+test('站点图没到：先用纸色顶着，不把「等到点了」当成图去画；到了再画上', async () => {
+  const { boards } = require(D + '/board.js'), drew = [], ctx = new Proxy({}, { get: (t, k) => (k === 'drawImage' ? (im) => { if (!im || typeof im !== 'object') throw new TypeError('drawImage ' + im); drew.push(im); } : k === 'measureText' ? () => ({ width: 100 }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(576).fill(90) }) : k in t ? t[k] : () => new Proxy({}, { get: () => () => {} })), set: (t, k, v) => { t[k] = v; return true; } });
+  const make = (width, height) => ({ width, height, getContext: () => ctx }), pic = { width: 40, height: 30 }; let come;
+  await boards({ stops: [{ name: '甲' }], look: 'paper', make, pics: [new Promise((ok) => { come = ok; })], wait: () => Promise.resolve(true), late: 1 }); assert.ok(!drew.includes(pic));
+  come(pic); await new Promise((ok) => setTimeout(ok, 30)); assert.ok(drew.includes(pic), '到了没画上');
+});
 test('代码画的底：四种站数、四种屏，屏幕四角一直落在图上', () => {
   const RF = require(X + '/pages/play/utils/route-fly.js'), TL = require(X + '/pages/playkit/components/route-fly/timeline.js'), { ring } = require(X + '/pages/playkit/utils/fly-land.js');
   for (const n of [1, 3, 7, 12]) for (const [W, H] of [[320, 568], [375, 667], [390, 844], [430, 932]]) for (const quick of [true, false]) {

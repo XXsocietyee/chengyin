@@ -1,57 +1,20 @@
 'use strict';
-/* 照 land-survival.js 的 bake。改动只有：颜色和画布由外面给，切成几条画；没有站名那一行，所以底下不压暗 */
-const { clamp, rng, kit } = require('./land.js');
-const {mx, css, noise, field, iso, segs, sheet, nrm} = kit;
-const sm = (a, b, u) => { u = clamp((u - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
-/* 每种天气：g 地面三档（暗、中、亮），v 盖着的东西三档，k 盖多厚，都掺着这个配色的底色和字色；dry 裂纹，wet 水洼，ice 边上留的雪沿 */
-const WX = {
-  clear: {g: [[58, 38, 18], [146, 104, 58], [222, 178, 112]], v: [[126, 100, 66], [176, 146, 102], [214, 186, 140]], k: .62, dry: 1, st: [.12, 46, 6], line: [52, 30, 10]},
-  snow: {g: [[30, 32, 26], [84, 80, 64], [140, 132, 108]], v: [[92, 112, 120], [164, 180, 182], [220, 230, 228]], k: .95, ice: 1, st: [-.5, 34, 7], line: [20, 24, 20]},
-  storm: {g: [[14, 17, 21], [54, 60, 66], [112, 122, 130]], v: [[17, 21, 26], [36, 43, 50], [62, 72, 81]], k: .74, wet: 1, st: [1.3, 70, 9], line: [190, 204, 214]},
-  rain: {g: [[24, 28, 30], [76, 82, 80], [136, 144, 140]], v: [[38, 46, 50], [72, 82, 86], [106, 117, 120]], k: .7, wet: .7, st: [1.3, 70, 9], line: [16, 20, 22]},
-  sand: {g: [[40, 14, 10], [120, 54, 34], [196, 106, 68]], v: [[92, 42, 28], [140, 70, 46], [184, 104, 70]], k: .72, dry: .55, st: [.18, 90, 5], line: [34, 10, 6]},
-  fog: {g: [[96, 100, 98], [158, 160, 152], [206, 206, 196]], v: [[196, 206, 214], [217, 225, 231], [236, 241, 245]], k: .86, st: [.1, 90, 26], line: [52, 62, 70]}
+/* 末世的抽象路线：一片没人走过的雪，踩出来一串脚印，每站插一块路牌。没有路、没有等高线 */
+const { rng, kit } = require('./land.js');
+const { mx, css, noise, sheet, wash, nrm } = kit;
+module.exports = (v) => {
+  const { W, H, pts, stops } = v, C = v.tint, N = noise(v.seed ^ 0x77e1), f = { w: Math.ceil(W / 2) + 1, h: Math.ceil(H / 2) + 1, g: 2 }, snow = mx([150, 164, 178], C.bg, .16), hi = mx(snow, [255, 255, 255], .5), lo = mx(snow, [40, 56, 78], .5);
+  const Z = (X, Y) => N.fbm((X + Y * .4) / 95, (Y - X * .25) / 34 + 4) * 26 + N.n2(X / 9, Y / 4) * 1.6;
+  return (lit) => {
+    const [e, x] = sheet(v), r = rng(v.seed + 41); x.fillStyle = css(snow); x.fillRect(0, 0, W, H);
+    /* 风吹出来的雪纹：左上受光 */
+    wash(x, v, f, (i, X, Y) => { const d = (Z(X + 2, Y + 2) - Z(X - 2, Y - 2)) * .16; return d > 0 ? [...hi, Math.min(.8, d)] : [...lo, Math.min(.75, -d)]; });
+    for (let i = 0; i < 700; i++) { x.fillStyle = css([255, 255, 255], .15 + r() * .4); x.fillRect(r() * W, r() * H, .5, .5); }
+    if (!lit) return e;   // 还没人走过
+    let far = 0, side = 1; for (let i = 1; i < pts.length; i++) { const p = pts[i], a = pts[i - 1]; far += Math.hypot(p.x - a.x, p.y - a.y); if (far < 7.5) continue; far = 0; side = -side; const [nx, ny] = nrm(pts, i), an = Math.atan2(-nx, ny);
+      x.save(); x.translate(p.x + nx * side * 2.7, p.y + ny * side * 2.7); x.rotate(an + side * .12); x.fillStyle = css(hi, .8); x.beginPath(); x.ellipse(.5, .6, 3.5, 1.75, 0, 0, 7); x.fill(); x.fillStyle = css([34, 46, 64], .85); x.beginPath(); x.ellipse(1.1, 0, 2, 1.45, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(-2.2, 0, 1.05, 1.1, 0, 0, 7); x.fill(); x.restore(); }
+    stops.forEach((s, i) => { /* 路牌：杆、一头尖的木板、影子 */ const d = i % 2 ? -1 : 1, X = s.x + 9, Y = s.y; x.strokeStyle = css([24, 34, 50], .4); x.lineWidth = 2.4; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + 15, Y + 7); x.stroke(); x.strokeStyle = '#3b2b1f'; x.lineWidth = 2; x.beginPath(); x.moveTo(X, Y + 1); x.lineTo(X, Y - 21); x.stroke();
+      x.fillStyle = '#8a6440'; x.beginPath(); x.moveTo(X - 8 * d, Y - 21); x.lineTo(X + 8 * d, Y - 21); x.lineTo(X + 12 * d, Y - 17); x.lineTo(X + 8 * d, Y - 13); x.lineTo(X - 8 * d, Y - 13); x.closePath(); x.fill(); x.fillStyle = css([246, 250, 255], .95); x.fillRect(X - 8.5, Y - 22.4, 17, 1.8); });
+    return e;
+  };
 };
-function bake(v) { const T = v;
-    const C = v.tint;  const {W, H, pts} = v, wx = v.sky, P = WX[wx] || WX.storm, N = noise(T.seed ^ 0x77e1), f = field(v, 4, 40), g = 1, w = Math.ceil(W) + 1, hh = Math.ceil(H) + 1, n = w * hh;
-    const F = (x, y) => { x = clamp(x / 4, 0, f.w - 1.01); y = clamp(y / 4, 0, f.h - 1.01); const X = x | 0, Y = y | 0, u = x - X, q = y - Y, i = Y * f.w + X; return (f.F[i] * (1 - u) + f.F[i + 1] * u) * (1 - q) + (f.F[i + f.w] * (1 - u) + f.F[i + f.w + 1] * u) * q; };
-    /* 高低：大山包 + 冲沟，路线那里压低成谷 */
-    const E = new Float32Array(n), Z = new Float32Array(n), M = new Float32Array(n), R = new Float32Array(n);
-    for (let y = 0, i = 0; y < hh; y++) for (let x = 0; x < w; x++, i++) { const a = N.n2(x / 62 + 3, y / 62 + 8) - .5, b = N.n2(x / 62 + 23, y / 62 + 38) - .5, X = x + a * 60, Y = y + b * 60, big = N.n2(X / 118 + 5, Y / 118 + 9) * .62 + N.n2(X / 52 + 15, Y / 52 + 2) * .26, rd = 1 - Math.abs(2 * N.n2(X / 44 + 9, Y / 44 + 33) - 1), q = F(x, y); R[i] = q; Z[i] = big * 150 + (1 - Math.min(1, q)) * 34; E[i] = Z[i] - rd * rd * 13 * big * 1.5 + (N.fbm(X / 17, Y / 17) - .5) * 15 + (N.n2(x / 3.1, y / 3.1) - .5) * 1.5; M[i] = sm(.44, .54, q * 1.06 + (N.fbm(x / 30 + 50, y / 30 + 4) - .5) * .95 + (N.n2(x / 5 + 9, y / 5) - .5) * .12); }
-    /* 干裂的地：最近两颗种子差不多远的地方是缝 */
-    const cr = new Float32Array(P.dry ? n : 0); if (P.dry) { const c = 15, cw = Math.ceil(W / c) + 3, r = rng(T.seed + 3), sx = [], sy = []; for (let j = 0; j < cw * (Math.ceil(H / c) + 3); j++) { sx.push(r()); sy.push(r()); } for (let y = 0, i = 0; y < hh; y++) for (let x = 0; x < w; x++, i++) { if (R[i] < .12) continue; const X = (x + (N.n2(x / 6, y / 6) - .5) * 5) / c + 1, Y = (y + (N.n2(x / 6 + 30, y / 6) - .5) * 5) / c + 1, a = X | 0, b = Y | 0; let d1 = 9, d2 = 9; for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) { const k = (b + q) * cw + a + p; if (k < 0 || k >= sx.length) continue; const d = Math.hypot(a + p + sx[k] - X, b + q + sy[k] - Y); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; } cr[i] = (1 - sm(.02, .1, d2 - d1)) * sm(.34, .62, N.n2(x / 40 + 7, y / 40 + 7)); } }
-    const own = (c, k) => mx(c, C.bg, k), Gd = P.g.map((c, i) => own(c, .1)), Vl = P.v.map((c, i) => own(c, .12)), ramp = (A, s) => s < .5 ? mx(A[0], A[1], s * 2) : mx(A[1], A[2], s * 2 - 1), sky = mx(C.acc2, [210, 226, 238], .5), [sa, sl, sw] = P.st, ca = Math.cos(sa), sn = Math.sin(sa);
-    const shade = (A, i, x, y, k) => { const a = A[i + (x < w - 1 ? 1 : 0)] - A[i - (x ? 1 : 0)], b = A[i + (y < hh - 1 ? w : 0)] - A[i - (y ? w : 0)]; return .5 - (-a * .62 - b * .78) * k; };
-    const one = lit => {
-      const [e, x] = sheet(v), t = v.keep(() => { const t = v.make(w, hh), tx = t.getContext('2d'), m = tx.createImageData(w, hh), D = m.data;
-      for (let Y = 0, i = 0; Y < hh; Y++) for (let X = 0; X < w; X++, i++) {
-        const op = lit ? M[i] : 0; let c = null;
-        const along = (X * ca + Y * sn) / sl, acr = (Y * ca - X * sn) / sw, dr = N.n2(along + 9, acr + N.n2(X / 40, Y / 40) * 2.2), fb = N.fbm(X / 66 + 20, Y / 66 + 60);
-        /* 地面 */
-        const s = clamp(shade(E, i, X, Y, .2) * .9 + (Z[i] - 80) / 420, 0, 1); let G = ramp(Gd, s); const grit = N.n2(X / 1.7 + 11, Y / 1.7); G = mx(G, Gd[grit > .5 ? 2 : 0], Math.abs(grit - .5) * .42);
-        if (P.dry && cr[i]) G = mx(G, Gd[0], cr[i] * .62 * P.dry);
-        if (P.wet) { const pd = sm(.6, .66, N.fbm(X / 21 + 80, Y / 21 + 13) + (R[i] - .5) * .06) * sm(.3, .6, R[i]); if (pd) { const rf = N.n2(X / 9, Y / 30); G = mx(G, mx(Gd[0], sky, .25 + rf * .55), pd * .85 * P.wet); } }
-        /* 盖着的：顺着风的纹路，起伏变钝 */
-        const s2 = clamp(shade(Z, i, X, Y, .27) + (dr - .5) * (P.ice ? .34 : .42) + (fb - .5) * .5, 0, 1), Vc = ramp(Vl, s2), th = clamp(P.k + (fb - .5) * (P.ice ? .1 : .5), 0, 1);
-        c = mx(G, Vc, th * (1 - op * (P.ice ? 1 : .94)));
-        /* 化开的边：雪有厚度，迎光一道亮、背光一道影 */
-        if (lit) { const dm = (M[i + (X < w - 1 ? 1 : 0)] - M[i - (X ? 1 : 0)]) * .62 + (M[i + (Y < hh - 1 ? w : 0)] - M[i - (Y ? w : 0)]) * .78, k = P.ice ? 1.5 : .5; if (dm > 0) c = mx(c, Gd[0], clamp(dm * k * 1.6, 0, .75)); else c = mx(c, Vl[2], clamp(-dm * k, 0, .6)); }
-        D[i * 4] = c[0]; D[i * 4 + 1] = c[1]; D[i * 4 + 2] = c[2]; D[i * 4 + 3] = 255;
-      }
-      tx.putImageData(m, 0, 0); return t; }); x.imageSmoothingQuality = 'high'; x.drawImage(t, 0, 0, w, hh);
-      return [e, x];
-    };
-    /* 等高线：每五条粗一条，远了、盖住了就断 */
-    const g2 = 2, lw = Math.ceil(W / g2) + 1, lh = Math.ceil(H / g2) + 1, A = new Float32Array(lw * lh); for (let y = 0, i = 0; y < lh; y++) for (let x = 0; x < lw; x++, i++) { const j = Math.min(hh - 1, y * g2) * w + Math.min(w - 1, x * g2); A[i] = Z[j] + (N.fbm(x / 9 + 4, y / 9 + 4) - .5) * 7; }
-    const lf = {w: lw, h: lh, g: g2}, lv = []; for (let L = 12; L < 190; L += 6.5) lv.push(iso(lf, A, L));
-    const at = (B, X, Y) => B[clamp(Math.round(Y), 0, hh - 1) * w + clamp(Math.round(X), 0, w - 1)], lc = mx(P.line, C.ink, C.lt || wx === 'storm' ? .15 : 0);
-    const contour = (x, lit) => lv.forEach((s, k) => { const th = k % 5 === 2; x.strokeStyle = css(lc, th ? .62 : .4); x.lineWidth = th ? 1.15 : .65; if (lit) segs(x, s, (X, Y) => at(M, X, Y) < .5); x.strokeStyle = css(lc, (th ? .4 : .22) * (P.ice ? .8 : 1)); segs(x, s, (X, Y) => lit && at(M, X, Y) >= .5 || at(R, X, Y) * 1.5 + N.fbm(X / 30 + k, Y / 30) < .5); });
-    /* 石头：小块，左上亮右下影 */
-    const rocks = (x, lit) => { const r = rng(T.seed + 41); for (let i = 0; i < 520; i++) { const X = r() * W, Y = r() * H, z = .7 + r() * r() * r() * 4, a = r() * 6; if (at(M, X, Y) < .6 ? r() < .8 || z < 1.4 : 0) continue; const on = lit && at(M, X, Y) > .5; if (!on && P.k > .8 && z < 2.4) continue; const al = on ? 1 : .5; x.fillStyle = css(Gd[0], .75 * al); x.beginPath(); x.ellipse(X + z * .5, Y + z * .55, z * 1.15, z * .7, .5, 0, 7); x.fill(); x.fillStyle = css(mx(Gd[1], Gd[2], .3 + r() * .5), al); x.beginPath(); for (let q = 0; q < 6; q++) { const b = a + q * 1.047, l = z * (.65 + r() * .45); q ? x.lineTo(X + Math.cos(b) * l, Y + Math.sin(b) * l * .8) : x.moveTo(X + Math.cos(b) * l, Y + Math.sin(b) * l * .8); } x.fill(); } };
-    /* 车辙：两道，压出胎纹，时深时浅 */
-    const ruts = x => { for (const sd of [-1, 1]) for (let i = 2; i < pts.length - 2; i++) { const [a, b] = nrm(pts, i), q = sd * (8.2 + (N.n2(i / 30, 3) - .5) * 3) + (N.n2(i / 45, 7) - .5) * 3.4, X = pts[i].x + a * q, Y = pts[i].y + b * q, dp = sm(.2, .6, N.n2(i / 14 + sd * 9, 1)) * .75 + .25; x.lineCap = 'butt'; x.strokeStyle = css(Gd[0], .34 * dp); x.lineWidth = 2.6; x.beginPath(); x.moveTo(X - a * 2.6, Y - b * 2.6); x.lineTo(X + a * 2.6, Y + b * 2.6); x.stroke(); if (i % 2) { x.strokeStyle = css(Gd[0], .6 * dp); x.lineWidth = 1.1; x.beginPath(); x.moveTo(X - a * 2.7 + b, Y - b * 2.7 - a); x.lineTo(X + a * 2.7 - b, Y + b * 2.7 + a); x.stroke(); } x.fillStyle = css(Gd[2], .3 * dp); x.fillRect(X - 3.6, Y - 3.4, 1, 1); } };
-    /* 天上落下来的：雨丝、雪粒、沙线 */
-    const fall = (x, lit) => { const r = rng(T.seed + 63), k = lit ? .5 : 1; x.lineCap = 'round'; if (P.wet) for (let i = 0; i < 240; i++) { const X = r() * W, Y = r() * H, l = 7 + r() * 20; x.strokeStyle = css(sky, (.06 + r() * .16) * k); x.lineWidth = .5 + r() * .4; x.beginPath(); x.moveTo(X, Y); x.lineTo(X - l * .26, Y + l); x.stroke(); } if (P.ice) for (let i = 0; i < 420; i++) { x.fillStyle = css([255, 255, 255], (.25 + r() * .6) * k); const z = .35 + r() * r() * 1.1; x.beginPath(); x.arc(r() * W, r() * H, z, 0, 7); x.fill(); } if (wx === 'sand') for (let i = 0; i < 260; i++) { const X = r() * W, Y = r() * H, l = 8 + r() * 34; x.strokeStyle = css(Vl[2], (.08 + r() * .2) * k); x.lineWidth = .5 + r() * .5; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + l * .5, Y + l * .04, X + l, Y + l * .2); x.stroke(); } };
-    return lit => { const [e, x] = one(lit); contour(x, lit); if (lit) ruts(x); rocks(x, lit); fall(x, lit); return e; };
-}
-module.exports = bake;

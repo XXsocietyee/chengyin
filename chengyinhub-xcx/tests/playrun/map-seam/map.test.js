@@ -21,7 +21,7 @@ test('路线图：点下去就动，动的时候什么都不备', { skip: chromi
     await p.goto('https://web/seam.html'); await p.evaluate((o) => window.SHOT.open({ scene: '接缝', look: o, w: 390, h: 844 }), look)
     let now = 0; const go = async (ms) => { now += ms; await p.evaluate((x) => window.SHOT.to(x), now) }, st = () => p.evaluate(() => window.SEAM.state())
     await p.evaluate((o) => window.SEAM.begin(o), { info: { passport: { play: { topicName: '最后一件失物', nodes }, map: null, ticket: null } } }); await go(read)
-    await p.evaluate(() => window.SEAM.take()); await go(100); let s = await st(); assert.equal(s.scene, 'map'); assert.equal(s.step, 'go', '点下去 100 毫秒了还没动')
+    await p.evaluate(() => window.SEAM.take()); await go(100); let s = await st(); assert.equal(s.scene, 'map'); assert.equal(s.step, 'go', '点下去 100 毫秒了还没动'); assert.ok(!errs.length, errs.join())
     for (let i = 0; i < 160 && s.scene === 'map'; i += 1) { await go(50); s = await st() }
     assert.equal(s.scene, 'passport'); for (let i = 0; i < 200 && s.step; i += 1) { await go(50); s = await st() } assert.equal(s.step, '', '没收拢')
     const m = await p.evaluate(() => window.MOVED), g = {}; m.hits.forEach((h) => { const k = `${h.k} ${h.what} ← ${h.who}`; g[k] = (g[k] || 0) + 1 })
