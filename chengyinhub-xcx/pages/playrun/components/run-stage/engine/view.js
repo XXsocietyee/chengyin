@@ -1,5 +1,7 @@
 'use strict';
 // 流程状态 → 现在画什么。只读，不改状态。
+const { SAY } = require('../../run-duel/engine/beat.js');
+
 const SLOT = { mid: 'mid', end: 'end' };
 const FIRST = 'first';
 // remote 时要送到普通页面去演的
@@ -70,7 +72,7 @@ function still(s) {
   if (scene === 'points' && b['run-points'] && !run.stat) return { rows: stat(run.suggest), btn: '就这样分', do: 'points' };
   if (scene === 'duel' && step !== 'leave' && b['run-duel']) {
     const d = dieOf(s);
-    if (!d) return { text: run.say[s.kind], btn: '掷', do: 'roll' };
+    if (!d) return { text: run.say[s.kind] || (s.kind === 'end' ? SAY.end : ''), btn: '掷', do: 'roll' };   // 作者没写结尾那句，就没有 say.end
     return { ...over(d), num: String(d.total), ...(d.final ? { btn: '继续', do: 'next' } : { btn: '重掷', do: 'reroll', btn2: '认了', do2: 'accept' }) };
   }
   if (scene === 'ball' && b['run-ball'] && run.zero.length) return { rows: stat(run.stat).filter((r) => run.zero.includes(r.k)), btn: '恢复', do: 'heal' };

@@ -37,7 +37,7 @@ function lines(part, data, run) {
   if (!run) return [];
   if (part === 'run-duel') {
     const d = run[data.kind === 'first' ? 'start' : data.kind];
-    return d ? [`${d.total}`, d.ok ? '过了' : '没过'] : (data.kind === 'first' ? run.say.lead : run.say[data.kind]).split('\n');
+    return d ? [`${d.total}`, d.ok ? '过了' : '没过'] : (data.kind === 'first' ? run.say.lead : run.say[data.kind] || '这回，我可不让你。').split('\n');
   }
   if (part === 'run-open') return data.step === 'after' ? [run.clue || String(run.start.base)] : [];
   if (part === 'run-points') { const v = run.stat || run.suggest; return [`生命 ${v.hp}`, `体力 ${v.sta}`, `幸运 ${v.luck}`]; }

@@ -21,18 +21,23 @@ function spotAt(q, paras, chapterId) {
   let n = q.n;
   return paras.findIndex((x) => x.kind === q.kind && x.bk === q.bk && n-- === 0);
 }
+/** 那一块的第几段（afterPara 从 1 数），没写、写多了就是它的最后一段。one(x) 认不认这一段 */
+function inBlock(list, p, one) {
+  const own = list.filter(one);
+  return own.length ? own[Math.min(p.afterPara || own.length, own.length) - 1] : null;
+}
 /** 骰子长在哪一段后面：这一章的段落里的下标，不在这一章就是 -1 */
 function midIn(run, paras, chapterId) {
   const p = run.place;
   if (!p || (p.afterChapter && !same(p.afterChapter, chapterId))) return -1;
   const node = nodeOf(run, p.afterStop);
   const from = node == null ? -1 : paras.findIndex((x) => x.kind === 'stopdone' && same(x.nodeId, node));
-  if (p.afterKey && p.afterChapter) return paras.reduce((at, x, i) => (x.kind === 'text' && x.bk === p.afterKey ? i : at), -1);
+  if (p.afterKey && p.afterChapter) return paras.indexOf(inBlock(paras, p, (x) => x.kind === 'text' && x.bk === p.afterKey));
   if (from < 0) return -1;
   // 这一站到下一站之间的正文
   const rest = paras.slice(from + 1), stop = rest.findIndex((x) => x.kind !== 'text' && x.nodeId != null);
   const mine = (stop < 0 ? rest : rest.slice(0, stop)).map((x, i) => ({ x, i: from + 1 + i })).filter((q) => q.x.kind === 'text');
-  if (p.afterKey) return mine.reduce((at, q) => (q.x.bk === p.afterKey ? q.i : at), -1);
+  if (p.afterKey) { const q = inBlock(mine, p, (m) => m.x.bk === p.afterKey); return q ? q.i : -1; }
   const k = die.lineIndex(mine.length, p.afterLine);
   return k < 0 ? from : mine[k].i;   // 这一站后面没有正文：跟在这一站的记号后面
 }

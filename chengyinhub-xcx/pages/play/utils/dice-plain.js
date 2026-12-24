@@ -57,15 +57,19 @@ function spotAt(q, paras, chapterId) {
   let n = q.n
   return paras.findIndex((x) => x.kind === q.kind && x.bk === q.bk && n-- === 0)
 }
+function inBlock(list, p, one) {
+  const own = list.filter(one)
+  return own.length ? own[Math.min(p.afterPara || own.length, own.length) - 1] : null
+}
 function midIn(run, paras, chapterId) {
   const p = run.place
   if (!p || (p.afterChapter && !same(p.afterChapter, chapterId))) return -1
-  if (p.afterKey && p.afterChapter) return paras.reduce((at, x, i) => (x.kind === 'text' && x.bk === p.afterKey ? i : at), -1)
+  if (p.afterKey && p.afterChapter) return paras.indexOf(inBlock(paras, p, (x) => x.kind === 'text' && x.bk === p.afterKey))
   const node = nodeOf(run, p.afterStop), from = node == null ? -1 : paras.findIndex((x) => x.kind === 'stopdone' && same(x.nodeId, node))
   if (from < 0) return -1
   const rest = paras.slice(from + 1), stop = rest.findIndex((x) => x.kind !== 'text' && x.nodeId != null)
   const mine = (stop < 0 ? rest : rest.slice(0, stop)).map((x, i) => ({ x, i: from + 1 + i })).filter((q) => q.x.kind === 'text')
-  if (p.afterKey) return mine.reduce((at, q) => (q.x.bk === p.afterKey ? q.i : at), -1)
+  if (p.afterKey) { const q = inBlock(mine, p, (m) => m.x.bk === p.afterKey); return q ? q.i : -1 }
   const k = lineIndex(mine.length, p.afterLine)
   return k < 0 ? from : mine[k].i
 }
@@ -80,6 +84,7 @@ const rows = (stat, keys) => keys.map((k) => ({ k, t: NAMES[k] + ' ' + stat[k] }
 const face = (d) => ({ num: String(d.kind === 'start' ? d.n : d.total), word: d.ok ? '过了' : '没过' })
 const lines = (...all) => all.reduce((a, x) => a.concat(String(x || '').split('\n')), []).filter(Boolean)
 const btn = (t, op, arg) => ({ t, op, arg })
+const END = '这回，我可不让你。'   // 作者没写结尾那句，服务器就不给 say.end。抄自 run-duel/engine/beat.js 的 SAY.end
 
 /** 支线的题：只有「选一个」能用按钮答，别的题型不出按钮（支线不做也走得完） */
 function sideAsk(side) {
@@ -102,7 +107,7 @@ function due(run) {
   if (run.zero.length && (!quiet || run.canRoll)) {
     return { where: quiet ? run.canRoll : 'next', rows: rows(run.stat, [run.zero[0]]), btns: [btn('恢复', 'heal', run.zero[0])] }
   }
-  if (run.canRoll) return { where: run.canRoll, text: lines(run.say[run.canRoll]), btns: [btn('掷', 'roll', run.canRoll)] }
+  if (run.canRoll) return { where: run.canRoll, text: lines(run.say[run.canRoll] || (run.canRoll === 'end' ? END : '')), btns: [btn('掷', 'roll', run.canRoll)] }
   return null
 }
 
