@@ -1,7 +1,7 @@
 /* 盖在画布上的普通视图：字、气泡、加成图标、箭头、再掷和认了。这里只算样子和位置，set(补丁) 由外面交给 setData。
    一帧最多交一次。飞的东西走自己的路线，每帧改一条 transform。 */
 'use strict';
-const path = require('./path.js'), { back, home, fall } = require('./ease.js'), { layout, len } = require('./bubble.js');
+const path = require('./path.js'), { back, home, fall } = require('./ease.js'), { layout, len } = require('./bubble.js'), { word } = require('../../run-win/engine/word.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), px = v => Math.round(v * 10) / 10 + 'px';
 const WIDE = { hp: 28, deed: 42, clue: 46, side: 42 };
 
@@ -31,6 +31,8 @@ function createUi(o) {
   }
   const ui = {
     say(t, ms) { bubT = 0; if (!t) { bub.on = false; put('bubOn', false); return; } bub = { on: true, text: t, fit: null, room: -1 }; put('bubOn', true); if (ms !== 0) bubT = clock.now() + (ms || 1600 + t.length * 110); },
+    /* 输赢大字。q 不给就退下去 */
+    big(q) { put('big', q ? word(Object.assign({ W, H, safe }, q)) : last.big ? Object.assign({}, last.big, { cls: last.big.cls + ' off' }) : null); },
     row(list) { row = list; place(); put('row', list.map((b, i) => ({ id: i, k: b.k, n: b.n, src: icons(b) }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); put('rowCls', list.length > 8 ? 'many' : ''); },
     hit(i) { cell('used', i, true); },
     fly(i, ms, s1, to) { if (spots[i]) lob(spots[i], to, ms, s1, 'fly', i); },
@@ -88,6 +90,7 @@ function createUi(o) {
     get spots() { return spots; }, get bub() { return Object.assign({}, bub.fit, { x: ui.bx, y: ui.by, on: bub.on, text: bub.text }); }, get busy() { return jobs.size; },
     free() { jobs.clear(); trails = []; patch = {}; dirty = false; }
   };
+  put('big', null);   // 上一场的大字别留到这一场
   return ui;
 }
 module.exports = { createUi, len };

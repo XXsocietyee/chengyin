@@ -125,4 +125,4 @@ function at(p, t) {
   const k = clamp((t - tFree) / Q.ebb, 0, 1), b = 1 - sm(0, 1, k), hold = again ? .42 : .14, br = .5 + .5 * Math.sin(t / 420), wm = p.warm != null ? sm(0, 500, t - p.warm) : 0, wk = p.walk ? sm(p.walk[0], p.walk[1], t) : 0;
   u.head = reach; u.bright = .55 + .45 * b; u.ember = sm(0, .35, k); u.op = Math.max(0, 1 - 1.3 * wk); u.ka = .10 + .30 * b + (again ? .16 * br * (1 - b) : 0) + .5 * wm; u.core = .12 + .3 * b + (again ? .1 * br : 0) + .3 * wm; u.heat = hold + (.55 - hold) * b + (again ? .1 * br : 0) + .5 * wm; u.hers = .7 + .3 * k; u.kb = .5 + .45 * sm(.2, 1, k) + .25 * wm; u.petHers = .55 + .4 * sm(.2, 1, k); u.dim = soft(.62 - .34 * sm(.3, 1, k) - .1 * wm); u.walk = wk; u.warm = wm; return u;
 }
-module.exports = { TIME, TAIL, PACE, LIMIT, OWN, STILL, plan, at, headAt, camera, tierOf, clamp, sm };
+module.exports = { ZOOM, TIME, TAIL, PACE, LIMIT, OWN, STILL, plan, at, headAt, camera, tierOf, clamp, sm };
