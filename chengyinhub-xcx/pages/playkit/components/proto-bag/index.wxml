@@ -1,10 +1,10 @@
 <wxs module="press" src="../../../../utils/wxs/press.wxs" /><!-- 背包里的按钮 / 页签 / 格子:按下的液体弹簧(原型 spring.js LIQ_PRESS) -->
 <!-- 收藏飞入:中间落下 → 盖印 → 缩向顶栏背包。卡关着也在,所以放在底部卡外面。 -->
-<view wx:if="{{fly}}" class="pb-fly {{reducedMotion ? 'is-rm' : ''}}" aria-role="status" aria-label="获得{{fly.name}}">
+<view wx:if="{{fly}}" class="pb-fly {{reducedMotion ? 'is-rm' : ''}}{{dice ? ' look-dice' : ''}}" aria-role="status" aria-label="获得{{fly.name}}">
   <view class="pb-fly__card is-{{flyPhase}}{{fly.carol ? ' is-item' : ''}} {{fly.fam === 'paper' ? '' : 'is-light'}}" style="{{fly.start || ''}}{{flyTo ? '--fly-to:' + flyTo + ';' : ''}}">
     <cy-carol-item wx:if="{{fly.carol}}" item="{{fly.id}}" size="{{385}}" flat reduced-motion />
     <view wx:elif="{{fly.fam === 'stardust'}}" class="tok" aria-hidden="true">
-      <view class="tok__disc"><view class="tok__pic"><image wx:if="{{fly.pic}}" class="tok__img" src="{{fly.pic}}" mode="aspectFill" /></view><image class="tok__sky" src="{{fly.sky}}" /></view>
+      <view class="tok__disc{{dice ? ' is-dice' : ''}}"><view class="tok__pic"><image wx:if="{{fly.pic}}" class="tok__img" src="{{fly.pic}}" mode="aspectFill" /></view><image class="tok__sky" src="{{fly.sky}}" /></view>
       <text class="tok__n" max-lines="1" overflow="ellipsis">{{fly.name}}</text>
     </view>
     <view wx:elif="{{fly.fam === 'survival'}}" class="pin" aria-hidden="true">
@@ -31,7 +31,7 @@
 <!-- 原型底部卡:从顶栏背包按钮长出来。头部用自己的「背包 + 关闭」,不要卡上再来一行标题。 -->
 <proto-sheet show="{{sheetOn}}" out="{{sheetOut}}" look="{{sheetLook}}" id="pbSheet" switching kicker="背包" head="{{false}}" anchor="{{anchor}}" top-gap="{{sheetTop}}" mask-id="bagMask" reduced-motion="{{reducedMotion}}" bind:close="onClose">
 <!-- 原型 stats.js openBag:shTop('背包') → statsStrip → stamprow(stamps.js) → .bag2__tabs → .bag2 -->
-<view class="pb {{reducedMotion ? 'is-rm' : ''}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" style="{{ms !== 1 ? '--ms:' + ms : ''}}" data-press-sel=".pb-stats, .pb-x, .pb-tab, .pb-sbtn, .pb-btn, .pb-back, .pb-slot.has" data-press-origin="1" data-press-rm="{{reducedMotion}}" data-press-look="{{lookClass}}">
+<view class="pb {{reducedMotion ? 'is-rm' : ''}}{{dice ? ' look-dice pb--' + dice : ''}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" style="{{ms !== 1 ? '--ms:' + ms : ''}}" data-press-sel=".pb-stats, .pb-x, .pb-tab, .pb-sbtn, .pb-btn, .pb-back, .pb-slot.has" data-press-origin="1" data-press-rm="{{reducedMotion}}" data-press-look="{{lookClass}}">
   <view class="pb-top"><text class="pb-k">背包</text><view class="pb-x" bindtap="onClose" aria-role="button" aria-label="关闭背包" hover-class="pb-press" hover-stay-time="80"><cy-icon name="close" size="27" /></view></view>
 
   <view class="pb-stats" wx:if="{{stats[0]}}" bindtap="onStats" aria-role="button" aria-label="我的状态" hover-class="pb-press" hover-stay-time="80">
@@ -49,7 +49,7 @@
       <view class="pb-sr__in">
         <block wx:for="{{stamps.rows}}" wx:key="key">
           <view wx:if="{{stamps.fam === 'stardust'}}" class="tok pb-sr__it" aria-role="img" aria-label="星图徽章：{{item.name}}">
-            <view class="tok__disc"><view class="tok__pic"><image wx:if="{{item.pic}}" class="tok__img" src="{{item.pic}}" mode="aspectFill" /></view><image class="tok__sky" src="{{item.sky}}" /></view>
+            <view class="tok__disc{{dice ? ' is-dice' : ''}}"><view class="tok__pic"><image wx:if="{{item.pic}}" class="tok__img" src="{{item.pic}}" mode="aspectFill" /></view><image class="tok__sky" src="{{item.sky}}" /></view>
             <text class="tok__n" max-lines="1" overflow="ellipsis">{{item.name}}</text>
           </view>
           <view wx:elif="{{stamps.fam === 'survival'}}" class="pin pb-sr__it" aria-role="img" aria-label="天气徽章：{{stamps.weatherName}} · {{item.name}}">
@@ -101,8 +101,8 @@
         </view>
       </view>
       <view class="pb-acts">
-        <view wx:if="{{detail.canDiscard}}" class="pb-sbtn {{busy ? 'is-busy' : ''}}" data-operation="DISCARD" data-id="{{detail.id}}" bindtap="onAction" aria-role="button" aria-disabled="{{busy}}" aria-label="丢弃{{detail.name}}" hover-class="pb-press" hover-stay-time="80">丢弃</view>
-        <view class="pb-sbtn pri {{busy ? 'is-busy' : ''}}" data-operation="{{detail.canUse ? 'USE' : 'KEEP'}}" data-id="{{detail.id}}" bindtap="onAction" aria-role="button" aria-disabled="{{busy}}" aria-label="{{detail.canUse ? '使用' + detail.name : '收着'}}" hover-class="pb-press" hover-stay-time="80">{{detail.canUse ? '使用' : '收着'}}</view>
+        <view wx:if="{{detail.canDiscard}}" class="pb-sbtn {{busy ? 'is-busy' : ''}}" style="{{inkA}}" data-operation="DISCARD" data-id="{{detail.id}}" bindtap="onAction" aria-role="button" aria-disabled="{{busy}}" aria-label="丢弃{{detail.name}}" hover-class="pb-press" hover-stay-time="80">丢弃</view>
+        <view class="pb-sbtn pri {{busy ? 'is-busy' : ''}}" style="{{inkB}}" data-operation="{{detail.canUse ? 'USE' : 'KEEP'}}" data-id="{{detail.id}}" bindtap="onAction" aria-role="button" aria-disabled="{{busy}}" aria-label="{{detail.canUse ? '使用' + detail.name : '收着'}}" hover-class="pb-press" hover-stay-time="80">{{detail.canUse ? '使用' : '收着'}}</view>
       </view>
       <view class="pb-back" bindtap="backToBag" aria-role="button" aria-label="返回背包" hover-class="pb-press" hover-stay-time="80">返回背包</view>
     </block>
@@ -129,7 +129,7 @@
           <image wx:if="{{item.fx && (item.image || item.art)}}" class="pb-row__art" src="{{item.image || item.art}}" mode="aspectFit" data-i="{{index}}" binderror="onPendingArtError" aria-hidden="true" />
           <text wx:else class="pb-tile" aria-hidden="true">{{item.name ? item.name[0] : '礼'}}</text>
           <view class="pb-row__c"><text class="pb-row__b">{{item.name || '待领奖励'}}</text><text class="pb-row__s">{{item.fx ? item.fx : '×' + item.quantity + (item.slots !== undefined ? ' · 占 ' + item.slots + ' 格' : '')}}</text></view>
-          <view class="pb-btn {{!item.canClaim || busy ? 'is-busy' : ''}}" data-operation="RECEIVE" data-id="{{item.id}}" bindtap="onAction" aria-role="button" aria-disabled="{{!item.canClaim || busy}}" aria-label="把{{item.name || '待领奖励'}}装进背包" hover-class="pb-press" hover-stay-time="80">装进背包</view>
+          <view wx:if="{{inkA}}" class="pb-btn {{!item.canClaim || busy ? 'is-busy' : ''}}" style="{{inkA}}" data-operation="RECEIVE" data-id="{{item.id}}" bindtap="onAction" aria-role="button" aria-disabled="{{!item.canClaim || busy}}" aria-label="把{{item.name || '待领奖励'}}装进背包" hover-class="pb-press" hover-stay-time="80">装进背包</view><view wx:else class="pb-btn {{!item.canClaim || busy ? 'is-busy' : ''}}" data-operation="RECEIVE" data-id="{{item.id}}" bindtap="onAction" aria-role="button" aria-disabled="{{!item.canClaim || busy}}" aria-label="把{{item.name || '待领奖励'}}装进背包" hover-class="pb-press" hover-stay-time="80">装进背包</view>
         </view>
       </block>
       <view class="pb-empty{{_sky ? ' k--sky' : ''}}" wx:if="{{counts.empty}}"><text class="pb-empty__b">背包还是空的</text><text class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。</text></view>
@@ -137,7 +137,7 @@
     <view class="pb-pane {{tabs[tabIndex].key === 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'clues'}}"><slot name="clues" /></view>
     <view class="pb-pane {{tabs[tabIndex].key !== 'items' && tabs[tabIndex].key !== 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key === 'items' || tabs[tabIndex].key === 'clues'}}">
       <!-- 掷骰局(原型 .bag2__task):这一章每站一行;归零时最上面多一行恢复 -->
-      <view class="pb-row" wx:if="{{bag.healRow}}"><view class="pb-row__c"><text class="pb-row__b">{{bag.healRow.title}}</text><text class="pb-row__s">{{bag.healRow.text}}</text></view><view class="pb-btn pb-btn--pri" data-operation="HEAL" bindtap="onAction" aria-role="button" aria-label="{{bag.healRow.title}}，恢复" hover-class="pb-press" hover-stay-time="80">恢复</view></view>
+      <view class="pb-row" wx:if="{{bag.healRow}}"><view class="pb-row__c"><text class="pb-row__b">{{bag.healRow.title}}</text><text class="pb-row__s">{{bag.healRow.text}}</text></view><view class="pb-btn pb-btn--pri" style="{{inkB}}" data-operation="HEAL" bindtap="onAction" aria-role="button" aria-label="{{bag.healRow.title}}，恢复" hover-class="pb-press" hover-stay-time="80">恢复</view></view>
       <view class="pb-task is-{{item.state}}" wx:for="{{bag.taskRows}}" wx:key="id"><text class="pb-task__i" aria-hidden="true">{{item.mark}}</text><view class="pb-row__c"><text class="pb-row__b">{{item.name}}</text><text class="pb-row__s">{{item.text}}</text></view></view>
       <slot name="tasks" /></view>
     </view>
