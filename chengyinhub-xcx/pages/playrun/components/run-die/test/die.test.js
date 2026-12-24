@@ -78,7 +78,7 @@ test('连建连拆 30 次：贴图、程序、缓冲、钟都不剩', async () =
   const S = scene({canvas: C}); S.tick(400); let n0; for (let i = 0; i < 30; i++) { const K = makeDie(S); S.tick(900); K.face('25'); S.tick(300); K.free(); if (!i) n0 = S.size.owned; } assert.equal(S.size.owned, n0); S.free();
 });
 
-test('镜头：投影和矩阵说的是同一个地方；画布不超过 1365', () => {
+test('镜头：投影和矩阵说的是同一个地方；画布按统一的倍数', () => {
   const S = scene({canvas: F.canvas(), W: 430, H: 932, dpr: 3}), V = S.view; V.dz = 1.3; V.dx = -.7; const m = V.matrix(), p = [2, 3, -20], c = [0, 1, 3].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]), q = V.proj(...p);
-  assert.ok(Math.abs((c[0] / c[2] + 1) / 2 * 430 - q.x) < 1e-3 && Math.abs((1 - c[1] / c[2]) / 2 * 932 - q.y) < 1e-3); assert.ok(932 * S.dpr <= 1365 + 1e-6); const g = V.ground(V.dist(600), 0); assert.ok(Math.abs(V.proj(...g).y - 600) < 1e-6); S.free();
+  assert.ok(Math.abs((c[0] / c[2] + 1) / 2 * 430 - q.x) < 1e-3 && Math.abs((1 - c[1] / c[2]) / 2 * 932 - q.y) < 1e-3); assert.ok(S.dpr === require('../../../core/canvas.js').moveScale(430, 932)); const g = V.ground(V.dist(600), 0); assert.ok(Math.abs(V.proj(...g).y - 600) < 1e-6); S.free();
 });
