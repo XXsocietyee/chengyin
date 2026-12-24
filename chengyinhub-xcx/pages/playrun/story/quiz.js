@@ -398,10 +398,10 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizParas(nodeId, story, add) {
     const s = (this._quizSaid || {})[str(nodeId)]
     if (!s || !this.data.dice.on) return
-    const seen = str(story).split(/\n+/).map((x) => x.trim())
-    s.lines.forEach((t) => t.split(/\n+/).forEach((x) => { const l = x.trim(); if (l && seen.indexOf(l) < 0) { seen.push(l); add({ kind: 'text', text: l }) } }))
+    const bare = (t) => t.replace(/\u2060/g, '').trim(), seen = str(story).split(/\n+/).map(bare)   // 数字里防断行的那个看不见的字不算（carol-items.js keepNumerals），不然同一句认成两句
+    s.lines.forEach((t) => t.split(/\n+/).forEach((x) => { const l = x.trim(); if (l && seen.indexOf(bare(l)) < 0) { seen.push(bare(l)); add({ kind: 'text', text: l }) } }))
     s.images.forEach((url) => add({ kind: 'image', text: '', url, altText: '' }))
-    if (s.remember && seen.indexOf(s.remember) < 0) add({ kind: 'text', text: s.remember })
+    if (s.remember && seen.indexOf(bare(s.remember)) < 0) add({ kind: 'text', text: s.remember })
   },
 
   /* ---------- 提示：按现有阶梯看下一条，不弹面板 ---------- */
