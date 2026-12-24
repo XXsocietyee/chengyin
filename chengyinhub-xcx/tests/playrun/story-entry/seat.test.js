@@ -40,7 +40,8 @@ test('落卡时字藏成透明，手机报空位不在：不算；字回来还�
 })
 test('手指只到空位这一层：按点在哪替卡说', () => {
   const at = [], p = page({ selectComponent: (s) => (s === '#nextCard' ? { hit: (x, y) => at.push([x, y]) } : null) }); p._seatTap({ detail: { x: 1, y: 2 } }); assert.deepEqual(at, [], '还没有那张卡')
-  p.data.dice.inn = {}; p._seatTap({ detail: { x: 1, y: 2 } }); p._seatTap({ changedTouches: [{ clientX: 3, clientY: 0 }], detail: { x: 9, y: 9 } }); assert.deepEqual(at, [[1, 2], [3, 0]]); const w = read('pages/play/index.wxml'); assert.match(w, /id="nextSeat"[^>]*catchtap="onSeatTap"/); assert.match(w, /data-card="diceNav" catchtap="onSeatTap"><story-next id="diceNav"/)
+  p.data.dice.inn = {}; p._seatTap({ detail: { x: 1, y: 2 } }); p._seatTap({ changedTouches: [{ clientX: 3, clientY: 0 }], detail: { x: 9, y: 9 } }); assert.deepEqual(at, [[1, 2], [3, 0]]); const w = read('pages/play/index.wxml'); assert.match(w, /id="nextSeat"[^>]*bindtouchstart="onNextDown" catchtap="onNextTap"/); assert.match(w, /data-card="diceNav" bindtouchstart="onNextDown" catchtap="onNextTap"><story-next id="diceNav"/)
+  const low = []; p.selectComponent = () => ({ down: (x) => low.push(x) }); p._seatTap({ detail: { x: 7, y: 2 } }, 'down'); assert.deepEqual(low, [7], '按下去就先变样'); const taken = read('pages/play/index.js'); ['onNextTap', 'onNextDown'].forEach((k) => assert.ok(!new RegExp('^  ' + k + '\\(', 'm').test(taken), k + ' 和页面自己的重名'))
   const nav = []; p.data.dice.inn = null; p.selectComponent = (s) => (s === '#diceNav' ? { hit: (x) => nav.push(x) } : null); p._seatTap({ currentTarget: { dataset: { card: 'diceNav' } }, detail: { x: 5, y: 6 } }); assert.deepEqual(nav, [5], '顶栏那颗罗盘也一样')
 })
 test('没开掷骰的：空位不画；「去起点」卡、章末那一行、站卡的灰底还是原来那几样', () => {
@@ -55,3 +56,11 @@ test('剧情题：描满后 0.6 秒没回才出三个点，轮着亮；回来就
 })
 test('其余几种题：等久了自己明暗，都接在同一个 0.6 秒上', () => { for (const f of ['q-choice/engine/model.js', 'q-choice/engine/multi.js', 'q-dot/engine/model.js', 'q-dot/engine/many.js', 'q-image/engine/model.js', 'q-spell/draw.js', 'q-order/draw.js', 'q-match/engine/model.js', 'q-sorting/model.js']) assert.match(read('pages/playrun/components/' + f), /breath\(/, f) })
 test('站名前那颗圆点：没画好以前空着，画不出来才是素圆', () => { assert.match(read('pages/playrun/components/story-echo/index.wxml'), /class="ec__dot" wx:elif="\{\{bare\}\}"/) })
+test('手机上开题：补的那一格等题把正文盖住了才接上，免得列表弹回第一章；没有新题面的、开发者工具里照旧马上补', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const fn = (x) => (typeof x === 'function' ? x(() => Promise.resolve({})) : x), m = fn(require('../../../pages/play/utils/play-quiz.js').methods), quiz = fn(require('../../../pages/playrun/story/quiz.js').methods)
+  const make = (o) => { const p = Object.assign({}, m, quiz, { _runSessionScope: () => ({}), _sessionKey: () => 's', _quizC: {}, _storyTop: 900, stays: [], _quizStay(x) { this.stays.push(x) }, _startOpened() {}, data: Object.assign({ sky: true, chapterFull: true, dice: { on: true }, playKit: {}, quiz: {}, paraLimit: 2, advancedPlay: { show: true, node: { nodeId: 5 } }, chapterParas: [{ kind: 'text', blk: 1, text: '一' }, { kind: 'text', blk: 1, text: '二' }] }, o), setData(x, cb) { Object.entries(x).forEach(([k, v]) => { const n = /^chapterParas\[(\d+)\]$/.exec(k), q = k.split('.'); if (n) this.data.chapterParas = this.data.chapterParas.concat([v]); else if (q[1]) this.data[q[0]][q[1]] = v; else this.data[k] = v }); if (cb) cb() } }); p._quizWill = () => p.will !== false; return p }
+  const N5 = { nodeId: 5, name: '站' }, a = make(); a._quizSeat(N5); assert.equal(a.data.chapterParas.length, 2); assert.deepEqual(a._quizOwn(), { lo: 0, hi: 1 }, '照样找得到这一站自己的话')
+  a._quizVeil({}); assert.equal(a.data.chapterParas.length, 2); t.mock.timers.tick(340); assert.equal(a.data.chapterParas.length, 3); assert.deepEqual([a.data.chapterParas[2].seat, a.stays], [1, [900]]); a._quizSeatNow(); assert.equal(a.data.chapterParas.length, 3)
+  const b = make(); b._quizSeat(N5); b._quizNow = null; b.data.quiz = {}; b._quizDrop(); assert.equal(b.data.chapterParas.length, 3, '题没起来：马上补')
+  const c = make(); c.will = false; c._quizSeat(N5); assert.equal(c.data.chapterParas.length, 3); const d = make({ sky: false }); d._quizSeat(N5); assert.equal(d.data.chapterParas.length, 3)
+})

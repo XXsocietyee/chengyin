@@ -13,7 +13,7 @@ const TARGETS = [
   'components/cy/search/index',
   'components/cy/sheet/index',
   'components/cy/upload/index',
-  'pages/play/components/story-sheet/index',
+  'pages/playkit/components/story-sheet/index',
   'pages/publishkit/components/creation-success/index',
   'pages/publishkit/components/reward-selector/index',
   'subpackageMember/coupon-qr/index',

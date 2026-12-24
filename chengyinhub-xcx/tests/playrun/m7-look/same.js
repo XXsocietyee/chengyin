@@ -1,7 +1,7 @@
 'use strict'
 // 背包、底部卡、工具卡、列表卡的 wxml 按同一份数据展开成节点，取指纹。node same.js <另一份检出的 chengyinhub-xcx> 重录 same.base.json（现在这份录自 feat/dice-run 5f3403be0）
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), { page } = require('../../lib/wxml-nodes.js')
-const FILES = { 背包: 'pages/playkit/components/proto-bag', 底部卡: 'components/proto-pop/sheet', 工具卡: 'pages/play/components/tools-sheet', 列表卡: 'pages/play/components/list-sheet' }
+const FILES = { 背包: 'pages/playkit/components/proto-bag', 底部卡: 'components/proto-pop/sheet', 工具卡: 'pages/play/components/tools-sheet', 列表卡: 'pages/playkit/components/list-sheet' }
 const NODES = [{ id: 1, name: '没有签的那一件', done: true, imgUrl: 'https://x.test/a.jpg', chapterId: 1 }, { id: 2, name: '洇开的两个字', done: true, chapterId: 2 }, { id: 3, name: '断成四截的带子', chapterId: 2 }]
 const BAG = { capacity: 6, used: 2, items: [{ id: 'a', name: '桂花糕', initial: '桂', art: 'https://x.test/cake.png', effectText: '体力 +2', canUse: true, canDiscard: true }, { id: 'b', name: '旧车票', initial: '旧', effectText: '纪念品' }], pendingRows: [{ id: 'p', name: '护身符', fx: '幸运值 +1', canClaim: true, quantity: 1 }], valueRows: [{ key: 'hp', value: 4, max: 5, name: '生命值' }], healRow: { title: '归零挑战', text: '先休息' }, taskRows: [{ id: 't', state: 'now', mark: '5', name: '阁楼的箱子', text: '正在前往' }], clues: [] }
 const ROWS = [{ a: '1', t: '第 3 张', d: '没有签的那一件' }], PICS = [{ photo: 'https://x.test/a.jpg', name: '没有签的那一件' }]

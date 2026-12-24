@@ -1247,3 +1247,37 @@ test('返回：连按两下只算一下；在故事里不归它管', async () =>
   await t.tick('leave');
   assert.equal(t.v.scene, 'story');
 });
+
+test('宠物挖到的零件：进背包一件，故事页照样弹「获得」；重发、连点不多给，丢不掉用不了；重进不再挖；断网先不打断，网好了补发', async () => {
+  const panel = require(at('components/panel-items/index.js'));
+  const nodes = Array.from({ length: 8 }, (_, i) => ({ nodeId: `${i + 1}`, name: `第${i + 1}处` }));
+  const bagOf = (t) => panel.bag({}, t.s.run, { nodes, art: () => '' });
+  for (const how of ['', 'down', 'lost']) {
+    const t = await opening(table({ topicId: 9 }));
+    await t.page('pet-open');
+    const { stop, part } = t.s.run.leg;
+    assert.ok(part);
+    let bad = how;
+    t.net = (op) => (op === 'take' && bad ? bad : '');
+    const dig = () => t.go({ type: 'act', name: 'pet.take', payload: { stop, part, art: 'x' } });
+    dig(); dig();
+    await t.rest();
+    assert.ok(t.pages.some((q) => q.type === 'pet.take'));
+    assert.equal(t.v.notice, null, how);
+    if (how === 'down') {
+      assert.equal(t.s.run.items.length, 0);
+      bad = '';
+      t.go({ type: 'page', name: 'refresh' }); t.go({ type: 'act', name: 'refresh' });
+      await t.rest();
+    }
+    bad = ''; dig(); await t.rest();
+    const mine = t.s.run.items.filter((i) => i.from === 'part');
+    assert.deepEqual(mine.map((i) => [i.stop, i.id, i.in, i.part]), [[stop, part, 'bag', true]], how);
+    assert.equal(dress({ name: 'run-pet-mode', data: {} }, t.s.run).leg.got, true);
+    const row = bagOf(t).items[0];
+    assert.deepEqual([row.canUse, row.canDiscard, row.fx], [false, false, `第 ${stop} 站用`]);
+    assert.match(row.image, new RegExp(`/pic/p-${part}\\.webp$`));
+    for (const op of ['use', 'drop']) { t.go({ type: 'page', name: 'act', payload: { op: 'item', args: { do: op, stop, from: 'part' } } }); await t.rest(); }
+    assert.equal(t.s.run.items.filter((i) => i.from === 'part').length, 1);
+  }
+});

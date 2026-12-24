@@ -22,11 +22,13 @@ function pen(V, R, d, x, w) {
 const BURN = {up: .15, lo: .06, hi: .5};
 /* 另外三套滚着不烧：离停住还剩 hi 秒，要停的那一面开始压暗、字先亮，剩 lo 秒已经点满。停稳那一刻不再换。照网页 die.js 的 FACE */
 const FACE = {hi: .5, lo: .1};
+/* 最后一次翻棱放慢：还剩 hi 弧度时开始、剩 lo 就放开，转得比 w（弧度/秒）快才慢，最慢到 min 倍，一共最多多用 most 秒。只是放得慢，物理一格不改。网页是翻棱前 .34 秒到后 .12 秒 */
+const EDGE = {hi: 1.25, lo: .35, w: 1.3, min: .38, most: .28};
 
 /* B：身子。o: {v, vel 手里那颗这一刻的速度, w 转速, field, avoid, launch?, loose?, still, crown, beat(kind, data), random?} */
 function createRoll(S, B, o) {
   const V = S.view, R = B.R, F = o.field, FL = INR * R, r = rng(Math.floor((o.random || Math.random)() * 1e9)), put = (p, q) => { B.p = p; B.q = q; };   // 坐标以镜头平时站的地方为原点。镜头这一刻退着、压着都不管，骰子的地方不跟着动
-  const vel = o.vel || [0, 0, 0], fire = B.U.kind === 2 && !o.still, front = o.crown && B.U.kind !== 2; let n = null, done = false, rush = false, lit = false, ms = 0, res;
+  const vel = o.vel || [0, 0, 0], fire = B.U.kind === 2 && !o.still, front = o.crown && B.U.kind !== 2; let n = null, done = false, rush = false, lit = false, ms = 0, res, spare = EDGE.most;
   const promise = new Promise(q => { res = q; }), beat = (k, d) => { if (k === 'hit') { B.kick(.25 + .75 * d.k); } else if (k === 'slow') B.want('heat', .12, 5); else if (k === 'flick') B.kick(.8); o.beat(k, d); };
   const H = o.still ? null : (o.heft || heft)({v: o.v, x: [B.p[0], Math.max(FL, B.p[1]), B.p[2], ...vel, ...(o.w || [0, 0, 0]), ...qn(B.q)], R, F, avoid: o.avoid, used: o.used, r, beat, now, launch: o.launch, loose: o.loose}), log = H ? H.log : {}; B.U.rf = 0;
   if (H) { log.power = H.l.power; o.beat('throw', {power: H.l.power, up: H.l.v[1]}); B.kick(.3 + .4 * H.l.power); }
@@ -37,12 +39,17 @@ function createRoll(S, B, o) {
     if (H) { if (!H.done && !H.skip()) return; put(...H.pose()); } else { const to = F.pen == null ? spot({R, cam: F.cam, zone: F.zone, avoid: o.avoid}, B.p[0], -B.p[2], FL) : {x: B.p[0], d: -B.p[2]}; put([to.x, FL, -to.d], pose(n, Math.atan2(-to.x, to.d))); }
     done = true; B.face(n); if (front) B.lit(1); log.ms = ms; const face = read(); o.beat('settle', {n}); res({n, face});
   };
+  /* 这一格放几倍。慢掉的时间记在 spare 里，用完就照常：手机再卡也停得下来。两颗一起掷的（pair.js）是一份算好的，不放慢 */
+  const pace = dt => {
+    const x = H.x; if (!x || n == null || spare <= 0) return 1; const a = H.rem(), u = ease(clamp((EDGE.hi - a) / .3, 0, 1)) * ease(clamp((a - EDGE.lo) / .2, 0, 1)) * Math.min(1, spare / .05);
+    const k = 1 - u * (1 - clamp(EDGE.w / Math.max(.1, Math.hypot(x[6], x[7], x[8])), EDGE.min, 1)), cut = Math.min(spare, dt * (1 - k)); spare -= cut; return 1 - cut / dt;
+  };
   return {
     promise, log, heft: H, get done() { return done; }, get n() { return n; },
     land(k) { if (n != null) return promise; n = k; if (H) H.num(k); if (rush || o.still) end(); return promise; },
     skip() { rush = true; end(); },
     step(dt) {
-      if (done || o.still) return; ms += dt; H.step(dt); put(...H.pose()); if (H.face) B.U.rf = H.face;
+      if (done || o.still) return; ms += dt; H.step(dt * pace(dt)); put(...H.pose()); if (H.face) B.U.rf = H.face;
       if (fire) { const up = ease(clamp(ms / BURN.up, 0, 1)), ro = Math.min(up, ease(clamp((H.rem() - BURN.lo) / (BURN.hi - BURN.lo), 0, 1))); B.burn(up, ro); if (ro < up) B.want('heat', .22 + .28 * ro, 6); }
       if (front) { const u = ease(clamp((FACE.hi - H.left) / (FACE.hi - FACE.lo), 0, 1)); if (u) { B.face(n); B.lit(u); } }
       if (o.crown && !lit && n === 20 && H.left < .13) { lit = true; B.face(20); B.want('cr', 1, 30); }   // 停稳那一帧就要读得出，所以早一口气亮
@@ -50,4 +57,4 @@ function createRoll(S, B, o) {
     }
   };
 }
-module.exports = {createRoll, field, pen, launch, pullBack, PLAN};
+module.exports = {createRoll, field, pen, launch, pullBack, PLAN, EDGE};

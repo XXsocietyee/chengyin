@@ -103,7 +103,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
   /** 这一站自己的话是第几段到第几段：站卡前面同一块的那几段 */
   _quizOwn() {
     const ps = this.data.chapterParas || [], at = ps.findIndex((p) => (p.kind === 'game' || p.kind === 'kit') && str(p.nodeId) === this._quizNode())
-    let hi = at - 1
+    let hi = (at < 0 && this._seatLate ? ps.length : at) - 1
     while (hi >= 0 && hi > at - 4 && ps[hi].kind !== 'text') hi -= 1
     if (hi < 0 || ps[hi].kind !== 'text') return null
     let lo = hi
@@ -119,7 +119,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     sels.forEach((s) => q.select(s).boundingClientRect())
     q.exec((r) => end((r && r[0]) || null, (r || []).slice(1)))
   },
-  /** 这一站最后一行的底边放到屏高的 AIM/844，网页 run.js at()。cb(滚没滚) */
+  /** 这一站最后一行的底边放到屏高的 AIM/844，网页 run.js at()。cb(滚没滚)。开着掷骰的只往下走：已经在那条线上面的就地开，不然倒回去，上一章会翻出来半秒（12-24 真机） */
   _quizAim(soft, cb) {
     const own = this.data.chapterFull && typeof this.createSelectorQuery === 'function' && this._quizOwn(), end = (moved) => { if (cb) cb(moved) }
     if (!own) { end(false); return }
@@ -128,7 +128,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     this._quizRects(['#chapter-block-' + this.data.chapterParas[own.hi].i], (box, [r]) => {
       const node = box && box.node
       if (!node || typeof node.scrollTo !== 'function' || !r || !(r.height > 0)) { end(false); return }
-      const to = Math.max(0, Math.round(box.scrollTop + r.bottom - h * (this.data.dice.on ? AIM_DICE : AIM) / 844)), far = Math.abs(to - box.scrollTop) > 1
+      const to = Math.max(this.data.dice.on ? box.scrollTop : 0, Math.round(box.scrollTop + r.bottom - h * (this.data.dice.on ? AIM_DICE : AIM) / 844)), far = Math.abs(to - box.scrollTop) > 1
       if (far || !soft) node.scrollTo({ top: far ? to : box.scrollTop, animated: !!soft && !this.data.reducedMotion })   // 不用滚也叫一次：正在滑的停下来
       if (!soft && this._quizNow) this._quizNow.top = far ? to : box.scrollTop
       end(far)
@@ -168,7 +168,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     look()
   },
   /** 外壳把会动的字画出来了：正文里那几行同一拍收掉，其余 0.3 秒淡出 */
-  _quizVeil(q) { if (q.veil) return; q.veil = true; this.setData(Object.assign({ 'quiz.veil': true, 'quiz.ms': 300 }, q.lo == null ? null : { 'quiz.lo': q.lo, 'quiz.hi': q.hi })) },
+  _quizVeil(q) { if (q.veil) return; q.veil = true; this.setData(Object.assign({ 'quiz.veil': true, 'quiz.ms': 300 }, q.lo == null ? null : { 'quiz.lo': q.lo, 'quiz.hi': q.hi })); if (this._seatLate) setTimeout(() => this._quizSeatNow(), 340) },
   _quizUp(q) { if (!q || q.up) return; q.up = true; clearTimeout(this._quizW); this._quizVeil(q); if (this.data.dice.on) this._quizNet(q) },
   /** 没交上的那一份，网好了自己原样再交，走的就是「再交一次」那颗按钮。每秒看一眼：切后台回来、网断断续续都在这一处。
    只交服务器认同一次的：逐项判靠 seq，整份交靠幂等键（q.same，_quizFail 里认）。还在路上、还在核对的不催 */

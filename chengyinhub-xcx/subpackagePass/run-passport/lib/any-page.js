@@ -3,6 +3,8 @@
    page 是故事页，job 是这一次打开 {kind: 'first' | 'seen' | 'open', key, live()}。 */
 const { tripOf, passLook, createWallet, back } = require('./any.js');
 const { cardOf } = require('./card.js');
+const sticker = require('../sticker.js');
+const { current } = require('../../../utils/pet-choice.js');
 const { toTimestamp } = require('../../../utils/datetime.js');
 const toast = require('../../../utils/toast.js');
 const { haptic } = require('../../../utils/motion.js');
@@ -29,6 +31,7 @@ function endingOf(page) {
 /** 读齐了回一个 show()：摆上去。背包已经在手上的不再读 */
 async function read(page, job, { req, book }) {
   const half = job.kind === 'open';
+  if (!half) sticker.early(current());
   const [report, , end] = await Promise.all([soon(page.loadFinishResult({})), (page.data.themeBag || {}).sessionId ? null : soon(page.refreshThemeBackpack()), half ? null : endingOf(page)]);
   return () => {
     const elapsed = tookOf(report), { summary, title, badge } = end || {}, { book: more, rewards } = report || {};
@@ -42,7 +45,7 @@ async function read(page, job, { req, book }) {
 
 function show(page, job, trip, req) {
   const half = job.kind === 'open', seen = job.kind !== 'first', on = () => job.live() && (page.data.pass || {}).on;
-  const data = { trips: [trip], seen, column: true, road: { ok: half } };
+  const data = { trips: [trip], seen, column: true, pet: current(), road: { ok: half } };
   if (seen) data.actions = half ? [] : [{ type: 'share', text: '分享' }, { type: 'route', text: '回到路线' }];
   job.free = () => { clearTimeout(job.mount); clearTimeout(job.retry); if (job.wallet) job.wallet.free(); };
   if (!half) {

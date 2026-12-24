@@ -27,14 +27,14 @@ function ink(look, p) {
 const lens = (H) => ({ hz: 200 + (H - 350) * 0.1, f: 603 * Math.max(0.72, H / 844) })
 const turn = (deg, H, hz, f) => `translateY(${(hz - H).toFixed(1)}px) perspective(${f.toFixed(1)}px) translateY(${(H - hz).toFixed(1)}px) rotateX(${deg.toFixed(2)}deg)`
 
-/** Skyline。g = { p, H, hz, f } 都是共享变量;遮罩抠不出形,末世的化边、城市的收条在这里只剩角度和淡出 */
+/** Skyline。g = { p, H, hz, f, v } 都是共享变量,v 是这一页收起着:动画每一帧都写透明度,只写在行内会被它盖回去,立到一半要收起就收不掉(12-24 真机)。遮罩抠不出形,末世的化边、城市的收条在这里只剩角度和淡出 */
 function fallUpdater(g, look) {
-  const { p, H, hz, f } = g
+  const { p, H, hz, f } = g, v = g.v || { value: 0 }
   const kind = look === 'stardust' ? 0 : look === 'survival' ? 2 : look === 'cyber' ? 3 : 1
   return () => {
     'worklet'
-    const q = p.value
-    if (q <= 0.001) return { transform: 'none', opacity: 1, filter: 'none' }
+    const q = p.value, hid = v.value
+    if (q <= 0.001) return { transform: 'none', opacity: hid ? 0 : 1, filter: 'none' }
     const ease = (t) => { 'worklet'; return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 }
     const step = (a, b) => { 'worklet'; const t = Math.min(Math.max((q - a) / (b - a), 0), 1); return t * t * (3 - 2 * t) }
     let deg = 0
@@ -47,7 +47,7 @@ function fallUpdater(g, look) {
     const back = (H.value - hz.value).toFixed(1)
     return {
       transform: 'translateY(' + up + 'px) perspective(' + f.value.toFixed(1) + 'px) translateY(' + back + 'px) rotateX(' + deg.toFixed(2) + 'deg)',
-      opacity: left,
+      opacity: hid ? 0 : left,
       filter: kind === 0 && q > 0.02 && q < 0.99 ? 'blur(' + (q * q * 5).toFixed(1) + 'px)' : 'none',
     }
   }

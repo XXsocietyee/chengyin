@@ -178,8 +178,8 @@ function scanZ(rel, out) {
 }
 
 /** 三个工作包按文件划分(同一文件只归一个包;组件目录整个归一个包) */
-const WP_C = /^pages\/play\/components\/(route-fly|chapter-dissolve|look-transition|cy-frames|cy-illus|finish-medals|fragment|play-companion)\/|^pages\/playkit\/components\/(chapter-flip|xmas-finale|medal-screen|carol-film|carol-arrive|carol-end|carol-trees|carol-pick|album-glass|play-stage|play-countin|ring-meter|scratch)\/|^components\/cy\/(celebrate|look-transition)\/|^pages\/play\/utils\/(count-roll|play-hud-overlays|reading-motion|look-fx|chapter-dissolve|play-fly|route-fly|route-card|route-card-map)\.js$|^pages\/play\/utils\/wxs\/chapter-dissolve\.wxs$|^pages\/play\/play-stage\.(wxss|wxml)$/;
-const WP_A = /^pages\/play\/[\w-]+\.(wxml|wxss)$|^pages\/play\/index\.(js|json)$|^pages\/play\/(flow|look-tokens|theme-backpack)\.(wxss|wxml)$|^pages\/play\/utils\/wxs\/story-lines\.wxs$|^pages\/play\/utils\/(story-[\w-]+|flow-walk|tilt|play-look|chapter-trail|reading-big|paper-note)\.js$|^pages\/play\/components\/story-sheet\//;
+const WP_C = /^pages\/play\/components\/(route-fly|chapter-dissolve|look-transition|cy-frames|cy-illus|finish-medals|fragment)\/|^pages\/playkit\/components\/(chapter-flip|play-companion|xmas-finale|medal-screen|carol-film|carol-arrive|carol-end|carol-trees|carol-pick|album-glass|play-stage|play-countin|ring-meter|scratch)\/|^components\/cy\/(celebrate|look-transition)\/|^pages\/play\/utils\/(count-roll|play-hud-overlays|reading-motion|look-fx|chapter-dissolve|play-fly|route-fly|route-card|route-card-map)\.js$|^pages\/play\/utils\/wxs\/chapter-dissolve\.wxs$|^pages\/play\/play-stage\.(wxss|wxml)$/;
+const WP_A = /^pages\/play\/[\w-]+\.(wxml|wxss)$|^pages\/play\/index\.(js|json)$|^pages\/play\/(flow|look-tokens|theme-backpack)\.(wxss|wxml)$|^pages\/play\/utils\/wxs\/story-lines\.wxs$|^pages\/play\/utils\/(story-[\w-]+|flow-walk|tilt|play-look|chapter-trail|reading-big|paper-note)\.js$|^pages\/playkit\/components\/story-sheet\//;
 function wp(file) { return WP_C.test(file) ? 'C' : WP_A.test(file) ? 'A' : 'B'; }
 
 function main() {

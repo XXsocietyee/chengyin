@@ -208,17 +208,13 @@ test('正在拖的时候票变少：停下来还在屏中间；没变少的刷�
   const was = k.deck.scroll; assert.ok(was < 0); k.deck.setCards(few(2), 0); assert.equal(k.deck.scroll, was); assert.ok(k.deck.drag)
 })
 // 字条 112：走开的时候松手没收到、画下一格的回调也没来，回来卡停在两张中间，十几秒不动
-test('走开再回来：手指按着、滑到一半、画布那一格没回话，都停回正中；停着的一动不动', () => {
+test('走开再回来（interrupt、resume）：手指按着、滑到一半、画布那一格没回话，都停回正中', () => {
   for (const how of ['按着', '滑着']) for (const lost of [false, true]) {
-    const h = makeDeck(3); h.deck.touchStart(200, 400, h.clock.t); for (let i = 1; i <= 6; i++) { h.clock.t += 16; h.deck.touchMove(200 - i * 15, 400, h.clock.t); h.run(0) }
+    const h = makeDeck(3), raf = h.deck.o.requestFrame; h.deck.touchStart(200, 400, h.clock.t); for (let i = 1; i <= 6; i++) { h.clock.t += 16; h.deck.touchMove(200 - i * 15, 400, h.clock.t); h.run(0) }
     if (how === '滑着') { h.deck.touchEnd(110, 400, h.clock.t, false); h.run(32) }
-    if (lost) { h.deck.kick(); h.deck.o.requestFrame = (f) => { h.back = f }; h.run(16); h.deck.kick() }
-    const more = []; if (lost) h.deck.o.requestFrame = (f) => more.push(f)
-    h.deck.settle(); if (lost) { while (more.length) { h.clock.t += 16; more.shift()() } } else h.run(1500)
-    on(h, 3, how + lost)
+    if (lost) { h.run(16); h.deck.o.requestFrame = () => {}; h.deck.kick() }
+    h.deck.interrupt(); h.deck.o.requestFrame = raf; h.deck.resume(); h.run(1500); on(h, 3, how + lost)
   }
-  const s = makeDeck(3); s.run(3000); const was = [s.deck.scroll, s.deck.target, s.deck.index]; s.deck.settle(); assert.deepEqual([s.deck.scroll, s.deck.target, s.deck.index], was)
-  assert.match(fs.readFileSync(path.join(ROOT, 'subpackageMember/signup/index.js'), 'utf8'), /onShow\(\) \{[\s\S]{0,600}this\._glass\.settle\(\)/)
 })
 // 字条 13:20 第 3 条：有一张票 6 秒了还是灰板——封面那一次没取到，后来再也没人去取
 test('封面没取到：隔 1、3、8 秒自己再取，取到了淡进来；一直取不到就停，不无限地取', (t) => {

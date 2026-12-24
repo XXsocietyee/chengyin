@@ -26,7 +26,9 @@
 - `shot(p)`：手翻的时候画一帧。`p = {clock, a 上片几度, low 下页是第几张, leaves: [{i, t 中缝那头几度, k 弯多少, tw 往哪边偏, rest}], cast: [多远, 多宽, 多浓], shade: 同样三个数, hide 正拿在手里的那样东西}`，`hand.js` 的 `pose()` 给的就是它。另有 `items` 清点的东西落到 `tally` 的第几毫秒（0 还没落，不给或无穷大是全落好了）；`glow` 纸角掀起来的时候那道往上走的光，0 到 1，没有就是没有光。
 - `pace(毫秒)`：每画一帧告诉它上一帧隔了多久。连着掉帧自己轻一档，不升回去，回现在第几档；切后台回来那一下不算。`level` 能看、能直接设，0 是全开。事情一样不少，只是画得省。
 - `things`：页上能点的，`[{id, s 第几个跨页（0、1）, up 在上页还是下页, x, y, w, h, rz, z, name}]`，单位是页面像素，x 从正中算，y 离中缝多远。
-- `await lift(id)`：这样东西单独画大的一张 `{canvas, w, h}`，给放大用。现在还没人用。
+- `await lift(id)`：这样东西单独画大的一张 `{canvas, w, h}`，拿起来看的时候用（`pick.js`）。`things` 每次现读，清点重排以后位置会变。
+- 印在页上的章、徽章、卡不在 `things` 里：画它的那一处叫 `o.note({kind, q, x, y, w, h, paint})`，记在那一面的 `spots` 上，`paint(画笔, {k, make, rest})` 在同一处再画一枚。加了新的画法记得也叫。
+- 拿在手里那一层：`pick.js` 点到哪样、正反面长什么样，`hold.js` 手里怎么动，`hold-gl.js` 怎么画。拿着的时候书停着，不备页。
 - `title(t)` 可能没有：清点时标题写什么，空的照旧写地名和日期。
 - 看过的再进来（`film.js` 的 `seen`）不叫 `scene`，第一帧就是 `shot`，停在跨页 0；分享图（`share.js`）另开一块画布，按 `stillScale` 再 `open` 一次、`shot` 一帧。所以 `shot` 不能靠前面演过什么。
 - `off()`：放掉显卡里的东西，叫两次没事。
@@ -35,7 +37,7 @@
 
 停着等人点：
 - `once` 收到真：只画一张（分享图），不备 `calm`。
-- `calm(怎么画, 钟)` 可能没有。停着的一格：头三回照原样画、抄图、描轮廓，之后只画一小张桌面叠上去（`calm.js`）。`calm(null)` 又动了。减弱动态没有它，停住就不画。书里画桌面的那一处要认 `calm.skip`、`calm.dry`。
+- `calm(怎么画, 钟)` 可能没有。停着时每格都叫：第一格照原样画；第二格在黑底、灰底上各描一遍书，做成一张「衣服」（`calm.js`）；之后书不再画，每格只画满分辨率的桌面，盖上衣服，和照原样画的逐点差不超过 2。桌面贵的先烘好、只算会动的：`city-rest.js`、`paper-rest.js`、`survival-rest.js`，星尘是 `stardust-fs.js` 的 `DESK.rest`。改了动着的桌面，这几份跟着改，`playrun-passport-rest.test.js` 会对数。`calm(null)` 又动了。减弱动态没有它，停住就不画。书里画桌面的那一处要认 `calm.skip`。
 - 着色器头一回真用上，手机才现编，一卡就是大半秒。所以结局停着的时候 `film.js` 的 `warm` 把每一段先各画一格，最后把第一格留在屏上。加了新的着色器，看看 `WARM` 里有没有哪一格用到它。
 
 ## 前面各站的页
@@ -62,3 +64,18 @@
 停在哪一页按「回到票夹」（或者最后一页再往上划）都就地合上，不翻到别处。
 
 样例玩家在 `tests/playrun/passport-samples.js`：`open(名字, 读图)` 回上面这几样。
+
+## 声音
+
+`sound.js` 放，`film.js` 说什么时候：落桌、掀起一张、章碰到纸、封面合到底。跟「音频」那个开关（`utils/sound-prefs.js`），关着一个播放器都不建；减弱动态照响。
+
+`sound/` 里的四个文件都是 [Kenney](https://kenney.nl) 的，CC0 1.0（https://creativecommons.org/publicdomain/zero/1.0/），原样没改，取自 npm 包 `game-sound-effects@0.2.5`：
+
+| 文件 | 原来叫 | 哪一套 |
+|---|---|---|
+| `turn.mp3` | `bookFlip2` | RPG Audio |
+| `land.mp3` | `bookPlace1` | RPG Audio |
+| `stamp.mp3` | `impactSoft_heavy_000` | Impact Sounds |
+| `shut.mp3` | `bookClose` | RPG Audio |
+
+网页那份（`assets/sfx/*.mp3`）没有进公开仓库，这里取不到。

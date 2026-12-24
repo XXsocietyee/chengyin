@@ -155,7 +155,7 @@ for (const [code, msg] of [[400, '参数不合规'], [404, '报名记录不存�
 
 function qrCompletion(code, msg) {
   const h = harness();
-  const { instance: ticket, spec } = h.load('pages/play/components/scene-qr-ticket/index.js', 'Component');
+  const { instance: ticket, spec } = h.load('pages/playkit/components/scene-qr-ticket/index.js', 'Component');
   ticket.data.registrationId = '71';
   spec.lifetimes.attached.call(ticket);
   h.reply(h.requests[0], 200, '', { qrcodeUrl: 'qr-1', expiresAt: Date.now() + 300000 });

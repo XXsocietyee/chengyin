@@ -28,6 +28,14 @@ test('雷达:下一站在范围内交给地图画;超出范围给边上指针的
   assert.equal(topbar.rimPointer(null, north, 0), null)
 })
 
+test('人离下一站很远：圆里以下一站为中心，不画「我」也不出指针；近了照旧以人为中心', () => {
+  const set = [], page = Object.assign({ data: { ...topbar.data, navMap: true, fmPlayer: { lat: 40, lng: -74 }, nextNode: { lat: 31.24, lng: 121.47 } }, setData(o) { set.push(o); Object.assign(this.data, o) } }, topbar.methods(() => {}))
+  page._refreshNavRim(); assert.deepEqual([page.data.navFar, page.data.navRim], [true, null])
+  page.data.fmPlayer = { lat: 31.2304, lng: 121.4737 }; page._refreshNavRim(); assert.equal(page.data.navFar, false); assert.notEqual(page.data.navRim, null)
+  const x = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8')
+  assert.match(x, /player="\{\{navFar \? null : fmPlayer\}\}"/); assert.match(x, /center="\{\{!navFar && fmPlayer/); assert.match(x, /radar__me" wx:if="\{\{!radarImg && !navFar\}\}"/)
+})
+
 test('案件册:有内容才在顶栏放这颗;打开时关系与日志按主题叫法排好', async () => {
   const empty = host({ '/api/play/journey/casebook': { code: 200, data: { facts: [], relations: [], costs: [], log: [] } } })
   empty.page._probeCasebook(); await flush()

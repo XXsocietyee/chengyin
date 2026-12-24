@@ -86,7 +86,7 @@ async function bud(x, box, name, no, o) {
 
 // 站名：正中落在 y。旁边写了站名，章里就不再写，换成到站的时间
 function title(x, W, name, at, y, w, h, align, big) { const q = flow(x, name, w, h, { size: W * big, least: W * LEAST, lines: [...name].length > 6 ? 3 : 1, lead: 1.2 }); put(x, q, at, y - q.h / 2, align); }
-const visa = (x, a, b, r, s, i, o) => hit(x, a, b, r, { i, top: s.time, date: o.date, route: o.route, seed: o.seed }, o);
+const visa = (x, a, b, r, s, i, o) => { const go = (y, q) => hit(y, a, b, r, { i, top: s.time, date: o.date, route: o.route, seed: o.seed }, q); if (o.note) o.note({ kind: 'seal', x: a - r * 1.24, y: b - r * 1.24, w: r * 2.48, h: r * 2.48, paint: go }); return go(x, o); };
 
 /* ---------- 一面 ---------- */
 // 哪儿不放小图标：图、字、章底下

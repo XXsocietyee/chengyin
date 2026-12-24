@@ -6,6 +6,7 @@ const R = require('./run.js')
 const { shot, flat, MOST } = require('./page-shot.js')
 const { stuff, early, palOf } = require('./stuff.js')
 const A = require('./ahead.js'), { pack, has, warm } = A
+const Hand = require('./hand.js')
 const { current } = require('../../utils/pet-choice.js')
 const DPR = 1.5, IDLE = 500, HOME = 2500
 const HOLD = 6000      // 东西都下来了，最多再等它备这么久
@@ -18,7 +19,7 @@ const FONT = '-apple-system,"PingFang SC","Helvetica Neue",sans-serif'
 
 function create(page) {
   let canvas = null, half = null, rest = null, game = null, sig = '', shown = null, turn = 0, timer = null, home = null, style = '', doing = '', wait = null, cut = 0, lift = false, got = false, sky = false, late = false
-  const now = () => Date.now(), raf = (fn) => canvas.requestAnimationFrame(fn), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
+  const hand = Hand.create(), now = () => Date.now(), raf = (fn) => canvas.requestAnimationFrame(fn), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
   const item = () => (page.data.ticketList || [])[page.data.currentSwiperTicket]
   const key = () => { const t = item(), d = page.data; return t ? JSON.stringify([t.wKey, t.wEnter, t.wLook, t.wTitle, t.wSub, t.wTag, t.wImg, t.wGo, d.ticketList.length, d.currentTeam, current()]) : '' }
   const calm = () => { const g = page._glass; return !!g && !g.dead && !g.raf && !g.drag && !g.pending && page.data.glassOn && !page.data.flipped && !page._hidden }
@@ -29,6 +30,7 @@ function create(page) {
     clearTimeout(timer)
     if (rest) rest.off()
     if (game) game.stop()
+    hand.stop()
     if (half) { try { half.off() } catch (e) { /* 画布已经没了 */ } }
     rest = game = half = shown = null
     sig = doing = ''
@@ -149,7 +151,7 @@ function create(page) {
     if (gone()) return
     got = true
     soon()
-    const c = pic.boxes[0], o = Object.assign({ gl, w: W, h: H, dpr, make, rest: let_, page: pic, at: [c.x + c.w / 2, c.y + c.h / 2], seed: Number(t.ownerId) || 7 }, more)
+    const c = pic.boxes[0], o = Object.assign({ gl, w: W, h: H, dpr, make, rest: let_, page: pic, touch: hand.touch, at: [c.x + c.w / 2, c.y + c.h / 2], seed: Number(t.ownerId) || 7 }, more)
     const ready = await kit.front(o)
     if (gone() || !ready) { if (ready) ready.off(); if (!gone()) throw new Error('enter 画不了'); return }
     half = ready
@@ -205,14 +207,16 @@ function create(page) {
     game = R.play(Object.assign({
       kit: shown.kit, half, side: 'front', raf, now, ready: o.url ? ready : null, lost: () => shown.gl.isContextLost(),
       vib: (v) => { try { wx.vibrateShort({ type: Array.isArray(v) || v > 30 ? 'medium' : 'light', fail() {} }) } catch (e) { /* 不震也行 */ } },
-      onBroken: () => { const { url, fall } = o; game = null; stay(); if (url) short(url, fall) },
+      onBroken: () => { const { url, fall } = o; game = null; hand.stop(); stay(); if (url) short(url, fall) },
       onEnd: (how) => {
         game = null
+        hand.stop()
         if (how !== 'turn') { stay(); if (bad) page._enterDrop(true); return }
         const t = item(), note = { look: t.wEnter, pal: shown.pal, pet: shown.pet, at: shown.at, page: shown.page, pic: shown.file, tint: shown.tint, keep: half.keep ? half.keep() : null }
         leave(o.url, note, stay)
       },
     }, o))
+    if (shown.kit.TOUCH) hand.tilt(wx)
   }
   /** 关掉票夹再开，两页之间不滑。开不了就叫 fail 回到票夹 */
   function leave(url, note, fail) {
@@ -304,8 +308,12 @@ function create(page) {
     tap(x, y) {
       if (!game) return
       const b = shown.page.boxes.find((q) => q.id === 'back')
-      if (b && x < b.x + b.w + 12 && y > b.y - 12 && y < b.y + b.h + 12) game.back(); else game.fast()
+      if (b && x < b.x + b.w + 12 && y > b.y - 12 && y < b.y + b.h + 12) game.back()
+      else if (shown.kit.TOUCH) hand.down(x, y)   // 可能是要拖：松手时没拖开才算轻点
+      else game.fast()
     },
+    drag(x, y) { hand.move(x, y) },
+    lift(cancelled) { if (hand.up(cancelled) && game) game.fast() },
     /** 从游戏页倒着回来：备好以后从交接那一格放回去。太久没好就直接露出票夹 */
     home() { home = true; setTimeout(() => { if (home) { home = null; if (!page._unloaded) page.setData({ enterDim: false }) } }, HOME) },
   }

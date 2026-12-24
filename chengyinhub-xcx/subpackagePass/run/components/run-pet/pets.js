@@ -23,8 +23,8 @@ const OWN = {
 };
 /* 这一句由这一只来说：换成它自己的说法，填上名字。所有要显示的句子都过这里 */
 const speakAs = (text, pet) => { const id = idOf(pet), t = String(text || ''); return petLine(OWN[id][t] || t, id); };
-/* 五只的个头，从各自的图上量的，和 App 用同一份：top 头顶多高，half 半边多宽，都按画图用的那个身高（阿蓬站直）算 */
-const SIZE = { peng: { top: .98, half: .53 }, douya: { top: 1.02, half: .28 }, gudu: { top: .76, half: .44 }, mashu: { top: .73, half: .51 }, mian: { top: .82, half: .41 } };
+/* 五只的个头，从各自的图上量的，和 App 用同一份：top 头顶多高，half 半边多宽，都按画图用的那个身高（阿蓬站直）算；foot 脚底比阿蓬高多少，影子跟着抬；side 头两边宽的，故事角落的气泡再让开点 */
+const SIZE = { peng: { top: .98, half: .53, foot: 0 }, douya: { top: 1.02, half: .28, foot: .04 }, gudu: { top: .76, half: .44, foot: 0 }, mashu: { top: .73, half: .51, foot: .03, side: .5 }, mian: { top: .82, half: .41, foot: .04 } };
 /* 摸的时候飘出来的那一撮是什么颜色 */
 const FUR = { peng: '#ff9a3c', douya: '#f5c53a', gudu: '#5fe0d2', mashu: '#f9bcc1', mian: '#f4efe6' };
 const idOf = pet => petOf(pet).id, sizeOf = pet => SIZE[idOf(pet)];

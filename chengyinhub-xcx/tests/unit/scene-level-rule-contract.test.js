@@ -138,7 +138,7 @@ test('scene-sheet 是唯一纵向滚动区,club-edit 深链也保留脏表单确
     'pages/club/components/cy/scene-club-edit/index.wxml',
     'subpackageMember/components/cy/scene-game-coupon-wallet/index.wxml',
     'subpackageRoam/components/cy/scene-roam-history/index.wxml',
-    'pages/play/components/scene-roam-discover/index.wxml',
+    'pages/playkit/components/scene-roam-discover/index.wxml',
     'subpackageRoam/components/cy/scene-roam-task-list/index.wxml',
   ]
   for (const component of verticalSceneComponents) {

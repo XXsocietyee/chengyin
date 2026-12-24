@@ -31,7 +31,7 @@ function draw(owner, st, x0, x1) {
   put(owner, '.rp__h0', { transform: 'translateX(' + x0.toFixed(2) + 'px)' }); put(owner, '.rp__h1', { transform: 'translateX(' + x1.toFixed(2) + 'px)' });
   var id = st.a + ',' + st.b + ',' + st.r.join(), c, i; if (st.id === id) return; st.id = id; c = cols(st.r, st.a, st.b);
   for (i = 0; i < 3; i++) { put(owner, '.rp__col' + i, { width: c[i][1].toFixed(2) + 'px', transform: 'translateX(' + c[i][0].toFixed(2) + 'px)', opacity: c[i][2] ? 1 : 0.45 }); put(owner, '.rp__reel' + i, { transform: 'translateY(' + -52 * c[i][2] + 'px)' }); }
-  for (i = 0; i < 4; i++) put(owner, '.rp__ar' + i, { opacity: free(st.r, i > 1 ? 1 : 0, st.a, st.b, i % 2 ? 1 : -1) ? 1 : 0.22 });
+  for (i = 0; i < 4; i++) put(owner, '.rp__ar' + i, { opacity: free(st.r, i > 1 ? 1 : 0, st.a, st.b, i % 2 ? 1 : -1) ? 1 : 0.65 });
 }
 function grip(v, was, owner) {
   if (!owner) return;

@@ -5048,6 +5048,10 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 int stop = diceInt(args, "stop");
                 return DiceRunExtras.touch(run, dice.road, stop, d20) ? "dr:touch:" + stop : null;
             }
+            case "take": {
+                int stop = diceInt(args, "stop");
+                return DiceRunExtras.take(rules, run, dice.road, stop) ? "dr:take:" + stop : null;
+            }
             case "accept":
                 if (!DiceRunEngine.accept(rules, run, at)) return null;
                 diceTags(dice, before);

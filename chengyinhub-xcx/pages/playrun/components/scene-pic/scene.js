@@ -38,7 +38,7 @@ const SETS = {
 const setOf = (look, pal) => { const s = SETS[lookOf(look)]; return s && s.pals[palOf(pal)] ? s : null; };
 const url = (look, pal, name) => `${NET}${lookOf(look)}-${palOf(pal)}-${name}-${SETS[lookOf(look)].pals[palOf(pal)][0].split(' ')[NAMES.concat('story').indexOf(name)]}.webp`;
 const hasStory = (look, pal) => { const s = setOf(look, pal); return !!s && s.pals[palOf(pal)][0].split(' ').length > 3; };
-const tiny = (look, pal, story) => `${BAG}${lookOf(look)}-${palOf(pal)}${story ? '-s' : ''}.webp`, wet = look => `${BAG}${lookOf(look)}-wet.webp`;
+const tiny = (look, pal, story) => `${BAG}${lookOf(look)}-${palOf(pal)}${story ? '-s' : ''}.jpg`, wet = look => `${BAG}${lookOf(look)}-wet.png`;   // 包里的不用 webp：安卓的 Skyline 画不出来
 /** 图盖到屏上。mode：哪一种镜头（run-pet/space.js 的名字），地平线跟着它；也可以直接给地平线的 y。z 一个图像素几个页面像素，x、y 图的左上角，cx、hor 灭点 */
 function fit(W, H, mode) {
   const hor = typeof mode === 'number' ? mode : view(mode || 'duel', W, H).hor, k = Math.max(focal(H) / F0, (W + EDGE * 2) * S0 / W0, (hor + 10) * S0 / HZ, (H - hor + EDGE) * S0 / (H0 - HZ)), z = k / S0;
@@ -61,7 +61,7 @@ const tones = (look, pal) => { const p = setOf(look, pal).pals[palOf(pal)]; retu
 /** 故事底铺进一块比屏多出 out 的地方要写的样式，和掷骰那一屏对得上 */
 function cover(W, H, out) { const f = fit(W, H), n = v => Math.round(v * 100) / 100; return `background-size:${n(W0 * f.z)}px ${n(H0 * f.z)}px;background-position:${n(f.x + out)}px ${n(f.y + out)}px`; }
 /** 故事底的小图，读成能写进样式的一串（不到 1 KB）；读不了给空 */
-const dusk = (look, pal) => new Promise(r => { try { wx.getFileSystemManager().readFile({ filePath: tiny(look, pal, 1), encoding: 'base64', success: q => r('data:image/webp;base64,' + q.data), fail: () => r('') }); } catch (e) { r(''); } });
+const dusk = (look, pal) => new Promise(r => { try { wx.getFileSystemManager().readFile({ filePath: tiny(look, pal, 1), encoding: 'base64', success: q => r('data:image/jpeg;base64,' + q.data), fail: () => r('') }); } catch (e) { r(''); } });
 /** 故事页那张压暗的 */
 const story = (look, pal) => (hasStory(look, pal) ? store.get(url(look, pal, 'story')) : Promise.resolve(null));
 module.exports = { SETS, NAMES, NET, setOf, url, tiny, wet, fit, boxes, drift, early, behind, layers, story, tones, cover, hasStory, dusk, S0, F0, CX, HZ };

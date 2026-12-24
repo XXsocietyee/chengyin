@@ -63,6 +63,7 @@ async function paintSum(side, sum, o) {
 const print = (x, im, box, o, fine = .62, rim = 0) => paintLine(x, box, { names: [''], image: im, rim }, { ...o, W: o.W * fine });
 // 徽章是一枚圆章，外面绕一圈扭索；卡是竖的一张，双线框
 async function gem(x, q, c, kind, no, o) {
+  if (o.note) o.note({ kind, q, x: c.x, y: c.y, w: c.w, h: c.h, paint: (y, z) => gem(y, q, c, kind, no, { ...o, ...z, note: null }) });
   const { W } = o, low = foot(q, c.w, W), h = c.h - low, cx = c.x + c.w / 2, cy = c.y + h / 2, w = kind === 'badge' ? Math.min(c.w, h) : Math.min(c.w, h / 1.32), z = kind === 'badge' ? w : w * 1.32, box = { x: cx - w / 2, y: cy - z / 2, w, h: z };
   if (kind === 'badge') { const R = w / 2; if (q.image) { x.save(); x.beginPath(); x.arc(cx, cy, R * .84, 0, TAU); x.clip(); const e = R * .95; await print(x, q.image, { x: cx - e, y: cy - e, w: e * 2, h: e * 2 }, o); x.restore(); rose(x, { x: cx, y: cy, r0: R * .84, R }, o.k, tone.ink); } else { rose(x, { x: cx, y: cy, r0: R * .30, R }, o.k, tone.ink); x.fillStyle = tone.ink; (no % 2 ? paw : die)(x, cx, cy, R * .20); } } else {
     x.save(); x.strokeStyle = tone.ink; x.lineWidth = W * .0040; x.strokeRect(box.x, box.y, w, z); x.lineWidth = W * .0016; const m = w * .045; x.strokeRect(box.x + m, box.y + m, w - m * 2, z - m * 2); x.beginPath(); x.rect(box.x + m, box.y + m, w - m * 2, z - m * 2); x.clip();

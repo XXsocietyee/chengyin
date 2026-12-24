@@ -336,7 +336,7 @@ async function book(o, X) {
     return {
       Z, F, again, cues: { pass: [[PASS.land, 'slam'], ...X.cues], press: [[PRESS.hit, 'slam']] }, scene,
       shot: (p) => { draw({ a: p.a, low: p.low, leaves: p.leaves, cast: p.cast, shade: p.shade, glow: p.glow, hide: p.hide && (p.hide.id || p.hide), lay: fell(p.items) }); },
-      things: [...B.cards.filter((c) => c.id).map((c) => ({ id: c.id, s: 0, up: 1, x: c.x - W / 2, y: -c.y, w: c.w, h: c.h, rz: c.r / RAD, z: c.print ? 0 : 2, name: c.name })), ...bag.filter((q) => !q.of).map((q) => { const [x, y] = spot(q); return { id: q.id, s: 1, up: q.up, x, y, w: q.w, h: q.h, rz: q.rot, z: 0, name: q.kind === 'die' ? `掷出 ${trip.dice[q.n].n}` : q.kind === 'snap' ? '拍的照片' : tone.stub.name }; })],
+      get things() { return [...B.cards.filter((c) => c.id).map((c) => ({ id: c.id, s: 0, up: 1, x: c.x - W / 2, y: -c.y, w: c.w, h: c.h, rz: c.r / RAD, z: c.print ? 0 : 2, name: c.name })), ...bag.filter((q) => !q.of).map((q) => { const [x, y] = spot(q); return { id: q.id, s: 1, up: q.up, x, y, w: q.w, h: q.h, rz: q.rot, z: 0, name: q.kind === 'die' ? `掷出 ${trip.dice[q.n].n}` : q.kind === 'snap' ? '拍的照片' : tone.stub.name }; })]; },
       lift: async (id) => { const c = B.cards.find((q) => q.id === id), q = c || bag.find((n) => n.id === id); if (!q) return null; const D = Math.min(1000 / q.w, MAX_SIDE / Math.max(q.w, q.h)); return { canvas: c ? c.big(D) : art[q.kind](q, D), w: q.w, h: q.h }; },
       off: () => { E.off(); if (dust) gl.deleteBuffer(dust.b); },
     };

@@ -116,6 +116,7 @@ function methods() {
               if (G) {
                 L.dll = G.offset(co.length ? co : L.bounds ? [[(L.bounds[0] + L.bounds[2]) / 2, (L.bounds[1] + L.bounds[3]) / 2]] : []);
                 if (nodes.length && !G.fits(L, nodes.length, co)) { this._flyWhy = 'manifest stale'; fallback(); return; }
+                G.fetchFilm(this._look, L, base);
               }
               this._flyLayout = L; const raw = L.img ? base + L.img[this._flyKind()] : ''; const cap = (u, f) => (G && G.capped ? G.capped(u, L, OSS_MAPS, f) : u); this._flyImg = cap(raw);
               // code-perf P0-3:预取底图(与 <image> 同一地址);第三轮:贴图封顶(fly-geo.js capped)

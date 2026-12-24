@@ -5,8 +5,9 @@ const { paint, empty, sheet, spots } = require('./city-paint.js');
 const { falling, riffle, unfold, rising, away, THRIFT } = require('./city-move.js');
 const { lifter } = require('./ticket.js');
 const { createCalm } = require('./calm.js');
+const { rest: resting } = require('./city-rest.js');
 const { layout, fill, large, FROM } = require('./city-bag.js');
-const { engine, shoot, hold, hold2, hold3, quick, stone, press, scene, lower, flying, bits, CLEAR, at, rest: REST, LONG, HIT, STILL } = require('./city-gl.js');
+const { engine, shoot, hold, hold2, hold3, quick, press, scene, lower, flying, bits, CLEAR, at, rest: REST, LONG, HIT, STILL } = require('./city-gl.js');
 const { cityTint } = require('./skins/passport.js');
 const { gone: GONE } = require('./skins/passport-cyber.js');
 const { MAX_SIDE, freeCanvas } = require('./lib/core/canvas.js');
@@ -81,7 +82,7 @@ async function start(o) {
   const open_ = (u) => opening(u, pop); hold3(E, view, F, unfold(T.pass.cover[1], open_, OPENED, FLIP_)); lap('连翻备好');
 
   const lift = lifter(gl, Z, make, o.ticket, dpr); if (lift) o.keep(lift.off); lap('票'); await rest();
-  if (!still && !o.once) { E.calm = createCalm(gl, { size: [gl.canvas.width, gl.canvas.height], scale: 1 / 4, desk: (clk, R) => stone(E, clk, R), back: () => E.bind(6, E.soft) }); o.keep(E.calm.off); await rest(); }
+  let calm_ = null; if (!still && !o.once) { calm_ = resting(E, Z); o.keep(calm_.off); E.calm = createCalm(gl, { size: [gl.canvas.width, gl.canvas.height], desk: calm_.desk }); o.keep(E.calm.off); await rest(); }
   const LAY = T.tally.items[0] - FROM, [T0, T1] = T.tally.turn, back = { ...REST, pop }, fell = (t) => (t === undefined || t === Infinity ? move.lying(lying, Infinity) : move.lying(lying, t - LAY));
   // 停在第二个跨页：书是整图，只画上面的东西和盖着它们的面板
   const upTo = (S) => { const A = (180 - FLAT) * RAD, ca = Math.cos(A), sa = Math.sin(A); return { ...S.lo, ...CLEAR, uF: [-1, ca, sa], uF_low: 0, uSg: [-1, 1], uVd: S.see(S.V[1] * ca - S.V[2] * sa, S.V[1] * sa + S.V[2] * ca) }; }; // 翻过去那一张的背面
@@ -122,12 +123,12 @@ async function start(o) {
     const kept = p.a === LIFT && !/^(photo|sticker)/.test(p.hide || ''), n = far || (L && L.rest) ? 2 : 0; if (ahead || (o.here && !n) || !kept || (d && n !== 2)) shoot(E, view, F, q); else turning(q, n);
   };
 
-  const things = spots(photos.length).map((s, i) => ({ id: `photo-${i}`, s: K, up: 1, x: (s.x - .5) * W, y: -s.y * W, w: s.w * W, h: s.q * W, rz: s.r, z: 0, name: trip.route || '照片' }))
+  const things = () => spots(photos.length).map((s, i) => ({ id: `photo-${i}`, s: K, up: 1, x: (s.x - .5) * W, y: -s.y * W, w: s.w * W, h: s.q * W, rz: s.r, z: 0, name: trip.route || '照片' }))
     .concat(view.cards.map((q) => ({ id: 'sticker', s: K, up: 1, x: q.x - W / 2, y: -q.y, w: q.w, h: q.h, rz: q.r / RAD, z: 2, name: '贴纸' })))
     .concat(bag.list.map((q) => ({ id: q.id, s: K + E.last_(), up: q.up ? 1 : 0, x: q.x + q.w / 2 - W / 2, y: q.up ? H - q.y - q.h / 2 : q.y + q.h / 2, w: q.w, h: q.h, rz: q.rot, z: 0, name: q.name })));
   const big = async (id) => {
     const q = bag.list.find((v) => v.id === id); if (q) return large(q, make);
-    const c = things.find((v) => v.id === id); if (!c) return null; const im = id === 'sticker' ? sticker : photos[Number(id.slice(6))], s = Math.min(1000 / c.w, 1300 / c.h), canvas = make(Math.round(c.w * s), Math.round(c.h * s)), v = Math.max(canvas.width / im.width, canvas.height / im.height);
+    const c = things().find((v) => v.id === id); if (!c) return null; const im = id === 'sticker' ? sticker : photos[Number(id.slice(6))], s = Math.min(1000 / c.w, 1300 / c.h), canvas = make(Math.round(c.w * s), Math.round(c.h * s)), v = Math.max(canvas.width / im.width, canvas.height / im.height);
     canvas.getContext('2d').drawImage(im, (canvas.width - im.width * v) / 2, (canvas.height - im.height * v) / 2, im.width * v, im.height * v); return { canvas, w: c.w, h: c.h };
   };
   // 停着的时候叫：第 i 个跨页的两面照整分辨率重画、换上。画到一半人走了就放干净
@@ -140,7 +141,7 @@ async function start(o) {
     lying.forEach((q) => E.toss(q.t)); E.toss(E.clean); E.clean = page; bag = b; lying = L;
   });
   const drop = (i) => { const t = E.pg[i - K]; if (dead || !t) return; delete E.pg[i - K]; E.toss(t); };
-  return { Z, F, ms, spent: () => { [1, 3].forEach((i) => { if (!dead && E.held[i]) { E.toss(E.held[i]); E.held[i] = null; } }); }, sheets: K, load, drop, again, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(), scene: scene_, shot, calm: E.calm && E.calm.frame, things, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), get level() { return E.light; }, set level(v) { E.light = v; }, pace: pacer({ ...THRIFT, get: () => E.light, set: (v) => { E.light = v; } }), off: () => { if (!dead) { dead = true; if (E.calm) E.calm.off(); if (lift) lift.off(); E.off(); } } };
+  return { Z, F, ms, spent: () => { [1, 3].forEach((i) => { if (!dead && E.held[i]) { E.toss(E.held[i]); E.held[i] = null; } }); }, sheets: K, load, drop, again, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(), scene: scene_, shot, calm: E.calm && E.calm.frame, get things() { return things(); }, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), get level() { return E.light; }, set level(v) { E.light = v; }, pace: pacer({ ...THRIFT, get: () => E.light, set: (v) => { E.light = v; } }), off: () => { if (!dead) { dead = true; if (E.calm) { E.calm.off(); calm_.off(); } if (lift) lift.off(); E.off(); } } };
 }
 
 module.exports = { open, opening, pressing, closing, cues, flips };

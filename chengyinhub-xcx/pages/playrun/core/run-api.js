@@ -173,6 +173,7 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
     accept: act('accept'),
     heal: act('heal'),
     deed: act('deed'),
+    take: act('take'), // (第几站)：挖到的零件进背包
     touch: act('touch'), // (第几站)：花 1 点幸运摸一件
     side: act('side'),
     check: act('check'), // (第几站, 这一步交的)：逐项判题

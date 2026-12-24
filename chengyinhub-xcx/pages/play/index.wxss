@@ -493,8 +493,6 @@ page { background: var(--cy-color-bg-page); }
 /* 要整屏的玩法(摇一摇 / 相册 / 变色就点等):故事流里只留一张入口卡,点开整屏 */
 .chfull__kit .chfull__game-cue{ margin:0 auto; }
 
-.chfull__stats{ flex:none; display:flex; gap:19rpx; margin:31rpx 46rpx 0; padding:31rpx 35rpx;
-  background:#101418; border-radius:35rpx; } /* ds-ok 原型 .g3 gap10 / #101418 / r18 / padding 16 18 */
 /* 终章反转:整章翻成对话框。正文段 = 「我」发出去的消息(右侧气泡),反转块 = 对面的回话(左侧)。
    不做过渡:一下子「塌」成聊天记录本身就是那个反转。 */
 .chfull.is-chat .chfull__para.st-line{ margin-bottom:24rpx; opacity:1; transform:none; filter:none; }
@@ -2145,6 +2143,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-hand, .play.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-note, .play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-hand, .play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-note { margin: 0 46rpx; padding: 0 12rpx 1.95em; background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(1.95em - 2rpx), rgba(178,46,36,.30) calc(1.95em - 2rpx), rgba(178,46,36,.30) 1.95em); background-size: 100% 1.95em; } /* ds-ok 原型红格信笺:行下朱线跟 1.95em 行高走,段距也是一行格 */
 .play.look--paper .chfull.is-proto .fx-story__act { background: rgba(255,252,244,.7); } /* ds-ok 原型 [data-look^=paper] .cb */
 .play.look--paper.look-palette--red .chfull.is-proto .compass__dial { background: rgba(var(--lk-ink-rgb, 42,36,32), .06); } /* ds-ok 原型红格 --glass */
+.play.look--paper .chfull.is-proto .fest-b { color: var(--lk-ink); } /* 节日那两个字：纸上用这套自己的墨色 */
 .play.look--paper .chfull.is-proto .ch-route { padding: 28rpx 32rpx 30rpx; border-radius: 24rpx; overflow: hidden; background-color: var(--lk-card, #EAD8B2); background-image: linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,.22)); box-shadow: 0 2rpx 2rpx rgba(60,40,20,.18), 0 19rpx 54rpx rgba(60,40,20,.16), inset 0 0 0 1rpx rgba(60,40,20,.12); } /* ds-ok 原型纸本 .cr:一张压在纸上的小笺;业主 12-11:要圆角、内边距,字不贴边 */
 .play.look--paper:not(.look-palette--default) .chfull.is-proto .ch-route__i.is-now .ch-route__n { color: #FFFFFF; } /* ds-ok 原型 games.css .cr__i.now i */
 .play.look--survival.look-palette--white .chfull.is-proto .ch-route__i.is-now .ch-route__n { color: #FFFFFF; } /* ds-ok 原型 games.css */

@@ -137,4 +137,4 @@ async function cover(o) {
  const b = await back(o); if (!b) return null; try { b.draw(T.HAND); return grab(b.G, o.make); } finally { b.off(); }
 }
 /* 接口见 run.js。LAND 是底下真的掷骰屏要在画了，SHOW 是它没画出来就不变透 */
-module.exports = {AA: true, LANDS: 10, MS: T.MS, HAND: T.HAND, STAY: T.STAY, HOLD: T.WAIT, LAND: T.OPEN, SHOW: T.OPEN + T.GONE[0], MARKS: [[290, 8], [1300, [6, 30, 24]], [2100, 38], [T.NEAR + 1370, [10, 40, 30]]], GRADES, front, cover, back, after, fits, SKIN, FILES, MAPS};
+module.exports = {AA: true, TOUCH: true, LANDS: 10, MS: T.MS, HAND: T.HAND, STAY: T.STAY, HOLD: T.WAIT, LAND: T.OPEN, SHOW: T.OPEN + T.GONE[0], MARKS: [[290, 8], [1300, [6, 30, 24]], [2100, 38], [T.NEAR + 1370, [10, 40, 30]]], GRADES, front, cover, back, after, fits, SKIN, FILES, MAPS};

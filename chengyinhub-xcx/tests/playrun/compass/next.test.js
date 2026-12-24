@@ -81,6 +81,12 @@ test('手机上（Skyline）：落下时问正文里那张自己；落好换正�
   w.d.dice.gate = false; w.go(100); assert.equal(w.mode, 'dial'); assert.equal(w.d.dice.inn.off, true)
   box = null; w.d.dice.gate = true; w.go(2500); assert.equal(w.mode, 'end'); assert.equal(w.card.seat, null); assert.equal(w.d.dice.inn.off, false, '问不到位置也出得来')
 })
+test('点了「我到了」：卡按着留在原地，到题盖上来才收；没打开、出了别的玩法就不留', (t) => {
+  const up = () => { const w = use(t, { page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => cb({ left: 16, top: 560, width: 375 }) } : { link() {} }) } }); w.scroll(491); w.d.dice.gate = true; w.go(1500); w.c.act('next-set'); assert.equal(w.d.dice.inn.off, false); w.d.advancedPlay = { show: true, node: { nodeId: w.card.id } }; w.d.dice.gate = false; w.go(300); return w }
+  let w = up(); assert.deepEqual([w.mode, w.d.dice.inn.off, w.d.dice.inn.going], ['end', false, 'sent']); const n = w.log.length; w.c.act('next-here'); assert.ok(!w.log.slice(n).includes('到站'), '留着的时候再按不算')
+  w.d.playKit = { kit: {}, quiz: 'on', show: true }; w.go(300); assert.equal(w.d.dice.inn.off, false, '题还没盖上来'); w.d.quiz = { veil: true }; w.go(200); assert.deepEqual([w.mode, w.d.dice.inn.off], ['dial', true])
+  w = up(); w.d.advancedPlay.err = '没打开'; w.go(200); assert.equal(w.d.dice.inn.off, true); w = up(); w.d.playKit = { kit: {}, show: true }; w.go(200); assert.equal(w.d.dice.inn.off, true)
+})
 test('手机回得慢：前一次还没落完不再问第二次，字藏了一定落得下来', (t) => {
   for (const ms of [100, 300, 390, 900]) for (const busy of [true, false]) {
     const w = use(t, { busy, page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => { setTimeout(() => cb({ left: 16, top: 560, width: 375 }), ms) } } : { link() {} }) } })

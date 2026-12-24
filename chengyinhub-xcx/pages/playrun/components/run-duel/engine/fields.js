@@ -1,5 +1,6 @@
 /* 服务器字段 → 这个组件自己用的名字。合同 contract/dice-run/ v1，只在这一处翻。 */
 'use strict';
+const { WHY } = require('../../../core/pet-words.js');
 const ORDER = { hp: 0, deed: 1, clue: 2, side: 3, thought: 4, mod: 5, touch: 6, luck: 7 };
 const NEED = { first: 'start', mid: 'mid', end: 'end' };
 const SLOT = NEED;
@@ -8,13 +9,13 @@ const STOCK = { start: n => `掷到 ${n}，我给你看样东西。`, mid: () =>
 
 const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
 const tidy = list => (Array.isArray(list) ? list : []).filter(b => b && b.n)
-  .map((b, i) => ({ k: b.k, n: b.n, stop: b.stop || 0, i, label: b.label }))
+  .map((b, i) => ({ k: b.k, n: b.n, i, label: b.label }))
   .sort((a, b) => (a.n > 0) - (b.n > 0) || (ORDER[a.k] === undefined ? 1 : ORDER[a.k]) - (ORDER[b.k] === undefined ? 1 : ORDER[b.k]) || a.i - b.i)
-  .map(b => Object.assign({ k: b.k, n: b.n, stop: b.stop }, b.label ? { label: String(b.label) } : null));   // 扣的在前：先扣再加，过门槛那一颗才准
-/* 加的、扣的各算一样，分开摆 */
-const key = b => b.k + (b.n < 0 ? '-' : '');
-/* 掷之前宠物旁边那几行：有原因的里面最要紧的两样，再加为什么掷两颗。up 是往好的那边 */
-const tell = q => (q ? q.bonus.filter(b => b.label).sort((a, b) => Math.abs(b.n) - Math.abs(a.n)).slice(0, 2).map(b => ({ t: b.label, up: b.n > 0, n: (b.n > 0 ? '+' : '−') + Math.abs(b.n) })).concat(q.why ? { t: q.why, up: q.mode[0] === 'a', n: q.mode[0] === 'a' ? '↑' : '↓' } : []) : []);
+  .reduce((l, b) => { const label = String(b.label || WHY[b.k] || ''), same = l.find(a => a.k === b.k && a.label === label && a.n > 0 === b.n > 0); if (same) same.n += b.n; else l.push({ k: b.k, n: b.n, label }); return l; }, []);   // 扣的在前：先扣再加，过门槛那一颗才准。同一样合成一条
+/* 为什么掷两颗，也写在宠物旁边那几行里 */
+const tell = q => (q && q.why ? { t: q.why, up: q.mode[0] === 'a', n: q.mode[0] === 'a' ? '↑' : '↓' } : null);
+/* 它那颗上写几、旁边挂几：骰子上没有比 20 大的数，大于 20 就写 18，差的挂在旁边 */
+const rivalOf = need => (need > 20 ? { n: 18, more: '+' + (need - 18) } : { n: need, more: '' });
 const twin = d => (/^(dis)?advantage$/.test(d.mode) ? { mode: d.mode, why: d.why } : { mode: '' });
 
 /* 一颗骰子。没有掷过返回 null */
@@ -34,11 +35,10 @@ function readDie(d) {
 function preview(run, kind) {
   if (!run || kind === 'first' || !run.stat) return [];
   const out = [];
-  for (let i = 0; i < num(run.stat.hp, 0); i++) out.push({ k: 'hp', n: 1, stop: 0 });
-  (run.deeds || []).slice().sort((a, b) => a - b).slice(-3).forEach(stop => out.push({ k: 'deed', n: 1, stop }));
-  if (kind === 'mid' && run.start && run.start.ok) out.push({ k: 'clue', n: 2, stop: 0 });
-  if (kind === 'end' && run.side && run.side.done) out.push({ k: 'side', n: 2, stop: 0 });
-  return out;
+  out.push({ k: 'hp', n: num(run.stat.hp, 0) }, { k: 'deed', n: Math.min(3, (run.deeds || []).length) });
+  if (kind === 'mid' && run.start && run.start.ok) out.push({ k: 'clue', n: 2 });
+  if (kind === 'end' && run.side && run.side.done) out.push({ k: 'side', n: 2 });
+  return tidy(out);
 }
 
 /* 整份一局状态。error 不为空就是没拿到（断网、超时、DR_xxx） */
@@ -66,4 +66,4 @@ const ask = {
   accept: kind => ({ type: 'accept', payload: { at: SLOT[kind] } }),
   refresh: () => ({ type: 'refresh', payload: {} })
 };
-module.exports = { key, tell, read, readDie, preview, ask, ORDER };
+module.exports = { tell, rivalOf, read, readDie, preview, ask, ORDER };

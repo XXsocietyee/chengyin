@@ -70,6 +70,6 @@ function mountLess(data, patch) {
 }
 const bagTree = (p) => tree(at('pages/play/theme-backpack.wxml'), p.data);
 const bagOf = (p) => mount('pages/playkit/components/proto-bag/index.js', { bag: p.data.themeBag, tabs: p.data.themeBagTabs, tab: p.data.themeBackpackTab, nodes: p.data.nodes, lookClass: p.data.lookClass, show: true });
-const sheetOf = (rows, empty) => { const c = mount('pages/play/components/list-sheet/index.js', { rows, empty: empty || '', look: 'look--stardust' }); return c; };
+const sheetOf = (rows, empty) => { const c = mount('pages/playkit/components/list-sheet/index.js', { rows, empty: empty || '', look: 'look--stardust' }); return c; };
 
 module.exports = { XCX, at, kit, evidence, page, mount, bagTree, bagOf, sheetOf, toasts, calls, answers, clone };

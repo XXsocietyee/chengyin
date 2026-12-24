@@ -109,7 +109,7 @@ test('商家主页:分享按钮开通用分享层(店铺卡 + 店铺码),好友�
 
 test('附近商家与漫游发现:商家卡带坐标并打开「导航」', () => {
   assert.match(read('pages/coop/nearby/index.wxml'), /latitude="\{\{item\.latitude\}\}" longitude="\{\{item\.longitude\}\}" nav="\{\{true\}\}"/)
-  assert.match(read('pages/play/components/scene-roam-discover/index.wxml'), /latitude="\{\{item\.lat\}\}" longitude="\{\{item\.lng\}\}" nav="\{\{true\}\}"/)
+  assert.match(read('pages/playkit/components/scene-roam-discover/index.wxml'), /latitude="\{\{item\.lat\}\}" longitude="\{\{item\.lng\}\}" nav="\{\{true\}\}"/)
   const card = read('components/cy/merchant-card/index.wxml')
   assert.match(card, /wx:if="\{\{nav && _geo\}\}" class="mc__nav" catchtap="onAddress"/)
   assert.match(card, /wx:if="\{\{address && _geo\}\}" class="photo-card__detail cy-addr-tap" catchtap="onAddress"/)

@@ -40,8 +40,9 @@ function hasQuiz(nodes) {
   })
 }
 /** 站前面那几段正文：题从最后一段里长出来，等多久看它们有多少字 */
-function ownWords(paras, nodeId) {
-  const at = (paras || []).findIndex((p) => (p.kind === 'game' || p.kind === 'kit') && str(p.nodeId) === str(nodeId))
+function ownWords(paras, nodeId, late) {
+  let at = (paras || []).findIndex((p) => (p.kind === 'game' || p.kind === 'kit') && str(p.nodeId) === str(nodeId))
+  if (at < 0 && late) at = paras.length   // 那一格还没补上：就在最后
   let i = at - 1, n = 0
   while (i >= 0 && paras[i].kind === 'text' && (n === 0 || paras[i].blk === paras[at - 1].blk)) { n += Array.from(paras[i].text || '').length; i -= 1 }
   return n
@@ -118,18 +119,25 @@ function methods(req) {
   },
   /** 关都过了，马上开题：正文里没有这一站的，在最后补上这一站，题从它前面那段话里长出来；没打开的提示和重试也在这一行 */
   _quizSeat(node) {
-    const id = str(node.nodeId), ps = this.data.chapterParas || [], n = ps.length
+    const id = str(node.nodeId), top = this._storyTop
     storyResume.patch(this._runSessionScope(), { openNodeId: id, placed: this._startPassed === this._sessionKey() + ':' + id ? id : '' })   // placed：这一站是定位核过才开的
     this._storyOpenNode = true
     if (!this.data.chapterFull) return
     this._flowInlineOpen = id
     clearTimeout(this._quizN)
     this._quizN = setTimeout(() => { const a = this.data.advancedPlay || {}; if (!this._playDisposed && a.show && !a.err && str((a.node || {}).nodeId) === id && !(this.data.playKit || {}).kit) this._quizPanel() }, SEAT_MS)
-    if (ps.some((p) => (p.kind === 'game' || p.kind === 'kit') && str(p.nodeId) === id)) return
-    this.setData({ ['chapterParas[' + n + ']']: { i: n, kind: 'game', seat: 1, nodeId: node.nodeId, text: node.name || '', url: '', audioKey: 'ch' + n, in: true, dir: 'up', d: 0 }, paraLimit: Math.max(this.data.paraLimit || 0, n + 1) })
+    this._seatLate = null
+    const put = () => {
+      const ps = this.data.chapterParas || [], n = ps.length
+      if (this._playDisposed || ps.some((p) => (p.kind === 'game' || p.kind === 'kit') && str(p.nodeId) === id)) return
+      this.setData({ ['chapterParas[' + n + ']']: { i: n, kind: 'game', seat: 1, nodeId: node.nodeId, text: node.name || '', url: '', audioKey: 'ch' + n, in: true, dir: 'up', d: 0 }, paraLimit: Math.max(this.data.paraLimit || 0, n + 1) }, () => this._quizStay(top))
+    }
+    // 手机上正文一接长，列表自己弹回最上面，上一章会翻出来半秒：新题面接的，等它把正文盖住了再补（quiz.js _quizVeil）
+    if (this.data.sky && this.data.dice.on && this._quizWill(node)) this._seatLate = put; else put()
   },
+  _quizSeatNow() { const put = this._seatLate; this._seatLate = null; if (put) put() },
   /** 玩法自己画的那张面板（留言这类没有题面的、一直没消息的）放出来 */
-  _quizPanel() { this._startOpened(); if ((this.data.dice || {}).on && (this.data.advancedPlay || {}).inline) this.setData({ 'advancedPlay.inline': false }) },
+  _quizPanel() { this._quizSeatNow(); this._startOpened(); if ((this.data.dice || {}).on && (this.data.advancedPlay || {}).inline) this.setData({ 'advancedPlay.inline': false }) },
 
   /* ---------- 该不该接 ---------- */
   _quizKey(kit) { return [(this.data.advancedPlay.node || {}).nodeId, kit && kit.sessionId].map(str).join('|') },
@@ -198,7 +206,7 @@ function methods(req) {
   _quizLeft() {
     const a = (this._quizAuto || {})[this._quizNode()]
     if (!a || this.data.isPreview && !this.data.chapterFull) return 0
-    if (a.ms == null) a.ms = readMs(ownWords(this.data.chapterParas, this._quizNode()))
+    if (a.ms == null) a.ms = readMs(ownWords(this.data.chapterParas, this._quizNode(), !!this._seatLate))
     return a.at + a.ms - Date.now()
   },
   /** 点一下屏幕就不等了。true = 这一下用掉了 */
@@ -214,6 +222,7 @@ function methods(req) {
   /* ---------- 关 ---------- */
   _quizDrop() {
     const q = this._quizNow
+    this._quizSeatNow()
     this._quizNow = null
     clearTimeout(this._quizW); clearTimeout(this._quizT); clearTimeout(this._quizS); this._quizHeld = ''
     if (q && q.stop && q.sent && !q.done && !q.shut && this._diceStage) this._diceStage.tell('question-close')
