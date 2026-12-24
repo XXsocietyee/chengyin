@@ -105,3 +105,10 @@
 .rm--reduced .rm__flash{display:none}
 .rm--reduced .rm__btn.is-down,.rm.rm--reduced .rm-press{transform:none}
 .rm.rm--reduced .rm-press{opacity:.7}
+/* 说点别的：那一排的位置换成一格输入框和发送键，键盘起来只抬这一条 */
+.is-typing .rm__asks,.is-typing.is-arrive .rm__tray{visibility:hidden}
+.rm__away{position:absolute;left:0;right:0;top:0;bottom:0;z-index:7}
+.rm__type{position:absolute;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:8;display:flex;flex-direction:row;transition:transform .25s var(--cy-ease-out)}
+.rm__in{flex:1;width:0;height:44px;margin-right:8px;padding:0 16px;box-sizing:border-box;border-radius:var(--r);background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t16)}
+.rm__send{flex:none;height:44px;line-height:44px;padding:0 18px;border-radius:var(--r);background:var(--main);color:var(--on);font-size:var(--t15);font-weight:600;transition:transform .12s,opacity .12s}.rm__send.is-wait{opacity:.55}
+.rm--reduced .rm__type,.rm--reduced .rm__send{transition:none}

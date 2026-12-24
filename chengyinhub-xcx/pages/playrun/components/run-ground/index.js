@@ -28,7 +28,7 @@ Component({
     show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
     reduced: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, data: { type: Object, value: {} }
   },
-  data: { line: '', lines: [], say: '', tail: '', kind: '', tap: false, pre: false, area: '', sky: '', names: NAMES },
+  data: { line: '', lines: [], say: '', tail: '', kind: '', tag: '', tap: false, pre: false, area: '', sky: '', names: NAMES },
   observers: {
     'show, pet': function () { if (this._on) this._build(); },
     'look, pal': function (l, p) { if (this._s) { this._s.skin(l, p); this._sky(); this._run(); } },
@@ -54,7 +54,7 @@ Component({
     /* 新挂上去的气泡：先摆在出发的样子，隔一帧再放开，过渡才会播 */
     _show(v) {
       const s = this._s, d = this.data; if (!this._on) return; const up = !!(s && v.line && !d.line && !d.reduced);
-      this.setData({ line: v.line, lines: rows(v.lines), say: v.say || '', tail: v.tail || '', kind: v.kind || '', tap: !!v.tap, pre: up || (d.pre && !!v.line) });
+      this.setData({ line: v.line, lines: rows(v.lines), say: v.say || '', tail: v.tail || '', kind: v.kind || '', tag: v.tag || '', tap: !!v.tap, pre: up || (d.pre && !!v.line) });
       if (up) s.soon(() => { if (this._s === s && this.data.pre) this.setData({ pre: false }); });
     },
     /* 掷骰只盖地平线以下加上它的头；实地要画天上的雪和星，盖满 */
