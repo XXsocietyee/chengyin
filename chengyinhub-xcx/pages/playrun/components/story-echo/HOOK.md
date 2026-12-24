@@ -15,7 +15,7 @@
 
 **手写字**：画一次存成临时图，同一句同一套样子全页只画一次；同一时间最多占一张画布。
 
-# 给结局和纪念卡：`ink.js`
+# 给结局和结算面板：`ink.js`
 ```js
 const l = ink.layout(ink.measurer(ctx, font, look), said, { fs, width })   // l.w l.h 不含外圈
 canvas.width = (l.w + ink.PAD * 2) * dpr; ctx.scale(dpr, dpr); ctx.translate(ink.PAD, ink.PAD)
