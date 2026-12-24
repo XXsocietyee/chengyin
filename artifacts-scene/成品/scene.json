@@ -49,6 +49,12 @@
   "color": "#CCE3FF",
   "shadow": "往右、略往远处；长度按骰子高的 1.5 倍画，越远越淡越虚"
  },
+ "light_white": {
+  "azimuth": 16,
+  "elevation": 40,
+  "color": "#CCE3FF",
+  "shadow": "白色那种太阳高，影子短，约骰子高的 0.6 倍，灰 #6A6C70 左右、边清楚"
+ },
  "palettes": [
   "default",
   "white",

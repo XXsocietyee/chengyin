@@ -38,13 +38,16 @@ Y1,Y2,Y3=1500,1660,1760; TOP=int(HY)-26; FEND=int(HY)+110     # 近层从 Y1 软
 clean=whole(G,.0015); off=ss(2860,2920,y)[...,None]; clean=clean*(1-off)+gf(clean,(3.2,3.2,0))*off;   # 屏外那圈（错开也看不到）软一点，省字节
 Yc=(clean@np.array([.2126,.7152,.0722]))[...,None]; rt_=gf(clean,(24,24,0))/np.maximum(gf(Yc,(24,24,0)),1e-3); gm=ss(HY+30,HY+110,y)[...,None]; clean=np.clip(clean*(1-gm)+Yc*rt_*gm,0,1)   # 地的颜色只慢慢变，细节全在明暗里：压缩时不出彩斑
 far=fin(sky*(1-0)+0,.0022); far[int(HY)+40:]=far[int(HY)+40]; far=np.where((up>0)[...,None],far,np.maximum(far,0))
+if what=='white':
+    lum=np.array([.2126,.7152,.0722]); Yg=(base/np.maximum(A,1e-3))@lum; med=np.median(Yg[int(HY)+200:]); r=Yg/med; r=r*(1-f[...,0]*.9)+1.15*f[...,0]*.9; g_=np.clip(.775*np.maximum(r,1e-3)**.40,0,1); g_=np.where(g_>.80,.80+(g_-.80)*.62,g_); t_=txt[...,0]; g_=g_*(1-.45*t_)+(.80+.35*(g_-.80))*.45*t_
+    sl=gf(s@lum,(1.2,1.2)); sn=np.zeros((h,w),np.float32); sn[:len(sl)]=np.clip(sl/np.percentile(sl,97),0,1.3)**.6; s_=.835+.105*sn; s_=s_*(1-np.exp(-up/40))+.915*np.exp(-up/40)     # 天是很浅的灰，银河只剩淡淡一道
+    tint=np.array([.985,.992,1.]); n_=gf(np.random.default_rng(2).normal(size=(h,w)),.6)*.0025; a1=A2[...,0]; far=np.clip((s_+n_)[...,None]*tint,0,1); far[int(HY)+40:]=far[int(HY)+40]; clean=np.clip(((g_*a1+s_*(1-a1))+n_)[...,None]*tint,0,1); u8(clean).save(root+'/白.png')
 amid=A2[...,0].copy(); amid[int(HY)+60:]=1; mid=np.where((amid>.02)[...,None],(clean-far*(1-amid[...,None]))/np.maximum(amid[...,None],.02),0); mid=np.clip(mid,0,1); near_a=ss(Y1,Y2,y)
 SK={'red':((.98,.70,.70),(.085,.028,.040)),'yellow':((1.,.88,.62),(.080,.062,.020)),'blue':((.72,.97,.88),(.022,.055,.047))}
 def pal(a,p):
     if p=='default': return a
     Y=(a@np.array([.2126,.7152,.0722]))[...,None]
-    if p=='white':          # 亮的一套：字是深的，天和地都提到浅灰，暗的地方只当影子
-        gy=ss(HY-6,HY+30,y)[...,None]; g_=.60+.40*np.clip(Y*2.3,0,1)**.62; s_=.80+.20*np.clip(Y*1.7,0,1)**.75; o=g_*gy+s_*(1-gy); return np.clip(o*np.array([.985,.99,1.]),0,1)
+    if p=='white': return a          # 白色那种不是调色：高太阳另渲一张，下面单独做
     t,l=SK[p]; return np.clip((a*.35+Y*.65)*np.array(t)*1.04+np.array(l)*(1-Y),0,1)
 def webp(rgb_,al,box,kb,path,lo=5,hi=92):
     im=u8(rgb_[box[1]:box[3],box[0]:box[2]]); 
@@ -64,12 +67,13 @@ def one(p):
     q=Image.new('RGBA',(w,h)); [q.alpha_composite(R[k],(0,B[k][1])) for k in ('far','mid','near')]; q=np.array(q); d=np.abs(q[...,:3].astype(int)-(pal(clean,p)*255+.5).astype(int)); print(p,'叠回去和整张差：平均 %.2f，最大不透明缺口 %d'%(d.mean(),255-q[...,3].min())); Image.fromarray(q[...,:3]).save(root+'/叠-%s.png'%p); return q
 def story(p):
     a=pal(gf(clean,(1.1,1.1,0)),p); m=a.mean((0,1)); 
-    if p=='white': a=1-(1-a)*.42; a=np.maximum(a,.72)
+    if p=='white': a=.90-(.90-a)*.42; a=np.maximum(a,.72)
     else: a=(a*.50+gf(a,(60,60,0))*.10); a=np.minimum(a,.30)
     webp(a,None,(0,0,w,h),118,fd+'story-%s.webp'%p); r=np.array(Image.open(fd+'story-%s.webp'%p).convert('RGB'))/255.; Yb=srgb2lin(r)@np.array([.2126,.7152,.0722]); Yi=float(srgb2lin(np.array(INK[p])/255.)@np.array([.2126,.7152,.0722])); e=np.max(Yb) if Yi>.5 else np.min(Yb); print('story',p,'最差一个像素的对比 %.1f'%((max(Yi,e)+.05)/(min(Yi,e)+.05)))
 if what in('all','default'):
     q=one('default'); t=Image.fromarray(q[...,:3]).resize((24,round(24*h/w)),Image.LANCZOS); t.save(fd+'tiny.jpg',quality=70,optimize=True); print('tiny',os.path.getsize(fd+'tiny.jpg'))
     story('default')
-    json.dump(dict(canvas=[w,h],scale='1 个 css 点 = %.4f 像素（屏宽 390 时）；画布上边对齐，左右各多 90 像素，屏底以下多 388 像素'%S,horizon=round(HY,1),layers={k:dict(file=k+'.webp',x=0,y=B[k][1],w=w,h=B[k][3]-B[k][1],shift=v) for k,v in dict(far=4,mid=8,near=12).items()},order=['far','mid','near'],light=dict(from_='左，略偏前',azimuth=16,elevation=18,dir=[round(float(v),3) for v in (np.cos(np.radians(16))*np.cos(np.radians(18)),np.sin(np.radians(16))*np.cos(np.radians(18)),-np.sin(np.radians(18)))],axes='光走的方向：x 右，y 往远处，z 上',color='#CCE3FF',shadow='往右、略往远处；长度按骰子高的 1.5 倍画，越远越淡越虚'),palettes=['default','white','red','blue','yellow'],naming='<层>-<配色>.webp，default 不带后缀；story-<配色>.webp'),open(fd+'scene.json','w'),ensure_ascii=False,indent=1)
+    json.dump(dict(canvas=[w,h],scale='1 个 css 点 = %.4f 像素（屏宽 390 时）；画布上边对齐，左右各多 90 像素，屏底以下多 388 像素'%S,horizon=round(HY,1),layers={k:dict(file=k+'.webp',x=0,y=B[k][1],w=w,h=B[k][3]-B[k][1],shift=v) for k,v in dict(far=4,mid=8,near=12).items()},order=['far','mid','near'],light=dict(from_='左，略偏前',azimuth=16,elevation=18,dir=[round(float(v),3) for v in (np.cos(np.radians(16))*np.cos(np.radians(18)),np.sin(np.radians(16))*np.cos(np.radians(18)),-np.sin(np.radians(18)))],axes='光走的方向：x 右，y 往远处，z 上',color='#CCE3FF',shadow='往右、略往远处；长度按骰子高的 1.5 倍画，越远越淡越虚'),light_white=dict(azimuth=16,elevation=40,color='#CCE3FF',shadow='白色那种太阳高，影子短，约骰子高的 0.6 倍，灰 #6A6C70 左右、边清楚'),palettes=['default','white','red','blue','yellow'],naming='<层>-<配色>.webp，default 不带后缀；story-<配色>.webp'),open(fd+'scene.json','w'),ensure_ascii=False,indent=1)
 if what in('all','其余'):
-    [one(p) for p in ('white','red','blue','yellow')]; [story(p) for p in ('default','white','red','blue','yellow')]
+    [one(p) for p in ('red','blue','yellow')]; [story(p) for p in ('red','blue','yellow')]
+if what=='white': one('white'); story('white')
