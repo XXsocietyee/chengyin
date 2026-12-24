@@ -165,7 +165,7 @@ c+=(hs(gl_FragCoord.xy)-.5)/200.*step(m,20.5);gl_FragColor=vec4(c*al,al);}`;
           if (x1 > x0 && y1 > y0) { gl.enable(gl.SCISSOR_TEST); gl.scissor(x0 * dpr, (H - y1) * dpr, (x1 - x0) * dpr, (y1 - y0) * dpr); gl.clear(gl.DEPTH_BUFFER_BIT); cam([e[0] / K, (e[1] - HY) / K, (zA - HZ) / K], aim, pt); clip(true, .5); world2(t, 0, n); clip(false); gl.disable(gl.SCISSOR_TEST); } }
         if (C) { clip(false); gl.disable(gl.DEPTH_TEST); const th = 54 * S(t, 300, 1000, E.io); if (th > .01) { gl.uniform1f(L.uEd, th); gl.uniform3f(L.uLit, 1, .98, .94); draw('edge'); } clip(true, 30); const fa = 1 - S(t, 60, 420, E.io); if (fa > 0) { bind(X.face); gl.uniform1f(L.uA, fa); draw('face'); } if (fa < 1) { bind(X.text); gl.uniform1f(L.uA, (1 - fa) * S(-zA, 6, 60)); draw('face'); } clip(false); }
       } else { /* —— 第二次：天黑，门 —— */
-        const a = 1 - S(t, 4300, 4850), q = S(t, 3120, 3400), e = [(lx * 46 + sw * 3) * q * a + W * .1 / F * (GZ - zl) * S(t, 3700, LAND, E.io) * (1 - S(t, LAND + 60, 4700, E.io)), Y2(t) + (ly * 26 + br * 3) * q * a + Math.sin(zl / 40) * 3 * q * (1 - S(t, 3900, 4100)), zl], aim = lx * .11 * q * a, pt = ly * .06 * q * a; pitch = pt; clip(false); cam(e, aim, pt); world2(t, open, n); }
+        if (zl > GZ - 40) return; /* 已经在门洞里：画布全空，底下就是真的第一屏 */ const a = 1 - S(t, 4300, 4850), q = S(t, 3120, 3400), e = [(lx * 46 + sw * 3) * q * a + W * .1 / F * (GZ - zl) * S(t, 3700, LAND, E.io) * (1 - S(t, LAND + 60, 4700, E.io)), Y2(t) + (ly * 26 + br * 3) * q * a + Math.sin(zl / 40) * 3 * q * (1 - S(t, 3900, 4100)), zl], aim = lx * .11 * q * a, pt = ly * .06 * q * a; pitch = pt; clip(false); cam(e, aim, pt); world2(t, open, n); }
     };
     paint(0, 0); pn = 0; return {frame(u, n) { paint(u * MS, n); }, wait() {}, paint};
   }
