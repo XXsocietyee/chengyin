@@ -4805,6 +4805,20 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public String diceRunPet(Long memberId, Long topicId) {
+        if (memberId == null || memberId <= 0L || topicId == null || topicId <= 0L || diceBypassed()) return null;
+        Set<Long> seen = new LinkedHashSet<>();
+        // 最近的几局里找。每一场只认最新的那一局,旧局没走完也不算。
+        for (TopicRouteSession session : routeMapper.selectHistoryPage(memberId, topicId, null, 5)) {
+            if (!seen.add(session.getActivityId()) || session.getStatus() != TopicRouteSession.STATUS_RUNNING) continue;
+            ObjectNode run = readEngineState(session.getStateJson()).getDiceRun();
+            if (run != null && run.hasNonNull("pet")) return run.get("pet").asText();
+        }
+        return null;
+    }
+
+    @Override
     @DeadlockRetry
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public ObjectNode diceRunAct(Long memberId, Long topicId, Long activityId, Long sessionId, String op, JsonNode args) {

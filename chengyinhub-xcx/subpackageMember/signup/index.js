@@ -418,6 +418,11 @@ Page({
       require.async('../../pages/play/utils/reading-motion.js').catch(() => {});
       require.async('../../pages/playkit/utils/reading-motion.js').catch(() => {});
     }
+    // 有开了掷骰的票才取骰子的分包(约 1.6 MB,preloadRule 放不下;wx.preDownloadSubpackage 在小程序里只管 worker 分包)
+    if (!this._dicePre && typeof require.async === 'function' && (list || []).some((x) => ((x && x.cmsTopic) || {}).diceOn === true)) {
+      this._dicePre = true;
+      require.async('../../pages/playrun/entry.js').catch(() => {});   // 没取到不要紧,进了游戏还会再取
+    }
     const t = (list || []).find((x) => x && x.wCarol);
     if (!t || this._skyFetch || typeof wx.downloadFile !== 'function') return;
     const url = t.wCarol + 'opening-v2.mp4';
