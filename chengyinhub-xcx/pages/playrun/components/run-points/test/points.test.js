@@ -55,9 +55,9 @@ test('条的每一格都是该是的那样，站在自己的位置；拨过去�
   }
 });
 test('把手自己滑一下示范，隔四秒再来一次；数不变；碰了就停', () => {
-  const r = rig(run({ n: 14 })); while (r.f.state !== 'free') r.clock.run(16); const v = r.f.value, K = () => r.f.ui.knobs.map(q => q.x + q.dx).join(), k = K(); let runs = 0, on = false;
+  const r = rig(run({ n: 14 })); while (r.f.state !== 'free') r.clock.run(16); const v = r.f.value, K = () => r.f.ui.knobs.map(q => q.x).join() + r.f.ui.sway, k = K(); let runs = 0, on = false;
   for (let i = 0; i < 1100; i++) { r.clock.run(16); const m = K() !== k; if (m && !on) runs++; on = m; } A.ok(runs >= 2, String(runs)); A.deepEqual(r.f.value, v);
-  r.f.down(r.f.ui.knobs[0].x); A.equal(K(), k); r.f.up(); r.clock.run(9000); A.equal(K(), k, '碰过就不再示范'); const q = rig(run({ n: 20 })); let hot = 0; for (let i = 0; i < 300; i++) { q.clock.run(16); if (q.f.ui.hot) hot++; } A.ok(hot > 10);
+  A.equal(K(), k.replace('true', 'false')); r.f.down(r.f.ui.knobs[0].x); r.f.up(); r.clock.run(9000); A.equal(r.f.ui.sway, false, '碰过就不再示范'); const q = rig(run({ n: 20 })); let hot = 0; for (let i = 0; i < 300; i++) { q.clock.run(16); if (q.f.ui.hot) hot++; } A.ok(hot > 10);
 });
 test('连点十次只交一次；回执到了收场；同一份再来不重演', () => {
   const r = rig(run({ n: 14 })); r.clock.run(2400); r.f.add('hp'); for (let i = 0; i < 10; i++) r.f.go(); A.deepEqual(r.acts, [['points', { hp: 5, sta: 5, luck: 4 }]]);

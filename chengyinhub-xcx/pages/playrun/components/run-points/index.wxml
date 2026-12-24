@@ -1,4 +1,5 @@
-<view class="rp {{light ? 'rp--light' : ''}} {{reduced ? 'rp--reduced' : ''}} {{back ? 'is-back' : ''}} {{away ? 'rp--away' : ''}}" style="{{vars}}" wx:if="{{on}}">
+<wxs src="./drag.wxs" module="drag" />
+<view class="rp {{light ? 'rp--light' : ''}} {{reduced ? 'rp--reduced' : ''}} {{back ? 'is-back' : ''}} {{away ? 'rp--away' : ''}} {{sky && (knobOn || gone) ? 'is-sky' : ''}}" style="{{vars}}" wx:if="{{on}}">
   <!-- 图形还在蹦的时候，点哪儿都是快进 -->
   <view class="rp__tap" wx:if="{{!knobOn && !gone && !sent}}" hover-class="{{knobOn ? 'is-down' : 'none'}}" bindtap="onHurry" aria-role="button" aria-label="快进"></view>
   <view class="rp__dust rp__dust--{{look}}" wx:for="{{dust}}" wx:key="id" style="{{item.css}}" aria-hidden="true"></view>
@@ -7,20 +8,21 @@
   <view class="rp__flat" wx:if="{{flat}}" aria-hidden="true"><view class="rp__i" wx:for="{{parts}}" wx:key="id" style="{{pics[item.k]}};{{item.css}}"></view></view>
   <view class="rp__foot">
     <view class="rp__nums" style="width:{{w || 342}}px">
-      <view class="rp__col {{item.off ? 'is-off' : ''}} {{item.zero ? 'is-zero' : ''}}" hover-class="is-down" hover-stay-time="80" wx:for="{{cols}}" wx:key="k" data-k="{{item.k}}" style="width:{{item.w || 0}}px;transform:translateX({{item.l || 0}}px)" bindtap="onAdd" aria-role="button" aria-label="{{item.name}} {{item.n}}，加一" aria-disabled="{{item.max || !ready || sent}}">
-        <view class="rp__n rp__n--{{item.k}}" style="margin-left:{{item.d || 0}}px;font-size:{{size}}px"><view class="rp__reel" style="transform:translateY({{-52 * (item.n || 0)}}px)"><view class="rp__d" wx:for="{{digs}}" wx:for-item="d" wx:key="*this">{{d}}</view></view></view>
+      <view class="rp__col rp__col{{index}} {{item.off ? 'is-off' : ''}} {{item.zero ? 'is-zero' : ''}}" hover-class="is-down" hover-stay-time="80" wx:for="{{cols}}" wx:key="k" data-k="{{item.k}}" style="width:{{item.w || 0}}px;transform:translateX({{item.l || 0}}px)" bindtap="onAdd" aria-role="button" aria-label="{{item.name}} {{item.n}}，加一" aria-disabled="{{item.max || !ready || sent}}">
+        <view class="rp__n rp__n--{{item.k}}" style="margin-left:{{item.d || 0}}px;font-size:{{size}}px"><view class="rp__reel rp__reel{{index}}" style="transform:translateY({{-52 * (item.n || 0)}}px)"><view class="rp__d" wx:for="{{digs}}" wx:for-item="d" wx:key="*this">{{d}}</view></view></view>
         <view class="rp__k">{{item.name}}</view>
       </view>
     </view>
-    <view class="rp__bar" style="width:{{w || 342}}px" catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onUp">
-      <block wx:if="{{flat}}">
-      <view class="rp__h {{knobOn ? 'is-on' : ''}} {{grab === index ? 'is-grab' : ''}}" wx:for="{{knobs}}" wx:key="j" style="transform:translateX({{(item.x || 0) + (item.dx || 0)}}px)" aria-hidden="true">
-        <view class="rp__hk" style="{{hand}}"></view>
-        <view class="rp__ar rp__ar--l {{item.l ? '' : 'is-dim'}}" style="{{arrows[0]}}"></view>
-        <view class="rp__ar rp__ar--r {{item.r ? '' : 'is-dim'}}" style="{{arrows[1]}}"></view>
+    <pan-gesture-handler worklet:ongesture="onPan">
+    <view class="rp__bar {{sway ? 'is-sway' : ''}} {{gone ? 'is-gone' : ''}}" style="width:{{w || 342}}px" grip="{{grip}}" change:grip="{{drag.grip}}" catchtouchstart="{{drag.down}}" catchtouchmove="{{drag.move}}" catchtouchend="{{drag.up}}" catchtouchcancel="{{drag.up}}">
+      <view class="rp__h rp__h{{index}} {{knobOn || gone ? 'is-on' : ''}} {{grab === index ? 'is-grab' : ''}}" wx:for="{{knobs}}" wx:key="j" style="transform:translateX({{item.x || 0}}px)" aria-hidden="true">
+        <view class="rp__hk" style="{{hand}}">
+          <view class="rp__ar rp__ar--l rp__ar{{index * 2}} {{item.l ? '' : 'is-dim'}}" style="{{arrows[0]}}"></view>
+          <view class="rp__ar rp__ar--r rp__ar{{index * 2 + 1}} {{item.r ? '' : 'is-dim'}}" style="{{arrows[1]}}"></view>
+        </view>
       </view>
-      </block>
     </view>
+    </pan-gesture-handler>
     <!-- 交上了：按钮先走，三个数留到整屏一起收 -->
     <view class="rp__act {{ready || sent ? 'is-up' : ''}}"><view wx:if="{{ready || sent}}" class="rp__btn {{sent ? 'is-sent' : ''}} {{hot ? 'is-hot' : ''}}" hover-class="{{sent ? 'none' : 'is-down'}}" hover-stay-time="80" bindtap="onGo" aria-role="button" aria-label="{{go}}" aria-disabled="{{sent}}">{{go}}</view></view>
   </view>
