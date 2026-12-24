@@ -283,10 +283,12 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) test(`${look}：�
   const m = mount({ look, film: true, data: { ticket, wait: true } }), d = m.vm.data, moving = () => m.vm._job.film;
   try {
     await until(m, () => m.vm._job.sceneBook, '备好'); await m.run(400); assert.deepEqual([d.wait, d.ready, d.btn, !!moving()], [true, false, '', false], '还没轮到就露面了'); assert.ok(m.log.heavy().slice(0, 4).every((n) => n > 0), `计数没接上 ${m.log.heavy()}`);
-    const was = m.log.heavy(); m.go(); await m.run(48); assert.deepEqual([d.wait, d.ready], [false, true], '备好了却没马上演');
-    await until(m, () => d.btn === '盖章', '盖章'); m.vm.onButton(); await until(m, () => d.btn === '回到票夹', '回到票夹');
-    m.vm._job.film.hand.go(-1); await m.run(1200); m.vm.onButton(); await until(m, () => m.log.events.some(([e]) => e === 'done'), '演完');
-    assert.deepEqual(m.log.heavy(), was, '[解图, 着色器, getImageData, 传大图, 大 setData]'); assert.deepEqual([...new Set(m.vm.marks().map((q) => q.name))], ['pass', 'press', 'tally', 'hand', 'home']); assert.ok(m.vm.marks().every((q) => q.to > q.from && q.worst < 40));
+    const idle = async () => { const { stock } = moving(); for (let i = 0; i < 40; i += 1) { await m.run(48); if (!stock.busy && i > 3) return; } assert.fail('停着的时候备页备不完'); }, same = (was, what) => assert.deepEqual(m.log.heavy(), was, `${what} [解图, 着色器, getImageData, 传大图, 大 setData]`);
+    let was = m.log.heavy(); m.go(); await m.run(48); assert.deepEqual([d.wait, d.ready], [false, true], '备好了却没马上演');
+    while (d.btn !== '盖章') { same(was, '出现'); await m.run(16); } await idle(); was = m.log.heavy(); // 前面各站的页只在停着的时候备
+    m.vm.onButton(); while (d.btn !== '回到票夹') { same(was, '盖章、清点'); await m.run(16); } await idle(); was = m.log.heavy();
+    m.vm._job.film.hand.go(-1); await m.run(16); while (moving().hand.busy) { same(was, '手翻'); await m.run(16); } await idle(); was = m.log.heavy(); m.vm.onButton(); await until(m, () => m.log.events.some(([e]) => e === 'done'), '演完');
+    same(was, '合上'); assert.deepEqual([...new Set(m.vm.marks().map((q) => q.name))], ['pass', 'press', 'tally', 'hand', 'home']); assert.ok(m.vm.marks().every((q) => q.to > q.from && q.worst < 40));
   } finally { m.end(); }
 });
 
@@ -357,10 +359,11 @@ const seen = { seen: true, actions: [{ type: 'share', text: '分享' }, { type: 
 for (const look of ['survival', 'paper', 'stardust', 'cyber']) for (const reduced of [false, true]) test(`${look}${reduced ? ' 减弱动态' : ''}：看过的再进来，第一格就是盖好章的那一页，不重演，手能翻，三个入口都在`, async () => {
   const m = mount({ look, reduced, film: true, data: { ...seen, ticket } }), d = m.vm.data;
   try {
-    await m.beat(); assert.ok(d.blank && !d.ready, '还没备好先出空页'); await until(m, () => d.ready, '第一格'); const { film } = m.vm._job;
-    assert.deepEqual([film.hand.at, d.btn, d.wallet, d.acts.length], [0, '', false, 3]); await m.run(3000); assert.deepEqual([film.hand.at, d.btn, m.log.events.some(([e]) => e === 'done')], [0, '', false], '自己往下演了'); assert.equal(feels(m).length, 0);
+    await m.beat(); assert.ok(d.blank && !d.ready, '还没备好先出空页'); await until(m, () => d.ready, '第一格'); const { film, sceneBook } = m.vm._job, n = sceneBook.sheets || 0; // 盖章那一页排在各站后面
+    assert.deepEqual([film.hand.at, d.btn, d.wallet, d.acts.length], [n, '', false, 3]); await m.run(3000); assert.deepEqual([film.hand.at, d.btn, m.log.events.some(([e]) => e === 'done')], [n, '', false], '自己往下演了'); assert.equal(feels(m).length, 0);
     const slide = async (a, b) => { const ev = (x, up) => ({ touches: up ? [] : [{ clientX: x, clientY: 500 }], changedTouches: [{ clientX: x, clientY: 500 }] }); m.vm.onDown(ev(a)); for (let k = 1; k <= 6; k += 1) { m.vm.onMove(ev(a + (b - a) * k / 6)); await m.run(16); } m.vm.onUp(ev(b, true)); await m.run(1200); };
-    await slide(300, 180); assert.equal(film.hand.at, 1, '往左滑没翻'); await slide(120, 240); assert.equal(film.hand.at, 0, '往右滑没翻回来'); film.hand.go(1); await m.run(1200); assert.equal(film.hand.at, 1); film.hand.go(-1); await m.run(1200); assert.equal(film.hand.at, 0);
+    await slide(300, 180); assert.equal(film.hand.at, n + 1, '往左滑没翻'); await slide(120, 240); assert.equal(film.hand.at, n, '往右滑没翻回来'); film.hand.go(1); await m.run(1200); assert.equal(film.hand.at, n + 1); film.hand.go(-1); await m.run(1200); assert.equal(film.hand.at, n);
+    for (let k = n - 1; k >= 0; k -= 1) { film.hand.go(-1); await until(m, () => film.hand.at === k && !film.hand.busy, `翻回第 ${k} 页`); }
     for (const type of ['again', 'record', 'back']) m.vm.onAct({ currentTarget: { dataset: { type } } }); assert.deepEqual(m.log.events.filter(([e]) => e === 'act').map(([, q]) => q.type), ['again', 'record', 'back']);
   } finally { m.end(); }
   assert.equal(m.log.freed, m.log.made);
