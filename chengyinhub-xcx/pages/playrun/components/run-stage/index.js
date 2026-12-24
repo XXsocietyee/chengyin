@@ -51,7 +51,7 @@ Component({
   },
   lifetimes: {
     attached() { this._live = true; this._warm(); },
-    detached() { this.stop(); this._live = false; },
+    detached() { this._live = false; this.stop(); },   // 页面正在走，还看得见：只收东西，不改画面
   },
   pageLifetimes: {
     hide() { this._away = true; this._quiet(); this._dice.pause(); },
