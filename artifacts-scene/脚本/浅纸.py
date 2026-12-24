@@ -5,8 +5,8 @@ Lw = np.array([.0722, .7152, .2126], 'f4')
 # 纸色、纸芯、影子里剩多少光、受光处偏暖多少、影子偏冷多少、最亮 5% 和中间调落在几级（0–255）
 PAL = {'white': dict(paper=(236, 235, 230), core=(255, 255, 252), lift=.26, warm=.10, hi=246, mid=211),
     'red': dict(paper=(233, 219, 192), core=(255, 248, 232), lift=.26, warm=.16, hi=236, mid=203),
-    'yellow': dict(paper=(216, 192, 146), core=(252, 234, 196), lift=.26, warm=.16, hi=221, mid=180),
-    'blue': dict(paper=(203, 168, 120), core=(244, 214, 168), lift=.26, warm=.16, hi=204, mid=156)}
+    'yellow': dict(paper=(216, 192, 146), core=(252, 234, 196), lift=.26, warm=.16, hi=225, mid=179),
+    'blue': dict(paper=(203, 168, 120), core=(244, 214, 168), lift=.30, warm=.16, hi=212, mid=167)}
 def passes(p):
     f = OpenEXR.File(p, separate_channels=True); g = {k: v.pixels for q in f.parts for k, v in q.channels.items()}; pk = lambda n: next(v for k, v in g.items() if n in k); return pk('Position.X'), pk('Position.Y'), pk('Object Index')
 def ruled(X, Y, ix):      # 旧作业纸：淡蓝灰横格、一条红边线，只印在近处那张上；按真实位置印，跟着透视和起伏走

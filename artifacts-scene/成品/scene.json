@@ -65,8 +65,8 @@
     210
    ],
    "bytes": {
-    "layers": 253812,
-    "story": 117600
+    "layers": 253734,
+    "story": 117612
    }
   },
   "white": {
@@ -81,8 +81,8 @@
     24
    ],
    "bytes": {
-    "layers": 231318,
-    "story": 94836
+    "layers": 230806,
+    "story": 118904
    }
   },
   "red": {
@@ -97,8 +97,8 @@
     32
    ],
    "bytes": {
-    "layers": 244848,
-    "story": 95104
+    "layers": 230554,
+    "story": 118468
    }
   },
   "yellow": {
@@ -113,8 +113,8 @@
     22
    ],
    "bytes": {
-    "layers": 234078,
-    "story": 107438
+    "layers": 239872,
+    "story": 102470
    }
   },
   "blue": {
@@ -129,8 +129,8 @@
     10
    ],
    "bytes": {
-    "layers": 257582,
-    "story": 95102
+    "layers": 223100,
+    "story": 101854
    }
   }
  }
