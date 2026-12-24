@@ -93,7 +93,7 @@ Component({
       const w = cachedWindowInfo() || {}; let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (_) { menu = null; }
       const W = w.windowWidth || 375, H = w.windowHeight || 667, safe = w.safeArea && w.screenHeight ? Math.max(0, w.screenHeight - w.safeArea.bottom) : 0;
-      this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, resolveMenuChrome(w, menu)); this._qh = 0;
+      this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, Object.assign(resolveMenuChrome(w, menu), menu && menu.height > 0 ? { mid: menu.top + menu.height / 2 } : null)); this._qh = 0;
       this._pre({ f: this._f });
     },
 
