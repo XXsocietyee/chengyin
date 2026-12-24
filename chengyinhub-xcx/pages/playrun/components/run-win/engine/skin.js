@@ -16,6 +16,6 @@ const lightOf = (look, pal) => Object.assign({ g1: G1[lookOf(look)][PALS.indexOf
 function groundOf(look, pal) {
   const c = base(look, pal), g = rgb(lightOf(look, pal).g1), pale = !!c.light, to = pale ? [255, 255, 255] : rgb(c.ink), k = pale ? 0.5 : 0.34, l = c.look;
   const lit = pale ? '#fffcf4' : l === 'paper' ? '#ffce8a' : l === 'survival' ? mix(c.ink, '#bed2eb', 0.5) : l === 'cyber' ? mix(c.ink, c.acc2, 0.3) : mix(c.ink, c.acc, 0.5); /* ds-ok 原型 stage.js 的 lit */
-  return { low: g.map((v, i) => Math.max(0, Math.min(255, (v - to[i] * k) / (1 - k)))), lit: rgb(lit), pool: pale || l === 'survival' || l === 'cyber' ? 0.22 : 0.27 };
+  return { low: g.map((v, i) => Math.max(0, Math.min(255, (v - to[i] * k) / (1 - k)))), lit: rgb(lit), pool: pale || l === 'survival' || l === 'cyber' ? 0.22 : 0.27, dusk: l !== 'paper' ? 0 : pale ? 0.035 : 0.1 };
 }
 module.exports = { lightOf, groundOf };

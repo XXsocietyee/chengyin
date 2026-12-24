@@ -13,8 +13,8 @@ function stage(o) {
 const settle = async (s, w, max) => { let done = false; w.promise.then(() => { done = true; }); for (let t = 0; t < (max || 6000) && !done; t += 16) { s.go(16); await null; await null; } assert.ok(done, '没有演完'); return w.marks.end; };
 const picture = (s, w) => ({ state: Object.fromEntries(Object.entries(w.state).map(([k, v]) => [k, +v.toFixed(6)])), act: s.pet.s.act, frame: s.pet.s.frame, flip: s.pet.s.flip, shade: [s.pet.s.dark, s.pet.s.rim, s.pet.s.color], at: [s.pet.s.x, s.pet.s.d].map(v => +v.toFixed(4)), die: s.die.lights, rival: Object.assign({}, s.rival.lights, { at: s.rival.pos.map(v => +v.toFixed(4)) }), lens: Object.assign({}, s.lens[s.lens.length - 1], { x: 0, y: 0 }) });
 
-test('6 种结果 × 3 场：自己不超过 2600，从落定算起不超过 4000', async t => {
-  const rows = []; for (const k of KINDS) for (const c of Object.keys(CASES)) for (const again of !CASES[c](k).ok && k !== 'first' ? [false, true] : [false]) { const o = make(k, c, { again }), s = stage(o), w = s.play(), ms = await settle(s, w); rows.push(`${k} ${c}${again ? '（还能再掷）' : ''} ${w.marks.tier} ${ms}，落定起 ${ms + o.before}`); assert.ok(ms <= 2600, rows.at(-1)); assert.ok(ms + o.before <= 4000, rows.at(-1)); w.free(); }
+test('6 种结果 × 3 场：从落定算起不超过 4000；时间够的时候和网页演得一样久', async t => {
+  const rows = []; for (const k of KINDS) for (const c of Object.keys(CASES)) for (const again of !CASES[c](k).ok && k !== 'first' ? [false, true] : [false]) { const o = make(k, c, { again }), s = stage(o), w = s.play(), ms = await settle(s, w); rows.push(`${k} ${c}${again ? '（还能再掷）' : ''} ${w.marks.tier} ${ms}，落定起 ${ms + o.before}`); assert.ok(ms + o.before <= 4000, rows.at(-1)); { const p = T.plan(Object.assign({ dPet: 10 }, o)), full = p.tFree + p.turn + (again ? 950 : T.TAIL[k][p.tier]); if (full + o.before <= T.LIMIT) assert.ok(Math.abs(p.tEnd - full) < 1, rows.at(-1) + ' 网页 ' + full); } w.free(); }
   t.diagnostic(rows.join('\n'));
 });
 test('分级：按差几点，20 和幸运另算；不自己判输赢', () => {
@@ -70,5 +70,21 @@ test('亮几格：赢了亮满要够的那几格，掷出 20 要 22 也亮满 22
   for (const kind of ['first', 'mid', 'end']) for (let need = 11; need <= 22; need++) for (let total = 1; total <= 24; total++) for (const n of [Math.min(20, total), 20]) {
     const crit = n === 20, ok = crit || total >= need, sum = crit ? 20 : total, p = T.plan({ kind, ok, n, total: sum, need, crit }), at = [kind, need, sum, crit].join();
     assert.equal(p.reach, ok ? need : sum, at); assert.ok(Math.abs(T.headAt(p, p.tHead + 1) - p.reach) < .01, at + ' 光头 ' + T.headAt(p, p.tHead + 1));
+  }
+});
+test('补亮照它真画出来的那一格：换了格才重做一次，收场小画布还回去；量不到像素就退回缩好的几格', () => {
+  for (const blind of [false, true]) {
+    const s = stage(make('mid', '大胜')), cvs = []; let read = 0; const im = { width: 2880, height: 1524 }; s.pet.drawn = () => ({ name: 'idle', frame: Math.floor(s.now() / 160) % 8, flip: false, im, squash: 0, lean: 0, tall: 194 });
+    const canvas2d = (w, h) => { const c = { width: w, height: h, getContext: () => ({ clearRect() {}, drawImage() {}, getImageData(x, y, a, b) { read++; if (blind) throw new Error('脏'); return { data: new Uint8ClampedArray(a * b * 4) }; } }) }; cvs.push(c); return c; };
+    const w = s.play({ canvas2d }); s.go(800); assert.equal(cvs.length, 1); assert.ok(blind ? read === 1 : read >= 4 && read <= 7, '量了 ' + read); w.free(); if (!blind) assert.equal(cvs[0].width, 1);
+  }
+});
+test('它低头看自己那颗：身子不左右翻，和网页画面上一样', () => {
+  for (const k of KINDS) for (const c of Object.keys(CASES)) for (const right of [true, false]) { const o = make(k, c), p = T.plan(Object.assign({ dPet: 10, right }, o)); assert.ok(p.cues.every(q => q.what !== 'pose' || !(q.a[2] && q.a[2].flip)), k + c); }
+});
+test('比原图还亮的那一份交给宠物那一层自己叠：赢了从骰子那边亮过来，输了靠它那颗亮，收完灯归零；它不认就不给', async () => {
+  for (const [c, ring] of [['险胜', false], ['惨败', true]]) {
+    const s = stage(make('end', c)), got = [], old = s.pet.shade; s.pet.gain = true; s.pet.shade = q => { got.push(q.gain); old(q); }; const w = s.play(); await settle(s, w); const g = got.filter(Boolean); assert.ok(g.length > 3, c); assert.ok(g.every(q => q.at.length === 9 && q.at.every(a => a >= 0 && a <= 1) && !!q.r === ring), c); assert.ok(Math.max(...g.flatMap(q => q.at)) > .15, c);
+    if (ring) assert.ok(g.at(-1).at[0] > g.at(-1).at[4]); else assert.ok(g.some(q => q.at[8] > q.at[0])); w.leave(); s.go(400); assert.equal(got.at(-1), undefined);
   }
 });

@@ -132,5 +132,5 @@ test('险胜：从 run-duel 说演完到「收进背包」不超过 1264（它�
 });
 test('收回去的纸：插进身子那几格越来越窄，不淡掉', () => {
   const r = rig('输了收回去'); r.clock.run(560); const s = []; while (r.f.ui.mode || s.length < 2) { r.clock.run(16); if (r.f.ui.paper) { s.push(r.f.ui.paper.wide); A.ok(!/opacity/.test(r.f.ui.paper.css)); } if (s.length > 80) break; }
-  A.ok(s.some(w => w > 0 && w < 40)); A.equal(s[s.length - 1], 0);
+  A.ok(s.some(w => w > 0 && w < s[0] * .85), s.join()); A.equal(s[s.length - 1], 0);
 });
