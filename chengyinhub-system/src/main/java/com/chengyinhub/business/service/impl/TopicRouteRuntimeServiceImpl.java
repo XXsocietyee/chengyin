@@ -5071,7 +5071,8 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             } catch (IllegalArgumentException | IllegalStateException unusable) {
                 throw new DiceRunEngine.Refusal("DR_BAD_REQUEST", unusable.getMessage());
             }
-            reply = DiceRunSide.reply(question, payload, right);
+            reply = right ? DiceRunSide.reply(question, payload, true)
+                    : DiceRunSide.wrong(question, payload, AdvancedActionJudgement::stepWrongReply);
         }
         ((ObjectNode) mine).put("reply", reply);
         DiceRunEngine.side(dice.rules, run, seq, right, kind);

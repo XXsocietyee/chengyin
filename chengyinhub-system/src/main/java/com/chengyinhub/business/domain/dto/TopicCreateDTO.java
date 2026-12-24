@@ -38,6 +38,10 @@ public class TopicCreateDTO implements Serializable {
     private String name;
     @Schema(description = "副标题", example = "副标题")
     private String subtitle;
+    @Schema(description = "城市 adcode（市级 6 位）；不传就不改", example = "310100")
+    private String cityCode;
+    public String getCityCode() { return cityCode; }
+    public void setCityCode(String cityCode) { this.cityCode = cityCode; }
     @Schema(description = "主题描述", example = "主题描述")
     private String description;
     @Schema(description = "主题开始日期", example = "2025-01-31 15:30:45")
