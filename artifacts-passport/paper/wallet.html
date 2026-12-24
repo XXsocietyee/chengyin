@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#050505;overflow:hidden}.bg{position:fixed;top:calc(-77*var(--u));left:calc(-77*var(--u));width:calc(100% + 154*var(--u));height:calc(100% + 154*var(--u));object-fit:cover;filter:blur(calc(120*var(--u))) saturate(1.2);transform:scale(1.15)}.dim{position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,.3) 62%,rgba(0,0,0,.55) 100%)}canvas{position:fixed;left:0}</style><img class="bg" id="bg"><div class="dim"></div><script>
+// 小程序现在这一页票夹：glass-deck.js 原文件画卡，背景和压暗照 index.wxss 抄数，几何照 index.js 的 _glassSync、_glassInit。标题和按钮归那一页自己
+window.wallet = async (cover, W, H, dpr) => {
+  document.documentElement.style.setProperty('--u', W / 750 + 'px'); bg.src = cover; await bg.decode();
+  const src = await (await fetch('/repo/chengyinhub-xcx/subpackageMember/signup/glass-deck.js')).text(), m = { exports: {} }; new Function('module', 'exports', src)(m, m.exports);
+  const u = W / 750, cardY = Math.max(H / 2 - 414 * u, 290 * u), top = cardY - 40, h = 865 * u + 88, d = Math.min(Math.max(dpr, 1), 2), c = document.createElement('canvas'); c.width = Math.round(W * d); c.height = Math.round(h * d); c.style.cssText = `top:${top}px;width:${W}px;height:${h}px`; document.body.append(c);
+  const card = { x: 86.5 * u, y: cardY - top, w: 577 * u, h: 865 * u, r: 54 * u }, g = c.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: true });
+  const k = new m.exports.GlassDeck({ gl: g, width: W, height: h, dpr: d, card, gap: 24 * u, band: { top, height: h, screen: H }, loadImage: (s, cb) => { const i = new Image(); i.onload = () => cb(i); i.src = s; }, makeCanvas: (a, b) => { const q = document.createElement('canvas'); q.width = a; q.height = b; return q; }, requestFrame: (f) => requestAnimationFrame(f), now: () => performance.now(), onIndex() {}, onBg() {}, onTap() {} });
+  k.setCards([{ wKey: 'a', wTitle: '最后一件失物', wSub: '城市定向', wTag: '已通关', wImg: cover }], 0); await new Promise((r) => setTimeout(r, 700)); k.draw();
+  const f = document.createElement('canvas'); f.width = Math.round(card.w * d); f.height = Math.round(card.h * d); f.getContext('2d').drawImage(c, card.x * d, card.y * d, card.w * d, card.h * d, 0, 0, f.width, f.height); return { card: f.toDataURL(), cover };
+};
+</script>

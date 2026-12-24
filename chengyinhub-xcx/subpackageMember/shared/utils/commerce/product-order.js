@@ -1,18 +1,13 @@
+// 按 pages/topic/shared/utils/commerce 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write
 // 营销商品(通行证 / 双人票 / 小队票)下单的共用口径:报价 → 下单 → 付款 → 只认服务端订单状态。
 // 主题页结算层与通行证详情页共用。金额只来自服务端报价,下单只回传 quoteSign/quoteExpiresAt,不提交金额。
 const datetime = require('../../../../utils/datetime.js');
-
 const PAY_MODE = { CASH: 1, POINTS: 2 };
 const FULFILLMENT = { SELF: 1, GIFT: 2, EXTRA_SEAT: 3 };
-
-function isNum(v) {
-  return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
-}
 function ts(v) {
   const t = datetime.toTimestamp(v);
   return Number.isFinite(t) ? t : null;
 }
-
 // 服务端 reasonCode → 人话。码不可改,文案可改;未知码统一「暂不可购买」,不解析中文。
 const REASON_TEXT = {
   PAYMENT_OWNER_ROUTE_NOT_WIRED: '现金支付暂未开通',
@@ -46,7 +41,6 @@ const REASON_TEXT = {
 function reasonText(code) {
   return REASON_TEXT[code] || '暂不可购买';
 }
-
 /** 报价请求体:只说买哪件、几份、给谁用;带上平台,iPhone 付不了现金时报价就说明(r17-L05 ②)。 */
 function quoteRequest(productId, fulfillmentKind, platform) {
   const body = { productId: Number(productId), quantity: 1, fulfillmentKind: fulfillmentKind || FULFILLMENT.SELF };
@@ -54,7 +48,6 @@ function quoteRequest(productId, fulfillmentKind, platform) {
   if (platform) body.clientPlatform = String(platform).toLowerCase();
   return body;
 }
-
 /** 下单请求:只回传服务端报价;金额不由客户端提交。 */
 function orderRequest(productId, quote, payMode, fulfillmentKind, requestId) {
   return {
@@ -67,18 +60,4 @@ function orderRequest(productId, quote, payMode, fulfillmentKind, requestId) {
     requestId: requestId
   };
 }
-
-/** 现金报价能不能付:服务端给了现金方式、金额、签名与过期时间才算;否则只给原因。 */
-function cashQuote(quote) {
-  if (!quote || typeof quote !== 'object') return { buyable: false, total: null, reason: reasonText(null) };
-  const modes = Array.isArray(quote.availablePayModes) ? quote.availablePayModes.map(Number) : [];
-  const total = isNum(quote.totalCashAmount) ? Number(quote.totalCashAmount) : null;
-  const ok = modes.indexOf(PAY_MODE.CASH) >= 0 && total !== null && !!quote.quoteSign && ts(quote.quoteExpiresAt) !== null;
-  return { buyable: ok, total, reason: ok ? '' : reasonText(quote.cashUnavailableReason || quote.purchaseRouteReason || null) };
-}
-
-function newRequestId() {
-  return 'mkp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
-}
-
-module.exports = { PAY_MODE, FULFILLMENT, REASON_TEXT, reasonText, quoteRequest, orderRequest, cashQuote, newRequestId };
+module.exports = { PAY_MODE, FULFILLMENT, REASON_TEXT, reasonText, quoteRequest, orderRequest };

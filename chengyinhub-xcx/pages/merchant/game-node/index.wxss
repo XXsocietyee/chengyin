@@ -22,16 +22,18 @@ page {
   padding: var(--cy-space-2) var(--cy-page-x) calc(var(--cy-space-8) + env(safe-area-inset-bottom));
 }
 
-.gn-station-picker {
+.gn-station-picker, .gn-segment-item {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   min-height: var(--cy-btn-h-sm);
+  border-radius: var(--cy-radius-md);
+  font-size: var(--cy-font-label);
+}
+.gn-station-picker {
+  justify-content: space-between;
   padding: 0 var(--cy-space-3);
   margin-bottom: var(--cy-space-3);
-  border-radius: var(--cy-radius-md);
   background: var(--cy-bg-card);
-  font-size: var(--cy-font-label);
   color: var(--cy-text-title);
 }
 .gn-chevron { display: flex; align-items: center; gap: var(--cy-space-1); color: var(--cy-text-secondary); }
@@ -57,22 +59,19 @@ page {
 }
 
 .gn-hero-copy { min-width: 0; flex: 1; }
+.gn-title, .gn-runbook-copy { color: var(--cy-text-title); display: block; margin-top: var(--cy-space-1); }
 .gn-title {
-  display: block;
-  margin-top: var(--cy-space-1);
   font-size: var(--cy-font-title);
   line-height: 1.35;
   font-weight: 700;
-  color: var(--cy-text-title);
 }
 
+.gn-status, .gn-choice { border-radius: var(--cy-radius-pill); background: var(--cy-color-bg-surface-subtle); }
 .gn-status {
   flex-shrink: 0;
   padding: var(--cy-space-1) var(--cy-space-2);
-  border-radius: var(--cy-radius-pill);
   font-size: var(--cy-font-caption);
   color: var(--cy-text-secondary);
-  background: var(--cy-color-bg-surface-subtle);
 }
 .gn-status--ready { color: var(--cy-color-status-success); background: var(--cy-color-status-success-soft); }
 .gn-status--paused { color: var(--cy-color-status-warning); background: var(--cy-color-status-warning-soft); }
@@ -85,16 +84,20 @@ page {
   color: var(--cy-text-body);
 }
 
+.gn-facts, .gn-runbook-why { padding-top: var(--cy-space-3); border-top: 1rpx solid var(--cy-border-card); }
 .gn-facts {
   display: flex;
   margin-top: var(--cy-space-4);
-  padding-top: var(--cy-space-3);
-  border-top: 1rpx solid var(--cy-border-card);
 }
 .gn-fact { flex: 1; min-width: 0; }
 .gn-fact + .gn-fact { padding-left: var(--cy-space-3); border-left: 1rpx solid var(--cy-border-card); }
-.gn-fact-value { display: block; font-size: var(--cy-font-body); font-weight: 600; color: var(--cy-text-title); }
-.gn-fact-label { display: block; margin-top: var(--cy-space-1); font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
+.gn-fact-value, .gn-section-title { display: block; font-size: var(--cy-font-body); font-weight: 600; color: var(--cy-text-title); }
+.gn-fact-label,
+.gn-receipt-sub,
+.gn-runbook-label,
+.gn-muted,
+.gn-label { color: var(--cy-text-secondary); display: block; font-size: var(--cy-font-caption); }
+.gn-fact-label, .gn-receipt-sub { margin-top: var(--cy-space-1); }
 
 .gn-unknown {
   display: flex;
@@ -113,32 +116,21 @@ page {
 .gn-inline-error { margin-top: var(--cy-space-2); font-size: var(--cy-font-caption); color: var(--cy-color-status-danger); }
 
 .gn-section-head { margin-bottom: var(--cy-space-3); }
-.gn-section-title { display: block; font-size: var(--cy-font-body); font-weight: 600; color: var(--cy-text-title); }
 
 .gn-runbook-row {
   padding: var(--cy-space-3) 0;
   border-top: 1rpx solid var(--cy-border-card);
 }
-.gn-runbook-label {
-  display: block;
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
-}
 .gn-runbook-copy {
-  display: block;
-  margin-top: var(--cy-space-1);
   font-size: var(--cy-font-label);
   line-height: 1.6;
-  color: var(--cy-text-title);
 }
 .gn-runbook-row--guard .gn-runbook-copy { color: var(--cy-color-status-warning); }
 
+.gn-check-row, .gn-info-row, .gn-receipt { align-items: center; min-height: var(--cy-btn-h-sm); border-top: 1rpx solid var(--cy-border-card); }
 .gn-check-row {
   display: flex;
-  align-items: center;
   gap: var(--cy-space-2);
-  min-height: var(--cy-btn-h-sm);
-  border-top: 1rpx solid var(--cy-border-card);
 }
 .gn-check {
   width: 36rpx;
@@ -156,7 +148,7 @@ page {
 .gn-check-label { flex: 1; font-size: var(--cy-font-label); color: var(--cy-text-body); }
 
 .gn-field { margin-bottom: var(--cy-space-3); }
-.gn-label { display: block; margin-bottom: var(--cy-space-1-5); font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
+.gn-label { margin-bottom: var(--cy-space-1-5); }
 .gn-input,
 .gn-picker-value {
   min-height: var(--cy-btn-h-sm);
@@ -185,42 +177,32 @@ page {
 
 .gn-verify-actions { margin-top: var(--cy-space-2); }
 
-.gn-info-row,
-.gn-receipt {
-  min-height: var(--cy-btn-h-sm);
-  align-items: center;
-  border-top: 1rpx solid var(--cy-border-card);
+.gn-info-row, .gn-receipt, .gn-sheet-tip {
   font-size: var(--cy-font-label);
   color: var(--cy-text-secondary);
 }
 .gn-info-row text:last-child { color: var(--cy-text-title); text-align: right; }
 .gn-receipt-title { display: block; color: var(--cy-text-title); }
-.gn-receipt-sub { display: block; margin-top: var(--cy-space-1); font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
 .gn-receipt-outcome { color: var(--cy-color-status-success); }
-.gn-muted { display: block; font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
 .gn-muted--above-btn { margin-bottom: var(--cy-space-2); } /* 说明与下方「恢复接待」留距,与本页其它按钮上方间距同为 space-2 */
 
 .gn-sheet { padding: 0 var(--cy-space-4) calc(var(--cy-space-5) + env(safe-area-inset-bottom)); }
-.gn-sheet-tip { display: block; margin-bottom: var(--cy-space-3); font-size: var(--cy-font-label); line-height: 1.5; color: var(--cy-text-secondary); }
+.gn-sheet-tip { display: block; margin-bottom: var(--cy-space-3); line-height: 1.5; }
 .gn-choice-grid { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); margin-bottom: var(--cy-space-4); }
 .gn-choice {
   padding: var(--cy-space-2) var(--cy-space-3);
-  border-radius: var(--cy-radius-pill);
-  background: var(--cy-color-bg-surface-subtle);
   font-size: var(--cy-font-label);
   color: var(--cy-text-body);
 }
 .gn-choice--on { background: var(--cy-color-selection); color: var(--cy-color-text-inverse); }
 .gn-segment { margin-bottom: var(--cy-space-3); padding: var(--cy-space-1); border-radius: var(--cy-radius-md); background: var(--cy-color-bg-surface-subtle); }
-.gn-segment-item { min-height: var(--cy-btn-h-sm); display: flex; align-items: center; justify-content: center; border-radius: var(--cy-radius-md); font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
+.gn-segment-item { justify-content: center; color: var(--cy-text-secondary); }
 .gn-segment-item--on { background: var(--cy-bg-card); color: var(--cy-text-title); box-shadow: var(--cy-shadow-card); }
 
 /* 稿 469:1002 结尾那句「为什么不给你看剧情」 */
 .gn-runbook-why {
   display: block;
   margin-top: var(--cy-space-3);
-  padding-top: var(--cy-space-3);
-  border-top: 1rpx solid var(--cy-border-card);
   font-size: var(--cy-font-caption);
   color: var(--cy-text-tertiary);
   line-height: var(--cy-leading-loose);

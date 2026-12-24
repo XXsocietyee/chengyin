@@ -1,0 +1,1 @@
+Component({ methods: { show() {}, hide() {} } });

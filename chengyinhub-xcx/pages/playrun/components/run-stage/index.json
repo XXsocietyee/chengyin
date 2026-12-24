@@ -11,6 +11,7 @@
     "q-shell": "../q-shell/index",
     "run-feel": "../run-feel/index",
     "story-ending": "../story-ending/index",
-    "run-card": "../run-card/index"
+    "run-card": "../run-card/index",
+    "run-passport": "../run-passport/index"
   }
 }

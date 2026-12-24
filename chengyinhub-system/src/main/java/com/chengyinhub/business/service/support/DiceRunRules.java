@@ -46,6 +46,8 @@ public final class DiceRunRules {
     private static final List<String> PARTS = Arrays.asList("crank knob hand rope wing film lens stamp key ring leaf bulb bucket brush coin".split(" "));
     private static final List<String> PLAYS = Arrays.asList("turn code strike catch hide pose fit toss hop light watch dice d20 ask".split(" "));
     private static final List<String> PAPERS = Arrays.asList("card letter poster sketch notice note ticket".split(" "));
+    /** 躲猫猫躲在什么后面。 */
+    public static final List<String> COVERS = Collections.unmodifiableList(Arrays.asList("column", "tree"));
     private static final String DEFAULT_PET = "peng";
     private static final Map<String, String> PETS = new HashMap<String, String>();
     static {
@@ -451,7 +453,7 @@ public final class DiceRunRules {
         if (config.isObject()) out.set("config", kits == null || kit.isEmpty() ? config.deepCopy() : config(kind, kit, config, todo));
         text(raw, out, "q", "支线的题目", 60);
         text(raw, out, "ok", "支线答对以后说的", 300);
-        text(raw, out, "no", "支线答错以后说的", 60);
+        text(raw, out, "no", "支线答错以后说的", 300);
         hints(raw.get("hints"), out);
         return out;
     }
@@ -505,7 +507,7 @@ public final class DiceRunRules {
         ArrayNode rows = JSON.createArrayNode();
         for (JsonNode one : raw) {
             String hint = clean(one, field);
-            if (hint.length() > 60) throw bad(field, "每条最多 60 字，现在 " + hint.length() + " 字");
+            if (hint.length() > 120) throw bad(field, "每条最多 120 字，现在 " + hint.length() + " 字");
             if (!hint.isEmpty()) rows.add(hint);
         }
         if (rows.size() > 2) throw bad(field, "最多两条");
@@ -555,7 +557,7 @@ public final class DiceRunRules {
         items.addAll(PAPERS);
         String item = code(raw, "item", field, items);
         if (!item.isEmpty()) out.put("item", item);
-        String cover = code(raw, "cover", field, Arrays.asList("column", "tree"));
+        String cover = code(raw, "cover", field, COVERS);
         if (!cover.isEmpty()) out.put("cover", cover);
         if (raw.hasNonNull("dc")) number(raw, out, "dc", field, 2, 20, 10);
         if ("ask".equals(play) && !raw.hasNonNull("ask")) todo.add(problem(field + "问话", "还没填"));

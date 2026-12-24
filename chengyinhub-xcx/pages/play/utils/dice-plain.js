@@ -180,7 +180,7 @@ function methods(req, tools) {
     if (p.run && p.run.sessionId && p.run.sessionId !== run.sessionId) { p.told = false; this._diceEnded = false }
     p.run = run
     this._plainPaint()
-    if (this._plainOpened()) this._orderDone('dice')
+    if (this._plainOpened()) { this._orderDone('dice'); this._diceRejoin(run) }
     if (run.phase === 'DONE' && !p.told && !this._diceEnded) { p.told = true; this._plainTale(run) }
   },
   _plainPaint() {

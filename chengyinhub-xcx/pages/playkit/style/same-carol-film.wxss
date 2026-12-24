@@ -1,0 +1,8 @@
+/* carol-film、coinflip、finish-medals、slowtask 这几个组件之间一字不差的样式，只留这一份；类名各归各的组件，互相碰不到。
+ * 排在组件自己的样式前面，次序由 scripts/wxss-merge-check.js 核对。 */
+.film__button, .ms__card, .ms__glyph, .ms__btn, .cf__stage, .cf__disc, .cf__out, .sl__x, .sl__moon { display: flex; align-items: center; justify-content: center; }
+.film__words, .cf__d3, .sl__wait { display: flex; flex-direction: column; align-items: center; }
+.film__key, .ms__card, .ms__glyph, .ms__shine { position: absolute; top: 0; left: 0; }
+.film__date, .film__skip, .sl__intro { font-size: var(--cy-type-body); }
+.film__button, .ms__btn { border-radius: 50%; width: 88rpx; height: 88rpx; }
+.film.rm .film__scene, .film.rm .film__v, .film.rm .film__skip, .film.rm .film__button, .ms--reduced .ms__card { transition: none; }

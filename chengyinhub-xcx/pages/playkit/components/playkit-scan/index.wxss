@@ -69,9 +69,8 @@
   line-height: 1.6;
   text-align: center;
 }
+.sc__bub--voice, .sc__wave, .sc__act { display: flex; align-items: center; }
 .sc__bub--voice {
-  display: flex;
-  align-items: center;
   gap: 18rpx;                               /* ds-ok 原型 9px */
   width: 344rpx;                            /* ds-ok 原型 172px */
   margin: 0 auto 12rpx;
@@ -90,7 +89,7 @@
   background: var(--gk-ink);                /* ds-ok 播放中改成暂停条,必须跟气泡字同色 */
   box-shadow: inset 6rpx 0 0 var(--gk-card), inset -6rpx 0 0 var(--gk-card);
 }
-.sc__wave { flex: 1; display: flex; align-items: center; gap: 6rpx; }
+.sc__wave { flex: 1; gap: 6rpx; }
 .sc__wave-b { width: 6rpx; border-radius: 4rpx; background: var(--gk-ink); opacity: .55; } /* ds-ok 波形条 2px,跟气泡字同色 */
 .sc__sec { flex: none; font-size: var(--cy-type-label); opacity: .6; }     /* ds-ok 原型 12px */
 .sc__pic {
@@ -207,8 +206,6 @@
 .sc__act {
   min-width: 320rpx;
   height: 88rpx;                            /* a11y 命中区下限 */
-  display: flex;
-  align-items: center;
   justify-content: center;
   padding: 0 40rpx;                         /* ds-ok */
   border-radius: var(--gk-btn-r, var(--gk-r));
@@ -232,11 +229,10 @@
 
 /* ===== 真 AR(xr-frame)接管时 ===== */
 /* 3D 画面铺满;层级低于台面的「退出」键(12) */
-.sc__ar { position: fixed; left: 0; top: 0; z-index: 1; }
+.sc__ar, .sc__arui { position: fixed; left: 0; top: 0; }
+.sc__ar { z-index: 1; }
 /* 盖在 3D 画面上的说明与气泡。★ pointer-events:none —— 点屏幕放东西的那一下要落到 3D 画面上 */
 .sc__arui {
-  position: fixed;
-  left: 0; top: 0;
   width: 100%; height: 100%;                /* 全屏透明文字层,不是底栏,本来就不该有背景 */
   z-index: 2;
   pointer-events: none;

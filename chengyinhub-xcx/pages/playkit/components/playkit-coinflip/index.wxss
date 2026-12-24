@@ -1,5 +1,6 @@
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
+@import "../../style/same-carol-film.wxss";
 
 /* cy-playkit-coinflip · 抛硬币(2026-12-07 kitsC:逐值照原型 dice3d.css .d3-coin / .d3-stage--coin / .d3-out--short / .d3-big / .d3-lab)
  * 原型 390px 画布:1px = 750/390 rpx。硬币材质跟外观走(画布读自己的 color / border-color / outline-color)。
@@ -36,9 +37,6 @@
 
 /* 原型 .d3:一列居中 */
 .cf__d3 {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   text-align: center;
 }
 .cf__acts { width: 100%; margin-top: 27rpx; }   /* ds-ok 原型 .d3 .acts margin-top 14px */
@@ -50,9 +48,6 @@
   width: 100%;
   height: 454rpx;                            /* ds-ok 原型 .d3-stage--coin 236px */
   flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 /* 画布读三样颜色:color = 墨色(材质)、border-color = 底色(浮雕暗部)、outline-color = 强调色 */
 .cf__cv {
@@ -71,9 +66,6 @@
   width: 356rpx;                             /* ds-ok 原型 178px */
   height: 356rpx;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background:                                /* ds-ok 以下三层照抄原型 .cnface */
     radial-gradient(56% 56% at 33% 25%, rgba(255,255,255,.8), rgba(255,255,255,0) 64%),  /* ds-ok 硬币的金属面,逐值照原型 */
     conic-gradient(from 208deg at 50% 50%,
@@ -88,10 +80,7 @@
 .cf__out {
   width: 100%;
   min-height: 127rpx;                        /* ds-ok 原型 66px */
-  display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   gap: 12rpx;                                /* ds-ok 原型 6px */
 }
 /* 原型 .d3-big 900 26px/1.25 -.01em */

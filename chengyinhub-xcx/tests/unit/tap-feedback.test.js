@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.resolve(__dirname, '../..')
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8')
-const { sheet, last } = require('../playrun/guard/layers.js')
+const { last } = require('../playrun/guard/layers.js')
 
 const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : /\.wxml$/.test(e.name) ? [d + '/' + e.name] : []))
 const FILES = ['pages/play', 'pages/playrun', 'pages/playkit'].flatMap(walk)
@@ -20,6 +20,8 @@ function taps(src) {
   }
   return out
 }
+/** 一个选择器的全部声明：同一串里和别人写在一起的也算 */
+const declOf = (css, sel) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => x.trim() === sel)).map((m) => m[2]).join(';')
 const pressed = (x) => !!x.hover && !/^(none)?$/.test(x.hover.trim())
 
 // 整屏的遮罩、点哪都往下走的阅读面：press-feedback-coverage-contract 定了它们要明写 hover-class="none"（一按整屏闪一下）。
@@ -73,15 +75,15 @@ test('画布上的透明块：手指落下那一刻就交给画布，不等抬�
 })
 
 test('看不见的层点得穿：藏起来、淡出以后不吃点击，也不留能点的孩子', () => {
-  const css = read('pages/play/index.wxss')
-  const rule = (s) => { const m = css.match(new RegExp('^' + s.replace(/[.]/g, '\\.') + ' \\{([^}]*)\\}', 'm')); assert.ok(m, s); return m[1] }
+  const css = fs.readdirSync(path.join(ROOT, 'pages/play')).filter((f) => /\.wxss$/.test(f)).map((f) => read('pages/play/' + f)).join('\n')
+  const rule = (sel) => { const d = declOf(css, sel); assert.ok(d, sel); return d }
   // 孩子自己写了 pointer-events: auto，外层写 none 管不住它：藏起来的要连 visibility 一起收
   assert.match(rule('.dice-stage.is-hid'), /visibility: hidden/)
   ;['.dice-stage', '.dice-stage.is-back', '.dice-stage.is-hid', '.dice-stage.is-late', '.dice-shade', '.dice-veil', '.dice-seals', '.dice-ghost', '.dice-bar'].forEach((s) => assert.match(rule(s), /pointer-events: none/, s))
-  assert.match(css, /^\.is-dz \.fx-story__compass,[^{]*\{ opacity: 0; pointer-events: none;/m)
+  assert.match(rule('.is-dz .fx-story__compass'), /opacity: 0; pointer-events: none/)
   const stage = read('pages/playrun/components/run-stage/index.wxss')
-  assert.match(stage, /\.rs\.is-back \{[^}]*visibility: hidden; pointer-events: none/)
-  assert.match(stage, /\.rs__q\.is-under \{[^}]*pointer-events: none/)
+  assert.match(declOf(stage, '.rs.is-back'), /visibility: hidden/); assert.match(declOf(stage, '.rs.is-back'), /pointer-events: none/)
+  assert.match(declOf(stage, '.rs__q.is-under'), /pointer-events: none/)
   const top = read('pages/play/dice-top.wxml')
   assert.ok(taps(top).every((x) => pressed(x)), 'dice-top 上能点的都有样子')
 })
@@ -90,13 +92,14 @@ test('playkit、playrun 里整屏盖着的层：淡没了的那一档不接手�
   const bad = []
   FILES.filter((f) => /components\//.test(f) && !/^pages\/play\//.test(f)).forEach((f) => {
     const css = (() => { try { return read(f.replace(/wxml$/, 'wxss')) } catch (e) { return '' } })().replace(/\/\*[\s\S]*?\*\//g, '')
-    const base = sheet(css), outer = (/<view[^>]*class="([\w-]+)/.exec(read(f)) || [])[1]
-    if (/pointer-events:\s*none/.test(base[outer] || '')) return   // 最外层就不接手指
+    const outer = (/<view[^>]*class="([\w-]+)/.exec(read(f)) || [])[1]
+    if (/pointer-events:\s*none/.test(declOf(css, '.' + outer))) return   // 最外层就不接手指
     for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) m[1].split(',').forEach((s) => {
       const hit = /^\.([\w-]+)\.(is-out|out|is-hid|is-off|is-bye|is-gone)$/.exec(s.trim())
-      if (!hit || last(m[2], 'opacity') !== '0' || new RegExp('\\.' + hit[1] + '\\.' + hit[2] + '\\s*\\{[^}]*pointer-events:\\s*none').test(css)) return
-      const d = base[hit[1]] || '', full = /^(absolute|fixed)$/.test(last(d, 'position')) && ['left', 'top'].every((k) => last(d, k) === '0' || last(d, 'inset') === '0')
-      if (full && !/pointer-events:\s*none|visibility:\s*hidden|display:\s*none/.test(d + ';' + m[2])) bad.push(f + ' ' + s.trim())
+      if (!hit || last(m[2], 'opacity') !== '0' || !new RegExp('<view[^>]*class="' + hit[1] + '[ "]').test(read(f))) return   // 画布上的点会冒到它外面那一层，不算吃掉
+      const own = declOf(css, s.trim())
+      const d = declOf(css, '.' + hit[1]), full = /^(absolute|fixed)$/.test(last(d, 'position')) && ['left', 'top'].every((k) => last(d, k) === '0' || last(d, 'inset') === '0')
+      if (full && !/pointer-events:\s*none|visibility:\s*hidden|display:\s*none/.test(d + ';' + own)) bad.push(f + ' ' + s.trim())
     })
   })
   assert.deepEqual(bad, [])

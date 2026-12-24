@@ -9,12 +9,19 @@ const others = crowd();   // 每个场景里放着的别的骰子：别停到人
 const slerp = (a, b, u) => { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1; return qn(a.map((v, i) => v + (b[i] * s - v) * u)); };
 /* 掷之前的暗刻字：末世、纸本提亮一成，站在路上也看得见；一掷出去就回 .85，滚和停稳都不变。脚下那摊光要先量一次骰子多亮，量完叫 seen() 才提。照网页 die.js 的 WAITN */
 const WAITN = {1: .45, 2: .60};
+/* 手里那颗：占屏宽 HAND 成，镜头是自己那套平的（view.js 的 level）；本来就没这么大的小屏不放大。WIDE：正着看，骰子有几个半径宽。
+   扔出去 OUT 秒里换成场景的镜头和大小，回到手里 IN 秒换回来。只管画，滚和碰都不知道。z() 是骰子多远；away：在滚、停着；snap：马上换。放图的、平面的两种也用它 */
+const HAND = .33, WIDE = 1.9, OUT = .7, IN = .45;
+function hand(S, B, z) {
+  const V = S.view; let n = B.near = 1; B.small = () => Math.min(1, HAND * V.W * Math.max(4, -z() - V.dz) / (WIDE * RAD * V.f));
+  return (dt, away, snap) => { const to = away ? 0 : 1; n = snap || S.reduced ? to : clamp(to, n - dt / OUT, n + dt / IN); B.near = ease(n); };
+}
 const low = (q, R) => { let m = 0; for (const v of VX) m = Math.min(m, qv(q, v)[1]); return -m * R; };
 
 function makeDie(S, o) {
   o = o || {};
   const V = S.view, R = RAD, FL = FLAT(R), D = o.d || V.dist(V.Y(.93)), B = body(S, R, 20), fns = new Set(), home = {x: V.dx, y: FL, z: -V.dz - D};
-  let mode = '', act = null, vel = [0, 0, 0], w = [0, 0, 0], held = 0, hot = 0, ext = null, y = 0, vy = 0, tm = 0, crit = false, off = false, turn = null, back = null, hint = null, aim = null, fed = false, called = null, lift = false; const wn = WAITN[B.k.kind];
+  let mode = '', act = null, vel = [0, 0, 0], w = [0, 0, 0], held = 0, hot = 0, ext = null, y = 0, vy = 0, tm = 0, crit = false, off = false, turn = null, back = null, hint = null, aim = null, fed = false, called = null, lift = false; const near = hand(S, B, () => hint ? hint[2] : B.p[2]), wn = WAITN[B.k.kind];
   const az = () => Math.atan2(V.dx - B.p[0], -V.dz - B.p[2]), rest0 = () => B.luck === 5 ? capPose(az()) : pose(B.luck || 20, az());
   const emit = (k, d) => [...fns].forEach(f => f(k, d));
   const still = () => { hint = null; if (turn) { const q = turn; turn = null; q.res(); } };
@@ -26,11 +33,11 @@ function makeDie(S, o) {
     const a = vel.slice(); reel(B, V, D, FL, vel, p, dt);
     w[2] -= (vel[0] - a[0]) * .35; w[0] -= (vel[1] - a[1]) * .22; held += dt; hot = warm(hot, held, vel, dt);
   }
-  function settle(q) { mode = 'rest'; ext = null; act = null; crit = q.n === 20; B.light(true, S.reduced); if (crit) B.want('cr', 1, 60); return q; }
+  function settle(q) { mode = 'rest'; near(0, true, true); ext = null; act = null; crit = q.n === 20; B.light(true, S.reduced); if (crit) B.want('cr', 1, 60); return q; }
 
   const K = {
     body: B, home,
-    get pos() { return {x: B.p[0], y: B.p[1], z: B.p[2]}; }, get r() { return FL; }, get state() { return mode || 'idle'; }, get log() { return act && act.log || K.last; },
+    get pos() { return {x: B.p[0], y: B.p[1], z: B.p[2]}; }, get r() { return FL; }, get size() { return B.size; }, get state() { return mode || 'idle'; }, get log() { return act && act.log || K.last; },
     at: () => B.screen(),
     on(f) { fns.add(f); return () => fns.delete(f); },
     /* 从故事里飞进来，落地 */
@@ -103,6 +110,7 @@ function makeDie(S, o) {
       const l = Math.hypot(...w); if (l > .01 && !S.reduced) B.q = qn(qm(qa(nrm(w), l * dt), B.q)); w = w.map(q => q * Math.exp(-dt * 2.4)); B.want('heat', .10 + .30 * Math.max(ext || 0, hot), 12); B.want('sm', .22 * Math.max(ext || 0, hot), 10);
     } else if (mode === '') B.want('heat', Math.max(ext || 0, S.reduced ? .12 : .10 + .05 * Math.sin(tm * 1.9)), 4);
     else if (mode === 'roll' && ext != null) B.want('heat', ext, 9);
+    near(dt, mode === 'roll' || mode === 'rest');
     if (wn && lift && mode !== 'roll' && mode !== 'rest') B.want('dimN', wn);
     B.tick(dt);
   };
@@ -136,4 +144,4 @@ function restDie(S, {n, x, d, scale, off: dark}) {
   set.add(K); B.tick(.001);
   return K;
 }
-module.exports = {makeDie, restDie};
+module.exports = {makeDie, restDie, hand};
