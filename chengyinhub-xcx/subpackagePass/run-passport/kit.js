@@ -26,7 +26,7 @@ function stroke(x, d, k, a, b) { let p = [0, 0]; (d.match(/[MLHVQZ][^MLHVQZ]*/g)
 const two = (v) => String(v).padStart(2, '0');
 // 固定 40 格：超了从前面的填充里减，点数一个都不少。照网页 book.js 的 mrz
 function mrz(T) {
-  const q = ['P<CHEIN', T.date.replace(/\D/g, ''), `${two(T.done)}ST`, `${String(Math.round(T.km * 1000)).padStart(4, '0')}M`, T.dice.map((d) => 'D' + two(d.n)).join('')], over = q.join('').length + 8 - 40;
+  const q = ['P<CHEIN', T.date.replace(/\D/g, ''), `${two(T.done)}ST`, T.km ? `${String(Math.round(T.km * 1000)).padStart(4, '0')}M` : '', T.dice.map((d) => 'D' + two(d.n)).join('')], over = q.join('').length + 8 - 40;
   return q.map((s, i) => s + '<'.repeat(i > 3 ? 0 : i < over ? 1 : 2)).join('').padEnd(40, '<');
 }
 function code(x, W, H, T, ink) {
@@ -37,6 +37,8 @@ function code(x, W, H, T, ink) {
   x.stroke(); x.restore();
 }
 // 第几站、两个大地名、走了多远。行的正中落在给定的高度上；两个地名差太多时，短的跟着小一点。没有的那一行不写
+// 走到第几站、一共几站。没有总数（自由探索）只写走过几站
+const nth = (T) => (T.total ? `${T.done} / ${T.total} 站` : `${T.done} 站`), FACT = .055; // 这两行多大：页宽的几成
 function words(x, W, H, T, ink) {
   const at = W * LEFT, max = W * (SEAL.x - SEAL.r - .04) - at, N = [T.from, T.to].filter(Boolean);
   x.fillStyle = ink; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
@@ -48,10 +50,10 @@ function words(x, W, H, T, ink) {
     let a = at + (x.measureText(s[0]).actualBoundingBoxLeft || 0);
     for (const ch of s) { x.fillText(ch, a, b); a += x.measureText(ch).width + f * gap; }
   };
-  if (T.done) row(`第 ${T.done} 站 / 共 ${T.total} 站`, H * .16, W * .0235, 500, SANS, .01);
+  if (T.done) row(nth(T), H * .15, W * FACT, 700, SANS, .01);
   const size = N.map((s) => Math.min(W * .071, max / ([...s].length * .965))), lo = Math.min(...size);
   N.forEach((s, i) => row(s, H * (i ? .54 : .34), Math.min(size[i], lo * 1.1), 900, fat, -.035));
-  if (T.km) row(`走了 ${T.km} 公里`, H * .70, W * .0235, 500, SANS, .01);
+  if (T.km) row(`${T.km} 公里`, H * .715, W * FACT, 700, SANS, .01);
 }
 
 /* ---------- 几何 ---------- */
@@ -86,4 +88,4 @@ async function guard(o, run) {
   try { const book = await run({ ...o, make, rest, keep: (off) => offs.push(off) }); sure(); return book; } catch (e) { offs.forEach((off) => off()); throw e; } finally { busy = false; held.forEach((c) => { c.width = 1; c.height = 1; }); }
 }
 
-module.exports = { RAD, EYE, LIFT, SEAL, SHOT, HEX, SANS, fat, clamp, mix, smooth, seedOf, random, field, curve, die, paw, code, words, gridOf, rimOf, pose, fold, fit, FOOT, measure, mrz, pacer, guard };
+module.exports = { RAD, EYE, LIFT, SEAL, SHOT, HEX, SANS, fat, clamp, mix, smooth, seedOf, random, field, curve, die, paw, code, words, nth, FACT, gridOf, rimOf, pose, fold, fit, FOOT, measure, mrz, pacer, guard };

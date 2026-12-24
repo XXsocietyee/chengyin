@@ -22,7 +22,7 @@ const at = (n) => {
   return p.every((v) => Number.isFinite(v) && v !== 0) ? p : null;
 };
 
-// 走过的站两两之间的直线距离加起来，和通关页那个数同一种算法。有一站没有坐标就不报数
+// 走过的站两两之间的直线距离加起来，和通关页那个数同一种算法。有一站没有坐标就不报数。护照自己不用它：公里数只认 play.sum.km，没有就全本都不写；给要自己拼 sum 的那边用
 function distance(stops) {
   const p = stops.map(at);
   if (p.length < 2 || p.includes(null)) return '';
@@ -57,7 +57,8 @@ const LESS = ['steps', 'score', 'best', 'hp', 'stamina', 'luck'];
 const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) || Number(v) < 0 ? null : Number(v));
 function sumOf(sum, done, total) {
   const o = {};
-  ['km', 'minutes', ...LESS].forEach((k) => { const v = num(sum && sum[k]); if (v !== null && (v > 0 || LESS.includes(k))) o[k] = v; });
+  ['km', 'minutes', ...LESS].forEach((k) => { let v = num(sum && sum[k]); if (k === 'km' && v !== null) v = Math.round(v * 10) / 10; // 全本都是这一个数，一位小数
+    if (v !== null && (v > 0 || LESS.includes(k))) o[k] = v; });
   if (o.km === undefined && o.minutes === undefined) return null;
   return { ...o, ...(done ? { done, total } : {}) };
 }
@@ -76,6 +77,7 @@ function passport(run, play) {
   const nodes = list(play && play.nodes);
   const stops = walked(nodes);
   const echo = list(run.echo);
+  const total = !open && run.road && run.road.over ? stops.length : nodes.length, sum = sumOf(play && play.sum, stops.length, total); // 分支线走完了，没走的那几支不算没到
   const said = last(echo.filter((e) => e.stop !== 0)) || last(echo);
   const ago = Number(last(stops) && last(stops).doneAt), pass = run.card || { completedAt: ago > 0 ? new Date(ago + 288e5).toISOString().slice(0, 10) : '' };
   const [date] = text(pass.completedAt).split(' ');
@@ -90,17 +92,17 @@ function passport(run, play) {
     to: stops.length > 1 ? place(last(stops).name) : '',
     stops: stops.map((n) => ({ name: place(n.name), time: clockOf(n.doneAt), pics: pics(n, cover) })), // 照走的先后，前面一站一面
     done: stops.length,
-    total: !open && run.road && run.road.over ? stops.length : nodes.length, // 分支线走完了，没走的那几支不算没到
-    km: distance(stops),
+    total,
+    km: sum && sum.km !== undefined ? String(sum.km) : '',
     dice: [run.start, run.mid, run.end].filter(Boolean).map((d) => ({ n: d.n, ok: !!d.ok, crit: !!d.crit })),
     said: said ? text(said.text) : '',
     open,
     ending: open ? '' : whole(play && play.ending),
-    items: list(bag.items).map((q) => ({ id: q.id, name: text(q.name), url: text(q.image) })).filter((q) => q.name || q.url).slice(0, ITEMS),
+    items: list(bag.items).map((q) => ({ id: q.id, name: q.missed ? '' : text(q.name), url: q.missed ? '' : text(q.image), ...(q.missed ? { missed: true } : {}) })).filter((q) => q.name || q.url || q.missed).slice(0, ITEMS),
     clues: list(bag.clues).filter((c) => typeof c === 'string').map(whole).filter(Boolean),
     photos: open ? [] : stops.filter((n) => n.picUrl).map((n) => ({ url: n.picUrl, mine: true })), // 盖章那一跨页只放玩家拍的，一张没有就印走过的那条线
     got: gotOf(play && play.got),
-    sum: sumOf(play && play.sum, stops.length, !open && run.road && run.road.over ? stops.length : nodes.length),
+    sum,
     card: !open && play && play.card && text(play.card.url) ? { url: text(play.card.url), title: text(play.card.title) } : null, // 图画好了才有，会晚几秒到
   };
 }
@@ -164,7 +166,7 @@ function contents(trip, got = () => null) {
     pages: trip.open ? went.slice(0, at) : spreads(all.slice(0, -1)),
     here: trip.open ? went[at] || blankPages(1)[0] : null,
     line: { names: names.length ? names : [trip.route || trip.date || trip.serial].filter(Boolean), image: end && !trip.open ? end.image : null },
-    items: trip.items.map((q) => ({ id: q.id, name: q.name, image: (q.url && got(q.url)) || null })),
+    items: trip.items.map((q) => ({ id: q.id, name: q.name, image: (q.url && got(q.url)) || null, ...(q.missed ? { missed: true } : {}) })), // missed：没拾到的，只有浅印
     clues: trip.clues.slice(),
     said: trip.open || (card && said && (trip.clues.length || trip.dice.length)) ? '' : said, // 清点那页写的；路线卡上已经写了就不再写一遍，除非那一面就只剩它。主题没写结局那句，就用玩家自己写过的那句
     sum: trip.sum || null,
@@ -209,4 +211,4 @@ const faces = (trips, books = trips.map((t) => contents(t))) => [null, { kind: '
   return [...book.pages.flatMap((p) => [{ kind: 'stop', trip, page: p.up, top: true }, { kind: 'stop', trip, page: p.down }]), ...(book.here ? two(book.here, trip) : ['up', 'down'].map((kind) => ({ kind, trip, book }))), ...book.tail.flatMap((p) => two(p, trip)), ...['items', 'end'].map((kind) => ({ kind, trip, book }))];
 }));
 
-module.exports = { passport, trail, load, faces, place, spreads, contents, late, wants };
+module.exports = { passport, kmOf: (play) => distance(walked(list(play && play.nodes))), trail, load, faces, place, spreads, contents, late, wants };

@@ -2,7 +2,6 @@
 const { fat } = require('./kit.js');
 
 const UNIT = .42, AIR = .16;   // 单位和名字是数字的几成；挨着空多少
-const HOLD = { w: 216, h: 56 };   // 路线卡右下角留给两颗按钮的那一块（200 × 44 加一圈空），css 像素
 
 const has = (v) => v !== null && v !== undefined && v !== '' && !(typeof v === 'number' && Number.isNaN(v));
 const comma = (v) => (Number.isFinite(Number(v)) ? String(Math.round(Number(v))).replace(/\B(?=(\d{3})+$)/g, ',') : String(v));
@@ -69,16 +68,14 @@ function share(got, side) {
   const k = ['badges', 'cards', 'rewards'].find((n) => (got[n] || []).length); if (!k) return { up: none, down: none }; const [a, b] = cut(got[k]); if (!b.length) return { up: { ...none, one: [k, a[0]] }, down: { ...none, one: [k, a[0]] } }; return { up: { ...none, [k]: a }, down: { ...none, [k]: b } };
 }
 
-/* 路线卡一跨页怎么摆：图在上，结局那句在图下，题名在左下，右下角 HOLD 空着。图最多裁掉 LOSS，路线才不会被切掉；再扁再长就整张放进来，留边。
+/* 路线卡一跨页怎么摆：图在上，结局那句在图下，题名在最下。图最多裁掉 LOSS，路线才不会被切掉；再扁再长就整张放进来，留边。
    lay(x, 图, 一句, 题名, Z, 排字的函数 (字, 宽, 高, 最大, 最多几行) → {f, L, h}) */
 const LOSS = .12;
 function lay(card, { W, H }, set) {
-  const m = W * .032, strip = 2 * H - HOLD.h, left = W - HOLD.w - m * 1.5, one = card.title ? set(card.title, left, HOLD.h * .84, W * .062, 1) : null, name = one && (one.L.length > 1 || one.f < W * .034) ? set(card.title, left, HOLD.h * .84, W * .062, 3) : one; // 题名先求一行，小了才折
-  let said = card.said ? set(card.said, W - m * 3, H * .34, W * .066, 3) : null, at = said && { ...said, x: m * 1.5, w: W - m * 3 };
-  if (said && !name) { const q = set(card.said, left, HOLD.h * .92, W * .05, 3); if (q.f >= W * .036) { said = q; at = { ...q, x: m * 1.5, w: left, y: strip + (HOLD.h - m - q.h) / 2 }; } }
-  const top = at && at.y == null ? strip - at.h - H * .02 : strip; if (at && at.y == null) at.y = top;
+  const m = W * .032, x = m * 1.5, w0 = W - m * 3, end = 2 * H - m * 1.2, one = card.title ? set(card.title, w0, H * .2, W * .062, 1) : null, name = one && (one.L.length > 1 || one.f < W * .034) ? set(card.title, w0, H * .2, W * .062, 2) : one; // 题名先求一行，小了才折
+  const low = name ? end - name.h : end, said = card.said ? set(card.said, w0, H * .34, W * .066, 3) : null, at = said && { ...said, x, y: low - said.h - (name ? W * .012 : 0), w: w0 }, top = at ? at.y : low;
   const room = { x: m, y: m, w: W - m * 2, h: top - m - H * .035 }, r = card.image.width / card.image.height, R = room.w / room.h, w = r < R * (1 - LOSS) ? room.h * r / (1 - LOSS) : room.w, h = r > R / (1 - LOSS) ? room.w / r / (1 - LOSS) : room.h;
-  return { pic: { x: room.x + (room.w - w) / 2, y: room.y + (room.h - h) / 2, w, h }, said: at, name: name && { ...name, x: m * 1.5, w: left, y: strip + (HOLD.h - m - name.h) / 2 }, hold: { x: W - HOLD.w, y: strip, w: HOLD.w, h: HOLD.h } };
+  return { pic: { x: room.x + (room.w - w) / 2, y: room.y + (room.h - h) / 2, w, h }, said: at, name: name && { ...name, x, w: w0, y: low } };
 }
 
 /* n 颗骰子在 w × h 里怎么摆：一排、一列、三颗还能摆成三角，挑最大的。z 是一颗的框，中心隔开 z 的 NEAR 倍，转多少都碰不到；整个圆也不出这一块 */
@@ -89,4 +86,4 @@ function apart(n, w, h) {
   return L.reduce((a, b) => (b.z > a.z * 1.02 ? b : a));
 }
 
-module.exports = { HOLD, facts, under, rowsOf, wide, setRow, stack, write, halves, cells, share, crown, foot, lay, apart, font };
+module.exports = { facts, under, rowsOf, wide, setRow, stack, write, halves, cells, share, crown, foot, lay, apart, font };

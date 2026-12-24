@@ -58,11 +58,11 @@ for (const look of Object.keys(LOOK)) for (const size of SIZES) {
       if (side === 'wide') { const one = await draw(look, 'paintSum', side, s, size); assert.equal(one.c.text.length, T.length, `${who} 连着画和分开画不一样`); inside(one, who, one.H * 2); }
     }
   });
-  test(`${at} 路线卡：图不出边、裁掉的不多；字不压图；右下角两颗按钮那一块什么都没有`, async () => {
+  test(`${at} 路线卡：图不出边、裁掉的不多；字不压图；句子和题名用满整行，不给按钮让地方`, async () => {
     const long = SAMPLES.sample('最长').trip.ending; for (const im of [image(), image(1000, 700), image(1600, 500), image(500, 1600)]) for (const said of ['', '伞还了回去，雨也停了。', long]) for (const title of ['', '最后一件失物', '旧城区第三失物招领处分部']) {
-      const who = `${at} ${im.width}×${im.height} ${said.length} ${title}`, p = await draw(look, 'paintCard', 'wide', { image: im, said, title }, size), { W, H, c } = p, hold = { l: W - 200, t: H * 2 - 44 }; inside(p, who, H * 2); apart(p, who);
-      assert.equal(c.pics.length, 2, '上下两面都有图'); c.pics.forEach((q) => { assert.ok(q.l >= 0 && q.r <= W && q.t >= 0 && q.b <= hold.t, `${who} 图出边了`); const v = Math.max((q.r - q.l) / im.width, (q.b - q.t) / im.height); assert.ok((q.r - q.l) / v > im.width * .86 && (q.b - q.t) / v > im.height * .86, `${who} 裁多了`); c.text.forEach((t) => assert.ok(t.t >= q.b - 1, `${who} 「${t.s}」压在图上`)); });
-      c.text.forEach((t) => assert.ok(t.r <= hold.l || t.b <= hold.t, `${who} 「${t.s}」进了按钮那一块`)); const words = c.text.map((t) => t.s).join(''); if (look === '城市' || said.length < 20) { assert.ok(words.includes(said)); assert.ok(words.includes(title)); }
+      const who = `${at} ${im.width}×${im.height} ${said.length} ${title}`, p = await draw(look, 'paintCard', 'wide', { image: im, said, title }, size), { W, H, c } = p; inside(p, who, H * 2); apart(p, who);
+      assert.equal(c.pics.length, 2, '上下两面都有图'); c.pics.forEach((q) => { assert.ok(q.l >= 0 && q.r <= W && q.t >= 0 && q.b <= H * 2, `${who} 图出边了`); const v = Math.max((q.r - q.l) / im.width, (q.b - q.t) / im.height); assert.ok((q.r - q.l) / v > im.width * .86 && (q.b - q.t) / v > im.height * .86, `${who} 裁多了`); c.text.forEach((t) => assert.ok(t.t >= q.b - 1, `${who} 「${t.s}」压在图上`)); });
+      if (said === long) assert.ok(Math.max(...c.text.map((t) => t.r)) > W * .8, `${who} 右边还空着`); const words = c.text.map((t) => t.s).join(''); if (look === '城市' || said.length < 20) { assert.ok(words.includes(said)); assert.ok(words.includes(title)); }
       for (const up of [true, false]) assert.ok((await draw(look, 'paintCard', 'wide', { image: im, said, title }, size, up)).c.ink > 0);
     }
   });
