@@ -20,9 +20,9 @@ const LETTER = (() => {
     paper(k, ok, light) { const {W, H, r, px} = k, o = k.cv(), ink = '#1a110a';
       const streak = (q, n, a) => { for (let i = 0; i < n; i++) { const y = PAD + r() * px * 1.05, x = PAD + r() * r() * -40 + r() * (W - PAD), L = 14 + r() * 46; q.globalAlpha = a * (.35 + .65 * r()); q.lineWidth = .35 + r() * .8; q.beginPath(); q.moveTo(x, y); q.quadraticCurveTo(x + L * .5, y - 1.5 - r(), x + L, y - 2 - r() * 2); q.stroke(); } };
       if (ok || !light) { k.put(o, k.dye(k.form(3.4), light ? '#ffffff' : '#ffe9bd'), .5, 1.3, light ? .8 : .3); k.put(o, k.dye(k.form(3), ink)); }
-      const f = k.dye(k.form(0), ok ? k.fall([[0, '#fff0b4'], [.2, '#f3cd68'], [.44, '#dba23a'], [.54, '#fff3c4'], [.62, '#f0c659'], [.84, '#d2962f'], [1, '#f6da86']], 0, W * .22) : light ? '#4a3d32' : '#cdbb9b');
+      const f = k.dye(k.form(0), ok ? k.fall([[0, '#fff0b4'], [.2, '#f3cd68'], [.44, '#dba23a'], [.54, '#fff3c4'], [.62, '#f0c659'], [.84, '#d2962f'], [1, '#f6da86']], 0, W * .22) : light ? '#2b2018' : '#cdbb9b');
       if (ok) { k.on(f, q => { for (let i = 0; i < 220; i++) { q.fillStyle = r() < .5 ? '#fff6d0' : '#a86f1c'; q.globalAlpha = .1 + r() * .16; q.fillRect(r() * W, r() * H, 1 + r() * 5, .5 + r() * .7); } }); k.cut(f, q => { for (let i = 0; i < 46; i++) { q.globalAlpha = .8; q.beginPath(); q.arc(r() * W, r() * H, .3 + r() * .55, 0, 7); q.fill(); } }); k.put(o, f); k.put(o, k.edge(0, 1, 1.3, '#4c2a06'), 0, 0, .62); k.put(o, k.edge(0, -.8, -1, '#fffbe6'), 0, 0, .9); }
-      else { k.cut(f, q => { q.strokeStyle = '#000'; streak(q, 210, light ? .62 : .7); }); k.put(o, f); if (light) { k.put(o, k.edge(0, 1, 1.2, '#1c120a'), 0, 0, .5); } }
+      else { k.cut(f, q => { q.strokeStyle = '#000'; streak(q, light ? 150 : 210, light ? .5 : .7); }); k.put(o, f); if (light) { k.put(o, k.edge(0, 1, 1.2, '#1c120a'), 0, 0, .5); } }
       return o; },
     /* 赢：铁字，火光从上面照下来，棱上最亮，面上有划痕、有锈。输：冷下来的铁，淋着雨，面上一道天光 */
     survival(k, ok) { const {W, r, px} = k, o = k.cv(), side = ok ? ['#120804', '#4a2210'] : ['#05080c', '#1f2a36'];
