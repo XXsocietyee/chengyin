@@ -7,11 +7,13 @@
 //                                 page.finish()  打开原来的记录面板
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
-//   其余 page.share again login update leave hint toast：玩家点了哪个就叫哪个
+//   page.again(这一局) 再开一局，回成没成；page.why() 没成的原因
+//   其余 page.share login update leave hint toast：玩家点了哪个就叫哪个
 const place = require('./place.js');
 const die = require('../components/story-die/model.js');
 const { headOf } = require('./ending-text.js');
 const { createInkMemory } = require('./ink-memory.js');
+const { createAgain } = require('./again.js');
 
 const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
 const VEIL = ['ending', 'card', 'pet'];           // 那一页先收起
@@ -20,6 +22,7 @@ const READ = ['story', 'read', 'off'];            // 玩家在读
 function createHost({ set, page }) {
   let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}';
   const ink = createInkMemory(page.who);
+  const again = createAgain(page);
 
   function paint() {
     if (!run || !run.enabled) { set({ mid: null, side: null, end: null, echo: null }); return; }
@@ -70,7 +73,7 @@ function createHost({ set, page }) {
     drift: () => set({ veil: false }),
     share: (p) => page.share(p.path),
     'share-failed': () => page.toast('没画好，再试一次'),
-    again: () => page.again(),
+    again: () => again(run),
     record: () => page.finish(),
     'pet.hint': () => page.hint(),
     hint: () => (asking ? page.quiz('hint') : page.hint()),
