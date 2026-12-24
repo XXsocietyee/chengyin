@@ -11,7 +11,7 @@ const { EYE, focal, dOfY, yOfD, pxAt } = require('./lens.js');
 const { rgb, rgba } = require('./themes.js');
 const { paper } = require('./paper.js');
 const MELT = 170, S0 = 130, CELL = 8, SEE = 46, SLIM = .5;
-const SLICE = 4;   // 新的纸本：一次最多做这么多毫秒就让出去
+const SLICE = 3;   // 新的纸本：一次最多做这么多毫秒就让出去
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* 上缘融进故事页的底色：离地平线 170 像素以内慢慢没有，看不出边 */
 const melt = (v, y) => step(0, 1, (y - v.hor) / MELT);
