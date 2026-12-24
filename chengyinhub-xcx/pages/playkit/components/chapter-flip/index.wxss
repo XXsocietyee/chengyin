@@ -206,6 +206,14 @@
 .cf--v-fog .cf__go { background: rgba(255,255,255,.92); color: #1B2224; } /* ds-ok 原型定值 */
 .cf__ctl .cf__ctl-b, .cf--v-fog .cf__cap { color: #F2F5F4; text-shadow: 0 2rpx 31rpx rgba(0,0,0,.55); } /* ds-ok 原型定值 */
 .cf--v-fog .cf__ck, .cf--v-fog .cf__cd { color: rgba(242,245,244,.8); } /* ds-ok 原型定值 */
+/* 开了掷骰的主题,第二章起的封面(cf--dice):字底下铺一条底色,街景整张压暗,字和点阵章号都从图里分出来。底图最亮(纯白)时这几行字也 >= 7:1。
+   这条底就是 .cf__cap 自己的背景,跟着字的行数长;层级比街景署名低一级,署名照样看得见 */
+.cf--dice .cf__cap { --cap-rgb: var(--lk-bg-rgb, 31,31,33); left: 0; right: 0; bottom: 0; z-index: 2; padding: 120rpx 58rpx calc(100rpx + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(var(--cap-rgb), 0), rgba(var(--cap-rgb), .9) 110rpx); } /* ds-ok 回落原型底色 */
+.cf--dice.cf--v-fog .cf__cap { --cap-rgb: 10,16,20; } /* ds-ok 同 .fog__low */
+.cf--dice .cf__ck, .cf--dice .cf__cd { color: inherit; }
+.cf--dice .cf__ct { text-shadow: none; }
+.cf--dice.cf--v-brush:not(.cf--pal-default) .cf__go { background: var(--lk-ink, #2A2420); } /* ds-ok 浅纸上印泥红配纸色不到 7:1,换墨底纸字 */
+.cf--dice.cf--v-board .cf__go { color: var(--lk-on-a, #0B0B0C); } /* ds-ok 回落同值 */
 .cf--reduced .cf__ck, .cf--reduced .cf__ct, .cf--reduced .cf__cd, .cf--reduced .cf__go { transition: none; opacity: 1; transform: none; }
 .cf--v-pyramid .cf__ct, .cf--v-knit .cf__ct, .cf--v-fog .cf__ct { font-family: inherit; letter-spacing: normal; }
 .cf--v-board .cf__ct { font-family: inherit; } /* 原型 .gate__t 用界面字体;纸本保留楷 / 宋(--lk-fd) */
@@ -260,6 +268,7 @@
 /* proto-gates-1208 城市门(原型 gates.js gateDots + games.css:281-284):画布 top 120 / 高 380 → 点阵中心在 310px;暗格半径 .36 格、亮点 .38 格;亮点从下方 260-460px、左右 ±30px 散点飞入(1s 三次缓出),落定才发光 */
 .cf--gate .bd { z-index: 1; }
 .cf--gate .bd__scrim { background: radial-gradient(120% 70% at 50% 45%, rgba(0,0,0,.55), rgba(0,0,0,.25)); } /* ds-ok 原型 .gate__scrim */
+.cf--gate.cf--dice .bd__scrim { background: rgba(var(--lk-bg-rgb, 5,5,10), .8); } /* ds-ok 点阵章号不混进街景 */
 .cf--gate .bd__d { border-radius: 50%; transform: translate(-50%, -50%); }
 .cf--gate .bd__g { background: rgba(255,255,255,.07); } /* ds-ok 站牌暗格 */
 .cf--gate .bd__on { opacity: 0; background: var(--lk-a, #F3E600); box-shadow: 0 0 0 var(--lk-a, #F3E600); transform: translate(calc(-50% + var(--bx, 0px)), calc(-50% + var(--by, 260px))); transition: transform calc(1s*var(--ms,1)) cubic-bezier(.215,.61,.355,1), opacity calc(1s*var(--ms,1)) linear, box-shadow 0s linear; } /* ds-ok 站牌亮点 */

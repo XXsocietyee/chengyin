@@ -1,0 +1,15 @@
+[
+ {"file":"pages/playkit/components/chapter-flip/index.wxss","selector":".cf--dice .cf__cap","decl":"--cap-rgb: var(--lk-bg-rgb, 31,31,33)","reason":"2026-12-24 开了掷骰的主题第二章起的封面（cf--dice）：字底下压暗、按钮字不带阴影、点阵章号不混进街景；新状态类，没开掷骰的不挂"},
+ {"file":"pages/playkit/components/chapter-flip/index.wxss","selector":".cf--dice .cf__cap","decl":"left: 0","reason":"2026-12-24 开了掷骰的主题第二章起的封面（cf--dice）：字底下压暗、按钮字不带阴影、点阵章号不混进街景；新状态类，没开掷骰的不挂"},
+ {"file":"pages/playkit/components/chapter-flip/index.wxss","selector":".cf--dice .cf__cap","decl":"right: 0","reason":"2026-12-24 开了掷骰的主题第二章起的封面（cf--dice）：字底下压暗、按钮字不带阴影、点阵章号不混进街景；新状态类，没开掷骰的不挂"},
+ {"file":"pages/playkit/components/chapter-flip/index.wxss","selector":".cf--dice .cf__cap","decl":"bottom: 0","reason":"2026-12-24 开了掷骰的主题第二章起的封面（cf--dice）：字底下压暗、按钮字不带阴影、点阵章号不混进街景；新状态类，没开掷骰的不挂"},
+ {"file":"pages/playkit/components/chapter-flip/index.wxss","selector":".cf--dice .cf__cap","decl":"z-index: 2","reason":"2026-12-24 开了掷骰的主题第二章起的封面（cf--dice）：字底下压暗、按钮字不带阴影、点阵章号不混进街景；新状态类，没开掷骰的不挂"},
+ {"file":"pages/playkit/components/chapter-flip/index.wxss","selector":".cf--dice .cf__cap","decl":"padding: 120rpx 58rpx calc(100rpx + env(safe-area-inset-bottom))","reason":"2026-12-24 开了掷骰的主题第二章起的封面（cf--dice）：字底下压暗、按钮字不带阴影、点阵章号不混进街景；新状态类，没开掷骰的不挂"},
+ {"file":"pages/playkit/components/chapter-flip/index.wxss","selector":".cf--dice .cf__cap","decl":"background: linear-gradient(180deg, rgba(var(--cap-rgb), 0), rgba(var(--cap-rgb), .9) 110rpx)","reason":"2026-12-24 开了掷骰的主题第二章起的封面（cf--dice）：字底下压暗、按钮字不带阴影、点阵章号不混进街景；新状态类，没开掷骰的不挂"},
+ {"file":"pages/playkit/components/chapter-flip/index.wxss","selector":".cf--dice.cf--v-fog .cf__cap","decl":"--cap-rgb: 10,16,20","reason":"2026-12-24 开了掷骰的主题第二章起的封面（cf--dice）：字底下压暗、按钮字不带阴影、点阵章号不混进街景；新状态类，没开掷骰的不挂"},
+ {"file":"pages/playkit/components/chapter-flip/index.wxss","selector":".cf--dice .cf__ck, .cf--dice .cf__cd","decl":"color: inherit","reason":"2026-12-24 开了掷骰的主题第二章起的封面（cf--dice）：字底下压暗、按钮字不带阴影、点阵章号不混进街景；新状态类，没开掷骰的不挂"},
+ {"file":"pages/playkit/components/chapter-flip/index.wxss","selector":".cf--dice .cf__ct","decl":"text-shadow: none","reason":"2026-12-24 开了掷骰的主题第二章起的封面（cf--dice）：字底下压暗、按钮字不带阴影、点阵章号不混进街景；新状态类，没开掷骰的不挂"},
+ {"file":"pages/playkit/components/chapter-flip/index.wxss","selector":".cf--dice.cf--v-brush:not(.cf--pal-default) .cf__go","decl":"background: var(--lk-ink, #2A2420)","reason":"2026-12-24 开了掷骰的主题第二章起的封面（cf--dice）：字底下压暗、按钮字不带阴影、点阵章号不混进街景；新状态类，没开掷骰的不挂"},
+ {"file":"pages/playkit/components/chapter-flip/index.wxss","selector":".cf--dice.cf--v-board .cf__go","decl":"color: var(--lk-on-a, #0B0B0C)","reason":"2026-12-24 开了掷骰的主题第二章起的封面（cf--dice）：字底下压暗、按钮字不带阴影、点阵章号不混进街景；新状态类，没开掷骰的不挂"},
+ {"file":"pages/playkit/components/chapter-flip/index.wxss","selector":".cf--gate.cf--dice .bd__scrim","decl":"background: rgba(var(--lk-bg-rgb, 5,5,10), .8)","reason":"2026-12-24 开了掷骰的主题第二章起的封面（cf--dice）：字底下压暗、按钮字不带阴影、点阵章号不混进街景；新状态类，没开掷骰的不挂"}
+]
