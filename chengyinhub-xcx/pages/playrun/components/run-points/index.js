@@ -10,6 +10,7 @@ const small = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, h
 
 // data：go hp sta luck：换掉默认的字
 Component({
+  options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   behaviors: [base],
   properties: host.extra,
   data: { vars: '', light: false, hands: '', back: false, on: false, top: 0, tall: 682, w: 342, cells: [], cols: [], knobs: [{ j: 0, x: 0, dx: 0 }, { j: 1, x: 0, dx: 0 }], knobOn: false, ready: false, sent: false, gone: false, hot: false, grab: -1, go: '', dust: [], flat: false, away: false },

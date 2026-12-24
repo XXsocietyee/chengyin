@@ -20,6 +20,7 @@ function wetInk(hex) {
 }
 
 Component({
+  options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   properties: {
     show: { type: Boolean, value: false },
     look: { type: String, value: 'stardust' },
