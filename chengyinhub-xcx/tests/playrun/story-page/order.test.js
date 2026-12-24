@@ -92,3 +92,21 @@ test('只有一处管先后：别处不许自己打开故事页', () => {
   for (const f of ['utils/dice-run.js', 'utils/dice-plain.js', 'utils/dice-cover.js']) assert.ok(!/openChapterFull|showChapterGate/.test(read(f)), f + ' 自己打开了故事页')
   assert.match(read('index.wxml'), /class="chfull \{\{pfCls\}\} \{\{order && order !== 'read' \? 'is-wait' : ''\}\}/); assert.match(read('index.wxss'), /\.chfull\.is-wait \.chfull__stage/)
 })
+
+/** 走到第一章的封面，动效开着；量尺寸给一份假的：滚动区中间在 422，章名和第一段在上面 */
+async function cover(t, o = {}) {
+  const w = await door(Object.assign({ dice: false, topic: 9 }, o)); t.after(() => w.close()); const p = w.page
+  const rect = { '.chfull__scroll': { top: 0, height: 844, bottom: 844 }, '.chh': { top: 120, height: 60, bottom: 180 }, '.ch-cin__keep': { top: 200, height: 80, bottom: 280 }, '.chh__t': { left: 30, top: 140, width: 330, height: 31, bottom: 171 } }
+  p.createSelectorQuery = () => { const r = [], q = { select: (s) => { q.s = s; return q }, in: () => q, selectAll: () => { q.s = ''; return q }, boundingClientRect(f) { const b = rect[q.s] || null; r.push([b, f]); return q }, fields(x, f) { r.push([null, f]); return q }, exec(f) { setImmediate(() => { r.forEach(([b, g]) => g && g(b)); if (f) f(r.map((x) => x[0])) }) } }; return q }
+  p.setData({ reducedMotion: false, lookOn: true }); w.enter = []; const set = p.setData; p.setData = (a, cb) => { set(a, cb); if ('chEnter' in a) w.enter.push([p.data.chEnter, p.data.chShift, p.data.chLead]) }
+  fly(w); await map(w); await w.until(() => p.data.chapterGate.show, '第一章的封面'); return w
+}
+const src = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../..', f), 'utf8')
+test('第一章：章名和第一段一出来就在最后的位置，一格不动；后到的只淡入', async (t) => {
+  const w = await cover(t), p = w.page; assert.equal(p.data.chapterGate.first, true); p.continueChapterGate()
+  await w.until(() => w.enter.some((e) => e[0] === 'go'), '后面的淡入'); const on = w.enter.filter((e) => e[0])
+  assert.ok(on.length >= 4); assert.deepEqual(on.filter((e) => e[1] !== 0 || e[2] !== true), [], '先挪到屏幕中间再升上去了')
+  const css = src('pages/play/index.wxss'), at = css.indexOf('.chfull.ch-lead .ch-li'); assert.ok(at > css.lastIndexOf('.chfull.ch-cin--go .chh'), '要排在 ch-cin 那几条后面才压得住')
+  assert.match(css.slice(at), /^[^}]*\.chh, [^}]*\.ch-cin__keep, [^}]*\.ch-cin__hide, [^}]*\.ch-route, [^}]*\{ transform: none; \}/)
+  assert.equal(p.data.order, 'read'); assert.equal(p._orderEnter(), false, '后面的章照旧')
+})

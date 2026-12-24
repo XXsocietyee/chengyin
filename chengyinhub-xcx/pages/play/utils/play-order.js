@@ -7,6 +7,7 @@
 // 圣诞颂歌不走这张表：order 一直是空的，和以前一样。
 const storyResume = require('./story-resume.js')
 const RM = require('./reading-motion.js')
+const playLook = require('./play-look.js')
 
 // go(page)：开始这一步。true = 接住了，走完自己说；false = 这一步没有，直接下一步
 const STEPS = {
@@ -59,6 +60,20 @@ const methods = {
     this.setData(Object.assign(base, { 'storyIntro.out': true }))
     this._fxTimers = (this._fxTimers || []).concat(setTimeout(gone, RM.READ_RISE_MS))
   },
+  /** 第一章从章节门接过来：章名和第一段站在最后的位置，一格不动；页头、按钮、后面的段落后到，只淡入。false = 别的章，照旧 */
+  _orderEnter() {
+    if (this.data.order !== 'gate' || !this.data.chapterGate.first) return false
+    const keep = (this.data.chapterParas || []).find((p) => p && p.routeAfter), look = this.data.lookSheet ? 'paper' : this.data.lookCity ? 'cyber' : ''
+    const end = () => { if (this.data.chEnter) this.setData({ chEnter: '' }) }
+    clearTimeout(this._chEnterSafe)
+    this._chEnterSafe = setTimeout(() => { if (!this._playDisposed) end() }, 3200)
+    this.setData({ chEnter: 'hold', chLead: true, chShift: 0 }, () => {
+      this._orderDone('gate')
+      this._enterLater(32, () => this.setData({ chEnter: 'arm' }, () => this._enterLater(168, () => this.setData({ chEnter: 'on' }, () =>
+        this._enterLater(playLook.cinHoldMs(look, keep && keep.text ? keep.text.length : 0), () => this.setData({ chEnter: 'go' }, () => this._enterLater(1300, end)))))))
+    })
+    return true
+  },
   /** 第一章的开场看完了没有：过了章节门就记在本机，走过站的由服务器证明（换手机也认） */
   _orderOpened() { return !!(storyResume.read(this._runSessionScope()).gates || []).length || (this.data.nodes || []).some((n) => n.done) },
   /** 第一章的开场先看一遍路线地图。没看完就退出的，再进从头放 */
@@ -71,4 +86,4 @@ const methods = {
   },
 }
 
-module.exports = { STEPS, methods, data: { order: '' } }
+module.exports = { STEPS, methods, data: { order: '', chLead: false } }

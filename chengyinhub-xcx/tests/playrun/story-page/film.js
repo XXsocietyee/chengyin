@@ -39,6 +39,12 @@ async function before(t) {
   const o = { user: w.user, store: w.kept() }; w.close(); return o
 }
 
+/** 章节门的画布和量尺寸：画布记下来送去浏览器画，尺寸去浏览器里量 */
+function ink(c, w) {
+  const R = draw.recorder(w.draw), node = R.main()
+  c._off = R.off
+  c.createSelectorQuery = () => { const q = w.query(), pick = q.select; q.select = (s) => { if (s !== '#cf') return pick(s); return { fields: () => ({ exec: (cb) => setTimeout(() => { if (c.live) cb([{ node, width: W, height: H }]) }, 16) }) } }; return q }
+}
 /** 页面上的两个大组件（路线地图、章节门）照 index.wxml 挂真的 */
 function kids(w) {
   const L = draw.load(draw.PLAY), hosts = {}, find = (l) => l.forEach((n) => { if (['cy-route-fly', 'cy-chapter-flip'].includes(n.tag)) hosts[n.tag] = n; if (n.kids) find(n.kids) }); find(L.tree)
@@ -48,7 +54,8 @@ function kids(w) {
     const d = w.page.data, show = calc(n.attrs['wx:if'], d); let c = w.on[name]
     if (!show) { if (c) { delete w.on[name]; c.gone() } return }
     const props = {}; Object.entries(n.attrs).forEach(([k, v]) => { if (!/^(wx:|bind|class$|style$|id$)/.test(k)) props[camel(k)] = calc(v == null ? '{{true}}' : v, d) })
-    if (!c) { c = component(L.using[name], props); w.on[name] = c; const say = c.setData; c.setData = (p, cb) => { say(p, cb); w.dirty() }; c.on.go = () => w.page.onRouteFlyGo(); c.on.continue = () => w.page.continueChapterGate(); c.up(); return }
+    if (!c) { c = component(L.using[name], props); w.on[name] = c; if (name === 'cy-chapter-flip' && w.draw) ink(c, w)
+      const say = c.setData; c.setData = (p, cb) => { say(p, cb); w.dirty() }; c.on.go = () => w.page.onRouteFlyGo(); c.on.continue = () => w.page.continueChapterGate(); ['cover', 'leave'].forEach((k) => { c.on[k] = () => { const m = n.attrs['bind:' + k]; if (m) w.page[m]() } }); c.up(); return }
     const diff = Object.fromEntries(Object.entries(props).filter(([k, v]) => JSON.stringify(c.data[k]) !== JSON.stringify(v))); if (Object.keys(diff).length) c.setData(diff)
   })
 }
@@ -75,7 +82,7 @@ async function film(name) {
     const tag = (c) => { if (!c || c._film) return; c._film = 1; const say = c.setData; c.setData = (a, cb) => { say(a, cb); Object.values(c.kids).forEach(tag); w.dirty() }; Object.values(c.kids).forEach(tag) }
     const sel = p.selectComponent; p.selectComponent = (q) => { const c = sel(q); if (q === '#diceStage') tag(c); return c }
     const query = () => { const r = []; let cur = {}; const add = (f) => { r.push(Object.assign({ f }, cur)); return q }, q = { in: () => q, select: (a) => { cur = { s: a }; return q }, selectAll: (a) => { cur = { s: a, all: 1 }; return q }, selectViewport: () => { cur = { s: 'viewport' }; return q }, boundingClientRect: add, scrollOffset: add, fields: (_, f) => add(f), node: add, context: add, exec: (cb) => { (async () => { await paint(); const l = await pg.evaluate((a) => window.RECTS(a), r.map(({ s: a, all }) => ({ s: a, all }))); r.forEach((x, i) => { if (typeof x.f === 'function') x.f(l[i]) }); if (cb) cb(l) })().catch((e) => err.push(String(e))) } }; return q }
-    global.wx.createSelectorQuery = query; p.createSelectorQuery = query   // 量尺寸去真的浏览器里量
+    global.wx.createSelectorQuery = query; p.createSelectorQuery = query; w.query = query; w.draw = (ops) => pg.evaluate((l) => window.DRAW(l), ops).catch(() => {})   // 量尺寸去真的浏览器里量
   }
   await door(t, Object.assign({ live }, NETS[t.net](s), kept)); await paint(); await sleep(900)
 
@@ -86,16 +93,16 @@ async function film(name) {
   const p = w.page, t0 = Date.now(); if (t.net === '断网') { s.off = true; wait(() => { s.off = false }, 6000) }
   p.startStoryIntro()
   // 玩家：看见能点的，过一会儿点
-  let cast = false, gate = null
+  let cast = false, gate = null, taps = 0, rolled = null
   while (p.data.order !== 'read') {
     if (Date.now() - t0 > 75000) { err.push('75 秒没走到正文，停在 ' + p.data.order + ' ' + w.scene); break }
     const d = p.data, fly = w.on['cy-route-fly'], door2 = w.on['cy-chapter-flip'], b = d.order === 'dice' && d.dice.plain && d.dice.plain[0]
     if (b && !d.dice.wait && b.btns && b.btns.length) { await sleep(900); if (p.data.dice.plain && !p.data.dice.wait) p.onPlainTap({ currentTarget: { dataset: { b: 0, i: 0 } } }); await sleep(150) }
-    else if (d.order === 'dice' && w.scene === 'open' && !cast) { cast = true; await sleep(1000); await w.tap('run-duel'); await w.until(() => w.run.start, '掷出', 15000); if (!w.run.start.final) { await sleep(900); await w.tap('run-duel', 1) } await w.tap('run-duel'); await sleep(900); await w.tap('run-open') }
-    else if (d.order === 'dice' && w.scene === 'points' && w.stage.c.data.d['run-points']) { await sleep(1200); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点', 15000); await w.until(() => p.data.order !== 'dice', '分完', 15000) }
-    else if (d.order === 'fly' && fly && fly.data.cardOn && !fly._going) { await sleep(1300); fly.onGo() }
-    else if (d.chapterGate.show && door2 && !gate) { gate = Date.now(); await sleep(2200); door2.onTap() }
-    else if (d.chapterGate.show && gate && Date.now() - gate > 4500 && door2) { gate = Date.now(); door2.onTap() }
+    else if (d.order === 'dice' && w.scene === 'open' && !cast) { cast = true; await sleep(1000); await w.tap('run-duel'); await w.until(() => w.run.start, '掷出', 15000); if (!w.run.start.final) { await sleep(900); await w.tap('run-duel', 1) } rolled = Date.now() - t0; await w.tap('run-duel'); await sleep(900); await w.tap('run-open'); taps += 2 }
+    else if (d.order === 'dice' && w.scene === 'points' && w.stage.c.data.d['run-points']) { await sleep(1200); await w.tap('run-points'); taps++; await w.until(() => w.run.stat, '分好点', 15000); await w.until(() => p.data.order !== 'dice', '分完', 15000) }
+    else if (d.order === 'fly' && fly && fly.data.cardOn && !fly._going) { await sleep(1300); fly.onGo(); taps++ }
+    else if (d.chapterGate.show && door2 && !gate) gate = Date.now()   // 第一章的封面自己往下走，玩家不点
+    else if (d.chapterGate.show && gate && Date.now() - gate > (process.env.FILM_TAP ? 2200 : 9000) && door2) { gate = Date.now(); door2.onTap(); taps++ }
     await sleep(40)
   }
   const read0 = Date.now(); while (p.data.chEnter && Date.now() - read0 < 6000) await sleep(40)
@@ -109,7 +116,7 @@ async function film(name) {
   ff.stdout.on('data', (b) => gray.push(b)); ff.stderr.on('data', (b) => err.push('ffmpeg ' + b)); ff.stdin.on('error', () => {}); const end = new Promise((r) => ff.on('close', r))
   for (const k of pick) if (!ff.stdin.write(shots[k][1])) await new Promise((r) => ff.stdin.once('drain', r))
   ff.stdin.end(); await end
-  const r = judge(name, log.filter((q) => q[0] >= t0 && q[0] <= t1).map((q) => [q[0] - t0].concat(q.slice(1))), Buffer.concat(gray), pick.length); r.err = [...new Set(err)].slice(0, 5); r.shots = shots.length
+  const r = judge(name, log.filter((q) => q[0] >= t0 && q[0] <= t1).map((q) => [q[0] - t0].concat(q.slice(1))), Buffer.concat(gray), pick.length); r.err = [...new Set(err)].slice(0, 5); r.shots = shots.length; r.taps = taps; r.rolled = rolled; if (r.firstLine != null) r.toRead = r.firstLine - (rolled || 0)
   sheet(name, r.steps, (ms) => shots[pick[Math.max(0, Math.min(pick.length - 1, Math.round(ms * FPS / 1000)))]][1])
   fs.writeFileSync(path.join(OUT, 'data', name + '.json'), JSON.stringify(r, null, 1)); console.log(name, JSON.stringify(r)); return r
 }
@@ -132,9 +139,24 @@ function judge(name, log, gray, n) {
   if (on >= 0) flat.push([on, n]); still.push([hold, n])
   const ms = (i) => Math.round(i * 1000 / FPS), who = (t) => { const l = steps.filter((x) => x.k !== 'wait'), a = l.filter((x) => x.from <= t).pop(), b = l.find((x) => x.from > t); return (a ? a.k : '') + '→' + (b ? b.k : '') }
   const gate = log.find((q) => q[1] === 'gate'), brief = still.map(([a, b]) => [ms(a), ms(b - a)])
-  return { name, len: ms(n), frames: n, sampled: log.length, gap: Math.max(...log.map((q, i) => (i ? q[0] - log[i - 1][0] : 0))), steps, first: first ? first[0] : null, word: word ? word[0] : null, early: spans((q) => see(q) && q[1] !== 'story'), title: title ? title[0] : null,
+  return Object.assign(seams(log, gray, n), { name, len: ms(n), frames: n, sampled: log.length, gap: Math.max(...log.map((q, i) => (i ? q[0] - log[i - 1][0] : 0))), steps, first: first ? first[0] : null, word: word ? word[0] : null, early: spans((q) => see(q) && q[1] !== 'story'), title: title ? title[0] : null,
     whole: rest.filter(([a]) => !title || a < title[0] + 300), rest: rest.length ? rest[0][0] : null, again: rest.length > 1 ? rest : [],
-    blank: flat.map(([a, b]) => [ms(a), ms(b - a)]).filter((x) => x[1] > 150).map((x) => x.concat(who(x[0]))), stuck: brief.filter(([a, d]) => d > 1000 && a < (gate ? gate[0] : 1e9)).map((x) => x.concat(who(x[0]))) }
+    blank: flat.map(([a, b]) => [ms(a), ms(b - a)]).filter((x) => x[1] > 150).map((x) => x.concat(who(x[0]))), stuck: brief.filter(([a, d]) => d > 1000 && a < (gate ? gate[0] : 1e9)).map((x) => x.concat(who(x[0]))) })
+}
+/** 接头：章名从看得见到停稳动了多少、封面那行走到哪一格、天气断没断、地图多久能按 */
+function seams(log, gray, n) {
+  const o = {}, T = (q) => q[9], K = (q) => q[10], L = (q) => q[11], CT = (q) => q[12]
+  const drift = (f) => { const l = log.filter(f).map((q) => f(q)); return l.length ? +Math.max(...[0, 1].map((i) => Math.max(...l.map((b) => b[i])) - Math.min(...l.map((b) => b[i])))).toFixed(2) : null }
+  o.titleMove = drift(T); o.lineMove = drift(K)
+  const line = log.filter(L), last = line[line.length - 1], t0 = log.find(T), k0 = log.find((q) => K(q) && K(q)[3] > 0.9)
+  if (line.length) { const ct = log.filter((q) => CT(q) && q[0] < line[0][0]).pop(); o.walk = [line[0][0], last[0]]; o.start = ct && [0, 1, 2].map((i) => +(L(line[0])[i] - CT(ct)[i]).toFixed(1)); if (t0) o.land = [0, 1, 2].map((i) => +(L(last)[i] - T(t0)[i]).toFixed(1)); o.dim = Math.min(...line.map((q) => L(q)[3])) }
+  o.titleAt = t0 ? t0[0] : null; o.firstLine = k0 ? k0[0] : null
+  const gate = log.filter((q) => q[13] > 0.05), end = gate.length ? gate[gate.length - 1][0] : 0, after = log.filter((q) => q[0] > end && q[14] >= 0); o.skyMin = after.length ? Math.min(...after.map((q) => q[14])) : null
+  o.skyGap = after.filter((q) => q[14] < 0.15).reduce((a, q, i, l) => (i && q[0] - l[i - 1][0] < 100 ? a + q[0] - l[i - 1][0] : a), 0)
+  const fly = log.filter((q) => q[15] > 0.02), go = log.find((q) => q[16] > 0.9); if (fly.length) { o.mapMs = go ? go[0] - fly[0][0] : null; const g = log.filter((q) => q[13] > 0.02 && q[13] < 0.99 && q[0] > fly[0][0]); o.mapGone = fly[fly.length - 1][0]; o.gateFull = (log.find((q) => q[13] > 0.99) || [null])[0]; o.gateFadeOut = g.length ? g[g.length - 1][0] : null
+    const S = 195 * 422, at = (ms) => { const i = Math.min(n - 1, Math.max(0, Math.round(ms * FPS / 1000))); let s = 0; for (let j = 0; j < S; j += 3) s += gray[i * S + j]; return Math.round(s / (S / 3)) }; o.light = Array.from({ length: 13 }, (_, i) => at(fly[0][0] - 400 + i * 100)) }
+  o.leak = log.filter((q) => q[17] && q[1] !== 'dice' && (q[13] > 0.02 || (q[3] && q[3] !== 'go'))).length
+  return o
 }
 /** 每一步开头、中间、结尾各一帧，横着拼 */
 function sheet(name, steps, at) {

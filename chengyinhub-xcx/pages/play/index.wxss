@@ -2732,3 +2732,9 @@ page { background: var(--cy-color-bg-page); }
 .dplain__n { margin: 0 var(--cy-space-6) var(--cy-space-4); text-align: center; font-size: var(--cy-type-data-2xl); line-height: 1.2; font-weight: 700; color: var(--lk-ink, var(--cy-color-text-primary)); }
 .chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */
 .chfull.is-proto .chfull__para.is-pic:not(.ch-cin__hide) { opacity: 1 !important; } /* 揭开就是它的进场，不再跟着正文变淡（网页 run.css:33） */
+/* 第一章从章节门接过来（utils/play-order.js _orderEnter）：章名和第一段一出来就在最后的位置；后到的只淡入，不推动已经出来的字 */
+.chfull.ch-lead .ch-li, .chfull.ch-lead .chh, .chfull.ch-lead .ch-cin__keep, .chfull.ch-lead .ch-cin__hide, .chfull.ch-lead .ch-route, .chfull.ch-lead .chfull__runfoot { transform: none; }
+.chfull.ch-lead .ch-li, .chfull.ch-lead .chh { opacity: 1; transition: none; }
+.chfull.ch-lead .ch-cin__keep { transition: opacity .6s; }
+.chfull.ch-lead.ch-cin--hold .ch-cin__keep, .chfull.ch-lead .nxd { opacity: 0; }
+.chfull.ch-lead.ch-cin--go .nxd { opacity: 1; transition: opacity .9s; }
