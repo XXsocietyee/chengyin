@@ -7,9 +7,10 @@ const { open, KINDS } = require('../m7-q/kit.js'), C = path.join(__dirname, '../
 test('断行：一行一块，块里没有换行符，拼回来一个字不多', () => {
   const m = { exports: {} }; new Function('module', read('q-shell/ln.wxs'))(m); const { tail } = require(path.join(C, 'q-shell/layout.js'))
   for (const w of [280, 334, 374]) for (const t of ['灯亮了，他在最后一页上盖了章，然后把门锁好。', '他说：“第 17 封信，寄到 1998 年。”她没有回答——只是笑。', '「等一等。」他把 3 枚硬币排成一行……又收了回去。']) for (let n = 8; n <= t.length; n += 1) {
-    const s = t.slice(0, n), rows = m.exports.rows(tail(s, w, 16.5)); A.equal(rows.join(''), s); A.ok(rows.every((l) => l && !/\n/.test(l)))
+    const s = t.slice(0, n), rows = m.exports.rows(tail(s, w, 16.5)).map((r) => r.t); A.equal(rows.join(''), s); A.ok(rows.every((l) => l && !/\n/.test(l)))
   }
-  A.deepEqual(m.exports.rows(undefined), [''])
+  A.deepEqual(m.exports.rows(undefined), [{ k: 0, t: '' }])
+  A.deepEqual(m.exports.rows('好\n好').map((r) => r.k), [0, 1])   // 两行字一样，key 也不撞
 })
 test('开了掷骰的，题面、那句话、回复、普通文字的剧情都一行一块，自己写明能折', () => {
   for (const [f, cls, n] of [['q-shell', 'qs__row', 6], ['q-story', 'qst__r', 5]]) {
