@@ -21,9 +21,10 @@ function inflate(text) {
   const next = (t) => { for (let k = 1, code = 0, first = 0, i = 0; ; k++) { code |= bits(1); if (code - first < t.n[k]) return t.s[i + code - first]; i += t.n[k]; first = first + t.n[k] << 1; code <<= 1; } };
   while (!last) {
     last = bits(1);
-    if (bits(2) !== 2) throw new Error('inflate'); // 数据表都够长，压出来只有「自带码表」这一种块
-    const a = bits(5) + 257, b = bits(5) + 1, c = bits(4) + 4, q = Array(19).fill(0), len = [];
-    for (let i = 0; i < c; i++) q[ORDER[i]] = bits(3);
+    const kind = bits(2), len = []; let a = 288, b = 30;
+    if (kind === 1) for (let i = 0; i < 318; i++) len.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : i < 288 ? 8 : 5);   // 固定码表；太短的数据 zlib 会用它
+    else if (kind !== 2) throw new Error('inflate');   // 原样存的那种，文字压不出来
+    const q = Array(19).fill(0); if (kind === 2) { a = bits(5) + 257; b = bits(5) + 1; const c = bits(4) + 4; for (let i = 0; i < c; i++) q[ORDER[i]] = bits(3); }
     const t = table(q);
     while (len.length < a + b) { const s = next(t); if (s < 16) len.push(s); else for (let v = s < 17 ? len[len.length - 1] : 0, k = s < 17 ? 3 + bits(2) : s < 18 ? 3 + bits(3) : 11 + bits(7); k > 0; k--) len.push(v); }
     const L = table(len.slice(0, a)), D = table(len.slice(a));
