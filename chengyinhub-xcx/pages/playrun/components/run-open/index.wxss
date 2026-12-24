@@ -31,6 +31,12 @@
 }
 .ro--reduced .ro__c { opacity: 1; animation: none; }
 
+/* 按返回：大字、按钮原路往下退掉，纸条边缩边淡（缩在 engine/flow.js）。和 run-duel 的 .back 同一条曲线 */
+.is-back .ro__lead, .is-back .ro__foot { opacity: 0; transform: translateY(26px); transition: opacity .6s cubic-bezier(.3, .7, .2, 1), transform .6s cubic-bezier(.3, .7, .2, 1); }
+.is-back .ro__paper, .is-back .ro__fold { opacity: 0; transition: opacity .6s cubic-bezier(.3, .7, .2, 1); }
+.ro--reduced.is-back { opacity: 0; transition: opacity .2s linear; }
+.ro--reduced.is-back .ro__lead, .ro--reduced.is-back .ro__foot, .ro--reduced.is-back .ro__paper { opacity: 1; transform: none; transition: none; }
+
 .ro__paper { position: absolute; left: 0; top: 0; z-index: 5; width: calc(100% - 48px); max-width: 334px; box-sizing: border-box; padding: 22px; background: #fbf4e2; color: #241a10; font-weight: 600; line-height: 1.6; text-align: center; white-space: pre-wrap; transform-origin: 50% 50%; box-shadow: 0 5px 14px rgba(0, 0, 0, .267); } /* ds-ok */
 .ro__paper.is-mine { box-shadow: 0 18px 40px rgba(0, 0, 0, .333); pointer-events: auto; } /* ds-ok */
 /* 坐下去扬的尘，地面的颜色，和 run-duel 的 puff.js 同一套 */

@@ -1,6 +1,6 @@
 'use strict'
 /* 一场归零：撞满 → 交给服务器 → 回执到了才算恢复 → 完。不碰 wx，没有定时器，时间全靠 tick(毫秒)。
-   play 在撞 / wait 撞满了，等回执 / retry 没等到，点一下再交 / cheer 恢复了 / bye 淡出 / over 完
+   play 在撞 / wait 撞满了，等回执 / retry 没等到，点一下再交 / cheer 恢复了 / bye 淡出 / over 完 / home 按了返回，球缩回去
    撞满只是演出，恢复几颗由服务器说了算；同一场永远是同一个 seq，重复交不会多补。 */
 const F = require('./fields.js')
 const { createSim } = require('./sim.js')
@@ -8,6 +8,7 @@ const { createHand } = require('./sense.js')
 const { talkAt, petAt } = require('./layout.js')
 const { createNudge } = require('../../../core/nudge.js')
 const { fakeClock } = require('../../../core/clock.js')
+const { home, BACK } = require('../../run-duel/engine/ease.js')
 const WAIT = 8000, LEAN = 1000 / 30
 // 撞上那一下整屏抖：第几格挪 at × (x, y) 像素，五格匀着走完 ms 毫秒（原型 ball.js score）。index.wxss 的 rb-a、rb-b 是同一组数
 const SHAKE = { ms: 220, x: 5, y: 3, at: [0, 1, -0.7, 0.35, 0] }
@@ -17,7 +18,7 @@ const SAY = {
 }
 
 /** emit(kind, data)：act {type,payload} / feel 名字 / say {text, at} 气泡，null 收起 / cue {who,do,args} / hit（整屏抖一下）/ lean {x,y} 整屏跟着手挪到哪（设计像素）/ count 还差几下 / bye 淡出，字回来 / done */
-function createGame({ job, lay, reduced, seed, emit }) {
+function createGame({ job, lay, reduced, seed, emit, kept }) {
   const sim = createSim({ lay, hits: job.hits, seed, on }), T = sim.T, hand = createHand(sim.push), words = SAY[job.what]
   const slots = lay.slots.map((q) => ({ on: q.on, pop: null })), later = []
   let now = 0, ph = 'play', since = 0, ver = job.version, ok = false, sensor = false, told = false, swayAt = -1e9, hideAt = 0, nudge = null, owed = false, last = null
@@ -36,6 +37,12 @@ function createGame({ job, lay, reduced, seed, emit }) {
     nudge = createNudge({ clock, play: (p) => { if (!p) gone = false; else if (!gone) gone = owed = true } })
     nudge.start()
   }
+  /* 上次按返回时撞到哪了，接着撞 */
+  if (kept) {
+    T.forEach((q, i) => { q.n = Math.max(0, Math.min(job.hits, Math.floor(kept[i]) || 0)); q.u = q.n / job.hits; if (q.n < job.hits) return; q.full = q.gone = 1; q.slot = lay.slots.findIndex((o, j) => o.k === q.k && !slots[j].on); if (q.slot >= 0) slots[q.slot].on = true })
+    if (!left()) { sim.over = true; ph = 'full' }
+  }
+  let from = null
   pet('act', 'talk', 1700); at(500, () => ph === 'play' && say(words[0]))
   // 掉下来自己就撞上了，那一下就是示范：从那时起数五秒。没撞上，球再自己撞一次
   at(1100, () => { if (ph !== 'play' || sim.over) return; show(); if (T.some((q) => q.n)) nudge.touch() })
@@ -82,10 +89,16 @@ function createGame({ job, lay, reduced, seed, emit }) {
 
   return {
     sim, hand, slots,
+    /** 撞到哪了：每颗几下 */
+    get hits() { return T.map((q) => q.n) },
+    /** 上次就撞满了、还没恢复：直接交 */
+    begin() { if (ph === 'full') { ph = 'play'; submit() } },
+    /** 按了返回：都停下，球原路缩回掉下来的地方；away 为假就原地缩没 */
+    quit(away) { if (nudge) nudge.free(); nudge = null; later.length = 0; hideAt = 0; hand.drop(); go('home'); const b = sim.b; from = { x: b.x, y: b.y, dx: away ? lay.start.x - b.x : 0, dy: away ? lay.start.y - b.y : 0 }; b.vx = b.vy = b.sq = 0; sim.trail.length = sim.rings.length = 0 },
     get phase() { return ph }, get now() { return now }, get left() { return left() },
     /** 服务器的一局状态来了，来几次都行。更旧的、别的局的不认 */
     receipt(run) {
-      if (!run || F.session(run) !== job.session || F.version(run) < ver) return
+      if (ph === 'home' || !run || F.session(run) !== job.session || F.version(run) < ver) return
       ver = F.version(run); if (ok || !F.healed(job, run)) return
       ok = true; last = run.stat || {}; if (ph === 'over' || ph === 'bye' || ph === 'cheer') return
       if (ph === 'play' && asked) return   // 心还在往上飞，等它落位
@@ -123,6 +136,7 @@ function createGame({ job, lay, reduced, seed, emit }) {
     tilt(v) { sim.tilt(v) },
     tick(ms) {
       const d = Math.max(0, Math.min(80, Number(ms) || 0)); now += d; clock.adv(d)
+      if (ph === 'home') { const e = reduced ? 0 : home((now - since) / BACK); sim.b.x = from.x + from.dx * e; sim.b.y = from.y + from.dy * e; from.s = 1 - e; return }
       if (hideAt && now >= hideAt) { hideAt = 0; emit('say', null) }
       for (let i = 0; i < later.length; i++) if (later[i][0] <= now) { const f = later.splice(i--, 1)[0][1]; f() }
       slots.forEach((o) => { if (o.pop != null) o.pop += d })
@@ -140,7 +154,7 @@ function createGame({ job, lay, reduced, seed, emit }) {
       follow()
     },
     view() {
-      return { T, b: sim.b, trail: sim.trail, rings: sim.rings, now: sim.now, hits: job.hits, slots, call: ph === 'retry' ? now - since : null }
+      return { T, b: sim.b, trail: sim.trail, rings: sim.rings, now: sim.now, hits: job.hits, slots, call: ph === 'retry' ? now - since : null, size: ph === 'home' && from.s != null ? from.s : 1 }
     },
   }
 }

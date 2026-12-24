@@ -16,3 +16,4 @@
 - `feel`：`wall hit heal kick gain press`。`done {what, stat}`：`stat` 是服务器最后给的数。
 - **宠物站位**：网页这一场宠物 160 宽、没有收起按钮。`run-pet` 的 `mode="ball"` 和总控、故事页怎么接，补丁在 `docs/delivery/dice-run/status/r5-ball.patch`。
 - 一块画布，z-index 45，比 `run-pet` 高。感应自己开自己关；没有感应、玩家拒绝，用手指按住晃或点都能玩完。
+- 按返回：`data.back` 为真，先发一次 `act keep {part:'ball', state}`（每颗撞了几下），马上 `page.quiet(false)`，球缩回掉下来的地方。总控存着，再打开时放进 `data.kept`；已经撞满的直接再交，号不变，不会多补。
