@@ -113,6 +113,7 @@ Component({
       this._v = null;
       this._seen = null;
       this._sent = null;
+      this._noted = false;
       this._hush = false;
       if (this._dim) this._dim.free();
       this._dim = null;
@@ -242,6 +243,8 @@ Component({
       const v = this._v;
       const now = { scene: v.scene, step: v.step, kind: v.kind, focus: v.focus, canvas: v.canvas, pet: v.pet };
       if (!same(now, this._sent)) { this._sent = now; this.triggerEvent('view', now); }
+      const on = !!v.notice; // 自己的提示条在不在：故事页同一处的路线提示要让
+      if (on !== !!this._noted) { this._noted = on; this.triggerEvent('page', { type: 'note', payload: { on } }); }
     },
 
     /* ---------- 钟 ---------- */

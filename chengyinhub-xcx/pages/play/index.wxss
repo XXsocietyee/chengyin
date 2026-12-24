@@ -179,7 +179,7 @@ page { background: var(--cy-color-bg-page); }
 .ks__h, .ks__row, .ks__m, .xd__cov, .xd__ctl, .xd__arrow, .theme-story-hud, .theme-hp, .theme-challenge-entry, .tb-close, .tb-row, .tb-avatar, .tb-button, .tb-detail-row, .tb-check, .tb-status, .tb-pass, .pb-cl-empty, .hud2-line, .hud2-ava, .pov__x, .hud-clk, .fest-b, .flow-legtoggle, .hl__h, .hl__btn, .hl__charge, .hl__score, .hl__lnk, .castend__row .castend__ticks, .sheet-cover, .cover-photos, .cover-open, .cover-stamp, .jkv, .sheet__x, .play-empty, .voucher__qr--empty, .voucher__notch, .voucher__addr, .voucher__acts, .voucher__back, .voucher__cta, .woo__hero, .gp2__head, .gp2__back, .gp2__audio, .gp2__audio-btn, .gp2__scan, .gp2__opt, .gp2__qaudio, .gp2__right-h, .gp2__neterr, .gp2__cta, .finish-milestone__head, .finish-milestone__tier, .fst, .finsheet__cta, .finish-route-recommendation, .finish-stamp__mark, .finish-journal-entry, .fx-prow, .fx-ring__c, .fx-meta__row, .fx-lhd__more, .fx-tile__ph, .finsheet__stampline, .fx-tile__lock, .gmod__retry, .gmod__reconcile, .gmod__task-capture, .gmod__task-submit, .gmod__choice, .gmod__team-row, .gmod__team-copy, .gmod__leaderboard-row, .pref-option, .fx-hero__hdr, .fx-hero__ph, .fx-hero__chips, .fx-hero__gm-i, .fx-shop__top, .fx-shop__m, .fx-shop__npc, .fx-shop__nav, .fx-perk__ic, .fx-perk__m-i, .fx-story__back, .fx-story__aud, .fx-story__aud-d, .fx-npc__hello, .fx-msg__op, .fx-npc__bar, .fx-npc__inp, .fx-npc__mic, .fx-npc__send, .fx-story__act, .pv-ending__go, .pv-ending__chip, .fin-pane__hd, .fin-pane__x, .fin-pane__more, .frow, .fhex, .kk-badge, .finsheet__sb, .gp2__head-acts, .fd-ritual, .fd-ritual__box, .fd-ritual__ring, .fd-ritual__acts { display: flex; align-items: center; }
 .jkv{ padding:23rpx 0; border-bottom:2rpx solid rgba(255,255,255,.07); } /* ds-ok 原型 .kv 12px 0 / 1px 白 7% */
 .jkv__k{ width:123rpx; color:#8A93A0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* ds-ok 原型 .dv 12px #8A93A0,.kv .k 宽 64px */
-.tb-row, .pb-clue, .hud2, .jkv__copy, .lb-left, .navtop__t, .fx-meta, .frow__t, .dice-seal { min-width: 0; }
+.tb-row, .pb-clue, .hud2, .jkv__copy, .lb-left, .navtop__t, .fx-meta, .frow__t { min-width: 0; }
 .jkv__copy{ flex:1; flex-direction:column; margin-left:23rpx; } /* ds-ok 原型 .dcopy + margin-left:12px */ /* ds-ok 原型 .dt 14px */
 .jkv__s, .gp2__audio-s, .gp2__scan { color: #6A7282; /* ds-ok 原处已标 */ }
 .jkv__s{ margin-top:4rpx; font-size:21rpx; } /* ds-ok 原型 .ds 11px #6A7282 / 上 2px */
@@ -2071,7 +2071,7 @@ page { background: var(--cy-color-bg-page); }
 .st-intro--brief .st-intro__t{ margin-top:27rpx; font-size:88rpx; font-weight:400; line-height:1.12; letter-spacing:.01em; font-family:var(--lk-fd, inherit); color:var(--lk-ink, #FFFFFF); } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__t{ text-wrap: balance; } /* AUDIT-SYSTEM:原型 world.css:94 .brief__t */ /* ds-ok 原型定值 */
 .st-intro__meta{ display:flex; gap:31rpx; margin-top:42rpx; letter-spacing:.06em; } /* ds-ok 原型定值 */
-.xd__c, .xd__b, .xd__i, .tb-actions, .hud2, .flow-brief, .gos__a, .hl__pay, .hl__kv, .hl__more, .play-topstack, .jkv__copy, .gp2__right, .fx-meta, .fx-grid, .gmod__node-head, .gmod__choices, .fx-msg--me, .pv-ending, .fsec, .frow__t, .st-intro__m, .st-intro__fb, .dice-seals { display: flex; }
+.xd__c, .xd__b, .xd__i, .tb-actions, .hud2, .flow-brief, .gos__a, .hl__pay, .hl__kv, .hl__more, .play-topstack, .jkv__copy, .gp2__right, .fx-meta, .fx-grid, .gmod__node-head, .gmod__choices, .fx-msg--me, .pv-ending, .fsec, .frow__t, .st-intro__m, .st-intro__fb { display: flex; }
 .st-intro__mv{ margin-bottom:12rpx; font-size:42rpx; line-height:1; font-weight:700; color:var(--lk-ink, #FFFFFF); } /* ds-ok 原型定值 */
 .st-intro__first{ display:flex; gap:19rpx; align-items:flex-start; margin-top:46rpx; color:var(--lk-a-text, var(--lk-a, #E9E2D0)); } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__line, .st-intro__fb { color: var(--lk-mute, rgba(255,255,255,.6)); /* ds-ok 原处已标 */ } /* ds-ok 原型定值 */
@@ -2206,7 +2206,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look--paper .chfull.is-proto .hero__img { filter: sepia(.25) contrast(1.05); }
 .play--reduced-motion .chfull.is-proto .hero__img { transform: none; }
 /* parity-20261207 字后漂浮物层(原型 fx.js):在纸纹 .look-tex 之上、.chfull__stage(同 z1,DOM 在后)之下,不挡字 */
-.pv-ending__ring, .play-topstack, .flyscore, .fx-bloom, .fx-ray, .fx-shard, .fx-npc__ring, .drow__hold, .wfx, .dice-shade, .pw-sheet, .pw-glass, .pw-bg, .dice-obj, .dice-seals { position: absolute; pointer-events: none; }
+.pv-ending__ring, .play-topstack, .flyscore, .fx-bloom, .fx-ray, .fx-shard, .fx-npc__ring, .drow__hold, .wfx, .dice-shade, .pw-sheet, .pw-glass, .pw-bg, .dice-obj { position: absolute; pointer-events: none; }
 .wfx, .dice-shade { left: 0; top: 0; z-index: 1; }
 .wfx { right: 0; bottom: 0; }
 .wfx__p, .pw-move, .look-tex.pw-tilt, .pw-bg { will-change: transform; }
@@ -2510,20 +2510,13 @@ page { background: var(--cy-color-bg-page); }
 /* 看上去 81rpx，手指按 88rpx；「故事」那颗更宽，按满整颗 */
 .dice-bar .fx-story__act::after { content: ''; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); }
 .dice-bar .fx-story__act.is-word::after { width: 100%; } /* ds-ok 同 .ptb-bag */
-/* 纸本的红印:罗盘下面那一行,站多了自己叠起来;正文从印下面才露(网页 stage.css:16-18) */
-.dice-seals { left: 76px; right: 16px; height: 22px; margin-top: 46px; }
-.fx-story__hd.is-kit .dice-seals { display: none; }
-.dice-seal { flex: 0 1 26px; height: 22px; opacity: .92; transform: rotate(-8deg); transform-origin: 11px 50%; }
-.dice-seal image { display: block; width: 22px; height: 22px; }
-.has-seals .chfull__scroll.st-scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - 135rpx), transparent); mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - 135rpx), transparent); } /* ds-ok 渐隐遮罩，#000 只当不透明用 */
-.play--sky .chfull.is-proto.has-seals .chfull__cap { height: calc(var(--rt) + 34px); background: linear-gradient(rgba(var(--lk-bg-rgb), 1) var(--rt), rgba(var(--lk-bg-rgb), 0)); }
 /* 纸本:章名不加粗,这一章要走的几站直接写在纸上(网页 base.html:2190、run.css:75) */
 .play.look-dice.look--paper.look-palette--blue .look-tex, .play.look-dice.look--paper.look-palette--red .look-tex, .play.look-dice.look--paper.look-palette--yellow .look-tex, .play.look-dice.look--paper.look-palette--white .look-tex { background: linear-gradient(155.2deg, rgba(255,255,255,0), rgba(255,255,255,.05) 50%, rgba(0,0,0,.04)); } /* ds-ok */
 .play.look-dice .pw-glass { display: none; } /* 网页末世没有这层玻璃 */
 .play.look-dice.look--paper .chfull.is-proto .chh__k, .play.look-dice.look--paper .chfull.is-proto .chh__t { font-weight: 400; }
-.play.look-dice.look--paper.look-palette--default .chfull.is-proto .fx-story__act { background: rgba(var(--lk-ink-rgb), .11); } /* ds-ok 乌金笺是深纸，顶栏的圆钮跟着深（网页并排量的） */
-.cyb.look-dice.look--paper.look-palette--default { --cyb-bg: rgba(62,57,51,.82); } /* ds-ok 返回钮在 .play 外面,单写一条,原型 run.css:72 */
-.play.look-dice .chfull.is-proto .compass__dist { margin-top: 0; padding: 4rpx 0 0; background: none; } /* 网页罗盘下的字没有底托：正文到这里已经收住，不会压着；带底托会把罗盘顶偏、挤着红印 */
+.play.look-dice.look--paper.look-palette--default .chfull.is-proto .fx-story__act { background: var(--lk-ink); color: var(--lk-bg); } /* 深纸上的圆钮：米白底、墨色图标，同旁边的进度胶囊 */
+.rd-back.look-dice.look--paper.look-palette--default { --cyb-bg: var(--lk-ink); --cyb-ink: var(--lk-bg); }
+.play.look-dice .chfull.is-proto .compass__dist { margin-top: 0; padding: 4rpx 0 0; background: none; } /* 网页罗盘下的字没有底托：正文到这里已经收住，不会压着；带底托会把罗盘顶偏 */
 .play.look-dice .chfull.is-proto .theme-gpill { clip-path: none; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif; line-height: 1; } /* 网页 .gpill 四套同一颗:不切角;高、左右、字号、圆角上面 .is-proto 那条已经一样 */
 .play.look-dice.look--paper .chfull.is-proto .ch-route { padding: 0; border-radius: 0; background: none; box-shadow: none; }
 /* 骰子画面起不来:提示条和故事流里的文字按钮 */

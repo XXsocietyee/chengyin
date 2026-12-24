@@ -78,7 +78,7 @@ test('看不见的层点得穿：藏起来、淡出以后不吃点击，也不�
   const rule = (s) => { const own = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => x.trim() === s)).map((m) => m[2]); assert.ok(own.length, s); return own.join(';') }
   // 孩子自己写了 pointer-events: auto，外层写 none 管不住它：藏起来的要连 visibility 一起收
   assert.match(rule('.dice-stage.is-hid'), /visibility: hidden/)
-  ;['.dice-stage', '.dice-stage.is-back', '.dice-stage.is-hid', '.dice-stage.is-late', '.dice-shade', '.dice-veil', '.dice-seals', '.dice-ghost', '.dice-bar'].forEach((s) => assert.match(rule(s), /pointer-events: none/, s))
+  ;['.dice-stage', '.dice-stage.is-back', '.dice-stage.is-hid', '.dice-stage.is-late', '.dice-shade', '.dice-veil', '.dice-ghost', '.dice-bar'].forEach((s) => assert.match(rule(s), /pointer-events: none/, s))
   assert.match(css, /^\.is-dz \.fx-story__compass,[^{]*\{ opacity: 0; pointer-events: none;/m)
   const stage = read('pages/playrun/components/run-stage/index.wxss')
   assert.match(stage, /\.rs\.is-back \{[^}]*visibility: hidden; pointer-events: none/)

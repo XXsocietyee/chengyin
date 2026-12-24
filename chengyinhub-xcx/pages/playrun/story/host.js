@@ -26,7 +26,6 @@ const { createInkMemory } = require('./ink-memory.js');
 const { loadFonts } = require('../core/fonts.js');
 const { createQuake } = require('../core/quake.js');
 const { pillRest } = require('./page-edges.js');
-const { sealsOf } = require('./seals.js');
 const hand = require('./hand.js');
 
 const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
@@ -64,7 +63,7 @@ function createHost({ set, page }) {
     const echo = {};
     prior.reduce((a, c) => a.concat(c.items || []), paras).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks, asks); });
     const early = page.miss && page.miss(run);
-    set({ font, kai, seals: sealsOf(run, look, scene === 'quiz' && step === 'leave' ? 'story' : scene), walked: page.walked && page.walked() ? '本章走完' : '', way: (page.way && page.way(!!mid && mid.state !== 'done')) || (page.nextStop && page.nextStop()) || null, mid: mid && { at, d: mid }, side: mid && own ? { at, d: own } : null, past: was && { c: old.c, k: old.k, d: was, side: own }, end: draw('end', '') || (early ? { kind: 'end', text: '', ask: '', state: opening === 'end' ? 'opening' : 'idle', die: null, miss: '', early } : null), echo });
+    set({ font, kai, walked: page.walked && page.walked() ? '本章走完' : '', way: (page.way && page.way(!!mid && mid.state !== 'done')) || (page.nextStop && page.nextStop()) || null, mid: mid && { at, d: mid }, side: mid && own ? { at, d: own } : null, past: was && { c: old.c, k: old.k, d: was, side: own }, end: draw('end', '') || (early ? { kind: 'end', text: '', ask: '', state: opening === 'end' ? 'opening' : 'idle', die: null, miss: '', early } : null), echo });
   }
 
   /** 宠物的话太长、压到听读那颗了：听读先让开，说完再回来（网页 stage.js:125） */

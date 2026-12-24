@@ -88,7 +88,8 @@ function create(page, put) {
     }
     measure().then((m) => {
       if (mine !== turn || !m.a) return
-      const shade = (o) => put({ shade: `opacity:${o};` + gradient(m), backFx: `--cyb-bg:rgba(${m.bg},.66);` })
+      const pale = (page._look || {}).style === 'PAPER' && (page._look.palette || 'DEFAULT') === 'DEFAULT'   // 深纸上返回本来就是米白底墨图标
+      const shade = (o) => put({ shade: `opacity:${o};` + gradient(m), backFx: pale ? '' : `--cyb-bg:rgba(${m.bg},.66);` })
       shade(0)
       timer = setTimeout(() => shade(1), 34)
     })
