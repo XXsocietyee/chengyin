@@ -65,7 +65,7 @@ const FIN = (() => {
      o.to、o.run：接着上次，直接去那一步，这时只有一下很短的淡入 ---------- */
   async function enter(w, o = {}) {
     kill(); const T = trip(), quick = !!o.to, dice = quick ? o.to === 'dice' : STEPS.rolls(), dk = await DOCK.make(dice), still = rm() || quick, el = h('div', {class: 'fin-l on', 'data-look': T.look, 'data-pal': T.pal}), hd = hand(), me = run = {el, T, t: 0}; ph().insertBefore(el, $('.sb', ph()));
-    const dr = !quick && DREAM.get(T.look), tc = dr && DREAM.hands(el), c = {hand: hd, W: W(), H: H(), rm: still, dock: dk, touch: tc, vib: p => vibrate(p)}, m = dr && !rm() ? dr.build(el, T, c, w) : MORPH.build(el, T, c, w), D = still ? 400 : (dr || MORPH).ms || 2000, HOLD = still ? 1 : (dr || MORPH).hold || .55, LAND = dr && !rm() ? dr.land || .8 : 1;
+    const dr = !quick && DREAM.get(T.look), tc = dr && DREAM.hands(el), c = {hand: hd, W: W(), H: H(), rm: still, dock: dk, touch: tc, vib: p => vibrate(p)}, m = dr && !rm() ? dr.build(el, T, c, w) : MORPH.build(el, T, c, w), D = quick && !dice ? 220 : still ? 400 : (dr || MORPH).ms || 2000, HOLD = still ? 1 : (dr || MORPH).hold || .55, LAND = dr && !rm() ? dr.land || .8 : 1;
     let ready = dr ? 0 : 1, rate = 1, opened = 0, shown = 0, l = now(), u = 0; me.m = m && m.then ? await m : m; if (me.dead) return DOCK.drop(); if (dr) Promise.resolve(FIN.slow ? sleep(Math.min(FIN.slow, 6000)) : 0).then(() => { ready = 1; }); if (tc) tc.tap = () => { rate = 5; }; else el.addEventListener('click', () => { rate = 5; });
     /* 途中按返回：倒着放回票夹，0.6 秒；底下已经换成第一屏就不归这里管 */
     let rev = 0; me.back = () => { if (opened || rev) return !!rev; return rev = 1, true; };
