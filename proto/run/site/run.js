@@ -4005,9 +4005,9 @@ const DESK = {L: [-.46, -.62, .636],
     const k = 78 / Math.max(60, ...q); x.fillStyle = `rgb(${q.map(v => Math.round(v * k)).join(',')})`; x.fillRect(0, 0, c.width, c.height); return c; }};
 
 /* 入梦：同一张票，五种进法。一版一个文件 dream-a.js … dream-e.js，登记到 DREAM.of。接口见 DREAM.md。【finale 组长】 */
-const DREAM = {name: {fly: '飞进去', c: '走进画'}, of: {}, pick: null,
+const DREAM = {name: {in: '卷进去', fly: '飞进去', c: '走进画'}, of: {}, pick: null,
   /* 飞进去：四套主题四种飞法，一套一个文件 fly-<主题>.js，登记到 DREAM.of['fly-<主题>']，规矩见 FLY.md */
-  get: look => DREAM.of[DREAM.pick === 'fly' ? 'fly-' + look : DREAM.pick] || null,
+  get: look => DREAM.of[DREAM.pick === 'fly' || DREAM.pick === 'in' ? DREAM.pick + '-' + look : DREAM.pick] || null,
   /* 手指和倾斜：一直更新，画的时候读。x、y 是屏幕里的位置，vx、vy 每秒多少像素，hold 按了多少毫秒 */
   hands(el) {
     const t = {x: ph().offsetWidth / 2, y: ph().offsetHeight / 2, down: false, vx: 0, vy: 0, hold: 0, moved: 0, tx: 0, ty: 0}; let at = 0, lx = 0, ly = 0, lt = 0, sx = 0, sy = 0;
@@ -4302,6 +4302,14 @@ obj('ground', () => { const xs = [-400, -60, -22, -9, -3, 3, 9, 22, 60, 400], zs
 
 /* 飞进去 · 城市：顺楼而上。规矩见 FLY.md */
 
+/* 卷进去 · 星尘：黑洞。规矩见 ENTER.md */
+
+/* 卷进去 · 纸本：立体贺卡。规矩见 ENTER.md */
+
+/* 卷进去 · 末世：这一页就是一张纸。规矩见 ENTER.md */
+
+/* 卷进去 · 城市：一道门。规矩见 ENTER.md */
+
 /* 徽章，和从纸上揭起来放大看。BADGE.face(T, st, px) → 画布；LIFT.open({from, make, name, facts}) */
 const BADGE = {}, LIFT = {};
 
@@ -4331,7 +4339,7 @@ FIN.sheet = async o => {
 /* 看稿面板：路线、主题、从哪一步看起、指定掷出几、通过/要改、发布者填的那张表。手机里面不归这里管 */
 (()=>{
 const E=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a)x==='text'?e.textContent=a[x]:x==='on'?e.onclick=a[x]:a[x]!=null&&e.setAttribute(x,a[x]);k.flat().forEach(c=>c&&e.append(c));return e};
-const L4=[['stardust','星尘'],['paper','纸本'],['survival','末世'],['cyber','城市']],STEP=[['whole','从头玩'],['q','题目'],['start','开局'],['pic','图片'],['feel','对错'],['zero','归零'],['snd','声音'],['mid','路上'],['side','支线'],['end','结尾'],['fin','这一趟'],['wallet','票夹'],['out','走完'],['draw','抽卡'],['book','护照'],['rmap','真地图']],DS=['fly','c'],FR=[['','随机'],['18','掷到 18'],['6','掷到 6']];
+const L4=[['stardust','星尘'],['paper','纸本'],['survival','末世'],['cyber','城市']],STEP=[['whole','从头玩'],['q','题目'],['start','开局'],['pic','图片'],['feel','对错'],['zero','归零'],['snd','声音'],['mid','路上'],['side','支线'],['end','结尾'],['fin','这一趟'],['wallet','票夹'],['out','走完'],['draw','抽卡'],['book','护照'],['rmap','真地图']],DS=['in','fly','c'],FR=[['','随机'],['18','掷到 18'],['6','掷到 6']];
 const VN={whole:'整局的节奏',q:'题目',start:'开局掷骰和分点',pic:'图片跟着滑',dot:'拉句号',feel:'答对、答错、掉命',zero:'没心了，没体力了',snd:'四套声音',mid:'路上的检定',side:'支线',end:'结尾的检定',fin:'这一趟的记录',wallet:'从票夹进游戏',out:'走完回到票夹',draw:'抽卡',book:'护照',kcard:'纪念卡',rmap:'走过的路',...Object.fromEntries(DS.map(k=>['dream-'+k,'入梦 · '+DREAM.name[k]]))};
 let tm=0,ri=GAMES.findIndex(g=>g.id==='9900001'),look='',pal='',step='whole',force='',db=null;const VD={},nq=()=>step==='q'?(QUIZ.VAR.find(v=>v[0]===qk&&qk!=='choice')?'选择 · '+QUIZ.VAR.find(v=>v[0]===qk)[1]:QUIZ.T.find(t=>t[0]===qk)[1]):VN[step];
 document.body.classList.add('tw');
