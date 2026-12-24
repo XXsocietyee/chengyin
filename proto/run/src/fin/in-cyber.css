@@ -1,4 +1,2 @@
 /* 卷进去 · 城市：一道门。规矩见 ENTER.md */
 .inc{position:absolute;inset:0;width:100%;height:100%;display:block}
-/* 满屏那一格是亮色，时间、电量、胶囊换成深色 */
-.phone.in-lit:has(>.fin-l) .sb,.phone.in-lit:has(>.fin-l) .sb i.b{color:#111!important}.phone.in-lit:has(>.fin-l) .cap{border-color:rgba(0,0,0,.14);background:rgba(255,255,255,.6);color:#111}
