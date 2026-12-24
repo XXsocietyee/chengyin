@@ -14,6 +14,7 @@
 const { createScene } = require('./scene.js');
 const { theme } = require('./themes.js');
 const { createSheets } = require('../run-pet/sheets.js');
+const { store, still } = require('../run-pet/store.js');
 const { idOf } = require('../run-pet/pets.js');
 const { PETS } = require('../../core/pet.js');
 /* 读屏用的名字，挂上去就不变，不走 setData */
@@ -47,7 +48,7 @@ Component({
         W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scale: this._fit().k,
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         load: () => (this._cv ? this._cv.createImage() : null),
-        sheets: clock => createSheets({ clock, resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
+        sheets: clock => createSheets({ clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
         onView: v => this._show(v), emit: (n, e) => this.triggerEvent(n, e)
       });
       this._sky(); this._place(); wx.nextTick(() => this._measure());
@@ -91,6 +92,7 @@ Component({
     at() { return this._s ? this._s.at() : { x: 0, near: 1 }; }, box() { return this._s ? this._s.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
     /* 画面留着，只是不再每帧画：较量提前挂好等人点开时用 */
     rest(on) { this._rest = !!on; if (on) this._halt(); else this._run(); },
+    seen() { return !this._s || !!this._s.seen(); },
     stop() { if (!this._s) return; this._off = true; this._halt(); this._s.stop(); }
   }
 });

@@ -13,6 +13,7 @@ const { haptic } = require('./parts.js');
 const { createReady } = require('./engine/ready.js');
 const duelParts = require('../run-duel/parts.js');
 const { petArt } = require('../../skins/assets-manifest.js');
+const { store } = require('../run-pet/store.js');
 
 const SLOW = 8000;
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
@@ -145,10 +146,11 @@ Component({
         room: () => !this._v || this._v.canvas < 2,
         pen: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }),
         gl: () => wx.createOffscreenCanvas({ type: 'webgl', width: 1, height: 1 }),
-        art: (s) => petArt(s.pet, 'idle', 'stage').url,
+        art: (s) => store.path(petArt(s.pet, 'idle', 'stage').url), // 已经下好的才先解开，没下好不在这里另下一份
       });
       const scene = this._v ? this._v.scene : 'boot';
       const { look, pal } = this.data;
+      if (scene === 'boot' || scene === 'story') store.warm(this._v ? this._v.pet : this.data.pet, scene === 'boot' ? 'open' : 'story');
       if (['open', 'points', 'duel', 'ball'].includes(scene)) this._dice.pause();
       else if (scene === 'boot' || (scene === 'story' && this._s.run.canRoll)) this._dice.want({ look, pal, pet: this._v ? this._v.pet : this.data.pet });
       else this._dice.drop();
