@@ -380,7 +380,7 @@ const ON = {
   online(s) {
     if (s.away) return;
     const n = s.notice;
-    if (n && (n.why === 'net' || n.why === 'slow') && n.btn) PRESS[n.do](s); else if (s.run) s.dirty = true;
+    if (!n || (n.why !== 'net' && n.why !== 'slow')) { if (s.run) s.dirty = true; } else if (n.btn) PRESS[n.do](s); else { s.notice = null; s.dirty = true; }
   },
 };
 

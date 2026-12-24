@@ -30,6 +30,8 @@ Component({
     pet: { type: String, value: 'peng' }, // 玩家现在选中的；开局以后以 run.pet 为准
     remote: { type: Boolean, value: false }, // 这一页拿不到画布，要画布的几步送到普通页面演
     page: { type: Object, value: null }, // 故事页手里的资料，见 HOOK.md
+    noteTop: { type: String, value: '' }, // 提示条的 top，故事页的顶栏在它上面；不给就贴着状态栏下面
+    netOff: { type: Boolean, value: false }, // 故事页自己已经挂着「网络断了」，这里的就不叠
   },
   data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, gone: false, under: false, over: '', quake: '', still: null, notice: null, wait: false, top: 0, kept: false, back: false },
   observers: {
@@ -69,6 +71,8 @@ Component({
       loadFonts(this.data.look);
       this._go({ type: 'begin' });
     },
+    // 服务器回了话就是通了：微信没说「连上了」，断网那条也自己收
+    heard() { if (this._cut()) this._go({ type: 'online' }); },
     tell(name, payload) { if (this._s) this._go({ type: 'page', name, payload }); },
     // 现在这一份，给另一个总控的 start 或 resume
     state() { return this._s ? flow.pack(this._s) : null; },
@@ -244,11 +248,18 @@ Component({
         const part = m && this._v && this._v.parts.find((p) => p.name === m[1]);
         if (part) this._go({ type: 'broken', part: part.name });
       };
-      this._net = (r) => { if (r.isConnected && this._s) this._go({ type: 'online' }); };
+      this._net = (r) => {
+        clearTimeout(this._netT);
+        if (!r.isConnected || !this._s) return;
+        this._go({ type: 'online' });
+        this._netT = setTimeout(() => { if (this._cut()) this._go({ type: 'online' }); }, 700); // 刚连上那一下常常还不通
+      };
       wx.onError(this._err);
       wx.onNetworkStatusChange(this._net);
     },
+    _cut() { const n = this._s && this._s.notice; return !!n && (n.why === 'net' || n.why === 'slow'); },
     _deaf() {
+      clearTimeout(this._netT);
       wx.offError(this._err);
       wx.offNetworkStatusChange(this._net);
     },

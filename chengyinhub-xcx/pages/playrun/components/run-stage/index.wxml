@@ -19,7 +19,7 @@
       <button wx:if="{{still.btn2}}" class="rs__btn" disabled="{{wait}}" data-on="still" data-do="{{still.do2}}" bindtap="onPress">{{still.btn2}}</button>
     </view>
   </view>
-  <view wx:if="{{notice}}" class="rs__note" role="alert" style="top:{{top}}px">
+  <view wx:if="{{notice && !(netOff && (notice.why === 'net' || notice.why === 'slow'))}}" class="rs__note" role="alert" style="top:{{noteTop || top + 'px'}}">
     <text class="rs__say">{{notice.text}}</text>
     <button wx:if="{{notice.btn}}" class="rs__btn rs__btn--main" data-on="notice" data-do="{{notice.do}}" bindtap="onPress">{{notice.btn}}</button>
   </view>

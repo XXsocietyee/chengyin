@@ -1,0 +1,8 @@
+// 横条（断网、没拿到骰子）放多高。没开掷骰照旧贴着顶栏上沿；开了的让到那排按钮和罗盘下的距离字底下，
+// 宠物模式再让过「故事 / 阿蓬」那一排（顶 +64、高 44，不玩了那颗在 +167），小地图开着让过地图和收起那颗。
+function top(y, dice, map) {
+  if (!dice || !dice.on) return y + 'px';
+  if (dice.scene === 'pet') return (y + 112) + 'px';
+  return 'calc(' + y + 'px + ' + (map ? 304 : 152) + 'rpx)';
+}
+module.exports = { top: top };
