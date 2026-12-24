@@ -18,20 +18,21 @@ const thing = (n, image = () => '') => THINGS.slice(0, n).map((name, i) => ({ id
 const mine = (i) => ({ picUrl: PICS[i % PICS.length], imgUrl: SITE, chapterImg: CHAPTER });
 
 // 盖章后面那几页的样例：数、得到的、路线卡。路线卡的图拿章节封面占位
-const SUM = { km: 3.2, minutes: 112, score: 640, best: 720, hp: 18, stamina: 6, luck: 12 };
+const SUM = { km: 1.3, minutes: 112, score: 640, best: 720, hp: 4, stamina: 7, luck: 3 };   // HP 最多 5，体力最多 10，幸运最多 5
 const GOT = { badges: ['拾光者', '雨夜归人', '守信的人'].map((name, i) => ({ name, image: i < 2 ? PICS[3 + i] : '' })), rewards: [{ name: '热饮券', kind: 'coupon', taken: true }, { name: '明信片一张', kind: 'item', taken: false }] };
 const CARD = { url: COVER, title: '最后一件失物' };
 
 const PLAY = {
   全有: { sum: SUM, got: GOT, card: CARD, cover: COVER, ending: '伞还了回去，雨也停了。', bag: { items: thing(5, (i) => (i % 2 ? '' : PICS[i])), clues: CLUES }, nodes: stops(6, mine) },
-  没拍: { sum: { km: 12.8, minutes: 718 }, cover: COVER, ending: '伞还了回去，雨也停了。', bag: { items: thing(3), clues: CLUES.slice(0, 1) }, nodes: stops(6, (i) => (i % 3 === 0 ? { imgUrl: SITE } : i % 3 === 1 ? { chapterImg: CHAPTER } : {})) },
+  没拍: { sum: { km: 1.3, minutes: 98 }, cover: COVER, ending: '伞还了回去，雨也停了。', bag: { items: thing(3), clues: CLUES.slice(0, 1) }, nodes: stops(6, (i) => (i % 3 === 0 ? { imgUrl: SITE } : i % 3 === 1 ? { chapterImg: CHAPTER } : {})) },
   全无: { nodes: stops(5, () => ({ doneAt: null })) },              // 没有图、东西、线索、时刻
   九站: { cover: COVER, ending: '伞还了回去，雨也停了。', bag: { items: thing(8, (i) => (i < 4 ? PICS[i] : '')), clues: CLUES }, nodes: stops(9, mine) },
   十二站: { cover: COVER, ending: '伞还了回去，雨也停了。', bag: { items: thing(12), clues: CLUES }, nodes: stops(12, (i) => (i % 2 ? { imgUrl: SITE } : mine(i))) },
   一站: { cover: COVER, bag: { items: thing(1), clues: [] }, nodes: stops(1, mine) },
+  补齐: { sum: { ...SUM, steps: 6420 }, got: { ...GOT, badgeTotal: 8, cards: [{ name: '旧书店的老板', image: PICS[5] }, { name: '守夜人', image: PICS[2] }] }, card: CARD, cover: COVER, ending: '伞还了回去，雨也停了。', bag: { items: [...thing(4, (i) => (i % 2 ? '' : PICS[i])), { id: 9, missed: true }, { id: 10, missed: true }], clues: CLUES }, nodes: stops(6, mine) },   // 服务器以后会补的四样都有：步数、徽章总数、卡、没拾到的
   半路: { open: true, sum: { km: 1.4, minutes: 41 }, cover: COVER, bag: { items: thing(2, (i) => PICS[i]), clues: CLUES.slice(0, 1) }, nodes: [...stops(4, mine), ...stops(7).slice(4).map((n) => ({ ...n, done: false, doneAt: null }))] },   // 走了四站，还有三站
   最空: { nodes: stops(1, () => ({ doneAt: null })) },              // 一站，别的都没有
-  最长: { sum: { km: 128.4, minutes: 718, score: 1280, best: 1280, hp: 100, stamina: 20, luck: 100 }, got: { badges: Array.from({ length: 8 }, () => ({ name: LONGITEM })), rewards: Array.from({ length: 6 }, (_, i) => ({ name: LONGITEM, kind: 'item', taken: i % 2 > 0 })) }, card: { url: COVER, title: LONG }, cover: COVER, ending: SAID, bag: { items: thing(12).map((q) => ({ ...q, name: LONGITEM })), clues: [SAID] }, nodes: stops(12, (i) => ({ ...mine(i), name: `${i + 1} · ${LONG}` })) },
+  最长: { sum: { km: 128.4, minutes: 718, score: 1280, best: 1280, hp: 5, stamina: 10, luck: 5 }, got: { badges: Array.from({ length: 8 }, () => ({ name: LONGITEM })), rewards: Array.from({ length: 6 }, (_, i) => ({ name: LONGITEM, kind: 'item', taken: i % 2 > 0 })) }, card: { url: COVER, title: LONG }, cover: COVER, ending: SAID, bag: { items: thing(12).map((q) => ({ ...q, name: LONGITEM })), clues: [SAID] }, nodes: stops(12, (i) => ({ ...mine(i), name: `${i + 1} · ${LONG}` })) },
 };
 const RUN = {
   enabled: true, sessionId: 'sample', card: { serial: 'CY-2612-0042', completedAt: '2026-12-23 15:40:00' }, road: { over: true },

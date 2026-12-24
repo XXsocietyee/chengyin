@@ -3,7 +3,7 @@
 //   glow 发光：绿 = 荧光墨的印                                halo 小图：绿 = 印的光晕，蓝 = 1
 //   front 封面    pics 两张照片
 // 从网页 book-cyber.js（85e9c348）搬来。真实街道、江和路线那几层没搬：现在没有哪条路线带街道数据。
-const { SEAL, SHOT, HEX, RAD, SANS, fat, mix, random, field, curve, die, paw, code } = require('./kit.js');
+const { SEAL, SHOT, HEX, RAD, SANS, fat, mix, random, field, curve, die, paw, code, nth, FACT } = require('./kit.js');
 const { draw: stamp } = require('./stamp.js');
 const { paintStop, paintLine, trace, setName } = require('./city-stop.js');
 const paintTail = require('./tail.js').onto(require('./city-sum.js'), require('./skins/passport-cyber.js').ink);
@@ -112,14 +112,14 @@ function halo(c, seal, box, W, H, path, make) {
   for (let i = 0; i < F.length; i += 1) I.data.set([R ? R[i] : 0, F[i], B && B[i] ? B[i] : 255, 255], i * 4);
   x.putImageData(I, 0, 0);
 }
-// 第几站、两个大地名、走了多远。小的那两行比纸本的大一号，磨砂卡上才看得清
+// 第几站、两个大地名、走了多远。
 function words(x, W, H, T, ink) {
-  const at = W * LEFT, max = W * (SEAL.x - SEAL.r - .03) - at, N = [T.from, T.to].filter(Boolean), small = W * .034; x.fillStyle = ink; x.textBaseline = 'middle'; x.textAlign = 'left';
+  const at = W * LEFT, max = W * (SEAL.x - SEAL.r - .03) - at, N = [T.from, T.to].filter(Boolean), small = W * FACT; x.fillStyle = ink; x.textBaseline = 'middle'; x.textAlign = 'left';
   const row = (t, y, f, font) => { x.font = `${font === fat ? 900 : 600} ${f}px ${font}`; x.fillText(t, at, y); };
-  if (T.done) row(`第 ${T.done} 站 / 共 ${T.total} 站`, H * .125, small, SANS);
+  if (T.done) row(nth(T), H * .12, small, SANS);
   const set = N.map((t) => setName(t, max, H * (N.length > 1 ? .235 : .4), W * .074, 2)), all = set.reduce((v, q) => v + q.L.length * q.f * 1.14, 0), gap = N.length > 1 ? H * .045 : 0; let y = H * .43 - (all + gap) / 2;
   set.forEach((q) => { q.L.forEach((t) => { row(t, y + q.f * .57, q.f, fat); y += q.f * 1.14; }); y += gap; });
-  if (T.km) row(`走了 ${T.km} 公里`, H * .755, small, SANS);
+  if (T.km) row(`${T.km} 公里`, H * .77, small, SANS);
 }
 // 一张照片放正中、大一点；两张照原来的摆
 const ONE = [{ x: .49, y: -.375, w: .70, q: .50, r: -2 }];

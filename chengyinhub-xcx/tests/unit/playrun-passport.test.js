@@ -24,7 +24,7 @@ test('走完的一局：站名去掉序号，三次点数、写过的那句、�
   assert.deepEqual(p.dice.map((d) => d.n), [whole.start.n, whole.mid.n, whole.end.n]);
   assert.equal(p.serial, whole.card.serial);
   assert.equal(p.said, whole.echo.filter((e) => e.stop !== 0).pop().text);
-  assert.equal(p.km, '2.2');
+  assert.equal(p.km, '', '没给公里数就不写，不自己算'); assert.equal(M.passport(whole, { ...play, sum: { km: 3.24 } }).km, '3.2'); assert.equal(M.kmOf(play), '2.2');
 });
 
 test('照片只收玩家自己拍的，站点图留给各站那几面', () => {

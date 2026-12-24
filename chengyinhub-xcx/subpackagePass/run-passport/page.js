@@ -4,7 +4,7 @@ const SANS = '"CyHei","PingFang SC","Noto Sans SC",sans-serif';
 const TONE = require('./skins/passport.js');
 const mini = require('./lib/core/die-mini.js');
 const { paintTail } = require('./tail.js');
-const { SEAL, random, seedOf } = require('./kit.js');
+const { SEAL, random, seedOf, nth, FACT } = require('./kit.js');
 const L = 0.045, FULL = 0.91, SMALL = 0.028; // 都是页宽的倍数：左边留多少、一行多长、最小的字
 
 // 放不下就缩小，不折行
@@ -107,6 +107,7 @@ function grid(ctx, w, h, list) {
   list.forEach((q, i) => {
     const j = Math.floor(i / c), last = j === r - 1 ? n - j * c : c, x = w * L + (w * FULL - last * a) / 2 + (i % c) * a + w * 0.01, y = h * 0.08 + j * b + h * 0.012, p = a - w * 0.02, t = b - h * 0.024, name = q.name ? w * 0.077 : 0;
     ctx.fillStyle = TONE.text;
+    if (q.missed) { ctx.save(); ctx.globalAlpha = 0.28; ctx.strokeStyle = TONE.text; ctx.lineWidth = w * 0.003; for (const m of [0, w * 0.012]) ctx.strokeRect(x + m, y + m, p - m * 2, t - m * 2); ctx.restore(); return; }
     if (q.image) { shot(ctx, q.image, x, y, p, t - name); block(ctx, q.name, { x, y: y + t - name, w: p, h: name }, w * SMALL, w * 0.036, 600, true); return; }
     const k = Math.min(p, t) * 0.18; ctx.strokeStyle = TONE.text; ctx.lineWidth = w * 0.004; ctx.beginPath(); ctx.moveTo(x + k, y); ctx.lineTo(x + p, y); ctx.lineTo(x + p, y + t); ctx.lineTo(x + k, y + t); ctx.lineTo(x, y + t - k); ctx.lineTo(x, y + k); ctx.closePath(); ctx.stroke();
     ring(ctx, x + k * 0.9, y + t / 2, w * 0.007, w * 0.003); block(ctx, q.name, { x: x + k * 1.5, y, w: p - k * 2, h: t }, w * SMALL, w * 0.06, 800, true);
@@ -158,10 +159,10 @@ function paint(ctx, { w, h }, face, seal, photos, dice) {
   }
   const small = w * 0.028, side = seal ? w * (SEAL.x - SEAL.r - 0.04) - x : max;   // 盖着章，字让开它
   if (seal) { const z = SEAL.r * 2 * w / 0.96; ctx.drawImage(seal, SEAL.x * w - z / 2, SEAL.y * h - z / 2, z, z); }
-  line(ctx, trip.done ? `第 ${trip.done} 站 / 共 ${trip.total} 站` : '', x, h * 0.16, small, side, 500);
+  line(ctx, trip.done ? nth(trip) : '', x, h * 0.15, w * FACT, side, 600);
   line(ctx, trip.from, x, h * 0.34, w * 0.073, side, 800);
   line(ctx, trip.to, x, h * 0.54, w * 0.073, side, 800);
-  line(ctx, trip.km && `走了 ${trip.km} 公里`, x, h * 0.7, small, side, 500);
+  line(ctx, trip.km && `${trip.km} 公里`, x, h * 0.71, w * FACT, side, 600);
   line(ctx, [trip.date, trip.dice.map((d) => d.n).join(' · '), trip.serial].filter(Boolean).join('   '), x, h * 0.9, small, max, 500);
 }
 
