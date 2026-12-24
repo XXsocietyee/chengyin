@@ -91,11 +91,15 @@ float shade(vec2 p){float W=uB.x*2.,h=uB.y+uB.z,up=uK.y,d=.072*W+up*.9,r=.026*W+
 float bgk(vec2 p,float k){if(uFa.w<=0.)return k;float z=uFa.w,h=uB.y+uB.z,c=cos(uFa.z),s=sin(uFa.z);vec2 q=p-uFa.xy-vec2(.723,.975)*z-vec2(0.,h*.5);q=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);float r=9.+z*.13,m=.88/(1.+z*.0016)*span(q.x,uB.x+uB.z,r)*span(q.y,h*.5,r);return mix(m,max(k,m),smoothstep(12.,0.,z));}`;
 const STONED = `vec3 c=bg(q);float l=dot(c,vec3(.3,.5,.2));l=mix(.13,l,.62);c=mix(vec3(l),mix(vec3(.13),c,.62),.40);vec2 e=(q-vec2(.42,.42))*vec2(1.5,1.05);float pool=exp(-dot(e,e)*2.6);c=c*(.66+1.75*pool)+vec3(.055,.061,.078)*pool;`;
 const LAID = `c*=mix(vec3(1.),vec3(.10,.10,.19),k);c=bgd(c);c=mix(c,vec3(.02),uDk);c+=(hs(gl_FragCoord.xy)-.5)/200.;gl_FragColor=vec4(c,1.);}`;
-/* 桌面三种画法，都铺在 GROUND 那张网上。它们只用一张石板图，calm 再多一张影子 */
+/* 桌面四种画法，都铺在 GROUND 那张网上。它们只用一张石板图，calm 再多一张影子，rest 再多一张衣服 */
+const HS = LIB.match(/float hs\(vec2 p\).*\n/)[0];
 const DESK = {
   desk: LIB + BG + SHADE + `void main(){pl=vH.xy/vH.z;vec2 q=vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y);` + STONED + `float k=bgk(pl,shade(pl));` + LAID,
   /* 书摊稳了：影子从烘好的那张里拿 */
   calm: LIB + BG + `uniform sampler2D uFo;void main(){pl=vH.xy/vH.z;vec2 q=vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y);` + STONED + `float k=texture2D(uFo,vec2(q.x,1.-q.y)).r;` + LAID,
+  /* 停着等人的时候（calm.js）：同 calm，波和雾早过去了不算，书盖严的地方直接拿衣服 uCo */
+  rest: `precision highp float;uniform sampler2D uT,uFo,uCo;uniform vec2 uZ,uBr;varying vec3 vF;${HS}
+void main(){vec2 v=gl_FragCoord.xy/uZ,q=vec2(v.x,1.-v.y);vec4 f=texture2D(uCo,v);if(f.a>.996){gl_FragColor=vec4(f.rgb,1.);return;}vec3 c=texture2D(uT,q+vF.xy/uBr).rgb;float g=.5+.5*sin(vF.z),o=g*g;c+=vec3(.62,.72,.98)*smoothstep(.17,.36,dot(c,vec3(.3,.5,.2)))*(o*o*g*.42);` + STONED.slice(STONED.indexOf('float l=')) + `c*=mix(vec3(1.),vec3(.10,.10,.19),texture2D(uFo,v).r);c+=(hs(gl_FragCoord.xy)-.5)/200.;gl_FragColor=vec4(f.rgb+clamp(c,0.,1.)*(1.-f.a),1.);}`,
   shade: LIB + SHADE + `varying vec3 vH;void main(){gl_FragColor=vec4(vec3(shade(vH.xy/vH.z)),1.);}`,
 };
 const FS = {

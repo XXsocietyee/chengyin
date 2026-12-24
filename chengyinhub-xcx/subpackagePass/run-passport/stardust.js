@@ -105,8 +105,8 @@ async function prepare(o) {
   let lying = []; for (const q of drawn) { if (!seen.has(q.c)) seen.set(q.c, X.tex(q.c)); lying.push(X.thing(q, seen.get(q.c))); lap('清点'); await rest(); }
   drawn.forEach((q) => [q.c, ...(q.roll || [])].forEach(freeCanvas)); lap('清点');
 
-  // 停着的时候：桌面最后一次怎么铺的记着，换个钟再铺一张小的
-  let calm = null, last = null; if (!still && !backdrop && !o.once) { const { plain } = X; X.plain = (k, ...a) => { if (k === 'calm') { if (calm && calm.skip) return; last = a; } plain(k, ...a); }; calm = createCalm(gl, { size: X.view, scale: 1 / 4, desk: (clk, R) => { const [m, n, u, t] = last; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, X.still.shade); plain('calm', m, n, { ...u, uBg: [u.uBg[0], u.uBg[1], clk / 1e3 % 3600, u.uBg[3]], uZ: R }, t); } }); keep(calm.off); await rest(); }
+  // 停着的时候：桌面最后一次怎么铺的记着，换个钟再铺一遍，书拿衣服盖上
+  let calm = null, last = null; if (!still && !backdrop && !o.once) { const { plain } = X; X.plain = (k, ...a) => { if (k === 'calm') { if (calm && calm.skip) return; last = a; } plain(k, ...a); }; calm = createCalm(gl, { size: X.view, desk: (clk, coat) => { const [m, n, u, t] = last; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, coat); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, X.still.shade); plain('rest', m, n, { ...u, uBg: [u.uBg[0], u.uBg[1], clk / 1e3 % 3600, u.uBg[3]] }, t); return true; } }); keep(calm.off); await rest(); }
 
   const lie = (t) => move.lying(lying, t);
   const LAY = T.tally.items[0] - FROM, [T0, T1] = T.tally.turn, fell = (t) => (t == null || t === Infinity ? lie(Infinity) : lie(t - LAY));

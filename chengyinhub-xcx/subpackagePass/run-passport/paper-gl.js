@@ -10,7 +10,8 @@ const L = LIB + `
 float flash(vec2 l){return (l.x*.70+l.y*.72)/(uB.x*2.)+uW.w;}
 vec3 rain(float s){return .5+.5*cos(6.2832*(s*1.05+vec3(0.,.33,.67)));}`;
 const FS = {
-  desk: L + FALL + BG + `uniform float uDk;void main(){vec3 c=cloth(vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y));float W=uB.x*2.,h=uB.y+uB.z,d=.072*W;vec2 p=vP.xy;float a=span(p.x-.022*W,uB.x+uB.z,.026*W)*span(p.y-h*.5-d,h*.5,.026*W),b=slab(p,d,.024*W),t=span(p.x-.006*W,uB.x+uB.z,.012*W)*span(p.y-h*.5-.014*W,h*.5,.012*W);float k=1.-(1.-.50*a)*(1.-.50*b*(1.-a))*(1.-.35*t);k=air(p,k);c*=mix(vec3(1.),vec3(.20,.10,.22),k);c=fluff(c);c=mix(c,vec3(.02),uDk);gl_FragColor=vec4(c,1.);}`,
+  // uBg.w 给 2 只画影子有多深，停着时用（paper-rest.js）
+  desk: L + FALL + BG + `uniform float uDk;void main(){vec3 c=cloth(vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y));float W=uB.x*2.,h=uB.y+uB.z,d=.072*W;vec2 p=vP.xy;float a=span(p.x-.022*W,uB.x+uB.z,.026*W)*span(p.y-h*.5-d,h*.5,.026*W),b=slab(p,d,.024*W),t=span(p.x-.006*W,uB.x+uB.z,.012*W)*span(p.y-h*.5-.014*W,h*.5,.012*W);float k=1.-(1.-.50*a)*(1.-.50*b*(1.-a))*(1.-.35*t);k=air(p,k);if(uBg.w>1.5){gl_FragColor=vec4(vec3(k),1.);return;}c*=mix(vec3(1.),vec3(.20,.10,.22),k);c=fluff(c);c=mix(c,vec3(.02),uDk);gl_FragColor=vec4(c,1.);}`,
   /* 硬壳：里面只露窄窄一圈 */
   plate: L + `void main(){float d=rr(vL,uB.xy+uB.z,uB.w+uB.z),a=cover(d);vec2 l=vL-L.xy*2.;float e=smoothstep(-2.4,-.4,d),q=dot(normalize(vL-clamp(vL,-uB.xy+uB.w,uB.xy-uB.w)+1e-4),normalize(L.xy));vec3 c=vec3(.090,.026,.135)+vec3(.30,.22,.44)*e*max(q,0.);c*=1.-.55*cards(vL);gl_FragColor=vec4(c*a,a);}`,
   /* 封面：线自己发亮，光扫过去更亮 */

@@ -5,8 +5,9 @@ const { paint, empty, sheet, spots } = require('./city-paint.js');
 const { falling, riffle, unfold, rising, away, THRIFT } = require('./city-move.js');
 const { lifter } = require('./ticket.js');
 const { createCalm } = require('./calm.js');
+const { rest: resting } = require('./city-rest.js');
 const { layout, fill, large, FROM } = require('./city-bag.js');
-const { engine, shoot, hold, hold2, hold3, quick, stone, press, scene, lower, flying, bits, CLEAR, at, rest: REST, LONG, HIT, STILL } = require('./city-gl.js');
+const { engine, shoot, hold, hold2, hold3, quick, press, scene, lower, flying, bits, CLEAR, at, rest: REST, LONG, HIT, STILL } = require('./city-gl.js');
 const { cityTint } = require('./skins/passport.js');
 const { gone: GONE } = require('./skins/passport-cyber.js');
 const { MAX_SIDE, freeCanvas } = require('./lib/core/canvas.js');
@@ -81,7 +82,7 @@ async function start(o) {
   const open_ = (u) => opening(u, pop); hold3(E, view, F, unfold(T.pass.cover[1], open_, OPENED, FLIP_)); lap('连翻备好');
 
   const lift = lifter(gl, Z, make, o.ticket, dpr); if (lift) o.keep(lift.off); lap('票'); await rest();
-  if (!still && !o.once) { E.calm = createCalm(gl, { size: [gl.canvas.width, gl.canvas.height], scale: 1 / 4, desk: (clk, R) => stone(E, clk, R), back: () => E.bind(6, E.soft) }); o.keep(E.calm.off); await rest(); }
+  let calm_ = null; if (!still && !o.once) { calm_ = resting(E, Z); o.keep(calm_.off); E.calm = createCalm(gl, { size: [gl.canvas.width, gl.canvas.height], desk: calm_.desk }); o.keep(E.calm.off); await rest(); }
   const LAY = T.tally.items[0] - FROM, [T0, T1] = T.tally.turn, back = { ...REST, pop }, fell = (t) => (t === undefined || t === Infinity ? move.lying(lying, Infinity) : move.lying(lying, t - LAY));
   // 停在第二个跨页：书是整图，只画上面的东西和盖着它们的面板
   const upTo = (S) => { const A = (180 - FLAT) * RAD, ca = Math.cos(A), sa = Math.sin(A); return { ...S.lo, ...CLEAR, uF: [-1, ca, sa], uF_low: 0, uSg: [-1, 1], uVd: S.see(S.V[1] * ca - S.V[2] * sa, S.V[1] * sa + S.V[2] * ca) }; }; // 翻过去那一张的背面
@@ -140,7 +141,7 @@ async function start(o) {
     lying.forEach((q) => E.toss(q.t)); E.toss(E.clean); E.clean = page; bag = b; lying = L;
   });
   const drop = (i) => { const t = E.pg[i - K]; if (dead || !t) return; delete E.pg[i - K]; E.toss(t); };
-  return { Z, F, ms, spent: () => { [1, 3].forEach((i) => { if (!dead && E.held[i]) { E.toss(E.held[i]); E.held[i] = null; } }); }, sheets: K, load, drop, again, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(), scene: scene_, shot, calm: E.calm && E.calm.frame, things, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), get level() { return E.light; }, set level(v) { E.light = v; }, pace: pacer({ ...THRIFT, get: () => E.light, set: (v) => { E.light = v; } }), off: () => { if (!dead) { dead = true; if (E.calm) E.calm.off(); if (lift) lift.off(); E.off(); } } };
+  return { Z, F, ms, spent: () => { [1, 3].forEach((i) => { if (!dead && E.held[i]) { E.toss(E.held[i]); E.held[i] = null; } }); }, sheets: K, load, drop, again, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(), scene: scene_, shot, calm: E.calm && E.calm.frame, things, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), get level() { return E.light; }, set level(v) { E.light = v; }, pace: pacer({ ...THRIFT, get: () => E.light, set: (v) => { E.light = v; } }), off: () => { if (!dead) { dead = true; if (E.calm) { E.calm.off(); calm_.off(); } if (lift) lift.off(); E.off(); } } };
 }
 
 module.exports = { open, opening, pressing, closing, cues, flips };
