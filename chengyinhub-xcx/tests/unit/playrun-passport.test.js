@@ -2,6 +2,7 @@
 // 护照的外壳：取数、翻页的数、组件从打开到收掉。画面还没搬，这里不看长什么样
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 
 const DIR = path.resolve(__dirname, '../../pages/playrun/components/run-passport');
@@ -318,4 +319,16 @@ for (const look of ['stardust', 'cyber']) test(`${look} 没有 WebGL：换成能
     assert.ok(m.vm._job.flat[0] && m.vm._job.flat[1]);
     assert.equal(m.vm.data.btn, '回到票夹'); m.vm.onButton(); m.vm.onButton(); assert.equal(m.log.events.filter(([e]) => e === 'done').length, 1);
   } finally { m.end(); }
+});
+
+// 故事页是 Skyline：fixed 跳出总控那一层、整层被故事页压住；普通 view 就是定位基准，没写大小的一层高 0，里头的全没了
+test('不用 fixed，也不用自己是 fixed 的组件；从外到里每一层都有大小', () => {
+  const read = (n) => fs.readFileSync(path.join(DIR, n), 'utf8'), css = read('index.wxss').replace(/\/\*[\s\S]*?\*\//g, ''), wxml = read('index.wxml').replace(/<!--[\s\S]*?-->/g, '');
+  for (const n of ['index.wxss', 'index.wxml', 'index.js']) assert.doesNotMatch(read(n).replace(/\/\*[\s\S]*?\*\//g, ''), /position\s*:\s*fixed/, n);
+  Object.values(JSON.parse(read('index.json')).usingComponents).forEach((p) => assert.doesNotMatch(fs.readFileSync(path.join(DIR, '../../../..', `${p}.wxss`), 'utf8'), /position\s*:\s*fixed/, p));
+  const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, k, v]) => [k.trim(), v]), sized = (c, inline) => { const all = rules.filter(([k]) => k === c).map(([, v]) => v).join(';') + inline; return /(^|[;\s])width\s*:/.test(all) && /(^|[;\s])height\s*:/.test(all); };
+  assert.ok(sized(':host', ''));
+  const views = [...wxml.matchAll(/<(?:view|canvas)\b[^>]*>/g)].map(([t]) => [`.${/class="([\w-]+)/.exec(t)[1]}`, (/style="([^"]*)/.exec(t) || [0, ''])[1]]); assert.ok(views.length > 9);
+  // 平页那本的高由里头两张写了高的画布撑开；小三角是边框画的
+  views.filter(([c]) => !['.rp__book', '.rp__play'].includes(c)).forEach(([c, inline]) => assert.ok(sized(c, `;${inline}`), `${c} 没写大小`));
 });

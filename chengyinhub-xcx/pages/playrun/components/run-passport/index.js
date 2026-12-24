@@ -36,7 +36,7 @@ function layout(sw, sh) {
 
 Component({
   behaviors: [base],
-  data: { on: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', navTop: 0 },
+  data: { on: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', barTop: 0, barH: 0 },
   observers: {
     // 只是票上的字晚到、别的数跟着重给一遍，不从头演
 'show, data'(show) { if (this._job && this._key === this._sign()) return; if (show) this._open(); else this._close(); },
@@ -62,7 +62,7 @@ Component({
       this._job = job;
       this._key = this._sign();
       const g = (typeof getApp === 'function' && getApp() || {}).globalData || {};   // 导航实高同票夹页
-      this.setData({ on: true, navTop: (g.statusBarHeight || 20) + (g.navBarHeight || 44), scene: !!BOOKS[this.data.look] && !at, ready: false, btn: '', headOn: false, wallet: false, go: '', box: job.box, turning: false, faded: false, say: this._say(job, job.book.view()) }, () => this._mount(job));
+      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !!BOOKS[this.data.look] && !at, ready: false, btn: '', headOn: false, wallet: false, go: '', box: job.box, turning: false, faded: false, say: this._say(job, job.book.view()) }, () => this._mount(job));
     },
     async _mount(job) {
       if (this.data.scene) {
