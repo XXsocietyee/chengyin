@@ -276,11 +276,14 @@ Component({
     /* ---------- 题组件和手 ---------- */
     _busy(on) { this._held = !!on; this._poke(); this._m.busy(on, this._clk.now()); this._flush(); },
     // 排序现在发的是 {order}，没包 answer 那一层（API.md 是 {answer}）；两种都认，它改好以后这里可以收回去
-    onAnswer(e) { const d = e.detail || {}; this._hurt = this._crack = false; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
-    onStep(e) { const s = e.detail || {}; if (this._crack && s.n >= s.total) { this._crack = false; if (this._bad) this._badNow(); else this._hurt = true; } this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
-    onSettle(e) { if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
+    onAnswer(e) { const d = e.detail || {}; this._hurt = this._crack = this._swept = this._owe = false; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
+    onStep(e) { const s = e.detail || {}; if (s.n >= s.total) { this._swept = true; this._pay(); } if (this._crack && s.n >= s.total) { this._crack = false; if (this._bad) this._badNow(); else this._hurt = true; } this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
+    onSettle(e) { if ((e.detail || {}).box) this._petBox = e.detail.box; this._pay(); this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
+    // 欠着的那一下掉心：捋到底，或者没捋完就去挪条，照网页都从那一刻算
+    _pay() { if (!this._owe) return; this._owe = false; this.triggerEvent('feel', { name: 'wrong', late: true }); },
     onFeel(e) {
-      const k = (e.detail || {}).name, kind = this._m.view().kind; this.fireFeel(k);
+      const k = (e.detail || {}).name, kind = this._m.view().kind, early = k === 'wrong' && kind === 'order' && this.data.dice && !this._swept;
+      if (early) { this._owe = true; this.triggerEvent('feel', { name: k, early }); } else this.fireFeel(k);   // 排序边捋边裂：先只震，掉心、红边等捋到底
       if (k === 'right') { if (SHY.indexOf(kind) >= 0) this.setData({ won: true }); if (kind === 'image') this._later('shut', 500, () => this.setData({ shut: true })); }
       if (k === 'wrong' && kind === 'order') this._crack = true;       // 排序是边捋边裂，网页从捋到底那一刻数
       else if (k === 'wrong') { if (this._bad) this._badNow(); else this._hurt = true; }
