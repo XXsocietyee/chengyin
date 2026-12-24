@@ -120,7 +120,7 @@ function createPet(o) {
         actor.act('cheer', 2600); if (f) body.play(f.list.map(k => ({ at: k[0], sx: k[1], sy: k[2], up: Math.abs(k[3] || 0) / TALL, e: k[4] || 'linear' })), f.ms); else body.play(jump(low ? 10 : 34), 520);
         after('quiz', Math.max(620, f ? f.ms : 0), () => body.play(jump(low ? 6 : 20), 520));
         if (turning) after('quiz', x.turns.at == null ? 1250 : x.turns.at, () => { if (turns.ready) spin = { t: now(), acts: x.turns.acts, ms: x.turns.ms || 105, cw: !!x.turns.cw }; });
-      } else if (text) actor.act('talk', 1700);
+      } else if (text) { actor.act('talk', 1700); actor.warm(['idle']); }
       if (text) speak(text, hold, { place: low ? 'low' : 'side', box: x.bub });
       after('quiz', hold, () => { actor.warm([]); settle('quiz', true); });
     };

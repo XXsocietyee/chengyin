@@ -16,14 +16,14 @@ function table(look) {
   run(0.1); m.ready([1, 1, 1, 1]); run(1.5);
   return { m, st, pen, run, wait, free() { pen.free(); st.free(); cv.remove(); } };
 }
-// 原型的场：一格一个像素
+// 原型的场：一格一个像素。走到哪里按长度算，和产品的 trace 一样
 function fine(ring) {
-  const h = H, F = new Uint8Array(W * h * 4), R = 46;
+  const h = H, F = new Uint8Array(W * h * 4), R = 46, u = S.along(ring);
   for (let k = 1; k < ring.length; k += 1) {
     const a = ring[k - 1], b = ring[k], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1e-6;
     for (let y = Math.max(0, Math.floor(Math.min(a[1], b[1]) - R)); y <= Math.min(h - 1, Math.max(a[1], b[1]) + R); y += 1) for (let x = Math.max(0, Math.floor(Math.min(a[0], b[0]) - R)); x <= Math.min(W - 1, Math.max(a[0], b[0]) + R); x += 1) {
       const t = Math.max(0, Math.min(1, ((x + 0.5 - a[0]) * dx + (y + 0.5 - a[1]) * dy) / L)), v = (1 - (Math.hypot(x + 0.5 - a[0] - dx * t, y + 0.5 - a[1] - dy * t) - (a[2] + (b[2] - a[2]) * t) + 8) / 56) * 255, i = (y * W + x) * 4;
-      if (v > F[i]) { F[i] = v; F[i + 1] = ((k - 1 + t) / (ring.length - 1)) * 255; }
+      if (v > F[i]) { F[i] = v; F[i + 1] = (u[k - 1] + (u[k] - u[k - 1]) * t) * 255; }
     }
   }
   return { F, w: W, h };
@@ -50,6 +50,16 @@ function look(name, web) {
   m.choose(1); see('合上'); const q = Q()[20]; Object.assign(m.g.lens, { r: 62, to: 62, x: 200, y: 280, fx: q[0], fy: q[1] }); see('镜片里', true); m.g.lens.r = 0; m.g.lens.to = 0;
   m.receive({ kind: 'win', pick: 1 }); t.run(1); see('判对'); t.run(3); see('站定'); t.free(); return out;
 }
+// 接头那条缝（两倍屏的点，左右各 8、上下各 28）画出来的亮度。when：'wait' 等结果、'win' 判对几秒、'wrong' 判错几秒、'gap' 没交上松开口子
+function joint(name, web, when, sec) {
+  const t = table(name), { m } = t, { gl } = t.st, w = t.st.canvas.width, h = t.st.canvas.height, I = new Uint8Array(w * h * 4);
+  m.choose(1); if (when === 'win' || when === 'wrong') m.receive({ kind: when, pick: 1 }); if (when === 'gap') m.receive({ kind: 'off' }); t.run(sec);
+  const g = m.g, Q = m.lines().find((l) => l.length > 9); if (web) { const f = fine(Q); Object.assign(g, { F: f.F, fw: f.w, fh: f.h, zw: f.w, zh: f.h, dirty: true }); }
+  t.pen.paint(m); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, I);
+  const [cx, cy, z] = g.cam, x0 = Math.round((g.join[0] * z + cx) * 2), y0 = Math.round((g.join[1] * z + cy + UP) * 2), out = [];
+  for (let y = -28; y < 28; y += 1) for (let x = -8; x < 8; x += 1) { const o = ((h - 1 - y0 - y) * w + x0 + x) * 4; out.push(I[o] * 0.3 + I[o + 1] * 0.59 + I[o + 2] * 0.11); }
+  t.free(); return { out, ph: g.ph };
+}
 // 低精度也编得过
 const low = (name) => { const cv = document.createElement('canvas'), gl = cv.getContext('webgl'); program(gl, G.VS, G.frag(name), true).free(); return /#extension/.test(G.frag(name)); };
 // 每一步多久，毫秒，取中位数。画的那几样画完读一个点，等显卡真画完
@@ -60,4 +70,4 @@ function speed(name) {
   const g = t.st.gl; out['上传底图'] = mid(15, () => { g.activeTexture(g.TEXTURE5); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, m.g.fw, m.g.fh, 0, g.RGBA, g.UNSIGNED_BYTE, m.g.F); t.wait(); });
   m.g.dirty = false; out['画一帧'] = mid(9, () => { t.pen.paint(m); t.wait(); }); t.free(); return out;
 }
-module.exports = { look, low, speed };
+module.exports = { look, low, speed, joint };
