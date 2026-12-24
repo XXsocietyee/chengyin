@@ -16,7 +16,7 @@ test('答对那一刻起，一直到做完下一站：不写刚做完的那站',
   const w = await open({ dice: true, kinds: ['choice'], rolls: [15, 19, 18] }); t.after(() => w.close()); await w.opening()
   assert.equal(line(w.page.data), '去下一站 第1站'); const bad = watch(w)
   await w.start(1); await w.give('choice', true); await w.until(() => w.paras().some((p) => p.kind === 'stopdone'), '正文先摆成做完')
-  assert.equal(w.done.has(1), false, '服务器还没收到站做完'); assert.equal(line(w.page.data), '去下一站 第2站')
+  assert.ok(!w.page.data.nodes[0].done, '页面还没重读，站还没算做完'); assert.equal(line(w.page.data), '去下一站 第2站')
   await w.go(); await w.until(() => w.done.has(1), '走完'); await w.at(2); assert.equal(line(w.page.data), '去下一站 第2站'); assert.deepEqual(bad, [])
 })
 
