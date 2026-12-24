@@ -67,6 +67,7 @@ function createFlow(o) {
     if (d && !d.final) {                                                                                            // 掷过、没过、还没回答
       played = keyOf(d); cur = d; return stay();
     }
+    if (kind === 'end') pet('up');   // 落下来的那一下在 enter 里；重进直接问的不挂，不然没人叫它落
     known = d; later(BEAT.door, () => enter());
   }
   /* 那颗没过的摆在桌上，直接问 */
