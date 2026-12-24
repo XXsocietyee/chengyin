@@ -1,4 +1,5 @@
 @import "../../../../../chengyinhub-xcx/pages/play/cy-back.wxss";
+@import "../../../../../chengyinhub-xcx/pages/play/look-tokens.wxss";
 .pg, .pg__in, .pg__sys { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .pg { overflow: hidden; }
 .pg__bg, .pg__sys { background-size: 100% 100%; }

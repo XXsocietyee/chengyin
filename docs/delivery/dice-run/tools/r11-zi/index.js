@@ -6,10 +6,10 @@ const base = require('../../../../../chengyinhub-xcx/pages/playrun/core/base-beh
 Component({
   behaviors: [base],
   properties: { duel: { type: Object, value: null }, kind: { type: String, value: '' }, ball: { type: Object, value: null }, icons: { type: Object, value: null } },
-  data: { step: '', openData: {}, duelData: {}, geo: null, lean: '', petLean: '', quake: '', back: '' },
+  data: { step: '', openData: {}, duelData: {}, geo: null, lean: '', petLean: '', quake: '', back: '', name: '最后一件失物' },
   lifetimes: { attached() {
     const d = this.data, k = skin(d.look, d.pal), n = [1, 3, 5].map((i) => parseInt(k.ink.slice(i, i + 2), 16)).join(',')
-    this.setData({ back: 'top:74px;--cyb-ink:' + k.ink + ';--cyb-ink-rgb:' + n + (k.light ? ';--cyb-bg:rgba(255,252,244,.7)' : ''), duelData: { kind: d.kind, icons: d.icons || {} }, step: d.kind === 'first' ? 'lead' : '', openData: { step: 'lead' } })
+    this.setData({ name: '最后一件失物' + (d.kind === 'first' ? '' : ' · 最后一夜'), back: 'top:74px;--cyb-ink:' + k.ink + ';--cyb-ink-rgb:' + n + (k.light ? ';--cyb-bg:rgba(255,252,244,.7)' : ''), duelData: { kind: d.kind, icons: d.icons || {} }, step: d.kind === 'first' ? 'lead' : '', openData: { step: 'lead' } })
     wx.nextTick(() => { const p = this.selectComponent('#pet'); if (p && p.box) this.setData({ geo: { pet: p.box() } }) })
   } },
   methods: {

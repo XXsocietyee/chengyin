@@ -93,7 +93,7 @@ Component({
       const p = this.properties, d = p.data || {}, icons = d.icons || {}; this._box = box; this._cv = canvas || null;
       const clock = this._clock = relay(canvasClock(canvas)); let cap = null; try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.width) cap = { left: m.left - box.left, bottom: m.bottom - box.top }; } catch (e) { cap = null; }
       const stage = this._s = createStage({
-        parts: parts.withCanvas(small), canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max(0, (win.statusBarHeight || 0) - box.top) + 4, cap, dpr: Math.min(win.pixelRatio || 2, 2), pet: this.selectComponent('#pet'), film: canvas && this._pick && { pick: this._pick, manifest: d.film.manifest, base: d.film.base },
+        parts: parts.withCanvas(small), canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max((win.statusBarHeight || 0) - box.top + 4, cap ? cap.bottom + 6 : 4),   /* 气泡不盖住返回和标题那一行 */ cap, dpr: Math.min(win.pixelRatio || 2, 2), pet: this.selectComponent('#pet'), film: canvas && this._pick && { pick: this._pick, manifest: d.film.manifest, base: d.film.base },
         canvas2d: small,
         icons: b => (b.k === 'hp' ? this.data.art.heart : b.k === 'deed' ? (icons.deed && icons.deed[b.stop]) || this.data.art.paw : icons[b.k] || (b.k === 'clue' && run.clue ? '' : this.data.art.paw)),
         set: q => { ['flatA', 'flatB'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k]); }); Object.assign(this._v, q); this._show(q); },

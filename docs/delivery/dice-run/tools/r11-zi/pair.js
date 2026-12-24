@@ -10,6 +10,7 @@ const o = {}; for (let a = process.argv.slice(2), i = 0; i < a.length; i += 2) o
 const XCX = path.resolve(o.xcx || path.join(__dirname, '../../../../../chengyinhub-xcx')), SHOT = path.join(XCX, 'scripts/dice-shot')
 const { SITE, launch, openPage } = require(path.join(SHOT, 'browser.js')), { buildPage } = require(path.join(SHOT, 'page.js')), { rng } = require(path.join(XCX, 'pages/playrun/components/run-ball/engine/sim.js'))
 const JOBS = require(path.resolve(o.jobs || path.join(__dirname, 'jobs.js'))), Z = +o.scale || 3, GLJ = `(${require('./gl.js')})();window.__V=${+o.v || 0};`, F = 1000 / 60 + 1e-7
+const back = (j, n) => !!j.back && n * F >= j.back - 0.1 && (n - 1) * F < j.back - 0.1   // 第几毫秒按返回
 const hand = (j, n) => { const t = n * F; if (!j.hand || t < j.hand) return null; const u = t - j.hand; if (u > j.hold) return u - F <= j.hold ? ['up', 0] : null; return [u < F ? 'down' : 'move', Math.sin(Math.min(1, u / 260) * Math.PI / 2) * j.far] }
 
 async function web(b, j) {
@@ -30,16 +31,16 @@ async function web(b, j) {
   }, j)
   if (j.throw) {
     await page.evaluate(async (j) => { await __vt.adv(900, 30); Math.random = __rng(j.seed || 5); DICE.force = j.n; window.__want = j.want || null; DICE.cur.cast(j.throw); window.__t0 = performance.now() }, j)
-    if (j.from === 'land') await page.evaluate(async (F) => { for (let i = 0; i < 400 && DICE.cur.st === 'roll'; i++) { const u = DICE.cur.die.body.U; window.__mute = !(u.dimN.value > .02); await __vt.adv(F, F) } window.__mute = false; window.__roll = performance.now() - __t0; window.__t0 = performance.now() }, F)
+    if (j.from === 'land') await page.evaluate(async (F) => { for (let i = 0; i < 400 && DICE.cur.st === 'roll'; i++) { window.__mute = !(DICE.cur.die.log && DICE.cur.die.log.slow); await __vt.adv(F, F) } window.__mute = false; window.__roll = performance.now() - __t0; window.__t0 = performance.now() }, F)
   }
   const box = await page.locator('#ph').boundingBox(), out = { shots: [], info: {} }
   let n = 0; for (const at of j.at) {
-    for (; (n + 1) * F <= at + 0.1; n++) { const ev = hand(j, n); await page.evaluate(async ([ev, F, r, last]) => { if (ev && __me.el.isConnected) __me.el.dispatchEvent(new PointerEvent('pointer' + ev[0], { bubbles: true, cancelable: true, pointerId: 1, clientX: r.x + r.width / 2 + ev[1], clientY: r.y + 420 })); window.__mute = !last; await __vt.adv(F, F) }, [ev, F, box, (n + 2) * F > at + 0.1]) }
+    for (; (n + 1) * F <= at + 0.1; n++) { const ev = hand(j, n); await page.evaluate(async ([ev, F, r, last, bk]) => { if (ev && __me.el.isConnected) __me.el.dispatchEvent(new PointerEvent('pointer' + ev[0], { bubbles: true, cancelable: true, pointerId: 1, clientX: r.x + r.width / 2 + ev[1], clientY: r.y + 420 })); window.__mute = !last; if (bk) DICE.cur.back(); await __vt.adv(F, F) }, [ev, F, box, (n + 2) * F > at + 0.1, back(j, n)]) }
     const file = (q) => path.join(o.out, q === 'web' || q === 'mask' ? `${j.name}-网页-${j.label}${at}毫秒${q === 'mask' ? '-遮罩' : ''}.png` : `_${j.name}-${at}-${q}.png`), clip = { x: box.x, y: box.y, width: j.w, height: j.h }
     const snap = async (q, cls, clear) => { await page.evaluate(([c, k]) => { if (c) ph().classList.add(c); if (k) document.documentElement.classList.add('k-clear'); return __vt.paint() }, [cls, clear]); await page.screenshot({ path: file(q), clip, omitBackground: !!clear }); await page.evaluate((c) => { if (c) ph().classList.remove(c); document.documentElement.classList.remove('k-clear') }, cls) }
     if (o.side !== 'mini') await snap('web'); if (o.mask) { await page.evaluate(async () => { __mask = true; await __vt.adv(.01, .01) }); await snap('mask'); await page.evaluate(() => { __mask = false }) } if (o.side !== 'web') { await snap('bg', 'k-bg'); await snap('sys', 'k-sys', true) } out.shots.push({ at, web: file('web'), bg: file('bg'), sys: file('sys') })
   }
-  out.info = await page.evaluate(() => ({ roll: window.__roll, st: DICE.cur && DICE.cur.st }))
+  out.info = await page.evaluate(() => ({ roll: window.__roll, st: DICE.cur && DICE.cur.st, foot: DICE.cur && DICE.cur.g3.petBox(), die: DICE.cur && DICE.cur.die.at() }))
   out.land = await page.evaluate(() => window.__landed || null)
   await close(); if (errors.length) console.log('网页报错', j.name, [...new Set(errors)].slice(0, 2).map((e) => (e.match(/ERROR[^\n]*/) || [e.slice(0, 200)])[0])); return out
 }
@@ -60,7 +61,7 @@ async function mini(b, j, w, html) {
     if (j.from === 'land') { const F = 1000 / 60 + 1e-7; let t = 0; for (let i = 0; i < 500 && /^(net|roll)$/.test(d._s.flow.st); i++) { window.__mute = !(d._s.die.body.U.dimN > .02); await SHOT.vt.adv(F, F); t += F; } window.__mute = false; window.__roll = t; window.__at = [d._s.die.pos, d._s.geo().cam] }
   }, [j, w.land])
   let n = 0; for (const s of w.shots) {
-    for (; (n + 1) * F <= s.at + 0.1; n++) { const ev = hand(j, n); await page.evaluate(async ([ev, F, W, last]) => { const b = window.__b; if (ev && b._game) { const p = { clientX: W / 2 + ev[1], clientY: 420 }; if (ev[0] === 'up') b.onUp({ touches: [], changedTouches: [p] }); else b[ev[0] === 'down' ? 'onDown' : 'onMove']({ touches: [p], changedTouches: [p] }) } window.__mute = !last; await SHOT.vt.adv(F, F) }, [ev, F, j.w, (n + 2) * F > s.at + 0.1]) }
+    for (; (n + 1) * F <= s.at + 0.1; n++) { const ev = hand(j, n); await page.evaluate(async ([ev, F, W, last, bk]) => { const b = window.__b; if (ev && b._game) { const p = { clientX: W / 2 + ev[1], clientY: 420 }; if (ev[0] === 'up') b.onUp({ touches: [], changedTouches: [p] }); else b[ev[0] === 'down' ? 'onDown' : 'onMove']({ touches: [p], changedTouches: [p] }) } window.__mute = !last; if (bk) window.__d._back(null); await SHOT.vt.adv(F, F) }, [ev, F, j.w, (n + 2) * F > s.at + 0.1, back(j, n)]) }
     await page.evaluate(async (q) => { for (const [sel, u] of q) { const im = new Image(); im.src = u; await im.decode(); document.querySelector(sel).style.backgroundImage = `url(${u})` } await SHOT.vt.paint() }, [['.pg__bg', '/__bg/' + encodeURIComponent(path.basename(s.bg))], ['.pg__sys', '/__bg/' + encodeURIComponent(path.basename(s.sys))]])
     s.mini = path.join(o.out, `${j.name}-小程序-${j.label}${s.at}毫秒.png`); await page.locator('#phone').screenshot({ path: s.mini }); if (o.mask) { await page.evaluate(async () => { __mask = true; await SHOT.vt.adv(.01, .01); await SHOT.vt.paint() }); await page.locator('#phone').screenshot({ path: s.mini.replace('.png', '-遮罩.png') }); await page.evaluate(() => { __mask = false }) } fs.unlinkSync(s.bg); fs.unlinkSync(s.sys)
   }
@@ -74,6 +75,7 @@ async function mini(b, j, w, html) {
   let html = page.html.replace('<script>', () => `<script>window.__rng=${rng.toString()};</script><script>`)
   html = swap(html, 'pixelRatio: 2', 'pixelRatio: ' + Z); html = swap(html, 'const hitAt = b.hit[0][0], f = NUMF[b.face], N = b.n, T = b.turn; plan = b;', 'const hitAt = b.hit[0][0], f = NUMF[b.face], N = b.n, T = b.turn; plan = b; if (globalThis.__land && globalThis.__land.length) { const [lx, lz] = globalThis.__land.shift(), e = (N - 1) * 3; b.shift[0] = lx - b.P[e]; b.shift[2] = lz - b.P[e + 2]; }')
   html = swap(html, 'p[0] += plan.shift[0] * c; p[2] += plan.shift[2] * c; }', 'p[0] += (plan.shift[0] - (globalThis.__land ? V.dx : 0)) * c; p[2] += (plan.shift[2] + (globalThis.__land ? V.dz : 0)) * c; }')   // 落点按镜头原来的位置算，两边同一个数
+  html = swap(html, 'top: safe.top + 4, bottom: safe.top + 36', 'top: 54, bottom: 86')   // 胶囊的位置照网页那张图
   const b = await launch(), only = o.only && o.only.split(',')
   const list = JOBS.filter((j) => !only || only.some((q) => j.name.startsWith(q)))
   try { await Promise.all(Array.from({ length: +o.jobn || 4 }, async () => { while (list.length) { const j = { w: 390, h: 844, pal: 'default', label: '', ...list.shift() }; try { const t0 = Date.now(), w = await web(b, j), t1 = Date.now(), m = o.side === 'web' ? null : await mini(b, j, w, html); console.log(j.name, `网页 ${t1 - t0} 小程序 ${Date.now() - t1}`, JSON.stringify({ web: w.info, land: w.land, mini: m })) } catch (e) { console.log(j.name, '没拍成', e.message.split('\n').slice(0, 3).join(' | ')); process.exitCode = 1 } } })) } finally { await b.close() }

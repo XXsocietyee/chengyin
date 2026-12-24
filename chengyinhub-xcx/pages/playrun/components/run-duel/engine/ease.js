@@ -10,4 +10,7 @@ const EDGE = 26, BRING = 360, RAD = 2.05;
 const keep = (W, f, d, l, z, x) => { const g = Math.max(4, d - z), m = W / 2 - EDGE - RAD * f / g; return Math.max(l - m * g / f, Math.min(l + m * g / f, x)); };
 /** 推近 z 倍、盯着 x 的时候：盯哪儿才不会把骰子推到边上去 */
 const aim = (W, x, z, a) => { if (z < 1.0005 || !a) return x; const need = k => { const l = x + (a.x - a.r - x) * k, r = x + (a.x + a.r - x) * k; return l < EDGE ? EDGE - l : r > W - EDGE ? W - EDGE - r : 0; }; return x - (need(z) - need(1)) / (z - 1); };
-module.exports = { back, home, BACK: 600, FADE: 200, keep, aim, EDGE, BRING };
+/* 你该扔的那个向上箭头。图 62 见方，画着的那一截在中心上 23、下 26。x 骰子正中，top 骰子头顶，foot 宠物脚底 → 从 y 升 go，缩成 k；地方不够就缩小，再不够就先不出来（骰子正自己抬起来的那一下）。
+   两头各让 6。和网页 dice.js 的 arrow 同一条公式、同一组数 */
+const arrow = (x, top, foot) => { const room = top - foot - 12, k = Math.min(1, (room - 4) / 49), off = k < 0.4; return { x, k: off ? 0.4 : k, y: top - 6 - 26 * k, go: Math.max(0, Math.min(56, room - 49 * k)), off }; };
+module.exports = { arrow, back, home, BACK: 600, FADE: 200, keep, aim, EDGE, BRING };

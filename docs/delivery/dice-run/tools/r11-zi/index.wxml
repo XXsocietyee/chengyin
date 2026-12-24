@@ -5,6 +5,6 @@
   <run-duel wx:if="{{duel}}" id="run-duel" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{duel}}" result="{{duel}}" data="{{duelData}}" bind:act="onAct" bind:done="onDone" />
   <run-open wx:if="{{duel && step}}" id="run-open" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{duel}}" data="{{openData}}" geo="{{geo}}" bind:cue="onCue" />
   <run-ball wx:if="{{ball}}" id="ball" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{ball}}" data="{{null}}" geo="{{geo}}" bind:cue="onCue" />
-  <view class="cyb cyb--at pg__back" style="{{back}}"></view><text class="cyb-t pg__t" style="{{back}}">最后一件失物</text>
+  <view class="cyb cyb--at pg__back {{look === 'cyber' ? 'look--cyber' : ''}}" style="{{back}}"></view><text class="cyb-t pg__t" style="{{back}}">{{name}}</text>
   <view class="pg__sys"></view>
 </view>
