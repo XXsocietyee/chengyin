@@ -5,8 +5,8 @@
      uL 面上：红 = 偏青的网，绿 = 偏黄的网，蓝 = 磨白的字      uG 发光：红 = 路线，绿 = 荧光墨的印
      uM 深层：红 = 街和岸线，绿 = 江水，蓝 = 水纹              uH 小图：红 = 路线的光晕，绿 = 印的光晕，蓝 = 走到这里是全程的几成 */
 (() => {
-  const K = BOOK2.kit, {cv, cl, mx, sm, beat, field, smooth, HEX, ROAD, SEAL, SHOT} = K, TAU = Math.PI * 2, RAD = Math.PI / 180;
-  const GAP = .0062, D20 = {x: .138, y: .46, R: .30}, X0 = .553; /* 软铰链半边多宽；骰子网的圆心和半径；路线原点的 x：北在上以后往右让，上半段正好从两张照片中间露出来 */
+  const K = BOOK2.kit, {cv, cl, mx, sm, beat, field, smooth, HEX, SEAL, SHOT} = K, TAU = Math.PI * 2, RAD = Math.PI / 180;
+  const GAP = .0062, D20 = {x: .138, y: .46, R: .30}; /* 软铰链半边多宽；骰子网的圆心和半径 */
   const maps = {}, load = u => maps[u] || (maps[u] = fetch(`assets/rmap/${u}.json`).then(r => r.ok ? r.json() : null).catch(() => null));
 
   /* ---------- 面上的网 ----------
@@ -15,32 +15,31 @@
   /* 骰子：二十面体看得见的十个面，每个面里一套「追逐线」——三角形一层套一层，每层往前转一点。全是直线，弯是它们自己围出来的。
      线朝哪个方向，斜着看就偏哪种颜色：横的青，竖的黄。o.hole 正中那面不刻，字坐在那儿 */
   function facets(x, X, Y, z, D, o = {}) { const P = HEX.map(p => [p[0] * z, p[1] * z]), Q = [[0, -.6], [.52, .3], [-.52, .3]].map(p => [p[0] * z, p[1] * z]), F = [[Q[0], Q[1], P[1]], [Q[1], Q[2], P[3]], [Q[2], Q[0], P[5]], [Q[0], P[1], P[0]], [Q[0], P[0], P[5]], [Q[1], P[2], P[1]], [Q[1], P[3], P[2]], [Q[2], P[4], P[3]], [Q[2], P[5], P[4]]]; if (!o.hole) F.push([Q[0], Q[2], Q[1]]);
-    x.save(); x.translate(X, Y); x.rotate(o.r || 0); x.lineCap = 'round'; F.forEach((f, n) => { let T = f.map(p => [...p]); const t = o.t || .075, N = o.n || 26; for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) { const a = T[k], b = T[(k + 1) % 3], q = Math.atan2(b[1] - a[1], b[0] - a[0]) + n * .35, c = Math.cos(q) ** 2; x.strokeStyle = `rgb(${Math.round(60 + 195 * c)},${Math.round(60 + 195 * (1 - c))},0)`; x.globalAlpha = i ? .80 - .4 * i / N : 1; x.lineWidth = Math.max((i ? .75 : 1.8) / D, i ? .34 : .95); x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); } const d = n % 2 ? t : 1 - t; T = T.map((a, k) => { const b = T[(k + 1) % 3]; return [mx(a[0], b[0], d), mx(a[1], b[1], d)]; }); if (Math.hypot(T[0][0] - T[1][0], T[0][1] - T[1][1]) < 1.6) break; } }); x.restore(); }
-  /* 原来那几样（图标、压印、字）各用各的颜色画，这里只要形状，统统算到蓝里 */
+    x.save(); x.translate(X, Y); x.rotate(o.r || 0); x.lineCap = 'round'; F.forEach((f, n) => { let T = f.map(p => [...p]); const t = o.t || .075, N = o.n || 26; for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) { const a = T[k], b = T[(k + 1) % 3], q = Math.atan2(b[1] - a[1], b[0] - a[0]) + n * .35, c = Math.cos(q) ** 2; x.strokeStyle = `rgb(${Math.round(60 + 195 * c)},${Math.round(60 + 195 * (1 - c))},0)`; x.globalAlpha = i ? .80 - .4 * i / N : 1; x.lineWidth = Math.max((i ? .75 : 1.3) / D, i ? .34 : .62); x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); } const d = n % 2 ? t : 1 - t; T = T.map((a, k) => { const b = T[(k + 1) % 3]; return [mx(a[0], b[0], d), mx(a[1], b[1], d)]; }); if (Math.hypot(T[0][0] - T[1][0], T[0][1] - T[1][1]) < 1.6) break; } }); x.restore(); }
+  /* 右下角那颗：压进塑料里的骰子。不填色，只有棱：朝灯的亮，背灯的只剩一根细线；点数刻在三个面上 */
+  function gem(x, W, H, T, D) { const V = K.rolls(T); if (!V.length) return; const z = W * .056, P = HEX.map(p => [p[0] * z, p[1] * z]), Q = [[0, -.6], [.52, .3], [-.52, .3]].map(p => [p[0] * z, p[1] * z]); x.save(); x.translate(W * .926, H * .762); x.rotate(-.12); x.lineCap = 'round'; x.strokeStyle = x.fillStyle = '#fff'; const ln = (a, b, o, w) => { x.globalAlpha = o; x.lineWidth = Math.max(1 / D, w); x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); };
+    P.forEach((a, i) => { const b = P[(i + 1) % 6], l = (-(a[0] + b[0]) * .46 - (a[1] + b[1]) * .8) / z / 1.6; ln(a, b, l > 0 ? .45 + .55 * l : .26, l > 0 ? .7 + .8 * l : .5); }); [[Q[0], P[1], .3], [Q[0], P[5], .5], [Q[0], P[0], .55], [Q[1], P[1], .2], [Q[1], P[2], .2], [Q[1], P[3], .2], [Q[2], P[3], .22], [Q[2], P[4], .3], [Q[2], P[5], .42], [Q[0], Q[1], .34], [Q[1], Q[2], .28], [Q[2], Q[0], .6]].forEach(([a, b, o]) => ln(a, b, o, .55));
+    x.globalAlpha = .86; x.font = `900 ${z * .36}px ${K.fat('1')}`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; [[Q[2], Q[0], P[5]], [Q[0], Q[1], P[1]], [Q[1], Q[2], P[3]]].forEach((f, i) => { if (V[i] != null) x.fillText(V[i], (f[0][0] + f[1][0] + f[2][0]) / 3, (f[0][1] + f[1][1] + f[2][1]) / 3 + z * .12); }); K.paw(x, 0, 0, z * .15); x.restore(); }
+  /* 原来那几样（图标、骰子、字）各用各的颜色画，这里只要形状，统统算到蓝里 */
   const only = (x, W, H, k, a, go, col = '#0000ff') => { const c = cv(W * k, H * 2 * k), y = c.getContext('2d'); y.setTransform(k, 0, 0, k, 0, H * k); go(y); y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-in'; y.globalAlpha = 1; y.fillStyle = col; y.fillRect(0, 0, c.width, c.height); x.save(); x.globalAlpha = a; x.drawImage(c, 0, -H, W, H * 2); x.restore(); };
 
   const blur = (F, n, m, r) => { const G = new Float32Array(F.length); for (let p = 0; p < 3; p++) for (const [A, B, st, len, cnt, nx] of [[F, G, 1, n, m, n], [G, F, n, m, n, 1]]) for (let j = 0; j < cnt; j++) { let s = 0; const o = j * nx; for (let i = -r; i <= r; i++) s += i >= 0 && i < len ? A[o + i * st] : 0; for (let i = 0; i < len; i++) { B[o + i * st] = s / (2 * r + 1); s += (i + r + 1 < len ? A[o + (i + r + 1) * st] : 0) - (i - r >= 0 ? A[o + (i - r) * st] : 0); } } return F; };
 
-  /* ---------- 雨后的柏油 ----------
-     石子是哑的、湿的；低处积着水，水面是平的，映着两排灯，被风吹得一截一截；水边一道亮的弯月。颜色：底色从封面取，灯是这套配色的两种强调色 */
+  /* ---------- 雨后的石板地 ----------
+     一块块磨平的深色石板，缝里是黑的。每块歪一点点，所以同一盏灯的倒影到了缝上就错开一截。只有三道灯，护照周围是暗的。颜色：底色从封面取，灯是这套配色的两种强调色 */
   const ROADFS = `precision highp float;uniform vec2 R;uniform float D,Z;uniform vec3 C,A,B;
   float H(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)+Z);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
   float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(H(i),H(i+vec2(1.,0.)),f.x),mix(H(i+vec2(0.,1.)),H(i+1.),f.x),f.y);}
   float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n2(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.7;a*=.5;}return s;}
-  vec3 cell(vec2 p){vec2 i=floor(p),f=fract(p);float d=9.,e=9.,id=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(float(x),float(y)),o=vec2(H(i+g),H(i+g+37.))*.8+.1;float q=length(g+o-f);if(q<d){e=d;d=q;id=H(i+g+91.);}else if(q<e)e=q;}return vec3(d,e-d,id);}
-  float hgt(vec2 p){vec3 a=cell(p*.40);return smoothstep(.0,.45,a.y)*(.35+.65*a.z)*(1.-a.x*.7)+n2(p*1.7)*.34;}
-  float low(vec2 p){vec2 q=p*vec2(.0056,.0074)+vec2(2.3,.6);return .70*n2(q)+.24*n2(q*2.1+5.)+.035*n2(p*.06)+.0;}
-  float paint(vec2 p){vec2 q=p-vec2(0.,R.y*.985);float a=dot(q,normalize(vec2(.30,1.)));float s=smoothstep(-17.,-16.,a)*(1.-smoothstep(16.,17.,a))+smoothstep(-83.,-82.,a)*(1.-smoothstep(-50.,-49.,a));return s*smoothstep(.30,.52,fb(p*.045+7.)+.16*n2(p*.7)-.05);}
-  vec3 lamps(vec2 q){vec3 c=vec3(0.);for(int i=0;i<7;i++){float f=float(i),x=R.x*(.04+.155*f+.06*(H(vec2(f,3.))-.5)),w=5.+11.*H(vec2(f,8.)),y=(n2(vec2(f*9.,q.y*.010))*.8+.2)*(.55+.45*n2(vec2(q.x*.06+f*5.,q.y*.24)));vec3 k=mod(f,3.)<.5?A:mod(f,3.)<1.5?B:mix(B,vec3(1.),.6);c+=k*exp(-pow((q.x-x)/w,2.))*y*(.35+.65*H(vec2(f,5.)));c+=k*exp(-pow((q.x-x)/(w*4.),2.))*y*.10;}return c;}
-  void main(){vec2 p=vec2(gl_FragCoord.x,R.y*D-gl_FragCoord.y)/D,s=p/R;float e=.6,h0=hgt(p),l0=low(p),wet=smoothstep(.505,.53,l0),rim=smoothstep(.485,.51,l0)*(1.-smoothstep(.51,.545,l0));
-    vec3 n=normalize(vec3(h0-hgt(p+vec2(e,0.)),h0-hgt(p+vec2(0.,e)),.95)),L=vec3(-.46,-.62,.636),Hv=normalize(L+vec3(0.,.18,1.));float l=max(dot(n,L),0.)/L.z,id=cell(p*.40).z,gr=dot(C,vec3(.3,.5,.2));vec3 S=mix(vec3(gr),C,.45);
-    vec3 c=S*(.07+.40*l)*(.50+.75*id*id)*(.6+.8*fb(p*.02+4.));c+=mix(vec3(.75,.85,1.),B,.25)*pow(max(dot(n,Hv),0.),60.)*(.07+.40*step(.88,id));
-    {float pt=paint(p);c=mix(c,vec3(.52,.56,.57)*(.30+.55*l)*(.62+.38*h0),pt*.55);}/* 湿石子上也沾着灯色 */c+=lamps(p+n.xy*22.)*.10*(.25+h0);
-    vec2 w=vec2((n2(p*vec2(.012,.05))-.5)*13.+(n2(p*vec2(.03,.26)+7.)-.5)*3.,0.);
-    /* 三圈雨点 */for(int i=0;i<3;i++){float f=float(i);vec2 o=R*vec2(.14+.36*f,mod(f,2.)<.5?.93:.10+.03*f)-p;o.y*=1.35;float r=length(o),k=sin(r*.62-f)*exp(-r*.038)*(1.-smoothstep(30.,46.,r));w+=o/max(r,1.)*k*7.;}
-    vec3 sky=mix(C*.34,C*.10,s.y),pool=sky+lamps(p+w)*.66;pool+=vec3(.5,.62,.75)*pow(max(0.,1.-length((s-vec2(.22,.10))*vec2(1.,1.5))),6.)*.22;
-    c=mix(c,pool,wet);c+=mix(vec3(.55,.75,.85),lamps(p),.5)*rim*rim*(.10+.22*n2(p*.05));
-    c*=1.18-.75*length((s-vec2(.42,.34))*vec2(.7,.85));c+=(H(gl_FragCoord.xy)-.5)/200.;gl_FragColor=vec4(max(c,0.),1.);}`;
+  /* 一道倒影：中间一根亮芯，外面一层很宽的晕，上下两头慢慢没了；风吹过的地方横着淡一截 */
+  float lamp(vec2 q,float x,float y0,float y1,float w){float u=(q.x-x*R.x)/w,v=smoothstep(y0-.16,y0+.12,q.y/R.y)*(1.-smoothstep(y1-.14,y1+.16,q.y/R.y)),br=.72+.28*n2(vec2(q.x*.02,q.y*.16));return (exp(-u*u)*.78*br+exp(-u*u*.10)*.22)*v;}
+  void main(){vec2 p=vec2(gl_FragCoord.x,R.y*D-gl_FragCoord.y)/D,s=p/R;float an=.115,ca=cos(an),sa=sin(an);vec2 q=vec2(ca*p.x+sa*p.y,-sa*p.x+ca*p.y),sz=vec2(172.,104.),g=q/sz;float row=floor(g.y);g.x+=.5*mod(row,2.)+.13*H(vec2(row,4.));vec2 id=vec2(floor(g.x),row),f=fract(g),e=min(f,1.-f)*sz;float d=min(e.x,e.y)+(n2(p*.35)-.5)*.7,gap=1.-smoothstep(.9,1.9,d),lip=smoothstep(1.6,2.4,d)*(1.-smoothstep(2.4,5.5,d));
+    float k=H(id+7.);vec2 tl=vec2(H(id+21.),H(id+53.))-.5;float gr=dot(C,vec3(.3,.5,.2));vec3 S=mix(vec3(gr),C,.55);float gn=H(floor(p*2.)),cl_=fb(p*.012+k*9.),mt=fb(p*.06+k*5.);
+    vec3 c=S*(.27+.13*k+.21*cl_)*(.93+.14*mt)+S*(gn-.5)*.030;/* 石头里一点一点的云母 */c+=vec3(.6,.72,.8)*step(.9965,gn)*.10;
+    vec2 r=p+tl*vec2(26.,0.)+vec2((n2(p*vec2(.02,.07))-.5)*7.+(n2(p*vec2(.03,.30)+7.)-.5)*2.6,0.);float w=.80+.35*cl_;c+=(A*lamp(r,.085,.10,.56,9.)+B*lamp(r,.885,.02,.40,11.)+mix(A,B,.82)*lamp(r,.63,.80,1.10,12.))*.62*w;
+    /* 天光在水膜上 */c+=S*.42*pow(max(0.,1.-length((s-vec2(.24,.05))*vec2(.9,1.35))),2.)*(.8+.5*tl.y);
+    c*=1.-.86*gap;c+=(S*.30+.012)*lip*step(f.y,.5)*.8;
+    /* 护照周围压暗 */vec2 o=(s-vec2(.5,.535))*vec2(1.,1.42);c*=.46+.54*smoothstep(.22,.72,length(o));c+=(H(gl_FragCoord.xy)-.5)/220.;gl_FragColor=vec4(max(c,0.),1.);}`;
   const acc = T => { const e = document.createElement('i'); e.dataset.look = T.look; e.dataset.pal = T.pal || ''; e.style.display = 'none'; ph().append(e); const g = getComputedStyle(e), q = ['--acc', '--acc2'].map(k => { const m = /^#(\w\w)(\w\w)(\w\w)/.exec(g.getPropertyValue(k).trim()); return m ? [1, 2, 3].map(i => parseInt(m[i], 16) / 255) : [.6, .85, .9]; }); e.remove(); return q; };
   const hsl = (h, s, l) => { const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return [0, 8, 4].map(n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))); };
   let kept = null;
@@ -50,19 +49,20 @@
   /* ---------- 一次画好，之后只挪灯 ---------- */
   async function paint(T, Z) { const {sw, sh, D, W, H, E, k} = Z, ms = {}; let t0 = performance.now(); const lap = n => { const t = performance.now(); ms[n] = Math.round(t - t0); t0 = t; }, bare = BOOK2.bare, key = T.map || 'demo';
     const [, tone, ps, G0, C, ...pets] = await Promise.all([K.hei(), DESK.tone(T), bare ? [] : K.pick(T), load(key + '-schematic'), load(key + '-city'), ...(bare || T.pet == null ? [] : BOOK2.PETS.filter(q => q.on).map(q => K.sticker(q, D * 1.5)))]), G = G0 || await load(key + '-lines'); lap('等图');
-    /* 封面的色相；紫的一段让到蓝 */ let hue = tone.h; if (hue > 214 && hue < 325) hue = hue < 280 ? 208 : 340; const tint = hsl(hue, .27, .27), desk = road(T, sw, sh, D, tint), soft = cv(26, 56); soft.getContext('2d').drawImage(desk, 0, 0, 26, 56); lap('柏油'); await beat(); t0 = performance.now();
+    /* 封面的色相；紫的一段让到蓝 */ let hue = tone.h; if (hue > 214 && hue < 325) hue = hue < 280 ? 208 : 340; const tint = hsl(hue, .27, .27), desk = road(T, sw, sh, D, tint), soft = cv(26, 56); soft.getContext('2d').drawImage(desk, 0, 0, 26, 56); lap('石板'); await beat(); t0 = performance.now();
     const sheet = () => { const c = cv(W * k, H * 2 * k), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, H * k); x.globalCompositeOperation = 'lighter'; x.lineJoin = x.lineCap = 'round'; return [c, x]; };
     const [cL, x] = sheet(), len = G ? K.walked(G, T).len : (T.km || 0) * 1000;
     mesh(x, W, -H, H, D, rng(T.seed + 7)); x.save(); x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(0,0,0,.86)'; x.translate(D20.x * W, D20.y * H); x.rotate(-.12); x.beginPath(); HEX.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0] * D20.R * W, p[1] * D20.R * W)); x.fill(); x.restore(); facets(x, D20.x * W, D20.y * H, D20.R * W, D, {hole: 1, r: -.12}); { const g = x.createLinearGradient(0, H * .74, 0, H * .85); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.8)'); x.globalCompositeOperation = 'source-over'; x.fillStyle = g; x.fillRect(0, H * .74, W, H * .3); x.globalCompositeOperation = 'lighter'; } lap('网');
     const inBox = (a, y) => y > 0 && (a < W * .45 && y > H * .1 && y < H * .76 || y > H * .83 || a > W * .85 && y > H * .6 || Math.hypot(a - SEAL.x * W, y - SEAL.y * H) < SEAL.r * W + W * .012);
-    only(x, W, H, k, .66, y => K.seal20(y, W, H, T, D)); only(x, W, H, k, 1, y => { K.words(y, W, H, T, '#fff', G ? (len / 1000).toFixed(1) : T.km); K.code(y, W, H, T, '#fff', len); K.code(y, W, H, T, '#fff', len); }); lap('字'); await beat(); t0 = performance.now();
+    only(x, W, H, k, 1, y => gem(y, W, H, T, D)); only(x, W, H, k, 1, y => { K.words(y, W, H, T, '#fff', G ? (len / 1000).toFixed(1) : T.km); K.code(y, W, H, T, '#fff', len); K.code(y, W, H, T, '#fff', len); }); lap('字'); await beat(); t0 = performance.now();
 
     /* 深层：江、几条主街。方位照数据，北在上 */
     const [cM, y] = sheet(), [cG, z] = sheet(); const hs = 1 / 3, hn = Math.round(W * hs), hm = Math.round(H * 2 * hs), hR = new Float32Array(hn * hm), hG = new Float32Array(hn * hm), hB = new Float32Array(hn * hm).fill(1);
-    if (G) { const f = G.flip ? -1 : 1, ns = G.route.filter((_, i) => i % 2).map(n => n * f), lo = Math.min(...ns), q = H * 2 * ROAD.h / (Math.max(...ns) - lo), at = (e, n) => [W * X0 + e * f * q, W * ROAD.y - (n * f - lo) * q], go = (c, P) => { for (let i = 0; i < P.length; i += 2) c[i ? 'lineTo' : 'moveTo'](...at(P[i], P[i + 1])); };
+    if (G) { const at = K.lay(G, W, H), go = (c, P) => { for (let i = 0; i < P.length; i += 2) c[i ? 'lineTo' : 'moveTo'](...at(P[i], P[i + 1])); };
       if (C && C.water) { y.save(); y.beginPath(); C.water.forEach(P => { go(y, P); y.closePath(); }); y.fillStyle = '#00ff00'; y.fill(); y.clip(); /* 水纹：一根根横着刻，浪头挤在一起 */ const f_ = field(rng(T.seed + 21)); y.strokeStyle = '#0000ff'; y.lineWidth = Math.max(.8 / D, .36); y.beginPath(); for (let v = -H - 10; v < H + 10; v += W * .0088) { const P = []; for (let a = -4; a <= W + 5; a += W / 80) P.push([a, v + W * (f_(a / W * 5, v / W * 8) * .017 + Math.sin(a / W * 62 + v * .45) * .0012)]); smooth(y, P); } y.stroke(); y.restore(); }
-      const st = (P, w, o) => { y.globalAlpha = o; y.strokeStyle = '#ff0000'; y.lineWidth = Math.max(1 / D, w); y.beginPath(); P.forEach(p => go(y, p)); y.stroke(); y.globalAlpha = 1; }; const S_ = G.streets.filter(s => s[0] < 2); /* 主街是两道边，像刻出来的槽 */ st(S_.map(s => s[2]), W * .0082, .62); y.globalCompositeOperation = 'destination-out'; st(S_.map(s => s[2]), W * .0082 - 1.3, 1); y.globalCompositeOperation = 'destination-over'; y.fillStyle = '#000'; y.fillRect(0, -H, W, H * 2); y.globalCompositeOperation = 'lighter'; st(G.shore, .8, .95);
+      const st = (P, w, o) => { y.globalAlpha = o; y.strokeStyle = '#ff0000'; y.lineWidth = Math.max(1 / D, w); y.beginPath(); P.forEach(p => go(y, p)); y.stroke(); y.globalAlpha = 1; }; const S_ = G.streets.filter(s => s[0] < 2); /* 主街是两道边，像刻出来的槽 */ st(S_.map(s => K.ease(s[2])), W * .0082, .62); y.globalCompositeOperation = 'destination-out'; st(S_.map(s => K.ease(s[2])), W * .0082 - 1.3, 1); y.globalCompositeOperation = 'destination-over'; y.fillStyle = '#000'; y.fillRect(0, -H, W, H * 2); y.globalCompositeOperation = 'lighter'; st(G.shore.map(K.ease), .8, .95);
       { const c = y.canvas, m = Math.round(c.width * .925), t = cv(1, c.height), u = t.getContext('2d', {willReadFrequently: true}); u.drawImage(c, m, 0, 1, c.height, 0, 0, 1, c.height); const I = u.getImageData(0, 0, 1, c.height); for (let i = 0; i < c.height; i++) if (I.data[i * 4 + 1] < 200 || i > c.height * .5 && I.data[i * 4] > 40) I.data[i * 4 + 3] = 0; u.putImageData(I, 0, 0); y.save(); y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-over'; y.drawImage(t, m, 0, c.width - m, c.height); y.restore(); }
+      { const g = y.createLinearGradient(0, H * .77, 0, H * .86); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.78)'); y.save(); y.globalCompositeOperation = 'source-over'; y.fillStyle = g; y.fillRect(0, H * .77, W, H * .3); y.restore(); }
       /* 路线：一道光。只画走过的；还没走到的是街上那道槽 */
       const {end} = K.walked(G, T), R = G.route, V = K.rolls(T), m = G.stops.length - 1, die3 = [0, Math.floor(m / 2), m], dot = W * .0062; if (end + 1 < R.length / 2) st([R.slice(end * 2)], .5, .6);
       z.strokeStyle = z.fillStyle = '#ff0000'; z.lineWidth = Math.max(2 / D, 1.15); z.beginPath(); go(z, R.slice(0, end * 2 + 2)); z.stroke(); const cut = go_ => { z.save(); z.globalCompositeOperation = 'source-over'; z.fillStyle = z.strokeStyle = '#000'; go_(); z.restore(); };
@@ -82,40 +82,55 @@
     x.strokeStyle = x.fillStyle = '#0000ff'; K.paw(x, w / 2, h / 2 + W * .006, W * .036); const y = T.date.split('.')[0]; x.font = `900 ${W * .085}px ${K.fat(y)}`; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(y.slice(0, 2), W * .105 + E, h / 2 + W * .004); x.fillText(y.slice(2), W * .895 + E, h / 2 + W * .004); return c; }
 
   /* ---------- 着色器 ---------- */
-  const VS = K.VS.replace('uniform vec3 uF;', 'uniform vec3 uF;uniform vec4 uS;').replace('vP=fold(aP)', 'vec3 q=aP;q.xy=uS.xy+(q.xy-uS.xy)*uS.z;q.z+=uS.w;vP=fold(q)').replace('vL=vec2(aP.x,aP.y*uF.x)', 'vL=vec2(q.x,q.y*uF.x)');
+  const VS = `precision highp float;attribute vec3 aP;attribute vec3 aN;attribute vec2 aU;uniform mat3 uM;uniform vec4 uV;uniform vec2 uC;uniform vec3 uF;uniform vec4 uS;varying vec3 vP;varying vec3 vN;varying vec2 vU;varying vec2 vL;
+  vec3 fold(vec3 p){return uF.x>0.?p:vec3(p.x,-p.y*uF.y+p.z*uF.z,p.y*uF.z+p.z*uF.y);}
+  void main(){vec3 q=aP;q.xy=uS.xy+(q.xy-uS.xy)*uS.z;q.z+=uS.w;vP=fold(q);vN=uM*fold(aN);vU=aU;vL=vec2(q.x,q.y*uF.x);vec3 p=uM*vP*uV.w;float w=1.-p.z/uV.z;gl_Position=vec4((p.x+uC.x*w)/uV.x,-(p.y+uC.y*w)/uV.y,0.,w);}`;
   /* uB 半宽 页高 壳边 圆角；uW 亮带走到哪 亮带多亮 路线亮到几成 边上的灯；uVd 往下看一个像素深，横着错开多少；uSt 印在哪 */
-  const LIB = K.LIB.replace('uniform sampler2D uT;', 'uniform sampler2D uT;uniform sampler2D uG;uniform sampler2D uM_;uniform sampler2D uH;uniform sampler2D uP0;uniform sampler2D uP1;uniform sampler2D uD;uniform vec3 uVd;uniform vec3 uC0;uniform vec3 uSt;') + `
+  const LIB = `#extension GL_OES_standard_derivatives:enable
+  precision highp float;varying vec3 vP;varying vec3 vN;varying vec2 vU;varying vec2 vL;uniform sampler2D uT;uniform sampler2D uG;uniform sampler2D uM_;uniform sampler2D uH;uniform sampler2D uP0;uniform sampler2D uP1;uniform sampler2D uD;uniform vec4 uB;uniform vec4 uA[2];uniform vec2 uQ[2];uniform vec4 uO;uniform vec4 uW;uniform vec2 uZ;uniform vec4 uK;uniform vec3 uVd;uniform vec3 uC0;uniform vec3 uSt;uniform vec2 uN;
+  const vec3 L=vec3(-.460,-.620,.636);
+  float erf(float x){float s=x<0.?-1.:1.;x=abs(x);float d=1.+x*(.278393+x*(.230389+x*(.000972+x*.078108)));d*=d;return s*(1.-1./(d*d));}
+  float span(float x,float h,float s){return .5*(erf((x+h)/s)-erf((x-h)/s));}
+  float rr(vec2 p,vec2 h,float r){vec2 q=abs(p)-h+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+  float cover(float d){float w=max(length(vec2(dFdx(d),dFdy(d))),1e-4);return clamp(.5-d/w,0.,1.);}
+  vec4 four(sampler2D t,vec2 u){vec2 a=dFdx(u)*.25,b=dFdy(u)*.25;return .25*(texture2D(t,u+a*.5+b*1.5)+texture2D(t,u-a*.5-b*1.5)+texture2D(t,u+a*1.5-b*.5)+texture2D(t,u-a*1.5+b*.5));}
+  /* 卡在夹层里，影子只落到下一层：近、软 */
+  float cards(vec2 p){float W=uB.x*2.,k=0.;for(int i=0;i<2;i++){vec4 a=uA[i];if(a.z<=0.)continue;float on=i==0?uN.x:uN.y;vec2 q=uQ[i],l=p-a.xy-vec2(.030,.042)*W;l=vec2(l.x*q.x+l.y*q.y,-l.x*q.y+l.y*q.x);k=1.-(1.-k)*(1.-.62*on*span(l.x,a.z,.050*W)*span(l.y,a.w,.050*W));}return k;}
+  /* 上片整块的影子 */
+  float slab(vec2 p,float d,float s0){float e=-uO.x+.97*uO.y;e=abs(e)<.03?(e<0.?-.03:.03):e;float h=uB.y+uB.z,v=(p.y-.97*d)/e,z=clamp(v,0.,h)*uO.y+d,s=s0+z*.075;return span(p.x-.40*z,uB.x+uB.z,s)*span(v-h*.5,h*.5,s/abs(e));}
   const vec3 CY=vec3(.20,.90,.97),YE=vec3(1.,.86,.20),INK=vec3(.93,1.,.27),ED=vec3(.66,.95,.98);const float GP=${GAP};
   float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
   vec2 st(vec2 l){return vec2(l.x/(uB.x*2.)+.5,l.y/(uB.y*2.)+.5);}
   float pos(vec2 l){return (l.x*.62+l.y*.78)/(uB.x*2.);}
   float leaf(vec2 l){float s=l.y<0.?-1.:1.,g=GP*uB.x*2.;return rr(l-vec2(0.,s*(uB.y+g)*.5),vec2(uB.x,(uB.y-g)*.5),uB.w*(abs(l.y)>uB.y*.5?1.:.42));}
   /* 夹层里的一张卡：外沿一圈透明的边，里口才是照片。返回颜色和盖住多少 */
-  vec4 pic(sampler2D t,vec4 a,vec2 q,vec2 l,vec3 base){vec2 p=l-a.xy;p=vec2(p.x*q.x+p.y*q.y,-p.x*q.y+p.y*q.x);float W=uB.x*2.,d=rr(p,a.zw,.018*W),b=.0085*W,e=rr(p,a.zw-b,.0115*W),k=cover(d),in_=cover(e);vec3 c=base*.72+CY*.055+.035;c+=(CY*.45+.35)*exp(-abs(d+.7)/.75)*(.55+.45*dot(normalize(p),vec2(-.6,-.8)));vec3 f=four(t,vec2(p.x/(a.z*2.)+.5,p.y/(a.w*2.)+.5)).rgb;f*=1.-.30*smoothstep(-3.,0.,e);c=mix(c,f,in_);c+=vec3(.75,.95,1.)*exp(-abs(e+.1)/.55)*.20;return vec4(c,k);}
-  float edgeLamp(vec2 l){return uW.w*(.62+.38*(1.-smoothstep(-.55,.55,pos(l))));}`;
+  vec4 pic(sampler2D t,vec4 a,vec2 q,vec2 l,vec3 base){vec2 p=l-a.xy;p=vec2(p.x*q.x+p.y*q.y,-p.x*q.y+p.y*q.x);float W=uB.x*2.,d=rr(p,a.zw,.018*W),b=.0085*W,e=rr(p,a.zw-b,.0115*W),k=cover(d),in_=cover(e);vec2 nn=abs(p.x)/a.z>abs(p.y)/a.w?vec2(sign(p.x),0.):vec2(0.,sign(p.y));vec3 c=base*.72+.045;c+=ED*exp(-abs(d+.7)/.7)*(.10+.75*max(dot(nn,vec2(-.34,-.94)),0.));vec3 f=four(t,vec2(p.x/(a.z*2.)+.5,p.y/(a.w*2.)+.5)).rgb;f*=1.-.30*smoothstep(-3.,0.,e);c=mix(c,f,in_);c+=ED*exp(-abs(e+.1)/.55)*(.05+.20*max(-dot(nn,vec2(-.34,-.94)),0.));return vec4(c,k);}
+  float edgeLamp(vec2 l){return uW.w*(.62+.38*(1.-smoothstep(-.55,.55,pos(l))));}
+  /* 沿口朝哪边：迎光的那道切口亮，别的几乎看不见。翻开那一下灯冲上来，才整圈亮一瞬 */
+  float cut(vec2 n){float f=max(dot(normalize(n+1e-5),vec2(-.34,-.94)),0.);return .045+1.15*f*f*f+.85*max(uW.w-1.,0.)+.5*smoothstep(.0,.6,uK.z);}`;
   const FS = {
     desk: LIB + `void main(){vec3 c=texture2D(uT,vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y)).rgb;float W=uB.x*2.,h=uB.y+uB.z,d=.072*W;vec2 p=vP.xy;float a=span(p.x-.022*W,uB.x+uB.z,.030*W)*span(p.y-h*.5-d,h*.5,.030*W),b=slab(p,d,.030*W),t=span(p.x-.006*W,uB.x+uB.z,.012*W)*span(p.y-h*.5-.014*W,h*.5,.012*W);float k=1.-(1.-.62*a)*(1.-.62*b*(1.-a))*(1.-.45*t);
-      float top=min(0.,-h*uO.x),q=rr(p-vec2(0.,(top+h)*.5+4.),vec2(uB.x+uB.z,(h-top)*.5),uB.w);c*=1.-k*.86;/* 侧面漏出来的光洒在湿地上 */float g=exp(-max(q,0.)/(.055*W))*.17+exp(-max(q,0.)/(.17*W))*.085;c+=CY*g*uW.w*(.30+2.6*dot(c,vec3(.33)))*smoothstep(-6.,2.,q);gl_FragColor=vec4(c,1.);}`,
+      float top=min(0.,-h*uO.x),q=rr(p-vec2(0.,(top+h)*.5+4.),vec2(uB.x+uB.z,(h-top)*.5),uB.w);c*=1.-k*.86;/* 侧面漏出来的光洒在湿地上 */float g=exp(-max(q,0.)/(.055*W))*.17+exp(-max(q,0.)/(.17*W))*.085;c+=CY*g*(.35*uW.w+1.3*max(uW.w-1.,0.))*(.30+2.6*dot(c,vec3(.33)))*smoothstep(-6.,2.,q);gl_FragColor=vec4(c,1.);}`,
     /* 硬壳：磨砂、深色，沿口漏光 */
-    plate: LIB + `void main(){float d=rr(vL,uB.xy+uB.z,uB.w+uB.z),a=cover(d);vec3 c=uC0*.34+.02;c+=mix(CY,ED,.5)*(.24*exp(d/1.1)+.10*exp(-abs(rr(vL,uB.xy,uB.w))/2.2))*edgeLamp(vL);
+    plate: LIB + `void main(){float d=rr(vL,uB.xy+uB.z,uB.w+uB.z),a=cover(d);vec3 c=uC0*.34+.02;vec2 nv=vec2(rr(vL+vec2(.5,0.),uB.xy+uB.z,uB.w+uB.z)-d,rr(vL+vec2(0.,.5),uB.xy+uB.z,uB.w+uB.z)-d);c+=ED*.55*exp(d/1.0)*edgeLamp(vL)*cut(nv);
       /* 铰链：一道软的，横着七八条细棱 */float y=abs(vL.y)/(GP*uB.x*2.);if(y<1.6){float r=.5+.5*cos(vL.x*6.2832/(uB.x*2.)*46.);c=mix(c,uC0*.12+uC0*.30*r*(1.-y*.5)+CY*.10*smoothstep(.6,1.,y)*uW.w,1.-smoothstep(1.2,1.6,y));}
       c+=(hash(floor(vL*3.))-.5)*.012;gl_FragColor=vec4(c*a,a);}`,
     /* 封面：光从里面透出来，隔着磨砂只剩一团 */
     front: LIB + `void main(){float d=rr(vL,uB.xy+uB.z,uB.w+uB.z),a=cover(d);vec3 t=four(uT,vU).rgb,n=normalize(-vN);vec2 q=st(vec2(vL.x,-vL.y)+uVd.xy*4.);vec3 h=vec3(0.);for(int i=0;i<5;i++){float f=float(i)*1.2566;h+=texture2D(uH,q+vec2(cos(f)*.018,sin(f)*.013)).rgb*.2;}
-      vec3 c=uC0*.30+.016;c+=uC0*.55*exp(d/26.);c+=CY*.10*exp(d/20.)*uW.w;c+=(INK*h.r*.16+INK*h.g*.13)*(.35+.65*uW.w);
+      vec3 c=uC0*.30+.016;c+=uC0*.50*exp(d/26.);c+=CY*.10*exp(d/20.)*max(uW.w-.7,0.)*1.6;c+=(INK*h.r*.16+INK*h.g*.13)*(.35+.65*uW.w);
       float s=pos(vec2(vL.x,-vL.y-uB.y*.5))-uW.x,g=exp(-s*s/.030)*uW.y,lit=clamp(dot(n,L)/.62,.35,1.2);c*=.55+.45*lit;c+=(uC0*1.3+.10)*g*.55;c+=CY*t.r*(.24+1.5*exp(-pow((s+.13)/.13,2.))*uW.y)+YE*t.g*(.15+1.5*exp(-pow((s-.13)/.13,2.))*uW.y);c=mix(c,vec3(.90,.97,.98)*(.86+.3*g),t.b);
-      c+=(hash(floor(vL*4.))-.5)*.030*(.5+g);{/* 铰链那一边：一道软槽，几条细棱，再起一条亮边 */float y=abs(vL.y),h0=.030*uB.x*2.,k=1.-smoothstep(h0-.6,h0+.6,y),rb=.5+.5*cos(vL.x*6.2832/(uB.x*2.)*46.);c=mix(c,uC0*(.16+.42*rb*smoothstep(0.,h0*.4,y)*(1.-smoothstep(h0*.6,h0,y)))+.01,k);c+=ED*(.42*exp(-abs(y-h0-.6)/.7)+.55*exp(-y/.8))*edgeLamp(vL);}c+=(CY*.75+.25)*exp(-abs(d+.9)/.8)*edgeLamp(vL)*.95;gl_FragColor=vec4(c*a,a);}`,
-    side: LIB + `uniform vec3 uI;void main(){vec3 n=normalize(vN);float l=.35+.65*max(dot(n,L),0.),y=vU.y;vec3 c;if(uI.x>.5){/* 三张透明的板叠着，每张的边都亮 */float f=fract(y*3.),b=smoothstep(.05,.22,f)*(1.-smoothstep(.62,.95,f));c=uC0*.10+ED*mix(b,.45,clamp(length(vec2(dFdx(y),dFdy(y)))*4.5,0.,1.))*uW.w*(.30+.75*l);}else{c=uC0*(.20+.55*l)*(1.-.4*y);c+=mix(CY,ED,.35)*(.80*exp(-y/.30)+.20)*uW.w*(.55+.75*l);}gl_FragColor=vec4(c,1.);}`,
+      c+=(hash(floor(vL*4.))-.5)*.030*(.5+g);{/* 铰链那一边：一道软槽，几条细棱，再起一条亮边 */float y=abs(vL.y),h0=.030*uB.x*2.,k=1.-smoothstep(h0-.6,h0+.6,y),rb=.5+.5*cos(vL.x*6.2832/(uB.x*2.)*46.);c=mix(c,uC0*(.16+.42*rb*smoothstep(0.,h0*.4,y)*(1.-smoothstep(h0*.6,h0,y)))+.01,k);c+=ED*(.42*exp(-abs(y-h0-.6)/.7)+.55*exp(-y/.8))*edgeLamp(vL);}vec2 nv=vec2(rr(vL+vec2(.5,0.),uB.xy+uB.z,uB.w+uB.z)-d,rr(vL+vec2(0.,.5),uB.xy+uB.z,uB.w+uB.z)-d);c+=ED*exp(-abs(d+.9)/.8)*edgeLamp(vL)*(cut(vec2(nv.x,-nv.y))*.35+cut(nv)*.75+.05);gl_FragColor=vec4(c*a,a);}`,
+    side: LIB + `uniform vec3 uI;void main(){vec3 n=normalize(vN);float l=.35+.65*max(dot(n,L),0.),y=vU.y;vec3 c;if(uI.x>.5){/* 三张透明的板叠着，每张的边都亮 */float f=fract(y*3.),b=smoothstep(.05,.22,f)*(1.-smoothstep(.62,.95,f));c=uC0*.10+ED*mix(b,.45,clamp(length(vec2(dFdx(y),dFdy(y)))*4.5,0.,1.))*uW.w*(.10+.55*l*l);}else{c=uC0*(.20+.55*l)*(1.-.4*y);c+=mix(CY,ED,.35)*(.60*exp(-y/.30)+.08)*uW.w*(l*l*.8+.8*max(uW.w-1.,0.));}gl_FragColor=vec4(c,1.);}`,
     /* 露在口子外面的那一截卡 */
-    out: LIB + `uniform vec2 uN;void main(){vec2 l=vL;vec3 b=uC0*.5;vec4 c=vec4(0.);if(uA[0].z>0.){c=pic(uP0,uA[0],uQ[0],l,b);c.a*=uN.x;}if(uA[1].z>0.){vec4 e=pic(uP1,uA[1],uQ[1],l,b);e.a*=uN.y;c=mix(c,e,e.a);c.a=max(c.a,e.a);}c.rgb*=.96;gl_FragColor=vec4(c.rgb*c.a,c.a);}`,
-    page: LIB + `uniform float uF_low;uniform vec2 uN;void main(){float W=uB.x*2.,d=leaf(vL),a=cover(d);if(a<=0.)discard;vec3 n=normalize(vN);
+    out: LIB + `void main(){vec2 l=vL;vec3 b=uC0*.5;vec4 c=vec4(0.);if(uA[0].z>0.){c=pic(uP0,uA[0],uQ[0],l,b);c.a*=uN.x;}if(uA[1].z>0.){vec4 e=pic(uP1,uA[1],uQ[1],l,b);e.a*=uN.y;c=mix(c,e,e.a);c.a=max(c.a,e.a);}c.rgb*=.96;gl_FragColor=vec4(c.rgb*c.a,c.a);}`,
+    page: LIB + `uniform float uF_low;void main(){float W=uB.x*2.,d=leaf(vL),a=cover(d);if(a<=0.)discard;vec3 n=normalize(vN);
       /* 沿口磨过一道斜边，隔着它看，底下的线往里弯 */vec2 e=vec2(dFdx(d),dFdy(d)),mx_=vec2(leaf(vL+vec2(.5,0.))-d,leaf(vL+vec2(0.,.5))-d)*2.;float bev=smoothstep(-.012*W,0.,d);vec2 bend=-mx_*bev*bev*.030*W;
       vec2 l1=vL+uVd.xy*2.4+bend*.5,l2=vL+uVd.xy*8.+bend*.45,l3=vL+uVd.xy*24.+bend*1.6;
       vec3 t=four(uT,st(vL)).rgb;t.rg=four(uT,st(l1)).rg;vec3 g=four(uG,st(l2)).rgb,m=four(uM_,st(l2)).rgb,h=texture2D(uH,st(l2)).rgb,k3=four(uT,vec2(1.-st(l3).x,st(l3).y)).rgb;float seal=four(uG,st(vL)).g,sh=four(uT,st(vL+vec2(-.9,-1.4)+uVd.xy*3.)).b;
-      float lamp=edgeLamp(vL),disc=1.-smoothstep(.90,.95,length(vL-uSt.xy)/uSt.z);
-      /* 板子自己：烟色，靠边更亮，底下的地透上来一点 */vec3 env=texture2D(uD,vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y)).rgb;vec3 c=uC0*.50+.040+env*.66;c+=(uC0*.72+CY*.045)*exp(d/(.10*W))*lamp;c+=ED*.10*exp(d/(.022*W))*lamp;c+=uC0*.16*(1.-smoothstep(-.8,.6,pos(vL)));
+      float rl_=cut(mx_),lamp=edgeLamp(vL),disc=1.-smoothstep(.90,.95,length(vL-uSt.xy)/uSt.z),nm=uF_low*(1.-smoothstep(-.03*W,.055*W,rr(vL-vec2(-.262*W,uB.y*.435),vec2(.200*W,uB.y*.275),.05*W)));t.rg*=1.-.80*nm;
+      /* 板子自己：烟色，靠边更亮，底下的地透上来一点 */vec3 env=texture2D(uD,vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y)).rgb;vec3 c=uC0*.50+.040+env*.66;c+=(uC0*.72+CY*.045)*exp(d/(.10*W))*lamp*(.30+.70*min(rl_,1.));c+=ED*.16*exp(d/(.026*W))*lamp*rl_;c+=uC0*.16*(1.-smoothstep(-.8,.6,pos(vL)));
       /* 再下面一张卡 */c+=(CY*k3.r+YE*k3.g)*.085+vec3(.5,.7,.75)*k3.b*.022;
-      /* 江和街 */vec3 wa=mix(uC0,CY,.55);c=mix(c,c*.50+wa*.105,m.g);c+=wa*m.b*.42*(1.-.6*disc);c+=vec3(.66,.88,.94)*m.r*.40*(1.-.65*disc);
+      /* 江和街 */vec3 wa=mix(uC0,CY,.55);c=mix(c,c*.46+wa*.115,m.g);c+=wa*m.b*.56*(1.-.6*disc);c+=vec3(.66,.88,.94)*m.r*.40*(1.-.65*disc)*(1.-.62*nm);
       /* 路线：光从起点流到终点，走到头上最亮 */float go=uW.z,on=smoothstep(h.b-.004,h.b+.010,go),head=exp(-abs(go-h.b)*34.)*step(go,1.02);vec3 rl=mix(INK,vec3(1.,1.,.86),.45);float hid=1.-.72*disc;c+=INK*h.r*on*(.44+1.1*head)*hid;c=mix(c,uC0*1.15+.13,g.r*(1.-on)*.75);c=mix(c,vec3(.03,.075,.07),g.b*mix(.6,1.,on));c=mix(c,rl*(1.+.6*head),g.r*on*hid);
       c*=1.-.40*disc*smoothstep(-.02,.20,uW.x-pos(vL));
       /* 照片在夹层里：影子落在深的那层，光泽从它上面整片走过去 */vec2 lp=vL+uVd.xy*4.+bend;float cs=cards(lp)*.9;c*=1.-.62*cs;vec4 q;float pk=0.;if(uA[0].z>0.){q=pic(uP0,uA[0],uQ[0],lp,uC0*.5);q.a*=uN.x;c=mix(c,q.rgb*.95,q.a);pk=q.a;}if(uA[1].z>0.){q=pic(uP1,uA[1],uQ[1],lp,uC0*.5);q.a*=uN.y;c=mix(c,q.rgb*.95,q.a);pk=max(pk,q.a);}
@@ -124,7 +139,7 @@
       /* 字：磨白的，影子掉在下一层 */c*=1.-.50*sh*(1.-t.b);c=mix(c,vec3(.93,.985,.99),t.b*.97);
       /* 印：荧光墨。没照到只有一点影子，亮带走过以后一直亮着 */float lit=smoothstep(-.02,.20,uW.x-pos(vL)),hot=exp(-pow((uW.x-pos(vL)-.10)/.13,2.))*uW.y;c+=INK*h.g*.27*lit*(1.-seal);c=mix(c,mix(uC0*.9+.10,INK*(1.02-.16*smoothstep(-.35,.55,pos(vL))+.4*hot),lit),seal*mix(.34,.97,lit));
       /* 面上的反光：硬边的一条灯管，旁边一条细的 */float tube=smoothstep(-.105,-.095,ga)*(1.-smoothstep(.06,.10,ga)),thin=smoothstep(.128,.132,ga)*(1.-smoothstep(.142,.150,ga)),sw=exp(-r*r/.010)*uW.y;c+=vec3(.72,.92,1.)*(tube*.055+thin*.075+sw*.30);
-      /* 沿口 */float fc=dot(normalize(mx_+1e-4),vec2(-.6,-.8)),rimL=.42+.50*max(fc,0.)+.30*max(-fc,0.);c+=ED*exp(-abs(d+.7)/.55)*(.12+.95*lamp*rimL);c+=ED*.10*exp(-abs(d+.012*W)/.6)*lamp*(.4+max(fc,0.));c+=(hash(gl_FragCoord.xy)-.5)/160.;gl_FragColor=vec4(c*a,a);}`,
+      /* 沿口 */c+=ED*exp(-abs(d+.7)/.6)*(.05+1.05*lamp*rl_);c+=ED*.16*exp(-abs(d+.012*W)/.6)*lamp*rl_;c+=(hash(gl_FragCoord.xy)-.5)/160.;gl_FragColor=vec4(c*a,a);}`,
     card: LIB + `uniform float uI1;void main(){vec4 t=four(uT,vU);t.rgb*=.95;gl_FragColor=t*uI1;}`};
 
   function engine(c, B) { const g = c.getContext('webgl', {alpha: false, antialias: true, depth: false, premultipliedAlpha: true, preserveDrawingBuffer: true}); if (!g) return null; g.getExtension('OES_standard_derivatives'); const {W, H, E} = B.Z, P = {}, UNIT = ['uT', 'uG', 'uM_', 'uH', 'uP0', 'uP1', 'uD'];
@@ -147,6 +162,6 @@
 
   /* 翻开：像从闸机里吐出来——先快，顿一下，再推到位；边上一圈灯亮起来；掀开，到底轻轻一卡；两张卡从口子插进去；光从起点流到终点；亮带走过，印留下来 */
   const rest = {q: 1, v: 1, dy: 0, sweep: 3, shine: 0, flow: 1.2, edge: 1, slip: [0, 0], show: [1, 1], pop: 1}, u01 = (t, a, b) => cl((t - a) / (b - a)), out = u => 1 - Math.pow(1 - u, 3), io = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 3) / 2;
-  const at = t => { const s1 = out(u01(t, 0, 300)), s2 = out(u01(t, 340, 600)), q = io(u01(t, 820, 1540)), z = t - 1540, late = t > 1500; return {q: q + (z > 0 ? -.022 * Math.exp(-z / 75) * Math.sin(z / 34) : 0), v: io(u01(t, 760, 1560)), dy: .56 * (1 - s1 * .66 - s2 * .34), edge: .10 + .90 * sm(420, 760, t) + .8 * Math.exp(-(((t - 720) / 130) ** 2)) + .45 * Math.exp(-(((t - 1620) / 120) ** 2)), sweep: late ? mx(-1.15, 1.35, u01(t, 1950, 2900)) : t > 1000 ? -1.15 : mx(-.75, .95, u01(t, 380, 980)), shine: late ? sm(1950, 2050, t) * (1 - sm(2700, 2900, t)) : 1 - sm(860, 980, t), flow: mx(-.05, 1.2, u01(t, 1500, 2420)), slip: [.27 * (1 - out(u01(t, 1480, 1800))), .27 * (1 - out(u01(t, 1590, 1910)))], show: [sm(1480, 1560, t), sm(1590, 1670, t)], pop: (b => b <= 0 ? 0 : b >= 1 ? 1 : 1 + 2.2 * Math.pow(b - 1, 3) + 1.2 * Math.pow(b - 1, 2))(u01(t, 1940, 2200))}; };
+  const at = t => { const s1 = out(u01(t, 0, 300)), s2 = out(u01(t, 340, 600)), q = io(u01(t, 820, 1540)), z = t - 1540, late = t > 1500; return {q: q + (z > 0 ? -.022 * Math.exp(-z / 75) * Math.sin(z / 34) : 0), v: io(u01(t, 760, 1560)), dy: .56 * (1 - s1 * .66 - s2 * .34), edge: .10 + .90 * sm(420, 760, t) + .8 * Math.exp(-(((t - 720) / 130) ** 2)) + .45 * Math.exp(-(((t - 1620) / 120) ** 2)), sweep: late ? mx(-1.15, 1.35, u01(t, 1950, 2900)) : t > 1000 ? -1.15 : mx(-.75, .95, u01(t, 380, 980)), shine: late ? sm(1950, 2050, t) * (1 - sm(2700, 2900, t)) : 1 - sm(860, 980, t), flow: mx(-.05, 1.2, u01(t, 1500, 2420)), slip: [.14 * (1 - out(u01(t, 1480, 1800))), .14 * (1 - out(u01(t, 1590, 1910)))], show: [sm(1480, 1560, t), sm(1590, 1670, t)], pop: (b => b <= 0 ? 0 : b >= 1 ? 1 : 1 + 2.2 * Math.pow(b - 1, 3) + 1.2 * Math.pow(b - 1, 2))(u01(t, 1940, 2200))}; };
   BOOK2.look.cyber = {paint, engine, shoot, at, rest, long: 3000};
 })();

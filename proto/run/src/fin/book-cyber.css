@@ -1,3 +1,5 @@
 /* 护照 · 城市。只有底色和标题，画面都在画布上。【pass-cyber】 */
-.bk-scr[data-bk=cyber] .bk-n{color:#f2fbfb;letter-spacing:.01em}
-.bk-scr[data-bk=cyber] .bk-o{color:rgba(224,244,246,.5)}
+.phone[data-look=cyber] .bk-n{color:#f2fbfb;letter-spacing:.01em}
+.phone[data-look=cyber] .bk-o{color:rgba(224,244,246,.5)}
+/* 状态栏的电池图标也叫 .b，被这套主题按钮的切角剪断了，这里还给它 */
+.phone[data-look=cyber]:has(>.bk-scr) .sb i.b{clip-path:none;border-radius:4px;width:25px;padding:0;min-width:0;border-width:1.5px}
