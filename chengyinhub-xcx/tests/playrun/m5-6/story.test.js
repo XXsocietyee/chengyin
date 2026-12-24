@@ -287,6 +287,62 @@ const tests = {
   },
 };
 
+Object.assign(tests, {
+  写到一半返回_不交_再进来从写到的地方接着() {
+    // 手还按着、松开正在退、读屏点了正在自己写：三种都一样
+    [(s) => s.write(0, 0.6, { keep: true, hold: 0 }), (s) => s.write(0, 0.6, { hold: 0.1 }), (s) => { s.m.tap(0); s.run(0.3); }].forEach((go, k) => {
+      const s = play();
+      s.run(3);
+      go(s);
+      const r = s.m.z.m.o[0], at = r.s, kept = JSON.parse(JSON.stringify(s.m.save()));
+      assert.ok(at > r.s0 + 20 && at < r.L - 20, `第 ${k} 种没写到一半`);
+      s.run(3);
+      assert.strictEqual(s.got('answer').length, 0, `第 ${k} 种还是交了`);
+      assert.strictEqual(s.m.down(s.spot(r, 40)), false);
+      const b = play(null, { kept });
+      b.run(3);
+      const q = b.m.z.m.o[0];
+      assert.ok(Math.abs(q.lo - at) < 1 && q.s >= at - 1, `第 ${k} 种停在 ${q.lo}，应该在 ${at}`);
+      assert.strictEqual(b.m.z.m.o[1].s < b.m.z.m.o[1].L * 0.6, true);
+      b.run(5);
+      assert.strictEqual(b.got('answer').length, 0);
+      assert.deepStrictEqual(b.m.save().at.toFixed(3), kept.at.toFixed(3));   // 没再写就又返回，还在
+      const c = play(null, { kept });
+      c.run(3);
+      c.write(0, 1);
+      assert.deepStrictEqual(c.got('answer'), [{ index: 0 }]);
+    });
+  },
+  写到一半返回_再进来可以改写另一句() {
+    const s = play();
+    s.run(3);
+    s.write(0, 0.6, { keep: true, hold: 0 });
+    const b = play(null, { kept: s.m.save() });
+    b.run(3);
+    b.write(1, 1);
+    assert.deepStrictEqual(b.got('answer'), [{ index: 1 }]);
+  },
+  写完在等结果时返回_那一份不受影响() {
+    const s = play();
+    s.run(3);
+    s.write(0, 1);
+    assert.strictEqual(s.m.save(), null);
+    s.m.next(B);
+    s.run(4);
+    assert.strictEqual(s.m.z.data.stepId, 'b');
+    assert.strictEqual(s.got('answer').length, 1);
+  },
+  没动过笔就返回_不留东西_别的一段不认() {
+    const s = play();
+    s.run(3);
+    assert.strictEqual(s.m.save(), null);
+    const b = play(B, { kept: { stepId: 'a', id: 'a0', at: 0.6, dwell: '55' } });
+    b.run(3);
+    assert.strictEqual(b.m.z.half, null);
+    assert.ok(b.m.z.m.o.every((r) => r.lo === r.s0));
+  },
+});
+
 /* ---------- 真的 index.js ---------- */
 let T = 0;
 let frames = [];
@@ -385,6 +441,26 @@ Object.assign(tests, {
     await run(1);
     assert.deepStrictEqual(q.got('answer').map((a) => a.answer.index), [0, 0]);
     q.off();
+  },
+  async 组件_写到一半返回_外壳要走_再进来还在() {
+    const q = mount();
+    await run(2.5);
+    q.onTap({ currentTarget: { dataset: { i: 0 } } });
+    await run(0.25);
+    const at = q.m.z.m.o[0].s, keep = q.save();
+    await run(2);
+    assert.strictEqual(q.got('answer').length, 0);
+    q.set({ show: false });
+    q.off();
+    for (const over of [{ keep }, {}]) {   // 外壳直接给；还没接上那一行时自己去外壳那里取
+      const b = mount(Object.assign({ show: false }, over));
+      if (!over.keep) b.selectOwnerComponent = () => ({ data: { keep } });
+      b.set({ show: true });
+      assert.deepStrictEqual(b.save(), keep);   // 画布还没拿到就又返回
+      await run(2.5);
+      assert.ok(Math.abs(b.m.z.m.o[0].lo - at) < 1 && b.m.z.m.o[0].s >= at - 1);
+      b.off();
+    }
   },
   async 组件_切后台手就松开() {
     const q = mount();
