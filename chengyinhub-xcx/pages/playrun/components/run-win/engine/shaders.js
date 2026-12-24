@@ -39,14 +39,14 @@ void main(){vec2 p=w.xz+org,q=w.xz-A.xz;float d=length(q);
   float cd=length(w-cam),near=1.-smoothstep(26.,72.,cd),on=front(d)*lit,fall=1./(1.+d*d*(look==0?.011:look==2?.003:.0016)),sh=shade(w.xz)*.8*near;
   float gr=1.;if(look==2)gr=.8+.45*N(p*1.7);if(look==3){vec2 e=abs(fract(br)-.5);gr=(.7+.5*H(ce))*(1.-.75*smoothstep(.455,.49,max(e.x*.985,e.y)))*(.75+.5*N(vec2(p.x*3.,p.y*.35)));}
   float a0=ka*exp(-d*d/26.),db=distance(w.xz,B.xz),b0=kb*exp(-db*db/30.);
-  /* 亮只留在骰子脚边和光走过的那一段，往外很快暗下去；放开那一下扫过去的亮四分之一秒就退干净 */
+  ${''/* 亮只留在骰子脚边和光走过的那一段，往外很快暗下去；放开那一下扫过去的亮四分之一秒就退干净 */}
   vec2 sg=B.xz-A.xz;float sk=clamp(dot(q,sg)/max(dot(sg,sg),.01),0.,1.),dl=length((q-sg*sk)*vec2(1.,.8)),lane=exp(-dl*dl/5.)*.5+exp(-d*d/13.)*.5,sweep=exp(-max(t,0.)*13.);
   float L=(on*near*(1.-sh)*mix(lane,fall,.35*sweep)+a0*.9);
   float dk=dim*(1.-clamp(on*(1.-sh)+a0+b0,0.,1.));dk+=sh*on*.42;
-  /* 那一圈：照到哪儿，暗就揭开到哪儿，地自己的纹理跟着亮出来；浅底加不亮，改成染一层色 */
+  ${''/* 那一圈：照到哪儿，暗就揭开到哪儿，地自己的纹理跟着亮出来；浅底加不亮，改成染一层色 */}
   float rg=ringAt(d)*(1.-.6*sh)*(1.-smoothstep(60.,150.,cd)),pl=clamp(1.-gain/.62,0.,1.);rg*=look==3?gr:.9+.2*N(p*5.3);dk*=1.-clamp(rg*1.3,0.,.9);
   vec3 c=cA*L*gain*gr+cB*b0*gain*.8+cR*rg*mix(.62,.5,pl);dk+=rg*.42*pl;
-  /* 幸运：平常亮的是面，这回亮的是缝。砖缝、纸的折痕、冰下的裂、尘连成的线，从你那颗往外一段一段通上金 */
+  ${''/* 幸运：平常亮的是面，这回亮的是缝。砖缝、纸的折痕、冰下的裂、尘连成的线，从你那颗往外一段一段通上金 */}
   float cv=0.;if(au>.001){vec3 v;float px=max(cd,6.)*.00125;if(look==3){vec2 e=.5-abs(fract(br)-.5);v=vec3(min(e.x*4.5,e.y*3.),H(ce),9.);}else if(look==2){v=vor((p+vec2(N(p*.55),N(p*.55+9.))*2.4)/5.6);v.x*=2.8;}else{float z=look==1?7.5:5.2;v=vor(p/z);v.xz*=z*.5;}
     float gr=.45+1.1*N(p*1.3),wd=px*(look==0?.8:look==2?1.5*gr:1.25);
     float r1=aR-d-v.y*7.,on1=smoothstep(0.,2.5,r1),r2=aP-d-v.y*4.,hd=exp(-pow(abs(r1-1.6)/2.2,2.))*step(0.,r1+1.)+1.1*exp(-pow(abs(r2)/2.6,2.)),ln=1.-smoothstep(wd*.5,wd*1.6,v.x),ha=exp(-v.x/(px*9.+.09));
@@ -54,14 +54,14 @@ void main(){vec2 p=w.xz+org,q=w.xz-A.xz;float d=length(q);
     vec3 G=vec3(1.,.64,.12),W=vec3(1.,.93,.7);float nz=1.-smoothstep(34.,95.,cd),far=1./(1.+d*.022);c+=(mix(G,W,.35)*ln*1.15+G*ha*.34+mix(G,W,.6)*(ln*1.4+ha*.55)*hd+G*full*step(.66,v.y)*(.1+.16*exp(-v.x*1.6)+.5*exp(-pow(abs(r2)/9.,2.)))*smoothstep(2.,14.,r1))*on1*au*nz*far;dk*=1.-.8*clamp(ln*on1*au,0.,1.);cv=clamp((ln*1.2+ha*.55)*on1*au*nz,0.,1.);}
   c/=1.+.62*max(c,vec3(0.));
   float al=(1.-smoothstep(200.,280.,cd))*melt(9.56*ff/max(.1,cam.z-w.z)),pm=1.-petAt();vec3 b=floorAt(w.xz,mix(low,skyc,solid*(1.-flr)),lamp)*(1.-dim*(1.-clamp(on,0.,1.))*(1.-flr*al));
-  /* 天光照到地上的那一份也在底下，补的时候要算进去 */
+  ${''/* 天光照到地上的那一份也在底下，补的时候要算进去 */}
   float ds=length(vec2(gl_FragCoord.x*res.x,gl_FragCoord.y*res.y)-(D+1.)*S*.5)/S.x*60.;b+=cA*lit*(1.-smoothstep(R*.8,max(R,.01),ds))*gain/(1.+ds*ds*.0011)*(look==0?.16:look==3?.24:.55)*sweep*(1.-flr*al);gl_FragColor=over(c*al,max(clamp(dk,0.,.92),cv)*al,b)*pm;}`;
 
 /* 天：在所有东西后面。地平线以上盖得严严实实（solid 是盖上去几成），后面那一页的标题就看不见了；
    往下一直铺到脚边，地面那层越实、越近，照进来的越少，和网页叠的先后一样。low 是地没受光的颜色，skyc 是天的颜色 */
 const SKY_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform vec3 low,skyc,lamp,P,cam;uniform float hzn,ff,solid,flr,pool;${UNI}${MELT}${NOISE}${SIL}${OVER}${POOL}${FRONT}
 void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/dn))*melt(dn):0.,w=solid*(1.-ga),D0=9.6*ff/max(dn,1.),fl=flr*ga,pp=dn>1.?lampAt(vec2(cam.x+v.x*S.x*.5*D0/ff,cam.z-D0))*ga:0.,ks=(1.-fl)*(1.-pp),pm=petAt();float cover=solid;if(look==1)w=cover=0.;   // 纸本：城和纸都在底下那块画布上，是实的，这里只压暗，不盖。盖了城脚就发白，盖一半会露出一截故事页的红格线
-  /* 只有缩好的小轮廓时，贴着它的那一圈不盖实：差一两像素时，露出来的是后面那一页，不是缺一块。照真画的那一格取的轮廓是准的，盖实，不然头顶一圈蓝边 */
+  ${''/* 只有缩好的小轮廓时，贴着它的那一圈不盖实：差一两像素时，露出来的是后面那一页，不是缺一块。照真画的那一格取的轮廓是准的，盖实，不然头顶一圈蓝边 */}
   if(cell.z<.9&&dn<90.&&w>.01)w*=1.-max(pm,max(max(petTo(vec2(.05,0.)),petTo(vec2(-.05,0.))),max(petTo(vec2(0.,.05)),petTo(vec2(0.,-.05)))));
   vec3 one=vec3(.333);float own=ks*dot(skyc,one),sh=own/max(.001,own+pp*dot(lamp,one)+(look==1?fl*(1.-pp)*dot(low,one):0.));
  
@@ -87,9 +87,9 @@ void main(){float pm=petAt();if(pm<.01){gl_FragColor=vec4(0.);return;}vec3 m=pet
 /* 空气：骰子周围的光晕、放开那一下 */
 const AIR_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float r,core,veil,rim,cr,hzn,ff;uniform vec3 low,lamp,P,cam;${UNI.replace('full;', 'full,pool;')}${SIL}${LIT}${MELT}${POOL}
 void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x*x*.9)+.3*exp(-x*.85))*mix(1.,.16+.84*smoothstep(.55,1.05,x),rim)+mix(cA,cF,.25)*veil*exp(-d/S.x*2.3);c+=cr*core*(mix(cF,vec3(1.),.6)*1.5*exp(-max(x-1.05,0.)*3.2)+cF*.42*exp(-max(x-1.,0.)*.9));   // 掷出 20：这一层画在骰子后面，四周一圈最亮
-  /* 它身上、光还没照到的地上，那层暗已经有不透明度了，加光时先用掉这一份，不再往上垒，不然放开那一下底下就看不见了 */
+  ${''/* 它身上、光还没照到的地上，那层暗已经有不透明度了，加光时先用掉这一份，不再往上垒，不然放开那一下底下就看不见了 */}
   c/=1.+.55*c;c=clamp(c,0.,1.);float pm=petAt(),room=v.y<hzn?dim*.85*clamp(veil*4.,0.,1.)*smoothstep(R*2.,R*4.+20.,d/S.x*60.):0.;if(pm>.01){vec3 m=petLit();room=mix(room,clamp(1.-max(m.r,max(m.g,m.b)),0.,1.),pm);}
-  /* 地还透着的地方（骰子自己身上不算），光一亮就把底下的颜色挡掉一份：挡掉多少补多少。纸本的光只把暗的揭开、不往上加，照到的地方地全透着 */
+  ${''/* 地还透着的地方（骰子自己身上不算），光一亮就把底下的颜色挡掉一份：挡掉多少补多少。纸本的光只把暗的揭开、不往上加，照到的地方地全透着 */}
   float dn=(hzn-v.y)*S.y*.5,D0=9.6*ff/max(dn,1.),hid=max(0.,max(c.r,max(c.g,c.b))-room),see=1.-clamp(dim*(look==1?1.-min(lit,1.)*(1.-smoothstep(R*.8,max(R,.01),d/S.x*60.)):1.),0.,.92);
   if(dn>1.)c=clamp(c+floorAt(vec2(cam.x+v.x*S.x*.5*D0/ff,cam.z-D0),low,lamp)*min(hid,see)*melt(dn)*(1.-pm)*smoothstep(1.,1.25,x),0.,1.);
   gl_FragColor=vec4(c,max(0.,max(c.r,max(c.g,c.b))-room));}`;
