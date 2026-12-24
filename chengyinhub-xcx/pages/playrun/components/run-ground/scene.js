@@ -37,7 +37,7 @@ function createScene(o) {
   let ground = create(make), born = null, cam = { s: S0, to: S0 }, lag = 0, lagV = 0, tint = { dark: 0, rim: 0, color: WHITE }, light = null, off = null, away = false, sink = 0;
   let jobs = [], wait = {}, bub = null, lt = now(), last = '', buf = null, was = null, ver = 0, stepped = null;
 
-  let tight = false, eye = null; const plain = () => reduced || tight;   // eye：镜头往前压 dz、往旁边挪 dx
+  let tight = false, eye = null, far = 0; const plain = () => reduced || tight;   // eye：镜头往前压 dz、往旁边挪 dx
 
   /* ---- 钟 ---- */
   const after = (tag, ms, fn) => { jobs.push({ tag, t: now() + ms, fn }); };
@@ -156,7 +156,7 @@ function createScene(o) {
   }
   function paint(x) {
     const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16, C = { s: cam.s, top: s.top, light, still: reduced, alpha: rise };
-    C.eye = eye; C.gone = away;
+    C.eye = eye; C.far = far; C.gone = away;
     if (old) { if (!old.T.duel) { x.globalAlpha = 1; x.fillStyle = old.T.sky; x.globalAlpha = T.duel ? 1 - rise : 1; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } old.g.paintGround(x, v, old.T, sec, { ...C, alpha: T.duel ? 1 - rise : 1 }); }
     if (!T.duel) { x.globalAlpha = old && old.T.duel ? rise : 1; if (!old || old.T.duel) { x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } else { x.globalAlpha = rise; x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; }
     if (T.kind === 'space') fx.stars(x, v, reduced ? 0 : sec, rise);
@@ -220,6 +220,8 @@ function createScene(o) {
     glow(q) { if (!q) { light = null; } else { const h = homeLight(goal), a = q.die && L.toLand(goal, q.die), b = q.pet && L.toLand(goal, q.pet); light = { die: a || h.die, pet: b || h.pet, dc: q.dc, da: q.da || 0 }; } ver++; },
     /* 镜头动了多少，地面单位。只有纸本掷骰的地跟着动 */
     gaze(q) { const a = q && (q.dz || q.dx) ? { dz: q.dz || 0, dx: q.dx || 0 } : null; if (a && eye ? Math.abs(a.dz - eye.dz) + Math.abs(a.dx - eye.dx) < .002 : a === eye) return; eye = a; if (T.kind === 'sheet') ver++; },
+    /* 输赢那一层压暗到几分，纸本远处的城照它自己再补一点，见 paper.js */
+    far(k) { k = Math.round(clamp(k || 0, 0, 1) * 200) / 200; if (k === far) return; far = k; if (T.kind === 'sheet') ver++; },
     slim() { tight = true; },
     skin(l, p) { look = l; pal = p; dress(); }, setMode, setScale(k) { if (k === scale) return; scale = pad.k = k; ground.prepare(goal, T, scale); born = null; ver++; },
     setReduced(b) { reduced = !!b; actor.setReduced(b); body.setReduced(b); mover.setReduced(b); if (b) { fx.clear(); cam.s = cam.to; lag = lagV = 0; v = { ...goal }; if (off) { const f = off.end; off = null; f(); } } ver++; },

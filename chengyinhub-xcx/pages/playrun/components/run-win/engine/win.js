@@ -104,9 +104,14 @@ function playWin(o) {
   /* 直接到终点：没做完的，该亮的灯、该响的那一下补上，宠物直接是最后那个样子 */
   const skip = () => { if (over || dead) return; skipped = true; const L = plan.cues; for (; i < L.length; i++) if (L[i].keep) run(L[i]); shiver = 0; sag = plan.cues.reduce((v, c) => c.who === 'sag' ? c.what : v, 0); call(pet, plan.last[0], plan.last.slice(1)); look(plan.last[0], plan.last.slice(1)); tall = tallTo; finish(); update(0); };
 
+  /* 纸本：天和城在底下那块画布上，城是实的，这一层只能压暗、盖不得。故事页那张纸（红格线就画在上面）由地面自己在城的后面垫一层天色挡住，来去和 U.solid 同一刻 */
+  const solidOf = q => q.wane ? clamp(q.dim * 2.4 - .1, 0, 1) : 1; let covered = false;
+  const cover = (on, ms) => { if (skin.k !== 1 || !K || covered === on) return; covered = on; call(pet, 'cover', [on ? skin.sky : '', Math.round(ms)]); };
+  const melting = t => { let q = t; while (q < plan.tEnd && q < t + 1200 && solidOf(T.at(plan, q)) > 0) q += 16; return q - t; };
   function update(dt) {
     const now = clock.now(), t = now - base; if (!over) { const L = plan.cues; while (i < L.length && L[i].t <= t) run(L[i++]); if (plan.tHand != null && t >= plan.tHand) hand(); if (t >= plan.tEnd) finish(); }
-    u = T.at(plan, now - base); if (bye) fade = 1 - sm(0, bye.ms, now - bye.t);
+    u = T.at(plan, now - base); if (!bye) { const full = solidOf(u) >= 1; cover(full, full ? (quiet ? 0 : 143) : quiet || over ? 0 : melting(now - base)); } if (bye) fade = 1 - sm(0, bye.ms, now - bye.t);
+    if (skin.k === 1 && K) call(pet, 'far', [u.dim * fade]);
     /* 两颗骰子的光 */
     if (!bye) { call(die, 'heat', [clamp(u.heat, 0, 1)]); call(rival, 'heat', [clamp(u.hers, 0, 1) * .5]); }
     call(rival, 'dark', [u.off * (bye && bye.keep ? 1 : fade)]);   // 压灭就是真的灭
@@ -147,7 +152,7 @@ function playWin(o) {
     U.D[0] = p.x / v.W * 2 - 1; U.D[1] = 1 - p.y / v.H * 2; U.r = p.r * .795; U.cr = crown ? 1 : 0; U.da = [p.x, p.y, p.r, crown ? 0 : dep(A[2])]; U.db = q ? [q.x, q.y, q.r, dep(B[2])] : [0, 0, 0, 1e6];
     if (b && b.h) { const D = Math.max(1, dep(P[2])); U.petBox = [b.x, b.bottom, Math.max(b.w, b.h * 1.02), has ? b.h : b.h * tall * clamp(1 + sq, .6, 1.4)]; { const s = call(pet, 'drawn'), q = s || { name: shape.n, frame: shape.f == null ? frameAt(shape.n, clock.now() - shape.t, quiet) : shape.f, squash: sq, lean: ln }, k = Array.isArray(q.squash) ? q.squash : [1 - clamp(q.squash || 0, -.4, .35) * .7, 1 + clamp(q.squash || 0, -.4, .35)], t = s && !s.prev && K && live(gl, K, s, o.canvas2d), at = c => { const i = cellOf(c.name, c.frame); return [(i & 7) / 8, (i >> 3) / 4, has ? .5 : 0, c.flip ? -1 : 1]; }, m = q.prev ? clamp(q.mix, 0, 1) : 1;   // 正在叠化的时候一张画不下两个动作，用缩好的那几格
       U.mask = t || K && K.M.mask.t; U.cell = t ? [0, 0, 1, q.flip ? -1 : 1] : at(q); U.cel2 = q.prev ? at(q.prev) : U.cell; U.fade = [Math.min(1, m * 1.4), q.prev ? 1 - m * m : 0]; if (t) U.petBox[3] = b.h; U.bend = [k[0], k[1], q.lean || 0, q.tall ? b.h / q.tall : .98]; } U.wpp = D / v.f; { const a = lampOf(die, A, 4.5 * soak), e = lampOf(rival, B, 2.4 * soak); U.k1 = a[0] * fade; U.k2 = e[0] * fade; U.c1 = a[1]; U.c2 = e[1]; U.p1 = [A[0] - P[0], A[1], A[2] - P[2]]; U.p2 = [B[0] - P[0], B[1], B[2] - P[2]]; U.amb = (pale > .5 ? .06 : .26) * Math.min(1, u.dim * 1.5) * fade; } U.psz = [U.petBox[2] * D / v.f, U.petBox[3] * D / v.f]; const nx = U.cam[0] - P[0], nz = U.cam[2] - P[2], l = Math.hypot(nx, nz) || 1; U.pn = [nx / l, nz / l]; }
-    U.cA = gold ? goldA : colA; U.cF = gold ? goldF : colF; U.onp = u.on * fade; U.petHers = u.petHers * fade; U.solid = Math.min(u.wane ? clamp(u.dim * 2.4 - .1, 0, 1) : 1, quiet ? 1 : clamp((clock.now() - base) / 143, 0, 1)) * fade;   /* 放开以后跟着暗场一起退，后面的雨夜、星空、纸才回得来 */ U.pdir = toward(p, b); U.sec = (clock.now() - base) / 1000; ['dim', 'ka', 'kb', 'lit', 'glo', 'au', 'core', 'veil', 'op', 'amp'].forEach(k => { U[k] = u[k] * fade; }); ['t', 'R', 'aR', 'aP', 'full', 'rim', 'beams', 'spin', 'head', 'tot', 'ember', 'bright', 'bk'].forEach(k => { U[k] = u[k]; });
+    U.cA = gold ? goldA : colA; U.cF = gold ? goldF : colF; U.onp = u.on * fade; U.petHers = u.petHers * fade; U.solid = Math.min(solidOf(u), quiet ? 1 : clamp((clock.now() - base) / 143, 0, 1)) * fade;   /* 放开以后跟着暗场一起退，后面的雨夜、星空、纸才回得来 */ U.pdir = toward(p, b); U.sec = (clock.now() - base) / 1000; ['dim', 'ka', 'kb', 'lit', 'glo', 'au', 'core', 'veil', 'op', 'amp'].forEach(k => { U[k] = u[k] * fade; }); ['t', 'R', 'aR', 'aP', 'full', 'rim', 'beams', 'spin', 'head', 'tot', 'ember', 'bright', 'bk'].forEach(k => { U[k] = u[k]; });
   }
   const show = (name, m, opt, extra) => { const q = extra ? Object.assign({}, U, extra) : U; G.draw(gl, K.P[name], m, q, opt); };
   const layers = []; const layer = (z, draw, step) => { const l = { z, step: step || (() => {}), draw: () => { if (K && !dead) draw(); }, free() {} }; layers.push(l); scene.add(l); };
@@ -165,12 +170,12 @@ function playWin(o) {
   layer(crown ? -.35 : 41, () => { if (U.core > .004 || U.veil > .004) show('air', K.M.quad, { add: true }); });
 
   function free() {
-    if (dead) return; if (!over) { over = true; marks.end = Math.round(clock.now() - t0); done(marks); } dead = true; layers.forEach(l => scene.remove(l)); layers.length = 0; if (cells) cells.free(); if (puffs) puffs.free(); if (K) K.drop(); K = cells = puffs = null;
+    if (dead) return; cover(false, 0); if (skin.k === 1) call(pet, 'far', [0]); if (!over) { over = true; marks.end = Math.round(clock.now() - t0); done(marks); } dead = true; layers.forEach(l => scene.remove(l)); layers.length = 0; if (cells) cells.free(); if (puffs) puffs.free(); if (K) K.drop(); K = cells = puffs = null;
     call(pet, 'shade', [{ dark: 0, rim: 0, color: skin.hers }]); if (!bye || !bye.keep) call(rival, 'dark', [0]); if (o.lens && lensWas !== '1/0') o.lens({ z: 1, x: view.W / 2, y: view.H / 2, up: 0 }); if (LIVE.get(scene) === me) LIVE.delete(scene); if (bye) bye.done();
   }
   /* 收场：300 毫秒里把暗的、亮的都收掉，然后撒手。宠物、骰子、镜头都还给叫它的人。再掷一次之前叫它 */
   /* keep：它那颗别再亮回来（整屏正在淡掉，不会再掷了） */
-  function leave(ms, keep) { if (dead) return Promise.resolve(); if (bye) return bye.promise; if (!over && !handed) skip(); sag = shiver = 0; if (!over) call(die, 'heat', [clamp(T.at(plan, plan.tEnd).heat, 0, 1)]); const b = { t: clock.now(), ms: quiet ? 1 : ms || 300, keep: !!keep }; b.promise = new Promise(r => { b.done = r; }); bye = b; return b.promise; }
+  function leave(ms, keep) { if (dead) return Promise.resolve(); if (bye) return bye.promise; if (!over && !handed) skip(); sag = shiver = 0; if (!over) call(die, 'heat', [clamp(T.at(plan, plan.tEnd).heat, 0, 1)]); const b = { t: clock.now(), ms: quiet ? 1 : ms || 300, keep: !!keep }; b.promise = new Promise(r => { b.done = r; }); bye = b; cover(false, b.ms); return b.promise; }
   /* 玩家点了一下：压灭、放开那一口气之前不理，之后点了就往下走 */
   const tap = () => { if (over || dead || clock.now() - t0 < (quiet ? 0 : plan.tFree + 320)) return false; skip(); return true; };
   const me = { promise, skip, free, tap, leave, marks, get over() { return over; }, get state() { return u; } }; LIVE.set(scene, me); update(0); return me;

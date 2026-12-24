@@ -178,8 +178,8 @@ function create(make) {
     cam = cam || {}; if (!job || job.T !== T || job.tasks.length) return false; const a = cam.alpha == null ? 1 : cam.alpha; if (a <= 0) return true; x.save();
     if (job.kind === 'bare') { x.restore(); return true; }
     if (job.torn) { /* 光、镜头、宠物都没动就合成一张，每帧只贴一次；在动就一层层贴 */
-      const o = job, L = cam.light || o.rest, top = cam.top || 0, Y = top + Math.round((v.hor - top) * o.sc) / o.sc, w = (Math.ceil(v.w / CELL) + 1) * CELL, h = (Math.ceil((v.h - o.v.hor) / CELL) + 1) * CELL, eye = cam.eye, k = lightKey(L) + '|' + (eye ? eye.dz.toFixed(3) + ',' + eye.dx.toFixed(3) : '') + '|' + !!cam.gone, up = o.torn.up;
-      const all = c => { c.imageSmoothingEnabled = true; o.torn.put(c, Y, eye); light(o, L); c.drawImage(o.field.c, -CELL / 2, Y - CELL / 2, w, h); if (!cam.gone) tread(c, o, L); };
+      const o = job, L = cam.light || o.rest, top = cam.top || 0, Y = top + Math.round((v.hor - top) * o.sc) / o.sc, w = (Math.ceil(v.w / CELL) + 1) * CELL, h = (Math.ceil((v.h - o.v.hor) / CELL) + 1) * CELL, eye = cam.eye, k = lightKey(L) + '|' + (eye ? eye.dz.toFixed(3) + ',' + eye.dx.toFixed(3) : '') + '|' + !!cam.gone + '|' + (cam.far || 0), up = o.torn.up;
+      const all = c => { c.imageSmoothingEnabled = true; o.torn.put(c, Y, eye, cam.far); light(o, L); c.drawImage(o.field.c, -CELL / 2, Y - CELL / 2, w, h); if (!cam.gone) tread(c, o, L); };
       x.globalAlpha = a; if (o.ck === k && a === 1) { if (o.ok !== k) { const q = o.comp || (o.comp = cv(v.w * o.sc, (v.h - v.hor + up) * o.sc)); q.x.setTransform(1, 0, 0, 1, 0, 0); q.x.clearRect(0, 0, q.c.width, q.c.height); q.x.setTransform(o.sc, 0, 0, o.sc, 0, (up - Y) * o.sc); all(q.x); o.ok = k; } x.drawImage(o.comp.c, 0, Y - up, o.comp.c.width / o.sc, o.comp.c.height / o.sc); } else all(x); o.ck = k; x.restore(); return true; }
     if (job.kind === 'land') { const o = job, s = cam.s == null ? S0 : cam.s, k = s.toFixed(3) + '|' + v.hor.toFixed(2); if (!o.levels.length) { x.restore(); return true; }
       /* 镜头停住以后存成一张，之后每帧只贴图；走动时先画在一张小的上再放大，动着看不出 */
