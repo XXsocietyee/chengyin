@@ -1,7 +1,7 @@
 /* 盖在画布上的普通视图：字、气泡、加成那几条、箭头、再掷和认了。这里只算样子和位置，set(补丁) 由外面交给 setData。
    一帧最多交一次。飞的东西走自己的路线，每帧改一条 transform；带字的一直正着。 */
 'use strict';
-const { path } = require('./path.js'), { back, home } = require('./ease.js'), { layout, len, even, read } = require('./bubble.js'), { big } = require('../../../core/measure.js'), { SAY } = require('./beat.js'), { word } = require('../../run-win/engine/word.js');
+const { path } = require('./path.js'), { home } = require('./ease.js'), { layout, len, even, read } = require('./bubble.js'), { big } = require('../../../core/measure.js'), { SAY } = require('./beat.js'), { word } = require('../../run-win/engine/word.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), px = v => Math.round(v * 10) / 10 + 'px';
 /* UP、UPLOW：你那颗骰子最低到离底多高，矮屏另一个。
    加成那几条写在宠物右边、它那颗上面，一条是图形、原因、「+2」：离右边多远、最宽占屏幕几成、图形和数字一共几个字宽、两条隔多远；放不下就只留 FEW 条往上滚，掷之前 TURN 毫秒滚一条，滚一遍 */

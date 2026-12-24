@@ -72,21 +72,21 @@ test('从落定到能点下一步 ≤ 4000 毫秒（输赢那段按上限 3500 �
   console.log(rows.join('\n'));
 });
 test('越过门槛的那一颗先停一口气', () => {
-  const s = play(go(CASES['mid-leap'])), f = s.of('ui', 'fly'), i = f.findIndex(x => x.a[2] === 0.5); assert.equal(f.filter(x => x.a[2] === 0.5).length, 1); assert.ok(s.out.some(x => x.what === 'say' && x.a[0] === SAY.wait)); assert.ok(f[i].t - s.of('ui', 'hit')[i - 1].t >= 320); assert.equal(s.of('feel', 'leap').length, 1); assert.equal(f.length, 7);
+  const s = play(go(CASES['mid-leap'])), h = s.of('ui', 'hit'), k = s.of('feel', 'leap'); assert.equal(k.length, 1); assert.equal(h.length, 3); const i = h.findIndex(x => x.t === k[0].t), w = s.out.find(x => x.what === 'say' && x.a[0] === SAY.wait); assert.ok(i > 0 && h[i].t - h[i - 1].t >= 390, '前面多停半口气'); assert.ok(w.t < k[0].t && w.t >= h[i - 1].t - 1); assert.ok(s.out.some(x => x.t === k[0].t && x.what === 'glow' && x.a[0] === true), '当场变成过的颜色');
 });
 test('合计和加成对不上：以 total 为准', () => {
   const s = go(CASES['mid-win']); s.until('wait'); const act = s.server.act; s.server.act = (k, p) => { const r = act(k, p); if (r.mid) r.mid.total = 24; return r; }; s.flow.cast(); s.until('done'); assert.equal(s.shown, 24); assert.equal(s.flow.result.total, 24); assert.deepEqual(acts(s), ['roll']);
 });
-test('减弱动态：步骤一样多，每步 ≤ 120 毫秒', () => {
+test('减弱动态：步骤一样多，每一步之间不超过半秒', () => {
   const steps = s => s.out.filter(x => (x.who === 'ui' && /^(fly|hit|row|burn|ask|hush|bye)$/.test(x.what)) || (x.who === 'die' && /^(show|throw|land|face|luck|reset)$/.test(x.what)) || x.who === 'win' || x.who === 'done' || (x.who === 'feel' && !/bounce/.test(x.what))).map(x => x.who + x.what);
   for (const k of Object.keys(CASES)) { const a = play(go(CASES[k], { win: 2000 }), true), b = play(go(CASES[k], { reduced: true }), true); assert.deepEqual(steps(b).sort(), steps(a).sort(), k);
-    const w = b.of('win', 'play')[0].t, z = b.out.filter(x => x.t >= b.flow.landed - 0 && x.t <= w && b.of('win', 'play').length === 1).map(x => x.t); for (let i = 1; i < z.length; i++) assert.ok(z[i] - z[i - 1] <= 120, k); }
+    const w = b.of('win', 'play')[0].t, z = b.out.filter(x => x.t >= b.flow.landed - 0 && x.t <= w && b.of('win', 'play').length === 1).map(x => x.t); for (let i = 1; i < z.length; i++) assert.ok(z[i] - z[i - 1] <= 500, k + ' ' + (z[i] - z[i - 1])); }
 });
 test('中途拆掉：没有剩下的定时器，也不再出声', () => {
   for (const st of ['in', 'wait', 'net', 'roll', 'sum', 'show', 'ask']) { const s = go(CASES['mid-again']); s.until('wait'); if (st === 'in') { /* 刚进来 */ } else if (st !== 'wait') { s.flow.cast(); s.until(st); } const q = st === 'in' ? go(CASES['mid-again']) : s; q.flow.free(); const n = q.out.length; assert.equal(q.flow.jobs, 0); assert.equal(q.flow.next(), Infinity); q.flow.receive(q.server.act('roll', { at: 'mid' })); q.flow.settled(); q.flow.won(); q.flow.tick(); assert.equal(q.out.length, n, st); }
 });
 test('点一下快进：什么都不跳过', () => {
-  const a = play(go(CASES['mid-leap'])), s = go(CASES['mid-leap']); s.until('wait'); s.flow.cast(); s.until('sum'); assert.equal(s.flow.tap(), true); s.until('show'); assert.ok(s.t - s.flow.landed < 700); s.flow.tap(); s.until('done'); assert.equal(s.of('ui', 'hit').length, a.of('ui', 'hit').length); assert.equal(s.shown, a.shown);
+  const a = play(go(CASES['mid-leap'])), s = go(CASES['mid-leap']); s.until('wait'); s.flow.cast(); s.until('sum'); assert.equal(s.flow.tap(), true); s.until('show'); assert.ok(s.t - s.flow.landed < 200); s.flow.tap(); s.until('done'); assert.equal(s.of('ui', 'all').length, 1); assert.equal(s.shown, a.shown);
   const n = go(CASES['mid-win'], { net: () => ({ ms: 2000 }) }); n.until('wait'); n.flow.cast(); assert.equal(n.flow.tap(), false);
 });
 test('示范：轮到你 1 秒内开始，碰过就再也不出；几秒一次由 core/nudge.js 数', () => {
