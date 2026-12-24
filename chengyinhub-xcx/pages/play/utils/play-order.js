@@ -19,7 +19,7 @@ const STEPS = {
 const EARLY = ['brief', 'dice', 'fly']
 const COVER_TRIES = 60   // 封面一直没盖满（没下到），约 3.6 秒后地图也得撤
 const LEAD = { chEnter: 'hold', chLead: true, chShift: 0 }   // 章名站在最后的位置，别的先藏着
-const SPOT_MS = 40, SPOT_TRIES = 25   // 章名的位置多久量一次，最多量几次
+const SPOT_MS = 40, SPOT_WAIT = 600, SPOT_BARE = 1000, SPOT_COVER = 4000   // 章名的位置：隔多久再量、一次等多久；总共多久：没有封面时、封面盖着时
 const MAP_WAIT = 2000, MAP_ASK = 100   // 路线图的清单还没到：最多等这么久，多久问一次
 
 const methods = {
@@ -83,23 +83,26 @@ const methods = {
     if (!(c && c._full) && tries < COVER_TRIES) { again(tries + 1, 60); return }
     const lead = !!this._chEnterPending
     this.setData(Object.assign({ 'chapterGate.under': true }, g.first ? { 'routeFly.show': false } : {}, lead ? LEAD : {}), () => {
-      if (lead) this._orderSpot((r) => { if (this.data.chapterGate.show && this._chEnterPending) this.setData({ 'chapterGate.to': r ? { left: r.left, top: r.top, width: r.width, height: r.height } : {} }) })
+      if (lead) this._orderSpot((r) => { if (this.data.chapterGate.show && this._chEnterPending) this.setData({ 'chapterGate.to': r ? { left: r.left, top: r.top, width: r.width, height: r.height } : {} }) }, SPOT_COVER)
     })
   },
   /** 章名落定在哪：隔一会儿量一次，两次一样才算（前几章铺在上面时，正文还在往这一章滚）。量不到给 null；Skyline 里不在屏上的行不回话，不能干等 */
-  _orderSpot(then) {
-    const turn = this._spotN = (this._spotN || 0) + 1
-    const ask = (n, last) => {
-      let now = null
-      this.createSelectorQuery().select('.chh .chh__t').boundingClientRect((r) => { now = r && r.height ? r : null }).exec()
-      this._spotT = setTimeout(() => {
-        if (this._playDisposed || turn !== this._spotN) return
+  _orderSpot(then, most) {
+    const turn = this._spotN = (this._spotN || 0) + 1, by = Date.now() + most
+    const ask = (last) => {
+      let told = false
+      const got = (r) => {
+        if (told || this._playDisposed || turn !== this._spotN) return
+        told = true; clearTimeout(this._spotT)
+        const now = r && r.height ? r : null
         if (now && last && Math.abs(now.top - last.top) <= 0.5) then(now)
-        else if (n >= SPOT_TRIES) then(null)
-        else ask(n + 1, now)
-      }, SPOT_MS)
+        else if (Date.now() > by) then(null)
+        else this._spotT = setTimeout(() => ask(now), SPOT_MS)
+      }
+      this._spotT = setTimeout(() => got(null), SPOT_WAIT)
+      this.createSelectorQuery().select('.chh .chh__t').boundingClientRect(got).exec()
     }
-    ask(1, null)
+    ask(null)
   },
   /** 封面没有等到章名的位置，只能淡出：底下的章名这时就露，两层字接着，中间不空 */
   onGateBare() { if (this.data.chapterGate.show) this.setData({ 'chapterGate.bare': true }) },
@@ -129,7 +132,7 @@ const methods = {
       })
     }
     if (led) show()
-    else this.setData(Object.assign({ chWait: true }, LEAD), () => this._orderSpot(show))
+    else this.setData(Object.assign({ chWait: true }, LEAD), () => this._orderSpot(show, SPOT_BARE))
     return true
   },
   /** 第一章的开场看完了没有：过了章节门就记在本机，走过站的由服务器证明（换手机也认） */
