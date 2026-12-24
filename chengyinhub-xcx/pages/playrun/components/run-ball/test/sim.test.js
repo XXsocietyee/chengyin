@@ -113,8 +113,9 @@ test('最后亮几颗只看服务器：给 4 颗就亮 4 颗，给 1 格就亮 1
   assert.equal(on('hp'), 4); assert.equal(on('sta'), 1); assert.deepEqual(x.g.stat, r.stat)
 })
 test('空心不压在气泡上：每种屏、每样归零、每句话', () => {
-  const { talkAt } = require('../engine/layout.js'), { SAY } = require('../engine/game.js')
-  for (const z of SIZE) for (const run of [RUN.hp, RUN.sta, RUN.all]) { const job = F.job(run), l = layout(z[0], z[1], 2, job); for (const t of [SAY[job.what][0], SAY[job.what][1], SAY.hand]) { const q = talkAt(l, t); l.targets.forEach((p) => assert.ok(p.x + l.s * 9 < q.l || p.y + l.s * 9 < q.t, z + job.what + ' ' + (p.y + l.s * 9) + ' / ' + q.t)) } }
+  const { talkAt } = require('../engine/layout.js'), { SAY } = require('../engine/game.js'), { setBig } = require('../../../core/measure.js')
+  for (const big of [1, 1.3]) for (const z of (setBig(big), SIZE)) for (const run of [RUN.hp, RUN.sta, RUN.all]) { const job = F.job(run), l = layout(z[0], z[1], 2, job); for (const t of [SAY[job.what][0], SAY[job.what][1], SAY.hand]) { const q = talkAt(l, t); assert.equal(q.rest, ''); assert.ok(q.lines.length <= 4 && q.size >= 13 && q.l * l.k >= 11.9); l.targets.forEach((p) => assert.ok(p.x + l.s * 9 < q.l || p.y + l.s * 9 < q.t, z + job.what + ' ' + (p.y + l.s * 9) + ' / ' + q.t)) } }
+  setBig(1)
 })
 test('撞墙的震动：60 毫秒最多一次', () => {
   const at = [], job = F.job(RUN.max); let g; g = createGame({ job, lay: layout(390, 844, 2, job), seed: 9, emit: (k, v) => { if (k === 'feel' && v === 'wall') at.push(g.sim.now) } }); const r = rng(3)

@@ -3,9 +3,10 @@
 // 把外壳和它用到的组件的 wxml / wxss 收成 src.gen.js，demo.js 在浏览器里要用：node tests/playrun/m5-0/gen.js
 const fs = require('fs'), path = require('path');
 const XCX = path.resolve(__dirname, '../../..'), OUT = path.join(__dirname, 'src.gen.js'), SH = 'pages/playrun/components/q-shell';
+const css = (f) => fs.readFileSync(f, 'utf8').replace(/@import\s+["']([^"']+)["'];/g, (_, p) => css(path.join(path.dirname(f), p)));
 function make() {
   const o = {}, eat = (dir) => {
-    if (o[dir]) return; const f = path.join(XCX, dir), using = {}, r = (n) => fs.readFileSync(path.join(f, n), 'utf8'); o[dir] = { wxml: r('index.wxml'), wxss: r('index.wxss'), using };
+    if (o[dir]) return; const f = path.join(XCX, dir), using = {}, r = (n) => fs.readFileSync(path.join(f, n), 'utf8'); o[dir] = { wxml: r('index.wxml'), wxss: css(path.join(f, 'index.wxss')), wxs: Object.fromEntries([...r('index.wxml').matchAll(/<wxs [^>]*src="([^"]+)"/g)].map((m) => [m[1], r(m[1])])), using };
     const u = JSON.parse(r('index.json')).usingComponents || {}; Object.keys(u).forEach((k) => { using[k] = path.relative(XCX, path.join(f, u[k])).replace(/\/index$/, ''); eat(using[k]); });
   };
   eat(SH); const dirs = Object.keys(o);

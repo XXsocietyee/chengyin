@@ -1,3 +1,4 @@
+@import "../../skins/bubble.wxss";
 /* 较量。尺寸照原型 run.css、duel.css，单位 px：和画布里的坐标是同一套。颜色从底座 skins/ 来，写在根上。
    这里不铺底色：故事页自己的背景要透出来，地面只在上面加纹理、光和影 */
 /* ds-ok：掷骰画面的字号、颜色照原型原值，和画布里的坐标同一套 px，不走内容页的 token */
@@ -25,10 +26,11 @@
 .dz__ground, .dz__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .dz__cv { z-index: 1; pointer-events: none; }
 
-.dz__bub { position: absolute; left: 0; top: 0; z-index: 3; box-sizing: border-box; border-radius: 22px; background: #fff; box-shadow: 0 10px 26px rgba(0, 0, 0, .14); opacity: 1; transition: opacity .22s; pointer-events: none; } /* ds-ok */
+.dz__bub { position: absolute; left: 0; bottom: 0; z-index: 3; box-sizing: border-box; max-width: 100%; font-family: -apple-system, "PingFang SC", sans-serif; border-radius: 22px; opacity: 1; transition: opacity .22s; pointer-events: none; } /* ds-ok */
 .dz__bub.off { opacity: 0; }
-.dz__say { display: block; color: #111; white-space: pre; font-weight: 500; } /* ds-ok */
-.dz__tip { position: absolute; bottom: -6px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 0 0 4px 0; } /* ds-ok */
+.dz__bub.more { pointer-events: auto; }
+.dz__say { display: block; white-space: pre-wrap; font-weight: 500; } /* ds-ok */
+.dz__tip { position: absolute; bottom: -6px; width: 14px; height: 14px; border-radius: 0 0 4px 0; } /* ds-ok */
 
 .dz__arrow { position: absolute; left: 0; top: 0; z-index: 2; width: 62px; pointer-events: none; opacity: .95; animation: dz-on .333s linear; }
 .dz__arrow.off { opacity: 0; transition: opacity .2s linear; }
@@ -52,10 +54,10 @@
 .dz__plus { width: 38px; box-sizing: border-box; padding-left: 5px; color: var(--ink); font-size: 22px; line-height: 44px; font-weight: 800; white-space: nowrap; } /* ds-ok */
 /* 飞出去的那一份：平时看不见，飞的时候才出来 */
 .dz__bit { position: absolute; z-index: 6; width: 34px; height: 34px; margin: -17px 0 0 -17px; opacity: 0; pointer-events: none; }
-.dz__bit.is-clue { width: 46px; height: 30px; margin: -15px 0 0 -23px; }
+.dz__bit.is-clue { display: flex; align-items: center; width: 46px; height: 44px; margin: -22px 0 0 -23px; }
 .dz__bit.on { opacity: 1; }
-.dz__slip { flex-shrink: 0; width: 46px; height: 30px; overflow: hidden; background: #fbf4e2; transform: rotate(-4deg); box-shadow: 0 2px 6px rgba(0, 0, 0, .27); } /* ds-ok */
-.dz__sliptext { display: block; width: 290px; box-sizing: border-box; padding: 28px 18px 0; transform: scale(.159); transform-origin: 0 0; color: #241a10; font-size: 34px; line-height: 49px; font-weight: 600; text-align: center; white-space: pre; } /* ds-ok */
+.dz__slip { flex-shrink: 0; width: 46px; background: #fbf4e2; transform: rotate(-4deg); box-shadow: 0 2px 6px rgba(0, 0, 0, .27); } /* ds-ok */
+.dz__sliptext { display: block; box-sizing: border-box; transform-origin: 0 0; color: #241a10; font-size: 34px; line-height: 49px; font-weight: 600; text-align: center; white-space: pre; } /* ds-ok */
 
 .dz--low .dz__row { margin-bottom: 12px; }
 .dz__act { position: relative; height: 54px; }

@@ -9,7 +9,7 @@ const { dieLook, skin } = require('../../skins/index.js');
 const { art, flatArt } = require('./engine/art.js'), story = require('../story-die/draw.js');
 const { tint, readable } = require('./engine/tint.js');
 const small = (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
-const { even } = require('./engine/bubble.js');
+const { slip } = require('./engine/bubble.js'), { readBig } = require('../../core/measure.js');
 const { nameOf } = require('./engine/pets.js'), { BACK, FADE, HAND } = require('./engine/ease.js');
 const { canvasClock } = require('../../core/clock.js'), { freeCanvas } = require('../../core/canvas.js');
 const { holdAccelerometer } = require('../../../../utils/play-shake.js'), { G } = require('./engine/guide.js'), { low } = require('../run-open/engine/tone.js');
@@ -17,7 +17,7 @@ let heard = false;   // 这次打开小程序以来收到过读数：以后不�
 const base = require('../../core/base-behavior.js'), { petOf } = require('../../core/pet.js');
 const SLOT = { first: 'start', mid: 'mid', end: 'end' }, RETRY = 2, WAIT = 1500;   // WAIT：从打开算起，这么久还没有能用的画布，就出平面的那两颗
 /* 每次打开时画面上的东西都从这儿开始 */
-const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], trails: [], flatA: {}, flatB: {}, row: [], used: [], left: [], bits: [], rowCls: '', hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: '', guide: false, guideText: '', phone: false, swing: '' });
+const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], trails: [], flatA: {}, flatB: {}, row: [], used: [], left: [], bits: [], rowCls: '', hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', bubMore: false, ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: '', guide: false, guideText: '', phone: false, swing: '' });
 /* 宠物站在最近处有多高：网页站在老地方（离地平线 .3 / .86）时，平常 186 像素，结尾 204；屏矮就跟着小，气泡才压不到眼睛和标题（dice.js 的 g.pu） */
 const tallOf = (kind, H) => (kind === 'end' ? 204 : 186) * 0.86 / 0.3 * Math.max(0.62, Math.min(1.05, H / 844));
 /* 「再掷」外面那一圈：平时收着，示范一次就用 1.2 秒扩开、淡掉。不动的那一种归样式表 */
@@ -34,7 +34,7 @@ Component({
     hold: { type: Boolean, value: false }   // 真：照常淡入，但还不轮到玩家（故事那一页倒下去的 560 毫秒）
   },
   data: {
-    big: null, low: false, thin: false, ring: RING, starOn: false, live: false, away: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], cv: '', ink: '', art: {}, safe: 0, names: { hp: 'HP', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', clue: '', body: null, ...blank()
+    big: null, low: false, thin: false, ring: RING, starOn: false, live: false, away: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], cv: '', ink: '', art: {}, safe: 0, names: { hp: 'HP', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', slip: {}, body: null, ...blank()
   },
   observers: {
     show(v) { v ? this._open() : this._leave(); },
@@ -69,7 +69,7 @@ Component({
       this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
       const d = p.data || {}, pick = this._pick = d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
       const c = this._paint(p.look, p.pal); this._v = blank();
-      this.setData({ body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], cv: '', safe, low: win.windowHeight < 620, thin: win.windowWidth < 350, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
+      this.setData({ body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], cv: '', safe, low: win.windowHeight < 620, thin: win.windowWidth < 350, art: c.art, ink: c.ink, slip: slip(run.clue), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
       const all = { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, mine = () => token === this._token && this._opening; let box = null; this._due = Date.now() + WAIT;
       /* 模拟器的 Skyline 里查画布一直不回话：不能干等。晚到的那块还掉，不再换上来 */
       this._later(() => { if (mine()) this._begin(kind, run, box || all, null, win, safe); }, WAIT);
@@ -98,7 +98,7 @@ Component({
     _drop() { const s = this._s, c = this._clock; this._s = this._clock = this._cv = null; this._parked = ''; if (this._lit) { this._lit.free(); this._lit = null; } if (s) s.free(); if (c) c.free(); },
     _start(kind, run, box, canvas, win, safe) {
       const p = this.properties, d = p.data || {}, icons = d.icons || {}; this._box = box; this._cv = canvas || null;
-      const clock = this._clock = relay(canvasClock(canvas)); let cap = null; try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.width) cap = { left: m.left - box.left, bottom: m.bottom - box.top }; } catch (e) { cap = null; }
+      readBig(); const clock = this._clock = relay(canvasClock(canvas)); let cap = null; try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.width) cap = { left: m.left - box.left, bottom: m.bottom - box.top }; } catch (e) { cap = null; }
       const stage = this._s = createStage({
         parts: parts.withCanvas(small), canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max((win.statusBarHeight || 0) - box.top + 4, cap ? cap.bottom + 6 : 4),   /* 气泡不盖住返回和标题那一行 */ cap, dpr: win.pixelRatio || 2, crop: (top, h, then) => this.setData({ cv: `top:${top}px;height:${h}px` }, then), pet: this.selectComponent('#pet'), tall: tallOf(kind, win.windowHeight), film: canvas && this._pick && { pick: this._pick, manifest: d.film.manifest, base: d.film.base },
         canvas2d: small, shake: !this._numb && typeof wx.startAccelerometer === 'function' && typeof wx.onAccelerometerChange === 'function', known: heard, listen: on => (on ? this._listen() : this._deaf()),
@@ -130,7 +130,7 @@ Component({
     _show(q, then) {
       if ('big' in q) this.setData({ big: q.big });
       const v = this._v;
-      if (SELDOM.some(k => k in q)) this.setData({ row: v.row, used: v.used, left: v.left, bits: v.bits, rowCls: v.rowCls, hand: v.hand, arrow: v.arrow, sr: v.sr, bubOn: v.bubOn, bubLines: v.bubLines, ask: v.ask, askStars: v.askStars, askHint: v.askHint, stars: v.stars, dotOn: v.dotOn, dotCls: v.dotCls, dotNum: v.dotNum, guide: v.guide, guideText: v.guideText, phone: v.phone });
+      if (SELDOM.some(k => k in q)) this.setData({ row: v.row, used: v.used, left: v.left, bits: v.bits, rowCls: v.rowCls, hand: v.hand, arrow: v.arrow, sr: v.sr, bubOn: v.bubOn, bubLines: v.bubLines, bubMore: v.bubMore, ask: v.ask, askStars: v.askStars, askHint: v.askHint, stars: v.stars, dotOn: v.dotOn, dotCls: v.dotCls, dotNum: v.dotNum, guide: v.guide, guideText: v.guideText, phone: v.phone });
       if (OFTEN.some(k => k in q)) this.setData({ swing: v.swing, lens: v.lens, bubStyle: v.bubStyle, tip: v.tip, arrowStyle: v.arrowStyle, dotStyle: v.dotStyle, fly: v.fly, starFly: v.starFly, trails: v.trails, flatA: v.flatA, flatB: v.flatB }, then);
     },
     _flat(v) { if (!v) return { on: false }; const [cls, num, s] = v.split('|'); const f = this._stone[cls] || this._stone.cut; return { on: true, cls, num, s, src: f[0], ink: 'color:' + f[1] }; },
@@ -174,7 +174,7 @@ Component({
     _at(e) { const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || {}; return { x: t.clientX - this._box.left, y: t.clientY - this._box.top }; },
     onDown(e) { if (this._s && !this._out) this._s.hand.down(this._at(e)); }, onMove(e) { if (this._s && !this._out) this._s.hand.move(this._at(e)); },
     onUp() { if (this._s && !this._out) this._s.hand.up(false); }, onCancel() { if (this._s && !this._out) this._s.hand.up(true); },
-    onCast() { if (this._s) this._s.flow.cast(); }, onAgain() { if (this._s) this._s.flow.again(); }, onAccept() { if (this._s) this._s.flow.accept(); },
+    onBub() { if (this._s) this._s.ui.next(); }, onCast() { if (this._s) this._s.flow.cast(); }, onAgain() { if (this._s) this._s.flow.again(); }, onAccept() { if (this._s) this._s.flow.accept(); },
     /* 按住「再掷」：它自己那一跳先停，不然按下去缩的那一下显不出来 */
     onStar(e) { this.setData({ starOn: e.type === 'touchstart' }); },
     /* 点加成那一排：按下马上有样子（hover-class）和一下轻震；正在加的时候，点哪样先飞哪样 */

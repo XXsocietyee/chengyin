@@ -21,7 +21,7 @@ test('拎着走、话还没说完：60 格气泡跟着走，setData 不超过 2 
   for (const sky of [1, 0]) {
     const x = await open(null, { road: 1, sky }), g = x.s.selectComponent('#pet'), b = x.s.body(), q = x.node('rm__touch'), y = b.top + b.h / 2, seen = []; x.i.fire(q, 'touchstart', { x: b.x, y }); await x.wait(420); assert.ok(g.data.line, '没说话'); const set = g.setData; g.setData = function (d, f) { seen.push(Object.keys(d)); return set.call(this, d, f) }
     const a = x.count(), spots = new Set(); for (let i = 1; i <= 60; i++) { x.i.fire(q, 'touchmove', { x: b.x + i * 1.5, y: y - i * 3 }); await x.tick(); spots.add(sky ? JSON.stringify(x.tied['.rg__say']()) : g.data.say) }
-    assert.ok(spots.size > 25, '气泡没跟着走 ' + spots.size); if (sky) { assert.ok(x.since(a).sets <= 2, x.since(a).sets + ' 次'); const s = g._s.box(), l = x.tied['.rg__say'](); assert.ok(parseFloat(l.top) < s.top) } else seen.forEach((k) => assert.ok(k.length <= 2 || !k.includes('say'), k.join()))
+    assert.ok(spots.size > 25, '气泡没跟着走 ' + spots.size); if (sky) { assert.ok(x.since(a).sets <= 2, x.since(a).sets + ' 次'); const s = g._s.box(), l = x.tied['.rg__say'](); assert.ok(g._h - parseFloat(l.bottom) < s.top) } else seen.forEach((k) => assert.ok(k.length <= 2 || !k.includes('say'), k.join()))
   }
 })
 test('按下去 0.1 秒内一定有反应：小游戏、拎、摸、丢球、喂、快捷回复', async () => { const l = await Promise.all(Object.keys(JOBS).filter((k) => !/恢复球|扣点/.test(k)).map((k) => JOBS[k](k))); l.forEach((r) => { assert.ok(r.ms <= 100, r.name + ' ' + r.ms); assert.equal(r.err, 0, r.name); if (!/d20/.test(r.name)) assert.equal(r.cv, 0, r.name + ' 动的时候新开了 ' + r.cv + ' 块画布') }) })

@@ -7,7 +7,7 @@ const shared = v => W().shared(v);
 const tie = (c, sel, f, ...p) => c.applyAnimatedStyle(sel, f(...p), { immediate: true });
 /* {x, y}：整块挪 */
 const slide = p => () => { 'worklet'; const v = p.value; return { transform: 'translate3d(' + v.x + 'px,' + v.y + 'px,0)' }; };
-/* 气泡 {l, t, tail}：它自己的 transform 留给弹出来那一下 */
-const spot = p => () => { 'worklet'; const v = p.value; return { left: v.l + 'px', top: v.t + 'px' }; };
+/* 气泡 {l, b, tail}，b 离底多高，和 scene.js 一样从底边往上长：它自己的 transform 留给弹出来那一下 */
+const spot = p => () => { 'worklet'; const v = p.value; return { left: v.l + 'px', bottom: v.b + 'px' }; };
 const tip = p => () => { 'worklet'; return { left: p.value.tail + 'px' }; };
 module.exports = { on, shared, tie, slide, spot, tip };

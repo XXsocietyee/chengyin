@@ -13,7 +13,7 @@ const { canvasClock } = require('../../core/clock.js')
 const { pickCanvas, fitScale, pace, freeCanvas } = require('../../core/canvas.js')
 const { hpName, hpLine, statName } = require('../../core/hp.js')
 const base = require('../../core/base-behavior.js')
-const { lines, SAY } = require('../run-duel/engine/bubble.js')
+const { readBig } = require('../../core/measure.js')
 // 加速度计全小程序共用一份计数，放手才不会把故事里的硬币、骰子一起关掉
 const { holdAccelerometer } = require('../../../../utils/play-shake.js')
 
@@ -70,7 +70,7 @@ Component({
         if (!r || !r.width || !r.height) { if (n < 5) this._later(my, () => this._mount(my, n + 1)); else this._start(my, null, this._screen()); return }
         my.rect = r
         let dpr = 2; try { dpr = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).pixelRatio || 2 } catch (e) { dpr = 2 }
-        const lay = layout(r.width, r.height, dpr, my.job, this._place(r))
+        readBig(); const lay = layout(r.width, r.height, dpr, my.job, this._place(r))
         my.lay = lay
         this.setData({ box: { top: lay.canvas.top, height: lay.canvas.height }, rows: lay.rows }, () => {
           if (this._job !== my || this._game) return
@@ -83,7 +83,7 @@ Component({
     _later(my, fn) { this._clock.wait(50).then((ok) => { if (ok && this._job === my) fn() }) },
 
     _start(my, cv, rect) {
-      const { job } = my, d = this.data, lay = my.lay || layout(rect.width, rect.height, 2, job, this._place(rect))
+      readBig(); const { job } = my, d = this.data, lay = my.lay || layout(rect.width, rect.height, 2, job, this._place(rect))
       this._rect = rect
       const g = (this._game = createGame({ job, lay, reduced: d.reduced, seed: Date.now() % 1e9, emit: (k, v) => this._emit(k, v), name: hpName(d.run, (d.data || {}).hpName), kept: this._kept(job) }))
       let ctx = null; try { ctx = cv && cv.getContext('2d') } catch (e) { ctx = null }
@@ -138,7 +138,7 @@ Component({
       else if (kind === 'act') this.fireAct(v.type, v.payload)
       else if (kind === 'cue') this.triggerEvent('cue', v)
       else if (kind === 'say') {
-        if (!v) { if (this.data.talk) this.setData({ talk: false }) } else this.setData({ bub: { text: lines(v.text, SAY).join('\n'), right: v.at.right, bottom: v.at.bottom, max: v.at.max } }, () => { if (this._game) this.setData({ talk: true }) })
+        if (!v) { if (this.data.talk) this.setData({ talk: false }) } else this.setData({ bub: { text: v.at.lines.join('\n'), right: v.at.right, bottom: v.at.bottom, w: v.at.wide, h: v.at.high, size: v.at.size } }, () => { if (this._game) this.setData({ talk: true }) })
       }
       else if (kind === 'lean') this._lean(v)
       else if (kind === 'have') { const rows = this._rows(this.data.rows, v); if (rows.some((r, i) => r.n !== this.data.rows[i].n)) this.setData({ rows }) }

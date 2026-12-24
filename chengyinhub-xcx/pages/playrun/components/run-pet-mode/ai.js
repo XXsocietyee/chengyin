@@ -2,7 +2,7 @@
    createChat({ after(毫秒, fn) → 取消, send(号, {text, pet, stop, v}), think(), done({lines, ai?, do?}), ctx(), wide?() })
      ask({text, pet, stop}) → 收下了没有；heard(号, 回话)；drop() 不要了，回来也不说；busy 在等
    回话是后端那一格：{ok:true, line, ai:true} 或 {ok:false, why}。玩家的字只在 send 里过一下手，不留。 */
-const W = require('./lines.js'), { len } = require('../run-pet/bubble.js');
+const W = require('./lines.js'), { split } = require('../../core/lines.js');
 const MAX = 60, SLOW = 3000, TAG = 'AI 生成', LEAST = 450 /* 「…」至少露这么久，同点着问的那排 */, WIDE = 26 /* 一个气泡放得下几个字 */;
 const said = id => W.answer(id, {}).lines, only = id => said(id)[0], bare = t => t.replace(/[\s，。！？、…,.!?~～]/g, '');
 
@@ -21,12 +21,8 @@ function miss(why, text, c, next) {
   const k = GROUP[why] || 'again', a = MISS[k](); return { lines: a[next(k) % a.length], do: {} };
 }
 
-/* 气泡放不下的，一句一句说：先按句子拆，再按逗号，再不行对半断；数字不拆开。wide 是一个气泡放得下几个字 */
-const once = (a, wide) => a.reduce((o, q) => { const z = o.length - 1; if (z >= 0 && len(o[z] + q) <= wide) o[z] += q; else o.push(q); return o; }, []);
-function cut(line, wide = WIDE) {
-  if (len(line) <= wide) return [line]; for (const re of [/[^。！？!?…]*[。！？!?…]+|[^。！？!?…]+$/g, /[^，、；,;]*[，、；,;]+|[^，、；,;]+$/g]) { const a = line.match(re); if (a && a.length > 1) return once([].concat(...a.map(q => cut(q, wide))), wide); }
-  const c = Array.from(line); let n = Math.ceil(c.length / 2); while (n < c.length - 1 && /[\w.]/.test(c[n]) && /[\w.]/.test(c[n - 1])) n++; if (n >= c.length - 1 && c.length < 3) return [line]; return cut(c.slice(0, n).join(''), wide).concat(cut(c.slice(n).join(''), wide));
-}
+/* 气泡放不下的，一句一句说。wide 是一个气泡放得下几个字；怎么拆在 core/lines.js，各场面同一处 */
+const cut = (line, wide = WIDE) => split(line, wide);
 
 /* 玩家打的：去掉头尾空格、换行；空的不算，最多 60 */
 const clean = t => String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
