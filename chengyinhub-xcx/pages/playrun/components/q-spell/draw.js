@@ -7,6 +7,7 @@ const { mix, clamp, smooth, fb } = require('../q-kit/u.js');
 const { stage } = require('../q-kit/stage.js');
 const { shot } = require('../q-kit/shot.js');
 const { colors } = require('../q-kit/colors.js');
+const { breath, demos } = require('../q-kit/still.js');
 const { Mat, glyph, stub, tube, blur } = require('./mat.js');
 const { Model, tray, board, FIXED } = require('./model.js');
 const S = require('./style.js');
@@ -22,6 +23,7 @@ function Play(o) {
   const C = colors(o.look, o.pal, o.dice), mat = C.mat, cy = mat === 'cyber';
   const m0 = Model(o.keep ? Object.assign({}, o.data, { done: { picks: o.keep.picks } }) : o.data);
   const now = clock.now;
+  const shows = demos();
   // said 这一份已经交过或说过错；wait 在等回执，dim 等久了；won 开始收尾的时刻
   const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, off: false, dead: false, dim: false, gl: {} };
   const K = o.keep || null;
@@ -156,7 +158,7 @@ function Play(o) {
   const ready = () => m0.full() && m0.vs.every(covered);
   const at = (x, y) => m0.vs.find((v) => x >= v.x && x < v.x + B.cw && y >= v.y && y < v.y + B.ch);
   const mine = (x, y) => [(x - B.x) * D, (y - B.y) * D]; // 组件里的 px → 图像素
-  const touched = () => { stopDemo(); m.I = 1; G.cut = false; G.idle = now(); };
+  const touched = () => { shows.touch(); stopDemo(); m.I = 1; G.cut = false; G.idle = now(); };
 
   function put(b, v, sure) {
     if (!free()) return;
@@ -319,9 +321,10 @@ function Play(o) {
 
   // ---------- 示范 ----------
   function demo() {
-    if (!free() || G.down || tile || (G.demo && !(G.demo.sweep && now() < G.demo.t))) return;
+    if (!shows.can() || !free() || G.down || tile || (G.demo && !(G.demo.sweep && now() < G.demo.t))) return;
     const kind = m0.full() ? 'rub' : 'put';
     if (kind === 'rub' && ready() && !G.cut) return;
+    shows.did();
     G.demo = { t: Math.max(now(), G.t + 0.75), kind, v: m0.vs.find((v) => !m0.char(v) || (kind === 'rub' && !covered(v))) || m0.vs[0], k: m0.tiles.findIndex((b) => !b.v), p: null };
     clock.kick(loop);
   }
@@ -364,13 +367,14 @@ function Play(o) {
     let on = false;
     if (m.I < 1 && !G.wait) { m.I = reduced ? 1 : Math.max(m.I, smooth(0, 0.55, t - G.t)); m.dirty = true; on = true; }
     if (G.demo) { runDemo(t); on = true; }
-    // 在等：一交出去就整块轻轻浮着，0.4 秒以后字块盘也暗下来，回执来了落回去
+    // 在等：整块停住，0.4 秒以后字块盘暗下来，等久了匾慢慢明暗，不挪位置
     if (G.wait) {
       const u = t - G.wait;
       if (u > 0.4 && !G.dim) { G.dim = true; paint(); }
-      if (!reduced) { m.I = 1 - 0.05 * (1 - Math.cos(u * 3.2)); m.dirty = true; }
+      const dk = reduced ? 1 : 1 - 0.2 * breath(u);
+      if (dk !== m.dk) { m.dk = dk; m.dirty = true; }
       on = true;
-    }
+    } else if (m.dk < 1) { m.dk = 1; m.dirty = true; on = true; }
     if (G.hurt) { on = true; if (t - G.hurt >= (cy ? 1.1 : 0.7)) { G.hurt = 0; out.fire('settle', { seq: seen.seq }); } }
     if (G.won) {
       m.W = clamp((t - G.won - 0.2) / 1.5);
@@ -485,7 +489,7 @@ function Play(o) {
     },
     free() { if (G.dead) return; G.dead = true; clock.stop(); if (m) m.free(); st.free(); id = null; G.gl = {}; },
   };
-  if (me.ok) { paint(); out.fire('step', { n: m0.filled(), total: m0.vs.length }); if (K && K.hurt) G.hurt = now(); if (!K && !reduced && m0.blank()) G.demo = { t: G.t + 0.75, sweep: true, p: null }; clock.kick(loop); }
+  if (me.ok) { paint(); out.fire('step', { n: m0.filled(), total: m0.vs.length }); if (K && K.hurt) G.hurt = now(); if (K) shows.touch(); if (!K && !reduced && m0.blank()) shows.did(); if (!K && !reduced && m0.blank()) G.demo = { t: G.t + 0.75, sweep: true, p: null }; clock.kick(loop); }
   return me;
 }
 

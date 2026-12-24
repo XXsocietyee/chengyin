@@ -3,6 +3,7 @@
 // 一段文字 = 一个 run：沿着行走的长度叫 a，写到哪叫 s；dw 停了多久，tw 什么时候写的，gone 退掉多少，lo 松手以后退回到哪。
 // 不碰画布和 wx。Model({ W, top, bottom, look, measure(字,字号,粗细), reduced, data, now(), on(名字, 值), kept })，kept 是上次没写完就返回时 save() 给的那份
 const { clamp, mix, smooth } = require('../../q-kit/u.js');
+const { breath, demos } = require('../../q-kit/still.js');
 const { cells, flow, even, punct, TAIL } = require('./type.js');
 const { cuts, SMALL } = require('../../q-kit/break.js');
 
@@ -20,10 +21,11 @@ function Model(o) {
   const bold = mat === 'paper' ? 400 : 600;   // 楷体只有一种粗细，网页也不加粗；写 600 会被系统描粗
   const sparks = mat === 'survival' || mat === 'cyber';
   const rate = () => (o.reduced || z.hurry ? 6 : 1);
+  const shows = demos();
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const z = {
-    v: 0, st: 'in', runs: [], m: null, prev: null, cur: null, z: null, data: null, S: 0, Y: 0, G: 0, pulse: 0, C: [o.W / 2, (TOP + BOT) / 2], hy: [-9, -9], ex: 11, rp: new Float32Array(24), ri: 0, rx: -99, ry: -99, pt: [],
+    v: 0, st: 'in', runs: [], m: null, prev: null, cur: null, z: null, data: null, S: 0, Y: 0, G: 0, dim: 0, C: [o.W / 2, (TOP + BOT) / 2], hy: [-9, -9], ex: 11, rp: new Float32Array(24), ri: 0, rx: -99, ry: -99, pt: [],
     mem: {}, path: [], t0: o.now(), act: 0, hint: '', touched: false, dn: false, up: 0, lost: null, half: null, left: false, lure: null, wait: 0, ready: null, fits: true,
   };
 
@@ -214,9 +216,10 @@ function Model(o) {
     wake();
   }
   function ripple(X, Y, k) { z.rx = X; z.ry = Y; z.rp.set([X, Y, o.now() - z.t0, k], (z.ri++ % 6) * 4); }
-  /** 示范：一句往前探一小截，自己退回去 */
+  /** 示范：一句往前探一小截，自己退回去。最多两次，碰过就不再出 */
   function demo() {
-    if (z.st !== 'go' || z.left || z.dn || z.auto || z.lure || o.reduced) return false;
+    if (z.st !== 'go' || z.left || z.dn || z.auto || z.lure || o.reduced || z.touched || !shows.can()) return false;
+    shows.did();
     z.lure = { t: o.now(), i: z.nth = ((z.nth == null ? -1 : z.nth) + 1) % z.m.o.length, n: 1 };
     wake();
     return true;
@@ -275,7 +278,7 @@ function Model(o) {
     m.o.forEach((r) => { r.gone = 0; r.s = r.lo; });
     z.st = 'go';
     z.tg = now;
-    if (!z.touched && !o.reduced) z.lure = { t: now + 1.4, i: 0, n: m.o.length * 3 };
+    if (!z.touched && !o.reduced) { z.lure = { t: now + 1.4, i: 0, n: 1 }; shows.did(); }
   }
   function write(c, dt, now) {
     const to = z.dn ? aim(c, z.fx, z.fy) : c.L;
@@ -349,8 +352,7 @@ function Model(o) {
     const c = z.cur;
     c.lo = tail(c);
     c.s = Math.min(c.s, c.L);
-    Object.assign(z, { st: 'go', lost: c, cur: null, up: o.now() - 1, G: 0, pulse: 0 });
-    if (!o.reduced) z.lure = { t: o.now() + 1, i: 0, n: 2 };
+    Object.assign(z, { st: 'go', lost: c, cur: null, up: o.now() - 1, G: 0, dim: 0 });
     keys();
     o.on('say', '没交上，点一下再交');
     wake();
@@ -374,14 +376,8 @@ function Model(o) {
     // 按钟走，不按帧累加，掉帧时快慢才和网页一样；没回来就停在 HOLD，等了多久记在 wait 里
     if (!z.ready) z.wait = Math.max(z.wait, now - z.tc - HOLD);
     const t = (now - z.tc - z.wait) * rate();
-    // 等结果：刚写的这句一直没干，湿的那一段来回走；石头上是裂缝里的金线一明一暗
-    const late = now - z.tc - 0.7;
-    if (!z.ready && late > 0 && !o.reduced) {
-      z.pulse = 0.5 - 0.5 * Math.cos(late * 3.4);
-      const at = ((late / 1.5) % 1) * c.dw.length;
-      for (let b = Math.max(0, Math.floor(at) - 6); b < Math.min(c.dw.length, at); b += 1) c.tw[b] = now;
-      if (mat === 'survival' && rnd() < dt * 26) puff(pos(c, Math.max(0, at) * BIN), 1);
-    } else z.pulse *= Math.max(0, 1 - dt * 5);
+    // 等结果：刚写的这句停住，等久了整句慢慢明暗，没有东西跑
+    z.dim = !z.ready && !o.reduced ? breath(now - z.tc) : z.dim * Math.max(0, 1 - dt * 5);
     z.G = Math.max(z.G, smooth(0.05, 1.1, t));
     z.m.o.forEach((r) => { if (r !== c) r.gone = mix(r.g0, 1, smooth(0, 0.8, t)); });
     const fade = smooth(0.55, 1.05, t);

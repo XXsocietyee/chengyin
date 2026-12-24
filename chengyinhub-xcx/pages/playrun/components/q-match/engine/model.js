@@ -11,7 +11,7 @@ const LOOSE = 17;
 const TOUCH = { paper: 0.40, survival: 0.14, stardust: 0.44, cyber: 0.30 };     // 碰上到有结果，原型就停这么久
 // 阻尼都刚好够：一次到位，不来回摆
 const SPRING = { paper: [420, 41], survival: [500, 45], stardust: [380, 39], cyber: [560, 48] };
-const GRAB = { paper: [440, 42], survival: [400, 40], stardust: [380, 39], cyber: [900, 60] };
+const GRAB = { paper: [571, 45], survival: [400, 40], stardust: [400, 38], cyber: [940, 58] };
 const KICK = { paper: 90, survival: 260, stardust: 110, cyber: 260 };
 const GAP = 0.28;     // 一起交的：对了以后从上到下一对隔多久
 
@@ -159,7 +159,7 @@ function createModel(o) {
       drop(x, py, 0.45);
     }
     if (hand.left != null && R[k] && R[k].hold) { resend(); hand.again = true; }
-    if (hand.left != null && !rm) g.lv += 45;     // 按住左边，那张纸跟着动一点
+    if (hand.left != null && !rm) g.lv += 80;     // 按住左边，那张纸跟着动一点
     o.busy(true);
     o.kick();
     return true;
