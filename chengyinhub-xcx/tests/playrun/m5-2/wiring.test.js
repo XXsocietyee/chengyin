@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
     const { make, C, F } = window.PAGE;
     const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
     const until = async (f, ms) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error(`等不到：${f}`); await sleep(20); } };
-    const kit = { type: 'sort', prompt: '先后', items: ['b', 'a', 'c'].map((id) => ({ id, label: `第${id}件事` })) };
+    const kit = { type: 'sort', prompt: '先后', hasWord: true, items: ['b', 'a', 'c'].map((id) => ({ id, label: `第${id}件事` })) };
     const key = ['a', 'b', 'c'];
     let st = { run: { enabled: true, words: [] }, stop: 3 };
     let fails = 0;
@@ -56,7 +56,7 @@ const { chromium } = require('playwright');
     const t = [model.g.tool.x, model.g.tool.y - 10];
     me.onDown(touch(t[0], t[1]));
     for (let i = 1; i <= 12; i += 1) { me.onDrag(touch(t[0], t[1] + (i * (L.H + 60)) / 12)); await sleep(25); }
-    me.onUp();
+    me.onUp(touch(0, 0));
     await until(() => settles().length === 1, 9000);
     spots.push(Object.keys(model.g.fault).join());
     // 2 断网：点着排好再交

@@ -14,7 +14,8 @@ const C = require('./contract.js');
 const L = require('./layout.js');
 const cue = require('./cue.js');
 const { HURT } = require('../run-feel/engine/plan.js');
-const JOLT = [[0, 'translate(-8px,-2.4px)'], [36, 'translate(6.8px,-2px)'], [75, 'translate(-4.4px,-1.3px)'], [117, 'translate(2.4px,-.7px)'], [168, 'none'], [300, '']];   // 掉心那一下整屏抖，照网页 feel.js 的 hit(8)：300 毫秒，先快后慢
+// 掉心那一下整屏抖，照网页 feel.js 的 hit(8)：[第几毫秒从这里出发, 去哪, 第几毫秒到]。网页是五段等分再整体先快后慢，换算成毫秒就是这几个数
+const JOLT = [[0, 'translate(-8px,-2.4px)', 38], [38, 'translate(6.8px,-2px)', 80], [80, 'translate(-4.4px,-1.3px)', 127], [127, 'translate(2.4px,-.7px)', 185], [185, 'none', 280]];
 const { SAY } = require('../run-pet/pets.js');
 const { warm } = require('../q-kit/u.js');
 
@@ -163,7 +164,10 @@ Component({
     // 掉一颗心：心飞到题面上碎开的那一段，题面先暗下去让开，和 run-feel 同一个时刻
     _ache(hp, look) {
       const was = this._hp; this._hp = hp; if (hp == null || was == null || hp >= was || this.properties.reduced) return;
-      JOLT.forEach(([ms, to], i) => this._later('jolt' + i, ms, () => this.setData({ jolt: to })));
+      const t0 = this._clk.now();
+      const go = ([, to, end], i) => this.setData({ jolt: `${to};transition:transform ${Math.max(10, Math.round(end - this._clk.now() + t0))}ms ${i < 4 ? 'linear' : 'ease-out'}` });   // 叫得早晚都按剩下的时间走，到点正好到
+      JOLT.forEach((q, i) => (i ? this._later('jolt' + i, q[0] - 7, () => go(q, i)) : go(q, i)));   // 早 7 毫秒叫，免得等到下一帧；第一段当场就走
+      this._later('jolt5', 300, () => this.setData({ jolt: '' }));
       this._later('dim', HURT.at, () => { this.setData({ dim: 'is-dim' }); this._later('dim', HURT.ms[look] || HURT.ms.stardust, () => { this.setData({ dim: 'is-lit' }); this._later('dim', 260, () => this.setData({ dim: '' })); }); });
     },
     _after(was, v) {
@@ -230,13 +234,13 @@ Component({
 
     /* ---------- 答对以后 ---------- */
     _read(v) {
-      const paras = this.data.reply.length; this._said = v.reply; this.fireAct('read', { image: v.image, at: v.at, text: v.reply }); this._stand = null;
+      const paras = this.data.reply.length; this._said = v.reply; this.fireAct('read', { image: v.image, at: v.at, text: v.reply }); this._stand = null; const t0 = this._clk.now();
       const lay = (th, ps) => {
         const f = this._f, r = L.read(f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, s = L.stand(f, r.textBottom, v.kind === 'story'), at = v.at;
-        const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.move': L.move(r.img), view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
-        const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, move: '' } : null;
+        const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.lag': 0, 'img.move': L.move(r.img), view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
+        const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, move: '', lag: 0 } : null;
         this._stand = s; this.setData({ img, view: { top: r.textTop, max, more, right: f.side, show: !img } });
-        if (img) this._later('img', 16, () => this.setData({ 'img.move': L.move(r.img), 'view.show': true }));
+        if (img) this._later('img', 16, /* 摆上、量好才能动，已经晚了一两帧：过渡从那么多毫秒以后接着走，和网页同一刻到同一处 */ () => this.setData({ 'img.lag': -Math.min(200, Math.round(this._clk.now() - t0)), 'img.move': L.move(r.img), 'view.show': true }));
       };
       // 回复刚放进去、还没画出来时量不到：下一帧再量，几次都没有也要把字和按钮放出来。站位照原型把最后一段的 9 像素也算进去；能不能拖按真的字算
       const ask = (n) => this.createSelectorQuery().selectAll('.qs__p').boundingClientRect((a) => {
@@ -249,7 +253,7 @@ Component({
     _fly(v) {
       if (!v.image || !v.at) return;
       // done 已经发出去了，故事正把那颗小记号摆好、量位置。等到了再飞；一直不给就原地淡掉，不飞去空地方
-      const go = (n) => { if (this._ph !== 'fly') return; if (this._home) { this._m.flew(this._clk.now()); this._arm(); this.setData({ 'img.move': L.move(L.home(v.at, this._home)) }); } else if (n) this._later('fly', 16, () => go(n - 1)); else this.setData({ 'img.lost': true }); };
+      const go = (n) => { if (this._ph !== 'fly') return; if (this._home) { this._m.flew(this._clk.now()); this._arm(); this.setData({ 'img.lag': 0, 'img.move': L.move(L.home(v.at, this._home)) }); } else if (n) this._later('fly', 16, () => go(n - 1)); else this.setData({ 'img.lost': true }); };
       this._later('fly', 16, () => go(18));
     },
 

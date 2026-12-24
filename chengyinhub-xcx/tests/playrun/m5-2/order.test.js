@@ -513,4 +513,14 @@ LOOKS.forEach((look) => {
     assert(r.g.over);
   });
 });
+LOOKS.forEach((look) => t(`${look}：痕迹散了马上示范，工具照样走回去，不停在半空`, () => {
+  const b = board(look);
+  b.until(() => b.g.ph === 'play' && !b.g.clr, 6);
+  const { tool } = b.g, home = tool.y;
+  tool.y = home + 200; tool.vy = 0;
+  assert.strictEqual(b.game.model.demo(), true); b.game.kick(); b.run(1);
+  assert(b.g.demo && Math.abs(tool.y - home) < 20, `示范到一半工具还在 ${tool.y - home}`);
+  b.run(3); b.g.moved = true; tool.y += 60;
+  assert.strictEqual(b.game.model.demo(), false, '工具自己演的，要等它回到位');
+}));
 console.log(done.map((n) => `✓ ${n}`).join('\n') + `\n${done.length} 项全过`);
