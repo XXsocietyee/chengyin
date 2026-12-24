@@ -49,7 +49,7 @@ async function mini(browser, q, keep) {
   if (env.LOG) page.on('console', m => console.log(q.out, m.text().slice(0, 600)));
   try {
     await page.route(u => u.href.startsWith(PET_BASE.replace(/\d+\/$/, '')), r => { const name = new URL(r.request().url()).pathname.split('/').slice(-2).join('/'), f = [name, name.replace('@stage', '')].map(n => path.join(pets, n)).find(n => fs.existsSync(n)) || ''; return fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp', body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });
-    await page.addInitScript(PIN.OPEN_PIC); await page.goto(SITE + '/page.html');
+    if (!env.BLIND) await page.addInitScript(PIN.OPEN_PIC); await page.goto(SITE + '/page.html');   // BLIND=1：量不到像素的手机，用缩好的小轮廓
     const at = p => (p ? (/^data:|^http/.test(p) ? p : `${SITE}/site/${p}`) : ''), ic = keep.icons || {}, c = { kind: q.kind, dice: q.n, stat: q.stat, deeds: q.deeds || [], clue: q.clue, sideDone: !!q.side, from: q.from === undefined ? keep.from : q.from, icons: { deed: Object.fromEntries((q.deeds || []).map(s => [s, at(ic[s])])), side: at(ic.L) }, say: q.say || (q.kind === 'end' ? undefined : keep.say), clueText: keep.clue };
     await page.evaluate(async ([c, q]) => {
       Object.__film = c; DEMO.scenes.film = DEMO.one(c, {}); await SHOT.open({ scene: 'film', look: q.look, pal: q.pal || 'default', pet: q.pet || 'peng', reduced: !!q.reduced, w: q.W || 390, h: q.H || 844, force: ['pet'] });

@@ -6,7 +6,7 @@
 <run-duel id="duel" show="{{on}}" hold="{{falling}}" look="{{look}}" pal="{{pal}}" pet="{{run.pet}}" reduced="{{reduced}}" run="{{run}}" result="{{result}}" data="{{duel}}" bind:act bind:done bind:feel />
 ```
 
-- `data`：`{kind:'first'|'mid'|'end', from:{x,y,w}, icons:{deed:{站号:图}, clue, side}}`。`kind` 不给就按 `run` 自己认；`from` 是正文里小骰子的位置。没给图、图取不到用爪印；线索没给图就用 `run.clue` 的字缩成小纸条。
+- `data`：`{kind:'first'|'mid'|'end', from:{x,y,w}, icons:{clue, side}}`。`kind` 不给就按 `run` 自己认；`from` 是正文里小骰子的位置。没给图、图取不到用爪印；线索没给图就用 `run.clue` 的字缩成小纸条。
 - `hold`：真的时候照常淡入、骰子照常落地，但不能抓、没有箭头、不示范。变成假才轮到玩家。故事页那一页倒下去的 560 毫秒用它。减弱动态不用倒，直接给假。
 - **它不铺底色。** 故事页的背景要一直在后面，正文要由故事页自己藏：先把那一页倒下去、字淡到 0，再把 `hold` 放开。不藏，字会从地面后面透出来。
 - `act`：`start {}`、`roll {at}`、`reroll {at}`、`accept {at}`、`refresh {}`。拿到新的一局状态就放进 `run` 或 `result`，两个都放也只演一次。
@@ -37,7 +37,14 @@
 
 ## 引导和摇手机
 - 轮到你掷就出「摇一摇手机」，不能摇就出「往上划，掷出去」。开局要等 `run-open` 的 `cue('guide', 'open')`，6 秒没等到自己出。问要不要再掷那一步不出。总控不用做什么。
+- 手一按上骰子（或摇起来），开局那两行马上退：两个组件用 `run-open/engine/touched.js` 直接通气，总控不用接。
+- 8 秒没回或断网，骰子回手边，这句换成「再试一次」；再扔走的还是原来那条路，服务器认得，不多掷。
+- 等回话时再点，只轻震一下，不重复发。
 - 字和时间在 `engine/guide.js`，摇的门槛在 `engine/shake.js` 的 `RULE`，大小位置在 `index.wxss` 的 `.dz__guide`、`.dz__ph`。
 - 监听走 `utils/play-shake.js` 的 `holdAccelerometer`：全小程序一份，读数只给最后开的那个。故事里的硬币、骰子同时开着也不抢，这边放手它们接着听。恢复球和掷骰不同时出现。
 - **别在掷骰盖着的时候让底下的组件重新开监听**：后开的在最上面，读数会被它拿走。
 - 第一次开会走 `pages/play` 自己的 `showPrivacyGate()`，是页内弹窗，不换页。弹着时画面照常。
+
+## 加成那一排
+一样一颗图形配「+几」（`engine/ui.js` 的 `place`），做成的事合成一个掌印，`icons.deed` 不再用。掷完一份一份飞进骰子，数字跟着减；飞的时候点哪样，哪样的下一颗马上飞（`flow.pull`），合计不变。
+路上和结尾，等你掷的时候镜头会自己退一点，让骰子不压着这一排；外面用 `cue('cam', …)` 叫过镜头就照外面的。
