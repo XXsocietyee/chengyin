@@ -15,6 +15,7 @@ const HAND = () => {
   // off：落在题外面，题收不到它的按下，只在别人的 touches 里看得到
   window.DOWN = (id, p, off) => { on.set(id, { el: document.elementFromPoint(p[0], p[1]), p, off }); send('touchstart', id); };
   window.MOVE = async (id, P) => { for (const p of P) { on.get(id).p = p; send('touchmove', id); await SHOT.to(SHOT.t + 16); } };
+  window.CANCEL = () => { const all = [...on.keys()], f = on.get(all[0]), L = all.map(T); on.clear(); f.el.dispatchEvent(new TouchEvent('touchcancel', { bubbles: true, cancelable: true, touches: [], changedTouches: L })); };
   window.UP = (id, tap) => { const f = on.get(id); send('touchend', id); if (tap && !f.off) f.el.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
   window.WAIT = (ms) => SHOT.to(SHOT.t + ms);
   window.TWEEN = (a, b, n) => Array.from({ length: n }, (_, i) => [a[0] + (b[0] - a[0]) * (i + 1) / n, a[1] + (b[1] - a[1]) * (i + 1) / n]);
@@ -40,10 +41,11 @@ const KINDS = {
   table: { v1: true, look: 'survival', make: (k) => { const L = k.L, y = (i) => L.body + L.rows[i].y + L.rows[i].h / 2; return { path: [[60, y(0)], ...TWEEN([60, y(0)], [260, y(0)], 10)], cut: 10, far: [80, y(2)], see: () => [k.m.g.sel, k.m.g.rows.map((r) => !!r.struck)], hot: () => k.held === true, next: [[[80, y(1)]]], ok: () => k.m.g.sel === 1 }; } },
 };
 
+const HOW = (process.env.HOW || '长按不动,第二根落在题上,第二根落在题外,先松第一根,系统取消,切后台').split(',');   // 后三样：第二根落下以后先松的是第一根；来电、下拉那种取消；手里拿着时切后台
 async function one(b, name, html, out) {
   const K = KINDS[name];
   // 每一样都从头开，互不连累
-  for (const how of ['长按不动', '第二根落在题上', '第二根落在题外']) {
+  for (const how of HOW) {
     const p = await b.newPage({ viewport: { width: 390, height: 844 } }), errs = []; p.on('pageerror', (e) => errs.push(e.stack));
     await p.route(/^https?:/, (r) => (/sample\.test/.test(r.request().url()) ? r.fulfill({ body: PIC, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' } }) : r.abort()));
     await p.goto('file://' + html[K.v1 ? 1 : 0]); await p.evaluate(HAND);
@@ -51,7 +53,7 @@ async function one(b, name, html, out) {
     try {
       bad = await p.evaluate(async ([o, src, how]) => {
         await SHOT.open(o); await WAIT(5200);
-        const S = SHOT.live, k = S.kid(); k._shellHeld = () => !!S.s._held;
+        const S = SHOT.live, k = S.kid(); k._shellHeld = () => !!S.s._held; const life = (n) => [S.s, k].forEach((c) => c._d.page.forEach((x) => x[n] && x[n].call(c)));
         const M = (0, eval)(`(${src})`)(k), J = (x) => JSON.stringify(x), P = M.path; 
         const clean = J(M.see()), n0 = S.acts.length;
         DOWN(1, P[0]); if (how === '长按不动') {
@@ -61,10 +63,17 @@ async function one(b, name, html, out) {
         }
         await MOVE(1, P.slice(1, M.cut + 1)); if (!M.hot()) return '台子没搭好：第一根没拿起来';
         const had = n0 + (M.sent || 0); if (M.grab && !M.grab()) return '台子没搭好：第一根抓错了东西'; if (S.acts.length !== had) return `台子没搭好：第二根还没来，已经交了 ${S.acts.length - n0} 份，按理是 ${had - n0}`;
+        if (how === '系统取消' || how === '切后台') {
+          if (M.stop) M.stop(); if (how === '系统取消') CANCEL(); else life('hide'); await WAIT(60); if (how === '切后台') { await MOVE(1, P.slice(M.cut + 1)); UP(1, true); life('show'); } await WAIT(M.slow || 900);
+          if (S.acts.length !== had) return '被打断的那一下交出去了：' + J(S.acts[had].payload.detail || S.acts[had].payload.payload);
+          if (J(M.see()) !== clean) return `没收回去：原来 ${clean}，现在 ${J(M.see())}`;
+          const next = typeof M.next === 'function' ? M.next() : M.next; for (const Q of next) { DOWN(1, Q[0]); await MOVE(1, Q.slice(1)); await WAIT(33); UP(1); await WAIT(260); }
+          await WAIT(300); return M.ok() ? '' : '打断以后再按，玩不动了：' + J(M.see());
+        }
         const far = M.far || [330, 800], miss = how === '第二根落在题外'; DOWN(2, miss ? [195, 20] : far, miss); if (miss) await MOVE(1, [P[M.cut]]);
         const say = S.s._held && !M.sent ? '第二根落下，题还当手按着；' : ''; if (M.stop) M.stop();   // 分类的线停在哪算哪，从这里比
         await MOVE(1, P.slice(M.cut + 1).concat([P[P.length - 1]])); if (!miss) await MOVE(2, [[320, 790], [300, 760]]);
-        UP(2, true); await WAIT(60); UP(1, true); await WAIT(M.slow || 900);
+        if (how === '先松第一根') { UP(1, true); await WAIT(60); UP(2, true); } else { UP(2, true); await WAIT(60); UP(1, true); } await WAIT(M.slow || 900);
         if (S.acts.length !== had) return say + '被打断的那一下交出去了：' + J(S.acts[had].payload.detail || S.acts[had].payload.payload);
         if (J(M.see()) !== clean) return `${say}没收回去：原来 ${clean}，现在 ${J(M.see())}`;
         // 再来：一根还搭着，另一根抬了再按，照样能玩
