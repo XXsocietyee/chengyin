@@ -144,7 +144,7 @@ async function long(b, errs) {
   if (bad.length) throw bad[0];
 }
 (async () => {
-  const errs = [], b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], env: { ...process.env, FC_LANG: 'zh-cn' } }), kept = KEEP && path.join(KEEP, `proto-${look}-${pal}.json`);
+  const errs = [], b = await chromium.launch({ executablePath: process.env.DICE_SHOT_BROWSER || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], env: { ...process.env, FC_LANG: 'zh-cn' } }), kept = KEEP && path.join(KEEP, `proto-${look}-${pal}.json`);
   if (LONG) { try { await long(b, errs); } finally { await b.close(); if (errs.length) console.log([...new Set(errs)].join('\n')); } return; }
   let P = null, bad = null;
   const guard = async (S) => { try { const t = Date.now(); await run(S); console.log(S.name, Math.round((Date.now() - t) / 1000) + ' 秒'); } catch (e) { bad = e; } return S; };

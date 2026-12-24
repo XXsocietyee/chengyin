@@ -94,7 +94,7 @@ const SHEETS = { 开场: ['开场 0.3 秒', '开场 0.7 秒', '开场 1.2 秒', 
 const FN = { 开场: 'open', 拖动: 'drag', 答错: 'wrong', 答对: 'right', 收场: 'end', 抽查: 'mix' };
 
 async function main() {
-  const srv = await serve(path.join(PROTO, 'proto/run/site')), url = `http://127.0.0.1:${srv.address().port}`, launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
+  const srv = await serve(path.join(PROTO, 'proto/run/site')), url = `http://127.0.0.1:${srv.address().port}`, launch = () => chromium.launch({ executablePath: process.env.DICE_SHOT_BROWSER || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
   const side = async (name, f) => { const b = await launch(), p = await b.newPage({ viewport: { width: name === 'proto' ? 1300 : 390, height: 900 }, deviceScaleFactor: process.env.GATE ? 2 : 1, reducedMotion: STILL ? 'reduce' : 'no-preference' }); if (PLAIN) await p.addInitScript(NOGL); p.on('pageerror', (e) => errs.push(name + '：' + e.message)); let S; try { S = await f(p); await walk(S); } catch (e) { if (e.message !== '到此为止') errs.push(name + '：' + e.message); } await b.close(); homeIs(null); storyIs([]); return S; };
   const proto = side('proto', async (p) => {
     await p.clock.install({ time: 1.7e12 }); await p.goto(url + '/index.html'); await p.evaluate(COMMON); await p.evaluate(FONT); await p.clock.pauseAt(1.7e12 + 60000); await p.evaluate(() => Promise.all(['400 34px Rub', '600 20px "CY WenKai"'].map((f) => document.fonts.load(f, '她'))));
