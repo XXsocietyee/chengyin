@@ -88,7 +88,9 @@ test('route looks feed --pk-embed-ok from status-success and no playkit reads th
     if (/var\(--ok\b/.test(css)) readers.push(path.relative(ROOT, file));
   }
   assert.deepEqual(readers, [], 'nothing reads the skin --ok');
-  const HOSTS = ['pages/play/look-tokens.wxss', 'pages/publish/fabu/look-tokens.wxss'];
+  // 减包 size-h(2026-12-24):发布页没有任何组件读这组变量,那份副本不带(l-editor-look-tokens-sync 按组件闭包核)
+  const HOSTS = ['pages/play/look-tokens.wxss'];
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/look-tokens.wxss'), 'utf8'), /--pk-embed-ok\s*:/);
   for (const f of HOSTS) {
     const css = fs.readFileSync(path.join(ROOT, f), 'utf8');
     const defs = css.match(/--pk-embed-ok\s*:[^;]+;/g) || [];

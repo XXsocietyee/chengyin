@@ -133,10 +133,8 @@ test('老主题存的 look_json 渲染不变(官方五个主题的类名逐字�
   assert.equal(page.data.formData.look, Object.keys(expect)[0]);
 });
 
-test('三份 theme-look.js 副本逐字相同;没有角色闸门', () => {
-  const a = read('pages/play/utils/theme-look.js');
-  assert.equal(read('pages/publish/utils/publish/theme-look.js'), a);
-  assert.equal(read('pages/publishkit/utils/publish/theme-look.js'), a);
+test('theme-look.js 两份副本都由 play 那份生成;没有角色闸门', () => {
+  for (const p of ['pages/publish/utils/publish/theme-look.js', 'pages/publishkit/utils/publish/theme-look.js']) assert.equal(read(p), require('../../scripts/gen-shared-copies.js').expectedCopy(p, 'pages/play/utils/theme-look.js'), p);
   const ed = read('pages/publish/fabu/theme-look-editor.js') + read('pages/publish/fabu/look-sheet.wxml');
   assert.doesNotMatch(ed, /isAdmin|isOfficial|roleKey|hasRole|userType/);
 });

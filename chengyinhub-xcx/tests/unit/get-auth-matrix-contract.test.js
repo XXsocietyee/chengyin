@@ -144,7 +144,7 @@ const MATRIX = [
   ['pages/topic/pricing/index.js', "url: '/api/topic/pricing/settlement-pending'", 'required', 'author/merchant', 'owned-merchant-resource'],
   // 2026-11-18 F10:自由探索作者位置承接进度,服务端按 topic.member_id 校验,只读作者本人主题。
   ['pages/publish/shared/utils/fe-author-sale.js', "url: '/api/topic/fe/sale-readiness'", 'required', 'author', 'self-publisher'],
-  ['pages/topic/shared/utils/fe-author-sale.js', "url: '/api/topic/fe/sale-readiness'", 'required', 'author', 'self-publisher'],
+  // 减包 size-h(2026-12-24):topic 那份副本只留自供三件(POST),承接进度这条 GET 只有发布页在调
   // 商家套票预约：VERIFY 岗位派生店主，只读本店预约。
   ['pages/merchant/bundle-reservations/index.js', "url: '/api/free-explore/bundle/merchant/reservations'", 'required', 'merchant/VERIFY', 'owned-merchant-or-club-receivable'],
   ['pages/deregister/deregister-flow.js', "sendUiStateRequest(app, '/api/user/deregister/status'", 'required', 'member', 'self-account'],
@@ -602,7 +602,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-12-22 r17-L16:首页 / 官方路线各读一次节日日历(xmasRetired 才收圣诞入口,已入 MATRIX),合 L10 后 160 → 162。
   // 2026-12-22 r17-L16 Round-2:作者节点漏斗不再单开页面,改在我的项目页面板里直接读(已入 MATRIX),162 → 163。
   // 2026-12-22 r17 CI:组队社交层轮询从内部 _send 包装改成直接 GET /api/team/social/state(U1 静态路径门禁要求字面路径),已入 MATRIX,163 → 164。
-  assert.equal(directCount, 164, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-24 减包 size-h:fe-author-sale 在 pages/topic 那份只留自供三件(POST),没人调的「承接进度」GET 不再带,164 → 163。
+  assert.equal(directCount, 163, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
   // 2026-10-09 U04 只读主题请求增加6处，22 → 28。
   // 2026-10-19 Claude 小程序线移植到 master(用户批准冻结数值更新):漫游 BL-41 可参与官方活动 req 包装 GET +1(已入 MATRIX),28 → 29。
   // 2026-10-22 L21 BL-186:pages/play 本章结算 GET /api/play/journey/stage-end(与 /ending 同档),29 → 30。

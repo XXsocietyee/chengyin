@@ -16,8 +16,13 @@ test('起价:只有自玩票读自玩价,只有票种读票价,两者都有取�
 
 test('首页卡片带上起价;三份搜索的价格认自玩价', () => {
   assert.equal(decorateFeedCards([{ id: 1, minAmout: 0, selfPlayPrice: 29 }])[0].priceFrom, 29)
-  for (const page of ['search2', 'searchmap', 'publish']) {
-    const search = require('../../pages/' + page + '/shared/utils/discover-search.js')
-    assert.equal(search.rowPrice({ minAmout: 0, selfPlayPrice: 29 }), 29, page)
+  const search = require('../../pages/search2/shared/utils/discover-search.js')
+  assert.equal(search.rowPrice({ minAmout: 0, selfPlayPrice: 29 }), 29)
+  // 减包 size-h:地图那份副本只留 filterRows / mapPointKind,起价走同一个 rowPrice —— 用价格筛选看它认不认自玩价;发布页只用 firstImage,不算价
+  const map = require('../../pages/searchmap/shared/utils/discover-search.js')
+  for (const s of [search, map]) {
+    const rows = [{ id: 1, minAmout: 0, selfPlayPrice: 29 }, { id: 2, minAmout: 0, selfPlayPrice: 99 }]
+    assert.deepEqual(s.filterRows('topic', rows, { minPrice: 20, maxPrice: 50 }).map((r) => r.id), [1])
   }
+  assert.deepEqual(Object.keys(require('../../pages/publish/shared/utils/discover-search.js')), ['firstImage'])
 })
