@@ -1,0 +1,21 @@
+paper 一行：二维画布 3887 次（地 3843），读回 104 次 3.9 百万 点，上传 115 次 13.2 百万 点，最大一张 0.4 百万，编译 32 份
+paper 像素多的
+  4.39 百万 ×32 texSubImage2D P.@台子<fill@enter/pet-cells.js<room@enter/paper.js
+  4.06 百万 ×33 texSubImage2D P.@台子<load@enter/paper-gl.js<one@enter/paper.js<room@enter/paper.js
+  3.70 百万 ×21 getImageData P.@台子<bytes@enter/paper-gl.js<put@enter/paper-gl.js<draw@enter/paper-land.js
+  3.70 百万 ×21 texImage2D P.@台子<put@enter/paper-gl.js<draw@enter/paper-land.js<paint@enter/paper.js
+  0.41 百万 ×1 texImage2D P.@台子<texture@engine/scene.js<http@engine/glyph.js<share@engine/scene.js
+  0.41 百万 ×20 texSubImage2D P.@台子<sub@engine/scene.js<work@engine/glyph.js<http@engine/glyph.js
+  0.18 百万 ×1 getImageData P.@台子<bytes@enter/paper-gl.js<put@enter/paper-gl.js<tex@enter/paper-gl.js
+  0.18 百万 ×2 texImage2D P.@台子<put@enter/paper-gl.js<tex@enter/paper-gl.js<room@enter/paper.js
+次数多的
+  ×1584 fill P.@台子<live@run-ground/pic.js<paint@run-ground/scene.js<_frame@run-ground/index.js
+  ×667 fillRect P.@台子<lamp@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×532 drawImage P.@台子<spot@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×316 drawImage P.@台子<http@run-ground/pic.js<匿名:<dice@run-ground/pic.js
+  ×198 drawImage P.@台子<trail@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×196 drawImage P.@台子<spot@run-ground/pic.js<tread@run-ground/pic.js<paint@run-ground/scene.js
+  ×99 clearRect P.@台子<_frame@run-ground/index.js<tick@run-ground/index.js<guard@台子
+  ×99 drawImage P.@台子<trail@run-ground/pic.js<tread@run-ground/pic.js<paint@run-ground/scene.js
+  ×98 drawImage P.@台子<layer@run-pet/painter.js<paint@run-pet/painter.js<paint@run-ground/scene.js
+  ×81 readPixels P.@台子<readDie@engine/lamp.js<probe@engine/lamp.js<draw@engine/stage.js

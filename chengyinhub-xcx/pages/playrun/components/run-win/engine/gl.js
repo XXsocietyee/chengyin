@@ -1,9 +1,11 @@
 /* 原生 WebGL1 的几个小工具：编程序、放顶点、画一层。只认 gl，不认场景，也不认 wx。
    这些层一律不开深度：先后靠层的 z，所以不依赖骰子组用的近远裁面。
    画布是透明的，盖在地面和宠物上面。每个着色器都保证 颜色 ≤ 不透明度，浏览器和微信往下叠的时候才不会算错。 */
-const { link, smooth } = require('../../../core/gl.js');
-function program(gl, vs, fs) {
-  const p = link(gl, vs, fs, 'run-win shader: ', 'run-win program: ');
+const { ask: begin, smooth } = require('../../../core/gl.js');
+function program(gl, vs, fs) { return ask(gl, vs, fs)(); }
+/* 先交给驱动编，过几帧再叫给回的那个函数拿 */
+function ask(gl, vs, fs) { const get = begin(gl, vs, fs, 'run-win shader: ', 'run-win program: '), take = () => read(gl, get()); take.drop = get.drop; return take; }
+function read(gl, p) {
   const uni = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0;
   for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); uni[k] = { at: gl.getUniformLocation(p, a.name), type: a.type, many: a.size > 1 }; }
   return { p, uni, att: {}, free() { gl.deleteProgram(p); } };
@@ -50,4 +52,4 @@ function matrix(v, out) {
 }
 const rgb = c => Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
 const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
-module.exports = { EYE, program, mesh, gray, regray, draw, matrix, rgb, hex };
+module.exports = { EYE, program, ask, mesh, gray, regray, draw, matrix, rgb, hex };

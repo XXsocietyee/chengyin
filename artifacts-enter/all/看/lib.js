@@ -16,6 +16,7 @@ function site() {
   fs.mkdirSync(img)
   require('child_process').execFileSync('python3', [path.join(__dirname, 'art.py'), art, img])
   fs.cpSync(path.join(__dirname, '../../surv/online'), path.join(img, 'enter'), { recursive: true })
+  if (process.env.ENTER_SCENE) fs.cpSync(process.env.ENTER_SCENE, path.join(img, 'scene'), { recursive: true })   // 场景图：finale-scene/v1 那一套，文件名和线上一样；没给就一直是包里那张小的
   fs.writeFileSync(path.join(dir, 'page.html'), html)
   return (ready = { dir, html })
 }

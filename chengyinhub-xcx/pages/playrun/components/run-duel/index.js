@@ -110,7 +110,7 @@ Component({
         home: () => this.triggerEvent('cue', { who: 'page', do: 'home', args: [] }),
         done: r => { this.fireDone(r); if (r.off || r.blocked || r.kind !== 'first') this._leave(); }
       });
-      this._opening = false;
+      this._opening = false; if (this._veil) this._cover();
       if (p.park) { this._parked = this._key(run); stage.ready(() => { this._warm(); if (stage.scene.film) stage.scene.draw(); }); this._later(() => { const g = this._parked && this.selectComponent('#pet'); if (g && g.rest) g.rest(true); }, REST); if (this._key(p.run) !== this._parked) this._again(); return; }
       if (p.run !== run && p.run) stage.flow.receive(p.run);
       stage.open(); if (this._s === stage) { stage.start(); (this._said || []).forEach(q => stage.cue(...q)); if (!canvas) this._said = null; } this._later(() => this._warm(), 200);
@@ -191,6 +191,9 @@ Component({
       const q = this._said; if (q) { const i = what === 'by' ? -1 : q.findIndex(k => k[0] === who && k[1] === what); if (i >= 0) q.splice(i, 1); q.push([who, what, args]); }
       return this._s ? this._s.cue(who, what, args) : undefined;
     },
+    /* 整屏被进场盖着：地、宠物、骰子照样往前走，只是不画。进场让开以前叫 veil(false)，补上那一格 */
+    veil(on) { on = !!on; if (!!this._veil === on) return; this._veil = on; this._cover(); },
+    _cover() { const g = this.selectComponent('#pet'); if (this._s && this._s.veil) this._s.veil(this._veil); if (g && g.veil) g.veil(this._veil); },
     /* 没拿到回执：断网、DR_CONFLICT、别的错误码。也可以把 {errorCode} 放进 result */
     fail(code) { if (this._s) this._s.flow.fail(code || 'NET'); }
   }

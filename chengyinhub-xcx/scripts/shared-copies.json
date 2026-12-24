@@ -759,6 +759,43 @@
       }
     },
     {
+      "name": "enter-run",
+      "source": "pages/playrun",
+      "files": [
+        "components/run-die/engine/body.js",
+        "components/run-die/engine/die.js",
+        "components/run-die/engine/digits.js",
+        "components/run-die/engine/geom.js",
+        "components/run-die/engine/glyph.js",
+        "components/run-die/engine/hand.js",
+        "components/run-die/engine/roll.js",
+        "components/run-die/engine/scene.js",
+        "components/run-die/engine/shader.js",
+        "components/run-die/engine/sim.js",
+        "components/run-die/engine/skin.js",
+        "components/run-die/engine/view.js",
+        "components/run-pet/pets.js",
+        "components/run-pet/store.js",
+        "core/canvas.js",
+        "core/gl.js",
+        "core/look.js",
+        "core/pet.js",
+        "core/rng.js",
+        "skins/assets-manifest.js",
+        "skins/choice.js",
+        "skins/color.js",
+        "skins/die.js",
+        "skins/index.js",
+        "skins/material.js",
+        "skins/row.js",
+        "skins/table.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "subpackagePass/run"
+      ]
+    },
+    {
       "name": "run-passport-lib",
       "source": "pages/playrun",
       "files": [

@@ -60,17 +60,18 @@ async function front(o) {
     flap([[-hx, lo + .03], [-hx, hi - .03]], [-1, 0], hx + X0 < 0 ? -X0 - hx : .1, a * .92); flap([[hx, lo + .03], [hx, hi - .03]], [1, 0], X1 - hx, a * .92); flap([[X0, hi], [X1, hi]], [0, 1], YT - hi, a * .42); flap([[X0, lo], [X1, lo]], [0, -1], lo - YB, a * .74); return v;
   };
   const face = [tk.x / W, tk.y / H, tk.w / W, tk.h / H], lampAt = lampOf(HAND, 1);
-  const draw = (t) => {
+  const draw = (t, now, idle) => {
+    /* 等故事页：灯轻轻晃、忽明忽暗一点点，阿蓬接着喘气；放行以后到交接那一刻正好收回 0 */ const w = idle ? 1 - sm(T.STAY, HAND, t) : 0, br = Math.sin((idle || 0) / 380) * w, ck = (((idle || 0) + T.BREATH / 2) % T.BREATH - T.BREATH / 2) * w;
     t = clamp(t, 0, HAND); const [cx, cy, z, pt, hz] = cam(t), c = { x: cx, y: cy, z, pt, hz }, a = fold(t) * D2R, lit = sm(0, 260, t), see = sm(1080, 1380, t);
-    const set = () => { S.begin(c, a, W, H, F, { lit, gl: sm(200, 1300, t) * mix(1.45, lampAt, sm(1900, HAND, t)), in: sm(300, 1300, t), sw: SWAY.map((f) => f(t)), fe: [0, 0, 0, sm(900, 1500, t)], fc: face }); S.bind(2, X.fib); };
+    const set = () => { S.begin(c, a, W, H, F, { lit, gl: sm(200, 1300, t) * mix(1.45, lampAt, sm(1900, HAND, t)) * (1 + br * .1), in: sm(300, 1300, t), sw: SWAY.map((f) => f(t)), fe: [0, 0, 0, sm(900, 1500, t)], fc: face }); S.bind(2, X.fib); };
     /* 第 0 格就是玩家眼前这一屏，一个点不差 */ set(); if (!lit) { S.clear(); S.bind(0, X.page); S.draw(pg, 'page'); return; }
     const v = new Float32Array(flaps(a)); gl.bindBuffer(gl.ARRAY_BUFFER, dyn.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v); dyn.n = v.length / 12;
     if (t >= HAND) { S.clear(); inn.draw(t, c, t); set(); S.draw(lamp, 'glow'); return; }
     /* 从近到远：剪纸、整页的纸，背后的底，再把门里那块地垫到最后面，被挡住的都不算 */
     S.shadow([body, dyn]); S.clear(); S.bind(3, X.cover); S.bind(0, X.page); if (a > .6) S.first([body, dyn]); S.draw(body, 'card'); S.draw(dyn, 'page'); S.draw(a > .02 ? pgd : pg, 'page');
     /* 纸还没立住，门里就已经是真的那块地、那只阿蓬；到交接那一刻和后半第一格是同一张 */
-    if (see > 0) { S.behind(() => inn.draw(t, c, t, null, true)); set(); }
-    if (a > .02) { if (see < 1) { S.set('uA', 1 - see); S.draw(hall, 'glow'); S.set('uA', 1); } S.draw(lamp, 'glow'); }
+    if (see > 0) { S.behind(() => inn.draw(t, c, t + ck, null, true)); set(); }
+    if (a > .02) { if (see < 1) { S.set('uA', 1 - see); S.draw(hall, 'glow'); S.set('uA', 1); } if (w) S.set('uE', [c.x - Math.sin((idle || 0) / 620) * w * .13, c.y, c.z]); S.draw(lamp, 'glow'); }
   };
   /* 空画两次，把驱动里拖着没编的都逼出来，再停回第一格 */ draw(900); await rest(); draw(2400); await rest(); draw(0);
   const off = leave(o, k); return { draw, keep: () => q.kept, off() { off(); Cells.later(); }, grade(n) { S.low = n; } };
@@ -79,7 +80,7 @@ async function front(o) {
 /* ---------- 后半：游戏页 ---------- 从同一格接着走到掷骰那屏。门框已经在画外，不用画。
    live：底下真的那屏开了以后 {up 骰子离地多高, dy 地平线差几个像素}，照它弹 */
 async function back(o) {
-  const k = kit({ ...o, last: true }), rest = o.rest || none, q = await k.q, { S, W, H, F, inn, cam, lamp } = q; let extra = 0, late = 0;
+  o.last = true; const k = kit(o), rest = o.rest || none, q = await k.q, { S, W, H, F, inn, cam, lamp } = q; q.land = o.land; let extra = 0, late = 0;
   const paint = (t, clock, live) => {
     const [x, y, z, pt, h0] = cam(clamp(t, HAND, TL)), c = { x, y, z, pt, hz: h0 + (live ? live.dy || 0 : 0) }, l = { lit: 1, gl: lampOf(t, z), in: 1, fe: [0, 0, 0, 1] };
     S.begin(c, Math.PI / 2, W, H, F, l); S.clear(); inn.draw(t, c, clock, live && { up: live.up || 0 });
@@ -95,4 +96,4 @@ async function back(o) {
 /* 交接那一格：票夹停着时先画好存成一张，换页时两边都放它。门里的街，不是平色 */
 async function cover(o) { const b = await back(o), k = KITS.get(o.gl), q = await k.q; b.draw(HAND); const c = q.S.shot(o.make); b.off(); return c; }
 
-module.exports = { AA: true, MS, HAND, HOLD, /* 底下那屏从 4240 开始搭，没画出来就停在 4500 */ LAND: T.OPEN, SHOW: TL, GRADES: 2, after: T.after, front, cover, back };
+module.exports = { AA: true, MS, HAND, HOLD, STAY: T.STAY, /* 底下那屏从 4240 开始搭，没画出来就停在 4500 */ LAND: T.OPEN, SHOW: TL, GRADES: 2, after: T.after, front, cover, back };

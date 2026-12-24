@@ -138,3 +138,8 @@ test('分点那屏：die.smash 你那颗当场没了、脚下那摊也收；riva
   }
   const y = deal('first-win'); await to(y, 'wait'); y.s.cue('rival', 'vanish', [0]); assert.equal(y.s.rival.body.visible, false); y.free();
 });
+test('进场盖着：步子照走、画布一格不多画，骰子亮暗趁盖着量完；掀开那一下补画，之后一格一画', async () => {
+  const x = deal('first-win'); let n = 0; x.s.scene.add({ z: 99, draw() { n++; }, free() {} });
+  x.s.veil(true); await x.go(300); assert.ok(n <= 2, '盖着还画了 ' + n); await to(x, 'wait'); await x.go(900); assert.equal(x.s.flow.st, 'wait', '盖着也走到能掷'); const m = n; await x.go(300); assert.equal(n, m, '量完就不画了');
+  x.s.veil(false); assert.equal(n, m + 1, '掀开当场补一格'); await x.go(160); assert.ok(n >= m + 9, '掀开以后照常画'); x.free();
+});

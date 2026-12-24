@@ -375,7 +375,7 @@
     "pages/topic/index/index": { "network": "wifi", "packages": ["subpackageMember"] },
     "pages/play/index": { "network": "all", "packages": ["subpackagePlaykit"] },
     "pages/play/poi-challenge/index": { "network": "all", "packages": ["subpackagePlaykit"] },
-    "subpackageMember/signup/index": { "network": "all", "packages": ["subpackageActivity", "subpackagePlaykit", "subpackagePass"] },
+    "subpackageMember/signup/index": { "network": "all", "packages": ["subpackageActivity", "subpackagePlaykit"] },
     "subpackageJourney/pages/landing/index": { "network": "all", "packages": ["subpackagePlaykit"] },
     "subpackageJourney/pages/seats/index": { "network": "all", "packages": ["subpackagePlaykit"] },
     "subpackageMember/market/membership/index": { "network": "all", "packages": ["subpackagePass"] },

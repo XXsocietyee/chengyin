@@ -2,9 +2,9 @@
 // 进场两套共用：计时、掉帧降档、换页交接、返回倒着放、减弱动态的淡入。不碰 wx，画布、一帧、跳页都从外面给。
 //
 // 每一套（star.js、cyber.js）导出：
-//   MS 总长；HAND 交接时刻。可选：HOLD 骰子没好就停在哪一刻（不写就是 HAND）；LAND 底下真的那一屏从哪一刻起要在（不写就是 MS）；
+//   MS 总长；HAND 交接时刻。可选：STAY 前半等故事页时停在哪一刻（不写就不停）；HOLD 骰子没好就停在哪一刻（不写就是 HAND）；LAND 底下真的那一屏从哪一刻起要在（不写就是 MS）；
 //   SHOW 底下还没画出来最多走到哪一刻（不写就是 LAND）；after(盖布撤掉几毫秒) 给回该画的时刻，从停住起步不窜（不写就是匀着走）；AA 画布要不要抗锯齿；MARKS = [[毫秒, 震动]]；GRADES 最多降几档（不写就是 0）。
-//   front(o)、back(o) 给回 { draw(t, 现在), off() }，back 多一个 wait(过了几毫秒, 现在)，可选 grade(第几档)。两个都可以是 Promise。
+//   front(o)、back(o) 给回 { draw(t, 现在, 停着等过几毫秒), off() }，back 多一个 wait(过了几毫秒, 现在)，可选 grade(第几档)。两个都可以是 Promise。
 //   cover(o) 给回交接那一格的画布。
 // o 里的 page.boxes：card0 是正中那张票，card1 左边，card2 右边。
 //
@@ -19,7 +19,9 @@ const KITS = {
   PAPER: () => require('./paper.js'),
   SURVIVAL: () => require('./survival.js'),
 }
+const SOFT = 260         // 前半要停下来等，提前这么久慢下来；放行了也这么久走回原来的快慢
 const STEP = 50          // 一格最多走这么久，卡一下不会跳过去
+const LONG = 160         // 一直这么慢（不是偶尔卡一下）就放宽到最近几格的平均，最多这么久：不然每格 150 毫秒的手机上，两秒的进场要演六秒
 const BACK = 600         // 倒着放回去一共这么久
 const WAIT = 8000        // 等骰子最多这么久
 const FAST = 5           // 点一下，快进
@@ -51,8 +53,9 @@ function play(o) {
   const start = front ? 0 : K.HAND, end = front ? K.HAND : K.MS
   const hold = K.HOLD || K.HAND, show = K.SHOW || K.LAND || K.MS, land = Math.max(hold + 1, Math.min(K.LAND || K.MS, show - (o.rise || 0)))
   const marks = (K.MARKS || []).filter((m) => m[0] >= start && m[0] < end)
+  let usual = 16           // 最近几格平均多久
   let t = o.from == null ? (o.rev ? end : start) : o.from
-  let last = now(), rate = 1, rev = !!o.rev, from = t, waited = 0, late = false, landed = false, dead = false, slow = 0, seen = 0, ran = 0
+  let last = now(), rate = 1, rev = !!o.rev, from = t, waited = 0, late = false, landed = false, dead = false, slow = 0, seen = 0, ran = 0, pace = 1, idle = 0
   const ease = !front && K.after ? (ms) => K.after(ms) : (ms) => ms
 
   const stop = (how) => { dead = true; if (o.onEnd) o.onEnd(how) }
@@ -68,17 +71,22 @@ function play(o) {
   }
   const step = () => {
     if (dead) return
-    const n = now(), real = n - last, dt = Math.max(0, Math.min(STEP, real))
+    const n = now(), real = n - last, dt = Math.max(0, Math.min(Math.max(STEP, Math.min(LONG, usual)), real))
     last = n
+    usual += (Math.min(200, Math.max(0, real)) - usual) * 0.3
     try {
       if (o.lost && o.lost()) throw new Error('画布丢了')
       watch(real)
       if (rev) {
         t -= dt * Math.max(0.2, (front ? from : K.HAND) / BACK)
         if (t <= start) { half.draw(start, n); stop('back'); return }
-        half.draw(t, n)
+        half.draw(t, n, idle)
       } else {
-        const go = dt * rate, next = t + ease(ran + go) - ease(ran), ok = late || !o.ready || o.ready()
+        if (front && K.STAY && o.ready) {   // 故事页还没到：慢慢停住，画面自己接着动
+          pace = o.ready(t) ? Math.min(1, pace + dt / SOFT) : Math.min(pace, Math.max(0, (K.STAY - t) / SOFT))
+          idle += dt * (1 - pace)
+        }
+        const go = dt * rate * pace, next = t + ease(ran + go) - ease(ran), ok = front || late || !o.ready || o.ready()
         ran += go
         if (!front && !ok && next > hold && t <= hold) {
           t = hold
@@ -90,7 +98,7 @@ function play(o) {
           t = Math.min(end, next)
           if (!front && landed && t > show && o.shown && !o.shown()) t = Math.max(was, show)
           marks.forEach((m) => { if (was <= m[0] && t > m[0] && o.vib) o.vib(m[1]) })
-          half.draw(t, n)
+          half.draw(t, n, idle)
           if (!front && !landed && t >= land) { landed = true; if (o.onLand) o.onLand() }
           if (t >= end) { stop(front ? 'turn' : 'done'); return }
         }
@@ -105,7 +113,7 @@ function play(o) {
     back() { if (dead || landed) return false; if (!rev) { rev = true; from = t; rate = 1 } return true },
     fast() { if (!rev) rate = FAST },
     stop() { dead = true },
-    get t() { return t }, get waited() { return waited }, get landed() { return landed }, get rev() { return rev },
+    get t() { return t }, get idle() { return idle }, get waited() { return waited }, get landed() { return landed }, get rev() { return rev },
   }
 }
 
@@ -127,13 +135,17 @@ function fade({ set, raf, now, then, ms, out }) {
 
 /**
  * 备东西时用：每做完一小块 await rest()，让一帧；手指在滑（busy() 给真）就一直让。
+ * 玩家点了在等（hurry() 给真）：攒够 SLICE 毫秒、最多连着 RUN 块就让一帧，不为每一小块都等一格。
  * off() 以后再 await 会抛 OFF，外面接住就当没备过。
  */
 const OFF = 'enter-off'
-function createRest({ raf, busy }) {
-  let dead = false
+const SLICE = 12, RUN = 6
+function createRest({ raf, busy, hurry, now }) {
+  const clock = now || Date.now
+  let dead = false, at = clock(), ran = 0
   const rest = () => new Promise((give, drop) => {
-    const look = () => { if (dead) drop(new Error(OFF)); else if (busy && busy()) raf(look); else give() }
+    const look = () => { if (dead) drop(new Error(OFF)); else if (busy && busy()) raf(look); else { at = clock(); ran = 0; give() } }
+    if (hurry && hurry() && clock() - at < SLICE && ran < RUN) { ran += 1; if (dead) drop(new Error(OFF)); else if (!(busy && busy())) { give(); return } }
     raf(look)
   })
   return { rest, off() { dead = true }, get dead() { return dead } }

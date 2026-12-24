@@ -269,7 +269,7 @@ class GlassDeck {
 
   /* ——— 数据 ——— */
   setCards(list, index) {
-    this.drawn = false;
+    this.drawn = false; const was = this.n || 0;
     const keep = {};
     this.cards = (list || []).map(c => ({ key: c.wKey, title: c.wTitle || '', sub: c.wSub || '', tag: c.wTag || '', img: c.wImg || '', locked: !!c.wLocked }));
     this.cards.forEach(c => {
@@ -288,7 +288,9 @@ class GlassDeck {
     const i = clamp(index | 0, 0, Math.max(0, this.n - 1));
     const t = Math.round(this.target);
     const cur = this.n ? (this.wrapOn ? mod(t, this.n) : clamp(t, 0, this.n - 1)) : -1;
-    if (cur !== i || t !== Math.round(this.scroll) && !this.wrapOn && (t < 0 || t > this.n - 1)) this.jump(i);
+    // 不循环时停的位置、画的位置都得在 0 到 n-1 里:票变少了,原来那一格就到屏外去了。手指正拖过头(橡皮筋)、票没少的不算
+    const out = !this.wrapOn && [t, Math.round(this.scroll)].some(k => k < 0 || k > this.n - 1);
+    if (cur !== i || out && (!this.drag || this.n < was)) this.jump(i);
     this.kick();
   }
   jump(i) {

@@ -47,3 +47,13 @@ test('主题详情：这条主题开了掷骰才取，刷新不再取', async ()
   got.length = 0; const a = detail(); a.load('{"schemaVersion":1,"diceRun":{"enabled":true,"v":1}}'); await pause(); assert.equal(a.page.data.topicLoaded, true); assert.deepEqual(got, [ENTRY]); a.load('{"diceRun":{"enabled":true,"v":1}}'); assert.equal(got.length, 1)
   for (const rules of [undefined, null, '', '{"schemaVersion":1}', '{"diceRun":{"enabled":false}}', '不是 JSON']) { got.length = 0; const b = detail(); b.load(rules); await pause(); assert.equal(b.page.data.topicLoaded, true, String(rules)); assert.deepEqual(got, [], String(rules)) }
 })
+
+const ahead = () => { const f = path.join(X, 'pages/topic/utils/dice-ahead.js'); delete require.cache[f]; return require(f) }
+const app = (rows, who = 'a') => { const asks = []; return { asks, getUserID: () => who, sendRequest: (r) => { asks.push(r); r.success({ code: 200, data: { rows } }) } } }
+const PASS = path.join(X, 'subpackagePass/enter/ahead.js')
+test('首页空下来：手里有还没开局的掷骰票才先取，没有的、没登录的一个分包都不多下；一次打开只问一次', async () => {
+  got.length = 0; let m = ahead(), a = app([ticket(1), ticket(2, true)]); m.ticketAhead(a); m.ticketAhead(a); await pause(); assert.equal(a.asks.length, 1); assert.deepEqual(got, [PASS]); assert.ok(fs.existsSync(PASS))
+  for (const rows of [[], null, [ticket(1), ticket(2, false)], [Object.assign(ticket(3, true), { topicCompleted: true })], [Object.assign(ticket(4, true), { registrationStatus: 1 })]]) { got.length = 0; m = ahead(); m.ticketAhead(app(rows)); await pause(); assert.deepEqual(got, []) }
+  a = app([ticket(2, true)], ''); ahead().ticketAhead(a); assert.equal(a.asks.length, 0)
+  assert.match(fs.readFileSync(path.join(X, 'pages/index/index.js'), 'utf8'), /\.then\(\(m\) => \{ if \(!this\._unloaded\) m\.ticketAhead\(app\); \}\)\.catch[^\n]*\n    \}, 2500\);/)
+})
