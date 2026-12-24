@@ -33,7 +33,6 @@ const { skin, rgb } = require('./skin.js');
 
 // 用到哪本才取哪本
 const BOOKS = { survival: () => require('./survival.js'), paper: () => require('./paper.js'), stardust: () => require('./stardust.js'), cyber: () => require('./city.js') };
-const TAILED = ['cyber'];   // 盖章后面那几页接好了的几本；别的还是盖章、清点
 const lamps = (s) => [s.acc, s.acc2].map((c) => rgb(c).map((v) => v / 255));
 const LATE = 400;        // 点了以后备了这么久还没好，就走短版
 const BUSY = 8;          // 备书的时候一帧干不满这么多毫秒就不让，零碎的几步并在一帧里：让一次手机上就等一帧
@@ -46,7 +45,7 @@ const TAP = 6;           // 手指动不到这么多像素算点一下
 const OUT = 46;          // 停在最后一页，往上划过这么多像素就是合上
 const FADE = 160;
 const EXTRA = 1500, GRACE = 500; // 各站和背包的图最多等多久：人还在看结局、已经在等了
-const CARD = 4000, CARD_SIDE = 1280; // 路线卡最多等多久、图最长边多少
+const CARD_SIDE = 1280; // 路线卡的图最长边多少
 const LEAVE = 1000;      // 演完了换页：动画里最后一格还看得见，走完了再放画布
 
 // 页宽占屏宽 92%，矮屏按高度收
@@ -77,7 +76,7 @@ Component({
   data: { on: false, away: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, blank: null, shut: null, near: '', hold: false, again: false, pair: null, leaving: false },
   observers: {
     // 只是票上的字晚到、别的数跟着重给一遍，不从头演
-'show, data'(show) { if (this._job && this._key === this._sign()) { this._wait(this._job); this._hold(); return; } if (show) this._open(); else this._close(); },
+'show, data'(show) { if (this._job && this._key === this._sign()) { this._wait(this._job); this._hold(); this._card(this._job); return; } if (show) this._open(); else this._close(); },
   },
   lifetimes: {
     attached() { this._ready = true; if (this.data.show) this._open(); },
@@ -85,15 +84,15 @@ Component({
   },
   pageLifetimes: { hide() { this.setData({ away: true }); this._rest(); }, show() { this.setData({ away: false }); this._wake(); }, resize() { if (this.data.on) this._open(true); } },
   methods: {
-    _sign() { const { show, data } = this.data; const { at, trips, seen } = data || {}; return show ? JSON.stringify(seen ? [seen, trips] : [at, (trips || []).map((t) => t && t.id)]) : ''; },
+    _sign() { const { show, data } = this.data; const { at, trips, seen } = data || {}; return show ? JSON.stringify(seen ? [seen, (trips || []).map((t) => ({ ...t, card: null }))] : [at, (trips || []).map((t) => t && t.id)]) : ''; },
     // from：屏幕大小变了、显卡丢了，从原来那一刻接着
     _open(from) {
-      const { at, seen, wait, actions, trips: given } = this.data.data || {}, none = !given || !given.length, trips = none ? [] : given.map((t) => ({ ...t, card: t.card ? { ...t.card } : null })); // 路线卡的图现画出来才有地址，记在自己这份里
+      const { at, seen, wait, actions, trips: given } = this.data.data || {}, none = !given || !given.length, trips = none ? [] : given.map((t) => ({ ...t })); // 路线卡后来才补进来，记在自己这份里
       if (!this._ready || (none && !seen)) return;
       const was = from && this._job && this._job.film ? this._job.film.place : null;
       this._close(true);
       const win = wx.getWindowInfo();
-      const books = trips.map((t) => ({ ...contents(t), ...(TAILED.includes(this.data.look) ? null : { tail: [] }) })), all = none ? [] : faces(trips, books); // 图还没到，先是空的，到一张补一张
+      const books = trips.map((t) => contents(t)), all = none ? [] : faces(trips, books); // 图还没到，先是空的，到一张补一张
       const job = { all, books, trips, front: none ? 0 : books[0].pages.length, box: layout(win.windowWidth, win.windowHeight), dpr: win.pixelRatio || 2, sheets: new Map(), book: createBook(all.length, seen && !none ? 1 + books[0].pages.length : at || 0), clock: canvasClock(null), seen: !!seen };
       job.still = !!this.data.reduced;
       job.was = was;
@@ -141,17 +140,16 @@ Component({
       });
     },
     _fill(job) {
-      const [book] = job.books, { film, trips } = job, n = book.tail.length, moved = late(book, trips[0], job.pics.get, !job.shutCard && (film ? film.open : !job.flat || job.book.at <= 1 + job.front));
+      const [book] = job.books, { film, trips } = job, n = book.tail.length, moved = late(book, trips[0], job.pics.get, film ? film.open : !job.flat || (!job.book.moving && !job.touch && job.book.at <= 1 + job.front));
       if (film) moved.forEach((i) => film.stock.stale(i));
       if (book.tail.length > n) { job.all = faces(trips, job.books); job.book.grow(job.all.length); if (film) film.grow(); }
       if (this.data.ready && job.flat) { if (job.book.moving) job.redo = true; else this._redo(job); }
     },
-    // 路线卡：有地址就取，没有就叫外面现画。头一回停下来等人的时候叫，最多等 CARD 毫秒，过了就没有这一页
-    async _card(job) {
-      const { card } = job.trips[0], live = () => this._job === job && !job.shutCard; if (!card || job.asked) return; job.asked = true;
-      job.clock.wait(CARD).then(() => { job.shutCard = true; });
-      const url = card.url || await Promise.resolve().then(() => card.draw()).catch(() => ''); if (!url || !live()) return;
-      card.url = url; await job.pics.want([url], CARD_SIDE);
+    /* 路线卡的图由外面画好、晚几秒补进 data：书不重开。人还在盖章那一页或更前面、手里没拿着纸，就在后面加一个跨页；翻过去了这次就没有。
+       停下来等人的每一格也看一眼：到的那一刻正拿着纸的，放下再加 */
+    _card(job) {
+      const { card } = ((this.data.data || {}).trips || [])[0] || {}, [mine] = job.trips; if (!job.pics || !card || !card.url || !mine) return;
+      if (job.asked !== card.url) { job.asked = card.url; mine.card = card; job.pics.want([card.url], CARD_SIDE); } else if (!job.books[0].card && job.pics.get(card.url) && (!job.film || job.film.open)) this._fill(job);
     },
     // 平页：图到了，画过的都不作数，重摆这一页
     _redo(job) {

@@ -89,7 +89,7 @@ const FS = {
    「t.rgb=mix(vec3(1.),vec3(」湿的时候深一点；边上多出来的墨往纸里爬，干了就淡下去
    「vec2 p=vL/W;float f=p.x;」折过、攥过的纸：平的地方也不平
    「n=normalize(n+vec3(rd/ma」盖下去那一下纸陷一圈 */
-  page: L + `uniform vec4 uPt,uInk;uniform float uF_low;uniform sampler2D uFo;uniform vec3 uSt;uniform vec4 uWt;uniform float uRg,uRm;uniform float uHid;uniform sampler2D uPl;uniform sampler2D uSn;
+  page: L + `uniform vec2 uGw;uniform vec4 uPt,uInk;uniform float uF_low;uniform sampler2D uFo;uniform vec3 uSt;uniform vec4 uWt;uniform float uRg,uRm;uniform float uHid;uniform sampler2D uPl;uniform sampler2D uSn;
 
 void main(){if(uWt.z*(gl_FrontFacing?1.:-1.)<0.)discard;float W=uB.x*2.,d=rr(vL,uB.xy,uB.w)+(n1(vL*.55)-.5)*1.3,a=cover(d),y=abs(vL.y)/W;
 if(uHid>.5&&d<-6.&&length(vec2(vL.x-uB.x,abs(vL.y)-uB.y)*vec2(.6,1.))>uB.x*.2){if(uHid<1.5)discard;gl_FragColor=texture2D(uSn,gl_FragCoord.xy/uZ);return;}vec2 uv=vec2(vL.x/W+.5,vL.y/(uB.y*2.)+.5);vec4 t=four(uT,uv);vec3 n=normalize(vN);if(uWt.w>.5)n=-n;
@@ -98,7 +98,7 @@ if(uF_low>.5&&uInk.x<1.){vec2 q=(uv-uPt.xy)/uPt.zw;vec4 b=four(uFo,q);if(q.x>0.&
 t.rgb=mix(b.rgb,t.rgb,rg*max(smoothstep(th,th+.2,a),smoothstep(.02,.10,dot(t.rgb-b.rgb,vec3(.33)))));t.rgb*=mix(vec3(1.),vec3(.74,.55,.55),ink*uInk.y);t.rgb*=mix(vec3(1.),vec3(.86,.36,.30),rg*uInk.y*.62*exp(-e*e/(w*w)));}}
 rim=exp(-pow((length(rd)-uSt.z*1.01*uRm)/(W*.016*mix(.45,1.,uRm)),2.))*uInk.z*step(.5,uF_low);
 vec2 p=vL/W;float f=p.x;n.x+=sign(f)*.13*exp(-abs(f)/.055);float g=p.y+.318;n.y+=sign(g)*.11*exp(-abs(g)/.05)*step(p.y,-.02);n=normalize(n+vec3(texture2D(uPl,uv).rg*.5-.25,0.)*.62);
-n=normalize(n+vec3(rd/max(length(rd),1.),0.)*rim*.9);vec3 c=t.rgb*lamp(n,.34);c+=vec3(1.,.86,.72)*ink*uInk.y*.22*pow(max(dot(n,normalize(normalize(uM*uLamp)+vec3(0.,0.,1.))),0.),24.);c*=1.-.34*exp(-y/.007)-.13*exp(-y/.036);float k=cards(vL);if(uF_low>.5){float q=slab(vP.xy,0.,1.5)*uO.w;k=1.-(1.-k)*(1.-.62*q);}c*=mix(vec3(1.),vec3(.27,.21,.17),k*.92);c*=1.-.16*smoothstep(-2.4,0.,d);c*=uWt.y>0.?uWt.y:1.;c*=mix(vec3(.50,.44,.38),vec3(1.),under(vL.y)*1.5-.5);if(uWt.w>.5)c=mix(c,vec3(.80,.755,.63)+(c-vec3(.80,.755,.63))*.42,step(.0,c-vec3(.80,.755,.63)));gl_FragColor=vec4(c*a,t.a*a);}`,
+n=normalize(n+vec3(rd/max(length(rd),1.),0.)*rim*.9);vec3 c=t.rgb*lamp(n,.34);c+=vec3(1.,.86,.72)*ink*uInk.y*.22*pow(max(dot(n,normalize(normalize(uM*uLamp)+vec3(0.,0.,1.))),0.),24.);c*=1.-.34*exp(-y/.007)-.13*exp(-y/.036);float k=cards(vL);if(uF_low>.5){float q=slab(vP.xy,0.,1.5)*uO.w;k=1.-(1.-k)*(1.-.62*q);}c*=mix(vec3(1.),vec3(.27,.21,.17),k*.92);c*=1.-.16*smoothstep(-2.4,0.,d);c*=uWt.y>0.?uWt.y:1.;c*=mix(vec3(.50,.44,.38),vec3(1.),under(vL.y)*1.5-.5);{float gq=(vL.x*.35+vL.y*.94)/W-uGw.x;c+=(vec3(1.,.93,.78)-c)*exp(-gq*gq/.014)*uGw.y*.5;}if(uWt.w>.5)c=mix(c,vec3(.80,.755,.63)+(c-vec3(.80,.755,.63))*.42,step(.0,c-vec3(.80,.755,.63)));gl_FragColor=vec4(c*a,t.a*a);}`,
   card: L + `uniform float uI1,uFd,uA1,uSd;void main(){vec4 t=four(uT,vU);vec3 n=normalize(vN);if(uSd<0.)n=-n;t.rgb*=under(vL.y);t.rgb*=mix(vec3(1.),lamp(n,.40),.86);float s=band(vL,n);t.rgb+=(t.a-t.rgb)*exp(-s*s/.03)*uI1;gl_FragColor=t*uFd*uA1;}`,
 };
 

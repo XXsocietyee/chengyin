@@ -1,6 +1,6 @@
 // 护照 · 末世：一本传了很多手的临时通行证。接法见 BOOK.md。书、章、清点、时刻在 print-gl.js，这里只有它自己的纸、灯、动作和灰。
 // 从网页 book-survival.js（85bab4f3）搬来，不碰 wx。飞进来、连翻在 survival-move.js，会动的桌面在 survival-bg.js
-const { SEAL, SHOT, RAD, clamp: cl, mix: mx, smooth: sm, random, pacer, guard } = require('./kit.js');
+const { SEAL, SHOT, RAD, LIFT, clamp: cl, mix: mx, smooth: sm, random, pacer, guard } = require('./kit.js');
 const TIMES = require('./times.js');
 const M = require('./survival-move.js');
 const { book, seg, lying, ticket, TOP, print: { photo, stick } } = require('./print-gl.js');
@@ -12,6 +12,8 @@ const { lifter } = require('./ticket.js');
 const { paintStop, paintLine, paintSeals, route, TINY } = require('./survival-stop.js');
 const BAG = require('./survival-bag.js');
 const { createCalm } = require('./calm.js');
+const { onto, shown } = require('./tail.js');
+const paintTail = onto(require('./survival-sum.js'));
 const tone = require('./skins/passport-survival.js');
 const { pass: PASS, press: PRESS, tally: TALLY, home: HOME } = TIMES;
 
@@ -72,10 +74,10 @@ async function paint(E, B, { trip, sticker, photos, line }) {
 
 // 前面第 i 个跨页：两面各画一张透明的墨，正片叠到纸上。k 比页面密几倍
 async function stops(E, B, { trip, pages }, i, k) {
-  const { g } = E, { Z: { W, H }, make, rest, lap, seed } = B, w = Math.round(W * k), h = Math.round(H * k), ink = [], count = (p) => (p.up.wide ? 1 : p.up.stops.length + p.down.stops.length), nth = pages.slice(0, i).reduce((n, p) => n + count(p), 0), plain = (up) => pages[i][up ? 'up' : 'down'].stops.every((s) => !s.image);
+  const { g } = E, { Z: { W, H }, make, rest, lap, seed } = B, w = Math.round(W * k), h = Math.round(H * k), ink = [], count = (p) => (!p || p.up.kind ? 0 : p.up.wide ? 1 : p.up.stops.length + p.down.stops.length), nth = pages.slice(0, i).reduce((n, p) => n + count(p), 0), face = (up) => pages[i][up ? 'up' : 'down'], plain = (up) => !face(up).kind && face(up).stops.every((s) => !s.image);
   try {
     for (const up of [1, 0]) {
-      const c = make(w, h), x = c.getContext('2d'); try { x.scale(w / W, h / H); await paintStop(x, { W, H }, pages[i][up ? 'up' : 'down'], { up, odd: !!((i * 2 + (up ? 0 : 1)) % 2), seed: seed + i * 53 + up * 19, nth: nth + (up || pages[i].up.wide ? 0 : pages[i].up.stops.length), date: trip.date, route: trip.route, make, rest, k }); ink.push(E.tex(c)); } finally { freeCanvas(c); } lap('各站'); await rest();
+      const c = make(w, h), x = c.getContext('2d'); try { x.scale(w / W, h / H); const o = { up, odd: !!((i * 2 + (up ? 0 : 1)) % 2), seed: seed + i * 53 + up * 19, nth: nth + (up || pages[i].up.wide || pages[i].up.kind ? 0 : pages[i].up.stops.length), date: trip.date, route: trip.route, make, rest, k }; if (face(up).kind) await paintTail(x, { W, H }, face(up), up, o); else await paintStop(x, { W, H }, face(up), o); ink.push(E.tex(c)); } finally { freeCanvas(c); } lap('各站'); await rest();
     }
     return E.into(E.blank(w, h * 2), w, h * 2, (to) => { [1, 0].forEach((up, n) => E.quad((plain(up) && E.raw) || E.clean, to, [0, n * h, w, h], 1, [0, n / 2, 1, .5])); g.enable(g.BLEND); g.blendFuncSeparate(g.DST_COLOR, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); ink.forEach((t, n) => E.quad(t, to, [0, n * h, w, h])); });
   } finally { ink.forEach(E.drop); }
@@ -159,14 +161,14 @@ const open = (o) => guard(o, async (q) => {
   const b = await start({ ...q, rest }); done = true; return b;
 });
 async function start(o) {
-  const now = { o: null, bg: {}, all: [], pins: [], hid: 0, bare: false }, pages = o.pages || [], S = pages.length, N = Math.min(S, MOST), pg = new Map(), live = !o.backdrop, { gl } = o; let E, B, Z, F, box, dead = false, lite = false, kept = '', snap = null, low = null;
-  // 书里的编号从盖章那一跨页算起：前面几个是负的，0 盖章，1 清点。对外从书的第一张算（BOOK.md），差 S
+  const tail = o.tail || [], last = () => tail.length + 1, now = { o: null, bg: {}, all: [], pins: [], hid: 0, bare: false }, pages = o.pages || [], S = pages.length, N = Math.min(S, MOST), pg = new Map(), live = !o.backdrop, { gl } = o; let E, B, Z, F, box, dead = false, lite = false, kept = '', snap = null, low = null;
+  // 书里的编号从盖章那一跨页算起：前面几个是负的，0 盖章，往后是 tail 那几个，last() 清点。对外从书的第一张算（BOOK.md），差 S
   const t = tallied(o), k0 = Math.min(o.dpr, 1.5);
   const base = await book({ ...o, photos: [], backdrop: o.backdrop || (() => {}) }, { ...X, cues: cues(N), open: () => now.o,
     async paint(e, b, q) {
-      E = e; B = b; ({ Z, F } = b); await paint(E, B, { ...q, photos: o.photos.slice(0, 2), line: t.line });
+      E = e; B = b; B.last = last; ({ Z, F } = b); await paint(E, B, { ...q, photos: o.photos.slice(0, 2), line: t.line });
       for (let i = S - N; i < S; i += 1) pg.set(i - S, { t: await stops(E, B, { trip: q.trip, pages }, i, k0), k: k0, was: seen(i) });
-      box = await BAG.pack(t, { W: Z.W, H: Z.H, k: B.S * 1.5, make: B.make, rest: B.rest, seed: B.seed }); const p = await closingPage(E, B, { ...t, trip: q.trip }, box.say); pg.set(1, { t: p }); B.lap('清点'); await B.rest();
+      box = await BAG.pack(t, { W: Z.W, H: Z.H, k: B.S * 1.5, make: B.make, rest: B.rest, seed: B.seed }); const p = await closingPage(E, B, { ...t, trip: q.trip }, box.say); pg.set('end', { t: p }); B.lap('清点'); await B.rest();
       gl.useProgram(E.P.page.p); gl.uniform1i(gl.getUniformLocation(E.P.page.p, 'uSn'), 3);
       const raw = now.raw = E.draw; E.draw = (k, m, u, t) => {
         if (k === 'card' && (now.bare || (u.uF[0] < 0 && u.uLf[2] < .5 && upper() !== 0))) return;   // 照片贴在盖章那一页，前面几页翻开时没有
@@ -178,7 +180,7 @@ async function start(o) {
       };
     },
     bag: (list) => { list.forEach((q) => freeCanvas(q.c)); return box.list; },
-    tune(name, t, q) { if (q.lay) now.all = q.lay; return name === 'home' ? { ...tune(q, Z.H), lay: now.all, mv: aim(q) } : q; },
+    tune(name, t, q) { if (q.lay && !now.all.length) now.all = q.lay; if (name !== 'home') return q; const v = { ...tune(q, Z.H), lay: q.lay, mv: aim(q) }; if (v.leaves) { v.up = Math.min(0, v.low); v.leaves = v.leaves.filter((l) => l.i >= 0).map((l) => ({ ...l, k: v.leaf.k })); now.o = v; } return v; },
   });
   // 轻一档：桌面先画成小一号的，再铺满。书、章、票不动
   function small(run) {
@@ -190,7 +192,7 @@ async function start(o) {
   // 上页、下页、半空那张的两面，各是第几个跨页
   const upper = () => (now.o && now.o.up != null ? now.o.up : 0);
   const which = (u, t) => { const f = now.o; if (u.uLf[2] > .5) return (f && f.leaves ? f.leaves.find((q) => q.t * RAD === u.uLf[0] && q.k === u.uLf[1]).i : 0) + (u.uWt[2] > 0 ? 0 : 1); return u.uF_low ? (f && f.leaves ? f.low : t === E.sheet ? 0 : 1) : upper(); };
-  function sheet(u, t) { const n = which(u, t), p = pg.get(n); return n ? (p ? p.t : E.clean) : E.sheet; }
+  function sheet(u, t) { const n = which(u, t), p = pg.get(n === last() ? 'end' : n); return n ? (p ? p.t : E.clean) : E.sheet; }
   // 照片的影子只落在盖章那一页，翻的时候跟着纸走；半空那张的影子落在上页
   function worn(u) { const n = which(u), f = now.o, leaf = u.uLf[2] > .5; if (leaf) return n === 0 && u.uWt[2] < 0 && f && f.pins ? { uA: B.shadows, uO: [0, 0, 1, 0] } : null; return u.uF_low ? null : { ...(n ? { uA: NONE } : null), ...(f && f.shade ? { uLs: f.shade } : null) }; }
   // 翻到头躺着的那张要是在盖章那一页前面，它就是上页：不另画一张
@@ -208,15 +210,19 @@ async function start(o) {
   const card = lifter(gl, Z, o.make, o.ticket, o.dpr), ms = TIMES.long('survival', o.still); if (card) o.keep(card.off); o.lap('票'); await o.rest();
   if (live && !o.still && !o.once) { now.calm = createCalm(gl, { size: E.size, scale: .4, dry: true, desk: (clk, R, dry) => { const [m, u] = now.last; now.raw('desk', m, { ...u, uBg: [u.uBg[0], u.uBg[1], clk / 1000 % 3600, dry ? 2 : 1], uZ: R }, E.desk); } }); o.keep(now.calm.off); await o.rest(); }
   const arrive = (t, al) => { if (card && t >= HOME.rise[0]) { const r = M.rise(t, Z.sw, Z.sh); card.draw({ y: r.y, rz: r.rz, s: 1, bg: r.side }, al); } };
-  const scene = (name, at, clock = TIMES.from[name] + at) => {
+  const shot = (p) => { if (dead) return; kept = ''; back(p.clock == null ? TIMES.from.home : p.clock, 1e6); const q = open1({ ...p, first: -S, low: p.low - S, leaves: (p.leaves || []).map((l) => ({ ...l, i: l.i - S })) }, 1); show({ a: q.a, low: q.low, leaves: q.leaves, up: q.up, pins: 1, cast: q.cast, shade: q.shade, hide: p.hide && (p.hide.id || p.hide), lay: [...lying(now.all, p.items == null || p.items === Infinity ? TALLY.ms : p.items), ...now.pins], glow: p.glow }); };
+  // 停在第 at 个跨页的样子（从书的第一张数），不给就是清点
+  const stay = ({ at = S + last(), items } = {}, clock = 0) => shot({ a: LIFT, low: at, leaves: at ? [{ i: at - 1, t: TOP, k: 0, tw: 0, rest: true }] : [], cast: [0, 1, 0], shade: [0, 1, 0], clock, items });
+  const scene = (name, at, clock = TIMES.from[name] + at, where) => {
     if (dead) return;
     const t = Math.min(at, ms[name]), done = { leaf: { t: TOP, k: 0 }, lay: lying(now.all, TALLY.ms) };
     if (o.still) {
-      const u = t / (ms.home / 2); back(0, 1e6); if (name !== 'home' || u < 1) { show(name === 'pass' || name === 'press' ? {} : done); if (name === 'home' && card) card.veil(cl(u)); return; }
+      const u = t / (ms.home / 2); if (name !== 'home' || u < 1) { if (name === 'pass' || name === 'press') { back(0, 1e6); show({}); } else stay(name === 'home' ? where : undefined, 0); if (name === 'home' && card) card.veil(cl(u)); return; } back(0, 1e6);
       base.scene('home', HOME.gone); arrive(HOME.ms, cl(u - 1)); return;
     }
+    if (name === 'home' && t <= 0) { stay(where, clock); return; }
     if (name === 'pass') { const g = t - PASS.land, f = t < PASS.open[0] ? { ...lift(0), t: -1e9, ...M.air(t, Z, F) } : open1({ ...lifted(t, Z.H, N), first: -N }); back(clock, g > 0 ? g : null); if (t < PASS.ms) { kept = ''; show(f); } else keep('wait', () => show(f), wait); return; }
-    if (name === 'home') { kept = ''; back(clock, 1e6, t > HOME.shut ? t - HOME.shut : null, seg(t, ...HOME.breath)); base.scene(name, t); arrive(t); return; }
+    if (name === 'home') { kept = ''; back(clock, 1e6, t > HOME.shut ? t - HOME.shut : null, seg(t, ...HOME.breath)); base.scene(name, t, { ...where, at: where ? where.at - S : last(), first: -S }); now.o = null; arrive(t); return; }
     back(clock, 1e6);
     if (name === 'press') { if (t < PRESS.hit) keep('wait', () => base.scene(name, t), wait); else { kept = ''; base.scene(name, t); } return; }
     if (t <= TALLY.turn[0]) show({});
@@ -227,12 +233,13 @@ async function start(o) {
   // 前面第 i 个跨页（上下两面）画成最密的那一份。图换过、还没画、只有开场用的半张的才画；画到一半被放掉就不要了
   const busy = new Map(), kf = Math.min(B.k, B.S * 1.6);
   async function load(i) {
-    if (dead || !(i >= 0 && i < S)) return; const id = i - S, old = pg.get(id), was = seen(i); if (old && old.k === kf && same(old.was, was)) return; const me = {}; busy.set(i, me);
-    const t_ = await stops(E, B, { trip: o.trip, pages }, i, kf); if (dead || busy.get(i) !== me) { if (!dead) E.drop(t_); return; }
+    if (dead || !book_()[i]) return; const id = i - S, old = pg.get(id), was = seen(i); if (old && old.k === kf && same(old.was, was)) return; const me = {}; busy.set(i, me);
+    const t_ = await stops(E, B, { trip: o.trip, pages: book_() }, i, kf); if (dead || busy.get(i) !== me) { if (!dead) E.drop(t_); return; }
     busy.delete(i); const had = pg.get(id); if (had) E.drop(had.t); pg.set(id, { t: t_, k: kf, was }); kept = '';
   }
-  function drop(i) { busy.delete(i); const p = i < S && pg.get(i - S); if (!p || dead) return; E.drop(p.t); pg.delete(i - S); kept = ''; }
-  function seen(i) { return ['up', 'down'].flatMap((q) => pages[i][q].stops.map((s) => s.image)); }
+  function drop(i) { busy.delete(i); const p = i !== S && pg.get(i - S); if (!p || dead) return; E.drop(p.t); pg.delete(i - S); kept = ''; }
+  function book_() { return [...pages, null, ...tail]; }
+  function seen(i) { const p = book_()[i]; return [p.up, p.down].flatMap(shown); }
   // 翻开以前的几页时，照片跟着盖章那一页的上半页一起走
   B.shadows = new Float32Array(8); B.cards.filter((c) => c.print).forEach((c, i) => B.shadows.set([c.x - Z.W / 2, c.y, c.w / 2, c.h / 2], i * 4)); now.pins = E.cards.map((c) => ({ id: c.id, of: c.of, s: 0, up: 1, m: c.m, t: c.tx, on: 1, lift: 0 }));
   if (pages.every((p) => [...p.up.stops, ...p.down.stops].every((s) => s.image))) { E.drop(E.raw); E.raw = null; }
@@ -241,7 +248,7 @@ async function start(o) {
   return {
     ...base, ms, calm: now.calm && now.calm.frame, cues: o.still ? { pass: [], press: [], tally: [], home: [] } : { ...base.cues, tally: TURN.map(([a, d]) => [Math.round(a + d * .92), 'tick']), home: [[HOME.shut, 'snap'], [HOME.rise[1], 'tick']] }, scene,
     get level() { return lite ? 1 : 0; }, set level(n) { if (!!n !== lite) { lite = !!n; kept = ''; } }, pace: pacer({ ...THRIFT, get: () => (lite ? 1 : 0), set: () => { lite = true; kept = ''; } }),
-    shot: (p) => { if (dead) return; kept = ''; back(p.clock == null ? TIMES.from.home : p.clock, 1e6); const q = open1({ ...p, first: -S, low: p.low - S, leaves: (p.leaves || []).map((l) => ({ ...l, i: l.i - S })) }, 1); show({ a: q.a, low: q.low, leaves: q.leaves, up: q.up, pins: 1, cast: q.cast, shade: q.shade, hide: p.hide && (p.hide.id || p.hide), lay: [...lying(now.all, TALLY.ms), ...now.pins] }); },
+    shot,
     sheets: S, load, drop,
     things: [...base.things.map((q) => { const v = box.list.find((n) => n.id === q.id); return { ...q, s: q.s + S, name: v ? v.name : q.name }; })],
     async lift(id) { const v = box.list.find((q) => q.id === id && !q.of); if (!v) return base.lift(id); return { canvas: await box.big(id, Math.min(1000 / v.w, MAX_SIDE / Math.max(v.w, v.h))), w: v.w, h: v.h }; },

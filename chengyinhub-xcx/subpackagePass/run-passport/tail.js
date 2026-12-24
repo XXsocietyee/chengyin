@@ -26,7 +26,7 @@ function sum(x, { W, H }, { side, data: d }, up) {
   cells(x, list, b, list.length > 3 ? 2 : 1, W * .1, W);
 }
 function got(x, { W, H }, { side, data: d }, up) {
-  const b = { x: W * L, y: H * .08, w: W * (1 - 2 * L), h: H * .84 }, wide = side === 'wide', all = d.badges.concat(d.cards), rows = all.length ? all : d.rewards, n = Math.ceil(rows.length / 2), part = !wide || (rows.length < 2 && up) ? rows : up ? rows.slice(0, n) : rows.slice(n), say = d.badges.length && up ? `徽章 ${d.badgeGot} / ${d.badgeTotal}` : '';
+  const b = { x: W * L, y: H * .08, w: W * (1 - 2 * L), h: H * .84 }, wide = side === 'wide', all = d.badges.concat(d.cards), rows = all.length ? all : d.rewards, n = Math.ceil(rows.length / 2), part = !wide || (rows.length < 2 && up) ? rows : up ? rows.slice(0, n) : rows.slice(n), say = d.badges.length && up ? `徽章 ${d.badgeGot}${d.badgeTotal ? ` / ${d.badgeTotal}` : ''}` : '';
   if (!part.length) { word(x, say || rows[0].name || '', b, W * .1, W, true); return; }
   if (say) { word(x, say, { ...b, h: b.h * .2 }, W * .06, W, true); b.y += b.h * .24; b.h *= .76; }
   cells(x, part, b, all.length ? Math.min(3, part.length) : part.length > 2 ? 2 : 1, 0, W, (q, c) => {
@@ -50,4 +50,9 @@ function sayTail({ kind, data: d }) {
   return d.badges.concat(d.cards).map((q) => q.name).concat(d.rewards.map((q) => `${q.name} ${q.taken ? '已领' : '没领'}`)).filter(Boolean).join('，');
 }
 
-module.exports = { paintTail, sayTail, KEEP };
+// 四本各有自己的画法（<套>-sum.js）：把一面交给它。o 同那一套画各站的，up 真是上页，wide 的两面各画一次
+const onto = ({ paintSum, paintGot, paintCard }) => (x, { W, H }, f, up, o) => ({ sum: paintSum, got: paintGot, card: paintCard })[f.kind](f.side, f.data, { ...o, x, W, H, up: !!up });
+// 一面里用到的图，读好的；拿来认图换过没有
+const shown = (f) => (f.stops ? f.stops.map((s) => s.image) : f.kind === 'got' ? f.data.badges.concat(f.data.cards).map((q) => q.image) : [f.data.image]).map((v) => v || null);
+
+module.exports = { onto, shown, paintTail, sayTail };
