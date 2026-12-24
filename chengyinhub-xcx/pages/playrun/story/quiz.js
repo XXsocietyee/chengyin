@@ -188,6 +188,7 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizFolded(q) { if (this._quizNow !== q || !q.fold || q.folded) return; q.folded = true; this.closePlayKit() },
   _quizDone(q, p) {
     q.done = true
+    this._quizFly = Date.now() + FLY_MS                       // 落地以前，下一站的题来了也先等着（play-quiz.js）
     clearTimeout(this._quizW)
     const now = this.data.playKit || {}
     if (passed(q.kit)) {

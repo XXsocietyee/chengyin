@@ -58,6 +58,7 @@
 .qs.is-read .qs__kid{opacity:0;pointer-events:none}
 .qs.is-over .qs__kid{opacity:.28;transition:opacity .4s} /* 时间到、次数用完：题板还在原处，压暗，不接手指 */
 .qs.is-fly .qs__kid,.qs.is-fly .qs__r,.qs.is-fly .qs__go,.qs.is-fly .qs__veil{opacity:0;pointer-events:none;transition:opacity .25s}
+.qs.is-fly .qs__back{opacity:0;pointer-events:none;transition:opacity .2s} /* 故事页自己的返回按钮已经在底下同一处 */
 .qs.is-leave .qs__kid,.qs.is-leave .qs__q,.qs.is-leave .qs__m,.qs.is-leave .qs__hint,.qs.is-leave .qs__time,.qs.is-leave .qs__back,.qs.is-leave .qs__r,.qs.is-leave .qs__go,.qs.is-leave .qs__img{opacity:0;pointer-events:none;transition:opacity .16s} /* 回故事：题先让开，字倒着收回去 */
 .qs.is-leave{pointer-events:none}
 .qs.is-leave .qs__veil{opacity:0;transition:opacity .34s .24s}

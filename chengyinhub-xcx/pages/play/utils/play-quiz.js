@@ -67,6 +67,8 @@ function methods(req) {
   /* ---------- 该不该接 ---------- */
   _quizKey(kit) { return [(this.data.advancedPlay.node || {}).nodeId, kit && kit.sessionId].map(str).join('|') },
   _quizRun() { return str((this._routeState || {}).sessionId) || 'one' },
+  /** 这一站会由新题面接：它自己从正文里长出来，前面不盖外观转场（不然正读着就黑一下） */
+  _quizWill(node) { return !!this._quizC && this._quizBad !== this._quizRun() && !!node && !!node.advancedConfig && TYPES.some((t) => (node.advancedConfig[t] || {}).enabled) },
   _quizNode() { return str((this.data.advancedPlay.node || {}).nodeId) },
   _quizOn() { return !!(this.data.playKit || {}).quiz },
   /** playKit 的新状态从这里过一遍：接的话改成整屏、旧面板都不出；不接就原样 */
@@ -90,8 +92,8 @@ function methods(req) {
     if (state.readyForBase && passed(kit) && !this.data.isPreview) return this.data.chapterFull ? this._quizHold(key, LEFT_MS, wait) : state
     if (!this._quizC) return this._quizFetch() ? this._quizHold(key, PACK_MS, wait) : state
     if (!this._quizC.kindOf(kit, lookOf(this.data.lookClass))) return state
-    const left = this._quizLeft(kit)
-    if (left > 0) { const a = this._quizAuto[this._quizNode()]; if (!a.aimed) { a.aimed = true; this._quizAim(true) } this._quizSoon(left); return wait }
+    const left = Math.max(this._quizLeft(kit), (this._quizFly || 0) - Date.now())
+    if (left > 0) { const a = (this._quizAuto || {})[this._quizNode()]; if (a && !a.aimed) { a.aimed = true; this._quizAim(true) } this._quizSoon(left); return wait }
     const d = this.data.dice, stage = !!(d && d.on && this._dice && this._dice.ready())
     if (stage && d.scene !== 'story' && ['boot', 'read', 'off'].indexOf(d.scene) < 0) return wait   // 骰子那一场演完再开
     const stop = stage && d.scene === 'story' ? this._dice.stopOf(this._quizNode()) : 0
@@ -142,6 +144,7 @@ function methods(req) {
     this._quizNow = null
     clearTimeout(this._quizW); clearTimeout(this._quizT); clearTimeout(this._quizS); this._quizHeld = ''
     if (q && q.stop && q.sent && !q.done && !q.shut && this._diceStage) this._diceStage.tell('question-close')
+    if (q && q.done && this._quizFly > Date.now()) return   // 成品图还在飞：外壳留到落地，_quizDone 的定时器收
     if (this.data.quiz.show || this.data.quiz.lock || this.data.quiz.veil || this.data.quiz.data) this.setData({ quiz: q && q.folded && !q.stop ? Object.assign({ kept: true }, OFF) : OFF })
   },
   /** 退回现有面板，接着同一个 kit 做。bad = 新题面在这一局里起不来，后面的站也不再试 */

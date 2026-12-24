@@ -77,7 +77,7 @@ function server(o) {
     const p = g.plain || (g.plain = { judges: {}, tries: 0, limit: o.limit || 0, over: false, hit: false, missed: false })
     if (r.method === 'GET') return { code: 200, data: Object.keys(p.judges).length ? R.plainView(p) : off }
     const c = JSON.parse(q.payload), kind = c.again ? '' : c.pair ? 'match' : c.rows ? 'sorting' : c.text !== undefined ? 'spell' : 'order', was = p.tries
-    try { R.plainCheck(p, Object.assign({}, c, { nodeId: String(q.nodeId), seq: Number(q.seq), kind, fail: '', word: '', wait: 0, answer: kind && answerOf(kind, D[kind]) })) } catch (e) { return { code: 500, errorCode: e.code || e.message } }
+    try { R.plainCheck(p, Object.assign({}, c, { nodeId: String(q.nodeId), seq: Number(q.seq), kind, fail: kind && D[kind].no || '', word: '', wait: 0, answer: kind && answerOf(kind, D[kind]) })) } catch (e) { return { code: 500, errorCode: e.code || e.message } }
     g.version += 1; if (p.tries > was) g.state[g.segs.find((k) => !g.done[k])].attempts += 1
     return { code: 200, data: R.plainView(p) }
   }
