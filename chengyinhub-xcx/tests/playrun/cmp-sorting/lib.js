@@ -11,14 +11,15 @@ const serve = (dir) => new Promise((ok) => { const s = http.createServer((q, r) 
 
 /* 两边共用。过渡跟假时钟走，第一次看见时从零算起（真的时间已经走了几十毫秒，机器快慢不同，不能算进去）；不截图的帧欠着不画（软件显卡慢），要截图或者题自己要读画布时补上，画的内容不变 */
 const COMMON = () => {
+  // 网页判错那圈红光（.fl-h）挂在题外面，也跟着走；别的题外动画直接到底
   // 动画一出现就停住：机器忙的时候，300 毫秒的抖动会在真的时间里先演完，图上就没有了
   const held = new WeakSet(), HOLD1 = (a) => { if (held.has(a)) return; held.add(a); a.pause(); a.currentTime = 0; }, an0 = Element.prototype.animate;
-  Element.prototype.animate = function (...x) { const a = an0.apply(this, x); if (this.closest('.jn,.qs')) HOLD1(a); return a; };
-  document.addEventListener('transitionrun', (e) => { if (e.target.closest && e.target.closest('.jn,.qs')) e.target.getAnimations({ subtree: !!e.pseudoElement }).forEach(HOLD1); }, true);
+  Element.prototype.animate = function (...x) { const a = an0.apply(this, x); if (this.closest('.jn,.qs,.fl-h')) HOLD1(a); return a; };
+  document.addEventListener('transitionrun', (e) => { if (e.target.closest && e.target.closest('.jn,.qs,.fl-h')) e.target.getAnimations({ subtree: !!e.pseudoElement }).forEach(HOLD1); }, true);
   const SEE = () => { const L = window.TRACE, q = L && document.querySelector('.jn-q,.qs__stem'); if (!q) return; const b = q.getBoundingClientRect(); let a = 1; for (let x = q; x && x.id !== 'ph' && x.id !== 'phone'; x = x.parentElement) a *= Number(getComputedStyle(x).opacity); L.push([b.left, b.top, a]); };   // 每一帧题面在哪、多透明
-  window.PUMP = (ms) => { document.getAnimations().forEach((a) => { try { const el = a.effect.target; if (!el.closest('.jn,.qs')) { if (el.closest('#ph') && Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish(); return; } HOLD1(a); const t = Number(a.currentTime) + ms, e = a.effect.getComputedTiming().endTime; if (Number.isFinite(e) && t >= e) a.finish(); else a.currentTime = t; } catch (_) { /* 已经没了 */ } }); };
+  window.PUMP = (ms) => { document.getAnimations().forEach((a) => { try { const el = a.effect.target; if (!el.closest('.jn,.qs,.fl-h')) { if (el.closest('#ph') && Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish(); return; } HOLD1(a); const t = Number(a.currentTime) + ms, e = a.effect.getComputedTiming().endTime; if (Number.isFinite(e) && t >= e) a.finish(); else a.currentTime = t; } catch (_) { /* 已经没了 */ } }); };
   // 过渡先走、帧后跑，和浏览器一样：帧里新起的从零算起，下一帧才动。反过来的话，帧里起的会白多走一帧，手指事件里起的不会，抖的那几段就接不上
-  window.SEEN = () => { document.getAnimations().forEach((a) => { try { if (a.effect.target.closest('.jn,.qs')) HOLD1(a); } catch (_) { /* 已经没了 */ } }); SEE(); };
+  window.SEEN = () => { document.getAnimations().forEach((a) => { try { if (a.effect.target.closest('.jn,.qs,.fl-h')) HOLD1(a); } catch (_) { /* 已经没了 */ } }); SEE(); };
   window.FINGER = (mk) => { let el = null; return { down(p) { el = document.elementFromPoint(p[0], p[1]); mk(el, 'down', p); }, move(p) { if (el) mk(el, 'move', p); }, up(p) { if (el) mk(el, 'up', p); el = null; } }; };
   // 从清屏起，这一帧传的数、画的块都记下来；补的时候整帧重放一遍
   const G = WebGLRenderingContext.prototype, raw = {}, owed = new Map(); let on = true;
