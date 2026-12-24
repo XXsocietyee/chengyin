@@ -253,7 +253,7 @@ function createModel(o) {
     if (g.over) { g.live = false; return mat === 'cyber' && !still; }
     let on = false;
     if (g.shown < 1) { g.shown = cl(t / 0.8); on = true; }
-    if (g.intro && t < 0.25) { place(); g.live = true; return true; }
+    if (g.intro && t < 0.25) { place(); return true; }
     if (!g.intro && wantDemo && !nudge && !busy() && !handsOn()) { wantDemo = false; nudge = { a: 1, b: 1, at, k: 0.8 }; }
     if (nudge) {
       const u = (at - nudge.at) / 0.55;

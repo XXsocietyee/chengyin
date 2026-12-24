@@ -140,7 +140,7 @@ Component({
       if (!this.loop) this.loop = (dt, now) => {
         if (!this.m) return false;
         const on = this.m.step(dt, now);
-        if (this.m && this.pen) { if (this.m.g.set || !this.m.g.live) this.st.rest(); else this.st.move(now); this.pen.paint(this.m.g, this.m.height); this.fade(); if (this.m.g.set && !this.pic) this.pic = this.snap(); }
+        if (this.m && this.pen) { if (this.m.g.set || this.m.g.live === false) this.st.rest(); else this.st.move(now); this.pen.paint(this.m.g, this.m.height); this.fade(); if (this.m.g.set && !this.pic) this.pic = this.snap(); }
         return on;
       };
       this.clk.kick(this.loop);
