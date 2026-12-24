@@ -72,7 +72,7 @@ test('个人最佳和解谜一样，后面写「分」；有步数、没步数�
 });
 test('路线卡的「保存图片」「分享」在书下面那一排：不压书、不出屏，和别的面的「分享」同一排', () => {
   const read = (n) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../subpackagePass/run-passport', n), 'utf8'), wxml = read('index.wxml'), css = read('index.wxss'), row = /\.rp__acts \{[^}]*bottom: calc\((\d+)rpx \+ env\(safe-area-inset-bottom\)\)[^}]*height: (\d+)rpx/.exec(css);
-  assert.match(wxml, /class="rp__acts"><view wx:if="\{\{pair\}\}" class="rp__pair">.*data-type="save".*data-type="share"/); assert.doesNotMatch(/\.rp__pair \{[^}]*\}/.exec(css)[0], /position/);
+  assert.match(wxml, /class="rp__acts [^"]*"><view wx:if="\{\{pair\}\}" class="rp__pair">.*data-type="save".*data-type="share"/); assert.doesNotMatch(/\.rp__pair \{[^}]*\}/.exec(css)[0], /position/);
   for (const [sw, sh, safe] of [[320, 568, 0], [360, 640, 0], [375, 667, 0], [414, 736, 0], [375, 812, 34], [390, 844, 34], [430, 932, 34]]) { const Z = Kit.measure(sw, sh), F = Kit.fit(Z, Kit.FOOT), P = Kit.pose(1, 0, Z), low = Math.max(...[-1, 1].map((k) => P.go([k * (Z.W / 2 + Z.E), Z.H + Z.E, -13], F.s)[1])) + sh / 2 + F.open[1], top = sh - safe - (+row[1] + +row[2]) * sw / 750; assert.ok(low < top, `${sw}×${sh} 书底 ${low} 按钮顶 ${top}`); }
 });
 

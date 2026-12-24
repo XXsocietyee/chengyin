@@ -13,17 +13,15 @@ function shows(im, make) {
   for (let i = 3; i < d.length; i += 4) if (d[i]) return true;
   return false;
 }
-// 空的报一行，真机上看得见。不写地址
-const empty = (what, im) => console.warn(`[passport-pic] ${what}画出来是空的 ${im.width}×${im.height}`);
 
 function createPics({ canvas, make, rest, more = () => {}, wait = 4000 }) {
   const assets = createAssets({ canvas, base: '', limit: AT_ONCE, wait }), kept = new Map(), queue = [];
-  let busy = 0, off = false, count = 0;
+  let busy = 0, off = false;
   function put(url, im, side = SIDE) {
     if (off || kept.get(url) || !im || !(im.width > 0)) return;
     const k = Math.min(1, side / Math.max(im.width, im.height)), c = make(Math.max(1, Math.round(im.width * k)), Math.max(1, Math.round(im.height * k)));
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    count += 1; if (!shows(c, make)) { freeCanvas(c); empty(`第 ${count} 张`, im); return; }
+    if (!shows(c, make)) { freeCanvas(c); console.warn('[passport-pic] 站图或背包图画出来是空的'); return; } // 真机上看得见
     kept.set(url, c);
   }
   async function one({ urls, side }) {
@@ -48,4 +46,4 @@ function createPics({ canvas, make, rest, more = () => {}, wait = 4000 }) {
   };
 }
 
-module.exports = { createPics, shows, empty };
+module.exports = { createPics, shows };

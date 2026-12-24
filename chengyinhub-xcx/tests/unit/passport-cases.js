@@ -434,7 +434,7 @@ for (const look of LOOKS) for (const blank of [false, true]) test(`${look}：${b
   const lines = [], { warn } = console; console.warn = (s) => lines.push(s); const m = mount({ look, film: true, data: sites() }), { got, back } = peep(m, look); m.log.blank = blank;
   try {
     await until(m, () => m.vm.data.ready && m.vm._job.pics.done, '备好'); const job = m.vm._job, stops = got.pages.flatMap((p) => [p.up, p.down]).flatMap((f) => f.stops || []); assert.ok(stops.length);
-    if (blank) { stops.forEach((s) => assert.equal(s.image, null)); assert.deepEqual([got.photos.length, got.trip.photos.length, got.ticket.image], [0, 0, null]); assert.ok(lines.some((s) => /第 \d+ 张画出来是空的 40×30/.test(s)), lines.join()); assert.doesNotMatch(lines.join(), /jpg/); return; }
+    if (blank) { stops.forEach((s) => assert.equal(s.image, null)); assert.deepEqual([got.photos.length, got.trip.photos.length, got.ticket.image], [0, 0, null]); assert.ok(lines.includes('[passport-pic] 站图或背包图画出来是空的') && lines.includes('[passport-pic] 票或照片画出来是空的'), lines.join()); assert.doesNotMatch(lines.join(), /jpg/); return; }
     assert.ok(stops.some((s) => s.image)); stops.forEach((s) => assert.ok(!s.image || s.image.inked, `${s.name} 是空的`)); assert.ok(job.pics.get('site-0.jpg')); assert.deepEqual([got.photos.map((p) => p.kind), got.ticket.image.kind, lines], [['2d'], '2d', []]);
   } finally { console.warn = warn; back(); m.end(); }
 });
