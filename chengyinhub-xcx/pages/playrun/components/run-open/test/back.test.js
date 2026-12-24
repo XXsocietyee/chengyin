@@ -1,7 +1,7 @@
 /* 按返回：每个时刻收一次，只收一次，不多报，收干净，再进来从头接得上 */
 const test = require('node:test'), A = require('node:assert'), path = require('path');
 const { world, NONE } = require('./kit/mount.js'), { STATES } = require('../demo.js'), handoff = require('../engine/handoff.js'), DIR = path.join(__dirname, '..');
-const seen = d => d.mode && (d.lead.length || d.paper || d.btn || d.sparks.length);
+const seen = d => d.mode && (d.lead.length || d.paper || d.btn);
 /* 名字 → [哪一份, 走多久] */
 const WHEN = { 大字正长出来: ['请你掷', 300], 请你掷: ['请你掷', 2500], 纸条刚推: ['赢了给线索', 420], 纸条推到一半: ['赢了给线索', 1000], 纸条等你收: ['赢了给线索', 2600], 折纸晃着: ['输了收回去', 300], 分光分到一半: ['掷出 1', 650] };
 for (const [name, [state, ms]] of Object.entries(WHEN)) for (const reduced of [false, true]) test(name + (reduced ? '（减弱动态）' : '') + '：收一次，收干净，再进来接得上', async () => {

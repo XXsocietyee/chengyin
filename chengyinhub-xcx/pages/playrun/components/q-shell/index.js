@@ -1,5 +1,6 @@
 // 七种题的外壳：只做接线。什么时候变成什么样在 machine.js，尺寸在 layout.js，宠物在 cue.js。
 const base = require('../../core/base-behavior.js');
+const { readBig } = require('../../core/measure.js');
 const { skinVars } = require('../../skins/index.js');
 const { colors: palette } = require('../q-kit/colors.js');
 const { createNudge } = require('../../core/nudge.js');
@@ -270,7 +271,7 @@ Component({
         if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return;
         if (BOXED.indexOf(kind) >= 0 && !this._petBox) { this._hold = x; return; }   /* 站哪、缩不缩要看题画到多低，等它 settle 带来 */
         const a = cue.bad(c, { pet: p.pet, area: this.data.area, box: this._boxFor(kind), nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintOn });
-        if (a) { this._tip(a.tip); delete a.tip; q.bad(a); this._sad = kind === 'order' && !a.tight && !a.hint ? this._clk.now() + 2700 : 0; }
+        if (a) { this._tip(a.tip); delete a.tip; q.bad(a); this._sad = kind === 'order' && !a.tight && !a.hint ? this._clk.now() + 3500 : 0; }
       });
     },
     // 一答对它就从边上走进来。站哪要等回复排好（_read 量完放在 _stand）
@@ -323,7 +324,7 @@ Component({
     onNext() { this._m.next(this._clk.now()); this._flush(); },
     onClose() { this.fireAct('close'); },
     // 底下没地方说话时，那条线索放在「提示」旁边，七秒后自己走。照原型 kinds/order/pet.js 的 .od-tip
-    _tip(on) { this._off('tip'); if (!on) { if (this.data.tip) this.setData({ tip: '' }); return; } this.setData({ tip: SAY.hint[0], tipIn: false }, () => this._later('tip', 30, () => { this.setData({ tipIn: true }); this._later('tip', 7000, () => this.setData({ tip: '' })); })); },
+    _tip(on) { this._off('tip'); if (!on) { if (this.data.tip) this.setData({ tip: '' }); return; } this.setData({ tip: SAY.hint[0], tipPx: 14 * readBig(), tipIn: false }, () => this._later('tip', 30, () => { this.setData({ tipIn: true }); this._later('tip', 7000, () => this.setData({ tip: '' })); })); },
     onTip() { this._tip(false); this.onHint(); },
     onPetAct(e) { if ((e.detail || {}).type === 'pet.hint') this.onHint(); },
     /* 圆形句号整屏翻色：胶囊和时间跟着换。dark = 这时的底是深的，字用白。bg 是空 = 收尾了，底还给故事，返回按钮的圆底也回来 */

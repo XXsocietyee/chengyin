@@ -137,7 +137,7 @@ const methods = {
   _orderEnter() {
     if (!this._lead) return false
     this._lead = false
-    const keep = (this.data.chapterParas || []).find((p) => p && p.routeAfter), look = this.data.lookSheet ? 'paper' : this.data.lookCity ? 'cyber' : ''
+    const keep = (this.data.chapterParas || []).find((p) => p && p.routeAfter), look = this.data.lookSheet ? 'paper' : (this._look || {}).style === 'CYBER' ? 'cyber' : ''
     const end = () => { if (this.data.chEnter) this.setData({ chEnter: '' }) }
     clearTimeout(this._chEnterSafe)
     this._chEnterSafe = setTimeout(() => { if (!this._playDisposed) end() }, 3200)

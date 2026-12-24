@@ -1,3 +1,4 @@
+@import "../../skins/bubble.wxss";
 .qs{position:absolute;left:0;top:0;right:0;bottom:0;z-index:28;overflow:hidden;color:var(--pr-ink)}
 .qs__veil{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--qs-veil);transition:opacity .4s}
 .qs__kid{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;transition:transform .25s}
@@ -18,9 +19,9 @@
 .qs__late{position:absolute;left:0;right:0;justify-content:center;z-index:2}
 .qs__retry{display:inline-block;min-width:96px;height:44px;box-sizing:border-box;padding:0 18px;border-radius:22px;background:var(--qs-k);color:var(--pr-bg);font-size:15px;font-weight:600;line-height:44px;text-align:center;pointer-events:auto} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
 .qs__again{position:absolute;right:0;top:0}
-.qs__tip{position:absolute;z-index:4;left:112px;height:36px;padding:0 14px;border-radius:5px 18px 18px 18px;background:#fff;color:#111;font-family:var(--pr-ui);font-size:14px;font-weight:500;line-height:36px;text-decoration:underline;white-space:nowrap;opacity:0;transform:translateX(-10px) scale(.9);transition:opacity .26s ease-out,transform .26s ease-out} /* ds-ok 照原型 kinds/order/pet.css 的 .od-tip */
+.qs__tip{position:absolute;z-index:4;left:112px;min-height:36px;padding:0 15px 0 14px;border-radius:5px 18px 18px 18px;font-family:var(--pr-ui);font-size:14px;font-weight:500;line-height:36px;white-space:nowrap;opacity:0;transform:translateX(-10px) scale(.9);transition:opacity .26s ease-out,transform .26s ease-out} /* ds-ok 照原型 kinds/order/pet.css 的 .od-tip */
 .qs__tip.is-in{opacity:1;transform:none}
-.qs__tip::after{content:'';position:absolute;left:0;top:-4px;right:0;bottom:-4px}
+.qs__tiphit{position:absolute;left:0;top:-4px;right:0;bottom:-4px}
 .qs__again.is-off{opacity:.45}
 .qs__say.is-by{width:auto;margin-right:128px}
 .qs__live{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0}

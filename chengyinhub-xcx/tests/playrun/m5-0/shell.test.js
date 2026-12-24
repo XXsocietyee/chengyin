@@ -55,7 +55,7 @@ t('竹简自己把那句话写在坏掉的那一项上：外壳不再写一遍�
 t('宠物：第二次错问要不要提示；只剩一颗心换一句；没心了不来；答对站位；换谁都不写死名字', () => {
   const miss = (P) => { P.row('她早就忘了这件事'); P.judge(); P.clk.go(1500); };
   let P = page('choice'); miss(P); miss(P); eq(P.pet[1][1].hint, true); P.s.onPetAct({ detail: { type: 'pet.hint' } }); eq(P.got.filter((x) => x.type === 'hint').length, 1);
-  P = page('choice', { run: { stat: { hp: 1 } } }); miss(P); eq(P.pet[0][1].line, '只剩一颗心了，慢慢来。'); P = page('choice', { run: { stat: { hp: 0 } } }); miss(P); eq(P.pet.length, 0);
+  P = page('choice', { run: { stat: { hp: 1 } } }); miss(P); eq(P.pet[0][1].line, 'HP 只剩 1 了，慢慢来。'); P = page('choice', { run: { stat: { hp: 0 } } }); miss(P); eq(P.pet.length, 0);
   ['peng', 'douya', 'gudu', 'mashu', 'mian'].forEach((pet) => { const Q = page('choice', { pet }); Q.row('她以为带子没送到'); Q.judge(); Q.clk.go(1600); const g = Q.pet.find((x) => x[0] === 'good')[1]; eq(g.first, true); assert.ok(g.by >= 0.5 && g.by <= 0.92); assert.ok(!/阿蓬/.test(JSON.stringify(g))); });
 });
 t('宠物：站位和时机听各题自己的 pet.js', () => { const cue = require('../../../pages/playrun/components/q-shell/cue.js'), c = { bad: ['甲'], wait: { ok: 1.8, ok2: 0.8, bad: 1.75 }, spot: (a, b) => ({ right: b.n, bottom: 2, by: 0.9, tight: b.tight }) }, o = { nth: 1, hp: 3, area: {}, box: { n: 7 }, pet: 'mian' }; eq(cue.bad(c, o), { nth: 1, hp: 3, hint: false, wait: 0, right: 7, bottom: 2, by: 0.9, tight: undefined, line: '甲' }); eq(cue.bad(c, { ...o, box: { tight: true } }).line, ''); eq([cue.delay(c), cue.delay(c, true), cue.delay({})], [1710, 0, 480]);
