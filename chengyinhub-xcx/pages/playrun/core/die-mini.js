@@ -1,6 +1,6 @@
-/* 小骰子：纪念卡、结算面板、结局最后一行共用。纯二维画布，不依赖微信。
+/* 小骰子：正文、结算面板、结局最后一行、分享图共用。纯二维画布，不依赖微信。
  *   paint(ctx, { x, y, size, rot }, die, colors)   x,y 是中心；size 是外框边长；rot 是角度（度）
- *   colors = palette(dieBase, 'card' | 'line')     card：卡上的深底亮棱；line：正文里的一颗
+ *   colors = palette(dieBase, 'card' | 'line')     card：深底亮棱；line：正文里的一颗
  * 数字、过没过、是不是幸运，只认 die 里服务器给的值；没有 ok 就画没掷完的素色，没有数就不写数。 */
 const tint = require('./tint.js');
 

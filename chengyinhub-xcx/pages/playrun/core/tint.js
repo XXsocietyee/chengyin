@@ -1,5 +1,5 @@
 /* 颜色算术：只认 #rrggbb。对比度按 WCAG 算。 */
-const { rgb, lum, contrast } = require('../../skins/color.js');
+const { rgb, lum, contrast } = require('../skins/color.js');
 const hex = (v) => '#' + v.map((n) => Math.round(Math.max(0, Math.min(255, n))).toString(16).padStart(2, '0')).join('');
 const mix = (a, b, t) => { const q = rgb(b); return hex(rgb(a).map((v, i) => v + (q[i] - v) * t)); };
 const alpha = (c, a) => 'rgba(' + rgb(c).join(',') + ',' + a + ')';
