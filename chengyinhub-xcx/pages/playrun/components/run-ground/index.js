@@ -12,8 +12,8 @@
      gaze({dz, dx})  掷骰时镜头往前压了多少、往旁边挪了多少（地面单位），纸本的地和远处的城跟着动 */
 const { createScene } = require('./scene.js');
 const { theme } = require('./themes.js');
-const { createSheets } = require('../run-pet/sheets.js');
-const { store } = require('../run-pet/store.js'), { still } = require('../run-pet/still.js');
+const { createSheets } = require('../run-pet/sheets.js'), { shared, low, join, leave } = require('../run-pet/pool.js');
+const { still } = require('../run-pet/still.js');
 const { idOf } = require('../run-pet/pets.js');
 const { PETS } = require('../../core/pet.js');
 /* 读屏用的名字，挂上去就不变，不走 setData */
@@ -38,7 +38,7 @@ Component({
     mode(m) { if (this._s) { this._s.setMode(m); this._sky(); this._size(); this._run(); } },
     reduced(b) { if (this._s) { this._s.setReduced(b); this._run(); } }
   },
-  lifetimes: { attached() { this._on = true; this._low = () => { if (this._s) this._s.slim(); }; if (wx.onMemoryWarning) wx.onMemoryWarning(this._low); this._build(); }, detached() { this._on = false; if (wx.offMemoryWarning) wx.offMemoryWarning(this._low); this._drop(); } },
+  lifetimes: { attached() { this._on = true; join(); this._low = () => { low(); if (this._s) this._s.slim(); }; if (wx.onMemoryWarning) wx.onMemoryWarning(this._low); this._build(); }, detached() { this._on = false; if (wx.offMemoryWarning) wx.offMemoryWarning(this._low); this._drop(); leave(); } },
   pageLifetimes: { show() { this._hid = false; if (this._s && !this._off) this._run(); }, hide() { this._hid = true; this._halt(); if (this._s) this._s.pause(); }, resize() { this._measure(); } },
   methods: {
     _build() {
@@ -48,7 +48,7 @@ Component({
         W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, roof: this._roof, reduced: d.reduced, data: d.data, scene: d.scene, scale: this._fit().k,
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         load: () => (this._cv ? this._cv.createImage() : null),
-        sheets: clock => createSheets({ make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
+        sheets: clock => createSheets({ pool: shared(d.pet), clock, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage' }),
         onView: v => this._show(v), emit: (n, e) => this.triggerEvent(n, e)
       });
       this._sky(); this._place(); wx.nextTick(() => this._measure());

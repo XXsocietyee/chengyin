@@ -1,7 +1,7 @@
 /* 宠物本体：故事角落（corner）和做题（quiz）。接口见同目录 API.md，行为在 core.js，这里只管画布、setData 和手指。 */
 const { createPet, BOX, TALL } = require('./core.js');
-const { createSheets } = require('./sheets.js');
-const { store } = require('./store.js'), { still } = require('./still.js');
+const { createSheets } = require('./sheets.js'), { shared, low, join, leave } = require('./pool.js');
+const { still } = require('./still.js');
 const { paint, shade } = require('./painter.js');
 const { tint, free } = require('./tint.js');
 const { canvasClock } = require('../../core/clock.js');
@@ -34,7 +34,7 @@ Component({
     run() { this._feel(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }
   },
-  lifetimes: { attached() { this._on = true; this._build(); }, detached() { this._on = false; this._drop(); } },
+  lifetimes: { attached() { this._on = true; join(); this._low = () => low(); if (wx.onMemoryWarning) wx.onMemoryWarning(this._low); this._build(); }, detached() { this._on = false; if (wx.offMemoryWarning) wx.offMemoryWarning(this._low); this._drop(); leave(); } },
   pageLifetimes: {
     show() { this._hid = false; if (this._clk) this._free = this._clk.now(); if (this._core && !this._stopped) this._run(); }, hide() { this._hid = true; this._halt(); if (this._core) this._core.pause(); },
     resize() { this._measure(); }
@@ -46,7 +46,7 @@ Component({
       const win = wx.getWindowInfo();
       this._core = createPet({ base: () => (this._clk ? this._clk.now() : 0),
         W: win.windowWidth, H: win.windowHeight, safe: win.safeArea ? Math.max(0, win.screenHeight - win.safeArea.bottom) : 0, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.plain || !/^(corner|quiz)$/.test(d.mode) ? d.data : { tucked: mind.get(), ...d.data }, onTuck: mind.set,
-        sheets: clock => createSheets({ make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
+        sheets: clock => createSheets({ pool: shared(d.pet), clock, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small' }),
         onView: v => this._show(v), mood: MOOD_ON && (hp => mood.text(this._mood().hurt(hp), d.pet)), emit: (n, e) => (n === 'act' ? this.fireAct(e.type) : n === 'feel' ? this.fireFeel(e.name === 'tap' ? 'press' : e.name) : this.fireDone(e))
       });
       wx.nextTick(() => this._measure());
