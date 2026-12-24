@@ -97,6 +97,30 @@ NOROOF=set()
 for m in MK:
     m['b']=which(m);NOROOF.add(m['b'])
     if m.get('h'):B[m['b']][0]=float(m['h'])
+# 街道数据里没画楼的街区：沿街补几排普通的楼，不然整块空着。只补空的，标着是推测的，不动真有的楼
+def infill():
+    g=1.;w,hh=int((X1-X0)/g),int((Y1-Y0)/g);rs=lambda m:cv2.resize(m.astype(np.uint8),(w,hh),interpolation=cv2.INTER_AREA);p1=lambda p:np.round(np.c_[p[:,0]-X0,p[:,1]-Y0]*16).astype(np.int32)
+    bd=np.zeros((hh,w),np.uint8)
+    for b in B:cv2.fillPoly(bd,[p1(b[1])],1,cv2.LINE_8,4)
+    cov=cv2.blur(bd.astype(np.float32),(171,171));no=cv2.dilate(rs(rd),np.ones((9,9)))|cv2.dilate(rs(watm),np.ones((61,61)))|cv2.dilate(rs(mat==GRN),np.ones((5,5)))|cv2.dilate(bd,np.ones((15,15)))|(cov>.09).astype(np.uint8)
+    for c,n,p in surf:
+        if c>2:cv2.polylines(no,[p1(p)],False,1,7 if c==3 else 4,cv2.LINE_8,4)
+    k=0
+    for c,n,p in sorted(surf,key=lambda r:r[0]):
+        if c>3 or len(p)<2:continue
+        base=rng.choice([9,12,15,18]) if c>1 else rng.choice([15,18,24])
+        for row in range(4):
+            for sg in(1,-1):
+                x,t=dens(p,30 if row%2 else 26)
+                for a,b in zip(x,t):
+                    if rng.rand()<.12:continue
+                    l,dp=rng.uniform(15,23),rng.uniform(11,14);off=HW[c]+5+dp/2+row*24;m=a+np.array([-b[1],b[0]])*sg*off;tt=b*l/2;nn=np.array([-b[1],b[0]])*dp/2;q=np.array([m-tt-nn,m+tt-nn,m+tt+nn,m-tt+nn]);bb0=p1(q)
+                    if q[:,0].min()<X0+3 or q[:,1].min()<Y0+3 or q[:,0].max()>X1-3 or q[:,1].max()>Y1-3:continue
+                    u0,v0=(q.min(0)-[X0,Y0]).astype(int);u1,v1=(q.max(0)-[X0,Y0]).astype(int)+1;mk=np.zeros((v1-v0+1,u1-u0+1),np.uint8);cv2.fillPoly(mk,[bb0-np.array([u0,v0])*16],1,cv2.LINE_8,4)
+                    if (no[v0:v1+1,u0:u1+1]&mk).any():continue
+                    cv2.fillPoly(no,[p1(m+(q-m)*1.35)],1,cv2.LINE_8,4);B.append([float(base+rng.choice([0,0,3,-3])),q,area(q),q.mean(0)]);k+=1
+    print('补的楼',k)
+if d.get('fill'):infill()
 riv=np.zeros_like(watm);big=max(d['water'],key=lambda w:abs(area(P(w))));fill(riv,P(big),1);droad=np.zeros((GH//4,GW//4),np.uint8)+1;dneo=droad.copy();small=lambda p:tuple(np.clip(((p-[X0,Y0])).astype(int),0,[GW//4-1,GH//4-1]).T[::-1])
 for c,n,p in surf:
     if c<3:droad[small(dens(p,1)[0])]=0

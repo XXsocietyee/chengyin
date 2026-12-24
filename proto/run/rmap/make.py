@@ -23,7 +23,7 @@ def fit():
     for az0 in(math.degrees(math.atan2(w[0],w[1])),math.degrees(math.atan2(-w[0],-w[1]))):
         for da in(-14,-7,0,7,14):
             for hz in np.geomspace(260,4200,26):
-                cam=dict(at=list(c),height=hz,pitch=56,az=az0+da,fov=40);q=view(cam,W,H)[0](R)
+                cam=dict(at=[float(v) for v in c],height=float(hz),pitch=56,az=az0+da,fov=40);q=view(cam,W,H)[0](R)
                 if q[:,0].min()>.14 and q[:,0].max()<.86 and q[:,1].min()>.17 and q[:,1].max()<.86:
                     s=hz*(1 if q[0,1]>q[-1,1] else 1.15)
                     if best is None or s<best[0]:best=(s,cam)
@@ -61,6 +61,16 @@ meta=dict(W=W,H=H,tiles=n,eye=eye.round(2).tolist(),fw=fw.round(6).tolist(),rt=r
 x0,y0,KX=S['at']
 for w in meta['water']:
     g=lambda a:((a[0]-x0)*KX,(a[1]-y0)*110540);w['p']=pj([g(w['at']),g(w['to'])]).round(4).ravel().tolist()
+if not meta['water']:   # 没人标过水名：顺着河的中线，挑画面里露出最长的一截写上
+    src=open(f'{A}/{key}.js').read();rv=json.JSONDecoder().raw_decode(src[src.index('"%s"]='%key)+len(key)+4:])[0].get('rivers',[])
+    for name,p in rv:
+        q=pj([((a-x0)*KX,(b-y0)*110540) for a,b in samp(p,2e-4)[0]]);ok=(q[:,0]>.07)&(q[:,0]<.93)&(q[:,1]>.22)&(q[:,1]<.95);best=[];cur=[]
+        for a,k in zip(q,ok):
+            cur=cur+[a] if k else [];best=cur if len(cur)>len(best) else best
+        if len(best)<2:continue
+        best=np.array(best);l=np.r_[0,np.hypot(np.diff(best[:,0]),np.diff(best[:,1])*H/W).cumsum()];need=min(l[-1],.13*len(name));i,j=np.searchsorted(l,(l[-1]-need)/2),min(len(l)-1,np.searchsorted(l,(l[-1]+need)/2))
+        if l[-1]>.06*len(name):meta['water'].append(dict(t=name,p=[*best[i].round(4).tolist(),*best[j].round(4).tolist()]))
+    print('水名',[(w['t'],w['p']) for w in meta['water']])
 open(f'{A}/{key}-{look}.meta.js','w').write('/* '+'© OpenStreetMap 贡献者（ODbL）。proto/run/rmap/make.py 生成 */\n(window.RMAPDATA=window.RMAPDATA||{})["%s-%s"]=%s;\n'%(key,look,json.dumps(meta,ensure_ascii=False,separators=(',',':'))))
 save(f'{T}/{key}-{look}-lit.jpg',lit);save(f'{T}/{key}-{look}-dark.jpg',dark);print('好了',C)
 if not os.environ.get('RMAP_KEEP'):   # 几百兆的中间数据，出完图就删
