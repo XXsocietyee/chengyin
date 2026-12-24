@@ -11,7 +11,7 @@ const serve = (dir) => new Promise((ok) => { const s = http.createServer((q, r) 
 
 /* 两边共用。过渡跟假时钟走，第一次看见时从零算起（真的时间已经走了几十毫秒，机器快慢不同，不能算进去）；不截图的帧欠着不画（软件显卡慢），要截图或者题自己要读画布时补上，画的内容不变 */
 const COMMON = () => {
-  const HELD = '.jn,.qs,.fl-h,.rf,.rs';   // 这些里面的动画跟假时钟走；.fl-h 是网页判错的红边，.rf 是 run-feel，.rs 是 run-stage（它自己也抖题）
+  const HELD = '.jn,.qs,.fl-h,.rf,.rs,.pt';   // 这些里面的动画跟假时钟走；.fl-h 是网页判错的红边，.rf 是 run-feel，.rs 是 run-stage（它自己也抖题），.pt 是网页的宠物（不列进来，它滑进来那半秒会被直接跳完）
   // 动画一出现就停住：机器忙的时候，300 毫秒的抖动会在真的时间里先演完，图上就没有了
   const held = new WeakSet(), HOLD1 = (a) => { if (held.has(a)) return; held.add(a); a.pause(); a.currentTime = 0; }, an0 = Element.prototype.animate;
   Element.prototype.animate = function (...x) { const a = an0.apply(this, x); if (this.closest(HELD)) HOLD1(a); return a; };
