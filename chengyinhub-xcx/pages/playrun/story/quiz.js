@@ -19,6 +19,7 @@ const STEPS = ['match', 'classify', 'sort', 'hangman']   // 服务器一步一�
 const ASK_MS = 1200          // 开题前问判到哪了，最多等这么久；没问到这一道整份交
 const COME_MS = 1500     // 去到站，这么久还没发出去就算没去成
 const NET_MS = 1000, NET_AGAIN = [3000, 6000, 12000]   // 没交上：网刚回来等一秒再交（安卓刚连上那一下常常还不通）；网没说断、就是发不出去的，隔这么久自己再交
+const NOT = 5              // 问了这么多次，服务器都明白回了「还不能往下走」：放回没做完，点得动
 const FLY_MS = 760       // 外壳飞回故事要 620 毫秒，飞完才好打开同一站的下一道
 const PALS = /\blook-palette--(red|yellow|blue|white)\b/
 const palOf = (cls) => (PALS.exec(cls || '') || [0, 'default'])[1]
@@ -279,7 +280,8 @@ function methods({ passed, lookOf, mineMap, req, compassView }) {
   _quizUnlay(id) {
     if (this._landGo) this._landGo()
     const now = this._quizNow
-    if (now && !now.done && now.nodeId === id) { this._quizG = setTimeout(() => this._quizUnlay(id), 20000); return }   // 还在读回复，没点继续：不算
+    const wait = this._quizCame === id || this._quizNode() === id && this._quizWaits() && !(this._quizNot >= NOT)   // 请求还在路上：不算没过去
+    if (wait || now && !now.done && now.nodeId === id) { this._quizG = setTimeout(() => this._quizUnlay(id), 20000); return }   // 还在读回复，没点继续：不算
     if (this.data.quiz.land === id) this.setData({ 'quiz.land': '' })
     const l = this._quizLaid, n = (this.data.nodes || []).find((x) => str(x.nodeId) === id)
     if (!l || l.id !== id || n && n.done) return

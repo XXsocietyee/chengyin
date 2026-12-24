@@ -200,6 +200,8 @@ function createHost({ set, page }) {
     touched: () => touched,
     showing: () => scene !== 'boot',
     ready: () => ready,
+    /** 做完那一行里已经写着的结局正文 */
+    after: (nodeId) => (run && run.enabled ? (place.echoOf(run, { nodeId }, Object.assign({}, wrote, ink.all(run)), 0).said || []).reduce((a, q) => a.concat(q.after || []), []) : []),
     resumeAt: () => place.resumeAt(run),
   };
 }
