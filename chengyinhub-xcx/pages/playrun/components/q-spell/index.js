@@ -121,6 +121,6 @@ Component({
     onTileMove(e) { if (this.play) this.play.tiles.move(...this.pt(e)); },
     onTileUp(e) { this.handled = Date.now(); if (this.play) this.play.tiles.up(...this.pt(e)); },
     onTileCancel() { if (this.play) this.play.tiles.cancel(); },
-    onTile(e) { if (this.play && Date.now() - (this.handled || 0) > 500) this.play.tiles.tap(e.currentTarget.dataset.k); },
+    onTile(e) { if (this.play && Date.now() - (this.handled || 0) > 500) this.play.tiles.tap(e.currentTarget.dataset.k, true); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel']), ['onTileDown', 'onTileMove', 'onTileUp', 'onTileCancel']),
 });
