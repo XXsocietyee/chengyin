@@ -64,6 +64,7 @@
 .dz__why { position: absolute; right: 14px; width: 36%; transition: opacity .2s; pointer-events: none; }
 .dz__why.off { opacity: 0; }
 .dz__wy { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; margin-top: 6px; color: var(--how); font-size: 15px; line-height: 19px; font-weight: 700; text-shadow: 0 1px 4px var(--low); } /* ds-ok */
+.dz--thin .dz__wy { font-size: 13px; } /* ds-ok 窄屏：六个字一行放得下，也不碰它的手 */
 .dz__wn { flex-shrink: 0; margin-left: 6px; padding: 0 5px; border: 1.5px solid var(--how); border-radius: 11px; }
 .dz__wn.up { background: var(--how); color: var(--popc); }
 /* 飞出去的那一份：平时看不见，飞的时候才出来 */

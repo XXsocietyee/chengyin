@@ -34,5 +34,5 @@ function createServer(o) {
   return sv;
 }
 const no = () => {}, miss = (o) => o && o.fail && o.fail({ errMsg: 'fail' });
-const wx = { getPrivacySetting: miss, loadFontFace: no, onError: no, offError: no, onNetworkStatusChange: no, offNetworkStatusChange: no, downloadFile: (o) => { miss(o); return { abort: no }; }, getFileSystemManager: () => ({ access: miss, readFile: miss, stat: miss, mkdir: miss, writeFile: miss, unlink: miss, readdir: miss }) };
+const wx = { getAppBaseInfo: () => ({ fontSizeSetting: 16 * (globalThis.__big || 1), SDKVersion: '3.8.0' }), getPrivacySetting: miss, loadFontFace: no, onError: no, offError: no, onNetworkStatusChange: no, offNetworkStatusChange: no, downloadFile: (o) => { miss(o); return { abort: no }; }, getFileSystemManager: () => ({ access: miss, readFile: miss, stat: miss, mkdir: miss, writeFile: miss, unlink: miss, readdir: miss }) };
 module.exports = { scenes: { 台: { component: true, props: {}, wx } }, createServer };

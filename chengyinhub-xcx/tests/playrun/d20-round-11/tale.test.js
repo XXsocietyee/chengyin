@@ -73,3 +73,12 @@ test('换了一局：上一局欠着的不带过来', async (t) => {
   const w = await start({ rolls: [15, 6, 7] }); t.after(() => w.close()); await opening(w); const run = w.run, n = w.got.length
   w.page._tale = { sid: 'old', now: '0,', odds: true, owe: true, from: 1, at: Date.now() }; w.page._taleRun(run); assert.equal(w.page._tale.sid, String(run.sessionId)); assert.equal(w.page._tale.owe, false); assert.equal(w.got.length, n)
 })
+
+test('按钮版掷定也换：分包没来的时候一样', async (t) => {
+  const pack = Promise.reject(new Error('没下来')); pack.catch(() => {})
+  const w = await start({ rolls: [15, 19, 19], pack }); t.after(() => w.close()); await w.enter()
+  const press = async (re) => { let hit; await w.until(() => { const l = w.page.data.dice.plain || []; hit = l.map((b, i) => [i, b.btns.findIndex((x) => re.test(x.t))]).find(([, i]) => i >= 0); return !w.page.data.dice.wait && !!hit }, '按钮 ' + re, 9000); w.page.onPlainTap({ currentTarget: { dataset: { b: hit[0], i: hit[1] } } }); await sleep(60) }
+  await press(/^掷$/); await press(/就这样分/); await w.until(() => w.page.data.order === 'read', '进正文')
+  for (let i = 0; i < 3; i++) await w.stop()
+  await press(/^掷$/); await w.until(() => texts(w).includes(WON), '换上'); assert.ok(!texts(w).includes(LOST))
+})

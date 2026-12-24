@@ -401,6 +401,7 @@ function methods(req, tools) {
     const k = this._diceKit || plain, id = ((this._runPanels || {}).run || {}).sessionId
     if (!run || (id && id !== run.sessionId)) { this._applyRunPanels(null); if (this._bagOff) this._bagOff(); else this._applyBagRun(null) }
     if (!run) return
+    this._taleRun(run)   // 按钮版也走这里
     if (this._bagLive) this._bagLive(run); else this._applyBagRun(run, k.panelItems)
     this._applyRunPanels(run, k.panelRun)
   },
@@ -448,7 +449,7 @@ function methods(req, tools) {
   onPageFall() {},
   onDiceRun(e) { const no = id((e.detail.run || {}).sessionId); if (no && !(this._routeState || {}).sessionId) this._serverRunKey = no   // 掷了开局才有这一局，/nodes 是在那以前读的：本机存的从这一刻起归它
     const hpName = ((this.data.themeBag || {}).names || {}).hp || '', { page } = this.data.dice; if (page && page.hpName !== hpName) this._diceSet({ page: { ...page, hpName } })
-    if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run); this._dicePanels(e.detail.run); this._taleRun(e.detail.run)
+    if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run); this._dicePanels(e.detail.run)
     if (this._diceWallet && (e.detail.run || {}).phase === 'DONE') { this._diceBook(); this._diceWallet.ready() } },
   onDiceView(e) { const fly = e.detail.scene === 'duel' && e.detail.step === 'leave', c = this._diceStage && this._diceStage.data
     if (fly) { this._taleHold(); this._taleRun(c && c.run) }

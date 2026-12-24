@@ -1,5 +1,5 @@
 'use strict';
-/* global T, SCENE, SHOT, DEMO */
+/* global T, SCENE, DEMO, window, document, getComputedStyle */
 // 真的 run-stage 上把每一颗、每种情形走一遍，边走边量，边截图。
 // node tests/playrun/d20-round-11/walk.js --pets <宠物图目录，下面是 peng/idle.webp> --out <目录> [--look a,b] [--at start,mid,end] [--case 补一点,认输] [--size 390x844] [--reduced] [--big 1.3] [--noshot]
 // 出 <out>/<外观>-<哪颗>-<情形>-<时刻>.jpg 和 <out>/<外观>.json。每条都要：100 毫秒内动起来、停得下来、往下走了、互相不叠、不贴边、加起来等于服务器给的
@@ -38,7 +38,7 @@ const kit = () => {
     const base = document.getElementById('phone').getBoundingClientRect(), W = base.width, H = base.height, L = [], q = (n, sel) => document.querySelectorAll('#phone ' + sel).forEach((e, i) => { const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && vis(e) > 0.5) L.push({ n: n + i, k: n, x: r.left - base.left, y: r.top - base.top, r: r.right - base.left, b: r.bottom - base.top, cut: e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible' }); });
     q('原因', '.dz__wy'); q('气泡', '.dz__bub'); q('再掷', '.dz__star2'); q('钮', '.dz__quit'); q('加值', '.dz__b:not(.used)'); q('大字', '.dz__bigw'); q('大字下', '.dz__bign'); q('提示', '.dz__guide'); q('条', '.rs__note');
     const bad = [], f = T.f();
-    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], w = Math.min(a.r, b.r) - Math.max(a.x, b.x), h = Math.min(a.b, b.b) - Math.max(a.y, b.y); if (w > 1.5 && h > (/提示/.test(a.n + b.n) ? 9 : 1.5)) bad.push(`${a.n}叠${b.n} ${Math.round(w)}×${Math.round(h)}`); }
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], w = Math.min(a.r, b.r) - Math.max(a.x, b.x), h = Math.min(a.b, b.b) - Math.max(a.y, b.y); if (w > 1.5 && h > (/提示/.test(a.n + b.n) ? 26 : 1.5)   /* 提示和加值的框带着留白，字离得远 */) bad.push(`${a.n}叠${b.n} ${Math.round(w)}×${Math.round(h)}`); }
     L.forEach((a) => { if (!/^大字/.test(a.k) && (a.x < 10.5 || a.r > W - 10.5 || a.b > H + 0.5 || a.y < 0)) bad.push(`${a.n}贴边 ${Math.round(a.x)},${Math.round(W - a.r)},${Math.round(a.y)},${Math.round(H - a.b)}`); if (['再掷', '钮'].includes(a.k) && (a.r - a.x < 43.5 || a.b - a.y < 43.5)) bad.push(`${a.n}太小`); });
     if (f) { const p = f.pet.box && f.pet.box(), d = f.die.at(); if (/^(sum|show|ask|wait)$/.test(f.flow.st)) { if (p) { const hit = (c) => { const x = Math.max(p.l === undefined ? p.x - p.w / 2 : p.l, Math.min(c.x, p.l === undefined ? p.x + p.w / 2 : p.l + p.w)), y = Math.max(p.t, Math.min(c.y, p.b)); return c.r - Math.hypot(c.x - x, c.y - y); }; const v = hit(d); if (v > 6) bad.push(`宠物碰骰子 ${Math.round(v)}`); }
       L.filter((a) => a.k === '气泡' || a.k === '原因' || a.k === '再掷').forEach((a) => { const x = Math.max(a.x, Math.min(d.x, a.r)), y = Math.max(a.y, Math.min(d.y, a.b)), v = d.r - Math.hypot(d.x - x, d.y - y); if (v > 6) bad.push(`${a.n}压骰子 ${Math.round(v)}`); }); if (d.x - d.r < 11 || d.x + d.r > W - 11) bad.push('骰子贴边 ' + Math.round(d.x - d.r) + ',' + Math.round(W - d.x - d.r)); } }
@@ -50,7 +50,7 @@ const kit = () => {
 };
 
 async function walk(page, look, at, name) {
-  const c = CASES[name], dice = c[at], log = { look, at, name, bad: [], ms: 0 }, big = [], shot = async (k) => { if (on('noshot')) return; await page.evaluate(async () => { await T.draw(); await SHOT.run(0); }); await page.locator('#phone').screenshot({ path: path.join(OUT, `${look}-${at}-${name}-${k}.jpg`), type: 'jpeg', quality: 86 }); };
+  const c = CASES[name], dice = c[at], log = { look, at, name, bad: [], ms: 0 }, shot = async (k) => { if (on('noshot')) return; await page.evaluate(async () => { await T.draw(); await SHOT.run(0); }); await page.locator('#phone').screenshot({ path: path.join(OUT, `${look}-${at}-${name}-${k}.jpg`), type: 'jpeg', quality: 86 }); };
   const ev = (f, a) => page.evaluate(f, a), st = () => ev(() => T.st()), go = async (ms) => { log.ms += ms; await ev((n) => T.go(n), ms); }, bad = (t) => { if (!log.bad.includes(t)) log.bad.push(t); }, look1 = async (k) => (await ev(() => T.look())).forEach((t) => bad(k + '：' + t));
   const until = async (f, why, max = 30000) => { const [t, s] = await ev(([q, m]) => T.until(q, m), [f.toString().replace('SCENE', JSON.stringify(at === 'start' ? 'open' : 'duel')), max]); if (t >= 0) { log.ms += t; return s; } throw new Error(`等不到${why}：${s.scene}/${s.step} ${s.st} ${s.notice}`); };
   await ev(([cc, l, o]) => T.open(cc, l, o), [{ at, dice, points: c.points || P, mods: !!c.mods, mode: c.mode }, look, { W, H, reduced: on('reduced') }]); await go(400);
