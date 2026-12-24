@@ -68,7 +68,7 @@ for i in range(6): srt.append((lambda q: q / np.maximum(blur(np.hypot(*np.gradie
 enc2 = lambda a: Image.fromarray(np.clip(blur(a, .7) * 2.5 + 128, 0, 255).astype('u1')).resize((W, H), Image.BILINEAR); L = np.stack([enc2(srt[i]) for i in range(3)], -1); Q = np.stack([enc2(srt[i]) for i in range(3, 6)], -1)
 Image.fromarray(np.concatenate([L, Q], 1)).save(os.path.join(O, 'tear.webp'), lossless=True, method=6)
 # 撕口的短纤维：一根根真的画出来，跨在撕口两边，长短、粗细、弯度都不一样；两头细
-seam = np.max(np.stack(srt), 0); k = 2.5; S = 2; im = Image.new('L', (int(W * k * S), int(H * k * S))); dr = ImageDraw.Draw(im); gy2, gx2 = np.gradient(blur(seam, 1.5)); py, px = np.nonzero(seam < .55); pick = R.integers(0, len(py), int(len(py) * 3.4)); clump = noise(60)
+seam = np.max(np.stack(srt), 0); k = 2.5; S = 2; im = Image.new('L', (int(W * k * S), int(H * k * S))); dr = ImageDraw.Draw(im); gy2, gx2 = np.gradient(blur(seam, 1.5)); py, px = np.nonzero((np.abs(seam) < .55) & (np.hypot(gy2, gx2) > .25 / K)); pick = R.integers(0, len(py), int(len(py) * 3.4)); clump = noise(60)
 for j in pick:
     a, b = py[j], px[j]; n = np.arctan2(gy2[a, b], gx2[a, b]) + R.normal(0, .75); l = R.gamma(1.7, .62) * (1 + 1.3 * clump[a, b]); long = R.random() < .05; l = min(max(l * R.uniform(2, 4.5) if long else l, .5), 8); bend = R.normal(0, .35); x, y = b / K, a / K; pts = [(x, y)]; pt2 = [(x, y)]
     for s in range(4): pts.append((pts[-1][0] + np.cos(n + bend * s) * l / 4, pts[-1][1] + np.sin(n + bend * s) * l / 4)); pt2.append((pt2[-1][0] - np.cos(n - bend * s) * l / 4, pt2[-1][1] - np.sin(n - bend * s) * l / 4))
