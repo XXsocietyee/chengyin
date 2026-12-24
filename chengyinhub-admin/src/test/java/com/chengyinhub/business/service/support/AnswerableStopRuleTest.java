@@ -171,6 +171,107 @@ class AnswerableStopRuleTest {
         assertDoesNotThrow(() -> AnswerableStopRule.assertAnswerable((String) null));
     }
 
+    // ---------------------------------------------------------------- App 传感器挑战(STOP_NOT_COMPLETABLE)
+
+    private static final String SENSOR = "「老邮局」是 App 传感器挑战，现在无法完成，请换成别的玩法";
+
+    @Test void appSensorStopIsRefusedForEverySensorType() {
+        for (String type : new String[]{"still", "steps", "audio_clip"}) {
+            List<PublicationProblem> problems = AnswerableStopRule.problems(route(sensor(type)));
+            assertEquals(1, problems.size(), type);
+            PublicationProblem problem = problems.get(0);
+            assertEquals(AnswerableStopRule.CODE_NOT_COMPLETABLE, problem.getCode(), type);
+            assertEquals("STOP_NOT_COMPLETABLE", problem.getCode());
+            assertEquals(Long.valueOf(31L), problem.getNodeId(), type);
+            assertEquals("nodes[nodeId=31].template", problem.getField(), type);
+            assertEquals(SENSOR, problem.getMessage(), type);
+        }
+        assertEquals("QUESTION_UNANSWERABLE", AnswerableStopRule.CODE, "问答站的码不变");
+    }
+
+    @Test void sensorMessageStaysInsideTheSixtyCharacterGateWithTheLongestLabel() {
+        ObjectNode frozen = route(sensor("steps"));
+        ((ObjectNode) frozen.path("routeStations").get(0)).put("nodeName", "这是一个特别特别特别特别特别特别特别长的站点名字");
+        String message = AnswerableStopRule.problems(frozen).get(0).getMessage();
+        assertTrue(message.length() <= 60, message.length() + " " + message);
+        assertTrue(message.startsWith("「这是一个特别特别特别特别特别特别…」是 App 传感器挑战"), message);
+        assertEquals(com.chengyinhub.common.utils.UserSafeMessage.of(message), message, "原句可给用户看");
+        ((ObjectNode) frozen.path("routeStations").get(0)).put("nodeName", " ");
+        assertEquals("节点 31是 App 传感器挑战，现在无法完成，请换成别的玩法", AnswerableStopRule.problems(frozen).get(0).getMessage());
+    }
+
+    @Test void badQuestionAndSensorStopAreBothListedAndTheMessageNamesTheFirst() {
+        ObjectNode frozen = route(choice("A", null, null, null, null));
+        ((com.fasterxml.jackson.databind.node.ArrayNode) frozen.path("routeStations")).addObject().put("nodeId", 32).put("nodeName", "钟楼");
+        frozen.with("nodeAnswers").set("32", sensor("audio_clip"));
+        TopicPublicationContentException.InvalidArgument refused = assertThrows(
+                TopicPublicationContentException.InvalidArgument.class,
+                () -> AnswerableStopRule.assertAnswerable(frozen.toString()));
+        assertEquals(PICK, refused.getMessage());
+        List<PublicationProblem> issues = TopicPublicationContentException.dataOf(refused).getIssues();
+        assertEquals(2, issues.size());
+        assertEquals(AnswerableStopRule.CODE, issues.get(0).getCode());
+        assertEquals(AnswerableStopRule.CODE_NOT_COMPLETABLE, issues.get(1).getCode());
+        assertEquals(Long.valueOf(32L), issues.get(1).getNodeId());
+        assertEquals("「钟楼」是 App 传感器挑战，现在无法完成，请换成别的玩法", issues.get(1).getMessage());
+    }
+
+    @Test void photoFilterAndAdvancedMiniGamesAreNotSensorStops() throws Exception {
+        ObjectNode filter = JSON.createObjectNode().put("validationMethod", 2).put("sensorType", "filter_shot")
+                .put("sensorConfig", "{\"filterStyle\":\"night_vision\"}");
+        assertTrue(AnswerableStopRule.problems(route(filter)).isEmpty(), "拍照滤镜照常发布");
+        for (String game : new String[]{"quietHold", "reaction", "ballShake", "shout", "stopwatch", "countdown", "compass"}) {
+            ObjectNode frozen = route(JSON.createObjectNode().put("validationMethod", 0));
+            frozen.with("nodeConfigs").set("31", JSON.readTree("{\"" + game + "\":{\"enabled\":true}}"));
+            assertTrue(AnswerableStopRule.problems(frozen).isEmpty(), game);
+        }
+    }
+
+    @Test void routesWhoseStopsCompleteByRedemptionKeepTheirSensorStopsButStillCheckQuestions() {
+        assertTrue(AnswerableStopRule.problems(route(sensor("still")), true).isEmpty(), "自由探索按核销通关");
+        assertDoesNotThrow(() -> AnswerableStopRule.assertAnswerable(route(sensor("still")).toString(), true));
+        assertEquals(PICK, AnswerableStopRule.problems(route(choice("A", null, null, null, null)), true).get(0).getMessage());
+    }
+
+    /** 个人通用任务路线:问答判据照旧跳过,传感器站没有到达来源、任务开不了局,照样拒绝。 */
+    @Test void personalTaskRouteStillRefusesSensorStops() throws Exception {
+        ObjectNode frozen = route(sensor("steps"));
+        frozen.with("themeConfig").set("gameplayRuntime", JSON.readTree("{\"quests\":[{\"questKey\":\"q1\",\"nodeId\":31}]}"));
+        assertEquals(SENSOR, AnswerableStopRule.problems(frozen).get(0).getMessage());
+        frozen.with("themeConfig").set("gameplayRuntime", JSON.readTree("{\"runtimeScope\":\"PLAYER\",\"quests\":[{\"questKey\":\"q1\",\"nodeId\":99}]}"));
+        assertEquals(SENSOR, AnswerableStopRule.problems(frozen).get(0).getMessage(), "不被任务引用的站同样完成不了");
+    }
+
+    /** 组队通用任务:被任务引用的站由工作人员/核销到达加任务玩法结算,放行;没被引用的站完成不了,拒绝。 */
+    @Test void teamTaskRouteAllowsOnlySensorStopsThatAQuestUses() throws Exception {
+        ObjectNode frozen = route(sensor("steps"));
+        frozen.with("themeConfig").set("gameplayRuntime", JSON.readTree("{\"runtimeScope\":\"TEAM\",\"quests\":[{\"questKey\":\"q1\",\"nodeId\":31}]}"));
+        assertTrue(AnswerableStopRule.problems(frozen).isEmpty());
+        frozen.with("themeConfig").set("gameplayRuntime", JSON.readTree("{\"runtimeScope\":\"TEAM\",\"quests\":[{\"questKey\":\"q1\",\"nodeId\":99}]}"));
+        assertEquals(SENSOR, AnswerableStopRule.problems(frozen).get(0).getMessage());
+    }
+
+    @Test void approvalScopeRefusesOnlyApprovedSensorStops() {
+        ObjectNode frozen = route(sensor("steps"));
+        ((com.fasterxml.jackson.databind.node.ArrayNode) frozen.path("routeStations")).addObject().put("nodeId", 32).put("nodeName", "钟楼");
+        frozen.with("nodeAnswers").set("32", sensor("still"));
+        TopicPublicationContentException.InvalidArgument refused = assertThrows(
+                TopicPublicationContentException.InvalidArgument.class,
+                () -> AnswerableStopRule.assertApprovedStopsAnswerable(frozen.toString(), java.util.Collections.singleton(32L), false));
+        assertEquals("「钟楼」是 App 传感器挑战，现在无法完成，请换成别的玩法", refused.getMessage());
+        assertEquals(1, TopicPublicationContentException.dataOf(refused).getIssues().size(), "只列本次过审的站");
+        List<PublicationProblem> tolerated = AnswerableStopRule.assertApprovedStopsAnswerable(
+                frozen.toString(), java.util.Collections.singleton(40L), false);
+        assertEquals(2, tolerated.size(), "别人的旧站只交回调用方记日志");
+        assertEquals(AnswerableStopRule.CODE_NOT_COMPLETABLE, tolerated.get(0).getCode());
+    }
+
+    static ObjectNode sensor(String type) {
+        String config = "still".equals(type) ? "{\"durationSec\":30}"
+                : "steps".equals(type) ? "{\"targetSteps\":120,\"windowSec\":300}" : "{\"minDurationSec\":5}";
+        return JSON.createObjectNode().put("validationMethod", 7).put("sensorType", type).put("sensorConfig", config);
+    }
+
     private static String refusal(JsonNode answer) {
         return AnswerableStopRule.refusal("老邮局", 31L, answer);
     }
