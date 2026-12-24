@@ -79,7 +79,7 @@ function createUi(o) {
         const f = bub.fit, w = f.w, x = clamp(head.x + 18, w / 2 + 14, Math.max(w / 2 + 14, f.right - w / 2)), y = head.top - 12 - f.h, beak = clamp(head.x - x, -w / 2 + 22, w / 2 - 22), st = `width:${w}px;height:${f.h}px;padding:${f.py}px ${f.px}px;font-size:${f.size}px;line-height:${f.lh}px;`;
         if (Math.abs((ui.bx || 0) - x) + Math.abs((ui.by || 0) - y) > 0.8 || ui.bs !== st) { ui.bx = x; ui.by = y; ui.bs = st; put('bubStyle', `${st}transform:translate(${px(x - w / 2)},${px(y)})`); put('tip', px(w / 2 + beak - 7)); }
       }
-      if (last.hand && tip) put('arrowStyle', `height:${Math.round(tip.go)}px;transform:translate(${Math.round(tip.x) - 31}px,${Math.round(tip.y) - 31}px)`);
+      if (last.hand && tip) put('arrowStyle', `height:${Math.round(tip.go / tip.k)}px;transform-origin:31px 31px;transform:translate(${Math.round(tip.x) - 31}px,${Math.round(tip.y) - 31}px)${tip.k < 1 ? ` scale(${Math.round(tip.k * 100) / 100})` : ''}${tip.off ? ';opacity:0' : ''}`);
     },
     flush() { if (!dirty) return; const p = patch; patch = {}; dirty = false; set(p); },
     get spots() { return spots; }, get bub() { return Object.assign({}, bub.fit, { x: ui.bx, y: ui.by, on: bub.on, text: bub.text }); }, get busy() { return jobs.size; },
