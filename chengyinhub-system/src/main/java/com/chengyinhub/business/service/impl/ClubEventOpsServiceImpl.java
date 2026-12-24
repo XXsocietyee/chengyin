@@ -33,6 +33,7 @@ import com.chengyinhub.business.service.IClubEventOpsService;
 import com.chengyinhub.business.service.IClubSessionService;
 import com.chengyinhub.business.service.IClubRoleAssignmentService;
 import com.chengyinhub.business.service.ITeamGroupService;
+import com.chengyinhub.business.service.support.ClubEventZone;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -75,6 +76,14 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
     private final ClubLeadMapper clubLeadMapper;
     private final IClubRoleAssignmentService clubRoleAssignmentService;
     private final ITeamGroupService teamGroupService;
+
+    /** 时区写入总闸 feature.flag.clubEventTimezone;未装配(手工构造)视为关。 */
+    private ClubEventTimezoneFeatureGate timezoneGate;
+
+    @Autowired(required = false)
+    public void setTimezoneGate(ClubEventTimezoneFeatureGate timezoneGate) {
+        this.timezoneGate = timezoneGate;
+    }
 
     /** O5b-7 开关(默认关):系列 CLOSED 终态的关闭入口。 */
     @org.springframework.beans.factory.annotation.Value("${chengyin.club.o5b.series-close.enabled:false}")
@@ -145,8 +154,9 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
         requireActivityManage(actorMemberId, clubId);
         ClubEventSeries series = clubEventOpsMapper.selectActiveSeriesByIdAndClub(seriesId, clubId);
         validateReadableSeries(series, clubId);
+        ZoneId zone = seriesZone(series);
         List<ClubEventOccurrence> rows = clubEventOpsMapper.selectFutureOccurrences(
-                seriesId, clubId, futureDateBoundary());
+                seriesId, clubId, futureDateBoundary(zone));
         List<String> dates = new ArrayList<>();
         if (rows != null) for (ClubEventOccurrence row : rows) {
             if (row == null || !seriesId.equals(row.getSeriesId()) || !positive(row.getActivityId())
@@ -155,7 +165,7 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
                 throw conflict("未来场次状态不完整");
             }
             dates.add(row.getOccurrenceAt().toInstant()
-                    .atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString());
+                    .atZone(zone).toLocalDate().toString());
         }
         return toSeriesView(series, dates, rows);
     }
@@ -213,6 +223,10 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
         access = requireActivityManage(actorMemberId, request.getClubId());
         if (!positive(lockedOwner) || !lockedOwner.equals(access.getOwnerMemberId())) throw forbidden();
         String requestId = requiredRequestId(request.getRequestId());
+        // 可选时区:不传 = 中国时间,指纹与存储逐字同今天;传了就按当地日期/时刻排期(所有 recurrenceType)。
+        // 闸关时带了 timezone 一律拒绝(TIMEZONE_NOT_AVAILABLE),绝不悄悄按中国时间读。
+        ZoneId requestedZone = ClubEventTimezoneFeatureGate.seriesZone(timezoneGate, request.getTimezone());
+        ZoneId zone = ClubEventZone.scheduling(requestedZone);
         Long leadMemberId = request.getDefaultLeadMemberId() == null
                 ? access.getOwnerMemberId() : request.getDefaultLeadMemberId();
         requireActiveLead(request.getClubId(), access.getOwnerMemberId(), leadMemberId);
@@ -232,7 +246,7 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
         // 已有固定日期回执先核原完整指纹；跨上海日重发不能被“今天”挡在回执之前。
         List<LocalDate> dates = replay != null && ("ONCE".equals(recurrenceType) || "CUSTOM_DATES".equals(recurrenceType))
                 ? scheduleMaterializer.normalizeFixedDatesForReplay(request)
-                : scheduleMaterializer.materialize(request, todayShanghai());
+                : scheduleMaterializer.materialize(request, today(zone));
         // 5.9:集合时刻是场次退款钟的锚点,必须是系列入参的一部分;缺省拒在建系列之前。
         String startTime = requiredStartTime(request);
         String requestFingerprint = seriesFingerprint(actorMemberId, request.getClubId(), request.getTopicId(),
@@ -241,18 +255,21 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
         if (Boolean.TRUE.equals(request.getHostReservationRequired())) {
             requestFingerprint = sha256(requestFingerprint + "|hostReservationRequired:true");
         }
+        if (requestedZone != null) {
+            requestFingerprint = sha256(requestFingerprint + "|timezone:" + requestedZone.getId());
+        }
         if (replay != null) {
             return exactSeriesReplay(replay, requestFingerprint);
         }
         // CU-C-35:幂等重放已在上一步返回 —— 提前拦会把「创建已成功、回执丢了再重试」
         // 误判成失败。这里才拦「日期=今天但集合时刻已过」。
-        requireAssemblyNotPast(dates, startTime);
+        requireAssemblyNotPast(dates, startTime, zone);
         Date now = now();
         ClubEventSeries series = new ClubEventSeries();
         series.setClubId(request.getClubId());
         series.setTopicId(request.getTopicId());
         series.setRecurrenceType(recurrenceType);
-        series.setTimezone("Asia/Shanghai");
+        series.setTimezone(requestedZone == null ? "Asia/Shanghai" : requestedZone.getId());
         series.setDefaultLeadMemberId(leadMemberId);
         series.setDefaultCapacity(capacity);
         series.setWaitlistEnabled(Boolean.TRUE.equals(request.getWaitlistEnabled()));
@@ -278,11 +295,8 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
             return exactSeriesReplay(concurrent, requestFingerprint);
         }
         for (LocalDate date : dates) {
-            ClubSessionOpenRequest open = new ClubSessionOpenRequest();
-            open.setClubId(request.getClubId());
-            open.setTopicId(request.getTopicId());
-            open.setSessionDate(assemblyMoment(date, startTime));
-            open.setSessionTime(startTime);
+            ClubSessionOpenRequest open = sessionOpenRequest(request.getClubId(), request.getTopicId(),
+                    date, startTime, zone);
             Long activityId = clubSessionService.open(open, access.getOwnerMemberId(), username);
             if (!positive(activityId)) throw conflict("系列场次创建失败");
             applyCapacity(activityId, capacity);
@@ -304,7 +318,8 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
             bindCanonicalEventLead(actorMemberId, request.getClubId(), access.getOwnerMemberId(),
                     leadMemberId, activityId, series.getId());
         }
-        series.setWindowWarning(clubSessionService.themeWindowWarning(request.getTopicId(), dates));
+        series.setWindowWarning(clubSessionService.themeWindowWarning(request.getTopicId(),
+                chinaDates(dates, startTime, zone)));
         return series;
     }
 
@@ -361,6 +376,7 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
                 || request.getExpectedVersion() == null || request.getExpectedVersion() < 0) {
             throw badRequest("系列未来编辑参数不完整");
         }
+        ZoneId requestedZone = ClubEventTimezoneFeatureGate.seriesZone(timezoneGate, request.getTimezone());
         ClubAccessContext access = requireActivityManage(actorMemberId, request.getClubId());
         ClubEventSeries series = clubEventOpsMapper.selectSeriesByIdForUpdate(request.getSeriesId());
         Long lockedOwner = clubEventOpsMapper.selectClubOwnerForUpdate(request.getClubId());
@@ -374,6 +390,9 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
                 || !request.getExpectedVersion().equals(series.getVersion())) {
             throw conflict("系列不存在、范围不一致或已被更新");
         }
+        // 系列的时区建时定下;未来编辑沿用它(存量系列都是 Asia/Shanghai,行为不变)。传了不同时区就拒绝。
+        ZoneId zone = seriesZone(series);
+        if (requestedZone != null && !requestedZone.equals(zone)) throw ClubEventZone.mismatch();
         // 系列级候补/负责人策略会被历史场次读取，FUTURE_ONLY 禁止借重排改写它们。
         Long requestedLead = request.getDefaultLeadMemberId() == null
                 ? series.getDefaultLeadMemberId() : request.getDefaultLeadMemberId();
@@ -394,7 +413,7 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
                 || !java.util.Objects.equals(series.getDefaultCapacity(), requestedCapacity)) {
             throw badRequest("FUTURE_ONLY 仅支持重排日期；负责人和候补策略请新建系列");
         }
-        LocalDate today = todayShanghai();
+        LocalDate today = today(zone);
         // 同创建:未来重排也要带集合时刻 —— 缺省拒绝,别让新增场次又落回 00:00。
         String startTime = requiredStartTime(request);
         List<LocalDate> desiredDates = scheduleMaterializer.materialize(request, today);
@@ -403,7 +422,7 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
         }
         Map<LocalDate, ClubEventOccurrence> existingByDate = new HashMap<>();
         Date now = new Date();
-        List<ClubEventOccurrence> existing = clubEventOpsMapper.selectFutureOccurrencesForUpdate(series.getId(), futureDateBoundary());
+        List<ClubEventOccurrence> existing = clubEventOpsMapper.selectFutureOccurrencesForUpdate(series.getId(), futureDateBoundary(zone));
         if (existing != null) for (ClubEventOccurrence occurrence : existing) {
             if (occurrence == null || !series.getId().equals(occurrence.getSeriesId())
                     || occurrence.getId() == null || occurrence.getActivityId() == null
@@ -412,10 +431,16 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
                 throw conflict("未来场次状态不完整");
             }
             LocalDate localDate = occurrence.getOccurrenceAt().toInstant()
-                    .atZone(ZoneId.of("Asia/Shanghai")).toLocalDate();
+                    .atZone(zone).toLocalDate();
             if (existingByDate.put(localDate, occurrence) != null) throw conflict("未来场次日期重复");
         }
         Set<LocalDate> desired = new HashSet<>(desiredDates);
+        // 不认识 timezone 的客户端(小程序)改当地时区系列的日期或时刻:日期/时刻按哪个时区都说不清,拒绝且不动任何行。
+        // 不改日期与时刻的提交照常;Asia/Shanghai 系列与今天完全一样。
+        if (requestedZone == null && !ClubEventZone.chinaTime(zone)
+                && changesDateOrTime(existingByDate, desired, startTime, zone)) {
+            throw ClubEventZone.required();
+        }
         for (Map.Entry<LocalDate, ClubEventOccurrence> entry : existingByDate.entrySet()) {
             if (desired.contains(entry.getKey())) continue;
             ClubEventOccurrence occurrence = entry.getValue();
@@ -432,7 +457,7 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
         }
         for (LocalDate date : desiredDates) {
             if (existingByDate.containsKey(date)) continue;
-            createOccurrence(series.getId(), request.getClubId(), request.getTopicId(), date, startTime,
+            createOccurrence(series.getId(), request.getClubId(), request.getTopicId(), date, startTime, zone,
                     series.getDefaultLeadMemberId(), series.getDefaultCapacity(), access.getOwnerMemberId(),
                     actorMemberId, safeUsername(username, actorMemberId), now);
         }
@@ -1178,13 +1203,9 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
     }
 
     private void createOccurrence(Long seriesId, Long clubId, Long topicId, LocalDate date, String startTime,
-                                  Long leadMemberId, Integer capacity, Long ownerMemberId,
+                                  ZoneId zone, Long leadMemberId, Integer capacity, Long ownerMemberId,
                                   Long actorMemberId, String username, Date now) {
-        ClubSessionOpenRequest open = new ClubSessionOpenRequest();
-        open.setClubId(clubId);
-        open.setTopicId(topicId);
-        open.setSessionDate(assemblyMoment(date, startTime));
-        open.setSessionTime(startTime);
+        ClubSessionOpenRequest open = sessionOpenRequest(clubId, topicId, date, startTime, zone);
         Long activityId = clubSessionService.open(open, ownerMemberId, username);
         if (!positive(activityId)) throw conflict("系列场次创建失败");
         applyCapacity(activityId, capacity);
@@ -1265,7 +1286,7 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
         view.setTopicId(series.getTopicId());
         view.setRecurrenceType(series.getRecurrenceType());
         view.setTimezone(series.getTimezone());
-        view.setStartTime(seriesStartTime(series.getId(), futureOccurrences));
+        view.setStartTime(seriesStartTime(series.getId(), futureOccurrences, seriesZone(series)));
         view.setDefaultLeadMemberId(series.getDefaultLeadMemberId());
         view.setDefaultCapacity(series.getDefaultCapacity());
         view.setWaitlistEnabled(series.getWaitlistEnabled());
@@ -1278,7 +1299,7 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
     }
 
     /** 系列未另存默认时刻；只从现有未来场次的上海时刻还原，空/混合时刻不能猜成 09:00。 */
-    private String seriesStartTime(Long seriesId, List<ClubEventOccurrence> occurrences) {
+    private String seriesStartTime(Long seriesId, List<ClubEventOccurrence> occurrences, ZoneId zone) {
         String shared = null;
         if (occurrences == null) return null;
         for (ClubEventOccurrence row : occurrences) {
@@ -1287,7 +1308,7 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
                     || !ClubEventOccurrence.STATUS_ACTIVE.equals(row.getStatus())) {
                 throw conflict("未来场次状态不完整");
             }
-            String time = row.getOccurrenceAt().toInstant().atZone(ZoneId.of("Asia/Shanghai"))
+            String time = row.getOccurrenceAt().toInstant().atZone(zone)
                     .format(DateTimeFormatter.ofPattern("HH:mm"));
             if (shared != null && !shared.equals(time)) return null;
             shared = time;
@@ -1326,13 +1347,73 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
      * 物化场次的集合绝对时刻(Asia/Shanghai)。occurrence_at 与 activity.start_date 都用它 ——
      * 两个字段必须是同一个值,否则场次列表显示 00:00、退款钟却按另一个时刻算。
      */
-    private Date futureDateBoundary() {
-        return Date.from(todayShanghai().plusDays(1).atStartOfDay(ZoneId.of("Asia/Shanghai")).toInstant());
+    private Date futureDateBoundary(ZoneId zone) {
+        return Date.from(today(zone).plusDays(1).atStartOfDay(zone).toInstant());
     }
 
-    private Date assemblyMoment(LocalDate date, String startTime) {
+    /**
+     * 当地日期 + 当地集合时刻 → 绝对时刻。夏令时规则(java.time 默认,RFC 5545 同口径):
+     * <ul>
+     *   <li>跳过的一小时(如 2027-03-14 02:30 America/Los_Angeles 不存在):顺延一个缺口长度 → 03:30 PDT;</li>
+     *   <li>重复的一小时(如 2027-11-07 01:30 America/Los_Angeles 出现两次):取较早那次 → 01:30 PDT。</li>
+     * </ul>
+     */
+    static Date assemblyMoment(LocalDate date, String startTime, ZoneId zone) {
         LocalTime time = LocalTime.parse(startTime, ASSEMBLY_TIME_FORMAT);
-        return Date.from(LocalDateTime.of(date, time).atZone(ZoneId.of("Asia/Shanghai")).toInstant());
+        return Date.from(java.time.ZonedDateTime.of(LocalDateTime.of(date, time), zone).toInstant());
+    }
+
+    /**
+     * 开场请求仍按中国时间的日期 + HH:mm 交给 ClubSessionServiceImpl.open(它按上海解释)。
+     * 非中国时区先换算成同一时刻的中国日期/时刻,存下的 start_date 与 occurrence_at 是同一个值。
+     * 时区与中国时间不同才写 cms_activity.timezone,中国俱乐部的场次行逐字不变。
+     */
+    private ClubSessionOpenRequest sessionOpenRequest(Long clubId, Long topicId, LocalDate date,
+                                                      String startTime, ZoneId zone) {
+        Date moment = assemblyMoment(date, startTime, zone);
+        ClubSessionOpenRequest open = new ClubSessionOpenRequest();
+        open.setClubId(clubId);
+        open.setTopicId(topicId);
+        open.setSessionDate(moment);
+        if (ClubEventZone.chinaTime(zone)) {
+            open.setSessionTime(startTime);
+        } else {
+            open.setSessionTime(moment.toInstant().atZone(ClubEventZone.CHINA).format(ASSEMBLY_TIME_FORMAT));
+            open.setTimezone(zone.getId());
+        }
+        return open;
+    }
+
+    /** 主题售卖窗口按中国时间:把当地场次换算成同一时刻的中国日期再比。中国时区原样返回。 */
+    private List<LocalDate> chinaDates(List<LocalDate> dates, String startTime, ZoneId zone) {
+        if (ClubEventZone.chinaTime(zone) || dates == null) return dates;
+        List<LocalDate> out = new ArrayList<>();
+        for (LocalDate date : dates) {
+            out.add(assemblyMoment(date, startTime, zone).toInstant().atZone(ClubEventZone.CHINA).toLocalDate());
+        }
+        return out;
+    }
+
+    /** 期望日期集合与现有未来场次不同,或任一保留场次的当地时刻不是 startTime。 */
+    private static boolean changesDateOrTime(Map<LocalDate, ClubEventOccurrence> existingByDate,
+                                             Set<LocalDate> desired, String startTime, ZoneId zone) {
+        if (!desired.equals(existingByDate.keySet())) return true;
+        for (ClubEventOccurrence occurrence : existingByDate.values()) {
+            String local = occurrence.getOccurrenceAt().toInstant().atZone(zone).format(ASSEMBLY_TIME_FORMAT);
+            if (!local.equals(startTime)) return true;
+        }
+        return false;
+    }
+
+    /** 系列存下的时区;空或非法(不应出现)按中国时间,与今天一致。 */
+    private static ZoneId seriesZone(ClubEventSeries series) {
+        return ClubEventZone.scheduling(series == null ? null : ClubEventZone.stored(series.getTimezone()));
+    }
+
+    /** 该时区的「今天」,与 {@link #now()} 同一个钟。中国时间仍走 {@link #todayShanghai()}。 */
+    protected LocalDate today(ZoneId zone) {
+        if (ClubEventZone.chinaTime(zone)) return todayShanghai();
+        return now().toInstant().atZone(zone).toLocalDate();
     }
 
     /** 集合时刻唯一入参口径:缺省或非 HH:mm 一律拒,不允许静默落 00:00。 */
@@ -1361,10 +1442,10 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
      * 错的是时刻。这里按同一个上海钟在创建之前拦下,文案直说时刻。
      * (updateFuture 要求所有日期在明天之后,不存在这一档。)
      */
-    private void requireAssemblyNotPast(List<LocalDate> dates, String startTime) {
-        LocalDate today = todayShanghai();
+    private void requireAssemblyNotPast(List<LocalDate> dates, String startTime, ZoneId zone) {
+        LocalDate today = today(zone);
         if (dates == null || !dates.contains(today)) return;
-        if (!assemblyMoment(today, startTime).after(now())) {
+        if (!assemblyMoment(today, startTime, zone).after(now())) {
             throw badRequest("集合时间必须晚于当前时间");
         }
     }

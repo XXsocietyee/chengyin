@@ -62,8 +62,11 @@ public class ApiClubCalendarController extends BaseController {
         if (!canViewClub(club, viewer)) return error("这个俱乐部只对成员开放");
         boolean governor = clubMemberService.canGovernClub(club, viewer);
         String month = body.get("month") == null ? null : String.valueOf(body.get("month"));
+        // 可选 timezone(IANA):月份边界与 date 按当地日算;非法名 400 + data.errorCode=TIMEZONE_INVALID。
+        java.time.ZoneId zone = com.chengyinhub.business.service.support.ClubEventZone.requested(body.get("timezone"));
         try {
-            return success(calendarService.monthSessions(clubId, month, governor, viewer));
+            return zone == null ? success(calendarService.monthSessions(clubId, month, governor, viewer))
+                    : success(calendarService.monthSessions(clubId, month, governor, viewer, zone));
         } catch (IllegalArgumentException e) {
             return error(e.getMessage());
         }

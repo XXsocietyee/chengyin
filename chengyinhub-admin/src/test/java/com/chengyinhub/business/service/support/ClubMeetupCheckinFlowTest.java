@@ -118,6 +118,20 @@ class ClubMeetupCheckinFlowTest {
     }
 
     @Test
+    void stampNamesTheEventZoneWhileAllTimesStayUtc() {
+        Map<String, Object> without = flow.checkInByLocation(MEMBER, ACT, LNG, LAT, "WGS84", 20D, now);
+        assertNull(((Map<?, ?>) without.get("stamp")).get("eventTimezone"), "没有解析器/没有时区:null");
+
+        ClubEventTimezoneResolver zones = mock(ClubEventTimezoneResolver.class);
+        when(zones.zoneIdOf(ACT)).thenReturn("America/Los_Angeles");
+        flow.setZoneResolver(zones);
+        Map<String, Object> out = flow.checkInByLocation(MEMBER, ACT, LNG, LAT, "WGS84", 20D, now);
+        assertEquals("America/Los_Angeles", ((Map<?, ?>) out.get("stamp")).get("eventTimezone"));
+        assertEquals("UTC", out.get("timezone"), "时刻字段的格式说明不变");
+        assertTrue(String.valueOf(((Map<?, ?>) out.get("stamp")).get("eventStartAt")).endsWith("Z"));
+    }
+
+    @Test
     void repeatCheckinReturnsTheSameStampWithoutAnotherWriteOrBadge() {
         ClubLeadCheckin existing = new ClubLeadCheckin();
         existing.setActivityId(ACT);

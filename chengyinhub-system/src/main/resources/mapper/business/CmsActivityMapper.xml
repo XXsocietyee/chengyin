@@ -47,6 +47,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="teamMode"    column="team_mode"    />
         <result property="teamMaxMembers"    column="team_max_members"    />
         <result property="clubId"    column="club_id"    />
+        <result property="timezone"    column="timezone"    />
         <result property="checkStatus"    column="check_status"    />
         <result property="isSettlement"    column="is_settlement"    />
         <result property="createBy"    column="create_by"    />
@@ -331,6 +332,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="templateId != null">template_id,</if>
             <if test="topicId != null">topic_id,</if>
             <if test="clubId != null">club_id,</if>
+            <if test="timezone != null">timezone,</if>
          </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="memberId != null">#{memberId},</if>
@@ -359,6 +361,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="templateId != null">#{templateId},</if>
             <if test="topicId != null">#{topicId},</if>
             <if test="clubId != null">#{clubId},</if>
+            <if test="timezone != null">#{timezone},</if>
 
          </trim>
     </insert>
@@ -373,6 +376,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="startDate != null">start_date = #{startDate},</if>
             <if test="endDate != null">end_date = #{endDate},</if>
             <if test="dayNote != null">day_note = #{dayNote},</if>
+            <if test="timezone != null">timezone = #{timezone},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
         </trim>
         where id = #{id}
@@ -414,6 +418,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="startDate != null">start_date = #{startDate},</if>
             <if test="endDate != null">end_date = #{endDate},</if>
             <if test="templateId != null">template_id = #{templateId},</if>
+            <if test="timezone != null">timezone = #{timezone},</if>
         </trim>
         where id = #{id}
     </update>
@@ -450,11 +455,25 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="startDate != null">start_date = #{startDate},</if>
             <if test="endDate != null">end_date = #{endDate},</if>
             <if test="templateId != null">template_id = #{templateId},</if>
+            <if test="timezone != null">timezone = #{timezone},</if>
             <if test="updateBy != null">update_by = #{updateBy},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
         </trim>
         where id = #{id} and member_id = #{memberId}
     </update>
+
+    <!-- 活动时区两层来源,口径见 ClubEventZone.resolve:活动列优先,否则系列。 -->
+    <select id="selectClubEventZones" resultType="java.util.LinkedHashMap">
+        select a.timezone as eventTimezone,
+               (select s.timezone
+                  from club_event_occurrence o
+                  join club_event_series s on s.id = o.series_id
+                 where o.activity_id = a.id
+                 order by o.id
+                 limit 1) as seriesTimezone
+        from cms_activity a
+        where a.id = #{activityId}
+    </select>
 
     <delete id="deleteCmsActivityById" parameterType="Long">
         delete from cms_activity where id = #{id}

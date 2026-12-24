@@ -13,10 +13,10 @@ sheet (Subscribe / webcal) and the "添加到日历" action sheet on `club-event
 - **Visibility:** the same rule as the existing month calendar (`ClubCalendarMapper`): approved and published, parent
   topic live, and the members-only topic gate. Cancelled events are still returned, flagged, so subscribed calendars
   mark them cancelled instead of silently dropping them.
-- **Times:** ISO-8601 in UTC plus an IANA `timezone` (from the event's series; `null` when the event has no series or
-  the zone is invalid, because neither club nor event has a country field). The
+- **Times:** ISO-8601 in UTC plus an IANA `timezone`: the event's own zone (`cms_activity.timezone`), else its
+  series' zone, else `null` (an invalid stored value counts as missing; the server never guesses from the club). The
   ICS uses UTC `DTSTART`/`DTEND` only, so it doesn't depend on `VTIMEZONE` and works the same in cn and us
-  calendars.
+  calendars; subscribed calendars show each event in the subscriber's own zone. See **Time zones** at the end.
 - **Envelope:** `AjaxResult`. Errors carry `data.reason`.
 
 ## 1. Subscribe — `POST /api/club/calendar/feed/subscribe` (login)
@@ -136,6 +136,93 @@ Used by `club-calendar`: the "接下来" (upcoming) rows with your RSVP pill, an
 
 Errors: `403 MEMBERS_ONLY`, `404 CLUB_NOT_FOUND`, `422 RANGE_INVALID`, `422 CLUB_INVALID`.
 
+## 6. Month sessions — `POST /api/club/calendar/sessions` (login)
+
+The club month grid. Existing route; the fields marked *new* are optional or added.
+
+```json
+{ "clubId": 77, "month": "2027-11", "timezone": "America/Los_Angeles" }
+```
+- `timezone` (*new*, optional, IANA): the month's first and last day and each entry's `date` are counted in this zone.
+  Left out (or `null`/empty): China time, exactly as before. An invalid or offset-style value (`+08:00`, `GMT+8`) is
+  refused: `code 400`, `errorCode VALIDATION_FAILED`, `data.errorCode = data.reason = "TIMEZONE_INVALID"`,
+  `data.field = "timezone"`.
+
+```json
+{ "clubId": 77, "month": "2027-11", "scope": "PUBLIC", "truncated": false, "updatedAt": "2027-11-01 10:00:00",
+  "sessions": [
+    { "activityId": 900, "topicId": 11, "name": "LA Tue night walk",
+      "date": "2027-11-30",
+      "startDate": "2027-12-01 11:00:00", "endDate": "2027-12-01 13:00:00",
+      "startAt": "2027-12-01T03:00:00Z", "endAt": "2027-12-01T05:00:00Z", "timezone": "America/Los_Angeles",
+      "state": "PUBLISHED", "updatedAt": "2027-11-01 10:00:00" } ] }
+```
+| Field | Zone |
+|---|---|
+| `date` | The requested `timezone`; China time when none was sent |
+| `startDate`, `endDate`, `updatedAt` | China time text `yyyy-MM-dd HH:mm:ss` (unchanged meaning) |
+| `startAt`, `endAt` (*new*) | UTC, ISO-8601 |
+| `timezone` (*new*) | The event's own zone (event → series → `null`) |
+
+The example is 30 November 2027 19:00 in Los Angeles, which is 1 December 11:00 in China: with
+`"timezone": "America/Los_Angeles"` it is in the November grid on the 30th; without `timezone` it is in the December
+grid on the 1st.
+
+## Time zones
+
+**Storage.** `cms_activity.start_date` / `end_date` stay the moment written in China time, as before. A new nullable
+column `cms_activity.timezone` (migration `chengyinhub-admin/sql/migration_20261222_club_event_timezone.sql`) holds the
+event's IANA zone; old rows stay `NULL`. Series keep using `club_event_series.timezone`.
+
+**Switch.** `feature.flag.clubEventTimezone` in `sys_config`, sent as `clubEventTimezone` by
+`POST /api/config/features`. It is off by default (no row = off). The app sends `timezone` only when it is `true`.
+- Switch off, series request (`series/create`, `series/update-future`) that contains `timezone`: refused before any
+  write, `code 400`, `data.errorCode = "TIMEZONE_NOT_AVAILABLE"`. It is never read as China time without a word.
+- Switch off, single event outside a series (`open-session`, `activity/publish`, `activity/update`, `lead/edit-ops`,
+  admin add): `timezone` is ignored, neither checked nor stored. Its `startDate` is China time in any case.
+- Reading does not depend on the switch: `startAt`, `endAt`, `timezone` in `calendar/sessions`, `event.timezone` and
+  `eventTimezone` are always sent, and the `timezone` request field of `calendar/sessions` always works.
+
+**Accepted values.** Only region names Java's `ZoneId` knows (`America/Los_Angeles`, `Europe/Berlin`, `Asia/Shanghai`,
+`UTC`). Offsets and offset-like names (`+08:00`, `-07:00`, `Z`, `GMT+8`, `UTC+8`, `Etc/GMT-8`), unknown names and
+wrong case are refused with `data.errorCode = "TIMEZONE_INVALID"` (HTTP-like `code 400`). Leaving the field out, or
+sending `null` or an empty string, means "not sent".
+
+**Where to send it.**
+
+| Route | Field | Meaning of the times in the request |
+|---|---|---|
+| `POST /api/club/event-ops/series/create` | `timezone` | Every `recurrenceType` (`ONCE`, `WEEKLY`, `CUSTOM_DATES`): `startDate`/`customDates` and `startTime` are **local** times of that zone. Without it the series gets `Asia/Shanghai`, as today |
+| `POST /api/club/event-ops/series/update-future` | `timezone` | Must equal the series' zone (else `TIMEZONE_MISMATCH`); dates/time are local times of the series' zone either way. Without it, on a series whose zone is not `Asia/Shanghai`, any change of a date or the time is refused with `TIMEZONE_REQUIRED` and nothing changes; resubmitting the same dates and time works |
+| `POST /api/club/event-ops/series/list`, `/series/detail` | (response) `timezone` | The stored zone of the series; `futureDates` and `startTime` are local to it |
+| `POST /api/club/open-session` | `timezone` | Stored only; `sessionDate`/`sessionTime` stay **China** time |
+| `POST /api/activity/publish`, `POST /api/activity/update` | `timezone` | Stored only (club events); `startDate`/`endDate` stay **China** time |
+| `POST /api/club/lead/edit-ops` | `timezone` | Stored only; `startDate`/`endDate` stay **China** time; not blocked by the sold lock (it changes no moment) |
+| `POST /api/club/calendar/sessions` | `timezone` | Month borders and `date` in that zone |
+
+**Series rules with a zone.** Each occurrence is the given local date at the given local time, so a weekly 19:00
+stays 19:00 local before and after a summer-time change. If the local time does not exist (the skipped hour, e.g.
+2027-03-14 02:30 in Los Angeles) the event moves forward by the length of the gap (03:30 PDT). If it exists twice (the
+doubled hour, e.g. 2027-11-07 01:30) the earlier one is used (01:30 PDT). "Today", "tomorrow" (update-future accepts
+only tomorrow and later) and "not in the past" are judged in the series' zone. The repeat-request fingerprint includes
+`timezone` only when it is sent, so old retries still match.
+
+**Los Angeles example.** Weekly series, Sundays 19:00, `"timezone": "America/Los_Angeles"`:
+
+| Local | UTC (`startAt`) | China text (`startDate`) |
+|---|---|---|
+| Winter: Sun 7 Mar 2027 19:00 PST | `2027-03-08T03:00:00Z` | `2027-03-08 11:00:00` |
+| Summer: Sun 14 Mar 2027 19:00 PDT | `2027-03-15T02:00:00Z` | `2027-03-15 10:00:00` |
+| Summer: Sun 31 Oct 2027 19:00 PDT | `2027-11-01T02:00:00Z` | `2027-11-01 10:00:00` |
+| Winter: Sun 7 Nov 2027 19:00 PST | `2027-11-08T03:00:00Z` | `2027-11-08 11:00:00` |
+
+**Texts shown to people.** Where the server writes an event time into text (roster session labels, the club CRM
+session time, the "outside the service window" message when starting a game), an event with a non-China zone shows
+local time plus the short zone name (`3月14日 19:00 PDT`). Events without a zone, or in China time, read exactly as
+before.
+
+**Still China time.** Money, settlement, refund deadlines ("可免费取消至 …"), sales periods and topic windows.
+
 ## Table (migration `chengyinhub-admin/sql/migration_20261219_club_loop_calendar.sql`)
 
 | Table | Purpose | Key constraints |
@@ -148,4 +235,16 @@ No copy of the schedule is stored. The rollback statement is in the migration he
 ## Reason codes
 
 `LOGIN_REQUIRED`, `MEMBERS_ONLY`, `CLUB_NOT_FOUND`, `CLUB_INVALID`, `FEED_CHANGED`, `FEED_NOT_FOUND` (ICS answers a
-bare 404), `RANGE_INVALID`. When the flag is off, every endpoint returns `404` with the message `俱乐部日历订阅暂未开放`.
+bare 404), `RANGE_INVALID`. Time zone refusals (any route above): `TIMEZONE_INVALID`, `TIMEZONE_MISMATCH` in
+`data.errorCode` / `data.reason`:
+
+| errorCode | When |
+|---|---|
+| `TIMEZONE_INVALID` | Unknown, wrong-case or offset-style name, or not a string (switch on, or `calendar/sessions`) |
+| `TIMEZONE_NOT_AVAILABLE` | Switch off and a series request contains `timezone` |
+| `TIMEZONE_MISMATCH` | `series/update-future` with a zone other than the series' zone |
+| `TIMEZONE_REQUIRED` | `series/update-future` without `timezone` changes a date or the time of a series whose zone is not `Asia/Shanghai` |
+
+All four come with `code 400` and a Chinese `msg` that can be shown as is (the mini-program shows `msg` as a toast).
+Series rows that got `Asia/Shanghai` by default stay that way and keep answering it; they are never turned into
+`null`. When the flag is off, every endpoint returns `404` with the message `俱乐部日历订阅暂未开放`.

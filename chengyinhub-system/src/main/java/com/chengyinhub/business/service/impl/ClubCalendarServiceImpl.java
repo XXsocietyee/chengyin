@@ -1,6 +1,7 @@
 package com.chengyinhub.business.service.impl;
 
 import com.chengyinhub.business.mapper.ClubCalendarMapper;
+import com.chengyinhub.business.service.support.ClubEventZone;
 import com.chengyinhub.business.service.IClubCalendarService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -8,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
@@ -38,10 +41,19 @@ public class ClubCalendarServiceImpl implements IClubCalendarService {
     @Override
     @Transactional(readOnly = true)
     public Map<String, Object> monthSessions(Long clubId, String month, boolean includeUnpublished, Long viewerMemberId) {
+        return monthSessions(clubId, month, includeUnpublished, viewerMemberId, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, Object> monthSessions(Long clubId, String month, boolean includeUnpublished,
+                                             Long viewerMemberId, ZoneId zone) {
         if (clubId == null || clubId <= 0) throw new IllegalArgumentException("缺少俱乐部ID");
         YearMonth yearMonth = parseMonth(month);
-        LocalDateTime rangeStart = yearMonth.atDay(1).atStartOfDay();
-        LocalDateTime rangeEnd = yearMonth.plusMonths(1).atDay(1).atStartOfDay();
+        // 库里 start_date 是中国时间;请求带时区时,当地的月初/下月初先换算成同一时刻的中国时间再查。
+        ZoneId monthZone = ClubEventZone.scheduling(zone);
+        LocalDateTime rangeStart = chinaWallClock(yearMonth.atDay(1).atStartOfDay(monthZone));
+        LocalDateTime rangeEnd = chinaWallClock(yearMonth.plusMonths(1).atDay(1).atStartOfDay(monthZone));
         List<Map<String, Object>> rows = mapper.selectClubSessionsInRange(
                 clubId, rangeStart, rangeEnd, includeUnpublished, viewerMemberId, MAX_SESSIONS_PER_MONTH + 1);
         boolean truncated = rows != null && rows.size() > MAX_SESSIONS_PER_MONTH;
@@ -59,10 +71,15 @@ public class ClubCalendarServiceImpl implements IClubCalendarService {
                 session.put("activityId", toLong(row.get("activity_id")));
                 session.put("topicId", toLong(row.get("topic_id")));
                 session.put("name", row.get("name") == null ? null : String.valueOf(row.get("name")));
-                session.put("date", start.toLocalDate().format(DATE));
+                session.put("date", ClubEventZone.chinaTime(zone) ? start.toLocalDate().format(DATE)
+                        : start.atZone(ClubEventZone.CHINA).withZoneSameInstant(zone).toLocalDate().format(DATE));
                 session.put("startDate", start.format(DATE_TIME));
                 LocalDateTime end = toLocalDateTime(row.get("end_date"));
                 session.put("endDate", end == null ? null : end.format(DATE_TIME));
+                session.put("startAt", isoUtc(start));
+                session.put("endAt", end == null ? null : isoUtc(end));
+                session.put("timezone", ClubEventZone.resolveId(text(row.get("event_timezone")),
+                        text(row.get("series_timezone"))));
                 session.put("state", stateOf(row));
                 session.put("updatedAt", updated == null ? null : updated.format(DATE_TIME));
                 sessions.add(session);
@@ -76,6 +93,20 @@ public class ClubCalendarServiceImpl implements IClubCalendarService {
         out.put("truncated", truncated);
         out.put("updatedAt", latest == null ? null : latest.format(DATE_TIME));
         return out;
+    }
+
+    private static LocalDateTime chinaWallClock(ZonedDateTime local) {
+        return local.withZoneSameInstant(ClubEventZone.CHINA).toLocalDateTime();
+    }
+
+    /** 中国时间的墙钟 → 同一时刻的 ISO-8601 UTC。 */
+    private static String isoUtc(LocalDateTime chinaWallClock) {
+        return DateTimeFormatter.ISO_INSTANT.format(chinaWallClock.atZone(ClubEventZone.CHINA).toInstant()
+                .truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+    }
+
+    private static String text(Object value) {
+        return value == null ? null : String.valueOf(value);
     }
 
     private static YearMonth parseMonth(String month) {

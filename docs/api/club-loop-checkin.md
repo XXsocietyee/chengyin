@@ -6,7 +6,10 @@ Bet ③ club loop。原型:`proto/pages/zz-bets-clubs/event.js` 的 `meetup-chec
 - 功能开关:`feature.flag.clubMeetupCheckin`(短键 `clubMeetupCheckin`,由 `POST /api/config/features` 下发)。
   **默认关**(sys_config 无该行 = 关);关时下面 4 个接口一律 `code=404`,不读不写任何业务数据。
 - 登录:全部需要登录(App 登录态,服务端取 `getAppUserId()`;请求体里的 memberId 一律忽略)。
-- 时间:所有时间字段是 UTC ISO-8601(以 `Z` 结尾),并附 `...Ms` 毫秒时间戳;响应带 `timezone: "UTC"`。
+- 时间:所有时间字段是 UTC ISO-8601(以 `Z` 结尾),并附 `...Ms` 毫秒时间戳;响应带 `timezone: "UTC"`(说的是这些字段的格式,**不变**)。
+- 活动时区:`stamp.eventTimezone`、领队视图的 `eventTimezone`、`/medals/my` 每枚印章的 `eventTimezone` 是**这场活动自己的** IANA 时区
+  (活动列 `cms_activity.timezone` → 所属系列 `club_event_series.timezone` → `null`),与 RSVP/日历同一口径(`ClubEventZone.resolve`)。
+  `null` = 没有声明,客户端按设备时区显示 UTC 时间。国内系列场次给 `Asia/Shanghai`,国内单场给 `null`。签到窗口、团码过期与距离规则都按绝对时刻算,与时区无关。
 - 失败:`code` 为 HTTP 语义码(400/403/404/409),`msg` 为中文提示,`data.errorCode` 为稳定错误码(客户端按它切页面状态)。
 
 ## 规则
@@ -41,7 +44,8 @@ Bet ③ club loop。原型:`proto/pages/zz-bets-clubs/event.js` 的 `meetup-chec
   "method": "SELF_GPS", "distanceM": 37, "radiusM": 200,
   "checkedInAt": "2026-12-20T11:31:02Z", "checkedInAtMs": 1766230262000, "timezone": "UTC",
   "stamp": { "title": "亲临现场", "titleEn": "Attended in person", "eventName": "外滩夜行 · 周五夜游",
-             "clubId": 5, "clubName": "外滩夜行俱乐部", "city": "上海", "eventStartAt": "2026-12-20T11:30:00Z" },
+             "clubId": 5, "clubName": "外滩夜行俱乐部", "city": "上海", "eventStartAt": "2026-12-20T11:30:00Z",
+             "eventTimezone": "Asia/Shanghai" },
   "inPerson": { "count": 7, "unit": "次", "levels": [
       { "code": "CLUB_INPERSON_BRONZE", "name": "亲临现场 · 铜章", "tier": "BRONZE", "threshold": 1, "unlocked": true },
       { "code": "CLUB_INPERSON_SILVER", "name": "亲临现场 · 银章", "tier": "SILVER", "threshold": 10, "unlocked": false },
@@ -95,7 +99,7 @@ Bet ③ club loop。原型:`proto/pages/zz-bets-clubs/event.js` 的 `meetup-chec
 响应:
 ```json
 { "code": 200, "data": {
-  "activityId": 100, "eventName": "外滩夜行 · 周五夜游", "isLeader": true, "timezone": "UTC",
+  "activityId": 100, "eventName": "外滩夜行 · 周五夜游", "isLeader": true, "timezone": "UTC", "eventTimezone": "Asia/Shanghai",
   "opensAt": "2026-12-20T11:00:00Z", "closesAt": "2026-12-20T13:30:00Z",
   "groupCode": { "code": "K7Q3MZ", "expiresAt": "2026-12-20T13:30:00Z", "expiresAtMs": 1766237400000 },
   "counts": { "checkedIn": 9, "registered": 13, "notYet": 4, "checkedInExcludingLeader": 9, "countsTowardLeaderMedal": true },
@@ -127,10 +131,18 @@ Bet ③ club loop。原型:`proto/pages/zz-bets-clubs/event.js` 的 `meetup-chec
   "newlyUnlocked": [],
   "stamps": [ { "activityId": 100, "title": "亲临现场", "titleEn": "Attended in person", "eventName": "外滩夜行 · 周五夜游",
                 "clubId": 5, "clubName": "外滩夜行俱乐部", "city": "上海", "method": "SELF_GPS",
-                "checkedInAt": "2026-12-20T11:31:02Z", "checkedInAtMs": 1766230262000, "eventStartAt": "2026-12-20T11:30:00Z" } ],
+                "checkedInAt": "2026-12-20T11:31:02Z", "checkedInAtMs": 1766230262000, "eventStartAt": "2026-12-20T11:30:00Z",
+                "eventTimezone": "Asia/Shanghai" } ],
   "timezone": "UTC" } }
 ```
 `stamps` 最近 50 枚,只有本人可读。调用时会把「已达到但还没落库」的等级补发(幂等),`newlyUnlocked` 列出本次新落库的 code。
+
+## 时区示例(洛杉矶俱乐部,`eventTimezone = "America/Los_Angeles"`)
+
+| 当地集合时间 | `eventStartAt` | 签到开放(`opensAt`,开始前 30 分钟) | 客户端显示 |
+| --- | --- | --- | --- |
+| 冬令时 2027-01-14 19:00 PST(UTC−8) | `2027-01-15T03:00:00Z` | `2027-01-15T02:30:00Z` | 18:30 开放签到 |
+| 夏令时 2027-07-14 19:00 PDT(UTC−7) | `2027-07-15T02:00:00Z` | `2027-07-15T01:30:00Z` | 18:30 开放签到 |
 
 ## 表与字段(迁移 `chengyinhub-admin/sql/migration_20261219_club_loop_checkin.sql`)
 

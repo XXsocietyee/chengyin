@@ -2,7 +2,7 @@ package com.chengyinhub.business.domain.dto;
 
 import java.util.List;
 
-/** 俱乐部场次系列命令；日期均按 Asia/Shanghai 的本地日解释。 */
+/** 俱乐部场次系列命令；日期与集合时刻按 timezone 的当地时间解释,不传 timezone 时按 Asia/Shanghai(今天的行为)。 */
 public class ClubEventSeriesRequest {
     private Long seriesId;
     private Integer expectedVersion;
@@ -22,6 +22,8 @@ public class ClubEventSeriesRequest {
     private Boolean hostReservationRequired;
     private Integer offerMinutes;
     private String requestId;
+    /** 可选 IANA 时区(如 America/Los_Angeles)。不传 = 中国时间,与加字段前逐字相同。 */
+    private String timezone;
 
     public Long getSeriesId() { return seriesId; }
     public void setSeriesId(Long seriesId) { this.seriesId = seriesId; }
@@ -57,4 +59,6 @@ public class ClubEventSeriesRequest {
     public void setOfferMinutes(Integer offerMinutes) { this.offerMinutes = offerMinutes; }
     public String getRequestId() { return requestId; }
     public void setRequestId(String requestId) { this.requestId = requestId; }
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
 }

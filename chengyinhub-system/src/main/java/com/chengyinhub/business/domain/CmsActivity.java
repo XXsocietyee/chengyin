@@ -133,6 +133,11 @@ public class CmsActivity extends BaseEntity
     @com.fasterxml.jackson.annotation.JsonIgnore
     private Boolean activeClubOnly;
 
+    /** 可选 IANA 时区(cms_activity.timezone);start_date/end_date 仍是中国时间。null = 未声明。 */
+    private String timezone;
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
+
     public Long getClubId() { return clubId; }
     public void setClubId(Long clubId) { this.clubId = clubId; }
 

@@ -19,7 +19,14 @@
                a.status as status,
                a.publish_status as publish_status,
                case when a.cancel_time is null then 0 else 1 end as cancelled,
-               coalesce(a.update_time, a.create_time) as updated_at
+               coalesce(a.update_time, a.create_time) as updated_at,
+               a.timezone as event_timezone,
+               (select s.timezone
+                  from club_event_occurrence o
+                  join club_event_series s on s.id = o.series_id
+                 where o.activity_id = a.id
+                 order by o.id
+                 limit 1) as series_timezone
         from cms_activity a
         where a.club_id = #{clubId}
           and a.del_flag = 0

@@ -847,7 +847,18 @@ public class ApiActivityController extends BaseController {
                 () -> publishOnce(request));
     }
 
+    /** 时区写入总闸;关(或未装配)时 timezone 忽略。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate clubEventTimezoneGate;
+
     private AjaxResult publishOnce(CmsActivityPublishRequest request) {
+        // 可选 timezone 先校验:下面的兜底 catch 只回文案,时区拒绝要带 data.errorCode。
+        try {
+            com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate.singleEventZone(
+                    clubEventTimezoneGate, request == null ? null : request.getTimezone());
+        } catch (ServiceException invalidZone) {
+            return com.chengyinhub.business.service.support.ClubEventZone.toResult(invalidZone);
+        }
         try {
 
             // 添加调试日志
@@ -952,6 +963,13 @@ public class ApiActivityController extends BaseController {
     }
 
     private AjaxResult updateOnce(CmsActivityPublishRequest request) {
+        // 可选 timezone 先校验:下面的兜底 catch 只回文案,时区拒绝要带 data.errorCode。
+        try {
+            com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate.singleEventZone(
+                    clubEventTimezoneGate, request == null ? null : request.getTimezone());
+        } catch (ServiceException invalidZone) {
+            return com.chengyinhub.business.service.support.ClubEventZone.toResult(invalidZone);
+        }
         Long memberId = 0L;
         try {
             memberId = getAppUserId();

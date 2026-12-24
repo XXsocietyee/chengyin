@@ -125,6 +125,8 @@ class NpcFeatureFlagsTest {
                         "clubRsvp", "clubCalendarFeed",
                         // 俱乐部聚会到场签到 / 亲临现场印章 / 勋章(ClubMeetupCheckinFeatureGate)
                         "clubMeetupCheckin",
+                        // 俱乐部活动/系列的当地时区写入(ClubEventTimezoneFeatureGate)
+                        "clubEventTimezone",
                         // 12-19 #46:私信消息请求闸,与服务端 ImMessageRequestFeatureGate 同一个 sys_config 键
                         "imMessageRequests",
                         // 12-19 #47:群聊编辑/撤回/置顶/搜索/慢速模式,与服务端 ImGroupExtrasFeatureGate 同一个 sys_config 键
@@ -149,6 +151,7 @@ class NpcFeatureFlagsTest {
         assertEquals(false, data.get("appDiagnostics"), "be-platform L09:诊断上报必须默认关闭");
         assertEquals(false, data.get("clubRsvp"), "be-clubs 活动回复必须默认关闭");
         assertEquals(false, data.get("clubCalendarFeed"), "be-clubs 日历订阅必须默认关闭");
+        assertEquals(false, data.get("clubEventTimezone"), "俱乐部活动时区写入必须默认关闭");
     }
 
     @Test
