@@ -48,7 +48,7 @@ function Machine(opt) {
   let want = false;                  // 按过「继续」，还走不了：回来了自己走
   let fin = null;                    // 逐项判全对以后的整份补交 {detail, action, at, n, next, ok}
   let wrongs = 0, hinted = false, missed = false;
-  let msg = '', bad = false, reply = '', out = {}, hold = false, phAt = 0, coolUntil = 0, instant = false, loose = false, step = null, tried = null, told = false;
+  let msg = '', bad = false, reply = '', out = {}, hold = false, phAt = 0, coolUntil = 0, instant = false, loose = false, step = null, tried = null, told = false, old = false;   // old：进来时就已经做完的
   let fx = [];
   const cool = {};                   // 题 → 冷却到几点；关掉再开也算数
   const memo = {};                   // 题 → {limit, end 限时到几点, rest 几点才能重新来过, whole 退回整份交, ended}；关掉再开也算数
@@ -61,7 +61,7 @@ function Machine(opt) {
 
   function reset() {
     [sending, leaving, asking].forEach((w) => w.back()); want = false;
-    sent = null; queue = []; last = null; held = null; fin = null; wrongs = 0; hinted = false; missed = false; msg = ''; bad = false; reply = ''; out = {}; hold = false; instant = false; loose = false; step = null; tried = null; told = false; raw = null; rec = null; timeUp = false; over = false; retryAt = 0;
+    sent = null; queue = []; last = null; held = null; fin = null; wrongs = 0; hinted = false; missed = false; msg = ''; bad = false; reply = ''; out = {}; hold = false; instant = false; loose = false; step = null; tried = null; told = false; old = false; raw = null; rec = null; timeUp = false; over = false; retryAt = 0;
   }
 
   const ext = () => ({ run: mem.whole ? null : x.run, stop: x.stop, node: x.node, hints: x.hints, name: x.name, stem: x.stem, tried, fail: num(x.checkFail) });
@@ -91,7 +91,7 @@ function Machine(opt) {
     // attempts 连答对那次也算（play-fly.js 同一口径）；逐项判的看判了几次
     const n = num(kit.attempts); missed = d.step ? slips(d) > 0 : raw.all ? n > 1 : n > 0;
     if (!raw.all && mem.ended) { shut(); return true; }
-    if (raw.all || raw.over) { instant = true; reply = raw.text; go(raw.all ? 'right' : 'wrong'); emit('skip'); if (raw.all) settleUp(); return true; }
+    if (raw.all || raw.over) { instant = old = true; reply = raw.text; go(raw.all ? 'right' : 'wrong'); emit('skip'); if (raw.all) settleUp(); return true; }
     go('enter');
     if (reduced || y.noEntry) entered();
     return true;
@@ -120,7 +120,7 @@ function Machine(opt) {
     if (!d && !storyOver) { x = keep; return; }                   // 这一站的下一个玩法之类，外壳不接，也不拆正在演的
     if (d && keyOf(k2, d, y.stop) !== key) { open(retryAt ? Object.assign({}, y, { noEntry: true }) : y, now); delete x.noEntry; return; }   // 重新开的一局不再演进场
     const r = C.receipt(k2, d || data, ext()), old = kit, was = raw, seen = data.hints.length; kit = k2; raw = r;
-    if (d && d.hints.length !== seen || keep.hintOn !== y.hintOn) asking.back();
+    if (d && d.hints.length !== seen || keep.hintOn !== y.hintOn || keep.hintLeft !== y.hintLeft) asking.back();
     const nextStep = isStory() && (storyOver || (d && d.stepId !== data.stepId));
     if (d) {
       if (d.hints.length > seen && ph !== 'read' && ph !== 'right') { say(d.hints[d.hints.length - 1]); hinted = true; }
@@ -283,7 +283,7 @@ function Machine(opt) {
     if (rec.ok || rec.all) return;
     if (ph === 'wrong') { if (raw.over) { shut(); return; } say(reply, true); go('play'); } else if (ph === 'judging' && !msg) say(reply, true);
   }
-  function read() { asking.back(); go('read'); msg = ''; emit('pet', { m: 'good', first: !missed && !hinted }); }
+  function read() { asking.back(); go('read'); msg = ''; if (!old) emit('feel', { name: 'end' }); emit('pet', { m: 'good', first: !missed && !hinted }); }
   /** 「继续」 */
   function next(t) {
     if (t != null) now = t;
@@ -307,7 +307,7 @@ function Machine(opt) {
   function touch(t) { if (t != null) now = t; if (ph === 'play' && msg) say(''); }
   function onStep(s, t) { if (t != null) now = t; step = s || null; }
   /** 要提示。文字由页面放进 data.hints 再回来 */
-  function hint(t) { if (t != null) now = t; if (!data || ph === 'read' || ph === 'right') return; const h = data.hints; if (h.length) say(h[h.length - 1]); if (x.dice) { if (asking.on()) return; asking.start(now); } emit('act', { type: 'hint', payload: {} }); }
+  function hint(t) { if (t != null) now = t; if (!data || ph === 'read' || ph === 'right') return; const h = data.hints; if (h.length) say(h[h.length - 1]); if (x.dice) { if (asking.on()) return; if (x.hintLeft !== false) asking.start(now); } emit('act', { type: 'hint', payload: {} }); }
 
   function tick(t) {
     if (t != null) now = Math.max(now, t);

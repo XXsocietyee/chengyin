@@ -92,13 +92,13 @@ Component({
         ready: (label) => this.triggerEvent('ready', { on: !!label, label }),
         changed: () => { this.kept = this.m.picks(); this.rows(); },
         settle: (d) => this.settled(d),
-        feel: (name) => this.fireFeel(name),
+        feel: (name, pass) => (pass ? this.triggerEvent('feel', { name, pass }) : this.fireFeel(name)),   // pass：压过一句，不是落下那一下
         mark: (i, text) => { this.bad[q.options[i].id] = text; if (!draw) this.setData({ word: text || '不是这一句' }); this.rows(); this.say(text || '不是这一句'); },
       });
       const r = this.data.receipt || {};
       this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
       if (!r.all && r.pick && this.seen.seq && !(r.pick in this.bad)) this.bad[r.pick] = r.text || '';
-      Object.keys(this.bad).forEach((id) => this.m.restore({ wrong: id }));
+      Object.keys(this.bad).forEach((id) => this.m.restore({ wrong: id, back: !this.flat }));
       if (this.flat) { const { g } = this.m; g.intro = false; g.shown = 1; g.a.x = 0; g.b.x = 0; }
       if (draw) draw.ink(this.m.g);
       if (r.all) this.m.restore({ right: q.multi ? r.picks : r.pick });

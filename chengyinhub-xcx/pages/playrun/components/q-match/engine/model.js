@@ -57,7 +57,8 @@ function createModel(o) {
   let later = [];
   let hands = 0;        // 碰过几下
   let early = false;    // 撕开以前就叫了示范
-  const shows = demos();
+  const big = o.dice === true;
+  const shows = demos(big);
 
   const at = (k) => S.find((s) => s.slot === k);
   const face = (s) => s.slot >= 0 && s.slot < N;      // 正对着左边的一行
@@ -81,6 +82,7 @@ function createModel(o) {
     s.on = r;
     nud = null;
     o.feel('touch');
+    if (o.step || R.every((q) => q.t && !q.off)) shows.done();
     if (o.step) { r.sent = true; o.bite(r.k, s.i); } else if (R.every((q) => q.t && !q.off)) { R.forEach((q) => { q.sent = true; q.hold = false; }); o.all(R.map((q) => [q.k, q.s.i])); }
     o.kick();
   }
@@ -100,6 +102,7 @@ function createModel(o) {
     if (s.home !== r.k) { s.was = s.home; s.home = r.k; s.fade = rm ? 1 : 0; }   // 纹理接到这一行去，盖着换
     drop(o.xs, (r.k + 0.5) * H, 1);
     const n = R.filter((q) => q.ok && q.said).length;
+    if (big && n < N) shows.touch();   // 还有下一对
     o.feel('snap');
     o.count(n);
     o.moved();
@@ -110,6 +113,7 @@ function createModel(o) {
     if (r.ok || r.off) return;
     r.off = T;
     const { s } = r;
+    if (big && o.step) s.bad = true;   // 弹开以后这一条淡着，看得出刚才错的是哪一对；手再碰就亮回来
     if (hand && hand.s === s) hand.s = null;
     s.vx += KICK[mat];
     drop(o.xs + 6, (r.k + 0.5) * H, 0.9);
@@ -131,7 +135,7 @@ function createModel(o) {
     list.forEach((r, i) => judge(r, v.ok, v.ok ? i * GAP : 0));
     return list.length;
   }
-  const back = () => { R.forEach((r) => { if (r.t && r.sent && !r.tv) r.hold = true; }); o.kick(); };
+  const back = () => { R.forEach((r) => { if (r.t && r.sent && !r.tv) r.hold = true; }); shows.touch(); o.kick(); };
   const rejoin = () => { R.forEach((r) => { r.hold = false; }); o.kick(); };
   /** 一开就摆好：pairs [[行, 条]…] 已经连上的；wait 还在等的；slots 每条在第几格 */
   function restore(d) {
@@ -160,6 +164,7 @@ function createModel(o) {
     const k = Math.floor(py / H);
     const s = at(line(py));
     g.rest = 0;
+    S.forEach((q) => { q.bad = false; });
     shows.touch();
     hands += 1;
     hand = { id, s: null, x0: x, y0: py, mv: 0, go: false, left: null, back: [] };
@@ -215,6 +220,7 @@ function createModel(o) {
   function tap(i) {
     const s = S[i];
     if (!s || s.done || g.fin) return;
+    S.forEach((q) => { q.bad = false; });
     shows.touch();
     hands += 1;
     if (s.on && s.on.hold) { resend(); return; }
@@ -325,7 +331,7 @@ function createModel(o) {
     if (R.some((r) => r.t && r.sent && !r.tv && !r.hold)) for (let i = 3; i < 32; i += 4) g.dr[i] *= Math.exp(-dt * 10);   // 在等：手带起来的水纹赶紧平
     if (hand && hand.s) go = true;
     if (mat === 'stardust') for (let i = 0; i < 8; i += 1) if (g.dr[i * 4 + 3] > 0 && g.T - g.dr[i * 4 + 2] < 2.6) go = true;
-    if (nud) { if (nud.t == null) nud.t = T + 0.38; if (T > nud.t) nud = null; go = true; }
+    if (nud) { if (nud.t == null) nud.t = T + nud.sec; if (T > nud.t) nud = null; go = true; }
     if (g.fin) { finale(); return !g.end; }
     return go;
   }
@@ -382,8 +388,8 @@ function createModel(o) {
         if (s.x < 0 && face(s)) { s.x = 0; s.vx *= mat === 'survival' ? -0.15 : 0; }
       }
     }
-    const u = held && !(r && r.t) ? (hand.go ? 1 : 0.6) : s === sel || (want && want.s === s) ? 0.6 : 0;     // 一按就拎起来，和点选的一样高
-    const wa = g.fin && !s.done ? 0 : g.al;     // 多出来的，左边全连上以后自己淡掉
+    const u = held && !(r && r.t) ? (hand.go ? 1 : 0.6) : s === sel || (want && want.s === s) || (big && nud && nud.s === s) ? 0.6 : 0;     // 一按就拎起来，和点选的一样高
+    const wa = g.fin && !s.done ? 0 : s.bad && g.al === 1 ? 0.45 : g.al;     // 多出来的，左边全连上以后自己淡掉
     s.up += (u - s.up) * Math.min(1, dt * 14);
     if (!u && s.up < 0.01) s.up = 0;
     s.al = g.al < 1 || (rm && g.fin) ? wa : s.al + (wa - s.al) * Math.min(1, dt * 7);
@@ -423,7 +429,7 @@ function createModel(o) {
       shows.did();
       const h = R.find((r) => r.hold);
       const s = h ? h.s : S.filter((q) => !q.done && !q.on).sort((a, b) => a.slot - b.slot)[0];
-      if (h) { h.hold = false; later.push({ at: null, sec: 0.5, fn: () => { if (h.t && !h.tv && !h.off) h.hold = true; } }); } else if (s && !sel && !want) nud = { s, t: null, x: 5 };   // 画面闲着时钟没走，从醒来那一帧起算
+      if (h) { h.hold = false; later.push({ at: null, sec: 0.5, fn: () => { if (h.t && !h.tv && !h.off) h.hold = true; } }); } else if (s && !want && (!sel || big)) nud = { s: sel || s, t: null, x: 5, sec: big ? 0.7 : 0.38 };   // 画面闲着时钟没走，从醒来那一帧起算
       o.kick();
     },
     /** 直接摆成演完的样子。pairs 是服务器说对的那几对；判对来晚了，手上可能已经换过别的 */

@@ -112,6 +112,7 @@ Component({
         this.triggerEvent('settle', { seq, box });
         return;
       }
+      this.setData({ live: '全部分对了' });   // 读屏：和别的题一样，对了说一句
       const e = this._e;
       image.then((src) => { if (this._in && e === this._e) this.triggerEvent('settle', { seq, image: src, at, box }); });
     },
@@ -138,14 +139,14 @@ Component({
     onCancel() { this._lift(true); },
     onTap(e) {
       this._lift();                                               // 读屏代点时不一定有松手
-      if (this._e) this._e.model.tap(Number(e.currentTarget.dataset.i));
+      if (this._e && !(Date.now() - (this._flipped || 0) < 500)) this._e.model.tap(Number(e.currentTarget.dataset.i));   // 刚由那一下手指换过边的，不再换回去
     },
     _find(list) { return toList(list).find((t) => t.identifier === this._id); },
     _at(t) { return point(t, this._rect || { left: 0, top: 0 }); },
     _lift(cut) {
       if (!this._held) return;
       this._held = false;
-      if (this._e) this._e.model.up(cut);
+      if (this._e && this._e.model.up(cut)) this._flipped = Date.now();
       this.triggerEvent('busy', { on: false });
     },
 

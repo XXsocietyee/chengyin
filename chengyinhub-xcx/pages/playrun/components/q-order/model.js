@@ -6,6 +6,7 @@ const { sit: land, demos } = require('../q-kit/still.js');
 const { MAT, LX } = require('./layout.js');
 
 const NONE = () => {};
+const NUDGE = [3, 9.5, 1e9]; // 停在半路：第一次、第二次示范在松手以后几秒
 const CHASE = 900; // 缝前放行以后追手，一秒最多走这么多像素：一帧不到 16，看着是滑过去，不是跳
 const FX = { sweep: NONE, wipe: NONE, dust: NONE, ring: NONE, seam: NONE, win: NONE, ready: () => true };
 
@@ -41,7 +42,9 @@ function createModel(o) {
   const free = () => (g.ph === 'play' || g.ph === 'show') && !g.sent && g.phase !== 'judging' && g.phase !== 'right';
   const broken = () => Object.keys(g.fault).length > 0;
   let settle = null; // { at, seq }
-  const shows = demos();
+  const steps = o.dice === true;   // 开了掷骰：每一步停手都示范。没排过演挪条，排过了演拿工具往下捋
+  const shows = demos(steps);
+  let quiet = 0;                   // 交了、手松了，停在半路多久
 
   if (g.ph === 'in') {
     if (reduced) g.ph = 'play';
@@ -99,6 +102,7 @@ function createModel(o) {
     }
   }
   function send() {
+    shows.done();
     g.sent = { order: ids() };
     g.res = null;
     on('answer', { order: g.sent.order.slice() });
@@ -214,6 +218,7 @@ function createModel(o) {
     g.sent = null;
     if (g.hold) up();
     on('busy', false);
+    shows.touch();
     wipe();
   }
 
@@ -391,7 +396,14 @@ function createModel(o) {
       w.s.ty = py;
       busy = true;
     }
-    // 示范：一条自己提起来往旁边让半格，再放回去
+    // 交出去了、手松在半路：结果到了也要接着捋才往下走。停 3 秒工具自己往下探一截再回来，隔 5 秒再来，最多两次
+    if (steps && g.sent && !w && !g.auto && !g.over && !g.waiting && !reduced) {
+      quiet += dt;
+      busy = true;
+      if (!g.demo && quiet >= NUDGE[g.nudged || 0]) { g.nudged = (g.nudged || 0) + 1; g.demo = { t: null, tool: true }; }
+    } else { quiet = 0; g.nudged = 0; }
+    // 示范：一条自己提起来往旁边让半格，再放回去；或者工具自己往下探一截
+    g.dip = 0;
     let du = 0;
     let ds = null;
     if (g.demo) {
@@ -399,6 +411,7 @@ function createModel(o) {
       const u = (T - g.demo.t) / 1.5;
       busy = true;
       if (u >= 1) g.demo = null;
+      else if (g.demo.tool) g.dip = Math.sin(clamp(u) * Math.PI) * Math.max(0, Math.min(h * 0.6, g.end - tool.y));
       else {
         du = reduced ? 1 : Math.sin(clamp(u) * Math.PI);
         ds = at(g.demo.slot);
@@ -492,9 +505,9 @@ function createModel(o) {
     seat: () => sit() - (sit() > rest() ? 0 : rest() - base), // 读屏按钮跟着它
     note(y) { g.note = Number(y) || 0; },
     demo() {
-      if (reduced || !shows.can() || !free() || g.hold || g.demo || g.sel || g.over || g.ph !== 'play' || g.clr || begun()) return false;
+      if (reduced || !shows.can() || !free() || g.hold || g.demo || g.over || g.ph !== 'play' || g.clr || (!steps && (g.sel || begun()))) return false;
       shows.did();
-      g.demo = { t: null, slot: n > 2 ? 1 : 0 };
+      g.demo = steps && (g.moved || begun()) ? { t: null, tool: true } : { t: null, slot: g.sel ? g.sel.slot : n > 2 ? 1 : 0 };
       return true;
     },
     // 收尾演完了，画面那边调

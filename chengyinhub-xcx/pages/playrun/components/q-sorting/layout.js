@@ -152,7 +152,8 @@ function roomy({ measure, W, H, face, names, items, top, bot }) {
   const two = names.map((t) => t.split(/\s*[·\n]\s*/));
   let got = null;
   // thin：小屏上又小又多的，天地也收窄
-  const pack = (s, most, least, lh, thin) => {
+  // few：东西太少、26 号还占不到空当六成的，字再大、行距再宽，整张占到六成半
+  const pack = (s, most, least, lh, thin, few) => {
     if (got) return;
     const hf = font(heavy(face), s, face);
     const hl = two.map((t) => { const q = t.map((p) => cut(p, hf, inner - EDGE - 16)); return { L: [].concat(...q.map((p) => p.L)), w: Math.max(...q.map((p) => p.w)) }; });
@@ -164,9 +165,14 @@ function roomy({ measure, W, H, face, names, items, top, bot }) {
     const tall = (g) => hh + lines(o) * s * lh + g * (n - 0.65) + Math.max(thin ? 14 : EDGE, g * 0.7);
     if (tall(least) > room * most) return;
     let gap = least;
-    while (gap < 84 && tall(gap + 0.5) <= room * 0.78) gap += 0.5;
+    while (gap < (few ? 130 : 84) && tall(gap + 0.5) <= room * (few ? 0.65 : 0.78)) gap += 0.5;
     got = { s, lh, hf, hl, o, hh, gap, h: tall(gap), nm: { px: s, hf, hl, pitch, y: (thin ? 16 : 26) + pitch / 2, mid: inner / 2, most: rows } };
   };
+  if (!slim) {
+    pack(26, 0.92, 24, 1.4);
+    const was = got;
+    if (was && was.h < room * 0.6) { got = null; for (let s = 36; s >= 26 && !got; s -= 0.5) pack(s, 0.65, 40, 1.4, false, true); got = got || was; }
+  }
   for (let s = 26; s >= 13; s -= 0.5) {
     pack(s, 0.92, 24, 1.4);
     pack(s, 1, slim ? LEAST : 21, 1.3);

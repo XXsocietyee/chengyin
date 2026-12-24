@@ -32,4 +32,7 @@ function gap(B, v, D) {
 // 减弱动态时的示范：那一格亮一下，不挪不擦。on 是这会儿亮不亮
 const glow = (C, on) => `background:radial-gradient(circle,${C.mat === 'cyber' ? C.neon : C.gold}b3 0%,${C.mat === 'cyber' ? C.neon : C.gold}00 70%);opacity:${on ? 1 : 0};transition:opacity .4s;`;
 
-module.exports = { SANS, glow, place, tile, lift, tray, pad, gap };
+// 判错的那格：里面的字淡下去，一直到换字。c 是垫在字底下的颜色
+const pale = (c) => `background:radial-gradient(circle,${c} 0%,${c} 40%,${c}00 72%);opacity:.62;transition:opacity .4s;`;
+
+module.exports = { SANS, glow, pale, place, tile, lift, tray, pad, gap };

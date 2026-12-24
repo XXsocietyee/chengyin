@@ -83,7 +83,7 @@ function many(g, o, api) {
   };
   m.submit = () => {
     if (closed() || !lit().length) return;
-    m.demo = null; g.held = null; verdict = null; m.lost = false;
+    m.demo = null; g.held = null; verdict = null; m.lost = false; api.shows.done();
     m.state = 'hold'; m.t = 0;
     wake();
     tell();
@@ -102,7 +102,7 @@ function many(g, o, api) {
       if (L.length) g.o.forEach((q) => { q.on = L.indexOf(q.id) >= 0; });
       judged({ ok: true });
     } else if (news && !r.all) judged({ ok: false, text: r.text || '', over: r.over, answers: r.answers || [] });
-    else if (m.state === 'hold' && !verdict && (lost || phase === 'play' || phase === 'off')) { m.state = ''; m.lost = true; wake(); tell(); } else if (!r.all && r.text && g.lay.say && g.said !== r.text && g.said !== undefined && !m.state) { g.said = r.text; api.swap(api.arrange(r.text, 0, true)); wake(); }
+    else if (m.state === 'hold' && !verdict && (lost || phase === 'play' || phase === 'off')) { m.state = ''; m.lost = true; api.shows.touch(); wake(); tell(); } else if (!r.all && r.text && g.lay.say && g.said !== r.text && g.said !== undefined && !m.state) { g.said = r.text; api.swap(api.arrange(r.text, 0, true)); wake(); }
   };
   function judged(v) {
     g.held = null; m.demo = null;

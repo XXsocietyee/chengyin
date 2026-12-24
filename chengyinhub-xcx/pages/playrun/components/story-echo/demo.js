@@ -6,6 +6,7 @@ const at = (data) => Object.assign({}, base, { data });
 module.exports = {
   states: {
     image: at({ station: '没有签的那一件', kind: 'image', img: tape, misses: 3, clean: false }),
+    lost: at({ station: '没有签的那一件', kind: 'image', img: 'https://never.test/lost.jpg', misses: 0, clean: true }),
     text: at({ station: '洇开的两个字', kind: 'text', answer: '渡口', misses: 0, clean: true }),
     wrong: at({ station: '洇开的两个字', kind: 'text', answer: '渡口', misses: 6, clean: false }),
     empty: at({ station: '十一年', kind: 'text', answer: '' }),

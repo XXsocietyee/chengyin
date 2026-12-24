@@ -90,6 +90,7 @@ Component({
       const at = (id) => q.options.findIndex((x) => x.id === id);
       if (!r.all && r.pick && this.seen.seq) this.bad[r.pick] = true;
       const { m } = this.r;
+      if (this.want && !r.all) m.demo();
       if (q.multi) { const list = r.all ? r.picks.map(at) : this.kept || []; if (r.all || list.length) m.restore({ picks: list, done: !!r.all }); return; }
       const wrong = Object.keys(this.bad).map(at);
       if (r.all || wrong.length) m.restore({ wrong, right: r.all ? at(r.pick || r.answer) : -1, done: !!r.all });
@@ -151,14 +152,15 @@ Component({
       const at = d.at ? { x: d.at.x, y: top + d.at.y, w: d.at.w, h: d.at.h } : null;
       Promise.resolve(d.image || '').then((image) => { if (this.r === r) this.triggerEvent('settle', { seq, image, at, box }); });
     },
-    demo() { if (this.r) this.r.m.demo(); },
+    // 外壳一出题就叫，画布可能还没到、字体到了又重开：记着，开好就演，不等下一轮
+    demo() { this.want = this.data.dice; if (this.r) this.r.m.demo(); },
     // 判对可能在「没交上」以后才到：外壳直接叫这里，摆成圈好的样子，再说一声演完
     skip() { if (this.r) { this.hear(this.data.receipt); this.r.m.skip(); } },
     save() { return { bad: this.bad, on: this.kept }; },
     say(live) { if (this.on) this.setData({ live }); },
 
     at(t) { return [t.clientX, t.clientY - this.top]; },
-    onDown(e) { const t = e.changedTouches[0]; return !!this.r && !!this.r.m.down(t.identifier, this.at(t)); },
+    onDown(e) { const t = e.changedTouches[0]; this.want = false; return !!this.r && !!this.r.m.down(t.identifier, this.at(t)); },
     onMove(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.move(t.identifier, this.at(t))); },
     onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); },
     onCancel() { if (this.r) this.r.m.cancel(); },
