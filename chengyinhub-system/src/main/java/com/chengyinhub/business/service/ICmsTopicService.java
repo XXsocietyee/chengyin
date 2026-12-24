@@ -386,6 +386,9 @@ public interface ICmsTopicService
     /** 城市实例内容主体复核当前有效供给并写回权威时间。 */
     public java.util.Date reviewCircleSupplies(Long topicId, Long memberId);
 
+    /** 城市还空着就填上；作者填过的不动。 */
+    void fillCityCode(Long topicId, Long ownerId, String cityCode);
+
     /** Beta 转正式:竞态安全(仅当前确在 Beta 期才清)置 beta_flag=0,返回受影响行数(0=不在Beta) */
     public int graduateBeta(Long topicId);
 

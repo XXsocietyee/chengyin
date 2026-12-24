@@ -144,6 +144,9 @@ public class ApiTopicController extends BaseController {
     @Autowired(required = false)
     private com.chengyinhub.business.service.IFreeExploreBundleService freeExploreBundleService;
 
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.IMapGeocodeService mapGeocodeService;
+
     /** 拍板 2026-09-16 #10:营业状态门禁,给下单入口下发「商家暂停营业」提示。 */
     @Autowired
     private IMerchantBusinessStatusService merchantBusinessStatusService;
@@ -1174,6 +1177,7 @@ public class ApiTopicController extends BaseController {
 
         Map<String, Object> data = new HashMap<>();
         topic.setAuthorView(true);
+        topic.setCityName(PublicTopicListVO.resolveCityName(topic.getCityCode()));
         data.put("topic", topic);
         // R2-B10 编辑器回显:顶层单列一份 journeyRules(与保存入参同名),老编辑器不读它也不受影响。
         data.put("journeyRules", topic.getJourneyRulesJson());
@@ -1193,6 +1197,20 @@ public class ApiTopicController extends BaseController {
         // 服务端草稿（is_draft=1）：编辑器据此继续「保存草稿 / 发布草稿」，而不是按已发布主题处理
         data.put("isDraft", Integer.valueOf(1).equals(isDraft));
         return success(data);
+    }
+
+    /** 城市空着就按第一站的位置填；地图问不到、名单里没有的城市就空着，不挡发布。问地图放在发布的事务外面。 */
+    private void fillCityFromFirstStop(CmsTopic topic) {
+        if (mapGeocodeService == null || StringUtils.isNotBlank(topic.getCityCode())) return;
+        CmsTopicNode query = new CmsTopicNode();
+        query.setTopicId(topic.getId());
+        for (CmsTopicNode node : cmsTopicNodeService.selectCmsTopicNodeList(query)) {
+            Double lng = Convert.toDouble(node.getLongitude()), lat = Convert.toDouble(node.getLatitude());
+            if (lng == null || lat == null || lng == 0 || lat == 0) continue;
+            String code = PublicTopicListVO.cityCodeOf(mapGeocodeService.resolveCity(lng, lat));
+            if (code != null) cmsTopicService.fillCityCode(topic.getId(), topic.getMemberId(), code);
+            return;
+        }
     }
 
     private boolean isSimplePublishMode(String publishMode) {
@@ -1847,6 +1865,7 @@ public class ApiTopicController extends BaseController {
                 return error(identityErr);
             }
         }
+        fillCityFromFirstStop(topic);
         // 简易版免审直发会立即占在架额度:锁会员 → 复查在架数 → publishDraft,同事务原子,防并发绕过上限
         //(publishDraft 内部再以 WHERE is_draft=1 竞态安全兜底防重复发布);超限时 guard 抛 ServiceException。
         // 专业版由 service 同事务校验在架额度、发布内容并保留后台审核任务。
