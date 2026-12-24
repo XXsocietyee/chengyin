@@ -16,10 +16,30 @@
 .dz__star.fly{position:absolute;z-index:6;pointer-events:none}
 .phone.reduced .dz__star2{animation:none}@media (prefers-reduced-motion:reduce){.dz__star2{animation:none!important}}
 /* 纸条：先躺在它脚前，推到你手里才立起来 */
-.dz__paper,.dz__paper.dz__clue{position:absolute;left:0;right:auto;top:0;z-index:5;width:min(334px,calc(100% - 48px));box-sizing:border-box;padding:22px;background:#fbf4e2;color:#241a10;font:600 21px/1.6 var(--f,var(--ui));text-align:center;text-wrap:balance;transform-origin:50% 50%;box-shadow:0 5px 14px #0004;will-change:transform}.dz__paper.mine{box-shadow:0 18px 40px #0005}
+.dz__paper,.dz__paper.dz__clue{position:absolute;left:0;right:auto;top:0;z-index:5;width:min(334px,calc(100% - 48px));box-sizing:border-box;padding:22px;background:#fbf4e2;color:#241a10;font:600 21px/1.6 var(--f,var(--ui));text-align:center;white-space:pre;transform-origin:50% 50%;box-shadow:0 5px 14px #0004;will-change:transform}.dz__paper.mine{box-shadow:0 18px 40px #0005}
 .dz__sp{position:absolute;z-index:6;width:14px;height:14px;margin:-7px;border-radius:50%;background:#fff6d8;box-shadow:0 0 12px 3px #ffe9a8cc;pointer-events:none}
 .dz__bar i.air{border-radius:9px;box-shadow:0 0 14px 3px currentColor;transition:none}.dz__bar .k-hp{color:#ff453a}.dz__bar .k-sta{color:#f0b414}.dz__bar .k-luck{color:#34c759}
 /* 开局赢来的那张纸条，路上缩成一小张带在身边 */
-.dz__slip{width:46px;height:30px;overflow:hidden;background:#fbf4e2;color:#241a10;transform:rotate(-4deg);box-shadow:0 2px 6px #0004}.dz__slip i{display:block;width:290px;box-sizing:border-box;padding:28px 18px 0;transform:scale(.159);transform-origin:0 0;font:600 34px/1.45 var(--f,var(--ui));font-style:normal;text-align:center;text-wrap:balance}
+.dz__slip{width:46px;height:30px;overflow:hidden;background:#fbf4e2;color:#241a10;transform:rotate(-4deg);box-shadow:0 2px 6px #0004}.dz__slip i{display:block;width:290px;box-sizing:border-box;padding:28px 18px 0;transform:scale(.159);transform-origin:0 0;font:600 34px/1.45 var(--f,var(--ui));font-style:normal;text-align:center;white-space:pre}
 .dz__row.hush{opacity:.32;transform:translateY(5px)}
 .dz__dot.luck{--q1:#7a5410;--q2:#ffd766;--qe:#ffe9a8}.dz__dot.luck b{color:#2e1d00}
+
+/* 这一掷用得上的东西：贴着骰子下沿，一样大，一条底边 */
+.dz .dz__row{position:absolute;left:0;right:0;top:700px;z-index:4;height:auto;gap:0;align-items:flex-end;justify-content:center;pointer-events:none;opacity:0;transform:translateY(-10px) scale(.94)}.dz .dz__row.on{opacity:1;transform:none}.dz .dz__row.on.hush{opacity:.3}.dz .dz__row.on.bye{opacity:0;transform:translateY(14px)}
+.dz .dz__b{display:flex;flex-direction:column;align-items:center;gap:5px;width:58px;min-width:0;height:auto}.dz .dz__i{display:flex;align-items:flex-end;justify-content:center;width:40px;height:38px}.dz .dz__i svg{width:40px;height:40px;margin-bottom:-4px}.dz .dz__i img{width:40px;height:38px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 2px 5px #0006)}
+.dz .dz__b b{position:static;font:800 17px/1 var(--ui);font-variant-numeric:tabular-nums;color:var(--ink)}.dz .dz__slip{width:44px;height:29px;margin-bottom:3px}.dz .dz__b.used{visibility:hidden}
+.dz__plus{position:absolute;left:0;top:0;z-index:7;min-width:44px;font:800 38px/1 var(--ui);letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-align:center;color:var(--ink);text-shadow:0 0 14px var(--bg),0 1px 3px var(--bg);opacity:0;pointer-events:none;will-change:transform}.dz__plus.on{opacity:1}
+.dz__live{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* 再掷要花什么：左边实的几颗，花完剩右边空的几个窝 */
+.dz__act.is-ask{gap:10px;min-height:76px;margin-top:-12px}.dz__btn.dz__quit{position:static;height:76px;margin:0;padding:0 6px;flex:1;border-radius:26px}.dz__btn.dz__star2{flex:2.2;width:auto;height:76px;border-radius:26px;gap:8px;font-size:17px}
+.dz__cost{display:flex;align-items:center;gap:7px}.dz .dz__stars{flex-wrap:nowrap;width:auto!important;gap:1px}.dz .dz__cost .dz__star,.dz .dz__cost .dz__no{display:block;width:20px;height:20px}.dz__no svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;opacity:.62}.dz__to{width:8px;height:14px;opacity:.7}.dz__cost .n4 .dz__star,.dz__cost .n5 .dz__star,.dz__cost .n4~.left .dz__no,.dz__cost .n5~.left .dz__no{width:17px;height:17px}
+
+/* 分点数：光点画在画布上，这里只有数字、把手和能按的地方 */
+.dz__dust{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;pointer-events:none}.dz .dz__foot{z-index:5}
+.dz .dz__pts{padding:0 0 22px}.dz .dz__nums{position:relative;display:block;height:86px;margin:0 auto 8px;width:min(342px,100%)}.dz .dz__nums div{position:absolute;left:0;top:0;transition:transform .16s cubic-bezier(.2,.8,.3,1),opacity .2s;white-space:nowrap;gap:8px}.dz .dz__nums .zero{opacity:.45}.dz .dz__nums b{font-size:52px}
+.dz .dz__bar{height:76px;width:min(342px,100%);margin:0 auto}.dz .dz__bar button{top:0;width:44px;height:76px;margin-left:-22px;cursor:ew-resize;transition:left .16s cubic-bezier(.2,.8,.3,1)}.dz .dz__bar button.held{transition:none}.dz .dz__bar button::before{content:none}
+.dz__bar button svg{display:block;width:44px;height:76px;overflow:visible;filter:drop-shadow(0 1px 5px #0007)}.dz__bar button rect{fill:var(--ink)}.dz__bar button path{fill:none;stroke-linecap:round;stroke-linejoin:round}.dz__bar .w{stroke:var(--ink);stroke-width:2.6;opacity:.75}.dz__bar .g{stroke:var(--bg);stroke-width:1.6;opacity:.55}.dz__bar button.held rect{transform:scaleX(1.25);transform-origin:50% 50%;transform-box:fill-box}.dz .dz__bar button:focus,.dz .dz__bar button:focus-visible{outline:none!important}.dz__bar button.kb:focus-visible rect{stroke:var(--acc);stroke-width:3}
+@media (prefers-reduced-motion:reduce){.dz .dz__nums div,.dz .dz__bar button{transition:none}}.phone.reduced .dz :is(.dz__nums div,.dz__bar button){transition:none}
+/* 随身的东西：同一块小底，暗图也看得见 */
+.dz .dz__row{top:712px}.dz .dz__i{width:46px;height:46px;align-items:center;border-radius:14px;background:color-mix(in srgb,var(--ink) 13%,transparent)}.dz .dz__i svg{width:32px;height:32px;margin:0}.dz .dz__i img{width:34px;height:34px;object-position:50% 50%;filter:none}.dz .dz__slip{margin:0;width:40px;height:26px}.dz .dz__slip i{transform:scale(.138)}
+.dz .pm__bub{max-width:min(270px,calc(100% - 28px));box-sizing:border-box}.dz.is-nar .pm__bub{font-size:14px;padding:9px 14px}.dz.is-nar .dz__b{width:52px}
