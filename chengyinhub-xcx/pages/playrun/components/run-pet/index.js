@@ -1,6 +1,6 @@
 /* 宠物本体：故事角落（corner）和做题（quiz）。接口见同目录 API.md，行为在 core.js，这里只管画布、setData 和手指。 */
 const { createPet, BOX, TALL } = require('./core.js');
-const { createSheets } = require('./sheets.js'), { shared, low } = require('./pool.js');
+const { createSheets } = require('./sheets.js'), { shared, low, join, leave } = require('./pool.js');
 const { still } = require('./store.js');
 const { paint, shade } = require('./painter.js');
 const { tint, free } = require('./tint.js');
@@ -34,7 +34,7 @@ Component({
     run() { this._feel(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }
   },
-  lifetimes: { attached() { this._on = true; this._low = () => low(); if (wx.onMemoryWarning) wx.onMemoryWarning(this._low); this._build(); }, detached() { this._on = false; if (wx.offMemoryWarning) wx.offMemoryWarning(this._low); this._drop(); } },
+  lifetimes: { attached() { this._on = true; join(); this._low = () => low(); if (wx.onMemoryWarning) wx.onMemoryWarning(this._low); this._build(); }, detached() { this._on = false; if (wx.offMemoryWarning) wx.offMemoryWarning(this._low); this._drop(); leave(); } },
   pageLifetimes: {
     show() { this._hid = false; if (this._clk) this._free = this._clk.now(); if (this._core && !this._stopped) this._run(); }, hide() { this._hid = true; this._halt(); if (this._core) this._core.pause(); },
     resize() { this._measure(); }

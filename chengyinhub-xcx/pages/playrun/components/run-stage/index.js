@@ -17,6 +17,7 @@ const { createReady } = require('./engine/ready.js');
 const duelParts = require('../run-duel/parts.js');
 const { petArt } = require('../../skins/assets-manifest.js');
 const { store } = require('../run-pet/store.js');
+const pets = require('../run-pet/pool.js');
 
 const SLOW = 8000, HOLD = 35000; // HOLD：掷、再掷、认了，和 run-duel 的 NET.wait 一样长
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
@@ -54,8 +55,8 @@ Component({
     },
   },
   lifetimes: {
-    attached() { this._live = true; this._warm(); },
-    detached() { this._live = false; this.stop(); },   // 页面正在走，还看得见：只收东西，不改画面
+    attached() { this._live = true; pets.join(); this._warm(); },
+    detached() { this._live = false; this.stop(); pets.leave(); },   // 页面正在走，还看得见：只收东西，不改画面
   },
   pageLifetimes: {
     hide() { this._away = true; this._quiet(); this._dice.pause(); },
@@ -185,7 +186,7 @@ Component({
         room: () => !this._v || this._v.canvas < 2,
         pen: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }),
         gl: () => wx.createOffscreenCanvas({ type: 'webgl', width: 1, height: 1 }),
-        art: (s) => store.path(petArt(s.pet, 'idle', 'stage').url), // 已经下好的才先解开，没下好不在这里另下一份
+        art: (s) => pets.early(petArt(s.pet, 'idle', 'stage').url), // 已经下好的才先解开，没下好不在这里另下一份
       });
       const scene = this._v ? this._v.scene : 'boot';
       const { look, pal } = this.data;

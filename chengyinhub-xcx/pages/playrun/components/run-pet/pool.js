@@ -30,10 +30,14 @@ function createPool(o) {
     stay(urls) { keep = urls; tidy(keep); }, low() { tidy([]); }, get size() { return all.size; }
   };
 }
-/* 图由一块一直在的画布造：哪处的画布拆了，别处的图都还在 */
-let one = null;
-function shared(pet) {
-  if (!one) { const cv = wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 }); one = createPool({ store, loader: () => cv.createImage(), make: () => cv }); }
-  one.stay(['idle', 'walk'].map(a => petArt(idOf(pet), a, 'small').url)); return one;
-}
-module.exports = { createPool, shared, low() { if (one) one.low(); } };
+/* 图由一块一直在的画布造：哪处的画布拆了，别处的图都还在。
+   没人用也留这只的三张：故事、做题、掷骰来回换都要它们。只在页面上还有宠物或总控时留，都拆了一张不剩 */
+const STAY = [['idle', 'small'], ['walk', 'small'], ['idle', 'stage']]; let one = null, here = 0, mine = [];
+function pool() { if (!one) { const cv = wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 }); one = createPool({ store, loader: () => cv.createImage(), make: () => cv }); } return one; }
+const count = n => { here += n; if (one) one.stay(here ? mine : []); };
+module.exports = {
+  createPool, join: () => count(1), leave: () => count(-1), low() { if (one) one.low(); },
+  shared(pet) { mine = STAY.map(([a, tier]) => petArt(idOf(pet), a, tier).url); const p = pool(); p.stay(here ? mine : []); return p; },
+  /* 先占住一张，已经下好的才占。给 放手()，没占到给 null */
+  early(url) { if (!store.path(url)) return null; const p = pool(), lost = () => {}, e = p.take(url, lost); return () => p.give(e, lost); }
+};
