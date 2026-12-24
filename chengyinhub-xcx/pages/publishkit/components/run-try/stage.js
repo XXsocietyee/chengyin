@@ -1,22 +1,10 @@
 'use strict';
 // 试玩的画面:一局的状态(合同第 2 节)→ 现在该看见什么、能点什么。纯函数。
-// 这里是占位的简单样子,正式组件合进来以后整块换掉;换的地方见 index.wxml 里的【口子】和 index.js 的 onAct。
+// view / press / after 是占位的简单样子,真画面(live.js)上不来时才用;tale 是真画面里、一段演完到下一段之间的故事。
 const { NAME } = require('./fake.js');
 const DOT = ['stardust', 'survival']; // 选择题的样子跟主题走(业主 12-23):这两套是圆形句号,纸本和城市是竹简
 const arr = v => (Array.isArray(v) ? v : []);
 const blankPlay = () => ({ sel: '', picks: {}, order: null, in: [], bad: [], round: 0, hits: 0, points: null });
-
-/** 去掉答案的题 → 现有玩法的 kit(playkit-view 的样子),正式的题外壳 q-shell 就吃这个 */
-function kitOf(question) {
-  const q = question || {}, c = q.config || {};
-  if (q.kit === 'qa') return { type: 'qa', mode: 'pick', prompt: c.title, title: c.title, multi: false, options: c.options.map(o => Object.assign({ id: o.id, t: o.label }, o.img ? { img: o.img, alt: o.alt } : {})) };
-  if (q.kit === 'hangman') return { type: 'hangman', title: q.q || '', inputMode: 'pool', slots: c.slots, pool: c.pool, solved: false };
-  if (q.kit === 'sort') return { type: 'sort', prompt: c.prompt, items: c.items };
-  if (q.kit === 'match') return { type: 'match', prompt: c.prompt, left: c.left, right: c.right };
-  if (q.kit === 'classify') return { type: 'classify', prompt: c.prompt, bins: c.bins, items: c.items };
-  if (q.kit === 'branch') { const s = c.steps[0]; return { type: 'branch', title: s.title, body: s.body, stepId: s.id, ended: false, options: s.options.map(o => ({ id: o.id, t: o.label })) }; }
-  return null;
-}
 
 /** 题的画面。play 是手里还没交的那点东西 */
 function question(run, play, look) {
@@ -156,4 +144,30 @@ function view(run, play, look, pet) {
   return s;
 }
 
-module.exports = { blankPlay, kitOf, view, press, after, finish };
+/** 真画面里的故事。v 是总控说的 {scene, step, focus};fromRun 是玩家那颗正文骰子的。
+    回 {lines, mid, end, side, title, label, act}:act 交给总控(walk 是接着走) */
+function tale(run, v, o) {
+  const split = t => String(t || '').split('\n').filter(Boolean), t = { lines: [], mid: null, end: null, side: null, title: '', label: '', act: '' };
+  if (v.scene === 'read') { // 原来的结局照讲;讲完收下
+    t.title = o.name || '';
+    t.lines = split(o.over);
+    t.act = v.step === 'text' ? 'ending-bottom' : 'memento';
+    t.label = v.step === 'text' ? '往下看' : '收下';
+    return t;
+  }
+  if (run.canRoll === 'end') { t.end = o.fromRun(run, { kind: 'end' }); return t; }
+  t.mid = o.fromRun(run, { kind: 'mid', text: split(run.clue).join('') }); // 骰子跟在线索后面;没有线索就只有骰子
+  if (!t.mid) t.lines = split(run.clue);
+  const s = run.side;
+  if (s) {
+    const said = run.echo.filter(e => e.stop === 0);
+    t.side = { title: s.title || '支线', lines: s.lines, gift: s.gift, state: s.done ? 'done' : 'idle', said, answer: said.length ? '' : s.reply || '' };
+  }
+  if (!run.canRoll && run.road.now && (!s || s.done)) { // 归零了还停在故事里,是作者写了去这一站的路上不弹恢复球:照样往前走
+    t.act = 'walk';
+    t.label = '接着走';
+  }
+  return t;
+}
+
+module.exports = { blankPlay, tale, view, press, after, finish };
