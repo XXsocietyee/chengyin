@@ -80,7 +80,8 @@ test('流内卡绑 onStoryDone(r17 L06「去起点」卡「我到起点了」):�
   const wxml = fs.readFileSync(H.WXML, 'utf8');
   const card = '        <view wx:elif="{{item.kind === \'gostartx\'}}" class="nxd"><text class="gos__t" wx:if="{{item.far}}">{{item.far}}</text><cy-btn catchtap="onStoryDone">我到起点了</cy-btn></view>';
   const lines = wxml.split('\n');
-  const at = lines.findIndex((l) => /wx:elif="\{\{item\.kind === 'stopdone'\}\}"/.test(l));
+  const loop = lines.findIndex((l) => l.includes('plim.head(chapterParas'));   // 前面几章回看那一行也有 stopdone 段，从本章的循环往下找
+  const at = lines.findIndex((l, i) => i > loop && /wx:elif="\{\{item\.kind === 'stopdone'\}\}"/.test(l));
   assert.ok(at > 0, '故事流循环里有 stopdone 段');
   lines.splice(at, 0, card);
   const model = H.wxmlModel(lines.join('\n'));

@@ -51,4 +51,4 @@
 .is-on .rc__drop { opacity: 1; transform: none; }
 .is-still .rc__head, .is-still .rc__acts, .is-still .rc__drop, .is-still .rc__btn { transition: none; }
 .is-still .is-busy .rc__fill { transform: none; transition: none; }
-.rc__card.is-press .rc__face { opacity: .94; }
+.rc__card.is-press { opacity: .94; }
