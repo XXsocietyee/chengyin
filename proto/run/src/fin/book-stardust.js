@@ -127,11 +127,11 @@
     E_.cards.forEach((q, i) => { const f = off[i] || [0, 0, 0, 0, 1]; if (f[4]) draw('card', q.m, {...hi(0), uF: [-1, Math.cos(OPEN * RAD), Math.sin(OPEN * RAD)], uG: [0, H], uD: [f[0] * W, f[1] * W, f[2], f[3]], uE: [q.x - W / 2, -q.y], uI1: q.print ? o.shine * .26 : o.shine * .14}, q.t); }); }
 
   /* ---------- 翻开：没有重量 ----------
-     0 光已经在封皮上走；.25 秒整本浮起来；封皮先走，三片页一片落后一片，弯着飘过去，落平前再轻轻浮一下；照片从镜头这边飘下来，快到的时候被磁扣吸住；光斜着扫过两页，书落回石板 */
-  const REST = {v: 1, a: [OPEN, OPEN, OPEN, OPEN], done: 1, sweep: .30, shine: .62, up: 0}, LONG = 3400;
+     0 光已经在封皮上走；一上来整本就浮起来；封皮先走，三片页一片落后一片，弯着飘过去，落平前再轻轻浮一下；照片从镜头这边飘下来，快到的时候被磁扣吸住；光斜着扫过两页，书落回石板 */
+  const REST = {v: 1, a: [OPEN, OPEN, OPEN, OPEN], done: 1, sweep: .30, shine: .62, up: 0}, LONG = 3200;
   const ease = u => u * u * u * (u * (u * 6 - 15) + 10), out = u => 1 - Math.pow(1 - u, 3);
-  const at = t => { if (t >= LONG) return REST; const e = (a, b) => cl((t - a) / (b - a)), v = ease(e(380, 1850)), up = ease(e(150, 900)) * (1 - ease(e(2350, 3250))), a = [], bend = []; for (let i = 0; i <= N; i++) { const t0 = 430 + i * 130, u = e(t0, t0 + 1250 + i * 40), w = Math.pow(u, .92), z = e(t0 + 1080, t0 + 1750); a.push(mx(SHUT, OPEN, ease(w)) + Math.sin(z * Math.PI) * Math.pow(1 - z, .8) * (3 + i * 2.6)); bend.push(Math.sin(ease(u) * Math.PI) * (.55 + i * .10) + Math.sin(z * Math.PI) * .16 * (1 - z)); }
+  const at = t => { if (t >= LONG) return REST; t += 200; const e = (a, b) => cl((t - a) / (b - a)), v = ease(e(380, 1850)), up = ease(e(150, 900)) * (1 - ease(e(2350, 3250))), a = [], bend = []; for (let i = 0; i <= N; i++) { const t0 = 430 + i * 130, u = e(t0, t0 + 1250 + i * 40), w = Math.pow(u, .92), z = e(t0 + 1080, t0 + 1750); a.push(mx(SHUT, OPEN, ease(w)) + Math.sin(z * Math.PI) * Math.pow(1 - z, .8) * (3 + i * 2.6)); bend.push(Math.sin(ease(u) * Math.PI) * (.55 + i * .10) + Math.sin(z * Math.PI) * .16 * (1 - z)); }
     const fly = (t0, d, dx, dy, dz, r) => { const u = e(t0, t0 + d); if (!u) return [0, 0, 0, 0, 0]; const w = 1 - (u < .86 ? out(u / .86) * .955 : .955 + .045 * Math.pow((u - .86) / .14, 2.2)); return [dx * w + Math.sin(u * 3) * .012 * w, dy * w, dz * Math.pow(w, .9), r * w, 1]; };
-    const s = e(1520, 3050), S = s * s * (3 - 2 * s), first = t < 1250; return {v, a, bend, up, back: Math.sin(ease(e(450, 2300)) * Math.PI), title: sm(2450, 2950, t), done: t > 430 + N * 130 + 1960, cards: [fly(1640, 900, -.50, .60, 330, .50), fly(1830, 900, .52, .66, 360, -.55), fly(2260, 620, .35, .10, 210, .5)], sweep: first ? mx(1.25, -.75, e(0, 1250)) : mx(1.45, REST.sweep, S), shine: first ? .85 : mx(1, REST.shine, sm(.55, 1, s))}; };
+    const s = e(1520, 3050), S = s * s * (3 - 2 * s), first = t < 1250; return {v, a, bend, up, back: Math.sin(ease(e(450, 2300)) * Math.PI), title: sm(2450, 2950, t), done: t > 430 + N * 130 + 1960, cards: [fly(1640, 900, -.50, .60, 330, .50), fly(1830, 900, .52, .66, 360, -.55), fly(2260, 620, .35, .10, 210, .5)], sweep: first ? mx(1.05, -.75, e(200, 1250)) : mx(1.45, REST.sweep, S), shine: first ? .85 : mx(1, REST.shine, sm(.55, 1, s))}; };
   BOOK2.look.stardust = {paint, engine, shoot, REST, at, LONG};
 })();
