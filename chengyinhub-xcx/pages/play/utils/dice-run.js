@@ -300,8 +300,8 @@ function methods(req, tools) {
   /** 护照要的：走过的站、票上的字。掷完结尾就备好 */
   _diceBook(more) {
     if (!this.data.dice.on) return
-    const one = (v) => String(v || '').split(',')[0].trim(), { nodes, topicName } = this.data, play = { topicName, nodes: (nodes || []).map((n) => ({ name: n.name, latitude: n.lat, longitude: n.lng, done: n.done, doneAt: n.doneAt, picUrl: one(n.picUrl), imgUrl: one(n.imgUrl) })) }
-    this.setData({ 'dice.page.passport': Object.assign({}, this.data.dice.page.passport, { play }, more) })
+    const was = this.data.dice.page.passport || {}, next = Object.assign({}, was, { play: this._diceKit.playOf(this.data, (this._runPanels || {}).run) }, more)
+    if (JSON.stringify(next) !== JSON.stringify(was)) this.setData({ 'dice.page.passport': next })
   },
   /** 护照演完，停在票夹那一格：把票交给票夹，换页。护照一直盖到页面真的换走，收尾在换成以后（_diceFree）。走不了才撤它，回到故事最后 */
   _diceGoWallet() {
@@ -381,7 +381,8 @@ function methods(req, tools) {
   },
   onPageFall() {},
   onDiceRun(e) { const hpName = ((this.data.themeBag || {}).names || {}).hp || '', { page } = this.data.dice; if (page && page.hpName !== hpName) this._diceSet({ page: { ...page, hpName } })
-    if (this._diceWallet && (e.detail.run || {}).phase === 'DONE') { if (!(this.data.dice.page || {}).passport) this._diceBook(); this._diceWallet.ready() } if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run); this._dicePanels(e.detail.run) },
+    if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run); this._dicePanels(e.detail.run)
+    if (this._diceWallet && (e.detail.run || {}).phase === 'DONE') { this._diceBook(); this._diceWallet.ready() } },
   onDiceView(e) { if (e.detail.scene === 'ending' && e.detail.step === 'solo') this._diceEndAsk().catch(() => {})
     if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) this._diceWallet.ready()
     if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(this._diceStage && this._diceStage.data.notice) },

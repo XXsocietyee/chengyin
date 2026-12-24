@@ -44,8 +44,7 @@ function createHand(push) {
     /** 抬手：没怎么动就是点了一下，回点的位置 */
     up() { const q = h; h = null; return q && q.far < 9 ? q.s : null },
     drop() { h = null; O[0] = O[1] = OT[0] = OT[1] = 0 },
-    sway(x) { if (!h) OT[0] = x },
-    tick(dt) { for (let i = 0; i < 2; i++) { if (!h) OT[i] *= Math.exp(-dt * 14); O[i] += (OT[i] - O[i]) * (1 - Math.exp(-dt * 26)) } },
+    tick(dt) { for (let i = 0; i < 2; i++) { if (!h) OT[i] *= Math.exp(-dt * 20); O[i] += (OT[i] - O[i]) * (1 - Math.exp(-dt * 30)) } },
   }
 }
 module.exports = { tiltOf, createShake, createHand }

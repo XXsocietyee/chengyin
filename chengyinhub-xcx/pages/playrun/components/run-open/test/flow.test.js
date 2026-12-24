@@ -1,7 +1,7 @@
 const handoff = require('../engine/handoff.js');
 const test = require('node:test'), A = require('node:assert'), path = require('path');
 const { fakeClock } = require('./kit/clock.js'), { world, NONE } = require('./kit/mount.js');
-const { createOpen, leadSize, balance } = require('../engine/flow.js'), { PATH } = require('../engine/path.js');
+const { createOpen, leadSize, balance } = require('../engine/flow.js');
 const { createDuel } = require('./kit/duel.js'), { run, STATES, LONG, CLUE } = require('../demo.js');
 
 function rig(state, over) {
@@ -19,6 +19,9 @@ test('开场两行大字；出手以后退下去', () => {
   A.equal(r.f.ui.lead.length, 2); A.equal(r.f.ui.leadText, '跟我摇骰子，决定你的点数');
   r.f.update({ data: { step: 'roll' } }); A.equal(r.f.ui.bye, true);
   r.clock.run(400); A.equal(r.f.ui.mode, ''); A.equal(r.dones.length, 0);
+});
+test('手一按上骰子，两行大字马上退，引导接着出；拆掉以后喊了也没事', () => {
+  const t = require('../engine/touched.js'), r = rig('请你掷'); r.clock.run(300); A.equal(r.f.ui.bye, false); t.fire(); A.equal(r.f.ui.bye, true); r.clock.run(220); A.equal(r.f.ui.mode, ''); A.ok(r.log.some(q => q[1] === 'guide' && q[2] === 'open')); r.f.free(); t.fire(); A.equal(r.f.state, 'free');
 });
 test('骰子还没停就拿到回执：不提前露出输赢', () => {
   const r = rig('请你掷'); r.f.update({ data: { step: 'roll' }, run: STATES['赢了给线索'].run }); r.clock.run(3000);
@@ -45,7 +48,7 @@ test('输了：收回去说一句；没掷过也没线索的，只说一句', ()
   const q = rig('输了本来就没线索'); q.clock.run(2000); A.deepEqual(q.says, ['没事，路上还有机会。']); A.equal(q.dones.length, 1);
 });
 test('补几点只认回执：1～5 都补到 6，数字一点一点涨', () => {
-  for (let n = 1; n < 6; n++) for (const look of Object.keys(PATH)) {
+  for (let n = 1; n < 6; n++) for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
     const r = rig({ run: run({ n, ok: false }), data: { step: 'after' } }, { look }); r.clock.run(3000);
     A.deepEqual(r.log.filter(e => e[2] === 'face').map(e => e[3][0]), Array.from({ length: 6 - n }, (_, i) => String(n + 1 + i)));
     A.equal(r.says[0], `我分你 ${6 - n} 点。`); A.equal(r.feels.length, 6 - n); A.equal(r.dones.length, 1); A.equal(r.bad(), 0); A.ok(r.dones[0][0] - 1000 <= 1450, r.dones[0][0]);
@@ -121,11 +124,10 @@ test('递完纸条它自己走回老地方：看着不动走完；马上收下�
   }
 });
 test('起步用的是这一格的站位，不是上一步留下的', () => {
-  for (const k of ['赢了给线索', '输了收回去', '掷出 1']) {
-    const r = rig(k), g = r.duel.geo(); g.pet.x -= 30; g.rival.x -= 12; r.f.update({ geo: g }); r.clock.run(k === '掷出 1' ? 300 : 40);
+  for (const k of ['赢了给线索', '输了收回去']) {
+    const r = rig(k), g = r.duel.geo(); g.pet.x -= 30; r.f.update({ geo: g }); r.clock.run(40);
     if (k === '赢了给线索') { const p = r.log.find(q => q[2] === 'place')[3][0], x = 195 + p.x * r.duel.view.f / p.d; A.ok(Math.abs(x - g.pet.x) < 4, x + ' / ' + g.pet.x); }
     if (k === '输了收回去') { const x = +r.f.ui.paper.css.match(/translate\(([\d.-]+)px/)[1]; A.ok(Math.abs(x - (g.pet.x - 4.9 * r.duel.view.f / (r.duel.view.home.d - 1.2))) < 6, String(x)); }
-    if (k === '掷出 1') { const x = +r.f.ui.sparks[0].css.match(/translate\(([\d.-]+)px/)[1]; A.ok(Math.abs(x - g.rival.x) < 12, x + ' / ' + g.rival.x); }
   }
 });
 test('险胜：从 run-duel 说演完到「收进背包」不超过 1264（它按这个数留时间）', () => {

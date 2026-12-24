@@ -77,7 +77,7 @@ module.exports = Behavior({
     _bake() {
       return new Promise(resolve => {
         this._later(WAIT.back, () => resolve(false));
-        require.async('../../../playrun/components/run-ground/backdrop/bake.js').then(m => m.backdrop(this.data.lk, this.data.pl)).then(r => resolve(!!r), () => resolve(false));
+        require.async('../../../playrun/components/scene-pic/scene.js').then(m => resolve(!!m.setOf(this.data.lk, this.data.pl)), () => resolve(false));
       });
     },
     /** 先放一块 1×1 的试试画布,拿得到再上真的 */
