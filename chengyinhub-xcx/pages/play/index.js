@@ -684,7 +684,7 @@ Page({
     this._wrapToolsSwitch();
     options = options || {};
     this._entryTopicName = options.topicName ? safeDecode(options.topicName) : '';
-    this._routeState = normalizeRouteState(null);
+    this._routeState = normalizeRouteState(null); if (this._enterNote()) this._enterStart();   // 从票夹演着进来:第一格就盖着
     const win = (wx.getWindowInfo && wx.getWindowInfo()) || wx.getSystemInfoSync();
     const menu = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect();
     this._entryLayer = options.layer === 'scoring' ? String(options.sessionId || '*') : ''; // 我的申诉点一行:落到本局成绩全屏层
@@ -1327,7 +1327,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
-    this._diceFree(); this._quizFree();
+    this._diceFree(); this._quizFree(); if (this._enter) this._enter.off();
     if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
     if (this._meetT) { clearTimeout(this._meetT); this._meetT = null; }
     if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this); if (this._offNet) { this._offNet(); this._offNet = null; }
@@ -5157,6 +5157,7 @@ Page({
 
   // 错误态次级退出路径(DS Error §):返回活动详情。play 由详情/票夹压入,优先 navigateBack;无栈则回票夹。
   goBackDetail() {
+    if (this._enterAway()) return;
     // 故事页挂着返回守卫(page-container)时 navigateBack 会被它吃掉:先撤守卫再走(无守卫时同步执行)
     releaseNativeBackGuards(() => {
       if (getCurrentPages().length > 1) wx.navigateBack();

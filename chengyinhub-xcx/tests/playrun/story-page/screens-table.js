@@ -10,6 +10,12 @@ const tell = (t, rows) => t.diagnostic(rows.at.map((x) => x.join(' ')).join(' �
 
 const WAYS = { 第一次玩: {}, 减弱动态: { reduced: true }, 每一下都点两下: { twice: true }, 每一下点完都切后台再回来: { away: true } }
 module.exports = (style) => {
+  // 从票夹演着进来：第一格就是进场那一层，撤了就是骰子，中间不露出发页、故事页
+  test(`${style} 从票夹演着进来`, async (t) => {
+    const rows = [], w = await visit({ style, enter: true }, rows); t.after(() => w.close()); try { await w.until(() => !w.page.data.enterIn.on, '进场那一层撤了', 20000); await legs(w, names.slice(0, 5)) } finally { tell(t, rows) }
+    assert.deepEqual([...rows], ['enter', ...OPEN])
+    assert.equal(w.page.data.enterIn.on, false)
+  })
   for (const [way, o] of Object.entries(WAYS)) test(`${style} ${way}`, async (t) => {
     const rows = [], w = await visit({ style, ...o }, rows); t.after(() => w.close()); try { await legs(w, names) } finally { tell(t, rows) }
     assert.deepEqual([...rows], ALL)
