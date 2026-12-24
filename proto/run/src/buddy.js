@@ -16,11 +16,28 @@ const BUDDY = (() => {
     clearTimeout(bt); /* 连着错两下：只来一次，按后一下来，不然后一下的提示会被前一下挤掉 */
     bt = setTimeout(() => { if (X() !== x || x.ph !== 'play') return; const c = cfg(x), sp = c.spot && c.spot(x) || {}; ['right', 'bottom'].forEach(k => p.el.style.setProperty('--b' + k[0], sp[k] == null ? '' : sp[k] + 'px')); p.el.style.removeProperty('--by'); enter(p, 'by-bad'); p.a.set('sad', hint ? 7000 : 2800); const hold = hint ? 7000 : 2700; hint ? p.say(PET.SAY.hint, hold - 300, () => { x.root.querySelector('.jn-h').click(); p.a.set('sniff', 1500); clearTimeout(out); out = setTimeout(() => cl.remove('by-in'), 1300); }) : p.say(v === 1 ? ONE : pick('bad', n++), hold - 500); out = setTimeout(() => cl.remove('by-in'), hold); c.onbad && c.onbad(p, x, x._miss); }, DICE.still() ? 0 : (cfg(x).wait && cfg(x).wait.bad != null ? cfg(x).wait.bad : .52) * 1000);
   }
+  /* 头顶在哪：看它这一格画出来的毛和角，不看图框，也不算举起来的手 */
+  const eye = h('canvas', {width: 160, height: 340}).getContext('2d', {willReadFrequently: true}), head = cv => { eye.clearRect(0, 0, 160, 340); eye.drawImage(cv, -200, 0); const d = eye.getImageData(0, 0, 160, 340).data; let i = 3; while (i < d.length && d[i] < 100) i += 4; const r = JN.u.rect(cv); return {x: r.x + r.w / 2, y: r.y + (i < d.length ? (i / 640 | 0) / 560 : .33) * r.h}; };
+  const GAP = 8, SIDE = 288, EDGE = 384, UP = 134, TALK = 110; /* 气泡离头顶；站在旁边时气泡最左、最右到哪；原大时，欢呼伸到最高、说话时头顶离脚多远（跳起来的另算） */
+  /* 气泡每一帧都跟着头：底边离头顶 8，尾巴对着头；右边不够就往左伸 */
+  function float(p, x, lo, top, ms) {
+    const b = p.el.querySelector('.pt__bub'), end = performance.now() + ms; (function go(now) {
+      if (X() !== x || !cl.contains('by-ok') || now > end) return; p.a.draw(now); /* 先画好这一格再量 */ const q = head(p.a.cv), e = JN.u.rect(p.el), by = +p.el.style.getPropertyValue('--by'), w = b.offsetWidth, H = b.offsetHeight, l = Math.max(lo, Math.min(q.x - w / 2, EDGE - w)), t = clamp(q.x - l, 16, w - 16), s = 1 / by, y = Math.max(top, q.y - GAP - H);
+      b.style.setProperty('--t', t + 'px'); b.style.setProperty('--hx', (l - e.x) * s - t * (1 - s) + 'px'); b.style.setProperty('--hy', (y - e.y) * s - H * (1 - s) + 'px'); requestAnimationFrame(go);
+    })(performance.now());
+  }
+  /* 正文（没有就是那张成品）到哪一行为止。按排版算，不量还在动的样子 */
+  const floor = x => { const l = x.txt.lastElementChild; if (l) return Math.min(732, x.txt.offsetTop + l.offsetTop + l.offsetHeight); const v = x.out && (x.out.style.transform.match(/-?[\d.]+(?:e-?\d+)?/g) || []).map(Number); return v && v.length > 2 ? x.o.at.y + v[1] + x.o.at.h * v[2] : 560; };
+  /* 站哪儿、多大：先站「继续」上面；放不下就站到它右边，气泡还在按钮上面；再放不下，气泡也收进右边那一条，断成两行 */
+  function spot(p, x, t, first) {
+    const b = p.el.querySelector('.pt__bub'), top = floor(x) + 3, fit = per => { b.textContent = WRAP(t, per); return b.offsetHeight + GAP; }, by = (foot, up, h) => (foot - top - h) / (first ? UP + up : TALK), go = (k, up, foot, lo) => ({by: k, up, foot, lo, top, t: b.textContent}), one = fit(WRAP.SAY);
+    const a = by(748, 34, one); if (a >= .7) return go(Math.min(.92, a), 34, 0, 14); const c = Math.min(.7, by(748, 12, one)); if (c >= .62) return go(c, 12, 0, 14);
+    const d = by(798, 8, one); if (d >= .54) return go(Math.min(.6, d), 8, 798, 14); const two = fit(5); return go(clamp(by(832, 8, two), .34, .54), 8, 832, SIDE);
+  }
   function good(first) {
-    const p = P(), x = X(); if (!p || !x) return; clearTimeout(bt); clearTimeout(out);
-    /* 站在「继续」上面；回复长，上面没地方，就站到它右边 */
-    const t = x.txt, l = t.lastElementChild, y = l ? Math.min(732, JN.u.rect(l).y + JN.u.rect(l).h) : 560; const by0 = clamp((740 - y) / 150, .5, .92), room = by0 > .7, low = !room, by = low ? .5 : by0; cl.toggle('by-low', low); p.el.style.setProperty('--by', by.toFixed(2)); enter(p, 'by-ok'); p.el.classList.toggle('is-low', low); /* 回复长：站到「继续」右边，按钮让开，话放在底下那条空里 */ const still = DICE.still();
-    p.a.set('walk', 700); bt = setTimeout(() => { if (X() !== x) return; if (first) { p.a.set('cheer', 2600); (room || low) && p.say(pick('ok', m++), 2600); hop(p, room ? 34 : 10); bt = setTimeout(() => X() === x && hop(p, room ? 20 : 6), 620); } else { p.a.set('talk', 1700); (room || low) && p.say(pick('ok2', m2++), 2200); } cfg(x).onok && cfg(x).onok(p, x, first); }, still ? 0 : (cfg(x).wait && cfg(x).wait.ok != null ? cfg(x).wait.ok : .64) * 1000);
+    const p = P(), x = X(); if (!p || !x) return; clearTimeout(bt); clearTimeout(out); p.el.querySelector('.pt__bub').classList.remove('on'); cl.remove('by-bad'); cl.add('by-ok');
+    const s = spot(p, x, first ? pick('ok', m++) : pick('ok2', m2++), first), by = s.by, up = s.up, low = !!s.foot; cl.toggle('by-low', low); p.el.style.setProperty('--by', by.toFixed(3)); low && p.el.style.setProperty('--lb', (844 - s.foot - by * 8.2).toFixed(1) + 'px'); enter(p, 'by-ok'); p.el.classList.toggle('is-low', low); const still = DICE.still(), say = ms => { p.say(s.t, ms); float(p, x, s.lo, s.top, ms + 400); };
+    p.a.set('walk', 700); bt = setTimeout(() => { if (X() !== x) return; if (first) { p.a.set('cheer', 2600); say(2600); hop(p, up); bt = setTimeout(() => X() === x && hop(p, up * .6), 620); } else { p.a.set('talk', 1700); say(2200); } cfg(x).onok && cfg(x).onok(p, x, first); }, still ? 0 : (cfg(x).wait && cfg(x).wait.ok != null ? cfg(x).wait.ok : .64) * 1000);
   }
   const _sa = statAdd; statAdd = function (k, d) { const v0 = ST()[k], q = _sa.apply(this, arguments); if (k === 'hp' && q < 0 && X()) { Promise.resolve().then(() => { if (PET.p) PET.p.wrong = S.wrong; }); bad(v0 + q); } return q; };
   const _w = JN.onwin; JN.onwin = () => { _w && _w(); const x = X(); if (x && x.kind.id !== 'story') good(!x.st._missed); };
