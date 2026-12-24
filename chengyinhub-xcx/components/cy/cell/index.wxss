@@ -100,3 +100,4 @@
 }
 
 .cell__required{color:var(--cy-color-status-danger);}
+.cell__open.cell__open { width: 100%; } /* 微信给 button:not([size=mini]) 定死 184px，单个类压不过它 */

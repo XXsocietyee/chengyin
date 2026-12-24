@@ -244,7 +244,20 @@ const methods = {
   /** 落到当前章章名(前几章铺在上面时,开页 / 换章不能停在第 1 章) */
   _landCurrent() {
     if (!(this.data.chapterPrior || []).length) return
-    this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: 'chapter-cur' }))
+    const go = (id) => this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: id }))
+    go('chapter-cur')
+    if (!this.data.sky || !(this.data.dice || {}).on) return
+    // Skyline 的列表不排屏外的行，里层那个锚点找不到就原地不动：没动过就先滚到那一行，再对准；玩家碰过就不抢
+    const t0 = Date.now(), id = String((this.data.chapter || {}).id), tries = ['chapter-cur-li', 'chapter-cur', 'chapter-cur-li', 'chapter-cur']
+    clearTimeout(this._landT)
+    let moved = false
+    const again = () => {
+      if (this._playDisposed || !tries.length || (this._storyTouchAt || 0) > t0 || String((this.data.chapter || {}).id) !== id) return
+      if ((this._storyTop || 0) > 40) { if (!moved) return; go('chapter-cur'); return }
+      const at = tries.shift(); moved = at === 'chapter-cur-li'
+      go(at); this._landT = setTimeout(again, 320)
+    }
+    this._landT = setTimeout(again, 320)
   },
   /** 滚到某一段:让它落在顶栏 / 罗盘之下(chrome.contentTop + 一档),量不到就退回 scroll-into-view */
   _landAt(anchor) {

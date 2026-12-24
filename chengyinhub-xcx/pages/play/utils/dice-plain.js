@@ -93,7 +93,7 @@ const statRows = (run, names) => (run.stat ? ['hp', 'sta', 'luck'].map((k) => ({
 const panelItems = {
   nameOf, itemAct: () => null,
   photos: (run, nodes) => E.evidenceRows(E.evidenceCards(nodes)),
-  clueRows: (run, nodes, clues) => E.clueRows(nodes, clues),
+  clueRows: (run, nodes, clues) => E.clueRows([], clues),
   bag: (base, run) => ({ ...base, names: { ...base.names, hp: nameOf('hp', base.names), luck: nameOf('luck', base.names) }, valueRows: statRows(run, base.names), taskRows: null, healRow: null }),
 }
 const counts = (t, n) => [{ v: t.act + '/' + n, k: '走过的站' }, { v: '' + t.first, k: '一次答对' }]
