@@ -49,7 +49,7 @@ function nodeLL(n) {
 }
 
 const data = {
-  routeFly: { show: false },
+  routeFly: { show: false }, storyHold: false,
   briefGreet: { show: false },
   radarImg: '', radarNorth: 0,
   mapPopup: { show: false },
@@ -181,6 +181,29 @@ function methods() {
             fail: viaDataUrl });
         }, 60);
       } catch (e) { /* 离屏画布不可用:留外观底色 */ }
+    },
+    /** 这一局第一章的开场（飞越路线 + 章节门）还没看过。看过、读过、已经有做完的站，都不再放 */
+    _openDue() {
+      const ch = this.data.chapter || {}, scope = this._runSessionScope(), gates = storyResume.read(scope).gates || [];
+      return !!ch.id && !ch.ending && !this.data.carol && !this._chapterReadCursor && !gates.length
+        && !(this._seenChapterGates && this._seenChapterGates.size && this._chapterGateScope === JSON.stringify(scope))
+        && !(this.data.nodes || []).some((n) => n && n.done);
+    },
+    /** 掷骰和分点都完了（没有掷骰就是点完「开始」）：第一章的开场，再铺故事页。飞过的不再飞 */
+    _storyOpen(always) {
+      if (this._diceDirect()) { this.openChapterFull(); return; }
+      const scope = this._runSessionScope(), due = this._openDue();
+      if ((always || due) && !(due && storyResume.read(scope).flown) && this._flyStart(() => { if (due) storyResume.patch(scope, { flown: true }); this.openChapterFull(); })) return;
+      this.openChapterFull();
+    },
+    /** 盖板：从点「开始」盖到第一章的字要出来那一拍，底下的故事页一帧都不露。圣诞颂歌不用 */
+    _storyHold() { if (!this.data.storyHold && !this.data.carol) this.setData({ storyHold: true }); },
+    _storyFree() { clearTimeout(this._holdT); if (this.data.storyHold) this.setData({ storyHold: false }); },
+    /** 章节门收了：字一居中就揭（_runChapterEntrance），量不到也不能一直盖着 */
+    _storyFreeSoon() {
+      if (!this.data.storyHold) return;
+      if (!this._chEnterPending || this.data.reducedMotion) { this._storyFree(); return; }
+      clearTimeout(this._holdT); this._holdT = setTimeout(() => { if (!this._playDisposed) this._storyFree(); }, 900);
     },
     /** 「看路线，出发」之后:有路线就先飞一遍;返回 true = 接管了,done 在「进入第一章」后调 */
     _flyStart(done) {

@@ -4291,7 +4291,7 @@ Page({
         if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
         if (next) this._enterLater(ms, next);
       };
-      clearTimeout(this._chEnterSafe); this._chEnterSafe = setTimeout(() => { if (!this._playDisposed && this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); }, this.data.carol ? 5200 : 2600); this.setData({ chEnter: 'hold', chShift: shift }, () => {   // proto-1208 保险:入场不许卡在半路(正文偏下、路线清单不出)
+      clearTimeout(this._chEnterSafe); this._chEnterSafe = setTimeout(() => { if (!this._playDisposed && this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); }, this.data.carol ? 5200 : 2600); this.setData({ chEnter: 'hold', chShift: shift, storyHold: false }, () => {   // proto-1208 保险:入场不许卡在半路(正文偏下、路线清单不出)
         later(32, () => this.setData({ chEnter: 'arm' }, () => {
           later(168, () => this.setData({ chEnter: 'on' }, () => {   // AUDIT-PLAY 1.5:章名 200ms 出现,等第一段显形完再放开(原型 intro.js:70-74)
             later(playLook.cinHoldMs(this.data.lookSheet ? 'paper' : this.data.lookCity ? 'cyber' : '', firstChars), () => this.setData({ chEnter: 'go', chShift: 0 }, () => {
@@ -4538,7 +4538,7 @@ Page({
       if (!readOnly) this._enterThemeChapter();
       if (legHold) return;
       if (!readOnly && typeof this._noteChapterShown === 'function') this._noteChapterShown();
-      if (!readOnly) this.showChapterGate();
+      if (!readOnly) this.showChapterGate(); if (!this.data.chapterGate.show) this._storyFree();   // 没有门要放：故事页直接出来
       if (!readOnly && !wasOpen) this._resumeStory();
       this._diceLaid(); this.measureChapter(); this._flowAfterDone(freshOpen || readOnly);   // proto/flow 原型 core.js:320:这一站刚完成 → 下一段露出,正文平滑下滚 240px
       this._scheduleChapterEntrance(readOnly, !freshOpen);
@@ -4749,10 +4749,10 @@ Page({
     storyResume.patch(this._runSessionScope(), { intro: true });   // AUDIT-PLAY 3.8:配乐不在点「开始」时起,在开章 1.2 秒后(openChapterFull)
     // N3(2026-11-21):故事开场不问定位;到点「我已到达」/ 首站开局闸时才问(_locateThen),原 P-26 进场即问已撤
     // 玩家先看封面与故事,定位弹窗不再压在开场上
-    const open = () => { if (!this._diceDirect() && this._flyStart(() => this.openChapterFull())) return; this.openChapterFull(); };   // parity2:出发前之后先飞一遍路线(utils/play-fly.js)
+    const open = () => { if (this.data.dice.on) this.openChapterFull(); else this._storyOpen(true); };   // parity2:先飞一遍路线(utils/play-fly.js);有掷骰的先掷,掷完再飞
     const go = () => { this.setData({ 'storyIntro.show': false }, () => this._syncStatusBar()); if (this._castGate(open)) return; open(); };
-    if (this.data.reducedMotion) { go(); return; }
-    this.setData({ 'storyIntro.out': true });
+    if (this.data.reducedMotion) { this._storyHold(); go(); return; }
+    this.setData({ 'storyIntro.out': true, storyHold: !this.data.carol });
     this._fxTimers = (this._fxTimers || []).concat(setTimeout(go, RM.READ_RISE_MS));   // 原 400
   },
   /** 初始状态页:这一局只看一次;没有可列的数值就不出 */
@@ -5104,7 +5104,7 @@ Page({
     this._withLookTransition(() => this.setData({ 'chapterGate.show': false }, () => {
       this._chapterEnter(); this._storyStatusBar(true); this.measureChapter(); /* 门一收就是故事流:浅底主题状态栏不闪回白字 */
       if (!this.playChapterVideo()) this.playChapterAudio(true);
-      if (this._chEnterPending) { this._chEnterPending = false; this._runChapterEntrance(); }
+      this._storyFreeSoon(); if (this._chEnterPending) { this._chEnterPending = false; this._runChapterEntrance(); }
       this._tiltStart();   // AUDIT-PLAY 2.3:章节门收起(它会关传感器)后回到阅读面再开
       this._maybeOpenCarolTrees();
       if (this._walkPillPending) this._walkPillArm(true);   // AUDIT-PLAY 3.1:章节门收起才开始数 3.2 秒

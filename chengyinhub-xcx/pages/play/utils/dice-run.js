@@ -110,7 +110,7 @@ function methods(req, tools) {
   _dicePage() {
     return {
       tell: (name, payload) => this._diceTell(name, payload),
-      lay: () => { clearTimeout(this._diceLate); this._diceFresh = true; this.openChapterFull() },
+      lay: () => { clearTimeout(this._diceLate); this._diceFresh = true; this._storyOpen() },
       paras: () => this.data.chapterParas || [],
       prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
       chapterId: () => (this.data.chapter || {}).id,
@@ -143,7 +143,7 @@ function methods(req, tools) {
   _diceHoldStory() {
     if (!this.data.dice.on || !this._diceP || this._diceEarly || (this._dice && this._dice.ready())) return false
     if (this.data.storyIntro.show) return true   // 还在出发页：切到后台再回来会重读一次，别在它底下开局
-    if (!this.data.chapterFull) this.setData({ chapterFull: true, chapterParas: [] })
+    if (!this.data.chapterFull) this.setData({ chapterFull: true, chapterParas: [], storyHold: true })
     if (!this._diceWant) { this._diceWant = true; this._diceLate = setTimeout(() => this._diceSlow(), WAIT); this._diceStart(0) }
     return true
   },
