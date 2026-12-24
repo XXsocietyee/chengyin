@@ -1,0 +1,570 @@
+[
+ {
+  "id": "L2-078",
+  "screen": "结局",
+  "el": "先单独还给你最后写的那句话",
+  "kind": "动效",
+  "desc": "0.9 秒后当面重写一遍，停过的地方还会停；字 24～50 像素，占满一屏",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:86-96",
+   "proto/run/src/echo.css:30-33"
+  ],
+  "looks": "四种笔",
+  "pals": "同",
+  "mini": "components/story-ending/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：四套都对；速度没看",
+  "check": ""
+ },
+ {
+  "id": "L2-079",
+  "screen": "结局",
+  "el": "没掷过：墨不够，最后几个字没写成",
+  "kind": "状态",
+  "desc": "写到七成四停住；短句六成二",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:37,92"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-ending/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：后几个字没写成，对",
+  "check": ""
+ },
+ {
+  "id": "L2-080",
+  "screen": "结局",
+  "el": "写完自己慢慢往下滑到正文",
+  "kind": "动效",
+  "desc": "写完停 2.4 秒，滑 2.6 秒；一碰就停",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:93-96"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-ending/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-081",
+  "screen": "结局",
+  "el": "往下滑，那句话跟着淡掉",
+  "kind": "动效",
+  "desc": "走三分之一的速度，400 像素内淡完",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:93"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-ending/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-082",
+  "screen": "结局",
+  "el": "写的时候顶栏和宠物都不在",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:91,93",
+   "proto/run/src/echo.css:32"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-ending/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-083",
+  "screen": "结局",
+  "el": "最后几行，一句一行，越走越开",
+  "kind": "版式",
+  "desc": "最后一句 27 像素",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:89-90",
+   "proto/run/src/echo.css:34-38,53"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-ending/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-084",
+  "screen": "结局",
+  "el": "掷过了：收在中间",
+  "kind": "版式",
+  "desc": "居中",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.css:36"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-ending/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：收在中间，对；末世要接上原来的雨和闪电背景",
+  "check": ""
+ },
+ {
+  "id": "L2-085",
+  "screen": "结局",
+  "el": "没掷过：越散越远",
+  "kind": "版式",
+  "desc": "每行间距多 30 像素",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.css:37,53"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-ending/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：越散越开，对",
+  "check": ""
+ },
+ {
+  "id": "L2-086",
+  "screen": "结局",
+  "el": "两版结局的字不一样",
+  "kind": "规则",
+  "desc": "过：原结局加一段；没过：换成有遗憾的那一版",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:77-78",
+   "proto/run/src/ends.js:1-4"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-ending/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：两版字不同，对",
+  "check": ""
+ },
+ {
+  "id": "L2-087",
+  "screen": "结局",
+  "el": "「收下《主题名》的纪念」",
+  "kind": "按钮",
+  "desc": "继续往下滑也能进",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:77,81",
+   "proto/run/src/echo.css:28,32"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-ending/",
+  "status": "有差别",
+  "diff": "看过截图（网页环境，17:17 的版本）：M7-b 里的那行比网页低一截；M7-c 里的位置是对的，留一份就行",
+  "check": ""
+ },
+ {
+  "id": "L2-088",
+  "screen": "结局",
+  "el": "减弱动态：那句话直接写好，不自动滑",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:94",
+   "proto/run/src/echo.css:33"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-ending/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-089",
+  "screen": "结局",
+  "el": "没写过剧情选择",
+  "kind": "状态",
+  "desc": "没有那一屏，直接是正文",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:91"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-ending/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-090",
+  "screen": "结局",
+  "el": "整个结局要在 4 秒内看出赢没赢、是哪一版",
+  "kind": "规则",
+  "desc": "点一下就全出来，写的时候按钮能用",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:86-96"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-ending/",
+  "status": "没做",
+  "diff": "按已定 D4；网页没做「点一下全出来」以外的提前可用",
+  "check": ""
+ },
+ {
+  "id": "L2-091",
+  "screen": "纪念卡",
+  "el": "你写的那句话是主角",
+  "kind": "图",
+  "desc": "字 18～46 像素，放得下就用大的",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:104-105",
+   "proto/run/src/echo.css:41"
+  ],
+  "looks": "四种笔",
+  "pals": "同",
+  "mini": "components/story-card/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：对",
+  "check": ""
+ },
+ {
+  "id": "L2-092",
+  "screen": "纪念卡",
+  "el": "没写过：用结局最后一句",
+  "kind": "字",
+  "desc": "25 像素，超过 20 字用 19",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:106",
+   "proto/run/src/echo.css:41,44"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-card/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：有图",
+  "check": ""
+ },
+ {
+  "id": "L2-093",
+  "screen": "纪念卡",
+  "el": "三颗骰子的位置和角度由这一趟的点数定",
+  "kind": "图",
+  "desc": "差得最少的那颗最大，88 像素，别的 60",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:98-101",
+   "proto/run/src/echo.css:42,47-49"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-card/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：三颗的位置、大小、角度和网页一样",
+  "check": ""
+ },
+ {
+  "id": "L2-094",
+  "screen": "纪念卡",
+  "el": "过绿、没过红、幸运金",
+  "kind": "状态",
+  "desc": "金 #e9b949",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:101",
+   "proto/run/src/echo.css:55"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-card/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：绿、红对；金有图",
+  "check": ""
+ },
+ {
+  "id": "L2-095",
+  "screen": "纪念卡",
+  "el": "没掷过的那颗不出现，卡片重新排",
+  "kind": "状态",
+  "desc": "一颗都没有时字放到 30 像素",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:107",
+   "proto/run/src/echo.css:44"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-card/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：两颗、一颗、没有都出了图",
+  "check": ""
+ },
+ {
+  "id": "L2-096",
+  "screen": "纪念卡",
+  "el": "主题图在上面，往下淡出",
+  "kind": "图",
+  "desc": "高 158",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.css:40"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-card/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：对",
+  "check": ""
+ },
+ {
+  "id": "L2-097",
+  "screen": "纪念卡",
+  "el": "底下：主题名和结局名",
+  "kind": "字",
+  "desc": "15、13 像素",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.css:43"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-card/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：对",
+  "check": ""
+ },
+ {
+  "id": "L2-098",
+  "screen": "纪念卡",
+  "el": "背面有支线里写的那句",
+  "kind": "图",
+  "desc": "没做支线就没有",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:108",
+   "proto/run/src/echo.css:45"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-card/",
+  "status": "有差别",
+  "diff": "看过截图（网页环境，17:17 的版本）：背面的地图位置放的是一张占位图，网页是走过的路线图；图也比网页高，下面的字被往下推",
+  "check": ""
+ },
+ {
+  "id": "L2-099",
+  "screen": "纪念卡",
+  "el": "分享图就是卡的正面",
+  "kind": "图",
+  "desc": "240×336，不带反光层",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:109-110",
+   "proto/run/src/echo.css:46"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-card/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：二十套配色都出了图",
+  "check": ""
+ },
+ {
+  "id": "L2-100",
+  "screen": "纪念卡",
+  "el": "读屏",
+  "kind": "读屏",
+  "desc": "你写的：那句话；掷出 N",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:105",
+   "proto/run/src/run.js:46"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-card/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-101",
+  "screen": "纪念卡",
+  "el": "结算那一屏用同一套：那句话加三颗骰子",
+  "kind": "图",
+  "desc": "300×220",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:102-103",
+   "proto/run/src/echo.css:50"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "mini": "components/story-card/",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：四套都有",
+  "check": ""
+ },
+ {
+  "id": "PN-028",
+  "screen": "故事页面板 · 我的游玩记录",
+  "el": "已玩几分钟、完成几站、一次答对几题 · 答错几次、拍照几张",
+  "kind": "字",
+  "desc": "已玩几分钟、完成几站、一次答对几题 · 答错几次、拍照几张",
+  "src": [
+   "run/src/base.html:7130"
+  ],
+  "looks": "同（材质跟主题）",
+  "pals": "跟配色",
+  "mini": "proto-sheets recordView",
+  "status": "有差别",
+  "diff": "一次答对和答错次数只记在页面里，退出再进来就变 0；应该读服务器",
+  "check": "读代码对过；没有截图、没有真机"
+ },
+ {
+  "id": "PN-032",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "从纪念卡「看这一趟的记录」打开",
+  "kind": "按钮",
+  "desc": "从纪念卡「看这一趟的记录」打开",
+  "src": [
+   "run/src/base.html:8779-8781"
+  ],
+  "looks": "同（材质跟主题）",
+  "pals": "跟配色",
+  "mini": "chapter-flip onRecap",
+  "status": "一致",
+  "diff": "",
+  "check": "读代码对过；没有截图、没有真机"
+ },
+ {
+  "id": "PN-033",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "分数条，满格彩色",
+  "kind": "状态",
+  "desc": "分数条，满格彩色",
+  "src": [
+   "run/src/base.html:8787"
+  ],
+  "looks": "同（材质跟主题）",
+  "pals": "跟配色",
+  "mini": "chapter-flip sheet",
+  "status": "一致",
+  "diff": "",
+  "check": "读代码对过；没有截图、没有真机"
+ },
+ {
+  "id": "PN-034",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "四格：走过的站、公里、分钟、一次答对",
+  "kind": "字",
+  "desc": "四格：走过的站、公里、分钟、一次答对",
+  "src": [
+   "run/src/base.html:8788"
+  ],
+  "looks": "同（材质跟主题）",
+  "pals": "跟配色",
+  "mini": "chapter-flip sheet",
+  "status": "没做",
+  "diff": "通关页那张没有。proto-sheets 里写好了一张全的（recapView），但全仓没有任何地方打开它",
+  "check": "读代码对过；没有截图、没有真机"
+ },
+ {
+  "id": "PN-035",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "三颗骰子，赢输幸运各有颜色",
+  "kind": "图",
+  "desc": "三颗骰子，赢输幸运各有颜色",
+  "src": [
+   "run/src/run.js:80",
+   "run/src/run.css:23"
+  ],
+  "looks": "同（材质跟主题）",
+  "pals": "跟配色",
+  "mini": "无",
+  "status": "做了没验",
+  "diff": "看过截图（网页环境，17:17 的版本）：四套都有",
+  "check": "读代码对过；没有截图、没有真机"
+ },
+ {
+  "id": "PN-036",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "本局结局",
+  "kind": "字",
+  "desc": "本局结局",
+  "src": [
+   "run/src/base.html:8789"
+  ],
+  "looks": "同（材质跟主题）",
+  "pals": "跟配色",
+  "mini": "chapter-flip sheet",
+  "status": "没做",
+  "diff": "同上，只在没人打开的那张里有",
+  "check": "读代码对过；没有截图、没有真机"
+ },
+ {
+  "id": "PN-037",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "他们怎么看你：四档评语",
+  "kind": "台词",
+  "desc": "他们怎么看你：四档评语",
+  "src": [
+   "run/src/base.html:8784,8790"
+  ],
+  "looks": "同（材质跟主题）",
+  "pals": "跟配色",
+  "mini": "chapter-flip sheet",
+  "status": "一致",
+  "diff": "",
+  "check": "读代码对过；没有截图、没有真机"
+ },
+ {
+  "id": "PN-038",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "成就小标签：全程一次答对、没用一条提示、彩蛋、生命全满、拍了几张",
+  "kind": "字",
+  "desc": "成就小标签：全程一次答对、没用一条提示、彩蛋、生命全满、拍了几张",
+  "src": [
+   "run/src/base.html:8791"
+  ],
+  "looks": "同（材质跟主题）",
+  "pals": "跟配色",
+  "mini": "chapter-flip sheet",
+  "status": "有差别",
+  "diff": "通关页只显示服务器成就；网页这几条是当场算的，只在没人打开的那张里有",
+  "check": "读代码对过；没有截图、没有真机"
+ },
+ {
+  "id": "PN-039",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "收藏标题带数量（星图徽章 5 / 8），下面一排",
+  "kind": "图",
+  "desc": "收藏标题带数量（星图徽章 5 / 8），下面一排",
+  "src": [
+   "run/src/base.html:8792"
+  ],
+  "looks": "同（材质跟主题）",
+  "pals": "跟配色",
+  "mini": "chapter-flip keepRows",
+  "status": "有差别",
+  "diff": "通关页有一排但没有标题和数量",
+  "check": "读代码对过；没有截图、没有真机"
+ }
+]
