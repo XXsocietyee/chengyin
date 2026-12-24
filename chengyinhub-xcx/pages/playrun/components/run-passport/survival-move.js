@@ -11,9 +11,10 @@ const { pass: P } = T, FLIP = P.flip, END = FLIP[FLIP.length - 1][0] + FLIP[FLIP
 const air = (t, Z, F) => { const { cam, flat, ...q } = falling(t, Z, F); return { ...q, cam: { ...cam, desk: flat } }; };
 
 /* 掀开、翻页、照片落上去。f 是这一本掀开的曲线（u 0～1），su 掀到底是几，cu 第一张照片是几；掀到底以后书就不再动。
-   blank：第一张还没翻到头，上页露着的是空白页 */
-function unfold(t, f, su, cu, H) {
-  if (t < END) { const g = riffle(t, FLIP, -FLIP.length, H); return { ...f(su * seg(t, ...P.cover)), ...g, t: -1e9, blank: !g.leaves.length || !g.leaves[0].rest }; }
+   n 前面有几张就翻几张，不够就晚点起，停下的时刻不变。blank：第一张还没翻到头 */
+function unfold(t, f, su, cu, H, n = FLIP.length) {
+  if (n && t < END) { const g = riffle(t, FLIP.slice(-n), -n, H); return { ...f(su * seg(t, ...P.cover)), ...g, t: -1e9, blank: !g.leaves.length || !g.leaves[0].rest }; }
+  if (!n && t < P.rest[0]) return { ...f(su * seg(t, ...P.cover)), t: -1e9 };
   const v = t < P.rest[0] ? cu : mx(cu, 1, seg(t, ...P.rest)), o = f(v), k = f(su);
   return v < su ? { ...o, q: k.q, v: k.v, bend: k.bend, curl: k.curl } : o;
 }
