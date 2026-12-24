@@ -82,9 +82,10 @@ test('把滚动交给组件：WebView 不给 top；Skyline 没有背景层时自
   assert.equal(got[1].top, w.page._skyTop); assert.ok(w.page._skyGx && w.page._skyGy && w.page._skyBound)
 })
 
-test('分包来得慢、先给了正文：图照原来的样子，到了以后重铺也不再盖上', async (t) => {
-  let give; const pack = new Promise((r) => { give = r }), w = await enter({ rolls: [15], pack }); t.after(() => w.close()); await tapStart(w); await w.until(() => w.page.data.chapterParas.length, '等久了先给正文', 5000)
-  assert.equal(picShown(w), 0); assert.equal(oldCover(w), 1); give(); await w.until(() => w.page.data.dice.ready, '分包到了'); w.page.openChapterFull(); await sleep(30); assert.equal(picShown(w), 0); assert.equal(oldCover(w), 1)
+test('分包来得慢：等它，正文不先露；掷完分完再读，章首图照样盖着', async (t) => {
+  let give; const pack = new Promise((r) => { give = r }), w = await enter({ rolls: [15], pack }); t.after(() => w.close()); w.page.startStoryIntro(); await sleep(400)
+  assert.equal(w.page.data.chapterParas.length, 0); assert.equal(w.page.data.dice.plain, undefined); assert.equal(w.page.data.storyIntro.show, true, '还没有别的可看，出发页先别撤')
+  give(); await w.until(() => w.scene === 'open', '骰子到了'); await opening(w); await w.until(() => w.page.data.order === 'read', '正文'); assert.equal(picShown(w), 1); assert.equal(oldCover(w), 0)
 })
 
 test('走完的人重进、分包没下来：通关页打开，出发页不垫在底下', async (t) => {
