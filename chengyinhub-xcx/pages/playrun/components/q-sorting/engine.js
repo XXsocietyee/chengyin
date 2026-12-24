@@ -9,11 +9,11 @@ function boxOf(area) {
   return { x: 0, y, w: area.w, h: Math.min(area.h, area.bottom + 14) - y };
 }
 
-// o = { canvas, clock | 无, area, look, pal, reduced, data, receipt, flat, on:{answer step settle feel rows verdict} }
+// o = { canvas, clock | 无, area, look, pal, dice, reduced, data, receipt, flat, on:{answer step settle feel rows verdict} }
 // 拿不到 webgl 回 null，换一块二维画布再来一次，flat:true
 function createEngine(o) {
   const on = o.on || {};
-  const view = createView({ canvas: o.canvas, box: boxOf(o.area), dpr: o.area.dpr, look: o.look, pal: o.pal, flat: o.flat });
+  const view = createView({ canvas: o.canvas, box: boxOf(o.area), dpr: o.area.dpr, look: o.look, pal: o.pal, dice: o.dice, flat: o.flat });
   if (!view) return null;
   const clock = Clock(o.clock ? { clock: o.clock } : { canvas: o.canvas });
   let m = null;
@@ -43,8 +43,8 @@ function createEngine(o) {
     view,
     clock,
     paint: () => view.paint(m.G),
-    skin(look, pal) {
-      view.skin(look, pal);
+    skin(look, pal, dice) {
+      view.skin(look, pal, dice);
       m.look(view.tones.look, view.tones.face);
       m.G.fresh = true;
       kick();

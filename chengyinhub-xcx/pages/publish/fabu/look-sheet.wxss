@@ -56,6 +56,7 @@
 .look-dice .look-pal--survival .atmosphere-swatch--default{ color:#FF8A3D; } /* ds-ok 掷骰 · 雷暴 */
 .look-dice .look-pal--survival .atmosphere-swatch--blue{ color:#FFB35C; } /* ds-ok 掷骰 · 雪 */
 .look-dice .look-pal--survival .atmosphere-swatch--white{ color:#9F4117; } /* ds-ok 掷骰 · 雾 */
+.look-dice .look-pal--paper .atmosphere-swatch--blue{ background:#D2B286; color:#661E16; } /* ds-ok 掷骰 · 牛皮纸 */
 /* gen:look-palettes END swatch */
 .look-row__k--chapter { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
