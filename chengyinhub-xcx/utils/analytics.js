@@ -7,6 +7,9 @@ const MAX_BATCH = 50;
 // 或接口缺失(HTTP 4xx)。这类「服务端明确不收」的批次按条计次,满 MAX_REFUSED_TRIES 次丢弃;
 // 认出的不支持事件名本进程内整类丢弃、不再排队;超过服务端时间窗(14 天)的事件也丢。网络失败 / 5xx 不计次。
 const MAX_TRIES = 3, MAX_AGE = 12096e5, dropped = {};
+// 攒着发:第一条进来才开一只 30 秒的表,到点、切后台一起发;买票付款这一路马上发。玩家动作在路上(hold)就再等,最多 10 秒。
+const GAP = 3e4, HOLD_MAX = 1e4, URGENT = /^(signup_submit|payment_success|solo_ticket_purchase|code_redeem_success|checkout_.+|pay_.+)$/;
+let timer = 0, late = 0, held = 0, away = false;
 // 自动幂等键的进程内序号：同一毫秒的不同事件不能因随机后缀碰撞被同键去重误吞。
 let generatedKeySeq = 0;
 const SENSITIVE_PROPERTY_KEY = /(phone|mobile|bank|card|identity|idcard|realname|name|email|address|location|latitude|longitude|openid|unionid|session|token|keyword|content|comment|message|reply|input|output|text|title|description)/i;
@@ -305,7 +308,37 @@ function setSessionContext(ctx) {
 // 投递锁:同一时刻只允许一个批次在途,避免并发 flush 重复投递同一队头(契约#35)。
 let flushing = false;
 
+function arm(ms, fn) {
+  const t = setTimeout(fn, ms);
+  if (t && t.unref) t.unref();   // 单测进程不为这只表多等;小程序里是数字
+  return t;
+}
+
+function due() {
+  timer = 0;
+  if (held > 0) { if (!late) late = arm(HOLD_MAX, flush); } else flush();
+}
+
+function later() {
+  if (away) flush();
+  else if (!timer && !late) timer = arm(GAP, due);
+}
+
+/** 玩家的动作发出去时调;回来了调返回的那个(多调不算) */
+function hold() {
+  let on = true;
+  held++;
+  return () => { if (on) { on = false; if (!--held && late) flush(); } };
+}
+
+/** 切后台 true:马上发、停表;回前台 false。后台里才记下的也马上发(小程序随时会被挂起) */
+function background(on) {
+  away = !!on;
+  if (away) flush();
+}
+
 function flush() {
+  clearTimeout(timer); clearTimeout(late); timer = late = 0;
   if (flushing) return;
   const accountId = ensureAccountContext();
   const queue = getQueue(accountId);
@@ -383,16 +416,18 @@ function track(eventName, payload) {
   if (!queue || queue.length >= MAX_QUEUE) return false;
   const event = normalizePayload(eventName, payload);
   // 同键重试沿用原内容与时间；异内容不替换已经排队的请求。
-  if (queue.some((e) => e.eventName === event.eventName && e.idempotencyKey === event.idempotencyKey)) { flush(); return false; }
+  if (queue.some((e) => e.eventName === event.eventName && e.idempotencyKey === event.idempotencyKey)) { later(); return false; }
   queue.push(event);
   const persisted = setQueue(queue, accountId);
-  if (persisted) flush();
+  if (persisted) URGENT.test(eventName) ? flush() : later();
   return persisted;
 }
 
 module.exports = {
   track: track,
   flush: flush,
+  hold: hold,
+  background: background,
   setSessionContext: setSessionContext,
   sanitizeProperties: sanitizeProperties,
   settledBatch: settledBatch

@@ -15,6 +15,15 @@ const cyToast = require('../../../utils/toast.js');
 const { itemArtFor } = require('./item-art.js');
 
 const REASON_MAX = 500;
+// 服务端说过「暂未开放」的,这一局(账号 + 局号)不再问;记在进程里,离开再进也不问。
+const shut = Object.create(null);
+const SCORING_OFF = ['ORIENT_SCORING_DISABLED', 'ORIENT_SCORING_NOT_APPLICABLE'];
+/** 带 res = 记一笔;返回这一局的计分是不是没开 */
+function scoringOff(owner, sessionId, res) {
+  const key = owner + ':' + sessionId;
+  if (res && SCORING_OFF.includes(res.errorCode || res.err)) shut[key] = true;
+  return shut[key] === true;
+}
 
 function reasonError(content, empty) {
   const text = String(content || '').trim();
@@ -285,21 +294,26 @@ function methods(req, keyFactory) {
     /* 原型 charCard acts:打开背包(ghost)/ 好的 */
     onCharAct(e) { const v = e && e.detail && e.detail.value; this.closeCharOverlay(); if (v === 'bag' && typeof this.openThemeBackpack === 'function') this.openThemeBackpack(); },
     /** 「…」本局用时 · 当前得分;章节结算「本局成绩」右边的名次。城市定向且已有对局时才读。 */
-    loadSessionStats() {
-      const sessionId = this._orientSessionId();
-      if (!sessionId || !this._overlayLive()) { this.setData({ sessStats: null }); return Promise.resolve(null); }
+    loadSessionStats(asked) {
+      const sessionId = this._orientSessionId(), owner = this._playOwner, boardKey = owner + ':' + sessionId + ':board';
+      if (!sessionId || !this._overlayLive() || scoringOff(owner, sessionId)) { this.setData({ sessStats: null }); return Promise.resolve(null); }
       const seq = this._sessSeq = (this._sessSeq || 0) + 1;
       const current = () => this._overlayLive() && seq === this._sessSeq && this._orientSessionId() === sessionId;
       if (!this.data.sessStats || this.data.sessStats.state !== 'ok') this.setData({ sessStats: { state: 'loading' } });
       const base = '/api/orient/scoring/session/' + sessionId;
-      return Promise.all([
-        req(base, 'GET', {}, undefined, true),
-        req(base + '/leaderboard', 'GET', {}, undefined, true).catch(() => null),
-      ]).then(([score, board]) => {
+      // 先问得分:得分没开就不问排名。主理人没开排名的,自动读时不再问;玩家自己打开成绩(asked)才再问一次。
+      let score = null;
+      return req(base, 'GET', {}, undefined, true).then(res => {
+        score = res;
+        scoringOff(owner, sessionId, res);
+        if (!current() || !res || Number(res.code) !== 200 || !res.data || (shut[boardKey] && asked !== true)) return null;
+        return req(base + '/leaderboard', 'GET', {}, undefined, true).catch(() => null);
+      }).then(board => {
+        if (board) shut[boardKey] = Number(board.code) !== 200 && /暂未开放/.test(board.msg || '');
         if (!current()) return null;
         if (!score || Number(score.code) !== 200 || !score.data) {
           // 计分没开 / 不适用:三行都不出,不是错误
-          if (score && ['ORIENT_SCORING_DISABLED', 'ORIENT_SCORING_NOT_APPLICABLE'].includes(score.errorCode || score.err)) {
+          if (scoringOff(owner, sessionId)) {
             this.setData({ sessStats: null }); return null;
           }
           this.setData({ sessStats: { state: 'error' } }); return null;
@@ -330,7 +344,7 @@ function methods(req, keyFactory) {
       if (!this._overlayLive() || !this._orientSessionId()) return;
       if (this.data.sessionToolsOpen) this.toggleSessionTools();
       this.setData({ scoreOv: { show: true, state: 'loading', view: null, shown: '' } });
-      this.loadSessionStats().then(view => {
+      this.loadSessionStats(true).then(view => {
         if (!this.data.scoreOv.show) return;
         if (!view) { this.setData({ 'scoreOv.state': 'error' }); return; }
         this.setData({ scoreOv: { show: true, state: 'ok', view, shown: this.data.reducedMotion ? view.total : '0' } });
@@ -418,4 +432,4 @@ function methods(req, keyFactory) {
   return handlers;
 }
 
-module.exports = { data, methods, hudAttrs, hudClocks, rpgCells, radarUri, charView, protoRadar, protoChar, scoreScreen, contact, points, clock, deadline, reasonError, REASON_MAX };
+module.exports = { data, methods, hudAttrs, hudClocks, rpgCells, radarUri, charView, protoRadar, protoChar, scoreScreen, scoringOff, contact, points, clock, deadline, reasonError, REASON_MAX };

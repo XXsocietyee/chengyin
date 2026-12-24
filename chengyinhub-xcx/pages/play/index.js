@@ -345,10 +345,10 @@ function req(url, method, data, header, silentError) {
       return req('/api/play/preference/' + data.nodeId + '/submit', 'POST', data, header, silentError);
     });
   }
-  const stopWait = basic ? playFeedback.watchVerdict(url, data) : null;   // r17-L22 判定 30s / 120s 无回包记 verdict_wait
+  const release = method === 'POST' ? analytics.hold() : null, stopWait = basic ? playFeedback.watchVerdict(url, data) : null;   // r17-L22 判定 30s / 120s 无回包记 verdict_wait
   return new Promise((resolve) => {
     const settle = response => {
-      if (stopWait) stopWait();
+      if (stopWait) stopWait(); if (release) release();   // 动作回来了,埋点才发
       if (basic && !response.intentTerminal && !response.intentNotExecuted && !response.obsolete) {
         response = Object.assign({}, response, { code: 520, httpFail: true, intentUnknown: true,
           msg: response.msg || '结果还没确认，请稍后再查看' });
@@ -3806,12 +3806,12 @@ Page({
       && originalSessionId === precisePlayId((this._routeState || {}).sessionId);
     this.setData({ board: { show: true, loading: true, list: [], me: null, error: '' }, boardOut: false });
     const originalSessionId = precisePlayId((this._routeState || {}).sessionId);
-    const orientBoard = this.data.mode === 1 && !!originalSessionId;
+    const orientBoard = this.data.mode === 1 && !!originalSessionId && !playOverlays.scoringOff(owner, originalSessionId);
     let usingOrientBoard = orientBoard;
     const loadBoard = orientBoard
       ? req('/api/orient/scoring/session/' + originalSessionId + '/leaderboard', 'GET', {}, undefined, true).then(res => {
         // Only an explicit feature/applicability refusal allows the legacy board. Network/permission failures do not.
-        if (current() && ['ORIENT_SCORING_DISABLED', 'ORIENT_SCORING_NOT_APPLICABLE'].includes(res.errorCode || res.err)) {
+        if (playOverlays.scoringOff(owner, originalSessionId, res) && current()) {
           usingOrientBoard = false;
           return req('/api/play/leaderboard', 'GET', params);
         }
