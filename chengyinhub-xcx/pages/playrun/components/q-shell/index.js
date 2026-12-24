@@ -44,6 +44,8 @@ const AGAIN = {
 // 减弱动态时自己按下去看不出变化的几种：外面替它暗一下
 const DULL = ['choice', 'match', 'story'];
 // 手在动的时候也得马上给题组件的几样
+/* 只给真机分步对照：开题的画布一块都不挂 */
+const noDraw = () => { const g = typeof getApp === 'function' && (getApp() || {}).globalData; if (!g || g.diceOff !== 'canvas') return false; const h = g.offHit = g.offHit || {}; h.canvas = (h.canvas || 0) + 1; return true; };
 const NOW = ['on', 'kind', 'q', 'phase', 'receipt', 'keep', 'dice'];
 const BARE = (kind) => kind === 'choice-dot' || kind === 'story';
 // 宠物站哪要看题画到多低的题：settle 里带 box，等它来了再叫宠物
@@ -121,7 +123,7 @@ Component({
       const back = on && !busy && this._goNext != null; put('goWait', !!on && busy && !!d.go && this._goNext != null);
       if (v.open && !d.on && ('dice' in n ? n.dice : d.dice) && !this.properties.reduced) { put('thin', true); this._later('thin', 16, () => this.setData({ thin: false })); }   // 压暗那一层 .4 秒慢慢上来（网页 .jn::before），不是一下子
       put('on', v.open); put('phase', v.phase); put('receipt', v.receipt); put('q', v.kind === 'choice-dot' && v.data.body ? Object.assign({}, v.data, { q: `${v.data.q}\n${v.data.body}` }) : v.data);   // 句号自己画题面，题前说明接在标题后面
-      put('leaving', false); put('keep', v.open ? KEPT.get(this._key) || (this._fresh !== this._key && (this.properties.data || {}).kept) || null : null); put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); if (v.ph === 'enter') this._bareIn = !C.toList((this.properties.data || {}).from).length; put('entering', v.ph === 'enter' || !!this._bareIn);
+      put('leaving', false); put('keep', v.open ? KEPT.get(this._key) || (this._fresh !== this._key && (this.properties.data || {}).kept) || null : null); put('kind', v.open && v.ph !== 'enter' && !noDraw() ? v.kind : ''); if (v.ph === 'enter') this._bareIn = !C.toList((this.properties.data || {}).from).length; put('entering', !noDraw() && (v.ph === 'enter' || !!this._bareIn));
       if (d.tip && ['play', 'wrong', 'judging', 'off'].indexOf(v.ph) < 0) put('tip', '');
       if (v.ph !== 'right' && v.ph !== 'read' && v.ph !== 'fly') { if (!(v.kind === 'sorting' && v.ph === 'judging')) put('won', false); put('shut', false); }
       const said = L.tail(v.msg || (v.ph === 'wrong' && this._soon && v.receipt ? v.receipt.text : ''), f.w - f.side * 2, 14.5), bad = v.bad || (!v.msg && !!said), own = bad && v.kind === 'choice' && !(v.data && v.data.multi), r = v.reply;
@@ -219,7 +221,7 @@ Component({
     },
     _enter() {
       const from = C.toList((this.properties.data || {}).from), v = this._m.view(), done = () => { this._m.entered(this._clk.now()); this._flush(); };
-      if (!from.length) { done(); return; }
+      if (!from.length || noDraw()) { done(); return; }
       this._later('in', IN_MS, () => { if (this._ph !== 'enter' || this._back) return; if (this._entry) this._entry(); done(); });
       pickCanvas(this, '.qs__entry').then((c) => {
         if (!this._ready || this._ph !== 'enter' || this._back) return;
