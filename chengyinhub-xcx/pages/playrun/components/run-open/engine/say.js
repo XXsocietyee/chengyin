@@ -1,5 +1,6 @@
 // 没填时的句子，只放这一处。{pet} 换成名字，{n} 换成补了几点。
 const { petLine } = require('../../../core/pet.js');
+const { HP } = require('../../../core/hp.js');
 const SAY = {
   lead: '跟我摇骰子\n决定你的点数',
   give: '……拿去吧。',
@@ -8,7 +9,7 @@ const SAY = {
   share: '我分你 {n} 点。',
   clue: '收进背包',
   go: '出发',
-  hp: '生命', sta: '体力', luck: '幸运',
+  hp: HP, sta: '体力', luck: '幸运',
 };
 
 function line(key, own, o) {

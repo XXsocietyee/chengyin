@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * 「同意的变化」清单 agreed.json:合同写明要变的那几处,比以前先从现在这份里扣掉,别的地方照旧一个字节都不许动。
- * added = 多出来的字段(原来有的不算);order = 只是顺序不同。
+ * added = 多出来的字段(原来有的不算);order = 只是顺序不同;cleared = 原来有值,现在是 null(字段还在)。
  */
 final class Agreed {
 
@@ -64,6 +64,7 @@ final class Agreed {
                 JsonNode x = was.get(k), y = now.get(k);
                 if (x == null) {
                     if (rules.stream().anyMatch(r -> fits(r, "added", path) && holds(r.path("only"), now) && holds(r.path("value"), y))) { now.remove(k); changed = true; }
+                } else if (y.isNull() && !x.isNull() && rules.stream().anyMatch(r -> fits(r, "cleared", path))) { now.set(k, x); changed = true;
                 } else if (y.isTextual() && x.isTextual() && y.asText().startsWith("{")) {
                     String inner = strip(rules, path, x.asText(), y.asText());
                     if (inner != null) { now.put(k, inner); changed = true; }

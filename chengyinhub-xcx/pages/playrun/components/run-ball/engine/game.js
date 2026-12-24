@@ -9,17 +9,18 @@ const { talkAt, petAt } = require('./layout.js')
 const { createNudge } = require('../../../core/nudge.js')
 const { fakeClock } = require('../../../core/clock.js')
 const { home, BACK } = require('../../run-duel/engine/ease.js')
+const { hpLine } = require('../../../core/hp.js')
 const WAIT = 8000, LEAN = 1000 / 30
 // 撞上那一下整屏抖：第几格挪 at × (x, y) 像素，五格匀着走完 ms 毫秒（原型 ball.js score）。index.js 的 _shaken、_jolt 都从这里取
 const SHAKE = { ms: 220, x: 5, y: 3, at: [0, 1, -0.7, 0.35, 0] }
 const SAY = {
-  hp: ['没心了。摇一摇，撞回来！', '活过来了！'], sta: ['走不动了。摇一摇，撞回来！', '有劲了，走！'], all: ['没心了，也走不动了。\n摇一摇，撞回来！', '活过来了，走！'],
+  hp: ['没{hp}了。摇一摇，撞回来！', '活过来了！'], sta: ['走不动了。摇一摇，撞回来！', '有劲了，走！'], all: ['没{hp}了，也走不动了。\n摇一摇，撞回来！', '活过来了，走！'],
   hand: '按住屏幕，来回晃！', retry: '没连上，点一下球！',
 }
 
 /** emit(kind, data)：act {type,payload} / feel 名字 / say {text, at} 气泡，null 收起 / cue {who,do,args} / hit（整屏抖一下）/ lean {x,y} 整屏跟着手挪到哪（设计像素）/ count 还差几下 / bye 淡出，字回来 / done */
-function createGame({ job, lay, reduced, seed, emit, kept }) {
-  const sim = createSim({ lay, hits: job.hits, seed, on }), T = sim.T, hand = createHand(sim.push), words = SAY[job.what]
+function createGame({ job, lay, reduced, seed, emit, kept, name }) {
+  const sim = createSim({ lay, hits: job.hits, seed, on }), T = sim.T, hand = createHand(sim.push), words = SAY[job.what].map((t) => hpLine(t, name))
   const slots = lay.slots.map((q) => ({ on: q.on, pop: null })), later = []
   let now = 0, ph = 'play', since = 0, ver = job.version, ok = false, sensor = false, told = false, swayAt = -1e9, hideAt = 0, nudge = null, owed = false, last = null
   let asked = 0, failed = false, leanAt = -1e9, lean = [0, 0]
