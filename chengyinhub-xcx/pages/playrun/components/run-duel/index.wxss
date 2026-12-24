@@ -94,3 +94,14 @@
 .dz__dot.warm .dz__num { color: var(--warm); }
 .dz__dot.off .dz__num { color: #c9ccd4; } /* ds-ok */
 .dz__dot.off { opacity: .6; }
+
+/* 输赢大字：赢的往上弹出来，输的轻轻落下。位置、字号、颜色由 run-win/engine/word.js 给 */
+.dz__big { position: absolute; left: 0; right: 0; z-index: 5; text-align: center; opacity: 1; pointer-events: none; }
+.dz__big.win { animation: dz-win .24s ease-out; }
+.dz__big.lose { animation: dz-lose .24s ease-out; }
+.dz--reduced .dz__big { animation: none; }
+.dz__big.off, .out .dz__big, .back .dz__big { opacity: 0; transition: opacity .2s linear; }
+.dz__bigw, .dz__bign { display: block; white-space: nowrap; font-weight: 800; }
+.lose .dz__bigw, .lose .dz__bign { font-weight: 600; }
+@keyframes dz-win { 0% { opacity: 0; transform: translateY(26px) scale(.55); } 60% { opacity: 1; transform: translateY(-6px) scale(1.1); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes dz-lose { 0% { opacity: 0; transform: translateY(-16px); } 100% { opacity: 1; transform: translateY(0); } }

@@ -15,6 +15,7 @@ module.exports = {
     clue: 1264,                                 // run-open 递线索那一段
     walk: 700, stay: 1500                                   // 问要不要重掷时，一步多久，走到以后隔多久动一下
   },
+  BIG: { in: 240, rest: 1200, fast: 600, out: 200 },   // 输赢大字：进来、停够、点了快进至少停、退下去
   NET: { wait: 8000, hold: 2500, land: 6000, back: 900, limit: 3950 },
   HINT: { first: 600, taunt: [2000, 2300, 1300, 2200] },
   SAY: { fool: n => '才 ' + n + '？', end: '这回，我可不让你。', edge: '别停那儿！', wait: '等等……', ask: '认输？', re: '还来？' }
