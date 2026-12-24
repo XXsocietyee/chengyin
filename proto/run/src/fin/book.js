@@ -269,7 +269,7 @@ const BOOK2 = (() => {
     let mp = null, pet = null, again = () => {}; const m = ctx.map; if (m && m.P && !rm) { const p = m.plate(RMAP.LEAD + RMAP.MS); mp = [p.x, p.z]; X.unit(2, p.c); let seen = m.late; again = () => { /* 有照片是后来才到的：那张图重拍一次 */ if (m.late === seen) return; seen = m.late; X.unit(2, m.plate(RMAP.LEAD + RMAP.MS).c); };
       pet = Object.assign(cv(480, 508), {className: 'bk-p'}); const a = m.petAt(); pet._a = a; Object.assign(pet.style, {width: a.h * 480 / 508 + 'px', height: a.h + 'px', left: a.x - a.h * 240 / 508 + 'px', top: a.y - a.h * .955 + 'px'}); if (T.pet) root.append(pet); }
     /* 背景：每一格告诉它落下、合上过了多久，钟一直走（等玩家按的时候也走） */
-    const back = (o, M) => { X.bg = {...BOOK_BG.uni({land: 1e6, still: rm, clk: FIN.run ? FIN.run.t + (FIN.run.idle || 0) : 0, ...o}), ...(M && {uM: M})}; };
+    const back = (o, M) => { X.bg = {...BOOK_BG.uni({land: 1e6, title: F.title + 13, still: rm, clk: FIN.run ? FIN.run.t + (FIN.run.idle || 0) : 0, ...o}), ...(M && {uM: M})}; };
     /* 护照出现：地图的灯熄下去，影子先到，书落下来，碰到桌面。shut 是这一套合着的样子；落稳以前归它管，返回 true */
     const fall = (t, shut) => { const P_ = BOOK_T.pass; if (t >= P_.open[0]) { back({land: t - P_.land}); return false; } const q = BOOK_BG.drop(t), P0 = pose(0, 0, Z), [ct, st] = [Math.cos(q[2]), Math.sin(q[2])], R = mul3(P0.R, [[ct, -st, 0], [st, ct, 0], [0, 0, 1]]), j = jolt(t, P_.land, 55), my = 5 * j * Math.cos((t - P_.land) / 22);
       back({land: t > P_.land ? t - P_.land : null, fall: q, map: mp && t < 560 ? [...mp, seg(t, 0, 540)] : null}, P0.M);

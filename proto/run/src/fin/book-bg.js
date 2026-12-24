@@ -3,7 +3,7 @@
    BOOK_BG.desk(look, 桌面着色器) → 接好线的桌面着色器；BOOK_BG.uni({...}) → 每帧给它的数 */
 const BOOK_BG = (() => {
   const HEAD = `
-  uniform vec4 uBg;/* 落下以后几秒、盖到底以后几秒（没到是 -1）、钟、活不活 */uniform vec4 uBr;/* 屏宽、屏高、那口气走到哪 */uniform vec4 uFa;/* 书在半空：x、y、转了多少、离桌多高 */uniform vec4 uMp0;/* 地图那一屏：中心 x、放大、熄到哪、在不在 */uniform sampler2D uPl;
+  uniform vec4 uBg;/* 落下以后几秒、盖到底以后几秒（没到是 -1）、钟、活不活 */uniform vec4 uBr;/* 屏宽、屏高、那口气走到哪、标题在哪一行 */uniform vec4 uFa;/* 书在半空：x、y、转了多少、离桌多高 */uniform vec4 uMp0;/* 地图那一屏：中心 x、放大、熄到哪、在不在 */uniform sampler2D uPl;
   float bh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13+p.y);}
   float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(bh(i),bh(i+vec2(1.,0.)),f.x),mix(bh(i+vec2(0.,1.)),bh(i+1.),f.x),f.y);}
   /* 离合着的那本多远、往哪边是外面 */
@@ -41,7 +41,7 @@ const BOOK_BG = (() => {
         for(int i=0;i<2;i++){vec2 p=x-o-(i==0?vec2(.72,.97)*(z+2.2):vec2(0.,-z*.45));p=vec2(A*p.x+B*p.y,-B*p.x+A*p.y)/S;float sf=i==0?.10+z*.012:.045,u=p.x,w=.43*(1.-u*u)*(1.-.32*u)*(1.+.10*sin(u*31.+sign(p.y)*1.3))*step(abs(u),1.)+.0,k=p.y-.07*sin(u*2.6);float m=smoothstep(sf,-sf*.3,abs(k)-w)*step(abs(u),1.02);float st=smoothstep(.040,.015,abs(k+.02))*step(-1.42,u)*step(u,-.8);m=max(m,st);
           if(i==0)c*=1.-.62*m/(1.+z*.03);else{float v=smoothstep(.05,.0,abs(k))+.5*smoothstep(.10,.02,abs(fract((u-abs(k)*.9)*4.6)-.5)*.7)*smoothstep(.0,.1,abs(k));vec3 l=mix(vec3(.30,.165,.070),vec3(.47,.29,.12),bn(p*5.+3.))*(k<0.?1.18:.80)*(.86+.3*bn(p*vec2(3.,9.)+8.));l+=vec3(.12,.08,.035)*v*.7;l*=1.-.35*smoothstep(.16,.0,w-abs(k));c=mix(c,l,m);}}return c;}
       vec3 bg(vec2 q){vec2 x=q*uBr.xy;vec3 c=texture2D(uT,q).rgb;if(uBg.w<=0.)return c;float T=uBg.z;vec3 a=away(vP.xy),w=wave(a.x,uBg.x,520.,1.,1.9)+wave(a.x,uBg.y,420.,1.,2.6);vec2 y=x+vec2(0.,w.z*9.*abs(sin(a.x*.12-uBg.x*30.)));
-        vec3 r=run(y,T,74.,3.),s=run(y+vec2(23.,90.),T*1.25,49.,8.),b=bead(y,19.,2.),e=bead(y+7.,37.,5.);/* 流过的地方，小水珠被带走 */b.z*=1.-min(1.,r.z*2.);c=wet(c,q,b,.5);c=wet(c,q,e,.85);c=wet(c,q,s,.8);c=wet(c,q,r,1.);c*=1.+w.y*dot(a.yz,normalize(L.xy))*.22;return leaf(c,x);}
+        vec3 r=run(y,T,74.,3.),s=run(y+vec2(23.,90.),T*1.25,49.,8.),b=bead(y,19.,2.),e=bead(y+7.,37.,5.);/* 流过的地方，小水珠被带走 */b.z*=1.-min(1.,r.z*2.);/* 标题那一行不挂水珠，不然像多了一点 */float tt=smoothstep(17.,34.,abs(x.y-uBr.w));r.z*=tt;s.z*=tt;b.z*=tt;e.z*=tt;c=wet(c,q,b,.5);c=wet(c,q,e,.85);c=wet(c,q,s,.8);c=wet(c,q,r,1.);c*=1.+w.y*dot(a.yz,normalize(L.xy))*.22;return leaf(c,x);}
       vec3 bgd(vec3 c){if(uBg.w<=0.)return c;float t=uBg.x,o=uBg.y;vec3 a=away(vP.xy);if(a.x<-3.||a.x>300.)return c;
         if(t>0.&&t<1.3){float s=specks(vP.xy,t*1.25,54.,120.,1.7,1.35),p=specks(vP.xy+3.,t,110.,190.,.8,.9);c=mix(c,vec3(.44,.225,.115),min(1.,p*(1.-smoothstep(.5,1.3,t))*.75));c+=vec3(.66,.72,.77)*s*(1.-smoothstep(.35,.8,t))*.72;}
         if(o>0.&&o<2.3){float r=170.*(1.-exp(-o*2.5)),n=bn(vP.xy*.021+a.yz*-o*1.1)*.6+bn(vP.xy*.055+a.yz*-o*2.+7.)*.4,z=smoothstep(r+56.,r*.12,a.x+(bn(mat2(.8,.6,-.6,.8)*vP.xy*.026+a.yz*-o*.9+3.)*.5+bn(mat2(.6,-.8,.8,.6)*vP.xy*.061+a.yz*-o*1.6)*.32+bn(vP.xy*.14+9.)*.18-.5)*120.)*exp(-o*2.1)*smoothstep(0.,.06,o)*(.35+1.1*n)*(.6+.4*bn(vP.xy*.6));c=mix(c,vec3(.40,.38,.345),min(.6,z*.72));c=mix(c,vec3(.60,.55,.46),min(1.,specks(vP.xy,o,128.,230.,1.,.85)*(1.-smoothstep(.9,2.1,o))*.5));}return c;}`},
@@ -62,7 +62,7 @@ const BOOK_BG = (() => {
     const S_ = /c\*=(mix\(vec3\(1\.\),vec3\([^)]*\),k\)|1\.-k\*\.86);/; if (!S_.test(s)) throw new Error('book-bg 接不上影子'); s = s.replace(S_, (_, v) => `k=bgk(vP.xy,k);c=bgmap(c,vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y));c*=${v};c=bgd(c);`);
     /* 城市那本会发光：还在半空时，光还没洒到地上 */ return s.replace('c+=CY*g*(', 'c+=CY*g*(uFa.w>0.?smoothstep(90.,0.,uFa.w):1.)*('); }
   /* o：{land, shut 过了多少毫秒，没到不写；br 那口气 0～1；clk 钟（毫秒）；still 减弱动态；fall [x, y, 弧度, 高]；map [中心 x, 放大, 熄到哪]} */
-  const uni = o => ({uBg: [o.land == null ? -1 : o.land / 1000, o.shut == null ? -1 : o.shut / 1000, (o.still ? 0 : o.clk || 0) / 1000 % 3600, o.still ? 0 : 1], uBr: [ph().offsetWidth, ph().offsetHeight, o.br || 0, 0], uFa: o.fall || [0, 0, 0, 0], uMp0: o.map ? [...o.map, 1] : [0, 1, 1, 0]});
+  const uni = o => ({uBg: [o.land == null ? -1 : o.land / 1000, o.shut == null ? -1 : o.shut / 1000, (o.still ? 0 : o.clk || 0) / 1000 % 3600, o.still ? 0 : 1], uBr: [ph().offsetWidth, ph().offsetHeight, o.br || 0, o.title || -99], uFa: o.fall || [0, 0, 0, 0], uMp0: o.map ? [...o.map, 1] : [0, 1, 1, 0]});
   /* 从半空落下来：先有影子（影子一直在它要落的地方，越来越小、越来越实），再看见书，越落越快，碰到桌面顿一下。返回 [x, y, 弧度, 高] */
   const drop = t => { const {shade, land} = BOOK_T.pass, u = Math.max(0, Math.min(1, (t - shade) / (land - shade))), v = 1 - u * u, g = t - land, b = g > 0 && g < 90 ? 4.5 * Math.sin(g / 90 * Math.PI) : 0; return [-250 * v, -500 * v, -.16 * v + (g > 0 ? .006 * Math.exp(-g / 40) * Math.sin(g / 14) : 0), g > 0 ? b : 600 * v]; };
   /* 桌面一直躺平：书在半空时，镜头给的那份位移只给书 */
