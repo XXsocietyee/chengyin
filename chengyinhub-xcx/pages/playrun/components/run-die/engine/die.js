@@ -50,7 +50,7 @@ function makeDie(S, o) {
     /* 松手就滚，这时还不知道点数。v = [横, 竖] 像素/毫秒，没有就是点了一下 */
     throw(v, q) {
       if (act || off) return; still(); back = null; aim = null; held = 0; mode = 'roll'; crit = false; called = null;
-      B.light(false); if (wn) B.U.dimN = .85; B.tint(null); B.tex(null); B.want('heat', .78, 22); B.kick(1); hot = 0; ext = null;
+      B.light(false); if (wn && B.k.kind === 1) B.U.dimN = .85; B.tint(null); B.tex(null); B.want('heat', .78, 22); B.kick(1); hot = 0; ext = null;
       act = createRoll(S, B, {v, field: field(V), still: S.reduced, crown: true, avoid: [...others(S)].map(a => { const c = a.at(); return {x: c.x - V.W / 2, y: c.y - V.hz, r: c.r}; }), random: o.random, beat: (k, d) => { if (k === 'slow') B.want('heat', .5, 3); if (k !== 'settle') emit(k, d); }});
       act.tense = q && q.tense; K.last = act.log;
     },

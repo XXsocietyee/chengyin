@@ -144,7 +144,9 @@ function createStage(o) {
     if (g.die) {
       /* 场面可能正放大着、或者还没抬到位：把正文里的位置换成画布上的 */
       const y = to && (low ? to.y - low : (to.y + lensAt.up - lensAt.y) / lensAt.z + lensAt.y), x = to && (to.x - lensAt.x) / lensAt.z + lensAt.x, s = to ? to.r / g.a.r / lensAt.z * (die.flat ? 1 : 0.85) : 0;   // 0.85：立体的那颗画出来比正文里的满一圈
-      const n = g.n = to ? { x: k.x + (x - k.x) * v, y: k.y + (y - k.y) * v - Math.sin(w * Math.PI) * 40 * (k.t ? 0 : 1), s: k.s + (s - k.s) * v, t: g.t } : { x: g.a.x, y: g.a.y, s: 1, t: g.t }; g.die.set(n.x, n.y, n.s);
+      /* 先往上、贴着边绕开，再收进字里：宠物正从左上往右下走，骰子不从它脸前面过。停在左边的从左边绕，其余从右边绕。照网页 dice.js 的 fly() */
+      const W1 = view.W, xm = to && k.x + (x - k.x) * .2, bow = !to || k.t ? 0 : k.x < W1 * .36 ? Math.min(-30, W1 * .12 - xm) : Math.max(40, W1 * .8 - xm), side = Math.sin(w * Math.PI), ex = S(Math.pow(w, 1.8)), ey = 1 - Math.pow(1 - w, 2.2);
+      const n = g.n = to ? { x: k.t ? k.x + (x - k.x) * v : clamp(k.x + (x - k.x) * ex + side * bow, Math.min(34, k.x, x), Math.max(W1 - 34, k.x, x)), y: k.t ? k.y + (y - k.y) * v : k.y + (y - k.y) * ey - side * 24, s: k.s + (s - k.s) * v, t: g.t } : { x: g.a.x, y: g.a.y, s: 1, t: g.t }; g.die.set(n.x, n.y, n.s);
       /* 快到了就换成正文里那张图，换场那一刻看不出来 */
       if (to && g.seat) { const o = clamp((w - 0.7) / 0.3, 0, 1), z0 = to.w / 140, j = g.seat.num && !g.seat.end ? to.w / 68 : 0; if (o) ui.dot({ x: (n.x - lensAt.x) * lensAt.z + lensAt.x - 2 * j, y: (low ? n.y + low : (n.y - lensAt.y) * lensAt.z + lensAt.y - lensAt.up) + 6 * j, z: z0 * (j ? 80 / 68 : 1) * n.s / s, r: 0, num: g.seat.num, o }); if (o === 1) parts3[0].forEach(l => { l.draw = l.draw2d = null; }); }
       if (scene.gl && g.q) die.body.q = qn(qm(qa([0, 0, 1], -360 * e * Math.PI / 180), g.q));

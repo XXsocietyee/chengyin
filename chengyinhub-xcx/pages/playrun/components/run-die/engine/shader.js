@@ -1,7 +1,7 @@
 /* 着色器原文照搬原型 die.js 的 FSH，只换了外面的矩阵名和求导：手机没有 OES_standard_derivatives 时，用骰子在屏幕上的大小估一个描边宽度。 */
 const VS = 'attribute vec3 position,normal;attribute vec2 uv;uniform mat4 modelMatrix,vp;attribute float num,seam;varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;void main(){o=position;n=normal;q=uv;f=num;e=seam;wn=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=vp*p;}';
 const BODY = `uniform float aaq;uniform vec3 cameraPosition;
-varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;uniform sampler2D map,oa,ob;uniform float face,mx,hasO,t,dk,kind,heat,lit,sm,fill,front,dimN,gold,lk,cv,au,gild,burn,ash,lw,cool,own,cr,sw,op;uniform vec3 lp;uniform vec3 eye,fn,base,ink,edge,glow,res,key,lc,gm;
+varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;uniform sampler2D map,oa,ob;uniform float face,mx,hasO,t,dk,kind,heat,lit,rn,ro,rf,sm,fill,front,dimN,gold,lk,cv,au,gild,burn,ash,lw,cool,own,cr,sw,op;uniform vec3 lp;uniform vec3 eye,fn,base,ink,edge,glow,res,key,lc,gm;
 float H(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float N3(vec3 p){vec3 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(mix(H(i),H(i+vec3(1,0,0)),u.x),mix(H(i+vec3(0,1,0)),H(i+vec3(1,1,0)),u.x),u.y),mix(mix(H(i+vec3(0,0,1)),H(i+vec3(1,0,1)),u.x),mix(H(i+vec3(0,1,1)),H(i+vec3(1,1,1)),u.x),u.y),u.z);}
 float at(vec2 p){vec2 c=vec2(p.x/.64+.5,.5-p.y/.8);if(c.x<.01||c.x>.99||c.y<.01||c.y>.99)return -1.;if(hasO>.5&&abs(f-face)<.5){float a=texture2D(oa,c).r*2.-1.,b=texture2D(ob,c).r*2.-1.;float g=N3(vec3(p*26.,3.))-.5;return mix(a,b,clamp(mx*1.6-.3+g*.6*(1.-abs(mx*2.-1.)),0.,1.))-.55*(1.-abs(mx*2.-1.))*(.35+g);}float i=floor(f-.5),kr=floor((i+.5)/5.);vec2 k=vec2(i-kr*5.,kr);return texture2D(map,(k+c)/vec2(5.,4.)).r*2.-1.;}
@@ -33,7 +33,9 @@ float tr=kind<.5?.86:kind<1.5?.42:kind<2.5?.55:.35;C*=(kind<1.5?.50:.60)*(1.-tr*
 if(kind>.5&&kind<1.5)C*=.86+.34*N3(o*vec3(9.,34.,9.)+2.)*N3(o*vec3(40.,7.,40.));
 else if(kind>1.5&&kind<2.5){float fz=smoothstep(.50,.72,N3(o*2.7+5.)*.62+N3(o*12.)*.30+E*.20+.10*W.y);C=mix(C,vec3(.70,.78,.88)*(.20+.42*hm+.22*d),fz*.62);C+=vec3(.9,.95,1.)*step(.985,H(floor(o*30.)))*fz*.35*(.4+d);}
 else if(kind>2.5){float sp=H(floor(o*46.));C*=.78+.30*N3(o*5.)+.26*step(.86,sp)-.18*step(sp,.12);}
-C+=I*h*(1.-.90*me*lit);
+/* 滚的时候字烧到几分（只有末世用）：rf 是要停的那一面，用 rn；别的面用 ro。裂纹走到烧着的字跟前就让开、压暗，离远了照旧烧 */
+float bn1=f<.5?0.:abs(f-rf)<.5?rn:ro,aw=1.;if(bn1>.001)aw=1.-bn1*(1.-.15)*(1.-smoothstep(.10,.62,-at(q)));
+C+=I*h*aw*(1.-.90*me*lit);
 vec3 Hh=normalize(L+VW);float gl=(1.-.9*me*max(lit,h))*.62*(kind<.5?.8:kind<1.5?.16:kind<2.5?.22:1.15);C+=gl*(pow(max(dot(W,Hh),0.),kind>2.5?120.:70.)*.55+fr*(.16+.2*W.y));
 /* 每条棱同一套倒角：背光也有一道底，朝光的更亮 */
 {float bv=smoothstep(.12,.85,E),fa=clamp(.5+.5*dot(W,normalize(L+VW*.35)),0.,1.);vec3 ec=edge*.85+.22*dot(edge,vec3(.33));C+=ec*bv*(.085+.30*fa*fa)*(kind>.5&&kind<1.5?.72:1.);}
@@ -55,7 +57,9 @@ else if(kind<2.5){float rg=(N3(vec3(q*8.,f))-.5)*.05+(N3(vec3(q*30.,f))-.5)*.014
 else{ln=smoothstep(ap*1.3,0.,abs(ed-.252)-.006)*co;float pd=min(length(c1),min(length(c2),length(c3)));ln=max(ln,smoothstep(ap*1.3,0.,abs(pd-.026)-.008));ln=max(ln,smoothstep(ap,0.,abs(ed-.222)-.004)*smoothstep(1.-cw*.62,1.-cw*.62+.03,tc)*step(tc,.80));ln*=.8+.7*pow(.5+.5*sin(tc*7.+t*3.4+f),6.)*max(A,.25);}
 LN=clamp(ln,0.,1.)*la*(1.-inn);C=mix(C,lin*(1.+.25*A),clamp(ln,0.,1.)*la*(1.-inn));C+=lin*exp(-clamp(-s,0.,1.)*6.)*(.05+.11*cv+.12*A)*la*(1.-inn);nc=mix(nc,lin,la);nc+=lc*bloom*.8;C+=lc*bloom*.25;}
 C+=vec3(1.,.42,.10)*em*step(.002,max(clamp(lk-f+1.,0.,1.)*step(f,5.5),au*.5))*1.1;
-C+=G*exp(-clamp(-s,0.,1.)*9.)*(.05+.16*h)*(1.-inn)*(1.-dimN)*(1.-la);C+=mix(G,vec3(1.),.15)*exp(-abs(s)*24.)*(kind<.5?1.35:kind<1.5?1.:kind<2.5?2.1:1.7)*(.13+.42*h)*(1.-lit)*own*(1.-la)*step(.5,f);C*=1.-.34*smoothstep(-.16,.0,s)*(1.-inn);C*=1.-.62*h*(1.-lit)*(1.-inn)*smoothstep(-.62,-.04,s)*step(.35,dot(ink,vec3(.33)))*(1.-own*dimN);C=mix(C,mix(nc,C*.55,cut),inn);C+=rim*bev*.26*(1.-.7*lit*me);
+C+=G*exp(-clamp(-s,0.,1.)*9.)*(.05+.16*h)*(1.-inn)*(1.-dimN)*(1.-la);C+=mix(G,vec3(1.),.15)*exp(-abs(s)*24.)*(kind<.5?1.35:kind<1.5?1.:kind<2.5?2.1:1.7)*(.13+.42*h)*(1.-lit)*own*(1.-bn1)*(1.-la)*step(.5,f);C*=1.-.34*smoothstep(-.16,.0,s)*(1.-inn);C*=1.-.62*h*(1.-lit)*(1.-inn)*smoothstep(-.62,-.04,s)*step(.35,dot(ink,vec3(.33)))*(1.-own*dimN);C=mix(C,mix(nc,C*.55,cut),inn);C+=rim*bev*.26*(1.-.7*lit*me);
+/* 滚的时候数字自己烧着，不看灯在哪、也不跟着磕碰忽明忽暗；停稳后朝人那一面接上点亮的字，别的面停住以前已经暗好 */
+if(bn1>.001)C=mix(C,mix(G,vec3(1.,.93,.72),.78*smoothstep(-.02,.30,s))*(.96+.16*N3(vec3(q*34.,t*.8))),inn*bn1);
 if(me>.5&&lit>.001){float hot=smoothstep(-.02,.34,s);float gr=kind<.5?.84+.32*N3(vec3(q*34.,t*.8)):kind<1.5?.86+.22*N3(vec3(q*vec2(60.,16.),1.)):kind<2.5?.74+.5*N3(vec3(q*20.,t*1.1)):1.;vec3 core=mix(mix(G,mg*1.15,lw*.55),vec3(1.),(kind>2.5?.86:.66)*hot*(1.-.30*go)*(1.-.35*gold))*(1.08+.12*gold)*gr;float o1=clamp(-s,0.,1.),bl=exp(-o1*7.)*.50+exp(-o1*2.4)*.13;C=mix(C,C*mix(.42,.24,lm),lit*(1.-inn));core/=mix(1.,max(1.,max(core.r,core.g)),gold);C=mix(C,core,inn*lit);C+=G*bl*(1.-inn)*lit*(.8+.2*gr);C=mix(C,min(mg*1.12,vec3(1.)),LN*lw*lit);}
 if(me>.5){float r2=dot(q-vec2(0.,-0.062),q-vec2(0.,-0.062));C+=G*fill*(exp(-r2*8.)*.16+.05);}}
 /* 缝：光先从棱里漏出来，靠近那一面的最亮 */
