@@ -30,9 +30,9 @@ test('题淡掉就能点、能滚：外壳开始淡，锁就放开', async (t) =
   const { all } = await land(t, 1, wear('stardust'), 600), at = all.find((x) => !/opacity:0/.test(x.style)).at
   all.filter((x) => x.at >= at + 20).forEach((x) => { const d = JSON.parse(x.data); assert.equal(d.dice.lock, false, x.at + ' 还锁着'); assert.equal(d.quiz.lock, false) })
 })
-test('第一次点站：老站卡一格不出，「去起点」卡一直在原处、只有这一张', async (t) => {
-  const w = await road(wear('stardust')); t.after(() => w.close()); const start = (d) => d.chapterParas.filter((x) => x.kind === 'gostart').map((x) => String(x.nodeId)); await w.until(() => start(w.page.data).length, '「去起点」卡'); const f = watch(w); await w.go(); await sleep(60)
-  f.stop().forEach((x) => { assert.deepEqual(x.cards, [], x.at + ' 老站卡'); const d = JSON.parse(x.data); assert.deepEqual(start(d), ['9001'], x.at + ' 「去起点」卡没了'); assert.ok(!d.dice.way, x.at + ' 又出了第二张'); assert.equal(d.sheet.show, false) })
+test('第一次点站：老站卡一格不出，空位一直在原处', async (t) => {
+  const w = await road(wear('stardust')); t.after(() => w.close()); await w.until(() => w.page.data.dice.seat, '空位'); const f = watch(w); await w.go(); await sleep(60)
+  f.stop().forEach((x) => { assert.deepEqual(x.cards, [], x.at + ' 老站卡'); const d = JSON.parse(x.data); assert.ok(d.dice.seat && d.dice.seat.id === 9001, x.at + ' 空位没了'); assert.equal(d.sheet.show, false) })
 })
 for (const [name, out] of [['题自己那颗返回', (w) => w.shell.onClose()], ['手机的返回键', (w) => w.page.onGameStageBack()]]) test(`没做完关掉（${name}）：顶栏和正文半路就淡回来，不等外壳收完；没有老站卡`, async (t) => {
   const w = await road(wear('stardust')); t.after(() => w.close()); await w.go(); await sleep(60); const f = watch(w); out(w); await w.until(() => !w.page.data.advancedPlay.show, '收完', 4000); await sleep(60)
@@ -48,16 +48,13 @@ test('次数用完、认了，按返回回故事：没有老站卡，进度没�
   const f = watch(w); w.shell.onClose(); await w.until(() => !w.page.data.advancedPlay.show, '收完', 4000); await sleep(60); const l = f.stop(), at = l.findIndex((x) => !/opacity:0/.test(x.style)); flat(l.slice(at), '变了'); assert.equal(l[at].prog, '0/8'); assert.deepEqual(l[at].cards, []); assert.doesNotMatch(l[at].hd, /is-kit/)
 })
 test('到站没送到：进度退回真的数', async (t) => {
-  const w = await road(wear('stardust')); t.after(() => w.close()); await w.go(); const real = w.page.refreshRouteState; w.page.refreshRouteState = () => real().then(() => true); w.deaf = true; await w.give('choice', true); await w.read(); w.shell.onNext()
+  const w = await road(wear('stardust')); t.after(() => w.close()); await w.go(); w.deaf = true; await w.give('choice', true); await w.read(); const real = w.page.refreshRouteState; w.page.refreshRouteState = () => real().then(() => true); w.shell.onNext()
   await w.until(() => !w.page._quizLaid, '放回没做完', 6000); await sleep(30); assert.ok(!w.page.data.dice.sum); assert.equal(w.page.data.dice.near, null); assert.equal(w.page.data.doneCount, 0)
 })
-test('服务器还没回话就点下一站的卡：记着，回来了自己开；中途碰了屏幕就作废', async (t) => {
-  for (const touch of [false, true]) {
-    const w = await road(wear('stardust')), p = w.page; t.after(() => w.close()); await w.go(); await w.give('choice', true); await w.read(); w.lag = 1500; w.shell.onNext(); await sleep(90); assert.equal(p.data.dice.way.stop.id, 9002)
-    const at = Date.now(); p._dice.touched = () => at; p.onDiceAct({ detail: { type: 'stop-arrive' } }); if (touch) p._dice.touched = () => Date.now() + 1e6
-    await w.until(() => w.done.has(1) && p.data.nodes[0].done, '回来', 9000); w.lag = 0
-    if (touch) { await sleep(120); assert.equal(p.data.advancedPlay.show, false); assert.equal(p.data.sheet.show, false) } else { await w.until(() => w.ph === 'play' && p._quizNow.nodeId === '9002', '下一站自己开', 6000); assert.equal(p.data.sheet.show, false) }
-  }
+test('服务器还没回话就点下一站：接住、三个点，回来了自己开', async (t) => {
+  const w = await road(wear('stardust')), p = w.page; t.after(() => w.close()); await w.go(); await w.give('choice', true); w.lag = 1500; await w.read(); w.shell.onNext(); await sleep(90); assert.equal(p.data.dice.seat.id, 9002); assert.equal(p.data.dice.gate, false, '服务器还没认，罗盘卡先不落')
+  assert.equal(p.goStop(9002), true); assert.equal(p.goStop(9002), false); w.lag = 0
+  await w.until(() => w.ph === 'play' && p._quizNow.nodeId === '9002', '下一站自己开', 9000); assert.equal(p.data.sheet.show, false); await w.until(() => !p.data.dice.going, '不等了')
 })
 const css = fs.readFileSync(path.join(X, 'pages/play/index.wxss'), 'utf8'), wx = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8')
 test('三颗圆钮自己靠右：左边的东西收起来也不会滑过去；没开掷骰的主题不碰', () => { assert.match(css, /\.look-dice \.chfull \.fx-story__acts \{ margin-left: auto; \}/) })

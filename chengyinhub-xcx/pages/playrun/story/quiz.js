@@ -22,6 +22,7 @@ const ASK_MS = 1200          // 开题前问判到哪了，最多等这么久；
 const COME_MS = 1500     // 去到站，这么久还没发出去就算没去成
 const NET_MS = 1000, NET_AGAIN = [3000, 6000, 12000]   // 没交上：网刚回来等一秒再交（安卓刚连上那一下常常还不通）；网没说断、就是发不出去的，隔这么久自己再交
 const NOT = 5              // 问了这么多次，服务器都明白回了「还不能往下走」：放回没做完，点得动
+const FADE_MS = 260, LAND_MS = 640   // 外壳的回复 0.25 秒淡完；写的那句 0.62 秒飞到
 const FLY_MS = 760       // 外壳飞回故事要 620 毫秒，飞完才好打开同一站的下一道
 const PALS = /\blook-palette--(red|yellow|blue|white)\b/
 const palOf = (cls) => (PALS.exec(cls || '') || [0, 'default'])[1]
@@ -249,7 +250,10 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
       this._quizKeep(q, p.text)
       this._quizLast = { nodeId: q.nodeId, at: Date.now() }
     }
-    this.setData({ 'quiz.show': false, 'quiz.veil': false, 'quiz.lock': false, 'quiz.lo': 1, 'quiz.hi': 0, 'quiz.ms': 0, ...(this.data.dice.on && passed(q.kit) && !q.more ? { 'playKit.show': false } : null) }, () => { const l = this._quizLaid; if (l && l.id === q.nodeId && l.top == null) this._quizMark(l, TRIES) })   // 故事一下子就在底下，不淡入。show 还开着的话整页算被盖住（is-covered），等服务器那几秒是空的
+    const [lo, hi, ms] = this._quizTwice(q, p.text)
+    clearTimeout(this._quizZ)
+    if (hi >= lo) this._quizZ = setTimeout(() => this.setData({ 'quiz.lo': 1, 'quiz.hi': 0 }), ms)
+    this.setData({ 'quiz.show': false, 'quiz.veil': false, 'quiz.lock': false, 'quiz.lo': lo, 'quiz.hi': hi, 'quiz.ms': 0, ...(this.data.dice.on && passed(q.kit) && !q.more ? { 'playKit.show': false } : null) }, () => { const l = this._quizLaid; if (l && l.id === q.nodeId && l.top == null) this._quizMark(l, TRIES) })   // 故事一下子就在底下，不淡入。show 还开着的话整页算被盖住（is-covered），等服务器那几秒是空的
     if (this._landGo) this._landGo()
     this._quizUnder(q, landed)
     clearTimeout(this._quizF)
@@ -262,6 +266,14 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     if (this._quizShow(q)) this._afterR5Verdict = go; else go()
   },
 
+  /** 刚点「继续」，题里那句回复还在淡、写的那句还在飞：故事里同一句先空着，它走完再露，不许同时两份。→ [第几段, 到第几段, 多久] */
+  _quizTwice(q, text) {
+    const L = this.data.chapterParas || [], at = L.findIndex((x) => x.kind === 'stopdone' && str(x.nodeId) === q.nodeId), said = str(text).split('\n').map((t) => t.trim()), ink = this._quizWrote(q)
+    if (at < 0 || !this.data.dice.on || !passed(q.kit) || this.data.reducedMotion) return [1, 0, 0]
+    let hi = at
+    while (L[hi + 1] && L[hi + 1].kind === 'text' && said.indexOf(L[hi + 1].text) >= 0) hi += 1
+    return [ink ? at : at + 1, hi, ink ? LAND_MS : FADE_MS]
+  },
   /** 剧情选择留在故事里的是写过的那一句，整宽（网页 echo.js settle 的 ec-said）；只有开着掷骰的局有 */
   _quizWrote(q) { return !!(q.stop && q.kit.type === 'branch' && q.read && (q.read.said || []).length) },
 
@@ -387,10 +399,10 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     if (from < 0 || !d.chapterFull) return null
     if (x.mid && x.mid.at >= from && x.mid.d.state !== 'done') return { in: ['#diceMid'], sel: '.sd' }
     if (x.side && x.side.at >= from && x.side.d.state !== 'done') return { in: ['#diceSide'], sel: '.sd__go' }
-    if (last.nodeId != null && ['game', 'kit', 'journeyCheck'].indexOf(last.kind) >= 0) return { sel: '#chapter-game-' + last.nodeId }
+    if (last.nodeId != null && ['game', 'kit', 'journeyCheck'].indexOf(last.kind) >= 0 && !(last.kind === 'game' && x.seat)) return { sel: '#chapter-game-' + last.nodeId }
     if (last.kind === 'choice' && !last.done) return { sel: '#chapter-block-' + last.i }
-    if (x.way) return x.way.stop ? { in: ['#diceWay', '.sd__stop'], sel: '.st' } : { in: ['#diceWay'], sel: '.sd__next' }
-    return x.end ? { in: ['#diceEnd'], sel: '.sd-end__at' } : { sel: '#diceNext' }
+    if (x.way) return { in: ['#diceWay'], sel: '.sd__next' }
+    return x.end ? { in: ['#diceEnd'], sel: '.sd-end__at' } : { sel: x.seat ? '#nextSeat' : '#diceNext' }
   },
   /** 量滚动区、那一样、宠物和它的话、听读。cb(滚动区, 那一样, [底下挡着的…]) */
   _quizAheadAt(to, cb) {
