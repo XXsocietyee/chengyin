@@ -4,7 +4,7 @@
 //   createReady({ parts, tick, look, room, pen, gl, art }) → { want({look, pal, pet}), pause(), drop(), get left() }
 //     parts  较量的零件盒 run-duel/parts.js；从它建出来的场景，数字图先到这里找
 //     tick   (fn, 毫秒) → 取消；look() → Promise<{ gap, moving }>，gap 是骰子离屏幕还有几屏，在屏里是 0
-//     room   现在还能不能多开一块画布；pen(w, h) 二维小画布；gl() 1×1 的 WebGL 画布；art({look, pal, pet}) 第一眼要的宠物图
+//     room   现在还能不能多开一块画布；pen(w, h) 二维小画布；gl() 1×1 的 WebGL 画布；art({look, pal, pet}) 先占住第一眼要的宠物图，给 放手()
 // want 可以反复叫，要的没变就接着做；pause 是点开了，停手，备好的留着；drop 是离开那一段，全放掉。
 const { single } = require('../../run-die/engine/glyph.js');
 const { skin } = require('../../run-die/engine/skin.js');
@@ -76,7 +76,7 @@ function createReady({ parts, tick, look, room, pen, gl, art }) {
   };
   const empty = () => {
     kept.clear();
-    if (pic) pic.src = '';
+    if (pic) pic();
     pic = null;
     freeCanvas(brush && brush.canvas);
     brush = null;
@@ -119,12 +119,7 @@ function createReady({ parts, tick, look, room, pen, gl, art }) {
 
   const plan = (s) => {
     const { kind } = skin(s.look, s.pal);
-    const list = [() => {
-      const { canvas } = open2d();
-      if (!canvas || !canvas.createImage) return;
-      pic = canvas.createImage();
-      pic.src = art(s);
-    }];
+    const list = [() => { pic = art(s); }];
     list.push(open2d, () => { const S = parts.createScene({ canvas: null, W: 390, H: 844, dpr: 1, look: s.look, pal: s.pal, reduced: true }); parts.makeDie(S, { hidden: true }); S.free(); }); // 骰子的形状，算一次整个小程序都能用
     for (let n = 20; n > 0; n -= 1) list.push(digit(n, kind));
     list.push(() => { freeCanvas(brush && brush.canvas); });

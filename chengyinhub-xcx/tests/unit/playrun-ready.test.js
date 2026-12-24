@@ -29,7 +29,7 @@ function table(o = {}) {
       t.gls.push(c);
       return c;
     },
-    art: (s) => { t.art.push(s.pet); return 'x'; },
+    art: (s) => { t.art.push(s.pet); return () => t.art.push('放'); },
     tick: (fn) => { t.jobs.push(fn); return () => { t.jobs = t.jobs.filter((f) => f !== fn); }; },
     ...o,
   });
@@ -63,7 +63,9 @@ test('备好了点开：一个都不用再画；画布还掉了', async () => {
   assert.deepEqual(t.art, ['mian']);
   t.r.pause();
   assert.equal(open(), 0);
+  assert.deepEqual(t.art, ['mian']); // 点开了还占着
   t.r.drop();
+  assert.deepEqual(t.art, ['mian', '放']);
 });
 
 test('备到一半点开：备好的接着用，只补剩下的，不重做', async () => {
