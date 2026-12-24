@@ -1,5 +1,5 @@
 /* 较量。尺寸照原型 run.css、duel.css，单位 px：和画布里的坐标是同一套。颜色从底座 skins/ 来，写在根上。
-   这里不铺底色：故事页自己的背景要透出来，地面只在上面加纹理、光和影 */
+   路上、结尾不铺底：故事页自己的背景要透出来，地面只在上面加纹理、光和影。开局（连着分点）后面还没有故事页，自己垫一张整屏的底 */
 /* ds-ok：掷骰画面的字号、颜色照原型原值，和画布里的坐标同一套 px，不走内容页的 token */
 .dz { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 46; overflow: hidden; opacity: 1; animation: dz-in .54s linear; }
 /* 收场：别的都淡掉，飞回正文的那颗一直是实的 */
@@ -21,6 +21,10 @@
 .back.dz--reduced .dz__ground, .back.dz--reduced .dz__bub, .back.dz--reduced .dz__arrow, .back.dz--reduced .dz__foot { opacity: 1; transform: none; transition: none; }
 /* 先等 200 毫秒再用 340 毫秒淡入。等的那一段写在关键帧里：Skyline 不认 backwards，用延时会先闪一下 */
 @keyframes dz-in { 0% { opacity: 0; } 37.04% { opacity: 0; } 100% { opacity: 1; } }
+.dz__sky { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.out .dz__sky { opacity: 0; transition: opacity .4s linear; }
+.back .dz__sky { opacity: 0; transition: opacity .6s var(--cy-ease-run-back); }
+.back.dz--reduced .dz__sky { opacity: 1; transition: none; }
 .dz__lens { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .dz__ground, .dz__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .dz__cv { z-index: 1; pointer-events: none; }

@@ -1,4 +1,5 @@
 <view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'dz--reduced' : ''}} {{out ? 'out' : ''}} {{back ? 'back' : ''}} {{none ? 'none' : ''}} {{walk ? 'walk' : ''}} {{park ? 'dz--park' : ''}} {{away ? 'dz--away' : ''}} {{low ? 'dz--low' : ''}} {{thin ? 'dz--thin' : ''}}" style="{{ink}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+  <view wx:if="{{sky}}" class="dz__sky" style="background-color:{{sky}}" aria-hidden="{{true}}"><backdrop wx:if="{{look !== 'cyber'}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" story="{{story}}" /></view>
   <view class="dz__lens" style="{{lens}}">
     <run-ground id="pet" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" data="{{body}}" />
     <block wx:for="{{cvs}}" wx:key="id">
