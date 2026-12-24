@@ -164,6 +164,7 @@ function createMulti(o) {
       const e = still ? 1 : 1 - Math.exp(-t * 6.5) * Math.cos(t * 13);
       g.rows.forEach((q) => { if (q.on) { q.k = mix(1, 1.1, e); q.win = smooth(0, 0.8, t / T); } else q.s = smooth(0, 0.3, t); });
       g.glow = cl(t / T);
+      if (!still && t > T + 0.25) g.set = true;   // 不再变样了，先去存成品图，见 model.js 的 SNAP_SEC
       if (t > T + 0.45) finish();
     }
   }
@@ -179,7 +180,7 @@ function createMulti(o) {
     now = at;
     if (t0 === null) t0 = at;
     const t = at - t0;
-    g.time = t;
+    if (!g.set) g.time = t;
     if (g.over) return mat === 'cyber' && !still;
     let on = false;
     if (g.shown < 1) { g.shown = cl(t / 0.8); on = true; }

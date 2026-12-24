@@ -80,12 +80,31 @@ for (const look of LOOKS) {
   });
 }
 
-test('残笔够得着缺口：缺口边不会比残笔画到的地方更靠里', () => {
+test('缺口的边和网页同一条；毛边缩进椭圆里的那一条，露着的笔画顺着续进去，不露白', () => {
   for (const kit of [demo.PORT, demo.BOARD2]) {
-    const t = open(kit, 'paper'), { B, m } = t.S;
-    t.play.model.vs.forEach((v) => { for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const dx = x / B.cw - 0.5 - v.o[0], dy = y / B.ch - 0.5 - v.o[1]; if (Math.sqrt(dx * dx / 0.152 + dy * dy / 0.14) < 0.94) assert.ok(m.v[(v.y + y) * B.RW + v.x + x] < 0); } });
+    const t = open(kit, 'paper'), { B, m } = t.S, { fb } = require(path.join(C, 'q-kit/u.js'));
+    let thin = 0, ink = 0;
+    t.play.model.vs.forEach((v) => {
+      for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) {
+        const X = v.x + x, Y = v.y + y, dx = x / B.cw - 0.5 - v.o[0], dy = y / B.ch - 0.5 - v.o[1], e = Math.sqrt(dx * dx / 0.152 + dy * dy / 0.14), i = Y * B.RW + X;
+        const web = e + (fb(X * 1.1 + v.i * 97, Y * 1.1) - 0.5) * 0.62;   // 原型 kinds/spell/kind.js 的 dist
+        assert.equal(m.v[i] < 0, web < 1);
+        if (e < 0.93 && web >= 1) { thin += 1; if (m.g[i] > 0.3) ink += 1; }
+      }
+    });
+    assert.ok(thin > 500 && ink > 30, `${thin} ${ink}`);
     t.play.free();
   }
+});
+test('续的笔画只从露着的那几笔来：同样的残笔，里面本来是什么字都续得一样；没露着的地方不添', () => {
+  const { stub } = require(path.join(C, 'q-spell/mat.js')), q = { box: [0, -900, 900, 0], o: [0, 0] }, w = 200, h = 200;
+  const bar = [420, -900, 480, -900, 480, -780, 420, -780];   // 顶上露着一小截竖
+  const a = stub(Object.assign({ d: [bar] }, q), w, h, 0, q.o);
+  const at = (x, y) => a[y * w + x];
+  let deep = 0; for (let y = 0; y < h; y++) if (at(100, y) > 0.3) deep = y;
+  const cut = 100 - 0.96 * Math.sqrt(0.14) * h;
+  assert.ok(deep > cut + 4 && deep < 100, `续到 ${deep}，断口在 ${cut}`);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y) > 0.3) assert.ok(Math.abs(x - 100) < 24 && y < 100, `${x},${y} 凭空多了一笔`);
 });
 
 test('坏的残笔当没有；提示揭开以后不再画残笔', () => {

@@ -2260,8 +2260,6 @@
   {"file": "pages/play/index.wxss", "selector": ".dice-stage", "decl": "position: fixed", "reason": "2026-12-23 掷骰总控的新层，只在有掷骰的一局里出现，不改已有画面"},
   {"file": "pages/play/index.wxss", "selector": ".dice-stage", "decl": "left: 0", "reason": "2026-12-23 掷骰总控的新层，只在有掷骰的一局里出现，不改已有画面"},
   {"file": "pages/play/index.wxss", "selector": ".dice-stage", "decl": "top: 0", "reason": "2026-12-23 掷骰总控的新层，只在有掷骰的一局里出现，不改已有画面"},
-  {"file": "pages/play/index.wxss", "selector": ".dice-stage", "decl": "right: 0", "reason": "2026-12-23 掷骰总控的新层，只在有掷骰的一局里出现，不改已有画面"},
-  {"file": "pages/play/index.wxss", "selector": ".dice-stage", "decl": "bottom: 0", "reason": "2026-12-23 掷骰总控的新层，只在有掷骰的一局里出现，不改已有画面"},
   {"file": "pages/play/index.wxss", "selector": ".dice-stage", "decl": "z-index: 107", "reason": "2026-12-23 掷骰总控的新层，只在有掷骰的一局里出现，不改已有画面"},
   {"file": "pages/play/index.wxss", "selector": ".dice-stage", "decl": "pointer-events: none", "reason": "2026-12-23 掷骰总控的新层，只在有掷骰的一局里出现，不改已有画面"},
   {"file": "pages/play/index.wxss", "selector": ".dice-stage.is-on", "decl": "pointer-events: auto", "reason": "2026-12-23 掷骰总控的新层，只在有掷骰的一局里出现，不改已有画面"},

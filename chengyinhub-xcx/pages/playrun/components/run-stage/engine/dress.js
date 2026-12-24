@@ -22,15 +22,21 @@ function card(run, page) {
   };
 }
 
-// 服务器那一段路叫 paper 的，组件叫 carry
-function leg(m) { return m.leg && m.leg.paper && !m.leg.carry ? { ...m, leg: { ...m.leg, carry: m.leg.paper } } : m; }
+// 宠物模式里的这一段路：立着什么、玩哪个由服务器给（run.leg），还有几米、到没到由故事页给（page.petMode.way：{m, m0, arrived, turn}）。
+// 没有米数就当到了：开局以后各站不再要定位，不然东西永远差一步。服务器叫 paper 的，组件叫 carry
+function road(run, { way, ...m } = {}) {
+  const l = m.leg || run.leg;
+  if (!l) return run.road && run.road.over ? { ...m, over: true } : m;
+  const done = (run.deeds || []).includes(l.stop);
+  return { ...m, leg: { arrived: !way || way.m == null, ...l, ...(l.paper && !l.carry ? { carry: l.paper } : {}), ...(done ? { got: true, done: true } : {}), ...way } };
+}
 
 function dress(part, run, page = {}) {
   const d = part.data;
   if (part.name === 'run-duel') return { ...d, icons: page.icons || {} };
   if (part.name === 'run-points' || part.name === 'run-ball') return { ...d, ...(page.ball && part.name === 'run-ball' ? page.ball : {}) };
   if (part.name === 'q-shell') return d.stop === 0 ? side(run, d) : d;
-  if (part.name === 'run-pet-mode') return leg({ ...page.petMode, ...d });
+  if (part.name === 'run-pet-mode') return { ...road(run, page.petMode), ...d };
   if (part.name === 'run-pet') return { ...page.petAt, ...d };
   if (part.name === 'story-ending') return { ...page.ending, ...d };
   if (part.name === 'run-card') return { ...card(run, page), ...d };

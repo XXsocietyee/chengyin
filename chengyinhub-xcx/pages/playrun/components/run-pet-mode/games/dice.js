@@ -1,6 +1,6 @@
 /* 比大小：你掷一下它掷一下，先赢两把算赢，不会打平。照原型 play3d.js 的 dice；骰子是 dice 组那颗二十面的，所以从 1 比到 20。
    骰子由组件去滚（view.die），停稳了喂一个 {type:'land'} 进来才往下走；一直没有就过 WAIT 自己走，不会卡住。 */
-const K = require('./_kit.js'), WAIT = 6000, R = 3, SIDES = 20;
+const K = require('./_kit.js'), WAIT = 6000, R = 2.35, SIDES = 20;
 const face = s => 1 + Math.floor(K.rnd(s) * SIDES);
 const roll = (s, n, then) => { s.die = { n, k: s.die.k + 1, t0: s.t, on: 1 }; K.buzz(s, 'tick'); K.later(s, WAIT, then); };
 const walk = (s, to, max, dt) => { if (s.reduced) { s.pet.d = to[0]; s.pet.x = to[1]; return true; } return K.go(s, to[1], to[0], dt, max); };

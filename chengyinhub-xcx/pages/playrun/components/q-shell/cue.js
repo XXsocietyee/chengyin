@@ -19,10 +19,11 @@ function bad(c, o) {
 function good(c, o) {
   const w = c.wait || {}, mine = (k) => (c[k] && (o.first || !c[k].once) ? c[k] : null), hop = mine('hop'), spin = mine('spin');
   const s = o.stand, at = secs(!o.first && w.ok2 != null ? w.ok2 : w.ok, 0.64), line = s.mute ? '' : o.first ? pick(c.ok, 'ok') : pick(c.ok2 || OK2, 'ok2');   // 按钮底下没地方说话就不说
-  return Object.assign({ first: o.first, by: s.by, right: s.right, bottom: s.bottom, at }, hop ? { frames: { ms: hop.ms, list: s.low && hop.low ? hop.frames.map((f) => (f[3] ? [f[0], f[1], f[2], hop.low].concat(f.slice(4)) : f)) : hop.frames } } : {}, spin ? { turns: { at: spin.after * 1000, ms: spin.ms, acts: spin.acts, cw: !o.box || o.box.cw !== false } } : {}, line === undefined ? {} : { line: petLine(line, o.pet) });
+  return Object.assign({ first: o.first, by: s.by, right: s.right, bottom: s.bottom, at, ...(s.bub ? { bub: s.bub } : {}) }, hop ? { frames: { ms: hop.ms, list: s.low && hop.low ? hop.frames.map((f) => (f[3] ? [f[0], f[1], f[2], hop.low].concat(f.slice(4)) : f)) : hop.frames } } : {}, spin ? { turns: { at: spin.after * 1000, ms: spin.ms, acts: spin.acts, cw: !o.box || o.box.cw !== false } } : {}, line === undefined ? {} : { line: Array.from(petLine(line, o.pet)).length > (s.most || 99) ? '' : petLine(line, o.pet) });
 }
-/** 答错等多久才来 */
-const delay = (c, still) => (still ? 0 : secs((c.wait || {}).bad, 0.52));
+/** 答错等多久才来。宠物从叫它到真的动起来要两格，提前这么多叫 */
+const EARLY = 40;
+const delay = (c, still) => (still ? 0 : Math.max(0, secs((c.wait || {}).bad, 0.52) - EARLY));
 /** 剧情选择没有对错：字都出来以后它慢慢走过来，不说话，闻一闻（story/pet.js come） */
 const storyDelay = (paras, still) => (still ? 0 : 1050 + 280 * Math.max(0, paras - 1));
 /** 欢呼完再做的那一下（连线转身看一眼合好的整张）：从开口算过多久。没有就是 null */

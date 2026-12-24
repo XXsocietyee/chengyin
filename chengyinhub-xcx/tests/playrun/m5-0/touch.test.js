@@ -16,7 +16,7 @@ function comp(kind) {
   global.Component = was;
   return Object.assign({ finger: null, triggerEvent() {}, _where() {}, at: (p) => p, _at: (p) => p, busy() {} }, o.methods);
 }
-const touch = (id, all) => ({ changedTouches: [{ identifier: id, clientX: 1, clientY: 1 }], touches: Array.from({ length: all }, (_, i) => ({ identifier: i, clientX: 1, clientY: 1 })) });
+const touch = (id, all) => ({ changedTouches: [{ identifier: id, clientX: 100, clientY: 1 }], touches: Array.from({ length: all }, (_, i) => ({ identifier: i, clientX: 100, clientY: 1 })) });
 const pen = (log) => ({ down: () => { log.push('down'); return true; }, up: () => log.push('up'), move() {}, cancel: () => log.push('up'), g: {} });
 const put = { 'q-sorting': (c, p) => { c._e = { model: p, free() {} }; c._where = () => {}; c._at = (x) => x; }, 'q-dot': (c, p) => { c.scene = p; c.at = (x) => x; }, 'q-story': (c, p) => { c.m = p; c.at = (x) => x; c.busy = () => {}; } };
 
