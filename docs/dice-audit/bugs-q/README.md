@@ -36,3 +36,21 @@
 
 没修 / 大的：
 - **8-5**：按样式算，圆点不该被切——外层 `.chfull__para--wide` 让 40rpx、`.ec` 再让 18rpx、记号往左挂 38rpx，离屏边还有约 20rpx（约 10px）。手机上说被切，最可能是记号挂到了外层块外面 20rpx、Skyline 按块裁掉（没在真机或 Skyline 验过，只是推断）。要动 `pages/playrun/components/story-echo/index.wxss`（记号和正文一起右挪，会改正文对齐），不在本次可直接修的目录里，没改。
+
+## C 组
+| 号 | 哪种 | 哪一笔 | 文件和行 | 测试 | 手机上怎么验最快 |
+|---|---|---|---|---|---|
+| 25 | 修了，有测试守着 | b3d37ec7c | pages/play/utils/story-continuous.js:173 | tests/playrun/story-back/back.test.js（去掉 said 落盘，红 2 条） | 答对一题、点继续，退出小程序再进，完成卡后面那句还在 |
+| 35 | 修了，有测试守着 | 055e76aca | pages/play/index.wxml:240（滚动层 veil） | tests/playrun/story-out/veil.test.js（去掉那段样式，红 38 条） | 直接点题进（不走老卡），从题开到点继续，章名和正文都不露 |
+| 36 | 修了，有测试守着 | 375ba7b73 | pages/playrun/story/quiz.js:461（_quizStay）、:478（_quizCome） | tests/playrun/q-stuck/back.test.js（两处分别改回都红） | 星尘第二章任一站答对点继续：不出老卡，下一站的卡在眼前 |
+| 37 | 修了，有测试守着 | b3d37ec7c | pages/playrun/story/quiz.js:344-377、:455 | tests/playrun/story-back/back.test.js 前两条。有三道互相兜底，单拿掉一道仍绿，_quizUnder、量稳后复看、_quizLost 一起拿掉才红 | 星尘答对盖章那一下，章和站名落在这一站自己那行 |
+| 41 | 修了，有测试守着 | 75584a6f3 | pages/playrun/components/story-side/index.js:63、:94 | tests/playrun/q-stuck/end.test.js（去掉 _below，红 9 条）。way.js:69 盖着东西时的补走没有测试 | 第二章滑到底停手不碰屏，应自己进第三章 |
+| 43 | 修了，有测试守着 | 375ba7b73、a40f0f6c8 | pages/play/utils/play-quiz.js:142、:263 | tests/playrun/q-stuck/back.test.js、q-hold/slow.test.js（_quizWaits 恒假都红） | 星尘第 6 站分类答对点继续：不出白方块老面板，回到刚才那一行 |
+| 82 | 修了，有测试守着 | 38c644824 | pages/play/index.js:6987；pages/play/utils/run-start-mode.js:94 | tests/playrun/story-gate/done.test.js、desk.test.js（分别改回都红） | 答对第 1 题不点继续，杀掉再进：直接 1/7；「按桌面完成？」不再问 |
+| 83 | 修了，有测试守着 | f052138ce（没开掷骰）、375ba7b73（开了掷骰） | pages/play/index.js:7374 | tests/playrun/q-long/card.test.js、q-stuck/back.test.js（改回弹卡，红） | 城市第 2 站点继续，看「照片墙 开始任务」老卡是否还弹 |
+| 88 | 修了，有测试守着 | a40f0f6c8、017d7d01e | pages/play/utils/play-quiz.js:142；pages/play/index.wxml:1519 | tests/playrun/q-hold/slow.test.js、base-look/look.test.js（分别改回都红） | 弱网下城市第 5 站点继续：停在做完那一屏等，顶栏下只有一条提示 |
+| 9-7 | 说不准 | bff630844（只管到进页头一遍） | pages/play/utils/story-tail.js:41 | 新补 tests/playrun/q-stuck/bugsq-tail.test.js（只守进页头一遍不垫高） | 做完一站后立刻猛划到最底，再进页头一遍也划一次，看有没有整屏空白 |
+
+## C 组没修清的
+- 9-7：进页头一遍那种空白代码上堵了。正文变矮以后仍会在底下垫 3000px（story-tail.js，为防 Skyline 停在最底时界面线程死掉），停稳量过才撤；撤之前手快划进去仍可能看到空屏，章节正文刚重铺时还会多留 1.5 秒（HOLD）。node 里量不出手机上停多久，要手机定。若还有，动的是 pages/play/utils/story-tail.js（不在本支可直接改的范围），且不能简单去掉垫高。
+- 88 里「网络异常，请重试」那一条的来源没有逐一对出来，只核了总控提示条和路线横幅不叠；手机上再看一眼。
