@@ -343,7 +343,7 @@ test('点一下跳到下一个要按的地方，紧跟着的第二下不把页�
     // 从上半页往下拖一点就松手
     const F = m.vm._job.sceneBook.F, at = (y) => ({ clientX: 200, clientY: y }), ev = (y, up) => ({ touches: up ? [] : [at(y)], changedTouches: [at(y)] }), mid = 422 + F.open[1];
     m.vm.onDown(ev(mid - 120)); for (let y = mid - 120; y < mid - 80; y += 5) { m.vm.onMove(ev(y)); await m.run(32); } assert.equal(hand().busy, true); await m.run(200); m.vm.onUp(ev(mid - 80, true)); await m.run(1500); assert.deepEqual([hand().at, hand().busy], [first + 1, false]);
-    m.vm.onDown(ev(mid - 100)); m.vm.onUp(ev(mid - 100, true)); await m.run(1200); assert.equal(hand().at, first, '点上半页往回翻');
+    m.vm.onDown(ev(mid - 8)); m.vm.onUp(ev(mid - 8, true)); await m.run(1200); assert.equal(hand().at, first, '点上半页的空处往回翻');
     m.vm.onButton(); await m.run(32); assert.equal(d.btn, '', '没有马上合上'); await m.run(300); assert.equal(hand().at, first, '先翻到别处去了'); await until(m, () => m.log.events.some(([e]) => e === 'done'), '合好', 2200);
   } finally { m.end(); }
 });
@@ -524,7 +524,8 @@ for (const look of TAIL) for (const reduced of [false, true]) test(`${look}${red
   const S = require('../playrun/passport-samples.js'), m = mount({ look, reduced, film: true, data: { trips: [{ ...S.sample('半路').trip, photos: [{ url: 'mine.jpg', mine: true }] }], ticket } }), r = reel(m), tap = async (x, y) => { const e = { clientX: x, clientY: y }; m.vm.onDown({ touches: [e] }); m.vm.onUp({ touches: [], changedTouches: [e] }); await m.run(64); };
   try {
     await until(m, () => r.d.ready, '第一格'); await until(m, () => m.vm._job.pics.done, '图'); const { hand } = r.film(), n = m.vm._job.sceneBook.sheets; assert.ok(!m.vm._job.sceneBook.things.some((q) => /^photo/.test(q.id)), '站页上贴了照片'); assert.deepEqual([n, hand.at, hand.end, r.d.btn, r.d.acts.length, r.d.seen], [1, 1, 4, '', 0, true]);
-    const { F, Z } = m.vm._job.sceneBook, x = 195 + F.open[0] + (look === 'cyber' ? 1 : -1) * Z.W * F.s * .25, y = r.mid() - Z.H * F.s * .5; await tap(x, y); assert.deepEqual([r.d.big, r.d.photo.length > 0, hand.at], [true, true, n]); m.vm.onPhoto(); assert.equal(r.d.big, false); await m.run(400); assert.equal(hand.at, n, '点照片却翻了页');
+    const { F, Z } = m.vm._job.sceneBook, x = 195 + F.open[0] + (look === 'cyber' ? 1 : -1) * Z.W * F.s * .25, y = r.mid() - Z.H * F.s * .5; const say = r.d.say, film = r.film(); await tap(x, y); await until(m, () => film.holding, '拿起来'); assert.match(r.d.say, /自己拍的/); assert.equal(r.d.lifted, true, '标题没让开'); await m.run(800); assert.equal(hand.at, n);
+    await tap(x, y); await until(m, () => !film.holding, '贴回去', 700); assert.deepEqual([hand.at, r.d.say, r.d.lifted], [n, say, false], '点照片却翻了页'); assert.ok(m.log.open.filter((c) => c.width === 1024).length === 0, '拿起来那几张画布没收');
     if (!reduced) { await r.to(n + 1); await r.to(n); await r.to(n - 1); } m.vm.onAct({ currentTarget: { dataset: { type: 'back' } } }); await until(m, () => r.acts().length, '合好', 1600); assert.deepEqual([r.acts(), r.done(), r.d.wallet], [['close'], false, false]);
   } finally { m.end(); }
   await new Promise((q) => { setTimeout(q, 1050); }); assert.equal(m.log.freed, m.log.made);

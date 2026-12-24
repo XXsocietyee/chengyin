@@ -49,6 +49,7 @@ function clockOf(v) {
   const m = /[ T](\d{2}:\d{2})/.exec(text(v));
   return m ? m[1] : '';
 }
+const dayOf = (v) => { const n = Number(v); if (n > 0) return new Date(n + 288e5).toISOString().slice(0, 10).replace(/-/g, '.'); const m = /^\d{4}-\d{2}-\d{2}/.exec(text(v)); return m ? m[0].replace(/-/g, '.') : ''; }; // 哪天到的
 // 一站的图从先到后：玩家拍的、这站的配图、这一章的图、主题封面。前一张取不到就用后一张
 const pics = (n, cover) => [[n.picUrl, true], [n.imgUrl], [n.chapterImg], [cover]].map(([url, mine]) => ({ url: text(url), mine: !!mine })).filter((p, i, a) => p.url && a.findIndex((q) => q.url === p.url) === i);
 
@@ -93,7 +94,7 @@ function passport(run, play) {
     route: text(play && play.topicName),
     from: stops.length ? place(stops[0].name) : '',
     to: stops.length > 1 ? place(last(stops).name) : '',
-    stops: stops.map((n) => ({ name: place(n.name), time: clockOf(n.doneAt), pics: pics(n, cover) })), // 照走的先后，前面一站一面
+    stops: stops.map((n) => ({ name: place(n.name), time: clockOf(n.doneAt), day: dayOf(n.doneAt), pics: pics(n, cover) })), // 照走的先后，前面一站一面
     done: stops.length,
     total,
     km: sum && sum.km !== undefined ? String(sum.km) : '',
@@ -101,7 +102,7 @@ function passport(run, play) {
     said: said ? text(said.text) : '',
     open,
     ending: open ? '' : whole(play && play.ending),
-    items: list(bag.items).concat(open ? [] : lost(bag)).map((q) => ({ id: q.id, name: q.missed ? '' : text(q.name), url: q.missed ? '' : text(q.image), ...(q.missed ? { missed: true } : {}) })).filter((q) => q.name || q.url || q.missed).slice(0, ITEMS),
+    items: list(bag.items).concat(open ? [] : lost(bag)).map((q) => ({ id: q.id, name: q.missed ? '' : text(q.name), url: q.missed ? '' : text(q.image), ...(q.missed ? { missed: true } : q.at ? { at: place(q.at) } : {}) })).filter((q) => q.name || q.url || q.missed).slice(0, ITEMS),
     clues: list(bag.clues).filter((c) => typeof c === 'string').map(whole).filter(Boolean),
     photos: open ? [] : stops.filter((n) => n.picUrl).map((n) => ({ url: n.picUrl, mine: true })), // 盖章那一跨页只放玩家拍的，一张没有就印走过的那条线
     got: gotOf(play && play.got),

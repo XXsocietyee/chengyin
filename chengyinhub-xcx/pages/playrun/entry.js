@@ -13,7 +13,7 @@ module.exports = {
   playOf: require('./story/passport-play.js').playOf,
   way: require('./story/way.js').methods,
   panelItems: require('./components/panel-items/index.js'),
-  bag: require('./story/bag.js').methods,
+  bag: (...a) => ({ ...require('./story/bag.js').methods(...a), ...require('./story/book-panel.js').methods }),
   panelRun: require('./components/panel-run/index.js'),
   reading: require('./story/reading.js'),
   canvasHost: require('./core/canvas-host.js'),

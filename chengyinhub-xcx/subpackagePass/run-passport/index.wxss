@@ -51,8 +51,3 @@
 .rp--away .rp__run { animation: none; }
 .rp--reduced .rp__run { width: 100%; opacity: .6; animation: none; }   /* 减少动态效果：不来回走，铺满一根静的 */
 @keyframes rp-run { from { transform: translateX(0); } to { transform: translateX(150%); } }
-.rp__photo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 49; background: rgba(0,0,0,.88); opacity: 0; pointer-events: none; transition: opacity .22s; } /* ds-ok: 看照片的底，不随主题变 */
-.rp__photo.is-on { opacity: 1; pointer-events: auto; }
-.rp__big { width: 100%; height: 100%; transform: scale(.86); transition: transform .22s ease-out; }
-.rp__photo.is-on .rp__big { transform: scale(1); }
-.rp__photo.is-on.is-down .rp__big { transform: scale(.97); }

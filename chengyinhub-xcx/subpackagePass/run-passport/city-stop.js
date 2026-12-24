@@ -59,7 +59,8 @@ function etch(name, no, w, h, { edge, k, make }) {
   return c;
 }
 // 一枚荧光章，外面晕开一圈。top、low 是日期上下两行；小到看不清的那行不印
-async function seal(x, top, low, a, b, d, seed, { k, date, make, rest, W }) {
+async function seal(x, top, low, a, b, d, seed, o) {
+  const { k, date, make, rest, W, note } = o; if (note) note({ kind: 'seal', x: a - d * .53, y: b - d * .53, w: d * 1.06, h: d * 1.06, paint: (y, q) => seal(y, top, low, a, b, d, seed, { ...o, ...q, note: null }) });
   const z = Math.min(INKPX, Math.round(d * k)), c = make(z, z), s = make(24, 24), r = random(seed);
   await stamp(c, { stop: top || '', date, route: d * .0768 >= W * SMALL * .85 ? low || '' : '', ink: TONE.ink, seed }, rest);
   s.getContext('2d').drawImage(c, 2, 2, 20, 20); x.save(); x.translate(a, b); x.rotate((r() - .5) * .3);

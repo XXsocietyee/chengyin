@@ -8,9 +8,9 @@ const PEEK = { up: 760, ms: 1150, b: .24 };   // 纸角掀一下：掀起来又�
 const lift = (u) => (u < .5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 2.6) / 2);
 const ease = (dt, k) => 1 - Math.exp(-dt * k);
 
-// stiff 硬卡，翻的时候不弯；still 减弱动态，不翻，直接换过去；从照片和章那一页开始；land() 有一张落平了；out() 停在最后一页还往上划：合上
+// stiff 硬卡，翻的时候不弯；still 减弱动态，不翻，直接换过去；从照片和章那一页开始；land() 有一张落平了；turn() 有一张掀起来了；out() 停在最后一页还往上划：合上
 // n 前面几张各站的；m 盖章和清点中间有几个跨页；ready(i) 第 i 个跨页备好了没有，没备好就记着这一下，备好了再翻
-function createHand({ Z, F, stiff, still, land, out = () => {}, n = 0, m = 0, ready = () => true }) {
+function createHand({ Z, F, stiff, still, land, turn = () => {}, out = () => {}, n = 0, m = 0, ready = () => true }) {
   const { W, H, sw, sh } = Z, P = pose(1, 0, Z), sheet = (i) => { const a = i < n ? TOP : 0; return { i, m: a, v: 0, b: 0, w: 0, goal: a, held: false, s: null, peek: null, soft: false }; };
   let END = n + 1 + m; const L = Array.from({ length: END + 1 }, (_, i) => sheet(i)), book = { a: 0, v: 0, to: 0, held: false };
   let ptr = null, wait = null, dirty = true, tick = 0, owed = 0, side = 1;
@@ -69,7 +69,7 @@ function createHand({ Z, F, stiff, still, land, out = () => {}, n = 0, m = 0, re
     const tip = L.find((q) => q.peek !== null);
     return { a: LIFT + book.a, ...(tip && { glow: clamp((tip.peek - 120) / (PEEK.ms - 120)) }), low: low ? low.i : END + 1, cast, shade, leaves: all.map(({ q, rest }) => { const b = bend(q); return { i: q.i, t: q.m - b / 2 / RAD, k: b / H, tw: q.w, rest: !!rest }; }) };
   }
-  function swap(d) { const q = pick(d); if (!q) return; if (q.i === END) { out(); return; } if (!can(d)) { owed = d; return; } side = d; q.goal = q.m = d > 0 ? TOP : 0; dirty = true; land(); }
+  function swap(d) { const q = pick(d); if (!q) return; if (q.i === END) { out(); return; } if (!can(d)) { owed = d; return; } side = d; q.goal = q.m = d > 0 ? TOP : 0; dirty = true; turn(); land(); }
   // 往 d 那边翻一页；翻到头只掀起一点
   function go(d) {
     if (still) { swap(d); return; }
@@ -78,7 +78,7 @@ function createHand({ Z, F, stiff, still, land, out = () => {}, n = 0, m = 0, re
     if (!can(d)) { owed = d; return; }
     side = d;
     if (q.i === END) { q.v = 105; q.goal = 0; q.m = .4; q.b = .3; return; }
-    q.peek = null; q.soft = false; if (!(q.s && q.goal === z)) { q.goal = z; q.s = { t: 0, ms: TAPMS, a: q.m, z, d }; }
+    q.peek = null; q.soft = false; if (!(q.s && q.goal === z)) { q.goal = z; q.s = { t: 0, ms: TAPMS, a: q.m, z, d }; turn(); }
   }
   function grab(q, y, d) {
     q.s = null; q.soft = false; q.held = true; q.v = 0; side = d; Object.assign(ptr, { q, lead: d, y0: y }); let best = null; // 捏的是离手指最近的那一处，太靠中缝就往外挪
@@ -105,7 +105,7 @@ function createHand({ Z, F, stiff, still, land, out = () => {}, n = 0, m = 0, re
         if (Math.abs(dx) > Math.abs(dy) * 1.6 && !ptr.q) { ptr.drag = -1; return; }
         const d = dy < 0 ? 1 : -1; ptr.drag = 1; if (still) return; if (ptr.q) { ptr.lead = d; return; }
         const q = pick(d); if (!q || !can(d)) { if (q) owed = d; ptr.book = book.held = true; ptr.y0 = y; return; }
-        grab(q, y, d); if ((d > 0 && ptr.sy < mid - 6) || (d < 0 && ptr.sy > mid + 6)) ptr.gain = 1.5;
+        grab(q, y, d); turn(); if ((d > 0 && ptr.sy < mid - 6) || (d < 0 && ptr.sy > mid + 6)) ptr.gain = 1.5;
       } else if (ptr.q && Math.abs(ptr.vy) > 40) ptr.lead = ptr.vy < 0 ? 1 : -1;
       if (ptr.gain && ptr.q) ptr.y = ptr.y0 + (y - ptr.y0) * ptr.gain;
       if (ptr.book) book.to = 15 * (1 - Math.exp(-Math.max(0, y - ptr.y0) / 140));

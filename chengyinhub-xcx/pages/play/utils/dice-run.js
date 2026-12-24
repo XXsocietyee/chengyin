@@ -224,7 +224,7 @@ function methods(req, tools) {
       spot: (at) => this._diceSpot(at),
       tale: (o) => this._diceTale(o),
       ending: () => (this.data.dice.page || {}).ending || {},
-      finish: () => this._diceFinish(),
+      finish: () => this._bookPanel(),
       after: (step) => (step ? this._afterDone(step) : this._afterFrom('map')),   // 结局讲完以后的先后在 play-order.js
       home: (said, cb) => this._sideHome(said, cb),
       sideFrom: (cb) => this._sideFrom(cb), asks: () => this._diceKit.asksOf(this.data.nodes), walked: () => this._wayOver(),

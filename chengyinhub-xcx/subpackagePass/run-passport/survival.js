@@ -12,7 +12,7 @@ const { lifter } = require('./ticket.js');
 const { paintStop, paintLine, paintSeals, route, TINY } = require('./survival-stop.js');
 const BAG = require('./survival-bag.js');
 const { createCalm } = require('./calm.js');
-const { onto, shown } = require('./tail.js');
+const { onto, noted, shown } = require('./tail.js');
 const paintTail = onto(require('./survival-sum.js'), require('./skins/passport-survival.js').red);
 const tone = require('./skins/passport-survival.js');
 const { pass: PASS, press: PRESS, tally: TALLY, home: HOME } = TIMES;
@@ -77,7 +77,7 @@ async function stops(E, B, { trip, pages }, i, k) {
   const { g } = E, { Z: { W, H }, make, rest, lap, seed } = B, w = Math.round(W * k), h = Math.round(H * k), ink = [], count = (p) => (!p || p.up.kind ? 0 : p.up.wide ? 1 : p.up.stops.length + p.down.stops.length), nth = pages.slice(0, i).reduce((n, p) => n + count(p), 0), face = (up) => pages[i][up ? 'up' : 'down'], plain = (up) => !face(up).kind && face(up).stops.every((s) => !s.image);
   try {
     for (const up of [1, 0]) {
-      const c = make(w, h), x = c.getContext('2d'); try { x.scale(w / W, h / H); const o = { up, odd: !!((i * 2 + (up ? 0 : 1)) % 2), seed: seed + i * 53 + up * 19, nth: nth + (up || pages[i].up.wide || pages[i].up.kind ? 0 : pages[i].up.stops.length), date: trip.date, route: trip.route, make, rest, k }; if (face(up).kind) await paintTail(x, { W, H }, face(up), up, o); else await paintStop(x, { W, H }, face(up), o); ink.push(E.tex(c)); } finally { freeCanvas(c); } lap('各站'); await rest();
+      const c = make(w, h), x = c.getContext('2d'); try { x.scale(w / W, h / H); const o = { up, odd: !!((i * 2 + (up ? 0 : 1)) % 2), seed: seed + i * 53 + up * 19, nth: nth + (up || pages[i].up.wide || pages[i].up.kind ? 0 : pages[i].up.stops.length), date: trip.date, route: trip.route, make, rest, k, note: noted(face(up)) }; if (face(up).kind) await paintTail(x, { W, H }, face(up), up, o); else await paintStop(x, { W, H }, face(up), o); ink.push(E.tex(c)); } finally { freeCanvas(c); } lap('各站'); await rest();
     }
     return E.into(E.blank(w, h * 2), w, h * 2, (to) => { [1, 0].forEach((up, n) => E.quad((plain(up) && E.raw) || E.clean, to, [0, n * h, w, h], 1, [0, n / 2, 1, .5])); g.enable(g.BLEND); g.blendFuncSeparate(g.DST_COLOR, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); ink.forEach((t, n) => E.quad(t, to, [0, n * h, w, h])); });
   } finally { ink.forEach(E.drop); }
@@ -254,7 +254,7 @@ async function start(o) {
     get level() { return lite ? 1 : 0; }, set level(n) { if (!!n !== lite) { lite = !!n; kept = ''; } }, pace: pacer({ ...THRIFT, get: () => (lite ? 1 : 0), set: () => { lite = true; kept = ''; } }),
     shot,
     sheets: S, load, drop, again,
-    things: [...base.things.map((q) => { const v = box.list.find((n) => n.id === q.id); return { ...q, s: q.s + S, name: v ? v.name : q.name }; })],
+    get things() { return base.things.map((q) => { const v = box.list.find((n) => n.id === q.id); return { ...q, s: q.s + S, name: v ? v.name : q.name }; }); },
     async lift(id) { const v = box.list.find((q) => q.id === id && !q.of); if (!v) return base.lift(id); return { canvas: await box.big(id, Math.min(1000 / v.w, MAX_SIDE / Math.max(v.w, v.h))), w: v.w, h: v.h }; },
     off: () => { if (dead) return; dead = true; if (now.calm) now.calm.off(); if (low) gl.deleteFramebuffer(low.f); if (card) card.off(); base.off(); },
   };
