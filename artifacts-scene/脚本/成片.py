@@ -15,8 +15,10 @@ def dice(u, x0, y0, x1, y1):      # 只要骰子本身，它自带的那团假�
     m = np.zeros(u.shape[:2], 'f4'); a = u[..., 3]; box = np.zeros_like(m); box[y0:y1, x0:x1] = 1; s = ((a > .985) & (box > 0)).astype('u1'); n, l, st, _ = cv2.connectedComponentsWithStats(s); s = (l == 1 + st[1:, 4].argmax()).astype('u1'); h, _ = cv2.findContours(s, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); hull = cv2.convexHull(max(h, key=len)); m8 = np.zeros(s.shape, 'u1'); cv2.fillConvexPoly(m8, hull, 255); m = cv2.GaussianBlur(cv2.erode(m8, np.ones((3, 3), 'u1')).astype('f4') / 255, (0, 0), .8); r = u.copy(); r[..., 3] = m; return r
 FOE = np.array([(245, 108), (625, 95), (875, 385), (875, 400), (725, 775), (705, 785), (340, 804), (320, 798), (95, 490), (95, 470), (232, 122)]) / 2.6 + (740, 1040)      # 远骰子的轮廓（五种配色一样），和手挨着，不能按连通抠
 def foe(u): m = np.zeros(u.shape[:2], 'u1'); cv2.fillConvexPoly(m, np.round(FOE * 16).astype('i4'), 255, cv2.LINE_AA, 4); r = u.copy(); r[..., 3] = cv2.erode(m, np.ones((2, 2), 'u1')).astype('f4') / 255; return r
+LIT = os.environ.get('LIGHT')      # 浅纸那张带影子的 exr
+if LIT: import 浅纸; LD = 浅纸.load(LIT)
 def screen(p):
-    s = np.clip(recolor(comb, alb, p) + G * .005, 0, 1)[:2712, 90:1310]; b, c, t = png(f'{Db}/obj-{p}.png'), png(f'{Dc}/obj-{p}.png'), png(f'{Db}/txt-{p}.png')
+    s = np.clip((浅纸.make(LD, p) if LIT and p != 'default' else recolor(comb, alb, p)) + G * .005, 0, 1)[:2712, 90:1310]; b, c, t = png(f'{Db}/obj-{p}.png'), png(f'{Dc}/obj-{p}.png'), png(f'{Db}/txt-{p}.png')
     for u in (b, c, t): u[..., 3] *= IN
     pet = b.copy(); pet[int(870 * k):, :, 3] = 0; arrow = png(f'{Dc}/obj-t90.png'); q = np.zeros_like(arrow[..., 3]); q[1430:1630, 525:705] = 1; arrow[..., 3] *= q
     for u in (pet, foe(c), arrow, dice(c, int(240 * k), int(1100 * k), int(540 * k), int(1390 * k)), t): s = over(s, u)

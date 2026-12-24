@@ -3,7 +3,7 @@ python 场景.py <输出前缀> mat=<材质目录> [k=清晰度比例] [spp=采�
 单位：1 = 桌上 1 厘米左右。x 右，y 往远，z 上；相机 (0,0,9.6) 平视，和 run-ground/lens.js 一份。"""
 import os, sys, math, time, numpy as np, bpy, cv2
 A = dict(a.split('=') for a in sys.argv[2:]); OUT = sys.argv[1]
-K = float(A.get('k', 1)); SPP = int(A.get('spp', 64)); OBJ = int(A.get('obj', 0)); GRID = int(A.get('grid', 0))
+K = float(A.get('k', 1)); SPP = int(A.get('spp', 64)); OBJ = int(A.get('obj', 0)); GRID = int(A.get('grid', 0)); WIN = int(A.get('win', 0))   # win=1：四种浅纸用的光，窗格直边软影（default 用 0）
 AZ = float(A.get('az', 14)); EL = float(A.get('el', 25)); SEED = int(A.get('seed', 7)); T0 = time.time()
 # ---- 镜头：390×867 的屏换成 1220×2712，再左右各留 90、底下留 388 ----
 S = 1220 / 390; W, H = 1400, 3100; F = 603 * max(.72, 867 / 844) * S; HOR = (200 + (867 - 350) * .1) * S; CX = W / 2; EYE = 9.6
@@ -145,7 +145,7 @@ if not GRID:
     for i in range(1, len(SH)) if 0 else range(0, len(SH)):
         e0, es = edge(i, sx), edge(i, sx, False); y0 = yd(es); up = yd(edge(i + 1, sx, False) * 1.22 + 1.6) if i + 1 < len(SH) else np.full_like(sx, yd(136.)); n = int(max(24, (y0 - up).max() / step)); v = np.linspace(0, 1, n)[:, None] ** 1.0
         base = dy(y0 + (up - y0) * v); s0 = base - es; D = base + (e0 - es) * np.exp(-s0 / (.45 * (1 + es * .02))); X = (sx - CX) / F * D; s = np.maximum(D - e0, 0) * .93
-        z, C, core = sheet(i, X, D, s, s0 * .93); grid('s%d' % i, np.stack([X, D, z], -1), C, PAPER[i])
+        z, C, core = sheet(i, X, D, s, s0 * .93); grid('s%d' % i, np.stack([X, D, z], -1), C, PAPER[i]).pass_index = i + 1
         # 撕口上翘出来的真纤维
         if i:
             dens = min(130, 1100 / es.mean()); wid = (sx[-1] - sx[0]) / F * es.mean(); m = int(wid * dens * 5 * min(1, K * 2)); r = np.random.default_rng(200 + i); px = r.uniform(-60, W + 60, m); ed = edge(i, px); q = 1 + ed * .02; o = r.beta(1, 1.6, m) * .10 * q; rd = ed + o; rx = (px - CX) / F * rd
@@ -183,7 +183,7 @@ def lamp(name, kind, e, col, loc=(0, 0, 0), v=(0, 0, -1), **kw):
     for k, x in kw.items(): setattr(l, k, x)
     o = bpy.data.objects.new(name, l); o.location = loc; aim(o, v); sc.collection.objects.link(o); return o
 az, el = math.radians(AZ), math.radians(EL); dirv = (math.cos(az) * math.cos(el), -math.sin(az) * math.cos(el), -math.sin(el))   # 从左边来，az>0 略从后面
-key = lamp('key', 'SUN', float(A.get('key', 6.1)), (1, .70, .42), v=dirv, angle=math.radians(5.5)); key.lightgroup = 'main'
+key = lamp('key', 'SUN', float(A.get('key', 6.1)), (1, .70, .42), v=dirv, angle=math.radians(2.6 if WIN else 5.5)); key.lightgroup = 'main'
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.60, .72, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = float(A.get('fill', .26)); en = w.node_tree.nodes.new('ShaderNodeTexEnvironment'); en.image = bpy.data.images.load(MAT + '/studio_small_06_2k.hdr'); hs = w.node_tree.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = .18; w.node_tree.links.new(en.outputs[0], hs.inputs['Color']); w.node_tree.links.new(hs.outputs[0], w.node_tree.nodes['Background'].inputs[0]); w.lightgroup = 'main'
 fl = lamp('fill', 'AREA', float(A.get('soft', 5200)), (1, .80, .60), (-26, 34, 20), (.75, -.35, -.55), size=9); fl.lightgroup = 'main'
 bk = lamp('back', 'AREA', float(A.get('back', 120000)), (1, .66, .38), (-105, 95, 34), (.86, .5, -.02), size=30); bk.lightgroup = 'main'
@@ -195,7 +195,12 @@ if not GRID:
     X0 = -30; tn = math.tan(el) / math.cos(az); sh = lambda x, d: ((X0, d + (x - X0) * math.tan(az), (x - X0) * tn))
     lo = lambda d, x: sh(x, d)   # 地上 (x,d) 正好在影子边
     a, b, c, e = lo(-6, 30), lo(10.4, 9), lo(12.6, -1), lo(14.2, -9); board([(X0, -40, -2), (X0, -40, a[2]), a, b, c, (X0, e[1], .3), (X0, e[1], -2)])
-    f1, f2, f3 = lo(58, -30), lo(84, 16), lo(135, 60); board([(X0, f1[1], -2), f1, f2, f3, (X0, 600, 60), (X0, 600, -2)])
+    if WIN:
+        def bar(p): board([lo(d, x) for d, x in p])
+        XF = -170; yf = 70 - XF * math.tan(az); board([(XF, yf, -2), (XF, yf, 260), (XF, 1500, 260), (XF, 1500, -2)])      # 远处立着的纸不吃直射光，只留贴着照的那盏
+        bar([(5, 5.2), (5, 7.6), (90, 7.6), (90, 5.2)]); bar([(21.5, -40), (24.5, -40), (24.5, 40), (21.5, 40)]); bar([(50, -40), (56, -40), (56, 40), (50, 40)])      # 窗棂：一竖两横
+    else:
+        f1, f2, f3 = lo(58, -30), lo(84, 16), lo(135, 60); board([(X0, f1[1], -2), f1, f2, f3, (X0, 600, 60), (X0, 600, -2)])
 # ---- 替身：只留影子和反光，不露脸 ----
 def ghost(o): o.visible_camera = False
 if OBJ:
@@ -226,5 +231,5 @@ from mathutils import Vector
 if GRID:
     for n, (x, d) in (('宠物', PET), ('近骰', DIE), ('远骰', FOE)): v = wc(sc, co, Vector((x, d, 0))); print(n, '屏上', round((v.x * W - 90) / S, 2), round((1 - v.y) * H / S, 2))
     v = wc(sc, co, Vector((0, 1e6, EYE))); print('地平线', (1 - v.y) * H / S)
-vl.use_pass_diffuse_color = True; r.image_settings.media_type = 'MULTI_LAYER_IMAGE'; r.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; r.image_settings.color_depth = '16'; r.filepath = OUT; print('建好', round(time.time() - T0), '秒', flush=True)
+vl.use_pass_diffuse_color = True; vl.use_pass_position = vl.use_pass_object_index = bool(WIN); r.image_settings.media_type = 'MULTI_LAYER_IMAGE'; r.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; r.image_settings.color_depth = '16'; r.filepath = OUT; print('建好', round(time.time() - T0), '秒', flush=True)
 bpy.ops.render.render(write_still=True); print('渲完', round(time.time() - T0), '秒', flush=True)
