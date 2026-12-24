@@ -9,9 +9,9 @@
 分点那屏：把手、三颗图形、条落定都照这条。骰子等服务器时可以在手里翻，不许抖着等；停下后不颤。
 
 ## 8 号 · 查一遍再改，分支 `dice/dg-still`，从 `dice/m4-w` 切
-1. 八样小游戏（`run-pet-mode/games`、`run-pet`、`run-ground`、`run-ball`）和掷骰（`run-duel`、`run-open`、`run-feel`）逐个查：弹簧、`sin`、`cos`、`exp(-`、`shake`、`quake`、`spring`，列成表：文件和行、现在怎样（阻尼比多少、摆几下、多久停）、改成怎样，或为什么留。放 `docs/delivery/dice-run/still-table.md`。`run-points` 归 1 号，不碰。
-2. 改。`run-duel`、`run-open`、`run-feel` 正有别的分支在动（`dice/dg-shake`、`dice/dg-verdict`）：这三个目录的改动单独一条分支 `dice/dg-still-duel`，从 `dice/dg-verdict` 切、并进 `dice/dg-shake`，只改弹簧和抖那几行。
+1. 八样小游戏（`run-pet-mode/games`、`run-pet`、`run-ground`、`run-ball`）逐个查：弹簧、`sin`、`cos`、`exp(-`、`shake`、`quake`、`spring`，列成表：文件和行、现在怎样（阻尼比多少、摆几下、多久停）、改成怎样，或为什么留。放 `docs/delivery/dice-run/still-table.md`。`run-points` 归 1 号，不碰。
+2. 改八样小游戏、`run-pet`、`run-ground`、`run-ball`。`run-duel`、`run-open`、`run-feel` 归 9 号（`dice/dg-duel`），你不碰。
 3. `core/`、`skins/` 归 base，要改的写成补丁放表里，不自己动。
 4. 测试：落定以后逐帧取位置，连取 3 秒，横向变化为 0；等服务器 0.1 秒和 3 秒各一次，等的时候位置不变。把旧的那种弹簧放回去，测试要会红。
 5. 网页同一处（`proto/run/src`、`proto/run/site`）对照列在表里，不改网页。
-草稿 PR 目标：`dice/m4-w` 和 `dice/dg-verdict`。
+草稿 PR 目标：`dice/m4-w`。
