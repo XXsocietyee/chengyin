@@ -1,6 +1,6 @@
-// 几本一样的动作：从半空落到桌上、纸翻过去、合上以后退到票的背后。只有数，几点开始几点停只读 times.js。
-// 从网页 book.js 的 fall、lift、home，book-bg.js 的 drop，core.js 的 hand 搬来
-const { LIFT, clamp, mix, smooth, pose } = require('./kit.js');
+// 几本一样的动作：从镜头边上飞进来、连着翻几张、合上以后退到票的背后。只有数，几点开始几点停只读 times.js。
+// 从网页 book.js（finale/book-flip 85bab4f3）的 fall、riffle、home、fit，book-bg.js 的 drop，core.js 的 hand 搬来
+const { LIFT, RAD, clamp, mix, smooth, pose, fold, fit } = require('./kit.js');
 const T = require('./times.js');
 
 const FLAT = 180 - LIFT - .6; // 翻过去的纸落平是几度
@@ -8,16 +8,45 @@ const u01 = (t, a, b) => clamp((t - a) / (b - a)), out3 = (u) => 1 - (1 - u) ** 
 const lift = (u) => (u < .5 ? 4 * u * u * u : 1 - (2 - 2 * u) ** 2.6 / 2); // 慢慢揭起来，中间快，落平前收住
 const jolt = (t, a, h) => (t > a ? Math.exp(-(t - a) / h) : 0);
 
-// 影子一直在它要落的地方，越来越小、越来越实；碰到桌面顿一下。[x, y, 弧度, 高]
+// 从镜头边上飞进来：先很快地斜着过来，最后一小段贴着桌面落稳，碰到桌面顿一下。[x, y, 弧度, 高, 往前栽多少弧度]
 function drop(t) {
-  const { shade, land } = T.pass, u = u01(t, shade, land), v = 1 - u * u, g = t - land;
-  return [-250 * v, -500 * v, -.16 * v + (g > 0 ? .006 * Math.exp(-g / 40) * Math.sin(g / 14) : 0), g > 0 ? (g < 90 ? 4.5 * Math.sin(g / 90 * Math.PI) : 0) : 600 * v];
+  const { shade, land } = T.pass, u = u01(t, shade + 90, land), g = t - land, w = Math.min(1, u / .84), p = (1 - w) ** 1.7, s = u < .84 ? 0 : (u - .84) / .16, near = Math.min(1, w * 3), air = u < 1 ? 1 : 0;
+  return [330 * p - 240 * p * (1 - p), -560 * p, .92 * p + .035 * (1 - s) * air + (g > 0 ? .006 * Math.exp(-g / 40) * Math.sin(g / 14) : 0),
+    g > 0 ? (g < 90 ? 4.5 * Math.sin(g / 90 * Math.PI) : 0) : 700 * p + 74 * (1 - s * s) * near, .50 * p + .10 * (1 - s) * near * air];
 }
+const times = (A, B) => A.map((r) => [0, 1, 2].map((j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
 // 半空那一格的镜头：flat 是桌面自己的，不跟着书动
 function falling(t, Z, F) {
-  const q = drop(t), P0 = pose(0, 0, Z), c = Math.cos(q[2]), s = Math.sin(q[2]), R = P0.R.map((r) => [r[0] * c + r[1] * s, -r[0] * s + r[1] * c, r[2]]), j = jolt(t, T.pass.land, 55);
+  const q = drop(t), P0 = pose(0, 0, Z), [c, s, cp, sp] = [Math.cos(q[2]), Math.sin(q[2]), Math.cos(q[4]), Math.sin(q[4])], j = jolt(t, T.pass.land, 55);
+  const R = times(times(P0.R, [[c, -s, 0], [s, c, 0], [0, 0, 1]]), [[1, 0, 0], [0, cp, sp], [0, -sp, cp]]);
   const cam = { R, M: new Float32Array([0, 1, 2].flatMap((k) => [R[0][k], R[1][k], R[2][k]])), s: F.s0, tr: R.map((_, i) => -(P0.R[i][0] * q[0] + P0.R[i][1] * q[1] + P0.R[i][2] * q[3])), c: F.shut };
-  return { cam, flat: P0.M, fall: q, mv: { x: 0, y: 5 * j * Math.cos((t - T.pass.land) / 22), k: 1 - .007 * j } };
+  return { cam, flat: P0.M, fall: q.slice(0, 4), mv: { x: 0, y: 5 * j * Math.cos((t - T.pass.land) / 22), k: 1 - .007 * j } };
+}
+// 连着翻几张。list 是每张 [几点起, 翻多久]，i0 是第一张的号。第 i 张正面是跨页 i 的下页，背面是跨页 i+1 的上页；负的是前面那几页，0 是照片和印
+function riffle(t, list, i0, H) {
+  const all = list.map(([a, d], n) => {
+    const u = clamp((t - a) / d), m = FLAT * lift(u), k = Math.min(1.15, 2 * Math.min(m, FLAT - m) * RAD), b = clamp(1.15 * Math.sin(Math.PI * 2 * u ** .9), -k, k);
+    return { i: i0 + n, u, m, b, tw: (n % 2 ? .12 : -.10) * Math.sin(u * Math.PI) };
+  });
+  const top = all.filter((q) => q.u >= 1).pop(), up = all.filter((q) => q.u > 0 && q.u < 1 && q.m > .02), next = all.find((q) => q.u <= 0 || q.m <= .02);
+  const order = [...(top ? [{ ...top, rest: true }] : []), ...up.filter((q) => q.m >= 90), ...up.filter((q) => q.m < 90).reverse()];
+  let cast = [0, 1, 0], shade = [0, 1, 0]; // 半空那几张落在下页、上页的影子，只留最深的
+  for (const q of up) {
+    const k = q.b / H, t0 = q.m * RAD - q.b / 2, a = t0 + q.b, thin = Math.abs(k) < 1e-6, y = thin ? Math.cos(t0) * H : (Math.sin(a) - Math.sin(t0)) / k, z = thin ? Math.sin(t0) * H : (Math.cos(t0) - Math.cos(a)) / k;
+    const s = y + .97 * z, f = Math.min(1, z / (H * .12)), v = -(y + .3 * z);
+    if (s > 0 && .46 * f > cast[2]) cast = [s, H * .05 + z * .26, .46 * f];
+    if (v > 0 && .5 * f > shade[2]) shade = [v, H * .04 + z * .3, .5 * f];
+  }
+  return { hand: true, low: next ? next.i : i0 + list.length, cast, shade, leaves: order.map((q) => ({ i: q.i, t: q.m - q.b / 2 / RAD, k: q.b / H, tw: q.tw, rest: !!q.rest })) };
+}
+// 底下有按钮，给它留这么高。kit.js 的 fit 没留，这里照网页的 fit(Z, 96) 再收一次
+const FOOT = 96;
+function seat(Z) {
+  const F = fit(Z), { W, H, E, sw, sh, head, small } = Z, P = pose(1, 0, Z), w = W / 2 + E, h = H + E, A = LIFT * RAD;
+  const low = [[-w, h, -13], [w, h, -13], [w, 0, -13], [-w, 0, -13], fold(-w, h, 0, A), fold(w, h, 0, A)], photo = [fold(-W * .46, W * .67, 2, A), fold(W * .46, W * .67, 2, A)];
+  const X = (s) => low.map((p) => P.go(p, s)[0]), end = (s) => Math.max(...low.map((p) => P.go(p, s)[1])), topAt = (s) => Math.min(...photo.map((p) => P.go(p, s)[1]));
+  const s = Math.min(F.s, (sh - FOOT - head - (small ? 42 : 86)) / (end(1) - topAt(1))), x = X(s), top = topAt(s), y0 = head + (small ? 2 : 46) + 40, room = Math.max(0, sh - y0 - (end(s) - top) - 60) * .12;
+  return { ...F, s, open: [-(Math.min(...x) + Math.max(...x)) / 2, y0 + room - top - sh / 2] };
 }
 // 票夹正中那张票在哪
 function ticket(sw, sh) { const w = Math.min(300, 300 * sw / 390, (sh - 248) / 1.5), h = w * 1.5; return { x: (sw - w) / 2, y: Math.min(Math.max(sh / 2 - h * .478, 148), sh - h - 100), w, h }; }
@@ -32,4 +61,4 @@ function closing(t, { sw, sh }, F) {
 // 清点的东西落到哪了：t 从 640 起，照各样自己排的先后。lift 离纸多高，on 看得见几成，还滚着的骰子换图
 const lying = (list, t) => list.map((q) => { const u = u01(t, q.at, q.at + 270), v = u01(t, q.at, q.at + 620); return { ...q, t: q.roll && v < 1 ? q.roll[Math.min(q.roll.length - 1, Math.floor((1 - (1 - v) ** 2) * q.roll.length))] : q.t, lift: u >= 1 ? 0 : (1 - u * u) * 170, on: u01(u, 0, .16) }; });
 
-module.exports = { FLAT, u01, out3, io, lift, drop, falling, ticket, closing, lying, smooth };
+module.exports = { FLAT, u01, out3, io, lift, drop, falling, riffle, seat, ticket, closing, lying, smooth };

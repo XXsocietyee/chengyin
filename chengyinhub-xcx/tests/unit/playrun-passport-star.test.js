@@ -28,25 +28,68 @@ test('掀开：从合着到摊开只掀一次，落平以后不再动，照片�
   assert.equal(end.inked, 0, '章还没盖');
 });
 
-test('落下：越落越快，碰到桌面那一刻正好到底，只在桌面上弹一下', () => {
-  const h = [0, 200, 400, 600].map((t) => M.drop(t)[3]);
-  assert.ok(h[0] - h[1] < h[1] - h[2] && h[1] - h[2] < h[2] - h[3]);
+test('飞进来：从镜头边外面进来，一路往下，碰到桌面那一刻正好到底，只在桌面上弹一下', () => {
+  const at = Array.from({ length: 54 }, (_, i) => M.drop(i * 20)), F = M.seat(Z);
+  assert.ok(at[0][1] + F.shut[1] + Z.H < -Z.sh / 2, '一开始整本都在屏幕上边外面');
+  assert.ok(at.every((q, i) => !i || q[3] <= at[i - 1][3]), '只往下，不回头');
+  assert.ok(at.slice(5, 40).every((q, i) => q[3] < at[i + 4][3]), '中间不停住');
   assert.equal(M.drop(T.pass.land)[3], 0);
-  assert.deepEqual(M.drop(T.pass.open[0]).slice(0, 2).map(Math.abs), [0, 0]);
+  assert.ok(M.drop(T.pass.land + 45)[3] > 4);
+  assert.ok([0, 1, 3, 4].every((i) => Math.abs(M.drop(T.pass.open[0])[i]) < 1e-9));
 });
 
-test('盖章：没碰到纸不出印，碰到那一刻印模贴着纸、箔最亮；表里有星尘自己的两拍就用它', () => {
-  const { hit, gone } = T.press;
+test('盖章：没碰到纸不出印，碰到那一刻印模贴着纸、箔最亮；用的是表里星尘自己的两拍', () => {
+  const { hit, gone } = T.press.look.stardust;
+  assert.notEqual(hit, T.press.hit);
   assert.equal(S.pressing(hit - 1).inked, 0);
   const p = S.pressing(hit);
   assert.deepEqual([p.inked, p.flash, p.tool.h, p.tool.x], [1, 1, 1, 0]);
   assert.equal(S.pressing(gone + 1).tool, null);
+  assert.deepEqual(S.cues().press, [[hit, 'slam']]);
   const was = T.press.look;
-  T.press.look = { stardust: { hit: hit + 60, gone: gone + 140 } };
-  try {
-    assert.deepEqual([S.pressing(hit).inked, S.pressing(hit + 60).inked], [0, 1]);
-    assert.deepEqual(S.cues().press, [[hit + 60, 'slam']]);
-  } finally { if (was) T.press.look = was; else delete T.press.look; }
+  delete T.press.look;
+  try { assert.deepEqual([S.pressing(T.press.hit - 1).inked, S.pressing(T.press.hit).inked], [0, 1]); } finally { T.press.look = was; }
+});
+
+test('连翻：六张一张不少，前面几张露出来的都是盖着章的，最后停在路和照片那一页', () => {
+  const { flip, rest } = T.pass, n = flip.length, end = flip[n - 1][0] + flip[n - 1][1];
+  assert.equal(S.passing(flip[0][0], Z.H).low, -n);
+  const seen = new Set();
+  for (let t = flip[0][0]; t < end; t += 10) {
+    const p = S.passing(t, Z.H);
+    p.leaves.forEach((q) => { assert.ok(q.i >= -n && q.i < 0 && q.t > -30 && q.t < 200); seen.add(q.i); });
+    assert.ok(p.cards.every((c) => c[4] === 0), '翻着的时候照片还没来');
+    assert.ok(p.leaves.filter((q) => q.rest).length <= 1);
+  }
+  assert.equal(seen.size, n);
+  const p = S.passing(end, Z.H);
+  assert.deepEqual([p.leaves, p.low, p.v, p.a], [undefined, undefined, 1, LIFT]);
+  assert.ok(S.passing(rest[1], Z.H).cards.every((c) => c[4] === 1));
+  assert.deepEqual(S.passing(T.pass.ms, Z.H), S.passing(rest[1], Z.H), '等盖章的时候书不动');
+});
+
+test('再翻三张：第一张带着刚盖的印翻过去，翻完停在清点', () => {
+  const { flip, turn } = T.tally;
+  assert.equal(M.riffle(flip[0][0] + 100, flip, 0, Z.H).leaves[0].i, 0);
+  const end = M.riffle(turn[1], flip, 0, Z.H);
+  assert.deepEqual([end.low, end.leaves.length, end.leaves[0].rest], [3, 1, true]);
+  assert.ok(Math.abs(end.leaves[0].t - M.FLAT) < 1e-9);
+});
+
+test('桌面：落下以后才荡开，盖到底以后才扬尘；钟由外面给，减弱动态时不动', () => {
+  const { land } = T.pass, { shut } = T.home;
+  assert.deepEqual(S.desk('pass', land, land, false), [-1, -1, land / 1e3, 1]);
+  assert.ok(S.desk('pass', land + 100, 0, false)[0] > 0 && S.desk('home', shut, 0, false)[1] === -1 && S.desk('home', shut + 100, 0, false)[1] > 0);
+  assert.deepEqual(S.desk('press', 0, 9e3, true).slice(2), [0, 0]);
+});
+
+test('底下给按钮留了地方：小屏摊开以后，书的下沿在按钮上面', () => {
+  for (const [w, h] of [[390, 844], [320, 568], [430, 932]]) {
+    const z = measure(w, h), F = M.seat(z), k = fit(z);
+    assert.ok(F.s <= k.s);
+    const { pose } = require(path.join(DIR, 'kit.js')), y = pose(1, 0, z).go([0, z.H + z.E, -13], F.s)[1] + F.open[1] + h / 2;
+    assert.ok(y <= h - 84, `${w} ${y}`);
+  }
 });
 
 test('合上：封面盖到底，书最后停在票的后面', () => {
@@ -61,7 +104,7 @@ test('合上：封面盖到底，书最后停在票的后面', () => {
 });
 
 test('同一个时刻算出来一模一样，可以倒着拨', () => {
-  const one = (t) => JSON.stringify([S.opening(t), S.pressing(t), M.drop(t), S.closing(t, Z, fit(Z))]);
+  const one = (t) => JSON.stringify([S.opening(t), S.passing(t * 2, Z.H), M.riffle(t, T.tally.flip, 0, Z.H), S.pressing(t), M.drop(t), S.closing(t, Z, fit(Z))]);
   const a = [100, 700, 1500].map(one);
   assert.deepEqual([1500, 700, 100].map(one).reverse(), a);
 });

@@ -1,5 +1,5 @@
 // 星尘那本怎么交给显卡、怎么画一格。摆法从网页 book-stardust.js 的 shoot 搬来，着色器在 stardust-fs.js。不碰 wx。
-// 省法：静止的桌面和书先画成整图（hold），之后每格贴图，只现算会动的那几块。
+// 省法：停着的书先画成整图（hold），桌面上的影子也只算一次，之后每格只现算会动的那几块。
 const { SEAL, LIFT, EYE, RAD, clamp, mix, smooth, gridOf, rimOf, pose, fold } = require('./kit.js');
 const { VS, FS, STONE, FLATVS, LAY } = require('./stardust-fs.js');
 const TONE = require('../../skins/passport-stardust.js');
@@ -96,9 +96,9 @@ function engine(g, B) {
     const p = link(g, FLATVS, STONE, ['a'], 'stone'), u = (n) => g.getUniformLocation(p, n), pt = new Float32Array(32); B.route.slice(0, 16).forEach((q, i) => pt.set(q, i * 2));
     g.disable(g.BLEND); g.useProgram(p); g.uniform2f(u('R'), sw, sh); g.uniform1f(u('D'), size[1] / sh); g.uniform1f(u('N'), Math.min(16, B.route.length)); g.uniform1f(u('Z'), (B.seed % 97) / 97); g.uniform2fv(u('P'), pt); g.uniform3fv(u('C'), TONE.stone); cast(); g.deleteProgram(p);
   });
-  const sheets = [tex(B.page), tex(B.clean)], front = tex(B.cover), foil = tex(B.foil);
+  const sheets = [tex(B.page), tex(B.clean)], early = [], front = tex(B.cover), foil = tex(B.foil);
   return {
-    g, draw, lay, into, drop, tex, thing, forget, M, cards, stone, sheets, front, foil, still: {}, get view() { return view; },
+    g, draw, lay, into, target, drop, tex, thing, forget, M, cards, stone, sheets, early, front, foil, still: {}, get view() { return view; },
     off() { made.tex.forEach((t) => g.deleteTexture(t)); made.buf.forEach((b) => g.deleteBuffer(b)); made.prog.forEach((p) => g.deleteProgram(p)); made.tex.clear(); made.buf.length = made.prog.length = 0; },
   };
 }
@@ -115,7 +115,7 @@ function setup(E_, B, F, o) {
   const sc = (P.s || mix(F.s0, F.s, o.v)) * mv.k * (1 + .030 * up) * (1 - .125 * (o.back || 0)) * (1 - J[2]);
   const uC = [(P.c ? P.c[0] : mix(F.shut[0], F.open[0], o.v)) + J[0] + mv.x, (P.c ? P.c[1] : mix(F.shut[1], F.open[1], o.v)) - 15 * up + J[1] + mv.y];
   const lo = {
-    uM: P.M, uTr: [...tr, 0], uSd: 1, uTw: 0, uGr: 0, uLs: NONE, uDk: o.dark || 0, uFa: o.fall || [0, 0, 0, 0], uDm: 1, uV: [sw / 2, sh / 2, EYE, sc], uC, uR: B.rect, uP: [o.inked, o.flash || 0, o.die ? o.die[0] : 0, o.die ? o.die[1] : 0],
+    uM: P.M, uTr: [...tr, 0], uSd: 1, uTw: 0, uGr: 0, uLs: NONE, uDk: o.dark || 0, uFa: o.fall || [0, 0, 0, 0], uDm: 1, uV: [sw / 2, sh / 2, EYE, sc], uC, uR: B.rect, uBg: o.bg || [-1, -1, 0, 0], uBr: [sw, sh], uP: [o.inked, o.flash || 0, o.die ? o.die[0] : 0, o.die ? o.die[1] : 0],
     uSe: [SEAL.x * W - W / 2, SEAL.y * H, SEAL.r * W], uB: [W / 2, H, E, W * .03], uA, uQ, uS, uG: [0, H], uD: [0, 0, 0, 0], uE: [0, 0], uO: [Math.cos(a), Math.sin(a), 1, 1 - smooth(20, 9, o.a)], uW: [o.sweep, o.shine, 0, 9], uZ: E_.view,
     uK: [n0[0] * LIGHT[0] + n0[1] * LIGHT[1] + n0[2] * LIGHT[2], 26 * up, 0, 0], uF: [1, 1, 0], uF_low: 1,
   };
@@ -126,18 +126,24 @@ function setup(E_, B, F, o) {
 }
 
 const begin = ({ g, view }) => { g.viewport(0, 0, view[0], view[1]); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE); };
-const desk = ({ draw, M, stone }, { lo, J, o }) => draw('desk', M.desk, { ...lo, ...(o.fall && { uM: o.flat }), uTr: [0, 0, 0, 0], uC: [lo.uC[0] - J[0], lo.uC[1] - J[1]], uO: [lo.uO[0], lo.uO[1], 1, 1] }, stone);
+// calm：书摊稳了，影子用烘好的
+const desk = ({ g, draw, M, stone, still }, { lo, J, o }, calm) => {
+  if (calm === true) { g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, still.shade); }
+  draw(calm === true ? 'calm' : calm || 'desk', M.desk, { ...lo, ...(o.fall && { uM: o.flat }), uTr: [0, 0, 0, 0], uC: [lo.uC[0] - J[0], lo.uC[1] - J[1]], uO: [lo.uO[0], lo.uO[1], 1, 1] }, stone);
+};
 const half = ({ draw, M }, k) => { draw('side', M.shell, { ...k, uI: TONE.shell }); draw('plate', M.plate, k); draw('side', M.block, { ...k, uI: TONE.edge }); draw('under', M.under, k); };
 // 平放在页上的小东西。turned：它那一面正朝下翻过去
 const bits = ({ draw }, { o }, s, up, u, turned) => { if (s === 1) (o.lay || []).forEach((q) => { if (!!q.up === up && q.on > 0 && q.of !== o.hide) draw('card', q.m, { ...u, uE: [1e-3, 0], uD: turned ? [0, 0, -2.4, 0] : [0, -q.lift * .1, q.lift * .42, 0], uA1: q.on, uI1: .10 }, q.t); }); };
-const page = ({ draw, M, sheets, g, foil }, i, u) => { g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, foil); draw('page', M.page, { ...u, uA: EMPTY, ...(i && { uP: [0, 0, 0, 0] }) }, sheets[i] || sheets[1]); };
+// 第几个跨页用哪张纸：负的是前面盖着章的那几张
+const paper = ({ sheets, early }, i) => (i < 0 ? early[early.length + i] : sheets[i]) || sheets[1];
+const page = (E_, i, u) => { const { draw, M, g, foil } = E_; g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, foil); draw('page', M.page, { ...u, uA: EMPTY, ...(i && { uP: [0, 0, 0, 0] }) }, paper(E_, i)); };
 const lower = (E_, S) => { const { o, lo } = S, one = o.leaves && o.leaves.length === 1 && !o.hand ? 1 - .42 * smooth(150, 20, o.leaves[0].t) : 1; page(E_, o.low || 0, { ...lo, uLs: o.cast || NONE, uDm: one }); };
 // 上片：看得见里面，先画壳再画那一页和照片；看得见封面，只有封面
 function upper(E_, S) {
   const { draw, M, g, cards, front, sheets, foil } = E_, { o, hi, off, inside } = S;
   if (!inside) { draw('side', M.block, { ...hi, uI: TONE.edge }); draw('side', M.shell, { ...hi, uI: TONE.shell }); draw('front', M.front, hi, front); return; }
   half(E_, hi); g.enable(g.CULL_FACE); g.cullFace(g.BACK); draw('leaf', M.page, { ...hi, uI1: .84 });
-  g.cullFace(g.FRONT); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, foil); draw('page', M.page, hi, sheets[0]); g.disable(g.CULL_FACE);
+  g.cullFace(g.FRONT); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, foil); draw('page', M.page, o.blank ? { ...hi, uP: [0, 0, 0, 0] } : hi, sheets[o.blank ? 1 : 0]); g.disable(g.CULL_FACE);
   cards.forEach((q, i) => { const f = off[i] || [0, 0, 0, 0, 1]; if (f[4] && o.hide !== q.id) draw('card', q.m, { ...hi, uD: [f[0] * S.W, f[1] * S.W, f[2], f[3]], uE: [q.x - S.W / 2, -q.y], uA1: f[4], uI1: o.shine * (q.print ? .26 : .14) }, q.t); });
 }
 // 每一张纸两面都印着东西，跟着纸一起弯。外沿走在前面时背面盖着正面，落在后面时反过来
@@ -162,17 +168,15 @@ function book(E_, S) {
 function shoot(E_, B, F, o) { const S = setup(E_, B, F, o); begin(E_); desk(E_, S); book(E_, S); stamp(E_, S, o.tool); }
 
 /* ---------- 停着的先画成整图 ---------- */
-// 桌面带影子一张；摊在第一个跨页的书、摊在第二个跨页的书各一张，底是透明的，震的时候挪它就行
-function hold(E_, B, F, rest, turned) {
-  const one = (o, what, fine) => E_.into(() => { const S = setup(E_, B, F, o); begin(E_); what(E_, S); }, fine);
-  E_.still = { desk: one(rest, desk), first: one(rest, book, true), second: one({ ...rest, ...turned }, book, true) };
+// 等着盖章的书、盖好的书、摊在第二个跨页的书各一张，底是透明的，震的时候挪它就行；桌面只烘影子，半张大就够
+async function hold(E_, B, F, { wait, rest, turned }, pause) {
+  const one = (o) => E_.into(() => { const S = setup(E_, B, F, o); begin(E_); book(E_, S); }, true), { still, view } = E_;
+  still.shade = E_.target(Math.ceil(view[0] / 2), Math.ceil(view[1] / 2), () => { const S = setup(E_, B, F, rest); begin(E_); desk(E_, S, 'shade'); }); await pause();
+  still.wait = one(wait); await pause(); still.first = one(rest); await pause(); still.second = one({ ...rest, ...turned }); await pause();
 }
-// 桌面不动、书也没换姿势：贴整图，再现算 o 里说的那几样
-function quick(E_, B, F, o, which) {
-  const S = setup(E_, B, F, o), { still } = E_, { g } = E_; begin(E_); g.disable(g.BLEND); E_.lay(still.desk); g.enable(g.BLEND);
-  E_.lay(still[which], S.J, F.open); return S;
-}
-// 翻开以后灯还在走、照片还在落：桌面不用再算
-function lit(E_, B, F, o) { const S = setup(E_, B, F, o); begin(E_); E_.g.disable(E_.g.BLEND); E_.lay(E_.still.desk); E_.g.enable(E_.g.BLEND); book(E_, S); }
+// 书没换姿势：桌面照样在动，书贴整图，再现算 o 里说的那几样
+function quick(E_, B, F, o, which) { const S = setup(E_, B, F, o); begin(E_); desk(E_, S, true); E_.lay(E_.still[which], S.J, F.open); return S; }
+// 翻开以后灯还在走、纸还在翻：桌面的影子不用再算
+function lit(E_, B, F, o) { const S = setup(E_, B, F, o); begin(E_); desk(E_, S, true); book(E_, S); }
 
 module.exports = { engine, shoot, hold, quick, lit, lower, flying, bits, stamp, LATHE };

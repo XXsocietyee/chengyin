@@ -1,5 +1,5 @@
-// 星尘那本的着色器。从网页 book-stardust.js、book.js、desk.js、book-bg.js（finale/book-turn cfc52b68）整段搬来，没有改算法。
-// 去掉了：真实街道的地图、会动的桌面。加了：印模一层层只画看得见的那一圈（uGr）。
+// 星尘那本的着色器。从网页 book-stardust.js、book.js、desk.js、book-bg.js（finale/book-flip 85bab4f3）整段搬来，没有改算法。
+// 去掉了：真实街道的地图。加了：印模一层层只画看得见的那一圈（uGr）；书摊稳以后桌面上的影子只算一次（shade），每格只推石纹（calm）。
 const VS = `precision highp float;attribute vec3 aP;attribute vec3 aN;attribute vec2 aU;uniform mat3 uM;uniform vec4 uV;uniform vec2 uC;uniform vec3 uF;uniform vec2 uG;uniform vec4 uD;uniform vec2 uE;uniform vec4 uTr;uniform float uSd;uniform float uTw;uniform float uGr;varying vec3 vP;varying vec3 vN;varying vec2 vU;varying vec2 vL;
   void main(){/* uTr：整条结尾里镜头自己给的位移，w 是还有多平；uSd：翻过去那一张的正面，图取自下页 */vec3 p=aP,n=aN;vU=aU;/* uGr：印模的一层，把一片单位圆放大到这么多 */if(uGr>0.){p.xy=uE+p.xy*uGr;vU=.5+aU*uGr;}p.z*=1.-uTr.w;/* 页比纸本厚一点，切口才看得见 */if(p.z<-1.&&abs(aN.z)<.5||p.z<-7.)p.z*=1.7;if(uE.x!=0.||uE.y!=0.){float c=cos(uD.w),s=sin(uD.w);vec2 q=p.xy-uE;p=vec3(uE+vec2(q.x*c-q.y*s,q.x*s+q.y*c)+uD.xy,p.z+uD.z);}vL=vec2(aP.x,aP.y*uF.x*uSd);
   if(uF.x<0.){float a=atan(uF.z,uF.y),t=a;vec2 b;float gk=uG.x*(1.+uTw*p.x);/* uTw：手指捏着哪边，哪边就先走 */if(abs(gk)>.002){t=a+gk*p.y/uG.y;b=uG.y/gk*vec2(-(sin(t)-sin(a)),cos(a)-cos(t));}else b=p.y*vec2(-cos(a),sin(a));p=vec3(p.x,b+p.z*vec2(sin(t),cos(t)));n=vec3(n.x,-n.y*cos(t)+n.z*sin(t),n.y*sin(t)+n.z*cos(t));}
@@ -37,13 +37,33 @@ const LIB = `#extension GL_OES_standard_derivatives:enable
 const sheet = `float W=uB.x*2.,d=rr(vL,uB.xy,uB.w),a=cover(d),y=abs(vL.y)/W;vec3 n=normalize(vN);vec2 u=vec2(vL.x/W+.5,vL.y/(uB.y*2.)+.5);float s=band(vL,n),g=exp(-s*s/.036)*uW.y,wide=mix(.40,1.,exp(-s*s/.30)*uW.y),lam=clamp(dot(n,L),0.,1.3)/uK.x;
       vec3 c=night(u);c*=1.24+.50*wide+.34*g;c+=vec3(.11,.14,.23)*g*.42+vec3(.030,.038,.066)*wide;c*=mix(1.,clamp(lam,.86,1.3),.5);float fb_=vn(vL*vec2(.9,3.1))*.5+vn(vL*vec2(3.7,1.1)+9.)*.5;c*=.955+.09*fb_;
       c+=vec3(.80,.88,1.)*(mica(vL,2.3,s,.55)*(.10+.75*wide)+mica(vL+7.,5.1,s*1.3,.72)*(.18+.9*wide));`;
+/* 会动的石板：石纹的银线像水面一样慢慢淌，光顺着线走；落下时从书边荡开一圈；合上时细尘被压出去，再落。
+   uBg：落下以后几秒、盖到底以后几秒（没到是 -1）、钟、动不动；uBr：屏宽、屏高 */
+const BG = `uniform float uDk;uniform vec4 uBg;uniform vec2 uBr;
+  float bh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13+p.y);}
+  float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(bh(i),bh(i+vec2(1.,0.)),f.x),mix(bh(i+vec2(0.,1.)),bh(i+1.),f.x),f.y);}
+  /* 离合着的那本多远、往哪边是外面 */
+  vec3 away(vec2 p){float r=uB.w+uB.z;vec2 b=vec2(uB.x+uB.z,(uB.y+uB.z)*.5)-r,c=p-vec2(0.,(uB.y+uB.z)*.5),o=c-clamp(c,-b,b);float l=length(o);return vec3(l-r,o/max(l,1e-3));}
+  /* 被压出去的细尘：从书边往外飞、被空气拖慢、落下来躺住。每层一圈，每格一粒 */
+  float specks(vec2 p,float t,float n,float reach,float up,float sz){float s=0.;vec2 c=p-vec2(0.,(uB.y+uB.z)*.5),b=vec2(uB.x+uB.z,(uB.y+uB.z)*.5);for(int j=0;j<6;j++){float J=float(j),v=.45+.13*J,air=min(t,1.5*up*v),z=max(0.,150.*up*v*air-100.*air*air);vec2 q=c+vec2(0.,z*.42);float R=length(q),far=reach*v*(1.-exp(-t*3.4));vec2 u=abs(q)/max(R,1e-3);if(R-min(b.x/max(u.x,1e-3),b.y/max(u.y,1e-3))>far+10.)continue;float a=atan(q.y,q.x)/6.28318*n+J*.37;for(int i=-1;i<2;i++){float id=floor(a)+float(i),w=mod(id,n),h=bh(vec2(w,J*7.+3.)),g=bh(vec2(w+31.,J*5.+1.)),th=(id+.2+.6*h-J*.37)/n*6.28318;vec2 d=vec2(cos(th),sin(th));float e=min(b.x/max(abs(d.x),1e-3),b.y/max(abs(d.y),1e-3)),D=e-3.+reach*(.18+.82*g*g)*v*(1.-exp(-t*3.4)),r=sz*(.55+.9*h*h);float l=length(q-d*D);s+=smoothstep(r+.55,r-.35,l)*(.35+.65*g)*step(.18,h);}}return s*smoothstep(0.,.05,t);}
+  /* 一圈波：从书的边上往外走。x 推多少、y 这儿是上坡还是下坡、z 波走到这儿没有 */
+  vec3 wave(float d,float t,float sp,float amp,float dec){if(t<=0.||t>2.6)return vec3(0.);float r=t*sp*(1.-.12*t),w=20.+r*.20,x=(d-r+w*.6)/w,e=exp(-x*x)*exp(-t*dec)*smoothstep(-6.,10.,d+t*60.),a=(d-r)*.125;return vec3(sin(a)*e*amp,cos(a)*e,e);}
+  vec3 bg(vec2 q){if(uBg.w<=0.)return texture2D(uT,q).rgb;vec2 R=uBr,x=q*R;float T=uBg.z;vec2 fl=vec2(bn(x*.0085+vec2(T*.13,3.)),bn(x*.0085+vec2(7.,-T*.11)))-.5+.4*(vec2(bn(x*.021+vec2(9.,T*.17)),bn(x*.021+vec2(-T*.15,2.)))-.5);vec3 a=away(vP.xy),w=wave(a.x,uBg.x,430.,10.,1.15)+wave(a.x,uBg.x-.24,400.,6.,1.3)+wave(a.x,uBg.y,330.,8.,1.5);vec2 of=fl*26.+a.yz*w.x;
+    vec3 c=texture2D(uT,q+of/R).rgb;float l=dot(c,vec3(.3,.5,.2)),ln=smoothstep(.17,.36,l),ph=bn(x*.0062+vec2(0.,T*.03))*11.+(x.x*.4+x.y)*.006-T*1.05,g=pow(.5+.5*sin(ph),5.);
+    c+=vec3(.62,.72,.98)*ln*(g*.42+w.z*1.9);c*=1.+w.y*dot(a.yz,normalize(L.xy))*.72;/* 波峰上那一线冷光 */c+=vec3(.46,.53,.72)*pow(max(w.y,0.),4.)*.15;return c;}
+  vec3 bgd(vec3 c){float t=uBg.y;if(t<=0.||t>2.2||uBg.w<=0.)return c;vec3 a=away(vP.xy);if(a.x<-3.||a.x>270.)return c;float s=specks(vP.xy,t,120.,250.,1.,.95),f=1.-smoothstep(.95,2.1,t);float r=150.*(1.-exp(-t*3.)),p=exp(-pow((a.x-r*.7)/(16.+r*.55),2.))*step(0.,a.x)*exp(-t*3.2)*smoothstep(0.,.06,t)*(.35+.9*bn(vP.xy*.03+vec2(0.,-t*2.)));return c+vec3(.80,.86,1.)*(s*f*.95+p*.30);}`;
+const SHADE = `/* 书在半空：x、y、转了多少、离桌多高 */uniform vec4 uFa;
+  float shade(vec2 p){float W=uB.x*2.,h=uB.y+uB.z,up=uK.y,d=.072*W+up*.9,r=.026*W+up*.55,a=span(p.x-.022*W-up*.55,uB.x+uB.z,r)*span(p.y-h*.5-d,h*.5,r),b=slab(p,d,r),t=span(p.x-.006*W,uB.x+uB.z,.012*W)*span(p.y-h*.5-.014*W,h*.5,.012*W)/(1.+up*.5);return 1.-(1.-.62*a/(1.+up*.012))*(1.-.62*b*(1.-a)/(1.+up*.012))*(1.-.45*t);}
+  /* 半空那本投下来的影子：越高越大、越淡、越偏；落到底就换成原来那一片 */
+  float bgk(vec2 p,float k){if(uFa.w<=0.)return k;float z=uFa.w,h=uB.y+uB.z,c=cos(uFa.z),s=sin(uFa.z);vec2 q=p-uFa.xy-vec2(.723,.975)*z-vec2(0.,h*.5);q=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);float r=9.+z*.13,m=.88/(1.+z*.0016)*span(q.x,uB.x+uB.z,r)*span(q.y,h*.5,r);return mix(m,max(k,m),smoothstep(12.,0.,z));}`;
+const STONED = `vec3 c=bg(q);float l=dot(c,vec3(.3,.5,.2));l=mix(.13,l,.62);c=mix(vec3(l),mix(vec3(.13),c,.62),.40);vec2 e=(q-vec2(.42,.42))*vec2(1.5,1.05);float pool=exp(-dot(e,e)*2.6);c=c*(.66+1.75*pool)+vec3(.055,.061,.078)*pool;`;
+const LAID = `c*=mix(vec3(1.),vec3(.10,.10,.19),k);c=bgd(c);c=mix(c,vec3(.02),uDk);c+=(hs(gl_FragCoord.xy)-.5)/200.;gl_FragColor=vec4(c,1.);}`;
 const FS = {
   /* 桌面：磨过的石板。比书亮、比书灰，书才从上面浮出来 */
-  desk: LIB + `uniform float uDk;/* 书在半空：x、y、转了多少、离桌多高 */uniform vec4 uFa;
-  /* 半空那本投下来的影子：越高越大、越淡、越偏；落到底就换成原来那一片 */
-  float bgk(vec2 p,float k){if(uFa.w<=0.)return k;float z=uFa.w,h=uB.y+uB.z,c=cos(uFa.z),s=sin(uFa.z);vec2 q=p-uFa.xy-vec2(.723,.975)*z-vec2(0.,h*.5);q=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);float r=9.+z*.13,m=.88/(1.+z*.0016)*span(q.x,uB.x+uB.z,r)*span(q.y,h*.5,r);return mix(m,max(k,m),smoothstep(12.,0.,z));}
-void main(){vec2 q=vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y);vec3 c=texture2D(uT,q).rgb;float l=dot(c,vec3(.3,.5,.2));l=mix(.13,l,.62);c=mix(vec3(l),mix(vec3(.13),c,.62),.40)*vec3(1.,1.,1.);float pool=exp(-dot((q-vec2(.42,.42))*vec2(1.5,1.05),(q-vec2(.42,.42))*vec2(1.5,1.05))*2.6);c=c*(.66+1.75*pool)+vec3(.055,.061,.078)*pool;
-    float W=uB.x*2.,h=uB.y+uB.z,up=uK.y,d=.072*W+up*.9,r=.026*W+up*.55;vec2 p=vP.xy;float a=span(p.x-.022*W-up*.55,uB.x+uB.z,r)*span(p.y-h*.5-d,h*.5,r),b=slab(p,d,r),t=span(p.x-.006*W,uB.x+uB.z,.012*W)*span(p.y-h*.5-.014*W,h*.5,.012*W)/(1.+up*.5);float k=1.-(1.-.62*a/(1.+up*.012))*(1.-.62*b*(1.-a)/(1.+up*.012))*(1.-.45*t);k=bgk(vP.xy,k);c*=mix(vec3(1.),vec3(.10,.10,.19),k);c=mix(c,vec3(.02),uDk);c+=(hs(gl_FragCoord.xy)-.5)/200.;gl_FragColor=vec4(c,1.);}`,
+  desk: LIB + BG + SHADE + `void main(){vec2 q=vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y);` + STONED + `float k=bgk(vP.xy,shade(vP.xy));` + LAID,
+  /* 书摊稳了：影子从烘好的那张里拿 */
+  calm: LIB + BG + `uniform sampler2D uFo;void main(){vec2 q=vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y);` + STONED + `float k=texture2D(uFo,vec2(q.x,1.-q.y)).r;` + LAID,
+  shade: LIB + SHADE + `void main(){gl_FragColor=vec4(vec3(shade(vP.xy)),1.);}`,
   plate: LIB + `void main(){float d=rr(vL,uB.xy+uB.z,uB.w+uB.z),a=cover(d);float e=smoothstep(-2.2,-.5,d),q=dot(normalize(vL-clamp(vL,-uB.xy+uB.w,uB.xy-uB.w)+1e-4),normalize(L.xy));vec3 c=vec3(.040,.043,.110)*(.85+.4*vn(vL*1.7))+vec3(.36,.42,.62)*e*max(cut(d),0.)*.6;c*=1.-.6*cards(vL);gl_FragColor=vec4(c*a,a);}`,
   /* 封皮：细皮的粒子自己起伏；箔压得比皮低一点，边上有一圈暗、一圈亮 */
   front: LIB + `float skin(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(float(x),float(y)),o=vec2(hs(i+g),hs(i+g+37.));float q=length(g+o-f);if(q<a){b=a;a=q;}else b=min(b,q);}return smoothstep(0.,.32,b-a);}
@@ -56,9 +76,9 @@ void main(){vec2 q=vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y);vec3 c=textu
   page: LIB + `uniform float uF_low;uniform float uSd;uniform sampler2D uFo;uniform vec4 uR;uniform vec4 uP;uniform vec3 uSe;
     uniform float uDm;/* 这页亮多少 */
     /* uR：印那一块在页上的位置；uP：盖上了没有、压下去那一下有多亮、印模离页多高、在不在 */
-    vec3 inked(vec2 u){vec2 q=(u-uR.xy)*uR.zw;vec3 b=four(uFo,q).rgb,c=four(uT,u).rgb;return mix(c,b,uP.x*step(length(q-.5),.499));}
+    vec3 inked(vec2 u){if(uP.x<=0.)return four(uT,u).rgb;vec2 q=(u-uR.xy)*uR.zw;vec3 b=four(uFo,q).rgb,c=four(uT,u).rgb;return mix(c,b,uP.x*step(length(q-.5),.499));}
     float foil(vec2 u){vec2 q=(u-uR.xy)*uR.zw;return texture2D(uFo,clamp(q,0.,1.)).g*uP.x*step(length(q-.5),.499);}
-    void main(){` + sheet + `vec3 t=inked(u);if(uSd<0.)n=-n;vec2 e=vec2(.0011,0.);float gx=foil(u+e.xy)-foil(u-e.xy),gy=foil(u+e.yx*.82)-foil(u-e.yx*.82),rim=clamp((-gx*.6-gy*.8),-1.,1.);
+    void main(){` + sheet + `vec3 t=inked(u);if(uSd<0.)n=-n;float rim=0.;if(uP.x>0.){vec2 e=vec2(.0011,0.);float gx=foil(u+e.xy)-foil(u-e.xy),gy=foil(u+e.yx*.82)-foil(u-e.yx*.82);rim=clamp((-gx*.6-gy*.8),-1.,1.);}
     /* 云母和水光：平时只比纸亮一点 */ c+=t.b*(vec3(.030,.060,.120)+(vec3(.08,.14,.25)+rain(s*1.2+u.x*.4)*.13)*(g*1.0+wide*.22));c+=vec3(.5,.62,.9)*smoothstep(.55,1.,t.b)*.55;
     vec3 ink=silver(s,g,vL.x*.02)*(.92+.18*wide);ink*=.97+.06*hs(floor(vL*4.));c=mix(c,ink*1.05,min(1.,t.r*(1.04+.14*g)));c+=vec3(.42,.52,.75)*t.r*(1.-t.r)*g*.55;/* 路线和最上面那行小字：银里掺了夜光，暗处也读得清 */c=mix(c,vec3(.90,.93,1.),smoothstep(.5,.85,t.b)*t.r*.85);
     /* 烫银：箔里映着一条灯带；压下去的边一侧亮一侧暗 */ float w2=.5+.5*sin(s*5.2+.9),fg=exp(-s*s/.060)*uW.y;float sheen=vn(vec2(vL.x*.011+vL.y*.006+3.,vL.y*.016-vL.x*.010));vec3 f=mix(vec3(.60,.65,.80),vec3(.86,.89,.96),smoothstep(.34,1.02,w2*.52+sheen*.62))*(.90+.14*wide)+vec3(1.,.99,.96)*fg*.26+(rain(s*1.5+.35)-.5)*fg*.09;f*=.965+.07*vn(vec2(vL.x*.25+vL.y*.2,vL.y*2.4-vL.x*1.6));f+=rim*.28;f+=vec3(1.,.99,.95)*uP.y*.75;c*=1.-.55*max(-rim,0.)*(1.-t.g);c=mix(c,f,t.g*.98);/* 三颗亮星自己发光，不等灯 */c=mix(c,vec3(1.,1.,1.),smoothstep(.70,.95,t.b)*t.g);
