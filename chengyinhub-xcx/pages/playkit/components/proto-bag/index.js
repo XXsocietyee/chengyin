@@ -96,8 +96,9 @@ if (typeof Component === 'function') Component({
       if (dice && fam === 'paper' && !this._cut) this._cut = '--pb-cut:' + rough(7) + ';';
       const pendingN = toList(b.pendingRows).length;
       /* DevTools r7:本项目 WXML 里 {{arr.length}} 在视图层取不到(渲染为空、判为假),件数与「有没有」都在这里算好 */
-      this.setData({ sheetLook: bagSheetLook(lookClass), stats: this._statArt(statModel(b.valueRows, b.names || null), lookClass), stamps, diceCls: dice ? ' is-dice pb--' + fam : '', cut: dice && fam === 'paper' ? this._cut : '', empties: slotModel(items, cap), pips, detail, gridItems: items,
+      this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps, diceCls: dice ? ' is-dice pb--' + fam : '', cut: dice && fam === 'paper' ? this._cut : '', empties: slotModel(items, cap), pips, detail, gridItems: items,
         counts: { items: items.length, pending: pendingN, stamps: stamps && Array.isArray(stamps.rows) ? stamps.rows.length : 0, found: used, empty: !items.length && !pendingN, pips: pips.length > 0 } });
+      if (dice) this._statArt(lookClass);
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
     carol() { this.setData({ bag: this.data.bag }); },   /* 圣诞颂歌六格变了:按同一个 bag 观察器重算格子 */
@@ -110,15 +111,15 @@ if (typeof Component === 'function') Component({
   methods: {
     noop() {},
     /* 掷骰局：三格的小图形用分点那屏的同一份材质。没到之前先用原来的，没开掷骰的不取 */
-    _statArt(stats, lookClass) {
-      if (!isDice(lookClass) || this._noArt) return stats;
+    _statArt(lookClass) {
+      if (this._noArt) return;
       const S = this._art;
       if (!S) {
-        if (!this._artP && require.async) { this._artP = Promise.all([require.async('../../../playrun/components/run-points/engine/solid.js'), require.async('../../../playrun/components/run-points/engine/dress.js')]).then(([solid, d]) => { this._art = { solid, d }; if (this._attached) this.setData({ stats: this._statArt(this.data.stats, this.data.lookClass) }); }, () => { this._noArt = true; }); }
-        return stats;
+        if (!this._artP && require.async) { this._artP = Promise.all([require.async('../../../playrun/components/run-points/engine/solid.js'), require.async('../../../playrun/components/run-points/engine/dress.js')]).then(([solid, d]) => { this._art = { solid, d }; if (this._attached && isDice(this.data.lookClass)) this._statArt(this.data.lookClass); }, () => { this._noArt = true; }); }
+        return;
       }
       const look = lookFamily(lookClass), light = S.d.dress(look, lookPalette(lookClass)).light;
-      return stats.map((r) => Object.assign({}, r, { src: S.solid.css(r.ic, look, light).slice(22, -2) }));
+      this.setData({ stats: this.data.stats.map((r) => Object.assign({}, r, { src: S.solid.css(r.ic, look, light).slice(22, -2) })) });
     },
     onClose() { this.triggerEvent('close'); },
     onTab(e) {
