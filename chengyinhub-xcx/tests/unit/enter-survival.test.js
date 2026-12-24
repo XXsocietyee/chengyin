@@ -143,8 +143,10 @@ test('骰子用掷骰屏自己的：玩家那颗走 makeDie，叫过 seen 才是
 test('落地接着打招呼：掷骰屏那只演到哪一格就画哪一格；没好、或者还在待机又对不上格，就留在自己的待机', async () => {
   let live = null; const pics = [], img = (id) => ({ id, width: 8 * 480, height: 4 * 508 }), idle = img('idle'), talk = { id: 'talk', width: 8 * 560, height: 3 * 560 };
   const x = new Proxy({}, { get: (o, k) => (k === 'drawImage' ? (...a) => pics.push(a) : () => {}), set: () => true }), mk = (w, h) => (w === 512 ? { width: w, height: h, getContext: () => x } : make(w, h));
-  const B = await S.back(opts(fake(), { make: mk, buddy: { src: idle, cols: 8, w: 480, h: 508, frames: 32, now: () => live } })), draw = (t) => { pics.length = 0; B.draw(t); return pics[0]; };
-  assert.equal(draw(3900)[0].id, 'idle');
+  const f = fake(), B = await S.back(opts(f, { make: mk, buddy: { src: idle, cols: 8, w: 480, h: 508, frames: 32, now: () => live } })), draw = (t) => { pics.length = 0; B.draw(t); return pics[0]; };
+  // 自己的待机在显卡里换格，不经过二维画布；取的正好是图里的一整格，两格不一样
+  const cell = (t) => { f.log.length = 0; assert.equal(draw(t), undefined); const c = f.log.find((q) => q[0] === 'uniform4f' && q[1] === 'uC').slice(2), n = c[0] * 8 - .5 / 480, m = c[1] * 4 - .5 / 508; assert.ok(Math.abs(n - Math.round(n)) < 1e-6 && Math.abs(m - Math.round(m)) < 1e-6 && Math.abs((c[2] - c[0]) * 8 - 479 / 480) < 1e-6); return Math.round(m) * 8 + Math.round(n); };
+  const c1 = cell(3900); assert.equal(Math.abs(cell(3900 + 1000 / 12) - c1), 1);
   live = { name: 'idle', img: idle, frame: 20, cols: 8, w: 480, h: 508 }; const a = draw(4070); assert.ok(!a || a[1] !== 4 * 480);
   live = { name: 'talk', img: talk, frame: 0, cols: 8, w: 560, h: 560 }; assert.deepEqual(draw(4300), [talk, 0, 0, 560, 560, 0, 0, 512, 512]);
   live = { ...live, frame: 9 }; assert.deepEqual(draw(4320).slice(1, 3), [560, 560]); assert.equal(draw(4330), undefined);
