@@ -93,7 +93,7 @@ async function ready(o, half) {
   gl.getExtension('OES_standard_derivatives'); gl.disable(gl.CULL_FACE); gl.clearColor(0, 0, 0, 0);
   await dice(G, o); await World.build(G, o); await maps(G, o, half); const src = face(G, o, k); await o.rest();
   G.buddy = pet(o.buddy); if (G.buddy) { G.p2 = o.make(512, 512); G.p2key = G.buddy.draw(G.p2.getContext('2d'), 1400, null); G.pt = tex(G, 2, G.p2, {pre: 1, mip: 1}); await o.rest(); const b = o.buddy, k = 512 / 560; if (b.src && !b.draw && b.w / b.h <= .97) { G.cell = await sheets(G, Object.assign({}, b, {img: b.src}), 512, [40 * k, 26 * k, 480 * k, 508 * k], o, half === 'back'); await o.rest(); } }
-  G.lite = o.lite || {};
+  G.lite = o.lite || {}; G.land = o.land;
   const S = {lk: [0, 0], lv: [0, 0], ex: 0, rt: 0, pn: 0, touch: o.touch}, frame = World.world(G, {ticket: k, skin: skin(o.pal)}, S);
   /* 阿蓬的钟：不管等了多久，落地时都停在掷骰屏开头那一格 */
   const opt = (t, tk) => { const r = ((S.rt + PET / 2) % PET) - PET / 2; return {t, af: Math.max(0, t - T.OPEN), tk, idle: t - T.OPEN + r * (S.pk == null ? 1 : S.pk) * (1 - sg(t, T.WAIT, T.OPEN)) + 20 * PET}; };
@@ -137,4 +137,4 @@ async function cover(o) {
  const b = await back(o); if (!b) return null; try { b.draw(T.HAND); return grab(b.G, o.make); } finally { b.off(); }
 }
 /* 接口见 run.js。LAND 是底下真的掷骰屏要在画了，SHOW 是它没画出来就不变透 */
-module.exports = {AA: true, MS: T.MS, HAND: T.HAND, STAY: T.STAY, HOLD: T.WAIT, LAND: T.OPEN, SHOW: T.OPEN + T.GONE[0], MARKS: [[290, 8], [1300, [6, 30, 24]], [2100, 38], [T.NEAR + 1370, [10, 40, 30]]], GRADES, front, cover, back, after, fits, SKIN, FILES, MAPS};
+module.exports = {AA: true, LANDS: 10, MS: T.MS, HAND: T.HAND, STAY: T.STAY, HOLD: T.WAIT, LAND: T.OPEN, SHOW: T.OPEN + T.GONE[0], MARKS: [[290, 8], [1300, [6, 30, 24]], [2100, 38], [T.NEAR + 1370, [10, 40, 30]]], GRADES, front, cover, back, after, fits, SKIN, FILES, MAPS};

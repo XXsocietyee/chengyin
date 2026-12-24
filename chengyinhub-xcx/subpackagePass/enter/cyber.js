@@ -151,6 +151,7 @@ async function back(o) {
       floor(z) { gl.uniform2f(z.p1, 0, -130 - dD); gl.uniform2f(z.p2, px, -130 - dF); gl.uniform3f(z.dc, 0, 0, 0); gl.uniform4f(z.uD1, 0, -130 - dD, Math.max(.001, 2.05 * on), .035 * on); gl.uniform4f(z.uD2, rx, -130 - rd, Math.max(.001, 2.747 * on), .81 * on); gl.uniform1f(z.neon, nw[0] * on); gl.uniform1f(z.wet, nw[1]); gl.uniform1f(z.pool, .22 * on); gl.uniform1f(z.uDa, 0); gl.uniform1f(z.uF0, F0); gl.uniform3f(z.ac, ...col.ac); gl.uniform3f(z.ac2, ...col.ac2); gl.uniform3f(z.ink, ...col.ink); gl.uniform3f(z.lit, ...col.lit); },
       /* 灯：杆在右边，手臂伸到阿蓬头顶，走到跟前自己就出了画面 */
       lamp(set) { if (lam < .01) return; const ly = dF * U + .4, lx = px * U + .3; let z = set('con'); gl.uniform4f(z.uO, lx, ly, 6.5, 0); gl.uniform2f(z.uR, .16, 2.3); gl.uniform3f(z.uC, .40 * lam, .34 * lam, .23 * lam); K.run('con'); z = set('glo'); gl.uniform4f(z.uO, lx, ly, 6.5, 0); gl.uniform2f(z.uR, 1.5, 1.2); gl.uniform3f(z.uC, .95 * lam, .80 * lam, .58 * lam); K.run('glo'); }});
+    if (o.land && t > 3200) { o.land.draw(sm(3200, 4100, t), HH / 2 - cy, Date.now()); K.lost(); gl.enable(gl.DEPTH_TEST); }   /* 地换成掷骰那一屏的场景图 */
     /* 阿蓬和两颗骰子 */
     if (on > 0) {
       const ph0 = (t - LAND) * .012 + X.idle * (t < TH ? 1 : 1 - sm(TH, LAND - 60, t)) /* 掷骰那一屏的它从第 0 帧开始动，这边提前对好拍 */, k0 = (Math.floor(ph0) % 62 + 62) % 62, fold = q => q >= 32 ? 62 - q : q, k1 = fold(k0);
