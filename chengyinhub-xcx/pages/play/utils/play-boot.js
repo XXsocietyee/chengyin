@@ -60,7 +60,21 @@ function loadProbe(page) {
   require.async('../../playkit/utils/perf-probe.js').then((m) => { if (!page._playDisposed) { page._pp = m; m.attach(page); } }, () => {});
 }
 
+/** 画布收的时候要知道这一页是不是正在走（pages/playrun/core/canvas.js going）。拆页和 onUnload 谁先谁后没写明，页面栈也留着看 */
+function mark(page) {
+  const g = typeof getApp === 'function' && typeof getCurrentPages === 'function' && (getApp() || {}).globalData;
+  if (!g) return;
+  g.playPage = page;
+  setTimeout(() => { if (g.playPage === page && !page._playLeft && getCurrentPages().indexOf(page) < 0) g.playPage = null; }, 1000);   // 栈里认不出这一页的基础库：当没这回事，照旧收
+}
+function left(page) {
+  const g = typeof getApp === 'function' && (getApp() || {}).globalData;
+  page._playLeft = true; if (page._skyOff) page._skyOff();
+  setTimeout(() => { if (g && g.playPage === page) g.playPage = null; }, 3000);
+}
+
 function boot(page) {
+  mark(page);
   loadKit(page);
   wrapParaLimit(page);
   loadProbe(page);
@@ -92,4 +106,4 @@ function mins(m) { return m < 60 ? m + ' 分钟' : m >= 1440 ? Math.floor(m / 14
 
 function leaveAgain(page) { setTimeout(() => { const ps = getCurrentPages(); if (!page._playDisposed && ps[ps.length - 1] === page) wx.navigateBack(); }, 700); }
 
-module.exports = { kitFail, leaveAgain, PARA_STEP, mins, boot, onScroll, loadKit, noOverlayOpen, carolMedal, carolSkipIntro };
+module.exports = { left, kitFail, leaveAgain, PARA_STEP, mins, boot, onScroll, loadKit, noOverlayOpen, carolMedal, carolSkipIntro };

@@ -18,7 +18,7 @@ const base = require('./lib/core/base-behavior.js');
 const { canvasClock } = require('./lib/core/clock.js');
 const { pickCanvas, fitScale, sizeCanvas, freeCanvas, loseContext } = require('./lib/core/canvas.js');
 const { faces, contents, late, wants } = require('./lib/model.js');
-const { createPics, shows, empty } = require('./pics.js');
+const { createPics, shows } = require('./pics.js');
 const share = require('./share.js');
 const { SEAL, FOOT, measure, fit, seedOf } = require('./kit.js');
 const { draw: seal } = require('./stamp.js');
@@ -28,6 +28,7 @@ const { createTurn } = require('./turn-gl.js');
 const { paint } = require('./page.js');
 const { sayTail } = require('./tail.js');
 const { hit } = require('./photos.js');
+const { mark } = require('./lib/card.js');
 const { createFilm, warm, BACK } = require('./film.js');
 const T = require('./times.js');
 const { createAssets } = require('./lib/core/assets.js');
@@ -71,7 +72,7 @@ function closed(look, sw, sh) {
 
 const flatPen = (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
 // 票、照片：取到了但画不出来的，当没有
-const real = (list) => list.map((im, i) => { if (!im || shows(im, flatPen)) return im; empty(`票和照片第 ${i + 1} 张`, im); return null; });
+const real = (list) => list.map((im) => { if (!im || shows(im, flatPen)) return im; console.warn('[passport-pic] 票或照片画出来是空的'); return null; });
 
 Component({
   options: { virtualHost: true },   // 组件外壳不自成一层：层级和掷骰那几层在同一处比，铺满的是 run-stage 的 .rs
@@ -144,7 +145,7 @@ Component({
       });
     },
     _fill(job) {
-      const [book] = job.books, { film, trips } = job, n = book.tail.length, said = book.said, moved = late(book, trips[0], job.pics.get, film ? film.open : !job.flat || (!job.book.moving && !job.touch && job.book.at <= 1 + job.front));
+      const [book] = job.books, { film, trips } = job, n = book.tail.length, said = book.said, moved = late(book, trips[0], (url) => mark(job.pics.get(url), url), film ? film.open : !job.flat || (!job.book.moving && !job.touch && job.book.at <= 1 + job.front));
       if (film) moved.forEach((i) => film.stock.stale(i));
       if (book.tail.length > n) { job.all = faces(trips, job.books); job.book.grow(job.all.length); if (film) { film.grow(); if (book.said !== said) film.stock.again(book.said); } else if (book.said !== said) job.again = true; }
       if (this.data.ready && job.flat) { if (job.book.moving) job.redo = true; else this._redo(job); }

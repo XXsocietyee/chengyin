@@ -15,7 +15,7 @@ const all = () => new Set([1, 2, 3, 4, 5, 6, 7, 8])
 async function panel(w) { w.page._chapterTrailRead = READ; await w.until(() => { if ((w.page.data.previewEnding || {}).show) w.page.continueLifeEnding(); return w.page.data.showFinish }, '完成面板') }
 const READ = { 701: true, 702: true, 703: true, 704: true }
 const passport = (w) => (w.page.data.pass || {}).on
-async function start(t, o = {}) { const n = fetched.length, w = await open({ topic: 9, dice: false, serve, body: body(), ...o }); t.after(() => { w.page._passClose(); w.close() }); w.fetched = () => fetched.slice(n); w.page.goBackDetail = () => { w.left = true }; return w }
+async function start(t, o = {}) { const n = fetched.length, w = await open({ topic: 9, dice: false, serve, body: body(), ...o }); t.after(() => { if (w.page._passClose) w.page._passClose(); w.close() }); w.fetched = () => fetched.slice(n); w.page.goBackDetail = () => { w.left = true }; return w }
 
 test('走完的城市路线从票夹再进来：直接是翻开盖好章的护照，完成面板不出，不下掷骰分包', async (t) => {
   const w = await start(t, { done: all() }); await w.enter(); await w.until(() => passport(w), '护照')

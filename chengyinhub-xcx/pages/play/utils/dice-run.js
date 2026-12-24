@@ -13,7 +13,8 @@ const finishResult = require('./finish-result.js')
 const tap = require('./tap.js')
 const storyContinuous = require('./story-continuous.js')
 const storyResume = require('./story-resume.js')
-const book = require('./dice-book.js'), storyTail = require('./story-tail.js'), diceMap = require('./dice-map.js')
+const book = require('./dice-book.js'), storyTail = require('./story-tail.js')
+const diceMap = require('./dice-map.js')   // 单独一句：动作清单只跟得到自己起头的 const
 const trail = require('./chapter-trail.js')
 const cyModal = require('../../../utils/modal.js')
 const hold = require('./dice-hold.js')
@@ -113,7 +114,7 @@ function methods(req, tools) {
       this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }), kit.bag(kit.panelItems, tools))
       kit.reading.into(this)
       this._diceLook = kit.createLook({ world, page: this })   // 后面的底图、正文两头、倒下立起时跟着动的
-      this._diceLook.laid(); if (this._sky) this._diceSet({ ico: kit.icons(LC.colorsFor(this._look)) })
+      this._diceLook.laid(); if (this._sky) this._diceSet({ ico: kit.icons(LC.colorsFor(this._look), /look--paper.*look-palette--default/.test(this.data.lookClass)) })
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
       this._diceWallet = kit.wallet.createWallet({ page: this, send: (url, method, data) => req(url, method, data, undefined, true), put: (ticket) => this._diceBook({ ticket }) })
@@ -337,7 +338,7 @@ function methods(req, tools) {
     const mine = () => !this._playDisposed && this._bookFor === run.sessionId
     this._journeyBag().then((r) => { if (mine() && Number(r.code) === 200 && r.data) { this._bookRows = r.data.nodes; this._diceBook() } }, () => {})
     const query = finishResult.reportQuery(this.data.activityId, this.data.topicId, run.sessionId)
-    if (query) req('/api/play/player-journey/report', 'GET', query, undefined, true).then((r) => {
+    if (query) this._journeyReport(query).then((r) => {
       const report = finishResult.readReport(r), { elapsedSeconds } = finishResult.reportTiming(report) || {}
       if (!mine() || !report) return
       if (elapsedSeconds > 0) { this._reportElapsed = elapsedSeconds; this._reportElapsedKey = this._finishKey() }
@@ -473,6 +474,7 @@ function methods(req, tools) {
   /** 返回：背包、线索开着只收它；宠物模式开着就先回故事，再按一次才问要不要离开 */
   openLeaveConfirm() { if (this._bagBack && this._bagBack()) return; if (this._dicePet && this._dicePet.back()) return; return leave.apply(this, arguments) },
   onDiceAct(e) { const { type, payload } = e.detail; if (this._dice) this._dice.act(type, payload); else if (this._plain) this._plainAct(type, payload) },
+  onDiceMapPin(e) { this._mapPin(e) }, onDiceMapBlank() { this._mapBlank() },
   onSeatGo() { this._seatGo() }, onSeatNav() { this._seatNav() },
   onDiceNext(e) { if (this._next) this._next.act(e.detail.type) },
   onDiceHand(e) { if (this._dice) this._dice.hand(e, e.currentTarget.dataset.pane) },

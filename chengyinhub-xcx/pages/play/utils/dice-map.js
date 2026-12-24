@@ -76,9 +76,9 @@ function methods() {
       const now = this._diceMapNow()
       if (JSON.stringify(now) !== JSON.stringify(this.data.dice.map)) this.setData({ 'dice.map': now })
     },
-    onDiceMapPin(e) { if (!this.data.dice.map) return; this._mapPick = e.detail.nodeId || e.currentTarget.dataset.id; this._mapPinAt = Date.now(); this.onDiceFeel({ detail: { name: 'tap' } }); this._diceMapSync() },
+    _mapPin(e) { if (!this.data.dice.map) return; this._mapPick = e.detail.nodeId || e.currentTarget.dataset.id; this._mapPinAt = Date.now(); this.onDiceFeel({ detail: { name: 'tap' } }); this._diceMapSync() },
     /** 点空白。有的机器点站也会跟着报一次空白，刚点过站的不算 */
-    onDiceMapBlank() { if (this._mapPick == null || Date.now() - (this._mapPinAt || 0) < 300) return; this._mapPick = null; this._diceMapSync() },
+    _mapBlank() { if (this._mapPick == null || Date.now() - (this._mapPinAt || 0) < 300) return; this._mapPick = null; this._diceMapSync() },
   }
   return api
 }

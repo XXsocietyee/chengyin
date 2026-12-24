@@ -85,7 +85,11 @@ test('没定位也开得了小游戏：一次都没量到算到了；量到过�
 test('下一站卡片右边：有图才让出位置，只在下一站那张', async () => {
   const w = await open({ rolls: [15] }); await opening(w); const base = { ...w.page.data, sky: false }, n = base.nextNode.nodeId, para = [{ kind: 'game', nodeId: n, text: '甲', go: '去' }, { kind: 'game', nodeId: 1, text: '乙', go: '去' }]; w.close()
   const on = { ...base, chapterParas: para, paraLimit: 99, dice: { ...base.dice, at: n, obj: 'o-gate.webp', what: '大门', room: 'padding-right:104px;' } }
-  assert.equal(find(on, /^image.*dice-obj.*大门/).length, 2, '站点卡一张、章末「去下一站」一张'); assert.equal(find(on, /padding-right:104px/).length, 2)
+  // 一站只有一个入口：平时在站点卡上；正文最后那一格（dice.seat）摆了这一站，站点卡就收成 0 高，图跟到那一格；章末不再单摆一张
+  const count = (d) => [find(d, /^image.*dice-obj.*大门/).length, find(d, /padding-right:104px/).length, find(d, /height:0;min-height:0/).length]
+  assert.deepEqual(count(on), [1, 1, 0]); const seat = { ...on, dice: { ...on.dice, seat: { id: n, name: '甲', addr: '样例', h: 90, see: true, own: true, map: true } } }
+  assert.deepEqual(count(seat), [2, 2, 1]); assert.deepEqual(count({ ...seat, dice: { ...seat.dice, seat: { ...seat.dice.seat, own: false } } }), [1, 1, 1], '那一格是别处给的按钮，图不再摆一遍')
+  assert.deepEqual(count({ ...seat, dice: { ...seat.dice, at: 999 } }), [0, 0, 1], '图是别的站的，都不摆')
   assert.equal(find({ ...on, dice: base.dice }, /padding-right:104px|dice-obj/).length, 0)
 })
 

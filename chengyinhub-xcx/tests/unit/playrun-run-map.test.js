@@ -39,9 +39,9 @@ test('开了掷骰：底图取不到也不编街道，只剩底色和这一套�
   assert.equal(c._sp, undefined, '还去取编街道那份'); assert.equal(c.data.plain, true); assert.match(c.data.pad, /^background:#/); assert.equal(c.data.src, '');
 });
 test('代码画的底：四种站数、四种屏，屏幕四角一直落在图上', () => {
-  const RF = require(X + '/pages/play/utils/route-fly.js'), TL = require(X + '/pages/playkit/components/route-fly/timeline.js'), { ring } = require(X + '/pages/playkit/utils/fly-land.js');
+  const RF = require(X + '/pages/play/utils/route-fly.js'), TL = require(X + '/pages/playkit/components/route-fly/timeline.js'), { ring } = require(X + '/pages/playkit/utils/fly-land.js'), { opening } = require(X + '/pages/playkit/components/route-fly/beside.js');
   for (const n of [1, 3, 7, 12]) for (const [W, H] of [[320, 568], [375, 667], [390, 844], [430, 932]]) for (const quick of [true, false]) {
-    const L = RF.layoutFromOrder(n), [l, t, r, b] = ring(L, [W, H]), tl = TL.timeline(L, { W, H, quick }); let bare = 0;
+    const L = RF.layoutFromOrder(n), [l, t, r, b] = ring(L, [W, H]), tl = opening(L, { W, H, quick }); let bare = 0;
     for (let ms = 0; ms <= tl.T_END; ms += 16) {
       const c = tl.frameAt(ms).cam, q = [[-l, -t], [L.W + r, -t], [L.W + r, L.H + b], [-l, L.H + b]].map(([x, y]) => TL.project(c, { x, y }, W, H, 0.6));
       if (q.some((p) => !p)) continue;   // 角转到镜头后面去了
@@ -79,8 +79,8 @@ test('走过的站照走的先后，缺经纬度的是 null', () => {
 
 /* ---------- 画：假显卡、假画布，记下传进去的每一个数 ---------- */
 const fake = () => { const log = []; const any = (name) => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 1 : any(k)), apply: () => any(name) });
-  const gl = new Proxy({ drawingBufferWidth: 585, drawingBufferHeight: 1266 }, { get: (o, k) => { if (k in o) return o[k]; if (/^[A-Z0-9_]+$/.test(k)) return k; return (...a) => { if (k === 'getProgramParameter') return a[1] === 'LINK_STATUS' ? true : 16; if (k === 'getShaderParameter') return true; if (k === 'getError') return 0; if (k === 'isContextLost') return false; if (k === 'getActiveUniform') return { name: 'T L D Z F H K S Q SS V A B C G M w o P fw rt up tv ez'.split(' ')[a[1]] || 'x' }; if (k === 'getActiveAttrib') return { name: ['a', 'b', 'u', 'c', 'm'][a[1]] || 'x' }; if (/^(uniform|draw)/.test(k)) log.push(k + a.slice(1).join()); if (k === 'bufferData' && a[2] === 'DYNAMIC_DRAW') log.push(Array.from(a[1]).join()); if (k === 'deleteTexture') log.gone = (log.gone || 0) + 1; if (k === 'createTexture') log.made = (log.made || 0) + 1; return {}; }; } });
-  const make = (width, height) => { assert.ok(width <= 1365 && height <= 1365, `画布太大 ${width}×${height}`); const x = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'measureText' ? (s) => ({ width: String(s).length * 50 }) : k === 'getImageData' ? (a, b, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : /^create/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } }); return { width, height, getContext: () => x }; };
+  const gl = new Proxy({ drawingBufferWidth: 585, drawingBufferHeight: 1266 }, { get: (o, k) => { if (k in o) return o[k]; if (/^[A-Z0-9_]+$/.test(k)) return k; return (...a) => { if (k === 'getProgramParameter') return a[1] === 'LINK_STATUS' ? true : 16; if (k === 'getShaderParameter') return true; if (k === 'getError') return 0; if (k === 'texImage2D' && a.length === 6 && a[5] && a[5].url) (a[5].gl ? (log.tex = log.tex || []) : (log.dead = log.dead || [])).push(a[5].url); if (k === 'isContextLost') return false; if (k === 'getActiveUniform') return { name: 'T L D Z F H K S Q SS V A B C G M w o P fw rt up tv ez'.split(' ')[a[1]] || 'x' }; if (k === 'getActiveAttrib') return { name: ['a', 'b', 'u', 'c', 'm'][a[1]] || 'x' }; if (/^(uniform|draw)/.test(k)) log.push(k + a.slice(1).join()); if (k === 'bufferData' && a[2] === 'DYNAMIC_DRAW') log.push(Array.from(a[1]).join()); if (k === 'deleteTexture') log.gone = (log.gone || 0) + 1; if (k === 'createTexture') log.made = (log.made || 0) + 1; return {}; }; } });
+  const make = (width, height) => { assert.ok(width <= 1365 && height <= 1365, `画布太大 ${width}×${height}`); let inked = false; const x = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'drawImage' ? (im) => { if (im.blank) return; if (im.gl) log.blank = (log.blank || 0) + 1; else { inked = true; if (im.url) (log.drew = log.drew || new Set()).add(im.url); } } : k === 'fillText' ? (s) => { (log.text = log.text || []).push(s); } : k === 'measureText' ? (s) => ({ width: String(s).length * 50 }) : k === 'getImageData' ? (a, b, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(inked ? 255 : 0) }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : /^create/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } }); return { width, height, getContext: () => x }; };
   return { gl, make, log }; };
 const film = async (stops, o = {}) => { const f = fake(), [sw, sh] = o.size || [390, 844]; return { ...f, film: await open({ gl: f.gl, make: f.make, sw, sh, look: 'stardust', stops, sheets: { idle: Promise.resolve({}), cheer: Promise.resolve({}), walkf: Promise.resolve({}) }, cell: () => ({ w: 420, h: 420 }), pics: stops.map(() => Promise.resolve(null)), alive: () => true, wait: () => Promise.resolve(true), rest: () => Promise.resolve(), ...o }) }; };
 const some = (n, f) => Array.from({ length: n }, (_, i) => ({ name: `第${i + 1}站`, ...f(i) }));
@@ -96,18 +96,34 @@ test('同一毫秒画两次一样，倒着拨也一样；放掉以后一张贴�
   const out = (t) => { log.length = 0; m.gone(t, 5000 + t); return log.slice(-6).join('|'); }; out(0); const b = out(200); out(400); assert.equal(out(200), b);
   m.off(); m.off(); assert.equal(log.gone, log.made); m.frame(1, 1); m.gone(1, 1);
 });
+test('走过的线一根连到宠物脚下：四套每 16 毫秒查一格，停下来看全程以前底图不抢在前面亮，里面也没有另画一条', async () => {
+  for (const look of ['stardust', 'paper', 'survival', 'cyber']) for (const n of ['3 站', '9 站']) {
+    const { film: m, log } = await film(CASES[n], { look, sheets: Object.fromEntries(['idle', 'cheer', 'walkf', 'walkr', 'walkb'].map((k) => [k, Promise.resolve({})])) }); let seen = 0, was = 0
+    for (let t = way.UP; t <= m.ms; t += 16) {
+      log.length = 0; m.frame(t, t); const four = log.filter((s) => /^uniform4f/.test(s)).map((s) => s.slice(9).split(',').map(Number)), road = four.find((q) => q[1] === 1 && q[3] === 0 && q[2] === t / 1000); if (!road) continue
+      const city = four.find((q) => q[2] === t / 1000 && q[3] === 1), v = log.find((s) => /^-?[\d.]/.test(s)).split(',').map(Number), quads = []; for (let i = 0; i < v.length; i += 78) quads.push({ x: (v[i] + v[i + 13]) / 2, y: v[i + 1], h: v[i + 27] - v[i + 1], m: v.slice(i + 9, i + 13) })
+      const spot = quads.find((q) => q.m[0] === 6 && q.m[1] === 2), pet = quads.find((q) => q.m[0] === 4); assert.ok(spot && pet, look + t)
+      assert.ok(road[0] >= was - 1e-9, '线往回缩了'); was = road[0]; seen++
+      if (t < way.LEAD + way.MS - 1000) { assert.ok(Math.abs(pet.x - spot.x) < 1 && Math.abs(pet.y + pet.h * .955 - spot.y - spot.h / 2) < 1, `${look} ${n} ${t} 脚不在线头上`); assert.ok(city[0] <= road[0] + 1e-9, `${look} ${t} 前面先亮了`) }
+    }
+    assert.ok(seen > 150 && was > 0.999, look + seen); m.off()
+  }
+  for (const f of ['stardust', 'paper', 'survival']) { const lit = fs.readFileSync(`${D}/land-${f}.js`, 'utf8'); assert.doesNotMatch(lit, /css\(ink, \.9\)|\[1\.6, \.5\]|far < 7\.5/); }
+});
 test('连着掉帧轻一档，切后台回来那一下不算', async () => { const { film: m } = await film(CASES['3 站']); for (let i = 0; i < 9; i++) m.pace(40); m.pace(4000); assert.equal(m.level, 0); for (let i = 0; i < 10; i++) m.pace(40); assert.equal(m.level, 1); });
 test('一站经纬度都没有：不画，抛出去', async () => { await assert.rejects(film(some(3, () => ({ lat: null, lng: null })))); });
 test('备到一半人走了：停手，贴图放干净', async () => { let n = 0; const f = fake(); await assert.rejects(open({ gl: f.gl, make: f.make, sw: 390, sh: 844, look: 'paper', stops: CASES['3 站'], sheets: {}, cell: () => ({}), pics: [null, null, null].map(() => Promise.resolve(null)), wait: () => Promise.resolve(true), rest: () => Promise.resolve(), alive: () => ++n < 3 })); assert.equal(f.log.gone, f.log.made); });
 
 /* ---------- 组件：点、切后台、收掉 ---------- */
-async function mount(data, reduced) {
-  const f = fake(); let def, now = 1000, raf = [], drew = []; const real = Date.now, canvas = { width: 0, height: 0, getContext: () => f.gl, createImage() { const im = {}; setImmediate(() => im.onerror && im.onerror()); return im; }, requestAnimationFrame: (fn) => { raf.push(fn); return raf.length; }, cancelAnimationFrame: () => { raf = []; } };
-  global.Component = (d) => { def = d; }; global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 3 }), createOffscreenCanvas: ({ width, height }) => f.make(width, height) }; delete require.cache[require.resolve(D + '/index.js')]; require(D + '/index.js');
+async function mount(data, reduced, img) {
+  const f = fake(); let def, now = 1000, raf = [], drew = []; const real = Date.now, canvas = { width: 0, height: 0, getContext: () => f.gl, createImage: () => picture(true), requestAnimationFrame: (fn) => { raf.push(fn); return raf.length; }, cancelAnimationFrame: () => { raf = []; } };
+  // 照手机的规矩：图认建它的那块画布。img(url) 给了就读得到，不给一律下不来
+  const made = [], picture = (gl) => { const im = { gl }; let src = ''; Object.defineProperty(im, 'src', { get: () => src, set: (u) => { src = u; if (u) setImmediate(() => { const got = img && img(u); if (got) { Object.assign(im, { url: u, width: 420, height: 420 }, got); if (im.onload) im.onload(); } else if (im.onerror) im.onerror(); }); } }); return im; };
+  global.Component = (d) => { def = d; }; global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 3 }), createOffscreenCanvas: ({ width, height }) => { const c = f.make(width, height); c.createImage = () => picture(false); made.push(c); return c; } }; delete require.cache[require.resolve(D + '/index.js')]; require(D + '/index.js');
   const seen = [], c = { ...def.methods, data: { ...def.data, look: 'stardust', reduced: !!reduced, data, show: true }, setData(p, cb) { Object.assign(this.data, p); if (cb) cb(); }, triggerEvent: (n, d) => seen.push(n === 'act' ? d.payload.step : n), createSelectorQuery: () => ({ select: () => ({ fields: () => ({ exec: (cb) => cb([{ node: canvas }]) }) }) }) };
   def.lifetimes.attached.call(c); for (let i = 0; i < 400 && !seen.length; i++) await new Promise((r) => setTimeout(r, 5));
   Date.now = () => now; const tick = (ms) => { for (let t = 0; t < ms; t += 40) { now += 40; const q = raf; raf = []; q.forEach((fn) => fn()); } };
-  return { c, def, seen, tick, canvas, drew, waiting: () => raf.length, late: (ms) => { now += ms; }, feed(d) { c.data.data = d; def.observers['show, data'].call(c, true, d); }, end() { Date.now = real; def.lifetimes.detached.call(c); delete global.Component; delete global.wx; } };
+  return { c, def, seen, tick, canvas, drew, log: f.log, made, waiting: () => raf.length, late: (ms) => { now += ms; }, feed(d) { c.data.data = d; def.observers['show, data'].call(c, true, d); }, end() { Date.now = real; def.lifetimes.detached.call(c); delete global.Component; delete global.wx; } };
 }
 const DATA = { stops: CASES['3 站'], art: {} };
 test('组件：走完停住说一次 done；护照画出来才收拢，收完说 gone，画布放掉', async (t) => {
@@ -121,6 +137,23 @@ test('组件：切后台停在那一刻，回来接着走；显卡被收走就�
 });
 test('组件：减弱动态是短版，事情一样：出来、停住、淡掉', async (t) => { const m = await mount(DATA, true); t.after(() => m.end()); m.tick(1160); assert.deepEqual(m.seen, ['up', 'done']); m.feed({ ...DATA, out: true }); m.tick(480); assert.deepEqual(m.seen, ['up', 'done', 'gone']); });
 test('组件：走到一半拆掉，什么都不留', async (t) => { const m = await mount(DATA); m.tick(500); const { canvas } = m; m.end(); assert.equal(canvas.width, 1); assert.equal(m.c._job, null); assert.equal(m.waiting(), 0); });
+
+const PICS = { stops: CASES['3 站'].map((s, i) => ({ ...s, pic: `pic${i}` })), art: Object.fromEntries(['idle', 'walkf'].map((k) => [k, { url: `pet-${k}`, w: 420, h: 420 }])), map: null };
+const warned = (t) => { const out = [], was = console.warn; console.warn = (s) => out.push(String(s)); t.after(() => { console.warn = was; }); return out; };
+test('组件：站图和宠物画得出来（手机上图认建它的画布）；远景照旧直接上贴图；离页全放掉', async (t) => {
+  const warns = warned(t), m = await mount({ ...PICS, warm: true, far: { src: 'far-big', tiny: 'far-tiny' } }, false, () => ({})); t.after(() => m.end());
+  for (let i = 0; i < 400 && !(m.c._job && m.c._job.full); i++) await new Promise((r) => setTimeout(r, 5));
+  assert.ok(m.c._job.full, '底没备好'); assert.equal(m.log.blank || 0, 0, '有图画过去是空的'); assert.deepEqual([...m.log.drew].sort(), ['pet-idle', 'pet-walkf', 'pic0', 'pic1', 'pic2']);
+  assert.ok(m.log.tex.includes('far-big')); assert.deepEqual(m.log.dead || [], [], '直接上贴图的图建错了画布'); assert.deepEqual(warns, []);
+  m.end(); assert.ok(m.made.every((c) => c.width <= 1 && c.height <= 1), '画布没放掉');
+});
+test('组件：图读到了、画出来却是空的，当没取到：站牌写站名，宠物那个动作不要，报一行不写地址', async (t) => {
+  const warns = warned(t), m = await mount({ ...PICS, warm: true }, false, (u) => ({ blank: u === 'pic1' || u === 'pet-walkf' })); t.after(() => m.end());
+  for (let i = 0; i < 400 && !(m.c._job && m.c._job.full); i++) await new Promise((r) => setTimeout(r, 5));
+  assert.ok(m.log.text.join('').includes('第2站'), '空图那一站没写站名');
+  assert.deepEqual(warns.sort(), ['[run-map] 宠物图画出来是空的', '[run-map] 站图画出来是空的']);
+  const reads = warns.length; m.c._begin(m.c._job); m.tick(4900); assert.ok(m.seen.includes('done')); assert.equal(warns.length, reads);
+});
 
 test('手机上看得见：不用 fixed，自己那一层铺满，开了 virtualHost', () => {
   const css = fs.readFileSync(D + '/index.wxss', 'utf8'); for (const f of ['index.wxss', 'index.wxml', 'index.js']) assert.doesNotMatch(fs.readFileSync(path.join(D, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ''), /fixed/);

@@ -12,7 +12,7 @@ function page(o = {}) {
     fmNodes: nodes.map((n) => ({ nodeId: n.nodeId, num: n.nodeId, lat: n.lat, lng: n.lng })), fmPolyline: [{ points: [], color: '#FFFFFF', width: 6, arrowLine: true }] },
     setData(d) { Object.keys(d).forEach((k) => { const a = k.split('.'), z = a.pop(); a.reduce((q, i) => q[i], p.data)[z] = d[k] }) },
     onDiceFeel() { log.push('震') }, _flushTrail() {}, openMapPopup() { log.push('旧弹层') }, _startHeading() {}, _stopHeading() {} }
-  const top = T.methods(() => {}); Object.assign(p, M.methods(), { onNavTap: top.onNavTap, _setNav: top._setNav, foldNavMap: top.foldNavMap }, { openStoryMap() { if (!p._diceMapOpen()) log.push('没接') } }, o.page); Object.assign(p.data, o.data)
+  const top = T.methods(() => {}); Object.assign(p, M.methods(), { onDiceMapPin(e) { p._mapPin(e) }, onDiceMapBlank() { p._mapBlank() } }, { onNavTap: top.onNavTap, _setNav: top._setNav, foldNavMap: top.foldNavMap }, { openStoryMap() { if (!p._diceMapOpen()) log.push('没接') } }, o.page); Object.assign(p.data, o.data)
   return p
 }
 test('罗盘 → 小地图 → 整条路线；旧的导航卡不再出现', () => {

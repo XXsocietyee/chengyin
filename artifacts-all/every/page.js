@@ -23,9 +23,11 @@ const { open } = require(path.join(SEE, 'lib.js'));
 const NAMES = ['旧书店', '失物招领处', '老邮局', '钟楼', '河边长椅', '唱片行', '末班车站', '照相馆'], T0 = Date.UTC(2026, 11, 23, 5, 10);
 const REPORT = { completionKind: 'LEGITIMATE_COMPLETION', startedAt: '2026-12-23 13:10:00', completedAt: '2026-12-23 15:40:00', nodes: [], rewards: { nodes: [{ nodeId: 9001, status: 'claimed', reward: '到店券:一杯热茶' }, { nodeId: 9002, status: 'pending', claimableAt: 1, reward: '老板留的一张明信片' }] } };
 const RUN = { enabled: true, phase: 'STORY', stat: { hp: 4, sta: 9, luck: 1 }, start: { n: 15, ok: true }, echo: [] }; // 掷骰：开局掷过、分好点，在路上
-let n = 8;
+const ALL = +(process.env.STOPS || 8); let n = 8;
 const body = (d) => {
-  d.nodes.forEach((q, i) => { Object.assign(q, { name: NAMES[i], done: i < n, doneAt: i < n && kind !== '老场次' ? T0 + i * 102e4 : null }); if (kind !== '老场次') Object.assign(q, { latitude: 31.2 + i / 500, longitude: 121.4 + i / 700, imgUrl: `/img/cover${i % 3 + 1}.jpg`, picUrl: i < n && i % 3 === 0 && kind !== '没拍' ? `/img/cover${i % 3 + 1}.jpg` : '' }); d.routeState.nodeStates[q.nodeId] = i < n ? 'COMPLETED' : 'PLAYABLE'; });
+  while (d.nodes.length < ALL) { const i = d.nodes.length, id = 9001 + i; d.nodes.push({ ...d.nodes[i % 8], nodeId: id, sortId: i + 1 }); d.chapters[3].blocks.push({ type: 'node', nodeId: id }); }
+  if (ALL < 8) { const on = new Set(d.nodes.splice(ALL).map((q) => q.nodeId)); d.chapters.forEach((c) => { c.blocks = c.blocks.filter((b) => !on.has(b.nodeId)); }); }
+  d.nodes.forEach((q, i) => { Object.assign(q, { name: NAMES[i % 8], done: i < n, doneAt: i < n && kind !== '老场次' ? T0 + i * 102e4 : null }); if (kind !== '老场次') Object.assign(q, { latitude: 31.2 + i / 500, longitude: 121.4 + i / 700, imgUrl: `/img/cover${i % 3 + 1}.jpg`, picUrl: i < n && i % 3 === 0 && kind !== '没拍' ? `/img/cover${i % 3 + 1}.jpg` : '' }); d.routeState.nodeStates[q.nodeId] = i < n ? 'COMPLETED' : 'PLAYABLE'; });
   const next = d.nodes[n]; Object.assign(d.routeState, { status: next ? 'ACTIVE' : 'COMPLETED', version: n + 1, currentNodeId: next ? next.nodeId : null, recommendedNodeId: next ? next.nodeId : null });
   if (kind === '颂歌') d.topicId = 9920001; if (kind === '自由') { d.mode = 2; d.topicName = '样例街区'; } if (kind !== '老场次') d.topicCover = '/img/cover3.jpg';
 };
@@ -57,6 +59,6 @@ const quiet = async (T) => { // 照玩家的走法：出发页点开始，路线
   if (kind !== '老场次') await visit(8, '走完', async (T) => { await T.page("(p._passClose(), p._passWalking = true, p._chapterTrailRead = {701: 1, 702: 1, 703: 1, 704: 1}, p._passFinish(), 1)"); await T.until(BOOK, '护照'); await T.run(4500); });
   if (kind === '城市') await visit(8, '回到路线', async (T) => { await T.until(BOOK, '护照'); await T.run(600); await T.page("(p.onPass({ type: 'act', detail: { type: 'route' } }), 1)"); await T.until('d.showFinish', '完成面板'); await T.run(3000); });
   // 翻到路线卡那一面（卡要现画，画不出来就没有这一面，用封面顶一张）
-  if (kind === '城市') await visit(8, '路线卡那面', async (T) => { await T.until(BOOK, '护照'); await T.run(9000); if (!(await T.page("!!(d.pass.data.trips[0].card)"))) await T.page("(p.setData({ 'pass.data.trips': [Object.assign({}, d.pass.data.trips[0], { card: { url: '/img/cover2.jpg', title: '最后一件失物' } })] }), 1)"); await T.run(2500); for (let i = 0; i < 6 && !(await T.page("p.selectComponent('#passBook').data.pair")); i += 1) { await T.pg.evaluate(([x, h]) => window.SHOT.live.step({ drag: [x, h * .66, x, h * .36], ms: 260 }), [T.o.w / 2, T.o.h]); await T.run(2500); } });
+  if (kind === '城市') await visit(ALL, '路线卡那面', async (T) => { await T.until(BOOK, '护照'); await T.run(9000); if (!(await T.page("!!(d.pass.data.trips[0].card)"))) await T.page("(p.setData({ 'pass.data.trips': [Object.assign({}, d.pass.data.trips[0], { card: { url: '/img/cover2.jpg', title: '最后一件失物' } })] }), 1)"); await T.run(2500); for (let i = 0; i < 16 && !(await T.page("p.selectComponent('#passBook').data.pair")); i += 1) { await T.pg.evaluate(([x, h]) => window.SHOT.live.step({ drag: [x, h * .66, x, h * .36], ms: 260 }), [T.o.w / 2, T.o.h]); await T.run(2500); } });
   await visit(8, '从票夹重开', async (T) => { await T.until(BOOK, '护照'); await T.run(1200); });
 })().catch((e) => { console.error('不过', kind, look, e.message.slice(0, 700)); process.exit(1); });

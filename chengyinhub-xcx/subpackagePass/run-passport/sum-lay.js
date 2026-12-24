@@ -1,5 +1,6 @@
 // 末世、星尘两套「数」「得到的」「路线卡」共用的排法：写什么、多大、摆在哪。不画，不碰 wx。
 // 一句话切成几截 [字, 大小是这一句的几倍]，数大、单位小，写在同一条底线上
+const { seat } = require('./route-seat.js');
 const GAP = .06, BASE = .36;      // 截和截之间；底线离正中多远（都是字号的倍数）
 const LEAST = .042;                                 // 这几页最小的字：页宽的倍数
 const comma = (v) => (v < 1e4 ? String(v) : String(v).replace(/^\d+/, (s) => s.replace(/\B(?=(\d{3})+$)/g, ','))); // 上万才分节
@@ -51,9 +52,11 @@ function place(im, b) { const a = b.w / im.width, c = b.h / im.height, k = Math.
 /* 路线卡：图在上头占满，结局那一句在图下面；没有那一句就把主题名写大。
    tell(字, 宽, 高, 最大) 回 {h}，由各套自己排字。回 {pic 图的框, text: {q, x, y}} */
 function card(im, { said, title }, W, S, tell) {
+  const E = W * .014; // 站离图边至少这么远
   const m = W * .035, w = W - m * 2, foot = S - W * .085, q = said ? tell(said, w, W * .24, W * .058) : title ? tell(title, w, W * .16, W * .105) : null;
   const top = foot - (q ? q.h + m * .9 : 0);
-  return { pic: place(im, { x: m, y: m, w, h: top - m }), text: q && { q, x: m, y: foot - q.h - m * .2 } };
+  const room = { x: m, y: m, w, h: top - m };
+  return { pic: im.spots ? seat(im, room, S / 2, { side: E, top: E, bottom: E }, W * .008) : place(im, room), text: q && { q, x: m, y: foot - q.h - m * .2 } };
 }
 // 整跨页的画法按半页交：o.up 真画上半、假画下半、不给就两半一起。draw(半页, up) 里左上角是那半页的角
 async function both(x, H, up, draw) { for (const u of up == null ? [true, false] : [!!up]) { x.save(); if (up == null && !u) x.translate(0, H); try { await draw(u); } finally { x.restore(); } } }

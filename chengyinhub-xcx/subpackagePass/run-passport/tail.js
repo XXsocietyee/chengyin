@@ -1,6 +1,7 @@
 // 盖章后面那几个跨页（得到的、数、路线卡）的平画法：纯底加大字。平页那一套用它。
 // paintTail(x, {W, H}, face, up, ink)：画一面，up 真是上页。face = {kind, side, data}，side 是 wide 时上下两页是同一样东西。只画字和图，不碰底、不碰 wx
 const { fat } = require('./kit.js');
+const { seat } = require('./route-seat.js');
 const { shade } = require('./skins/passport.js');
 
 const L = .06, SMALL = .044; // 都是页宽的倍数
@@ -37,8 +38,9 @@ function got(x, { W, H }, { side, data: d }, up) {
 }
 // 图铺满上下两页，那一句压在最下面
 function card(x, { W, H }, { data: d }, up) {
-  const im = d.image, k = Math.max(W / im.width, 2 * H / im.height), w = im.width * k, h = im.height * k; x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); x.drawImage(im, (W - w) / 2, H - h / 2 - (up ? 0 : H), w, h);
-  const s = d.said || d.title; if (!up && s) { const a = [...s], w = W * .92, n = Math.max(1, Math.min(3, Math.ceil(a.length * W * SMALL / w))), b = { x: W * .04, y: H - W * (.02 + n * .07), w, h: W * n * .07 }, m = Math.ceil(a.length / n); x.fillStyle = shade(.62); x.fillRect(0, b.y - W * .02, W, H); x.fillStyle = '#fff'; for (let i = 0; i < n; i += 1) word(x, a.slice(i * m, i * m + m).join(''), { ...b, y: b.y + i * b.h / n, h: b.h / n }, W * .05, W); } // ds-ok: 压在图上
+  const im = d.image, k = Math.max(W / im.width, 2 * H / im.height), w = im.width * k, h = im.height * k, s = d.said || d.title, rows = s ? Math.max(1, Math.min(3, Math.ceil([...s].length * SMALL / .92))) : 0; x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
+  if (im.spots) { const E = W * .014, q = seat(im, { x: 0, y: 0, w: W, h: 2 * H - (rows ? W * (.05 + rows * .07) : 0) }, H, { side: E, top: E, bottom: E }, W * .008), { from: f } = q; x.fillStyle = shade(.62); x.fillRect(0, 0, W, H); x.drawImage(im, f.x, f.y, f.w, f.h, q.x, q.y - (up ? 0 : H), q.w, q.h); } else x.drawImage(im, (W - w) / 2, H - h / 2 - (up ? 0 : H), w, h);
+  if (!up && s) { const a = [...s], w = W * .92, n = rows, b = { x: W * .04, y: H - W * (.02 + n * .07), w, h: W * n * .07 }, m = Math.ceil(a.length / n); x.fillStyle = shade(.62); x.fillRect(0, b.y - W * .02, W, H); x.fillStyle = '#fff'; for (let i = 0; i < n; i += 1) word(x, a.slice(i * m, i * m + m).join(''), { ...b, y: b.y + i * b.h / n, h: b.h / n }, W * .05, W); } // ds-ok: 压在图上
   x.restore();
 }
 // 没走到的站：空的章圈，外圈实、里圈虚。上半两个下半两个，只有一个就在中缝上
