@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict'
-/* 照 jia-page/pair.js 改的，多了：滚着不画（gl.js）、--scale、--side web|mini、--jobs 文件、--mask 多拍一张遮罩、--video 连续帧、网页三个做法 --v 0|1|2。
+/* 照 jia-page/pair.js 改的，多了：滚着不画（gl.js）、--scale、--side web|mini、--jobs 文件、--mask 多拍一张遮罩。连续帧见 film.js。
    对照图：网页、小程序同一主题、同一落点、同一毫秒，各出一张原尺寸 png（三倍）。
    node pair.js --site <proto/run/site> --pets <pet-art/peng> --out <目录> [--only 名字,名字] [--xcx <打了 r7-jia-ball.patch 的 chengyinhub-xcx>]
    产品代码一个字不动，只在截图时换三样：随机数两边同一颗种子；小程序最后停的位置挪到网页停的位置（用它自己 plan.shift 那条路，慢慢摊进去；第 6 条两边都指定停在最靠边的地方）；像素比改成 3。
@@ -9,9 +9,12 @@ const fs = require('node:fs'), path = require('node:path')
 const o = {}; for (let a = process.argv.slice(2), i = 0; i < a.length; i += 2) o[a[i].slice(2)] = a[i + 1]
 const XCX = path.resolve(o.xcx || path.join(__dirname, '../../../../../chengyinhub-xcx')), SHOT = path.join(XCX, 'scripts/dice-shot')
 const { SITE, launch, openPage } = require(path.join(SHOT, 'browser.js')), { buildPage } = require(path.join(SHOT, 'page.js')), { rng } = require(path.join(XCX, 'pages/playrun/components/run-ball/engine/sim.js'))
-const JOBS = require(path.resolve(o.jobs || path.join(__dirname, 'jobs.js'))), Z = +o.scale || 3, GLJ = `(${require('./gl.js')})();window.__V=${+o.v || 0};`, F = 1000 / 60 + 1e-7
+const JOBS = require(path.resolve(o.jobs || path.join(__dirname, 'jobs.js'))), Z = +o.scale || 3, GLJ = `(${require('./gl.js')})();`, F = 1000 / 60 + 1e-7
 const back = (j, n) => !!j.back && n * F >= j.back - 0.1 && (n - 1) * F < j.back - 0.1   // 第几毫秒按返回
 const hand = (j, n) => { const t = n * F; if (!j.hand || t < j.hand) return null; const u = t - j.hand; if (u > j.hold) return u - F <= j.hold ? ['up', 0] : null; return [u < F ? 'down' : 'move', Math.sin(Math.min(1, u / 260) * Math.PI / 2) * j.far] }
+
+/* 停稳前那一段：滚着的时候先都拍下来，停稳了只留最后 j.pre 张，按离停稳还有几毫秒改名 */
+const keepPre = (j, k, side, roll) => { if (!j.pre) return; const l = fs.readdirSync(o.out).filter((f) => f.startsWith(k)).sort(); l.forEach((f, i) => { const p = path.join(o.out, f); if (i < l.length - j.pre) fs.unlinkSync(p); else fs.renameSync(p, path.join(o.out, `${j.name}-${side}-${j.label}${(+f.slice(2, -4) - 1000) * F - roll - 0.05}毫秒.png`)) }) }
 
 async function web(b, j) {
   const { page, errors, close } = await openPage(b, { w: 1440, h: 1000, scale: Z, mounts: { '/': path.resolve(o.site) } })
@@ -19,6 +22,7 @@ async function web(b, j) {
   await page.addInitScript(GLJ)
   await page.addInitScript(() => { const all = document.getAnimations.bind(document); document.getAnimations = () => all().filter((x) => !x.timeline || x.timeline instanceof DocumentTimeline) })
   await page.addInitScript(`${fs.readFileSync(path.join(SHOT, 'vtime.js'), 'utf8')};window.__vt=makeVTime(true);window.__rng=${rng.toString()};`)
+  if (j.pre) await page.exposeFunction('__shot', (i) => page.screenshot({ path: path.join(o.out, `_w${1000 + i}.png`), clip: page.__clip }))
   await page.goto(`${SITE}/index.html`); await page.waitForFunction(() => window.RP && document.fonts.status === 'loaded', null, { polling: 50, timeout: 20000 })
   await page.evaluate(async (j) => {
     const s = document.createElement('style'); s.textContent = `#ph{width:${j.w}px!important;height:${j.h}px!important;border-radius:0!important;-webkit-mask-image:none!important;mask-image:none!important;box-shadow:none!important}
@@ -29,11 +33,12 @@ async function web(b, j) {
     if (j.kind === 'mid') { RP.go('snd'); await __vt.adv(2600, 60); Object.assign(ST(), { hp: 5, sta: 9, luck: 4 }); DICE.force = j.n; DICE.open({ need: 16, say: j.say, bonus: Array.from({ length: 5 }, () => ({ k: 'hp', n: 1, t: '一颗心，加 1' })) }) } else { RP.go('start', String(j.n)) }
     for (let i = 0; i < 400 && !(DICE.cur && DICE.cur.st === 'wait'); i++) await __vt.adv(16, 16); if (DICE.cur.st !== 'wait') throw new Error('没轮到掷'); window.__t0 = performance.now(); window.__mute = !!j.throw
   }, j)
+  page.__clip = await page.locator('#ph').boundingBox()
   if (j.throw) {
     await page.evaluate(async (j) => { await __vt.adv(900, 30); Math.random = __rng(j.seed || 5); DICE.force = j.n; window.__want = j.want || null; DICE.cur.cast(j.throw); window.__t0 = performance.now() }, j)
-    if (j.from === 'land') await page.evaluate(async (F) => { for (let i = 0; i < 400 && DICE.cur.st === 'roll'; i++) { window.__mute = !(DICE.cur.die.log && DICE.cur.die.log.slow); await __vt.adv(F, F) } window.__mute = false; window.__roll = performance.now() - __t0; window.__t0 = performance.now() }, F)
+    if (j.from === 'land') await page.evaluate(async ([F, j]) => { for (let i = 0; i < 400 && DICE.cur.st === 'roll'; i++) { if (j.pre && i % 2 && DICE.cur.die.log && DICE.cur.die.log.slow) await __shot(i); window.__mute = !(DICE.cur.die.log && DICE.cur.die.log.slow); await __vt.adv(F, F) } window.__mute = false; window.__roll = performance.now() - __t0; window.__t0 = performance.now() }, [F, { pre: j.pre }])
   }
-  const box = await page.locator('#ph').boundingBox(), out = { shots: [], info: {} }
+  keepPre(j, '_w', '网页', await page.evaluate(() => window.__roll)); const box = await page.locator('#ph').boundingBox(), out = { shots: [], info: {} }
   let n = 0; for (const at of j.at) {
     for (; (n + 1) * F <= at + 0.1; n++) { const ev = hand(j, n); await page.evaluate(async ([ev, F, r, last, bk]) => { if (ev && __me.el.isConnected) __me.el.dispatchEvent(new PointerEvent('pointer' + ev[0], { bubbles: true, cancelable: true, pointerId: 1, clientX: r.x + r.width / 2 + ev[1], clientY: r.y + 420 })); window.__mute = !last; if (bk) DICE.cur.back(); await __vt.adv(F, F) }, [ev, F, box, (n + 2) * F > at + 0.1, back(j, n)]) }
     const file = (q) => path.join(o.out, q === 'web' || q === 'mask' ? `${j.name}-网页-${j.label}${at}毫秒${q === 'mask' ? '-遮罩' : ''}.png` : `_${j.name}-${at}-${q}.png`), clip = { x: box.x, y: box.y, width: j.w, height: j.h }
@@ -48,8 +53,9 @@ async function web(b, j) {
 async function mini(b, j, w, html) {
   const { page, errors, lost, close } = await openPage(b, { w: j.w, h: j.h, scale: Z, mounts: { '/page.html': html, '/fs': '/', ['/fs' + XCX + '/__pets']: o.stage, '/__pets': o.stage, '/__bg': path.resolve(o.out), '/fonts': path.join(path.resolve(o.site), 'assets/fonts') } })
   await page.addInitScript(GLJ)
+  if (j.pre) await page.exposeFunction('__shot', (i) => page.locator('#phone').screenshot({ path: path.join(o.out, `_m${1000 + i}.png`) }))
   await page.goto(`${SITE}/page.html`)
-  await page.evaluate(async ([j, land]) => {
+  await page.evaluate(async ([j, land, land0]) => {
     const f = (n, u) => { const q = new FontFace(n, `url(/fonts/${u})`); document.fonts.add(q); return q.load() }; await Promise.all([f('CyWenKai', 'wenkai-sub.woff2'), f('CyMaShan', 'mashan.woff2')])
     window.__land = land; await SHOT.open({ scene: j.scene, look: j.look, pal: j.pal, pet: 'peng', reduced: false, force: [], w: j.w, h: j.h }); Math.random = __rng(j.seed || 5)
     const find = (f) => { for (const e of document.querySelectorAll('#phone *')) { const i = e.inst; if (!i) continue; for (const c of [i, ...Object.values(i)]) if (c && typeof c === 'object' && f(c)) return c } return null }
@@ -57,9 +63,11 @@ async function mini(b, j, w, html) {
     if (j.ball) { window.__b = await until(() => find((c) => c._game && c._game.sim), 300); return }
     const d = window.__d = await until(() => find((c) => c._s && c._s.flow && c._s.flow.st === 'wait'), 600)
     if (!j.throw) return; window.__mute = true
-    await SHOT.vt.adv(900, 30); Math.random = __rng(j.seed || 5); d._s.flow.cast(j.throw)
-    if (j.from === 'land') { const F = 1000 / 60 + 1e-7; let t = 0; for (let i = 0; i < 500 && /^(net|roll)$/.test(d._s.flow.st); i++) { window.__mute = !(d._s.die.body.U.dimN > .02); await SHOT.vt.adv(F, F); t += F; } window.__mute = false; window.__roll = t; window.__at = [d._s.die.pos, d._s.geo().cam] }
-  }, [j, w.land])
+    await SHOT.vt.adv(900, 30); if (j.pre) for (const [sel, u] of land0) { const im = new Image(); im.src = u; await im.decode(); document.querySelector(sel).style.backgroundImage = `url(${u})` }   // 停稳前那一段的底图用停稳那一格的
+    Math.random = __rng(j.seed || 5); d._s.flow.cast(j.throw)
+    if (j.from === 'land') { const F = 1000 / 60 + 1e-7; let t = 0; for (let i = 0; i < 500 && /^(net|roll)$/.test(d._s.flow.st); i++) { if (j.pre && i % 2 && d._s.die.body.U.dimN > .02) await __shot(i); window.__mute = !(d._s.die.body.U.dimN > .02); await SHOT.vt.adv(F, F); t += F; } window.__mute = false; window.__roll = t; window.__at = [d._s.die.pos, d._s.geo().cam] }
+  }, [j, w.land, w.shots.length ? [['.pg__bg', '/__bg/' + encodeURIComponent(path.basename(w.shots[0].bg))], ['.pg__sys', '/__bg/' + encodeURIComponent(path.basename(w.shots[0].sys))]] : []])
+  keepPre(j, '_m', '小程序', await page.evaluate(() => window.__roll))
   let n = 0; for (const s of w.shots) {
     for (; (n + 1) * F <= s.at + 0.1; n++) { const ev = hand(j, n); await page.evaluate(async ([ev, F, W, last, bk]) => { const b = window.__b; if (ev && b._game) { const p = { clientX: W / 2 + ev[1], clientY: 420 }; if (ev[0] === 'up') b.onUp({ touches: [], changedTouches: [p] }); else b[ev[0] === 'down' ? 'onDown' : 'onMove']({ touches: [p], changedTouches: [p] }) } window.__mute = !last; if (bk) window.__d._back(null); await SHOT.vt.adv(F, F) }, [ev, F, j.w, (n + 2) * F > s.at + 0.1, back(j, n)]) }
     await page.evaluate(async (q) => { for (const [sel, u] of q) { const im = new Image(); im.src = u; await im.decode(); document.querySelector(sel).style.backgroundImage = `url(${u})` } await SHOT.vt.paint() }, [['.pg__bg', '/__bg/' + encodeURIComponent(path.basename(s.bg))], ['.pg__sys', '/__bg/' + encodeURIComponent(path.basename(s.sys))]])
