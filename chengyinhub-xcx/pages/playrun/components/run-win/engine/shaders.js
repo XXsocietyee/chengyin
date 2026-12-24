@@ -126,4 +126,6 @@ void main(){float d=tri(l)-v.x,b,a=0.;vec3 c=mix(sA,sF,.15+.4*v.w);if(look==0)b=
   else if(look==2)b=smoothstep(8.,-10.,d)*(.26+.2*N(l*.05+v.y*9.))+exp(-d*d/20.)*.3;else b=exp(-d*d/3.)*1.25+exp(-abs(d)/9.)*.3;
   gl_FragColor=fin(c*b,a)*glo*(.6+.4*v.y)*(1.-petAt());}`;
 const of = (src, k) => src.replace('#define look LOOK', '#define look ' + k);
-module.exports = { SPREAD, FAR, DUSK: +DUSK, of, FULL_VS, GROUND_VS, GROUND_FS, SKY_FS, PET_FS, AIR_FS, STEP_VS, STEP_FS, DUST_VS, DUST_FS, FAN_VS, FAN_FS };
+/* 小画布贴回大画布：颜色已经乘过不透明度，整张一起乘 k 就是淡掉 */
+const LAY_FS = 'precision mediump float;varying vec2 v;uniform sampler2D tex;uniform float k;void main(){gl_FragColor=texture2D(tex,v*.5+.5)*k;}';
+module.exports = { LAY_FS, SPREAD, FAR, DUSK: +DUSK, of, FULL_VS, GROUND_VS, GROUND_FS, SKY_FS, PET_FS, AIR_FS, STEP_VS, STEP_FS, DUST_VS, DUST_FS, FAN_VS, FAN_FS };

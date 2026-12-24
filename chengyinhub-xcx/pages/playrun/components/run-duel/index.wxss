@@ -52,6 +52,7 @@
 .dz__why.off { opacity: 0; }
 .dz__wy { position: absolute; right: 0; bottom: 0; display: flex; flex-direction: row; align-items: center; color: var(--how); font-weight: 700; text-align: right; text-shadow: 0 1px 4px var(--low); transition: transform .14s ease-out, opacity .12s linear; } /* ds-ok */
 .dz--reduced .dz__wy { transition: none; }
+.look-cyber .dz__wy { padding: 1px 1px 1px 9px; border-radius: 14px; background: rgba(8, 12, 22, .6); }   /* ds-ok 夜景里灯影是亮的，字压上去看不清，垫一条深的 */
 .dz__wi { flex-shrink: 0; margin-right: 3px; }
 .dz__wt { white-space: pre; }
 .dz__wn { flex-shrink: 0; margin-left: 5px; padding: 0 5px; border: 1.5px solid var(--how); border-radius: 11px; white-space: nowrap; }

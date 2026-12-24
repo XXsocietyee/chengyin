@@ -39,15 +39,10 @@ const stand = s => { s.pet.v = 0; if (/^walk/.test(s.pet.act)) act(s, 'idle'); }
 /* 这一站立着的东西，放到 d、x，k 是再缩放多少 */
 function prop(s, k) { const o = T.of(s.leg), z = o.k * (k || 1), q = s.prop; q.z = z; q.top = o.top * z; q.w = o.w * z; q.mouth = (o.mouth || o.top * .7) * z; }
 function place(s, d, x, k) { s.prop.to = [d, x]; s.prop.on = 1; s.prop.r = 16; prop(s, k); return d; }
-<<<<<<< refs/keep/m11d
 /* mv：对它做了什么，见 ../move.js；up 离地多高 */
 function propView(s, more, up) { const q = s.prop, z = q.z * q.g, c = s.cam, g = T.fit(T.of(s.leg), s.leg.thing); return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + g.dx * z, (g.y + (up || 0)) * z, g.w * z, g.h * z), more); }
-=======
-/* mv：对它做了什么，见 ../move.js */
-function propView(s, more) { const q = s.prop, z = q.z * q.g, c = s.cam, g = T.fit(T.of(s.leg), s.leg.thing); return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + g.dx * z, g.y * z, g.w * z, g.h * z), more); }
 /* 站在 d 那一排，最多往边上走多远：身子最宽的那只（半边 .53 个身高）离屏边也有 12px */
 const rim = (s, d) => s.cam.wide(d) / 2 - s.cam.pu * .53 - 12 * d / s.cam.f;
->>>>>>> refs/keep/pet-games-112
 /* 宠物让到左边，东西不动，同网页 X.side */
 const side = (s, d) => { s.pet.d = d; s.pet.x = -rim(s, d); };
 const petView = s => { const p = s.pet, pos = C.at(s.cam, p.d, p.x), v = { pos: { x: pos.x, near: Math.min(1.15, pos.near) }, flip: !!p.flip, n: p.n }; if (p.frame == null) v.act = p.act; else v.pose = [p.act, p.frame]; return v; };

@@ -135,3 +135,11 @@ test('二十片：推出去，0.62 秒再推一把，演完以前散干净', () 
   assert.equal(T.at(T.plan({ kind: 'mid', ok: true, n: 16, total: 18, need: 16 }), 1500).glo, 0);
 });
 test('还能再掷：手一碰就收住，不接着演', async () => { const s = stage(make('mid', '惨败', { again: true })), w = s.play(); s.go(w.marks.free + 340); assert.equal(w.tap(), true); assert.equal(w.over, true); assert.deepEqual([s.pet.s.act, s.pet.s.frame], ['idle', 21]); const n = s.pet.s.log.length; s.go(1500); assert.equal(s.pet.s.log.length, n, '还在动'); w.free(); });
+test('整屏的光画在半大的小画布上，收场一格都不再算，只把最后那张淡掉；显卡不给小画布就照旧直接画；掷完两样都还掉', async () => {
+  for (const ok of [true, false]) {
+    const s = stage(make('mid', '大胜')), gl = s.F.gl, log = []; let now = '', on = null, made = 0, port = [0, 0]; const get = {}, wrap = new Proxy(gl, { get(t, k) { return k in get ? get[k] : t[k]; } });
+    Object.assign(get, { createFramebuffer: () => { made++; return {}; }, deleteFramebuffer: () => { made--; }, bindFramebuffer: (a, f) => { on = f; }, checkFramebufferStatus: () => ok ? 'FRAMEBUFFER_COMPLETE' : 0, viewport: (x, y, w, h) => { port = [w, h]; }, createProgram: () => { const p = gl.createProgram(); p.src = []; return p; }, attachShader: (p, h) => p.src.push(h.src), shaderSource: (h, x) => { h.src = x; }, useProgram: p => { now = p && p.src.join('') || ''; }, drawArrays: () => { gl.drawArrays(); log.push([/ringAt/.test(now) ? 'ground' : /uniform sampler2D tex/.test(now) ? 'lay' : 'x', !!on, port[0]]); } });
+    s.scene.gl = wrap; const w = s.play(), of = k => log.filter(q => q[0] === k); s.go(900); assert.ok(of('ground').length > 20); assert.ok(of('ground').every(q => q[1] === ok && (!ok || q[2] === 195))); assert.equal(of('lay').length > 20, ok); assert.ok(of('lay').every(q => !q[1] && q[2] === 390)); assert.equal(on, null);
+    await settle(s, w); log.length = 0; w.leave(240); s.go(200); if (ok) { assert.equal(of('ground').length, 0); assert.ok(of('lay').length > 8); } else assert.ok(of('ground').length > 8); s.go(200); assert.equal(s.scene.layers.length, s.layers); assert.equal(made, 0);
+  }
+})
