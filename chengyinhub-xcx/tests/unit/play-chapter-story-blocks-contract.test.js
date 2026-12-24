@@ -898,7 +898,10 @@ test('章节剧情复用探店日故事流并连接章节开场', () => {
   assert.match(storyWxml, /chfull__para st-line/, '正文必须共用探店日显形样式');
   assert.match(storyWxml, /cy-chapter-flip[^>]*mode="gate"/, '每章开场使用 2026-10-28 定稿的章节翻转过场');
   assert.match(tokens, /--cy-color-play-story-page:\s*#FFFFFF;/, '浅色 token 留着给 roadmap / session')
-  assert.doesNotMatch(storyWxml, /passport|invite code|护照|邀请码/i,
+  // 掷骰自己的护照只在顶上进度的读屏里提一次，而且只在开了掷骰时
+  const own = "{{dice.on ? '，看护照' : ''}}"
+  assert.equal(storyWxml.split(own).length, 2)
+  assert.doesNotMatch(storyWxml.replace(own, ''), /passport|invite code|护照|邀请码/i,
     '只复用 Infinity 结构，不把 Atlys 业务对象带入城瘾')
   assert.equal((wxss.match(/\.chfull\s*\{/g) || []).length, 1,
     '章节全屏样式只能保留一份，避免同一改版被迫双改')

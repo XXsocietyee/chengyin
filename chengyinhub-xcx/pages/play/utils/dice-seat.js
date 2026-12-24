@@ -47,7 +47,7 @@ const methods = {
   },
   /** 整格在屏上、服务器认的下一站就是它、字也都写完了，罗盘卡才好落进来 */
   _seatGate() {
-    clearTimeout(this._seatT)
+    if (this._seatT) { clearTimeout(this._seatT); this._seatT = 0 }
     const d = this.data, x = d.dice, s = x && x.seat, last = (d.chapterParas || []).filter((p) => !p.seat).pop() || {}
     if (!x || !x.on || this._playDisposed) return
     const near = !!(this._seatIn && s && s.see && same((d.nextNode || {}).nodeId, s.id))
@@ -56,7 +56,7 @@ const methods = {
     if (near && !wrote) this._seatT = setTimeout(() => this._seatGate(), LOOK)
   },
   _seatOff() {
-    clearTimeout(this._seatT)
+    if (this._seatT) { clearTimeout(this._seatT); this._seatT = 0 }
     if (this._seatIO) { try { this._seatIO.disconnect() } catch (e) { /* 已经断开 */ } }
     this._seatIO = null; this._seatIn = false
     this._diceSet({ gate: false })
@@ -75,7 +75,7 @@ const methods = {
     const d = this.data, id = str(nodeId), now = this._going, n = (d.nodes || []).find((x) => same(x.nodeId, id))
     if (!d.dice || !d.dice.on || this._playDisposed || now && now.state !== 'late' && (d.dice.going || this._goAsking()) || !n || n.done || (this._quizLaid || {}).id === id) return false
     const acts = this._acts || {}, g = this._going = { id, at: Date.now(), state: '', ran: false, rest: 0, old: [acts['task' + id], acts.arrive] }
-    clearInterval(this._goT)
+    if (this._goT) clearInterval(this._goT)
     this._goSay(g, 'sent')
     this._goT = setInterval(() => this._goLook(g), LOOK)
     this._goRun(g)
@@ -107,7 +107,7 @@ const methods = {
     if (!g.asked && t >= WAIT) this._goSay(g, 'wait')
   },
   _goAsking() { const c = this.selectComponent && this.selectComponent('#cy-modal-host'); return !!(c && c.data && c.data.show || this.data.startModeSheetShow) },
-  _goEnd() { clearInterval(this._goT); this._going = null; if (this.data.dice && this.data.dice.on) this._diceSet({ going: null }) },
+  _goEnd() { if (this._goT) { clearInterval(this._goT); this._goT = 0 } this._going = null; if (this.data.dice && this.data.dice.on) this._diceSet({ going: null }) },
   /** 等着的时候按钮自己会说，别处不再弹一句 */
   _goMute(nodeId) { return !!this._going && this._going.id === str(nodeId) },
 }

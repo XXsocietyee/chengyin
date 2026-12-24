@@ -685,8 +685,13 @@ test('漫游模板只在结果确定可重试时显示写请求重试入口', ()
   // 2026-09-22 到达写失败的重试条长在底部读数卡上，随地图层删除后改走全局 toast。
   // 这条断言换成钉死「失败仍然说得出话」——静默失败是本文件要防的第一件事。
   const playJs = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8')
-  assert.match(playJs, /recordArrivalNetworkFailure\(message, attempt\)\s*\{[\s\S]{0,400}?cyToast\(message\)/,
+  assert.match(playJs, /recordArrivalNetworkFailure\(message, attempt\)\s*\{[\s\S]{0,420}?if \(this\._goMute && this\._goMute\(attempt && attempt\.nodeId\)\) return; cyToast\(message\);/,
     '到达/打卡写失败必须可见')
+  // 只有掷骰那颗「我到了」正等着这一站时不弹：按钮自己会写「再试一次」。别的站、没在等、没开掷骰都照弹
+  const { _goMute } = require('../../pages/play/utils/dice-seat.js').methods
+  assert.equal(_goMute.call({ _going: { id: '7' } }, 7), true)
+  assert.equal(_goMute.call({ _going: { id: '7' } }, 8), false)
+  assert.equal(_goMute.call({}, 7), false)
   assert.match(playJs, /recordArrivalHttpUnknown\(message, nodeId[^)]*\)\s*\{[\s\S]{0,600}?cyToast\(/,
     '结果未知必须可见:看不见它的人只会反复点')
   assert.doesNotMatch(playJs, /arrivalError/, '错误条已删，不得留下只写不读的错误态字段')
