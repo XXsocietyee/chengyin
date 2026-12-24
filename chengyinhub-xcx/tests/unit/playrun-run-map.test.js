@@ -181,7 +181,19 @@ test('组件：图晚到，走的时候不读画布不传图，停下来再补�
 test('组件：跳过报得出原因：没有 WebGL、没备好停在哪一步', async (t) => {
   const warns = warned(t), m = await mount(DATA); t.after(() => m.end());
   const job = m.c._job; m.c._close(); warns.length = 0; m.canvas.getContext = () => null; m.feed({ ...DATA }); await ready(() => m.seen.includes('fail')); assert.deepEqual(warns, ['[run-map] 跳过：没有 WebGL']);
-  warns.length = 0; m.seen.length = 0; const c = m.c; c._mount = (j) => { j.step = 'board'; }; m.feed({ ...DATA, warm: true }); assert.notEqual(c._job, job); c._begin(c._job); await ready(() => m.seen.includes('fail')); assert.deepEqual(warns, ['[run-map] 跳过：没备好，在画站牌']);
+  warns.length = 0; m.seen.length = 0; const c = m.c; c._mount = (j) => { j.step = 'board'; }; m.feed({ ...DATA, warm: true }); assert.notEqual(c._job, job); c._begin(c._job); await ready(() => m.seen.includes('fail')); assert.deepEqual(warns, ['[run-map] 跳过：没备好，在画站牌']); assert.deepEqual(m.seen, ['wait', 'fail']);
+});
+
+test('组件：结局刚出来就点，也演得成', async (t) => {
+  warned(t); const m = await mount({ ...PICS, warm: true }, false, undefined, (c) => c._job); t.after(() => m.end());
+  assert.ok(!m.c._job.bare && !m.c._job.film, '这一条要在还没备好的时候点'); m.feed({ ...PICS }); assert.deepEqual(m.seen, ['wait']); assert.ok(m.c.data.wait);
+  await ready(() => m.seen.includes('up') || m.seen.includes('fail')); assert.deepEqual(m.seen, ['wait', 'up']); assert.ok(!m.c.data.wait); m.tick(4900); assert.deepEqual(m.seen, ['wait', 'up', 'done']);
+});
+test('组件：永远备不好：等 2.5 秒去护照；等的时候再点一下马上去', async (t) => {
+  warned(t); const m = await mount(DATA); t.after(() => m.end()); const c = m.c; c._close(); c._mount = () => {};
+  const start = () => { m.seen.length = 0; m.feed({ ...DATA, warm: true }); m.feed({ ...DATA }); };
+  start(); const f0 = performance.now(); await new Promise((r) => setTimeout(r, 1200)); assert.deepEqual(m.seen, ['wait'], '没等就走了'); await ready(() => m.seen.includes('fail')); const ms = performance.now() - f0; assert.ok(ms > 2300 && ms < 4000, `等了 ${ms}`);
+  start(); c.onTap(); assert.deepEqual(m.seen, ['wait', 'fail']); assert.equal(c._job, null);
 });
 
 test('手机上看得见：不用 fixed，自己那一层铺满，开了 virtualHost', () => {
