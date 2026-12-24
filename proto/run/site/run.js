@@ -1054,7 +1054,7 @@ const DICE = (() => {
   function actor() {
     const cv = h('canvas', {width: BOX, height: BOX}), x = cv.getContext('2d'); let k = 'idle', t0 = performance.now(), end = 0, key = '';
     const o = {cv, get state() { return k; }, set(n, ms) { if (n === k && !ms) return; const now = performance.now(); if (n !== k) { k = n; t0 = now; } end = ms ? now + ms : 0; PET.sheet(n); }, get busy() { return end > performance.now(); },
-      draw(now) { if (end && now > end) { end = 0; o.set('idle'); } const im = PET.sheet(k), s = im.complete && im.naturalWidth ? k : 'idle', q = PET.sheet(s); if (!q.complete || !q.naturalWidth) return; const [n, fps, pp] = CLIP[s]; let f = o.fix != null ? o.fix : Math.floor(Math.max(0, now - t0) / 1000 * fps); if (o.fix == null) { if (still()) f = Math.min(4, n - 1); else if (pp) { const L = 2 * n - 2; f %= L; if (f >= n) f = L - f; } else f %= n; } const id = s + f; if (id === key) return; key = id; x.clearRect(0, 0, BOX, BOX); PET.blit(x, q, f); }};
+      draw(now) { if (end && now > end) { end = 0; o.set('idle'); } const im = PET.sheet(k), s = im.complete && im.naturalWidth ? k : 'idle', q = PET.sheet(s); if (!q.complete || !q.naturalWidth) return; const [n, fps, pp] = CLIP[s]; let f = o.fix != null ? o.fix : Math.floor(Math.max(0, now - t0) / 1000 * fps); if (o.fix == null) { if (still()) f = s === 'idle' ? 12 : Math.min(4, n - 1); else if (pp) { const L = 2 * n - 2; f %= L; if (f >= n) f = L - f; } else f %= n; } const id = s + f; if (id === key) return; key = id; x.clearRect(0, 0, BOX, BOX); PET.blit(x, q, f); }};
     PET.actors.add(o); return o;
   }
   const still = () => ph().classList.contains('reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches, now = () => performance.now(), look = () => ph().dataset.look || 'stardust';
@@ -1180,7 +1180,7 @@ const DICE = (() => {
         const hurry = () => { if (rush) return; rush = 1; K.skip && me.st === 'roll' && K.skip(); [...Q].sort((a, b) => a.at - b.at).forEach((q, i) => { clearTimeout(q.id); q.id = setTimeout(q.go, 16 + i * 22); }); };
         const tween = (ms, f, done) => { if (still()) { f(1); return done && done(); } let t = 0, l = now(); const k = () => { if (!el.isConnected || me.cut) return; const n = now(); t += (n - l) * (rush ? 5 : 1); l = n; const u = Math.min(1, t / ms); f(u); u < 1 ? requestAnimationFrame(k) : done && done(); }; k(); };
         /* 一样东西飞到 (x,y)，后面拖一点尾巴。side：先往旁边走再往上，绕开骰子，不从数字前面过 */
-        const lob = (e, x, y, ms, s1, done, side) => { const r = e.getBoundingClientRect(), p = pm.getBoundingClientRect(), z = p.width / pm.offsetWidth, x0 = (r.left - p.left + r.width / 2) / z, y0 = (r.top - p.top + r.height / 2) / z, P = PATH[look()] || PATH.stardust; let j = 0; e.style.zIndex = 6; tween(ms, u => { const q = side ? [P(1 - Math.pow(1 - u, 2.4), x - x0, y - y0)[0], P(Math.pow(u, 1.7), x - x0, y - y0)[1], 0] : P(u, x - x0, y - y0); if (side) e.style.opacity = 1 - Math.max(0, u - .72) * 3; const s = 1 + Math.sin(u * Math.PI) * .22 - (1 - s1) * u * u * u; e.style.transform = `translate(${q[0]}px,${q[1]}px) rotate(${q[2]}deg) scale(${s})`; if (u * 7 > j && u < .9) { j++; const d = h('i', {class: 'dz__tr'}); d.style.left = x0 + q[0] + 'px'; d.style.top = y0 + q[1] + 'px'; pm.append(d); setTimeout(() => d.remove(), 320); } }, () => { e.style.zIndex = ''; done && done(); }); };
+        const lob = (e, x, y, ms, s1, done, side) => { const r = e.getBoundingClientRect(), p = pm.getBoundingClientRect(), z = p.width / pm.offsetWidth, x0 = (r.left - p.left + r.width / 2) / z, y0 = (r.top - p.top + r.height / 2) / z, P = PATH[look()] || PATH.stardust; e.style.zIndex = 6; tween(ms, u => { const q = side ? [P(1 - Math.pow(1 - u, 2.4), x - x0, y - y0)[0], P(Math.pow(u, 1.7), x - x0, y - y0)[1], 0] : P(u, x - x0, y - y0); if (side) e.style.opacity = 1 - Math.max(0, u - .72) * 3; const s = 1 + Math.sin(u * Math.PI) * .22 - (1 - s1) * u * u * u; e.style.transform = `translate(${q[0]}px,${q[1]}px) rotate(${q[2]}deg) scale(${s})`; }, () => { e.style.zIndex = ''; done && done(); }); };
 
         /* ---------- 镜头：往前压、往后退 ---------- */
         const c0 = X.ct.slice(), A = X.fw(), R = X.rt(); let cz = 0, cq = 0, cx = 0, cp = 0; const cam = (z, x) => { cq = z; cp = keep(z, x || 0); return cp; };
@@ -1595,8 +1595,8 @@ const OPENING = (() => {
   }
   /* 太少了走不动：从它那颗里分几点光给你，它的暗下去，你的数字涨上来 */
   function share(k, r, x, go) {
-    x.say('我分你 ' + k + ' 点。', 1900); x.raw('poke', 1000); let n = r.n, left = k; const a = x.rival && x.rival.at ? x.rival.at() : {x: 262, y: 380};
-    for (let i = 0; i < k; i++) x.later(260 + i * 130, () => { const s = h('i', {class: 'dz__sp'}); s.style.left = a.x + 'px'; s.style.top = a.y + 'px'; x.pm.append(s); const q = x.K.at ? x.K.at() : {x: 195, y: 520}; x.X.squash(-2.4); x.foe(.8 - .5 * (i + 1) / k); x.lob(s, q.x, q.y, 300, .5, () => { s.remove(); n++; left--; x.K.face && x.K.face(String(n), {ms: 90}); x.heat(1); vibrate(8); x.X.tone(330 + n * 30, .12, .1); if (!left) x.later(260, go); }); });
+    x.say('我分你 ' + k + ' 点。', 1900); x.raw('poke', 1000); let n = r.n, left = k;
+    for (let i = 0; i < k; i++) x.later(260 + i * 130, () => { x.X.squash(-2.4); x.foe(.8 - .5 * (i + 1) / k); x.later(300, () => { n++; left--; x.K.face && x.K.face(String(n), {ms: 90}); x.heat(1); vibrate(8); x.X.tone(330 + n * 30, .12, .1); if (!left) x.later(260, go); }); });
   }
   const split = quick => { if (!now || now.did) return; now.did = 1; const {r, x} = now; x.row.remove(); x.act.replaceChildren(); points(r, x, quick === 1); };
   /* 点数：骰子碎开，变成三样。画面和手都在 split.js */

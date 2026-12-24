@@ -51,8 +51,8 @@ const OPENING = (() => {
   }
   /* 太少了走不动：从它那颗里分几点光给你，它的暗下去，你的数字涨上来 */
   function share(k, r, x, go) {
-    x.say('我分你 ' + k + ' 点。', 1900); x.raw('poke', 1000); let n = r.n, left = k; const a = x.rival && x.rival.at ? x.rival.at() : {x: 262, y: 380};
-    for (let i = 0; i < k; i++) x.later(260 + i * 130, () => { const s = h('i', {class: 'dz__sp'}); s.style.left = a.x + 'px'; s.style.top = a.y + 'px'; x.pm.append(s); const q = x.K.at ? x.K.at() : {x: 195, y: 520}; x.X.squash(-2.4); x.foe(.8 - .5 * (i + 1) / k); x.lob(s, q.x, q.y, 300, .5, () => { s.remove(); n++; left--; x.K.face && x.K.face(String(n), {ms: 90}); x.heat(1); vibrate(8); x.X.tone(330 + n * 30, .12, .1); if (!left) x.later(260, go); }); });
+    x.say('我分你 ' + k + ' 点。', 1900); x.raw('poke', 1000); let n = r.n, left = k;
+    for (let i = 0; i < k; i++) x.later(260 + i * 130, () => { x.X.squash(-2.4); x.foe(.8 - .5 * (i + 1) / k); x.later(300, () => { n++; left--; x.K.face && x.K.face(String(n), {ms: 90}); x.heat(1); vibrate(8); x.X.tone(330 + n * 30, .12, .1); if (!left) x.later(260, go); }); });
   }
   const split = quick => { if (!now || now.did) return; now.did = 1; const {r, x} = now; x.row.remove(); x.act.replaceChildren(); points(r, x, quick === 1); };
   /* 点数：骰子碎开，变成三样。画面和手都在 split.js */
