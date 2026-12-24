@@ -176,7 +176,7 @@ test('清点：上页是东西，一件不漏、最多 12 件；没有东西放�
 test('清点：没图的把整个名字印成签；那句话和线索一个字不少', () => {
   const D = 2, text = (q) => { const c = q.paint((w, h) => pen(w, h), D, false); return flat(c).join(''); };
   tally('最长', () => null).list.filter((q) => /^item/.test(q.id)).forEach((q) => assert.equal(text(q), q.name));
-const { list, o } = tally('最长'); for (const [id, t] of [['said', o.said], ['clue', o.clues[o.clues.length - 1]]]) assert.equal(text(list.find((v) => v.id === id)), t);
+const { list, o } = tally('最长', () => null); for (const [id, t] of [['said', o.said], ['clue', o.clues[o.clues.length - 1]]]) assert.equal(text(list.find((v) => v.id === id)), t);
 });
 
 const stay = (b, s) => b.shot({ a: 7, low: s, leaves: s ? [{ i: s - 1, t: TOP, k: 0, tw: 0, rest: true }] : [], cast: [0, 1, 0], shade: [0, 1, 0], clock: 9000 });
