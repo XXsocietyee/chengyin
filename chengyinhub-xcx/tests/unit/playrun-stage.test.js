@@ -358,7 +358,7 @@ test('题一直没说坏掉、中途退出：掉心不会卡住，球照样来',
     const t = await opening(table(), 6);
     await t.page('question', { stop: 1, kit: {} });
     while (t.s.run.stat.hp > 0) { t.dev('wrong', { stop: 1 }); await t.page('stopped'); }
-    if (how === 'free') await t.wait(); else { t.go({ type: 'act', name: 'close' }); await t.rest(); assert.equal(t.v.scene, 'story'); await t.wait(); }
+    if (how === 'free') await t.wait(); else { t.go({ type: 'act', name: 'close' }); await t.rest(); assert.deepEqual([t.v.step, t.v.timers.find((x) => x.do === 'gone').ms], ['back', 900], '先倒着收;画面没说收完,九百毫秒的钟也会收'); await t.tick('gone'); assert.equal(t.v.scene, 'story'); await t.wait(); }
     assert.deepEqual([t.v.scene, t.v.step], how === 'free' ? ['quiz', 'ball'] : ['ball', ''], how);
     assert.equal(t.v.focus, 'ball');
   }
@@ -638,7 +638,8 @@ async function wander(i) {
     if (r() < 0.02 && v.parts.length) { t.go({ type: 'broken', part: pick(v.parts).name }); await t.rest(); continue; }
     if (v.notice && v.notice.btn) { await t.press('notice', v.notice.do); continue; }
     if (v.still) { await t.press('still', v.still.do2 && r() < 0.5 ? v.still.do2 : v.still.do); continue; }
-    if (v.timers.some((x) => x.do === 'leave')) { await t.tick('leave'); continue; }
+    const out = ['leave', 'gone'].find((d) => v.timers.some((x) => x.do === d));
+    if (out) { await t.tick(out); continue; }
     const soon = v.timers.filter((x) => ['free', 'star', 'due', 'rest'].includes(x.do));
     if (soon.length && r() < 0.5) { t.go({ type: 'tick', key: pick(soon).key }); await t.rest(); continue; }
     if (v.scene === 'quiz' && !v.step && r() < 0.3) { t.go({ type: 'seen', what: pick(['wrong', 'read']) }); await t.rest(); continue; }
@@ -1087,6 +1088,7 @@ test('返回：路上那颗、恢复球、支线题、宠物，都先回故事�
   await stays(t, 'stop');
   await t.page('question', { stop: 1, kit: {} });
   await t.page('back');
+  await t.tick('gone');
   assert.deepEqual(t.told('question-closed').pop().payload, { stop: 1 });
   await stays(t, 'stop');
   for (let i = 0; i < 3; i += 1) await walk(t, { skip: 1 });
@@ -1104,6 +1106,7 @@ test('返回：恢复球收起来不再弹，走到下一站再说', async () =>
     t.dev('wrong', { stop: t.s.run.road.now });
     await t.page('stopped');
     while (t.v.parts.some((x) => x.name === 'run-feel')) await t.does('run-feel');
+    if (!t.s.run.stat.hp) await t.wait();
   }
   assert.equal(t.v.scene, 'ball');
   await t.page('back');
@@ -1114,6 +1117,7 @@ test('返回：恢复球收起来不再弹，走到下一站再说', async () =>
   t.dev('stop', { skip: 1 });
   await t.page('stopped');
   while (t.v.parts.some((x) => x.name === 'run-feel')) await t.does('run-feel');
+  await t.wait();
   assert.equal(t.v.scene, 'ball', '到了下一站再弹');
   assert.deepEqual(t.v.parts.find((x) => x.name === 'run-ball').data.kept, { at: 'x', hits: [2] }, '撞了几下还给它');
 });

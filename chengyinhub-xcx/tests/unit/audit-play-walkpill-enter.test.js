@@ -87,6 +87,6 @@ test('样式与模板:藏在屏底 80px(154rpx)、.on 回到原位、减弱动�
   assert.match(wxml, /<cy-walk-player [^>]*on="\{\{walkPill\.on\}\}" min="\{\{walkPill\.min \|\| playKit\.kit\.type === 'compass' && !playKit\.kit\.done\}\}" ms="\{\{walkPill\.ms\}\}"/)
   assert.doesNotMatch(read('pages/play/flow.wxss'), /\.flow-pill/)
   const js = read('pages/play/index.js')
-  assert.match(js, /this\._scheduleChapterEntrance\(readOnly, !freshOpen\);\n\s+this\._walkPillArm\(freshOpen\);/)
+  assert.match(js, /if \(!this\._scheduleChapterEntrance\(readOnly, !freshOpen\)\) this\._orderDone\('gate'\);\n\s+this\._walkPillArm\(freshOpen\);/)
   assert.match(js, /if \(this\._walkPillPending\) this\._walkPillArm\(true\);/)
 })

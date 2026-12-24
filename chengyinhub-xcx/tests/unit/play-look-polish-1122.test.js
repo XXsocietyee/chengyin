@@ -90,7 +90,7 @@ test('_syncStatusBar:页面状态 → 一次微信调用;颜色没变不重复�
   const js = read('pages/play/index.js'), look = read('pages/play/utils/play-look.js')
   assert.equal((js.match(/setNavigationBarColor/g) || []).length, 0, 'index.js 不再自己改状态栏')
   assert.equal((look.match(/wx\.setNavigationBarColor\(/g) || []).length, 1, '只有 _syncStatusBar 一处调用')
-  assert.ok((js.match(/this\._syncStatusBar\(\)/g) || []).length >= 12, '开场页 / 初始状态 / 开机 / 放行 / 相册 / 结局 / 完成页开关都挂了')
+  assert.ok(((js + read('pages/play/utils/play-order.js')).match(/this\._syncStatusBar\(\)/g) || []).length >= 12, '开场页 / 初始状态 / 开机 / 放行 / 相册 / 结局 / 完成页开关都挂了')
   assert.match(js, /look: this\._gateLook\(\) \}, flip\) \}, \(\) => this\._gateStatusBar\(\)\);/, '章节门挂上就同步')
 })
 
