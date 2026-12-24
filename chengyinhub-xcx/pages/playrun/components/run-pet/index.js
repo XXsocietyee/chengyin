@@ -1,7 +1,7 @@
 /* 宠物本体：故事角落（corner）和做题（quiz）。接口见同目录 API.md，行为在 core.js，这里只管画布、setData 和手指。 */
 const { createPet, BOX, TALL } = require('./core.js');
 const { createSheets } = require('./sheets.js');
-const { store, still } = require('./store.js');
+const { store } = require('./store.js'), { still } = require('./still.js');
 const { paint, shade } = require('./painter.js');
 const { tint, free } = require('./tint.js');
 const { canvasClock } = require('../../core/clock.js');

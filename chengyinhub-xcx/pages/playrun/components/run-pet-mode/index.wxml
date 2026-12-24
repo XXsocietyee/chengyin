@@ -3,7 +3,7 @@
   <run-ground id="pet" class="rm__gnd" style="{{sink ? 'transform:translateY(-' + sink + 'px)' : ''}}" show="{{true}}" pet="{{run.pet || pet}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" scene="{{true}}" dim="{{0.2}}" mode="{{mode}}" data="{{home}}" bind:act="onPetAct" bind:feel="onPetFeel"/>
   <canvas wx:if="{{dieOn}}" type="webgl" id="die" class="rm__die" aria-hidden="true"/>
   <view class="rm__touch" hover-class="{{hit ? 'is-press' : 'none'}}" hover-stay-time="80" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
-    <view wx:if="{{!held && (face === 'road' || face === 'arrive')}}" class="rm__poke" aria-role="button" aria-label="戳一下{{name || ''}}"/>
+    <view wx:if="{{!held && (face === 'road' || face === 'arrive')}}" class="rm__poke" aria-role="button" aria-label="戳一下{{names[run.pet || pet] || names.peng}}"/>
     <view wx:for="{{things}}" wx:key="id" class="rm__thing {{item.cls}}" style="{{item.st}}"><text class="rm__word">{{item.text || ''}}</text></view>
     <view wx:if="{{hint}}" class="rm__cues {{cueOn ? 'is-on' : ''}}"><view wx:for="{{hint.at}}" wx:key="i" class="rm__cue is-{{hint.kind}} {{hint.still ? 'is-still' : ''}}" style="{{item.st}}"><image class="rm__img" src="{{cue[hint.kind]}}" mode="scaleToFill"/></view></view>
   </view>
@@ -31,13 +31,13 @@
 
   <view wx:if="{{typing}}" class="rm__away" hover-class="is-press" hover-stay-time="80" catchtap="chatFold" catchtouchmove="noop" aria-role="button" aria-label="收起输入框"/>
   <view wx:if="{{typing}}" class="rm__type" style="transform:translateY(-{{lift}}px)">
-    <input class="rm__in" value="{{typed}}" maxlength="{{most}}" focus="{{true}}" adjust-position="{{false}}" hold-keyboard="{{true}}" confirm-type="send" confirm-hold="{{true}}" bindinput="chatInput" bindconfirm="chatSend" bindkeyboardheightchange="chatKeys" aria-label="跟{{name || '它'}}说"/>
+    <input class="rm__in" value="{{typed}}" maxlength="{{most}}" focus="{{true}}" adjust-position="{{false}}" hold-keyboard="{{true}}" confirm-type="send" confirm-hold="{{true}}" bindinput="chatInput" bindconfirm="chatSend" bindkeyboardheightchange="chatKeys" aria-label="跟{{names[run.pet || pet] || names.peng}}说"/>
     <view class="rm__send {{full ? '' : 'is-wait'}}" hover-class="{{full ? 'rm-press' : 'none'}}" hover-stay-time="80" catchtap="chatSend" aria-role="button" aria-disabled="{{!full}}">发送</view>
   </view>
 
   <scroll-view wx:if="{{log.length}}" class="rm__log" style="top:{{logTop}}px" scroll-y enhanced show-scrollbar="{{false}}" type="list" aria-live="polite" scroll-into-view="m{{log.length - 1}}"><view class="rm__logs"><view wx:for="{{log}}" wx:key="id" id="m{{item.id}}" class="rm__msg bub bub--{{look}} {{item.me ? 'is-me bub--me' : ''}}"><text><text wx:for="{{num.cut(item.t)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text></view></view></scroll-view>
   <view wx:if="{{face === 'play' || tail}}" class="rm__foot is-play">
-    <view wx:if="{{prog}}" class="rm__pips {{prog.him >= 0 ? 'is-two' : ''}}" aria-role="status" aria-live="polite" aria-label="{{(prog.on || 0) + ' / ' + (prog.of || 0) + (prog.him >= 0 ? '，' + (name || '') + ' ' + prog.him : '')}}"><view class="rm__dots"><view wx:for="{{prog.dots}}" wx:key="i" class="rm__pip {{item.i < prog.on ? 'is-on' : ''}}"/></view><view wx:if="{{prog.him >= 0}}" class="rm__dots is-him"><view wx:for="{{prog.dots}}" wx:key="i" class="rm__pip {{item.i < prog.him ? 'is-on' : ''}}"/></view></view>
+    <view wx:if="{{prog}}" class="rm__pips {{prog.him >= 0 ? 'is-two' : ''}}" aria-role="status" aria-live="polite" aria-label="{{(prog.on || 0) + ' / ' + (prog.of || 0) + (prog.him >= 0 ? '，' + (names[run.pet || pet] || names.peng) + ' ' + prog.him : '')}}"><view class="rm__dots"><view wx:for="{{prog.dots}}" wx:key="i" class="rm__pip {{item.i < prog.on ? 'is-on' : ''}}"/></view><view wx:if="{{prog.him >= 0}}" class="rm__dots is-him"><view wx:for="{{prog.dots}}" wx:key="i" class="rm__pip {{item.i < prog.him ? 'is-on' : ''}}"/></view></view>
     <view wx:if="{{bar !== null}}" class="rm__bar"><view class="rm__fill" style="transform:scaleX({{bar}})"/></view>
     <scroll-view wx:if="{{options.length}}" class="rm__opts" scroll-x enhanced show-scrollbar="{{false}}" type="list"><view class="rm__optr"><view wx:for="{{options}}" wx:key="i" class="rm__opt bub bub--{{look}} bub--pick {{item.fin ? 'is-fin' : ''}} {{index === 0 ? pick : ''}}" hover-class="rm-press" hover-stay-time="80" data-i="{{index}}" bindtap="tapOption" aria-role="button">{{item.t || ''}}</view></view></scroll-view>
     <view wx:if="{{btn && btn.hold}}" class="rm__btn {{btn.cls}}" hover-class="none" aria-role="button" catchtouchstart="holdOn" catchtouchend="holdOff" catchtouchcancel="holdOff">{{btn.text || ''}}</view>

@@ -176,7 +176,7 @@
     <view class="wl-start__fill"></view><view class="wl-start__shine" wx:if="{{!reduced}}"></view>
     <view class="wl-start__lbl" wx:if="{{ticketList[currentSwiperTicket].wGate}}"><text>开始游戏</text><text class="wl-start__cd">{{ticketList[currentSwiperTicket].wGateText}}</text></view>
     <view class="wl-start__lbl" wx:else><image class="wl-start__play" src="./icon_play.svg" mode="aspectFit" /><text wx:if="{{enterAgain}}">再试一次</text><text wx:else>{{ticketList[currentSwiperTicket].wGo}}</text></view>
-    <view wx:if="{{enterWait && enterWait !== 'set'}}" class="wl-start__bar"><view class="wl-start__run" style="transform: translateX({{enterBar - 100}}%);"></view></view>
+    <view wx:if="{{enterWait && enterWait !== 'set'}}" class="wl-start__bar"><view class="wl-start__run" style="transform: translateX({{(enterBar || 0) - 100 || 0}}%);"></view></view>
   </view>
   <view class="wl-burst {{entering && !carolStage ? 'wl-burst--go' : ''}}" wx:if="{{walletState === 'ready'}}"></view>
   <view wx:if="{{carolStage}}" class="sky sky-cover">
