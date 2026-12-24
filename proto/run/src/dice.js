@@ -4,12 +4,36 @@ const WRAP = (() => {
   const STOP = /[，。！？、；：…—～」』”’）》,.!?;:)\]%]/, OPEN = /[「『“‘（《(\[]/, END = /[。！？…!?][」』”’）》)]*$/, MID = /[，、；：,;:—][」』”’）》)]*$/, TAIL = /^[的了吗呢吧啊呀着过们得地么]/, NUM = /[一二三四五六七八九十百千两半几第]$/;
   const wide = c => /[\x20-\x7e]/.test(c) ? /[ ilj.,;:!'|]/.test(c) ? .3 : /[mwMW@]/.test(c) ? .9 : c === '1' ? .5 : .58 : 1, len = t => [...t].reduce((n, c) => n + wide(c), 0), trim = t => t.replace(/ +$/, ''), cut = t => END.test(t.trim()) || MID.test(t.trim());   // 半句话只剩一个字落在行首、行尾，也尽量不要
   function units(p, per) { const u = []; let glue = false; for (const c of [...p]) { const z = u[u.length - 1]; if (z && (glue || STOP.test(c) || c === ' ' || /[A-Za-z0-9'%.:-]/.test(c) && /[A-Za-z0-9'.:-]$/.test(z) && len(z) + 1 <= per)) u[u.length - 1] += c; else u.push(c); glue = OPEN.test(c); } return u; }
+  /* 一行一行往下排，满了就换行；末行只剩一个字就从上一行借一个下来 */
+  function pour(u, per, W, solo) {
+    const cut = [0]; let n = 0;
+    u.forEach((t, i) => { if (i > cut[cut.length - 1] && n + W[i].t > per + 0.01) { cut.push(i); n = 0; } n += W[i].f; });
+    const k = cut.length - 1; while (k && solo(cut[k], u.length) && cut[k] - cut[k - 1] > 2) cut[k]--;
+    return cut.map((c, i) => trim(u.slice(c, cut[i + 1]).join('')));
+  }
+  /* 细排从最少几行起试，不许留单字的最多多试三行；长句子一行一行排，不然要算好几秒 */
+  const LONG = 60;
   function row(p, per) {
-    if (len(trim(p)) <= per + .01) return [p]; const u = units(p, per), n = u.length, w = (i, j) => len(trim(u.slice(i, j).join(''))), lone = (i, j) => [...u.slice(i, j).join('')].filter(c => c !== ' ' && !STOP.test(c) && !OPEN.test(c)).length < 2, all = len(p);
-    let best = null; for (const strict of [true, false]) { for (let K = 2; K <= n && !best; K++) { const avg = all / K, C = [Array(n + 1).fill(1e9)], B = [[]]; C[0][0] = 0;
-      for (let k = 1; k <= K; k++) { C[k] = Array(n + 1).fill(1e9); B[k] = []; for (let j = k; j <= n; j++) for (let i = j - 1; i >= k - 1; i--) { const l = w(i, j); if (l > per + .01 && j - i > 1) break; if (C[k - 1][i] >= 1e9 || strict && lone(i, j)) continue; const s = u[j - 1].trim(), c = C[k - 1][i] + Math.pow((l - avg) / per, 2) + (j === n || END.test(s) ? 0 : MID.test(s) ? .12 : .5 + (TAIL.test(u[j]) ? .3 : 0) + (NUM.test(s) ? .3 : 0) + (cut(u[j]) || j > 1 && cut(u[j - 2]) ? .6 : 0)); if (c < C[k][j]) { C[k][j] = c; B[k][j] = i; } } }
-      if (C[K][n] < 1e9) { best = []; for (let k = K, j = n; k; j = B[k--][j]) best.unshift(trim(u.slice(B[k][j], j).join(''))); } } if (best) break; }
-    return best || [p]; }
+    if (len(trim(p)) <= per + 0.01) return [p];
+    const u = units(p, per), n = u.length, W = u.map(t => ({ f: len(t), t: len(trim(t)) })), F = [0], N = [0];   // F 宽度、N 实字数，都从头累着
+    u.forEach((t, i) => { F.push(F[i] + W[i].f); N.push(N[i] + [...t].filter(c => c !== ' ' && !STOP.test(c) && !OPEN.test(c)).length); });
+    const w = (i, j) => F[j - 1] - F[i] + W[j - 1].t, lone = (i, j) => N[j] - N[i] < 2, all = F[n];
+    if ([...p].length > LONG) return pour(u, per, W, lone);
+    const pay = u.map((t, i) => { const s = t.trim(); return i === n - 1 || END.test(s) ? 0 : MID.test(s) ? 0.12 : 0.5 + (TAIL.test(u[i + 1]) ? 0.3 : 0) + (NUM.test(s) ? 0.3 : 0) + (cut(u[i + 1]) || (i > 0 && cut(u[i - 1])) ? 0.6 : 0); });
+    const low = Math.max(2, Math.ceil(u.reduce((m, t) => m + Math.min(per, len(t.replace(/ /g, ''))), 0) / (per + 0.01) - 1e-6));
+    for (const strict of [true, false]) for (let K = low; K <= (strict ? Math.min(n, low + 3) : n); K++) {
+      const avg = all / K, C = [Array(n + 1).fill(1e9)], B = [[]]; C[0][0] = 0;
+      for (let k = 1; k <= K; k++) {
+        C[k] = Array(n + 1).fill(1e9); B[k] = [];
+        for (let j = k; j <= n; j++) for (let i = j - 1; i >= k - 1; i--) {
+          const l = w(i, j); if (l > per + 0.01 && j - i > 1) break; if (C[k - 1][i] >= 1e9 || (strict && lone(i, j))) continue;
+          const c = C[k - 1][i] + Math.pow((l - avg) / per, 2) + pay[j - 1]; if (c < C[k][j]) { C[k][j] = c; B[k][j] = i; }
+        }
+      }
+      if (C[K][n] < 1e9) { const out = []; for (let k = K, j = n; k; j = B[k--][j]) out.unshift(trim(u.slice(B[k][j], j).join(''))); return out; }
+    }
+    return [p];
+  }
   const lines = (t, per) => String(t).split('\n').flatMap(p => row(p, Math.max(2, per)));
   return Object.assign((t, per) => lines(t, per).join('\n'), {lines, len, SAY: 13});
 })();
