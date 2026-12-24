@@ -21,10 +21,10 @@ function drop(page, key, v) {
   if (key) { put(page, key, v || ''); put(page, key + 'No', '') }
 }
 
-// again: true 只给认幂等键的接口，send 两次键要一样
+// again: true 只给认幂等键的接口，send 两次键要一样；mute 不震
 function run(page, key, o) {
   const all = page._acts || (page._acts = {}), id = who(page), was = all[key], same = was && was.id === id
-  press()
+  if (!o.mute) press()
   if (same && !was.over) {
     put(page, key + 'No', 'no')
     was.t.push(setTimeout(put, 300, page, key + 'No', ''))

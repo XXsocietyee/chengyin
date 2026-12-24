@@ -1,6 +1,7 @@
 {
   "component": true,
   "usingComponents": {
+    "cy-btn": "/components/cy/btn/index",
     "run-duel": "../run-duel/index",
     "run-open": "../run-open/index",
     "run-points": "../run-points/index",

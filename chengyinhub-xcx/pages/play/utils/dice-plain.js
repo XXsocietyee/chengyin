@@ -2,6 +2,7 @@
 // 骰子画面起不来时的文字按钮路：开局、分点、路上、恢复、支线、结尾都用按钮，点数和输赢只认服务器。没有画布，不取分包。
 // 主包不能同步引用分包：ACTIONS、verdict、isStale、midAt 抄自 pages/playrun 的 core/contract.js、story/place.js，字抄自 run-stage/engine 的 view.js、flow.js。
 // 改了那边要一起改，tests/playrun/m7-t/same.test.js 逐条比对。
+const tap = require('./tap.js')
 const STATE = '/api/play/check/run/state'
 const SLOW = 8000
 
@@ -194,12 +195,15 @@ function methods(req, tools) {
   /** 点了按钮：一次只办一件；没办成就重读，按钮还在，再点就是再来一次 */
   onPlainTap(e) {
     const p = this._plain, d = e.currentTarget.dataset, b = p && ((this.data.dice.plain[d.b] || {}).btns || [])[d.i]
-    if (!b || p.busy) return
+    if (b && p.busy) { tap.busy(this, 'plain'); return }
+    if (!b) return
     if (b.op === 'login') { Promise.resolve(this.doRelogin()).then(() => { if (p === this._plain) this._plainRead() }); return }
     if (b.op === 'update') { this._dicePage().update(); return }
     const arg = b.op === 'start' ? this.data.dice.pet : b.op === 'points' ? p.run.suggest : b.arg
     this._plainBusy(true)
+    this._diceSet({ tap: d.b + '-' + d.i })
     const job = b.op === 'read' ? this._plainRead() : this._plainAsk(ACTIONS[b.op].url, 'POST', ACTIONS[b.op].params(p.run, arg))
+    tap.wait(this, 'plain', job, (r) => r.why === 'slow' || r.why === 'net')
     job.then((r) => {
       if (p !== this._plain) return null
       if (!r.why || b.op === 'read') return null

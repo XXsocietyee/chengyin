@@ -7,6 +7,7 @@ const { skyOn } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
 const finishShown = require('./finish-shown.js')
 const plain = require('./dice-plain.js')
+const tap = require('./tap.js')
 const storyContinuous = require('./story-continuous.js')
 const storyResume = require('./story-resume.js')
 const trail = require('./chapter-trail.js')
@@ -46,9 +47,12 @@ function methods(req, tools) {
     this.setData({ dice: { on: true, ready: false, where: STAGE, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: current(), lock: true, veil: true, fall: '', h: H, hz: z.hz, f: z.f,
       mid: null, side: null, end: null, echo: null, scene: 'boot', page: { ending: { name: d.topicName || '' }, card: { title: d.topicName || '', photo: d.topicCover || '' } } } })
     live = this
+    tap.feel(this)
     require.async('../../playrun/core/fonts.js').then((f) => f.loadFonts(this.data.dice.look), () => {})   // 出发页还开着就开始下手写字，没到先用系统字
     this._diceFetch()
   },
+  /** 账号加这一局：变了，晚回来的不再动按钮（utils/act.js） */
+  _actWho() { return this._playMember() + '|' + ((this._routeState || {}).sessionId || '') },
   /** 取分包。失败先自己再取一次，again 又失败才算没取到；换了一次新的，旧的失败不算 */
   _diceFetch(again) {
     clearTimeout(this._diceNext)
@@ -121,7 +125,8 @@ function methods(req, tools) {
     })
   },
   onDiceAgain() {
-    if (this._dice || this._diceTrying || (this._plain && this._plain.busy)) return
+    if (this._plain && this._plain.busy) { tap.busy(this, 'plain'); return }
+    if (this._dice || this._diceTrying) return
     this._diceTrying = this._diceWant = true
     this._diceSet({ lost: false })
     this._diceBy = Date.now() + WAIT
@@ -276,7 +281,7 @@ function methods(req, tools) {
   _diceOff() {
     const held = !!this.data.order && this.data.order !== 'read'
     this._diceFree()
-    this.setData({ dice: OFF })
+    this.setData(this.data.act ? { dice: OFF, act: {} } : { dice: OFF })
     this._quizMove()
     // 走完的人重进：进页时因为骰子跳过了自动打开通关，照原来的条件补上
     if (this.data.allDone && !this._diceEnded && finishShown.shouldAutoOpenFinish(this._finishShownKey, this._finishKey())) {
@@ -288,6 +293,7 @@ function methods(req, tools) {
     this._orderDone('dice')
   },
   _diceFree() {
+    tap.drop(this)
     if (this._diceT) clearTimeout(this._diceT)
     if (this._diceLate) clearTimeout(this._diceLate)
     if (this._diceNext) clearTimeout(this._diceNext)

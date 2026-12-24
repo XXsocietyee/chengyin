@@ -14,12 +14,12 @@
     <text wx:if="{{still.text}}" class="rs__text">{{still.text}}</text>
     <view wx:if="{{still.rows}}" class="rs__rows"><text wx:for="{{still.rows}}" wx:key="k" class="rs__row">{{item.name}} {{item.n}}</text></view>
     <view class="rs__acts">
-      <button class="rs__btn rs__btn--main" disabled="{{wait}}" data-on="still" data-do="{{still.do}}" bindtap="onPress">{{still.btn}}</button>
-      <button wx:if="{{still.btn2}}" class="rs__btn" disabled="{{wait}}" data-on="still" data-do="{{still.do2}}" bindtap="onPress">{{still.btn2}}</button>
+      <cy-btn class="rs__btn" variant="primary" act="{{act[still.do] || ''}}" nudge="{{act[still.do + 'No'] || ''}}" data-on="still" data-do="{{still.do}}" bindtap="onPress">{{still.btn}}</cy-btn>
+      <cy-btn wx:if="{{still.btn2}}" class="rs__btn" variant="secondary" act="{{act[still.do2] || ''}}" nudge="{{act[still.do2 + 'No'] || ''}}" data-on="still" data-do="{{still.do2}}" bindtap="onPress">{{still.btn2}}</cy-btn>
     </view>
   </view>
   <view wx:if="{{notice}}" class="rs__note" role="alert" style="top:{{top}}px">
     <text class="rs__say">{{notice.text}}</text>
-    <button wx:if="{{notice.btn}}" class="rs__btn rs__btn--main" data-on="notice" data-do="{{notice.do}}" bindtap="onPress">{{notice.btn}}</button>
+    <cy-btn wx:if="{{notice.btn}}" class="rs__btn" data-on="notice" data-do="{{notice.do}}" bindtap="onPress">{{notice.btn}}</cy-btn>
   </view>
 </view>
