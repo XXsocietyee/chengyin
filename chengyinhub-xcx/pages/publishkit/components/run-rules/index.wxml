@@ -43,7 +43,7 @@
       <view class="{{err.line ? 'is-bad' : ''}}">
         <cy-list-row hr title="哪一段后面" value="{{lineText || '未选'}}" clip fold="{{!readonly}}" open="{{fold === 'line'}}" tappable="{{!readonly}}" data-key="line" bind:press="onFold" />
         <view wx:if="{{fold === 'line'}}" class="rr-pick">
-          <view wx:for="{{lineRows}}" wx:key="i" class="rr-o {{item.on ? 'is-on' : ''}}" data-i="{{item.i}}" bindtap="onLine" aria-role="radio" aria-checked="{{item.on}}" aria-label="{{item.text}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rr-o__t">{{item.text}}</text><cy-icon wx:if="{{item.on}}" name="check" size="28" /></view>
+          <view wx:for="{{lineRows}}" wx:key="id" class="rr-o {{item.on ? 'is-on' : ''}}" data-i="{{item.i}}" data-para="{{item.para}}" bindtap="onLine" aria-role="radio" aria-checked="{{item.on}}" aria-label="{{item.text}}" hover-class="cy-pressed" hover-stay-time="80"><text class="rr-o__t">{{item.text}}</text><cy-icon wx:if="{{item.on}}" name="check" size="28" /></view>
         </view>
         <view wx:if="{{err.line}}" class="rr-e"><cy-inline-error kind="field" title="{{err.line}}" /></view>
       </view>
