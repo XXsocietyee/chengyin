@@ -55,7 +55,6 @@ function focus(s) {
   if (scene === 'ending') return step === 'solo' ? 'watch' : 'memento';
   if (scene === 'read') return step === 'text' ? 'ending-text' : 'memento';
   if (run.zero.length && (s.feels.length || s.due || s.rest)) return 'watch';
-  if (run.phase === 'START' || run.phase === 'POINTS') return 'start-die';
   if (run.phase === 'ASK') return run.end ? 'end-die' : 'mid-die';
   if (run.zero.length && run.road.over) return 'end-die'; // 恢复球半路返回：再点骰子就先恢复
   if (run.canRoll) return `${run.canRoll}-die`;
@@ -120,6 +119,7 @@ function parts(s) {
   const { scene, step, run, broken: b } = s;
   const list = [];
   const put = (name, data, more) => { if (!b[name]) list.push({ name, data: data || {}, ...more }); };
+  const bump = s.kept && s.kept.ball ? { kept: s.kept.ball } : {}; // 撞到一半按了返回，再打开接着撞
   if (scene === 'open') {
     put('run-duel', { kind: FIRST });
     put('run-open', { step: step === 'after' ? 'after' : run.start || (s.flight && s.flight.op === 'start') ? 'roll' : 'lead' });
@@ -127,9 +127,9 @@ function parts(s) {
     put('run-duel', { kind: FIRST });
     put('run-points');
   } else if (scene === 'duel') put('run-duel', { kind: s.kind, from: s.from });
-  else if (scene === 'ball') { put('run-ball'); put('run-pet'); } else if (scene === 'quiz') {
+  else if (scene === 'ball') { put('run-ball', bump); put('run-pet'); } else if (scene === 'quiz') {
     put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' || step === 'back' });
-    if (step === 'ball') { put('run-ball'); put('run-pet'); }
+    if (step === 'ball') { put('run-ball', bump); put('run-pet'); }
   }
   else if (scene === 'pet') put('run-pet-mode');
   else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed });
