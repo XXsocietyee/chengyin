@@ -13,10 +13,10 @@ function fit(o) {
   const size = Math.floor(Math.max(32, Math.min(k.size, (low - top - GAP - SUB) / LINE))), h = Math.round(size * LINE) + GAP + SUB; return { size, sub: SUB, h, y: Math.round(Math.max(top, low - h)) };
 }
 const reach = (c, bg, to, n) => { for (let i = 0; i < 60 && bg.some(b => contrast(c, b) < n); i++) c = mix(c, to, 0.1); return c; };
-/* 照网页：字是主题自己的墨色；星尘赢的泛一点绿、有光，输的灰白、不发光。Skyline 不认文字渐变，取渐变正中那一色。看不清就往深、往白靠 */
+/* 照网页：字是主题自己的墨色；星尘是银白，赢的外面有一圈绿光，输的暗一点、不发光。Skyline 不认文字渐变，只取一色。看不清就往深、往白靠 */
 function inkOf(look, pal, q) {
   const l = lightOf(look, pal), base = skin(look, pal), bg = [l.g1, l.sky], most = c => Math.min(...bg.map(b => contrast(c, b))), pale = most('#000000') > most('#ffffff'), at = c => (pale ? reach(c, bg, '#000000', 3) : reach(c, [l.sky], '#ffffff', 4.5));   /* ds-ok 往深、往白靠 */
-  const star = look === 'stardust' && !pale, c = at(star ? (q.ok ? '#d9fae7' : '#d3d6de') : base.ink), back = pale ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.5)'; /* ds-ok 网页那两道渐变的正中；字背后垫一层 */
+  const star = look === 'stardust' && !pale, c = at(star ? (q.ok ? '#eef8f2' : '#d3d6de') : base.ink), back = pale ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.5)'; /* ds-ok 网页那两道渐变的正中；字背后垫一层 */
   return { c, s: `0 1px 8px ${back}${q.ok && star ? ',0 0 16px rgba(109,240,168,.45)' : ''}` }; /* ds-ok 照网页 */
 }
 /* 交给 index.wxml 的那一份 */

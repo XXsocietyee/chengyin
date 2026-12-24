@@ -36,7 +36,6 @@ function kitOf(make, key, S, who) {
     cell: (kind, gold) => pic(kind + !!gold, () => cell(make, S.k, S, kind, ...tone(gold))),
     /* 骰子周围的光晕：hollow 中间是空的，不盖数字；veil 放开那一下满屏的光 */
     air: (kind, gold) => pic(kind + !!gold, () => { const [A, F] = tone(gold), T = mix(A, F, .25); return bake(make, AIR, AIR, (x, y) => { const r = hypot(x, y), e = 1 - sm(.8, 1, r), n = r * SPAN; const v = kind === 'veil' ? exp(-r * 3.45) * e : (.62 * exp(-n * n * .9) + .3 * exp(-n * .85)) * e * (kind === 'hollow' ? .16 + .84 * sm(.55, 1.05, n) : 1); return (kind === 'veil' ? T : A).map(c => c * v).concat(0); }); }),
-    puff: c => pic('puff' + c, () => bake(make, 24, 24, (x, y) => { const d = hypot(x, y), a = d < .35 ? 1 - .45 * d / .35 : .55 * (1 - clamp((d - .35) / .65, 0, 1)); return c.map(v => v * a).concat(a); })),
     pet: i => pic('pet' + i, () => outline(make, who, i)),
     /* 每帧要改的两小块：光图，和宠物身上那块 */
     pad: (id, w, h) => pic(id + w + 'x' + h, () => { const cv = make(w, h), g = cv.getContext('2d'); return { cv, g, w, h, im: g.createImageData(w, h) }; }),

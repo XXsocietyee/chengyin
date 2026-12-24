@@ -65,8 +65,8 @@ test('它那颗灭到几成和网页一样：大胜灭不透，二十灭透；�
   const d = o => T.plan(Object.assign({ kind: 'mid', need: 16, n: 16 }, o)); const big = d({ ok: true, n: 19, total: 22 }), edge = d({ ok: true, total: 16 }), crit = d({ ok: true, n: 20, total: 20, crit: true }), miss = d({ ok: false, n: 9, total: 9 });
   assert.ok(big.dark > 0 && big.dark < .5, String(big.dark)); assert.equal(edge.dark, 0); assert.ok(edge.cues.some(c => c.who === 'rival' && c.what === 'glow' && c.a[0] === true) && !edge.cues.some(c => c.what === 'off')); assert.equal(crit.dark, 1); assert.equal(T.at(miss, miss.tEnd).off, 0); assert.equal(T.at(big, big.tEnd).off, big.dark);
 });
-test('赢了不发灰：一秒内暗场和盖住背景的那层都退完，光只留在脚边；掷出 20 的碎片一秒半退干净', () => {
-  for (const kind of KINDS) for (const [n, total, crit] of [[16, 16], [16, 19], [16, 24], [20, 20, true]]) { const p = T.plan({ kind, ok: true, n, total, need: 16, crit }), on = p.tFree + p.Q.stop, a = T.at(p, on + 1000); assert.equal(a.dim, 0); assert.equal(a.wane, 1); assert.ok(a.lit < .35, kind + a.lit); if (crit) assert.ok(T.at(p, on + 1500).glo < 1e-6); }
+test('赢了不发灰：一秒内暗场和盖住背景的那层都退完，光只留在脚边；漫开的圈退干净，剩一片柔光', () => {
+  for (const kind of KINDS) for (const [n, total, crit] of [[16, 16], [16, 19], [16, 24], [20, 20, true]]) { const p = T.plan({ kind, ok: true, n, total, need: 16, crit }), on = p.tFree + p.Q.stop, a = T.at(p, on + 1000); assert.equal(a.dim, 0); assert.equal(a.wane, 1); assert.ok(a.lit < .35, kind + a.lit); assert.ok(T.at(p, on + 1700).ra1 + T.at(p, on + 1700).ra2 < 1e-6, '圈要退干净'); }
   const p = T.plan({ kind: 'mid', ok: false, n: 4, total: 4, need: 16 }); assert.equal(T.at(p, p.tEnd).wane, 0); assert.ok(T.at(p, p.tEnd).dim > .2);
 });
 test('冲过去几点就多几格，从它那颗头顶穿出来；掷出 20 是十一格', () => {
@@ -86,6 +86,11 @@ test('补亮照它真画出来的那一格：换了格才重做一次，收场�
     const canvas2d = (w, h) => { const c = { width: w, height: h, getContext: () => ({ clearRect() {}, drawImage() {}, getImageData(x, y, a, b) { read++; if (blind) throw new Error('脏'); return { data: new Uint8ClampedArray(a * b * 4) }; } }) }; cvs.push(c); return c; };
     const w = s.play({ canvas2d }); s.go(800); assert.equal(cvs.length, 1); assert.ok(blind ? read === 1 : read >= 4 && read <= 7, '量了 ' + read); w.free(); if (!blind) assert.equal(cvs[0].width, 1);
   }
+});
+test('赢了：一圈光约 0.9 秒走到画面边，越走越淡，掷出 20 走两圈，输了没有；哪儿都不撒点', () => {
+  for (const kind of KINDS) for (const [n, total, crit] of [[16, 19], [20, 20, true]]) { const p = T.plan({ kind, ok: true, n, total, need: 16, crit, dPet: 14 }), on = p.tFree + p.Q.stop, a = e => T.at(p, on + e); let was = 0; for (let e = 16; e <= 900; e += 16) { const u = a(e); assert.ok(u.r1 > was); was = u.r1; } assert.ok(Math.abs(was - T.RING.far) < 3); assert.ok(a(300).ra1 > a(1000).ra1); assert.equal(a(700).ra2 > 0, !!crit); assert.ok(a(1500).after > 0 && a(3000).after < a(1500).after); }
+  const l = T.plan({ kind: 'mid', ok: false, n: 3, total: 5, need: 16, dPet: 14 }); for (let t = 0; t < 4000; t += 50) { const u = T.at(l, t); assert.equal(u.ra1 + u.ra2 + u.after, 0); }
+  const src = ['shaders', 'win', 'timeline', 'flat/play', 'flat/field'].map(f => require('fs').readFileSync(require('path').join(__dirname, '../engine', f + '.js'), 'utf8')).join(''); assert.ok(!/gl_PointSize|DUST|FAN_FS|PUFF|grain\(/.test(src));
 });
 test('大图没到、先画包里那张站着的（只有一格）：照整张取轮廓，不照八列切；切出来是空的就换缩好的几格', () => {
   for (const empty of [false, true]) { const s = stage(make('mid', '大胜')), put = []; let read = 0; s.pet.drawn = () => ({ name: 'still', frame: 0, flip: false, im: { width: 360, height: 381 }, squash: 0, lean: 0, tall: 194 });
