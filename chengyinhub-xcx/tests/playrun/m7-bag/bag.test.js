@@ -1,7 +1,7 @@
 'use strict'
 // 真故事页 + 真总控 + 照合同的假服务器：背包、线索、证据卡看得到、点得动。
 const test = require('node:test'), assert = require('node:assert/strict')
-const { open, opening, seen, sheet, sleep, PICK, rig } = require('./kit.js')
+const { open, opening, seen, sheet, sleep, PICK, rig, X } = require('./kit.js')
 const d = (w) => w.page.data, text = (t) => JSON.stringify(t)
 const bagButton = 'openThemeBackpack', clueRow = 'openClueDrawer', photoRow = 'openEvidenceCards'
 /** 背包模板读得到、而且有东西的那几样（contents、slots 模板不读） */
@@ -110,4 +110,10 @@ for (const [name, off] of [['急停', async (w) => { w.call('GET', '/dev/off', {
 test('按钮版点「再试一次」骰子又来了：背包接着用', async (t) => {
   const w = await open({ rolls: [15] }); t.after(() => w.close()); await opening(w); await w.right(); await w.until(() => w.items().length, '东西')
   w.page._diceFail(true); await sleep(60); assert.deepEqual(w.items(), []); w.stage.c = null; w.page.onDiceAgain(); await w.until(() => w.items().length, '回来'); assert.equal(d(w).bagRunOn, true)
+})
+
+test('面板开着时宠物和骰子那一层让开，不压在面板和按钮上；关了就回来', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(X, 'pages/play/index.wxml'), 'utf8'), e = /class="dice-stage [^"]*?\{\{([^}]*)\? 'is-hid'/.exec(src)[1]
+  const hid = (more) => !!new Function('d', 'with(d){return (' + e + ')}')(Object.assign({ storyMap: false, sky: false, pSheet: '', themeBackpackOpen: false, sessionToolsOpen: false, clueDrawer: { show: false }, evidence: { show: false }, dice: { scene: 'story' }, chEnter: '', screen: '', album: {}, playKit: {} }, more))
+  assert.equal(hid({}), false); for (const o of [{ themeBackpackOpen: true }, { sessionToolsOpen: true }, { clueDrawer: { show: true } }, { evidence: { show: true } }]) for (const sky of [true, false]) assert.equal(hid({ ...o, sky }), true, JSON.stringify(o))
 })
