@@ -346,3 +346,19 @@
 .enter-dim.is-pic { animation: none; } /* 从游戏页退回来:盖着交接那一格,不从黑里淡 */
 .enter-dim.is-cut { background: none; } /* 短版:票夹自己的图淡进来盖住票夹,底下不垫黑 */
 .enter-dim__pic { display: block; width: 100%; height: 100%; }
+
+/* 画布第一格画好以前摆着的卡:尺寸同 .deck / .wc,字和压暗照 glass-deck.js(1 份参考宽 = 577/330 rpx) */
+.wt { position: fixed; left: 0; right: 0; height: 865rpx; z-index: 0; overflow: hidden; pointer-events: none; }
+.wt__c { position: absolute; left: 86.5rpx; top: 0; width: 577rpx; height: 865rpx; border-radius: 54rpx; overflow: hidden; color: #fff; background: linear-gradient(180deg, #3d414d, #1d1e24); } /* ds-ok: 没封面时画布的底色 */
+.wt__c--p { left: -514.5rpx; }
+.wt__c--n { left: 687.5rpx; }
+.wt__im, .wt__blur, .wt__tint { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.wt__im { background: none; }
+.wt__im image { display: block; width: 100%; height: 100%; transition: none; }
+.wt__blur { backdrop-filter: blur(24rpx); -webkit-backdrop-filter: blur(24rpx); mask-image: linear-gradient(180deg, transparent 40%, #000 82%); -webkit-mask-image: linear-gradient(180deg, transparent 40%, #000 82%); } /* ds-ok */
+.wt__tint { backdrop-filter: blur(110rpx) brightness(.52) saturate(1.2); -webkit-backdrop-filter: blur(110rpx) brightness(.52) saturate(1.2); mask-image: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.5) 64%, rgba(0,0,0,.92) 100%); -webkit-mask-image: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.5) 64%, rgba(0,0,0,.92) 100%); } /* ds-ok */
+.wt__tag { position: absolute; left: 28rpx; top: 28rpx; height: 52.4rpx; line-height: 52.4rpx; padding: 0 21rpx; border-radius: 26.2rpx; background: rgba(255,255,255,.24); font-size: 24.5rpx; font-weight: 700; } /* ds-ok */
+.wt__t { position: absolute; left: 35rpx; right: 35rpx; bottom: 36.7rpx; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.wt__b { margin-bottom: 13.5rpx; font-weight: 700; line-height: 1.12; } /* ds-ok */
+.wt__s { height: 35rpx; line-height: 35rpx; font-size: 26.2rpx; color: rgba(255,255,255,.88); white-space: nowrap; } /* ds-ok */
+.wt__s--1 { color: rgba(255,255,255,.72); } /* ds-ok */
