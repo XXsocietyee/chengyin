@@ -137,7 +137,7 @@ it('吊牌：手里、地上画的是同一块，按钮里转成图；转不出�
   const w = open({ data: arrive({ thing: null, word: '剪刀', part: '' }) }); url(w); await w.e.clock.wait(300); w.i.self.tray(); assert.strictEqual(w.i.self.data.part.src, 'data:剪刀,pic'); clean(w);
 });
 const talkTo = (o, p) => open(Object.assign({ data: arrive(Object.assign({ play: 'ask', thing: 'radio', part: '', ask: { open: '谁？', items: [{ q: '甲', say: '一' }, { q: '坏的' }, { q: '丙', say: '三', back: [{ t: '嗯', say: '好' }] }] } }, o)) }, p));
-const pickOne = async (x, i) => { for (let n = 0; n < 200 && !x.cls('rm__opt').length; n++) await x.e.clock.tick(33); x.i.tap(x.cls('rm__opt')[i]); x.i.tap(x.cls('rm__opt')[i] || stage(x)); await x.e.clock.wait(100); };
+const pickOne = async (x, i) => { /* 它想的那半秒，那排话还摆着但点了不算（同网页），等它想完再点 */ for (let n = 0; n < 200 && (!x.cls('rm__opt').length || x.i.self.gs && x.i.self.gs.st === 'think'); n++) await x.e.clock.tick(33); x.i.tap(x.cls('rm__opt')[i]); x.i.tap(x.cls('rm__opt')[i] || stage(x)); await x.e.clock.wait(100); };
 it('问话：每问一句发一次 pet.ask，i 是原来第几句；反问的选项不算', async () => {
   const x = talkTo(); await x.e.clock.wait(1500); x.i.self.start(); await pickOne(x, 1); assert.deepStrictEqual(x.acts('pet.ask').map(q => q.d.payload), [{ stop: 3, i: 2 }]); await pickOne(x, 0); assert.strictEqual(x.acts('pet.ask').length, 1, '反问也发了'); await pickOne(x, 0); assert.deepStrictEqual(x.acts('pet.ask').at(-1).d.payload, { stop: 3, i: 0 });
   await pickOne(x, 0); assert.strictEqual(x.acts('pet.ask').length, 2, '「聊完了」也发了'); await x.e.clock.wait(3000); assert(x.i.self.data.end && x.i.self.data.end.win, '没有接口就聊不完'); clean(x);

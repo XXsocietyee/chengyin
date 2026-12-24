@@ -112,3 +112,41 @@ test('总控里直接挂着、自己写了层级的组件都开 virtualHost：�
     if (/z-index/.test(css[top] || '')) assert.match(read(d, 'index.js'), /virtualHost: true/, d);
   });
 });
+
+/* ---------- 故事页（pages/play）里掷骰加的那几层：按名单查，线上原来的层不归这里管 ---------- */
+const PLAY = path.join(X, 'pages/play'), PAGE = require('../../lib/play-wxml.js').playWxml().replace(/<include src="dice-plain\.wxml" \/>/g, () => fs.readFileSync(path.join(PLAY, 'dice-plain.wxml'), 'utf8'));
+const pageCss = ['play-topbar.wxss', 'index.wxss', 'theme-backpack.wxss'].map((f) => fs.readFileSync(path.join(PLAY, f), 'utf8')).join('\n'), PCSS = layers.sheet(pageCss), { last, pin } = layers;
+const ROOT = ['dice-stage', 'dice-ghost', 'dice-bar'], TOP = 'dice-lost', IN = ['dice-veil', 'dice-shade', 'dice-front', 'dice-seals', 'dice-obj'], FLOW = ['dice-cover', 'dice-side'];
+const L = []; (function go(list, up) { list.forEach((n) => { if (!n.tag) return; const block = n.tag === 'block'; if (!block) L.push({ n, up, d: layers.declOf(n, PCSS) }); go(n.kids, block ? up : up.concat(n)); }); })(parse2(PAGE), []);
+const has = (n, c) => layers.bare(n.attrs.class).split(/\s+/).includes(c), named = (c) => L.filter((x) => has(x.n, c));
+const fixed = (n) => last(layers.declOf(n, PCSS), 'position') === 'fixed';
+test('故事页里掷骰的层：名单上的都在，新加的层要写进名单', () => {
+  const list = ROOT.concat(TOP, IN, FLOW), all = new Set(L.flatMap((x) => layers.bare(x.n.attrs.class).split(/\s+/)).filter((c) => /^dice-/.test(c)));
+  assert.deepEqual([...all].sort(), list.concat('dice-seal', 'dice-ic').sort());   // 后两个是里面的小图，不是层
+});
+test('故事页里掷骰的层：里面的东西不会被裁没', () => {
+  const bad = (src) => layers.scan(path.join(PLAY, 'index.wxml'), src.replace('{{dice.bar}};', ''))   // 那一串只有颜色，没有高度
+    .filter((b) => /\b(dice-|dplain)/.test(b.cls));
+  assert.deepEqual(bad(PAGE), []);
+  const was = PAGE.replace(/background:none;position:relative;pointer-events:none/g, 'background:none'); assert.notEqual(was, PAGE);
+  assert.equal(bad(was).filter((b) => /dice-bar/.test(b.cls)).length, 2, '顶栏那两条原来就是这样没的，要查得出来');
+  // 组件外壳自己写了 absolute 的：四边钉住，不然外壳没有大小
+  const hosts = L.filter((x) => /^story-/.test(x.n.tag) && last(x.d, 'position') === 'absolute'); assert.ok(hosts.length >= 3);
+  hosts.forEach((x) => { ['left', 'top', 'right', 'bottom'].forEach((k) => assert.ok(pin(x.d, k), `${x.n.tag}:${x.n.line} 没钉 ${k}`)); assert.match(x.d, /pointer-events:\s*none/, x.n.tag); });
+  assert.match(read('story-side', 'index.wxml'), /m\.fly \? 'position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none'/);
+});
+test('故事页里掷骰的层：层级写死的数，fixed 不套 fixed，盖在总控上面的挂在页面根上', () => {
+  ROOT.concat(TOP, IN).forEach((c) => named(c).forEach((x) => { const z = last(x.d, 'z-index'); assert.ok(!z || /^\d+$/.test(z), `${c} 的层级 ${z}：手机不认变量`); }));
+  ROOT.forEach((c) => named(c).forEach((x) => { assert.equal(x.up.length, 0, c + ' 要直接挂在页面根上'); assert.ok(fixed(x.n), c); }));
+  const lost = named(TOP); assert.equal(lost.length, 1); assert.deepEqual(lost[0].up.map((n) => n.attrs.class.split(' ')[0]), ['play'], '挂到根上就会压住章节门、背包'); assert.ok(fixed(lost[0].n));
+  IN.concat(FLOW).forEach((c) => named(c).forEach((x) => { assert.ok(!fixed(x.n), c); assert.ok(x.up.some((n) => has(n, 'chfull')), c + ' 在故事页里面'); }));
+  const z = (c) => +last(PCSS[c], 'z-index'), got = L.find((x) => x.n.tag === 'proto-sheets' && !x.up.length);
+  assert.ok(z('dice-lost') > z('chfull') && z('dice-bar') > z('dice-stage'));
+  assert.ok(+last(got.d, 'z-index') > z('dice-stage'), '「获得」小卡的外壳要高过总控：写在组件里面的层级出不来');
+});
+test('.play 里面的弹层压不过根上的总控：手机上它们开着时总控要让开', () => {
+  const stage = named('dice-stage').find((x) => x.n.kids.some((k) => k.tag === 'run-stage')), hid = /\{\{storyMap \|\| sky && \(((?:[^()])*)\)/.exec(stage.n.attrs.class); assert.ok(hid);
+  const over = hid[1].split('||').map((s) => s.trim());
+  // 会盖在故事页上面的：章节门、路线图、各张半屏和弹窗。新加一种，这里和页面上都要加
+  ['pSheet', 'themeBackpackOpen', 'routeFly.show', 'chapterGate.show', 'sessionToolsOpen', 'sheet.show', 'mapPopup.show', 'storyTasks.show', 'kitStart.show', 'casebook.show', 'journeyRewards.show', 'clueDrawer.show', 'evidence.show', 'cast.bill.show', 'cast.card.show', 'charOv.show', 'scoreOv.show', 'playKit.show && playKit.pop'].forEach((k) => assert.ok(over.includes(k), k + ' 开着时总控没让开'));
+});

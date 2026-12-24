@@ -388,7 +388,7 @@ test('章节故事始终使用纯黑背景', () => {
 
 // 2026-09-23 用户裁决(优化顺序第 1 项):左上角罗盘点开 = 真实小地图(这一站 / 下一站 / 我),
 // 再点收回故事流;下一站给「导航过去」—— 调微信外部地图,站内不接管导航。
-test('罗盘点开小地图;没有带坐标的地点时照旧回卡包;导航交给微信地图', () => {
+test('罗盘点开小地图;没有带坐标的地点时故事不关;导航交给微信地图', () => {
   const page = makePage({}, [])
   let closed = 0
   let locationRequests = 0
@@ -397,7 +397,7 @@ test('罗盘点开小地图;没有带坐标的地点时照旧回卡包;导航交
   page.data.fmNodes = []
   page.openStoryMap()
   assert.equal(page.data.storyMap, false)
-  assert.equal(closed, 1, '没有地点可画就别开一张空地图')
+  assert.equal(closed, 0, '没有地点可画就别开一张空地图,故事也别关')
   assert.equal(locationRequests, 0)
 
   page.data.fmNodes = [{ nodeId: 7, lat: 31.2304, lng: 121.4737 }]

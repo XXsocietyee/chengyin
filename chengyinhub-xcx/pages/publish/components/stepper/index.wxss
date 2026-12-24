@@ -4,9 +4,10 @@
 /* 可见的灰底只有 64rpx 高,按键本身撑满 88rpx 热区 */
 .stp__b::before { content: ""; position: absolute; left: 0; right: 0; top: 12rpx; bottom: 12rpx; border-radius: var(--cy-radius-sm); background: var(--cy-color-bg-surface-subtle); }
 .stp__k { position: relative; width: 92rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; color: var(--cy-color-text-primary); }
-.stp__k::after { content: ""; position: absolute; width: 26rpx; height: 4rpx; border-radius: var(--cy-radius-pill); background: currentColor; }
+.stp__k::after, .stp__i { position: absolute; border-radius: var(--cy-radius-pill); background: currentColor; }
+.stp__k::after { content: ""; width: 26rpx; height: 4rpx; }
 .stp__k + .stp__k::before { content: ""; position: absolute; left: 0; top: 28rpx; bottom: 28rpx; width: 1px; background: var(--cy-color-border-strong); opacity: .5; }
-.stp__i { position: absolute; width: 4rpx; height: 26rpx; border-radius: var(--cy-radius-pill); background: currentColor; }
+.stp__i { width: 4rpx; height: 26rpx; }
 .stp__k.is-off { color: var(--cy-color-text-disabled); }
 
 

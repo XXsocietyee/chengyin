@@ -35,15 +35,10 @@
   font-size: var(--cy-type-display);
   font-weight: 700;
 }
+.cdrecap__metric-unit, .cdrecap__metric-label { color: var(--cy-color-text-secondary); font-size: var(--cy-font-caption); }
 .cdrecap__metric-unit {
   margin-left: 4rpx;
-  color: var(--cy-color-text-secondary);
-  font-size: var(--cy-font-caption);
   font-weight: 400;
-}
-.cdrecap__metric-label {
-  color: var(--cy-color-text-secondary);
-  font-size: var(--cy-font-caption);
 }
 .cdrecap__caption {
   display: block;

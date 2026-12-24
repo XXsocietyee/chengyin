@@ -34,7 +34,8 @@ test('only explicit feature-off falls back; missing or foreign model cannot masq
  const p=page();p.openBoard();requests[0].success({code:404,errorCode:'ORIENT_SCORING_DISABLED'});await flush();
  assert.equal(requests[1].url,'/api/play/leaderboard');requests[1].success({code:200,data:{list:[{memberId:7,score:2,rank:1}]}});await flush();
  assert.equal(p.data.board.list[0].scoreText,'2 关');
- for(const response of [{code:500},{code:200,data:{list:[]}},{code:200,data:{sessionId:'88',mode:'SCORE',list:[row()]}}]){
-  requests=[];p.openBoard();requests[0].success(response);await flush();assert.equal(requests.length,1);assert.ok(p.data.board.error);
+ // 12-24 net 第 2 条:没开放的这一局不再问计分榜,所以每条换一局来看(断言不变)
+ for(const [i,response] of [{code:500},{code:200,data:{list:[]}},{code:200,data:{sessionId:'88',mode:'SCORE',list:[row()]}}].entries()){
+  requests=[];p._routeState.sessionId='6'+i;p.openBoard();assert.match(requests[0].url,/scoring\/session\/6/);requests[0].success(response);await flush();assert.equal(requests.length,1);assert.ok(p.data.board.error);
  }
 });

@@ -333,7 +333,7 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
       paint(G);
       return { at: { x, y, w, h }, image: shot(st, { x: x - box.x, y: y - box.y, w, h }) };
     },
-    free() {
+    free(gone) {
       dropLayer();
       if (gl) {
         [X, near, far, grain].forEach((t) => t.free());
@@ -341,7 +341,7 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
         prog.free();
       }
       field = null;
-      st.free();
+      st.free(gone);
     },
   };
 }

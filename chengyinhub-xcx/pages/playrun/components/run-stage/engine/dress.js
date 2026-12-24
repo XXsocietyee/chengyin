@@ -1,6 +1,7 @@
 'use strict';
 // 子组件的 data 里，要从一局状态和故事页资料（page）拼出来的那几份。接口见各组件的 HOOK.md。
 const { sideKit } = require('../../q-shell/contract.js');
+const { passport } = require('../../run-passport/model.js');
 
 const last = (list) => list[list.length - 1] || null;
 
@@ -40,6 +41,7 @@ function dress(part, run, page = {}) {
   if (part.name === 'run-pet') return { ...page.petAt, ...d };
   if (part.name === 'story-ending') return { ...page.ending, ...d };
   if (part.name === 'run-card') return { ...card(run, page), ...d };
+  if (part.name === 'run-passport') { const { play, ticket } = page.passport || {}, trip = passport(run, play); return { trips: trip ? [trip] : [], ticket, ...d }; }
   return d;
 }
 

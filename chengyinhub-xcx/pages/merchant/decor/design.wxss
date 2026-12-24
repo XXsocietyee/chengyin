@@ -34,7 +34,7 @@
   overflow: hidden;
   flex-shrink: 0;
 }
-.dc-inset {
+.dc-inset, .dc-image-panel {
   padding: 31rpx;
   display: flex;
   flex-direction: column;
@@ -47,14 +47,16 @@
   flex-direction: column;
   gap: 15rpx;
 }
+.dc-avatar, .dc-edit-badge {
+  display: flex;
+  align-items: center;
+  border-radius: 50%; /* ds-ok: Figma 商家定稿数值，原生截图已复核 */
+  justify-content: center;
+}
 .dc-avatar {
   width: 138rpx;
   height: 138rpx;
-  border-radius: 50%; /* ds-ok: Figma 商家定稿数值，原生截图已复核 */
   background: var(--cy-color-bg-surface-strong);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   font-size: 62rpx; /* ds-ok: Figma 定稿尺寸与中性配色；已由原生截图复核 */
   font-weight: 700;
   overflow: hidden;
@@ -79,13 +81,15 @@
   display: block;
   border-radius: 31rpx; /* ds-ok: Figma 定稿尺寸与中性配色；已由原生截图复核 */
 }
-.dc-placeholder {
-  background: var(--cy-color-bg-surface-subtle);
+.dc-placeholder, .dc-edit-label {
   display: flex;
   align-items: center;
-  justify-content: center;
   font-size: var(--cy-type-label);
   color: var(--cy-color-text-tertiary);
+}
+.dc-placeholder {
+  background: var(--cy-color-bg-surface-subtle);
+  justify-content: center;
 }
 .dc-status {
   display: flex;
@@ -244,15 +248,11 @@
   width: calc(100% - 77rpx);
   box-sizing: border-box;
   background: var(--cy-color-bg-surface);
-  padding: 31rpx;
   border-radius: 38.5rpx; /* ds-ok: Figma 定稿尺寸与中性配色；已由原生截图复核 */
-  display: flex;
-  flex-direction: column;
-  gap: 23rpx;
   max-height: 90vh;
   overflow: auto;
 }
-.dc-close {
+.dc-close, .dc-edit-hit {
   width: 44px;
   height: 44px;
   display: flex;
@@ -297,16 +297,16 @@
 .dc-content--home .dc-avatar-wrap { flex-shrink:0; }
 .dc-content--home .dc-name { flex:1; min-width:0; overflow-wrap:break-word; }
 .dc-avatar-wrap,.dc-cover-wrap { position:relative; }
-.dc-edit-hit { position:absolute; width:44px; height:44px; display:flex; align-items:center; justify-content:center; }
+.dc-edit-hit { position:absolute; }
 .dc-edit-hit--avatar { right:-12px; bottom:-8px; }
 .dc-edit-hit--cover { right:8px; bottom:8px; }
-.dc-edit-badge { width:54rpx; height:54rpx; border-radius:50%; background:var(--cy-color-bg-surface); color:var(--cy-color-text-primary); border:2rpx solid var(--cy-color-border-subtle); display:flex; align-items:center; justify-content:center; } /* ds-ok: 用户指定图片小笔，44px 点击区内的圆形图标 */
+.dc-edit-badge { width:54rpx; height:54rpx; background:var(--cy-color-bg-surface); color:var(--cy-color-text-primary); border:2rpx solid var(--cy-color-border-subtle); } /* ds-ok: 用户指定图片小笔，44px 点击区内的圆形图标 */
 
 /* 用户确认：行尾文字靠近箭头，只读值与行尾对齐。 */
 .dc-page { --cy-comp-cell-gap:8rpx; --cy-comp-cell-value-align:right; }
 .dc-heading-row { display:flex; align-items:center; justify-content:space-between; gap:23rpx; }
 .dc-heading-row .dc-brand-title { flex:1; min-width:0; }
-.dc-edit-label { display:flex; align-items:center; justify-content:flex-end; min-width:44px; min-height:44px; font-size:var(--cy-type-label); color:var(--cy-color-text-tertiary); }
+.dc-edit-label { justify-content:flex-end; min-width:44px; min-height:44px; }
 
 .dc-mask-pressed { opacity:0.8; }
 

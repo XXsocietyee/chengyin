@@ -7,6 +7,7 @@ module.exports = {
   createHost: require('./story/host.js').createHost,
   asksOf: require('./story/place.js').asksOf,
   createLook: require('./story/look.js').createLook,
+  wallet: require('./story/wallet.js'),
   way: require('./story/way.js').methods,
   panelItems: require('./components/panel-items/index.js'),
   bag: require('./story/bag.js').methods,

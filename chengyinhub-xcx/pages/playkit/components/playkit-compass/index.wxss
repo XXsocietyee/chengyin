@@ -42,8 +42,8 @@
   border-radius: 50%;
   background: radial-gradient(circle, rgba(127, 127, 127, .06), rgba(127, 127, 127, .16)); /* ds-ok 原型 .cp */
 }
+.cp__ring, .cp__rl, .cp__arrow, .cp__tgt { position: absolute; }
 .cp__ring {
-  position: absolute;
   left: 0; right: 0; top: 0; bottom: 0;
   border-radius: 50%;
   box-shadow: 0 0 0 6rpx #34C759;                  /* ds-ok 原型 .cp.on 3px */
@@ -60,17 +60,15 @@
   left: 0; right: 0; top: 0; bottom: 0;
   transition: transform .16s linear;
 }
+.cp__rl, .cp__s { text-align: center; color: var(--gk-mute); }
 .cp__rl {
-  position: absolute;
   left: 50%; top: 50%;
   width: 40rpx;
   height: 35rpx;                                   /* ds-ok 原型 18px 行高 */
   margin: -17rpx 0 0 -20rpx;
-  text-align: center;
   font-size: var(--cy-type-body);                  /* 原型 .cp__rose b 15px,最近的全站档 */
   font-weight: 700;
   line-height: 35rpx;                              /* ds-ok 原型 18px */
-  color: var(--gk-mute);
 }
 /* 原型 rotate(i*90deg) translateY(-104px) rotate(-i*90deg):字永远正立 */
 .cp__rl--n { transform: translateY(-200rpx); }     /* ds-ok 原型 104px */
@@ -92,13 +90,11 @@
 }
 /* 目标圆点:整层转到「目标 - 朝向」,圆点在半径 104px 处 */
 .cp__arrow {
-  position: absolute;
   left: 0; right: 0; top: 0; bottom: 0;
   transition: transform .16s linear;
 }
 .cp--rm .cp__arrow, .cp--rm .cp__rose { transition: none; }
 .cp__tgt {
-  position: absolute;
   left: 50%; top: 50%;
   width: 27rpx;                                    /* ds-ok 原型 14px */
   height: 27rpx;
@@ -113,17 +109,14 @@
   margin: 0 0 23rpx;                               /* ds-ok 原型 6px 0 10px,与表盘下距 12px、按钮行上距 12px 折叠后上下各 12px */
   font-size: var(--cy-type-body);                  /* 原型 .gk .sub 13.5px */
   line-height: 1.55;
-  text-align: center;
-  color: var(--gk-mute);
 }
 
 /* 「已经看到它了」:下划线文字链接,点区 ≥ 44px */
+.cp__skip, .cp__drift { display: flex; align-items: center; }
 .cp__skip {
   align-self: center;
   min-height: 88rpx;
   margin-top: 23rpx;                               /* ds-ok 原型 12px */
-  display: flex;
-  align-items: center;
   justify-content: center;
   font-size: var(--cy-type-body);                  /* 原型 14px */
   font-weight: 600;
@@ -140,9 +133,7 @@
   color: #f5b95f;                                  /* ds-ok 提醒黄:不是错,是读数不可信 */
 }
 .cp__drift {
-  display: flex;
   flex-direction: column;
-  align-items: center;
   margin-top: 16rpx;
 }
 .cp__drift-t {

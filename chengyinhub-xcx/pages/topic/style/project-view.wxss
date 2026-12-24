@@ -1,0 +1,308 @@
+/* project-host / project-join 两个商家视图共用的样式,各自只留不一样的 */
+.hero {
+  position: relative;
+  width: 100%;
+  height: 480rpx;  /* ds-ok: 封面比例按稿,非量表值 */
+}
+.hero-img { width: 100%; height: 100%; display: block; }
+.hero-img--fallback { background: linear-gradient(135deg, var(--cy-bg-subtle), var(--cy-border-line)); }
+.hero-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0) 42%, rgba(0, 0, 0, 0.62));  /* ds-ok: 图片压暗 scrim,方向/停点按稿 */
+}
+.hero-status, .chip {
+  align-items: center;
+  border-radius: var(--cy-radius-pill);
+  font-size: var(--cy-font-label);
+  font-weight: 500;
+}
+.hero-status {
+  position: absolute;
+  right: var(--cy-space-3);
+  bottom: 76rpx;  /* ds-ok: 与角标底对齐,按稿 */
+  display: flex;
+  gap: var(--cy-space-1-5);
+  padding: 10rpx var(--cy-space-3);  /* ds-ok: 胶囊内距按稿 */
+  background: var(--cy-comp-scrim);
+  color: var(--cy-text-inverse);
+}
+.hero-status-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: var(--cy-text-inverse); }
+.hero-status-dot.state-danger { background: var(--cy-danger); }
+.hero-status-dot.state-running { background: var(--cy-success); }
+.hero-status-dot.state-ok { background: var(--cy-accent); }
+.hero-status-dot.state-neutral { background: var(--cy-color-status-warning); }
+.head-title { font-size: var(--cy-font-page-title); font-weight: 700; color: var(--cy-text-title); line-height: var(--cy-leading-tight); }
+.head-meta { flex-wrap: wrap; margin-top: var(--cy-space-2); }
+.meta-chip,
+.sec-action,
+.rules,
+.dsum,
+.pl-h { font-size: var(--cy-font-label); display: flex; color: var(--cy-text-secondary); }
+.meta-chip, .sec-action, .rules { align-items: center; gap: var(--cy-space-1); }
+.head-chips { display: flex; flex-wrap: wrap; gap: var(--cy-space-1-5); margin-top: var(--cy-space-2-5); }
+.chip {
+  display: inline-flex;
+  padding: var(--cy-space-1) var(--cy-space-2-5);
+  background: var(--cy-bg-accent-weak);
+  color: var(--cy-text-body);
+}
+.reject { padding: var(--cy-space-3); border-radius: var(--cy-radius-md); background: var(--cy-danger-soft); }
+.qa { display: flex; padding: var(--cy-space-4) var(--cy-page-x) var(--cy-space-1); }
+.qa-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--cy-space-1-5); }
+.qa-btn--tap { opacity: .6; }
+.qa-ico {
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 50%;
+  background: var(--cy-bg-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.qa-ico-img { width: 48rpx; height: 48rpx; }
+.qa-label { font-size: var(--cy-font-label); font-weight: 500; color: var(--cy-text-title); }
+.sec { padding: var(--cy-space-4) var(--cy-page-x) 0; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--cy-space-2-5); }
+.sec-title, .tcard-name { font-weight: 700; color: var(--cy-text-title); font-size: var(--cy-font-subtitle); }
+.sec-title { line-height: var(--cy-leading-tight); }
+/* 细节打磨二期 L1/L5/L7 */
+.sec-action, .rules {
+  transition: var(--cy-tr-press);
+}
+.sec-action {
+  font-weight: 500;
+}
+.sec-empty, .dempty { font-size: var(--cy-font-label); color: var(--cy-text-secondary); line-height: var(--cy-leading-normal); }
+.card { padding: var(--cy-space-3); border-radius: var(--cy-radius-lg); background: var(--cy-bg-card); overflow: hidden; }
+.metrics { display: flex; gap: var(--cy-space-2); }
+.metric, .reward { align-items: center; display: flex; border-radius: var(--cy-radius-md); }
+.metric {
+  flex: 1;
+  flex-direction: column;
+  gap: var(--cy-space-1);
+  padding: var(--cy-space-3) var(--cy-space-1);
+  background: var(--cy-bg-card);
+}
+.metric-n {
+  font-family: var(--cy-font-family-numeric, inherit);
+  font-size: 60rpx;  /* ds-ok: 数字比正文量表大一档,按稿 */
+  font-weight: 500;
+  line-height: 1;
+  color: var(--cy-text-title);
+}
+.metric-l,
+.dsum-l,
+.dr-tag,
+.dpick-tag,
+.dpick-sub,
+.dgroup-head { font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
+.metrics + .sec-empty { margin-top: var(--cy-space-2); }
+.game { display: flex; gap: var(--cy-space-3); }
+.game-img, .dr-avatar { border-radius: var(--cy-radius-md); flex: none; background: var(--cy-bg-subtle); }
+.game-img { width: 160rpx; height: 160rpx; }
+/* 玩家能拿到:贴在玩法卡里的浅底条 */
+.reward {
+  gap: var(--cy-space-2-5);
+  margin-top: var(--cy-space-3);
+  padding: var(--cy-space-2-5) var(--cy-space-3);
+  background: var(--cy-bg-card-2);
+}
+.prep + .todos { margin-top: var(--cy-space-2-5); padding-top: var(--cy-space-2-5); border-top: 1rpx solid var(--cy-border-card); }
+.todo, .pg-top { display: flex; align-items: center; gap: var(--cy-space-2); }
+.todo + .todo { margin-top: var(--cy-space-2); }
+.load-error {
+  margin: 120rpx var(--cy-page-x) 0;  /* ds-ok: 量表外遗留值,复核保留 */
+  text-align: center;
+}
+.head-meta, .club, .dr, .dpick { display: flex; align-items: center; gap: var(--cy-space-3); }
+.club + .club, .dr + .dr, .dn + .dn, .dpick + .dpick { border-top: 1rpx solid var(--cy-border-card); }
+.rules {
+  min-height: 88rpx;
+  box-sizing: border-box;
+  justify-content: center;
+  line-height: var(--cy-leading-normal);
+}
+.dg-sub { font-size: var(--cy-font-label); color: var(--cy-text-secondary); margin-bottom: var(--cy-space-2); }
+/* 白卡:一组一张,条目之间细分隔线 */
+.dcard, .dsum-i, .tcard { background: var(--cy-bg-card); border-radius: var(--cy-radius-lg); }
+.dcard { overflow: hidden; }
+/* 一行:头像 + 名称/站点/电话 */
+.dr { padding: var(--cy-space-3); }
+.dr-avatar { width: 112rpx; height: 112rpx; }
+.dr-avatar--round { border-radius: 50%; }
+.dr-avatar--fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--cy-font-title);
+  font-weight: 700;
+  color: var(--cy-text-secondary);
+}
+.dr-text { flex: 1; min-width: 0; }
+.dr-line1 { display: flex; align-items: center; gap: var(--cy-space-1-5); min-width: 0; }
+.dr-line1 .dr-name { flex: 0 1 auto; min-width: 0; }
+.dr-line1 .dr-tag { flex: none; }
+.dr-name { font-size: var(--cy-font-title); font-weight: 700; color: var(--cy-text-title); }
+.dr-tag, .dpick-tag { border-radius: var(--cy-radius-pill); }
+.dr-tag {
+  padding: 2rpx var(--cy-space-2);  /* ds-ok: 小徽标内距,按稿 */
+  background: var(--cy-bg-accent-weak);
+}
+.dr-tag--ok { background: var(--cy-color-status-success-soft); color: var(--cy-success); }
+.dr-tag--wait, .player-row .dr-state--pending { background: var(--cy-color-status-warning-soft); color: var(--cy-color-status-warning); }
+.dr-sub { display: block; margin-top: var(--cy-space-1); font-size: var(--cy-font-body); color: var(--cy-text-body); }
+.dr-phone-n { font-size: var(--cy-font-body); color: var(--cy-text-body); letter-spacing: 1rpx; }
+.dr-state { font-size: var(--cy-font-label); font-weight: 600; color: var(--cy-text-placeholder); }
+.dr-state--arrived { color: var(--cy-success); }
+/* 已退款:这行不是待办也不是成绩,用危险色标出来,别让它混进「还没来」里 */
+.dr-state--refunded { color: var(--cy-danger); }
+/* 稿 468:1126 的抽屉行。⚠️ 与 project-join 的 .dpick 是同一套稿(同一个抽屉的四种身份变体),
+   原来两边度量各写各的:这边行内距 12px、标题走 body/600,那边 16px、走 subtitle。
+   同一个抽屉在主办方和承接方眼里长得不一样,是拆组件时各自抄的后果。按稿统一。 */
+.dpick { padding: var(--cy-space-3-5) var(--cy-space-4); transition: var(--cy-tr-press); }
+.dpick-text { flex: 1; min-width: 0; }
+.dpick-name {
+  display: block;
+  font-size: var(--cy-font-subtitle);
+  font-weight: 500;  /* 稿 Inter:Medium */
+  color: var(--cy-text-title);
+}
+.dpick-sub, .dgroup-head { display: block; }
+.dpick-sub {
+  margin-top: 4rpx;  /* ds-ok: 稿标题↔副文案 2px */
+}
+/* 玩家:汇总 + 筛选 + 场次分组 */
+.dsum { gap: 16rpx; }
+.dsum-n { font-weight: 700; color: var(--cy-text-title); }
+/* ⚠️ 2026-09-08 补「已接洽」这一档时发现这两个颜色是反的:
+   待核销(还欠着的活)一直是绿的、已核销(已经做完的)一直是红的。
+   实拍并排才看见 —— 读代码看不出来,token 名都对,只是配错了语义。
+   现在:待核销 = warning(要你去做)、已接洽 = 中性(人已经在店里了,等确认)、
+        已核销 = success(做完了)。 */
+.dfil { display: flex; gap: 16rpx; margin-top: 28rpx; flex-wrap: wrap; }
+.dfil-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--cy-radius-pill);
+  text-align: center;
+  font-size: 26rpx;  /* ds-ok: Figma 25:125 筛选项 13px */
+  flex: none;
+  padding: 0 28rpx;
+  height: 64rpx;
+  transition: var(--cy-tr-press);
+}
+.dfil-item--on, .dfil-item.dfil-item--on { background: var(--cy-text-title); color: var(--cy-btn-solid-fg); }
+.dfil-item--on { font-weight: 600; }
+.dempty {
+  padding: var(--cy-space-6) var(--cy-space-3);
+  text-align: center;
+}
+.player-row .dr-name {
+  font-size: var(--cy-font-subtitle);
+  line-height: 42rpx;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-row .dr-sub,
+.player-row .dr-phone-n {
+  font-size: 27rpx;
+  line-height: 34rpx;
+}  /* ds-ok: Figma 25:125 电话 13.5px */
+.player-row .dr-state {
+  font-size: var(--cy-font-label);
+  line-height: 36rpx;
+  flex: none;
+  padding: 6rpx 18rpx;
+  border-radius: var(--cy-radius-pill);
+  font-weight: 600;
+}
+/* 「更多」抽屉的分组头与禁用行(2026-09-05) */
+.dgroup-head {
+  padding: var(--cy-space-4) var(--cy-space-1) var(--cy-space-2);
+}
+.dpick--off { opacity: .42; }
+.dpick-name--danger { color: var(--cy-danger); }
+.dpick-tag {
+  flex: none;
+  background: var(--cy-bg-card-2);
+}
+/* 稿 468:1162:开关类标签的「开」用软绿(#E4F5EE 底 / #0E7A57 字),
+   与进度行的「已通过」同一对 token;「关」和「可改/不可用」仍是中性灰。
+   ⚠️ 必须排在 .dpick-tag **之后** —— 同特异度下后写的赢,写在前面整条会被基类覆盖掉。 */
+.more-card { margin-bottom: var(--cy-space-3); }
+.pg { border-radius: var(--cy-radius-xl); }
+.pg-rail { width: 36rpx; flex: none; display: flex; align-items: center; }
+.pg-dot { width: 36rpx; height: 36rpx; border-radius: 50%; box-sizing: border-box; }
+.pg-top { justify-content: space-between; }
+.pg-dot--done::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 12rpx;
+  height: 7rpx;
+  margin: -5rpx 0 0 -6rpx;
+  border-left: 3rpx solid #fff;
+  border-bottom: 3rpx solid #fff;
+  transform: rotate(-45deg);
+}  /* ds-ok: 白勾 */
+.dsum-i, .tcard { display: flex; }
+.dsum-i {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8rpx;
+  padding: 24rpx 24rpx 22rpx;
+}
+.dsum-i .dsum-n {
+  font-size: var(--cy-font-display);
+  line-height: 52rpx;
+  font-weight: 700;
+  color: var(--cy-text-title);
+  font-variant-numeric: tabular-nums;
+}
+.dsum-l { white-space: nowrap; }
+.player-list { margin-top: 16rpx; }
+.player-row .dr-avatar { width: 80rpx; height: 80rpx; }
+.player-row .dr-text { margin-top: 0; min-width: 0; }
+.player-row .dr-sub { margin-top: 6rpx; color: var(--cy-text-secondary); }
+.player-row .dr-state--contacted { color: var(--cy-text-secondary); background: var(--cy-bg-card-2); }
+.dpick-tag--on, .player-row .dr-state--arrived, .player-row .dr-state--redeemed {
+  color: var(--cy-success);
+  background: var(--cy-color-status-success-soft);
+}
+.player-row .dr-state--refunded { color: var(--cy-danger); background: var(--cy-color-status-danger-soft); }
+/* 走查 v2 W2-07 / F7:客户名单段头(还没到店 / 已核销)与未售票态 */
+.pl-h {
+  align-items: baseline;
+  gap: 12rpx;
+  margin-top: var(--cy-space-4);
+  font-weight: 600;
+}
+.pl-h-n { font-variant-numeric: tabular-nums; color: var(--cy-text-tertiary); }
+.dempty--closed { font-size: var(--cy-font-subtitle); font-weight: 600; color: var(--cy-text-title); }
+.tcard {
+  gap: var(--cy-space-3);
+  align-items: flex-start;
+  padding: 20rpx var(--cy-space-3) 20rpx 20rpx;
+  transition: var(--cy-tr-press);
+}
+.tcard-cover { flex: none; width: 192rpx; height: 192rpx; border-radius: var(--cy-radius-md); background: var(--cy-bg-card-2); }
+.tcard-body { flex: 1 1 0; min-width: 0; min-height: 152rpx; display: flex; flex-direction: column; gap: var(--cy-space-1-5); padding-top: 4rpx; }
+.tcard-more {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  font-size: var(--cy-font-label);
+  font-weight: 600;
+  color: var(--cy-text-title);
+}
+.head { padding: 68rpx var(--cy-page-x) 0; }  /* ds-ok: 让开角标的负偏移 */

@@ -9,15 +9,23 @@
 .wallet-list { flex: 1; min-height: 0; }
 .wallet-card { margin-bottom: var(--cy-scene-card-gap, var(--cy-space-3)); padding: var(--cy-scene-card-pad-y, var(--cy-space-3)) var(--cy-scene-card-pad-x, var(--cy-space-3)); border-radius: var(--cy-scene-card-radius, var(--cy-radius-lg)); background: var(--cy-scene-card-bg, var(--cy-color-bg-surface-subtle)); border: 2rpx solid var(--cy-scene-card-border, transparent); }
 .wallet-card--usable { border-color: var(--cy-scene-card-border, var(--cy-color-border-strong)); }
-.wallet-card__head, .wallet-card__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2); }
+.wallet-card__head, .wallet-card__foot, .wallet-card__shop { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2); }
 .wallet-card__name { color: var(--cy-color-text-primary); font-size: var(--cy-type-card-title); font-weight: 700; }
-.wallet-card__desc, .wallet-card__foot { margin-top: var(--cy-space-2); color: var(--cy-color-text-secondary); font-size: var(--cy-type-caption); line-height: var(--cy-leading-normal); }
+.wallet-card__desc, .wallet-card__foot, .wallet-card__addr { color: var(--cy-color-text-secondary); font-size: var(--cy-type-caption); line-height: var(--cy-leading-normal); }
+.wallet-card__desc, .wallet-card__foot { margin-top: var(--cy-space-2); }
 .wallet-card__desc { display: block; }
 .wallet-card__foot { flex-wrap: wrap; }
 
 .wallet-tab--press { opacity: 0.62; }
 
-.wallet-card__action { display: inline-flex; flex-shrink: 0; align-items: center; gap: var(--cy-space-1); color: var(--cy-color-text-primary); font-weight: 600; }
+.wallet-card__action, .wallet-card__nav {
+  gap: var(--cy-space-1);
+  align-items: center;
+  color: var(--cy-color-text-primary);
+  display: inline-flex;
+  font-weight: 600;
+}
+.wallet-card__action { flex-shrink: 0; }
 
 /* isolated 组件内全局 .cy-pressed 进不来,必须本地定义一份。
    只减淡不位移:位移要配 .cy-motion-reduced 兜底,而那个类挂在组件外的祖先上,
@@ -28,9 +36,9 @@
 .wallet-card { filter: opacity(calc(1 - var(--pm-c, 0))); translate: 0 calc(var(--pm-c, 0) * 31rpx); transition: filter var(--pm-c-d, 0s) ease, translate var(--pm-c-d, 0s) cubic-bezier(.2,.82,.2,1), transform var(--cy-motion-press) var(--cy-ease-out), opacity var(--cy-motion-press) var(--cy-ease-out); transition-delay: calc(var(--pm-c-s, 0) * (0ms + min(var(--pmi, 0), 8) * 33ms)), calc(var(--pm-c-s, 0) * (0ms + min(var(--pmi, 0), 8) * 33ms)), 0s, 0s; }
 
 /* 第九轮 m1-9:发券门店地址一点开地图,「导航」与卡上动作同一字重 */
-.wallet-card__shop { margin-top: var(--cy-space-2); display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2); }
-.wallet-card__addr { flex: 1; min-width: 0; color: var(--cy-color-text-secondary); font-size: var(--cy-type-caption); line-height: var(--cy-leading-normal); }
-.wallet-card__nav { flex: none; min-height: var(--cy-btn-h-sm); display: inline-flex; align-items: center; gap: var(--cy-space-1); padding: 0 var(--cy-space-3); border-radius: var(--cy-radius-pill); background: var(--cy-color-bg-surface); color: var(--cy-color-text-primary); font-size: var(--cy-type-caption); font-weight: 600; }
+.wallet-card__shop { margin-top: var(--cy-space-2); }
+.wallet-card__addr { flex: 1; min-width: 0; }
+.wallet-card__nav { flex: none; min-height: var(--cy-btn-h-sm); padding: 0 var(--cy-space-3); border-radius: var(--cy-radius-pill); background: var(--cy-color-bg-surface); font-size: var(--cy-type-caption); }
 
 /* 细节打磨二期 L1/L5/L7 */
 .wallet-card__addr { transition: var(--cy-tr-press); }

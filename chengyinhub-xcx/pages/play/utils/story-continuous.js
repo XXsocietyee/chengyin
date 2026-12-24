@@ -181,7 +181,15 @@ const methods = {
   //   WXS 缓存的节点和它的 data-p 可能比数据旧(站完成后整章重铺、条目变少 / 换位):路径上此刻不是同一张图就不写。
   //   z22 回归:旧路径写到数组末尾之外,setData 会补出 undefined 空位,别处 find((p) => p.kind …) 读空位就抛。
   _imgFar(o) {
-    const p = o && o.p
+    const p = o && o.p, wait = this._farWait || (this._farWait = {})
+    delete wait[p]
+    if (o && o.far && Date.now() - (this._storyAt || 0) < 120) {   // 还在滑:卸图等停下来一起做;要用的图照旧马上装,不留空位
+      wait[p] = o
+      if (this._farT) return
+      this._farT = setTimeout(() => { this._farT = 0; if (!this._playDisposed) Object.values(wait).forEach((x) => this._imgFar(x)) }, 160)
+      if (this._farT.unref) this._farT.unref()
+      return
+    }
     const m = /^chapter(?:Paras\[(\d+)\]|Prior\[(\d+)\]\.items\[(\d+)\])$/.exec(p || '')
     if (!m) return
     const list = m[1] != null ? this.data.chapterParas : ((this.data.chapterPrior || [])[+m[2]] || {}).items

@@ -102,7 +102,7 @@ test('预览:玩家页同名的卡 / 按钮 / 弹簧,答对记号同一套值,�
   assert.match(wxml, /class="lp__go lk-btn lk-btn--primary \{\{plain \? 'is-plain' : ''\}\}" bindtap="onPop" bindtouchstart="\{\{press\.down\}\}"[^>]*data-press-rm="\{\{reducedMotion \|\| plain\}\}"/);
   assert.match(wxml, /<view class="lp__frame lpv \{\{cls\}\} \{\{sky\}\}">/);
   assert.match(read('pages/publishkit/components/look-preview/index.js'), /styleIsolation: 'apply-shared'/);
-  assert.equal(read('pages/publish/fabu/look-tokens.wxss'), read('pages/play/look-tokens.wxss'), '.lk-card / .lk-btn 是玩家页逐字副本');
+  assert.equal(read('pages/publish/fabu/look-tokens.wxss'), require('../../scripts/gen-shared-copies.js').expectedCopy('pages/publish/fabu/look-tokens.wxss', 'pages/play/look-tokens.wxss'), '.lk-card / .lk-btn 由玩家页那份生成');
   const flow = read('pages/play/flow.wxss'), lp = read('pages/publishkit/components/look-preview/index.wxss');
   for (const k of ['stardust', 'paper', 'survival', 'cyber']) {
     const play = new RegExp('^\\.look--' + k + '\\{ (--pk-ans-r:[^}]+)\\}', 'm').exec(flow)[1].trim();

@@ -494,7 +494,7 @@ function Play(o) {
       paint();
       end();
     },
-    free() { if (G.dead) return; G.dead = true; clock.stop(); if (m) m.free(); st.free(); id = null; G.gl = {}; },
+    free(gone) { if (G.dead) return; G.dead = true; clock.stop(); if (m) m.free(); st.free(gone); id = null; G.gl = {}; },
   };
   if (me.ok) { paint(); out.fire('step', { n: m0.filled(), total: m0.vs.length }); if (K && K.hurt) G.hurt = now(); if (K) shows.touch(); if (!K && !reduced && m0.blank()) shows.did(); if (!K && !reduced && m0.blank()) G.demo = { t: G.t + 0.75, sweep: true, p: null }; clock.kick(loop); }
   return me;

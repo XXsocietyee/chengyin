@@ -49,7 +49,7 @@ test('画布：找不到给 null，大小不过界，离开缩到 1', async () =
   const node = {};
   assert.deepEqual(await pickCanvas(comp([{ node, width: 3, height: 4 }]), '#c'), { canvas: node, w: 3, h: 4 });
   const k = sizeCanvas(node, 390, 844, 3);
-  assert.ok(node.height <= 1365 && k < 3);
+  assert.ok(node.height <= 4096 && k <= 3);   // 12-24 真机量过：整屏 3 倍稳 60 帧
   freeCanvas(node);
   freeCanvas(null);
   assert.deepEqual([node.width, node.height], [1, 1]);
@@ -121,7 +121,7 @@ test('取图：默认用现有图片地址；清单空着给 null；一直不回
   const canvas = { createImage: () => ({ set src(v) { asked.push(v); } }) };
   const a = createAssets({ canvas, wait: 10 });
   assert.equal(await a.image('run/x.webp'), null);
-  assert.deepEqual(asked, [`${config.baseImgUrl}run/x.webp`]);
+  assert.deepEqual(asked, [`${config.baseImgUrl}run/x.webp`, '']);   // 等不到就清空，晚到的也不占内存
   assert.equal(a.clip('peng', 'idle'), null);
   const idle = { files: ['peng/idle@192.webp'] };
   assert.equal(createAssets({ canvas, list: { peng: { idle } } }).clip('peng', 'idle'), idle);

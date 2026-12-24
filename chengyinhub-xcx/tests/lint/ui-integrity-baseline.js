@@ -453,7 +453,8 @@ module.exports = {
     // 2026-11-24 AUDIT-1122 F05 L05-045 业主默认项(合 master #945 后):roam#onShareSwipe 随方形分享卡删除出账,u3Handler 24→23,u3Debt digest 按门禁 baselineKeyDigest 在合并树重算。
     // 2026-11-24 F09b 第二次合 master:F09b 与 F05 业主默认项各出账一条取并集,u3Handler 23→22,digest 按 baselineKeyDigest 重算。
     // 2026-11-24 AUDIT-1122 F03 第二轮再合 origin/master(ffea5cb9):两侧退役的 U3 条目取并集,u3Handler 24−7(F03 L03-043)−1(F05 L05-045)=16;u3Debt / u4Dynamic digest 按门禁 baselineKeyDigest 在合并树重算。
-    "u3Handler": 16,
+    // 2026-12-24 减包 size-k:发布页 8 个、我的页 2 个零绑定死方法删除,u3Handler 16→6;连带 2 条零消费字段出账,u4Field 29→27。digest 按 baselineKeyDigest 重算。
+    "u3Handler": 6,
     // 2026-09-06 孤儿页清理:club/dissolution-blockers(focusType/focusId)与 merchant/discover(loaded)
     //   三页级零消费字段随页面整删,u4Field 170→167,digest 取门禁实测。
     // 2026-09-06 原生 toast 收口:simple#toast / templateadd#id / infomationdetail#id 三条零消费债务已被真消费,167→164。
@@ -515,7 +516,7 @@ module.exports = {
     // 2026-11-24 F01b 三合 master(0ac67a26 之后,7a 接手):F01b 退役项与 master 各线出账取并集,u4Field=45,u4Debt / u5 digest 按 baselineKeyDigest 重算。
     // 2026-11-24 F01b 再合 master:F01b 退役 play#leadUnlockChecking/journalDot/finishBadge/reviewEmpty 与各线退役取并集,u4Field 按 u4Debt key 数重算,digest 重算。
     // 2026-11-24 REV-AUTO 合 master(22f27c86):F06 第二轮(L06-089 等)与 F08 pass 2 / F09b(L09-126/087/089)各自出账取并集,u4Field 设为合并后 u4Debt key 数,u4Debt digest 按门禁 baselineKeyDigest 对合并后 key 集重算。
-    "u4Field": 29,
+    "u4Field": 27,
       // 2026-08-26 圈层主题接回主题货架:新增 circleTheme import,两条 _coverFail 动态 setData
       //   等量下移(269→270 / 281→282,行号取门禁实测)。调用点与强化理由不变,显式改 digest。
     // 2026-08-27 合并 #883:activity/list 三条 U4-DYNAMIC 登记行号 +2(129→131/151→153/231→233,
@@ -685,7 +686,7 @@ module.exports = {
       //   —— 长按 3 秒结束的逻辑接到了主键的 touchstart/touchend 上。99→97,digest 显式更新。
             // 2026-09-15 C1 简易发布预设单一真源:内置预设(PRESETS/TEMPLATES)与站点手动编辑链整体删除,
       //   9 条零绑定 handler(预设/站点/地图)一并消失;棘轮 90→81,digest 取门禁实测。
-"6718be4de32ab8e62ffde48c4e1ea4b670e7db5c7bd19761f25694b9fc0bf81c",
+"d82ec2367b7b15d5548c9bcfe952fda1309d80044ab66fe0bd03b2c9793fcf7a",
       // 2026-08-23 高级玩法编辑器接线后 errors/totalNodes 已被真实消费，债务 194→192。
       // 2026-08-23 全页面返回审计：pricing/partner 的 topicId 现用于根栈返回，真实消费后债务 192→191。
       // 2026-08-25 816 并入:key 集合按上面的逐条核对结果变化,digest 显式更新。
@@ -701,7 +702,7 @@ module.exports = {
       // 2026-09-19 批复1-a=2 还清:partner#toType/toId 两条随页复活短暂回账(151 键)后当场还债出账,
       //   key 集回到退役前那份 149,digest 按当前 key 集合实算。
 // 2026-11-03 第九轮 m1-9:merchant/apply 店铺地址预览与已提交申请的地址一点开地图,locationLat/locationLng 真被读取,两条零消费债务还清出账,u4Field 102→100,digest 按门禁 baselineKeyDigest 重算。
-"u4Debt": "778fbc97698fc6bb4ba2c9875e29b3ad11547f5e7e8ab0ba78036b0799d9bd6d",
+"u4Debt": "bcfa19ef50f716b4f6477586fd7a2131587b2117b84900f6401f443545adbc2c",
 // 2026-11-23 F09 L09-004/L09-009:signup#hasMore/nodata 与 profile#exploreValue/identityCard 零消费字段删除出账,u4Field 93→89,digest 按门禁 baselineKeyDigest 重算。
       // 2026-08-17 漫游 S1 施工:条数不变(65),只是 pages/roam/index.js 的两处
       //   `...this._calcArch()` 动态 setData 行号从 3263/3305 移到 3261/3303
@@ -1329,18 +1330,8 @@ module.exports = {
     "chengyinhub-xcx/pages/search2/result/index.js#site:36681f416196dd27ad0c1d8806892596a86a77563c6bab8b12727a6549a3239d:1": "request 数组只由 pages/publish/shared/utils/discover-search.buildRequests 构造，其按搜索类型枚举后端字面量且当前 U1 全仓扫描覆盖；owner=小程序，复核=2026-09-15",
   },
   "u3Debt": {
-    "chengyinhub-xcx/subpackageMember/components/cy/profile/index.js#onCompare": "存量零绑定债务：onCompare 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
-    "chengyinhub-xcx/subpackageMember/components/cy/profile/index.js#goMyJoin": "存量零绑定债务：goMyJoin 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
     "chengyinhub-xcx/components/cy/qr-voucher/index.js#onMask": "存量零绑定债务：onMask 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
     "chengyinhub-xcx/subpackageMember/components/cy/scene-member-order-detail/index.js#goBack": "存量零绑定债务：goBack 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
-    "chengyinhub-xcx/pages/publish/fabu/index.js#onChapterDescriptionInputChange": "存量零绑定债务：onChapterDescriptionInputChange 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
-    "chengyinhub-xcx/pages/publish/fabu/index.js#onChapterRequiredChange": "存量零绑定债务：onChapterRequiredChange 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
-    "chengyinhub-xcx/pages/publish/fabu/index.js#onInputChange": "存量零绑定债务：onInputChange 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
-    "chengyinhub-xcx/pages/publish/fabu/index.js#onTicketChange": "存量零绑定债务：onTicketChange 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
-    "chengyinhub-xcx/pages/publish/fabu/index.js#onTicketModeChange": "存量零绑定债务：onTicketModeChange 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
-    "chengyinhub-xcx/pages/publish/fabu/index.js#onTicketNumChange": "存量零绑定债务：onTicketNumChange 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
-    "chengyinhub-xcx/pages/publish/fabu/index.js#onEditTicketModeChange": "存量零绑定债务：onEditTicketModeChange 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
-    "chengyinhub-xcx/pages/publish/fabu/index.js#onTicketPriceChange": "存量零绑定债务：onTicketPriceChange 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
     "chengyinhub-xcx/pages/roam/index.js#goSearchMap": "存量零绑定债务：goSearchMap 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
     "chengyinhub-xcx/pages/roam/index.js#onRoamDrawerTap": "存量零绑定债务：onRoamDrawerTap 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
     "chengyinhub-xcx/subpackageMember/components/scene-member-participation-detail/index.js#goBack": "存量零绑定债务：goBack 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",
@@ -1362,8 +1353,6 @@ module.exports = {
     "chengyinhub-xcx/pages/play/index.js#selfPlay": "存量零消费债务：selfPlay 在同页 WXML 与 this.data 读取中均未命中；owner=小程序，到期=2026-09-30",
     "chengyinhub-xcx/pages/play/index.js#stack": "存量零消费债务：stack 在同页 WXML 与 this.data 读取中均未命中；owner=小程序，到期=2026-09-30",
     "chengyinhub-xcx/pages/play/index.js#wrongCount": "存量零消费债务：wrongCount 在同页 WXML 与 this.data 读取中均未命中；owner=小程序，到期=2026-09-30",
-    "chengyinhub-xcx/pages/publish/fabu/index.js#horizontalImage": "存量零消费债务：horizontalImage 在同页 WXML 与 this.data 读取中均未命中；owner=小程序，到期=2026-09-30",
-    "chengyinhub-xcx/pages/publish/fabu/index.js#showCategoryModal": "存量零消费债务：showCategoryModal 在同页 WXML 与 this.data 读取中均未命中；owner=小程序，到期=2026-09-30",
     "chengyinhub-xcx/pages/publish/temp/index.js#selectedCategoryNames": "存量零消费债务：selectedCategoryNames 在同页 WXML 与 this.data 读取中均未命中；owner=小程序，到期=2026-09-30",
     "chengyinhub-xcx/pages/roam/index.js#poiEmpty": "存量零消费债务：poiEmpty 在同页 WXML 与 this.data 读取中均未命中；owner=小程序，到期=2026-09-30",
     "chengyinhub-xcx/pages/roam/index.js#locErr": "存量零消费债务：locErr 在同页 WXML 与 this.data 读取中均未命中；owner=小程序，到期=2026-09-30",

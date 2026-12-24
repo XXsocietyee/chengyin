@@ -4,14 +4,12 @@
    深底跟随玩家域默认 token(不再挂 .theme-topic-editor),底色必须与固定顶栏同取
    --cy-color-bg-page,否则顶栏下缘出色带(custom-nav-page-surface-contract 门禁)。 */
 page { background: var(--cy-color-bg-page); }
-.ti-root { background: var(--cy-color-bg-page); min-height: 100vh; }
+.ti-root, .ti { background: var(--cy-color-bg-page); min-height: 100vh; }
 .ti {
   position: relative;
-  min-height: 100vh;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  background: var(--cy-color-bg-page);
   color: var(--cy-color-text-primary);
   padding: 0 var(--cy-page-x) calc(env(safe-area-inset-bottom) + var(--cy-space-4));
   transition: filter .42s cubic-bezier(.5, 0, .75, 0), transform .42s cubic-bezier(.5, 0, .75, 0);

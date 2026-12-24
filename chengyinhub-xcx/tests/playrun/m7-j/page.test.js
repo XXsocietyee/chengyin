@@ -41,7 +41,8 @@ test('写过的话：回声、支线、结局、纪念卡同一份笔迹；关�
   await b.enter(); await b.until(() => b.scene === 'story', '接着上次'); await turn(b, Math.ceil(b.run.place.afterStop / 2) - 1); assert.equal(dice(b).side.d.said[0].dwell, SIDE.dwell); await turn(b, 3); assert.equal(dice(b).echo[9008].said[0].dwell, LAST.dwell)
   await roll(b, 'end'); await b.until(() => b.scene === 'ending' && b.stage.c.kids['story-ending'], '那句话')
   const e = b.stage.c.kids['story-ending']; assert.equal(e._m.said.text, LAST.text); assert.equal(e._m.said.dwell, LAST.dwell)
-  await b.tap('story-ending'); await b.until(() => b.scene === 'ending' && (b.stage.c.data.d['story-ending'] || {}).part === 'last', '最后一屏'); await b.tap('story-ending'); await b.until(() => b.scene === 'card' && b.stage.c.kids['run-card'], '纪念卡')
+  await b.tap('story-ending'); await b.until(() => b.scene === 'ending' && (b.stage.c.data.d['story-ending'] || {}).part === 'last', '最后一屏'); await b.tap('story-ending'); await b.until(() => b.scene === 'passport', '护照'); b.stage.c._go({ type: 'broken', part: 'run-passport' })   // 护照画不起来，才是纪念卡
+  await b.until(() => b.scene === 'card' && b.stage.c.kids['run-card'], '纪念卡')
   const c = b.stage.c.kids['run-card']._d; assert.equal(c.said.dwell, LAST.dwell); assert.deepEqual(c.said.lines, LAST.lines); assert.equal(c.sideSaid.dwell, SIDE.dwell); b.close()
 })
 
