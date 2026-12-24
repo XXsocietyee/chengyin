@@ -1566,6 +1566,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             }
             frozenSnapshot = write(started);
         }
+        frozenSnapshot = diceStations(frozenSnapshot, liveNodes);
         TopicRouteEngine.State initial = new TopicRouteEngine.State();
         Long current = null;
         for (CmsTopicNode node : liveNodes) {
@@ -4289,6 +4290,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         String snapshot = published != null && published.path("runtimeSnapshotVersion").asInt() == 1
                 ? freezeJourney(published.toString(), scope.topic, liveNodes, replayProbe.configs(), replayProbe.templatesById(), index)
                 : freezeJourney(branch ? validator.validateAndNormalize(scope.topic.getPublishedRouteGraphJson(),replayNodes) : linearSnapshot(liveNodes),scope.topic,liveNodes,replayProbe.configs(),replayProbe.templatesById(),index);
+        if(!branch)snapshot=diceStations(snapshot,liveNodes);
         ObjectNode root=(ObjectNode)validator.readTree(snapshot);
         // BE-06:重玩同样是新局,绑定当前发布修订;老主题无修订行时不加键。
         com.chengyinhub.business.service.support.TopicContentRevisionHeader.bind(
@@ -4882,7 +4884,8 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     /** 还没有局:看主题已发布的那一份,只用来决定显示不显示开局。只读,不建局。 */
     private ObjectNode dicePreview(Long memberId, Long topicId, Long activityId, String pet) {
         CmsTopic topic = topicMapper.selectCmsTopicById(topicId);
-        String published = topic == null || Integer.valueOf(2).equals(topic.getDelFlag()) ? null : topic.getPublishedRouteGraphJson();
+        if (topic == null || Integer.valueOf(2).equals(topic.getDelFlag())) return DiceRunView.off();
+        String published = topic.getPublishedRouteGraphJson() == null ? liveDiceSnapshot(topic) : topic.getPublishedRouteGraphJson();
         if (published == null || !published.contains("\"diceRun\"")) return DiceRunView.off();
         JsonNode snapshot = validator.readTree(published);
         DiceRunRules rules = DiceRunRules.frozen(snapshot);
@@ -4896,6 +4899,27 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         Long opening = nextOpeningNode(snapshot.path("openingChapter"), new TopicRouteEngine.State());
         long first = opening == null ? snapshot.path("startNodeId").asLong(order.get(0).asLong()) : opening;
         return DiceRunView.full(rules, snapshot, null, run, DiceRunView.road(snapshot, run, first, false), null, pet);
+    }
+
+    /** 发布过、但没有发布快照的老主题(一定是直线):玩的就是它现行的内容,和建局时冻住的同一份。别的主题是 null。 */
+    private String liveDiceSnapshot(CmsTopic topic) {
+        if (topic.getPublishedConfigVersion() == null || topic.getPublishedConfigVersion() <= 0L
+                || DiceRunRules.published(topic.getJourneyRulesJson()) == null) return null;
+        List<CmsTopicNode> liveNodes = nodes(topic.getId());
+        return diceStations(freezeJourney(linearSnapshot(liveNodes), topic, liveNodes, publicationCompiler().probe(liveNodes)), liveNodes);
+    }
+
+    /** 开了掷骰、快照里又没有站序,才把这一刻的站序记进去。别的局原样返回,一字不变。 */
+    private String diceStations(String snapshot, List<CmsTopicNode> stations) {
+        if (!snapshot.contains("\"" + DiceRunRules.KEY + "\"")) return snapshot;
+        ObjectNode root = (ObjectNode) validator.readTree(snapshot);
+        if (DiceRunRules.frozen(root) == null || root.has("routeStations")) return snapshot;
+        ArrayNode rows = root.putArray(DiceRunView.STATIONS);
+        for (CmsTopicNode node : stations) {
+            ObjectNode row = rows.addObject().put("nodeId", node.getId()).put("nodeName", node.getName());
+            if (node.getChapterId() != null) row.put("chapterId", node.getChapterId());
+        }
+        return write(root);
     }
 
     /** 照现有办法建局,快照在这时冻住。线性主题直接建,不等 journeyConfigured 认得掷骰。 */

@@ -25,11 +25,18 @@ public final class DiceRunView {
 
     // ---- 站号 ----
 
+    /** 主题没有发布快照时,开局那一刻的站序另记在这里;只有掷骰读它,到站规则和战报照旧。 */
+    public static final String STATIONS = "diceStations";
+
     /** 发布快照里作者排的站序,和玩家看到的站点列表同一个顺序。 */
     public static ArrayNode order(JsonNode snapshot) {
         ArrayNode out = NODES.arrayNode();
-        for (JsonNode station : snapshot.path("routeStations")) out.add(station.path("nodeId").asText());
+        for (JsonNode station : stations(snapshot)) out.add(station.path("nodeId").asText());
         return out;
+    }
+
+    private static JsonNode stations(JsonNode snapshot) {
+        return snapshot.path(snapshot.has("routeStations") ? "routeStations" : STATIONS);
     }
 
     /**
@@ -149,7 +156,7 @@ public final class DiceRunView {
     }
 
     private static JsonNode station(JsonNode snapshot, String nodeId) {
-        for (JsonNode one : snapshot.path("routeStations")) if (one.path("nodeId").asText().equals(nodeId)) return one;
+        for (JsonNode one : stations(snapshot)) if (one.path("nodeId").asText().equals(nodeId)) return one;
         return NODES.missingNode();
     }
 
