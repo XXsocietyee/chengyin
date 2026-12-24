@@ -209,10 +209,12 @@ function create(page, put, soon) {
     later(() => { closing = false; if (scene === 'pet') c.back() }, 450)
     return true
   }
+  /** 「获得」和背包的排同一队：宠物模式盖着时挂在它上面这一份，走完清掉（罗盘卡看见它还在就不出来） */
+  page._gainOver = (card) => { if (card ? scene !== 'pet' : !page.data.dice.got) return false; put({ got: card }); return true }
   function take({ stop, part: id }) {
     got[run.sessionId + '-' + stop] = 1
     const n = K && K.things.PN[id]
-    if (n) put({ got: { t: '获得 ' + n, s: '第 ' + stop + ' 站用', g: n[0], k: Date.now() } })   // 页面原来那一份在 Skyline 里会被宠物模式压住，这一份挂在它上面
+    if (n) page._showGains([{ t: '获得 ' + n, s: '第 ' + stop + ' 站用', g: n[0] }])   // 页面原来那一份在 Skyline 里会被宠物模式压住，这一份挂在它上面
     locate()
   }
   /** 「边走边听」：看故事时收成小圆就去左边，别的场面不出来；做题时页面自己把它淡掉（网页 run.css:29） */
