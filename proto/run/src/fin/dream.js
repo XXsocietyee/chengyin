@@ -1,5 +1,7 @@
 /* 入梦：同一张票，五种进法。一版一个文件 dream-a.js … dream-e.js，登记到 DREAM.of。接口见 DREAM.md。【finale 组长】 */
-const DREAM = {name: {a: '合眼', b: '沉下去', c: '走进画', d: '掉下去', e: '灯灭'}, of: {}, pick: null,
+const DREAM = {name: {fly: '飞进去', c: '走进画'}, of: {}, pick: null,
+  /* 飞进去：四套主题四种飞法，一套一个文件 fly-<主题>.js，登记到 DREAM.of['fly-<主题>']，规矩见 FLY.md */
+  get: look => DREAM.of[DREAM.pick === 'fly' ? 'fly-' + look : DREAM.pick] || null,
   /* 手指和倾斜：一直更新，画的时候读。x、y 是屏幕里的位置，vx、vy 每秒多少像素，hold 按了多少毫秒 */
   hands(el) {
     const t = {x: ph().offsetWidth / 2, y: ph().offsetHeight / 2, down: false, vx: 0, vy: 0, hold: 0, moved: 0, tx: 0, ty: 0}; let at = 0, lx = 0, ly = 0, lt = 0, sx = 0, sy = 0;
