@@ -1,12 +1,12 @@
 /* 末世进场：票夹是一张湿纸，被撕开，票让风带着走，天边有火，票落到脚边。照网页 finale/in-survival 6cf2ad97 搬。
    前半在票夹页，后半在游戏页，各一块画布，画的是同一个世界，只由时间决定。不碰 wx，要的都从 o 来：
-     gl w h make(w,h) rest() 见 MOVE.md；dpr 只有盖布用，画的时候看画布真的多大
+     gl w h make(w,h) rest() 见 MOVE.md；画的时候看画布真的多大
      page  {canvas 整屏的票夹, boxes}。票是 card0。后半只拿它画路上那张票
      die   两种都认：[{src, box: {x, y, w, h}, uv}]，远的在前，烤好的图（和星尘同一份）；或 run-die/engine 的 {createScene, restDie, need}，用这块画布现烤。没有就不画
      buddy {draw(ctx, 毫秒, 上次的记号) → 记号}：往 512 见方的画布上画阿蓬待机那一格，脚在 (256, 约 453)，记号没变就不用重画；或 {src, cols, w, h, frames}（和星尘同一份），来回放
      pal   配色；touch 手指 {down, x, y}，可以不给；lite {hide: 纸没撕开前不画底下的路}，不给就是全开
    减弱动态、没开掷骰、手机给不了要的东西时 front / back 给回 null，走 0.4 秒淡入。 */
-const {sg, tex, into, quad, prog, image} = require('./survival-gl.js'), T = require('./survival-time.js'), Paper = require('./survival-paper.js'), World = require('./survival-world.js'), Wet = require('./survival-wet.js'), MAPS = require('./survival-maps.js');
+const {sg, tex, into, quad, prog, image} = require('./survival-gl.js'), T = require('./survival-time.js'), Paper = require('./survival-paper.js'), World = require('./survival-world.js'), MAPS = require('./survival-maps.js');
 /* 掷骰那一屏的底色和字色（playrun/skins 的 bg、ink，测试里对着比），天气照网页 */
 const SKIN = {default: ['#0E1012', '#E4E7E9', 'storm'], red: ['#1C0A0A', '#F3E3E0', 'sand'], yellow: ['#2A1D0C', '#FFF2DC', 'clear'], blue: ['#111A14', '#EAF0E6', 'snow'], white: ['#E3E9EE', '#14202B', 'fog']}; /* ds-ok 画布里的颜色 */
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), skin = pal => { const [b, i, weather] = SKIN[pal] || SKIN.default; return {bg: rgb(b), ink: rgb(i), weather}; };
@@ -26,6 +26,12 @@ const kit = o => ({gl: o.gl, W: o.w, H: o.h, trash: [], bytes: 0, shots: 0});
 const off = G => { while (G.trash.length) G.trash.pop()(); };
 async function maps(G, o, names) { const im = {}; for (const n of names) { im[n] = await image(o, MAPS[n]); if (!im[n]) throw new Error('末世进场：底图 ' + n); tex(G, UNIT[n], im[n]); await o.rest(); } return im; }
 
+/* 玩家那颗还没掷：石头暗、棱发白、字只剩一道烧过的边。照网页 die.js 的 own、WAITN 调。
+   小程序的 run-die 还没有那两样，字一直是满的，就在烤之前把颜色压下去；哪天有了 own，照网页的开关走 */
+const wait = b => {
+  const u = b.U; b.want('heat', .12, 30); if (u.own != null) { u.own = 1; u.dimN = .6; b.want('dimN', .6, 30); return; }
+  const {base, edge, glow} = u; u.base = base.map(v => v * .5); u.edge = edge.map(v => v * 1.3 + .7); u.ink = base.map((v, i) => v * .2 + glow[i] * .11);
+};
 /* 两颗骰子：掷骰那一屏自己的，在这块画布上烤成两张。先画大一倍再缩，边才不起锯齿 */
 async function dice(G, o) {
   const {gl, W, H} = G, D = Math.min(2, Math.max(1, gl.drawingBufferWidth / W)), k = Math.min(2 * D, 4096 / H, gl.getParameter(gl.MAX_TEXTURE_SIZE) / H), w = Math.round(W * D), h = Math.round(H * D);
@@ -43,7 +49,7 @@ async function dice(G, o) {
   const v = S.view, F = v.dist(v.Y(.40));
   const big = kit(o), t0 = tex(big, 15, {w: cv.width, h: cv.height});
   for (const [i, set] of [[0, {n: o.die.need || 11, x: W * (F - 5) / v.f * .25, d: F - 5, scale: 1.34}], [1, {n: 20, d: v.dist(v.Y(.93)), x: 0, off: true}]]) {
-    const d = o.die.restDie(S, set); S.tick(i ? 1200 : 1500); await o.rest();
+    const d = o.die.restDie(S, set); d.body.U.t = 12; /* 裂纹的钟引擎里是随机的，两半各烤一次，要烤出同一张 */ if (i) wait(d.body); S.tick(i ? 1200 : 1500); await o.rest();
     into(G, t0, cv.width, cv.height, true, () => S.draw()); d.free(); await o.rest();
     gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, t0); put(i, [0, 1, 1, 0], 0, 0, w, h); await o.rest();
   }
@@ -69,7 +75,7 @@ async function ready(o, names) {
     gl.getExtension('OES_standard_derivatives'); gl.disable(gl.CULL_FACE); gl.clearColor(0, 0, 0, 0);
     await dice(G, o); await World.build(G, o); const im = await maps(G, o, names), src = face(G, o, k); await o.rest();
     G.buddy = pet(o.buddy); if (G.buddy) { G.p2 = o.make(512, 512); G.p2key = G.buddy.draw(G.p2.getContext('2d'), 1400, null); G.pt = tex(G, 2, G.p2, {pre: 1, mip: 1}); await o.rest(); }
-    Wet.make(G); G.lite = o.lite || {};
+    G.lite = o.lite || {};
     const S = {lk: [0, 0], lv: [0, 0], ex: 0, rt: 0, pn: 0, touch: o.touch}, frame = World.world(G, {ticket: k, skin: skin(o.pal)}, S);
     /* 阿蓬的钟：不管等了多久，落地时都停在掷骰屏开头那一格 */
     const opt = (t, tk) => { const r = ((S.rt + PET / 2) % PET) - PET / 2; return {t, af: Math.max(0, t - T.OPEN), tk, idle: t - T.OPEN + r * (1 - sg(t, T.WAIT, T.OPEN)) + 20 * PET}; };
@@ -85,35 +91,33 @@ async function front(o) {
   try { await Paper.outfit(G, o, R.im); tex(G, 10, o.page.canvas); tex(G, 11, R.src); await o.rest(); pap = Paper.sheet(G, k); } catch (e) { off(G); throw e; }
   return {G, off: () => off(G), grade: n => grade(G, n), draw(t) {
     t = Math.min(t, T.HAND);
-    if (Wet.full(t)) wipe(G); else { const {gl} = G, hide = G.lite.hide && t < T.TEAR; if (hide) { /* 只铺一层天色：路照算，但一个点都不涂 */ wipe(G, World.WX[skin(o.pal).weather].s); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); }
-      R.world(t, t >= T.SWAP[0]); if (hide) gl.disable(gl.SCISSOR_TEST); pap(t, G.tp); G.rain(); }
-    Wet.draw(G, t);
-  }};
+    const {gl} = G, hide = G.lite.hide && t < T.TEAR; if (hide) { /* 只铺一层天色：路照算，但一个点都不涂 */ wipe(G, World.WX[skin(o.pal).weather].s); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); }
+      R.world(t, t >= T.SWAP[0]); if (hide) gl.disable(gl.SCISSOR_TEST); if (t < T.HAND) pap(t, G.tp); G.rain();
+  }, hand() { this.draw(T.HAND); return grab(G, o.make); }};
 }
 /* 游戏页那半：HAND 到 MS。wait(从开始等算起过了几毫秒)：停在 WAIT 那一段接着往前走，最多 8 秒；之后 draw 接着落地 */
 async function back(o) {
   if (!fits(o)) return null;
-  const R = await ready(o, ['crumple', 'shade', 'wet', 'ridge']), {G, S} = R; let was = 0;
+  const R = await ready(o, ['crumple', 'wet']), {G, S} = R; let was = 0;
   const fade = prog(G, 'attribute vec2 aP;void main(){gl_Position=vec4(aP,0.,1.);}', 'precision mediump float;uniform float uA;void main(){gl_FragColor=vec4(0.,0.,0.,uA);}', ['aP'], '让开');
   const draw = t => {
     t = Math.max(T.HAND, t); const {gl} = G, out = 1 - sg(t - T.OPEN, ...T.GONE);
-    if (Wet.full(t)) wipe(G); else if (out <= 0) { wipe(G); return; } else { R.world(t, true); G.rain(); }
-    Wet.draw(G, t);
+    if (out <= 0) { wipe(G); return; } R.world(t, true); G.rain();
     if (out < 1) { /* 整层一起淡掉，露出底下真的掷骰屏 */ gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); gl.useProgram(fade); gl.uniform1f(fade.u.uA, out); quad(G); }
   };
   return {G, off: () => off(G), grade: n => grade(G, n), draw, wait(ms) { ms = Math.min(8000, Math.max(0, ms)); const d = Math.max(0, ms - was); was = ms; S.ex += World.SP.v(World.HU) * d / 1000; S.rt += d; draw(T.WAIT); }};
 }
-/* 盖布：HAND 那一格，和两半画出来的同一张。票夹停着时先备好，跟封面、配色都没关系 */
+/* 把画布上刚画好的这一格抄成一张普通画布 */
+function grab(G, make) {
+  const {gl} = G, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, cv = make(w, h), x = cv.getContext('2d'), a = new Uint8Array(w * h * 4), d = x.createImageData(w, h);
+  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); for (let y = 0; y < h; y++) d.data.set(a.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+  x.putImageData(d, 0, 0); return cv;
+}
+/* 盖布：HAND 那一格的路，和前半最后一格、后半第一格是同一张。票夹停着时先备好，跟封面、配色走。
+   给了 o.half（备好的前半）就在它那块画布上画一格抄下来，不用另备一套；没给就在 o.gl 上单备一套，抄完收掉 */
 async function cover(o) {
-  if (!fits(o)) return null;
-  const G = kit(o), {gl} = G, w = Math.round(o.w * o.dpr), h = Math.round(o.h * o.dpr), cv = o.make(w, h);
-  try {
-    gl.getExtension('OES_standard_derivatives'); await World.grain(G, o); await maps(G, o, ['crumple', 'shade', 'wet', 'ridge']); Wet.make(G);
-    const a = new Uint8Array(w * h * 4), t = tex(G, 14, {w, h}), x = cv.getContext('2d'), d = x.createImageData(w, h);
-    into(G, t, w, h, false, () => { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); Wet.draw(G, T.HAND, w); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); }); await o.rest();
-    for (let y = 0; y < h; y++) d.data.set(a.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
-    x.putImageData(d, 0, 0); return cv;
-  } finally { off(G); }
+  if (o && o.half) return o.half.hand();
+  const b = await back(o); if (!b) return null; try { b.draw(T.HAND); return grab(b.G, o.make); } finally { b.off(); }
 }
 /* 接口见 run.js。LAND 是底下真的掷骰屏要在画了，SHOW 是它没画出来就不变透 */
 module.exports = {MS: T.MS, HAND: T.HAND, HOLD: T.WAIT, LAND: T.OPEN, SHOW: T.OPEN + T.GONE[0], MARKS: [[290, 8], [1300, [6, 30, 24]], [2100, 38], [T.NEAR + 1370, [10, 40, 30]]], GRADES, front, cover, back, after, fits, SKIN};

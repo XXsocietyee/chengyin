@@ -35,20 +35,31 @@ test('钟：交接在 2640，总长 4910，顺序不乱', () => {
   assert.ok(S.HAND < S.HOLD && S.HOLD < S.LAND && S.LAND < S.SHOW && S.SHOW < S.MS);
 });
 
-test('交接两格一样：前半最后一格和后半第一格叫显卡做的事一字不差，都是湿纸，没画别的', async () => {
-  const a = fake(), b = fake(), F = await S.front(opts(a)), B = await S.back(opts(b));
-  const x = draws(a, () => F.draw(S.HAND)), y = draws(b, () => B.draw(S.HAND));
-  assert.equal(x, y);
-  assert.equal(JSON.parse(x).filter((l) => /^draw/.test(l[0])).length, 1);
-  assert.notEqual(draws(b, () => B.draw(3200)), y);
-  // 配色不同，盖布也是同一张
-  const c = fake(), R = await S.front(opts(c, { pal: 'red' }));
-  assert.equal(draws(c, () => R.draw(S.HAND)), x);
+test('交接两格一样：前半最后一格和后半第一格叫显卡做的事一字不差，画的是路，不是一张纸', async () => {
+  for (const pal of [undefined, 'red']) {
+    const a = fake(), b = fake(), F = await S.front(opts(a, { pal })), B = await S.back(opts(b, { pal }));
+    const x = draws(a, () => F.draw(S.HAND)), y = draws(b, () => B.draw(S.HAND));
+    assert.equal(x, y);
+    assert.ok(JSON.parse(x).filter((l) => /^draw/.test(l[0])).length > 5);
+    assert.notEqual(draws(b, () => B.draw(3200)), y);
+  }
 });
 
-test('盖布也是这一格，大小照 dpr', async () => {
-  const cv = await S.cover(opts(fake()));
-  assert.deepEqual([cv.width, cv.height], [585, 1266]);
+test('交接前后没有满屏的纸：前后各半秒，每一格都在画路', async () => {
+  const a = fake(), b = fake(), F = await S.front(opts(a)), B = await S.back(opts(b));
+  for (let t = 2200; t <= 3100; t += 50) { const h = t < S.HAND ? [a, F] : [b, B], l = JSON.parse(draws(h[0], () => h[1].draw(t))); assert.ok(l.some((q) => q[0] === 'uniform3f' && q[1] === 'uO'), `${t}`); }
+});
+
+test('手指按着也一样：交接那一格手指不算数', async () => {
+  const touch = { down: true, x: 380, y: 100 }, a = fake(), b = fake(), F = await S.front(opts(a, { touch })), B = await S.back(opts(b));
+  for (let t = 0; t < S.HAND; t += 16) F.draw(t);
+  assert.equal(draws(a, () => F.draw(S.HAND)), draws(b, () => B.draw(S.HAND)));
+});
+
+test('盖布：给了前半就从它那儿抄，没给就单备一套，抄完收干净；大小跟画布', async () => {
+  const f = fake(), F = await S.front(opts(f)), n = f.live.size, a = await S.cover({ half: F });
+  assert.deepEqual([a.width, a.height], [585, 1266]); assert.equal(f.live.size, n);
+  const g = fake(), b = await S.cover(opts(g)); assert.deepEqual([b.width, b.height], [585, 1266]); assert.equal(g.live.size, 0);
 });
 
 test('同一毫秒画两次一样；倒着放也走得通', async () => {
@@ -99,6 +110,15 @@ test('掉帧降档：清晰度降下来，事情照画', async () => {
 test('骰子、阿蓬给烤好的图也认', async () => {
   const f = fake(), img = make(64, 64), B = await S.back(opts(f, { die: [{ src: img, box: { x: 10, y: 20, w: 30, h: 40 } }, { src: { data: new Uint8Array(16), w: 2, h: 2 }, box: { x: 1, y: 2, w: 3, h: 4 } }], buddy: { src: img, cols: 8, w: 480, h: 508, frames: 32 } }));
   assert.equal(B.G.dice, true); assert.match(draws(f, () => B.draw(4000)), /"uKd",3/);
+});
+
+test('玩家那颗没点亮：字压到比原来暗得多，引擎有了 own 就照网页的开关走；它那颗不动', async () => {
+  const { createScene } = require('../../pages/playrun/components/run-die/engine/scene.js'), seen = [];
+  const restDie = (own) => (sc, q) => { const U = { base: [.2, .2, .2], edge: [.6, .6, .6], ink: [1, .8, .3], glow: [1, .5, .2], dimN: 0, ...(own ? { own: 0 } : {}) }; seen.push([q.n, U]); return { body: { U, want() {} }, free() {} }; };
+  for (const own of [false, true]) await S.back(opts(fake(), { die: { createScene: (o) => createScene({ ...o, canvas: null }), restDie: restDie(own), need: 11 } }));
+  const [r, me, , me2] = seen.map((q) => q[1]);
+  assert.deepEqual(r.ink, [1, .8, .3]); assert.ok(Math.max(...me.ink) < .2); assert.ok(Math.max(...me.base) < .15);
+  assert.deepEqual([me2.own, me2.dimN, me2.ink[0]], [1, .6, 1]);
 });
 
 test('走的时候收干净', async () => {
