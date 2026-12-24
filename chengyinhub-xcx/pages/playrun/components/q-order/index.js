@@ -129,7 +129,7 @@ Component({
       } else if (name === 'settle' && detail.ok) this.finish(detail.seq);
       else if (name === 'settle') this.triggerEvent('settle', { seq: detail.seq, box: this.where() });
       else if (name === 'answer') this.triggerEvent('answer', { answer: detail });
-      else this.triggerEvent(name, name === 'feel' ? { name: detail } : name === 'busy' ? { on: detail } : detail);
+      else this.triggerEvent(name, name === 'feel' ? (detail === 'wrong' ? { name: detail, quiet: true } : { name: detail }) : name === 'busy' ? { on: detail } : detail);
     },
     where() {
       const { layout, model } = this.game;

@@ -7,6 +7,7 @@ const { mix, clamp, smooth, fb } = require('../q-kit/u.js');
 const { stage } = require('../q-kit/stage.js');
 const { shot } = require('../q-kit/shot.js');
 const { colors } = require('../q-kit/colors.js');
+const { breath, demos } = require('../q-kit/still.js');
 const { Mat, glyph, stub, tube, blur } = require('./mat.js');
 const { Model, tray, board, FIXED } = require('./model.js');
 const S = require('./style.js');
@@ -22,6 +23,7 @@ function Play(o) {
   const C = colors(o.look, o.pal, o.dice), mat = C.mat, cy = mat === 'cyber';
   const m0 = Model(o.keep ? Object.assign({}, o.data, { done: { picks: o.keep.picks } }) : o.data);
   const now = clock.now;
+  const shows = demos();
   // said 这一份已经交过或说过错；wait 在等回执，dim 等久了；won 开始收尾的时刻
   const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, off: false, dead: false, dim: false, gl: {} };
   const K = o.keep || null;
@@ -35,11 +37,9 @@ function Play(o) {
     return (G.gl[ch] = pipe(glyph(ch, B.cw, B.ch, cy ? 1.06 : 0, m0.abc ? S.SANS : FACE)));
   };
   const pipe = (k) => (cy ? tube(k, B.cw, B.ch, Math.max(Math.min(5, B.cw * 0.05), Math.min(8.5, B.cw * 0.03))) : k);
-  // 灯牌上的缺口本身看不见，没有残笔就是一块空牌子：空位上弯一圈没亮的管子，放了字就没了
-  const ring = (v, x, y) => Math.max(0, 1 - Math.abs(oval(v, x, y) - 0.94) * 0.384 * Math.min(B.cw, B.ch) / Math.max(4, B.cw * 0.018));
   // 缺口外面露着的那几笔
   const rest = (v) => v.left || (v.left = pipe(stub(v.stub, B.cw, B.ch, cy ? 1.06 : 0, v.o)));
-  // 残笔够不够看出这里缺一个字：缺口四周分八面，两面有笔画就够，和网页一样不画圈。只剩一面或一点不剩的字才给一圈淡的
+  // 残笔够不够看出这里缺一个字：缺口四周分八面，两面有笔画就够，和网页一样不画圈。末世只剩一面或一点不剩的字才给一圈淡的；城市照网页，一概不画
   const enough = (v) => {
     if (v.see != null) return v.see;
     const s = rest(v), n = new Array(8).fill(0);
@@ -126,12 +126,12 @@ function Play(o) {
   function ink(v) {
     const ch = m0.char(v), a = ch ? shape(ch) : null;
     if (v.stub && !v.sure) {
-      const s = rest(v), dim = cy && !a && !enough(v) ? 0.28 : 0;
-      for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x, q = y * B.cw + x; m.g[i] = id[i] !== v.no ? s[q] : a ? a[q] : 0; if (dim) m.g[i] = Math.max(m.g[i], dim * ring(v, x, y)); m.f[i] = a ? 1 : 0; }
+      const s = rest(v);
+      for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x, q = y * B.cw + x; m.g[i] = id[i] !== v.no ? s[q] : a ? a[q] : 0; m.f[i] = a ? 1 : 0; }
       return;
     }
     if (a) stamp(a, v.x, v.y, v.off ? v.no : 0);
-    for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x; if (!a) m.g[i] = cy ? ring(v, x, y) : 0; m.f[i] = a ? 1 : 0; }
+    for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x; if (!a) m.g[i] = 0; m.f[i] = a ? 1 : 0; }
   }
   // 星尘：字周围一圈光晕
   function bloom() {
@@ -158,7 +158,7 @@ function Play(o) {
   const ready = () => m0.full() && m0.vs.every(covered);
   const at = (x, y) => m0.vs.find((v) => x >= v.x && x < v.x + B.cw && y >= v.y && y < v.y + B.ch);
   const mine = (x, y) => [(x - B.x) * D, (y - B.y) * D]; // 组件里的 px → 图像素
-  const touched = () => { stopDemo(); m.I = 1; G.cut = false; G.idle = now(); };
+  const touched = () => { shows.touch(); stopDemo(); m.I = 1; G.cut = false; G.idle = now(); };
 
   function put(b, v, sure) {
     if (!free()) return;
@@ -321,9 +321,10 @@ function Play(o) {
 
   // ---------- 示范 ----------
   function demo() {
-    if (!free() || G.down || tile || (G.demo && !(G.demo.sweep && now() < G.demo.t))) return;
+    if (!shows.can() || !free() || G.down || tile || (G.demo && !(G.demo.sweep && now() < G.demo.t))) return;
     const kind = m0.full() ? 'rub' : 'put';
     if (kind === 'rub' && ready() && !G.cut) return;
+    shows.did();
     G.demo = { t: Math.max(now(), G.t + 0.75), kind, v: m0.vs.find((v) => !m0.char(v) || (kind === 'rub' && !covered(v))) || m0.vs[0], k: m0.tiles.findIndex((b) => !b.v), p: null };
     clock.kick(loop);
   }
@@ -366,13 +367,14 @@ function Play(o) {
     let on = false;
     if (m.I < 1 && !G.wait) { m.I = reduced ? 1 : Math.max(m.I, smooth(0, 0.55, t - G.t)); m.dirty = true; on = true; }
     if (G.demo) { runDemo(t); on = true; }
-    // 在等：一交出去就整块轻轻浮着，0.4 秒以后字块盘也暗下来，回执来了落回去
+    // 在等：整块停住，0.4 秒以后字块盘暗下来，等久了匾慢慢明暗，不挪位置
     if (G.wait) {
       const u = t - G.wait;
       if (u > 0.4 && !G.dim) { G.dim = true; paint(); }
-      if (!reduced) { m.I = 1 - 0.05 * (1 - Math.cos(u * 3.2)); m.dirty = true; }
+      const dk = reduced ? 1 : 1 - 0.2 * breath(u);
+      if (dk !== m.dk) { m.dk = dk; m.dirty = true; }
       on = true;
-    }
+    } else if (m.dk < 1) { m.dk = 1; m.dirty = true; on = true; }
     if (G.hurt) { on = true; if (t - G.hurt >= (cy ? 1.1 : 0.7)) { G.hurt = 0; out.fire('settle', { seq: seen.seq }); } }
     if (G.won) {
       m.W = clamp((t - G.won - 0.2) / 1.5);
@@ -382,6 +384,7 @@ function Play(o) {
       if (G.pic) { if (t - G.won <= 2.1) return true; end(); return false; }
       on = true;
     }
+    m.calm = !!G.wait;
     const a = m.step(dt, t);
     if (a) m.draw(t);
     judge(t);
@@ -487,7 +490,7 @@ function Play(o) {
     },
     free() { if (G.dead) return; G.dead = true; clock.stop(); if (m) m.free(); st.free(); id = null; G.gl = {}; },
   };
-  if (me.ok) { paint(); out.fire('step', { n: m0.filled(), total: m0.vs.length }); if (K && K.hurt) G.hurt = now(); if (!K && !reduced && m0.blank()) G.demo = { t: G.t + 0.75, sweep: true, p: null }; clock.kick(loop); }
+  if (me.ok) { paint(); out.fire('step', { n: m0.filled(), total: m0.vs.length }); if (K && K.hurt) G.hurt = now(); if (K) shows.touch(); if (!K && !reduced && m0.blank()) shows.did(); if (!K && !reduced && m0.blank()) G.demo = { t: G.t + 0.75, sweep: true, p: null }; clock.kick(loop); }
   return me;
 }
 

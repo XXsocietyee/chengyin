@@ -173,12 +173,12 @@ test('只点不拖也能做完（读屏）', () => {
   r.m.tap(-1); r.reply(); r.adv(5); A.equal(r.m.G.ph, 'final');
 });
 
-test('示范两边都走、不算作答，手一碰就收', () => {
+test('示范两边都走、不算作答，手一碰就收，碰过再也不演', () => {
   const r = rig(2, [0, 1, 0]); const seen = new Set();
   r.log.length = 0; r.m.demo(); for (let i = 0; i < 320; i += 1) { r.adv(0.016); seen.add(r.m.G.L.rows[0].side); }
   A.deepEqual([...seen].sort(), [-1, 0, 1]); A.equal(r.m.G.demo, null); A.equal(r.log.filter((x) => x[0] !== 'rows').length, 0);
   r.m.demo(); r.adv(1); r.m.down([195, 280]); A.equal(r.m.G.L.rows[0].side, 0); r.m.up();
-  r.adv(0.5); r.draw(r.want()); r.m.demo(); r.adv(0.6); A.ok(r.m.G.dk > 0.3); r.adv(3); A.equal(r.m.G.dk, 0); A.equal(r.of('answer').length, 0);
+  r.adv(0.5); r.draw(r.want()); r.m.demo(); r.adv(0.6); A.equal(r.m.G.demo, null); A.equal(r.m.G.dk, 0); A.equal(r.of('answer').length, 0);
 });
 
 test('划到一半被打断：线留在原地，接着划', () => {
