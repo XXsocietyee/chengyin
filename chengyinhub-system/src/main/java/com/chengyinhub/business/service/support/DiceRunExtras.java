@@ -144,7 +144,7 @@ public final class DiceRunExtras {
         ObjectNode judges = NODES.objectNode();
         for (java.util.Map.Entry<String, JsonNode> one : run.path("judges").properties()) {
             ObjectNode judge = one.getValue().deepCopy();
-            ((ObjectNode) judge.get("done")).remove("cats");
+            judge.set("done", DiceRunJudge.shown(judge.get("done")));
             judges.set(one.getKey(), judge);
         }
         JsonNode last = run.hasNonNull("judgeAt") ? judges.path(run.get("judgeAt").asText()) : NODES.nullNode();
@@ -184,6 +184,8 @@ public final class DiceRunExtras {
         if (v.peek != null) judge.set("peek", v.peek);
         run.put("judgeAt", stop);
         if (!v.bad.isEmpty()) {
+            String text = answers.wrong(run, stop, kind, payload.path("text").asText()).trim();
+            if (!text.isEmpty()) judge.put("text", DiceRunRules.text(text, run.path("pet").asText()));
             missed(run, stop);
             if (!c.safeStops.contains(stop)) setStat(run, "hp", Math.max(0, stat(run, "hp") - 1));
         }

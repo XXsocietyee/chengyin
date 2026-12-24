@@ -65,6 +65,9 @@ class DiceRunExtrasTest {
                 for (JsonNode one : view.get("log")) assertFalse(((ObjectNode) one).remove("text").asText().isEmpty(), at);
                 contains(step.get("want"), view, at);
             }
+            for (Map.Entry<String, JsonNode> gone : step.path("none").properties()) {
+                for (JsonNode field : gone.getValue()) assertFalse(g.view().get(gone.getKey()).has(field.asText()), at + " 不该有 " + field);
+            }
             g.run = (ObjectNode) JSON.readTree(g.run.toString());
         }
         assertTrue(g.dice.isEmpty(), "还剩骰子没掷,次数不对");
@@ -243,6 +246,7 @@ class DiceRunExtrasTest {
             return new DiceRunJudge.Answers() {
                 @Override public Road road() { return Game.this.road(); }
                 @Override public boolean hint() { return s.path("hint").asBoolean(); }
+                @Override public String wrong(ObjectNode run, int stop, String kind, String text) { return s.path("fail").asText(""); }
                 @Override public JsonNode answer(ObjectNode run, int stop, String kind, String text) {
                     if (!s.has("word")) return s.get("answer");
                     ObjectNode both = JSON.createObjectNode();

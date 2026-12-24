@@ -11,10 +11,10 @@
      pad     { make(w, h), k 清晰度 }，弯着的时候换动作要用；不给就照整块歪
      alpha   整个的透明度；flip 整个再翻一次
    sheets.get(name) 返回图；格子大小按图的实际宽高算。返回是否画了东西。 */
-const { CLIP, COLS } = require('./clips.js');
+const { CLIP, COLS, boxOf: cellOf, NARROW } = require('./clips.js');
 const { warp, split, lay } = require('./mesh.js');
 /* 原型的格子 480×508，脚在离底 38 的地方，身高 330 */
-const CW = 480, CH = 508, FOOT = 470, BODY = 330, PIN = .82 / .98;   // 拎在头顶下面一点：阿蓬是 .82
+const CW = NARROW.w, CH = NARROW.h, FOOT = NARROW.foot, BODY = 330, PIN = .82 / .98;   // 拎在头顶下面一点：阿蓬是 .82
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* 脚下的影子 */
@@ -28,13 +28,13 @@ function shade(ctx, r, hop, a) {
 }
 const rows = l => Math.ceil((CLIP[l.name] || CLIP.walk).n / COLS);   // 转身拼的那一张也是两行
 function layer(ctx, im, l, s, alpha, base) {
-  const w = im.width / COLS, h = im.height / rows(l);
+  const w = im.width / COLS, h = im.height / rows(l), b = cellOf(w, h);
   ctx.save(); if (l.flip) ctx.scale(-1, 1); ctx.globalAlpha = base * alpha;
-  ctx.drawImage(im, l.frame % COLS * w, Math.floor(l.frame / COLS) * h, w, h, -CW / 2 * s, -FOOT * s, CW * s, CH * s);
+  ctx.drawImage(im, l.frame % COLS * w, Math.floor(l.frame / COLS) * h, w, h, -b.w / 2 * s, -b.foot * s, b.w * s, b.h * s);
   ctx.restore();
 }
 /* 弯着的时候换动作：接缝要靠重叠藏住，半透明的图一重叠就露线，所以先在小画布上实着画好，再整张淡 */
-const PAD = [2.2, 1.8, .35];   // 小画布多宽、多高、脚底下留多少，按身高算
+const PAD = [2.2, 1.9, .35];   // 小画布多宽、多高、脚底下留多少，按身高算
 function through(ctx, pad, tall, alpha, parts, draw) {
   if (alpha >= 1) return draw(ctx);   // 已经是实的，直接画
   const k = Math.min(pad.k || 1, 1300 / (PAD[0] * tall)), W = Math.ceil(PAD[0] * tall * k), H = Math.ceil(PAD[1] * tall * k);
@@ -56,8 +56,8 @@ function paint(ctx, st, sheets, rect, opts) {
   const old = st.prev && st.mix < 1 && sheets.get(st.prev.name), soft = o.soft && (o.soft.dx || o.soft.dy);
   if (o.flip) ctx.scale(-1, 1);
   if ((o.lean || soft) && (!old || o.pad)) {
-    const parts = split(warp(o.soft, o.lean, k), rect.tall), one = (x, i, l) => { const w = i.width / COLS, h = i.height / rows(l); lay(x, i, { x: l.frame % COLS * w, y: Math.floor(l.frame / COLS) * h, w, h }, parts, rect.tall, l.flip); };
-    if (old) { through(ctx, o.pad, rect.tall, 1 - st.mix * st.mix, parts, x => one(x, old, st.prev)); through(ctx, o.pad, rect.tall, Math.min(1, st.mix * 1.4), parts, x => one(x, im, st)); } else one(ctx, im, st);
+    const f = warp(o.soft, o.lean, k), cut = (i, l) => split(f, rect.tall, cellOf(i.width / COLS, i.height / rows(l))), parts = cut(im, st), one = (x, i, l, p) => { const w = i.width / COLS, h = i.height / rows(l); lay(x, i, { x: l.frame % COLS * w, y: Math.floor(l.frame / COLS) * h, w, h }, p, rect.tall, l.flip, cellOf(w, h)); };
+    if (old) { const was = cut(old, st.prev); through(ctx, o.pad, rect.tall, 1 - st.mix * st.mix, was, x => one(x, old, st.prev, was)); through(ctx, o.pad, rect.tall, Math.min(1, st.mix * 1.4), parts, x => one(x, im, st, parts)); } else one(ctx, im, st, parts);
     ctx.restore(); return true;
   }
   if (o.lean) ctx.transform(1, 0, -o.lean, 1, 0, 0); ctx.scale(k[0], k[1]);

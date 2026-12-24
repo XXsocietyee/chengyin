@@ -3,7 +3,7 @@
 // 否则视频里的底图和站钉 / 路线对不上。
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const RF = require('../../pages/play/utils/route-fly.js');
+const RF = require('../helpers/route-fly.js');
 const FR = require('../../scripts/fly-render/render-fly.js');
 
 test('unproject(project(q)) = q:俯视、半倾、56° 骑行、带旋转与缩放', () => {

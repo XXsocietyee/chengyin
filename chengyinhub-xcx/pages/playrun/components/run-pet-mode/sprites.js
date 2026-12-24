@@ -1,6 +1,6 @@
 /* 没有现成图、要当场画的几样：跳的垫子、「对」的影子、拍出来的相片、盖了章的纸、表盘上的点、写着名字的吊牌。画在离屏画布上，当图交给 run-ground。
    make(w, h) 给一张离屏画布，on() 图到了叫一声。一个 key 只画一次，free() 全放掉。 */
-const { petArt } = require('../../skins/assets-manifest.js'), { frameAt } = require('../run-pet/clips.js');
+const { petArt } = require('../../skins/assets-manifest.js'), { frameAt, boxOf, NARROW } = require('../run-pet/clips.js');
 /* 照 play3d.js 的 GROUND：垫子、亮起来、影子、相片的底 */
 const C = {
   paper: { pad: '#9a7c4c', hot: '#ae3826', face: '#2a1d12', bg: ['#e2cf9f', '#e9dcbb', '#c9b384'] }, cyber: { pad: '#3a4453', hot: '#ff6cc3', face: '#f5f7fb', bg: ['#0c0f15', '#262c37', '#0b0e14'] },
@@ -20,15 +20,15 @@ function createSprites(make, on) {
     if (pool[key] && !(bad[key] <= Date.now())) return pool[key]; const c = pool[key] || (pool[key] = make(w, h)), x = c.getContext('2d'); if (!src) { paint(x); return c; } let n = bad[key] ? 1 : 0; delete bad[key];
     const im = c.createImage(); im.onload = () => { if (pool[key] === c) { paint(x, im); on(); } im.onload = im.onerror = null; im.src = ''; }; im.onerror = () => { if (pool[key] === c && !n++) { im.src = ''; im.src = src; return; } if (pool[key] === c) bad[key] = Date.now() + 5000; im.onload = im.onerror = null; }; im.src = src; return c;
   };
-  const cell = (x, im, a, f, dx, dy, w, h) => { const cw = im.width / a.cols, ch = im.height / Math.ceil(a.frames / a.cols); x.drawImage(im, f % a.cols * cw, Math.floor(f / a.cols) * ch, cw, ch, dx, dy, w, h); };
+  const cell = (x, im, a, f, dx, dy, w) => { const cw = im.width / a.cols, ch = im.height / Math.ceil(a.frames / a.cols); const b = boxOf(cw, ch), k = w / NARROW.w; x.drawImage(im, f % a.cols * cw, Math.floor(f / a.cols) * ch, cw, ch, dx + (NARROW.w - b.w) / 2 * k, dy + (NARROW.foot - b.foot) * k, b.w * k, b.h * k); };
   return {
     /* e：面压得多扁（高比宽），s：侧面多厚（和宽比） */
     pad(look, on, e, s) { return get(['pad', look, on, e.toFixed(2), s.toFixed(2)].join(), 200, Math.ceil(200 * (e + s)), '', x => { const ry = 100 * e, d = 200 * s, c = C[look], el = y => { x.beginPath(); x.ellipse(100, y, 99, ry - 1, 0, 0, 7); x.fill(); }; x.fillStyle = shine(c, on, c.side); el(ry + d); x.fillRect(1, ry, 198, d); x.fillStyle = shine(c, on, c.top); el(ry); }); },
     dot: () => get('dot', 48, 48, '', x => { x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.arc(24, 24, 24, 0, 7); x.fill(); x.fillStyle = INK.dot; x.beginPath(); x.arc(24, 24, 19, 0, 7); x.fill(); }),
-    ghost(look, pet, act) { const a = petArt(pet, act, 'small'); return get(['ghost', look, pet].join(), a.w, a.h, a.url, (x, im) => { cell(x, im, a, 0, 0, 0, a.w, a.h); x.globalCompositeOperation = 'source-in'; x.fillStyle = C[look].face; x.fillRect(0, 0, a.w, a.h); }); },
+    ghost(look, pet, act) { const a = petArt(pet, act, 'small'); return get(['ghost', look, pet].join(), a.w, a.h, a.url, (x, im) => { cell(x, im, a, 0, 0, 0, a.w); x.globalCompositeOperation = 'source-in'; x.fillStyle = C[look].face; x.fillRect(0, 0, a.w, a.h); }); },
     shot(look, pet, id, p) {
       const a = petArt(pet, p.act, 'small'), f = p.frame == null ? frameAt(p.act, p.ms || 0) : p.frame, b = C[look].bg;
-      return get('shot' + id, 220, 250, a.url, (x, im) => { x.fillStyle = INK.photo; x.fillRect(0, 0, 220, 250); const g = x.createLinearGradient(0, 12, 0, 200); [0, .62, 1].forEach((k, i) => g.addColorStop(k, b[i])); x.fillStyle = g; x.fillRect(12, 12, 196, 190); x.save(); x.beginPath(); x.rect(12, 12, 196, 190); x.clip(); cell(x, im, a, f, 12, 0, 196, 196 * a.h / a.w); x.restore(); });
+      return get('shot' + id, 220, 250, a.url, (x, im) => { x.fillStyle = INK.photo; x.fillRect(0, 0, 220, 250); const g = x.createLinearGradient(0, 12, 0, 200); [0, .62, 1].forEach((k, i) => g.addColorStop(k, b[i])); x.fillStyle = g; x.fillRect(12, 12, 196, 190); x.save(); x.beginPath(); x.rect(12, 12, 196, 190); x.clip(); cell(x, im, a, f, 12, 0, 196); x.restore(); });
     },
     /* 正对着看的二十面骰：外圈六角，中间一面写着数。c = [底, 字, 棱]，取自 skins/ */
     die(n, c) { return get(['die', n, c].join(), 160, 160, '', x => { const p = (r, a) => [80 + r * Math.sin(a), 82 - r * Math.cos(a)], T = Math.PI / 3, o = [0, 1, 2, 3, 4, 5].map(i => p(76, i * T)), m = [0, 2, 4].map(i => p(45, i * T)), path = a => { x.beginPath(); a.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); x.closePath(); }, dim = v => { x.fillStyle = 'rgba(0,0,0,' + v + ')'; x.fill(); };

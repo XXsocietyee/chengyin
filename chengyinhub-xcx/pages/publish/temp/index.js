@@ -788,7 +788,7 @@ Page({
     const id = rowId('step');
     const steps = (this.data.advanced.branch.steps || []).concat({
       id, title: '', body: '', terminal: true,
-      outcomeCode: id, outcomeLabel: '结束本站反馈', options: []
+      outcomeCode: id, outcomeLabel: this.data.gameSection === 'branch' ? '完成节点' : '结束本站反馈', options: []
     });
     this._setBranchSteps(steps);
   },
@@ -1460,7 +1460,7 @@ Page({
 
     // 身份能力位:先按现有快照算一次,快照刷新后重算(本页可能是第一个拉权限的页)
     that.setData({ lockedGames: that._lockedGames() });
-    roleGuard.load(() => that.setData({ lockedGames: that._lockedGames() }));
+    roleGuard.load(() => that.setData({ lockedGames: that._lockedGames() }, () => that._refreshR5Editor && that._refreshR5Editor()));
 
     // 模块初始态(新建态默认核心模块;id>0 由 getData 回填后再调一次)
     if (!editingId) {
