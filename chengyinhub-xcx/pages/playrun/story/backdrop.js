@@ -5,11 +5,12 @@
 //     sync  外观或本章天气变了才重画；画过的直接用
 //     top、mid、ink  头顶那一条、地平线那一片的平均色和这套外观的字色，还没画出来是 null
 //     then  静的那张摆上去以后叫一声（会动的那一层接着烘，见 air.js）
+//     bank  烘好的几张跨页共用（bank.js）：再进来不重烘，手机的图片缓存也不会多记一份
 //     free  离开页面：没导完的不要了，画布缩到 0
 
-function createBackdrop({ world, page, ground, then }) {
-  const done = {};
-  let job = null;
+function createBackdrop({ world, page, ground, then, bank }) {
+  const done = {}, name = (key) => { const w = wx.getWindowInfo(); return [key, w.windowWidth, w.windowHeight].join('|'); };
+  let job = null, gone = false;
 
   const drop = (j) => {
     if (!j || !j.canvas) return;
@@ -45,7 +46,7 @@ function createBackdrop({ world, page, ground, then }) {
       drop(j);
       if (job !== j) return;
       job = null;
-      if (path) { put(done[j.key] = { url: path, top, mid, ink, key: j.key, look, weather: g && g.weather }); }   // 没导成：留外观底色，下次 sync 再来
+      if (path) { const v = done[j.key] = { url: path, top, mid, ink, key: j.key, look, weather: g && g.weather }; if (bank) bank.set(name(j.key), v); put(v); }   // 没导成：留外观底色，下次 sync 再来
     };
     wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: g ? 0.94 : 0.86, success: (r) => end(r.tempFilePath), fail: () => end('') });
   }
@@ -61,10 +62,12 @@ function createBackdrop({ world, page, ground, then }) {
       if (done[key]) { cancel(); put(done[key]); return; }
       if (job && job.key === key) return;
       cancel();
+      const old = bank && bank.get(name(key));
+      if (old) { put(done[key] = old); bank.here(old, () => { if (!gone && done[key] === old) { delete done[key]; me.sync(); } }); return; }   // 文件被清了：重画
       const j = job = { key };
       j.timer = setTimeout(() => { try { bake(j, look, weather); } catch (e) { drop(j); if (job === j) job = null; } }, 0);
     },
-    free: cancel,
+    free() { gone = true; cancel(); },
   };
   return me;
 }
