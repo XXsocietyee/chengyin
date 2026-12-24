@@ -85,7 +85,7 @@ async function bud(x, box, name, no, o) {
 }
 
 // 站名：正中落在 y。旁边写了站名，章里就不再写，换成到站的时间
-function title(x, W, name, at, y, w, h, align, big) { const q = flow(x, name, w, h, { size: W * big, least: W * LEAST, lines: 3, lead: 1.2 }); put(x, q, at, y - q.h / 2, align); }
+function title(x, W, name, at, y, w, h, align, big) { const q = flow(x, name, w, h, { size: W * big, least: W * LEAST, lines: [...name].length > 6 ? 3 : 1, lead: 1.2 }); put(x, q, at, y - q.h / 2, align); }
 const visa = (x, a, b, r, s, i, o) => hit(x, a, b, r, { i, top: s.time, date: o.date, route: o.route, seed: o.seed }, o);
 
 /* ---------- 一面 ---------- */
@@ -105,11 +105,11 @@ async function paintStop(x, { W, H }, face, o) {
     title(x, W, s.name, W * .045, H * .47, W * .40, H * .7, 'left', .080); await visa(x, W * .705, H * .49, W * .225, s, no, all); return;
   }
   dots(x, W, H, [[0, 0, W, H]]);
-  if (L.length > 1) {                                          // 一面两站：上下两行，图一左一右
+  if (L.length > 1) {                                          // 一面两站：上下两行，图一左一右；两站同一张图，第二站刻花
     const h = H / 2, r = W * .124;
     for (let i = 0; i < 2; i += 1) {
       const s = L[i], left = !!(i ^ up), y = h * i, box = { x: left ? 0 : W * .56, y, w: W * .44, h, gap: W * .0060 };
-      await picture(s, box, (u, v) => (left ? 1 - sm(.76, 1, u) : sm(0, .24, u)) * (i ? sm(0, .12, v) : 1 - sm(.88, 1, v)), no + i);
+      await picture(i && s.image === L[0].image ? { ...s, image: null } : s, box, (u, v) => (left ? 1 - sm(.76, 1, u) : sm(0, .24, u)) * (i ? sm(0, .12, v) : 1 - sm(.88, 1, v)), no + i);
       await visa(x, left ? W * .835 : W * .165, y + h * (i ? .485 : .515), r, s, no + i, { ...all, seed: o.seed + i * 7 });
       title(x, W, s.name, left ? W * .565 : W * .435, y + h / 2, W * .225, h * .8, 'center', .052); await o.rest();
     }
@@ -122,28 +122,34 @@ async function paintStop(x, { W, H }, face, o) {
 }
 
 /* ---------- 走过的那条线 ----------
-   站名一行行来回走，两股细线绞成一条，每一站一颗骰子；线头落在最后一站的图上。不看真的方位 */
+   只有一站就不画线，放这一站的大图；没有图放大数字和大站名。两站以上：站名一行行来回走，两股细线绞成一条，每一站一颗骰子；线头落在最后一站的图上。不看真的方位 */
+// 第一站在左上，先往右走再拐下来；行数取单数，末一行才朝着图。六个字以内的站名不断行
 function trail(names, box, W, x) {
-  x.font = `900 100px ${fat}`; const n = names.length - 1, pw = Math.min(box.w * (n > 11 ? .28 : .38), box.h * .80), room = box.w - pw - W * .06, long = Math.max(1, ...names.slice(0, n).map((s) => x.measureText(s).width / 100)); let best = null;
-  for (let c = 1; c <= 4; c += 1) for (let l = 1; l <= 2; l += 1) { const rows = Math.ceil(n / c), f = Math.min(W * .040, room / c * .86 / (l > 1 ? Math.ceil(long / 2) : long), box.h / rows / (1.95 + 1.15 * l)); if (!best || f > best.f * (l > best.l ? 1.1 : c > best.c ? .94 : 1)) best = { c, l, rows, f }; }
+  x.font = `900 100px ${fat}`; const n = names.length - 1, pw = Math.min(box.w * (n > 6 ? .28 : .38), box.h * .80), room = box.w - pw - W * .06, long = Math.max(1, ...names.slice(0, n).map((s) => x.measureText(s).width / 100)); let best = null;
+  for (let c = 1; c <= 6; c += 1) for (let l = 1; l <= (long > 6 ? 3 : 1); l += 1) { const rows = Math.ceil(n / c) | 1; if (rows > n) continue; const f = Math.min(W * .040, room / c * .86 / Math.ceil(long / l), box.h / rows / (1.95 + 1.15 * l)); if (!best || f > best.f * (l > best.l ? 1.1 : c > best.c ? .94 : 1)) best = { c, l, rows, f }; }
   const { c, l, rows, f } = best, h = Math.min(box.h / rows, f * (3.4 + 1.15 * l)), y0 = box.y + (box.h - h * rows) / 2, cell = room / c;
-  const at = Array.from({ length: n }, (_, i) => { const r = Math.floor(i / c), k = i % c, back = r % 2 !== (rows - 1) % 2; return { x: box.x + (back ? c - 1 - k : k) * cell + cell / 2, y: y0 + r * h + (h - f * (1.3 + 1.15 * l)) / 2 + f * .5, r, back, name: names[i] }; });
-  return { at, f, l, h, cell, edge: box.x + room, end: { x: box.x + box.w - pw / 2, y: box.y + box.h * .44, r: pw / 2 } };
+  const at = Array.from({ length: n }, (_, i) => { const q = Math.floor(n / rows), ex = n % rows, big = ex * (q + 1), r = i < big ? Math.floor(i / (q + 1)) : ex + Math.floor((i - big) / q), k = i < big ? i % (q + 1) : (i - big) % q, back = r % 2 === 1; return { x: box.x + (back ? c - 1 - k : k) * cell + cell / 2, y: y0 + r * h + (h - f * (1.3 + 1.15 * l)) / 2 + f * .5, r, back, name: names[i] }; });
+  return { at, f, l, h, cell, left: box.x + cell / 2, right: box.x + room - cell / 2, edge: box.x + room, end: { x: box.x + box.w - pw / 2, y: box.y + box.h * .44, r: pw / 2 } };
 }
 async function paintLine(x, box, line, o) {
-  const W = o.W || box.w / .91, k = o.k || scaleOf(x), names = line.names.length ? line.names : [''], T = trail(names, box, W, x), { at, f, h, end } = T, P = [], last = names[names.length - 1];
-  // 路：每一行一直走到头，拐个弯下到下一行
-  at.forEach((p, i) => { const q = at[i - 1]; if (q && q.r !== p.r) { const s = q.back ? -1 : 1; for (let j = 0; j <= 14; j += 1) { const u = j / 14 * Math.PI; P.push([q.x + (p.x - q.x) * j / 14 + s * T.cell * .48 * Math.sin(u) ** .6, q.y + (p.y - q.y) * (1 - Math.cos(u)) / 2]); } } P.push([p.x, p.y]); });
+  const W = o.W || box.w / .91, k = o.k || scaleOf(x), names = line.names.length ? line.names : [''];
+  if (names.length < 2) {
+    if (line.image) { await print(x, line.image, { ...box, gap: W * .0062 }, (u, v) => sm(0, .10, u) * sm(0, .10, 1 - u) * sm(0, .14, v) * sm(0, .14, 1 - v), { ...o, k }); return; }
+    await bud(x, { ...box, w: box.w * .56 }, names[0], 0, { ...o, k }); title(x, W, names[0], box.x + box.w * .78, box.y + box.h / 2, box.w * .42, box.h * .8, 'center', .096); return;
+  }
+  const T = trail(names, box, W, x), { at, f, h, end } = T, P = [], last = names[names.length - 1];
+  // 路：每一行一直走到边上，拐个弯下到下一行
+  at.forEach((p, i) => { const q = at[i - 1]; if (q && q.r !== p.r) { const s = q.back ? -1 : 1, e = q.back ? T.left : T.right; for (let j = 0; j <= 14; j += 1) { const u = j / 14 * Math.PI; P.push([e + s * T.cell * .57 * Math.sin(u) ** .6, q.y + (p.y - q.y) * (1 - Math.cos(u)) / 2]); } } P.push([p.x, p.y]); });
   // 末一行平着走出站名那一片，再接到图的边上
-  if (at.length) { const p = at[at.length - 1], dy = cl(p.y - end.y, -.6 * end.r, .6 * end.r), z = [end.x - Math.sqrt(end.r ** 2 - dy * dy) * .97, end.y + dy]; P.push([T.edge, p.y]); for (let j = 1; j <= 10; j += 1) P.push([mx(T.edge, z[0], j / 10), mx(p.y, z[1], sm(0, 1, j / 10))]); }
-  if (P.length) {
+  { const p = at[at.length - 1], dy = cl(p.y - end.y, -.6 * end.r, .6 * end.r), z = [end.x - Math.sqrt(end.r ** 2 - dy * dy) * .97, end.y + dy]; P.push([T.edge, p.y]); for (let j = 1; j <= 10; j += 1) P.push([mx(T.edge, z[0], j / 10), mx(p.y, z[1], sm(0, 1, j / 10))]); }
+  {
     const Q = [], D = W * .004; let far = 0; for (let i = 1; i < P.length; i += 1) { const [a, b] = P[i - 1], [c, d] = P[i], l = Math.hypot(c - a, d - b), n = Math.max(1, Math.ceil(l / D)); for (let j = 0; j < n; j += 1) Q.push([mx(a, c, j / n), mx(b, d, j / n), -(d - b) / l, (c - a) / l, far + l * j / n]); far += l; }
     x.save(); x.strokeStyle = tone.ink; x.lineJoin = 'round'; [[1, .85, .9], [-1, .85, .9], [.45, .5, .6], [-.45, .5, .6]].forEach(([s, al, wd]) => { x.globalAlpha = al * .8; x.lineWidth = Math.max(.8 / k, W * .0018 * wd); x.beginPath(); Q.forEach(([a, b, c, d, l], i) => { const v = s * W * .0062 * Math.sin(l / (W * .021) * Math.PI); x[i ? 'lineTo' : 'moveTo'](a + c * v, b + d * v); }); x.stroke(); }); x.restore();
   }
   await o.rest();
-  at.forEach((p, i) => { const z = f * .5; x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); HEX.forEach((q, j) => x[j ? 'lineTo' : 'moveTo'](p.x + q[0] * z * 1.35, p.y + q[1] * z * 1.35)); x.closePath(); x.fill(); x.restore(); x.fillStyle = tone.ink; (i % 2 ? paw : die)(x, p.x, p.y, z); put(x, flow(x, p.name, T.cell * .88, 1e4, { size: f, least: f * .9, lines: T.l, lead: 1.15 }), p.x, p.y + z + f * .10, 'center'); });
+  at.forEach((p, i) => { const z = f * .5; x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); HEX.forEach((q, j) => x[j ? 'lineTo' : 'moveTo'](p.x + q[0] * z * 1.35, p.y + q[1] * z * 1.35)); x.closePath(); x.fill(); x.restore(); x.fillStyle = tone.ink; (i % 2 ? paw : die)(x, p.x, p.y, z); put(x, flow(x, p.name, T.cell * .88, 1e4, { size: f, least: f * .78, lines: T.l, lead: 1.15 }), p.x, p.y + z + f * .10, 'center'); });
   // 线头：一枚圆的图，外面绕一圈扭索
-  const { r } = end, solo = !at.length, cx = solo ? box.x + box.w / 2 : end.x, R = solo ? Math.min(box.h * .40, box.w * .3) : r, cy = solo ? box.y + R * 1.05 : end.y;
+  const { r: R, x: cx, y: cy } = end;
   x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.fill(); x.restore();
   if (line.image) await print(x, line.image, { x: cx - R, y: cy - R, w: R * 2, h: R * 2, gap: W * .0066 }, (u, v) => 1 - sm(.84, .88, Math.hypot(u - .5, v - .5) * 2), { ...o, k });
   rose(x, { x: cx, y: cy, r0: line.image ? R * .87 : R * .27, R }, k, line.image ? tone.ink : undefined); if (!line.image) { x.fillStyle = tone.ink; die(x, cx, cy, R * .17); }
