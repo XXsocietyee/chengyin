@@ -1921,27 +1921,12 @@ test('动作角色必须来自当前 route-matrix，俱乐部与商家页不得�
   assert.equal(included.every((control) => control.route === 'pages/publish/fabu/index'), true)
 })
 
-test('guarded 商家音频资源前缀不算路由，动态导航和未知路由仍保留', () => {
-  // 音频已改从 OSS 取,现在的源码里不再拼 /pages/play;放行口子照旧用原来那段写法来验
-  assert.deepEqual(extractTargets(fs.readFileSync(path.join(__dirname, '../../pages/play/utils/merchant-game-assets.js'), 'utf8')).routes, [])
-  const source = [
-    'const merchantGameAssetSet = new Set([]);',
-    'function bundledMerchantGameAudioPath(path) {',
-    '  // 服务端配置',
-    "  if (typeof path !== 'string' || !path.startsWith('/audio/merchant-games/')) return '';",
-    "  const relocated = '/pages/play' + path;",
-    "  return merchantGameAssetSet.has(relocated) ? relocated : '';",
-    '}',
-  ].join('\n')
+test('商家音频换成 OSS 地址不算路由，拼本地路径、动态导航和未知路由都要报', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../../pages/play/utils/merchant-game-assets.js'), 'utf8')
   assert.deepEqual(extractTargets(source).routes, [])
-  const withNavigation = source.replace("  // 服务端配置", "  wx.navigateTo({ url: '/pages/play' + path });\n  // 服务端配置") + "\nwx.navigateTo({ url: '/pages/unknown/index' + query });"
-  assert.deepEqual(extractTargets(withNavigation).routes, ['pages/play', 'pages/unknown/index'])
-  assert.deepEqual(extractTargets("wx.navigateTo({ url: '/pages/play' + suffix });").routes, ['pages/play'])
-  assert.deepEqual(extractTargets("wx.navigateTo({ url: '/pages/unknown/index' + query });").routes, ['pages/unknown/index'])
-  assert.deepEqual(extractTargets(source.replace("path.startsWith('/audio/merchant-games/')", 'allowed(path)')).routes, ['pages/play'])
-  const unguardedAudio = source.replace(
-    "  const relocated = '/pages/play' + path;\n  return merchantGameAssetSet.has(relocated)",
-    "  const relocated = '/pages/play' + path;\n  return allowed(relocated)")
+  assert.deepEqual(extractTargets(source + "\nwx.navigateTo({ url: '/pages/play' + path });\nwx.navigateTo({ url: '/pages/unknown/index' + query });").routes, ['pages/play', 'pages/unknown/index'])
+  // 没有对照表把关、直接拼包内路径
+  const unguardedAudio = source.replace("&& RHYTHM[path]) || ''", "&& '/pages/play' + path) || ''")
   assert.notEqual(unguardedAudio, source)
   assert.deepEqual(extractTargets(unguardedAudio).routes, ['pages/play'])
 })
