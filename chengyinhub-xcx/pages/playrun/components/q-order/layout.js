@@ -50,7 +50,7 @@ function wrap(width, t, w) {
 }
 
 // 最后一行只剩一个字：从上一行让一个字（英文数字是一整串）下来
-const real = (l) => Array.from(l.replace(/[\s，。、；：！？”’）》」』…—,.!?)|｜]/g, '')).length;
+const real = (l) => Array.from(l.replace(/[\s，。、；：！？”’）》」』“‘（《「『…—,.!?)|｜]/g, '')).length;
 function tail(L) {
   const n = L.length;
   if (n < 2 || real(L[n - 1]) > 1) return L;

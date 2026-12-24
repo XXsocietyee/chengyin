@@ -1,8 +1,8 @@
 'use strict';
-// node chengyinhub-xcx/tests/playrun/sizes/sizes.test.js   判定的规矩，和这一轮改过的四处
+// node chengyinhub-xcx/tests/playrun/sizes/sizes.test.js   判定的规矩，和这一轮改过的两处
 const assert = require('assert'), eq = assert.deepStrictEqual, C = '../../../pages/playrun/components/';
 const { check, sum, real } = require('./rules.js'), { make, pool } = require('./kits.js'), Q = require('./题.json');
-const { layout } = require(C + 'q-order/layout.js'), pet = require(C + 'q-match/pet.js'); let n = 0; const t = (name, f) => { f(); n += 1; console.log('✓ ' + name); };
+const { layout } = require(C + 'q-order/layout.js'); let n = 0; const t = (name, f) => { f(); n += 1; console.log('✓ ' + name); };
 const line = (o) => Object.assign({ g: '题面#1', name: '题面', i: 0, n: 1, t: '山水风云', x: 28, y: 100, w: 80, h: 20, z: 20 }, o), scr = (o) => Object.assign({ W: 390, H: 844, items: [], btns: [], at: '开题' }, o), kinds = (r) => check(r).map((x) => x[0]);
 
 t('好的一屏什么都不报', () => eq(check(scr({ items: [line(), line({ g: '那句话#2', name: '那句话', y: 140 })], btns: [{ name: '继续', solid: true, x: 28, y: 760, w: 334, h: 52 }] })), []));
@@ -25,6 +25,9 @@ t('排序没有大词：行尾的标点不探出条；末行不只剩一个字�
   const G = layout(q.o, { w, h: w === 390 ? 844 : 693, top, bottom }, m, 'serif', em, true); if (G.fs < 12.5) return;
   G.L.forEach((L) => { L.forEach((s) => assert.ok(G.tx + em(G.font, s) <= G.W - 3.9, `${q.id} ${m} ${w} ${s}`)); if (L.length > 1) assert.ok(real(L[L.length - 1]) > 1, `${q.id} ${m} ${w} ${L}`); });
 }))));
-t('连线 320：底下没空，头跟着往下缩；390 照旧', () => { const a = (w, h) => ({ w, h }); eq(pet.spot(a(320, 693), { low: 683 }).bottom, -34); eq(pet.spot(a(320, 693), { low: 648 }).bottom, 0); eq(pet.spot(a(390, 844), { low: 830 }).bottom, 0); });
-t('选择：错的那句末行不只剩一个字，能换行', () => { const fs = require('fs'), d = require.resolve(C + 'q-choice/index.js'); assert.ok(/\.qc__said \{[^}]*pre-wrap/.test(fs.readFileSync(d.replace('.js', '.wxss'), 'utf8'))); assert.ok(/tail\(this\.bad/.test(fs.readFileSync(d, 'utf8'))); const { tail } = require(C + 'q-shell/layout.js'); eq(tail('山水风云花木石火金玉春夏秋冬东西南北上下左右。', 21 * 14.5, 14.5).split('\n').pop(), '左右。'); });
+t('选择：错的那句末行不只剩一个字，数字空格也算准，字一个不少', () => {
+  const { tail, fold } = require(C + 'q-choice/engine/type.js'), css = require('fs').readFileSync(require.resolve(C + 'q-choice/index.wxss'), 'utf8'), m = (s) => em('14.5px', s); assert.ok(/\.qc__said \{[^}]*pre-wrap/.test(css));
+  Q.filter((q) => q.k === 'choice').forEach((q) => q.o.map((o) => o[2] || q.no).concat(q.no).forEach((s) => [306, 236].forEach((w) => { const r = tail(s, w, m), L = r.split('\n').flatMap((x) => fold(x, w, m)); eq(r.replace(/\s/g, ''), s.replace(/\s/g, '')); if (L.length > 1) assert.ok(real(L[L.length - 1]) > 1, r); })));
+  eq(tail('月 88 山水风，云花8。', 10 * 14.5, m), '月 88 山水风，云\n花8。');
+});
 console.log(n + ' 项全过');

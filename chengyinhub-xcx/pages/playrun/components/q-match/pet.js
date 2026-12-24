@@ -11,8 +11,7 @@ module.exports = {
   spot(area, box) {
     const left = box ? area.h - box.low : 99;
     if (left >= 46) return { right: 4, bottom: 0, by: 0.9, tight: false, bub: { bottom: 54, max: 999, pad: [8, 14] } };
-    // 窄屏上话一来整张会往下让，字比报来的还低：头跟着往下缩，不压最后一行字
-    return { right: 4, bottom: area.w < 390 ? Math.min(0, Math.round(left - 44)) : 0, by: 0.54, tight: left < 32 || !(area.w >= 390), bub: { right: 124, bottom: 50, max: 999, size: 23, lh: 1.2, pad: [8, 20] } };
+    return { right: 4, bottom: 0, by: 0.54, tight: left < 32 || !(area.w >= 390), bub: { right: 124, bottom: 50, max: 999, size: 23, lh: 1.2, pad: [8, 20] } };
   },
   // 欢呼完，转过身去看一眼合好的那一整张
   turn: { act: 'walkq', ms: 1300, after: { ok: 2.7, ok2: 1.8 } },

@@ -58,7 +58,9 @@ async function main() {
   const A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(k); return i < 0 ? d : A[i + 1]; }, has = (k, v) => !opt(k) || opt(k).split(',').includes(String(v));
   const jobs = load().flatMap((q) => LOOKS.flatMap((look) => [390, 320].flatMap((w) => Array.from({ length: trips(q) }, (_, trip) => ({ q, look, w, trip }))))).filter((j) => has('--id', j.q.id) && has('--look', j.look) && has('--w', j.w) && has('--k', j.q.k));
   const t0 = Date.now(); let n = 0; const rows = await batch(jobs, opt('--proto', path.join(XCX, '../../proto')), { each: () => { n += 1; if (n % 100 === 0) console.error(`${n}/${jobs.length} ${Math.round((Date.now() - t0) / 1000)} 秒`); } });
-  const out = opt('--out', path.join(os.tmpdir(), 'sizes')); fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, opt('--name', 'all') + '.json'), JSON.stringify(rows));
+  const out = opt('--out', path.join(os.tmpdir(), 'sizes')); fs.mkdirSync(out, { recursive: true }); 
+  if (opt('--merge')) JSON.parse(fs.readFileSync(opt('--merge'), 'utf8')).forEach((x) => { if (!rows.some((y) => y.id === x.id && y.look === x.look && y.w === x.w && y.trip === x.trip)) rows.push(x); });   // 只重跑一部分时，其余的用上一遍的
+  fs.writeFileSync(path.join(out, opt('--name', 'all') + '.json'), JSON.stringify(rows));
   if (opt('--table')) { const f = opt('--table'), old = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('<!-- 下面是量出来的 -->')[0] : ''; fs.writeFileSync(f, `${old}<!-- 下面是量出来的 -->\n${table(rows)}`); }
   const cnt = {}; rows.forEach((x) => { if (x.err) console.log('✗', x.id, x.k, x.look, x.w, x.trip, x.err); (x.errs || []).forEach((e) => console.log('页面报错', x.id, x.look, e)); (x.bad || []).forEach((b) => { const c = cnt[`${x.k} ${x.w} ${b.k}`] = cnt[`${x.k} ${x.w} ${b.k}`] || { n: 0, max: 0 }; c.n += 1; if (b.d > c.max) Object.assign(c, { max: b.d, at: `${x.id} ${x.look} ${b.at} ${b.w}` }); }); });
   Object.keys(cnt).sort().forEach((k) => console.log(k, cnt[k].n, '最重', cnt[k].max, cnt[k].at)); console.log(`${rows.length} 趟，${Math.round((Date.now() - t0) / 1000)} 秒`);
