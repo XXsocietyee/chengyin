@@ -1,5 +1,5 @@
 # pack-8：把题和故事页并到最新那一包上（最急，出包等着）
-从 origin/dice/pack-7（b39fb504）切 dice/pack-8，只往 dice/pack-8 推。只做合并，不加功能、不顺手整理。先并 dice/merge-c2 最新头，再并 dice/q-demo（667a8c2f，这支不会再动）。每并一支推一次。
+从 origin/dice/pack-7（b39fb504）切 dice/pack-8，只往 dice/pack-8 推。只做合并，不加功能、不顺手整理。先并 dice/merge-c2 最新头，再并 dice/q-demo2（3f5bb2c8，里面已带 dice/q-demo，这支不会再动）。每并一支推一次。
 
 ## 冲突怎么留
 - 已知撞约 26 份。宠物的气泡、`run-pet`（core、bubble、index）、`run-feel`：以 pack-7 里的为准，把 merge-c2 这边真有的行为修补（不是样子）补进去：答题屏宠物的位置和朝向、`petOff`、题里不挡手。补哪几处逐条写进 PR。
