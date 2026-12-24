@@ -41,7 +41,7 @@ const FIN = (() => {
   const pile = (i, n) => i === n - 1 ? {x: 0, y: 0, rz: -1.5} : {x: ((i * 53) % 11 - 5) * 1.1, y: ((i * 29) % 9 - 4) * 1.1, rz: ((i * 37) % 23 - 11) * 1.25};
 
   /* ---------- 顺序和时长。wait：停在这一段末尾等玩家按 ---------- */
-  const plan = T => rm() ? [['map', 1100], ['pass', 500], ['tally', 700, '回到票夹'], ['home', 500]] : [['map', RMAP.LEAD + RMAP.MS], ['pass', 2300, '盖章'], ['press', 1700], ['tally', 2620, '回到票夹'], ['home', 3100]];   // 减弱动态：直接摊开、直接盖好
+  const plan = T => rm() ? [['map', 1100], ['pass', 500], ['tally', 700, '回到票夹'], ['home', 500]] : [['map', RMAP.LEAD + RMAP.MS], ['pass', BOOK_T.pass.ms, '盖章'], ['press', BOOK_T.press.ms], ['tally', BOOK_T.tally.ms, '回到票夹'], ['home', BOOK_T.home.ms]];   // 减弱动态：直接摊开、直接盖好
   let run = null;
   const kill = () => { if (run) { run.dead = 1; if (typeof LIFT === 'object' && LIFT.cur) LIFT.cur.kill(); run.off && run.off(); (run.P || []).forEach(p => p.s && p.s.free && p.s.free()); run.el.remove(); run = null; } };
   /* 出游戏。o.from：从哪一段看起 */
