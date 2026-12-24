@@ -58,10 +58,10 @@ Component({
       return { r: w.pixelRatio || 2, w: w.windowWidth || 390, h: w.windowHeight || 844, top: Math.round((m && m.bottom ? m.bottom : (w.statusBarHeight || 44) + 40) + 10) };
     },
     paint() {
-      const k = lookOf(this.data.look), c = K.ink(k), old = this.pic;
+      const k = lookOf(this.data.look), c = K.ink(k), old = this.onPic;
       /* 站在哪张场景图上。这一色没有图、主题有，就站默认那张（宠物模式的地本来就不跟配色走）；整套没有的照旧画原来的地 */
-      const pal = S.setOf(k, this.data.pal) ? this.data.pal : 'default'; this.pic = !!S.setOf(k, pal); if (old !== this.pic) this.eye = null;
-      this.ground = k; this.setData({ ground: pal, vars: K.vars(k, this.pic && S.tones(k, pal).top), skinCls: 'rm--' + k + (this.w <= 340 ? ' is-slim' : ''), name: petOf(this.petId()).name, ic: { close: I.close(c.ink), retry: I.retry(c.ink), arrow: I.arrow(c.ink) }, cue: { turn: I.cue('turn', I.CUE[k]), tap: I.cue('tap', I.CUE[k]), up: I.cue('up', I.CUE[k]), side: I.cue('side', I.CUE[k]) } });
+      const pal = S.setOf(k, this.data.pal) ? this.data.pal : 'default'; this.onPic = !!S.setOf(k, pal); if (old !== this.onPic) this.eye = null;
+      this.ground = k; this.setData({ ground: pal, vars: K.vars(k, this.onPic && S.tones(k, pal).top), skinCls: 'rm--' + k + (this.w <= 340 ? ' is-slim' : ''), name: petOf(this.petId()).name, ic: { close: I.close(c.ink), retry: I.retry(c.ink), arrow: I.arrow(c.ink) }, cue: { turn: I.cue('turn', I.CUE[k]), tap: I.cue('tap', I.CUE[k]), up: I.cue('up', I.CUE[k]), side: I.cue('side', I.CUE[k]) } });
     },
     petId() { const r = this.data.run; return r && r.pet || this.data.pet; },
     /* 叫宠物做事。方法名见 run-pet/API.md */
@@ -82,7 +82,7 @@ Component({
       if (this.gs || this.data.face === 'end') return;
       const at = !!(l && L.here(l)), face = at ? 'arrive' : 'road', turned = face !== this.data.face;
       this.setData({ face, mode: at ? 'arrive' : 'free', home: { pos: at ? HOME.arrive : HOME.free } }); if (first) this.tell('put', at && this.data.reduced ? HOME.arrive : HOME.free); if (at && first || turned && !first) this.out = 1;   // 走过去，一打开就到站也一样，同网页
-      const u0 = this.wayU == null || was !== r.mem.key || first ? r.mem.u : this.wayU; this.wayU = r.mem.u; if (this.pic) this.closer(r.mem.u, first || was !== r.mem.key, at); else { if (first) this.tell('road', 0, L.ROAD * u0); if (r.mem.u > u0) this.tell('road', L.ROAD * (r.mem.u - u0)); }   // 地往后退，和东西走近是同一段路
+      const u0 = this.wayU == null || was !== r.mem.key || first ? r.mem.u : this.wayU; this.wayU = r.mem.u; if (this.onPic) this.closer(r.mem.u, first || was !== r.mem.key, at); else { if (first) this.tell('road', 0, L.ROAD * u0); if (r.mem.u > u0) this.tell('road', L.ROAD * (r.mem.u - u0)); }   // 地往后退，和东西走近是同一段路
       this.setData({ way: l && !at && l.m != null ? { m: Math.round(l.m), a: l.turn == null ? null : Math.round(l.turn) } : null }); if (first) this.pr = null; this.scene(); this.tray(); (this.todo = first ? [] : this.todo || []).push(...r.events); this.next();
       const fin = !l && !!(this.data.data || {}).over, now = fin && (first || !this.data.fin); if (fin !== this.data.fin) this.setData({ fin }); if (now) { this.tell('act', 'cheer', 2800); this.fireFeel('arrive'); this.say('end'); this.busyTill = this.k.now() + 2800; }   // 这一章走完了
     },
@@ -128,7 +128,7 @@ Component({
       const prop = q.id === 'prop', m = prop ? this.mv : M.create(), still = this.data.reduced, c = this.cam(), t = this.k.now() / 1000; if (prop) M.step(m, mv, ms / 1000);
       const { a, b, u } = !T.VIEW[0][name] ? { a: T.ROAD, b: T.ROAD, u: 0 } : prop ? this.turnTo(name, ms) : (v => ({ a: v, b: v, u: 0 }))(T.VIEW[q.side] && T.VIEW[q.side][name] && this.ready(this.faces(name, q.side)) ? q.side : 0) /* 两边的图没到先用正面的 */, o = T.O[name], f = T.fit(o, name), fa = T.fit(o, name, a), fb = T.fit(o, name, b), mix = k => fa[k] + (fb[k] - fa[k]) * u, w = mix('w'), h = mix('h'), dx = mix('dx'), z = q.scale / f.h, tall = c.tall * q.near;
       const late = u > .5, main = late ? b : a, fm = late ? fb : fa, slope = y => (C.EYE - h * z * tall * c.d1 / q.near / c.f / 2) / (c.d1 / q.near) * Math.tan(y / 100), sk = a === b ? 0 : slope(this.vw.y) - slope(main), date = new Date(Math.floor(Date.now() / 1000) * 1000), draw = v => M.draw(name, m, mv, { t, still, date, view: v }), d = draw(main), pics = (l, v) => l.map(e => Object.assign(e, { src: this.src(e.pic + '@' + v) }));
-      const rot = (q.rot || 0) + d.rot, bump = still ? 0 : q.bump || 0, press = q.press && !d.layers.length ? .03 : 0, up = (q.lift || 0) + (mix('y') - f.y) * z + (this.ground === 'stardust' && !this.pic && !still ? -.25 * (c.foot - c.hor) / (C.EYE * c.tall) * Math.sin(t / 1.9) /* 跟镜头一起，自己不飘 */ : 0), layers = pics(d.layers, main);
+      const rot = (q.rot || 0) + d.rot, bump = still ? 0 : q.bump || 0, press = q.press && !d.layers.length ? .03 : 0, up = (q.lift || 0) + (mix('y') - f.y) * z + (this.ground === 'stardust' && !this.onPic && !still ? -.25 * (c.foot - c.hor) / (C.EYE * c.tall) * Math.sin(t / 1.9) /* 跟镜头一起，自己不飘 */ : 0), layers = pics(d.layers, main);
       return { id: q.id, src: this.src('o:' + name + '@' + main), x: q.x + (dx - f.dx) * z * tall / (c.w / 2) + Math.sin(rot) * h * z * tall / c.w, near: q.near, scale: h * z, up, rot, sk, sx: d.k * (1 + bump * .08) * (w / h) / (fm.w / fm.h), sy: d.k * (1 - bump * .1 - press), shadow: q.shadow ? [(q.shadow[0] || .62 * o.w) / h, (q.shadow[1] || 3.6) / h, -dx / h] : 0, alpha: q.alpha, layers, lamp: o.lamp && main === T.ROAD ? o.lamp.concat(LAMP[this.ground] || 0) : 0 };
     },
     blank() { return this.dot1 = this.dot1 || wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 }); },
@@ -146,7 +146,7 @@ Component({
     },
     /* 和上一次一样就不重画 */
     lay(list) { const s = JSON.stringify(list, (k, v) => k === 'img' && v && v.getContext ? v.width : v); if (s === this.sig) return; this.sig = s; this.tell('things', list); },
-    frame() { if (!this.k) return; const n = this.k.now(); const quick = this.gs || this.bp /* 球在外面 */ || this.data.face === 'end'; if (!quick && n - this.ft < FRAME - 4) return; const ms = Math.min(120, n - this.ft); this.ft = n; if (this.pic) this.push(ms); if (this.gs) { this.gs = this.g.step(this.gs, ms); this.draw(ms); } else { this.brain(ms); this.stage(ms); } if (quick) this.tell('flush'); },
+    frame() { if (!this.k) return; const n = this.k.now(); const quick = this.gs || this.bp /* 球在外面 */ || this.data.face === 'end'; if (!quick && n - this.ft < FRAME - 4) return; const ms = Math.min(120, n - this.ft); this.ft = n; if (this.onPic) this.push(ms); if (this.gs) { this.gs = this.g.step(this.gs, ms); this.draw(ms); } else { this.brain(ms); this.stage(ms); } if (quick) this.tell('flush'); },
     /* 不在小游戏里的时候：立着的、刨到的、球、饼干、盖章的那张纸 */
     stage(ms) {
       const l = this.leg(), p = this.pr, c = this.cam(), a = [], now = this.k.now(), still = this.data.reduced, b = this.body(), near = Math.min(1.15, (this.tell('at') || HOME.free).near + .01), front = near + .12 /* 往回跑时算的比画的旧，多留些 */, small = (id, img, x, y, s, n, more) => { const g = this.pic(img), r = g.r; a.push(this.spot(id, x, y, s * Math.min(1, r), s / Math.max(1, r), n, Object.assign(g.o, more))); };
