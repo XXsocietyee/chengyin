@@ -26,3 +26,4 @@
 .dz__pts.gem canvas.on.zero{opacity:.38!important;animation:none!important}.dz__pm[data-tone=light] .gem .dz__nums b{-webkit-text-stroke:0}
 .dz__pts.gem .dz__bar button svg{transition:transform .1s}.dz__pts.gem .dz__bar button.held svg{transform:scale(1.1)}.dz__pts.gem .dz__nums p{transition:transform .1s}.dz__pts.gem .dz__nums div:active p{transform:scale(1.06)}
 #ph:not([data-look=stardust]) .dz__word :is(b,span){text-shadow:0 0 22px var(--bg),0 1px 5px var(--bg)}
+.dz.is-low .dz__pts.gem .dz__nums p{height:46px}#ph .dz.is-low .dz__pts.gem .dz__nums{height:72px}.dz.is-low .dz__pts.gem .dz__nums span{margin-top:7px}
