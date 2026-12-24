@@ -1,0 +1,10 @@
+/* WEB=网页的 proto/run 目录 node webv.js 目录 4570,4670  网页走到底，钟全由脚本拨，透开以后也不差 */
+const fs=require('fs'),{chromium}=require('playwright');const src=fs.readFileSync(process.env.WEB+'/check/lib.js','utf8');const init=eval('('+src.slice(src.indexOf('const init=')+11,src.indexOf('let srv;')).trim().replace(/;$/,'')+')');
+(async()=>{const [,,dir,ts]=process.argv,T=ts.split(',').map(Number);fs.mkdirSync(dir,{recursive:true});const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:1500,height:904},deviceScaleFactor:1.5});p.on('pageerror',e=>console.log(e.message));
+await p.addInitScript(init,7);await p.goto('http://127.0.0.1:8811/index.html');const run=async(ms,k=16.6667,w=8)=>{for(let i=0;i<Math.round(ms/k/6);i++)await p.evaluate(([k,w])=>new Promise(r=>{__adv(k,6);__rt(r,w)}),[k,w])};
+await p.evaluate(()=>document.fonts.ready.then(()=>1));await run(400);await p.evaluate(()=>{FIN.size(390,844);FIN.fake(null);RP.set(0,'survival','');RP.go('dream-in','')});
+for(let i=0;i<60&&!await p.evaluate(()=>!!document.querySelector('.wlt-go'));i++)await run(100);await run(1800);await p.waitForTimeout(3000);await run(300);
+await p.evaluate(()=>{const f=DREAM.of['in-survival'].build;window.__t=-1;document.querySelector('.wlt-go').click()});
+let t0=null;for(let i=0;i<300;i++){t0=await p.evaluate(()=>FIN.run&&FIN.run.draw&&FIN.run.u0!=null?__T()-FIN.run.u0*4430:null);if(t0!=null)break;await p.evaluate(()=>new Promise(r=>{__adv(16.6667,1);__rt(r,20)}))}
+console.log('起',t0);await p.evaluate(t0=>{const r=FIN.run,d=r.draw;r.draw=v=>{if(__T()-t0>3900)d(v)}},t0);
+for(const t of T){for(;;){const l=await p.evaluate(t0=>__T()-t0,t0);if(l>=t-8)break;await p.evaluate(([n,w])=>new Promise(r=>{__adv(16.6667,n);__rt(r,w)}),[Math.max(1,Math.min(6,Math.floor((t-l)/16.6667))),t>4000?20:4])}await p.locator('#ph').screenshot({path:`${dir}/${String(t).padStart(5,'0')}.png`,animations:'allow'})}await b.close()})().catch(e=>{console.error(e.message.slice(0,1500));process.exit(1)})

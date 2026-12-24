@@ -130,13 +130,27 @@ test('骰子、阿蓬给烤好的图也认', async () => {
   assert.equal(B.G.dice, true); assert.match(draws(f, () => B.draw(4000)), /"uKd",3/);
 });
 
-test('玩家那颗没点亮：字压到比原来暗得多，引擎有了 own 就照网页的开关走；它那颗不动', async () => {
-  const { createScene } = require('../../pages/playrun/components/run-die/engine/scene.js'), seen = [];
-  const restDie = (own) => (sc, q) => { const U = { base: [.2, .2, .2], edge: [.6, .6, .6], ink: [1, .8, .3], glow: [1, .5, .2], dimN: 0, ...(own ? { own: 0 } : {}) }; seen.push([q.n, U]); return { body: { U, want() {} }, free() {} }; };
-  for (const own of [false, true]) await S.back(opts(fake(), { die: { createScene: (o) => createScene({ ...o, canvas: null }), restDie: restDie(own), need: 11 } }));
-  const [r, me, , me2] = seen.map((q) => q[1]);
-  assert.deepEqual(r.ink, [1, .8, .3]); assert.ok(Math.max(...me.ink) < .2); assert.ok(Math.max(...me.base) < .15);
-  assert.deepEqual([me2.own, me2.dimN, me2.ink[0]], [1, .6, 1]);
+test('骰子用掷骰屏自己的：玩家那颗走 makeDie，叫过 seen 才是没点亮的暗刻字，颜色一个不改；两半烤出同一张', async () => {
+  const { createScene } = require('../../pages/playrun/components/run-die/engine/scene.js'), { makeDie, restDie } = require('../../pages/playrun/components/run-die/engine/die.js'), seen = [];
+  const keep = (k, f) => (sc, q) => { const d = f(sc, q), free = d.free; d.free = () => { const u = d.body.U; seen.push({ k, own: u.own, dimN: u.dimN, t: u.t, ink: u.ink.join(), was: ink[k] }); free(); }; ink[k] = d.body.U.ink.join(); return d; }, ink = {};
+  const die = { createScene: (o) => createScene({ ...o, canvas: null }), makeDie: keep('me', makeDie), restDie: keep('pet', restDie), need: 11 };
+  await S.back(opts(fake(), { die })); await S.front(opts(fake(), { die }));
+  assert.deepEqual(seen.map((q) => q.k), ['pet', 'me', 'pet', 'me']);
+  assert.equal(seen[1].own, 1); assert.ok(Math.abs(seen[1].dimN - 0.6) < 1e-6, String(seen[1].dimN)); assert.equal(seen[1].ink, seen[1].was); assert.equal(seen[0].own, 0);
+  assert.deepEqual(seen.slice(0, 2), seen.slice(2));
+});
+
+test('落地接着打招呼：掷骰屏那只演到哪一格就画哪一格；没好、或者还在待机又对不上格，就留在自己的待机', async () => {
+  let live = null; const pics = [], img = (id) => ({ id, width: 8 * 480, height: 4 * 508 }), idle = img('idle'), talk = { id: 'talk', width: 8 * 560, height: 3 * 560 };
+  const x = new Proxy({}, { get: (o, k) => (k === 'drawImage' ? (...a) => pics.push(a) : () => {}), set: () => true }), mk = (w, h) => (w === 512 ? { width: w, height: h, getContext: () => x } : make(w, h));
+  const B = await S.back(opts(fake(), { make: mk, buddy: { src: idle, cols: 8, w: 480, h: 508, frames: 32, now: () => live } })), draw = (t) => { pics.length = 0; B.draw(t); return pics[0]; };
+  assert.equal(draw(3900)[0].id, 'idle');
+  live = { name: 'idle', img: idle, frame: 20, cols: 8, w: 480, h: 508 }; const a = draw(4070); assert.ok(!a || a[1] !== 4 * 480);
+  live = { name: 'talk', img: talk, frame: 0, cols: 8, w: 560, h: 560 }; assert.deepEqual(draw(4300), [talk, 0, 0, 560, 560, 0, 0, 512, 512]);
+  live = { ...live, frame: 9 }; assert.deepEqual(draw(4320).slice(1, 3), [560, 560]); assert.equal(draw(4330), undefined);
+  live = null; assert.equal(draw(4400)[0].id, 'idle');
+  // 一直没打招呼：透开前也得换过去
+  live = { name: 'idle', img: idle, frame: 20, cols: 8, w: 480, h: 508 }; assert.deepEqual(draw(4760).slice(1, 3), [4 * 480, 2 * 508]);
 });
 
 test('走的时候收干净', async () => {
