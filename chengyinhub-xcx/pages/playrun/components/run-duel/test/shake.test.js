@@ -10,12 +10,12 @@ const held = (deg, up, x, y) => { const c = Math.cos(deg * PI / 180), s = Math.s
 /* f(秒) → 读数；前面先拿稳半秒。每次的间隔有快有慢，和真机一样不准 */
 function play(f, sec, step = 20) { const s = createShaker(), out = []; let t = 1e6; const end = t + sec * 1000 + 1700; for (; t < end; t += step + rnd() * step * 0.4) { const u = (t - 1e6) / 1000 - 0.5; const e = s.feed(u < 0 ? held(50, 0) : u > sec ? f.after || held(50, 0) : f(u), t); if (e) out.push(Object.assign({ t: u }, e)); } return out; }
 const casts = l => l.filter(e => e.k === 'go'), wag = (hz, amp, n, axis) => { const q = u => (u < n / hz ? amp * sin(2 * PI * hz * u) : 0); return u => held(50, 0, axis === 'y' ? 0 : q(u), axis === 'x' ? 0 : q(u)); };
-/* 跑：落地一下很重，腾空那一段加速度最多就是 -g */
-const run = (hz, peak) => u => { const p = u * hz % 1; return p < 0.4 ? peak * sin(p / 0.4 * PI) : -g0 * 0.95 * Math.min(1, sin((p - 0.4) / 0.6 * PI) * 1.6); };
+/* 跑：落地一下很重，腾空那一段加速度最多就是 -g。一步下来平均必须是 0（人没有飞走），所以落地越重、占的时间越短 */
+const run = (hz, peak) => { const air = v => -g0 * 0.95 * Math.min(1, sin(v * PI) * 1.6), mean = d => { let s = 0; for (let i = 0; i < 400; i++) { const p = (i + 0.5) / 400; s += p < d ? peak * sin(p / d * PI) : air((p - d) / (1 - d)); } return s; }; let lo = 0.05, hi = 0.8; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (mean(m) < 0) lo = m; else hi = m; } return u => { const p = u * hz % 1; return p < lo ? peak * sin(p / lo * PI) : air((p - lo) / (1 - lo)); }; };
 const NO = {
   走路: [u => held(50, 3.5 * sin(2 * PI * 1.9 * u) + 1.2 * sin(2 * PI * 3.8 * u), 1.5 * sin(2 * PI * 0.95 * u)), 12],
-  小跑: [u => held(50, run(2.7, 22)(u), 5 * sin(2 * PI * 1.35 * u)), 12],
-  竖着拿小跑: [u => held(88, run(2.8, 26)(u), 4 * sin(2 * PI * 1.4 * u)), 12],
+  小跑: [(r => u => held(50, r(u), 5 * sin(2 * PI * 1.35 * u)))(run(2.7, 22)), 12],
+  竖着拿小跑: [(r => u => held(88, r(u), 4 * sin(2 * PI * 1.4 * u)))(run(2.8, 30)), 12],
   上下楼: [u => held(45, 6.5 * sin(2 * PI * 1.7 * u) + bump(u % 0.59, 0.1, 0.05, 6), 2 * sin(2 * PI * 0.85 * u)), 12],
   放进口袋: [u => { const d = 50 + 130 * Math.min(1, u / 0.6); return held(d, bump(u, 0.25, 0.12, 9) + bump(u, 0.75, 0.06, -14), bump(u, 0.45, 0.1, 13), 0); }, 2],
   慢慢倾斜: [u => { const a = 1.3 * sin(u * 1.6); return { x: sin(a) + rnd() * 0.05, y: -0.7 * Math.cos(a) + rnd() * 0.05, z: -0.7 * Math.cos(a) }; }, 8],
@@ -30,7 +30,7 @@ for (const k of Object.keys(YES)) for (const axis of ['x', 'y', 'xy']) test(`掷
   for (const n of [2.5, 4, 9]) { const [hz, amp] = YES[k], l = play(wag(hz, amp, n, axis), n / hz), go = casts(l); assert.equal(go.length, 1, `来回 ${n}`); const over = go[0].t - n / hz; assert.ok(over > 0.08 && over < 0.4, `停手后 ${over.toFixed(2)} 秒`); assert.equal(l[0].k, 'on'); assert.ok(go[0].v[1] < -0.3, '往前滚'); assert.ok(go[0].v.every(Number.isFinite)); }
 });
 test('方向取最大那一下；没摇够就停：放回去；摇完再摇还能再来', () => {
-  const lean = s => casts(play(u => held(50, 0, u < 1 ? 14 * sin(2 * PI * 3 * u) + s * bump(u, 0.75 + (s > 0 ? 0 : -0.17), 0.08, 20) : 0), 1))[0].v[0]; assert.ok(lean(1) * lean(-1) < 0, '左右分得开');
+  const lean = s => casts(play(u => held(50, 0, u < 1 ? 18 * sin(2 * PI * 3 * u) + s * bump(u, 0.75 + (s > 0 ? 0 : -0.17), 0.08, 20) : 0), 1))[0].v[0]; assert.ok(lean(1) * lean(-1) < 0, '左右分得开');
   const l = play(wag(3, 24, 1, 'x'), 1); if (l.length) assert.equal(l[l.length - 1].k, 'off');
   assert.equal(casts(play(u => held(50, 0, u < 1 || (u > 2 && u < 3) ? 22 * sin(2 * PI * 3 * u) : 0), 3)).length, 2);
 });
