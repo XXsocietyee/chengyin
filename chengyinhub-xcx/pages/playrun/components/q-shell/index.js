@@ -63,8 +63,8 @@ Component({
   observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
-    attached() { this._ready = true; this.sync(); this._font(); },
-    detached() { this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); this._m.close(); },
+    attached() { const g = typeof getApp === 'function' && (getApp() || {}).globalData; if (g && g.recTap) g.recTap(this, '壳'); this._ready = true; this.sync(); this._font(); },
+    detached() { this._recGone = true; this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); this._m.close(); },
   },
   pageLifetimes: { hide() { this._off('alive'); this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { const v = this._m.view(); if (v.open && v.ph !== 'enter' && !this._drawn) { this._openAt = this._clk.now(); this._alive(this._due()); } this._aim(v); }, resize() { this._f = null; this.sync(); } },
   methods: {

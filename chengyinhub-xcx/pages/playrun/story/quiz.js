@@ -129,6 +129,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
       const node = box && box.node
       if (!node || typeof node.scrollTo !== 'function' || !r || !(r.height > 0)) { end(false); return }
       const to = Math.max(0, Math.round(box.scrollTop + r.bottom - h * (this.data.dice.on ? AIM_DICE : AIM) / 844)), far = Math.abs(to - box.scrollTop) > 1
+      const g = typeof getApp === 'function' && (getApp() || {}).globalData; if (g && g.recLine) g.recLine('页', '滚到 ' + to + ' 现在 ' + Math.round(box.scrollTop) + ' 总高 ' + Math.round(box.scrollHeight || 0));
       if (far || !soft) node.scrollTo({ top: far ? to : box.scrollTop, animated: !!soft && !this.data.reducedMotion })   // 不用滚也叫一次：正在滑的停下来
       if (!soft && this._quizNow) this._quizNow.top = far ? to : box.scrollTop
       end(far)
