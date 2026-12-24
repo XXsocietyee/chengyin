@@ -13,6 +13,7 @@ const { serve, COMMON, side, PROTO, XCX } = require('../m5-0/walk.js');
 const { buildPage } = require('../../../scripts/dice-shot/page.js');
 const { ring } = require('../../../pages/playrun/components/q-image/engine/shape.js');
 const { back } = require('../m5-0/back.js');
+const { still, lines } = require('../m5-0/pump.js');
 const A = process.argv.slice(2), i0 = A.indexOf('--out'), OUT = path.resolve(i0 < 0 ? path.join(__dirname, 'shots') : A.splice(i0, 2)[1]), [kind, look, pal = 'default'] = A;
 
 // 云端没有显卡，一帧要画几百毫秒：不截的帧只走时间不画，截之前那一帧才画
@@ -25,21 +26,21 @@ const ORD = [2, 0, 4, 3, 1], MATCH = { k: 'match', q: '他们各丢了什么？'
 const touch = (el, t, p) => { const x = new Touch({ identifier: 1, target: el, clientX: p[0], clientY: p[1] }); el.dispatchEvent(new TouchEvent({ down: 'touchstart', move: 'touchmove', up: 'touchend' }[t], { bubbles: true, cancelable: true, touches: t === 'up' ? [] : [x], changedTouches: [x] })); };
 let storyIs; const STORY = new Promise((ok) => { storyIs = ok; });   // 故事那几行字从哪里起，用网页量到的
 async function proto(b, port) {
-  const p = await b.newPage({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: process.env.GATE ? 2 : 1 }); await p.route((u) => u.hostname !== '127.0.0.1' && u.protocol.startsWith('http'), (r) => r.abort()); await p.clock.install({ time: 1.7e12 }); await p.goto(`http://127.0.0.1:${port}/index.html`); await p.evaluate(COMMON); await p.evaluate(LAZY); await p.evaluate(FONT); await p.clock.pauseAt(1.7e12 + 60000);   // 不停住的话假时钟还会跟着真时间走，云端画得慢，网页就跑到前面去了
+  const p = await b.newPage({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: process.env.GATE ? 2 : 1 }); await p.route((u) => u.hostname !== '127.0.0.1' && u.protocol.startsWith('http'), (r) => r.abort()); await p.clock.install({ time: 1.7e12 }); await p.goto(`http://127.0.0.1:${port}/index.html`); await p.evaluate(COMMON); await still(p); await p.evaluate(LAZY); await p.evaluate(FONT); await p.clock.pauseAt(1.7e12 + 60000);   // 不停住的话假时钟还会跟着真时间走，云端画得慢，网页就跑到前面去了
  
   await p.evaluate(([l, c, k, o, m]) => { Element.prototype.setPointerCapture = () => {}; Element.prototype.releasePointerCapture = () => {}; window.F = FINGER((el, t, q) => el.dispatchEvent(new PointerEvent('pointer' + t, { pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1, clientX: q[0], clientY: q[1] }))); RP.set(0, l, c === 'default' ? '' : c); if (k === 'image') { RP.q(k); return; }
     Math.random = () => 0.5; JN.seedless = () => o; QUIZ.open(k, l, 0, c === 'default' ? null : c, m); }, [look, pal, kind, ORD, MATCH]);
   const S = await side('proto', p); await p.clock.runFor(16); for (let i = 0; i < 200 && !(await p.evaluate(() => !!JN.X())); i++) await p.clock.runFor(16);
   S.clip = await p.evaluate(() => { const r = document.querySelector('#ph').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; });
   S.go0 = () => p.waitForTimeout(150);
-  storyIs(await p.evaluate(() => JN.X().story.reduce((o, c) => { const l = o[c.ln]; if (l) { l.text += c.c; l.w = c.x + c.w - l.x + 2; } else o[c.ln] = { text: c.c, x: c.x, y: c.t + c.h / 2 - c.z * 0.9, z: c.z, lh: c.z * 1.8, h: c.z * 1.8, f: c.f, col: c.col, w: c.w }; return o; }, [])));
+  storyIs(await p.evaluate(lines));
   return lazy(Object.assign(S, { name: '网页' }));
 }
 async function shell(b) {
   const html = path.join(os.tmpdir(), `six-${look}-${pal}-${process.pid}.html`); fs.writeFileSync(html, buildPage(path.join(process.env.XCX || XCX, 'pages/playrun/components/q-shell')).html.replace("from: o.entry ? from(o.name, env.W) : []", 'from: window.WALK_FROM || (o.entry ? from(o.name, env.W) : [])'));
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: process.env.GATE ? 2 : 1 }), site = path.join(PROTO, 'proto/run/site'), give = (r, f) => (fs.existsSync(f) ? r.fulfill({ path: f, headers: { 'access-control-allow-origin': '*' } }) : r.abort());
   await p.route(/pets5-1\//, (r) => give(r, path.join(site, 'pet', /pets5-1\/\w+\/(\w+)@/.exec(r.request().url())[1] + '.webp'))); await p.route(/sample\.test\//, (r) => give(r, path.join(site, 'assets/sample', path.basename(r.request().url()))));
-  await p.goto('file://' + html); await p.evaluate(COMMON); await p.evaluate(LAZY); await p.evaluate(FONT); await p.evaluate(back(look, pal)); const F64 = (n) => fs.readFileSync(path.join(site, 'assets/fonts', n)).toString('base64');
+  await p.goto('file://' + html); await p.evaluate(COMMON); await still(p); await p.evaluate(LAZY); await p.evaluate(FONT); await p.evaluate(back(look, pal)); const F64 = (n) => fs.readFileSync(path.join(site, 'assets/fonts', n)).toString('base64');
   await p.addStyleTag({ content: [['CyMaShan', 'mashan.woff2'], ['CyWenKai', 'wenkai-sub.woff2']].map(([n, f]) => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${F64(f)}) format('woff2')}`).join('') }); await p.evaluate(() => Promise.all(['CyMaShan', 'CyWenKai'].map((n) => document.fonts.load('20px ' + n, '末班船她'))));
   await p.evaluate(`window.F = FINGER(${touch})`); await p.evaluate((f) => { window.WALK_FROM = f; }, await STORY);
   await p.evaluate(async ([l, c, k, o]) => {
