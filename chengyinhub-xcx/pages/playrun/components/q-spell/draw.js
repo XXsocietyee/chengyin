@@ -16,6 +16,7 @@ const { mark } = require('./pet.js');
 const D = 2;
 const FACE = 'CyMaShan,STKaiti,"Kaiti SC",KaiTi,serif';
 const SHIFT = [[-0.1, 0.1], [0.1, 0.1], [0.08, -0.08], [-0.08, -0.1], [0, 0.12], [0.12, 0], [-0.12, 0], [0, -0.1]];
+const TIP = { first: 2, again: 4, sec: 1.2, most: 2, back: 0.25 };   // 填满了没擦：手停多久示范、隔多久再来、一次多长、最多几次、手碰上来多久收回
 const PAD = { survival: 7, cyber: 24, paper: 5, stardust: 8 };
 
 function Play(o) {
@@ -27,6 +28,8 @@ function Play(o) {
   // said 这一份已经交过或说过错；wait 在等回执，dim 等久了；won 开始收尾的时刻
   const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, off: false, dead: false, dim: false, gl: {} };
   const K = o.keep || null;
+  // 擦给他看：示范过几次、上次什么时候完、玩家擦过没有、正在示范哪一格、手碰上来的时刻和那时开了多少
+  const H = { n: 0, end: -99, rubbed: false, on: null, back: -1, from: 0, lit: false, due: 0, wait: null };
   // 原型的字块离底边 40，外壳给到 38
   const area = Object.assign({}, o.area, { bottom: o.area.bottom - 2 });
   let seen = K ? K.seen : null, L, B, m, st, id;
@@ -145,6 +148,7 @@ function Play(o) {
     }
   }
   function fill(vs) {
+    shut(true);
     vs.forEach((v) => { v.off = false; ink(v); });
     bloom();
     m.wipe(inGap(vs));
@@ -158,10 +162,11 @@ function Play(o) {
   const ready = () => m0.full() && m0.vs.every(covered);
   const at = (x, y) => m0.vs.find((v) => x >= v.x && x < v.x + B.cw && y >= v.y && y < v.y + B.ch);
   const mine = (x, y) => [(x - B.x) * D, (y - B.y) * D]; // 组件里的 px → 图像素
-  const touched = () => { shows.touch(); stopDemo(); m.I = 1; G.cut = false; G.idle = now(); };
+  const touched = () => { shows.touch(); stopDemo(); shut(); m.I = 1; G.cut = false; G.idle = now(); };
 
   function put(b, v, sure) {
     if (!free()) return;
+    if (m0.full()) anew();
     const r = m0.put(b, v);
     G.said = false;
     fill(r.from ? [r.v, r.from] : [r.v]);
@@ -173,6 +178,7 @@ function Play(o) {
   function take(v) {
     if (!free() || !v.tile) return;
     const t = v.tile.t;
+    if (m0.full()) anew();
     m0.take(v);
     m0.last = v;
     G.said = false;
@@ -188,6 +194,7 @@ function Play(o) {
   }
   // 摸不动的人：点一下匾，没摸过的缺口全算摸过。读屏点字块，放上就算摸过那一格，照网页
   function scrub(list) {
+    H.rubbed = true;
     (list || m0.vs).filter((v) => !covered(v)).forEach((v) => {
       if (cy) { m.co.forEach((c) => { const p = c.px[0]; if (c.t0 < 0 && tubeIn([v])(c, B.RW >> 1)) m.touch((p % (B.RW >> 1)) * 2, (p / (B.RW >> 1) | 0) * 2, true); }); return; }
       for (let k = 0; k < 2; k++) for (let y = 0.08; y < 1; y += 0.1) m.line(v.x, v.y + B.ch * y, v.x + B.cw, v.y + B.ch * (y + 0.05), true);
@@ -225,6 +232,7 @@ function Play(o) {
       if (d < 3 * D) return;
       hand.mv += d / D;
       if (hand.mv > 7) {
+        H.rubbed = true;
         m.line(hand.x, hand.y, p[0], p[1]);
         const v = at(p[0], p[1]);
         if (v) m0.last = v;
@@ -316,7 +324,7 @@ function Play(o) {
     const p = {
       tray: S.tray(L, G.won ? 'won' : wait && G.dim ? 'wait' : ''),
       tiles: m0.tiles.map((b, k) => { const q = L.at(k), off = !!b.v || (tile && (tile.on || tile.up) && tile.b === b); return { k, t: b.t, style: S.tile(C, m, L.size, m0.abc) + S.place(q.x - L.x, q.y - L.y) + (off ? 'opacity:.13;' : '') + (tile && tile.b === b ? 'transform:scale(.95);' : ''), label: b.v ? `${b.t}，已放上，点一下拿回来` : `${b.t}，点一下放进空里` }; }),
-      gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D), label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
+      gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D) + (H.on && H.on.v === v && reduced ? S.glow(C, H.lit) : ''), label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
       locked: wait || !!G.won,
     };
     const key = JSON.stringify(p);
@@ -367,12 +375,65 @@ function Play(o) {
     if (k >= 1) stopDemo();
   }
 
+  // ---------- 填满了没擦：自己擦开一小块再合上 ----------
+  // 开在缺口里靠边、笔画最多的那一处，露出字的一角。只是画出来的，不算玩家擦的
+  function corner(v) {
+    const z = Math.min(B.cw, B.ch), r = Math.max(0.2 * z, Math.min(17 * D, 0.32 * z)), cx = v.x + B.cw * (0.5 + v.o[0]), cyy = v.y + B.ch * (0.5 + v.o[1]);
+    let best = { v, x: cx, y: cyy, r, a: 0, px: [] }, top = -1;
+    for (let k = 0; k < 8; k++) {
+      const X = Math.round(cx + Math.cos(k * Math.PI / 4) * B.cw * 0.23), Y = Math.round(cyy + Math.sin(k * Math.PI / 4) * B.ch * 0.22);
+      let su = 0;
+      for (let y = -r; y <= r; y += 4) for (let x = -r; x <= r; x += 4) if (x * x + y * y < r * r * 0.6) su += m.g[Math.round(Y + y) * B.RW + Math.round(X + x)] || 0;
+      if (su > top) { top = su; best = { v, x: X, y: Y, r, a: 0, px: [] }; }
+    }
+    if (cy) {
+      const hw = B.RW >> 1, far = (p) => Math.hypot((p % hw) * 2 - best.x, (p / hw | 0) * 2 - best.y), t = inGap([v]);
+      let c = null, d = 1e9;
+      m.co.forEach((q) => { if (q.t0 < 0) q.px.forEach((p) => { const z = far(p); if (z < d && t((p % hw) * 2, (p / hw | 0) * 2)) { d = z; c = q; } }); });
+      if (c) best.px = c.px.map((p) => [far(p), p]).filter((q) => q[0] < d + r).sort((a, b) => a[0] - b[0]).map((q) => q[1]);
+    }
+    return best;
+  }
+  function anew() { H.n = 0; H.end = -99; H.rubbed = false; }
+  // 收：手碰上来的慢慢合上，hard 是字换了，当场没有
+  function shut(hard) {
+    if (!H.on) return;
+    if (!hard && !reduced) { if (H.back < 0) { H.back = now(); H.from = m.peek.a; } return; }
+    H.on = null; H.lit = false; H.end = now();
+    if (m.peek) { m.peek = null; m.dirty = true; }
+    if (reduced) paint();
+  }
+  function tip(t) {
+    if (H.on) {
+      const u = t - H.on.t, b = H.back < 0 ? 0 : (t - H.back) / TIP.back;
+      if (!free()) shut();
+      if (u >= TIP.sec || b >= 1) shut(true);
+      else if (reduced) { const lit = u > 0.03 && u < 0.7; if (lit !== H.lit) { H.lit = lit; paint(); } } else {
+        m.peek.a = H.back < 0 ? smooth(0, 0.42, u) * (1 - smooth(0.72, TIP.sec, u)) : H.from * (1 - smooth(0, 1, b));
+        m.dirty = true;
+      }
+      if (H.on) return true;
+    }
+    if (o.dice === false || H.rubbed || H.n >= TIP.most || !free() || G.down || tile || G.demo || G.off || !m0.full()) return false;
+    const due = Math.max(G.idle + TIP.first, H.end + TIP.again);
+    if (t < due - 1e-6) {
+      if (H.due !== due) { if (H.wait) H.wait(); H.due = due; H.wait = clock.after(due - t, () => { H.wait = null; H.due = 0; clock.kick(loop); }); }
+      return false;
+    }
+    const v = m0.vs.find((q) => !covered(q));
+    if (!v) return false;
+    H.n += 1; H.back = -1; H.on = { v, t };
+    if (reduced) paint(); else m.peek = corner(v);
+    return true;
+  }
+
   // ---------- 每一帧 ----------
   function loop(dt, t) {
     if (G.dead) return false;
     let on = false;
     if (m.I < 1 && !G.wait) { m.I = reduced ? 1 : Math.max(m.I, smooth(0, 0.55, t - G.t)); m.dirty = true; on = true; }
     if (G.demo) { runDemo(t); on = true; }
+    if (tip(t)) on = true;
     // 在等：整块停住，0.4 秒以后字块盘暗下来，等久了匾慢慢明暗，不挪位置
     if (G.wait) {
       const u = t - G.wait;
@@ -410,6 +471,7 @@ function Play(o) {
   }
   function right() {
     G.hurt = 0;
+    shut(true);
     join();
     stopDemo();
     board_.cancel(); tiles.cancel();
@@ -473,9 +535,10 @@ function Play(o) {
       if (!m0.same(data)) return false;
       const n = m0.tiles.length;
       stopDemo(); tiles.cancel();
+      const full = m0.full();
       const ch = m0.sync(data);
       if (m0.tiles.length !== n) L = tray(m0.tiles.length, area);
-      if (ch.length) { if (!G.wait) G.said = false; fill(ch); const srv = ch.filter((v) => !v.tile && m0.char(v)); if (srv.length) m.soak(round(srv)); }
+      if (ch.length) { if (full) anew(); if (!G.wait) G.said = false; fill(ch); const srv = ch.filter((v) => !v.tile && m0.char(v)); if (srv.length) m.soak(round(srv)); }
       paint();
       if (ch.length) out.fire('step', { n: m0.filled(), total: m0.vs.length });
       return true;
@@ -484,7 +547,7 @@ function Play(o) {
     /** 演完的样子 */
     skip() {
       if (G.ended || !(seen && seen.all)) return;
-      join(); stopDemo();
+      join(); stopDemo(); shut(true);
       G.wait = 0;
       if (!G.won) { G.won = now(); if (cy) m.strikeAll(m.C[0], m.C[1]); }
       m.I = 1; m.W = 1;

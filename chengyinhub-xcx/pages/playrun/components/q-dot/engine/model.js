@@ -14,10 +14,23 @@ const FROM = 1.02;                  // 外壳的进场走了这么多秒才轮�
 const IN = 2.05;
 // 剩几个圆：[离圆心多远, 圆多大, 字最大多大]
 const RING = [0, [96, 128, 54], [104, 100, 48], [118, 97, 44], [132, 88, 40], [138, 77, 34], [134, 63, 28]];
+// n 个圆围一圈，横着最远只到 lim：摆好和拨到底两种停法，圆和圆都还隔着 TOUCH，最大能多大
+const TOUCH = 4;
+const hold = (x, m) => Math.max(-m, Math.min(m, x));
+function snug(n, far, r0, lim) {
+  const gap = (r, a0) => {
+    const L = Array.from({ length: n }, (_, i) => { const a = a0 + ((2 * PI) / n) * i; return [hold(Math.cos(a) * far, lim - r), Math.sin(a) * far]; });
+    return Math.min(...L.map((p, i) => Math.hypot(p[0] - L[(i + 1) % n][0], p[1] - L[(i + 1) % n][1]))) - r * 2;
+  };
+  let r = Math.min(r0, lim);
+  while (n > 1 && r > r0 * 0.8 && Math.min(gap(r, END), gap(r, END + PI / n)) < TOUCH) r -= 0.25;
+  return r;
+}
 const { seg, out, back } = ease;
 const expo = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k < 0.5 ? Math.pow(2, 18 * k - 9) / 2 : (2 - Math.pow(2, 9 - 18 * k)) / 2);
 const turn = (d) => { let v = d % (2 * PI); if (v > PI) v -= 2 * PI; if (v <= -PI) v += 2 * PI; return v; };
 
+// o.edge：圆离左右屏边至少多远（宽 390 算）。没给就是没开掷骰，照网页的数，圆会出屏一点
 // o：S 画风（pack 的结果，要带 mc 量字）、data contract.question()、H 这一屏多高、top 标题从哪开始（都按宽 390 算）、reduced、emit(名字, 内容)
 function Dot(o) {
   const S = o.S;
@@ -35,6 +48,7 @@ function Dot(o) {
   let tick = 0;
   let early = false;
   const shows = demos();
+  const lim = o.edge ? CX - o.edge - (o.data.multi ? 3.2 : 0) : 0;   // 圆的外沿横着最远到哪；多选点亮了外面还有一圈边
   const inside = o.small ? near : round;   // 圆里的字，小屏按词断
   let lead = IN - FROM;               // 外壳从题装上就开始数示范，原型从圆长好才数：没碰过之前，每次晚这么多
 
@@ -55,12 +69,18 @@ function Dot(o) {
     let m = 99;
     g.rot.x = g.rot.v = 0;
     g.RH = v[0];
-    g.r = v[1];
+    g.r = lim ? snug(n, v[0], v[1], lim) : v[1];
     g.C = g.H - 10 - (o.foot || 0) - v[0] - v[1];
-    a.forEach((q, i) => { q.a0 = END + st * (i + 0.5); q.n = i; q.f = inside(S, q.t, g.r * 1.46, g.r * 1.2, v[2], 9.5); m = Math.min(m, q.f.z); });
+    // 圆收小了字不跟着缩：还按原来那么大的圆排，四角真碰到圆边的才按收小的排
+    const put = (q, z) => {
+      const f = inside(S, q.t, v[1] * 1.46, v[1] * 1.2, z, 9.5);
+      const mid1 = (f.L.length - 1) / 2;
+      return g.r === v[1] || f.L.every((l, i) => Math.hypot(l[1] / 2, Math.abs(i - mid1) * f.lh + f.z / 2) <= g.r) ? f : inside(S, q.t, g.r * 1.46, g.r * 1.2, z, 9.5);
+    };
+    a.forEach((q, i) => { q.a0 = END + st * (i + 0.5); q.n = i; q.f = put(q, v[2]); m = Math.min(m, q.f.z); });
     m = Math.round(m * 1.35);
-    a.forEach((q) => { if (q.f.z > m) q.f = inside(S, q.t, g.r * 1.46, g.r * 1.2, m, 9.5); });
-    g.hy1 = g.C - g.RH * (n % 2 ? 1 : Math.cos(PI / n)) - g.r - 14;
+    a.forEach((q) => { if (q.f.z > m) q.f = put(q, m); });
+    g.hy1 = g.C - g.RH * (n % 2 ? 1 : Math.cos(PI / n)) - v[1] - 14;
   }
 
   // 标题那一块。没话说时题目占满；有话时题目让小，话在下面，末尾的句号由瘪掉的那个圆来当
@@ -97,7 +117,8 @@ function Dot(o) {
     const a = q.a0 + g.rot.x;
     const w = q.sw;
     const k = q.p0 ? expo(seg(g.now, g.rf, g.rf + 0.55)) : 1;
-    let x = CX + Math.cos(a) * g.RH;
+    const far = Math.cos(a) * g.RH;
+    let x = CX + (lim ? hold(far, lim - g.r) : far);
     let y = g.C + Math.sin(a) * g.RH;
     let r = g.r * q.s.x;
     if (q.dead) [x, y, r] = q.p0;
