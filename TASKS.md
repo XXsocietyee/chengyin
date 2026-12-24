@@ -120,3 +120,13 @@ Skyline 有两条和网页不一样，工具里看不出：fixed 会跳到页面
 4. 查出来的都改。切后台时能还的也还，回来再画。改完每一屏的样子一点不变。
 5. `utils/canvas-scale.js`（分支 `dice/sharp`）会把画布从 1.5 到 2 倍提到 2.4 到 3 倍，同一块画布会大一倍多，所以同时在的整屏画布数一遍：写出每一屏同时有几块、共多少 MB，超过 150 MB 的列出来并给办法。
 分支 `dice/mem`，PR 对 `feat/dice-run`。先修确定漏的，尽早推一版，别等全查完。
+
+## bag：背包、我的状态、结算接上掷骰这一局；纪念卡两个按钮
+真机：掷骰的主题里，背包的 HP、体力、幸运三样都是横线；「我的状态」、结算还是老样子。原因已查到：`_applyBagRun`（`pages/play/utils/theme-backpack.js`）和 `_applyRunPanels`（`pages/play/utils/play-hud-overlays.js`）写好了，页面里没有人调用。
+1. 照 `pages/playrun/components/panel-items/HOOK.md` 和 `panel-run/HOOK.md` 接上，每一行都要接，或者写清楚为什么不用接（行号是旧的，按内容找）。`onDiceRun` 每次拿到新的一局调；急停、`_diceOff`、换一局、换账号都要复原；分包没取到、按钮版（`dice-plain.js`）那条路上也要有数。
+2. 把 `origin/dice/dg-hp` 里 `docs/delivery/dice-run/hp-patch.md` 的补丁合进来（`git show` 取出来 `git apply`，行对不上就按意思改）。`dice-plain.js` 和 `view.js` 必须同一次提交。
+3. 纪念卡「这一趟的记录」：按下以后发了 `run-session/clear`，等十几秒什么都没打开。改成按下马上打开这一趟的记录；`clear` 是不是不该在这里发，查清楚。
+4. 纪念卡「再走一条线」：两秒多没动静，然后出「这局暂不能再玩，请先查看游玩记录」，玩家停在这页。改成：不能再玩就不出这颗按钮；能玩就按下马上有反应（`dice/tap-core` 的 `utils/act.js` 出来了就用它，没出来先用 `cy-btn` 的 `loading`）。能不能再玩用服务器已经给过的数据判断，不多问一次，不够就在 PR 里写明缺哪一栏，不改后端。
+5. 测试：从 `tests/playrun/story-page` 的 `kit.js` 起一页，开了掷骰走到分点以后打开背包、状态、结算，读到的是这一局的数；答错一次、用一件道具、归零、急停以后各再读一遍；没开掷骰的主题三处的数据和改之前逐字一样；纪念卡两个按钮各一条。
+6. 不加新字、不加新页。`pages/play/index.js`、`index.wxml` 每处改动越小越好，动了 wxml 先跑 `node scripts/skyline-compile-check.js`。故事页那个包离上限很近，加的写短。
+从 `origin/dice/next-1224` 起，分支 `dice/bag`，PR 对 `feat/dice-run`。
