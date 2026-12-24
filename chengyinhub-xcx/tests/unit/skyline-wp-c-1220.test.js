@@ -44,7 +44,7 @@ test('路线飞越:Skyline 不支持组件 animate(migration/compatibility.html)
   assert.match(js, /this\._wk = sky \? FS\.start\(this, t0\) : null;\n        this\._anim = sky \? !!this\._wk : typeof this\.animate === 'function' && this\._animate\(t0\);/);
   assert.match(js, /setTimeout\(loop, this\._anim \? \(this\.data\.lite \? STATE_MS_LITE : STATE_MS\) : sky \? SKY : TICK\)/);
   assert.match(read('pages/playkit/components/route-fly/index.wxss'), /\.m3--sky \.m3__cam, \.m3--sky \.mk \{ transition:transform \.15s linear; \}/);
-  assert.match(js, /if \(v && v\.srcs && v\.srcs\.length && !\(this\.data\.card && this\.data\.card\.leg\)\) \{ this\._vid = v; this\._vStart\(0\); \}/);
+  assert.match(js, /if \(v && v\.srcs && v\.srcs\.length && !\(this\.data\.card && this\.data\.card\.leg\)\) \{ if \(this\.data\.hold\) this\._vLater = v; else \{ this\._vid = v; this\._vStart\(0\); \} \}/);
 });
 
 test('pages/play + pages/playkit 每处 animate 调用都先判 Skyline(真机 z23:unimplemented: ComponentInstance#animate 抛错卡死章首)', () => {

@@ -237,6 +237,15 @@ test('分完点：路线图上点两下只往下走一次；半路切后台回�
   back(); p.onRouteFlyGo(); p.onRouteFlyGo(); await gate(w); check(t, w, ALL)
   const b = await bare({}); b.back(); b.p._flyFree(); b.p._playDisposed = true; await ms(2100); assert.ok(!b.p._flyLayout, '走了以后还在备'); b.w.close()
 })
+test('分完点：地图在分点那一屏就备在底下，没备好分点那一屏不走，备好了直接换上；一直没备好，3 秒也放', async (t) => {
+  for (const late of [false, true]) {
+    const { w, p, back } = await bare({ get: GET[404] }); t.after(() => { back(); w.close() }); const said = p.onRouteFlySet; let kept = 0; p.onRouteFlySet = () => { kept++ }   // 真组件说备好了，先扣住
+    await roll(w); await w.until(() => p.data.routeFly.hold, '分点的时候没有先备'); assert.ok(!p.data.routeFly.show && p.data.order === 'dice'); const layout = p.data.routeFly.layout
+    const go = points(w).catch(() => {}); await ms(700); assert.equal(p.data.order, 'dice', '没备好就走了'); assert.equal(p.data.dice.scene, 'points', '分点那一屏空了')
+    p.onRouteFlySet = said; if (!late) p.onRouteFlySet(); else { clearTimeout(p._flyHoldT); p._flyHoldT = setTimeout(() => p.onRouteFlySet(), 200) }
+    await go; await w.until(() => p.data.order === 'fly', '到路线图'); assert.ok(p.data.routeFly.show && !p.data.routeFly.hold); assert.equal(p.data.routeFly.layout, layout, '换上的不是备好的那一份'); back()
+  }
+})
 test('没开掷骰、圣诞颂歌：清单取不到照旧，没有经纬度就跳过', () => {
   const RF = require('../../../pages/play/utils/route-fly.js'), api = require('../../../pages/play/utils/play-fly.js').methods(), was = global.wx
   global.wx = { request: (o) => o.success({ statusCode: 404 }) }

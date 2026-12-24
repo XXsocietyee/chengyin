@@ -354,7 +354,8 @@ function methods(req, tools) {
   },
   onPageFall() {},
   onDiceRun(e) { if (this._diceWallet && (e.detail.run || {}).phase === 'DONE') { if (!(this.data.dice.page || {}).passport) this._diceBook(); this._diceWallet.ready() } if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run) },
-  onDiceView(e) { if (e.detail.scene === 'ending' && e.detail.step === 'solo') this._diceEndAsk().catch(() => {})
+  onDiceView(e) { if (e.detail.scene === 'points' && this.data.order === 'dice' && !this.data.carol) setTimeout(() => this._flyHold(), 0)
+    if (e.detail.scene === 'ending' && e.detail.step === 'solo') this._diceEndAsk().catch(() => {})
     if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) this._diceWallet.ready()
     if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view() },
   onDicePage(e) { if (e.detail.type === 'keep') { storyResume.patch(this._runSessionScope(), { points: e.detail.payload.state }); return } if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },

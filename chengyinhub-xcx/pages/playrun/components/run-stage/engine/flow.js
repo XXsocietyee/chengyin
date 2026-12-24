@@ -229,7 +229,7 @@ const DONE = {
     }
   },
   'run-open'(s) { if (s.scene === 'open' && s.step === 'after') home(s); },
-  'run-points'(s) { if (s.scene === 'points' && s.run.stat) home(s); },
+  'run-points'(s) { if (s.scene === 'points' && s.run.stat) { if (s.stay) s.step = 'stay'; else home(s); } },
   'run-ball'(s) { if (!onBall(s) || s.back) return; if (s.run.zero.length) s.dirty = true; else ballOver(s); },
   'q-shell'(s, d) {
     if (s.scene !== 'quiz' || s.step) return;
@@ -288,6 +288,9 @@ const PAGE = {
   'pet-open': (s) => ACT['pet.tap'](s),
   'mid-seen'(s) { if (s.scene === 'story' && s.run.canRoll === 'mid') s.tell.push({ type: 'pet-say', payload: { text: s.run.say.mid } }); },
   'ending-bottom'(s) { if (s.scene === 'read' && s.step === 'text') go(s, 'ending', { step: 'last' }); },
+  // 分完点接着看路线图：图还没备好就停在分点这一屏
+  stay: (s) => { s.stay = true; },
+  free(s) { s.stay = false; if (s.scene === 'points' && s.step === 'stay') home(s); },
   memento: (s) => ACT.memento(s),
   map(s) { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, 'map', { last: s.scene === 'ending' }); },
   passport(s) { if (s.run.phase === 'DONE' && ['ending', 'read', 'map'].includes(s.scene)) go(s, hasBook(s) ? 'passport' : 'card', { step: s.scene === 'map' && hasBook(s) && !s.broken['run-map'] ? 'in' : '' }); },

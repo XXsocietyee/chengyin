@@ -147,9 +147,10 @@ const methods = {
   },
   /** 第一章的开场看完了没有：过了章节门就记在本机，走过站的由服务器证明（换手机也认） */
   _orderOpened() { return !!(storyResume.read(this._runSessionScope()).gates || []).length || (this.data.nodes || []).some((n) => n.done) },
+  _orderFlies() { return this.data.isPreview || !this._orderOpened() },
   /** 第一章的开场先看一遍路线地图。没看完就退出的，再进从头放 */
   _orderFly() {
-    if (!this.data.isPreview && this._orderOpened()) return false
+    if (!this._orderFlies()) return false
     if (this.data.dice.on && !this.data.carol && !this._flyReady()) this._flyDraw()   // 清单没到、取不到：马上用代码画的底，不等、不少这一屏
     if (!this._flyReady()) return false
     const done = () => this._orderDone('fly')

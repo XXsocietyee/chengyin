@@ -90,5 +90,5 @@ test('Q108f WebView 不变:路线卡留着,确认框照旧盖在上面', () => {
 test('Q108f 路线卡守卫在路线卡收起时不挂,放回后再挂(show 绑 routeFly.show)', () => {
   const page = read('pages/play/index.wxml');
   assert.ok(page.includes('show="{{routeFly.show && routeFly.card.leg && !leavePop.show && !leavePop.leaving}}" priority="{{1}}" bind:back="openLeaveConfirm"'));
-  assert.match(page, /<cy-route-fly id="routeFly"[^>]*wx:if="\{\{routeFly\.show\}\}"/);
+  assert.match(page, /<cy-route-fly id="routeFly"[^>]*wx:if="\{\{routeFly\.show \|\| routeFly\.hold\}\}"/);
 });

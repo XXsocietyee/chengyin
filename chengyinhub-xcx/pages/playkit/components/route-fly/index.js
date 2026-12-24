@@ -59,6 +59,7 @@ Component({
     img: { type: String, value: '' },        // 底图 URL(没有就只有底色)
     drawn: { type: Boolean, value: false },  // 代码画的底(pages/playkit/utils/fly-land.js):不是真地图,不写出处;图后到就当场换上,不现画街区
     bleed: { type: Object, value: null },    // 代码画的底 { bleed 比平面大一圈,摆在哪儿(样式); near, at 路两边密一倍的那条和它的位置 }
+    hold: { type: Boolean, value: false },   // 先备着:看不见、不起跑;底图解好、第一格写好说一声 set,放开了从头飞
     kind: { type: String, value: 'dark' },   // dark | light(按外观)
     glow: { type: String, value: '#5AB8FF' },/* ds-ok 原型 vmColor 兜底 */
     me: { type: String, value: '我' },
@@ -83,6 +84,7 @@ Component({
     },
     legOn(on) { if (on) { this._tear(); this._rise(); } },   // owner 12-10:章间路线卡也是标准弹层材质,纸本同样要毛边与印字边
     layout() { this._try(); },
+    hold(v) { if (!v && this._held) { this._held = false; this._born = Date.now(); if (this._vLater) { this._vid = this._vLater; this._vStart(0); } else this.play(); } },
     img(v) { if (v && this.data.drawn && this.data.ready && this.data.src !== v) this.setData({ src: v, imgHold: false }); },
   },
   lifetimes: {
@@ -92,14 +94,14 @@ Component({
       if (FS.ok(this)) this.setData({ wk: true });   // worklet 驱动时不挂 .m3--sky 的 150ms transition 补间
       // 开场视频:有片子就先播片子,动画不起跑;片子不行再退回动画(_vFail)
       const v = arrify(this.data.video);
-      if (v && v.srcs && v.srcs.length && !(this.data.card && this.data.card.leg)) { this._vid = v; this._vStart(0); }
+      if (v && v.srcs && v.srcs.length && !(this.data.card && this.data.card.leg)) { if (this.data.hold) this._vLater = v; else { this._vid = v; this._vStart(0); } }
       // wx:if 创建时 layout 已经在 properties 上,observer 不会为这个初值再跑,平面就不画,读数停在 0/0
       this._try();
       // 看门狗(r7 开发者工具实测:组件挂上了,ready 一直 false、vars 空 → 整屏黑):初始化不靠图、不靠 observer,没好就每 300ms 再试;
       // 4.5s 黑幕必撤,15s 还没出卡就直接出卡(清掉每帧变量 → 落回样式里的定格态缺省),永远不会把人关在黑屏里
       let n = 0;
       this._wd = setInterval(() => {
-        n++; this._try();
+        this._try(); if (this._held) return; n++;
         if (n === 15) this.setData({ blackOff: true });
         if (n < 50) return;
         clearInterval(this._wd);
@@ -163,7 +165,7 @@ Component({
           if (n > 500) console.info('[route-fly] 路线节点 > 500'); else if (n > 200) console.info('[route-fly] 路线节点 201–500'); else console.info('[route-fly] 路线节点 ≤ 200'); }); } catch (e) { /* 计数只是诊断 */ }
         if (this._vid) return;   // 视频在播 / 已定格:不画动画首帧(会把黑幕和卡片状态盖回去)
         this._safeRender(0);
-        if (this._autoplay !== false) this.play();
+        if (this.data.hold) { this._held = true; this._set(); } else if (this._autoplay !== false) this.play();
       });
       // 底图:烘好的图优先;没有就按原型 VMPAL 现画街区。建好之后再取,取不到也不影响开飞
       if (!this.data.img && !this.data.drawn) this._street();
@@ -318,7 +320,9 @@ Component({
     _safeRender(t) {
       try { this._render(this._tl.frameAt(t)); } catch (e) { this.setData({ blackOff: true }); }
     },
-    onImgLoad() { this._imgReady = true; if (this._begin && !this._begun) { this._stop(); this._begin(); } },
+    /** 底图好了(没有底图就是只有底色)、第一格也写好了 */
+    _set() { if (this._held && (this._imgReady || !(this.data.img || this.data.drawn))) this.triggerEvent('set', {}); },
+    onImgLoad() { this._imgReady = true; this._set(); if (this._begin && !this._begun) { this._stop(); this._begin(); } },
     /** 对照截图:停在时间线的 t(ms) */
     seek(t) { if (!this._tl) return; this._fxDone = true; /* 对照截图不放彩纸 */ this._settle(t); },
     /** 跳过 / 截图 / 终帧 / 减弱动效:路线按 --d 落定 */

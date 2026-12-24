@@ -15,6 +15,7 @@ const storyResume = require('./story-resume.js');
 
 const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
 const CN = '一二三四五六七八九十';
+const HOLD_WAIT = 3000;   // 分点那一屏最多为地图扣这么久
 const DICE_WAIT = 2000;   // 开了掷骰:清单最多等这么久,到点就用代码画的底
 // 不是玩法的配置段(服务端投影先写 hintChallenge,再 timer / leaderboard / multiplayer…;每站都开着):不能算成玩法(真机 12-19 第二轮「3 个玩法」)
 const NOT_KIT = ['schemaVersion', 'mistakeCooldownSec', 'hintLadder', 'outcomeRules', 'hintChallenge', 'backgroundMusic', 'present', 'timer', 'leaderboard', 'multiplayer'];
@@ -141,10 +142,10 @@ function methods() {
       const look = String((this._look || {}).style || 'STARDUST').toLowerCase(), gone = () => this._playDisposed || this._flyLayout !== L, rest = () => new Promise((ok, no) => setTimeout(() => (gone() ? no(new Error('走了')) : ok()), 16));
       const bad = (e) => { this._flyWhy = 'land ' + (e && (e.message || e.errMsg)); };   // 底画不出来:路线、站点照样走,只有底色
       try {
-        require.async('../../playkit/utils/fly-land.js').then((m) => m.bake({ L, look, seed: String(this.data.topicId || ''), view: this._flyView(), rest, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) })).then(({ canvas, bleed, near, at }) => {
+        this._flyDrew = require.async('../../playkit/utils/fly-land.js').then((m) => m.bake({ L, look, seed: String(this.data.topicId || ''), view: this._flyView(), rest, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) })).then(({ canvas, bleed, near, at }) => {
           const free = () => { canvas.width = canvas.height = near.width = near.height = 1; }, save = (c) => new Promise((success, fail) => wx.canvasToTempFilePath({ canvas: c, fileType: 'jpg', quality: 0.9, success: (r) => success(r.tempFilePath), fail }));
           if (gone()) { free(); return; }
-          return save(canvas).then((a) => save(near).then((b) => [a, b])).then(([a, b]) => { free(); if (gone()) return; this._flyLocal = a; this._flyBleed = { bleed, near: b, at }; if (this.data.routeFly.show && !this.data.routeFly.img) this.setData({ 'routeFly.img': a, 'routeFly.bleed': this._flyBleed }); }, (e) => { free(); bad(e); });
+          return save(canvas).then((a) => save(near).then((b) => [a, b])).then(([a, b]) => { free(); if (gone()) return; this._flyLocal = a; this._flyBleed = { bleed, near: b, at }; if ((this.data.routeFly.show || this.data.routeFly.hold) && !this.data.routeFly.img) this.setData({ 'routeFly.img': a, 'routeFly.bleed': this._flyBleed }); }, (e) => { free(); bad(e); });
         }).catch(bad);
       } catch (e) { bad(e); }
     },
@@ -158,7 +159,7 @@ function methods() {
     /** 卸载:画布缩 0、图解掉、放掉模块里挂的本页(原生内存不等 GC) */
     _flyFree() {
       if (this._flyT) { clearTimeout(this._flyT); this._flyT = null; }
-      clearTimeout(this._flyLate);
+      clearTimeout(this._flyLate); clearTimeout(this._flyHoldT);
       flowWalk.detachRide(this);
       const z = (c) => { try { if (c) { c.width = 0; c.height = 0; } } catch (e) { /* 已释放 */ } };
       const r = this._flatImgObj; if (r) { try { r.img.src = ''; } catch (e) { /* 已释放 */ } z(r.cv); }
@@ -223,14 +224,26 @@ function methods() {
       const story = look.story || {};
       const c = LC.colorsFor(look);
       this._flyDone = done;
-      this.setData({ routeFly: { show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, bleed: L.drawn && this._flyBleed || {}, glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+      clearTimeout(this._flyHoldT);
+      if (done && (this.data.routeFly || {}).hold) { this.setData({ 'routeFly.show': true, 'routeFly.hold': false }); this._flyGuard(); return true; }   // 分点那会儿就备好了：露出来就飞
+      this.setData({ routeFly: { show: !!done, hold: !done, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, bleed: L.drawn && this._flyBleed || {}, glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         // code-perf P0-3:清单声明了片子才请求
         video: (L.video && FV.clip(this._flyVideoBase, this.data.topicId, look)) || {},   // 没有片子给 {}(属性是 Object,给 null 会报类型告警)
         card: { quick: !!(this.data.dice || {}).on, city: meta.city || '', name: this.data.topicName || '', stats, chs } } });
-      this._flyGuard();
+      if (done) this._flyGuard();
       return true;
     },
+    /** 分点那一屏一出来就把地图备在底下：组件、底图、第一格都好了才放分点那一屏走（onRouteFlySet）。最多扣 HOLD_WAIT 毫秒 */
+    _flyHold() {
+      const f = this.data.routeFly;
+      if (this._flyHeld || f.show || this._playDisposed || !this._orderFlies()) return;
+      this._flyHeld = true; this._diceTell('stay');
+      this._flyHoldT = setTimeout(() => this.onRouteFlySet(), HOLD_WAIT);
+      const go = () => { const f = this.data.routeFly; if (f.show || f.hold || this._playDisposed) return; if (!this._flyReady()) this._flyDraw(); if (!this._flyStart(null)) this.onRouteFlySet(); };
+      Promise.race([this._flyDrew || Promise.resolve(), new Promise((ok) => setTimeout(ok, HOLD_WAIT / 2))]).then(go, go);
+    },
+    onRouteFlySet() { clearTimeout(this._flyHoldT); this._diceTell('free'); },
     /** first = 1:stopPts[0] 就是第 1 站 */
     _flyLayoutFor(L) {
       const n = (this.data.nodes || []).length;

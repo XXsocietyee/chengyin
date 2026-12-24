@@ -245,7 +245,7 @@ test('L6 章间路线:圆返回钮(→ 暂停确认,不直接退页)+「主题 �
   assert.match(page, /<proto-pop class="\{\{lookClass\}\}" wx:if="\{\{leavePop\.show \|\| leavePop\.keep\}\}" style="position:relative;z-index:135"/, '暂停确认的宿主抬到路线之上(章间路线上点返回)');
   const css = read('pages/play/index.wxss');
   const z = (re) => Number((css.match(re) || [])[1]);
-  const flyZ = Number((page.match(/<cy-route-fly id="routeFly" class="route-fly" style="z-index:(\d+)"/) || [])[1]);
+  const flyZ = Number((page.match(/<cy-route-fly id="routeFly" class="route-fly" style="\{\{routeFly\.hold \? [^"]*z-index:(\d+)'\}\}"/) || [])[1]);
   assert.ok(z(/\.play-back\.leg-back, \.st-intro__top\.leg-top\{ z-index:(\d+); \}/) > flyZ, '顶栏压在路线上');
   assert.ok(135 > z(/\.play-back\.leg-back, \.st-intro__top\.leg-top\{ z-index:(\d+); \}/), '暂停确认浮在路线与顶栏之上');
   const { openLeaveConfirm } = require('../../pages/play/utils/play-look.js').methods();
