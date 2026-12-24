@@ -111,18 +111,18 @@ Component({
         job.sceneBook = book;
         this._film(job, trip);
         return true;
-      } catch (e) { if (alive()) console.warn(e); return false; }
+      } catch (e) { if (alive()) console.warn('[run-passport] 画不出来，换平页'); return false; }
     },
     _ticket() { return (this.data.data || {}).ticket || null; },
     _film(job, trip) {
-      const [, m, d] = trip.date.split('.').map(Number), name = [trip.to || trip.from || trip.route, m && d ? `${m}月${d}日` : ''].filter(Boolean), set = (patch) => { if (this._job === job) this.setData(patch); };
+      const [, m, d] = trip.date.split('.').map(Number), name = [trip.to || trip.from || trip.route, m && d ? `${m}月${d}日` : ''].filter(Boolean), live = () => this._job === job;
       job.film = createFilm({
         book: job.sceneBook, clock: job.clock, stiff: this.data.look === 'cyber', still: job.still, at: job.was,
         on: {
-          frame: () => set({ ready: true, headTop: job.sceneBook.F.title }),
-          button: (btn) => set(btn ? { btn, was: btn } : { btn }),   // was：淡出的时候字还在
-          title: (v) => set(v === null ? { headOn: false } : { headOn: true, head: v ? [v] : name }),
-          wallet: () => { if (!this.data.wallet) set({ wallet: true, go: (this._ticket() || {}).go || '' }); },
+          frame: () => { if (live()) this.setData({ ready: true, headTop: job.sceneBook.F.title }); },
+          button: (btn) => { if (live()) this.setData({ btn, was: btn || this.data.was }); },   // was：淡出的时候字还在
+          title: (v) => { if (live()) this.setData({ headOn: v !== null, head: v === null ? this.data.head : (v ? [v] : name).map((t, k) => ({ k, t })) }); },
+          wallet: () => { if (live() && !this.data.wallet) this.setData({ wallet: true, go: (this._ticket() || {}).go || '' }); },
           feel: (what) => this.fireFeel(what),
           done: () => this.fireDone(),
         },

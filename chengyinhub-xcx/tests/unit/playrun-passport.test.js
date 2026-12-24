@@ -260,7 +260,7 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) {
       await until(m, () => d.ready, '第一格');
       assert.ok(m.log.open.slice(4).every((c) => c.width === 1), '贴图传完，画它的画布都收了');
       assert.deepEqual([d.scene, d.btn, d.wallet], [true, '', false]);
-      await until(m, () => d.btn === '盖章', '盖章'); assert.equal(d.headOn, true); assert.deepEqual(d.head, ['第3处', '12月23日']);
+      await until(m, () => d.btn === '盖章', '盖章'); assert.equal(d.headOn, true); assert.deepEqual(d.head.map((v) => v.t), ['第3处', '12月23日']);
       assert.ok(feels(m).includes('slam') && feels(m).includes('snap'));
       const n = feels(m).length; await m.run(1500); assert.equal(d.btn, '盖章', '不按就一直等'); assert.equal(feels(m).length, n, '等着的时候不震');
       m.vm.onButton(); m.vm.onButton(); assert.equal(d.btn, '', '连点只算一下');
