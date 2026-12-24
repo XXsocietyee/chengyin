@@ -1,6 +1,7 @@
 'use strict'
 // 开了掷骰的主题读故事时多出来的那几件：支线那句飞回正文。分包到了就混进故事页（dice-run.js _diceGot），没开掷骰的不取、不混。
 const SIDE_TOP = 156      // 做完回来，这一块停在离顶多少（网页 kit/core.js done）
+const SIDE_AT = 520 / 844  // 打开时，它前面那几行的底边放在哪
 const PAD = 12            // 成品图里第一行字上面空着的（q-story/index.js over）
 
 // 图从正文里那一张的位置长出来：横向、大小和竖向各一根弹簧（网页 base.html lightbox 的 spring2(230, 20)，竖向是 0.78 / 0.88 倍）
@@ -130,6 +131,24 @@ const methods = {
       })
     })
     return true
+  },
+  /** 打开支线的题：那几行的最后一行停到屏高的 520/844（网页 run.js at()），再量它们在哪、多大的字。量不到给空的，外壳不演过场 */
+  _sideFrom(cb) {
+    const c = this.selectComponent('#diceSide'), H = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight
+    let told = false
+    const end = (list) => { if (!told) { told = true; clearTimeout(late); cb(list) } }, late = setTimeout(() => end([]), 400)
+    if (!c || !c.lines) { end([]); return }
+    const give = () => c.lines().then((L) => { const d = this.data.dice; end(L.filter((q) => q.y < H && q.y + q.h > 0).map((q) => (d.look === 'paper' && d.kai ? Object.assign(q, { f: `${q.weight} ${q.z}px ${d.kai}` }) : q))) })
+    c.lines().then((L) => {
+      if (!L.length) { end([]); return }
+      const last = L[L.length - 1], far = last.y + last.h - H * SIDE_AT
+      this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, scrollOffset: true }).exec((res) => {
+        const box = res && res[0]
+        if (!box || !box.node || !box.node.scrollTo) { give(); return }
+        box.node.scrollTo({ top: Math.max(0, Math.round(box.scrollTop + far)), animated: false })   // 不用滚也叫一次：正在滑的停下来
+        setTimeout(give, 60)
+      })
+    })
   },
   /** 支线那句写好了，题还盖着：把故事停到那一块，量出那句在哪，外壳照着飞。量不到就不给，外壳用自己的老位置 */
   _sideHome(said, cb, again) {

@@ -20,11 +20,11 @@
 .sd--stardust.is-flow .sd__ui { transform: translateX(1400rpx); transition: transform 50000ms linear; }
 /* 纸本：朱笔画的一道，两头尖。就是网页 echo.css:21 那一笔 */
 .sd--paper .sd__ui { left: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 6' preserveAspectRatio='none'%3E%3Cpath d='M0 3.600C30 1.700 60 4.700 98 2.900S160 1.600 200 3.300L199 4.700C160 3.400 130 5.200 96 4.500S30 3.600 1 5Z' fill='%23c0492f'/%3E%3C/svg%3E") no-repeat 0 100% / 100% 12rpx; }
-/* 末世：一道霜，两头化掉。浅底上白的看不见，换成墨色 */
+/* 末世：一道霜，两头化掉 */
 .sd--survival .sd__ui { left: 0; top: 6rpx; height: 6rpx; background-image: linear-gradient(90deg, transparent, rgba(255,255,255,.85) 8%, rgba(255,255,255,.5) 40%, rgba(255,255,255,.9) 70%, transparent); } /* ds-ok 原型 echo.css:22 */
-.sd--survival-white .sd__ui { background-image: linear-gradient(90deg, transparent, rgba(var(--lk-ink-rgb, 27,31,36), .85) 8%, rgba(var(--lk-ink-rgb, 27,31,36), .5) 40%, rgba(var(--lk-ink-rgb, 27,31,36), .9) 70%, transparent); }
 /* 城市：一截灯管 */
 .sd--cyber .sd__u { overflow: visible; }
+.sd--cyber .sd__t { text-shadow: 0 0 10rpx var(--lk-a, #F3E600); } /* ds-ok 原型 echo.css:23 的光连字一起 */
 .sd--cyber .sd__ui { left: 0; top: 4rpx; height: 4rpx; background: var(--lk-a, #F3E600); box-shadow: 0 0 10rpx rgba(var(--lk-a-rgb, 243,230,0), .85); } /* ds-ok */
 
 /* 刚赢来的那一次：一句一句浮上来 */
@@ -49,6 +49,9 @@
 .is-still .sd__p, .is-still .sd__go, .is-still .sd__next, .is-still .sd__ui, .is-still .sd__arrow { transition: none; }
 .is-on .sd__go.is-down { opacity: .55; transition: none; }
 .sd__next.is-down .sd__name { opacity: .55; }
+/* 那几行飞成题、又收回来：画布和正文同一拍换，不淡 */
+.is-cut .sd__line { transition: none; }
+.is-out .sd__line { opacity: 0; }
 /* 做完那一下：写的那句飞到了才换成正文里的字，得到的那一行跟着浮上来 */
 .sd__echo { display: block; }
 .sd__echo.is-held { opacity: 0; }

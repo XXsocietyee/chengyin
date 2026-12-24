@@ -134,7 +134,7 @@ function methods(req, tools) {
       rise: () => this._diceLook.rise(),
       look: () => this.data.dice.look,
       kid: (s) => (this._diceStage ? (s ? this.selectComponent(s) : this._diceStage) : null),
-      pill: (min) => this.setData({ 'walkPill.min': min }),
+      pill: (min) => { this.setData({ 'walkPill.min': min }); if (this._dicePet) this._dicePet.pill() },
       playing: () => { const p = this.data; return !!((p.playKit || {}).kit || (p.playKit || {}).show || (p.advancedPlay || {}).show || p.storyMap) },
       petClose: () => this._dicePet && this._dicePet.close(),
       paras: () => this.data.chapterParas || [],
@@ -146,6 +146,7 @@ function methods(req, tools) {
       ending: () => (this.data.dice.page || {}).ending || {},
       finish: () => this._diceFinish(),
       home: (said, cb) => this._sideHome(said, cb),
+      sideFrom: (cb) => this._sideFrom(cb), asks: () => this._diceKit.asksOf(this.data.nodes), walked: () => this._wayOver(),
       still: () => !!this.data.reducedMotion,
       tilt: () => this._tiltStart(),
       way: (wait) => this._way(wait), next: (from) => this._wayGo(from), miss: (run) => this._wayMiss(run), tellMiss: (name) => this._wayTell(name),   // playrun/story/way.js

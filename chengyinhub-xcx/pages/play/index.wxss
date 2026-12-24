@@ -2756,6 +2756,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look-dice .pw-glass { display: none; } /* 网页末世没有这层玻璃 */
 .play.look-dice.look--paper .chfull.is-proto .chh__k, .play.look-dice.look--paper .chfull.is-proto .chh__t { font-weight: 400; }
 .play.look-dice.look--paper.look-palette--default .chfull.is-proto .fx-story__act { background: rgba(var(--lk-ink-rgb), .11); } /* ds-ok 乌金笺是深纸，顶栏的圆钮跟着深（网页并排量的） */
+.play.look-dice .chfull.is-proto .compass__dist { margin-top: 0; padding: 4rpx 0 0; background: none; } /* 网页罗盘下的字没有底托：正文到这里已经收住，不会压着；带底托会把罗盘顶偏、挤着红印 */
 .play.look-dice .chfull.is-proto .theme-gpill { font-family: sans-serif; } /* 网页 .gpill 四套都用界面字 */
 .play.look-dice.look--paper .chfull.is-proto .ch-route { padding: 0; border-radius: 0; background: none; box-shadow: none; }
 /* 骰子画面起不来:提示条和故事流里的文字按钮 */

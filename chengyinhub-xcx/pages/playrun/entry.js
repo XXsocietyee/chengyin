@@ -5,6 +5,7 @@ module.exports = {
   haptic: require('./core/haptic.js'),
   diceVisit: require('./story/dice-visit.js'),
   createHost: require('./story/host.js').createHost,
+  asksOf: require('./story/place.js').asksOf,
   createLook: require('./story/look.js').createLook,
   way: require('./story/way.js').methods,
   panelItems: require('./components/panel-items/index.js'),
