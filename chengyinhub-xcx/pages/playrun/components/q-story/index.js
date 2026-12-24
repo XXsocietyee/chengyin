@@ -17,6 +17,7 @@ const { Model, pad, lines } = require('./engine/model.js');
 const { createDraw, hintInk } = require('./engine/draw.js');
 
 const BIG = 36, MID = 32;      // 标题和选项、正文的字号，rpx，和 index.wxss 用的两个变量一样大
+const SLOW = 0.6, BEAT = 0.32;     // 交了以后这么久还没回，三个点才出；隔这么久亮下一个，秒
 const UP = 26;     // 画布比字的上下各多出这么多，放光和晕
 const norm = (d) => ({ q: d.q || '', body: d.body || '', stepId: String(d.stepId || ''), options: toList(d.options), hints: toList(d.hints) });
 
@@ -29,7 +30,7 @@ Component({
     dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
     keep: { type: Object, value: null },    // 上次写到一半就返回，save() 给的那份
   },
-  data: { on: false, plain: false, cv: '', win: '', ink: '', keys: [], live: '', step: null, armed: -1, sent: -1, hint: '', into: '' },
+  data: { on: false, plain: false, cv: '', win: '', ink: '', keys: [], live: '', step: null, armed: -1, sent: -1, hint: '', into: '', dots: null },
   observers: { 'show, look, pal, dice, reduced, area, data.**, receipt, phase': function sync() { this.sync(); } },
   lifetimes: {
     attached() { this.ready = true; this.path = []; this.sync(); },
@@ -48,6 +49,7 @@ Component({
       if (!this.m && !this.data.plain) { this.q = q; this.seen = r; return; }   // 画布还在拿
       const was = this.seen;
       this.seen = r;
+      if (r.all && !was.all || q.stepId !== this.q.stepId || (r.fail || 0) > (was.fail || 0)) this.dots(false);
       if (r.all && !was.all) this.end(r);
       else if (q.stepId !== this.q.stepId) { this.q = q; this.told = q.hints.length; if (this.data.hint) this.setData({ hint: '' }); this.next(q); } else if ((r.fail || 0) > (was.fail || 0)) this.back();
       const h = q.hints[q.hints.length - 1] || '';
@@ -101,6 +103,7 @@ Component({
       if (this.ready) this.setData({ on: false, plain: false, step: null, keys: [], armed: -1, sent: -1 });
     },
     free() {
+      this.dots(false);
       if (this.clk) { this.clk.stop(); this.tick.free(); }
       if (this.pen) this.pen.free();
       if (this.st) this.st.free(!this.ready);
@@ -120,7 +123,7 @@ Component({
     },
     on(name, x) {
       if (name === 'wake') this.kick();
-      else if (name === 'answer') { this.busy(false); this.triggerEvent('answer', { answer: x }); } else if (name === 'step') this.triggerEvent('step', { n: x.n, total: x.n });
+      else if (name === 'answer') { this.busy(false); this.dots(true); this.triggerEvent('answer', { answer: x }); } else if (name === 'step') this.triggerEvent('step', { n: x.n, total: x.n });
       else if (name === 'feel') this.fireFeel(x);
       else if (name === 'say') this.setData({ live: x });
       else if (name === 'keys') this.setData({ keys: x });
@@ -179,9 +182,23 @@ Component({
       this.path.push({ text: this.q.options[i].label, fs: 0, lines: [], dwell: '', after: [] });
       this.setData({ sent: i, live: '在等结果' });
       this.fireFeel('snap');
+      this.dots(true);
       this.triggerEvent('answer', { answer: { index: i } });
     },
 
+    /** 等结果：描满的那一条后面三个点轮着亮。掷骰的外壳不画，这里画；减弱动态时只停在那里 */
+    dots(on) {
+      const n = this.beat = (this.beat || 0) + 1, z = this.m && this.m.z;
+      if (this.ready && this.data.dots) this.setData({ dots: null });
+      if (!on || !this.properties.dice) return;
+      const later = (s, f) => { const go = () => { if (this.ready && this.beat === n) f(); }; if (this.clk) this.clk.after(s, go); else setTimeout(go, s * 1000); };
+      const turn = (k) => { this.setData({ 'dots.k': k }); if (!this.properties.reduced) later(BEAT, () => turn((k + 1) % 3)); };
+      later(SLOW, () => {
+        const c = z && z.cur, l = c && c.lines[c.lines.length - 1], w = this.properties.area.w, x = l ? l.x + l.w + 12 : 0, tight = x + 44 > w - 12;
+        this.setData({ dots: { k: 0, at: l ? `left:${Math.round(tight ? l.x : x)}px;top:${Math.round(tight ? c.y + c.h : l.y + c.lh / 2 - 4)}px` : '' } });
+        if (!this.properties.reduced) later(BEAT, () => turn(1));
+      });
+    },
     busy(on) { if (!!this.held !== on) { this.held = on; if (this.ready) this.triggerEvent('busy', { on }); } },
     at(t) { return point({ touches: [t] }, { left: 0, top: 0 }); },
     find(e) { return toList(e.changedTouches).find((t) => t.identifier === this.finger); },
