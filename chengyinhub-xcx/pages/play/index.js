@@ -4754,8 +4754,8 @@ Page({
     storyResume.patch(this._runSessionScope(), { intro: true });   // AUDIT-PLAY 3.8:配乐不在点「开始」时起,在开章 1.2 秒后(openChapterFull)
     // N3(2026-11-21):故事开场不问定位;到点「我已到达」/ 首站开局闸时才问(_locateThen),原 P-26 进场即问已撤
     // 玩家先看封面与故事,定位弹窗不再压在开场上
-    if (!this.data.order) { const open = () => this.openChapterFull(); this._briefOut(() => { if (!this._castGate(open)) open(); }); return; }   // 圣诞颂歌
-    const next = () => this._orderDone('brief');   // 往下的先后见 utils/play-order.js
+    const next = () => { if (this.data.order) this._orderDone('brief'); else this.openChapterFull(); };   // 往下的先后见 utils/play-order.js;圣诞颂歌没有 order
+    if (!this.data.dice.on) { this._briefOut(() => { if (!this._castGate(next)) next(); }); return; }   // 没开掷骰的照旧:出发页先淡干净,再出人物表、路线
     if (!this._castGate(next)) next(); else if (this.data.cast.start.show || this.data.cast.bill.show) this._briefOut();
   },
   /** 初始状态页:这一局只看一次;没有可列的数值就不出 */
