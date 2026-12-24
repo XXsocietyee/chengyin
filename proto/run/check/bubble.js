@@ -1,0 +1,19 @@
+/* 气泡：四套外观 × 每一种配色，量真画面。起服务同 shot.mjs。node bubble.js <外观> [宽x高]
+   查：字、数字和底 ≥4.5；气泡和后面那层 ≥3；底是实的；不出框；不压收放键；不能点的没有箭头 */
+const {chromium} = require('playwright'), look = process.argv[2] || 'stardust', [W, H] = (process.argv[3] || '390x867').split('x').map(Number);
+const PAL = look === 'stardust' ? ['default', 'blue', 'red', 'yellow', 'white', 'xmas'] : ['default', 'blue', 'red', 'yellow', 'white'];
+(async () => {
+  const b = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}), p = await b.newPage({viewport: {width: 1500, height: 960}}), bad = [];
+  p.on('pageerror', e => bad.push('报错 ' + e.message)); await p.goto(`http://127.0.0.1:${process.env.PORT || 8811}/index.html`); await p.waitForFunction(() => window.RP && document.fonts.status === 'loaded'); await p.evaluate(([w, h]) => FIN.size(w, h), [W, H]);
+  for (const pal of PAL) {
+    await p.evaluate(([l, q]) => { RP.set(0, l, q); RP.go('mid', ''); }, [look, pal]); await p.waitForSelector('.pt__bub', {state: 'attached'}); await p.waitForTimeout(1300);
+    const G = await p.evaluate(async () => { const e = document.querySelector('.scr:last-of-type .pt__bub') || document.querySelector('.pt__bub'); PET.p.say('去听听？', 6e4, () => {}); await new Promise(r => setTimeout(r, 30)); const act = !!e.querySelector('.bub-go'); PET.p.say('还有 120 米，我闻到了。', 6e4); await new Promise(r => setTimeout(r, 400)); const R = q => { const r = q.getBoundingClientRect(); return {x: r.x, y: r.y, w: r.width, h: r.height}; }, col = q => getComputedStyle(q).color; const o = {b: R(e), ph: R(ph()), f: R(e.parentNode.querySelector('.pt__fold')), t: col(e), n: col(e.querySelector('.bub-n')), act, plain: !e.querySelector('.bub-go')}; e.style.webkitTextFillColor = 'transparent'; return o; });
+    const m = 9, clip = {x: Math.round(G.b.x - m), y: Math.round(G.b.y - m), width: Math.round(G.b.w + 2 * m), height: Math.round(G.b.h + 2 * m)}, png = (await p.screenshot({clip})).toString('base64');
+    const r = await p.evaluate(async ([png, m, G]) => { const i = new Image(); i.src = 'data:image/png;base64,' + png; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); const D = x.getImageData(0, 0, c.width, c.height).data, L = q => { const f = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(q[0]) + .7152 * f(q[1]) + .0722 * f(q[2]); }, at = (X, Y) => { const o = (Y * c.width + X) * 4; return L([D[o], D[o + 1], D[o + 2]]); }, C = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05), css = s => L(s.match(/[\d.]+/g).map(Number)); let t = 99, n = 99;
+      for (let Y = m + 10; Y < c.height - m - 10; Y++) for (let X = m + 13; X < c.width - m - 13; X++) { const v = at(X, Y); t = Math.min(t, C(css(G.t), v)); n = Math.min(n, C(css(G.n), v)); }
+      /* 和后面分得开：左边一列往里走，边或底里最分明的那个，对框外的像素 */ let sep = 99; for (let Y = m + 14; Y < c.height - m - 14; Y++) { const out = at(1, Y); let k = 0; for (let X = m - 2; X < m + 8; X++) k = Math.max(k, C(out, at(X, Y))); sep = Math.min(sep, k); } return {t, n, sep}; }, [png, m, G]);
+    const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, no = []; r.t < 4.5 && no.push('字'); r.n < 4.5 && no.push('数字'); r.sep < 3 && no.push('和背景'); (G.b.x < G.ph.x || G.b.x + G.b.w > G.ph.x + G.ph.w) && no.push('出框'); hit(G.b, {x: G.f.x + 9, y: G.f.y + 9, w: 26, h: 26}) && no.push('压收放键'); (!G.act || !G.plain) && no.push('箭头');
+    console.log(look, pal, W, `字 ${r.t.toFixed(1)} 数字 ${r.n.toFixed(1)} 背景 ${r.sep.toFixed(1)}`, no.length ? '不过：' + no : '过'); no.length && bad.push(pal + ' ' + no);
+  }
+  await b.close(); if (bad.length) { console.log(bad.join('\n')); process.exit(1); }
+})();

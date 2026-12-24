@@ -1922,9 +1922,9 @@ const QUIZ = (() => {
   const B = '.pm__bub,.pt__bub,.msg:not(.me)';
   const dress = e => {
     if (!e.querySelector('.bub-n')) [...e.childNodes].forEach(n => { if (n.nodeType !== 3 || !/\d/.test(n.data)) return; n.replaceWith(...n.data.split(/(\d+(?:\.\d+)?)/).filter(Boolean).map(t => /^\d/.test(t) ? h('b', {class: 'bub-n', text: t}) : t)); });
-    if (e.classList.contains('is-act') && e.textContent && !e.querySelector('.bub-go')) e.append(h('i', {class: 'bub-go', 'aria-hidden': 'true'}));
+    if (e.matches('.is-act,.od-tip') && e.textContent && !e.querySelector('.bub-go')) e.append(h('i', {class: 'bub-go', 'aria-hidden': 'true'}));
   };
-  new MutationObserver(rs => rs.forEach(r => { if (r.target.matches(B)) dress(r.target); else r.addedNodes.forEach(n => n.nodeType === 1 && n.matches('.msg:not(.me)') && dress(n)); })).observe(document.body, {childList: true, subtree: true});
+  new MutationObserver(rs => rs.forEach(r => { if (r.target.matches(B)) dress(r.target); else r.addedNodes.forEach(n => n.nodeType === 1 && n.matches('.msg:not(.me),.od-tip') && dress(n)); })).observe(document.body, {childList: true, subtree: true});
 })();
 
 /* 选字：下半截是字块，手马上要去换字，所以答错时阿蓬不从底边探头，站到字块盘的上沿，在匾和字块之间那条空墙上。 */
