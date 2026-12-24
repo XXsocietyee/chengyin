@@ -1,6 +1,6 @@
 'use strict'
 // 没开掷骰的主题、圣诞颂歌：走同一串操作，把每一步以后页面的全部数据、发过的请求、滚到哪、念过哪几段记下来。
-// 直接跑 = 打印这一份；原分支（feat/dice-run 324d59f53）上录的存在 trace.base.json，same.test.js 拿现在的逐字比。
+// 直接跑 = 打印这一份；原分支（feat/dice-run 324d59f53）上录的存在 trace.base.json（dice/tests-10 重录：逐字段比过，只多了 tail、trailOff、remindOff、finFit 四个空初值），same.test.js 拿现在的逐字比。
 const path = require('node:path'), fs = require('node:fs'), X = path.join(__dirname, '../../..')
 let seed = 7; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
 const kit = require('../story-page/kit.js'), { sleep } = kit

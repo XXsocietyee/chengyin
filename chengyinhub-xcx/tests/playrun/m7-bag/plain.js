@@ -1,6 +1,6 @@
 'use strict'
 // 没开掷骰的主题：走站、开背包（换三页、用、丢、装）、线索、证据卡、各处按返回，每一步记下页面的全部数据、发过的请求、提示，和 wxml 里那几个按钮在不在。
-// node plain.js --save 重录 plain.base.json；现在这份录自 f855299fc，在 dice/story-all（708eff6d3）上重录过，一字不差。node plain.js 文件 = 存整份，给两边逐字比
+// node plain.js --save 重录 plain.base.json；现在这份录自 f855299fc，在 dice/story-all（708eff6d3）上重录过，一字不差。dice/tests-10 上又重录过：和 feat/dice-run 逐字段比，只多了 tail、trailOff、remindOff、finFit、look.dice 五个空初值。node plain.js 文件 = 存整份，给两边逐字比
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto')
 let seed = 7; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
 const kit = require('../story-page/kit.js'), { sleep, X } = kit
