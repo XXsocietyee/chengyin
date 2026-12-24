@@ -3,6 +3,7 @@
 const { createHand } = require('./hand.js');
 const T = require('./times.js');
 const { createStock } = require('./stock.js');
+const { STEPS: COAT } = require('./calm.js');   // 停稳后分几格做衣服
 
 const STAMP = '盖章', BACK = '回到票夹';
 const STEPS = [['pass', STAMP], ['press', ''], ['tally', BACK], ['home', '']], SHORT = [['pass', ''], ['tally', BACK], ['home', '']], SEEN = [['tally', ''], ['home', '']]; // 减弱动态：直接是盖好的；看过的：停在那儿，手能翻，也能合上
@@ -118,7 +119,7 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () =
 const WARM = [['pass', 0], ['pass', 900], ['pass', 1900], ['pass', 2900], ['pass', 4500], ['press', 300], ['press', 620], ['tally', 800], ['tally', 2400], ['home', 220], ['home', 700], ['home', 1240], ['home', 1900]];
 async function warm(book, rest, seen) {
   for (const [name, t] of seen ? WARM.filter(([n]) => n === 'tally') : WARM) { if (!await rest()) return false; book.scene(name, t); }
-  const end = () => book.scene('pass', book.ms.pass); if (book.calm) for (let i = 0; i < 4; i += 1) { if (!await rest()) { book.calm(null); return false; } book.calm(end, i * 16); } if (book.calm) book.calm(null);
+  const end = () => book.scene('pass', book.ms.pass); if (book.calm) for (let i = 0; i < COAT + 3; i += 1) { if (!await rest()) { book.calm(null); return false; } book.calm(end, i * 16); } if (book.calm) book.calm(null);
   if (!await rest()) return false; book.scene('pass', 0); return true;
 }
 
