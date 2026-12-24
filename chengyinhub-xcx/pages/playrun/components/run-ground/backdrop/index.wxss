@@ -2,6 +2,7 @@
 .bd { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; }
 .bd__img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .bd--stardust .bd__img, .bd--survival .bd__img { left: -32px; top: -32px; width: calc(100% + 64px); height: calc(100% + 64px); } /* 底图四边各多烘了 32，同故事页 .pw-bg */
+.bd__cut { position: absolute; left: 0; }
 .bd__tex { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .bd--cyber .bd__tex { background: repeating-linear-gradient(180deg, transparent 0, transparent 4rpx, rgba(0,0,0,.22) 4rpx, rgba(0,0,0,.22) 6rpx), linear-gradient(180deg, rgba(4,6,12,.74), rgba(4,6,12,.54) 20%, rgba(4,6,12,.54) 80%, rgba(4,6,12,.75)); } /* ds-ok */
 .bd--paper .bd__tex { background: linear-gradient(155.2deg, rgba(255,255,255,0), rgba(255,255,255,.05) 50%, rgba(0,0,0,.04)); } /* ds-ok 网页 d_paper 的斜光 */

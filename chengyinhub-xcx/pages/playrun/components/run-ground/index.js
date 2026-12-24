@@ -19,6 +19,9 @@ const NAMES = Object.keys(PETS).reduce((o, k) => Object.assign(o, { [k]: PETS[k]
 const { petArt } = require('../../skins/assets-manifest.js');
 const { pickCanvas, fitScale, freeCanvas } = require('../../core/canvas.js');
 const { view } = require('../run-pet/space.js');
+const { createTier, split, lowEnd } = require('./tier.js');
+const { is: starry } = require('../../story/sharp.js');
+const KEEP = 'dice-ground-tier';   // 掉过帧就记住降到了哪一档
 const NO = () => Promise.resolve(false), HEAD = 150;
 
 const rows = a => (a || []).map((t, i) => ({ i, t }));   // wx:key 要真有、不重的属性
@@ -28,10 +31,10 @@ Component({
     show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
     reduced: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, data: { type: Object, value: {} }
   },
-  data: { line: '', lines: [], say: '', tail: '', kind: '', tap: false, pre: false, area: '', sky: '', names: NAMES },
+  data: { line: '', lines: [], say: '', tail: '', kind: '', tap: false, pre: false, area: '', sky: '', names: NAMES, cut: '', cut2: '' },
   observers: {
     'show, pet': function () { if (this._on) this._build(); },
-    'look, pal': function (l, p) { if (this._s) { this._s.skin(l, p); this._sky(); this._run(); } },
+    'look, pal': function (l, p) { if (this._s) { this._s.skin(l, p); this._sky(); if (this._parts) this._size(); this._run(); } },
     mode(m) { if (this._s) { this._s.setMode(m); this._sky(); this._size(); this._run(); } },
     reduced(b) { if (this._s) { this._s.setReduced(b); this._run(); } }
   },
@@ -40,17 +43,17 @@ Component({
   methods: {
     _build() {
       const d = this.data, key = d.show ? d.pet : ''; if (key === this._key) return; this._drop(); this._key = key; if (!key) return;
-      const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2); this._w = win.windowWidth; this._h = win.windowHeight;
+      const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2); this._tier = this._fine() ? createTier({ dpr: win.pixelRatio || 2, low: lowEnd(), saved: wx.getStorageSync ? wx.getStorageSync(KEEP) : 0, save: n => { if (wx.setStorageSync) wx.setStorageSync(KEEP, n); } }) : null; this._w = win.windowWidth; this._h = win.windowHeight;
       this._s = createScene({
-        W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scale: this._fit().k,
+        W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scale: this._tier ? Math.min(this._tier.best, 1365 / this._w) : this._fit().k,
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         load: () => (this._cv ? this._cv.createImage() : null),
         sheets: clock => createSheets({ clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
         onView: v => this._show(v), emit: (n, e) => this.triggerEvent(n, e)
       });
-      this._sky(); this._place(); wx.nextTick(() => this._measure());
+      this._sky(); this._cut(this._place()); wx.nextTick(() => this._measure());
     },
-    _drop() { this._halt(); if (this._s) this._s.stop(); freeCanvas(this._cv); this._s = this._cv = this._ctx = null; this._key = ''; this._off = this._rest = false; if (this.data.line) this.setData({ line: '', lines: [] }); },
+    _drop() { this._halt(); if (this._s) this._s.stop(); freeCanvas(this._cv); freeCanvas(this._cv2); this._s = this._cv = this._ctx = this._cv2 = this._ctx2 = this._parts = null; this._key = ''; this._off = this._rest = false; if (this.data.line) this.setData({ line: '', lines: [] }); },
     /* 新挂上去的气泡：先摆在出发的样子，隔一帧再放开，过渡才会播 */
     _show(v) {
       const s = this._s, d = this.data; if (!this._on) return; const up = !!(s && v.line && !d.line && !d.reduced);
@@ -59,6 +62,12 @@ Component({
     },
     /* 掷骰只盖地平线以下加上它的头；实地要画天上的雪和星，盖满 */
     _fit() { const top = this.data.mode === 'duel' && !this._full ? Math.max(0, Math.floor(view('duel', this._w, this._h).hor - HEAD)) : 0; if (!top) this._full = true; return { top, h: this._h - top, k: fitScale(this._w, this._h - top, this._dpr) }; },
+    /* 星尘默认的掷骰：照屏幕真实倍数画，一张画布装不下就上下两块。别的外观、别的模式照旧一块 */
+    _fine() { return this.data.mode === 'duel' && !this._full && starry({ style: this.data.look, palette: this.data.pal }); },
+    _cut(f) { const p = this._tier && this._fine() ? split(f.top, this._h, this._tier.best, 1365) : null, css = q => `top:${q.top - f.top}px;height:${q.h}px;`, a = p && p[1] ? css(p[0]) : '', b = p && p[1] ? css(p[1]) : ''; this._parts = p && p.length < 3 ? p : null; if (a !== this.data.cut || b !== this.data.cut2) this.setData({ cut: a, cut2: b }, () => this._second()); },
+    _second() { if (!this.data.cut2) { freeCanvas(this._cv2); this._cv2 = this._ctx2 = null; return; } const s = this._s; if (this._cv2 || !s) return; pickCanvas(this, '.rg__cv--b').then(n => { if (s !== this._s || !n || this._cv2) return; this._cv2 = n.canvas; this._ctx2 = n.canvas.getContext('2d'); this._size(); }); },
+    /* 换档：换大小和重画在同一帧里做完，不闪；地面纹理照最好的那档烘过一次，不重烘 */
+    _zoom(k) { const P = this._parts; this._k = k; [this._cv, this._cv2].forEach((c, i) => { if (!c || !P[i]) return; const w = Math.min(1365, Math.round(this._w * k)), h = Math.min(1365, Math.round(P[i].h * k)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }); this._s.k = k; this._s.repaint(); },
     _place() { const f = this._fit(), a = `top:${f.top}px;height:${f.h}px`; if (a !== this.data.area) this.setData({ area: a }); return f; },
     _sky() { const T = theme(this.data.look, this.data.pal, this.data.mode), c = T.duel ? 'transparent' : T.sky; if (c !== this.data.sky) this.setData({ sky: c }); },
     _measure() {
@@ -67,12 +76,16 @@ Component({
         if (this._cv) { this._size(); return this._run(); } pickCanvas(this, '.rg__cv').then(n => { if (s !== this._s || !n || this._cv) return; this._cv = n.canvas; this._ctx = n.canvas.getContext('2d'); this._size(); this._run(); });
       });
     },
-    _size() { const cv = this._cv; if (!cv) return; const f = this._place(), w = Math.floor(this._w * f.k), h = Math.floor(f.h * f.k); this._f = f; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } this._s.top = f.top; this._s.setScale(f.k); this._s.repaint(); },
+    _size() { const cv = this._cv; if (!cv) return; const f = this._place(); this._cut(f); if (this._parts) { const best = Math.min(this._tier.best, 1365 / this._w); this._f = { ...f, k: best }; this._s.top = f.top; this._s.setScale(best); this._zoom(Math.min(best, this._tier.at(Date.now()))); return; } this._s.k = 0; const w = Math.floor(this._w * f.k), h = Math.floor(f.h * f.k); this._f = f; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } this._s.top = f.top; this._s.setScale(f.k); this._s.repaint(); },
     /* ---- 每帧 ---- */
     _run() { if (!this._s || !this._cv || this._hid || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { this._raf = cv.requestAnimationFrame(tick); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
     _halt() { if (this._raf && this._cv) this._cv.cancelAnimationFrame(this._raf); this._raf = 0; },
-    _frame() { const s = this._s; if (!s.frame() || s !== this._s) return; const c = this._ctx, f = this._f; c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.clearRect(0, f.top, this._w, f.h); c.imageSmoothingEnabled = true; s.paint(c); },
-    _call(n, a) { const s = this._s; if (!s) return undefined; if (this._off) { this._off = false; this._run(); } return s[n](...a); },
+    _frame() { const s = this._s, P = this._parts; if (P) { const t = Date.now(); this._tier.lap(t); const k = Math.min(this._f.k, this._tier.at(t)); if (k !== this._k) this._zoom(k); }
+      if (!s.frame() || s !== this._s) return; if (P) { [this._ctx, this._ctx2].forEach((x, i) => { if (!x || !P[i]) return; const k = this._k; x.setTransform(k, 0, 0, k, 0, -P[i].top * k); x.clearRect(0, P[i].top, this._w, P[i].h); x.imageSmoothingEnabled = true; s.paint(x); }); return; }
+      const c = this._ctx, f = this._f; c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.clearRect(0, f.top, this._w, f.h); c.imageSmoothingEnabled = true; s.paint(c); },
+    /* 骰子在动：光每帧挪、落地荡开一圈、宠物被拎着 */
+    _stir(n, a) { if (!this._tier) return; if (n === 'glow') { const k = JSON.stringify(a); if (k === this._lit) return; this._lit = k; } else if (!/^(ripple|puff|halo|hold|stroke|fling|road)$/.test(n)) return; this._tier.touch(Date.now()); },
+    _call(n, a) { const s = this._s; if (!s) return undefined; this._stir(n, a); if (this._off) { this._off = false; this._run(); } return s[n](...a); },
     /* ---- 手指 ---- */
     /* 按到它了：身上陷下去；按在空地上什么都没有 */
     onDown(e) { const t = e.touches[0]; this._down = this.press(t.clientX, t.clientY); },

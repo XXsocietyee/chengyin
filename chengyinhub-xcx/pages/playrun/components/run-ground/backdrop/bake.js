@@ -29,13 +29,19 @@ async function paint(world, look) {
   }
 }
 
-// → { img 整屏一张, kind 字后面飘的是什么, dots 每一颗 }
+/** 星尘默认再烘几块照屏幕真实倍数的，盖在整张上面 */
+async function fine(world, look) {
+  const { windowWidth: W, windowHeight: H } = wx.getWindowInfo(), g = ground.open(world, look, W, H);
+  try { return await sharp.tiles(g, W, H); } finally { g.free(); }
+}
+
+// → { img 整屏一张, tiles 星尘默认的几块, kind 字后面飘的是什么, dots 每一颗 }
 async function load(look, pal) {
   const l = lookOf(look, pal);
   if (look === 'cyber') return { img: (await require.async('../../../../play/utils/city-bg.js')).cityBgFor(l, 0), kind: '', dots: [] };
   const world = await require.async('../../../../play/utils/proto-world.js');
   const kind = world.particlesFor(l, '');
-  return { img: await paint(world, l).catch(() => ''), kind, dots: ground.dots(world, kind) };
+  return { img: await paint(world, l).catch(() => ''), tiles: sharp.is(l) ? await fine(world, l).catch(() => null) : null, kind, dots: ground.dots(world, kind) };
 }
 
 function backdrop(look, pal) {

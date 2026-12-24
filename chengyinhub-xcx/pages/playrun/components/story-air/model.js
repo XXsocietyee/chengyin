@@ -71,6 +71,7 @@ function build(air, part) {
   const { W, H } = air, list = [], tracks = {}, low = part !== 'over', top = part !== 'under';
   const put = (k, css, o = {}) => list.push(Object.assign({ k, css }, o));
   if (air.k === 'paper') { if (top) put('light', '', { light: true }); return { list, tracks }; }
+  if (air.k === 'calm') { if (low) air.tiles.forEach((t, i) => put('st' + i, box(0, t.y, t.w, t.h, pic(t.u)))); return { list, tracks }; }   // 不动的几块
   if (low) put('bg', air.bg ? box(0, 0, W, H, pic(air.bg)) : box(0, 0, W, H, `background-color:${air.tone};`));
   if (air.k === 'star') {
     if (!top) return { list, tracks };

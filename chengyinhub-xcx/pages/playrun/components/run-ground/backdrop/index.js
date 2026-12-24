@@ -8,14 +8,14 @@ Component({
     reduced: { type: Boolean, value: false },
     story: { type: Object, value: null }, // 故事页这一刻的 { img, kind, dots }，有哪样就用哪样
   },
-  data: { img: '', kind: '', dots: [] },
+  data: { img: '', kind: '', dots: [], tiles: null },
   lifetimes: {
     attached() {
       const { look, pal, story } = this.data;
       const mine = story || {};
       const put = (r) => {
         const has = typeof mine.kind === 'string';
-        this.setData({ img: mine.img || r.img || '', kind: has ? mine.kind : r.kind || '', dots: (has ? mine.dots : r.dots) || [] });
+        this.setData({ img: mine.img || r.img || '', tiles: r.tiles || null, kind: has ? mine.kind : r.kind || '', dots: (has ? mine.dots : r.dots) || [] });
       };
       put({});
       backdrop(look, pal).then((r) => { if (r && !this._gone) put(r); });

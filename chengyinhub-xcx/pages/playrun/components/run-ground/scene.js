@@ -145,7 +145,7 @@ function createScene(o) {
     const n = 26, top = r.tall * 1.2, y0 = r.y + (s.body.hop + r.up) * r.tall; for (let i = 0; i < n; i++) { const a = i / n * top, b = (i + 1) / n * top, u = clamp((a + b) / 2 / r.tall * CELL_BODY + CELL_FOOT, 0, 1), al = .34 * T.wet * Math.pow(1 - u, 1.5); if (al < .012) continue; const dx = Math.sin(u * 46 + (reduced ? 0 : t) * 1.7) * .012 * u * r.tall * 480 / 330, h = (b - a), Y0 = Math.round((y0 + a) * scale) / scale, Y1 = Math.round((y0 + b) * scale) / scale; if (Y1 <= Y0) continue; x.save(); x.globalAlpha = al; x.translate(0, Y1); x.scale(1, -1); x.drawImage(m.c, 0, (m.fy - b) * m.k, m.w * m.k, h * m.k, r.x - m.w / 2 + dx, 0, m.w, Y1 - Y0); x.restore(); }
   }
   function paint(x) {
-    const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16, C = { s: cam.s, top: s.top, light, still: reduced, alpha: rise };
+    const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16, C = { s: cam.s, top: s.top, k: s.k, light, still: reduced, alpha: rise };
     if (old) { if (!old.T.duel) { x.globalAlpha = 1; x.fillStyle = old.T.sky; x.globalAlpha = T.duel ? 1 - rise : 1; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } old.g.paintGround(x, v, old.T, sec, { ...C, alpha: T.duel ? 1 - rise : 1 }); }
     if (!T.duel) { x.globalAlpha = old && old.T.duel ? rise : 1; if (!old || old.T.duel) { x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } else { x.globalAlpha = rise; x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; }
     if (T.kind === 'space') fx.stars(x, v, reduced ? 0 : sec, rise);
@@ -166,7 +166,7 @@ function createScene(o) {
   }
 
   const s = {
-    top: 0, st: null, body: { hop: 0, squash: 0, lean: 0 }, frame, paint, to, enter, leave, say, hush, box,
+    top: 0, k: 0, st: null, body: { hop: 0, squash: 0, lean: 0 }, frame, paint, to, enter, leave, say, hush, box,
     act(n, ms, x) { if (away) return; stopWalk(); mover.stop(); actor.act(n, ms, x); }, pose(n, f, x) { if (away) return; stopWalk(); mover.stop(); actor.pose(n, f, x); },
     put(q) { off = null; sink = 0; const had = mover.moving; mover.place(q); if (had && /^walk/.test(actor.want || '')) actor.act('idle'); }, at: () => spot(),
     shade(q) { tint = { dark: clamp((q && q.dark) || 0, 0, 1), rim: clamp((q && q.rim) || 0, 0, 1), color: (q && q.color) || WHITE }; },

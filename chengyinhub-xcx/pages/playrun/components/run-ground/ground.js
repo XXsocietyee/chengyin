@@ -9,7 +9,7 @@
 const { H, N, step, rng } = require('./noise.js');
 const { EYE, focal, dOfY, yOfD, pxAt } = require('./lens.js');
 const { rgb, rgba } = require('./themes.js');
-const MELT = 170, S0 = 130, CELL = 8, SEE = 46, SLIM = .5;
+const MAX = 1365, OVER = 4, MELT = 170, S0 = 130, CELL = 8, SEE = 46, SLIM = .5;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* 上缘融进故事页的底色：离地平线 170 像素以内慢慢没有，看不出边 */
 const melt = (v, y) => step(0, 1, (y - v.hor) / MELT);
@@ -22,7 +22,7 @@ function glowAt(L, X, d) {
 function create(make) {
   let job = null, want = '';
   const cv = (w, h) => { const c = make(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); return { c, x: c.getContext('2d') }; };
-  const drop = o => { if (o) [o.comp, o.layer, o.field, o.sun, ...(o.levels || [])].forEach(q => { if (q) q.c.width = q.c.height = 1; }); };
+  const drop = o => { if (o) [o.comp, o.layer, o.compB, o.layerB, o.field, o.sun, ...(o.levels || [])].forEach(q => { if (q) q.c.width = q.c.height = 1; }); };
   /* 按行填一张小图：每次算几行，时间到了就让出去 */
   const pixels = (w, h, f, done) => {
     const o = cv(w, h); let im = null, y = 0;
@@ -39,7 +39,7 @@ function create(make) {
       for (let ix = Math.floor((off - half) * s); ix <= (off + half) * s; ix++) { const b = H(ix + 4.4, iy + 4.4); if (b > .9) continue; const X = (ix + .5 + (H(ix + 1.7, iy + 1.7) - .5) * .7) / s - off, d = -((iy + .5 + (H(ix + 9.2, iy + 9.2) - .5) * .7) / s - off) - S0; if (d < d0 || b > den(X, d)) continue;
         const px = pxAt(v, d), ax = Math.max(r, .8 * s / px), ay = Math.max(r, .8 * s * d / EYE / px); each(v.w / 2 + X * px, yOfD(v, d), Math.max(.5, ax / s * px * .8), Math.max(.5, ay / s * px * EYE / d * .8), clamp(r * r / (ax * ay) * 3, 0, 1), b, X, d); } }
   }
-  const dot = (x, X, y, rx, ry) => { if (rx < 1.1) x.fillRect(X - rx, y - ry, rx * 2, ry * 2); else { x.beginPath(); x.ellipse(X, y, rx, Math.max(.4, ry), 0, 0, 6.2832); x.fill(); } };
+  const dot = (x, X, y, rx, ry, round) => { if (round && rx < 1.1) { x.beginPath(); x.ellipse(X, y, rx * 1.128, ry * 1.128, 0, 0, 6.2832); x.fill(); } else if (rx < 1.1) x.fillRect(X - rx, y - ry, rx * 2, ry * 2); else { x.beginPath(); x.ellipse(X, y, rx, Math.max(.4, ry), 0, 0, 6.2832); x.fill(); } };
   /* 地上的一个长方形，四个角按透视落到屏幕 */
   const slab = (x, v, X0, X1, d0, d1) => { const a = pxAt(v, d0), b = pxAt(v, d1), c = v.w / 2, y0 = yOfD(v, d0), y1 = yOfD(v, d1); x.beginPath(); x.moveTo(c + X0 * a, y0); x.lineTo(c + X1 * a, y0); x.lineTo(c + X1 * b, y1); x.lineTo(c + X0 * b, y1); x.fill(); };
 
@@ -86,9 +86,11 @@ function create(make) {
     for (let i = 1; i < 5; i++) { const d = 9.7 + i * 21; for (let j = 0; j < 5; j++) { const w = .07 * 21 / 5, m = .22 * a0 * melt(v, yOfD(v, d)) * (1 - (j + .5) / 5), X = v.w * d / focal(v.h); if (d - 2 < d0) continue; x.fillStyle = 'rgba(255,255,255,' + m.toFixed(3) + ')'; slab(x, v, -X, X, d - (j + 1) * w, d - j * w); x.fillStyle = 'rgba(0,0,0,' + m.toFixed(3) + ')'; slab(x, v, -X, X, d + j * w, d + (j + 1) * w); } }
   }
   function duelJob(v, T, sc) {
-    const o = { kind: 'duel', v, T, sc, layer: cv(v.w * sc, (v.h - v.hor) * sc), tasks: [], tw: [], rest: homeLight(v) }, x = o.layer.x, L = o.rest, st = 2; x.setTransform(sc, 0, 0, sc, 0, -v.hor * sc); x.imageSmoothingEnabled = true;
+    const o = { kind: 'duel', v, T, sc, layer: T.kind === 'star' && (v.h - v.hor) * sc > MAX ? { x: null } : cv(v.w * sc, (v.h - v.hor) * sc), tasks: [], tw: [], rest: homeLight(v) }; let x = o.layer.x; const L = o.rest, st = 2; if (x) { x.setTransform(sc, 0, 0, sc, 0, -v.hor * sc); x.imageSmoothingEnabled = true; }
+    /* 太高、一张画布装不下（星尘照屏幕真实倍数时）：下半截另存一张，两张重叠 OVER 像素，贴的时候在整颗像素上接 */
+    const tall = (v.h - v.hor) * sc; let xb = null; if (T.kind === 'star' && tall > MAX) { const half = Math.ceil(tall / 2 / sc), h1 = Math.round((half + OVER) * sc); o.cutB = Math.round((half - OVER) * sc); o.layer = cv(v.w * sc, h1); o.layerB = cv(v.w * sc, tall - o.cutB); x = o.layer.x; xb = o.layerB.x; x.setTransform(sc, 0, 0, sc, 0, -v.hor * sc); xb.setTransform(sc, 0, 0, sc, 0, -v.hor * sc - o.cutB); }
     const once = f => o.tasks.push(() => { f(); return true; }), field = f => o.tasks.push(pixels(Math.ceil(v.w / st), Math.ceil((v.h - v.hor) / st), f, c => { x.drawImage(c.c, 0, v.hor, Math.ceil(v.w / st) * st, Math.ceil((v.h - v.hor) / st) * st); c.c.width = 1; }));
-    if (T.kind === 'star') [[1.1, 0, .075, .55, .9, 1.1], [2.3, 3.3, .10, .75, .62, .7], [4.7, 7.1, .13, .9, .38, .4]].forEach(([s, off, r, den, w, sp], i) => once(() => { const G = (X, d) => glowAt(L, X, d); grains(v, s, off, r, (X, d) => den * clamp(G(X, d) * 1.25 + .16, 0, 1), (X, y, rx, ry, k, b, wx, d) => { const a = Math.min(.95, w * k * (.5 + G(wx, d) * .75)) * melt(v, y); if (a < .015) return; if (!i && a > .3 && o.tw.length < 90) return void o.tw.push([X, y, rx, ry, a, b, sp]); x.fillStyle = rgba(T.ink, a * (.55 + .45 * Math.sin(b * 90))); dot(x, X, y, rx, ry); }); }));
+    if (T.kind === 'star') [[1.1, 0, .075, .55, .9, 1.1], [2.3, 3.3, .10, .75, .62, .7], [4.7, 7.1, .13, .9, .38, .4]].forEach(([s, off, r, den, w, sp], i) => once(() => { const G = (X, d) => glowAt(L, X, d); grains(v, s, off, r, (X, d) => den * clamp(G(X, d) * 1.25 + .16, 0, 1), (X, y, rx, ry, k, b, wx, d) => { const a = Math.min(.95, w * k * (.5 + G(wx, d) * .75)) * melt(v, y); if (a < .015) return; if (!i && a > .3 && o.tw.length < 90) return void o.tw.push([X, y, rx, ry, a, b, sp]); [x, xb].forEach(z => { if (!z) return; z.fillStyle = rgba(T.ink, a * (.55 + .45 * Math.sin(b * 90))); dot(z, X, y, rx, ry, xb); }); }); }));
     if (T.kind === 'sheet') { let s = null; once(() => { s = sheet(T); }); once(() => { const U = 410 / 62.2; strips(x, v, { levels: [s], w: U * 2, h: 864 / 62.2, flip: 1, x0: -U / 2 }, d => (d - 9.7) / (864 / 62.2), y => melt(v, y), sc); creases(x, v, T); s.c.width = 1; }); }
     if (T.kind === 'street') { field(streetField(v, T, st)); once(() => joints(x, v, T)); }
     if (T.kind === 'weather') { field(weatherField(v, T, st)); if (T.snow) once(() => grains(v, 3.1, 0, .07, () => .18, (X, y, rx, ry, k, b) => { x.fillStyle = rgba(WHITE, k * T.snow * (.55 + .45 * Math.sin(b * 90)) * melt(v, y)); dot(x, X, y, rx, ry); })); if (T.rain) once(() => { const f = focal(v.h), q = rng(9); x.strokeStyle = rgba(T.ink, .34 * T.rain); x.lineWidth = .8; x.beginPath(); for (let d = 62; d > 26; d -= 1 / .95) { const h = v.w / 2 * d / f; for (let X = -h; X < h; X += 1 / .95) { const g = q(), e = d + q() * 1.6 - .8, Y = yOfD(v, e); if (g > .75 || melt(v, Y) * 1.6 < q()) continue; const k = f / e, r = (.06 + g * .3) * k, Z = v.w / 2 + (X + q()) * k; x.moveTo(Z + r, Y); x.ellipse(Z, Y, r, Math.max(.35, r * EYE / d), 0, 0, 6.2832); } } x.stroke(); }); if (T.sun) { o.sunAt = -9; o.sunF = sunField(v, T, CELL); } }
@@ -148,11 +150,14 @@ function create(make) {
         const q = o.layer; q.x.setTransform(1, 0, 0, 1, 0, 0); q.x.clearRect(0, 0, q.c.width, q.c.height); q.x.setTransform(o.sc, 0, 0, o.sc, 0, -v.hor * o.sc); q.x.imageSmoothingEnabled = true; land(q.x, o, v, s, 1); o.kept = 1; } x.globalAlpha = a; const top = cam.top || 0; x.drawImage(o.layer.c, 0, top + Math.round((v.hor - top) * o.sc) / o.sc, o.layer.c.width / o.sc, o.layer.c.height / o.sc); } }
     else { const o = job, y0 = v.hor, L = cam.light || o.rest, w = (Math.ceil(v.w / CELL) + 1) * CELL, h = (Math.ceil((v.h - o.v.hor) / CELL) + 1) * CELL, glow = () => { light(o, L); x.imageSmoothingEnabled = true; x.drawImage(o.field.c, -CELL / 2, y0 - CELL / 2, w, h); }; x.globalAlpha = a;
       /* 光没挪的时候，光和地合成一张，每帧只贴一次；对齐到整像素，贴得快也不糊 */
-      const top = cam.top || 0, Y = top + Math.round((y0 - top) * o.sc) / o.sc, put = c => x.drawImage(c, 0, Y, c.width / o.sc, c.height / o.sc), k = lightKey(L), one = !o.sunF && o.ck === k;
-      if (one) { if (!o.comp) { const q = o.comp = cv(o.layer.c.width, o.layer.c.height); q.x.imageSmoothingEnabled = true; const g = () => { light(o, L); q.x.drawImage(o.field.c, -CELL / 2 * o.sc, -CELL / 2 * o.sc, w * o.sc, h * o.sc); }; if (T.kind === 'star') g(); q.x.drawImage(o.layer.c, 0, 0); if (T.kind !== 'star') g(); } put(o.comp.c); }
-      else { if (o.comp) { o.comp.c.width = 1; o.comp = null; } o.ck = k; if (T.kind === 'star') glow(); put(o.layer.c); }
+      const top = cam.top || 0, Y = top + Math.round((y0 - top) * o.sc) / o.sc, put = (c, b) => {
+        if (!b) { x.drawImage(c, 0, Y, c.width / o.sc, c.height / o.sc); return; }
+        const z = cam.k || o.sc, W = c.width, mid = top + Math.round((Y + (o.cutB / o.sc + OVER) - top) * z) / z, a = (mid - Y) * o.sc, d = a - o.cutB; x.drawImage(c, 0, 0, W, a, 0, Y, W / o.sc, mid - Y); x.drawImage(b, 0, d, W, b.height - d, 0, mid, W / o.sc, (b.height - d) / o.sc);
+      }, k = lightKey(L), one = !o.sunF && o.ck === k;
+      if (one) { if (!o.comp) { const q = o.comp = cv(o.layer.c.width, o.layer.c.height); q.x.imageSmoothingEnabled = true; const g = () => { light(o, L); q.x.drawImage(o.field.c, -CELL / 2 * o.sc, -CELL / 2 * o.sc, w * o.sc, h * o.sc); }; if (T.kind === 'star') g(); q.x.drawImage(o.layer.c, 0, 0); if (T.kind !== 'star') g(); if (o.layerB) { const r = o.compB = cv(o.layerB.c.width, o.layerB.c.height); r.x.imageSmoothingEnabled = true; r.x.drawImage(o.field.c, -CELL / 2 * o.sc, -CELL / 2 * o.sc - o.cutB, w * o.sc, h * o.sc); r.x.drawImage(o.layerB.c, 0, 0); } } put(o.comp.c, o.compB && o.compB.c); }
+      else { if (o.comp) { o.comp.c.width = 1; o.comp = null; if (o.compB) { o.compB.c.width = 1; o.compB = null; } } o.ck = k; if (T.kind === 'star') glow(); put(o.layer.c, o.layerB && o.layerB.c); }
       if (o.sunF) { if (Math.abs(t - o.sunAt) > .2 && !(cam.still && o.sun)) { o.sunAt = t; const q = pixels(w / CELL, h / CELL, o.sunF(t), c => { if (o.sun) o.sun.c.width = 1; o.sun = c; }); q(Infinity); } x.drawImage(o.sun.c, 0, y0, w, h); }
-      if (!one && T.kind !== 'star') glow(); o.tw.forEach(q => { x.fillStyle = rgba(T.ink, a * q[4] * (.55 + .45 * Math.sin((cam.still ? 0 : t) * q[6] + q[5] * 90))); dot(x, q[0], q[1] - o.v.hor + y0, q[2], q[3]); }); }
+      if (!one && T.kind !== 'star') glow(); o.tw.forEach(q => { x.fillStyle = rgba(T.ink, a * q[4] * (.55 + .45 * Math.sin((cam.still ? 0 : t) * q[6] + q[5] * 90))); dot(x, q[0], q[1] - o.v.hor + y0, q[2], q[3], o.layerB); }); }
     x.restore(); return true;
   }
   return { prepare, work, paintGround, get ready() { return !!job && !job.tasks.length; }, free() { drop(job); job = null; want = ''; } };

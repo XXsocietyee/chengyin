@@ -1,7 +1,7 @@
 <view class="sa {{on ? 'is-on' : ''}} {{sheen ? 'is-now' : ''}}" aria-hidden="{{true}}">
   <block wx:for="{{list}}" wx:key="k">
     <view wx:if="{{item.light}}" class="sa__o" style="{{sheen.box}}"><view class="sa__l" style="{{sheen.a}}{{s.la}}"></view><view class="sa__l sa__l--b" style="{{sheen.b}}{{s.lb}}"></view></view>
-    <view wx:elif="{{item.kid}}" class="sa__o sa__o--lean {{item.end && off ? 'is-off' : ''}}" style="transform:translate({{lean.x * item.lean[0]}}px,{{lean.y * item.lean[1]}}px)"><view class="sa__o {{item.star ? 'sa__o--star' : 'sa__o--go'}}" style="{{item.css}}{{s[item.k]}}"></view></view>
-    <view wx:else class="sa__o {{item.k === 'flash' || item.k === 'glow' ? 'sa__' + item.k : 'sa__o--go'}}" style="{{item.css}}{{s[item.k]}}"></view>
+    <view wx:elif="{{item.kid}}" class="sa__o sa__o--lean {{item.end && off ? 'is-off' : ''}}" style="transform:translate({{lean.x * item.lean[0]}}px,{{lean.y * item.lean[1]}}px)"><view class="sa__o {{item.star ? 'sa__o--star' : 'sa__o--go'}}" style="{{item.css}}{{s[item.k] || ''}}"></view></view>
+    <view wx:else class="sa__o {{item.k === 'flash' || item.k === 'glow' ? 'sa__' + item.k : 'sa__o--go'}}" style="{{item.css}}{{s[item.k] || ''}}"></view>
   </block>
 </view>

@@ -5,7 +5,7 @@ const fs = require('node:fs'), path = require('node:path'), { launch } = require
 const [, , OLD, OUT] = process.argv, NEW = path.join(__dirname, '../../..'), W = 407, H = 904, DPR = 3
 const FILES = ['pages/play/utils/look-colors.js', 'pages/play/utils/proto-world.js', 'pages/playrun/story/ground.js', 'pages/playrun/story/sharp.js', 'pages/playrun/story/backdrop.js', 'pages/play/utils/play-fly.js']
 const src = (root) => Object.fromEntries(FILES.filter((f) => fs.existsSync(path.join(root, f))).map((f) => [f, fs.readFileSync(path.join(root, f), 'utf8')]))
-const inPage = async ({ src, W, H, DPR, look, dice, brief, weather }) => {
+const inPage = async ({ src, W, H, DPR, look, dice, brief, weather, cut }) => {
   Date.now = () => 1.7e12
   const out = {}, mods = {}, proxy = () => new Proxy(function () {}, { get: () => proxy(), apply: () => proxy() })
   const load = (f) => { if (mods[f]) return mods[f].exports; if (!src[f]) return proxy(); const m = mods[f] = { exports: {} }; new Function('module', 'exports', 'require', src[f])(m, m.exports, (r) => load(new URL(r, 'http://x/' + f).pathname.slice(1))); return m.exports }
@@ -15,6 +15,9 @@ const inPage = async ({ src, W, H, DPR, look, dice, brief, weather }) => {
       canvasToTempFilePath: (o) => { const c = o.canvas; c.getContext('2d').getImageData(0, 0, 1, 1); out.ms = performance.now() - t0; out.w = c.width; out.h = c.height; out.png = c.toDataURL('image/png'); out.jpg = c.toDataURL('image/jpeg', o.quality); out.all = performance.now() - t0; done(out); o.success({ tempFilePath: 'x' }) } }
     const world = load('pages/play/utils/proto-world.js')
     if (brief) { const M = load('pages/play/utils/play-fly.js').methods, m = typeof M === 'function' ? M() : M; t0 = performance.now(); m._briefBg.call({ _look: look, data: { dice: { on: dice }, storyIntro: { show: true } }, setData() {} }); return }
+    if (cut) { const ground = load('pages/playrun/story/ground.js'), sharp = load('pages/playrun/story/sharp.js'), one = []; let t = performance.now()
+      window.wx.canvasToTempFilePath = (o) => { o.canvas.getContext('2d').getImageData(0, 0, 1, 1); const ms = performance.now() - t, jpg = o.canvas.toDataURL('image/jpeg', o.quality); one.push({ w: o.canvas.width, h: o.canvas.height, 画: Math.round(ms), 连导出: Math.round(performance.now() - t), jpg }); o.success({ tempFilePath: jpg }); t = performance.now() }
+      const g = ground.open(world, look, W, H); sharp.tiles(g, W, H).then((r) => { g.free(); done({ one, at: r.map((q) => [q.y, q.w, q.h]) }) }); return }
     const page = { data: { worldBg: '' }, _look: Object.assign({ dice: true }, look), _lookKey: 'k', _chapterWeather: () => weather || '', _skyBind() {}, setData() {} }
     t0 = performance.now(); load('pages/playrun/story/backdrop.js').createBackdrop({ world, page, ground: load('pages/playrun/story/ground.js') }).sync()
   })
@@ -31,6 +34,7 @@ const diff = async ([a, b]) => { const im = async (u) => { const i = new Image()
     ;[['改前', x], ['改后', y]].forEach(([t, r]) => fs.writeFileSync(path.join(OUT, `${name}-${t}.jpg`), Buffer.from(r.jpg.split(',')[1], 'base64')))
     console.log(name, JSON.stringify({ 改前: [x.w, x.h, kb(x.jpg) + 'KB', Math.round(x.ms) + 'ms'], 改后: [y.w, y.h, kb(y.jpg) + 'KB', '画 ' + z.map((r) => Math.round(r.ms)).join('/') + 'ms', '连导出 ' + z.map((r) => Math.round(r.all)).join('/') + 'ms'], 改前自己: await cmp(x.jpg, x.jpg), 改后比改前: await cmp(x.jpg, y.jpg) }))
   }
+  { const r = await run(n, { look: D, cut: true }); r.one.forEach((q, i) => { fs.writeFileSync(path.join(OUT, `分块-${i + 1}.jpg`), Buffer.from(q.jpg.split(',')[1], 'base64')); q.KB = kb(q.jpg); delete q.jpg }); console.log('分块', JSON.stringify(r)) }
   const same = [], add = (t, a) => same.push([t, a])
   for (const p of ['BLUE', 'RED', 'YELLOW', 'WHITE', 'XMAS']) add('星尘 ' + p, { look: { style: 'STARDUST', palette: p } })
   for (const p of ['DEFAULT', 'BLUE', 'RED', 'YELLOW', 'WHITE']) { add('纸本 ' + p, { look: { style: 'PAPER', palette: p } }); add('末世 ' + p, { look: { style: 'SURVIVAL', palette: p } }) }
