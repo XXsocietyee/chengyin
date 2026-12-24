@@ -3,8 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const WXML = fs.readFileSync(
-  path.join(__dirname, '../../pages/play/index.wxml'), 'utf8');
+const WXML = require('../lib/play-wxml').playWxml();
 
 const LEAD_ROWS = [
   ['leadBroadcastFromTools', '队伍位置'],

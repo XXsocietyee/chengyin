@@ -196,7 +196,7 @@ test('导航弹层 = 原型 mapPopup(中性底部卡,从雷达长出来),不是�
   assert.match(sheet, /\.sh--neutral\.is-light \{ background: #F2F2F7; color: #111111;/)
   // proto/pop-geometry-1208:原型 stats.js openBag 的 .sh 与其他底部卡同一离边 8px(15rpx);24rpx 让背包和工具卡左右边对不齐(业主「左右边距错位」)
   assert.match(sheet, /\.sh--float \{ left: 15rpx; right: 15rpx; bottom: 15rpx; \}/, '带切换的弹层:离边与其他底部卡一致(原型 8px)')
-  assert.match(read('pages/play/index.wxml'), /<cy-map-popup id="mapPopup" wx:if="\{\{mapPopup\.show\}\}" info="\{\{mapPopup\.info\}\}" look="\{\{lookClass\}\}" reduced-motion="\{\{reducedMotion\}\}"/)
+  assert.match(require('../lib/play-wxml').playWxml(), /<cy-map-popup id="mapPopup" wx:if="\{\{mapPopup\.show\}\}" info="\{\{mapPopup\.info\}\}" look="\{\{lookClass\}\}" reduced-motion="\{\{reducedMotion\}\}"/)
 })
 
 test('剧情全文卡:带外观时用本外观的底部卡材质,从按下的那一行长出来;外观变量经页面一层带 lookClass 的包裹传进组件', () => {
@@ -207,7 +207,7 @@ test('剧情全文卡:带外观时用本外观的底部卡材质,从按下的那
   for (const k of ['stardust', 'paper', 'survival', 'cyber']) assert.match(css, new RegExp('\\.sts__panel--' + k + '\\b'), k)
   assert.match(css, /\.sts--look \.sts__panel \{ animation: none; left: 15rpx; right: 15rpx; bottom: 15rpx;/, '悬浮卡,四角都圆;不再用旧的关键帧入场')
   assert.equal((css.match(/@keyframes/g) || []).length, 2, '没有新增关键帧(原有 sts-dim / sts-rise 只给没有外观的页面)')
-  assert.match(read('pages/play/index.wxml'), /<view class="\{\{lookClass\}\}"><cy-story-sheet\n[\s\S]*?look="\{\{lookClass\}\}"\n\s*bind:close="closeStory"\n\/><\/view>/)
+  assert.match(require('../lib/play-wxml').playWxml(), /<view class="\{\{lookClass\}\}"><cy-story-sheet\n[\s\S]*?look="\{\{lookClass\}\}"\n\s*bind:close="closeStory"\n\/><\/view>/)
   // 开 / 关时序:开 = 先挂节点再下发长出命令;关 = 遮罩淡出 + 收回命令,380ms 后才卸
   let def = null
   const saved = { Component: global.Component, getCurrentPages: global.getCurrentPages }
@@ -232,7 +232,7 @@ test('剧情全文卡:带外观时用本外观的底部卡材质,从按下的那
 
 // ---------- 第二轮(lead DevTools 反馈 r2 + AUDIT AU-07 / AU-09 / AU-X5 / AU-X6 / AU-B7) ----------
 test('r7 游玩工具:只有一列原型圆角卡(没有带主题名的第二段),顺序照原型 openTools,每行有副行;卡顶让出标题栏;处理函数与行号不动', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   const a = wxml.indexOf('<tools-sheet wx:if'); const blk = wxml.slice(a, wxml.indexOf('</tools-sheet>', a))
   const tagOf = (needle) => { const i = blk.indexOf(needle); assert.ok(i > 0, needle); const m = /data-t="(\w+)"/.exec(blk.slice(i, i + 900)); return m && m[1] }
   assert.deepEqual(['onRunToggleFromTools', 'openStackOrChaptersFromTools', 'openRightsFromTools', 'openBoardFromTools'].map((h) => tagOf('bindtap="' + h + '"')), ['c2', 'c3', 'c5', 'c8'])

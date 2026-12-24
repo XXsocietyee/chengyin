@@ -148,5 +148,5 @@ test('没开掷骰的主题重进：和现在一样直接进故事', async (t) =
 })
 
 test('别的行不动：新节点都写在原行里，index.wxml 行数不变', () => {
-  const l = wxml.split('\n'); assert.equal(l.findIndex((x) => x.includes('<story-pic')), 259); assert.equal(l.findIndex((x) => x.includes('bindtap="onDiceBack"')), 583); assert.equal(l.length, 2124); assert.match(l[2121], /id="diceStage"/)
+  const l = wxml.split('\n'); assert.equal(l.findIndex((x) => x.includes('<story-pic')), 247); assert.equal(l.findIndex((x) => x.includes('bindtap="onDiceBack"')), 402); assert.equal(l.length, 1943); assert.match(l[1940], /id="diceStage"/)
 })

@@ -2729,7 +2729,7 @@ page { background: var(--cy-color-bg-page); }
 .dice-stage.is-game { transform: scale(.62); transform-origin: calc(100% - 12px) calc(100% - 10px); transition: transform .35s linear; } /* ds-ok 网页 .pt.is-game,以它脚边为准 */
 .dice-ghost { position: fixed; right: -4px; bottom: 10px; z-index: 106; width: 135px; height: 143px; pointer-events: none; background-size: 800% 400%; background-position: 57.14% 33.33%; transform-origin: 88% 100%; } /* ds-ok 待机第 13 格,大小同 run-pet 的角落 */
 .dice-shade { position: absolute; left: 0; right: 0; top: 0; height: 190px; z-index: 1; pointer-events: none; transition: opacity .36s; } /* ds-ok 网页 .st-shade */
-.is-dz .fx-story__compass, .is-dz .radar__fold, .is-dz .hud2, .is-dz .fx-story__acts { opacity: 0; pointer-events: none; transition: opacity .25s; }
+.is-dz .fx-story__compass, .is-dz .radar__fold, .is-dz .hud2, .is-dz .fx-story__acts { opacity: 0; pointer-events: none; transition: var(--cy-tr-press), opacity .25s; }
 .fx-story__hd.is-dz .fx-story__t { visibility: hidden; } /* 上面那一条接着显示，同一个位置 */
 .fx-story__hd.is-pt { visibility: hidden; } /* 宠物模式用 .dice-bar 那一条，同一个位置，直接换，不叠着淡 */
 .fx-story__chr.is-none { display: none; }

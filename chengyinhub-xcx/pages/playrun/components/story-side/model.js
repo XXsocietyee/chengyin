@@ -35,7 +35,7 @@ function flyOf(f) {
   if (!f || typeof f !== 'object' || !seen(f.from, { h: Infinity }) || !str(f.title)) return null;
   const r = f.to ? carry(f.from, { x: f.to.x, y: f.to.y }, 0) : null;
   return { k: str(f.k), title: str(f.title), go: !!r,
-    st: 'left:' + f.from.x + 'px;top:' + f.from.y + 'px;width:' + f.from.w + 'px;' + (r && !r.still ? 'transform:translate(' + (-r.x).toFixed(1) + 'px,' + (-r.y).toFixed(1) + 'px);transition:transform ' + MS + 'ms cubic-bezier(.5,0,.15,1)' : '') };
+    st: 'left:' + f.from.x + 'px;top:' + f.from.y + 'px;width:' + f.from.w + 'px;' + (r && !r.still ? 'transform:translate(' + (-r.x).toFixed(1) + 'px,' + (-r.y).toFixed(1) + 'px);transition:transform ' + MS + 'ms var(--cy-ease-way)' : '') };
 }
 
 /* 支线入口：连点只算一次；页面把 state 从 opening 改回 idle 才能再点。

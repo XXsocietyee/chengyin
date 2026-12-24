@@ -32,7 +32,7 @@
 .qs__chev{width:9px;height:9px;margin-left:4px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
 .qs__hint{position:absolute;left:62px;height:44px;margin-top:-1px;padding:0 10px;font-size:14px;font-weight:500;line-height:44px;z-index:4;transition:opacity .3s .2s} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
 .qs__time{position:absolute;height:44px;margin-top:-1px;font-size:14px;font-weight:500;line-height:44px;z-index:4;pointer-events:none;transition:opacity .3s .2s} /* ds-ok 和「提示」同一档，跟主题走 --pr-* */
-.qs__img{position:absolute;transform-origin:0 0;transition:transform .7s cubic-bezier(.3,.7,.2,1);z-index:2}
+.qs__img{position:absolute;transform-origin:0 0;transition:transform .7s var(--cy-ease-run-back);z-index:2}
 .qs__img.is-lost{opacity:0;transition:opacity .25s}
 .qs__pic{display:block;width:100%;height:100%;transition:opacity .2s}
 .qs__one{position:absolute;left:0;right:0;overflow:hidden}
@@ -50,7 +50,7 @@
 .qs__go.is-next{overflow:hidden;background:none}
 .qs__slab{position:absolute;left:-60%;right:0;top:0;bottom:0;border-radius:26px;background:var(--qs-k)} /* ds-ok 圆角同上 */
 .qs__word{position:relative}
-.qs__slab,.qs__word{transition:transform .45s cubic-bezier(.3,.8,.3,1)}
+.qs__slab,.qs__word{transition:transform .45s var(--cy-ease-slab)}
 .qs__pet{position:absolute;left:0;top:0;right:0;bottom:0;z-index:3;pointer-events:none;font-family:var(--pr-ui)} /* 气泡是黑体，别跟着纸本的手写体 */
 .qs.is-lit .qs__q{transition:opacity .25s}
 .qs.is-dim .qs__q{opacity:.2;transition:opacity .25s} /* 掉的那颗心在题面上碎开，字先让开 */

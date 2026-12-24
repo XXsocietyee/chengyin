@@ -20,12 +20,12 @@
 .se--paper .se__body { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", serif; }
 
 /* 星尘：一行一行对上焦 */
-.se__t { opacity: 0; filter: blur(10px); transition: opacity 900ms cubic-bezier(.2, .8, .2, 1), filter 900ms cubic-bezier(.2, .8, .2, 1); }
+.se__t { opacity: 0; filter: blur(10px); transition: opacity 900ms var(--cy-ease-story-focus), filter 900ms var(--cy-ease-story-focus); }
 .is-go .se__t { opacity: 1; filter: blur(0); }
 .se__c { opacity: 0; transition: opacity 1ms linear; }
 .is-go .se__c { opacity: 1; }
 /* 纸本：墨先是湿的，深一点、往外洇一点，再干 */
-.se--paper .se__c { color: var(--se-wet); text-shadow: 0 0 .5px var(--se-bleed), 0 0 2.5px var(--se-seep); transition: opacity 30ms linear, color 700ms cubic-bezier(.3, .6, .3, 1), text-shadow 700ms cubic-bezier(.3, .6, .3, 1); }
+.se--paper .se__c { color: var(--se-wet); text-shadow: 0 0 .5px var(--se-bleed), 0 0 2.5px var(--se-seep); transition: opacity 30ms linear, color 700ms var(--cy-ease-story-ink), text-shadow 700ms var(--cy-ease-story-ink); }
 .se--paper .is-go .se__c { color: var(--se-ink); text-shadow: 0 0 0 transparent, 0 0 0 transparent; }
 /* 末世：字乱着凝出来 */
 .se--survival .se__c { transition: opacity 700ms ease-out; }

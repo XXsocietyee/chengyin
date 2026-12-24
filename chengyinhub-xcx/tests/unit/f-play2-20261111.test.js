@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const WXML = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8');
+const WXML = require('../lib/play-wxml').playWxml();
 
 function toolsMenu() {
   // xfer-20261207 POP:业主「与 HTML 一模一样」—— 角菜单换成原型 openTools 底部卡 <tools-sheet>,行原样插在卡里,锚点跟着换
