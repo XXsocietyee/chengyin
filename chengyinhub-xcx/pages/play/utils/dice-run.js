@@ -183,7 +183,7 @@ function methods(req, tools) {
     Object.keys(patch).forEach((k) => { if (JSON.stringify(this.data.dice[k]) !== JSON.stringify(patch[k])) diff['dice.' + k] = patch[k] })
     if (diff['dice.fall'] !== undefined) { this._diceTip(patch.fall); if (this._diceLook) this._diceLook.fall(patch.fall) }
     if (Object.keys(diff).length) this.setData(diff)
-    if (this._diceG && (diff['dice.veil'] !== undefined || diff['dice.fold'] !== undefined)) { const x = this.data.dice, on = x.veil && !x.fold ? 1 : 0; if (this._diceG.v.value !== on) this._diceG.v.value = on }   // 支线题收起是自己淡 0.3 秒，不归它
+    if (this._diceG && (diff['dice.veil'] !== undefined || diff['dice.fold'] !== undefined)) { const x = this.data.dice, on = x.veil && !(x.fold && x.scene === 'quiz') ? 1 : 0; if (this._diceG.v.value !== on) this._diceG.v.value = on }   // 支线题收起是自己淡 0.3 秒，不归它
     if (diff['dice.seatH'] !== undefined) this._seatLay()
   },
   /** 开局、掷骰、分点、恢复球、宠物、结尾、护照开着时按返回：先回故事。true = 接住了，不离开主题 */
@@ -438,7 +438,7 @@ function methods(req, tools) {
   _diceFallSky() {
     if (!skyOn(this)) return
     const { shared } = wx.worklet, { h, hz, f, look } = this.data.dice
-    this._diceG = { p: shared(0), H: shared(h), hz: shared(hz), f: shared(f), v: shared(this.data.dice.veil && !this.data.dice.fold ? 1 : 0) }
+    this._diceG = { p: shared(0), H: shared(h), hz: shared(hz), f: shared(f), v: shared(this.data.dice.veil ? 1 : 0) }
     this.applyAnimatedStyle('.chfull__stage', PF.fallUpdater(this._diceG, look))
   },
   _diceTip(v) {
