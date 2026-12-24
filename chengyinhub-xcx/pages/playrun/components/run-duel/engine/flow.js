@@ -237,7 +237,7 @@ function createFlow(o) {
     const d = cur; wipe(); st = 'show'; rush = false; tot = d.total;
     emit('cam', 0, 0); pet('sq', 0); pet('ln', 0); pet('free'); say('');
     const next = kind === 'first' && d.ok && S.clue ? BEAT.clue : 0;      // 后面还要递线索：输赢那段演到交接的时候先放手，余光接着亮
-    emit('win', 'play', { next, kind, ok: d.ok, n: d.n, total: d.total, need: d.need, crit: d.crit, lucky: d.lucky, luck: d.luck, again: asks(d), landed });
+    emit('win', 'play', { next, kind, ok: d.ok, n: d.n, total: d.total, need: d.need, crit: d.crit, lucky: d.lucky, luck: d.luck, again: asks(d), landed, at: base === null ? now() : base });      // at：该开演的那一刻。从这一格算会晚半格，光圈放开那几下看得出来
     later(Math.max(300, landed + NET.limit - next - now()), () => { if (st === 'show') { emit('win', 'skip'); won(); } }, true);   // 再慢也不让手干等
   }
   const asks = d => !d.ok && d.canReroll && !d.final && !used && luck > 0;

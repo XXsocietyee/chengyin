@@ -12,7 +12,7 @@ function under(g, d) {
 }
 const SPOT = [[-0.7, 0.1], [0.7, 0.1], [-0.4, 0.8], [0.4, 0.8], [0, -0.8], [-0.6, -0.5], [0.6, -0.5], [0, 0.3], [0, 0]];
 function readDie(gl, view, at) { // 刚画完就读，取身上九点的中间值
-  const kx = gl.drawingBufferWidth / view.W, ky = gl.drawingBufferHeight / view.H, b = new Uint8Array(4), v = [], u = at.r / 2.05;   // 点撒在正中一个世界单位里，2.05 是骰子半径
+  const kx = gl.drawingBufferWidth / view.W, ky = gl.drawingBufferHeight / view.H, b = new Uint8Array(4), v = [], u = at.u || at.r / 2.05;   // 点撒在正中一个世界单位里。u：骰子那么远的地方一个世界单位有几个像素，照网页按深度算，不按斜着的距离
   for (const [x, y] of SPOT) { b[3] = 0; gl.readPixels(Math.round((at.x + x * u) * kx), Math.round((view.H - at.y + y * u) * ky), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); if (b[3] > 200) v.push(lum(b)); }
   v.sort((a, c) => a - c); return v.length > 4 ? v[v.length >> 1] : null;
 }
@@ -27,6 +27,7 @@ function createLamp({ pet, ground, still }) {
       const k = [me.x * 8, me.d * 8, foe.x * 8, foe.d * 8, da * 20].map(Math.round).join(); if (k === was) return; was = k;
       const q = { die: pet.toGround(me.d, me.x), pet: pet.toGround(foe.d, foe.x) }; if (tint) { q.dc = tint; q.da = Math.round(da * 100) / 100; } pet.glow(q);
     },
+    get tint() { return tint && da ? { c: tint, a: da } : null; },
     hit(p, v) { if (!still) pet.ripple(Object.assign({ v: Math.max(0.25, Math.min(1, v)) }, pet.toGround(-p.z, p.x))); }
   };
 }

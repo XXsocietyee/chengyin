@@ -12,6 +12,7 @@ await w.leave();                                        // 300 毫秒收灯（�
 
 - 只演不判断：输赢、二十、幸运都照服务器给的。`landed` 是落定那一刻的 `clock.now()`，它据此把落定到能点压在 4000 毫秒里。
 - `pet.place({x, d})` 是世界坐标，`d` 是 -z。`lens({z, x, y, up})` 要把地面和骰子两块画布一起放大。`org` 是 `run-ground` 砖缝的起点。
+- `pet.drawn()` 可给可不给：这一刻真画出来的 `{name, frame, flip, im, squash, lean, tall}`，再给 `canvas2d(w, h)` 就照那一格补亮；都没有就用 `mask.js` 里缩好的几格，换动作时会露边。`under: {c, a}` 是骰子脚下那摊地被调成的颜色。`at` 是该开演的那一刻，比现在早不到一格。
 - `feel`：赢 `win`，大胜和掷出 20 `big`，险胜 `close`，幸运 `luck`，没过 `lose`；过程里 `tick last hit burn bounce slam gain`。
 - `groundOf(look, pal)`（`engine/skin.js`）给地面没受光时的颜色，`run-duel` 用它算骰子脚下那摊光。
 
