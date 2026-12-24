@@ -70,7 +70,7 @@ const SHAPE = {
   STARDUST: (s) => [1, 0].map((i) => ({ src: s.img, box: s.box[i], uv: uvOf(i) })),
   SURVIVAL: (s) => [1, 0].map((i) => ({ src: s.img, box: s.box[i], uv: uvOf(i) })),
   PAPER: (s) => ({ img: s.img }),
-  CYBER: (s) => ({ img: s.img, cut: (i, x, z, w, h) => { const q = uvOf(i), n = i ? FAR : NEAR, a = q[2] - q[0], b = q[3] - q[1]; return [q[0] + (x - w / 2 + n / 2) / n * a, (UP[i] + n / 2 - z - h) / n * b, w / n * a, h / n * b] } }),
+  CYBER: (s) => ({ img: s.img, whole: (i) => [0, UP[i] - (i ? FAR : NEAR) / 2, i ? FAR : NEAR, i ? FAR : NEAR], cut: (i, x, z, w, h) => { const q = uvOf(i), n = i ? FAR : NEAR, a = q[2] - q[0], b = q[3] - q[1]; return [q[0] + (x - w / 2 + n / 2) / n * a, (UP[i] + n / 2 - z - h) / n * b, w / n * a, h / n * b] } }),
 }
 
 /** 大图里的一格：窄格 360×381，伸手那几张是 420×420 */
