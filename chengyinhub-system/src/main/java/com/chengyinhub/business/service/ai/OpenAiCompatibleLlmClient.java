@@ -19,7 +19,7 @@ import com.chengyinhub.common.utils.http.HttpRequestException;
  * OpenAI 兼容协议的大模型客户端(qwen DashScope / deepseek 共用)。
  *
  * - qwen:  baseUrl=https://dashscope.aliyuncs.com/compatible-mode/v1, model=qwen-plus
- * - deepseek: baseUrl=https://api.deepseek.com, model=deepseek-chat
+ * - deepseek: baseUrl=https://api.deepseek.com, model=deepseek-flash
  * 两者都走 POST {baseUrl}/chat/completions,Authorization: Bearer {apiKey},body 为 OpenAI 标准。
  *
  * 两个实例(qwen/deepseek)由 LlmClientConfig 注册,AiGatewayService 按 provider 选取。
@@ -98,6 +98,8 @@ public class OpenAiCompatibleLlmClient implements LlmClient
         messages.add(user);
         body.put("messages", messages);
         body.put("temperature", 0.7);
+        // deepseek-flash 默认先想再答:多花字数,8 秒里未必答得完。旧名 deepseek-chat 本来就不带思考。只有它认这个字段。
+        if (baseUrl != null && baseUrl.contains("api.deepseek.com")) body.put("thinking", new JSONObject().fluentPut("type", "disabled"));
 
         return post(body);
     }
@@ -221,6 +223,11 @@ public class OpenAiCompatibleLlmClient implements LlmClient
                 throw new AiProviderNotSentException();
             }
             logFailure(phase, status, "PROVIDER_OUTCOME_UNKNOWN");
+            // 供应商停用或改掉模型名时回的就是这几个码;原因只在响应体里,响应体不进日志,所以把现在用的名字写出来
+            if (status == 400 || status == 404 || status == 422)
+            {
+                log.error("[LlmClient:{}] 请求被拒,先核对模型名还在不在用 model={} httpStatus={}", safeName(name), safeName(model), status);
+            }
             throw failure(phase, status);
         }
         catch (Exception unknown)
@@ -311,8 +318,12 @@ public class OpenAiCompatibleLlmClient implements LlmClient
 
     private void logFailure(String phase, int status, String code)
     {
-        String diagnosticName = name != null && name.matches("[A-Za-z0-9_-]{1,32}") ? name : "provider";
-        log.error("[LlmClient:{}] request-failed phase={} httpStatus={} code={}", diagnosticName, phase, status, code);
+        log.error("[LlmClient:{}] request-failed phase={} httpStatus={} code={}", safeName(name), phase, status, code);
+    }
+
+    private static String safeName(String value)
+    {
+        return value != null && value.matches("[A-Za-z0-9._-]{1,48}") ? value : "provider";
     }
 
     /** The existing reply contract is plain text, never a coerced JSON value. */
