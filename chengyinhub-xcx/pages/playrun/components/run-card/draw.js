@@ -217,6 +217,7 @@ function paintPhoto(ctx, plan, img, tools) {
     x.fillStyle = g;
     x.fillRect(0, 0, cv.width, cv.height);
     ctx.drawImage(cv, 0, 0, cv.width, cv.height, p.x, p.y, p.w, p.h);
+    cv.width = cv.height = 1;   // 贴上去就不用了
     return;
   }
   ctx.drawImage(img, src[0], src[1], src[2], src[3], p.x, p.y, p.w, p.h);
