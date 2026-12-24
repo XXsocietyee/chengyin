@@ -51,7 +51,6 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-height: 88rpx;
   max-width: 100%;
   padding: var(--cy-space-2) var(--cy-space-4);
   border-radius: var(--cy-radius-pill);
@@ -60,19 +59,18 @@
   font-size: var(--cy-font-body);
   overflow-wrap: anywhere;
 }
-.cu-filter-chip { display: inline-flex; align-items: center; white-space: normal; min-height: 64rpx; box-sizing: border-box; }
-.cu-option-check { display: flex; align-items: center; width: 28rpx; flex-shrink: 0; margin-right: var(--cy-space-1); }
+.cu-filter-chip { white-space: normal; }
+.cu-option-check { display: flex; align-items: center; flex-shrink: 0; }
 .cu-date-row { display: flex; align-items: center; gap: var(--cy-space-2); }
 .cu-date-field { flex: 1; min-width: 0; }
-.cu-date { min-height: 88rpx; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: var(--cy-space-2); border-radius: var(--cy-radius-md); background: var(--cy-bg-card-2); font-size: var(--cy-font-body); color: var(--cy-text-title); text-align: center; }
+.cu-date { min-height: 88rpx; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: var(--cy-space-2); border-radius: var(--cy-radius-md); background: var(--cy-bg-card-2); font-size: var(--cy-font-body); text-align: center; }
 .cu-date-sep { font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
 .cu-saved { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); }
 
 .cu-batch-input { flex: 1; min-width: 0; height: 64rpx; padding: 0 var(--cy-space-2); box-sizing: border-box; border-radius: var(--cy-radius-md); background: var(--cy-bg-page); font-size: var(--cy-font-caption); color: var(--cy-text-title); }
-.cu-saved { margin-top: var(--cy-space-2); }
 .cu-saved-item { min-height: 72rpx; }
 
-.cu-filter-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: stretch; gap: var(--cy-space-3); }
+.cu-filter-footer { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 
 .cu-batch { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cy-space-2); }
 .cu-batch-count { width: 100%; font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }

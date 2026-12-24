@@ -43,10 +43,6 @@
   color: var(--cy-text-title);
 }
 
-.pop-chapter .pop-cont-games {
-  padding-top: var(--cy-space-1);
-}
-
 /* 2026-09-08:.david_tk* 五条随三个文本编辑弹窗一起撤(那三个弹窗全仓没有入口,是死 UI)。 */
 
 /* 2026-09-05 按 Figma:章节名改「标签 + 填充输入框」。 */
@@ -451,8 +447,6 @@ page { background: var(--cy-btn-solid-bg); }
 }
 
 .slopes-empty-txt {
-  font-size: var(--cy-font-label);
-  color: #8e8e93;
   line-height: 1.5;
 }
 
@@ -482,7 +476,6 @@ page { background: var(--cy-btn-solid-bg); }
 .slopes-chapter-block {
   --cy-comp-card-radius: var(--cy-radius-lg);
   --cy-comp-card-pad: 0;
-  border-radius: var(--cy-radius-lg);
   margin-bottom: var(--cy-space-2-5);
   overflow: hidden;
 }
@@ -1361,7 +1354,7 @@ page { background: var(--cy-btn-solid-bg); }
 }
 
 /* 左侧导引线把文字块与节点块串成一条时间轴 —— 「位置即时序」在视觉上得成立。 */
-.story-editor__rail { position: relative; padding-bottom: var(--cy-space-5); }
+.story-editor__rail { position: relative; }
 
 .story-editor__rail::before {
   content: '';
@@ -1372,7 +1365,7 @@ page { background: var(--cy-btn-solid-bg); }
 }
 
 /* 文字块:无边框直接写,左侧一颗小圆点挂在导引线上。 */
-.story-text-block { position: relative; padding: 12rpx var(--cy-space-4) 12rpx 88rpx; }
+.story-text-block { position: relative; }
 
 .story-text-block::before {
   content: '';
@@ -1400,7 +1393,7 @@ page { background: var(--cy-btn-solid-bg); }
    序号是节点的语义,图片和音频不占站点编号。 */
 /* 右内距按插入缝横线的右端给(40rpx),不是 --cy-space-4(32rpx)——
    差这 8rpx 会让音频块的灰底比横线右端多出 4px(2026-09-06 用户实拍指出)。 */
-.story-media-block { position: relative; padding: 12rpx 40rpx 12rpx 88rpx; }
+.story-media-block { position: relative; }
 
 .story-media-block__img {
   width: 100%;
@@ -1497,10 +1490,10 @@ page { background: var(--cy-btn-solid-bg); }
 
 /* 梦块(契约 §3.2):图单不套灰色外框,直接用一列行 —— 每一行本身就是一张图的
    内容,再套一层框会和图片块的长相撞车。 */
-.story-dream-block { position: relative; padding: 12rpx 40rpx 12rpx 88rpx; }
+.story-dream-block { position: relative; }
 
 /* 氛围块:正文流里的一行标记,不占版面。与梦块同一条左缩进,读起来是同一层。 */
-.story-mood-block { position: relative; padding: 12rpx 40rpx 12rpx 88rpx; }
+.story-mood-block { position: relative; }
 
 .story-mood-block__body {
   display: flex;
@@ -1598,7 +1591,7 @@ page { background: var(--cy-btn-solid-bg); }
 /* 变量列表:贴在故事流底栏上的一层,不遮住正在编的那一段(最高 46vh,内部滚动)。 */
 
 /* 节点块:序号圈压在导引线上,右侧一张浅灰卡装名称与地址。 */
-.story-node-block { position: relative; padding: 12rpx var(--cy-space-4) 12rpx 88rpx; }
+.story-node-block { position: relative; }
 
 .story-node-block__num {
   position: absolute;
@@ -1675,13 +1668,11 @@ page { background: var(--cy-btn-solid-bg); }
    不挂导引线圆点;插入的玩法/图片/音频/分割线/地点是文章里的卡片。长按任何块可拖动。 */
 .story-article::before { display: none; }
 .story-article { padding-top: var(--cy-space-2); }
-.story-article .story-block { position: relative; transition: transform .18s ease; }
+.story-article .story-block { transition: transform .18s ease; }
 .story-article .story-block.is-lifted {
   z-index: 5;
-  transition: none;
   background: var(--cy-color-bg-surface);
   border-radius: var(--cy-radius-sm);
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.18); /* ds-ok: 拖拽抬起态的临时投影,非主题分层(同 .slopes-node-movable.is-dragging) */
 }
 .story-article .story-text-block { padding: 10rpx var(--cy-space-4); }
 .story-article .story-text-block.is-selected { padding-right: 112rpx; }
@@ -1697,7 +1688,7 @@ page { background: var(--cy-btn-solid-bg); }
   width: 40rpx; height: 40rpx;
 }
 
-.story-divider-block { position: relative; display: flex; align-items: center; justify-content: center; min-height: var(--cy-btn-h); padding: 0 var(--cy-space-4); }
+.story-divider-block { position: relative; display: flex; align-items: center; justify-content: center; min-height: var(--cy-btn-h); }
 .story-divider-block__rule { width: 30%; height: 2rpx; background: var(--cy-color-border-strong); }
 
 /* 文末空白:点它继续写;空章时显示占位,看起来就是一篇还没写的文章 */
@@ -1748,23 +1739,19 @@ page { background: var(--cy-btn-solid-bg); }
 .story-article .story-block { padding-left: 24rpx; }
 .story-article.is-preview .story-block { padding-left: 0; }
 .story-grip {
-  position: absolute; left: 0; top: 0; bottom: 0; z-index: 2;
-  width: 56rpx;
+  position: absolute; top: 0; bottom: 0; z-index: 2;
   display: flex; justify-content: center;
-  padding-top: 26rpx;
   box-sizing: border-box;
 }
 .story-grip__dots {
   width: 14rpx; height: 24rpx;
   background-image: radial-gradient(circle, var(--cy-color-text-placeholder) 2.5rpx, transparent 3rpx);
   background-size: 7rpx 8rpx;
-  opacity: .8;
 }
 .story-article .story-block.is-lifted .story-grip__dots { opacity: 1; }
 .story-article.is-dragging .story-block { transition: transform .2s ease; }
 .story-article .story-block.is-lifted {
   transition: none;
-  box-shadow: 0 16rpx 40rpx rgba(0, 0, 0, 0.18); /* ds-ok: 拖拽抬起态的临时投影,同上 */
 }
 
 .sx-para { display: flex; align-items: flex-start; }
@@ -1776,7 +1763,7 @@ page { background: var(--cy-btn-solid-bg); }
 .sx-para--h1 .story-text-block__input, .sx-para--h1 .sx-rich { font-size: var(--cy-font-title); font-weight: 800; line-height: 1.4; }
 .sx-para--h2 .story-text-block__input, .sx-para--h2 .sx-rich { font-size: var(--cy-font-subtitle); font-weight: 700; line-height: 1.5; }
 .story-article .sx-para--quote { position: relative; padding-left: calc(var(--cy-space-4) + 28rpx); }
-.sx-para--quote::after { content: ''; position: absolute; left: var(--cy-space-4); top: 14rpx; bottom: 14rpx; width: 6rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-border-strong); }
+.sx-para--quote::after { content: ''; position: absolute; top: 14rpx; bottom: 14rpx; width: 6rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-border-strong); }
 .sx-para--quote .story-text-block__input, .sx-para--quote .sx-rich { color: var(--cy-color-text-secondary); }
 .sx-para__bullet { flex: none; width: 40rpx; padding-top: 6rpx; color: var(--cy-color-text-primary); font-size: var(--cy-font-body); line-height: 1.7; }
 .sx-para__bullet--num { font-variant-numeric: tabular-nums; }
@@ -2435,15 +2422,9 @@ page { background: var(--cy-btn-solid-bg); }
 
 .story-block-x__glyph {
   position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 48rpx;
-  height: 48rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--cy-color-status-danger);
 }
 
 /* 玩法卡在这张弹窗里的收口:共享的 .temp-list 是给整屏列表页写的(266rpx 大图),
@@ -2973,7 +2954,7 @@ page { background: var(--cy-btn-solid-bg); }
 .story-gallery__cap { width: 100%; min-height: 48rpx; margin-top: var(--cy-space-2); color: var(--cy-color-text-secondary); font-size: var(--cy-font-caption); }
 
 /* 分支任务卡 */
-.story-branch__head { display: flex; align-items: center; gap: 8rpx; margin-bottom: var(--cy-space-2); color: var(--cy-color-text-secondary); font-size: var(--cy-font-caption); font-weight: 600; }
+.story-branch__head { display: flex; align-items: center; gap: 8rpx; color: var(--cy-color-text-secondary); font-size: var(--cy-font-caption); font-weight: 600; }
 .story-branch__tag { flex: 1; }
 .story-branch__act { min-height: var(--cy-btn-h); display: inline-flex; align-items: center; padding: 0 var(--cy-space-2); color: var(--cy-color-text-primary); font-weight: 600; }
 .story-branch__head { margin-bottom: 0; }
@@ -3004,7 +2985,7 @@ page { background: var(--cy-btn-solid-bg); }
 .sx-br__line { display: flex; align-items: center; gap: var(--cy-space-2); }
 .sx-br__in { flex: 1; min-width: 0; height: 72rpx; padding: 0 var(--cy-space-2-5); border-radius: var(--cy-radius-sm); background: var(--cy-color-bg-surface); color: var(--cy-color-text-primary); font-size: var(--cy-font-label); }
 .sx-br__x { width: var(--cy-btn-h); height: var(--cy-btn-h); margin-right: calc(-1 * var(--cy-space-2)); display: flex; align-items: center; justify-content: center; color: var(--cy-color-text-tertiary); }
-.sx-br__tos { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cy-space-1-5, 12rpx); margin-top: var(--cy-space-2); }
+.sx-br__tos { display: flex; align-items: center; flex-wrap: wrap; }
 .sx-br__tos .ed-chip::before { background: var(--cy-color-bg-surface); }
 .sx-br__tos .ed-chip.is-on::before { background: var(--cy-color-text-primary); }
 .sx-br__tos { gap: 0 var(--cy-space-1); margin-top: 0; }
@@ -3058,7 +3039,7 @@ page { background: var(--cy-btn-solid-bg); }
 .pk-row.is-reviewing .pk-row__m { opacity: .5; }
 .pk-row.is-reviewing .pk-row__ck { visibility: hidden; }
 .pk-row__pic { flex: none; width: 88rpx; height: 88rpx; border-radius: var(--cy-radius-md); background: var(--cy-color-bg-surface-subtle); }
-.pk-row__pic--new { display: flex; align-items: center; justify-content: center; color: var(--cy-color-text-secondary); }
+.pk-row__pic--new { display: flex; align-items: center; justify-content: center; }
 .pk-row__pic--new { color: var(--cy-color-text-primary); }
 .pk-row__m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
 .pk-row__t { color: var(--cy-color-text-primary); font-size: var(--cy-font-label); font-weight: 600; }

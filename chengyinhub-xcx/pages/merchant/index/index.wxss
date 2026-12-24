@@ -462,34 +462,6 @@ page {
   border-radius: var(--cy-radius-md);
 }
 
-.rv-msg-ico {
-  flex-shrink: 0;
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: 50%;
-  background: var(--cy-bg-card-2);
-  color: var(--cy-text-body);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.rv-msg-title {
-  font-size: var(--cy-font-label);
-  color: var(--cy-text-title);
-}
-
-.rv-msg-sub {
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
-}
-
-.rv-msg-time {
-  flex-shrink: 0;
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
-}
-
 /* scroll-view 让出底部 tabBar 实高(16+88+16rpx+安全区 = --cy-tabbar-h + --cy-space-2),内容不再透到底栏图标后 */
 .rv-scroll { height: calc(100vh - var(--cy-tabbar-h) - var(--cy-space-2)); box-sizing: border-box; }
 
@@ -498,7 +470,6 @@ page {
   margin: 0 var(--cy-page-x);
   background: var(--cy-bg-card);
   border-radius: var(--cy-radius-lg);
-  box-shadow: 0 4rpx 10rpx rgba(0, 0, 0, 0.06); /* ds-ok: 与同页项目卡同一投影 */
   overflow: hidden;
 }
 .rv-msg-item {
@@ -507,7 +478,6 @@ page {
   gap: var(--cy-space-1-5);
   padding: 28rpx 32rpx;
 }
-.rv-msg-item + .rv-msg-item { border-top: 1rpx solid var(--cy-color-border-subtle); }
 .rv-msg-ico {
   flex-shrink: 0;
   width: 72rpx;

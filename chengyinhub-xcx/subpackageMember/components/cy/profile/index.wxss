@@ -195,7 +195,7 @@
 .pc-gamer-meta {   margin-top: var(--cy-legacy-10); display: flex; flex-wrap: wrap; gap: var(--cy-space-2); font-size: var(--cy-type-caption); color: var(--cy-color-text-primary); /* ds-ok: 10rpx 无同值 spacing token */ }
 /* 原为 📍 emoji 充当图标(DS §9 禁止),改 cy-icon gps;emoji 是模板里写死的、不来自数据,故可换 */
 .pc-gamer-loc { display: inline-flex; align-items: center; gap: var(--cy-space-1); }
-.pc-gamer-slogan { margin-top: var(--cy-legacy-14); font-size: var(--cy-type-label); color: var(--cy-color-text-primary); line-height: 1.45; }
+.pc-gamer-slogan { margin-top: var(--cy-legacy-14); line-height: 1.45; }
 
 /* 三项统计 */
 /* 收进身份卡后,下外边距交给 .pc-idcard 统一给(原来那份会在卡内多出一段空白) */

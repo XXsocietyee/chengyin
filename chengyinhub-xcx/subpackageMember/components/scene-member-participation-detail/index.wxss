@@ -3,7 +3,7 @@
 :host { display: block; height: 100%; }
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .cy-spr:not(.cy-pressed) { transition: var(--cy-tr-release); }
-.mci { width: 100%; min-height: 100%; box-sizing: border-box; }
+.mci { width: 100%; box-sizing: border-box; }
 
 /* 根容器 flex column + 确定高度,是 cy-empty/cy-error 的 fill(flex:1)真正吃满"标题下方到
    屏幕底部"剩余空间的前提(2026-07-31 总控根因修复:居中=剩余空间居中,不是整屏/贴顶)。 */

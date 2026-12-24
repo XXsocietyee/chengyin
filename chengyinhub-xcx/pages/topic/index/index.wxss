@@ -33,8 +33,6 @@ page{ background: var(--cy-bg-page);}
   left: 0;
   padding: var(--cy-space-8) var(--cy-space-6) calc(var(--cy-space-6) + env(safe-area-inset-bottom));
   box-sizing: border-box;
-  color: var(--cy-color-action-primary-fg-on-dark);
-  background: linear-gradient(transparent, var(--cy-color-overlay) var(--cy-space-8));
   text-align: center;
 }
 .cover-title { font-size: var(--cy-type-page-title); font-weight: 700; line-height: var(--cy-leading-tight); }
@@ -223,18 +221,10 @@ page{ background: var(--cy-bg-page);}
 .det4 .page-tab {
   /* .hidden 只改 opacity/visibility/height */
   transition: opacity var(--cy-dur) var(--cy-ease), visibility var(--cy-dur) var(--cy-ease), height var(--cy-dur) var(--cy-ease);
-  opacity: 1;
-  visibility: visible;
-  height: auto;
-  overflow: visible;
 }
 
 .det4 .page-tab.hidden {
   /* 当吸顶标签显示时，页面内的标签隐藏 */
-  opacity: 0;
-  visibility: hidden;
-  height: 0;
-  overflow: hidden;
   margin-bottom: 0;
 }
 
@@ -418,18 +408,11 @@ page{ background: var(--cy-bg-page);}
   line-height: var(--cy-leading-normal);
 }
 
-.topic .det-type {
-  font-size: var(--cy-font-subtitle);
-  font-weight: bold;
-  margin-bottom: var(--cy-space-2-5);
-}
-
 .topic .det3 {
   padding: var(--cy-space-4) 0 0 0;
 }
 
 .topic .det3 .cont1 .txt1 {
-  font-size: var(--cy-font-label);
   line-height: var(--cy-leading-normal);
   margin-bottom: var(--cy-space-4);
   padding: 0 var(--cy-legacy-14);
@@ -867,43 +850,17 @@ button::after {
 
 /* 稿 214:384「阵容/商家」:横滑人物卡 —— 圆头像 + 名字 + 角色。
    横滑用 scroll-view(不折行不换页),与稿里章节/玩法模板同一种处理。 */
-.topic .lineup {
-  padding: var(--cy-space-5) 0 var(--cy-space-2);
-}
-
-.topic .lineup .det-type {
-  margin: 0 var(--cy-page-x) var(--cy-space-3-5) var(--cy-page-x);
-}
 
 .topic .lineup-row {
   white-space: nowrap;
-  padding: 0 var(--cy-page-x);
 }
 
 .topic .lineup-card {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  width: 200rpx;
-  padding: var(--cy-space-4) var(--cy-space-2-5);
-  margin-right: var(--cy-space-2-5);
-  border-radius: var(--cy-radius-lg);
-  background: var(--cy-bg-card);
   vertical-align: top;
 }
 
 .topic .lineup-name {
-  margin-top: var(--cy-space-2-5);
   max-width: 100%;
-  font-size: var(--cy-font-body);
-  font-weight: 600;
-  color: var(--cy-text-title);
-}
-
-.topic .lineup-role {
-  margin-top: var(--cy-space-1);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-muted);
 }
 
 /* 稿 219:389/416 评价空态:一句「写了有什么好处」+ 一个入口 */

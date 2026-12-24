@@ -1158,9 +1158,9 @@ page {
 .cg-mask.cg-mask--top { z-index: 97; }
 .cg-sheet.cg-edit-sheet--top { z-index: 98; }
 .cg-edit-head { position: sticky; top: calc(-1 * var(--cy-space-2)); z-index: 1; display: flex; align-items: center; gap: var(--cy-space-2); min-height: var(--cy-btn-h); padding: var(--cy-space-2) 0; background: var(--cy-color-bg-surface); }
-.cg-edit-head__exit { flex: none; min-width: var(--cy-btn-h); min-height: var(--cy-btn-h); display: flex; align-items: center; font-size: var(--cy-font-body); font-weight: 600; color: var(--cy-color-text-primary); }
+.cg-edit-head__exit { min-height: var(--cy-btn-h); }
 .cg-edit-head__title { flex: 1; min-width: 0; text-align: center; font-size: var(--cy-comp-sheet-title-size); font-weight: 700; color: var(--cy-color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cg-edit-head__done { flex: none; min-width: 128rpx; height: var(--cy-btn-h); padding: 0 var(--cy-space-4); box-sizing: border-box; display: flex; align-items: center; border-radius: var(--cy-radius-pill); background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); font-size: var(--cy-font-body); font-weight: 700; }
+.cg-edit-head__done { box-sizing: border-box; }
 
 .cg-adv-add.cg-adv-add--danger { border-style: solid; border-color: transparent; color: var(--cy-color-status-danger); }
 
@@ -1187,7 +1187,6 @@ page {
 }
 .cg-sec__t { font-size: var(--cy-font-subtitle); font-weight: 700; color: var(--cy-text-title); }
 .cg-sec__act { margin-left: auto; min-height: var(--cy-btn-h); display: flex; align-items: center; font-size: var(--cy-font-body); color: var(--cy-color-text-secondary); }
-.cg-sec + .cg-card, .cg-sec + .cg-gcfg, .cg-sec + .cg-inline-error + .cg-gcfg { margin-top: var(--cy-space-2); }
 .cg-line { border-top: 1rpx solid var(--cy-color-border-subtle); justify-content: space-between; }
 .cg-line .cg-rw-name { flex: 1; }
 
@@ -1202,7 +1201,6 @@ page {
   border: 0;
   background: var(--cy-color-bg-surface);
 }
-.cg-inline-cfg > .cg-sec + .cg-gcfg, .cg-inline-cfg > .cg-sec + .cg-inline-error + .cg-gcfg { margin-top: var(--cy-space-2); }
 .cg-inline-cfg .cg-gcfg .cg-textarea,
 .cg-inline-cfg .cg-gcfg .cg-cfg-input,
 .cg-inline-cfg .cg-gcfg .cg-cfg-textarea,

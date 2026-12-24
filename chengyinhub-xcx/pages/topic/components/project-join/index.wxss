@@ -649,8 +649,6 @@
 
 /* 玩家:汇总 + 筛选 + 场次分组 */
 .dsum {
-  display: flex;
-  gap: 16rpx;
   font-size: var(--cy-font-label);
   color: var(--cy-text-secondary);
 }
@@ -662,21 +660,14 @@
         已核销 = success(做完了)。 */
 .dfil {
   display: flex;
-  gap: 34rpx;
-  margin-top: 32rpx;
 }
 .dfil-item {
-  flex: 1;
-  height: 68rpx;
-  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--cy-radius-pill);
-  background: var(--cy-bg-card-2);
   text-align: center;
   font-size: 26rpx; /* ds-ok: Figma 25:125 筛选项 13px */
-  color: var(--cy-text-secondary);
 }
 .dfil-item--on {
   background: var(--cy-text-title);
@@ -692,7 +683,6 @@
 }
 
 /* Figma 25:125：商家和俱乐部名单共用同一组尺寸，仅由服务端决定是否给电话。 */
-.player-list { margin-top: 54rpx; }
 .player-row {
   position: relative;
   min-height: 181rpx;
@@ -709,12 +699,9 @@
   height: 1rpx;
   background: var(--cy-border-card);
 }
-.player-row .dr-avatar { width: 92rpx; height: 92rpx; }
-.player-row .dr-text { margin-top: -12rpx; }
 .player-row .dr-name { font-size: var(--cy-font-subtitle); line-height: 42rpx; }
 .player-row .dr-sub,
 .player-row .dr-phone-n { font-size: 27rpx; line-height: 34rpx; } /* ds-ok: Figma 25:125 电话 13.5px */
-.player-row .dr-sub { margin-top: 4rpx; }
 .player-row .dr-phone { margin-top: 12rpx; gap: 4rpx; }
 .player-row .dr-copy { position: relative; width: 29rpx; height: 29rpx; }
 .player-row .dr-copy::after {
@@ -732,10 +719,6 @@
    跟上面基础规则的 .dr-state--arrived{success} 正好相反 —— 后面的 .player-row 覆盖赢了,
    于是「已核销」在名单里是红的、「待核销」是绿的。实拍并排才看见。
    现在与汇总行同一套语义:待核销=要你去做(warning)、已接洽=中性、已核销=做完了(success)。 */
-.player-row .dr-state--pending { color: var(--cy-color-status-warning); }
-.player-row .dr-state--contacted { color: var(--cy-text-secondary); }
-.player-row .dr-state--arrived,
-.player-row .dr-state--redeemed { color: var(--cy-success); }
 
 /* ===== 现场核销答案 =====
    后端只对中标商家下发(auditStatus==1),没下发时整块 wx:if 不出,
@@ -928,17 +911,12 @@
 /* 圆点与右边卡片垂直居中:轨道是 flex,高度跟着卡片撑开(.pg-item 默认 stretch),
    居中交给 align-items —— 原来写死 top:28rpx,两行高的卡片上圆点就顶在上面。 */
 .pg-rail {
-  position: relative; flex: none; width: 28rpx;
+  position: relative; flex: none;
   display: flex; align-items: center; justify-content: center;
 }
 .pg-dot {
-  position: relative; z-index: 1;              /* 圆心 x = 轨道中线 14rpx,与 .pg-line 同轴 */
-  width: 20rpx; height: 20rpx; border-radius: 50%;
-  background: var(--cy-success);
+  position: relative; z-index: 1;              /* 圆心 x = 轨道中线 14rpx,与 .pg-line 同轴 */ border-radius: 50%;
 }
-.pg-dot--wait { background: var(--cy-bg-card); border: 4rpx solid var(--cy-border-line); }
-.pg-dot--now  { background: var(--cy-text-title); }
-.pg-dot--bad  { background: var(--cy-danger); }
 /* 稿里这条线是**三条首尾相接的 dash 向量**(y 19→80→142→224),
    每一段正好从这个圆点的中心连到下一个圆点的中心 —— 连起来是一整条,不是每张卡各画一段。
    ⚠️ 卡片高度不固定(有的带副文案),所以不能算「下一个圆心在哪」。
@@ -947,37 +925,25 @@
       两行的截面在行边界重合,连起来就是一整条穿过每个圆心的线。 */
 .pg-line {
   position: absolute;
-  left: 12rpx;                 /* 12 + 4/2 = 14rpx = 轨道中线,与圆心同轴 */
   width: 0;
-  border-left: 4rpx dashed var(--cy-success);
 }
 .pg-line--top { top: 0; bottom: 50%; }
 .pg-line--bot { top: 50%; bottom: -20rpx; }   /* -20rpx = .pg-item 的 padding-bottom */
-.pg-line--wait { border-left-color: var(--cy-border-line); }
-.pg-line--now  { border-left-color: var(--cy-text-title); }
-.pg-line--bad  { border-left-color: var(--cy-danger); }
 .pg-card {
   flex: 1; min-width: 0;
   /* 稿 447:1054:16px 横 / 14px 竖 */
-  padding: var(--cy-space-3-5) var(--cy-space-4);
-  background: var(--cy-bg-card);
-  border-radius: var(--cy-radius-lg);
 }
 .pg-top { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cy-space-2); }
-.pg-label { font-size: var(--cy-font-subtitle); font-weight: 700; color: var(--cy-text-title); }
-.pg-label--wait { font-weight: 500; color: var(--cy-text-secondary); }
+.pg-label { font-weight: 700; color: var(--cy-text-title); }
+.pg-label--wait { font-weight: 500; }
 .pg-time { font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
 .pg-tag {
   margin-left: auto;
-  padding: var(--cy-space-1) var(--cy-space-3);
   border-radius: var(--cy-radius-pill);
-  font-size: var(--cy-font-caption);
-  background: var(--cy-bg-card-2); color: var(--cy-text-secondary);
+  font-size: var(--cy-font-caption); color: var(--cy-text-secondary);
 }
 /* 稿 88:3776 实测取色:已通过 = 软绿底 #E4F5EE + 绿字,进行中 = 实心绿 #0E9E73 + 反白字。
    原来两档共用灰底,「现在走到哪一步」这条线上唯一在动的那一格反而最不显眼。 */
-.pg-tag--done { background: var(--cy-color-status-success-soft); color: var(--cy-success); }
-.pg-tag--now  { background: var(--cy-success); color: var(--cy-text-inverse); }
 .pg-tag--bad { background: var(--cy-danger-soft); color: var(--cy-danger); }
 .pg-sub { display: block; margin-top: var(--cy-space-1); font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
 

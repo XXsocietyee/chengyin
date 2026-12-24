@@ -12,7 +12,7 @@ cy-error, cy-empty.page-terminal { flex: 1; display: flex !important; flex-direc
 .set_right { width: 40rpx; height: 40rpx; float: right; color: var(--cy-color-text-tertiary); }
 .dz_li_left { overflow: hidden; margin: 0; }
 .dz_li_left_name { overflow: hidden; margin-bottom: var(--cy-space-1-5); }
-.dz_li_left_name text { font-size: var(--cy-type-body); font-weight: 700; margin-right: var(--cy-space-4); }
+.dz_li_left_name text { font-weight: 700; margin-right: var(--cy-space-4); }
 .dz_li_left_name text { font-size: var(--cy-type-body); color: var(--cy-color-text-secondary); }
 .address-item { display: flex; align-items: center; gap: var(--cy-space-2); min-height: 112rpx; padding: var(--cy-space-2) 0; box-sizing: border-box; border-bottom: 1rpx solid var(--cy-color-border-strong); }
 .address-item-content { flex: 1; min-width: 0; }

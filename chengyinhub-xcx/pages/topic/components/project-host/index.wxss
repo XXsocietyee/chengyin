@@ -440,8 +440,6 @@
 
 /* 玩家:汇总 + 筛选 + 场次分组 */
 .dsum {
-  display: flex;
-  gap: 16rpx;
   font-size: var(--cy-font-label);
   color: var(--cy-text-secondary);
 }
@@ -453,21 +451,14 @@
         已核销 = success(做完了)。 */
 .dfil {
   display: flex;
-  gap: 34rpx;
-  margin-top: 32rpx;
 }
 .dfil-item {
-  flex: 1;
-  height: 68rpx;
-  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--cy-radius-pill);
-  background: var(--cy-bg-card-2);
   text-align: center;
   font-size: 26rpx; /* ds-ok: Figma 25:125 筛选项 13px */
-  color: var(--cy-text-secondary);
 }
 .dfil-item--on {
   background: var(--cy-text-title);
@@ -483,7 +474,6 @@
 }
 
 /* Figma 25:125：商家和俱乐部名单共用同一组尺寸，仅由服务端决定是否给电话。 */
-.player-list { margin-top: 54rpx; }
 .player-row {
   position: relative;
   min-height: 181rpx;
@@ -500,12 +490,9 @@
   height: 1rpx;
   background: var(--cy-border-card);
 }
-.player-row .dr-avatar { width: 92rpx; height: 92rpx; }
-.player-row .dr-text { margin-top: -12rpx; }
 .player-row .dr-name { font-size: var(--cy-font-subtitle); line-height: 42rpx; }
 .player-row .dr-sub,
 .player-row .dr-phone-n { font-size: 27rpx; line-height: 34rpx; } /* ds-ok: Figma 25:125 电话 13.5px */
-.player-row .dr-sub { margin-top: 4rpx; }
 .player-row .dr-phone { margin-top: 12rpx; gap: 4rpx; }
 .player-row .dr-copy { position: relative; width: 29rpx; height: 29rpx; }
 .player-row .dr-copy::after {
@@ -523,10 +510,6 @@
    跟上面基础规则的 .dr-state--arrived{success} 正好相反 —— 后面的 .player-row 覆盖赢了,
    于是「已核销」在名单里是红的、「待核销」是绿的。实拍并排才看见。
    现在与汇总行同一套语义:待核销=要你去做(warning)、已接洽=中性、已核销=做完了(success)。 */
-.player-row .dr-state--pending { color: var(--cy-color-status-warning); }
-.player-row .dr-state--contacted { color: var(--cy-text-secondary); }
-.player-row .dr-state--arrived,
-.player-row .dr-state--redeemed { color: var(--cy-success); }
 
 
 .review-error {
@@ -603,7 +586,7 @@
 .pg { margin: var(--cy-space-5) var(--cy-page-x) var(--cy-space-6); padding: var(--cy-space-4) var(--cy-space-4) var(--cy-space-1); border-radius: var(--cy-radius-xl); background: var(--cy-bg-card); }
 .pg-h { margin-bottom: var(--cy-space-3); }
 .pg-t { font-size: var(--cy-type-section-title); font-weight: 700; color: var(--cy-text-title); }
-.pg-row { display: flex; gap: var(--cy-space-3); padding-bottom: var(--cy-space-4); }
+.pg-row { display: flex; gap: var(--cy-space-3); }
 .pg-rail { width: 36rpx; flex: none; display: flex; flex-direction: column; align-items: center; }
 .pg-dot { width: 36rpx; height: 36rpx; border-radius: 50%; flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: var(--cy-bg-card); box-shadow: 0 0 0 2rpx rgba(0, 0, 0, 0.06), 0 4rpx 12rpx rgba(0, 0, 0, 0.08); /* ds-ok: 进度圆点浮起,按参考 */ color: var(--cy-text-inverse, #fff); }
 .pg-dot--done { background: #E5338F; box-shadow: none; } /* ds-ok: 进度洋红,按业主参考视频 */
