@@ -46,7 +46,7 @@ function pose(to, z, how, mid) {
   const v = lay(to.l, to.t, to.r, to.b, z), T = how && TIMES[how], st = {};
   Object.keys(css).forEach((k) => {
     const go = !T ? 'transition:none;' : k === 'box' ? via([['transform', T.t], ['width', T.w], ['height', T.h]]) : k === 'rad' ? via([['border-radius', T.rad]]) : k === 'mid' ? via([['opacity', T.mid], ['border-radius', T.rad]]) : k === 'words' || k === 'acts' ? via([['opacity', T[k]], ['transform', T[k]]]) : via([[k === 'dial' ? 'transform' : 'opacity', T[k]]]);
-    st[k] = css[k](v, mid) + go;
+    st[k] = css[k](v, mid) + go + (!T && /^opacity:0;/.test(css[k](v, mid)) ? 'visibility:hidden;' : '');   // 停稳了看不见的那层直接藏掉：手机上被打断的渐变会自己走完，罗盘就成了方的
   });
   return st;
 }

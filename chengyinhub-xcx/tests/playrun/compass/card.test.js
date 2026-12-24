@@ -51,5 +51,5 @@ test('Skyline：终点直接写在节点上，不靠共享变量；展开、落�
   const end = M.pose(to('end', { x: 0, y: 469 }), z, 'end', true); assert.match(end.box, /translate\(0\.00px,469\.00px\);width:375\.00px;height:108\.00px/); assert.match(end.mid, /^opacity:1;/)
   assert.match(M.pose(to('dial'), z, 'dial', true).box, /width:46\.00px;height:46\.00px;transition:transform/); assert.match(M.pin(90, false), /rotate\(90\.00deg\);transition:none/)
   const dir = require('node:path').dirname(require.resolve('../../../pages/playrun/components/story-next/index.wxml')), read = (n) => require('node:fs').readFileSync(dir + '/' + n, 'utf8')
-  assert.match(read('index.wxml'), /class="nc-roll" style="left:\{\{m\.x\}\}px;top:\{\{m\.y\}\}px"/); assert.ok(!/applyAnimatedStyle|worklet/.test(read('index.js') + read('move.js')))
+  assert.match(read('index.wxml'), /class="nc-roll" style="left:\{\{m\.ox\}\}px;top:\{\{m\.oy\}\}px"/); assert.ok(!/applyAnimatedStyle|worklet/.test(read('index.js') + read('move.js')))
 })

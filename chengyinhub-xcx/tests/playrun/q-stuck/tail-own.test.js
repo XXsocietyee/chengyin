@@ -11,7 +11,7 @@ test('到站时原样再写一遍的不垫：还是这一站、站数没少、�
   const { same } = require('../../../pages/play/utils/story-tail.js'), now = { nextNode: { nodeId: 5 }, chapterRoute: { count: 2, stops: [1, 2] }, chapterParas: [{ text: '甲' }], playKit: {}, chapter: { id: 1 }, allDone: false }
   assert.ok(same(now, { nextNode: { nodeId: 5, x: 1 } }, 'nextNode')); assert.ok(same(now, { chapterRoute: { count: 2, stops: [3, 4] } }, 'chapterRoute')); assert.ok(same(now, { chapterParas: [{ text: '甲' }, { text: '乙' }] }, 'chapterParas'))
   assert.ok(same(now, { chapter: { id: 1 } }, 'chapter') && same(now, { allDone: false }, 'allDone')); assert.ok(!same(now, { chapter: { id: 2 } }, 'chapter') && !same(now, { allDone: true }, 'allDone'))
-  const h = { dice: { seatH: 90 } }; assert.ok(same(h, { 'dice.seatH': 120 }, 'dice.seatH')); assert.ok(!same(h, { 'dice.seatH': 60 }, 'dice.seatH'))
+  const h = { dice: { seatH: 108, seat: { h: 108 } } }; assert.ok(same(h, { 'dice.seatH': 120 }, 'dice.seatH') && same(h, { 'dice.seatH': 88 }, 'dice.seatH'), '拿到定位卡变矮，空位还占着原来的高'); assert.ok(!same(h, { 'dice.seat': null }, 'dice.seat'))
   assert.ok(!same(now, { nextNode: null }, 'nextNode')); assert.ok(!same(now, { chapterRoute: { count: 2, stops: [3] } }, 'chapterRoute')); assert.ok(!same(now, { chapterParas: [{ text: '乙' }] }, 'chapterParas'))
 })
 test('量完怎么做：够不着就撤，露出来先滚回去，不满一屏留刚好那一点', () => {
@@ -43,4 +43,5 @@ test('真页面点「我已到达」到题出来：底下一次都不垫', { tim
   p.setData = function (d, cb) { if (d.tail) all.push(Object.keys(d).join()); return set.call(this, d, cb) }
   p._tailSet = null; p._sky = true; p._tailOn(); p._storyAt = 900; p._storyTop = 900
   p.goStop(9001); await w.until(w.can, '题'); await K.sleep(200); assert.deepEqual(all, [])
+  p.setData({ quiz: Object.assign({}, p.data.quiz, { land: true }) }); p._going = { id: '9001' }; p.setData({ chapterRoute: { count: 1, stops: [] } }); assert.deepEqual(all.filter((k) => /chapterRoute/.test(k)), [], '到站路上一律不垫'); p._going = null
 })
