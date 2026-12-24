@@ -34,7 +34,7 @@ function createLook({ world, page }) {
     page._diceSet({ edge: { top: e.top, bottom: e.bottom } });   // WebView 由 index.wxss 的 is-edge 抠，Skyline 由 story-veil 盖
   }
   function measure() {
-    if (page._playDisposed || !page.data.chapterFull) return;
+    if (page._playDisposed || !page.data.chapterFull || page.data.dice.scene === 'quiz') return;   // 题盖着的时候宠物和听读不在，量了也不算数：留着原来的，飞回来那一刻底下就是收好的
     const q = page.createSelectorQuery();
     q.select('.chfull').boundingClientRect();
     TOPS.forEach((s) => q.select(s).boundingClientRect());

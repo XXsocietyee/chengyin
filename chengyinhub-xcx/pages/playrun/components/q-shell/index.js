@@ -48,7 +48,7 @@ const BACK = 600, WHOLE = (kind) => (kind === 'choice-dot' ? 1.01 : 0.99);   // 
 
 Component({
   behaviors: [base],
-  data: { leaving: false, keep: null, on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', ink: '', under: '', entering: false, entry: false, won: false, shut: false },
+  data: { dim: false, leaving: false, keep: null, on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', ink: '', under: '', entering: false, entry: false, won: false, shut: false },
   observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
@@ -62,10 +62,9 @@ Component({
     _sync() {
       if (!this._ready) return;
       const p = this.properties, d = p.data || {}, m = this._m, now = this._clk.now();
-      if (!this._f) this._measure();
       const show = p.show && !d.back;                                 // data.back：玩家按了返回，倒着收回去，外面到时间再拆
       if (this._back) { if (!show) return; this._gone(); }          // 正往回收，又点开了
-      const dice = !!(p.run && p.run.enabled), lk = [p.look, p.pal, dice].join('|'); if (lk !== this._lk) { this._lk = lk; this._pre({ dice, vars: vars(p.look, p.pal, dice) }); }   // 开没开掷骰只在这里认一次，题跟着
+      const dice = !!(p.run && p.run.enabled), lk = [p.look, p.pal, dice].join('|'); if (!this._f) this._measure(dice); else if (dice !== this.data.dice) { this._f = Object.assign({}, this._f, { rowTop: this._f.rowTop + (dice ? L.ROW : -L.ROW) }); this._pre({ f: this._f }); } if (lk !== this._lk) { this._lk = lk; this._pre({ dice, vars: vars(p.look, p.pal, dice) }); }   // 开没开掷骰只在这里认一次，题跟着
       const ph = m.view().ph, x = Object.assign({}, d, { look: p.look, reduced: p.reduced, run: p.run });
       this._home = d.home || null;
       if (!show) { this._doneKey = ''; if (ph === 'closed' || ph === 'fly') return; if (ph !== 'done') { this._leave(); return; } m.close(now); } else if (ph === 'closed' || ph === 'done') {
@@ -90,11 +89,11 @@ Component({
     onDead() { if (this._m.view().open) this.fireAct('fallback'); },
     // 开题前要给的，和第一屏并成一次 setData；这一次没有第一屏就自己发
     _pre(x) { this._more = Object.assign(this._more || {}, x); },
-    _measure() {
+    _measure(dice) {
       const w = cachedWindowInfo() || {}; let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (_) { menu = null; }
       const W = w.windowWidth || 375, H = w.windowHeight || 667, safe = w.safeArea && w.screenHeight ? Math.max(0, w.screenHeight - w.safeArea.bottom) : 0;
-      this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, Object.assign(resolveMenuChrome(w, menu), menu && menu.height > 0 ? { mid: menu.top + menu.height / 2 + (this.properties.run && this.properties.run.enabled ? L.ROW : 0) } : null)); this._qh = 0;
+      this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, Object.assign(resolveMenuChrome(w, menu), menu && menu.height > 0 ? { mid: menu.top + menu.height / 2 + (dice ? L.ROW : 0) } : null)); this._qh = 0;
       this._pre({ f: this._f });
     },
 
@@ -103,6 +102,7 @@ Component({
       if (this._back) return;
       const m = this._m, v = m.view(), f = this._f, d = this.data, n = this._more || {}, put = (k, x) => { if (!same(d[k], x)) n[k] = x; };
       const was = this._ph; this._ph = v.ph; this._more = null;
+      if (v.open && !d.on && ('dice' in n ? n.dice : d.dice) && !this.properties.reduced) { put('dim', true); this._later('dim', 16, () => this.setData({ dim: false })); }   // 压暗那一层 .4 秒慢慢上来（网页 .jn::before），不是一下子
       put('on', v.open); put('phase', v.phase); put('receipt', v.receipt); put('q', v.kind === 'choice-dot' && v.data.body ? Object.assign({}, v.data, { q: `${v.data.q}\n${v.data.body}` }) : v.data);   // 句号自己画题面，题前说明接在标题后面
       put('leaving', false); put('keep', v.open ? KEPT.get(this._key) || (this._fresh !== this._key && (this.properties.data || {}).kept) || null : null); put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); put('entering', v.ph === 'enter');
       if (d.tip && ['play', 'wrong', 'judging', 'off'].indexOf(v.ph) < 0) put('tip', '');
