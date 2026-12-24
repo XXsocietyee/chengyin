@@ -80,7 +80,7 @@ Component({
           this.tick = canvasClock(c.canvas);
           this.clk = Clock({ clock: this.tick, reduced });
           this.m = Model({
-            W: a.w, top: TOP, bottom: BOT, look, reduced, data: this.q, kept: this.kept(), now: this.clk.now, on: (n, x) => this.on(n, x),
+            W: a.w, top: TOP, bottom: BOT, look, reduced, data: this.q, kept: this.properties.keep, now: this.clk.now, on: (n, x) => this.on(n, x),
             measure: (t, z, wt) => hand.width(pen, t, `${wt} ${z}px ${C.face}`),
           });
           if (!this.m.z.fits) { this.toPlain(this.q); return; }
@@ -188,15 +188,8 @@ Component({
     onCancel() { this.finger = null; if (this.m) this.m.up(true); this.busy(false); },
     onTap(e) { if (this.m) this.m.tap(Number(e.currentTarget.dataset.i)); },
 
-    // 外壳那一行接上 keep 以前，自己去外壳那里取，它按这一局记着
-    kept() {
-      if (this.properties.keep) return this.properties.keep;
-      let up = null;
-      try { up = this.selectOwnerComponent ? this.selectOwnerComponent() : null; } catch (_) { up = null; }
-      return (up && up.data && up.data.keep) || null;
-    },
     /** 玩家按了返回，外壳来要：停笔，回写到哪。画布还没拿到就把上次那份原样还回去 */
-    save() { return this.m ? this.m.save() : this.data.plain ? null : this.kept(); },
+    save() { return this.m ? this.m.save() : this.data.plain ? null : this.properties.keep; },
     demo() { return !!this.m && this.m.demo(); },
     skip() { if (this.m) this.m.skip(); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel']),

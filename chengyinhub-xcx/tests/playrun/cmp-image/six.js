@@ -15,12 +15,8 @@ const { serve, COMMON, side, PROTO, XCX } = require('../m5-0/walk.js');
 const { buildPage } = require('../../../scripts/dice-shot/page.js');
 const { ring } = require('../../../pages/playrun/components/q-image/engine/shape.js');
 const { back } = require('../m5-0/back.js');
-<<<<<<< f7b624147f5cc45cda437f23c6dbdffb5835092e
-const A = process.argv.slice(2), i0 = A.indexOf('--out'), OUT = path.resolve(i0 < 0 ? path.join(__dirname, INK ? '../guard/shots' : 'shots') : A.splice(i0, 2)[1]), [kind, look, pal = 'default'] = A;
-=======
 const { still, lines, settle, probe, told } = require('../m5-0/pump.js');
-const A = process.argv.slice(2), i0 = A.indexOf('--out'), OUT = path.resolve(i0 < 0 ? path.join(__dirname, 'shots') : A.splice(i0, 2)[1]), [kind, look, pal = 'default'] = A;
->>>>>>> origin/dice/pics-b
+const A = process.argv.slice(2), i0 = A.indexOf('--out'), OUT = path.resolve(i0 < 0 ? path.join(__dirname, INK ? '../guard/shots' : 'shots') : A.splice(i0, 2)[1]), [kind, look, pal = 'default'] = A;
 
 // 云端没有显卡，一帧要画几百毫秒：不截的帧只走时间不画，截之前那一帧才画
 // 两边用同一副黑体、宋体，和 ../cmp-dot/cmp.js 一样
@@ -48,13 +44,8 @@ async function shell(b) {
   await p.route(/pets5-1\//, (r) => give(r, path.join(site, 'pet', /pets5-1\/\w+\/(\w+)@/.exec(r.request().url())[1] + '.webp'))); await p.route(/sample\.test\//, (r) => give(r, path.join(site, 'assets/sample', path.basename(r.request().url()))));
   await p.goto('file://' + html); await p.evaluate(COMMON); await still(p); await p.evaluate(LAZY); await p.evaluate(FONT); await p.evaluate(back(look, pal)); const F64 = (n) => fs.readFileSync(path.join(site, 'assets/fonts', n)).toString('base64');
   await p.addStyleTag({ content: [['CyMaShan', 'mashan.woff2'], ['CyWenKai', 'wenkai-sub.woff2']].map(([n, f]) => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${F64(f)}) format('woff2')}`).join('') }); await p.evaluate(() => Promise.all(['CyMaShan', 'CyWenKai'].map((n) => document.fonts.load('20px ' + n, '末班船她'))));
-<<<<<<< f7b624147f5cc45cda437f23c6dbdffb5835092e
-  await p.evaluate(`window.F = FINGER(${touch})`); if (!process.env.KEEP) await p.evaluate((f) => { window.WALK_FROM = f; }, await STORY);
-  await p.evaluate(async ([l, c, k, o, lag]) => {
-=======
   await p.evaluate(`window.F = FINGER(${touch})`); await p.evaluate((f) => { window.WALK_FROM = f; }, await STORY);
-  await p.evaluate(async ([l, c, k, o]) => {
->>>>>>> origin/dice/pics-b
+  await p.evaluate(async ([l, c, k, o, lag]) => {
     Math.random = () => (k === 'image' ? 0.01 : 0.5);   // 示范从第一张开始，和原型同一张
     const mk = document.createElement.bind(document); window.Image = function () { return Object.assign(mk('img'), { crossOrigin: 'anonymous' }); };   // 样例图不能弄脏画布，不然贴图传不上去
     await SHOT.open({ scene: 'walk-' + k, look: l, pal: c, pet: 'peng' }); BACK(document.getElementById('phone'));
@@ -146,25 +137,16 @@ async function main() {
   const srv = await serve(path.join(PROTO, 'proto/run/site')), b = await chromium.launch({ executablePath: process.env.DICE_SHOT_BROWSER || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
   const one = async (S, isP, home) => { S.page.on('pageerror', (e) => errs.push(e.message)); try { await (kind === 'image' ? (INK ? ink : LONG ? long : run) : runMatch)(S, isP, home); } catch (e) { errs.push((isP ? '网页 ' : '小程序 ') + e.message); await S.shot('停在这里'); } return S; };
   // 网页那一版不变，拍过一次就留着
-<<<<<<< f7b624147f5cc45cda437f23c6dbdffb5835092e
   const kept = process.env.KEEP && path.join(process.env.KEEP, `${INK ? 'ink-' : LONG ? 'long-' : ''}${kind === 'image' ? '' : kind + '-'}${look}-${pal}.json`), old = kept && fs.existsSync(kept) && JSON.parse(fs.readFileSync(kept, 'utf8'), (k, v) => (v && v.type === 'Buffer' ? Buffer.from(v.data) : v));
-=======
-  const kept = process.env.KEEP && path.join(process.env.KEEP, `${LONG ? 'long-' : ''}${kind === 'image' ? '' : kind + '-'}${look}-${pal}.json`), old = kept && fs.existsSync(kept) && JSON.parse(fs.readFileSync(kept, 'utf8'), (k, v) => (v && v.type === 'Buffer' ? Buffer.from(v.data) : v));
   if (old) storyIs(old.story);
->>>>>>> origin/dice/pics-b
   const [P, H] = await Promise.all([old || proto(b, srv.address().port).then((S) => one(S, true)), shell(b).then((S) => one(S, false, { x: 24, y: 156, w: 342 }))]);
   if (kept && !old) fs.writeFileSync(kept, JSON.stringify({ shots: P.shots, log: P.log, home: P.home, ms: P.ms, story: await STORY }));
   const at = (S, k) => { const x = S.shots.find((y) => y[0] === k); return x ? `<img src="data:image/png;base64,${x[1].toString('base64')}">` : '<i></i>'; };
   const tags = [...new Set(P.shots.concat(H.shots).map((x) => x[0]))], G = {}; tags.forEach((k) => { const n = k.split(' ')[0]; (G[{ 示范: '开场示范', 圈错过的: '答错' }[n] || n] = G[{ 示范: '开场示范', 圈错过的: '答错' }[n] || n] || []).push(k); });
   fs.mkdirSync(OUT, { recursive: true });
-<<<<<<< f7b624147f5cc45cda437f23c6dbdffb5835092e
+  if (process.env.PROBE) { told(P, H); if (errs.length) console.log('报错', errs.join('\n')); await b.close(); srv.close(); return; }
   if (LONG || INK) {
     const L = tags, n = INK ? 5 : 7, get = (S, t) => (S.shots.find((y) => y[0] === t) || [])[1], cell = (S, t) => `<figure><p>${S === P ? '网页' : '小程序'} ${S.ms && S.ms[t] != null ? S.ms[t] + ' ms' : '没拍到'}</p>${at(S, t)}</figure>`, m = await b.newPage({ viewport: { width: n * 498 + 6, height: INK ? 100 : 900 } });
-=======
-  if (process.env.PROBE) { told(P, H); if (errs.length) console.log('报错', errs.join('\n')); await b.close(); srv.close(); return; }
-  if (LONG) {
-    const L = tags, n = 7, get = (S, t) => (S.shots.find((y) => y[0] === t) || [])[1], cell = (S, t) => `<figure><p>${S === P ? '网页' : '小程序'} ${S.ms && S.ms[t] != null ? S.ms[t] + ' ms' : '没拍到'}</p>${at(S, t)}</figure>`, m = await b.newPage({ viewport: { width: n * 498 + 6, height: 900 } });
->>>>>>> origin/dice/pics-b
     await m.setContent(`<style>body{margin:0;background:#8a8a8a;font:13px/18px "Noto Sans CJK SC";color:#fff}main{display:flex;flex-wrap:wrap;gap:10px 6px;padding:4px}section{width:492px}h4{margin:0;font-size:15px}section>div{display:flex;gap:4px}figure,p{margin:0}img,i{width:244px;height:528px;display:block}</style><main>${L.map((t) => `<section><h4>${t}</h4><div>${cell(P, t)}${cell(H, t)}</div></section>`).join('')}</main>`);
     const f = path.join(OUT, `${look}${pal === 'default' ? '' : '-' + pal}.jpg`); let q = 88; do { await m.screenshot({ path: f, type: 'jpeg', quality: q, fullPage: true }); q -= 6; } while (fs.statSync(f).size > 400 * 1000 && q > 30); console.log(path.basename(f), Math.round(fs.statSync(f).size / 1024) + ' KB', 'Q' + (q + 6)); await m.close();
     if (process.env.RAW) { fs.mkdirSync(process.env.RAW, { recursive: true }); [['p', P], ['m', H]].forEach(([s, X]) => L.forEach((t) => get(X, t) && fs.writeFileSync(path.join(process.env.RAW, `${look}-default-${t}-${s}.png`), get(X, t)))); }

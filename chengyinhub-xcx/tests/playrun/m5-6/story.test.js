@@ -452,9 +452,8 @@ Object.assign(tests, {
     assert.strictEqual(q.got('answer').length, 0);
     q.set({ show: false });
     q.off();
-    for (const over of [{ keep }, {}]) {   // 外壳直接给；还没接上那一行时自己去外壳那里取
+    for (const over of [{ keep }]) {   // 外壳从 keep 给
       const b = mount(Object.assign({ show: false }, over));
-      if (!over.keep) b.selectOwnerComponent = () => ({ data: { keep } });
       b.set({ show: true });
       assert.deepStrictEqual(b.save(), keep);   // 画布还没拿到就又返回
       await run(2.5);
