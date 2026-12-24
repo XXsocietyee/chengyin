@@ -60,7 +60,7 @@ final class OldTheme {
         FixedWorld.on(START);
         stage.db.clear();
         Stage.FakeRedis.DATA.clear();
-        run.people();
+        people(stage);
         stage.db.counting(true);
         try {
             run.write();
@@ -76,7 +76,7 @@ final class OldTheme {
     }
 
     // ---------- 人 ----------
-    private void people() throws Exception {
+    static void people(Stage stage) throws Exception {
         Map<String, Object> may = new LinkedHashMap<>(row("role", "player"));
         for (Map<String, Object> c : stage.db.rows("SELECT column_name AS n FROM information_schema.columns WHERE table_name='user_permission'")) {
             String n = (String) c.get("n");

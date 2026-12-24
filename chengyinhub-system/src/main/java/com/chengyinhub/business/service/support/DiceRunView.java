@@ -82,6 +82,7 @@ public final class DiceRunView {
         out.set("made", named(out.get("made"), pet));
         JsonNode mid = run.path("mid");
         out.set("say", say(rules, run, road, pet));
+        out.put("hasClue", rules.hasClue);
         out.set("clue", (won(run.path("start")) || won(mid)) && rules.hasClue ? said(rules.clue, pet) : NODES.nullNode());
         out.set("miss", mid.path("final").asBoolean() && !won(mid) ? said(rules.miss, pet) : NODES.nullNode());
         out.set("side", side(rules, run.path("side"), pet, session == null || session.getSeed() == null ? 0L : session.getSeed()));
