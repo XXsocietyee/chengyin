@@ -6,12 +6,13 @@
 const VIEW = {
   duel: { hor: .10, foot: .96, tall: 530 },   // 掷骰。宠物站在 r=.40 时身高约 186
   free: { hor: .20, foot: .99, tall: 232 }, arrive: { hor: .20, foot: .99, tall: 186 },
-  play: { hor: .10, foot: .96, tall: 170 }     // 小游戏。写成 play:3.4 就是这个玩法里宠物有 3.4 那么高（原型的 g.pu，地面长度），不跟屏高缩
+  play: { hor: .10, foot: .96, tall: 170 },    // 小游戏。写成 play:3.4 就是这个玩法里宠物有 3.4 那么高（原型的 g.pu，地面长度），不跟屏高缩
+  playend: { hor: .10, foot: .96, tall: 170 }     // 小游戏玩完那一屏，写法同 play
 };
 const rowY = (h, r) => 200 + (h - 350) * r;
 const EYE = 9.6;   // 眼睛离地多高，和 run-ground/lens.js 一份
 function view(name, w, h) {
-  const [k, pu] = String(name || '').split(':'), o = VIEW[k] || VIEW.free, hor = rowY(h, o.hor), foot = rowY(h, o.foot);
+  const [k, pu] = String(name || '').split(':'), o = VIEW[k] || VIEW.free, hor = rowY(h, o.hor), foot = k === 'play' ? Math.max(rowY(h, o.foot), hor + 424.84 * Math.max(.72, h / 844)) : rowY(h, o.foot);   // 小游戏里 near=1 总是离眼睛 13.6 格。矮屏按行算会远到 22 格，走近一点就超过 1.15
   return { w, h, hor, foot, tall: pu > 0 ? pu * (foot - hor) / EYE : o.tall * Math.max(.62, Math.min(1.05, h / 844)) };
 }
 function toScreen(v, p) { const k = Math.max(.04, Math.min(1.2, p.near)), y = v.hor + (v.foot - v.hor) * k; return { x: v.w / 2 * (1 + p.x), y, k, tall: v.tall * k }; }
