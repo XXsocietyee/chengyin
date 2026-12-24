@@ -13,12 +13,13 @@ const hair = (D, w) => Math.max(.7 / D, w);
 const hexagon = (x, r) => { x.beginPath(); HEX.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0] * r, p[1] * r)); x.closePath(); };
 
 // 底：两组斜线，一组偏青一组偏黄，间距慢慢变，叠出来的疏密是它们自己干涉的
-function mesh(x, W, H, D, R) {
+async function mesh(x, W, H, D, R, rest) {
   const f = field(R), T = H * 2;
   x.lineWidth = hair(D, .3); x.globalAlpha = .62;
   for (const [k, col] of [[1, mask.red], [-1, mask.green]]) {
-    x.strokeStyle = col; x.beginPath();
+    x.strokeStyle = col; x.beginPath(); let n = 0;
     for (let a = -T * .7 - W * .1; a < W + T * .7 + W * .1; a += W * .0128) {
+      n += 1; if (n % 40 === 0) { x.stroke(); await rest(); x.beginPath(); }
       const P = [];
       for (let i = 0; i <= 36; i += 1) {
         const y = -H - 6 + (T + 12) * i / 36, u = a / W, v = y / W;
@@ -26,7 +27,7 @@ function mesh(x, W, H, D, R) {
       }
       curve(x, P);
     }
-    x.stroke();
+    x.stroke(); await rest();
   }
   x.globalAlpha = 1;
 }
@@ -34,11 +35,12 @@ function mesh(x, W, H, D, R) {
 const inner = (z) => [[0, -.6], [.52, .3], [-.52, .3]].map((p) => [p[0] * z, p[1] * z]);
 // 二十面体看得见的面，正中那面空着给字。每个面里三角形一层套一层，每层往前转一点，全是直线。
 // 线朝哪个方向，斜着看就偏哪种颜色：横的青，竖的黄
-function facets(x, X, Y, z, D, { n: N = 26, t = .075, r = 0 }) {
+async function facets(x, X, Y, z, D, { n: N = 26, t = .075, r = 0 }, rest) {
   const P = HEX.map((p) => [p[0] * z, p[1] * z]), Q = inner(z);
   const F = [[Q[0], Q[1], P[1]], [Q[1], Q[2], P[3]], [Q[2], Q[0], P[5]], [Q[0], P[1], P[0]], [Q[0], P[0], P[5]], [Q[1], P[2], P[1]], [Q[1], P[3], P[2]], [Q[2], P[4], P[3]], [Q[2], P[5], P[4]]];
   x.save(); x.translate(X, Y); x.rotate(r); x.lineCap = 'round';
-  F.forEach((f, n) => {
+  for (const [n, f] of F.entries()) {
+    if (n % 3 === 2) await rest();
     let T = f; const d = n % 2 ? t : 1 - t;
     for (let i = 0; i < N; i += 1) {
       x.globalAlpha = i ? .80 - .4 * i / N : 1;
@@ -51,7 +53,7 @@ function facets(x, X, Y, z, D, { n: N = 26, t = .075, r = 0 }) {
       T = T.map((a, k) => { const b = T[(k + 1) % 3]; return [mix(a[0], b[0], d), mix(a[1], b[1], d)]; });
       if (Math.hypot(T[0][0] - T[1][0], T[0][1] - T[1][1]) < 1.6) break;
     }
-  });
+  }
   x.restore();
 }
 // 右下角压进塑料里的骰子：只有棱，朝灯的亮，背灯的只剩一根细线；三次的点数刻在三个面上
@@ -80,9 +82,9 @@ function marks(x, W, H) {
   x.globalAlpha = 1;
 }
 // 合着的那一面：磨砂硬塑料，正中一颗骰子，两边是年份
-function cover(x, W, H, E, D, year) {
+async function cover(x, W, H, E, D, year, rest) {
   const w = W + E * 2, h = H + E;
-  facets(x, w / 2, h / 2, W * .245, D, { n: 30, t: .062 });
+  await facets(x, w / 2, h / 2, W * .245, D, { n: 30, t: .062 }, rest);
   x.fillStyle = mask.blue; paw(x, w / 2, h / 2 + W * .006, W * .036);
   x.font = `900 ${W * .085}px ${fat}`; x.textBaseline = 'middle'; x.textAlign = 'center';
   x.fillText(year.slice(0, 2), W * .105 + E, h / 2 + W * .004); x.fillText(year.slice(2), W * .895 + E, h / 2 + W * .004);
@@ -101,39 +103,40 @@ function halo(c, seal, box, W, H) {
 }
 
 // make(w, h) 给一张空画布；k 贴图比页面像素密几倍；D 屏幕倍数，线最细画到一个屏幕像素；rest() 让出一帧；lap(名字) 记毫秒
-async function paint({ trip, photos, seed, Z, D, k, make, rest, lap }) {
+// blank 是只有网的空白页，这一页就从它画起
+async function paint({ trip, photos, seed, blank, Z, D, k, make, rest, lap }) {
   const { W, H, E } = Z;
-  const sheet = () => {
-    const c = make(W * k, H * 2 * k), x = c.getContext('2d');
+  const sheet = (k_ = k) => {
+    const c = make(W * k_, H * 2 * k_), x = c.getContext('2d');
     x.fillStyle = mask.none; x.fillRect(0, 0, c.width, c.height);
-    x.setTransform(k, 0, 0, k, 0, H * k); x.globalCompositeOperation = 'lighter'; x.lineJoin = x.lineCap = 'round';
+    x.setTransform(k_, 0, 0, k_, 0, H * k_); x.globalCompositeOperation = 'lighter'; x.lineJoin = x.lineCap = 'round';
     return [c, x];
   };
   const [lines, x] = sheet();
-  mesh(x, W, H, D, random(seed + 7));
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.drawImage(blank, 0, 0); x.restore();
   x.save(); x.globalCompositeOperation = 'source-over'; x.fillStyle = shade(.86); x.translate(D20.x * W, D20.y * H); x.rotate(-.12); hexagon(x, D20.R * W); x.fill(); x.restore();
-  facets(x, D20.x * W, D20.y * H, D20.R * W, D, { r: -.12 });
+  await facets(x, D20.x * W, D20.y * H, D20.R * W, D, { r: -.12 }, rest);
   { // 机读码那一行底下的网淡下去
     const g = x.createLinearGradient(0, H * .74, 0, H * .85); g.addColorStop(0, shade(0)); g.addColorStop(1, shade(.8));
     x.globalCompositeOperation = 'source-over'; x.fillStyle = g; x.fillRect(0, H * .74, W, H * .3); x.globalCompositeOperation = 'lighter';
   }
-  lap('网'); await rest();
+  lap('骰子网'); await rest();
   gem(x, W, H, trip.dice, D);
   for (let i = 0; i < 2; i += 1) words(x, W, H, trip, mask.blue);  // 细字压两遍才够亮
   for (let i = 0; i < 4; i += 1) code(x, W, H, trip, mask.blue);
   lap('字'); await rest();
 
-  const [deep, y] = sheet();
-  marks(y, W, H);
+  const [deep, y] = sheet(k / 2); // 只有很淡的小图标，半张就够
+  marks(y, W, H); await rest();
   const [glow, z] = sheet(), d = SEAL.r * 2 * W / .96, seal = make(d * k, d * k), box = { x: SEAL.x * W - d / 2, y: SEAL.y * H - d / 2, d };
-  stamp(seal, { stop: trip.to || trip.from, date: trip.date, route: trip.route, ink: mask.green, seed });
+  stamp(seal, { stop: trip.to || trip.from, date: trip.date, route: trip.route, ink: mask.green, seed }); await rest();
   z.drawImage(seal, box.x, box.y, d, d);
   const soft = make(W / 3, H * 2 / 3); halo(soft, seal, box, W, H);
   lap('印'); await rest();
 
   const front = make((W + E * 2) * k, (H + E) * k), q = front.getContext('2d');
   q.fillStyle = mask.none; q.fillRect(0, 0, front.width, front.height); q.scale(k, k); q.globalCompositeOperation = 'lighter'; q.lineJoin = 'round';
-  cover(q, W, H, E, D, trip.date.slice(0, 4));
+  await cover(q, W, H, E, D, trip.date.slice(0, 4), rest);
   lap('封面'); await rest();
 
   const pics = photos.map((im, i) => {
@@ -145,4 +148,27 @@ async function paint({ trip, photos, seed, Z, D, k, make, rest, lap }) {
   return { lines, deep, glow, halo: soft, front, pics, spare: [seal] };
 }
 
-module.exports = { paint, mesh };
+// 只有网的空白页
+async function empty({ seed, Z, D, k, make, rest }) {
+  const { W, H } = Z, c = make(Math.round(W * k), Math.round(H * 2 * k)), x = c.getContext('2d');
+  x.fillStyle = mask.none; x.fillRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, H * k); x.globalCompositeOperation = 'lighter'; x.lineJoin = x.lineCap = 'round'; await mesh(x, W, H, D, random(seed + 7), rest); return c;
+}
+// 前面那几页：走过的每一站盖着一枚，翻过去的就是这一趟。翻得快，用半张的分辨率。stops 是站名，照走的先后，不算最后一站；
+// 一页一页画，画完就交出去 done(第几页, 画布)，显存和画布都不攒着
+const SMALL = .62;
+async function visas({ blank, stops, count, trip, seed, Z, k, make, rest, done }) {
+  const { W, H } = Z, r = random(seed + 63), q = k * SMALL, n = stops.length, name = (i) => stops[i % n];
+  for (let i = 0; i < count; i += 1) {
+    const c = make(Math.round(blank.width * SMALL), Math.round(blank.height * SMALL)), x = c.getContext('2d'); x.drawImage(blank, 0, 0, c.width, c.height);
+    const one = async (stop, up, a) => {
+      const z = SEAL.r * 2 * W * (.92 + .2 * r()) * q, s = make(z, z); stamp(s, { stop, date: trip.date, route: trip.route, ink: mask.blue, seed: seed + i * 7 + up });
+      x.save(); x.translate((up ? .70 - .36 * a + (r() - .5) * .08 : .30 + .38 * a + (r() - .5) * .08) * W * q, (up ? H * (.5 + (r() - .5) * .16) : H * (1.5 + (r() - .5) * .16)) * q); x.rotate((r() - .5) * .62);
+      x.globalAlpha = (.62 + .3 * r()) * .55; x.globalCompositeOperation = 'lighter'; x.drawImage(s, -s.width / 2, -s.height / 2); x.restore(); s.width = s.height = 1; await rest();
+    };
+    if (n) await one(name(i), i % 2, i % 3 ? 1 : 0);
+    if (n > count && i < n - count) await one(name(count + i), 1 - i % 2, i % 2);
+    done(i, c); await rest();
+  }
+}
+
+module.exports = { paint, empty, visas };
