@@ -53,7 +53,7 @@ Component({
       });
       this._sky(); this._place(); wx.nextTick(() => this._measure());
     },
-    _drop() { this._halt(); if (this._s) this._s.stop(); freeCanvas(this._cv); this._s = this._cv = this._ctx = null; this._key = ''; this._off = this._rest = false; if (this.data.line) this.setData({ line: '', lines: [] }); },
+    _drop() { this._halt(); if (this._s) this._s.stop(); freeCanvas(this._cv); this._s = this._cv = this._ctx = null; this._key = ''; this._off = this._rest = this._set = false; if (this.data.line) this.setData({ line: '', lines: [] }); },
     /* 新挂上去的气泡：先摆在出发的样子，隔一帧再放开，过渡才会播 */
     _show(v) {
       const s = this._s, d = this.data; if (!this._on) return; const up = !!(s && v.line && !d.line && !d.reduced);
@@ -72,7 +72,7 @@ Component({
     },
     _size() { const cv = this._cv; if (!cv) return; const f = this._place(), w = Math.floor(this._w * f.k), h = Math.floor(f.h * f.k); this._f = f; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } this._s.top = f.top; this._s.setScale(f.k); this._s.repaint(); },
     /* ---- 每帧 ---- */
-    _run() { if (!this._s || !this._cv || this._hid || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { this._raf = cv.requestAnimationFrame(tick); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
+    _run() { if (!this._s || !this._cv || this._hid || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { if (!this._s) return; /* 同一格里先收掉了 */ this._raf = cv.requestAnimationFrame(tick); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
     _halt() { if (this._raf && this._cv) this._cv.cancelAnimationFrame(this._raf); this._raf = 0; },
     _frame() { const s = this._s; if (!s.frame() || s !== this._s) return; const c = this._ctx, f = this._f; c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.clearRect(0, f.top, this._w, f.h); c.imageSmoothingEnabled = true; s.paint(c); },
     _call(n, a) { const s = this._s; if (!s) return undefined; if (this._off) { this._off = false; this._run(); } return s[n](...a); },
@@ -85,13 +85,20 @@ Component({
     press(...a) { return !!this._call('press', this._at(a)); }, stroke(...a) { return !!this._call('stroke', this._at(a)); }, loose() { this._call('loose', []); }, prod(...a) { return this._call('prod', this._at(a)) || ''; }, tuft(...a) { this._call('tuft', this._at(a)); }, hold(...a) { this._call('hold', this._at(a)); }, fling(...a) { return this._call('fling', a) || NO(); },
     onSay() { this._call('bubble', []); },
     /* ---- 接口 ---- */
-    act(...a) { this._call('act', a); }, pose(...a) { this._call('pose', a); }, put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },
+    act(...a) { if (this._s) this._s.actor.warm([]); this._call('act', a); }, pose(...a) { this._call('pose', a); }, put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },
     say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, room(...a) { this._call('room', a); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._call('glow', a); }, gaze(...a) { this._call('gaze', a); }, far(...a) { this._call('far', a); },
     to(...a) { return this._call('to', a) || NO(); }, enter(...a) { return this._call('enter', a) || NO(); }, leave(...a) { return this._call('leave', a) || NO(); }, good(...a) { return this._call('good', a) || NO(); }, bad(...a) { return this._call('bad', a) || NO(); },
     cover(c, ms) { if (c) this._under = c; if (!this._under || !theme(this.data.look, this.data.pal, this.data.mode).duel) return; const n = this._under; this.setData({ sky: c || `rgba(${[1, 3, 5].map(i => parseInt(n.slice(i, i + 2), 16)).join()},0)`, ease: Math.max(0, ms || 0) }); },
     at() { return this._s ? this._s.at() : { x: 0, near: 1 }; }, box() { return this._s ? this._s.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
     /* 画面留着，只是不再每帧画：较量提前挂好等人点开时用 */
-    rest(on) { this._rest = !!on; if (on) this._halt(); else this._run(); },
+    rest(on) { this._rest = !!on; if (on) { this._halt(); return; } if (this._set) { this._set = false; if (this._s) { this._s.freeze(false); this._s.actor.act('idle'); } } this._run(); },
+    /* 提前挂好的时候隔一会儿叫一次：地烘好了、待机和接下来要用的那几张（names）都解好了，就停在待机第 0 帧，钟也停。真 = 停好了；rest(false) 接着走 */
+    settle(names) {
+      const s = this._s; if (!s || this._set) return true; if (!this._cv) return false;
+      s.actor.warm(names || []); const got = n => s.sheets.ready(n) || s.sheets.failed(n); if (!s.ready || !s.risen || !['idle'].concat(names || []).every(got)) return false;
+      s.actor.pose('idle', 0); for (let i = 0; i < 3; i++) { s.repaint(); this._frame(); }   // 光和地要画过两遍才合成一张，趁现在
+      s.freeze(true); this.rest(true); return this._set = true;
+    },
     seen() { return !this._s || !!this._s.seen(); },
     stop() { if (!this._s) return; this._off = true; this._halt(); this._s.stop(); }
   }

@@ -26,8 +26,10 @@ function createStage(o) {
     const f = plain(), m = scene.film; [die, parts3[0]] = layersOf(scene, () => (f ? flatDie : m ? makeFilm : parts.makeDie)(scene, { luck, hidden: !seenDie })); [rival, parts3[1]] = layersOf(scene, () => (f ? flatRest : m ? restFilm : parts.restDie)(scene, { n: need, d: Rd, x: rx, scale: 1.34 })); dust = puffs(scene, rgb(parts.lightOf(look, pal).g1)); if (f && o.flat) o.flat(!!scene.gl);
     if (die.seen && lamp && lamp.read) die.seen();
     un = die.on((k, d) => { d = d || {}; if (k === 'bounce') flow.bounce(d.i || 0, d.v || 0); if (k === 'slow') flow.slow(d.near); });
-    scene.add({ z: 0.5, step() {}, draw: gl => { if (!f && lamp.probe(gl, view, Object.assign(die.at(), { u: view.f / Math.max(4, -die.pos.z - view.dz) }), flow.st === 'wait' && !flow.held, more => { const U = die.body.U, t = U.t; U.t = t + more; die.body.layer.draw(gl, view); U.t = t; })) { wiped = true; if (die.seen) die.seen(); } }, free() {} });
+    scene.add({ z: 0.5, step() {}, draw: gl => { if (!f && lamp.probe(gl, view, spotOf(die), flow.st === 'wait' && !flow.held, alone(gl, die))) { wiped = true; if (die.seen) die.seen(); } }, free() {} });
   };
+  /* 量骰子多亮用的：它在哪、单独画它一遍 */
+  const spotOf = d => Object.assign(d.at(), { u: view.f / Math.max(4, -d.pos.z - view.dz) }), alone = (gl, d) => more => { const U = d.body.U, t = U.t; U.t = t + more; d.body.layer.draw(gl, view); U.t = t; };
   const icons = o.icons || (() => '');
   const ui = createUi({ W, H, safe: o.safe || 0, top: o.top || 0, cap: o.cap, look, clock, reduced: still, set: o.set, icons });
   const port = petPort({ get W() { return view.W; }, get dx() { return view.dx; }, get dz() { return view.dz; }, get f() { return view.f; }, proj: (...a) => view.proj(...a), Y: q => view.Y(q) }, o.pet, (t, ms) => ui.say(t, ms), sizeOf(o.who).top, o.tall), pet = port; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still });
@@ -182,7 +184,10 @@ function createStage(o) {
     /* 挂好停着：程序编好、数字画好、先画两帧，然后一帧都不走。每帧只做一样，玩家在读故事 */
     ready(done) {
       const draw = () => { const b = die.body, v = b && b.visible; if (b) b.visible = true; scene.tick(0); if (b) b.visible = v; };
-      const jobs = scene.gl ? [draw, () => { try { warm = warm || parts.prepareWin({ scene, look, pal, who: o.who }); } catch (e) { warm = null; } }, draw] : [];
+      /* 骰子多亮先量好：另摆一颗一样的，按平常的步子走一秒（真量就是那时候：身上的灯要一秒才稳），量完就收。只有开局这一颗，别的场要先转到幸运那面 */
+      const gauge = () => { if (kind !== 'first' || plain() || scene.film || !lamp.ahead) return; const [d, ls] = layersOf(scene, () => parts.makeDie(scene, { luck: 0 })); try { for (let i = 0; i < 60; i++) { d.heat(0.1); ls.forEach(l => l.step && l.step(1 / 60, i / 60)); } lamp.ahead(scene.gl, view, spotOf(d), alone(scene.gl, d)); } finally { d.free(); } };
+      const digits = () => { const A = scene.film ? {} : scene.share('atlas' + scene.skin.kind, () => ({ left: 0 })); if (A.left) { A.work(8); jobs.unshift(digits); } };   // 二十个数还剩几个没画，一帧一口
+      const jobs = scene.gl ? [draw, () => { try { warm = warm || parts.prepareWin({ scene, look, pal, who: o.who }); } catch (e) { warm = null; } }, digits, gauge, draw] : [];
       const step = () => { raf = null; if (off) return; const f = jobs.shift(); if (!f) return done && done(); f(); if (!off) raf = clock.raf(step); }; raf = clock.raf(step);
     },
     /* q：挂着的时候还不知道的，点开才有：{run, from} */

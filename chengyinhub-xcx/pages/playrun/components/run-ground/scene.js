@@ -227,12 +227,14 @@ function createScene(o) {
     setReduced(b) { reduced = !!b; actor.setReduced(b); body.setReduced(b); mover.setReduced(b); if (b) { fx.clear(); cam.s = cam.to; lag = lagV = 0; v = { ...goal }; if (off) { const f = off.end; off = null; f(); } } ver++; },
     resize(w, h) { if (w === W && h === H) return; W = w; H = h; goal = seat(); v = { ...goal }; mover.setView(goal); light = null; fx.free(); ground.prepare(goal, T, scale); born = null; ver++; lay(); },
     repaint() { last = ''; }, pause() { clock.pause(); if (sheets) sheets.clear(); }, resume() { if (clock.paused) { clock.resume(); lt = now(); last = ''; if (!ground.ready) { ground.prepare(goal, T, scale); } } },
+    /* 停在这一格：钟不走，图留着（pause 会把图放掉）。松开接着走，中间不算过了时间 */
+    freeze(on) { if (on) clock.pause(); else if (clock.paused) { clock.resume(); lt = now(); last = ''; } },
     /* 隔一帧再做 */
     soon(fn) { after('soon', 34, fn); },
     stop() { s.gone(); clock.pause(); if (sheets) sheets.clear(); if (old) old.g.free(); old = null; ground.free(); born = null; fx.free(); things.clear(); card = null; if (pad.c) { pad.c.width = pad.c.height = 1; pad.c = null; } if (buf) { buf.c.width = buf.c.height = 1; if (buf.t) buf.t.width = buf.t.height = 1; buf = null; } if (glow) { glow.c.width = glow.c.height = 1; glow = null; } last = ''; },
     /* 它有没有得画了；图取不到也算，免得一直等 */
     seen() { return !!actor.state.name || sheets && sheets.failed('idle'); },
-    sheets, actor, get view() { return v; }, get ready() { return ground.ready && born != null; }, get pending() { return Object.keys(wait).length; }, get jobs() { return jobs.length; }, get cam() { return cam; }, get theme() { return T; }, get pics() { return things.size; }
+    sheets, actor, get view() { return v; }, get ready() { return ground.ready && born != null; }, get risen() { return born != null && (reduced || now() - born >= RISE); }, get pending() { return Object.keys(wait).length; }, get jobs() { return jobs.length; }, get cam() { return cam; }, get theme() { return T; }, get pics() { return things.size; }
   };
   actor.act('idle'); return s;
 }

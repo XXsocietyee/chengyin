@@ -20,7 +20,7 @@ const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle
 const tallOf = (kind, H) => (kind === 'end' ? 204 : 186) * 0.86 / 0.3 * Math.max(0.62, Math.min(1.05, H / 844));
 /* 「再掷」外面那一圈：平时收着，示范一次就用 1.2 秒扩开、淡掉。不动的那一种归样式表 */
 const RING = { off: 'box-shadow:0 0 0 0 var(--ink)', go: 'box-shadow:0 0 0 22px rgba(127,127,127,0);transition:box-shadow 1.2s ease-out' };   /* ds-ok 照 duel.css */
-const REST = 1500;   // 挂好以后这么久，宠物也画出来了，它那边的循环也停
+const REST = 1500;   // 地面那边没有 settle 的时候：挂好以后这么久，宠物也画出来了，它那边的循环也停
 const OFTEN = ['lens', 'bubStyle', 'tip', 'arrowStyle', 'dotStyle', 'fly', 'starFly', 'trails', 'flatA', 'flatB'], SELDOM = Object.keys(blank()).filter(k => !OFTEN.includes(k));
 
 Component({
@@ -57,9 +57,14 @@ Component({
     /* 挂着的那一份还能不能用：这几样都没变才能直接演 */
     _key(run) { const p = this.properties, k = run && this._kind(run); return run ? JSON.stringify([k, run.need && run.need[SLOT[k]], run.stat && run.stat.luck, run.clue || '', p.pet, !!p.reduced]) : ''; },
     _again() { this._free(); this._open(); },
+    /* 挂好以后等地和宠物也停下来。一开口就要用说话那张，一起解好。图一直没来就到点先歇着，点开照样接着等图 */
+    _settle(by) {
+      if (!this._parked) return; const g = this.selectComponent('#pet'), ok = !g || !g.settle || g.settle(['talk']); if (ok) { if (g && !g.settle && g.rest) this._later(() => { if (this._parked) g.rest(true); }, Math.max(0, by - Date.now())); this._calm = true; return; }
+      this._later(() => this._settle(by), 50);
+    },
     _go() {
       if (!this._parked) return; const p = this.properties, same = this._key(p.run) === this._parked, s = this._s; if (!same) { this._again(); return; }
-      this._parked = ''; const g = this.selectComponent('#pet'); if (g && g.rest) g.rest(false); s.open({ run: p.run, from: (p.data || {}).from }); if (this._s === s) s.start();
+      this._parked = ''; this._calm = false; const g = this.selectComponent('#pet'); if (g && g.rest) g.rest(false); s.open({ run: p.run, from: (p.data || {}).from }); if (this._s === s) s.start();
     },
     _open() {
       const p = this.properties, run = p.run; if (this._s || this._opening || !run || (p.data && p.data.back)) return;
@@ -110,7 +115,7 @@ Component({
         done: r => { this.fireDone(r); if (r.off || r.blocked || r.kind !== 'first') this._leave(); }
       });
       this._opening = false;
-      if (p.park) { this._parked = this._key(run); stage.ready(() => { this._warm(); if (stage.scene.film) stage.scene.draw(); }); this._later(() => { const g = this._parked && this.selectComponent('#pet'); if (g && g.rest) g.rest(true); }, REST); if (this._key(p.run) !== this._parked) this._again(); return; }
+      if (p.park) { this._parked = this._key(run); stage.ready(() => { this._warm(); if (stage.scene.film) stage.scene.draw(); if (this._s === stage) this._settle(Date.now() + REST); }); if (this._key(p.run) !== this._parked) this._again(); return; }
       if (p.run !== run && p.run) stage.flow.receive(p.run);
       stage.open(); if (this._s === stage) { stage.start(); (this._said || []).forEach(q => stage.cue(...q)); if (!canvas) this._said = null; } this._later(() => this._warm(), 200);
     },
@@ -151,7 +156,7 @@ Component({
       if (this._parked) { this._free(); return; } if (this._out) return; this._out = true; this.setData({ out: true }); s.leave(() => {}); this._later(() => this._free(), 460);
     },
     _free() {
-      this._opening = false; this._said = null; this._parked = ''; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout); const s = this._s, c = this._clock; this._s = this._clock = this._cv = null; this._out = false;
+      this._opening = false; this._said = null; this._parked = ''; this._calm = false; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout); const s = this._s, c = this._clock; this._s = this._clock = this._cv = null; this._out = false;
       if (this._lit) { this._lit.free(); this._lit = null; } if (s) { s.free(); if (this.data.live) this.setData({ live: false, out: false, back: false, cvs: [] }); } if (c) c.free();
     },
     _later(f, ms) { const id = setTimeout(() => { const i = this._timers.indexOf(id); if (i >= 0) this._timers.splice(i, 1); f(); }, ms); this._timers.push(id); return id; },
@@ -167,6 +172,8 @@ Component({
 
     /* 给盖在上面的组件用 */
     geo() { return this._s ? this._s.geo() : null; },
+    /* 挂着，而且该备的都备完了、一帧都不走了 */
+    calm() { return !!this._parked && !!this._calm; },
     cue(who, what, args) {
       const q = this._said; if (q) { const i = what === 'by' ? -1 : q.findIndex(k => k[0] === who && k[1] === what); if (i >= 0) q.splice(i, 1); q.push([who, what, args]); }
       return this._s ? this._s.cue(who, what, args) : undefined;

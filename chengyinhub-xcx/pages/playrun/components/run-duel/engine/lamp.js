@@ -22,12 +22,15 @@ function readDie(gl, view, at, paint) {
   v.sort((a, c) => a - c); return v.length > 4 ? v[v.length >> 1] : null;
 }
 function createLamp({ pet, ground, still }) {
-  const me = {}, foe = {}; let py = 0, dn = 0; let da = 0, to = 0, tint = null, n = 0, done = false, was = '';
+  const me = {}, foe = {}; let py = 0, dn = 0; let da = 0, to = 0, tint = null, n = 0, done = false, was = '', early;
   const follow = (q, p, e) => { if (q.x === undefined) { q.x = p.x; q.d = p.d; } q.x += (p.x - q.x) * e; q.d += (p.d - q.d) * e; };
+  const read = (gl, view, at, paint) => { const all = []; for (let i = 0; i < TIMES; i++) { const v = readDie(gl, view, at, () => paint(i * 3.7)); if (v !== null) all.push(v); } return all.length ? all.sort((a, b) => a - b)[all.length >> 1] : null; };
   return {
+    /* 提前挂好的时候先读好多亮，记着；什么时候用上照旧，到时候不用再读画布 */
+    ahead(gl, view, at, paint) { early = read(gl, view, at, paint); },
     /* 挂在骰子画完以后；ready：骰子停在手边、没人碰 */
     /* 返回真：为了读，画布上的东西擦掉了，整张再画一遍 */
-    probe(gl, view, at, ready, paint) { if (done || !ready) { if (!ready) n = 0; return false; } if (++n < 12) return false; done = true; const all = []; for (let i = 0; i < TIMES; i++) { const v = readDie(gl, view, at, () => paint(i * 3.7)); if (v !== null) all.push(v); } const d = all.length ? all.sort((a, b) => a - b)[all.length >> 1] : null; if (d === null) return true; const w = under(ground, d); to = w.a; tint = w.c.map(Math.round); return true; },
+    probe(gl, view, at, ready, paint) { if (done || !ready) { if (!ready) n = 0; return false; } if (++n < 12) return false; done = true; const d = early === undefined ? read(gl, view, at, paint) : early; if (d === null) return true; const w = under(ground, d); to = w.a; tint = w.c.map(Math.round); return true; },
     step(dt, die, body) {
       const e = still ? 1 : 1 - Math.exp(-dt * 6); follow(me, { x: die.x, d: -die.z }, e); follow(foe, body, 1); da += (to - da) * e; if (Math.abs(to - da) < 0.01) da = to;
       const k = [me.x * 8, me.d * 8, foe.x * 8, foe.d * 8, da * 20].map(Math.round).join(); if (k === was) return; was = k;

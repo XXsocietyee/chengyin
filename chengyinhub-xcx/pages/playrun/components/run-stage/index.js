@@ -20,6 +20,7 @@ const SLOW = 8000;
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
 const HANDS = ['run-duel', 'run-points', 'run-ball']; // 有 fail() 的
 const GEO = ['run-open', 'run-points', 'run-ball']; // 要知道骰子和宠物站在哪的
+const HELD = ['open', 'points']; // 能先挂好停着的两屏
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const idOf = (part) => (part === 'run-pet' ? '#pet' : `#${part}`);
 
@@ -30,11 +31,13 @@ Component({
     pet: { type: String, value: 'peng' }, // 玩家现在选中的；开局以后以 run.pet 为准
     remote: { type: Boolean, value: false }, // 这一页拿不到画布，要画布的几步送到普通页面演
     page: { type: Object, value: null }, // 故事页手里的资料，见 HOOK.md
+    park: { type: Boolean, value: false }, // 真：开局先挂好、备齐、停着，见 HOOK.md「先备好、先别动」
   },
   data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, gone: false, under: false, over: '', quake: '', still: null, notice: null, wait: false, top: 0, kept: false, back: false },
   observers: {
     'look, pal'(look, pal) { this.setData({ vars: skinVars(look, pal) }); },
     page() { if (this._s) this._paint(); },
+    park(v) { if (!v && this._s) this._go({ type: 'tick', key: '' }); },   // 放开：照现在这一步重新算一遍，少挂的补上
   },
   lifetimes: {
     attached() { this._live = true; this._warm(); },
@@ -104,7 +107,7 @@ Component({
     _go(event) {
       const r = flow.next(this._s, event);
       this._s = r.state;
-      this._v = r.view;
+      this._v = this._held(r.view);
       this._paint();
       this._report();
       r.tell.forEach((m) => (m.type === 'pet-say' ? this._pet('say', [m.payload.text, { ms: 2600 }]) : this.triggerEvent('page', m)));
@@ -137,6 +140,11 @@ Component({
       this._watch();
       this._warm();
     },
+    /* ---------- 先备好、先别动 ---------- */
+    // 停着的时候开局这一屏只挂骰子那块，它自己备齐了停住；字、按钮、这一步的钟都等放开再来
+    _held(v) { return this.data.park && HELD.includes(v.scene) ? { ...v, timers: [], parts: v.parts.filter((p) => p.name === 'run-duel') } : v; },
+    // 都备完了没有。不在开局那两屏就没有要等的
+    calm() { const v = this._v; if (!v || v.scene === 'boot') return false; const c = HELD.includes(v.scene) && this.selectComponent('#run-duel'); return HELD.includes(v.scene) ? !!v.still || (c && c.calm ? c.calm() : !v.parts.length) : true; },
     /* ---------- 骰子提前备好 ---------- */
     // 出发页开着、或者读到能掷的那一段就备；掷着停手；别的时候放掉
     _warm() {
