@@ -128,9 +128,11 @@ function createPet(o) {
     const run = () => ready('quiz', 'walk', () => {
       const far = Math.max(190 * by, W + TALL * by * .65 - sp.x), ms = (x.slow || 620) * far / (190 * by);
       away = false; scene = 'good'; actor.rest(); actor.warm([x.then ? x.then.act : first ? 'cheer' : 'talk']); const late = d => Math.max(d, x.at == null ? 0 : t0 + x.at - now());
+      /* 量回复、等一帧都要时间：屏外那一截省掉，走进来的样子和到的时刻不变 */
+      const cut = Math.min((x.late || 0) + now() - t0 + PAINT, ms * Math.max(0, 1 - (W + TALL * by * .65 - sp.x) / far));
       if (turning) turns.load(x.turns.acts); if (reduced) { go(sp, 0); return x.at ? after('quiz', late(0), act) : act(); }
-      go({ ...sp, x: sp.x + far }, 0); actor.act('walk', ms + 80);
-      after('quiz', PAINT, () => go(sp, ms, 'linear')); after('quiz', late(ms + 20 + PAINT), act);
+      go({ ...sp, x: sp.x + far * (1 - cut / ms) }, 0); actor.act('walk', ms - cut + PAINT + 80);
+      after('quiz', PAINT, () => go(sp, ms - cut, 'linear')); after('quiz', late(ms - cut + 20 + PAINT), act);
     });
     if (scene === 'bad' && !reduced) { go({ ...P, y: H + CELL.h * P.s }, 180, 'down'); after('quiz', 200, run); } else run();
     return p;
