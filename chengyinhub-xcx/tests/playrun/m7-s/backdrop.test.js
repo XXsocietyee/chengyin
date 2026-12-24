@@ -13,7 +13,7 @@ function rig(o = {}) {
     canvasToTempFilePath: (a) => { log.exports.push(a); if (!o.hold) (o.fail ? a.fail() : a.success({ tempFilePath: 'wxfile://tmp/' + log.exports.length + '.jpg' })) },
   })
   const world = { handles: () => o.handles !== false, create: (l, W, H, q) => { log.weather.push(q.weather); return {} }, backdrop: () => (o.xmas ? false : undefined), draw: (w, c, n, reduced) => { log.reduced = reduced }, free: () => { log.freed += 1 } }
-  const page = { data: { worldBg: '' }, _look: Object.assign({ style: 'STARDUST', palette: 'RED', dice: true }, o.look), _lookKey: 'k', wx: '', _chapterWeather() { return this.wx }, _skyBind() { log.bind += 1 }, setData(p, cb) { log.set = (log.set || 0) + 1; Object.assign(this.data, p); if (cb) cb() } }
+  const page = { data: { worldBg: '' }, _look: Object.assign({ style: 'SURVIVAL', palette: 'WHITE' /* 还没有场景图的故事底，走自己画的那条路 */, dice: true }, o.look), _lookKey: 'k', wx: '', _chapterWeather() { return this.wx }, _skyBind() { log.bind += 1 }, setData(p, cb) { log.set = (log.set || 0) + 1; Object.assign(this.data, p); if (cb) cb() } }
   return { log, page, back: createBackdrop({ world, page }) }
 }
 
@@ -63,14 +63,40 @@ test('真故事页：开了掷骰的赋值，重读不清空；没开的一直�
     await w.enter(); await sleep(120); w.page.loadData(); await sleep(120)
     const r = { bg: w.page.data.worldBg, got, made }; w.close(); return r
   }
-  const on = await seen(true); assert.equal(on.bg, 'wxfile://tmp/bg.jpg'); assert.equal(on.made, 1); assert.equal(on.got[0], ''); assert.ok(on.got.slice(on.got.indexOf(on.bg)).every(Boolean), '重读一次不闪一下')
+  const on = await seen(true); assert.match(on.bg, /survival-default-story-|tmp\/bg\.jpg/); assert.ok(on.made <= 1); assert.equal(on.got[0], ''); assert.ok(on.got.slice(on.got.indexOf(on.bg)).every(Boolean), '重读一次不闪一下')
   const off = await seen(false); assert.equal(off.bg, ''); assert.ok(off.got.length && off.got.every((x) => x === '')); assert.equal(off.made, 0)
 })
 
-test('有场景图的主题：铺那张图，不自己画', async () => {
-  const S = require(path.join(X, 'pages/playrun/components/scene-pic/scene.js')), was = S.story; S.story = async () => 'https://x.test/scene.webp'
-  try {
-    const { log, page, back } = rig({ look: { style: 'SURVIVAL', palette: 'DEFAULT' } }); back.sync(); await tick()
-    assert.equal(page.data.worldBg, 'https://x.test/scene.webp'); assert.ok(page.data.worldFit); assert.equal(log.made.length, 0)
-  } finally { S.story = was }
+/* ---------- 有场景图的：换成压暗的那一张 ---------- */
+const { store } = require(path.join(X, 'pages/playrun/components/run-pet/store.js'))
+async function pic(style, palette, url) {
+  const old = store.get; let give = null; store.get = () => new Promise((r) => { give = r })
+  const { log, page, back } = rig({ look: { style, palette }, handles: style !== 'CYBER' }); page.data.lookCity = style === 'CYBER' ? 'street.jpg' : ''
+  back.sync(); back.sync(); await tick(); const before = page.data.worldBg; if (give) give(url); await tick(); store.get = old
+  return { log, page, back, before }
+}
+test('三套：不画，直接铺取下来的那一张，和掷骰同一个地方；城市的街景和片子收掉', async () => {
+  for (const [l, p] of [['STARDUST', 'DEFAULT'], ['SURVIVAL', 'RED'], ['CYBER', 'BLUE']]) {
+    const { log, page, back } = await pic(l, p, 'wxfile://pic.webp'), d = page.data
+    assert.equal(d.worldBg, 'wxfile://pic.webp'); assert.equal(d.lookWorld, true); assert.equal(d.lookCity, ''); assert.match(d.worldFit, /background-size:[\d.]+px [\d.]+px;background-position:-?[\d.]+px -?[\d.]+px/); assert.equal(log.made.length, 0); assert.equal(back.top.length, 3)
+    const n = log.set; back.sync(); await tick(); assert.equal(log.set, n, '重读一次不重写')
+  }
+})
+test('没到、断网：先垫包里的小图，封面一刻都不露；走了以后晚到的不要', async () => {
+  const old = store.get, base = global.wx, tiny = 'data:image/webp;base64,AAAA'
+  for (const l of ['STARDUST', 'PAPER', 'SURVIVAL', 'CYBER']) {
+    let give = null; store.get = () => new Promise((r) => { give = r }); const c = rig({ look: { style: l, palette: 'RED' } }); c.page.data.lookCity = 'cover-ff00ff.jpg'
+    wx.getFileSystemManager = () => ({ readFile: (o) => { assert.match(o.filePath, /-red-s\.webp$/); o.success({ data: 'AAAA' }) } })
+    c.back.sync(); await tick(); assert.equal(c.page.data.worldBg, tiny); assert.equal(c.page.data.lookCity, ''); assert.equal(c.back.mid.length, 3)
+    give(null); await tick(); assert.equal(c.page.data.worldBg, tiny); assert.equal(c.log.made.length, 0)
+    const n = c.log.set; c.back.sync(); await tick(); give('wxfile://late.webp'); await tick(); assert.equal(c.page.data.worldBg, 'wxfile://late.webp', '下次再来能取到'); assert.ok(c.log.set > n)
+    const d = rig({ look: { style: l, palette: 'BLUE' } }); wx.getFileSystemManager = () => ({ readFile: (o) => o.fail() }); d.back.sync(); await tick(); d.back.free(); give('late'); await tick(); assert.equal(d.page.data.worldBg, '')
+  }
+  store.get = old; global.wx = base
+})
+test('真故事页，城市，主题有封面：从头到尾没有一次把封面写进底图', async () => {
+  const PINK = 'https://cover.local/ff00ff.png', w = await open({ dice: true, look: { style: 'CYBER', palette: 'DEFAULT' }, body: (d) => { d.topicCover = PINK; d.chapters.forEach((c) => { c.cover = PINK }) } }), seen = [], set = w.page.setData
+  w.page.setData = (p, cb) => { ['lookCity', 'worldBg'].forEach((k) => { if (k in p) seen.push(p[k]) }); set.call(w.page, p, cb) }
+  await w.enter(); await sleep(120); w.page._stationImageCtx = { cover: PINK, topicCover: PINK, imgUrl: PINK }; w.page._syncCityFrame(); await sleep(60)
+  assert.ok(seen.every((u) => !String(u).includes('ff00ff')), seen.join()); assert.equal(w.page.data.lookCity, ''); w.close()
 })

@@ -254,7 +254,7 @@ Component({
 
     /* ---------- 问答：只点，不打字 ---------- */
     ask(e) {
-      if (!this.k) return; this.wake(); const k = this.k, now = k.now(), id = e.currentTarget.dataset.id; if (id === Q.CHAT) return this.chatOpen(); const r = W.answer(id, this.ctx()); if (!r || this.playing && this.digging || now - (this.askAt || 0) < 450) return; const d = r.do || {}, ms = d.ms || clamp(r.lines.join('').length * 130, 1200, 3600);
+      if (!this.k) return; this.wake(); const k = this.k, now = k.now(), id = e.currentTarget.dataset.id; const r = W.answer(id, this.ctx()); if (!r || this.playing && this.digging || now - (this.askAt || 0) < 450) return; const d = r.do || {}, ms = d.ms || clamp(r.lines.join('').length * 130, 1200, 3600);
       this.chatDrop(); this.askAt = now; this.fireFeel('press'); this.speak(['…']); k.after(this.data.reduced ? 0 : 450, () => { if (!this.gs && this.data.face !== 'end') { this.tray(id); this.reply(r, d, ms); } });
     },
     /* 在外面就先回来再答 */

@@ -63,6 +63,13 @@ class ChapterTextFormatFlowTest {
         ChapterBlockDTO reopened = json.treeToValue(rows.get(0), ChapterBlockDTO.class);
         assertEquals(Boolean.TRUE, reopened.getOptional());
 
+        side.setWho("字".repeat(40));
+        assertEquals(1, ChapterFlowCompiler.compileChapterFlow(Collections.singletonList(chapter(side))).getChapters().size());
+        side.setWho("字".repeat(41));
+        assertRejected(side);
+        main.setWho("字".repeat(21));
+        assertRejected(main);
+
         ChapterBlockDTO divider = new ChapterBlockDTO();
         divider.setType("divider");
         divider.setKey("d");

@@ -4,24 +4,17 @@
    g.work(ms)                      做纹理，最多用 ms 毫秒，返回是否做完；慢手机分几帧做，不卡住进场
    g.paintGround(ctx, view, theme, t, camera)   画一帧。camera：{s 走了多远, light 光在哪, alpha}
    g.free()
-   掷骰（theme.duel）：镜头不走，整块地按屏幕像素算一次存成一张，每帧只贴图。算法和原型 stage.js 的 FSH 逐条对应。
+   掷骰和别的场景图（theme.kind 是 pic）：地是 ../scene-pic 里的图，这里只管骰子脚下调过颜色的那一摊。
    实地：一张能循环的俯视纹理，按行贴出透视；镜头往前，纹理往后退。算法对应 play3d.js 的 GFS。 */
-const { H, N, step, rng } = require('./noise.js');
-const { hair, specks, aged, rules } = require('./sheet.js');
+const { H, N, step } = require('./noise.js');
 const { EYE, focal, dOfY, yOfD, pxAt } = require('./lens.js');
 const { rgb, rgba } = require('./themes.js');
-const { paper } = require('./paper.js');
-const MELT = 170, S0 = 130, CELL = 8, SEE = 46, SLIM = .5;
-const SLICE = 3;   // 新的纸本：一次最多做这么多毫秒就让出去
+const MELT = 170, S0 = 130, CELL = 8, SLIM = .5;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* 上缘融进故事页的底色：离地平线 170 像素以内慢慢没有，看不出边 */
 const melt = (v, y) => step(0, 1, (y - v.hor) / MELT);
 /* 原型里骰子和宠物脚下那两摊光的中心：骰子在 dist(Y(.93))，宠物在 dist(Y(.40)) */
 function homeLight(v) { const Y = r => 200 + (v.h - 350) * r, d = dOfY(v, Y(.40)); return { die: { X: 0, d: dOfY(v, Y(.93)) }, pet: { X: -v.w * d / focal(v.h) * .1, d } }; }
-function glowAt(L, X, d) {
-  const a = (X - L.die.X) / 3.3, b = (-d + L.die.d + 1.6) / 5.4, e = (X - L.pet.X) / 9, f = (-d + L.pet.d + 3) / 11;
-  return Math.max(Math.exp(-a * a - b * b), Math.exp(-e * e - f * f) * .9);
-}
 function create(make) {
   let job = null, want = '';
   const cv = (w, h) => { const c = make(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); const o = { c, x: c.getContext('2d') }; mine.add(o); return o; };
@@ -37,74 +30,18 @@ function create(make) {
   const BLACK = [0, 0, 0], WHITE = [255, 255, 255];
 
   /* ---------- 掷骰 ---------- */
-  /* 一颗一颗的亮点（星尘、雪上的反光）。和着色器 grain() 同一批格子 */
-  function grains(v, s, off, r, den, each) {
-    const f = focal(v.h), d0 = dOfY(v, v.h) - 1, i0 = Math.floor((off - S0 - SEE) * s), i1 = Math.ceil((off - S0 - d0) * s);
-    for (let iy = i0; iy <= i1; iy++) { const dm = -((iy + .5) / s - off) - S0; if (dm < d0 || dm > SEE) continue; const half = v.w / 2 * dm / f + 1;
-      for (let ix = Math.floor((off - half) * s); ix <= (off + half) * s; ix++) { const b = H(ix + 4.4, iy + 4.4); if (b > .9) continue; const X = (ix + .5 + (H(ix + 1.7, iy + 1.7) - .5) * .7) / s - off, d = -((iy + .5 + (H(ix + 9.2, iy + 9.2) - .5) * .7) / s - off) - S0; if (d < d0 || b > den(X, d)) continue;
-        const px = pxAt(v, d), ax = Math.max(r, .8 * s / px), ay = Math.max(r, .8 * s * d / EYE / px); each(v.w / 2 + X * px, yOfD(v, d), Math.max(.5, ax / s * px * .8), Math.max(.5, ay / s * px * EYE / d * .8), clamp(r * r / (ax * ay) * 3, 0, 1), b, X, d); } }
-  }
-  const dot = (x, X, y, rx, ry) => { if (rx < 1.1) x.fillRect(X - rx, y - ry, rx * 2, ry * 2); else { x.beginPath(); x.ellipse(X, y, rx, Math.max(.4, ry), 0, 0, 6.2832); x.fill(); } };
   /* 地上的一个长方形，四个角按透视落到屏幕 */
   const slab = (x, v, X0, X1, d0, d1) => { const a = pxAt(v, d0), b = pxAt(v, d1), c = v.w / 2, y0 = yOfD(v, d0), y1 = yOfD(v, d1); x.beginPath(); x.moveTo(c + X0 * a, y0); x.lineTo(c + X1 * a, y0); x.lineTo(c + X1 * b, y1); x.lineTo(c + X0 * b, y1); x.fill(); };
 
-  /* 故事那张纸：底色、絮、纤维、金箔、红格 */
-  function sheet(T) {
-    const P = T.sheet, W = 410, Hh = 864, o = cv(W, Hh), x = o.x, r = rng(T.pal.length * 31 + 7), k = W * Hh / (390 * 844), n = cv(48, 96), nd = dark => { const im = n.x.createImageData(48, 96); for (let i = 0; i < im.data.length; i += 4) { im.data[i] = im.data[i + 1] = im.data[i + 2] = dark ? 0 : 255; im.data[i + 3] = r() * 255; } n.x.putImageData(im, 0, 0); };
-    x.fillStyle = rgba(P.base, 1); x.fillRect(0, 0, W, Hh); x.imageSmoothingEnabled = true;
-    [[150, 1], [52, .6], [18, .35]].forEach(([c, a]) => [0, 1].forEach(dk => { nd(dk); x.globalAlpha = P.cloud * a * (dk ? (P.light ? .8 : 1.2) : 1); x.drawImage(n.c, 0, 0, Math.min(48, Math.ceil(W / c)), Math.min(96, Math.ceil(Hh / c)), 0, 0, W, Hh); })); x.globalAlpha = 1;
-    /* 纤维按深浅各分四档一起描，三千根只描八次 */
-    const bin = Array.from({ length: 8 }, () => []); for (let i = 0; i < P.n * k; i++) { const L = P.len[0] + Math.pow(r(), 1.6) * (P.len[1] - P.len[0]); bin[(r() < .55 ? 0 : 4) + Math.floor(r() * 4)].push([r() * W, r() * Hh, L, r() * 6.28, (r() - .5) * (P.thin ? .5 : .7)]); }
-    bin.forEach((b, i) => { x.strokeStyle = rgba(i < 4 ? P.dark : P.pale, P.a[0] + (i % 4 + .5) / 4 * (P.a[1] - P.a[0])); x.lineWidth = .8; x.beginPath(); b.forEach(([a, c, L, g, e]) => { hair(x, a, c, L, g, e); }); x.stroke(); });
-    specks(x, P.speck * k, W, Hh, r);
-    aged(x, P, W, Hh);
-    if (P.gold) for (let i = 0; i < P.gold * k; i++) { const a = r() * W, b = r() * Hh, s = .5 + Math.pow(r(), 5) * 4.5; x.fillStyle = 'rgba(' + (206 + r() * 30 | 0) + ',' + (164 + r() * 30 | 0) + ',' + (80 + r() * 30 | 0) + ',' + (.35 + r() * .45).toFixed(2) + ')'; x.beginPath(); for (let j = 0; j < 4; j++) { const g = j / 4 * 6.28 + r(), q = s * (.4 + r() * .8); x.lineTo(a + Math.cos(g) * q, b + Math.sin(g) * q); } x.fill(); }
-    if (T.ruled) { rules(x, W, Hh); }
-    const m = cv(W * 2, Hh); m.x.drawImage(o.c, 0, 0); m.x.save(); m.x.translate(W * 2, 0); m.x.scale(-1, 1); m.x.drawImage(o.c, 0, 0); m.x.restore(); nil(o); nil(n);
-    return m;
-  }
-  function creases(x, v, T) { // 折痕：一侧亮一侧暗
-    const a0 = T.light ? .10 : .13, U = 410 / 62.2, d0 = dOfY(v, v.h) - 1; const rows = (f) => { for (let y = v.hor + 4; y < v.h; y += 6) { const m = melt(v, y + 3); f(dOfY(v, y + 6.4), dOfY(v, y), m); } };
-    if (!T.ruled) for (let i = -3; i <= 4; i++) { const X = (i - .5) * U; rows((a, b, m) => { for (let j = 0; j < 5; j++) { const w = .06 * U / 5, k = .6 * a0 * m * (1 - (j + .5) / 5); x.fillStyle = 'rgba(255,255,255,' + k.toFixed(3) + ')'; slab(x, v, X + j * w, X + (j + 1) * w, a, b); x.fillStyle = 'rgba(0,0,0,' + k.toFixed(3) + ')'; slab(x, v, X - (j + 1) * w, X - j * w, a, b); } }); }
-    for (let i = 1; i < 5; i++) { const d = 9.7 + i * 21; for (let j = 0; j < 5; j++) { const w = .07 * 21 / 5, m = .22 * a0 * melt(v, yOfD(v, d)) * (1 - (j + .5) / 5), X = v.w * d / focal(v.h); if (d - 2 < d0) continue; x.fillStyle = 'rgba(255,255,255,' + m.toFixed(3) + ')'; slab(x, v, -X, X, d - (j + 1) * w, d - j * w); x.fillStyle = 'rgba(0,0,0,' + m.toFixed(3) + ')'; slab(x, v, -X, X, d + j * w, d + (j + 1) * w); } }
-  }
-  /* 地上的星点：越靠近那两摊光越密越亮。分三遍画，一遍一种大小 */
-  const stars = ({ v, T }, L, x, tw) => [[1.1, 0, .075, .55, .9, 1.1], [2.3, 3.3, .10, .75, .62, .7], [4.7, 7.1, .13, .9, .38, .4]].map(([s, off, r, den, w, sp], i) => () => { const G = (X, d) => glowAt(L, X, d); grains(v, s, off, r, (X, d) => den * clamp(G(X, d) * 1.25 + .16, 0, 1), (X, y, rx, ry, k, b, wx, d) => { const a = Math.min(.95, w * k * (.5 + G(wx, d) * .75)) * melt(v, y) * (rx < 1.1 ? .77 : 1);   /* 小的按方块填，面积比圆点大三成，淡一点补回来 */ if (a < .015) return; if (!i && a > .3 && tw.length < 90) return void tw.push([X, y, rx, ry, a, b, sp, wx, d]); x.fillStyle = rgba(T.ink, a * (.55 + .45 * Math.sin(b * 90))); dot(x, X, y, rx, ry); }); });
-  /* 灯挪走又停稳了：星点照新地方在另一张上重画，一帧画一遍，三帧画完，再用三百毫秒换过去。灯还在动就不画 */
-  const REST = .12, SWAP = .3, away = (a, b) => Math.max(Math.hypot(a.die.X - b.die.X, a.die.d - b.die.d), Math.hypot(a.pet.X - b.pet.X, a.pet.d - b.pet.d)) > 1.2;
-  function restar(o, L, t, still) {
-    if (o.past && (still || t - o.past.t > SWAP || t < o.past.t)) { nil(o.past.layer); o.past = null; }
-    if (!o.seen || o.seen.k !== lightKey(L)) { o.seen = { k: lightKey(L), t }; if (o.next) { nil(o.next.layer); o.next = null; } if (!still) return; }
-    if (!o.next) { if (o.past || !away(L, o.lit) || !still && t - o.seen.t < REST) return; const layer = cv(o.layer.c.width, o.layer.c.height), tw = []; layer.x.setTransform(o.sc, 0, 0, o.sc, 0, -o.v.hor * o.sc); o.next = { layer, tw, lit: { die: { ...L.die }, pet: { ...L.pet } }, todo: stars(o, L, layer.x, tw) }; }
-    do o.next.todo.shift()(); while (still && o.next.todo.length); if (o.next.todo.length) return;
-    o.past = { layer: o.layer, tw: o.tw, t }; Object.assign(o, { layer: o.next.layer, tw: o.next.tw, lit: o.next.lit, next: null }); if (o.comp) { nil(o.comp); o.comp = null; } if (still) restar(o, L, t, still);
-  }
-  /* 手撕纸和折纸城，画法在 paper.js */
-  function tornJob(v, T, sc) { const torn = paper(v, T, sc, cv, strips); return { kind: 'duel', v, T, sc, torn, tasks: torn.tasks, tw: [], rest: homeLight(v) }; }
-  /* 宠物踩在纸上：脚底一块实影，顺着光往右下拖一条薄的 */
-  function tread(x, o, L) {
-    const { v, T } = o, k = T.light ? .62 : .9; if (!o.spot) { const s = o.spot = cv(48, 48), im = s.x.createImageData(48, 48); for (let i = 0; i < 2304; i++) { const a = (i % 48 - 23.5) / 12, b = (Math.floor(i / 48) - 23.5) / 12; im.data[i * 4] = 13; im.data[i * 4 + 1] = 6; im.data[i * 4 + 3] = 255 * Math.exp(-(a * a + b * b) * 1.25) * step(2, 1.6, Math.hypot(a, b)); } s.x.putImageData(im, 0, 0); }
-    const a0 = x.globalAlpha; [[2.6, 1.7, 4.6, 2.3, .34], [.2, .35, 3.6, 1.3, .62]].forEach(([X, z, rx, rz, a]) => { const d = Math.max(6, L.pet.d - z), p = pxAt(v, d), y = yOfD(v, d), t = yOfD(v, d + rz * 2), b = yOfD(v, Math.max(5, d - rz * 2)); x.globalAlpha = a0 * a * k; x.drawImage(o.spot.c, 0, 0, 48, 24, v.w / 2 + (L.pet.X + X - rx * 2) * p, t, rx * 4 * p, y - t); x.drawImage(o.spot.c, 0, 24, 48, 24, v.w / 2 + (L.pet.X + X - rx * 2) * p, y, rx * 4 * p, b - y); }); x.globalAlpha = a0;
-  }
-  function duelJob(v, T, sc) {
-    if (T.kind === 'pic') return { kind: 'pic', v, T, sc, tasks: [], tw: [], rest: homeLight(v) };
-    const o = { kind: 'duel', v, T, sc, layer: cv(v.w * sc, (v.h - v.hor) * sc), tasks: [], tw: [], rest: homeLight(v) }, x = o.layer.x, L = o.rest; x.setTransform(sc, 0, 0, sc, 0, -v.hor * sc); x.imageSmoothingEnabled = true;
-    const once = f => o.tasks.push(() => { f(); return true; });
-    if (T.kind === 'star') { o.lit = L; stars(o, L, x, o.tw).forEach(once); }
-    if (T.kind === 'sheet') { let s = null; once(() => { s = sheet(T); }); once(() => { const U = 410 / 62.2; strips(x, v, { levels: [s], w: U * 2, h: 864 / 62.2, flip: 1, x0: -U / 2 }, d => (d - 9.7) / (864 / 62.2), y => melt(v, y), sc); creases(x, v, T); nil(s); }); }
-    return o;
-  }
   const lightKey = L => [L.die.X, L.die.d, L.pet.X, L.pet.d].map(n => n.toFixed(1)).concat(L.dc || '', L.da || 0).join();
   /* 骰子脚下调过的那一摊盖住底下几成 */
   const cover = (L, X, d) => { const a = (X - L.die.X) / 3.3, b = (L.die.d - d + 1.6) / 5.4; return Math.min(1, Math.exp(-a * a - b * b) * 1.25) * (L.da || 0); };
-  /* 那一摊光：很软，用很小的一张图放大。光挪了才重算。星尘分两张：光在星点下面，骰子脚下调过的那一摊盖在星点上面，和网页的先后一样 */
+  /* 骰子脚下调过颜色的那一摊：很软，用很小的一张图放大。光挪了才重算 */
   function light(o, L) {
-    const { v, T } = o, star = T.kind === 'star', w = Math.ceil(v.w / CELL) + 1, h = Math.ceil((v.h - v.hor) / CELL) + 1, key = lightKey(L); if (o.lk === key) return; o.lk = key; if (!o.field) o.field = cv(w, h); if (star && !o.shade) o.shade = cv(w, h);
+    const { v, T } = o, w = Math.ceil(v.w / CELL) + 1, h = Math.ceil((v.h - v.hor) / CELL) + 1, key = lightKey(L); if (o.lk === key) return; o.lk = key; if (!o.field) o.field = cv(w, h);
     const put = (f, dot) => { const im = f.x.createImageData(w, h), q = [0, 0, 0, 0]; for (let y = 0; y < h; y++) { const sy = v.hor + y * CELL, m = melt(v, sy), d = dOfY(v, sy), k = d / focal(v.h); if (m > .003) for (let x = 0; x < w; x++) { q[0] = q[1] = q[2] = q[3] = 0; dot(q, (x * CELL - v.w / 2) * k, d);
       const i = (y * w + x) * 4, a = q[3]; if (a > .001) { im.data[i] = q[0] / a; im.data[i + 1] = q[1] / a; im.data[i + 2] = q[2] / a; im.data[i + 3] = a * m * 255; } } } f.x.putImageData(im, 0, 0); };
-    const tone = (q, X, d) => { if (L.da) over(q, L.dc, cover(L, X, d) * (T.kind === 'pic' ? .5 : 1)); };
-    if (T.kind === 'pic') { put(o.field, tone); return; }
-    put(o.field, (q, X, d) => { const g = glowAt(L, X, d); over(q, T.lit, g * T.pool * (o.torn ? (T.light ? .9 : .7) : T.kind === 'sheet' ? 1 + .25 * N(X * 3, (-S0 - d) * 3) : 1)); if (T.kind === 'sheet' && !o.torn) over(q, BLACK, (1 - g) * (T.light ? .035 : .10)); if (!star) tone(q, X, d); }); if (star) put(o.shade, tone);
+    put(o.field, (q, X, d) => { if (L.da) over(q, L.dc, cover(L, X, d) * .5); });
   }
 
   /* ---------- 实地 ---------- */
@@ -144,39 +81,21 @@ function create(make) {
   }
 
   const keyOf = (v, T, sc) => T.key + '|' + (T.duel ? [v.w, v.h, Math.round(v.hor)].join() : [v.w, v.h, 'land'].join()) + '|' + sc.toFixed(3);
-  /* 纸本：plain 为真（减弱动态、内存紧）、或者新的画到一半出错（画布拿不到），就用原来那块纸；原来那块也画不出来就只剩故事页自己的纸 */
-  let broke = false; const torn = T => T.kind === 'sheet' && !(broke || me.plain && me.plain());
-  const start = (v, T, sc) => { if (torn(T)) try { return tornJob(v, T, sc); } catch (e) { broke = true; } return (T.duel ? duelJob : landJob)(v, T, sc); };
-  const bare = (v, T, sc) => ({ kind: 'bare', v, T, sc, tasks: [], tw: [] });
-  function prepare(v, T, sc) { const k = keyOf(v, T, sc || 1) + (torn(T) ? '|torn' : ''); if (k === want) return !job.tasks.length; drop(); want = k; job = T.kind === 'sheet' ? tried(() => start({ ...v }, T, sc || 1), () => bare({ ...v }, T, sc || 1)) : start({ ...v }, T, sc || 1); return false; }
-  function tried(f, g) { try { return f(); } catch (e) { return g(); } }
+  function prepare(v, T, sc) { const k = keyOf(v, T, sc || 1); if (k === want) return !job.tasks.length; drop(); want = k; job = T.kind === 'pic' ? { kind: 'pic', v: { ...v }, T, sc: sc || 1, tasks: [], rest: homeLight(v) } : landJob({ ...v }, T, sc || 1); return false; }
   function work(ms) {
-    if (!job) return true; const end = Date.now() + (job.torn ? Math.min(ms, SLICE) : ms);
-    while (job.tasks.length) { if (job.T.kind !== 'sheet') { if (job.tasks[0](end)) job.tasks.shift(); } else { const j = job; try { if (j.tasks[0](end)) j.tasks.shift(); } catch (e) { drop(); if (j.torn) { broke = true; job = tried(() => duelJob(j.v, j.T, j.sc), () => bare(j.v, j.T, j.sc)); } else job = bare(j.v, j.T, j.sc); } } if (Date.now() >= end) break; } return !job.tasks.length;
+    if (!job) return true; const end = Date.now() + ms;
+    while (job.tasks.length) { if (job.tasks[0](end)) job.tasks.shift(); if (Date.now() >= end) break; } return !job.tasks.length;
   }
-  /* 现在这块还合不合适：打开减弱动态、内存紧了以后，要换成原来那块 */
-  const stale = () => !!job && !!job.torn && !torn(job.T);
   function paintGround(x, v, T, t, cam) {
     cam = cam || {}; if (!job || job.T !== T || job.tasks.length) return false; const a = cam.alpha == null ? 1 : cam.alpha; if (a <= 0) return true; x.save();
-    if (job.kind === 'bare') { x.restore(); return true; }
     if (job.kind === 'pic') { const o = job, L = cam.light || o.rest; if (L.da) { light(o, L); x.globalAlpha = a; x.imageSmoothingEnabled = true; x.drawImage(o.field.c, -CELL / 2, v.hor - CELL / 2, (Math.ceil(v.w / CELL) + 1) * CELL, (Math.ceil((v.h - o.v.hor) / CELL) + 1) * CELL); } x.restore(); return true; }
-    if (job.torn) { /* 光、镜头、宠物都没动就合成一张，每帧只贴一次；在动就一层层贴 */
-      const o = job, L = cam.light || o.rest, top = cam.top || 0, Y = top + Math.round((v.hor - top) * o.sc) / o.sc, w = (Math.ceil(v.w / CELL) + 1) * CELL, h = (Math.ceil((v.h - o.v.hor) / CELL) + 1) * CELL, eye = cam.eye, k = lightKey(L) + '|' + (eye ? eye.dz.toFixed(3) + ',' + eye.dx.toFixed(3) : '') + '|' + !!cam.gone + '|' + (cam.far || 0), up = o.torn.up;
-      const all = c => { c.imageSmoothingEnabled = true; o.torn.put(c, Y, eye, cam.far); light(o, L); c.drawImage(o.field.c, -CELL / 2, Y - CELL / 2, w, h); if (!cam.gone) tread(c, o, L); };
-      x.globalAlpha = a; if (o.ck === k && a === 1) { if (o.ok !== k) { const q = o.comp || (o.comp = cv(v.w * o.sc, (v.h - v.hor + up) * o.sc)); q.x.setTransform(1, 0, 0, 1, 0, 0); q.x.clearRect(0, 0, q.c.width, q.c.height); q.x.setTransform(o.sc, 0, 0, o.sc, 0, (up - Y) * o.sc); all(q.x); o.ok = k; } x.drawImage(o.comp.c, 0, Y - up, o.comp.c.width / o.sc, o.comp.c.height / o.sc); } else all(x); o.ck = k; x.restore(); return true; }
-    if (job.kind === 'land') { const o = job, s = cam.s == null ? S0 : cam.s, k = s.toFixed(3) + '|' + v.hor.toFixed(2); if (!o.levels.length) { x.restore(); return true; }
+    { const o = job, s = cam.s == null ? S0 : cam.s, k = s.toFixed(3) + '|' + v.hor.toFixed(2); if (!o.levels.length) { x.restore(); return true; }
       /* 镜头停住以后存成一张，之后每帧只贴图；走动时先画在一张小的上再放大，动着看不出 */
       if (k !== o.at) { o.at = k; o.kept = 0; const z = o.sc * SLIM, w = Math.ceil(v.w * z), hh = Math.ceil((v.h - v.hor) * z); if (!o.comp || o.comp.c.width !== w || o.comp.c.height !== hh) { if (o.comp) { o.comp.c.width = w; o.comp.c.height = hh; } else o.comp = cv(w, hh); } const q = o.comp; q.x.setTransform(1, 0, 0, 1, 0, 0); q.x.clearRect(0, 0, w, hh); q.x.setTransform(z, 0, 0, z, 0, -v.hor * z); q.x.imageSmoothingEnabled = true; land(q.x, { ...o, sc: z }, v, s, 1, 1); x.globalAlpha = a; x.drawImage(q.c, 0, v.hor, w / z, hh / z); } else { if (!o.kept) { const lh = Math.ceil((v.h - v.hor) * o.sc + 2); if (!o.layer || o.layer.c.height < lh) { if (o.layer) nil(o.layer); o.layer = cv(v.w * o.sc, lh); }   /* 地平线抬高了，地就长一截 */
         const q = o.layer; q.x.setTransform(1, 0, 0, 1, 0, 0); q.x.clearRect(0, 0, q.c.width, q.c.height); q.x.setTransform(o.sc, 0, 0, o.sc, 0, -v.hor * o.sc); q.x.imageSmoothingEnabled = true; land(q.x, o, v, s, 1); o.kept = 1; } x.globalAlpha = a; const top = cam.top || 0; x.drawImage(o.layer.c, 0, top + Math.round((v.hor - top) * o.sc) / o.sc, o.layer.c.width / o.sc, o.layer.c.height / o.sc); } }
-    else { const o = job, y0 = v.hor, L = cam.light || o.rest, w = (Math.ceil(v.w / CELL) + 1) * CELL, h = (Math.ceil((v.h - o.v.hor) / CELL) + 1) * CELL, glow = () => { light(o, L); x.imageSmoothingEnabled = true; x.drawImage(o.field.c, -CELL / 2, y0 - CELL / 2, w, h); }; x.globalAlpha = a;
-      /* 光没挪的时候，光和地合成一张，每帧只贴一次；对齐到整像素，贴得快也不糊 */
-      const top = cam.top || 0, Y = top + Math.round((y0 - top) * o.sc) / o.sc, put = c => x.drawImage(c, 0, Y, c.width / o.sc, c.height / o.sc), k = lightKey(L); if (T.kind === 'star') restar(o, L, t, cam.still); const one = !o.past && o.ck === k;
-      if (one) { if (!o.comp) { const q = o.comp = cv(o.layer.c.width, o.layer.c.height); q.x.imageSmoothingEnabled = true; const g = f => { light(o, L); q.x.drawImage(o[f].c, -CELL / 2 * o.sc, -CELL / 2 * o.sc, w * o.sc, h * o.sc); }; if (T.kind === 'star') g('field'); q.x.drawImage(o.layer.c, 0, 0); if (T.kind !== 'star') g('field'); else if (L.da) g('shade'); } put(o.comp.c); }
-      else { if (o.comp) { nil(o.comp); o.comp = null; } o.ck = k; if (T.kind === 'star') glow(); if (o.past) { const u = clamp((t - o.past.t) / SWAP, 0, 1); x.globalAlpha = a * (1 - u); put(o.past.layer.c); x.globalAlpha = a * u; } put(o.layer.c); x.globalAlpha = a; if (T.kind === 'star' && L.da) x.drawImage(o.shade.c, -CELL / 2, y0 - CELL / 2, w, h); }
-      if (!one && T.kind !== 'star') glow(); const u = o.past ? clamp((t - o.past.t) / SWAP, 0, 1) : 1, all = o.past ? o.past.tw.map(q => [q, 1 - u]).concat(o.tw.map(q => [q, u])) : null; (all || o.tw).forEach(z => { const q = all ? z[0] : z; x.fillStyle = rgba(T.ink, a * (all ? z[1] : 1) * (1 - (L.da ? cover(L, q[7], q[8]) : 0)) * q[4] * (.55 + .45 * Math.sin((cam.still ? 0 : t) * q[6] + q[5] * 90))); dot(x, q[0], q[1] - o.v.hor + y0, q[2], q[3]); }); }
     x.restore(); return true;
   }
-  const me = { plain: null, prepare, work, paintGround, stale, get torn() { return !!job && !!job.torn; }, get ready() { return !!job && !job.tasks.length; }, free() { drop(); job = null; want = ''; } };
+  const me = { prepare, work, paintGround, get ready() { return !!job && !job.tasks.length; }, free() { drop(); job = null; want = ''; } };
   return me;
 }
 module.exports = { create, homeLight, melt, MELT, S0 };

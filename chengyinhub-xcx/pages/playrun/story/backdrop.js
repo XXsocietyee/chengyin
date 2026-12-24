@@ -24,24 +24,26 @@ function createBackdrop({ world, page }) {
     return s.map((v) => Math.round(v / (d.length / 4)));
   };
   const cancel = () => { if (job) { clearTimeout(job.timer); drop(job); job = null; } };
-  /* 有场景图的：和掷骰那一屏同一个地方，压暗的那一张。没取到（断网）再照老办法画 */
+  /* 有场景图的：和掷骰那一屏同一个地方，压暗的那一张。没到先垫包里的小图，封面、街景一刻都不露 */
   let asked = '';
   function pic(look, key, else_) {
     const l = low(look.style, 'stardust'), p = low(look.palette, 'default'), id = l + '.' + p;
-    if (!S.setOf(l, p)) return false;
+    if (!S.hasStory(l, p)) return false;
     if (done[key] && done[key].pic) { show(done[key]); return true; }
     if (asked === key) return true;
     asked = key;
-    S.story(l, p).then((url) => {
+    let small = false;
+    const base = S.dusk(l, p).then((url) => { if (url && asked === key) { small = true; show({ url, ...S.tones(l, p) }); } });
+    S.story(l, p).then((url) => base.then(() => url)).then((url) => {
       if (asked !== key) return;
       asked = '';
-      if (!url) { else_(); return; }
+      if (!url) { if (!small) else_(); return; }   // 断网：留着包里那张小的；连小的都读不了才自己画
       show(done[key] = { url, pic: id, ...S.tones(l, p) });
     });
     return true;
   }
   function show(q) {
-    const w = wx.getWindowInfo(), d = page.data, fit = S.cover(w.windowWidth, w.windowHeight, 32);
+    const w = wx.getWindowInfo(), d = page.data, fit = S.cover(w.windowWidth, w.windowHeight, 32) + ';transition:background-image .4s';
     me.top = q.top; me.mid = q.mid; me.ink = null;
     if (d.worldBg === q.url && d.worldFit === fit && !d.lookCity) return;
     page.setData({ worldBg: q.url, worldFit: fit, lookWorld: true, lookDepth: [-10, -8], lookGlass: false, lookCity: '', lookCityVideo: '', lookCityCredit: '' }, () => page._skyBind());

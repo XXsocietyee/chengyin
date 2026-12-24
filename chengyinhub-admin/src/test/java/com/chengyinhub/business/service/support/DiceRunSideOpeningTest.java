@@ -31,6 +31,16 @@ class DiceRunSideOpeningTest {
         }
     }
 
+    @Test
+    void aWrongAnswerGetsTheLineWrittenForIt() throws Exception {
+        JsonNode spell = JSON.readTree("{\"kind\":\"spell\",\"kit\":\"hangman\",\"no\":\"再想想。\",\"config\":{}}");
+        DiceRunJudge.WrongReply authored = (block, kit, text) ->
+                block.path(kit).path("enabled").asBoolean() && "快来".equals(text) ? "她从来不催人。" : "";
+        assertEquals("她从来不催人。", DiceRunSide.wrong(spell, JSON.createObjectNode().put("text", "快来"), authored));
+        assertEquals("她从来不催人。", DiceRunSide.wrong(spell, JSON.createObjectNode().put("input", "快来"), authored));
+        assertEquals("再想想。", DiceRunSide.wrong(spell, JSON.createObjectNode().put("input", "回来"), authored));
+    }
+
     private static Set<String> shown(String word) throws Exception {
         Set<String> out = new HashSet<>();
         for (String answer : ANSWERS) {

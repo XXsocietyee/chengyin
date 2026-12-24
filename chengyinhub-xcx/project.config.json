@@ -256,14 +256,6 @@
         "type": "file"
       },
       {
-        "value": "pages/playrun/components/run-card/HOOK.md",
-        "type": "file"
-      },
-      {
-        "value": "pages/playrun/components/run-card/demo.js",
-        "type": "file"
-      },
-      {
         "value": "pages/playrun/components/run-die-film/HOOK.md",
         "type": "file"
       },
