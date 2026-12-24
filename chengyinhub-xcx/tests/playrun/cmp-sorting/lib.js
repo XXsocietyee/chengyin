@@ -52,7 +52,8 @@ function driver(page, isP, clip, state) {
   S.burst = async () => { const zero = await page.evaluate(() => TRACE.length - 1); const J = (S.shake = []); for (let i = 0; i <= 12; i++) { const ms = Math.round(i * 2 * F); if (i) { await S.go(F); await page.evaluate(() => PAY(true)); await S.go(F); } else await page.evaluate(() => PAY(true)); S.pics['b' + i] = await page.screenshot({ clip }); await page.evaluate(() => PAY(false)); const q = (await page.evaluate(BOXES, isP)), n = (k) => (q[k] ? [...q[k].split(' ').slice(0, 2).map(Number), Number(q[k].split(' a')[1])] : null); J.push({ ms, 题面: n('题面'), 提示: n('提示') }); } S.more = async () => { await S.go(2200); S.trace = await page.evaluate(() => TRACE); S.at0 = zero; }; };
   // 走到 fn(状态) 成立的那一帧，从这里重新数毫秒
   S.until = async (fn, why, max = 15000) => { for (let i = 0; i < max; i += F) { const s = await S.st(); if (s && fn(s)) { S.zero(); return s; } await S.go(F); } throw new Error(`${isP ? '网页' : '小程序'}等不到${why}：${JSON.stringify(await S.st())}`); };
-  const hand = (t, p) => page.evaluate(([k, q]) => window.F[k](q), [t, [p[0] + clip.x, p[1] + clip.y]]);
+  // 手指事件里起的动画当场按住，不然等下一帧时会按真时间走掉（末世画得慢，那圈红光整个漏过）
+  const hand = (t, p) => page.evaluate(([k, q]) => { window.F[k](q); PUMP(0); }, [t, [p[0] + clip.x, p[1] + clip.y]]);
   // keep：走完不松手；stop(状态)：走到它成立就停在那儿不松手，从那一帧数毫秒。
   // 沿一串点走；mid = {几成: 名字} 走到那里截一张
   S.drag = async (P, ms, mid = {}, keep, stop) => {
