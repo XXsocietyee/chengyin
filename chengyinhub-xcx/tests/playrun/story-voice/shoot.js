@@ -2,7 +2,7 @@
 // 故事里的声音和念头：真故事页在浏览器里跑，拍四屏一张、出字六格一张。浏览器画的，Skyline 和真机没有验。
 // 用法：SIZE=390x844 node shoot.js --tool <dice/m7-n 那份检出>/chengyinhub-xcx/tests/playrun/m7-n [--look paper] --out <放哪>    要先有 origin/proto/dice-run
 // 四屏：读到（HP 3、幸运 0）｜HP 1、幸运 5｜得到念头｜想通了。FRAMES=1 只拍出字六格
-// TWO=1 只拍两张单屏：声音出完停住｜背包「线索」里想通了的念头和加值（两倍像素）
+// TWO=1 只拍两张单屏：声音出完停住｜背包「线索」里想通了的念头、人物、代价（两倍像素）
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), Module = require('node:module'), { spawnSync } = require('node:child_process')
 const X = path.join(__dirname, '../../..'), at = process.argv.indexOf('--tool'); if (at < 0) throw new Error('要给 --tool')
 const TOOL = path.resolve(process.argv.splice(at, 2)[1]), OUT = path.resolve(process.argv[process.argv.indexOf('--out') + 1]), [W, H] = (process.env.SIZE || '390x844').split('x').map(Number), CN = { stardust: '星尘', paper: '纸本', survival: '末世', cyber: '城市' }
@@ -16,6 +16,7 @@ function one(o) {
       let route, mine = []; srv.know = (t) => { mine = t }; const old = srv.answer
       srv.answer = (r) => {
         if (r.url === '/api/play/journey/thought/sync') { const q = typeof r.data === 'string' ? JSON.parse(r.data) : r.data; if ((q.claim || []).length && !mine.length) mine = [THOUGHT]; return { code: 200, data: Object.assign({}, route, { thoughts: mine, thoughtCount: 1 }) } }
+        if (r.url === '/api/play/journey/casebook') return { code: 200, data: { relations: [{ name: '某人', state: 'ally' }], costs: [{ label: '占位的代价。' }] } }
         const a = old(r)
         if (r.url === '/api/play/nodes') { const c = a.data.chapters[0]; if (c.blocks[0].key !== 'p1') c.blocks = BLOCKS(o.hp).concat(c.blocks); route = Object.assign(a.data.routeState, { thoughts: mine, thoughtCount: 1 }) }
         if (/check\/run\//.test(r.url) && a.data && a.data.stat) a.data.stat = { hp: o.hp, sta: 6, luck: o.luck }
@@ -39,7 +40,7 @@ function one(o) {
       if (o.name === '停住') { await top('.sv', H * (look === 'survival' ? 0.44 : 0.464)); await m.adv(7000, 64); await one2(m, '声音停住', look); return }
       if (o.name === '线索') {
         await top('.th', H * 0.45); await m.adv(4400, 64); m.srv.know([Object.assign({}, THOUGHT, { progress: 100, done: true, bonus: [{ k: 'luck', n: 1 }] })]); await m.ev(() => window.M7N.self.loadData()); await m.until("d.chapterParas.some((p) => p.v && p.v.done)", '想通了'); await m.ev(() => window.M7N.self.setData({ pReward: null })); await m.adv(4000, 64)   // 截图台每重画一次就把「获得」卡重传一遍，早收掉的又滑出来：真机不会，拍之前清掉
-        await m.tap('.fx-story__act[aria-label="背包"]'); await m.adv(1500); await m.tap('.pb-tab[aria-label="线索"]'); await m.adv(1200); await one2(m, '背包线索', look); return
+        await m.tap('.fx-story__act[aria-label="背包"]'); await m.adv(1500); await m.tap('.pb-tab[aria-label="线索"]'); await m.adv(1200); console.log(look, '线索页', JSON.stringify(await m.ev(() => { const d = window.M7N.self.data, all = [...document.querySelectorAll('#phone .cb-n, #phone .tb-name, #phone .tb-clue-copy')].map((e) => e.textContent); return { thoughts: (d.clueBook || {}).thoughts, names: all } }))); await one2(m, '背包线索', look); return
       }
       if (o.name === '想通') { await top('.th', H * 0.45); await m.adv(1200, 32); await m.adv(3200, 64); m.srv.know([Object.assign({}, THOUGHT, { progress: 100, done: true })]); await m.ev(() => window.M7N.self.loadData()); await m.until("d.chapterParas.some((p) => p.v && p.v.done)", '想通了'); await m.adv(1400, 32) }
       const at = { 读到: ['.sv', H * 0.62], 剩一: ['.sv', H * 0.62], 念头: ['.th', H * 0.6], 想通: ['.th', H * 0.5] }[o.name]
