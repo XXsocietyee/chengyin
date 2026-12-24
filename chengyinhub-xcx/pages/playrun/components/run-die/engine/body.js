@@ -1,4 +1,4 @@
-/* 一颗骰子的身子：网格、地上的影子和光、几盏灯各自往目标走。照搬原型 die.js 85～181 行，矩阵和贴图换成自己的。 */
+/* 一颗骰子的身子：网格、地上的影子和光、几盏灯各自往目标走。照搬原型 die.js 的 body()，矩阵和贴图换成自己的。 */
 const G = require('./geom'), {VS, fs, GV, GF} = require('./shader'), {atlas, single} = require('./glyph');
 const {clamp, ease, VX, FC, INR, NUMF, dot, crs, nrm, qv, qi} = G;
 const RAD = 2.05, FLAT = R => INR * R;
@@ -45,13 +45,22 @@ function body(S, R, n) {
   const LC = k.luck.map(col), ik = col(k.ink), warm = clamp((ik[0] - ik[2]) * 1.6, 0, 1) * .85, CV = [0, .22, .42, .62, .82, 1.1], gm = col(k.gold), glow0 = col(k.glow);
   const M = new Float32Array(16), VP = new Float32Array(16), GM = new Float32Array(16);
   /* 骰子和地面各自的一套数 */
-  const U = {map: AT.tex, oa: null, ob: null, face: fnum, mx: 0, hasO: 0, t: Math.random() * 40, kind: k.kind, dk: k.dk, heat: 0, lit: 0, sm: 0, fill: 0, front: -.4, dimN: 0, gold: 0, eye: [0, 0, 9], fn: NUMF[fnum].n, base: col(k.base), ink: ik, edge: col(k.edge), glow: glow0, res: glow0, key: nrm([-.5, .72, .5]), lk: 0, cv: 0, au: 0, gild: 1, burn: 0, ash: 0, lw: 0, cool: 0, cr: 0, sw: 0, lc: LC[0], gm, aaq: .01, modelMatrix: M, vp: VP, cameraPosition: V.eye()};
-  const GU = {k: 0, y: 0, so: g.so, lt: g.lt, c: glow0, s: col(g.sh), modelMatrix: GM, vp: VP};
+  const U = {map: AT.tex, oa: null, ob: null, face: fnum, mx: 0, hasO: 0, t: Math.random() * 40, kind: k.kind, dk: k.dk, heat: 0, lit: 0, rn: 0, ro: 0, rf: 0, sm: 0, fill: 0, front: -.4, dimN: .85, own: 0, gold: 0, lp: [0, 0, 0], eye: [0, 0, 9], fn: NUMF[fnum].n, base: col(k.base), ink: ik, edge: col(k.edge), glow: glow0, res: glow0, key: nrm([-.5, .72, .5]), lk: 0, cv: 0, au: 0, gild: 1, burn: 0, ash: 0, lw: 0, cool: 0, cr: 0, sw: 0, op: 1, lc: LC[0], gm, aaq: .01, modelMatrix: M, vp: VP, cameraPosition: V.eye()};
+  const GU = {k: 0, y: 0, op: 1, so: g.so, lt: g.lt, c: glow0, s: col(g.sh), modelMatrix: GM, vp: VP};
   const mesh = S.share('die', () => S.mesh({attrs: geo()})), quad = S.share('ground', () => S.mesh({attrs: {position: [[-4, 0, -4, -4, 0, 4, 4, 0, 4, -4, 0, -4, 4, 0, 4, 4, 0, -4], 3]}}));
   /* 灯：每一盏有目标值和快慢。want 改目标，它自己走过去 */
-  const L = {heat: [0, 6], lit: [0, 9], sm: [0, 9], fill: [0, 4], dimN: [0, 5], gold: [0, 5], gild: [1, 5], ash: [0, 16], lw: [0, 9], cr: [0, 30]}, seq = [];
+  const L = {heat: [0, 6], lit: [0, 9], rn: [0, 9], ro: [0, 9], sm: [0, 9], fill: [0, 4], dimN: [.85, 5], gold: [0, 5], gild: [1, 5], ash: [0, 16], lw: [0, 9], cr: [0, 30]}, seq = [];
   let kick = 0, frn = null, morph = null, txt = null, cur = fnum, lg = null, off = false;
   const lset = v => { const i = Math.floor(v), u = v - i; U.lk = v; U.cv = CV[i] + ((CV[i + 1] || CV[i]) - CV[i]) * u; U.au = ease(clamp((v - 4.25) / .75, 0, 1)); U.cool = clamp(v, 0, 1) * warm; U.lc = mixc(LC[clamp(i - 1, 0, 4)], LC[clamp(i, 0, 4)], i ? u : 0); };
+  /* 那盏灯：吊在肚子里的一个重东西，骰子一停一转它才跟上来。lh 是它想待的地方：没停稳在肚子里晃，停稳了靠住朝人的那一面 */
+  const lo = [0, 0, 0], lv = [0, 0, 0]; let lp = null, lq = null, pv = [0, 0, 0];
+  const swing = dt => {
+    const p = B.p, q = B.q; if (!lp) { lp = p.slice(); lq = q.slice(); } let tv = p.map((v, i) => (v - lp[i]) / Math.max(.004, dt)); const jump = Math.hypot(...tv) > 160; if (jump) tv = [0, 0, 0];
+    const turn = 2 * Math.acos(Math.min(1, Math.abs(lq[0] * q[0] + lq[1] * q[1] + lq[2] * q[2] + lq[3] * q[3]))) / Math.max(.004, dt), on = L.lit[0]; if (!jump) tv.forEach((v, i) => { lv[i] -= (v - pv[i]) * (i === 1 ? .075 : .09); }); pv = tv; lp = p.slice(); lq = q.slice();
+    const e = Math.min(.42, turn * .028), a = U.t * 7.3, h = on ? qv(q, NUMF[cur].n).map(v => v * .34) : [Math.cos(a) * e, -.10 - e * .3, Math.sin(a * 1.31) * e], K = on ? 130 : 95, C = on ? 13 : 6.5, N = Math.max(1, Math.ceil(dt / .008)), s = dt / N;
+    for (let j = 0; j < N; j++) for (let i = 0; i < 3; i++) { lv[i] += ((h[i] - lo[i]) * K - lv[i] * C) * s; lo[i] += lv[i] * s; }
+    const l = Math.hypot(...lo); if (l > .66) for (let i = 0; i < 3; i++) { lo[i] *= .66 / l; lv[i] *= .6; } U.lp = qv(qi(q), lo);
+  };
   const drop = () => { [U.oa, U.ob].forEach(q => q && q.free()); U.oa = U.ob = null; };
 
   const B = {
@@ -59,6 +68,8 @@ function body(S, R, n) {
     get num() { return cur; },
     want(a, v, r) { L[a][0] = v; if (r) L[a][1] = r; },
     at(ms, f) { seq.push([ms / 1000, f]); }, clear() { seq.length = 0; },
+    /* 滚着的字：要停的那一面、别的面各烧到几分 */
+    burn(a, b) { L.rn[0] = U.rn = a; L.ro[0] = U.ro = b; },
     face(n2) { cur = n2; U.face = n2; U.fn = NUMF[n2].n; },
     tex(a) { drop(); if (a == null) { U.hasO = 0; txt = null; return; } txt = String(a); U.oa = single(S, txt, k.kind); U.ob = single(S, txt, k.kind); U.mx = 0; U.hasO = 1; },
     kick(v) { kick = Math.min(1, Math.max(kick, v)); },
@@ -90,10 +101,10 @@ function body(S, R, n) {
       if (S.reduced) { U.front = 2.5; frn = null; }
     },
     light(on, quick) {
-      const w = B.want; B.clear(); w('ash', 0, 16);
-      if (!on) { w('cr', 0, 9); w('lw', 0, 7); w('gild', 1, 5); w('sm', 0, 7); w('lit', 0, 7); w('fill', 0, 6); w('dimN', 0, 5); w('heat', 0, 4); return; }
+      const w = B.want; B.clear(); w('ash', 0, 16); w('ro', 0, 30); if (on && !quick) B.at(120, () => w('rn', 0, 12)); else w('rn', 0, 30);
+      if (!on) { w('cr', 0, 9); w('lw', 0, 7); w('gild', 1, 5); w('sm', 0, 7); w('lit', 0, 7); w('fill', 0, 6); w('dimN', .85, 5); w('heat', 0, 4); return; }
       if (quick) { w('sm', .55, 30); w('lit', 1, 30); w('fill', .7, 30); w('dimN', .8, 30); w('heat', .3, 30); return; }
-      w('heat', .22, 5); w('sm', 1, 8); w('dimN', .85, 5); B.at(150, () => w('lit', 1, 7)); B.at(430, () => w('fill', .8, 5)); B.at(620, () => { w('sm', .55, 3); w('heat', .34, 3); });
+      w('heat', .22, 5); w('sm', 1, 8); w('dimN', .85, 5); B.at(50, () => w('lit', 1, 11)); B.at(430, () => w('fill', .8, 5)); B.at(620, () => { w('sm', .55, 3); w('heat', .34, 3); });
     },
     tick(dt) {
       if (AT.left) AT.work(3);
@@ -104,6 +115,7 @@ function body(S, R, n) {
       if (lg) { lg.t += dt / lg.d; const u = clamp(lg.t, 0, 1); if (lg.burn) U.burn = u; else lset(lg.a + (lg.to - lg.a) * u); if (u >= 1) { const q = lg; lg = null; U.burn = 0; lset(q.to); q.res(); } }
       if (morph) { morph.t += dt / morph.d; U.mx = ease(clamp(morph.t, 0, 1)); if (morph.t >= 1) { const q = morph; morph = null; q.res(); } }
       if (frn) { U.front += dt * frn; if (U.front > 2.5) frn = null; }
+      swing(dt);
     },
     screen() { const [x, y, z] = B.p, c = V.proj(x, y, z), e = V.eye(); return {x: c.x, y: c.y, r: R * V.f / Math.hypot(x - e[0], y - e[1], z - e[2])}; },
     free() { if (off) return; off = true; B.clear(); drop(); S.remove(skinL); S.remove(floorL); }
@@ -117,7 +129,7 @@ function body(S, R, n) {
   const floorL = {z: -2, draw(gl) {
     if (!B.visible) return; ready(); model(GM, [B.p[0], .06, B.p[2]], [0, 0, 0, 1], R);
     GU.y = Math.max(0, B.p[1] - FLAT(R)) / R; GU.k = clamp(U.heat * .35 + U.lit * .32 + U.sm * .2 + U.fill * .25, 0, 1.3);
-    GU.c = mixc(mixc(U.glow, gm, U.au * U.gild * (1 - U.burn) * .8), U.res, clamp(U.front - .5, 0, 1));
+    GU.op = U.op; GU.c = mixc(mixc(U.glow, gm, U.au * U.gild * (1 - U.burn) * .8), U.res, clamp(U.front - .5, 0, 1));
     S.state('pre', true, false); quad.draw(S.program(GV, GF).use().set(GU));
   }};
   B.layer = skinL; S.add(floorL); S.add(skinL);

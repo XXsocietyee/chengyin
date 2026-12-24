@@ -19,6 +19,8 @@ function field(V, o) {
 }
 
 /* B：身子。o: {v, field, avoid, launch?, len?, still, beat(kind, data), random?} */
+/* 末世的字：出手后 up 秒从暗刻里烧起来；还剩 hi 弧度时别的面开始暗，剩 lo 就暗好（lo 留给最后那点看不出来的颤）。照网页 die.js 的 BURN */
+const BURN = {up: .15, lo: .06, hi: .5};
 function createRoll(S, B, o) {
   const V = S.view, R = B.R, F = o.field, FL = INR * R, r = rng(Math.floor((o.random || Math.random)() * 1e9)), toL = p => [p[0] - V.dx, p[1], p[2] + V.dz], put = (p, q) => { B.p = [p[0] + V.dx, p[1], p[2] - V.dz]; B.q = q; };
   const p0 = toL(B.p); if (p0[1] < FL) p0[1] = FL;
@@ -39,6 +41,11 @@ function createRoll(S, B, o) {
     live.v = [vx + (ux - vx) * .6, Math.max(vy, 9 + 4.5 * r() + (n == null ? 0 : 2)), vz + (uz - vz) * .6];
     const g = [live.v[2] / R * 1.7, (r() - .5) * 6, -live.v[0] / R * 1.7]; let w = live.w.map((v, i) => v + (g[i] - v) * .45); const m = Math.hypot(...w) || 1, want = clamp(m, 8.5 + 3 * r(), 16); live.w = w.map(v => v * want / m);
   };
+  const fire = B.U.kind === 2 && !o.still; B.U.rf = 0;
+  const flame = () => {
+    if (!fire) return; const up = ease(clamp(ms / BURN.up, 0, 1)), x = plan ? clamp(t * HZ / REC, 0, plan.n - 1) : 0, i = Math.floor(x), a = plan ? plan.rem[i] + (plan.rem[Math.min(plan.n - 1, i + 1)] - plan.rem[i]) * (x - i) : 9, ro = Math.min(up, ease(clamp((a - BURN.lo) / (BURN.hi - BURN.lo), 0, 1)));
+    B.burn(up, ro); if (ro < up) B.want('heat', .22 + .28 * ro, 6);
+  };
   const lock = b => {
     const hitAt = b.hit[0][0], f = NUMF[b.face], N = b.n, T = b.turn; plan = b;
     /* 歪掉的角度、出去的那一截：从这一次磕地起，趁它转得快的时候一点点摊进去，慢下来之前就摊完 */
@@ -53,7 +60,9 @@ function createRoll(S, B, o) {
     /* 从松手算起 2～3.45 秒；点数来得晚，就从接上的那一下算，最多再滚 2.2 秒。整体快一点或慢一点，慢慢换挡，看不出来 */
     const h0 = Math.ceil(hitAt * HZ / REC), G = i => clamp((i - h0) / 30, 0, 1), sum = k => { let q = 0; for (let i = h0; i < N; i++) q += REC / HZ / (sm[i] * (1 + (k - 1) * G(i))); return q; }, all = sum(1), aim = clamp(all, Math.max(.9, 2.04 - ms), Math.max(2.2, 3.42 - ms));
     if (Math.abs(all - aim) > .01) { let lo = .5, hi2 = 1.8; for (let i = 0; i < 14; i++) { const m = (lo + hi2) / 2; if (sum(m) > aim) lo = m; else hi2 = m; } for (let i = h0; i < N; i++) sm[i] *= 1 + (lo - 1) * G(i); }
-    b.rate = sm;
+    b.rate = sm; B.U.rf = n;
+    /* 从这一格到停住还要转多少（弧度）：只会越来越小，停住正好是 0。别的面的火照它来，骰子越慢火越小，不会忽明忽暗 */
+    if (fire) { const a = b.rem = new Float32Array(N); for (let i = N - 2; i >= 0; i--) a[i] = a[i + 1] + w(i) * REC / HZ; }
     const nm = q => facing(qm(q, b.S), b.eye), A = nm(b.before), M = nm(b.mid); b.near = [...new Set([A[0], M[0], M[1], n])].filter(x => x !== n).slice(0, 2).concat(n); b.slowAt = Math.max(hitAt, (T - 36) * REC / HZ);
     S2 = null; B.kick(.5);
   };
@@ -94,9 +103,9 @@ function createRoll(S, B, o) {
         }
         if (!plan) { const f = acc / HZ, w = live.w, m = Math.hypot(...w); put([live.p[0] + live.v[0] * f, Math.max(live.p[1] + live.v[1] * f, .5), live.p[2] + live.v[2] * f], m > 1e-6 ? qn(qm(qa(w.map(v => v / m), m * f), live.q)) : live.q); }
         else showPlan(t);
-        return;
+        flame(); return;
       }
-      t += dt * plan.rate[Math.min(plan.n - 1, Math.floor(t * HZ / REC))]; showPlan(t);
+      t += dt * plan.rate[Math.min(plan.n - 1, Math.floor(t * HZ / REC))]; showPlan(t); flame();
       while (idx < plan.hit.length && plan.hit[idx][0] <= t) { bounce(plan.hit[idx][1], plan.hit[idx][2]); idx++; }
       if (!slow && t >= plan.slowAt) { slow = true; B.want('heat', .12, 5); o.beat('slow', {near: plan.near}); }
       if (n === 20 && o.crown && t > plan.t - .13) { B.face(20); B.want('cr', 1, 30); }   // 停稳那一帧就要读得出，所以早一口气亮

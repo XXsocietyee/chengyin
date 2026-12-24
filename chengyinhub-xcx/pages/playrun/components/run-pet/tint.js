@@ -9,7 +9,7 @@ let buf = null;
 function tint(ctx, r, q, make) {
   const cw = r.tall * CW / BODY, ch = r.tall * CH / BODY, cy = r.y - r.tall * (FOOT - CH / 2) / BODY, W = Math.floor(r.w * r.k), H = Math.floor(r.h * r.k), cv = r.cv; let e = null;
   if (q.rim) {
-    if (!buf || buf.width !== W || buf.height !== H) buf = make(W, H);
+    if (!buf || buf.width !== W || buf.height !== H) { if (buf) { buf.width = W; buf.height = H; } else buf = make(W, H); }
     e = buf.getContext('2d'); e.globalCompositeOperation = 'source-over'; e.clearRect(0, 0, W, H); e.drawImage(cv, 0, 0);
     e.globalCompositeOperation = 'source-in'; e.fillStyle = q.color; e.fillRect(0, 0, W, H);
     e.globalCompositeOperation = 'destination-out'; e.drawImage(cv, -cw * .0154 * r.k, -ch * .0132 * r.k); e.globalCompositeOperation = 'source-over';

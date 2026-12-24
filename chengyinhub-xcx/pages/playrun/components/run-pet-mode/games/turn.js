@@ -1,14 +1,16 @@
 /* 摇：画着圈转，转得匀它才肯动，宠物跟着跳。照原型 play3d.js 的 turn。不会输。 */
 const K = require('./_kit.js'), D = 22.5, NEED = [5, 7, 9];
-const spot = s => [s.prop.d, s.prop.x + s.prop.spin[0], s.prop.spin[1]];
+const RY = -.18, turned = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+/* 转的那一处：东西斜 .18 站着，前后也算上，照网页的 X.spot */
+const spot = s => { const q = s.prop, o = K.T.SPIN[s.leg.thing]; if (!o) return [q.d - 1, q.x, q.top * .55]; const [a, y, b] = o.map(v => v * q.z), c = Math.cos(RY), n = Math.sin(RY); return [q.d - b * c + a * n, q.x + a * c + b * n, y]; };
 module.exports = K.define('turn', {
   pu: 3.7,
   init(s) { Object.assign(s, { p: null, a0: null, sp: 0, v: 0, got: 0, ph: 0, n: 0, dir: 1, rot: 0 }); K.place(s, D, 1, 1); K.side(s, 15.4); },
   on: {},
   input(s, ev) {
-    /* 看手指自己拐了多少，在哪儿画圈都算：小屏上摇把靠边，绕着它画不开。来回蹭（一下拐太多）不算 */
+    /* 绕着那一处画按绕它转了多少算，同网页；离得远看手指自己拐了多少，摇把靠边也画得开。来回蹭（一下拐太多）不算 */
     if (ev.type === 'down') { s.p = [ev.x, ev.y]; s.a0 = null; }
-    else if (ev.type === 'move' && s.p) { const x = ev.x - s.p[0], y = ev.y - s.p[1]; if (Math.hypot(x, y) < 4) return; const a = Math.atan2(y, x), d = s.a0 == null ? 0 : Math.atan2(Math.sin(a - s.a0), Math.cos(a - s.a0)); s.p = [ev.x, ev.y]; s.a0 = a; if (Math.abs(d) < 1.6) s.sp += d; }
+    else if (ev.type === 'move' && s.p) { const x = ev.x - s.p[0], y = ev.y - s.p[1]; if (Math.hypot(x, y) < 4) return; const a = Math.atan2(y, x), d = s.a0 == null ? 0 : turned(a, s.a0), c = K.C.px(s.cam, ...spot(s)), f = q => Math.atan2(q[1] - c.y, q[0] - c.x), w = turned(f([ev.x, ev.y]), f(s.p)); s.p = [ev.x, ev.y]; s.a0 = a; if (Math.abs(d) < 1.6) s.sp += w * d > 0 && Math.hypot(ev.x - c.x, ev.y - c.y) < 100 ? w : d; }
     else if (ev.type === 'up' || ev.type === 'cancel') s.p = s.a0 = null;
   },
   step(s, dt) {

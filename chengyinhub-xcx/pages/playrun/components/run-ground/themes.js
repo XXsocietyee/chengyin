@@ -48,6 +48,8 @@ const SHEET = {
   yellow: { base: [228, 208, 166], light: 1, cloud: .045, grain: 2, n: 900, len: [4, 18], a: [.08, .15], dark: [170, 140, 96], pale: [244, 232, 204], fox: 1 },
   white: { base: [244, 240, 230], light: 1, cloud: .055, grain: 1.2, n: 800, len: [24, 96], a: [.06, .12], dark: [180, 170, 150], pale: [255, 255, 255], thin: 1 }
 };
+/* 纸本远处那座城往后淡成什么颜色：网页取故事那一屏上沿的平均色，这是跑出来的数 */
+const BACK = { default: [37, 36, 33], red: [237, 229, 213], yellow: [220, 202, 165], blue: [207, 178, 137], white: [234, 230, 222] };
 const KIND = { stardust: 'star', paper: 'sheet', survival: 'weather', cyber: 'street' };
 const cache = {}, WHITE = '#ffffff'; /* ds-ok 画布里的装饰色，照原型 */
 /* 一种地要的全部颜色。mode：duel 掷骰，free / arrive 实地 */
@@ -55,7 +57,7 @@ function theme(look, pal, mode) {
   const l = lookOf(look), p = palOf(pal), duel = mode === 'duel', key = duel ? l + '.' + p : l + '.land';
   if (cache[key]) return cache[key];
   const c = skin(l, p), base = { key, duel, look: l, pal: p, wet: 0, rain: 0, snow: 0, sun: 0, neon: 0, light: 0, float: 0, dust: null, ac: rgb(c.acc), ac2: rgb(c.acc2) };
-  return cache[key] = duel ? { ...base, kind: KIND[l], step: .16, life: 6, ...DUEL[l][p], sheet: l === 'paper' ? SHEET[p] : null } : { ...base, ...LAND[l] };
+  return cache[key] = duel ? { ...base, kind: KIND[l], step: .16, life: 6, ...DUEL[l][p], sheet: l === 'paper' ? SHEET[p] : null, back: l === 'paper' ? BACK[p] : null } : { ...base, ...LAND[l] };
 }
 const rgb = c => Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const rgba = (c, a) => { const v = rgb(c); return 'rgba(' + v[0] + ',' + v[1] + ',' + v[2] + ',' + (Math.round(a * 1000) / 1000) + ')'; };

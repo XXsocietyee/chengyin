@@ -6,7 +6,7 @@
 const LENS = require('../run-ground/lens.js'), PX = 112, PAD = 16, HALF = Math.PI / 2, STAY = 4200, GONE = 5200;
 /* face 正面 side 侧面 back 背面，acc 那两样是亮起来的；gd 躺久了褪成的颜色；so 影子，ref 倒影，cap 雪 */
 const C = {
-  paper: { face: '#2a1d12', side: '#8d6c45', back: '#c3a678', acc: '#ae3826', accS: '#611c12', gd: '#dece9f', sh: '#4a3110', so: .34, fat: .035, font: '700 $px "CY WenKai","Songti SC",serif' },
+  paper: { face: '#2a1d12', side: '#8d6c45', back: '#c3a678', acc: '#ae3826', accS: '#611c12', gd: '#dece9f', sh: '#4a3110', so: .34, fat: .035, font: '700 $px CyWenKai,"Kaiti SC","STKaiti","Songti SC",serif' },
   cyber: { face: '#f5f7fb', side: '#73839d', back: '#1d2431', acc: '#ff6cc3', accS: '#6b1f58', gd: '#1d222b', sh: '#000000', so: .5, ref: .3, font: '800 $px "PingFang SC",sans-serif' },
   survival: { face: '#17263b', side: '#4f6a87', back: '#8ba3ba', acc: '#d3591b', accS: '#7a2f0b', gd: '#dce5ee', sh: '#2c4664', so: .32, cap: 1, font: '800 $px "PingFang SC",sans-serif' },
   stardust: { face: '#f6f3e6', side: '#7d83ad', back: '#15172b', acc: '#ffd27a', accS: '#7a5412', gd: '#04050b', sh: '#000000', so: 0, font: '800 $px "PingFang SC",sans-serif' }

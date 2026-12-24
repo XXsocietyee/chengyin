@@ -1,18 +1,21 @@
 /* 地面加上站在上面的宠物，整个组件一块画布。方法和 run-pet 一样，见 ../run-pet/API.md；行为在 scene.js，这里只管画布、setData 和手指。
    比 run-pet 多出来的（都可以不用）：
      things([{id, x, near, src, scale, up, rot, layers}])  放东西，会动的部分用 layers，见 things.js；warm([地址]) 先取着
-     raise(h)     离地几个身高，给 0 就松手掉下来；carry(地址)  头上顶一张图，不给就拿掉；room(k)  手里举着东西，气泡再往上让 k 个身高，给 0 收回
+     raise(h, 1)  离地几个身高，1 是太空里也不飘，给 0 就松手掉下来；carry(地址)  头上顶一张图，不给就拿掉；room(k)  手里举着东西，气泡再往上让 k 个身高，给 0 收回
      press(x, y) stroke(x, y, dx, dy) loose()  手指按在身上、来回摸、松开，毛跟着陷下去、歪过去、弹回来；prod(x, y) 点一下，返回 head / belly / foot；tuft(x, y) 飘一撮毛
      hold(x, y)   拎着跟手指走；fling(vx, vy) 松手扔出去 → Promise：fly / drop / land。位置是屏幕 css px，快慢是 px/秒，y 往上为正
-     road(n)      镜头往前走 n（原型里一整段路是 130），纹理往后退，宠物自己追上来
+     road(n, at)  镜头往前走 n（原型里一整段路是 130），纹理往后退，宠物自己追上来；at 是先摆到这段路的哪里
      ripple({x, near, v})  地上荡开一圈，骰子落地时用；puff({x, near, n, color, up}) 扬尘，up 是离地几个身高
      halo({x, near, big})  脚下扩开一圈强调色，到站和敲中时用
-     glow({die:{x,near}, pet:{x,near}, dc, da})  掷骰时两摊光照在哪；dc、da 是骰子脚下那一摊要变成的颜色和多实，骰子和地一样亮时用；不传恢复 */
+     glow({die:{x,near}, pet:{x,near}, dc, da})  掷骰时两摊光照在哪；dc、da 是骰子脚下那一摊要变成的颜色和多实，骰子和地一样亮时用；不传恢复
+     gaze({dz, dx})  掷骰时镜头往前压了多少、往旁边挪了多少（地面单位），纸本的地和远处的城跟着动 */
 const { createScene } = require('./scene.js');
 const { theme } = require('./themes.js');
 const { createSheets } = require('../run-pet/sheets.js');
 const { idOf } = require('../run-pet/pets.js');
-const { petOf } = require('../../core/pet.js');
+const { PETS } = require('../../core/pet.js');
+/* 读屏用的名字，挂上去就不变，不走 setData */
+const NAMES = Object.keys(PETS).reduce((o, k) => Object.assign(o, { [k]: PETS[k].name }), {});
 const { petArt } = require('../../skins/assets-manifest.js');
 const { pickCanvas, fitScale, freeCanvas } = require('../../core/canvas.js');
 const { view } = require('../run-pet/space.js');
@@ -25,18 +28,18 @@ Component({
     show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
     reduced: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, data: { type: Object, value: {} }
   },
-  data: { line: '', lines: [], say: '', tail: '', kind: '', tap: false, pre: false, area: '', sky: '', name: '' },
+  data: { line: '', lines: [], say: '', tail: '', kind: '', tap: false, pre: false, area: '', sky: '', names: NAMES },
   observers: {
     'show, pet': function () { if (this._on) this._build(); },
     'look, pal': function (l, p) { if (this._s) { this._s.skin(l, p); this._sky(); this._run(); } },
     mode(m) { if (this._s) { this._s.setMode(m); this._sky(); this._size(); this._run(); } },
     reduced(b) { if (this._s) { this._s.setReduced(b); this._run(); } }
   },
-  lifetimes: { attached() { this._on = true; this._build(); }, detached() { this._on = false; this._drop(); } },
+  lifetimes: { attached() { this._on = true; this._low = () => { if (this._s) this._s.slim(); }; if (wx.onMemoryWarning) wx.onMemoryWarning(this._low); this._build(); }, detached() { this._on = false; if (wx.offMemoryWarning) wx.offMemoryWarning(this._low); this._drop(); } },
   pageLifetimes: { show() { this._hid = false; if (this._s && !this._off) this._run(); }, hide() { this._hid = true; this._halt(); if (this._s) this._s.pause(); }, resize() { this._measure(); } },
   methods: {
     _build() {
-      const d = this.data, key = d.show ? d.pet : ''; if (key === this._key) return; this._drop(); this._key = key; if (!key) return; this.setData({ name: petOf(d.pet).name });
+      const d = this.data, key = d.show ? d.pet : ''; if (key === this._key) return; this._drop(); this._key = key; if (!key) return;
       const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2); this._w = win.windowWidth; this._h = win.windowHeight;
       this._s = createScene({
         W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scale: this._fit().k,
@@ -80,7 +83,7 @@ Component({
     onSay() { this._call('bubble', []); },
     /* ---- 接口 ---- */
     act(...a) { this._call('act', a); }, pose(...a) { this._call('pose', a); }, put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },
-    say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, room(...a) { this._call('room', a); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._call('glow', a); },
+    say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, room(...a) { this._call('room', a); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._call('glow', a); }, gaze(...a) { this._call('gaze', a); },
     to(...a) { return this._call('to', a) || NO(); }, enter(...a) { return this._call('enter', a) || NO(); }, leave(...a) { return this._call('leave', a) || NO(); }, good(...a) { return this._call('good', a) || NO(); }, bad(...a) { return this._call('bad', a) || NO(); },
     at() { return this._s ? this._s.at() : { x: 0, near: 1 }; }, box() { return this._s ? this._s.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
     /* 画面留着，只是不再每帧画：较量提前挂好等人点开时用 */
