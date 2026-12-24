@@ -9,7 +9,7 @@
 const { clamp, rng } = require('./land.js');
 const { MS, LEAD, UP, E, seg, mix, flat, path, wave } = require('./way.js');
 const { mk, seats, RP, RN } = require('./seat.js');
-const { boards, labels, hash, CP, CN, CH } = require('./board.js');
+const { boards, labels, shows, hash, CP, CN, CH } = require('./board.js');
 const { programs } = require('./gl.js');
 const { MAX_SIDE } = require('../../../../utils/canvas-scale.js');
 const { shift, has, fold } = require('../../utils/far.js');
@@ -63,7 +63,7 @@ async function open(o) {
   /* ---------- 备好 ---------- */
   const sheet = {}; let B, K, FP, cars = [], face = null, bv = 0;
   /* 宠物：每个动作的格子缩好拼成一张，备的时候传，换格只换取哪一块 */
-  const pets = async () => { for (const k of Object.keys(o.sheets)) { const im = await Promise.race([o.sheets[k], o.wait(Math.max(600, o.late || 900))]); sure(); if (!im || im === true) continue; const c = SHEETS[k] || 5, n0 = CLIP[k][0], cw = Math.floor(MAX_SIDE / c), ch = Math.round(cw * 381 / 360), rows = Math.ceil(n0 / c), q = canvas(cw * c, ch * rows), y = q.getContext('2d'), { w, h } = o.cell(k), wide = w > 360; for (let f = 0; f < n0; f++) y.drawImage(im, f % 8 * w + (wide ? 30 : 0), (f >> 3) * h + (wide ? 19.5 : 0), 360, 381, f % c * cw, (f / c | 0) * ch, cw, ch); up('pet' + k, q); q.width = q.height = 1; sheet[k] = { c, rows }; await o.rest(); sure(); } };
+  const pets = async () => { for (const k of Object.keys(o.sheets)) { const im = await Promise.race([o.sheets[k], o.wait(Math.max(600, o.late || 900))]); sure(); if (!im || im === true) continue; const { w, h } = o.cell(k), wide = w > 360; if (!shows(im, canvas, () => console.warn('[run-map] 宠物图画出来是空的'), [wide ? 30 : 0, wide ? 19.5 : 0, 360, 381])) continue; const c = SHEETS[k] || 5, n0 = CLIP[k][0], cw = Math.floor(MAX_SIDE / c), ch = Math.round(cw * 381 / 360), rows = Math.ceil(n0 / c), q = canvas(cw * c, ch * rows), y = q.getContext('2d'); for (let f = 0; f < n0; f++) y.drawImage(im, f % 8 * w + (wide ? 30 : 0), (f >> 3) * h + (wide ? 19.5 : 0), 360, 381, f % c * cw, (f / c | 0) * ch, cw, ch); up('pet' + k, q); q.width = q.height = 1; sheet[k] = { c, rows }; await o.rest(); sure(); } };
   /* 宠物的某个动作第 t 毫秒那一格。那个动作还没到，先用到了的 */
   const petAt = (k, t) => { const a = [k, 'idle', 'walkf', 'walkr', 'cheer'].find((q) => sheet[q]); if (!a) return false; const [c, fps, back] = CLIP[a]; let f = Math.floor(t / 1000 * fps); if (back) { const L = 2 * c - 2; f %= L; if (f >= c) f = L - f; } else f %= c; const q = sheet[a]; face = ['pet' + a, f % q.c / q.c, (f / q.c | 0) / q.rows, 1 / q.c, 1 / q.rows]; return true; };
   try {
