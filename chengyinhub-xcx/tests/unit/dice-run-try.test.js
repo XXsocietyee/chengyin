@@ -584,11 +584,11 @@ function fakeStage(vm, canvas) {
 
 function mountLive(props, { pack = 'ok', canvas = true, stageUp = true } = {}) {
   let cfg;
-  const wx = { getWindowInfo: () => ({ statusBarHeight: 44 }) }, node = { getContext: () => ({}) }, cache = {}, log = { most: 0, stages: 0 };
+  const wx = { getWindowInfo: () => ({ statusBarHeight: 44 }) }, node = { getContext: () => ({}) }, cache = {}, log = { most: 0, stages: 0, bakes: [], air: [] };
   const load = (file) => {
     if (cache[file]) return cache[file].exports;
     const m = cache[file] = { exports: {} }, dir = path.dirname(file), req = (p) => (/^\.\/(live|stage|fake|form)\.js$/.test(p) ? load(path.resolve(dir, p)) : require(path.resolve(dir, p)));
-    req.async = (p) => { assert.ok(fs.existsSync(path.resolve(dir, p)), p); return pack === 'ok' ? Promise.resolve(p.includes('fonts') ? { loadFonts: () => Promise.resolve(['CyMaShan']) } : p.includes('haptic') ? { play() {} } : require(path.resolve(dir, p))) : pack === 'fail' ? Promise.reject(new Error('no pack')) : new Promise(() => {}); };
+    req.async = (p) => { assert.ok(fs.existsSync(path.resolve(dir, p)), p); return pack === 'ok' ? Promise.resolve(p.includes('backdrop') ? { backdrop: (look, pal) => { log.bakes.push(look + '.' + pal); assert.equal(st, null, '烘背景时总控还没上来'); return Promise.resolve({ img: 'a.jpg' }); } } : p.includes('fonts') ? { loadFonts: () => Promise.resolve(['CyMaShan']) } : p.includes('haptic') ? { play() {} } : require(path.resolve(dir, p))) : pack === 'fail' ? Promise.reject(new Error('no pack')) : new Promise(() => {}); };
     new Function('module', 'exports', 'require', 'wx', 'Component', 'Behavior', fs.readFileSync(file, 'utf8'))(m, m.exports, req, wx, (c) => { cfg = c; c.methods = Object.assign({}, ...c.behaviors.map((b) => b.methods), c.methods); }, (b) => b);
     return m.exports;
   };
@@ -598,6 +598,7 @@ function mountLive(props, { pack = 'ok', canvas = true, stageUp = true } = {}) {
   const vm = Object.assign({}, cfg.methods, {
     data: structuredClone(Object.assign({}, cfg.data, { look: 'paper', pal: 'yellow', pet: 'mian', pics: [], endings: [], readonly: false }, props)),
     setData(patch, cb) {
+      if ('live' in patch) log.air.push([patch.live, vm.data.air]);
       Object.assign(vm.data, structuredClone(patch));
       if (st && !vm.data.staged) { st.dead = true; st.api = null; st = null; }
       if (!st && vm.data.staged && stageUp) { st = fakeStage(vm, count); log.stages += 1; }
@@ -703,6 +704,16 @@ test('外观、配色、宠物照传进来的;大写也认', async () => {
   const wxml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8').split('class="rt-live"')[1];
   for (const tag of ['run-stage', 'q-try', 'run-pet']) assert.match(wxml, new RegExp('<' + tag + ' [^>]*look="{{lk}}" pal="{{pl}}" pet="{{pet}}"'), tag);
   assert.doesNotMatch(['live.js', 'stage.js', 'index.wxml'].map((f) => fs.readFileSync(path.join(DIR, f), 'utf8')).join(), /阿蓬/);
+});
+
+test('底下的背景:照主题先烘好,做题时停着,关掉时先停再拆', async () => {
+  const h = mountLive(Object.assign({}, scenes.choice.props, { look: 'survival', pal: 'default' }));
+  h.vm.onTry(at({ step: 'side' }));
+  await h.rest();
+  assert.deepEqual([h.log.bakes, h.vm.data.back, h.vm.data.air], [['survival.default'], true, true]);
+  h.vm.onClose();
+  assert.deepEqual([h.vm.data.back, h.vm.data.live, h.log.air.pop()], [false, false, [false, false]]);
+  assert.match(fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8'), /<run-backdrop wx:if="{{back}}"[^>]*reduced="{{reduced \|\| quiz \|\| !air}}"/);
 });
 
 test('分包没下到、等太久、画布起不来、总控没换上:退回占位,七种题都做得完', async (t) => {

@@ -18,3 +18,5 @@
 sport=Running shoe · tech=Laptop · coffee=Hot beverage · food=Cooking · fun=Video game · pet=Dog face · biz=Briefcase · world=Globe showing Asia-Australia · travel=Automobile · stage=Performing arts · art=Artist palette · cloth=T-shirt · repair=Hammer and wrench · family=Teddy bear · photo=Camera · city=Cityscape · culture=Classical building · other=Sparkles
 
 star.png:Star(评价分节标题,原来是线条星星,2026-10-30 换成同一套 3D)
+
+2026-12-23：图片改从线上取，原图和校验值在 `docs/delivery/pkg2-1223-cdn-upload/`（art-3d、art-cat）。

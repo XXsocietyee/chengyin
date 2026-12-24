@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
 const { discoverUnitTests } = require('./xcx-unit-manifest');
+const playrun = require('./playrun-manifest');
 const root = path.resolve(__dirname, '..');
 const mini = path.join(root, 'chengyinhub-xcx');
 const modules = ['common', 'system', 'framework', 'quartz', 'generator', 'admin'].map(name => 'chengyinhub-' + name);
@@ -56,12 +57,16 @@ function plan(changed, event = 'pull_request') {
   const full = event !== 'pull_request';
   const files = discoverUnitTests(mini);
   const tests = full ? files : selectTests(changed, files);
+  // tests/unit 以外的那些,选法一样;路径从仓库根算
+  const rows = playrun.discover(root);
+  const hit = full ? null : new Set(selectTests(changed, rows.map(row => path.relative(mini, path.join(root, row.file)))));
+  const playrunRows = full ? rows : rows.filter(row => hit.has(path.relative(mini, path.join(root, row.file))));
   // r17-L26:路线走查夹具由 chengyinhub-admin 的 RoutePlaythroughHarnessTest 读,只改夹具也要跑 admin 的测试
   const backend = modules.filter(name => changed.some(file => file.startsWith(name + '/')
     || (name === 'chengyinhub-admin' && file.startsWith('ci/route-playthrough/'))));
   const money = changed.some(moneyPath);
   const backendFull = full || money || changed.some(file => /^(?:pom\.xml|ci\/backend|\.github\/workflows\/ci\.yml)/.test(file));
-  return { full, money, changed, tests, totalTests: files.length, backendFull,
+  return { full, money, changed, tests, totalTests: files.length, playrun: playrunRows, playrunMatrix: playrun.matrix(playrunRows), backendFull,
     backendModules: backendFull ? modules : backend,
     shards: full ? 20 : Math.max(1, Math.min(20, Math.ceil(tests.length / 30))) };
 }
@@ -89,8 +94,8 @@ if (require.main === module) {
   fs.writeFileSync(output, JSON.stringify(result, null, 2) + '\n');
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT,
     ['full', 'money', 'backendFull'].map(key => `${key}=${result[key]}`).join('\n')
-    + `\nbackend_modules=${result.backendModules.join(',')}\nmini_shards=${JSON.stringify(Array.from({ length: result.shards }, (_, i) => i + 1))}\n`);
-  console.log(`impact: ${result.tests.length}/${result.totalTests} mini files; full=${result.full}; money=${result.money}`);
+    + `\nbackend_modules=${result.backendModules.join(',')}\nmini_shards=${JSON.stringify(Array.from({ length: result.shards }, (_, i) => i + 1))}\nplayrun_matrix=${JSON.stringify(result.playrunMatrix)}\n`);
+  console.log(`impact: ${result.tests.length}/${result.totalTests} mini files; playrun ${result.playrun.length} files in ${result.playrunMatrix.length} shards; full=${result.full}; money=${result.money}`);
   }
 }
 module.exports = { dependencies, moneyPath, plan, selectTests };

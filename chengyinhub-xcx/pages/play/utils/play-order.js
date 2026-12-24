@@ -7,15 +7,17 @@
 // 圣诞颂歌不走这张表：order 一直是空的，和以前一样。
 const storyResume = require('./story-resume.js')
 const RM = require('./reading-motion.js')
+const playLook = require('./play-look.js')
 
 // go(page)：开始这一步。true = 接住了，走完自己说；false = 这一步没有，直接下一步
 const STEPS = {
   brief: { next: 'dice' },
-  dice: { next: 'fly', go: (p) => p._diceOpen() },
+  dice: { next: 'fly', go: (p) => { const on = p._diceOpen(); if (on) p._briefDrift(); return on } },
   fly: { next: 'gate', go: (p) => p._orderFly() },
   gate: { next: 'read', go: (p) => { p._briefOut(() => p.openChapterFull()); return true } },
 }
 const EARLY = ['brief', 'dice', 'fly']
+const COVER_TRIES = 60   // 封面一直没盖满（没下到），约 3.6 秒后地图也得撤
 const RISE = 200   // 骰子从说「开局」到画出来要这么久，出发页多盖一会儿，中间不露空底
 
 const methods = {
@@ -36,10 +38,18 @@ const methods = {
   },
   /** 这一步的画面在屏上了：把上一步盖着的撤掉 */
   _orderUp() {
-    const f = this.data.routeFly
-    if (f.show && !(f.card || {}).leg) this.setData({ 'routeFly.show': false })
+    const f = this.data.routeFly, g = this.data.chapterGate
+    if (g.show && g.first) this._orderCover(0)   // 封面盖满了才撤地图
+    else if (f.show && !(f.card || {}).leg) this.setData({ 'routeFly.show': false })
     if (this.data.order !== 'dice' || this.data.dice.plain || this.data.reducedMotion) { this._briefOut(); return }
     this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => { if (!this._playDisposed) this._briefOut() }, RISE))
+  },
+  /** 出发页点过「出发」、骰子还没来：背景那张画慢慢推近，不是一动不动 */
+  _briefDrift() {
+    const si = this.data.storyIntro
+    if (!si.show || si.out || this.data.reducedMotion) return
+    this.setData({ 'storyIntro.drift': 'on' })
+    this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => { if (!this._playDisposed && this.data.storyIntro.show) this.setData({ 'storyIntro.drift': 'go' }) }, 34))
   },
   /** 出发页淡出，撤干净了再 then。底下先铺一层空底，不露地图也不露正文 */
   _briefOut(then) {
@@ -59,6 +69,39 @@ const methods = {
     this.setData(Object.assign(base, { 'storyIntro.out': true }))
     this._fxTimers = (this._fxTimers || []).concat(setTimeout(gone, RM.READ_RISE_MS))
   },
+  /** 第一章的封面盖满了没有，问到为止。盖满了：撤掉底下的地图，垫好字先出来那一屏的压暗，量好故事页的章名递给它 */
+  _orderCover(tries) {
+    if (this._playDisposed || this.data.order !== 'gate' || !this.data.chapterGate.show) return
+    const c = typeof this.selectComponent === 'function' && this.selectComponent('#chapterFlip')
+    if (!(c && c._full) && tries < COVER_TRIES) { this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => this._orderCover(tries + 1), 60)); return }
+    this.setData({ 'routeFly.show': false })
+    if (!this._chEnterPending) return
+    this.setData({ chEnter: 'hold', chLead: true, chShift: 0 }, () => this.createSelectorQuery().select('.chh__t').boundingClientRect((r) => {
+      if (r && r.width) this.setData({ 'chapterGate.to': { left: r.left, top: r.top, width: r.width, height: r.height } })
+    }).exec())
+  },
+  /** 第一章的封面走完了：撤封面和露出故事页的字是同一下，中间不盖外观转场。false = 别的章，照旧 */
+  _orderLand() {
+    if (this.data.order !== 'gate' || !this.data.chapterGate.first) return false
+    this._lead = !!this._chEnterPending
+    this.setData(Object.assign({ order: 'read', 'chapterGate.show': false, 'routeFly.show': false }, this._lead ? { chEnter: 'hold', chLead: true, chShift: 0 } : {}))
+    return (this._lookQuiet = true)
+  },
+  /** 第一章从章节门接过来：章名和第一段站在最后的位置，一格不动；页头、按钮、后面的段落后到，只淡入。false = 别的章，照旧 */
+  _orderEnter() {
+    if (!this._lead) return false
+    this._lead = false
+    const keep = (this.data.chapterParas || []).find((p) => p && p.routeAfter), look = this.data.lookSheet ? 'paper' : this.data.lookCity ? 'cyber' : ''
+    const end = () => { if (this.data.chEnter) this.setData({ chEnter: '' }) }
+    clearTimeout(this._chEnterSafe)
+    this._chEnterSafe = setTimeout(() => { if (!this._playDisposed) end() }, 3200)
+    this.setData({ chEnter: 'hold', chLead: true, chShift: 0 }, () => {
+      this._orderDone('gate')
+      this._enterLater(32, () => this.setData({ chEnter: 'arm' }, () => this._enterLater(168, () => this.setData({ chEnter: 'on' }, () =>
+        this._enterLater(playLook.cinHoldMs(look, keep && keep.text ? keep.text.length : 0), () => this.setData({ chEnter: 'go' }, () => this._enterLater(1300, end)))))))
+    })
+    return true
+  },
   /** 第一章的开场看完了没有：过了章节门就记在本机，走过站的由服务器证明（换手机也认） */
   _orderOpened() { return !!(storyResume.read(this._runSessionScope()).gates || []).length || (this.data.nodes || []).some((n) => n.done) },
   /** 第一章的开场先看一遍路线地图。没看完就退出的，再进从头放 */
@@ -71,4 +114,4 @@ const methods = {
   },
 }
 
-module.exports = { STEPS, methods, data: { order: '' } }
+module.exports = { STEPS, methods, data: { order: '' } }   // chLead 用到才有：没开掷骰的主题，页面数据一处不多

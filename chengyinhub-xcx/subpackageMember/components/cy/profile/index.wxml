@@ -4,8 +4,8 @@
 <!-- 商家视角挂 theme-merchant:日间 token 真源在 style/tokens.wxss(.theme-light/.theme-merchant),
      本页不再手抄一份;.pc-merchant 只留本页自有语义(去品牌化 + 隐藏 hero 底图) -->
 <view class="pc-page {{(isMerchantView || viewerLight) ? 'pc-merchant theme-merchant' : 'pc-player'}} {{isSelf ? 'pc-self' : 'pc-public'}} {{reducedMotion ? 'pc-reduced-motion' : ''}}">
-  <view class="pc-hero-bg">
-    <image class="pc-hero-bg-img" src="{{img.one(heroImg)}}" mode="aspectFill" />
+  <view class="pc-hero-bg {{imgOn.hero ? '' : 'cy-img-ph'}}">
+    <view class="pc-hero-bg-in cy-img-fade {{imgOn.hero ? 'cy-img-fade--on' : ''}}"><image class="pc-hero-bg-img" src="{{img.one(heroImg)}}" mode="aspectFill" data-fade-key="hero" bindload="onImgFadeLoad" /></view>
   </view>
   <view class="pc-page-fade"></view>
 
@@ -199,7 +199,7 @@
           <view class="pc-hscroll-inner">
           <view class="pc-xbox-proj" wx:for="{{projectPreviewList}}" wx:key="id" bindtap="onProjectPreviewTap" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
             <view class="pc-xbox-cover-wrap">
-              <image class="pc-xbox-cover" src="{{item.cover}}" mode="aspectFill" lazy-load="true" />
+              <image class="pc-xbox-cover cy-img-fade {{imgOn['c' + item.id] ? 'cy-img-fade--on' : ''}}" src="{{item.cover}}" mode="aspectFill" lazy-load="true" data-fade-key="c{{item.id}}" bindload="onImgFadeLoad" />
             </view>
             <view class="pc-xbox-main">
               <view class="pc-xbox-name">{{item.name}}</view>
