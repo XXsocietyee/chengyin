@@ -65,6 +65,7 @@ public class ApiRegistrationSeatInvitationController extends BaseController {
         long memberId = requireMember();
         List<SeatInvitationVO> seats = invitations.recipientSeats(memberId);
         registrationQuery.attachSeatCompleted(memberId, seats);
+        registrationQuery.attachSeatLook(seats);
         return success(seats);
     }
 

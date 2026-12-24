@@ -3,6 +3,7 @@ package com.chengyinhub.web.service.registration;
 import com.chengyinhub.business.domain.PlayerBadge;
 import com.chengyinhub.business.domain.TopicRouteSession;
 import com.chengyinhub.business.domain.vo.SeatInvitationVO;
+import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.PlayerBadgeMapper;
 import com.chengyinhub.business.mapper.TopicRouteSessionMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,7 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -75,5 +78,17 @@ class SeatTicketCompletedTest {
         when(badges.selectListByMember(ME)).thenThrow(new IllegalStateException("db"));
         SeatInvitationVO broken = seat(TOPIC, ME, 1000);
         assertDoesNotThrow(() -> app.attachSeatCompleted(ME, List.of(broken))); assertNull(broken.getTopicCompleted()); assertNull(broken.getClearState());
+    }
+
+    @Test void lookIsReadOnceAndOnlyForDiceTopicsAndFailureKeepsTheTicket() {
+        CmsTopicMapper topics = mock(CmsTopicMapper.class); ReflectionTestUtils.setField(app, "cmsTopicMapper", topics);
+        SeatInvitationVO dice = seat(TOPIC, ME, 1), plain = seat(5L, ME, 1); dice.setDiceOn(true);
+        app.attachSeatLook(List.of(plain)); verifyNoInteractions(topics);
+        Map<String, Object> face = new HashMap<>(); face.put("id", TOPIC); face.put("lookJson", "{\"style\":\"PAPER\"}");
+        when(topics.selectTicketFaceByIds(List.of(TOPIC))).thenReturn(List.of(face));
+        app.attachSeatLook(List.of(dice, plain));
+        assertEquals("{\"style\":\"PAPER\"}", dice.getLookJson()); assertNull(plain.getLookJson()); verify(topics, times(1)).selectTicketFaceByIds(any());
+        when(topics.selectTicketFaceByIds(any())).thenThrow(new IllegalStateException("db"));
+        assertDoesNotThrow(() -> app.attachSeatLook(List.of(dice)));
     }
 }

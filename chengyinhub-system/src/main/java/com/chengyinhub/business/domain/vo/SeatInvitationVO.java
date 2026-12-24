@@ -42,6 +42,9 @@ public class SeatInvitationVO {
     /** 受让人本人自己那一局通关没有;口径同报名票的 topicCompleted / clearState。读不出来为 null,客户端照旧不写。 */
     private Boolean topicCompleted;
     private String clearState;
+    /** 主题开了掷骰才有 true,没开为 null;外观同报名票的 lookJson。票夹照它换页、上色。 */
+    private Boolean diceOn;
+    private String lookJson;
     /** 只给服务端判通关用,不下发。 */
     @JsonIgnore
     private Integer topicProductType;
@@ -151,6 +154,10 @@ public class SeatInvitationVO {
     public void setTopicCompleted(Boolean value) { topicCompleted = value; }
     public String getClearState() { return clearState; }
     public void setClearState(String value) { clearState = value; }
+    public Boolean getDiceOn() { return diceOn; }
+    public void setDiceOn(Boolean value) { diceOn = value; }
+    public String getLookJson() { return lookJson; }
+    public void setLookJson(String value) { lookJson = value; }
     @JsonIgnore
     public Integer getTopicProductType() { return topicProductType; }
     @JsonIgnore

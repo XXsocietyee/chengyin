@@ -662,6 +662,24 @@ public class RegistrationQueryApplication {
         }
     }
 
+    /** 同伴席位票带外观:只给开了掷骰的主题票,一次批量读,和报名票同一份 lookJson。读失败留 null,票照常给。 */
+    public void attachSeatLook(List<com.chengyinhub.business.domain.vo.SeatInvitationVO> seats) {
+        if (cmsTopicMapper == null || seats == null) return;
+        Map<Long, List<com.chengyinhub.business.domain.vo.SeatInvitationVO>> byTopic = new HashMap<>();
+        for (com.chengyinhub.business.domain.vo.SeatInvitationVO seat : seats) {
+            if (seat != null && seat.getTopicId() != null && Boolean.TRUE.equals(seat.getDiceOn())) byTopic.computeIfAbsent(seat.getTopicId(), id -> new ArrayList<>()).add(seat);
+        }
+        if (byTopic.isEmpty()) return;
+        try {
+            for (Map<String, Object> row : cmsTopicMapper.selectTicketFaceByIds(new ArrayList<>(byTopic.keySet()))) {
+                Object look = row.get("lookJson");
+                for (com.chengyinhub.business.domain.vo.SeatInvitationVO seat : byTopic.get(((Number) row.get("id")).longValue())) seat.setLookJson(look == null ? null : String.valueOf(look));
+            }
+        } catch (RuntimeException unavailable) {
+            logger.warn("同伴席位票:外观读不出来,按默认外观 topics={}", byTopic.keySet());
+        }
+    }
+
     /** ③ 探索票带上「已核销几家/共几家」;先判 purchase_kind 再查库,①② 不多查。 */
     private void attachExploreProgress(CmsRegistration reg) {
         if (!com.chengyinhub.business.service.support.ExploreTicketProgress.isExplorePass(reg) || reg.getId() == null) return;
