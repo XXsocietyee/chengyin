@@ -349,7 +349,12 @@ function methods(req, tools) {
     this._hushT = setTimeout(() => this._diceHush(t0), 60)
   },
   /** 取结局那一章：收尾那句话在屏上的时候就先取，讲的时候不用等 */
-  _diceEndAsk() { return this._diceEndSoon || (this._diceEndSoon = req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true)) },
+  _diceEndAsk() {
+    if (this._diceEndSoon) return this._diceEndSoon
+    const p = this._diceEndSoon = req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true)
+    p.catch(() => { if (this._diceEndSoon === p) this._diceEndSoon = null })   // 早取的没拿到不算，讲的时候重新问
+    return p
+  },
   /** 作者写的结局，没写或玩家先跳过是 null。没拿到不能当成没有：只在这里讲一次，问要不要再试 */
   _diceEndingChapter() {
     const gone = () => this._playDisposed || !this.data.dice.on
