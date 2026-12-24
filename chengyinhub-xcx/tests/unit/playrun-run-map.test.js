@@ -18,9 +18,26 @@ test('结局 → 路线图 → 护照：页面缩进去再撤，地图等护照�
   v = g.go(map('up')); assert.equal(v.step, 'go'); assert.equal(parts(v), 'run-map story-ending');
   v = g.go({ type: 'done', part: 'run-map' }); assert.deepEqual(g.told, ['tale-done', 'map-done']); assert.equal(parts(v), 'run-map');
   v = g.go({ type: 'done', part: 'run-map' }); assert.equal(g.told.length, 2, '说两次只算一次');
-  v = g.go(page('passport')); assert.equal(parts(v), 'run-passport run-map'); assert.ok(!v.parts[1].data.out); assert.ok(v.canvas <= 2);
-  v = g.go({ type: 'act', name: 'shown' }); assert.equal(v.parts[1].data.out, true);
+  v = g.go(page('passport')); assert.equal(parts(v), 'run-passport run-map'); assert.ok(!v.parts[1].data.out); assert.equal(v.parts[0].data.wait, true, '护照在底下备'); assert.ok(v.canvas <= 2);
+  v = g.go({ type: 'act', name: 'shown' }); assert.ok(!v.parts[1].data.out && !v.parts[0].data.wait, '备好了才放开演'); v = g.go({ type: 'act', name: 'shown' }); assert.equal(v.parts[1].data.out, true);
   v = g.go(map('gone')); assert.equal(parts(v), 'run-passport');
+});
+test('结局的字停住：有图可走只先备图，没有才先备护照，画布不超过两块', () => {
+  const names = (v) => v.parts.map((p) => p.name + (p.data.warm ? ':备' : p.data.wait ? ':等' : '')).join(' ');
+  for (const [m, want] of [[true, 'run-map:备'], [false, 'run-passport:等']]) { const g = stage({ map: m }), v = g.go({ type: 'done', part: 'story-ending' }); assert.equal(names(v), 'story-ending ' + want); assert.ok(v.canvas <= 2); }
+});
+test('代码画的底：四种站数、四种屏，屏幕四角一直落在图上', () => {
+  const RF = require(X + '/pages/play/utils/route-fly.js'), TL = require(X + '/pages/playkit/components/route-fly/timeline.js'), { ring } = require(X + '/pages/playkit/utils/fly-land.js');
+  for (const n of [1, 3, 7, 12]) for (const [W, H] of [[320, 568], [375, 667], [390, 844], [430, 932]]) for (const quick of [true, false]) {
+    const L = RF.layoutFromOrder(n), [l, t, r, b] = ring(L, [W, H]), tl = TL.timeline(L, { W, H, quick }); let bare = 0;
+    for (let ms = 0; ms <= tl.T_END; ms += 16) {
+      const c = tl.frameAt(ms).cam, q = [[-l, -t], [L.W + r, -t], [L.W + r, L.H + b], [-l, L.H + b]].map(([x, y]) => TL.project(c, { x, y }, W, H, 0.6));
+      if (q.some((p) => !p)) continue;   // 角转到镜头后面去了
+      const side = (p, a, z) => (z.x - a.x) * (p.y - a.y) - (z.y - a.y) * (p.x - a.x);
+      for (const p of [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }]) { const s = q.map((a, i) => side(p, a, q[(i + 1) % 4])); if (!(s.every((v) => v >= -1) || s.every((v) => v <= 1))) bare += 1; }
+    }
+    assert.equal(bare, 0, n + ' 站 ' + W + '×' + H);
+  }
 });
 test('画不出来、一直没走完：照样到护照，不卡住', () => {
   for (const e of [map('fail'), { type: 'broken', part: 'run-map' }]) { const g = stage(); g.go(page('map')); g.go(e); assert.deepEqual(g.told, ['map-done']); assert.equal(parts(g.go(page('passport'))), 'run-passport'); }

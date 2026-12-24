@@ -53,6 +53,7 @@ Component({
     layout: { type: Object, value: null },   // utils/route-fly.js 布局
     img: { type: String, value: '' },        // 底图 URL(没有就只有底色)
     drawn: { type: Boolean, value: false },  // 代码画的底(pages/playkit/utils/fly-land.js):不是真地图,不写出处;图后到就当场换上,不现画街区
+    bleed: { type: String, value: '' },      // 代码画的底比平面大一圈:摆在哪儿(样式),镜头横过来不露边
     kind: { type: String, value: 'dark' },   // dark | light(按外观)
     glow: { type: String, value: '#5AB8FF' },/* ds-ok 原型 vmColor 兜底 */
     me: { type: String, value: '我' },

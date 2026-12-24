@@ -136,18 +136,19 @@ function methods() {
       this._flyDrawn = this._flyTold = true; clearTimeout(this._flyLate);
       const nodes = this.data.nodes || [], at = nodes.map(nodeLL), all = nodes.length > 1 && at.every(Boolean) && RF.layoutFromCoords(at.map((q) => [q.lng, q.lat]));
       const L = this._flyLayout = all && all.total > 60 ? Object.assign(all, { drawn: true }) : RF.layoutFromOrder(nodes.length);
-      this._flyImg = this._flyLocal = this._flyFlat = '';
+      this._flyImg = this._flyLocal = this._flyFlat = this._flyBleed = '';
       this._flyPatchKm();
       const look = String((this._look || {}).style || 'STARDUST').toLowerCase(), gone = () => this._playDisposed || this._flyLayout !== L, rest = () => new Promise((ok, no) => setTimeout(() => (gone() ? no(new Error('走了')) : ok()), 16));
       const bad = (e) => { this._flyWhy = 'land ' + (e && (e.message || e.errMsg)); };   // 底画不出来:路线、站点照样走,只有底色
       try {
-        require.async('../../playkit/utils/fly-land.js').then((m) => m.bake({ L, look, seed: String(this.data.topicId || ''), rest, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) })).then((canvas) => {
+        require.async('../../playkit/utils/fly-land.js').then((m) => m.bake({ L, look, seed: String(this.data.topicId || ''), view: this._flyView(), rest, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) })).then(({ canvas, bleed }) => {
           const free = () => { canvas.width = canvas.height = 1; };
           if (gone()) { free(); return; }
-          wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.9, success: (r) => { free(); if (gone()) return; this._flyLocal = r.tempFilePath; if (this.data.routeFly.show && !this.data.routeFly.img) this.setData({ 'routeFly.img': r.tempFilePath }); }, fail: (e) => { free(); bad(e); } });
+          wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.9, success: (r) => { free(); if (gone()) return; this._flyLocal = r.tempFilePath; this._flyBleed = bleed; if (this.data.routeFly.show && !this.data.routeFly.img) this.setData({ 'routeFly.img': r.tempFilePath, 'routeFly.bleed': bleed }); }, fail: (e) => { free(); bad(e); } });
         }).catch(bad);
       } catch (e) { bad(e); }
     },
+    _flyView() { const w = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {}; return [w.windowWidth || 390, w.windowHeight || 844]; },
     _flyPatchKm() {
       const km = this._routeKm(); const si = this.data.storyIntro;
       if (!km || !si || !si.brief || !Array.isArray(si.stats)) return;
@@ -222,7 +223,7 @@ function methods() {
       const story = look.story || {};
       const c = LC.colorsFor(look);
       this._flyDone = done;
-      this.setData({ routeFly: { show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+      this.setData({ routeFly: { show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, bleed: L.drawn && this._flyBleed || '', glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         // code-perf P0-3:清单声明了片子才请求
         video: (L.video && FV.clip(this._flyVideoBase, this.data.topicId, look)) || {},   // 没有片子给 {}(属性是 Object,给 null 会报类型告警)
@@ -402,7 +403,7 @@ function methods() {
       const c = LC.colorsFor(look);
       const story = look.story || {};
       this.setData({ routeFly: {
-        show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+        show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, bleed: L.drawn && this._flyBleed || '', glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         video: {},   // 真机 Q107e:章间不放片子,也得给 {}(属性是 Object,缺省 undefined 报类型告警)
         card: {

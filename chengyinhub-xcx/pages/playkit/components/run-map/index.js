@@ -39,7 +39,7 @@ Component({
       const d = this.data.data || {};
       if (!this._live || !d.stops || !d.stops.length || (d.warm && !d.stops.some((q) => q.lat != null))) return;   // 没有图可走，不用备
       this._close();
-      const job = this._job = { key: this._sign(), t: 0, clk: 0, out: -1, raf: 0, held: new Set(), warm: !!d.warm };
+      const job = this._job = { key: this._sign(), t: 0, clk: 0, out: -1, raf: 0, held: new Set(), pics: [], sheets: [], warm: !!d.warm };
       if (from) Object.assign(job, { t: from.t, clk: from.clk, out: from.out, over: from.over, again: true });
       this.setData({ on: true, ready: false, gone: false, credit: false, say: '走过 ' + d.stops.map((s) => s.name).join('、') }, () => this._mount(job, d));
     },
@@ -54,9 +54,9 @@ Component({
         const gl = job.gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false });
         if (!gl) throw new Error('run-map: 没有 WebGL');
         // 下不来的给 null，画的那边自己用别的顶上
-        const image = (src, ms) => (!src ? Promise.resolve(null) : new Promise((ok) => { const im = canvas.createImage(); im.onload = () => ok(im); im.onerror = () => ok(null); later(ms).then(() => ok(null)); im.src = src; }));
+        const image = (src, ms) => (!src ? Promise.resolve(null) : new Promise((ok) => { const im = canvas.createImage(); job.pics.push(im); im.onload = () => ok(im); im.onerror = () => ok(null); later(ms).then(() => ok(null)); im.src = src; }));
         const art = d.art || {}, sheets = Object.keys(art).reduce((a, k) => Object.assign(a, { [k]: image(art[k].url, PIC) }), {});
-        const base = { gl, sw, sh, look: this.data.look, stops: d.stops, sheets, cell: (k) => art[k], still: this.data.reduced, alive, wait: later, rest: () => later(0), moving: () => !job.warm, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) }, pics = d.stops.map((s) => image(s.pic, PIC));
+        const base = { gl, sw, sh, look: this.data.look, stops: d.stops, sheets, cell: (k) => art[k], still: this.data.reduced, alive, wait: later, rest: () => later(0), moving: () => !job.warm, make: (width, height) => { const c = wx.createOffscreenCanvas({ type: '2d', width, height }); job.sheets.push(c); return c; } }, pics = d.stops.map((s) => image(s.pic, PIC));
         // 先备一份不带底图的：很快，点得早就走它
         if (!job.again) { const bare = await open({ ...base, pics, bare: true, late: 1 }); if (!alive()) { bare.off(); return; } job.bare = bare; if (!job.warm) { this._up(job, bare); return; } }
         const map = d.map ? { meta: d.map.meta, pics: await Promise.all(d.map.pics.map((u) => image(u, BASE))) } : null;
@@ -112,6 +112,7 @@ Component({
       this._stop(job);
       job.held.forEach((f) => f());
       [job.film, job.bare, job.full].forEach((f) => f && f.off());
+      job.pics.forEach((im) => { im.src = ''; }); job.sheets.forEach((c) => { c.width = c.height = 0; });   // 解出来的图、画过的画布都还掉
       if (job.canvas) { job.canvas.width = 1; job.canvas.height = 1; }
       if (this._live) this.setData({ on: false, ready: false, gone: false });
     },
