@@ -10,7 +10,7 @@ Component({
   options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   behaviors: [base],
   properties: host.extra,
-  data: { vars: '', back: false, mode: '', lead: [], leadSize: 34, bye: false, paper: null, dust: [], btn: '', hot: false, sparks: [], trails: [] },
+  data: { vars: '', back: false, mode: '', lead: [], leadSize: 34, low: false, bye: false, paper: null, dust: [], btn: '', hot: false, sparks: [], trails: [] },
   observers: {
     'look, pal': function (look, pal) { const vars = tone.vars(look, pal); if (vars !== this.data.vars) this.setData({ vars }); },
     'show, run, data, geo, look, reduced, pet, petName': function () { this._sync(); },

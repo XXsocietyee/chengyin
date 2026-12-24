@@ -1,9 +1,10 @@
 /* 盖在画布上的普通视图：字、气泡、加成图标、箭头、再掷和认了。这里只算样子和位置，set(补丁) 由外面交给 setData。
    一帧最多交一次。飞的东西走自己的路线，每帧改一条 transform。 */
 'use strict';
-const path = require('./path.js'), { back, home, fall } = require('./ease.js'), { layout, len } = require('./bubble.js');
+const path = require('./path.js'), { back, home, fall } = require('./ease.js'), { layout, len } = require('./bubble.js'), { word } = require('../../run-win/engine/word.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), px = v => Math.round(v * 10) / 10 + 'px';
-const WIDE = { hp: 28, deed: 42, clue: 46, side: 42 };
+/* 加成那一排：一样一颗图形配「+几」。图形多宽、数字多宽、两样隔多远；H：离底多高（引导那句的上面），矮屏另一个 */
+const ICON = 34, SLIP = 46, NUM = 38, GAP = 12, UP = 144, UPLOW = 122;
 
 function createUi(o) {
   const { W, H, safe, look, clock, set, icons } = o, still = !!o.reduced, go = path(look);
@@ -15,10 +16,11 @@ function createUi(o) {
   /* 尾巴上那一点：300 毫秒里淡掉、缩小；纸本那块方的顺便转正 */
   const wisp = ms => { const e = fall(ms / 300), r = v => Math.round(v * 1000) / 1000; return `opacity:${r(0.6 * (1 - e))};transform:${look === 'paper' ? `rotate(${r(30 * (1 - e))}deg) ` : ''}scale(${r(1 - 0.8 * e)})`; }, tail = () => put('trails', trails.map(t => ({ id: t.id, x: t.x, y: t.y, s: wisp(t.t) })));
 
-  /* 一排图标各在哪儿：和 index.wxss 里的宽度、间距对应 */
+  /* 一排图形各在哪儿：和 index.wxss 里的宽度、间距对应。row 是一点一份的加成，kin 是摆出来的几样，of 是每一份归哪一样 */
+  let kin = [], of = []; const mid = H - safe - (H < 620 ? UPLOW : UP);
   function place() {
-    const many = row.length > 8, gap = many ? 2 : 7, w = row.map(b => (many && b.k !== 'hp' && b.k !== 'clue' ? 36 : WIDE[b.k] || 42)), all = w.reduce((a, b) => a + b, 0) + gap * Math.max(0, row.length - 1);
-    let x = (W - all) / 2; const y = H - safe - 34 - 64 - 22; spots = w.map(q => { const c = { x: x + q / 2, y }; x += q + gap; return c; });
+    kin = []; of = row.map(b => { let g = kin.findIndex(k => k.k === b.k); if (g < 0) { g = kin.length; kin.push({ k: b.k, n: 0, src: b.k === 'deed' ? icons({ k: 'deed' }) : icons(b) }); } kin[g].n += b.n; return g; });
+    const w = kin.map(k => (k.k === 'clue' ? SLIP : ICON)), all = w.reduce((a, b) => a + b + NUM, 0) + GAP * Math.max(0, kin.length - 1); let x = (W - all) / 2; kin.forEach((k, i) => { k.x = x + w[i] / 2; x += w[i] + NUM + GAP; }); spots = of.map(g => ({ x: kin[g].x, y: mid }));
   }
   /* 从 a 飞到 b()，后面拖一点尾巴 */
   function lob(a, b, ms, s1, key, i, done) {
@@ -29,21 +31,26 @@ function createUi(o) {
       if (u * 7 > j && u < 0.9 && ms > 0) { j++; trails.push({ id: ++trailId, x: Math.round(a.x + q[0]), y: Math.round(a.y + q[1]), t: -1 }); }
     }, done);
   }
+  /* 用掉一份：那一样的数字减下去 */
+  let gone = []; const spend = i => { if (gone[i]) return; gone[i] = true; cell('left', of[i], Math.max(0, last.left[of[i]] - row[i].n)); };
   const ui = {
+    put, rowTop: mid - 22,
     say(t, ms) { bubT = 0; if (!t) { bub.on = false; put('bubOn', false); return; } bub = { on: true, text: t, fit: null, room: -1 }; put('bubOn', true); if (ms !== 0) bubT = clock.now() + (ms || 1600 + t.length * 110); },
-    row(list) { row = list; place(); put('row', list.map((b, i) => ({ id: i, k: b.k, n: b.n, src: icons(b) }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); put('rowCls', list.length > 8 ? 'many' : ''); },
-    hit(i) { cell('used', i, true); },
-    fly(i, ms, s1, to) { if (spots[i]) lob(spots[i], to, ms, s1, 'fly', i); },
-    /* 收回来：每样从它飞到的地方，一样接一样退回原位 */
+    /* 输赢大字。q 不给就退下去 */
+    big(q) { put('big', q ? word(Object.assign({ W, H, safe }, q)) : last.big ? Object.assign({}, last.big, { cls: last.big.cls + ' off' }) : null); },
+    row(list) { row = list; gone = []; place(); put('row', kin.map((k, i) => ({ id: i, k: k.k, n: k.n, src: k.src }))); put('left', kin.map(k => k.n)); put('bits', row.map((b, i) => ({ id: i, k: b.k, src: kin[of[i]].src, x: spots[i].x, y: mid }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); put('rowCls', ''); },
+    hit(i) { spend(i); cell('used', i, true); },
+    fly(i, ms, s1, to) { if (!spots[i]) return; spend(i); lob(spots[i], to, ms, s1, 'fly', i); },
+    /* 收回来：每样从它飞到的地方，一样接一样退回原位，数字跟着加回去 */
     refill() {
-      put('rowCls', row.length > 8 ? 'many' : '');
+      put('rowCls', '');
       row.forEach((b, i) => {
-        const m = /translate\(([-\d.]+)px,([-\d.]+)px\) rotate\(([-\d.]+)deg\) scale\(([\d.]+)\)/.exec(last.fly[i] || ''); cell('used', i, false); if (still || !m) { cell('fly', i, ''); return; }
-        const [x, y, r, s] = m.slice(1).map(Number), at = u => { const e = back(u); cell('fly', i, u === 1 ? '' : `transform:translate(${px(x * (1 - e))},${px(y * (1 - e))}) rotate(${Math.round(r * (1 - e))}deg) scale(${Math.round((s + (1 - s) * e) * 1000) / 1000});opacity:${Math.round(e * 100) / 100}`); };
+        const m = /translate\(([-\d.]+)px,([-\d.]+)px\) rotate\(([-\d.]+)deg\) scale\(([\d.]+)\)/.exec(last.fly[i] || ''), end = () => { cell('fly', i, ''); if (gone[i]) { gone[i] = false; cell('left', of[i], last.left[of[i]] + b.n); } }; cell('used', i, false); if (still || !m) { end(); return; }
+        const [x, y, r, s] = m.slice(1).map(Number), at = u => { if (u === 1) return end(); const e = back(u); cell('fly', i, `transform:translate(${px(x * (1 - e))},${px(y * (1 - e))}) rotate(${Math.round(r * (1 - e))}deg) scale(${Math.round((s + (1 - s) * e) * 1000) / 1000});opacity:${Math.round(e * 100) / 100}`); };
         at(0); tween(i * 26, () => {}, () => tween(300, at));
       });
     },
-    hush() { put('rowCls', (row.length > 8 ? 'many ' : '') + 'hush'); }, bye() { put('rowCls', (row.length > 8 ? 'many ' : '') + 'bye'); },
+    hush() { put('rowCls', 'hush'); }, bye() { put('rowCls', 'bye'); },
     /* keep：手正按在骰子上。sr 那块盖在骰子上，按着的时候拆掉它，后面的移动和松手就收不到了 */
     hand(on, keep) { put('hand', on); if (!keep) put('sr', on); if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
     cast() { ui.hand(false); },
@@ -69,7 +76,7 @@ function createUi(o) {
     /* 进场时整个场面往下低多少 */
     sink(v) { put('lens', v ? `transform:translateY(${px(v)})` : ''); },
     /* 图没取到：换成爪印 */
-    lost(i, src) { cell('row', i, Object.assign({}, last.row[i], { src })); },
+    lost(i, src) { cell('row', i, Object.assign({}, last.row[i], { src })); last.bits.forEach((b, j) => { if (of[j] === i) cell('bits', j, Object.assign({}, b, { src })); }); },
     flats(a) { a.forEach((q, i) => put(i ? 'flatB' : 'flatA', q)); },
     tween, hurry() { fast = true; }, calm() { fast = false; },
     /* 每帧：气泡跟着头走，底边在头顶上面，只往上长；tip：箭头从哪儿升起、升多高 */
@@ -88,6 +95,7 @@ function createUi(o) {
     get spots() { return spots; }, get bub() { return Object.assign({}, bub.fit, { x: ui.bx, y: ui.by, on: bub.on, text: bub.text }); }, get busy() { return jobs.size; },
     free() { jobs.clear(); trails = []; patch = {}; dirty = false; }
   };
+  put('big', null);   // 上一场的大字别留到这一场
   return ui;
 }
 module.exports = { createUi, len };

@@ -65,13 +65,13 @@ test('它那颗灭到几成和网页一样：大胜灭不透，二十灭透；�
   const d = o => T.plan(Object.assign({ kind: 'mid', need: 16, n: 16 }, o)); const big = d({ ok: true, n: 19, total: 22 }), edge = d({ ok: true, total: 16 }), crit = d({ ok: true, n: 20, total: 20, crit: true }), miss = d({ ok: false, n: 9, total: 9 });
   assert.ok(big.dark > 0 && big.dark < .5, String(big.dark)); assert.equal(edge.dark, 0); assert.ok(edge.cues.some(c => c.who === 'rival' && c.what === 'glow' && c.a[0] === true) && !edge.cues.some(c => c.what === 'off')); assert.equal(crit.dark, 1); assert.equal(T.at(miss, miss.tEnd).off, 0); assert.equal(T.at(big, big.tEnd).off, big.dark);
 });
-test('赢了不发灰：一秒内暗场和盖住背景的那层都退完，光只留在脚边；掷出 20 的碎片一秒半退干净', () => {
-  for (const kind of KINDS) for (const [n, total, crit] of [[16, 16], [16, 19], [16, 24], [20, 20, true]]) { const p = T.plan({ kind, ok: true, n, total, need: 16, crit }), on = p.tFree + p.Q.stop, a = T.at(p, on + 1000); assert.equal(a.dim, 0); assert.equal(a.wane, 1); assert.ok(a.lit < .35, kind + a.lit); if (crit) assert.ok(T.at(p, on + 1500).glo < 1e-6); }
+test('赢了不发灰：一秒内暗场和盖住背景的那层都退完，光只留在脚边；漫开的圈退干净，剩一片柔光', () => {
+  for (const kind of KINDS) for (const [n, total, crit] of [[16, 16], [16, 19], [16, 24], [20, 20, true]]) { const p = T.plan({ kind, ok: true, n, total, need: 16, crit }), on = p.tFree + p.Q.stop, a = T.at(p, on + 1000); assert.equal(a.dim, 0); assert.equal(a.wane, 1); assert.ok(a.lit < .35, kind + a.lit); assert.ok(T.at(p, on + 1700).ra1 + T.at(p, on + 1700).ra2 < 1e-6, '圈要退干净'); }
   const p = T.plan({ kind: 'mid', ok: false, n: 4, total: 4, need: 16 }); assert.equal(T.at(p, p.tEnd).wane, 0); assert.ok(T.at(p, p.tEnd).dim > .2);
 });
-test('冲过去几点就多几格，从它那颗头顶穿出来；掷出 20 是十一格', () => {
-  const at = o => T.plan(Object.assign({ kind: 'mid', ok: true, need: 16, n: 16 }, o)); assert.equal(at({ total: 16 }).past, 0); assert.equal(at({ total: 19 }).past, 3); assert.equal(at({ total: 24 }).past, 8); const c = at({ n: 20, total: 20, crit: true }); assert.equal(c.past, 11); assert.ok(Math.abs(T.at(c, c.tEnd).head - 27) < 1e-6);
-  const v = makeView(390, 844), w = road(v, [0, 1.6, -17], [5, 2.2, -28], [-4, 0, -34], 16, null, null, 3, 2.7); assert.equal(w.cells.length, 19); assert.ok(w.cells.slice(16).every((q, i) => q[1] > (i ? w.cells[15 + i][1] : 4)));
+test('多赢几点也只亮满这一串：不往上冲', () => {
+  const at = o => T.plan(Object.assign({ kind: 'mid', ok: true, need: 16, n: 16 }, o)); for (const o of [{ total: 16 }, { total: 19 }, { total: 24 }, { n: 20, total: 20, crit: true }]) { const p = at(o); assert.ok(Math.abs(T.at(p, p.tEnd).head - 16) < 1e-6, '多几点都只亮满这一串，不再往上冲'); }
+  const v = makeView(390, 844), w = road(v, [0, 1.6, -17], [5, 2.2, -28], [-4, 0, -34], 16, null, null); assert.equal(w.cells.length, 16);
 });
 test('engine 不碰 wx、不随机点数、不用定时器、不引依赖', () => { const d = path.join(__dirname, '../engine'); fs.readdirSync(d).filter(f => /\.js$/.test(f)).forEach(f => { const s = fs.readFileSync(path.join(d, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); assert.ok(!/\bwx\.|Math\.random|setTimeout|setInterval|Date\.now|performance\.|new Function|\beval\(|document\.|window\./.test(s), f); (s.match(/require\('([^']+)'\)/g) || []).forEach(q => assert.ok(/'\.\.?\//.test(q), f + q)); }); });
 test('亮几格：赢了亮满要够的那几格，掷出 20 要 22 也亮满 22；没赢掷出几点亮几格', () => {
@@ -87,6 +87,16 @@ test('补亮照它真画出来的那一格：换了格才重做一次，收场�
     const w = s.play({ canvas2d }); s.go(800); assert.equal(cvs.length, 1); assert.ok(blind ? read === 1 : read >= 4 && read <= 7, '量了 ' + read); w.free(); if (!blind) assert.equal(cvs[0].width, 1);
   }
 });
+test('赢了：一圈光约 0.9 秒走到画面边，越走越淡，掷出 20 走两圈，输了没有；哪儿都不撒点', () => {
+  for (const kind of KINDS) for (const [n, total, crit] of [[16, 19], [20, 20, true]]) { const p = T.plan({ kind, ok: true, n, total, need: 16, crit, dPet: 14 }), on = p.tFree + p.Q.stop, a = e => T.at(p, on + e); let was = 0; for (let e = 16; e <= 900; e += 16) { const u = a(e); assert.ok(u.r1 > was); was = u.r1; } assert.ok(Math.abs(was - T.RING.far) < 3); assert.ok(a(300).ra1 > a(1000).ra1); assert.equal(a(700).ra2 > 0, !!crit); assert.ok(a(1500).after > 0 && a(3000).after < a(1500).after); }
+  const l = T.plan({ kind: 'mid', ok: false, n: 3, total: 5, need: 16, dPet: 14 }); for (let t = 0; t < 4000; t += 50) { const u = T.at(l, t); assert.equal(u.ra1 + u.ra2 + u.after, 0); }
+  const src = ['shaders', 'win', 'timeline', 'flat/play', 'flat/field'].map(f => require('fs').readFileSync(require('path').join(__dirname, '../engine', f + '.js'), 'utf8')).join(''); assert.ok(!/gl_PointSize|DUST|FAN_FS|PUFF|grain\(/.test(src));
+});
+test('大图没到、先画包里那张站着的（只有一格）：照整张取轮廓，不照八列切；切出来是空的就换缩好的几格', () => {
+  for (const empty of [false, true]) { const s = stage(make('mid', '大胜')), put = []; let read = 0; s.pet.drawn = () => ({ name: 'still', frame: 0, flip: false, im: { width: 360, height: 381 }, squash: 0, lean: 0, tall: 194 });
+    const canvas2d = (w, h) => ({ width: w, height: h, getContext: () => ({ clearRect() {}, drawImage: (...q) => put.push(q.slice(1, 5)), getImageData: (x, y, a, b) => { read++; return { data: new Uint8ClampedArray(a * b * 4).fill(empty ? 0 : 255) }; } }) }), w = s.play({ canvas2d }); s.go(400); assert.deepEqual(put[0], [0, 0, 360, 381]); assert.equal(read, 1); w.free(); }
+});
+test('暗场里宠物最多暗两成', () => { const S = require('../engine/shaders.js'); assert.ok(S.DUSK <= .2); assert.match(S.PET_FS, new RegExp('1\\.-min\\(' + String(S.DUSK).slice(1).replace('.', '\\.').replace(/^/, '') + ',dim')); });
 test('两种格子的宠物图（480×508、420 方格）：量轮廓时脚底、身高、左右都落在同一处', () => {
   const { boxOf } = require('../../run-pet/clips.js'), put = []; for (const [w, h] of [[360, 381], [420, 420]]) {
     const s = stage(make('end', '险胜')), im = { width: w * 8, height: h * 2 }, canvas2d = (a, b) => ({ width: a, height: b, getContext: () => ({ clearRect() {}, drawImage: (...q) => put.push([w, h, ...q.slice(1)]), getImageData: (x, y, c, d) => ({ data: new Uint8ClampedArray(c * d * 4) }) }) });

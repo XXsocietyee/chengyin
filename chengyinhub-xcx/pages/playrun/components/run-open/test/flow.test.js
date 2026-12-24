@@ -20,6 +20,9 @@ test('开场两行大字；出手以后退下去', () => {
   r.f.update({ data: { step: 'roll' } }); A.equal(r.f.ui.bye, true);
   r.clock.run(400); A.equal(r.f.ui.mode, ''); A.equal(r.dones.length, 0);
 });
+test('手一按上骰子，两行大字马上退，引导接着出；拆掉以后喊了也没事', () => {
+  const t = require('../engine/touched.js'), r = rig('请你掷'); r.clock.run(300); A.equal(r.f.ui.bye, false); t.fire(); A.equal(r.f.ui.bye, true); r.clock.run(220); A.equal(r.f.ui.mode, ''); A.ok(r.log.some(q => q[1] === 'guide' && q[2] === 'open')); r.f.free(); t.fire(); A.equal(r.f.state, 'free');
+});
 test('骰子还没停就拿到回执：不提前露出输赢', () => {
   const r = rig('请你掷'); r.f.update({ data: { step: 'roll' }, run: STATES['赢了给线索'].run }); r.clock.run(3000);
   A.equal(r.f.ui.mode, ''); A.equal(r.says.length, 0); A.ok(!r.log.length);

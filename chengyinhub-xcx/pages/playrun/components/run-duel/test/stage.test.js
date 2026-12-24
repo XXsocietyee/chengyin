@@ -35,9 +35,9 @@ test('切后台：没松手的放回手里，不发请求；回来能接着扔�
   x.s.flow.cast([0, -1]); await x.go(1200); x.s.stop(); await x.go(20000); x.s.start(); await x.until('done'); assert.equal(x.done.length, 1); assert.equal(x.sent.length, 1); x.free();
   const y = deal('mid-win'); await to(y, 'wait'); y.s.hand.down(y.s.die.at()); await y.go(100); y.s.hand.up(true); await y.go(32); assert.equal(y.sent.length, 0); assert.equal(y.view.hand, true); y.free();
 });
-test('示范只有 core/nudge.js 一套：进来一次，五秒没动再一次；拎着不示范；扔了就没了', async () => {
+test('示范只有 core/nudge.js 一套：进来一次，几秒没动再一次，最多两次；碰过就再也不出', async () => {
   const x = deal('mid-win', { case: { stat: { hp: 4, sta: 5, luck: 0 } } }); await to(x, 'wait'); const ups = async ms => { const at = []; let was = false; for (let t = 0; t < ms; t += 16) { await x.go(16); const on = x.s.die.state === 'idle' && x.s.die.pos.y > x.s.die.r + 0.8; if (on && !was) at.push(t); was = on; } return at; };
-  const a = await ups(8000); assert.equal(a.length, 2, a.join()); assert.ok(a[0] < 1200); assert.ok(a[1] - a[0] >= 5000 && a[1] - a[0] < 6200); x.s.hand.down(x.s.die.at()); await x.go(6500); x.s.hand.up(true); assert.equal((await ups(4500)).length, 0, '放回去重新数五秒'); assert.equal((await ups(2000)).length, 1); x.free();
+  const a = await ups(14000); assert.equal(a.length, 2, a.join()); assert.ok(a[0] < 1200); assert.ok(a[1] - a[0] >= 5000 && a[1] - a[0] < 6200); x.s.hand.down(x.s.die.at()); await x.go(6500); x.s.hand.up(true); assert.equal((await ups(8000)).length, 0, '碰过就不出了'); x.free();
   const y = deal('mid-again'); await to(y, 'ask'); const seen = []; for (let t = 0; t < 7600; t += 16) { await y.go(16); if ((y.view.askHint || seen.length) && seen[seen.length - 1] !== y.view.askHint) seen.push(y.view.askHint); } assert.deepEqual(seen, ['go', '', 'go'], '亮一圈、收好、五秒后再亮一圈'); y.free();
   const z = deal('mid-win', { reduced: true }); await to(z, 'wait'); const p = z.s.die.pos.y; await z.go(1200); assert.equal(z.s.die.pos.y, p); assert.ok(z.s.die.body.U.heat > 0.5, '亮着等'); assert.equal(z.view.hand, true); z.free();
 });
@@ -92,7 +92,7 @@ test('没有线索、没过、不是开局：next 是 0，和以前一样等它�
 test('刚交接：点一下快进、切后台、断网重读、画布丢了、直接拆掉，都只报一次 done，东西还干净', async () => {
   for (const how of ['tap', 'back', 'net', 'lost', 'free']) {
     const x = deal('first-win', { playWin: handWin(1200, 2600) }); await to(x, 'show'); const w = x.wins[0];
-    if (how === 'tap') { x.s.hand.down({ x: 5, y: 5 }); await x.go(48); assert.equal(x.done.length, 1, '快进马上交接'); } else await x.until('done');
+    if (how === 'tap') { x.s.hand.down({ x: 5, y: 5 }); await x.go(600); assert.equal(x.done.length, 0, '大字至少留 0.6 秒'); await x.go(480); assert.equal(x.done.length, 1, '大字退完马上交接'); } else await x.until('done');
     if (how === 'back') { x.s.stop(); await x.go(5000); assert.equal(w.left, 1); x.s.start(); }
     if (how === 'net') { x.s.flow.fail('NET'); x.s.flow.receive(x.v.state()); }
     if (how === 'lost') { x.cv.lost = true; await x.go(32); assert.equal(x.s.flat, true); }

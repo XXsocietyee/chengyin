@@ -15,7 +15,7 @@
 .rf__i--beat { animation: rf-beat 1.05s infinite; }
 .rf--away .rf__i--beat { animation: none; }   /* 页面不在眼前就不跳，回来再接着 */
 .rf__i--big { transform: scale(1.42); }
-.rf__i--pop { animation: rf-pop .34s ease-out; }
+.rf__i--pop { animation: rf-pop .3s ease-out; }
 .rf__hit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; pointer-events: none; }
 .rf__hit--a { animation: rf-hit-a .6s ease-out; }
 .rf__hit--b { animation: rf-hit-b .6s ease-out; }
@@ -29,6 +29,6 @@
 .rf--reduced .rf__at.is-under { transition: none; }
 @keyframes rf-in { 0% { opacity: 0; transform: translateY(-10px); } 100% { opacity: 1; transform: translateY(0); } }
 @keyframes rf-beat { 0% { transform: scale(1); } 12% { transform: scale(1.42); } 24% { transform: scale(1.04); } 30% { transform: scale(1.26); } 40% { transform: scale(1); } 100% { transform: scale(1); } }
-@keyframes rf-pop { 0% { transform: scale(1.7); } 60% { transform: scale(.9); } 100% { transform: scale(1); } }
+@keyframes rf-pop { 0% { transform: scale(1.7); } 100% { transform: scale(1); } }
 @keyframes rf-hit-a { 0% { opacity: .85; } 100% { opacity: 0; } }
 @keyframes rf-hit-b { 0% { opacity: .85; } 100% { opacity: 0; } }
