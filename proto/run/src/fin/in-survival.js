@@ -25,11 +25,11 @@ return mix(c0,paper*exp(-D)*(1.-.10*age),a);}`;
   /* 湿纸刮过镜头：s 从右上往左下走。k 0→1 盖上来，1→2 让出去；正盖满时一个颜色，别的什么都没有 */
   const LENS = `precision highp float;uniform sampler2D uN,uCr;uniform vec2 uRs;uniform float uK;uniform vec3 uWet;
 void main(){vec2 p=gl_FragCoord.xy/uRs.x;float hh=uRs.y/uRs.x;vec2 d=normalize(vec2(-.62,-1.));float s=dot(p-vec2(1.,hh),d),far=dot(vec2(-1.,-hh),d);vec2 q=vec2(dot(p,vec2(-d.y,d.x)),s);
-float e=(texture2D(uN,vec2(q.x*.22,.3+uK*.1)).r-.5)*.62+(texture2D(uN,vec2(q.x*.9,.7)).r-.5)*.16;float fi=(texture2D(uN,vec2(q.x*1.6,q.y*.8)).g-.5)*.022+(texture2D(uN,q*vec2(3.4,1.5)).a-.5)*.008;
+float e=(texture2D(uN,vec2(q.x*.16,.3+uK*.1)).r-.5)*.62+(texture2D(uN,vec2(q.x*.42,.7)).r-.5)*.10;
 float on=uK<1.?uK*(far+.75)-.38:(uK-1.)*(far+.80)-.40,x=uK<1.?on-s+e:s-on+e;/* x>0 在纸里 */
-float flat1=uK<1.?smoothstep(.80,.97,uK):1.-smoothstep(1.03,1.22,uK);float bl=.016;float a=smoothstep(-bl,bl,x+fi);
-vec2 sl=vec2(0.);for(int i=0;i<5;i++){float j=float(i)-2.;sl+=(texture2D(uCr,vec2(.12,.2)+q*vec2(.40,.19)+vec2(j*.004,j*.0026)).rg*255.-128.)/525.;}float sh=clamp(1.+dot(sl,vec2(.62,.66))*1.25,.35,1.6);sh=mix(sh,1.,flat1);
-vec3 c=uWet*sh;float lw=.012+.045*texture2D(uN,vec2(q.x*.7,.4)).r+(texture2D(uN,q*1.3).g-.5)*.03;float lip=smoothstep(lw+.012,lw-.012,x)*(1.-flat1);c=mix(c,vec3(.64,.60,.53)*(.86+.28*texture2D(uN,q*1.1).r),lip*.8);c*=1.-.30*(1.-lip)*smoothstep(lw+.11,lw,x)*(1.-flat1);
+float flat1=uK<1.?smoothstep(.80,.97,uK):1.-smoothstep(1.03,1.22,uK);float bl=.034;float a=smoothstep(-bl,bl,x);
+/* 折面也虚：只剩大折和一道道发亮的棱糊成的光带 */vec2 sl=vec2(0.);for(int i=0;i<16;i++){float j=float(i),r=sqrt((j+.5)/16.)*.030;vec2 o=vec2(cos(j*2.4),sin(j*2.4))*r;sl+=(texture2D(uCr,vec2(.12,.2)+q*vec2(.40,.19)+o*vec2(1.,.5)).rg*255.-128.)/1680.;}float sh=clamp(1.+dot(sl,vec2(.62,.66))*1.5,.55,1.4);sh=mix(sh,1.,flat1);
+vec3 c=uWet*sh;float lw=.030+.055*smoothstep(.3,.8,texture2D(uN,vec2(q.x*.35,.4)).r);float lip=smoothstep(lw+.034,lw-.020,x)*(1.-flat1);c=mix(c,vec3(.70,.66,.58),lip*.62);c*=1.-.20*(1.-lip)*smoothstep(lw+.14,lw,x)*(1.-flat1);
 float sd=(1.-a)*smoothstep(-.34,0.,x)*.62*(1.-flat1);gl_FragColor=vec4(c*a,a+sd*(1.-a));}`;
   const QV = 'attribute vec2 aP;varying vec2 vU;void main(){vU=aP*.5+.5;gl_Position=vec4(aP,0.,1.);}';
 
@@ -48,25 +48,30 @@ RO(T)RO(B)RO(N)}
 void main(){vec2 g=aP.xy*uS;vQ=aP.xy;float a=uA.x*smoothstep(0.,1.,(uA.y-aP.y)*2.2);vA=a;vec3 p=vec3(g,aP.z*a*uA.w+uA.z*a*sin(g.y*.011+g.x*.006+uA.y*5.)*16.),T=vec3(1.,0.,0.),B=vec3(0.,1.,0.),N=vec3(0.,0.,1.);
 p.xy+=(uS*.5-g)*a*.035;curl(uC1,p,T,B,N);curl(uC2,p,T,B,N);p=uM*(p-uPv)+uPv+uTr;vN=uM*N;vT=uM*T;vB=uM*B;p.z+=uZ;vP=p;float w=(${P}.-p.z)/${P}.;gl_Position=vec4((p.x-uPg.x*.5)/(uPg.x*.5),-(p.y-uPg.y*.5)/(uPg.y*.5),-p.z/2000.*w,w);}`;
   const PFS = `#extension GL_OES_standard_derivatives : enable
-precision highp float;varying vec2 vQ;varying vec3 vN,vT,vB,vP;varying float vA;uniform sampler2D uCr,uSh,uTe;uniform float uT,uOp,uId,uTk,uDk,uNr;uniform vec4 uBox,uLf;uniform vec3 uWet;uniform vec4 uBd[6];
+precision highp float;varying vec2 vQ;varying vec3 vN,vT,vB,vP;varying float vA;uniform sampler2D uCr,uSh,uTe,uRg,uFb;uniform float uT,uOp,uId,uTk,uDk,uNr;uniform vec4 uBox,uLf;uniform vec3 uWet;uniform vec4 uBd[6];
 ${BLEED}
 float box(vec2 p,vec4 b,float r){vec2 q=abs(p-b.xy)-b.zw+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
-void main(){vec2 g=uTk>.5?(uBox.xy+(vQ-.5)*uBox.zw*2.)/uPg:vQ;vec2 px=g*uPg;vec4 n1=texture2D(uN,px*.021),n2=texture2D(uN,px*.13);float al=1.,lip=0.,d=99.;
+float k0(float a){return smoothstep(0.,.5,a);}
+void main(){vec2 g=uTk>.5?(uBox.xy+(vQ-.5)*uBox.zw*2.)/uPg:vQ;vec2 px=g*uPg;vec2 nd=vec2(0.);vec4 n1=texture2D(uN,px*.021),n2=texture2D(uN,px*.13);float al=1.,lip=0.,d=99.;
 vec2 cg=uTk>.5?vQ*vec2(.62,.44)+vec2(.2,.31):g;
 if(uTk>.5){float s=box(vQ*uBox.zw*2.,vec4(uBox.zw,uBox.zw),uLf.w);s+=smoothstep(.35,.95,vA)*max(0.,n1.r-.50)*13.;al=clamp(.5-s/max(fwidth(s),.001),0.,1.);if(al<=0.)discard;d=-s;}
-else{vec2 tg=vec2(g.x*.5+(uId>2.5?.5:0.),g.y);tg.x=clamp(tg.x,uId>2.5?.502:.002,uId>2.5?.998:.498);vec3 t=texture2D(uTe,tg).rgb;float j=mod(uId,3.);d=((j<.5?t.r:j<1.5?t.g:t.b)*255.-128.)*.4;
-if(uOp<=0.){if(d<-2.)discard;}else{/* 毛边：细纤维一根根支出来 */float fb=(texture2D(uN,px*vec2(.35,.09)).a-.5)*1.4+(texture2D(uN,px*.045).g-.5)*4.;float k=min(uOp*6.,1.);if(d+fb*k<0.)discard;float lw=(1.2+8.*smoothstep(.40,.85,n1.r)+2.5*n2.g)*k;lip=1.-smoothstep(lw-1.2,lw,d+fb*k*.5);}}
-float a=vA;vec4 cr=texture2D(uCr,cg),sh=texture2D(uSh,cg);vec2 s=(cr.rg*255.-128.)/105.*a*(uTk>.5?.75:1.15);vec3 T=normalize(vT),B=normalize(vB),N0=normalize(vN),N=normalize(N0-T*s.x-B*s.y);
+else{vec2 tg=vec2(g.x*.5+(uId>2.5?.5:0.),g.y);tg.x=clamp(tg.x,uId>2.5?.502:.002,uId>2.5?.998:.498);float j=mod(uId,3.);vec3 pk=j<.5?vec3(1.,0.,0.):j<1.5?vec3(0.,1.,0.):vec3(0.,0.,1.);vec2 e1=vec2(1.5/uPg.x*.5,0.),e2=vec2(0.,1.5/uPg.y);
+#define TD(o) ((dot(texture2D(uTe,tg+o).rgb,pk)*255.-128.)*.4)
+float a1=TD(e1),a2=TD(-e1),a3=TD(e2),a4=TD(-e2);d=(a1+a2+a3+a4)*.25;nd=-vec2(a1-a2,a3-a4)/max(length(vec2(a1-a2,a3-a4)),.2);
+if(uOp<=0.){if(d<-2.)discard;}else{/* 撕口：纸芯一条白边，有厚有薄；边上一根根短纤维支出来（底图里一根根画的） */float k=min(uOp*6.,1.),fb=texture2D(uFb,g).r,e=d+fb*6.*k;float w=max(fwidth(e),.35);al=smoothstep(-w*.2,w*1.2,e-.5*k);if(al<=.02)discard;
+float th=(.9+7.5*smoothstep(.42,.80,texture2D(uN,px*.0125+.3).r)+2.2*n1.g*n1.g)*k,st=(texture2D(uN,px*vec2(.31,.12)).a+texture2D(uN,px.yx*vec2(.27,.14)).a-1.)*1.3;lip=max(1.-smoothstep(th*.55,th+1.6,d+st*k),(1.-smoothstep(0.,2.5,d))*fb)*k;}}
+float a=vA;vec4 cr=texture2D(uCr,cg),sh=texture2D(uSh,cg);vec2 s=(cr.rg*255.-128.)/105.*a*(uTk>.5?.62:.95);vec3 T=normalize(vT),B=normalize(vB),N0=normalize(vN),N=normalize(N0-T*s.x-B*s.y);
 vec3 V=normalize(vec3(uPg*.5,${P}.)-vP);bool bk=dot(N0,V)<0.;if(bk){N=-N;}
 vec3 w;float wa=wetAt(g,uT,w);vec3 paper=mix(vec3(.80,.765,.69),vec3(.66,.62,.55),wa)*(.93+.14*n2.g);
-vec3 c;if(uTk>.5)c=bleed(vQ,g,1./(uBox.zw*2.),uT,.58,vec3(.90,.87,.80));else c=bleed(g,g,1./uPg,uT,0.,paper*.92);
+vec3 c;if(uTk>.5)c=bleed(vQ,g,1./(uBox.zw*2.),uT,.58,vec3(.90,.87,.80));else c=bleed(g,g,1./uPg,uT,.30,paper*.92);c=mix(c,c+paper*(.050+.030*n2.g+.035*wa)*(1.-c),smoothstep(0.,.3,a));
 if(bk){vec3 gh=exp(-den(c)*.10);c=paper*.80*gh*(.9+.2*n1.g);}
-/* 折过的地方墨裂开，露出纸的白 */
-float ck=sh.r*sh.r*smoothstep(.1,.9,a)*(uTk>.5?.7:.85);if(!bk)c=mix(c,paper,clamp(ck*.85,0.,1.)*(1.-wa*.45));
-c=mix(c,vec3(.86,.83,.76)*(.80+.34*n2.g),lip);
-/* 光从左上来 */vec3 L=normalize(vec3(-.58,-.62,.56)),H=normalize(L+V);float fl=.56,df=max(dot(N,L),0.)/fl,sp=pow(max(dot(N,H),0.),26.)-pow(max(dot(vec3(0.,0.,1.),H),0.),26.);float tilt=clamp(1.-abs(N0.z),0.,1.),k=clamp(a+tilt*2.,0.,1.);
-float sw=mix(1.,sh.g,clamp(a*1.1,0.,1.)),ao=mix(1.,sh.b,a);float li=mix(1.,(.16+.84*min(df,uTk>.5?1.32:1.5)*mix(.25,1.,sw))*mix(.55,1.,ao),k);
-c*=li*mix(1.,.90,uDk);c+=(vec3(.075,.082,.092)*df*df*sw+vec3(.34,.37,.40)*max(sp,0.)*(.35+.9*wa)*sw)*k*(bk?.25:1.-lip);
+/* 折过的地方墨裂开，露出纸的白：只有棱上细细一道 */
+float rg=texture2D(uRg,cg).r*smoothstep(.1,.8,a);if(!bk)c=mix(c,paper,clamp(rg*(uTk>.5?.42:.40),0.,1.)*(1.-wa*.35));
+/* 湿的地方深一点、透一点 */c*=1.-.16*wa*k0(a);
+c=mix(c,vec3(.90,.87,.80)*(.84+.26*n2.g)*(1.-.22*wa),lip);
+/* 光从左上来。面和面差得不多，亮的只有棱 */vec3 L=normalize(vec3(-.58,-.62,.56)),H=normalize(L+V);float fl=.56,df=max(dot(N,L),0.)/fl,sp=pow(max(dot(N,H),0.),30.)-pow(max(dot(vec3(0.,0.,1.),H),0.),30.);float tilt=clamp(1.-abs(N0.z),0.,1.),k=clamp(a+tilt*2.,0.,1.);
+float sw=mix(1.,sh.g,clamp(a*1.1,0.,1.)),ao=mix(1.,sh.b,a);float li=mix(1.,(.50+.50*min(df,1.6))*mix(.84,1.,sw)*mix(.74,1.,ao),k);li*=1.+lip*.30*dot(nd,vec2(-.68,-.73));
+c*=li*mix(1.,.94,uDk);c+=vec3(.50,.53,.55)*rg*max(df-.35,0.)*.30*k*(bk?.4:1.)*(uTk>.5?.7:1.);c+=(vec3(.030,.033,.037)*df*df+vec3(.20,.22,.24)*max(sp,0.)*(.30+.8*wa))*k*(bk?.25:1.-lip);
 /* 停在纸上的水珠：左上一点亮，右下透出光，外面一道影 */
 for(int i=0;i<6;i++){vec4 b=uBd[i];if(b.w>0.){vec2 q=(px-b.xy)/b.z;q*=1.+.10*vec2(sin(b.x),cos(b.y));float r=length(q);if(r<1.7){float in1=smoothstep(1.,.93,r);c*=1.-(1.-in1)*smoothstep(1.55,.9,length(q-vec2(.22,.26)))*.62*b.w;vec3 cc=c*(.62+.75*smoothstep(-.7,.9,dot(q,vec2(.6,.7))))+vec3(.20,.21,.22)*smoothstep(.25,.95,r)*smoothstep(-.1,.9,dot(q,vec2(.62,.70)))+vec3(.95)*smoothstep(.20,.10,length((q-vec2(-.36,-.42))*vec2(1.,1.5)));c=mix(c,cc,in1*b.w);}}}
 /* 票投在纸上的影子 */if(uTk<.5&&uLf.z>0.&&!bk){float q=box(px-uLf.xy,uBox,uLf.w);c*=1.-uLf.z*smoothstep(26.,-14.,q);}
@@ -93,10 +98,10 @@ c+=(uDst*.5+uFog*.5)*.62*pow(max(n-.30,0.)*1.6,1.6)*smoothstep(.02,.5,d.y);c+=uD
   const page = (c, w, D) => { const {W, H} = c, cv = h('canvas', {width: Math.round(W * D), height: Math.round(H * D)}), x = cv.getContext('2d'), gc = w.el.querySelector('.wlt-gl'), tt = w.el.querySelector('.wlt-t'), go = w.el.querySelector('.wlt-go'), st = c.hand.start, ui = getComputedStyle(ph()).getPropertyValue('--ui') || 'sans-serif'; x.scale(D, D); x.fillStyle = '#050505'; x.fillRect(0, 0, W, H); if (gc) x.drawImage(gc, 0, 0, W, H); const k = c.hand.ticket; x.textBaseline = 'middle';
     if (tt) { x.fillStyle = '#fff'; x.font = `700 23px ${ui}`; x.fillText(tt.textContent, tt.offsetLeft, tt.offsetTop + 23.5); } if (go) { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(st.x, st.y, st.w, st.h, st.h / 2); x.fill(); x.fillStyle = '#111'; x.font = `700 16px ${ui}`; try { x.letterSpacing = '1.92px'; } catch (_) {} x.textAlign = 'center'; x.fillText(go.textContent, st.x + st.w / 2 + .9, st.y + st.h / 2 + .5); } return cv; };
   let F0 = null; const free = g => { if (!g || g.dead) return; g.dead = 1; const x = g.gl && g.gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); if (g.cv) { g.cv.remove(); g.cv.width = g.cv.height = 1; } if (F0 && F0.me === g) F0 = null; };
-  const imgs = () => Promise.all(['crumple', 'shade', 'wet', 'tear'].map(n => load(DIR + n + '.webp')));
+  const imgs = () => Promise.all(['crumple', 'shade', 'wet', 'tear', 'ridge', 'fibre'].map(n => load(DIR + n + '.webp')));
   const make = async () => {
     const W = ph().offsetWidth, H = ph().offsetHeight, D = Math.min(2, window.devicePixelRatio || 1), cv = h('canvas', {width: Math.round(W * D), height: Math.round(H * D)}); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2'; const me = {W, H, D, cv}, gl = me.gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: 'high-performance'}); gl.getExtension('OES_standard_derivatives');
-    const pr = me.pr = {pap: prog(gl, PVS, PFS, ['aP']), bg: prog(gl, QV, BFS, ['aP']), rain: prog(gl, RVS, RFS, ['aP']), lens: prog(gl, QV, LENS, ['aP'])}, im = await imgs(); tex(gl, 0, noise(), 1, 1); im.forEach((m, i) => tex(gl, 1 + i, m || h('canvas', {width: 1, height: 1}), 0, 0));
+    const pr = me.pr = {pap: prog(gl, PVS, PFS, ['aP']), bg: prog(gl, QV, BFS, ['aP']), rain: prog(gl, RVS, RFS, ['aP']), lens: prog(gl, QV, LENS, ['aP'])}, im = await imgs(); tex(gl, 0, noise(), 1, 1); im.forEach((m, i) => tex(gl, i < 4 ? 1 + i : 3 + i, m || h('canvas', {width: 1, height: 1}), 0, 0));
     /* 网格：每个点带着自己的高低；六块纸各要哪些格子，按撕口底图挑 */
     const rd = m => { const a = h('canvas', {width: m.width, height: m.height}), x = a.getContext('2d', {willReadFrequently: true}); x.drawImage(m, 0, 0); const d = x.getImageData(0, 0, m.width, m.height).data; return (u, v, k) => d[(Math.min(m.height - 1, v * m.height | 0) * m.width + Math.min(m.width - 1, u * m.width | 0)) * 4 + k]; }, hi = rd(im[0]), te = rd(im[3]), V = [], I = [], hz = (u, v) => (hi(clamp(u, 0, 1), clamp(v, 0, 1), 2) - 128) / 3.2;
     for (let j = 0; j <= GY; j++) for (let i = 0; i <= GX; i++) V.push(i / GX, j / GY, hz(i / GX, j / GY)); me.sh = SEED.map((_, s) => { const a = I.length; for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) { let m = -99; for (let q = 0; q < 9; q++) m = Math.max(m, te(((i + (q % 3) / 2) / GX) * .4999 + (s > 2 ? .5 : 0), (j + (q / 3 | 0) / 2) / GY, s % 3)); if (m < 104) continue; const p = j * (GX + 1) + i; I.push(p, p + 1, p + GX + 1, p + 1, p + GX + 2, p + GX + 1); } return [a, I.length - a]; });
@@ -110,12 +115,12 @@ c+=(uDst*.5+uFog*.5)*.62*pow(max(n-.30,0.)*1.6,1.6)*smoothstep(.02,.5,d.y);c+=uD
   const rot = (x, y, z, a) => { const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; const c = Math.cos(a), s = Math.sin(a), t = 1 - c; return [t * x * x + c, t * x * y + s * z, t * x * z - s * y, t * x * y - s * z, t * y * y + c, t * y * z + s * x, t * x * z + s * y, t * y * z - s * x, t * z * z + c]; };
   /* 六块纸怎么走：合页在哪（页面里的 0～1）、绕哪根轴掀、几时开始、最后飞去哪、撕口那一头朝哪边卷 */
   const SH = [
-    {pv: [0, .12], ax: [.35, 1, 0], a: -1.9, t: 1330, to: [-250, -330, 560], cu: [.80, .60], cr: 58},
-    {pv: [1, .05], ax: [-.4, 1, 0], a: 1.95, t: 1250, to: [330, -380, 640], cu: [-.72, .69], cr: 52},
-    {pv: [0, .50], ax: [-.1, 1, 0], a: -1.8, t: 1450, to: [-360, 60, 600], cu: [1, 0], cr: 50},
-    {pv: [1, .45], ax: [.12, 1, 0], a: 1.85, t: 1390, to: [380, -60, 660], cu: [-1, .05], cr: 46},
-    {pv: [.1, 1], ax: [-1, .35, 0], a: 1.7, t: 1480, to: [-240, 420, 600], cu: [.62, -.78], cr: 60},
-    {pv: [.92, 1], ax: [-1, -.4, 0], a: 1.8, t: 1420, to: [300, 430, 640], cu: [-.55, -.83], cr: 56}];
+    {pv: [0, .10], ax: [.30, 1, 0], a: -1.05, t: 1330, to: [-250, -330, 560], cu: [.80, .60], cr: 26},
+    {pv: [1, .05], ax: [-.4, 1, 0], a: 1.15, t: 1250, to: [330, -380, 640], cu: [-.72, .69], cr: 26},
+    {pv: [0, .50], ax: [-.1, 1, 0], a: -1.10, t: 1450, to: [-360, 60, 600], cu: [1, 0], cr: 24},
+    {pv: [1, .45], ax: [.12, 1, 0], a: 1.10, t: 1390, to: [380, -60, 660], cu: [-1, .05], cr: 24},
+    {pv: [.05, 1], ax: [-1, .25, 0], a: .95, t: 1480, to: [-240, 420, 600], cu: [.55, -.83], cr: 26},
+    {pv: [.95, 1], ax: [-1, -.3, 0], a: 1.0, t: 1420, to: [300, 430, 640], cu: [-.50, -.86], cr: 26}];
 
   const front = async (root, T, c, w, C) => {
     const G = await prep(); if (F0) F0.used = 1; const {gl, W, H, D, pr} = G, k = c.hand.ticket, dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1)); tex(gl, 5, page(c, w, dpr), 0, 0); tex(gl, 6, await MORPH.face(T, k.w, k.h, dpr, false, w), 0, 0); root.append(G.cv); G.iv = setInterval(() => { if (!G.cv.isConnected) { clearInterval(G.iv); free(G); } }, 400);
@@ -128,7 +133,7 @@ c+=(uDst*.5+uFog*.5)*.62*pow(max(n-.30,0.)*1.6,1.6)*smoothstep(.02,.5,d.y);c+=uD
       let s; const lens = sg(t, 2080, FULL, IO);
       gl.disable(gl.DEPTH_TEST); if (t > 100 && lens < 1) { s = set(pr.bg); s('uFog', '3f', ...C.f); s('uTop', '3f', ...C.s); s('uDst', '3f', ...C.d); s('uCo', '3f', ...C.w); s('uG', '4f', L3 + rush * 1.4, Math.sin(L3 * 2) * .02, 0, 0); quad(G.qb, 2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
       if (lens < 1) {
-        gl.enable(gl.DEPTH_TEST); s = set(pr.pap); s('uPic', '1i', 5); s('uCr', '1i', 1); s('uSh', '1i', 2); s('uWt', '1i', 3); s('uTe', '1i', 4); s('uT', '1f', rt); s('uTk', '1f', 0); s('uS', '2f', W, H); s('uBox', '4f', k.x + k.w / 2, k.y + k.h / 2, k.w / 2, k.h / 2); s('uDk', '1f', sg(t, 900, 1700)); BD.forEach((b, i) => bd.set([b[0] * W, b[1] * H, b[2] * mix(.7, 1, sg(t, b[3], b[3] + 50)) * (1 + .25 * sg(t, b[4] - 60, b[4])), sg(t, b[3], b[3] + 16) * (1 - sg(t, b[4] - 40, b[4] + 90))], i * 4)); s('uBd', '4fv', bd); quad(G.vb, 3); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.ib);
+        gl.enable(gl.DEPTH_TEST); s = set(pr.pap); s('uPic', '1i', 5); s('uCr', '1i', 1); s('uSh', '1i', 2); s('uWt', '1i', 3); s('uTe', '1i', 4); s('uRg', '1i', 7); s('uFb', '1i', 8); s('uT', '1f', rt); s('uTk', '1f', 0); s('uS', '2f', W, H); s('uBox', '4f', k.x + k.w / 2, k.y + k.h / 2, k.w / 2, k.h / 2); s('uDk', '1f', sg(t, 900, 1700)); BD.forEach((b, i) => bd.set([b[0] * W, b[1] * H, b[2] * mix(.7, 1, sg(t, b[3], b[3] + 50)) * (1 + .25 * sg(t, b[4] - 60, b[4])), sg(t, b[3], b[3] + 16) * (1 - sg(t, b[4] - 40, b[4] + 90))], i * 4)); s('uBd', '4fv', bd); quad(G.vb, 3); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.ib);
         const lift = sg(t, 1150, 1700, IO), go = sg(t, 1650, 2700, FIN.E.in2); s('uLf', '4f', 10 + lift * 26, 14 + lift * 34, .55 * sg(t, 200, 700) * (1 - .45 * lift), k.r);
         const c0 = sg(t, 90, 560, FIN.E.out3) * .72 + sg(t, 600, 1300, IO) * .28, near = [];
         const shard = (q, i) => { const o = sg(t, q.t, q.t + 720, IO), f = sg(t, q.t + 430, q.t + 1130, FIN.E.in2); if (f >= 1) return; const cx = q.pv[0] * W, cy = q.pv[1] * H, sd = SEED[i];
@@ -149,7 +154,7 @@ c+=(uDst*.5+uFog*.5)*.62*pow(max(n-.30,0.)*1.6,1.6)*smoothstep(.02,.5,d.y);c+=uD
 
 /* ---------- 后半段：从飞行版拿过来的路、票、火、落地 ---------- */
 {
-  const K = .25, EYE = 9.6, MS = 6200, LAND = .86, HOLD = .60, V0 = .455, PR = 20, sg = (...a) => FIN.seg(...a), mix = (a, b, u) => a + (b - a) * u, IO = u => u * u * (3 - 2 * u);
+  const K = .25, EYE = 9.6, MS = 6200, LAND = .86, V0 = .53, HOLD = V0 + (LAND - V0) * (IN_SURV.WAIT - IN_SURV.OPEN) / (IN_SURV.LAND - IN_SURV.OPEN), PR = 20, sg = (...a) => FIN.seg(...a), mix = (a, b, u) => a + (b - a) * u, IO = u => u * u * (3 - 2 * u);
   /* 每种天气一套颜色：f 沙雾，s 天顶，d 被照亮的沙，w 水泥，a 天光多亮，l 路灯，g 路灯多亮，k 雾多厚 */
   const WX = {
     storm: {f: [70, 74, 78], s: [15, 18, 23], d: [150, 132, 112], w: [104, 108, 112], a: .74, l: [255, 160, 78], g: 1, k: .0125},
@@ -197,7 +202,9 @@ else if(kd>6.5){float T=length(vP-uE);c=uDst*1.5;a=smoothstep(0.,.35,vU.x)*smoot
 else{float s=texture2D(uN,vec2(vU.x*.5+sd,vU.y*.05+uT.x*.55)).r*.6+texture2D(uN,vec2(vU.x*1.9,vU.y*.12+uT.x*.9)).g*.4;a=smoothstep(.40,.72,s)*smoothstep(0.,.22,vU.x/2.6)*smoothstep(1.,.78,vU.x/2.6)*.7;c=uDst*.6;N=vec3(0.,.4,-.9);}
 /* 朝上的面、贴地的一截都积着沙 */if(kd<1.5||kd>2.5&&kd<3.5)c=mix(c,uDst*.5,clamp(smoothstep(.55,.95,N.y)*.8+smoothstep(1.9,0.,vP.y+n1.r*1.4-.5)*.65,0.,1.));
 if(!(kd>3.5&&kd<4.5))c=c*(sky+lit(vP,N));c=haze(c,vP,.2);done(c,a);}`;
-  const GROUND = '#extension GL_OES_standard_derivatives : enable\n' + COM + `varying vec3 vP,vN,vM;varying vec2 vU;uniform vec3 uW,uIn,uLi;uniform vec4 uG,uZ;uniform vec2 uP1,uP2;uniform float uHz,uWe;uniform vec2 uPt;
+  const GROUND = '#extension GL_OES_standard_derivatives : enable\n' + COM + `varying vec3 vP,vN,vM;varying vec2 vU;uniform vec3 uW,uIn,uLi;uniform vec4 uG,uZ;uniform vec2 uP1,uP2;uniform float uHz,uWe;uniform vec2 uPt;uniform vec4 uDa,uDb;
+/* 骰子压在地上：脚下一圈最黑，背着火拖出一道影子 */
+float shd(vec2 g,vec3 D,vec2 f){vec2 v=g-D.xy,w=D.xy-f;float l=length(w);w=l>.05?w/l:vec2(0.,-1.);float al=dot(v,w),ac=dot(v,vec2(-w.y,w.x)),r=D.z,c=exp(-dot(v,v)/(r*r*.75));float wd=r*(.80+.16*max(al,0.)/r);return max(c,exp(-ac*ac/(wd*wd*.6))*smoothstep(-r*.6,r*.3,al)*exp(-max(al-r,0.)*.55)*.85);}
 float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}
 vec4 A=vec4(0.);void over(vec3 c,float a){a=clamp(a,0.,1.);A=vec4(mix(A.rgb*A.a,c,a),1.)*vec4(1.,1.,1.,a+A.a*(1.-a));if(A.a>.0001)A.rgb/=A.a;}
 float grain(vec2 p,float s,float r,float den,float sp){vec2 q=p*s,i=floor(q),f=fract(q)-.5;vec2 j=vec2(H(i+1.7),H(i+9.2))-.5;float b=H(i+4.4);if(b>den)return 0.;vec2 a=fwidth(q);float ax=max(r,a.x*.8),ay=max(r,a.y*.8);vec2 g=(f-j*.7)/vec2(ax,ay);return exp(-dot(g,g)*1.6)*clamp(r*r/(ax*ay)*3.,0.,1.)*(.55+.45*sin(uZ.w*sp+b*90.));}
@@ -214,11 +221,11 @@ vec3 as=uW*(.20+.14*n1.r+.10*n2.g*fr);vec4 n3=texture2D(uN,Q*.071+.4);as*=1.-.38
 float sd=smoothstep(3.0,8.2,ax+(n0.r-.5)*5.+(n1.r-.5)*1.6);sd=max(sd,uZ.z);float rp=sin(Q.y*5.2+Q.x*1.5+n1.r*6.);{float ck=texture2D(uN,Q*vec2(.17,.10)+.2).b,cf=texture2D(uN,Q*vec2(.43,.27)).b;as*=1.-fr*(.55*smoothstep(.74,.95,ck)+.35*smoothstep(.80,.97,cf)*smoothstep(.45,.6,n1.r));as*=.82+.36*texture2D(uN,Q*1.9).a*smoothstep(14.,3.,T)+.18*(1.-smoothstep(14.,3.,T));}vec3 sa=uDst*(.44+.12*n0.r+.055*rp*smoothstep(60.,8.,T)+.06*n2.g*fr);vec3 c=mix(as,sa,sd);
 /* 贴着地皮跑的沙：一缕一缕，跑得比风慢，比我们慢得多 */
 float s1=texture2D(uN,vec2(Q.x*.16+n1.r*.04+uT.x*.10,Q.y*.017+uT.x*.16)).r,s2=texture2D(uN,vec2(Q.x*.42+n1.g*.05,Q.y*.03+uT.x*.27)).g,s3=texture2D(uN,vec2(Q.x*1.7+s1*.5,Q.y*.085+uT.x*.55)).g,sn=smoothstep(.36,.80,s1*.55+s2*.45)*(.35+1.1*smoothstep(.30,.75,s3));
-vec3 Nn=normalize(vec3((n1.r-.5)*.5,1.,rp*.10*sd-.05));vec3 L=lit(P,Nn);{vec3 v=uFire-P;float q=length(v);L+=vec3(1.,.45,.15)*uFi*1.2*exp(-q*.045)*(.35+.65*smoothstep(-.2,.6,rp*sd+(n1.r-.5)*1.6));}vec3 amb=vec3(uAmb*.85);c=c*(amb+L);c=mix(c,uDst*(uAmb*.62+L*.8),clamp(sn*.66,0.,.8));
+vec3 Nn=normalize(vec3((n1.r-.5)*.5,1.,rp*.10*sd-.05));vec3 L=lit(P,Nn);{vec3 v=uFire-P;float q=length(v);L+=vec3(1.,.45,.15)*uFi*1.2*exp(-q*.045)*(.35+.65*smoothstep(-.2,.6,rp*sd+(n1.r-.5)*1.6));}vec3 amb=vec3(uAmb*.85);c=c*(amb+L);c=mix(c,uDst*(uAmb*.62+L*.8),clamp(sn*.66*(1.-smoothstep(.0,.34,uWe)),0.,.8));
 /* 湿的地方照得出灯 */vec3 d=normalize(P-uE),R=vec3(d.x+(n2.g-.5)*.05,-d.y,d.z);float wt=uG.x*(1.-sd)*smoothstep(.45,.62,n0.r)*(1.-sn);if(wt>.01){vec3 g=vec3(0.);for(int i=0;i<6;i++)if(uL[i].w>0.){vec3 v=normalize(uL[i].xyz-P);float b=max(1.-abs(v.x-R.x)*9.,0.);g+=uLc*uL[i].w*b*b*exp(-abs(v.y-R.y)*2.6);}c+=g*wt*.30;}
 {vec2 v=P.xz-uPt,w=normalize(uPt-uFire.xz+vec2(-.001,0.));float al=dot(v,w),ac=dot(v,vec2(-w.y,w.x));float sh=exp(-ac*ac/.55)*smoothstep(-1.1,-.2,al)*exp(-max(al,0.)*.42);c*=1.-.72*sh*(1.-uEnd);}/* 沙慢慢湿成柏油：沙纹的低处、远处先洇湿，火边烤着的最后湿；一点先变深，再露出底下的柏油 */
 float k1=0.,k2=0.;if(uWe>0.){float fd2=length((P-uFire).xz*vec2(1.,.8)),f=clamp(.40*(1.-smoothstep(.4,4.6,fd2))+1.25*(n0.r*.5+n1.r*.5-.5)+.10*rp*sd+.22,0.,.9);k1=smoothstep(f-.12,f+.62,uWe*2.05);k2=smoothstep(f+.12,f+1.12,uWe*2.05);float far=smoothstep(14.,70.,T);k1=mix(k1,uEnd,far);k2=mix(k2,uEnd,far);vec3 g=vec3(dot(c,vec3(.3,.59,.11)));c=mix(c,mix(g,c,.72)*vec3(.40,.42,.46),k1);}
-c=haze(c,P,-1.);if(k2>0.)c=mix(c,real(P)+vec3(1.,.42,.12)*uFi*.55*exp(-dot((P-uFire).xz,(P-uFire).xz)*.55)+vec3(1.,.42,.12)*uFi*.05*exp(-length((P-uFire).xz)*.32),k2);done(c,1.);}`;
+c=haze(c,P,-1.);if(k2>0.)c=mix(c,real(P)+vec3(1.,.42,.12)*uFi*.55*exp(-dot((P-uFire).xz,(P-uFire).xz)*.55)+vec3(1.,.42,.12)*uFi*.05*exp(-length((P-uFire).xz)*.32),k2);{float s=max(shd(P.xz,uDa.xyz,uFire.xz),shd(P.xz,uDb.xyz,uFire.xz));c*=1.-.85*s*(1.-uEnd);}done(c,1.);}`;
   const SKY = COM + `varying vec3 vP;void main(){vec3 d=normalize(vP-uE);vec3 c=haze(vec3(0.),vP,1.);if(uEnd<1.){float y=max(d.y,0.);vec2 q=vec2(d.x/(d.z+.25),y/(d.z+.25));float n=texture2D(uN,q*vec2(.16,.42)+vec2(uT.x*.004,.13)).r*.65+texture2D(uN,q*vec2(.5,1.3)-vec2(uT.x*.007,0.)).g*.35;c+=(uDst*uAmb*.30+uFog*.25)*(n-.5)*smoothstep(0.,.10,y)*(1.-smoothstep(.35,1.1,y))*(1.-uEnd);}done(c,1.);}`;
   /* 票、阿蓬、火。uKd：0 票 1 阿蓬 2 火苗 3 那颗骰子 */
   const SVS = `attribute vec2 aQ;uniform vec3 uE,uC,uX,uY,uZz;uniform mat3 uV;uniform vec4 uF,uB;uniform vec2 uS;uniform float uKd;varying vec3 vP,vN;varying vec2 vU;void main(){vec2 q=aQ;vU=vec2(q.x+.5,.5-q.y);vec3 l=vec3(q*uS,0.);vN=uZz;
@@ -228,7 +235,9 @@ vec3 p=uC+uX*l.x+uY*l.y+uZz*l.z;vP=p;vec3 w=uV*(p-uE);gl_Position=vec4(w.x*uF.x,
 void main(){vec3 N=normalize(vN);vec4 t;if(uKd<.5){vec2 q=abs(vU-.5)*uRr.xy-(uRr.xy*.5-uRr.z);float s=length(max(q,0.))+min(max(q.x,q.y),0.)-uRr.z;float al=clamp(.5-s*uRr.w,0.,1.);t=texture2D(uS0,vU);bool bk=dot(N,uE-vP)<0.;vec3 c=t.rgb;if(!gl_FrontFacing)c=mix(vec3(.62,.58,.50),t.rgb,.10);vec2 fs=(texture2D(uCr,vU*vec2(.62,.44)+vec2(.2,.31)).rg*255.-128.)/105.;c*=clamp(1.+dot(fs,vec2(.58,.62))*.95,.30,1.7);vec3 e=c*(uAmb*1.15+lit(vP,N)*.9+lit(vP,-N)*.35+.52);c=mix(c,e,uLv);c=mix(c,haze(c,vP,0.),uLv);
 if(uBu>0.){float n=texture2D(uN,vU*vec2(.5,.75)).r*.6+texture2D(uN,vU*2.3).g*.4+(1.-vU.y)*.35,b=n-uBu*1.5+.12;if(b<0.)discard;c=mix(vec3(1.,.42,.08)*2.2,c*mix(.12,1.,smoothstep(.03,.16,b)),smoothstep(0.,.05,b));}
 c=c/(1.+max(max(c.r,max(c.g,c.b))-1.,0.)*.7);gl_FragColor=vec4(c*al,al);return;}
-if(uKd<1.5){t=texture2D(uS0,vU);if(t.a<.02)discard;vec3 c=t.rgb/max(t.a,.01);float e=t.a-texture2D(uS0,vU+vec2(.02,.004)).a;vec3 v=uFire-vP;float side=clamp(.55+.9*(vU.x-.5),0.,1.2);vec3 f=c*(uAmb*.34+vec3(1.02,.70,.44)*uFi*(.14+side*.62)+vec3(1.,.5,.2)*0.)+vec3(1.,.5,.2)*max(e,0.)*uFi*.6;c=mix(f,c,uLv);c=mix(haze(c,vP,0.),c,uLv);float a=t.a;vec4 w=wake();c=mix(c,w.rgb,w.a*.8);a*=hole()*gone();gl_FragColor=vec4(c*a,a);return;}
+if(uKd<1.5){t=texture2D(uS0,vU);if(t.a<.02)discard;vec3 c=t.rgb/max(t.a,.01);/* 火在右下：朝火那边的边缘和一绺绺毛尖先亮，背火的一边沉下去，但看得出是橙的 */
+vec2 tf=normalize(vec2(.86,.50));float lm=dot(c,vec3(.3,.55,.15)),l2=0.,e=0.;for(int i=1;i<4;i++){vec4 q=texture2D(uS0,vU+tf*float(i)*.006);l2+=dot(q.rgb/max(q.a,.05),vec3(.3,.55,.15))*q.a/3.;e+=(t.a-q.a)/3.;}float fur=clamp((lm-l2)*3.2,-.5,1.);
+float side=smoothstep(.05,.95,dot(vU-vec2(.5,.55),tf)+.50);vec3 wf=vec3(1.18,.80,.52)*uFi;vec3 f=c*(vec3(.30,.33,.40)*uAmb+wf*(.42+1.35*side)*(1.+.75*fur))+vec3(1.,.55,.22)*uFi*(max(e,0.)*1.1+max(fur,0.)*.30*side);c=mix(f,c,uLv);{vec3 hz=haze(c,vP,0.);c=mix(mix(c,hz,.28),c,uLv);}float a=t.a;vec4 w=wake();c=mix(c,w.rgb,w.a*.8);a*=hole()*gone();gl_FragColor=vec4(c*a,a);return;}
 if(uKd<2.5){/* 火苗：几条舌头，往上收 */vec2 q=vec2((vU.x-.5)*2.,1.-vU.y);float n=texture2D(uN,vec2(q.x*.32+.3,q.y*.35-uT.x*.62)).r,m=texture2D(uN,vec2(q.x*.9,q.y*.8-uT.x*1.15)).g;float w=(1.-q.y)*(.62+.25*sin(q.y*5.-uT.x*7.))+.02,x=abs(q.x+(n-.5)*1.1*q.y+(m-.5)*.5*q.y),b=1.-x/max(w,.01);b-=(m*.7+n*.5)*q.y*1.1;float a=smoothstep(0.,.22,b)*smoothstep(0.,.06,q.y);vec3 c=mix(vec3(.95,.20,.03),vec3(1.,.62,.18),smoothstep(.1,.5,b));c=mix(c,vec3(1.,.93,.66),smoothstep(.42,.85,b));a*=uLv*hole()*gone();gl_FragColor=vec4(c*a,a*.75);return;}
 if(uKd<3.5){/* 真骰子的样子，连脚下的影子和漏出来的光 */vec2 q=mix(uRr.xy,uRr.zw,vU);t=texture2D(uS0,q);if(t.a<.004&&max(t.r,t.g)<.004)discard;vec3 c=t.rgb;float hot=clamp(c.r-c.b*1.2-.12,0.,1.);vec3 far=c*(.42+uAmb*.35)+c*vec3(1.,.55,.25)*uFi*.55+vec3(1.,.5,.18)*hot*uFi*uBu*1.6;c=mix(far,c+vec3(1.,.5,.18)*hot*uFi*uBu*.9*(1.-uLv),uLv);/* 火收进来，数字先亮透，再凉到真骰子那个亮度 */c+=(vec3(1.,.50,.14)*hot*2.6+vec3(1.,.34,.08)*t.a*.10)*uEm*uBu;c=c/(1.+max(max(c.r,max(c.g,c.b))-.9,0.)*.6*min(1.,uEm*4.));float fg=1.-exp(-uK*distance(vP,uE)*.8);c=mix(c,uFog*t.a,fg*(1.-uLv)*.8);float a=t.a*gone();gl_FragColor=vec4(c*gone(),a);return;}
 {/* 湿地上阿蓬的倒影 */vec2 q=vec2(vU.x,1.-vU.y);t=texture2D(uS0,q+vec2(sin(q.y*46.+uT.x*1.7)*.012*(1.-q.y),0.));float h=1.-q.y,a=.34*uLv*pow(1.-h,1.5)*gone();gl_FragColor=t*a;}}`;
@@ -254,6 +263,10 @@ if(uKd<3.5){/* 真骰子的样子，连脚下的影子和漏出来的光 */vec2 
     obj('slab', () => { const a = -.56, rz = .20, wp = p => { let [x, y, z] = [p[0], p[1] - 9.15, p[2]]; const y1 = y * Math.cos(a) + z * Math.sin(a), z1 = -y * Math.sin(a) + z * Math.cos(a); return [x * Math.cos(rz) - y1 * Math.sin(rz) - 9.5, x * Math.sin(rz) + y1 * Math.cos(rz) + 6.4, z1 + 4]; }; for (let i = 0; i < 4; i++) { const m = [0, .7, -1e4]; box([-3 + i * 2.6, 9.15, 7 + (i % 2) * .9], [1.31, .2, 7 + (i % 2) * .9], m, wp); box([-3 + i * 2.6, 8.45, 7], [.32, .5, 6.6], m, wp); } });
     /* 远处还立着的几根柱子：桥没了，柱子一直排到天边 */
     obj('stub', () => { const rr = rng(31); for (const s of [-1, 1]) { const h = s < 0 ? 7 : 4.2 + rr() * 2; box([s * 5.6, h / 2, 0], [.72, h / 2, .62], [0, .3 + s * .2, -1e4]); } box([-3.6, 7.45, 0], [3.2, .52, .8], [0, .55, -1e4]); rod([-.9, 7.5, 0], [.4, 7.0, .1], .03, [3, .5, -1e4]); rod([-.9, 7.3, .2], [.1, 6.2, .3], .03, [3, .5, -1e4]); });
+    /* 只剩两三根，推到雾里：一片片高低不齐地断掉，钢筋从断口支出来、弯下去 */
+    [['ruinA', 91, 8.5, 1.5], ['ruinB', 58, 10.5, 1.9]].forEach(([n, sd, hh, wd]) => obj(n, () => { const rr = rng(sd), lean = (rr() - .5) * .16, N1 = 9, wp = p => [p[0] + p[1] * lean + Math.sin(p[1] * 1.3) * .05, p[1], p[2]]; let y = hh; for (let i = 0; i < N1; i++) { const x = (i + .5) / N1 * 2 - 1; y += (rr() - .5) * 2.6 + (i > 5 ? -1. : .15); y = Math.max(2.6, y); const w = wd / N1; for (let j = 0; j < 2; j++) { const yy = Math.max(2, y - j * rr() * 1.8), tp = p => wp([p[0], p[1] > yy * .9 ? p[1] - Math.abs(p[0] - x * wd) * 1.4 * (rr() - .2) : p[1], p[2]]); box([x * wd, yy / 2, (j - .5) * .7], [w * 1.02, yy / 2, .36], [0, .2 + rr() * .02, -1e4], tp); }
+      if (rr() < .62) { const l = .7 + rr() * 1.7, b = (rr() - .5) * 1.5, X = x * wd, r0 = wp([X, y - .4, 0]), r1 = wp([X + b * .25, y + l * .6, 0]), r2 = wp([X + b, y + l * (.55 + rr() * .5), .1]); rod(r0, r1, .035, [3, .5, -1e4]); rod(r1, r2, .03, [3, .5, -1e4]); } }
+      for (let i = 0; i < 7; i++) { const s = .25 + rr() * .7; box([(rr() - .5) * wd * 5, s * .4, (rr() - .5) * 3], [s, s * .5, s * .8], [0, rr(), -1e4], p => [p[0] + p[1] * (rr() - .5) * .7, p[1] * (1 + (rr() - .5) * .5), p[2]]); } }));
     obj('stub2', () => { const m = [0, .47, -1e4]; box([-5.6, 1.9, 0], [.72, 2.6, .62], m); box([5.6, 3.2, 0], [.72, 3.8, .62], [0, .81, -1e4]); rod([-5.8, 4.4, 0], [-6.1, 5.6, .1], .03, [3, .5, -1e4]); rod([-5.3, 4.4, .2], [-4.9, 5.3, .3], .03, [3, .5, -1e4]); rod([5.3, 6.9, .2], [4.8, 7.9, .3], .03, [3, .5, -1e4]); });
     /* 擦着镜头过去的沙粒：细长的一丝，只有几十根 */
     obj('grain', () => { const rr = rng(12); for (let i = 0; i < 130; i++) { const x = (rr() - .5) * 11, y = .03 + Math.pow(rr(), 3) * 3.8, z = i / 130 * 48, l = .5 + rr() * 1.3, w = .005 + rr() * .009; quad([x, y - w, z], [x, y - w, z + l], [x, y + w, z + l], [x, y + w, z], [0, 0, -1], [0, 0], [1, 0], [1, 1], [0, 1], [7, rr(), -1e4]); quad([x - w, y, z], [x + w, y, z], [x + w, y, z + l], [x - w, y, z + l], [0, 1, 0], [0, 0], [0, 1], [1, 1], [1, 0], [7, rr(), -1e4]); } });
@@ -266,10 +279,10 @@ if(uKd<3.5){/* 真骰子的样子，连脚下的影子和漏出来的光 */vec2 
   const noise = () => { const n = 256, r = rng(9), D = new Uint8Array(n * n * 4), lay = (f, s) => { const g = Float32Array.from({length: f * f}, () => r()), o = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = x / n * f, Y = y / n * f, i = X | 0, j = Y | 0, u = IO(X - i), w = IO(Y - j), a = (i + 1) % f, b = (j + 1) % f; o[y * n + x] = (g[j * f + i] * (1 - u) + g[j * f + a] * u) * (1 - w) + (g[b * f + i] * (1 - u) + g[b * f + a] * u) * w; } return o; }, L = [4, 8, 16, 32, 64, 128].map(f => lay(f)), R2 = [6, 12, 24].map(f => lay(f)); for (let i = 0; i < n * n; i++) { const a = L[0][i] * .42 + L[1][i] * .27 + L[2][i] * .17 + L[3][i] * .09 + L[4][i] * .05, b = L[2][i] * .4 + L[3][i] * .3 + L[4][i] * .2 + L[5][i] * .1, c = 1 - Math.min(1, Math.abs(R2[0][i] * .55 + R2[1][i] * .3 + R2[2][i] * .15 - .5) * 9); D[i * 4] = clamp((a - .5) * 1.7 + .5, 0, 1) * 255; D[i * 4 + 1] = clamp((b - .5) * 1.7 + .5, 0, 1) * 255; D[i * 4 + 2] = c * 255; D[i * 4 + 3] = r() * 255; } return D; };
 
   /* ---------- 速度：一条曲线，积分出来就是走到哪 ---------- */
-  const VK = [[0, 0], [.06, 0], [.10, -1.2], [.135, 3], [.19, 36], [.27, 58], [.38, 80], [.48, 86], [.58, 78], [.67, 54], [.745, 25], [.80, 7], [.835, 1], [.855, 0], [1, 0]], N = 400, SP = (() => { const n = VK.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d[i] = (VK[i + 1][1] - VK[i][1]) / (VK[i + 1][0] - VK[i][0]); m[0] = 0; m[n - 1] = 0; for (let i = 1; i < n - 1; i++) { const a = d[i - 1], b = d[i]; m[i] = a * b <= 0 ? 0 : 2 * a * b / (a + b); } const v = u => { let i = 0; while (i < n - 2 && u > VK[i + 1][0]) i++; const h = VK[i + 1][0] - VK[i][0], s = (u - VK[i][0]) / h, q = s * s, c = q * s; return (2 * c - 3 * q + 1) * VK[i][1] + (c - 2 * q + s) * h * m[i] + (3 * q - 2 * c) * VK[i + 1][1] + (c - q) * h * m[i + 1]; }, S = new Float32Array(N + 1); for (let i = 1; i <= N; i++) S[i] = S[i - 1] + (v((i - .5) / N)) * MS / 1000 / N; return {v, at: u => { const x = clamp(u, 0, 1) * N, i = Math.min(N - 1, x | 0); return S[i] + (S[i + 1] - S[i]) * (x - i); }, end: S[N]}; })();
+  const VK = [[0, 0], [.06, 0], [.10, -1.2], [.135, 3], [.19, 36], [.27, 58], [.38, 60], [.48, 26], [.54, 13], [.60, 9], [.67, 7.5], [.745, 5], [.80, 2.2], [.835, .5], [.855, 0], [1, 0]], N = 400, SP = (() => { const n = VK.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d[i] = (VK[i + 1][1] - VK[i][1]) / (VK[i + 1][0] - VK[i][0]); m[0] = 0; m[n - 1] = 0; for (let i = 1; i < n - 1; i++) { const a = d[i - 1], b = d[i]; m[i] = a * b <= 0 ? 0 : 2 * a * b / (a + b); } const v = u => { let i = 0; while (i < n - 2 && u > VK[i + 1][0]) i++; const h = VK[i + 1][0] - VK[i][0], s = (u - VK[i][0]) / h, q = s * s, c = q * s; return (2 * c - 3 * q + 1) * VK[i][1] + (c - 2 * q + s) * h * m[i] + (3 * q - 2 * c) * VK[i + 1][1] + (c - q) * h * m[i + 1]; }, S = new Float32Array(N + 1); for (let i = 1; i <= N; i++) S[i] = S[i - 1] + (v((i - .5) / N)) * MS / 1000 / N; return {v, at: u => { const x = clamp(u, 0, 1) * N, i = Math.min(N - 1, x | 0); return S[i] + (S[i + 1] - S[i]) * (x - i); }, end: S[N]}; })();
   /* 开头快进约半秒（票一点就动），省下来的在刹车和火缩小那段还回去；仍是一条连续的曲线 */
   const WARP = u => u + .075 * (1 - Math.exp(-u / .03)) * (1 - IO(sg(u, .52, .86))), HU = WARP(HOLD);
-  const ZE = SP.end, ZB = Math.floor((SP.at(.60)) / PR) * PR;   // 落点、断口（没算等的时候多飞的）
+  const ZE = SP.end, ZB = Math.floor((SP.at(.45) - 30) / PR) * PR;   // 落点、断口（没算等的时候多飞的）
 
   const UN = 80;   // 从这儿起在高架底下
 
@@ -319,7 +332,7 @@ if(uKd<3.5){/* 真骰子的样子，连脚下的影子和漏出来的光 */vec2 
         const u1 = u; u = WARP(u); if (u1 >= LAND - 1e-4 && !ln) ln = n; if (u1 < LAND - .01) ln = 0; const af = ln ? Math.max(n - ln, u1 > LAND + 1e-4 ? 500 + (u1 - LAND) * MS : 0) : 0, gone = sg(af, 930, 1350, IO); /* 930 毫秒里画的和真第一屏已经重合，再让开，只有气泡和那两行字是新的 */ if (ln && u1 >= .9995) { gl.clear(gl.COLOR_BUFFER_BIT); return; }
         const X = ex * clamp(u / HU, 0, 1), s = SP.at(u), z = s + X, zE = ZE + ex, zB = ZB + ex, zJ = 1e9, v = Math.max(0, SP.v(u)) / 86, t = n / 1000 % 600, A = sg(u, .70, .835, FIN.E.io), 
           /* 火缩成数字的光：从票烧完起算 b 毫秒。火苗、天、地、数字各走一条，都跨过换底那一刻，不跟着它停 */
-          b = Math.max(0, Math.min(u, LAND) - .79) * MS + af, cool = sg(b, 90, 1130, x => .5 * x + .5 * IO(x)), end = sg(b, 60, 1340, IO), wet1 = sg(b, 0, 1340, x => .6 * x + .4 * IO(x)), em = sg(b, 260, 900, IO) * (1 - sg(b, 900, 1350, IO));
+          b = Math.max(0, Math.min(u, LAND) - .79) * MS + af, cool = sg(b, 90, 1130, x => .5 * x + .5 * IO(x)), end = sg(b, 60, 1340, IO), wet1 = Math.max(mix(.34, .62, sg(u, .60, .80)), mix(.62, 1, sg(b, 0, 1340, x => .6 * x + .4 * IO(x))) * (b > 0 ? 1 : 0)), em = sg(b, 260, 900, IO) * (1 - sg(b, 900, 1350, IO));
         /* 路在镜头前面怎么弯：每十米一个点，都换成镜头自己的坐标 */
         const s0 = (Math.floor(z / 10) - 1) * 10, sp = way, pa = sp.at(s0 + 10, zB), pb = sp.at(s0 + 20, zB), fz = (z - s0 - 10) / 10, cx = mix(pa[0], pb[0], fz), cy0 = mix(pa[1], pb[1], fz), ch = sp.at(z, zB)[2], cr0 = Math.cos(ch), sr0 = Math.sin(ch); for (let i = 0; i < 28; i++) { const p = sp.at(s0 + i * 10, zB), dx1 = p[0] - cx, dy1 = p[1] - cy0, dh = p[2] - ch; PA[i * 4] = dx1 * cr0 - dy1 * sr0; PA[i * 4 + 1] = dx1 * sr0 + dy1 * cr0 + z; PA[i * 4 + 2] = Math.cos(dh); PA[i * 4 + 3] = -Math.sin(dh); }
         const to = (x, q) => { const f = (q - s0) / 10, i = clamp(Math.floor(f), 0, 26) * 4, u = f - i / 4, a = mix(PA[i + 2], PA[i + 6], u), b = mix(PA[i + 3], PA[i + 7], u), l = Math.hypot(a, b); return [mix(PA[i], PA[i + 4], u) + x * a / l, mix(PA[i + 1], PA[i + 5], u) + x * b / l]; };
@@ -339,11 +352,11 @@ if(uKd<3.5){/* 真骰子的样子，连脚下的影子和漏出来的光 */vec2 
         const dr = (q, a) => gl.drawArrays(gl.TRIANGLES, O[a][0], O[a][1]);
         /* 楼和高架（从近到远，挡住的就不算了） */
         let q = use(G.pr.solid, st); if (end < 1) {
-          const at = (x, y, zz) => gl.uniform3f(G.pr.solid.u.uO, x, y, zz), i0 = Math.max(UN / PR, Math.floor(z / PR)); for (let i = i0; i * PR < Math.min(zJ, zB); i++) { at(0, 0, i * PR); dr(q, 'span'); } for (let j = 1; zB - j * PR > zJ - PR; j++) { const zz = zB - j * PR; if (zz + PR > z && zz < z + 200) { at(0, 0, zz); dr(q, 'span'); } } if (zB < z + 190) { at(0, 0, zB); dr(q, 'brk'); at(0, 0, zB); dr(q, 'stub'); at(-1.5, 0, zB + 6); dr(q, 'slab'); /* 桥没了，柱子一直排到天边；钉在地上，等骰子的时候也从身边过去 */ for (let k = Math.ceil((z - 1) / 15.5); k * 15.5 < Math.min(z + 150, zE + 34); k++) { const zz = k * 15.5, x = zz > zE - 24 ? (k & 1 ? -13 : 13) : 0; if (zz < zB + 12) continue; at(x, -rnd(k) * 2.4, zz); dr(q, k % 3 === 1 ? 'stub' : 'stub2'); } }
+          const at = (x, y, zz) => gl.uniform3f(G.pr.solid.u.uO, x, y, zz), i0 = Math.max(UN / PR, Math.floor(z / PR)); for (let i = i0; i * PR < Math.min(zJ, zB); i++) { at(0, 0, i * PR); dr(q, 'span'); } for (let j = 1; zB - j * PR > zJ - PR; j++) { const zz = zB - j * PR; if (zz + PR > z && zz < z + 200) { at(0, 0, zz); dr(q, 'span'); } } if (zB < z + 190) { at(0, 0, zB); dr(q, 'brk'); at(0, 0, zB); dr(q, 'stub'); at(-1.5, 0, zB + 6); dr(q, 'slab'); /* 桥没了，柱子一直排到天边；钉在地上，等骰子的时候也从身边过去 */ for (const [x, d, o] of [[-19, 30, 'ruinA'], [27, 44, 'ruinB'], [-9, 74, 'ruinB']]) { at(x, -.3, zE + d); dr(q, o); } }
           for (const [i, lz] of lamps) { const sd = i & 1 ? 1 : -1; if (lz > UN) { at(sd * 2.9, 0, lz); dr(q, 'lampU'); } else { at(0, 0, lz); dr(q, 'lampS' + sd); } }
           for (const [x, zz, r] of [[-3.1, 34, 0], [3.4, 92, 0], [-2.9, 151, 0], [4.4, 208, 0]]) { const zc = zz + Math.floor((z - zz + 12) / 240 + 1) * 240 - 240, zq = zc < z - 12 ? zc + 240 : zc; if (zq < zB + 30) { at(x, -.12, zq); dr(q, 'car'); } }
         }
-        q = use(G.pr.ground, st); q('uO', '3f', 0, 0, z); q('uIn', '3f', ...f3(lt ? [255, 255, 255] : ink)); q('uLi', '3f', ...f3(li)); q('uG', '4f', ...(GW[wx] || GW.rain)); q('uZ', '4f', zE, 1, sg(z, zB - 10, zB + 46), performance.now() / 1000 % 900); q('uP1', '2f', 0, -Dp); q('uP2', '2f', petX, -Fp); q('uHz', '1f', (H - hz) * D); { const a = to(petX * K, zE + Fp * K); q('uPt', '2f', a[0], a[1] - .1); } dr(q, 'ground');
+        q = use(G.pr.ground, st); q('uO', '3f', 0, 0, z); q('uIn', '3f', ...f3(lt ? [255, 255, 255] : ink)); q('uLi', '3f', ...f3(li)); q('uG', '4f', ...(GW[wx] || GW.rain)); q('uZ', '4f', zE, 1, sg(z, zB - 10, zB + 46), performance.now() / 1000 % 900); q('uP1', '2f', 0, -Dp); q('uP2', '2f', petX, -Fp); q('uHz', '1f', (H - hz) * D); { const a = to(petX * K, zE + Fp * K); q('uPt', '2f', a[0], a[1] - .1); const d1 = to(dx * K, zE + (Fp - 5) * K), d2 = to(0, zE + Dp * K); q('uDa', '4f', d1[0], d1[1], dR * K * .8, 0); q('uDb', '4f', d2[0], d2[1], RD * K * .8, 0); } dr(q, 'ground');
         /* 天 */
         q = use(G.pr.sky, st); q('uS', '2f', 0, 0); { gl.depthMask(false); gl.bindBuffer(gl.ARRAY_BUFFER, G.sb || (G.sb = gl.createBuffer())); const far = 420, pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const x = a * W / 2 / F, y = (b - (1 - 2 * hz / H)) * H / 2 / F; return [0, 1, 2].map(i => e[i] + far * (V[i * 3] * x + V[i * 3 + 1] * y + V[i * 3 + 2])); }); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 1, 2, 0, 2, 3].flatMap(i => pts[i])), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0); [1, 2, 3].forEach(i => gl.disableVertexAttribArray(i)); gl.drawArrays(gl.TRIANGLES, 0, 6); }
         /* 漏沙 */
