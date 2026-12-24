@@ -16,6 +16,7 @@ const TIME = {
 const TAIL = { first: { edge: 1625, win: 1270, big: 880, crit: 2015, near: 1250, far: 1150, lucky: 1700 }, mid: { edge: 1380, win: 1150, big: 960, crit: 1850, near: 880, far: 880, lucky: 1600 }, end: { edge: 2150, win: 1700, big: 1300, crit: 2500, near: 1500, far: 1750, lucky: 2000 } };
 /* LIMIT：从落定到能点一共不超过这么久（留 150 给一帧的误差）。OWN：这一段自己最多这么久，够网页最长的那种演完（结尾掷出 20 是 3100） */
 const PACE = { first: 1, mid: .74, end: .86 }, LIMIT = 3850, OWN = 3500, HAND = 3940, AGAIN = 950, STILL = 1700;   // STILL：减弱动态时画面不动，但要留够看清差几格的时间
+const TALK = 420;   // 输了，这一刻它开口（run-duel/engine/beat.js 的 BIG.talk）
 const past = (tier, by) => (tier === 'win' || tier === 'big' ? clamp(by, 2, 11) : tier === 'crit' ? 11 : 0);   // 冲过去几格
 const LOUD = { first: .72, mid: .9, end: 1.12 }, GROW = { edge: 1.12, win: .92, big: .86, crit: 1.3, lucky: 1.1 }, ZOOM = { edge: 1.17, win: 1.08, big: 1, crit: 1.24, lucky: 1.2, near: 1.13, far: 1.02 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, out = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), exp = Math.exp;
@@ -49,7 +50,7 @@ function cues(p) {
   const { ok, tier, lucky, kind, Q, tFree, tHead, tOff, tFlip, tPull, right, loud, tPet } = p, tEnd = p.tHand == null ? p.tEnd : p.tHand - 20, L = p.cues, add = (t, who, what, a, keep) => L.push({ t, who, what, a: a || [], keep: !!keep });
   const pose = (t, k, f, lit) => add(t, 'pet', 'pose', [k, f, { lit: !!lit }]), act = (t, k) => add(t, 'pet', 'act', [k]), sq = (t, v) => add(t, 'pet', 'squash', [v]), ln = (t, v) => add(t, 'pet', 'lean', [v]), hop = (t, v) => add(t, 'rival', 'hop', [v]), feel = (t, n) => add(t, 'feel', n), sag = (t, v) => add(t, 'sag', v);
   const mine = tier === 'crit' || tier === 'big' ? 'big' : lucky ? 'luck' : tier === 'edge' ? 'close' : ok ? 'win' : 'lose';   // 掷出 20 落定时骰子已经响过 crit，这里是大胜那一下
-  if (p.quiet) { add(0, 'die', 'glow', [tier === 'crit' ? 'crit' : lucky ? 'luck' : ok], true); if (lucky) add(0, 'tone', 'gold', [], true); if (tier === 'edge') add(0, 'rival', 'glow', [true], true); else if (ok) add(0, 'rival', 'off', [], true); act(0, ok ? 'sad' : 'cheer'); add(0, 'feel', mine, [], true); p.last = ['act', ok ? 'sad' : 'cheer']; return; }
+  if (p.quiet) { const LAST = ok ? 'sad' : p.again || kind === 'end' ? 'cheer' : 'talk'; add(0, 'die', 'glow', [tier === 'crit' ? 'crit' : lucky ? 'luck' : ok], true); if (lucky) add(0, 'tone', 'gold', [], true); if (tier === 'edge') add(0, 'rival', 'glow', [true], true); else if (ok) add(0, 'rival', 'off', [], true); act(0, LAST); add(0, 'feel', mine, [], true); p.last = ['act', LAST]; return; }
   /* lit：网页这几下写了左右翻，可是翻得太晚，画面上没翻，只有照在它身上的光换了一边。照画面做：身子不翻，光换边 */
   /* 光一格一格走过去，手里跟着轻轻响；最后两格重一点 */
   { let was = 0, at = -99; const end = lucky ? tHead : p.tHead; for (let t = 0; t <= end + 16; t += 8) { const h = Math.floor(headAt(p, t) + 1e-6), left = p.reach - h; if (h > was) { was = h; if (t - at > 55 || Q.last && left < 2) { at = t; feel(t, !lucky && left < 2 && Q.last ? 'last' : 'tick'); } } } }
@@ -75,11 +76,11 @@ function cues(p) {
     p.last = ['act', 'sad'];
   } else {
     /* 你输，它得意：先装没事 → 憋着抖 → 憋不住 → 发现你在看。还能再掷时只演到装没事 */
-    const a = tFree, room = tEnd - a - 20; add(a, 'die', 'glow', [false], true); add(a, 'feel', 'lose', [], true); pose(a + 60, 'idle', 24); sq(a + 60, 1.6);
+    const a = tFree, room = tEnd - a - 20; add(a, 'die', 'glow', [false], true); add(a, 'feel', 'lose', [], true); const talks = !p.again && kind !== 'end'; if (!talks) { pose(a + 60, 'idle', 24); sq(a + 60, 1.6); }
     if (p.again) { pose(a + 520, 'sniff', 10, right); pose(a + 900, 'idle', 21); sq(a + 900, 1); p.last = ['pose', 'idle', 21, { lit: false }]; }
     else if (kind === 'end') { const z = Math.min(1, room / 1800), at = m => a + m * z; pose(at(330), 'sniff', 18, !right); add(at(330), 'shiver', 26); add(at(640), 'shiver', 0); act(at(640), 'cheer'); sq(at(640), -4); add(at(640), 'pet', 'hop', [1.4]); hop(at(640), 8);
       pose(at(1130), 'idle', 7); sq(at(1130), -1.4); act(at(1290), 'walkf'); p.walk = [at(1290), at(1720)]; pose(at(1720), 'sniff', 5, right); sq(at(1720), -1.6); feel(at(1720), 'gain'); p.warm = at(1720); p.last = ['pose', 'sniff', 5, { lit: right }]; }   // 收住，走过来，把它那点光分你
-    else { const z = Math.min(kind === 'first' ? .6 : .62, room / 1920), at = m => a + m * z; pose(at(520), 'sniff', 18, !right); add(at(520), 'shiver', 26); add(at(980), 'shiver', 0); sq(at(980), -4); act(at(1090), 'cheer'); add(at(1090), 'pet', 'hop', [2.4]); hop(at(1090), 8); pose(at(1900), 'idle', 7); sq(at(1900), -1.2); p.last = ['pose', 'idle', 7, { lit: false }]; }
+    else if (talks) { act(TALK, 'talk'); sq(TALK, 2.4); add(TALK, 'pet', 'hop', [.6]); for (let t = TALK + 420, k = 1; t < tEnd - 200; t += 420, k = -k) { sq(t, -1.6); ln(t, k * .5); } hop(a + 60, 5); p.last = ['act', 'talk']; }   // 张着手把那句说完，身子跟着一顿一顿
   }
   L.forEach((c, i) => { c.i = i; }); L.sort((x, y) => x.t - y.t || x.i - y.i);
 }
@@ -125,4 +126,4 @@ function at(p, t) {
   const k = clamp((t - tFree) / Q.ebb, 0, 1), b = 1 - sm(0, 1, k), hold = again ? .42 : .14, br = .5 + .5 * Math.sin(t / 420), wm = p.warm != null ? sm(0, 500, t - p.warm) : 0, wk = p.walk ? sm(p.walk[0], p.walk[1], t) : 0;
   u.head = reach; u.bright = .55 + .45 * b; u.ember = sm(0, .35, k); u.op = Math.max(0, 1 - 1.3 * wk); u.ka = .10 + .30 * b + (again ? .16 * br * (1 - b) : 0) + .5 * wm; u.core = .12 + .3 * b + (again ? .1 * br : 0) + .3 * wm; u.heat = hold + (.55 - hold) * b + (again ? .1 * br : 0) + .5 * wm; u.hers = .7 + .3 * k; u.kb = .5 + .45 * sm(.2, 1, k) + .25 * wm; u.petHers = .55 + .4 * sm(.2, 1, k); u.dim = soft(.62 - .34 * sm(.3, 1, k) - .1 * wm); u.walk = wk; u.warm = wm; return u;
 }
-module.exports = { ZOOM, TIME, TAIL, PACE, LIMIT, OWN, STILL, plan, at, headAt, camera, tierOf, clamp, sm };
+module.exports = { ZOOM, TIME, TAIL, PACE, LIMIT, OWN, STILL, TALK, plan, at, headAt, camera, tierOf, clamp, sm };

@@ -87,6 +87,11 @@ test('补亮照它真画出来的那一格：换了格才重做一次，收场�
     const w = s.play({ canvas2d }); s.go(800); assert.equal(cvs.length, 1); assert.ok(blind ? read === 1 : read >= 4 && read <= 7, '量了 ' + read); w.free(); if (!blind) assert.equal(cvs[0].width, 1);
   }
 });
+test('大图没到、先画包里那张站着的（只有一格）：照整张取轮廓，不照八列切；切出来是空的就换缩好的几格', () => {
+  for (const empty of [false, true]) { const s = stage(make('mid', '大胜')), put = []; let read = 0; s.pet.drawn = () => ({ name: 'still', frame: 0, flip: false, im: { width: 360, height: 381 }, squash: 0, lean: 0, tall: 194 });
+    const canvas2d = (w, h) => ({ width: w, height: h, getContext: () => ({ clearRect() {}, drawImage: (...q) => put.push(q.slice(1, 5)), getImageData: (x, y, a, b) => { read++; return { data: new Uint8ClampedArray(a * b * 4).fill(empty ? 0 : 255) }; } }) }), w = s.play({ canvas2d }); s.go(400); assert.deepEqual(put[0], [0, 0, 360, 381]); assert.equal(read, 1); w.free(); }
+});
+test('暗场里宠物最多暗两成', () => { const S = require('../engine/shaders.js'); assert.ok(S.DUSK <= .2); assert.match(S.PET_FS, new RegExp('1\\.-min\\(' + String(S.DUSK).slice(1).replace('.', '\\.').replace(/^/, '') + ',dim')); });
 test('两种格子的宠物图（480×508、420 方格）：量轮廓时脚底、身高、左右都落在同一处', () => {
   const { boxOf } = require('../../run-pet/clips.js'), put = []; for (const [w, h] of [[360, 381], [420, 420]]) {
     const s = stage(make('end', '险胜')), im = { width: w * 8, height: h * 2 }, canvas2d = (a, b) => ({ width: a, height: b, getContext: () => ({ clearRect() {}, drawImage: (...q) => put.push([w, h, ...q.slice(1)]), getImageData: (x, y, c, d) => ({ data: new Uint8ClampedArray(c * d * 4) }) }) });

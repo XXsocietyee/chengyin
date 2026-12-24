@@ -4,6 +4,7 @@
    3 最后一行都过一遍 fin 或 over：不透明度至少和颜色一样大，叠到下面那块画布上才对。
    4 look 写成常量，每套主题只编自己那一份。 */
 const SPREAD = 620, FAR = 150;   // 光从骰子走到天边要多久、多远；离得越远走得越快，屏幕上看是匀的
+const DUSK = '.18';   // 暗场里宠物最多暗掉这么多：它在说话、在看你，要一直看得清
 const NOISE = 'float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}float grain(vec2 p,float s,float th){vec2 z=floor(p/s),f=fract(p/s)-.5-.5*(vec2(H(z+5.),H(z+9.))-.5);return step(th,H(z))*smoothstep(.34,.12,length(f))*(.45+.55*H(z+2.));}float gon(vec2 q,float n,float r){float a=atan(q.y,q.x)+r,s=6.2832/n;return length(q)*cos(mod(a,s)-s*.5);}vec3 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.,e=9.,h=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),o=vec2(H(i+g),H(i+g+17.));float d=length(g+o-f);if(d<a){e=b;b=a;a=d;h=H(i+g+5.);}else if(d<b){e=b;b=d;}else if(d<e)e=d;}return vec3(b-a,h,e-a);}';
 const UNI = 'uniform float dim,ka,kb,t,R,lit,glo,gain,au,aR,aP,full;uniform vec3 A,B,cA,cF,cB;uniform vec4 petBox;uniform vec2 res;uniform float vh,onp;';
 /* 一个坐着的身子：u 0～1 从左到右，y 0～1 从脚到头 */
@@ -76,7 +77,7 @@ void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/d
 /* 宠物身上每一点还剩几成亮：从你那颗的方向被照亮，暗的时候跟着暗。照原型 PET_FS */
 const LIT = `uniform float petHers;uniform vec2 pdir;
 vec3 petLit(){float hh=petBox.w/bend.w;vec2 u=vec2((gl_FragCoord.x*res.x-petBox.x)/hh*.6875,.0748+(petBox.y-vh+gl_FragCoord.y*res.y)/hh*.6496)+vec2(.5,0.);
-  float g=clamp(.55+dot(u-.5,pdir)*.9,0.,1.25)*onp,h=clamp(1.1-length(u-vec2(.5+pdir.x*.42,.08))*1.5,0.,1.)*petHers;return 1.-dim*(1.-clamp(g+h,0.,1.))+.5*(cA*g+cB*h);}`;
+  float g=clamp(.55+dot(u-.5,pdir)*.9,0.,1.25)*onp,h=clamp(1.1-length(u-vec2(.5+pdir.x*.42,.08))*1.5,0.,1.)*petHers;return 1.-min(${DUSK},dim*(1.-clamp(g+h,0.,1.)))+.5*(cA*g+cB*h);}`;
 /* 骰子的光染到毛上：每一处按离灯多远、朝不朝灯算；轮廓和毛的明暗当成高低，照出来是毛，不是盖一层色。浅的地方（肚皮）吃色最多。照网页 die.js 的 DYE_FS。只有拿得到真画的那一格才算 */
 const DYE = `uniform vec3 p1,p2,c1,c2;uniform float k1,k2,amb,wpp;
 float lu(vec2 u){vec4 t=texture2D(mask,u);return dot(t.gba,vec3(.3,.59,.11))*t.r;}
@@ -133,4 +134,4 @@ const DUST_FS = `precision highp float;varying float o;varying float h;uniform v
 const PUFF_VS = 'attribute vec4 at;attribute vec4 v;attribute vec4 tint;uniform float sec,f,dpr;uniform mat4 vp;varying float o;varying vec3 c;void main(){float k=sec-at.w;vec3 p=at.xyz+v.xyz*k;p.y=max(.2,p.y-3.5*k*k);vec4 m=vp*vec4(p,1.);o=k<0.||k>.6?0.:clamp(.7-k*1.2,0.,1.);c=tint.rgb;gl_PointSize=o>0.?(.8+k*2.6)*v.w*f*dpr/max(1.,m.w):0.;gl_Position=o>0.?m:vec4(2.,2.,2.,1.);}';
 const PUFF_FS = 'precision mediump float;varying float o;varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.,a=(d<.35?mix(1.,.55,d/.35):mix(.55,0.,clamp((d-.35)/.65,0.,1.)))*o;gl_FragColor=vec4(c*a,a);}';
 const of = (src, k) => src.replace('#define look LOOK', '#define look ' + k);
-module.exports = { SPREAD, FAR, of, FULL_VS, GROUND_VS, GROUND_FS, SKY_FS, PET_FS, AIR_FS, FAN_FS, STEP_VS, STEP_FS, DUST_VS, DUST_FS, PUFF_VS, PUFF_FS };
+module.exports = { SPREAD, FAR, DUSK: +DUSK, of, FULL_VS, GROUND_VS, GROUND_FS, SKY_FS, PET_FS, AIR_FS, FAN_FS, STEP_VS, STEP_FS, DUST_VS, DUST_FS, PUFF_VS, PUFF_FS };

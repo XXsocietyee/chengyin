@@ -117,13 +117,17 @@
 .dz__dot.off .dz__num { color: #c9ccd4; } /* ds-ok */
 .dz__dot.off { opacity: .6; }
 
-/* 输赢大字：赢的往上弹出来，输的轻轻落下。位置、字号、颜色由 run-win/engine/word.js 给 */
-.dz__big { position: absolute; left: 0; right: 0; z-index: 5; text-align: center; opacity: 1; pointer-events: none; }
-.dz__big.win { animation: dz-win .24s ease-out; }
-.dz__big.lose { animation: dz-lose .24s ease-out; }
-.dz--reduced .dz__big { animation: none; }
-.dz__big.off, .out .dz__big, .back .dz__big { opacity: 0; transition: opacity .2s linear; }
-.dz__bigw, .dz__bign { display: block; white-space: nowrap; font-weight: 800; }
-.lose .dz__bigw, .lose .dz__bign { font-weight: 600; }
-@keyframes dz-win { 0% { opacity: 0; transform: translateY(26px) scale(.55); } 60% { opacity: 1; transform: translateY(-6px) scale(1.1); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes dz-lose { 0% { opacity: 0; transform: translateY(-16px); } 100% { opacity: 1; transform: translateY(0); } }
+/* 输赢大字：赢的放大到位，输的落下来，都一次停住，不过头。位置、字号、颜色由 run-win/engine/word.js 给 */
+.dz__big { position: absolute; left: 0; right: 0; z-index: 5; text-align: center; opacity: 1; transform: translateY(0); pointer-events: none; }
+.win .dz__bigw { animation: dz-win .34s cubic-bezier(.2, .8, .3, 1); }
+.lose .dz__bigw { animation: dz-lose .34s cubic-bezier(.2, .8, .3, 1); }
+.dz--reduced .dz__bigw, .dz--reduced .dz__bign { animation: none; }
+.dz__big.off, .out .dz__big, .back .dz__big { opacity: 0; transform: translateY(10px); transition: opacity .2s ease-in, transform .2s ease-in; }
+.dz--reduced .dz__big.off { transform: none; transition: none; }
+.dz__bigw, .dz__bign { display: block; white-space: nowrap; }
+.dz__bigw { font-weight: 800; letter-spacing: .02em; }
+.dz__bign { font-weight: 700; animation: dz-sub .42s cubic-bezier(.2, .8, .3, 1); }
+@keyframes dz-win { 0% { opacity: 0; transform: scale(.6); } 40% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
+@keyframes dz-lose { 0% { opacity: 0; transform: translateY(-22px); } 60% { opacity: 1; } 100% { opacity: 1; transform: translateY(0); } }
+/* 先等 120 毫秒：写在关键帧里，Skyline 不认 backwards */
+@keyframes dz-sub { 0%, 28% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
