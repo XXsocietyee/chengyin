@@ -19,10 +19,10 @@ const clock = () => {
 
 const T=process.env.T||'',T0=Date.now();const b=await pw.chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p=await b.newPage({viewport:{width:390,height:867},deviceScaleFactor:+(process.env.DPR||2)});p.on('pageerror',e=>console.log('ERR',e.message));
-await p.addInitScript(clock);await p.addInitScript(()=>{window.__skip=0;for(const C of [WebGLRenderingContext,window.WebGL2RenderingContext].filter(Boolean))for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){const f=C.prototype[k];if(f)C.prototype[k]=function(...a){if(!window.__skip)return f.apply(this,a)}}});await p.goto('http://127.0.0.1:8811/index.html');await p.waitForFunction(()=>window.RP&&document.fonts.status==='loaded');
+await p.addInitScript(clock);await p.addInitScript(()=>{window.__skip=0;for(const C of [WebGLRenderingContext,window.WebGL2RenderingContext].filter(Boolean))for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){const f=C.prototype[k];if(f)C.prototype[k]=function(...a){if(!window.__skip)return f.apply(this,a)}}});await p.goto('http://127.0.0.1:8812/index.html');await p.waitForFunction(()=>window.RP&&document.fonts.status==='loaded');
 await p.evaluate(()=>{FIN.size(390,867);fitPhone=()=>{};document.documentElement.style.setProperty('--fit',1)});
 await p.addStyleTag({content:'.twp,.twb{display:none!important}.stage{position:fixed!important;inset:0!important;padding:0!important;margin:0!important;display:block!important}.stage>*{margin:0!important}#ph{position:fixed!important;left:0!important;top:0!important;transform:none!important;margin:0!important;border-radius:0!important;box-shadow:none!important}'});
-await p.evaluate(()=>{RP.set(GAMES.findIndex(g=>g.id==='9900001'),'paper','default');RP.go('wallet','15')});
+await p.evaluate(pal=>{RP.set(GAMES.findIndex(g=>g.id==='9900001'),'paper',pal);RP.go('wallet','15')},process.env.PAL||'default');
 await p.waitForFunction(()=>document.querySelector('.wlt-go')&&!document.querySelector('.scr.fade-out'));await p.waitForTimeout(800);await p.evaluate(()=>__ck.man());await p.evaluate(()=>document.querySelector('.wlt-go').click());
 
 await p.evaluate(()=>{window.__sc=new Set();THREE.Scene.prototype.onBeforeRender=function(){__sc.add(this)}});
@@ -38,6 +38,6 @@ await p.evaluate(()=>{const K=o=>o.material&&o.material.uniforms?Object.keys(o.m
  const g=__S.children.filter(c=>c.type==='Mesh'&&!K(c)&&Math.abs(c.position.y-.08)<.02);g.forEach(c=>c.material.visible=false);
  const st=document.createElement('style');st.textContent='html,body,.stage,.stage *:not(.pm__bub):not(.pm__bub *):not(.cap):not(.cap *):not(.sb *):not(.cb){background-color:transparent!important}html,body,.stage,#ph,.scr,.walk,.dz,.pm{background:none!important}canvas.world,.scr{display:none!important}#ph::before,#ph::after,.walk::before,.walk::after,.pm::before,.pm::after,.stage::before{display:none!important}';document.head.append(st)});
 await step(2,1);await p.screenshot({path:`work/ui${T}.png`,omitBackground:true});
-await p.addStyleTag({content:'html,body,.stage,.stage *{box-shadow:none!important;border-color:transparent!important;background:none!important}#ph>*:not(.dz){display:none!important}.dz>*:not(.pm),.pm>*:not(canvas){display:none!important}'});
+await p.addStyleTag({content:'.pm__3d{visibility:hidden!important}'});await step(1,1);await p.screenshot({path:`work/txt${T}.png`,omitBackground:true});await p.addStyleTag({content:'.pm__3d{visibility:visible!important}'});await p.addStyleTag({content:'html,body,.stage,.stage *{box-shadow:none!important;border-color:transparent!important;background:none!important}#ph>*:not(.dz){display:none!important}.dz>*:not(.pm),.pm>*:not(canvas){display:none!important}'});
 await step(1,1);await p.screenshot({path:`work/obj${T}.png`,omitBackground:true});
 await b.close();

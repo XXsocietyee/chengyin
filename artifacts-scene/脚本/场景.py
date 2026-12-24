@@ -204,7 +204,7 @@ if OBJ:
     px, pd = PET; k = pd / (F / S)            # 屏上一点在宠物那儿有多长
     ball(px, pd + 1.2, 80 * k, 50 * k, 2.6, 74 * k, OR); ball(px, pd + 1.2, 145 * k, 40 * k, 2.4, 45 * k, OR)
     for q in (-1, 1): ball(px + q * 27 * k, pd + 1.1, 9 * k, 22 * k, 1.5, 9 * k, OR); ball(px + q * 88 * k, pd + .8, 72 * k, 58 * k, 1.5, 24 * k, OR, q * .62)
-    ball(DIE[0] - .08, DIE[1] + .32, 1.32, 1.35, 1.33, 1.34, DK); fo = ball(FOE[0], FOE[1] + .5, 2.25, 2.35, 2.35, 2.25, DK)
+    ball(DIE[0] - .05, DIE[1] + 1.0, 1.42, 1.34, 1.32, 1.33, DK); fo = ball(FOE[0], FOE[1] + .5, 2.25, 2.35, 2.35, 2.25, DK)
     gm = DK.copy(); fo.data.materials[0] = gm; b_ = gm.node_tree.nodes['Principled BSDF']; b_.inputs['Emission Color'].default_value = (1, .55, .17, 1); b_.inputs['Emission Strength'].default_value = float(A.get('glow', 2.6))   # 远骰子自己发光，光照在真的起伏上
 if GRID:
     m = bpy.data.materials.new('e'); m.use_nodes = True; t = m.node_tree; e = t.nodes.new('ShaderNodeEmission'); t.links.new(e.outputs[0], t.nodes['Material Output'].inputs[0])

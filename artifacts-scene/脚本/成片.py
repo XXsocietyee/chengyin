@@ -3,7 +3,10 @@ python 成片.py <带影子的.exr> <气泡那支的截图目录> <骰子那支�
 宠物、气泡、字取自气泡那支，两颗骰子取自骰子那支；影子和骰子落地的光是渲出来的。"""
 import sys, os, cv2, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from 配色 import rd, recolor, PAL
-B, Db, Dc, NOW, O = sys.argv[1:6]; comb, alb = rd(B), rd(B, 'Diffuse Color|'); G = cv2.GaussianBlur(np.random.default_rng(1).normal(0, 1, comb.shape[:2]).astype('f4'), (0, 0), .8)[..., None]; k = 1220 / 780
+B, Db, Dc, NOW, O = sys.argv[1:6]; P = B.split(','); comb, alb = rd(P[0]), rd(P[0], 'Diffuse Color|')      # 可以写成 整张.exr,补一条.exr@起始行
+for q in P[1:]:
+    f, y0 = q.split('@'); y0 = int(y0); c2, a2 = rd(f), rd(f, 'Diffuse Color|'); n = len(c2); t = np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / 60, 0, 1)[:, None, None]; comb[y0:y0 + n] = comb[y0:y0 + n] * (1 - t) + c2 * t; alb[y0:y0 + n] = alb[y0:y0 + n] * (1 - t) + a2 * t
+G = cv2.GaussianBlur(np.random.default_rng(1).normal(0, 1, comb.shape[:2]).astype('f4'), (0, 0), .8)[..., None]; k = 1220 / 780
 save = lambda n, y: cv2.imencode('.jpg', (np.clip(y, 0, 1) * 255 + .5).astype('u1'), [1, 95])[1].tofile(O + '/' + n)
 def png(p): u = cv2.imread(p, -1).astype('f4') / 255; assert u.shape == (2712, 1220, 4), (p, u.shape); return u
 yy, xx = np.mgrid[:2712, :1220] / (1220 / 390); R = 47; cx, cy = np.clip(xx, R, 390 - R), np.clip(yy, R, 867 - R); IN = (np.hypot(xx - cx, yy - cy) < R - 5).astype('f4')      # 截图外框的圆角不要
