@@ -1,7 +1,7 @@
 /* 输赢那一下的时间线。纯函数：给定这一把，任何一刻 t（毫秒）该是什么样，只由 t 决定。
    所以快进、跳过、慢放都到同一个画面，node 里也能一格一格查。
-   一条规则，输赢共用：你那颗骰子里的光，沿着地面朝它那颗走，要够到几就有几格，掷出几点亮几格。
-   够到了 → 压灭它，全场暗到底，停一口气，光从你那颗里放开。没够到 → 光走到哪儿停在哪儿，退回来，差的那几格留在地上。不写字。 */
+   一条规则，输赢共用：你那颗骰子里的光，沿着地面朝它那颗走，是一整条，掷出几点走多远。
+   够到了 → 压灭它，全场暗到底，停一口气，光从你那颗里放开。没够到 → 光走到哪儿停在哪儿，退回来，差的那一截变红留在地上。不写字。 */
 const { SPREAD, FAR } = require('./shaders.js');
 /* 毫秒。run 光走前面那些格；last 最后两格各走多久（险胜才慢）；still 压灭以后的静；stop 放开第一帧定住 */
 const TIME = {
@@ -54,7 +54,7 @@ function cues(p) {
   const mine = tier === 'crit' || tier === 'big' ? 'big' : lucky ? 'luck' : tier === 'edge' ? 'close' : ok ? 'win' : 'lose';   // 掷出 20 落定时骰子已经响过 crit，这里是大胜那一下
   if (p.quiet) { const LAST = ok ? 'sad' : p.again || kind === 'end' ? 'cheer' : 'talk'; add(0, 'die', 'glow', [tier === 'crit' ? 'crit' : lucky ? 'luck' : ok], true); if (lucky) add(0, 'tone', 'gold', [], true); if (tier === 'edge') add(0, 'rival', 'glow', [true], true); else if (ok) add(0, 'rival', 'off', [], true); act(0, LAST); add(0, 'feel', mine, [], true); p.last = ['act', LAST]; return; }
   /* lit：网页这几下写了左右翻，可是翻得太晚，画面上没翻，只有照在它身上的光换了一边。照画面做：身子不翻，光换边 */
-  /* 光一格一格走过去，手里跟着轻轻响；最后两格重一点 */
+  /* 光走过去，每过一点手里跟着轻轻响；最后两格重一点 */
   { let was = 0, at = -99; const end = lucky ? tHead : p.tHead; for (let t = 0; t <= end + 16; t += 8) { const h = Math.floor(headAt(p, t) + 1e-6), left = p.reach - h; if (h > was) { was = h; if (t - at > 55 || Q.last && left < 2) { at = t; feel(t, !lucky && left < 2 && Q.last ? 'last' : 'tick'); } } } }
   if (!lucky) { sq(0, -.8); pose(0, 'idle', 10); }
   if (lucky) {
