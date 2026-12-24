@@ -29,11 +29,12 @@ cy-page-title + .section { margin-top: 0; } /* 打磨第 3 轮 §4-3:20px 是区
 
 .ds-card--form { padding: var(--cy-space-1) 28rpx var(--cy-space-3); } /* ds-ok: 28rpx 与卡片左右内距一致 */
 .field-label { display: block; margin: var(--cy-space-3) 0 var(--cy-space-1-5); color: var(--cy-text-secondary); font-size: var(--cy-font-label); font-weight: 600; }
-.field-input, .field-textarea { width: 100%; box-sizing: border-box; padding: var(--cy-space-2-5); border: 1rpx solid var(--cy-border-card); border-radius: var(--cy-radius-sm); background: var(--cy-bg-subtle); color: var(--cy-text-title); font-size: var(--cy-font-body); }
+.field-input, .field-textarea, .preview-card { padding: var(--cy-space-2-5); border-radius: var(--cy-radius-sm); background: var(--cy-bg-subtle); }
+.field-input, .field-textarea { width: 100%; box-sizing: border-box; border: 1rpx solid var(--cy-border-card); color: var(--cy-text-title); font-size: var(--cy-font-body); }
 .field-input { height: 84rpx; }
 .field-textarea { height: 240rpx; line-height: 1.55; }
 .preview-cta { margin-top: var(--cy-space-3); }
-.preview-card { display: flex; align-items: center; gap: var(--cy-space-1-5); margin-top: var(--cy-space-2); padding: var(--cy-space-2-5); border-radius: var(--cy-radius-sm); background: var(--cy-bg-subtle); }
+.preview-card { display: flex; align-items: center; gap: var(--cy-space-1-5); margin-top: var(--cy-space-2); }
 .preview-card--error { justify-content: space-between; color: var(--cy-danger); font-size: var(--cy-font-caption); }
 .inline-retry { color: var(--cy-brand); font-weight: 700; }
 /* 1121:文字动作命中区补到 88rpx,负外距抵消,版面不动 */

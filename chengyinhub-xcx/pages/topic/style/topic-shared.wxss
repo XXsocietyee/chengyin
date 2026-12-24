@@ -1,0 +1,52 @@
+/* 主题详情页与商家版主题页共用的样式 */
+@keyframes tabSlideDown {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.topic .slide1 .slide-txt { width: 100%; position: absolute; bottom: 0; left: 0; box-sizing: border-box; text-align: center; }
+.topic .slide1 .slide-txt .txt1 { font-size: var(--cy-font-display); font-weight: bold; }
+.topic .slide1 .cover-brief { max-width: none; }  /* 与下方「查看详情与报名」按钮同宽;商家版 merchantinfo.wxss 同步 */
+.topic .slide1 .cover-brief-type { font-size: var(--cy-font-caption); }
+.topic .det3 { padding: var(--cy-space-4) 0 0 0; }
+.topic .det3 .cont1 .txt1 { line-height: var(--cy-leading-normal); margin-bottom: var(--cy-space-4); padding: 0 var(--cy-legacy-14); }
+.david_sti { margin: var(--cy-space-4) 0 var(--cy-space-2-5) var(--cy-space-3); }
+/* 稿 181:644 / 214:499「活动内容」：主题介绍下面的一串「这趟里都有什么」，
+   一行一条、行首一个点。内容全部来自后端真字段，缺就少一条、都缺整块不出。 */
+.topic-includes { margin-top: var(--cy-space-3); }
+.topic-includes__t { margin-bottom: var(--cy-space-2); font-size: var(--cy-font-label); font-weight: 600; color: var(--cy-text-title); }
+.topic-includes__li {
+  position: relative;
+  padding-left: var(--cy-space-4);
+  margin-bottom: var(--cy-space-1-5);
+  font-size: var(--cy-font-label);
+  line-height: var(--cy-leading-normal);
+  color: var(--cy-text-body);
+}
+.topic-includes__li::before { content: '·'; position: absolute; left: var(--cy-space-2); }
+.topic .det1 .bgt { width: 100%; height: auto; object-fit: cover; display: block; }
+/* 确保在容器有padding-bottom时图片能正确显示 */
+.topic .det1[style*="padding-bottom"] .bgt,
+.topic .det1:not([style*="aspect-ratio"]) .bgt {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.topic .bm-btn button { font-size: var(--cy-font-body); font-weight: bold; }
+.topic .bm-btn button:hover { opacity: 0.88; }
+.topic .bm-btn {
+  padding: var(--cy-space-4) var(--cy-page-x) var(--cy-space-6) var(--cy-page-x);
+  box-sizing: border-box;
+  position: sticky;
+  bottom: 0;
+  z-index: 21;
+  background: var(--cy-bg-page);
+}
+.statbar__cell { flex: none; width: 208rpx; display: flex; flex-direction: column; align-items: center; gap: 8rpx; }

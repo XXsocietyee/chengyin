@@ -41,14 +41,16 @@
   color: #777777;   /* ds-ok: Figma Edit Interests 定值,商家白底不随深色翻 */
 }
 .ts__hint--error { color: #E5484D; }   /* ds-ok: 浅色 --cy-color-status-danger 原值,商家白底不随深色翻;保存失败回显不能和普通提示一样灰 */
-.ts__state {
-  min-height: 240rpx;
+.ts__state, .ts__save {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
+  font-size: var(--cy-font-body);   /* 28rpx = 14px semibold */
+}
+.ts__state {
+  min-height: 240rpx;
+  flex-direction: column;
   gap: 16rpx;
-  font-size: var(--cy-font-body);
   color: #777777;   /* ds-ok: Figma Edit Interests 定值,商家白底不随深色翻 */
 }
 
@@ -113,11 +115,7 @@
   border-radius: var(--cy-radius-lg);   /* 32rpx = 16px */
   background: #070005;   /* ds-ok: Figma Edit Interests 定值,商家白底不随深色翻 */
   color: #FFFFFF;   /* ds-ok: Figma Edit Interests 定值,商家白底不随深色翻 */
-  font-size: var(--cy-font-body);   /* 28rpx = 14px semibold */
   font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 .ts__save--busy { opacity: .5; }
 

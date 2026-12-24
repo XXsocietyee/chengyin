@@ -8,14 +8,14 @@
   font-size: var(--cy-font-caption);
   font-weight: 600;
 }
-.cdbs__field { position: relative; border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-elevated); }
+.cdbs__field, .cdbs__rows { border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-elevated); }
+.cdbs__field { position: relative; }
+.cdbs__textarea, .cdbs__row-t { color: var(--cy-color-text-primary); font-size: var(--cy-font-body); }
 .cdbs__textarea {
   display: block;
   width: 100%;
   height: 200rpx;
   padding: 28rpx 28rpx 56rpx;
-  color: var(--cy-color-text-primary);
-  font-size: var(--cy-font-body);
   box-sizing: border-box;
 }
 .cdbs__count { position: absolute; right: 24rpx; bottom: 16rpx; color: var(--cy-color-text-tertiary); font-size: var(--cy-font-caption); font-variant-numeric: tabular-nums; }
@@ -26,20 +26,25 @@
 .cdbs__strip { white-space: nowrap; }
 .cdbs__strip-in { display: inline-flex; gap: 28rpx; padding: 12rpx 8rpx; }
 .cdbs__p { flex: none; width: 128rpx; display: inline-flex; flex-direction: column; align-items: center; gap: 8rpx; }
-.cdbs__av { position: relative; width: 112rpx; height: 112rpx; border-radius: var(--cy-radius-pill); display: flex; align-items: center; justify-content: center; background: var(--cy-color-bg-elevated); color: var(--cy-color-text-primary); font-size: var(--cy-font-subtitle); font-weight: 700; }
+.cdbs__av, .cdbs__tick {
+  display: flex;
+  align-items: center;
+  border-radius: var(--cy-radius-pill);
+  justify-content: center;
+}
+.cdbs__av { position: relative; width: 112rpx; height: 112rpx; background: var(--cy-color-bg-elevated); color: var(--cy-color-text-primary); font-size: var(--cy-font-subtitle); font-weight: 700; }
 .cdbs__p--on .cdbs__av { box-shadow: 0 0 0 4rpx var(--cy-color-bg-surface), 0 0 0 8rpx var(--cy-btn-solid-bg); }
-.cdbs__tick { position: absolute; right: -8rpx; bottom: -8rpx; width: 44rpx; height: 44rpx; box-sizing: border-box; border-radius: var(--cy-radius-pill); border: 4rpx solid var(--cy-color-bg-surface); background: var(--cy-btn-solid-bg); color: var(--cy-btn-solid-fg); display: flex; align-items: center; justify-content: center; }
+.cdbs__tick { position: absolute; right: -8rpx; bottom: -8rpx; width: 44rpx; height: 44rpx; box-sizing: border-box; border: 4rpx solid var(--cy-color-bg-surface); background: var(--cy-btn-solid-bg); color: var(--cy-btn-solid-fg); }
 .cdbs__tick::after { content: ""; width: 10rpx; height: 20rpx; margin-top: -4rpx; border: solid currentColor; border-width: 0 4rpx 4rpx 0; transform: rotate(45deg); }
-.cdbs__pn { max-width: 128rpx; color: var(--cy-color-text-primary); font-size: var(--cy-font-label); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cdbs__ps { color: var(--cy-color-text-secondary); font-size: var(--cy-font-caption); white-space: nowrap; }
-.cdbs__rows { margin-top: 20rpx; border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-elevated); overflow: hidden; }
+.cdbs__pn, .cdbs__row-pick { color: var(--cy-color-text-primary); font-size: var(--cy-font-label); }
+.cdbs__pn { max-width: 128rpx; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cdbs__ps, .cdbs__row-s { font-size: var(--cy-font-caption); color: var(--cy-color-text-secondary); }
+.cdbs__ps { white-space: nowrap; }
+.cdbs__rows { margin-top: 20rpx; overflow: hidden; }
 .cdbs__row { display: flex; align-items: center; justify-content: space-between; gap: 24rpx; padding: 26rpx 28rpx; }
 .cdbs__row + .cdbs__row { border-top: 1rpx solid var(--cy-color-border-subtle); }
 .cdbs__row-m { display: flex; flex-direction: column; gap: 4rpx; min-width: 0; }
-.cdbs__row-t { color: var(--cy-color-text-primary); font-size: var(--cy-font-body); }
-.cdbs__row-s { color: var(--cy-color-text-secondary); font-size: var(--cy-font-caption); }
 .cdbs__row-on { color: var(--cy-color-status-success); font-size: var(--cy-font-label); font-weight: 600; }
-.cdbs__row-pick { color: var(--cy-color-text-primary); font-size: var(--cy-font-label); }
 
 .form-required { color: var(--cy-color-status-danger); margin-left: var(--cy-space-1); }
 

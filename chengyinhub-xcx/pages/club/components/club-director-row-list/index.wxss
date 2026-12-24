@@ -25,7 +25,7 @@
   flex-direction: column;
   gap: 6rpx;
 }
-.cdrl__title {
+.cdrl__title, .cdrl__value {
   color: var(--cy-color-text-primary);
   font-size: var(--cy-font-body);
 }
@@ -35,8 +35,6 @@
 }
 .cdrl__value {
   flex: none;
-  color: var(--cy-color-text-primary);
-  font-size: var(--cy-font-body);
   white-space: nowrap;
 }
 .cdrl__value--success { color: var(--cy-color-status-success); }
