@@ -2,10 +2,10 @@
 //   laid()     正文铺好了      view()  总控换了一场
 //   fall(v)    那一页要倒（down#n）、要立（up#n）、直接还原（空）
 //   rise()     立起来的是新的一页（开局的第一章、结局）：标题先到，正文过一会儿才写
+//   top()      头顶那一条的平均色，底图还没画好是 null（顶栏淡影用，见 utils/dice-bar.js）
 //   free()     离开页面
 const { createBackdrop } = require('./backdrop.js');
 const { edges } = require('./page-edges.js');
-const { shadeOf } = require('./shade.js');
 
 const TILT = 560;       // 倒下去多久，同 page-fall.js 的 DOWN
 const LAND = 0.58;      // 末世倒到这里落地
@@ -62,26 +62,25 @@ function createLook({ world, page }) {
   return {
     laid() { back.sync(); remeasure(); },
     view: remeasure,
+    top: () => back.top,
     fall(v) {
       const down = String(v).startsWith('down');
       if (down === flat) return;
       flat = down;
       street(!down);
-      const shade = down && back.top && back.ink ? shadeOf(back.ink, back.top) : '';
-      page._diceSet({ shade: down ? { css: shade, on: !!shade } : { css: (page.data.dice.shade || {}).css || '', on: false } });
       if (down && back.mid) page._diceSet({ tone: `rgb(${back.mid.join(',')})` });   // Skyline 盖字用的颜色
       if (down && page.data.dice.look === 'survival' && !still()) later(timers, () => { if (flat) land(); }, TILT * LAND);
     },
     rise() {
       if (still()) return;
-      page._diceLate = true;
+      page._dicePageLate = true;
       page._diceSet({ rise: true });
-      later(timers, () => { page._diceLate = false; page.measureChapter(); }, TITLE);
+      later(timers, () => { page._dicePageLate = false; page.measureChapter(); }, TITLE);
       later(timers, () => page._diceSet({ rise: false }), RISE);
     },
     free() {
       timers.splice(0).concat(again.splice(0)).forEach(clearTimeout);
-      page._diceLate = false;
+      page._dicePageLate = false;
       back.free();
     },
   };

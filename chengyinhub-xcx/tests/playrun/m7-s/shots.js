@@ -6,7 +6,7 @@ const { chromium } = require('playwright')
 const clock = { setTimeout, now: Date.now }
 const { page: layout, style } = require('../m7-i/render.js'), { open, sleep, X } = require('../story-page/kit.js')
 const { bundle } = require('../../../scripts/dice-shot/bundle.js'), { buildPage } = require('../../../scripts/dice-shot/page.js'), { back } = require('../m5-0/back.js')
-const F = require(path.join(X, 'pages/play/utils/page-fall.js')), V = require(path.join(X, 'pages/playrun/components/story-veil/model.js')), E = require(path.join(X, 'pages/playrun/story/page-edges.js')), { shadeOf } = require(path.join(X, 'pages/playrun/story/shade.js'))
+const F = require(path.join(X, 'pages/play/utils/page-fall.js')), V = require(path.join(X, 'pages/playrun/components/story-veil/model.js')), E = require(path.join(X, 'pages/playrun/story/page-edges.js'))
 const WXS = (() => { const module = { exports: {} }; new Function('module', 'Date', fs.readFileSync(path.join(X, 'pages/play/utils/page-fall.wxs'), 'utf8'))(module, Date); return module.exports })()
 const SITE = path.resolve(process.argv[2] || ''), ONLY = process.argv.slice(3), OUT = path.join(__dirname, 'shots'), CN = { stardust: '星尘', paper: '纸本', survival: '末世', cyber: '城市' }
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' }
@@ -61,7 +61,7 @@ async function data(look, pal) {
     const { html } = buildPage(path.join(X, 'pages/playrun/components/run-ground'), true), f = path.join(require('node:os').tmpdir(), 'm7s-' + key + '.html'); fs.writeFileSync(f, html)
     const c = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }), p = await c.newPage(); await p.route('http://shot.local/**', (r) => { const u = decodeURIComponent(new URL(r.request().url()).pathname); if (u === '/page.html') return r.fulfill({ contentType: 'text/html', body: html }); const q = u.replace(/^\/fs/, ''); return fs.existsSync(q) ? r.fulfill({ path: q }) : r.abort() }); fs.unlinkSync(f)
     await p.goto('http://shot.local/page.html'); await p.evaluate(back(look, pal)); await p.evaluate(([l, c2]) => SHOT.open({ scene: [l, c2, 'duel', 0.3].join('-'), look: l, pal: c2, pet: 'peng', w: 390, h: 844 }), [look, pal]); await p.evaluate(() => SHOT.to(1500)); await p.evaluate(() => BACK(document.getElementById('phone')))
-    if (look !== 'cyber') { await backOf(p, look, pal); const [top, ink] = await p.evaluate(() => TOP), css = shadeOf(ink, top); log.push('小程序 影 ' + key + ' ' + top.map(Math.round) + ' ' + css); if (css) await p.evaluate((s) => { const e = document.createElement('div'); e.style.cssText = 'position:absolute;left:0;right:0;top:0;height:190px;' + s; document.getElementById('phone').firstChild.append(e) }, css) }
+    if (look !== 'cyber') { await backOf(p, look, pal); }
     await p.waitForTimeout(200); cell[key] = await p.locator('#phone').screenshot(); await c.close()
   }
 

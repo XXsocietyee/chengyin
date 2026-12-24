@@ -2,7 +2,7 @@
 // L2-001、002、008、009、010、011：每条一条（或几条）。没有掷骰的主题一处不变，单独一条。
 const { test } = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path')
 const X = path.join(__dirname, '../../..'), read = (f) => fs.readFileSync(path.join(X, f), 'utf8')
-const { createLook } = require(path.join(X, 'pages/playrun/story/look.js')), { shadeOf } = require(path.join(X, 'pages/playrun/story/shade.js')), V = require(path.join(X, 'pages/playrun/components/story-veil/model.js')), F = require(path.join(X, 'pages/play/utils/page-fall.js'))
+const { createLook } = require(path.join(X, 'pages/playrun/story/look.js')), V = require(path.join(X, 'pages/playrun/components/story-veil/model.js')), F = require(path.join(X, 'pages/play/utils/page-fall.js'))
 const { createHost } = require(path.join(X, 'pages/playrun/story/host.js'))
 const { open, sleep } = require('../story-page/kit.js')
 const W = (() => { const module = { exports: {} }; new Function('module', 'Date', read('pages/play/utils/page-fall.wxs'))(module, Date); return module.exports })()
@@ -50,12 +50,12 @@ test('001 Skyline 盖上去的，和 WebView 抠出来的边同一个地方：�
 })
 
 test('002 新的一页：标题先到，280 毫秒以后正文才写；减弱动态不等', (t) => {
-  const a = rig(t, 'paper'); a.look.rise(); assert.equal(a.page._diceLate, true); assert.equal(a.page.data.dice.rise, true)
-  a.go(279); assert.equal(a.of('measure').length, 0); a.go(2); assert.equal(a.page._diceLate, false); assert.equal(a.of('measure').length, 1)
+  const a = rig(t, 'paper'); a.look.rise(); assert.equal(a.page._dicePageLate, true); assert.equal(a.page.data.dice.rise, true)
+  a.go(279); assert.equal(a.of('measure').length, 0); a.go(2); assert.equal(a.page._dicePageLate, false); assert.equal(a.of('measure').length, 1)
   a.go(2600); assert.equal(a.page.data.dice.rise, false)
-  const b = rig(t, 'paper', { data: { reducedMotion: true } }); b.look.rise(); assert.ok(!b.page._diceLate)
+  const b = rig(t, 'paper', { data: { reducedMotion: true } }); b.look.rise(); assert.ok(!b.page._dicePageLate)
   assert.equal(require(path.join(X, 'pages/playrun/story/look.js')).TITLE, F.TITLE)
-  assert.match(read('pages/play/index.js'), /_settleStory\(\) \{\n {4}if \(this\._diceLate \|\|/)
+  assert.match(read('pages/play/index.js'), /_settleStory\(\) \{\n {4}if \(this\._dicePageLate \|\|/)
 })
 
 test('002 哪几次算新的一页：开局第一次铺、讲结局；路上那一掷不算。结局那章铺好了才立', () => {
@@ -70,12 +70,15 @@ test('002 哪几次算新的一页：开局第一次铺、讲结局；路上那�
   see('duel'); assert.equal(see('read', 'text'), 'tale', '结局还没拿到，先不立'); log.length = 0; stand(); assert.equal(log.join(' '), 'rise up')
 })
 
-test('008 顶栏淡影：看不清才压，压到够为止，最多六成；掷完撤掉', (t) => {
-  assert.equal(shadeOf([242, 242, 240], [10, 10, 10]), '', '黑底白字不压')
-  const a = shadeOf([255, 242, 220], [78, 125, 188]); assert.match(a, /rgba\(0,0,0,0\.\d+\) 50\.5%/); const k = +/0,0,0,(0\.\d+)/.exec(a)[1]; assert.ok(k > 0 && k < 0.6)
-  assert.match(shadeOf([128, 128, 128], [128, 128, 128]), /0\.60\)/); assert.match(shadeOf([20, 32, 43], [60, 70, 80]), /255,255,255/, '深字往白压')
-  const c = rig(t, 'survival'); c.look.fall('down#1'); assert.equal(c.page.data.dice.shade.on, false, '底图还没画好，不猜')
-  assert.match(read('pages/play/index.wxml'), /<view wx:if="\{\{dice\.shade\}\}" class="dice-shade/)
+test('008 顶栏淡影由顶栏那边画（utils/dice-bar.js），这里只交出头顶那一条的颜色；没画好就是 null', (t) => {
+  const c = rig(t, 'survival'); c.look.fall('down#1'); assert.equal(c.look.top(), null); assert.ok(!('shade' in c.page.data.dice))
+})
+
+test('退出重进、骰子的包来得慢：开局那只钟的号还留着，正文照样显形；只有新一页刚立起来的那一小会儿不写', () => {
+  const js = read('pages/play/index.js'), body = /\n  _settleStory\(\) \{\n([\s\S]*?)\n {4}const that = this;/.exec(js)[1]
+  const run = (o) => { const p = Object.assign({ data: { chapterFull: true, chapStory: {} }, setData() {} }, o); new Function(body).call(p); return p._revealAt > 0 }
+  assert.equal(run({ _diceLate: 7 }), true, '钟停了，号还在'); assert.equal(run({}), true)
+  assert.equal(run({ _dicePageLate: true }), false); assert.equal(run({ _dicePageLate: false, _diceLate: 7 }), true)
 })
 
 test('009 翻页、掷骰时不打闪：故事页这一层现在没有会打闪的东西；烘的底图也是不打闪的那一帧', () => {
@@ -107,8 +110,8 @@ test('011 两头现量：让出最低的控件和最高的控件，渐隐 34', (
 test('没有掷骰的主题：不挂、不量、不写', async () => {
   const w = await open({ dice: false, look: { style: 'SURVIVAL', palette: 'DEFAULT' } })
   await w.enter(); await sleep(400)
-  assert.deepEqual(w.page.data.dice, { on: false }); assert.ok(!w.page._diceLook); assert.ok(!w.page._diceLate); w.close()
-  const x = read('pages/play/index.wxml'); ;['dice.shade}}', "dice.edge ? '--rt:'", 'sky && dice.ready', "dice.rise ? 'is-rise' : ''"].forEach((s) => assert.ok(x.includes(s), s))
+  assert.deepEqual(w.page.data.dice, { on: false }); assert.ok(!w.page._diceLook); assert.ok(!w.page._dicePageLate); w.close()
+  const x = read('pages/play/index.wxml'); ;["dice.edge ? '--rt:'", 'sky && dice.ready', "dice.rise ? 'is-rise' : ''"].forEach((s) => assert.ok(x.includes(s), s))
 })
 
 test('011、001 Skyline 那两处：钉着的盖两头，倒下去让开；跟着倒的不画两头', () => {
