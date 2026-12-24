@@ -438,7 +438,7 @@ Component({
       const blackOff = leg || t >= tl.T_BLACK;
       const hazeOn = leg ? f.haze >= 0.999 : t >= tl.T_BLACK && t < tl.rideEnd;
       const cloudGo = t >= (tl.T_BLACK || 0);
-      const lvOn = !leg && t >= tl.T_BLACK && t < tl.rideEnd + 900;
+      const lvOn = !leg && !this._by && t >= tl.T_BLACK && t < tl.rideEnd + 900;
       const etaOn = !!(f.eta && f.eta.o > 0 && t < tl.cardAt);
       const legOn = !!(f.legCard && f.legCard.on);
       const sig = [pvars, litN, litCur, swA, swB, pv.join(','), lvN, !!f.flag, !!f.card, blackOff, hazeOn, cloudGo, lvOn, etaOn, legOn, eta.m, eta.min].join('|');

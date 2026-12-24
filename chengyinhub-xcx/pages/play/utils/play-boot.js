@@ -22,8 +22,9 @@ function wrapParaLimit(page) {
     }
     // r17-L21(c5 P1-3):首屏数据到了,玩法分包最多再等 1.2s;没到就先出正文,玩法组件走占位
     if (patch && patch.loading === false && !page.data.kitReady && !page._kitGraceT) page._kitGraceT = setTimeout(() => { if (!page._playDisposed && !page.data.kitReady) page.setData({ kitGrace: true }); }, 1200);
-    const t0 = Date.now();
+    const t0 = Date.now(), bar = page._diceLook && patch && ['routeNotice', 'timeBanner'].some((k) => k in patch && !patch[k] !== !page.data[k]);   // 掷骰：提示条来了、走了，正文上沿跟着让
     const out = raw.call(page, patch, cb);
+    if (bar && page._diceLook) page._diceLook.view();
     if (page._pp) page._pp.record(page, patch, Date.now() - t0);
     return out;
   };
@@ -97,4 +98,4 @@ function mins(m) { return m < 60 ? m + ' 分钟' : m >= 1440 ? Math.floor(m / 14
 
 function leaveAgain(page) { setTimeout(() => { const ps = getCurrentPages(); if (!page._playDisposed && ps[ps.length - 1] === page) wx.navigateBack(); }, 700); }
 
-module.exports = { left, kitFail, leaveAgain, PARA_STEP, mins, boot, onScroll, loadKit, noOverlayOpen, carolMedal, carolSkipIntro };
+module.exports = { left, kitFail, wrapParaLimit, leaveAgain, PARA_STEP, mins, boot, onScroll, loadKit, noOverlayOpen, carolMedal, carolSkipIntro };
