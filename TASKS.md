@@ -107,6 +107,16 @@ Skyline 有两条和网页不一样，工具里看不出：fixed 会跳到页面
 另外：#868 里骰子画布会在「只盖一段」和「整屏」之间来回换，每把至少换一次，手机上会闪。组长正在把 1365 这个上限换成 `core/canvas.js` 里统一的取倍数办法（`moveScale`、`stillScale`，带自动降档，分支 `dice/sharp`），它一到你就并进来：放得下整屏就从头到尾用同一块，不换；放不下的老手机才用「只盖一段」，而且换大小和画新的一格在同一拍里。
 赢的那一下也不许比平时糊。
 
+### 12-24 04:50 补一件：骰子要实（同一个代理做，和改小一起）
+业主看了网页：骰子太透。四套都改成不透的实心料，看不到背后的地面，也看不到背面的棱和数字。改 `run-die` 的 `shader.js`、`skin.js`。
+1. 星尘：抛光的黑曜石，黑、亮，有清楚的高光和边上的冷光，去掉折射。纸本：压实的厚纸，侧面看得出一层层。末世：锻过的旧铁，有分量和磨痕。城市：磨过的深色石头，棱上嵌灯。
+2. 保留：停稳那面的数字从里面亮、输赢的颜色、幸运面的金、停在哪一面、点数。亮的只有数字和棱，不是整块发透。
+3. 体量靠明暗：受光面、背光面、底下的反光、踩实的影子。没点亮的时候也要一眼看得清是颗实的骰子，数字认得出，不许是一团灰。
+4. 两颗都改；正文里的小骰子、护照上印的骰子一起看，来自同一份就跟着变，不是同一份就在 PR 里列出文件。
+5. 先查 `shader.js` 里混合、透明度和画的先后：实心以后关混合、只画正面、写深度；画布本身透明的地方还要透出地面。真机不低于 50 帧，写「未量」。
+6. **先出四套静图**：每套一张单颗放大（没点亮、点亮各一），一张放在真场景里，拼成一张图，推到 `dice/die-size` 的 `chengyinhub-xcx/tests/playrun/die-solid/look.png`，提交说明写「静图可以看了」。总负责看过才合，别等他，接着做后面的。
+7. 网页那份同样改，在 `dice/die-size-web`，由 pet 组合。
+
 ## mem：玩久了内存只涨不还
 真机：连玩约 50 分钟、换过十来个玩家，小程序进程占到 4.3 GB，其中原生堆 2.7 GB、显存 0.65 GB。像是离屏画布、图、贴图离开时没还。它也会让手机越玩越卡。
 1. 列一张表：`pages/play`、`pages/playrun`、`pages/playkit` 里每一处 `createOffscreenCanvas`、`createImage`、`getContext`、`createTexture`/`createBuffer`、`canvasToTempFilePath`、`toDataURL`、`wx.createInnerAudioContext`、`setInterval`、`wx.on…` 监听、`worklet`/`wxs` 定时。每行写：文件和行、谁拿着、什么时候放、哪种情况放不掉（中途退出、取图时退出、换主题、切后台、页面没卸只是盖住、进场失败）。
@@ -121,12 +131,11 @@ Skyline 有两条和网页不一样，工具里看不出：fixed 会跳到页面
 5. `utils/canvas-scale.js`（分支 `dice/sharp`）会把画布从 1.5 到 2 倍提到 2.4 到 3 倍，同一块画布会大一倍多，所以同时在的整屏画布数一遍：写出每一屏同时有几块、共多少 MB，超过 150 MB 的列出来并给办法。
 分支 `dice/mem`，PR 对 `feat/dice-run`。先修确定漏的，尽早推一版，别等全查完。
 
-## bag：背包、我的状态、结算接上掷骰这一局；纪念卡两个按钮
+## bag：背包、我的状态、结算接上掷骰这一局
 真机：掷骰的主题里，背包的 HP、体力、幸运三样都是横线；「我的状态」、结算还是老样子。原因已查到：`_applyBagRun`（`pages/play/utils/theme-backpack.js`）和 `_applyRunPanels`（`pages/play/utils/play-hud-overlays.js`）写好了，页面里没有人调用。
 1. 照 `pages/playrun/components/panel-items/HOOK.md` 和 `panel-run/HOOK.md` 接上，每一行都要接，或者写清楚为什么不用接（行号是旧的，按内容找）。`onDiceRun` 每次拿到新的一局调；急停、`_diceOff`、换一局、换账号都要复原；分包没取到、按钮版（`dice-plain.js`）那条路上也要有数。
 2. 把 `origin/dice/dg-hp` 里 `docs/delivery/dice-run/hp-patch.md` 的补丁合进来（`git show` 取出来 `git apply`，行对不上就按意思改）。`dice-plain.js` 和 `view.js` 必须同一次提交。
-3. 纪念卡「这一趟的记录」：按下以后发了 `run-session/clear`，等十几秒什么都没打开。改成按下马上打开这一趟的记录；`clear` 是不是不该在这里发，查清楚。
-4. 纪念卡「再走一条线」：两秒多没动静，然后出「这局暂不能再玩，请先查看游玩记录」，玩家停在这页。改成：不能再玩就不出这颗按钮；能玩就按下马上有反应（`dice/tap-core` 的 `utils/act.js` 出来了就用它，没出来先用 `cy-btn` 的 `loading`）。能不能再玩用服务器已经给过的数据判断，不多问一次，不够就在 PR 里写明缺哪一栏，不改后端。
-5. 测试：从 `tests/playrun/story-page` 的 `kit.js` 起一页，开了掷骰走到分点以后打开背包、状态、结算，读到的是这一局的数；答错一次、用一件道具、归零、急停以后各再读一遍；没开掷骰的主题三处的数据和改之前逐字一样；纪念卡两个按钮各一条。
-6. 不加新字、不加新页。`pages/play/index.js`、`index.wxml` 每处改动越小越好，动了 wxml 先跑 `node scripts/skyline-compile-check.js`。故事页那个包离上限很近，加的写短。
+3. 纪念卡要去掉、换成护照，别的组在做：卡和卡上的两个按钮都不要碰。`panel-run/HOOK.md` 里提到纪念卡的那条跳过。
+4. 测试：从 `tests/playrun/story-page` 的 `kit.js` 起一页，开了掷骰走到分点以后打开背包、状态、结算，读到的是这一局的数；答错一次、用一件道具、归零、急停以后各再读一遍；没开掷骰的主题三处的数据和改之前逐字一样。
+5. 不加新字、不加新页。`pages/play/index.js`、`index.wxml` 每处改动越小越好，动了 wxml 先跑 `node scripts/skyline-compile-check.js`。故事页那个包离上限很近，加的写短。
 从 `origin/dice/next-1224` 起，分支 `dice/bag`，PR 对 `feat/dice-run`。
