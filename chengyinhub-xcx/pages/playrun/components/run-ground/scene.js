@@ -166,10 +166,12 @@ function createScene(o) {
     x.restore();
     const need = !away && s.st && s.st.name && (T.wet > .3 || tint.dark || tint.rim || tint.gain), m = need && petBuf(r); if (m && T.wet > .3 && T.duel) mirror(x, r, m, sec);
     things.paint(x, vt, part.back, 1);
+    /* 网页的宠物是一张朝着镜头转的面片：站在边上时，靠外的脚低一点。头上的纸一起斜 */
+    x.save(); if (!T.duel) { const q = L.toLand(v, spot()), a = Math.atan2(q.X, q.d), sk = (L.EYE - r.tall / L.pxAt(v, q.d) * .4) * Math.sin(a) * Math.cos(a) / q.d; x.transform(1, sk, 0, 1, 0, -sk * r.x); }
     /* 纸插在头后面，照原型 */
     const cap = !away && !sink && cardBox(r); if (cap) { const n = warp(s.body.soft, s.body.lean)(0, CARD.at), sw = s.body.swing || 0; x.save(); x.translate(cap.x, cap.y); if (sw) { const y = (CARD.at - pin) * r.tall; x.translate(y * -Math.sin(sw), y * (1 - Math.cos(sw))); x.rotate(-sw); } x.translate(n[0] * r.tall, (CARD.at - n[1]) * r.tall); x.rotate((reduced ? 0 : -Math.sin(t / 700) * .04) + sw * .3); x.drawImage(cap.im, -cap.w / 2, -cap.h / 2, cap.w, cap.h); x.restore(); }
     if (!away && s.st && s.st.name) { const hop = s.body.hop + r.up; if (m && (tint.dark || tint.rim)) x.drawImage(m.c, r.x - m.w / 2, r.y - hop * r.tall - m.fy, m.w, m.h); else paintPet(x, s.st, sheets, r, { ...s.body, hop, shadow: 0, pin, pad });
-      const g = m && tint.gain && gainBuf(m, r); if (g) { x.globalCompositeOperation = 'lighter'; x.drawImage(g, r.x - m.w / 2, r.y - hop * r.tall - m.fy, m.w, m.h); x.globalCompositeOperation = 'source-over'; } }
+      const g = m && tint.gain && gainBuf(m, r); if (g) { x.globalCompositeOperation = 'lighter'; x.drawImage(g, r.x - m.w / 2, r.y - hop * r.tall - m.fy, m.w, m.h); x.globalCompositeOperation = 'source-over'; } } x.restore();
     things.paint(x, vt, part.front, 1); fx.high(x, v, T, sec, fx.dt || 0, cam, rise, reduced); fx.dt = 0;
     /* 最上面一截淡进天色，照网页 .pm__3d 的遮罩：120 以上全是天，230 以下全露出来 */
     if (!T.duel) { const g = x.createLinearGradient(0, VEIL[0], 0, VEIL[1]); g.addColorStop(0, rgba(T.sky, rise)); g.addColorStop(1, rgba(T.sky, 0)); x.fillStyle = g; x.fillRect(0, 0, W, VEIL[1]); }

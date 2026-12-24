@@ -1,5 +1,5 @@
 /* 小游戏的公用底子：时钟、随机数、定时、宠物动作、示范、结束。全是纯函数，状态是能存成 JSON 的普通对象。
-   写法见 index.js 开头。 */
+   写法见 README.md。 */
 const C = require('../cam.js'), T = require('../things.js');
 const TICK = 16, IDLE = 5000;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -51,7 +51,8 @@ function dieView(s, d, D, x, r, drop) {
   const t = (s.t - d.t0) / 1000, fall = drop && t < 1.7, move = (d.on || fall) && t < 1.7 && !s.reduced, a = fall ? .874 : 1, k = t - a, u = fall ? 12.5 : 7.14, up = !move ? 0 : t < a ? fall ? 13 - 17 * t * t : 17 * t - 17 * t * t : Math.max(0, u * k - 17 * k * k);
   return Object.assign({ id: 'die', img: 'x:die', shadow: 1, face: d.on && move ? 1 + Math.floor(t * 11 + d.n * 3) % 20 : d.n, rot: move ? +(9 * Math.pow(1 - t / 1.7, 2)).toFixed(3) : 0 }, C.put(s.cam, D, x, up, r * 1.9, r * 1.9));
 }
-const spotAt = (s, d, x, y) => C.put(s.cam, d, x, y, 0, 0);
+/* far：到镜头的直线距离是往前深度的几倍，网页的示范牌按它放大 */
+const spotAt = (s, d, x, y) => Object.assign(C.put(s.cam, d, x, y, 0, 0), { far: Math.hypot(1, x / d, (C.EYE - y) / d) });
 const TUNE = [0, 4, 7, 9, 7, 4, 2, 4, 0, -3, 0, 2, 4, 2, 0, -3], note = (i, k) => 392 * Math.pow(2, TUNE[i % 16] / 12) * (k || 1);
 
 /* pu：这个玩法里宠物多高（原型每个玩法的 g.pu），可以是 (镜头, leg) → 数。
