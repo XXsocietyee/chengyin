@@ -32,7 +32,8 @@ function component(file, props, dataset) {
   all.forEach((d) => Object.entries(d.observers || {}).forEach(([k, f]) => watch.push([k.split(',').map((x) => x.trim()), f])))
   const ZERO = new Map([[String, ''], [Number, 0], [Boolean, false]])
   c.data = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, v && 'value' in v ? v.value : ZERO.has(v && v.type || v) ? ZERO.get(v && v.type || v) : null]))
-  Object.assign(c.data, JSON.parse(JSON.stringify(pick('data'))), props || {}); c.properties = c.data; c.dataset = dataset || {}; c.live = true; c.sent = []; c.on = on; c.kids = kids
+  Object.assign(c.data, JSON.parse(JSON.stringify(pick('data'))), props || {}); c.properties = c.data; c.dataset = dataset || {}; c.live = true; c.sent = []; c.ears = on; c.page = { hide() { all.forEach((d) => { const h = (d.pageLifetimes || {}).hide; if (h) h.call(c) }) } }; if (!c.on) c.on = on; c.kids = kids   // 有的组件自己有个 on 方法，别盖掉
+
   const put = (o, k, v) => { const q = k.replace(/\[(\d+)\]/g, '.$1').split('.'); while (q.length > 1) { const s = q.shift(); o = o[s] = o[s] && typeof o[s] === 'object' ? o[s] : {} } o[q[0]] = v }
   const read = (k) => k.split('.').reduce((o, s) => (o == null ? undefined : o[s]), c.data)
   c.setData = (p, cb) => {
@@ -48,7 +49,7 @@ function component(file, props, dataset) {
     const pass = {}, ds = {}; Object.entries(t.at).forEach(([n, v]) => { if (n.startsWith('data-')) ds[camel(n.slice(5))] = value(v, c.data); else if (!/^(wx:|bind|catch|class$|style$|id$|aria)/.test(n)) pass[camel(n)] = value(v, c.data) })
     if (k) { const diff = Object.fromEntries(Object.entries(pass).filter(([n, v]) => JSON.stringify(k.data[n]) !== JSON.stringify(v))); if (Object.keys(diff).length) k.setData(diff); return }
     k = component(t.file, pass, ds); kids[key] = k; k.tag = t; if (component.before) component.before(t.name, k)
-    Object.entries(t.at).forEach(([n, v]) => { const m = /^bind:?(.+)$/.exec(n); if (m) k.on[m[1]] = (e) => c[v](Object.assign({ currentTarget: { dataset: ds } }, e)) })
+    Object.entries(t.at).forEach(([n, v]) => { const m = /^bind:?(.+)$/.exec(n); if (m) k.ears[m[1]] = (e) => c[v](Object.assign({ currentTarget: { dataset: ds } }, e)) })
     k.up()
   })
   c.selectComponent = (id) => { if (id[0] === '.') { const h = T.find((x) => (x.at.class || '').split(/\s+/).includes(id.slice(1)) && kids[x.at['data-part'] || x.at.id || x.name]); return h ? kids[h.at['data-part'] || h.at.id || h.name] : null } const t = T.find((x) => '#' + x.at.id === id); if (!t) return null; const key = t.at['data-part'] || t.at.id; if (t.file.includes('/ph/')) return value(t.at['wx:if'] || '{{true}}', c.data) ? {} : null; return kids[key] || null }
@@ -56,7 +57,7 @@ function component(file, props, dataset) {
   c.createSelectorQuery = () => { const r = [], q = { select: () => q, selectAll: () => q, in: () => q, boundingClientRect(f) { const b = { left: 0, top: 0, right: 390, bottom: 844, width: 390, height: 844 }; r.push(b); if (f) f(b); return q }, node(f) { r.push({ node: null }); if (f) f({ node: null }); return q }, fields(o, f) { const b = { node: null, width: 390, height: 844 }; r.push(b); if (f) f(b); return q }, exec(f) { setImmediate(() => { if (c.live && f) f(r) }) } }; return q }
   const life = (n) => all.forEach((d) => { const f = (d.lifetimes || {})[n] || d[n]; if (typeof f === 'function') f.call(c) })
   c.up = () => { if (c._upped) return; c._upped = true; life('created'); life('attached'); c.draw(); life('ready') }
-  c.gone = () => { Object.keys(kids).forEach((k) => { kids[k].gone(); delete kids[k] }); life('detached'); c.live = false }
+  c.gone = () => { c.draw = () => {}; Object.keys(kids).forEach((k) => { kids[k].gone(); delete kids[k] }); life('detached'); c.live = false }
   if (!props) c.up(); return c
 }
 module.exports = { component, canvas, fast, sleep: (ms) => new Promise((r) => real.wait(r, ms)), now: real.now }

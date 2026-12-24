@@ -121,7 +121,7 @@ test('取图：默认用现有图片地址；清单空着给 null；一直不回
   const canvas = { createImage: () => ({ set src(v) { asked.push(v); } }) };
   const a = createAssets({ canvas, wait: 10 });
   assert.equal(await a.image('run/x.webp'), null);
-  assert.deepEqual(asked, [`${config.baseImgUrl}run/x.webp`]);
+  assert.deepEqual(asked, [`${config.baseImgUrl}run/x.webp`, '']);   // 等不到就清空，晚到的也不占内存
   assert.equal(a.clip('peng', 'idle'), null);
   const idle = { files: ['peng/idle@192.webp'] };
   assert.equal(createAssets({ canvas, list: { peng: { idle } } }).clip('peng', 'idle'), idle);

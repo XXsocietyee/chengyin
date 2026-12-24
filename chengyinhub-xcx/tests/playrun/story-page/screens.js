@@ -26,7 +26,8 @@ async function visit(o, rows) {
   const sel = p.selectComponent; p.selectComponent = (s) => (s === '#routeFly' ? { seek() {} } : sel(s))
   global.wx.createVideoContext = () => ({ play() {}, pause() {}, stop() {}, seek() {} })
   record(p, rows); w.twice = !!o.twice; w.away = !!o.away
-  p.loadData(true); await w.until(() => p.data.storyIntro.show || p.data.chapterFull, '出发页'); if (p.data.storyIntro.show) p.setData({ 'storyIntro.brief': true })
+  if (o.enter) { const note = { look: o.style.toUpperCase(), pal: 'default', pet: 'peng', at: [195, 420], pic: '/交接.png' }; require('../../../subpackagePass/enter/run.js').give(note); w.app.globalData.enter = { pic: note.pic, since: Date.now() }; p._enterStart() }   // 从票夹演着进来：票夹留下的口信
+  p.loadData(true); await w.until(() => p.data.storyIntro.show || p.data.chapterFull || o.enter, '出发页'); if (p.data.storyIntro.show) p.setData({ 'storyIntro.brief': true })
   return w
 }
 /** 点一下。twice：同一下手快点了两次；away：点完就切到后台再回来 */

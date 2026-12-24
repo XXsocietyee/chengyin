@@ -1,7 +1,7 @@
 // 城瘾 · 游玩页(深色地图沉浸版)
 // 视觉真值:设计原型工具「城瘾游玩页.dc.html」;对接说明见 docs/游玩页-深色地图沉浸版-对接说明.md
 // 数据:GET /api/play/nodes(现网) — 缺坐标/章节/模板呈现字段时做降级;扫码 /checkin、答题 /answer、到达 /arrive。
-const imageUrl = require('../../utils/image-url.js');
+const imageUrl = require('../../utils/image-url.js'), { stillScale } = require('../../utils/canvas-scale.js');
 const routeOfflineCache = require('./utils/route-offline-cache.js');   // r17-L21(c5 P1-6)
 const { listPatch } = require('./utils/list-patch.js');   // r17-L21(c5 P2-2)
 const stagePops = require('./utils/play-stage-pops.js');   /* V3-10/53/11/15 入口卡整屏 + 延伸任务半屏;l-play 玩法开始弹窗 / 延伸任务翻页卡 / 完成屏奖励 */
@@ -684,7 +684,7 @@ Page({
     this._wrapToolsSwitch();
     options = options || {};
     this._entryTopicName = options.topicName ? safeDecode(options.topicName) : '';
-    this._routeState = normalizeRouteState(null);
+    this._routeState = normalizeRouteState(null); if (this._enterNote()) this._enterStart();   // 从票夹演着进来:第一格就盖着
     const win = (wx.getWindowInfo && wx.getWindowInfo()) || wx.getSystemInfoSync();
     const menu = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect();
     this._entryLayer = options.layer === 'scoring' ? String(options.sessionId || '*') : ''; // 我的申诉点一行:落到本局成绩全屏层
@@ -698,7 +698,7 @@ Page({
     // L01-055:首帧前的三次 setData 合成一次
     this.setData({
       introSteps: flowWalk.introStepsUnseen(),   // c1-IMPROVE-2
-      imgCtx: Object.assign(imageUrl.wxsContext(), { dpr: Math.min(2, imageUrl.wxsContext().dpr) }),   // 2026-11-21:站点/章节/剧情/完成页配图按槽位出缩略图(img.wxs fit);routes16 perf 第六轮:游玩页按 ≤2 倍出图(1080→750 宽,解码内存约减半)
+      imgCtx: Object.assign(imageUrl.wxsContext(), { dpr: stillScale() }),   // 站点/章节/剧情/完成页配图按槽位出缩略图(img.wxs fit);按屏幕真实倍数,低内存的手机 ≤2 倍
       chrome: kitHeadChrome(resolveMenuChrome(win, menu), win, menu),
       activityId: options.activityId || '',
       topicId: options.topicId || '',
@@ -1327,7 +1327,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
-    this._diceFree(); this._quizFree();
+    this._diceFree(); this._quizFree(); if (this._enter) this._enter.off();
     if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
     if (this._meetT) { clearTimeout(this._meetT); this._meetT = null; }
     if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this); if (this._offNet) { this._offNet(); this._offNet = null; }
@@ -2364,6 +2364,7 @@ Page({
     if (this._npcCanvas && this._rafNpcFig) {
       try { this._npcCanvas.cancelAnimationFrame(this._rafNpcFig); } catch (e) {}
     }
+    if (this._npcCanvas && this._playDisposed) this._npcCanvas.width = this._npcCanvas.height = 0;   // 只在离开时缩,收起还要淡出
     this._drawNpcFig = null; this._rafNpcFig = 0; this._npcCanvas = null;
   },
 
@@ -4013,9 +4014,12 @@ Page({
     this._sceneTarget = storyScene.sceneFor(chapter.atmosphereClass || chapter.atmospherePreset, false);   // L01-088 与开章同一条规则(storyMoodClass 从未被写过)
   },
   /* 罗盘 = 地图切换(2026-09-23 用户裁决,推翻 #1140 的「地图不要了」只针对故事流这一层):
-     点开一张真实小地图(这一站 / 下一站 / 我),再点收回故事流。没有带坐标的地点就别开空地图,照旧回卡包。 */
+     点开一张真实小地图(这一站 / 下一站 / 我),再点收回故事流。没有带坐标的地点就别开空地图。 */
   openStoryMap() {
-    if (!(this.data.fmNodes || []).some((n) => n && n.lat && n.lng)) { this.closeChapterFull(); return; }
+    if (!(this.data.fmNodes || []).some((n) => n && n.lat && n.lng)) {   // 整条路线没坐标:故事留着;只有「等待放行」那一屏照旧收起
+      if (this.data.chapterGate.away) this.closeChapterFull();
+      return;
+    }
     const n = this.data.nextNode;
     // 以下一站为中心;没有下一站(已走完)就用整条路线的中心
     const center = n && n.lat && n.lng ? { lat: Number(n.lat), lng: Number(n.lng) } : this.data.fmCenter;
@@ -4235,7 +4239,7 @@ Page({
     this._clearChapterEntrance();
     this._chEnterGen = (this._chEnterGen || 0) + 1;
     const chap = this.data.chapter || {};
-    const eligible = !!((this.data.lookOn || this.data.carol) && !chap.ending && !readOnly && (!wasOpen || (this.data.carol && this.data.chapterGate && this.data.chapterGate.show)) && !this.data.reducedMotion); if (eligible && !this._fxFirst('enter:' + chap.id, storyContinuous.chapterStarted(this.data.nodes, chap.id))) { this._chEnterPending = false; if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); return; }   // STORY-FLOW 1211:章首入场本局只播一次
+    const eligible = !!((this.data.lookOn || this.data.carol) && !chap.ending && !readOnly && (!wasOpen || (this.data.carol && this.data.chapterGate && this.data.chapterGate.show)) && !this.data.reducedMotion); if (eligible && !this._fxFirst('enter:' + chap.id, storyContinuous.chapterStarted(this.data.nodes, chap.id))) { this._chEnterPending = false; if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); return !!(this.data.chapterGate && this.data.chapterGate.show); }   // STORY-FLOW 1211:章首入场本局只播一次；门还开着就等关门
     if (!eligible) {
       const gateUp = !!(this.data.chapterGate && this.data.chapterGate.show);
       if (!(wasOpen && gateUp)) this._chEnterPending = false;
@@ -5157,6 +5161,7 @@ Page({
 
   // 错误态次级退出路径(DS Error §):返回活动详情。play 由详情/票夹压入,优先 navigateBack;无栈则回票夹。
   goBackDetail() {
+    if (this._enterAway()) return;
     // 故事页挂着返回守卫(page-container)时 navigateBack 会被它吃掉:先撤守卫再走(无守卫时同步执行)
     releaseNativeBackGuards(() => {
       if (getCurrentPages().length > 1) wx.navigateBack();
@@ -10365,8 +10370,8 @@ Page({
         this._drawRoute(g, artwork.nodes, 0, 0, W, H, artwork);
         wx.canvasToTempFilePath({
           canvas: cv, destWidth: W * dpr, destHeight: H * dpr,
-          success: r => { release(); if (current()) this.setData({ finishSnap: r.tempFilePath, finishSnapError: false }); },
-          fail: () => { release(); if (current()) this.setData({ finishSnapError: true }); }
+          success: r => { cv.width = cv.height = 0; release(); if (current()) this.setData({ finishSnap: r.tempFilePath, finishSnapError: false }); },
+          fail: () => { cv.width = cv.height = 0; release(); if (current()) this.setData({ finishSnapError: true }); }
         });
       });
     }, () => { if (current()) this.setData({ finishSnapError: true }); });
@@ -10572,7 +10577,7 @@ Page({
       g.fillText('城 瘾 · 走 进 城 市 的 瘾', W / 2, footerY);
       wx.canvasToTempFilePath({
         canvas: cv, destWidth: W * dpr, destHeight: H * dpr,
-        success(r) { deliver(r.tempFilePath); }, fail() { deliver(''); }
+        success(r) { cv.width = cv.height = 0; deliver(r.tempFilePath); }, fail() { cv.width = cv.height = 0; deliver(''); }
       });
     });
     }, () => { if (current() && cb) cb(''); });

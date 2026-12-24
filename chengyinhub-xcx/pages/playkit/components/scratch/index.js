@@ -63,6 +63,7 @@ Component({
       if (masked && !this.data._masked) this.setData({ _masked: true }, () => this._prepare());
     },
     detached() {
+      if (this._canvas) this._canvas.width = this._canvas.height = 0;
       this._canvas = null;
       this._ctx = null;
     },

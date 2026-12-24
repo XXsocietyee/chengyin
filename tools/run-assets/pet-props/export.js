@@ -4,6 +4,8 @@
      pic/ 按钮和头像旁边的小图用：灯和原型 PROPS.pic 一样，只有零件、纸、拼好的大件
    用法：node export.js [原型的 proto/run/site 目录]   照网页镜头重拍 @0 @15 @30 三套和 parts.js；加 --old 才重拍不带 @ 的旧图（平视、斜 .35）、零件、纸、按钮图；
               加 --side 只拍躲猫猫左右两根（@l @r）和 parts.js 里的 SIDE，别的一张不动
+              加 --ask 只拍「问」里的收音机（@12）和 parts.js 里的 ASK；加 --paper 只拍七张纸的大图（c-*@600，长边 600，纸面按三倍画）
+              --out=目录 图写到那里，不写本目录
               需要能 require('playwright')
    镜头和原型 PROPS.pic 一样；随机的木纹用固定种子，重跑出来一样。会动的部分从底图里拿掉，单独一张。
    list.json：id，kind o 大件 / p 零件 / c 纸 / x 球饼干水滴，name，w h bytes，scale 有几个宠物身高那么高（run-ground things() 的 scale），
@@ -11,16 +13,16 @@
      all 是拼好的小整图，托盘里用。front 那一层不动，是挡在会动的东西前面的柱子、井沿。怎么动写在 run-pet-mode/move.js。
    parts.js：带 @ 那三套的数字，外加 u [图宽, 图高, 中心偏右, 底边离地]，单位是原型里的长度。RATIO、HELD 照旧留着。 */
 const fs = require('fs'), path = require('path'), http = require('http');
-const SITE = path.resolve(process.argv.slice(2).find(a => a[0] !== '-') || '/tmp/proto/proto/run/site'), OUT = __dirname, PARTS = path.resolve(OUT, '../../../chengyinhub-xcx/pages/playrun/components/run-pet-mode/parts.js'), MAX = 700 * 1024;
+const SITE = path.resolve(process.argv.slice(2).find(a => a[0] !== '-') || '/tmp/proto/proto/run/site'), OUT = path.resolve((process.argv.find(a => a.startsWith('--out=')) || '').slice(6) || __dirname), PARTS = path.resolve(__dirname, '../../../chengyinhub-xcx/pages/playrun/components/run-pet-mode/parts.js'), MAX = 700 * 1024;
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 
 /* 在原型的网页里跑 */
 async function shoot(arg) {
-  const set = arg.set || arg, SHOTS = arg.shots || [null];
+  const set = arg.set || arg, SHOTS = arg.shots || [null], BIG = arg.paper;
   /* 天光、地面反光、强弱；直射光的强弱和方向。前三套照 play3d.js，pic 照 props.js */
   const LIT = { paper: ['#c9b384', .95, .55, [-40, 80, 40]], snow: ['#b4c6d7', .95, .55, [-40, 80, 40]], night: ['#7f8796', 1.25, 1, [-40, 80, 40]], pic: ['#c9b384', .9, .8, [-4, 7, 6]] }[set];
   let sd = 7, YAW = -.35, EDGE = 0; Math.random = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const T = THREE, N = 1800, PAD = SHOTS[0] ? .02 : 0, PU = 5.58, LONG = { o: 480, p: 240, c: 240, x: 120 }, V = (x, y, z) => new T.Vector3(x || 0, y || 0, z || 0), out = [], NONE = new T.BufferGeometry();
+  const T = THREE, N = 1800, PAD = SHOTS[0] ? .02 : 0, PU = 5.58, LONG = { o: 480, p: 240, c: BIG || 240, x: 120 }, V = (x, y, z) => new T.Vector3(x || 0, y || 0, z || 0), out = [], NONE = new T.BufferGeometry();
   const R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setClearColor(0, 0); R.setPixelRatio(1); R.setSize(N, N, false); PROPS.env(R);
   /* 只拍 list 里的几块；clip：只留下模型里 z 比它大的部分 */
   function snap(sc, g, cam, list, clip) {
@@ -66,7 +68,7 @@ async function shoot(arg) {
     projector: g => { const [a, c, beam] = kid(g, 7, 8, 9); beam.material.opacity = 1; return [{ n: 'beam', m: [beam], at: V(-3.7, 5.6, .6) }, { n: 'reel2', m: [c], face: 1, as: 'reel' }, { n: 'reel', m: [a], face: 1 }]; }
   };
   const names = { o: { ...LEGS.ON, column: '石柱', doll: '套娃', robot: '铁皮机器人', projector: '放映机' }, p: { ...LEGS.PN, windkey: '发条钥匙', needle: '唱针' }, c: LEGS.CN };
-  for (const shot of SHOTS) for (const id of Object.keys(names.o)) {
+  for (const shot of SHOTS) for (const id of BIG ? [] : Object.keys(names.o)) {
     const eye = shot && (shot.at[id] || shot.at['']); if (arg.only && !arg.only.includes(id) || shot && shot.only && !shot.only.includes(id)) continue; if (shot) { sd = 7; YAW = shot.yaw; }
     const o = PROPS.O[id] && PROPS.O[id](); if (!o) { out.push({ id, kind: 'o', miss: 1 }); continue; }
     const g = o.g, L = PART[id] ? PART[id](g, o) : []; g.rotation.y = YAW; const kk = o.k || 1, { s, c, win } = eye ? real(g, eye, kk * (eye[2] || 1)) : stage(g); if (eye) EDGE = 1.6 * N / win; L.forEach(q => { if (!q.keep) (q.also || q.m).forEach(m => { m.userData.cut = 1; m.traverse(k => { k.userData.cut = 1; }); }); });
@@ -90,7 +92,7 @@ async function shoot(arg) {
   const X = { 'ball-paper': ['纸球', () => ball(0, { color: '#fbf3df' })], 'ball-cyber': ['霓虹球', () => ball(3, { color: '#ff5fbf', emissive: '#ff5fbf', emissiveIntensity: .4 })], 'ball-survival': ['雪球', () => ball(3, { color: '#ffffff' })], 'ball-stardust': ['花皮球', () => { const m = ball(3, { map: tex((x, w) => { x.fillStyle = '#e2492f'; x.fillRect(0, 0, w, w); x.fillStyle = '#fff6e6'; x.fillRect(0, w * .37, w, w * .26); }) }); m.rotation.z = .3; return m; }], cookie: ['饼干', cook], drop: ['水滴', () => PROPS.drop()] };
   const boxH = o => { const q = new T.Box3().setFromObject(o); return q.max.y - q.min.y; };
   const small = [...Object.keys(names.p).map(id => ['p', id, names.p[id], PROPS.part(id)]), ...Object.keys(names.c).map(id => ['c', id, names.c[id], PROPS.paper(id)]), ...Object.keys(X).map(id => ['x', id, X[id][0], X[id][1]()])];
-  for (const [kind, id, name, o] of small) { const hh = boxH(o), { s, c } = stage(o), b = snap(s, o, c, [o]); out.push({ id, kind, name, ...save(b, LONG[kind] / Math.max(b.w, b.h)), scale: hh * { p: 1.15, c: .2 * PU, x: 1 }[kind] / PU, cut: b.cut }); }
+  for (const [kind, id, name, o] of BIG ? small.filter(q => q[0] === 'c') : small) { const hh = boxH(o), { s, c } = stage(o), b = snap(s, o, c, [o]); out.push({ id, kind, name, ...save(b, LONG[kind] / Math.max(b.w, b.h)), scale: hh * { p: 1.15, c: .2 * PU, x: 1 }[kind] / PU, cut: b.cut }); }
   return out;
 }
 
@@ -126,9 +128,15 @@ Object.entries(WIDE).forEach(([k, w]) => { const x = +Math.min(2.4, Math.max(0, 
 /* 躲猫猫：柱子站在网页的真位置上（play3d.js 的 seek，390×844），左边那根看得到右侧面，右边那根看得到左侧面 */
 const GAP = 4.775, SIDES = ['l', 'r'].map((tag, i) => ({ tag, yaw: 0, only: ['column', 'tree'], at: { column: [23.436, (i * 2 - 1) * GAP, .871], tree: [23.436, (i * 2 - 1) * GAP, .704] } }));
 
+/* 「问」：东西退到 43 格外，看不到顶面。照 play3d.js 的 askIt，390×844；最后一个数留给大一点的屏 */
+const ASKS = [{ tag: 12, yaw: -.12, only: ['radio'], at: { radio: [43.4, 3.65, 1.174, 38] } }];
+function writePapers(sets) {
+  Object.entries(sets).forEach(([set, all]) => { const dir = path.join(OUT, set); fs.mkdirSync(dir, { recursive: true }); all.forEach(q => { if (q.cut) throw new Error(q.id + ' 被切边'); const b = Buffer.from(q.data, 'base64'); fs.writeFileSync(path.join(dir, `c-${q.id}@600.webp`), b); console.log(`${set}/c-${q.id}@600.webp ${q.w}×${q.h} ${b.length}`); }); });
+}
+
 /* 三套角度的图和 parts.js 里的位置。不带 @ 的旧图一张也不动；会动的层同名，表里不再重复写名字 */
 function writeViews(sets) {
-  const n3 = v => +v.toFixed(3), T = { 30: {}, 15: {}, 0: {}, l: {}, r: {} }, js = v => JSON.stringify(v).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'").replace(/([[,:]-?)0\./g, '$1.'), sum = {}; let bad = 0;
+  const n3 = v => +v.toFixed(3), T = { 30: {}, 15: {}, 0: {}, 12: {}, l: {}, r: {} }, js = v => JSON.stringify(v).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'").replace(/([[,:]-?)0\./g, '$1.'), sum = {}; let bad = 0;
   Object.entries(sets).forEach(([set, all]) => {
     const dir = path.join(OUT, set); fs.mkdirSync(dir, { recursive: true }); let n = 0; sum[set] = 0;
     all.forEach(q => {
@@ -137,6 +145,7 @@ function writeViews(sets) {
       if (set !== 'paper') return; const u = q.u.map(n3), l = q.layers.map(l => [l.x, l.y, l.w, l.px, l.py].map(n3)); T[q.tag][q.id] = q.tag === 30 ? { u, l: l.map((v, i) => [q.layers[i].name, ...v]) } : [u, ...l];
     }); console.log(`${set} @ ${n} 张 ${(sum[set] / 1024).toFixed(0)} KB`);
   });
+  if (Object.keys(T[12]).length) { const line = 'const ASK = ' + js(T[12]) + ', ASK_AT = ' + js(ASKS[0].at) + ';'; fs.writeFileSync(PARTS, fs.readFileSync(PARTS, 'utf8').replace(/(?:\/\* 「问」.*\n)?const ASK .*\n|(?=module\.exports)/, `/* 「问」里离得远的那一套（@12），写法同 TURNED；没单拍的借 15 那套 */\n${line}\n`).replace(/module\.exports.*/, EXPORTS)); if (bad) process.exitCode = 1; return; }
   if (Object.keys(T.l).length) { const line = 'const SIDE = ' + js({ l: T.l, r: T.r }) + ';'; fs.writeFileSync(PARTS, fs.readFileSync(PARTS, 'utf8').replace(/(?:\/\* 躲猫猫.*\n)?const SIDE.*\n|(?=module\.exports)/, `/* 躲猫猫左右两根，写法同 TURNED */\n${line}\n`).replace(/module\.exports.*/, EXPORTS)); if (bad) process.exitCode = 1; return; }
   const old = fs.readFileSync(PARTS, 'utf8'), tail = old.slice(old.indexOf('const RATIO')), one = t => `{\n${Object.keys(t).map(k => `  ${k}: ${js(t[k])}`).join(',\n')}\n}`;
   fs.writeFileSync(PARTS, `/* 由 tools/run-assets/pet-props/export.js 写出，不手改。u：图宽、图高、中心偏右多少、底边离地多少（原型里的长度）；
@@ -149,18 +158,18 @@ ${tail.replace(/module\.exports.*/, EXPORTS)}`);
   if (bad) process.exitCode = 1;
 }
 
-const EXPORTS = 'module.exports = { PARTS, TURNED, SIDE, AT, RATIO, HELD };';
+const has = k => process.argv.includes(k), EXPORTS = 'module.exports = { PARTS, TURNED, SIDE, ASK, ASK_AT, AT, RATIO, HELD };';
 async function run() {
   const { chromium } = require('playwright'), srv = http.createServer((q, r) => {
     const f = path.join(SITE, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
     if (!f.startsWith(SITE + path.sep) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-    r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+    r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); if (has('--paper') && f.endsWith('props.js')) return r.end(fs.readFileSync(f, 'utf8').replace("c.width = W; c.height = H; const x = c.getContext('2d')", "c.width = W * 3; c.height = H * 3; const x = c.getContext('2d'); x.scale(3, 3); const").replace('x.scale(3, 3); const, ', 'x.scale(3, 3); const ')); fs.createReadStream(f).pipe(r);
   });
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   try {
-    const sets = {}; const old = process.argv.includes('--old'), want = old ? SETS : SETS.slice(0, 3); await Promise.all(want.map(async set => { const p = await b.newPage(); p.on('pageerror', e => console.error('网页报错 ' + e.message)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof PROPS !== 'undefined' && typeof LEGS !== 'undefined'); await p.evaluate(() => document.fonts.ready); sets[set] = await p.evaluate(shoot, old ? set : { set, shots: process.argv.includes('--side') ? SIDES : VIEWS }); await p.close(); }));
-    (old ? write : writeViews)(Object.fromEntries(want.map(k => [k, sets[k]])));
+    const sets = {}; const old = has('--old'), paper = has('--paper'), want = old ? SETS : SETS.slice(0, 3); await Promise.all(want.map(async set => { const p = await b.newPage(); p.on('pageerror', e => console.error('网页报错 ' + e.message)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof PROPS !== 'undefined' && typeof LEGS !== 'undefined'); await p.evaluate(() => document.fonts.ready); sets[set] = await p.evaluate(shoot, old ? set : paper ? { set, paper: 600 } : { set, shots: has('--side') ? SIDES : has('--ask') ? ASKS : VIEWS }); await p.close(); }));
+    (old ? write : paper ? writePapers : writeViews)(Object.fromEntries(want.map(k => [k, sets[k]])));
   } finally { await b.close(); srv.close(); }
 }
 const SETS = ['paper', 'snow', 'night', 'pic'];
