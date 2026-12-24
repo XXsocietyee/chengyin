@@ -33,12 +33,12 @@ test('次数用完：题目让重来就是「重新来过」，不让就是「�
   P = end({ terminal: true, sessionStatus: 'FAILED', canRetry: false, retryWho: '这一关由队长重新开始' }); A.deepEqual([P.v().reply, P.v().btn], ['本次玩法未通过\n到此为止。\n这一关由队长重新开始', '继续']);
   P = end(GO); A.deepEqual([P.v().reply, P.v().btn], ['本次玩法未通过\n到此为止。', '重新来过']); A.ok(P.next());
   A.deepEqual(P.of('kitaction').pop(), { type: 'qa', action: 'retry', detail: {} }); A.equal(P.fx.filter((e) => e.t === 'done').length, 0); A.deepEqual([P.v().ready, P.next()], [false, false]);
-  P.push({ kit: { ...P.st.kit, sessionId: 's2', terminal: false, canRetry: false, finished: false, attempts: 0, feedback: '' } }); A.deepEqual([P.v().ph, P.v().wrongs], ['play', 0]);
+  P.push({ kit: { ...P.st.kit, version: 2, terminal: false, canRetry: false, finished: false, attempts: 0, feedback: '' } }); A.deepEqual([P.v().ph, P.v().wrongs], ['play', 0]);
 });
 test('次数用完：重开没成，按钮回来能再按', () => { const P = open('pick', { kit: { ...GO, finished: true } }); P.go(10); A.equal(P.v().btn, '重新来过'); P.next(); P.go(7000); A.equal(P.v().ready, false); P.go(1100); A.equal(P.v().ready, true); });
 test('次数用完：逐项判的看服务器说还剩几次，等页面重取 kit 才定按钮', () => {
   const P = open('match', { limit: 1 }); P.ans(pair('a', '1')); P.serve(); slip(P); A.equal(P.st.run.judges[9004].left, 0);
-  A.deepEqual([P.v().ph, P.v().reply, P.v().ready, P.v().redo], ['read', '本次玩法未通过', false, '']); P.push({}, { ...GO, feedback: '再看看。' }); A.deepEqual([P.v().reply, P.v().ready, P.v().btn], ['本次玩法未通过\n再看看。', true, '重新来过']);
+  A.deepEqual([P.v().ph, P.v().reply, P.v().ready, P.v().redo], ['read', '本次玩法未通过\n这两样对不上。', false, '']); P.push({}, { ...GO, feedback: '再看看。' }); A.deepEqual([P.v().reply, P.v().ready, P.v().btn], ['本次玩法未通过\n这两样对不上。', true, '重新来过']);
   const Q = open('match', { limit: 1 }); slip(Q); Q.go(3000); A.deepEqual([Q.v().ready, Q.v().btn], [true, '继续']);
 });
 test('掷骰的局不走题目自己的次数', () => {
@@ -53,7 +53,7 @@ test('重新来过：判对的全拿掉，seq 接着数，从头能做完', () =
   [['a', '1'], ['b', '2'], ['c', '3'], ['d', '4']].forEach((x) => { A.ok(P.ans(pair(x[0], x[1]))); P.serve(); }); A.equal(P.v().ph, 'right'); P.settle(); P.push({}, { passed: true, attempts: 1 }); P.next(); A.equal(P.fx.find((e) => e.t === 'done').detail.first, false);
 });
 test('重新来过：分类也行；一条都没判对时不给这个按钮', () => {
-  const P = open('sorting'), R = ['a', 'b', 'c', 'd', 'e']; P.ans({ bin: 'x', rows: R, in: ['a'] }); P.serve(); P.settle(); A.equal(P.v().redo, ''); P.ans({ bin: 'x', rows: R, in: ['a', 'd'] }); P.serve(); P.ans({ bin: 'y', rows: ['b', 'c', 'e'], in: ['c'] }); P.serve(); P.settle(); A.equal(P.v().redo, '重新来过'); P.again(); P.serve(); A.deepEqual(P.v().data.done, { placement: {}, cats: {} });
+  const P = open('sorting'), R = ['a', 'b', 'c', 'd', 'e']; P.ans({ bin: 'x', rows: R, in: ['a'] }); P.serve(); P.settle(); A.equal(P.v().redo, ''); P.ans({ bin: 'x', rows: R, in: ['a', 'd'] }); P.serve(); P.ans({ bin: 'y', rows: ['b', 'c', 'e'], in: ['c'] }); P.serve(); P.settle(); A.equal(P.v().redo, '重新来过'); P.again(); P.serve(); A.deepEqual(P.v().data.done, { placement: {}, cats: {}, rounds: 0 });
   const Q = open('order'); Q.ans({ order: ['b', 'a', 'c', 'd'] }); Q.serve(); Q.settle(); A.deepEqual([Q.v().ph, Q.v().redo], ['play', '']);
 });
 test('重新来过：冷却没过，按钮上数秒，到点自己能按；手里这道照样能做，不替玩家重来', () => {

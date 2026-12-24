@@ -366,7 +366,6 @@ const swept = (b) => { b.until(() => b.g.ph === 'play' && !b.g.clr, 6); b.game.m
   });
 }));
 LOOKS.forEach((look) => t(`${look}：开场只有最上面那条露出自己那一截；挪过条就收，一个字都没画`, () => {
-  const FIRST = { kai: [[0, 0, 900, 0, 900, 900]], song: [[0, 0, 500, 0, 500, 900]], line: [[0, 0, 200, 0, 200, 900]] };
   const lay = layout(['一', '二', '三'], area(), look, 'x', px);
   const C2 = colors(look, 'default');
   const path = [];
@@ -374,13 +373,13 @@ LOOKS.forEach((look) => t(`${look}：开场只有最上面那条露出自己那�
   const S = createStrips(Object.assign({}, lay, { C: C2, K: palette(C2), make, font: '14px x' }));
   const parts = lay.L.map((l, i) => S.mk(i, lay.h, [l]));
   path.length = 0;
-  S.firstJob(parts[0], FIRST.kai);
-  assert.deepStrictEqual(path, [[26 + 0.9 * lay.cw, 0], [26 + 0.9 * lay.cw, 0.9 * lay.h]]);
+  S.firstJob(parts[0]);
+  assert(path.length > 40 && path.every(([x, y]) => x > 26 && x < 26 + lay.cw && y > 0 && y < lay.h), '那一笔出了自己那一条');
   const full = (p) => p.M.some((v) => v > 0);
   assert.deepStrictEqual([full(parts[0]), full(parts[1]), parts[0].solo], [true, false, true]);
   S.solo(parts[0]);
   assert.deepStrictEqual([full(parts[0]), parts[0].solo], [false, false]);
-  const b = board(look, { first: FIRST });
+  const b = board(look);
   b.until(() => b.g.ph === 'play' && !b.g.clr, 6);
   assert(!b.drew());
   swept(b);

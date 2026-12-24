@@ -41,8 +41,13 @@
 .qs__p.is-lead{font-weight:600}
 .qs__r.is-in .qs__p{opacity:1}
 .qs.is-paper .qs__p.is-lead,.qs.is-paper .qs__go,.qs.is-paper .qs__retry{font-weight:400} /* 文楷只有一个粗细，写 600 手机会自己描粗，网页没有 */
-.qs__go{position:absolute;border-radius:26px;background:var(--qs-k);color:var(--pr-bg);font-size:16px;font-weight:600;line-height:52px;text-align:center;opacity:0;z-index:2;transition:opacity .4s .9s,right .45s cubic-bezier(.3,.8,.3,1)} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
+.qs__go{position:absolute;border-radius:26px;background:var(--qs-k);color:var(--pr-bg);font-size:16px;font-weight:600;line-height:52px;text-align:center;opacity:0;z-index:2;transition:opacity .4s .9s} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
 .qs__go.is-in,.qs__go.is-now{opacity:1}
+/* 给宠物让位：外框不动、裁边，底往左挪一截，字挪一半，看着就是右边收进来 */
+.qs__go.is-next{overflow:hidden;background:none}
+.qs__slab{position:absolute;left:-60%;right:0;top:0;bottom:0;border-radius:26px;background:var(--qs-k)} /* ds-ok 圆角同上 */
+.qs__word{position:relative}
+.qs__slab,.qs__word{transition:transform .45s cubic-bezier(.3,.8,.3,1)}
 .qs__pet{position:absolute;left:0;top:0;right:0;bottom:0;z-index:3;pointer-events:none;font-family:var(--pr-ui)} /* 气泡是黑体，别跟着纸本的手写体 */
 .qs.is-lit .qs__q{transition:opacity .25s}
 .qs.is-dim .qs__q{opacity:.2;transition:opacity .25s} /* 掉的那颗心在题面上碎开，字先让开 */
@@ -59,5 +64,5 @@
 .qs.is-leave{pointer-events:none}
 .qs.is-leave .qs__veil{opacity:0;transition:opacity .34s .24s}
 .qs__img.is-lost{opacity:0;transition:opacity .25s}
-.qs.is-still .qs__kid,.qs.is-still .qs__img,.qs.is-still .qs__p,.qs.is-still .qs__go,.qs.is-still .qs__veil,.qs.is-still .qs__q,.qs.is-still .qs__hint,.qs.is-still .qs__time{transition:none}
+.qs.is-still .qs__kid,.qs.is-still .qs__img,.qs.is-still .qs__p,.qs.is-still .qs__go,.qs.is-still .qs__slab,.qs.is-still .qs__word,.qs.is-still .qs__veil,.qs.is-still .qs__q,.qs.is-still .qs__hint,.qs.is-still .qs__time{transition:none}
 .qs__tip.is-in.is-press,.qs__back.is-press,.qs__hint.is-press,.qs__retry.is-press,.qs__go.is-in.is-press,.qs__go.is-now.is-press{opacity:.6;transition:opacity .08s}

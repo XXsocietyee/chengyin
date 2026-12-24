@@ -119,6 +119,9 @@ function Machine(opt) {
       if (d.hints.length > seen && ph !== 'read' && ph !== 'right') { say(d.hints[d.hints.length - 1]); hinted = true; }
       if (!same(d, data)) data = d;
     }
+    if (over && d && old.terminal && !k2.terminal && !k2.finished && !r.over) {   // 服务器重开了这一局：局号不变，看它不再收着；限时也重新给
+      delete memo[key]; open(Object.assign({}, y, { noEntry: true }), now); delete x.noEntry; return;
+    }
     if (over) {
       if (r.all) { open(Object.assign({}, y, { noEntry: true }), now); return; }   // 收了以后才知道最后那次是对的
       if (r.fail > was.fail) retryAt = 0; reply = C.closing(kit, timeUp, r.text); return;

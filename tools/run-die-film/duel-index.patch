@@ -1,0 +1,69 @@
+diff --git a/chengyinhub-xcx/pages/playrun/components/run-duel/index.js b/chengyinhub-xcx/pages/playrun/components/run-duel/index.js
+index b86f6a2..e5d2d56 100644
+--- a/chengyinhub-xcx/pages/playrun/components/run-duel/index.js
++++ b/chengyinhub-xcx/pages/playrun/components/run-duel/index.js
+@@ -26,7 +26,7 @@ Component({
+     hold: { type: Boolean, value: false }   // 真：照常淡入，但还不轮到玩家（故事那一页倒下去的 560 毫秒）
+   },
+   data: {
+-    live: false, out: false, flat: false, cvs: [], ink: '', art: {}, safe: 0, names: { hp: '一颗心', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', clue: '',
++    live: false, out: false, flat: false, film: false, cvs: [], ink: '', art: {}, safe: 0, names: { hp: '一颗心', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', clue: '',
+     lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], trails: [], flatA: {}, flatB: {},
+     row: [], used: [], rowCls: '', hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: ''
+   },
+@@ -58,8 +58,9 @@ Component({
+       const kind = this._kind(run);
+       if (run.enabled === false) { this.triggerEvent('done', { kind, off: true }); return; }
+       this._opening = true; this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
++      const film = this._film = (p.data || {}).film || null, pick = this._pick = film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
+       const c = this._paint(p.look, p.pal); this._v = blank();
+-      this.setData({ live: true, out: false, flat: false, cvs: [token], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
++      this.setData({ live: true, out: false, flat: false, film: !!pick && pick.kind === 'film', cvs: [token], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
+       this._show(this._v, () => {
+         const q = this.createSelectorQuery(); q.select('.dz').boundingClientRect(); q.select('.dz__cv').fields({ node: true });
+         q.exec(r => { if (token !== this._token || !this._opening) return; this._start(kind, run, r[0] || { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, r[1] && r[1].node, win, safe); });
+@@ -69,7 +70,7 @@ Component({
+       const p = this.properties, d = p.data || {}, icons = d.icons || {}; this._box = box; this._cv = canvas || null;
+       const clock = this._clock = relay(canvasClock(canvas)); let cap = null; try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.width) cap = { left: m.left - box.left, bottom: m.bottom - box.top }; } catch (e) { cap = null; }
+       const stage = this._s = createStage({
+-        parts, canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max(0, (win.statusBarHeight || 0) - box.top) + 4, cap, dpr: Math.min(win.pixelRatio || 2, 2), pet: this.selectComponent('#pet'),
++        parts, canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max(0, (win.statusBarHeight || 0) - box.top) + 4, cap, dpr: Math.min(win.pixelRatio || 2, 2), pet: this.selectComponent('#pet'), film: this._pick && { pick: this._pick, manifest: this._film.manifest, base: this._film.base },
+         canvas2d: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
+         icons: b => (b.k === 'hp' ? this.data.art.heart : b.k === 'deed' ? (icons.deed && icons.deed[b.stop]) || this.data.art.paw : icons[b.k] || (b.k === 'clue' && run.clue ? '' : this.data.art.paw)),
+         set: q => { ['flatA', 'flatB'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k]); }); Object.assign(this._v, q); this._show(q); },
+@@ -85,7 +86,7 @@ Component({
+     /* 画布画不了了（显卡丢了）：平面的先顶着，换一块新的，等手上没动静再变回立体的。试两次还不行就一直用平面的 */
+     _remount() {
+       if (!this._clock || !this._cv || this._lost >= RETRY) return; this._lost++; this._clock.use(canvasClock(null)); this._cv = null; const token = this._token;
+-      this._later(() => this.setData({ cvs: [`${token}-${this._lost}`] }, () => { const q = this.createSelectorQuery(); q.select('.dz__cv').fields({ node: true }); q.exec(r => { const c = r && r[0] && r[0].node; if (!c || token !== this._token || !this._s) return; this._cv = c; this._clock.use(canvasClock(c)); this._s.revive(c); }); }), 0);
++      this._later(() => this.setData({ film: !!this._pick && this._pick.kind === 'film', cvs: [`${token}-${this._lost}`] }, () => { const q = this.createSelectorQuery(); q.select('.dz__cv').fields({ node: true }); q.exec(r => { const c = r && r[0] && r[0].node; if (!c || token !== this._token || !this._s) return; this._cv = c; this._clock.use(canvasClock(c)); this._s.revive(c); }); }), 0);
+     },
+     /* 画面上会变的分两拨：每帧都可能动的位置，和偶尔才换的内容。哪一拨变了就发哪一拨 */
+     _show(q, then) {
+diff --git a/chengyinhub-xcx/pages/playrun/components/run-duel/index.wxml b/chengyinhub-xcx/pages/playrun/components/run-duel/index.wxml
+index d670c68..a97f3bf 100644
+--- a/chengyinhub-xcx/pages/playrun/components/run-duel/index.wxml
++++ b/chengyinhub-xcx/pages/playrun/components/run-duel/index.wxml
+@@ -1,7 +1,10 @@
+ <view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'dz--reduced' : ''}} {{out ? 'out' : ''}} {{park ? 'dz--park' : ''}}" style="{{ink}}" hover-class="{{sr ? 'dz--on' : 'none'}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+   <view class="dz__lens" style="{{lens}}">
+     <run-ground id="pet" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" />
+-    <canvas wx:for="{{cvs}}" wx:key="*this" class="dz__cv" type="webgl" aria-hidden="{{true}}"></canvas>
++    <block wx:for="{{cvs}}" wx:key="*this">
++      <canvas wx:if="{{film}}" class="dz__cv" type="2d" aria-hidden="{{true}}"></canvas>
++      <canvas wx:else class="dz__cv" type="webgl" aria-hidden="{{true}}"></canvas>
++    </block>
+     <block wx:if="{{flat}}">
+       <view wx:if="{{flatB.on}}" class="dz__dot {{flatB.cls}}" style="{{flatB.s}}"><image class="dz__d20" src="{{art[flatB.pic]}}" /><text class="dz__num">{{flatB.num}}</text></view>
+       <view wx:if="{{flatA.on}}" class="dz__dot {{flatA.cls}}" style="{{flatA.s}}"><image class="dz__d20" src="{{art[flatA.pic]}}" /><text class="dz__num">{{flatA.num}}</text></view>
+diff --git a/chengyinhub-xcx/pages/playrun/components/run-duel/parts.js b/chengyinhub-xcx/pages/playrun/components/run-duel/parts.js
+index 815bc2d..27d39db 100644
+--- a/chengyinhub-xcx/pages/playrun/components/run-duel/parts.js
++++ b/chengyinhub-xcx/pages/playrun/components/run-duel/parts.js
+@@ -2,4 +2,5 @@
+ 'use strict';
+ const { createScene } = require('../run-die/engine/scene.js'), { makeDie, restDie } = require('../run-die/engine/die.js');
+ const { playWin, prepareWin } = require('../run-win/engine/win.js'), { groundOf, lightOf } = require('../run-win/engine/skin.js');
+-module.exports = { createScene, makeDie, restDie, playWin, prepareWin, groundOf, lightOf };
++const { createPick } = require('../run-die-film/engine/pick.js');
++module.exports = { createPick, createScene, makeDie, restDie, playWin, prepareWin, groundOf, lightOf };

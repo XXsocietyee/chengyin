@@ -251,7 +251,7 @@ test('C 弹窗长出 / 收回的弹簧值就是原型 spring.js(morph.wxs popCmd
 
 // ———————— D 按压弹簧补齐(原型 LIQ_PRESS 里有、弹层上还只有 CSS 按下态的三颗)————————
 test('D 原型 LIQ_PRESS 里的弹层按钮都挂 press.wxs:章间路线卡「腾讯地图」(.rcard .b)、指认结局「继续」、线索「收起」(.sbtn2)', () => {
-  const rf = read('pages/play/components/route-fly/index.wxml')
+  const rf = read('pages/playkit/components/route-fly/index.wxml')
   assert.match(rf, /class="op2__go lg__go2" wx:if="\{\{legNav\}\}" bindtap="onNav" bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}" data-press-rm="\{\{reducedMotion\}\}"/)
   const ac = read('pages/playkit/components/playkit-accusation/index.wxml')
   assert.match(ac, /class="ac__end-btn" bindtap="onClose" bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}" data-big="1" data-rm="\{\{reducedMotion \? 1 : 0\}\}"/)

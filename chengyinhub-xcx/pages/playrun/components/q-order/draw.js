@@ -428,8 +428,7 @@ function createOrder(o) {
       jobs.push(() => { parts[s.i] = S.mk(s.i, h, [G.L[s.i]]); });
     });
     setPeek(data.peek);
-    const f = data.first && data.first[{ stardust: 'song', cyber: 'line' }[C.mat] || 'kai'];
-    if (f && f.length && !G.bare && !peeked && g.s[0].slot === 0) jobs.push(() => { S.firstJob(lone = parts[0], f); });
+    if (!G.bare && !peeked && g.s[0].slot === 0) jobs.push(() => { S.firstJob(lone = parts[0]); });
   }
   clock.kick(tick);
 
