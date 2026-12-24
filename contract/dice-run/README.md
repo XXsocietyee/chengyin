@@ -192,7 +192,7 @@
 }
 ```
 - 支线、线索、`win`、`lose`、`bad` 都可以不写。`lose` 和这个结局的 `bad` 都没写，没掷过就是 `plain`。`bad` 只按结局代码对，对不上任何结局的，发布时拦下，不能悄悄不生效。
-- 支线的题：`config` 就是那个玩法现有的配置段。选择 `qa`（`mode=PICK`），选图 `qa`（每个选项都带 `img` 和 `alt`，可以 2～6 张；有一个没图就还是 2～4 个），选字 `hangman`，排序 `sort`，连线 `match`，分类 `classify`，剧情选择 `branch`。`q` 是题目，最多 60 字，只有选字用（`hangman` 自己没有题目栏），下发时在 `question.q`。`ok` 答对以后说的，最多 300 字；`no` 答错以后说的，最多 60 字；都可以不写，七种题都有；选择和选图的选项自己写了 `fb` 就先用 `fb`。交完题从 `side.reply` 回，不进 `question`。支线名字最多 40 字。`hints` 支线的提示，最多两条，每条最多 60 字，按先后给；不写就没有提示按钮。
+- 支线的题：`config` 就是那个玩法现有的配置段。选择 `qa`（`mode=PICK`），选图 `qa`（每个选项都带 `img` 和 `alt`，可以 2～6 张；有一个没图就还是 2～4 个），选字 `hangman`，排序 `sort`，连线 `match`，分类 `classify`，剧情选择 `branch`。`q` 是题目，最多 60 字，只有选字用（`hangman` 自己没有题目栏），下发时在 `question.q`。`ok` 答对以后说的，最多 300 字；`no` 答错以后说的，最多 300 字；都可以不写，七种题都有；选择和选图的选项自己写了 `fb` 就先用 `fb`；选字题的 `wrongReplies` 命中了就先用命中的那句。交完题从 `side.reply` 回，不进 `question`。支线名字最多 40 字。`hints` 支线的提示，最多两条，每条最多 120 字，按先后给；不写就没有提示按钮。
 - 连线可以多填 `extra`：`[{"id","label"}]`，右边多出来的几条，`right` 加 `extra` 最多 7 条。下发时混进 `right` 一起打乱，不说哪条是多的。没填就和今天一样，左右条数必须相同。
 - **每一站的宠物模式 `petStops`**：字段全部可以不写；不写剧情，不写地点。
   - `thing` 立着什么：`gramo telegraph clock rail portico camera frame mailbox sign gate tree safe well meter radio boat seal crate`；没有东西就写 `word`，1～4 个字，两样只写一样。
