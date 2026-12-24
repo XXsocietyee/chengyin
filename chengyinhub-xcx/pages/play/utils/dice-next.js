@@ -86,7 +86,7 @@ function create(page, put, now) {
       if (told) return; told = true; clearTimeout(late); asking = false
       const a = r && r[0], b = r && r[1]
       if (dead || !a || !a.width || !(d().dice.gate)) return
-      cb({ x: Math.round(a.left), y: Math.round(a.top * 10) / 10, s: b ? b.scrollTop || 0 : y, max: b && b.scrollHeight ? Math.max(0, b.scrollHeight - b.height) : 0 })
+      cb({ x: Math.round(a.left), y: Math.round(a.top * 10) / 10, s: b ? b.scrollTop || 0 : y, max: b && b.scrollHeight ? Math.max(0, b.scrollHeight - (d().tail || 0) - b.height) : 0 })
     }
     page.createSelectorQuery().select('#nextSeat').boundingClientRect().select('.chfull__scroll').fields({ rect: true, size: true, scrollOffset: true }).exec(got)
   }

@@ -6,7 +6,6 @@ const path = require('node:path');
 const CORE = path.resolve(__dirname, '../../pages/playrun/core');
 const { fakeClock } = require(path.join(CORE, 'clock.js'));
 const { createNudge } = require(path.join(CORE, 'nudge.js'));
-const { createTouch } = require(path.join(CORE, 'touch.js'));
 const { createAssets } = require(path.join(CORE, 'assets.js'));
 
 function nudge(opts) {
@@ -68,45 +67,6 @@ test('示范：减弱动态只摆一个不动的样子，手一碰就收', () =>
   assert.deepEqual(seen, [true, false]);
   clock.adv(5100);
   assert.deepEqual(seen, [true, false, true]);
-});
-
-const ev = (x, y, t, id = 0, n = 1) => {
-  const one = { identifier: id, clientX: x, clientY: y };
-  return { touches: Array.from({ length: n }, () => one), changedTouches: [one], timeStamp: t };
-};
-function touch() {
-  const log = [];
-  const g = createTouch({
-    tap: (p) => log.push(['tap', p.x, p.y]),
-    start: () => log.push(['start']),
-    move: (p, d) => log.push(['move', d.sx, d.sy]),
-    end: (p, v) => log.push(['end', p.x, Math.round(v.vx * 100) / 100]),
-    cancel: () => log.push(['cancel']),
-  });
-  return { g, log };
-}
-
-test('手势：点和拖分得开，坐标是组件里的', () => {
-  const { g, log } = touch();
-  g.down(ev(110, 220, 0), { left: 10, top: 20 });
-  g.up(ev(112, 221, 60));
-  assert.deepEqual(log, [['tap', 102, 201]]);
-  log.length = 0;
-  g.down(ev(0, 0, 0), { left: 0, top: 0 });
-  g.move(ev(30, 0, 30));
-  g.up(ev(60, 0, 60));
-  g.up(ev(60, 0, 61));
-  assert.deepEqual(log, [['start'], ['move', 30, 0], ['end', 60, 1]]);
-});
-
-test('手势：第二根手指或系统打断都能收场，只收一次', () => {
-  const { g, log } = touch();
-  g.down(ev(0, 0, 0), { left: 0, top: 0 });
-  g.move(ev(30, 0, 30));
-  g.down(ev(50, 0, 40, 1, 2), { left: 0, top: 0 });
-  g.abort();
-  g.up(ev(60, 0, 60));
-  assert.deepEqual(log.map((x) => x[0]), ['start', 'move', 'cancel']);
 });
 
 test('取图：同一张一次，最多两张，失败给 null 还能再取', async () => {

@@ -187,9 +187,10 @@ test('下过以后再进来：马上就是真的，不再下', async () => {
   assert.equal(p.log.length, n);
 });
 
-test('五只都带了这张小图，每张不到 16 KB', () => {
+test('阿蓬这张在包里，不到 16 KB；另外四只的在线上，包里不带', () => {
   assert.equal(CLIP.idle.still, EYES);
   for (const id of Object.keys(PETS)) {
+    if (id !== 'peng') { assert.match(still(id), /^https:/); assert.ok(!fs.existsSync(path.join(ROOT, `pages/playrun/components/run-pet/still/${id}.webp`)), id); continue; }
     const file = path.join(ROOT, still(id));
     assert.ok(fs.statSync(file).size < 16 * 1024, file);
   }

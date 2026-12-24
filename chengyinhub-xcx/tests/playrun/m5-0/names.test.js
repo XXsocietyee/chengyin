@@ -5,7 +5,7 @@ const assert = require('assert');
 
 const DIR = path.resolve(__dirname, '../../../pages/playrun/components');
 const OWN = /\bthis\.(id|is|dataset|properties|data|router|pageRouter|renderer|exitState)\s*=(?!=)/;
-const files = fs.readdirSync(DIR).map((n) => path.join(DIR, n, 'index.js')).filter((f) => fs.existsSync(f));
+const files = fs.readdirSync(DIR).map((n) => path.join(DIR, n, 'index.js')).concat(path.resolve(__dirname, '../../../subpackagePass/run-passport/index.js')).filter((f) => fs.existsSync(f));
 files.forEach((f) => fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => assert(!OWN.test(l), `${path.relative(DIR, f)}:${i + 1} 写了组件自带的名字`)));
 
 // 句号题：id 只读时也要把画布建出来

@@ -259,6 +259,7 @@ const introStepsUnseen = () => { try { return !wx.getStorageSync(INTRO_STEPS_KEY
 const markIntroStepsSeen = () => { try { wx.setStorageSync(INTRO_STEPS_KEY, 1) } catch (e) {} }
 
 const data = {
+  tail: 0,       // 故事最底下临时垫的高度(px),见 story-tail.js
   flowHold: 0,   // proto/flow-1210:玩完到重铺之间,玩法块保持的最小高度(px);0 = 不撑
   walkPill: { min: false, on: 0, ms: '', held: '', voice: '' },   // 2026-12-14 业主:held 手上那段旁白的 key(在念 / 暂停着),胶囊变播放器;voice 本章带配音的段的 key(换行隔开),有才出胶囊、水位按它算
   flowCompass: { needle: null, state: '', text: '' },

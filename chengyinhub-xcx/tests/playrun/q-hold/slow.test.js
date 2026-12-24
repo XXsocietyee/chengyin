@@ -27,8 +27,8 @@ if (!process.env.KIND) {
   const jobs = Object.keys(KINDS).flatMap((k) => [[k, 13000], [k, 30000]]).concat([['else', 0]])
   test('第 88 条', { concurrency: 8 }, (t) => Promise.all(jobs.map(([kind, lag]) => t.test(kind + (lag ? ` 慢 ${lag / 1000} 秒` : ''), () => new Promise((ok, no) => { const env = Object.assign({}, process.env, { KIND: kind, LAG: lag || '' }); delete env.NODE_TEST_CONTEXT; const c = spawn(process.execPath, ['--test-force-exit', __filename], { env }); let out = ''; c.stdout.on('data', (d) => { out += d }); c.stderr.on('data', (d) => { out += d }); c.on('close', (code) => (code ? no(new Error(out)) : ok())) })))))
 } else if (process.env.KIND === 'else') {
-  for (const how of ['按返回', '画布坏了']) test(`题过了、还没让往下走时${how}：不出老面板，等到了自己接着走`, async (t) => {
-    const w = await reading(t, 'match', false), f = w.film(); if (how === '按返回') w.shell.onClose(); else w.page._quizBack(true)
+  for (const how of ['按返回', '画布坏了', '外壳还没报读到回复画布就坏了']) test(`题过了、还没让往下走时${how}：不出老面板，等到了自己接着走`, async (t) => {
+    const w = await reading(t, 'match', false), f = w.film(); if (how === '按返回') w.shell.onClose(); else { if (how !== '画布坏了') w.page._quizNow.read = null; w.page._quizBack(true) }
     await sleep(800); assert.equal(w.done.size, 0); w.shut = false; await w.until(() => w.done.has(1) && next(w), '自己接着走', 2000); f.stop(); clean(w, f)
   })
   test('服务器一直明白回「还不能往下走」：那一站放回没做完，点得动，点了就再走一次', async (t) => {

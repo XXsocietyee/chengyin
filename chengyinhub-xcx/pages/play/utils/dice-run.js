@@ -12,6 +12,7 @@ const { id } = require('./orient-score-view.js')
 const tap = require('./tap.js')
 const storyContinuous = require('./story-continuous.js')
 const storyResume = require('./story-resume.js')
+const storyTail = require('./story-tail.js')
 const trail = require('./chapter-trail.js')
 const cyModal = require('../../../utils/modal.js')
 const hold = require('./dice-hold.js')
@@ -63,6 +64,7 @@ function methods(req, tools) {
     this.setData({ dice: { on: true, ready: false, row: 4, where: STAGE, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: current(), lock: true, veil: true, fall: '', h: H, hz: z.hz, f: z.f,
       mid: null, side: null, end: null, echo: null, scene: 'boot', page: { ending: { name: d.topicName || '' } } } })
     live = this
+    this._tailOn()
     tap.feel(this)
     require.async('../../playrun/core/fonts.js').then((f) => f.loadFonts(this.data.dice.look), () => {})   // 出发页还开着就开始下手写字，没到先用系统字
     this._diceFetch()
@@ -396,7 +398,7 @@ function methods(req, tools) {
     if (this._next) { this._next.free(); this._next = null; this._diceSet({ next: null }) }
     if (!this._dicePet) return
     this._dicePet.free(); this._diceHead.free(); this._dicePet = this._diceHead = null
-    if (this.data.dice.on && !this._playDisposed) this._diceSet({ who: '', name: '', face: '', hud: '', bar: '', backFx: '', shade: '', ghost: '', fade: '', soft: '', at: 0, got: null })
+    if (this.data.dice.on && !this._playDisposed) this._diceSet({ who: '', name: '', face: '', hud: '', bar: '', backFx: '', shade: '', ghost: '', fade: '', soft: '', at: 0 })
   },
   // 倒下、立起：WebView 由 page-fall.wxs 画，Skyline 走共享变量
   _diceFallSky() {
@@ -447,7 +449,7 @@ function methods(req, tools) {
   onDiceHand(e) { if (this._dice) this._dice.hand(e, e.currentTarget.dataset.pane) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
 }
-  return m
+  return Object.assign(m, storyTail.methods())
 }
 
 /** 章的序号：开了掷骰的照网页写「第一章」（base.html:4683） */

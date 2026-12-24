@@ -14,17 +14,19 @@ function box(w) {
     ;(d.chapterPrior || []).forEach((c) => { y += 80; (c.items || []).forEach((p) => { out.push({ p, y, h: tall(p), old: 1 }); y += tall(p) }) })
     out.cur = y; y += 80
     ;(d.chapterParas || []).forEach((p, i) => { out.push({ p, i, y, h: tall(p) }); y += tall(p) })
-    out.all = y + (d.dice && d.dice.way ? VH * 0.7 : PAD)
+    out.end = y + (d.dice && d.dice.way ? VH * 0.7 : PAD); out.all = out.end + (d.tail || 0)   // tail：最底下临时垫的那截（story-tail.js）
     return out
   }
   const most = () => Math.max(0, rows().all - VH), rect = (r) => (r ? { left: 24, top: r.y - b.top, bottom: r.y - b.top + r.h, right: 366, width: 342, height: r.h } : null)
   const put = (y, why) => { const to = Math.max(0, Math.min(most(), y)); if (Math.abs(to - b.top) < 0.5) return; b.top = to; b.moves.push([Date.now(), Math.round(to), why]); page.onStoryScroll({ detail: { scrollTop: to, scrollHeight: rows().all } }) }
   const node = { scrollTo: (o) => put(o.top, 'page'), scrollIntoView: (s) => { const r = rows(); if (s === '#chapter-cur') put(r.cur - 60, 'page') } }
+  const d0 = () => page.data
   const find = (sel) => {
     const r = rows(); let m
     if (sel === '.chfull__scroll') return { node, scrollTop: b.top, scrollHeight: r.all, width: 390, height: VH, top: 0, left: 0, right: 390, bottom: VH }
     if ((m = /^#chapter-block-(\d+)$/.exec(sel))) return rect(r.find((x) => x.i === Number(m[1])))
     if ((m = /^#chapter-game-(\d+)$/.exec(sel))) return rect(r.find((x) => !x.old && String(x.p.nodeId) === m[1]))
+    if (sel === '#storyTail') return r.end < b.top + VH ? { left: 0, right: 390, top: r.end - b.top, bottom: r.all - b.top, width: 390, height: d0().tail || 0 } : null   // 在屏外不回话
     if (sel === '.chh .chh__t') return { left: 24, top: r.cur - b.top, width: 300, height: 30, bottom: r.cur - b.top + 30 }
     return null
   }
@@ -100,4 +102,4 @@ async function start(o) {
   const shut = w.close; w.close = () => { w.side.stop(); shut() }
   return w
 }
-module.exports = { start, KINDS, sleep, now, layers, X, VH }
+module.exports = { start, KINDS, sleep, now, layers, X, VH, TALL }

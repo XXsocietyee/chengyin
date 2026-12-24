@@ -16,10 +16,10 @@ function feel(page) {
   }
 }
 
-/** job 是已经发出去的那一次。data.act[key] 跟着它走，原样还回去；lost(结果) 说没说没送到 */
-function wait(page, key, job, lost) {
+/** job 是已经发出去的那一次。data.act[key] 跟着它走，原样还回去；lost(结果) 说没说没送到；hold：它自己等满 35 秒才收，之前一直是「等着」 */
+function wait(page, key, job, lost, hold) {
   if (!on(page)) return job
-  const jobs = page._tapJobs || (page._tapJobs = {}), mine = { job, lost }
+  const jobs = page._tapJobs || (page._tapJobs = {}), mine = { job, lost, hold }
   jobs[key] = mine
   const end = () => { mine.over = true }
   job.then(end, end)
@@ -27,8 +27,8 @@ function wait(page, key, job, lost) {
   return job
 }
 function show(page, key) {
-  const { job, lost } = page._tapJobs[key]
-  act.run(page, key, { mute: true, send: () => job.then((r) => (lost && lost(r) ? { netFail: true } : r)) })
+  const { job, lost, hold } = page._tapJobs[key]
+  act.run(page, key, { mute: true, hold, send: () => job.then((r) => (lost && lost(r) ? { netFail: true } : r)) })
 }
 
 /** 还在路上又点了：不再发，按钮晃一下；已经写着「再试一次」的转回等着 */

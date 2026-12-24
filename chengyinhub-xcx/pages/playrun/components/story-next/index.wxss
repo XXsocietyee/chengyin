@@ -101,3 +101,4 @@
 /* 减弱动态：直接换，不弹 */
 .is-still, .is-still .nc__body, .is-still .nc__ptr, .is-still .nc__here, .is-still .nc__hub, .is-still .nc__lab, .is-still .nc-seat, .is-still .nc__b { transition: none; }
 .is-still .nc__ping, .is-still .nc__p { animation: none; }
+.nc--away .nc__p { animation: none; }

@@ -99,7 +99,7 @@ test('球：撞满等服务器，0.1 秒、3 秒都一点不动，手机歪着�
 test('球：没连上，0.35 秒回到中间，之后 3 秒不动', () => {
   const { createGame } = load('run-ball/engine/game.js'), job = F.job(BALL.hp), lay = layout(390, 844, 2, job); let g, done; g = createGame({ job, lay, seed: 3, emit: (k) => { if (k === 'act') done = 1 } }); while (!done) g.tick(16); for (let i = 0; i < 90; i++) g.tick(16); g.fail(); assert.equal(g.phase, 'retry'); for (let q = 0; q < STOP; q += 16) g.tick(16); const l = []; for (let q = 0; q < LONG; q += 16) { g.tick(16); l.push([g.sim.b.x, g.sim.b.y, g.sim.b.r]) } assert.equal(l[0][0], lay.w / 2); same(l, '回中间')
 })
-test('球：按住晃完松手，0.35 秒回到原位', () => { const { createHand } = load('run-ball/engine/sense.js'), h = createHand(() => {}); h.down(0, 0, 0); for (let i = 1; i < 30; i++) { h.move(i * 10, 0, i * 16); h.tick(.016) } h.up(); let lo = 0; for (let q = 0; q < STOP; q += 16) { h.tick(.016); lo = Math.min(lo, h.O[0]) } assert.equal(lo, 0); assert.ok(h.O[0] <= .2, h.O[0]) })
+test('球：按住晃，停一下再松手，不甩出去', () => { const { createHand } = load('run-ball/engine/sense.js'), log = [], h = createHand({ b: { x: 0, y: 0 }, over: false, hold: (p) => log.push(p ? 'hold' : 'free'), fling: () => log.push('fling'), push: () => log.push('push') }, 38); assert.equal(h.down(0, 0, 0), 'grab'); for (let i = 1; i < 30; i++) h.move(i * 10, 0, i * 16); assert.equal(h.up(29 * 16 + 200), ''); assert.ok(!/fling|push/.test(log)); assert.equal(log.pop(), 'free') })
 
 /* ---------- 把旧写法放回去，要量得出来 ---------- */
 const OLD = "const W = 28, calm = (x, v, h, to) => { const z = to || 0, n = v + ((z - x) * 150 - v * 8) * h; return [x + n * h, n]; };"

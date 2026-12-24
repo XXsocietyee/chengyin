@@ -6,7 +6,7 @@ const parts = require('./parts.js');
 const { createStage } = require('./engine/stage.js');
 const { relay } = require('./engine/relay.js');
 const { dieLook, skin } = require('../../skins/index.js');
-const { art, flatArt } = require('./engine/art.js'), story = require('../story-die/draw.js');
+const { art, flatArt, how } = require('./engine/art.js'), story = require('../story-die/draw.js');
 const { tint, readable } = require('./engine/tint.js');
 const small = (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
 const { slip } = require('./engine/bubble.js'), { readBig } = require('../../core/measure.js');
@@ -14,6 +14,7 @@ const { nameOf } = require('./engine/pets.js'), { BACK, FADE, HAND } = require('
 const { canvasClock } = require('../../core/clock.js'), { freeCanvas } = require('../../core/canvas.js');
 const { holdAccelerometer } = require('../../../../utils/play-shake.js'), { G } = require('./engine/guide.js'), { low } = require('../run-open/engine/tone.js');
 let heard = false;   // 这次打开小程序以来收到过读数：以后不会再弹隐私说明，轮到你就能听
+const letter = require('../run-win/engine/letter.js'), { paleOf, dressed, textOf, SIZE } = require('../run-win/engine/word.js');
 const base = require('../../core/base-behavior.js'), { petOf } = require('../../core/pet.js');
 const SLOT = { first: 'start', mid: 'mid', end: 'end' }, RETRY = 2, WAIT = 1500;   // WAIT：从打开算起，这么久还没有能用的画布，就出平面的那两颗
 /* 每次打开时画面上的东西都从这儿开始 */
@@ -34,7 +35,7 @@ Component({
     hold: { type: Boolean, value: false }   // 真：照常淡入，但还不轮到玩家（故事那一页倒下去的 560 毫秒）
   },
   data: {
-    big: null, low: false, thin: false, ring: RING, starOn: false, live: false, away: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], cv: '', ink: '', art: {}, safe: 0, names: { hp: 'HP', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', slip: {}, body: null, ...blank()
+    big: null, sky: '', art2: [], low: false, thin: false, ring: RING, starOn: false, live: false, away: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], cv: '', ink: '', art: {}, safe: 0, names: { hp: 'HP', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', slip: {}, body: null, ...blank()
   },
   observers: {
     show(v) { v ? this._open() : this._leave(); },
@@ -43,15 +44,15 @@ Component({
     result(v) { if (v && this._s && !this._parked) this._s.flow.receive(v); },
     data(d) { if (d && d.back) this._back(d.from, d.corner); else if (this._backed) { this._backed = false; if (this._out) this._free(); if (this.properties.show && !this._s) this._open(); } },
     hold(v) { if (this._s) this._s.hold(v); },
-    'look, pal': function (l, p) { if (!this._s || this._backed) return; if (this._parked) { this._again(); return; } const c = this._paint(l, p); this.setData({ art: c.art, ink: c.ink }); this._s.dress(l, p, this._cv); if (this._lit) this._warm(); }
+    'look, pal': function (l, p) { if (!this._s || this._backed) return; if (this._parked) { this._again(); return; } const c = this._paint(l, p); this.setData({ art: c.art, ink: c.ink, sky: this.data.sky && skin(l, p).bg }); this._s.dress(l, p, this._cv); if (this._lit) this._warm(); this._letters(); }
   },
   lifetimes: { created() { this._timers = []; }, attached() { this._timers = this._timers || []; if (this.properties.show) this._open(); }, detached() { this._free(); } },
   pageLifetimes: { hide() { this._hid = true; if (this._s) this._s.stop(); this.setData({ away: true }); }, show() { this._hid = false; if (this._s && !this._parked) this._s.start(); this.setData({ away: false }); } },   // stop 会把没松手的骰子放回手里
   methods: {
     _paint(look, pal) {
-      const s = tint(look, pal), warm = readable(s.d2, '#ff9c4a') === '#ff9c4a' ? '#ff9c4a' : '#c2500a', v = { ink: s.ink, popc: s.popc, acc: s.acc, dn: readable(s.d2, s.dn), warm, dyn: s.dyn, dxn: s.dxn, low: `rgba(8,14,24,${low(look, pal)})` }; /* ds-ok 骰子上幸运数字的颜色 */
+      const s = tint(look, pal), light = !!skin(look, pal).light, warm = readable(s.d2, '#ff9c4a') === '#ff9c4a' ? '#ff9c4a' : '#c2500a', v = { ink: s.ink, how: how(look, s.ink, light), popc: s.popc, acc: s.acc, dn: readable(s.d2, s.dn), warm, dyn: s.dyn, dxn: s.dxn, low: `rgba(8,14,24,${low(look, pal)})` }; /* ds-ok 骰子上幸运数字的颜色 */
       this._stone = flatArt(look, dieLook(look, pal));
-      return { art: art(look, s, !!skin(look, pal).light), ink: Object.keys(v).map(k => `--${k}:${v[k]}`).join(';') };
+      return { art: art(look, s, light), ink: Object.keys(v).map(k => `--${k}:${v[k]}`).join(';') };
     },
     _kind(run) { const d = this.properties.data || {}; return SLOT[d.kind] ? d.kind : run.phase === 'START' || run.phase === 'POINTS' ? 'first' : run.canRoll === 'end' || (run.end && !run.end.final) ? 'end' : 'mid'; },
     /* 挂着的那一份还能不能用：这几样都没变才能直接演 */
@@ -68,8 +69,8 @@ Component({
       this._opening = true; this._said = []; this._asked = this._numb = false;   /* 画布还没到时别人叫它做的事：先记着，建好了按次序补上 */
       this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
       const d = p.data || {}, pick = this._pick = d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
-      const c = this._paint(p.look, p.pal); this._v = blank();
-      this.setData({ body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], cv: '', safe, low: win.windowHeight < 620, thin: win.windowWidth < 350, art: c.art, ink: c.ink, slip: slip(run.clue), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
+      const c = this._paint(p.look, p.pal); this._v = blank(); this._pics = null;
+      this.setData({ art2: [], sky: kind === 'first' ? skin(p.look, p.pal).bg : '', body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], cv: '', safe, low: win.windowHeight < 620, thin: win.windowWidth < 350, art: c.art, ink: c.ink, slip: slip(run.clue), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
       const all = { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, mine = () => token === this._token && this._opening; let box = null; this._due = Date.now() + WAIT;
       /* 模拟器的 Skyline 里查画布一直不回话：不能干等。晚到的那块还掉，不再换上来 */
       this._later(() => { if (mine()) this._begin(kind, run, box || all, null, win, safe); }, WAIT);
@@ -111,10 +112,19 @@ Component({
         done: r => { this.fireDone(r); if (r.off || r.blocked || r.kind !== 'first') this._leave(); }
       });
       this._opening = false; if (this._veil) this._cover();
-      if (p.park) { this._parked = this._key(run); stage.ready(() => { this._warm(); if (stage.scene.film) stage.scene.draw(); }); this._later(() => { const g = this._parked && this.selectComponent('#pet'); if (g && g.rest) g.rest(true); }, REST); if (this._key(p.run) !== this._parked) this._again(); return; }
+      if (p.park) { this._parked = this._key(run); stage.ready(() => { this._warm(); this._letters(); if (stage.scene.film) stage.scene.draw(); }); this._later(() => { const g = this._parked && this.selectComponent('#pet'); if (g && g.rest) g.rest(true); }, REST); if (this._key(p.run) !== this._parked) this._again(); return; }
       if (p.run !== run && p.run) stage.flow.receive(p.run);
-      stage.open(); if (this._s === stage) { stage.start(); (this._said || []).forEach(q => stage.cue(...q)); if (!canvas) this._said = null; } this._later(() => this._warm(), 200);
+      stage.open(); if (this._s === stage) { stage.start(); (this._said || []).forEach(q => stage.cue(...q)); if (!canvas) this._said = null; } this._later(() => this._warm(), 200); this._later(() => this._letters(), 700);
     },
+    /* 输赢两个大字的材质：等你掷的时候就画好、取好，赢一张输一张。画不出来、没取到就还是原来的白字 */
+    _letters(i) {
+      const p = this.properties, look = p.look, pal = p.pal, k = ['win', 'lose'][i || 0]; if (!i) { this._pics = {}; this.setData({ art2: [] }); } if (!k || !letter.has(look) || !this._s) return;
+      const mine = this._pics, next = () => { if (this._pics === mine && this._s) this._later(() => { if (this._pics === mine) this._letters((i || 0) + 1); }, 60); }; let d = null;
+      try { d = letter.draw({ look, ok: !i, light: paleOf(look, pal), text: textOf({ ok: !i, total: 0, need: 0 }).w, px: SIZE(this._box.height), make: small }); } catch (e) { d = null; } if (!d) return next();
+      const px = SIZE(this._box.height), end = src => { d.free(); if (src && this._pics === mine && this._s) this.setData({ art2: this.data.art2.concat({ k, src, W: d.W, H: d.H, px }) }); next(); };
+      try { wx.canvasToTempFilePath({ canvas: d.canvas, fileType: 'png', success: r => end(r.tempFilePath), fail: () => end('') }); } catch (e) { end(''); }
+    },
+    onLetter(e) { const q = this.data.art2.find(a => a.k === e.currentTarget.dataset.k); if (q && this._pics) this._pics[q.k] = q; },
     /* 放图的骰子：输赢要用的小图先画好，分出高下那一刻不卡。立体的那一套由 stage 自己备 */
     _warm() {
       const S = this._s && this._s.scene, was = this._lit, p = this.properties; this._lit = null;
@@ -129,7 +139,7 @@ Component({
     /* 画面上会变的分两拨：每帧都可能动的位置，和偶尔才换的内容。哪一拨变了就发哪一拨 */
     _show(q, then) {
       if ('big' in q) {
-        const b = q.big, was = this.data.big, up = !!b && !this.data.reduced && !/ off/.test(b.cls) && (!was || / off/.test(was.cls));   // 新出来的：先摆好起步的样子，下一拍放开，自己过渡进来
+        const g = q.big, was = this.data.big, k = g && !(/ off/.test(g.cls) && was && !was.src) && this._pics ? this._pics[/^win/.test(g.cls) ? 'win' : 'lose'] : null, b = g && dressed(g, k) /* 出来的时候是什么就一直是什么，退下去的时候不换 */, up = !!b && !this.data.reduced && !/ off/.test(b.cls) && (!was || / off/.test(was.cls));   // 新出来的：先摆好起步的样子，下一拍放开，自己过渡进来
         this.setData({ big: up ? Object.assign({}, b, { cls: b.cls + ' pre' }) : b }); if (up) this._later(() => { if (this.data.big && this.data.big.cls === b.cls + ' pre') this.setData({ 'big.cls': b.cls }); }, 20);
       }
       const v = this._v;

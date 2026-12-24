@@ -8,6 +8,7 @@ const { penX: page } = require('../components/q-story/engine/model.js')
 const ahead = require('../components/q-image/engine/ahead.js')
 
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
+const BORN_MS = 1000     // 总控里连外壳都没有：不等满，换页面根上那一个。两次加起来不过 3 秒
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
 const CALM = 4, LOOKS_MAX = 40   // 新铺的那一行进场时从 .95 放大到 1：连着四次量到一样才算站稳，最多量两秒
 const AIM = 520, AIM_DICE = 652   // 这一站最后一行的底停在哪（按 844 高算）。开着掷骰的照网页真停下的地方：正文到这一站就完了，滚到底是 652
@@ -159,7 +160,8 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
         if (!q.veil && (q.ink || Date.now() - q.at > 600)) this._quizVeil(q)
         if (q.stop && c.selectComponent('.qs__kid')) { this._quizUp(q); return }
       }
-      if (Date.now() - q.at >= DRAW_MS) { this._quizBack(true); return }
+      if (!c && q.stop && Date.now() - q.at >= BORN_MS) { this._quizFall(q); return }
+      if (Date.now() - q.at >= DRAW_MS - (this._quizLate === q.key ? BORN_MS / 2 : 0)) { this._quizBack(true); return }
       this._quizW = setTimeout(look, 60)
     }
     look()
@@ -213,7 +215,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     else if (type === 'ink') { q.ink = true; this._quizVeil(q) }
     else if (type === 'read') { this._quizNext(q.nodeId); q.read = p; if (this._quizWrote(q)) this._dice.act('written', { stop: q.stop, said: this._quizInk(q) }); this._quizLay(q) }
     else if (type === 'up') this._quizUp(q)
-    else if (type === 'fallback') this._quizBack(true)
+    else if (type === 'fallback') { if (p && p.stop) this._quizFall(q); else this._quizBack(true) }   // 带站号的是总控说的：外壳没起来或坏了；不带的是题自己画不出，换一个壳也一样
     else if (type === 'close') { if (this._landGo) this._landGo(); q.shut = !!q.stop; if (q.stop || q.fold) q.folded = true; this.closePlayKit() }
     else if (type === 'hint') this._quizHint()
     else if (type === 'done') this._quizDone(q, p)
