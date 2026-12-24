@@ -6,8 +6,8 @@
      film：这条线照真城市做的片子（playkit/utils/film.js），all 这条线所有的站：最后一格当底，见 real.js；对不上就当没有
      far：星尘、城市垫在底下的掷骰场景远景 { src 手机里已经有的（没有就空）, tiny 包里那张 }
      out：护照的第一格画出来了，从停下来的那一格收拢
-     warm：结局的字一出来就挂上，先备好、看不见、不动；不给了（点了收下）马上演。这时底还没备好就走不带底图的，连那个都没好就让那一页缩掉、直接去护照：点下去不干等
-   事件：done 走完了，停在看全程的那一格等着；act { type: 'map', payload: { step } }：up 第一格画出来了（带最后一站在屏幕哪儿）、gone 收拢完了、fail 画不出来 */
+     warm：结局的字一出来就挂上，先备好、看不见、不动；不给了（点了收下）马上演。这时底还没备好就走不带底图的，连那个都没好就让那一页慢慢收着等 2.5 秒，还没好才去护照
+   事件：done 走完了，停在看全程的那一格等着；act { type: 'map', payload: { step } }：wait 点了还没备好、在等（再点一下就不等了）、up 第一格画出来了（带最后一站在屏幕哪儿）、gone 收拢完了、fail 画不出来 */
 const { open, EXIT } = require('./film.js');
 const { real } = require('./real.js');
 const { dimOf } = require('../../utils/far.js');
@@ -17,7 +17,8 @@ const FRAME = 50;       // 卡了一下也最多往前走这么多毫秒
 const STILL = 1100;     // 减弱动态：直接是走完的样子，停这么久
 const FADE = 400;       // 减弱动态：淡掉
 const LATE = 5000;      // 先备着的时候：站点图最多等多久
-const PAGE = 420;       // 什么都没备好：故事那一页缩完要这么久
+const PAGE = 420;       // 备的时候就坏了：故事那一页缩完要这么久
+const WAIT = 2500;      // 点了还没备好：故事那一页慢慢收着，最多等这么久
 const PIC = 15000, BASE = 4000;   // 站点图、底图等多久算没有
 /* 控制台只准固定的字（tests/unit/no-sensitive-console.test.js）：一种情形一句，时间分档 */
 const SKIP = {
@@ -42,7 +43,7 @@ const WENT = {
 Component({
   options: { virtualHost: true },   // 自己这一层铺满总控那一层，不另包一层；Skyline 里不用 fixed
   properties: { show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' }, pet: { type: String, value: 'peng' }, run: { type: Object, value: null }, reduced: { type: Boolean, value: false }, data: { type: Object, value: null } },
-  data: { on: false, ready: false, gone: false, credit: false, say: '', attr: '\u00a9 OpenStreetMap 贡献者' },
+  data: { on: false, ready: false, wait: false, gone: false, credit: false, say: '', attr: '\u00a9 OpenStreetMap 贡献者' },
   observers: {
     // 总控每变一次都重给一遍 data：站没换就不从头来，只看要不要收拢
     'show, data'(show, data) { const job = this._job; if (job && show && job.key === this._sign() && !(data.warm && !job.warm)) { if (job.warm && !data.warm) this._begin(job); if (data.out) this._leave(job); return; } if (show) this._open(); else this._close(); },
@@ -64,7 +65,7 @@ Component({
       this._close();
       const job = this._job = { key: this._sign(), t: 0, clk: 0, out: -1, raf: 0, held: new Set(), pics: [], sheets: [], warm: !!d.warm, born: Date.now(), step: 'shader' };
       if (from) Object.assign(job, { t: from.t, clk: from.clk, out: from.out, over: from.over, again: true });
-      this.setData({ on: true, ready: false, gone: false, credit: false, say: '走过 ' + d.stops.map((s) => s.name).join('、') }, () => this._mount(job, d));
+      this.setData({ on: true, ready: false, wait: false, gone: false, credit: false, say: '走过 ' + d.stops.map((s) => s.name).join('、') }, () => this._mount(job, d));
     },
     async _mount(job, d) {
       const alive = () => this._job === job, later = (ms) => new Promise((ok) => { const id = setTimeout(() => { job.held.delete(q); ok(alive()); }, ms), q = () => { clearTimeout(id); ok(false); }; job.held.add(q); });
@@ -100,21 +101,29 @@ Component({
         SKIP[job.why || (e && e.tex ? 'tex' : job.step === 'shader' ? 'shader' : 'other')](); job.bad = true; if (!job.warm) { this._close(); this._tell('fail'); }
       }
     },
-    // 点了收下：备到哪儿就从哪儿走，不等
+    // 点了收下：备到哪儿就从哪儿走；一样都没备好就等一小会儿
     _begin(job) {
       job.warm = false;
       const film = job.full || job.bare;
       if (film) { this._up(job, film); return; }
+      if (!job.bad) { this._hold(job); return; }
       const w = wx.getWindowInfo(); this._tell('up', { x: w.windowWidth / 2, y: w.windowHeight / 2 });
       job.over = true;
-      const id = setTimeout(() => { if (this._job === job) { if (!job.bad) LATE_AT[job.step](); this._close(); this._tell('fail'); } }, PAGE); job.held.add(() => clearTimeout(id));
+      const id = setTimeout(() => { if (this._job === job) this._quit(job); }, PAGE); job.held.add(() => clearTimeout(id));
     },
+    // 等着：故事那一页慢慢收（run-stage 接 wait），这一层接住第二下点击。备好了 _up 接着演；到点还没好才去护照
+    _hold(job) {
+      if (job.waiting || job.film) return;
+      job.waiting = true; this.setData({ wait: true }); this._tell('wait');
+      const id = setTimeout(() => { if (this._job === job && !job.film) { if (!job.bad) LATE_AT[job.step](); this._quit(job); } }, WAIT); job.held.add(() => clearTimeout(id));
+    },
+    _quit(job) { if (this._job !== job) return; this._close(); this._tell('fail'); },
     _up(job, film) {
       const alive = () => this._job === job;
       if (job.film || job.over) return;
       job.film = film; if (!job.again) WENT[film.bare ? 'bare' : 'full'][film.took < 1000 ? 0 : film.took < 3000 ? 1 : 2](); if (film !== job.full && job.full) job.full.off(); if (film !== job.bare && job.bare) job.bare.off(); job.bare = job.full = null;
       this._draw(job);
-      this.setData({ ready: true, credit: !!job.credit }, () => { if (!alive()) return; if (!job.again) this._tell('up', film.end()); if ((this.data.data || {}).out) this._leave(job); this._go(job); });
+      job.waiting = false; this.setData({ ready: true, wait: false, credit: !!job.credit }, () => { if (!alive()) return; if (!job.again) this._tell('up', film.end()); if ((this.data.data || {}).out) this._leave(job); this._go(job); });
     },
     _draw(job) { if (job.out >= 0 && !this.data.reduced) job.film.gone(job.out, job.clk); else job.film.frame(Math.min(job.t, job.film.ms), job.clk); },
     _go(job) {
@@ -135,7 +144,7 @@ Component({
     },
     _stop(job) { if (job.raf) job.canvas.cancelAnimationFrame(job.raf); job.raf = 0; },
     // 还在走就跳到停下来那一格；再点不算
-    onTap() { const job = this._job; if (job && job.film && !job.over) job.t = Math.max(job.t, job.film.ms - .4); },
+    onTap() { const job = this._job; if (job && job.waiting && !job.film) { this._quit(job); return; } if (job && job.film && !job.over) job.t = Math.max(job.t, job.film.ms - .4); },
     _leave(job) { if (job.out >= 0 || !job.film) return; job.out = 0; this.setData({ gone: true }); },
     _close() {
       const job = this._job;
@@ -146,7 +155,7 @@ Component({
       [job.film, job.bare, job.full].forEach((f) => f && f.off());
       job.pics.forEach((im) => { im.src = ''; }); job.sheets.forEach((c) => { c.width = c.height = 0; });   // 解出来的图、画过的画布都还掉
       if (job.canvas) { job.canvas.width = 1; job.canvas.height = 1; }
-      if (this._live) this.setData({ on: false, ready: false, gone: false });
+      if (this._live) this.setData({ on: false, ready: false, wait: false, gone: false });
     },
   },
 });

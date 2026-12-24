@@ -1,7 +1,7 @@
 'use strict';
 // 护照要的数、得到的、路线卡图：没读到的键不出，不补 0；只读这一局
 const test = require('node:test'), assert = require('node:assert/strict');
-const { sumOf, gotOf, rewardsOf, cardOf } = require('../../pages/play/utils/dice-book.js');
+const { sumOf, gotOf, rewardsOf } = require('../../pages/play/utils/dice-book.js'), { cardOf } = require('../../subpackagePass/run-passport/lib/card.js');
 
 const page = (over, data) => ({
   data: { topicId: 1, allDone: false, nodes: [], themeBag: null, ...data },

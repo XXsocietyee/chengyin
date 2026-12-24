@@ -22,7 +22,7 @@ const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle
 /* 宠物站在最近处有多高：网页站在老地方（离地平线 .3 / .86）时，平常 186 像素，结尾 204；屏矮就跟着小，气泡才压不到眼睛和标题（dice.js 的 g.pu） */
 const tallOf = (kind, H) => (kind === 'end' ? 204 : 186) * 0.86 / 0.3 * Math.max(0.62, Math.min(1.05, H / 844));
 /* 「再掷」外面那一圈：平时收着，示范一次就用 1.2 秒扩开、淡掉。不动的那一种归样式表 */
-const RING = { off: 'box-shadow:0 0 0 0 var(--ink)', go: 'box-shadow:0 0 0 22px rgba(127,127,127,0);transition:box-shadow 1.2s ease-out' };   /* ds-ok 照 duel.css */
+const RING = { off: 'box-shadow:0 0 0 0 var(--ink)', go: 'box-shadow:0 0 0 8px rgba(127,127,127,0);transition:box-shadow 1.2s ease-out' };   /* ds-ok 光圈只走 8：离旁边那颗 10 */
 const REST = 1500;   // 挂好以后这么久，宠物也画出来了，它那边的循环也停
 const OFTEN = ['swing', 'lens', 'bubStyle', 'tip', 'arrowStyle', 'dotStyle', 'fly', 'starFly', 'flatA', 'flatB', 'flatC'], SELDOM = Object.keys(blank()).filter(k => !OFTEN.includes(k)), pick = (v, ks) => ks.reduce((o, k) => { o[k] = v[k]; return o; }, {});
 

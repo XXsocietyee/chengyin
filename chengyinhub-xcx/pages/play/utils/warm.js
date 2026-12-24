@@ -30,6 +30,7 @@ module.exports = [
   () => require('./tap.js'),
   () => require('./play-order.js'),
   () => require('./play-quiz.js'),
+  () => require('./any-pass.js'),
   () => require('../../../utils/analytics.js'),
   () => require('./action-ready.js'),
   () => require('./net-lane.js'),
