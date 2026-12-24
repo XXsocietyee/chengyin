@@ -114,3 +114,50 @@ test('交接图盖着的时候接着往前推：画布查到了才推（第一�
   const js = read('subpackagePass/enter/game.js'), css = read('pages/play/index.wxss'); assert.ok(js.indexOf("throw new Error('enter 没有画布')") < js.indexOf('set({ near: 1 })')); assert.match(js, /set\(\{ pic: '', near: 2 \}\)/)
   assert.match(css, /\.enter-in\.is-near1 \{ transform: scale\(1\.05\); transition: transform 4s/); assert.match(css, /\.enter-in\.is-near2 \{ transform: scale\(1\); transition: transform \.9s/); const K = run.KITS; Object.keys(K).forEach((k) => { const q = run.kit(k); assert.ok(q.MS - q.HAND > 1200, k + ' 收回来得及') })
 })
+
+/* ---------- 组长字条 12:50、13:00、13:10：同一条线路两张票；查看记录 ---------- */
+const story = require(path.join(X, 'pages/playrun/story/wallet.js')), SEAT = { invitationId: 9, ownerType: 1, ownerId: 4, topicName: '样例路线', topicCover: 'a.jpg' }
+async function handed(o) {
+  const put = [], w = story.createWallet({ page: { data: { regId: o.reg || '', topicId: 4, topicName: '样例路线', topicCover: 'a.jpg', productType: 1 } }, put: (t) => put.push(t), send: async (url) => (/registration\/info/.test(url) ? { code: 200, data: row() } : /registration\/list/.test(url) ? { code: 200, data: { rows: o.rows || [], total: 1 } } : { code: 200, data: o.seats || [] }) })
+  w.ready(); await tick(); return { hand: w.hand('7'), put }
+}
+/** 列表按 order 先后回来，屏上每一格是什么：哪张票、标签、按钮、类型、第几张 */
+function land(h, order, rows, seats, reg) {
+  G.walletHand = h; const vm = open(reg ? { topicId: '4', regId: '31' } : { topicId: '4' }), seen = [], set = vm.setData, look = () => { const t = vm.data.ticketList[vm.data.currentSwiperTicket]; seen.push(t ? [t.wTag, t.wGo, t.wSub, t.wImg].join() : '空') }
+  look(); vm.setData = function (p, cb) { set.call(this, p, cb); look() }
+  for (const k of order) { if (k === 's') { sent.find((q) => /claim-phone/.test(q.url)).success({}); sent.filter((q) => /seat-invitations\/mine/.test(q.url)).pop().success({ code: 200, data: structuredClone(seats) }) } else lists().filter((q) => q.data.owner_type === (k === 't' ? 1 : 2)).pop().success({ code: 200, data: k === 't' ? { rows: structuredClone(rows), total: rows.length } : { rows: [], total: 0 } }) }
+  clearTimeout(vm._handTimer); return { vm, seen: [...new Set(seen)] }
+}
+const ORDERS = [['s', 't', 'a'], ['t', 's', 'a'], ['a', 's', 't'], ['a', 't', 's'], ['s', 'a', 't'], ['t', 'a', 's']]
+test('只有同伴席位、刚走完：回票夹从头到尾「已通关」「查看记录」，票不换样；老服务器没有那两格也一样', async () => {
+  for (const order of ORDERS) { const { hand, put } = await handed({ seats: [SEAT] }); assert.equal(hand.key, '_seat'); assert.equal(hand.row.topicCompleted, true); const { vm, seen } = land(hand, order, [], [SEAT]); assert.deepEqual(seen, ['已通关,查看记录,同伴席位,a.jpg'], order.join('')); assert.equal(put.at(-1).sub, '同伴席位'); assert.equal(vm.data.ticketList.length, 1) }
+})
+test('两张票都在、没带报名号：交回去的是自己那张；谁先回来都不换样、位置不动', async () => {
+  for (const order of ORDERS) { const { hand, put } = await handed({ seats: [SEAT], rows: [row()] }); assert.equal(hand.key, '_topic'); assert.equal(hand.row.id, 31); assert.equal(put.at(-1).sub, '城市定向'); const { vm, seen } = land(hand, order, [row()], [SEAT]); assert.deepEqual(seen, ['已通关,查看记录,城市定向,a.jpg'], order.join('')); assert.equal(vm.data.ticketList[vm.data.currentSwiperTicket].id, 31) }
+})
+test('带报名号：只认那个号，席位、同一条线路的别的单先到都不顶掉它', async () => {
+  for (const order of ORDERS) { const { hand } = await handed({ reg: '31', seats: [SEAT], rows: [row({ id: 77 })] }); assert.equal(hand.row.id, 31); const { vm, seen } = land(hand, order, [row({ id: 77 }), row()], [SEAT], true); assert.deepEqual(seen, ['已通关,查看记录,城市定向,a.jpg'], order.join('')); assert.equal(vm.data.ticketList[vm.data.currentSwiperTicket].id, 31) }
+})
+test('新服务器带了已通关两格的同伴席位：平时进票夹也写「已通关」；没走完的不写', () => {
+  for (const [o, go] of [[{ topicCompleted: true, clearState: 'CLEARED' }, '已通关,查看记录'], [{ topicCompleted: false, clearState: 'NOT_CLEARED' }, '未通关,开始游戏'], [{}, ',开始游戏']]) { const { vm } = land(null, ['s', 't', 'a'], [], [{ ...SEAT, ...o }]), t = vm.data.ticketList[0]; assert.equal([t.wTag, t.wGo].join(), go) }
+})
+test('封面先取到手机里：护照那张票、落回去的票第一格就用它；取不到照旧用原来的地址', async () => {
+  let got; global.wx.getImageInfo = (o) => { got = o }
+  try {
+    const { hand, put } = await handed({ reg: '31' }); assert.equal(got.src, 'a.jpg'); assert.equal(put.at(-1).image, 'a.jpg'); got.success({ path: '手机里/a.jpg' }); assert.equal(put.at(-1).image, '手机里/a.jpg')
+    const { seen } = land(hand, ['a', 't', 's'], [row()], [], true); assert.deepEqual(seen, ['已通关,查看记录,城市定向,手机里/a.jpg'])
+  } finally { delete global.wx.getImageInfo; G.ticketPic = null }
+})
+test('「查看记录」直接到护照：护照第一格画出来以前，票夹那张图一直盖着；画不出来、换了静态画面也揭开', (t) => {
+  for (const still of [false, true]) {
+    const c = cover(t), book = { data: { ready: false } }, stage = { data: {}, selectComponent: (s) => (s === '#run-passport' && !still ? book : null) }; c.page.selectComponent = () => stage
+    c.page.data.loading = false; c.page.data.dice.scene = 'boot'; c.go(100); c.page.data.dice.scene = 'passport'; c.page.data.order = 'read'; c.go(5000); assert.notEqual(c.page.data.enterIn.on, false); assert.equal(c.page.data.enterIn.fade, undefined, '还没开始淡')
+    if (still) stage.data.still = {}; else book.data.ready = true
+    c.page.data.chEnter = 'on'; c.go(2000); assert.equal(c.page.data.enterIn.fade, undefined, '章名那几下总控还藏着'); c.page.data.chEnter = ''; c.go(3000); assert.equal(c.page.data.enterIn.on, false); t.mock.timers.reset()
+  }
+})
+test('翻开的护照自己有返回：故事页那颗让开；头一回演的那次、别的画面照旧', () => {
+  const m = require(path.join(X, 'pages/play/utils/dice-run.js')).methods(() => {}, {}), set = [], p = { ...m, data: { dice: { on: true } }, _diceStage: { data: { d: { 'run-passport': { seen: true } } } }, setData(o) { set.push(o['dice.ownBack']); this.data.dice.ownBack = o['dice.ownBack'] } }
+  p._diceOwnBack('ending'); p._diceOwnBack('passport'); p._diceOwnBack('passport'); p._diceOwnBack('read'); p._diceStage.data.d['run-passport'].seen = false; p._diceOwnBack('passport'); p._diceOwnBack('book'); assert.deepEqual(set, [true, false, true])
+  assert.match(read('pages/play/index.wxml'), /class="rd-back [^>]*dice\.ownBack \? ';visibility:hidden'/)
+})

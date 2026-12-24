@@ -76,6 +76,8 @@ function create(page, { note, done, away }) {
       up = up || now()
       return now() - up > rise
     }
+    // 走完的再进来直接是护照：它第一格画出来以前，票夹那张图一直盖着，不露空纸、不露底下的故事页和另一个返回
+    if (d1.on && d1.scene === 'passport' && !d1.plain) { const s = page.selectComponent('#diceStage'), book = s && s.selectComponent('#run-passport'); if (!(book ? book.data.ready : s && s.data.still)) return false; if (d.chEnter && d.chEnter !== 'go') return false /* 章名那几下总控藏着 */; up = up || now(); return now() - up > (d.chEnter ? 900 : 0) }
     const open = (q) => !!(q && q.show)
     if (d.order === 'enter') return false
     return d.order !== 'gate' || open(d.chapterGate) || !!(d.chapterParas || []).length

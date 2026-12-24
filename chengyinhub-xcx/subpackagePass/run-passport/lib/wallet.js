@@ -36,14 +36,24 @@ const pick = (r) => ({ ...some(r, ROW), party: some(r.party, ['adultCount', 'chi
    还没读到、读不到，先用手上有的那几样，走同一个 words；读到了换成服务器那一行 */
 function createWallet({ page, send, put }) {
   const d = page.data, reg = String(d.regId || ''), topic = { id: d.topicId, name: d.topicName || '', imgUrl: d.topicCover || '', productType: d.productType };
-  let sure = false, busy = false, seq = 0, last = null, seat = null;
+  let sure = false, busy = false, seq = 0, last = null, seat = null, own = false, asked = '';
   const walked = () => { try { return Number((wx.getStorageSync('cy_run_progress') || {})[reg]) || 0; } catch (e) { return 0; } };
-  const show = (item) => { last = item; put(words(item, walked())); };
+  // 封面先取到手机里：护照上那张票、落回去的票第一格就有图（signup/index.js 的 picOf 读同一份）
+  const pic = (url) => {
+    const g = (typeof getApp === 'function' && getApp() || {}).globalData || {};
+    if (url && url !== asked && typeof wx.getImageInfo === 'function') { asked = url; wx.getImageInfo({ src: url, success: (r) => { if (!r || !r.path) return; g.ticketPic = { url, path: r.path }; if (seq >= 0 && last) show(last); }, fail() { asked = ''; } }); }
+    return g.ticketPic && g.ticketPic.url === url ? g.ticketPic.path : url;
+  };
+  // 走到这里就是走完了：服务器还没记上也按走完的写，回票夹不变回去
+  const show = (item) => { last = { ...item, topicCompleted: true, ...(item.clearState === 'NONE' ? null : { clearState: DONE }) }; const w = words(last, walked()); put({ ...w, image: pic(w.image) }); };
   async function read() {
     if (sure || busy) return;
     busy = true; seq += 1; const mine = seq;
     try {
-      const r = reg ? await send('/api/registration/info', 'POST', { id: reg }) : await send('/api/play/seat-invitations/mine', 'GET', {});
+      // 没带报名号进来的：同一条线路有自己的票就是它，没有才是同伴席位
+      const [r, l] = reg ? [await send('/api/registration/info', 'POST', { id: reg })] : await Promise.all([send('/api/play/seat-invitations/mine', 'GET', {}), Promise.resolve(send('/api/registration/list', 'POST', { owner_type: 1, pageNum: 1, pageSize: 20 })).catch(() => null)]);
+      const ticket = !reg && mine === seq && l && Number(l.code) === 200 && ((l.data || {}).rows || []).find((q) => q && String(q.ownerId) === String(topic.id) && Number(q.registrationStatus) === 2 && Number(q.paymentStatus) === 2);
+      if (ticket) { sure = own = true; show(ticket); return; }
       if (mine !== seq || !r || Number(r.code) !== 200 || !r.data) return;
       if (reg) { if (String(r.data.id) === reg) { sure = r.data.topicCompleted === true; show(r.data); } return; }
       const s = (Array.isArray(r.data) ? r.data : []).find((q) => q && Number(q.ownerType) !== 2 && String(q.ownerId) === String(topic.id));
@@ -57,7 +67,7 @@ function createWallet({ page, send, put }) {
     hand(owner) {
       if (!last || !owner) return null;
       const at = Date.now(), o = { ownerType: 1, ownerId: topic.id };
-      if (!reg) return { key: '_seat', row: seat || { ...o, invitationId: '0', topicName: topic.name, topicCover: topic.imgUrl }, owner: String(owner), at };
+      if (!reg && !own) return { key: '_seat', row: { topicCompleted: true, clearState: DONE, ...(seat || { ...o, invitationId: '0', topicName: topic.name, topicCover: topic.imgUrl }) }, owner: String(owner), at };
       return { key: Number(last.ownerType) === 2 ? '_activity' : '_topic', row: pick({ id: reg, ...o, registrationStatus: 2, paymentStatus: 2, ...last }), owner: String(owner), at };
     },
     free() { seq = -1; sure = true; },

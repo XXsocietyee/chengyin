@@ -189,7 +189,8 @@ Page({
      先对报名号,再对线路,同伴席位排最后。没到时候就给 false,屏上还是交接的那张,位置不动 */
   _handOver(real) {
     const h = this._hand, s = h.show, same = real.filter(t => routeOf(t) === s.route);
-    const t = s.id && real.find(x => exactRegistrationId(x.id) === s.id) || same.find(x => !x.wSeat) || same[0];
+    const own = this._topic || {}, more = own.state === 'loading' || (own.state === 'ready' && own.more);   // 自己的票还没读完:先到的同伴席位、别的单不顶掉屏上这张
+    const t = s.id && real.find(x => exactRegistrationId(x.id) === s.id) || !more && (same.find(x => !x.wSeat) || same[0]);
     if (t) {
       if (t.wImg && s.img && t.wImg !== s.img && h.pic !== t.wImg && typeof wx.getImageInfo === 'function') {   // 换了一张封面:先取下来
         if (h.ask !== t.wImg) { h.ask = t.wImg; const done = () => { if (this._hand === h && h.ask === t.wImg && !this._unloaded) { h.pic = t.wImg; this.rebuildTicketList(); } }; wx.getImageInfo({ src: t.wImg, success: done }); }
@@ -408,7 +409,7 @@ Page({
       const act = Number(s.ownerType) === 2;
       return {
         id: 'seat-' + s.invitationId, kind: act ? 'activity' : 'topic', wSeat: true,
-        registrationStatus: 2, paymentStatus: 2, ownerId: s.ownerId, topicId: s.topicId,
+        registrationStatus: 2, paymentStatus: 2, ownerId: s.ownerId, topicId: s.topicId, topicCompleted: s.topicCompleted === true, clearState: s.clearState,   // 老服务器没有后两格:照旧不写
         cmsTopic: act ? null : { id: s.ownerId, name: s.topicName || '', imgUrl: s.topicCover || '' },
         cmsActivity: act ? { id: s.ownerId } : null,
         wKey: 'seat-' + s.invitationId, wTitle: s.topicName || '—', wImg: s.topicCover || '',
@@ -421,7 +422,7 @@ Page({
       if (!id) return true;
       if (seen.has(id)) return false;
       seen.add(id); return true;
-    }).map(item => {
+    }).map(item => { const at = picOf(item.wImg); return at === item.wImg ? item : Object.assign({}, item, { wImg: at }); }).map(item => {
       if (!won || routeOf(item) !== won.route || (won.id && !item.wSeat && exactRegistrationId(item.id) !== won.id)) return item;
       const more = {};
       if (won.over && !item.topicCompleted) Object.assign(more, { topicCompleted: true, clearState: won.state || 'CLEARED' });
@@ -1114,6 +1115,8 @@ function ticketView(item) {
   }
   return view;
 }
+/* 护照先取到手机里的那张封面(playrun/story/wallet.js):同一个地址就用手机里那份,第一格就有图 */
+function picOf(url) { const p = appGlobal.ticketPic; return p && url && p.url === url ? p.path : url; }
 /* 外观:look_json 的 style;没配、读不懂是星尘(与 pages/play/utils/theme-look.js 同一口径) */
 function lookStyle(json) {
   let style = '';
