@@ -185,6 +185,8 @@ final class Phone {
         JsonNode state = RaceWorld.read(row.getStateJson());
         TreeSet<Long> done = new TreeSet<>();
         state.path("completedNodeIds").forEach(one -> done.add(one.asLong()));
+        // 上一次补完是几点几分,每次跑都不同
+        if (state.path("diceRun").isObject()) ((ObjectNode) state.get("diceRun")).remove("ballAt");
         return "status=" + row.getStatus() + " now=" + row.getCurrentNodeId() + " done=" + done + " run=" + sorted(state.path("diceRun"));
     }
 

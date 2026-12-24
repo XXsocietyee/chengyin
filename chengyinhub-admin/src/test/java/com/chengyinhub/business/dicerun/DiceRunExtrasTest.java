@@ -95,6 +95,38 @@ class DiceRunExtrasTest {
         assertTrue(words(g).startsWith("[撞回来的 +2, 答错 -1, "), words(g));
     }
 
+    @Test
+    void nudgeAndTouchHaveTheirOwnWords() throws Exception {
+        Game g = started("{'afterStop':1}".replace('\'', '"'), 14, 4, 7, 3);
+        g.dice.addAll(Arrays.asList(1, 9));
+        g.play("{'op':'touch','stop':1}");
+        g.play("{'op':'stop','stop':1,'kind':'photo'}");
+        g.play("{'op':'roll','at':'mid'}");
+        g.play("{'op':'nudge','at':'mid','seq':0}");
+        assertEquals("[差一点，补上 -1, 走到铃声铺二楼的 -1, 摸到的 -1, 摸到的 +1]", words(g));
+    }
+
+    /** 每一面都试一遍:四样各五面;剩三样时 19、20 作废再掷,各六面。 */
+    @Test
+    void everyFindHasTheSameChance() throws Exception {
+        for (int full = 0; full < 2; full++) {
+            java.util.Map<String, Integer> seen = new java.util.TreeMap<>();
+            for (int n = 1; n <= 20; n++) {
+                Game g = started("{}", 14, 4 + full, 8, 2 - full);
+                g.dice.add(n);
+                if (full == 1 && n > 18) {
+                    g.dice.add(1);
+                    assertTrue(g.play("{'op':'touch','stop':1}"));
+                    assertTrue(g.dice.isEmpty(), "作废了要再掷");
+                    continue;
+                }
+                assertTrue(g.play("{'op':'touch','stop':1}"));
+                seen.merge(g.view().get("touched").get(0).get("got").asText(), 1, Integer::sum);
+            }
+            assertEquals(full == 0 ? "{hp=5, item=5, next=5, sta=5}" : "{item=6, next=6, sta=6}", seen.toString());
+        }
+    }
+
     /** 同一层里的样例:字、道具名和 samples.json 里写的一样。 */
     @Test
     void sampleWordsAndItemsMatch() throws Exception {
@@ -104,6 +136,8 @@ class DiceRunExtrasTest {
             if (!sample.path("log").isArray()) continue;
             ObjectNode run = JSON.createObjectNode();
             for (String key : new String[]{"log", "items", "passes", "swaps", "misses", "tally", "judges"}) run.set(key, sample.get(key).deepCopy());
+            run.set("touched", sample.get("touched"));
+            run.set("next", sample.get("next"));
             for (JsonNode one : run.get("log")) ((ObjectNode) one).remove("text");
             for (JsonNode one : run.get("items")) if (!one.has("from")) ((ObjectNode) one).remove(Arrays.asList("name", "stat", "d"));
             if (sample.get("judge").isObject()) run.set("judgeAt", sample.get("judge").get("stop"));
@@ -158,7 +192,7 @@ class DiceRunExtrasTest {
     void anUnstartedRunHasEmptyExtrasAndStaysEmpty() {
         ObjectNode run = DiceRunEngine.state(null);
         ObjectNode view = DiceRunExtras.view(run, "阿蓬", stop -> null);
-        assertEquals("{\"items\":[],\"passes\":{},\"swaps\":0,\"judge\":null,\"judges\":{},\"log\":[],\"misses\":{},\"tally\":{\"first\":0,\"wrong\":0,\"act\":0}}", view.toString());
+        assertEquals("{\"items\":[],\"passes\":{},\"swaps\":0,\"touched\":[],\"next\":0,\"judge\":null,\"judges\":{},\"log\":[],\"misses\":{},\"tally\":{\"first\":0,\"wrong\":0,\"act\":0}}", view.toString());
         assertTrue(run.isEmpty());
     }
 
@@ -180,6 +214,7 @@ class DiceRunExtrasTest {
         ObjectNode view() {
             ObjectNode view = DiceRunEngine.view(rules, run, road());
             view.setAll(DiceRunExtras.view(run, "豆芽", stop -> "铃声铺二楼的窗台"));
+            view.put("canTouch", DiceRunExtras.canTouch(run, road()));
             view.set("good", JSON.valueToTree(DiceRunEngine.good(run)));
             return view;
         }
@@ -190,6 +225,8 @@ class DiceRunExtrasTest {
             if ("other".equals(s.path("by").asText())) throw new DiceRunEngine.Refusal("DR_NOT_YOURS", "找不到这一局");
             String op = s.get("op").asText();
             if (Arrays.asList("check", "hint", "look", "item", "ask").contains(op)) return DiceRunExtras.apply(rules, run, op, args(s), answers(s));
+            IntSupplier d20 = () -> { assertFalse(dice.isEmpty(), "多掷了一次"); return dice.poll(); };
+            if ("touch".equals(op)) return DiceRunExtras.touch(run, road(), s.path("stop").asInt(), d20);
             ObjectNode before = run.deepCopy();
             String at = s.path("at").asText();
             String kind = s.path("kind").asText(null);
@@ -197,7 +234,6 @@ class DiceRunExtrasTest {
             int seq = s.path("seq").asInt();
             boolean clean = s.path("clean").asBoolean();
             boolean changed;
-            IntSupplier d20 = () -> { assertFalse(dice.isEmpty(), "多掷了一次"); return dice.poll(); };
             switch (op) {
                 case "start": changed = DiceRunEngine.start(rules, run, s.path("pet").asText(null), d20); break;
                 case "points": changed = DiceRunEngine.points(rules, run, s.get("hp").intValue(), s.get("sta").intValue(), s.get("luck").intValue()); break;
@@ -217,6 +253,7 @@ class DiceRunExtrasTest {
                 case "deed": changed = DiceRunEngine.deed(rules, run, road(), stop, s.path("hint").asBoolean()); break;
                 case "roll": changed = DiceRunEngine.roll(rules, run, road(), at, d20); break;
                 case "reroll": changed = DiceRunEngine.reroll(rules, run, at, seq, d20); break;
+                case "nudge": changed = DiceRunEngine.nudge(rules, run, at, seq); break;
                 case "accept": changed = DiceRunEngine.accept(rules, run, at); break;
                 case "heal": changed = DiceRunEngine.heal(rules, run, s.path("what").asText(), seq); break;
                 case "side": clean = s.path("right").asBoolean(); changed = DiceRunEngine.side(rules, run, seq, clean, kind); break;

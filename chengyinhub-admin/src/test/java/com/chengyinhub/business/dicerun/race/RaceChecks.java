@@ -62,12 +62,21 @@ final class RaceChecks {
         boolean changes = outs.get(0).ok() && !another && !"开局 再来一次".equals(step.name());
         assertEquals(changes ? 1 : 0, added, "登记了几行动作");
         // 和只发一次比:骰子用留下来的那一颗
-        final int kept = step.die() == 0 || !changes ? 0 : kept(outs.get(0).view(), step);
+        final int kept = step.die() == 0 || !changes ? 0 : step.name().startsWith("摸一件") ? touched(stage, step, outs) : kept(outs.get(0).view(), step);
         if (kept > 0) assertTrue(outs.stream().anyMatch(out -> out.dice().contains(kept)), "存下的 " + kept + " 不是任何一个线程掷的");
         Phone once = stage.copy().dice(kept == 0 ? step.die() : kept);
         step.send().to(once, stage.seen);
         assertEquals(once.stored(), owner.stored(), "8 个线程同一刻发,和只发一次的结果不一样");
         return thrown;
+    }
+
+    /** 摸一件的回应里没有骰面:挑一颗线程掷过的,单独摸一次能摸到同一样的。 */
+    private static int touched(RaceStage stage, Step step, List<Phone.Out> outs) {
+        JsonNode got = outs.get(0).view().path("touched");
+        for (Phone.Out out : outs) for (int n : out.dice()) {
+            if (n <= 18 && step.send().to(stage.copy().dice(n), stage.seen).view().path("touched").equals(got)) return n;
+        }
+        throw new AssertionError("存下的 " + got + " 不是任何一个线程摸到的");
     }
 
     private static int kept(JsonNode view, Step step) {

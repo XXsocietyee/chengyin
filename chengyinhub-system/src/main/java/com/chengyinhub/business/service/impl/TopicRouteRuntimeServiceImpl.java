@@ -5003,6 +5003,17 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 DiceRunExtras.after(rules, run, before, op, 0, "", false, false);
                 return "dr:reroll:" + at + ":" + seq;
             }
+            case "nudge": {
+                int seq = diceInt(args, "seq");
+                if (!DiceRunEngine.nudge(rules, run, at, seq)) return null;
+                DiceRunExtras.after(rules, run, before, op, 0, "", false, false);
+                // 再掷以后 seq 从 0 重新数,编号里要带上是第几次掷的那一颗
+                return "dr:nudge:" + at + ":" + run.path(at).path("rerolls").asInt() + ":" + seq;
+            }
+            case "touch": {
+                int stop = diceInt(args, "stop");
+                return DiceRunExtras.touch(run, dice.road, stop, d20) ? "dr:touch:" + stop : null;
+            }
             case "accept":
                 return DiceRunEngine.accept(rules, run, at) ? "dr:accept:" + at : null;
             case "heal": {

@@ -731,6 +731,53 @@ class DiceRunRuntimeTest {
     }
 
     @Test
+    void luckLiftsTheDieAndCountsAgainAfterARethrow() {
+        roll(14);
+        act("start");
+        act("points", "hp", 4, "sta", 5, "luck", 5);
+        walk("LONG");
+        walk("COMPLETED");
+        roll(7);
+        JsonNode first = act("roll", "at", "mid");
+        assertEquals(13, first.path("mid").path("total").asInt());
+        assertTrue(first.path("mid").path("canNudge").asBoolean());
+        refused("DR_BAD_REQUEST", 400, () -> act("nudge", "at", "mid"));
+        JsonNode once = act("nudge", "at", "mid", "seq", 0);
+        assertEquals(once, act("nudge", "at", "mid", "seq", 0), "连点只算一次");
+        assertEquals(4, once.path("stat").path("luck").asInt());
+        roll(8);
+        assertEquals(0, act("reroll", "at", "mid", "seq", 0).path("mid").path("nudges").asInt());
+        // 新的一颗又从 0 数,不能当成前面那次的重发
+        JsonNode again = act("nudge", "at", "mid", "seq", 0);
+        assertEquals(15, again.path("mid").path("total").asInt());
+        assertEquals(3, again.path("stat").path("luck").asInt());
+        JsonNode won = act("nudge", "at", "mid", "seq", 1);
+        assertTrue(won.path("mid").path("ok").asBoolean() && won.path("side").isObject());
+        assertEquals(won, state());
+        refused("DR_SETTLED", 409, () -> act("nudge", "at", "mid", "seq", 2));
+        assertEquals(3, jdbc.queryForObject("select count(*) from topic_route_action where action_id like 'dr:nudge:%'", Integer.class));
+    }
+
+    @Test
+    void aStopIsTouchedOnceAndTwoPhonesGetTheSameThing() {
+        JsonNode before = started(14);
+        assertTrue(before.path("canTouch").asBoolean());
+        refused("DR_ORDER", 409, () -> act("touch", "stop", 2));
+        refused("DR_BAD_REQUEST", 400, () -> act("touch"));
+        roll(1, 4); // 这边先掷到体力,但另一台先登记,摸到小东西
+        otherPhone = () -> act("touch", "stop", 1);
+        JsonNode mine = act("touch", "stop", 1);
+        assertEquals("[{\"stop\":1,\"got\":\"item\",\"id\":\"cake\"}]", mine.path("touched").toString());
+        assertEquals(before.path("stat").path("luck").asInt() - 1, mine.path("stat").path("luck").asInt());
+        assertEquals(mine, act("touch", "stop", 1));
+        assertEquals(mine, state());
+        assertFalse(mine.path("canTouch").asBoolean());
+        JsonNode used = act("item", "do", "use", "stop", 1, "from", "touch");
+        assertEquals("[]", used.path("items").toString());
+        assertEquals(before.path("stat").path("sta").asInt() + 2, used.path("stat").path("sta").asInt());
+    }
+
+    @Test
     void deedIsPaidOnce() {
         JsonNode before = started(14);
         JsonNode after = act("deed", "stop", 1);

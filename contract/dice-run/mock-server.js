@@ -42,7 +42,7 @@ const FORK = { 1: [2], 2: [3, 4], 3: [5], 4: [5], 5: [7, 8], 7: [], 8: [] }
 const ANSWER = { match: [['a', '1'], ['b', '2'], ['c', '3'], ['d', '4']], sorting: { cats: ['x', 'y', 'z'], placement: { a: 'x', b: 'y', c: 'z', d: 'x', e: 'y' } }, order: ['a', 'b', 'c', 'd'], spell: '等她来' }
 const FAIL = { match: '这两样对不上。', sorting: '有一件放错了边。', order: '有一处接不上。', spell: '再听一遍。' }
 const SENT = { choice: { optionId: 'a' }, image: { optionId: 'a' }, story: { path: ['a'] }, match: { pairs: ANSWER.match }, sorting: { placement: ANSWER.sorting.placement }, order: { order: ANSWER.order }, spell: { text: ANSWER.spell } }
-const MSG = { DR_FULL: [409, '已经是满的'], DR_BAG_FULL: [409, '背包满了，先用掉或丢掉一件'], DR_BAD_REQUEST: [400, '参数不对'], DR_POINTS: [400, '点数加起来不对'], DR_NOT_YOURS: [404, '找不到这一局'], DR_OFF: [409, '这个主题不掷骰'], DR_ORDER: [409, '还没到这一步'], DR_ZERO: [409, '先恢复一下'], DR_NO_STA: [409, '没有体力可以再掷了'], DR_TOO_SOON: [409, '再弹一会儿'], DR_NO_LUCK: [409, '没有幸运可以烧了'], DR_SETTLED: [409, '已经定了'], DR_ENDED: [409, '这一局已经结束'], DR_CONFLICT: [409, '刚刚有别的操作，再看一眼'], DR_LOGIN: [401, '请先登录'], DR_NEED_UPDATE: [409, '请更新小程序'], DR_WAIT: [409, '歇一会儿再来'] }
+const MSG = { DR_FULL: [409, '已经是满的'], DR_BAG_FULL: [409, '背包满了，先用掉或丢掉一件'], DR_BAD_REQUEST: [400, '参数不对'], DR_POINTS: [400, '点数加起来不对'], DR_NOT_YOURS: [404, '找不到这一局'], DR_OFF: [409, '这个主题不掷骰'], DR_ORDER: [409, '还没到这一步'], DR_ZERO: [409, '先恢复一下'], DR_NO_STA: [409, '没有体力可以再掷了'], DR_TOO_SOON: [409, '再弹一会儿'], DR_NO_LUCK: [409, '幸运不够'], DR_SETTLED: [409, '已经定了'], DR_ENDED: [409, '这一局已经结束'], DR_CONFLICT: [409, '刚刚有别的操作，再看一眼'], DR_LOGIN: [401, '请先登录'], DR_NEED_UPDATE: [409, '请更新小程序'], DR_WAIT: [409, '歇一会儿再来'] }
 const games = new Map(); let nextId = 9000001, dice = [], fail = null, slow = 0, off = false, serial = 0
 const d20 = () => dice.length ? dice.shift() : 1 + require('crypto').randomInt(20)
 const fill = (v, pet) => JSON.parse(JSON.stringify(v).split('{pet}').join(NAME[pet] || NAME.peng))
@@ -56,7 +56,7 @@ function full(g, peek) {
     v: 1, enabled: true, sessionId: g.id, stateVersion: g.ver, pet: v.pet, phase: v.phase, canRoll: v.canRoll, road: Object.assign({}, v.road, { nodeId: String(9000 + (v.road.now || r.done[r.done.length - 1])), chapterId: String(700 + Math.ceil((v.road.now || r.done[r.done.length - 1]) / 2)) }), answers: r.done.map(n => ({ stop: n, nodeId: String(9000 + n), kind: g.kinds[n] || null, payload: g.sent[n] || null })), stat: v.stat, caps: R.CAP, zero: v.zero, heals: v.heals,
     healTo: { hp: r.cfg.heal.hp, sta: r.cfg.heal.sta, hits: 3, ball: BALL }, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed }, place: { afterStop: r.cfg.afterStop, afterLine: 1, afterChapter: '', afterKey: '', quiet: r.cfg.quietStops, noBall: [] },
     start: die('start', v.start), suggest: v.phase === 'POINTS' ? R.suggest(v.start.base) : null, mid: die('mid', v.mid), end: die('end', v.end), deeds: v.deeds, made: v.made, gifts: v.gifts,
-    items: v.items, passes: v.passes, swaps: v.swaps, judge: v.judge, judges: v.judges, words: r.done.filter(n => g.kinds[n] === 'order').map(n => ({ stop: n, text: '灯' })), log: v.log.map(l => Object.assign({}, l, { text: R.LOGTEXT(l, NAME[pet], '第 ' + l.stop + ' 站') })), tally: v.tally, misses: v.misses, say: T.say,
+    items: v.items, passes: v.passes, swaps: v.swaps, touched: v.touched, next: v.next, canTouch: v.canTouch, judge: v.judge, judges: v.judges, words: r.done.filter(n => g.kinds[n] === 'order').map(n => ({ stop: n, text: '灯' })), log: v.log.map(l => Object.assign({}, l, { text: R.LOGTEXT(l, NAME[pet], '第 ' + l.stop + ' 站') })), tally: v.tally, misses: v.misses, say: T.say,
     hasClue: r.cfg.hasClue !== false, clue: won(v.start) || won(v.mid) ? T.clue : null, miss: v.mid && v.mid.final && !v.mid.ok ? T.miss : null,
     side: v.side ? { title: T.side.title, lines: T.side.lines, tries: v.side.tries, done: v.side.done, hints: HINTS.slice(0, v.side.hints), hintLeft: HINTS.length - v.side.hints, question: { kind: 'story', kit: 'branch', config: { enabled: true, steps: [{ id: 's1', title: T.side.title, body: T.side.q, terminal: false, options: T.side.options }] } }, reply: v.side.done ? T.side.reply : null, gift: v.side.done ? T.side.gift : null } : null,
     ending: v.good === null ? null : v.good ? { version: 'whole', endingId: 'e1', replace: false, lines: T.win } : g.plain ? { version: 'plain', endingId: 'e1', replace: false, lines: [] } : { version: 'regret', endingId: 'e1', replace: true, lines: T.bad },
@@ -80,8 +80,10 @@ function act(g, op, p) {
   const o = { op }
   if (op === 'start') o.pet = p.pet
   if (op === 'points') ['hp', 'sta', 'luck'].forEach(k => { o[k] = num(p[k]) })
-  if (['roll', 'reroll', 'accept'].includes(op)) o.at = p.at
+  if (['roll', 'reroll', 'accept', 'nudge'].includes(op)) o.at = p.at
   if (op === 'reroll') o.seq = p.seq === undefined ? 0 : num(p.seq)
+  if (op === 'nudge') o.seq = num(p.seq)
+  if (op === 'touch') o.stop = num(p.stop)
   if (op === 'heal') { o.what = p.what; o.seq = num(p.seq) }
   if (op === 'deed') { o.stop = num(p.stop); o.hint = g.hints.has(o.stop) }
   if (op === 'side') {
@@ -97,7 +99,7 @@ function act(g, op, p) {
   if (op === 'look') { o.stop = num(p.stop); g.hints.delete(o.stop) }
   if (op === 'check') { let c = {}; try { c = JSON.parse(p.payload || '{}') } catch (_) { throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' }) }
     const kind = c.pair ? 'match' : c.rows ? 'sorting' : c.text !== undefined ? 'spell' : 'order'; Object.assign(o, c, { stop: num(p.stop), seq: num(p.seq), kind, fail: String(p.fail) !== '0' ? FAIL[kind] : '', word: kind === 'order' ? '末班船' : '', answer: ANSWER[kind] }) }
-  if (['heal', 'reroll', 'side', 'hint', 'check'].includes(op)) if (Number.isNaN(o.seq)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
+  if (['heal', 'reroll', 'nudge', 'side', 'hint', 'check'].includes(op)) if (Number.isNaN(o.seq)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
   if (op === 'stop' || op === 'wrong') { o.stop = p.stop ? num(p.stop) : g.r.now; o.kind = p.kind || 'choice'; o.clean = p.clean === '1' || p.clean === 'true'; o.skip = p.skip === '1' || p.skip === 'true'
     if (op === 'stop' && p.topicId === '5') {
       if (o.stop !== g.r.now && !g.r.done.includes(o.stop)) throw Object.assign(new Error(), { code: 'DR_ORDER' })
@@ -153,7 +155,7 @@ function route(method, path, p) {
     if (p.topicId === '0' || (off && full(g).phase !== 'DONE')) return op === 'state' ? yes({ v: 1, enabled: false }) : no('DR_OFF')
     if (p.sessionId && ![g.id, full(g).sessionId].includes(String(p.sessionId))) return no('DR_NOT_YOURS')
     if (op === 'state') return yes(full(g, p.pet))
-    if (!['start', 'points', 'roll', 'reroll', 'accept', 'heal', 'deed', 'side', 'check', 'hint', 'item', 'ask'].includes(op)) return no('DR_BAD_REQUEST')
+    if (!['start', 'points', 'roll', 'reroll', 'nudge', 'accept', 'heal', 'deed', 'touch', 'side', 'check', 'hint', 'item', 'ask'].includes(op)) return no('DR_BAD_REQUEST')
     const f = fail && fail.times-- > 0 ? fail.code : ''; if (fail && fail.times <= 0) fail = null
     if (f === 'DROP') return { drop: true }
     if (f && f !== 'LOST') return no(f)
