@@ -94,7 +94,7 @@ const TURN = (() => {
   const PAGES = 2; let dbg = null;   // dbg：截图和录像用
   /* 接到书上：把第一页的照片、贴纸和第二页的东西登记成点得开的 */
   function attach(o) { const {W, H, T, B, X, LX, rm, things, thing, name} = o, more = [], pages = X.more && X.more.last ? PAGES : 2, S0 = [...(B.pics || []), ...B.cards].map((q, ci) => q.print || q.pet ? {s: 0, up: 1, ci, x: q.x - W / 2, y: -q.y, w: q.pw || q.w, h: q.ph || q.h, rz: q.r / RAD, z: q.print ? 0 : 2, ...PEEL.card(T, q, B, name)} : null).filter(Boolean); let H_ = null, nm = -1;
-    const t = dbg = make({...o, stiff: LX && LX.stiff, pages, items: () => [...things, ...more], hits: () => { if (nm !== more.length) { nm = more.length; H_ = [...S0, ...[...things, ...more].filter(q => q.it).map(q => ({s: q.s, up: q.up, ...q.hit, src: q, ...q.it}))]; } return H_; }});
+    const t = dbg = make({...o, pages, items: () => [...things, ...more], hits: () => { if (nm !== more.length) { nm = more.length; H_ = [...S0, ...[...things, ...more].filter(q => q.it).map(q => ({s: q.s, up: q.up, ...q.hit, src: q, ...q.it}))]; } return H_; }});
     if (pages > 2) (LX && LX.last || PEEL.last)(T, {w: W, h: H, rm, ink: B.ink}).then(L => { if (!X.dead) { L.forEach(q => more.push(thing(q, 2))); t.on && t.mark(); } }).catch(e => console.error('turn last', e)); return t; }
   return {PAGES, make, attach, get dbg() { return dbg; }};
 })();
