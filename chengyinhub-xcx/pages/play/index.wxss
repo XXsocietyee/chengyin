@@ -1565,6 +1565,8 @@ page { background: var(--cy-color-bg-page); }
 .radar__hit, .story-map, .story-map__map { left: 0; top: 0; right: 0; bottom: 0; }
 .story-map{ position:fixed; z-index:108; background:var(--lk-bg, #000000); } /* ds-ok 压过 .chfull(106),低于结局卡(110) */
 .story-map__map{ position:absolute; }
+.story-map__spot{ position:absolute; box-sizing:border-box; border-radius:50%; }
+.story-map__spot.is-on{ border:2px solid #FFFFFF; } /* ds-ok 选中的那一站 */
 /* 第九轮 m2 第 2 项:同场队伍头像一排(原型 m-team .mz-rail),点一队地图跟随 */
 .fx-card3d__back, .team-rail, .finsheet__records { display: flex; flex-direction: column; gap: var(--cy-space-3); }
 .team-rail, .story-map__card { position: absolute; right: var(--cy-page-x); }
