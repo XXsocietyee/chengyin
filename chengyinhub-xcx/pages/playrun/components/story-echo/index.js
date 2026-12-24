@@ -21,13 +21,18 @@ Component({
     detached() { this._up = false; this._turn = (this._turn || 0) + 1; this._free(); },
   },
   methods: {
+    /** 行首圆记号此刻在屏上的位置，题里的成品图收进它 */
+    spot(cb) { this.createSelectorQuery().select('.ec__m').boundingClientRect((r) => cb(r && r.width > 0 ? r : null)).exec(); },
     _sync() {
       if (!this._up) return;
       const p = this.properties;
       if (!p.show) { this._sig = ''; this._turn = (this._turn || 0) + 1; this._free(); this.setData({ m: null, rows: [], dot: '', busy: false }); return; }
       const m = model.view(p.data), lk = model.lookOf(p.look), pal = model.palOf(p.pal);
-      const sig = JSON.stringify([m, lk, pal, p.font]);
-      if (sig === this._sig) return;
+      const sig = JSON.stringify([Object.assign({}, m, { misses: null, clean: null }), lk, pal, p.font]), o = { look: lk, pal };
+      if (sig === this._sig) {   // 只是记号变了（又走完一站）：字不重画，不闪
+        if (model.dotKey(m, o) !== model.dotKey(this.data.m, o)) { this.setData({ m }); this._mark(m, o, this._turn); }
+        return;
+      }
       this._sig = sig;
       const turn = this._turn = (this._turn || 0) + 1;
       this._free();
@@ -40,7 +45,7 @@ Component({
     },
     /* 行首那个圆记号。没画好、画不出来时是一个素圆 */
     _mark(m, o, turn) {
-      const alive = () => this._up && this._turn === turn, key = model.dotKey(m, o), hit = press.get(key);
+      const key = this._face = model.dotKey(m, o), alive = () => this._up && this._turn === turn && this._face === key, hit = press.get(key);
       if (hit) { this.setData({ dot: hit.src }); return; }
       press.turn(() => (alive() ? this._shot({ w: dot.SIZE, h: dot.SIZE, k: this._dpr() }, (g, k) => {
         g.setTransform(k, 0, 0, k, (dot.SIZE / 2) * k, (dot.SIZE / 2) * k);
@@ -100,6 +105,8 @@ Component({
       });
     },
     _box(sel) { return new Promise((ok) => this.createSelectorQuery().select(sel).boundingClientRect((r) => ok(r)).exec()); },
+    /** 整块的顶边、写的那句的位置，屏幕坐标 */
+    where() { return Promise.all([this._box('.ec'), this._box('.ec__ink')]).then(([box, row]) => (box && row ? { top: box.top, x: row.left, y: row.top, w: row.width } : null)); },
     _free() { if (this._cv) { this._cv.width = this._cv.height = 0; this._cv = null; } },
     /* 图丢了（临时文件被清）：这一句先显示普通文字，再补画一次 */
     lost(e) {

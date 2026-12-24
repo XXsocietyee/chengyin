@@ -4,6 +4,7 @@ const shape = (s, i) => { let w = 0, x = 0; s.seq.forEach((q, j) => { const L = 
 function show(s) { s.st = 'show'; s.k = 0; s.t0 = 0; s.lit = s.seq.map(() => 0); K.later(s, 420, 'beat', 0); }
 function next(s) { s.seq = Array.from({ length: 3 + s.round + s.lv }, () => K.rnd(s) < .42 ? 1 : 0); if (s.seq.indexOf(1) < 0) s.seq[1] = 1; if (s.seq.indexOf(0) < 0) s.seq[0] = 0; show(s); }
 module.exports = K.define('code', {
+  pu: 3.4,
   init(s) { Object.assign(s, { round: 0, life: 3, seq: [], k: 0, st: 'show', t0: 0, lit: [], pop: null, down: 0 }); K.place(s, D, .9, .92); K.side(s, 14); next(s); },
   on: {
     beat(s, i) { if (i >= s.seq.length) return K.later(s, 350, 'you'); const T = s.seq[i] ? 420 : 130; K.act(s, 'poke'); K.hop(s, 0); s.lit[i] = 1; s.pop = { i, t: s.t }; s.down = 1; K.tone(s, 660, T / 1000, .16); K.buzz(s, s.seq[i] ? 'stomp' : 'tick'); K.squash(s, -3); K.later(s, T, 'rise'); K.later(s, T + 170, 'beat', i + 1); },
@@ -25,11 +26,10 @@ module.exports = K.define('code', {
   step(s) { if (s.st === 'you' && !s.t0 && s.idle >= K.IDLE) show(s); },
   view(s) {
     /* 亮起来的那一格先胀大再缩回去 */
-    const y = s.prop.top + 2.2, d = s.prop.d, big = i => s.pop && s.pop.i === i && !s.reduced ? 1 + .35 * Math.exp(-(s.t - s.pop.t) / 111) : 1;
+    const y = s.prop.top + 2.2, [d, X] = s.prop.to, big = i => s.pop && s.pop.i === i && !s.reduced ? 1 + .35 * Math.exp(-(s.t - s.pop.t) / 111) : 1;
     return {
-      things: [K.propView(s, { press: s.down, mv: { down: s.down, open: s.round / 3 } })], prog: { n: s.round, of: 3 }, left: s.life,
-      marks: s.seq.map((q, i) => Object.assign({ long: q, on: s.lit[i], bad: s.st === 'bad' && i === s.k ? 1 : 0, now: s.st === 'you' && i === s.k ? 1 : 0 }, K.C.put(s.cam, d, K.clamp(s.prop.x, -.9, .9) + shape(s, i), y - .42 * (big(i) - 1), (q ? 2.3 : .85) * big(i), .84 * big(i)))),
-      hint: s.st === 'you' && !s.t0 && s.k === 0 && !s.round ? { kind: 'tap', at: [K.spotAt(s, d, s.prop.x, s.prop.top * .62)], u: +((s.t % 1400) / 1400).toFixed(3), still: s.reduced } : null
+      things: [K.propView(s, { press: s.down, mv: { down: s.down, open: s.round / 3 } })].concat(s.seq.map((q, i) => { const z = big(i), L = (q ? 2.3 : .85) * z, r = .42 * z, x = K.clamp(X, -.9, .9) + shape(s, i); return Object.assign({ id: 'm' + i, img: 'x:bar', on: s.lit[i], d, X: x, Y: y, L, r }, K.C.put(s.cam, d, x, y - r, L, r * 2)); })), prog: { n: s.round, of: 3 }, left: s.life,
+      hint: s.st === 'you' && !s.t0 && s.k === 0 && !s.round ? { kind: 'tap', at: [K.spotAt(s, d - 2, X, s.prop.top * .62)], u: +((s.t % 1400) / 1400).toFixed(3), still: s.reduced } : null
     };
   }
 });

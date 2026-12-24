@@ -8,6 +8,7 @@ const base = () => ({ show: true, look: 'cyber', pal: 'default', run: P.S['路�
 exports.run = async ctx => {
   const o = []
   for (const a in COMP) {
+    if (a === 'die' || a === 'win') continue;   // 骰子和输赢画在较量那块画布上，没有自己的组件，跟着较量一起拆
     if (!ctx.has(a)) { o.push(miss(COMP[a] + ' 拆掉不留东西', COMP[a])); continue }
     try { let e = ''; const grow = [];
       for (let i = 0; i < 30 && !e; i++) { let q; if (a === 'duel') { if (i > 5) break; q = await P.duel(ctx.files, 'mid', { seed: i + 1, hold: 1 }) } else q = enter[a](ctx, ctx.files); await q.host.clock.run([20, 700, 2400][i % 3]); q.h.detach(); await q.host.clock.run(400); const n = q.host.clock.size(), l = q.host.listeners(), g = q.host.glLive(), m = q.host.book.motion; if (n || l || g || m) e = `第 ${i + 1} 次：定时器 ${n}（${[...new Set(q.host.clock.left())]}）、监听 ${l}、显存对象 ${g}、感应${m ? '没停' : '停了'}`; else if (q.h.c.late) e = `拆掉以后还 setData ${q.h.c.late} 次`; if (q.h.c.extra) grow.push(...q.h.c.extra) }

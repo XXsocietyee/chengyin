@@ -4,18 +4,19 @@
 //   const Z = gait(look, { C, W, H, y0, dpr, top });   一次进场一个
 //   const story = chars(ctx, from, C) 或 fromText(ctx, 题面, {…});
 //   clock.kick(() => { const r = enter('order', ctx, clock.now() - t0, story, Z); … return r < 2; });
-// enter 回 0 还在变 | 1 题可以出来了（上面还有一点没散完）| 2 演完，把画布拿掉。最长 1.2 秒。
+// enter 回 0 还在变 | 1 题可以出来了（上面还有一点没散完）| 2 演完，把画布拿掉。最长 1.2 秒，排序 1.3 秒，句号 1.7 秒。
 const { mix, ease, mixHex } = require('./u.js');
 const { pack, unpack, worn } = require('./pack.js');
 const pen = require('./pen.js');
 
 const { seg, out: eo, in: ei, io, back } = ease;
 const END = 1.2;
+const endOf = (kind) => ({ 'choice-dot': 1.7, order: 1.4 }[kind] || END);   // 句号题的字要一群一群掉进各自的圆，收得晚；排序自己在 1.3 秒收，纸本一格一格走，会晚两帧
 const PI = Math.PI;
 
 // 主题的动法：星尘顺滑，纸本一格一格（定格动画），末世带震，城市会闪。
 // o：C 颜色、W H 整屏多大、y0 题面底边、dpr 画布真正的倍数、top 画布左上角在整屏的哪一行、
-//    reduced 减弱动态，直接演完，avoid 不许飞出去的字（选字题把候选字放进来，免得剧透）、holes 句号题每个圆的 [x, y]
+//    reduced 减弱动态，直接演完，avoid 不许飞出去的字（选字题把候选字放进来，免得剧透）、holes 句号题每个圆的 [x, y, 半径]
 function gait(look, o) {
   const Z = Object.assign({ W: 390, H: 844, y0: 155, dpr: 2, top: 0, avoid: '', holes: null, reduced: false }, o);
   Z.look = look;
@@ -56,10 +57,13 @@ function stroke(c, p, col, w) {
 }
 
 // ---- 字从哪来 ----
+// 故事正文的字距，几个字宽：和 pages/play 的 .chfull__para、网页的 .ln 同一个数。不算进来，越往后的字越靠左，从中间分开时会分错边
+const GAP = { stardust: 0.01, paper: 0.02, survival: 0.02, cyber: 0.02 };
+// 基线在一行正中往下多少个字高：苹方 0.36，纸本的文楷高一点，0.334。连线从中间裂开时按基线看在裂口哪一边，差半像素就会分错
 const NOH = '，。、；：？！）」』》”’…—,.;:?!)';
 
 // 外壳给的几段字和位置 → 一个字一个字的位置。
-// from：[{ text, x, y, w, h?, z 字号, lh 行高, f? 字体, weight?, col?, a? }]，x y w h 是那一段在屏幕上的框，页面像素。
+// from：[{ text, x, y, w, h?, z 字号, lh 行高, f? 字体, weight?, col?, a?, ls? 字距像素 }]，x y w h 是那一段在屏幕上的框，页面像素。
 // o：top、bottom 只收整屏里这一段的字（卷出去的不要），limit 最多几个字，从后往前留
 function chars(c, from, C, opt) {
   const o = Object.assign({ top: 96, bottom: 840, limit: 500 }, opt);
@@ -73,6 +77,7 @@ function chars(c, from, C, opt) {
     const lh = p.lh || z * 1.8;
     const w = p.w || 1e9;
     const f = p.f || `${p.weight || 400} ${z}px ${C.face}`;
+    const ls = p.ls == null ? z * (GAP[C.mat] || 0) : p.ls;
     let x = 0;
     let row = 0;
     ln += 1;
@@ -83,7 +88,7 @@ function chars(c, from, C, opt) {
         ln += 1;
         return;
       }
-      const cw = pen.width(c, ch, f);
+      const cw = pen.width(c, ch, f) + ls;
       if (x > 0 && x + cw > w + 0.5 && NOH.indexOf(ch) < 0) {
         x = 0;
         row += 1;
@@ -92,7 +97,7 @@ function chars(c, from, C, opt) {
       if (ch.trim()) {
         const mid = p.y + (row + 0.5) * lh;
         r.push({
-          c: ch, x: p.x + x, w: cw, y: mid + z * 0.36, t: mid - z * 0.7, h: z * 1.4,
+          c: ch, x: p.x + x, w: cw, y: mid + z * (C.mat === 'paper' ? 0.334 : 0.36), t: mid - z * 0.7, h: z * 1.4,
           f, z, col: p.col || C.ink, a: p.a == null ? 1 : p.a, ln, p: pi,
         });
       }
@@ -116,7 +121,7 @@ function chars(c, from, C, opt) {
 
 // 故事里没有位置时，从题面自己的字长出来
 function fromText(c, text, C, box) {
-  const b = Object.assign({ x: 28, y: 122, w: 334, z: 20, lh: 32.4, weight: 500 }, box);
+  const b = Object.assign({ x: 28, y: 122, w: 334, z: 20, lh: 32.4, weight: 500, ls: 0 }, box);
   return chars(c, [Object.assign({ text }, b)], C, { top: 0, bottom: 1e9 });
 }
 
@@ -150,15 +155,14 @@ const E = {
   // 排序：一行一行变成条子，先换了次序，再从两边抽走
   order(c, t, S, Z) {
     const n = Z.last + 1;
-    const gap = Math.min(0.035, 0.12 / Math.max(1, n - 1)); // 行多的时候挤一挤，1.2 秒内走完
     const rows = [];
     S.forEach((q) => {
       rows[q.ln] = q;
     });
     for (let l = 0; l < n; l += 1) {
       const p = n < 2 ? 0 : (l * 2 + 1) % (n + (n % 2 ? 0 : 1));
-      const k = io(seg(t, 0.16 + l * gap * (6 / 7), 0.62 + l * gap * (6 / 7)));
-      const off = ei(seg(t, 0.72 + l * gap, 1.08 + l * gap));
+      const k = io(seg(t, 0.16 + l * 0.03, 0.62 + l * 0.03));
+      const off = ei(seg(t, 0.72 + l * 0.035, 1.08 + l * 0.035));
       const dy = ((rows[p] || rows[l]).y - rows[l].y) * k;
       const dx = Math.sin(k * 3.14) * (l % 2 ? 46 : -46) + off * (l % 2 ? 1 : -1) * (Z.W + 40);
       c.save();
@@ -170,6 +174,7 @@ const E = {
         if (q.ln === l) chr(c, q, q.x + dx, q.y + dy);
       });
     }
+    if (t > 1.3) return 2;
     return t > 0.95 ? 1 : 0;
   },
   // 连线：整段从中间裂开，两半各退一边
@@ -301,9 +306,9 @@ const E = {
     return t > 0.9 ? 1 : 0;
   },
   // 选择（句号）：最后那个「。」胀到比屏幕还大，字被罩进去的地方反色，再一群一群掉进各自的圆。
-  // 原型这一段 2.05 秒，后半是题自己的圆和标题长出来；这里压到 1.2 秒，只管胀和字，回 1 以后底色归题自己画
+  // 原型这一段 2.05 秒，1.02 秒胀满，后半是题自己的圆和标题长出来；这里只管胀和字，回 1 以后底色归题自己画
   'choice-dot': function dot(c, now, S, Z) {
-    const t = now * 1.25;
+    const t = now;
     if (!Z.P) {
       Z.P = pack(Z.C, Z.look, Z.dpr);
       Z.dot = S.filter((q) => q.c === '。').pop() || null;
@@ -319,7 +324,7 @@ const E = {
     const inside = () => S.forEach((q, j) => {
       if (q === Z.dot) return;
       const o = holes ? holes[j % holes.length] : [Z.W / 2, Z.H * 0.72];
-      const u = expo(seg(t, 0.8 + (j % 11) * 0.012, 1.36 + (j % 11) * 0.012));
+      const u = expo(seg(t, 0.84 + (j % 11) * 0.016, 1.5 + (j % 11) * 0.016));
       const x = mix(q.x + q.w / 2, o[0] + (((j * 37) % 17) - 8) * 2, u);
       const y = mix(q.y - q.z * 0.36, o[1] + (((j * 53) % 17) - 8) * 2, u);
       chr(c, q, x - q.w / 2, y + q.z * 0.36, {
@@ -328,6 +333,19 @@ const E = {
     });
     if (p >= 1) {
       inside();
+      // 原型里圆盖在字上面。圆由题自己画在这块画布底下，所以把圆的地方擦掉，字才像掉进去
+      if (holes) {
+        c.save();
+        c.globalCompositeOperation = 'destination-out';
+        holes.forEach((o, i) => {
+          const r1 = (o[2] || 0) * expo(seg(t, 0.98 + i * 0.05, 1.5 + i * 0.05));
+          if (r1 < 0.5) return;
+          c.beginPath();
+          c.arc(o[0], o[1], r1, 0, 7);
+          c.fill();
+        });
+        c.restore();
+      }
       return 1;
     }
     S.forEach((q) => {
@@ -419,7 +437,7 @@ function enter(kind, c, sec, story, Z) {
   c.globalAlpha = 1;
   c.shadowBlur = 0;
   c.clearRect(0, 0, Z.W, Z.H);
-  if (Z.reduced || !E[kind] || !story || !story.length || sec >= END) {
+  if (Z.reduced || !E[kind] || !story || !story.length || sec >= endOf(kind)) {
     Z.free();
     return 2;
   }

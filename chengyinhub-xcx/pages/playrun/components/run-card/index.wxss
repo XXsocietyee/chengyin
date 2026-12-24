@@ -5,7 +5,7 @@
 .rc__kicker { font-size: 12px; line-height: 12px; font-weight: 600; letter-spacing: 4px; margin-bottom: 8px; opacity: var(--kick); } /* ds-ok 卡面定稿 */
 .rc__take { font-size: 24px; line-height: 31px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* ds-ok 卡面定稿 */
 .rc__fit { position: absolute; width: 300px; height: 420px; transform-origin: 0 0; }
-.rc__drop { width: 300px; height: 420px; opacity: 0; transform: translateY(-120px) scale(.8); transition: opacity .6s ease, transform 1.2s cubic-bezier(.22, 1.25, .36, 1); }
+.rc__drop { width: 300px; height: 420px; opacity: 0; transform: translateY(-120px) scale(.8); transition: opacity .6s ease, transform 1.2s var(--cy-ease-card-drop); }
 .rc__card { position: relative; width: 300px; height: 420px; }
 .rc__face { position: absolute; left: 0; top: 0; width: 300px; height: 420px; overflow: hidden; color: var(--card-ink); box-shadow: 0 18px 50px rgba(0, 0, 0, .35); } /* ds-ok 卡影 */
 .rc__front { z-index: 1; }
@@ -45,10 +45,10 @@
 .rc__btn.is-main .rc__txt { font-weight: 800; }
 /* 等着出图：底下一条慢慢推过去 */
 .rc__fill { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--bg); opacity: 0; transform: translateX(-100%); }
-.is-busy .rc__fill { opacity: .28; transform: translateX(-8%); transition: transform 2.4s cubic-bezier(.1, .7, .3, 1), opacity .2s; }
+.is-busy .rc__fill { opacity: .28; transform: translateX(-8%); transition: transform 2.4s var(--cy-ease-card-fill), opacity .2s; }
 
 .is-on .rc__head, .is-on .rc__acts { opacity: 1; }
 .is-on .rc__drop { opacity: 1; transform: none; }
 .is-still .rc__head, .is-still .rc__acts, .is-still .rc__drop, .is-still .rc__btn { transition: none; }
 .is-still .is-busy .rc__fill { transform: none; transition: none; }
-.rc__card.is-press .rc__face { opacity: .94; }
+.rc__card.is-press { opacity: .94; }

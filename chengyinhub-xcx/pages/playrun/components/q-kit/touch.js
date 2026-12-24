@@ -12,4 +12,68 @@ function point(e, rect) {
   return [(cx - rect.left) / kx, (cy - rect.top) / ky];
 }
 
-module.exports = { point };
+// 题里的手势都从这里过：
+// 1 一次只认一根手指。第二根落下（落在题外面也算），手里的那一下按「被打断」收，两根都作废；抬起一根，再按下的那一根照常。
+// 2 iPhone 从屏幕左边往右划就是返回，关不掉。从离左边 24 以内起手的，不算开始拖：点一下照样算，划过的当没碰；别的手指照常。
+// names：这一块的 [按下, 拖, 松手, 被打断]，照组件自己的方法名。一个组件有两块就套两层，手指是同一份账。
+// taps：手指也点得到的那几个 bindtap。作废的手指抬起来时微信可能还补一个 tap，不能当成点了。
+const EDGE = 24, SLIP = 10, LATE = 350;
+const spot = (t) => [t.clientX == null ? t.pageX : t.clientX, t.clientY == null ? t.pageY : t.clientY];
+const each = (l) => Array.from(l || []);
+const has = (l, id) => l.some((t) => t.identifier === id);
+function edge(methods, names, taps) {
+  const [down, move, up, cancel] = names, was = {};
+  names.concat(taps || []).forEach((n) => { was[n] = methods[n]; });
+  // hold 正认着的那一根；dead 作废了还没抬的；side 按下时题外面已经有的；free 作废以后抬过一根；foul 上一次作废的时刻（事件自己的时间）
+  const book = (c) => { if (!c._grip) c._grip = { hold: null, dead: new Set(), side: new Set(), free: false, foul: null }; return c._grip; };
+  const only = (e, t, off) => Object.assign({}, e, { changedTouches: [t], touches: off ? [] : [t] });
+  const drop = (c, g, e) => { const h = g.hold; if (!h) return; g.hold = null; g.dead.add(h.id); h.stop.call(c, only(e, h.t, true)); };
+  // 题外面后来又搭上的手指：题收不到它的按下，只在别人的 touches 里看得到
+  const more = (g, e) => { const all = each(e.touches); g.side.forEach((id) => { if (!has(all, id)) g.side.delete(id); }); return all.filter((x) => x.identifier !== g.hold.id && !g.dead.has(x.identifier) && !g.side.has(x.identifier)); };
+  const jam = (c, g, e, all) => { drop(c, g, e); all.forEach((t) => g.dead.add(t.identifier)); g.free = false; g.foul = e.timeStamp; };
+  const out = {};
+  out[down] = function onEdgeDown(e) {
+    const g = book(this), ch = each(e.changedTouches), rest = each(e.touches).filter((t) => !has(ch, t.identifier)), t = ch[0];
+    g.dead.forEach((id) => { if (!has(rest, id)) { g.dead.delete(id); g.free = true; } });
+    const h = g.hold, lost = h && !has(rest, h.id);
+    if (h && (h.edge || lost)) { drop(this, g, e); g.free = true; if (lost) g.dead.delete(h.id); }   // 搭在左边的那根让开；上一下没收到松手的先收掉
+    if (ch.length > 1 || g.hold || (g.dead.size && !g.free)) { jam(this, g, e, ch); return undefined; }
+    const p = spot(t);
+    g.side = new Set(rest.map((x) => x.identifier));
+    g.foul = null;
+    const r = was[down].call(this, only(e, t));
+    g.hold = { id: t.identifier, t, stop: was[cancel], edge: p[0] < EDGE, x: p[0], y: p[1], far: false };
+    return r;
+  };
+  out[move] = function onEdgeMove(e) {
+    const g = book(this), h = g.hold; if (!h) return undefined;
+    const t = each(e.changedTouches).find((x) => x.identifier === h.id), extra = h.edge ? [] : more(g, e);
+    if (extra.length) { jam(this, g, e, extra); return undefined; }
+    if (!t) return undefined;
+    h.t = t;
+    if (!h.edge) return was[move].call(this, only(e, t));
+    const p = spot(t); if (Math.hypot(p[0] - h.x, p[1] - h.y) > SLIP) h.far = true;
+    return undefined;
+  };
+  out[up] = function onEdgeUp(e) {
+    const g = book(this), h = g.hold, ch = each(e && e.changedTouches);
+    ch.forEach((t) => { if (g.dead.delete(t.identifier)) { g.free = true; g.foul = e.timeStamp; } });
+    const t = h && (e ? ch.find((x) => x.identifier === h.id) : h.t); if (!t) return undefined;
+    const extra = h.edge || !e ? [] : more(g, e);
+    if (extra.length) { jam(this, g, e, extra); g.dead.delete(h.id); g.free = true; return undefined; }
+    g.hold = null;
+    return (h.far ? h.stop : was[up]).call(this, only(e, t, true));
+  };
+  // 系统打断（来电、下拉），组件自己切出去、换题时也直接叫它，不带事件
+  out[cancel] = function onEdgeCancel(e) {
+    const g = book(this), ch = each(e && e.changedTouches);
+    ch.forEach((t) => { if (g.dead.delete(t.identifier)) g.free = true; });
+    if (g.hold && ch.length && !has(ch, g.hold.id)) return undefined;
+    g.hold = null;
+    return was[cancel].call(this, e);
+  };
+  (taps || []).forEach((n) => { out[n] = function onEdgeTap(e) { const g = book(this); return g.foul != null && e.timeStamp - g.foul < LATE ? undefined : was[n].call(this, e); }; });
+  return Object.assign(methods, out);
+}
+
+module.exports = { point, edge, EDGE };

@@ -68,7 +68,7 @@ test('读失败给原因与重试,不留空白', async () => {
 })
 
 test('顶栏结构:左上角两档、背包开既有定稿背包、案件册按内容出现、「…」有各站奖励、标题带主题名', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   assert.match(wxml, /bindtap="onNavTap"/)
   // 2026-12-04:#47(9421a19c)「按主题配置显隐背包与线索册」:背包图标只在主题启用背包且有容量/物品时出现(不再只看 sessionId);
   // 有线索时右上角给线索册,案件册只在没有线索时出现,两个同图标入口不并列。

@@ -4,7 +4,7 @@
    事件：{k:'chat'|'dig'|'near'|'here', say: 类别, line: 固定的一句}。每件事在一段路里只发生一次；换了一段就重新算。 */
 const { NEAR } = require('./lines.js');
 const SNIFF = 90, HERE = 20, CHAT = .8, DIG = .55;
-const ROAD = 130, REST = 27;   // 东西一开始在镜头前多远（原型里的单位），到了还剩多远
+const ROAD = 130, REST = 27, STEP = 8 / ROAD;   // 东西一开始在镜头前多远（原型里的单位），到了还剩多远；攒够 STEP 才往前挪一截，照原型：定位一米一米地来，它不会一直原地踏步
 const has = leg => !!(leg && (leg.thing || leg.word || leg.play || leg.m0));
 const keyOf = leg => has(leg) ? [leg.stop == null ? '' : leg.stop, leg.thing || leg.word || '', leg.part || '', leg.play || ''].join('|') : '';
 const here = leg => has(leg) && !!(leg.arrived || (leg.m != null && leg.m <= HERE));
@@ -18,7 +18,7 @@ const asked = (leg, k) => { let n = -1; return (leg && leg.ask && leg.ask.items 
 /* 这一站问话送的那件。没有就给 null */
 const given = (run, stop) => (run && Array.isArray(run.items) ? run.items : []).find(q => q && q.from === 'ask' && String(q.stop) === String(stop)) || null;
 function update(mem, leg) {
-  const key = keyOf(leg), same = mem && mem.key === key, said = same ? Object.assign({}, mem.said) : {}, events = [], u = Math.max(same ? mem.u : 0, gone(leg));
+  const key = keyOf(leg), same = mem && mem.key === key, said = same ? Object.assign({}, mem.said) : {}, events = [], g = gone(leg), u = !same ? g : g >= 1 || g - mem.u > STEP ? Math.max(mem.u, g) : mem.u;
   const once = (k, e) => { if (said[k]) return; said[k] = 1; if (e) events.push(Object.assign({ k }, e)); };
   if (key) {
     const at = u >= 1, m = leg.m == null ? leg.m0 : leg.m, m0 = Math.max(1, leg.m0 || m || 1);

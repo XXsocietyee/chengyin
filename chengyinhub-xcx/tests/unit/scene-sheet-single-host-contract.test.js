@@ -115,7 +115,7 @@ test('宿主页内面板已进注册表,half/full 与方案 §3.1 一致(peek �
 
 test('页内工具并入底部运行栈，真正的 scene-sheet 仍不得保留独立 show 位', () => {
   const playJs = read('pages/play/index.js')
-  const playWxml = read('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
   assert.match(playJs, /sessionToolsOpen:\s*false/)
   // 2026-09-22 工具从底栏抽屉转移到故事流右上角:容器换了,但这条测的意图没变 ——
   // 它必须是页内自己的一层,不能被做成独立的 scene-sheet(下面那条 doesNotMatch 才是关键)。

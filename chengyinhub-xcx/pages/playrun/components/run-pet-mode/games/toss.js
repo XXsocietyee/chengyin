@@ -1,8 +1,10 @@
 /* 投：往上一甩，落进口里才算。投进五成七就赢。照原型 play3d.js 的 toss。 */
-const K = require('./_kit.js'), DS = [20, 24, 28], NEARD = 7.2, H = K.ITEM * .62;
-const rise = (h, px) => h && Object.assign(h, { rise: Math.round(px) });
+const K = require('./_kit.js'), DS = [20, 24, 28], NEARD = 7.2;
+/* 越往上离镜头越近，也小一点 */
+const rise = (s, h, y) => { if (h) { h.rise = Math.round(2.4 * s.cam.f / (NEARD - .1)); h.at[0].far = K.spotAt(s, NEARD - .1, 0, y + (h.still ? 0 : h.u * 2.4)).far; } return h; };
 const rest = s => K.C.EYE - (s.cam.h - 205 - s.cam.hor) * NEARD / s.cam.f;
 module.exports = K.define('toss', {
+  pu: 3.4,
   init(s, leg) { s.all = K.clamp(leg.count || 7, 3, 20); s.need = Math.ceil(s.all * .57); Object.assign(s, { D: DS[0], left: s.all, n: 0, s0: null, fly: null, cur: 1, px: 0, ids: 1, last: '' }); K.place(s, DS[0], 0, .95); K.side(s, 16, 1); },
   on: { cur(s) { s.cur = ++s.ids; s.last = ''; }, fin(s) { K.end(s, s.n >= s.need); } },
   input(s, ev) {
@@ -24,9 +26,11 @@ module.exports = K.define('toss', {
     s.D = K.place(s, DS[Math.min(2, Math.floor(s.n / 2))], s.lv && s.n > 1 ? (s.n % 2 ? 2.5 : -2.5) : 0, .95); K.later(s, 260, 'cur');
   },
   view(s) {
-    const img = K.T.itemImg(s.leg.item || s.leg.carry || 'card'), things = [K.propView(s)], y0 = rest(s), c = s.cam, demo = K.demoing(s) && s.cur && !s.s0, u0 = s.t % 1400 / 1400;
-    if (s.cur) things.push(Object.assign({ id: 'i' + s.cur, img, rot: 0 }, K.C.put(c, NEARD, s.px, y0 - H / 2 + (s.reduced ? 0 : Math.sin(s.t / 420) * .08) + (demo ? Math.sin(Math.min(1, u0 * 1.6) * Math.PI) * 1.1 : 0), H, H)));
-    if (s.fly) { const F = s.fly, u = Math.min(1, F.u), d = NEARD + (s.D - NEARD) * u * F.pw, y = y0 + (s.prop.mouth * .95 - y0) * u + Math.sin(u * Math.PI) * 5 * F.pw, z = (.62 + u * .3) * K.ITEM; things.push(Object.assign({ id: 'i' + F.id, img, rot: +(u * 6).toFixed(3) }, K.C.put(c, d, F.ax * u, y - z / 2, z, z))); }
-    return { things, prog: { n: s.n, of: s.all, need: s.need }, left: s.left, last: s.last, hint: s.cur && !s.s0 ? rise(K.hint(s, 'up', K.spotAt(s, NEARD - .1, 0, y0 + 1), 1111), 2.4 * c.f / (NEARD - .1)) : null };
+    const img = K.T.itemImg(s.leg.item || s.leg.carry || 'card'), things = [K.propView(s)], [iw, ih] = K.T.itemBox(img), y0 = rest(s), c = s.cam, demo = K.demoing(s) && s.cur && !s.s0, u0 = s.t % 1400 / 1400;
+    /* 拿着的那张往后仰 .25：看着高一点、亮一点 */
+    const lean = y => { const e = K.C.EYE - y, H = ih * .31, a = (e - H * .969) / (NEARD + H * .247), b = (e + H * .969) / (NEARD - H * .247), k = (b - a) * NEARD / H / 2; return Object.assign({ sy: +k.toFixed(3), lit: img[0] === 'c' }, K.C.put(c, NEARD, s.px, K.C.EYE - (a + b) / 2 * NEARD - H, iw * .62, H * 2)); };
+    if (s.cur) things.push(Object.assign({ id: 'i' + s.cur, img, rot: 0 }, lean(y0 + (s.reduced ? 0 : Math.sin(s.t / 420) * .08) + (demo ? Math.sin(Math.min(1, u0 * 1.6) * Math.PI) * 1.1 : 0))));
+    if (s.fly) { const F = s.fly, u = Math.min(1, F.u), d = NEARD + (s.D - NEARD) * u * F.pw, y = y0 + (s.prop.mouth * .95 - y0) * u + Math.sin(u * Math.PI) * 5 * F.pw, z = .62 + u * .3, k = Math.cos(u * 9); things.push(Object.assign({ id: 'i' + F.id, img, rot: +(-u * 3).toFixed(3), sy: +(Math.abs(k) < .06 ? .06 : k).toFixed(3) }, K.C.put(c, d, F.ax * u, y - ih * z / 2, iw * z, ih * z))); }
+    return { things, prog: { n: s.n, of: s.all, need: s.need }, left: s.left, last: s.last, hint: s.cur && !s.s0 ? rise(s, K.hint(s, 'up', K.spotAt(s, NEARD - .1, 0, y0 + 1), 1111), y0 + 1) : null };
   }
 });

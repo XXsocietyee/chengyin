@@ -5,6 +5,7 @@ function show(s) { s.st = 'show'; s.k = 0; K.later(s, 650, 'next', 0); }
 function grow(s) { s.seq.push(Math.floor(K.rnd(s) * 4)); show(s); }
 const light = (s, i) => { s.lit[i] = 1; K.tone(s, NOTE[i], .3, .18); K.buzz(s, 'tick'); };
 module.exports = K.define('hop', {
+  pu: c => 3.5 * c.h / 844 + .3,
   init(s) {
     const c = s.cam, far = K.C.distRow(c, .56), d = K.C.distRow(c, .88), w = c.wide(d), x = w * .26;
     Object.assign(s, { pads: [[far, -x], [far, x], [d, -x], [d, x]], r: w * .19, need: NEED[s.lv], seq: [], k: 0, lit: [0, 0, 0, 0], fly: null, st: 'show' }); K.place(s, far + 14, 0, .9); s.pet.d = d + 1; s.pet.x = 0; grow(s);
@@ -33,7 +34,7 @@ module.exports = K.define('hop', {
     if (f) { const u = s.reduced ? 1 : K.clamp((s.t - f.t0) / f.ms, 0, 1), p = s.pads[f.i]; s.pet.x = f.x + (p[1] - f.x) * u; s.pet.d = f.d + (p[0] - f.d) * u; y += Math.sin(u * Math.PI) * 3.4; }
     return {
       pet: Object.assign(K.petView(s), { lift: y / c.pu }),
-      things: [K.propView(s)].concat(s.pads.map((p, i) => Object.assign({ id: 'p' + i, img: 'x:pad', d: p[0], r: s.r, on: +Math.min(1, s.lit[i] * 1.4).toFixed(3) }, K.C.put(c, p[0], p[1], 0, s.r * 2, UP)))),
+      things: [K.propView(s)].concat(s.pads.map((p, i) => Object.assign({ id: 'p' + i, img: 'x:pad', d: p[0], X: p[1], r: s.r, on: +Math.min(1, s.lit[i] * 1.4).toFixed(3) }, K.C.put(c, p[0], p[1], 0, s.r * 2, UP)))),
       prog: { n: s.over && s.over.win ? s.need : s.seq.length - 1, of: s.need },
       hint: s.st === 'you' && !f && s.seq.length === 1 ? K.hint(s, 'tap', K.spotAt(s, s.pads[s.seq[0]][0], s.pads[s.seq[0]][1], UP)) : null
     };

@@ -1,5 +1,6 @@
 'use strict';
 const { test } = require('node:test');
+const { playWxml } = require('../lib/play-wxml.js');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -151,7 +152,7 @@ test('hasStoryVoice 生产无人调用(review-1221 体积抵扣删掉)', () => {
 test('游玩页接线:显形时报读到、切后台暂停、卸载销毁、离开故事流停、开始玩法停;工具菜单只有一个「音频」开关', () => {
   const root = path.join(__dirname, '../../pages/play');
   const js = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
-  const wxml = fs.readFileSync(path.join(root, 'index.wxml'), 'utf8');
+  const wxml = playWxml();
   assert.match(js, /that\._narration\(\)\.reveal\(/);
   // 2026-12-14 业主:「最好能后台播放」—— 旁白改走微信后台音频,onHide 不再「切后台就停」,改调 hide()(后台播放器照常念,
   // 退回 InnerAudioContext 时才停);同一行把音乐停一路(回前台 resumeAll 续上)。细节见 story-narration-bg-1214.test.js。

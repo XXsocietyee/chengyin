@@ -16,13 +16,13 @@ function spread(n) {
 /** 宠物站哪、多大。box 是 run-pet 的 box()（{x 中线, top, bottom, w, h}），也认 run-duel 的 {x, t, b, w, h}；没有就按原型的位置。
     box 是身子那一块（格子 160 宽时高 108），原型的碰撞圆在格子里：离脚 61、半径 54 */
 function petAt(box, k, w, h) {
-  if (!box || !(box.w > 0)) return { x: w - 78, y: h - 92, r: 54, given: false }
+  if (!box || !(box.w > 0)) return { x: w - 88, y: h - 92, r: 54, given: false }
   const t = box.top == null ? box.t : box.top, tall = box.h || box.w
-  return { x: box.x / k, y: (t + tall * 0.432) / k, r: clamp(tall * 0.5 / k, 30, 80), top: t / k, tall: tall / k, given: true }
+  return { x: Math.round(box.x / k), y: Math.round((t + tall * 0.432) / k), r: Math.round(clamp(tall * 0.5 / k, 30, 80)), top: t / k, tall: tall / k, given: true }
 }
 /** 气泡放哪（设计像素的边界，另带 css 像素的 right、bottom、max）。照原型：右边比宠物中线多 46，底边高出头顶 37，一行最宽 300 */
 function talkAt(lay, text) {
-  const { k, w, h, pet: p } = lay, right = Math.min(w - 12 / k, p.given ? p.x + 46 : w - 32), low = clamp((780 - h) / 3, 0, 20), foot = (p.given ? p.top - 35 : h - 176) + low   // 矮屏：气泡贴近头顶一点，给空心让地方
+  const { k, w, h, pet: p } = lay, right = Math.min(w - 12 / k, p.given ? p.x + 46 : w - 32), low = clamp((780 - h) / 3, 0, 20), foot = (p.given ? p.top - 37.3 : h - 176) + low   // 矮屏：气泡贴近头顶一点，给空心让地方
   const max = Math.min(300, (right - 12 / k) * k), ls = text.split('\n').map((t) => [...t].length * 16), wide = Math.min(max, Math.max(...ls) + 36), rows = ls.reduce((a, n) => a + Math.ceil(n / (max - 36)), 0)
   return { l: right - wide / k, r: right, t: foot - (26 + 24 * rows) / k, b: foot, right: (w - right) * k, bottom: (h - foot) * k, max }
 }
@@ -43,7 +43,7 @@ function layout(W, H, dpr, job, opt) {
     const many = p.cap > 5, size = many ? 20 : 24, step = many ? 26 : 33, x0 = w / 2 - (p.cap - 1) * step / 2
     const y = 140 + (rows > 1 ? j * 32 - 2 : 0) - (many ? 2 : 0)
     for (let q = 0; q < p.cap; q++) slots.push({ k: p.k, x: x0 + q * step, y, size, on: q < p.have })
-    for (let q = 0; q < p.n; q++, i++) targets.push({ k: p.k, x: at[i][0] + ox, y: Y0 + (at[i][1] - 172) * f, slot: slots.length - p.cap + p.have + q })
+    for (let q = 0; q < p.n; q++, i++) targets.push({ k: p.k, x: at[i][0] + ox, y: Y0 + (at[i][1] - 172) * f })
   })
   const X0 = 16, X1 = w - 16
   const start = from && Number.isFinite(from.x) && Number.isFinite(from.y) ? { x: clamp(from.x / k, X0 + R, X1 - R), y: clamp(from.y / k, Y0 + R, Y1 - R) } : { x: w / 2 + 35, y: Y0 + 18 }

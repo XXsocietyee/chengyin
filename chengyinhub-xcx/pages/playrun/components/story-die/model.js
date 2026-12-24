@@ -86,10 +86,12 @@ function hintAt(h, slot, reduced) {
   return h.last === null ? h.on + HINT.first : Math.max(h.last + HINT.every, h.on);
 }
 
+const SEEN = 700;   // 露出来多久才算看见，照网页
+
 /* ---------- 最后一章尽头：跟着手指滚进来 ---------- */
 function rolled(p) {
   const q = Math.max(0, Math.min(1, +p || 0));
   return { x: Math.round((q - 1) * 300), rot: Math.round((q - 1) * 480), op: Math.round((0.25 + q * 0.75) * 100) / 100 };
 }
 
-module.exports = { pieces, dropStop, layout, norm, slotOf, unlocks, outcome, GROW, fromRun, lineIndex, HINT, HINT_MS, hintAt, rolled };
+module.exports = { pieces, dropStop, layout, norm, slotOf, unlocks, outcome, GROW, fromRun, lineIndex, HINT, HINT_MS, hintAt, SEEN, rolled };

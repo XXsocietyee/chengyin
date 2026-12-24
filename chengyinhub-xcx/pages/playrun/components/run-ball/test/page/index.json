@@ -1,1 +1,0 @@
-{ "component": true, "usingComponents": { "run-ball": "../../index", "run-feel": "../../../run-feel/index", "run-pet": "../../../run-pet/index" } }

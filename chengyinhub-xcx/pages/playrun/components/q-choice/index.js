@@ -7,21 +7,25 @@ const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
+const { edge } = require('../q-kit/touch.js');
 const { createModel } = require('./engine/model.js');
+const { createMulti } = require('./engine/multi.js');
 const { createDraw, palette, fontOf } = require('./engine/draw.js');
 
 const UP = 3;      // 照原型，纸从题面底边往下 44 放起，外壳给的是 47
 const FOOT = 36;   // 照原型，离屏幕底边
+const BELOW = (w) => (w < 390 ? 58 : 47);   // 外壳给的 top 离题面底边多远（q-shell/layout.js）
 const ROOM = 26;   // 画布比能用的地方上下各多出这么多，放影子和光
 
 Component({
   behaviors: [base],
   properties: {
+    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
     phase: { type: String, value: 'play' },
     receipt: { type: Object, value: null },
     area: { type: Object, value: null },
   },
-  data: { gl: true, cv: '', rows: [], ink: '', live: '' },
+  data: { gl: true, cv: '', rows: [], ink: '', live: '', word: '', plain: '' },
   observers: {
     'show, look, pal, reduced, area, data.**': function () { this.open(); },
     receipt(r) { this.hear(r); },
@@ -35,21 +39,24 @@ Component({
     hide() { if (this.m) { this.m.cancel(); this.busy(false); } },
     show() { this.kick(); },
   },
-  methods: {
+  methods: edge({
     open() {
       const { show, area: a, look, pal, reduced, data: q } = this.data;
       if (!this.on) return;
       if (!show || !q || !a || !a.w) { this.close(); return; }
-      const ask = JSON.stringify([q.q, q.judge, q.options]);
+      const ask = JSON.stringify([q.q, q.judge, q.multi, q.options]);
       const key = [ask, look, pal, reduced, a.w, a.h, a.top, a.bottom, this.data.gl].join('|');
+      const hints = (q.hints || []).length;
+      if (hints > (this.hints || 0) && this.data.word) this.setData({ word: '' });   // 提示由外壳写在同一行
+      this.hints = hints;
       if (key === this.key) return;
-      if (ask !== this.ask) { this.bad = {}; this.ask = ask; }   // 换了题；只是转屏、换配色，坏过的还在
+      if (ask !== this.ask) { const k = (this.ask == null && this.data.keep) || {}; this.bad = Object.assign({}, k.bad); this.kept = k.on || null; this.ask = ask; }   // 换了题；只是转屏、换配色，坏过的还在
       this.close();
       this.key = key;
       const c = palette(look, pal);
       const top = Math.max(0, a.top - UP - ROOM);
       const H = Math.min(a.h, a.bottom + ROOM);
-      this.setData({ cv: `top:${top}px;height:${H - top}px`, ink: `font-family:${c.face};color:${c.reply}`, rows: [], live: '' }, () => {
+      this.setData({ cv: `top:${top}px;height:${H - top}px`, ink: `font-family:${c.face}${this.data.gl ? `;color:${c.reply}` : ''}`, plain: `top:${a.top - BELOW(a.w) + 10}px;height:${a.bottom - a.top + BELOW(a.w) - 10}px;--qc-side:${a.w < 350 ? 20 : 28}px`, rows: [], live: '', word: '' }, () => {
         if (this.key !== key) return;
         if (!this.data.gl) { this.start(null, c, top, H); return; }
         pickCanvas(this, '.qc__cv').then((r) => { if (this.on && this.key === key) this.start(r && r.canvas, c, top, H); });
@@ -73,19 +80,22 @@ Component({
       this.pen = draw;
       this.tick = canvasClock(canvas);   // 没有画布时它自己退回定时器
       this.clk = Clock({ clock: this.tick, reduced });
-      this.m = createModel({
-        options: q.options, judge: q.judge, mat: look, W: a.w, top: a.top - UP, bottom: Math.min(a.h - FOOT, a.bottom + 2), measure, reduced: reduced || !draw,
-        answer: (i) => { this.busy(false); this.say('在等结果'); this.triggerEvent('answer', { answer: { index: i } }); },
+      this.m = (q.multi ? createMulti : createModel)({
+        options: q.options, judge: q.judge, mat: look, W: a.w, top: a.top - UP, bottom: Math.min(a.h - FOOT, a.bottom + 2), measure, reduced: reduced || !draw, quick: !draw, now: this.clk.now,
+        answer: (i) => { this.busy(false); this.say('在等结果'); this.triggerEvent('answer', { answer: q.multi ? { indexes: i } : { index: i } }); },
+        ready: (label) => this.triggerEvent('ready', { on: !!label, label }),
+        changed: () => { this.kept = this.m.picks(); this.rows(); },
         settle: (d) => this.settled(d),
         feel: (name) => this.fireFeel(name),
-        mark: (i, text) => { this.bad[q.options[i].id] = text; this.rows(); this.say(text || '不是这一句'); },
+        mark: (i, text) => { this.bad[q.options[i].id] = text; if (!draw) this.setData({ word: text || '不是这一句' }); this.rows(); this.say(text || '不是这一句'); },
       });
       const r = this.data.receipt || {};
       this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
       if (!r.all && r.pick && this.seen.seq && !(r.pick in this.bad)) this.bad[r.pick] = r.text || '';
       Object.keys(this.bad).forEach((id) => this.m.restore({ wrong: id }));
       if (draw) draw.ink(this.m.g);
-      if (r.all) this.m.restore({ right: r.pick });
+      if (r.all) this.m.restore({ right: q.multi ? r.picks : r.pick });
+      else if (q.multi) this.m.restore({ on: this.kept });
       this.rows();
       this.kick();
     },
@@ -94,11 +104,11 @@ Component({
       if (this.clk) { this.clk.stop(); this.tick.free(); }
       if (this.pen) this.pen.free();
       if (this.st) this.st.free();
-      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null;
+      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.pic = null;
       this.busy(false);
     },
     // 透明的一格一格，给读屏用；坏掉的那句在这里写出服务器回的话，慢慢显出来，纸压扁时跟着淡掉
-    box(r, see) { return `top:${r.y0}px;height:${r.H}px${this.pen && r.said ? `;opacity:${see};transition:opacity .7s` : ''}`; },
+    box(r, see) { return `top:${r.y0}px;height:${r.H}px${this.pen && r.said ? `;opacity:${see}${this.data.reduced ? '' : ';transition:opacity .7s'}` : ''}`; },
     rows() {
       const { m } = this;
       const { options } = this.data.data;
@@ -106,27 +116,28 @@ Component({
       this.see = null;
       this.setData({
         rows: m.g.rows.map((r, i) => {
-          const gone = r.fail > 0;
+          const gone = r.fail > 0 && !this.data.data.multi;
           const said = gone ? this.bad[r.id] || '' : '';
-          return { id: r.id, box: this.box(r, first || r !== m.g.sel ? 1 : 0), t: options[i].label, gone, said, name: gone ? `${options[i].label}，不是这一句。${said}` : options[i].label };
+          return { id: r.id, box: this.box(r, first || r !== m.g.sel ? 1 : 0), t: options[i].label, gone, said, on: !!r.on, name: r.on ? `${options[i].label}，已选` : gone ? `${options[i].label}，不是这一句。${said}` : options[i].label };
         }),
       }, () => { this.see = {}; });
     },
     fade() {
       if (!this.see) return;
-      const p = {};
+      let moved = false;
+      const rows = this.data.rows.slice();
       this.m.g.rows.forEach((r, i) => {
         const see = Math.round(Math.max(0, 1 - r.s * 5) * 10) / 10;
-        if (r.said && this.see[i] !== see) { this.see[i] = see; p[`rows[${i}].box`] = this.box(r, see); }
+        if (r.said && rows[i] && this.see[i] !== see) { this.see[i] = see; rows[i] = Object.assign({}, rows[i], { box: this.box(r, see) }); moved = true; }
       });
-      if (Object.keys(p).length) this.setData(p);
+      if (moved) this.setData({ rows });
     },
     kick() {
       if (!this.clk || !this.m) return;
       if (!this.loop) this.loop = (dt, now) => {
         if (!this.m) return false;
         const on = this.m.step(dt, now);
-        if (this.m && this.pen) { this.pen.paint(this.m.g, this.m.height); this.fade(); }
+        if (this.m && this.pen) { this.pen.paint(this.m.g, this.m.height); this.fade(); if (this.m.g.set && !this.pic) this.pic = this.snap(); }
         return on;
       };
       this.clk.kick(this.loop);
@@ -135,29 +146,37 @@ Component({
       if (!this.m || !r) return;
       const was = this.seen;
       this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
-      if (r.all) this.m.receive({ kind: 'win' });
-      else if (this.seen.seq > was.seq) this.m.receive({ kind: 'wrong', text: r.text || '' });
+      if (r.all) this.m.receive({ kind: 'win', picks: r.picks });
+      else if (this.seen.seq > was.seq) this.m.receive({ kind: 'wrong', text: r.text || '', over: r.over, answers: r.answers || [] });
       else if (this.seen.fail > was.fail) { this.m.receive({ kind: 'back' }); this.say(''); }
       this.kick();
     },
     settled(d) {
       const seq = this.seen.seq;
-      const { m, pen, st } = this;
-      if (!d.ok) { this.triggerEvent('settle', { seq }); return; }
+      const { m, pen } = this;
+      if (!d.ok) { if (this.data.data.multi) this.say(''); this.triggerEvent('settle', { seq }); return; }
       this.say('选对了');
+      if (this.data.word) this.setData({ word: '' });
       if (!pen) { this.triggerEvent('settle', { seq, image: '', at: null }); return; }
-      pen.paint(m.g, m.height);
-      const at = pen.box(m.g);
-      shot(st, { x: at.x, y: at.y - this.top, w: at.w, h: at.h })
-        .then((image) => { if (this.m === m) this.triggerEvent('settle', { seq, image, at }); });
+      if (!this.pic) { pen.paint(m.g, m.height); this.pic = this.snap(); }
+      const { at, image } = this.pic;
+      image.then((src) => { if (this.m === m) this.triggerEvent('settle', { seq, image: src, at }); });
+    },
+    // 要在画完的同一刻叫，隔一帧画布就空了
+    snap() {
+      const at = this.pen.box(this.m.g);
+      return { at, image: shot(this.st, { x: at.x, y: at.y - this.top, w: at.w, h: at.h }).catch(() => '') };
     },
     demo() { if (this.m) { this.m.demo(); this.kick(); } },
     skip() {
       if (!this.m) return;
       const { all, pick } = this.data.receipt || {};
-      if (all && !this.m.g.over) this.m.restore({ right: pick });
+      if (all && !this.m.g.over) this.m.restore({ right: this.data.data.multi ? this.data.receipt.picks : pick });
       if (all && !this.m.g.over) this.triggerEvent('settle', { seq: this.seen.seq });
     },
+    // 外壳的按钮
+    submit() { if (this.can() && this.m.submit) { this.m.submit(); this.kick(); } },
+    save() { return { bad: this.bad, on: this.kept }; },
     say(live) { if (this.on) this.setData({ live }); },
     busy(on) { if (this.held !== on) { this.held = on; if (this.on) this.triggerEvent('busy', { on }); } },
 
@@ -177,5 +196,5 @@ Component({
     onCancel() { if (this.m) { this.m.cancel(); this.busy(false); this.kick(); } },
     // 没有画布时点一下就选
     onPick(e) { if (this.can()) { this.m.choose(Number(e.currentTarget.dataset.i)); this.kick(); } },
-  },
+  }, ['onDown', 'onMove', 'onUp', 'onCancel']),
 });

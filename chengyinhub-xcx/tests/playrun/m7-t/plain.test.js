@@ -20,7 +20,7 @@ async function press(w, t) {
 /** 分包两次都没下来，进按钮路 */
 async function plain(o) {
   const w = await open({ pack: dead(), ending: ENDING, ...o }); await w.enter()
-  await w.until(() => D(w).lost, '提示条'); assert.ok(w.page.data.chapterParas.length, '正文没先给'); assert.equal(D(w).veil, false); assert.equal(D(w).lock, false)
+  await w.until(() => D(w).lost, '提示条'); assert.equal(w.page.data.order === 'read' || !w.page.data.chapterParas.length, true, '还没开局就露了正文'); assert.equal(D(w).veil, false); assert.equal(D(w).lock, false)
   w.page.onDiceAgain(); await w.until(() => list(w).length, '按钮路')
   return w
 }
@@ -134,7 +134,7 @@ test('分包没下到：不用先点「再试一次」，第一站前面就有�
 
 test('断网进来，一直没有分包：网回来以后一站一站到站，走到结尾和通关', async (t) => {
   let off = true; const w = await open({ pack: dead(), ending: ENDING, rolls: [15, 19, 18], net: () => off }); t.after(() => w.close()); await w.enter()
-  await w.until(() => names(w).includes('再试一次'), '断网的提示'); assert.ok(w.page.data.chapterParas.length, '断网时正文没给'); assert.deepEqual(list(w)[0].text, ['断网了'])
+  await w.until(() => names(w).includes('再试一次'), '断网的提示'); assert.equal(w.page.data.chapterParas.length, 0, '还没开局就露了正文'); assert.deepEqual(list(w)[0].text, ['断网了'])
   const seen = doors(w); off = false; await press(w, '再试一次'); await begin(w)
   for (let i = 0; i < 30 && !names(w).includes('掷') || state(w).canRoll === 'mid'; i++) {
     if (names(w).includes('恢复')) await press(w, '恢复'); else if (state(w).canRoll === 'mid') { await press(w, '掷'); assert.ok(state(w).mid.final) } else assert.equal(await arrive(w, seen), '过')
@@ -167,7 +167,7 @@ test('掷完结尾，结局没拿到：问要不要再试，拿到了照讲；�
 })
 
 test('分包没回音又没理提示条就走了一站：按钮路自己接上', async (t) => {
-  const w = await open({ pack: new Promise(() => {}) }); t.after(() => w.close()); await w.enter(); await w.until(() => D(w).lost, '提示条'); assert.ok(!list(w).length)
+  const w = await open({ pack: new Promise(() => {}) }); t.after(() => w.close()); await w.enter(); await w.until(() => D(w).lost, '提示条', 9000)
   w.page._diceStopped(); await w.until(() => names(w).includes('掷'), '按钮')
 })
 
@@ -177,9 +177,9 @@ test('老系统没有的全局函数删掉，照样从开局走到通关', async
   const w = await plain({ rolls: [15, 19, 18] }); t.after(() => w.close()); await begin(w); await to(w, 'mid'); await press(w, '掷'); await to(w, 'end'); await press(w, '掷'); await finish(w); assert.equal(Object.hasOwn, undefined)
 })
 
-test('分包一直没回音：四秒给正文和提示，再试也没回音就走按钮路', async (t) => {
+test('分包一直没回音：八秒换按钮版，再试也没回音还是按钮版，正文一直没先露', async (t) => {
   const w = await open({ pack: new Promise(() => {}) }); t.after(() => w.close()); await w.enter()
-  await w.until(() => D(w).lost, '提示条'); assert.ok(w.page.data.chapterParas.length); w.page.onDiceAgain(); assert.equal(D(w).lost, false); await w.until(() => names(w).includes('掷'), '按钮路')
+  await w.until(() => D(w).lost && names(w).includes('掷') && !D(w).wait, '按钮版', 9000); assert.equal(w.page.data.chapterParas.length, 0); w.page.onDiceAgain(); await w.until(() => D(w).lost, '又没回音', 9000); await begin(w); await w.until(() => w.page.data.order === 'read' && w.page.data.chapterParas.length, '正文')
 })
 
 test('走到一半「再试一次」成功：换回真画面，从现在的状态接着', async (t) => {
@@ -191,7 +191,7 @@ test('走到一半「再试一次」成功：换回真画面，从现在的状�
 
 test('总控拿到了却起不来：直接走按钮路', async (t) => {
   const w = await open({ rolls: [15] }); t.after(() => w.close()); const sel = w.page.selectComponent; w.page.selectComponent = (s) => (s === '#diceStage' ? null : sel(s))
-  await w.enter(); await w.until(() => names(w).includes('掷'), '按钮路', 9000); assert.equal(D(w).ready, false); assert.ok(w.page.data.chapterParas.length); await begin(w)
+  await w.enter(); await w.until(() => names(w).includes('掷'), '按钮路', 9000); assert.equal(D(w).ready, false); assert.equal(w.page.data.chapterParas.length, 0); await begin(w)
 })
 
 test('急停：不出按钮，正文照旧', async (t) => {

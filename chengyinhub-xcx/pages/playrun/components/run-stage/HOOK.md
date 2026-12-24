@@ -20,11 +20,19 @@
 | `question-fallback {stop}` | 题的外壳坏了，这道题用现有 `cy-playkit`；支线交题用 `tell('act', {op:'side', args:{payload}})` |
 | `hint` | 开现有提示；用幸运换：`tell('act', {op:'hint', args:{stop}})` |
 | `quiet {on}` | 恢复球进出，正文退下去 / 回来 |
+| `shake` | 不在题里的时候掉了心：故事那一页抖 300 毫秒。题里的抖总控自己做 |
 | `drift` `overflow {text}` | 照 `story-ending/HOOK.md` |
 | `share {path}` `share-failed` `again` `record` | 照 `run-card/HOOK.md` |
 | `pet.take` `pet.story` `pet-done {anchor, snack}` | 照 `run-pet-mode/HOOK.md` |
 | `login` `update` `leave` | 重新登录、更新小程序、返回 |
 | `off` | 照没有骰子的样子玩 |
+
+## 题开着的时候（数都照网页 `proto/run/src`）
+- 掉心：等题组件说「坏掉了」（震动名 `wrong`）才演；抖 300、红边 600，心等 330、飞 260 再碎（`feel.js:46-55`）。题一直没说，6.5 秒后照演。
+- 得星：题收好以后 650（`feel.js:78`）。服务器要到站才给，这里照网页先演，真给的时候不演第二遍；满五颗也亮一下。
+- 心没了：先过 900（`base.html:8449`），还在题里再等 1900，不在题里或减弱动态再等 500，当场来球；体力没了等回到故事，从点「继续」起 1700（`ball.js:80`）。
+- 球盖在题上时 `scene` 还是 `quiz`，`step` 是 `ball`。题一直挂着，做到哪一步还在哪一步。
+- 这时画布比平时多：碎心、拼星那两秒 3 块，球在的时候 4 块。
 
 ## 告诉它的：`stage.tell(name, payload)`
 | name | 什么时候 |
@@ -36,7 +44,8 @@
 | `mid-seen` | 路上那颗露出来 700 毫秒还没点，宠物说话 |
 | `pet-open` | 从别处进宠物模式 |
 | `ending-bottom` | `focus` 是 `ending-text` 时，原结局滑到底 |
-| `memento` `back` | 故事页上点了收下；从纪念卡或最后一屏返回 |
+| `memento` | 故事页上点了收下 |
+| `back` | 玩家按了返回（左上角、左边缘侧滑、安卓返回键同一个出口）。开局、分点、掷骰、恢复球、宠物、结尾、纪念卡都认；题由故事页自己收：组件的 `data.back` 变成 `true`、`view` 的 `step` 变成 `leave`，600 毫秒后落回 `story` 停着，不自己再开；掷出去的照算。在故事里不归它管 |
 
 ## `remote`：这一页拿不到画布
 挂的时候给 `remote="{{true}}"`（`start` 之前定下）。`scene` 不是 `boot story read off` 时它什么都不建，只发一次 `page {type:'visit', payload:{state}}`，用法见 `core/visit.js`。
@@ -47,6 +56,8 @@
 - `story` 里角落的宠物还是照常挂，它也要一块画布。
 
 ## `page` 属性（故事页的资料，都可以不给）
+`petMode` 只用给 `way`：`{m, m0, arrived, turn}`，还有几米、到没到；不给就当到了。立着什么、玩哪个，总控自己从 `run.leg` 取。
+
 `{ ending, card, petMode, petAt, icons, ball }`：分别并进 `story-ending` 的 `page`、`run-card` / `run-pet-mode` / `run-pet` 的 `data`、`run-duel` 的 `data.icons`、`run-ball` 的 `data`。三颗骰子、编号、日期、写过的话不用给，从 `run` 取。
 
 ## 换掉替身
@@ -56,3 +67,8 @@
 - `run-ground` 不在这里挂：`run-duel` 和 `run-pet-mode` 自己带着。
 - `run-pet-mode` 到了：宠物模式开着时按返回，先叫它的 `back()`，回 `true` 就不离开。末世水纹叫 `run-ground.ripple({x, near, v})`。
 - `question` 的 `hints`：外壳的 `hint` 发给故事页，故事页用 `question-update {hints}` 放回来，不弹价格确认。
+
+## 骰子提前备好（`engine/ready.js`）
+故事页不用接。挂上还没 `start`（出发页开着）就备开局那颗；读故事时 `run.canRoll` 有了、那颗离屏幕不到一屏再备。点开停手，滑开两屏、换场、拆掉就放。
+量位置要故事页的 `.chfull__scroll` 和 `story-die` 的 `.sd__die`，改名要一起改；量不到就当在眼前。
+它给 `run-duel/parts.js` 的 `createScene` 包了一层，让数字图先从备好的里找。

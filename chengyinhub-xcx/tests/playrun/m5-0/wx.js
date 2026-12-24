@@ -44,6 +44,7 @@ class Inst {
   setProps(p) { const n = {}; Object.keys(p).forEach((k) => { if (!eq(this.data[k], p[k])) n[k] = p[k]; else if (this._d.properties[k]) this.data[k] = clone(p[k]); }); if (Object.keys(n).length) this._put(n); }
   triggerEvent(name, detail) { const f = this._host && this._host.on[name]; if (f) f({ type: name, detail, currentTarget: { dataset: this._host.data || {} } }); (this._env.log || []).push([name, clone(detail)]); }
   selectComponent(sel) { const c = sel.replace(/^[.#]/, ''); this._env.flush(); for (const k of this._kids.values()) if ((' ' + k._host.cls + ' ').includes(' ' + c + ' ') || k._host.id === c) return k; return null; }
+  selectOwnerComponent() { return this._up || null; }
   selectAllComponents(s) { const a = this.selectComponent(s); return a ? [a] : []; }
   createSelectorQuery() { return this._env.query(this); }
   detach() { this._kids.forEach((k) => k.detach()); this._kids.clear(); this._live = false; this._d.life.detached.forEach((f) => f.call(this)); }
@@ -86,7 +87,7 @@ function world(o) {
   env.dirty = (i) => { dirty.add(i); env.settle(); };
   env.flush = () => { let n = 0; while (dirty.size) { if ((n += 1) > 200) throw new Error('一直在重画'); const L = [...dirty]; dirty = new Set(); L.forEach((i) => paint(i)); } };
   env.settle = () => { if (busy) return; busy = true; try { let n = 0; do { env.flush(); const d = deps; deps = []; d.forEach((f) => f()); if ((n += 1) > 500) throw new Error('setData 停不下来'); } while (dirty.size || deps.length); } finally { busy = false; } };
-  env.query = (inst) => { const Q = []; let sel = ''; const api = { select(x) { sel = x; return api; }, selectAll(x) { sel = x; return api; }, selectViewport() { sel = ''; return api; }, scrollOffset() { return api; }, boundingClientRect(cb) { Q.push([sel, 'rect', cb]); return api; }, fields(f, cb) { Q.push([sel, 'fields', cb]); return api; }, node(cb) { Q.push([sel, 'fields', cb]); return api; }, exec(cb) { env.later(() => { const r = Q.map(([x, t, f]) => { const v = o.measure ? o.measure(inst, x, t) : null; if (f) f(v); return v; }); if (cb) cb(r); }); } }; return api; };
+  env.query = (inst) => { const Q = []; let sel = '', all = false; const api = { select(x) { sel = x; all = false; return api; }, selectAll(x) { sel = x; all = true; return api; }, selectViewport() { sel = ''; return api; }, scrollOffset() { return api; }, boundingClientRect(cb) { Q.push([sel, 'rect', cb, all]); return api; }, fields(f, cb) { Q.push([sel, 'fields', cb]); return api; }, node(cb) { Q.push([sel, 'fields', cb]); return api; }, exec(cb) { env.later(() => { const r = Q.map(([x, t, f, many]) => { const one = o.measure && !(many && o.all) ? o.measure(inst, x, t) : null, v = many ? (o.all ? o.all(inst, x) : one ? [one] : []) : one; if (f) f(v); return v; }); if (cb) cb(r); }); } }; return api; };
   const byKey = (i) => (i._els = i._els || new Map());
   function paint(i) {
     if (!i._live || !i._ast) return; const tree = (i._tree = expand(i._ast, i.data, '')), seen = new Set(); walk(i, tree, i._root, seen);
@@ -105,7 +106,7 @@ function world(o) {
       if (using) {
         let c = i._kids.get(n.key); const def = o.load(using), props = {}; Object.keys(n.at).forEach((k) => { const p = k.replace(/-(\w)/g, (_, x) => x.toUpperCase()); if (p in def.def.properties) props[p] = n.at[k]; });
         const host = { cls: String(n.at.class || ''), id: n.at.id || '', data, on: {} }; Object.keys(on).forEach((k) => { host.on[k] = i[on[k].fn]; });
-        if (!c) { c = make(def, host, e || null); i._kids.set(n.key, c); c.attach(props); dirty.add(c); } else { Object.assign(c._host, host); c.setProps(props); }
+        if (!c) { c = make(def, host, e || null); c._up = i; i._kids.set(n.key, c); c.attach(props); dirty.add(c); } else { Object.assign(c._host, host); c.setProps(props); }
         return;
       }
       walk(i, n.kids, parent ? e : null, seen);
@@ -114,7 +115,7 @@ function world(o) {
   }
   const place = (p, e, prev) => { const at = prev ? prev.nextSibling : p.firstChild; if (at !== e) p.insertBefore(e, at); };
   function bind(i, e) { ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((t) => e.addEventListener(t, (ev) => fire(i, e._n, t, ev), { passive: true })); e.addEventListener('click', (ev) => fire(i, e._n, 'tap', ev)); }
-  function fire(i, n, t, ev) { const h = n && n.on && n.on[t]; if (!h) return false; i[h.fn]({ type: t, detail: {}, touches: ev && ev.touches ? Array.from(ev.touches) : [{}], changedTouches: ev && ev.changedTouches ? Array.from(ev.changedTouches) : [{}], currentTarget: { dataset: n.data } }); if (h.stop && ev && ev.stopPropagation) ev.stopPropagation(); return true; }
+  function fire(i, n, t, ev) { const h = n && n.on && n.on[t]; if (!h) return false; i[h.fn]({ type: t, timeStamp: ev ? ev.timeStamp : undefined, detail: {}, touches: ev && ev.touches ? Array.from(ev.touches) : [{}], changedTouches: ev && ev.changedTouches ? Array.from(ev.changedTouches) : [{}], currentTarget: { dataset: n.data } }); if (h.stop && ev && ev.stopPropagation) ev.stopPropagation(); return true; }
   function make(file, host, root) { const i = new Inst(file.def, env, host); i._ast = file.wxml; i._using = file.using; i._dir = file.dir; i._root = root; env.insts.push(i); return i; }
   /** 打开一个组件；on 是事件表 */
   env.mount = (path, props, on, root) => { const i = make(o.load(path), { cls: '', id: '', data: {}, on: on || {} }, root || null); i.attach(props); env.dirty(i); return i; };

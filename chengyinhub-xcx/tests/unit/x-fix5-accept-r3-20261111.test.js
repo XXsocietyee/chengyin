@@ -1,5 +1,6 @@
 // x-fix5(2026-11-11 验收第三轮 ACCEPT-ISSUES-R3-20261111)回归
 const test = require('node:test')
+const { playWxml } = require('../lib/play-wxml.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -7,7 +8,7 @@ const ROOT = path.join(__dirname, '..', '..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 
 test('R3-2 整屏玩法 / 相册 / 判定 / 检定宿主都挂外观类,look-tokens 给这些宿主同一组 --pk-embed-*', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   for (const tag of ['<cy-playkit id="playKit"', '<cy-play-verdict ', '<cy-playkit-journey-check class="pk-lookhost {{lookClass}}" show="{{journeyCheck.show && journeyCheck.present', '<cy-playkit-album ']) {
     const i = wxml.indexOf(tag)
     assert.ok(i >= 0, tag)
@@ -61,13 +62,13 @@ test('R3-5 旅程手记按章分组:多章时每章第一站带章标题', () =>
   const js = read('pages/play/index.js')
   assert.match(js, /seg\.chapterHead = chapterTitle\[cid\] \|\| ''/)
   assert.match(js, /journalMulti: multi,/)
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   assert.match(wxml, /<view class="sheet-meta" wx:if="\{\{!journalMulti\}\}">\{\{chapter\.name\}\}<\/view>/)
   assert.match(wxml, /<view class="sheet-meta" wx:if="\{\{item\.chapterHead\}\}">/)
 })
 
 test('R3-6 通关后工具菜单不再给「开始这一局」,三行图标各不相同', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   assert.match(wxml, /class="drow(?: dt-c\d)? drow--hold" wx:if="\{\{mode!=2 && !allDone\}\}"/)
   // proto/pop-r7:原型工具卡这一行是「暂停这一局 / 继续这一局」,停着时显示播放图标
   assert.match(wxml, /pic--play' : 'pic--pause'/)
