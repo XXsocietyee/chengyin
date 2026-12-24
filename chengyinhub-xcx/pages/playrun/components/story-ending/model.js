@@ -1,7 +1,7 @@
 /* 结局：断句、换行、一屏放下的版式。纯函数，不依赖微信。
    输赢和哪一版只认服务器给的 version，这里只排版，不判断。 */
 const { petOf } = require('../../core/pet.js');
-const { breaks } = require('./breaks.js');
+const { breaks, starts } = require('./breaks.js');
 
 const OPEN = '「“『（', CLOSE = '」”』）', STOP = '。！？!?…';
 const NOHEAD = '，。、；：！？）」』》】”’…—·,.;:!?)%', NOTAIL = '（「『《【“‘(';
@@ -47,7 +47,14 @@ function wrap(text, fs, width, o) {
   if (!cs.length) return [];
   const w = cs.map((c, i) => cell(c, fs) + ls - (sq && paired(cs[i - 1], c) ? sq : 0));
   w[w.length - 1] += die;   // 骰子跟着最后一个字走，不会自己掉一行
-  return breaks(cs.join(''), w, width, null, 3).map((r) => r.trim()).filter(Boolean);
+  return breaks(cs.join(''), w, width, null, (o && o.line) || 3).map((r) => r.trim()).filter(Boolean);
+}
+
+/* 有没有哪一行是从一个词中间起的 */
+function torn(text, rows) {
+  const t = String(text).trim(), at = starts(t);
+  let from = 0;
+  return rows.some((r) => { const i = t.indexOf(r, from); from = i + r.length; return i > 0 && !at[chars(t.slice(0, i)).length]; });
 }
 
 /* 一句太长、自己就占满一屏：从中间的标点断开，前半句留给故事流 */
@@ -80,8 +87,16 @@ function stack(a, k, d, o) {
   const fs = half(MIN_FS + ((long ? 18.5 : 21) - MIN_FS) * fsK), z = half(MIN_FS + 1 + ((lost ? (long ? 19 : 21) : long ? 23 : 27) - MIN_FS - 1) * fsK);
   let h = 0;
   const paras = a.map((t, i) => {
-    const last = i === a.length - 1, f = last ? z : fs, lh = Math.round(f * (last ? 1.6 : 1.75) * 4) / 4, size = last && o.die ? Math.min(DIE, Math.round(f * 1.9 + 2)) : 0;
-    const rows = wrap(t, f, d.inner, { ls: GAP[o.look] || GAP.stardust, die: size ? size + 8 : 0, squeeze: o.look === 'paper' ? 0.55 : 0 });
+    const last = i === a.length - 1;
+    const lay = (f, line) => {
+      const lh = Math.round(f * (last ? 1.6 : 1.75) * 4) / 4, size = last && o.die ? Math.min(DIE, Math.round(f * 1.9 + 2)) : 0;
+      return { f, lh, size, rows: wrap(t, f, d.inner, { ls: GAP[o.look] || GAP.stardust, die: size ? size + 8 : 0, squeeze: o.look === 'paper' ? 0.55 : 0, line }) };
+    };
+    /* 不拆词要多折一行时，这一句的字收小一点（最多 4 号），行数就还是只按宽度排的那么多；收到底也不行，才多一行 */
+    const top = last ? z : fs, need = lay(top, 100).rows.length;
+    let q = lay(top);
+    for (let f = top; f >= Math.max(MIN_FS, top - 4); f -= 0.5) { const s = f === top ? q : lay(f); if (s.rows.length <= need && !torn(t, s.rows)) { q = s; break; } }
+    const { f, lh, size, rows } = q;
     /* 圆满收在中间；遗憾一句比一句离得远 */
     const mt = i === 0 ? 0 : Math.round(gapK * ((lost ? i * 30 : 34) + (last ? (lost ? 40 : 52) : 0)));
     h += mt + rows.length * lh;
