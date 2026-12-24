@@ -6983,6 +6983,7 @@ Page({
       arrivalRequestId = payload.routeActionId;
       return req('/api/play/arrive', 'POST', payload);
     }, isCurrent))
+      .then((r) => (that._quizSent === String(nodeId) ? that._quizTook(r) : r))   // 掷骰:判对那一刻在后面交的,回话留到点「继续」再办(playrun/story/quiz.js)
       .then((r) => {
         // L01-022:先别放行。成功分支里抛错时,catch 还要能认出这次写入仍是当前这一次。
         if (!isCurrent() || (r && r.obsolete)) return;
@@ -7103,7 +7104,7 @@ Page({
       this._arrivalUnknown = { kind: attempt.type, nodeId: attempt.nodeId, via: attempt.via };
       return this._readGenericProof(attempt && attempt.nodeId, '打卡结果待确认，请勿重复提交', 'arrive');
     }
-    cyToast(message);
+    if (this._goMute && this._goMute(attempt && attempt.nodeId)) return; cyToast(message);
   },
   /** E-B2:结果待确认时点到达/扫码不能再静默 —— 重复提示并给「核对一次」(原命令回读,不重发) */
   _arrivalUnknownPrompt() {
@@ -7341,7 +7342,7 @@ Page({
     const current = () => scopeCurrent() && this.data.advancedPlay === active
       && active.show && active.node === node && this._advancedGameComponent() === context.component;
     // 玩法作答可能更新路线变量和版本，收尾写入前先读取新的权威版本。
-    if (!this.data.isPreview && !this.data.isMock
+    if (!this.data.isPreview && !this.data.isMock && this._quizSent !== String(node.nodeId)
         && this._routeState
         && (this._routeState.routeMode === 'BRANCH_GRAPH' || this._routeState.sessionId)) {
       if (!(await this.refreshRouteState())) { if (this._advancedReadyIntent === context) this._advancedReadyIntent = null; return; }
@@ -8777,7 +8778,7 @@ Page({
   onStoryTap(e) {
     if (this._quizSkip() || (this.data.dice.on && this.openHeroPic(e))) return; if (this._tapSettledAt && Date.now() - this._tapSettledAt < 400) { this._tapSettledAt = 0; return; } if (this.openHeroPic && this.openHeroPic(e)) return;   // proto-1208 点在章节图上 = 看大图,不翻页
     if (this.data.advancedPlay.show && this.data.playKit.kit && this.data.playKit.readyForBase) { this.continueStoryGame(); return; }
-    const endReady = !(this.data.dice || {}).way && storyEndReady(this.data.chapterParas);
+    const endReady = !(this.data.dice || {}).way && !(this.data.dice || {}).seat && storyEndReady(this.data.chapterParas);
     this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
       const box = res && res[0];
       if (!box || !this.data.chapterFull) return; box.scrollHeight = this._tailBare(box.scrollHeight);

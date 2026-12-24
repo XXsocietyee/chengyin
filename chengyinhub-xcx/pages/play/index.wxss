@@ -2503,6 +2503,7 @@ page { background: var(--cy-color-bg-page); }
 .fx-story__hd.is-dz .fx-story__t { visibility: hidden; } /* 上面那一条接着显示，同一个位置 */
 .fx-story__hd.is-pt { visibility: hidden; } /* 宠物模式用 .dice-bar 那一条，同一个位置，直接换，不叠着淡 */
 .dice-obj { right: 12px; top: 50%; width: 84px; height: 84px; margin-top: -42px; } /* ds-ok 网页 .nx__obj */
+.look-dice .gos__a { text-shadow: none; } /* 白底深字的按钮不带正文的影 */
 .dice-bar { bottom: auto; z-index: 108; background: none; pointer-events: none; } /* ds-ok 宠物模式的顶栏,只有按钮接手指 */
 .dice-stage.is-low, .dice-bar.is-low { z-index: 106; } /* 手机上宠物模式开着设置、背包（107）：垫在它们下面，压住故事页（106，排在前面） */
 .dice-bar .fx-story__acts { margin-left: auto; pointer-events: auto; }
