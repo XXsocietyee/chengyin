@@ -65,7 +65,7 @@ function closed(look, sw, sh) {
 Component({
   options: { virtualHost: true },   // 组件外壳不自成一层：层级和掷骰那几层在同一处比，铺满的是 run-stage 的 .rs
   behaviors: [base],
-  data: { on: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, blank: null, shut: null, near: '', hold: false, again: false },
+  data: { on: false, away: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, blank: null, shut: null, near: '', hold: false, again: false },
   observers: {
     // 只是票上的字晚到、别的数跟着重给一遍，不从头演
 'show, data'(show) { if (this._job && this._key === this._sign()) { this._wait(this._job); this._hold(); return; } if (show) this._open(); else this._close(); },
@@ -74,7 +74,7 @@ Component({
     attached() { this._ready = true; if (this.data.show) this._open(); },
     detached() { this._ready = false; this._close(false, this._job && this._job.over ? LEAVE : 0); },
   },
-  pageLifetimes: { hide() { this._rest(); }, show() { this._wake(); }, resize() { if (this.data.on) this._open(true); } },
+  pageLifetimes: { hide() { this.setData({ away: true }); this._rest(); }, show() { this.setData({ away: false }); this._wake(); }, resize() { if (this.data.on) this._open(true); } },
   methods: {
     _sign() { const { show, data } = this.data; const { at, trips, seen } = data || {}; return show ? JSON.stringify(seen ? [seen, trips] : [at, (trips || []).map((t) => t && t.id)]) : ''; },
     // from：屏幕大小变了、显卡丢了，从原来那一刻接着
