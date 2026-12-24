@@ -179,7 +179,7 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
       S: [box.w * D, H * D], tp: G.dotR > 0.3 ? [G.dot[0] * D, (G.dot[1] - oy) * D] : [-600, -600],
       R: [L.sl * D, (L.top - oy) * D, (L.sr - L.sl) * D, (L.bot - L.top) * D],
       rw, pl: [G.dl[0] * D, G.dr[0] * D, G.dl[1] * D * (soft ? soft.slip : 1), G.dr[1] * D * (soft ? soft.slip : 1)],
-      uJ: soft ? soft.jag : 1, uV: dim(G) * k,
+      uJ: soft ? soft.jag : 1, uK: G.glow, uV: dim(G) * k,
       T: (G.now - G.t0) % 60, I: G.I, lt: T.lt ? 1 : 0, uF: (G.fy - oy) * D, uE: G.fs / (G.maxLen || 1),
       uW: G.W1, uG: G.gold, uB: G.dotR * D, uP: G.reach * D, uC: G.gap,
       cp: vec(T.cp), ck: vec(T.ck), ca: vec(T.ca), cb: vec(T.cb), ct: vec(T.ct, T.tb),
@@ -268,6 +268,7 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
     const won = G.ph === 'done' || G.ph === 'final';
     (G.paths || [G.path]).forEach((P) => {
       stroke(P, 5, dark ? T.ca : T.ck, 1e6);
+      if (G.glow > 0.02) stroke(P, 9, mixHex(T.ck, T.C.gold, G.glow), 1e6);
       if (G.fy > L.top) stroke(P, 12, won ? T.C.gold : T.C.bg, G.paths ? 1e6 : G.fy);
     });
     writeText(c, L, oy, (t, x, y, f, r) => {

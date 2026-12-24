@@ -1,6 +1,6 @@
 // 四种材料的着色器，原型 kinds/sorting/kind.js 原样搬来。改四处：行数上限 8 → 10（后端最多收 10 条）；
 // 读字的贴图走 TX，纸很长时一张贴图放两栏（fold），单边才不过 1365；小屏上裂缝少抖一点（uJ），纸没完时底边渐隐（uV）。
-const COM = 'precision highp float;varying vec2 p;uniform sampler2D X,D,Q,N;uniform vec2 S,tp;uniform vec4 R,rw[10],pl;uniform float T,I,lt,uF,uE,uW,uG,uB,uP,uC,uJ,uV;uniform vec3 cp,ck,ca,cb,ct;\n' +
+const COM = 'precision highp float;varying vec2 p;uniform sampler2D X,D,Q,N;uniform vec2 S,tp;uniform vec4 R,rw[10],pl;uniform float T,I,lt,uF,uE,uW,uG,uB,uP,uC,uJ,uV,uK;uniform vec3 cp,ck,ca,cb,ct;\n' +
   'float f(vec2 q){return texture2D(N,q/512.).r;}float w(vec2 q){return texture2D(N,(floor(q)+.5)/512.).a;}\n' +
   'float box(vec2 q){vec2 a=q-R.xy,b=R.xy+R.zw-q;return min(min(a.x,a.y),min(b.x,b.y));}\n' +
   /* 字：每一行自己左右挪；y 是这一行的「拽住」程度 */
@@ -55,8 +55,8 @@ const FSH = {
 };
 const VS = 'attribute vec2 a;uniform vec2 S;varying vec2 p;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5)*S;gl_Position=vec4(a,0.,1.);}';
 const FOLD = 'vec4 TX(vec2 u){float c=step(.5,u.y);return texture2D(X,vec2((u.x+c)*.5,u.y*2.-c));}';
-// uJ 裂缝抖多狠（1 = 网页那样）；uV 底边渐隐的高，画布像素，0 = 不要
-const source = (look, fold) => `#define FD mix(1.,smoothstep(0.,max(uV,1.),gl_FragCoord.y),step(.5,uV))\n#define STR ${look === 'paper' ? '.09' : '0.'}\n${fold ? COM.replace(/(uniform vec3[^;]*;)/, `$1${FOLD}`) : `#define TX(u) texture2D(X,u)\n${COM}`}${FSH[look].replace(/\*I;\}$/, '*I*FD;}')}`;
+// uJ 裂缝抖多狠（1 = 网页那样）；uV 底边渐隐的高，画布像素，0 = 不要；uK 裂口亮多少，减弱动态示范撕纸时用
+const source = (look, fold) => `#define FD mix(1.,smoothstep(0.,max(uV,1.),gl_FragCoord.y),step(.5,uV))\n#define STR ${look === 'paper' ? '.09' : '0.'}\n${fold ? COM.replace(/(uniform vec3[^;]*;)/, `$1${FOLD}`) : `#define TX(u) texture2D(X,u)\n${COM}`}${FSH[look].replace(/\*I;\}$/, '*I*FD;gl_FragColor.rgb+=uK*(1.-smoothstep(3.,16.,abs(sd(p))))*ct*gl_FragColor.a*step(0.,box(p));}')}`;
 // 拼整张那 0.4 秒：旧的那张存成一层，淡着垫在下面
 const LAYER = 'precision highp float;varying vec2 p;uniform vec2 S;uniform sampler2D X;uniform float I;void main(){gl_FragColor=texture2D(X,vec2(p.x/S.x,1.-p.y/S.y))*I;}';
 module.exports = { VS, source, LAYER, ROWS: 10 };

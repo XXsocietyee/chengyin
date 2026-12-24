@@ -3,6 +3,8 @@ const { lookOf } = require('../../core/look.js');
 const model = require('./model.js');
 
 const now = () => Date.now();
+const KEEP = 3000;
+let left = null;   // 刚拆掉的那一块：重铺会把它换成新的，滑没滑过要接着算
 
 Component({
   behaviors: [base],
@@ -23,7 +25,7 @@ Component({
   lifetimes: {
     created() { this._gate = model.gate(); this._end = model.arrival(); },
     ready() { this._up = true; this._sync(); },
-    detached() { this._up = false; this._stop(); clearTimeout(this._tGate); clearTimeout(this._tIn); },
+    detached() { this._up = false; if (this._way) left = { way: this._way, end: this._end, at: now() }; this._stop(); clearTimeout(this._tGate); clearTimeout(this._tIn); },
   },
   methods: {
     _sync() {
@@ -34,7 +36,7 @@ Component({
       const wait = this._gate.state(m.state, now());
       if (wait > 0) this._tGate = setTimeout(() => this._gate.state('idle', now() + 1), wait);
       const way = m.way ? m.way.kind + '|' + m.way.k + '|' + m.way.title : '';
-      if (way !== this._way) { if (this._way && way) this._end.reset(); else this._end = model.arrival(); this._way = way; }
+      if (way !== this._way) { if (this._way && way) this._end.reset(); else this._end = this._arrival(way); this._way = way; }
       const first = !this.data.m, still = p.reduced;
       if (!first && this.data.m.state !== 'done' && m.state === 'done') this.fireFeel('cheer');   // 眼前做完的才震，网页 run.js:65；重进不震
       const echo = m.state === 'done' && (m.said.length || m.answer) ? { station: m.title, kind: m.said.length ? 'said' : 'text', said: m.said, answer: m.answer, misses: m.misses, clean: m.clean } : null;
@@ -49,6 +51,19 @@ Component({
         this._watch(m, p.reduced);
         if (m.state === 'done' && !echo) this.told();
       });
+    },
+    _arrival(way) {
+      const was = left; left = null;
+      if (!way || !was || was.way !== way || now() - was.at > KEEP) return model.arrival();
+      was.end.keep();
+      return was.end;
+    },
+    /* 一开始底线就在屏幕下面，观察器不回话：自己量一次，不然滑到底也当成一打开就在底部 */
+    _below() {
+      const end = this._end;
+      this.createSelectorQuery().select('.sd__end').fields({ rect: true, size: true }, (r) => {
+        if (!r || r.top >= ((wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {}).windowHeight) { end.out(); if (end === this._end && this._up) this._settle(); }
+      }).exec();
     },
     _takeAt(title) {
       const w = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {};
@@ -75,6 +90,7 @@ Component({
       if (m.way) {
         if (!reduced) eye('.sd__way', model.STEPS, (r) => { const v = Math.round(model.rise(r.intersectionRatio) * 100) / 100; if (v !== this.data.p) this.setData({ p: v }); });
         eye('.sd__end', [0, 0.5, 1], (r) => { this._end.see(r.intersectionRatio > 0, now()); this._settle(); });
+        this._below();
       }
     },
     /* 线一直往前走，箭头每 2.6 秒往右点一下，各走各的（网页 echo.css:19-20 的 ecs、ecd）。
