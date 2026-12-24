@@ -100,7 +100,7 @@ test('z54 Q111c 结局链两屏:完成面板 ‹ / 返回回结局,「继续」�
 })
 
 test('z54 Q111d 三条 P3:背包徽章名 Skyline 单行省略、地点卡 ‹ 深色圆底、「本局读数」不画成能点的卡', () => {
-  const bag = read('pages/playkit/components/proto-bag/index.wxml')
+  const bag = read('pages/playkit/components/proto-bag/index.wxml') + read('pages/playkit/components/proto-bag/stamps.wxml')
   assert.doesNotMatch(bag, /<text class="(tok__n|pin__t|tkt__b|pst__b)">/, '每个徽章名都带 max-lines / overflow')
   assert.match(bag, /<text class="tkt__b" max-lines="1" overflow="ellipsis">\{\{item\.name\}\}<\/text>/, '车票(「1 · 三张一样的通」那一类)')
   assert.match(read('pages/play/play-stage.wxss'), /\.sheet\.sheet--game \.sheet-x \{ left: 24rpx; right: auto; background: rgba\(0, 0, 0, \.36\); color: #FFFFFF; \}/)

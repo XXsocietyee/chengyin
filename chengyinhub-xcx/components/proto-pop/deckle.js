@@ -64,4 +64,17 @@ function lookPal(look) {
   return m ? m[1] : 'default';
 }
 
-module.exports = { rng, tearEdge, tearUrl, rough, lookKind, lookPal };
+/* 同一种毛边写成裁切多边形:Skyline 没有遮罩,掷骰局的纸本卡用它。沿边走百分比、往里吃像素,卡高变了也贴边 */
+function tearCut(w, h, seed) {
+  if (!(w > 0) || !(h > 0)) return '';
+  const r = rng(seed || 1); const pts = [];
+  const side = (len, map) => {
+    const a = 0.35 + r() * 0.45; const f = 0.01 + r() * 0.02; const p = r() * 6.28; const n = Math.max(6, Math.round(len / 5));
+    for (let k = 0; k < n; k++) pts.push(map((100 * k / n).toFixed(1), Math.max(0.4, Math.min(3, 1.3 + a * Math.sin(len * k / n * f + p) + r() * 1.1)).toFixed(1)));
+  };
+  side(w, (t, d) => `${t}% ${d}px`); side(h, (t, d) => `calc(100% - ${d}px) ${t}%`);
+  side(w, (t, d) => `${(100 - t).toFixed(1)}% calc(100% - ${d}px)`); side(h, (t, d) => `${d}px ${(100 - t).toFixed(1)}%`);
+  return `polygon(${pts.join(',')})`;
+}
+
+module.exports = { rng, tearEdge, tearUrl, tearCut, rough, lookKind, lookPal };
