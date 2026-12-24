@@ -63,5 +63,5 @@ test('从开局走到第七站：送、用、丢、装，全由服务器说了�
   assert.equal((await tap('DISCARD', 'run:3')).ok, true);
   assert.equal(rig.toasts[2], '丢掉了 旧车票');
   assert.deepEqual([bag().items.length, bag().pendingRows.length], [4, 0]);
-  assert.equal(panel.clueRows(p._bagRun.run, p.data.nodes, []).length, 8);
+  assert.deepEqual(panel.clueRows(p._bagRun.run, p.data.nodes, []).map((x) => x.t), [p._bagRun.run.clue], '七站的答案不进线索');
 });

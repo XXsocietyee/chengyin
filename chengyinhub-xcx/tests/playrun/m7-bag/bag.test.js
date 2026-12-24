@@ -15,7 +15,7 @@ test('分点以前没有东西可看也不报错；开局分点以后背包、�
   await opening(w)
   assert.deepEqual([d(w).bagRunOn, seen(w, bagButton), seen(w, clueRow), seen(w, 'openCasebook'), seen(w, photoRow)], [true, 1, 1, 0, 1])
   w.page.openThemeBackpack(); assert.equal(d(w).themeBackpackOpen, true); assert.deepEqual(w.stats(), [w.run.stat.hp, w.run.stat.sta, w.run.stat.luck]); assert.deepEqual(w.items(), [])
-  assert.match(text(rig.bagOf(w.page).tree()), /背包还是空的/)
+  assert.match(text(rig.bagOf(w.page).tree()), /还没有/)
   w.page.closeThemeBackpack(); w.page.openClueDrawer(); assert.deepEqual([d(w).clueDrawer.show, d(w).clueDrawer.rows], [true, []]); assert.match(text(sheet(d(w).clueDrawer.rows, '空的')), /空的/); w.page.closeClueDrawer()
   w.page.openEvidenceCards(); assert.deepEqual([d(w).evidence.show, d(w).evidence.count], [true, 0]); assert.match(text(sheet(d(w).evidence.rows, '空的')), /空的/)
 })
@@ -73,13 +73,13 @@ test('问话送的能用的那件也用得掉，答对送的那件不动；断�
   return wire.run({ item: (...a) => { got.push(a); return Promise.resolve({ ok: true }) } }, job('ask')).then(() => assert.deepEqual(got, [['take', 2, 'ask']]))
 })
 
-test('线索里是玩家自己的答案；证据数的是照片；开着的时候新的一份来了跟着变', async (t) => {
+test('线索里没有玩家的答案；证据数的是照片；答一题线索不多一条', async (t) => {
   const w = await open({ rolls: [15] }); t.after(() => w.close()); await opening(w)
   await w.stop('image'); await w.stop('choice'); await w.stop('spell'); await w.until(() => w.run.answers.length === 3, '三站')
   w.page.openClueDrawer(); const rows = () => d(w).clueDrawer.rows.map((r) => [r.a, r.t, r.d])
-  assert.deepEqual(rows().slice(0, 3), [['1', PICK, '第1站'], ['2', PICK, '第2站'], ['3', '等她来', '第3站']]); assert.ok(rows().some((r) => r[1] === w.run.clue), '开局赢来的线索不在'); assert.ok(text(sheet(d(w).clueDrawer.rows)).includes('等她来'))
+  assert.ok(rows().some((r) => r[1] === w.run.clue), '开局赢来的线索不在'); assert.ok(!text(sheet(d(w).clueDrawer.rows)).includes('等她来'), '答案混进线索了')
   assert.deepEqual([d(w).evidenceCount, w.page._bagRun.panel.photos(w.run, d(w).nodes).length], [1, 1]); w.page.openEvidenceCards(); assert.deepEqual([d(w).evidence.count, d(w).evidence.rows[0].photo], [1, 'https://example.com/a.jpg'])
-  const n = rows().length; await w.stop('choice'); await w.until(() => w.run.answers.length === 4, '第四站'); await sleep(40); assert.equal(rows().length, n + 1, '开着的那张没跟上'); assert.equal(d(w).themeBag.taskRows.length, d(w).nodes.filter((x) => x.chapterId === d(w).chapter.id).length)
+  const n = rows().length; await w.stop('choice'); await w.until(() => w.run.answers.length === 4, '第四站'); await sleep(40); assert.equal(rows().length, n, '答一题不该多一条线索'); assert.equal(d(w).themeBag.taskRows.filter((x) => x.id !== 'side').length, d(w).nodes.filter((x) => x.chapterId === d(w).chapter.id).length)
 })
 
 test('恢复球没弹：背包里那一行进恢复球，撞完回故事', async (t) => {
