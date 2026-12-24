@@ -26,6 +26,13 @@ test('1 弹层开着:人一走,图和米数跟着变,最快 0.3 秒一次;关掉
   assert.deepEqual([p._tick, p._arm, p._leave], [null, null, null], '没有留下定时器')
 }))
 
+test('1 「几米后转弯」也一步一步跟着人变,量到真的拐角', (t) => clock(t, async (adv) => {
+  const k = open({ grid: GRID, layout: baked(), done: 2, at: [520, 1338] }); k.page.openMapPopup(); await settle(); await adv(400)
+  const mpp = 1200 / baked().total, got = []   // 拐角在 y = 1260
+  for (let y = 1338; y >= 1300; y -= 4) { k.go(520, y); await adv(400); got.push(Number(/^(\d+) 米后右转$/.exec(k.view().turn)[1])); assert.ok(Math.abs(got[got.length - 1] - (y - 1260) * mpp) <= 1, y + ' ' + got) }
+  assert.equal(new Set(got).size, got.length, '每走一步都变 ' + got)
+}))
+
 test('1 直接被页面拆掉(没走关闭)也一样停', (t) => clock(t, async (adv) => {
   const k = open({ grid: GRID, layout: baked(), done: 2, at: [520, 1330] }); k.page.openMapPopup(); await settle(); await adv(400)
   const n = k.paints.length, p = k.pop(); k.go(520, 1300); k.page.setData({ 'mapPopup.show': false }); await adv(1000)
@@ -40,8 +47,8 @@ test('2 没有烘图、连路线都没有:照样打开,画的是真站点和直�
     assert.match(v.turn, /^\d+ 米后到达$/); assert.doesNotMatch(v.turn + v.sub, /左转|右转|进入/)
     assert.ok(p.texts.includes('3') && !p.texts.some((s) => /OpenStreetMap/.test(s)), '下一站的号在图上,没有底图就不署名'); assert.equal(p.lines[0], 8, '八站一条线')
     k.pop().onToggle(); await settle(); const q = k.paints[k.paints.length - 1]; assert.notEqual(q, p); assert.ok(q.texts.includes(NAMES[2]), '全段写站名')
-    // 直线距离:往前走 50 图上像素,少的就是这一段(纬度约 36 度,1 像素 ≈ 0.97 米以内)
-    k.pop().onToggle(); await adv(400); const a = meters(k.view()); k.go(570, 1330); await adv(700); assert.ok(a - meters(k.view()) > 20, '也跟着人走')
+    // 直线距离:往前走 50 图上像素(1 像素 ≈ 0.5 米)
+    k.pop().onToggle(); await adv(400); const a = meters(k.view()); k.go(570, 1330); await adv(700); assert.ok(a - meters(k.view()) > 10, '也跟着人走')
     k.page.setData({ 'mapPopup.show': false })
   }
 }))
@@ -59,6 +66,7 @@ test('3 副标题:有街名写「进入 某路」,没有就没有这一行', (t)
   const bare = await read(); assert.match(bare.turn, /^\d+ 米后右转$/); assert.equal(bare.sub, '')
   assert.equal((await read({ steps: [{ name: '示例路', at: [turn.x, turn.y] }] })).sub, '进入 示例路')
   assert.equal((await read({ steps: [{ name: '别处的路', at: [GRID.path[12].x, GRID.path[12].y] }] })).sub, '', '不是这个转弯的路名不拿来凑')
+  const next = GRID.path[6]; assert.equal((await read({ steps: [{ name: '站那边的路', at: [next.x, next.y] }] })).sub, '', '过了下一站的路名不写')
   assert.match(fs.readFileSync(path.join(X, 'pages/playkit/components/map-popup/index.wxml'), 'utf8'), /<text class="nav2__s" wx:if="\{\{sub\}\}">/)
 }))
 

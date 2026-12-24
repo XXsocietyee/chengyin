@@ -6,6 +6,7 @@ Component({
   properties: { page: { type: null, value: null }, lookClass: { type: String, value: '' } },
   data: { mapPopup: { show: false } },
   methods: Object.assign({}, fly, walk, {
+    closeMapPopup() { fly.closeMapPopup.call(this) }, openMapFull() { fly.openMapFull.call(this) },
     openStoryMap() {}, _distText() { return '' }, _flyKind() { return this.data.page.kind },
     begin() {
       const p = this.data.page; this._flyLayout = p.manifest ? RF.layoutFromManifest(p.manifest) : p.coords ? RF.layoutFromCoords(p.coords) : null

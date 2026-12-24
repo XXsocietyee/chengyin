@@ -1,7 +1,7 @@
 // M7-nav:导航弹层跟着人走 + 没有烘好的路线图时用站点坐标画。放在 playkit 分包,pages/play 只留调用。
 //   now(…)    弹层此刻该画什么:有烘好的路线 → 人投到线上的进度;没有 → 站点和直线(sketch)
 //   view(…)   站点和直线的取景(跟随 / 全段),与 flat-map.js popupView 同形状
-//   street(…) 转弯处的街名(原型 guidance 的 street);路线清单没有 steps 就是空
+//   corner(…) 前面那个拐角,米数按它算;street(…) 转弯处的街名(原型 guidance 的 street);路线清单没有 steps 就是空
 // 只用定位和站点坐标:没有街名,不写转向;米数是人到下一站的直线距离,没有定位就不写。
 'use strict';
 
@@ -47,14 +47,25 @@ function now(RF, FM, info, owner) {
   return { fix: true, p: Math.min(MOST, FM.progressOnLine(info.layout, info.si, me.lat, me.lng) || 0) };
 }
 
-/** 前面那个转弯进哪条路:清单 steps = [{ name, at:[x, y] }](与 path 同一套像素)。flat-map legState 按前方 70 屏素的走向判转弯,
- *  报出来的点比真拐角早,所以往后多看一段,取第一个。对不上返回 '',不拿别处的路名凑 */
-function street(L, turnAt) {
-  let name = ''; let first = turnAt + 90;
+/** 前面那个拐角在这条线的哪里。legState 按前方 70 屏素的走向判转弯,每 10 屏素一跳、还会早报;往后一段里找拐得最急的折点,米数才跟着人连续变。
+ *  拐角过了下一站(原型写到达)就没有,返回 null */
+function corner(RF, L, g) {
+  let at = null; let most = 0.35; const q = g.d + g.toTurn;
+  for (let i = 1; i < L.path.length - 1; i++) {
+    const d = L.cum[i]; if (d < q - 10 || d <= g.d) continue; if (d > q + 90 || d >= g.b - 3) break;
+    const da = RF.routePos(L, d + 14).ang - RF.routePos(L, d - 14).ang; const turn = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
+    if (turn > most + 0.01) { most = turn; at = d; }
+  }
+  return at;
+}
+
+/** 拐角进哪条路:清单 steps = [{ name, at:[x, y] }](与 path 同一套像素),取离拐角 40 屏素以内最近的。对不上返回 '',不拿别处的路名凑 */
+function street(L, at) {
+  let name = ''; let bd = 40; if (at == null) return name;
   (Array.isArray(L.steps) ? L.steps : []).forEach((s) => {
     if (!s || !s.name || !Array.isArray(s.at)) return;
     let d = 0; let near = 1e18; L.path.forEach((p, i) => { const e = Math.hypot(p.x - s.at[0], p.y - s.at[1]); if (e < near) { near = e; d = L.cum[i]; } });
-    if (d >= turnAt - 20 && d < first) { first = d; name = String(s.name); }
+    if (Math.abs(d - at) < bd) { bd = Math.abs(d - at); name = String(s.name); }
   });
   return name;
 }
@@ -74,4 +85,4 @@ function view(FM, v, follow, W, H, tag) {
   return { view: follow ? lineView(v.layout, 250, 1.05, 73) : FM.popupView(v.layout, v.si, 0, false, W, H).view, o: marks(v, { pulse: true, tag: follow ? null : tag }) };
 }
 
-module.exports = { coord, here, now, sketch, view, street };
+module.exports = { coord, here, now, sketch, view, corner, street };
