@@ -4,7 +4,7 @@ python3 scene.py <数据.js> <键> <出.bin>。数据格式见 assets/rmap/demo.
 import sys,os,re,json,math,struct,numpy as np,cv2
 src,key,out=sys.argv[1:4];MARK=os.path.splitext(src)[0]+'.marks.json';s=open(src).read();i=s.index('"%s"]='%key)+len(key)+4;d=json.JSONDecoder().raw_decode(s[i:].lstrip('='))[0]
 rng=np.random.RandomState(7);o,q=d['o'],d['q'];R0=np.array(d['route'],float);lat0,lon0=R0[:,1].mean(),R0[:,0].mean()
-y0=(R0[:,1].max()+R0[:,1].min())/2;x0=(R0[:,0].max()+R0[:,0].min())/2;K=math.cos(math.radians(y0))*111320;N=110540
+y0=(R0[:,1].max()+R0[:,1].min())/2;x0=(R0[:,0].max()+R0[:,0].min())/2;x0,y0=d.get('c',(x0,y0));K=math.cos(math.radians(y0))*111320;N=110540   # 有 c 就用它当原点：改路线时楼和镜头不跟着挪
 ll=lambda a:np.c_[(a[:,0]-x0)*K,(a[:,1]-y0)*N]
 def P(a):a=np.array(a,float).reshape(-1,2).cumsum(0);return ll((a+o)/q)
 bb=ll(np.array([d['bbox'][:2],d['bbox'][2:]],float));X0,Y0=np.floor(bb[0]);X1,Y1=np.ceil(bb[1])
