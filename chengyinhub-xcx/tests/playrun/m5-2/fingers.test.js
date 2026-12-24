@@ -43,4 +43,16 @@ for (const [what, stop] of [['第二根手指按下', (r) => r.fire('onDown', 2,
     assert.ok(r.g.hold.s); stop(r); free(r); r.go(1.5); assert.equal(order(r), was);
   });
 }
+for (const [what, stop] of [['第二根手指按下', (r) => r.fire('onDown', 2, [60, 700])], ['切到后台', (r) => r.hide()]]) {
+  test(`过了线、已经交了，${what}：不重交，工具停在原处；再拿起来捋到底还是那一份`, () => {
+    const r = sit(), y = r.y(); r.fire('onDown', 1, [r.X, y]);
+    for (let i = 1; i <= 40 && !r.sent.length; i += 1) { r.fire('onDrag', 1, [r.X, y + i * 5]); r.go(0.02); }
+    assert.equal(r.sent.length, 1); stop(r); const at = r.g.tool.y; assert.equal(r.g.hold, null);
+    r.fire('onDrag', 1, [r.X, y + 400]); r.go(1); assert.equal(r.g.tool.y, at); assert.equal(r.sent.length, 1);
+    r.fire('onUp', 1, [r.X, y + 400]); if (what[0] === '第') r.fire('onUp', 2, [60, 700]);
+    const y2 = r.y(); r.fire('onDown', 3, [r.X, y2]); assert.ok(r.g.hold.t);
+    for (let i = 1; i <= 20; i += 1) { r.fire('onDrag', 3, [r.X, y2 + i * 30]); r.go(0.02); }
+    r.fire('onUp', 3, [r.X, y2 + 600]); r.go(0.5); assert.equal(r.sent.length, 1); assert.ok(r.g.sent); assert.ok(r.g.tool.y > at);
+  });
+}
 test('没碰过就切到后台，也不报错', () => { const r = sit(); r.hide(); free(r); });
