@@ -276,10 +276,6 @@
         "type": "file"
       },
       {
-        "value": "pages/playrun/components/run-die/demo.js",
-        "type": "file"
-      },
-      {
         "value": "pages/playrun/components/run-duel/HOOK.md",
         "type": "file"
       },
@@ -357,10 +353,6 @@
       },
       {
         "value": "pages/playrun/components/run-win/HOOK.md",
-        "type": "file"
-      },
-      {
-        "value": "pages/playrun/components/run-win/demo.js",
         "type": "file"
       },
       {
@@ -458,6 +450,18 @@
       {
         "value": "pages/playrun/core/test",
         "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/panel-items/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/publishkit/components/run-rules/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/publishkit/components/run-try/demo.js",
+        "type": "file"
       }
     ],
     "include": []
