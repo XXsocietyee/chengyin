@@ -2783,6 +2783,3 @@ page { background: var(--cy-color-bg-page); }
 /* 天气不断：封面淡掉、字先出来的这一段只把背景压暗，天气照样走；放开时压暗退掉 */
 .chfull.ch-cin.ch-lead .ch-cin__veil { opacity: .6; }
 .chfull.ch-lead.ch-cin--go .ch-cin__veil { opacity: 0; }
-/* 出发页等骰子：背景那张画（星、纸、街景）自己慢慢推近，别的不动。压在原来的底图上，和它同一张 */
-.brief-drift { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; background-position: center; pointer-events: none; }
-.brief-drift.is-go { transform: scale(1.2); transition: transform 9s linear; }
