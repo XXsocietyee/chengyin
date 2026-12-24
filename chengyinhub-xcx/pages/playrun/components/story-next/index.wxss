@@ -10,6 +10,8 @@
 .is-at-dial .nc.is-down .nc__body { transform: scale(.93); }
 .nc__clip { overflow: hidden; border-radius: 23px; pointer-events: none; }
 .nc__glass { border-radius: 23px; pointer-events: none; }
+.nc__skin { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; border-radius: 23px; pointer-events: none; }
+.nc__sk { position: absolute; left: 0; top: 0; }
 .nc__plain { background: var(--nc-card); }
 .nc__disc { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
 .nc__art { opacity: 0; pointer-events: none; }
@@ -20,6 +22,7 @@
 .nc__q--bl { left: -12px; bottom: -12px; right: 23px; height: 35px; }
 .nc__q--br { right: -12px; bottom: -12px; width: 35px; height: 35px; }
 .nc__im { position: absolute; }
+.nc__spot { position: absolute; left: 0; top: 0; }
 .nc__im--tl { left: 0; top: 0; } .nc__im--tr { right: 0; top: 0; } .nc__im--bl { left: 0; bottom: 0; } .nc__im--br { right: 0; bottom: 0; }
 .nc__sh { position: absolute; left: 3px; top: 3px; right: 4px; bottom: 5px; border-radius: 23px; pointer-events: none; }
 

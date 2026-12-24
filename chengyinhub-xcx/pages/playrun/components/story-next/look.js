@@ -94,13 +94,13 @@ const SKIN = {
   paper(g, w, h, t, make) {
     g.fillStyle = t.card; g.fillRect(0, 0, w, h);
     const f = fibres(make); for (let y = 0; y < h; y += 120) for (let x = 0; x < w; x += 180) g.drawImage(f, x, y, 180, 120);
-    const b = (a) => `rgba(120,72,20,${a})`; blob(g, w, h, 0.78 * w, 0.2 * h, 18, 14, [[0, b(0.14)], [1, b(0)]]); blob(g, w, h, 0, 0, 0.4 * w, 0.8 * h, [[0, b(0.24)], [0.72, b(0)]]); blob(g, w, h, w, h, 0.6 * w, 0.9 * h, [[0, b(0.34)], [0.7, b(0)]]);
+    const b = (a) => `rgba(120,72,20,${a})`; blob(g, w, h, 0.78 * w, 0.2 * h, 18, 14, [[0, b(0.14)], [1, b(0)]]); blob(g, w, h, 0, 0, 0.4 * w, 0.8 * h, [[0, b(0.24)], [0.72, b(0)]]);
     slope(g, w, h, 90, [[0.496, 'rgba(70,44,14,0)'], [0.5, 'rgba(70,44,14,.2)'], [0.504, 'rgba(255,250,235,.3)'], [0.52, 'rgba(255,250,235,0)']]);
   },
-  survival(g, w, h, t, make, k) {
+  survival(g, w, h, t, make) {
     slope(g, w, h, 172, [[0, '#565c5c'], [0.38, '#363b3c'], [0.62, '#2a2e30'], [1, '#3c4142']]);
     stripes(g, w, h, 91, 7, [[0, 1, 'rgba(255,255,255,.035)'], [3, 4, 'rgba(0,0,0,.05)']]);
-    if (k) [[8, 8], [w - 8, 8], [8, h - 8], [w - 8, h - 8]].forEach(([x, y]) => blob(g, w, h, x, y, 3.4, 3.4, [[0, '#8d9391'], [0.382, '#8d9391'], [0.53, '#1c1f20'], [0.882, '#1c1f20'], [1, 'rgba(28,31,32,0)']]));
+    [[8, 8], [w - 8, 8], [8, h - 8], [w - 8, h - 8]].forEach(([x, y]) => blob(g, w, h, x, y, 3.4, 3.4, [[0, '#8d9391'], [0.382, '#8d9391'], [0.53, '#1c1f20'], [0.882, '#1c1f20'], [1, 'rgba(28,31,32,0)']]));
   },
   cyber(g, w, h, t) {
     g.fillStyle = fade(t.card, 0.94); g.fillRect(0, 0, w, h);
@@ -114,16 +114,15 @@ const RIM = {
   survival(g) { g.strokeStyle = 'rgba(230,236,234,.42)'; g.lineWidth = 1.2; g.stroke(); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 0.6; g.stroke(); },
   cyber(g, w, h, t) { g.save(); g.shadowColor = fade(t.acc2, 0.9); g.shadowBlur = 10; g.strokeStyle = t.acc2; g.lineWidth = 1.4; g.stroke(); g.stroke(); g.restore(); },
 };
-/** 画一张：k 是 0（圆角 23，缩到罗盘那么大正好是个圆）或 1（卡） */
-function draw(cv, look, t, w, h, k, make) {
-  const g = cv.getContext('2d'), z = 2; g.scale(z, z); g.translate(M, M);
-  g.save(); outline(g, look, w, h, k); g.clip(); SKIN[look](g, w, h, t, make, k);
-  if (!k) [[w - D0, 0], [0, h - D0], [w - D0, h - D0]].forEach(([x, y]) => {   // 四角都用左上那一块的料：缩成罗盘拼起来看不出缝
-    const r = D0 / 2; g.save(); g.beginPath(); g.rect(x ? w - r : 0, y ? h - r : 0, r, r); g.clip(); g.clearRect(0, 0, w, h); g.translate(x, y); SKIN[look](g, w, h, t, make, k); g.restore();
-  });
-  g.restore();
+/** 描边一张：k 是 0（圆角 23，缩到罗盘那么大正好是个圆）或 1（卡）。body：连料子一起，撕过的纸要这样边才对得上 */
+function edge(cv, look, t, w, h, k, body, make) {
+  const g = cv.getContext('2d'); g.scale(2, 2); g.translate(M, M);
+  if (body) { g.save(); outline(g, look, w, h, k); g.clip(); SKIN[look](g, w, h, t, make); g.restore(); }
   outline(g, look, w, h, k); RIM[look](g, w, h, t);
 }
+/** 料子一整张，不切：框长到哪露到哪。切角的先按卡的样子裁好 */
+function sheet(cv, look, t, w, h, make) { const g = cv.getContext('2d'); g.scale(2, 2); if (look === 'cyber') { outline(g, look, w, h, 1); g.clip(); } SKIN[look](g, w, h, t, make); }
+function stain(cv, look, t, w, h) { const g = cv.getContext('2d'); g.scale(2, 2); outline(g, look, w, h, 1); g.clip(); blob(g, w, h, w, h, 0.6 * w, 0.9 * h, [[0, 'rgba(120,72,20,.34)'], [0.7, 'rgba(120,72,20,0)']]); }
 const kept = new Map();
 /** 图存成临时文件，只把路径交给页面：整张图塞进 setData 太重。画不出来是空的 */
 function save(cv) {
@@ -132,12 +131,12 @@ function save(cv) {
     wx.canvasToTempFilePath({ canvas: cv, fileType: 'png', success: (r) => done(r.tempFilePath), fail: () => done('') });
   });
 }
-/** 圆的和方的各一张图 → Promise<{ card, disc }>。没画好、画不出来的时候组件自己有一块素底 */
+/** 一张卡要的几张图 → Promise<{ skin 料子, disc 圆的边, card 卡的边, corner 右下角的旧渍（只有纸本） }>。没画好、画不出来的时候组件自己有一块素底 */
 function art(look, pal, w, h) {
   const key = [look, pal, w, h].join(); if (kept.has(key)) return kept.get(key);
-  const make = (a, b) => wx.createOffscreenCanvas({ type: '2d', width: a, height: b }), t = tint(look, pal);
-  const one = (a, b, k) => { const cv = make((a + 2 * M) * 2, (b + 2 * M) * 2); draw(cv, look, t, a, b, k, make); return save(cv); };
-  const r = new Promise((ok) => ok(Promise.all([one(w, h, 1), one(w, h, 0)]))).then(([card, disc]) => (card && disc ? { card, disc } : { card: '', disc: '' }), () => ({ card: '', disc: '' }));
+  const make = (a, b) => wx.createOffscreenCanvas({ type: '2d', width: a, height: b }), t = tint(look, pal), paper = look === 'paper';
+  const one = (m, f) => { const cv = make((w + 2 * m) * 2, (h + 2 * m) * 2); f(cv); return save(cv); };
+  const r = new Promise((ok) => ok(Promise.all([one(0, (c) => sheet(c, look, t, w, h, make)), one(M, (c) => edge(c, look, t, w, h, 0, false, make)), one(M, (c) => edge(c, look, t, w, h, 1, paper, make)), paper ? one(0, (c) => stain(c, look, t, w, h)) : '']))).then(([skin, disc, card, corner]) => (skin && disc && card ? { skin, disc, card, corner } : {}), () => ({}));
   if (kept.size > 3) kept.delete(kept.keys().next().value);
   kept.set(key, r); return r;
 }
@@ -162,4 +161,4 @@ function dial(look, pal) {
 /** 屏宽 → 卡多大、盘多大。two 是没给定位那张，两行 */
 function size(W, two) { const small = W < 360; return { w: W - 32, h: two ? (small ? 116 : 108) : small ? 84 : 88, ds: small ? 52 : 60, pad: small ? 10 : 13, small }; }
 
-module.exports = { D0, M, RAD, tint, vars, art, dial, size, draw, outline };
+module.exports = { D0, M, RAD, tint, vars, art, dial, size };

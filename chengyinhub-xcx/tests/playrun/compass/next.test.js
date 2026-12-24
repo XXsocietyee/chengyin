@@ -53,7 +53,8 @@ test('gate：真就先把字淡掉再落进空位，假就收回罗盘；没有�
   const w = use(t); w.go(100); w.d.dice.gate = true; w.go(3000); assert.equal(w.mode, 'dial', '没有 #nextSeat')
   w.page.seat = { left: 16, top: 500, width: 358, height: 88 }; w.scroll(900); w.log.length = 0; w.go(700)
   assert.equal(w.mode, 'end'); assert.deepEqual([w.card.seat.x, w.card.seat.y, w.card.seat.s], [16, 500, 900])
-  const at = (f) => w.log.findIndex((x) => x && f(x)); assert.ok(at((x) => /opacity:0/.test(x.soft)) < at((x) => x.next && x.next.mode === 'end'), '字先淡'); w.c.act('next-set'); assert.ok(!/opacity:0/.test(w.d.dice.soft), '落好了字回来')
+  const at = (f) => w.log.findIndex((x) => x && f(x)); assert.ok(at((x) => /opacity:0/.test(x.soft)) < at((x) => x.next && x.next.mode === 'end'), '字先淡'); assert.match(w.d.dice.soft, /opacity:0/); w.go(700); assert.ok(!/opacity:0/.test(w.d.dice.soft), '落好了字回来')
+  const n = w.log.length; for (let i = 1; i < 9; i += 1) w.scroll(900 + i * 5).go(100); assert.ok(!w.log.slice(n).some((x) => x && x.next && JSON.stringify(x.next) !== JSON.stringify(w.card)), '滑的时候卡的数据不变')
   w.d.dice.gate = false; w.go(100); assert.equal(w.mode, 'dial'); assert.ok(!w.d.dice.soft)
 })
 test('展开着空位进了屏：同一张卡直接飞下去；落着的时候滑动不收', (t) => {

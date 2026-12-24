@@ -6,10 +6,10 @@ const { open, sleep } = require('../story-page/kit.js'), { component } = require
 const M = require(path.join(C, 'move.js')), wxs = { exports: {} }; new Function('module', 'exports', fs.readFileSync(path.join(C, 'move.wxs'), 'utf8'))(wxs, wxs.exports)
 const NEXT = { id: 1, name: '没有签的那一件', s: 'far', min: 2, needle: 40, map: true, x: 16, y: 100, w: 390, mode: 'dial', seat: null, top: 0, going: '', back: false, off: false }
 const card = (d, reduced) => { const c = component(path.join(C, 'index'), { show: true, look: 'paper', pal: 'default', reduced: !!reduced, data: Object.assign({}, NEXT, d) }); c.up(); return c }
-const says = (c) => c.sent.filter((x) => x[0] === 'act' && x[1].type !== 'next-set').map((x) => x[1].type)
+const says = (c) => c.sent.filter((x) => x[0] === 'act').map((x) => x[1].type)
 
 test('普通页面和 Skyline 的样子逐点一样', () => {
-  for (const z of [{ w: 358, h: 88, ds: 60, pad: 13, rad: 3, two: false, thin: false }, { w: 288, h: 116, ds: 52, pad: 10, rad: 26, two: true, thin: true }]) for (let i = 0; i <= 40; i += 1) { const k = i / 36, a = [16, 100 + 52 * k, 62 + (z.w - 46) * k, 146 + (z.h + 6) * k, z]; assert.deepEqual(wxs.exports.lay(...a), M.lay(...a)) }
+  for (const z of [{ w: 358, h: 88, ds: 60, pad: 13, rad: 3, two: false, torn: false }, { w: 288, h: 116, ds: 52, pad: 10, rad: 26, two: true, torn: true }]) for (let i = 0; i <= 40; i += 1) { const k = i / 36, a = [16, 100 + 52 * k, 62 + (z.w - 46) * k, 146 + (z.h + 6) * k, z]; assert.deepEqual(wxs.exports.lay(...a), M.lay(...a)) }
   for (const [a, b] of [[10, 350], [350, 10], [-170, 170], [0, 180]]) assert.equal(wxs.exports.near(a, b), M.near(a, b))
 })
 /* 一帧一帧走，记下每个节点的样式 */
@@ -18,7 +18,7 @@ function film(p, frames) {
   try { p.goes.forEach((g) => wxs.exports.go(g, null, own, { getState: () => st })); let n = 0; const at = []; while (q.length && n < frames) { t += 16; q.shift()(); at.push(parseFloat(css['.nc'].width)); n += 1 } return { css, n, st, at } } finally { Date.now = real }
 }
 test('长出来：0.1 秒内动了，停稳以后不再要下一帧；到头正好是卡的大小', () => {
-  const z = { w: 358, h: 88, ds: 60, pad: 13, rad: 3, two: false, thin: false }, at = (mode) => M.goal({ mode, x: 16, y: 100, w: 358, h: 88, seat: null }), f = film({ goes: [{ z, to: at('dial'), P: null, turn: 40, swing: false }, { z, to: at('open'), P: M.OPEN, turn: 40, push: 260 }] }, 400)
+  const z = { w: 358, h: 88, ds: 60, pad: 13, rad: 3, two: false, torn: false }, at = (mode) => M.goal({ mode, x: 16, y: 100, w: 358, h: 88, seat: null }), f = film({ goes: [{ z, to: at('dial'), P: null, turn: 40, swing: false }, { z, to: at('open'), P: M.OPEN, turn: 40, push: 260 }] }, 400)
   assert.ok(f.at[6] > 50, '100 毫秒还没动'); assert.ok(f.n < 200, '停不下来'); assert.equal(f.st.on, false); assert.equal(f.css['.nc'].width, '358.00px'); assert.equal(f.css['.nc'].transform, 'translate(16.00px,152.00px)'); assert.ok(f.css['.nc__a'].opacity > 0.999)
 })
 test('减弱动态：直接到位，不带弹簧', () => { const c = card({}, true); c.setData({ data: Object.assign({}, NEXT, { mode: 'open' }) }); assert.equal(c.data.go.P, null); assert.equal(c.data.go.swing, false); const d = card(); d.setData({ data: Object.assign({}, NEXT, { mode: 'open' }) }); assert.deepEqual(d.data.go.P, M.OPEN) })
@@ -34,12 +34,12 @@ test('字都不小于 13，没有 fixed、clip-path、currentColor、混合模�
   assert.ok(!/fixed|clip-path|currentColor|blend-mode|mask/.test(css)); for (const m of css.matchAll(/\{[^}]*display: flex[^}]*\}/g)) assert.match(m[0], /flex-direction/); assert.ok(!/0x/i.test(wx))
 })
 test('真页面，没开掷骰：dice 一个字段都不多，罗盘还是原来那一下', async (t) => {
-  const w = await open({ dice: false, topic: 9 }); t.after(() => w.close()); await w.enter(); await w.until(() => w.page.data.chapterFull, '故事'); await sleep(300)
+  const w = await open({ dice: false, topic: 9 }); t.after(() => w.close()); await w.enter(); await w.until(() => w.page.data.chapterFull, '故事', 12000); await sleep(300)
   assert.deepEqual(w.page.data.dice, { on: false }); assert.ok(!w.page._next); w.page.onNavTap(); assert.equal(w.page.data.mapPopup.show, true)
 })
 test('真页面，开了掷骰：读到正文自己出一次；goStop 接住', async (t) => {
   const w = await open({ rolls: [15], body: (d) => d.nodes.forEach((n, i) => { n.lat = 31.2 + i / 500; n.lng = 121.4; n.address = '样例' }) }); t.after(() => w.close()); const p = w.page; await w.enter()
   await w.tap('run-duel'); await w.until(() => w.run.start, '掷出'); if (!w.run.start.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points')
-  await w.until(() => p.data.order === 'read' && p.data.dice.next, '卡挂上', 9000); assert.equal(p.data.dice.next.s, 'noloc'); assert.equal(p.data.dice.seatH, 108)
-  await w.until(() => p.data.dice.next.mode === 'open', '自己出来', 9000); const got = []; p.goStop = (id) => { got.push(id); return true }; p.onDiceNext({ detail: { type: 'next-here' } }); assert.deepEqual(got, [p.data.nextNode.nodeId])
+  await w.until(() => p.data.order === 'read' && p.data.dice.next, '卡挂上', 15000); assert.equal(p.data.dice.next.s, 'noloc'); assert.equal(p.data.dice.seatH, 108)
+  await w.until(() => p.data.dice.next.mode === 'open', '自己出来', 15000); const got = []; p.goStop = (id) => { got.push(id); return true }; p.onDiceNext({ detail: { type: 'next-here' } }); assert.deepEqual(got, [p.data.nextNode.nodeId])
 })

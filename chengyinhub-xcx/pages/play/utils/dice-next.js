@@ -6,6 +6,7 @@
 const IDLE = 6000, READ = 3000, SCROLL = 14, DOWN = 24, CALM = 160, FREE = 450, TICK = 100
 const PACE = 80        // 一分钟走多少米（网页 next.js WALK_M）
 const FADE = 160       // 落下来以前，字先淡这么久
+const SET = 640        // 卡落稳要这么久，之后字再回来
 const D0 = 46, GAP = 6 // 罗盘直径；卡离罗盘多远。同组件 move.js
 /* 盖在正文上面的：开着就不出（同 playrun/story/way.js） */
 const LAYERS = ['sheet', 'album', 'chapterPick', 'chapterGate', 'playKit', 'advancedPlay', 'quiz', 'journeyCheck', 'helpPanel', 'roleCard', 'medal', 'frag', 'leavePop', 'sceneConfirm', 'storyIntro', 'routeFly', 'chapStory', 'mapPopup', 'evidence', 'casebook', 'journeyRewards', 'clueDrawer', 'storyTasks', 'kitStart']
@@ -39,7 +40,7 @@ const height = (W, two) => (two ? (W < 360 ? 116 : 108) : W < 360 ? 84 : 88)
 /** page 故事页，put 写 dice.* */
 function create(page, put, now) {
   const clock = now || Date.now, W = wx.getWindowInfo().windowWidth
-  let mode = 'dial', st = null, seen = false, moved = false, at = 0, free = 0, touched = 0, last = 0, y0 = 0, top0 = 0, y = 0, calm = 0, back = false, seat = null, asking = false, tried = 0, ate = -1e9, edge = null, spot = null, linked = false, dead = false, landT = 0
+  let mode = 'dial', st = null, seen = false, moved = false, at = 0, free = 0, touched = 0, last = 0, y0 = 0, top0 = 0, y = 0, calm = 0, back = false, seat = null, asking = false, tried = 0, ate = -1e9, edge = null, spot = null, linked = false, dead = false, landT = 0, wakeT = 0, from = 0
   const d = () => page.data
   const talking = () => { const c = page._diceStage && page._diceStage.selectComponent && page._diceStage.selectComponent('#pet'); return !!(c && c.data && c.data.say) }
   const calmNow = () => clear(d()) && !page._chEnterPending && !talking()
@@ -52,7 +53,7 @@ function create(page, put, now) {
     if (dead) return
     if (!st || d().navMap) { if (d().dice.next) { put({ next: null }); linked = false } return }
     const w = where(d(), st, page._loc), on = clear(d()) || mode !== 'dial' && d().dice.lock && !!going()
-    put({ seatH: height(W, w.s === 'noloc'), next: { id: st.nodeId, name: String(st.name), s: w.s, min: w.min, needle: w.needle, map: placed(st), x: 16, y: top(), w: W, mode, seat, top: y, going: going(), back: back && w.s === 'noloc', off: !on } })
+    put({ seatH: height(W, w.s === 'noloc'), next: { id: st.nodeId, name: String(st.name), s: w.s, min: w.min, needle: w.needle, map: placed(st), x: 16, y: top(), w: W, mode, seat, top: from, going: going(), back: back && w.s === 'noloc', off: !on } })
     if (!linked) link()
     if (!spot) measure()
   }
@@ -72,7 +73,8 @@ function create(page, put, now) {
   /** 展开着的时候正文从卡下面开始，不盖正在读的那几行 */
   const under = () => (mode === 'open' ? top() + D0 + GAP + height(W, where(d(), st, page._loc).s === 'noloc') + 3 : 0)
   function edges() { if (edge) put({ edge }) }
-  function to(m) { if (mode === m) return; mode = m; paint(); edges() }
+  /** 换地方。从正文里收回时记下滑到哪了：滑的时候不写数据 */
+  function to(m) { if (mode === m) return; if (mode === 'end') from = y; mode = m; paint(); edges() }
   function open() { if (!st || mode !== 'dial') return; seen = true; y0 = y; touched = clock(); page.onDiceFeel({ detail: { name: 'tap' } }); to('open') }
   function shut() { if (mode !== 'open') return; to('dial') }
   const soft = (v) => { if (!d().reducedMotion) put({ soft: v }) }
@@ -94,10 +96,11 @@ function create(page, put, now) {
     find((s) => {
       if (!st || mode === 'end' || landT) return
       seen = true; soft('transition:opacity .16s;opacity:0;')
-      landT = setTimeout(() => { landT = 0; if (dead) return; if (!st || !d().dice.gate) { soft(''); return } find((q) => { seat = q; to('end') }); setTimeout(() => { if (!dead && mode !== 'end') soft('') }, 450) }, d().reducedMotion ? 0 : FADE)
+      landT = setTimeout(() => { landT = 0; if (dead) return; if (!st || !d().dice.gate) { soft(''); return } find((q) => { seat = q; to('end') }); wakeT = setTimeout(() => { if (!dead) soft('transition:opacity .22s;') }, d().reducedMotion ? 0 : SET) }, d().reducedMotion ? 0 : FADE)
     })
   }
-  function lift() { if (mode === 'end') { to('dial'); soft('') } }
+  const wake = () => { clearTimeout(wakeT); if (d().dice.soft) soft('') }
+  function lift() { if (mode === 'end') { to('dial'); wake() } }
 
   /** 每 0.1 秒看一眼 */
   function tick() {
@@ -105,7 +108,7 @@ function create(page, put, now) {
     const n = clock(), next = station(d())
     if (!same(next && next.nodeId, st && st.nodeId)) {
       if (st) { calm = n + 1700; back = false }
-      if (mode !== 'dial') { mode = 'dial'; soft(''); edges() }
+      if (mode !== 'dial') { if (mode === 'end') from = y; mode = 'dial'; wake(); edges() }
       st = next; seen = moved = false; at = n; free = 0; top0 = y; seat = null
       if (st && d().navMap && page.foldNavMap) page.foldNavMap()
     } else if (next) st = next
@@ -147,7 +150,6 @@ function create(page, put, now) {
     if (type === 'next-here') here()
     else if (type === 'next-go') leave()
     else if (type === 'next-dial') { if (mode === 'dial') open(); else page.openMapPopup() }
-    else if (type === 'next-set' && mode === 'end') soft('transition:opacity .22s;')
   }
   const tap = page.onStoryTap
   if (tap) page.onStoryTap = function () { if (clock() - ate < 600) { ate = -1e9; return undefined } return tap.apply(page, arguments) }   // 点别处只是收起来，不顺手翻下去
@@ -165,7 +167,7 @@ function create(page, put, now) {
     /** 页面量好的两头：展开着时上面让到卡底下 */
     edge(e) { edge = e; const t = st ? under() : 0; return t > e.top ? { top: t, bottom: e.bottom } : e },
     get mode() { return mode },
-    free() { dead = true; clearInterval(timer); clearTimeout(landT); if (tap) page.onStoryTap = tap },
+    free() { dead = true; clearInterval(timer); clearTimeout(landT); clearTimeout(wakeT); if (tap) page.onStoryTap = tap },
   }
 }
 module.exports = { create, station, where, clear, height, IDLE, READ }

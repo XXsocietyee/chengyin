@@ -44,7 +44,7 @@ async function take(out, only) {
           await ms(50); cs.c.data.art = await pg.evaluate(([a, b, c]) => { const s = window.LOOK.size(b, c); return window.LOOK.art(a, 'default', s.w, s.h) }, [style, W, next.s === 'noloc'])
           const kid = (n) => (n.tag === 'story-next' ? cs.c : n.tag === 'run-stage' ? w.stage.c : n.tag === 'cy-icon' ? component(L.using['cy-icon'], { name: n.attrs.name, size: n.attrs.size }) : null)
           await pg.evaluate((v) => window.PATCH(v, {}), draw.tree(draw.PLAY, d, kid)); if (!cs.on) { cs.on = true; await pg.evaluate(`(${wire})(${JSON.stringify(wxs)})`) }
-          await pg.evaluate(() => { const q = document.querySelector('.chfull__scroll'); let e = document.querySelector('#nextSeat'); if (!e) { e = document.createElement('div'); e.id = 'nextSeat'; e.style.cssText = 'margin:34px 0 40px 16px'; const ps = q.querySelectorAll('.chfull__para'); ps[ps.length - 1].parentNode.after(e) } })
+          await pg.evaluate(() => { const q = document.querySelector('.chfull__scroll'); let e = document.querySelector('#nextSeat'); if (!e) { e = document.createElement('div'); e.id = 'nextSeat'; e.style.cssText = 'margin:34px 0 40px 16px'; const ps = q.querySelectorAll('.chfull__para'); q.querySelector('.nxd').before(e); if (e.offsetHeight) return } })
           await pg.evaluate((g) => window.GO(g), cs.c.data.go)
         }
         const N = { id: 1, name: NAMES[0], s: 'far', min: 2, needle: 62, map: true, x: 16, y: 100, w: W, mode: 'dial', seat: null, top: 0, going: '', back: false, off: false }
@@ -57,7 +57,7 @@ async function take(out, only) {
         for (const g of ['wait', 'late']) { await put(Object.assign({}, N, { mode: 'open', s: 'near', min: 0, needle: null, going: g })); await snap(g) }
         await put(Object.assign({}, N, { mode: 'open', s: 'noloc', min: 0, needle: null })); await snap('noloc')
         await put(Object.assign({}, N)); const h = W < 360 ? 84 : 88
-        const seat = await pg.evaluate((k) => { const e = document.querySelector('#nextSeat'); document.querySelectorAll('.nxd').forEach((x) => { x.style.display = 'none' }); e.style.height = k + 'px'; const q = document.querySelector('.chfull__scroll'); q.scrollTop = 1e6; const r = e.getBoundingClientRect(); q.scrollTop -= Math.max(0, innerHeight * 0.62 - r.top); const s = e.getBoundingClientRect(); return { x: 16, y: s.top, s: q.scrollTop, max: q.scrollHeight - q.clientHeight } }, h)
+        const seat = await pg.evaluate((k) => { const e = document.querySelector('#nextSeat'); document.querySelectorAll('.nxd').forEach((x) => { x.style.display = 'none' }); e.style.height = k + 'px'; const q = document.querySelector('.chfull__scroll'); q.scrollTop = 1e6; const r = e.getBoundingClientRect(); q.scrollTop -= Math.max(0, innerHeight * 0.56 - r.top); const s = e.getBoundingClientRect(); return { x: 16, y: s.top, s: q.scrollTop, max: q.scrollHeight - q.clientHeight } }, h)
         await pg.waitForTimeout(700); await put(Object.assign({}, N, { mode: 'end', seat })); await snap('end')
         global.wx.getWindowInfo = win; await pg.close(); console.log(style, W)
       }

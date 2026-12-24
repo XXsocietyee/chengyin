@@ -5,7 +5,6 @@ const { skinVars } = require('../../skins/index.js');
 const { palOf, lookOf } = require('../../core/look.js');
 const L = require('./look.js'), M = require('./move.js');
 
-const TIDY = 700;   // 弹簧停稳要多久
 Component({
   behaviors: [base],
   data: { m: null, vars: '', art: {}, dial: {}, go: null, z: null, roll: '' },
@@ -16,7 +15,7 @@ Component({
       if (this.renderer === 'skyline' && typeof wx !== 'undefined' && wx.worklet && this.applyAnimatedStyle) this._sky = M.sky(this);
       this._sync();
     },
-    detached() { this._up = false; clearTimeout(this._t); this._host = null; },
+    detached() { this._up = false; this._host = null; },
   },
   methods: {
     /** 页面接线：host 页面，top 滚动位置的共享变量（只有 Skyline 有） */
@@ -28,7 +27,7 @@ Component({
       const look = lookOf(p.look), pal = palOf(p.pal), s = L.size(d.w, d.s === 'noloc'), key = [look, pal, s.w, s.h].join(), more = { m: Object.assign({}, d, s, { mins: d.min ? d.min + ' 分钟' : '' }) };
       if (key !== this._key) {
         this._key = key;
-        Object.assign(more, { vars: skinVars(look, pal) + ';' + L.vars(L.tint(look, pal)), dial: L.dial(look, pal), z: { w: s.w, h: s.h, ds: s.ds, pad: s.pad, rad: ['paper', 'cyber'].includes(look) ? 3 : L.RAD[look], two: d.s === 'noloc', thin: look === 'stardust' } });   // 撕边、切角画在图里，里面那层只要不露出方角
+        Object.assign(more, { vars: skinVars(look, pal) + ';' + L.vars(L.tint(look, pal)), dial: L.dial(look, pal), z: { w: s.w, h: s.h, ds: s.ds, pad: s.pad, rad: L.RAD[look], two: d.s === 'noloc', torn: look === 'paper' } });
       }
       if (more.vars) L.art(look, pal, s.w, s.h).then((art) => { if (this._up && this._key === key) this.setData({ art }); });
       const was = this._was, z = more.z || this.data.z, go = this._go(was, d, z); this._was = { mode: d.mode, id: d.id, x: d.x, y: d.y, needle: d.needle, key: this._key, seat: d.seat };
@@ -48,7 +47,6 @@ Component({
       const o = { n: this._n = (this._n || 0) + 1, sky: !!this._sky, z, to, turn: d.needle === null || d.needle === undefined ? null : d.needle, push: 0, P: null, swing: !still && !!was };
       if (moved && was && !still) { o.P = d.mode === 'open' ? M.OPEN : d.mode === 'end' ? M.FLY : M.SHUT; o.push = d.mode === 'dial' ? -160 : 260; } else if (first && !still && was) o.swing = true;
       if (d.mode === 'end') { o.roll = 1; o.s0 = d.seat.s; } else if (was && was.mode === 'end') { o.roll = 0; o.shift = was.seat.s - (d.top || 0); }
-      if (moved && was) { clearTimeout(this._t); this._t = setTimeout(() => { if (this._up) this.fireAct('next-set', { mode: d.mode }); }, still ? 0 : TIDY); }
       return o;
     },
     /** 普通页面：落进正文以后交给系统的滚动时间线，滚动不经过这里 */
@@ -61,8 +59,8 @@ Component({
       h.animate(sel, [{ translateY: o.s0, ease: 'linear' }, { translateY: o.s0 - end, ease: 'linear' }], 1000, { scrollSource: '.chfull__scroll', orientation: 'vertical', timeRange: 1000, startScrollOffset: 0, endScrollOffset: end });
     },
     _say(type) { const m = this.data.m; if (!m || m.off) return; this.fireFeel('press'); this.fireAct(type, { id: m.id }); },
+    /** 手指在卡上：不往外传，页面就不当成点了别处 */
     touch() { this.fireAct('next-touch', {}); },
-    noop() {},
     face() { this._say(this.data.m && this.data.m.mode !== 'dial' && this.data.m.s === 'near' ? 'next-here' : 'next-dial'); },
     card() { const m = this.data.m; if (m && m.mode !== 'dial' && m.s === 'near') this._say('next-here'); },
     go() { const m = this.data.m; if (m && m.mode !== 'dial') this._say('next-go'); },
