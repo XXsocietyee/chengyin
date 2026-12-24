@@ -9,7 +9,6 @@
      halo({x, near, big})  脚下扩开一圈强调色，到站和敲中时用
      glow({die:{x,near}, pet:{x,near}, dc, da})  掷骰时两摊光照在哪；dc、da 是骰子脚下那一摊要变成的颜色和多实，骰子和地一样亮时用；不传恢复
      cover(颜色, ms)  掷骰时整块后面垫一层天色，用几毫秒垫上，挡住故事页；给空就用几毫秒收掉。城和地照旧画在它前面
-     far(k)  输赢那一层压暗到几分（0～1），纸本远处的城跟着暗
      gaze({dz, dx})  掷骰时镜头往前压了多少、往旁边挪了多少（地面单位），纸本的地和远处的城跟着动 */
 const { createScene } = require('./scene.js');
 const { theme } = require('./themes.js');
@@ -67,6 +66,8 @@ Component({
     _fit() { const top = this.data.mode === 'duel' && !this._full ? Math.max(0, Math.floor(view('duel', this._w, this._h).hor - HEAD)) : 0; if (!top) this._full = true; return { top, h: this._h - top, k: (this.data.reduced ? stillScale : moveScale)(this._w, this._h - top) }; },
     _place() { const f = this._fit(), a = `top:${f.top}px;height:${f.h}px`; if (a !== this.data.area) this.setData({ area: a }); return f; },
     _sky() { const T = theme(this.data.look, this.data.pal, this.data.mode, this.data.scene), c = T.duel ? 'transparent' : T.sky; if (c !== this.data.sky) this.setData({ sky: c, ease: 360 }); const pic = T.kind === 'pic'; if (pic !== this.data.pic) { this._eye = null; this.setData({ pic }); } },
+    /* 三层都换上了，台上正静着 */
+    onScene(e) { if (this._s) this._s.gild(e.detail.src.slice(1)); },
     /* 底下那几张场景图：镜头动了跟着错开；骰子在滚、宠物在走的时候不换图 */
     _pic(n, ...a) { const p = this.data.pic && this.selectComponent('#scene'); if (p) p[n](...a); },
     _measure() {

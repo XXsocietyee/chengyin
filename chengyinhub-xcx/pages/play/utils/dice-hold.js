@@ -1,6 +1,7 @@
 'use strict'
+const { cityBgFor } = require('./city-bg.js')
 // 等骰子的分包时屏上那一层：这个主题自己的底，慢慢地荡，雨雪和星照落。画底图的 story/backdrop.js 也在那个分包里，这时用不上，只好自己画一张。
-// 城市有循环片的本来就在动，不另加。减弱动态：有底，不荡。骰子一出来就停。
+// 减弱动态：有底，不荡。骰子一出来就停。
 const SOON = 300     // 分包很快就到的，不画
 const LEG = 6000     // 荡一趟多久
 const POSE = ['translate(-14px,-12px) scale(1.1)', 'translate(14px,12px) scale(1.1)']
@@ -10,7 +11,7 @@ const waiting = (page) => !page._playDisposed && page.data.dice.on && page.data.
 
 function paint(page, world, then) {
   const own = page._look, look = own && !own.legacy && own.style ? own : { style: 'STARDUST', palette: 'DEFAULT' }
-  if (page.data.lookCity) { if (!page.data.lookCityVideo) then(page.data.lookCity); return }
+  if (look.style === 'CYBER') { then(cityBgFor(look, 0)); return }   // 场景图也在那个分包里，先垫街景；不用主题封面
   if (!world.handles(look)) return
   const { windowWidth: W, windowHeight: H } = wx.getWindowInfo(), canvas = wx.createOffscreenCanvas({ type: '2d', width: W, height: H })
   const c = canvas.getContext('2d'), w = world.create(look, W, H, { canvas, weather: page._chapterWeather() })

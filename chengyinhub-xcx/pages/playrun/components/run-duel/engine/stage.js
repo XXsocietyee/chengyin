@@ -150,9 +150,9 @@ function createStage(o) {
   /* 两颗骰子现在压在哪、离地多高、多亮，告诉地面：场景图上的影、光、水里的倒影照这个画（run-ground 的 dice）。看不见的、画成平面的不报 */
   const seat = (k, text) => {
     const b = k && k.body; if (!b || !b.visible || !b.mid || !b.U || !b.screen) return null; const p = b.mid, U = b.U, s = view.proj(p[0], 0, p[2]), c = b.screen();
-    return { x: s.x, y: s.y, cy: c.y, r: c.r, up: Math.max(0, p[1] / b.R - 0.8), lit: Math.round(clamp(U.heat * 0.9 + U.lit * 0.8, 0, 1) * 20) / 20, c: U.glow.map(n => Math.round(n * 255)), q: b.q.slice(), n: U.face, t: text || U.face };
+    return { x: s.x, y: s.y, cy: c.y, r: c.r, up: Math.max(0, p[1] / b.R - 0.8), lit: Math.round(clamp(U.heat * 0.9 + U.lit * 0.8, 0, 1) * 20) / 20, c: U.glow.map(n => Math.round(n * 255)), q: b.q.slice(), n: U.face, t: text || U.face, ink: U.ink.map(n => Math.round(n * 255)), main: k === rival };
   };
-  const press = () => { if (o.pet && o.pet.dice) o.pet.dice(gone ? [] : [seat(rival, need), seat(die)].filter(Boolean)); };
+  const press = () => { if (o.pet && o.pet.dice) o.pet.dice(gone ? [] : [seat(rival, need), seat(die, face1)].filter(Boolean)); };
 
   /* ---------- 每一帧 ---------- */
   function frame(ms) {

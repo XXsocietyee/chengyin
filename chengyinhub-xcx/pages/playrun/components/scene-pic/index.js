@@ -1,6 +1,6 @@
 /* 一块真材质的地方，铺满父容器。图是一层层 <image>，不进画布：系统在别的线程解图、按屏幕真实像素贴，镜头动只改位移，不重画。
    先是包里那张小的；三层都解好、台上也没有东西在动，才用 0.4 秒换上。没来就一直是小的那张。 */
-const { setOf, tiny, fit, boxes, drift, layers, story } = require('./scene.js');
+const { setOf, hasStory, tiny, fit, boxes, drift, layers, story } = require('./scene.js');
 const CALM = 500, LOOK = 120, n2 = n => Math.round(n * 100) / 100;
 Component({
   properties: {
@@ -18,7 +18,7 @@ Component({
     _open() {
       this._shut(); const { look, pal, part } = this.data, turn = this._turn, set = this._set = setOf(look, pal);
       if (!set) { this.setData({ small: '', list: [], on: false }); return; }
-      this._eye = null; this._place({ small: tiny(look, pal), on: false });
+      this._eye = null; this._place({ small: tiny(look, pal, part === 'story' && hasStory(look, pal)), on: false });
       (part === 'story' ? story(look, pal).then(p => p && [p]) : layers(look, pal)).then(a => { if (a && turn === this._turn) this._calm(turn, () => { this._src = a; this._place(); }); });
     },
     /* 台上静了半秒才做：解图、换图都不许赶在骰子滚着的时候 */
@@ -28,7 +28,7 @@ Component({
       const at = b => `transform-origin:${n2(f.cx - b.x)}px ${n2(f.hor - b.y)}px`;
       this.setData({ box: css(all), cap: css({ x: f.x, y: bs[0].y - bs[0].h + 1, w: bs[0].w, h: bs[0].h }), list: !src ? [] : one ? [{ i: 0, src: src[0], css: css(all) }] : src.map((s, i) => ({ i, src: s, css: css(bs[i]) + ';' + at(bs[i]) })), moves: ['', '', ''], ...more });
     },
-    onLoad() { const turn = this._turn; if (!this._src || ++this._got !== this._src.length) return; this._calm(turn, () => { this.setData({ on: true }); this.triggerEvent('ready', {}); }); },
+    onLoad() { const turn = this._turn; if (!this._src || ++this._got !== this._src.length) return; this._calm(turn, () => { this.setData({ on: true }); this.triggerEvent('ready', { src: this._src }); }); },
     /* 台上有东西在动：先别换图 */
     busy() { this._still = Date.now(); },
     /** 镜头往前压了多少、往旁边挪了多少（地面单位） */

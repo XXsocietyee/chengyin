@@ -162,5 +162,165 @@
  "survival/yellow/story": {
   "file": "survival-yellow-story-1d437e95.webp",
   "bytes": 117206
+ },
+ "stardust/default/far": {
+  "file": "stardust-default-far-0480dcc8.webp",
+  "bytes": 35600
+ },
+ "stardust/default/mid": {
+  "file": "stardust-default-mid-b53da49f.webp",
+  "bytes": 93732
+ },
+ "stardust/default/near": {
+  "file": "stardust-default-near-dfb1ba6b.webp",
+  "bytes": 124450
+ },
+ "stardust/default/story": {
+  "file": "stardust-default-story-f4a166b0.webp",
+  "bytes": 117366
+ },
+ "paper/default/far": {
+  "file": "paper-default-far-0eeef330.webp",
+  "bytes": 32040
+ },
+ "paper/default/mid": {
+  "file": "paper-default-mid-d107f679.webp",
+  "bytes": 108084
+ },
+ "paper/default/near": {
+  "file": "paper-default-near-6518b434.webp",
+  "bytes": 113610
+ },
+ "paper/default/story": {
+  "file": "paper-default-story-0c2cc073.webp",
+  "bytes": 117612
+ },
+ "paper/blue/far": {
+  "file": "paper-blue-far-3889e396.webp",
+  "bytes": 43456
+ },
+ "paper/blue/mid": {
+  "file": "paper-blue-mid-6a90b14e.webp",
+  "bytes": 79780
+ },
+ "paper/blue/near": {
+  "file": "paper-blue-near-4e7a74b9.webp",
+  "bytes": 99864
+ },
+ "paper/blue/story": {
+  "file": "paper-blue-story-fc852bdd.webp",
+  "bytes": 101854
+ },
+ "paper/red/far": {
+  "file": "paper-red-far-3a4b764c.webp",
+  "bytes": 41752
+ },
+ "paper/red/mid": {
+  "file": "paper-red-mid-b999460e.webp",
+  "bytes": 79852
+ },
+ "paper/red/near": {
+  "file": "paper-red-near-aedf2965.webp",
+  "bytes": 108950
+ },
+ "paper/red/story": {
+  "file": "paper-red-story-c8aea7f1.webp",
+  "bytes": 118468
+ },
+ "paper/white/far": {
+  "file": "paper-white-far-f0acb125.webp",
+  "bytes": 43034
+ },
+ "paper/white/mid": {
+  "file": "paper-white-mid-09a971f6.webp",
+  "bytes": 79512
+ },
+ "paper/white/near": {
+  "file": "paper-white-near-770b3ce7.webp",
+  "bytes": 108260
+ },
+ "paper/white/story": {
+  "file": "paper-white-story-b471de9d.webp",
+  "bytes": 118904
+ },
+ "paper/yellow/far": {
+  "file": "paper-yellow-far-c9027d60.webp",
+  "bytes": 45904
+ },
+ "paper/yellow/mid": {
+  "file": "paper-yellow-mid-4029de65.webp",
+  "bytes": 85852
+ },
+ "paper/yellow/near": {
+  "file": "paper-yellow-near-cf1ffc48.webp",
+  "bytes": 108116
+ },
+ "paper/yellow/story": {
+  "file": "paper-yellow-story-3f5a7474.webp",
+  "bytes": 102470
+ },
+ "stardust/blue/far": {
+  "file": "stardust-blue-far-df00c4f5.webp",
+  "bytes": 35978
+ },
+ "stardust/blue/mid": {
+  "file": "stardust-blue-mid-a7f343a4.webp",
+  "bytes": 92282
+ },
+ "stardust/blue/near": {
+  "file": "stardust-blue-near-2f5e4904.webp",
+  "bytes": 123288
+ },
+ "stardust/blue/story": {
+  "file": "stardust-blue-story-aba25b7c.webp",
+  "bytes": 115254
+ },
+ "stardust/red/far": {
+  "file": "stardust-red-far-3aed7311.webp",
+  "bytes": 36100
+ },
+ "stardust/red/mid": {
+  "file": "stardust-red-mid-9d097cb0.webp",
+  "bytes": 93482
+ },
+ "stardust/red/near": {
+  "file": "stardust-red-near-51eedbdb.webp",
+  "bytes": 124384
+ },
+ "stardust/red/story": {
+  "file": "stardust-red-story-974c290f.webp",
+  "bytes": 116148
+ },
+ "stardust/white/far": {
+  "file": "stardust-white-far-97fe334d.webp",
+  "bytes": 18546
+ },
+ "stardust/white/mid": {
+  "file": "stardust-white-mid-5f960de8.webp",
+  "bytes": 86760
+ },
+ "stardust/white/near": {
+  "file": "stardust-white-near-582c6d37.webp",
+  "bytes": 146136
+ },
+ "stardust/white/story": {
+  "file": "stardust-white-story-a8d03249.webp",
+  "bytes": 114140
+ },
+ "stardust/yellow/far": {
+  "file": "stardust-yellow-far-fc21d665.webp",
+  "bytes": 36448
+ },
+ "stardust/yellow/mid": {
+  "file": "stardust-yellow-mid-4c16fdd3.webp",
+  "bytes": 93642
+ },
+ "stardust/yellow/near": {
+  "file": "stardust-yellow-near-7db4114d.webp",
+  "bytes": 124428
+ },
+ "stardust/yellow/story": {
+  "file": "stardust-yellow-story-60a379bc.webp",
+  "bytes": 114992
  }
 }
