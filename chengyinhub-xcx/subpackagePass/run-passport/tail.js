@@ -19,7 +19,7 @@ function cells(x, list, b, c, most, W, draw) {
   list.forEach((s, i) => { const j = Math.floor(i / c), here = j === r - 1 ? list.length - j * c : c, w = b.w / here, q = { x: b.x + (i % c) * w + W * .01, y: b.y + j * h, w: w - W * .02, h }; if (draw) draw(s, q); else word(x, s, q, most, W, true); });
 }
 function sum(x, { W, H }, { side, data: d }, up) {
-  const b = { x: W * L, y: H * .08, w: W * (1 - 2 * L), h: H * .84 }, walk = [d.minutes !== undefined && time(d.minutes), d.done && `${d.done} / ${d.total} 站`].filter(Boolean), head = d.km === undefined ? walk.shift() : far(d.km);
+  const b = { x: W * L, y: H * .08, w: W * (1 - 2 * L), h: H * .84 }, walk = [d.minutes !== undefined && time(d.minutes), d.done && (d.total ? `${d.done} / ${d.total} 站` : `${d.done} 站`)].filter(Boolean), head = d.km === undefined ? walk.shift() : far(d.km);
   if (side === 'wide') { if (up) word(x, head, b, W * .24, W, true); else if (walk.length) cells(x, walk, b, 1, W * .15, W); return; }
   if (up) { word(x, head, { ...b, h: walk.length ? b.h * .62 : b.h }, W * .2, W, true); if (walk.length) cells(x, walk, { ...b, y: b.y + b.h * .64, h: b.h * .36 }, walk.length, W * .075, W); return; }
   const list = less(d);

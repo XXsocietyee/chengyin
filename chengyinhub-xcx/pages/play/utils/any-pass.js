@@ -1,8 +1,12 @@
 'use strict'
-/* 护照（subpackagePass/run-passport）给没开掷骰的城市路线、自由探索、以前走完的场次用。开了掷骰的走 dice-run.js；圣诞颂歌没有护照。
+/* 护照（subpackagePass/run-passport）给没开掷骰的城市路线、自由探索、以前走完的场次用；开了掷骰、还没走完的也从这里看。开了掷骰走完的在 dice-run.js；圣诞颂歌没有护照。
    openFinish 先问 _passFinish：true 就是护照接手了，完成面板不出。刚走完的等结局讲完再问，以前走完的一进来就问。
-   刚走完：飞进来、盖章、合上，回票夹。从票夹「查看记录」再进来：直接是翻开盖好章的那一页，返回照原来「完成」那颗走。
+   first 刚走完：飞进来、盖章、合上，回票夹。seen 从票夹「查看记录」再进来：直接是翻开盖好章的那一页，合上回票夹。open 走到一半点顶上的「2/7」：合上回故事原来的位置。
    分包点了才下，下着的时候盖加载层；下不来问要不要再试，不试就出原来的完成面板。画面和数据都在那个分包里（lib/any.js），这里只管开关。 */
+const finishResult = require('./finish-result.js')
+const { buildFinishMedals, themeMedals } = require('./finish-medals.js')
+const chapterTrail = require('./chapter-trail.js')
+const { summarizePuzzleScores } = require('./play-puzzle-summary.js')
 const loading = require('../../../utils/loading.js')
 const cyModal = require('../../../utils/modal.js')
 const toast = require('../../../utils/toast.js')
@@ -24,47 +28,66 @@ const methods = (req) => ({
     if (!this._passJob) { this._endRunSession(); this._passOpen(this._passWalking ? 'first' : 'seen') }
     return true
   },
-  /** kind：first 刚走完，seen 看过的再进来 */
+  /** 顶上的「2/7」：走到一半也能看 */
+  onPassPill() {
+    const d = this.data, dice = d.dice || {}
+    if (d.carol || d.isPreview || d.isMock || !d.topicId || this._passJob || typeof require.async !== 'function' || (dice.on && dice.scene !== 'story')) return
+    if (!(d.nodes || []).some((n) => n && n.done)) { toast('走过一站就有护照'); return }
+    this._passOpen((d.allDone || d.topicCompleted) && !dice.on ? 'seen' : 'open')
+  },
+  /** kind：first 刚走完，seen 看过的再进来，open 走到一半 */
   _passOpen(kind) {
     const key = this._finishKey(), job = this._passJob = { kind, key }
     const live = () => this._passJob === job && !this._playDisposed && key === this._finishKey()
     const drop = () => { if (this._passJob === job) this._passJob = null }
     loading.show('护照')
-    const up = Promise.all([Promise.resolve().then(() => require.async('../../../subpackagePass/run-passport/lib/any.js')), this._passSoon(this.loadFinishResult({})), this._passBag(), this._passEnding()])
-    up.then(([kit, report, , ending]) => {
+    const up = Promise.all([Promise.resolve().then(() => require.async('../../../subpackagePass/run-passport/lib/any.js')), this._passSoon(this.loadFinishResult({})), this._passBag(), kind === 'open' ? null : this._passEnding()])
+    up.then(([kit, report, , end]) => {
       loading.hide()
       if (!live()) { drop(); return }
-      const trip = kit.tripOf(this.data, { id: (this._routeState || {}).sessionId, ending, report })
-      if (!trip) { this._passOld(); return }
+      const half = kind === 'open', seen = kind !== 'first', trip = kit.tripOf(this.data, Object.assign({ half, id: (this._routeState || {}).sessionId, report }, this._passFacts(end, report, half)))
+      if (!trip) { if (half) this._passClose(); else this._passOld(); return }
       job.kit = kit
-      const seen = kind === 'seen', data = { trips: [trip], seen }
-      if (seen) data.actions = [{ type: 'share', text: '分享' }]
-      else {
+      const data = { trips: [trip], seen, road: { ok: half } }
+      if (seen) data.actions = half ? [] : [{ type: 'share', text: '分享' }].concat(this._passPlace() ? { type: 'route', text: '回到路线' } : [])
+      if (!half) {
         job.wallet = kit.createWallet({ page: this, send: (url, method, q) => req(url, method, q, undefined, true), put: (ticket) => { data.ticket = ticket; if (this._passJob === job && (this.data.pass || OFF).on) this.setData({ 'pass.data.ticket': ticket }) } })
-        data.road = { ok: false }
         job.wallet.ready()
+        this._passRoad(job, 0)
       }
-      this._finishShownKey = key
-      if (!seen) this._passRoad(job, 0)
+      if (!half) this._finishShownKey = key
       this.setData({ pass: Object.assign({ on: true, data }, kit.passLook(this._look)) }, () => {
-        this._fbRunFinish()
+        if (!half) this._fbRunFinish()
         job.mount = setTimeout(() => { const c = live() && this.selectComponent('#passBook'); if (live() && !(c && c.marks)) this._passFail() }, MOUNT_WAIT)
       })
     }).catch(() => { loading.hide(); if (live()) this._passFail(); else drop() })
   },
+  /** 走完以后路线里还有没有可看的：自由探索的地点，城市路线读过的故事。没有就不出「回到路线」 */
+  _passPlace() { const d = this.data; return Number(d.mode) === 2 || (d.chapterCards || []).some((c) => c && chapterTrail.hasReadableStory(c.blocks)) },
   /** 背包还没读到就读一次；读到了直接用手上的 */
   _passBag() { return (this.data.themeBag || {}).sessionId ? null : this._passSoon(this.refreshThemeBackpack()) },
   _passSoon(p) { return Promise.race([Promise.resolve(p).catch(() => null), new Promise((f) => setTimeout(() => f(null), READ_WAIT))]) },
-  /** 结局那句。刚走完的讲结局时读过了；从票夹直接进来的读一次 */
+  /** 结局那句和结局徽章。刚走完的讲结局时读过了；从票夹直接进来的读一次 */
   _passEnding() {
-    const say = (m) => (m && (m.summary || m.title)) || ''
-    return this._lifeEndingMeta ? say(this._lifeEndingMeta) : this._passSoon(this._diceEndAsk().then((r) => { this._diceEndSoon = null; return r && Number(r.code) === 200 ? say(r.data) : '' }))
+    if (this._lifeEndingMeta) return { ...this._lifeEndingMeta, badge: this._endingBadge }
+    return this._passSoon(this._diceEndAsk().then((r) => { this._diceEndSoon = null; return r && Number(r.code) === 200 ? r.data : null }))
+  },
+  /** 徽章、用时、解谜分：和完成面板同一套算法 */
+  _passFacts(end, report, half) {
+    const d = this.data, over = !half, shop = Number(d.mode) === 2, e = end || {}, puzzle = summarizePuzzleScores(d.nodes), timing = finishResult.reportTiming(report), best = Number(this._puzzlePersonalBest)
+    return {
+      ending: e.summary || e.title || '',
+      badges: buildFinishMedals({ ending: over && !shop ? e.badge : null, allDone: over && !!d.allDone && !shop, reward: this._themeReward, won: this._wonMedals, nodes: d.nodes, theme: shop ? [] : themeMedals(d.themeBag) }),
+      minutes: over && timing && timing.elapsedSeconds > 0 ? timing.elapsedSeconds / 60 : undefined,
+      score: puzzle.count ? puzzle.score : undefined, best: best > 0 ? best : undefined,
+      run: (d.dice || {}).on ? (this._runPanels || {}).run : null,
+    }
   },
   /** 护照打不开：再试，或者看原来的完成面板 */
   _passFail() {
     const { kind } = this._passJob
     this._passClose()
-    cyModal.show({ title: '没连上', content: '护照还没拿到', confirmText: '再试一次', cancelText: '看记录', success: (r) => { if (this._playDisposed || this._passJob) return; if (r.confirm) this._passOpen(kind); else this._passOld() } })
+    cyModal.show({ title: '没连上', content: '护照还没拿到', confirmText: '再试一次', cancelText: kind === 'open' ? '不看了' : '看记录', success: (r) => { if (this._playDisposed || this._passJob) return; if (r.confirm) this._passOpen(kind); else if (kind !== 'open') this._passOld() } })
   },
   /** 原来的完成面板。它自己要先讲结局，中间会再叫 openFinish，所以这次进来都照它走，下次进来再试护照 */
   _passOld() { this._passClose(); this._passSkip = true; this.openFinish() },
@@ -84,11 +107,11 @@ const methods = (req) => ({
       if (n < AGAIN.length) job.retry = setTimeout(() => this._passRoad(job, n + 1), AGAIN[n]); else tell({ ok: false, again: true })
     })
   },
-  /** 合上了：把票交给票夹，换页。护照盖到页面真的换走 */
+  /** 合上了：走到一半的回故事；走完的把票交给票夹，换页，护照盖到页面真的换走 */
   onPassDone() {
     const job = this._passJob
     if (!job || job.home) return
-    if (job.kind !== 'first') { this.onPassBack(); return }
+    if (job.kind === 'open') { this._passClose(); return }
     job.home = true
     this._passWalking = false
     this._markFinSeen()
@@ -96,19 +119,26 @@ const methods = (req) => ({
   },
   onPassAct(e) {
     const { type, path } = e.detail, job = this._passJob
-    if (type === 'back') this.onPassBack()
+    if (type === 'back') this.onPassDone()
+    else if (type === 'route') this._passLeave()
     else if (type === 'share') { if (wx.showShareImageMenu) wx.showShareImageMenu({ path, fail: () => {} }); else wx.previewImage({ urls: [path] }) }
     else if (type === 'share-failed') toast('没画好，再试一次')
     else if (type === 'wallet-again' && job) { this.setData({ 'pass.data.road': { ok: !!(job.road || {}).ok } }); if ((job.road || {}).ok) this.onPassDone(); else this._passRoad(job, 0) }
   },
-  /** 返回：收起来，照完成面板「完成」那颗走（有故事的回故事里回看，没有的离开） */
+  /** 手机自己的返回：看过的、走到一半的和左上角那颗一样，合上再走；正演着的收起来，回故事最后 */
   onPassBack() {
-    const job = this._passJob
+    const job = this._passJob, book = job && this.selectComponent('#passBook')
     if (!job || job.home) return
+    if (job.kind === 'open') { this._passClose(); return }
+    if (job.kind === 'seen') { if (book && book.data.leaving) return; if (book && book.onAct) book.onAct({ currentTarget: { dataset: { type: 'back' } } }); else this.onPassDone(); return }
+    this._passLeave()
+  },
+  /** 收起来，留在这条路线：城市路线回故事里回看，自由探索就在底下 */
+  _passLeave() {
     this._passWalking = false
     this._markFinSeen()
     this._passClose()
-    this.closeFinish()
+    if (Number(this.data.mode) !== 2) this.closeFinish()
   },
   onPassFeel(e) { haptic({ type: HEAVY[e.detail.name] || 'light', reducedMotion: this.data.reducedMotion }) },
 })

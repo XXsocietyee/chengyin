@@ -683,6 +683,7 @@ Page({
     this._playDisposed = false;
     this._wrapToolsSwitch();
     options = options || {};
+    this._entryTicket = options.entry === 'ticket';
     this._entryTopicName = options.topicName ? safeDecode(options.topicName) : '';
     this._routeState = normalizeRouteState(null);
     const win = (wx.getWindowInfo && wx.getWindowInfo()) || wx.getSystemInfoSync();
@@ -5216,6 +5217,7 @@ Page({
           }
           else that._openStory();
         } else if (!first && that.data.chapterFull) that.openChapterFull();
+        else if (first && that._entryTicket && that.data.allDone && !that.data.canContinueGames) that._passFinish();   // 自由探索走完了,票夹「查看记录」:护照盖在卡包上面
         // R9-21:服务端态允许继续时,把上次暂停的会话恢复成 paused(不重开、不丢用时)
         that._restoreRunSession(d, routeState, nodes);
         // N3(2026-11-21 新玩家走查):进页不再弹定位说明 —— 那一刻玩家还没看到封面与故事。
@@ -9773,8 +9775,8 @@ Page({
   },
   openFinish() {
     this._endTeamTrail(); if (this._diceHoldFinish()) return;   // 站都走完了就停收队伍轨迹；结尾那一掷没做完，通关页等它
-    if (!this._passWalking && this._passFinish()) return;   // 以前走完的、从票夹「查看记录」进来的:直接是护照
     if (this._festLine) this._festLine('finish');
+    if (!this._passWalking && this._passFinish()) return;   // 以前走完的、从票夹「查看记录」进来的:直接是护照
     // R9-21 + R1:通关是会话终点,不管从哪条入口进来都要走统一收尾 —— 只清快照不置 _runStarted,
     // 离页时会被写回;正在跑的那局也在这一刻停表,不能再被当成「暂停中」恢复。
     // (先于下面的结局页:结局页也是通关之后,这一刻就得停表)

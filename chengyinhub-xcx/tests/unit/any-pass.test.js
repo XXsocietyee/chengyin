@@ -8,7 +8,7 @@ const M = require('../../subpackagePass/run-passport/lib/model.js')
 const T0 = Date.UTC(2026, 11, 23, 5, 10)
 /** 样例路线：最后一件失物，站名是编的 */
 const body = (more) => (d) => { d.nodes.forEach((n, i) => { n.latitude = 31.2 + i / 500; n.longitude = 121.4 + i / 700; n.doneAt = n.done ? T0 + i * 6e5 : null; n.answer = '不许露的答案' }); if (more) more(d) }
-const REPORT = { completionKind: 'LEGITIMATE_COMPLETION', completedAt: '2026-12-23 15:40:00', nodes: [] }
+const REPORT = { completionKind: 'LEGITIMATE_COMPLETION', startedAt: '2026-12-23 13:10:00', completedAt: '2026-12-23 15:40:00', nodes: [], rewards: { nodes: [{ nodeId: 9001, status: 'claimed', reward: '到店券:一杯热茶 · 勋章:样例章 · 探索值 10' }, { nodeId: 9002, status: 'pending', reward: '老板留的一张明信片' }, { nodeId: 9003, status: 'none', reward: null }] } }
 const serve = (r) => { if (r.url !== '/api/play/player-journey/report') return false; r.success({ code: 200, data: REPORT }); return true }
 const all = () => new Set([1, 2, 3, 4, 5, 6, 7, 8])
 /** 末章收尾读过了；结局卡开着就点「继续」。原来的完成面板要过这两步 */
@@ -20,11 +20,13 @@ async function start(t, o = {}) { const n = fetched.length, w = await open({ top
 test('走完的城市路线从票夹再进来：直接是翻开盖好章的护照，完成面板不出，不下掷骰分包', async (t) => {
   const w = await start(t, { done: all() }); await w.enter(); await w.until(() => passport(w), '护照')
   const { data } = w.page.data.pass, trip = data.trips[0]
-  assert.equal(w.page.data.showFinish, false); assert.equal(data.seen, true); assert.deepEqual(data.actions.map((a) => a.text), ['分享'])
+  assert.equal(w.page.data.showFinish, false); assert.equal(data.seen, true); assert.deepEqual(data.actions.map((a) => a.text), ['分享', '回到路线'])
   assert.deepEqual([trip.route, trip.stops.length, trip.done, trip.total, trip.date], ['最后一件失物', 8, 8, 8, '2026.12.23']); assert.ok(Number(trip.km) > 0)
   assert.deepEqual([trip.dice, trip.serial], [[], '']); ['hp', 'stamina', 'luck'].forEach((k) => assert.ok(!(k in trip), k))
   assert.ok(!JSON.stringify(trip).includes('不许露的答案')); assert.ok(!w.fetched().some((f) => f.includes('playrun')), '多下了掷骰分包：' + w.fetched())
-  w.page.onPassBack(); await sleep(30); assert.ok(!passport(w)); assert.ok(w.left || w.page.data.chapterFull, '返回没地方去')
+  assert.deepEqual([trip.sum.minutes, trip.sum.done, trip.sum.total], [150, 8, 8]); ['hp', 'stamina', 'luck', 'score', 'best', 'steps'].forEach((k) => assert.ok(!(k in trip.sum), k))
+  assert.deepEqual(trip.got.rewards, [{ name: '一杯热茶', kind: 'coupon', taken: true }, { name: '老板留的一张明信片', kind: 'item', taken: false }]); assert.ok(!trip.open)
+  w.page.onPassAct({ detail: { type: 'route' } }); await sleep(30); assert.ok(!passport(w)); assert.ok(w.left || w.page.data.chapterFull, '「回到路线」没地方去')
 })
 
 test('刚走完：从飞进来开始演，票上的字给到；合上回票夹，不露故事页', async (t) => {
@@ -34,6 +36,40 @@ test('刚走完：从飞进来开始演，票上的字给到；合上回票夹�
   assert.equal(d().seen, false); await w.until(() => d().road.ok && d().ticket, '票和路'); assert.deepEqual([d().ticket.title, d().ticket.go], ['最后一件失物', '查看记录'])
   const went = [], was = wx.redirectTo; t.after(() => { wx.redirectTo = was; global.getCurrentPages = () => [] }); wx.redirectTo = (o) => { went.push(o.url); o.success({}) }; global.getCurrentPages = () => [{ route: 'pages/play/index' }]
   w.page.onPassDone(); w.page.onPassDone(); await sleep(30); assert.equal(went.length, 1); assert.match(went[0], /^\/subpackageMember\/signup\/index\?topicId=9/); assert.ok(passport(w), '换页以前就撤了护照')
+})
+
+test('从票夹重开的那本合上：回票夹；手机的返回也是合上再走', async (t) => {
+  const w = await start(t, { done: all() }); await w.enter(); await w.until(() => passport(w), '护照')
+  const said = [], book = { marks() {}, data: {}, onAct: (e) => said.push(e.currentTarget.dataset.type) }, sel = w.page.selectComponent; w.page.selectComponent = (s) => (s === '#passBook' ? book : sel(s))
+  w.page.onPassBack(); assert.deepEqual(said, ['back'], '手机的返回要先合上'); book.data.leaving = true; w.page.onPassBack(); assert.equal(said.length, 1, '正合着又合一遍')
+  const went = [], was = wx.redirectTo; t.after(() => { wx.redirectTo = was; global.getCurrentPages = () => [] }); wx.redirectTo = (o) => { went.push(o.url); o.success({}) }; global.getCurrentPages = () => [{ route: 'pages/play/index' }]
+  w.page.onPassAct({ detail: { type: 'back' } }); await sleep(30); assert.equal(went.length, 1); assert.match(went[0], /signup\/index/)
+})
+
+test('走到一半点顶上的「2/7」：打开这一局的护照，结局不露；合上回故事原来的位置，再点还能开', async (t) => {
+  const w = await start(t); await w.enter(); w.page.onPassPill(); await sleep(20); assert.ok(!passport(w), '一站都没走过也开了'); await w.stop(); await w.stop()
+  const story = () => JSON.stringify([w.page.data.chapterFull, w.page.data.chapterParas, w.page.data.chapterGameAnchor, w.page.data.order]), was = story()
+  w.page.onPassPill(); await w.until(() => passport(w), '护照'); const trip = w.page.data.pass.data.trips[0]
+  assert.deepEqual([trip.open, trip.done, trip.total, trip.stops.length, trip.ending], [true, 2, 8, 2, '']); assert.deepEqual(w.page.data.pass.data.actions, []); assert.ok(!w.log.includes('GET /api/play/journey/ending'), '没走完就去问了结局'); assert.ok(!w.fetched().some((f) => f.includes('playrun')))
+  w.page.onPassAct({ detail: { type: 'back' } }); assert.ok(!passport(w)); assert.equal(story(), was); assert.ok(!w.left); assert.equal(w.page._finSeen(), false, '没走完就记成看过了')
+  w.page.onPassPill(); await w.until(() => passport(w), '再点还能开'); w.page.onPassBack(); assert.ok(!passport(w)); assert.equal(story(), was)
+})
+
+test('走到一半、护照下不来：问要不要再试，不看了就留在故事里，不出完成面板', async (t) => {
+  const w = await start(t, { pack: (id) => { if (/any\.js/.test(id)) throw new Error('没网') }, say: () => false }); await w.enter(); await w.stop(); w.page.onPassPill(); await w.until(() => w.asks.length === 1, '问'); await sleep(40)
+  assert.equal(w.asks[0].cancelText, '不看了'); assert.ok(!passport(w)); assert.equal(w.page.data.showFinish, false)
+})
+
+test('自由探索走完了从票夹「查看记录」进来：护照盖在卡包上；「回到路线」卡包还在', async (t) => {
+  const free = body((d) => { d.mode = 2; d.nodes.forEach((n) => { n.storyLocked = false }) }), w = await start(t, { done: all(), body: free }); w.page._entryTicket = true; await w.enter(); await w.until(() => passport(w), '护照')
+  const trip = w.page.data.pass.data.trips[0]; assert.deepEqual([trip.total, trip.sum && trip.sum.total], [null, null]); assert.equal(trip.done, 8)
+  w.page.onPassAct({ detail: { type: 'route' } }); await sleep(30); assert.ok(!passport(w)); assert.ok(!w.left); assert.equal(w.page.data.showFinish, false)
+  const b = await start(t, { done: all(), body: free }); await b.enter(); await sleep(60); assert.ok(!passport(b), '不是从票夹来的自己开了')
+})
+
+test('开了掷骰、走到一半：骰子、HP、体力、幸运都在，没走完的不写编号', () => {
+  const run = { enabled: true, phase: 'STORY', stat: { hp: 4, sta: 9, luck: 1 }, start: { n: 14, ok: true }, echo: [] }, d = { mode: 1, topicName: '最后一件失物', nodes: [1, 2, 3].map((i) => ({ nodeId: i, name: '站' + i, done: i < 3, doneAt: T0 + i, lat: 31 + i / 100, lng: 121 })) }, trip = any.tripOf(d, { run, half: true })
+  assert.deepEqual([trip.dice, trip.sum.hp, trip.sum.stamina, trip.sum.luck, trip.serial, trip.open, trip.total], [[{ n: 14, ok: true, crit: false }], 4, 9, 1, '', true, 3])
 })
 
 test('分包没下来：问要不要再试；再试下来了就出护照，不试出原来的完成面板', async (t) => {

@@ -19,9 +19,10 @@ async function draw(cv, o, rest) {
   /* 版 */
   const ring = (q, w) => { x.lineWidth = w * R; x.beginPath(); x.arc(0, 0, q * R, 0, TAU); x.stroke(); }; ring(.974, .052); ring(.88, .0178);
   x.save(); x.rotate(a); const bw = .785 * R, bh = .188 * R, c = .046 * R; x.beginPath(); x.moveTo(-bw + c, -bh); x.arcTo(bw, -bh, bw, bh, c); x.arcTo(bw, bh, -bw, bh, c); x.arcTo(-bw, bh, -bw, -bh, c); x.arcTo(-bw, -bh, bw, -bh, c); x.closePath(); x.fill();
-  const d = String(o.date || '').split(/[.\-\/]/), p = d.length > 2 ? [[String(+d[1]), 1, F('1')], ['月', .84, F('月')], [String(+d[2]), 1, F('1')], ['日', .84, F('日')]] : [[String(o.date || ''), .85, HEI]];
+  const day = o.date || o.route || '', low = o.date ? o.route : ''; // 没有日期（老场次）：中间那一条写线路名，不留一条空的
+  const d = String(day).split(/[.\-\/]/), p = d.length > 2 ? [[String(+d[1]), 1, F('1')], ['月', .84, F('月')], [String(+d[2]), 1, F('1')], ['日', .84, F('日')]] : [[String(day), .85, HEI]];
   x.globalCompositeOperation = 'destination-out'; line(x, p, 0, 0, .345 * R, 1.3 * R, 0, .012); x.globalCompositeOperation = 'source-over';
-  line(x, [[o.stop || '', 1, F(o.stop || '')]], 0, -.375 * R, .222 * R, 1.16 * R, 0, .02); line(x, [[o.route || '', 1, HEI]], 0, .325 * R, .160 * R, 1.2 * R, 0, .04); paw(x, 0, .55 * R, .072 * R); x.restore(); await rest();
+  line(x, [[o.stop || '', 1, F(o.stop || '')]], 0, -.375 * R, .222 * R, 1.16 * R, 0, .02); line(x, [[low || '', 1, HEI]], 0, .325 * R, .160 * R, 1.2 * R, 0, .04); paw(x, 0, .55 * R, .072 * R); x.restore(); await rest();
   /* 墨：先让墨往纸里洇一点，边就不齐了；朝一个方向靠边的那段没压实，墨断断续续；里头也不完全匀 */
   { const W = cv.width, Q = cv.height, I = x.getImageData(0, 0, W, Q), d = I.data, q = Math.max(1, Math.round(R * .006)), n = W * Q, A = new Float32Array(n), B = new Float32Array(n), N = Float32Array.from({length: 4096}, r), nz = (u, v) => { const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, g = (p, s) => N[(j + s & 63) * 64 + (i + p & 63)]; return (g(0, 0) * (1 - a) + g(1, 0) * a) * (1 - b) + (g(0, 1) * (1 - a) + g(1, 1) * a) * b; }; for (let i = 0; i < n; i++) A[i] = d[i * 4 + 3] / 255;
     for (const [S, D, st] of [[A, B, 1], [B, A, W]]) for (let i = 0; i < n; i++) { let v = 0; for (let k = -q; k <= q; k++) v += S[i + k * st] || 0; D[i] = v / (2 * q + 1); }
