@@ -26,7 +26,7 @@ const real = { now: () => Date.now(), after(ms, fn) { const id = setTimeout(fn, 
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 // 返回按钮的底：网页是半透明的，纸本浅底偏白、深底偏褐，城市另有切角方块
-const PACE = { 'choice-dot': [3400, 5200], sorting: [2400, 7800], match: [0, 5000] };   // 示范：能动以后多久第一次、隔多久再来，毫秒，照网页。没写的一进来就演，停手五秒再来。写了第一次的，碰过以后也等那么久
+const PACE = { 'choice-dot': [3400, 5200], sorting: [2400, 7800, 5000], match: [0, 5000] };   // 示范：能动以后多久第一次、隔多久再来，毫秒，照网页。没写的一进来就演，停手五秒再来。写了第一次的，碰过以后也等那么久；第三个数是真做了一步以后等多久
 const disc = (look, lt) => (look !== 'paper' ? 'var(--pr-glass)' : lt ? 'rgba(255,252,244,.7)' : 'rgba(62,57,51,.82)');   /* ds-ok 原型 .cb 的值 */
 const vars = (look, pal, dice) => { const c = palette(look, pal, dice); return `${skinVars(look, pal, dice)};--qs-k:${c.k};--qs-veil:${c.veil};--qs-disc:${disc(look, c.lt)}${look === 'paper' ? ';font-family:var(--pr-face)' : ''}`; };
 
@@ -73,7 +73,7 @@ Component({
         const q = C.question(d.kit, p.look, { run: p.run, stop: d.stop, node: d.node, name: d.name, stem: d.stem }), k = q ? keyOf(d.kit, q, d.stop) : '';
         if (!k && !this._doneKey && d.stop === 0 && d.kit && !d.kit.ended) this.fireAct('fallback');   // 支线的题新画面不接
         if (!k || k === this._doneKey) return;                     // 刚做完的这一道，等页面收走
-        this._doneKey = ''; this._key = k; this._petBox = null; this._up = this._hand = false; this._off('alive'); this._stem = ''; m.open(x, now);   // 关和开可能挤在同一拍，上一道的记号在这里清
+        this._doneKey = ''; this._key = k; this._petBox = null; this._up = this._hand = this._went = false; this._off('alive'); this._stem = ''; m.open(x, now);   // 关和开可能挤在同一拍，上一道的记号在这里清
       } else m.update(x, now);
       this._flush();
     },
@@ -150,7 +150,7 @@ Component({
     // 现在该做什么：能动就数五秒，不能动就停。示范的样子由题组件演
     _aim(v) {
       if (!v.open || v.ph === 'enter') { if (this._nudge && !v.open) { this._nudge.free(); this._nudge = null; } return; }
-      const [first, every] = PACE[v.kind] || [0, 6400], rest = first || every - 1400;
+      const [first, every, went] = PACE[v.kind] || [0, 6400], rest = (this._went && went) || first || every - 1400;
       this._calm = v.idle ? rest : 0;
       if (!v.idle) { if (this._nudge) this._nudge.pause(); return; }
       if (this._nudge) { this._nudge.start(rest); return; }
@@ -302,7 +302,7 @@ Component({
     _busy(on) { this._held = !!on; this._poke(); this._m.busy(on, this._clk.now()); this._flush(); },
     // 排序现在发的是 {order}，没包 answer 那一层（API.md 是 {answer}）；两种都认，它改好以后这里可以收回去
     onAnswer(e) { const d = e.detail || {}; this._hurt = this._crack = false; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
-    onStep(e) { const s = e.detail || {}; if (this._crack && s.n >= s.total) { this._crack = false; if (this._bad) this._badNow(); else this._hurt = true; } this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
+    onStep(e) { const s = e.detail || {}; if (this._crack && s.n >= s.total) { this._crack = false; if (this._bad) this._badNow(); else this._hurt = true; } this._went = true; this._aim(this._m.view()); this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
     onSettle(e) { if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
     onFeel(e) {
       const k = (e.detail || {}).name, kind = this._m.view().kind; this.fireFeel(k);
