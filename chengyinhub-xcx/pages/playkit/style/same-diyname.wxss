@@ -1,0 +1,35 @@
+/* diyname、musiccorner、quiethold、steps、typein、walk 这几个组件之间一字不差的样式，只留这一份；类名各归各的组件，互相碰不到。
+ * 排在组件自己的样式前面，次序由 scripts/wxss-merge-check.js 核对。 */
+.dn__k, .dn__top, .dn__shot, .dn__chip, .dn__go, .mc__head, .mc__player, .mc__play, .mc__wave, .qt__k, .qt__ring, .qt__skip, .qt__res, .wk__ring, .wk__pm, .wk__skip, .ti__k, .ti__res, .sp__k, .sp__ring, .sp__res { display: flex; align-items: center; }
+.dn__k, .qt__k, .ti__k, .sp__k { min-height: 31rpx; font-weight: 600; line-height: 1.2; letter-spacing: calc(var(--cy-type-label) * .04); margin-bottom: 19rpx; }
+.qt__k, .qt__u, .qt__s, .qt__skip, .wk__k, .wk__u, .wk__sub, .wk__foot, .wk__skip, .ti__k, .ti__attempt, .ti__hint { color: var(--gk-mute, var(--sub)); }
+.qt__t, .wk__t, .ti__t { font-weight: 700; line-height: 1.4; letter-spacing: calc(var(--cy-type-section-title) * -.005); color: var(--gk-ink, var(--ink)); }
+.qt__trk, .wk__trk, .sp__trk { left: 0; right: 0; top: 0; bottom: 0; box-sizing: border-box; border-radius: 50%; border: 23rpx solid rgba(127, 127, 127, .15); /* ds-ok 原处已标 */ }
+.qt__skip, .wk__skip { flex: none; min-height: 88rpx; justify-content: center; border-radius: var(--cy-radius-pill); box-shadow: inset 0 0 0 2rpx var(--gk-mute, var(--sub)); font-weight: 700; transition: opacity .16s ease; }
+.qt__n, .wk__n { position: relative; font-weight: 800; line-height: 1; letter-spacing: calc(var(--cy-type-data-2xl) * -.03); font-variant-numeric: tabular-nums; color: var(--gk-ink, var(--ink)); }
+.mc__hint, .qt__s, .wk__sub, .ti__hint { margin: 12rpx 0 19rpx; line-height: 1.55; text-align: center; }
+.dn__k, .mc__k, .ti__k, .ti__attempt, .terminal__log, .terminal__message, .sp__k { font-size: var(--cy-type-label); }
+.qt__fill, .wk__fill { position: absolute; top: 0; width: 200%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 23rpx solid transparent; }
+.qt__lvl, .ti__bar { flex: none; height: 31rpx; margin: 23rpx 0; border-radius: 6rpx; overflow: hidden; background: var(--gk-tile, var(--soft)); /* ds-ok 原处已标 */ }
+.qt__res-t, .ti__res-t { max-width: 577rpx; margin: 4rpx 15rpx 12rpx; font-weight: 500; line-height: 1.6; color: var(--gk-ink, var(--ink)); }
+.dn__shot, .dn__go, .mc__play, .qt__ring, .wk__ring, .wk__pm, .terminal__row, .sp__ring { justify-content: center; }
+.qt__lvl-i, .ti__bar-i { width: 100%; height: 100%; background: var(--gk-hi, var(--accent)); transform-origin: 0 50%; }
+.qt__half, .wk__half { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; }
+.dn__ic.gk-badge, .mc__ic.gk-badge { position: absolute; top: 27rpx; right: 27rpx; z-index: 2; width: 62rpx; height: 62rpx; }
+.qt__res, .ti__res { flex-direction: column; text-align: center; margin-top: 31rpx; }
+.dn__shot, .dn__input, .dn__chip, .dn__go, .ti__input, .sp__fill { box-sizing: border-box; }
+.qt__t, .ti__t { padding-right: 58rpx; padding-bottom: var(--gkb-tpb, 35rpx); }
+.qt__fade, .ti__fade { flex: none; transition: opacity .45s ease; }
+.qt__n, .sp__n { font-family: var(--gk-num-font, inherit); }
+.dn__k, .mc__head, .qt__k, .ti__k { padding-right: 85rpx; }
+.qt__u, .wk__u { position: relative; font-weight: 500; line-height: 1.4; }
+.wk__pm, .ti__line, .ti__input { color: var(--gk-ink, var(--ink)); }
+.qt__acts, .ti__acts { flex: none; margin-top: 35rpx; }
+.dn__ic .gk-badge__i, .mc__ic .gk-badge__i { width: 31rpx; height: 31rpx; }
+.qt__ring, .wk__ring { position: relative; width: 385rpx; height: 385rpx; }
+.mc__k, .mc__time, .wk__k, .wk__pm, .ti__line { font-weight: 600; }
+.qt__res-m, .ti__res-m { margin: 8rpx 0 19rpx; }
+.qt__half--r, .wk__half--r, .sp__half--r { right: 0; }
+.dn--reduced .dn__chip--press, .dn--reduced .dn__go--press, .mc--reduced .mc__bar--at, .mc--reduced .mc__play--press, .mc--reduced .mc__go--press { transform: none; }
+.mc__time, .sp__n { font-variant-numeric: tabular-nums; }
+.qt__half--l, .wk__half--l, .sp__half--l { left: 0; }

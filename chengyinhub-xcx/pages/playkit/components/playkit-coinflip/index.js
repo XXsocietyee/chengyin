@@ -121,7 +121,7 @@ Component({
   methods: {
     _destroyCoin() {
       this._coinVersion = (this._coinVersion || 0) + 1;
-      if (this._coin) this._coin.dispose();
+      if (this._coin) this._coin.dispose(!this._coinMounted);
       this._coin = null;
       // 正在翻的那一下没等到落定:直接报结果,不让屏幕停在「翻着…」
       const f = this._coinPending;

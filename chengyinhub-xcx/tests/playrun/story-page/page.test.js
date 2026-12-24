@@ -35,9 +35,24 @@ test('真页面从开局走到结局、纪念卡，先后不乱', async (t) => {
   w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'end', from: null } } }); await w.tap('run-duel'); await w.until(() => w.run.end, '掷出'); if (!w.run.end.final) await w.tap('run-duel', 1); await w.tap('run-duel')
   await w.until(() => w.scene === 'ending' || w.scene === 'read', '结局'); if (w.scene === 'ending') await w.tap('story-ending')
   await w.until(() => d().chapter.ending && d().chapterParas.some((p) => p.text === '故事讲完了。'), '原来的结局照讲'); assert.equal(d().dice.veil, false)
-  w.page.onStoryDone(); await w.until(() => w.scene === 'ending', '最后一屏'); await w.tap('story-ending'); await w.until(() => w.scene === 'card', '纪念卡')
+  w.page.onStoryDone(); await w.until(() => w.scene === 'ending', '最后一屏'); await w.tap('story-ending'); await w.until(() => w.scene === 'passport', '护照'); w.stage.c._go({ type: 'broken', part: 'run-passport' }); await w.until(() => w.scene === 'card', '护照画不起来，换纪念卡')
   assert.equal(w.stage.c.data.d['run-card'].serial, w.run.card.serial); assert.equal(w.stage.c.data.d['run-card'].dice.length, 3)
   w.stage.c.onAct({ detail: { type: 'record' } }); await sleep(20); assert.ok(d().showFinish || w.log.includes('GET /api/play/ending') || w.page.finishes, '记录打不开')
+})
+
+test('结局讲完接着演护照：站名、票上的字都给到，按返回回到结局，演完回票夹；看过一次的再进来是纪念卡', async (t) => {
+  const go = { rolls: [15, 19, 18], ending: { id: 900, name: '尾声', blocks: [{ type: 'text', key: 'z', content: '故事讲完了。' }] } }, w = await open(go); t.after(() => w.close())
+  await opening(w); await mid(w); await to(w, (r) => r.canRoll === 'end')
+  w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'end', from: null } } }); await w.tap('run-duel'); await w.until(() => w.run.end, '掷出'); if (!w.run.end.final) await w.tap('run-duel', 1); await w.tap('run-duel')
+  await w.until(() => w.scene === 'ending' || w.scene === 'read', '结局'); if (w.scene === 'ending') await w.tap('story-ending'); await w.until(() => w.page.data.chapterParas.some((p) => p.text === '故事讲完了。'), '讲结局'); w.page.onStoryDone()
+  await w.until(() => w.scene === 'ending', '最后一屏'); await w.tap('story-ending'); await w.until(() => w.scene === 'passport', '护照')
+  const book = () => w.stage.c.data.d['run-passport']; assert.equal(book().trips[0].stops.length, 8); assert.equal(book().trips[0].serial, w.run.card.serial); assert.deepEqual([book().ticket.tag, book().ticket.go], ['已通关', '查看记录']); assert.equal(w.page.data.dice.veil, true)
+  assert.equal(w.page._diceBack(), true); await w.until(() => w.scene === 'read', '返回接住'); w.page._diceTail(); await w.until(() => w.scene === 'passport', '再点还能看')
+  const pages = global.getCurrentPages, wxBack = wx.navigateBack, wxTo = wx.redirectTo, went = []; t.after(() => { global.getCurrentPages = pages; wx.navigateBack = wxBack; wx.redirectTo = wxTo })
+  wx.navigateBack = (o) => went.push(o.delta); wx.redirectTo = (o) => { went.push(o.url); o.fail({}) }
+  global.getCurrentPages = () => [{ route: 'subpackageMember/signup/index' }, { route: 'pages/play/index' }]; w.stage.c.onDone({ currentTarget: { dataset: { part: 'run-passport' } }, detail: {} }); await sleep(20); assert.deepEqual(went, [1], '票夹就在下面，退回去')
+  global.getCurrentPages = () => [{ route: 'pages/play/index' }]; w.stage.c.onDone({ currentTarget: { dataset: { part: 'run-passport' } }, detail: {} }); await sleep(20); assert.match(went[1], /^\/subpackageMember\/signup\/index\?topicId=/); await w.until(() => w.scene === 'read', '走不了就回到故事最后，不卡在那一格')
+  const store = w.kept(); w.close(); const b = await open({ ...go, user: w.user, done: w.done, store }); t.after(() => b.close()); await b.enter(); await b.until(() => b.scene === 'ending', '再进来'); await b.tap('story-ending'); await b.until(() => b.scene === 'card', '纪念卡')
 })
 
 test('没有掷骰的主题：不取分包、不发请求、不放节点，正文和现在一样', async (t) => {
@@ -65,10 +80,10 @@ test('急停：骰子收起来，照原来的玩', async (t) => {
   const w = await open({ rolls: [15] }); t.after(() => w.close()); await opening(w); w.call('GET', '/dev/off', { on: 1 }); t.after(() => w.call('GET', '/dev/off', { on: 0 })); await w.stop(); await w.until(() => !w.page.data.dice.on, '关掉'); assert.ok(w.page.data.chapterParas.length); assert.equal(w.page.data.dice.fall, undefined)
 })
 
-test('分包一直下不来：正文不先露，按钮版排在前面；到了以后点再试一次，开局还在正文前面', async (t) => {
-  let give; const wait = new Promise((r) => { give = r }), w = await open({ rolls: [15], pack: wait }); t.after(() => w.close()); await w.enter()
+test('分包一直下不来，玩家不想再等：正文不先露，按钮版排在前面；到了以后点再试一次，开局还在正文前面', async (t) => {
+  let give; const wait = new Promise((r) => { give = r }), w = await open({ rolls: [15], pack: wait, say: () => false }); t.after(() => w.close()); await w.enter()
   const d = () => w.page.data, held = () => assert.deepEqual([d().order, d().chapterParas.length], ['dice', 0], '正文先露了')
-  held(); await w.until(() => (d().dice.plain || []).length, '等久了换按钮版', 9000); held(); assert.deepEqual([d().dice.lock, d().dice.veil, d().dice.lost], [false, false, true])
+  held(); await w.until(() => (d().dice.plain || []).length, '不等了，换按钮版', 9000); held(); assert.equal(w.asks.length, 1, '没问就换了'); assert.deepEqual([d().dice.lock, d().dice.veil, d().dice.lost], [false, false, true])
   give(); await sleep(60); held(); assert.equal(w.stage.c, null, '晚到的分包不抢走按钮版'); w.page.onDiceAgain(); await w.until(() => w.scene === 'open', '到了以后开局'); held(); assert.equal(d().dice.plain, null)
   await opening(w); await w.until(() => d().order === 'read', '开场放完'); assert.ok(d().chapterParas.length)
 })
@@ -86,7 +101,7 @@ test('节日的通关那句：结尾还没掷不说，掷完、讲完、收好�
   await to(w, (r) => r.canRoll === 'end'); w.page.openFinish(); await sleep(30); assert.deepEqual(said, [], '结尾还没掷就说了通关')
   w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'end', from: null } } }); await w.tap('run-duel'); await w.until(() => w.run.end, '掷出'); if (!w.run.end.final) await w.tap('run-duel', 1); await w.tap('run-duel')
   await w.until(() => w.scene === 'ending' || w.scene === 'read', '结局'); w.page.openFinish(); assert.deepEqual(said, [], '结局还没讲就说了通关'); if (w.scene === 'ending') await w.tap('story-ending')
-  await w.until(() => w.page.data.chapterParas.some((p) => p.text === '故事讲完了。'), '讲结局'); w.page.onStoryDone(); await w.until(() => w.scene === 'ending', '最后一屏'); await w.tap('story-ending'); await w.until(() => w.scene === 'card', '纪念卡')
+  await w.until(() => w.page.data.chapterParas.some((p) => p.text === '故事讲完了。'), '讲结局'); w.page.onStoryDone(); await w.until(() => w.scene === 'ending', '最后一屏'); await w.tap('story-ending'); await w.until(() => w.scene === 'passport', '护照'); w.stage.c._go({ type: 'broken', part: 'run-passport' }); await w.until(() => w.scene === 'card', '护照画不起来，换纪念卡')
   w.stage.c.onAct({ detail: { type: 'record' } }); await sleep(30); assert.deepEqual(said, ['finish'])
 })
 

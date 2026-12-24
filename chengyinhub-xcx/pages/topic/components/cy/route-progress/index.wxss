@@ -3,8 +3,9 @@
   background: #1C1C1E; border-radius: 35rpx; padding: 31rpx 31rpx 27rpx; margin-bottom: 0; position: relative; overflow: hidden; } /* ds-ok */
 .rp--free { --rp-light: #D9FBE3; --rp-deep: #0F6B39; } /* ds-ok v13 自由探索进度绿 */
 .rp__hd { display: flex; justify-content: space-between; align-items: baseline; }
-.rp__t { font-size: var(--cy-font-body); font-weight: 600; color: var(--cy-color-text-primary); }
-.rp__n { font-size: var(--cy-font-body); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cy-color-text-primary); }
+.rp__t, .rp__n { font-size: var(--cy-font-body); color: var(--cy-color-text-primary); }
+.rp__t { font-weight: 600; }
+.rp__n { font-weight: 700; font-variant-numeric: tabular-nums; }
 .rp__msg { display: block; margin-top: 4rpx; font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); transition: color .3s; }
 .rp.is-win .rp__msg { color: var(--cy-color-status-warning); }
 .rp__track { position: relative; height: 112rpx; margin: 24rpx 28rpx 0 8rpx; }
@@ -23,9 +24,10 @@
   transform: rotate(-45deg) translate(1rpx, -2rpx); opacity: 0; transition: opacity .2s; }
 .rp__m.is-lit .rp__ck { opacity: 1; }
 @keyframes rp-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
-.rp__lb { position: absolute; top: 88rpx; transform: translateX(-50%); font-size: 20rpx; color: var(--cy-color-text-secondary); white-space: nowrap; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-.rp__plus { position: absolute; top: -4rpx; transform: translateX(-50%); font-size: 22rpx; font-weight: 700; color: var(--cy-color-text-primary); /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-  animation: rp-plus .9s ease-out both; white-space: nowrap; }
+.rp__lb, .rp__plus { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.rp__lb { top: 88rpx; font-size: 20rpx; color: var(--cy-color-text-secondary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
+.rp__plus { top: -4rpx; font-size: 22rpx; font-weight: 700; color: var(--cy-color-text-primary); /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
+  animation: rp-plus .9s ease-out both; }
 @keyframes rp-plus { 0% { opacity: 0; transform: translate(-50%, 12rpx); } 30% { opacity: 1; transform: translate(-50%, -12rpx); } 100% { opacity: 0; transform: translate(-50%, -36rpx); } }
 /* 宝箱:箱体 + 盖子,完成时盖子翻开、发光、弹一下 */
 .rp__chest { position: absolute; right: -28rpx; top: 8rpx; width: 80rpx; height: 80rpx; }

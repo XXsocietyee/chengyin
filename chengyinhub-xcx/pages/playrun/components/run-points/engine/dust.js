@@ -116,6 +116,8 @@ function createDust(o) {
     get bars() { return bars.map(q => ({ k: q.k, x: bx + at(q), w: cw * grown(q.at, T.cell), h: tall(q) })); },
     get grips() { return grips.map((q, j) => ({ x: gx(j), p: q.p })); },
     get heads() { return heads.map(q => ({ k: q.k, x: bx + at(q), y: iy, on: over || !!q.on, n: q.n, ...pose(q) })); },
+    /** 画布收掉时叫：小图还掉，再画会重做 */
+    free() { if (spr) [spr.hand].concat(KS.map(n => spr[n]), KS.map(n => spr.dot[n]), KS.map(n => spr.lit[n]), KS.map(n => spr.bar[n])).forEach(c => { if (c) c.width = c.height = 1; }); if (o.art) o.art.id = ''; spr = null; },
   };
 }
 module.exports = { createDust, pics, BAR, TOP, TALL, T, LIVE, G, HAND };

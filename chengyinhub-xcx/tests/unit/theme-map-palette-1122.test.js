@@ -33,16 +33,16 @@ const BEFORE = {
 };
 const DARK_CIRCLES = [{ fillColor: 'rgba(255,255,255,.16)', color: 'rgba(255,255,255,.4)' }, { fillColor: 'rgba(255,255,255,.22)', color: 'rgba(255,255,255,.55)' }];
 
-test('normalize:map 只留四种合法值(大小写不敏感),错值 / 不传都不出现;三份 theme-look 逐字一致', () => {
-  const first = read(LOOKS[0]);
+test('normalize:map 只留四种合法值(大小写不敏感),错值 / 不传都不出现;两份副本由 play 那份生成', () => {
   LOOKS.forEach((p) => {
-    assert.equal(read(p), first, p);
+    if (p !== LOOKS[0]) assert.equal(read(p), require('../../scripts/gen-shared-copies.js').expectedCopy(p, LOOKS[0]), p);
     const look = require(path.join(ROOT, p));
     ['white', 'black', 'paper', '2077'].forEach((m) => assert.equal(look.normalizeLook({ style: 'STARDUST', map: m }).map, m));
     assert.equal(look.normalizeLook({ style: 'CYBER', map: 'PAPER' }).map, 'paper');
     assert.equal(look.normalizeLook({ style: 'CYBER', map: 2077 }).map, '2077');
     ['', 'night', null, undefined, {}, 1].forEach((m) => assert.equal('map' in look.normalizeLook({ style: 'CYBER', map: m }), false, String(m)));
     assert.equal('map' in look.normalizeLook(null), false);
+    if (!look.serializeLook) return; // 减包 size-h:publishkit 只画预览,不存外观,副本不带序列化
     assert.equal('map' in JSON.parse(look.serializeLook({ style: 'STARDUST' })), false, '没设 map 不出现 map');   // audit AU-X3:明确选了星尘也存(否则玩家页当老主题)
     assert.equal(JSON.parse(look.serializeLook({ style: 'PAPER', map: '2077' })).map, '2077');
   });

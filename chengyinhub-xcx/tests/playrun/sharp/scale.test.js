@@ -1,5 +1,5 @@
 'use strict'
-// 画到几倍只有一处：utils/canvas-scale.js。停住的按屏幕真实倍数，在动的不低于 2.4，跟不上自动降，记住这台手机。
+// 画到几倍只有一处：utils/canvas-scale.js。停住的按屏幕真实倍数，在动的也从 3 倍起，跟不上、内存紧自动降，记住这台手机。
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path')
 const X = path.join(__dirname, '../../..'), S = require(path.join(X, 'utils/canvas-scale.js'))
 const store = {}
@@ -8,19 +8,25 @@ const wipe = () => Object.keys(store).forEach((k) => delete store[k])
 /** 走 n 格，每格 cost(倍数) 毫秒 */
 function run(p, n, cost, from = 0) { let t = from; for (let i = 0; i < n; i += 1) { p.frame(t); t += cost(S.moveScale(407, 888)) } return t }
 
-test('3 倍屏：停住 3 倍，在动 2.4 倍；2 倍屏都是 2；低内存的老手机最多 2 倍、一边不过 1365', () => {
-  wipe(); phone(3, 8192); assert.equal(S.stillScale(407, 888), 3); assert.equal(S.moveScale(407, 888), 2.4); assert.equal(S.stillScale(), 3)
+test('3 倍屏：停住、在动都是 3 倍；2 倍屏都是 2；低内存的老手机最多 2 倍、一边不过 1365', () => {
+  wipe(); phone(3, 8192); assert.equal(S.stillScale(407, 888), 3); assert.equal(S.moveScale(407, 888), 3); assert.equal(S.stillScale(), 3); assert.equal(S.texScale(407, 888), 2048 / 888)
   phone(2, 8192); assert.deepEqual([S.stillScale(390, 844), S.moveScale(390, 844)], [2, 2])
   phone(3, 2800); assert.equal(S.stillScale(100, 100), 2); assert.ok(888 * S.stillScale(407, 888) <= 1365.001); assert.equal(S.moveScale(100, 100), 2)
   phone(3, 8192); assert.ok(3000 * S.stillScale(407, 3000) <= 4096)
 })
 test('跟不上就降到 2，记住这台手机；跟得上一直不动', () => {
-  wipe(); phone(3, 8192); let steps = 0; run(S.pace(() => { steps += 1 }), 300, () => 16.7); assert.deepEqual([steps, S.moveScale(407, 888)], [0, 2.4])
-  run(S.pace(() => { steps += 1 }), 300, (k) => (k > 2 ? 26 : 17)); assert.deepEqual([steps, S.moveScale(407, 888)], [1, 2])
+  wipe(); phone(3, 8192); let steps = 0; run(S.pace(() => { steps += 1 }), 300, () => 16.7); assert.deepEqual([steps, S.moveScale(407, 888)], [0, 3])
+  run(S.pace(() => { steps += 1 }), 300, (k) => (k > 2 ? 26 : 17)); assert.deepEqual([steps, S.moveScale(407, 888)], [2, 2])
   phone(3, 8192); assert.equal(S.moveScale(407, 888), 2, '下次打开还是这一档'); assert.equal(S.stillScale(407, 888), 3, '停住的不跟着降')
 })
 test('省电模式锁 30 帧：降了也没快，升回来，不记，也不来回跳', () => {
-  wipe(); phone(3, 8192); let steps = 0; run(S.pace(() => { steps += 1 }), 900, () => 33.4); assert.deepEqual([steps, S.moveScale(407, 888)], [2, 2.4]); assert.deepEqual(store, {})
+  wipe(); phone(3, 8192); let steps = 0; run(S.pace(() => { steps += 1 }), 900, () => 33.4); assert.deepEqual([steps, S.moveScale(407, 888)], [3, 3]); assert.deepEqual(store, {})
+})
+test('只要降一档就够的，停在 2.4', () => {
+  wipe(); phone(3, 8192); let steps = 0; run(S.pace(() => { steps += 1 }), 600, (k) => (k > 2.5 ? 26 : 17)); assert.deepEqual([steps, S.moveScale(407, 888)], [1, 2.4])
+})
+test('手机说内存紧：在动的降到 2，停住的不动', () => {
+  wipe(); phone(3, 8192); let warn = null; global.wx.onMemoryWarning = (f) => { warn = f }; S.moveScale(1, 1); warn(); assert.deepEqual([S.moveScale(407, 888), S.stillScale(407, 888)], [2, 3])
 })
 test('切后台、停一下再动，不算卡', () => {
   wipe(); phone(3, 8192); const p = S.pace(() => assert.fail('不该降')); let t = 0

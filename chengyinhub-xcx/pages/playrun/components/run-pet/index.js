@@ -5,7 +5,7 @@ const { store, still } = require('./store.js');
 const { paint, shade } = require('./painter.js');
 const { tint, free } = require('./tint.js');
 const { canvasClock } = require('../../core/clock.js');
-const { sizeCanvas, pace, freeCanvas } = require('../../core/canvas.js');
+const { sizeCanvas, pace, freeCanvas, freeImage } = require('../../core/canvas.js');
 const base = require('../../core/base-behavior.js');
 const { idOf } = require('./pets.js');
 const { PETS } = require('../../core/pet.js');
@@ -72,7 +72,7 @@ Component({
       clk.wait(FADE).then(() => { if (this._clk === clk && this._bye === 2 && this._id === id) this._hush(); });
     },
     _hush() { this._bye = 0; if (this.data.line) this.setData({ line: '' }); },
-    _drop() { this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); free(); this._core = this._cv = this._ctx = this._clk = this._card = null; this._key = ''; this._stopped = false; },
+    _drop() { this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = false; },
     _measure() {
       const core = this._core; if (!core) return;
       this.createSelectorQuery().select('.rp').boundingClientRect().select('.rp__cv').node().exec(r => {
@@ -83,9 +83,10 @@ Component({
     },
     /* 头顶那张纸（故事角落）：到了才画，换得快也只留最后一张 */
     _paper() {
-      const src = this._src; this._card = null; this._last = ''; if (!src || !this._cv) return;
-      const im = this._cv.createImage(); im.onload = () => { if (this._src === src && im.width) { this._card = im; this._last = ''; } }; im.src = src;
+      const src = this._src; this._unpin(); this._last = ''; if (!src || !this._cv) return;
+      const im = this._im = this._cv.createImage(); im.onload = () => { if (this._src === src && im.width) { this._card = im; this._last = ''; } }; im.src = src;
     },
+    _unpin() { freeImage(this._im); this._im = this._card = null; },
     _pin(c, hop) {
       const im = this._card; if (!im || this.data.mode !== 'corner') return; const z = CARD.size / Math.max(im.width, im.height), w = im.width * z, h = im.height * z;
       c.save(); c.translate(BOX.x + CARD.x, BOX.y - (HAT + hop) * TALL + CARD.down); c.rotate(-5 * Math.PI / 180); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();

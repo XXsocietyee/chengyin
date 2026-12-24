@@ -9,6 +9,7 @@ const test = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
 
+const copiesGen = require('../../scripts/gen-shared-copies.js')
 const XCX = path.resolve(__dirname, '../..')
 const TOKENS = fs.readFileSync(path.join(XCX, 'pages/play/look-tokens.wxss'), 'utf8')
 const art = require('../../pages/playkit/components/cy-illus/art.js')
@@ -72,7 +73,9 @@ test('cy-illus 插图集与原型同为 25 张,未知名回落线索,章节印�
   assert.ok(!seal.includes('<3>') && !seal.includes('</text>'))
 })
 
-test('cy-illus 只有一份规范实现;其他分包的副本必须逐字相同', () => {
+// 2026-12-24 减包 size-h:副本改成由 gen-shared-copies 按用到的插画生成 —— 重新生成一遍必须和仓库里的一样,
+// 且每一张用得到的插画,图层 / 时间表 / 样式规则都和规范源一样。
+test('cy-illus 只有一份规范实现;其他分包的副本都登记在案,重新生成一遍和仓库里的一样', () => {
   const canon = path.join(XCX, 'pages/playkit/components/cy-illus')
   const files = ['art.js', 'art-b.js', 'index.js', 'index.json', 'index.wxml', 'index.wxss']
   const copies = []
@@ -83,15 +86,46 @@ test('cy-illus 只有一份规范实现;其他分包的副本必须逐字相同'
       if (e.isDirectory()) { if (e.name === 'cy-illus' && p !== canon) copies.push(p); else walk(p) }
     }
   })(XCX)
+  const planned = new Map(copiesGen.plan().map((x) => [x.dest, x]))
+  assert.ok(copies.length >= 3)
   for (const c of copies) {
     for (const f of files) {
-      if (f === 'index.js') {
-        // 副本只允许改 motion-preference 的相对路径
-        const norm = (s) => s.replace(/require\('[./]+utils\/motion-preference\.js'\)/, "require('utils/motion-preference.js')")
-        assert.equal(norm(fs.readFileSync(path.join(c, f), 'utf8')), norm(fs.readFileSync(path.join(canon, f), 'utf8')), c + '/' + f)
-      } else {
-        assert.equal(fs.readFileSync(path.join(c, f), 'utf8'), fs.readFileSync(path.join(canon, f), 'utf8'), c + '/' + f)
-      }
+      const hit = planned.get(path.relative(XCX, path.join(c, f)))
+      assert.ok(hit, c + '/' + f + ' 没有登记进 shared-copies.json')
+      assert.equal(fs.readFileSync(path.join(c, f), 'utf8'), hit.expected, c + '/' + f)
+    }
+  }
+})
+
+test('cy-illus 按名单裁过的副本:宿主用到的每一张(含回落的线索)图层、时间表、样式都和规范源逐项相同', () => {
+  const canonDir = 'pages/playkit/components/cy-illus'
+  const canon = require(path.join(XCX, canonDir, 'art.js'))
+  const canonB = require(path.join(XCX, canonDir, 'art-b.js'))
+  const bare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
+  // 一张图能命中的规则(按书写顺序):不带 .ib--名字 的通用规则 + 自己名字的规则
+  const rulesFor = (css, name) => [...bare(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [
+    m[1].split(',').map((x) => x.trim()).filter((x) => { const n = /\.ib--([\w-]+)/.exec(x); return !n || n[1] === name }).join(','), m[2].trim(),
+  ]).filter((x) => x[0])
+  const canonCss = fs.readFileSync(path.join(XCX, canonDir, 'index.wxss'), 'utf8')
+  // 宿主里写到的名字:wxml 的 name="…"、P3 相册分段的 illus: '…'、seats 的 layers('…')
+  const hosts = { subpackageJourney: ['trophy', 'sparkles', 'star', 'envelope'], subpackageP3: ['badge', 'stamp', 'gem'] }
+  const read = (dir) => fs.readdirSync(path.join(XCX, dir), { withFileTypes: true, recursive: true })
+    .filter((e) => e.isFile() && /\.(js|wxml)$/.test(e.name) && !path.join(e.parentPath, e.name).includes('cy-illus'))
+    .map((e) => fs.readFileSync(path.join(e.parentPath, e.name), 'utf8')).join('\n')
+  for (const [pkg, names] of Object.entries(hosts)) {
+    const src = read(pkg)
+    const seen = new Set([...src.matchAll(/<cy-illus\b[^>]*?\bname="([^"{]+)"/g), ...src.matchAll(/\billus:\s*'([\w-]+)'/g), ...src.matchAll(/\billus\.layers\('([\w-]+)'\)/g)].map((m) => m[1]))
+    assert.deepEqual([...seen].sort(), [...names].sort(), pkg + ' 用到的插画变了:先改 shared-copies.json 的名单')
+    // 名字不是写死的只有 P3 相册那一处(取自上面的 illus: 表);多出别的动态名字要重新核
+    const dynamic = [...src.matchAll(/<cy-illus\b[^>]*?\bname="(\{\{[^"]+)"/g)].map((m) => m[1])
+    assert.deepEqual(dynamic, pkg === 'subpackageP3' ? ['{{item.illus}}'] : [], pkg)
+    const dir = path.join(XCX, pkg, 'components/cy-illus')
+    const copy = require(path.join(dir, 'art.js')); const copyB = require(path.join(dir, 'art-b.js'))
+    const css = fs.readFileSync(path.join(dir, 'index.wxss'), 'utf8')
+    for (const n of [...names, 'clue', '没有这张']) {
+      assert.deepEqual(copy.layers(n), canon.layers(n), pkg + ' ' + n)
+      assert.deepEqual(copyB.MOTION[n], canonB.MOTION[n], pkg + ' MOTION ' + n)
+      assert.deepEqual(rulesFor(css, n), rulesFor(canonCss, n), pkg + ' wxss ' + n)
     }
   }
 })

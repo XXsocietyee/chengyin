@@ -1,3 +1,4 @@
+// 按 pages/publishkit/components/topic-state-keys 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write
 'use strict'
 // 主题状态键(/api/topic/state-keys)前端整形。作者只看中文名字;键名由系统生成,不显示也不让手打。
 // 规则照后端 ThemeStateKey.KEY_NAME / ThemeStateKeyService。后端仍是最终裁判。
@@ -8,7 +9,6 @@ const KINDS = {
   tag: { prefix: 'tag', keyType: 'tag', label: '标签' },
 }
 const TYPE_LABEL = { flag: '线索', counter: '计数', relation: '关系', tag: '标签' }
-
 function normalizeKey(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const stateKey = typeof raw.stateKey === 'string' ? raw.stateKey : ''
@@ -25,7 +25,6 @@ function normalizeKey(raw) {
     usedIn,
   }
 }
-
 // 认不出的单行(例如服务端新加的键类型)跳过,不让整块面板进错误态(L04-119);不是数组才算读取失败
 function normalizeKeys(list) {
   if (!Array.isArray(list)) return null
@@ -36,10 +35,6 @@ function normalizeKeys(list) {
   }
   return out
 }
-
-/** 名字为空时的兜底;不回落到键名。 */
-function displayName(row) { return (row && row.label) || (KINDS[row && row.kind] || {}).label || '' }
-
 function nameError(kind, name, taken) {
   const k = KINDS[kind] || (kind === 'item' ? { label: '物品' } : null)
   if (!k) return '请再试一次。'
@@ -48,7 +43,6 @@ function nameError(kind, name, taken) {
   if ((taken || []).includes(name)) return `已有同名的${k.label}。`
   return ''
 }
-
 /** 系统生成的键名:前缀 + k + 时间戳(base36),满足 KEY_NAME 且不与已有键冲突。 */
 function newKey(kind, name, existing, seed) {
   const k = KINDS[kind]
@@ -62,13 +56,4 @@ function newKey(kind, name, existing, seed) {
   } while (used.has(stateKey))
   return { stateKey, keyType: k.keyType, scope: 'run', label: String(name || '').trim() }
 }
-
-/** 删除被拒时后端回「…引用位置:A、B」;只取位置,带键名的前半句不显示。 */
-function parseUsedIn(msg) {
-  const text = String(msg || '')
-  const at = text.search(/引用位置[:：]/)
-  if (at < 0) return []
-  return text.slice(at + 5).split('、').map(v => v.trim()).filter(Boolean)
-}
-
-module.exports = { KEY_NAME, KINDS, normalizeKeys, displayName, nameError, newKey, parseUsedIn }
+module.exports = { normalizeKeys, nameError, newKey };

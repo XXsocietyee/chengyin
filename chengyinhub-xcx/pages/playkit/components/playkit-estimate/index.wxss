@@ -3,10 +3,9 @@
 
 /* cy-playkit-estimate · 猜数字(原型 games.css .est / gameskin.css 大数字 + 滑条) */
 /* 整屏:数字与滑条落在题目下方的余白里(题目 margin-bottom:auto 把它们顶到底,原型 .gk--full) */
+.est, .est__row { display: flex; justify-content: center; }
 .est {
-  display: flex;
   align-items: baseline;
-  justify-content: center;
   gap: 8rpx;                          /* ds-ok 原型 gameskin .est 4px */
   font-family: var(--gk-num-font, inherit);   /* 末世 / 城市外观读数走等宽(原型 gameskin.css:157 / 174) */
   margin: 15rpx 0 27rpx;               /* ds-ok 原型 games.css .est 8px 0 14px */
@@ -19,11 +18,11 @@
   font-variant-numeric: tabular-nums;
   color: var(--gk-ink);
 }
+.est__u, .es__reveal { color: var(--gk-mute); }
 .est__u {
   font-size: var(--cy-type-body);
   font-weight: 700;
   line-height: 1;
-  color: var(--gk-mute);
 }
 
 /* 滑条:高 44px 的热区,中间 14px 深色胶囊轨,28px 亮色圆钮 + 一圈淡光(原型 ::-webkit-slider-*) */
@@ -54,7 +53,6 @@
   background: var(--gk-hi);
 }
 .est__thumb::before { left: -10rpx; top: -10rpx; right: -10rpx; bottom: -10rpx; opacity: .28; }   /* 原型 0 0 0 5px color-mix(--gk-hi 28%) */
-.es__reveal { color: var(--gk-mute); }
 
 /* 判定记号(原型 .gmark--d:点阵里显出的 56px 勾 / 叉,外距 4px 0 10px)+ 按压回弹(原型 spring.js LIQ_PRESS:
    宽过 200px 的钮压到 .975 / .96,松手带一点过冲弹回;时长与曲线读台面的 --liq-in / --liq-out) */
@@ -63,7 +61,7 @@
 .gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .gk.gk--reduced .sbtn2 { transition: none; }
 .gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }
-.est__row { display: flex; align-items: center; justify-content: center; }
+.est__row { align-items: center; }
 .est__nb { position: relative; width: 88rpx; height: 88rpx; margin: 0 24rpx; border-radius: 25rpx; background: var(--gk-card); } /* ds-ok 同 .so__mv */
 .est__nb::before, .est__nb--up::after { content: ""; position: absolute; left: 28rpx; top: 42rpx; width: 32rpx; height: 4rpx; background: var(--gk-ink); } /* ds-ok 减 / 加两笔 */
 .est__nb--up::after { transform: rotate(90deg); }

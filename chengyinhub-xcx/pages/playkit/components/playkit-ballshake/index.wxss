@@ -1,18 +1,12 @@
 @import "/pages/playkit/style/gk-eyebrow.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
+@import "../../style/same-ballshake.wxss";
 
 /* cy-playkit-ballshake · 弹球
  * 2026-12-07 业主:与 HTML 原型一致(kitsC):games.css .gk--full(418-421)、.bs(160)、.bs__btns / .bs__btn(831、833)。
  * 原型 390px 画布,1px = 750/390 rpx。整屏:题目在上(margin-bottom:auto)、场地与方向键贴底;内嵌:顺排。
  * 2026-12-08 kitsB:撞够了的结果行照原型 .gres;「开始」按原型 .sbtn2.pri(50px 高亮胶囊);按压照 spring.js(方向键小件 .93 × .9,整宽钮 .975 × .96)。
  * 外层 .bl-sc 只管滚动:内容比屏高时停在最下面(原型结果出来后 scrollIntoView,390×844 上这一屏本来就会超),不高时与原来逐像素一样。 */
-.bl-sc {
-  position: var(--pk-col-pos, absolute);
-  left: 0; right: 0; top: 0; bottom: 0;
-  display: flex;
-  flex-direction: column-reverse;
-  overflow-y: var(--pk-col-overflow, auto);
-}
 .bl {
   flex: 1 0 auto;
   display: flex;
@@ -21,15 +15,11 @@
   padding: var(--pk-card-pad, var(--pk-top, 200rpx) 42rpx max(77rpx, calc(env(safe-area-inset-bottom) + 12rpx))); /* ds-ok 原型 .gk--full 104px 22px 40px */
   color: var(--gk-ink, var(--pk-embed-ink, var(--ink)));
 }
+.bl__k, .bl__sub { color: var(--gk-mute, var(--pk-embed-sub, var(--sub))); }
 .bl__k {
   min-height: 31rpx;                               /* ds-ok 原型 .gk__k min-height 16px */
   padding-right: 85rpx;                            /* ds-ok 原型 44px,让出右上角种类角标 */
-  font-size: var(--cy-type-label);                 /* 原型 .gk__k 12.5px */
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: calc(var(--cy-type-label) * .04);                           /* 原型 .5px @12.5px */
-  color: var(--gk-mute, var(--pk-embed-sub, var(--sub)));
-  margin-bottom: 19rpx;                            /* ds-ok 原型 10px */
+  font-size: var(--cy-type-label);                 /* 原型 .gk__k 12.5px */                           /* 原型 .5px @12.5px */                            /* ds-ok 原型 10px */
 }
 .bl__t {
   font-size: var(--cy-type-sheet-title);           /* 原型 .gk--full>.gk__t 22px */
@@ -68,15 +58,12 @@
   margin: 12rpx 0 19rpx;                           /* ds-ok 原型 6px 0 10px */
   font-size: var(--cy-type-body);                  /* 原型 .sub 13.5px */
   line-height: 1.55;
-  text-align: center;
-  color: var(--gk-mute, var(--pk-embed-sub, var(--sub)));
   flex: none;
 }
-.bl__notice { color: var(--gk-ink, var(--pk-embed-ink, var(--ink))); }
+.bl__notice, .bl__btn, .bl__res-t { color: var(--gk-ink, var(--pk-embed-ink, var(--ink))); }
 
 /* ◀ ▲ ▼ ▶:56×48、圆角 16、控件底色;没开跑时淡一档,点了也不动 */
 .bl__btns {
-  display: flex;
   justify-content: center;
   gap: 19rpx;                                      /* ds-ok 原型 10px */
   margin-top: 23rpx;                               /* ds-ok 原型 12px */
@@ -87,16 +74,11 @@
   width: 108rpx;                                   /* ds-ok 原型 56px */
   height: 92rpx;                                   /* ds-ok 原型 48px */
   border-radius: 31rpx;                            /* ds-ok 原型 16px */
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background: var(--gk-tile, rgba(127, 127, 127, .16)); /* ds-ok 原型 .bs__btn */
-  color: var(--gk-ink, var(--pk-embed-ink, var(--ink)));
   transition: transform var(--liq-out, .52s cubic-bezier(.3, 2.1, .45, 1));   /* 松手回弹(spring.js k300 c11) */
 }
 .bl__btn--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s ease-out); }   /* 原型 spring.js 小件 */
 .bl__btns--off .bl__btn--press { transform: none; }
-.bl--rm .bl__btn, .bl--rm .bl__btn--press { transition: none; transform: none; }
 /* 三角用边框画:字符箭头是伪图标(全站图标门禁)。大小照 17px 字形(原型截图里约 13×14px) */
 .bl__tri { width: 0; height: 0; }
 .bl__tri--l, .bl__tri--r { border-top: 14rpx solid transparent; border-bottom: 14rpx solid transparent; } /* ds-ok 字形 ◀ ▶ */
@@ -132,10 +114,8 @@
 /* 结果行(原型 games.css .gres / .gmark--d / .gres__t / .gres .sbtn2):绿勾 + 一句 +「继续」 */
 .bl__res {
   flex: none;
-  display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
   margin-top: 31rpx;                               /* ds-ok 原型 .gres 16px */
 }
 .bl__res-m { margin: 8rpx 0 19rpx; }               /* ds-ok 原型 .gmark--d 4px 0 10px */
@@ -145,18 +125,13 @@
   font-size: var(--cy-type-body);                  /* 原型 .gres__t 14.5px */
   font-weight: 500;
   line-height: 1.6;
-  color: var(--gk-ink, var(--pk-embed-ink, var(--ink)));
 }
 .bl__cont {
-  box-sizing: border-box;
   width: 100%;
   height: 96rpx;                                   /* ds-ok 原型 .sbtn2 50px */
   margin-top: 23rpx;                               /* ds-ok 原型 .gres .sbtn2 12px */
   padding: 0 38rpx;                                /* ds-ok 原型 0 20px */
   border-radius: var(--gk-btn-r, 48rpx);           /* ds-ok 原型 25px */
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background: var(--gk-hi, var(--accent));
   color: var(--gk-on, var(--bg));
   font-size: var(--cy-type-body);                  /* 原型 .gres .sbtn2 15.5px */
@@ -166,16 +141,12 @@
   transition: transform var(--liq-out, .52s cubic-bezier(.3, 2.1, .45, 1)), opacity .2s ease;
 }
 .bl__cont--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s ease-out), opacity .2s ease; }
-.bl--rm .bl__cont, .bl--rm .bl__cont--press { transition: none; transform: none; }
 
 /* 第十一轮 i1 跳过这一站:次要文字链接,不抢「开始」 */
 .bl__skip {
   align-self: center;
   min-height: 88rpx;
   margin-top: 12rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   font-size: var(--cy-type-body);
   font-weight: 600;
   text-decoration: underline;

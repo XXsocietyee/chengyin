@@ -19,12 +19,11 @@
 }
 
 /* 大标题:稿里是两行硬断行的 Black,行高 34~36px */
+.pk-title, .pk-figure { font-weight: 900; color: var(--cy-color-text-primary); }
 .pk-title {
   margin-top: var(--cy-space-2);
   font-size: var(--cy-type-sheet-title);
-  font-weight: 900;
   line-height: 1.36;
-  color: var(--cy-color-text-primary);
 }
 
 /* 大数字(倒计时 / 步数 / 功德数):稿里统一 Inter Black Italic */
@@ -32,9 +31,7 @@
   font-family: var(--cy-font-numeric);
   font-size: var(--cy-type-data-xl);
   font-style: italic;
-  font-weight: 900;
   line-height: 1;
-  color: var(--cy-color-text-primary);
 }
 
 /* 胶囊小标(到点 / 新! / 分类 chip) */
@@ -61,12 +58,6 @@
 /* 图标步骤行(ADA 借鉴卡 E ← Sago Mini):不读字也能开始玩。
    ★ 它**替代**原来那行整句说明,不与之并排 —— 并排的话读者仍会去读那行字,等于没改。
    整句说明降级为本行的 aria-label,读屏器仍然听得到。 */
-.pk-steps {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--cy-space-1);
-  margin-top: var(--cy-space-2-5);
-}
 
 /* 内嵌档(2026-10-30 所有玩法都内嵌):半屏玩法在故事流里原位渲染 —— 没有面板底色、圆角和把手,
    左右边距跟故事流正文一致;颜色走 DS token,故事流那层(.chfull[class*="atmosphere--"])已把它们换成章节配色。 */

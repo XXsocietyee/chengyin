@@ -15,7 +15,7 @@ function art(look, s) {
 }
 /* 平面的两颗，和立体的同一副样子：暗石头、亮棱。cut 还没停稳，数字是刻痕；lit 停稳了或者它那颗，数字亮着；ok no luck 变色，off 压灭。
    四套石头：[面, 朝人那面, 棱, 刻痕]，照立体那颗在画面上的颜色取的 */
-const STONE = { stardust: ['#2b2e35', '#1d1f25', '#c3cad6', '#5b626e'], paper: ['#3a3022', '#292116', '#8a7140', '#7d6638'], survival: ['#2c2f35', '#1f2226', '#a7b0ba', '#7f5a2a'], cyber: ['#151a22', '#0e1218', '#559fae', '#46525f'] }; /* ds-ok 骰子的颜色，照立体的那颗 */
+const STONE = { stardust: ['#1f222b', '#0b0c11', '#c3cad6', '#5b626e'], paper: ['#3b3429', '#221c14', '#8a7140', '#7d6638'], survival: ['#3d4148', '#1c1a1a', '#a7b0ba', '#7f5a2a'], cyber: ['#20242e', '#0c0f15', '#559fae', '#46525f'] }; /* ds-ok 骰子的颜色，照立体的那颗 */
 function flatArt(look, die) {
   const [a, b, e, n] = STONE[look] || STONE.stardust, one = (rim, ink) => [d20(a, b, rim), ink];
   return { cut: one(e, n), warm: one(e, '#ff9c4a'), lit: one(die.glow, die.glow), ok: one(die.ok, die.ok), no: one(die.no, die.no), luck: one(die.lglow, die.lglow), off: [d20('#1b1c20', '#141519', '#4a4d55'), '#6b6f78'] }; /* ds-ok 同上 */

@@ -3,7 +3,7 @@
    没有时间、没有输。球停下来会被宠物踢回去，所以完全不动也撞得满。 */
 const G = 620, STEP = 1000 / 120, VMAX = 1650, LOST = 6000
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v)
-function rng(a) { a = (a >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+const raw = require('../../../core/rng.js'), rng = (a) => raw((a >>> 0) || 1)
 
 /** on(kind, data)：wall{v} hit{i,n,full} kick demo touch（玩家在动）over（撞够了）gone{i} full（都飞上去了） */
 function createSim({ lay, hits, seed, on }) {

@@ -170,14 +170,16 @@ test('城市通票入口仍进原通行证详情页(其他入口不变)', () => 
 });
 
 test('下单请求体口径共用:通行证详情页 market-view 与主题页同一份 orderRequest', () => {
-  // 2026-12-09 主包瘦身:product-order 下沉到 pages/topic 与 subpackageMember 各一份;口径仍是同一份源码(逐字一致),
+  // 2026-12-09 主包瘦身:product-order 下沉到 pages/topic 与 subpackageMember 各一份;口径仍是同一份源码,
   // market-view 用的就是本分包那份
   const mv = require('../../subpackageMember/utils/market-view.js');
   const memberPo = require('../../subpackageMember/shared/utils/commerce/product-order.js');
   assert.equal(mv.orderRequest, memberPo.orderRequest);
   assert.equal(mv.reasonText, memberPo.reasonText);
   assert.equal(memberPo.reasonText('ALREADY_ENTITLED'), '你已经可以玩这条路线，不用再买');
-  const fsx = require('node:fs'), px = require('node:path');
-  const src = (rel) => fsx.readFileSync(px.join(__dirname, '../..', rel), 'utf8').replace(/require\('[^']*'\)/g, "require('…')"); // 两个分包目录深度不同,相对路径不比
-  assert.equal(src('subpackageMember/shared/utils/commerce/product-order.js'), src('pages/topic/shared/utils/commerce/product-order.js'));
+  // 减包 size-h(2026-12-24):会员分包那份由主题页那份生成(只留用到的导出);用到的函数逐字相同
+  const copy = 'subpackageMember/shared/utils/commerce/product-order.js', from = 'pages/topic/shared/utils/commerce/product-order.js';
+  assert.equal(require('node:fs').readFileSync(require('node:path').join(__dirname, '../..', copy), 'utf8'), require('../../scripts/gen-shared-copies.js').expectedCopy(copy, from));
+  const topicPo = require('../../pages/topic/shared/utils/commerce/product-order.js');
+  for (const k of ['orderRequest', 'quoteRequest', 'reasonText']) assert.equal(String(memberPo[k]), String(topicPo[k]), k);
 });

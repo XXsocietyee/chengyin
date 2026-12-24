@@ -102,7 +102,7 @@ function methods() {
       this._lookKey = JSON.stringify(look);
       if (this._skyReset) this._skyReset();   // Skyline:外观换了,背景层节点重建,下次量完重挂 worklet
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
-      this.setData({ mk: motionScale(), lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look) + (look.dice ? ' look-dice' : ''), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityVideo: PF.has('bgfx') ? '' : cityBg.cityVideoFor(look), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookDepth: protoWorld.depthOf(look), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL', worldBg: look.dice && was === this._lookKey ? this.data.worldBg || '' : '', wfxKind: PF.has('wfx') ? '' : protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
+      this.setData({ mk: motionScale(), lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look) + (look.dice ? ' look-dice' : ''), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, ...(look.dice && was === this._lookKey && this.data.worldFit ? {} : { worldFit: '', lookCity: cityBg.cityBgFor(look, 0), lookCityVideo: PF.has('bgfx') ? '' : cityBg.cityVideoFor(look), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookDepth: protoWorld.depthOf(look), lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL' }), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', worldBg: look.dice && was === this._lookKey ? this.data.worldBg || '' : '', wfxKind: PF.has('wfx') ? '' : protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       if (this._skyIco) this._skyIco();   // Skyline:图标是预上色的 SVG,外观换了重算颜色(story-sky.js)
       paperFont.ensurePaperFont(this.data.lookClass);   // 纸本外观:载文楷(原型 games.css:812),失败回落系统楷体
       this._applyMapLook(look);
@@ -113,7 +113,7 @@ function methods() {
      *  东京静帧只做兜底;东京循环片与 CC 署名只跟东京图出现 */
     _syncCityFrame() {
       const look = this._look, d = this.data || {};
-      if (!look || look.legacy || look.style !== 'CYBER') return;
+      if (!look || look.legacy || look.style !== 'CYBER' || d.worldFit) return;   // worldFit：铺着场景图了
       const own = cityBg.ownBgFor(this._stationImageCtx, (d.chapter || {}).id);
       const url = own || cityBg.cityBgFor(look, cityBg.frameForChapter(d.chapterCards, (d.chapter || {}).id));
       const patch = { lookCity: url, lookCityCredit: own ? '' : cityBg.CREDIT, lookCityVideo: own || this._cityVideoFailed || PF.has('bgfx') ? '' : cityBg.cityVideoFor(look) };
@@ -399,11 +399,16 @@ function methods() {
         if (!pageGone(this)) this.setData({ 'leavePop.closing': false, 'leavePop.keep': !!(this.data.leavePop && this.data.leavePop.show) });
       }, this.data.reducedMotion ? 0 : 250); // proto-pop OUT_MS
     },
+    /** 「留在故事里」：故事收着的（底下只有一层地图）就打开 */
+    _storyAgain() {
+      const d = this.data;
+      if (!d.carol && d.order === 'read' && !d.chapterFull && !d.showFinish && (d.chapterParas || []).length) this.openChapterFull();
+    },
     onLeaveConfirm(e) {
       const leave = !!(e && e.detail && Number(e.detail.value) === 1);
       if (leave && this._fbLeave) this._fbLeave();   // 没走完就离开 = node_abandon{via:'leave'}
       // 选了离开:同一次 setData 标 leaving,故事页返回守卫不在关确认框的那一拍重新挂上去吃掉 navigateBack
-      if (leave) { this.setData({ 'leavePop.show': false, 'leavePop.leaving': true }); } else this.closeLeaveConfirm();
+      if (leave) { this.setData({ 'leavePop.show': false, 'leavePop.leaving': true }); } else { this.closeLeaveConfirm(); this._storyAgain(); }
       if (leave && typeof this.goBackDetail === 'function') this.goBackDetail();
     },
     /** 点一下即走完(2026-11-21 业主「读得快的人会着急」):显形 / 逐字 / 解码途中点正文,

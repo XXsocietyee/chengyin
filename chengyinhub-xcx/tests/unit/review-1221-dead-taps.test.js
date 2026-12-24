@@ -30,7 +30,7 @@ test('P0-2:章节结束写失败 —— 把背包里记下的原因在故事流�
 test('P0-2:写上了但没有下一站 —— 说明原因(暂停 / 只等核销 / 未开放)并给「回到地图」;整条路线走完不弹', () => {
   const { mod, calls } = loadBlocked()
   let closed = 0
-  const page = (nodes, extra) => Object.assign({ data: Object.assign({ nodes }, extra), closeChapterFull() { closed += 1 } })
+  const page = (nodes, extra) => Object.assign({ data: Object.assign({ nodes, fmNodes: [{ lat: 31.2, lng: 121.4 }] }, extra), closeChapterFull() { closed += 1 } })
   assert.match(mod.storyNextBlocked(page([{ done: true }, { done: false, paused: true }]), true), /暂时停用/)
   assert.match(mod.storyNextBlocked(page([{ done: false, gameDone: true }, { done: false, paused: true }]), true), /只等核销/)
   assert.match(mod.storyNextBlocked(page([{ done: false }]), true), /还没开放/)
@@ -38,6 +38,7 @@ test('P0-2:写上了但没有下一站 —— 说明原因(暂停 / 只等核销
   assert.equal(calls.modal[2].title, '下一站还没开放'); assert.equal(calls.modal[2].confirmText, '回到地图')
   const p = page([{ done: false }]); mod.storyNextBlocked(p, true); calls.modal[3].success({ confirm: true }); assert.equal(closed, 1, '回到地图 = 收起故事流')
   calls.modal[3].success({ confirm: false }); assert.equal(closed, 1, '留在这里不动')
+  mod.storyNextBlocked(page([{ done: false }], { fmNodes: [{}] }), true); assert.deepEqual([calls.modal[4].confirmText, calls.modal[4].showCancel, calls.modal[4].success], ['留在这里', false, undefined], '站没坐标，没有地图可回')
   assert.equal(mod.storyNextBlocked(page([{ done: true }], { allDone: true }), true), '', '走完交给完成流程')
   assert.equal(mod.storyNextBlocked(Object.assign(page([{ done: false }]), { _playDisposed: true }), true), '', '页面已销毁不弹')
 })
