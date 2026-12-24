@@ -17,6 +17,7 @@ const DOT = 12                // 行首小记号的宽，网页 echo.css .ec-m
 const FOLD_MS = 900           // 外壳没说收完，最多等这么久
 const STEPS = ['match', 'classify', 'sort', 'hangman']   // 服务器一步一判的四种
 const ASK_MS = 1200          // 开题前问判到哪了，最多等这么久；没问到这一道整份交
+const COME_MS = 1500     // 去到站，这么久还没发出去就算没去成
 const NET_MS = 1000, NET_AGAIN = [3000, 6000, 12000]   // 没交上：网刚回来等一秒再交（安卓刚连上那一下常常还不通）；网没说断、就是发不出去的，隔这么久自己再交
 const FLY_MS = 760       // 外壳飞回故事要 620 毫秒，飞完才好打开同一站的下一道
 const PALS = /\blook-palette--(red|yellow|blue|white)\b/
@@ -219,7 +220,7 @@ function methods({ passed, lookOf, mineMap, req }) {
   },
   _quizFolded(q) { if (this._quizNow !== q || !q.fold || q.folded) return; q.folded = true; this.closePlayKit() },
   _quizDone(q, p) {
-    if (this.data.dice.on && !q.laid) { q.read = q.read || { text: p.text }; this._quizLay(q) }   // 「继续」点得比回执快，故事还没摆成做完的样子：现在摆
+    if (this.data.dice.on && !q.laid && passed(q.kit)) { q.read = q.read || { text: p.text }; this._quizLay(q, true) }   // 「继续」点得比回执快，做完的样子还没铺：现在铺，不然这一站没有自己的一行
     q.done = true
     const landed = Date.now(); this._quizLed = null           // 落稳了才有，见 _quizLead
     this._quizFly = landed + FLY_MS                       // 落地以前，下一站的题来了也先等着（play-quiz.js）
@@ -229,7 +230,7 @@ function methods({ passed, lookOf, mineMap, req }) {
       this._quizKeep(q, p.text)
       this._quizLast = { nodeId: q.nodeId, at: Date.now() }
     }
-    this.setData({ 'quiz.show': false, 'quiz.veil': false, 'quiz.lock': false, 'quiz.lo': 1, 'quiz.hi': 0, 'quiz.ms': 0, ...(this.data.dice.on && passed(q.kit) && !q.more ? { 'playKit.show': false } : null) }, () => { const l = this._quizLaid; if (l && l.id === q.nodeId) { this._quizStay(l.scroll == null ? l.keep : l.scroll); if (l.top == null) this._quizMark(l, TRIES) } })   // 故事一下子就在底下，不淡入。show 还开着的话整页算被盖住（is-covered），等服务器那几秒是空的
+    this.setData({ 'quiz.show': false, 'quiz.veil': false, 'quiz.lock': false, 'quiz.lo': 1, 'quiz.hi': 0, 'quiz.ms': 0, ...(this.data.dice.on && passed(q.kit) && !q.more ? { 'playKit.show': false } : null) }, () => { const l = this._quizLaid; if (l && l.id === q.nodeId && l.top == null) this._quizMark(l, TRIES) })   // 故事一下子就在底下，不淡入。show 还开着的话整页算被盖住（is-covered），等服务器那几秒是空的
     if (this._landGo) this._landGo()
     this._quizUnder(q, landed)
     clearTimeout(this._quizF)
@@ -259,10 +260,10 @@ function methods({ passed, lookOf, mineMap, req }) {
     if (this.data.dice.on) this._noteMine(q.nodeId, Object.assign({}, was, q.mine, { echo: { look: lookOf(cls), pal: palOf(cls), misses: hurt ? null : 0, clean: !hurt || null }, said }))
   },
   /** 外壳开始读回复、这一站也真的过了：故事先摆成做完的样子，滚到位，量出小记号在哪，告诉外壳 */
-  _quizLay(q) {
-    const r = q.read, at = r && r.at, now = this.data.playKit || {}
+  _quizLay(q, now1) {
+    const r = q.read || now1 && {}, at = r && r.at, now = this.data.playKit || {}
     if (!r || q.laid || q.done || q.more || !passed(q.kit) || !this.data.chapterFull || this.data.isPreview) return
-    if (!now.readyForBase && !(this._quizRaw && this._quizRaw.readyForBase)) return
+    if (!now1 && !now.readyForBase && !(this._quizRaw && this._quizRaw.readyForBase)) return
     q.laid = true
     this._quizKeep(q, r.text)
     this._quizLaid = { id: q.nodeId, ink: this._quizWrote(q), ch: str((this.data.chapter || {}).id), keep: q.top }
@@ -342,7 +343,8 @@ function methods({ passed, lookOf, mineMap, req }) {
   },
   /** 服务器回来、整章又铺了一遍：玩家没动过就还停在原来那个位置。true = 这一站归这里管，不再往下带 */
   _quizPin() {
-    const l = this._quizLaid
+    const l = this._quizLaid, led = this.data.dice.on && this._quizLed
+    if (led && (!l || l.id !== led.id) && this._dice && this._dice.touched() <= led.at) { this._quizLead(); return true }
     if (!l) return false
     if (this.data.dice.on && l.ch !== str((this.data.chapter || {}).id)) return false
     if (l.top == null && this.data.dice.on) { this._quizLater(l); return true }
@@ -383,6 +385,7 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizLead() {
     const led = this._quizLed, turn = led && (led.turn = (led.turn || 0) + 1)
     if (!led) return
+    led.went = 0   // 整章重铺以后位置会被放回做完那一行：带过的也要重新带一次
     let looks = 0, calm = 0
     const off = () => {
       const d = this.data, k = d.playKit || {}
@@ -443,7 +446,8 @@ function methods({ passed, lookOf, mineMap, req }) {
     if (!this.data.dice.on || !this.data.chapterFull || !(this._quizDid || {})[id]) return false
     this._quizCame = id
     this.onSheetGoTap()
-    if (!this._arrivalWriteInFlight) this._quizLand(id)
+    clearTimeout(this._quizO)
+    this._quizO = setTimeout(() => { if (!this._arrivalWriteInFlight) this._quizLand(id) }, COME_MS)   // 没发出去（要先定位、被拦下）；发出去的，回来时 index.js 自己会说
     return true
   },
   _quizLand(nodeId) {

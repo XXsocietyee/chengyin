@@ -19,18 +19,18 @@ async function next(w, at, lag) {
   w.lag = lag; const f = w.film(); w.shell.onNext(); const shown = () => w.page.data.chapterParas.some((p) => p.kind === 'game' && String(p.nodeId) === String(9001 + at)) && w.page.data.nodes.some((n) => n.done && n.nodeId === 9000 + at)
   await w.until(shown, '下一站的卡', lag * 3 / 10 + 3000); await sleep(150); f.stop(); return { l: f.l, once: [...once] }
 }
-const WX = require('node:fs').readFileSync(require('node:path').join(X, 'pages/play/index.wxml'), 'utf8'), IF = (re) => new Function('d', 'plim', 'with (d) { return !!(' + re.exec(WX)[1] + ') }'), OUT = IF(/<block wx:if="\{\{([^"]*)\}\}"><view wx:if="\{\{!\(\(dice/), IN = IF(/<view wx:if="\{\{([^"]*)\}\}" class="nxd" style="position:relative/), ROW = (d, p) => OUT(d, p) && IN(d, p)
+const WX = require('node:fs').readFileSync(require('node:path').join(X, 'pages/play/index.wxml'), 'utf8'), IF = (re) => new Function('d', 'plim', 'with (d) { return !!(' + re.exec(WX)[1] + ') }'), OUT = IF(/<block wx:if="\{\{([^"]*)\}\}"><view wx:if="\{\{!\(\(dice/), IN = IF(/<view wx:if="\{\{([^"]*)\}\}" id="diceNext" class="nxd" style="position:relative/), ROW = (d, p) => OUT(d, p) && IN(d, p)
 const clean = (w, r) => { const seen = [...new Set(r.l.flatMap((x) => x.up))]; BAD.forEach((b) => assert.ok(!seen.includes(b), b + ' 出来了：' + w.line(r.l))); assert.deepEqual(r.once, []) }
 
 for (const lag of [100, 3000, 8000]) test(`第二章第三站，回话 ${lag} 毫秒：老卡不出、不跳到最上面，第四站的卡整个露出来`, async (t) => {
   const w = await ready(t, { kinds: ['choice'] }, 3), top = w.box.top; assert.ok(top > 200); const r = await next(w, 3, lag); clean(w, r)
   assert.ok(r.l.every((x) => x.top > 200), '跳到最上面：' + w.line(r.l)); assert.ok(w.box.moves.some((m) => m[2] === 'jump'), '台子没让它跳，白测了')
-  const k = w.box.rect(w.box.rows().find((x) => !x.old && x.p.kind === 'game')); assert.ok(k.top >= 0 && k.bottom <= VH, '卡没露全 ' + JSON.stringify(k))
+  const card = () => w.box.rect(w.box.rows().find((x) => !x.old && x.p.kind === 'game')); await w.until(() => card().bottom <= VH, '卡带到位', 1500).catch(() => {}); const k = card(); assert.ok(k.top >= 0 && k.bottom <= VH, '卡没露全 ' + JSON.stringify(k))
 })
 for (const kind of Object.keys(KINDS)) test(`${kind}：重读路线、到站都慢 5 秒，老面板、老卡一帧不出`, async (t) => { const w = await ready(t, { kinds: [kind], present: 'fullscreen' }, 1); clean(w, await next(w, 1, 5000)) })
-test('到站没送到：老卡这时候才出来，能再试；没有空着', async (t) => {
-  const w = await ready(t, { kinds: ['choice'] }, 1); w.lag = 300; const real = w.page.refreshRouteState; w.page.refreshRouteState = () => real().then(() => true); w.deaf = true; w.shell.onNext(); await w.until(() => w.page.data.sheet.show, '老卡', 3000); assert.equal(w.done.size, 0)
-  w.deaf = false; w.page.onSheetGoTap(); await w.until(() => w.done.has(1), '再试走完', 3000); await w.until(() => !w.page.data.sheet.show, '收起')
+test('到站没送到：老卡也不出来，那一站放回没做完，再点能再试；没有空着', async (t) => {
+  const w = await ready(t, { kinds: ['choice'] }, 1); w.lag = 300; const real = w.page.refreshRouteState; w.page.refreshRouteState = () => real().then(() => true); w.deaf = true; const f = w.film(); w.shell.onNext(); await w.until(() => !w.page._quizLaid && w.page._quizCame === '', '放回没做完', 3000); await sleep(60); f.stop(); clean(w, { l: f.l, once: [] }); assert.equal(w.done.size, 0); assert.equal(w.page.data.quiz.land, '')
+  w.deaf = false; w.page.openSheet(w.page.data.nodes[0]); await w.until(() => w.done.has(1), '再试走完', 4000); assert.equal(w.page.data.sheet.show, false)
 })
 test('重读路线没成：停在做完那一屏，自己再走一次，不出老面板', async (t) => {
   const w = await ready(t, { kinds: ['sorting'], present: 'fullscreen' }, 1); w.deaf = true; w.lag = 200; w.shell.onNext(); await sleep(300); assert.equal(w.old(), false); assert.equal(w.done.size, 0); w.deaf = false
