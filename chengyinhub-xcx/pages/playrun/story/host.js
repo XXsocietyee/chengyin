@@ -6,6 +6,7 @@
 //   page.tale({ replace, lines })  讲结局：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
 //                                 page.finish()  打开原来的记录面板
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
+//   page.home(said, cb)  支线那句写好了：把故事停到那一块，量出它在屏幕上哪里 → cb({x,y,w})       page.still()  减弱动态开着
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
 //   其余 page.share again login update leave hint toast：玩家点了哪个就叫哪个
 const place = require('./place.js');
@@ -19,6 +20,7 @@ const READ = ['story', 'read', 'off'];            // 玩家在读
 
 function createHost({ set, page }) {
   let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}';
+  let veil = false, hold = false, holdT = 0;   // 支线的题开着，故事收起 | 那句话还在往回飞，正文里的先不出
   const ink = createInkMemory(page.who);
 
   function paint() {
@@ -35,7 +37,7 @@ function createHost({ set, page }) {
     const won = !!mid && mid.state === 'done' && run.mid.ok;
     const echo = {};
     paras.concat(page.prior()).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks); });
-    set({ mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side, inks) } : null, end: draw('end', ''), echo });
+    set({ mid: mid && { at, d: mid }, side: won && run.side ? { at, d: Object.assign(place.sideOf(run, side, inks), hold ? { hold } : null) } : null, end: draw('end', ''), echo });
   }
 
   const fall = (dir) => { n += 1; set({ fall: `${dir}#${n}` }); };
@@ -44,6 +46,8 @@ function createHost({ set, page }) {
     const was = scene;
     scene = v.scene;
     if (scene !== 'quiz') asking = false;
+    if (scene !== 'quiz' || v.step === 'leave') fold(false);
+    if (scene !== 'quiz' && scene !== 'story') set({ fold: '' });
     step = v.step;
     if (scene === 'boot') return;
     opening = scene === 'duel' ? v.kind : '';
@@ -52,7 +56,7 @@ function createHost({ set, page }) {
     const first = !ready && !DOWN.includes(scene);
     if (first) { ready = true; page.lay(); }
     if (!flat && down) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else fall('up'); }
-    set({ veil: VEIL.includes(scene), lock: !READ.includes(scene), scene });
+    set({ veil: veil || VEIL.includes(scene), lock: !READ.includes(scene), scene });
     paint();
     if (was === 'ball' && scene !== 'ball') page.tilt();
     if (scene === 'read' && step === 'text' && !told) { told = true; page.tale({ replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
@@ -62,10 +66,11 @@ function createHost({ set, page }) {
     'die-idle': () => { opening = ''; paint(); },
     off: () => page.off(),
     kitaction: (p) => page.quiz('kitaction', p),
-    'question-done': (p) => { ink.put(run, p.stop, p.said); if (p.stop) page.quiz('done', p); else closed(p); paint(); },
+    'question-done': (p) => { ink.put(run, p.stop, p.said); if (p.stop) page.quiz('done', p); else { land(p); closed(p); } paint(); },
+    written: (p) => { if (!asking && scene === 'quiz') { ink.put(run, 0, p.said); paint(); page.home(p.said, (home) => { if (scene === 'quiz' && !asking) page.tell('question-update', { home }); }); } },
     'question-closed': (p) => (p.stop ? page.quiz('close', p) : closed(p)),
     'question-fallback': (p) => (p.stop ? page.quiz('fallback', p) : closed(p)),
-    up: () => { if (asking) page.quiz('up'); },
+    up: () => { if (asking) page.quiz('up'); else if (scene === 'quiz') { fold(true); set({ veil }); } },
     fallback: () => (asking ? page.quiz('fallback') : page.tell('question-close')),
     drift: () => set({ veil: false }),
     share: (p) => page.share(p.path),
@@ -78,6 +83,13 @@ function createHost({ set, page }) {
     update: () => page.update(),
     leave: () => page.leave(),
   };
+  /** 支线的题画出来了，正文和顶栏淡掉；关掉、飞回来的时候淡回来（网页 kit/core.js open、done、leave） */
+  function fold(on) { if (veil === on) return; veil = on; set({ fold: on ? 'in' : 'out' }); }
+  /** 飞着的是那张成品图，到了才换成正文里的字。没有图、减弱动态就不飞 */
+  function land(p) {
+    clearTimeout(holdT); hold = !!p.image && !page.still();
+    if (hold) holdT = setTimeout(() => { hold = false; paint(); }, 560);
+  }
   function closed({ stop }) { if (stop === 0 && side === 'opening') { side = 'idle'; paint(); } }
 
   return {

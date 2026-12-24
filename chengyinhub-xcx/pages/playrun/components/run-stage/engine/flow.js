@@ -16,7 +16,7 @@ const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // 老 iOS 没
 const NOTE = {
   slow: '还没回来', net: '断网了', conflict: '刚才有别的操作', login: '登录过期了', update: '小程序要更新', refused: '没办成',
 };
-const TO_PAGE = ['kitaction', 'up', 'fallback', 'hint', 'drift', 'overflow', 'share', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
+const TO_PAGE = ['kitaction', 'up', 'written', 'fallback', 'hint', 'drift', 'overflow', 'share', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
 const SHOWS_STAT = ['story', 'quiz'];
 
 // remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit 把整份状态带给普通页面里的另一个总控，演完 resume 带回来

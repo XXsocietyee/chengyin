@@ -45,6 +45,7 @@ function methods(req, tools) {
     clearTimeout(this._diceTryT); this._diceTrying = false
     try {
       this._diceKit = kit
+      Object.assign(this, kit.reading)
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
       if (this._diceEarly) this._dice.late(true)
@@ -120,6 +121,8 @@ function methods(req, tools) {
       tale: (o) => this._diceTale(o),
       ending: () => (this.data.dice.page || {}).ending || {},
       finish: () => this._diceFinish(),
+      home: (said, cb) => this._sideHome(said, cb),
+      still: () => !!this.data.reducedMotion,
       tilt: () => this._tiltStart(),
       off: () => this._diceOff(),
       share: (path) => { if (wx.showShareImageMenu) wx.showShareImageMenu({ path, fail: () => {} }); else wx.previewImage({ urls: [path] }) },
