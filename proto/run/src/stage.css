@@ -20,3 +20,8 @@
 #ph:not(.jn-hd) .scr:has(.rd)>.pt:not(.is-game) .pt__bub{right:118px;bottom:auto;top:12px;max-width:236px;border-radius:18px 5px 18px 18px;transform-origin:100% 20%}
 #ph:not(.jn-hd) .scr.st-tall .walkpill{opacity:0!important;pointer-events:none!important}
 .phone.reduced .scr .rd{transition:none}
+/* 返回：在场景上面，推近、震动、变暗都碰不到它 */
+#ph>.dz-back{z-index:62}#ph.dz-bk .scr>.tophd{visibility:hidden!important}
+.dz-late{display:none!important}
+:is(.dz__pts,.dz__lead)::before{content:"";position:absolute;left:-24px;right:-24px;top:-90px;bottom:-140px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(8,14,24,0),rgba(8,14,24,var(--low,0)) 90px)}.dz__pts{position:relative;isolation:isolate}.dz__lead{isolation:isolate}
+.dz__act{position:relative;z-index:1}
