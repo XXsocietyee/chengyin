@@ -1,6 +1,6 @@
 // 城市那本多出来的几页：走了多远、得到的、路线卡。和 city-stop.js 一样画在透明底上，盖在刻好网纹的卡面上：数是磨白的大字，外面一圈圈荧光刻线。不碰显卡、不碰 wx。
 // paintSum / paintGot / paintCard(side, 数据, o)：side 是 'up' | 'down' | 'wide'；o 同 city-stop.js 的 paintStop，另带 x、W、H。wide 时给 o.up 就只画那一面，没给就两面连着画
-const { HEX, random } = require('./kit.js');
+const { HEX, fat, random, nameRows } = require('./kit.js');
 const { setName, count } = require('./city-stop.js');
 const { lines } = require('./stardust-bag.js');
 const { facts, under, rowsOf, wide, setRow, stack, write, halves, cells, share, crown, foot, lay, font } = require('./sum-fit.js');
@@ -76,7 +76,7 @@ function gem(x, q, c, kind, o) {
   const low = foot(q, c.w, W), h = c.h - low, w = kind === 'badge' ? Math.min(c.w, h * .866) : Math.min(c.w, h / 1.32), z = kind === 'badge' ? w / .866 : w * 1.32, im = q.image; x.save(); x.translate(c.x + (c.w - w) / 2, c.y + (h - z) / 2);
   x.beginPath(); HOUSE[kind](x, w, z); x.closePath(); x.save(); x.clip(); x.fillStyle = shade(.55); x.fillRect(0, 0, w, z); if (im) { const v = Math.max(w / im.width, z / im.height); x.drawImage(im, (w - im.width * v) / 2, (z - im.height * v) / 2, im.width * v, im.height * v); } else etch(x, q.name, w, z); x.restore();
   x.beginPath(); HOUSE[kind](x, w, z); x.closePath(); x.lineWidth = W * .0052; x.strokeStyle = kind === 'badge' ? TONE.ink : edge; x.stroke(); x.restore();
-  if (low) { const { f, L } = setName(q.name, c.w * 1.04, low * .94, W * .042, 2); x.save(); x.font = font(Math.max(f, W * .0235)); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = TONE.solid; L.forEach((s, i) => x.fillText(s, c.x + c.w / 2, c.y + c.h - low / 2 + W * .004 + (i - (L.length - 1) / 2) * f * 1.12)); x.restore(); }
+  if (low) { const { f, L } = nameRows(x, q.name, fat, c.w * 1.04, low * .94, W * .042, W * .0235, 1.18); x.save(); x.font = font(f); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = TONE.solid; L.forEach((s, i) => x.fillText(s, c.x + c.w / 2, c.y + c.h - low / 2 + W * .004 + (i - (L.length - 1) / 2) * f * 1.12)); x.restore(); }
 }
 // 一样奖励一条：券两边有缺口，卡是圆角，东西是削了角的。领过的整条是荧光墨，没领的只有刻线
 function prize(x, q, c, { W }) {
@@ -91,7 +91,7 @@ function tally(x, got, b, W) {
 }
 // 一共只有一样：上页是它，下页把名字写满；奖励是一整张跨着中缝的券，上页名字，下页领没领
 async function single(x, [kind, q], up, { W, H }, b, o) {
-  const big = (s, ink, box) => { const { f, L } = setName(s, box.w, box.h, H * .5); x.save(); x.font = font(f); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = ink; L.forEach((t, i) => x.fillText(t, box.x + box.w / 2, box.y + box.h / 2 + (i - (L.length - 1) / 2) * f * 1.14)); x.restore(); };
+  const big = (s, ink, box) => { const { f, L } = nameRows(x, s, fat, box.w, box.h, H * .5, W * .0235, 1.18); x.save(); x.font = font(f); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = ink; L.forEach((t, i) => x.fillText(t, box.x + box.w / 2, box.y + box.h / 2 + (i - (L.length - 1) / 2) * f * 1.14)); x.restore(); };
   if (kind !== 'rewards') { if (up) gem(x, { ...q, name: '' }, b, kind === 'badges' ? 'badge' : 'card', o); else if (kind === 'badges') { tally(x, { badges: [q], badgeTotal: o.total }, { ...b, h: b.h * .36 }, W); big(q.name, TONE.solid, { ...b, y: b.y + b.h * .42, h: b.h * .58 }); } else big(q.name, TONE.solid, b); await o.rest(); return; }
   const r = W * .035, y0 = up ? b.y : 0, y1 = up ? H : b.y + b.h, s = up ? 1 : -1, near = up ? y0 : y1, fold = up ? y1 : y0; x.beginPath(); x.moveTo(b.x, fold); x.lineTo(b.x, near + r * s); x.arcTo(b.x, near, b.x + r, near, r); x.lineTo(b.x + b.w - r, near); x.arcTo(b.x + b.w, near, b.x + b.w, near + r * s, r); x.lineTo(b.x + b.w, fold);
   if (q.taken) { x.closePath(); x.fillStyle = TONE.ink; x.fill(); } else { x.fillStyle = shade(.5); x.fill(); x.strokeStyle = TONE.ink; x.lineWidth = W * .0052; x.stroke(); }
