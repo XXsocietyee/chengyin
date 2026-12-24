@@ -3,6 +3,7 @@
    和网页不一样、但画出来一样的：① 楼先画、天和地后画，被楼挡住的地不用算；② 眼睛走过去的楼整段不画；③ 门没开满时只画门缝里那一块；
    ④ 远处的地不算掷骰那一层石板（本来就乘 0）；⑤ 票夹的底色从真页面取，不写死。 */
 const { clamp, sm, rng } = require('./cyber-math.js')
+const Cells = require('./pet-cells.js')
 const TT = {open: 440, rise: 880, step: 210, stand: 640, door: 2250, pass: 2070, back: 2460, stride: 2900, rest: 4274, melt: [4294, 4444]};
 const LV = [207, 241, 242].map(v => v / 255); /* 尽头那盏灯的颜色 */
 const HD = '#extension GL_OES_standard_derivatives:enable\nprecision highp float;\n', HASH = 'float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}\n';
@@ -118,6 +119,17 @@ async function open(o, ks, M, mats, tick) {
     for (let i = 0; i < 16; i++) { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texSubImage2D(gl.TEXTURE_2D, 0, i % 4 * n, (i >> 2) * n, n, n, gl.RGBA, gl.UNSIGNED_BYTE, mats.cells[i]); await tick(); alive(); }
     gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); const x = gl.getExtension('EXT_texture_filter_anisotropic'); x && gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(n === 512 ? 8 : 2, gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); await tick(); alive();
   }
+  /* 大图里的一格抄进 n 见方的一张，摆的位置、大小和 stuff.js 的 pet().cell 一样。图太大、不是一格格排的给 null */
+  K.cells = async (b, n) => {
+    const z = Cells.fits(gl, b); if (!z) return null; const w = b.w, h = b.h, src = K.tex(z.w, z.h, null); await o.rest(); alive(); await Cells.fill({ gl, t: src, at: 0, b, make: o.make, rest: async () => { await o.rest(); alive(); }, last: true });
+    const p = keep('Program', gl.createProgram()); for (const x of [sh(gl.VERTEX_SHADER, 'attribute vec2 a0;varying vec2 v;uniform vec4 uC;void main(){v=mix(uC.xy,uC.zw,a0*.5+.5);gl_Position=vec4(a0,0.,1.);}'), sh(gl.FRAGMENT_SHADER, 'precision highp float;varying vec2 v;uniform sampler2D uT;void main(){gl_FragColor=texture2D(uT,v);}')]) { gl.attachShader(p, x); gl.deleteShader(x); } gl.bindAttribLocation(p, 0, 'a0'); gl.linkProgram(p); await tick(); alive();
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error('cyber: 阿蓬 ' + gl.getProgramInfoLog(p)); const u = gl.getUniformLocation(p, 'uC'), f = keep('Framebuffer', gl.createFramebuffer()), k = n / (w * 7 / 6), a = Math.round(w * k), c = Math.round(h * k);
+    return (t, i) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.viewport(0, 0, n, n); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.viewport(Math.round((n - a) / 2), Math.round((n - c) / 2), a, c);
+      cur = null; gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, full); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0); for (const q of [1, 2, 3]) gl.disableVertexAttribArray(q); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform4f(u, ...Cells.uv(b, i)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.enable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+    };
+  };
   let hf = null; K.half = k => { if (hf && hf.k === k) return hf; if (hf) { gl.deleteTexture(hf.t); gl.deleteFramebuffer(hf.f); gl.deleteRenderbuffer(hf.d); } const w = Math.round(cv.width * k), h = Math.round(cv.height * k), t = K.wrap(gl.createTexture()), f = gl.createFramebuffer(), d = gl.createRenderbuffer(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return hf = {k, t, f, d, w, h}; };
   /* 整张画布缩小：画布的样式大小不变，只少画点 */
   K.size = k => { const w = Math.round(W * dpr * k), h = Math.round(HH * dpr * k); if (w === cv.width) return; cv.width = w; cv.height = h; K.dpr = dpr * k; if (gl.canvas) { gl.canvas.width = w; gl.canvas.height = h; } if (hf) hf.k = -1; gl.viewport(0, 0, w, h); };
