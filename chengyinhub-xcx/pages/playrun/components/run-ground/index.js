@@ -76,7 +76,7 @@ Component({
     /* ---- 每帧 ---- */
     /* 跟不上：画布小一档，烘好的地不重烘，不闪 */
     _pace() { return this._pc || (this._pc = pace(() => { this._less = 1; this._size(); })); },
-    _run() { if (!this._s || !this._cv || this._hid || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { this._raf = cv.requestAnimationFrame(tick); this._pace().frame(Date.now()); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
+    _run() { if (!this._s || !this._cv || this._hid || this._ice || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { this._raf = cv.requestAnimationFrame(tick); this._pace().frame(Date.now()); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
     _halt() { this._pace().rest(); if (this._raf && this._cv) this._cv.cancelAnimationFrame(this._raf); this._raf = 0; },
     _frame() { const s = this._s; if (!s.frame() || s !== this._s) return; const c = this._ctx, f = this._f; c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.clearRect(0, f.top, this._w, f.h); c.imageSmoothingEnabled = true; s.paint(c); },
     _call(n, a) { const s = this._s; if (!s) return undefined; if (this._off) { this._off = false; this._run(); } return s[n](...a); },
@@ -98,6 +98,8 @@ Component({
     at() { return this._s ? this._s.at() : { x: 0, near: 1 }; }, box() { return this._s ? this._s.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
     /* 刚改完就画，不等下一帧：小游戏里点下去才跟手。同一刻再到这一帧，没变就不重画 */
     flush() { if (this._raf) this._frame(); },
+    /* 上面盖着面板：钟和画面一起停在这一格 */
+    freeze(on) { this._ice = !!on; if (!on) this._run(); else { this._halt(); if (this._s) this._s.pause(); } },
     /* 画面留着，只是不再每帧画：较量提前挂好等人点开时用 */
     rest(on) { this._rest = !!on; if (on) this._halt(); else this._run(); },
     seen() { return !this._s || !!this._s.seen(); },

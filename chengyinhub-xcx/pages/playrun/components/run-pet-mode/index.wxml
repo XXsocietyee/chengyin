@@ -1,4 +1,4 @@
-<view wx:if="{{on}}" class="rm {{skinCls}} is-{{face}} {{reduced ? 'rm--reduced' : ''}} {{away ? 'rm--away' : ''}}" style="{{vars}}" aria-role="dialog" aria-modal="true" aria-label="宠物模式">
+<view wx:if="{{on}}" class="rm {{skinCls}} is-{{face}} {{reduced ? 'rm--reduced' : ''}} {{away ? 'rm--away' : ''}} {{ice ? 'rm--ice' : ''}}" style="{{vars}}" aria-role="dialog" aria-modal="true" aria-label="宠物模式">
   <run-ground id="pet" class="rm__gnd" show="{{true}}" pet="{{run.pet || pet}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" mode="{{mode}}" data="{{home}}" bind:act="onPetAct" bind:feel="onPetFeel"/>
   <canvas wx:if="{{dieOn}}" type="webgl" id="die" class="rm__die" aria-hidden="true"/>
   <view class="rm__touch" hover-class="{{hit ? 'is-press' : 'none'}}" hover-stay-time="80" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
