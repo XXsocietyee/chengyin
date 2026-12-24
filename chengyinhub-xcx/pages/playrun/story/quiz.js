@@ -157,8 +157,15 @@ function methods({ passed, lookOf, mineMap, req }) {
     if (q.stop) { if (this._diceStage) this._diceStage.tell('question-update', p); if (p.kit) this._diceStopped(); return }
     this.setData(Object.keys(p).reduce((a, k) => { a['quiz.data.' + k] = p[k]; return a }, {}))
   },
-  /** 交题没交出去：页面只在 playKit.kit 上加了次数，也要让外壳知道 */
-  _quizFail() { const k = (this.data.playKit || {}).kit; if (this._quizNow && k && k.type === this._quizNow.type) this._quizSync({ kit: k }) },
+  /** 交题没交出去：页面只在 playKit.kit 上加了次数，也要让外壳知道。
+   same：断网根本没发，或者 advanced-game 手里还是原来那一份（同一个编号，服务器只算一次），外壳才自己再发一回；别的认不准，等玩家点。
+   true = 开着掷骰，外壳自己给「再交一次」，页面不再弹那句话 */
+  _quizFail(why) {
+    const q = this._quizNow, k = (this.data.playKit || {}).kit, g = this._advancedGameComponent && this._advancedGameComponent()
+    if (!q || !k || k.type !== q.type) return false
+    this._quizSync({ kit: k, same: why === 'OFFLINE' || g && g.data.originalRetryable ? k.failureSeq : null })
+    return !!this.data.dice.on && !q.done
+  },
 
   /* ---------- 外壳说的 ---------- */
   _quizHear(type, p) {

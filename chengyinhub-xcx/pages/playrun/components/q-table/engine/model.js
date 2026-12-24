@@ -2,6 +2,7 @@
 // 证据表：手和状态。点一行是选它，横着划过去是划掉，再划一下或者点一下就恢复。对错只听外面的回执。
 // 规则照旧组件 playkit-qa：划掉的行按「这一局 + 这一站」记住；划掉选着的那行就取消选中；选错过的行不能再选。
 const { clamp, mix, smooth } = require('../../q-kit/u.js');
+const { breath, demos } = require('../../q-kit/still.js');
 
 const STRIKES = new Map();
 const CAP = 40;
@@ -24,7 +25,7 @@ function createModel(o) {
   const still = !!o.reduced;
   const struck = keep.load(o.memo);
   const g = {
-    L, ph: 'play', t: 0, now: 0, shown: still ? 1 : 0, sel: -1, y: 0, vy: 0, hot: 0, open: -1, win: 0, wait: 0, shake: 0, lost: false,
+    L, ph: 'play', t: 0, now: 0, shown: still ? 1 : 0, sel: -1, y: 0, vy: 0, hot: 0, open: -1, win: 0, wait: 0, lost: false,
     rows: L.rows.map((r) => ({ id: r.id, on: 0, sx: L.x + L.w / 2, cut: struck.has(r.id) ? 1 : 0, c0: 0, struck: struck.has(r.id), bad: false, b: 0, dir: 1 })),
     rules: L.rules.map(() => ({ hot: 0, open: 0 })),
   };
@@ -34,6 +35,7 @@ function createModel(o) {
   let born = null;
   let demo = null;
   let turn = 0;
+  const shows = demos();
   let to = null;        // 自己滚到哪
 
   const busy = () => g.ph !== 'play';
@@ -63,7 +65,8 @@ function createModel(o) {
   function pick(i, x) {
     const r = g.rows[i];
     if (busy() || !r) return;
-    if (r.bad) { g.shake = 0.5; g.who = i; o.feel('touch'); return; }
+    shows.touch();
+    if (r.bad) { o.feel('touch'); return; }
     if (r.struck) { r.struck = false; struck.delete(r.id); save(); }
     if (g.sel !== i) { g.sel = i; r.on = 0; r.sx = x == null ? L.x + 30 : x; g.lost = false; }
     o.feel('touch');
@@ -82,6 +85,7 @@ function createModel(o) {
 
   function down(id, x, y) {
     if (busy() || held) return false;
+    shows.touch();
     demo = null;
     to = null;
     if (g.shown < 1) g.shown = 1;
@@ -132,11 +136,10 @@ function createModel(o) {
       if (v.kind === 'back') { g.ph = 'play'; g.lost = true; tell(); return; }
       if (v.kind === 'win') { g.ph = 'win'; g.rows.forEach((r) => { r.struck = false; }); g.hot = 0; g.open = -1; o.feel('right'); return; }
       g.ph = 'bad';
-      if (g.sel >= 0) { const r = g.rows[g.sel]; r.bad = true; g.who = g.sel; }
+      if (g.sel >= 0) g.rows[g.sel].bad = true;
       g.sel = -1;
       g.hot = v.rule || 0;
       if (g.hot && L.fold) g.open = g.hot - 1;      // 违反的那条自己展开
-      g.shake = 1;
       o.feel('wrong');
       o.changed();
     } else if (g.ph === 'bad' && t > (still ? 0.1 : BAD)) {
@@ -156,10 +159,10 @@ function createModel(o) {
     if (born == null) born = now;
     g.t += dt;
     let on = false;
-    if (g.shown < 1) { g.shown = clamp((now - born) / 0.9); on = true; if (g.shown >= 1 && !still) demo = demo || { i: 0, t: -0.5, k: 'cut' }; }
+    if (g.shown < 1) { g.shown = clamp((now - born) / 0.9); on = true; if (g.shown >= 1 && !still && shows.can()) shows.did(); if (g.shown >= 1 && !still) demo = demo || { i: 0, t: -0.5, k: 'cut' }; }
     if (busy() && g.ph !== 'done' && g.ph !== 'end') { judge(); on = true; }
     const go = (v, want, k) => { if (still || Math.abs(want - v) < 0.004) return want; on = true; return v + (want - v) * (1 - Math.exp(-dt * k)); };
-    g.wait = go(g.wait, g.ph === 'hold' ? 1 : 0, 9);
+    g.wait = g.ph === 'hold' && !still ? breath(g.t) : go(g.wait, 0, 9);   // 等久了选中的那行慢慢明暗
     if (demo) {
       demo.t += dt;
       if (demo.t > 1.05) { turn += 1; demo = null; }
@@ -176,11 +179,10 @@ function createModel(o) {
         r.dir = Math.sign(h.x1 - h.x) || 1;
       } else if (g.demo && g.demo.i === i && g.demo.k === 'cut' && !r.struck) { want = g.demo.u * 0.5; r.dir = 1; }
       r.cut = go(r.cut, want, h ? 40 : 14);
-      r.on = go(r.on, g.sel === i ? 1 : held && held.i === i && !held.k && !r.struck ? 0.3 : g.demo && g.demo.i === i && g.demo.k === 'on' ? g.demo.u * 0.5 : 0, 10);
+      r.on = go(r.on, g.sel === i ? 1 : held && held.i === i && !held.k && !r.struck ? 0.3 : g.demo && g.demo.i === i && g.demo.k === 'on' ? g.demo.u * 0.5 : 0, 16);
       r.b = go(r.b, r.bad ? 1 : 0, 6);
     });
     g.rules.forEach((r, i) => { r.hot = go(r.hot, g.hot === i + 1 ? 1 : 0, 6); r.open = go(r.open, g.open === i ? 1 : 0, 14); });
-    if (g.shake > 0.01) { g.shake = still ? 0 : g.shake * Math.exp(-dt * 5); on = true; } else g.shake = 0;
     if (to != null) { g.y = go(g.y, to, 10); if (g.y === to) to = null; } else if (!held && Math.abs(g.vy) > 6) { g.y = Math.max(0, Math.min(L.max, g.y + g.vy * dt)); g.vy *= Math.exp(-dt * 4.5); if (g.y <= 0 || g.y >= L.max) g.vy = 0; on = true; }
     return on || !!held;
   }
@@ -201,7 +203,7 @@ function createModel(o) {
       verdict = v;
       tell();
     },
-    demo() { if (busy() || held || demo || still) return; const f = g.rows.map((r, i) => i).filter((i) => !g.rows[i].struck && !g.rows[i].bad && i !== g.sel && L.rows[i].y >= g.y && L.rows[i].y + L.rows[i].h <= g.y + L.view + 1); if (f.length) demo = { i: f[turn % f.length], t: 0, k: turn % 2 ? 'on' : 'cut' }; },
+    demo() { if (busy() || held || demo || still || !shows.can()) return; const f = g.rows.map((r, i) => i).filter((i) => !g.rows[i].struck && !g.rows[i].bad && i !== g.sel && L.rows[i].y >= g.y && L.rows[i].y + L.rows[i].h <= g.y + L.view + 1); if (f.length) shows.did(); if (f.length) demo = { i: f[turn % f.length], t: 0, k: turn % 2 ? 'on' : 'cut' }; },
     /** {right:id} 已经答对；{wrong:[id], rule, sel:id} 重进、换配色以前的样子 */
     restore({ right, wrong, rule: hot, sel }) {
       const find = (id) => g.rows.findIndex((r) => r.id === id);
@@ -209,6 +211,7 @@ function createModel(o) {
       if (hot) { g.hot = hot; if (L.fold) g.open = hot - 1; if (g.rules[hot - 1]) { g.rules[hot - 1].hot = 1; g.rules[hot - 1].open = L.fold ? 1 : 0; } }
       if (right != null) { g.sel = find(right); g.shown = 1; g.hot = 0; g.open = -1; g.rows.forEach((r) => { r.struck = false; r.cut = 0; r.bad = false; r.b = 0; }); g.rules.forEach((r) => { r.hot = 0; r.open = 0; }); finish(); return; }
       const i = find(sel);
+      if ((wrong || []).length || sel) shows.touch();
       if (i >= 0 && !g.rows[i].bad && !g.rows[i].struck) { g.sel = i; g.rows[i].on = 1; tell(); }
     },
     skip() { if (g.ph === 'win') finish(); },

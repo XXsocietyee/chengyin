@@ -5,6 +5,7 @@ const { pick, dead } = require('../q-kit/pick.js');
 const { edge } = require('../q-kit/touch.js');
 const { hold, brush } = require('../../core/fonts.js');
 const { Play } = require('./draw.js');
+const sky = require('./sky.js')(typeof wx !== 'undefined' && wx.worklet);
 
 const norm = (d) => (d ? Object.assign({}, d, { slots: toList(d.slots), pool: toList(d.pool) }) : null);
 const spot = (e) => (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || { clientX: 0, clientY: 0 };
@@ -24,7 +25,7 @@ Component({
     area: { type: null, value: null },
     squeeze: { type: null, value: { k: 1, y: 0 } },   // 匾缩到几成、贴着哪条底边
   },
-  data: { brush: '', webgl: true, box: '', canvas: '', tray: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '' },
+  data: { brush: '', webgl: true, box: '', canvas: '', tray: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '', grip: '' },
   observers: {
     'show, look, pal, dice, reduced, area, data': function () { this.open(); },
     'phase, receipt': function (phase, receipt) { if (this.play) this.play.apply(phase, receipt); },
@@ -100,13 +101,15 @@ Component({
           patch = Object.assign({}, p);
           Promise.resolve().then(() => { const q = patch; patch = null; if (this.live) this._send(q); });
         },
+        // 拿着的那块字挪到哪。null = 刚拿起来。普通页面由 drag.wxs 自己挪，这里不用管
+        hand: (x, y, z) => { if (this.live && sky.ok(this)) { if (x == null) sky.rest(this); else sky.to(this, x, y, z); } },
         fire: (name, detail) => { if (this.live) this.triggerEvent(name, detail); },
       };
     },
     _send(q) {
       const all = () => {
         if ('box' in q) this.setData({ box: q.box }); if ('canvas' in q) this.setData({ canvas: q.canvas }); if ('tray' in q) this.setData({ tray: q.tray });
-        if ('tiles' in q) this.setData({ tiles: q.tiles }); if ('gaps' in q) this.setData({ gaps: q.gaps }); if ('ghost' in q) this.setData({ ghost: q.ghost });
+        if ('tiles' in q) this.setData({ tiles: q.tiles }); if ('gaps' in q) this.setData({ gaps: q.gaps }); if ('ghost' in q) { const g = q.ghost && this.hand && !sky.ok(this) ? this.hand : ''; if (g !== this.data.grip) this.setData({ grip: g }); this.setData({ ghost: q.ghost }, () => { if (this.live && this.hand && this.data.ghost && sky.ok(this)) sky.bind(this); }); }
         if ('locked' in q) this.setData({ locked: q.locked }); if ('pad' in q) this.setData({ pad: q.pad }); if ('said' in q) this.setData({ said: q.said });
       };
       if (this.groupSetData) this.groupSetData(all); else all();
@@ -121,7 +124,7 @@ Component({
     skip() { if (this.play) this.play.skip(); },
 
     pt(e) { const t = spot(e), o = this.at || { left: 0, top: 0 }; return [t.clientX - o.left, t.clientY - o.top]; },
-    onDown(e) { if (!this.play) return; this.play.board.down(...this.un(this.pt(e))); },
+    onDown(e) { return !!this.play && !!this.play.board.down(...this.un(this.pt(e))); },
     // 匾正缩着：手指的位置换回没缩的时候
     un([x, y]) { const s = this.data.squeeze || {}, k = s.k || 1, c = ((this.data.area || {}).w || 0) / 2; return k === 1 ? [x, y] : [c + (x - c) / k, s.y + (y - s.y) / k]; },
     onMove(e) { if (this.play) this.play.board.move(...this.pt(e)); },
@@ -129,10 +132,10 @@ Component({
     onCancel() { if (this.play) this.play.board.cancel(); },
     // 读屏双击只来 tap，没有触摸；手指点的已经在 onUp 里做过
     onGap(e) { if (this.play && Date.now() - (this.handled || 0) > 500) this.play.tapGap(e.currentTarget.dataset.k); },
-    onTileDown(e) { if (this.play) this.play.tiles.down(e.currentTarget.dataset.k, ...this.pt(e)); },
+    onTileDown(e) { const t = spot(e); this.hand = `${t.clientX},${t.clientY}`; return !!this.play && !!this.play.tiles.down(e.currentTarget.dataset.k, ...this.pt(e)); },
     onTileMove(e) { if (this.play) this.play.tiles.move(...this.pt(e)); },
-    onTileUp(e) { this.handled = Date.now(); if (this.play) this.play.tiles.up(...this.pt(e)); },
-    onTileCancel() { if (this.play) this.play.tiles.cancel(); },
+    onTileUp(e) { this.handled = Date.now(); this.hand = ''; if (this.play) this.play.tiles.up(...this.pt(e)); },
+    onTileCancel() { this.hand = ''; if (this.play) this.play.tiles.cancel(); },
     onTile(e) { if (this.play && Date.now() - (this.handled || 0) > 500) this.play.tiles.tap(e.currentTarget.dataset.k, true); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel'], ['onGap', 'onTile']), ['onTileDown', 'onTileMove', 'onTileUp', 'onTileCancel']),
 });

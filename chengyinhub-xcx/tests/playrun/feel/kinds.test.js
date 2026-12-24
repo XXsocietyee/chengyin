@@ -32,11 +32,11 @@ only.forEach((name) => K[name].look.forEach((look) => {
       say(`${name} ${look} 第 ${i} 个：${ms} 毫秒`); assert.ok(ms >= 0 && ms <= 50, `${ms}`);
     }
   });
-  test(`${name} ${look}：等结果的 8 秒一直在动，400 毫秒才出三个点；答错的话不抢在坏掉前面`, async () => {
+  test(`${name} ${look}：等结果 0.6 秒以后一直在明暗，外壳这一刻才算在等；答错的话不抢在坏掉前面`, async () => {
     await with_(name, look, async (P) => {
-      await send(P, name); const t0 = P.asked()[0]; let dots = 0, stop = 0, idle = 0; P.take();
-      for (let n = 0; n < 484; n += 1) { await P.go(16); if (!dots && P.s.data.st.wait) dots = P.now() - t0; idle = seen(P.take(), true) ? 0 : idle + 16; stop = Math.max(stop, idle); }
-      say(`${name} ${look} 三个点 ${dots}，最长 ${stop} 毫秒没画`); assert.ok(dots >= 398 && dots <= 420, `三个点 ${dots}`); assert.ok(stop <= 50, `停了 ${stop} 毫秒`);
+      await send(P, name); const t0 = P.asked()[0]; let dots = 0, stop = 0, idle = 0; P.take();   // 头 0.6 秒按住不动，不算停
+      for (let n = 0; n < 484; n += 1) { await P.go(16); if (!dots && P.s.data.st.wait) dots = P.now() - t0; idle = seen(P.take(), true) || P.now() - t0 < 1000 ? 0 : idle + 16; stop = Math.max(stop, idle); }
+      say(`${name} ${look} 算在等 ${dots}，最长 ${stop} 毫秒没画`); assert.ok(dots >= 598 && dots <= 620, `算在等 ${dots}`); assert.ok(stop <= 50, `停了 ${stop} 毫秒`);
     });
     if (K[name].calm) return;                                      // 剧情没有对错
     await with_(name, look, async (P) => {

@@ -186,9 +186,11 @@ Component({
     find(e) { return toList(e.changedTouches).find((t) => t.identifier === this.finger); },
     onDown(e) {
       const t = e.changedTouches[0];
-      if (!this.m || (this.finger != null && e.touches && e.touches.length > 1)) return;
+      if (!this.m || (this.finger != null && e.touches && e.touches.length > 1)) return false;
       if (this.finger != null) this.onCancel();   // 上一下没收到松手
-      if (this.m.down(this.at(t))) { this.finger = t.identifier; this.busy(true); }
+      const took = this.m.down(this.at(t));
+      if (took) { this.finger = t.identifier; this.busy(true); }
+      return took;
     },
     onMove(e) { const t = this.m && this.find(e); if (t) this.m.move(this.at(t)); },
     onUp(e) { if (this.m && this.find(e)) { this.finger = null; this.m.up(); this.busy(false); } },

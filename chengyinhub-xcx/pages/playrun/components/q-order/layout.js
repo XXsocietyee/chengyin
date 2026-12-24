@@ -2,10 +2,10 @@
 const KAI = 'Palatino,"Times New Roman",CyMaShan,"STKaiti","KaiTi",serif';
 // 弹簧（跟手的脾气）、横向传开的快慢、多久才算看清、缝开多大、工具最快走多快、大字的字体
 const MAT = {
-  paper: { k: 150, c: 17, rot: 0.00075, lat: 0.0035, jit: 0.3, set: 2.3, wait: 1.35, gap: 7, vmax: 620, mr: 10, tx: 12, wt: 400, face: KAI },
+  paper: { k: 420, c: 40, rot: 0.00075, lat: 0.0035, jit: 0.3, set: 2.3, wait: 1.35, gap: 7, vmax: 620, mr: 10, tx: 12, wt: 400, face: KAI },
   survival: { k: 520, c: 46, rot: 0, lat: 0, jit: 0, set: 0, wait: 0.3, gap: 5, vmax: 900, mr: 10, tx: 12, wt: 400, face: KAI },
-  cyber: { k: 760, c: 40, rot: 0.0002, lat: 0.0004, jit: 0.05, set: 0.75, wait: 0.55, gap: 3, vmax: 1100, mr: 18, tx: 18, wt: 200, face: '"PingFang SC","Noto Sans SC",sans-serif' },
-  stardust: { k: 58, c: 9.5, rot: 0.0003, lat: 0.0022, jit: 0.28, set: 2.1, wait: 1.3, gap: 6, vmax: 640, mr: 15, tx: 18, wt: 900, face: '"Songti SC","STSong","Noto Serif SC",serif' },
+  cyber: { k: 760, c: 53, rot: 0.0002, lat: 0.0004, jit: 0.05, set: 0.75, wait: 0.55, gap: 3, vmax: 1100, mr: 18, tx: 18, wt: 200, face: '"PingFang SC","Noto Sans SC",sans-serif' },
+  stardust: { k: 380, c: 38, rot: 0.0003, lat: 0.0022, jit: 0.28, set: 2.1, wait: 1.3, gap: 6, vmax: 640, mr: 15, tx: 18, wt: 900, face: '"Songti SC","STSong","Noto Serif SC",serif' },
 };
 const D = 2; // 一条的贴图是两倍
 const LX = 16; // 左右各空多少

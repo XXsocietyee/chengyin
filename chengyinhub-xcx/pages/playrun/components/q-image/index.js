@@ -158,7 +158,7 @@ Component({
     say(live) { if (this.on) this.setData({ live }); },
 
     at(t) { return [t.clientX, t.clientY - this.top]; },
-    onDown(e) { const t = e.changedTouches[0]; if (this.r) this.r.m.down(t.identifier, this.at(t)); },
+    onDown(e) { const t = e.changedTouches[0]; return !!this.r && !!this.r.m.down(t.identifier, this.at(t)); },
     onMove(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.move(t.identifier, this.at(t))); },
     onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); },
     onCancel() { if (this.r) this.r.m.cancel(); },
