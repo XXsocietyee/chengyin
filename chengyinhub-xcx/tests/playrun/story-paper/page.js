@@ -11,7 +11,7 @@ const TEXT = ['今晚是失物招领处的最后一夜。明早八点，搬东�
 /** 走到读故事那一刻的页面数据。dice 开没开掷骰 */
 async function walk(look, pal, dice) {
   const w = await open({ topic: dice === false ? 9 : 1, dice: dice !== false, rolls: [15], look: { style: look.toUpperCase(), palette: pal.toUpperCase() }, body: (d) => { d.chapters[0].name = '最后一夜'; d.chapters[0].blocks.splice(0, 1, ...TEXT.map((t, i) => ({ type: 'text', key: 'x' + i, content: t }))) } })
-  w.page.data.reducedMotion = false; 
+  w.page.data.reducedMotion = false;
   let laid = null; const lay = w.page.setData   // 正文刚铺好、还没开始写的那一刻
   w.page.setData = function (q, cb) { const r = lay.call(this, q, cb); if (q.chapterParas && q.chapterParas.some((x) => x.ink)) laid = JSON.parse(JSON.stringify(q.chapterParas)); return r }
   await w.enter()
