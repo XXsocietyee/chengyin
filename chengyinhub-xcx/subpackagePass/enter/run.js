@@ -15,7 +15,8 @@
 //         onLand → 底下那一屏开始画，画出来了让 shown() 给真；onEnd('done') → 收掉；onEnd('back') → run.give({ ..., home: true }) 再回票夹
 const KITS = {
   STARDUST: () => require('./star.js'),
-  // 城市、纸本、末世：文件推上来以后各加一行，键是 look_json 的 style：CYBER / PAPER / SURVIVAL
+  CYBER: () => require('./cyber.js'),
+  // 纸本、末世：文件推上来以后各加一行，键是 look_json 的 style：CYBER / PAPER / SURVIVAL
 }
 const STEP = 50          // 一格最多走这么久，卡一下不会跳过去
 const BACK = 600         // 倒着放回去一共这么久
