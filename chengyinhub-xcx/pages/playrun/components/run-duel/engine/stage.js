@@ -170,7 +170,7 @@ function createStage(o) {
     if (!still) pet.step(dt); ui.step(ms, crown(), rise()); if (die.flat) ui.flats([die, rival].map(face)); ui.flush();
   }
   /* 分点那一屏：你那颗当场碎掉（光点由 run-points 画），影子、脚边的光一起没，扬一点尘；它那颗在 ms 里缩没，先等 50 毫秒。照网页 open.js */
-  let broke = false, melt = null; const show = (k, on) => { (k.flat || k.body).visible = on; }, ACTS = {
+  let broke = false, melt = null, slept = 0; const show = (k, on) => { (k.flat || k.body).visible = on; }, ACTS = {
     die: { smash() { if (broke) return; broke = true; show(die, false); lamp.off(); if (past) past.leave(120, true); if (!still) dust.add(die.pos.x, die.pos.z, 4); } },
     rival: { vanish(ms) { if (melt) return; melt = { t: 0, ms: still ? 0 : ms || 0, a: rival.at(), k: 1 }; if (melt.ms) melt.w = shrink(scene, parts3[1], melt.a); else { melt.k = 0; show(rival, false); } } }
   };
@@ -227,7 +227,7 @@ function createStage(o) {
     open(q) {
       if (q) { from = q.from || null; seen0 = !from; if (seen0 && !seenDie) DO.die.show(); if (raf !== null) clock.caf(raf); raf = null; }
       ui.sink(low); if (kind === 'end' && !still) pet.drop(7); flow.open(q && q.run || run); if (look === 'survival' && !still) later(325, () => o.feel('tick')); ui.flush(); },   // 末世：那一页倒平的一下轻震。原型的两圈水纹画在写死的坐标上，镜头早走远了，看不见，这里不画
-    start() { if (raf !== null || off || (gone && gone.t >= BACK)) return; last = clock.now(); scene.nap(false); raf = clock.raf(loop); if (nudge) nudge.resume(); }, stop() { hand.up(true); guide.deaf(); scene.rest(); if (raf !== null) clock.caf(raf); raf = null; if (nudge) nudge.pause(); scene.nap(true); },
+    start() { if (raf !== null || off || (gone && gone.t >= BACK)) return; last = clock.now(); if (slept) flow.nap(last - slept); slept = 0; scene.nap(false); raf = clock.raf(loop); if (nudge) nudge.resume(); }, stop() { slept = slept || clock.now(); hand.up(true); guide.deaf(); scene.rest(); if (raf !== null) clock.caf(raf); raf = null; if (nudge) nudge.pause(); scene.nap(true); },
     /* 换主题、换配色：同一块画布，颜色全换，演到哪还在哪 */
     dress(l, p, canvas) { if (off || (l === look && p === pal)) return; look = l; pal = p; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still }); if (canvas && (scene.gl || scene.film)) swap(canvas); },
     hold(on) { flow.hold(on); }, revive(canvas) { if (!off) spare = canvas; }, get flat() { return !!die.flat; }, get busy() { return raf !== null; }, get gone() { return gone; }, lamp: () => { const w = win || past; return w && w.state; },

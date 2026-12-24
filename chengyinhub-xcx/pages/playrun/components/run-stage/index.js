@@ -17,7 +17,7 @@ const duelParts = require('../run-duel/parts.js');
 const { petArt } = require('../../skins/assets-manifest.js');
 const { store } = require('../run-pet/store.js');
 
-const SLOW = 8000;
+const SLOW = 8000, HOLD = 35000; // HOLD：掷、再掷、认了，和 run-duel 的 NET.wait 一样长
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
 const HANDS = ['run-duel', 'run-points', 'run-ball']; // 有 fail() 的
 const GEO = ['run-open', 'run-points', 'run-ball']; // 要知道骰子和宠物站在哪的
@@ -64,7 +64,7 @@ Component({
       this._geo = null;
       this._fails = this._s.fails;
       this._reads = this._s.reads;
-      const api = createRunApi({ send, topicId, activityId, sessionId: sessionId || (state && state.run && state.run.sessionId), slow: SLOW, onRun: (run) => { if (this._api === api) this._go({ type: 'run', run }); } });
+      const api = createRunApi({ send, topicId, activityId, sessionId: sessionId || (state && state.run && state.run.sessionId), slow: SLOW, hold: HOLD, onRun: (run) => { if (this._api === api) this._go({ type: 'run', run }); } });
       this._api = api;
       this._line = { send, topicId };
       this._listen();
