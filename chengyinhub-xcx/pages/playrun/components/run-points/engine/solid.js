@@ -17,13 +17,13 @@ const halo = (c, w, a, n, o) => steps(n, u => ({ c, a: a / n * 1.6, w: w * (1.04
 const body = (a, b, c, d, z) => [{ c: a, to: b }, { c, to: d, z, x: 0.24, y: 0.32 }], half = (a, z) => ({ c: K, a, d: 'fold', z, x: 0.24, y: 0.32 });
 const MAKE = {
   /* 磨亮的石头：外面一点光，上亮下沉，切过一面，肩上一片反光 */
-  stardust: (c, hi, on) => [...(on ? halo(K, 2.4, 0.2, 5, { x: 0.2, y: 0.8 }) : halo(c, 6, 0.22, 8)), ...body(mix(hi, W, 0.6), mix(c, K, 0.45), mix(c, W, 0.26), mix(c, K, 0.18), 0.93), half(0.1, 0.93), { c: W, a: on ? 0.55 : 0.78, d: 'spec' }],
+  stardust: (c, hi, on) => [...(on ? halo(K, 2.4, 0.2, 5, { x: 0.2, y: 0.8 }) : halo(c, 3.9, 0.3, 7)), ...body(mix(hi, W, 0.6), mix(c, K, 0.45), mix(c, W, 0.26), mix(c, K, 0.18), 0.93), half(0.1, 0.93), { c: W, a: on ? 0.55 : 0.78, d: 'spec' }],
   /* 剪纸：一整块色纸，底下一层影子，折过一道，一半暗一点 */
   paper: (c, hi, on) => { const p = on ? c : mix(c, '#c8402e', 0.12); return [...halo(K, 3, 0.36, 6, { x: 0.5, y: 1.3 }), { c: K, a: 0.3, x: 0.3, y: 0.7 }, ...body(mix(c, '#fff6e2', 0.7), mix(c, K, 0.32), mix(p, W, 0.06), p, 0.945), half(0.19, 0.945)]; }, /* ds-ok 纸边 */
   /* 旧铁皮：压厚的一块，漆磨掉的地方露出亮铁 */
   survival: (c, hi, on) => { const m = mix(c, '#6b5a46', on ? 0.1 : 0.16), F = '#efe6d6'; return [...halo(K, 2, 0.4, 4, { x: 0.3, y: 0.9 }), ...body(mix(m, W, 0.6), mix(m, K, 0.66), mix(m, W, 0.14), mix(m, K, 0.3), 0.89), half(0.16, 0.89), { c: F, a: 0.85, d: chip(9.3, 10.4, 1.7) }, { c: F, a: 0.6, d: chip(13.4, 13.2, 1.2) }, { c: K, a: 0.45, d: chip(11.4, 12.2, 1) }]; }, /* ds-ok 旧金属 */
   /* 灯：整块点亮，越往里越白，光往外晕开 */
-  cyber: (c, hi) => [...halo(c, 8, 0.62, 9), { c }, ...steps(9, u => ({ c: mix(hi, W, u), a: 0.2, z: 0.98 - u * 0.62 }))],
+  cyber: (c, hi) => [...halo(c, 3.9, 0.8, 8), { c }, ...steps(9, u => ({ c: mix(hi, W, u), a: 0.2, z: 0.98 - u * 0.62 }))],
   /* 落定亮的那一下 */
   lit: (c, hi, on) => [{ c: hi, a: on ? 0 : 0.3, w: 4 }, { c: on ? mix(c, W, 0.6) : mix(hi, W, 0.5) }],
 };
