@@ -220,6 +220,8 @@ function create(page, put, soon) {
   }
   /** 「获得」和背包的排同一队：宠物模式盖着时挂在它上面这一份，走完清掉（罗盘卡看见它还在就不出来） */
   page._gainOver = (card) => { if (card ? scene !== 'pet' : !page.data.dice.got) return false; put({ got: card }); return true }
+  /** 题还开着、收着题，或者得星掉心正在演：「获得」等它们完了再出，同一刻只演一样 */
+  page._gainBusy = () => { const c = page._diceStage, f = c && c.data.d && c.data.d['run-feel']; return !!c && (page.data.dice.scene === 'quiz' || !!(f && f.event)); }
   function take({ stop, part: id, art }) {
     got[run.sessionId + '-' + stop] = 1
     const n = K && K.things.PN[id]

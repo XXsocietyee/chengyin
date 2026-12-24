@@ -153,6 +153,18 @@ test('PN-021 背包得的和宠物捡的「获得」排一队，不叠着；宠�
   } finally { global.setTimeout = wait0; }
 });
 
+test('PN-022 别的还在演，「获得」不出；演完了才一张张来', () => {
+  const p = rig.page({ nodes: nodes(1), dice: { on: true } }), seen = [], set = p.setData, wait0 = global.setTimeout, fire = [];
+  let busy = true; p._gainBusy = () => busy;
+  p.setData = function (v, cb) { if ('pReward' in v) seen.push(v.pReward.t); return set.call(this, v, cb); };
+  global.setTimeout = (f) => (fire.push(f), 1);
+  try {
+    p._showGains([{ t: '获得 灯泡' }, { t: '获得 明信片' }]); fire.shift()(); assert.deepEqual(seen, []);
+    busy = false; fire.shift()(); assert.deepEqual(seen, ['获得 灯泡']);
+    fire.shift()(); assert.deepEqual(seen, ['获得 灯泡', '获得 明信片']); fire.shift()(); assert.equal(fire.length, 0);
+  } finally { global.setTimeout = wait0; }
+});
+
 test('PN-018 线索：大字是内容，小字是谁给的；宠物名字跟着这一局', () => {
   const clues = [{ id: 'c', name: '明信片', blocks: [{ source: '簿子上的名字', text: '我丢了一盘带子。' }] }, { id: 'd', name: '船笛', content: '响了两声。' }, { id: 'e', name: '空的', blocks: [] }];
   for (const [pet, name] of Object.entries({ peng: '阿蓬', douya: '豆芽', gudu: '咕嘟', mashu: '麻薯', mian: '绵绵' })) {
