@@ -88,12 +88,23 @@ async function guard(o, run) {
   try { const book = await run({ ...o, make, rest, keep: (off) => offs.push(off) }); sure(); return book; } catch (e) { offs.forEach((off) => off()); throw e; } finally { busy = false; held.forEach((c) => { c.width = 1; c.height = 1; }); }
 }
 
-// 徽章名、卡名怎么排：字不小于 min 时放得下一行就一行；不然对半分两行（最多差一个字，末行不会只剩一个字），放不下就缩字。只有两三个字的不拆
+// 名字从哪儿断：词不拆开，两行长短接近，尽量断在「的」和地名后头；六个字以上短的那行至少三个字，四五个字的至少两个
+const PAIRS = '归来回来回去老板旅人书店旧书门口守信雨夜邮局车站长椅照相唱片修表天桥花店码头钟楼末班明信', SOFT = '的了着里上下们吗呢吧', PLACE = '区路街市镇站店馆处院楼桥园巷';
+function cutAt(c) {
+  const n = c.length, least = n >= 6 ? 3 : 2, pair = (s) => { for (let i = 0; i < PAIRS.length; i += 2) if (PAIRS.startsWith(s, i)) return true; return false; };
+  let best = Math.ceil(n / 2), score = Infinity;
+  for (let i = n - least; i >= least; i -= 1) {
+    const q = Math.abs(2 * i - n) - (c[i - 1] === '的' ? 2.5 : PLACE.includes(c[i - 1]) ? 1 : 0) + (SOFT.includes(c[i]) ? 3 : 0) + (pair(c[i - 1] + c[i]) ? 6 : 0) + (/[。！？，、；：」』”…）)·]/.test(c[i]) ? 9 : 0);
+    if (q < score) { score = q; best = i; }
+  }
+  return best;
+}
+// 徽章名、卡名怎么排：字不小于 min 时放得下一行就一行；不然分两行（从 cutAt 那儿断），放不下就缩字。只有两三个字的不拆
 function nameRows(x, s, font, w, h, max, min, line) {
   x.font = `900 100px ${font}`;
   const c = [...String(s || '')], wide = (t) => x.measureText(t).width / 100 || .01, size = (L) => Math.min(max, h / (L.length * line), w / Math.max(...L.map(wide)));
   let L = [c.join('')], f = size(L);
-  if (c.length > 3 && f < min) { let m = Math.ceil(c.length / 2); if (/[。！？，、；：」』”…）)·]/.test(c[m])) m -= 1; L = [c.slice(0, m).join(''), c.slice(m).join('')]; f = size(L); }
+  if (c.length > 3 && f < min) { const m = cutAt(c); L = [c.slice(0, m).join(''), c.slice(m).join('')]; f = size(L); }
   return { f, L, h: L.length * f * line, w: f * Math.max(...L.map(wide)) };
 }
 

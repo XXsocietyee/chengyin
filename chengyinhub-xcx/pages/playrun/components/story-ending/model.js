@@ -1,6 +1,7 @@
 /* 结局：断句、换行、一屏放下的版式。纯函数，不依赖微信。
    输赢和哪一版只认服务器给的 version，这里只排版，不判断。 */
 const { petOf } = require('../../core/pet.js');
+const { breaks } = require('./breaks.js');
 
 const OPEN = '「“『（', CLOSE = '」”』）', STOP = '。！？!?…';
 const NOHEAD = '，。、；：！？）」』》】”’…—·,.;:!?)%', NOTAIL = '（「『《【“‘(';
@@ -39,41 +40,14 @@ function split(t) {
 /* 纸本的字体把挨着的两个标点挤紧（「：「」「。」」），量字和摆字用同一条 */
 const paired = (a, b) => !!a && !!b && PAIRED.indexOf(a) >= 0 && PAIRED.indexOf(b) >= 0;
 
-/* 换行照网页的 text-wrap: balance：先看最少要几行，再把版心收到刚好还是这么多行，每行就差不多长。
+/* 换行按词：行数尽量少，几行差不多长，尽量断在标点后面，词不拆开，末行不剩一两个字（breaks.js 和单独那一屏同一套）。
    标点不在行首，单词不拆。o = { ls: 字距（几个字宽）, die: 末尾跟着的骰子要多宽, squeeze: 挨着的两个标点挤掉多少 } */
 function wrap(text, fs, width, o) {
-  const cs = chars(String(text).trim()), n = cs.length, ls = ((o && o.ls) || 0) * fs, die = (o && o.die) || 0, sq = ((o && o.squeeze) || 0) * fs;
-  if (!n) return [];
-  const word = (i) => i > 0 && i < n && /[\w'’-]/.test(cs[i]) && /[\w'’-]/.test(cs[i - 1]);
-  const open = (i) => i === n || (i > 0 && NOHEAD.indexOf(cs[i]) < 0 && NOTAIL.indexOf(cs[i - 1]) < 0 && cs[i] !== ' ' && !word(i));
+  const cs = chars(String(text).trim()), ls = ((o && o.ls) || 0) * fs, die = (o && o.die) || 0, sq = ((o && o.squeeze) || 0) * fs;
+  if (!cs.length) return [];
   const w = cs.map((c, i) => cell(c, fs) + ls - (sq && paired(cs[i - 1], c) ? sq : 0));
-  /* 按这个宽度一行行装满；die 单独掉到下一行也算一行 */
-  const fill = (max, shy) => {
-    const rows = [];
-    let from = 0, at = 0, sum = 0, fit = 0;
-    for (let i = 0; i < n; i++) {
-      sum += w[i];
-      if (sum > max + 0.01 && i > from) {
-        let cut = at > from ? at : i;
-        if (shy && cut - 2 > from && !/[，。；：！？、]/.test(cs[cut - 1]) && /[，。；：！？、]/.test(cs[cut - 2]) && open(cut - 1) && fit > max - 1) cut--;
-        rows.push([from, cut]); from = cut; at = cut; sum = 0;
-        for (let k = cut; k <= i; k++) sum += w[k];
-      }
-      if (open(i + 1)) { at = i + 1; fit = sum; }
-    }
-    rows.push([from, n]);
-    return { rows, alone: die > 0 && fit + die > max + 0.01 };
-  };
-  const size = (f) => f.rows.length + (f.alone ? 1 : 0), full = fill(width), want = size(full);
-  let lo = 0, hi = width;
-  while (hi - lo > 0.5) { const m = (lo + hi) / 2; if (m > die && size(fill(m)) <= want) hi = m; else lo = m; }
-  let best = fill(hi);
-  /* 一行刚好写满、最后一个字前面就是标点：在标点后面断也不多出一行，就在那里断（网页也是这样） */
-  const calm = fill(hi, true);
-  if (size(calm) <= want && !(calm.alone && !best.alone)) best = calm;
-  /* 只剩骰子自己掉下去：带上最后几个字，不让它孤零零一行 */
-  if (best.alone) { const r = best.rows[best.rows.length - 1]; let k = r[1] - 2; while (k > r[0] && !open(k)) k--; if (k > r[0]) best = { rows: best.rows.slice(0, -1).concat([[r[0], k], [k, n]]) }; }
-  return best.rows.map((r) => cs.slice(r[0], r[1]).join('').trim()).filter(Boolean);
+  w[w.length - 1] += die;   // 骰子跟着最后一个字走，不会自己掉一行
+  return breaks(cs.join(''), w, width, null, 3).map((r) => r.trim()).filter(Boolean);
 }
 
 /* 一句太长、自己就占满一屏：从中间的标点断开，前半句留给故事流 */
