@@ -97,7 +97,7 @@ Component({
     /* 一样大件某个角度要用的图，全取到了没有。地面那边自己也取一份，这里只为知道到没到：没到就先不转 */
     faces(name, v) { return ['', ...T.VIEW[v][name].l.map(q => '-' + (q[0] === 'reel2' ? 'reel' : q[0]))].map(n => this.src('o:' + name + n + '@' + v)); },
     ready(list) {
-      const r = this.rd = this.rd || {}, now = Date.now(); return list.map(u => { if (!u || r[u] === 1) return 1; if (r[u] > now) return 0; r[u] = now + 8000; const im = (this.rc = this.rc || wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 })).createImage(); im.onload = () => { r[u] = 1; im.onload = im.onerror = null; }; im.onerror = () => { r[u] = Date.now() + 5000; im.onload = im.onerror = null; }; im.src = u; return 0; }).every(Boolean);
+      const r = this.rd = this.rd || {}, now = Date.now(); return list.map(u => { if (!u || r[u] === 1) return 1; if (r[u] > now) return 0; r[u] = now + 8000; const im = (this.rc = this.rc || wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 })).createImage(); const end = v => { r[u] = v; im.onload = im.onerror = null; im.src = ''; }; im.onload = () => end(1); im.onerror = () => end(Date.now() + 5000); im.src = u; return 0; }).every(Boolean);
     },
     /* 现在斜多少（百分之一弧度）→ {a 从哪一套, b 到哪一套, u 走了多少}。照网页每秒 7 倍地转过去；要用的图没到齐就停在原来的角度 */
     turnTo(name, ms) {
@@ -113,9 +113,9 @@ Component({
     whole(name, q, mv, ms) {
       const prop = q.id === 'prop', m = prop ? this.mv : M.create(), still = this.data.reduced, c = this.cam(), t = this.k.now() / 1000; if (prop) M.step(m, mv, ms / 1000);
       const { a, b, u } = !T.VIEW[0][name] ? { a: T.ROAD, b: T.ROAD, u: 0 } : prop ? this.turnTo(name, ms) : { a: 0, b: 0, u: 0 }, o = T.O[name], f = T.fit(o, name), fa = T.fit(o, name, a), fb = T.fit(o, name, b), mix = k => fa[k] + (fb[k] - fa[k]) * u, w = mix('w'), h = mix('h'), dx = mix('dx'), z = q.scale / f.h, tall = c.tall * q.near;
-      const main = u > .5 ? b : a, fm = u > .5 ? fb : fa, over = u > .5 ? a : b, al = u > .5 ? 2 - 2 * u : 2 * u, date = new Date(Math.floor(Date.now() / 1000) * 1000), draw = v => M.draw(name, m, mv, { t, still, date, view: v }), d = draw(main), pics = (l, v) => l.map(e => Object.assign(e, { src: this.src(e.pic + '@' + v) }));
+      const late = u > .45, main = late ? b : a, fm = late ? fb : fa, over = late ? a : b, al = clamp(late ? (.65 - u) / .2 : (u - .15) / .3, 0, 1) /* 两样同时看得见的时间压到两三帧，重影才不显 */, date = new Date(Math.floor(Date.now() / 1000) * 1000), draw = v => M.draw(name, m, mv, { t, still, date, view: v }), d = draw(main), pics = (l, v) => l.map(e => Object.assign(e, { src: this.src(e.pic + '@' + v) }));
       const rot = (q.rot || 0) + d.rot, bump = still ? 0 : q.bump || 0, press = q.press && !d.layers.length ? .03 : 0, up = (q.lift || 0) + (mix('y') - f.y) * z + (this.ground === 'stardust' && !still ? .4 * (c.foot - c.hor) / (C.EYE * c.tall) * (Math.sin(t / 1.5) - .625 * Math.sin(t / 1.9)) : 0), layers = pics(d.layers, main);
-      if (al > 0 && a !== b) { const fo = u > .5 ? fa : fb, sy = fo.w / fo.h * fm.h / fm.w, more = u > .5 ? { under: 1 } : {}; layers.push(...[{ src: this.src('o:' + name + '@' + over), x: .5, y: .5, w: 1, px: .5, py: .5 }, ...pics(draw(over).layers, over)].map(e => Object.assign(e, more, { sy: (e.sy == null ? 1 : e.sy) * sy, alpha: (e.alpha == null ? 1 : e.alpha) * al }))); }
+      if (al > 0 && a !== b) { const fo = late ? fa : fb, sy = fo.w / fo.h * fm.h / fm.w, more = late ? { under: 1 } : {}; layers.push(...[{ src: this.src('o:' + name + '@' + over), x: .5, y: .5, w: 1, px: .5, py: .5 }, ...pics(draw(over).layers, over)].map(e => Object.assign(e, more, { sy: (e.sy == null ? 1 : e.sy) * sy, alpha: (e.alpha == null ? 1 : e.alpha) * al }))); }
       return { id: q.id, src: this.src('o:' + name + '@' + main), x: q.x + (dx - f.dx) * z * tall / (c.w / 2) + Math.sin(rot) * h * z * tall / c.w, near: q.near, scale: h * z, up, rot, sx: d.k * (1 + bump * .08) * (w / h) / (fm.w / fm.h), sy: d.k * (1 - bump * .1 - press), shadow: q.shadow ? [.62 * o.w / h, 3.6 / h, -dx / h] : 0, alpha: q.alpha, layers };
     },
     /* 小游戏里的一样 → things 的几条。x:pad / ghost / shot / dot 是现画的 */
