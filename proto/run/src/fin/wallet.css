@@ -4,3 +4,6 @@
 .wlt-t{position:absolute;left:16px;top:94px;font:700 23px/46px var(--ui);color:#fff;pointer-events:none}
 .wlt-c{position:absolute;overflow:hidden;pointer-events:none}.wlt-c>img{display:block;width:100%;height:100%}
 .wlt-go{position:absolute;width:239px;height:54px;border-radius:27px;background:#fff;color:#111;font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center}.wlt-go:active{transform:scale(.97)}
+.wlt-b{position:absolute;inset:0;width:100%;height:100%}
+.wlt-m,.wlt-ms{position:absolute;pointer-events:none}
+.wlt-ms{border-radius:50%;background:radial-gradient(closest-side,rgba(10,6,16,.85) 40%,rgba(10,6,16,0))}
