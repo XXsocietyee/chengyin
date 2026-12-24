@@ -113,7 +113,7 @@ const methods = {
     Promise.resolve(this.continueChapterStory()).catch(() => {})
   },
   _goLook(g) {
-    if (this._going !== g) return
+    if (this._going !== g || this._cutLeft && this._cutLeft('going')) return
     const d = this.data, a = d.advancedPlay || {}, acts = this._acts || {}
     if (this._playDisposed || this._themeHidden || !d.dice.on || a.show && same((a.node || {}).nodeId, g.id) || d.screen === 'gamePlay' || (d.nodes || []).some((n) => n.done && same(n.nodeId, g.id))) { this._goEnd(); return }
     if (this._goAsking()) { g.asked = true; if (d.dice.going) this._diceSet({ going: null }); return }   // 正问着玩家：不是在等服务器

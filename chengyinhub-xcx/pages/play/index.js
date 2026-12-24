@@ -8576,7 +8576,7 @@ Page({
   /** cy-advanced-game 每次拿到权威视图都会抛上来;v5.1 新玩法的 sheet 由本页渲染
    *  (那些壳是独立 sheet,套不进面板自己那层 sheet)。 */
   onAdvancedSession(e) {
-    if (!this._isPlayAccountCurrent()) return;
+    if (!this._isPlayAccountCurrent()) return; const late = this._cutLeft ? this._cutLeft('kit') : 0; if (late) { setTimeout(() => { if (!this._playDisposed) this.onAdvancedSession(e); }, late); return; }   // 开局刚回来，隔开写（start-wait.js）
     let view = e.detail || {};
     const active = this.data.advancedPlay;
     if (!active.show || !active.node
