@@ -3,7 +3,7 @@ import sys, glob, os, re
 import numpy as np
 from PIL import Image
 src, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); rows = []
-SPOT = {'骰子脚边': (195, 690), '远处左': (22, 300), '远处右': (368, 300), '左下': (30, 790), '右下': (360, 790)}   # 390×844 上的点，每处取 28×28 的中间值
+SPOT = {'骰子脚边': (105, 670), '远处左': (22, 300), '远处右': (368, 300), '左下': (30, 790), '右下': (360, 790)}   # 390×844 上的点，每处取 28×28 的中间值
 for w in sorted(glob.glob(src + '/*-网页-*.png')):
     m = w.replace('-网页-', '-小程序-')
     if not os.path.exists(m): continue
