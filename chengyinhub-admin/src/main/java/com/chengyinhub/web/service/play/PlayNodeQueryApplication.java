@@ -777,6 +777,7 @@ public class PlayNodeQueryApplication {
                 if (tag.isTextual()) storyTags.add(tag.asText());
         } else storyTags = topicRouteRuntimeService == null ? java.util.Collections.<String>emptySet()
                 : topicRouteRuntimeService.tags(read.memberId, read.tId, read.progActId);
+        java.util.function.Supplier<com.chengyinhub.business.service.support.TopicRouteEngine.State> storyRun = storyRun(read, storyTags);
         boolean resolveBlocks = ChapterBlockReadSupport.shouldResolveBlocks(
                 topicForFlow == null ? null : topicForFlow.getProductType(), null);
 
@@ -801,7 +802,7 @@ public class PlayNodeQueryApplication {
             // 新制发布:章节呈现只读建局冻结的那一份,实时章节行(改名 / 换图 / 换音频 / 新增章节)
             // 不再改写进行中的局;冻结里缺一章就明确拒绝,不回退实时内容。
             chapters.addAll(frozenChapterViews(read, endingChapterIds, opening, originalChapterAudio,
-                    resolveBlocks, storyTags));
+                    resolveBlocks, storyTags, storyRun));
         } else {
             CmsTopicChapter chapterProbe = new CmsTopicChapter();
             chapterProbe.setTopicId(read.tId);
@@ -845,8 +846,8 @@ public class PlayNodeQueryApplication {
                                 break;
                             }
                     }
-                    cm.put("blocks", ChapterBlockReadSupport.projectForPlayer(
-                            blocks, read.completedNodeIds, storyTags));
+                    cm.put("blocks", ChapterBlockReadSupport.projectForRun(
+                            blocks, read.completedNodeIds, storyTags, storyRun, c.getId()));
                 }
                 chapters.add(cm);
             }
@@ -1052,7 +1053,8 @@ public class PlayNodeQueryApplication {
      */
     private List<Map<String, Object>> frozenChapterViews(NodeProjection read, java.util.Set<Long> endingChapterIds,
             Map<String, Object> opening, Map<Long, String> presentedChapterAudio, boolean resolveBlocks,
-            java.util.Set<String> storyTags) {
+            java.util.Set<String> storyTags,
+            java.util.function.Supplier<com.chengyinhub.business.service.support.TopicRouteEngine.State> storyRun) {
         com.fasterxml.jackson.databind.JsonNode snapshot = read.contentSnapshot;
         Long openingChapterId = opening == null || opening.get("chapterId") == null ? null
                 : Long.valueOf(String.valueOf(opening.get("chapterId")));
@@ -1110,11 +1112,31 @@ public class PlayNodeQueryApplication {
                 List<Object> blocks = JSON.convertValue(lang == null ? row.path("blocks")
                         : contentI18n.localizeJson(lang, "cms_topic_chapter", chapterId, "blocks", row.path("blocks")),
                         new com.fasterxml.jackson.core.type.TypeReference<List<Object>>() { });
-                cm.put("blocks", ChapterBlockReadSupport.projectForPlayer(blocks, read.completedNodeIds, storyTags));
+                cm.put("blocks", ChapterBlockReadSupport.projectForRun(
+                        blocks, read.completedNodeIds, storyTags, storyRun, chapterId));
             }
             chapters.add(cm);
         }
         return chapters;
+    }
+
+    /**
+     * 筛正文块用的整份状态,和 storyTags 同一局;用到才读,一次请求最多读一次。标签以 storyTags 为准,HAS_TAG 的判法不变。
+     * 冻结内容不是本人这一局的(没有局、共享的队伍局)不给,那些块照旧不下发。
+     */
+    private java.util.function.Supplier<com.chengyinhub.business.service.support.TopicRouteEngine.State> storyRun(
+            NodeProjection read, java.util.Set<String> storyTags) {
+        java.util.List<com.chengyinhub.business.service.support.TopicRouteEngine.State> once = new ArrayList<>(1);
+        return () -> {
+            if (once.isEmpty()) {
+                com.chengyinhub.business.service.support.TopicRouteEngine.State state = topicRouteRuntimeService == null
+                        || read.contentSnapshot != null && !read.contentSnapshot.hasNonNull("contentRouteSessionId") ? null
+                        : topicRouteRuntimeService.storyState(read.memberId, read.tId, read.progActId);
+                if (state != null) state.setTags(storyTags);
+                once.add(state);
+            }
+            return once.get(0);
+        };
     }
 
     private static String frozenText(com.fasterxml.jackson.databind.JsonNode row, String field) {

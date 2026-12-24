@@ -146,4 +146,53 @@ class ChapterBlockVoiceOddFlowTest {
         block.setLevel(level);
         return block;
     }
+
+    private static ChapterBlockDTO placed(String key, String at) {
+        ChapterBlockDTO block = voice("心", "好");
+        block.setKey(key); block.setAt(at);
+        return block;
+    }
+
+    private static String compile(ChapterBlockDTO... blocks) {
+        ChapterDTO chapter = chapter(blocks[0], blocks[1]);
+        java.util.List<ChapterBlockDTO> rows = new java.util.ArrayList<>(chapter.getBlocks());
+        if (blocks.length > 2) rows.add(rows.indexOf(blocks[1]) + 1, blocks[2]);
+        chapter.setBlocks(rows);
+        return ChapterFlowCompiler.compileChapterFlow(Collections.singletonList(chapter))
+                .getChapters().get(0).materializeBlocks(Collections.singletonList(99L));
+    }
+
+    @Test
+    void 声音可以写哪一处_同一处要挨着_没写的一字不差() {
+        assertTrue(compile(placed("a", "v_3"), placed("b", "v_3"), placed("c", "v4")).contains("\"content\":\"好\",\"at\":\"v_3\""));
+        assertTrue(!compile(placed("a", null), odd(0)).contains("\"at\""));
+        for (String bad : new String[] { "", "V3", "第三处", "a-b", "a234567890123456789012345" })
+            assertThrows(ChapterFlowValidationException.class, () -> compile(placed("a", bad), odd(0)), bad);
+        assertThrows(ChapterFlowValidationException.class, () -> compile(placed("a", "v3"), placed("b", "v4"), placed("c", "v3")));
+        assertThrows(ChapterFlowValidationException.class, () -> compile(placed("a", "v3"), odd(1), placed("c", "v3")));
+        ChapterBlockDTO odd = odd(1);
+        odd.setAt("v3");
+        assertThrows(ChapterFlowValidationException.class, () -> compile(placed("a", null), odd), "只有声音能写");
+    }
+
+    @Test
+    void 条件收掷骰的三个数_别的名字不收_结局条件也不收() throws Exception {
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        for (String var : new String[] { "dice.hp", "dice.sta", "dice.luck" }) {
+            ChapterBlockDTO block = placed("a", null);
+            block.setWhen(json.readTree("{\"op\":\"NOT\",\"condition\":{\"op\":\"LTE\",\"var\":\"" + var + "\",\"value\":1}}"));
+            assertTrue(compile(block, odd(0)).contains(var));
+        }
+        for (String var : new String[] { "dice.xp", "dice.none", "dice", "hp" }) {
+            ChapterBlockDTO block = placed("a", null);
+            block.setWhen(json.readTree("{\"op\":\"LTE\",\"var\":\"" + var + "\",\"value\":1}"));
+            assertThrows(ChapterFlowValidationException.class, () -> compile(block, odd(0)), var);
+        }
+        String story = "{\"schemaVersion\":1,\"ending\":{\"endings\":[{\"code\":\"a\",\"title\":\"甲\",\"text\":\"甲\",\"when\":[{\"op\":\"LTE\",\"var\":\"%s\",\"value\":1}]},"
+                + "{\"code\":\"b\",\"title\":\"乙\",\"text\":\"乙\",\"fallback\":true}]}}";
+        com.chengyinhub.business.service.support.JourneyStoryValidator stories = new com.chengyinhub.business.service.support.JourneyStoryValidator();
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> stories.validate(String.format(story, "dice.hp"),
+                com.chengyinhub.business.service.support.JourneyStoryValidator.Context.none()));
+        assertTrue(refused.getMessage().contains(".var"), refused.getMessage());
+    }
 }

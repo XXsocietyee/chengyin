@@ -133,12 +133,9 @@ public class PlayHistoryQueryApplication {
                     || !historyIdsCompleted(chapter.path("requiredBefore"), nodes.keySet()))) continue;
             // Empty optional chapters have no completion receipt; do not manufacture completion from allDone.
             if (chapter.path("nodeIds").isEmpty() && !opening) continue;
-            JsonNode readableBlocks = chapter.path("blocks");
-            if (pathCompleted) {
-                // The saved path ended this chapter; the ordinary player projection still stops at any unearned node.
-                List<Object> frozenBlocks = json.convertValue(readableBlocks, new com.fasterxml.jackson.core.type.TypeReference<List<Object>>() {});
-                readableBlocks = json.valueToTree(ChapterBlockReadSupport.projectForPlayer(frozenBlocks, nodes.keySet(), state));
-            }
+            // Same projection as live play: it stops at any unearned node and judges conditions and heard voices on this run.
+            List<Object> frozenBlocks = json.convertValue(chapter.path("blocks"), new com.fasterxml.jackson.core.type.TypeReference<List<Object>>() {});
+            JsonNode readableBlocks = json.valueToTree(ChapterBlockReadSupport.projectForHistory(frozenBlocks, nodes.keySet(), state, id.asText()));
             List<Map<String, Object>> blocks = historyBlocks(readableBlocks, state, nodes.keySet(), pathCompleted);
             if (blocks == null) continue;
             Map<String, Object> row = new LinkedHashMap<>();
@@ -349,13 +346,13 @@ public class PlayHistoryQueryApplication {
             }
             // Beat text can be a secret answer, unselected outcome or undelivered item; no replay proof is stored here.
             if (block.hasNonNull("beat")) continue;
-            if (block.hasNonNull("when") && (!"HAS_TAG".equals(block.path("when").path("op").asText())
-                    || !state.getTags().contains(block.path("when").path("value").asText()))) continue;
+            // 条件已经在 projectForHistory 里判过并拿掉;还留着的是形状不对的,不给。
+            if (block.hasNonNull("when")) continue;
             if ("thought".equals(type) && !state.getVariables().containsKey("thought." + block.path("thoughtKey").asText())
                     && !state.getTags().contains("thought." + block.path("thoughtKey").asText() + ".done")) continue;
             if (!java.util.Arrays.asList("text", "image", "audio", "voice", "thought", "dream", "divider").contains(type)) continue;
             Map<String, Object> row = new LinkedHashMap<>(); row.put("type", type);
-            copyHistoryText(row, block, "key", "content", "url", "altText", "who", "thoughtKey", "title");
+            copyHistoryText(row, block, "key", "content", "url", "altText", "who", "thoughtKey", "title", "at");
             // 可选阅读(延伸阅读卡)在回看里同样折叠
             if ("text".equals(type) && block.path("optional").asBoolean(false)) row.put("optional", true);
             if ("dream".equals(type) && block.path("images").isArray()) {
