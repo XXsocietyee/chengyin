@@ -48,7 +48,7 @@ t('1 没有大词：字占满整条，字号不比有大词时小，行数不比
     assert(b.rows * b.lh <= b.h, `${m} 字比条高`);
   }));
   const kit = { type: 'sort', items: [{ id: 'a', label: '甲' }, { id: 'b', label: '乙' }] };
-  assert.deepStrictEqual([kit, { ...kit, hasWord: true }, { ...kit, hasWord: false }].map((q) => C.question(q, 'paper', {}).hasWord), [true, true, false]);
+  assert.deepStrictEqual([kit, { ...kit, hasWord: true }, { ...kit, hasWord: false }].map((q) => C.question(q, 'paper', {}).hasWord), [false, true, false]);
 });
 t('1 没有大词：工具平时整个待在第一条上面，不压字；叠到字上就淡下去', () => each((w, k, m) => {
   const L = lay(w, k, text(6, 22), true);

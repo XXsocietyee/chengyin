@@ -620,15 +620,22 @@ function createStrips(G) {
       fB[i] = cl(fB[i] * 1.5);
     }
   }
-  // 开场就在最上面的那一条：服务器只给它自己那一截的轮廓，千分之一栏宽、千分之一条高，非零环绕
-  function firstJob(s, rings) {
+  // 开场最上面那一条右边露的一笔：每道题都一样，不是字。千分之一栏宽、千分之一条高
+  const STROKE = (() => {
+    const n = 28, up = [], down = [], thick = neon ? 70 : 150;
+    for (let i = 0; i <= n; i += 1) {
+      const t = i / n, w = thick * Math.min(1, Math.sin(Math.PI * (0.06 + 0.9 * t)) * 1.25) * (neon ? 1 : 1.15 - 0.5 * t);
+      const x = 130 + 740 * t, y = 720 - 430 * sm(0.05, 0.95, t) + 60 * Math.sin(t * 6.3);
+      up.push(x, y - w); down.unshift(x + 14, y + w);
+    }
+    return up.concat(down);
+  })();
+  function firstJob(s) {
     fM = mask((c) => {
       c.fillStyle = '#fff'; /* ds-ok 只当遮罩用 */
       c.beginPath();
-      rings.forEach((r) => {
-        for (let i = 0; i + 1 < r.length; i += 2) c[i ? 'lineTo' : 'moveTo'](FR + (r[i] * G.cw) / 1000, (r[i + 1] * s.h) / 1000);
-        c.closePath();
-      });
+      for (let i = 0; i < STROKE.length; i += 2) c[i ? 'lineTo' : 'moveTo'](FR + (STROKE[i] * G.cw) / 1000, (STROKE[i + 1] * s.h) / 1000);
+      c.closePath();
       c.fill();
     });
     soften();
