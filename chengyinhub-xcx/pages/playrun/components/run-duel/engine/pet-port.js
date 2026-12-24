@@ -2,15 +2,27 @@
    comp 是 <run-ground> 的实例；还没拿到、或者少哪个方法，都当没有，不报错。
    地平线和最近处照 run-pet/space.js 的 duel：.10 和 .96。 */
 'use strict';
-const { paint } = require('../../run-pet/painter.js'), { stroll, HAND } = require('./ease.js');
-/* top：这一只到头顶是几个身高（run-pet/pets.js）；tall：站在最近处有几个像素高（run-duel/index.js 的 TALL） */
-function petPort(view, comp, say, top, tall) {
+const { paint } = require('../../run-pet/painter.js'), { stroll, HAND } = require('./ease.js'), { reach, inside, EDGE, LEAST } = require('./reach.js');
+/* who：哪一只；lens()：镜头现在放大到哪；top：这一只到头顶是几个身高（run-pet/pets.js）；tall：站在最近处有几个像素高（run-duel/index.js 的 TALL） */
+function petPort(view, comp, say, top, tall, who, lens, still) {
   const hor = view.Y(0.1), foot = view.Y(0.96), call = (m, ...a) => (comp && typeof comp[m] === 'function' ? comp[m](...a) : undefined);
   const here = { d: 0, x: 0 }, toGround = (d, x) => { const s = view.proj(x, 0, -d); return { x: s.x / (view.W / 2) - 1, near: Math.max(0.04, (s.y - hor) / (foot - hor)) }; };
+  /* 要站的地方按现在这个动作有多宽收进屏里。换动作那一格手就张开了，位置跟着图同一格换；收手以后慢慢还回去 */
+  let raw = null, r = reach(who, 'idle'), from = r, to = r, k = 1, was = '', fat = 1.02, tip = 0;
+  const wide = n => { const q = reach(who, n); if (q.join() === to.join()) return; from = r; to = q; k = still || q[0] > r[0] || q[1] > r[1] ? 1 : 0; if (k) r = to; };
+  /* 身子压扁会变宽、歪了会往外探：马上让，让出去的慢慢收，不跟着一颤一颤 */
+  const sway = dt => { const b = comp && comp._s && comp._s.body; if (!b) return; const q = b.squash, e = Math.exp(-dt / 500), w = Array.isArray(q) ? q[0] : 1 - Math.max(-0.4, q || 0) * 0.7; fat = Math.max(w, 1.02, 1 + (fat - 1) * e); tip = Math.max(Math.abs(b.lean || 0) * 0.5, tip * e); };
+  /* 张着手、个头又大，屏里没多少余地：往下一缩就轻一点，不然一缩就宽出去 */
+  const soft = v => (v < 0 ? v * Math.max(0.2, Math.min(1, ((view.W - 20) / ((r[0] + r[1]) * (tall || 530) * o.at().near) - 1) / 0.25)) : v);
+  const stand = () => { const q = inside(raw, tall || 530, r, view.W, lens && lens(), fat, tip), s = `${q.x.toFixed(4)}/${q.near.toFixed(4)}`; if (s === was) return undefined; was = s; return call('put', q); };
   const o = {
+    /* 每帧画以前叫一次：动作换了、镜头动了，跟着收 */
+    fit(dt) { if (!raw) return; if (k < 1) { k = Math.min(1, k + dt / 320); const e = k * k * (3 - 2 * k); r = [0, 1].map(i => from[i] + (to[i] - from[i]) * e); } sway(dt); stand(); },
+    /* 走到 d 那么近，从屏边到 to 放不放得下：放不下就小一点（站远一点），返回小到几成 */
+    slim: (d, to) => { const q = reach(who, 'walkf'); return Math.max(LEAST, Math.min(1, (to - EDGE - 6) / ((q[0] + q[1]) * (tall || 530) * toGround(d, 0).near))); },
     /* here：现在站在哪（世界坐标，d 是 -z）。谁挪它都走 place，换手的时候才接得上 */
     gain: true,   // shade 认 gain：灯照得比原图还亮的那一份它自己叠
-    here, toGround, place: q => { here.d = q.d; here.x = q.x; return call('put', toGround(q.d, q.x)); },
+    here, toGround, place: q => { here.d = q.d; here.x = q.x; raw = toGround(q.d, q.x); return stand(); },
     /* 还没画出来时按站位估一个：身高 530 × near */
     box() {
       const b = call('box'); if (b && b.h > 0) return b;
@@ -19,7 +31,7 @@ function petPort(view, comp, say, top, tall) {
     at: () => call('at') || { x: 0, near: 0.35 },
     say: (t, q) => say(t, q && q.ms), hush: () => say('')
   };
-  ['act', 'pose', 'to', 'put', 'shade', 'squash', 'lean', 'enter', 'leave', 'stop', 'glow', 'ripple', 'cover', 'far'].forEach(m => { o[m] = (...a) => call(m, ...a); });
+  ['act', 'pose', 'to', 'put', 'shade', 'squash', 'lean', 'enter', 'leave', 'stop', 'glow', 'ripple', 'cover', 'far'].forEach(m => { o[m] = (...a) => { if (m === 'act' || m === 'pose') wide(a[0]); if (m === 'put' || m === 'to') { raw = null; was = ''; } if (m === 'squash') a[0] = soft(a[0]); return call(m, ...a); }; });
   /* 跳：高矮按世界坐标算，和骰子同一把尺。组件自带的 hop 是按宠物模式那个小个子定的，掷骰这儿会跳到两倍多高，所以自己算好离地多少再交给 raise */
   /* 输赢那段两块画布要同一格出：地面自己的循环先歇着，由这边每帧叫它画一次，光照着它刚画好的那一格补。lead 一次，直到整场收掉 */
   let leading = false, fresh = false; const can = () => comp && comp._s && comp._cv && comp._ctx && typeof comp._frame === 'function' && typeof comp.rest === 'function';
@@ -53,7 +65,7 @@ function petPort(view, comp, say, top, tall) {
   o.step = dt => {
     if (!air) return; v -= 34 * dt; y += v * dt; const b = o.box();
     if (y > 0) { lift(y * view.f / here.d / Math.max(1, (b.bottom - b.top) / (top || 0.98))); return; }
-    y = 0; air = false; lift(1e-6); lift(0); call('squash', v * 0.22);
+    y = 0; air = false; lift(1e-6); lift(0); call('squash', soft(v * 0.22));
   };
   return o;
 }
