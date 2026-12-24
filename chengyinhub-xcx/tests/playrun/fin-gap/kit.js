@@ -7,7 +7,7 @@ const SEE = () => {
   const all = (q) => [...document.querySelectorAll(q)], S = window.STORY, st = S.selectComponent('#diceStage')
   const seen = (e) => { let o = 1; for (let p = e; p && p.id !== 'phone'; p = p.parentElement) { const c = getComputedStyle(p); if (c.visibility === 'hidden' || c.display === 'none') return 0; const m = /matrix3d\(([^)]+)\)/.exec(c.transform); if (m && Math.abs(+m[1].split(',')[5]) < 0.05) return 0; o *= +c.opacity } return o }, any = (q) => Math.max(0, ...all(q).map(seen))
   const ink = all('.se__cv canvas').some((c) => { try { if (c.width < 2 || seen(c) < 0.1) return false; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 60) n += 1; return n >= 6 } catch (e) { return false } })
-  return { t: Math.round(window.SHOT.vt.now()), at: st._s.scene + '/' + st._s.step, scene: Math.max(any('.dz .dz__lens canvas'), any('.dz__big')), old: any('.was'), end: ink ? 1 : Math.max(any('.se__c'), any('.se__t'), any('.new')), cvs: all('canvas').filter((c) => c.width > 1 && c.height > 1 && seen(c.parentElement) > 0).length }
+  return { t: Math.round(window.SHOT.vt.now()), at: st._s.scene + '/' + st._s.step, wait: st._s.tale === 'wait', scene: Math.max(any('.dz .dz__lens canvas'), any('.dz__big')), old: any('.was'), end: ink ? 1 : Math.max(any('.se__c'), any('.se__t'), any('.new')), cvs: all('canvas').filter((c) => c.width > 1 && c.height > 1 && seen(c.parentElement) > 0).length }
 }
 /** 走到收场那一刻，再看 ms 毫秒。each(i)：每格以前叫一下（出图用） */
 async function leave(browser, o, ms = 1600, each) {

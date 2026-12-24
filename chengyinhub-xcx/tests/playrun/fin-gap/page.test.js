@@ -26,7 +26,7 @@ async function last(o) {
   await w.tap('run-duel'); await w.until(() => w.run.end, '掷出'); if (!w.run.end.final) await w.tap('run-duel', 1); await w.tap('run-duel')
   await w.until(() => { const r = rows[rows.length - 1]; return r.end && !r.dice && !r.at.startsWith('duel') }, '结局', 9000); await sleep(30); on = false; await eye
   const from = rows.findIndex((r) => r.at === 'duel/leave'), a = rows.slice(from); let bare = 0, most = 0
-  a.forEach((r, i) => { bare = !r.dice && !r.end ? bare + (i ? r.t - a[i - 1].t : 0) : 0; most = Math.max(most, bare) })
+  a.forEach((r, i) => { bare = !r.dice && !r.end ? bare + (i ? Math.min(30, r.t - a[i - 1].t) : 0) : 0; most = Math.max(most, bare) })   // 这里的钟快十倍：机器卡 3 毫秒就算成 30，再长的一次卡顿不算空，真的毫秒看同目录的像素那几个
   return { w, a, most, old: a.filter((r) => r.old).length }
 }
 for (const [name, o] of [['赢，写过话', { said: 1, ask: 60 }], ['赢，写过话，结局晚 6 秒', { said: 1, ask: 6000 }], ['赢，没写过话，结局晚 6 秒', { ask: 6000 }], ['输，没写过话，结局晚 6 秒', { ask: 6000, n: 2 }], ['没写过话，也没有结局那一章，晚 6 秒', { ask: 6000, none: 1 }]]) test('真页面：收场到结局不露旧正文、不空黑（' + name + '）', async (t) => {
