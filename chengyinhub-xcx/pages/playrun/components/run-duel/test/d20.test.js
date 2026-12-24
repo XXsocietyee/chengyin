@@ -24,6 +24,16 @@ test('原因：轮到你才出，掷出去就收；断网回手里再出；再�
   const s = thrown(MORE['原因'], { net: (i, k) => (k === 'roll' && !i ? { down: 1 } : { ms: 100 }) }); s.step(1200); s.until('wait'); assert.equal(s.of('ui', 'why').length, 2); s.until(['ask', 'done']);
   const g = thrown(MORE['劣势']); g.until('ask'); g.flow.again(); g.until('wait'); assert.deepEqual(g.of('ui', 'why').pop().a[0], g.of('ui', 'why')[0].a[0]);
 });
+test('原因只有一两行：往上让开它说话时伸出来的手，照样不碰气泡', async () => {
+  const bottom = x => x.H - parseFloat(/bottom:([\d.]+)px/.exec(x.view.whyStyle)[1]);
+  for (const [W, H] of [[320, 568], [390, 844]]) for (const [k, n] of [['优势', 2], ['原因', 2], ['一行', 1]]) {
+    const x = deal(k === '一行' ? { ...MORE['优势'], extra: [] } : MORE[k], { W, H, top: 24, cap: { left: W - 97, bottom: 60 } }); await x.until('wait'); await x.go(900); assert.equal(x.view.why.length, n);
+    const v = x.s.rival.at(), u = x.s.ui.bub, up = v.y - v.r - bottom(x), left = W - 14 - W * .36; assert.ok(up >= (66 - 22 * n) * H / 844, `${k} ${W} 只让开 ${up}`); assert.ok(u.y + u.h <= bottom(x) - n * 28 || u.x + u.w / 2 <= left, `${k} ${W} 压到气泡`); x.free();
+  }
+});
+test('窄屏的原因：六个字一行放得下，不把最后一个字掉下来', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../index.wxss'), 'utf8'), size = +(/\.dz--thin \.dz__wy \{ font-size: (\d+)px/.exec(css) || [0, 15])[1]; assert.ok(320 * .36 - 6 - 13 - size >= 6 * size, `字号 ${size}`);
+});
 test('ahead 在最外层（真服务器）、在那一颗里（任务书）都认；最外层那份只算给现在能掷的那一颗；够了的 1、没写 why 的两颗都照服务器', () => {
   const run = createServer(MORE['优势']).state(), a = F.read(run, 'mid').ahead; assert.equal(a.mode, 'advantage'); assert.equal(F.read(run, 'mid').die, null); assert.equal(F.read(run, 'end').ahead, null); const old = Object.assign({}, run, { mid: { ahead: run.ahead } }); delete old.ahead; assert.deepEqual(F.read(old, 'mid').ahead, a); assert.equal(F.read(old, 'mid').die, null);
   assert.equal(F.readDie({ n: 1, need: 4, total: 5, ok: true, fumble: true }).fumble, false); assert.deepEqual(F.tell({ bonus: [], mode: 'advantage' }), []);

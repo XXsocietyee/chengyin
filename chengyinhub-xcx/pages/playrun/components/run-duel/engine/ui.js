@@ -86,7 +86,7 @@ function createUi(o) {
     tween, hurry() { fast = true; }, calm() { fast = false; },
     /* 每帧：气泡跟着头走，底边在头顶上面，只往上长；tip：箭头从哪儿升起、升多高 */
     step(ms, head, tip, side) {
-      if (last.whyOn && side) put('whyStyle', `bottom:${H - safe - side}px`);
+      if (last.whyOn && side) put('whyStyle', `bottom:${H - safe - side + Math.round(Math.max(0, 66 - 22 * last.why.length) * H / 844)}px`);   // 行少就往上让：它说话时手会伸到这儿
       [...jobs].forEach(j => { j.t += ms * (fast ? 5 : 1); const u = Math.min(1, j.t / j.ms); if (u === 1) jobs.delete(j); j.f(u); if (u === 1 && j.done) j.done(); });
       if (bubT && clock.now() > bubT) { if (bub.rest) turn(); else { bubT = 0; bub.on = false; put('bubOn', false); } }
       if (bub.on && head) {
