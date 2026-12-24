@@ -102,20 +102,22 @@ function steps(page) {
   };
   /* slow：start 回来那一拍的几样错开，每样隔 0.4 秒，崩在第几秒就知道是哪样。从 start 回来起算：
      0 收「等」的样子 | 0.4 dice.opening | 0.8 老玩法组件接手（advancedPlay.show），罗盘卡也在这前后退 | 1.2 playKit 换成题 | 1.6 列表锁住 | 2.0 星点停 | 2.4 故事整层换样子 | 2.8 空位藏起来 | 3.2 旧面板拆掉 | 3.6 返回守卫换 | 4.0 总控开题、藏正文，照原来的快慢 | 4.6 going 收掉 */
+  // globalData.slowPlan 可以改每步的时刻，没写的照原来：{ opening, panel, quizkit, scroll, still, cover, seat, kit, guard, stage, going }
   const HOLD = { scroll: 1600, still: 2000, cover: 2400, seat: 2800, kit: 3200, hold: 3600 }; let at0 = 0;
+  const ms = (k, d) => { const p = g.slowPlan || {}, v = p[k === 'hold' ? 'guard' : k]; return v == null ? d : v; };
   const mark = (k) => { (g.slowAt = g.slowAt || []).push([k, Date.now() - at0]); };   // 每走一步记一笔 [哪样, start 回来后几毫秒]
   const till = (ms, f) => setTimeout(() => { if (!page._playDisposed) f(); }, Math.max(0, at0 + ms - Date.now()));
   page._slow = (show, go) => {
     if (!page._slowSet) return false;
     page._slowSet = false; page._slowOn = true; at0 = Date.now(); g.slowAt = []; hit('slow'); mark('back');
-    till(400, () => { mark('opening'); show(); }); till(800, () => { mark('panel'); go(); }); Object.keys(HOLD).forEach((k) => till(HOLD[k], () => { mark(k === 'hold' ? 'guard' : k); page.setData({ ['diag.' + k]: false }); })); till(4600, () => { mark('going'); page._slowOn = false; });
+    till(ms('opening', 400), () => { mark('opening'); show(); }); till(ms('panel', 800), () => { mark('panel'); go(); }); Object.keys(HOLD).forEach((k) => till(ms(k, HOLD[k]), () => { mark(k === 'hold' ? 'guard' : k); page.setData({ ['diag.' + k]: false }); })); till(ms('going', 4600), () => { mark('going'); page._slowOn = false; });
     return true;
   };
-  const late = (name, ms, when) => over(name, (was, a) => { if (page._slowOn && (!when || when(a))) till(ms, () => was(...a)); else return was(...a); });
+  const late = (name, k, d, when) => over(name, (was, a) => { if (page._slowOn && (!when || when(a))) till(ms(k, d), () => was(...a)); else return was(...a); });
   const slow = () => {
     over('_startWait', (was, a) => { if (off('slow') && !page._slowOn && !page._slowSet) { page._slowSet = true; page.setData(Object.keys(HOLD).reduce((o, k) => Object.assign(o, { ['diag.' + k]: true }), {})); } return was(...a); });   // 点下去就先按住，start 回来那一下不多写
     over('_goLook', (was, a) => (page._slowOn ? undefined : was(...a)));
-    late('onAdvancedSession', 1200); late('_quizAim', 4000, (a) => !!a[1]);
+    late('onAdvancedSession', 'quizkit', 1200); late('_quizAim', 'stage', 4000, (a) => !!a[1]);
     over('_quizTake', (was, a) => { if (page._slowOn && (a[0] || {}).kit && !page._quizNow) mark('quizkit'); return was(...a); });
   };
   const t = setInterval(() => { wrap(); slow(); }, 100); wrap(); slow();
