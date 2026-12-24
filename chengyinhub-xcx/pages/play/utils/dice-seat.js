@@ -13,11 +13,11 @@ const str = (v) => (v == null ? '' : String(v))
 const same = (a, b) => a != null && b != null && String(a) === String(b)
 const placed = (n) => !!(Number(n.lat) && Number(n.lng))
 
-/** 接下来去哪一站。laid：刚做完、服务器还没回话的那一站，nextNode 还停在它上面，往后找一站 */
-function nextStop(d, laid) {
+/** 接下来去哪一站。branch 分支路线，往哪走只有服务器知道。laid：刚做完、服务器还没回话的那一站，nextNode 还停在它上面，往后找一站 */
+function nextStop(d, laid, branch) {
   const next = d.nextNode, ch = d.chapter || {}, nodes = d.nodes || [], last = (d.chapterParas || []).filter((p) => !p.seat).pop()
   if (!next || d.allDone || d.isPreview || d.isMock || ch.ending || ch.opening || !last) return null
-  const i = nodes.findIndex((n) => same(n.nodeId, next.nodeId)), to = laid && same(laid, next.nodeId) ? nodes.slice(i + 1).find((n) => !n.done) : nodes[i]
+  const i = nodes.findIndex((n) => same(n.nodeId, next.nodeId)), to = laid && same(laid, next.nodeId) || nodes[i] && nodes[i].done && !branch ? nodes.slice(i + 1).find((n) => !n.done) : nodes[i]
   if (!to || to.done || !to.name) return null
   return PENDING_KINDS.includes(last.kind) && !last.done && !(last.kind === 'game' && same(last.nodeId, to.nodeId)) ? null : to   // 正文停在这一站自己那一块，也从空位进
 }
@@ -33,7 +33,7 @@ const methods = {
   _seatLay() {
     const d = this.data, x = d.dice
     if (!x || !x.on || this._playDisposed) return
-    const laid = (this._quizLaid || {}).id, to = this._chapterTrailNext || this._chapterReadCursor ? null : nextStop(d, laid)
+    const laid = (this._quizLaid || {}).id, to = this._chapterTrailNext || this._chapterReadCursor ? null : nextStop(d, laid, (this._routeState || {}).routeMode === 'BRANCH_GRAPH')
     const sign = [(d.chapter || {}).id, (d.chapterPrior || []).length, (d.chapterParas || []).filter((p) => !p.seat).length].join()
     const mine = to && { id: to.nodeId, name: String(to.name), addr: String(to.address || ''), map: placed(to), own: !x.seatH || !station(Object.assign({}, d, { nextNode: to })) }
     const seat = lay(x.seat, mine, x.seatH || H, sign)
@@ -72,7 +72,7 @@ const methods = {
   /** 卡上「到了」「我到了」都叫它。定位和距离还是 _startAsk 那一道关，过了直接开题。true = 接住了；正在进的时候再叫是 false */
   goStop(nodeId) {
     const d = this.data, id = str(nodeId), now = this._going, n = (d.nodes || []).find((x) => same(x.nodeId, id))
-    if (!d.dice || !d.dice.on || this._playDisposed || now && now.state !== 'late' || !n || n.done || (this._quizLaid || {}).id === id) return false
+    if (!d.dice || !d.dice.on || this._playDisposed || now && now.state !== 'late' && (d.dice.going || this._goAsking()) || !n || n.done || (this._quizLaid || {}).id === id) return false
     const acts = this._acts || {}, g = this._going = { id, at: Date.now(), state: '', ran: false, rest: 0, old: [acts['task' + id], acts.arrive] }
     clearInterval(this._goT)
     this._goSay(g, 'sent')
@@ -92,18 +92,20 @@ const methods = {
   },
   _goLook(g) {
     if (this._going !== g) return
-    const d = this.data, a = d.advancedPlay || {}, t = Date.now() - g.at, acts = this._acts || {}, host = this.selectComponent('#cy-modal-host')
+    const d = this.data, a = d.advancedPlay || {}, acts = this._acts || {}
     if (this._playDisposed || this._themeHidden || !d.dice.on || a.show && same((a.node || {}).nodeId, g.id) || d.screen === 'gamePlay' || (d.nodes || []).some((n) => n.done && same(n.nodeId, g.id))) { this._goEnd(); return }
-    if (host && host.data && host.data.show || d.startModeSheetShow) { g.asked = true; if (d.dice.going) this._diceSet({ going: null }); return }   // 正问着玩家：不是在等服务器
-    if (g.asked) { g.asked = false; g.at = Date.now(); g.state = ''; g.rest = 0; this._goSay(g, 'sent'); return }
+    if (this._goAsking()) { g.asked = true; if (d.dice.going) this._diceSet({ going: null }); return }   // 正问着玩家：不是在等服务器
     this._goRun(g)
     const mine = [['task' + g.id, 0], ['arrive', 1]].map(([k, i]) => (acts[k] && acts[k] !== g.old[i] ? { k, a: acts[k] } : null)).filter(Boolean)
     const lost = mine.some(({ k, a: j }) => j.over && (d.act || {})[k] === 'again')
     const busy = !g.ran || mine.some(({ a: j }) => !j.over) || this._chapterContinuing || this._arrivalWriteInFlight || this._locationRequesting || this._fixing || this._startCmd === g.id
-    if (lost || t >= LATE || d.netOff) { this._goSay(g, 'late'); return }
+    if (g.asked && busy) { g.asked = false; g.at = Date.now(); g.state = ''; this._goSay(g, 'sent') }   // 问完了，接着等
+    const t = Date.now() - g.at
+    if (!g.asked && (lost || t >= LATE || d.netOff)) { this._goSay(g, 'late'); return }
     if (busy) g.rest = 0; else if ((g.rest += 1) >= REST) { this._goEnd(); return }   // 被拦下、说过原因了
-    if (t >= WAIT) this._goSay(g, 'wait')
+    if (!g.asked && t >= WAIT) this._goSay(g, 'wait')
   },
+  _goAsking() { const c = this.selectComponent && this.selectComponent('#cy-modal-host'); return !!(c && c.data && c.data.show || this.data.startModeSheetShow) },
   _goEnd() { clearInterval(this._goT); this._going = null; if (this.data.dice && this.data.dice.on) this._diceSet({ going: null }) },
   /** 等着的时候按钮自己会说，别处不再弹一句 */
   _goMute(nodeId) { return !!this._going && this._going.id === str(nodeId) },
