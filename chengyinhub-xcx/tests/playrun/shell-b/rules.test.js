@@ -35,6 +35,10 @@ test('次数用完：题目让重来就是「重新来过」，不让就是「�
   A.deepEqual(P.of('kitaction').pop(), { type: 'qa', action: 'retry', detail: {} }); A.equal(P.fx.filter((e) => e.t === 'done').length, 0); A.deepEqual([P.v().ready, P.next()], [false, false]);
   P.push({ kit: { ...P.st.kit, version: 2, terminal: false, canRetry: false, finished: false, attempts: 0, feedback: '' } }); A.deepEqual([P.v().ph, P.v().wrongs], ['play', 0]);
 });
+test('限时到点：服务器还收五秒，「继续」等到七秒才亮；页面取回收了的那份就马上亮', () => {
+  const up = () => { const P = open('pick', { kit: { limitSeconds: 2 } }); P.go(2100); A.deepEqual([P.v().reply, P.v().ready], ['时间到', false]); return P; };
+  const P = up(); P.go(5500); A.deepEqual([P.v().ready, P.next()], [false, false]); P.go(1700); A.equal(P.v().ready, true);
+  const Q = up(); Q.go(1000); Q.push({}, { ...GO, sessionStatus: 'EXPIRED' }); A.equal(Q.v().ready, true); });
 test('次数用完：重开没成，按钮回来能再按', () => { const P = open('pick', { kit: { ...GO, finished: true } }); P.go(10); A.equal(P.v().btn, '重新来过'); P.next(); P.go(7000); A.equal(P.v().ready, false); P.go(1100); A.equal(P.v().ready, true); });
 test('次数用完：逐项判的看服务器说还剩几次，等页面重取 kit 才定按钮', () => {
   const P = open('match', { limit: 1 }); P.ans(pair('a', '1')); P.serve(); slip(P); A.equal(P.st.run.judges[9004].left, 0);

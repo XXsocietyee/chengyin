@@ -124,12 +124,13 @@ Component({
     },
     fade() {
       if (!this.see) return;
-      const p = {};
+      let moved = false;
+      const rows = this.data.rows.slice();
       this.m.g.rows.forEach((r, i) => {
         const see = Math.round(Math.max(0, 1 - r.s * 5) * 10) / 10;
-        if (r.said && this.see[i] !== see) { this.see[i] = see; p[`rows[${i}].box`] = this.box(r, see); }
+        if (r.said && rows[i] && this.see[i] !== see) { this.see[i] = see; rows[i] = Object.assign({}, rows[i], { box: this.box(r, see) }); moved = true; }
       });
-      if (Object.keys(p).length) this.setData(p);
+      if (moved) this.setData({ rows });
     },
     kick() {
       if (!this.clk || !this.m) return;

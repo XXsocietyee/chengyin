@@ -16,7 +16,7 @@ function page(kind, [W, H, bar], o) {
   require('../../../utils/nav-safe-area.js').resetWindowCacheForTest();
   const paras = (i) => { let y = 200; return i.data.reply.map((x) => { const h = lines(x.t, w, 16.5) * 28, r = { left: 0, top: y, width: w, height: h }; y += h + 9; return r; }); };
   const env = world({ load: (d) => load(/\/q-(?!shell)[a-z]+$/.test(d) ? SH + '/ph' : /\/run-pet$/.test(d) ? SH + '/pet-ph' : d), before(i) { i._qsClock = clk; }, all: (i) => paras(i),
-    measure: (i, sel) => ({ left: 0, top: 0, width: w, height: sel === '.qs__stem' ? lines(i.data.stem.q, w, i.data.stem.fs) * i.data.stem.lh : sel === '.qs__words' ? lines(i.data.st.msg, w, 14.5) * 21 : 90 }) });
+    measure: (i, sel) => ({ left: 0, top: 0, width: w, height: sel === '.qs__stem' ? lines(i.data.stem.q, w, i.data.stem.fs) * i.data.stem.lh : sel === '.qs__words' ? lines(i.data.st.msg, w, 14.5) * 21.75 : 90 }) });
   const props = () => ({ show: true, look: q.look, pal: 'default', pet: 'peng', run: { stat: { hp: 5 } }, reduced: false, data: { kit: P.kit, hintOn: true, hints: P.hints, from: [] } }), acts = [];
   const s = env.mount(SH, props(), { act: (e) => acts.push(e.detail), done() {}, feel() {} }); P.s = s; P.env = env; P.d = () => s.data;
   const p = s.selectComponent('.qs__pet'); ['good', 'bad', 'gone', 'hush'].forEach((m) => { p[m] = (a) => { pet.push([m, a]); return Promise.resolve(true); }; });
@@ -28,20 +28,20 @@ const each = (f, kinds) => BIG.forEach((b) => (kinds || NOTE).forEach((k) => f(b
 
 t('一行：不铺底，不动题', () => each((b, k, m) => { const P = page(k, b); P.hint(z(6)); const s = P.d().st; eq([s.plate, s.top], [false, P.d().msgTop], m); assert.ok(k === 'match' ? s.push <= 6 : s.push === 0, m); }));
 t('正好两行：铺底；窄屏上底板和题不沾边，题不用动', () => each((b, k, m) => {
-  const P = page(k, b); P.hint(z(Math.floor(P.w / 14.5) + 3)); const s = P.d().st; eq([s.plate, s.long, s.noteH], [true, false, 46], m); if (k !== 'match' || b[0] < 390) eq(s.push, 0, m); else assert.ok(s.top + s.noteH < board(4, b[0], P.see(), P.d().area.bottom).y + s.push, m);   // 连线在 390 照原型往下让
+  const P = page(k, b); P.hint(z(Math.floor(P.w / 14.5) + 3)); const s = P.d().st; eq([s.plate, s.long, s.noteH], [true, false, 47.5], m); if (k !== 'match' || b[0] < 390) eq(s.push, 0, m); else assert.ok(s.top + s.noteH < board(4, b[0], P.see(), P.d().area.bottom).y + s.push, m);   // 连线在 390 照原型往下让
   if (b[0] < 390) assert.ok(s.top + s.noteH <= P.see(), `${m} 底板到 ${s.top + s.noteH}，题从 ${P.see()} 起`);
 }));
 t('三行、六行：题让到底板下面，字一行不少，手一碰就回原位', () => each((b, k, m) => [3, 6].forEach((r) => {
   if (k === 'match' && b[0] >= 390) return;   // 390 的连线照网页，不铺底，见下一条
-  const P = page(k, b); P.hint(z(Math.floor(P.w / 14.5) * (r - 1) + 4)); const s = P.d().st; eq([s.plate, s.long, s.noteH], [true, true, r * 21 + 20], m);
+  const P = page(k, b); P.hint(z(Math.floor(P.w / 14.5) * (r - 1) + 4)); const s = P.d().st; eq([s.plate, s.long, s.noteH], [true, true, r * 21.75 + 20], m);
   assert.ok(s.top + s.noteH + 6 <= P.see() + s.push + 1, `${m} ${r} 行：底板到 ${s.top + s.noteH}，题在 ${P.see() + s.push}`);
   assert.ok(s.top >= P.d().f.headTop + 40, m + ' 不压返回那一行'); P.s.onTouch(); eq([P.d().st.push, P.d().st.msg], [0, ''], m);
 })));
 t('连线 390：三到六行都不铺底，整张让到字下面 20，底下不够就缩，最小 .7，手一碰回原位', () => [3, 4, 6].forEach((r) => { const P = page('match', BIG[2]); P.hint(z(Math.floor(P.w / 14.5) * (r - 1) + 4)); const s = P.d().st, a = P.d().area, n = P.kit.right.length, one = Math.floor(Math.min(126, (a.bottom - a.top) / n)); eq([s.plate, s.long], [false, false]); assert.ok(Math.abs(s.from + s.push - (s.top + r * 21.75 + 20)) <= 1.5, JSON.stringify(s)); assert.ok(s.zoom >= 0.7 && s.zoom <= 1 && (s.zoom === 0.7 || s.from + s.push + n * one * s.zoom <= 844 - 17), JSON.stringify(s)); P.s.onTouch(); eq(P.d().st.push, 0); }));
-t('特别长：底板最高四成屏，整行收边，里面能滚', () => each((b, k, m) => { const P = page(k, b); P.hint(z(230)); const s = P.d().st; assert.ok(s.noteH <= b[1] * 0.4 && (s.noteH - 20) % 21 === 0, m); }));
+t('特别长：底板最高四成屏，整行收边，里面能滚', () => each((b, k, m) => { const P = page(k, b); P.hint(z(230)); const s = P.d().st; assert.ok(s.noteH <= b[1] * 0.4 && (s.noteH - 20) % 21.75 === 0, m); }));
 t('分类：底板先往上盖题面，箱名一条不碰', () => BIG.forEach((b) => { const P = page('sorting', b); P.hint(z(Math.floor(P.w / 14.5) * 2 + 4)); const s = P.d().st; assert.ok(s.top < P.d().msgTop - 10 && s.push === 0 && s.top + s.noteH <= P.see(), JSON.stringify([b[0], s.top, s.noteH, s.push, P.see()])); }));
 t('手正按着题：话来了题不动', () => { const P = page('match', BIG[0]); P.s.onBusy({ detail: { on: true } }); P.hint(z(80)); eq(P.d().st.push, 0); });
-t('390 宽给题的那块地方和原型一样，窄屏才加', () => { const f = (w) => L.frame({ w, h: w === 390 ? 844 : 568, safe: 0 }, { contentTop: 90, actionTop: 50, actionRight: 100 }), top = (w, k) => L.area(f(w), 33, k).top - f(w).qTop - 33; eq(NOTE.map((k) => top(390, k)), [47, 24, 46, 50, 46, 51]); eq(NOTE.map((k) => top(320, k)), [58, 24, 54, 50, 54, 58]);
+t('390 宽给题的那块地方和原型一样，窄屏才加', () => { const f = (w) => L.frame({ w, h: w === 390 ? 844 : 568, safe: 0 }, { contentTop: 90, actionTop: 50, actionRight: 100 }), top = (w, k) => L.area(f(w), 33, k).top - f(w).qTop - 33; eq(NOTE.map((k) => top(390, k)), [47, 24, 46, 50, 46, 51]); eq(NOTE.map((k) => top(320, k)), [60, 24, 56, 50, 56, 60]);
   const g = L.frame({ w: 390, h: 844, safe: 34 }, { contentTop: 103, actionTop: 51, actionRight: 100 }); eq([L.area(g, 33, 'match').bottom, L.area(g, 33, 'order').bottom, L.area(g, 33, 'image').peak], [812, 806, 112]); });   // 连线离屏底 32；选图推近到 112
 t('连线：出一句话，整张让到话下面 20（原型的数）', () => { const f = L.frame({ w: 390, h: 844, safe: 34 }, { contentTop: 103, actionTop: 51, actionRight: 100 }); eq([L.note('没咬住', f, 32, 'match', 1, 5).push, L.note('没咬住', f, 32, 'match', 1, 4).push, L.note('没咬住', f, 32, 'spell', 1, 5).push], [5, 0, 0]); });
 t('时间到：题板留在原处、压暗、不接手指；字在它上面，不碰它；剧情和句号整屏的不留', () => { BIG.forEach((b) => [...NOTE, 'story', 'choice-dot'].forEach((k) => {

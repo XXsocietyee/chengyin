@@ -775,10 +775,12 @@ function createModel(o) {
     if (G.ph !== 'final' && G.ph !== 'done') { lines[G.round] = {}; rows().forEach((r) => { if (r.side) lines[G.round][r.id] = r.side; }); }
     return { placed: data.step ? {} : Object.assign({}, placed), lines };
   }
+  // 按返回时存哪些。交出去还没回来的那一份不存：再进来看不出它错没错，照着再拉一次就多错一次
+  const leave = () => (tail >= 0 || (G.asked && asks()) ? null : kept());
 
   return {
     get G() { return G; },
-    keep, kept,
+    keep, kept, leave,
     down, move, up, tap, hits, pins, demo, undemo, receive, waiting, finish, step,
     look(l, f) { look = l; face = f; },
     still(on) { rm = !!on; },
