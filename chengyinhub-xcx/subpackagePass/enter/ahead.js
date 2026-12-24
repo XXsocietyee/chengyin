@@ -1,5 +1,5 @@
 'use strict'
-// 新装的手机第一次点：故事页那半要的两个分包，票夹停好时就在后台取；点了还没齐，票夹停着等（wallet.js）。
+// 新装的手机第一次点要的两个大分包，票夹停好时就在后台取。骰子的先取：它到了票就飞；故事页的飞的时候接着取（wallet.js）。
 // 图不在这儿等：票夹那半备好的时候，故事页要的图也都下来了（末世 MAPS.back 都在 MAPS.front 里，宠物是同一张）。
 const SLICE = 8
 const RETRY = 1000   // 没取到，隔这么久自己再取一次
@@ -18,12 +18,13 @@ function pack(name) {
   return (asked[name] = one().catch(() => new Promise((f) => setTimeout(f, RETRY)).then(one)).then(() => (here[name] = true), () => { asked[name] = null; return false }))
 }
 /** 故事页的代码先跑好，一次最多占 SLICE 毫秒，rest() 让一帧。跑过的不再跑；哪一份抛错都不管，进了故事页它自己会报 */
-let todo = null
+let todo = null, warmed = false
 async function warm(rest) {
   if (!todo) { const list = await PACKS.warm().catch(() => null); if (!list) return; todo = todo || list.slice() }   // 分包没到：下次再跑
   for (let t = Date.now(); todo.length;) {
     if (Date.now() - t >= SLICE) { await rest(); t = Date.now() }
     try { const f = todo.shift(); if (f) f() } catch (e) { /* 进了故事页它自己会报 */ }
   }
+  warmed = true
 }
-module.exports = { warm, pack, has: (name) => !!here[name], RETRY }
+module.exports = { warm, get warmed() { return warmed }, pack, has: (name) => !!here[name], RETRY }

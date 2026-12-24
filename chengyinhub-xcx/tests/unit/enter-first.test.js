@@ -57,7 +57,7 @@ test('票夹那半用的图包住了故事页那半的：前半备好，后半�
   Object.keys(run.KITS).forEach((k) => { const K = run.kit(k); if (K.FILES) K.MAPS.back.forEach((n) => assert.ok(K.MAPS.front.includes(n), k + n)) })
 })
 test('票夹停好就预下载进场的分包，原来那两个还在', () => {
-  assert.deepEqual(JSON.parse(read('app.json')).preloadRule['subpackageMember/signup/index'].packages, ['subpackageActivity', 'subpackagePlaykit', 'subpackagePass'])
+  assert.deepEqual(JSON.parse(read('app.json')).preloadRule['subpackageMember/signup/index'].packages, ['subpackagePass', 'subpackageActivity', 'subpackagePlaykit'])
 })
 test('先跑好的那份单子，和故事页开头 require 的一份不差', () => {
   const src = read('pages/play/index.js'), dir = path.join(X, 'pages/play'), of = (code, d) => [...new Set([...code.matchAll(/\brequire\('([^']+)'\)/g)].map((m) => path.join(d, m[1])))]
@@ -81,4 +81,16 @@ test('故事页一开先盖上交接那张图，再做别的；垫底的颜色�
   const c = { width: 1, height: 8, getContext: () => ({ drawImage() {}, getImageData: () => ({ data: Uint8Array.from({ length: 32 }, (_, i) => 40 + i) }) }) }; global.wx.createOffscreenCanvas = () => c
   w.W.go('/play', () => {}); w.P.give.play(true); await w.go(1000)
   assert.equal(app.globalData.enter.tint.match(/rgb\(/g).length, 8); assert.match(app.globalData.enter.tint, /^linear-gradient\(180deg,rgb\(40,41,42\) 6\.25%/)
+})
+test('前半等故事页：慢慢停在 STAY，画面自己接着动；放行了从停着的地方接着走，到头不超过交接', () => {
+  const run = require(path.join(E, 'run.js'))
+  Object.keys(run.KITS).forEach((k) => {
+    run.resetGrade(); const K = run.kit(k), q = [], at = []; let n = 0, ok = false, end = ''
+    assert.ok(K.STAY > 1000 && K.STAY < K.HAND, k)
+    run.play({ kit: K, half: { draw: (t, now, idle) => at.push([t, idle, n]), off() {} }, side: 'front', raf: (f) => q.push(f), now: () => n, ready: () => ok, onEnd: (h) => { end = h } })
+    while (q.length && n < 20000) { n += 16; if (n > 9000) ok = true; q.shift()() }
+    assert.equal(end, 'turn', k); assert.ok(at.every((a, i) => !i || a[0] >= at[i - 1][0] && a[1] >= at[i - 1][1]), k + ' 不倒着走')
+    const held = at.filter((a) => a[2] > 5000 && a[2] < 9000); assert.ok(held.every((a) => a[0] <= K.STAY && a[0] > K.STAY - 60), k + ' 停在那儿'); assert.ok(held.at(-1)[1] - held[0][1] > 3500, k + ' 钟接着走')
+    assert.equal(at.at(-1)[0], K.HAND); assert.ok(n - 9000 < K.HAND - K.STAY + 500, k + ' 放行以后不拖')
+  })
 })

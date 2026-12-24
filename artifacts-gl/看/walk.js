@@ -2,7 +2,7 @@
 // 从票夹按「开始游戏」走到掷骰屏，每 50 毫秒（假时钟）截一格：连续两格整屏全黑就红；没真的演、退回短版、抛错、丢扩展也红。
 // 用法：ENTER_ART=… node walk.js 外观 哪种手机 输出目录 [怎么点]
 //   哪种手机：full 不动；phone 业主那台有的单子；bare 只剩 OES_standard_derivatives
-//   怎么点：ready 备好再点；early 票夹一露出来就点；calm 减弱动态；nogl 进场画布给不出 WebGL；nogl2 游戏页那块给不出；slow 接口慢 2 秒；first 新装的手机，分包、图都晚 5 秒到，票夹一露出来就点；last 同上，但故事页的分包最后到（14 秒），票夹那半早备好了
+//   怎么点：ready 备好再点；early 票夹一露出来就点；calm 减弱动态；nogl 进场画布给不出 WebGL；nogl2 游戏页那块给不出；slow 接口慢 2 秒；first 新装的手机，分包、图都晚 5 秒到，票夹一露出来就点；last 同上，但故事页的分包最后到（骰子的到了以后再 9 秒），票早飞起来了
 const fs = require('fs'), path = require('path'), assert = require('assert')
 const L = require('../../artifacts-enter/all/看/lib.js')
 const HAVE = require('./have.js')
@@ -11,7 +11,7 @@ const [look, phone, out, how = 'ready', part = ''] = process.argv.slice(2), STEP
 const MEASURE = async (b64) => { const im = await createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b64)).blob()), c = new OffscreenCanvas(97, 211), x = c.getContext('2d'); x.drawImage(im, 0, 0, 97, 211); const d = x.getImageData(0, 0, 97, 211).data; let m = 0, s = 0, q = 0, n = d.length / 4; for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; m = Math.max(m, l); s += l; q += l * l } let k = 7; for (let i = 0; i < d.length; i += 4) k = (Math.imul(k, 31) + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0; return [Math.round(m), +(s / n).toFixed(1), +Math.sqrt(Math.max(0, q / n - s * s / n / n)).toFixed(1), k] }
 ;(async () => {
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true })
-  const T = await L.open({ look, noGl: /^nogl/.test(how) ? 1 : 0, slow: how === 'slow' ? 2000 : 0, late: { first: { pack: 5000, img: 5000 }, last: { pack: { subpackagePass: 1000, 'pages/playrun': 4000, 'pages/play': 14000, other: 1000 }, img: 1000 } }[how] || null, before: HAVE.patch(phone, how) }), rows = [], bad = []
+  const T = await L.open({ look, noGl: /^nogl/.test(how) ? 1 : 0, slow: how === 'slow' ? 2000 : 0, late: { first: { pack: 5000, img: 5000 }, last: { pack: { subpackagePass: 1000, 'pages/playrun': 4000, 'pages/play': 9000, other: 1000 }, img: 1000 } }[how] || null, before: HAVE.patch(phone, how) }), rows = [], bad = []
   const eye = await (await T.pg.context().newPage())
   await T.go('/subpackageMember/signup/index')
   if (how === 'ready' || how === 'slow' || how === 'nogl2') { await T.until('p._enter && (p._enter.ready || p._enterBad)', '备好', 20000); await T.run(300) } else if (how === 'nogl') { await T.until('p._enterBad', '知道画不了', 20000); await T.run(300) } else await T.until(how === 'calm' ? "d.walletState === 'ready'" : 'd.glassOn', '票夹出来', 20000)

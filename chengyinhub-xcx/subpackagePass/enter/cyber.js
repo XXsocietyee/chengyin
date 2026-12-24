@@ -102,8 +102,8 @@ async function front(o) {
   const under = bits.filter(b => b.id !== 'left' && b.id !== 'right'), over = bits.filter(b => b.id === 'left' || b.id === 'right');
   const gapAt = t => t < TT.open ? 1.7 * sm(0, TT.open, t) + .25 * sm(0, 90, t) : 1.95 + 110 * Math.pow(sm(TT.open - 60, 1980, t), 1.25), pow = keys([[0, 0], [70, .35], [130, .2], [TT.open, 1, out2], [1300, 1.2], [2100, 1.3]]);
   X.q && K.size(QUAL[X.q].size);
-  const draw = t => {
-    if (K.dead) return; K.clear(); if (t < 1) return; t = Math.min(t, HAND); const n = t, g = gapAt(t), D = -DW - at(t), I = pow(t), e = [0, -DW - D, EYE], P = [2 * F0 / W, 2 * F0 / HH, 0, 0], F = [g, pm, EYE, -DW], s = D0 / D, page = C && D > out; let z;
+  const draw = (t, now, idle) => {
+    if (K.dead) return; K.clear(); if (t < 1) return; t = Math.min(t, HAND); const n = t + (idle || 0), g = gapAt(t), D = -DW - at(t), I = pow(t), e = [0, -DW - D, EYE], P = [2 * F0 / W, 2 * F0 / HH, 0, 0], F = [g, pm, EYE, -DW], s = D0 / D, page = C && D > out; let z;
     town(K, M, {e, P, f: F0, G: [DOOR.glow, mix(.24, DOOR.siz, sm(500, 2000, t)), DOOR.night, D + DOOR.clear], N: 0, t, n, q: X.q, col, y0, st: 1, rain: DOOR.rain * sm(250, 800, t), fog: DOOR.fog, floor, hole: page ? [.5 - g * s / W, .5 - bot * s / HH, .5 + g * s / W, .5 - top * s / HH] : null});
     if (!page) return; /* 门框全部出画了，只剩巷子 */
     const W4 = [g, I, mix(1, .50, sm(0, 400, t)), 1];
@@ -171,4 +171,4 @@ async function back(o) {
 
 /* 盖布揭开 ms 毫秒以后该画第几毫秒：从停着的那一格慢慢迈步，约半秒回到原来的速度，不窜 */
 const after = ms => HAND + Math.max(0, ms) - 260 * (1 - Math.exp(-Math.max(0, ms) / 260));
-module.exports = { AA: true, MS, HAND, HOLD, LAND, SHOW: TT.melt[0], GRADES: QUAL.length - 1, front, cover, back, after, drop, ready, QUAL };
+module.exports = { AA: true, MS, HAND, STAY: 2100 /* 故事页还没到，前半停在这儿：门开了，巷子里下着雨 */, HOLD, LAND, SHOW: TT.melt[0], GRADES: QUAL.length - 1, front, cover, back, after, drop, ready, QUAL };
