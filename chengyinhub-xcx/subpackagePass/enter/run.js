@@ -3,7 +3,7 @@
 //
 // 每一套（star.js、cyber.js）导出：
 //   MS 总长；HAND 交接时刻。可选：HOLD 骰子没好就停在哪一刻（不写就是 HAND）；LAND 底下真的那一屏从哪一刻起要在（不写就是 MS）；
-//   SHOW 底下还没画出来最多走到哪一刻（不写就是 LAND）；MARKS = [[毫秒, 震动]]；GRADES 最多降几档（不写就是 0）。
+//   SHOW 底下还没画出来最多走到哪一刻（不写就是 LAND）；after(盖布撤掉几毫秒) 给回该画的时刻，从停住起步不窜（不写就是匀着走）；AA 画布要不要抗锯齿；MARKS = [[毫秒, 震动]]；GRADES 最多降几档（不写就是 0）。
 //   front(o)、back(o) 给回 { draw(t, 现在), off() }，back 多一个 wait(过了几毫秒, 现在)，可选 grade(第几档)。两个都可以是 Promise。
 //   cover(o) 给回交接那一格的画布。
 // o 里的 page.boxes：card0 是正中那张票，card1 左边，card2 右边。
@@ -43,16 +43,17 @@ function take(now) {
 }
 
 /**
- * o：kit half side raf now onEnd(怎么完的)；可选 from（从哪一刻起）、rev（一上来就倒着放）、ready()（骰子好了没有）、
- * shown()（底下画出来没有）、onLand()、vib(震法)、onLate()（等满了还没好）、onBroken(错)。
+ * o：kit half side raf now onEnd(怎么完的)；可选 from（从哪一刻起）、rev（一上来就倒着放）、ready()（骰子好了没有）、rise（底下那一屏要开多久才站稳，来不及就提前开）、
+ * shown()（底下画出来没有）、onLand()、vib(震法)、onLate()（等满了还没好）、lost()（画布丢了）、onBroken(错)。
  */
 function play(o) {
   const { kit: K, half, now, raf } = o, front = o.side === 'front'
   const start = front ? 0 : K.HAND, end = front ? K.HAND : K.MS
-  const hold = K.HOLD || K.HAND, land = K.LAND || K.MS, show = K.SHOW || land
+  const hold = K.HOLD || K.HAND, show = K.SHOW || K.LAND || K.MS, land = Math.max(hold + 1, Math.min(K.LAND || K.MS, show - (o.rise || 0)))
   const marks = (K.MARKS || []).filter((m) => m[0] >= start && m[0] < end)
   let t = o.from == null ? (o.rev ? end : start) : o.from
-  let last = now(), rate = 1, rev = !!o.rev, from = t, waited = 0, late = false, landed = false, dead = false, slow = 0, seen = 0
+  let last = now(), rate = 1, rev = !!o.rev, from = t, waited = 0, late = false, landed = false, dead = false, slow = 0, seen = 0, ran = 0
+  const ease = !front && K.after ? (ms) => K.after(ms) : (ms) => ms
 
   const stop = (how) => { dead = true; if (o.onEnd) o.onEnd(how) }
   const watch = (ms) => {      // 掉帧降档：只往下降，不来回跳
@@ -70,13 +71,15 @@ function play(o) {
     const n = now(), real = n - last, dt = Math.max(0, Math.min(STEP, real))
     last = n
     try {
+      if (o.lost && o.lost()) throw new Error('画布丢了')
       watch(real)
       if (rev) {
         t -= dt * Math.max(0.2, (front ? from : K.HAND) / BACK)
         if (t <= start) { half.draw(start, n); stop('back'); return }
         half.draw(t, n)
       } else {
-        const next = t + dt * rate, ok = late || !o.ready || o.ready()
+        const go = dt * rate, next = t + ease(ran + go) - ease(ran), ok = late || !o.ready || o.ready()
+        ran += go
         if (!front && !ok && next > hold && t <= hold) {
           t = hold
           waited += dt

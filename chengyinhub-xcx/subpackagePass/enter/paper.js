@@ -5,12 +5,13 @@
      o：gl, w, h, dpr, make(w, h), rest(), page, die, buddy；纸本另认 pal 配色、seed、art 封面图（没给就从票面上裁）。
      die：两颗骰子的图 {img}，1024×640，大的在左 640 见方，小的在 (656, 0) 360 见方。buddy：{img, cols, w, h}，发呆那一套 32 格。 */
 const T = require('./paper-time.js');
-const { MS, TL, HAND, HOLD, PW, PL, D2R, SWAY, clamp, mix, sm, fold, walk, lampOf, drift, on } = T;
+const { TL, HAND, HOLD, PW, PL, D2R, SWAY, clamp, mix, sm, fold, walk, lampOf, drift, on } = T;
 const { stage } = require('./paper-gl.js');
 const { quad, lantern, longs, inside } = require('./paper-land.js');
 const { PAPER, paperTexture, fibre, dye } = require('./paper-sheet.js');
 const { card } = require('./paper-card.js');
 
+const MS = TL + 240;   /* 网页走到底以后这一层就撤了，底下是真的那一屏；这里用 0.24 秒变透 */
 const none = () => Promise.resolve(), KITS = new WeakMap();
 /* 票在哪（page-shot.js 里正中那张是 card0）：没给票夹的画（游戏页那半）就照票夹现在的排法算，两半的镜头才是同一条。数字照 signup/index.js 的 _glassSync、_glassInit */
 const ticket = (o) => {
@@ -74,7 +75,7 @@ async function back(o) {
     S.begin(c, Math.PI / 2, W, H, F, l); S.clear(); inn.draw(t, c, clock, live && { up: live.up || 0 });
     S.begin(c, Math.PI / 2, W, H, F, l); S.gl.uniform4f(S.L.uFe, 0, 0, 0, 1); S.bind(2, q.X.fib); if (z > -2.4) S.draw(lamp);
   };
-  const draw = (t, now, live) => { t = Math.max(HAND, t); paint(on(t, extra), t + late, live); };
+  const draw = (t, now, live) => { t = Math.max(HAND, t); paint(on(t, extra), t + late, live); if (t > TL) inn.veil(1 - sm(TL, MS, t)); };
   draw(3400); await rest(); draw(HAND);
   return { draw, foot: inn.foot, off: leave(o, k), grade(n) { S.low = n; },
     /* 骰子没到，已经等了 ms：接着往里走，越走越慢，最多 8 秒。到了就照旧 draw(HOLD 以后的时刻)，不会往回跳 */
@@ -84,4 +85,4 @@ async function back(o) {
 /* 交接那一格：票夹停着时先画好存成一张，换页时两边都放它。门里的街，不是平色 */
 async function cover(o) { const b = await back(o), k = KITS.get(o.gl), q = await k.q; b.draw(HAND); const c = q.S.shot(o.make); b.off(); return c; }
 
-module.exports = { MS, HAND, HOLD, /* 底下那屏从 4240 开始搭，没画出来就停在 4500 */ LAND: T.OPEN, SHOW: TL, GRADES: 2, after: T.after, front, cover, back };
+module.exports = { AA: true, MS, HAND, HOLD, /* 底下那屏从 4240 开始搭，没画出来就停在 4500 */ LAND: T.OPEN, SHOW: TL, GRADES: 2, after: T.after, front, cover, back };

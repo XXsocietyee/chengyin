@@ -1,0 +1,82 @@
+'use strict'
+// 四套进场要的东西都在这儿备：这个主题的颜色、玩家这个主题真的骰子、玩家的宠物。票夹和游戏页用同一份。
+// 骰子用掷骰那一屏自己的引擎现烤（pages/playrun/components/run-die），站的地方、大小、亮暗和那一屏没掷时一样。
+const NEAR = 5, FAR = 6.78, UP = [1.629, 2.183], BIG = 640, SMALL = 360, LEFT = 656   // 两颗各裁多宽（世界单位）、中心多高；图是 1024×640，近的在左
+const NEED = 11   // 没开局时远处那颗写几，和合同的默认一样
+const PALS = ['red', 'yellow', 'blue', 'white']
+let sheet = null   // 烤好的那张：票夹烤一次，游戏页接着用
+
+/** look_json → 配色，和 pages/play/utils/dice-run.js 的 palOf 一个口径 */
+function palOf(json) {
+  let p = ''
+  try { p = String((JSON.parse(json || '{}') || {}).palette || '').toLowerCase() } catch (e) { p = '' }
+  return PALS.includes(p) ? p : 'default'
+}
+const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
+const miss = (what) => Object.assign(new Error(what + '没取到'), { net: true })   // 断网、没下来：不是这台手机不行
+const pic = (canvas, src) => new Promise((give, drop) => { const im = canvas.createImage(); im.onload = () => give(im); im.onerror = () => drop(miss('图')); im.src = src })
+
+/** 在 gl 上烤两颗，读成一张二维画布。画完把 gl 的状态还原 */
+async function bake({ gl, W, H, look, pal, make, rest }) {
+  const key = [look, pal, W, H].join()
+  if (sheet && sheet.key === key) return sheet
+  const [{ createScene }, { makeDie, restDie }] = await Promise.all([require.async('../../pages/playrun/components/run-die/engine/scene.js'), require.async('../../pages/playrun/components/run-die/engine/die.js')])
+  const k = Math.min(3, gl.getParameter(gl.MAX_TEXTURE_SIZE) / H, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) / H)
+  const cv = { width: 1, height: 1, getContext: () => gl }, S = createScene({ canvas: cv, W, H, dpr: k, look, pal, reduced: true, clock: { now: () => 0, raf: () => 0, caf() {} }, canvas2d: make })
+  cv.width = Math.floor(W * k); cv.height = Math.floor(H * k)
+  const v = S.view, D = [v.dist(v.Y(0.93)), v.dist(v.Y(0.4)) - 5], X = [0, W * D[1] / v.f * 0.25]
+  const t = gl.createTexture(), z = gl.createRenderbuffer(), f = gl.createFramebuffer()
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.bindRenderbuffer(gl.RENDERBUFFER, z); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, cv.width, cv.height)
+  const on = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, z) }
+  const out = make(1024, BIG), x = out.getContext('2d'), box = []
+  try {
+    for (let i = 0; i < 2; i += 1) {
+      const die = i ? restDie(S, { n: NEED, d: D[1], x: X[1], scale: 1.34 }) : makeDie(S, {}), side = i ? SMALL : BIG
+      die.heat(i ? 0.72 : 0.1)
+      if (die.seen) die.seen()   // 等着扔的那颗：没点亮的暗刻字
+      await rest()
+      on(); S.tick(1200)
+      const u = v.f / D[i], w = (i ? FAR : NEAR) * u, a = W / 2 + X[i] * u - w / 2, b = v.hz + (9.6 - UP[i]) * u - w / 2, n = Math.round(w * k), px = new Uint8Array(n * n * 4), one = make(n, n), y = one.getContext('2d'), d = y.createImageData(n, n)
+      gl.readPixels(Math.round(a * k), cv.height - Math.round(b * k) - n, n, n, gl.RGBA, gl.UNSIGNED_BYTE, px)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      for (let r = 0; r < n; r += 1) for (let c = 0; c < n; c += 1) {   // 倒过来；颜色乘过透明度，除回去
+        const p = ((n - 1 - r) * n + c) * 4, q = (r * n + c) * 4, m = px[p + 3] ? 255 / px[p + 3] : 0
+        for (let j = 0; j < 3; j += 1) d.data[q + j] = px[p + j] * m
+        d.data[q + 3] = px[p + 3] * soft(r, n) * soft(c, n)   // 骰子照在地上的光到边上收掉，不留一条直边
+      }
+      y.putImageData(d, 0, 0); x.drawImage(one, i ? LEFT : 0, 0, side, side)
+      one.width = one.height = 1
+      box.push({ d: D[i], r: X[i], x: a, y: b, w, h: w })
+      die.free()
+    }
+  } finally {
+    S.free(); gl.deleteFramebuffer(f); gl.deleteTexture(t); gl.deleteRenderbuffer(z); gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    for (let i = 0; i < 8; i += 1) gl.disableVertexAttribArray(i)
+    gl.useProgram(null); gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); gl.blendFunc(gl.ONE, gl.ZERO)
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)   // 别的套接着用这块画布：贴图位、程序、缓冲都放回开头的样子
+  }
+  return (sheet = { key, img: out, box })
+}
+
+const soft = (i, n) => Math.min(1, (Math.min(i, n - 1 - i) + 0.5) / n / 0.09)
+
+/** 换成每一套自己认的写法 */
+const uvOf = (i) => (i ? [LEFT / 1024, 0, (LEFT + SMALL) / 1024, SMALL / BIG] : [0, 0, BIG / 1024, 1])
+const SHAPE = {
+  STARDUST: (s) => [1, 0].map((i) => ({ src: s.img, box: s.box[i], uv: uvOf(i) })),
+  SURVIVAL: (s) => [1, 0].map((i) => ({ src: s.img, box: s.box[i], uv: uvOf(i) })),
+  PAPER: (s) => ({ img: s.img }),
+  CYBER: (s) => ({ img: s.img, cut: (i, x, z, w, h) => { const q = uvOf(i), n = i ? FAR : NEAR, a = q[2] - q[0], b = q[3] - q[1]; return [q[0] + (x - w / 2 + n / 2) / n * a, (UP[i] + n / 2 - z - h) / n * b, w / n * a, h / n * b] } }),
+}
+
+/** o = { style, pal, who, gl, canvas, W, H, make, rest } → 并进 front / back 的 o 里 */
+async function stuff(o) {
+  const { style, pal, who, canvas } = o, look = style.toLowerCase(), act = style === 'STARDUST' ? 'talk' : 'idle'
+  const [{ skin }, { petArt }, { store }] = await Promise.all([require.async('../../pages/playrun/skins/index.js'), require.async('../../pages/playrun/skins/assets-manifest.js'), require.async('../../pages/playrun/components/run-pet/store.js')])
+  const s = skin(look, pal), c = { bg: rgb(s.bg), ink: rgb(s.ink), acc: rgb(s.acc), acc2: rgb(s.acc2) }, one = (q) => q.map((n) => n / 255), art = petArt(who, act, 'stage')
+  const [img, die] = await Promise.all([store.get(art.url).then((p) => { if (!p) throw miss('宠物'); return pic(canvas, p) }), bake(Object.assign({}, o, { look }))])
+  return { pal, skin: c, col: { bg: one(c.bg), ink: one(c.ink), ac: one(c.acc), ac2: one(c.acc2) }, die: SHAPE[style](die), buddy: Object.assign({ img, src: img }, art), image: () => canvas.createImage() }
+}
+module.exports = { stuff, palOf, pic }

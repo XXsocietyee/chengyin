@@ -68,7 +68,7 @@ Page({
     ticketList: [],
     imgOn: {}, imgBad: {}, currentSwiperTicket: 0, deckCmd: '', deckStrips: DECK_STRIPS, wbg: ['', ''], wbgOn: 0, navH: appGlobal.navBarHeight || 44, // peek 卡带(位姿在 deck.wxs,不进 data)/ 两层模糊背景;F13 删掉「票夹 ▾」筛选,一个列表
     flipped: false, qrState: 'idle', qrUrl: '', entering: false, startLit: false, reduced: false, // 2026-10-28 翻面入场码 + 开始游戏
-    glassWant: false, glassOn: false, glassAway: true, glassTop: 0, glassBandTop: 0, glassBandH: 0, gbgA: '', gbgB: '', gbgMix: 0, enterWant: false, enterOn: false, enterDim: false, // 进场(只有开了掷骰的票):挂上画布 / 换上来演 / 盖黑淡入。玻璃卡带:挂上画布 / 画布已接管(此后隐藏 WXML 卡带)/ 画布移出屏(未接管或翻到背面)
+    glassWant: false, glassOn: false, glassAway: true, glassTop: 0, glassBandTop: 0, glassBandH: 0, gbgA: '', gbgB: '', gbgMix: 0, enterWant: false, enterOn: false, enterDim: false, enterPic: '', // 进场(只有开了掷骰的票):挂上画布 / 换上来演 / 盖黑淡入。玻璃卡带:挂上画布 / 画布已接管(此后隐藏 WXML 卡带)/ 画布移出屏(未接管或翻到背面)
     walletState: 'loading', // loading | ready | error | login | empty —— 由两条支线的状态合成
     walletErrorMsg: '',
     focusState: '',
@@ -108,7 +108,7 @@ Page({
     that._topic = { list: [], state: 'loading', err: '' };
     that._activity = { list: [], state: 'loading', err: '' };
     that.setData({ reduced: readReducedMotion() });
-    if (options && String(options.enterBack) === '1' && !that.data.reduced) { that._enterHome = true; that.setData({ enterDim: true }); that._dimTimer = setTimeout(() => { if (!that._unloaded && !that._enter) that.setData({ enterDim: false }); }, 2500); } // 进场放到游戏页那半时按了返回:回来接着倒放
+    if (options && String(options.enterBack) === '1' && !that.data.reduced) { that._enterHome = true; const was = getApp().globalData.enter; getApp().globalData.enter = null; that.setData({ enterDim: true, enterPic: (was && was.pic) || '' }); that._dimTimer = setTimeout(() => { if (!that._unloaded && !that._enter) that.setData({ enterDim: false }); }, 2500); } // 进场放到游戏页那半时按了返回:回来接着倒放
 
     that.getActivityList()
     that.getTopicList()
@@ -885,7 +885,7 @@ Page({
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
     const fade = () => {
-      this.setData({ enterDim: true });
+      this.setData({ enterDim: true, enterPic: '' });
       this._goTimer = setTimeout(() => {
         if (this._unloaded) return;
         this._openTicket(item, kind);
@@ -963,7 +963,7 @@ function ticketView(item) {
   };
   if (ownerId) view.ownerId = ownerId;
   if (item.kind === 'topic' && xmasGate.isCarol(ownerId) && !view.topicCompleted) view.wCarol = xmasGate.MEDIA;
-  if (item.kind === 'topic' && nested && nested.diceOn === true && !xmasGate.isCarol(ownerId) && !view.topicCompleted) view.wEnter = lookStyle(nested.lookJson); // 只有开了掷骰的才带
+  if (item.kind === 'topic' && nested && nested.diceOn === true && !xmasGate.isCarol(ownerId) && !view.topicCompleted && Number(item.registrationStatus) !== 1) { view.wEnter = lookStyle(nested.lookJson); view.wLook = nested.lookJson || ''; } // 只有开了掷骰的才带;待支付的去订单页,不演
   if (item.wGate) { view.wGate = true; view.wGateText = item.wGateText || ''; } // 只有圣诞票开放前才带
   if (Object.prototype.hasOwnProperty.call(item, 'wNoGame')) view.wNoGame = item.wNoGame === true;
   if (item.wSeat) {
