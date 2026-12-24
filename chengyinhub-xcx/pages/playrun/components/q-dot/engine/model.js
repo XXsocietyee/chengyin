@@ -93,6 +93,8 @@ function Dot(o) {
     const h = g.hy1 - g.top;
     if (!say) {
       const r = { say: '', q: big(S, g.q, h, 84, 13), over: 0 };
+      // 开了掷骰、圆少题面又短：题面加圆不到一屏一半的，题面再放大
+      if (o.again && live().length <= 3 && r.q.h + g.r * 2 < (g.H - g.top - (o.foot || 0)) * 0.5) { const more = big(S, g.q, h, 124, 13); if (more.L.length <= r.q.L.length + 1) r.q = more; }
       const l = r.q.L[r.q.L.length - 1];
       r.over = r.q.h - h;
       if (dot) r.dot = [LX + l[1] + r.q.z * 0.5, g.top + r.q.h - r.q.lh / 2 + r.q.z * 0.3, 0];

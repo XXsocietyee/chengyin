@@ -1,7 +1,7 @@
 'use strict';
 // 手和状态。手感、节奏、数值照搬原型 kinds/choice/kind.js；对错只听外面给的回执。
 // 往下推，上面的一句句压扁；往上推，下面的压扁；往回拉就展开。压到只剩一句再松手，重量落在它身上。
-const { layout } = require('./type.js');
+const { layout, roomy } = require('./type.js');
 const { land, breath, demos } = require('../../q-kit/still.js');
 
 const FLAT = 11;        // 压扁以后剩多高
@@ -31,9 +31,10 @@ function createModel(o) {
   const quick = !!o.quick;       // 没有画布的普通列表：没有东西要演，回执一到就算完
   const opts = o.options.slice(0, MOST);
   const avail = o.bottom - o.top - EDGE * 2;
-  const plan = layout(opts.map((q) => q.label), avail, o.W, o.measure, o.judge !== false);
+  const base = layout(opts.map((q) => q.label), avail, o.W, o.measure, o.judge !== false);
+  const plan = (o.dice === true && !quick && roomy(opts.map((q) => q.label), avail, o.W, o.measure, base)) || base;
   const n = opts.length;
-  const grow = Math.max(0, Math.min(avail - plan.sum, plan.sum * 0.42));
+  const grow = plan.grow != null ? plan.grow : Math.max(0, Math.min(avail - plan.sum, plan.sum * 0.42));
   const g = {
     mat, n, plan, FLAT, EDGE,
     mid: plan.rows.every((q) => q.lines.length < 3 && q.w < 220 && q.lines[0].big),   // 都是短词：居中

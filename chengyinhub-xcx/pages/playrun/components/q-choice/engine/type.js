@@ -108,6 +108,24 @@ function fit(label, size, big, pad, width, measure, reply) {
   return { lines, w, h, need: Math.max(h + pad, reply, pad > 20 ? 52 : 40), ok };
 }
 
+// 开了掷骰、短选项又少：整卷不到空当一半的，字从 64 往下找，每句撑高到 TALL，整卷占到 FILL 上下。390 起才放，窄屏照旧
+const ROOMY = [[64, 1], [56, 1]].concat(SIZES.slice(0, 5));
+const FILL = 0.6, TALL = 180;
+/** 回 {rows, z, big, sum, grow}；东西不少、或者本来就快六成了，回 null */
+function roomy(labels, avail, W, measure, plan, less = 0) {
+  if (W < SMALL || Math.min(avail, plan.sum * 1.42) >= avail * 0.58) return null;
+  for (let i = 0; i < ROOMY.length; i += 1) {
+    const [z, big] = ROOMY[i];
+    const rows = labels.map((t) => fit(t, z, big, PAD[0], W - SIDE - less, measure, 0));
+    if (!rows.every((q) => q.ok && q.lines.length < 2)) continue;
+    const most = Math.min(avail * FILL, TALL * rows.length);
+    rows.forEach((q) => { q.need = Math.max(q.need, REPLY[0]); });
+    const sum = rows.reduce((s, q) => s + q.need, 0);
+    if (sum <= most) return { rows, z, big, sum, tight: false, grow: most - sum };
+  }
+  return null;
+}
+
 /** labels → { rows:[{lines,w,h,need}], z, big, sum, tight }，sum 是最少要多高。less：每行再窄多少 */
 function layout(labels, avail, W, measure, judge, less = 0) {
   const list = W < SMALL ? SLIM : SIZES;
@@ -120,4 +138,4 @@ function layout(labels, avail, W, measure, judge, less = 0) {
   return null;
 }
 
-module.exports = { wrap, fold, tail, balance, split, layout };
+module.exports = { wrap, fold, tail, balance, split, layout, roomy };
