@@ -12,7 +12,8 @@ const STEPS = (() => {
   const STEP = {
     dice: () => OPENING.start(),
     points: () => OPENING.share(),
-    opening: async () => { DOCK.leave(); themeOpening(); const me = S, k = SCR && SCR.querySelector('.op2__black'), bk = BACK(quit, '返回票夹'); off1 = bk; if (k) for (let i = 0; i < 200 && S === me && k.isConnected && !k.classList.contains('off'); i++) await sleep(20); },
+    opening: async () => { DOCK.leave(); themeOpening(); const me = S, k = SCR && SCR.querySelector('.op2__black'), bk = BACK(quit, '返回票夹'); off1 = bk; if (k) k.style.background = 'none';   /* 上一步的画面直接化成地图，中间不黑 */
+      if (k) for (let i = 0; i < 200 && S === me && k.isConnected && !k.classList.contains('off'); i++) await sleep(20); },
     words: async () => { off1 && off1(); off1 = null; openChapter(); },
     story: () => { if (!SCR || !SCR.querySelector('.rd')) { off1 && off1(); off1 = null; const o = ECHO.saved(); o ? ECHO.resume(o) : openChapter(); } }
   };
@@ -42,11 +43,11 @@ const DOCK = (() => {
   let cur = null;
   async function make(dice) {
     drop(); const old = SCR, el = h('div', {class: 'scr dock'}), wc = h('canvas', {class: 'world'}), ch = S.route[0] || {}, W = ph().offsetWidth, H = ph().offsetHeight, D = Math.min(2, 1365 / H), cv = h('canvas', {width: Math.round(W * D), height: Math.round(H * D)}), x = cv.getContext('2d'); el.append(wc); ph().insertBefore(el, old && old.isConnected ? old : $('.sb', ph()));
-    const w = new World(wc, S.fam, {img: ch.img || S.g.cover, mode: 'read', chapter: 0}), me = cur = {el, old, w, cv, W, H, die: null, show() {}}; SCR = el; S.world = w; w.nextShoot = 1e9; w.start(); el._cleanup = () => { w.stop(); if (S && S.world === w) S.world = null; };
+    const w = new World(wc, S.fam, {img: ch.img || S.g.cover, mode: 'read', chapter: 0}), me = cur = {el, old, w, cv, W, H, die: null, show() {}}; SCR = el; S.world = w; w.nextShoot = 1e9; w.t = 0; w.dt = .001; try { w.draw(); } catch (_) {} w.flashAt = w.glowAt = 1e9; w.start();   /* 天在动，但不要流星、不打闪 */ el._cleanup = () => { w.stop(); if (S && S.world === w) S.world = null; };
     let go; me.landed = new Promise(r => { go = r; }); me.go = go;
     if (dice) { ph().classList.add('dz-pre'); OPENING.prep(me); for (let i = 0; i < 60 && cur === me && DICE.cur && DICE.cur.g3 && !DICE.cur.die; i++) await sleep(16); const d = DICE.cur; if (d && d.die && d.X) { /* 骰子这时可能还在往下落，按它停稳的地方算 */ const X = d.X, a = X.proj(d.die.home[0], d.die.r, d.die.home[1]); me.die = {x: a.x, y: a.y, r: DIE._.RAD * X.f() / X.dist(X.Y(.93), X.hz())}; me.show = v => { if (d.die && d.die.vis && !d.late) d.die.vis(v); }; } }
     /* 每一帧把底下那一屏照样画一张。三维那层画完当帧才读得到，所以排在它后面 */
-    const f = () => { if (cur !== me || me.on) return; paint(); requestAnimationFrame(f); }, paint = me.paint = () => { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = getComputedStyle(ph()).getPropertyValue('--bg').trim() || '#000'; x.fillRect(0, 0, cv.width, cv.height); [...el.querySelectorAll('canvas')].concat(DICE.cur && DICE.cur.o.first ? [...DICE.cur.el.querySelectorAll('.pm__3d,.dz__bare,canvas')].slice(0, 1) : []).forEach((c, i) => { try { if (c.width) x.drawImage(c, 0, 0, cv.width, cv.height); } catch (_) {} if (c === wc) shade(x, me); }); };
+    const f = () => { if (cur !== me || me.on) return; paint(); requestAnimationFrame(f); }, paint = me.paint = () => { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = getComputedStyle(ph()).getPropertyValue('--bg').trim() || '#000'; x.fillRect(0, 0, cv.width, cv.height); [...el.querySelectorAll('canvas')].concat(DICE.cur && DICE.cur.o.first ? [...DICE.cur.el.querySelectorAll('.pm__3d,.dz__bare,canvas')].slice(0, 1) : []).forEach((c, i) => { try { if (c.width && c.classList.contains('dz__bare')) { const k = cv.height / H; x.drawImage(c, c.offsetLeft * k, c.offsetTop * k, c.offsetWidth * k, c.offsetHeight * k); } else if (c.width) x.drawImage(c, 0, 0, cv.width, cv.height); } catch (_) {} if (c === wc) shade(x, me); }); };
     requestAnimationFrame(f); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return me;
   }
   /* 顶上那一条压暗，和 stage.js 里的一样 */

@@ -693,6 +693,8 @@ const BACK = (fn, label) => { const t = SCR && SCR.querySelector('.tophd__t'), e
 /* 掷骰这一场：你和阿蓬的较量。它那颗已经掷好，亮在脚边；你把自己的拎起来扔出去，够到它就赢。【较量组】
    DICE.open({need, say, bonus:[{k:'hp'|'pic'|'side', src, n}], from:矩形, first:是不是开局, end:是不是结尾}) → Promise<{n,total,ok,re}>
    外面靠这些：DICE.cur.st（in / wait / roll / sum / show / ask / done）、DICE.cur.cast()、DICE.force。 */
+/* 三维的库没下来时，play3d.js 只剩一个空壳：补上别处要用的几样，故事照走 */
+if (!PLAY3.pic) Object.assign(PLAY3, {pic: () => '', GROUND: {}, groundOf: () => ''});
 const DICE = (() => {
   const CLIP = {idle: [32, 12, 1], walk: [16, 20, 0], sniff: [24, 15, 0], cheer: [14, 15, 0], sad: [16, 10, 1], sleep: [16, 8, 1], talk: [24, 15, 0], poke: [20, 18, 0], walkf: [16, 20, 0], walkr: [16, 20, 0], walks: [16, 20, 0], walkb: [16, 20, 0], walkq: [16, 20, 0]}, CW = 480, CH = 508;
   /* 和宠物模式同一套帧，同一条时间线（PET.actors 负责画） */
@@ -751,7 +753,7 @@ const DICE = (() => {
       if (!g3) { const n = roll(), lucky = !o.first && n < 20 && n <= ST().luck, t = lucky || n === 20 ? n : n + (o.bonus || []).reduce((s, b) => s + b.n, 0); close({n, total: t, ok: lucky || n === 20 || t >= N, re: 0, lucky}); return; }   // 没有 WebGL 时直接给结果，故事照走
       if (o.wait) el.classList.add('dz-dock', 'on'); else requestAnimationFrame(() => el.classList.add('on'));
       const leadPx = Math.max(20, Math.min(34, Math.floor((pm.offsetWidth - 48) / Math.max(1, ...String(o.lead || '').split('\n').map(l => [...l].length)))));
-      const lead = o.lead ? h('p', {class: 'dz__lead', 'aria-label': o.lead.replace(/\n/g, '，')}, ...WRAP.lines(o.lead, (pm.offsetWidth - 48) / leadPx).filter(Boolean).map((l, j) => h('span', {'aria-hidden': 'true'}, ...[...l].map((t, i) => { const e = h('i', {text: t}); e.style.setProperty('--i', i + j * 5); return e; })))) : null; if (lead) { lead.style.fontSize = leadPx + 'px'; if (o.wait) o.wait.then(() => el.isConnected && me.st === 'in' && pm.append(lead)); else pm.append(lead); }
+      const lead = o.lead ? h('p', {class: 'dz__lead', 'aria-label': o.lead.replace(/\n/g, '，')}, ...WRAP.lines(o.lead, (pm.offsetWidth - 48) / leadPx).filter(Boolean).map((l, j) => h('span', {'aria-hidden': 'true'}, ...[...l].map((t, i) => { const e = h('i', {text: t}); e.style.setProperty('--i', i + j * 5); return e; })))) : null; me.lead = lead; if (lead) { lead.style.fontSize = leadPx + 'px'; if (o.wait) o.wait.then(() => el.isConnected && me.st === 'in' && pm.append(lead)); else pm.append(lead); }
       const ord = {hp: 0, pic: 1, clue: 2, side: 3}, bon = (o.bonus || []).slice().sort((a, b) => (ord[a.k] ?? 1) - (ord[b.k] ?? 1)).map(b => { const e = h('span', {class: 'dz__b is-' + b.k, 'aria-label': b.t || ''}), t = b.k === 'clue' && (RUN.R().clue || ''); if (t) e.append(h('span', {class: 'dz__slip'}, h('i', {text: WRAP(t, 7.4)}))); else if (b.src) e.append(h('img', {src: b.src, alt: ''})); else e.innerHTML = STAT_IC.hp; if (b.n > 1) e.append(h('b', {text: '+' + b.n})); b.el = e; return b; }), plus = bon.reduce((s, b) => s + b.n, 0);
       row.append(...bon.map(b => b.el)); if (bon.length > 8) row.classList.add('many');
       const btn = (t, fn, c) => h('button', {class: 'dz__btn ' + (c || ''), text: t, onclick: e => { e.stopPropagation(); vibrate(8); fn(); }});
@@ -760,18 +762,18 @@ const DICE = (() => {
 
       /* 平面骰子：三维的那颗拿不到时用。点一下，原地翻几圈，停在一个数上 */
       function flat(host, at, begin, end) {
-        begin(); me.st = 'wait'; say(o.say, 0); const p = at(), b = h('button', {class: 'dz__dot dz__flat', 'aria-label': '掷'}); b.innerHTML = D20; const pose = (y, s, r) => { b.style.transform = `translate(${p.x - 70}px,${p.y - 70 + y}px) scale(${s}) rotate(${r}deg)`; }; pose(0, .94, 0); host.append(b); if (!still()) b.animate([{opacity: 0, translate: '0 -60px'}, {opacity: 1, translate: '0 0'}], {duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)'});
-        me.cast = () => { if (me.st !== 'wait') return; me.st = 'roll'; b.disabled = true; say(''); vibrate(10); SFX.play('whoosh', {v: .8}); lead && lead.classList.add('bye'); const n = roll(), r = me.got = {n, total: n, ok: n >= N, re: 0, lucky: false}, T = still() ? 1 : 1100, t0 = now(), num = h('b'); b.append(num);
-          const f = () => { if (!el.isConnected || me.cut) return; const u = Math.min(1, (now() - t0) / T), k = 1 - Math.pow(1 - u, 3); num.textContent = String(u < 1 ? 1 + Math.floor(k * 61) % 20 : n); num.style.transform = `rotate(${-(k * 1080)}deg)`; pose(-Math.abs(Math.sin(k * Math.PI * 2)) * 60 * (1 - k), .94, k * 1080); if (u < 1) return requestAnimationFrame(f); me.st = 'done'; SFX.cue('slam'); vibrate(26); b.classList.add('done'); setTimeout(() => { if (el.isConnected && !me.cut) end(r); }, still() ? 200 : 800); }; f(); };
-        b.addEventListener('click', e => { e.stopPropagation(); me.cast(); }); me.die0 = {pose, p};
+        begin(); me.st = 'wait'; say(o.say, 0); const b = h('button', {class: 'dz__dot dz__flat', 'aria-label': '掷'}); b.innerHTML = D20; let L = [0, 0]; const pose = (y, r) => { const p = at(); L = [y, r]; b.style.transform = `translate(${p.x - 70}px,${p.y - 70 + y}px) scale(${p.r / 66 * .94}) rotate(${r}deg)`; }, stay = () => { if (!b.isConnected) return; pose(...L); requestAnimationFrame(stay); }; pose(0, 0); host.append(b); stay(); if (!still()) b.animate([{opacity: 0, translate: '0 -60px'}, {opacity: 1, translate: '0 0'}], {duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)'});
+        me.cast = () => { if (me.st !== 'wait') return; me.st = 'roll'; b.disabled = true; say(''); vibrate(10); SFX.play('whoosh', {v: .8}); me.lead && me.lead.classList.add('bye'); const n = roll(), r = me.got = {n, total: n, ok: n >= N, re: 0, lucky: false}, T = still() ? 1 : 1100, t0 = now(), num = h('b'); b.append(num);
+          const f = () => { if (!el.isConnected || me.cut) return; const u = Math.min(1, (now() - t0) / T), k = 1 - Math.pow(1 - u, 3); num.textContent = String(u < 1 ? 1 + Math.floor(k * 61) % 20 : n); num.style.transform = `rotate(${-(k * 1080)}deg)`; pose(-Math.abs(Math.sin(k * Math.PI * 2)) * 60 * (1 - k), k * 1080); if (u < 1) return requestAnimationFrame(f); me.st = 'done'; SFX.cue('slam'); vibrate(26); b.classList.add('done'); setTimeout(() => { if (el.isConnected && !me.cut) end(r); }, still() ? 200 : 800); }; f(); };
+        b.addEventListener('click', e => { e.stopPropagation(); me.cast(); }); 
       }
       /* 连三维都没有：同一块地上，阿蓬和骰子都画成平的，后面收纸条、分点还是原来那几屏 */
       function bare() {
-        const W = pm.offsetWidth, H = pm.offsetHeight, y0 = H * .62, dot = {x: W / 2, y: y0 + 50, r: 66}, cv = a.cv; cv.className = 'dz__bare'; cv.style.cssText = `width:200px;left:${W / 2 - 130}px;top:${H * .4 - 90}px`; pm.prepend(cv); host0(); el.classList.add('dz-dock', 'on'); a.set('idle');
+        const W = pm.offsetWidth, H = pm.offsetHeight, dot = {x: W / 2, y: H * .53, r: 66}, cv = a.cv; cv.className = 'dz__bare'; cv.style.cssText = `width:200px;left:${W / 2 - 130}px;top:${dot.y - 262}px`; pm.prepend(cv); host0(); el.classList.add('dz-dock', 'on'); a.set('idle');
         const later = (ms, fn) => setTimeout(() => el.isConnected && !me.cut && fn(), still() ? Math.min(ms, 120) : ms), tween = (ms, f, done) => { const t0 = now(), k = () => { if (!el.isConnected || me.cut) return; const u = still() ? 1 : Math.min(1, (now() - t0) / ms); f(u); u < 1 ? requestAnimationFrame(k) : done && done(); }; k(); }, no = () => 0, X = new Proxy({}, {get: () => no});
         const btn = (t, fn, c) => h('button', {class: 'dz__btn ' + (c || ''), text: t, onclick: e => { e.stopPropagation(); vibrate(8); fn(); }}), K = {at: () => dot, pos: {x: 0, y: 0, z: 0}, r: 2};
         const x = {bare: 1, X, K, rival: null, turn: no, HOME: [0, 0], local: () => [10, 0], ground: () => [0, 0], say, act, row, foot, pm, el, btn, later, tween, lob: (e, x, y, ms, s, done) => done(), cam: no, raw: (k, ms) => a.set(k, ms), view: no, heat: no, foe: no, close: () => close(me.r), me, still};
-        (o.wait || Promise.resolve()).then(() => later(400, () => { const l = o.lead ? h('p', {class: 'dz__lead', text: WRAP(o.lead, 9)}) : null; if (l) { l.style.cssText = 'font-size:32px;white-space:pre'; pm.append(l); } bub.style.transform = `translate(${W / 2 - 60}px,${H * .4 - 150}px)`; flat(pm, () => dot, no, r => { l && l.remove(); me.r = r; o.after(r, x); }); }));
+        (o.wait || Promise.resolve()).then(() => later(400, () => { const l = o.lead ? h('p', {class: 'dz__lead', text: WRAP(o.lead, 9)}) : null; me.lead = l; if (l) { l.style.cssText = 'font-size:32px;white-space:pre'; pm.append(l); } bub.style.transform = `translate(${W / 2 - 60}px,${Math.max(104, dot.y - 312)}px)`; flat(pm, () => dot, no, r => { l && l.remove(); me.r = r; o.after(r, x); }); }));
       }
       function host0() { const K = STAGE.ink && STAGE.ink(); if (K) Object.entries(K).forEach(([k, v]) => pm.style.setProperty('--' + k, v)); }
 
@@ -1295,7 +1297,7 @@ over(dc,min(1.,g1*1.25)*da);A.a*=rise;gl_FragColor=A;}`;
   function paperTex() { const k = pal() in PAPER ? pal() : 'white'; if (TEX[k]) return TEX[k]; const c = h('canvas', {width: 1024, height: 2048}), x = c.getContext('2d'); x.scale(1024 / 410, 2048 / 864); x.drawImage(paperTexture(k, 410, 864), 0, 0, 410, 864); if (PAPER[k].ruled) drawRules(x, 410, 864); const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.MirroredRepeatWrapping; t.anisotropy = 8; return TEX[k] = t; }
 
   function skin(gk) { // 掷骰那一场用的颜色：全部从故事现在的样子里取
-    const L = look(), c = shot(24, 52), top = avg(c, .08, .3), low = avg(c, .45, .98), b = lum(low) > .22, ink = rgb(css('--ink')), P = PLAY3.GROUND[gk], up = mix(low, b ? [255, 255, 255] : ink, b ? .5 : .34);
+    const L = look(), c = shot(24, 52), top = avg(c, .08, .3), low = avg(c, .45, .98), b = lum(low) > .22, ink = rgb(css('--ink')), P = (PLAY3.GROUND || {})[gk], up = mix(low, b ? [255, 255, 255] : ink, b ? .5 : .34);
     const v = n => css('--' + n); return {b, low, top, ink, G: {...P, t: L === 'paper' ? 0 : L === 'survival' ? 2 : 1, sky: hex(top), g1: hex(up), g2: hex(mix(low, b ? [90, 90, 100] : [255, 255, 255], .3)), face: v('ink'), acc: v('acc'), sh: hex(mix(low, [0, 0, 0], b ? .72 : .9)), so: b ? .3 : .5, cap: 0, ref: 0, dust: [hex(up), 0, .5, 0], ink: {bg: v('bg'), ink: v('ink'), popc: v('popc'), ctl: v('ctl'), acc: v('acc'), dim: v('dim'), mute: v('mute')}}};
   }
 
@@ -1405,7 +1407,8 @@ const STEPS = (() => {
   const STEP = {
     dice: () => OPENING.start(),
     points: () => OPENING.share(),
-    opening: async () => { DOCK.leave(); themeOpening(); const me = S, k = SCR && SCR.querySelector('.op2__black'), bk = BACK(quit, '返回票夹'); off1 = bk; if (k) for (let i = 0; i < 200 && S === me && k.isConnected && !k.classList.contains('off'); i++) await sleep(20); },
+    opening: async () => { DOCK.leave(); themeOpening(); const me = S, k = SCR && SCR.querySelector('.op2__black'), bk = BACK(quit, '返回票夹'); off1 = bk; if (k) k.style.background = 'none';   /* 上一步的画面直接化成地图，中间不黑 */
+      if (k) for (let i = 0; i < 200 && S === me && k.isConnected && !k.classList.contains('off'); i++) await sleep(20); },
     words: async () => { off1 && off1(); off1 = null; openChapter(); },
     story: () => { if (!SCR || !SCR.querySelector('.rd')) { off1 && off1(); off1 = null; const o = ECHO.saved(); o ? ECHO.resume(o) : openChapter(); } }
   };
@@ -1435,11 +1438,11 @@ const DOCK = (() => {
   let cur = null;
   async function make(dice) {
     drop(); const old = SCR, el = h('div', {class: 'scr dock'}), wc = h('canvas', {class: 'world'}), ch = S.route[0] || {}, W = ph().offsetWidth, H = ph().offsetHeight, D = Math.min(2, 1365 / H), cv = h('canvas', {width: Math.round(W * D), height: Math.round(H * D)}), x = cv.getContext('2d'); el.append(wc); ph().insertBefore(el, old && old.isConnected ? old : $('.sb', ph()));
-    const w = new World(wc, S.fam, {img: ch.img || S.g.cover, mode: 'read', chapter: 0}), me = cur = {el, old, w, cv, W, H, die: null, show() {}}; SCR = el; S.world = w; w.nextShoot = 1e9; w.start(); el._cleanup = () => { w.stop(); if (S && S.world === w) S.world = null; };
+    const w = new World(wc, S.fam, {img: ch.img || S.g.cover, mode: 'read', chapter: 0}), me = cur = {el, old, w, cv, W, H, die: null, show() {}}; SCR = el; S.world = w; w.nextShoot = 1e9; w.t = 0; w.dt = .001; try { w.draw(); } catch (_) {} w.flashAt = w.glowAt = 1e9; w.start();   /* 天在动，但不要流星、不打闪 */ el._cleanup = () => { w.stop(); if (S && S.world === w) S.world = null; };
     let go; me.landed = new Promise(r => { go = r; }); me.go = go;
     if (dice) { ph().classList.add('dz-pre'); OPENING.prep(me); for (let i = 0; i < 60 && cur === me && DICE.cur && DICE.cur.g3 && !DICE.cur.die; i++) await sleep(16); const d = DICE.cur; if (d && d.die && d.X) { /* 骰子这时可能还在往下落，按它停稳的地方算 */ const X = d.X, a = X.proj(d.die.home[0], d.die.r, d.die.home[1]); me.die = {x: a.x, y: a.y, r: DIE._.RAD * X.f() / X.dist(X.Y(.93), X.hz())}; me.show = v => { if (d.die && d.die.vis && !d.late) d.die.vis(v); }; } }
     /* 每一帧把底下那一屏照样画一张。三维那层画完当帧才读得到，所以排在它后面 */
-    const f = () => { if (cur !== me || me.on) return; paint(); requestAnimationFrame(f); }, paint = me.paint = () => { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = getComputedStyle(ph()).getPropertyValue('--bg').trim() || '#000'; x.fillRect(0, 0, cv.width, cv.height); [...el.querySelectorAll('canvas')].concat(DICE.cur && DICE.cur.o.first ? [...DICE.cur.el.querySelectorAll('.pm__3d,.dz__bare,canvas')].slice(0, 1) : []).forEach((c, i) => { try { if (c.width) x.drawImage(c, 0, 0, cv.width, cv.height); } catch (_) {} if (c === wc) shade(x, me); }); };
+    const f = () => { if (cur !== me || me.on) return; paint(); requestAnimationFrame(f); }, paint = me.paint = () => { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = getComputedStyle(ph()).getPropertyValue('--bg').trim() || '#000'; x.fillRect(0, 0, cv.width, cv.height); [...el.querySelectorAll('canvas')].concat(DICE.cur && DICE.cur.o.first ? [...DICE.cur.el.querySelectorAll('.pm__3d,.dz__bare,canvas')].slice(0, 1) : []).forEach((c, i) => { try { if (c.width && c.classList.contains('dz__bare')) { const k = cv.height / H; x.drawImage(c, c.offsetLeft * k, c.offsetTop * k, c.offsetWidth * k, c.offsetHeight * k); } else if (c.width) x.drawImage(c, 0, 0, cv.width, cv.height); } catch (_) {} if (c === wc) shade(x, me); }); };
     requestAnimationFrame(f); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return me;
   }
   /* 顶上那一条压暗，和 stage.js 里的一样 */
@@ -4012,7 +4015,7 @@ MORPH.of.cyber = (() => {
       if (rest.length) { x.save(); x.beginPath(); rrect(x, tk.x, tk.y, tk.w, tk.h, tk.r); x.clip(); for (const e of rest) { const X = tk.x + e.x, Y = tk.y + e.y, li = seg(u, e.l0, e.l0 + .03) * (1 - .62 * seg(u, e.l0 + .03, e.l0 + .12)), on = li * (.8 + .2 * Math.sin(nw * 1.7 + e.ph)) + wob * .22 * Math.max(0, Math.sin(ph * 2.2 + e.ph)), n = e.n ? C.ac : C.ac2, g = gap * seg(u, e.l0, e.l0 + .06); if (u > .1) x.drawImage(face, e.x * L.D, e.y * L.D, e.w * L.D, e.h * L.D, X + g, Y + g, e.w - g * 2, e.h - g * 2); if (on > .01) { x.fillStyle = ca(mc(n, [255, 255, 255], .2), on * .42); x.fillRect(X + g, Y + g, e.w - g * 2, e.h - g * 2); x.strokeStyle = ca(mc(n, [255, 255, 255], .5), on * .95); x.lineWidth = 1.1; x.strokeRect(X + g + .5, Y + g + .5, e.w - g * 2 - 1, e.h - g * 2 - 1); } } x.restore(); }
       /* 正在飞的：远的先画 */
       fly.map(e => { const t = seg(u, e.t0, e.t0 + e.du), m = t * t * (1.7 - .7 * t), y = E.in2(t), hop = Math.sin(Math.PI * t), z = mix(e.P[2], e.s.z, m); return {e, t, z, P: [mix(e.P[0], e.s.x, m), mix(e.P[1], 0, y) + hop * 5.5 + wob * Math.sin(ph * 1.7 + e.ph) * .5 * hop, z], q: e.q * E.io(clamp(t * 1.06, 0, 1)) + wob * Math.sin(ph * 1.3 + e.ph) * .16 * hop, v: e.v * hop, m}; }).sort((a, b) => b.z - a.z).forEach(o => { const e = o.e; brick(x, K, o.P, mix(e.w * k / 2, BW / 2, o.m), mix(e.h * k / 2, BH / 2, o.m), .55 * seg(o.t, 0, .15) * (1 - seg(o.t, .85, 1)) + .01, o.q, o.v, skin(x, C, e, .35 + .65 * Math.sin(Math.PI * Math.min(1, o.t * 1.1)), face, L.D)); });
-const dk = seg(u, .8, .97, E.io); if (dk > 0) { x.globalAlpha = dk; x.drawImage(c.dock.cv, 0, 0, c.W, c.H); x.globalAlpha = 1; }   /* 砖铺齐了，底下就是掷骰的那块地：阿蓬和骰子走到光里来 */
+const dk = seg(u, .8, .97, E.io); if (dk > 0 && c.dock.die) { x.globalAlpha = dk; x.drawImage(c.dock.cv, 0, 0, c.W, c.H); x.globalAlpha = 1; }   /* 砖铺齐了，底下就是掷骰的那块地：阿蓬和骰子走到光里来 */
     }
     return {frame, wait(n) { if (l) { const d = Math.min(50, n - l) / 1000; ph += d; amp = Math.min(1, amp + d * 1.6); } l = n; }};
   }

@@ -343,7 +343,7 @@ body.tw{background:#101012}
 #ph>.dz-back{transition:opacity .3s}#ph .scr.dock{background:var(--bg);opacity:1!important}#ph .scr.dock.fade-out{animation:none!important;z-index:0}
 #ph .dz.stay :is(.dz__foot,.dz__lead,.pm__bub){opacity:0!important;pointer-events:none!important;transition:opacity .25s}#ph .dz.stay{pointer-events:none!important}
 /* 平面骰子 */
-.dz__flat{padding:0;border:0;background:none;pointer-events:auto!important;cursor:pointer;-webkit-tap-highlight-color:transparent}.dz__flat b{position:absolute;inset:0;display:grid;place-items:center;font:800 40px/1 var(--ui);color:#fff}.dz__flat:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:30px}
+.dz__flat{padding:0;border:0;background:none;pointer-events:auto!important;cursor:pointer;-webkit-tap-highlight-color:transparent}.dz__flat b{position:absolute;inset:0;display:grid;place-items:center;font:800 40px/1 var(--ui);color:var(--ink)}.dz__flat:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:30px}
 .dz__bare{position:absolute;left:0;top:0;pointer-events:none}
 /* 字先出来的时候只有字：故事页的顶栏、阿蓬、天色一帧都不先露，放出整页时才淡进来 */
 #ph .scr.cin:not(.cin-hud) :is(.tophd,.hud2,.gauge,.lamp,.seals,.fl,.eggb),#ph .scr.cin:not(.cin-hud)>:is(.pt,.fl,.eggb){opacity:0!important;pointer-events:none!important;transition:none!important}#ph .scr.cin:not(.cin-bg) :is(canvas.world,.fxl,.world--city){opacity:0!important;transition:none!important}#ph .scr.cin.cin-hud>.pt{transition:opacity .9s}
