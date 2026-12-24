@@ -56,7 +56,7 @@ const methods = {
     if (near && !wrote) this._seatT = setTimeout(() => this._seatGate(), LOOK)
   },
   _seatOff() {
-    clearTimeout(this._seatT)
+    if (this._seatT) clearTimeout(this._seatT)
     if (this._seatIO) { try { this._seatIO.disconnect() } catch (e) { /* 已经断开 */ } }
     this._seatIO = null; this._seatIn = false
     this._diceSet({ gate: false })

@@ -31,7 +31,7 @@ Component({
         this._key = key;
         Object.assign(more, { vars: skinVars(look, pal) + ';' + L.vars(L.tint(look, pal)), dial: L.dial(look, pal), z: { w: s.w, h: s.h, ds: s.ds, pad: s.pad, rad: ['paper', 'cyber'].includes(look) ? 3 : L.RAD[look], two: d.s === 'noloc', thin: look === 'stardust' } });   // 撕边、切角画在图里，里面那层只要不露出方角
       }
-      if (more.vars) L.art(look, pal, s.w, s.h).then((art) => { if (this._up && this._key === key) this.setData({ art }); });
+      if (more.vars) L.art(look, pal, s.w, s.h).then((art) => { if (this._up && this._key === key) this.setData({ art }, () => { if (this._sky) this._sky.late(); }); });
       const was = this._was, z = more.z || this.data.z, go = this._go(was, d, z); this._was = { mode: d.mode, id: d.id, x: d.x, y: d.y, needle: d.needle, key: this._key, seat: d.seat };
       if (go && !this._sky) more.go = go;
       if (!this._sky && go && go.roll !== undefined) this._rollWeb(go);
