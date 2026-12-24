@@ -1,6 +1,7 @@
 const sendRecovery = require('../../../shared/utils/im-send-recovery.js');
 const { toTimestamp, chinaDateKey, chinaParts } = require('../../../../utils/datetime');
 const { isRecordList, isBizOk } = require('../../../../utils/response-shape.js');
+const farImg = require('../../../../utils/far-img.js');
 const { decodeDisplayText } = require('../../../../utils/display-text.js');
 const { showPermissionGuide } = require('../../../../utils/location/location-manager.js');
 const { auditDetailUrl, shapeAuditDetail, shouldLoadAuditDetail, isRetryableAuditError } = require('./audit-detail.js');
@@ -43,6 +44,7 @@ Page({
   _closedReturnPath: '/subpackageB/pages/im/list/index',
   _blockedByMe: false,
   data: {
+    far: {},   // 线上的默认图,取好才有
     // L08-139(业主默认 A):平台通知默认最多 3 行,点一下展开全文、再点收起;按消息 id 记
     openNotices: {},
     // 城瘾小助手(系统会话)顶部的「我的举报」入口:有举报进度通知才出现,读不到也照常给入口
@@ -136,6 +138,7 @@ Page({
     this.setData({ reviewResult: null, reviewDetail: null });
     this._disposed = false;
     this._hidden = false;
+    farImg.fill(this, { free: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png' });
     this._pendingClear = null;
     this._pendingBlock = null;
     this._reportInFlight = null;

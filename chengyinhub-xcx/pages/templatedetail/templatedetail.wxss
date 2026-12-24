@@ -316,6 +316,8 @@ page {
 
 /* V-11 R2(2026-10-29 业主「简介 规则 验证 用上合适的 3d 的 icon」):分节标题图标换成
    Fluent Emoji 3D(MIT,见 art/3d/README.md);彩色图不着色;「评价」暂无合适的 3D 星,仍用上面的线性 star。 */
+/* 图没取到时的底:同一个位置、同样大小 */
+.xb-section-ico--wait { border-radius: 50%; background: var(--cy-color-skeleton-base); }
 .xb-section-ico {
   width: 40rpx; /* ds-ok: 3D 彩图比 30rpx 线性图标视觉更轻,放大一档与标题字同高 */
   height: 40rpx; /* ds-ok: 同上 */
