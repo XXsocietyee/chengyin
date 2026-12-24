@@ -50,7 +50,7 @@ test('结局讲完接着演护照：站名、票上的字都给到，按返回�
   assert.equal(w.page._diceBack(), true); await w.until(() => w.scene === 'read', '返回接住'); w.page._diceTail(); await w.until(() => w.scene === 'passport', '再点还能看')
   const pages = global.getCurrentPages, wxBack = wx.navigateBack, wxTo = wx.redirectTo, went = []; t.after(() => { global.getCurrentPages = pages; wx.navigateBack = wxBack; wx.redirectTo = wxTo })
   wx.navigateBack = (o) => went.push(o.delta); wx.redirectTo = (o) => { went.push(o.url); o.fail({}) }
-  global.getCurrentPages = () => [{ route: 'subpackageMember/signup/index' }, { route: 'pages/play/index' }]; w.stage.c.onDone({ currentTarget: { dataset: { part: 'run-passport' } }, detail: {} }); await sleep(20); assert.deepEqual(went, [1], '票夹就在下面，退回去')
+  global.getCurrentPages = () => [{ route: 'subpackageMember/signup/index' }, { route: 'pages/play/index' }]; w.stage.c.onDone({ currentTarget: { dataset: { part: 'run-passport' } }, detail: {} }); await sleep(20); assert.deepEqual(went, [1], '票夹就在下面，退回去'); assert.equal(w.page._diceBack(), true, '正在走，返回不算'); w.page._diceHome = false   // 假的退回去没有真的走，放开再试下一种
   global.getCurrentPages = () => [{ route: 'pages/play/index' }]; w.stage.c.onDone({ currentTarget: { dataset: { part: 'run-passport' } }, detail: {} }); await sleep(20); assert.match(went[1], /^\/subpackageMember\/signup\/index\?topicId=/); await w.until(() => w.scene === 'read', '走不了就回到故事最后，不卡在那一格')
   const store = w.kept(); w.close(); const b = await open({ ...go, user: w.user, done: w.done, store }); t.after(() => b.close()); await b.enter(); await b.until(() => b.scene === 'ending', '再进来'); await b.tap('story-ending'); await b.until(() => b.scene === 'card', '纪念卡')
 })

@@ -19,6 +19,7 @@ const diceBar = require('./dice-bar.js'), dicePet = require('./dice-pet.js'), le
 const STAGE = 'page'
 const WAIT = 20000   // 骰子最多等这么久。分包还没来：问要不要再试；来了却没连上：换按钮版
 const BOOT = 8000    // 分包来得晚，也留够这么久给它开局
+const HOME_WAIT = 3000   // 回票夹叫了这么久页面还在，当没换成
 const RETRY = 1000   // 取失败了，隔这么久自己再取一次
 const OFF = { on: false }
 const PALS = ['red', 'yellow', 'blue', 'white']
@@ -304,11 +305,14 @@ function methods(req, tools) {
     storyContinuous.markSeen(this._runSessionScope(), 'dice-passport')   // 再进来看记录就是纪念卡，那里有记录、分享、再走一条线
     this._diceHome = true
     const { back } = this._diceKit.wallet, hand = this._diceWallet && this._diceWallet.hand(this._boundPlayOwner())
-    releaseNativeBackGuards(() => back(this.data, hand).then(() => this._diceLeft(), () => {
+    const stay = () => {
+      clearTimeout(this._diceHomeT)
       if (!this._diceHome || this._playDisposed) return
       this._diceLeft(); this._diceHome = false
       this._diceTell('back'); tools.toast('跳转失败')
-    }))
+    }
+    this._diceHomeT = setTimeout(stay, HOME_WAIT)
+    releaseNativeBackGuards(() => back(this.data, hand).then(() => this._diceLeft(), stay))
   },
   /** 这一局收尾，只收一次 */
   _diceLeft() { if (this._diceHome !== true) return; this._diceHome = 'left'; this._endRunSession() },
@@ -327,7 +331,7 @@ function methods(req, tools) {
     this._orderDone('dice')
   },
   _diceFree() {
-    this._diceLeft()
+    this._diceLeft(); clearTimeout(this._diceHomeT)
     if (this._diceT) clearTimeout(this._diceT)
     if (this._diceLate) clearTimeout(this._diceLate)
     if (this._diceNext) clearTimeout(this._diceNext)
