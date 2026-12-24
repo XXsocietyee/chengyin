@@ -2246,7 +2246,6 @@
   {"file": "scripts/dice-shot/sample/card/index.wxss", "selector": ".fade", "decl": "transition: opacity 400ms linear", "reason": "2026-12-23 掷骰分包的新文件，基线里没有，只在新一局里用，不改已有画面"},
   {"file": "scripts/dice-shot/sample/card/index.wxss", "selector": ".fade.is-gone", "decl": "opacity: 0", "reason": "2026-12-23 掷骰分包的新文件，基线里没有，只在新一局里用，不改已有画面"},
   {"file": "scripts/dice-shot/sample/card/more.wxss", "selector": ".row", "decl": "line-height: 44rpx", "reason": "2026-12-23 掷骰分包的新文件，基线里没有，只在新一局里用，不改已有画面"},
-  {"file": "scripts/dice-shot/sample/card/more.wxss", "selector": ".row", "decl": "animation: slide 1s linear", "reason": "2026-12-23 掷骰分包的新文件，基线里没有，只在新一局里用，不改已有画面"},
   {"file": "scripts/dice-shot/sample/card/more.wxss", "selector": "@keyframes slide > from", "decl": "transform: translateX(100px)", "reason": "2026-12-23 掷骰分包的新文件，基线里没有，只在新一局里用，不改已有画面"},
   {"file": "scripts/dice-shot/sample/card/more.wxss", "selector": "@keyframes slide > to", "decl": "transform: translateX(0)", "reason": "2026-12-23 掷骰分包的新文件，基线里没有，只在新一局里用，不改已有画面"},
   {"file": "scripts/dice-shot/sample/card/more.wxss", "selector": "@supports (display: grid) > .title", "decl": "font-size: 1px", "reason": "2026-12-23 掷骰分包的新文件，基线里没有，只在新一局里用，不改已有画面"},
