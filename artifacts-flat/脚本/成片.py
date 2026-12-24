@@ -10,10 +10,10 @@ lin = lambda v: np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4); s
 def rd(p, want='Combined'):
     g = {k: v.pixels for q in OpenEXR.File(p, separate_channels=True).parts for k, v in ((q.name() + '|' + k, v) for k, v in q.channels.items())}; return np.stack([next(v for k, v in g.items() if want in k and k[-1] == c) for c in 'RGB'], -1).astype('f4')
 def shoulder(l, a=.80): return np.where(l > a, a + (1 - a) * (1 - np.exp(-(l - a) / (1 - a))), l)
-Z = .3294; CX, CY = 725, 1320      # 390×844 的屏上，一个图像素是 Z 个点；光的中心
+Z = .3294; CX, CY = 610, 1310      # 390×844 的屏上，一个图像素是 Z 个点；光的中心
 def pool(rate=.053, soft=95):
     """光往外暗多少（取过对数）：竖着每 20 点最多暗 rate，中心附近是圆的；往左右慢一些"""
-    y, x = np.mgrid[:H, :W].astype('f4'); v = np.hypot((y - CY), (x - CX) * np.where(x < CX, .40, .50)); return np.where(y < CY, .053, rate) / (20 / Z) * (np.sqrt(v * v + soft * soft) - soft)
+    y, x = np.mgrid[:H, :W].astype('f4'); v = np.hypot((y - CY), (x - CX) * np.where(x < CX, .12, .42)); return np.where(y < CY, .053, rate) / (20 / Z) * (np.sqrt(v * v + soft * soft) - soft)
 def big(p, k):
     a = rd(p, k); return cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC) if a.shape[0] != H else a
 def grade(p):
@@ -21,9 +21,11 @@ def grade(p):
     st = np.asarray(Image.open(f'{TX}/story-{p}.png').convert('RGB'), 'f4').mean((0, 1)); low = (slice(2100, 3000), slice(200, 1200)); rest = rest * (lin(st / 255) / rest[low].mean((0, 1))); 
     def rows(q):      # 纸面本身一行一行平均多亮（远近凹凸不一样，会差一点），除掉它，暗下去的快慢才只由灯定
         v = (q[:, 200:1200] @ LUM).mean(1).astype('f4'); v[:960] = v[960:1000].mean(); return cv2.GaussianBlur(np.repeat(v[:, None], 3, 1), (0, 0), 40, borderType=cv2.BORDER_REPLICATE)[:, :1]
+    on = np.clip((key @ LUM) / (rows(key) * .6), 0, 1)[..., None]      # 这个像素有几成是地：楼脚的边是软的
+    if p != 'default': key = key * (rest[low].mean((0, 1)) / key[low].mean((0, 1))); rest = rest * (1 - .55 * on)      # 浅纸的地有一半多是那盏侧灯给的，哪儿都擦得出毛面；颜色还是故事页那张纸
+    ao = cv2.GaussianBlur(ao, (0, 0), 10, sigmaY=3); ao = np.clip(ao / np.median(ao[1300:2000]), .5, 1); touch = on * ao[..., None] ** 1.6 + (1 - on) * (1 if p == 'default' else .74)      # 楼脚下贴着地的那圈影子，只落在地上；浅纸的城和天压暗一档，灯不照那边
     K, R = rows(key), rows(rest)
-    ao = cv2.GaussianBlur(ao, (0, 0), 10, sigmaY=3); ao = np.clip(ao / np.median(ao[1300:2000]), 0, 1); on = (key.max(-1) > 1e-6); touch = np.where(on, ao ** 1.6, 1 if p == 'default' else .74)[..., None]      # 楼脚下贴着地的那圈影子，只落在地上；浅纸的城和天压暗一档，灯不照那边
-    f0, u = float(st @ LUM), pool(); old = np.asarray(paste([glob.glob(f'{OLD}/paper-{p}-{n}-*.webp')[0] for n in CUT])).astype('f4'); need = float((old[PET] @ LUM).mean()) + 1.5; pk = max(need, f0) + 12
+    f0, u = float(st @ LUM), pool(); old = np.asarray(paste([glob.glob(f'{OLD}/paper-{p}-{n}-*.webp')[0] for n in CUT])).astype('f4'); need = float((old[PET] @ LUM).mean()) + dict(default=7, blue=9, yellow=9).get(p, 1.5); need = need if p == 'default' else max(need, f0 + 7); pk = max(need, f0) + 12
     fix = np.ones((H, W), 'f4')
     for _ in range(9):      # 中心多亮：让宠物站的那一带平均不低于旧图
         c0 = pk if p == 'default' else 120; T0 = 33 + 2 * np.log1p(np.exp((c0 * np.exp(-u) - 33) / 2)); mask = (T0 - 33) / (c0 - 33); T = f0 + (pk - f0) * mask      # 五色同一盏灯、同一个形状，只差中心和最暗处隔多远

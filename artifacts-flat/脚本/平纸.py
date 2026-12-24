@@ -3,7 +3,7 @@
 key 只有主光照在地上，rest 是其余的光、城和后面那面；两张在 成片.py 里合，灯照出多大一片在那里定。
 单位：x 右，y 往远，z 上；眼睛 (0,0,9.6) 平视，和 run-ground/lens.js 一份。"""
 import sys, math, time, numpy as np, bpy
-A = dict(a.split('=') for a in sys.argv[2:]); OUT = sys.argv[1]; PAL = A.get('pal', 'default'); K = float(A.get('k', 1)); T0 = time.time(); DARK = PAL == 'default'; KEYED = A.get('pass', 'rest') == 'key'; DEEP = float(A.get('deep', .014 if DARK else .0065))
+A = dict(a.split('=') for a in sys.argv[2:]); OUT = sys.argv[1]; PAL = A.get('pal', 'default'); K = float(A.get('k', 1)); T0 = time.time(); DARK = PAL == 'default'; KEYED = A.get('pass', 'rest') == 'key'; DEEP = float(A.get('deep', .014 if DARK else .009))
 S = 1220 / 390; W, H = 1400, 3100; F = 603 * max(.72, 867 / 844) * S; HOR = (200 + (867 - 350) * .1) * S; EYE = 9.6; PT = 32    # 地上一格 = 故事页 32 点，屏正中那一带纤维正好一样大
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 def raw(name, V, Q, mat):
