@@ -7,7 +7,7 @@ const HINT_MS = 5000;     // 自己接手以后五秒没动，示范一次
 const REST_MS = 600;      // 到底以后停过这么久，再往上推一下也算收下（原型 way）
 const GUARD = 27000;      // 总控等满 30 秒就当组件坏了，停着不动也得在那以前让开
 /* 上面那段路的曲线（网页是三次缓入缓出，按滑动距离算），误差不到百分之一 */
-const MOVE = 'cubic-bezier(.716,-.066,.839,.763)', FADE = 'cubic-bezier(.582,.238,.748,.741)';
+const MOVE = 'var(--cy-ease-ending-off)', FADE = 'var(--cy-ease-ending-dim)';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 

@@ -419,6 +419,11 @@ page {
   --cy-ease-card-fill:  cubic-bezier(.1,.7,.3,1);     /* 存图时按钮里那条走着的底 */
   --cy-ease-run-back:   cubic-bezier(.3,.7,.2,1);    /* 掷骰、分点按返回时退场 */
   --cy-ease-ending:     cubic-bezier(.5,0,.3,1);      /* 结局整屏换字 */
+  --cy-ease-ending-off: cubic-bezier(.716,-.066,.839,.763);  /* 结局的旧字飞走 */
+  --cy-ease-ending-dim: cubic-bezier(.582,.238,.748,.741);   /* 旧字飞走时淡掉 */
+  --cy-ease-way:        cubic-bezier(.5,0,.15,1);     /* 路口那句飞到新标题 */
+  --cy-ease-slab:       cubic-bezier(.3,.8,.3,1);     /* 题面的字牌挪位 */
+  --cy-ease-type-off:   cubic-bezier(.4,0,.8,.4);     /* 填字的字条收走 */
   /* —— 弹簧三档(2026-12-05 业主批准的 liquid-rebound 原型 design/prototypes/motion-components) ——
    * 曲线 + 时长成对用:transition: transform var(--cy-motion-spring) var(--cy-spring)。
    * 手势弹簧(WXS 逐帧积分)用同档的 stiffness / damping / mass,镜像在 utils/wxs/spring.wxs 与

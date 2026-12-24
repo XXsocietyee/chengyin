@@ -415,7 +415,7 @@ function fillField(G, f, oy, paper) {
   return grow;
 }
 
-// CSS 的过渡曲线 cubic-bezier(a, b, c, d)。网页换纸用的是 CSS 过渡
+// CSS 的过渡曲线 三次贝塞尔 (a, b, c, d)。网页换纸用的是 CSS 过渡
 function curve(a, b, c, d) {
   const at = (p, q, t) => 3 * (1 - t) * (1 - t) * t * p + 3 * (1 - t) * t * t * q + t * t * t;
   return (x) => {
