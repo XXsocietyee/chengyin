@@ -32,7 +32,7 @@ function dress(part, run, page = {}) {
   if (part.name === 'run-pet') return { ...page.petAt, ...d };
   if (part.name === 'story-ending') return { ...page.ending, ...d };
   if (part.name === 'run-map') return { ...trail((page.passport || {}).play, (u) => { const a = petArt(run.pet, u); return { ...a, url: store.path(a.url) || a.url }; }), map: (page.passport || {}).map || null, far: behind(page.look, page.pal), ...d };
-  if (part.name === 'run-passport') { const { play, ticket, road, actions = ACTIONS } = page.passport || {}, trip = passport(run, d.open ? { ...play, open: true } : play); return { trips: trip ? [trip] : [], ticket, ...(road ? { road } : {}), actions, ...d }; }
+  if (part.name === 'run-passport') { const { play, ticket, road, replay, actions = replay === false ? ACTIONS.filter((a) => a.type !== 'again') : ACTIONS } = page.passport || {}, trip = passport(run, d.open ? { ...play, open: true } : play); return { trips: trip ? [trip] : [], ticket, ...(road ? { road } : {}), actions, ...d }; }
   return d;
 }
 

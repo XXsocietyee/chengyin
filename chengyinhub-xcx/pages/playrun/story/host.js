@@ -84,7 +84,8 @@ function createHost({ set, page }) {
     if (scene !== 'read') taleing = false;
     if (scene !== 'quiz' || v.step === 'leave' || v.step === 'back') fold(false);
     if (scene !== 'quiz' || v.step === 'leave') out = false;
-    if (scene !== 'quiz' && scene !== 'story') set({ fold: '' });
+    const said = (at, now) => at === 'ending' && now === 'solo' && !!run && (run.echo || []).length > 0;   // 单写那句话的时候顶栏收着，写完淡回来
+    if (scene !== 'quiz' && scene !== 'story' && (was !== scene || step !== v.step)) set({ fold: said(scene, v.step) ? 'in' : said(was, step) ? 'out' : '' });
     step = v.step;
     ball = scene === 'ball' || (scene === 'quiz' && step === 'ball');
     if (balled && !ball) set({ quiet: false });
@@ -106,7 +107,7 @@ function createHost({ set, page }) {
       replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
   }
 
-  const again = createAgain(page);
+  const again = createAgain(page, (state) => { const book = kid() && kid().selectComponent && kid().selectComponent('#run-passport'); if (book && book.waiting) book.waiting('again', state); });
   const PAGE = {
     visit: (p) => page.visit(p.state),
     'die-idle': () => { opening = ''; paint(); },

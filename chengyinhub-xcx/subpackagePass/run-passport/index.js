@@ -78,7 +78,7 @@ const real = (list) => list.map((im) => { if (!im || shows(im, flatPen)) return 
 Component({
   options: { virtualHost: true },   // 组件外壳不自成一层：层级和掷骰那几层在同一处比，铺满的是 run-stage 的 .rs
   behaviors: [base],
-  data: { on: false, away: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, blank: null, shut: null, near: '', hold: false, again: false, pair: false, leaving: false, photo: '', big: false },
+  data: { on: false, away: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, asked: '', blank: null, shut: null, near: '', hold: false, again: false, pair: false, leaving: false, photo: '', big: false },
   observers: {
     // 只是票上的字晚到、别的数跟着重给一遍，不从头演
 'show, data'(show) { if (this._job && this._key === this._sign()) { this._wait(this._job); this._hold(); this._card(this._job); return; } if (show) this._open(); else this._close(); },
@@ -300,6 +300,8 @@ Component({
       this._hold();
       this.fireDone();
     },
+    // 「再走一条线」：故事页说到哪一步了。wait 等着，again 没成
+    waiting(op, state) { if (op === 'again' && this.data.asked !== state) this.setData({ asked: state }); },
     onAct(e) {
       const { type } = e.currentTarget.dataset;
       this.fireFeel('press');
@@ -525,7 +527,7 @@ Component({
         (job.flat || []).concat(job.glCanvas, job.from, job.seal, job.sticker, ...job.sheets.values()).forEach(freeCanvas);
       };
       if (later) setTimeout(free, later); else free();
-      if (this._ready) this.setData({ on: false, shut: null, near: '', turning: false, btn: '', headOn: false, wallet: false, acts: [], busy: false, blank: null, hold: false, again: false, pair: false, leaving: false, photo: '', big: false });
+      if (this._ready) this.setData({ on: false, shut: null, near: '', turning: false, btn: '', headOn: false, wallet: false, acts: [], busy: false, asked: '', blank: null, hold: false, again: false, pair: false, leaving: false, photo: '', big: false });
     },
   },
 });

@@ -249,7 +249,7 @@ if (typeof Component === 'function') Component({
         this._flyT = setTimeout(() => this._flyEnd(), 680);
       };
       if (!page || typeof page.createSelectorQuery !== 'function' || typeof this.createSelectorQuery !== 'function') { go(0, -480); return; }
-      page.createSelectorQuery().select('.ptb-bag').boundingClientRect((bag) => {
+      page.createSelectorQuery().select('.ptb-bag, .dice-ic').boundingClientRect((bag) => {
         this.createSelectorQuery().select('.pb-fly__card').boundingClientRect((card) => {
           if (!bag || !card || !(bag.width > 0) || !(card.width > 0)) { go(0, -480); return; }
           go(bag.left + bag.width / 2 - (card.left + card.width / 2), bag.top + bag.height / 2 - (card.top + card.height / 2));
