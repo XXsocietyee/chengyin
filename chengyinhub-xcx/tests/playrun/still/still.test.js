@@ -38,7 +38,7 @@ function ground(createScene, look) {
   s.carry({ width: 60, height: 80 }); go(1500); s.pose('idle', 12)
   const b = s.box(), p = [b.x, b.bottom - b.h / 2]; s.hold(...p); for (let i = 0; i < 20; i++) { p[0] += 6; p[1] -= 8; s.hold(...p); go(16) } assert.ok(Math.abs(s.body.swing) > .1, '拎着没跟手甩')
   s.fling(300, 200); for (let i = 0; i < 400 && s.flying; i++) go(16); assert.ok(!s.flying); go(STOP)
-  const all = []; go(LONG, () => { log = []; s.paint(x); all.push([s.box().x, s.body.swing, s.body.lean, s.body.squash, look === 'paper' ? log : 0]) }); assert.equal(all[0][1], 0); same(all, look + ' 扔出去落地以后')
+  const all = [], drew = []; let n = 0; go(LONG, () => { log = []; s.paint(x); all.push([s.box().x, s.body.swing, s.body.lean, s.body.squash]); if (++n > 40 /* 脚下的灰散完了 */) drew.push(log.filter((c) => !(c.length === 5 && c[3] === c[4]) /* 空中飘的尘是方的 */)) }); assert.equal(all[0][1], 0); same(all, look + ' 扔出去落地以后'); if (look === 'paper') same(drew, '画出来的每一笔')
 }
 for (const look of ['paper', 'stardust']) test('扔出去落地以后：身子不再甩，头上那张纸不再晃，' + look, () => ground(load('run-ground/scene.js').createScene, look))
 
@@ -50,8 +50,8 @@ async function open(play, look = 'paper') {
   i.self.tell = function (m, a, ...r) { if (m === 'things') x.drawn = a; return tell.call(this, m, a, ...r) }
   x.tap = (px, py) => { x.s.feed('down', { x: px, y: py, t: x.s.k.now() }); x.s.feed('up', { x: px, y: py, t: x.s.k.now() }) }
   x.wait = (ms) => e.clock.wait(ms)
-  /* 每一样：左右、歪、斜、宽窄，连它会动的层。钟面自己的两根针在走时，不算 */
-  x.see = (skip) => x.drawn.filter((q) => !skip || !skip(q)).map((q) => [q.id, q.x, q.rot || 0, q.sk || 0, q.sx, q.sy, look === 'stardust' ? 0 : q.up /* 星尘的镜头整个慢慢上下，见表 */, (q.layers || []).filter((l) => !/-(hour|min)@/.test(l.src)).map((l) => [l.src, l.x, l.rot, l.dx, l.dy, l.sx, l.sy])])
+  /* 每一样：左右、歪、斜、宽窄，连它会动的层。钟面自己的两根针在走时、船的烟在飘，不算 */
+  x.see = (skip) => x.drawn.filter((q) => !skip || !skip(q)).map((q) => [q.id, q.x, q.rot || 0, q.sk || 0, q.sx, q.sy, look === 'stardust' ? 0 : q.up /* 星尘的镜头整个慢慢上下，见表 */, (q.layers || []).filter((l) => !/-(hour|min|smoke)@/.test(l.src)).map((l) => [l.src, l.x, l.rot, l.dx, l.dy, l.sx, l.sy])])
   x.watch = async (name, ms = LONG, skip) => { const l = []; for (let t = 0; t < ms; t += 16) { await e.clock.tick(16); l.push(x.see(skip)) } assert.ok(l[0].length, name + '：什么都没画'); same(l, name) }
   x.done = () => { i.props({ show: false }); assert.deepEqual(e.errors, []) }
   await x.wait(2500); if (play) { x.s.start(); await x.wait(100); assert.ok(x.s.gs, play + ' 没开始') } return x
@@ -70,7 +70,7 @@ test('摇：松手以后 0.35 秒停死，之后 3 秒不动', async () => {
   const x = await open('turn'); x.s.feed('down', { x: 255, y: 400 }); for (let i = 1; i < 60; i++) { x.s.feed('move', { x: 195 + 60 * Math.cos(i * .16), y: 400 + 60 * Math.sin(i * .16) }); await x.e.clock.tick(16) } const r = x.s.gs.rot; assert.ok(r > 1); x.s.feed('up', { x: 0, y: 0 }); await x.wait(STOP + 20); await x.watch('摇'); x.done()
 })
 test('投：拿在手里不上下飘；换了位置以后停死', async () => {
-  const x = await open('toss'); x.tap(195, 700); await x.wait(STOP); await x.watch('拿着'); for (let n = 0; n < 2; n++) { const t = x.s.k.now(); x.s.feed('down', { x: 195, y: 700, t }); x.s.feed('move', { x: 195, y: 600, t: t + 60 }); x.s.feed('up', { x: 195, y: 500, t: t + 100 }); await until(x, () => !x.s.gs.fly && x.s.gs.cur) ; await x.wait(STOP) } await x.watch('投完'); x.done()
+  const x = await open('toss'); x.tap(195, 700); await x.wait(1300) /* 从路上转过来站好 */; await x.watch('拿着'); for (let n = 0; n < 2; n++) { const t = x.s.k.now(); x.s.feed('down', { x: 195, y: 700, t }); x.s.feed('move', { x: 195, y: 600, t: t + 60 }); x.s.feed('up', { x: 195, y: 500, t: t + 100 }); await until(x, () => !x.s.gs.fly && x.s.gs.cur) ; await x.wait(STOP) } await x.watch('投完'); x.done()
 })
 test('骰子：停稳以后不颤', async () => { const x = await open('dice'); x.s.tapBtn(); await until(x, () => x.s.gs.at > 0); const die = (q) => q.id !== 'die', l = []; for (let t = 0; t < 400; t += 16) { await x.e.clock.tick(16); if (x.s.gs.st === 'roll' && !x.s.gs.die.on) l.push(J([x.s.gs.die.p, x.s.gs.die.q, x.see(die)])) } assert.ok(l.length > 20); assert.equal(new Set(l).size, 1); x.done() })
 test('十四样都开着不碰：立着的那样东西 3 秒不动，三种会晃的（船、树、娃娃）也不摇', async () => {
