@@ -67,6 +67,14 @@ test('自由探索走完了从票夹「查看记录」进来：护照盖在卡�
   const b = await start(t, { done: all(), body: free }); await b.enter(); await sleep(60); assert.ok(!passport(b), '不是从票夹来的自己开了')
 })
 
+test('真的掷骰局走到一半，点顶上那颗：护照里有这一局的骰子和点数；合上，骰子那层没动', async (t) => {
+  const w = await start(t, { topic: 1, dice: true, rolls: [15] }), d = () => w.page.data; await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '开局掷出'); await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点')
+  w.page.onPassPill(); await sleep(20); assert.ok(!passport(w), '开局那几屏上也开了'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事'); await w.stop(); await w.stop(); await w.until(() => d().doneCount === 2, '走过两站')
+  const was = JSON.stringify(d().dice); w.page.onPassPill(); await w.until(() => passport(w), '护照'); const trip = d().pass.data.trips[0]
+  assert.deepEqual([trip.open, trip.done, trip.total, trip.dice.map((q) => q.n)], [true, 2, 8, [15]]); assert.deepEqual([trip.sum.hp, trip.sum.stamina, trip.sum.luck], [w.run.stat.hp, w.run.stat.sta, w.run.stat.luck])
+  w.page.onPassBack(); assert.ok(!passport(w)); assert.equal(JSON.stringify(d().dice), was); assert.equal(w.scene, 'story')
+})
+
 test('开了掷骰、走到一半：骰子、HP、体力、幸运都在，没走完的不写编号', () => {
   const run = { enabled: true, phase: 'STORY', stat: { hp: 4, sta: 9, luck: 1 }, start: { n: 14, ok: true }, echo: [] }, d = { mode: 1, topicName: '最后一件失物', nodes: [1, 2, 3].map((i) => ({ nodeId: i, name: '站' + i, done: i < 3, doneAt: T0 + i, lat: 31 + i / 100, lng: 121 })) }, trip = any.tripOf(d, { run, half: true })
   assert.deepEqual([trip.dice, trip.sum.hp, trip.sum.stamina, trip.sum.luck, trip.serial, trip.open, trip.total], [[{ n: 14, ok: true, crit: false }], 4, 9, 1, '', true, 3])

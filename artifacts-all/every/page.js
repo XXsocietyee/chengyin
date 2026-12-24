@@ -7,7 +7,9 @@ const ROOT = path.resolve(__dirname, '../..'), SEE = path.join(ROOT, 'artifacts-
 process.env.ENTER_XCX = path.resolve(process.env.XCX || path.join(ROOT, 'chengyinhub-xcx'));
 const load = Module._extensions['.js'], swap = (s, a, b) => { if (!s.includes(a)) throw new Error('验收台里没有：' + a); return s.replace(a, b); };
 Module._extensions['.js'] = (m, f) => {
-  if (f === path.join(SEE, 'build.js')) return m._compile(swap(fs.readFileSync(f, 'utf8'), '(pages\\/playrun\\/|', '(subpackagePass\\/run-passport\\/|pages\\/playrun\\/|'), f);
+  // 夹在 view 里头的 <template> 小运行时不认：抄一份 index.wxml，把它们挪到最外面，字一个不改
+  if (f === path.join(SEE, 'build.js')) return m._compile([['(pages\\/playrun\\/|', '(subpackagePass\\/run-passport\\/|pages\\/playkit\\/components\\/carol-end\\/|pages\\/playkit\\/components\\/xmas-finale\\/|pages\\/playrun\\/|'], ["'pages/play': ['index.js', 'index.json']", "'pages/play': ['index.js', 'index.json', 'index.wxml']"],
+    ["  // 小运行时：抄一份再补\n", "  { const T = [], w = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8').replace(/<template name=[\\s\\S]*?<\\/template>/g, (t) => { T.push(t); return ''; }); fs.writeFileSync(path.join(dir, 'pages/play/index.wxml'), w + T.join('')); }\n"]].reduce((q, [x, y]) => swap(q, x, y), fs.readFileSync(f, 'utf8')), f);
   if (f === path.join(SEE, 'lib.js')) return m._compile(swap(swap(fs.readFileSync(f, 'utf8'), 'return { code: 200, data: d }', 'if (o.body) o.body(d); return { code: 200, data: d }'), "    return { code: 200, data: null }\n  })", "    return (o.serve && o.serve(r)) || { code: 200, data: null }\n  })"), f);
   // 底上 subpackagePass/run 的骰子副本少一份 shadow.js（不是这次带来的，见 说明.md），看图时从原件借
   if (f.endsWith('dice-shot/bundle.js')) return m._compile(swap(fs.readFileSync(f, 'utf8'), '  if (!hit) throw', "  if (!hit && id === './shadow') return resolveFile(from.replace('subpackagePass/run/', 'pages/playrun/'), id);\n  if (!hit) throw"), f);
@@ -20,6 +22,7 @@ process.env.ENTER_ART = art; if (!process.env.ENTER_SCENE) delete process.env.EN
 const { open } = require(path.join(SEE, 'lib.js'));
 const NAMES = ['旧书店', '失物招领处', '老邮局', '钟楼', '河边长椅', '唱片行', '末班车站', '照相馆'], T0 = Date.UTC(2026, 11, 23, 5, 10);
 const REPORT = { completionKind: 'LEGITIMATE_COMPLETION', startedAt: '2026-12-23 13:10:00', completedAt: '2026-12-23 15:40:00', nodes: [], rewards: { nodes: [{ nodeId: 9001, status: 'claimed', reward: '到店券:一杯热茶' }, { nodeId: 9002, status: 'pending', reward: '老板留的一张明信片' }] } };
+const RUN = { enabled: true, phase: 'STORY', stat: { hp: 4, sta: 9, luck: 1 }, start: { n: 15, ok: true }, echo: [] }; // 掷骰：开局掷过、分好点，在路上
 let n = 8;
 const body = (d) => {
   d.nodes.forEach((q, i) => { Object.assign(q, { name: NAMES[i], done: i < n, doneAt: i < n && kind !== '老场次' ? T0 + i * 102e4 : null }); if (kind !== '老场次') Object.assign(q, { latitude: 31.2 + i / 500, longitude: 121.4 + i / 700, imgUrl: `/img/cover${i % 3 + 1}.jpg`, picUrl: i < n && i % 3 === 0 ? `/img/cover${i % 3 + 1}.jpg` : '' }); d.routeState.nodeStates[q.nodeId] = i < n ? 'COMPLETED' : 'PLAYABLE'; });
@@ -28,19 +31,21 @@ const body = (d) => {
 };
 const serve = (r) => (r.url === '/api/play/player-journey/report' && kind !== '老场次' ? { code: 200, data: REPORT } : r.url === '/api/play/journey/ending' && kind !== '老场次' ? { code: 200, data: { title: '灯还亮着', summary: '伞还了回去，雨也停了。' } } : null);
 const visit = async (done, name, act) => {
-  n = done; const T = await open({ look, body, serve, dice: kind === '掷骰', topic: kind === '颂歌' ? 9920001 : 1 });
+  n = done; const T = await open({ look, body, serve, carol: kind === '颂歌' ? 9920001 : 0, dice: kind === '掷骰', topic: kind === '颂歌' ? 9920001 : 1 });
   try {
     await T.go(`/pages/play/index?topicId=${T.o.topic}&registrationId=101&entry=ticket`); await T.run(2500);
     await act(T); await T.shot(path.join(OUT, `${kind}-${look}-${name}.png`));
-    const e = T.errors.concat((await T.report()).errors); console.log(kind, look, name, JSON.stringify(await T.page('({pass: d.pass && d.pass.on, showFinish: d.showFinish, chapterFull: d.chapterFull, done: d.doneCount + "/" + d.total})')), e.length ? '报错 ' + e.slice(0, 2).join(' / ').slice(0, 400) : '');
+    const e = T.errors.concat((await T.report()).errors); console.log(kind, look, name, JSON.stringify(await T.page('({pass: d.pass && d.pass.on, showFinish: d.showFinish, chapterFull: d.chapterFull, done: d.doneCount + "/" + d.total, finale: !!(d.xmasFinale && d.xmasFinale.show)})')), e.length ? '报错 ' + e.slice(0, 2).join(' / ').slice(0, 400) : '');
   } finally { await T.close(); }
 };
 const BOOK = "d.pass && d.pass.on && p.selectComponent('#passBook') && p.selectComponent('#passBook').data.ready";
 const quiet = async (T) => { await T.page("(p.setData({ 'storyIntro.show': false, 'chapterGate.show': false, 'routeFly.show': false }), p.data.chapterFull || p.openChapterFull && p.openChapterFull(), 1)"); await T.run(2500); };
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  if (kind === '颂歌') { await visit(3, '走到一半', quiet); await visit(3, '点了顶上那颗', async (T) => { await quiet(T); await T.page('(p.onPassPill && p.onPassPill(), 1)'); await T.run(1500); }); await visit(8, '走完', (T) => T.run(3000)); return; }
-  if (kind !== '老场次') await visit(3, '走到一半', async (T) => { if (kind !== '自由') await quiet(T); await T.page('(p.onPassPill(), 1)'); await T.until(BOOK, '护照'); await T.run(1200); });
+  if (kind === '颂歌') { await visit(3, '走到一半', quiet); await visit(3, '点了顶上那颗', async (T) => { await quiet(T); await T.page('(p.onPassPill && p.onPassPill(), 1)'); await T.run(1500); }); await visit(8, '走完', (T) => T.run(3000));
+    await visit(8, '完成页', async (T) => { await T.page('(p._lifeEndingShown = true, p._lifeEndingShownScope = JSON.stringify([p._boundPlayOwner(), p._sessionKey(), String((p._routeState || {}).sessionId || "")]), p._chapterTrailRead = {701: 1, 702: 1, 703: 1, 704: 1}, p.openFinish(), 1)'); await T.until('d.showFinish', '完成页'); await T.run(3000); });
+    await visit(8, '票夹', async (T) => { await T.go('/subpackageMember/signup/index'); await T.run(3500); }); return; }
+  if (kind !== '老场次') await visit(3, '走到一半', async (T) => { if (kind !== '自由') await quiet(T); if (kind === '掷骰') await T.page("(p.setData({ 'dice.scene': 'story' }), p._runPanels = { run: a }, 1)", RUN); await T.page('(p.onPassPill(), 1)'); await T.until(BOOK, '护照'); await T.run(1200); });
   if (kind === '掷骰') return;
   if (kind !== '老场次') await visit(8, '走完', async (T) => { await T.page("(p._passClose(), p._passWalking = true, p._chapterTrailRead = {701: 1, 702: 1, 703: 1, 704: 1}, p._passFinish(), 1)"); await T.until(BOOK, '护照'); await T.run(4500); });
   await visit(8, '从票夹重开', async (T) => { await T.until(BOOK, '护照'); await T.run(1200); });
