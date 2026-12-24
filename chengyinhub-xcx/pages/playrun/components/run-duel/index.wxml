@@ -6,8 +6,8 @@
       <canvas wx:else class="dz__cv" type="webgl" aria-hidden="{{true}}"></canvas>
     </block>
     <block wx:if="{{flat}}">
-      <view wx:if="{{flatB.on}}" class="dz__dot {{flatB.cls}}" style="{{flatB.s}}"><image class="dz__d20" src="{{art[flatB.pic]}}" /><text class="dz__num">{{flatB.num}}</text></view>
-      <view wx:if="{{flatA.on}}" class="dz__dot {{flatA.cls}}" style="{{flatA.s}}"><image class="dz__d20" src="{{art[flatA.pic]}}" /><text class="dz__num">{{flatA.num}}</text></view>
+      <view wx:if="{{flatB.on}}" class="dz__dot {{flatB.cls}}" style="{{flatB.s}}"><image class="dz__d20" src="{{flatB.src}}" /><text class="dz__num" style="{{flatB.ink}}">{{flatB.num}}</text></view>
+      <view wx:if="{{flatA.on}}" class="dz__dot {{flatA.cls}}" style="{{flatA.s}}"><image class="dz__d20" src="{{flatA.src}}" /><text class="dz__num" style="{{flatA.ink}}">{{flatA.num}}</text></view>
     </block>
   </view>
 

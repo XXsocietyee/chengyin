@@ -1,6 +1,6 @@
 /* 截图从这儿进：把整个较量搬进普通浏览器，样子照 index.wxml 拼，样式就是 index.wxss 那一份。不进小程序 */
 'use strict';
-const parts = require('../parts.js'), { createStage } = require('../engine/stage.js'), { relay } = require('../engine/relay.js'), { art } = require('../engine/art.js'), { tint, readable } = require('../engine/tint.js'), { fakeClock } = require('../../../core/clock.js'), { createServer, CASES } = require('../demo.js'), { ground } = require('./fake/ground.js');
+const parts = require('../parts.js'), { createStage } = require('../engine/stage.js'), { relay } = require('../engine/relay.js'), { art, flatArt } = require('../engine/art.js'), { dieLook } = require('../../../skins/index.js'), { tint, readable } = require('../engine/tint.js'), { fakeClock } = require('../../../core/clock.js'), { createServer, CASES } = require('../demo.js'), { ground } = require('./fake/ground.js');
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;'), at = s => String(s || '').replace(/"/g, "'");
 /* o: {name 或 kind+case, look, pal, W, H, reduced, bg, icons, pen, flat, ground(place, o) → 真的地面} */
 function mount(box, o) {
@@ -13,7 +13,8 @@ function mount(box, o) {
     canvas2d: (w, h) => { if (o.pen === false) return null; const k = document.createElement('canvas'); k.width = w; k.height = h; return k; }, icons: b => (b.k === 'hp' ? pic.heart : b.k === 'deed' && o.icons && o.icons[b.stop] || (b.k === 'clue' ? '' : pic.paw)),
     set: p => { Object.keys(p).forEach(k => { const m = /^(\w+)\[(\d+)\]\.(\w+)$/.exec(k); if (m) view[m[1]][m[2]][m[3]] = p[k]; else view[k] = p[k]; }); }, feel() {}, flat: () => { view.flat = true; }, solid: () => { view.flat = false; }, done() {}, act: (t, p) => late.push([clock.now() + 200, v.act(t, p)])
   });
-  const dot = (f, top) => { if (!f) return ''; const [cls, num, st] = f.split('|'); return `<div class="dz__dot ${cls} ${top || ''}" style="${st}"><img class="dz__d20" src="${pic[cls === 'warm' || !cls ? 'n' : cls]}"><span class="dz__num">${num}</span></div>`; };
+  const stone = c => { const q = flatArt(o.look || 'stardust', dieLook(o.look || 'stardust', o.pal || 'default')); return q[c] || q.cut; };
+  const dot = (f, top) => { if (!f) return ''; const [cls, num, st] = f.split('|'); return `<div class="dz__dot ${cls} ${top || ''}" style="${st}"><img class="dz__d20" src="${top ? pic[cls || 'n'] : stone(cls)[0]}"><span class="dz__num" style="${top ? '' : 'color:' + stone(cls)[1]}">${num}</span></div>`; };
   function paint() {
     lens.style.cssText = view.lens || ''; fl.innerHTML = view.flat ? dot(view.flatB) + dot(view.flatA) : '';
     ui.innerHTML = (view.hand ? `<div class="dz__arrow" style="${view.arrowStyle || ''}"><div class="dz__up" style="animation:none"><img class="dz__upic" src="${pic.arrow}"></div></div>` : '') + (view.bubOn ? `<div class="dz__bub" style="${view.bubStyle}"><span class="dz__say">${esc(view.bubLines)}</span><div class="dz__tip" style="left:${view.tip}"></div></div>` : '') + (view.trails || []).map(t => `<div class="dz__tr" style="animation:none;opacity:.4;left:${t.x}px;top:${t.y}px"></div>`).join('')
