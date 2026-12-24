@@ -2163,6 +2163,29 @@ class AdvancedGameRuntimeServiceImplTest {
                 + "\"answerOrder\":[\"c\",\"a\",\"b\"]}}";
     }
 
+    /** 还没排过时发下去的题,答案换成哪一种都是同一份;有大词只说有,不带字。 */
+    @Test
+    void anUntouchedSortLooksTheSameWhateverTheAnswer() {
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        String[] answers = {"a,b,c", "a,c,b", "b,a,c", "b,c,a", "c,a,b", "c,b,a"};
+        java.util.Set<String> plain = new java.util.HashSet<>(), worded = new java.util.HashSet<>();
+        for (String answer : answers) {
+            String config = sortConfig().replace("[\"c\",\"a\",\"b\"]", "[\"" + answer.replace(",", "\",\"") + "\"]");
+            assertTrue(config.contains("\"answerOrder\":[\"" + answer.charAt(0) + "\""));
+            when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(runningSession(config, "{}"));
+            plain.add(json.valueToTree(playKit(service.state(MEMBER_ID, 51L), "sort")).toString());
+            when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(runningSession(
+                    config.replace("\"answerOrder\"", "\"word\":\"末班船\",\"answerOrder\""), "{}"));
+            worded.add(json.valueToTree(service.state(MEMBER_ID, 51L)).toString());
+        }
+        assertEquals(1, plain.size());
+        assertFalse(plain.iterator().next().contains("hasWord"), "没填大词,回应和以前一样");
+        assertEquals(1, worded.size());
+        String shown = worded.iterator().next();
+        assertTrue(shown.contains("\"hasWord\":true"));
+        for (String no : new String[]{"末", "班", "船", "answerOrder", "peek", "\"first\""}) assertFalse(shown.contains(no), no);
+    }
+
     @Test
     void sortAwardsXpOnceWhenTheOrderIsRight() {
         GameRuntimeSession session = runningSession(sortConfig(), "{}");
