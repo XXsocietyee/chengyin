@@ -20,8 +20,8 @@ const { createPic } = require('./pic.js'), { wet: wetOf } = require('../scene-pi
 const L = require('./lens.js');
 const VEIL = [120, 230];
 const SHIFT = 500, ease = u => 1 - Math.pow(1 - u, 3);   // 镜头换挡走多久、怎么走；scene-pic/index.wxss 的 .sp__cam 照这两样写，图和宠物才一起动
-const HEAD = 1.24;   // 头上顶着纸时，气泡从多高往上放，网页五只都一样
-const CARD = { tall: .34, flat: .26, at: .98 };   // at：离地几个身高，网页五只都放在这么高
+const HEAD = 1.24;   // 头上顶着纸时，气泡从多高往上放，也跟着挪
+const CARD = { tall: .34, flat: .26, at: .98 };   // at：阿蓬顶着时离地几个身高，别的几只按头顶高低挪
 const BAKE = 9, RISE = 360, LATE = 1500, AMB = 33, CELL_FOOT = 38 / 508;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* 不说站哪时站的地方，照原型：掷骰在骰子后面偏左，宠物模式在正前方，到站时让到左边 */
@@ -33,7 +33,7 @@ function createScene(o) {
   const cut = m => (m === 'duel' ? 0 : null);   // 掷骰那一场网页换动作是直接换，别处叠化
   const actor = createActor({ clock: now, sheets, reduced, fade: cut(mode) }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), pic = createPic(make), things = createThings(o.load, now);
   let flat = 0, lift = 0, liftV = 0, held = true, card = null;   // 拎起来离地几个身高；头上带的那张纸
-  const size = sizeOf(o.pet), pin = PIN * size.top;   // 这一只的个头
+  const size = sizeOf(o.pet), pin = PIN * size.top, tip = size.top - .98;   // 这一只的个头；头顶比阿蓬高多少，顶着的纸跟着挪
   let grip = null, toss = null, swing = 0, swingV = 0; const pad = { make, c: null, k: scale };   // 手里拎着它、把它扔出去了、晃了多少
   const seat = () => { const q = viewOf(mode, W, H), t = mode === 'duel' && o.data && o.data.tall; return t ? { ...q, tall: t } : q; };   // data.tall：掷骰时站在最近处有多高
   let goal = seat(), v = { ...goal }, T = theme(look, pal, mode, o.scene), old = null; const pos = (o.data && o.data.pos) || homeOf(mode, goal), mover = createMover({ view: goal, at: pos, clock: now, reduced });
@@ -79,12 +79,12 @@ function createScene(o) {
   const box = () => { const r = rect(); return boxOf(r, body.step().hop + r.up, size); };
 
   /* 头上顶着的那张：竖的高 .34 个身高，横的高 .26；正中对着头顶，下半截插在头后面。跟着跳、跟着歪。照原型 props.js 的 paper() */
-  function cardBox(r) { const im = card && (card.img || things.pic(card.src)); if (!im || !im.width) return null; const h = (im.height > im.width ? CARD.tall : CARD.flat) * r.tall, w = h * im.width / im.height; return { im, w, h, x: r.x, y: r.y - ((s.body.hop || 0) + r.up + CARD.at) * r.tall }; }
+  function cardBox(r) { const im = card && (card.img || things.pic(card.src)); if (!im || !im.width) return null; const h = (im.height > im.width ? CARD.tall : CARD.flat) * r.tall, w = h * im.width / im.height; return { im, w, h, x: r.x, y: r.y - ((s.body.hop || 0) + r.up + CARD.at + tip) * r.tall }; }
 
   /* ---- 气泡 ---- */
   let leap = { up: 0, end: 0 }, roof = o.roof || 0;   // 这一跳有多高、什么时候落地；气泡最高到哪
   let high = 0;   // 手里举着东西：气泡让到它上面，几个身高
-  const put1 = (text, keep) => { const b = box(), r = rect(), cap = cardBox(r), top = mode === 'duel' ? b.top - Math.max(cap ? cap.h * .5 : 0, high * b.h / .98) : r.y - (bub.up /* 不跟着跳：一起跳就让出整个高度，等说完 */ + r.up + (high ? 1 + high : card ? HEAD /* 图还没到也按有信算，到了不跳一下 */ : 1)) * r.tall, q = bubble(text, { x: b.x, top, body: b.h, W, H, kind: bub.kind, keep, roof }); return q; };
+  const put1 = (text, keep) => { const b = box(), r = rect(), cap = cardBox(r), top = mode === 'duel' ? b.top - Math.max(cap ? cap.h * .5 : 0, high * b.h / .98) : r.y - (bub.up /* 不跟着跳：一起跳就让出整个高度，等说完 */ + r.up + (high ? 1 + high : card ? HEAD + tip /* 图还没到也按有信算，到了不跳一下 */ : 1)) * r.tall, q = bubble(text, { x: b.x, top, body: b.h, W, H, kind: bub.kind, keep, roof }); return q; };
   /* 量少了是框往上、往右变大，不是字被切 */
   function lay() { if (!bub) return; const q = put1(bub.text, bub.fit), cut = q.rest && !bub.rest; bub.fit = q; bub.text = q.text; bub.rest = q.rest + bub.rest; q.rest = ''; const s = `left:${q.left}px;bottom:${H - q.top - q.h}px;min-width:${q.w}px;min-height:${q.h}px;font-size:${q.size}px`; if (cut) hold(); if (s === bub.css) return; bub.css = s; o.onView({ line: bub.text, more: !!bub.rest, lines: q.lines, say: s, tail: `left:${q.tail}px`, at: { box: [q.w, q.h, q.size].join(), l: q.left, b: H - q.top - q.h, tail: q.tail }, tag: bub.tag, tap: bub.tap, kind: bub.kind && 'is-' + bub.kind }); }
   /* 放不下的拆成几句：前一句停够读完的时间再换，点一下提前换 */
