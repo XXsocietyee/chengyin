@@ -53,7 +53,7 @@ function layout(text, o) {
   const inside = (v, n) => Math.max(EDGE, Math.min(o.W - EDGE - n, v)), foot = o.H - o.y;
   let left, bottom, tail = right ? 'l' : 'r';
   if (place === 'head') { left = right ? o.x + gap : o.x - gap - w; bottom = Math.max(EDGE, foot + o.tall * HEAD.top - h); tail = right ? 'hl' : 'hr'; }
-  else if (place === 'low') { left = inside(o.x + half - w, w); bottom = foot + o.tall + 8; tail = 'r'; }
+  else if (place === 'low') { left = inside(o.x + o.tall * (o.act === 'cheer' ? -.58 : .12) - w, w); /* 尖角在右下，正对头顶，不伸到身子外面；欢呼时手举过头，让到手的左边 */ bottom = foot + o.tall + 8; tail = 'r'; }
   else { left = right ? o.x + half : o.x - half - w; bottom = Math.max(EDGE, foot + o.tall * .5); }
   bottom = Math.min(bottom, o.H - EDGE - h);
   return { lines: f.lines, size: f.size, w, h, py, left: Math.round(left), bottom: Math.round(bottom), tail };
