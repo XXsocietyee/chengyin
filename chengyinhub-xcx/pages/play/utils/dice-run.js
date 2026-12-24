@@ -330,14 +330,15 @@ function methods(req, tools) {
   /** 护照要的：走过的站、票上的字。掷完结尾就备好 */
   _diceBook(more) {
     if (!this.data.dice.on) return
-    const run = (this._runPanels || {}).run, play = this._diceKit.playOf(this.data, run)
+    const run = (this._runPanels || {}).run
+    if (run && run.phase === 'DONE') this._diceBookMore(run)
+    const play = this._diceKit.playOf(this.data, run, this._bookMore)
     if (run) Object.assign(play, { sum: book.sumOf(this, run, this._bookMore), got: book.gotOf(this, this._bookRows, this._bookMore) }, this._bookCard && this._bookCard.url ? { card: this._bookCard } : null)
-    if (run && run.phase === 'DONE') this._diceBookMore(run, play)
     const was = this.data.dice.page.passport || {}, next = Object.assign({}, was, { play }, more)
     if (JSON.stringify(next) !== JSON.stringify(was)) this.setData({ 'dice.page.passport': next })
   },
-  /** 要再问一次、再画一次的三样：战报（用时照它，再开一次还是同一个数）、各站的奖励、路线卡。一局各做一次，好了自己补进护照；没好那一页就不出 */
-  _diceBookMore(run, play) {
+  /** 战报（用时照它）、各站的奖励、路线卡：一局各做一次，好了自己补进护照；没好那一页就不出 */
+  _diceBookMore(run) {
     if (this._bookFor === run.sessionId) return
     this._bookFor = run.sessionId; this._bookRows = null; this._bookCard = null; this._bookMore = null
     const mine = () => !this._playDisposed && this._bookFor === run.sessionId
@@ -349,7 +350,7 @@ function methods(req, tools) {
       if (elapsedSeconds > 0) { this._reportElapsed = elapsedSeconds; this._reportElapsedKey = this._finishKey() }
       this._bookMore = report.book || null; this._diceBook()
     }).catch(() => {})
-    require.async('../../../subpackagePass/run-passport/lib/card.js').then((m) => m.cardOf(this)).then((url) => { if (mine() && url) { this._bookCard = { url, title: play.topicName }; this._diceBook() } }, () => {})
+    require.async('../../../subpackagePass/run-passport/lib/card.js').then((m) => m.cardOf(this)).then((url) => { if (mine() && url) { this._bookCard = { url, title: this.data.topicName }; this._diceBook() } }, () => {})
   },
   /** 票夹的分包先下着，护照一出来就叫：没下完就换页，微信会盖灰罩、露出故事页。没取到隔 1、2、4 秒自己再取，还不行护照上写「再试一次」。→ Promise<到了没有> */
   _diceRoad() {

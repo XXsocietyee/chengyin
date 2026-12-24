@@ -70,6 +70,9 @@ function gotOf(got) {
   return badges.length + cards.length + rewards.length ? { badges, badgeTotal: num(got.badgeTotal), cards, rewards } : null; // badgeTotal：一共几枚，没给是 null
 }
 
+// 没拾到的：bag.missed 是战报里的一串编号，走完才有。编号也不往下带，留着能猜出是什么
+const lost = (bag) => { const have = new Set(list(bag.items).map((q) => text(q.id))); return [...new Set(list(bag.missed).map(text))].filter((id) => id && !have.has(id)).map((_, i) => ({ id: `missed${i}`, missed: true })); };
+
 // 没走完、没开掷骰都是 null；play.open 真是走到一半的书
 function passport(run, play) {
   const open = !!(play && play.open); // 走到一半也有书
@@ -98,7 +101,7 @@ function passport(run, play) {
     said: said ? text(said.text) : '',
     open,
     ending: open ? '' : whole(play && play.ending),
-    items: list(bag.items).map((q) => ({ id: q.id, name: q.missed ? '' : text(q.name), url: q.missed ? '' : text(q.image), ...(q.missed ? { missed: true } : {}) })).filter((q) => q.name || q.url || q.missed).slice(0, ITEMS),
+    items: list(bag.items).concat(open ? [] : lost(bag)).map((q) => ({ id: q.id, name: q.missed ? '' : text(q.name), url: q.missed ? '' : text(q.image), ...(q.missed ? { missed: true } : {}) })).filter((q) => q.name || q.url || q.missed).slice(0, ITEMS),
     clues: list(bag.clues).filter((c) => typeof c === 'string').map(whole).filter(Boolean),
     photos: open ? [] : stops.filter((n) => n.picUrl).map((n) => ({ url: n.picUrl, mine: true })), // 盖章那一跨页只放玩家拍的，一张没有就印走过的那条线
     got: gotOf(play && play.got),

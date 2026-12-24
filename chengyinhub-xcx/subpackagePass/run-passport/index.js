@@ -31,6 +31,7 @@ const { hit } = require('./photos.js');
 const { mark } = require('./lib/card.js');
 const { createFilm, warm, BACK } = require('./film.js');
 const T = require('./times.js');
+const sticker = require('./sticker.js');
 const { createAssets } = require('./lib/core/assets.js');
 const { skin, rgb } = require('./skin.js');
 
@@ -197,20 +198,21 @@ Component({
         job.gl = gl;
         job.clock = canvasClock(canvas);
         const { trip } = job.all[1], { look, pal } = this.data, s = skin(look, pal);
-        assets = createAssets({ canvas: job.from, base: '', limit: 3, wait: 4000 }); const cover = job.open ? '' : (this._ticket() || {}).image; // 照片下不来就不带它
-        const list = trip.photos.slice(0, 2), t0 = job.clock.now(); this._pics(job, list);
+        assets = createAssets({ canvas: job.from, base: '', limit: 4, wait: 4000 }); const cover = job.open ? '' : (this._ticket() || {}).image; // 照片下不来就不带它
+        const list = trip.photos.slice(0, 2), t0 = job.clock.now(), pet = this._pet(job, assets).catch(() => {}); this._pics(job, list);
         const got = await Promise.all([cover, ...list.map((p) => p.url)].map((u) => (u ? assets.image(u) : null)));
         if (!alive()) return false;
         const [image, ...photos] = real(got);
         photos.forEach((im, i) => { if (im) job.pics.put(list[i].url, im); });
         await this._extra(job, t0);
+        await Promise.race([pet, job.clock.wait(Math.max(0, t0 + EXTRA - job.clock.now()))]); job.packed = true;
         if (!alive()) return false;
         let t = Date.now(), woke = t, joined = 0;
         const kept = job.kept = list.filter((_, i) => photos[i]), ticket = job.open ? null : this._ticket();
         const book = await BOOKS[look]().open({
           gl, trip: { ...trip, photos: kept }, photos: photos.filter(Boolean), sw, sh, dpr, still: job.still, alive,
           ...job.books[0],
-          ticket: ticket && { ...ticket, image },
+          ticket: ticket && { ...ticket, image }, sticker: job.sticker,
           lamps: lamps(s),
           make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }),
           rest: async () => { joined += 1; if (joined > JOIN || Date.now() - woke >= BUSY || (job.film && !job.film.calm)) { await this._calm(job); woke = Date.now(); joined = 0; } t = Date.now(); },
@@ -223,6 +225,11 @@ Component({
         if (job.gone) { if (!job.film) this._late(job, trip); } else this._shown();   // 备好了：盖在上面的路线图可以收了
         return true;
       } catch (e) { if (alive()) console.warn('[run-passport] 画不出来，换平页'); return false; } finally { if (assets) assets.free(); }   // 书备好了才放：图一放就空了，先放的话票和照片画出来是黑的、白的
+    },
+    // 这一局的宠物贴纸。没下来就不贴，不多等；走到一半的那本没有盖章那一页，不贴
+    async _pet(job, assets) {
+      const pet = (this.data.data || {}).pet || this.data.pet, src = job.open ? '' : await sticker.art(pet), [im] = src && this._job === job ? real([await assets.image(src)]) : [];
+      if (im && this._job === job && !job.packed) { job.sticker = sticker.cut(im, pet, flatPen); assets.drop(src); }
     },
     // data.wait：先在底下备好，不露面。放开了就演；放开以后还要等它备，就走短版，直接从摊开等盖章接，不让人干等再看一遍
     _wait(job) {
@@ -320,7 +327,7 @@ Component({
       try {
         const list = trip.photos.slice(0, 2), got = real(await Promise.all(list.map((p) => assets.image(p.url)))), photos = got.filter(Boolean);
         if (job.sceneBook) {
-          const pic = await share.scene({ open: BOOKS[look]().open, skin: s, trip: { ...trip, photos: list.filter((_, i) => got[i]) }, photos, ...job.books[0], sw, sh, still: job.still, alive, lamps: lamps(s), make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }), rest: () => job.clock.wait(1), lap() {} }).catch(() => '');
+          const pic = await share.scene({ open: BOOKS[look]().open, skin: s, trip: { ...trip, photos: list.filter((_, i) => got[i]) }, photos, sticker: job.sticker, ...job.books[0], sw, sh, still: job.still, alive, lamps: lamps(s), make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }), rest: () => job.clock.wait(1), lap() {} }).catch(() => '');
           if (pic || !alive()) return pic;
         }
         if (!job.seal) await this._ink(job);
@@ -515,7 +522,7 @@ Component({
         if (job.assets) job.assets.free();
         if (job.pics) job.pics.off();
         if (!again) [job.gl, job.turnGl].forEach(loseContext);
-        (job.flat || []).concat(job.glCanvas, job.from, job.seal, ...job.sheets.values()).forEach(freeCanvas);
+        (job.flat || []).concat(job.glCanvas, job.from, job.seal, job.sticker, ...job.sheets.values()).forEach(freeCanvas);
       };
       if (later) setTimeout(free, later); else free();
       if (this._ready) this.setData({ on: false, shut: null, near: '', turning: false, btn: '', headOn: false, wallet: false, acts: [], busy: false, blank: null, hold: false, again: false, pair: false, leaving: false, photo: '', big: false });
