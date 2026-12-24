@@ -119,8 +119,8 @@ node m7-u2/shoot.js $T --film --state 名字 --look paper --out /tmp/o
 
 - 12 片：全部包合计大小。原来 16032.7 KB，现在 16103.4 KB，上限 15445.8 KB。**多了约 71 KB**。
 - 16 片：`@keyframes` 137 组，原来也是 137。
-- 19 片：`skyline-webview-equiv`。**合进现在的 `feat/dice-run` 以后还会红**：那边 #830 已经给原有的新样式逐条写了理由，六支又带来 152 处没写的（`proto-bag` 79、`play/index` 33、`proto-pop/sheet` 23、`list-sheet` 11、`theme-backpack` 4、`tokens` 2），还有 1 条旧理由用不上了。规矩是不加检查白名单，所以没补，要业主定。
+- 19 片：`skyline-webview-equiv`。**合进现在的 `feat/dice-run` 以后还会红**：那边（483080e17 时量的）#830 已经给原有的新样式逐条写了理由，六支又带来 152 处没写的（`proto-bag` 79、`play/index` 33、`proto-pop/sheet` 23、`list-sheet` 11、`theme-backpack` 4、`tokens` 2），还有 1 条旧理由用不上了。规矩是不加检查白名单，所以没补，要业主定。
 
-和现在的 `feat/dice-run`（483080e17）试合过，没有冲突；合完只跑了上面这一项检查。
+和 `feat/dice-run` 483080e17 试合没有冲突（合完只跑了上面这一项检查）。做到最后 `dice/q-all`（#827）进了 `feat/dice-run`，对着 3419eec1e 有 7 个文件冲突：`q-kit/entry.js`、`q-shell/index.js`、`q-shell/index.wxml`、`run-pet/index.js`、`story/quiz.js`、`m5-0/src.gen.js`（重新生成就行）、`m5-10/kit.test.js`。没有解，归下一步，排序那处照上面「下一步合的人要用」。
 
 没跑：真机、微信开发者工具、Skyline。
