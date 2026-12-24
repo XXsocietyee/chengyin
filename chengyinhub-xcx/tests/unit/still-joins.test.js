@@ -41,3 +41,10 @@ test('换到票夹：护照最后那一格盖着，画布和左右两张都好�
   const a = land(t); a._glassPt = () => null; a.onGlassStart({ touches: [] }); assert.equal(a.data.handPic, ''); const b = land(t); run(9000); assert.equal(b.data.handPic, '', '最多盖 8 秒')
   assert.equal(land(t, { path: 'p.jpg', title: '别的', at: Date.now() }).data.handPic, ''); assert.equal(land(t, null).data.handPic, '')
 })
+
+/* ---------- 护照合上、票升到位以后 ---------- */
+test('票夹的标题和按钮跟着票一起出来：票到位的时候它们也到位，不先停一下', () => {
+  const P = path.join(X, 'subpackagePass/run-passport'), T = require(path.join(P, 'times.js')).home, { rising } = require(path.join(P, 'stardust-move.js')), css = require('node:fs').readFileSync(path.join(P, 'index.wxss'), 'utf8')
+  const show = Number(/\.rp__btn \{[^}]*transition: opacity ([.\d]+)s/.exec(css)[1]) * 1000, at = (t) => { const r = rising(t, 390, 844); return `${r ? Math.round(r.y) : ''} ${Math.round(Math.min(1, Math.max(0, (t - T.side[0]) / show)) * 100)}` }
+  assert.ok(T.side[0] > T.rise[0] && T.side[0] < T.rise[1], '票还在往上走就该出来了'); assert.ok(longest(at, T.go[0] + 60, T.side[0] + show) <= 50, `按钮出来以前停了 ${longest(at, T.go[0] + 60, T.side[0] + show)} 毫秒`); assert.ok(T.ms - T.hit < 250, '都到位了还多停')
+})
