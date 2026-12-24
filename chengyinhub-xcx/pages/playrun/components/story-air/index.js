@@ -29,7 +29,7 @@ Component({
     _build() {
       if (!this._up) return;
       const air = this.data.air;
-      if (!this._e) this._e = createEngine((out) => { const d = {}; Object.keys(out).forEach((k) => { d['s.' + k] = out[k]; }); this.setData(d); });
+      if (!this._e) this._e = createEngine((out) => { this.setData({ s: Object.assign({}, this.data.s, out) }); });
       this._quiet();
       if (!air) { this._e.set({}); this._storm = null; this.setData({ list: [], on: false }); return; }
       const m = M.build(air, this.data.part);
@@ -48,9 +48,8 @@ Component({
     },
     _lean(v) {
       if (!this.data.air || this.data.stop) return;
-      const l = M.lean(v), d = { lean: l };
-      if (this.data.air.k === 'paper') { const [a, b] = M.light(l.x); d['s.la'] = a; d['s.lb'] = b; }
-      this.setData(d);
+      const l = M.lean(v);
+      if (this.data.air.k === 'paper') { const [a, b] = M.light(l.x); this.setData({ lean: l, 's.la': a, 's.lb': b }); } else this.setData({ lean: l });
     },
     /* ---------- 雷暴 ---------- */
     _sky() {
@@ -59,7 +58,7 @@ Component({
       const arm = () => {
         const e = next(), { W, flash: g } = this.data.air;
         this._next = setTimeout(() => {
-          this.setData(e.kind === 'glow' ? { 's.glow': `transform:translate(${(W * Math.random()).toFixed(1)}px,0)` } : { 's.flash': M.strikeAt(g.w, W) });
+          if (e.kind === 'glow') this.setData({ 's.glow': `transform:translate(${(W * Math.random()).toFixed(1)}px,0)` }); else this.setData({ 's.flash': M.strikeAt(g.w, W) });
           this._next = setTimeout(() => { flash.play(this, '.sa__' + e.kind, e.kind === 'glow' ? [[0, 0.28], [M.GLOW * 1000, 0]] : M.curve(e.beats)); arm(); }, LEAD);
         }, Math.max(8, (e.at - clock.now()) * 1000 - LEAD));
       };

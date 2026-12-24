@@ -119,6 +119,7 @@ function states(STATES, z) {
         await w.ev(([i, lk]) => { const pal = ''; RP.set(GAMES.findIndex((g) => g.id === '9900001'), lk, pal); RP.go('snd'); for (let j = 0; j < i; j += 1) { S.stops[j].done = true; S.stops[j].result = '已完成' } S.si = i; S.ci = S.stops[i].ci; openChapter() }, [z.STOP[kind] - 1, look])
         if (MORE) await MORE.site(w)
         if (await w.ev(() => document.querySelector('#ph').dataset.look) !== look) throw new Error('网页不是 ' + look)
+        fs.mkdirSync(z.FILM, { recursive: true })
         fs.writeFileSync(path.join(z.FILM, 'map.json'), JSON.stringify(await w.ev(() => {
           const L = cityLayout(S.g), P = 400, W = (N - 1) * SP + P * 2, cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = cv.height = W; g.fillStyle = MAPKIND.dark.bg; g.fillRect(0, 0, W, W); g.translate(P, P); drawProcedural(g, L, MAPKIND.dark, 1)
           return { map: { W, H: W, path: L.path.map((p) => [p.x + P, p.y + P]), stops: L.stopPts.map((p) => [p.x + P, p.y + P, p.k]), km: S.g.km, img: { dark: 'x', light: 'x' } }, img: cv.toDataURL('image/jpeg', 0.9), pics: Object.fromEntries(LEGS.R[S.g.id].stops.map((x) => ['o-' + x.o, PLAY3.pic('o', x.o)]).concat([['c-' + LEGS.R[S.g.id].carry, PLAY3.pic('c', LEGS.R[S.g.id].carry)]])) }
