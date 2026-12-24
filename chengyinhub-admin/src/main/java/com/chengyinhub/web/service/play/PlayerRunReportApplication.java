@@ -92,6 +92,9 @@ public class PlayerRunReportApplication {
     /** r17 L12;直接 new 的存量单测为 null(= 不出完局循环字段)。 */
     @Autowired(required = false)
     private FinishLoopProjection finishLoopProjection;
+    /** 护照的卡;直接 new 的存量单测为 null(= 不出 cards)。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.mapper.PlayerObjectCardMapper playerObjectCardMapper;
 
     public AjaxResult report(Long actorMemberId, Long activityId, Long topicId) {
         return report(actorMemberId, activityId, topicId, null);
@@ -300,6 +303,8 @@ public class PlayerRunReportApplication {
         if (completedRun && finishLoopProjection != null) {
             finishLoopProjection.apply(vo, memberId, topic, session, new Date());
         }
+        vo.setBook(new PlayerRunBook(playerObjectCardMapper, cmsMemberTemplateService, mediaReferences)
+                .read(memberId, topic, session, frozen, activeNodes, seen, completedRun));
         return AjaxResult.success(vo);
     }
 

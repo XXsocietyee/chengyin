@@ -132,6 +132,11 @@ public class PlayerRunReportVO {
     public void setEndingGallery(Map<String, Object> endingGallery) { this.endingGallery = endingGallery; }
     public Map<String, Object> getNextRoute() { return nextRoute; }
     public void setNextRoute(Map<String, Object> nextRoute) { this.nextRoute = nextRoute; }
+    /** 护照的四样 steps / badgeTotal / cards / missed(见 PlayerRunBook);有哪样给哪样,都没有就没有这个键。 */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Map<String, Object> book;
+    public Map<String, Object> getBook() { return book; }
+    public void setBook(Map<String, Object> book) { this.book = book; }
     public String getEndingQuote() { return endingQuote; }
     public void setEndingQuote(String endingQuote) { this.endingQuote = endingQuote; }
     /** 逐节点事实：score 为服务端持久化的谜题分；null = 该节点本来就不计分。 */
