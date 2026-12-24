@@ -147,6 +147,7 @@ function methods(req, tools) {
       ending: () => (this.data.dice.page || {}).ending || {},
       finish: () => this._diceFinish(),
       home: (said, cb) => this._sideHome(said, cb),
+      sideFrom: (cb) => this._sideFrom(cb), asks: () => this._diceKit.asksOf(this.data.nodes), walked: () => this._wayOver(),
       still: () => !!this.data.reducedMotion,
       tilt: () => this._tiltStart(),
       way: (wait) => this._way(wait), nextStop: () => this._wayStop(), stop: (what) => this._wayStopTap(what), next: (from) => this._wayGo(from), miss: (run) => this._wayMiss(run), tellMiss: (name) => this._wayTell(name),   // playrun/story/way.js

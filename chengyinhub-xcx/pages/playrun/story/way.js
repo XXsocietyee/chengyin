@@ -144,6 +144,7 @@ function methods({ trail, resume, toast, land }) {
       this._wayT = this._wayQ = null; this._waySlow = false;
       if (!this._playDisposed && this.data.dice.fly) this.setData({ 'dice.fly': null });
     },
+    _wayOver() { const ch = this.data.chapter || {}; return !ch.ending && walked(ch, this.data.nodes); },
     _wayMiss(run) { return missing(this.data, run); },
     _wayTell(name) { toast('还有一站没到：' + name); },
   };

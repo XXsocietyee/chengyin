@@ -23,6 +23,7 @@ function view(data) {
     misses: missesOf(d.misses),
     clean: cleanOf(d.clean),
     fresh: !!d.fresh,
+    out: !!d.out,     // 那几行已经飞成题了：空着，位置不动
     hold: !!d.hold,   // 那句话正飞回来：先空着，位置留好
     /* 下一章没有名字就没有可点的东西：不显示，也不自动走 */
     way: way && way.title ? way : null,

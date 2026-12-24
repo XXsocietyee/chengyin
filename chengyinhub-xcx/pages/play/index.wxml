@@ -181,7 +181,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <view class="radar__rim" wx:if="{{navRim !== null}}" style="transform:rotate({{navRim}}deg)"><view class="radar__rim-tip"></view></view>
         <view class="radar__hit"></view>
       </view>
-      <text class="compass__dist {{flowCompass.state === 'here' ? 'flow-here' : ''}}" wx:if="{{flowCompass.state === 'here' || storyDistText || (!nextNode && total)}}">{{flowCompass.state === 'here' ? flowCompass.text : (nextNode ? storyDistText : (allDone ? '结局' : '本章走完'))}}</text>
+      <text wx:if="{{dice.walked}}" class="compass__dist">{{dice.walked}}</text><block wx:else><text class="compass__dist {{flowCompass.state === 'here' ? 'flow-here' : ''}}" wx:if="{{flowCompass.state === 'here' || storyDistText || (!nextNode && total)}}">{{flowCompass.state === 'here' ? flowCompass.text : (nextNode ? storyDistText : (allDone ? '结局' : '本章走完'))}}</text></block>
     </view>
     <view class="radar__fold" wx:if="{{(navMap && !playKit.kit && !journeyCheck.show)}}" style="top:calc({{chrome.contentTop}}px + 216rpx)" catchtap="foldNavMap" aria-role="button" aria-label="收起成方位" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="24" /></view>
     <view class="fx-story__t theme-chapter-nav {{isPreview ? 'theme-chapter-nav--preview' : ''}}" style="top:{{chrome.backMid - 20 + (dice.row || 0)}}px">{{topicName && topicName !== chapter.name && !chapter.ending ? topicName + ' · ' : ''}}{{chapter.name}}</view>
