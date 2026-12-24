@@ -5,6 +5,7 @@ const { clamp } = require('../q-kit/u.js');
 const { MAT, LX } = require('./layout.js');
 
 const NONE = () => {};
+const CHASE = 950; // 缝前放行以后追手，一秒最多走这么多像素：一帧不到 16，看着是滑过去，不是跳
 const FX = { sweep: NONE, wipe: NONE, dust: NONE, ring: NONE, seam: NONE, win: NONE, ready: () => true };
 
 /**
@@ -218,7 +219,7 @@ function createModel(o) {
   function receipt(r) {
     if (!g.sent) return;
     g.res = { ok: !!r.ok, wrong: r.wrong && r.wrong.length ? r.wrong.map(String) : null, seq: r.seq };
-    g.lag = 0; // 回执来得快就一直贴着手，和网页同一刻到底；被拦在缝前等过的，放行那一帧再慢慢跟（tick）
+    g.lag = 0; g.chase = false; // 回执来得快就一直贴着手，和网页同一刻到底；被拦在缝前等过的，放行那一帧再慢慢跟（tick）
   }
   function fail() {
     if (!g.sent) return;
@@ -308,10 +309,18 @@ function createModel(o) {
         else w.low = null;
         w.far = ty > g.end - h * 0.35;
         if (!g.sent && !g.over && ty > edge()) send();
-        if (g.held && ty <= lim) g.lag = 0.35; // 缝前放行了（结果到了，或者错位的字备好了）：慢慢跟上手，不一帧跳过去
+        if (g.held && ty <= lim) g.chase = true; // 缝前放行了（结果到了，或者错位的字备好了）：匀着追上手，不一帧跳过去
         g.held = ty > lim;
         if (g.held) ty = lim + 5 * (1 - Math.exp(-(ty - lim) / 60)); // 等：手再往下拽，工具只沉一点点
-        if (g.lag > 0) {
+        if (g.held) g.chase = false;
+        if (g.chase) {
+          const far = CHASE * dt;
+          g.lag = 0;
+          if (Math.abs(ty - tool.y) <= far) {
+            g.chase = false;
+            tool.y = ty;
+          } else tool.y += Math.sign(ty - tool.y) * far;
+        } else if (g.lag > 0) {
           g.lag -= dt;
           tool.y += (ty - tool.y) * (1 - Math.exp(-dt * 14));
         } else tool.y = ty;

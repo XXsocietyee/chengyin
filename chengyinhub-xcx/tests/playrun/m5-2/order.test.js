@@ -525,6 +525,19 @@ LOOKS.forEach((look) => {
     assert(r.g.over);
   });
 });
+LOOKS.forEach((look) => [false, true].forEach((reduced) => t(`${look}${reduced ? '，减弱动态' : ''}：手按着，结果晚来，放行以后一帧最多走 16，到底不比原来晚`, () => {
+  const WAS = { stardust: 479, paper: 495, survival: 396, cyber: 396 }[look]; // 改以前从结果到了数到底，毫秒，加一帧
+  [600, 900, 1600].forEach((late) => {
+    const r = rig(look, { reduced }), top = 1500 / 16.5; let sent = 0, got = 0, over = 0, most = 0, now = 0; r.run(2.5);
+    const y0 = r.g.tool.y - 8, y1 = r.lay.top + r.lay.H + 38; r.m.down([r.X, y0]);
+    for (let i = 1; i < 400 && !over; i += 1) {
+      const u = Math.min(1, i / top); r.m.drag([r.X, y0 + (y1 - y0) * (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2)]);
+      if (!sent && r.of('answer').length) sent = now; if (sent && !got && now - sent >= late) { r.m.receipt({ ok: false, wrong: ['b'], seq: 1 }); got = now; }
+      const was = r.g.tool.y; r.run(0.0165); now += 16.5; if (r.g.over) over = now; else most = Math.max(most, Math.abs(r.g.tool.y - was));
+    }
+    assert(over, '没到底'); assert(most <= 16, `一帧跳了 ${most}`); assert(over - got <= WAS, `晚 ${late}：${over - got} 才到底`);
+  });
+})));
 [true, false].forEach((early) => t(`手一直按着等在缝前，${early ? '结果先到、错位的字晚半秒' : '字早备好、结果晚半秒'}：放行以后慢慢跟上手，一帧不跳`, () => {
   let ready = !early;
   const none = () => {};

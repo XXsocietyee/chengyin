@@ -6,7 +6,7 @@
     </view>
     <view wx:if="{{mode === 'corner' && !tucked}}" class="rp__fold" hover-class="rp-press" hover-stay-time="80" aria-role="button" aria-label="收起{{name || ''}}" catchtap="onFold"><view class="rp__knob"><view class="rp__chev"></view></view></view>
   </view>
-  <view wx:if="{{line}}" class="rp__say rp__say--{{tail}} {{pre ? 'is-pre' : ''}} {{tap ? 'is-act' : ''}} {{nudge === 'still' ? 'is-nstill' : ''}}" style="{{say}}{{nod}}" hover-class="{{tap ? 'rp-press' : 'none'}}" hover-stay-time="80" aria-role="{{tap ? 'button' : 'text'}}" aria-live="polite" aria-label="{{line || ''}}" catchtap="onSay">
+  <view wx:if="{{line}}" class="rp__ride" style="{{ride}}"><view class="rp__say rp__say--{{tail}} {{pre ? 'is-pre' : ''}} {{tap ? 'is-act' : ''}} {{nudge === 'still' ? 'is-nstill' : ''}}" style="{{say}}{{nod}}" hover-class="{{tap ? 'rp-press' : 'none'}}" hover-stay-time="80" aria-role="{{tap ? 'button' : 'text'}}" aria-live="polite" aria-label="{{line || ''}}" catchtap="onSay">
     <view wx:for="{{lines}}" wx:key="i" class="rp__line">{{item.t || ''}}</view>
-  </view>
+  </view></view>
 </view>

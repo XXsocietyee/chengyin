@@ -22,7 +22,7 @@ const RISE = 34, NOD = [[208, 'translateY(-5px) scale(1.07)'], [182, 'scale(.98)
 Component({
   behaviors: [base],
   properties: { mode: { type: String, value: 'corner' } },
-  data: { line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', nod: '', pre: false, move: '', tucked: false, name: '' },
+  data: { line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', nod: '', pre: false, move: '', ride: '', tucked: false, name: '' },
   observers: {
     'show, pet, mode': function () { if (this._on) this._build(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }
@@ -44,16 +44,16 @@ Component({
       });
       wx.nextTick(() => this._measure());
     },
-    /* 气泡照原型：说完淡掉再拿走；还没淡就换下一句，只换字不重弹；收起、叫回来时跟着身子一起转 */
+    /* 气泡照原型：说完淡掉再拿走，角落和做题都一样；cut 是题关了，马上拿走。还没淡就换下一句，只换字不重弹；收起、叫回来时跟着身子一起转 */
     _show(p) {
       const d = this.data, corner = d.mode === 'corner' && !d.reduced; p = { ...p };
       if (p.tail) this._tail = p.tail; if (p.tucked === false && d.tucked) { this._out = true; wx.nextTick(() => { this._out = false; }); }
       if (p.line) { if (!d.line || this._bye === 2) this._how = !corner ? (d.reduced ? ' is-quiet' : '') : this._out ? ' is-pull' : ''; this._bye = 0; }
-      else if (p.line === '' && d.line && corner && this._clk) { delete p.line; if (!this._bye) { this._bye = 1; wx.nextTick(() => this._fade()); } }
+      else if (p.line === '' && d.line && !p.cut && !d.reduced && this._clk) { delete p.line; if (!this._bye) { this._bye = 1; wx.nextTick(() => this._fade()); } }
       if (p.line || p.tail) p.tail = this._tail + (this._how || '');
-      const v = { move: d.move, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, nudge: d.nudge, ...p, ...(p.lines && { lines: rows(p.lines) }) };
+      const v = { move: d.move, ride: d.ride, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, nudge: d.nudge, ...p, ...(p.lines && { lines: rows(p.lines) }) };
       const up = !!(v.line && !d.line && !d.reduced && this._clk), beat = p.nudge && p.nudge !== 'still' && !d.reduced;
-      this.setData({ move: v.move, tucked: v.tucked, line: v.line, lines: v.lines, say: v.say, tail: v.tail, tap: v.tap, nudge: v.nudge, pre: up || (d.pre && !!v.line) });
+      this.setData({ move: v.move, ride: v.ride, tucked: v.tucked, line: v.line, lines: v.lines, say: v.say, tail: v.tail, tap: v.tap, nudge: v.nudge, pre: up || (d.pre && !!v.line) });
       if (up) this._rise(); if (p.nudge === '') this._nods = 0; else if (beat) this._nod();
     },
     /* 新挂上去的气泡：先摆在出发的样子，隔一帧再放开，过渡才会播 */

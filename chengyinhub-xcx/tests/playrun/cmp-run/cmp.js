@@ -93,7 +93,7 @@ async function hand(S, hit) {
 }
 async function walk(S) {
   const st0 = S.st; S.st = async () => Object.assign(await st0(), { 错: await S.page.evaluate(() => { const E = window.EYES; return !!(E && E.length && E[E.length - 1].w); }) });
-  await S.until((s) => s.can, '能动'); await S.go(['image', 'choice', 'choice-dot'].includes(kind) ? 2500 : 1500); await S.until((s) => s.can, '能动'); await S.calm();
+  await S.until((s) => s.can, '能动'); await S.go(['image', 'choice', 'choice-dot'].includes(kind) ? 2500 : 1500); await S.until((s) => s.can, '能动');
   if (S.isP && kind === 'match') await S.page.evaluate(() => { const r = Math.random; let v = 7; Math.random = () => (v = (v * 16807) % 2147483647) / 2147483647; FEEL.shape('hp'); Math.random = r; });   // 连线把随机数停在 0.5，星尘那把尘会挤成一个点：先用正常的随机撒好
   await S.page.evaluate(EYE, S.isP); let up = await hand(S, (s) => s.错); if (!(await S.st()).错) await S.until((s) => s.错, '错');
   S.zero(); S.z = await S.page.evaluate(() => EYES.findIndex((e) => e.w)); if (S.z !== await S.page.evaluate(() => EYES.length - 1)) throw new Error('不是停在「错」那一帧'); await S.snap('0');
