@@ -10,9 +10,8 @@
   <block wx:if="{{has.p}}">
     <text class="cb-h">人物</text>
     <view wx:for="{{people}}" wx:key="index" class="cb-card">
-      <view class="cb-ic" style="{{pic[item.s].b}}"><view class="cb-ln" style="{{pic[item.s].l}}"></view></view>
       <view class="cb-c"><text class="cb-n">{{item.name}}</text></view>
-      <text class="cb-m">{{item.mood}}</text>
+      <text class="cb-m is-{{item.s}}">{{item.mood}}</text>
     </view>
   </block>
   <block wx:if="{{has.c}}">

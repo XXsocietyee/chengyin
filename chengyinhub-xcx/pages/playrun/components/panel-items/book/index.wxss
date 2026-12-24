@@ -12,6 +12,13 @@
 .cb-m, .cb-up { flex: none; margin-left: 17rpx; line-height: 1.4; }
 .cb-m { font-size: 25rpx; } /* ds-ok */
 .cb-m, .cb-h, .is-shut { color: var(--lkp-mute, var(--lk-mute)); }
+/* 信任、戒备：每套自己的两个颜色，中立跟小字；亮纸上压深 */
+.cb-m.is-ally, .cb-m.is-guarded { font-weight: 600; }
+.cb--stardust .is-ally { color: #B9C4FF; } .cb--stardust .is-guarded { color: #FF9C9C; } /* ds-ok */
+.cb--paper .is-ally { color: #C9D29A; } .cb--paper .is-guarded { color: #F0A08A; } /* ds-ok */
+.cb--survival .is-ally { color: #A9D8B4; } .cb--survival .is-guarded { color: #FFAC8A; } /* ds-ok */
+.cb--cyber .is-ally { color: #7FE7F0; } .cb--cyber .is-guarded { color: #FF8FD0; } /* ds-ok */
+.cb.is-light .is-ally { color: #2F5522; } .cb.is-light .is-guarded { color: #942818; } /* ds-ok */
 .cb-up { font-size: 33rpx; font-weight: 700; color: #FFD76A; } /* ds-ok 点亮的书同色 */
 .is-light .cb-up { color: #6E4B06; } /* ds-ok 亮纸上压深 */
 .is-shut { background: rgba(127,127,127,.06); } /* ds-ok 暗一档 */
