@@ -6,6 +6,7 @@
 //   GATE=1 RAW=目录 node tests/playrun/cmp-choice/cmp.js paper --long --out 目录
 //   GATE=1 RAW=目录 node tests/playrun/cmp-image/six.js image paper --long --out 目录
 //   node tests/playrun/cmp-image/gate.js 目录 dot=stardust choice=paper image=paper
+// 句号和选图存的文件名一样，两种题要各用一个目录，分两次拼
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const [dir, ...jobs] = process.argv.slice(2);
