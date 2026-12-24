@@ -91,19 +91,19 @@ function playWin(o) {
 
   const crown = plan.tier === 'crit';   // 掷出 20：光晕画到骰子后面去，尘也不从它前面过，数字谁也盖不住
   /* ---------- 钟和状态 ---------- */
-  let base = t0, over = false, dead = false, skipped = false, bye = null, i = 0, sag = 0, shiver = 0, gold = false, lt = t0, tall = 1, tallTo = 1, sq = 0, sqv = 0, ln = 0, lnv = 0, shape = { n: 'idle', f: 10, lit: false, t: t0 }, was = '', lensWas = '', petWas = '', done; const promise = new Promise(r => { done = r; });
+  let base = t0, over = false, dead = false, skipped = false, bye = null, i = 0, sag = 0, gold = false, lt = t0, tall = 1, tallTo = 1, sq = 0, sqv = 0, ln = 0, lnv = 0, shape = { n: 'idle', f: 10, lit: false, t: t0 }, was = '', lensWas = '', petWas = '', done; const promise = new Promise(r => { done = r; });
   const gnd = groundOf(o.look, o.pal), marks = { tier: plan.tier, before: Math.round(plan.before), free: Math.round(plan.tFree), tail: Math.round(plan.tEnd), end: 0 }, U = { vp: new Float32Array(16), cam: [0, G.EYE, 0], S: [view.W, view.H], res: [1, 1], D: [0, 0], A, B, P, pn: [0, 1], psz: [1, 1], petBox: [0, 0, 1, 0], hL: 3, rb: 1.4, cB: C(skin.hers), cX: C(skin.miss), cU: C(skin.empty[pale > .6 ? 1 : 0]), pale: pale > .6 ? 1 : 0, cnt: plan.need, sz: way.size, pxk: 1 / view.f, ff: view.f, Rm: 34, org: o.org || [0, 0], gain, low: gnd.low.map(v => v / 255), lamp: gnd.lit.map(v => v / 255), pool: gnd.pool, dc: o.under ? o.under.c.map(v => v / 255) : [0, 0, 0], dca: o.under ? o.under.a : 0, dusk: gnd.dusk, own: pet && pet.gain ? 1 : 0, skyc: C(skin.sky || skin.g1), flr: skin.floor || 0, pc: (MASK.TINT[who] || MASK.TINT.peng).map(v => v / 255), pdir: [.7, -.6], vh: view.H };
   const colA = C(skin.a), colF = C(skin.f), colR = C(skin.r || skin.f), goldA = C(skin.gold[0]), goldF = C(skin.gold[1]); let u = T.at(plan, 0), fade = 1;
   /* 它在做什么。画出来的是哪一格问 pet.drawn()，问不到就照这份记的自己数；换动作是直接换。lit：这一下光换一边照 */
   const look = (what, a) => { const now = clock.now(), f = what === 'pose' ? a[1] : null, go = f == null && shape.f != null && shape.n === a[0] && CLIP[a[0]]; tallTo = TALL[a[0]] || 1; shape = { n: a[0], f, lit: !!(what === 'pose' && a[2] && a[2].lit), t: go ? now - (shape.f + .01) * 1000 / go.fps : now }; };
   /* 交接：宠物让给后面那一段，只叫一次 */
-  let handed = false; const hand = () => { if (handed || plan.tHand == null) return; handed = true; sag = shiver = 0; if (o.onHand) o.onHand(); };
-  const run = c => { if (handed && c.who !== 'die' && c.who !== 'feel' && c.who !== 'tone') return; if (c.who === 'feel') feel(c.what); else if (c.who === 'pet') { if (c.what === 'pose' || c.what === 'act') look(c.what, c.a); if (c.what === 'squash' && !quiet) sqv += c.a[0]; if (c.what === 'lean' && !quiet) lnv += c.a[0] * 2.4; call(pet, c.what, c.a); } else if (c.who === 'die') call(die, c.what, c.a); else if (c.who === 'rival') { if (c.what === 'off') call(rival, 'glow', ['off']); else call(rival, c.what, c.a); } else if (c.who === 'ring') { if (pet && pet.toGround) call(pet, 'ripple', [Object.assign({ v: 1 }, pet.toGround(-B[2], B[0]))]); } else if (c.who === 'sag') sag = c.what; else if (c.who === 'shiver') shiver = c.what; else if (c.who === 'tone') gold = true; };
-  const finish = () => { if (over) return; over = true; shiver = 0; base = clock.now() - plan.tEnd; marks.end = Math.round(clock.now() - t0); lensAt.end(); hand(); done(marks); };
+  let handed = false; const hand = () => { if (handed || plan.tHand == null) return; handed = true; sag = 0; if (o.onHand) o.onHand(); };
+  const run = c => { if (handed && c.who !== 'die' && c.who !== 'feel' && c.who !== 'tone') return; if (c.who === 'feel') feel(c.what); else if (c.who === 'pet') { if (c.what === 'pose' || c.what === 'act') look(c.what, c.a); if (c.what === 'squash' && !quiet) sqv += c.a[0]; if (c.what === 'lean' && !quiet) lnv += c.a[0] * 2.4; call(pet, c.what, c.a); } else if (c.who === 'die') call(die, c.what, c.a); else if (c.who === 'rival') { if (c.what === 'off') call(rival, 'glow', ['off']); else call(rival, c.what, c.a); } else if (c.who === 'ring') { if (pet && pet.toGround) call(pet, 'ripple', [Object.assign({ v: 1 }, pet.toGround(-B[2], B[0]))]); } else if (c.who === 'sag') sag = c.what; else if (c.who === 'tone') gold = true; };
+  const finish = () => { if (over) return; over = true; base = clock.now() - plan.tEnd; marks.end = Math.round(clock.now() - t0); lensAt.end(); hand(); done(marks); };
   /* 那一圈从它那颗脚下走过：压灭的石头跟着被照亮一下 */
   const lap = () => { const d = Math.hypot(B[0] - A[0], B[2] - A[2]), g = (r, a) => a * Math.exp(-(((d - r) / 6) ** 2)); return clamp(Math.max(g(u.r1, u.ra1), g(u.r2, u.ra2)), 0, 1); };
   /* 直接到终点：没做完的，该亮的灯、该响的那一下补上，宠物直接是最后那个样子 */
-  const skip = () => { if (over || dead) return; skipped = true; const L = plan.cues; for (; i < L.length; i++) if (L[i].keep) run(L[i]); shiver = 0; sag = plan.cues.reduce((v, c) => c.who === 'sag' ? c.what : v, 0); call(pet, plan.last[0], plan.last.slice(1)); look(plan.last[0], plan.last.slice(1)); tall = tallTo; finish(); update(0); };
+  const skip = () => { if (over || dead) return; skipped = true; const L = plan.cues; for (; i < L.length; i++) if (L[i].keep) run(L[i]); sag = plan.cues.reduce((v, c) => c.who === 'sag' ? c.what : v, 0); call(pet, plan.last[0], plan.last.slice(1)); look(plan.last[0], plan.last.slice(1)); tall = tallTo; finish(); update(0); };
 
   /* 纸本：天和城在底下那块画布上，城是实的，这一层只能压暗、盖不得。故事页那张纸（红格线就画在上面）由地面自己在城的后面垫一层天色挡住，来去和 U.solid 同一刻 */
   const solidOf = q => q.wane ? clamp(q.dim * 2.4 - .1, 0, 1) : 1; let covered = false;
@@ -122,7 +122,7 @@ function playWin(o) {
       const k = u.walk ? u.walk * 3.4 * (.25 + 1.5 * room) : 0, s = u.slide - k; P[0] = P0[0] + away[0] * s + (right ? -1 : 1) * k * .3; P[2] = P0[2] + away[1] * s; if (rv0) P[2] = Math.min(P[2], B[2] - .4);   // 它不许站到自己那颗前面
       const key = P[0].toFixed(3) + P[2].toFixed(3); if (key !== petWas) { petWas = key; call(pet, 'place', [{ x: P[0], d: -P[2] }]); } }
     if (dt > 0) { tall += (tallTo - tall) * (1 - Math.exp(-dt * 22)); for (let j = Math.ceil(dt / .016), h = dt / j; j > 0; j--) { sqv += (-sq * 210 - sqv * 11) * h; sq += sqv * h; lnv += (-ln * 150 - lnv * 8) * h; ln += lnv * h; } }
-    if (dt > 0 && !bye) { if (sag) { sqv += sag * 210 * dt; call(pet, 'squash', [sag * 210 * dt]); } if (shiver) { lnv += Math.sin(t / 21) * shiver * dt; call(pet, 'lean', [Math.sin(t / 21) * shiver * dt / 2.4]); } }
+    if (dt > 0 && !bye) { if (sag) { sqv += sag * 210 * dt; call(pet, 'squash', [sag * 210 * dt]); } }
     /* 镜头 */
     const c = over ? lensAt.st : lensAt.to(t), cz = 1 + (Math.max(1, c.z) - 1) * (bye ? fade : 1), z = Math.round(cz * 1e4) / 1e4, who = c.who === 'die' || !rv0 ? at0 : { x: (at0.x + rv0.x) / 2, y: at0.y * .45 + rv0.y * .55 }, up = clamp(c.k * view.H / 2, -(z - 1) * who.y, (z - 1) * (view.H - who.y)), L = { z, x: who.x, y: who.y, up: Math.round(up * 100) / 100 || 0 };   // 挪到哪都不露出边
     if (z > 1) L.x = Math.round(aim(view.W, who.x, z, die.at()) * 10) / 10;
@@ -173,7 +173,7 @@ function playWin(o) {
   }
   /* 收场：300 毫秒里把暗的、亮的都收掉，然后撒手。宠物、骰子、镜头都还给叫它的人。再掷一次之前叫它 */
   /* keep：它那颗别再亮回来（整屏正在淡掉，不会再掷了） */
-  function leave(ms, keep) { if (dead) return Promise.resolve(); if (bye) return bye.promise; if (!over && !handed) skip(); sag = shiver = 0; if (!over) call(die, 'heat', [clamp(T.at(plan, plan.tEnd).heat, 0, 1)]); const b = { t: clock.now(), ms: quiet ? 1 : ms || 300, keep: !!keep }; b.promise = new Promise(r => { b.done = r; }); bye = b; cover(false, b.ms); return b.promise; }
+  function leave(ms, keep) { if (dead) return Promise.resolve(); if (bye) return bye.promise; if (!over && !handed) skip(); sag = 0; if (!over) call(die, 'heat', [clamp(T.at(plan, plan.tEnd).heat, 0, 1)]); const b = { t: clock.now(), ms: quiet ? 1 : ms || 300, keep: !!keep }; b.promise = new Promise(r => { b.done = r; }); bye = b; cover(false, b.ms); return b.promise; }
   /* 玩家点了一下：压灭、放开那一口气之前不理，之后点了就往下走 */
   const tap = () => { if (over || dead || clock.now() - t0 < (quiet ? 0 : plan.tFree + 320)) return false; skip(); return true; };
   const me = { promise, skip, free, tap, leave, marks, get over() { return over; }, get state() { return u; } }; LIVE.set(scene, me); update(0); return me;

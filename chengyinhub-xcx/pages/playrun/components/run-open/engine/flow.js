@@ -7,6 +7,7 @@ const { line } = require('./say.js');
 const { path } = require('./path.js');
 const { createNudge } = require('../../../core/nudge.js');
 const handoff = require('./handoff.js');
+const touched = require('./touched.js');
 const { lines: wrap } = require('../../run-duel/engine/bubble.js');
 const { home, BACK, FADE, keep } = require('../../run-duel/engine/ease.js');
 
@@ -49,9 +50,9 @@ function createOpen(o) {
     const text = (p.data && p.data.lead) || r.lead || words('lead');
     let lines = text.split('\n').map(s => s.trim()).filter(Boolean), i = 0;
     st = 'lead';
-    const size = leadSize(lines, view.W); lines = wrap(lines.join('\n'), (view.W - 48) / size); const c = clearOf(view, view.near, view.H - 44 - lines.length * size * 1.24);
+    const size = leadSize(lines, view.W); lines = wrap(lines.join('\n'), (view.W - 48) / size); const c = clearOf(view, view.near, view.H - (p.safe || 0) - (view.H < 620 ? 26 : 44) - 42 - lines.length * size * 0.62);
     if (c) cue('cam', 'to', { dz: -c, dx: 0 });      // 矮屏：镜头退一点，大字不压骰子
-    set({ mode: 'lead', bye: false, leadText: lines.join('，'), leadSize: size,
+    set({ mode: 'lead', low: view.H < 620, bye: false, leadText: lines.join('，'), leadSize: size,
       lead: lines.map((l, j) => ({ id: j, all: lines.join('，'), chars: [...l].map((t, k) => ({ id: i++, t, ms: Math.round(450 + (k + j * 5) * 42) })) })) });
     const full = p.reduced ? 900 : Math.max(0, ...ui.lead.map(l => l.chars.length ? l.chars[l.chars.length - 1].ms + 960 : 0));
     L.later(full + READ, () => { if (st === 'lead') bye(() => cue('guide', 'open')); }, true);
@@ -60,7 +61,7 @@ function createOpen(o) {
     if (st !== 'lead') return;
     st = 'roll';
     set({ bye: true });
-    L.later(300, () => { if (st === 'roll') set({ mode: '', lead: [] }); if (then) then(); });
+    L.later(200, () => { if (st === 'roll') set({ mode: '', lead: [] }); if (then) then(); });
   }
 
   /* ---------- 掷完以后 ---------- */
@@ -101,10 +102,11 @@ function createOpen(o) {
       const ready = () => {
         if (st === 'clue') offer();
         paper({ css: at(0, -1.2) });
-        // 纸条自己往背包那边探一下，按钮跟着亮一下
+        // 纸条自己往背包那边探一下，按钮跟着亮一下。最多两次
+        let shown = 0;
         nudge = createNudge({
           clock, reduced: !!p.reduced,
-          play: u => { if (st !== 'read') return; set({ hot: u > 0 }); paper({ css: at(Math.sin(u * Math.PI) * 9, -1.2 - Math.sin(u * Math.PI * 2) * 0.9) }); flush(); },
+          play: u => { if (st !== 'read') return; set({ hot: u > 0 }); paper({ css: at(Math.sin(u * Math.PI) * 9, -1.2) }); if (!u && ++shown >= 2) nudge.done(); flush(); },
           still: on => { if (st === 'read') { set({ hot: on }); flush(); } },
         });
         nudge.start();
@@ -172,7 +174,7 @@ function createOpen(o) {
     });
   }
 
-  /* 输了：它把那张纸在你眼前晃两下，再塞回屁股底下。东西还在它那儿，路上还能赢回来 */
+  /* 输了：它把那张纸举到你眼前，再塞回屁股底下。东西还在它那儿，路上还能赢回来 */
   function tuck(r) {
     st = 'tuck';
     say('keep', p.reduced ? 1400 : 1900);
@@ -191,7 +193,7 @@ function createOpen(o) {
     const put = (...a) => set({ mode: 'tuck', paper: card(...a) });
     // 塞到身子后面：原型是真的插进身子里，两三格之内从左边吃到只剩一角，再全没。普通视图挡不住，就照样把纸裁窄，不淡
     const stow = u => { const k = ease(u), c = Math.max(0, Math.min(1, (k - 0.36) / 0.18)); return card(-1.2 + 2.6 * k, -4.9 + 4.7 * k, 6.4 - 5 * k, k * 1.1, 1 - 0.35 * k, c * 0.7, c * 0.3); };
-    L.tween(520, u => put(-1.2, -4.9, 6.4 + Math.sin(u * 13) * 0.5, Math.sin(u * 13) * 0.34, Math.max(0.01, Math.min(1, u * 5))), () => {
+    L.tween(520, u => { const k = 1 - Math.pow(1 - Math.min(1, u * 1.6), 3); put(-1.2, -4.9, 5 + 1.4 * k, 0.16 * (1 - k), Math.max(0.01, Math.min(1, u * 5))); }, () => {   // 举到眼前停住，不来回晃
       cue('pet', 'act', 'sniff', 500);
       // 塞完、坐扁了，才分点；扬起的尘交给 run-points 接着散，没人接就自己散完
       L.tween(handoff.STOW, u => set({ paper: stow(u) }), () => {
@@ -240,6 +242,7 @@ function createOpen(o) {
     L.later(p.reduced ? FADE : BACK, () => set({ mode: '', lead: [], paper: null, btn: '' }), true);
   }
 
+  const deaf = touched.on(() => { if (st === 'lead') { bye(() => cue('guide', 'open')); flush(); } });
   return {
     get state() { return st; },
     get ui() { return ui; },
@@ -267,7 +270,7 @@ function createOpen(o) {
     /** 点一下快进：还在演就赶到下一个落点 */
     hurry() { if (/^(clue|stow|share|tuck)$/.test(st)) L.hurry(); },
     stop() { L.clear(); calm(); st = ''; bag = undo = null; played = ''; seen = 0; ui = {}; set({ back: false, mode: '', lead: [], bye: false, paper: null, dust: [], sparks: [], trails: [], btn: '', hot: false }); flush(); },
-    free() { L.free(); calm(); bag = undo = null; st = 'free'; },
+    free() { deaf(); L.free(); calm(); bag = undo = null; st = 'free'; },
   };
 }
 

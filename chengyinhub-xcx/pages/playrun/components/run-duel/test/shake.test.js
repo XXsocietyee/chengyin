@@ -44,9 +44,9 @@ for (const o of [{}, { gl: false }, { reduced: true }]) test(`摇 → 拎起、�
   let held1 = false, hid = false; for (let u = 0; u < 1; u += 0.016) { x.s.shake.feed(held(50, 0, 22 * sin(2 * PI * 3.5 * u)), x.clock.now()); await x.go(16); if (x.s.flow.held) { held1 = true; hid = hid || x.view.guide === false; } } assert.ok(held1 && hid, '拎起来、字退'); assert.equal(x.sent.length, 0, '没停手不掷');
   await calm(x, 500); assert.equal(x.sent.filter(q => q[1] === 'roll').length, 1); assert.equal(x.ears[x.ears.length - 1][1], false, '掷出去就不听'); await shakeIt(x); await x.until('done'); assert.equal(x.sent.length, 1); assert.equal(x.done[0][1].total, x.v.raw.mid.total); assert.equal(x.view.guide, false); x.free();
 });
-test('没摇够：骰子回手里，字回来，不发请求', async () => { const x = deal('mid-win'); await x.until('wait'); await calm(x, 1200); let up = false; for (let u = 0; u < 0.34; u += 0.016) { x.s.shake.feed(held(50, 0, 24 * sin(2 * PI * 3 * u)), x.clock.now()); await x.go(16); up = up || x.s.flow.held; } await calm(x, 1200); assert.ok(up); assert.equal(x.s.flow.held, false); assert.equal(x.view.guide, true); assert.equal(x.sent.length, 0); x.free(); });
+test('没摇够：骰子回手里，字回来，不发请求', async () => { const x = deal('mid-win'); await x.until('wait'); await calm(x, 1200); let up = false; for (let u = 0; u < 0.34; u += 0.016) { x.s.shake.feed(held(50, 0, 24 * sin(2 * PI * 3 * u)), x.clock.now()); await x.go(16); up = up || x.s.flow.held; } await calm(x, 1600); assert.ok(up); assert.equal(x.s.flow.held, false); assert.equal(x.view.guide, true); assert.equal(x.sent.length, 0); x.free(); });
 test('手指按着：字退，摇不算，两样不抢；松手放回去字回来', async () => {
-  const x = deal('mid-win'); await x.until('wait'); await calm(x, 1000); x.s.hand.down(x.s.die.at()); await x.go(32); assert.equal(x.view.guide, false); await shakeIt(x); assert.equal(x.sent.length, 0); x.s.hand.up(true); await x.go(32); assert.equal(x.view.guide, true); x.free();
+  const x = deal('mid-win'); await x.until('wait'); await calm(x, 1000); x.s.hand.down(x.s.die.at()); await x.go(32); assert.equal(x.view.guide, false); await shakeIt(x); assert.equal(x.sent.length, 0); x.s.hand.up(true); await x.go(32); assert.equal(x.view.guide, false, '先别急着出来'); await x.go(G.back[0]); assert.equal(x.view.guide, true); x.free();
   const y = deal('mid-win'); await y.until('wait'); await calm(y, 1000); for (let u = 0; u < 0.6; u += 0.016) { y.s.shake.feed(held(50, 0, 22 * sin(2 * PI * 3.5 * u)), y.clock.now()); await y.go(16); } assert.ok(y.s.flow.held); y.s.hand.down({ x: 100, y: 500 }); y.s.hand.move({ x: 200, y: 300 }); y.s.hand.up(false); assert.equal(y.sent.length, 0, '摇着的时候碰屏幕不算'); await calm(y, 500); assert.equal(y.sent.length, 1); y.free();
 });
 test('开局：两行大字读完才出；读完之前不听；一直没说也不干等；摇成过的一轮到就听', async () => {
@@ -58,16 +58,16 @@ test('切后台、按返回、拆掉：都不听了；回来再听', async () =>
   const x = deal('mid-win'), last = () => x.ears[x.ears.length - 1][1]; await x.until('wait'); await x.go(600); assert.equal(last(), true); x.s.stop(); assert.equal(last(), false); x.s.start(); await x.go(32); assert.equal(last(), true); x.s.back({ x: 100, y: 200, w: 24 }); assert.equal(last(), false); assert.equal(x.view.guide, false); await shakeIt(x); assert.equal(x.sent.length, 0); x.free();
   const y = deal('mid-win'); await y.until('wait'); await y.go(600); y.free(); assert.equal(y.ears[y.ears.length - 1][1], false);
 });
-test('停 4 秒再晃一次；小手机和骰子一起晃，晃完都回原位；不能摇就换成往上划，没有小手机', async () => {
-  const x = deal('mid-win'); await x.until('wait'); const at = []; let was = false, side = 0; const x0 = x.s.die.at().x; for (let t = 0; t < 7600; t += 16) { await x.go(16); const on = !!x.view.swing; if (on) side = Math.max(side, Math.abs(x.s.die.at().x - x0)); if (on && !was) at.push(t); was = on || (was && t - at[at.length - 1] < G.swing); } assert.equal(at.length, 2, at.join()); const gap = at[1] - at[0] - G.swing; assert.ok(gap > 3900 && gap < 4200, gap); assert.ok(side > 3, side); assert.equal(x.view.swing, ''); assert.ok(Math.abs(x.s.die.at().x - x0) < 0.5);
+test('停 4 秒再晃一次，最多两次；小手机和骰子一起晃，晃完都回原位；不能摇就换成往上划，没有小手机', async () => {
+  const x = deal('mid-win'); await x.until('wait'); const at = []; let was = false, side = 0; const x0 = x.s.die.at().x; for (let t = 0; t < 14000; t += 16) { await x.go(16); const on = !!x.view.swing; if (on) side = Math.max(side, Math.abs(x.s.die.at().x - x0)); if (on && !was) at.push(t); was = on || (was && t - at[at.length - 1] < G.swing); } assert.equal(at.length, 2, at.join()); const gap = at[1] - at[0] - G.swing; assert.ok(gap > 3900 && gap < 4200, gap); assert.ok(side > 3, side); assert.equal(x.view.swing, ''); assert.ok(Math.abs(x.s.die.at().x - x0) < 0.5);
   x.s.shake.able(false); await x.go(32); assert.equal(x.view.guideText, SAY.swipe); assert.equal(x.view.phone, false); x.s.shake.able(true); await x.go(32); assert.equal(x.view.guideText, SAY.shake); x.free();
 });
 test('四种屏：那一句不压骰子、加成、气泡、箭头，不出屏', async () => {
   for (const [W, H, safe] of [[320, 568, 0], [390, 844, 34], [390, 867, 34], [390, 867, 0]]) for (const k of ['first-win', 'mid-win', 'mid-again', 'end-win']) for (const shake of [true, false]) {
     const x = deal(k, { W, H, safe, shake }); await x.until('wait'); x.s.cue('guide', 'open');
     for (let t = 0; t < 1900; t += 48) {
-      await x.go(48); const top = H - safe - 34 - 54 + 6, m = `${W}x${H} ${k} ${t}`, g = { t: top, b: top + 42, w: SAY[shake ? 'shake' : 'swipe'].length * 28 + (shake ? 34 : 0) }; assert.ok(g.w <= W - 48, m);
-      for (const d of [x.s.die.at(), x.s.rival.at()]) assert.ok(d.y + d.r <= g.t, `${m} 骰子 ${d.y + d.r} / ${g.t}`); x.s.ui.spots.forEach(s => assert.ok(s.y + 22 <= g.t + 0.01, `${m} 加成`)); const b = x.s.ui.bub; if (b.on) assert.ok(b.y + b.h < g.t, m); assert.ok(x.pet.box().bottom < g.t, m);
+      await x.go(48); const mid = H - safe - (H < 620 ? 68 : 86), top = mid - 24, m = `${W}x${H} ${k} ${t}`, g = { t: top, b: top + 48, w: SAY[shake ? 'shake' : 'swipe'].length * (W < 350 ? 30 : 34) + (shake ? 52 : 0) }; assert.ok(g.w <= W - 48, m);
+      for (const d of [x.s.die.at(), x.s.rival.at()]) assert.ok(d.y + d.r <= g.t, `${m} 骰子 ${d.y + d.r} / ${g.t}`); x.s.ui.spots.forEach(s => { assert.ok(s.y + 22 <= g.t + 0.01, `${m} 加成 ${s.y + 22} / ${g.t}`); assert.ok(x.s.die.at().y + x.s.die.at().r <= s.y - 17, `${m} 骰子压着加成`); }); const b = x.s.ui.bub; if (b.on) assert.ok(b.y + b.h < g.t, m); assert.ok(x.pet.box().bottom < g.t, m);
     } x.free();
   }
 });

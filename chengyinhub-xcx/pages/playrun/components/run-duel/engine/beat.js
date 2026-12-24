@@ -18,5 +18,5 @@ module.exports = {
   BIG: { talk: 420, in: 340, rest: 1200, fast: 600, out: 200 },   // 输赢大字：进来、停够、点了快进至少停、退下去
   NET: { wait: 8000, hold: 2500, land: 6000, back: 900, limit: 3950 },
   HINT: { first: 600, taunt: [2000, 2300, 1300, 2200] },
-  SAY: { fool: n => '才 ' + n + '？', end: '这回，我可不让你。', edge: '别停那儿！', wait: '等等……', ask: '认输？', re: '还来？' }
+  SAY: { fool: n => '才 ' + n + '？', end: '这回，我可不让你。', wait: '等等……', ask: '认输？', re: '还来？' }
 };

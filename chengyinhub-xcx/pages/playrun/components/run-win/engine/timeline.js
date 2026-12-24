@@ -78,10 +78,10 @@ function cues(p) {
     if (p.full && p.tail > 520) { feel(tFree + Q.stop + 500, 'slam'); sq(tFree + Q.stop + 500, -2.4); }
     p.last = ['act', 'sad'];
   } else {
-    /* 你输，它得意：先装没事 → 憋着抖 → 憋不住 → 发现你在看。还能再掷时只演到装没事 */
+    /* 你输，它得意：先装没事 → 憋着 → 憋不住 → 发现你在看。还能再掷时只演到装没事 */
     const a = tFree, room = tEnd - a - 20; add(a, 'die', 'glow', [false], true); add(a, 'feel', 'lose', [], true); const talks = !p.again && kind !== 'end'; if (!talks) { pose(a + 60, 'idle', 24); sq(a + 60, 1.6); }
     if (p.again) { pose(a + 520, 'sniff', 10, right); pose(a + 900, 'idle', 21); sq(a + 900, 1); p.last = ['pose', 'idle', 21, { lit: false }]; }
-    else if (kind === 'end') { const z = Math.min(1, room / 1800), at = m => a + m * z; pose(at(330), 'sniff', 18, !right); add(at(330), 'shiver', 26); add(at(640), 'shiver', 0); act(at(640), 'cheer'); sq(at(640), -4); add(at(640), 'pet', 'hop', [1.4]); hop(at(640), 8);
+    else if (kind === 'end') { const z = Math.min(1, room / 1800), at = m => a + m * z; pose(at(330), 'sniff', 18, !right); sq(at(330), 1.6); sq(at(480), -1.2); act(at(640), 'cheer'); sq(at(640), -4); add(at(640), 'pet', 'hop', [1.4]); hop(at(640), 8);
       pose(at(1130), 'idle', 7); sq(at(1130), -1.4); act(at(1290), 'walkf'); p.walk = [at(1290), at(1720)]; pose(at(1720), 'sniff', 5, right); sq(at(1720), -1.6); feel(at(1720), 'gain'); p.warm = at(1720); p.last = ['pose', 'sniff', 5, { lit: right }]; }   // 收住，走过来，把它那点光分你
     else if (talks) { act(TALK, 'talk'); sq(TALK, 2.4); add(TALK, 'pet', 'hop', [.6]); for (let t = TALK + 420, k = 1; t < tEnd - 200; t += 420, k = -k) { sq(t, -1.6); ln(t, k * .5); } hop(a + 60, 5); p.last = ['act', 'talk']; }   // 张着手把那句说完，身子跟着一顿一顿
   }
@@ -94,10 +94,10 @@ function lens(p) {
   if (p.ok) s.push([go, 1, -2.4 * p.loud, -.02 * p.loud]); else s.push([p.tFree, 1]);
   if (p.tier === 'crit') s.push([go + 620, 1, null, -.014]); if (p.full) s.push([go + 500, 1, null, -.012]);
 }
-/* 镜头是一根弹簧，用固定步长往前推，快进慢放都一样 */
+/* 镜头是一根弹簧，阻尼比 1，推过去、松开都一次到位；用固定步长往前推，快进慢放都一样 */
 function camera(p) {
   const H = 4, st = { t: 0, z: 1, v: 0, k: 0, zt: 1, who: 'mid', i: 0 };
-  return { st, to(t) { while (st.t + H <= t) { st.t += H; while (st.i < p.shots.length && p.shots[st.i][0] <= st.t) { const q = p.shots[st.i++]; st.zt = q[1]; if (q[2] != null) st.v = q[2]; if (q[3] != null) st.k = q[3]; if (q[4]) st.who = q[4]; } const h = H / 1000; st.v += ((st.zt - st.z) * 95 - st.v * (st.zt > 1.001 ? 15 : 10)) * h; st.z += st.v * h; st.k -= st.k * (1 - exp(-h * 11)); } return st; },
+  return { st, to(t) { while (st.t + H <= t) { st.t += H; while (st.i < p.shots.length && p.shots[st.i][0] <= st.t) { const q = p.shots[st.i++]; st.zt = q[1]; if (q[2] != null) st.v = q[2]; if (q[3] != null) st.k = q[3]; if (q[4]) st.who = q[4]; } const h = H / 1000; st.v += ((st.zt - st.z) * 95 - st.v * 19.5) * h; st.z += st.v * h; st.k -= st.k * (1 - exp(-h * 11)); } return st; },
     end() { st.t = 1e9; st.z = 1; st.v = 0; st.k = 0; st.i = p.shots.length; return st; } };
 }
 
@@ -116,7 +116,7 @@ function at(p, t) {
     u.kb = .72 * rest; u.petHers = .85 * rest; u.hers = f < 1 ? .6 * rest + .02 : 0; u.off = gone(p, t); return u; }
   if (t < tFree) { /* 收：只剩两颗骰子和中间那条路 */
     const k = sm(0, Math.max(200, tHead * .8), t), dead = ok ? sm(tHead, tHead + 70, t) * (tier === 'edge' ? .25 : 1) : 0; u.op = sm(0, 120, t); u.dim = soft((.5 + .12 * k + (tier === 'crit' ? .1 : 0) + .1 * dead) * k); u.ka = (.26 + .3 * (hd / need)) * (1 - .72 * dead); u.kb = .5 * k * (1 - dead); u.petHers = .55 * k * (1 - dead); u.core = (.3 + .3 * hd / need) * (1 - .62 * dead); u.heat = (.35 + .3 * hd / need) * (1 - .55 * dead);
-    u.hers = tier === 'edge' ? .7 + .3 * dead : dead < 1 ? (.6 + .1 * Math.sin(t / 60)) * (1 - dead) : 0; u.off = gone(p, t); u.head = hd; if (!ok && t > tHead && Q.last) { const z = (t - tHead) / Q.reach; u.head = reach + .62 * Math.sin(Math.min(1, z * 1.25) * Math.PI / 2) * (1 - sm(.8, 1, z)) + .05 * Math.sin(t / 18) * (z < .85 ? 1 : 0); u.tot = 99; } if (ok) u.bright = 1 - .8 * dead; return u; }
+    u.hers = tier === 'edge' ? .7 + .3 * dead : dead < 1 ? (.6 + .1 * Math.sin(t / 420)) * (1 - dead) : 0; u.off = gone(p, t); u.head = hd; if (!ok && t > tHead && Q.last) { const z = (t - tHead) / Q.reach; u.head = reach + .62 * Math.sin(Math.min(1, z * 1.25) * Math.PI / 2) * (1 - sm(.8, 1, z)); u.tot = 99; } if (ok) u.bright = 1 - .8 * dead; return u; }
   if (ok) { /* 放 */
     const f = t - tFree; u.head = lucky ? 0 : reach; u.bk = lucky ? need : 0; u.bright = 1; u.off = p.dark; if (tier === 'edge') u.hers = 1; if (f < Q.stop) { u.dim = .78; u.rim = .86; u.core = 1.35 * loud; u.ka = 1; u.heat = 1; u.op = .6; return u; }
     const g = f - Q.stop, e = g / 1000, tp = p.tPet / 1000, life = exp(-Math.max(0, e - .16) * 2.6), keep = .2 + .8 * life; u.wane = 1; u.t = e; u.R = Math.min(FAR * 1.7, FAR * Math.pow(g / SPREAD, 2.2) * (tier === 'big' ? 1.35 : 1)); u.lit = clamp(loud, .7, 1.1) * keep; u.dim = .72 * (1 - sm(.1, .8, e)); u.on = sm(tp - .03, tp + .05, e) * keep * loud;

@@ -41,6 +41,8 @@ function createFlow(o) {
       if (freed) return;
     }
   }
+  /* 点加成那一排：正在一颗颗飞的时候，点哪样就马上飞哪样的下一颗。加多少、先后不影响合计 */
+  function pull(k) { if (st !== 'sum') return false; const j = q.filter(x => x.pick !== undefined && row[x.pick] && row[x.pick].k === k).sort((a, b) => a.at - b.at)[0]; if (!j) return false; j.at = Math.min(j.at, now()); feel('tick'); return true; }
   const next = () => q.reduce((m, j) => Math.min(m, j.at), Infinity);
   /* 点一下：赶到下一个落点。什么都不跳过，只是快 */
   function hurry() {
@@ -111,18 +113,18 @@ function createFlow(o) {
   /* ---------- 拎起、甩出去 ---------- */
   function grab() {
     if (st !== 'wait' || held) return false;
-    held = true; emit('nudge', 'hold'); emit('die', 'grab'); emit('ui', 'hand', false, true); say(''); pet('watch'); pet('step', -1.6, 0, 4); pet('sq', -0.06); feel('grab'); return true;
+    held = true; emit('nudge', 'done'); emit('die', 'grab'); emit('ui', 'hand', false, true); say(''); pet('watch'); pet('step', -1.6, 0, 4); pet('sq', -0.06); feel('grab'); return true;
   }
   /* 没松手就被打断（来电、切后台、系统手势）：放回手里，什么都不发 */
   function release() {
     if (st !== 'wait' || !held) return false;
-    held = false; emit('die', 'drop'); emit('ui', 'hand', true); emit('nudge', 'free'); pet('home', 4); foe(0.8); return true;
+    held = false; emit('die', 'drop'); emit('ui', 'hand', true); pet('home', 4); foe(0.8); return true;
   }
   function cast(v) {
     if (st !== 'wait') return false;
     if (!held) feel('grab');
     held = false; wipe(); rush = false; st = 'net'; emit('nudge', 'done');
-    emit('ui', 'cast'); say(''); pet('watch'); pet('step', -1.6, 0, 5); pet('sq', 0.04); foe(0.45);
+    emit('ui', 'cast'); emit('ui', 'retry', false); say(''); pet('watch'); pet('step', -1.6, 0, 5); pet('sq', 0.04); foe(0.45);
     emit('die', 'throw', v || [0, 0], { tense: 0.5 });
     if (known && played !== keyOf(known)) { const d = known; known = null; land(d); return true; }
     wait = { type: used ? 'reroll' : 'roll', sent: false };
@@ -171,7 +173,7 @@ function createFlow(o) {
     if (!wait.sent && code !== 'TIMEOUT') { send(); return; }      // 重读没成，那就真的发
     const w = wait; drop(w.end); drop(w.hold); wait = null; checked = true;
     if (w.type === 'accept') { choose(); refresh(); return; }
-    st = 'in'; wipe(); emit('die', 'abort'); pet('home', 5); foe(0.8); later(NET.back, back, true); refresh();
+    st = 'in'; wipe(); emit('ui', 'retry', true); emit('die', 'abort'); pet('home', 5); foe(0.8); later(NET.back, back, true); refresh();
   }
   function back() { if (st !== 'in' || wait || !checked) return; wipe(); if (luck > 0 && !used) emit('die', 'turn', luck, { ms: 320 }); pet('home', 5); foe(0.8); hand(); }
   function bail() { emit('die', 'abort'); finish(); }
@@ -191,7 +193,7 @@ function createFlow(o) {
     if (rush || st !== 'roll') return;
     emit('cam', 'to', 0.2 + 0.35 * tense, 0);
     const plus = cur.bonus.reduce((s, b) => s + b.n, 0), ok = (near || []).map(k => k + plus >= cur.need || k <= cur.luck);
-    if (ok.includes(true) && ok.includes(false)) { pet('sq', 0.2); pet('step', -3, 0, 5); say(SAY.edge, 900); } else pet('sq', 0.1);
+    if (ok.includes(true) && ok.includes(false)) { pet('sq', 0.2); pet('step', -3, 0, 5); } else pet('sq', 0.1);
   }
 
   /* ---------- 落定 → 停 → 加成 → 比 ---------- */
@@ -220,7 +222,7 @@ function createFlow(o) {
       else if (!sure) { pet('flinch', 0.4); pet('nudge', 0.3, -0.06, 7); }
       if (!left) end();
     };
-    const pourIn = (ids, span, ms) => ids.forEach((id, i) => later(ids.length < 2 ? 0 : span * (1 - Math.pow(1 - i / (ids.length - 1), 1.9)), () => { emit('ui', 'fly', id, reduced ? 0 : ms, 0.35); later(ms, () => hit(id)); }));
+    const pourIn = (ids, span, ms) => ids.forEach((id, i) => { later(ids.length < 2 ? 0 : span * (1 - Math.pow(1 - i / (ids.length - 1), 1.9)), () => { emit('ui', 'fly', id, reduced ? 0 : ms, 0.35); later(ms, () => hit(id)); }).pick = id; });
     const jump = () => {
       heat(0.4); foe(1); say(SAY.wait, 620); pet('pose', 'walkb', 1); pet('sq', -0.12);
       later(BEAT.breath * 0.6, () => { pet('pose', 'walkq', 1); pet('sq', 0); });
@@ -305,7 +307,7 @@ function createFlow(o) {
   function quit() { if (st === 'net' && wait && !wait.sent) send(); wipe(); wait = null; held = false; st = 'done'; }
 
   return {
-    quit, open, tick, next, hold, grab, release, cast, tap, again, accept, receive, fail, bounce, slow, settled, back, won, handoff,
+    quit, open, tick, next, pull, hold, grab, release, cast, tap, again, accept, receive, fail, bounce, slow, settled, back, won, handoff,
     free() { wipe(); freed = true; st = 'done'; },
     get st() { return st; }, get held() { return held; }, get cur() { return cur; }, get used() { return used; }, get asking() { return wait ? wait.type : ''; }, get luck() { return luck; },
     get result() { return result; }, get landed() { return landed; }, get jobs() { return q.length; }, get shown() { return tot; }, get row() { return row; }
