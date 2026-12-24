@@ -92,10 +92,10 @@ scenes['断网'] = one(CASES['mid-win'], { steps: [{ wait: 1800 }, { call: ['onC
 /* 掷之前、滚着、停稳、问你，一样一个 */
 const two = (k, steps, more) => { scenes[k] = one({ ...MORE[k], ...more }, { steps: [{ wait: 1500 }, ...steps] }); }, late = [{ wait: 6500 }, { shot: '问你' }];
 two('原因', [{ shot: '掷之前' }]); two('原因多', [{ shot: '掷之前' }]);
-['优势', '劣势'].forEach(k => two(k, [{ shot: '掷之前' }, ...cast('roll'), { wait: 560 }, { shot: '滚着' }, { wait: 2300 }, { shot: '停稳' }, { wait: 1600 }, { shot: '演完' }]));
+['优势', '劣势'].forEach(k => two(k, [{ shot: '掷之前' }, ...cast('roll'), { wait: 900 }, { shot: '滚着' }, { wait: 1960 }, { shot: '停稳' }, { wait: 1600 }, { shot: '演完' }]));
 two('扣', [{ shot: '掷之前' }, ...cast('roll'), { wait: 2650 }, { shot: '扣和加' }, { wait: 1800 }, { shot: '演完' }]);
 two('掷出1', [...cast('roll'), { wait: 2350 }, { shot: '愣住' }, { wait: 450 }, { shot: '乐了' }, ...late]);
-two('差一点', [...cast('roll'), ...late, { tap: '.dz__add' }, { wait: 160 }, { shot: '飞过去' }, { expect: 'act', type: 'nudge' }, { server: reply }, { wait: 700 }, { shot: '补了一点' }, { tap: '.dz__add' }, { expect: 'act', type: 'nudge' }, { server: reply }, { wait: 2600 }, { shot: '补够了' }]);
+two('差一点', [...cast('roll'), ...late, { tap: '.add' }, { wait: 160 }, { shot: '飞过去' }, { expect: 'act', type: 'nudge' }, { server: reply }, { wait: 700 }, { shot: '补了一点' }, { tap: '.add' }, { expect: 'act', type: 'nudge' }, { server: reply }, { wait: 1700 }, { shot: '补够了' }]);
 two('差一点没体力', [...cast('roll'), ...late]);
 
 module.exports = { createServer, CASES, MORE, PET, scenes, one, reply };

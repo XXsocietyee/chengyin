@@ -16,6 +16,9 @@ test('四十把：两颗都朝着自己的点数停，一起停，没有穿过�
   let hit = 0; for (let i = 0; i < 40; i++) { seed(i + 3); const q = two(), n = 1 + i % 20, m = 1 + i * 7 % 20, r = await go(q, n, m, {wait: [0, 250, 700, 2600][i % 4], v: i % 5 ? [Math.sin(i) * 1.2, -.3 - i % 7 * .35] : null}); fair(r, n, m); if (r.both) hit++; q.S.free(); }
   assert.ok(hit >= 36, '只碰了 ' + hit);
 });
+test('慢手机：一帧只够算一小段，照样两颗都停对、不报错', async () => {
+  const was = Date.now; let t = 0; Date.now = () => (t += 50); try { for (let i = 0; i < 12; i++) { seed(i + 50); const q = two(), n = 1 + i, m = 20 - i; fair(await go(q, n, m, {wait: i % 3 * 1300}), n, m); q.S.free(); } } finally { Date.now = was; }
+});
 test('反例：各滚各的，上面那条查得出来', async () => {
   let red = 0; for (let i = 0; i < 6; i++) { seed(i + 3); const q = two(), r = await go(q, 5, 9, {split: true}); assert.equal(r.both, 0); try { fair(r, 5, 9); } catch (e) { red++; } q.S.free(); } assert.ok(red > 0);
 });
@@ -26,14 +29,15 @@ test('停稳以后：留下的在前，另一颗退到旁边，两颗和对手�
     assert.ok(q.A.body.U.lit > .9 && q.B.body.U.lit < .5 && q.B.body.U.lit > .2, tag); assert.deepEqual([q.A.body.num, q.B.body.num], [15, 6]); q.S.free();
   }
 });
-test('连掷二十次：显卡上的东西一个不涨，只比一颗多两张换数字的小图；全收掉一个不剩', async () => {
+test('连掷二十次：显卡上的东西一个不涨，换数字的那两张小图除外；全收掉一个不剩', async () => {
   const one = scene({canvas: F.canvas()}), k = makeDie(one, {luck: 3}); one.tick(16); const q = two(), at = live(q.canvas); q.r.free(); const base = live(q.canvas); one.free(); assert.equal(q.canvas.live.Buffer, k ? 7 : 0, '网格共用一份');
   for (let i = 0; i < 20; i++) { await go(q, 1 + i, 20 - i); q.A.face(String(i)); q.S.tick(400); q.A.reset(); q.A.face(null, {ms: 0}); q.A.turn(3, {ms: 60}); for (let j = 0; j < 30; j++) q.S.tick(16); assert.ok(live(q.canvas) <= base + 2, `第 ${i + 1} 次 ${live(q.canvas)}，起先 ${base}`); }
   q.S.free(); assert.equal(live(q.canvas), 0); assert.ok(at > 0); assert.equal(q.S.size.layers, 0);
 });
-test('一帧要算的不比一颗多出一截', async () => {
-  const cost = async f => { seed(9); const z = []; for (let i = 0; i < 6; i++) { const t = process.hrtime.bigint(); const n = await f(); z.push(Number(process.hrtime.bigint() - t) / 1e6 / n); } return z.sort((a, b) => a - b)[3]; };
-  const b = await cost(async () => { const q = two(), r = await go(q, 7, 3, {wait: 600}); q.S.free(); return r.t / 16; }); assert.ok(b < 6, '每帧 ' + b.toFixed(2) + ' 毫秒');
+test('一帧要算的：两颗不到一颗的三倍', async () => {
+  const cost = async f => { const z = []; for (let i = 0; i < 8; i++) { seed(9 + i); const t = process.hrtime.bigint(), n = await f(); z.push(Number(process.hrtime.bigint() - t) / 1e6 / n); } return z.sort((a, b) => a - b)[3]; };
+  const one = await cost(async () => { const S = scene({canvas: F.canvas()}); rival(S); const A = makeDie(S, {luck: 3}); for (let i = 0; i < 40; i++) S.tick(16); let t = 0, ok = false; A.throw([.3, -1.4]); while (t < 600) { S.tick(16); t += 16; } A.land(7).then(() => { ok = true; }); while (!ok) { S.tick(16); t += 16; await flush(); } S.free(); return t / 16; });
+  const b = await cost(async () => { const q = two(), r = await go(q, 7, 3, {wait: 600}); q.S.free(); return r.t / 16; }); console.log(`一颗 ${one.toFixed(2)} 毫秒一帧，两颗 ${b.toFixed(2)}`); assert.ok(b < one * 3 + .5, `${one} ${b}`);
 });
 test('碰一下：动量不变，能量不多出来；分开着走的不管', () => {
   const o = {...PLAN, R: 2.05, walls: []}, mk = (p, v, w) => body0({...o, p, v, w, q: [0, 0, 0, 1]}); for (let i = 0; i < 50; i++) { const r = k => Math.sin(i * 12.9 + k * 78.2) * 10, A = mk([0, 9, 0], [r(1) - 12, r(2), r(3)], [r(4), r(5), r(6)]), B = mk([-3.4, 9.5, .8], [r(7) + 12, r(8), r(9)], [r(10), r(11), r(12)]), E = () => energy(A.x, A.o) + energy(B.x, B.o), P = () => [3, 4, 5].map(k => A.x[k] + B.x[k]), e = E(), p = P(); assert.ok(bump(A, B, 3.8) > 0); P().forEach((v, k) => assert.ok(Math.abs(v - p[k]) < 1e-9)); assert.ok(E() <= e + 1e-9, i + ' 多了 ' + (E() - e)); }

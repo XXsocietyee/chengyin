@@ -15,7 +15,7 @@ const tidy = list => (Array.isArray(list) ? list : []).filter(b => b && b.n)
 const key = b => b.k + (b.n < 0 ? '-' : '');
 /* 掷之前宠物旁边那几行：有原因的里面最要紧的两样，再加为什么掷两颗。up 是往好的那边 */
 const tell = q => (q ? q.bonus.filter(b => b.label).sort((a, b) => Math.abs(b.n) - Math.abs(a.n)).slice(0, 2).map(b => ({ t: b.label, up: b.n > 0, n: (b.n > 0 ? '+' : '−') + Math.abs(b.n) })).concat(q.why ? { t: q.why, up: q.mode[0] === 'a', n: q.mode[0] === 'a' ? '↑' : '↓' } : []) : []);
-const twin = d => (/^(dis)?advantage$/.test(d.mode) ? { mode: d.mode, why: d.why || '' } : { mode: '', why: '' });
+const twin = d => (/^(dis)?advantage$/.test(d.mode) ? { mode: d.mode, why: d.why } : { mode: '' });
 
 /* 一颗骰子。没有掷过返回 null */
 function readDie(d) {

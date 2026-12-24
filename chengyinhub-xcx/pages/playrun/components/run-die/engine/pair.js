@@ -27,13 +27,13 @@ function twin(size) {
     const {now, r} = Q[0], z = now(), e = k => (r() - .5) * k; do {
       const c = p.c = p.c || both(p.base.map((x, i) => { const y = x.slice(), w = Math.hypot(...x.slice(6, 9)) / 2; if (p.tried) { for (let k = 6; k < 9; k++) y[k] += e(w); y[3] += e(2.4) + Math.sign(p.base[1 - i][0] - x[0]) * r() * 3; y[5] += e(2.4); } return y; }), p.z);
       for (let k = 0; k < 40 && !over(c); k++) go(c); if (!over(c)) continue;
-      const J = c.s.map((S, i) => judge(S, Q[i].spec, .07)), v = J[0] && J[1] ? J[0].score + J[1].score + (c.hit ? 0 : 9) : 99; p.tried++; p.c = null; if (!p.best || v < p.best.v) p.best = {...c, v, J, end: c.i, fast: Math.min(...c.fast)};
+      const J = c.s.map((S, i) => judge(S, Q[i].spec, .07)), v = J[0] && J[1] && J[0].score + J[1].score + (c.hit ? 0 : 9); p.tried++; p.c = null; if (v !== null && (!p.best || v < p.best.v)) p.best = {...c, v, J, end: c.i, fast: Math.min(...c.fast)};
     } while (p.tried < 60 && now() - z <= ms);
   };
   const begin = p => { P = p; L = p.l; left = N; live = plan = next = null; face = told = slow = false; j0 = 0; j1 = 1; };
   const label = () => { face = true; S0 = plan.J.map((p, i) => { const f = NUMF[p.face], up = q => qv(qm(p.q, q), [0, 1, 0])[1]; return qm([0, 1, 2].map(z => qm(qa(f.n, z * Math.PI * 2 / 3), frm(f))).sort((a, b) => up(b) - up(a))[0], qi(frm(NUMF[num[i]]))); }); };
   const one = () => {
-    W = copy(); if (left) { X.forEach((x, i) => serve(x, L[i], left)); if (--left) return; while (!P.best || !P.best.J[0] || !P.best.hit && P.tried < 5) seek(P, 0); plan = P.best; P = null; live = both(plan.x0, plan.z); X = live.s.map(S => S.x); return; }
+    W = copy(); if (left) { X.forEach((x, i) => serve(x, L[i], left)); if (--left) return; while (!P.best || !P.best.hit && P.tried < 5) seek(P, 0); plan = P.best; P = null; live = both(plan.x0, plan.z); X = live.s.map(S => S.x); return; }
     const v = go(live), to = plan.end - live.i, [A, B] = Q, hit = (o, k, h) => o.beat('hit', {i: hi++, k, ...h});
     live.s.forEach((S, i) => S.hit.splice(0).forEach(h => { if (!h.c) { j0 = j0 || h.j; j1 = Math.min(j1, h.j / j0); } hit(Q[i], h.c ? .5 : j1, {wall: !!h.c, x: h.x, z: h.z}); }));
     if (v > 2.4) [B, A].forEach(o => hit(o, Math.min(1, v / 24), {wall: true, both: true}));
