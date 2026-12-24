@@ -143,3 +143,7 @@ test('按钮版：0.5～34 秒到都等着，不出提示，只发一次；断�
   const q = await plainTable(t, (op, ms, on) => (on ? { down: 1 } : null)); q.tap(); await q.run(34500); assert.deepEqual(q.toasts, []); assert.equal(q.page.data.dice.wait, true); await q.run(1500); assert.deepEqual(q.toasts, ['断网了']); assert.equal(q.page.data.dice.wait, false); assert.equal(new Set(q.posts).size, 1);
   const late = await plainTable(t, (op) => (op === 'start' ? { ms: 36000 } : null)); late.tap(); await late.run(35300); assert.deepEqual(late.toasts, ['还没回来']); await late.run(1500); assert.equal(late.page.data.dice.plain[0].num, String(late.state().start.n), '晚到的没画出来'); assert.equal(late.posts.length, 1);
 });
+test('掷出去以后，别的重读没读到（net、slow）不把骰子收回来；明说不行的才收', () => {
+  const run = { enabled: true, sessionId: '1', stateVersion: 1, phase: 'PLAY', canRoll: 'mid', stat: { hp: 1, sta: 1, luck: 1 }, need: { mid: 16 }, say: {} };
+  for (const [code, st] of [['net', 'net'], ['slow', 'net'], ['refused', 'in'], ['conflict', 'in'], ['login', 'in']]) { let ms = 0; const d = createFlow({ kind: 'mid', now: () => ms, emit() {} }); d.open(run); for (; ms < 2000; ms += 50) d.tick(); assert.equal(d.cast(), true); ms += 3000; d.tick(); d.fail(code); assert.equal(d.st, st, code); }
+});
