@@ -59,7 +59,7 @@ Component({
       pickCanvas(this, '.rp__cv').then(r => {
         if (mine !== this._turn) { if (r) freeCanvas(r.canvas); return; }
         clearTimeout(this._late); if (!r) { this.setData({ flat: true }); return; }
-        this._cv = r.canvas; this._size = { w: r.w, h: r.h, top: this.data.top }; this._k = sizeCanvas(r.canvas, r.w, r.h, Math.min(this._win.dpr || 2, 2)); this._pen = r.canvas.getContext('2d');
+        this._cv = r.canvas; this._size = { w: r.w, h: r.h, top: this.data.top }; this._k = sizeCanvas(r.canvas, r.w, r.h, Math.min(this._win.dpr || 2, 2.2)); this._pen = r.canvas.getContext('2d');
         this.setData({ flat: false }); if (this._flow) this._flow.repaint();
       });
     },

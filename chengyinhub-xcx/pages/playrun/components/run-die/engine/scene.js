@@ -6,6 +6,7 @@ const {skin} = require('./skin');
 const {fitScale, freeCanvas} = require('../../../core/canvas.js');
 
 function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, onLost}) {
+  let tall = H;   // 画布盖住屏幕最下面多高的一段
   const view = createView(W, H), layers = [], owned = new Set(), progs = new Map(), shared = new Map();
   let gl = null, raf = null, last = 0, t = 0, dead = false, lost = false;
   try { gl = canvas && canvas.getContext('webgl', {alpha: true, antialias: true, depth: true, premultipliedAlpha: true}) || null; } catch (e) { gl = null; }
@@ -17,9 +18,12 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
     get t() { return t; }, get size() { return {layers: layers.length, owned: owned.size}; },
 
     resize(w, h, d) {
-      view.size(w, h);
-      S.dpr = fitScale(w, h, d || dpr);
-      if (canvas) { canvas.width = Math.floor(w * S.dpr); canvas.height = Math.floor(h * S.dpr); }
+      view.size(w, h); S.crop(h, d);
+    },
+    /* 只盖最下面 h 高的一段：镜头还照整屏算，画布外面的那截不画，所以位置不变，倍数能更高 */
+    crop(h, d) {
+      tall = h; S.dpr = fitScale(view.W, h, d || dpr);
+      if (canvas) { canvas.width = Math.floor(view.W * S.dpr); canvas.height = Math.floor(h * S.dpr); }
     },
     add(l) { if (!layers.includes(l)) { layers.push(l); layers.sort((a, b) => (a.z || 0) - (b.z || 0)); } return l; },
     remove(l) { const i = layers.indexOf(l); if (i >= 0) layers.splice(i, 1); },
@@ -98,7 +102,7 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
     draw() {
       if (!gl || dead) return;
       if (gl.isContextLost()) { if (!lost) { lost = true; onLost && onLost(); } return; }
-      gl.viewport(0, 0, canvas.width, canvas.height); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.viewport(0, 0, canvas.width, Math.round(canvas.height * view.H / tall)); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       layers.slice().forEach(l => l.draw && l.draw(gl, view));
     },
     /* 往前走这么多毫秒，画一次。一大步拆成小步走，快进和正常放结果一样 */
