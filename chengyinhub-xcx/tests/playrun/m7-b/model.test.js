@@ -79,10 +79,10 @@ test('「第 N 章」那行：取 skins 的强调色，末世是橙；只有看�
   assert.deepEqual(moved, ['paper blue', 'survival white']);
 });
 test('「收下」那一行：字号、折行和结局同一套算法；五种屏都离底四分之一', () => {
-  const { last } = require('../../../pages/playrun/components/story-ending/model.js');
+  const { takeRow, dims } = require('../../../pages/playrun/components/story-ending/model.js');
   for (const [W, H] of [[320, 568], [375, 667], [390, 844], [360, 640], [430, 932]]) for (const t of ['收下最后一张签', '收下《一个特别特别特别长的主题名字放在这里》的纪念']) {
-    const a = side.takeAt(t, W, H), l = last({ W, H, take: t, lines: ['她自己签的名。'], version: 'whole' });
-    assert.deepEqual([a.show, a.fs, a.lh, a.h], [l.take.show, l.take.fs, l.take.lh, l.take.h]);
+    const a = side.takeAt(t, W, H), l = takeRow(t, dims({ W, H }).inner);
+    assert.deepEqual([a.show, a.fs, a.lh, a.h], [l.show, l.fs, l.lh, l.h]);
     assert.ok(Math.abs((a.base + a.h / 2) / H - 214 / 844) < 0.002);
   }
 });

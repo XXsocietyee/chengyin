@@ -1,0 +1,27 @@
+surv 一行：二维画布 17043 次（地 16997），读回 82 次 0.0 百万 点，上传 88 次 13.9 百万 点，最大一张 0.7 百万，编译 60 份
+surv 像素多的
+  5.51 百万 ×21 texImage2D P.@台子<frame@enter/survival-world.js<world@enter/survival.js<draw@enter/survival.js
+  4.39 百万 ×32 texSubImage2D P.@台子<fill@enter/pet-cells.js<sheets@enter/survival-gl.js<ready@enter/survival.js
+  1.31 百万 ×2 texImage2D P.@台子<tex@enter/survival-gl.js<dice@enter/survival.js<ready@enter/survival.js
+  0.67 百万 ×2 texImage2D P.@台子<tex@enter/survival-gl.js<split@enter/survival.js<maps@enter/survival.js
+  0.54 百万 ×2 texImage2D P.@台子<tex@enter/survival-gl.js<face@enter/survival.js<ready@enter/survival.js
+  0.41 百万 ×1 texImage2D P.@台子<texture@engine/scene.js<http@engine/glyph.js<share@engine/scene.js
+  0.41 百万 ×20 texSubImage2D P.@台子<sub@engine/scene.js<work@engine/glyph.js<http@engine/glyph.js
+  0.27 百万 ×1 texImage2D P.@台子<tex@enter/survival-gl.js<maps@enter/survival.js<ready@enter/survival.js
+  0.26 百万 ×1 texImage2D P.@台子<tex@enter/survival-gl.js<ready@enter/survival.js<back@enter/survival.js
+  0.07 百万 ×1 texImage2D P.@台子<tex@enter/survival-gl.js<grain@enter/survival-world.js<build@enter/survival-world.js
+次数多的
+  ×3078 drawImage P.@台子<glass@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×3044 fillRect P.@台子<lamp@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×3038 drawImage P.@台子<mirror@run-ground/pic.js<paint@run-ground/scene.js<_frame@run-ground/index.js
+  ×1539 fill P.@台子<http@run-ground/pic.js<匿名:<glass@run-ground/pic.js
+  ×1539 stroke P.@台子<http@run-ground/pic.js<匿名:<glass@run-ground/pic.js
+  ×1197 fillText P.@台子<http@run-ground/pic.js<匿名:<glass@run-ground/pic.js
+  ×712 stroke P.@台子<http@run-ground/pic.js<匿名:<http@run-ground/pic.js
+  ×700 drawImage P.@台子<spot@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×474 drawImage P.@台子<http@run-ground/pic.js<匿名:<dice@run-ground/pic.js
+  ×196 drawImage P.@台子<spot@run-ground/pic.js<tread@run-ground/pic.js<paint@run-ground/scene.js
+  ×171 clearRect P.@台子<glass@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×171 drawImage P.@台子<cut@run-ground/pic.js<glass@run-ground/pic.js<http@run-ground/pic.js
+  ×153 createRadialGradient P.@台子<glass@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×153 fillRect P.@台子<glass@run-ground/pic.js<http@run-ground/pic.js<匿名:

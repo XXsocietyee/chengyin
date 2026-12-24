@@ -8,6 +8,7 @@ const { stage } = require('../q-kit/stage.js');
 const pen = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { layout, FOOT } = require('./engine/layout.js');
 const { createModel } = require('./engine/model.js');
 const { createDraw, palette, fontOf } = require('./engine/draw.js');
@@ -43,7 +44,7 @@ Component({
       if (!this.on) return;
       if (!show || !q || !q.columns || !a || !a.w) { this.close(); return; }
       const ask = JSON.stringify([q.q, q.columns, q.rows, q.rules, q.memo]);
-      const key = [ask, look, pal, dice, reduced, a.w, a.h, a.top, a.bottom].join('|');
+      const key = [ask, look, pal, dice, reduced, a.w, a.h, a.top, a.bottom, hold(ask, look, () => this.open())].join('|');
       if (key === this.key) return;
       if (ask !== this.ask) { const k = (this.ask == null && this.data.keep) || {}; this.bad = (k.bad || []).slice(); this.sel = k.sel || null; this.rule = k.rule || 0; this.ask = ask; }   // 换了题；只是转屏、换配色，选着的、错过的还在
       this.close();
@@ -60,7 +61,7 @@ Component({
       const st = stage(canvas, { w: a.w, h: H, dpr: a.dpr || 2 });
       const font = fontOf(palette(look, pal, dice));
       const tool = (st.make2d(1, 1) || st).ctx;
-      const L = layout({ columns: q.columns, rows: q.rows, rules: q.rules, W: a.w, top: a.top, bottom: a.bottom, measure: (t, z, b) => pen.width(tool, t, font(z, b)) });
+      const L = layout({ columns: q.columns, rows: q.rows, rules: q.rules, dice, W: a.w, top: a.top, bottom: a.bottom, measure: (t, z, b) => pen.width(tool, t, font(z, b)) });
       this.st = st;
       this.y0 = y0;
       this.L = L;
@@ -152,7 +153,7 @@ Component({
     busy(on) { if (this.held !== on) { this.held = on; if (this.on) this.triggerEvent('busy', { on }); } },
 
     can() { return this.m && (this.data.phase === 'play' || this.data.phase === 'off'); },
-    onDown(e) { const t = e.changedTouches[0]; if (this.can() && this.m.down(t.identifier, t.clientX, t.clientY)) this.busy(true); this.kick(); },
+    onDown(e) { const t = e.changedTouches[0]; const took = this.can() && !!this.m.down(t.identifier, t.clientX, t.clientY); if (took) this.busy(true); this.kick(); return took; },
     onMove(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.move(t.identifier, t.clientX, t.clientY)); this.kick(); } },
     onUp(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.up(t.identifier)); if (!e.touches.length) this.busy(false); this.kick(); } },
     onCancel() { if (this.m) { this.m.cancel(); this.busy(false); this.kick(); } },

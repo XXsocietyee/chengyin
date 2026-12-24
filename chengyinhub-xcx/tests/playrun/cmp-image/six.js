@@ -41,7 +41,7 @@ async function proto(b, port) {
 async function shell(b) {
   const html = path.join(os.tmpdir(), `six-${look}-${pal}-${process.pid}.html`); fs.writeFileSync(html, buildPage(path.join(process.env.XCX || XCX, 'pages/playrun/components/q-shell')).html.replace("from: o.entry ? from(o.name, env.W) : []", 'from: window.WALK_FROM || (o.entry ? from(o.name, env.W) : [])'));
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: process.env.GATE ? 2 : 1 }), site = path.join(PROTO, 'proto/run/site'), give = (r, f) => (fs.existsSync(f) ? r.fulfill({ path: f, headers: { 'access-control-allow-origin': '*' } }) : r.abort());
-  await p.route(/pets5-1\//, (r) => give(r, path.join(site, 'pet', /pets5-1\/\w+\/(\w+)@/.exec(r.request().url())[1] + '.webp'))); await p.route(/sample\.test\//, (r) => give(r, path.join(site, 'assets/sample', path.basename(r.request().url()))));
+  await p.route(/pets5-\d\//, (r) => give(r, path.join(site, 'pet', /pets5-\d\/\w+\/(\w+)@/.exec(r.request().url())[1] + '.webp'))); await p.route(/sample\.test\//, (r) => give(r, path.join(site, 'assets/sample', path.basename(r.request().url()))));
   await p.goto('file://' + html); await p.evaluate(COMMON); await still(p); await p.evaluate(LAZY); await p.evaluate(FONT); await p.evaluate(back(look, pal)); const F64 = (n) => fs.readFileSync(path.join(site, 'assets/fonts', n)).toString('base64');
   await p.addStyleTag({ content: [['CyMaShan', 'mashan.woff2'], ['CyWenKai', 'wenkai-sub.woff2']].map(([n, f]) => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${F64(f)}) format('woff2')}`).join('') }); await p.evaluate(() => Promise.all(['CyMaShan', 'CyWenKai'].map((n) => document.fonts.load('20px ' + n, '末班船她'))));
   await p.evaluate(`window.F = FINGER(${touch})`); await p.evaluate((f) => { window.WALK_FROM = f; }, await STORY);
@@ -105,10 +105,14 @@ async function long(S, isP) {
   if (!isP) await p.waitForTimeout(100); const seed = () => isP && p.evaluate(() => { const G = JN.kinds.image._.G(); if (G) G.cyc = 0; });
   for (const [k, ms] of [['开场 1', 450], ['开场 2', 950], ['开场 3', 1500], ['示范镜片', 2200], ['能动 2 秒', 2950], ['示范最大', 4000]]) { while (S.t < ms - 33) { await S.go(Math.min(33, ms - 33 - S.t)); await S.go0(); await seed(); } await cut(k); }
   if (isP) await S.geo(); await S.go(4900 - S.t); const { R } = await S.geo(), loop = (i) => ring(R[i], i, 60, 0).map((q) => [q[0], q[1]]);
+  if (process.env.LINE) { await require('./line.js').lines(S, isP, { c, till, path_, lift, loop }); return; }
+  if (process.env.PETS) { await require('./pets.js').pets(S, isP, { c, till, path_, lift, loop, look }); return; }
+  // SHUT=1：只拍圈刚合上的那一格（放手后 33 毫秒），另存「合上」。配 LAG=100，小程序那边还没判；网页合上就判，没有等的那一段
+  if (process.env.SHUT) { await S.go(6000 - S.t); await path_(S, isP, loop(2), 1300, [], []); await lift(S); await cut('合上', S.t); return; }
   await S.go(6000 - S.t); let t0 = S.t; await path_(S, isP, loop(3), 1300, [0.5], ['拖到一半']); S.ms['拖到一半'] = Math.round(650); await lift(S); await till('bad'); t0 = S.t;
   await cut('判错', t0); await S.go(500 - 33 - (S.t - t0)); await cut('错 0.5 秒', t0); if (process.env.GATE) { await S.go(1000 - 33 - (S.t - t0)); await cut('错 1 秒', t0); } await S.go(2000 - 33 - (S.t - t0)); await cut('错 2 秒', t0); await S.go(3000);
-  await path_(S, isP, loop(2), 1300, [], []); await lift(S); await till('win'); t0 = S.t; await cut('答对', t0); await S.go(1000 - 33 - (S.t - t0)); await cut('对 1 秒', t0); await S.go(2000 - 33 - (S.t - t0)); await cut('对 2 秒', t0);
-  for (let i = 0; i < 160 && !(await p.evaluate(reading(isP))); i++) { await S.draw(1); await S.go(33); } await S.go0(); await S.go(2500); await cut('读回复', t0);
+  await path_(S, isP, loop(2), 1300, [], []); await lift(S); await till('win'); t0 = S.t; if (process.env.CAM) { const L = []; while (S.t - t0 < 2600) { L.push([Math.round(S.t - t0), await p.evaluate(`[${c}.win, ...${c}.cam].map((v) => +v.toFixed(2)).join('/')`)]); await S.go(50); } console.log(isP ? '网页  ' : '小程序', L.map((x) => x.join(':')).join(' ')); return; }   /* CAM=1：不截图，判对以后每 50 毫秒记一次推近走到哪 */ await cut('答对', t0); await S.go(1000 - 33 - (S.t - t0)); await cut('对 1 秒', t0); await S.go(2000 - 33 - (S.t - t0)); await cut('对 2 秒', t0);
+  for (let i = 0; i < 160 && !(await p.evaluate(reading(isP))); i++) { await S.draw(1); await S.go(33); } await S.go0(); await S.go(2400); await S.go0(); await S.go(250); /* 宠物说完收好了手（2352 起、140 毫秒叠化），气泡 2832 才走；中间停一下等待机那张图到 */ await cut('读回复', t0);
   S.log.push(await p.evaluate((x) => { const o = document.querySelector(x ? '#ph' : '#phone').getBoundingClientRect(), r = (s) => { const e = document.querySelector(s); if (!e) return null; const q = e.getBoundingClientRect(); return [q.left - o.left, q.top - o.top, q.width, q.height].map((v) => Math.round(v * 10) / 10); }; return x ? { 图: r('.jn-o'), 字: r('.jn-r p'), 继续: r('.jn-go') } : { 图: r('.qs__img'), 字: r('.qs__p'), 继续: r('.qs__go') }; }, isP));
 }
 

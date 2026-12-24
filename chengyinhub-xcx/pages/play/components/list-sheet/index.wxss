@@ -32,3 +32,10 @@
 /* 城市:交通卡按键,主按钮线路色 */
 .ls--cyber .ls-go { border-radius: 19rpx; background: #262830; color: #F4F5F7; letter-spacing: 1.2rpx; } /* ds-ok popskin.css 城市 */
 .ls--cyber .ls-go--pri { background: var(--lk-a, #F3E600); color: #0B0C0F; } /* ds-ok */
+
+/* 开了掷骰的主题:照网页量的数 */
+.look-dice .ls-grid { margin: 0; } /* 原型上下边距是叠掉的,flex 里不会叠 */
+.look-dice .ls-sub { margin-bottom: 0; }
+.look-dice .ls-slot { position: relative; }
+.look-dice .ls-slot__img { position: absolute; left: 12rpx; top: 12rpx; width: calc(100% - 24rpx); height: 237.5rpx; } /* ds-ok 原型照片按 3:4 铺,下边被格子裁掉 */
+.look-dice.ls--paper .ls-go--pri { background-color: transparent; background-size: 100% 100%; font-weight: 700; } /* 撕边、漏墨在 deckle.js inkUrl */

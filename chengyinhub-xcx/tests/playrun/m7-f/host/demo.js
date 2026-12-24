@@ -25,6 +25,7 @@ module.exports = {
     本局线索: at({ open: 'clues', nodes: nodes(3), run: run('支线做完', { answers: told.slice(0, 3), words }) }),
     证据卡: at({ open: 'evidence', nodes: nodes(6, SHOTS), run: run('支线做完') }),
     结算: at({ open: 'recap', nodes: pics(nodes(8)), run: run('圆满', END) }),
+    结算满: at({ open: 'recap', nodes: pics(nodes(8)), run: run('圆满', { ...END, stat: { hp: 5, sta: 3, luck: 2 } }) }),
     结算遗憾: at({ open: 'recap', nodes: pics(nodes(8)), run: run('遗憾', { ...END, mid: samples.路上落在幸运面.mid }) }),
     没有照片: at({ open: 'evidence', nodes: nodes(1), run: run('走故事') }),
     获得: at({ open: '', nodes: nodes(2), run: run('走故事') }, { steps: [{ server: { items: [item(1, 'cake'), item(2, 'charm')], stateVersion: 9 } }, { wait: 900 }, { shot: '第一件' }, { wait: 3300 }, { shot: '第二件' }] }),

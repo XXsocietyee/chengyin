@@ -256,14 +256,6 @@
         "type": "file"
       },
       {
-        "value": "pages/playrun/components/run-card/HOOK.md",
-        "type": "file"
-      },
-      {
-        "value": "pages/playrun/components/run-card/demo.js",
-        "type": "file"
-      },
-      {
         "value": "pages/playrun/components/run-die-film/HOOK.md",
         "type": "file"
       },
@@ -329,6 +321,14 @@
       },
       {
         "value": "pages/playrun/components/run-feel/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-hp/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/scene-pic/HOOK.md",
         "type": "file"
       },
       {
@@ -460,6 +460,10 @@
         "type": "folder"
       },
       {
+        "value": "pages/playrun/components/run-hp/test",
+        "type": "folder"
+      },
+      {
         "value": "pages/playrun/components/run-ground/test",
         "type": "folder"
       },
@@ -501,6 +505,22 @@
       },
       {
         "value": "pages/publishkit/components/run-try/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/panel-run/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-duel/SHAKE-CHECK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-passport/BOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-pet-mode/games/README.md",
         "type": "file"
       }
     ],

@@ -25,9 +25,9 @@ function geo() {
       [[A, a.n], [C, b.n]].forEach(([K, kn]) => { const q = [[K, kn, 0], [M, en, 1], [c, n, .9]]; (dot(crs(sub(M, K), sub(c, K)), n) < 0 ? [q[0], q[2], q[1]] : q).forEach(z => put(z[0], z[1], 0, z[2])); });
     }));
   });
-  const uv = [];
-  F.forEach((k, i) => { const f = NUMF[k]; if (!f) return uv.push(9, 9); const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]; uv.push(dot(p, crs(f.up, f.n)), dot(p, f.up)); });
-  return GEO = {position: [P, 3], normal: [N, 3], uv: [uv, 2], num: [F, 1], seam: [E, 1]};
+  const uv = [], T = [];   // top：这一面的字朝哪边是上
+  F.forEach((k, i) => { const f = NUMF[k]; T.push(...(f ? f.up : [0, 0, 0])); if (!f) return uv.push(9, 9); const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]; uv.push(dot(p, crs(f.up, f.n)), dot(p, f.up)); });
+  return GEO = {position: [P, 3], normal: [N, 3], uv: [uv, 2], top: [T, 3], num: [F, 1], seam: [E, 1]};
 }
 
 /* 画小了要往下挪多少才还贴着地：离地两个单位以上就不挪 */

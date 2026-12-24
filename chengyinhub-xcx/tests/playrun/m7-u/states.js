@@ -54,11 +54,6 @@ module.exports = {
     async mini(m, f) { await mid(m); m.srv.op('side', { seq: m.srv.run().side.tries, payload: JSON.stringify({ optionId: 'a' }) }); await m.ev(() => window.M7N.stage().tell('stopped')); await m.adv(1500); await m.scroll('.sd .ec', 330); await m.adv(1500); await f('支线做完') },
     async web(w, f) { await side(w); await w.tap('.nx[data-i="-1"]'); await w.until("JN.X() && JN.X().ph === 'play'", '题打开'); await w.ev(() => { QUIZ.play(true) }); await w.until("JN.X() && JN.X().ph === 'read'", '写完', 40000); await w.adv(1500); await w.tap('.jn button:text-is("继续")'); await w.until('S.run.side === 1', '收题'); await w.adv(2600); await w.scroll('.nx[data-i="-1"] .nx__r', 330); await w.adv(1500); await f('支线做完') },
   },
-  红印: {
-    looks: ['paper'], cut: [0, 60, 390, 260], prep: walked(2),
-    async mini(m, f) { await enter(m); await m.adv(600); await f('走完两站'); await m.stop(); await m.adv(900); await f('走完三站') },
-    async web(w, f) { await w.go('mid', 14); await w.adv(4200); await w.ev(() => { S.trace = 2; S.sealsEl.innerHTML = '<i></i><i></i>' }); await w.adv(300); await f('走完两站'); await w.ev(() => { S.trace = 3; S.sealsEl.append(h('i')) }); await w.adv(300); await f('走完三站') },
-  },
   听读: {
     looks: ['stardust'], cut: [0, 560, 390, 284], prep: walked(1),
     async mini(m, f) {

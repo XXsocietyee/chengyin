@@ -57,7 +57,7 @@ makeDie(scene, {luck, hidden}) → {
 restDie(scene, {n, x, d, scale}) → { n, at(), glow(), heat(), hop(v), roll(n), free() }   // 阿蓬那颗
 ```
 落定靠「换一套等价编号」，不许最后硬扭一下。`land` 之前可以无限滚下去，画面不能看出在重复。
-多久算「太久」由 run-duel 定：8 秒。
+多久算「太久」由 run-duel 定：35 秒。
 
 ## 5. 输赢（m3-d，`run-win/engine/win.js`）
 ```js

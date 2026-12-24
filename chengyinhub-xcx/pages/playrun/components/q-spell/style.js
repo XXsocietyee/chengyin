@@ -18,7 +18,7 @@ function tile(C, m, s, abc) {
 }
 // 拿在手里的字：跟着手慢半拍；只有末世有影子，另三种的影子在网页里也被自己的样子盖掉
 const lift = (mat) => `transition:transform .12s;${mat === 'survival' ? 'box-shadow:0 10px 22px rgba(0,0,0,.3);' : ''}`; /* ds-ok */
-const tray = (L, how) => `${place(L.x, L.y)}width:${L.w}px;height:${L.h}px;${how === 'won' ? 'opacity:0;transform:translateY(40px);' : how === 'wait' ? 'opacity:.35;transform:translateY(8px);' : 'opacity:1;transform:translateY(0);'}`;
+const tray = (L, how) => `${place(L.x, L.y)}width:${L.w}px;height:${L.h}px;${how === 'won' ? 'opacity:0;transform:translateY(40px);' : how === 'wait' ? 'opacity:.35;transform:translateY(0);' : 'opacity:1;transform:translateY(0);'}`;
 function pad(mat, C, x, y, on) {
   const z = mat === 'cyber' ? 30 : 56;
   const face = { survival: `background:${C.k};`, paper: 'background:#5d7f96;', stardust: 'box-shadow:inset 0 0 0 1.5px #fff;', cyber: 'background:#fff;' }[mat]; /* ds-ok */
@@ -29,5 +29,7 @@ function gap(B, v, D) {
   const w = Math.max(44, B.cw / D), h = Math.max(44, B.ch / D);
   return `${place(Math.round(B.x + (v.x + B.cw / 2) / D - w / 2), Math.round(B.y + (v.y + B.ch / 2) / D - h / 2))}width:${w}px;height:${h}px;`;
 }
+// 减弱动态时的示范：那一格亮一下，不挪不擦。on 是这会儿亮不亮
+const glow = (C, on) => `background:radial-gradient(circle,${C.mat === 'cyber' ? C.neon : C.gold}b3 0%,${C.mat === 'cyber' ? C.neon : C.gold}00 70%);opacity:${on ? 1 : 0};transition:opacity .4s;`;
 
-module.exports = { SANS, place, tile, lift, tray, pad, gap };
+module.exports = { SANS, glow, place, tile, lift, tray, pad, gap };

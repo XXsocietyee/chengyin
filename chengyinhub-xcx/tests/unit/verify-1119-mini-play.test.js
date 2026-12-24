@@ -206,7 +206,7 @@ test('CG-01-P2-7 证据卡回看:收本局已完成且写了文字反馈的站,�
   assert.equal(page.data.evidence.items.length, 1)
   page.closeEvidenceCards()
   assert.equal(page.data.evidence.show, false)
-  assert.match(require('../lib/play-wxml').playWxml(), /wx:if="\{\{evidenceCount > 0\}\}" bindtap="openEvidenceCards"/)
+  assert.match(require('../lib/play-wxml').playWxml(), /wx:if="\{\{evidenceCount > 0 \|\| bagRunOn\}\}" bindtap="openEvidenceCards"/)
   // proto/sheetsA-r7:证据卡改成原型 evidence 底部卡(list-sheet,壳同工具卡),标题「N 张」、每站一行
   assert.match(read('pages/play/play-help.wxml'), /<list-sheet wx:if="\{\{evidence\.show\}\}"[^>]*kicker="证据卡" title="\{\{evidence\.count\}\} 张" rows="\{\{evidence\.rows\}\}"/)
   assert.deepEqual(page.data.evidence.rows, [{ a: '1', t: '一站', d: '门楣上的字' }])

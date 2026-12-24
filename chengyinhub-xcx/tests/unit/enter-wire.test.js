@@ -12,7 +12,7 @@ test('没有口信、口信放久了：不演，页面数据一处不多', () =>
   const was = global.getApp, app = { globalData: {} }; global.getApp = () => app
   try {
     assert.equal(order.methods._enterNote(), null)
-    app.globalData.enter = { pic: 'a', since: Date.now() - 5000 }; assert.equal(order.methods._enterNote(), null); assert.equal(app.globalData.enter, null, '过期的清掉')
+    app.globalData.enter = { pic: 'a', since: Date.now() - 13000 }; assert.equal(order.methods._enterNote(), null); assert.equal(app.globalData.enter, null, '过期的清掉')
     app.globalData.enter = { pic: 'a', since: Date.now() }; assert.equal(order.methods._enterNote().pic, 'a')
     assert.deepEqual(Object.keys(order.data), ['order'])
   } finally { global.getApp = was }
@@ -51,4 +51,9 @@ test('只有还没开局的票带进场：继续游戏、查看记录、待支�
   assert.equal(t({}), 'PAPER'); assert.equal(t({ wGo: '开始游戏' }), 'PAPER')
   assert.equal(t({ wGo: '继续游戏' }), undefined); assert.equal(t({ wGo: '查看记录', topicCompleted: true }), undefined); assert.equal(t({ registrationStatus: 1 }), undefined)
   assert.equal(t({}, { diceOn: false }), undefined); assert.equal(t({}, { id: 9920001 }), undefined)
+})
+test('一直慢的手机照真的时间演，不拖成几倍长；偶尔卡一下还是不跳过去', () => {
+  const go = (ms, spike) => { run.resetGrade(); const K = run.kit('PAPER'), q = [], at = [K.HAND]; let n = 0, i = 0; run.play({ kit: K, half: { draw: (t) => at.push(t), wait() {}, off() {} }, side: 'back', raf: (f) => q.push(f), now: () => n, onEnd() {} }); while (q.length && n < 30000) { n += i++ === spike ? 600 : ms; q.shift()() } return { n, most: Math.max(...at.map((t, j) => j ? t - at[j - 1] : 0)) } }
+  const K = run.kit('PAPER'), all = K.MS - K.HAND, slow = go(130, -1), one = go(16, 40)
+  assert.ok(slow.n < all * 1.35, '每格 130 毫秒，' + all + ' 毫秒的演了 ' + slow.n); assert.ok(one.most <= 51, '卡一下跳了 ' + one.most)
 })

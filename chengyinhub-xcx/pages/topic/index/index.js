@@ -1,7 +1,7 @@
 const modal = require('../../../utils/modal.js'); const { safeUserMessage } = require('../../../utils/transport/safe-user-message.js'); const referral = require('../../../utils/commerce/referral.js'); const parallax = require('../utils/parallax.js'); const pageMotion = require('../../../utils/page-motion.js');
 const xmasTicket = require('../utils/xmas-ticket.js');
 const xmasGate = require('../../../utils/xmas-gate.js');
-const { diceAhead, diceOn } = require('../utils/dice-ahead.js');
+const { diceAhead, diceOn, ticketFetch } = require('../utils/dice-ahead.js');
 const loading = require('../../../utils/loading.js');
 const imgFade = require('../../../utils/img-fade.js'); const imageUrl = require('../../../utils/image-url.js'); /* 2026-11-21:封面/章节/站点图按槽位出缩略图(img.wxs fit) */ const castPlay = require('../../../utils/cast-config.js'); // motion-1118 v2:封面 / 头图在占位色上淡入;角色 Cast v1 · E5「人物」(配置顺手缓存给游玩页)
 const toast = require('../../../utils/toast.js');
@@ -1293,7 +1293,7 @@ Page({
   _showPassReveal(topicId, registrationId, expiresAt) {
     const info = this.data.info || {};
     const win = motion.passWindow({ topicEnd: info.endDate, expiresAt });
-    this._revealTopicId = topicId;
+    this._revealTopicId = topicId; if (this._dicePre) ticketFetch((this.data.info || {}).lookJson);   // 刚拿到票:进场要的都先取
     this._revealRegId = registrationId || 0;
     const price = info.selfPlayPrice;
     const priceText = money.yuan(price) || '';

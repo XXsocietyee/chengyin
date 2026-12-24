@@ -28,7 +28,7 @@ const MOVES = {
   'q-shell': quiz,
   'run-feel': (d) => (d.event ? [done('', { id: d.event.id })] : []),
   'story-ending': (d) => (d.part === 'solo' ? [done('继续')] : [act('收下', 'memento')]),
-  'run-card': () => [act('分享', 'share'), act('再走一条线', 'again')],
+  'run-passport': () => [act('分享', 'share'), act('再走一条线', 'again'), act('这一趟的记录', 'record')],
 };
 const moves = (part, data, run) => (run && MOVES[part] ? MOVES[part](data || {}, run) : []);
 
@@ -43,7 +43,7 @@ function lines(part, data, run) {
   if (part === 'run-points') { const v = run.stat || run.suggest; return [`生命 ${v.hp}`, `体力 ${v.sta}`, `幸运 ${v.luck}`]; }
   if (part === 'run-ball') return run.zero.map((k) => (k === 'hp' ? '生命 0' : '体力 0'));
   if (part === 'story-ending') return run.ending.lines;
-  if (part === 'run-card') return run.card ? [run.card.serial] : [];
+  if (part === 'run-passport') return run.card ? [run.card.serial] : [];
   return [];
 }
 

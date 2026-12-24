@@ -84,6 +84,7 @@ function createTurn(gl, box, dpr) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buffer, d.byteOffset, d.byteLength));
       tex.set(id, t);
     },
+    drop(id) { gl.deleteTexture(tex.get(id)); tex.delete(id); },
     draw(view) {
       const spine = box.mid - (1 - view.open) * box.ph / 2;
       gl.viewport(0, 0, Math.round(box.w * dpr), Math.round(box.h * dpr));

@@ -27,6 +27,7 @@ page { background:var(--cy-color-bg-page); color:var(--cy-color-text-primary); }
 .note { width:100%; height:120rpx; margin-top:20rpx; padding:18rpx; box-sizing:border-box; border-radius:var(--cy-radius-sm); background:var(--cy-color-bg-surface-subtle); color:var(--cy-color-text-primary); font-size:var(--cy-type-label); }
 .record-btn, .answer-btn, .action-btn, .history-name { color: var(--cy-color-text-primary); font-size: var(--cy-type-body); font-weight: 800; }
 .record-btn,.answer-btn,.action-btn { margin-top:18rpx; border-radius:var(--cy-radius-md); background:var(--cy-color-action-secondary-bg); }
+.action-btn:not(.cy-pressed), .record-btn:not(.cy-pressed), .answer-btn:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .history { margin-top:28rpx; }
 .history-card, .action-btn { border: 1rpx solid var(--cy-color-border-subtle); background: var(--cy-color-bg-surface); }
 .history-card { margin-top:14rpx; padding:22rpx; border-radius:var(--cy-radius-lg); }

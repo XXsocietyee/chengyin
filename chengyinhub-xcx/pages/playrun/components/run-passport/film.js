@@ -2,20 +2,21 @@
 // 切后台就停在那一刻，回来接着走；减弱动态是短的那几步。每段多长只问书（book.ms）
 const { createHand } = require('./hand.js');
 const T = require('./times.js');
+const { createStock } = require('./stock.js');
 
 const STAMP = '盖章', BACK = '回到票夹';
-const STEPS = [['pass', STAMP], ['press', ''], ['tally', BACK], ['home', '']], SHORT = [['pass', ''], ['tally', BACK], ['home', '']]; // 减弱动态：直接是盖好的
+const STEPS = [['pass', STAMP], ['press', ''], ['tally', BACK], ['home', '']], SHORT = [['pass', ''], ['tally', BACK], ['home', '']], SEEN = [['tally', '']]; // 减弱动态：直接是盖好的；看过的：一直停在那儿，手能翻
 const FRAME = 50;    // 卡了一下也最多往前走这么多毫秒
 const QUIET = 320;   // 快进以后这么久里的第二下不算，免得连点把页翻走
 const TITLE = 260;   // 照片落上去以前这么久，标题先出来
 
-/* book BOOK.md 的那本；clock core/clock.js；at 从哪接着走 {i, t, clock, hold}，不给就从头
+/* book BOOK.md 的那本；clock core/clock.js；at 从哪接着走 {i, t, clock, hold}，不给就从头；seen 看过的，不演，停在盖好章的那一页
    on.frame() 画出第一格了  on.button(字) 出、收按钮  on.title(字 | null)  on.wallet() 票夹那一页的标题和按钮该出来了  on.feel(名字)  on.done() 演完了，停在最后一格
-   on.time({name, from, to, worst}) 动的一段从第几毫秒到第几毫秒、最长一格 */
-function createFilm({ book, clock, stiff, still, on, at }) {
-  const steps = still ? SHORT : STEPS, s = { i: 0, t: 0, clock: 0, hold: false, ...at };
-  const hand = createHand({ Z: book.Z, F: book.F, stiff, still, land: () => on.feel('snap') });
-  let raf = 0, last = 0, tick = 0, off = false, over = false, shown = false, quiet = 0, btn = null, title, mark = null;
+   on.page(i) 摊开的是第几个跨页，没有就不叫  on.time({name, from, to, worst}) 动的一段从第几毫秒到第几毫秒、最长一格 */
+function createFilm({ book, clock, stiff, still, on, at, seen }) {
+  const steps = seen ? SEEN : still ? SHORT : STEPS, s = { i: 0, t: 0, clock: 0, hold: false, ...(seen ? { t: book.ms.tally, clock: T.from.home, hold: true } : null), ...at };
+  const stock = createStock(book, () => { hand.touch(); fresh = true; }), hand = createHand({ Z: book.Z, F: book.F, stiff, still, first: seen, land: () => on.feel('snap'), n: book.sheets || 0, ready: stock.ready });
+  let raf = 0, last = 0, tick = 0, idle = false, fresh = false, off = false, over = false, shown = false, quiet = 0, btn = null, title, mark = null, page = null;
 
   const name = () => steps[s.i][0], long = () => book.ms[name()], turning = () => s.hold && name() === 'tally';
   // 打点：一段动起来到停下。手翻也算一段
@@ -38,14 +39,20 @@ function createFilm({ book, clock, stiff, still, on, at }) {
       s.i += 1; s.t = 0; if (left <= 0) left = 0;
     }
   }
+  // 前面那几页只在停着的时候备：等盖章、等着翻。在演、手里拿着纸都不备
+  const calm = () => !off && s.hold && !hand.busy && !hand.held, keep = () => { if (!calm()) return; if (turning()) stock.tick(hand.at, hand.side); else stock.tick(book.sheets || 0, -1); };
   function draw() { if (turning()) book.shot({ ...hand.pose(), clock: s.clock }); else book.scene(name(), s.t, s.clock); }
+  // 停着等人：书没动，交给 calm.js，三格画一次；手一碰、一往下走，当格照原样画
+  const resting = () => !!book.calm && !still && shown && s.hold && !(turning() && hand.busy);
   function frame() {
     raf = 0; if (off) return;
     const now = clock.now(), gap = now - last, ms = Math.min(FRAME, gap); last = now; tick += 1;
     walk(shown ? ms : 0);
-    if (turning() ? hand.frame(ms) : !s.hold || still || tick % 3 === 0 || !shown) draw(); // 停着等的时候只有桌面在动，三帧画一次
+    const go = turning() ? hand.frame(ms) : !s.hold || still || tick % 3 === 0 || !shown; // 停着等的时候只有桌面在动
+    if (resting()) { if (fresh) { book.calm(null); idle = fresh = false; } if (!idle || tick % 3 === 0) book.calm(draw, s.clock); idle = true; } else if (go) { if (idle) book.calm(null); idle = false; draw(); }   // fresh：有一页刚换上，重新抄
     if (shown) book.pace(gap); else { shown = true; on.frame(); }
-    note(now, gap);
+    keep(); note(now, gap);
+    const p = turning() ? hand.at : (book.sheets || 0) + (['tally', 'home'].includes(name()) ? 1 : 0); if (p !== page) { page = p; if (on.page) on.page(p); }
     head(); say(s.hold ? steps[s.i][1] : '');
     if (name() === 'home' && s.t >= (still ? long() / 2 : T.home.side[0])) on.wallet();
     if (over) { off = true; on.done(); return; }
@@ -67,9 +74,19 @@ function createFilm({ book, clock, stiff, still, on, at }) {
     up(y, t, cut) { hand.up(y, t, cut); },
     // 现在走到哪了，显卡丢了重备一本从这里接
     get place() { return { ...s }; },
-    hand,
-    off() { off = true; if (raf) clock.caf(raf); raf = 0; },
+    hand, stock,
+    get calm() { return calm(); },
+    off() { off = true; stock.off(); if (raf) clock.caf(raf); raf = 0; },
   };
 }
 
-module.exports = { createFilm, STAMP, BACK };
+// 结局停着的时候先把每一段各画一格：着色器头一回真用上，显卡才现编，留到点下去就是卡住不动的那一下。最后画在屏上的是第一格，点了马上能露。
+// rest() 让一帧，回 false 就是等不得了、不画了。回画完了没有。seen：看过的，只画停着的那几格
+const WARM = [['pass', 0], ['pass', 900], ['pass', 1900], ['pass', 2900], ['pass', 4500], ['press', 300], ['press', 620], ['tally', 800], ['tally', 2400], ['home', 400], ['home', 1300], ['home', 2300], ['home', 3500]];
+async function warm(book, rest, seen) {
+  for (const [name, t] of seen ? WARM.filter(([n]) => n === 'tally') : WARM) { if (!await rest()) return false; book.scene(name, t); }
+  const end = () => book.scene('pass', book.ms.pass); if (book.calm) for (let i = 0; i < 4; i += 1) { if (!await rest()) { book.calm(null); return false; } book.calm(end, i * 16); } if (book.calm) book.calm(null);
+  if (!await rest()) return false; book.scene('pass', 0); return true;
+}
+
+module.exports = { warm, createFilm, STAMP, BACK };

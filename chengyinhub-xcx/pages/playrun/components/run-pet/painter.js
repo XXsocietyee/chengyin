@@ -35,10 +35,14 @@ function layer(ctx, im, l, s, alpha, base) {
 }
 /* 弯着的时候换动作：接缝要靠重叠藏住，半透明的图一重叠就露线，所以先在小画布上实着画好，再整张淡 */
 const PAD = [2.2, 1.9, .35];   // 小画布多宽、多高、脚底下留多少，按身高算
+/* 从头到尾就这一张，只往大了换：它走近走远时身高每格都变，跟着换就每格重开一次 */
+function roomy(pad, W, H) { const c = pad.c; if (c && c.width >= W && c.height >= H) return; if (c) { c.width = Math.max(c.width, W); c.height = Math.max(c.height, H); } else pad.c = pad.make(W, H); pad.x = pad.c.getContext('2d'); }
+/** 先开好：不等到它动起来才开。tall 是最近的时候多高 */
+function ready(pad, tall) { const k = Math.min(pad.k || 1, 1300 / (PAD[0] * tall)); roomy(pad, Math.ceil(PAD[0] * tall * k), Math.ceil(PAD[1] * tall * k)); }
 function through(ctx, pad, tall, alpha, parts, draw) {
   if (alpha >= 1) return draw(ctx);   // 已经是实的，直接画
   const k = Math.min(pad.k || 1, 1300 / (PAD[0] * tall)), W = Math.ceil(PAD[0] * tall * k), H = Math.ceil(PAD[1] * tall * k);
-  if (!pad.c || pad.c.width !== W || pad.c.height !== H) { if (pad.c) { pad.c.width = W; pad.c.height = H; } else pad.c = pad.make(W, H); /* 从头到尾就这一张，大小变了改它自己的 */ pad.x = pad.c.getContext('2d'); }
+  roomy(pad, W, H);
   const x = pad.x, w = W / k, h = H / k, y = h - PAD[2] * tall; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.setTransform(k, 0, 0, k, w / 2 * k, y * k); draw(x);
   const a = ctx.globalAlpha; /* 只贴有东西的那一块，空的地方不费劲 */
   let l = w, t = h, rt = 0, b = 0; parts.forEach(q => { const p = (Math.abs(q.a) * (q.x1 - q.x0) + Math.abs(q.c) * (q.y1 - q.y0)) / 2, u = (Math.abs(q.b) * (q.x1 - q.x0) + Math.abs(q.d) * (q.y1 - q.y0)) / 2; l = Math.min(l, w / 2 + (q.X - p) * tall); rt = Math.max(rt, w / 2 + (q.X + p) * tall); t = Math.min(t, y - (q.Y + u) * tall); b = Math.max(b, y - (q.Y - u) * tall); });
@@ -48,7 +52,7 @@ function through(ctx, pad, tall, alpha, parts, draw) {
 function paint(ctx, st, sheets, rect, opts) {
   const o = opts || {}, im = st && st.name && sheets.get(st.name); if (!im || !(rect.tall > 0)) return false;
   const s = rect.tall / BODY, hop = o.hop || 0, q = clamp(+o.squash || 0, -.4, .35), k = Array.isArray(o.squash) ? o.squash : [1 - q * .7, 1 + q];
-  ctx.save(); if (o.alpha != null) ctx.globalAlpha *= o.alpha;
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha *= o.alpha; if (st.alpha != null) ctx.globalAlpha *= st.alpha;
   if (o.shadow) shade(ctx, rect, hop, o.shadow);
   const base = ctx.globalAlpha;
   ctx.translate(rect.x, rect.y - hop * rect.tall);
@@ -67,4 +71,4 @@ function paint(ctx, st, sheets, rect, opts) {
 }
 /* 身子的矩形，x 是中线。和原型 petBox 一样：到头顶为止；左右各 w 以内算碰到。size 是这一只的个头（pets.js 的 sizeOf），不给按阿蓬 */
 function boxOf(rect, hop, size) { const z = size || { top: .98, half: .53 }, h = rect.tall * z.top, b = rect.y - (hop || 0) * rect.tall; return { x: rect.x, top: b - h, bottom: b, w: rect.tall * (z.half + .02), h }; }
-module.exports = { paint, shade, boxOf, CW, CH, FOOT, BODY, PIN };
+module.exports = { ready, paint, shade, boxOf, CW, CH, FOOT, BODY, PIN };

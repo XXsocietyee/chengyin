@@ -9,6 +9,7 @@
    「float a=atan(q.y,q.x)/6.」这一圈还没飞到这儿
    「vec3 wave(float d,float 」一圈波：从书的边上往外走。x 推多少、y 这儿是上坡还是下坡、z 波走到这儿没有
    「vec3 run(vec2 p,float T,」往下走的一滴：走走停停，后面拖一道水痕。xy 离水珠中心多远（按半径算），z 是不是水
+   「if(uBg.w>1.5){r=vec3(0.」停着时抄桌面用：往下走的不画（calm.js）
    「b.z=1.-min(1.,r.z2.);flo」流过的地方，小水珠被带走
    「float tt=smoothstep(17.,」标题那一行不挂水珠，不然像多了一点 */
 module.exports = `uniform vec4 uBg;uniform vec4 uBr;
@@ -28,7 +29,7 @@ vec3 leaf(vec3 c,vec2 x){float a=uBg.x,b=uBg.y,e=a>0.?1.-exp(-a*3.6):0.,f=b>0.?1
 for(int i=0;i<2;i++){vec2 p=x-o-(i==0?vec2(.72,.97)*(z+2.2):vec2(0.,-z*.45));p=vec2(A*p.x+B*p.y,-B*p.x+A*p.y)/S;float sf=i==0?.10+z*.012:.045,u=p.x,w=.43*(1.-u*u)*(1.-.32*u)*(1.+.10*sin(u*31.+sign(p.y)*1.3))*step(abs(u),1.)+.0,k=p.y-.07*sin(u*2.6);float m=smoothstep(sf,-sf*.3,abs(k)-w)*step(abs(u),1.02);float st=smoothstep(.040,.015,abs(k+.02))*step(-1.42,u)*step(u,-.8);m=max(m,st);
 if(i==0)c*=1.-.62*m/(1.+z*.03);else{float v=smoothstep(.05,.0,abs(k))+.5*smoothstep(.10,.02,abs(fract((u-abs(k)*.9)*4.6)-.5)*.7)*smoothstep(.0,.1,abs(k));vec3 l=mix(vec3(.30,.165,.070),vec3(.47,.29,.12),bn(p*5.+3.))*(k<0.?1.18:.80)*(.86+.3*bn(p*vec2(3.,9.)+8.));l+=vec3(.12,.08,.035)*v*.7;l*=1.-.35*smoothstep(.16,.0,w-abs(k));c=mix(c,l,m);}}return c;}
 vec3 bg(vec2 q){vec2 x=q*uBr.xy;vec3 c=texture2D(uT,q).rgb;if(uBg.w<=0.)return c;float T=uBg.z;vec3 a=away(vP.xy),w=wave(a.x,uBg.x,520.,1.,1.4)+wave(a.x,uBg.y,420.,1.,1.7);vec2 y=x+vec2(0.,w.z*14.*abs(sin(a.x*.12-uBg.x*30.)));
-vec3 r=run(y,T,74.,3.),s=vec3(0.),b=s,e=bead(y+7.,37.,5.);if(uLt<.5){s=run(y+vec2(23.,90.),T*1.25,49.,8.);b=bead(y,19.,2.);}b.z*=1.-min(1.,r.z*2.);float tt=smoothstep(17.,34.,abs(x.y-uBr.w));r.z*=tt;s.z*=tt;b.z*=tt;e.z*=tt;c=wet(c,q,b,.5);c=wet(c,q,e,.85);c=wet(c,q,s,.8);c=wet(c,q,r,1.);c*=1.+w.y*dot(a.yz,normalize(L.xy))*.42;return leaf(c,x);}
+vec3 r=run(y,T,74.,3.),s=vec3(0.),b=s,e=bead(y+7.,37.,5.);if(uLt<.5){s=run(y+vec2(23.,90.),T*1.25,49.,8.);b=bead(y,19.,2.);}if(uBg.w>1.5){r=vec3(0.);s=r;}b.z*=1.-min(1.,r.z*2.);float tt=smoothstep(17.,34.,abs(x.y-uBr.w));r.z*=tt;s.z*=tt;b.z*=tt;e.z*=tt;c=wet(c,q,b,.5);c=wet(c,q,e,.85);c=wet(c,q,s,.8);c=wet(c,q,r,1.);c*=1.+w.y*dot(a.yz,normalize(L.xy))*.42;return leaf(c,x);}
 vec3 bgd(vec3 c){if(uBg.w<=0.)return c;float t=uBg.x,o=uBg.y;vec3 a=away(vP.xy);if(a.x<-3.||a.x>300.)return c;
 if(t>0.&&t<1.3){float s=specks(vP.xy,t*1.25,54.,120.,1.7,1.35),p=specks(vP.xy+3.,t,110.,190.,.8,.9);c=mix(c,vec3(.44,.225,.115),min(1.,p*(1.-smoothstep(.5,1.3,t))*.75));c+=vec3(.66,.72,.77)*s*(1.-smoothstep(.35,.8,t))*.72;}
 if(o>0.&&o<2.3){float r=170.*(1.-exp(-o*2.5));if(a.x<r+118.){float n=bn(vP.xy*.021+a.yz*-o*1.1)*.6+bn(vP.xy*.055+a.yz*-o*2.+7.)*.4,z=smoothstep(r+56.,r*.12,a.x+(bn(mat2(.8,.6,-.6,.8)*vP.xy*.026+a.yz*-o*.9+3.)*.5+(uLt>.5?.25:bn(mat2(.6,-.8,.8,.6)*vP.xy*.061+a.yz*-o*1.6)*.32+bn(vP.xy*.14+9.)*.18)-.5)*120.)*exp(-o*2.1)*smoothstep(0.,.06,o)*(.35+1.1*n)*(.6+.4*bn(vP.xy*.6));c=mix(c,vec3(.40,.38,.345),min(.6,z*.72));}c=mix(c,vec3(.60,.55,.46),min(1.,specks(vP.xy,o,128.,230.,1.,.85)*(1.-smoothstep(.9,2.1,o))*.5));}return c;}

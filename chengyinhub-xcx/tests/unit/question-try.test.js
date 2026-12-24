@@ -183,8 +183,8 @@ function host({ pack = 'ok', canvas = true, shell = true, back = 'ok' } = {}) {
   const timers = new Map(), events = [], log = [], sets = []
   const file = path.join(ROOT, 'pages/publishkit/components/q-try/index.js')
   const req = (p) => require(path.resolve(path.dirname(file), p))
-  const bake = { backdrop: (look, pal) => { sets.push({ bake: look + '.' + pal }); return back === 'wait' ? new Promise(() => {}) : Promise.resolve(back === 'ok' ? { img: 'a.jpg' } : null) } }
-  req.async = (p) => (p.includes('backdrop') ? Promise.resolve(bake) : pack === 'ok' ? Promise.resolve(p.includes('contract') ? contract : skins) : pack === 'fail' ? Promise.reject(new Error('no pack')) : new Promise(() => {}))
+  const bake = { setOf: (look, pal) => { sets.push({ bake: look + '.' + pal }); return back === 'ok' ? {} : null } }
+  req.async = (p) => (p.includes('scene-pic') ? (back === 'wait' ? new Promise(() => sets.push({ bake: 'paper.red' })) : Promise.resolve(bake)) : pack === 'ok' ? Promise.resolve(p.includes('contract') ? contract : skins) : pack === 'fail' ? Promise.reject(new Error('no pack')) : new Promise(() => {}))
   const node = { width: 9, height: 9, getContext: () => ({}) }
   new Function('Component', 'require', 'wx', 'setTimeout', 'clearTimeout', fs.readFileSync(file, 'utf8'))((d) => { def = d }, req, { getWindowInfo: () => ({ statusBarHeight: 44 }) },
     (fn, ms) => { timers.set(++id, { at: clock + ms, fn }); return id }, (x) => timers.delete(x))
