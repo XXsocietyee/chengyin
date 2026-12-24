@@ -7,6 +7,8 @@ module.exports = {
   createHost: require('./story/host.js').createHost,
   createLook: require('./story/look.js').createLook,
   way: require('./story/way.js').methods,
+  panelItems: require('./components/panel-items/index.js'),
+  bag: require('./story/bag.js').methods,
   reading: require('./story/reading.js'),
   canvasHost: require('./core/canvas-host.js'),
   visit: require('./core/visit.js'),
@@ -16,5 +18,6 @@ module.exports = {
     things: require('./components/run-pet-mode/lines.js'),
     ink: require('./components/run-pet-mode/ink.js'),
     art: require('./skins/assets-manifest.js'),
+    paper: (id) => require('./components/run-pet-mode/art.js').src(null, 'c:' + id, 'pic'),
   },
 };

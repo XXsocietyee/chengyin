@@ -4,6 +4,7 @@
 //   rise()     立起来的是新的一页（开局的第一章、结局）：标题先到，正文过一会儿才写
 //   top()      头顶那一条的平均色，底图还没画好是 null（顶栏淡影用，见 utils/dice-bar.js）
 //   free()     离开页面
+const ground = require('./ground.js');
 const { createBackdrop } = require('./backdrop.js');
 const { edges } = require('./page-edges.js');
 
@@ -15,10 +16,13 @@ const AGAIN = [80, 700, 1700, 3400];   // 控件自己会晚到，多量几次
 const TOPS = ['.fx-story__compass', '.theme-story-hud', '.fx-story__acts', '.dice-seals'];
 
 function createLook({ world, page }) {
-  const back = createBackdrop({ world, page });
+  const back = createBackdrop({ world, page, ground });
   let timers = [], again = [], flat = false;
   const later = (list, fn, ms) => list.push(setTimeout(fn, ms));
   const still = () => !!page.data.reducedMotion;
+  /* 雨和雪照网页的密度。页面换天气、重读时自己会来取（play-look.js），这里只换眼前这一批 */
+  page._diceDots = (kind) => ground.dots(world, kind);
+  if (['pour', 'rain', 'snow'].includes(page.data.wfxKind)) page.setData({ wfxDots: page._diceDots(page.data.wfxKind) }, () => { if (page._skyDots) page._skyDots(); });
 
   /* ---------- 正文两头 ---------- */
   function put(rects, pet) {
@@ -30,7 +34,7 @@ function createLook({ world, page }) {
     page._diceSet({ edge: { top: e.top, bottom: e.bottom } });   // WebView 由 index.wxss 的 is-edge 抠，Skyline 由 story-veil 盖
   }
   function measure() {
-    if (page._playDisposed || !page.data.chapterFull) return;
+    if (page._playDisposed || !page.data.chapterFull || page.data.dice.scene === 'quiz') return;   // 题盖着的时候宠物和听读不在，量了也不算数：留着原来的，飞回来那一刻底下就是收好的
     const q = page.createSelectorQuery();
     q.select('.chfull').boundingClientRect();
     TOPS.forEach((s) => q.select(s).boundingClientRect());
@@ -81,6 +85,7 @@ function createLook({ world, page }) {
     free() {
       timers.splice(0).concat(again.splice(0)).forEach(clearTimeout);
       page._dicePageLate = false;
+      page._diceDots = null;
       back.free();
     },
   };
