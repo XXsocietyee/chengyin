@@ -431,7 +431,7 @@ body.tw{background:#101012}
 .lf-gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .lf-n{position:absolute;left:28px;right:28px;top:72.5%;margin:0;font:700 34px/1.2 var(--ui);letter-spacing:.01em;opacity:0;text-wrap:balance}
 .lf-f{position:absolute;left:28px;right:28px;top:79.5%;opacity:0}.lf-f b{display:block;font:500 19px/1.6 var(--ui);font-variant-numeric:tabular-nums;color:rgba(255,255,255,.86)}
-[data-look=paper].lf .lf-n,[data-look=paper].lf .lf-f b{font-family:"Songti SC","STSong",serif}
+[data-look=paper].lf .lf-n,[data-look=paper].lf .lf-f b{font-family:"CY WenKai","Songti SC",serif}
 #ph.jn-hd.by-bad:has(.jn-spell) .scr>.pt{--by:.44;transform:translateX(260px);transition:transform .45s cubic-bezier(.5,0,.8,.6)}
 #ph.jn-hd.by-bad.by-in:has(.jn-spell) .scr>.pt{transform:none;transition:transform .5s cubic-bezier(.3,.9,.4,1)}
 #ph.jn-hd.by-bad:has(.jn-spell) .pt__bub{right:132px;bottom:44px;max-width:210px;scale:2.27;transform-origin:100% 100%}
