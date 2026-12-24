@@ -82,7 +82,8 @@ function createHost({ set, page }) {
     if (scene !== 'quiz') asking = false;
     if (scene !== 'quiz' || v.step === 'leave' || v.step === 'back') fold(false);
     if (scene !== 'quiz' || v.step === 'leave') out = false;
-    if (scene !== 'quiz' && scene !== 'story') set({ fold: '' });
+    const said = (at, now) => at === 'ending' && now === 'solo' && !!run && (run.echo || []).length > 0;   // 单写那句话的时候顶栏收着，写完淡回来
+    if (scene !== 'quiz' && scene !== 'story' && (was !== scene || step !== v.step)) set({ fold: said(scene, v.step) ? 'in' : said(was, step) ? 'out' : '' });
     step = v.step;
     ball = scene === 'ball' || (scene === 'quiz' && step === 'ball');
     if (balled && !ball) set({ quiet: false });
