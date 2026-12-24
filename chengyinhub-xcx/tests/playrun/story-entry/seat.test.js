@@ -38,6 +38,12 @@ test('落卡时字藏成透明，手机报空位不在：不算；字回来还�
   p._penFree = Date.now() + 1e5; p._seatGate(); assert.equal(p.data.dice.gate, true, '又写一句，卡别收')
   p.data.dice.soft = 'opacity:0;'; eye({ intersectionRatio: 0 }); p.data.dice.soft = ''; go(600); assert.equal(p.data.dice.gate, false, '真滑走了'); p._playDisposed = true
 })
+test('下一站在下一章、新章还没接进来：先不放自己那张，接进来直接是这一站的；真接不进来过 1.5 秒照放', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] }); const p = page(); p.data.dice.seatH = 108; p.data.nodes = [N(1, { done: true }), N(2, { chapterId: 8, address: '街口' })]; p.data.nextNode = N(2, { chapterId: 8, address: '街口' })
+  p._seatLay(); assert.ok(!p.data.dice.seat); t.mock.timers.tick(400); assert.ok(!p.data.dice.seat, '闪了一下旧卡')
+  p.data.chapter = { id: 8 }; p._seatLay(); assert.deepEqual([p.data.dice.seat.id, p.data.dice.seat.see, p.data.dice.seat.own], [2, true, false])
+  const q = page(); q.data.dice.seatH = 108; q.data.nodes = p.data.nodes; q.data.nextNode = p.data.nextNode; q._seatLay(); t.mock.timers.tick(1600); assert.deepEqual([q.data.dice.seat.id, q.data.dice.seat.own], [2, true], '没有入口了'); p._playDisposed = q._playDisposed = true
+})
 test('手指只到空位这一层：按点在哪替卡说', () => {
   const at = [], p = page({ selectComponent: (s) => (s === '#nextCard' ? { hit: (x, y) => at.push([x, y]) } : null) }); p._seatTap({ detail: { x: 1, y: 2 } }); assert.deepEqual(at, [], '还没有那张卡')
   p.data.dice.inn = {}; p._seatTap({ detail: { x: 1, y: 2 } }); p._seatTap({ changedTouches: [{ clientX: 3, clientY: 0 }], detail: { x: 9, y: 9 } }); assert.deepEqual(at, [[1, 2], [3, 0]]); const w = read('pages/play/index.wxml'); assert.match(w, /id="nextSeat"[^>]*bindtouchstart="onNextDown" catchtap="onNextTap"/); assert.match(w, /data-card="diceNav"[^>]*bindtouchstart="onNextDown" catchtap="onNextTap"[^>]*><story-next id="diceNav"/)

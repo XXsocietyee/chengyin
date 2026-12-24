@@ -9,6 +9,7 @@ const { PENDING_KINDS } = require('./story-tap.js')
 const H = 88, OWN = 196        // 卡没量出来以前；自己放的那一张带两颗按钮，换成罗盘卡时按它占过的高留着
 const LOOK = 100, WAIT = 600, LATE = 8000, REST = 3   // 隔这么久看一眼；连着几眼什么都没在路上，就是被拦下了
 const BEAT = 320
+const JOIN = 1500             // 新章接进来最多要这么久
 const str = (v) => (v == null ? '' : String(v))
 const same = (a, b) => a != null && b != null && String(a) === String(b)
 const placed = (n) => !!(Number(n.lat) && Number(n.lng))
@@ -33,7 +34,12 @@ const methods = {
   _seatLay() {
     const d = this.data, x = d.dice
     if (!x || !x.on || this._playDisposed) return
-    const laid = (this._quizLaid || {}).id, to = this._chapterTrailNext || this._chapterReadCursor ? null : nextStop(d, laid, (this._routeState || {}).routeMode === 'BRANCH_GRAPH')
+    const laid = (this._quizLaid || {}).id; let to = this._chapterTrailNext || this._chapterReadCursor ? null : nextStop(d, laid, (this._routeState || {}).routeMode === 'BRANCH_GRAPH')
+    // 下一站在下一章、新章还没接进来：罗盘卡这时出不来，自己那张先别急着放，不然闪一下就换掉。真接不进来的，过一会儿照放
+    const ch = (d.chapter || {}).id, far = to && to.chapterId != null && ch != null && !same(to.chapterId, ch) ? [ch, to.nodeId].join('|') : ''
+    if (this._seatFar !== far) { this._seatFar = far; this._seatFarAt = Date.now() }
+    const left = far ? this._seatFarAt + JOIN - Date.now() : 0
+    if (left > 0) { clearTimeout(this._seatW); this._seatW = setTimeout(() => this._seatLay(), left + 10); to = null }
     const sign = [(d.chapter || {}).id, (d.chapterPrior || []).length, (d.chapterParas || []).filter((p) => !p.seat).length].join()
     const mine = to && { id: to.nodeId, name: String(to.name), addr: String(to.address || ''), map: placed(to), own: !x.seatH || !station(Object.assign({}, d, { nextNode: to })) }
     const seat = lay(x.seat, mine, x.seatH || H, sign)
