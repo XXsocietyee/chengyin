@@ -284,6 +284,14 @@ public class CmsTopic extends BaseEntity
     /** 主题画面风格（风格 / 参数 / 转场 / 故事字体），见 ThemeLook；NULL 或空串 = 默认风格，老主题外观不变。 */
     private String lookJson;
 
+    /** 我的报名列表给票夹看的:现在新开一局有没有掷骰。没有就不出这个字段;已经开着的局以那一局自己的状态为准。 */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private transient Boolean diceOn;
+
+    public Boolean getDiceOn() { return diceOn; }
+    public void setDiceOn(Boolean diceOn) { this.diceOn = diceOn; }
+
     /** 角色(Cast)配置 v1,cms_topic.cast_config;NULL = 功能关闭。规范化与校验见 CastConfigSupport。 */
     @com.fasterxml.jackson.annotation.JsonIgnore
     private String castConfigJson;
