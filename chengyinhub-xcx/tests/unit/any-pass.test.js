@@ -105,9 +105,9 @@ test('公里数只有 sum.km 一个来源，没有就一处都不写；服务器
   const d = { mode: 1, topicName: '最后一件失物', nodes: [1, 2, 3].map((i) => ({ nodeId: i, name: '站' + i, done: true, doneAt: T0 + i, lat: 31 + i / 100, lng: 121 })), themeBag: { items: [{ id: 'a', name: '伞' }] } }
   const with_ = any.tripOf(d, { sum: { km: 3.24, minutes: 5 } }), none = any.tripOf(d, { sum: { minutes: 5 } }); assert.deepEqual([with_.km, with_.sum.km], ['3.2', 3.2]); assert.equal(none.km, '', '拿坐标顶了'); assert.ok(!('km' in none.sum)); assert.doesNotMatch(require('../../subpackagePass/run-passport/kit.js').mrz(none), /\dM/)
   ;['steps'].forEach((k) => assert.ok(!(k in none.sum), k)); assert.equal(none.got, null); assert.deepEqual(none.items.map((q) => !!q.missed), [false])
-  const book = require('../../pages/play/utils/dice-book.js'), page = { data: d, _reviewOrderedNodes: () => [], _reviewDistanceKm: () => 1, _runElapsedSeconds: () => 60 }, more_ = { steps: 900, badgeTotal: 4, cards: [{ name: '卡', image: '' }], items: [{ id: 'b', missed: true, name: '不许露' }] }
+  const book = require('../../pages/play/utils/dice-book.js'), page = { data: d, _reviewOrderedNodes: () => [], _reviewDistanceKm: () => 1, _runElapsedSeconds: () => 60 }, more_ = { steps: 900, badgeTotal: 4, cards: [{ name: '卡', image: '' }], missed: ['a', '不许露的编号', '不许露的编号'] }
   const more = any.tripOf(d, { sum: book.sumOf(page, null, more_), got: book.gotOf(page, [], more_), report: { book: more_ } })
-  assert.equal(more.sum.steps, 900); assert.equal(more.got.badgeTotal, 4); assert.equal(more.got.cards.length, 1); assert.deepEqual(more.items[1], { id: 'b', name: '', url: '', missed: true }); assert.doesNotMatch(JSON.stringify(more), /不许露/)
+  assert.equal(more.sum.steps, 900); assert.equal(more.got.badgeTotal, 4); assert.equal(more.got.cards.length, 1); assert.deepEqual(more.items[1], { id: 'missed0', name: '', url: '', missed: true }); assert.equal(more.items.length, 2, '拾到的又印了一遍，或者同一样印了两遍'); assert.doesNotMatch(JSON.stringify(more), /不许露/)
 })
 
 test('护照上没有「走了 … 公里」', () => {
