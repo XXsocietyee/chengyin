@@ -568,7 +568,7 @@ const WIN = (() => {
     return s;
   }
   /* 推近的时候骰子也别贴边：凑近多出来的那一截再往回让，外沿一直离屏边 24。正数往右，像素。小程序 run-win/engine/timeline.js 是同一条公式 */
-  const EDGE = 24;
+  const EDGE = 26;
   function hold(X, z, fx, a) { if (!a || z <= 1) return 0; const W = X.W(), c = (fx + 1) / 2 * W, need = k => { const l = c + (a.x - a.r - c) * k, r = c + (a.x + a.r - c) * k; return l < EDGE ? EDGE - l : r > W - EDGE ? W - EDGE - r : 0; }; return need(z) - need(1); }
   /* 每画一帧之前走一次：谁在哪儿、照多亮、镜头凑多近 */
   function frame(s, now, dt, cam, V4, M) {
@@ -821,8 +821,8 @@ const DICE = (() => {
 
         /* ---------- 镜头：往前压、往后退 ---------- */
         const c0 = X.ct.slice(), A = X.fw(), R = X.rt(); let cz = 0, cq = 0, cx = 0, cp = 0; const cam = (z, x) => { cq = z; cp = keep(z, x || 0); return cp; };
-        /* 停稳以后骰子外沿离屏边至少 EDGE：骰子停哪儿都行，是镜头在 BRING 毫秒里把它带回来。小程序 run-duel/engine/ease.js 是同一条公式、同一组数 */
-        const EDGE = 24, BRING = 360; let bring = null, landed = 0;
+        /* 停稳以后骰子外沿离屏边至少 24，EDGE 多留 2（靠边时透视把它拉宽一点）：骰子停哪儿都行，是镜头在 BRING 毫秒里把它带回来。小程序 run-duel/engine/ease.js 是同一条公式、同一组数 */
+        const EDGE = 26, BRING = 360; let bring = null, landed = 0;
         const keep = (z, x) => { if (!landed) return x; const [d, l] = local(K.pos), g = d - (z < 0 ? z : Math.max(z, cz)), f = X.f(), m = X.W() / 2 - EDGE - DIE._.RAD * f / g; return clamp(x, l - m * g / f, l + m * g / f); };
         /* ---------- 两颗骰子 ---------- */
         const K = me.die = DIE.make(X, {D, hidden: !!o.from, heat: 0, luck: o.first ? 0 : ST().luck}), RX = .25, Rd = F - 5, rx = X.W() * Rd / X.f() * RX, rival = me.rival = DIE.rest ? DIE.rest(X, {n: N, d: Rd, x: rx, scale: 1.34}) : null;
