@@ -4,12 +4,12 @@
   "name": "最后一件失物·填满",
   "subtitle": "失物招领处今晚关门，还剩一盘没人领的带子",
   "description": "失物招领处的最后一夜。架子空了，只剩一台没有签的录音机，还在自己转。",
-  "imgUrl": "/images/lost-cover.jpg",
-  "imgArr": "/images/lost-card.jpg",
-  "audioUrl": "/audio/lost.mp3",
+  "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/lost-cover.jpg",
+  "imgArr": "https://www.chengyinhub.com/prod-api/profile/topic-covers/lost-card.jpg",
+  "audioUrl": "/audio/merchant-games/rhythm-one.mp3",
   "audioDuration": 95,
   "finishMedalName": "收下最后一张签",
-  "finishMedalImg": "/images/lost-medal.png",
+  "finishMedalImg": "https://www.chengyinhub.com/prod-api/profile/topic-covers/lost-medal.png",
   "look": {
    "style": "PAPER",
    "params": {
@@ -68,7 +68,7 @@
    "key": "c1",
    "name": "最后一夜",
    "description": "架子上的东西，要在天亮以前送完。",
-   "imgArr": "/images/ch1.jpg",
+   "imgArr": "https://www.chengyinhub.com/prod-api/profile/topic-covers/ch1.jpg",
    "blocks": [
     {
      "type": "text",
@@ -112,7 +112,7 @@
      "name": "没有签的那一件",
      "address": "白塔渡口 7 号",
      "description": "架子最里头",
-     "imgUrl": "/images/stop-image.jpg",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-image.jpg",
      "nodeTime": 3,
      "template": {
       "title": "没有签的那一件那道题",
@@ -130,42 +130,42 @@
           "id": "a",
           "label": "第一件",
           "correct": false,
-          "img": "/images/a.jpg",
+          "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/a.jpg",
           "alt": "一只台灯"
          },
          {
           "id": "b",
           "label": "第二件",
           "correct": false,
-          "img": "/images/b.jpg",
+          "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/b.jpg",
           "alt": "一把伞"
          },
          {
           "id": "c",
           "label": "第三件",
           "correct": true,
-          "img": "/images/c.jpg",
+          "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/c.jpg",
           "alt": "一台录音机"
          },
          {
           "id": "d",
           "label": "第四件",
           "correct": false,
-          "img": "/images/d.jpg",
+          "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/d.jpg",
           "alt": "一只闹钟"
          },
          {
           "id": "e",
           "label": "第五件",
           "correct": false,
-          "img": "/images/e.jpg",
+          "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/e.jpg",
           "alt": "一顶帽子"
          },
          {
           "id": "f",
           "label": "第六件",
           "correct": false,
-          "img": "/images/f.jpg",
+          "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/f.jpg",
           "alt": "一只箱子"
          }
         ]
@@ -216,7 +216,7 @@
      "name": "洇开的两个字",
      "address": "白塔渡口 6 号",
      "description": "登记簿那一栏",
-     "imgUrl": "/images/stop-spell.jpg",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-spell.jpg",
      "nodeTime": 3,
      "template": {
       "title": "洇开的两个字那道题",
@@ -308,7 +308,7 @@
      "name": "断成四截的带子",
      "address": "白塔渡口 7 号",
      "description": "柜台中间",
-     "imgUrl": "/images/stop-order.jpg",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-order.jpg",
      "nodeTime": 3,
      "template": {
       "title": "断成四截的带子那道题",
@@ -412,7 +412,7 @@
    "key": "c2",
    "name": "簿子上的名字",
    "description": "她来问过一次。",
-   "imgArr": "/images/ch2.jpg",
+   "imgArr": "https://www.chengyinhub.com/prod-api/profile/topic-covers/ch2.jpg",
    "blocks": [
     {
      "type": "text",
@@ -422,7 +422,7 @@
     {
      "type": "image",
      "key": "c2p1",
-     "url": "/images/card.jpg",
+     "url": "https://www.chengyinhub.com/prod-api/profile/topic-covers/card.jpg",
      "altText": "明信片正面，画着河和两盏灯"
     },
     {
@@ -465,7 +465,7 @@
      "name": "登记簿上的四个人",
      "address": "白塔渡口 8 号",
      "description": "簿子翻到最后",
-     "imgUrl": "/images/stop-match.jpg",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-match.jpg",
      "nodeTime": 3,
      "template": {
       "title": "登记簿上的四个人那道题",
@@ -625,7 +625,7 @@
      "name": "阁楼的箱子",
      "address": "白塔渡口 5 号",
      "description": "楼梯尽头",
-     "imgUrl": "/images/stop-sorting.jpg",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-sorting.jpg",
      "nodeTime": 3,
      "template": {
       "title": "阁楼的箱子那道题",
@@ -742,7 +742,7 @@
      "name": "十一年",
      "address": "白塔渡口 3 号",
      "description": "窗边",
-     "imgUrl": "/images/stop-choice.jpg",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-choice.jpg",
      "nodeTime": 3,
      "template": {
       "title": "十一年那道题",
@@ -755,7 +755,7 @@
         "enabled": true,
         "mode": "PICK",
         "lead": "对岸的灯还亮着",
-        "audioUrl": "/audio/lamp.mp3",
+        "audioUrl": "/audio/merchant-games/rhythm-two.mp3",
         "title": "她就住在对岸，为什么一直没来拿？",
         "options": [
          {
@@ -842,7 +842,7 @@
    "key": "c3",
    "name": "对岸的灯",
    "description": "两盏灯，隔着一条河。",
-   "imgArr": "/images/ch3.jpg",
+   "imgArr": "https://www.chengyinhub.com/prod-api/profile/topic-covers/ch3.jpg",
    "blocks": [
     {
      "type": "text",
@@ -871,7 +871,7 @@
      "name": "隔着一条河",
      "address": "白塔渡口 5 号",
      "description": "窗台上",
-     "imgUrl": "/images/stop-dot.jpg",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-dot.jpg",
      "nodeTime": 3,
      "template": {
       "title": "隔着一条河那道题",
@@ -953,7 +953,7 @@
      "name": "天亮以前",
      "address": "白塔渡口 4 号",
      "description": "门口",
-     "imgUrl": "/images/stop-story.jpg",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-story.jpg",
      "nodeTime": 3,
      "template": {
       "title": "天亮以前那道题",
@@ -1209,7 +1209,7 @@
        "give": {
         "id": "stub",
         "name": "半张票根",
-        "img": "/images/stub.png",
+        "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stub.png",
         "stat": "luck",
         "d": 2
        }
@@ -1355,14 +1355,14 @@
        "id": "a",
        "label": "左边那张",
        "correct": false,
-       "img": "/images/s1.jpg",
+       "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/s1.jpg",
        "alt": "一条街"
       },
       {
        "id": "b",
        "label": "右边那张",
        "correct": true,
-       "img": "/images/s2.jpg",
+       "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/s2.jpg",
        "alt": "一处码头"
       }
      ]

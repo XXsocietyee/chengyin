@@ -47,6 +47,7 @@ class FullThemeTest {
     private int request;
     private int round;
     private boolean playing;
+    private String where = "";
 
     @Test void everyColumnIsKeptAndReachesThePlayer() throws Exception {
         full = OldTheme.JSON.readTree(Golden.home().resolve("full.json").toFile());
@@ -56,7 +57,10 @@ class FullThemeTest {
                 turn = one;
                 round++;
                 playing = false;
-                stage.inside(() -> { run(); return null; });
+                stage.inside(() -> {
+                    try { run(); } catch (Exception | AssertionError stop) { refused.add("第 " + round + " 局断在 " + where + ":" + stop); }   // 断了也把前面对出来的列全
+                    return null;
+                });
             }
         }
         String seen = flat(shown.toString());
@@ -173,7 +177,9 @@ class FullThemeTest {
                 JsonNode it = mine.path("cmsTopicNodeList").path(n++);
                 String stop = "站." + node.path("key").asText() + ".";
                 for (String k : new String[]{"name", "address", "description", "imgUrl", "nodeTime"}) same(when, stop + k, node.path(k), it.path(k));
-                Map<String, Object> row = stage.db.rows("SELECT * FROM cms_member_template WHERE id=?", it.path("templateId").asLong()).get(0);
+                List<Map<String, Object>> rows = stage.db.rows("SELECT * FROM cms_member_template WHERE id=?", it.path("templateId").asLong());
+                if (rows.isEmpty()) { lost.put(stop + "玩法", when + ":没有存下"); continue; }
+                Map<String, Object> row = rows.get(0);
                 JsonNode t = node.path("template");
                 same(when, stop + "玩法名", t.path("title"), OldTheme.JSON.valueToTree(row.get("title")));
                 same(when, stop + "玩法简介", t.path("description"), OldTheme.JSON.valueToTree(row.get("description")));
@@ -194,7 +200,7 @@ class FullThemeTest {
         }
         if (want.isNull() || want.isBoolean() && !want.asBoolean() && got.isMissingNode()) return;
         if (!want.asText().equals(got.asText())) lost.putIfAbsent(path, when + ":写的是 " + want + ",存下的是 " + (got.isMissingNode() ? "没有" : got.toString()));
-        if (want.isTextual() && (want.asText().startsWith("/") || want.asText().codePoints().anyMatch(ch -> ch > 0x2E80))) {
+        if (want.isTextual() && (want.asText().startsWith("/") || want.asText().startsWith("https:") || want.asText().codePoints().anyMatch(ch -> ch > 0x2E80))) {
             written.put(path + (path.startsWith("骰子.side.question") ? "(" + turn.path("side").asInt() + ")" : ""), want.asText());
         }
     }
@@ -327,6 +333,7 @@ class FullThemeTest {
     private String post(String name, Class<?> to, String path, ObjectNode body) throws Exception { return see(name, stage.body(to, path, body.toString())); }
 
     private String see(String name, String text) throws Exception {
+        where = name;
         JsonNode back = OldTheme.JSON.readTree(text.substring(4));
         if (!text.startsWith("200 ") || back.path("code").asInt() != 200) refused.add("第 " + round + " 局 " + name + " → " + text.substring(0, Math.min(400, text.length())));
         if (playing) said(back);
