@@ -1200,11 +1200,9 @@ public class ApiTopicController extends BaseController {
     }
 
     /** 城市空着就按第一站的位置填；地图问不到、名单里没有的城市就空着，不挡发布。问地图放在发布的事务外面。 */
-    private void fillCityFromFirstStop(CmsTopic topic) {
+    private void fillCityFromFirstStop(CmsTopic topic, List<CmsTopicNode> nodes) {
         if (mapGeocodeService == null || StringUtils.isNotBlank(topic.getCityCode())) return;
-        CmsTopicNode query = new CmsTopicNode();
-        query.setTopicId(topic.getId());
-        for (CmsTopicNode node : cmsTopicNodeService.selectCmsTopicNodeList(query)) {
+        for (CmsTopicNode node : nodes) {
             Double lng = Convert.toDouble(node.getLongitude()), lat = Convert.toDouble(node.getLatitude());
             if (lng == null || lat == null || lng == 0 || lat == 0) continue;
             String code = PublicTopicListVO.cityCodeOf(mapGeocodeService.resolveCity(lng, lat));
@@ -1240,11 +1238,9 @@ public class ApiTopicController extends BaseController {
      * 内容安全闸。玩法草稿只随主题公开,原先只走媒体闸 ⇒ 违规词经主题直接给全部玩家看。
      * 只读取文字送检,不改归属判定(归属仍由 service 内 assertTemplateOwned 管)。
      */
-    private java.util.List<JourneyReviewTexts.Entry> persistedBoundTemplateReviewTexts(Long topicId) {
-        CmsTopicNode query = new CmsTopicNode();
-        query.setTopicId(topicId);
+    private java.util.List<JourneyReviewTexts.Entry> persistedBoundTemplateReviewTexts(List<CmsTopicNode> nodes) {
         java.util.Set<Long> templateIds = new java.util.LinkedHashSet<Long>();
-        for (CmsTopicNode node : cmsTopicNodeService.selectCmsTopicNodeList(query)) {
+        for (CmsTopicNode node : nodes) {
             if (node != null && node.getTemplateId() != null && node.getTemplateId() > 0L) templateIds.add(node.getTemplateId());
         }
         return boundTemplateReviewTexts(templateIds);
@@ -1841,7 +1837,10 @@ public class ApiTopicController extends BaseController {
                     com.chengyinhub.business.service.author.AuthorClearGate.refusalData());
         }
         // check-1104 j5 B1:草稿发布口按库内节点实际绑定的节点玩法再过一次文字闸(玩法可能在主题存草稿后才改)。
-        java.util.List<JourneyReviewTexts.Entry> templateTexts = persistedBoundTemplateReviewTexts(cid);
+        CmsTopicNode nodeQuery = new CmsTopicNode();
+        nodeQuery.setTopicId(cid);
+        List<CmsTopicNode> nodes = cmsTopicNodeService.selectCmsTopicNodeList(nodeQuery);
+        java.util.List<JourneyReviewTexts.Entry> templateTexts = persistedBoundTemplateReviewTexts(nodes);
         TopicTextSafety.Verdict templateVerdict = TopicTextSafety.check(contentSafetyGate, memberId,
                 resolveOpenid(principalMemberId), cid, null, templateTexts);
         if (templateVerdict.isBlocked()) {
@@ -1865,7 +1864,7 @@ public class ApiTopicController extends BaseController {
                 return error(identityErr);
             }
         }
-        fillCityFromFirstStop(topic);
+        fillCityFromFirstStop(topic, nodes);
         // 简易版免审直发会立即占在架额度:锁会员 → 复查在架数 → publishDraft,同事务原子,防并发绕过上限
         //(publishDraft 内部再以 WHERE is_draft=1 竞态安全兜底防重复发布);超限时 guard 抛 ServiceException。
         // 专业版由 service 同事务校验在架额度、发布内容并保留后台审核任务。
