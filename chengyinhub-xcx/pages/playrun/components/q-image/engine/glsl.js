@@ -8,7 +8,7 @@
 //   圈的起点和终点接上的地方，G 从 1 跳回 0。两个像素一格取样，这一跳宽一倍、带台阶。GP 只管接头前后几个像素：
 //   照原型一个像素一格，把那四格各归起点还是终点算出来再过渡（GE，连它按 255 档取整、一样远归终点也照算）；别处还是场里的数。
 //   uQa 接头在哪、第一段往哪走，uQb 最后一段往哪走、一个像素走圈的几成（0 是没合上），uQw 两头各多粗、往里走一个像素粗多少；
-//   uWait 在等结果时让一道亮沿着圈走；uE 是成品图的边，四边化开；灯管的光比透明度亮，存成图会被截掉、变色，所以把透明度补到一样亮。
+//   uWait 在等结果时整圈一起慢慢明暗（原型是一道亮沿着圈走）；星尘圈对了以后图不再跟着水纹晃；uE 是成品图的边，四边化开；灯管的光比透明度亮，存成图会被截掉、变色，所以把透明度补到一样亮。
 // uF 是一张场：R 笔迹的距离，G 走到圈的哪里，B 这里看过多少。uN 是噪声。
 const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const HEAD = `precision highp float;uniform sampler2D uA0,uA1,uA2,uA3,uG,uF,uN;uniform vec4 uR[4],uE;uniform vec2 uS[4],uZ;uniform vec4 uPx;uniform vec2 uO;uniform vec3 uBg,uInk,uK,uAcc,uGold;uniform float uWait,uLt,uT,uInkB,uWin,uBad,uOth,uIn;uniform vec4 uL,uC;uniform vec3 uJ,uP;uniform vec4 uMe,uQa[4],uQb[4],uQw[4];uniform float uTube;bool isMe(float i){return dot(uMe,step(abs(vec4(0.,1.,2.,3.)-i),vec4(.5)))>.5;}
@@ -24,12 +24,12 @@ float GP(vec2 q,vec2 f){for(int i=0;i<4;i++){vec4 a=uQa[i],b=uQb[i],w=uQw[i];vec
 struct Ph{float b;float id;vec2 l;vec2 h;vec3 s;vec2 q;};float lev(float y,Ph p){return pow(clamp((y-p.q.x)/(p.q.y-p.q.x),0.,1.),p.s.z);}
 Ph near(vec2 q){Ph r;r.b=1e5;r.id=-1.;for(int i=0;i<4;i++){if(uR[i].z<1.)continue;vec2 l=q-uR[i].xy;float c=cos(uS[i].x),s=sin(uS[i].x);l=vec2(l.x*c+l.y*s,-l.x*s+l.y*c);vec2 e=abs(l)-uR[i].zw;float b=max(e.x,e.y);if(b<r.b){r.b=b;r.id=float(i);r.l=l;r.h=uR[i].zw;r.s.xy=uS[i];}}vec4 g=texture2D(uG,vec2((r.id+.5)*.25,.5));r.q=g.xy;r.s.z=g.z*2.;return r;}
 vec3 pic(Ph p,vec2 o){vec2 u=clamp((p.l+o)/p.h*.5+.5,.004,.996);return (p.id<.5?texture2D(uA0,u):p.id<1.5?texture2D(uA1,u):p.id<2.5?texture2D(uA2,u):texture2D(uA3,u)).rgb;}
-float inkAt(vec2 q){if(uWait<=0.)return uInkB;return uInkB*(1.-uWait*(.5-.5*cos(6.2832*(GP(q,texture2D(uF,FQ(q)).rg)-uT*.55)))*.72);}
+float inkAt(vec2 q){if(uWait<=0.)return uInkB;return uInkB*(1.-uWait*.45);}
 #define uInkA inkAt(q)
 `;
 const SCENE = {
   // 星尘：暗房。没看过的是底片；看过的地方先白、再从暗部长出来；镜片是放大机的光圈
-  stardust: `vec4 scene(vec2 q,float L){vec2 dj=q-uJ.xy;float rj=length(dj)+.01;if(uWin>0.)q+=dj/rj*sin(rj*.16-uWin*13.)*2.6*exp(-pow((rj-uWin*190.)/60.,2.))*ss(2.4,.8,uWin);vec2 dp=q-uP.xy;float rp=length(dp)+.01;if(L<.5)q+=dp/rp*sin(rp*.34-uT*9.)*uP.z*1.5*exp(-rp/34.);
+  stardust: `vec4 scene(vec2 q,float L){vec2 dp=q-uP.xy;float rp=length(dp)+.01;if(L<.5)q+=dp/rp*sin(rp*.34-uT*9.)*uP.z*1.5*exp(-rp/34.);
 vec4 f=texture2D(uF,FQ(q));float sd=SR(q,f.r);Ph p=near(q);bool me=isMe(p.id);float o=me?1.:uOth;vec4 z=vec4(0.);float g=wn(q*2.),n=fb(q*1.4);
 float edge=ss(.6,-.6,p.b-5.);if(p.b<6.){vec3 c=pic(p,vec2(0.));float y=lum(c);float bad=max(p.s.y,me?ss(0.,1.1,uBad):0.);float r=length(p.l/p.h);float w=me?ss(0.,.5,uWin*.95-(1.-min(r,1.))*.75-n*.35+.1):0.;float s=max(clamp(f.b+(n-.5)*2.4*f.b*(1.-f.b),0.,1.),w);
 vec3 sil=mix(uInk,vec3(.93,.94,.93),.55);if(uLt>.5)sil=vec3(.95,.95,.93);float ne=pow(1.-lev(y,p),1.3);vec3 neg=mix(vec3(.035,.04,.045),sil*.70,ne*.92+.03);float s1=ss(.02,.3,s);float dv=ss(.16,1.,s);float show=ss(y*.62,y*.62+.36,dv);float yy=mix(.9,y,show);yy=ss(-.02,1.,yy)*.96;vec3 pos=sil*yy;pos=mix(pos,pow(c,vec3(.95))*1.03,me?ss(1.15,2.1,uWin-(1.-min(r,1.))*.35):0.);

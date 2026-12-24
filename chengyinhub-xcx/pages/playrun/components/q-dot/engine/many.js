@@ -1,6 +1,7 @@
 // 句号多选。圆不拨了：点一下就亮着，再点一下灭掉。按了外壳的按钮才算交。
 // 对：亮着的几颗并成一颗，再胀破屏幕，后面接单选那一套。错：一起瘪一下、灭掉，一颗都不退场，也不说是哪颗。
 const { mix, clamp, ease } = require('../../q-kit/u.js');
+const { breath, land } = require('../../q-kit/still.js');
 const { opt } = require('./type.js');
 
 const { io } = ease;
@@ -14,7 +15,7 @@ const DARK = '#1c1a18';   /* ds-ok 画布里的材料色 */
 /** 亮着是什么颜色：星尘是一盏灯的黄，末世是灯泡的白 */
 function lamp(S) { return { b: S.mat === 'survival' ? '#ffe14a' : '#f2b63c', f: DARK }; }   /* ds-ok 画布里的材料色 */
 
-// g 是 Dot 的状态；api = {set, jolt, poster, swap, arrange, run, emit, find}
+// g 是 Dot 的状态；api = {set, flash, shows, poster, swap, arrange, run, emit, find}
 function many(g, o, api) {
   const { S } = g;
   const still = !!o.reduced;
@@ -35,6 +36,7 @@ function many(g, o, api) {
   const name = (L) => L.map((q) => q.t).join('、');
 
   m.down = (p) => {
+    api.shows.touch();
     m.demo = null;
     early = false;
     if (closed() || g.held) return false;
@@ -59,6 +61,7 @@ function many(g, o, api) {
     if (!cancel) toggle(q);
   };
   function toggle(q) {
+    api.shows.touch();
     q.on = !q.on;
     q.s.v = q.on ? 3.4 : -2.6;
     m.lost = m.lost && q.on;
@@ -70,9 +73,10 @@ function many(g, o, api) {
   m.tap = (i) => { const q = g.o[i]; if (!q || closed() || g.held) return; m.demo = null; early = false; if (g.ph === 'in') api.set('play'); toggle(q); };
   m.demoGo = () => {
     if (g.ph === 'in') { early = true; return true; }
-    if (closed() || g.held || m.demo || still) return false;
+    if (closed() || g.held || m.demo || still || !api.shows.can()) return false;
     const L = g.o.filter((q) => !q.on);
     if (!L.length) return false;
+    api.shows.did();
     m.demo = { q: L[turn++ % L.length], t: 0 };
     wake();
     return true;
@@ -121,7 +125,7 @@ function many(g, o, api) {
     if (q.at) return q.at;
     let [x, y, r] = p;
     if (m.state === 'win' && q.on) { const u = io(clamp(m.t / MERGE)); x = mix(x, CX, u); y = mix(y, g.C, u); r = mix(r, Math.min(g.r * 1.5, 150), u); } else if (m.state === 'win') r *= 1 - io(clamp(m.t / 0.4));
-    if (m.state === 'hold' && q.on && !still) r *= 1 + Math.sin(g.now * 70 + q.i) * 0.012 * clamp(m.t * 3);
+    if (q.on && !still && (m.state === 'hold' || m.state === 'win')) r *= 1 - 0.05 * (m.state === 'hold' ? land(m.t) : 1 - io(clamp(m.t / MERGE)));   // 交了：按下去一点，停住
     return [x, y, r];
   };
 
@@ -130,6 +134,7 @@ function many(g, o, api) {
     let on = false;
     if (g.ph === 'play' && early) { early = false; m.demoGo(); }
     if (m.demo) { m.demo.t += dt; if (m.demo.t > 1.1) m.demo = null; on = true; }
+    g.breath = m.state === 'hold' && !still ? breath(m.t) : 0;
     if (m.state === 'hold') {
       on = true;
       if (verdict && m.t >= (still ? 0.05 : HOLD)) {
@@ -143,8 +148,7 @@ function many(g, o, api) {
           g.said = v.text;
           api.swap(api.arrange(v.text, 0, true), 0.3);
           g.hs.v = -5;
-          g.ht.v = 2.2;
-          api.jolt(S.mat === 'survival' ? 9 : 4);
+          api.flash();
           api.emit('feel', 'wrong');
         }
         verdict = null;

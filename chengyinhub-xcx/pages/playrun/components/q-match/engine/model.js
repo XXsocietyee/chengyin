@@ -4,13 +4,15 @@
 //   没交上（hold）：松开一条缝，一碰它就把同一对再交一次。
 // 坐标：页面像素，y=0 是第一行的顶。s.x 是这条离茬口多远，0 就是贴上了。
 const { clamp, smooth } = require('../../q-kit/u.js');
+const { breath, demos } = require('../../q-kit/still.js');
 const { D, X0 } = require('./type.js');
 
 const LOOSE = 17;
 const TOUCH = { paper: 0.40, survival: 0.14, stardust: 0.44, cyber: 0.30 };     // 碰上到有结果，原型就停这么久
-const SPRING = { paper: [120, 20], survival: [330, 36], stardust: [46, 9], cyber: [460, 27] };   // 纸软，石头沉，灯牌脆，相纸漂
-const GRAB = { paper: [440, 35], survival: [300, 32], stardust: [260, 25], cyber: [900, 56] };
-const KICK = { paper: 90, survival: 760, stardust: 110, cyber: 360 };
+// 阻尼都刚好够：一次到位，不来回摆
+const SPRING = { paper: [420, 41], survival: [500, 45], stardust: [380, 39], cyber: [560, 48] };
+const GRAB = { paper: [440, 42], survival: [400, 40], stardust: [380, 39], cyber: [900, 60] };
+const KICK = { paper: 90, survival: 260, stardust: 110, cyber: 260 };
 const GAP = 0.28;     // 一起交的：对了以后从上到下一对隔多久
 
 /** 板子摆在哪：n 行，w 宽，top～bottom 之间。行高和偏上一点的位置照原型 */
@@ -46,6 +48,7 @@ function createModel(o) {
   let later = [];
   let hands = 0;        // 碰过几下
   let early = false;    // 撕开以前就叫了示范
+  const shows = demos();
 
   const at = (k) => S.find((s) => s.slot === k);
   const busyRow = (r) => !!(r && r.t && (r.ok || !r.off));
@@ -66,7 +69,6 @@ function createModel(o) {
     Object.assign(r, { s, t: T, tv: 0, off: 0, said: false, ok: false, sent: false, hold: false, cy: H / 2 });
     s.on = r;
     nud = null;
-    drop(o.xs, (r.k + 0.5) * H, 0.8);
     o.feel('touch');
     if (o.step) { r.sent = true; o.bite(r.k, s.i); } else if (R.every((q) => q.t && !q.off)) { R.forEach((q) => { q.sent = true; q.hold = false; }); o.all(R.map((q) => [q.k, q.s.i])); }
     o.kick();
@@ -85,7 +87,6 @@ function createModel(o) {
     if (hand && hand.s === s) hand.s = null;
     s.done = true;
     if (s.home !== r.k) { s.was = s.home; s.home = r.k; s.fade = rm ? 1 : 0; }   // 纹理接到这一行去，盖着换
-    g.lv = mat === 'survival' ? 60 : 0;
     drop(o.xs, (r.k + 0.5) * H, 1);
     const n = R.filter((q) => q.ok && q.said).length;
     o.feel('snap');
@@ -100,9 +101,6 @@ function createModel(o) {
     const { s } = r;
     if (hand && hand.s === s) hand.s = null;
     s.vx += KICK[mat];
-    s.vr = (rnd() - 0.5) * (mat === 'cyber' ? 0.2 : 0.9) * (mat === 'stardust' ? 0.5 : 1);
-    if (mat === 'cyber') s.vy += 70;
-    g.lv = mat === 'survival' ? -90 : mat === 'cyber' ? -30 : 0;
     drop(o.xs + 6, (r.k + 0.5) * H, 0.9);
     o.feel('touch');
     if (want && want.k === r.k) { const w = want; want = null; fly(w.s, w.k); }
@@ -126,6 +124,7 @@ function createModel(o) {
   const rejoin = () => { R.forEach((r) => { r.hold = false; }); o.kick(); };
   /** 一开就摆好：pairs [[行, 条]…] 已经连上的；wait 还在等的；slots 每条在第几格 */
   function restore(d) {
+    if ((d.pairs || []).length || (d.wait || []).length) shows.touch();
     if (d.slots) d.slots.forEach((k, i) => { S[i].slot = k; });
     (d.pairs || []).forEach(([k, i]) => {
       const s = S[i];
@@ -148,6 +147,7 @@ function createModel(o) {
     const x = px - g.ox;
     const k = Math.floor(py / H);
     const s = at(k);
+    shows.touch();
     hands += 1;
     hand = { id, s: null, x0: x, y0: py, mv: 0, go: false, left: null, back: [] };
     if (x < o.xs + 4 && !(s && x > o.xs + s.x - 12)) hand.left = k;
@@ -202,6 +202,7 @@ function createModel(o) {
   function tap(i) {
     const s = S[i];
     if (!s || s.done || g.fin) return;
+    shows.touch();
     hands += 1;
     if (s.on && s.on.hold) { resend(); return; }
     if (fixed(R[s.slot])) return;
@@ -232,7 +233,7 @@ function createModel(o) {
   function look(r) {
     const { s } = r;
     const gap = s ? Math.max(0, s.x) : 0;
-    const z = { R: 0, near: 0, bad: 0, bl: 0, wet: 0, ts: 0, fl: 1, cy: r.cy, mode: 0 };
+    const z = { dim: 0, R: 0, near: 0, bad: 0, bl: 0, wet: 0, ts: 0, fl: 1, cy: r.cy, mode: 0 };
     if (!s) return z;
     if (!r.t) {
       z.near = r.near;
@@ -240,12 +241,12 @@ function createModel(o) {
       return z;
     }
     if (!r.tv || T < r.tv) {
-      // 贴着，还不知道对不对：交出去了就一起一伏；没交、没交上是静的
+      // 贴着，还不知道对不对：压住不动，等久了只有明暗（dim）；没交、没交上是静的
       const t = T - r.t;
-      const beat = r.sent && !r.hold && !rm ? 0.5 - 0.5 * Math.cos(Math.max(0, t - h0) * 4) : 0;
-      z.near = r.hold ? 0.35 : mat === 'survival' ? 1 - 0.45 * beat : 1;
-      if (mat === 'paper') { z.wet = r.hold ? 16 : 34 + 24 * Math.min(1, t / h0) + 16 * beat; z.bl = gap * D * 0.5 + (r.hold ? 0 : 2); }
-      if (mat === 'cyber') z.fl = r.hold ? 0.35 : 1 - 0.6 * beat;
+      z.dim = r.sent && !r.hold && !rm ? breath(t) : 0;
+      z.near = r.hold ? 0.35 : 1;
+      if (mat === 'paper') { z.wet = r.hold ? 16 : 34 + 24 * Math.min(1, t / h0); z.bl = gap * D * 0.5 + (r.hold ? 0 : 2); }
+      if (mat === 'cyber') z.fl = r.hold ? 0.35 : 1;
       return z;
     }
     const t = T - r.tv;
@@ -258,7 +259,7 @@ function createModel(o) {
       if (mat === 'cyber' && t < 0.36) z.fl = Math.sin(t * 95) + Math.sin(t * 61) > -0.1 ? 1 : 0.2;
       return z;
     }
-    // 吃不住：手还按着就一直在抖；松手弹开
+    // 吃不住：松手弹开，一次到位
     const q = r.off ? T - r.off : -1;
     z.mode = -1;
     z.near = q < 0 ? 1 : Math.max(0, 1 - q / 0.7);
@@ -303,7 +304,7 @@ function createModel(o) {
     }
     S.forEach((s) => { if (body(s, dt)) go = true; });
     // 左边那张也受力
-    g.lv += (-g.lx * 420 - g.lv * 30) * dt;
+    g.lv += (-g.lx * 420 - g.lv * 41) * dt;
     g.lx += g.lv * dt;
     if (Math.abs(g.lx) + Math.abs(g.lv) > 0.05) go = true; else { g.lx = 0; g.lv = 0; }
     R.forEach((r) => { if (r.t && row(r)) go = true; });
@@ -316,7 +317,6 @@ function createModel(o) {
   function row(r) {
     if (!r.tv) {
       if (!r.sent || r.hold || rm) return T - r.t < 0.6;
-      if (mat === 'stardust' && T - r.t > h0 && T > (r.next || 0)) { r.next = T + 1.1; drop(o.xs, (r.k + 0.5) * H, 0.75); }   // 相纸看不出潮不潮，等的时候从茬口一圈圈荡开
       return true;
     }
     if (T < r.tv) return true;
@@ -338,16 +338,12 @@ function createModel(o) {
     let tr = lo ? s.rj : 0;
     let q = SPRING[mat];
     if (r && busyRow(r)) {
-      tx = r.hold ? 8 : mat === 'cyber' && r.sent && !r.tv && !rm ? 2.6 : 0;   // 灯牌等的时候留一丝缝，电一直在跳
+      tx = r.hold ? 8 : 0;
       ty = r.k * H;
       tr = 0;
       q = r.hold ? SPRING[mat] : [640, 48];
       if (!r.ok && r.said) {
-        const j = rm ? 0 : 1;
-        if (held) {
-          tx = Math.max(0.6, hand.gx * 0.25) + (mat === 'paper' ? 0.8 : 1.6) * j * (Math.sin(T * { paper: 31, survival: 74, stardust: 14, cyber: 90 }[mat]) * 0.5 + 0.5);
-          ty += Math.sin(T * 43) * 0.5 * j;
-        }
+        if (held) tx = Math.max(0.6, hand.gx * 0.25);
         go = true;
       }
     } else if (held) {
@@ -356,7 +352,7 @@ function createModel(o) {
       ty = hand.gy;
       tr = mat === 'cyber' ? 0 : clamp(Math.abs(s.vy) / 1300) * (s.vy > 0 ? 0.035 : -0.035);
     } else if (nud && nud.s === s) tx = nud.x;
-    if (mat === 'stardust' && !rm && !s.done && !held && lo && !(r && busyRow(r))) { ty += Math.sin(T * 0.9 + s.i * 2) * 1.2; tr += Math.sin(T * 0.7 + s.i) * 0.005; go = true; }
+    if (mat === 'stardust' && !rm && !hands && !s.done && !held && lo && !(r && busyRow(r))) { ty += Math.sin(T * 0.9 + s.i * 2) * 1.2; tr += Math.sin(T * 0.7 + s.i) * 0.005; go = true; }
     if (rm && !held) {
       if (Math.abs(tx - s.x) + Math.abs(ty - s.y) > 0.1) go = true;
       Object.assign(s, { x: tx, y: ty, r: tr, vx: 0, vy: 0, vr: 0 });
@@ -407,8 +403,9 @@ function createModel(o) {
     touched: () => hands,
     // 没人动：最上面那条自己往里探一下，再退回来。没交上时动的是没交上的那条
     demo() {
-      if (hand || g.fin || rm) return;
+      if (hand || g.fin || rm || !shows.can()) return;
       if (!g.split) { early = true; return; }          // 外壳一进场就叫，纸还没撕开：和原型一样进场 2.2 秒再动
+      shows.did();
       const h = R.find((r) => r.hold);
       const s = h ? h.s : S.filter((q) => !q.done && !q.on).sort((a, b) => a.slot - b.slot)[0];
       if (h) { h.hold = false; later.push({ at: null, sec: 0.5, fn: () => { if (h.t && !h.tv && !h.off) h.hold = true; } }); } else if (s && !sel && !want) nud = { s, t: null, x: 5 };   // 画面闲着时钟没走，从醒来那一帧起算

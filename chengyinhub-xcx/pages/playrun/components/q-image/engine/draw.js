@@ -160,7 +160,7 @@ function openFlat(st, look, pal, up, dice) {
     const { g } = m;
     if (P.length < 2) return;
     c.save();
-    c.globalAlpha *= Math.max(0, g.ink) * (1 - smooth(0.5, 1.3, g.badT)) * (1 - g.wait * (0.35 + 0.35 * Math.sin(m.now() * 5)));
+    c.globalAlpha *= Math.max(0, g.ink) * (1 - smooth(0.5, 1.3, g.badT)) * (1 - g.wait * 0.45);
     c.translate(0, g.badT * g.badT * 40);
     c.strokeStyle = ink;
     c.lineWidth = P[0][2] * 2;
