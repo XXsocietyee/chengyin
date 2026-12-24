@@ -2,6 +2,7 @@
 // 掷骰这一局接进故事页的全部页面代码。只有 /api/play/nodes 带了 diceRun.enabled 才动：不取分包、不发请求、不放节点。
 // 先后和位置在分包 playrun/story/host.js，流程在 run-stage，这里只搬话。
 const PF = require('./page-fall.js')
+const world = require('./proto-world.js')
 const { skyOn } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
 const finishShown = require('./finish-shown.js')
@@ -46,6 +47,8 @@ function methods(req, tools) {
     clearTimeout(this._diceTryT); this._diceTrying = false
     try {
       this._diceKit = kit
+      this._diceLook = kit.createLook({ world, page: this })   // 后面的底图、正文两头、倒下立起时跟着动的
+      this._diceLook.laid()
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
       if (['gate', 'read'].includes(this.data.order)) this._dice.laid()   // 正文已经铺着了
@@ -96,7 +99,7 @@ function methods(req, tools) {
   _diceSet(patch) {
     const diff = {}
     Object.keys(patch).forEach((k) => { if (JSON.stringify(this.data.dice[k]) !== JSON.stringify(patch[k])) diff['dice.' + k] = patch[k] })
-    if (diff['dice.fall'] !== undefined) this._diceTip(patch.fall)
+    if (diff['dice.fall'] !== undefined) { this._diceTip(patch.fall); if (this._diceLook) this._diceLook.fall(patch.fall) }
     if (Object.keys(diff).length) this.setData(diff)
   },
   /** 开局、掷骰、分点、恢复球、宠物、结尾、纪念卡开着时按返回：先回故事。true = 接住了，不离开主题 */
@@ -118,6 +121,7 @@ function methods(req, tools) {
       lay: () => this._orderDone('dice'),
       stuck: (what) => this._diceStuck(what),
       restart: () => { this.setData({ chapterParas: [] }); this._orderFrom('dice') },
+      rise: () => this._diceLook.rise(),
       paras: () => this.data.chapterParas || [],
       prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
       chapterId: () => (this.data.chapter || {}).id,
@@ -164,7 +168,7 @@ function methods(req, tools) {
     clearTimeout(this._diceT)
     this._diceT = setTimeout(() => { if (this._diceStage) this._diceStage.onPress({ currentTarget: { dataset: { on: 'notice', do: what } } }) }, 1000)
   },
-  _diceLaid() { if (this._dice) { this._dice.paint(); this._dicePicLink() } else this._plainPaint() },
+  _diceLaid() { if (this._diceLook) this._diceLook.laid(); if (this._dice) { this._dice.paint(); this._dicePicLink() } else this._plainPaint() },
   _diceStopped() {
     // 没理「再试一次」就往前走了：按钮路自己接上
     if (this.data.dice.lost && !this._plain) { this._plainGo(); return }
@@ -178,10 +182,11 @@ function methods(req, tools) {
   _diceTail() { return this.data.dice.on && !!this._dice && (this.data.chapter || {}).ending && this._dice.tail() },
   /** 讲结局。照讲：原来的结局章，后面接 lines；整段换掉（replace）：只留原来的图，字换成 lines。lines 是最后一屏放不下的那几段。什么都没有就直接到最后一屏 */
   _diceTale(o) {
-    const { replace, lines } = Object.assign({ replace: false, lines: [] }, o), more = lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))
+    const { replace, lines, stand } = Object.assign({ replace: false, lines: [] }, o), more = lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))
     const end = () => this._diceTell('ending-bottom')
     const play = (ch) => {
       const own = (ch && Array.isArray(ch.blocks) && ch.blocks) || [], blocks = (replace ? own.filter((b) => b && (b.type === 'image' || b.type === 'dream')) : own).concat(more)
+      if (stand) stand()
       if (!blocks.length) { end(); return }
       this._playEndingChapter(Object.assign({ id: 'dice-ending', name: '' }, ch, { blocks }, replace ? { audioUrl: '' } : {}, { chapterId: (ch || {}).id }), end)   // 原来的旁白念的是原来的字
     }
@@ -231,8 +236,9 @@ function methods(req, tools) {
     if (this._diceTryT) clearTimeout(this._diceTryT)
     this._diceTryT = null; this._diceTrying = false; this._plainStop()
     if (this._diceStage) this._diceStage.stop()
+    if (this._diceLook) this._diceLook.free()
     this._dicePetOff()
-    this._diceStage = this._dice = this._diceP = null; this._diceWant = false
+    this._diceStage = this._dice = this._diceP = this._diceLook = null; this._diceWant = false
     if (live === this) live = null
   },
   /** 宠物和顶栏收走，屏上留着的也清掉 */
@@ -258,7 +264,7 @@ function methods(req, tools) {
   },
   onPageFall() {},
   onDiceRun(e) { if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run) },
-  onDiceView(e) { if (this._dice) { this._dice.view(e.detail); this._quizAgain() } if (this._dicePet) { this._diceTop.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } },
+  onDiceView(e) { if (this._dice) { this._dice.view(e.detail); this._quizAgain() } if (this._dicePet) { this._diceTop.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view() },
   onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },
   /** 手指（touchstart / touchend）和顶栏上的几颗：open 进宠物模式、close 回故事、bag 背包 */
   onDicePet(e) { if (this._dicePet) this._dicePet[e.currentTarget.dataset.do || e.type](e) },

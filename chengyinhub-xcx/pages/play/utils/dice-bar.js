@@ -68,8 +68,8 @@ function create(page, put) {
   let turn = 0, timer = 0, was = false
   async function measure() {
     const d = page.data, c = LC.colorsFor(page._look)
-    const pic = d.lookCity && await sample(d.lookCity)
-    const top = over(pic || rgb(c.bg), layers(d.chapter.atmosphereClass, !!pic))
+    const real = page._diceLook && page._diceLook.top(), pic = !real && d.lookCity && await sample(d.lookCity)   // 自己画的底图量过了就用它的，城市量街景
+    const top = over(real || pic || rgb(c.bg), layers(d.chapter.atmosphereClass, !!pic))
     return { ...depth(rgb(c.ink), top), bg: rgb(c.bg) }
   }
   /** 进掷骰：第二行退掉，字看不清才压淡影；出来：第二行马上在，淡影自己退 */
