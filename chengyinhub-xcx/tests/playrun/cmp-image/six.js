@@ -107,6 +107,8 @@ async function long(S, isP) {
   if (isP) await S.geo(); await S.go(4900 - S.t); const { R } = await S.geo(), loop = (i) => ring(R[i], i, 60, 0).map((q) => [q[0], q[1]]);
   if (process.env.LINE) { await require('./line.js').lines(S, isP, { c, till, path_, lift, loop }); return; }
   if (process.env.PETS) { await require('./pets.js').pets(S, isP, { c, till, path_, lift, loop, look }); return; }
+  // SHUT=1：只拍圈刚合上的那一格（放手后 33 毫秒），另存「合上」。配 LAG=100，小程序那边还没判；网页合上就判，没有等的那一段
+  if (process.env.SHUT) { await S.go(6000 - S.t); await path_(S, isP, loop(2), 1300, [], []); await lift(S); await cut('合上', S.t); return; }
   await S.go(6000 - S.t); let t0 = S.t; await path_(S, isP, loop(3), 1300, [0.5], ['拖到一半']); S.ms['拖到一半'] = Math.round(650); await lift(S); await till('bad'); t0 = S.t;
   await cut('判错', t0); await S.go(500 - 33 - (S.t - t0)); await cut('错 0.5 秒', t0); if (process.env.GATE) { await S.go(1000 - 33 - (S.t - t0)); await cut('错 1 秒', t0); } await S.go(2000 - 33 - (S.t - t0)); await cut('错 2 秒', t0); await S.go(3000);
   await path_(S, isP, loop(2), 1300, [], []); await lift(S); await till('win'); t0 = S.t; if (process.env.CAM) { const L = []; while (S.t - t0 < 2600) { L.push([Math.round(S.t - t0), await p.evaluate(`[${c}.win, ...${c}.cam].map((v) => +v.toFixed(2)).join('/')`)]); await S.go(50); } console.log(isP ? '网页  ' : '小程序', L.map((x) => x.join(':')).join(' ')); return; }   /* CAM=1：不截图，判对以后每 50 毫秒记一次推近走到哪 */ await cut('答对', t0); await S.go(1000 - 33 - (S.t - t0)); await cut('对 1 秒', t0); await S.go(2000 - 33 - (S.t - t0)); await cut('对 2 秒', t0);
