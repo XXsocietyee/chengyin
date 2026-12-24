@@ -21,7 +21,17 @@ const FIN = 'vec4 fin(vec3 c,float a){c=clamp(c,0.,1.);return vec4(c,clamp(max(a
 const OVER = 'float mx(vec3 c){return max(c.r,max(c.g,c.b));}vec4 over(vec3 c,float a,vec3 b){b=clamp(b,.004,.92);float n=clamp(mx(-c/b),0.,1.-a);c+=b*n;a+=n;float A=clamp(max(a,mx((c-b*a)/(1.-b))),0.,1.);c=clamp(c+b*(A-a),0.,1.);return vec4(c,max(A,mx(c)));}';
 /* 光放开以后走到哪儿，边一律是软的。ring：一圈贴着地漫开的光，x 走到多远、y 多亮（掷出 20 走两圈，第二圈在 z、w）；走过的地方留一点，慢慢退 */
 const FRONT = 'float front(float d){return R<=0.?0.:1.-smoothstep(R*.8,R,d);}';
-const RING = 'uniform vec4 ring;uniform vec3 cR;uniform float after;float band(float d,vec2 r){float w=1.2+r.x*.17,g=(d-r.x)/w;return r.y*exp(-g*g);}float ringAt(float d){float m=max(ring.x,ring.z);return (max(band(d,ring.xy),band(d,ring.zw))+after*(1.-smoothstep(m*.55,m+.01,d)))/(1.+d*.014);}';
+/* 那一圈碰到的是什么。o.x 多亮，o.y 边上压下去多少。星尘推开一圈尘；纸本一层层剪开，每层一道亮边一道影；末世雪被掀起一道，前沿利、后面散；城市一块块石板先后亮。q 离骰子多远，p 地上的坐标，c 这块砖的正中 */
+const GON = 'float gon(float a,float d,float n,float r){float s=6.2832/n;return d*cos(mod(a+r,s)-s*.5);}';
+const MATTER = `${GON}vec2 seed(vec2 q,vec2 p){if(look==0)return vec2(N(p*1.3)*.4+N(p*3.7)*.35+N(p*8.3)*.25,N(p*.5)-.5);if(look==1)return vec2(atan(q.y,q.x),0.);if(look==2)return vec2(N(p*.9)*.4+N(p*3.1)*.3+N(p*9.)*.3,0.);return vec2(0.);}
+bool by(vec2 r,float d){return r.y>.004&&(look==1?d<r.x*1.3+1.:look==3||abs(d-r.x)<(1.2+r.x*.17)*2.6+r.x*.15+1.);}
+vec2 touch(vec2 r,vec2 K,float d,vec2 c){if(!by(r,d))return vec2(0.);float w=1.2+r.x*.17;vec2 o=vec2(0.);
+  if(look==0){float n=K.x,g=(d+K.y*r.x*.3-r.x)/w;o=vec2(exp(-g*g)*(.2+1.2*smoothstep(.3,.75,n)),exp(-(g-1.3)*(g-1.3)*2.)*.3);}
+  else if(look==1){for(int i=0;i<4;i++){float f=float(i),R1=r.x*(1.12-.2*f),g=gon(K.x,d,9.+f*2.,f*1.7+.4)*1.04-R1,e=max(.18,r.x*.035);o+=vec2(step(g,0.)*exp(g/(r.x*.16+.6))*.42+step(g,0.)*step(-e*.5,g)*.55,step(0.,g)*exp(-g/e)*.34)*(1.-.15*f);}}
+  else if(look==2){float n=K.x,g=(d+(n-.5)*(2.+r.x*.12)-r.x)/w;o=vec2((g>0.?exp(-g*g*9.):exp(-g*g*.8))*(.3+1.1*smoothstep(.25,.75,n)),exp(-(g-.5)*(g-.5)*14.)*.4);}
+  else{float h=H(floor(c)+3.),g=(length(c)+h*(2.+r.x*.22)-r.x)/(w*.9);o.x=(g>0.?0.:exp(-g*g*.45))*(.55+.75*h)*(g>-.12?.35:1.);}
+  return o*r.y*smoothstep(0.,6.,r.x);}`;
+const RING = 'uniform vec4 ring;uniform vec3 cR;uniform float after;vec2 ringAt(vec2 q,float d,vec2 p,vec2 c){float m=max(ring.x,ring.z);vec2 K=vec2(0.);if(by(ring.xy,d)||by(ring.zw,d))K=seed(q,p);return (max(touch(ring.xy,K,d,c),touch(ring.zw,K,d,c))+vec2(after*(1.-smoothstep(m*.55,m+.01,d)),0.))/(1.+d*.014);}';
 /* 骰子和宠物脚下那两摊光有多亮，照原型 stage.js 的 pl。floorAt：底下那块画布的地在这一点是什么颜色（run-ground 的 light() 同一笔账：灯、纸边上的暗、骰子脚下调过的那摊 dc） */
 const POOL = 'float lampAt(vec2 p){vec2 a=(p-A.xz+vec2(0.,1.6))/vec2(3.3,5.4),b=(p-P.xz+vec2(0.,3.))/vec2(9.,11.);return max(exp(-dot(a,a)),exp(-dot(b,b))*.9)*pool;}uniform vec3 dc;uniform float dca,dusk;vec3 floorAt(vec2 p,vec3 b,vec3 lamp){vec2 a=(p-A.xz+vec2(0.,1.6))/vec2(3.3,5.4);float g=lampAt(p)/max(pool,.01);b=mix(b,lamp,g*pool*(look==1?1.12:1.))*(1.-(1.-g)*dusk);return mix(b,dc,min(1.,exp(-dot(a,a))*1.25)*dca);}';
 const HEAD = 'precision highp float;\n#define look LOOK\n';
@@ -31,7 +41,7 @@ const FULL_VS = 'attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec
 const MELT = 'float melt(float dn){float q=clamp(dn/170.,0.,1.);return q*q*(3.-2.*q);}';
 /* 地：暗下去、亮起来、宠物和它那颗骰子被照出来的影子 */
 const GROUND_VS = 'attribute vec2 p;varying vec3 w;uniform mat4 vp;uniform vec3 cam;void main(){w=vec3(cam.x+p.x*300.,.04,cam.z+p.y*300.);gl_Position=vp*vec4(w,1.);}';
-const GROUND_FS = `${HEAD}varying vec3 w;${UNI}uniform vec3 P,cam;uniform vec2 pn,psz,org;uniform vec3 low,skyc,lamp;uniform vec2 S,D;uniform float hL,rb,ff,solid,flr,pool;${MELT}${NOISE}${SIL}${OVER}${POOL}${FRONT}${RING}
+const GROUND_FS = `${HEAD}varying vec3 w;${UNI}uniform vec3 P,cam;uniform vec2 pn,psz,org;uniform vec3 low,skyc,lamp;uniform vec2 S,D;uniform float hL,rb,ff,solid,flr,pool;${MELT}${NOISE}${SIL}${OVER}${POOL}${FRONT}${MATTER}${RING}
 float shade(vec2 p){vec2 v=p-A.xz;float k=dot(v,pn),s=dot(P.xz-A.xz,pn)/(abs(k)<.001?.001:k),o=0.;if(s>0.&&s<1.){vec2 q=A.xz+v*s;float u=dot(q-P.xz,vec2(-pn.y,pn.x))/psz.x+.5,y=(hL*(1.-s)-P.y)/psz.y;if(u>0.&&u<1.&&y>0.&&y<1.)o=sil(vec2(u,y))*smoothstep(1.,.96,s)*exp(-(1.-s)*max(length(v),1.)*.022);}
   float l=dot(v,v),z=clamp(dot(B.xz-A.xz,v)/max(l,.01),0.,1.);if(z>0.&&z<.995&&hL*(1.-z)<rb*2.)o=max(o,1.-smoothstep(rb*.6,rb*1.1,length(A.xz+v*z-B.xz)));return o;}
 void main(){vec2 p=w.xz+org,q=w.xz-A.xz;float d=length(q);
@@ -44,7 +54,7 @@ void main(){vec2 p=w.xz+org,q=w.xz-A.xz;float d=length(q);
   float L=(on*near*(1.-sh)*mix(lane,fall,.35*sweep)+a0*.9);
   float dk=dim*(1.-clamp(on*(1.-sh)+a0+b0,0.,1.));dk+=sh*on*.42;
   ${''/* 那一圈：照到哪儿，暗就揭开到哪儿，地自己的纹理跟着亮出来；浅底加不亮，改成染一层色 */}
-  float rg=ringAt(d)*(1.-.6*sh)*(1.-smoothstep(60.,150.,cd)),pl=clamp(1.-gain/.62,0.,1.);rg*=look==3?gr:.9+.2*N(p*5.3);dk*=1.-clamp(rg*1.3,0.,.9);
+  vec2 mt=ringAt(q,d,p,vec2((ce.x+.5-mod(r,2.)*.5)*4.5,(r+.5)*3.)-org-A.xz)*(1.-.6*sh)*(1.-smoothstep(60.,150.,cd));float rg=mt.x,pl=clamp(1.-gain/.62,0.,1.);rg*=look==3?gr:.9+.2*N(p*5.3);dk*=1.-clamp(rg*1.3,0.,.9);dk+=mt.y;
   vec3 c=cA*L*gain*gr+cB*b0*gain*.8+cR*rg*mix(.62,.5,pl);dk+=rg*.42*pl;
   ${''/* 幸运：平常亮的是面，这回亮的是缝。砖缝、纸的折痕、冰下的裂、尘连成的线，从你那颗往外一段一段通上金 */}
   float cv=0.;if(au>.001){vec3 v;float px=max(cd,6.)*.00125;if(look==3){vec2 e=.5-abs(fract(br)-.5);v=vec3(min(e.x*4.5,e.y*3.),H(ce),9.);}else if(look==2){v=vor((p+vec2(N(p*.55),N(p*.55+9.))*2.4)/5.6);v.x*=2.8;}else{float z=look==1?7.5:5.2;v=vor(p/z);v.xz*=z*.5;}
@@ -101,5 +111,21 @@ void main(){float l=max(smoothstep(0.,1.1,head-n),smoothstep(0.,1.1,n-(cnt-bk))*
   float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.),ua=mix(.34,1.,m);
   vec3 hc=mix(mix(mix(sA,sF,.18),vec3(1.),.45*hot),sF*.30,pale)*mix(mix(.62,1.,clamp(bright,0.,1.)),1.,pale),o=mix(mix(cU,cX,m)*ua,hc,l)*on;float a=mix(ua,1.,l)*on;
   o+=mix(cX,sF,l)*exp(-d*d*7.)*(1.-d*d)*max(l*bright*(.26+.45*hot),m*.30)*(1.-on)*(1.-.8*pale);gl_FragColor=fin(o,a)*op*cap;}`;
+/* 尘和雪：那一圈走到哪，哪里的才飞起来。是地上的东西，不发光：朝着骰子的那一面亮，背面是地的颜色。尘轻，飘着散；雪重，一团团抛起来再落下去。k 往哪边、多远、第几个随机数，m 另外两个 */
+const DUST_VS = `#define look LOOK
+attribute vec4 k;attribute vec2 m;uniform mat4 vp;uniform float t,px;uniform vec3 A,P;varying vec4 v;varying vec2 l;
+void main(){float r=2.5+k.z*44.,e=t-.9*pow(r/62.,.625)-k.w*.06,y=(look==2?(4.+7.*m.x)*(1.-.35*k.z)*e-6.5*e*e:(1.4+3.4*m.x)*e-1.7*e*e)+.1,f=step(.86,m.y),s=mix(look==2?.08+.26*m.y:.07+.17*m.y,1.5+2.2*m.x,f);
+  vec2 g=A.xz+k.xy*(r+(look==2?(1.5+3.*m.y)*e:(3.+7.*m.x)*(1.-exp(-1.8*e))));vec4 q=vp*vec4(g.x,y,g.y,1.),a=vp*vec4(A,1.),b=vp*vec4(P,1.);
+  v=vec4(step(0.,e)*step(0.,y)*smoothstep(0.,.05,e)*(look==2?.95:exp(-e*.8))*(1.-.62*f),f,step(b.w-.5,q.w),1./(1.+r*.03));l=normalize(a.xy/a.w-q.xy/q.w+1e-4);gl_PointSize=v.x>0.?clamp(s*px/max(q.w,1.),1.5,110.):0.;gl_Position=q;}`;
+const DUST_FS = `${HEAD}varying vec4 v;varying vec2 l;uniform vec4 petBox;uniform vec2 res;uniform float vh,onp;uniform vec3 cA,low;${SIL}
+void main(){vec2 p=(gl_PointCoord-.5)*vec2(2.,-2.);float d=length(p),a=(1.-smoothstep(mix(.2,-.1,v.y),1.,d))*v.x;if(v.z>.5)a*=1.-petAt();float b=clamp(dot(p,l)*.7+.45,0.,1.);gl_FragColor=vec4(mix(look==2?vec3(.6,.65,.74):low+.2,look==2?mix(cA,vec3(1.),.7):cA,b*v.w),1.)*a;}`;
+/* 掷出 20：二十个面，一面一片，从骰子里推出去，边走边翻。k 三角的一个角、往哪边（一圈的几分之几），m 三个随机数。星尘是碎星，纸本是带影子的纸片，末世是雾，城市是一圈亮线 */
+const FAN_VS = 'attribute vec3 k;attribute vec3 m;uniform vec2 S,D;uniform float beams;varying vec2 l;varying vec4 v;void main(){float g=k.z*6.2832+.3*beams,o=S.x*(.2+.64*m.x)*beams,z=o*.1*(.75+.5*m.z)+2.,a=g+(m.y-.5)*(1.+beams*2.)+3.1416,c=cos(a),s=sin(a),f=.45+.55*abs(cos(beams*(2.+3.*m.z)+m.y*6.));l=k.xy*(z+16.)*2.;v=vec4(z,m);vec2 q=vec2(l.x,l.y*f);gl_Position=vec4(D+(vec2(cos(g),sin(g))*o+vec2(q.x*c-q.y*s,q.x*s+q.y*c))*2./S,0.,1.);}';
+const FAN_FS = `${HEAD}varying vec2 l;varying vec4 v;uniform vec4 petBox;uniform vec2 res;uniform float vh,glo,onp;uniform vec3 sA,sF;${NOISE}${SIL}${FIN}
+float tri(vec2 p){return max(p.x,max(dot(p,vec2(-.5,.866)),dot(p,vec2(-.5,-.866))));}float star(vec2 p,float s,float n){vec2 z=floor(p/s),f=fract(p/s)-.5;return step(n,H(z+v.y*37.))*smoothstep(.45,.1,length(f));}
+void main(){float d=tri(l)-v.x,b,a=0.;vec3 c=mix(sA,sF,.15+.4*v.w);if(look==0)b=exp(-d*d/14.)*(star(l,2.9,.2)*1.7+.16)+step(d,0.)*star(l,4.4,.5)*.8;
+  else if(look==1){b=step(d,0.)*(.72+.28*v.y);a=max(step(d,0.),step(0.,d)*exp(-max(tri(l+vec2(3.,-2.))-v.x,0.)/5.)*.34);}
+  else if(look==2)b=smoothstep(8.,-10.,d)*(.26+.2*N(l*.05+v.y*9.))+exp(-d*d/20.)*.3;else b=exp(-d*d/3.)*1.25+exp(-abs(d)/9.)*.3;
+  gl_FragColor=fin(c*b,a)*glo*(.6+.4*v.y)*(1.-petAt());}`;
 const of = (src, k) => src.replace('#define look LOOK', '#define look ' + k);
-module.exports = { SPREAD, FAR, DUSK: +DUSK, of, FULL_VS, GROUND_VS, GROUND_FS, SKY_FS, PET_FS, AIR_FS, STEP_VS, STEP_FS };
+module.exports = { SPREAD, FAR, DUSK: +DUSK, of, FULL_VS, GROUND_VS, GROUND_FS, SKY_FS, PET_FS, AIR_FS, STEP_VS, STEP_FS, DUST_VS, DUST_FS, FAN_VS, FAN_FS };

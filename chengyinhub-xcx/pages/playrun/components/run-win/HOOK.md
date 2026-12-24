@@ -27,7 +27,7 @@ await w.leave();                                        // 300 毫秒收灯（�
 - 现在的合同里没有这个字段：`clue`、`side` 都是赢了以后才下发。要后端在掷之前就给「有没有线索、有没有支线」两个真假值，不带内容。
 
 ## 赢了的那一圈光
-光放开以后，一圈贴着地漫开，约 0.9 秒到画面边，掷出 20 走两圈金的。时刻在 `timeline.js` 的 `RING`、`ringAt`，画在 `shaders.js` 的 `RING`，没有 WebGL 时 `flat/field.js` 画同一圈。颜色是 `skin.js` 里 `LIGHT` 的 `r`。以前的尘、碎片、扬尘都删了。
+光放开以后，一圈贴着地漫开，约 0.9 秒到画面边，掷出 20 走两圈金的。时刻在 `timeline.js` 的 `RING`、`ringAt`，画在 `shaders.js` 的 `RING`，没有 WebGL 时 `flat/field.js` 画同一圈。颜色是 `skin.js` 里 `LIGHT` 的 `r`。那一圈碰到什么由 `shaders.js` 的 `MATTER` 管：星尘推开一圈尘，纸本一层层剪开，末世掀起一道雪，城市一块块石板亮。星尘 900 粒尘、末世 620 团雪跟着飞起来（`DUST_VS`，不发光）；掷出 20 是二十片，0.62 秒再推一把（`FAN_VS`、`timeline.js` 的 `beams glo`）。这几样只有 WebGL 那条路有，`flat/` 还是原来那一圈。
 
 ## 两颗之间那条光
 一整条，不分格，照网页 `win.js` 的 `STEP_VS`、`STEP_FS`。走到哪里亮到哪里，没走到的是一根细线，输了差的那截变红；半宽最多 10 像素，不跟远近变。路在 `win.js` 的 `road()`，立体画在 `shaders.js`，没有 WebGL 时 `flat/beam.js` 画同一条，走多远、什么时候都看 `timeline.js` 的 `head tot bk ember bright op`。
