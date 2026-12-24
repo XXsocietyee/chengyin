@@ -43,7 +43,7 @@ class TopicRoutePublicationOutcomeScopeTest {
     }
 
     /* 开了掷骰:任务局里不掷,所以状态和反馈话不再把主题编成任务局;真用了只有任务局才有的,发布时明说。没开掷骰的见上一条,照旧。 */
-    static final String DICE_RULES = "{\"schemaVersion\":1,\"checkEnabled\":true,\"stateEnabled\":true,\"diceRun\":{\"enabled\":true}}";
+    static final String DICE_RULES = "{\"schemaVersion\":1,\"stateEnabled\":true,\"diceRun\":{\"enabled\":true}}";
 
     @Test
     void diceThemeWithStateAndFeedbackIsNotCompiledAsATaskRun() throws Exception {
@@ -57,7 +57,19 @@ class TopicRoutePublicationOutcomeScopeTest {
     void switchedOffDiceStillCompilesTheTaskRun() throws Exception {
         Fixture f = new Fixture(QA_WITH_FEEDBACK);
         f.topic.setJourneyRulesJson(DICE_RULES.replace("\"enabled\":true}}", "\"enabled\":false}}"));
-        assertEquals(1, quests(f.compiler.compileTemplateRules(f.topic)));
+        String off = f.compiler.compileTemplateRules(f.topic);
+        assertEquals(1, quests(off));
+        f.topic.setJourneyRulesJson("{\"schemaVersion\":1,\"stateEnabled\":true}");
+        assertEquals(f.compiler.compileTemplateRules(f.topic), off, "关着的掷骰和没有掷骰,编出来一个字节不差");
+    }
+
+    @Test
+    void savingAgainWithoutDiceKeepsTheCompiledTasksByteForByte() throws Exception {
+        Fixture f = new Fixture(QA_WITH_FEEDBACK);
+        f.topic.setJourneyRulesJson(STATE_RULES);
+        String saved = f.compiler.compileTemplateRules(f.topic);
+        f.topic.setThemeRuntimeConfigJson(saved);
+        assertEquals(saved, f.compiler.compileTemplateRules(f.topic));
     }
 
     @Test

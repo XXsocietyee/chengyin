@@ -495,7 +495,8 @@ final class TopicRoutePublicationCompiler {
 
     /** 第十一轮 h5:D20 三档站点要主题打开「d20 检定」才掷得出骰子;没开时发布就拒,不让玩家进站后对着空屏。 */
     private void assertCheckStationsEnabled(CmsTopic topic, List<CmsTopicNode> liveNodes, JourneyTemplateProbe probe) {
-        if (JourneyRules.parse(topic.getJourneyRulesJson()).isCheckEnabled()) return;
+        // 开了掷骰就开不了 d20 检定,叫作者去开是死路;由 assertDiceFits 说清楚
+        if (JourneyRules.parse(topic.getJourneyRulesJson()).isCheckEnabled() || DiceRunRules.published(topic.getJourneyRulesJson()) != null) return;
         for (CmsTopicNode node : liveNodes) {
             JsonNode config = readBlockConfig(probe.configs().get(node.getTemplateId()));
             if (config != null && config.has("outcomeRules") && config.path("check").path("enabled").asBoolean())

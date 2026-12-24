@@ -82,7 +82,8 @@ class DiceWithStateTest {
         stage.db.insert("cms_registration", OldTheme.row("registration_no", "R1", "member_id", PLAYER, "owner_type", 1, "owner_id", topicId,
                 "topic_id", topicId, "ticket_id", 0, "ticket_price", 0, "registration_status", 2, "payment_status", 2, "purchase_kind", 2, "original_amount", 0,
                 "total_amount", 0, "payable_amount", 0, "order_num", 1, "pay_expire_time", "2026-12-21 00:00:00", "create_time", "2026-12-20 09:00:00", "expires_at", "2027-03-01 00:00:00"));
-        FixedWorld.dice(15, 20, 20);
+        // 开局没掷到,没拿到线索,路上才有那一掷
+        FixedWorld.dice(5, 20, 20);
         assertTrue(dice("GET", "state").path("enabled").asBoolean(), "开了状态,骰子照样要掷");
         JsonNode suggest = dice("POST", "start", "pet", "peng").path("suggest");
         dice("POST", "points", "hp", suggest.path("hp").asText(), "sta", suggest.path("sta").asText(), "luck", suggest.path("luck").asText());
