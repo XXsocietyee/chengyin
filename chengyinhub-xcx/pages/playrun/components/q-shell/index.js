@@ -162,7 +162,7 @@ Component({
       if (!v.open) { this._up = this._hand = false; } else if (v.ph !== 'enter' && !this._up && !this._offs.alive) this._alive(this._clk.now());
       const stemKey = v.data ? v.kind + v.data.q + v.data.body + this._f.w : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
       if (this.data.st.msg && !this.data.st.own && !this.data.bare && this._seen !== this._words) { this._seen = this._words; this._box('.qs__words', (b) => { const n = Math.round(b.height / 21.75); if (n > 0 && n !== this._rows && this._words) { this._rows = n; this._flush(); } }); } else if (!this._words) this._seen = '';   // 几行先估、再量
-      if (was !== v.ph) { this._soon = false; this._off('soon'); if (v.ph === 'wrong' && v.kind === 'image') this._later('soon', 850, () => { this._soon = true; this._flush(); }); }   // 选图坏掉那一圈要 1.65 秒，话先出来
+      if (was !== v.ph) { this._soon = false; this._off('soon'); if (v.ph === 'wrong' && v.kind === 'image') this._later('soon', this.properties.reduced ? 200 : 850, () => { this._soon = true; this._flush(); }); }   // 选图坏掉那一圈要 1.65 秒，话先出来。减弱动态网页只等 0.2 秒
       if (was === v.ph) { if (v.ph === 'read' && this._said !== v.reply) this._read(v); return; }   // 整份补交回来才有那句话，重新排一次
       if (v.ph === 'enter') this._enter();
       if (v.ph === 'read') this._read(v);
@@ -268,6 +268,7 @@ Component({
       this._later('pet', ms == null ? cue.delay(c, still) : ms, () => {
         const q = who(), st = (p.run && p.run.stat) || {}; if (!q) return;
         if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return;
+        if (kind === 'image' && still && !this._petBox) { const k = this._kid(); this._petBox = (k && k.box && k.box()) || null; }   // 减弱动态圈一下就坏完了，当场问它站哪，不等演完
         if (BOXED.indexOf(kind) >= 0 && !this._petBox) { this._hold = x; return; }   /* 站哪、缩不缩要看题画到多低，等它 settle 带来 */
         const a = cue.bad(c, { pet: p.pet, area: this.data.area, box: this._boxFor(kind), nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintOn });
         if (a) { this._tip(a.tip); delete a.tip; q.bad(a); this._sad = kind === 'order' && !a.tight && !a.hint ? this._clk.now() + 2700 : 0; }

@@ -6,6 +6,7 @@ const FIRST = 'first';
 const VISIT = ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'card'];
 // 恢复球在不在：自己一场，或者盖在还没做完的题上
 const onBall = (s) => s.scene === 'ball' || (s.scene === 'quiz' && s.step === 'ball');
+const HOLD = 300; // 判错了等心，最多这么久，等不到题照演
 const STAR = 650; // 答对收好以后多久拼星，网页 feel.js:78
 const sent = (s) => s.remote && VISIT.includes(s.scene);
 // 每个子组件最多占几块画布；同屏加起来不超过两块。题开着时例外：碎心、拼星那两秒多一块；球盖在题上时多球和宠物两块（题要原样留着，不能拆）
@@ -97,6 +98,7 @@ function timers(s) {
   if (f) add('feel', 5000, { id: f.id });
   // 题一直没说坏掉、没说收好：不让它卡着。比外壳自己的兜底（6 秒、14 秒）长一点
   s.feels.filter((x) => !x.on).forEach((x) => add('free', x.type === 'lose' ? 6500 : 15000, { id: x.id }));
+  if (s.hold) add('hold', HOLD, { id: s.hold.id });
   if (s.read === 'wait') add('star', s.reduced ? 0 : STAR);
   // 这两个跨画面，不跟着 visit 作废
   if (s.due && s.due.on) out.push({ key: `due:${s.due.id}`, ms: s.due.ms, do: 'due' });
