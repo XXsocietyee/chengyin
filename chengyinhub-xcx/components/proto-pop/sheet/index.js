@@ -57,7 +57,8 @@ Component({
       this.setData({ _kind: kind, _pal: lookPal(this.data.look), _rad: RADIUS[mat], _radRpx: RADIUS_RPX[mat], _ms: motionScale(), _on: false, _ready: false, _cmd: '' }, () => {
         this._origin((from) => {
           if (seq !== this._seq) return;
-          this.setData({ _on: true, _ready: true, _cmd: openCmd(seq, from) });
+          const cmd = openCmd(seq, from);
+          this.setData({ _on: true, _ready: true, _cmd: from && mat === kind && isDice(this.data.look) ? cmd.replace('open', 'flat') : cmd });   // 开了掷骰:网页四套的 .sh 都是 clip-path:none!important,不从按钮里长,整张就位、只清内容
           if (mat === 'paper') this._deckle(seq);
         });
       });

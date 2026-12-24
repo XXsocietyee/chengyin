@@ -2411,6 +2411,11 @@ page { background: var(--cy-color-bg-page); }
 .play.look--survival .chfull.is-proto .look-tex { background: none; box-shadow: none; }
 /* AU-06 故事页返回圆钮(原型 .tophd > .cb:左 16px、与微信胶囊同一行、42px 玻璃圆;纸本米白、城市切角) */
 .rd-back { position: fixed; z-index: 106; }
+/* 掷骰局:面板开着时返回钮在暗幕底下(网页 .shw 盖着 .tophd)。Skyline 里 .rd-back 在根上,.play 里的暗幕压不住它,所以顶栏里另有一颗 .rd-low 接替;收起时等暗幕淡完(.38s)再换回来 */
+.rd-back.look-dice { transition: transform .12s, opacity 0s .38s; }
+.rd-back.is-low { opacity: 0; transition: none; pointer-events: none; }
+.rd-low { position: absolute; z-index: 5; opacity: 0; transition: opacity 0s .38s; pointer-events: none; }
+.rd-low.is-on { opacity: 1; transition: none; }
 /* 角色钮:强调色实心圆,里面是角色名第一个字(原型 .cb__av 19px 标题字体) */
 .chfull.is-proto .fx-story__act.fx-story__chr { background: var(--lk-a, #E9E2D0); color: var(--lk-on-a, #0A0A0A); backdrop-filter: none; -webkit-backdrop-filter: none; } /* ds-ok 回落星尘 */
 .chfull.is-proto .fx-story__chr-t { font-family: var(--lk-fd, serif); font-size: 37rpx; font-weight: 400; line-height: 1; } /* ds-ok 原型 .cb__av 19px */
@@ -2757,7 +2762,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look-dice.look--paper .chfull.is-proto .chh__k, .play.look-dice.look--paper .chfull.is-proto .chh__t { font-weight: 400; }
 .play.look-dice.look--paper.look-palette--default .chfull.is-proto .fx-story__act { background: rgba(var(--lk-ink-rgb), .11); } /* ds-ok 乌金笺是深纸，顶栏的圆钮跟着深（网页并排量的） */
 .cyb.look-dice.look--paper.look-palette--default { --cyb-bg: rgba(62,57,51,.82); } /* ds-ok 返回钮在 .play 外面,单写一条,原型 run.css:72 */
-.play.look-dice .chfull.is-proto .theme-gpill { font-family: sans-serif; } /* 网页 .gpill 四套都用界面字 */
+.play.look-dice .chfull.is-proto .theme-gpill { padding: 0 19.23rpx; border-radius: 25rpx; clip-path: none; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif; font-size: 23.08rpx; line-height: 1; } /* ds-ok 网页 .gpill 四套同一颗:26 高、左右 10、字 12、圆角 13,不切角 */
 .play.look-dice.look--paper .chfull.is-proto .ch-route { padding: 0; border-radius: 0; background: none; box-shadow: none; }
 /* 骰子画面起不来:提示条和故事流里的文字按钮 */
 .dice-lost { position: fixed; left: var(--cy-space-4); right: var(--cy-space-4); z-index: 107; }

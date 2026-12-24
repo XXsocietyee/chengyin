@@ -172,7 +172,7 @@ if (typeof Component === 'function') Component({
       const pips = [];
       if (cap > 0 && cap <= 24) for (let i = 0; i < cap; i++) pips.push({ k: i, on: i < used });
       const detail = this.data.detail && items.find((it) => it.id === this.data.detail.id) || null;
-      const stamps = stampModel(nodes, lookClass, city);
+      const stamps = this.data.dice && this.data.sheetOn && !this.data.show ? this.data.stamps : stampModel(nodes, lookClass, city);   // 掷骰局收起时整张还在:页面这时已经不给 nodes,留着收藏那一行,卡不塌
       const pendingN = toList(b.pendingRows).length;
       /* DevTools r7:本项目 WXML 里 {{arr.length}} 在视图层取不到(渲染为空、判为假),件数与「有没有」都在这里算好 */
       this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps, empties: slotModel(items, cap), pips, detail, gridItems: items,

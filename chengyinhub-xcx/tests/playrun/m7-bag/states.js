@@ -18,25 +18,25 @@ const ready = (n, shots, more) => (s) => {
     return a }
   if (more) more(s)
 }
-const page = async (m) => { await photos(m); await enter(m); await m.adv(600); await gate(m); await inStory(m); await m.adv(3000) }
+const page = async (m) => { await photos(m); await enter(m); await m.adv(600); await gate(m); await inStory(m); await m.adv(3000); if (m.locate) await m.locate() }
 const bag = async (m, tab) => { await page(m); await m.tap('.ptb-bag'); await m.adv(1500); if (tab) { await m.tap('.pb-tab[aria-label="' + tab + '"]'); await m.adv(900) } }
 /** 右上「更多」里那一行 */
 const more = async (m, label) => { await page(m); await m.tap('[aria-label="游玩工具"]'); await m.adv(1200); await m.ev((l) => document.querySelector('#phone .drow[aria-label^="' + l + '"]').scrollIntoView({ block: 'center' }), label); await m.adv(200); await m.tap('.drow[aria-label^="' + label + '"]'); await m.adv(1500) }
-const web = (o) => async (w) => {
+const web = (o) => async (w, still) => {
   await w.go('mid', 14); await w.adv(1500)
   const stat = o.stat
   await w.ev(([v, said, pics]) => {
-    S.stops.forEach((s, i) => { s.done = i < v.done; s.shown = s.done; if (s.done) s.result = said[i] }); S.si = v.done; S.ci = S.stops[Math.min(v.done, S.stops.length - 1)].ci; S.stamps = S.stops.map((_, i) => i).filter((i) => i < v.done)
+    S.stops.forEach((s, i) => { s.done = i < v.done; s.shown = s.done; if (s.done) s.result = said[i] }); S.si = v.done; S.ci = S.stops[Math.min(v.done, S.stops.length - 1)].ci; S.stamps = S.stops.map((_, i) => i).filter((i) => i < v.done); S.trace = v.done
     const s = ST(); [s.hp, s.sta, s.luck] = v.stat; s.items = ['cake', 'charm', 'ticket', 'plaster', 'tea', 'cake'].slice(0, v.done).map((id, i) => ({ id, from: S.stops[i].n.name.slice(0, 8) })); s.pending = []
     S.photos = pics.slice(0, v.shots).map((src, i) => ({ src, name: S.stops[i].n.name })); S.clues = v.clue === false ? [] : [{ id: 'peng', t: RUN.R().clue, who: '阿蓬', av: '蓬', time: '线索' }]; openChapter()
-  }, [Object.assign({}, o, { stat }), SAID, PICS.map((n) => 'assets/sample/' + n + '.jpg')]); await w.adv(3000)
-  await w.ev((v) => { if (v.open === 'list') cluesList(); else if (v.open === 'photos') evidence(); else openBag(v.open) }, o); await w.adv(1500)
+  }, [Object.assign({}, o, { stat }), SAID, PICS.map((n) => 'assets/sample/' + n + '.jpg')]); await w.adv(3000); if (still) return
+  if (/list|photos/.test(o.open)) { await w.ev((v) => { document.querySelector('#ph .cb[aria-label="工具"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); document.dispatchEvent(new PointerEvent('pointerup')); if (v.open === 'list') cluesList(); else evidence() }, o); await w.adv(1500) } else { await w.tap('.cb[aria-label="背包"]'); await w.adv(1500); if (o.open !== 'items') { await w.tap('.bag2__tab[data-k="' + o.open + '"]'); await w.adv(900) } }   // 真的按下去开：横条、内容怎么清出来都跟按下的那一下走
 }
 const STAT = (n) => [4, 7 - n, 5]   // 小程序那边由假服务器算，这里照抄：分点 4、7、4，一站扣一点体力，答对加幸运（满 5）
 module.exports = {
   背包物品: { prep: ready(3, 2),
-    async mini(m) { await bag(m); await m.snap('物品'); await m.tap('.pb-slot.has'); await m.adv(900); await m.snap('点开一件') },
-    async web(w) { await web({ done: 3, shots: 2, stat: STAT(3), open: 'items' })(w); await w.snap('物品'); await w.tap('.bag2__slot.has'); await w.adv(900); await w.snap('点开一件') } },
+    async mini(m, still) { if (still) return page(m); await bag(m); await m.snap('物品'); await m.tap('.pb-slot.has'); await m.adv(900); await m.snap('点开一件') },
+    async web(w, still) { await web({ done: 3, shots: 2, stat: STAT(3), open: 'items' })(w, still); if (still) return; await w.snap('物品'); await w.tap('.bag2__slot.has'); await w.adv(900); await w.snap('点开一件') } },
   背包线索任务: { prep: ready(4, 2),
     async mini(m) { await bag(m, '线索'); await m.snap('线索'); await m.tap('.pb-tab[aria-label="任务"]'); await m.adv(900); await m.snap('任务') },
     async web(w) { await web({ done: 4, shots: 2, stat: STAT(4), open: 'clues' })(w); await w.snap('线索'); await w.tap('.bag2__tab[data-k="tasks"]'); await w.adv(900); await w.snap('任务') } },

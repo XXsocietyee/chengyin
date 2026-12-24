@@ -171,6 +171,8 @@
 /* 弹层里的字、底改用弹层材质自己的那一组(--lkp-*,proto-sheet 根上给) */
 .pb.look-dice { --pb-ink: var(--lkp-ink); --pb-ink-rgb: var(--lkp-ink-rgb); --pb-mute: var(--lkp-mute); }
 .look-dice .pb-top { margin-bottom: 15rpx; }
+.look-dice .pb-st__bar { height: 3.85rpx; border-radius: 1.92rpx; } /* ds-ok 原型 2px */
+.look-dice .pb-st__fill { background: var(--pb-mute); border-radius: 1.92rpx; } /* ds-ok 原型 currentColor,这一格的字色 */
 .look-dice .pb-k { letter-spacing: 3.7rpx; } /* ds-ok 原型 .sh__k .16em */
 .look-dice .pb-task .pb-row__s { margin-top: 5rpx; line-height: 41rpx; } /* ds-ok 原型 .bag2__task span 是行内字,行高跟外面 24px,一行合 61 */
 

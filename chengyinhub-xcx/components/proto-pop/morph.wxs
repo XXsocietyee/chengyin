@@ -263,6 +263,13 @@ function shClip(inst, closing, k, c) {
   inst.requestAnimationFrame(function () { shTick(inst); });
 }
 
+function flatTick(inst) {
+  var m = inst.getState().m;
+  if (!m || !m.live || m.kind !== 'flat') return;
+  if (vt(m) - m.t0 >= 120) { m.live = false; inst.addClass('shm-in'); return; }
+  inst.requestAnimationFrame(function () { flatTick(inst); });
+}
+
 /* change:cmd 挂在底部卡 .sh 上 */
 function sheetCmd(nv, ov, owner, inst) {
   if (!nv || nv === ov || !inst) return;
@@ -270,7 +277,12 @@ function sheetCmd(nv, ov, owner, inst) {
   var st = inst.getState();
   var ds = inst.getDataset() || {};
   var rm = truthy(ds.rm);
-  if (c.op === 'open') {
+  if (c.op === 'flat') {   /* 开了掷骰的底部卡:外形一步到位,内容先淡下去,120ms 后清出来(前半段在 sheet/index.wxss 的 .is-dice) */
+    st.flat = true;
+    if (rm) { inst.addClass('shm-in'); return; }
+    st.m = { live: true, kind: 'flat', t0: now(), sc: scaleOf(inst) };
+    inst.requestAnimationFrame(function () { flatTick(inst); });
+  } else if (c.op === 'open') {
     st.from = null; st.ty = null; st.clip = '';
     if (rm) { inst.addClass('shm-in'); shPaint(inst, st); return; }
     var r = rectOf(inst);
@@ -295,7 +307,8 @@ function sheetCmd(nv, ov, owner, inst) {
     st.fitW = null;
     if (m && m.live && m.kind === 'fit') fitClear(inst, st);
     if (m) m.live = false;
-    if (st.from && !(st.ty > 0)) {
+    if (st.flat && !(st.ty > 0)) inst.removeClass('shm-in');
+    else if (st.from && !(st.ty > 0)) {
       inst.removeClass('shm-in');
       shClip(inst, true, 520, 46);
     } else {
