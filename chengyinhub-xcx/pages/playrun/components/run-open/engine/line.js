@@ -2,25 +2,31 @@
 // 钟从外面传：{now(), raf(fn), caf(id)}。检查里用假钟，可以快进。
 function createLine(clock, reduced) {
   const waits = new Set(), moves = new Set();
-  let raf = 0, rush = 0, dead = false, last = 0, onFrame = null;
+  let raf = 0, rush = 0, dead = false, at = null, onFrame = null;
 
   let busy = 0;
   const next = () => { if (!dead && !raf && (waits.size || moves.size)) raf = clock.raf(frame); };
-  const need = () => { if (!busy && !raf) { last = clock.now(); next(); } };
+  const need = () => { if (!busy && !raf) next(); };
+  const now = () => (at === null ? clock.now() : at);      // 正在做一件到点的事：接着排的从它该做的那一刻算，不从这一格算，不然每接一次就晚一格
   function frame() {
     raf = 0;
     if (dead) return;
     busy = 1;
-    const n = clock.now(), dt = Math.max(0, n - last);
-    last = n;
+    const n = clock.now();
+    for (let i = 0; i < 500 && !dead; i++) {
+      let w = null;
+      waits.forEach(q => { if (q.at <= n && (!w || q.at < w.at)) w = q; });
+      if (!w) break;
+      waits.delete(w); at = Math.max(w.at, n - 50);
+      try { w.fn(); } finally { at = null; }
+    }
     [...moves].forEach(m => {
       if (!moves.has(m)) return;
-      m.t += dt * (rush && !m.idle ? 5 : 1);
+      m.t += Math.max(0, n - m.at) * (rush && !m.idle ? 5 : 1); m.at = n;
       const u = Math.min(1, m.t / m.ms);
       m.f(u);
       if (u >= 1 && moves.delete(m) && m.done) m.done();
     });
-    [...waits].sort((a, b) => a.at - b.at).forEach(w => { if (!dead && w.at <= n && waits.delete(w)) w.fn(); });
     busy = 0;
     if (onFrame) onFrame();
     next();
@@ -31,13 +37,13 @@ function createLine(clock, reduced) {
     frame(fn) { onFrame = fn; },
     /** idle：等玩家的那种等，减弱动态和快进都不缩短它 */
     later(ms, fn, idle) {
-      const w = { at: clock.now() + (idle ? ms : reduced() ? Math.min(ms, 120) : rush ? Math.min(ms, 40) : ms), fn, idle };
+      const w = { at: now() + (idle ? ms : reduced() ? Math.min(ms, 120) : rush ? Math.min(ms, 40) : ms), fn, idle };
       waits.add(w); need();
       return () => waits.delete(w);
     },
     tween(ms, f, done, idle) {
       if (reduced()) { f(1); if (done) done(); return () => {}; }
-      const m = { t: 0, ms, f, done, idle };
+      const m = { t: 0, at: now(), ms, f, done, idle };
       f(0); moves.add(m); need();
       return () => moves.delete(m);
     },

@@ -3,6 +3,8 @@
 const ORDER = { hp: 0, deed: 1, clue: 2, side: 3 };
 const NEED = { first: 'start', mid: 'mid', end: 'end' };
 const SLOT = NEED;
+/* 作者没写时服务器给的那句（合同第 8 节）。网页这时说的是自己的短句，所以当成没写，由 beat.js 的 SAY 补上 */
+const STOCK = { end: '最后一次，我陪你掷。' };
 
 const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
 const tidy = list => (Array.isArray(list) ? list : []).filter(b => b && b.n > 0)
@@ -43,7 +45,7 @@ function read(raw, kind) {
     canRoll: kind === 'first' ? raw.phase === 'START' : raw.canRoll === slot,
     luck: kind === 'first' ? 0 : num(raw.stat && raw.stat.luck, 0),
     need: num(raw.need && raw.need[NEED[kind]], 0), die: readDie(raw[slot]), hand: preview(raw, kind),
-    lead: kind === 'first' ? say.lead || '' : '', say: say[slot] || '', clue: raw.clue || '', pet: raw.pet || ''
+    lead: kind === 'first' ? say.lead || '' : '', say: say[slot] === STOCK[slot] ? '' : say[slot] || '', clue: raw.clue || '', pet: raw.pet || ''
   };
 }
 
