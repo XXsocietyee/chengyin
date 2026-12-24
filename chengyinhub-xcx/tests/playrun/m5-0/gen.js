@@ -7,7 +7,7 @@ function make(top = SH, from = '../../../', said = 'm5-0/gen.js') {
   const o = {}, eat = (dir) => {
     if (o[dir]) return; const f = path.join(XCX, dir), using = {}, r = (n) => fs.readFileSync(path.join(f, n), 'utf8'); o[dir] = { wxml: r('index.wxml'), wxss: r('index.wxss'), using };
     const w = [...o[dir].wxml.matchAll(/<wxs\s+src="([^"]+)"\s+module="(\w+)"/g)]; if (w.length) o[dir].wxs = Object.fromEntries(w.map((m) => [m[2], r(m[1])]));
-    const u = JSON.parse(r('index.json')).usingComponents || {}; Object.keys(u).forEach((k) => { using[k] = path.relative(XCX, path.join(f, u[k])).replace(/\/index$/, ''); eat(using[k]); });
+    const u = JSON.parse(r('index.json')).usingComponents || {}; Object.keys(u).forEach((k) => { using[k] = path.relative(XCX, u[k][0] === '/' ? path.join(XCX, u[k]) : path.join(f, u[k])).replace(/\/index$/, ''); eat(using[k]); });
   };
   eat(top); const dirs = Object.keys(o);
   return "'use strict';\n// 自动生成，别手改：node chengyinhub-xcx/tests/playrun/" + said + "\n" + dirs.map((d) => `exports[${JSON.stringify(d)}] = ${JSON.stringify(o[d])};`).join('\n') + '\nexports.js = {\n' + dirs.map((d) => `  ${JSON.stringify(d)}: () => require('${from}${d}/index.js'),`).join('\n') + '\n};\n';
