@@ -2365,6 +2365,7 @@ Page({
     if (this._npcCanvas && this._rafNpcFig) {
       try { this._npcCanvas.cancelAnimationFrame(this._rafNpcFig); } catch (e) {}
     }
+    if (this._npcCanvas && this._playDisposed) this._npcCanvas.width = this._npcCanvas.height = 0;   // 只在离开时缩,收起还要淡出
     this._drawNpcFig = null; this._rafNpcFig = 0; this._npcCanvas = null;
   },
 
