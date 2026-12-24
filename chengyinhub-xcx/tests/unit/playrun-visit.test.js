@@ -81,6 +81,14 @@ test('玩家自己按返回，故事页知道是半路走的', () => {
   assert.deepEqual(log.slice(1), [['stop'], ['back', 'now', true]]);
 });
 
+test('页面收了以后总控才说的话，照样到故事页，不报错', () => {
+  const { page, log } = enter();
+  page.onUnload();
+  page.onStagePage({ detail: { type: 'run' } });
+  page.onStagePage({ detail: { type: 'leave' } });
+  assert.deepEqual(log.slice(3), [['page', 'run'], ['page', 'leave']]);
+});
+
 test('画面还没好就返回：任务要收掉，再开一次还能进', () => {
   const back = [];
   const job = () => ({ look: 'paper', pal: 'blue', start: {}, state: { scene: 'duel' }, onPage() {}, onBack: (s, left) => back.push([s.scene, left]) });

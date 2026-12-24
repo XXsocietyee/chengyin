@@ -2183,9 +2183,6 @@ function conditionalUrlContracts(source) {
 }
 
 function extractTargets(source) {
-  // shortcut: 仅识别此白名单音频拼接；新增资源构造时扩展解析和正负控，真实导航仍保留。
-  source = source.replace(/(function bundledMerchantGameAudioPath\(path\)\s*\{[\s\S]*?if \(typeof path !== 'string' \|\| !path\.startsWith\('\/audio\/merchant-games\/'\)\) return '';\s*)const relocated = '\/pages\/play' \+ path;(\s*return merchantGameAssetSet\.has\(relocated\) \? relocated : '';\s*\})/g,
-    '$1const relocated = path;$2')
   const routes = [...source.matchAll(/["'](\/?(?:pages|subpackage[A-Za-z0-9_-]*)\/[^"']+)["']/g)]
     .map((m) => m[1].replace(/^\//, ''))
     .filter((route) => !ASSET_PATH.test(route))

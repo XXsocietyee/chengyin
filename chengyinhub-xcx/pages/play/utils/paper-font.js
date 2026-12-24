@@ -13,8 +13,16 @@ let state = 'idle'; // idle | loading | loaded | failed
 
 function isPaper(lookClass) { return /(^|\s)look--paper(\s|$)/.test(String(lookClass || '')); }
 
+/** 开了掷骰的纸本:普通文字直接写网址真机会报网络错误,走 playrun/core/fonts.js(它读成代码再装)。分包取不到就照现在,系统楷体。 */
+function fromRun() {
+  if (typeof require.async !== 'function') return false;
+  require.async('../../playrun/core/fonts.js').then((f) => f.loadFonts('paper')).catch(() => {});
+  return true;
+}
+
 /** 纸本外观才载;整个小程序只载一次。返回是否发起了加载(供单测)。 */
 function ensurePaperFont(lookClass, api) {
+  if (isPaper(lookClass) && /(^|\s)look-dice(\s|$)/.test(lookClass)) return fromRun();
   if (!URL || !isPaper(lookClass) || state !== 'idle') return false;
   const w = api || (typeof wx !== 'undefined' ? wx : null);
   if (!w || typeof w.loadFontFace !== 'function') { state = 'failed'; return false; }

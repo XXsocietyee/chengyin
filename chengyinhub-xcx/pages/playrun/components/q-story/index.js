@@ -127,6 +127,7 @@ Component({
       if (!x.at) { this.triggerEvent('settle', { seq, image: '', at: null, said: x.said }); return; }
       const y = Math.max(this.y0, x.at.y + 4);
       const at = { x: 0, y, w: this.properties.area.w, h: x.at.y + x.at.h - 4 - y };   // 整屏宽、上下各留 12，缩多少、飞回去多大才和网页一样
+      if (x.mine) at.crop = { y: x.mine.y, h: x.mine.h + 24 };   // 只有一步：没写的那几句也淡淡地在图上，这是写的那句占的一条
       this.pen.paint(m.z, this.clk.now(), true);
       shot(st, { x: at.x, y: at.y - this.y0, w: at.w, h: at.h }).then((image) => { if (this.m === m) this.triggerEvent('settle', { seq, image, at, said: x.said }); });
     },

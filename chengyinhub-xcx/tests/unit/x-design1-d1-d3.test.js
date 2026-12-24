@@ -25,7 +25,7 @@ test('D1:入场码半屏是普通半屏里一个 400rpx 码,没有翻面票卡�
 })
 
 test('D1:玩页主面没有常驻扫码浮钮,入场码只走「⋯」菜单行', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   assert.doesNotMatch(wxml, /class="pscan"/)
   assert.doesNotMatch(read('pages/play/index.wxss'), /\.pscan\s*\{/)
   assert.doesNotMatch(wxml, /<cy-btn[^>]*bindtap="openEntryQr"/)

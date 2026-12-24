@@ -1,6 +1,7 @@
 'use strict';
 
 const test = require('node:test');
+const { playWxml: wholePlay } = require('../lib/play-wxml.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -174,7 +175,7 @@ test('评价分布、三维评分编码与防剧透解析契约', () => {
 
 test('游玩页线索解锁、半高抽屉、实景参考图、扣放仪式与充能解锁提示契约', () => {
   const playWxss = read('pages/play/index.wxss');
-  const playWxml = read('pages/play/index.wxml');
+  const playWxml = wholePlay();
   const helpWxml = read('pages/play/play-help.wxml');
   const helpJs = read('pages/play/utils/play-help-panel.js');
 
@@ -345,7 +346,7 @@ test('Wave4: hintChallenge 支持 target 与 prompt，并在停止/切后台时�
 });
 
 test('Wave4: 底部悬浮坞已收纳至顶栏、户外浅底高对比与减弱动态护栏', () => {
-  const playWxml = read('pages/play/index.wxml');
+  const playWxml = wholePlay();
   const playWxss = read('pages/play/index.wxss');
   const helpWxss = read('pages/play/play-help.wxss');
   const surfaceWxss = read('pages/playkit/style/play-surface.wxss');

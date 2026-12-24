@@ -19,6 +19,7 @@ function page(data, box) {
         exec: (cb) => cb([Object.assign({ node: { scrollTo: (o) => scrolls.push(o) } }, box)]) };
       return q;
     },
+    _quizPin: () => false,   // 新题面的钉住（utils/play-quiz.js），这里没有题
   }, flowWalk.methods({}));
   p.scrolls = scrolls;
   return p;

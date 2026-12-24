@@ -1,13 +1,14 @@
 // run-stage 总控。故事页只认识它：流程在 engine/flow.js，画什么在 engine/view.js，这里只接线（请求、钟、震动、子组件）。
 const { createRunApi } = require('../../core/run-api.js');
 const { canvasClock } = require('../../core/clock.js');
-const { skinVars } = require('../../skins/index.js');
+const { skin, skinVars } = require('../../skins/index.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
 const { cachedWindowInfo, resolveMenuChrome } = require('../../../../utils/nav-safe-area.js');
 const { loadFonts } = require('../../core/fonts.js');
 const flow = require('./engine/flow.js');
 const wire = require('./engine/wire.js');
 const { dress } = require('./engine/dress.js');
+const { createDim } = require('./engine/dim.js');
 const { haptic } = require('./parts.js');
 const { createReady } = require('./engine/ready.js');
 const duelParts = require('../run-duel/parts.js');
@@ -29,7 +30,7 @@ Component({
     remote: { type: Boolean, value: false }, // 这一页拿不到画布，要画布的几步送到普通页面演
     page: { type: Object, value: null }, // 故事页手里的资料，见 HOOK.md
   },
-  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, calm: false, gone: false, still: null, notice: null, wait: false, top: 0 },
+  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, gone: false, under: false, over: '', quake: '', still: null, notice: null, wait: false, top: 0, kept: false, back: false },
   observers: {
     'look, pal'(look, pal) { this.setData({ vars: skinVars(look, pal) }); },
     page() { if (this._s) this._paint(); },
@@ -44,7 +45,7 @@ Component({
       if (!this._away) return;
       this._away = false;
       this._warm();
-      if (this._s) { this._ring(); this.tell('stopped'); }
+      if (this._s) { this._ring(); this._watch(); this.tell('stopped'); }
     },
   },
   methods: {
@@ -56,7 +57,7 @@ Component({
       let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (e) { menu = null; }
       this.setData({ reduced: readReducedMotion(undefined, { fresh: true }), top: resolveMenuChrome(w, menu).contentTop });
-      this._s = { ...flow.create({ pet: this.data.pet, taleDone }), ...state, remote: this.data.remote };
+      this._s = { ...flow.create({ pet: this.data.pet, taleDone }), ...state, remote: this.data.remote, reduced: this.data.reduced };
       this._bells = {};
       this._geo = null;
       this._fails = this._s.fails;
@@ -91,7 +92,10 @@ Component({
       this._v = null;
       this._seen = null;
       this._sent = null;
-      if (this._live) this.setData({ d: {}, run: null, still: null, notice: null });
+      this._hush = false;
+      if (this._dim) this._dim.free();
+      this._dim = null;
+      if (this._live) this.setData({ d: {}, run: null, still: null, notice: null, under: false, over: '', quake: '' });
     },
 
     /* ---------- 流程 ---------- */
@@ -115,15 +119,20 @@ Component({
       v.parts.forEach((p) => { d[p.name] = dress(p, run, this.data.page || {}); });
       GEO.forEach((name) => { if (d[name]) d[name].geo = this._geo || null; });
       const { pet: who, still, notice, wait } = v;
-      const now = { run, d, calm: v.parts.some((p) => p.calm), gone: v.parts.some((p) => p.hidden), who, still, notice, wait };
+      const { scene, step } = this._s, kept = scene !== 'quiz' || !step ? this.data.kept : step === 'back';   // 倒着收回去的题壳不拆，再点开还记得做过的几步；做完才拆
+      const under = !!this._hush && v.scene === 'quiz' && !!d['run-ball']; // 球一出来题先退下去，球一走题马上露出来
+      if (d['run-feel']) Object.assign(d['run-feel'], { tint: this._tint(d['run-feel'].event), under: under || (v.scene === 'quiz' && (v.step === 'leave' || v.step === 'back')) });
+      const over = v.scene === 'quiz' && d['run-ball'] ? (this._hush ? 'on' : 'bye') : '';
+      const now = { run, d, kept, under, over, gone: v.parts.some((p) => p.hidden), who, still, notice, wait, back: !!this._s.back };
       const after = () => { if (this._v === v) this._after(v); };
-      if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData({ run, d, calm: now.calm, gone: now.gone, who, still, notice, wait }, after);
+      if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData({ run, d, kept, under, over, gone: now.gone, who, still, notice, wait, back: now.back }, after);
       else {
         if (d['run-duel'] && this._s.reads !== this._reads) this.setData({ run }); // 重读完了，内容没变也让骰子知道，不用干等
         after();
       }
       this._reads = this._s.reads;
       this._ring();
+      this._watch();
       this._warm();
     },
     /* ---------- 骰子提前备好 ---------- */
@@ -165,12 +174,38 @@ Component({
         });
       });
     },
+    // 圆形句号：心和星跟着题的字色，翻没翻色都是，网页 feel.js:36 也是。一件事从头到尾用一个颜色
+    _tint(event) {
+      if (event && event.id !== this._inkOf) {
+        const shell = this.selectComponent('#q-shell');
+        this._inkOf = event.id;
+        this._ink = shell && shell.data.kind === 'choice-dot' ? shell.data.ink || skin(this.data.look, this.data.pal).ink : '';
+      }
+      return this._ink || '';
+    },
+    // 题壳收好、开始读回复时不另外说，看它自己的 st.read
+    _watch() {
+      const on = () => this._s && this._live && !this._away && this._s.scene === 'quiz' && !this._s.read && !this._s.step;
+      if (this._eye || !on()) return;
+      this._eye = canvasClock(null);
+      this._eye.wait(48).then((ok) => {
+        if (!ok) return;
+        this._shut();
+        if (!on()) return;
+        const shell = this.selectComponent('#q-shell');
+        if (shell && shell.data.st && shell.data.st.read) {
+          const q = shell._m ? shell._m.view() : {};
+          this._go({ type: 'seen', what: 'read', clean: q.kind !== 'story' && !!(q.receipt && q.receipt.all) && !q.wrongs });
+        } else this._watch();
+      });
+    },
+    _shut() { if (this._eye) this._eye.free(); this._eye = null; },
     _after(v) {
       if (v.fails !== this._fails) {
         this._fails = v.fails;
         v.parts.forEach((p) => { if (HANDS.includes(p.name)) this._call(p.name, 'fail', [v.why]); });
       }
-      const geo = v.parts.some((p) => p.name === 'run-duel') ? this._call('run-duel', 'geo') : v.scene === 'ball' ? { pet: this._pet('box') } : null;
+      const geo = v.parts.some((p) => p.name === 'run-duel') ? this._call('run-duel', 'geo') : v.parts.some((p) => p.name === 'run-ball') ? { pet: this._pet('box') } : null;
       if (geo !== undefined && !same(geo, this._geo)) { this._geo = geo; this._paint(); }
     },
     _report() {
@@ -190,7 +225,7 @@ Component({
       want.forEach((t) => {
         if (this._bells[t.key]) return;
         this._bells[t.key] = canvasClock(null);
-        this._bells[t.key].wait(t.ms).then((ok) => {
+        this._bells[t.key].wait(t.do === 'leave' && this._s.back && this.data.reduced ? 200 : t.ms).then((ok) => { // 减弱动态 200 毫秒就淡完了
           if (!ok || !this._s) return;
           if (!t.part || t.do) this._go({ type: 'tick', key: t.key });
           else if (!this.selectComponent(idOf(t.part))) this._go({ type: 'broken', part: t.part });
@@ -198,7 +233,7 @@ Component({
       });
     },
     _mute(k) { this._bells[k].free(); delete this._bells[k]; },
-    _quiet() { Object.keys(this._bells || {}).forEach((k) => this._mute(k)); },
+    _quiet() { this._shut(); Object.keys(this._bells || {}).forEach((k) => this._mute(k)); },
 
     /* ---------- 出错和断网 ---------- */
     _listen() {
@@ -231,14 +266,35 @@ Component({
     /* ---------- 子组件 ---------- */
     onAct(e) { if (this._s) this._go({ type: 'act', name: e.detail.type, payload: e.detail.payload }); },
     onDone(e) { if (this._s) this._go({ type: 'done', part: e.currentTarget.dataset.part, detail: e.detail }); },
-    onFeel(e) { haptic.play(e.detail.name); },
+    onFeel(e) {
+      haptic.play(e.detail.name);
+      // 题里的东西真的坏掉了：掉心、抖、红边都从这一下开始
+      if (this._s && e.detail.name === 'wrong' && e.currentTarget.dataset.part === 'q-shell') this._go({ type: 'seen', what: 'wrong' });
+    },
+    // run-feel 碰不到题，抖和让字由这里做；平时抖的是故事那一页
+    onStage(e) {
+      const { type, ms } = e.detail;
+      const quiz = this._s && this._s.scene === 'quiz';
+      if (type === 'shake' && quiz) this.setData({ quake: this.data.quake === 'a' ? 'b' : 'a' });
+      else if (type === 'shake') this.triggerEvent('page', { type: 'shake', payload: {} });
+      else if (type === 'dim' && quiz) { if (!this._dim) this._dim = createDim(); this._dim.run(this.selectComponent('#q-shell'), ms); }
+    },
     onOverflow(e) { this.triggerEvent('page', { type: 'overflow', payload: e.detail }); },
     onPress(e) { if (this._s) this._go({ type: 'press', on: e.currentTarget.dataset.on, do: e.currentTarget.dataset.do }); },
     // 盖在上面的组件要骰子或宠物做事：掷骰时交给 run-duel，恢复球时交给角落里的宠物，退字交给故事页
     onCue(e) {
       const { who, do: what, args } = e.detail;
-      if (who === 'page') this.triggerEvent('page', { type: what, payload: { on: args[0] } });
+      if (who === 'page') {
+        if (what === 'quiet') { this._hush = args[0]; if (this._s && this._s.scene === 'quiz') { this._doze(args[0]); this._paint(); } }
+        this.triggerEvent('page', { type: what, payload: { on: args[0] } });
+      }
       else if (this.data.d['run-duel']) { this._call('run-duel', 'cue', [who, what, args]); this._after(this._v); } else if (who === 'pet') this._pet(what, args);
+    },
+    // 球盖着的时候题别数那五秒，不然一露出来就自己示范；露出来从头数
+    _doze(on) {
+      const shell = this.selectComponent('#q-shell');
+      const nudge = shell && shell._nudge;
+      if (nudge && on) nudge.pause(); else if (nudge) { nudge.resume(); nudge.touch(); }
     },
     noop() {},
   },

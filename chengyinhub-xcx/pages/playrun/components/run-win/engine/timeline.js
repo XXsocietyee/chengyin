@@ -36,7 +36,9 @@ function plan(o) {
   const tOff = lucky ? tPull : tHead + 72, dark = o.quiet ? 1 : clamp((tFree + 8 - tOff) / 90, 0, 1);
   /* 交接：后面还要递线索，就提前把宠物让出去，落定到交接再加上那一段不超过 HAND；光照样演到 tEnd */
   const tHand = o.next > 0 ? Math.min(tEnd, Math.max(o.quiet ? 0 : tFree + turn, HAND - before - o.next)) : null;
-  const p = { kind, tier, ok, lucky, full, again, need, n: o.n, total: o.total, by: o.total - o.need, Q, before, loud, reach, n0, tRun, tHead, tFlip, tPull, tFree, turn, tail, tEnd, tPet, tOff, dark, tHand, right: !!o.right, pale: o.pale || 0, look: o.kind3 || 0, few: ok ? 0 : [0, 1.1, .8, .55, .45, .4][o.need - o.total] || .2, quiet: !!o.quiet, cues: [], shots: [], walk: null, warm: null };
+  const p = { kind, tier, ok, lucky, full, again, need, n: o.n, total: o.total, by: o.total - o.need, Q, before, loud, reach, n0, tRun, tHead, tFlip, tPull, tFree, turn, tail, tEnd, tPet, tOff, dark, tHand, late: 0, right: !!o.right, pale: o.pale || 0, look: o.kind3 || 0, few: ok ? 0 : [0, 1.1, .8, .55, .45, .4][o.need - o.total] || .2, quiet: !!o.quiet, cues: [], shots: [], walk: null, warm: null };
+  /* 输的时候一秒最多暗 1.1：开头那几下本来就暗得慢，从慢变快的那一刻起才开始限，所以比匀速晚一点 */
+  { const T = Math.max(200, tHead * .8); for (let t = 0; t <= T; t += 4) { const k = sm(0, T, t); p.late = Math.min(p.late, (.5 + .12 * k) * k - t / 1000 * 1.1); } }
   cues(p); lens(p); return p;
 }
 const headAt = (p, t) => { const Q = p.Q; if (!Q.last) { const u = clamp(t / (p.lucky ? p.tHead : p.tRun), 0, 1); return p.reach * (p.tier === 'crit' ? u * u : u); } if (t < p.tRun) return p.n0 * clamp(t / p.tRun, 0, 1); const u = (t - p.tRun) / Q.last, k = Math.floor(u); return Math.min(p.reach, p.n0 + k + sm(0, .75, u - k)); };
@@ -44,7 +46,8 @@ const headAt = (p, t) => { const Q = p.Q; if (!Q.last) { const u = clamp(t / (p.
 /* 什么时候做什么。who: pet / die / rival / feel / puff / tone。keep：跳过的时候也得补上；其余的跳过就不做了 */
 function cues(p) {
   const { ok, tier, lucky, kind, Q, tFree, tHead, tOff, tFlip, tPull, right, loud, tPet } = p, tEnd = p.tHand == null ? p.tEnd : p.tHand - 20, L = p.cues, add = (t, who, what, a, keep) => L.push({ t, who, what, a: a || [], keep: !!keep });
-  const pose = (t, k, f, flip) => add(t, 'pet', 'pose', [k, f, { flip: !!flip }]), act = (t, k) => add(t, 'pet', 'act', [k]), sq = (t, v) => add(t, 'pet', 'squash', [v]), ln = (t, v) => add(t, 'pet', 'lean', [v]), hop = (t, v) => add(t, 'rival', 'hop', [v]), feel = (t, n) => add(t, 'feel', n), sag = (t, v) => add(t, 'sag', v);
+  /* 网页写了左右翻，画出来却没翻（翻的时候位置已经算完了），只有光是按翻过来照的。照画出来的样子来：不翻，turn 只给光用 */
+  const pose = (t, k, f, turn) => { add(t, 'pet', 'pose', [k, f, { flip: false }]); L[L.length - 1].turn = !!turn; }, act = (t, k) => add(t, 'pet', 'act', [k]), sq = (t, v) => add(t, 'pet', 'squash', [v]), ln = (t, v) => add(t, 'pet', 'lean', [v]), hop = (t, v) => add(t, 'rival', 'hop', [v]), feel = (t, n) => add(t, 'feel', n), sag = (t, v) => add(t, 'sag', v);
   const mine = tier === 'crit' || tier === 'big' ? 'big' : lucky ? 'luck' : tier === 'edge' ? 'close' : ok ? 'win' : 'lose';   // 掷出 20 落定时骰子已经响过 crit，这里是大胜那一下
   if (p.quiet) { add(0, 'die', 'glow', [tier === 'crit' ? 'crit' : lucky ? 'luck' : ok], true); if (lucky) add(0, 'tone', 'gold', [], true); if (ok) add(0, 'rival', 'off', [], true); act(0, ok ? 'sad' : 'cheer'); add(0, 'feel', mine, [], true); p.last = ['act', ok ? 'sad' : 'cheer']; return; }
   /* 光一格一格走过去，手里跟着轻轻响；最后两格重一点 */
@@ -74,7 +77,7 @@ function cues(p) {
     const a = tFree, room = tEnd - a - 20; add(a, 'die', 'glow', [false], true); add(a, 'feel', 'lose', [], true); pose(a + 60, 'idle', 24); sq(a + 60, 1.6);
     if (p.again) { pose(a + 520, 'sniff', 10, right); pose(a + 900, 'idle', 21); sq(a + 900, 1); p.last = ['pose', 'idle', 21, { flip: false }]; }
     else if (kind === 'end') { const z = Math.min(1, room / 1800), at = m => a + m * z; pose(at(270), 'sniff', 18, !right); add(at(270), 'shiver', 26); add(at(560), 'shiver', 0); act(at(560), 'cheer'); sq(at(560), -4); add(at(560), 'pet', 'hop', [1.4]); hop(at(560), 8);
-      pose(at(1130), 'idle', 7); sq(at(1130), -1.4); act(at(1290), 'walkf'); p.walk = [at(1290), at(1720)]; pose(at(1720), 'sniff', 5, right); sq(at(1720), -1.6); feel(at(1720), 'gain'); p.warm = at(1720); p.last = ['pose', 'sniff', 5, { flip: right }]; }   // 收住，走过来，把它那点光分你
+      pose(at(1130), 'idle', 7); sq(at(1130), -1.4); act(at(1290), 'walkf'); p.walk = [at(1290), at(1720)]; pose(at(1720), 'sniff', 5, right); sq(at(1720), -1.6); feel(at(1720), 'gain'); p.warm = at(1720); p.last = ['pose', 'sniff', 5, { flip: false }]; p.turn = right; }   // 收住，走过来，把它那点光分你
     else { const z = Math.min(kind === 'first' ? .6 : .62, room / 1920), at = m => a + m * z; pose(at(520), 'sniff', 18, !right); add(at(520), 'shiver', 26); add(at(980), 'shiver', 0); sq(at(980), -4); act(at(1090), 'cheer'); add(at(1090), 'pet', 'hop', [2.4]); hop(at(1090), 8); pose(at(1900), 'idle', 7); sq(at(1900), -1.2); p.last = ['pose', 'idle', 7, { flip: false }]; }
   }
   L.forEach((c, i) => { c.i = i; }); L.sort((x, y) => x.t - y.t || x.i - y.i);
@@ -101,7 +104,7 @@ function at(p, t) {
   if (p.quiet) { /* 减弱动态：直接是结果。光已经铺开，或停在差的那几格 */
     Object.assign(u, { heat: ok ? 1 : .2, hers: ok ? 0 : 1, off: ok ? 1 : 0, op: 1, head: reach, ember: ok ? 0 : 1, dim: .45, ka: ok ? .8 : .2, kb: ok ? 0 : .9, petHers: ok ? 0 : .9 });
     if (ok) Object.assign(u, { t: 9, R: 60, lit: lucky ? .3 : .7, on: .7, core: .5 }); if (lucky) Object.assign(u, { au: full ? 1.3 : 1, aR: 90, bk: need }); if (tier === 'crit') Object.assign(u, { beams: 1.6, spin: .556, glo: .5 }); return u; }
-  const soft = v => ok ? v : Math.min(v, t / 1000 * 1.1), hd = headAt(p, t);   // 输的时候慢慢暗，不砸你一下
+  const soft = v => ok ? v : Math.min(v, t / 1000 * 1.1 + p.late), hd = headAt(p, t);   // 输的时候慢慢暗，不砸你一下
   if (lucky && t < tFree) { /* 先输掉：光走不了几格就灭。然后它那颗的光倒着流回来，流到你那颗里变成金的 */
     const d0 = sm(0, 260, t), out0 = sm(tHead, tFlip, t), f = clamp((t - tFlip) / Q.pull, 0, 1), pull = f * f * (1.6 - .6 * f), got = sm(tPull, tPull + 90, t), rest = 1 - pull;
     u.op = d0 * (1 - .75 * got); u.head = hd * (1 - out0); u.bk = need * pull; u.bright = .55 + .75 * sm(0, .1, f); u.dim = (.6 + .1 * out0 + .12 * got) * d0; u.ka = .2 * (1 - out0) + .62 * pull * (1 - .55 * got); u.core = .16 * (1 - out0) + .62 * pull * (1 - .35 * got); u.heat = .12 * (1 - out0) + .8 * pull;

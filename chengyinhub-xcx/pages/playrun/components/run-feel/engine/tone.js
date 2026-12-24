@@ -9,6 +9,6 @@ const back = c => mix(c, '#000000', .34);
 function tone(look, pal, over) {
   const s = skin(look, pal), o = over || {}, own = hex(o.tint) ? o.tint : '', bg = hex(o.bg) ? o.bg : s.bg, green = s.look === 'cyber' ? NEON : LUCK;
   const c = v => own || v;
-  return Object.assign({ look: s.look, bg, ink: own || s.ink, hp: c(HP), luck: c(green), sta: c(STA), nova: seen(s.luck[4], bg), spark: SPARK }, FIX);
+  return Object.assign({ look: s.look, bg, ink: s.ink, hp: c(HP), luck: c(green), sta: c(STA), nova: seen(s.luck[4], bg), spark: SPARK }, FIX);
 }
 module.exports = { tone, con, back };

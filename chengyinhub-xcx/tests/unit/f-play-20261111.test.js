@@ -1,5 +1,6 @@
 // f-play(2026-11-11):游戏能玩 —— 三条进入路径走查里修掉的缺陷,每条一组断言。
 const test = require('node:test');
+const { playWxml } = require('../lib/play-wxml.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -97,7 +98,7 @@ for (const kind of ['coinflip', 'diceroll']) {
 }
 
 test('顶部缺图:主题开场标题卡后面压主题封面(原型 gp-start),封面链与本页其他底图同一口径', () => {
-  const wxml = read('pages/play/index.wxml');
+  const wxml = playWxml();
   const intro = wxml.slice(wxml.indexOf('<view class="st-intro '), wxml.indexOf('<view class="st-intro__go"'));
   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」—— 有外观的主题开场是原型「出发前」(无封面),封面版只留给没外观的老主题(!storyIntro.brief)
   assert.match(intro, /<view class="st-intro__bg" wx:if="\{\{!storyIntro\.brief && \(topicCover \|\| chapter\.cover\)\}\}" aria-hidden="true"><image class="st-intro__im" src="\{\{img\.fit\(topicCover \|\| chapter\.cover, imgCtx, 'hero', true\)\}\}" data-raw="\{\{topicCover \|\| chapter\.cover\}\}" binderror="onImgRenditionError" webp="\{\{true\}\}" mode="aspectFill" \/><\/view>/);
@@ -134,7 +135,7 @@ test('地点卡距离跟着定位走:开着的卡每一跳重算,走到站上不
 });
 
 test('V3-08 选章弹窗不在「没走完才显示」的块里:走完一局后「切换章节」能真的弹出来;城市定向多章也有入口', () => {
-  const wxml = read('pages/play/index.wxml');
+  const wxml = playWxml();
   // proto/pop-1208:选章改成原型的居中弹窗(walk.js「切换章节」pop--list),位置要求不变
   const pick = wxml.indexOf('<proto-pop id="chpick" class="{{lookClass}}" show="{{chapterPick.show}}"');
   const gate = '<block wx:if="{{!screen && (!allDone || canContinueGames) && !emptyTip && !loading && !chapterFull}}">';
@@ -147,7 +148,7 @@ test('V3-08 选章弹窗不在「没走完才显示」的块里:走完一局后�
 });
 
 test('V3-09 选章每行带完成态:已完成写「已完成」,未解锁压暗,判据与 onPickChapter 同一个 chapterReadState', () => {
-  const wxml = read('pages/play/index.wxml');
+  const wxml = playWxml();
   // proto/pop-1208:原型选章是 pop--list 的一列按钮,状态由 chapterPickActs 写在行尾(原来写在 chpick__sub 模板里)
   assert.match(wxml, /<proto-pop id="chpick"[^>]* list [^>]*acts="\{\{chapterPick\.acts\}\}"[^>]*bind:action="onPickChapterAct"/);
   const { chapterPickActs } = require('../../pages/play/utils/play-stage-pops.js');
@@ -199,7 +200,7 @@ test('V3-05 进度游标看得见:用药丸自己的字色(--lk-bg)而不是与�
   assert.match(bar, /background: var\(--lk-bg, #000000\)/, '游标与药丸底色对比 = 数字的对比');
   assert.doesNotMatch(bar, /--lk-a/);
   assert.match(bar, /height: 6rpx/);
-  assert.match(read('pages/play/index.wxml'), /<view class="theme-gpill__i" style="transform:scaleX\(\{\{doneCount \/ total\}\}\)"><\/view>/);
+  assert.match(playWxml(), /<view class="theme-gpill__i" style="transform:scaleX\(\{\{doneCount \/ total\}\}\)"><\/view>/);
 });
 
 test('V3-11 相册试玩不再死循环:advanced-game 对同一个打开着的节点只开局一次,关掉再开 / 换节点照旧重开', () => {

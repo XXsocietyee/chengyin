@@ -10,3 +10,4 @@
 - 交成了：把新的一局放进 `run`（`stat` 有了、`phase` 变了），它收场，260 毫秒后 `done {hp, sta, luck}`（服务器记下的那份）。
 - `cue`：`cam.to({dz, dx})`（从镜头原来的地方算，不是在现在的上面加）；`die` 的 `glow heat luck turn`；`pet` 的 `act hop`。`feel`：`tick drag press`；接折纸时还有一下 `clue`。
 - z-index 47，没有画布。用了 `../run-open/engine/` 里的几个文件，两个目录要一起带。
+- 按返回：`data.back` 为真，先发一次 `act keep {part:'points', state}`（拨到哪），再往下退掉。总控存着，再打开时放进 `data.kept`；不是同一局、同一掷就不认。

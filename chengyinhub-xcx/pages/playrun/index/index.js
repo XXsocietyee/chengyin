@@ -21,6 +21,7 @@ Page({
     const job = visit.now();
     if (!job) return;
     this._later = [];
+    this._job = job;
     const { look, pal, pet, page, start, state } = job;
     this.setData({ job: { look, pal, pet, page }, bg: skin(look, pal).bg, story: storySky(), reduced: readReducedMotion() }, () => {
       if (visit.now() !== job) return; // 还没画好就走了
@@ -40,14 +41,16 @@ Page({
     const { onPage } = job;
     this._stage.stop();
     visit.close(state, !this._over);
+    this._gone = true;
     this._later.forEach(onPage);
   },
   onView({ detail }) {
     if (STORY.includes(detail.scene) && detail.scene !== 'boot') this._leave();
   },
   onStagePage({ detail }) {
-    if (!LATER.includes(detail.type)) {
-      visit.now().onPage(detail);
+    // 页面收了，总控还在等的那次请求才回来：照样交给故事页
+    if (this._gone || !LATER.includes(detail.type)) {
+      this._job.onPage(detail);
       return;
     }
     this._later.push(detail);

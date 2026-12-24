@@ -103,7 +103,7 @@ test('B6/B7/B9 联系主办 / 商家:没有号码整行不出,号码不进文案
 
 test('游玩页模板:两张全屏层挂在游玩页上,菜单第一行是联系,W8 对局面板与守卫读数已撤', () => {
   const dir = path.join(__dirname, '../../pages/play');
-  const wxml = fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8');
+  const wxml = require('../lib/play-wxml').playWxml();
   const overlaysWxml = fs.readFileSync(path.join(dir, 'play-overlays.wxml'), 'utf8');
   assert.match(wxml, /<include src="play-overlays.wxml" \/>/);
   assert.doesNotMatch(wxml, /orient-lifecycle\.wxml/);

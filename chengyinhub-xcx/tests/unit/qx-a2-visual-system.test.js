@@ -1,6 +1,7 @@
 // qx-a2(2026-11-09 走查 V3)视觉系统:弹层底、扫码图标、开关绿、底栏图标对、图标居中、帖文字号。
 // 每条都带负控:把改动撤回去,同一条断言必须判红。
 const test = require('node:test')
+const { playWxml } = require('../lib/play-wxml.js')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
@@ -62,7 +63,7 @@ test('V3-19 扫码图标跟宿主文字色走(mask + currentColor),不再烤死 
   assert.match(gen, /\('scan',\s*'IC\.scan',\s*'currentColor'/)
   assert.match(gen, /masked = color == 'currentColor'/)
   // 唯一使用处在暗色抽屉行,行的 color 是灰
-  assert.match(read('pages/play/index.wxml'), /class="dic pic pic--scan"/)
+  assert.match(playWxml(), /class="dic pic pic--scan"/)
   assert.match(rule(read('style/proto-sheet.wxss'), '.dic'), /color:#8A93A0/)
 })
 

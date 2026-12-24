@@ -3,6 +3,7 @@ const base = require('../../../core/base-behavior.js');
 const { petOf } = require('../../../core/pet.js');
 const { moves, lines } = require('./moves.js');
 
+const keyed = (list) => list.map((t, k) => ({ k, t }));   // wx:key 要取得到、不重复
 Component({
   behaviors: [base],
   properties: { page: { type: Object, value: null }, part: { type: String, value: '' }, result: { type: Object, value: null }, mode: { type: String, value: '' } },
@@ -16,7 +17,7 @@ Component({
       if (!this._on || !this.data.run) return;
       this._moves = moves(part, d, this.data.run);
       if (part === 'run-feel') { this._moves.forEach((m) => this.fireDone(m.detail)); return; }
-      this.setData({ small: part === 'run-pet', rows: lines(part, d, this.data.run), btns: this._moves.map((m) => (part === 'run-pet' ? petOf(this.data.pet).name : m.text)) });
+      this.setData({ small: part === 'run-pet', rows: keyed(lines(part, d, this.data.run)), btns: keyed(this._moves.map((m) => (part === 'run-pet' ? petOf(this.data.pet).name : m.text))) });
     },
     onTap(e) {
       const m = this._moves[e.currentTarget.dataset.i];
