@@ -2071,9 +2071,10 @@ Page({
       // 三个终态都要把按钮态收回去,否则暂停图标会一直亮着
       ctx.onPlay(() => { audioSession.keepAwake('chapAudio', true); this._duckBgm('chap', true); });
       ctx.onPause(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); });
-      ctx.onEnded(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); this.setData({ 'chapStory.playing': false }); });
-      ctx.onStop(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); this.setData({ 'chapStory.playing': false }); });
-      ctx.onError(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); this.setData({ 'chapStory.playing': false }); });   // z23 静默
+      const idle = () => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); this.setData({ 'chapStory.playing': false }); };
+      ctx.onEnded(idle);
+      ctx.onStop(idle);
+      ctx.onError(idle);   // z23 静默
       this._chapAudio = ctx;
     }
     this._chapAudio.play();
@@ -2982,46 +2983,14 @@ Page({
       cyToast('身份状态暂未同步');
       return;
     }
-    this.setData({ 'gameModule.write': { status: 'submitting', requestId, message: '正在确认身份…' } });
-    if (!this._savePlayerPending(input)) {
-      this._failPlayerPendingSave(requestId, false);
-      return false;
-    }
-    const context = this._playerPendingContext();
-    gameSessionClient.submitAction('player', input).then((result) => {
-      if (!this._isPlayerPendingContextCurrent(context)) return;
-      if (this._handlePlayerAuthorityConflict(result)) return;
-      const conflictReload = result && result.reasonCode === 'GAME_STATE_CONFLICT';   // L01-075:成功 / 失败分支自己会重读
-      const pending = context.pending;
-      const applied = result && result.status === 'success'
-        && matchingPlayerTerminalReceipt(result, pending, 'APPLIED');
-      const failed = result && result.status === 'business-error'
-        && matchingPlayerTerminalReceipt(result, pending, 'FAILED');
-      if (applied) {
-        try {
-          this._clearPlayerPending();
-          const key = this._roleSeenKey(gameModule.activityId);
-          if (key) wx.setStorageSync(key, 1);
-        } catch (error) {}
-        cyToast.success('身份已确认');
-        this.setData({ 'roleCard.show': false, 'gameModule.write': { status: 'confirmed', requestId, message: '身份已确认' } }, () => this._loadPlayerGameModule());
-        return;
-      }
-      if (failed) {
-        this._loadPlayerGameModule();
+    return this._sendPlayerWrite(input, requestId, { submitting: '正在确认身份…', rejected: '身份确认未被接受', unknown: '身份确认中，请勿重复提交' }, () => {
+      try {
         this._clearPlayerPending();
-        this.setData({ 'gameModule.write': { status: 'error', requestId, message: result.message || '身份确认未被接受' } });
-        return;
-      }
-      if (conflictReload) this._loadPlayerGameModule();   // L01-075 冲突后只在仍未定时重读一次
-      this.setData({ 'gameModule.write': {
-        status: 'unknown', requestId,
-        canRetry: true,
-        message: (result && result.message) || '身份确认中，请勿重复提交',
-      } });
-    }).catch(() => {
-      if (!this._isPlayerPendingContextCurrent(context)) return;
-      this.setData({ 'gameModule.write': { status: 'unknown', requestId, message: '身份确认中，请勿重复提交', canRetry: true } });
+        const key = this._roleSeenKey(gameModule.activityId);
+        if (key) wx.setStorageSync(key, 1);
+      } catch (error) {}
+      cyToast.success('身份已确认');
+      return { 'roleCard.show': false, 'gameModule.write': { status: 'confirmed', requestId, message: '身份已确认' } };
     });
   },
 
@@ -3302,9 +3271,7 @@ Page({
   retryGameModule() { this._loadPlayerGameModule(); },
 
   submitPlayerChoice(e) {
-    if (!this._isPlayAccountCurrent()) return;
-    const gameModule = this.data.gameModule || {};
-    if (!gameModule.enabled || gameModule.write.status === 'submitting' || gameModule.write.status === 'unknown') return;
+    const gameModule = this._playerWriteModule(); if (!gameModule) return;
     const nodeId = Number(e.currentTarget.dataset.node) || 0;
     const choiceId = String(e.currentTarget.dataset.choice || '');
     const requestId = 'pg-' + gameModule.activityId + '-' + nodeId + '-' + Date.now();
@@ -3315,47 +3282,15 @@ Page({
       cyToast('这个选择暂时不能提交');
       return;
     }
-    this.setData({ 'gameModule.write': { status: 'submitting', requestId, message: '正在记录选择…' } });
-    if (!this._savePlayerPending(input)) {
-      this._failPlayerPendingSave(requestId, false);
-      return false;
-    }
-    const context = this._playerPendingContext();
-    gameSessionClient.submitAction('player', input).then((result) => {
-      if (!this._isPlayerPendingContextCurrent(context)) return;
-      if (this._handlePlayerAuthorityConflict(result)) return;
-      const conflictReload = result && result.reasonCode === 'GAME_STATE_CONFLICT';   // L01-075:成功 / 失败分支自己会重读
-      const pending = context.pending;
-      const applied = result && result.status === 'success'
-        && matchingPlayerTerminalReceipt(result, pending, 'APPLIED');
-      const failed = result && result.status === 'business-error'
-        && matchingPlayerTerminalReceipt(result, pending, 'FAILED');
-      if (applied) {
-        this._clearPlayerPending();
-        cyToast.success('选择已记录');
-        this.setData({ 'gameModule.write': { status: 'confirmed', requestId, message: '选择已记录' } }, () => this._loadPlayerGameModule());
-        return;
-      }
-      if (failed) {
-        this._loadPlayerGameModule();
-        this._clearPlayerPending();
-        this.setData({ 'gameModule.write': { status: 'error', requestId, message: result.message || '选择未被接受' } });
-        return;
-      }
-      if (conflictReload) this._loadPlayerGameModule();   // L01-075 冲突后只在仍未定时重读一次
-      this.setData({ 'gameModule.write': {
-        status: 'unknown', requestId, message: (result && result.message) || '结果待确认，请勿重复提交', canRetry: true,
-      } });
-    }).catch(() => {
-      if (!this._isPlayerPendingContextCurrent(context)) return;
-      this.setData({ 'gameModule.write': { status: 'unknown', requestId, message: '结果待确认，请勿重复提交', canRetry: true } });
+    return this._sendPlayerWrite(input, requestId, { submitting: '正在记录选择…', rejected: '选择未被接受', unknown: '结果待确认，请勿重复提交' }, () => {
+      this._clearPlayerPending();
+      cyToast.success('选择已记录');
+      return { 'gameModule.write': { status: 'confirmed', requestId, message: '选择已记录' } };
     });
   },
 
   submitPlayerTask(e) {
-    if (!this._isPlayAccountCurrent()) return;
-    const gameModule = this.data.gameModule || {};
-    if (!gameModule.enabled || gameModule.write.status === 'submitting' || gameModule.write.status === 'unknown') return;
+    const gameModule = this._playerWriteModule(); if (!gameModule) return;
     if (!(gameModule.availableActions || []).includes('PLAYER_SUBMIT')) return;
     const nodeId = Number(e.currentTarget.dataset.node) || 0;
     const taskCode = String(e.currentTarget.dataset.task || '');
@@ -3380,48 +3315,15 @@ Page({
       cyToast('本站任务暂时不能提交');
       return;
     }
-    this.setData({ 'gameModule.write': { status: 'submitting', requestId, message: '正在提交本站任务…' } });
-    if (!this._savePlayerPending(input)) {
-      this._failPlayerPendingSave(requestId, false);
-      return false;
-    }
-    const context = this._playerPendingContext();
-    gameSessionClient.submitAction('player', input).then((result) => {
-      if (!this._isPlayerPendingContextCurrent(context)) return;
-      if (this._handlePlayerAuthorityConflict(result)) return;
-      const conflictReload = result && result.reasonCode === 'GAME_STATE_CONFLICT';   // L01-075:成功 / 失败分支自己会重读
-      const pending = context.pending;
-      const applied = result && result.status === 'success'
-        && matchingPlayerTerminalReceipt(result, pending, 'APPLIED');
-      const failed = result && result.status === 'business-error'
-        && matchingPlayerTerminalReceipt(result, pending, 'FAILED');
-      if (applied) {
-        this._clearPlayerPending();
-        this._setPlayerTaskEvidence(nodeId, {
-          type: node.playerTask.inputType, ready: false, text: '', evidenceUrls: [], statusText: '',
-        });
-        const evidenceOnly = node.playerTask.inputType === 'PHOTO'
-          && node.playerTask.completionPolicy === 'EVIDENCE_ONLY';
-        cyToast(evidenceOnly ? '证据已记录' : '任务已提交', { icon: evidenceOnly ? 'none' : 'success' });
-        this.setData({ 'gameModule.write': {
-          status: 'confirmed', requestId,
-          message: evidenceOnly ? '证据已记录' : '任务已记录',
-        } }, () => this._loadPlayerGameModule());
-        return;
-      }
-      if (failed) {
-        this._loadPlayerGameModule();
-        this._clearPlayerPending();
-        this.setData({ 'gameModule.write': { status: 'error', requestId, message: result.message || '任务未被接受' } });
-        return;
-      }
-      if (conflictReload) this._loadPlayerGameModule();   // L01-075 冲突后只在仍未定时重读一次
-      this.setData({ 'gameModule.write': {
-        status: 'unknown', requestId, message: (result && result.message) || '提交结果待确认，请勿重复提交', canRetry: true,
-      } });
-    }).catch(() => {
-      if (!this._isPlayerPendingContextCurrent(context)) return;
-      this.setData({ 'gameModule.write': { status: 'unknown', requestId, message: '提交结果待确认，请勿重复提交', canRetry: true } });
+    return this._sendPlayerWrite(input, requestId, { submitting: '正在提交本站任务…', rejected: '任务未被接受', unknown: '提交结果待确认，请勿重复提交' }, () => {
+      this._clearPlayerPending();
+      this._setPlayerTaskEvidence(nodeId, {
+        type: node.playerTask.inputType, ready: false, text: '', evidenceUrls: [], statusText: '',
+      });
+      const evidenceOnly = node.playerTask.inputType === 'PHOTO'
+        && node.playerTask.completionPolicy === 'EVIDENCE_ONLY';
+      cyToast(evidenceOnly ? '证据已记录' : '任务已提交', { icon: evidenceOnly ? 'none' : 'success' });
+      return { 'gameModule.write': { status: 'confirmed', requestId, message: evidenceOnly ? '证据已记录' : '任务已记录' } };
     });
   },
 
@@ -3433,7 +3335,25 @@ Page({
         || input.expectedRevision !== gameModule.revision
         || !(gameModule.availableActions || []).includes(input.action)) return false;
     const requestId = input.requestId;
-    this.setData({ 'gameModule.write': { status: 'submitting', requestId, message: labels.submitting } });
+    return this._sendPlayerWrite(input, requestId, labels, (result, pending) => {
+      this._rememberPlayerReveal(result.receipt, pending);
+      this._clearPlayerPending();
+      cyToast(labels.success);
+      return { 'gameModule.write': { status: 'confirmed', requestId, message: labels.confirmed } };
+    });
+  },
+
+  /** 能不能再发一次玩家写入:账号没换、模块开着、上一次不在提交中 / 待确认。能就给出模块,不能给 null */
+  _playerWriteModule() {
+    if (!this._isPlayAccountCurrent()) return null;
+    const gameModule = this.data.gameModule || {};
+    return !gameModule.enabled || gameModule.write.status === 'submitting' || gameModule.write.status === 'unknown' ? null : gameModule;
+  },
+
+  /** 身份 / 选择 / 任务 / 提示与揭晓共用的提交:先存待确认凭据再发,按回执分 已生效 / 未被接受 / 结果未定。
+   *  words = { submitting, rejected, unknown };applied(result, pending) 做各自「已生效」那几步,返回要 setData 的内容。 */
+  _sendPlayerWrite(input, requestId, words, applied) {
+    this.setData({ 'gameModule.write': { status: 'submitting', requestId, message: words.submitting } });
     if (!this._savePlayerPending(input)) {
       this._failPlayerPendingSave(requestId, false);
       return false;
@@ -3444,43 +3364,26 @@ Page({
       if (this._handlePlayerAuthorityConflict(result)) return;
       const conflictReload = result && result.reasonCode === 'GAME_STATE_CONFLICT';   // L01-075:成功 / 失败分支自己会重读
       const pending = context.pending;
-      const applied = result && result.status === 'success'
-        && matchingPlayerTerminalReceipt(result, pending, 'APPLIED');
-      const failed = result && result.status === 'business-error'
-        && matchingPlayerTerminalReceipt(result, pending, 'FAILED');
-      if (applied) {
-        this._rememberPlayerReveal(result.receipt, pending);
-        this._clearPlayerPending();
-        cyToast(labels.success);
-        this.setData({
-          'gameModule.write': { status: 'confirmed', requestId, message: labels.confirmed },
-        }, () => this._loadPlayerGameModule());
+      if (result && result.status === 'success' && matchingPlayerTerminalReceipt(result, pending, 'APPLIED')) {
+        this.setData(applied(result, pending), () => this._loadPlayerGameModule());
         return;
       }
-      if (failed) {
+      if (result && result.status === 'business-error' && matchingPlayerTerminalReceipt(result, pending, 'FAILED')) {
         this._loadPlayerGameModule();
         this._clearPlayerPending();
-        this.setData({
-          'gameModule.write': { status: 'error', requestId, message: result.message || labels.rejected },
-        });
+        this.setData({ 'gameModule.write': { status: 'error', requestId, message: result.message || words.rejected } });
         return;
       }
       if (conflictReload) this._loadPlayerGameModule();   // L01-075 冲突后只在仍未定时重读一次
-      this.setData({ 'gameModule.write': {
-        status: 'unknown', requestId,
-        canRetry: true,
-        message: (result && result.message) || labels.unknown,
-      } });
+      this.setData({ 'gameModule.write': { status: 'unknown', requestId, message: (result && result.message) || words.unknown, canRetry: true } });
     }).catch(() => {
       if (!this._isPlayerPendingContextCurrent(context)) return;
-      this.setData({ 'gameModule.write': { status: 'unknown', requestId, message: labels.unknown, canRetry: true } });
+      this.setData({ 'gameModule.write': { status: 'unknown', requestId, message: words.unknown, canRetry: true } });
     });
   },
 
   requestPlayerHint(e) {
-    if (!this._isPlayAccountCurrent()) return;
-    const gameModule = this.data.gameModule || {};
-    if (!gameModule.enabled || gameModule.write.status === 'submitting' || gameModule.write.status === 'unknown') return;
+    const gameModule = this._playerWriteModule(); if (!gameModule) return;
     if (!(gameModule.availableActions || []).includes('PLAYER_HINT')) return;
     const nodeId = Number(e.currentTarget && e.currentTarget.dataset.node) || 0;
     const level = Number(e.currentTarget && e.currentTarget.dataset.level);
@@ -3526,9 +3429,7 @@ Page({
   },
 
   requestPlayerReveal(e) {
-    if (!this._isPlayAccountCurrent()) return;
-    const gameModule = this.data.gameModule || {};
-    if (!gameModule.enabled || gameModule.write.status === 'submitting' || gameModule.write.status === 'unknown') return;
+    const gameModule = this._playerWriteModule(); if (!gameModule) return;
     if (!(gameModule.availableActions || []).includes('PLAYER_REVEAL')) return;
     const nodeId = Number(e.currentTarget && e.currentTarget.dataset.node) || 0;
     const node = (gameModule.nodes || []).find((item) => item.nodeId === nodeId);
@@ -7748,13 +7649,17 @@ Page({
       that.submitPhoto(g.nodeId, pic);
     });
   },
-  submitPhoto(nodeId, pic) {
+  /** 拍照 / 作答 / 看答案三种写入的开头:页面还是这一局、没有别的写入在路上,才开一次 */
+  _openGameWrite() {
     const viewContext = this._legacyGameContext();
-    if (!this._isLegacyGameCurrent(viewContext)) return;
-    if (!this.beginGameWrite()) return;
+    if (!this._isLegacyGameCurrent(viewContext) || !this.beginGameWrite()) return null;
     const retryAttempt = this._retryGameAttempt || null;
     const context = this._beginRouteWriteContext('_gameWrite');
-    const isCurrent = () => this._isRouteWriteContextCurrent(context) && this._isLegacyGameCurrent(viewContext);
+    return { viewContext, retryAttempt, context, isCurrent: () => this._isRouteWriteContextCurrent(context) && this._isLegacyGameCurrent(viewContext) };
+  },
+  submitPhoto(nodeId, pic) {
+    const write = this._openGameWrite(); if (!write) return;
+    const { viewContext, retryAttempt, context, isCurrent } = write;
     let committed = false;
     let notSent = false;
     const that = this;
@@ -7814,12 +7719,8 @@ Page({
       this._locateThen(() => this.submitGame());   // 授权后用原答案接着提交
       return;
     }
-    const viewContext = this._legacyGameContext();
-    if (!this._isLegacyGameCurrent(viewContext)) return;
-    if (!this.beginGameWrite()) return;
-    const retryAttempt = this._retryGameAttempt || null;
-    const context = this._beginRouteWriteContext('_gameWrite');
-    const isCurrent = () => this._isRouteWriteContextCurrent(context) && this._isLegacyGameCurrent(viewContext);
+    const write = this._openGameWrite(); if (!write) return;
+    const { viewContext, retryAttempt, context, isCurrent } = write;
     let committed = false;
     let notSent = false;
     const attempt = { type: 'answer', nodeId: g.nodeId, answer, viewContext }; this._noteMine(g.nodeId, this._legacyMine(g, answer));   // STORY-FLOW 1211:完成卡写「你的答案」
@@ -8035,12 +7936,8 @@ Page({
     if (!this._retryGameAttempt && !this._revealOk) return cyModal.show({ title: '答案', content: '这一站记 0 分', confirmText: '查看',
       success: (res) => { if (res.confirm) { this._revealOk = true; this.revealAnswer(); } } });
     this._revealOk = false;
-    const viewContext = this._legacyGameContext();
-    if (!this._isLegacyGameCurrent(viewContext)) return;
-    if (!this.beginGameWrite()) return;
-    const retryAttempt = this._retryGameAttempt || null;
-    const context = this._beginRouteWriteContext('_gameWrite');
-    const isCurrent = () => this._isRouteWriteContextCurrent(context) && this._isLegacyGameCurrent(viewContext);
+    const write = this._openGameWrite(); if (!write) return;
+    const { viewContext, retryAttempt, context, isCurrent } = write;
     let committed = false;
     let notSent = false;
     const attempt = { type: 'puzzleReveal', nodeId: g.nodeId, viewContext };
