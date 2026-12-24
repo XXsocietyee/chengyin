@@ -68,3 +68,8 @@
 
 重拍（两份都先跑 `node tests/playrun/m5-0/gen.js`）：`node tests/playrun/hint-q/{film,wrong,look}.js --before 改以前那一份 --out ../docs/dice-audit/hint-q`
 
+## 测试
+- 新加 `tests/playrun/hint-q/` 四份：`hint`（每一步停 3 秒）、`wrong`、`few`、`starts`。`wrong`、`few` 在原样上跑过会红；`starts` 原样本来就够，不会红；`hint` 没拿原样整份跑。
+- tests/playrun 整个目录和 `dice/ak-10` 原样比：没有新红。`mem/leave` 两边都红；`story-entry/entry` 只在原样那遍红过一次。
+- 两条旧测试按这份任务书改了：`m5-8/dot`、`q-seen/story` 原来写「碰过再也不演」，现在是停手再演、最多两遍。
+- 用到这些组件的 45 份 unit 两边一样，都绿。`ci/xcx-check.sh` 两边都不过，红的逐条对过一样。
