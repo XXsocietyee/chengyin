@@ -140,9 +140,9 @@ test('故事页里掷骰的层：层级写死的数，fixed 不套 fixed，盖�
   ROOT.forEach((c) => named(c).forEach((x) => { assert.equal(x.up.length, 0, c + ' 要直接挂在页面根上'); assert.ok(fixed(x.n), c); }));
   const lost = named(TOP); assert.equal(lost.length, 1); assert.deepEqual(lost[0].up.map((n) => n.attrs.class.split(' ')[0]), ['play'], '挂到根上就会压住章节门、背包'); assert.ok(fixed(lost[0].n));
   IN.concat(FLOW).forEach((c) => named(c).forEach((x) => { assert.ok(!fixed(x.n), c); assert.ok(x.up.some((n) => has(n, 'chfull')), c + ' 在故事页里面'); }));
-  const z = (c) => +last(PCSS[c], 'z-index'), got = L.find((x) => x.n.tag === 'proto-sheets' && !x.up.length);
+  const z = (c) => +last(PCSS[c], 'z-index');
   assert.ok(z('dice-lost') > z('chfull') && z('dice-bar') > z('dice-stage'));
-  assert.ok(+last(got.d, 'z-index') > z('dice-stage'), '「获得」小卡的外壳要高过总控：写在组件里面的层级出不来');
+  assert.ok(!L.some((x) => x.n.tag === 'proto-sheets' && !x.up.length), '「获得」只出宠物模式自己那一张，页面根上不再放第二份');
 });
 test('.play 里面的弹层压不过根上的总控：手机上它们开着时总控要让开', () => {
   const stage = named('dice-stage').find((x) => x.n.kids.some((k) => k.tag === 'run-stage')), hid = /\{\{storyMap \|\| sky && \(((?:[^()])*)\)/.exec(stage.n.attrs.class); assert.ok(hid);

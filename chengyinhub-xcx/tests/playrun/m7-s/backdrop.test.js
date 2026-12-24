@@ -53,7 +53,7 @@ test('没开掷骰、城市、圣诞：不画', async () => {
 })
 
 test('真故事页：开了掷骰的赋值，重读不清空；没开的一直是空', async () => {
-  const look = { style: 'STARDUST', palette: 'RED' }
+  const look = { style: 'SURVIVAL', palette: 'DEFAULT' }
   const seen = async (dice) => {
     // 出发页自己也烘一张，按谁叫的来数
     const w = await open({ dice, look }); let made = 0
