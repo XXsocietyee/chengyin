@@ -137,6 +137,7 @@ function methods(req) {
     _applyBagRun(run, panel) {
       const was = this._bagRun, on = !!(run && run.enabled === true), job = this._bagJob;
       if (!on && !was) return;
+      if (!on && this.data.clueBook) this.setData({ clueBook: null });
       if (!was) this._bagBare = this.data.themeBag;
       this._bagRun = on ? { run, panel: panel || was.panel } : null;
       const same = on && was && was.run.sessionId === run.sessionId;
@@ -373,7 +374,7 @@ function methods(req) {
       this._themeLoading = loading;
       return loading;
     },
-    openThemeBackpack() { if (this._bagRun) this._applyBagRun(this._bagRun.run); this.setData({ themeBackpackOpen: true, themeBackpackTab: this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow || this.data.zeroHpView ? 'game' : 'items', themeBagError: '' }); return this.refreshThemeBackpack(); },
+    openThemeBackpack() { if (this._bagRun) { this._applyBagRun(this._bagRun.run); if (this.loadClueBook) this.loadClueBook(); } this.setData({ themeBackpackOpen: true, themeBackpackTab: this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow || this.data.zeroHpView ? 'game' : 'items', themeBagError: '' }); return this.refreshThemeBackpack(); },
     openThemeGameplay() { this.setData({ sessionToolsOpen: false, themeBackpackOpen: true, themeBackpackTab: (this.data.themeBag.planRows || []).length || this.data.themeBag.actionRows.length || this.data.themeBag.tradeTargets.length || this.data.themeBag.tradeRows.length || this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow ? 'game' : 'items', themeBagError: '' }); return this.refreshThemeBackpack(); },
     _applyThemeTeamView(player, projection) {
       this._applyThemeView(Object.assign({}, player, { scope: 'TEAM', sessionId: projection.sessionId,

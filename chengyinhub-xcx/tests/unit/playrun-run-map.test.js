@@ -79,8 +79,8 @@ test('走过的站照走的先后，缺经纬度的是 null', () => {
 
 /* ---------- 画：假显卡、假画布，记下传进去的每一个数 ---------- */
 const fake = () => { const log = []; const any = (name) => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 1 : any(k)), apply: () => any(name) });
-  const gl = new Proxy({ drawingBufferWidth: 585, drawingBufferHeight: 1266 }, { get: (o, k) => { if (k in o) return o[k]; if (/^[A-Z0-9_]+$/.test(k)) return k; return (...a) => { if (k === 'getProgramParameter') return a[1] === 'LINK_STATUS' ? true : 16; if (k === 'getShaderParameter') return true; if (k === 'getError') return 0; if (k === 'texImage2D' && a.length === 6 && a[5] && a[5].url) (a[5].gl ? (log.tex = log.tex || []) : (log.dead = log.dead || [])).push(a[5].url); if (k === 'isContextLost') return false; if (k === 'getActiveUniform') return { name: 'T L D Z F H K S Q SS V A B C G M w o P fw rt up tv ez'.split(' ')[a[1]] || 'x' }; if (k === 'getActiveAttrib') return { name: ['a', 'b', 'u', 'c', 'm'][a[1]] || 'x' }; if (/^(uniform|draw)/.test(k)) log.push(k + a.slice(1).join()); if (k === 'bufferData' && a[2] === 'DYNAMIC_DRAW') log.push(Array.from(a[1]).join()); if (k === 'deleteTexture') log.gone = (log.gone || 0) + 1; if (k === 'createTexture') log.made = (log.made || 0) + 1; return {}; }; } });
-  const make = (width, height) => { assert.ok(width <= 1365 && height <= 1365, `画布太大 ${width}×${height}`); let inked = false; const x = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'drawImage' ? (im) => { if (im.blank) return; if (im.gl) log.blank = (log.blank || 0) + 1; else { inked = true; if (im.url) (log.drew = log.drew || new Set()).add(im.url); } } : k === 'fillText' ? (s) => { (log.text = log.text || []).push(s); } : k === 'measureText' ? (s) => ({ width: String(s).length * 50 }) : k === 'getImageData' ? (a, b, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(inked ? 255 : 0) }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : /^create/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } }); return { width, height, getContext: () => x }; };
+  const gl = new Proxy({ drawingBufferWidth: 585, drawingBufferHeight: 1266 }, { get: (o, k) => { if (k in o) return o[k]; if (/^[A-Z0-9_]+$/.test(k)) return k; return (...a) => { if (k === 'getProgramParameter') return a[1] === 'LINK_STATUS' ? true : 16; if (k === 'getShaderParameter') return true; if (k === 'getError') return 0; if (/^tex(Sub)?Image2D$/.test(k) && a[a.length - 1] && a[a.length - 1].getContext) log.canvasUp = (log.canvasUp || 0) + 1; if (k === 'texImage2D' && a.length === 6 && a[5] && a[5].url) (a[5].gl ? (log.tex = log.tex || []) : (log.dead = log.dead || [])).push(a[5].url); if (k === 'isContextLost') return false; if (k === 'getActiveUniform') return { name: 'T L D Z F H K S Q SS V A B C G M w o P fw rt up tv ez'.split(' ')[a[1]] || 'x' }; if (k === 'getActiveAttrib') return { name: ['a', 'b', 'u', 'c', 'm'][a[1]] || 'x' }; if (k === 'texSubImage2D') log.push(k); if (/^(uniform|draw)/.test(k)) log.push(k + a.slice(1).join()); if (k === 'bufferData' && a[2] === 'DYNAMIC_DRAW') log.push(Array.from(a[1]).join()); if (k === 'deleteTexture') log.gone = (log.gone || 0) + 1; if (k === 'createTexture') log.made = (log.made || 0) + 1; return {}; }; } });
+  const make = (width, height) => { assert.ok(width <= 1365 && height <= 1365, `画布太大 ${width}×${height}`); let inked = false; const x = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'drawImage' ? (im) => { if (im.boom) throw new Error('boom'); if (im.blank) return; if (im.gl) log.blank = (log.blank || 0) + 1; else { inked = true; if (im.url) (log.drew = log.drew || new Set()).add(im.url); } } : k === 'fillText' ? (s) => { (log.text = log.text || []).push(s); } : k === 'measureText' ? (s) => ({ width: String(s).length * 50 }) : k === 'getImageData' ? (a, b, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(inked ? 255 : 0) }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : /^create/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } }); return { width, height, getContext: () => x }; };
   return { gl, make, log }; };
 const film = async (stops, o = {}) => { const f = fake(), [sw, sh] = o.size || [390, 844]; return { ...f, film: await open({ gl: f.gl, make: f.make, sw, sh, look: 'stardust', stops, sheets: { idle: Promise.resolve({}), cheer: Promise.resolve({}), walkf: Promise.resolve({}) }, cell: () => ({ w: 420, h: 420 }), pics: stops.map(() => Promise.resolve(null)), alive: () => true, wait: () => Promise.resolve(true), rest: () => Promise.resolve(), ...o }) }; };
 const some = (n, f) => Array.from({ length: n }, (_, i) => ({ name: `第${i + 1}站`, ...f(i) }));
@@ -115,13 +115,13 @@ test('一站经纬度都没有：不画，抛出去', async () => { await assert
 test('备到一半人走了：停手，贴图放干净', async () => { let n = 0; const f = fake(); await assert.rejects(open({ gl: f.gl, make: f.make, sw: 390, sh: 844, look: 'paper', stops: CASES['3 站'], sheets: {}, cell: () => ({}), pics: [null, null, null].map(() => Promise.resolve(null)), wait: () => Promise.resolve(true), rest: () => Promise.resolve(), alive: () => ++n < 3 })); assert.equal(f.log.gone, f.log.made); });
 
 /* ---------- 组件：点、切后台、收掉 ---------- */
-async function mount(data, reduced, img) {
+async function mount(data, reduced, img, until) {
   const f = fake(); let def, now = 1000, raf = [], drew = []; const real = Date.now, canvas = { width: 0, height: 0, getContext: () => f.gl, createImage: () => picture(true), requestAnimationFrame: (fn) => { raf.push(fn); return raf.length; }, cancelAnimationFrame: () => { raf = []; } };
   // 照手机的规矩：图认建它的那块画布。img(url) 给了就读得到，不给一律下不来
-  const made = [], picture = (gl) => { const im = { gl }; let src = ''; Object.defineProperty(im, 'src', { get: () => src, set: (u) => { src = u; if (u) setImmediate(() => { const got = img && img(u); if (got) { Object.assign(im, { url: u, width: 420, height: 420 }, got); if (im.onload) im.onload(); } else if (im.onerror) im.onerror(); }); } }); return im; };
+  const made = [], picture = (gl) => { const im = { gl }; let src = ''; Object.defineProperty(im, 'src', { get: () => src, set: (u) => { src = u; if (u) setImmediate(() => Promise.resolve(img && img(u)).then((got) => { if (got) { Object.assign(im, { url: u, width: 420, height: 420 }, got); if (im.onload) im.onload(); } else if (im.onerror) im.onerror(); })); } }); return im; };
   global.Component = (d) => { def = d; }; global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 3 }), createOffscreenCanvas: ({ width, height }) => { const c = f.make(width, height); c.createImage = () => picture(false); made.push(c); return c; } }; delete require.cache[require.resolve(D + '/index.js')]; require(D + '/index.js');
   const seen = [], c = { ...def.methods, data: { ...def.data, look: 'stardust', reduced: !!reduced, data, show: true }, setData(p, cb) { Object.assign(this.data, p); if (cb) cb(); }, triggerEvent: (n, d) => seen.push(n === 'act' ? d.payload.step : n), createSelectorQuery: () => ({ select: () => ({ fields: () => ({ exec: (cb) => cb([{ node: canvas }]) }) }) }) };
-  def.lifetimes.attached.call(c); for (let i = 0; i < 400 && !seen.length; i++) await new Promise((r) => setTimeout(r, 5));
+  def.lifetimes.attached.call(c); for (let i = 0; i < 1600 && !(until ? until(c) : seen.length); i++) await new Promise((r) => setTimeout(r, 5));
   Date.now = () => now; const tick = (ms) => { for (let t = 0; t < ms; t += 40) { now += 40; const q = raf; raf = []; q.forEach((fn) => fn()); } };
   return { c, def, seen, tick, canvas, drew, log: f.log, made, waiting: () => raf.length, late: (ms) => { now += ms; }, feed(d) { c.data.data = d; def.observers['show, data'].call(c, true, d); }, end() { Date.now = real; def.lifetimes.detached.call(c); delete global.Component; delete global.wx; } };
 }
@@ -144,15 +144,44 @@ test('组件：站图和宠物画得出来（手机上图认建它的画布）�
   const warns = warned(t), m = await mount({ ...PICS, warm: true, far: { src: 'far-big', tiny: 'far-tiny' } }, false, () => ({})); t.after(() => m.end());
   for (let i = 0; i < 400 && !(m.c._job && m.c._job.full); i++) await new Promise((r) => setTimeout(r, 5));
   assert.ok(m.c._job.full, '底没备好'); assert.equal(m.log.blank || 0, 0, '有图画过去是空的'); assert.deepEqual([...m.log.drew].sort(), ['pet-idle', 'pet-walkf', 'pic0', 'pic1', 'pic2']);
-  assert.ok(m.log.tex.includes('far-big')); assert.deepEqual(m.log.dead || [], [], '直接上贴图的图建错了画布'); assert.deepEqual(warns, []);
+  assert.ok(m.log.tex.includes('far-big')); assert.deepEqual(m.log.dead || [], [], '直接上贴图的图建错了画布'); assert.deepEqual(warns, []); assert.equal(m.log.canvasUp || 0, 0, '二维画布直接交给显卡了');
   m.end(); assert.ok(m.made.every((c) => c.width <= 1 && c.height <= 1), '画布没放掉');
 });
 test('组件：图读到了、画出来却是空的，当没取到：站牌写站名，宠物那个动作不要，报一行不写地址', async (t) => {
   const warns = warned(t), m = await mount({ ...PICS, warm: true }, false, (u) => ({ blank: u === 'pic1' || u === 'pet-walkf' })); t.after(() => m.end());
   for (let i = 0; i < 400 && !(m.c._job && m.c._job.full); i++) await new Promise((r) => setTimeout(r, 5));
   assert.ok(m.log.text.join('').includes('第2站'), '空图那一站没写站名');
-  assert.deepEqual(warns.sort(), ['[run-map] 宠物图画出来是空的', '[run-map] 站图画出来是空的']);
-  const reads = warns.length; m.c._begin(m.c._job); m.tick(4900); assert.ok(m.seen.includes('done')); assert.equal(warns.length, reads);
+  assert.deepEqual(warns.filter((s) => /空的/.test(s)).sort(), ['[run-map] 宠物画出来是空的', '[run-map] 站图画出来是空的']);
+  m.c._begin(m.c._job); m.tick(4900); assert.ok(m.seen.includes('done')); assert.equal(warns.filter((s) => /空的/.test(s)).length, 2);
+});
+
+const ready = async (f) => { for (let i = 0; i < 1000 && !f(); i++) await new Promise((r) => setTimeout(r, 5)); assert.ok(f(), '等不到'); };
+test('组件：二维画布读成像素数组传，透明的先乘好', async () => {
+  const sent = [], f = fake(), gl = new Proxy(f.gl, { get: (o, k) => (k === 'texSubImage2D' ? (...a) => sent.push(a[a.length - 1]) : o[k]) });
+  const make = (width, height) => { const c = f.make(width, height), x = c.getContext('2d'); return { width, height, getContext: () => new Proxy(x, { get: (o, k) => (k === 'getImageData' ? (a, b, w, h) => { const d = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < d.length; i += 4) d.set([200, 100, 51, 128], i); return { data: d }; } : o[k]) }) }; };
+  const m = await open({ gl, make, sw: 390, sh: 844, look: 'stardust', stops: CASES['3 站'], sheets: {}, cell: () => ({}), pics: [null, null, null].map(() => Promise.resolve(null)), alive: () => true, wait: () => Promise.resolve(true), rest: () => Promise.resolve() });
+  assert.ok(sent.length > 1); for (const d of sent) { assert.ok(d instanceof Uint8Array); assert.deepEqual([...d.slice(0, 4)], [100, 50, 26, 128]); } m.off();
+});
+test('组件：宠物那张画的时候抛错，当没有那一个，路线照走', async (t) => {
+  warned(t); const m = await mount({ ...PICS, warm: true }, false, (u) => ({ boom: u === 'pet-walkf' || u === 'pic1' })); t.after(() => m.end());
+  await ready(() => m.c._job && m.c._job.full); m.c._begin(m.c._job); m.tick(4900); assert.ok(m.seen.includes('done'), m.seen.join()); assert.ok(!m.seen.includes('fail')); assert.ok(m.log.text.join('').includes('第2站'));
+});
+test('组件：图一张都没到，点下去也能走；不带底图那份不等图', async (t) => {
+  const art = Object.fromEntries(['idle', 'cheer', 'walkf', 'walkr', 'walkb'].map((k) => [k, { url: `pet-${k}`, w: 420, h: 420 }]));
+  const warns = warned(t), f0 = performance.now(), m = await mount({ ...PICS, art, warm: true, far: { src: 'a', tiny: 'b' } }, false, () => new Promise(() => {}), (c) => c._job && c._job.bare); t.after(() => m.end());
+  const ms = Math.round(performance.now() - f0); t.diagnostic(`挂上到能走 ${ms} 毫秒`); assert.ok(m.c._job.bare && ms < 1500, `备了 ${ms} 毫秒`); assert.ok(!m.c._job.full);
+  m.c._begin(m.c._job); assert.deepEqual(m.seen, ['up']); assert.ok(m.c.data.ready); assert.deepEqual(warns, ['[run-map] 走了，备了不到 1 秒，不带底图']); m.tick(4900); assert.deepEqual(m.seen, ['up', 'done']);
+});
+test('组件：图晚到，走的时候不读画布不传图，停下来再补上', async (t) => {
+  warned(t); const come = [], m = await mount({ ...PICS, warm: true }, false, () => new Promise((ok) => come.push(ok))); t.after(() => m.end());
+  await ready(() => m.c._job && m.c._job.bare); m.c._begin(m.c._job); m.tick(400); come.forEach((ok) => ok({})); const sent = () => m.log.filter((s) => /^texSub/.test(s)).length;
+  const was = sent(); await new Promise((r) => setTimeout(r, 100)); m.tick(400); assert.equal(sent(), was, '走着就传了'); assert.ok(!(m.log.drew || new Set()).has('pet-idle'));
+  m.tick(4200); await ready(() => sent() > was && ['pet-idle', 'pic0'].every((u) => (m.log.drew || new Set()).has(u)));
+});
+test('组件：跳过报得出原因：没有 WebGL、没备好停在哪一步', async (t) => {
+  const warns = warned(t), m = await mount(DATA); t.after(() => m.end());
+  const job = m.c._job; m.c._close(); warns.length = 0; m.canvas.getContext = () => null; m.feed({ ...DATA }); await ready(() => m.seen.includes('fail')); assert.deepEqual(warns, ['[run-map] 跳过：没有 WebGL']);
+  warns.length = 0; m.seen.length = 0; const c = m.c; c._mount = (j) => { j.step = 'board'; }; m.feed({ ...DATA, warm: true }); assert.notEqual(c._job, job); c._begin(c._job); await ready(() => m.seen.includes('fail')); assert.deepEqual(warns, ['[run-map] 跳过：没备好，在画站牌']);
 });
 
 test('手机上看得见：不用 fixed，自己那一层铺满，开了 virtualHost', () => {

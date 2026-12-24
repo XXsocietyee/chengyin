@@ -143,6 +143,35 @@ class TopicPublicationProblemCollectorTest {
         org.mockito.Mockito.verifyNoInteractions(nodeMapper);
     }
 
+    /** 加值的条件用了主题里没有的标签、没登记的变量:说清是哪一条。自己掷完打的、登记过的都认。 */
+    @Test
+    void diceConditionsMustUseKeysTheTopicHas() {
+        CmsTopicNode one = new CmsTopicNode();
+        one.setId(1L); one.setName("失物招领处"); one.setSortId(1L);
+        CmsTopicNode two = new CmsTopicNode();
+        two.setId(2L); two.setName("旧站台"); two.setSortId(2L);
+        lenient().when(nodeMapper.selectCmsTopicNodeList(any(CmsTopicNode.class))).thenReturn(java.util.Arrays.asList(one, two));
+        com.chengyinhub.business.domain.CmsTopicChapter chapter = new com.chengyinhub.business.domain.CmsTopicChapter();
+        chapter.setId(11L); chapter.setSortId(1L);
+        chapter.setBlocksJson("[{\"type\":\"node\",\"key\":\"a\",\"nodeId\":1},{\"type\":\"text\",\"key\":\"p\",\"content\":\"一段\"},{\"type\":\"node\",\"key\":\"b\",\"nodeId\":2}]");
+        lenient().when(chapterMapper.selectCmsTopicChapterList(any())).thenReturn(Collections.singletonList(chapter));
+        com.chengyinhub.business.domain.ThemeStateKey known = new com.chengyinhub.business.domain.ThemeStateKey();
+        known.setTopicId(TOPIC_ID); known.setStateKey("relation.keeper"); known.setKeyType("relation");
+        lenient().when(keyMapper.selectByTopicId(TOPIC_ID)).thenReturn(Collections.singletonList(known));
+        CmsTopic topic = topic();
+        String rules = "{\"schemaVersion\":1,\"diceRun\":{\"enabled\":true,\"afterStop\":1,\"outcomeTags\":{\"mid\":{\"ok\":\"tag.lost_item_found\"}},"
+                + "\"advantageIf\":{\"end\":[{\"op\":\"HAS_TAG\",\"value\":\"tag.lost_item_found\"}]},"
+                + "\"mods\":[{\"label\":\"店主不信你\",\"value\":-1,\"when\":{\"op\":\"LT\",\"var\":\"relation.keeper\",\"value\":0}}]}}";
+        topic.setJourneyRulesJson(rules);
+        guard.assertThoughtRefsResolvable(topic);
+        topic.setJourneyRulesJson(rules.replace("relation.keeper", "relation.nobody"));
+        RuntimeException thrown = assertThrows(RuntimeException.class, () -> guard.assertThoughtRefsResolvable(topic));
+        assertTrue(thrown.getMessage().contains("加值第 1 条「店主不信你」") && thrown.getMessage().contains("relation.nobody"), thrown.getMessage());
+        topic.setJourneyRulesJson(rules.replace("\"value\":\"tag.lost_item_found\"", "\"value\":\"tag.never\""));
+        thrown = assertThrows(RuntimeException.class, () -> guard.assertThoughtRefsResolvable(topic));
+        assertTrue(thrown.getMessage().contains("结尾优势第 1 条") && thrown.getMessage().contains("tag.never"), thrown.getMessage());
+    }
+
     /**
      * 块内 NODE_COMPLETED 的坏引用:发布闸把定位尾巴拼进消息,预检把它拆成结构化定位,
      * 作者端才能跳到「哪一站、哪个玩法块、哪个字段」。

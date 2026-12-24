@@ -20,6 +20,9 @@ function rise(x, y, box) {
   return y;
 }
 
+/** 「我」抬起来了多少：圆和线头之间那根细杆的长度；贴着线头是 0 */
+const stem = (o) => Math.max(0, -o[1] - R);
+
 function beside(tl, L, { W, H, top, look, long }) {
   const FL = long ? LONG : FLAG;
   const pts = L.stopPts, end = pts.length - 1, n = Math.max(1, Math.ceil(tl.T_END / STEP) + 1), path = L.path.filter((_, i) => i % 3 === 0), on = (p) => p && p.x > -W && p.x < 2 * W && p.y > -H && p.y < 2 * H;
@@ -98,4 +101,4 @@ function wide(L, ov, W, H, top) {
 }
 /** 开场那一遍：时间线，镜头已经让开「跳过」 */
 const opening = (L, { W, H, quick, top = 0.6 }) => steer(RF.timeline(L, { W, H, quick, wide: (ov) => wide(L, ov, W, H, top) }), L, { W, H, top });
-module.exports = { beside, opening, chop, head, slide, frames, keep, under, away, move, R, PIN, DOT, LAB, FLAG, LONG };
+module.exports = { beside, opening, chop, head, slide, frames, keep, under, away, move, R, PIN, DOT, LAB, FLAG, LONG, stem };

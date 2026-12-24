@@ -25,3 +25,7 @@
 
 ## 骰子一路上发的事（两种骰子一样，和网页 die.js 顶上那段同名）
 `on((k, d) => …)`：`throw {power, up}` 出手 · `top` 到最高点 · `hit {i, k, wall, x, z, v}` 磕地（`i` 从 0 数，`k` 0～1 这一下多重、只会越来越小，`x z` 世界坐标，`v` 撞上去的速度）· `reach {ms}` 宠物该伸手了，`ms` 以后碰到 · `flick` 碰到了、又抛起来（之后的 `hit` 重新从 0 数）· `spin` 立着转 · `slow {near}` · `settle {n}`。原来的 `bounce {i, v}` 没有了，换成 `hit`。`spin` 只有 WebGL 那种有。
+
+## 两颗一起掷 `engine/pair.js`
+`pair(S, 主, 副)`：两颗都由 `makeDie`（或 `makeFilm`、`flatDie`）做好再接上。以后只跟主的说话，`land(n, {other})` 的 `other` 是副的点数，不给就只剩一颗。主的 `free()` 连副的一起收。立体的两颗从松手到停死一起往后算好再放，中间真的会碰；放图的、平面的不走物理，一左一右贴着走。
+`tip()`：掷出 1，磕一下歪倒、暗下去，`reset`、`grab`、`turn` 就正。

@@ -53,12 +53,33 @@ server.listen(0, '127.0.0.1', async () => {
         ok('填了大词：排错以后重进还在，重新来过就收掉', !none(w1) && !none(w2) && w3.data.judges[7005].seq === 2 && none(w3) && none(w4)) }
       await again(6); const e = await pl(7, ['a', '2'], q3)
       ok('次数用完就不能再判，也不能再来', e.data.judges[7002].left === 0 && (await pl(8, ['a', '1'], q3)).errorCode === 'DR_ENDED' && (await again(8)).errorCode === 'DR_ENDED') }
+    { const q = { topicId: 21 }; await dev('dice?n=14,3,4,5'); await post('start', q); await post('points', { ...q, hp: 4, sta: 7, luck: 3 })
+      const t1 = await post('touch', { ...q, stop: 1 }), t2 = await post('touch', { ...q, stop: 1 })
+      ok('摸一件：扣一点幸运，重发一样；没轮到、参数不对不收', t1.data.next === 2 && t1.data.touched[0].got === 'next' && t1.data.stat.luck === 2 && !t1.data.canTouch && t1.data.log[0].text === '摸到的 -1' && JSON.stringify(t1.data) === JSON.stringify(t2.data) && (await post('touch', { ...q, stop: 2 })).errorCode === 'DR_ORDER' && (await post('touch', q)).errorCode === 'DR_BAD_REQUEST')
+      for (let i = 0; i < 3; i++) await dev('stop?kind=image&topicId=21')
+      await dev('dice?n=7'); const m = await post('roll', { ...q, at: 'mid' }), n1 = await post('nudge', { ...q, at: 'mid', seq: 0 }), n2 = await post('nudge', { ...q, at: 'mid', seq: 0 })
+      ok('下一掷加上摸来的 2 点；差一点花幸运补上，支线照开，重发一样', m.data.mid.total === 15 && m.data.next === 0 && m.data.mid.canNudge && n1.data.mid.ok && n1.data.mid.total === 16 && n1.data.side && n1.data.stat.luck === 1 && n1.data.log[0].text === '差一点，补上 -1' && JSON.stringify(n1.data) === JSON.stringify(n2.data))
+      ok('定了不能再加；没带 seq 不收', (await post('nudge', { ...q, at: 'mid', seq: 1 })).errorCode === 'DR_SETTLED' && (await post('nudge', { ...q, at: 'mid' })).errorCode === 'DR_BAD_REQUEST')
+      await dev('dice?n=4'); const g = await post('touch', { ...q, stop: 4 }), u = await post('item', { ...q, stop: 4, do: 'drop', from: 'touch' })
+      ok('摸到小东西，用现有的 item 丢掉', g.data.touched[1].id === 'plaster' && g.data.items.length === 1 && g.data.items[0].from === 'touch' && g.data.items[0].name === '创可贴' && u.data.items.length === 0) }
     ok('没开掷骰的主题', (await get('topicId=0')).data.enabled === false && (await post('start', { topicId: 0 })).errorCode === 'DR_OFF')
     { const q = { topicId: 9 }; await dev('dice?n=14'); const s = await post('start', q); await post('points', { ...q, hp: 4, sta: 8, luck: 2 }); await dev('stop?kind=image&topicId=9')
       const l = (await get('topicId=9')).data; const g = await post('ask', { ...q, stop: 2, i: 1 }); const u = await post('item', { ...q, stop: 2, do: 'use', from: 'ask' })
       ok('宠物模式：只给现在这一站，不说哪一句有东西；问到才给，能用掉', s.data.leg.thing === 'mailbox' && l.leg.stop === 2 && !JSON.stringify(l.leg).includes('桂花糕') && g.data.items[0].from === 'ask' && u.data.stat.sta === 9 && u.data.items.length === 0)
       for (let i = 0; i < 4; i++) await dev('stop?kind=image&topicId=9'); ok('宠物模式：没配的站不给奖励；没配过的主题没有 leg', (await post('deed', { ...q, stop: 6 })).errorCode === 'DR_BAD_REQUEST' && !(await post('deed', { ...q, stop: 3 })).errorCode && !('leg' in (await get()).data))
       ok('做成的事记得是在什么东西上做的；没掷骰的局没有这个字段', JSON.stringify((await get('topicId=9')).data.made) === '[{"stop":3,"thing":"gramo","part":"crank"}]' && !('made' in (await get('topicId=0')).data)) }
+    { const q = { topicId: 3 }, t = '&topicId=3', sum = d => d.bonus.reduce((s, b) => s + b.n, 0); await dev('dice?n=15,11,4,3,20,1'); await post('start', q); await post('points', { ...q, hp: 4, sta: 10, luck: 1 }); await post('deed', { ...q, stop: 1 })
+      for (let i = 0; i < 3; i++) await dev('stop?kind=image' + t)
+      const b0 = (await get('topicId=3')).data; await dev('story?tags=thought.umbrella.done' + t); const b1 = (await get('topicId=3')).data; a = await post('roll', { ...q, at: 'mid' })
+      ok('掷之前看得见加值和优势，没想通的念头不说；掷出来的和看见的一样', !JSON.stringify(b0).includes('没人领的伞') && !JSON.stringify(b1).includes('磁带背面') && b1.ahead.mode === 'advantage' && b1.ahead.why === '登记簿翻过了' && sum(b1.ahead) === 6 && JSON.stringify(a.data.mid.bonus) === JSON.stringify(b1.ahead.bonus) && !('ahead' in a.data))
+      ok('优势掷两颗留大的，加起来对得上', a.data.mid.rolls.join() === '11,4' && a.data.mid.n === 11 && a.data.mid.total === 17 && a.data.side)
+      a = await post('side', { ...q, seq: 0, payload: '{"optionId":"a"}' }); await post('side', { ...q, seq: 0, payload: '{"optionId":"a"}' }); const st = await dev('story?x=1' + t)
+      ok('掷过打了标签，支线选的也记上了，一样一次', st.data.story.tags.join() === 'thought.umbrella.done,tag.lost_item_found,tag.kept_letter' && !JSON.stringify(a.data).includes('tag.'))
+      for (let i = 0; i < 5; i++) await dev('stop?kind=image' + t); const e0 = (await get('topicId=3')).data; await dev('story?tags=tag.door_shut' + t); const e1 = (await get('topicId=3')).data
+      const s0 = S['有优势和念头，结尾可以掷']; ok('结尾有优势，和样例一样；又有劣势就抵消', JSON.stringify(e0.ahead) === JSON.stringify(s0.ahead) && JSON.stringify(e0.mid) === JSON.stringify(s0.mid) && keys(e0) === keys(s0) && !('mode' in e1.ahead))
+      await dev('story?gone=tag.lost_item_found' + t); a = await post('roll', { ...q, at: 'end' }); ok('劣势留小的', a.data.end.n === 3 && a.data.end.rolls.join() === '3,20' && a.data.end.mode === 'disadvantage' && a.data.end.why === '门关上了')
+      await dev('story?gone=tag.door_shut' + t); await dev('dice?n=1'); a = await post('reroll', { ...q, at: 'end', seq: 0 }); ok('再掷照现在的条件，只掷一颗；幸运面盖住 1 就没有记号', a.data.end.n === 1 && !('rolls' in a.data.end) && a.data.end.lucky && !('fumble' in a.data.end))
+      ok('没配的主题一样都不多', !('ahead' in (await get()).data)) }
     const f5 = '&topicId=5'; await dev('dice?n=14,20'); await post('start', { topicId: 5 }); await post('points', { topicId: 5, hp: 5, sta: 8, luck: 1 })
     await dev('stop?kind=image' + f5); await dev('stop?kind=image&to=4' + f5); await dev('stop?kind=image' + f5); const mid5 = await post('roll', { topicId: 5, at: 'mid' }); await dev('stop?kind=image&to=8' + f5); const e5 = (await dev('stop?kind=image' + f5)).data
     ok('分支绕过骰子那一站，走到终点能掷结尾', mid5.errorCode === 'DR_ORDER' && e5.road.over && e5.canRoll === 'end' && e5.mid === null && (await post('roll', { topicId: 5, at: 'end' })).data.phase === 'DONE')

@@ -52,6 +52,11 @@ public class ChapterBlockDTO implements Serializable
     /** odd 块专用:从这一段起「不正常」到第几档(0 正常 · 1 字偶尔闪 · 2 褪色错位 · 3 等宽字、声音改名)。 */
     private Integer level;
 
+    @Schema(description = "内心声音在哪一处；仅 type=voice，可缺省。同一处的几句写一样的值并挨着放", example = "v3")
+    private String at;
+
+    public String getAt() { return at; }
+    public void setAt(String at) { this.at = at; }
     public String getWho() { return who; }
     public void setWho(String who) { this.who = who; }
     public Integer getLevel() { return level; }

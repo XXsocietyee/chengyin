@@ -2,7 +2,7 @@
    layout(text, { x, y, tall, W, H, place }) → { lines, left 或 right（贴着宠物的那一边，框万一变大往外长）, l 左沿, bottom, w, h, size, tail, text 这回说的, rest 还没说的 }
    x、y、tall 是宠物脚下的点和身高；place：'head' 头的旁边（故事角落）、'side' 旁边（做题）、'low' 头顶一条（站到按钮右边的时候，话在按钮上面，不压按钮） */
 const { len, fill, big, LEAST } = require('../../core/lines.js'), { setBig } = require('../../core/measure.js');
-const EDGE = 12, PX = 14, PY = 10, LINE = 1.4, WIDE = 190;
+const EDGE = 12, PX = 14, PY = 10, LINE = 1.4, WIDE = 190, GROW = 1.045;   // GROW：有的字体画出来比量的宽 4%，框会往屏边长，先按字的宽留出来
 /* 故事角落照原型：离中线 43、上沿离脚 135（身高 103），最宽 236，字 15；都按那时的大小 .9 换算 */
 const HEAD = { side: 43 / 103.3, top: 135.1 / 103.3, wide: 212, size: 13.5, px: 13.5 };
 /* 做题的气泡，数字和网页 pet.css 的 .pt__bub 一样：离宠物那个 150×159 格子的右边（或左边 left）和底边多远，都跟着大小 s 缩；字不跟着缩到 13 以下。
@@ -17,7 +17,7 @@ function web(text, b, o) {
 function layout(text, o) {
   const half = o.tall * .55, l = o.x - half - EDGE, r = o.W - EDGE - (o.x + half), right = r > l, foot = o.H - o.y, place = o.place || 'side', q = place === 'low' && o.box, gap = o.tall * HEAD.side;
   const px = place === 'head' ? HEAD.px : q ? 13 : PX, py = place === 'low' ? 6 : PY, up = foot + o.tall + 8;
-  const max = place === 'head' ? Math.min(HEAD.wide * big(), Math.max(o.x, o.W - o.x) - gap - EDGE) : place === 'side' ? Math.min(WIDE * big(), Math.max(l, r)) : q ? Math.min(q.max * big(), o.W - q.right - EDGE) : o.W - 2 * EDGE;
+  const max = place === 'head' ? Math.min(HEAD.wide * big(), (Math.max(o.x, o.W - o.x) - gap - EDGE - 2 * px) / GROW + 2 * px) : place === 'side' ? Math.min(WIDE * big(), Math.max(l, r)) : q ? Math.min(q.max * big(), o.W - q.right - EDGE) : o.W - 2 * EDGE;
   const high = place === 'head' ? foot + o.tall * HEAD.top - EDGE : q ? q.roof - q.least : place === 'low' ? o.H - EDGE - up : o.H - 2 * EDGE;
   const f = fill(text, place === 'head' ? HEAD.size : q ? 15 : 14, { max, high, px, py, lh: LINE }), { w, h } = f, inside = v => Math.max(EDGE, Math.min(o.W - EDGE - w, v));
   let left, bottom, tail = right ? 'l' : 'r';

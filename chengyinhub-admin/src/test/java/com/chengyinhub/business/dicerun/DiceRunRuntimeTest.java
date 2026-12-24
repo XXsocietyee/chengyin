@@ -116,7 +116,7 @@ class DiceRunRuntimeTest {
     @BeforeEach
     void setUp() throws Exception {
         org.h2.jdbcx.JdbcDataSource source = new org.h2.jdbcx.JdbcDataSource();
-        source.setURL("jdbc:h2:mem:dice_run_" + System.nanoTime() + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1");
+        source.setURL("jdbc:h2:mem:dice_run_" + java.util.UUID.randomUUID() + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1");
         source.setUser("sa");
         jdbc = new JdbcTemplate(source);
         jdbc.execute("create table topic_route_session(id bigint auto_increment primary key, activity_id bigint not null, topic_id bigint not null,"
@@ -731,6 +731,53 @@ class DiceRunRuntimeTest {
     }
 
     @Test
+    void luckLiftsTheDieAndCountsAgainAfterARethrow() {
+        roll(14);
+        act("start");
+        act("points", "hp", 4, "sta", 5, "luck", 5);
+        walk("LONG");
+        walk("COMPLETED");
+        roll(7);
+        JsonNode first = act("roll", "at", "mid");
+        assertEquals(13, first.path("mid").path("total").asInt());
+        assertTrue(first.path("mid").path("canNudge").asBoolean());
+        refused("DR_BAD_REQUEST", 400, () -> act("nudge", "at", "mid"));
+        JsonNode once = act("nudge", "at", "mid", "seq", 0);
+        assertEquals(once, act("nudge", "at", "mid", "seq", 0), "连点只算一次");
+        assertEquals(4, once.path("stat").path("luck").asInt());
+        roll(8);
+        assertEquals(0, act("reroll", "at", "mid", "seq", 0).path("mid").path("nudges").asInt());
+        // 新的一颗又从 0 数,不能当成前面那次的重发
+        JsonNode again = act("nudge", "at", "mid", "seq", 0);
+        assertEquals(15, again.path("mid").path("total").asInt());
+        assertEquals(3, again.path("stat").path("luck").asInt());
+        JsonNode won = act("nudge", "at", "mid", "seq", 1);
+        assertTrue(won.path("mid").path("ok").asBoolean() && won.path("side").isObject());
+        assertEquals(won, state());
+        refused("DR_SETTLED", 409, () -> act("nudge", "at", "mid", "seq", 2));
+        assertEquals(3, jdbc.queryForObject("select count(*) from topic_route_action where action_id like 'dr:nudge:%'", Integer.class));
+    }
+
+    @Test
+    void aStopIsTouchedOnceAndTwoPhonesGetTheSameThing() {
+        JsonNode before = started(14);
+        assertTrue(before.path("canTouch").asBoolean());
+        refused("DR_ORDER", 409, () -> act("touch", "stop", 2));
+        refused("DR_BAD_REQUEST", 400, () -> act("touch"));
+        roll(1, 4); // 这边先掷到体力,但另一台先登记,摸到小东西
+        otherPhone = () -> act("touch", "stop", 1);
+        JsonNode mine = act("touch", "stop", 1);
+        assertEquals("[{\"stop\":1,\"got\":\"item\",\"id\":\"cake\"}]", mine.path("touched").toString());
+        assertEquals(before.path("stat").path("luck").asInt() - 1, mine.path("stat").path("luck").asInt());
+        assertEquals(mine, act("touch", "stop", 1));
+        assertEquals(mine, state());
+        assertFalse(mine.path("canTouch").asBoolean());
+        JsonNode used = act("item", "do", "use", "stop", 1, "from", "touch");
+        assertEquals("[]", used.path("items").toString());
+        assertEquals(before.path("stat").path("sta").asInt() + 2, used.path("stat").path("sta").asInt());
+    }
+
+    @Test
     void deedIsPaidOnce() {
         JsonNode before = started(14);
         JsonNode after = act("deed", "stop", 1);
@@ -839,6 +886,113 @@ class DiceRunRuntimeTest {
         assertEquals("{\"v\":1,\"enabled\":false}", runtime.diceRunState(ME, TOPIC, 3L, null, null).toString());
         refused("DR_OFF", 409, () -> runtime.diceRunAct(ME, TOPIC, 3L, null, "start", args()));
         assertEquals(0, count("topic_route_session"));
+    }
+
+    // ---- 加值、念头、优劣势、掷完打标签 ----
+
+    /** 念头:掷过路上那一颗就想通第一个;第二个一直没有。 */
+    private static final String ODDS = ",'thoughts':[{'key':'umbrella','name':'没人领的伞','when':[{'op':'HAS_TAG','value':'tag.lost_item_found'}],'doneWhen':[{'op':'HAS_TAG','value':'tag.lost_item_found'}]},"
+            + "{'key':'tape','name':'磁带背面','need':900}]";
+
+    private static String odds(String question) {
+        return dice(question).replace("{'enabled':true,", "{'enabled':true,'bonusCap':6,'thoughtBonus':1,"
+                + "'mods':[{'label':'收着那封信','value':1,'when':{'op':'HAS_TAG','value':'tag.kept_letter'}},{'label':'店主信你','value':1,'at':['end'],'when':{'op':'GTE','var':'relation.keeper','value':1}}],"
+                + "'advantageIf':{'mid':[{'op':'NODE_COMPLETED','nodeId':40,'label':'登记簿翻过了'}]},"
+                + "'disadvantageIf':{'end':[{'op':'HAS_TAG','value':'tag.lost_item_missed','label':'没找着'}]},"
+                + "'outcomeTags':{'mid':{'ok':'tag.lost_item_found','no':'tag.lost_item_missed'},'end':{'ok':'tag.light_kept'}},") + ODDS;
+    }
+
+    /** 没配那六样的主题:整份回应一字不差,掷出 1 也一样。这几段字是加这些以前的代码回的。 */
+    @Test
+    void aTopicWithoutAnyOfItAnswersExactlyAsBefore() throws Exception {
+        publish("BRANCH_GRAPH", dice(PICK));
+        roll(1, 1);
+        JsonNode start = act("start");
+        act("points", "hp", 2, "sta", 4, "luck", 0);
+        walk("LONG");
+        walk("COMPLETED");
+        String before = state().toString();
+        String asked = act("roll", "at", "mid").toString();
+        java.nio.file.Path pin = java.nio.file.Path.of(getClass().getResource("/dice/no-odds.json").toURI());
+        assertEquals(java.nio.file.Files.readString(pin).trim(), "[" + start + ",\n" + before + ",\n" + asked + ",\n" + JSON.valueToTree(read(row())) + "]");
+    }
+
+    @Test
+    void whatIsShownBeforeTheRollIsWhatTheRollUses() {
+        publish("BRANCH_GRAPH", odds(STORY));
+        JsonNode first = started(14);
+        assertFalse(first.has("ahead"), "还掷不了就不给");
+        walk("LONG");
+        walk("COMPLETED");
+        JsonNode ahead = state().path("ahead");
+        assertEquals("{\"bonus\":[{\"k\":\"hp\",\"n\":1},{\"k\":\"hp\",\"n\":1},{\"k\":\"hp\",\"n\":1},{\"k\":\"hp\",\"n\":1},{\"k\":\"clue\",\"n\":2}],"
+                + "\"mode\":\"advantage\",\"why\":\"登记簿翻过了\"}", ahead.toString());
+        roll(3, 12, 7);
+        JsonNode view = act("roll", "at", "mid"), mid = view.path("mid");
+        assertEquals("[3,12]", mid.path("rolls").toString());
+        assertEquals(12, mid.path("n").asInt());
+        assertEquals(18, mid.path("total").asInt());
+        assertEquals(ahead.path("bonus"), mid.path("bonus"));
+        assertEquals(view, act("roll", "at", "mid"), "重发不再掷");
+        assertEquals(1, dice.size());
+        assertFalse(view.has("ahead"));
+        assertTrue(read(row()).getTags().containsAll(List.of("tag.lost_item_found", "thought.umbrella.done")), "标签和念头在这一笔里");
+        assertFalse(view.toString().contains("tag.") || view.toString().contains("磁带背面"), "标签不下发,没想通的念头一个字都不说");
+    }
+
+    @Test
+    void sideChoicesSettleTheirEffectsAndTrustOnce() {
+        when(topics.selectCastConfigById(TOPIC)).thenReturn("{\"enabled\":true,\"cast\":[{\"id\":\"keeper\",\"name\":\"店主\"}]}");
+        // 第二步能绕回第一步
+        String loop = STORY.replace("'nextStepId':'s2'},{'id':'b'", "'nextStepId':'s2','effects':[{'op':'INC','var':'relation.keeper','value':1},{'op':'ADD_TAG','value':'tag.kept_letter'}],'trust':[{'castId':'keeper','delta':1}]},{'id':'b'")
+                .replace("'label':'等它看完','nextStepId':'s3'}", "'label':'等它看完','nextStepId':'s3'},{'id':'d','label':'再看一眼','nextStepId':'s1'}");
+        publish("BRANCH_GRAPH", odds(loop));
+        started(14);
+        walk("LONG");
+        walk("COMPLETED");
+        roll(20, 20);
+        JsonNode open = act("roll", "at", "mid");
+        assertFalse(open.toString().contains("effects") || open.toString().contains("castId"), "选了会怎样不下发");
+        JsonNode one = act("side", "seq", 0, "payload", "{\"optionId\":\"a\"}");
+        assertEquals(one, act("side", "seq", 0, "payload", "{\"optionId\":\"a\"}"));
+        act("side", "seq", 1, "payload", "{\"optionId\":\"d\"}");
+        act("side", "seq", 2, "payload", "{\"optionId\":\"a\"}");
+        act("side", "seq", 3, "payload", "{\"optionId\":\"c\"}");
+        TopicRouteEngine.State saved = read(row());
+        assertEquals(1, saved.getVariables().get("relation.keeper").intValue(), "绕回来再选也只结一次");
+        assertEquals(1, saved.getTrust().get("keeper"));
+        assertTrue(saved.getTags().contains("tag.kept_letter"));
+
+        walk("LEFT");
+        walk("COMPLETED");
+        // 心 4、支线 2、念头 1、两条加值,合计 9 裁到 6,先减心
+        assertEquals("[{\"k\":\"hp\",\"n\":1},{\"k\":\"side\",\"n\":2},{\"k\":\"thought\",\"n\":1,\"key\":\"umbrella\",\"label\":\"没人领的伞\"},"
+                + "{\"k\":\"mod\",\"n\":1,\"label\":\"收着那封信\"},{\"k\":\"mod\",\"n\":1,\"label\":\"店主信你\"}]", state().path("ahead").path("bonus").toString());
+    }
+
+    /** 没有支线效果的那道题照旧;没过要认了才打标签,两台手机一起认也只打一次;结尾读到就是劣势。 */
+    @Test
+    void losingWritesItsTagOnceAndTheNextRollReadsIt() {
+        publish("BRANCH_GRAPH", odds(STORY));
+        started(5 + 6);
+        walk("LONG");
+        walk("COMPLETED");
+        roll(4, 5);
+        JsonNode asked = act("roll", "at", "mid");
+        assertTrue(asked.path("mid").path("canReroll").asBoolean());
+        assertFalse(read(row()).getTags().contains("tag.lost_item_missed"), "还没定");
+        otherPhone = () -> act("accept", "at", "mid");
+        act("accept", "at", "mid");
+        assertTrue(read(row()).getTags().contains("tag.lost_item_missed"));
+        walk("LEFT");
+        walk("COMPLETED");
+        // 开局以后作者改了配置,这一局不变
+        publish("BRANCH_GRAPH", dice(STORY));
+        assertEquals("disadvantage", state().path("ahead").path("mode").asText());
+        roll(19, 4);
+        JsonNode end = act("roll", "at", "end").path("end");
+        assertEquals(4, end.path("n").asInt());
+        assertEquals("没找着", end.path("why").asText());
     }
 
     // ---- 写回那一条 SQL ----

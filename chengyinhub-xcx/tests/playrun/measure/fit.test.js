@@ -41,3 +41,8 @@ for (const f of FONTS) {
 }
 test('40 字一次说得完或拆成两句，80 字两三句；都在句号逗号那儿断', () => { for (const k of [1, 1.3]) { M.usePen(pen('ios')); M.setBig(k); for (const p of ['掷骰', '故事角落']) for (const W of WIDE) for (const [t, most] of [[A40, 2], [A80, 3]]) { const o = say(p, t, W, 'ios', []); A.ok(o.length <= most, `${p} ${W} ${k} ${o.length}`); o.slice(0, -1).forEach(b => A.match(b.text, /[，。！？]$/)); } } M.usePen(null); M.setBig(1); });
 test('把旧的估法放回去，这张表会红', () => { const old = c => (/[\x20-\x7e]/.test(c) ? (/[ ilj.,;:!'|]/.test(c) ? 0.3 : /[mwMW@]/.test(c) ? 0.9 : c === '1' ? 0.5 : 0.58) : 1), n = t => [...t].reduce((a, c) => a + old(c), 0); let red = 0; for (const t of ALL) for (const f of FONTS) if (real(f, t, 16, 500) > Math.ceil(n(t) * 16)) red++; A.ok(red > 0); });
+test('故事角落，字调到最大：画出来比量的宽 4%，离屏边也还有 11', () => {
+  const bad = []; M.usePen(pen('wqy')); M.setBig(1.3);
+  for (const W of WIDE) for (const t of ALL.concat(A40, A80, '给信得过的人打个电话，或者拨 12356，有人会听你说。')) for (const b of say('故事角落', t, W, 'wqy', bad)) { const l = b.l - 0.045 * (b.w - 2 * b.px); if (l < 11) bad.push(`${W} ${l.toFixed(1)} ${b.lines.join('/')}`); }
+  M.setBig(1); A.deepEqual(bad, []);
+});

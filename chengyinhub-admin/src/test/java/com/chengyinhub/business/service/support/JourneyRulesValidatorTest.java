@@ -352,4 +352,20 @@ class JourneyRulesValidatorTest {
         assertEquals(Boolean.TRUE, JourneyRules.parse(config(",\"teamImposter\":true")).getTeamImposter());
         assertTrue(rejected(config(",\"teamImposter\":\"yes\"")).getMessage().contains("teamImposter"));
     }
+
+    @Test
+    void thoughtBonusIsOptionalAndBounded() throws Exception {
+        String thought = ",\"thoughts\":[{\"key\":\"clue\",\"name\":\"线索\",\"need\":10%s}]";
+        JsonNode plain = objectMapper.readTree(validator.validateAndNormalize(config(String.format(thought, "")))).path("thoughts").get(0);
+        assertFalse(plain.has("bonus"));
+        assertEquals(plain, objectMapper.readTree(validator.validateAndNormalize(
+                config(String.format(thought, ",\"bonus\":[]")))).path("thoughts").get(0));
+        String good = "[{\"k\":\"luck\",\"n\":1},{\"k\":\"hp\",\"n\":2}]";
+        assertEquals(good, objectMapper.readTree(validator.validateAndNormalize(
+                config(String.format(thought, ",\"bonus\":" + good)))).path("thoughts").get(0).path("bonus").toString());
+        for (String bad : new String[] { "{}", "[{\"k\":\"xp\",\"n\":1}]", "[{\"k\":\"hp\",\"n\":0}]", "[{\"k\":\"hp\",\"n\":3}]",
+                "[{\"k\":\"hp\",\"n\":\"1\"}]", "[{\"k\":\"hp\"}]", "[{\"k\":\"hp\",\"n\":1},{\"k\":\"hp\",\"n\":1}]" }) {
+            rejected(config(String.format(thought, ",\"bonus\":" + bad)));
+        }
+    }
 }

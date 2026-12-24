@@ -14,7 +14,7 @@
 //   没做成的，掷骰等玩家再扔，别的用原来那份参数补交。
 const { STATE, ACTIONS, verdict, isStale } = require('./contract.js');
 
-const DICE = ['start', 'roll', 'reroll', 'accept'];
+const DICE = ['start', 'roll', 'reroll', 'nudge', 'accept'];
 const AGAIN = [2000, 4000, 8000];
 const CLEAR = ['login', 'update', 'off', 'refused']; // 服务器明说的，等也没用
 const nap = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -169,9 +169,11 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
     points: act('points'),
     roll: act('roll'),
     reroll: act('reroll'),
+    nudge: act('nudge'), // (哪一掷, 补过几次)：差一点，花 1 点幸运
     accept: act('accept'),
     heal: act('heal'),
     deed: act('deed'),
+    touch: act('touch'), // (第几站)：花 1 点幸运摸一件
     side: act('side'),
     check: act('check'), // (第几站, 这一步交的)：逐项判题
     hint: act('hint'), // (第几站)：幸运换提示；支线传 0，不花幸运
