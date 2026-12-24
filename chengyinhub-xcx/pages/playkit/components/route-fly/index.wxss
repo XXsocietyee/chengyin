@@ -227,7 +227,11 @@
 .op2__pop.is-leg.out { opacity:0; transform:translateY(12px); transition:opacity .3s, transform .3s; } /* ds-ok 点「开始第N章」后淡出(原型 .rcard.out) */
 /* 开场视频(原型预渲染):铺满整屏,首帧图垫底;.on(真开播)才显出视频。层级在地图平面(0)/ 雾与暗角(1)之上,黑幕(4)、路线卡(5)之下 */
 .fv__poster, .fv { z-index:2; }
-.fv { opacity:0; }
+.fv, .fv__last { opacity:0; }
+.fv__last.on { opacity:1; }
+.is-film .m3 { opacity:0; }
+.is-film .fv__attr.is-side { bottom:calc(21px + env(safe-area-inset-bottom)); } /* 自带的那行还剩半截在下面 */
+.is-film .fv__attr { z-index:6; color:rgba(255,255,255,.86); text-shadow:0 0 3px rgba(0,0,0,.6); } /* ds-ok 压在片子上,不随主题变 */
 .fv.on { opacity:1; }
 
 /* Skyline:mask-composite 无效,色散边铺成彩虹 */

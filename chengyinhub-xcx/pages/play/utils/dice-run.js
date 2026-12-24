@@ -328,7 +328,7 @@ function methods(req, tools) {
     const run = (this._runPanels || {}).run, play = this._diceKit.playOf(this.data, run)
     if (run) Object.assign(play, { sum: book.sumOf(this, run, this._bookMore), got: book.gotOf(this, this._bookRows, this._bookMore) }, this._bookCard && this._bookCard.url ? { card: this._bookCard } : null)
     if (run && run.phase === 'DONE') this._diceBookMore(run, play)
-    const was = this.data.dice.page.passport || {}, next = Object.assign({}, was, { play }, more)
+    const was = this.data.dice.page.passport || {}, next = Object.assign({}, was, { play, film: (this._flyLayout || {}).film }, more)
     if (JSON.stringify(next) !== JSON.stringify(was)) this.setData({ 'dice.page.passport': next })
   },
   /** 要再问一次、再画一次的三样：战报（用时照它，再开一次还是同一个数）、各站的奖励、路线卡。一局各做一次，好了自己补进护照；没好那一页就不出 */

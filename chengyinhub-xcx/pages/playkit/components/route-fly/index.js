@@ -12,6 +12,7 @@ const RF = require('./timeline.js');
 const FV = { WAIT_MS: 2500, MAX_MS: 9000 };   // 同 pages/play/utils/fly-video.js：没开播退回动画、片子卡住当播完
 const BY = require('./beside.js');   // 开了掷骰:「我」、旗、起点怎么摆,镜头怎么让开「跳过」,走过的线连到哪
 const { shift, dimOf } = require('../../utils/far.js');   // 垫在底下的场景远景
+const { ready, cut } = require('../../utils/film.js');   // 照真城市做的片子:下好了、配得上才有
 const FS = require('./fly-sky.js');   // Skyline:worklet 在 UI 线程驱动相机与标记(没有 wx.worklet 时退回逐帧 setData)   // 开场飞越视频(原型预渲染);缺 / 慢 / 出错退回下面这套动画
 // 开场彩纸(原型 celebrate):拉回全线后、路线卡之前放一次。第六轮:物理在 playkit(进游玩页即预下载),按需异步载入,不占 pages/play 体积
 let CF = null; try { require.async('../../utils/confetti.js').then((m) => { CF = m; }).catch(() => {}); } catch (e) { /* 载不到就不放彩纸 */ }
@@ -19,6 +20,8 @@ const MS = require('../../../../utils/motion-scale.js');
 const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本路线卡的毛边 / 印字边,与弹层同一份(主包)
 
 const QUICK_WAIT_MS = 900;   // 第一章前这一遍:片子这么久没开播就走动画
+const SEE_MS = 700;          // 真城市的片子播完,末格停多久再上路线卡(第一章前这一遍只用剩下的时间)
+const SWAP_MS = 120;         // 末格盖上去这么久才拆视频,中间不露底
 const QUICK_IMG_MS = 300;    // 底图这么久没到就先飞
 const TICK = 33;
 const PAD = { stardust: '#05060c', paper: '#d6c29c', survival: '#ccd6e1', cyber: '#0a0c18' };   /* ds-ok 代码画的底四边的颜色:镜头斜着看,图外面接着是它 */
@@ -76,7 +79,7 @@ Component({
   data: {
     dim: 0, farAt: '', labS: '', labF: '',
     attr: '\u00a9 OpenStreetMap 贡献者', persp: '', pad: '', ready: false, segs: [], pins: [], plane: '', vars: '', pvars: '', mvars: '', litMode: '', blackOff: false, hazeOn: false, cloudGo: false, lvOn: false, etaOn: false, cardPre: true, legUp: false, flagNext: false, flagLab: '终点', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
-    vmode: '', vsrc: '', vposter: '', vshow: false, imgHold: false,
+    vmode: '', vsrc: '', vposter: '', vshow: false, imgHold: false, film: false, filmA: '', filmB: '', filmUp: false, filmEnd: false, filmCut: '',
     plain: false, leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
   },
   observers: {
@@ -96,7 +99,10 @@ Component({
       this._born = Date.now(); this._quick = !!(this.data.card || {}).quick;   // 第一章前这一遍:从出现就算时间,没有黑幕和云
       if (FS.ok(this)) this.setData({ wk: true });   // worklet 驱动时不挂 .m3--sky 的 150ms transition 补间
       // 开场视频:有片子就先播片子,动画不起跑;片子不行再退回动画(_vFail)
-      const v = arrify(this.data.video);
+      const card = this.data.card || {}, f = (this.data.layout || {}).film, film = !card.leg && ready(f, this.data.look, this.data.pal), win = film && wx.getWindowInfo();
+      this._film = film;   // 真城市的片子:首格垫着、末格先叠好(看不见),实时平面整层不露
+      if (film) this.setData({ film: true, filmA: f.first, filmB: f.last, filmCut: cut(win.windowWidth, win.windowHeight) });
+      const v = film ? { srcs: [f.src] } : arrify(this.data.video);
       if (v && v.srcs && v.srcs.length && !(this.data.card && this.data.card.leg)) { if (this.data.hold) this._vLater = v; else { this._vid = v; this._vStart(0); } }
       // wx:if 创建时 layout 已经在 properties 上,observer 不会为这个初值再跑,平面就不画,读数停在 0/0
       this._try();
@@ -112,7 +118,7 @@ Component({
         if (!this._leg && !this._vid && !this.data.cardOn) { this._stop(); this._endFrame(); this.setData({ blackOff: true, cardOn: true }); }
       }, 300);
     },
-    detached() { this._stop(); clearInterval(this._wd); this._vClear(); if (this._riseT) clearTimeout(this._riseT); this._fxOff = true; },
+    detached() { this._stop(); clearInterval(this._wd); this._vClear(); if (this._swap) clearTimeout(this._swap); if (this._riseT) clearTimeout(this._riseT); this._fxOff = true; },
   },
   methods: {
     /** 纸本路线卡(开场 / 章间同一套)的毛边遮罩与按钮印字边:卡一出现按实际尺寸生成一次 */
@@ -184,6 +190,7 @@ Component({
       const v = this._vid; if (!v) return;
       if (i >= v.srcs.length) { this._vFail(); return; }
       this._vi = i; this._vPlaying = false; this._vClear();
+      if (this._film && this.data.reducedMotion) { this._vPlaying = true; this.setData({ vmode: 'end', filmEnd: true, filmA: '' }); this._vCard(true); return; }
       // 黑幕留着,片子真开播(onVPlay)才撤:不先露出没有地图的底色,退回动画时也不会再黑一次(原型首帧就是黑)
       this.setData({ vmode: 'video', vsrc: v.srcs[i], vposter: (v.posters || [])[i] || '', vshow: false });
       // 2.5s 还没开播(减弱动效时:还没拿到时长、跳不到最后一帧)→ 退回动画
@@ -192,8 +199,8 @@ Component({
     /** 片子不行:收起视频,交给原来的动画(布局还没到就等 _build 自己起跑) */
     _vFail() {
       if (!this._vid) return;
-      this._vid = null; this._vClear();
-      this.setData({ vmode: '', vsrc: '', vposter: '', vshow: false, blackOff: false });
+      this._vid = null; this._vClear(); this._film = false;
+      this.setData({ vmode: '', vsrc: '', vposter: '', vshow: false, blackOff: false, film: false, filmA: '', filmB: '' });
       if (this._tl && !this._begun) this.play();
     },
     onVErr() { if (this._vid && this.data.vmode === 'video' && !this._vPlaying) this._vStart((this._vi || 0) + 1); },
@@ -201,7 +208,7 @@ Component({
     onVPlay() {
       if (!this._vid || this._vPlaying) return;
       this._vPlaying = true; this._vClear();
-      this.setData({ vshow: true, blackOff: true });
+      this.setData(Object.assign({ vshow: true, blackOff: true }, this._film ? { src: '' } : {}));   // 真城市的片子开播了就不会再退回去:底图放掉
       this._vmax = setTimeout(() => this._vEnd(), this._quick ? Math.max(0, this._left4()) : FV.MAX_MS * motionScale());
     },
     /** 第一章前这一遍:离路线卡该出来还剩多少毫秒 */
@@ -217,10 +224,16 @@ Component({
     },
     /** 播完:收起视频,露出底下实时平面的终帧(全线俯视、各站点亮、关数 N / N 已淡出),路线卡按原型动作浮上。
      *  lead 12-10 DevTools:原生视频停住 / 播完会退回 poster(片子首帧:起点、灰站钉、「0 / 7 关」),所以不再停在视频上 */
-    _vEnd() {
-      if (!this._vid || this.data.vmode === 'end') return;
+    _vEnd(now) {
+      if (!this._vid || this.data.vmode === 'end' || this._seen) { if (this._ct && now === true) { clearTimeout(this._ct); this._ct = null; this._vCard(false); } return; }   // 真城市的末格停着的时候点跳过:路线卡马上来
       this._vClear();
       try { wx.createVideoContext('flyVideo', this).pause(); } catch (e) { /* 已停 */ }
+      if (this._film) {   // 停在末格那张图上:先盖上去,再拆视频和首格
+        this._seen = true; this.setData({ filmEnd: true });
+        this._swap = setTimeout(() => { this._swap = null; this.setData({ vmode: 'end', vshow: false, filmA: '' }); }, SWAP_MS);
+        this._ct = setTimeout(() => { this._ct = null; this._vCard(false); }, now === true ? 0 : this._quick ? Math.min(SEE_MS, Math.max(0, this._left4())) : SEE_MS * motionScale());
+        return;
+      }
       this.setData({ vmode: 'end', vshow: false });
       this._vCard(false);
     },
@@ -233,7 +246,7 @@ Component({
     },
     /** 开场视频播完 / 减弱动效:平面落在终帧,卡按 CSS 过渡浮上(settled = 直接在位) */
     _vCard(settled) {
-      this._endFrame();
+      if (!this._film) this._endFrame();
       this.setData({ cardOn: true, blackOff: true, cardPre: !settled });
     },
     /** 卡挂上后下一拍去掉 pre / 打开 up,CSS 过渡从起点浮上(原型 .op2__popw.on / .rcard) */
@@ -333,7 +346,10 @@ Component({
       try { this._render(this._tl.frameAt(t)); } catch (e) { this.setData({ blackOff: true }); }
     },
     /** 底图好了(没有底图就是只有底色)、第一格也写好了 */
-    _set() { if (this._held && (this._imgReady || !(this.data.img || this.data.drawn))) this.triggerEvent('set', {}); },
+    _set() { if (this._held && (!this._film || this._first) && (this._imgReady || !(this.data.img || this.data.drawn))) this.triggerEvent('set', {}); },
+    /** 真城市的首格解好了;首格、末格有一张坏了,还没开播就整段走动画 */
+    onFilmLoad() { this._first = true; this.setData({ filmUp: true }); this._set(); },
+    onFilmErr() { if (!this._film || this._vPlaying) return; if (this._vid) { this._vFail(); return; } this._film = false; this._vLater = null; this.setData({ film: false, filmA: '', filmB: '' }); this._set(); },
     onImgLoad() { this._imgReady = true; this._set(); if (this._begin && !this._begun) { this._stop(); this._begin(); } },
     /** 对照截图:停在时间线的 t(ms) */
     seek(t) { if (!this._tl) return; this._fxDone = true; /* 对照截图不放彩纸 */ this._settle(t); },
@@ -346,7 +362,7 @@ Component({
     /** 点地图 / 右下角常驻「跳过」(r17 #6,c1 P1-5):收掉动画,直接落到终帧(全线俯视、各站点亮、读数 N / N),路线卡照常浮上。
      *  开场视频在播 → 直接当播完(收视频、落终帧、卡浮上);动画还没起跑也能跳(不再等开飞) */
     onSkip() {
-      if (this._vid) { this._vEnd(); return; }
+      if (this._vid) { this._vEnd(true); return; }
       if (!this._tl || this.data.cardOn || this.data.legOn) return;
       this._begun = true; this._settle(this._tl.T_END); this.setData({ blackOff: true });
     },
