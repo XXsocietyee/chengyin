@@ -97,6 +97,7 @@ function timers(s) {
   const add = (what, ms, more) => out.push({ key: `${what}:${s.visit}:${(more && more.id) || ''}`, ms, do: what, ...more });
   if (s.notice && s.notice.brief) add('notice', 2400, { id: s.notice.id });
   if (!s.run || sent(s)) return out;
+  if (s.cast && !['open', 'points', 'duel'].includes(s.scene)) out.push({ key: 'freed', ms: 3000, do: 'freed' }); // 骰子早拆了，一直没说画布还了：不再等，路线图、护照照常备
   if (s.back) { add('leave', 600); return out; } // 按了返回：进来的倒放，演完落回故事
   if (s.scene === 'duel' && s.step === 'leave' && s.tale !== 'wait') add('leave', 460, { id: s.tale }); // 大骰子飞回正文里
   if (s.scene === 'quiz' && s.step === 'leave') add('leave', 640);
@@ -169,6 +170,7 @@ function parts(s) {
   // 题开着就一直挂着：剩一颗的那颗要一直跳到这道题做完。没有事的时候它不占画布
   const f = playing(s);
   if (scene === 'quiz' || f) put('run-feel', { event: f && { id: f.id, type: f.type, k: f.k, from: f.from, to: f.to }, over: scene !== 'quiz' || !!s.read, quiz: scene === 'quiz' }, { idle: !f });
+  if (s.cast) list.forEach((p) => { if (p.name === 'run-map' || p.name === 'run-passport') p.data.hush = true; });   // 大骰子的画布还了，它们才动手：两块不叠着
   return list;
 }
 

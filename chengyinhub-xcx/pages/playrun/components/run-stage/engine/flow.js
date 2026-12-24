@@ -36,6 +36,7 @@ function create({ pet = 'peng', remote = false, taleDone, reduced = false, book 
   };
 }
 
+const DICE = ['open', 'points', 'duel']; // 有大骰子的几场。cast：它那块画布还占着，说了 die-canvas-freed 才算还
 // 等着题里那一下的，放行
 function free(s, which) {
   const hit = (f) => !f.on && which(f);
@@ -49,6 +50,7 @@ function go(s, scene, more) {
   s.visit += 1;
   Object.assign(s, { scene, step: '', kind: '', what: '', from: null, away: false, parked: null, back: false }, more);
   Object.assign(s, { hurt: '', read: '', clean: false, rested: false, hold: null, landed: false, tale: '', bare: false, sung: false });
+  if (DICE.includes(scene)) s.cast = true;
   if (scene === 'passport' && !s.run.card) s.dirty = true; // 编号、日期还没到：先出空页，再要一次
   if (scene !== 'quiz') { s.quiz = null; free(s, () => true); }
   if (scene !== 'quiz' && scene !== 'story') Object.assign(s, { due: null, rest: '' });
@@ -165,7 +167,7 @@ function take(s, run) {
 }
 
 // 过去、回来时带的那一份：在途的请求带不走，到了那边先重读
-const pack = (s) => ({ ...s, flight: null, queue: [], reading: 0, retry: null, notice: null, dirty: true, remote: false, away: false, parked: null, early: false });
+const pack = (s) => ({ ...s, flight: null, queue: [], reading: 0, retry: null, notice: null, dirty: true, remote: false, away: false, parked: null, early: false, cast: false });
 
 // 玩家半路返回（或者要回故事页办事）：停下等玩家再点，不马上又送出去
 function pullBack(s, left) {
@@ -303,7 +305,7 @@ const ACT = {
   // 问了一句：这一句带不带东西由服务器说
   'pet.ask': (s, p) => send(s, 'ask', { stop: p.stop, i: p.i }),
   refresh: (s) => { s.dirty = true; },
-  'die-canvas-freed': (s) => { if (s.tale) s.bare = true; },   // run-duel 说的：大骰子那块画布已经还掉（1×1），可以建别的画布了
+  'die-canvas-freed': (s) => { if (s.tale) s.bare = true; if (!DICE.includes(s.scene) || s.step === 'leave') s.cast = false; },   // run-duel 说的：大骰子那块画布已经还掉（1×1），可以建别的画布了
   close: (s) => { if (s.scene === 'book') shutBook(s); else if (s.scene === 'quiz' && !s.step) s.step = 'back'; }, // 先倒着收回去，收完说 gone
   gone: (s) => { if (s.scene === 'quiz' && s.step === 'back') shutQuiz(s); },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) { if (hasBook(s)) s.tell.push({ type: 'tale-done', payload: {} }); else go(s, 'passport'); } }, // 收下以后去哪由故事页定，见 play-order.js
@@ -405,6 +407,7 @@ const TICK = {
     s.due = k === 'hp' && ms === WAIT_BALL.zero ? { id: `${id}-2`, k, on: true, ms: s.scene === 'quiz' && !s.reduced ? WAIT_BALL.quiz : WAIT_BALL.hp } : null;
   },
   rest: (s) => { s.rest = ''; s.rested = true; },
+  freed: (s) => { s.cast = false; },
   cover: (s) => { if (s.step === 'in') { s.broken = { ...s.broken, 'run-passport': true }; s.step = ''; } else s.step = s.step === 'out' ? '' : 'out'; },   // 一直备不好：换静态画面，不放一本空的出来
   stuck: (s, t) => { s.broken = { ...s.broken, [t.part]: true }; },
   home: (s) => (onBall(s) ? ballOver(s) : home(s)),
