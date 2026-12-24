@@ -42,7 +42,7 @@
 | `enter({from})` / `leave({to})` → Promise | 进场、退场，`left` `right` `bottom` |
 | `tuck(on)` | 收到边上 / 叫出来，只在 `corner` 有用 |
 | `good({first, line, by, right, bottom, at, slow, frames, turns, then, bub})` → Promise | 做题答对。`first` 一次答对：跑进来、欢呼、跳两下；不是一次：走进来点点头。后面几个见下面 |
-| `bad({nth, hp, hint, line, by, right, bottom, wait, slide, bub})` → Promise | 做题答错：从底下探出来垂着头，再缩回去。`hint:true` 时留下来，点它发 `act {type:'pet.hint'}` |
+| `bad({nth, hp, hint, line, by, right, bottom, wait, slide, tug, bub})` → Promise | 做题答错：从底下探出来垂着头，再缩回去。`hint:true` 时留下来，点它发 `act {type:'pet.hint'}` |
 | `gone()` | 立刻收场，题关掉时调 |
 | `stop()` | 停钟、放掉图。页面隐藏和卸载时组件自己会调 |
 
@@ -55,7 +55,9 @@
 - `frames`：`{ms, list:[[时刻 0～1, 横, 竖, 往上几像素, 快慢], …]}`，盖掉第一下跳；快慢写 `'linear'` `'in'` `'out'`，不写是匀速。第二下小跳照旧。只在 `first` 时有用。
 - `turns`：`{at, ms, acts, cw}`，欢呼到一半原地转一圈。`at` 从开口算，不写是 1250；`ms` 每格多久，不写是 105；`cw` 玩家顺时针画的写 true。图没取齐就不转。
 - `then`：`{act, ms}`，走到就做这个动作，做完待着，不欢呼不点头。`line` 传空字符串就不说话。
-- `slide`（`bad`）：`{up, down, ms, ease}`，露头时比站位低多少（46）、藏着时低多少（170）、多久（500）；`ease` 写 `'up'` 会弹一下，`'glide'` 不弹。
+- `slide`（`bad`）：`{up, down, ms, ease}`，露头时比站位低多少（46）、藏着时低多少（170）、多久（500）；`ease` 写 `'up'` 会弹一下，`'glide'` 不弹。写了 `x` 就改成从右边 x 像素外进来（不写 `down` 就不上下动），0.45 秒退回右边。
+- `tug`（`bad`）：`{x:[0,9,1,11,-3,0], turn, ms, delay}`，左右拽。`x` 按没缩的格子算，同时歪 `x*turn` 度；整段先慢后快再慢。只动身子，气泡不动；减弱动态时不拽。
+- `line` 传空字符串就不说话（`good` `bad` 都是）。
 - `bub`：气泡，照网页 `pet.css` 的数字原样传：`{right 或 left, bottom, max, size, lh, pad:[上下, 左右]}`。离的是宠物那个 150×159 的格子，`max` 含内边距，都跟着 `by` 一起缩。不写是 118、66、190、15、1.4、[11, 15]。脚下那一条（`by` 小于 .7）不看它。
 
 ## 事件

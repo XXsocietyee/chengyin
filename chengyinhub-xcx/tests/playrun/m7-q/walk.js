@@ -11,7 +11,7 @@ module.exports = async function walk(t, kind, dice) {
   assert.equal(!!w.root, !dice, dice ? '掷骰的主题走总控里那一个' : '没掷骰走页面根上那一个')
   if (dice) assert.equal(w.scene, 'quiz')
   await w.until(() => w.page.data.quiz.veil, '故事收起')
-  const step = w.step; assert.equal(step, dice && !!{ spell: 1, order: 1, match: 1, sorting: 1 }[kind], '逐项判只在掷骰的局里')
+  const step = w.step; assert.equal(step, !!{ spell: 1, order: 1, match: 1, sorting: 1 }[kind], '这四种题掷不掷骰都逐项判')
   const acts = () => w.srv.sent.filter((x) => x[0] === 'action').length, n0 = acts()
   if (kind === 'story') { await w.give(kind, false); assert.equal(w.ph, 'play', '还有下一步') } else {
     await w.give(kind, false); assert.equal(w.ph, 'play'); assert.equal(w.done.size, 0)

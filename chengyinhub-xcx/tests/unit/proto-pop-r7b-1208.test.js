@@ -3,6 +3,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
+const { playWxml } = require('../lib/play-wxml.js')
 const path = require('path')
 const read = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8')
 
@@ -26,7 +27,7 @@ test('提示:是原型 hintPop —— proto-pop(k=提示, t=站名, 回去答题
 })
 
 test('页面根(.play {{lookClass}})之外的居中弹窗自带外观类:纸本浅纸上是深墨字、印泥红主钮(--lk-* 由 .look--x.look-palette--y 给)', () => {
-  const w = read('pages/play/index.wxml')
+  const w = playWxml()
   assert.match(w, /<proto-pop class="\{\{lookClass\}\}" wx:if="\{\{leavePop\.show \|\| leavePop\.keep\}\}"/)
   assert.match(w, /<proto-pop id="chpick" class="\{\{lookClass\}\}"/)
   assert.match(w, /<proto-pop class="\{\{lookClass\}\}" show="\{\{briefGreet\.show\}\}"/)
@@ -42,7 +43,7 @@ test('提示弹窗标题是这一站的站名(原型 hintPop t = st.n.name),拍�
 })
 
 test('工具卡第三行照原型是「暂停这一局 / 继续这一局」;还没开始过时先开一局再立即停下(队伍同意门拦下时不补停)', () => {
-  const w = read('pages/play/index.wxml')
+  const w = playWxml()
   assert.match(w, /<text class="dt">\{\{runState === 'paused' \? '继续这一局' : '暂停这一局'\}\}<\/text>/)
   assert.doesNotMatch(w, /'开始这一局'/)
   assert.match(read('pages/play/index.js'), /const idle = this\.data\.runState === 'idle';\s*this\.onRunToggle\(\);\s*if \(idle && this\.data\.runState === 'running'\) this\.onRunToggle\(\);/)

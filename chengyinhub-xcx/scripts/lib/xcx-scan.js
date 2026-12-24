@@ -326,7 +326,8 @@ function ownHandlerEntries(masked) {
   const def = findDefinitionBody(masked);
   if (!def) return [];
   if (def.kind === 'Component' || def.kind === 'Behavior') {
-    const methodsMatch = /methods\s*:\s*\{/.exec(masked.slice(def.bodyStart, def.bodyEnd));
+    // 也认 methods: 包一层({ … })：包装函数只加东西，方法还写在这个对象里。
+    const methodsMatch = /methods\s*:\s*(?:[A-Za-z_$][\w$]*\s*\(\s*)*\{/.exec(masked.slice(def.bodyStart, def.bodyEnd));
     if (methodsMatch) {
       const mOpen = def.bodyStart + methodsMatch.index + methodsMatch[0].length - 1;
       const mClose = matchBrace(masked, mOpen);
@@ -450,6 +451,33 @@ function extractFactoryHandlerEntries(filePath) {
   return [...output.entries].filter(([, value]) => value && value.type === 'function').map(([name, value]) => ({ name, line: value.node.loc.start.line, file: value.context.file, start: value.node.start, end: value.node.end }));
 }
 
+// 混入模块里的方法。模块没有 Page()/Component() 外壳，扫每个 `const X = { … }` 和 `const X = (…) => ({ … })` 的键；
+// 模块自己又用了别的模块的 `Y.methods` 时跟过去（dice-run → dice-plain、dice-cover）。
+function mixinEntries(file, seen = new Set()) {
+  if (seen.has(file)) return [];
+  seen.add(file);
+  const src = fs.readFileSync(file, 'utf8');
+  const masked = maskNonCode(src);
+  const out = [];
+  for (const m of masked.matchAll(/(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*(?:\([^()]*\)\s*=>\s*\(\s*)?\{/g)) {
+    const open = m.index + m[0].length - 1;
+    const close = matchBrace(masked, open);
+    if (close === -1) continue;
+    scanTopLevelKeys(masked, open + 1, close).filter((k) => k.isFunction).forEach((k) => {
+      const raw = masked.slice(k.start, k.end);
+      const start = k.start + raw.length - raw.replace(/^\s+/, '').length;
+      out.push({ name: k.name, line: lineNumber(src, start), file, start, end: k.end });
+    });
+  }
+  for (const name of new Set([...masked.matchAll(/\b([A-Za-z_$][\w$]*)\.methods\b/g)].map((m) => m[1]))) {
+    const declared = new RegExp(`(?:const|let|var)\\s+${name.replace(/\$/g, '\\$')}\\s*=\\s*require\\s*\\(`).exec(masked);
+    const rel = declared && /require\s*\(\s*(['"])([^'"]+)\1/.exec(src.slice(declared.index, declared.index + 512));
+    const next = rel && resolveRequireFile(path.dirname(file), rel[2]);
+    if (next) out.push(...mixinEntries(next, seen));
+  }
+  return out;
+}
+
 function extractOwnHandlerEntries(filePath, seen) {
   seen = seen || new Set();
   if (seen.has(filePath)) return [];
@@ -471,23 +499,7 @@ function extractOwnHandlerEntries(filePath, seen) {
   const mixed = [];
   resolveSpreadRequireTargets(src).forEach((rel) => {
     const resolved = resolveRequireFile(dir, rel);
-    if (!resolved) return;
-    const modSrc = fs.readFileSync(resolved, 'utf8');
-    const modMasked = maskNonCode(modSrc);
-    // 模块里是裸对象字面量(module.exports = { A, B }),没有 Page()/Component() 外壳,
-    // 所以直接扫每个顶层对象字面量的键。
-    for (const m of modMasked.matchAll(/(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*\{/g)) {
-      const open = m.index + m[0].length - 1;
-      const close = matchBrace(modMasked, open);
-      if (close === -1) continue;
-      scanTopLevelKeys(modMasked, open + 1, close)
-        .filter((k) => k.isFunction)
-        .forEach((k) => {
-          const maskedRaw = modMasked.slice(k.start, k.end);
-          const lead = maskedRaw.length - maskedRaw.replace(/^\s+/, '').length;
-          mixed.push({ name: k.name, line: lineNumber(modSrc, k.start + lead), file: resolved, start: k.start + lead, end: k.end });
-        });
-    }
+    if (resolved) mixed.push(...mixinEntries(resolved));
   });
   const byName = new Map();
   mixed.concat(own).forEach((entry) => { byName.set(entry.name, entry); }); // 本文件定义的覆盖混入的
@@ -523,15 +535,7 @@ function extractHandlerNames(filePath, seen) {
     const resolved = resolveRequireFile(behaviorDir, rel);
     if (!resolved || seen.has(resolved)) return;
     seen.add(resolved);
-    const modSrc = fs.readFileSync(resolved, 'utf8');
-    const modMasked = maskNonCode(modSrc);
-    for (const m of modMasked.matchAll(/(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*\{/g)) {
-      const open = m.index + m[0].length - 1;
-      const close = matchBrace(modMasked, open);
-      if (close === -1) continue;
-      names = names.concat(
-        scanTopLevelKeys(modMasked, open + 1, close).filter((k) => k.isFunction).map((k) => k.name));
-    }
+    names = names.concat(mixinEntries(resolved).map((k) => k.name));
   });
 
   return names;

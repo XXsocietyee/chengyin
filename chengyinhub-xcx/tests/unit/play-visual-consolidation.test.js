@@ -17,7 +17,7 @@ const read = (file) => readResolved(file)
 
 test('Play 与 Roam 接入共享状态及共享动效偏好', () => {
   const playJs = read('pages/play/index.js')
-  const playWxml = read('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
   const playWxss = read('pages/play/index.wxss')
   const roamJs = read('pages/roam/index.js')
   const roamWxml = read('pages/roam/index.wxml')
@@ -138,7 +138,7 @@ test('减少动态偏好跨常驻页与自定义组件边界同步', () => {
   const sheetWxml = read('components/cy/sheet/index.wxml')
   const sheetWxss = read('components/cy/sheet/index.wxss')
   const tabWxml = read('components/tabBar/index.wxml')
-  const playWxml = read('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
   const roamWxml = read('pages/roam/index.wxml')
 
   assert.match(behavior, /pageLifetimes:\s*\{\s*show\(\)/)

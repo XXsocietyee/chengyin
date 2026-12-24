@@ -1,6 +1,7 @@
 // 第十二轮 k10-immersive:一局戴耳机走完的声音状态机与作者编辑器上挡路的几处。
 // 行为测试直接跑 pages/play/index.js 的真实方法(与 c06-state-and-exit-contract 同一套最小宿主)。
 const test = require('node:test')
+const { playWxml } = require('../lib/play-wxml.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -206,7 +207,7 @@ test('通关后结局章(含结尾音乐)要播:局已结束时服务端把结�
 test('弹层玩法的配乐交给本页唯一的站点配乐通道', (t) => {
   // AUDIT-SYSTEM:底乐照原型 walk.js ambience 2.5s 淡入、0.8s 淡出后才停 —— 断言音量 / 销毁前先把时钟拨过淡变
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   assert.match(wxml, /bind:actionfail="onAdvancedActionFail" bind:bgm="onAdvancedBgm" \/>/)
   const { page, audios } = loadPlay()
   page.data.advancedPlay = { show: true, node: { nodeId: 1 } }
@@ -400,7 +401,7 @@ test('一个「音频」开关按账号写进本机(play.audioOn.<账号>),旁�
   const js = read('pages/play/index.js')
   const load = js.slice(js.indexOf('  onLoad(options) {'), js.indexOf('  onLoad(options) {') + 3400)
   assert.match(load, /const sound = soundPrefs\.read\(this\._soundMember\);[\s\S]{0,1200}themeBgmOn: sound\.musicOn,/)
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   assert.match(wxml, /<view class="drow">[\s\S]{0,300}catchtap="toggleSound" aria-role="switch" aria-checked="\{\{themeBgmOn\}\}" aria-label="音频"/, '一个声音开关在设置抽屉里')
 })
 
@@ -565,6 +566,6 @@ test('F06:店铺分身语音回复不自动播放,气泡上点「播放」才出
   page._pushShopNpcReply('没有语音的一条', undefined, undefined)
   page.toggleNpcVoice({ currentTarget: { dataset: { idx: 1 } } })
   assert.equal(audios.length, 1, '没语音的那条点了不建播放器')
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   assert.match(wxml, /wx:if="\{\{item\.audioUrl\}\}" bindtap="toggleNpcVoice" data-idx="\{\{index\}\}"/)
 })

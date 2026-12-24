@@ -11,7 +11,7 @@ const HOLD = 0.42;      // 等结果时，写完以后的动作停在这一刻
 const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
 function Model(o) {
-  const LX = o.W < 350 ? 20 : 28;
+  const LX = o.W < 350 ? 24 : 28;
   const TW = o.W - LX * 2;
   const TOP = o.top;
   const BOT = o.bottom;
@@ -23,7 +23,7 @@ function Model(o) {
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const z = {
     v: 0, st: 'in', runs: [], m: null, prev: null, cur: null, z: null, data: null, S: 0, Y: 0, G: 0, pulse: 0, C: [o.W / 2, (TOP + BOT) / 2], hy: [-9, -9], ex: 11, rp: new Float32Array(24), ri: 0, rx: -99, ry: -99, pt: [],
-    mem: {}, path: [], t0: o.now(), act: 0, hint: '', touched: false, dn: false, up: 0, lost: null, armed: null, lure: null, wait: 0, ready: null, fits: true,
+    mem: {}, path: [], t0: o.now(), act: 0, hint: '', touched: false, dn: false, up: 0, lost: null, lure: null, wait: 0, ready: null, fits: true,
   };
 
   /* ---------- 排 ---------- */
@@ -91,7 +91,7 @@ function Model(o) {
   }
   // 每句一个透明按钮，给读屏用
   function keys() {
-    o.on('keys', z.m.o.map((r) => ({ i: r.i, x: LX - 10, y: r.y - 4, w: TW + 20, h: Math.max(44, r.h + 8), t: r.text, on: r === z.armed || r === z.lost })));
+    o.on('keys', z.m.o.map((r) => ({ i: r.i, x: LX - 10, y: r.y - 4, w: TW + 20, h: Math.max(44, r.h + 8), t: r.text, on: r === z.lost })));
   }
 
   function start(d, prev) {
@@ -111,7 +111,7 @@ function Model(o) {
       r.gone = 1;
       if (old && old[r.id]) r.dw.set(old[r.id].slice(0, r.dw.length));
     });
-    Object.assign(z, { cur: null, lost: null, sent: null, armed: null, st: 'in', ti: o.now(), wait: 0, ready: null, dn: false, auto: null });
+    Object.assign(z, { cur: null, lost: null, sent: null, st: 'in', ti: o.now(), wait: 0, ready: null, dn: false, auto: null });
     lay('');
     o.on('say', [d.q, d.body].filter(Boolean).join('。'));
     wake();
@@ -158,18 +158,15 @@ function Model(o) {
     if (!z.dn) return;
     z.dn = false;
     z.up = o.now();
-    if (!cancel && z.mv < 6 && z.up - z.at < 0.3 && z.st === 'go') tap(z.cur.i);
+    if (!cancel && z.lost && z.cur === z.lost && z.mv < 6 && z.up - z.at < 0.3 && z.st === 'go') tap(z.cur.i);   // 手指点一下只渗一点，照网页；没交上的那句点一下就再交
     wake();
   }
-  /** 点一下：自己写到一多半停住；再点一下写完。没交上的那句点一下就写完 */
+  /** 点按钮（读屏）：整句一口气写完，照网页；没交上的那句也是 */
   function tap(i) {
     const r = z.m && z.m.o[i];
     if (!r || !free() || z.dn) return;
     if (z.st === 'in') z.ti -= 9;
-    const sure = r === z.lost || r === z.armed;
-    Object.assign(z, { touched: true, lure: null, cur: r, auto: r, to: sure ? r.L : r.lo + (r.L - r.lo) * 0.6 });
-    if (!sure) { z.armed = r; o.on('say', '再点一下写完'); }
-    keys();
+    Object.assign(z, { touched: true, lure: null, cur: r, auto: r });
     wake();
   }
   function ripple(X, Y, k) { z.rx = X; z.ry = Y; z.rp.set([X, Y, o.now() - z.t0, k], (z.ri++ % 6) * 4); }
@@ -212,19 +209,20 @@ function Model(o) {
 
   // 正文从句尾长出来，再是几句话，各自起个头
   function enter(now) {
-    const t = (now - z.ti) * (o.reduced ? 9 : 1);
+    const t = now - z.ti;
+    const fast = o.reduced ? 9 : 1;   // 减弱动态：每一样各自快九倍，先后照旧
     const { m } = z;
     let a = 0;
     [m.t, m.b].forEach((r) => {
       if (!r) return;
       const v = r === m.t ? 620 : 1250;
-      const tt = t - a;
+      const tt = (t - a) * fast;
       if (tt > 0 && r.s < r.L) wetTo(r, Math.min(r.L, tt * v), now);
       a += (r.L / v) * 0.82;
     });
     let done = !m.b || m.b.s >= m.b.L;
     m.o.forEach((r, i) => {
-      const k = clamp((t - a * 0.8 - 0.1 - i * 0.13) / 0.5);
+      const k = clamp(((t - a * 0.8 - 0.1 - i * 0.13) * fast) / 0.5);
       r.gone = 1 - k;
       if (k > 0.3) { const s = Math.min(r.s0, ((k - 0.3) / 0.7) * r.s0); if (s > r.s) ink(r, s, 0.004, now); }
       if (k < 1) done = false;
@@ -236,7 +234,7 @@ function Model(o) {
     if (!z.touched && !o.reduced) z.lure = { t: now + 1.4, i: 0, n: m.o.length * 3 };
   }
   function write(c, dt, now) {
-    const to = z.dn ? aim(c, z.fx, z.fy) : z.to;
+    const to = z.dn ? aim(c, z.fx, z.fy) : c.L;
     let gap = to - c.s;
     // 写到行尾，下一行自己先起个头
     const turn = c.lines.find((l) => l.a0 && Math.abs(c.s - l.a0) < 1.5);
@@ -248,10 +246,9 @@ function Model(o) {
     ink(c, was + st, dt, now);
     z.C = pos(c, c.s);
     const l = c.lines.find((q) => c.s <= q.a0 + q.w + 0.1);
-    if (sparks && !o.reduced && l && l.cs.some((q) => was < l.a0 + q.x + q.w / 2 && c.s >= l.a0 + q.x + q.w / 2)) puff(z.C, mat === 'cyber' ? 3 : 5);
+    if (sparks && l && l.cs.some((q) => was < l.a0 + q.x + q.w / 2 && c.s >= l.a0 + q.x + q.w / 2)) { o.on('feel', 'drag'); if (!o.reduced) puff(z.C, mat === 'cyber' ? 3 : 5); }   // 写过一个字震一下
     if (z.lost && c !== z.lost && c.s - c.s0 > (c.L - c.s0) * 0.35) { z.lost.lo = z.lost.s0; z.lost = null; keys(); }   // 改主意写别的一句
     if (c.s >= c.L - 5) commit(c, now);
-    else if (z.auto && c.s >= z.to - 0.5) { z.auto = null; z.up = now + 3; }
     if (z.hint && z.st === 'go') lay('');   // 一动笔提示就让开
   }
   function play(dt, now) {
@@ -260,7 +257,6 @@ function Model(o) {
     const w = z.dn || z.auto;
     let live = !!w;
     if (c && w) { write(c, dt, now); if (z.st !== 'go') return true; } else if (now - z.up > 0.75) {
-      if (z.armed) { z.armed = null; keys(); }
       m.o.forEach((r) => { if (r.s > r.lo) { r.s = Math.max(r.lo, r.s - dt * (260 + (r.s - r.lo) * 1.6)); live = true; } });
     } else live = true;
     // 写得越多，别的句子退得越多
@@ -294,10 +290,10 @@ function Model(o) {
     c.gone = 0;
     z.sent = c;
     z.m.o.forEach((r) => { if (r !== c) { r.s = r.s0; r.g0 = r.gone; } });
-    Object.assign(z, { st: 'set', cur: c, tc: now, wait: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, armed: null, lost: null, lure: null });
+    Object.assign(z, { st: 'set', cur: c, tc: now, wait: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, lost: null, lure: null });
     if (mat === 'stardust') ripple(z.C[0], z.C[1], 1.3);
     if (quiet) return;
-    o.on('feel', 'snap');
+    o.on('feel', mat === 'survival' ? 'snap' : 'touch');
     o.on('say', '在等结果');
     o.on('answer', { index: c.i });
   }
@@ -390,7 +386,7 @@ function Model(o) {
     z.st = 'over';
     const a = z.runs[0];
     const b = z.runs[z.runs.length - 1];
-    o.on('over', { at: { x: LX - 12, y: a.y - 16, w: TW + 24, h: b.y + b.h - a.y + 32 }, said: z.path.map((q) => ({ text: q.text, fs: q.fs, lines: q.lines, dwell: q.dwell, after: q.after })) });
+    o.on('over', { at: { x: LX - 12, y: a.y - 16, w: TW + 24, h: b.y + b.h - a.y + 32 }, mine: z.one ? { y: z.cur.y - a.y, h: z.cur.h } : null, said: z.path.map((q) => ({ text: q.text, fs: q.fs, lines: q.lines, dwell: q.dwell, after: q.after })) });
   }
 
   /** 走一帧，返回还要不要下一帧 */

@@ -3,7 +3,7 @@
 //   大字判过以后才有（对了是 word，错了是 peek），所以分两段：先只有痕迹，字来了再从痕迹里浮出来（kw 0～1）。
 const { clamp: cl, smooth: sm, mix, hex: hx, mixHex: mx, lum, fb, wn } = require('../q-kit/u.js');
 const pen = require('../q-kit/pen.js');
-const { MAT, D, P, FR } = require('./layout.js');
+const { MAT, D, P, FR, inset } = require('./layout.js');
 
 const rgba = (h, a) => `rgba(${hx(h).join(',')},${a})`;
 const FAR = 1e9;
@@ -92,7 +92,7 @@ function createStrips(G) {
   const rw = G.rw * D;
   const ex = G.rx * D;
   const fh = Math.round((G.H + 2 * P) * D);
-  let kw = 0; // 大字浮出来多少
+  let big = 0; // 大字浮出来多少
   let kt = -1; // 大字什么时候到的
   let fM = null;
   let fB = null;
@@ -251,7 +251,7 @@ function createStrips(G) {
   }
   function words(h, list) {
     const t = sheet(h);
-    list.forEach((L, n) => write(t.ctx, L, n * G.h, K.text));
+    list.forEach((L, n) => write(t.ctx, L, n * G.h + (list.length > 1 ? inset(G, n) : 0), K.text));
     return t.canvas;
   }
   function shade(h) {
@@ -437,6 +437,7 @@ function createStrips(G) {
   // rows：这一次最多算几行，慢手机上分几帧算完；不给就一次算完
   function dev(s, T, rows) {
     const { rh, M, B, arr, bt, bb, h } = s;
+    const kw = s.solo ? 1 : big; // 开场就有自己那一截的，不等
     const d = s.im.data;
     const { set } = MAT[m];
     const ax = ex + s.off;
@@ -594,31 +595,70 @@ function createStrips(G) {
     s.rc.clearRect(0, 0, rw, s.rh);
   }
 
+  // 把画出来的东西读成一张遮罩
+  function mask(paint) {
+    const t = make(rw, fh);
+    t.ctx.scale(D, D);
+    t.ctx.translate(0, P);
+    paint(t.ctx);
+    const q = t.ctx.getImageData(0, 0, rw, fh).data;
+    t.free();
+    const a = new Float32Array(rw * fh);
+    for (let i = 0; i < a.length; i += 1) a[i] = q[i * 4 + 3] / 255;
+    return a;
+  }
+  // 糊一份给墨晕、灯晕用
+  function soften() {
+    if (!neon) {
+      fB = blur(fM.slice(), rw, fh, paper ? 3 : stone ? 2 : 4);
+      return;
+    }
+    const b = blur(fM.slice(), rw, fh, 2);
+    fB = blur(fM.slice(), rw, fh, 7);
+    for (let i = 0; i < b.length; i += 1) {
+      fM[i] = sm(0.16, 0.5, b[i]);
+      fB[i] = cl(fB[i] * 1.5);
+    }
+  }
+  // 开场最上面那一条右边露的一笔：每道题都一样，不是字。千分之一栏宽、千分之一条高
+  const STROKE = (() => {
+    const n = 28, up = [], down = [], thick = neon ? 70 : 150;
+    for (let i = 0; i <= n; i += 1) {
+      const t = i / n, w = thick * Math.min(1, Math.sin(Math.PI * (0.06 + 0.9 * t)) * 1.25) * (neon ? 1 : 1.15 - 0.5 * t);
+      const x = 130 + 740 * t, y = 720 - 430 * sm(0.05, 0.95, t) + 60 * Math.sin(t * 6.3);
+      up.push(x, y - w); down.unshift(x + 14, y + w);
+    }
+    return up.concat(down);
+  })();
+  function firstJob(s) {
+    fM = mask((c) => {
+      c.fillStyle = '#fff'; /* ds-ok 只当遮罩用 */
+      c.beginPath();
+      for (let i = 0; i < STROKE.length; i += 2) c[i ? 'lineTo' : 'moveTo'](FR + (STROKE[i] * G.cw) / 1000, (STROKE[i + 1] * s.h) / 1000);
+      c.closePath();
+      c.fill();
+    });
+    soften();
+    cut(s, 0);
+    if (neon) halo(s);
+    s.solo = true;
+    fM = null;
+    fB = null;
+  }
+  // 收起那一截；换回整张大字以前什么都不露
+  function solo(s) {
+    if (!s.solo) return;
+    s.solo = false;
+    s.halo = null;
+    cut(s, 0);
+    s.hot = true;
+  }
+
   // 大字来了。拆成几步，一帧做一步，不卡手。list：[取这一条, 它露整张字的哪一段（离顶多远）]
   function wordJobs(word, list, after) {
-    let q;
     return [
-      () => {
-        const t = make(rw, fh);
-        t.ctx.scale(D, D);
-        t.ctx.translate(0, P);
-        paintWord(t.ctx, word);
-        q = t.ctx.getImageData(0, 0, rw, fh).data;
-        t.free();
-        fM = new Float32Array(rw * fh);
-        for (let i = 0; i < fM.length; i += 1) fM[i] = q[i * 4 + 3] / 255;
-        q = null;
-      },
-      () => {
-        if (neon) {
-          const b = blur(fM.slice(), rw, fh, 2);
-          fB = blur(fM.slice(), rw, fh, 7);
-          for (let i = 0; i < b.length; i += 1) {
-            fM[i] = sm(0.16, 0.5, b[i]);
-            fB[i] = cl(fB[i] * 1.5);
-          }
-        } else fB = blur(fM.slice(), rw, fh, paper ? 3 : stone ? 2 : 4);
-      },
+      () => { fM = mask((c) => paintWord(c, word)); },
+      soften,
     ].concat(list.map(([get, y]) => () => {
       const s = get();
       if (!s) return;
@@ -644,10 +684,10 @@ function createStrips(G) {
         if (neon && fM) halo(f);
       },
       () => {
-        const was = kw;
-        kw = 1;
+        const was = big;
+        big = 1;
         dev(f, 1e3);
-        kw = was;
+        big = was;
         const w = W + 2 * P;
         const h = G.H + 2 * P;
         c.scale(D, D);
@@ -662,7 +702,7 @@ function createStrips(G) {
           drawHalo(c, f);
           c.restore();
         }
-        c.drawImage(f.rev, P + G.rx, 0, G.rw, h);
+        if (!G.bare) c.drawImage(f.rev, P + G.rx, 0, G.rw, h);
         c.drawImage(f.txt, 0, 0, w, h);
         done(t.canvas);
       },
@@ -675,7 +715,7 @@ function createStrips(G) {
     const q = make(w, h);
     q.ctx.scale(D, D);
     q.ctx.translate(P, P);
-    G.L.forEach((L, n) => write(q.ctx, L, n * G.h, '#fff'));
+    G.L.forEach((L, n) => write(q.ctx, L, n * G.h + inset(G, n), '#fff'));
     const a = q.ctx.getImageData(0, 0, w, h).data;
     q.free();
     const im = t.ctx.createImageData(w, h);
@@ -708,11 +748,11 @@ function createStrips(G) {
   }
 
   return {
-    mk, dev, sweep, dab, clean, shape, ey, drawHalo, wordJobs, wholeJobs,
-    get kw() { return kw; },
+    mk, dev, sweep, dab, clean, shape, ey, drawHalo, wordJobs, wholeJobs, firstJob, solo,
+    get kw() { return big; },
     // 字到齐了，从现在起慢慢浮出来
     bloom(T) { kt = T; },
-    step(T) { kw = kt < 0 ? 0 : G.reduced ? 1 : sm(0, 0.55, T - kt); },
+    step(T) { big = kt < 0 ? 0 : G.reduced ? 1 : sm(0, 0.55, T - kt); },
     has: () => kt >= 0,
   };
 }

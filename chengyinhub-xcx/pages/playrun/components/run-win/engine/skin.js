@@ -6,7 +6,7 @@ const G1 = { stardust: ['#606061', '#786367', '#78725f', '#626a67', '#f3f4f5'], 
 /* 开演以后天空盖住后面那一页，用的就是这个颜色（网页 --sky，在网页上量的）。顺序同上 */
 const SKY = { stardust: ['#101011', '#2f1419', '#2f270f', '#141f1b', '#edeef1'], paper: ['#252421', '#ede5d5', '#dccaa5', '#cfb289', '#eae6de'], survival: ['#293247', '#7d8d9f', '#46699c', '#a8b2bf', '#b3b2aa'], cyber: ['#07070b', '#171527', '#140d0d', '#0f1319', '#0c1018'] }; /* ds-ok 画布里的光，照原型 */
 /* 地面那层自己有多实：它盖着的地方，天光照不进来 */
-const FLOOR = { stardust: .06, paper: 1, survival: .3, cyber: .16 };
+const FLOOR = { stardust: .06, paper: 1, survival: .06, cyber: .16 };
 /* a 光的亮处，f 光的本色；k 是主题编号，也决定光碰到的是什么（尘、纸、雪、石板） */
 const LIGHT = { stardust: { k: 0, a: '#f1fff6', f: '#6df0a8' }, paper: { k: 1, a: '#fff2c4', f: '#59b873' }, survival: { k: 2, a: '#ffe9b4', f: '#ffc766' }, cyber: { k: 3, a: '#d9ffe6', f: '#27e08a' } }; /* ds-ok 画布里的光，照原型 */
 /* 它的光；金的亮处和本色；差的那几格；没亮的格；雪 */
