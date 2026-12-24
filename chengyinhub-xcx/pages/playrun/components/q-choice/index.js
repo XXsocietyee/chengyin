@@ -87,7 +87,7 @@ Component({
       this.tick = canvasClock(canvas);   // 没有画布时它自己退回定时器
       this.clk = Clock({ clock: this.tick, reduced });
       this.m = (q.multi ? createMulti : createModel)({
-        options: q.options, judge: q.judge, mat: look, W: a.w, top: a.top - UP, bottom: Math.min(a.h - FOOT, a.bottom + 2), measure, reduced: reduced || !draw, quick: !draw, now: this.clk.now,
+        options: q.options, judge: q.judge, dice, mat: look, W: a.w, top: a.top - UP, bottom: Math.min(a.h - FOOT, a.bottom + 2), measure, reduced: reduced || !draw, quick: !draw, now: this.clk.now,
         answer: (i) => { this.busy(false); this.say('在等结果'); this.triggerEvent('answer', { answer: q.multi ? { indexes: i } : { index: i } }); },
         ready: (label) => this.triggerEvent('ready', { on: !!label, label }),
         changed: () => { this.kept = this.m.picks(); this.rows(); },

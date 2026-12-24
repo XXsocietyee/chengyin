@@ -197,11 +197,14 @@ function along(Q) {
   return len.map((v) => v / L);
 }
 
-// 自己绕第 i 张走一圈：示范、读屏点选、重进时摆回来都用它
-function ring(r, i, n, m) {
+// 自己绕第 i 张走一圈：示范、读屏点选、重进时摆回来都用它。within = [左, 右]：起笔顺着圈挪到这中间
+function ring(r, i, n, m, within) {
   const P = [];
+  const at = (a) => Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.66 * (r.w + 11);
+  let a0 = -2.2 + i * 0.4;
+  for (let k = 0; within && k < 126 && (r.x + at(a0) < within[0] + 2 || r.x + at(a0) > within[1] - 2); k += 1) a0 += 0.05;
   for (let k = 0; k <= n; k += 1) {
-    const a = -2.2 + i * 0.4 + (k / n) * TAU;
+    const a = a0 + (k / n) * TAU;
     const c = Math.cos(a);
     const s = Math.sin(a);
     const wb = 1 + 0.018 * Math.sin(a * 3 + i) + 0.012 * Math.sin(a * 5);

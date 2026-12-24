@@ -11,6 +11,7 @@ const { breath, demos } = require('../q-kit/still.js');
 const { Mat, glyph, stub, tube, blur } = require('./mat.js');
 const { Model, tray, board, FIXED } = require('./model.js');
 const S = require('./style.js');
+const { lead } = require('../q-kit/lead.js');
 const { mark } = require('./pet.js');
 
 const D = 2;
@@ -32,6 +33,7 @@ function Play(o) {
   const H = { n: 0, end: -99, rubbed: false, on: null, back: -1, from: 0, lit: false, due: 0, wait: null };
   // 原型的字块离底边 40，外壳给到 38
   const area = Object.assign({}, o.area, { bottom: o.area.bottom - 2 });
+  const side = lead(area.w, o.dice, true);
   let seen = K ? K.seen : null, L, B, m, st, id;
 
   // ---------- 摆匾 ----------
@@ -77,8 +79,8 @@ function Play(o) {
   }
 
   function build() {
-    L = tray(m0.tiles.length, area);
-    B = board(m0.slots.map((s) => s.ch), area, L.y - 12, mat, D);
+    L = tray(m0.tiles.length, area, side);
+    B = board(m0.slots.map((s) => s.ch), area, L.y - 12, mat, D, side);
     st = stage(o.canvas, { w: B.W, h: B.H, dpr: D, type: o.webgl ? 'webgl' : '2d', attrs: { preserveDrawingBuffer: true } });
     if (o.webgl && !st.gl) return false;
     id = new Uint8Array(B.RW * B.RH);
@@ -91,7 +93,7 @@ function Play(o) {
       v.x = cx; v.y = cyy; v.o = v.stub ? v.stub.o : SHIFT[(i * 3) % 8].map((k, j) => k * (j ? 0.6 : 0.2)); // 偏向跟残笔一起来；老题没有，按格号挑，横着少偏，不然切到格子边是一刀直线
       for (let y = 0; y < B.ch; y++) for (let X = 0; X < B.cw; X++) { const q = (cyy + y) * B.RW + cx + X, z = (dist(v, cx + X, cyy + y) - 1) * 0.384 * Math.min(B.cw, B.ch); m.v[q] = z; if (z < 0) id[q] = v.no; }
     });
-    mark(o.area, B.y + (B.py + B.ph) / D + 3, { top: B.y + B.sheet[1] / D, foot: B.y + (B.sheet[1] + B.sheet[3]) / D });
+    mark(o.area, B.y + (B.py + B.ph) / D + 3, { top: B.y + B.sheet[1] / D, foot: B.y + (B.sheet[1] + B.sheet[3]) / D }, side);
     m0.vs.forEach((v) => { v.off = !!K && K.bad.indexOf(v.i) >= 0; ink(v); });
     // 手指示范时从笔画最多的那一行抹过去
     let top = 0;
@@ -537,7 +539,7 @@ function Play(o) {
       stopDemo(); tiles.cancel();
       const full = m0.full();
       const ch = m0.sync(data);
-      if (m0.tiles.length !== n) L = tray(m0.tiles.length, area);
+      if (m0.tiles.length !== n) L = tray(m0.tiles.length, area, side);
       if (ch.length) { if (full) anew(); if (!G.wait) G.said = false; fill(ch); const srv = ch.filter((v) => !v.tile && m0.char(v)); if (srv.length) m.soak(round(srv)); }
       paint();
       if (ch.length) out.fire('step', { n: m0.filled(), total: m0.vs.length });

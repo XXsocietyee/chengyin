@@ -6,6 +6,7 @@ const { colors } = require('../../q-kit/colors.js');
 const { lum } = require('../../q-kit/u.js');
 const { offscreen } = require('../../q-kit/stage.js');
 const { stillScale } = require('../../../core/canvas.js');
+const { lead } = require('../../q-kit/lead.js');
 const { Dot } = require('./model.js');
 const { draw, words, ground } = require('./draw.js');
 const { SMALL } = require('../../q-kit/break.js');
@@ -26,7 +27,7 @@ function Scene(o) {
   let still = false;                         // 字已经交给页面
   let keysAt = '';
   const g = Dot({
-    S, small: area.w < SMALL, edge: o.dice === false ? 0 : 6 / k, data: o.data, H: area.h / k, top: area.top / k, foot: o.data.multi ? (area.h - area.bottom) / k : 0, reduced: o.reduced, receipt: o.receipt, keep: o.keep,
+    S, small: area.w < SMALL, edge: o.dice === false ? 0 : 6 / k, side: lead(area.w, o.dice, true) / k, data: o.data, H: area.h / k, top: area.top / k, foot: o.data.multi ? (area.h - area.bottom) / k : 0, reduced: o.reduced, receipt: o.receipt, keep: o.keep,
     emit(name, x) {
       if (dead) return;
       if (name === 'tone') { const G = x < 0 ? { b: '', f: S.C.ink } : ground(S, x); o.on('tone', { bg: G.b, ink: G.f, dark: dark(G.b || S.bg), ms: 0 }); } else if (name === 'settle') {
