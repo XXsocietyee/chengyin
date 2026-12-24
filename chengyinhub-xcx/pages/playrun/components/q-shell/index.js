@@ -271,7 +271,7 @@ Component({
         if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return;
         if (BOXED.indexOf(kind) >= 0 && !this._petBox) { this._hold = x; return; }   /* 站哪、缩不缩要看题画到多低，等它 settle 带来 */
         const a = cue.bad(c, { pet: p.pet, area: this.data.area, box: this._boxFor(kind), nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintOn });
-        if (a) { this._tip(a.tip); delete a.tip; q.bad(a); this._sad = kind === 'order' && !a.tight && !a.hint ? this._clk.now() + 2700 : 0; }
+        if (a) { this._tip(a.tip); delete a.tip; q.bad(a); this._sad = kind === 'order' && !a.tight && !a.hint ? this._clk.now() + 3500 : 0; }
       });
     },
     // 一答对它就从边上走进来。站哪要等回复排好（_read 量完放在 _stand）

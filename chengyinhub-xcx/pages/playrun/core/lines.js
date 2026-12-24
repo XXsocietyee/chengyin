@@ -65,6 +65,6 @@ function box(t, z, { max, high, px, py, lh, weight }, n) { const per = (max - 2 
 const fill = (text, top, q) => page(text, sizes(top), (t, z) => box(t, z, q, MAX), (t, z) => box(t, z, q, 0));
 /* 只按字宽拆：一段最多 wide 个字宽 */
 const split = (t, wide) => { const g = page(t, [1], s => (len(s) <= wide ? {} : null), () => ({})); return g.rest ? [g.text].concat(split(g.rest, wide)) : [g.text]; };
-/* 前一句停多久再换下一句 */
-const read = t => 1600 + Array.from(t).length * 110;
+/* 读完要多久：一个字 0.18 秒，至少 3 秒 */
+const read = t => Math.max(3000, Array.from(t).length * 180);
 module.exports = { len, lines, page, fill, split, sizes, read, widest, big, MAX, LEAST };

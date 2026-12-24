@@ -84,7 +84,7 @@ function createScene(o) {
   /* 量少了是框往上、往右变大，不是字被切 */
   function lay() { if (!bub) return; const q = put1(bub.text, bub.fit), cut = q.rest && !bub.rest; bub.fit = q; bub.text = q.text; bub.rest = q.rest + bub.rest; q.rest = ''; const s = `left:${q.left}px;bottom:${H - q.top - q.h}px;min-width:${q.w}px;min-height:${q.h}px;font-size:${q.size}px`; if (cut) hold(); if (s === bub.css) return; bub.css = s; o.onView({ line: bub.text, more: !!bub.rest, lines: q.lines, say: s, tail: `left:${q.tail}px`, tag: bub.tag, tap: bub.tap, kind: bub.kind && 'is-' + bub.kind }); }
   /* 放不下的拆成几句：前一句停够读完的时间再换，点一下提前换 */
-  function hold() { cancel('say'); if (bub.rest) after('say', read(bub.text), turn); else if (bub.ms !== 0) after('say', bub.ms || read(bub.text), hush); }
+  function hold() { cancel('say'); if (bub.rest) after('say', read(bub.text), turn); else if (bub.ms !== 0) after('say', bub.ms || 1600 + bub.text.length * 110, hush); }
   function turn() { if (!bub || !bub.rest) return false; bub.text = bub.rest; bub.rest = ''; bub.fit = null; bub.css = ''; lay(); hold(); return true; }
   const late = () => { let n = 0, r = bub.rest; if (r) n = read(bub.text); while (r) { const q = put1(r); r = q.rest; if (r) n += read(q.text); } return n; };
   function hush() { cancel('say'); if (bub) { bub = null; o.onView({ line: '', lines: [] }); } }

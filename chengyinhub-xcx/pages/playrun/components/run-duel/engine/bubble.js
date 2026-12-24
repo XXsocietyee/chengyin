@@ -13,4 +13,9 @@ function layout(text, o) {
   return page(text, sizes(16), fits, (t, z) => box(t, z, cap.bottom > o.top, 0));
 }
 const even = (text, per) => lines(text, per).join('\n');
-module.exports = { layout, len, even, lines, read, SAY };
+/* 加成那一排里的小纸条，46 宽：四行以内，放不下就把字再收小一点；多高由字定，一行都不切 */
+function slip(text) {
+  let per = 7.4, l = lines(text || '', per); while (l.length > 4 && per < 60) l = lines(text, per *= 1.2);
+  const w = Math.max(per, ...l.map(len)) * 34 + 36, k = 46 / w, n = v => +v.toFixed(3); return { text: l.join('\n'), box: `height:${n(l.length * 49 * k + 9)}px`, ink: `width:${n(w)}px;padding:${n(4.5 / k)}px 0 0;transform:scale(${n(k * 10) / 10})` };
+}
+module.exports = { layout, slip, len, even, lines, read, SAY };

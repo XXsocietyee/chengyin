@@ -8,6 +8,7 @@ const SPOTS = {
   故事角落: { c: 'run-pet', p: { mode: 'corner' }, call: t => ['say', [t, { ms: 9e5 }]] },
   做题答对: { c: 'run-pet', p: { mode: 'quiz' }, call: t => ['good', [{ first: true, line: t }]], go: 1500 },
   做题答错: { c: 'run-pet', p: { mode: 'quiz' }, call: t => ['bad', [{ nth: 1, hp: 3, line: t }]], go: 1500 },
+  只剩一颗心: { c: 'run-pet', p: { mode: 'quiz' }, call: t => ['bad', [{ nth: 1, hp: 1 }]], go: 1500 },
   做题能点: { c: 'run-pet', p: { mode: 'quiz' }, call: t => ['bad', [{ nth: 2, hp: 2, hint: true, line: t }]], go: 1500 },
   继续上面: { c: 'run-pet', p: { mode: 'quiz' }, call: t => ['good', [{ first: true, by: 0.5, line: t }]], go: 1500 },
   宠物模式: { c: 'run-ground', p: { mode: 'walk' }, call: t => ['say', [t, { ms: 9e5 }]] },

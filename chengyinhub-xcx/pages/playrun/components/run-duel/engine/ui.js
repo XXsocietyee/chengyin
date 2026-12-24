@@ -3,7 +3,7 @@
 'use strict';
 const path = require('./path.js'), { back, home, fall } = require('./ease.js'), { layout, len, read } = require('./bubble.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), px = v => Math.round(v * 10) / 10 + 'px';
-const WIDE = { hp: 28, deed: 42, clue: 46, side: 42 };
+const WIDE = { hp: 28, deed: 42, clue: 64, side: 42 };
 
 function createUi(o) {
   const { W, H, safe, look, clock, set, icons } = o, still = !!o.reduced, go = path(look);
@@ -30,7 +30,7 @@ function createUi(o) {
     }, done);
   }
   /* 排这一句：放不下的留在 rest 里，停够读完的时间再换，点一下提前换。留 10 给它跳起来；跳得再高，也只缩这一句，不来回变 */
-  const HOP = 10, span = () => { bubT = bub.rest ? clock.now() + read(bub.text) : bub.ms === 0 ? 0 : clock.now() + (bub.ms || read(bub.text)); };
+  const HOP = 10, span = () => { bubT = bub.rest ? clock.now() + read(bub.text) : bub.ms === 0 ? 0 : clock.now() + (bub.ms || 1600 + bub.text.length * 110); };
   function set1(bottom) { const f = layout(bub.text, { W, bottom, top: o.top || 0, cap: o.cap }), more = bub.rest; bub.fit = f; bub.text = f.text; bub.rest = f.rest + more; put('bubLines', f.lines.join('\n')); put('bubMore', !!bub.rest); if (f.rest && !more) span(); }
   const turn = () => { Object.assign(bub, { text: bub.rest, rest: '', fit: null, room: -1 }); span(); };
   const ui = {

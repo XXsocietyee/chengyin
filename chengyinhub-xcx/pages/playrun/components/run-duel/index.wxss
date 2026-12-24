@@ -48,18 +48,19 @@
 .dz__row.hush { opacity: .32; transform: translateY(5px); }
 .dz__b { position: relative; display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 42px; height: 44px; margin: 0 3.5px; }
 .dz__b.is-hp { width: 28px; }
-.dz__b.is-clue { width: 46px; }
+.dz__b.is-clue { width: 64px; justify-content: flex-start; } /* 右边留给「+2」，不压纸上的字 */
 .many .dz__b { width: 36px; margin: 0 1px; }
 .many .dz__b.is-hp { width: 28px; }
-.many .dz__b.is-clue { width: 46px; }
+.many .dz__b.is-clue { width: 64px; }
 .dz__b.used { visibility: hidden; }
 .dz__ic { width: 100%; height: 42px; }
 .is-hp .dz__ic { height: 28px; }
 .many .dz__ic { height: 36px; }
 .many .is-hp .dz__ic { height: 28px; }
 .dz__plus { position: absolute; right: -5px; bottom: -1px; color: var(--ink); font-size: 13px; line-height: 13px; font-weight: 800; } /* ds-ok */
-.dz__slip { width: 46px; height: 30px; overflow: hidden; background: #fbf4e2; transform: rotate(-4deg); box-shadow: 0 2px 6px rgba(0, 0, 0, .27); } /* ds-ok */
-.dz__sliptext { display: block; width: 290px; box-sizing: border-box; padding: 28px 18px 0; transform: scale(.159); transform-origin: 0 0; color: #241a10; font-size: 34px; line-height: 49px; font-weight: 600; text-align: center; white-space: pre; } /* ds-ok */
+.is-clue .dz__plus { right: 0; bottom: 6px; }
+.dz__slip { width: 46px; background: #fbf4e2; transform: rotate(-4deg); box-shadow: 0 2px 6px rgba(0, 0, 0, .27); } /* ds-ok */
+.dz__sliptext { display: block; box-sizing: border-box; transform-origin: 0 0; color: #241a10; font-size: 34px; line-height: 49px; font-weight: 600; text-align: center; white-space: pre; } /* ds-ok */
 
 .dz__act { position: relative; height: 54px; margin-top: 10px; }
 /* 只给读屏用。原型里点不到它；这里读屏要靠点它，所以缩成两个像素，手指碰不着 */
