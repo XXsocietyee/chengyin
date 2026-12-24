@@ -2,11 +2,14 @@
 // 新题面打开以后的那一半：量正文、送题、听外壳说话、收尾、提示、作者的回复。接不接、什么时候开、退回去在 pages/play/utils/play-quiz.js。
 // 跟 q-shell/contract.js 一起取，到了就混进故事页。_quizNow = { key, kit, type, nodeId, stop, at, hints, sent, up, done, tail, more }
 const { current: petNow } = require('../../../utils/pet-choice.js')
+const { createStepCheck } = require('../core/step-check.js')
 
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
 const DOT = 12                // 行首小记号的宽，网页 echo.css .ec-m
 const FOLD_MS = 900           // 外壳没说收完，最多等这么久
+const STEPS = ['match', 'classify', 'sort', 'hangman']   // 服务器一步一判的四种
+const ASK_MS = 1200          // 开题前问判到哪了，最多等这么久；没问到这一道整份交
 const FLY_MS = 760       // 外壳飞回故事要 620 毫秒，飞完才好打开同一站的下一道
 const PALS = /\blook-palette--(red|yellow|blue|white)\b/
 const palOf = (cls) => (PALS.exec(cls || '') || [0, 'default'])[1]
@@ -26,8 +29,8 @@ function answerOf(kit, d, word) {
   return typeof d.input === 'string' ? text(d.input) : null
 }
 
-/** 参数是故事页那边的 { passed, lookOf, mineMap } */
-function methods({ passed, lookOf, mineMap }) {
+/** 参数是故事页那边的 { passed, lookOf, mineMap, req } */
+function methods({ passed, lookOf, mineMap, req }) {
   const m = {
   /* ---------- 开、换、关 ---------- */
   _quizOpen(key, kit, stop) {
@@ -40,10 +43,36 @@ function methods({ passed, lookOf, mineMap }) {
       q.sent = true; q.at = Date.now(); q.ink = !from.length
       const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn() }, from.length ? { from } : null)
       if (stop) this._dice.quiz(Object.assign({ stop }, d))
-      else this.setData({ quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), data: d } })
+      else this.setData({ quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
       this._quizWatch(q)
     }
-    this._quizAim(false, (moved) => { if (this._quizNow === q) setTimeout(() => this._quizFrom(go), moved ? 60 : 0) })
+    this._quizAim(false, (moved) => { if (this._quizNow === q) setTimeout(() => this._quizAsked(q, () => this._quizFrom(go)), moved ? 60 : 0) })
+  },
+  /* ---------- 不掷骰的主题：连线、分类、排序、选字一步一判（掷骰的由总控交） ---------- */
+  /** 开题前问一次判到哪了，重进照它摆回来。老后端没有这个接口、没问到：run 是空的，外壳整份交 */
+  _quizAsked(q, cb) {
+    if (q.stop || STEPS.indexOf(q.type) < 0 || this.data.isPreview) { cb(); return }
+    let told = false
+    const end = (run) => { if (told) return; told = true; if (this._quizNow !== q) return; q.run = run; cb() }
+    q.steps = createStepCheck({ send: (url, method, data) => req(url, method, data, undefined, true), topicId: this.data.topicId, activityId: this.data.activityId || undefined, nodeId: q.nodeId })
+    setTimeout(() => end(null), ASK_MS)
+    q.steps.read().then((r) => end(r.run && !r.run.enabled ? r.run : null), () => end(null))
+  },
+  _quizStep(q, payload) {
+    if (!q.steps) return
+    q.steps.check(payload).then((r) => {
+      if (this._quizNow !== q || q.done || this._playDisposed) return
+      const j = r.judge
+      if (r.ok) { q.moved = true; q.slip = q.slip || !!j && j.result === 'wrong'; this.setData({ 'quiz.run': r.run }) }
+      else { q.lost = (q.lost || 0) + 1; this._quizSync({ checkFail: q.lost, checkErr: r.why === 'slow' ? {} : r.res || {} }) }
+      if (r.why === 'ended' || r.ok && j && j.left === 0) this._quizFresh(q)
+    })
+  },
+  /** 每判一步这一局的版本号都涨，交整份以前先读一次，不然撞 409 */
+  _quizFresh(q) {
+    const g = this._advancedGameComponent()
+    q.moved = false
+    return g && g.refreshState ? g.refreshState() : Promise.resolve()
   },
   /** 这一站自己的话是第几段到第几段：站卡前面同一块的那几段 */
   _quizOwn() {
@@ -128,7 +157,8 @@ function methods({ passed, lookOf, mineMap }) {
   _quizHear(type, p) {
     const q = this._quizNow
     if (!q || q.done) return
-    if (type === 'kitaction') { q.mine = answerOf(q.kit, p.detail, this._quizWord(q)) || q.mine; this.onPlayKitAction({ detail: p }) }
+    if (type === 'kitaction') { q.mine = answerOf(q.kit, p.detail, this._quizWord(q)) || q.mine; if (q.moved) this._quizFresh(q).then(() => { if (this._quizNow === q) this.onPlayKitAction({ detail: p }) }); else this.onPlayKitAction({ detail: p }) }
+    else if (type === 'check') this._quizStep(q, p.payload)
     else if (type === 'gone') this._quizFolded(q)
     else if (type === 'ink') { q.ink = true; this._quizVeil(q) }
     else if (type === 'read') { q.read = p; this._quizLay(q) }
@@ -138,7 +168,7 @@ function methods({ passed, lookOf, mineMap }) {
     else if (type === 'hint') this._quizHint()
     else if (type === 'done') this._quizDone(q, p)
   },
-  _quizWord(q) { const run = this._diceStage && this._diceStage.data.run; return q.kit.type === 'sort' && this._quizC ? this._quizC.wordOf({ run, stop: q.stop, node: q.nodeId }) : '' },
+  _quizWord(q) { const run = q.stop ? this._diceStage && this._diceStage.data.run : this.data.quiz.run; return q.kit.type === 'sort' && this._quizC ? this._quizC.wordOf({ run, stop: q.stop, node: q.nodeId }) : '' },
 
   /* ---------- 按返回：进来的倒放。题收回成那几行字，位置不动，整章不重铺 ---------- */
   /** true = 正在往回收，收完再真的关 */
@@ -174,7 +204,7 @@ function methods({ passed, lookOf, mineMap }) {
 
   /* ---------- 弹回去：玩家读回复的时候，故事已经在底下摆成做完的样子 ---------- */
   _quizKeep(q, text) {
-    const tail = q.tail || {}, cls = this.data.lookClass, was = mineMap(this._runSessionScope())[q.nodeId] || {}, hurt = q.kit.attempts || q.hints.length
+    const tail = q.tail || {}, cls = this.data.lookClass, was = mineMap(this._runSessionScope())[q.nodeId] || {}, hurt = q.slip || q.kit.attempts || q.hints.length
     this._noteMine(q.nodeId, Object.assign({}, was, q.mine, { echo: { look: lookOf(cls), pal: palOf(cls), misses: hurt ? null : 0, clean: !hurt || null } }))
     this._quizSaid = Object.assign({}, this._quizSaid, { [q.nodeId]: { lines: [str(text), str(tail.text)], images: tail.images || [], remember: tail.remember || str(q.kit.remember) } })
   },

@@ -12,7 +12,7 @@ const PACK_MS = 2500     // 分包这么久没到，这一站用现有面板
 const LEFT_MS = 4000     // 点了继续、这么久还停在这一站：把现有面板放出来，不留空白
 const LOOKS = /\blook--(stardust|paper|survival|cyber)\b/
 const DEAF_MS = 500      // 刚走到这一站的半秒不收点击，防误触
-const OFF = { show: false, veil: false, data: null }
+const OFF = { show: false, veil: false, run: null, data: null }
 
 const str = (v) => (v == null ? '' : String(v))
 const passed = (k) => !!k && (k.type === 'hangman' ? !!k.solved : k.type === 'branch' ? !!k.ended : !!k.passed)
@@ -44,7 +44,7 @@ function finished(view, kit) {
 }
 
 // 写成 const 对象再返回：台账、处理器门禁只扫 `const X = {` 的键
-function methods() {
+function methods(req) {
   const m = {
   /* ---------- 分包 ---------- */
   _quizBoot(nodes) { if (!this.data.isMock && hasQuiz(nodes)) this._quizFetch() },
@@ -54,7 +54,7 @@ function methods() {
     const fail = () => { this._quizP = null; if (this._quizHeld && !this._playDisposed) { this._quizOld = this._quizHeld; this._quizAgain() } }   // 正等着它的那一站马上用现有面板
     try {
       this._quizP = Promise.all([require.async('../../playrun/components/q-shell/contract.js'), require.async('../../playrun/story/quiz.js')]).then(([c, live]) => {
-        Object.assign(this, live.methods({ passed, lookOf, mineMap })); this._quizC = c; this._quizP = null; this._quizAgain()
+        Object.assign(this, live.methods({ passed, lookOf, mineMap, req })); this._quizC = c; this._quizP = null; this._quizAgain()
       }).catch(fail)
       require.async('../../playrun/core/haptic.js').then((h) => { this._quizFeel = h }, () => {})
       return true
