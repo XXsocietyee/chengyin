@@ -89,11 +89,12 @@ function createPoints(o) {
     v = q; io.feel('drag');
     return true;
   }
-  /* 手拿着第 j 个：分界跟着手走，把手最多偏开大半格 */
-  function pull(x) {
+  /* 手拿着第 j 个：分界跟着手走，把手最多偏开大半格。没过线就不送界面：把手由渲染层自己挪，这里只让光点跟着避开 */
+  function pull(x, first) {
     const h = hold, at = Math.max(lay.l, Math.min(lay.w - lay.l, x - h.off));
-    change(D.move(v, h.j, lay.cut(h.j, at), caps));
-    const k = lay.knobs(v)[h.j]; hx = Math.max(k - lay.u * 0.62, Math.min(k + lay.u * 0.62, at)); draw();
+    const over = change(D.move(v, h.j, lay.cut(h.j, at), caps));
+    const k = lay.knobs(v)[h.j]; hx = Math.max(k - lay.u * 0.62, Math.min(k + lay.u * 0.62, at));
+    if (over || first) draw(); else { tell(); if (p.reduced && dust) io.paint(dust); }
   }
   function send() {
     touch(); hold = null; st = 'sent'; draw();
@@ -129,6 +130,8 @@ function createPoints(o) {
 
   return {
     get state() { return st; }, get value() { return v && Object.assign({}, v); }, get ui() { return ui; }, get busy() { return L.busy; }, get dust() { return dust; },
+    /** 渲染层自己挪把手要的数：拿着第几个（-1 没拿）、偏多少、两个分界、两个把手停在哪、宽、l、u、N、三个上限 */
+    get grip() { if (!lay) return null; const k = knobs().map(q => n2(q.x + q.dx)); return [hold ? hold.j : -1, hold ? hold.off : 0, v.hp, v.hp + v.sta, k[0], k[1], lay.w, lay.l, lay.u, N, caps.hp, caps.sta, caps.luck]; },
     update(props) {
       const was = p; p = Object.assign({}, p, props);
       const W = p.W || 390, H = p.H || 844;
@@ -153,7 +156,7 @@ function createPoints(o) {
       const q = lay.knobs(v); let j = Math.abs(x - q[0]) <= Math.abs(x - q[1]) ? 0 : 1;
       if (q[1] - q[0] < D.GAP + 2) j = x < (q[0] + q[1]) / 2 ? 0 : 1;
       hold = { j, v, off: Math.abs(x - q[j]) < 26 ? x - q[j] : 0 };
-      set({ grab: j }); pull(x); flush();
+      set({ grab: j }); pull(x, true); flush();
     },
     move(x) { if (hold && st === 'free') { pull(x); flush(); } },
     up() { if (!hold) return; const was = hold.v; hold = null; set({ grab: -1 }); if (st === 'free' && v !== was) keep(); draw(); flush(); },

@@ -1,3 +1,4 @@
+<wxs src="./drag.wxs" module="drag" />
 <view class="rp {{light ? 'rp--light' : ''}} {{reduced ? 'rp--reduced' : ''}} {{back ? 'is-back' : ''}} {{away ? 'rp--away' : ''}}" style="{{vars}}" wx:if="{{on}}">
   <!-- 光点还在落的时候，点哪儿都是快进 -->
   <view class="rp__tap" wx:if="{{!knobOn && !gone && !sent}}" hover-class="{{knobOn ? 'is-down' : 'none'}}" bindtap="onHurry" aria-role="button" aria-label="快进"></view>
@@ -11,13 +12,15 @@
         <view class="rp__k"><view class="rp__ic rp__ic--{{item.k}}"></view><text>{{item.name}}</text></view>
       </view>
     </view>
-    <view class="rp__bar" style="width:{{w || 342}}px" catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onUp">
+    <pan-gesture-handler worklet:ongesture="onPan">
+    <view class="rp__bar" style="width:{{w || 342}}px" grip="{{grip}}" change:grip="{{drag.grip}}" catchtouchstart="{{drag.down}}" catchtouchmove="{{drag.move}}" catchtouchend="{{drag.up}}" catchtouchcancel="{{drag.up}}">
       <block wx:if="{{flat}}"><view class="rp__i rp__ic--{{item.k}}" wx:for="{{cells}}" wx:key="id" style="left:{{item.x || 0}}px" aria-hidden="true"></view></block>
-      <view class="rp__h {{knobOn ? 'is-on' : ''}} {{grab === index ? 'is-grab' : ''}}" wx:for="{{knobs}}" wx:key="j" style="transform:translateX({{(item.x || 0) + (item.dx || 0)}}px)" aria-hidden="true">
+      <view class="rp__h rp__h{{index}} {{knobOn ? 'is-on' : ''}} {{grab === index ? 'is-grab' : ''}}" wx:for="{{knobs}}" wx:key="j" style="transform:translateX({{(item.x || 0) + (item.dx || 0)}}px)" aria-hidden="true">
         <view class="rp__hk"></view>
         <view class="rp__arrow" style="{{hands}}"></view>
       </view>
     </view>
+    </pan-gesture-handler>
     <!-- 交上了：按钮先走，三个数留到整屏一起收 -->
     <view class="rp__act {{ready || sent ? 'is-up' : ''}}"><view wx:if="{{ready || sent}}" class="rp__btn {{sent ? 'is-sent' : ''}} {{hot ? 'is-hot' : ''}}" hover-class="{{sent ? 'none' : 'is-down'}}" hover-stay-time="80" bindtap="onGo" aria-role="button" aria-label="{{go}}" aria-disabled="{{sent}}">{{go}}</view></view>
   </view>
