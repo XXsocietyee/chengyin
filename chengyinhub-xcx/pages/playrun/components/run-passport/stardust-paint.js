@@ -2,7 +2,6 @@
 // 从网页 book-stardust.js（finale/book-flip 85bab4f3）搬来。真实街道、江和路线没搬：现在没有哪条路线带街道数据。
 const { SEAL, SHOT, HEX, RAD, SANS, fat, clamp, mix, random, die, paw, code, words } = require('./kit.js');
 const { softBox, cone } = require('./soft.js');
-const { draw: ink } = require('./stamp.js');
 const TONE = require('../../skins/passport-stardust.js');
 
 const TAU = Math.PI * 2;
@@ -149,26 +148,11 @@ async function ledger(x, W, H, D, rest) {
   x.stroke(); x.restore();
 }
 
-/* ---------- 前面那几张：走过的每一站盖着一枚 ---------- */
-// 纸还是清点那张空白页，只多了章；翻得快，用六成的分辨率。names 不算最后一站，它盖在终点那页。画好一张给出去一张
-async function visas({ clean, names, n, trip, seed, Z: { W, H }, make, rest, lap, put }) {
-  const r = random(seed + 63);
-  for (let i = 0; i < n; i += 1) {
-    const c = make(Math.round(clean.width * .62), Math.round(clean.height * .62)), x = c.getContext('2d'), k = c.width / W; x.drawImage(clean, 0, 0, c.width, c.height);
-    const two = [[names.length ? names[i % names.length] : '', i % 2, i % 3 ? 1 : 0]];
-    if (names.length > n && i < names.length - n) two.push([names[n + i], 1 - i % 2, i % 2]);
-    for (const [stop, up, a] of two) if (stop) {
-      const z = SEAL.r * 2 * W * (.92 + .2 * r()) * k, s = make(Math.round(z), Math.round(z)); await ink(s, { stop, date: trip.date, route: trip.route, ink: TONE.visa, seed: seed + i * 7 + up }, rest);
-      x.save(); x.translate((up ? .70 - .36 * a + (r() - .5) * .08 : .30 + .38 * a + (r() - .5) * .08) * W * k, H * ((up ? .5 : 1.5) + (r() - .5) * .16) * k); x.rotate((r() - .5) * .62); x.globalAlpha = .62 + .3 * r(); x.globalCompositeOperation = 'lighter';
-      x.drawImage(s, -s.width / 2, -s.height / 2); x.restore(); s.width = s.height = 1; lap('前面几页的章'); await rest();
-    }
-    await put(c); lap('前面几页上显卡'); await rest();
-  }
-}
-
 /* ---------- 摊平的两页 ---------- */
+const ONE = { x: .5, y: -.365, w: .66, q: .52, r: -1.6 };  // 只有一张照片：横着放大，摆在正中
 // make(w, h) 给一张空画布；k 贴图比页面像素密几倍；D 屏幕倍数，线最细画到一个屏幕像素；rest() 让出一帧；lap(名字) 记毫秒
-async function paint({ trip, photos, sticker, seed, Z, D, k, make, rest, lap }) {
+// front(x)、back.up(x)、back.down(x) 可能没有：没有照片的上页、没有东西的清点页，另有人来画
+async function paint({ trip, photos, sticker, seed, Z, D, k, make, rest, lap, front: lead, back = {} }) {
   const { W, H, E } = Z;
   const sheet = () => { const c = make(Math.round(W * k), Math.round(H * 2 * k)), x = c.getContext('2d'); x.fillStyle = TONE.none; x.fillRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, H * k); x.globalCompositeOperation = 'lighter'; return [c, x]; };
   const [page, x] = sheet(), spare = [];
@@ -184,11 +168,12 @@ async function paint({ trip, photos, sticker, seed, Z, D, k, make, rest, lap }) 
     }
     x.drawImage(q, 0, 0, W, H);
   }
+  if (lead) { x.save(); x.translate(0, -H); await lead(x); x.restore(); lap('走过的线'); await rest(); }
   // 云母印的小图标：平时看不见，光过去才显
   const z = W * .0165;
   for (let j = -6; j < 6; j += 1) for (let i = 0; i < 7; i += 1) {
     const a = W * (.05 + i * .15), y = (j + .5) * W * .1;
-    if (Math.abs(y) > H - z * 1.6 || (y > 0 && ((a < W * .45 && y < H * .76) || y > H * .83 || (a > W * .85 && y > H * .6) || Math.hypot(a - SEAL.x * W, y - SEAL.y * H) < SEAL.r * W + W * .012))) continue;
+    if ((lead && y < 0) || Math.abs(y) > H - z * 1.6 || (y > 0 && ((a < W * .45 && y < H * .76) || y > H * .83 || (a > W * .85 && y > H * .6) || Math.hypot(a - SEAL.x * W, y - SEAL.y * H) < SEAL.r * W + W * .012))) continue;
     x.fillStyle = B_(.2); ((i + j) & 1 ? paw : die)(x, a, y, z);
   }
   lap('浑天仪'); await rest();
@@ -206,11 +191,12 @@ async function paint({ trip, photos, sticker, seed, Z, D, k, make, rest, lap }) 
   code(x, W, H, trip, R_()); code(x, W, H, trip, R_(.5)); lap('字'); await rest();
 
   const [clean, y] = sheet(); await ledger(y, W, H, D, rest); lap('清点的底'); await rest();
+  for (const [f, v] of [[back.up, -H], [back.down, 0]]) if (f) { y.save(); y.translate(0, v); await f(y); y.restore(); lap('清点的底'); await rest(); }
   const cover = front(make, W, H, E, k, seed, trip.date.slice(0, 4)); lap('封面'); await rest();
-  const cards = []; for (const [i, im] of photos.entries()) { const q = SHOT[i], w = q.w * W, h = q.q * W; cards.push({ id: `photo-${i}`, print: true, c: plate(make, im, w, h, W, k, seed + i, true), x: q.x * W, y: q.y * W, w, h, r: q.r * RAD }); await rest(); }
+  const cards = []; for (const [i, im] of photos.entries()) { const q = photos.length > 1 ? SHOT[i] : ONE, w = q.w * W, h = q.q * W; cards.push({ id: `photo-${i}`, print: true, c: plate(make, im, w, h, W, k, seed + i, true), x: q.x * W, y: q.y * W, w, h, r: q.r * RAD }); await rest(); }
   if (sticker) { const w = 97, h = w * sticker.height / sticker.width, [c, q] = canvas(make, w, h, Math.min(k, 1000 / h)); q.drawImage(sticker, 0, 0, w, h); cards.push({ id: 'sticker', c, x: Math.min(.85 * W, W - w * .5), y: Math.min(-.19 * W, -w * .64), w, h, r: -6 * RAD }); }
   lap('照片'); await rest();
   return { page, clean, foil, cover, cards, spare, rect: [px / page.width, py / page.height, page.width / n, page.height / n] };
 }
 
-module.exports = { paint, visas, plate, pin, hexagon, round, brushed, bevel, canvas, ramp };
+module.exports = { paint, orbits, sphere, star, hair, plate, pin, hexagon, round, brushed, bevel, canvas, ramp };

@@ -111,7 +111,7 @@ float f=t.g,rim=clamp((-gx*.6-gy*.8)*1.2,-1.,1.);vec3 m=silver(s*1.4,g*1.5,vL.x*
   side: LIB + `uniform vec3 uI;void main(){vec3 n=normalize(vN);float l=.50+.62*max(dot(n,L),0.)+.22*max(n.z,0.);vec3 c=uI*l;if(uI.x>.5){float w=.5+.5*sin(vL.x*.022+1.1),fc=dot(n.xy,normalize(L.xy));c*=(.40+.34*w*w)*(1.+.7*max(fc,0.));float ln=vU.y*4.,lw=max(fwidth(ln),1e-3);c*=1.-.52*smoothstep(.5+lw,.5-lw,abs(fract(ln)-.5)*2.)*smoothstep(1.2,.3,lw);c+=vec3(.30)*pow(w,14.);}gl_FragColor=vec4(c,1.);}`,
   under: LIB + `void main(){float d=rr(vL,uB.xy-.6,uB.w),a=cover(d);gl_FragColor=vec4(vec3(.62,.66,.78)*a,a);}`,
   /* 着色器里的注释（写在字符串里会跟着进包，搬出来；「」是它说的那一段的开头）
-   「vec3 inked(vec2 u){if(uP」这页亮多少
+   「vec3 inked(vec2 u){if(uP」这页亮多少；uTy：2 是这张图只有上页那半张
    「vec3 inked(vec2 u){if(uP」uR：印那一块在页上的位置；uP：盖上了没有、压下去那一下有多亮、印模离页多高、在不在
    「c+=t.b(vec3(.030,.060,.1」云母和水光：平时只比纸亮一点
    「c=mix(c,vec3(.90,.93,1.)」路线和最上面那行小字：银里掺了夜光，暗处也读得清
@@ -120,9 +120,9 @@ float f=t.g,rim=clamp((-gx*.6-gy*.8)*1.2,-1.,1.);vec3 m=silver(s*1.4,g*1.5,vL.x*
    「c+=vec3(.46,.58,1.)uP.y(」压下去那一下，光从印边上漏出来
    「float h=uP.z,m=smoothste」印模的影子 */
   page: LIB + `uniform float uF_low;uniform float uSd;uniform sampler2D uFo;uniform vec4 uR;uniform vec4 uP;uniform vec3 uSe;
-uniform float uDm;
+uniform float uDm;uniform float uTy;
 
-vec3 inked(vec2 u){if(uP.x<=0.)return four(uT,u).rgb;vec2 q=(u-uR.xy)*uR.zw;vec3 b=four(uFo,q).rgb,c=four(uT,u).rgb;return mix(c,b,uP.x*step(length(q-.5),.499));}
+vec3 inked(vec2 u){if(uP.x<=0.)return four(uT,u*vec2(1.,uTy)).rgb;vec2 q=(u-uR.xy)*uR.zw;vec3 b=four(uFo,q).rgb,c=four(uT,u).rgb;return mix(c,b,uP.x*step(length(q-.5),.499));}
 float foil(vec2 u){vec2 q=(u-uR.xy)*uR.zw;return texture2D(uFo,clamp(q,0.,1.)).g*uP.x*step(length(q-.5),.499);}
 void main(){` + sheet + `vec3 t=inked(u);if(uSd<0.)n=-n;float rim=0.;if(uP.x>0.){vec2 e=vec2(.0011,0.);float gx=foil(u+e.xy)-foil(u-e.xy),gy=foil(u+e.yx*.82)-foil(u-e.yx*.82);rim=clamp((-gx*.6-gy*.8),-1.,1.);}
 c+=t.b*(vec3(.030,.060,.120)+(vec3(.08,.14,.25)+rain(s*1.2+u.x*.4)*.13)*(g*1.0+wide*.22));c+=vec3(.5,.62,.9)*smoothstep(.55,1.,t.b)*.55;

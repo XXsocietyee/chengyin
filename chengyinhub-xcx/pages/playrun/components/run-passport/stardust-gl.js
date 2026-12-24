@@ -120,9 +120,10 @@ async function engine(g, B, keep, pause) {
     g.disable(g.BLEND); g.useProgram(p); g.uniform2f(u('R'), sw, sh); g.uniform1f(u('D'), size[1] / sh); g.uniform1f(u('N'), Math.min(16, B.route.length)); g.uniform1f(u('Z'), (B.seed % 97) / 97); g.uniform2fv(u('P'), pt); g.uniform3fv(u('C'), TONE.stone); cast(); g.deleteProgram(p);
   });
   const flats = []; for (const c of [B.page, B.clean, B.cover, B.foil]) { flats.push(await texIn(c, pause)); await pause(); }
-  const sheets = flats.slice(0, 2), early = [], [, , front, foil] = flats;
+  const sheets = flats.slice(0, 2), [, , front, foil] = flats;
+  // N 前面几张纸是各站的；early[i] 第 i 张纸：上半是背面（下一跨页的上页），下半是正面；lead 第一站那面上页，贴在封面里头
   return {
-    g, draw, plain, lay, into, blank, texIn, target, drop, tex, thing, forget, M, cards, stone, sheets, early, front, foil, still: {}, level: 0, get view() { return view; },
+    N: B.first, early: [], lead: null, g, draw, plain, lay, into, blank, texIn, target, drop, tex, thing, forget, M, cards, stone, sheets, front, foil, still: {}, level: 0, get view() { return view; },
 off,
   };
 }
@@ -139,7 +140,7 @@ function setup(E_, B, F, o) {
   const sc = (P.s || mix(F.s0, F.s, o.v)) * mv.k * (1 + .030 * up) * (1 - .125 * (o.back || 0)) * (1 - J[2]);
   const uC = [(P.c ? P.c[0] : mix(F.shut[0], F.open[0], o.v)) + J[0] + mv.x, (P.c ? P.c[1] : mix(F.shut[1], F.open[1], o.v)) - 15 * up + J[1] + mv.y];
   const lo = {
-    uM: P.M, uTr: [...tr, 0], uSd: 1, uTw: 0, uGr: 0, uLs: NONE, uDk: o.dark || 0, uFa: o.fall || [0, 0, 0, 0], uDm: 1, uV: [sw / 2, sh / 2, EYE, sc], uC, uR: B.rect, uBg: o.bg || [-1, -1, 0, 0], uBr: [sw, sh], uP: [o.inked, o.flash || 0, o.die ? o.die[0] : 0, o.die ? o.die[1] : 0],
+    uM: P.M, uTr: [...tr, 0], uSd: 1, uTw: 0, uGr: 0, uLs: NONE, uDk: o.dark || 0, uFa: o.fall || [0, 0, 0, 0], uDm: 1, uV: [sw / 2, sh / 2, EYE, sc], uC, uR: B.rect, uBg: o.bg || [-1, -1, 0, 0], uBr: [sw, sh], uTy: 1, uP: [o.inked, o.flash || 0, o.die ? o.die[0] : 0, o.die ? o.die[1] : 0],
     uSe: [SEAL.x * W - W / 2, SEAL.y * H, SEAL.r * W], uB: [W / 2, H, E, W * .03], uA, uQ, uS, uG: [0, H], uD: [0, 0, 0, 0], uE: [0, 0], uO: [Math.cos(a), Math.sin(a), 1, 1 - smooth(20, 9, o.a)], uW: [o.sweep, o.shine, 0, 9], uZ: E_.view,
     uK: [n0[0] * LIGHT[0] + n0[1] * LIGHT[1] + n0[2] * LIGHT[2], 26 * up, E_.level > 0 ? 1 : 0, 0], uF: [1, 1, 0], uF_low: 1,
   };
@@ -158,26 +159,34 @@ const desk = ({ g, plain, M, stone, still }, { lo, J, o }, how = 'desk') => {
 };
 const half = ({ draw, M }, k) => { draw('side', M.shell, { ...k, uI: TONE.shell }); draw('plate', M.plate, k); draw('side', M.block, { ...k, uI: TONE.edge }); draw('under', M.under, k); };
 // 平放在页上的小东西。turned：它那一面正朝下翻过去
-const bits = ({ draw }, { o }, s, up, u, turned) => { if (s === 1) (o.lay || []).forEach((q) => { if (!!q.up === up && q.on > 0 && q.of !== o.hide) draw('card', q.m, { ...u, uE: [1e-3, 0], uD: turned ? [0, 0, -2.4, 0] : [0, -q.lift * .1, q.lift * .42, 0], uA1: q.on, uI1: .10 }, q.t); }); };
-// 第几个跨页用哪张纸：负的是前面盖着章的那几张
-const paper = ({ sheets, early }, i) => (i < 0 ? early[early.length + i] : sheets[i]) || sheets[1];
-const page = (E_, i, u) => { const { draw, M, g, foil } = E_; g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, foil); draw('page', M.page, { ...u, uA: EMPTY, ...(i && { uP: [0, 0, 0, 0] }) }, paper(E_, i)); };
-const lower = (E_, S) => { const { o, lo } = S, one = o.leaves && o.leaves.length === 1 && !o.hand ? 1 - .42 * smooth(150, 20, o.leaves[0].t) : 1; page(E_, o.low || 0, { ...lo, uLs: o.cast || NONE, uDm: one }); };
-// 上片：看得见里面，先画壳再画那一页和照片；看得见封面，只有封面
+const bits = ({ draw, N }, { o }, s, up, u, turned) => { if (s === N + 1) (o.lay || []).forEach((q) => { if (!!q.up === up && q.on > 0 && q.of !== o.hide) draw('card', q.m, { ...u, uE: [1e-3, 0], uD: turned ? [0, 0, -2.4, 0] : [0, -q.lift * .1, q.lift * .42, 0], uA1: q.on, uI1: .10 }, q.t); }); };
+// 照片：钉在有章那一跨页的上页。看各站的时候它跟着自己那张纸
+const pinned = ({ draw, cards }, { o, off, W }, u) => cards.forEach((q, i) => { const f = off[i] || [0, 0, 0, 0, 1]; if (f[4] && o.hide !== q.id) draw('card', q.m, { ...u, uD: [f[0] * W, f[1] * W, f[2], f[3]], uE: [q.x - W / 2, -q.y], uA1: f[4], uI1: o.shine * (q.print ? .26 : .14) }, q.t); });
+// 第 s 个跨页的上页、下页用哪张图。站的图还没备好就是一张空纸
+const page = (E_, s, up, u) => {
+  const { draw, M, g, foil, N, early, sheets, lead } = E_, one = up && !s && N > 0 && lead, t = s >= N ? sheets[Math.min(1, s - N)] : one || early[up ? s - 1 : s] || sheets[1];
+  g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, foil); draw('page', M.page, { ...u, uTy: one ? 2 : 1, ...(s !== N && { uA: EMPTY, uP: [0, 0, 0, 0] }) }, t);
+};
+const under = ({ N }, o) => (o.low == null ? N : o.low);
+const lower = (E_, S) => { const { o, lo } = S, one = o.leaves && o.leaves.length === 1 && !o.hand ? 1 - .42 * smooth(150, 20, o.leaves[0].t) : 1; page(E_, under(E_, o), false, { ...lo, uA: EMPTY, uLs: o.cast || NONE, uDm: one }); };
+// 上片：看得见里面，先画壳再画那一页和照片；看得见封面，只有封面。o.board：里头贴着第几个跨页的上页，不给就是有照片的那页
 function upper(E_, S) {
-  const { draw, M, g, cards, front, sheets, foil } = E_, { o, hi, off, inside } = S;
+  const { draw, M, g, front, N } = E_, { o, hi, inside } = S, b = o.board == null ? N : o.board;
   if (!inside) { draw('side', M.block, { ...hi, uI: TONE.edge }); draw('side', M.shell, { ...hi, uI: TONE.shell }); draw('front', M.front, hi, front); return; }
   // 已经有一张翻过来盖在上面：底下那页看不见，照片伸出去的那一截还在
-  const on = o.leaves && o.leaves.length ? o.leaves[0] : null, hid = on && (on.rest || (!o.hand && Math.abs(180 - on.t - S.a) < 1)); half(E_, hi); if (!hid) {  g.enable(g.CULL_FACE); g.cullFace(g.BACK); draw('leaf', M.page, { ...hi, uI1: .84 });
-  g.cullFace(g.FRONT); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, foil); draw('page', M.page, o.blank ? { ...hi, uP: [0, 0, 0, 0] } : hi, sheets[o.blank ? 1 : 0]); g.disable(g.CULL_FACE); }
-  cards.forEach((q, i) => { const f = off[i] || [0, 0, 0, 0, 1]; if (f[4] && o.hide !== q.id) draw('card', q.m, { ...hi, uD: [f[0] * S.W, f[1] * S.W, f[2], f[3]], uE: [q.x - S.W / 2, -q.y], uA1: f[4], uI1: o.shine * (q.print ? .26 : .14) }, q.t); });
+  const on = o.leaves && o.leaves.length ? o.leaves[0] : null, hid = on && (on.rest || (!o.hand && Math.abs(180 - on.t - S.a) < 1)); half(E_, b === N ? hi : { ...hi, uA: EMPTY }); if (!hid) { g.enable(g.CULL_FACE); g.cullFace(g.BACK); draw('leaf', M.page, { ...hi, uI1: .84 });
+  g.cullFace(g.FRONT); page(E_, b, true, hi); g.disable(g.CULL_FACE); }
+  if (b === N) pinned(E_, S, hi);
 }
 // 每一张纸两面都印着东西，跟着纸一起弯。外沿走在前面时背面盖着正面，落在后面时反过来
 function leaf(E_, S, L) {
-  const { g } = E_, { o, lo, H, W } = S, a = (180 - L.t) * RAD, u = { ...lo, uA: EMPTY, uF: [-1, Math.cos(a), Math.sin(a)], uG: [-L.k * H, H], uTw: (L.tw || 0) / (W / 2), uF_low: 0 }, sh = L.rest && o.shade ? o.shade : NONE;
+  const { g, N } = E_, { o, lo, H, W } = S, a = (180 - L.t) * RAD, u = { ...lo, uF: [-1, Math.cos(a), Math.sin(a)], uG: [-L.k * H, H], uTw: (L.tw || 0) / (W / 2), uF_low: 0 }, sh = L.rest && o.shade ? o.shade : NONE;
   const cull = (f) => { g.enable(g.CULL_FACE); g.cullFace(f); };
-  const face = () => { if (L.rest) return; cull(g.BACK); page(E_, L.i, { ...u, uSd: -1 }); if (o.hand) bits(E_, S, L.i, false, { ...u, uSd: -1 }, true); g.disable(g.CULL_FACE); };
-  const back = () => { cull(g.FRONT); page(E_, L.i + 1, { ...u, uP: [0, 0, 0, 0], uDm: L.rest ? 1 : 1 - .3 * Math.sin(clamp(L.t / 180) * Math.PI), uLs: sh }); if (o.hand) cull(g.BACK); else g.disable(g.CULL_FACE); bits(E_, S, L.i + 1, true, { ...u, uLs: sh }); g.disable(g.CULL_FACE); };
+  const face = () => { if (L.rest) return; cull(g.BACK); page(E_, L.i, false, { ...u, uA: EMPTY, uSd: -1 }); if (o.hand) bits(E_, S, L.i, false, { ...u, uSd: -1 }, true); g.disable(g.CULL_FACE); };
+  const back = () => {
+    cull(g.FRONT); page(E_, L.i + 1, true, { ...u, uP: [0, 0, 0, 0], uDm: L.rest ? 1 : 1 - .3 * Math.sin(clamp(L.t / 180) * Math.PI), uLs: sh }); if (o.hand) cull(g.BACK); else g.disable(g.CULL_FACE); bits(E_, S, L.i + 1, true, { ...u, uLs: sh });
+    if (L.i + 1 === N) pinned(E_, S, { ...u, uLs: sh }); g.disable(g.CULL_FACE);
+  };
   if (L.k >= 0) { face(); back(); } else { back(); face(); }
 }
 // 印模：每层只画露出来的那一圈，朝上的面才画整片
@@ -185,11 +194,11 @@ function stamp({ draw, M }, { lo, W, H }, T) {
   if (!T || !T.on) return; const at = [SEAL.x * W - W / 2, -SEAL.y * H];
   LATHE.forEach((q, i) => { const [r, , top, z] = q, u = { uRd: q, uGr: r, uD: [T.x * W, T.y * W, T.h - 6 + z * W / 360, 0] }; draw('turn', top ? M.full : M.rim, i ? u : { ...lo, uF: [-1, 1, 0], uE: at, uI1: T.hot, uA1: T.on, ...u }); });
 }
-function flying(E_, S) { const { o, inside, a } = S, L = o.leaves || []; if (!inside || !L.length) return; L.forEach((q) => leaf(E_, S, q)); if (a <= 20 && !o.hand) bits(E_, S, o.low, false, S.lo); }
+function flying(E_, S) { const { o, inside, a } = S, L = o.leaves || []; if (!inside || !L.length) return; L.forEach((q) => leaf(E_, S, q)); if (a <= 20 && !o.hand) bits(E_, S, under(E_, o), false, S.lo); }
 function book(E_, S) {
   const { o, lo } = S; E_.draw('plate', E_.M.spine, lo);
   if (S.a >= 180 && !S.inside) { E_.draw('side', E_.M.shell, { ...lo, uI: TONE.shell }); E_.draw('side', E_.M.block, { ...lo, uI: TONE.edge }); upper(E_, S); return; } // 合严了，里头不用画
-  half(E_, lo); lower(E_, S); if (o.hand || (o.leaves && S.a > 20)) bits(E_, S, o.low || 0, false, { ...lo, uLs: o.cast || NONE }); // 合到一半，下页的东西先画
+  half(E_, lo); lower(E_, S); if (o.hand || (o.leaves && S.a > 20)) bits(E_, S, under(E_, o), false, { ...lo, uLs: o.cast || NONE }); // 合到一半，下页的东西先画
   upper(E_, S); flying(E_, S);
 }
 // 从头画一格
