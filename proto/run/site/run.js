@@ -4258,11 +4258,11 @@ DREAM.film = {async start(k, look, pal, hands) { const go = document.querySelect
 /* 卷进去 · 城市：一道门。规矩见 ENTER.md
    票夹这一页和门后的街是同一个世界，单位是米：x 右、y 往里、z 高；原点是落地时脚下那一点，眼睛一直离地 1.6 米。
    票立在 y = -DW，正好是一道 2 米宽 3 米高的门。街是自己编的一条直街，门一开它就是干净的；只有街尽头那三栋从路面上立起来。
-   前半段（票夹页）和后半段（游戏页）各一块画布，互不相识；中间那 0.4 秒满屏 DARK 是唯一的接口。 */
+   前半段（票夹页）和后半段（游戏页）各一块画布，互不相识；中间那 0.2 秒满屏 DARK 是唯一的接口（连渐暗渐亮，看不见巷子不超过 0.4 秒）。 */
 {
-  const DIR = 'assets/in/cyber/', DARK = [10, 24, 34] /* 满屏那一格：巷子暗处的蓝黑 #0A1822，前后两页用同一个 */, DV = DARK.map(v => v / 255), LV = [207, 241, 242].map(v => v / 255) /* 尽头那盏灯的颜色 */, MS = 4400, LAND = .86, HOLD = .72, EXT = 500, FT = 64 / 330 /* 阿蓬的方格 560，脚底离格子底 64；和 play3d.js 同一组数 */, U = 1 / 6, EYE = 1.6, DW = 36, NEAR = 2.2 /* 满屏那一下，人离门还有几米 */, {seg, mix, E} = FIN;
+  const DIR = 'assets/in/cyber/', DARK = [10, 24, 34] /* 满屏那一格：巷子暗处的蓝黑 #0A1822，前后两页用同一个 */, DV = DARK.map(v => v / 255), LV = [207, 241, 242].map(v => v / 255) /* 尽头那盏灯的颜色 */, MS = 4160, LAND = .86, HOLD = .704, EXT = 500, FT = 64 / 330 /* 阿蓬的方格 560，脚底离格子底 64；和 play3d.js 同一组数 */, U = 1 / 6, EYE = 1.6, DW = 36, NEAR = 2.2 /* 满屏那一下，人离门还有几米 */, {seg, mix, E} = FIN;
   /* 时间表（毫秒）。FULL 是满屏那一格 */
-  const TT = {open: 440, rise: 880, step: 210, stand: 640, dim: 1900, full: [2300, 2700], clear: 3180, rest: 4480, melt: [4500, 4650], end: MS + EXT};
+  const TT = {open: 440, rise: 880, step: 210, stand: 640, dim: 2070, full: [2250, 2460], clear: 2630, rest: 4274, melt: [4294, 4444], end: MS + EXT};
   const sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, load = s => new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = s; }), rest = () => new Promise(r => setTimeout(r, 0));
   const rgb = s => { const x = h('canvas', {width: 1, height: 1}).getContext('2d'); x.fillStyle = s.trim() || '#888'; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255); };
   const keys = P => t => { if (t <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (t <= P[i][0]) return mix(P[i - 1][1], P[i][1], (P[i][2] || E.lin)((t - P[i - 1][0]) / (P[i][0] - P[i - 1][0]))); return P[P.length - 1][1]; };
