@@ -6,4 +6,5 @@
     Object.assign(ST(), {hp: 4, sta: 4, luck: 3}); ST().items = ['cake', 'charm', 'ticket'].map(id => ({id})); S.clues = [{t: c.clue || '线索'}]; S._legs = {1: {got: 1, done: 1}, 2: {got: 1, done: 1}};
     S.run = {start: keep || {n: 12, ok: true, v: {hp: 3, sta: 6, luck: 3}}, mid: {n: 20, total: 20, ok: true}, end: {n: 17, total: 17, ok: true}, side: 1}; S.ending = RUN.tail(g.chapters.find(x => x.end), true); S.inEnding = true; openChapter(); };
   /* 宽屏放在左边那一栏最上面，窄屏放在底下那条 */
-  const mk = c => { const b = document.createElement('button'); b.textContent = '跳到结局'; b.className = 'to-end' + c; b.onclick = jump; return b; }, bar = document.querySelector('.twb'), side = document.querySelector('.twp'); if (bar) bar.insertBefore(mk(''), bar.lastChild); if (side) side.prepend(mk(' sv')); }
+  const mk = c => { const b = document.createElement('button'); b.textContent = '跳到结局'; b.className = 'to-end' + c; b.onclick = jump; return b; }, bar = document.querySelector('.twb'), side = document.querySelector('.twp'); if (bar) bar.insertBefore(mk(''), bar.lastChild); if (side) { side.prepend(mk(' sv'));
+    /* 四套外观紧跟在下面，不用翻到底 */ const t = [...side.querySelectorAll('h2')].find(e => e.textContent === '主题'); if (t) { const q = [t, t.nextElementSibling, t.nextElementSibling.nextElementSibling]; side.children[1].after(...q); } } }
