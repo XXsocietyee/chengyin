@@ -74,7 +74,7 @@ const AGE = {
   xcx: () => { const s = SHOT.live.s, st = s.data.st, k = SHOT.live.kid(), n = SHOT.clock.now() / 1000, T = (window.TT = window.TT || {}), set = (q) => [q, Math.round((n - (T[q] = T[q] == null ? n : T[q])) * 1000)]; if (st.fly) return ['none', 0]; if (st.read) return set('读'); const p = k && k.play; if (!p) return set('开场'); const { G } = p.state(), c = n - (T.off = T.off == null ? n - G.t : T.off); /* 题的钟从画布拿到那一刻起算 */ if (G.won) return ['对', Math.round((c - G.won) * 1000)]; if (G.said) return G.wait ? ['等回执', 0] : set('错'); return ['能动', Math.round((c - G.t) * 1000)]; },
 };
 async function walkLong(S, need, badCh) {
-  await S.at('开场', '开场', 264); await S.at('开场 ', '开场', 561); await S.at('开场  ', '开场', 858); await S.at('示范最大', '能动', 1325); await S.at('能动以后', '能动', 2000); await S.go(300);
+  await S.at('开场', '开场', 264); await S.at('开场 ', '开场', 561); await S.at('开场  ', '开场', 720); await S.at('示范最大', '能动', 1325); await S.at('能动以后', '能动', 2000); await S.go(300);
   const c = await S.cells(), L = c.length - 1, rub = async (q, marks) => { const P = S.rub(q); await S.down(P[0]); await S.path(P, 1100, marks); await S.up(P[6]); }, sh = S.shot; S.shot = S.now;
   await S.carry(need[0], c[0], [[0.55, '拖到一半']]); await S.go(99); await S.now('放下'); await S.go(500); await rub(c[0], [[0.6, '摸到一半']]);
   for (let i = 1; i < c.length; i++) { await S.carry(i === L ? badCh : need[i], c[i]); await S.go(400); await rub(c[i]); }
@@ -90,11 +90,15 @@ async function walkTap(S, need, k) {
 }
 async function longSheet(b, P, H) {
   fs.mkdirSync(OUT, { recursive: true });
-  const f = path.join(OUT, `${look}${pal === 'default' ? '' : '-' + pal}${STUB ? '-残笔' : ''}.jpg`), W = 234, T = Object.keys(P.shots).filter((k) => H.shots[k]), img = (S, k) => `<img src="data:image/png;base64,${S.shots[k].toString('base64')}">`;
-  const m = await b.newPage({ viewport: { width: (W * 2 + 14) * 4 + 10, height: 600 } });
-  await m.setContent(`<style>body{margin:0;background:#666;font:13px/17px sans-serif;color:#fff}main{display:grid;grid-template-columns:repeat(4,max-content);gap:10px;padding:8px}img{width:${W}px;margin-right:2px;vertical-align:top}b{display:block}div{width:${W * 2 + 4}px;white-space:nowrap}</style><main>${T.map((k) => `<div><b>${k.trim()}</b>左网页 ${P.info[k].join(' ')} ms　右小程序 ${H.info[k].join(' ')} ms<br>${img(P, k)}${img(H, k)}</div>`).join('')}</main>`);
-  let Q = 88; do { await m.screenshot({ path: f, type: 'jpeg', quality: Q, fullPage: true }); Q -= 4; } while (fs.statSync(f).size > 400 * 1000 && Q > 20);
-  await m.close(); console.log(path.basename(f), Math.round(fs.statSync(f).size / 1000) + ' KB', 'Q' + (Q + 4)); T.forEach((k) => console.log(k, P.info[k].join(' '), '|', H.info[k].join(' ')));
+  const f = path.join(OUT, `${look}${pal === 'default' ? '' : '-' + pal}${STUB ? '-残笔' : ''}.jpg`), T = Object.keys(P.shots).filter((k) => H.shots[k]), img = (S, k) => `<img src="data:image/png;base64,${S.shots[k].toString('base64')}">`;
+  let W = 0, Q = 0;
+  for (W of [234, 200, 176, 156]) {   // 噪点多的主题先缩小一点，别压糊
+    const m = await b.newPage({ viewport: { width: (W * 2 + 14) * 4 + 10, height: 600 } });
+    await m.setContent(`<style>body{margin:0;background:#666;font:13px/17px sans-serif;color:#fff}main{display:grid;grid-template-columns:repeat(4,max-content);gap:10px;padding:8px}img{width:${W}px;margin-right:2px;vertical-align:top}b{display:block}div{width:${W * 2 + 4}px;white-space:nowrap}</style><main>${T.map((k) => `<div><b>${k.trim()}</b>左网页 ${P.info[k].join(' ')} ms　右小程序 ${H.info[k].join(' ')} ms<br>${img(P, k)}${img(H, k)}</div>`).join('')}</main>`);
+    Q = 88; do { await m.screenshot({ path: f, type: 'jpeg', quality: Q, fullPage: true }); Q -= 4; } while (fs.statSync(f).size > 400 * 1000 && Q > 48); await m.close();
+    if (fs.statSync(f).size <= 400 * 1000) break;
+  }
+  console.log(path.basename(f), Math.round(fs.statSync(f).size / 1000) + ' KB', `Q${Q + 4} 宽 ${W}`); T.forEach((k) => console.log(k, P.info[k].join(' '), '|', H.info[k].join(' ')));
   if (RAW) { const d = path.join(RAW, `${look}-${pal}${STUB ? '-stub' : ''}`); fs.mkdirSync(d, { recursive: true }); T.forEach((k, i) => [['网页', P], ['小程', H]].forEach(([n, S]) => fs.writeFileSync(path.join(d, `${String(i + 1).padStart(2, '0')}-${k.trim()}-${n}.png`), S.shots[k]))); }
 }
 
@@ -136,9 +140,10 @@ async function openXcx(b, errs, from, still) {
     await SHOT.open({ scene: 'walk-spell', look: l, pal: c, reduced: still }); BACK(document.getElementById('phone'));
     const L = SHOT.live, d = L.s.properties.data; let kit = d.kit;
     if (w) { const t = [...w]; kit = { type: 'hangman', sessionId: 's1', version: 1, inputMode: 'pool', title: kit.title, slots: t.map((ch, i) => (m.includes(i) ? { i, kind: 'BLANK', ch: '' } : { i, kind: 'PREFILLED', ch })), pool: m.map((i) => t[i]).concat([...more]), solved: false, feedback: '', wrongFeedback: '', failureSeq: 0, mistakeCooldownSec: 0 }; L.opt.answer = w; L.kit = kit; }
+    if (stubs && !w) { const { letterPool, mode, ...k } = kit; kit = { ...k, type: 'hangman', inputMode: 'pool', slots: [...'渡口'].map((ch, i) => ({ i, kind: 'BLANK', ch: '' })), pool: letterPool.chars, solved: false, wrongFeedback: '', failureSeq: 0 }; }   // 残笔跟着空格子下发
     if (stubs) { const t = [...(w || '渡口')]; kit = L.kit = { ...kit, slots: kit.slots.map((q, i) => (q.kind === 'BLANK' && stubs[t[i]] ? { ...q, stub: stubs[t[i]] } : q)) }; }
     L.s.setProps({ show: false }); L.s.setProps({ show: true, data: Object.assign({}, d, { kit, from: lines }) });
-    let n = 0; const tick = () => { if (L.acts.length > n) { n = L.acts.length; L.judge(); const j = L.st.run.judge; if (w && j && j.result === 'wrong') L.set({ ...L.kit, wrongFeedback: '船从哪儿开？' }); } SHOT.clock.raf(tick); }; tick();
+    let n = 0; const tick = () => { if (L.acts.length > n) { n = L.acts.length; const old = L.st.run.judges[L.st.stop]; if (old) delete old.text; /* 真接口只有判错才带那句话 */ L.judge(); const j = L.st.run.judge; if (w && j && j.result === 'wrong') L.set({ ...L.kit, wrongFeedback: '船从哪儿开？' }); } SHOT.clock.raf(tick); }; tick();
   }, [look, pal, from, WORD, MISS, MORE, !!still, STUB ? require('../spell-2/stubs.js').S : null]);
   return s;
 }

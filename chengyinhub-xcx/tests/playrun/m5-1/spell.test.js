@@ -198,6 +198,23 @@ test('读屏：只点按就能做完', () => {
   assert.match(t.ui.tiles[0].label, /拿回来/);
 });
 
+test('读屏点字块：放上就算摸过那一格，全放完自己交；手指点还要再摸，都照网页', () => {
+  ['survival', 'paper', 'stardust', 'cyber'].forEach((look) => {
+    const t = open(demo.KIT, { look }), read = (ch) => t.play.tiles.tap(t.play.model.tiles.findIndex((b) => b.t === ch && !b.v), true);
+    t.clock.adv(3);
+    read('渡'); t.clock.adv(1.5);
+    assert.equal(t.all('answer').length, 0, look + ' 还差一个不交');
+    assert.match(t.ui.said, /还差 1 个/);
+    read('口');
+    assert.doesNotMatch(t.ui.said, /点一下匾/);
+    t.clock.adv(1.5);
+    assert.deepEqual(t.all('answer').map((a) => a.answer.picks), [{ 0: '渡', 1: '口' }], look);
+    const f = open(demo.KIT, { look });
+    f.clock.adv(3); f.pick('渡'); f.pick('口'); f.clock.adv(3);
+    assert.equal(f.all('answer').length, 0, look + ' 手指点的还没摸，不交');
+  });
+});
+
 test('重进已经判对的：直接是演完的样子，不重演', async () => {
   const run = { enabled: true, judges: { 2: { stop: 2, kind: 'spell', seq: 3, result: 'solved', bad: [], done: { text: '渡口' } } } };
   const t = open(demo.KIT, { extra: { run, stop: 2 } });
