@@ -31,7 +31,7 @@ module.exports = Object.assign(K.define('dice', {
   view(s) {
     const c = s.die, d = -c.p[2], word = (id, n, x, on) => ({ id, text: String(n), d: s.D + 14, x, u: 8, hv: 5, on: on ? 1 : 0 });
     return {
-      things: [Object.assign({ id: 'die', img: 'x:cube', die: { p: c.p, q: c.q }, blob: cube.blob(c) }, K.C.put(s.cam, d, c.p[0], 0, 3, 3))], /* 停稳的下一格数才立起来，同网页 */ words: [].concat(s.a && (s.b || s.t > s.at) ? word('me', s.a, -8, s.a > s.b && s.b) : [], s.b && s.t > s.at ? word('him', s.b, 8, s.b > s.a) : []),
+      things: [Object.assign({ id: 'die', img: 'x:cube', die: { p: c.p, q: c.q }, blob: cube.blob(c) }, K.C.put(s.cam, d, c.p[0], 0, 3, 3))], /* 停稳的下一格数才立起来，同网页 */ words: [].concat(s.a && (s.b || s.t > s.at) ? word('me', s.a, -6.7, s.a > s.b && s.b) : [], s.b && s.t > s.at ? word('him', s.b, 6.7, s.b > s.a) : []),
       prog: { n: s.me, of: 2, him: s.him }, btn: s.st === 'you' ? { text: '掷' } : null, hint: s.st === 'you' ? K.hint(s, 'btn', []) : null
     };
   }

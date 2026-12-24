@@ -21,11 +21,11 @@ const FIELDS = ['pet', 'phase', 'canRoll', 'stat', 'zero', 'heals', 'start', 'mi
 const ODDS = ['bonusCap', 'thoughtBonus', 'mods', 'advantageIf', 'disadvantageIf', 'outcomeTags']
 /** 骰子上的 kind 只是说这是哪一颗,rules.js 里没有 */
 const die = d => { if (!d) return d; const { kind, ...rest } = d; return rest }
-const pick = v => Object.assign(Object.fromEntries(FIELDS.map(k => [k, v[k]])), { start: die(v.start), mid: die(v.mid), end: die(v.end) }, { road: { now: v.road.now, over: v.road.over }, side: v.side && { tries: v.side.tries, done: v.side.done }, log: LOG(v.log) }, v.ahead ? { ahead: v.ahead } : {})
+const pick = v => Object.assign(Object.fromEntries(FIELDS.map(k => [k, v[k]])), { start: die(v.start), mid: die(v.mid), end: die(v.end) }, { road: { now: v.road.now, over: v.road.over }, side: v.side && { tries: v.side.tries, done: v.side.done }, log: LOG(v.log) }, v.ahead ? { ahead: v.ahead } : {}, v.leg === undefined ? {} : { leg: v.leg })
 
 function begin(h) {
   const c = h.config, side = c.side || null, cfg = { hasClue: !!c.clue, hasSide: !!side, hasSideQuestion: !!(side && side.question) }
-  for (const k of ['startNeed', 'midNeed', 'endNeed', 'afterStop', 'staStops', 'luckStops', 'itemStops', 'safeStops']) if (c[k] !== undefined) cfg[k] = c[k]
+  for (const k of ['startNeed', 'midNeed', 'endNeed', 'afterStop', 'staStops', 'luckStops', 'itemStops', 'safeStops', 'petStops', 'quietStops', 'petPaper']) if (c[k] !== undefined) cfg[k] = c[k]
   for (const k of ODDS) if (c[k] !== undefined) cfg[k] = c[k]
   /* 念头清单、站号对应的节点不在 diceRun 里,开头那一行另外给 */
   if (h.thoughts) cfg.thoughts = h.thoughts

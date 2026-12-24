@@ -20,10 +20,13 @@ const MOOD_ON = true, MOOD = {
   mian: ['靠过来，暖一暖', '抱紧我，别松手', '趴我身上歇会儿', '你手心好热，要赢了', '又暖和了']
 };
 
+// 加值为什么加：服务器没写 label 时用这几句
+const WHY = { hp: '你还撑得住', deed: '做成的事', clue: '找到了线索', side: '帮过的忙', thought: '想通的事', touch: '刚摸到的', luck: '花了幸运' };
+
 /** words('startPrize', 'peng', { n: 12 })；没有这个宠物用默认那个，没有这句给空 */
 function words(key, petId, o) {
   const w = WORDS[key], s = typeof w === 'string' ? w : w ? w[PETS[petId] ? petId : DEFAULT_PET] : '';
   return s.replace(/\{n\}/g, o && o.n != null ? String(o.n) : '');
 }
 
-module.exports = { WORDS, words, MOOD, MOOD_ON };
+module.exports = { WORDS, words, WHY, MOOD, MOOD_ON };

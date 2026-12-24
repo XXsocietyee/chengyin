@@ -29,7 +29,7 @@ module.exports = K.define('toss', {
     const img = K.T.itemImg(s.leg.item || s.leg.carry || 'card'), things = [K.propView(s)], [iw, ih] = K.T.itemBox(img), y0 = rest(s), c = s.cam, u0 = s.cur && !s.s0 ? K.cue(s, 'up') : -1;
     /* 拿着的那张往后仰 .25：看着高一点、亮一点 */
     const lean = y => { const e = K.C.EYE - y, H = ih * .31, a = (e - H * .969) / (NEARD + H * .247), b = (e + H * .969) / (NEARD - H * .247), k = (b - a) * NEARD / H / 2; return Object.assign({ sy: +k.toFixed(3), lit: img[0] === 'c' }, K.C.put(c, NEARD, s.px, K.C.EYE - (a + b) / 2 * NEARD - H, iw * .62, H * 2)); };
-    if (s.cur) things.push(Object.assign({ id: 'i' + s.cur, img, rot: 0 }, lean(y0 + (u0 < 0 ? 0 : Math.sin(Math.min(1, u0 * 1.3) * Math.PI) * 1.1))));
+    if (s.cur) things.push(Object.assign({ id: 'i' + s.cur, img, rot: 0 }, lean(y0 + (s.reduced ? 0 : Math.sin(s.t / 420) * .08) /* 轻轻浮着 */ + (u0 < 0 ? 0 : Math.sin(Math.min(1, u0 * 1.3) * Math.PI) * 1.1))));
     if (s.fly) { const F = s.fly, u = Math.min(1, F.u), d = NEARD + (s.D - NEARD) * u * F.pw, y = y0 + (s.prop.mouth * .95 - y0) * u + Math.sin(u * Math.PI) * 5 * F.pw, z = .62 + u * .3, k = Math.cos(u * 9); things.push(Object.assign({ id: 'i' + F.id, img, rot: +(-u * 3).toFixed(3), sy: +(Math.abs(k) < .06 ? .06 : k).toFixed(3) }, K.C.put(c, d, F.ax * u, y - ih * z / 2, iw * z, ih * z))); }
     return { things, prog: { n: s.n, of: s.all, need: s.need }, left: s.left, last: s.last, hint: s.cur && !s.s0 ? rise(s, K.hint(s, 'up', K.spotAt(s, NEARD - .1, 0, y0 + 1)), y0 + 1) : null };
   }

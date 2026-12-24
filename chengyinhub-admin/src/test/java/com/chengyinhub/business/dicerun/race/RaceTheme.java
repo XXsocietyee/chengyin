@@ -46,7 +46,11 @@ final class RaceTheme {
                     .replace("'label':'等它看完',", "'label':'等它看完','effects':[{'op':'INC','var':'relation.keeper','value':1}],") + "}");
     /** 路上掷过就想通的念头:标签和想通在同一笔里。 */
     static final String THOUGHTS = "[{'key':'umbrella','name':'没人领的伞','when':[{'op':'HAS_TAG','value':'tag.lost_item_found'}],'doneWhen':[{'op':'HAS_TAG','value':'tag.lost_item_found'}]}]";
-    static final List<RaceTheme> ALL = List.of(STORY, CHOICE, LINES, CLUE, PLAIN, READ, ODDS);
+    /** 宠物模式:多数站路上有零件,第 2、7、8 站没有,第 6 站安静。 */
+    static final RaceTheme DIG = new RaceTheme(17, "挖零件", "{'afterStop':3,'clue':'半张船票','quietStops':[6],'petStops':{"
+            + "'1':{'thing':'mailbox','part':'stamp','play':'strike'},'3':{'thing':'gramo','part':'crank','play':'turn'},'4':{'thing':'clock','part':'hand','play':'strike'},"
+            + "'5':{'word':'剪刀','part':'coin'},'6':{'thing':'rail','part':'rope'},'7':{'thing':'gate','play':'hop'},'9':{'thing':'gate','part':'key'},'10':{'thing':'tree','part':'leaf','play':'hop'}}}");
+    static final List<RaceTheme> ALL = List.of(STORY, CHOICE, LINES, CLUE, PLAIN, READ, ODDS, DIG);
 
     final long id;
     final String name;

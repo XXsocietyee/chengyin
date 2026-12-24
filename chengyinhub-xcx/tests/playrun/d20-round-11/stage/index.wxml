@@ -1,0 +1,1 @@
+<view class="host"><run-stage id="stage" look="{{look}}" pal="{{pal}}" pet="{{pet}}" page="{{page}}" bind:page="onPage" bind:view="onView" bind:run="onRun" /></view>

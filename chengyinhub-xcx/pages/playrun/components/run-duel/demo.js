@@ -68,7 +68,7 @@ const RAIN = { k: 'mod', n: -1, label: '地上有水' }, CUP = { k: 'mod', n: 2,
 const MORE = {
   '原因': { ...TWO, extra: [CUP, RAIN], dice: [14] }, '原因多': { ...TWO, stat: { hp: 1, sta: 4, luck: 1 }, deeds: [1], clue: true, extra: [CUP, RAIN, NOTE, { k: 'touch', n: 2 }], dice: [12], mode: 'advantage', why: '灯还亮着' },
   '优势': { ...TWO, extra: [CUP], dice: [15, 6], mode: 'advantage', why: '灯还亮着' }, '劣势': { ...TWO, extra: [RAIN], dice: [15, 6], mode: 'disadvantage', why: '天黑了' },
-  '扣': { ...TWO, extra: [RAIN, { k: 'touch', n: 2 }, NOTE], dice: [13] }, '掷出1': { ...TWO, extra: [CUP], dice: [1] }, '差一点': { ...TWO, stat: { hp: 2, sta: 2, luck: 3 }, extra: [CUP], dice: [10] }, '差一点没体力': { ...TWO, stat: { hp: 2, sta: 0, luck: 3 }, extra: [CUP], dice: [10] }
+  '扣': { ...TWO, extra: [RAIN, { k: 'touch', n: 2 }, NOTE], dice: [13] }, '三条': { kind: 'mid', dice: [9] }, '七条': { kind: 'end', d20: true, dice: [12], stat: { hp: 2, sta: 4, luck: 0 }, deeds: [1, 2], sideDone: true, extra: [RAIN, NOTE, CUP, { k: 'touch', n: 2 }, { k: 'mod', n: 1, label: '收着那封信' }] }, '一条': { ...TWO, stat: { hp: 4, sta: 4, luck: 0 }, dice: [13] }, '掷出1': { ...TWO, extra: [CUP], dice: [1] }, '差一点': { ...TWO, stat: { hp: 2, sta: 2, luck: 3 }, extra: [CUP], dice: [10] }, '差一点没体力': { ...TWO, stat: { hp: 2, sta: 0, luck: 3 }, extra: [CUP], dice: [10] }
 };
 
 /* ---------- 给 scripts/dice-shot 用的场景 ---------- */
@@ -94,6 +94,9 @@ const two = (k, steps, more) => { scenes[k] = one({ ...MORE[k], ...more }, { ste
 two('原因', [{ shot: '掷之前' }]); two('原因多', [{ shot: '掷之前' }]);
 ['优势', '劣势'].forEach(k => two(k, [{ shot: '掷之前' }, ...cast('roll'), { wait: 900 }, { shot: '滚着' }, { wait: 1960 }, { shot: '停稳' }, { wait: 1600 }, { shot: '演完' }]));
 two('扣', [{ shot: '掷之前' }, ...cast('roll'), { wait: 2650 }, { shot: '扣和加' }, { wait: 1800 }, { shot: '演完' }]);
+/* 加成一条条来：net 200 毫秒回，之后按落定算 */
+['三条', '七条', '一条'].forEach(k => two(k, [{ shot: '掷之前' }, ...cast('roll'), { wait: 2300 }, ...Array.from({ length: 24 }, (_, i) => [{ wait: 100 }, { shot: 'z' + String(i).padStart(2, '0') }]).flat()]));
+scenes['七条大字'] = Object.assign({}, scenes['七条'], { wx: { getAppBaseInfo: () => ({ SDKVersion: '3.7.0', fontSizeSetting: 21 }) } });
 two('掷出1', [...cast('roll'), { wait: 2350 }, { shot: '愣住' }, { wait: 450 }, { shot: '乐了' }, ...late]);
 two('差一点', [...cast('roll'), ...late, { tap: '.add' }, { wait: 160 }, { shot: '飞过去' }, { expect: 'act', type: 'nudge' }, { server: reply }, { wait: 700 }, { shot: '补了一点' }, { tap: '.add' }, { expect: 'act', type: 'nudge' }, { server: reply }, { wait: 1700 }, { shot: '补够了' }]);
 two('差一点没体力', [...cast('roll'), ...late]);

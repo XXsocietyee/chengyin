@@ -11,6 +11,7 @@
     <view class="rb__phb"><image class="rb__arcs {{wag ? 'is-go' : ''}}" src="{{arcs}}" /><view class="rb__ph {{wag ? 'is-go' : ''}}"><view class="rb__ph1"></view><view class="rb__ph2"></view></view></view>
     <text class="rb__shake">摇一摇手机</text>
   </view>
-  <view wx:if="{{retry}}" class="rb__btn" style="top:{{howTop - 70}}px;background:{{ink}};color:{{paper}}" hover-class="rb__btn--on" hover-stay-time="80" catchtap="onRetry" aria-role="button">再试一次</view>
   <view wx:if="{{bub}}" class="rb__bub bub bub--{{look}} {{talk ? '' : 'is-off'}}" style="right:{{bub.right || 0}}px;bottom:{{bub.bottom || 0}}px;min-width:{{bub.w || 0}}px;min-height:{{bub.h || 0}}px;font-size:{{bub.size || 16}}px" aria-role="status"><text><text wx:for="{{num.cut(bub.text)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text><view class="rb__tip bub__tip"></view></view>
 </view>
+<!-- 要点的东西放在框外面：安卓的 Skyline 里，框写了 catchtouchstart，里面的点按就收不到了 -->
+<view wx:if="{{on && vis && !back && retry}}" class="rb__btn" style="top:{{howTop - 70}}px;background:{{ink}};color:{{paper}}" hover-class="rb__btn--on" hover-stay-time="80" catchtap="onRetry" aria-role="button">再试一次</view>
