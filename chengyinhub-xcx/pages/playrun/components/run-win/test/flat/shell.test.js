@@ -1,6 +1,6 @@
 /* 真的 run-duel 外壳，手机没有 WebGL：换成放图的，输赢的光跟着换。挂着、点开、切后台、换画布、连开关、半路离开 */
 'use strict';
-const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm'), { paper, KIT } = require('./help.js'), sheets = require('../../../run-die-film/stub/sheets.js'), { ground } = require('../../../run-duel/test/fake/ground.js'), { createServer, CASES } = require('../../../run-duel/demo.js');
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm'), { paper, KIT } = require('./help.js'), sheets = require('../../../run-die-film/test/sheets.js'), { ground } = require('../../../run-duel/test/fake/ground.js'), { createServer, CASES } = require('../../../run-duel/demo.js');
 const DUEL = path.join(__dirname, '../../../run-duel'), wait = ms => new Promise(r => setTimeout(r, ms)), until = async (f, m) => { for (let i = 0; i < 700; i++) { if (f()) return; await wait(10); } throw new Error('没等到 ' + m); };
 let def, P = paper(), saved = 'film:none', got = []; vm.runInThisContext('this').Behavior = d => d;
 const wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, screenHeight: 844, statusBarHeight: 47, pixelRatio: 3, safeArea: { bottom: 810 } }), getMenuButtonBoundingClientRect: () => ({ left: 296, bottom: 87, width: 87 }), createOffscreenCanvas: o => P.make(o.width, o.height), getStorageSync: () => saved, setStorageSync: (k, v) => { saved = v; } };

@@ -1,6 +1,6 @@
 /* 放图那一套的假画布和假时钟：数笔、数还开着多大、不该用的一碰就报错 */
 'use strict';
-const assert = require('node:assert/strict'), W = require('../../engine/win.js'), F = require('../../engine/flat/play.js'), { KIT } = require('../../engine/flat/kit.js'), { createFlat } = require('../../../run-die-film/engine/flat.js'), { makeFilm, restFilm } = require('../../../run-die-film/engine/film.js'), { petAt } = require('../fake/pet.js'), sheets = require('../../../run-die-film/stub/sheets.js');
+const assert = require('node:assert/strict'), W = require('../../engine/win.js'), F = require('../../engine/flat/play.js'), { KIT } = require('../../engine/flat/kit.js'), { createFlat } = require('../../../run-die-film/engine/flat.js'), { makeFilm, restFilm } = require('../../../run-die-film/engine/film.js'), { petAt } = require('../fake/pet.js'), sheets = require('../../../run-die-film/test/sheets.js');
 const LOOKS = ['stardust', 'paper', 'survival', 'cyber'], NEED = { first: 11, mid: 16, end: 22 };
 const CASES = { 大胜: k => ({ ok: true, n: 19, total: NEED[k] + 7 }), 险胜: k => ({ ok: true, n: 13, total: NEED[k] }), 差一点: k => ({ ok: false, n: 9, total: NEED[k] - 1 }), 惨败: k => ({ ok: false, n: 3, total: 3 }), 掷出1: () => ({ ok: false, n: 1, total: 1 }), 二十: () => ({ ok: true, n: 20, total: 20, crit: true }), 幸运: () => ({ ok: true, n: 3, total: 3, lucky: true, luck: 3 }), 满幸运: () => ({ ok: true, n: 3, total: 3, lucky: true, luck: 5 }) };
 /* 假画布：数笔、数还开着多大、禁用的东西一碰就报错 */
