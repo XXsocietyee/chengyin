@@ -234,6 +234,16 @@ t('来电打断：放下就是放下，不卡在手里', () => {
   r.g.s.forEach((s) => assert.strictEqual(s.y, r.lay.top + s.slot * r.lay.h));
   assert.deepStrictEqual(r.of('busy'), [true, false]);
 });
+LOOKS.forEach((look) => [false, true].forEach((reduced) => t(`${look}${reduced ? '，减弱动态：捋到底马上说演完，宠物和那句话不再等' : '：捋到底照平常等一会儿再说演完'}`, () => {
+  const r = rig(look, { reduced });
+  r.run(2.5); r.swipe(0.4); r.m.receipt({ ok: false, wrong: ['b'], seq: 1 }); r.m.up();
+  for (let i = 0; i < 600 && !r.g.over; i += 1) r.run(0.0165);
+  assert(r.g.over);
+  let n = 0;
+  while (!r.of('settle').length && n < 200) { r.run(0.0165); n += 1; }
+  const want = reduced ? 0 : { paper: 1.35, survival: 0.3, cyber: 0.55, stardust: 1.3 }[look];
+  assert(Math.abs(n * 0.0165 - want) < 0.035, `等了 ${(n * 0.0165).toFixed(2)} 秒`);
+})));
 t('减弱动态：打开就能动', () => {
   const r = rig('cyber', { reduced: true });
   r.run(0.05);
