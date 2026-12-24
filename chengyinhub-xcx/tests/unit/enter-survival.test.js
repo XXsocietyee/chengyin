@@ -96,11 +96,14 @@ test('底图从外面传进来：少一张、坏一张都报「没备好」，�
   const m = maps(), two = Object.fromEntries(S.MAPS.back.map((n) => [n, m[n]])); assert.ok(await S.back(opts(fake(), { maps: two })));
 });
 
-test('线上的六张：文件名带的短哈希就是内容的，清单和代码对得上，包里不带图', () => {
-  const at = path.join(__dirname, '../../../artifacts-enter/surv/online'), list = JSON.parse(fs.readFileSync(path.join(at, '清单.json'), 'utf8'))['文件'];
-  assert.deepEqual(Object.fromEntries(list.map((q) => [q['名字'], q['文件']])), S.FILES); assert.deepEqual(Object.keys(S.FILES).sort(), S.MAPS.front.slice().sort());
-  for (const q of list) { const b = fs.readFileSync(path.join(at, q['文件'])); assert.equal(b.length, q['字节']); assert.equal(require('node:crypto').createHash('sha256').update(b).digest('hex').slice(0, 8), /-([0-9a-f]{8})\.webp$/.exec(q['文件'])[1]); }
+const ONLINE = require('../fixtures/enter-survival-online.json').files, PICS = path.join(__dirname, '../../../artifacts-enter/surv/online');
+test('线上的六张：清单和代码对得上，包里不带图', () => {
+  assert.equal(ONLINE.length, 6); assert.deepEqual(Object.fromEntries(ONLINE.map((q) => [q.name, q.file])), S.FILES); assert.deepEqual(Object.keys(S.FILES).sort(), S.MAPS.front.slice().sort());
   fs.readdirSync(DIR).filter((n) => /^survival/.test(n)).forEach((n) => { assert.match(n, /\.js$/); assert.doesNotMatch(fs.readFileSync(path.join(DIR, n), 'utf8'), /base64/, n); });
+});
+// 原图不随包走：没有 artifacts-enter/surv/online 这个目录的地方明说跳过；目录在，就六张都要在、都要对
+test('线上的六张：文件名带的短指纹就是内容的', { skip: fs.existsSync(PICS) ? false : '没有 artifacts-enter/surv/online，核不了图的内容；要核就把那个目录取下来' }, () => {
+  for (const q of ONLINE) { const b = fs.readFileSync(path.join(PICS, q.file)); assert.equal(b.length, q.bytes); assert.equal(require('node:crypto').createHash('sha256').update(b).digest('hex').slice(0, 8), /-([0-9a-f]{8})\.webp$/.exec(q.file)[1]); }
 });
 
 test('省开销的开关：纸没撕开前不涂底下的路，撕开以后和全开一样', async () => {

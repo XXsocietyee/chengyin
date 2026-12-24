@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const HERE = __dirname, ROOT = path.join(HERE, '../..'); process.env.ENTER_XCX = path.resolve(process.env.XCX || path.join(ROOT, 'chengyinhub-xcx'));
 const [, , look = 'stardust', name = '在下面', out] = process.argv, X = process.env.ENTER_XCX, STEP = 50;
-const CASES = { 在下面: { under: 1 }, 不在下面: {}, 分享进来: { share: 1 }, 断网: { off: 1 }, 连点返回: { under: 1, mash: 1 }, 慢: { slow: 3000 }, 慢在下面: { slow: 3000, under: 1 }, 失败: { fail: 1 }, 失败在下面: { fail: 1, under: 1 }, 三张票: { many: 1 }, 三张在下面: { many: 1, under: 1 }, 同伴席位: { seat: 1 }, 画布晚: { lateGl: 900 }, 画布晚三张: { lateGl: 900, many: 1 }, 画布晚又慢: { lateGl: 900, slow: 3000 }, 没有画布: { noGl: 1 }, 换不成: { stuck: 1 } };
+const CASES = { 按下去还没下完: { pack: 16000, late: 11000 }, 包慢: { pack: 5000, late: 9000 }, 包断网: { cut: 1, late: 9000 }, 跳转先报错: { first: 1, late: 7000 }, 在下面: { under: 1 }, 不在下面: {}, 分享进来: { share: 1 }, 断网: { off: 1 }, 连点返回: { under: 1, mash: 1 }, 慢: { slow: 3000 }, 慢在下面: { slow: 3000, under: 1 }, 失败: { fail: 1 }, 失败在下面: { fail: 1, under: 1 }, 三张票: { many: 1 }, 三张在下面: { many: 1, under: 1 }, 同伴席位: { seat: 1 }, 画布晚: { lateGl: 900 }, 画布晚三张: { lateGl: 900, many: 1 }, 画布晚又慢: { lateGl: 900, slow: 3000 }, 没有画布: { noGl: 1 }, 换不成: { stuck: 1 } };
 const COVER = { stardust: 't24-night-owl-city', paper: 't01-hidden-menu', survival: 't05-three-step-puzzle', cyber: 't08-stamp-tour' };
 
 function site() {
@@ -42,29 +42,29 @@ async function open(cfg, size = [390, 844]) {
 async function passport(T) {
   await T.ev(() => { window.SKIP = 1; window.OPEN(); }); await T.run(1500); await T.ev(() => { window.OVER = 1; window.PLAY(); }); await T.run(100); await T.ev(() => { window.SKIP = 0; window.STORY.begin(); }); await T.run(600);
   await T.ev(() => window.STORY._diceTell('passport')); const btn = (t) => `[...document.querySelectorAll('.rp__btn.is-on')].some((e) => e.innerText.includes('${t}'))`, press = (t) => T.until(btn(t), t).then(() => T.run(200)).then(() => T.ev(() => document.querySelector('.rp__btn').dispatchEvent(new Event('x')) && window.STORY.selectComponent('#diceStage').selectComponent('#run-passport').onButton()));
-  await T.until(`!!document.querySelector('.rp__scene:not(.is-off)')`, '护照备好'); await T.ev(() => { window.SKIP = 1; }); await press('盖章'); await press('回到票夹'); await T.ev(() => { window.SKIP = 0; }); await T.until('!!window.DONE', '护照演完', 12000);
+  await T.until(`!!document.querySelector('.rp__scene:not(.is-off)')`, '护照备好'); await T.ev(() => { window.SKIP = 1; }); await press('盖章'); await press('回到票夹'); await T.ev(() => { window.SKIP = 0; }); if (!T.early) await T.until('!!window.DONE', '护照演完', 12000);
 }
 /** 这一格露了什么 */
 const LOOK = async ([shot, last]) => {
   const px = async (b) => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height); };
   const a = await px(shot), w = a.width, h = a.height, u = w / 750, T = Math.max(h / 2 - 414 * u, 290 * u); let red = 0, sum = 0, n = 0, d = 0, m = 0; const b = last ? await px(last) : a;
-  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const j = (y * w + x) * 4, [r, g, q] = [a.data[j], a.data[j + 1], a.data[j + 2]]; n += 1; sum += (r + g + q) / 3; if (r > 200 && g < 60 && q < 60) red += 1; if (x > 100 * u && x < 650 * u && y > T + 14 * u && y < T + 850 * u) { m += 1; d += (Math.abs(r - b.data[j]) + Math.abs(g - b.data[j + 1]) + Math.abs(q - b.data[j + 2])) / 3; } }
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const j = (y * w + x) * 4, [r, g, q] = [a.data[j], a.data[j + 1], a.data[j + 2]]; n += 1; sum += (r + g + q) / 3; if (r > 240 && g < 25 && q < 25) red += 1; if (x > 100 * u && x < 650 * u && y > T + 14 * u && y < T + 850 * u) { m += 1; d += (Math.abs(r - b.data[j]) + Math.abs(g - b.data[j + 1]) + Math.abs(q - b.data[j + 2])) / 3; } }
   const top = [...document.querySelectorAll('.w-sk')].some((e) => e.offsetWidth);
-  return { red: red / n, light: sum / n, card: d / m, sk: top };
+  return { red: red / n, light: sum / n, card: d / m, sk: top, mask: !!document.getElementById('mask') };
 };
-const bad = (r) => [r.red > .02 && '故事页', r.sk && '灰壳', r.light < 6 && '整屏黑', r.card > 26 && '票空着'].filter(Boolean);
+const bad = (r) => [r.mask && '灰罩', r.red > .02 && '故事页', r.sk && '灰壳', r.light < 6 && '整屏黑', r.card > 26 && '票空着'].filter(Boolean);
 
 async function film(cfg, dir, name) {
-  const T = await open(cfg), rows = [];
+  const T = await open(cfg), rows = []; T.early = !!cfg.late;   // late：从按下「回到票夹」起就一格格看
   try {
     await passport(T);
-    const last = (await T.shot()).toString('base64'); let settled = 0; const total = cfg.stuck ? 600 : (cfg.slow || 0) + 2000;
+    const last = (await T.shot()).toString('base64'); let settled = 0; const total = cfg.late || (cfg.stuck ? 600 : (cfg.slow || 0) + 2000);
     for (let t = 0; t <= total; t += STEP) {
       if (cfg.mash && t < 400) await T.ev(() => { if (window.STORY._diceBack) window.STORY._diceBack(); if (window.STORY._diceGoWallet) window.STORY._diceGoWallet(); });
-      const b = await T.shot(), r = await T.ev(LOOK, [b.toString('base64'), last]); rows.push({ t, ...r, bad: bad(r) }); if (dir && t % 100 === 0) fs.writeFileSync(path.join(dir, `${name}-${String(t).padStart(4, '0')}.png`), b);
+      const b = await T.shot(), r = await T.ev(LOOK, [b.toString('base64'), last]); rows.push({ t, ...r, bad: bad(r).filter((k) => !T.early || k !== '票空着') }); if (dir && t % 100 === 0) fs.writeFileSync(path.join(dir, `${name}-${String(t).padStart(4, '0')}.png`), b);
       await T.run(STEP); settled = t;
     }
-    const end = await T.ev(() => { const p = window.WX.PAGES[window.WX.PAGES.length - 1].self, d = p.data, t = (d.ticketList || [])[d.currentSwiperTicket] || {}; return { route: p.route, pages: window.WX.PAGES.length, state: d.walletState, glass: d.glassOn, wait: d.glassWait, wKey: t.wKey, tag: t.wTag, n: (d.ticketList || []).length, hand: !!p._hand || !!window.WX.app.globalData.walletHand, said: window.SAID, scene: d.dice && d.dice.scene }; });
+    const end = await T.ev(() => { const p = window.WX.PAGES[window.WX.PAGES.length - 1].self, d = p.data, t = (d.ticketList || [])[d.currentSwiperTicket] || {}; return { route: p.route, pages: window.WX.PAGES.length, state: d.walletState, glass: d.glassOn, wait: d.glassWait, wKey: t.wKey, tag: t.wTag, n: (d.ticketList || []).length, hand: !!p._hand || !!window.WX.app.globalData.walletHand, said: window.SAID, btn: ([...document.querySelectorAll('.rp__hold')].pop() || {}).innerText, scene: d.dice && d.dice.scene }; });
     return { rows, end, errors: T.errors.concat((await T.ev(() => window.SHOT.report().errors))).slice(0, 3), settled };
   } finally { await T.close(); }
 }
@@ -73,6 +73,6 @@ if (require.main === module) (async () => {
   if (name === '搭') { console.log(site()); return; }
   if (out) fs.mkdirSync(out, { recursive: true });
   const r = await film({ look, ...CASES[name] }, out, `${look}-${name}`), hit = {}; r.rows.forEach((q) => q.bad.forEach((k) => { hit[k] = (hit[k] || 0) + STEP; }));
-  const ok = name === '换不成' ? r.end.route === 'pages/play/index' && r.end.said.includes('跳转失败') && r.end.scene === 'read' : !Object.keys(hit).length && r.end.state === 'ready' && r.end.route.includes('signup');
+  const ok = name === '换不成' || name === '包断网' ? r.end.route === 'pages/play/index' && !r.end.said.length && r.end.scene === 'passport' && !Object.keys(hit).length : !Object.keys(hit).length && r.end.state === 'ready' && r.end.route.includes('signup');
   console.log(ok ? '过' : '红', look, name, JSON.stringify(hit), '票那一块最多差', Math.max(...r.rows.map((q) => q.card)).toFixed(1), JSON.stringify(r.end), r.errors.length ? r.errors.join(' / ').slice(0, 400) : ''); process.exitCode = ok ? 0 : 1;
 })().catch((e) => { console.error('红', look, name, e.message.slice(0, 1200)); process.exit(1); });

@@ -9,6 +9,7 @@
    事件：done 演完了，停在票夹那一格；act{type} 点了哪个入口，back 是左上角返回；feel{name} 手感；time{step, ms, face} 每一步花了多少毫秒，给真机量用。
    每段停下时控制台打一条「[passport-time]」（仓库不许带数字），数字在 marks()：最近 20 段的 {name, from, to, worst 最长一格}。真机：getCurrentPages().pop().selectComponent('#diceStage').selectComponent('#run-passport').marks()
    四本书各一个文件，接法在 BOOK.md；走到哪了在 film.js，手翻在 hand.js。
+   ticket 旁边的 road {ok 票夹的分包到了没有, again 试过几次都不行}：没到就停在合好的封面上等，again 时按钮写「再试一次」，点了是 act wallet-again。不给就当到了。
    画布画不出来就换成能翻的平页：一面纸画什么在 page.js，翻页的数在 book.js，翻的那一下在 turn-gl.js，底下一直有「回到票夹」。 */
 const base = require('./lib/core/base-behavior.js');
 const { canvasClock } = require('./lib/core/clock.js');
@@ -63,10 +64,10 @@ function closed(look, sw, sh) {
 Component({
   options: { virtualHost: true },   // 组件外壳不自成一层：层级和掷骰那几层在同一处比，铺满的是 run-stage 的 .rs
   behaviors: [base],
-  data: { on: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, blank: null, shut: null, near: '' },
+  data: { on: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, blank: null, shut: null, near: '', hold: false, again: false },
   observers: {
     // 只是票上的字晚到、别的数跟着重给一遍，不从头演
-'show, data'(show) { if (this._job && this._key === this._sign()) { this._wait(this._job); return; } if (show) this._open(); else this._close(); },
+'show, data'(show) { if (this._job && this._key === this._sign()) { this._wait(this._job); this._hold(); return; } if (show) this._open(); else this._close(); },
   },
   lifetimes: {
     attached() { this._ready = true; if (this.data.show) this._open(); },
@@ -223,6 +224,13 @@ Component({
       if (!job.seen && !job.was) { const t = job.gone + LATE < Date.now() ? job.sceneBook.ms.pass : this.data.shut ? T.pass.land : 0; if (t) job.was = { t, clock: t }; }
       this._film(job, trip);
     },
+    // 等着去票夹：停在封面上时按钮是一根来回走的条；几次都不行写「再试一次」
+    _road() { return (this.data.data || {}).road || { ok: true }; },
+    _hold() {
+      const job = this._job, road = this._road(), again = !!road.again && !!job && (!!job.held || !!job.over), hold = again || (!!job && !road.ok && (!!job.held || !!job.over));
+      if (hold !== this.data.hold || again !== this.data.again) this.setData({ hold, again });
+    },
+    onAgain() { if (!this.data.again) return; this.fireFeel('press'); this.fireAct('wallet-again'); },
     // 按到了没用的地方也轻轻应一下
     _nod() { this.fireFeel('tick'); },
     // 真机上读：每一段从第几毫秒到第几毫秒、最长一格
@@ -231,7 +239,7 @@ Component({
     _film(job, trip) {
       const [, m, d] = trip.date.split('.').map(Number), name = [trip.to || trip.from || trip.route, m && d ? `${m}月${d}日` : ''].filter(Boolean), live = () => this._job === job, skip = 1 + job.front - (job.sceneBook.sheets || 0); // 前面那张是封面
       job.film = createFilm({
-        book: job.sceneBook, clock: job.clock, stiff: this.data.look === 'cyber', still: job.still, at: job.was, seen: job.seen,
+        book: job.sceneBook, clock: job.clock, stiff: this.data.look === 'cyber', still: job.still, at: job.was, seen: job.seen, gate: () => this._road().ok,
         on: {
           frame: () => { if (live()) this.setData({ ready: true, shut: null, near: '', headTop: job.sceneBook.F.title }); },
           button: (btn) => { if (live()) this.setData({ btn, was: btn || this.data.was }); },   // was：淡出的时候字还在
@@ -239,6 +247,7 @@ Component({
           wallet: () => { if (live() && !this.data.wallet) this.setData({ wallet: true, go: (this._ticket() || {}).go || '' }); },
           page: (i) => { if (live()) this.setData({ say: this._say(job, { up: 2 * (i + skip), down: 2 * (i + skip) + 1 }) }); }, // 读屏念的就是这一页印着的
           feel: (what) => this.fireFeel(what),
+          wait: (v) => { if (live()) { job.held = v; this._hold(); } },
           done: () => { job.over = true; this.fireDone(); },
           time: (m) => { this._marks = this.marks().concat(m).slice(-20); console.info('[passport-time]'); },
         },
@@ -252,6 +261,7 @@ Component({
       if (job.film) { job.film.press(); return; }
       this.setData({ btn: '' });   // 平页那一套没有合上，直接回去
       job.over = true;
+      this._hold();
       this.fireDone();
     },
     onAct(e) {
@@ -468,7 +478,7 @@ Component({
         (job.flat || []).concat(job.glCanvas, job.seal, ...job.sheets.values()).forEach(freeCanvas);
       };
       if (later) setTimeout(free, later); else free();
-      if (this._ready) this.setData({ on: false, shut: null, near: '', turning: false, btn: '', headOn: false, wallet: false, acts: [], busy: false, blank: null });
+      if (this._ready) this.setData({ on: false, shut: null, near: '', turning: false, btn: '', headOn: false, wallet: false, acts: [], busy: false, blank: null, hold: false, again: false });
     },
   },
 });

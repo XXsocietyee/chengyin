@@ -4,7 +4,7 @@
 
 - 组件：`/subpackagePass/run-passport/index`。别的分包用它要写占位：`"usingComponents": {"run-passport": "/subpackagePass/run-passport/index"}`，`"componentPlaceholder": {"run-passport": "view"}`。自定义的占位组件仓库的门要求在主包，用内置的 `view` 就行：在标签上写 `class` 画两面空纸，真组件是 `virtualHost`，这个类到不了它身上。
 - 什么算下完了：`this.selectComponent('#run-passport')` 拿得到、并且有 `marks` 方法。没下完时那里是一个 `view`，拿到的是空的。
-- 什么时候下：最晚在结局开讲时 `wx.preDownloadSubpackage({ name: 'subpackagePass' })`，或者故事页的预下载。总控在结局最后一屏就把组件挂上（`wait: true`），也会带着下。
+- 什么时候下：票夹停着、有开了掷骰的票时，会 `require.async` 取 `subpackagePass/enter/ahead.js`，整个分包就跟着下好了，进游戏以前护照已经在。没经过票夹进来的，总控在结局最后一屏挂上组件（`wait: true`）时才开始下；想早点，在故事页后半程同样 `require.async` 一下那个文件。`wx.preDownloadSubpackage` 在小程序里只管 worker 分包，用不了。
 - 数据：总控用留在原处的 `pages/playrun/components/run-passport/model.js` 的 `passport(run, play)` 算好传进来。
 - `lib/` 是掷骰分包 `core/`、`skins/` 和 `model.js` 的副本，别手改：改原件，再跑 `node scripts/gen-shared-copies.js --write`。`skins/passport*.js` 只有护照用，整份搬过来了。
 
