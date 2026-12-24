@@ -1,0 +1,3 @@
+// 按返回那一下组件补发的「掷」有没有送出去。只跑总控的流程
+const path = require('path'), F = require(path.join(process.env.QROOT, 'chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js')), run = { enabled: true, sessionId: 1, stateVersion: 5, phase: 'PLAY', stat: { hp: 3, sta: 3, luck: 1 }, zero: [], canRoll: 'mid', road: { now: 2, over: false }, place: {}, need: {}, say: {}, echo: [] }
+let s = { ...F.create(), scene: 'duel', kind: 'mid', visit: 3, run, seen: run }; let r = F.next(s, { type: 'page', name: 'back' }); console.log('按返回', r.state.step, 'back', r.state.back); r = F.next(r.state, { type: 'act', name: 'roll', payload: { at: 'mid' } }); console.log('组件补发 roll → 总控问服务器', r.ask)
