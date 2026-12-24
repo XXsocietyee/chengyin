@@ -1266,12 +1266,16 @@
           </view>
         </view>
       </block>
-      <block wx:if="{{r5Editor.optionAfterRows.length}}">
-        <view class="cg-cfg-label cg-r5-gap">每个结果单独回复</view>
+      <block wx:if="{{r5Editor.optionAfterRows.length || r5Editor.optionAfterAdds.length}}">
+        <view class="cg-cfg-label cg-r5-gap">{{gameSection === 'qa' ? '选项的消耗与效果' : '每个结果单独回复'}}</view>
         <view class="cg-r5-row {{index ? 'cg-r5-row--hr' : ''}} {{item.disabled ? 'is-off' : ''}}" wx:for="{{r5Editor.optionAfterRows}}" wx:key="path" data-path="{{item.path}}" bindtap="openAfterSheet" aria-role="button" aria-label="编辑{{item.label}}" aria-disabled="{{item.disabled}}" hover-class="{{item.disabled ? '' : 'cy-pressed'}}" hover-stay-time="80">
           <view class="cg-r5-row__main"><text class="cg-r5-row__title cg-r5-row__title--plain">{{item.label}}</text><text class="cg-r5-row__sub">{{item.reason || item.summary}}</text></view>
           <view class="cg-r5-pill" wx:if="{{!item.disabled}}">编辑<cy-icon name="chevron-right" size="24" /></view>
         </view>
+        <block wx:if="{{r5Editor.optionAfterAdds.length}}">
+          <view class="cg-adv-add" bindtap="toggleOptAdd" aria-role="button" aria-label="添加选项的消耗与效果" aria-expanded="{{optAddOpen}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加</view>
+          <view class="cg-chips cg-r5-gap" wx:if="{{optAddOpen}}"><view class="cg-chip" wx:for="{{r5Editor.optionAfterAdds}}" wx:key="path" data-path="{{item.path}}" bindtap="openAfterSheet" aria-role="button" aria-label="{{item.label}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view></view>
+        </block>
       </block>
     </view>
     </block>
@@ -2010,7 +2014,7 @@
       </view>
     </block>
     <block wx:else>
-    <view class="cg-edit-head"><view class="cg-edit-head__exit" bindtap="cgDismiss" data-close="closeAfterSheet" data-out="after" aria-role="button" aria-label="取消" hover-class="cy-pressed" hover-stay-time="80">取消</view><view class="cg-edit-head__title">{{afterEditor.inline ? '消耗与效果' : opt.label(r5Editor.optionAfterRows, afterEditor.path, 'path')}}</view><view class="cg-edit-head__done" bindtap="saveAfterSheet" aria-role="button" aria-label="完成结果之后" hover-class="cy-pressed" hover-stay-time="80">完成</view></view>
+    <view class="cg-edit-head"><view class="cg-edit-head__exit" bindtap="cgDismiss" data-close="closeAfterSheet" data-out="after" aria-role="button" aria-label="取消" hover-class="cy-pressed" hover-stay-time="80">取消</view><view class="cg-edit-head__title">{{afterEditor.inline ? '消耗与效果' : afterEditor.title}}</view><view class="cg-edit-head__done" bindtap="saveAfterSheet" aria-role="button" aria-label="完成结果之后" hover-class="cy-pressed" hover-stay-time="80">完成</view></view>
     <view class="cg-gcfg" wx:if="{{!afterEditor.inline}}">
       <view class="cg-cfg-label">回复一句</view>
       <input class="cg-cfg-input" value="{{afterEditor.draft.reply}}" maxlength="2000" placeholder="例如 你稳住了呼吸" placeholder-class="cg-ph" bindinput="inputAfterReply" />

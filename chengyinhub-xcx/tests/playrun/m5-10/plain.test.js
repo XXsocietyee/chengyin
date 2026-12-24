@@ -53,6 +53,19 @@ t('错了还没演完就改好再交：照收，不会一直等', () => {
 t('重进以后没有当时那一份：不画错位的大字', () => {
   const run = { v: 1, enabled: false, judges: { 9004: { kind: 'order', seq: 1, result: 'wrong', bad: ['x'], done: {}, peek: { text: '末班船', at: { z: 2, x: 0 } } } } }; eq(rig(KIT.order, { run }).v().data.peek, null);
 });
+t('分类做对一轮退出再进：没有 cats 也不当成错过', () => {
+  const kit = { type: 'classify', prompt: 'p', bins: ['甲', '乙', '丙'].map((l, i) => ({ id: 'b' + i, label: l })), items: ['一', '二', '三'].map((l, i) => ({ id: 'i' + i, label: l })), attempts: 0 };
+  const run = (seq) => ({ v: 1, enabled: false, judges: { 9004: { kind: 'sorting', seq, result: 'step', bad: [], done: { placement: { i0: 'b0' } } } } });
+  eq([rig(kit, { run: run(1) }).v().first, rig(kit, { run: run(2) }).v().first], [true, false]);
+});
+t('分类带 rounds：空的一类也算做完；标题和做法分开写的都显示', () => {
+  const kit = { type: 'classify', prompt: 'p', bins: ['甲', '乙', '丙', '丁'].map((l, i) => ({ id: 'b' + i, label: l })), items: ['一', '二'].map((l, i) => ({ id: 'i' + i, label: l })), attempts: 0 };
+  const v = rig(kit, { run: { v: 1, enabled: false, judges: { 9004: { kind: 'sorting', seq: 2, result: 'step', bad: [], done: { placement: { i0: 'b0' }, rounds: 2 } } } } }).v();
+  eq([v.first, v.data.done.rounds], [true, 2]);
+  const hang = (p) => C.question(Object.assign({ type: 'hangman', inputMode: 'pool', pool: ['灯'], slots: [{ i: 0, kind: 'BLANK' }] }, p), 'paper', {});
+  const both = hang({ title: '门外五个字', prompt: '对照左边的表填' }), one = hang({ title: '门外五个字' });
+  eq([both.q, both.body, one.q, one.body], ['门外五个字', '对照左边的表填', '门外五个字', '']);
+});
 t('五张以上的图先走原来的画面；支线题带图、带语音不丢；支线残笔带着', () => {
   const pics = (n) => ({ type: 'qa', mode: 'pick', options: Array.from({ length: n }, (_, i) => ({ id: 'o' + i, label: 'x', img: 'a.jpg' })) }); eq([C.kindOf(pics(4), 'paper'), C.kindOf(pics(6), 'paper')], ['image', '']);
   const side = (kit, config) => C.sideKit({ side: { question: { kit, config } } }), o = [{ id: 'a', label: 'a' }, { id: 'b', label: 'b' }];

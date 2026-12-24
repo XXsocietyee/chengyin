@@ -239,9 +239,22 @@ public final class DiceRunEngine {
         out.set("mid", copy(run, "mid"));
         out.set("end", copy(run, "end"));
         out.set("deeds", array(sorted(run.path("deeds"))));
+        out.set("made", made(c, run));
         out.set("gifts", run.path("gifts").isArray() ? run.get("gifts").deepCopy() : NODES.arrayNode());
         out.set("side", copy(run, "side"));
         if (c.petStops != null) out.set("leg", leg(c, road));
+        return out;
+    }
+
+    /** 做成过的每件事是在什么东西上做的,照 deeds 的先后。那一站没配就只有站号,主题没配宠物模式是空的。 */
+    private static ArrayNode made(DiceRunRules c, ObjectNode run) {
+        ArrayNode out = NODES.arrayNode();
+        if (c.petStops == null) return out;
+        for (int stop : sorted(run.path("deeds"))) {
+            ObjectNode one = out.addObject().put("stop", stop);
+            ObjectNode mine = c.petStops.get(stop);
+            if (mine != null) for (String key : new String[]{"thing", "word", "part"}) if (mine.has(key)) one.set(key, mine.get(key));
+        }
         return out;
     }
 

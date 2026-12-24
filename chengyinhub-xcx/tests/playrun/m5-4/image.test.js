@@ -29,6 +29,23 @@ function game(o) {
   return { m, log, run, draw, loop, of: (k) => log.filter((x) => x[0] === k) };
 }
 
+test('画面停了几秒再画：第一笔还是圈，不会当成按住看；五秒后的示范从头演', () => {
+  let away = 0; let t = 0;
+  const g = game({ look: 'stardust', now: () => t + away });
+  const step = (sec) => { for (let i = 0; i < Math.round(sec * 30); i += 1) { t += 1 / 30; g.m.step(1 / 30, t + away); } };
+  t = g.m.now(); step(1); away = 6;                       // 六秒没走帧
+  const P = g.loop(3); const inner = [g.m.g.R[3].x - g.m.g.R[3].w * 0.95, g.m.g.R[3].y - g.m.g.R[3].h * 0.95];
+  g.m.down(1, inner); step(1 / 30); assert.strictEqual(g.m.g.lens.to, 0, '刚按下，还没到看的时候');
+  P.slice(1).forEach((p) => { g.m.move(1, p); step(1 / 30); }); g.m.up(1); assert.strictEqual(g.of('answer').length, 1);
+  const d = game({ look: 'stardust', now: () => t + away }); t = d.m.now(); away = 0;
+  const run = (sec) => { for (let i = 0; i < Math.round(sec * 30); i += 1) { t += 1 / 30; d.m.step(1 / 30, t + away); } };
+  d.m.demo(); run(6); away = 6; d.m.demo(); run(0.6); assert.ok(d.m.line().length > 5 && d.m.line().length < 60, '走到半路');
+});
+test('推近一次到位：有话贴上沿，没话停在「继续」上面的正中', () => {
+  const at = (said) => { const g = game({ look: 'cyber', peak: -60, up: 100, top: 170, floor: 556, room: 616, say: () => said }); g.draw(g.loop(1)); g.m.receive({ kind: 'win', pick: 1 }); g.run(3); const a = g.of('settle')[0][2]; return [a.y + 12, a.h - 24]; };
+  assert.ok(Math.abs(at(80)[0] + 60) < 0.01);
+  const [y, h] = at(0); assert.ok(Math.abs(y + 170 - (170 + 556 - h) / 2) < 0.01 && y > -60, `${y} ${h}`);
+});
 test('2～4 张、横竖混着、五种屏幕都摆得下，不重叠，留得出画圈的缝', () => {
   [[320, 330], [360, 420], [390, 560], [430, 690], [390, 220]].forEach(([W, H]) => {
     [2, 3, 4].forEach((n) => {
@@ -213,7 +230,7 @@ test('图的像素不在手机里读；宠物台词不写死名字', () => {
   assert.ok(!/getImageData/.test(src));
   const pet = require(path.join(D, 'pet.js'));
   assert.ok(!/阿蓬/.test(JSON.stringify(pet)));
-  assert.deepStrictEqual(pet.spot(null, { low: 700, floor: 718 }), { right: 8, bottom: 25, by: 0.72 });
+  const at = pet.spot(null, { low: 700, floor: 718 }); assert.deepStrictEqual([at.right, at.bottom, at.by, at.slide.up, at.bub.bottom], [8, 0, 0.72, 25, 29]);
 });
 
 console.log(`\n${ok} 项都过`);

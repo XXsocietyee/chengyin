@@ -106,10 +106,10 @@ for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
     t.clock.adv(1.5);
     assert.deepEqual(t.all('settle'), [{ seq: 1 }]);
     assert.deepEqual(t.play.model.picks(), { 0: '渡', 1: '头' });
-    if (look === 'cyber') { // 只灭错的那一格
+    if (look === 'cyber') { // 照网页，错的那格也不灭
       const { m, B } = t.play.state(), lit = (v) => m.co.filter((c) => c.t0 >= 0 && c.px.some((p) => { const x = (p % (B.RW >> 1)) * 2; return x >= v.x && x < v.x + B.cw; })).length;
       assert.ok(lit(t.play.model.vs[0]) > 0);
-      assert.equal(lit(t.play.model.vs[1]), 0);
+      assert.ok(lit(t.play.model.vs[1]) > 0);
     }
     t.clock.adv(3);
     assert.equal(t.all('answer').length, 1, '同一份不自己再交');
@@ -124,7 +124,7 @@ for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
     assert.equal(end.seq, 2);
     assert.equal(end.image, 'tmp://a.png');
     assert.ok(end.at.w > 100 && end.at.y >= AREA.top);
-    assert.deepEqual(t.all('feel').map((f) => f.name).filter((n) => n !== 'snap'), ['wrong', 'right']);
+    assert.deepEqual(t.all('feel').map((f) => f.name).filter((n) => n !== 'snap' && n !== 'touch'), ['wrong', 'right']);   // 放字那一下很轻，网页也震
     t.play.free();
   });
 }
@@ -142,14 +142,15 @@ test('断网：字还在，再摸一遍原样再交；不自己反复交', () =>
   assert.equal(JSON.stringify(t.all('answer')[1]), JSON.stringify(t.all('answer')[0]));
 });
 
-test('整份交（没开掷骰）：wrong 是 null，灯牌全灭；对了只看 all', () => {
+test('整份交（没开掷骰）：wrong 是 null，灯牌不灭、每格都错开；对了只看 all', () => {
   const kit = clone(demo.KIT), t = open(kit, { extra: {}, look: 'cyber' });
   t.clock.adv(1);
   t.pick('渡'); t.pick('头'); t.tapGap(0); t.clock.adv(3);
   assert.deepEqual(contract.submit(t.data, t.all('answer')[0].answer).detail, { mode: 'type', input: '渡头' });
   t.play.apply('wrong', { seq: 1, ok: false, all: false, wrong: null, fail: 0 });
   t.clock.adv(2);
-  assert.ok(t.play.state().m.co.every((c) => c.t0 < 0));
+  assert.ok(t.play.state().m.co.length && t.play.state().m.co.every((c) => c.t0 >= 0));
+  assert.ok(t.play.model.vs.every((v) => v.off));
   t.play.apply('right', { seq: 1, ok: true, all: true, wrong: null, fail: 0 });
   assert.ok(t.play.state().G.won > 0);
 });
@@ -204,6 +205,12 @@ test('重进已经判对的：直接是演完的样子，不重演', async () =>
   assert.deepEqual(t.play.model.picks(), { 0: '渡', 1: '口' });
   assert.equal(t.all('feel').length, 0);
   assert.equal(t.all('settle')[0].seq, 3);
+});
+
+test('老匾从右往左排；答案是数字、字母的不倒，题面里那句说的是别的', () => {
+  const kit = (title, word, more) => Object.assign({ type: 'hangman', inputMode: 'pool', title, slots: Array.from(word).map((_, i) => ({ i, kind: 'BLANK' })), pool: Array.from(word).concat(word[0]) }, more);
+  const rtl = (k) => Model(contract.question(k, 'paper', {})).rtl;
+  assert.deepEqual([rtl(kit('老匾从右往左念', '渡口')), rtl(kit('每行从右向左数，一共多少人', '41')), rtl(kit('从右向左读', 'HI')), rtl(kit('门外几个字', '渡口')), rtl(kit('一块匾', '渡口', { prompt: '从右向左念' }))], [true, false, false, false, true]);
 });
 
 test('排得下：1～40 格、1～30 个字，320～430 宽，字块不小于 44，画布不超过 1365', () => {

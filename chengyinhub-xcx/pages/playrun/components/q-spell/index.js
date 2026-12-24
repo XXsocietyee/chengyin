@@ -2,6 +2,7 @@
 const { Clock } = require('../q-kit/clock.js');
 const { toList } = require('../q-shell/contract.js');
 const { pick, dead } = require('../q-kit/pick.js');
+const { edge } = require('../q-kit/touch.js');
 const { Play } = require('./draw.js');
 
 const norm = (d) => (d ? Object.assign({}, d, { slots: toList(d.slots), pool: toList(d.pool) }) : null);
@@ -9,6 +10,7 @@ const spot = (e) => (e.touches && e.touches[0]) || (e.changedTouches && e.change
 
 Component({
   properties: {
+    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
     show: { type: Boolean, value: false },
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
@@ -18,8 +20,9 @@ Component({
     phase: { type: String, value: 'play' },
     receipt: { type: null, value: null },
     area: { type: null, value: null },
+    squeeze: { type: null, value: { k: 1, y: 0 } },   // 匾缩到几成、贴着哪条底边
   },
-  data: { webgl: true, box: '', canvas: '', tray: '', shake: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '' },
+  data: { webgl: true, box: '', canvas: '', tray: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '' },
   observers: {
     'show, look, pal, reduced, area, data': function () { this.open(); },
     'phase, receipt': function (phase, receipt) { if (this.play) this.play.apply(phase, receipt); },
@@ -32,7 +35,7 @@ Component({
     // 切出去：松手。画面停在原样，回来接着摸
     hide() { this.onCancel(); this.onTileCancel(); },
   },
-  methods: {
+  methods: edge(edge({
     open() {
       const d = this.data, a = d.area, data = norm(d.data);
       if (!this.live) return;
@@ -40,7 +43,7 @@ Component({
       const key = [d.look, d.pal, d.reduced, a.w, a.h, a.top, a.bottom, d.webgl].join();
       if (this.play && key === this.key && this.play.sync(data)) return;
       if (this.key === key && this.opening && JSON.stringify(data) === this.asked) return;
-      const keep = !this.play && this.opening && this.asked === JSON.stringify(data) ? this.keep : this.play && this.play.model.same(data) ? this.play.snapshot() : null;
+      const keep = !this.play && this.opening && this.asked === JSON.stringify(data) ? this.keep : this.play && this.play.model.same(data) ? this.play.snapshot() : !this.play && !this.asked && d.keep ? Object.assign({}, d.keep, { picks: Object.assign({}, data.done && data.done.picks, d.keep.picks) }) : null;
       this.close();
       this.key = key;
       this.asked = JSON.stringify(data);
@@ -96,11 +99,19 @@ Component({
         fire: (name, detail) => { if (this.live) this.triggerEvent(name, detail); },
       };
     },
+    // 没做完就关：刮开的、填上的留着，填错还没掉的不留；正在等结果的不留，服务器回来了算它的
+    save() {
+      const s = this.play && this.play.snapshot(); if (!s || s.wait) return null;
+      const picks = Object.assign({}, s.picks); s.bad.forEach((i) => { delete picks[i]; });
+      return { picks, wet: s.wet.filter((i) => s.bad.indexOf(i) < 0), said: s.said && !s.bad.length, bad: [], off: false, wait: false, hurt: false, seen: null };
+    },
     demo() { if (this.play) this.play.demo(); },
     skip() { if (this.play) this.play.skip(); },
 
     pt(e) { const t = spot(e), o = this.at || { left: 0, top: 0 }; return [t.clientX - o.left, t.clientY - o.top]; },
-    onDown(e) { if (!this.play) return; if (e.touches && e.touches.length > 1) { this.play.board.cancel(); return; } this.play.board.down(...this.pt(e)); },
+    onDown(e) { if (!this.play) return; if (e.touches && e.touches.length > 1) { this.play.board.cancel(); return; } this.play.board.down(...this.un(this.pt(e))); },
+    // 匾正缩着：手指的位置换回没缩的时候
+    un([x, y]) { const s = this.data.squeeze || {}, k = s.k || 1, c = ((this.data.area || {}).w || 0) / 2; return k === 1 ? [x, y] : [c + (x - c) / k, s.y + (y - s.y) / k]; },
     onMove(e) { if (this.play) this.play.board.move(...this.pt(e)); },
     onUp() { this.handled = Date.now(); if (this.play) this.play.board.up(); },
     onCancel() { if (this.play) this.play.board.cancel(); },
@@ -110,6 +121,6 @@ Component({
     onTileMove(e) { if (this.play) this.play.tiles.move(...this.pt(e)); },
     onTileUp(e) { this.handled = Date.now(); if (this.play) this.play.tiles.up(...this.pt(e)); },
     onTileCancel() { if (this.play) this.play.tiles.cancel(); },
-    onTile(e) { if (this.play && Date.now() - (this.handled || 0) > 500) this.play.tiles.tap(e.currentTarget.dataset.k); },
-  },
+    onTile(e) { if (this.play && Date.now() - (this.handled || 0) > 500) this.play.tiles.tap(e.currentTarget.dataset.k, true); },
+  }, ['onDown', 'onMove', 'onUp', 'onCancel']), ['onTileDown', 'onTileMove', 'onTileUp', 'onTileCancel']),
 });

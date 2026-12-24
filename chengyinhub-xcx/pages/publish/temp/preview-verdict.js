@@ -60,15 +60,18 @@ function judge(advanced, kit, action, detail) {
       const right = options.filter(o => o.correct).map(o => o.id).sort().join('|');
       return chosen.map(o => o.id).sort().join('|') === right ? 'win' : 'fail';
     }
-    return chosen[0].correct ? 'win' : 'fail';
+    return qa.judge === false || chosen[0].correct ? 'win' : 'fail';   // 没有对错的题选哪个都算完成,和服务端一致
   }
   return 'win';
 }
 
 /** 判定屏上那句话和配图:作者在「结果反馈」里打开了哪一边就带哪一边,没打开就只有对勾 / 两个字。 */
-function feedback(advanced, kind) {
+function feedback(advanced, kind, detail) {
   const rules = (advanced && advanced.outcomeRules) || {};
-  const row = (kind === 'win' ? rules.pass : rules.fail) || {};
+  // 单选题里这个选项自己写了一份就用它的,和服务端 GameplayOutcomeRules.select 同一口径
+  const qa = (advanced && advanced.qa) || {}, ids = pickIds(detail || {});
+  const picked = detail && detail.mode === 'pick' && !qa.multi ? (qa.options || []).find((o, i) => (ids.length ? o.id === ids[0] : i === detail.index)) : null;
+  const row = (picked && picked.after) || (kind === 'win' ? rules.pass : rules.fail) || {};
   return {
     text: typeof row.reply === 'string' ? row.reply.trim() : '',
     images: (Array.isArray(row.images) ? row.images : []).filter(url => typeof url === 'string' && url).slice(0, 3),

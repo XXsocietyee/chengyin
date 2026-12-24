@@ -1,6 +1,7 @@
 /* 接：风把纸吹散了，带着宠物去接，别让水滴沾上。接到七成就赢。照原型 play3d.js 的 grabs。 */
-const K = require('./_kit.js'), W = K.ITEM * 1.15;
+const K = require('./_kit.js'), BIG = 1.15;
 module.exports = K.define('catch', {
+  pu: 4.2,
   init(s, leg) { const d = K.C.distRow(s.cam, .94); Object.assign(s, { d, lim: s.cam.wide(d) / 2 - 1.4, all: K.clamp(leg.count || 10, 3, 20), tx: 0, n: 0, nx: .7, stun: 0, sent: 0, ids: 0, its: [] }); K.place(s, 31, 0, 1); s.pet.d = d; s.pet.x = 0; },
   on: {},
   input(s, ev) { if (ev.type === 'down' || ev.type === 'move') s.tx = K.clamp(K.C.toX(s.cam, ev.x, s.d), -s.lim, s.lim); },
@@ -21,8 +22,8 @@ module.exports = K.define('catch', {
     if (s.sent >= s.all && !s.its.some(q => !q.bad)) K.end(s, s.n >= Math.ceil(s.all * .7));
   },
   view(s) {
-    const img = K.T.itemImg(s.leg.item || s.leg.carry || 'card'), things = [K.propView(s)];
-    s.its.forEach(q => things.push(Object.assign({ id: 'i' + q.id, img: q.bad ? 'x:drop' : img, shadow: 1, rot: q.bad ? 0 : +(Math.cos(q.p * 1.9) * .5).toFixed(3) }, K.C.put(s.cam, s.d - .4, q.x, Math.max(.1, q.y - (q.bad ? .8 : W / 2)), q.bad ? 1.1 : W, q.bad ? 1.9 : W))));
+    const img = K.T.itemImg(s.leg.item || s.leg.carry || 'card'), things = [K.propView(s)], [iw, ih] = K.T.itemBox(img).map(v => v * BIG);
+    s.its.forEach(q => things.push(Object.assign({ id: 'i' + q.id, img: q.bad ? 'x:drop' : img, shadow: 1, ...(q.bad ? null : { rot: +(-Math.cos(q.p * 1.9) * .5).toFixed(3), sx: +Math.cos(Math.sin(q.p * 1.3) * .6).toFixed(3), sy: +Math.cos(Math.sin(q.p * 2.3) * .7 - .3).toFixed(3) }) }, K.C.put(s.cam, s.d - .4, q.x, Math.max(.1, q.y - (q.bad ? .8 : ih / 2)), q.bad ? 1.1 : iw, q.bad ? 1.9 : ih))));
     return { things, prog: { n: s.n, of: s.all, need: Math.ceil(s.all * .7) }, hint: K.hint(s, 'side', K.spotAt(s, s.d - 1, 0, 1.2)) };
   }
 });
