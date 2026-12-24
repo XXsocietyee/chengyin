@@ -53,6 +53,7 @@ const KEPT = new Map();
 const hold = (k, s) => { KEPT.delete(k); if (s) KEPT.set(k, s); if (KEPT.size > 12) KEPT.delete(KEPT.keys().next().value); };
 const DRAW = 2500, LATE = 1300;   // 开题这么久还没画出一格就换回原来的画面；进场演得慢，也至少留 LATE 给题
 const drawn = (q) => { const d = q.data || {}; return drew(q._canvasNode) || d.plain === true || typeof d.plain === 'string' && d.gl === false; };   // 后两种：剧情、选择自己换成一列句子，不用画布，照样能做完
+const IN_MS = 1400;            // 进场最多等这么久（最慢的一种 1.02 秒就该出题）：画布一直不回话，题也照出
 const BACK = 600, WHOLE = (kind) => (kind === 'choice-dot' ? 1.01 : 0.99);   // 倒着收回去演多久；从进场的第几秒往回倒（那一刻字刚好全变成题）
 
 Component({
@@ -218,6 +219,7 @@ Component({
     _enter() {
       const from = C.toList((this.properties.data || {}).from), v = this._m.view(), done = () => { this._m.entered(this._clk.now()); this._flush(); };
       if (!from.length) { done(); return; }
+      this._later('in', IN_MS, () => { if (this._ph !== 'enter' || this._back) return; if (this._entry) this._entry(); done(); });
       pickCanvas(this, '.qs__entry').then((c) => {
         if (!this._ready || this._ph !== 'enter' || this._back) return;
         const o = this._paper(c, v, from); if (!o) { done(); return; }
