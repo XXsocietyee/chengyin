@@ -1,0 +1,35 @@
+[
+ {
+  "kind": "added",
+  "path": ".slots[*].stub",
+  "contract": "第 9 节",
+  "why": "选字题还空着的格子多一个残笔,普通主题也有",
+  "only": {
+   "kind": "BLANK"
+  }
+ },
+ {
+  "kind": "added",
+  "path": ".diceRun",
+  "theme": "diceOff",
+  "step": "\\d+ (库 )?(保存草稿|编辑页读回|再存一次|编辑页再读回|存好以后的主题|发布以后的主题|审核后台详情)",
+  "value": {
+   "enabled": false
+  },
+  "contract": "第 6 节",
+  "why": "关着的骰子内容照存,编辑页和审核后台读得到;冻结快照、主题详情、玩家那边照旧当没有,不在这里"
+ },
+ {
+  "kind": "order",
+  "path": "$.data.rating.thresholds",
+  "contract": "",
+  "why": "起点就是这样:Map.of 的顺序每次开机都随机,跟掷骰无关"
+ },
+ {
+  "kind": "order",
+  "path": "$.records[*]",
+  "step": ".*审核后台详情",
+  "contract": "",
+  "why": "起点就是这样:reason 只有取值方法没有字段,JDK 每次开机给的方法顺序不定,跟掷骰无关"
+ }
+]

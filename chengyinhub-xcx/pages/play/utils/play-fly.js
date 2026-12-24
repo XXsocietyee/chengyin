@@ -136,6 +136,7 @@ function methods() {
     },
     /** 卸载:画布缩 0、图解掉、放掉模块里挂的本页(原生内存不等 GC) */
     _flyFree() {
+      if (this._flyT) { clearTimeout(this._flyT); this._flyT = null; }
       flowWalk.detachRide(this);
       const z = (c) => { try { if (c) { c.width = 0; c.height = 0; } } catch (e) { /* 已释放 */ } };
       const r = this._flatImgObj; if (r) { try { r.img.src = ''; } catch (e) { /* 已释放 */ } z(r.cv); }
@@ -204,12 +205,21 @@ function methods() {
         // code-perf P0-3:清单声明了片子才请求
         video: (L.video && FV.clip(this._flyVideoBase, this.data.topicId, look)) || {},   // 没有片子给 {}(属性是 Object,给 null 会报类型告警)
         card: { city: meta.city || '', name: this.data.topicName || '', stats, chs } } });
+      this._flyGuard();
       return true;
     },
     /** first = 1:stopPts[0] 就是第 1 站 */
     _flyLayoutFor(L) {
       const n = (this.data.nodes || []).length;
       return Object.assign({}, L, { first: n && L.stopPts && L.stopPts.length === n ? 1 : 0, remote: this._flyImg || '' });
+    },
+    /** 飞越在 playkit 分包：三秒还没挂上（没下到），当作飞完，照常进这一章 */
+    _flyGuard() {
+      if (this._flyT) clearTimeout(this._flyT);
+      this._flyT = setTimeout(() => {
+        const c = this.data.routeFly.show && this.selectComponent('#routeFly');
+        if (this.data.routeFly.show && !(c && c.seek)) this.onRouteFlyGo();
+      }, 3000);
     },
     onRouteFlyGo() {
       const done = this._flyDone; this._flyDone = null;
@@ -378,6 +388,7 @@ function methods() {
           go: '开始第' + cn + '章', nav: nll ? { lng: nll.lng, lat: nll.lat, name: name, address: String((nxt && nxt.address) || '') } : null,   /* 原型路线卡的「腾讯地图」 */
         },
       } });
+      this._flyGuard();
       return true;
     },
     /** 导航弹层(playkit 分包)不能同步 require 本包的 route-fly.js:向页面要 */

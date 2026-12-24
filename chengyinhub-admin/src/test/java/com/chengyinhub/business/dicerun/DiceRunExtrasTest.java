@@ -65,6 +65,9 @@ class DiceRunExtrasTest {
                 for (JsonNode one : view.get("log")) assertFalse(((ObjectNode) one).remove("text").asText().isEmpty(), at);
                 contains(step.get("want"), view, at);
             }
+            for (Map.Entry<String, JsonNode> gone : step.path("none").properties()) {
+                for (JsonNode field : gone.getValue()) assertFalse(g.view().get(gone.getKey()).has(field.asText()), at + " 不该有 " + field);
+            }
             g.run = (ObjectNode) JSON.readTree(g.run.toString());
         }
         assertTrue(g.dice.isEmpty(), "还剩骰子没掷,次数不对");
@@ -100,9 +103,9 @@ class DiceRunExtrasTest {
         for (JsonNode sample : samples) {
             if (!sample.path("log").isArray()) continue;
             ObjectNode run = JSON.createObjectNode();
-            for (String key : new String[]{"log", "items", "passes", "swaps", "tally", "judges"}) run.set(key, sample.get(key).deepCopy());
+            for (String key : new String[]{"log", "items", "passes", "swaps", "misses", "tally", "judges"}) run.set(key, sample.get(key).deepCopy());
             for (JsonNode one : run.get("log")) ((ObjectNode) one).remove("text");
-            for (JsonNode one : run.get("items")) ((ObjectNode) one).remove(Arrays.asList("name", "stat", "d"));
+            for (JsonNode one : run.get("items")) if (!one.has("from")) ((ObjectNode) one).remove(Arrays.asList("name", "stat", "d"));
             if (sample.get("judge").isObject()) run.set("judgeAt", sample.get("judge").get("stop"));
             ObjectNode view = DiceRunExtras.view(run, "阿蓬", stop -> "第 " + stop + " 站");
             for (Map.Entry<String, JsonNode> field : view.properties()) assertEquals(sample.get(field.getKey()), field.getValue(), field.getKey());
@@ -155,7 +158,7 @@ class DiceRunExtrasTest {
     void anUnstartedRunHasEmptyExtrasAndStaysEmpty() {
         ObjectNode run = DiceRunEngine.state(null);
         ObjectNode view = DiceRunExtras.view(run, "阿蓬", stop -> null);
-        assertEquals("{\"items\":[],\"passes\":{},\"swaps\":0,\"judge\":null,\"judges\":{},\"log\":[],\"tally\":{\"first\":0,\"wrong\":0,\"act\":0}}", view.toString());
+        assertEquals("{\"items\":[],\"passes\":{},\"swaps\":0,\"judge\":null,\"judges\":{},\"log\":[],\"misses\":{},\"tally\":{\"first\":0,\"wrong\":0,\"act\":0}}", view.toString());
         assertTrue(run.isEmpty());
     }
 
@@ -186,7 +189,7 @@ class DiceRunExtrasTest {
         boolean step(JsonNode s) {
             if ("other".equals(s.path("by").asText())) throw new DiceRunEngine.Refusal("DR_NOT_YOURS", "找不到这一局");
             String op = s.get("op").asText();
-            if (Arrays.asList("check", "hint", "look", "item").contains(op)) return DiceRunExtras.apply(rules, run, op, args(s), answers(s));
+            if (Arrays.asList("check", "hint", "look", "item", "ask").contains(op)) return DiceRunExtras.apply(rules, run, op, args(s), answers(s));
             ObjectNode before = run.deepCopy();
             String at = s.path("at").asText();
             String kind = s.path("kind").asText(null);
@@ -232,7 +235,7 @@ class DiceRunExtrasTest {
             ObjectNode args = JSON.createObjectNode();
             ObjectNode payload = JSON.createObjectNode();
             for (Map.Entry<String, JsonNode> field : s.properties()) {
-                if (Arrays.asList("stop", "seq", "do").contains(field.getKey())) args.set(field.getKey(), field.getValue());
+                if (Arrays.asList("stop", "seq", "do", "from", "i").contains(field.getKey())) args.set(field.getKey(), field.getValue());
                 if (Arrays.asList("pair", "cat", "rows", "in", "order", "text").contains(field.getKey())) payload.set(field.getKey(), field.getValue());
             }
             args.set("payload", payload);
@@ -243,7 +246,14 @@ class DiceRunExtrasTest {
             return new DiceRunJudge.Answers() {
                 @Override public Road road() { return Game.this.road(); }
                 @Override public boolean hint() { return s.path("hint").asBoolean(); }
-                @Override public JsonNode answer(ObjectNode run, int stop, String kind, String text) { return s.get("answer"); }
+                @Override public String wrong(ObjectNode run, int stop, String kind, String text) { return s.path("fail").asText(""); }
+                @Override public JsonNode answer(ObjectNode run, int stop, String kind, String text) {
+                    if (!s.has("word")) return s.get("answer");
+                    ObjectNode both = JSON.createObjectNode();
+                    both.set("order", s.get("answer"));
+                    both.set("word", s.get("word"));
+                    return both;
+                }
             };
         }
     }
@@ -274,12 +284,13 @@ class DiceRunExtrasTest {
     /** 考题里的 hasClue / hasSide / hasSideQuestion 换成合同第 6 节的写法,其余原样。 */
     static DiceRunRules rules(JsonNode config) throws Exception {
         ObjectNode dice = config.deepCopy();
-        dice.remove(Arrays.asList("hasClue", "hasSide", "hasSideQuestion"));
+        dice.remove(Arrays.asList("hasClue", "hasSide", "hasSideQuestion", "sideHints"));
         dice.put("enabled", true);
         if (config.path("hasClue").asBoolean(true)) dice.put("clue", "录音机底下压着半张船票。");
         if (config.path("hasSide").asBoolean(true)) {
             ObjectNode side = dice.putObject("side").put("title", "纸条上的规矩");
             if (config.path("hasSideQuestion").asBoolean(true)) side.putObject("question").put("kind", "story").put("kit", "branch").putObject("config");
+            for (int i = 0; i < config.path("sideHints").asInt(); i++) side.withObject("/question").withArray("hints").add("第 " + (i + 1) + " 条");
         }
         ObjectNode journey = JSON.createObjectNode();
         journey.set("diceRun", dice);

@@ -62,6 +62,14 @@ public class JourneyRulesValidator {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /** finished = 这次保存就要发布:掷骰没填完的当场拒绝,只报第一项。存草稿不查这一样,留到发布。 */
+    public String validateAndNormalize(String rawJson, boolean finished) {
+        String out = validateAndNormalize(rawJson);
+        java.util.List<String> todo = finished ? DiceRunRules.unfinished(out) : java.util.Collections.<String>emptyList();
+        if (!todo.isEmpty()) throw new IllegalArgumentException(todo.get(0));
+        return out;
+    }
+
     /** 空配置代表未启用;非空配置经校验后返回紧凑、稳定的 JSON(只含契约字段)。 */
     public String validateAndNormalize(String rawJson) {
         if (StringUtils.isBlank(rawJson)) {
@@ -80,8 +88,8 @@ public class JourneyRulesValidator {
             throw new IllegalArgumentException("旅程数值规则必须是对象");
         }
         ObjectNode root = (ObjectNode) parsed;
-        // 掷骰的支线和几版收尾写满约 27 KB:只有开了掷骰的规则放宽到上面的 64 KiB,其余仍是 16 KiB。
-        if (!root.has("attributeDefinition") && !root.path(DiceRunRules.KEY).path("enabled").asBoolean(false)
+        // 掷骰的支线和几版收尾写满约 27 KB:写过掷骰的规则(关着也算,内容还留着)放宽到上面的 64 KiB,其余仍是 16 KiB。
+        if (!root.has("attributeDefinition") && root.path(DiceRunRules.KEY).size() < 2
                 && rawJson.getBytes(StandardCharsets.UTF_8).length > MAX_JSON_BYTES) {
             throw new IllegalArgumentException("旅程数值规则不能超过 16 KiB");
         }
@@ -205,7 +213,7 @@ public class JourneyRulesValidator {
         if (root.has("attributeDefinition")) out.set("attributeDefinition", AuthorAttributeBinding.validateDefinition(root.get("attributeDefinition")));
         ObjectNode diceRun = DiceRunRules.normalize(root.get(DiceRunRules.KEY));
         if (diceRun != null) {
-            if (checkEnabled) throw new IllegalArgumentException("掷骰和原来的 d20 检定只能开一个，请关掉其中一个");
+            if (checkEnabled && diceRun.path("enabled").asBoolean()) throw new IllegalArgumentException("掷骰和原来的 d20 检定只能开一个，请关掉其中一个");
             out.set(DiceRunRules.KEY, diceRun);
         }
         try {

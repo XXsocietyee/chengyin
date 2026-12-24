@@ -8,7 +8,7 @@ const at = (p) => path.resolve(__dirname, '../../pages/playrun', p);
 const flow = require(at('components/run-stage/engine/flow.js'));
 const wire = require(at('components/run-stage/engine/wire.js'));
 const { dress } = require(at('components/run-stage/engine/dress.js'));
-const { moves } = require(at('components/run-stage/ph/model.js'));
+const { moves } = require(at('components/run-stage/test/moves.js'));
 const { createRunApi } = require(at('core/run-api.js'));
 const { call } = require(path.resolve(__dirname, '../../../contract/dice-run/mock-server.js'));
 
@@ -42,7 +42,7 @@ function table(opts = {}) {
   t.open = (state) => {
     const api = createRunApi({ send, topicId, slow: opts.slow || 8000, onRun: (run) => { if (t.api === api) t.go({ type: 'run', run }); } });
     t.api = api;
-    t.s = { ...flow.create({ pet: opts.pet || 'mian' }), ...state, remote: !!opts.remote };
+    t.s = { ...flow.create({ pet: opts.pet || 'mian', taleDone: opts.taleDone }), ...state, remote: !!opts.remote };
     t.busy = 0;
     t.go({ type: 'begin' });
     return t.rest();
@@ -169,7 +169,7 @@ test('全赢：线索、支线、圆满、纪念卡', async () => {
   assert.equal(t.v.scene, 'card');
 });
 
-test('全输：补到 6、没有支线、遗憾版直接接最后一屏', async () => {
+test('全输：补到 6、没有支线、遗憾版先读放不下的那几段再到最后一屏', async () => {
   const t = await opening(table(), 2);
   assert.equal(t.s.run.start.extra, 4);
   for (let i = 0; i < 3; i += 1) await walk(t, { skip: 1 });
@@ -185,7 +185,36 @@ test('全输：补到 6、没有支线、遗憾版直接接最后一屏', async 
   await throwDie(t, 'end', 2);
   await land(t);
   await t.does('story-ending');
+  assert.deepEqual([t.v.scene, t.v.step], ['read', 'text']);
+  await t.page('ending-bottom');
   assert.deepEqual([t.v.scene, t.v.step, t.s.run.ending.version], ['ending', 'last', 'regret']);
+});
+
+test('结局讲到一半退出：重进先接着讲，遗憾版也一样，讲完到最后一屏；讲完了的直接到最后一屏', async () => {
+  const run = async (topicId, points) => {
+    const t = await opening(table({ topicId }), points);
+    for (let i = 0; i < 8; i += 1) await walk(t, { skip: 1 });
+    await throwDie(t, 'mid', 3);
+    await t.does('run-duel', 1);
+    await land(t);
+    await throwDie(t, 'end', 3);
+    await t.does('run-duel', 1);
+    await land(t);
+    return t;
+  };
+  const again = (t, topicId, taleDone) => table({ user: t.user, topicId, taleDone }).open();
+  for (const [topicId, replace] of [[6, false], [4, true]]) {
+    const one = await run(topicId, 4);
+    assert.equal(!!one.s.run.ending.replace, replace);
+    const half = await again(one, topicId, false);
+    assert.deepEqual([half.v.scene, half.v.step], ['read', 'text']);
+    await half.page('ending-bottom');
+    assert.deepEqual([half.v.scene, half.v.step], ['ending', 'last']);
+    for (const told of [true, undefined]) {
+      const t = await again(one, topicId, told);
+      assert.deepEqual([t.v.scene, t.v.step], ['ending', 'last']);
+    }
+  }
 });
 
 test('认了、作者没写遗憾版、绕过骰子那一站', async () => {
@@ -530,7 +559,7 @@ function runtime() {
     onError: (f) => { hooks.error = f; }, offError: () => { hooks.error = null; }, onNetworkStatusChange: (f) => { hooks.net = f; }, offNetworkStatusChange: () => { hooks.net = null; },
     getStorageSync: (k) => storage[k], getMenuButtonBoundingClientRect: () => ({ left: 290, top: 48, bottom: 80 }), getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, statusBarHeight: 44 }),
   };
-  ['stage', 'ph'].forEach((k) => { cur = k; const f = at(`components/run-stage/${k === 'ph' ? 'ph/' : ''}index.js`); delete require.cache[f]; require(f); });
+  ['stage', 'ph'].forEach((k) => { cur = k; const f = at(`components/run-stage/${k === 'ph' ? 'test/stand-in' : 'index'}.js`); delete require.cache[f]; require(f); });
   const all = (d, k) => Object.assign({}, ...(d.behaviors || []).map((b) => b[k] || {}), d[k] || {});
   const make = (kind, props, on) => {
     const d = defs[kind];
@@ -828,12 +857,10 @@ test('主线题做一半，去支线做一步，再回主线：序号接得上�
   assert.deepEqual([t.s.run.judges[4].seq, t.s.run.judges[4].result, t.v.notice], [4, 'solved', null], '回应丢了，重读认得出已经做成');
 });
 
-test('支线的剧情选择：合同新旧两种格式都有正文和选项', () => {
+test('支线的剧情选择：题面转成外壳认的 kit', () => {
   const kit = (config) => dress({ name: 'q-shell', data: { stop: 0 } }, { side: { title: '支线', tries: 1, done: false, question: { kind: 'story', kit: 'branch', config } } }).kit;
   const now = kit({ enabled: true, steps: [{ id: 's2', title: '规矩', body: '正文', terminal: false, options: [{ id: 'a', label: '甲' }, { id: 'b', label: '乙' }] }] });
-  assert.deepEqual([now.stepId, now.title, now.body, now.version, now.options], ['s2', '规矩', '正文', 1, [{ id: 'a', t: '甲' }, { id: 'b', t: '乙' }]]);
-  const old = kit({ title: '规矩', start: 's1', steps: { s1: { text: '正文', options: [{ id: 'a', text: '甲' }] } } });
-  assert.deepEqual([old.stepId, old.title, old.body, old.options], ['s1', '规矩', '正文', [{ id: 'a', t: '甲' }]]);
+  assert.deepEqual([now.type, now.stepId, now.title, now.body, now.ended, now.options], ['branch', 's2', '规矩', '正文', false, [{ id: 'a', t: '甲' }, { id: 'b', t: '乙' }]]);
 });
 
 test('接线：重读回来内容没变，也告诉 run-duel 一声；没读到也告诉它', async () => {

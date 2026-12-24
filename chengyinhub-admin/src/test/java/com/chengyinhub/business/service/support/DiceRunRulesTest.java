@@ -36,10 +36,29 @@ class DiceRunRulesTest {
     @Test
     void offOrMissingLeavesNoFieldAtAll() throws Exception {
         String plain = validator.validateAndNormalize("{\"schemaVersion\":1,\"checkEnabled\":true}");
-        for (String dice : new String[] {"null", "{}", "{\"enabled\":false}", "{\"enabled\":null}",
-                "{\"enabled\":false,\"clue\":\"没开就不留\"}"}) {
+        for (String dice : new String[] {"null", "{}", "{\"enabled\":false}", "{\"enabled\":null}"}) {
             assertEquals(plain, validator.validateAndNormalize("{\"schemaVersion\":1,\"checkEnabled\":true,\"diceRun\":" + dice + "}"), dice);
         }
+    }
+
+    @Test
+    void turningItOffKeepsWhatWasWrittenButPlaysAsIfItWereNotThere() throws Exception {
+        String on = validator.validateAndNormalize(rules("{\"enabled\":true,\"clue\":\"票根\",\"afterStop\":9,\"afterChapter\":\"12\",\"afterKey\":\"p1\"}"));
+        String off = validator.validateAndNormalize(on.replace("\"diceRun\":{\"enabled\":true", "\"diceRun\":{\"enabled\":false"));
+        assertEquals(on, off.replace("\"diceRun\":{\"enabled\":false", "\"diceRun\":{\"enabled\":true"), "只差开关");
+        assertEquals(off, validator.validateAndNormalize(off));
+        // 关着的时候可以开老检定;打开就只能留一个
+        assertTrue(validator.validateAndNormalize(off.replace("\"checkEnabled\":false", "\"checkEnabled\":true")).contains("票根"));
+
+        assertNull(DiceRunRules.published(off));
+        String plain = validator.validateAndNormalize("{\"schemaVersion\":1}");
+        assertEquals(JSON.valueToTree(JourneyRules.parse(plain)).toString(), JSON.valueToTree(JourneyRules.parse(off)).toString(), "冻结进局的和没写过一样");
+        assertEquals(JourneyInitialState.publicRules(plain), JourneyInitialState.publicRules(off), "主题详情和没写过一样");
+        CmsTopic topic = new CmsTopic();
+        topic.setJourneyRulesJson(off);
+        assertEquals(Collections.emptyList(), DiceRunRules.publishProblems(topic, stops(), chapters()), "关着不查站号");
+        Map<Long, Long> map = Collections.singletonMap(12L, 912L);
+        assertEquals(off.replace("\"afterChapter\":\"12\"", "\"afterChapter\":\"912\""), DiceRunRules.remapChapters(off, map), "复制主题时章照样跟着换");
     }
 
     @Test
@@ -102,12 +121,12 @@ class DiceRunRulesTest {
             refused("最多 600 字", "{\"enabled\":true,\"" + key + "\":[\"" + zi(300) + "\",\"" + zi(300) + "\"]}");
             refused("重新填", "{\"enabled\":true,\"" + key + "\":\"不是数组\"}");
         }
-        refused("还没填", "{\"enabled\":true,\"side\":{\"lines\":[\"有故事没名字\"]}}");
-        refused("至少写一段", "{\"enabled\":true,\"side\":{\"title\":\"旧票根\"}}");
+        unfinished("还没填", "{\"enabled\":true,\"side\":{\"lines\":[\"有故事没名字\"]}}");
+        unfinished("至少写一段", "{\"enabled\":true,\"side\":{\"title\":\"旧票根\"}}");
         refused("最多 40 字", "{\"enabled\":true,\"side\":{\"title\":\"" + zi(41) + "\",\"lines\":[\"一段\"]}}");
-        refused("没选是哪个结局", "{\"enabled\":true,\"bad\":[{\"lines\":[\"一段\"]}]}");
+        unfinished("没选是哪个结局", "{\"enabled\":true,\"bad\":[{\"lines\":[\"一段\"]}]}");
         refused("写了两份", "{\"enabled\":true,\"bad\":[{\"endingId\":\"E1\",\"lines\":[\"一\"]},{\"endingId\":\"E1\",\"lines\":[\"二\"]}]}");
-        refused("还要选这一章里的一段", "{\"enabled\":true,\"afterChapter\":\"12\"}");
+        unfinished("还要选这一章里的一段", "{\"enabled\":true,\"afterChapter\":\"12\"}");
         refused("开关", "{\"enabled\":\"yes\"}");
     }
 
@@ -174,14 +193,14 @@ class DiceRunRulesTest {
     }
 
     @Test
-    void aWrongQuestionSaysWhatToFix() {
+    void aWrongQuestionSaysWhatToFix() throws Exception {
         refused("题型只能选", side("{\"kind\":\"shake\",\"kit\":\"shake\",\"config\":{}}"));
         refused("对不上", side("{\"kind\":\"order\",\"kit\":\"match\",\"config\":{}}"));
-        refused("题目还没填", side("{\"kind\":\"order\",\"kit\":\"sort\"}"));
-        refused("排序题题干不能为空", side("{\"kind\":\"order\",\"kit\":\"sort\",\"config\":{}}"));
-        refused("每个选项都要有图", side(question("choice").replace("\"choice\"", "\"image\"")));
-        refused("选择题的选项不带图", side(question("image").replace("\"kind\":\"image\"", "\"kind\":\"choice\"")));
-        refused("选择题要填选项", side("{\"kind\":\"choice\",\"kit\":\"qa\",\"config\":{\"mode\":\"TYPE\",\"title\":\"伞是谁的\",\"answerText\":\"他\"}}"));
+        unfinished("题目还没填", side("{\"kind\":\"order\",\"kit\":\"sort\"}"));
+        unfinished("排序题题干不能为空", side("{\"kind\":\"order\",\"kit\":\"sort\",\"config\":{}}"));
+        unfinished("每个选项都要有图", side(question("choice").replace("\"choice\"", "\"image\"")));
+        unfinished("选择题的选项不带图", side(question("image").replace("\"kind\":\"image\"", "\"kind\":\"choice\"")));
+        unfinished("选择题要填选项", side("{\"kind\":\"choice\",\"kit\":\"qa\",\"config\":{\"mode\":\"TYPE\",\"title\":\"伞是谁的\",\"answerText\":\"他\"}}"));
     }
 
     @Test
@@ -243,7 +262,7 @@ class DiceRunRulesTest {
         assertEquals("跟我摇骰子\n决定你的点数", c.lead);
         assertEquals("掷到 13，我给你看样东西。", c.sayStart);
         assertEquals("那边好像有东西，要不要看看？", c.sayMid);
-        assertEquals("最后一次，我陪你掷。", c.sayEnd);
+        assertEquals("", c.sayEnd, "结尾那句没有默认");
         assertEquals("阿蓬绕了一圈回来，什么也没找着。", DiceRunRules.text(c.miss, "peng"));
         assertEquals("豆芽绕了一圈回来，什么也没找着。", DiceRunRules.text(c.miss, "douya"));
         assertEquals("阿蓬", DiceRunRules.petName("没见过"));
@@ -254,6 +273,99 @@ class DiceRunRulesTest {
         DiceRunRules own = read("{\"enabled\":true,\"sayMid\":\"听，铃响了。\",\"bad\":[{\"endingId\":\"E1\",\"lines\":[\"伞留在了站台\"]}]}");
         assertEquals("听，铃响了。", own.sayMid);
         assertEquals(Arrays.asList("伞留在了站台"), own.bad.get("E1"));
+    }
+
+    // ---- 支线的提示、每一站的宠物模式 ----
+
+    @Test
+    void theSideQuestionKeepsTwoHints() throws Exception {
+        String asked = question("order").replaceFirst("\\{", "{\"hints\":[\" 先看票根 \",\"\",\"再看钟\"],");
+        assertEquals("[\"先看票根\",\"再看钟\"]", clean(side(asked)).path("side").path("question").path("hints").toString());
+        assertEquals(Arrays.asList("先看票根", "再看钟"), read(side(asked)).sideHints);
+        assertTrue(read(side(question("order"))).sideHints.isEmpty());
+        assertFalse(clean(side(question("order"))).toString().contains("hints"));
+        refused("最多两条", side(asked.replace("\"\"", "\"多一条\"")));
+        refused("60", side(asked.replace("再看钟", zi(61))));
+    }
+
+    @Test
+    void everyPetStopIsKeptAsWritten() throws Exception {
+        String stops = "{\"2\":{\"thing\":\"rail\",\"part\":\"rope\",\"play\":\"catch\",\"count\":7,\"item\":\"note\"},"
+                + "\"4\":{\"word\":\"旧站台\",\"play\":\"ask\",\"ask\":{\"open\":\"问吧。\",\"items\":[{\"q\":\"伞呢？\",\"say\":\"在那边。\","
+                + "\"back\":[{\"t\":\"谢谢\",\"say\":\"不谢。\"}],\"give\":{\"id\":\"cake\",\"name\":\"桂花糕\",\"stat\":\"sta\",\"d\":2}}]}},"
+                + "\"11\":{\"play\":\"d20\",\"dc\":12}}";
+        ObjectNode once = clean("{\"enabled\":true,\"petPaper\":\"card\",\"petStops\":" + stops + "}");
+        assertEquals(JSON.readTree(stops), once.path("petStops"));
+        assertEquals(once.toString(), clean(once.toString()).toString());
+        DiceRunRules c = read(once.toString());
+        assertEquals("card", c.petPaper);
+        assertEquals(Arrays.asList(2, 4, 11), new ArrayList<Integer>(c.petStops.keySet()));
+        assertEquals("rail", c.petStops.get(2).path("thing").asText());
+        assertNull(read("{\"enabled\":true}").petStops);
+        assertFalse(clean("{\"enabled\":true,\"petStops\":{\"3\":{}}}").has("petStops"));
+        assertTrue(only(problems("\"afterStop\":1,\"petStops\":" + stops)).contains("第 11 站"));
+    }
+
+    @Test
+    void aWrongPetStopSaysWhichStop() throws Exception {
+        for (String wrong : new String[] {"{\"thing\":\"没这样东西\"}", "{\"thing\":\"rail\",\"word\":\"站\"}", "{\"word\":\"五个字太长\"}",
+                "{\"play\":\"turn\",\"count\":5}", "{\"play\":\"catch\",\"count\":21}", "{\"play\":\"catch\",\"dc\":9}", "{\"play\":\"d20\",\"dc\":21}",
+                "{\"play\":\"catch\",\"cover\":\"tree\"}", "{\"play\":\"hide\",\"cover\":\"rail\"}", "{\"play\":\"ask\",\"ask\":\"问\"}",
+                "{\"play\":\"ask\",\"ask\":{\"items\":\"问\"}}",
+                "{\"play\":\"ask\",\"ask\":{\"items\":[{\"q\":\"一\",\"say\":\"二\",\"give\":{\"id\":\"a\",\"name\":\"糕\",\"img\":\"http://example.com/a.png\"}}]}}"}) {
+            refused("第 4 站的宠物模式", "{\"enabled\":true,\"petStops\":{\"4\":" + wrong + "}}");
+        }
+        for (String half : new String[] {"{\"play\":\"ask\"}", "{\"play\":\"ask\",\"ask\":{\"open\":\"问吧。\"}}", "{\"play\":\"ask\",\"ask\":{\"items\":[]}}",
+                "{\"play\":\"ask\",\"ask\":{\"items\":[{\"q\":\"只问不答\"}]}}", "{\"play\":\"ask\",\"ask\":{\"items\":[{\"q\":\"一\",\"say\":\"二\",\"back\":[{\"t\":\"谢谢\"}]}]}}",
+                "{\"play\":\"ask\",\"ask\":{\"items\":[{\"q\":\"一\",\"say\":\"二\",\"give\":{\"id\":\"a\"}}]}}"}) {
+            unfinished("第 4 站的宠物模式问话", "{\"enabled\":true,\"petStops\":{\"4\":" + half + "}}");
+        }
+        refused("每一站的宠物模式", "{\"enabled\":true,\"petStops\":{\"0\":{}}}");
+        refused("宠物模式的纸", "{\"enabled\":true,\"petPaper\":\"wood\"}");
+    }
+
+    // ---- 没填完的草稿 ----
+
+    /** 存得上、再读还在、再存一次不变;直接发布当场拒绝,从草稿发布时指出来。关着的不拦。 */
+    private void unfinished(String part, String dice) throws Exception {
+        String stored = validator.validateAndNormalize(rules(dice), false);
+        assertEquals(stored, validator.validateAndNormalize(stored, false), dice);
+        List<String> todo = DiceRunRules.unfinished(stored);
+        assertTrue(todo.size() == 1 && todo.get(0).startsWith("掷骰设置「") && todo.get(0).contains(part), dice + " → " + todo);
+        assertEquals(todo.get(0), assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(rules(dice), true), dice).getMessage());
+        CmsTopic topic = new CmsTopic();
+        topic.setJourneyRulesJson(stored);
+        assertTrue(DiceRunRules.publishProblems(topic, stops(), chapters()).contains(todo.get(0)), dice);
+        String off = stored.replaceFirst("\"diceRun\":\\{\"enabled\":true", "\"diceRun\":{\"enabled\":false");
+        assertNotEquals(stored, off);
+        assertEquals(off, validator.validateAndNormalize(off, true));
+    }
+
+    @Test
+    void aHalfWrittenDraftKeepsEveryWordUntilItIsPublished() throws Exception {
+        String half = "{\"enabled\":true,\"afterChapter\":\"12\",\"side\":{\"title\":\"旧票根\",\"question\":{\"kind\":\"order\",\"kit\":\"sort\",\"config\":"
+                + "{\"prompt\":\"排一排\",\"items\":[{\"id\":\"a\",\"label\":\"买票\"}]},\"ok\":\"对了。\"}},\"bad\":[{\"lines\":[\"伞留在了站台\"]}]}";
+        String stored = validator.validateAndNormalize(rules(half), false);
+        JsonNode kept = JSON.readTree(stored).path("diceRun");
+        assertEquals("旧票根", kept.at("/side/title").asText());
+        assertEquals("排一排", kept.at("/side/question/config/prompt").asText());
+        assertEquals("买票", kept.at("/side/question/config/items/0/label").asText());
+        assertEquals("对了。", kept.at("/side/question/ok").asText());
+        assertEquals("伞留在了站台", kept.at("/bad/0/lines/0").asText());
+        CmsTopic topic = new CmsTopic();
+        topic.setJourneyRulesJson(stored);
+        String all = DiceRunRules.publishProblems(topic, stops(), chapters()).toString();
+        for (String part : new String[] {"「骰子放在哪一段」", "「支线的故事」", "「支线的题」", "「结局的遗憾版」"}) assertTrue(all.contains(part), all);
+        assertFalse(all.contains("已经没有了"), all);
+    }
+
+    @Test
+    void aQuestionWithoutItsKindIsKeptButATooLongWordIsNot() throws Exception {
+        unfinished("题型只能选", side("{\"config\":{\"prompt\":\"排一排\"}}"));
+        unfinished("题型和题目内容对不上", side("{\"kind\":\"spell\",\"config\":{\"prompt\":\"票根\"}}"));
+        refused("最多 6 个字", side("{\"kind\":\"order\",\"kit\":\"sort\",\"config\":{\"word\":\"一二三四五六七\"}}"));
+        assertEquals(Collections.emptyList(), DiceRunRules.unfinished(validator.validateAndNormalize(rules(side(question("order"))), true)));
+        assertNull(validator.validateAndNormalize(null, true));
     }
 
     // ---- 发布前 ----
@@ -274,6 +386,44 @@ class DiceRunRulesTest {
     void aGoodRoutePublishes() throws Exception {
         assertEquals(Collections.emptyList(), problems("\"afterStop\":2,\"afterLine\":1,\"staStops\":[1,4],\"itemStops\":[]"));
         assertEquals(Collections.emptyList(), DiceRunRules.publishProblems(new CmsTopic(), stops(), chapters()));
+    }
+
+    /** 骰子可以放在一章的结语后面,也可以跨到下一章开头;结语不算第几段正文。 */
+    @Test
+    void theDiceCanSitAfterAChapterEndingOrAtTheNextOpening() throws Exception {
+        List<CmsTopicChapter> two = Arrays.asList(
+                chapter(11, 1, "[" + node(30) + "," + text("p1") + "," + node(20) + "," + text("p3") + ",{\"type\":\"cap\",\"cap\":\"end\",\"key\":\"c1\"}]"),
+                chapter(12, 2, "[{\"type\":\"cap\",\"cap\":\"start\",\"key\":\"c0\"}," + text("p1") + "," + node(10) + "," + text("p2") + "," + node(5) + "]"));
+        String at = "\"afterStop\":2,\"afterChapter\":\"%s\",\"afterKey\":\"%s\"";
+        for (String[] good : new String[][] {{"11", "p3"}, {"11", "c1"}, {"12", "p1"}}) {
+            assertEquals(Collections.emptyList(), DiceRunRules.publishProblems(topic(String.format(at, good[0], good[1]), null, null), stops(), two), good[1]);
+        }
+        assertTrue(only(DiceRunRules.publishProblems(topic(String.format(at, "12", "c0"), null, null), stops(), two)).contains("已经没有了"));
+        assertEquals(Collections.emptyList(), DiceRunRules.publishProblems(topic("\"afterStop\":2,\"afterLine\":2", null, null), stops(), two));
+        assertTrue(only(DiceRunRules.publishProblems(topic("\"afterStop\":2,\"afterLine\":3", null, null), stops(), two)).contains("没有第 3 段"));
+    }
+
+    /** 一块正文里第几段:一个换行就是一段,空行不算,和故事页拆段一样。 */
+    @Test
+    void theDiceCanSitAfterOneParagraphOfABlock() throws Exception {
+        String at = "\"afterStop\":2,\"afterKey\":\"p3\"";
+        assertFalse(clean("{\"enabled\":true," + at + "}").has("afterPara"), "没写就不写出来");
+        assertFalse(clean("{\"enabled\":true," + at + ",\"afterPara\":null}").has("afterPara"));
+        ObjectNode once = clean("{\"enabled\":true," + at + ",\"afterPara\":2}");
+        assertEquals(2, once.path("afterPara").intValue());
+        assertEquals(once.toString(), clean(once.toString()).toString());
+        assertEquals(2, read(once.toString()).afterPara);
+        for (String wrong : new String[] {"0", "-1", "1.5", "\"2\"", "true"}) refused("大于 0 的整数", "{\"enabled\":true," + at + ",\"afterPara\":" + wrong + "}");
+        refused("先选一块正文", "{\"enabled\":true,\"afterStop\":2,\"afterPara\":1}");
+
+        List<CmsTopicChapter> one = Arrays.asList(chapter(11, 1, "[" + node(30) + "," + node(20)
+                + ",{\"type\":\"text\",\"key\":\"p3\",\"content\":\"第一段\\n\\n 第二段 \\n \\n第三段\\n\"},"
+                + node(10) + "," + node(5) + "]"));
+        for (String good : new String[] {"", ",\"afterPara\":1", ",\"afterPara\":3"}) {
+            assertEquals(Collections.emptyList(), DiceRunRules.publishProblems(topic(at + good, null, null), stops(), one), good);
+        }
+        assertEquals("骰子放在第 2 站「旧站台」后面那一块的第 4 段，可那一块只有 3 段，请重新选一段",
+                only(DiceRunRules.publishProblems(topic(at + ",\"afterPara\":4", null, null), stops(), one)));
     }
 
     @Test

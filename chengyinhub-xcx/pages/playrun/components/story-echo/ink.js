@@ -49,6 +49,8 @@ function tone(look, pal, colors) {
 const PAIR = new RegExp('^(' + '自己 什么 怎么 这么 那么 我们 你们 他们 她们 它们 咱们 大家 一个 一起 一直 一样 一下 没有 不要 不是 不会 不能 不用 可以 可是 但是 只是 还是 就是 如果 因为 所以 已经 以前 以后 以为 时候 现在 今天 明天 昨天 晚上 早上 天亮 起来 出来 出去 回来 回去 过来 过去 进来 进去 下来 下去 上来 上去 这里 那里 哪里 这儿 那儿 这个 那个 知道 觉得 喜欢 等等 旁边 地方 东西 朋友 故事 声音 名字 窗台 纸条 录音'.split(' ').join('|') + ')$');
 
 /* ---------- 断行：在逗号、句号后面换行；一句长过一行才硬断，硬断的那一行尽量写满。标点不在行首，最后一行不剩一个字 ---------- */
+/* 硬断时词和词之间最顺的地方：虚字后面，或者「把、再、就、被、让、跟」前面（不再、成就、还给这些词除外） */
+const gapOK = (a, b) => /[的了着]/.test(a) || (/[把再就被让跟等]/.test(b) && !/[不一成造还同相]/.test(a));
 const STOP = /[，。：；！？—、,.;:!?」』》】”]/, HARD = 1.2;
 function wrap(cs, W) {
   const n = cs.length, sum = [0], best = [0], from = [0];
@@ -66,7 +68,7 @@ function wrap(cs, W) {
         else if (word(a) && word(b)) cost += 12;
         else if (b === ' ') cost += 8;
         else if (STOP.test(a) || (a === ' ' && i > 1 && STOP.test(cs[i - 2].c))) cost -= 0.7;
-        else if (a !== ' ') cost += HARD + r * 2 + (PAIR.test(a + b) || /[的了着过吗呢吧们]/.test(b) ? 0.8 : 0);
+        else if (a !== ' ') cost += HARD + r * 2 + (PAIR.test(a + b) || /[的了着过吗呢吧们]/.test(b) ? 0.8 : gapOK(a, b) ? -0.6 : 0);
         if (i > 1 && i - j > 1 && /[，。：；！？]/.test(cs[i - 2].c)) cost += 0.6;
       } else if (j) {
         const left = cs.slice(j, n).filter((c) => !punct(c.c) && c.c !== ' ').length;
@@ -88,11 +90,11 @@ function layout(measure, said, o) {
   const fs = o.fs || (said && said.fs) || 26, width = o.width || Infinity, lh = fs * LH;
   const cells = (t) => Array.from(t).map((c) => ({ c, w: wide(c) ? fs : measure(c, fs) + (c === ' ' ? 0 : 0.4) }));
   let rows = null;
-  /* 当时怎么断的就怎么断，前提是字号没变、现在也放得下 */
+  /* 当时怎么断的就怎么断，前提是字号没变、现在也放得下。slack：可以超出一点点（题的版心比正文宽几个像素） */
   const kept = said && Array.isArray(said.lines) ? said.lines.filter((l) => typeof l === 'string' && l) : [];
   if (kept.length && fs === said.fs && same(kept.join(''), text)) {
     rows = kept.map(cells);
-    if (rows.some((r) => r.reduce((a, c) => a + c.w, 0) > width + 0.5)) rows = null;
+    if (rows.some((r) => r.reduce((a, c) => a + c.w, 0) > width + (o.slack || 0.5))) rows = null;
   }
   if (!rows) {
     rows = [];
@@ -379,7 +381,7 @@ const MAT = {
     }
     glow(ctx, X, rgba(C.k, 0.34 * a), 7);
     glow(ctx, X, rgba(C.k, 0.2 * a), 20);
-    dwell(ctx, X, C.k, 0.12 * a);
+    dwell(ctx, X, C.k, 0.24 * a);
     if (wet && X.own) fog(ctx, X);
   },
   /* 墨：有浓有淡，边上洇出一点 */
@@ -389,7 +391,7 @@ const MAT = {
     glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
     if (X.own) ctx.globalCompositeOperation = 'destination-over';
     glow(ctx, X, rgba(C.k, 0.42), 1.6);
-    dwell(ctx, X, C.k, 0.1);
+    dwell(ctx, X, C.k, 0.22);
   },
   /* 撕下来的纸片，字是镂空的，露出后面的底色 */
   survival(ctx, X) {
@@ -412,10 +414,13 @@ const MAT = {
     const C = X.C, core = mix(C.neon, '#ffffff', 0.86), fs = X.fs, all = X.piped ? X.on.map((c) => tubes.get(X.face + c.c) || []) : null;
     if (all) {
       const w = Math.max(1.5, fs * 0.072);
-      dwell(ctx, X, C.neon, 0.2);
+      dwell(ctx, X, C.neon, 0.36);
       pipe(ctx, X, all, rgba(C.neon, 0.5), w, 16);
       pipe(ctx, X, all, C.neon, w, 5);
       pipe(ctx, X, all, core, w * 0.46, 0);
+      /* 停得久的字烧得更白 */
+      const hot = X.on.map((c, i) => i).filter((i) => X.on[i].d >= 0.8);
+      if (hot.length) pipe(ctx, Object.assign({}, X, { on: hot.map((i) => X.on[i]) }), hot.map((i) => all[i]), mix(C.neon, '#ffffff', 0.72), w * 1.1, 8);
       return;
     }
     ctx.lineJoin = 'round';
@@ -433,7 +438,7 @@ const MAT = {
     }
     glow(ctx, X, rgba(C.neon, 0.5), 4);
     glow(ctx, X, rgba(C.neon, 0.42), 13);
-    dwell(ctx, X, C.neon, 0.2);
+    dwell(ctx, X, C.neon, 0.36);
   },
 };
 

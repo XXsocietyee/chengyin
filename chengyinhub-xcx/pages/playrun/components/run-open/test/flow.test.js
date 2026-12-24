@@ -1,7 +1,7 @@
 const test = require('node:test'), A = require('node:assert'), path = require('path');
-const { fakeClock } = require('./kit/clock.js'), { mount } = require('./kit/mount.js');
+const { fakeClock } = require('./kit/clock.js'), { world, NONE } = require('./kit/mount.js');
 const { createOpen, leadSize, balance } = require('../engine/flow.js'), { PATH } = require('../engine/path.js');
-const { createDuel } = require('../stub/duel.js'), { run, STATES, LONG, CLUE } = require('../demo.js');
+const { createDuel } = require('./kit/duel.js'), { run, STATES, LONG, CLUE } = require('../demo.js');
 
 function rig(state, over) {
   const clock = fakeClock(), o = Object.assign({ W: 390, H: 844, look: 'stardust', reduced: false }, over), log = [], feels = [], dones = [], says = [];
@@ -26,7 +26,7 @@ test('骰子还没停就拿到回执：不提前露出输赢', () => {
 test('赢了：线索推到手里，点一下收起，再点没用', () => {
   const r = rig('赢了给线索'); r.clock.run(1500);
   A.equal(r.f.state, 'read'); A.equal(r.f.ui.paper.text, CLUE.replace('，', '，\n')); A.equal(r.f.ui.btn, '收进背包'); A.deepEqual(r.says, ['……拿去吧。']);
-  r.f.keep(); r.f.keep(); r.f.keep(); r.clock.run(1000);
+  r.f.keep(); r.f.keep(); r.f.keep(); r.clock.run(1700);      // 纸 600 毫秒掉完，宠物还要走回去
   A.equal(r.dones.length, 1); A.equal(r.dones[0][1].clue, true); A.equal(r.f.ui.mode, ''); A.equal(r.f.busy, 0);
 });
 test('推纸条到能点收下 ≤ 1350 毫秒；快进更快，一步不少', () => {
@@ -34,13 +34,13 @@ test('推纸条到能点收下 ≤ 1350 毫秒；快进更快，一步不少', (
   const q = rig('赢了给线索'); q.f.hurry(); while (q.f.state !== 'read') q.clock.run(16); A.ok(q.clock.now() - 1000 < slow / 2);
   A.deepEqual(q.says, r.says); A.deepEqual(q.feels, r.feels);
 });
-test('五秒没动，纸条自己再示范一次；收下以后不再示范', () => {
-  const r = rig('赢了给线索'); r.clock.run(1400); const at = r.f.ui.paper.css; let moved = 0, hot = 0;
+test('一来就示范，五秒没动，纸条自己再示范一次；收下以后不再示范', () => {
+  const r = rig('赢了给线索'); r.clock.run(1300); r.clock.run(1500); const at = r.f.ui.paper.css; let moved = 0, hot = 0;
   for (let i = 0; i < 400; i++) { r.clock.run(16); if (r.f.ui.paper.css !== at) moved++; if (r.f.ui.hot) hot++; }
   A.ok(moved > 20 && hot > 20); r.f.keep(); r.clock.run(1000); const n = r.log.length; r.clock.run(12000); A.equal(r.log.length, n); A.equal(r.clock.size(), 0);
 });
 test('输了：收回去说一句；没掷过也没线索的，只说一句', () => {
-  const r = rig('输了收回去'); r.clock.run(2000); A.deepEqual(r.says, ['先不给，路上再问我。']); A.equal(r.dones.length, 1); A.equal(r.dones[0][1].clue, false); A.ok(r.dones[0][0] - 1000 < 600); A.equal(r.f.ui.mode, '');
+  const r = rig('输了收回去'); r.clock.run(2000); A.deepEqual(r.says, ['先不给，路上再问我。']); A.equal(r.dones.length, 1); A.equal(r.dones[0][1].clue, false); A.ok(r.dones[0][0] - 1000 < 800); A.equal(r.f.ui.mode, '');
   const q = rig('输了本来就没线索'); q.clock.run(2000); A.deepEqual(q.says, ['没事，路上还有机会。']); A.equal(q.dones.length, 1);
 });
 test('补几点只认回执：1～5 都补到 6，数字一点一点涨', () => {
@@ -79,7 +79,7 @@ test('四种宽度：纸条停的位置不出界、不压按钮；退镜头以�
     const r = rig('赢了给线索', { W, H }); r.clock.run(1500); r.duel.settle();
     const [, x, y] = r.f.ui.paper.css.match(/translate\(([\d.]+)px,([\d.]+)px\)/).map(Number), w = Math.min(334, W - 48);
     A.ok(x - w / 2 >= 20 && x + w / 2 <= W - 20); A.ok(y + 55.5 <= H - 88 - 10, 'btn'); A.equal(r.bad(), 0);
-    const g = r.duel.geo(); A.ok(g.die.y + g.die.r * 0.6 <= y - 55 + 2, `${W} die ${g.die.y}+${g.die.r} / ${y - 55}`);
+    const g = r.duel.geo(); A.ok(g.die.y + g.die.r <= y - 55 && g.rival.y + g.rival.r <= y - 55, `${W} die ${g.die.y}+${g.die.r} / ${y - 55}`);
     A.ok(leadSize(['跟我摇骰子', '决定你的点数'], W) * 6 <= W - 48); A.ok(leadSize(['一二三四五六七八九十一二'], W) >= 20);
   }
 });
@@ -92,8 +92,41 @@ test('矮屏：大字、数字都不压骰子；正常屏幕开场不动镜头',
     const g = r.duel.geo().die, top = H - 44 - 2 * 1.24 * r.f.ui.leadSize; A.ok(g.y + g.r <= top + 3, `${W}x${H} ${g.y + g.r} / ${top}`);
   }
 });
-test('真组件：属性进、事件出；长线索字会收小', () => {
-  const clock = fakeClock(), m = mount(path.join(__dirname, '..'), { show: true, run: run({ n: 12, clue: LONG }), data: { step: 'after' }, look: 'paper' }, { clock });
-  m.run(1600); A.equal(m.inst.data.btn, '收进背包'); A.equal(m.inst.data.paper.size, 18); m.call('onKeep'); m.run(600); A.equal(m.of('done').length, 1); A.ok(m.of('cue').every(c => c.who && c.do && Array.isArray(c.args))); A.ok(m.inst.data.vars.includes('#eee6d2'));
-  m.detach(); m.run(9000); A.equal(clock.size(), 0);
+test('真组件：属性进、事件出；长线索字会收小；没人接手就自己掉完', () => {
+  const w = world(), m = w.mount(path.join(__dirname, '..'), { show: true, run: run({ n: 12, clue: LONG }), data: { step: 'after' }, look: 'paper', pal: 'yellow' });
+  w.T.run(1600); A.equal(m.data.btn, '收进背包'); A.equal(m.data.paper.size, 18); m.call('onKeep'); A.equal(m.of('done').length, 1); w.T.run(700); A.equal(m.data.mode, ''); w.T.run(1300);
+  A.ok(m.of('cue').every(c => c.who && c.do && Array.isArray(c.args))); A.ok(m.data.vars.includes('--pr-ink:#2E2416')); A.deepEqual(w.left(), NONE);
+  m.detach(); w.T.run(9000); A.deepEqual(w.left(), NONE); w.end();
+});
+test('真组件：切到后台停在那一刻，回来接着演；做到一半收起、拆掉，什么都不剩', () => {
+  const w = world(), dir = path.join(__dirname, '..');
+  for (const k of Object.keys(STATES)) for (const t of [0, 200, 700, 1100, 3000]) {
+    const m = w.mount(dir, { show: true, ...STATES[k] }); w.T.run(t); m.hide(); A.deepEqual(w.left(), NONE, k); const n = m.c.sets; w.T.run(60000); A.equal(m.c.sets, n);
+    m.show(); w.T.run(100); m.set({ show: false }); w.T.run(700); A.deepEqual(w.left(), NONE, k + t); m.set({ show: true }); w.T.run(300); m.detach(); w.T.run(9000); A.deepEqual(w.left(), NONE); A.equal(m.c.late, undefined);
+  }
+  const m = w.mount(dir, { show: true, ...STATES['掷出 1'] }); w.T.run(400); m.hide(); w.T.run(60000); m.show(); A.equal(m.of('done').length, 0); w.T.run(1200); A.equal(m.of('done').length, 1); w.end();
+});
+
+test('递完纸条它自己走回老地方：看着不动、马上收下、走到一半收下，都走完，位置不跳', () => {
+  for (const at of [0, 300, 900, 4000]) {
+    const r = rig('赢了给线索'); while (r.f.state !== 'read') r.clock.run(16);
+    r.clock.run(at); r.f.keep(); r.clock.run(2200);
+    const p = r.log.filter(q => q[1] === 'pet' && q[2] === 'place').map(q => q[3][0]), end = p[p.length - 1], home = r.duel.view.home;
+    A.ok(Math.abs(end.d - home.d) < 1e-6 && Math.abs(end.x - home.x) < 1e-6, at + ' 没走到'); A.ok(p.slice(1).every((q, i) => Math.hypot(q.d - p[i].d, q.x - p[i].x) < 2.2), at + ' 跳了一下'); A.equal(r.f.busy, 0); A.equal(r.duel.pet.act, 'sad');
+  }
+});
+test('起步用的是这一格的站位，不是上一步留下的', () => {
+  for (const k of ['赢了给线索', '输了收回去', '掷出 1']) {
+    const r = rig(k), g = r.duel.geo(); g.pet.x -= 30; g.rival.x -= 12; r.f.update({ geo: g }); r.clock.run(k === '掷出 1' ? 300 : 40);
+    if (k === '赢了给线索') { const p = r.log.find(q => q[2] === 'place')[3][0], x = 195 + p.x * r.duel.view.f / p.d; A.ok(Math.abs(x - g.pet.x) < 4, x + ' / ' + g.pet.x); }
+    if (k === '输了收回去') { const x = +r.f.ui.paper.css.match(/translate\(([\d.-]+)px/)[1]; A.ok(Math.abs(x - (g.pet.x - 4.9 * r.duel.view.f / (r.duel.view.home.d - 1.2))) < 6, String(x)); }
+    if (k === '掷出 1') { const x = +r.f.ui.sparks[0].css.match(/translate\(([\d.-]+)px/)[1]; A.ok(Math.abs(x - g.rival.x) < 12, x + ' / ' + g.rival.x); }
+  }
+});
+test('险胜：从 run-duel 说演完到「收进背包」不超过 1264（它按这个数留时间）', () => {
+  const r = rig('赢了给线索'); let t = 0; while (!r.f.ui.btn && t < 3000) { r.clock.run(1); t++; } A.ok(t <= 1264, String(t));
+});
+test('收回去的纸：插进身子那几格越来越窄，不淡掉', () => {
+  const r = rig('输了收回去'); r.clock.run(560); const s = []; while (r.f.ui.mode || s.length < 2) { r.clock.run(16); if (r.f.ui.paper) s.push(r.f.ui.paper.wide); if (s.length > 80) break; }
+  A.ok(!/opacity/.test(JSON.stringify(r.f.ui))); A.ok(s.some(w => w > 0 && w < 40)); A.equal(s[s.length - 1], 0);
 });

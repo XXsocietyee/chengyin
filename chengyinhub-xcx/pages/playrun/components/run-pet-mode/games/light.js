@@ -12,9 +12,9 @@ module.exports = K.define('light', {
     },
     watch(s) { K.act(s, 'idle'); s.st = 'watch'; s.t0 = s.t; K.later(s, LOOK[s.lv] + K.rnd(s) * 700, 'back'); }
   },
-  input(s, ev) { if (ev.type === 'hold') s.hold = ev.on ? 1 : 0; else if (ev.type === 'cancel') s.hold = 0; },
+  input(s, ev) { if (ev.type === 'hold') { if (ev.on && !s.hold) K.buzz(s, 'press'); s.hold = ev.on ? 1 : 0; } else if (ev.type === 'cancel') s.hold = 0; },
   step(s, dt) {
-    if (s.st === 'watch' && s.hold && s.t - s.t0 > 180) { s.st = 'caught'; s.miss++; s.tm = []; K.act(s, 'poke'); K.hop(s, 2); K.say(s, 'seen'); K.tone(s, 180, .35, .2); K.buzz(s, 'bad'); if (s.miss >= 3) return K.end(s, false); K.later(s, 1100, 'back'); }
+    if (s.st === 'watch' && s.hold && s.t - s.t0 > 180) { s.st = 'caught'; s.miss++; s.tm = []; K.act(s, 'poke'); K.hop(s, 2); K.say(s, 'seen'); K.tone(s, 180, .35, .2); K.buzz(s, 'stomp'); if (s.miss >= 3) return K.end(s, false); K.later(s, 1100, 'back'); }
     if (s.st === 'caught') s.z += (Math.max(0, s.z - 12) - s.z) * Math.min(1, dt * 2.2);
     else if (s.hold && s.st !== 'watch') { s.z += SPEED[s.lv] * dt; if (s.z > FAR - 13.5) K.end(s, true); }
     s.pet.d = FAR - s.z;

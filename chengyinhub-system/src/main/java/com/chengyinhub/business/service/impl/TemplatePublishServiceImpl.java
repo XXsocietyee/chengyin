@@ -1052,6 +1052,9 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
                 && emptyArray(root.path("sort").path("answerOrder"));
         boolean needPairs = sectionEnabled(root.get("match"))
                 && emptyArray(root.path("match").path("pairs"));
+        // 编辑器会按画面上的先后自动补一份排序、连线的答案;采用来的题面是打乱过的,那份不能当真。
+        // 只看新建的采用稿:已有草稿里的是作者自己的内容。
+        boolean checkDerived = existing == null && (sectionEnabled(root.get("sort")) || sectionEnabled(root.get("match")));
         boolean needClassifyAnswer = sectionEnabled(root.get("classify"))
                 && emptyObject(root.path("classify").path("answer"));
         // R16 对照题的 answer 同样被投影剥掉(整段数组),采用时从源模板补回。
@@ -1100,7 +1103,7 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
                 && !needCompareAnswer && !needMixer && !needD20Text && !needAnswerPolicy
                 && !needHangman && !needHintLadder
                 && !needAccusation && !needClueTransform && !needQaFeedback
-                && !needBarterFeedback && !needDeduction) return;
+                && !needBarterFeedback && !needDeduction && !checkDerived) return;
         final String sourceConfig;
         if (existing != null) {
             // 该行已由当前 owner 锁定；副本缺失字段只可从自己的原内容补回。
@@ -1168,6 +1171,10 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
             copyRowField(spots, sourceSpots, "id", "x");
             copyRowField(spots, sourceSpots, "id", "y");
             copyRowField(spots, sourceSpots, "id", "r");
+        }
+        if (checkDerived) {
+            needSortOrder |= derivedSortOrder(root.path("sort"), sourceRoot.path("sort"));
+            needPairs |= derivedPairs(root.path("match"), sourceRoot.path("match"));
         }
         if (needSortOrder) {
             com.fasterxml.jackson.databind.JsonNode order = sourceRoot.path("sort").path("answerOrder");
@@ -1340,6 +1347,36 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
         for (com.fasterxml.jackson.databind.JsonNode one : all) {
             (ids.contains(one.path("id").asText()) ? extra : right).add(one);
         }
+    }
+
+    /** 排序的答案正好是画面上的先后,而画面还是当初下发的那个打乱的先后:作者没动过,答案是编辑器补的。 */
+    private static boolean derivedSortOrder(com.fasterxml.jackson.databind.JsonNode sort,
+                                            com.fasterxml.jackson.databind.JsonNode source) {
+        java.util.List<String> shown = ids(sort.path("items"));
+        java.util.List<String> order = new java.util.ArrayList<>();
+        sort.path("answerOrder").forEach(id -> order.add(id.asText()));
+        return !shown.isEmpty() && order.equals(shown) && shown.equals(ids(com.chengyinhub.business.util.AdvancedGamePublicProjection
+                .displayOrder(source.path("items"))));
+    }
+
+    /** 同上,连线:一左一右按画面上的先后配成对,而两边都还是当初下发的先后。 */
+    private static boolean derivedPairs(com.fasterxml.jackson.databind.JsonNode match,
+                                        com.fasterxml.jackson.databind.JsonNode source) {
+        java.util.List<String> left = ids(match.path("left")), right = ids(match.path("right"));
+        com.fasterxml.jackson.databind.JsonNode pairs = match.path("pairs");
+        if (left.isEmpty() || left.size() > right.size() || pairs.size() != left.size()) return false;
+        for (int i = 0; i < left.size(); i++) {
+            if (!left.get(i).equals(pairs.path(i).path(0).asText())
+                    || !right.get(i).equals(pairs.path(i).path(1).asText())) return false;
+        }
+        return left.equals(ids(source.path("left"))) && right.equals(ids(
+                com.chengyinhub.business.util.AdvancedGamePublicProjection.matchRightOrder(source)));
+    }
+
+    private static java.util.List<String> ids(Iterable<com.fasterxml.jackson.databind.JsonNode> rows) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (com.fasterxml.jackson.databind.JsonNode row : rows) out.add(row.path("id").asText(""));
+        return out;
     }
 
     /** 投影剥掉整个数组字段(answerOrder / pairs)后,键不存在或为空都算缺 */

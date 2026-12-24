@@ -27,14 +27,20 @@ test('走查2 B4: 20 套风格化主题封面与高清 OSS 源图齐全，含上
   assert.equal(sliceOld.cover, sliceNew.cover)
 })
 
+// 图在 OSS,原图存在 docs/delivery/pkg-1223-cdn-upload
+function stored(src, name, ext) {
+  const hit = new RegExp(`${name}-[0-9a-f]{10}\\.${ext}`).exec(src)
+  assert.ok(hit, name)
+  assert.ok(fs.existsSync(path.join(root, '../docs/delivery/pkg-1223-cdn-upload/page-art', hit[0])), hit[0])
+}
+
 test('走查2 B4: 漫游护照白底 3D 图标、官方活动/官方路线/发现附近店铺独立视觉图与破图兜底齐全', () => {
   const roamPhotoWxml = read('subpackageRoam/components/roam-photo/index.wxml')
   for (const name of ['event', 'routes', 'discover']) {
-    assert.match(roamPhotoWxml, new RegExp(`assets/photos/${name}\\.webp`))
-    assert.ok(fs.existsSync(path.join(root, `subpackageRoam/assets/photos/${name}.webp`)))
+    stored(roamPhotoWxml, name, 'webp')
   }
   for (const icon of ['history', 'stamp', 'goals']) {
-    assert.ok(fs.existsSync(path.join(root, `subpackageRoam/assets/icons/${icon}.png`)))
+    stored(read('subpackageRoam/components/roam-photo/index.js'), icon, 'png')
   }
   const roamJs = read('pages/roam/index.js')
   const roamWxml = read('pages/roam/index.wxml')
@@ -47,7 +53,7 @@ test('走查2 B4: 漫游护照白底 3D 图标、官方活动/官方路线/发�
 test('走查2 B4: 发现附近店铺列表与卡片带默认占位图、破图兜底及点位绘制限流', () => {
   const nearbyWxml = read('subpackageRoam/nearby/index.wxml')
   const nearbyJs = read('subpackageRoam/nearby/index.js')
-  assert.match(nearbyWxml, /\/subpackageRoam\/assets\/photos\/discover\.webp/)
+  stored(nearbyWxml, 'discover', 'webp')
   assert.match(nearbyWxml, /binderror="onNearbyImgError"/)
   assert.match(nearbyJs, /if \(this\.data\.viewMode === 'list'\) return;/)
   assert.match(nearbyJs, /onNearbyImgError\(e\)/)
