@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const DIR = path.join(__dirname, '../../subpackagePass/run-passport'), read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
-const { createFilm } = require(path.join(DIR, 'film.js')), { createCalm } = require(path.join(DIR, 'calm.js')), T = require(path.join(DIR, 'times.js')), { measure, fit, FOOT } = require(path.join(DIR, 'kit.js'));
+const { createFilm } = require(path.join(DIR, 'film.js')), { createCalm, STEPS } = require(path.join(DIR, 'calm.js')), T = require(path.join(DIR, 'times.js')), { measure, fit, FOOT } = require(path.join(DIR, 'kit.js'));
 
 // 什么都答应的假显卡，记下每次叫了什么
 function fake(w = 780, h = 1688) {
@@ -23,19 +23,26 @@ test('停着等「盖章」：每一格都画，不再三格一次', () => {
   assert.equal(calls.length, 60); calls.forEach((c, i) => { if (i) assert.equal(c - calls[i - 1], 16); });
 });
 
-test('停着：书只描一次，之后每格只叫桌面；从头到尾没有画小的', () => {
-  const { g, log } = fake(), size = [780, 1688]; let paints = 0; const desks = [];
-  const calm = createCalm(g, { size, desk: (clk, coat) => { assert.ok(coat); desks.push(clk); return true; } });
-  for (let i = 0; i < 20; i += 1) calm.frame(() => { paints += 1; }, i * 16);
-  assert.equal(paints, 3, '照画一格，黑底灰底各描一遍'); assert.deepEqual(desks, Array.from({ length: 19 }, (_, i) => (i + 1) * 16), '第二格起钟一格不停');
+test('停稳后头几格：每格照原样画满屏，另外只多描一条；做好了书不再描，每格只叫桌面', () => {
+  const { g, log } = fake(), size = [780, 1688], K = STEPS / 2, desks = []; let paints = 0, thin = 0; const cuts = [];
+  const calm = createCalm(g, { size, desk: (clk, coat) => { assert.ok(coat); desks.push(clk); return true; } }), paint = () => { if (calm.skip) thin += 1; else paints += 1; };
+  for (let i = 0; i < STEPS + 11; i += 1) {
+    const from = log.length, was = [paints, thin]; calm.frame(paint, i * 16); const now = log.slice(from), cut = now.filter(([k]) => k === 'scissor');
+    if (i > STEPS) { assert.deepEqual([paints, thin], was); assert.equal(cut.length, 0); continue; }
+    assert.deepEqual([paints - was[0], thin - was[1]], [1, i ? 1 : 0], `第 ${i + 1} 格`); assert.equal(cut.length, i ? 1 : 0); if (!i) continue;
+    cuts.push(cut[0].slice(1)); assert.ok(cut[0][4] <= Math.ceil(size[1] / K)); now.filter(([k]) => k === 'copyTexSubImage2D').forEach((c) => assert.deepEqual([c[6], c[8]], [cut[0][2], cut[0][4]]));
+    assert.equal(now.filter(([k, v]) => k === 'enable' && v === 'SCISSOR_TEST').length, 1); assert.equal(now.filter(([k, v]) => k === 'disable' && v === 'SCISSOR_TEST').length, 1);
+  }
+  for (const half of [cuts.slice(0, K), cuts.slice(K)]) { let y = 0; half.forEach((c) => { assert.deepEqual([c[0], c[1], c[2]], [0, y, 780]); y += c[3]; }); assert.equal(y, size[1], '一条挨一条，铺满'); }
+  assert.deepEqual(desks, Array.from({ length: 10 }, (_, i) => (STEPS + 1 + i) * 16), '接着的钟一格不停');
   log.filter(([k]) => k === 'viewport').forEach((v) => assert.deepEqual(v.slice(1), [0, 0, ...size]));
-  calm.frame(null); calm.frame(() => { paints += 1; }, 999); assert.equal(paints, 4, '又动过就重描'); calm.off();
+  calm.frame(null); calm.frame(paint, 999); assert.equal(paints, STEPS + 2, '又动过就重描'); calm.off();
   assert.equal(log.filter(([k]) => k === 'createTexture').length, log.filter(([k]) => k === 'deleteTexture').length);
 });
 
 test('描轮廓画坏了：开关都放回去', () => {
-  const { g } = fake(), calm = createCalm(g, { size: [8, 8], desk: () => true }); calm.frame(() => {}, 0);
-  assert.throws(() => calm.frame(() => { throw new Error('坏了'); }, 16)); assert.equal(calm.skip, false);
+  const { g, log } = fake(), calm = createCalm(g, { size: [8, 8], desk: () => true }); calm.frame(() => {}, 0);
+  assert.throws(() => calm.frame(() => { throw new Error('坏了'); }, 16)); assert.equal(calm.skip, false); assert.deepEqual(log.filter(([k, v]) => v === 'SCISSOR_TEST').map(([k]) => k), ['enable', 'disable']);
 });
 
 test('停着的桌面和动着的是同一条算式：数对不上就红', () => {
