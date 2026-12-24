@@ -6,7 +6,7 @@
      die：两颗骰子的图 {img}，1024×640，大的在左 640 见方，小的在 (656, 0) 360 见方。buddy：{img, cols, w, h}，发呆那一套 32 格。 */
 const T = require('./paper-time.js');
 const { TL, HAND, HOLD, PW, PL, D2R, SWAY, clamp, mix, sm, fold, walk, lampOf, drift, on } = T;
-const { stage } = require('./paper-gl.js');
+const { stage, raw } = require('./paper-gl.js');
 const { quad, lantern, longs, inside } = require('./paper-land.js');
 const { PAPER, paperTexture, fibre, dye } = require('./paper-sheet.js');
 const { card } = require('./paper-card.js');
@@ -23,12 +23,13 @@ const ticket = (o) => {
 /* 前后两半都要的：编译、地上的纸、门里那块地。同一块画布只备一份 */
 async function room(o) {
   const rest = o.rest || none, { make } = o, S = stage(o), pal = PAPER[o.pal] ? o.pal : 'default', P = PAPER[pal], W = o.w, H = o.h; await rest();
-  const tk = ticket(o), sheet = await paperTexture(make, rest, pal, 410, 864);
-  const flip = [0, 1024].map((y) => { const c = make(1024, 1024), x = c.getContext('2d'); x.translate(0, 2048 - y); x.scale(1024 / 410, -2048 / 864); x.drawImage(sheet, 0, 0, 410, 864); return c; }); await rest();   /* 1024×2048 分上下两半画：微信的二维画布一边最多 1365 */
+  const tk = ticket(o), had = o.keep && o.keep.pal === pal ? o.keep : null, kept = had || { pal };   /* 票夹算好的纸：给了就不重算 */
+  const papers = async () => { const sheet = await paperTexture(make, rest, pal, 410, 864); return [0, 1024].map((y) => { const c = make(1024, 1024), x = c.getContext('2d'); x.translate(0, 2048 - y); x.scale(1024 / 410, -2048 / 864); x.drawImage(sheet, 0, 0, 410, 864); return c; }); };   /* 1024×2048 分上下两半画：微信的二维画布一边最多 1365 */
   const pc = make(420, 420), q = { S, W, H, P, pc, tk, F: 603 * Math.max(.72, H / 844), buddy: o.buddy && { cols: 8, ...o.buddy }, X: {} }; pc.getContext('2d').clearRect(0, 0, 420, 420);
-  q.X.fib = S.tex(await fibre(make, rest), { mip: 1, wrap: 'repeat' }); await rest(); q.X.sheet = S.tex(flip, { mip: 1, wrap: 'mirror' }); await rest(); q.X.longs = S.tex(longs(P, make), { mip: 1, wrap: 'repeat', alpha: 1 }); await rest();
+  const one = async (name, k, draw) => { const r = kept[name] = kept[name] || await raw(await draw(), k.alpha, rest); q.X[name] = await S.load(r, k, rest); await rest(); };
+  await one('fib', { mip: 1, wrap: 'repeat' }, () => fibre(make, rest)); await one('sheet', { mip: 1, wrap: 'mirror' }, papers); await one('longs', { mip: 1, wrap: 'repeat', alpha: 1 }, () => longs(P, make));
   q.X.pet = S.tex(pc, { alpha: 1 });
-  if (o.die) { const c = make(1024, 640), d = c.getContext('2d'); d.clearRect(0, 0, 1024, 640); d.drawImage(o.die.img || o.die, 0, 0, 1024, 640); q.X.dice = S.tex(c, { alpha: 1 }); } await rest();
+  if (o.die) await one('dice', { alpha: 1 }, () => { const c = make(1024, 640), d = c.getContext('2d'); d.clearRect(0, 0, 1024, 640); d.drawImage(o.die.img || o.die, 0, 0, 1024, 640); return c; }); q.kept = had ? null : kept; o.keep = null;   /* 只有票夹那半留着，换页时交出去 */
   const big = o.buddy && Cells.fits(o.gl, q.buddy); if (big) { q.cells = S.tex({ empty: 1, ...big }); await Cells.fill({ gl: o.gl, t: q.cells, at: 0, b: q.buddy, make, rest, last: o.last }); await rest(); }
   q.inn = inside(q); q.cam = walk(W, H, q.F, tk); q.lamp = S.mesh(lantern()); return q;
 }
@@ -72,13 +73,13 @@ async function front(o) {
     if (a > .02) { if (see < 1) { S.set('uA', 1 - see); S.draw(hall, 'glow'); S.set('uA', 1); } S.draw(lamp, 'glow'); }
   };
   /* 空画两次，把驱动里拖着没编的都逼出来，再停回第一格 */ draw(900); await rest(); draw(2400); await rest(); draw(0);
-  const off = leave(o, k); return { draw, off() { off(); Cells.later(); }, grade(n) { S.low = n; } };
+  const off = leave(o, k); return { draw, keep: () => q.kept, off() { off(); Cells.later(); }, grade(n) { S.low = n; } };
 }
 
 /* ---------- 后半：游戏页 ---------- 从同一格接着走到掷骰那屏。门框已经在画外，不用画。
    live：底下真的那屏开了以后 {up 骰子离地多高, dy 地平线差几个像素}，照它弹 */
 async function back(o) {
-  const k = kit({ ...o, last: true }), rest = o.rest || none, q = await k.q, { S, W, H, F, inn, cam, lamp } = q; let extra = 0, late = 0;
+  o.last = true; const k = kit(o), rest = o.rest || none, q = await k.q, { S, W, H, F, inn, cam, lamp } = q; let extra = 0, late = 0;
   const paint = (t, clock, live) => {
     const [x, y, z, pt, h0] = cam(clamp(t, HAND, TL)), c = { x, y, z, pt, hz: h0 + (live ? live.dy || 0 : 0) }, l = { lit: 1, gl: lampOf(t, z), in: 1, fe: [0, 0, 0, 1] };
     S.begin(c, Math.PI / 2, W, H, F, l); S.clear(); inn.draw(t, c, clock, live && { up: live.up || 0 });

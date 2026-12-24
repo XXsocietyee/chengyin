@@ -8,10 +8,18 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = v => { con
 /* 灯在左上；影子那张图从灯的方向看过去 */
 const LT = unit([-.50, .70, .56]), SM = (() => { const z = LT, x = unit([z[2], 0, -z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], c = [0, 5.5, 6], hw = 13.5, dp = 34; return [x[0] / hw, y[0] / hw, -z[0] / dp * 2, 0, x[1] / hw, y[1] / hw, -z[1] / dp * 2, 0, x[2] / hw, y[2] / hw, -z[2] / dp * 2, 0, -dot(x, c) / hw, -dot(y, c) / hw, dot(z, c) / dp * 2, 1]; })();
 
-function bytes(cv, alpha) {
-  const { width: w, height: h } = cv, d = cv.getContext('2d').getImageData(0, 0, w, h).data, u = new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
+const ROWS = 128;   // 一次读、传这么多行
+function bytes(cv, alpha, y = 0, h = cv.height) {
+  const w = cv.width, d = cv.getContext('2d').getImageData(0, y, w, h).data, u = new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
   if (alpha) for (let i = 0; i < u.length; i += 4) { const a = u[i + 3]; if (a < 255) { u[i] = u[i] * a / 255 + .5; u[i + 1] = u[i + 1] * a / 255 + .5; u[i + 2] = u[i + 2] * a / 255 + .5; } }
   return u;
+}
+
+/* 一张或上下几张画布 → 一整串乘好透明度的数，一条一条读，读一条让一让。票夹算好的这一串直接交给游戏页，那边不用重画、重读 */
+async function raw(cvs, alpha, rest) {
+  const list = [].concat(cvs), w = list[0].width, h = list.reduce((n, c) => n + c.height, 0), data = new Uint8Array(w * h * 4); let at = 0;
+  for (const c of list) for (let y = 0; y < c.height; y += ROWS) { const n = Math.min(ROWS, c.height - y), d = bytes(c, alpha, y, n); data.set(d, at); at += d.length; await rest(); }
+  return { data, w, h };
 }
 
 function stage(o) {
@@ -33,12 +41,20 @@ function stage(o) {
   const use = (k) => { cur = need(k); gl.useProgram(cur.pr); if (cur.at !== at) { cur.at = at; for (const n in U) send(n, U[n]); } };
   const mesh = (d, dyn) => { const a = d instanceof Float32Array ? d : new Float32Array(d), b = keep('Buffer', gl.createBuffer()); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); return { b, n: a.length / 12 }; };
   const bind = (u, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); };
-  const put = (t, cv, alpha) => { if (cv.empty) { bind(0, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.w, cv.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); return; } if (Array.isArray(cv)) { const [a, b] = cv.map(q => bytes(q, alpha)), d = new Uint8Array(a.length + b.length); d.set(a); d.set(b, a.length); bind(0, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv[0].width, cv[0].height * 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); return; } bind(0, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes(cv, alpha)); };
+  const put = (t, cv, alpha) => { if (cv.empty) { bind(0, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.w, cv.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); return; } bind(0, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes(cv, alpha)); };
   /* k：mip 要不要逐级缩小图；wrap 'repeat' / 'mirror'；alpha 有没有透明 */
   const tex = (cv, k = {}) => {
-    const t = keep('Texture', gl.createTexture()), w = k.wrap === 'mirror' ? gl.MIRRORED_REPEAT : k.wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE; put(t, cv, k.alpha);
+    const t = keep('Texture', gl.createTexture()); put(t, cv, k.alpha); return dress(t, k);
+  };
+  const dress = (t, k) => { const w = k.wrap === 'mirror' ? gl.MIRRORED_REPEAT : k.wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE; bind(0, t);
     [[gl.TEXTURE_WRAP_S, w], [gl.TEXTURE_WRAP_T, w], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, k.mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR]].forEach(([a, b]) => gl.texParameteri(gl.TEXTURE_2D, a, b));
     if (k.mip) { gl.generateMipmap(gl.TEXTURE_2D); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); } return t;
+  };
+  /* raw() 那一串分条传上去 */
+  const load = async (r, k, rest) => {
+    const t = keep('Texture', gl.createTexture()); bind(0, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, r.w, r.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (let y = 0; y < r.h; y += ROWS) { const n = Math.min(ROWS, r.h - y); bind(0, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, r.w, n, gl.RGBA, gl.UNSIGNED_BYTE, r.data.subarray(y * r.w * 4, (y + n) * r.w * 4)); await rest(); }
+    return dress(t, k);
   };
   const paint = m => { gl.bindBuffer(gl.ARRAY_BUFFER, m.b); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, i * 16); } gl.drawArrays(gl.TRIANGLES, 0, m.n); };
   /* kind：哪份着色器，见 paper-glsl.js 的 FS。不写就是用着的那份（门里那块地自己带着色器） */
@@ -50,7 +66,7 @@ function stage(o) {
     [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
     gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, z, z); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     turn = 0; seen = null; return sun = { z, t, f, r }; };
-  return { gl, need, program, mesh, tex, put, bind, draw,
+  return { gl, need, program, mesh, tex, load, put, bind, draw,
     /* 这一格往后都用这个数 */ set(n, v) { U[n] = v; if (cur && cur.at === at) { gl.useProgram(cur.pr); send(n, v); } Object.values(kinds).forEach((k) => { if (k !== cur) k.at = -1; }); },
     /* 省几档，默认 0 全开。1 影子少取几次；2 再把影子图缩一半、隔一格重画。一样东西都不少画 */ low: 0,
     /* c：镜头 {x, y, z, pt 俯仰, hz 地平线在屏幕哪一行}；q：卡开了多少 */
@@ -69,4 +85,4 @@ function stage(o) {
     free() { bin.splice(0).forEach(([k, x]) => gl['delete' + k](x)); if (sun) { gl.deleteTexture(sun.t); gl.deleteFramebuffer(sun.f); gl.deleteRenderbuffer(sun.r); sun = null; } } };
 }
 
-module.exports = { stage };
+module.exports = { stage, raw };
