@@ -22,7 +22,7 @@ const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
 const BOOK = 15000; // 护照在 subpackagePass，没下完先摆着两面空纸（.rs__book），轮到它以后等这么久
 const HANDS = ['run-duel', 'run-points', 'run-ball']; // 有 fail() 的
 const GEO = ['run-open', 'run-points', 'run-ball']; // 要知道骰子和宠物站在哪的
-const TELL = { start: 'run-duel', roll: 'run-duel', reroll: 'run-duel', accept: 'run-duel', points: 'run-points', heal: 'run-ball' }; // 哪一步的等待归谁画
+const TELL = { start: 'run-duel', roll: 'run-duel', reroll: 'run-duel', nudge: 'run-duel', accept: 'run-duel', points: 'run-points', heal: 'run-ball' }; // 哪一步的等待归谁画
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const idOf = (part) => (part === 'run-pet' ? '#pet' : `#${part}`);
 
@@ -137,7 +137,7 @@ Component({
       const api = this._api;
       const job = wire.run(api, ask, SLOW);
       // 样子归 act 管，发几次、认不认键归 run-api 管，这里不让它再发
-      if (ask.op !== 'state') act.run(this, ask.op, { mute: true, hold: /^(start|roll|reroll|accept)$/.test(ask.op), send: () => job.then((res) => ({ netFail: !res.ok && (res.why === 'slow' || res.why === 'net') })) });
+      if (ask.op !== 'state') act.run(this, ask.op, { mute: true, hold: /^(start|roll|reroll|nudge|accept)$/.test(ask.op), send: () => job.then((res) => ({ netFail: !res.ok && (res.why === 'slow' || res.why === 'net') })) });
       job.then((res) => { if (this._api === api) this._go({ type: 'answer', id: ask.id, res }); });
     },
     _paint() {

@@ -208,6 +208,7 @@ function send(s, op, args) {
 
 function fail(s, job, res) {
   const { why } = res;
+  if (job.op === 'touch') s.touchFail = (s.touchFail || 0) + 1; // 宠物模式里那颗星飞回去
   if (why === 'off') { turnOff(s); return; }
   if (job.op === 'ask' && why === 'refused') { s.dirty = true; return; } // 问话照样聊，只是这句没有东西送
   const read = job.op === 'state';
@@ -275,12 +276,14 @@ const ACT = {
   points: (s, p) => send(s, 'points', { hp: p.hp, sta: p.sta, luck: p.luck }),
   roll: (s, p) => send(s, 'roll', { at: p.at }),
   reroll: (s, p) => send(s, 'reroll', { at: p.at, seq: p.seq }),
+  nudge: (s, p) => send(s, 'nudge', { at: p.at, seq: p.seq }),
   accept: (s, p) => send(s, 'accept', { at: p.at }),
   heal: (s, p) => send(s, 'heal', { what: p.what, seq: p.seq, ball: p.ball }),
   // 再掷的次数用完了，去摇一颗回来：掷骰先拆掉（同屏少两块画布），补完或返回，照服务器说的「在问你」再进来
   ball: (s, p) => { if (s.scene === 'duel' && s.step !== 'leave' && s.run.phase === 'ASK' && s.run.zero.includes(p.what)) go(s, 'ball', { what: p.what }); },
   check: (s, p) => send(s, 'check', { stop: p.stop, payload: p.payload }),
   side: (s, p) => send(s, 'side', { payload: p }),
+  touch: (s, p) => { if (s.scene === 'pet') send(s, 'touch', { stop: p.stop }); },
   'pet.play': (s, p) => send(s, 'deed', { stop: p.stop }),
   // 问了一句：这一句带不带东西由服务器说
   'pet.ask': (s, p) => send(s, 'ask', { stop: p.stop, i: p.i }),
