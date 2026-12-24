@@ -15,14 +15,14 @@ vec2 one(sampler2D t,vec2 p){vec2 g=p*vec2(256.,64.)-.5,i=floor(g),f=g-i;vec2 lo
 const MIX = `vec2 tab(float x,float y){vec2 p=vec2(x,y/64.);return mix(one(uT,p),one(uT2,p),uQ.z);}
 `
 const HEAD = `varying vec2 v;uniform sampler2D uT,uT2,uN,uR,uP;uniform vec3 uQ;uniform vec4 uS,uH,uG,uE,uC;uniform vec2 uI,uX;uniform mat3 uM;uniform vec3 uK;uniform float uX2;
-/* uS 屏宽 屏高 中心；uH 距离 洞边角 天的角 焦距；uI 盘的躺角 sin cos；uG 转过多少 盘几成 绕了多少 一个洞半径几点；uE 整页：抽走几成 空 散开 还在不在；uX 光带断到哪儿 拧多少；uX2 一个洞半径在屏幕上几点；uC 页面图的左 宽 亮度 星云；uK 封面平均色；uT、uT2 相邻两张光线表，uQ.z 混几成；uQ.x 几乎没动的地方票面只取一次色，uQ.y 细丝第二层留不留（降档才动） */
+/* uS 屏宽 屏高 中心；uH 距离 洞边角 天的角 焦距；uI 盘的躺角 sin cos；uG 转过多少 盘几成 绕了多少 一个洞半径几点；uE 整页：抽走几成 空 散开 还在不在；uX 光带断到哪儿 拧多少；uX2 一个洞半径在屏幕上几点；uC 页面图的左 宽 亮度 星云；uK 封面平均色；uT、uT2 相邻两张光线表，uQ.z 混几成；uQ.x 几乎没动的地方票面只取一次色，uQ.y 细丝第二层照画，还是用它的平均数顶着（降档才动） */
 `
 const LENS = `float ray(float x,float f,float ct){float l=(cos(f)+sin(f)*ct*sqrt(1.-1./uH.x))/uH.x;if(x<.02)return 1.;if(f<3.1416){if(l>.45&&ct>0.)return 1.;if(l<-.3&&x>.94)return -1.;}return tab(x,f/6.283185*63.+.5).x+l;}
 vec4 lod(sampler2D t,vec2 p,float l){return texture2DLodEXT(t,p,l);}
 /* 盘：一圈一圈细丝，里圈转得快，外圈慢；外面是封面的颜色，往里是银白 */
 vec4 disc(vec2 h,float r,float g,float fw){float lr=log(r),a=atan(h.y,h.x)+uG.z,w=pow(3./r,1.5),f=(a+uG.x*(.22+.6*w))*.159155,sh=.34+uG.x*w*.143;
-float n1=lod(uN,vec2(lr*.34+f,f),clamp(log2(max(fw*1024.*sh,1.)),0.,6.)).r,n2=uQ.y>0.?lod(uN,vec2(lr*1.7+.31,f*2.),clamp(log2(max(fw*1740.,1.)),0.,6.)).r:0.,cl=lod(uN,vec2(lr*.11-f+.2,f+.6),3.).g;
-float clump=.5+.5*sin(6.28318*f*2.+lr*3.4+1.7*sin(6.28318*f+lr*2.));float d=(.10+1.25*n1*n1+.55*n2*uQ.y)*(.35+.55*clump+.6*cl);
+float n1=lod(uN,vec2(lr*.34+f,f),clamp(log2(max(fw*1024.*sh,1.)),0.,6.)).r,n2=uQ.y>0.?lod(uN,vec2(lr*1.7+.31,f*2.),clamp(log2(max(fw*1740.,1.)),0.,6.)).r:0.137,cl=lod(uN,vec2(lr*.11-f+.2,f+.6),3.).g;
+float clump=.5+.5*sin(6.28318*f*2.+lr*3.4+1.7*sin(6.28318*f+lr*2.));float d=(.10+1.25*n1*n1+.55*n2)*(.35+.55*clump+.6*cl);
 d*=mix(1.,.25+1.7*clump*clump,smoothstep(.015,.08,fw));float env=smoothstep(2.4,3.2,r)*smoothstep(16.5,7.,r);float lum=pow(3.4/max(r,2.6),.95)*env;
 vec3 ck=lod(uR,vec2(f,clamp((r-3.)/13.,.05,.95)),4.).rgb;ck=mix(ck,uK,.35);ck=mix(ck,vec3(dot(ck,vec3(.33))),.42);float sil=smoothstep(10.5,3.6,r);vec3 c=mix(ck*1.5,vec3(.80,.86,.96),sil*.9);
 return vec4(c*(d*d*2.2+d*.9)*lum*g*4.2*uG.y,clamp(env*(.32+d*.75),0.,.96)*uG.y);}
@@ -33,7 +33,7 @@ vec4 sheet(vec2 s,float rs){float R=length(s)+1e-3,r=R/rs,a=atan(s.y,s.x),e=R/ed
 float a0=a+uX.y*z*.42/(e+.22);vec2 dr=vec2(cos(a0),sin(a0));float A=clamp(uE.x*(1.+uE.z*.3*(sin(a0*3.+1.)+.6*sin(a0*7.+2.4)+.4*sin(a0*13.))*z),0.,.985);
 float q0=pow(A+(1.-A)*pow(e,2.2),.4545),r0=q0*edge(dr);if(uX.y<=0.)r0=R;float st=r0/R;
 float L=uE.z*clamp(log2(st)*1.3+1.,0.,5.)+uE.z;vec4 c=vec4(0.);float sp=uE.z*uE.z*(26.+.16*r0)*st*(.25+.75*z)+uE.z*4.,jt=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
-float one=max(step(sp,0.),uQ.x*step(sp*st*.6,1.2));for(int i=0;i<5;i++){if(one>.5&&i==1)break;vec2 k=dr*max(r0-(float(i)-.6+jt)*sp*.6,2.);k=vec2((k.x+uS.z-uC.x)/uC.y,(uS.w-k.y)/uS.y);c+=lod(uP,k,L);}c*=one>.5?1.:.2;
+float one=max(step(sp,0.),uQ.x*step(sp,.4));for(int i=0;i<5;i++){if(one>.5&&i==1)break;vec2 k=dr*max(r0-(float(i)-.6+jt)*sp*.6,2.);k=vec2((k.x+uS.z-uC.x)/uC.y,(uS.w-k.y)/uS.y);c+=lod(uP,k,L);}c*=one>.5?1.:.2;
 float n=lod(uN,vec2(a0*.6366+.1,.3+log(r0)*.05),1.).r*.7+lod(uN,vec2(a0*.3183,.7+log(r0)*.05),2.).r*.7;
 float th=mix(1.,smoothstep(uE.z*.34,uE.z*.34+.35,n+.3*(1.-uE.z)),smoothstep(0.,.35,uE.z));
 c.rgb*=mix(1.,.8+2.6*n,uE.z);c.rgb+=c.a*uK*n*n*.5*uE.z;c.rgb=mix(c.rgb,vec3(.84,.9,1.)*dot(c.rgb,vec3(.33))*1.5,smoothstep(9.,4.,r)*uE.z);
