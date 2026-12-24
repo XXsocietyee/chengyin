@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 
 function page(req) {
   global.wx = { showToast() {}, getStorageSync() {}, setStorageSync() {} };
-  const bp = require('../../pages/play/utils/theme-backpack.js');
+  const bp = require('../helpers/play-acts.js').ready('theme-backpack');
   const vm = Object.assign({ data: JSON.parse(JSON.stringify(bp.data)) }, bp.methods(req));
   Object.assign(vm.data, { topicId: 9, nodes: [] });
   vm.setData = (p) => Object.assign(vm.data, p);

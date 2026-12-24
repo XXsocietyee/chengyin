@@ -326,6 +326,7 @@ Component({
     onHit() { this._hit = Date.now(); },
     // 点了收下、下一屏还没好：结局那一屏留着，慢慢往里推
     _push() { return this.data.reduced ? '' : 'transform:scale(1.08);transition:transform 8s cubic-bezier(.2,.6,.4,1)'; },
+    onShut() { this.triggerEvent('shut'); },
     onAct(e) {
       const p = e.detail.payload;
       if (e.detail.type === 'map' && p.step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `background-color:var(--pr-bg);transform:translate(${Math.round(p.x - w.windowWidth / 2)}px,${Math.round(p.y - w.windowHeight / 2)}px) scale(.002);border-radius:34px` }); }

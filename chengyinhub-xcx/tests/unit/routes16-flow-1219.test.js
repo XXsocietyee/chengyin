@@ -431,7 +431,7 @@ test('P2 模拟器 9914001:人在站上 0 米,一次性取位(首次读数 / 重
 })
 
 test('P2 模拟器 9914501 st7 留言站:玩法开着没有内嵌 playKit 时也认本站 —— 读本站阶梯、开面板前按本站重读、跳过不发空 nodeId', async () => {
-  const help = require('../../pages/play/utils/play-help-panel.js')
+  const help = require('../helpers/play-acts.js').ready('play-help-panel')
   assert.equal(help.helpNodeId({ advancedPlay: { show: true, node: { nodeId: 9914527 } }, playKit: { kit: null } }), '9914527', '弹层自己画的玩法')
   assert.equal(help.helpNodeId({ game: { nodeId: 5 }, advancedPlay: { show: true, node: { nodeId: 9 } }, playKit: { kit: null } }), '5', '老任务页仍优先')
   const sent = []
@@ -552,7 +552,7 @@ test('结局徽章(后端 b0ec90aa /journey/ending data.badge):排在主题勋�
 })
 
 test('P1 跳过这一关成功(skipped=true):玩法站也收起玩法与面板、先读路线状态、再走过关同一个 onComplete;老任务页照旧重读', async () => {
-  const help = require('../../pages/play/utils/play-help-panel.js')
+  const help = require('../helpers/play-acts.js').ready('play-help-panel')
   const calls = []
   const page = Object.assign({}, help.methods(() => Promise.resolve({})), {
     data: { nodes: [{ nodeId: 9913322, done: false }], advancedPlay: { show: true, node: { nodeId: 9913322 } }, playKit: { show: true, kit: {} }, helpPanel: { show: true }, isPreview: false },
@@ -574,5 +574,5 @@ test('P1 跳过这一关成功(skipped=true):玩法站也收起玩法与面板�
   assert.deepEqual(calls, [], '已完成不重复收尾')
   const js = read('pages/play/index.js')
   assert.match(js, /onHelpSkipped\(nodeId, data\) \{\n.*\n    if \(String\(\(this\.data\.game \|\| \{\}\)\.nodeId\) !== String\(nodeId\)\) return this\._helpSkipDone\(nodeId, data\);/)
-  assert.match(read('pages/play/utils/play-help-panel.js'), /if \(typeof this\.onHelpSkipped === 'function'\) this\.onHelpSkipped\(c\.nodeId, body\.data\);/)
+  assert.match(read('pages/playkit/utils/play-help-acts.js'), /if \(typeof this\.onHelpSkipped === 'function'\) this\.onHelpSkipped\(c\.nodeId, body\.data\);/)
 })

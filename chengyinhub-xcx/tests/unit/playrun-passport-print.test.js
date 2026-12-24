@@ -62,7 +62,7 @@ test('清点的东西都在页里，都在说好的时段里落完；没有的�
 test('合上：到点盖到底，退走以后藏在票背后，灯也暗了', () => {
   for (const [sw, sh] of sizes) {
     const Z = measure(sw, sh), F = fit(Z), a = closing(0, Z, F), b = closing(T.home.shut, Z, F), c = closing(T.home.go[1], Z, F), k = ticket(sw, sh);
-    near(a.q, 1); near(a.a, 7); near(b.q, 0); near(b.a, 180); near(c.dark, 1);
+    near(a.q, 1); near(a.a, 7); near(b.q, 0); near(b.a, 180); assert.equal(c.dark, undefined, '桌面不先暗下去，直接化成票夹的底');
     near(sw / 2 + F.shut[0] + c.mv.x, k.x + k.w / 2, 0.5 + Math.abs(F.shut[0]));
     assert.ok(c.mv.k < b.mv.k);
   }

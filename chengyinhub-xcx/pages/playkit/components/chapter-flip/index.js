@@ -10,6 +10,7 @@
 // finale:文字全部隐去 → 三棱锥越转越快、停在金色面 → 炸成碎片 + 银色方块波 → 方块拼成银色城瘾标志 → 才出主题名、合计与按钮。
 const E = require('./engine');
 const ambient = require('./ambient.js');
+const PAPER = require('./paper-light.js');
 // Skyline 不支持 this.animate(关键帧动画「仅 WebView 渲染引擎支持」,framework/view/animation.html;调用即抛 unimplemented)。
 // 走原有的无动画分支(motion-scale.js noAnim):内容 / 按钮直接落到终态,不等动画回调
 const NO_CANVAS_MS = 1500;
@@ -752,6 +753,7 @@ Component({
         let seal = null;
         try { const sz = Math.round(92 * S), oc = this._off(sz, sz); G.drawSeal(oc.getContext('2d'), (name || chars.join('')).slice(0, 4), sz); seal = oc; } catch (e) { seal = null; }
         this._brush = { text: chars, t0: now, per: T.per, start: T.start, seal, sealAt: T.seal, done: true };
+        this._lampAt = this.data.look && this.data.look.dice && !rm ? now : 0;   // 走的时候跟着整层淡掉,不先灭
         const dark = String((this.data.look && this.data.look.palette) || '').toUpperCase() === 'DEFAULT';
         this.setData({ gp: { chars: chars.map((c, i) => ({ i, c, d: Math.round(msScaled(T.start + i * T.per)) })), seal: keyedSeal(G.sealLayout(name || chars.join(''))), dark, on: rm, press: rm } });
         if (!rm) {
@@ -815,6 +817,7 @@ Component({
         ctx.globalAlpha = 1;
       }
       const br = this._brush;
+      if (this._lampAt && this.data.mode === 'gate') PAPER.draw(ctx, this._W, this._H, S, now - this._lampAt, !isLightHex(this._colors().bg));   // 字停着,纸上的灯影和毛边不停
       if (br && this.data.gp) br.done = true;
       else if (br) {
         // parity-20261207 原型 gatePaper(paperlook .lt__n):「第N章」竖排一列、字号 ≈ 96px、左偏;石印压在右侧、与第二字齐

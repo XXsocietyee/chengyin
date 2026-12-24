@@ -198,7 +198,7 @@ test('提示解锁(UG-05):成功先亮勾、内容随后浮出;重看与减动�
   global.getApp = () => ({ getUserID: () => 7 })
   require.cache[require.resolve('../../utils/modal.js')] = { exports: { show: (o) => o.success({ confirm: true }) } }
   delete require.cache[require.resolve('../../pages/play/utils/play-help-panel.js')]
-  const help = require('../../pages/play/utils/play-help-panel.js')
+  const help = require('../helpers/play-acts.js').ready('play-help-panel')
   const layer = (unlocked) => ({ runId: 55, nodeId: 11, enabled: true, remainingFreeUses: 1,
     layers: [{ level: 1, type: 'TEXT', usable: true, unlocked, free: true, costPoints: 0 }] })
   const run = async (reduced) => {

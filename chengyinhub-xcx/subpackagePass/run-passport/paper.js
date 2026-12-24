@@ -121,7 +121,7 @@ async function start(o) {
   }, me = {};
   const b = await book({ ...o, backdrop: back, photos: [] }, X), { sw, sh } = b.Z, card = lifter(o.gl, b.Z, o.make, o.ticket, o.dpr), k = slot(sw, sh), ms = TIMES.long('paper', o.still); if (card) o.keep(card.off); o.lap('票'); await o.rest();
   if (!o.still && !o.once) { const r = me.rest = resting(me.E, me.B.Z, () => me.last, (...q) => { const l = me.last; me.E.draw(...q); me.last = l; }); o.keep(r.off); me.calm = createCalm(o.gl, { size: me.E.size, desk: r.desk, ready: r.ready, grey: 1 }); o.keep(me.calm.off); await o.rest(); }
-  const up = card && ((t, al) => { if (t >= HOME.rise[0]) card.draw(V.rise(t, sh, k), al); });
+  const up = card && ((t, al) => { card.wall(t, al); if (t >= HOME.rise[0]) card.draw(V.rise(t, sh, k), al); });
   me.F = b.F;
   /* 纸从书的第一张数起，前面 n 张是各站的。平躺在上面、背面是盖章那一页的那张不当纸画，当封面里头那一页画，照片才照旧翘着 */
   const shot = (p) => {

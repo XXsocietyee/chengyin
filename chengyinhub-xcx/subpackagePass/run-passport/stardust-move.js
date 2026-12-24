@@ -41,8 +41,10 @@ function riffle(t, list, i0, H) {
 }
 // 票夹正中那张票在哪：照小程序现在那一页（subpackageMember/signup），750 分之一屏宽是一格
 function ticket(sw, sh) { const u = sw / 750; return { x: 86.5 * u, y: Math.max(sh / 2 - 414 * u, 290 * u), w: 577 * u, h: 865 * u, r: 54 * u }; }
-// 票从底下升上来，把合上的书收在背后；底跟着亮起来。还没来是 null
-function rising(t, sw, sh) { const k = ticket(sw, sh), u = u01(t, ...T.home.rise); return u ? { x: sw / 2, y: k.y + k.h / 2 + (sh - k.y + 30) * (1 - out3(u)), w: k.w, h: k.h, r: 3 * RAD * (1 - out3(u)), wall: smooth(0, 1, u01(t, T.home.go[1], T.home.gone)) } : null; }
+// 桌面化成票夹的底化了几成：书往后退的时候开始，书看不见的时候正好化完，中间没有一格黑的。四套同一条，走得匀，不一下子亮
+function wallAt(t) { const u = u01(t, T.home.go[0], T.home.gone), a = .15, k = 1 / (2 * a * (1 - a)); return u < a ? k * u * u : u > 1 - a ? 1 - k * (1 - u) ** 2 : (u - a / 2) / (1 - a); }
+// 票从底下升上来，把合上的书收在背后。还没来是 null
+function rising(t, sw, sh) { const k = ticket(sw, sh), u = u01(t, ...T.home.rise); return u ? { x: sw / 2, y: k.y + k.h / 2 + (sh - k.y + 30) * (1 - out3(u)), w: k.w, h: k.h, r: 3 * RAD * (1 - out3(u)), wall: wallAt(t) } : null; }
 // 封面越盖越快，碰到底弹起一点点，停住半拍，再退到票的背后。q 翻开几成、v 镜头、a 上片几度、go 退了几成
 function closing(t, { sw, sh }, F) {
   const O = T.home, c = u01(t, 0, O.shut), q = 1 - c ** 2.3 * (1.45 - .45 * c), g = t - O.shut, j = jolt(t, O.shut, 75), go = io(u01(t, ...O.go)), k = ticket(sw, sh), s = mix(1, k.w / sw, go);
@@ -54,4 +56,4 @@ function closing(t, { sw, sh }, F) {
 // 清点的东西落到哪了：t 从 640 起，照各样自己排的先后。lift 离纸多高，on 看得见几成，还滚着的骰子换图
 const lying = (list, t) => list.map((q) => { const u = u01(t, q.at, q.at + 270), v = u01(t, q.at, q.at + 620); return { ...q, t: q.roll && v < 1 ? q.roll[Math.min(q.roll.length - 1, Math.floor((1 - (1 - v) ** 2) * q.roll.length))] : q.t, lift: u >= 1 ? 0 : (1 - u * u) * 170, on: u01(u, 0, .16) }; });
 
-module.exports = { FLAT, u01, out3, io, lift, drop, falling, riffle, ticket, rising, closing, lying, smooth };
+module.exports = { FLAT, u01, out3, io, lift, drop, falling, riffle, ticket, wallAt, rising, closing, lying, smooth };

@@ -432,12 +432,14 @@ function methods(req, tools) {
         if (done) return
         done = true; clearTimeout(this._diceHomeT)
         if (!live()) return
-        if (n < HOME_TRY.length) this._diceHomeT = setTimeout(() => this._diceHomeGo(n + 1), HOME_TRY[n]); else this._diceBook({ road: { ok: true, again: true } })
+        if (n < HOME_TRY.length) this._diceHomeT = setTimeout(() => this._diceHomeGo(n + 1), HOME_TRY[n]); else { this._diceSet({ gone: false }); this._diceBook({ road: { ok: true, again: true } }) }
       }
       this._diceHomeT = setTimeout(fail, HOME_WAIT)
       releaseNativeBackGuards(() => back(this.data, hand).then(() => { done = true; clearTimeout(this._diceHomeT); this._diceLeft() }, fail))
     })
   },
+  /** 护照合上要回票夹：左上返回跟着淡掉，不和票夹自己的返回叠着 */
+  onDiceShut() { this._diceSet({ gone: true }) },
   /** 护照上点了「再试一次」 */
   _diceHomeAgain() { this._diceBook({ road: { ok: false } }); if (this._diceHome === true) { this._road = null; this._diceHomeGo(0) } else this._diceRoad() },
   /** 这一局收尾，只收一次 */
