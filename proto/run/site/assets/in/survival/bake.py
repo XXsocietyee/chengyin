@@ -45,12 +45,12 @@ for i in range(1, 46):
 ao = np.clip((blur(z, 7) - z) * .11 + (blur(z, 20) - z) * .035, 0, 1)
 save('shade.webp', [(cr * 255).astype('u1'), ((1 - blur(sh, .5)) * 255).astype('u1'), ((1 - ao) * 255).astype('u1')])
 # 雨：第一滴落在封面上（0.50, 0.36），后面越来越密；t 是 0～1 的整段时间
-drops = [(.47, .335, .06, 92), (.80, .20, .26, 74), (.20, .53, .33, 66), (.66, .60, .38, 78), (.10, .13, .42, 84), (.38, .17, .47, 70), (.93, .47, .50, 80), (.30, .78, .52, 90), (.74, .83, .56, 96), (.05, .69, .58, 74), (.55, .46, .60, 80), (.98, .73, .62, 84), (.50, .95, .64, 100), (.12, .93, .66, 84), (.60, .06, .68, 84), (.05, .35, .60, 74), (.95, .05, .66, 70), (.90, .97, .7, 80)]
+drops = [(.45, .40, .13, 108), (.80, .20, .26, 74), (.20, .53, .33, 66), (.66, .60, .38, 78), (.10, .13, .42, 84), (.38, .17, .47, 70), (.93, .47, .50, 80), (.30, .78, .52, 90), (.74, .83, .56, 96), (.05, .69, .58, 74), (.55, .46, .60, 80), (.98, .73, .62, 84), (.50, .95, .64, 100), (.12, .93, .66, 84), (.60, .06, .68, 84), (.05, .35, .60, 74), (.95, .05, .66, 70), (.90, .97, .7, 80)]
 for i in range(70): drops.append((R.random(), R.random(), .30 + .5 * (i / 70) ** .7, R.uniform(5, 20)))
 arr = np.full_like(z, 9.); edge = np.zeros_like(z); nn = fbm(7, 5); n2 = fbm(30, 3); fold = blur(np.clip(-z, 0, 20), 2) * 1.1
 for (a, b, t0, r) in drops:
     dx, dy = X - a * W, Y - b * H; dd = np.hypot(dx, dy * np.where(dy > 0, .72, 1.05)); rr = dd * (1 + nn * .95 + n2 * .16) - fold * (r / 80); q = np.clip(rr / r, 0, 9)
-    t = np.where(q < 1, t0 + .30 * (r / 90) * q ** 1.7, 9.); arr = np.minimum(arr, t); e = np.exp(-((q - .965) / (2.0 / r + .012)) ** 2) + .42 * np.exp(-((q - .70 - nn * .1) / (2.6 / r + .02)) ** 2) + .22 * np.exp(-((q - .42 + nn * .12) / (3 / r + .02)) ** 2); edge = np.maximum(edge, e * np.clip(.7 + 1.5 * n2, .25, 1))
+    t = np.where(q < 1, t0 + (.13 if r == 108 else .30 * (r / 90)) * q ** 1.7, 9.); arr = np.minimum(arr, t); e = np.exp(-((q - .965) / (2.0 / r + .012)) ** 2) + .42 * np.exp(-((q - .70 - nn * .1) / (2.6 / r + .02)) ** 2) + .22 * np.exp(-((q - .42 + nn * .12) / (3 / r + .02)) ** 2); edge = np.maximum(edge, e * np.clip(.7 + 1.5 * n2, .25, 1))
 run = np.zeros_like(z); 
 for i in range(130): # 墨道：从某处起，被折面带着歪，越往下越细，末端积一滴
     x0 = R.uniform(0, W); y0 = R.uniform(-30, H * .92); L = R.uniform(40, 230) * (1 if R.random() < .7 else 1.6); ww = R.uniform(.7, 2.6); wob = R.uniform(-.06, .06); ph = R.uniform(0, 9); v = (Y - y0) / L; cx = x0 + wob * (Y - y0) + 3.2 * np.sin(Y * .035 + ph) + 1.4 * np.sin(Y * .11 + ph * 3); wd = ww * (1.25 - .75 * np.clip(v, 0, 1)) + 1.1 * np.exp(-((v - .97) * L / 5) ** 2); d = np.abs(X - cx) / wd
@@ -59,7 +59,7 @@ save('wet.webp', [np.clip(arr * 255, 0, 255).astype('u1'), (run * 255).astype('u
 # 六块纸
 seeds = [(.16, .10), (.80, .07), (-.02, .50), (1.04, .42), (.20, .97), (.84, .93)]; wx = X + 46 * fbm(3, 3) + 13 * noise(18) + 6 * noise(40) + 2.6 * noise(110); wy = Y + 46 * fbm(3, 3) + 13 * noise(18) + 6 * noise(40) + 2.6 * noise(110)
 ds = np.stack([np.hypot(wx - a * W, (wy - b * H) * .86) - o for (a, b), o in zip(seeds, [0, 0, 26, 18, 0, 0])]); srt = []
-for i in range(6): srt.append((np.min(np.delete(ds, i, 0), 0) - ds[i]) * .5)
+for i in range(6): srt.append((lambda q: q / np.maximum(blur(np.hypot(*np.gradient(blur(q, 6), 1 / K)), 6), .25))((np.min(np.delete(ds, i, 0), 0) - ds[i]) * .5))
 enc2 = lambda a: np.clip(a * 2.5 + 128, 0, 255).astype('u1'); L = np.stack([enc2(srt[i]) for i in range(3)], -1); Q = np.stack([enc2(srt[i]) for i in range(3, 6)], -1)
 Image.fromarray(np.concatenate([L, Q], 1)).save(os.path.join(O, 'tear.webp'), quality=94, method=6)
 if os.environ.get('SEE'):
