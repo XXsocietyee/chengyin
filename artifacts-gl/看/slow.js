@@ -10,13 +10,17 @@ const [look, out, check] = process.argv.slice(2), RATE = 6
   await T.pg.evaluate(() => { window.LONG = []; new PerformanceObserver((l) => l.getEntries().forEach((e) => window.LONG.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: 'longtask' }); const P = HTMLCanvasElement.prototype })
   await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE })
   const part = async (f) => {
-    await T.pg.evaluate(() => { window.LONG.length = 0 }); await cdp.send('Profiler.start'); const t0 = Date.now(); await f(); const all = Date.now() - t0, { profile: p } = await cdp.send('Profiler.stop')
-    await T.pg.evaluate(() => new Promise((r) => setTimeout(r, 80))); const long = (await T.pg.evaluate(() => window.LONG.slice())).map((x) => x[1]).sort((a, b) => b - a)
+    await T.pg.evaluate(() => { window.LONG.length = 0 }); await cdp.send('Profiler.start'); const p0 = await T.pg.evaluate(() => performance.now()), t0 = Date.now(); await f(); const all = Date.now() - t0, { profile: p } = await cdp.send('Profiler.stop')
+    await T.pg.evaluate(() => new Promise((r) => setTimeout(r, 80))); const raw = await T.pg.evaluate(() => window.LONG.slice()), long = raw.map((x) => x[1]).sort((a, b) => b - a)
     const by = new Map(p.nodes.map((n) => [n.id, n])), up = new Map(), self = new Map(), total = new Map(); p.nodes.forEach((n) => (n.children || []).forEach((c) => up.set(c, n.id)))
     const name = (n) => { const c = n.callFrame; return (c.functionName || '匿名') + (c.url ? ':' + (c.lineNumber + 1) : '') }
     p.samples.forEach((id, i) => { const d = (p.timeDeltas[i] || 0) / 1000, seen = new Set(); let n = by.get(id); const k = name(n); self.set(k, (self.get(k) || 0) + d); while (n) { const q = name(n); if (!seen.has(q)) { seen.add(q); total.set(q, (total.get(q) || 0) + d) } n = by.get(up.get(n.id)) } })
     const top = (m, k) => [...m].filter(([q]) => !/^\((root|idle|program)/.test(q)).sort((a, b) => b[1] - a[1]).slice(0, k).map(([q, v]) => [q, Math.round(v)])
-    return { all, busy: Math.round([...self].filter(([q]) => !/^\((idle|program|root)/.test(q)).reduce((s, x) => s + x[1], 0)), long, self: top(self, 28), total: top(total, 45) }
+    // 每次长占用里主要是谁：把采样按时刻落进去，取自己这份代码里占得多的几层
+    const spans = raw.filter((x) => x[1] > 50).map((x) => ({ at: x[0] - p0, ms: x[1], who: new Map() })); let now = 0
+    p.samples.forEach((id, i) => { now += (p.timeDeltas[i] || 0) / 1000; const q = spans.find((x) => now >= x.at - 3 && now <= x.at + x.ms + 3); if (!q) return; const seen = new Set(); let n = by.get(id); while (n) { const k = name(n); if (!seen.has(k)) { seen.add(k); q.who.set(k, (q.who.get(k) || 0) + (p.timeDeltas[i] || 0) / 1000) } n = by.get(up.get(n.id)) } })
+    const spanTop = spans.sort((a, b) => b.ms - a.ms).slice(0, 16).map((x) => Math.round(x.at) + 'ms +' + x.ms + '：' + [...x.who].filter(([k, v]) => v > x.ms * 0.12 && !/^\(|^adv|^guard|^匿名/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => k + ' ' + Math.round(v)).join(' '))
+    return { spanTop, all, busy: Math.round([...self].filter(([q]) => !/^\((idle|program|root)/.test(q)).reduce((s, x) => s + x[1], 0)), long, self: top(self, 28), total: top(total, 45) }
   }
   await T.go('/subpackageMember/signup/index'); await T.until("d.glassOn", '票夹', 20000)
   const wallet = await part(() => T.until('p._enter && p._enter.ready', '备好', 20000)); await T.start(); await T.skip(1)

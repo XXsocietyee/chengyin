@@ -183,10 +183,13 @@ function paperCanvas(w) {
 function glassCanvas(w) {
   const W = Math.max(1, Math.round(w.W)), H = Math.max(1, Math.round(w.H)), r = rng(3);
   const c = offscreen(W, H), x = c.getContext('2d');
+  // 细颗粒:每 3 点一格,左上 2×2 淡白、右下 1 点淡黑。以前一格画两个小方块,整屏七万多次画布调用,手机上脚本要停好几秒;直接写像素,结果逐点一样
+  const id = x.createImageData(W, H), d = id.data, dot = (X, Y, v, al) => { if (X >= W || Y >= H) return; const i = (Y * W + X) * 4; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = Math.round(al * 255); };
   for (let yy = 0; yy < H; yy += 3) for (let xx = 0; xx < W; xx += 3) {
-    const n = r(); x.fillStyle = 'rgba(255,255,255,' + (0.02 + n * 0.035) + ')'; x.fillRect(xx, yy, 2, 2);
-    x.fillStyle = 'rgba(0,0,0,' + (0.015 + n * 0.02) + ')'; x.fillRect(xx + 2, yy + 2, 1, 1);
+    const n = r(), al = 0.02 + n * 0.035;
+    dot(xx, yy, 255, al); dot(xx + 1, yy, 255, al); dot(xx, yy + 1, 255, al); dot(xx + 1, yy + 1, 255, al); dot(xx + 2, yy + 2, 0, 0.015 + n * 0.02);
   }
+  x.putImageData(id, 0, 0);
   const fr = x.createRadialGradient(W / 2, H * 0.45, H * 0.18, W / 2, H * 0.45, H * 0.78);
   fr.addColorStop(0, 'rgba(235,242,245,0)'); fr.addColorStop(1, 'rgba(235,242,245,.22)'); x.fillStyle = fr; x.fillRect(0, 0, W, H);
   const sp = x.createLinearGradient(0, 0, W, H);
