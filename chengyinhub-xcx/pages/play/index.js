@@ -990,8 +990,7 @@ Page({
     write.raw = rawWrite;
     if (this.data.isPreview || this.data.isMock
         || (!this._thoughtSyncPending && !(this._routeState && this._routeState.thoughtCount > 0) && !(this.data.themeBag || {}).stepEggs)) return write();
-    const pendingClaim = this._thoughtSyncPending || Promise.resolve(true);
-    const steps = !pendingClaim.only || this._routeState.thoughtCount > 0 || !!(this.data.themeBag || {}).stepEggs;   // 只有「读过、演过」在路上:等它回来就提交,不为它读步数
+    const pendingClaim = this._thoughtSyncPending || Promise.resolve(true), steps = !pendingClaim.only || this._routeState.thoughtCount > 0 || !!(this.data.themeBag || {}).stepEggs;   // 只有「读过、演过」在路上:等它回来就提交,不为它读步数
     const synced = pendingClaim.then(ok => current() && ok && (!steps || this._syncThoughts([], isCurrent))).catch(() => false);
     // F-R2S-01:微信运动授权/登录/读数回调可能迟迟不回,步数同步最多等这么久,之后照常提交玩家动作。
     let timer = null;
@@ -3867,8 +3866,7 @@ Page({
     fresh.forEach((k) => { this._thoughtClaimed[k] = true; });
     this._syncThoughts(fresh);
   },
-  /** only:掷骰那边只来报读过、演过的(playrun/story/voice.js),不读步数;'now' 是离开页面前,不排队 */
-  _syncThoughts(claim, isCurrent, only) {
+  _syncThoughts(claim, isCurrent, only) {   // only:掷骰那边只来报读过、演过的(playrun/story/voice.js),不读步数;'now' 是离开页面前,不排队
     if (this.data.isPreview || this.data.isMock) return Promise.resolve(true);
     const owner = this._boundPlayOwner(), params = Object.assign({}, this._sessionParams());
     const topicId = this.data.topicId, sessionKey = this._sessionKey(params);
@@ -3886,16 +3884,12 @@ Page({
     const sync = () => {
       if (!current()) return Promise.resolve(false);
       if (!claim.length && !only) this._stepSyncAt = Date.now();
-      const send = (cipher) => {
-      if (!current()) return false;
+      const send = (cipher) => { if (!current()) return false;
       if (cipher === false && !(claim.length && this.data.dice.on)) { releaseClaims(); return false; }
       if (!claim.length && !cipher && !only) return true;       // 未授权运动:继续正常游玩,使用未应验结局
-      const marks = this._voiceMarks && (only || !this.data.allDone) ? this._voiceMarks() : null;   // 走完的局带着步数会被整条拒掉,那时只单独报
-      if (only && !marks) return true;
+      const marks = this._voiceMarks && (only || !this.data.allDone) ? this._voiceMarks() : null; if (only && !marks) return true;   // 走完的局带着步数会被整条拒掉,那时只单独报
       const post = req('/api/play/journey/thought/sync', 'POST', Object.assign({ topicId },
-        params, { claim }, cipher || {}, marks && marks.body), { 'content-type': 'application/json' });
-      if (marks) marks.sent(post);
-      return post.then((res) => {
+        params, { claim }, cipher || {}, marks && marks.body), { 'content-type': 'application/json' }); if (marks) marks.sent(post); return post.then((res) => {
         if (!current()) return false;
         if ((res.code == 200 || res.code == '200') && res.data) {
           const thoughtsNow = () => JSON.stringify((this._routeState && this._routeState.thoughts) || [], (k, v) => (k === 'told' ? undefined : v)), thoughtsBefore = thoughtsNow();   // told 只是记账,不为它重排
@@ -3910,15 +3904,12 @@ Page({
         // 失败:放开这几个的认领标记,下次读到再认领;不弹错 —— 伏笔晚一点出现不影响游玩
         releaseClaims();
         return false;
-      });
-      };
+      }); };
       return (only ? Promise.resolve(send(null)) : this._weRunCipher(current).then(send)).catch(() => { releaseClaims(); return false; });
-    };
-    if (only === 'now') return sync();
+    }; if (only === 'now') return sync();
     // 认领与到站同步串行:先拿到伏笔,再同步步数,最后才提交可能结束本局的动作。
     const before = this._thoughtSyncPending, pending = (before || Promise.resolve(true)).then((ok) => (only ? sync().then(() => ok) : sync()));   // 报读过的没发成,不算前面的认领没成
-    if (only && (!before || before.only)) pending.only = true;
-    this._thoughtSyncPending = pending;
+    this._thoughtSyncPending = pending; if (only && (!before || before.only)) pending.only = true;
     pending.then(() => { if (this._thoughtSyncPending === pending) this._thoughtSyncPending = null; });
     return pending;
   },
