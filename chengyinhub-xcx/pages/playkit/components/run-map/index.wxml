@@ -1,5 +1,5 @@
 <!-- 结局后的路线图。整屏一张 WebGL，画面全在 film.js；收拢的时候画布是透明的，底下是护照 -->
-<view wx:if="{{on}}" class="rm {{reduced ? 'is-still' : ''}} {{ready ? 'is-on' : ''}} {{gone ? 'is-gone' : ''}}" catchtap="onTap" catchtouchmove="noop" aria-role="img" aria-label="{{say}}">
+<view wx:if="{{on}}" class="rm rm-tapsurface {{reduced ? 'is-still' : ''}} {{ready ? 'is-on' : ''}} {{gone ? 'is-gone' : ''}}" hover-class="none" catchtap="onTap" catchtouchmove="noop" aria-role="img" aria-label="{{say}}">
   <canvas type="webgl" id="scene" class="rm__cv" aria-hidden="true" />
   <text wx:if="{{credit}}" class="rm__credit" aria-hidden="true">© OpenStreetMap 贡献者</text>
 </view>

@@ -4,17 +4,17 @@ const { createHand } = require('./hand.js');
 const T = require('./times.js');
 
 const STAMP = '盖章', BACK = '回到票夹';
-const STEPS = [['pass', STAMP], ['press', ''], ['tally', BACK], ['home', '']], SHORT = [['pass', ''], ['tally', BACK], ['home', '']]; // 减弱动态：直接是盖好的
+const STEPS = [['pass', STAMP], ['press', ''], ['tally', BACK], ['home', '']], SHORT = [['pass', ''], ['tally', BACK], ['home', '']], SEEN = [['tally', '']]; // 减弱动态：直接是盖好的；看过的：一直停在那儿，手能翻
 const FRAME = 50;    // 卡了一下也最多往前走这么多毫秒
 const QUIET = 320;   // 快进以后这么久里的第二下不算，免得连点把页翻走
 const TITLE = 260;   // 照片落上去以前这么久，标题先出来
 
-/* book BOOK.md 的那本；clock core/clock.js；at 从哪接着走 {i, t, clock, hold}，不给就从头
+/* book BOOK.md 的那本；clock core/clock.js；at 从哪接着走 {i, t, clock, hold}，不给就从头；seen 看过的，不演，停在盖好章的那一页
    on.frame() 画出第一格了  on.button(字) 出、收按钮  on.title(字 | null)  on.wallet() 票夹那一页的标题和按钮该出来了  on.feel(名字)  on.done() 演完了，停在最后一格
    on.time({name, from, to, worst}) 动的一段从第几毫秒到第几毫秒、最长一格 */
-function createFilm({ book, clock, stiff, still, on, at }) {
-  const steps = still ? SHORT : STEPS, s = { i: 0, t: 0, clock: 0, hold: false, ...at };
-  const hand = createHand({ Z: book.Z, F: book.F, stiff, still, land: () => on.feel('snap') });
+function createFilm({ book, clock, stiff, still, on, at, seen }) {
+  const steps = seen ? SEEN : still ? SHORT : STEPS, s = { i: 0, t: 0, clock: 0, hold: false, ...(seen ? { t: book.ms.tally, clock: T.from.home, hold: true } : null), ...at };
+  const hand = createHand({ Z: book.Z, F: book.F, stiff, still, first: seen, land: () => on.feel('snap') });
   let raf = 0, last = 0, tick = 0, off = false, over = false, shown = false, quiet = 0, btn = null, title, mark = null;
 
   const name = () => steps[s.i][0], long = () => book.ms[name()], turning = () => s.hold && name() === 'tally';

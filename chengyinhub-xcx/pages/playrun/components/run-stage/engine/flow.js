@@ -25,13 +25,13 @@ const WAIT_BALL = { zero: 900, quiz: 1900, hp: 500, sta: 1700 };
 // remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit 把整份状态带给普通页面里的另一个总控，演完 resume 带回来
 // taleDone：故事页记的「结局正文讲完没有」。false 是没讲完，重进先接着讲；不传直接到最后一屏
 // reduced：减弱动态，只影响等多久
-// book：结局讲完接着演护照（故事页给，看过一次的不给）
-function create({ pet = 'peng', remote = false, taleDone, reduced = false, book = false, map = false } = {}) {
+// book：护照。true 没看过，结局讲完接着演；false 看过了，走完的重进直接是翻开、盖好章的那一页；不传当看过，但照样从结局进
+function create({ pet = 'peng', remote = false, taleDone, reduced = false, book = null, map = false } = {}) {
   return {
     run: null, seen: null, pet, lock: '', scene: 'boot', step: '', visit: 0, kind: '', from: null, want: null, quiz: null, resumed: false,
     n: 0, flight: null, queue: [], reading: 0, dirty: false, retry: null, fails: 0, reads: 0, why: '', notice: null, broken: {}, feels: [],
     due: null, rest: '', rested: false, hurt: '', read: '', clean: false, gave: '', reduced, // 归零了等多久来球 | 刚做完题，体力的球先等着 | 题里的东西坏没坏 | 题读到哪、是不是一次答对 | 哪一站的星先演过了
-    remote, taleDone, book: !!book, map: !!map, warm: false, away: false, parked: null, // 出去演了 | 玩家半路返回，等再点
+    remote, taleDone, book, map: !!map, shown: false, warm: false, away: false, parked: null, // 出去演了 | 玩家半路返回，等再点
   };
 }
 
@@ -48,6 +48,7 @@ function go(s, scene, more) {
   s.visit += 1;
   Object.assign(s, { scene, step: '', kind: '', from: null, away: false, parked: null, back: false }, more);
   Object.assign(s, { hurt: '', read: '', clean: false, rested: false });
+  if (scene === 'passport' && !s.run.card) s.dirty = true; // 编号、日期还没到：先出空页，再要一次
   if (scene !== 'quiz') { s.quiz = null; free(s, () => true); }
   if (scene !== 'quiz' && scene !== 'story') Object.assign(s, { due: null, rest: '' });
   if (s.notice && !s.notice.btn) s.notice = null;
@@ -62,6 +63,7 @@ function home(s, first) {
   if (run.phase === 'START') return go(s, 'open');
   if (run.phase === 'POINTS') return go(s, 'points');
   if (run.phase === 'ASK') return go(s, 'duel', { kind: run.end ? 'end' : 'mid', from: s.want ? s.want.from : null, want: null });
+  if (run.phase === 'DONE' && first && s.taleDone !== false && s.book === false) return go(s, 'passport', { want: null, feels: [] });
   if (run.phase === 'DONE' && first && s.taleDone === false) return go(s, 'read', { step: 'text', want: null, feels: [] });
   if (run.phase === 'DONE') return go(s, 'ending', { step: first ? 'last' : 'solo', resumed: !!first, want: null, feels: [] });
   if (ballDue(s) && (s.want || !(s.due || s.rest))) return go(s, 'ball');
@@ -129,7 +131,7 @@ function take(s, run) {
   if (!run.enabled) { s.run = null; turnOff(s); return; }
   let was = s.run;
   if (was && was.sessionId && run.sessionId && was.sessionId !== run.sessionId) { // 换了一局：从头来
-    Object.assign(s, { lock: '', scene: 'boot', parked: null, want: null, quiz: null, feels: [], queue: [], retry: null, notice: null, due: null, rest: '' });
+    Object.assign(s, { lock: '', scene: 'boot', parked: null, want: null, quiz: null, feels: [], queue: [], retry: null, notice: null, due: null, rest: '', warm: false, shown: false, ...(s.book === false ? { book: true } : null) });
     was = null;
   }
   if (was && run.stateVersion < was.stateVersion) return; // 晚到的旧状态
@@ -155,7 +157,7 @@ function pullBack(s, left) {
       s.parked = stay;
       if (left) s.tell.push({ type: 'leave' });
     }
-  } else if (scene === 'ending' || ['card', 'map', 'passport'].includes(scene)) go(s, 'read', { step: scene === 'ending' && step === 'solo' ? 'text' : 'over' });
+  } else if (['ending', 'map', 'passport'].includes(scene)) go(s, 'read', { step: scene === 'ending' && step === 'solo' ? 'text' : 'over' });
   else {
     go(s, 'story', { want: null, parked: stay });
     const at = scene === 'duel' ? !(run[kind] && run[kind].final) && kind : want && want.kind;
@@ -209,7 +211,7 @@ const afterSolo = (s) => {
   go(s, 'read', { step: 'text' }); // 故事页讲结局：照讲，或者换成 lines 里最后一屏放不下的那几段。讲完说一声 ending-bottom
 };
 
-// 有没有护照可演。没有（没走完、画不起来、看过了）就是原来的纪念卡
+// 要不要演。看过了、画不起来就不演：直接是翻开、盖好章的那一页
 const hasBook = (s) => s.book && !!s.run.card && !s.broken['run-passport'];
 
 // 路线图走完了、画不出来：接着去哪由故事页定，见 play-order.js
@@ -242,8 +244,9 @@ const DONE = {
   'story-ending'(s) { if (s.scene !== 'ending') return; if (s.step === 'solo') afterSolo(s); else if (hasBook(s)) s.warm = true; }, // 最后一屏的字停住了，在底下备护照
   'run-feel'(s, d) { s.feels = s.feels.filter((f) => f.id !== d.id); },
   'run-map'(s) { if (s.scene === 'map' && s.step !== 'over') mapped(s); },
-  'run-passport'(s) { if (s.scene === 'passport') s.tell.push({ type: 'passport-done', payload: {} }); },
+  'run-passport'(s) { if (s.scene === 'passport') { s.shown = true; s.tell.push({ type: 'passport-done', payload: {} }); } },
 };
+const shut = (s) => { if (s.shown) Object.assign(s, { book: false, shown: false }); go(s, 'read', { step: 'over' }); };   // 合上回故事。演完过一遍的，再开就是看过的
 
 const ACT = {
   start: (s) => send(s, 'start', { pet: s.pet }),
@@ -260,7 +263,8 @@ const ACT = {
   refresh: (s) => { s.dirty = true; },
   close: (s) => { if (s.scene === 'quiz' && !s.step) s.step = 'back'; }, // 先倒着收回去，收完说 gone
   gone: (s) => { if (s.scene === 'quiz' && s.step === 'back') shutQuiz(s); },
-  memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) { if (hasBook(s)) s.tell.push({ type: 'tale-done', payload: {} }); else go(s, 'card'); } }, // 收下以后去哪由故事页定，见 play-order.js
+  memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) { if (hasBook(s)) s.tell.push({ type: 'tale-done', payload: {} }); else go(s, 'passport'); } }, // 收下以后去哪由故事页定，见 play-order.js
+  back: (s) => PAGE.back(s),
   map(s, { step }) { if (step === 'fail') s.broken = { ...s.broken, 'run-map': true }; else if (step === 'up' && s.scene === 'map' && !s.step) s.step = 'go'; else if (step === 'gone' && s.scene === 'passport') s.step = ''; },
   shown: (s) => { if (s.scene === 'passport' && s.step) s.step = s.step === 'in' ? 'on' : 'out'; }, // 护照备好了放开演，第一格画出来了图再收
   'pet.tap': (s) => { if (s.scene === 'story' && !s.broken['run-pet-mode']) go(s, 'pet', { feels: [] }); },
@@ -293,10 +297,10 @@ const PAGE = {
   free(s) { s.stay = false; if (s.scene === 'points' && s.step === 'stay') home(s); },
   memento: (s) => ACT.memento(s),
   map(s) { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, 'map', { last: s.scene === 'ending' }); },
-  passport(s) { if (s.run.phase === 'DONE' && ['ending', 'read', 'map'].includes(s.scene)) go(s, hasBook(s) ? 'passport' : 'card', { step: s.scene === 'map' && hasBook(s) && !s.broken['run-map'] ? 'in' : '' }); },
+  passport(s) { if (s.run.phase === 'DONE' && ['ending', 'read', 'map'].includes(s.scene)) go(s, 'passport', { step: s.scene === 'map' && !s.broken['run-map'] ? 'in' : '' }); },
   // 左上角、左边缘侧滑、安卓返回键都走这里
   back(s) {
-    if (['card', 'map', 'passport'].includes(s.scene) || (s.scene === 'ending' && s.step === 'last')) go(s, 'read', { step: 'over' });
+    if (['map', 'passport'].includes(s.scene) || (s.scene === 'ending' && s.step === 'last')) shut(s);
     else if (s.scene === 'quiz' && s.step === 'ball') { // 球盖在题上：题和球一起放下，回故事停着
       s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } });
       go(s, 'story', { want: null, parked: { hold: true, at: s.run.road.now } });
@@ -304,7 +308,8 @@ const PAGE = {
     } else if (s.scene === 'quiz') ACT.close(s);
     else if (!OPENING.includes(s.scene) && !IDLE.includes(s.scene) && s.step !== 'leave') quit(s);
   },
-  act: (s, p) => send(s, p.op, p.args), // 故事页自己的几件：hint {stop}、item {do, stop}
+  act: (s, p) => send(s, p.op, p.args), // 故事页自己的几件：hint {stop}、item {do, stop, from}
+  heal: (s) => { if (s.scene === 'story' && s.run.zero.length) go(s, 'ball'); }, // 背包里那一行：作者写了「这一段不弹球」也能进
 };
 
 const PRESS = {
@@ -324,6 +329,8 @@ const PRESS = {
   memento: (s) => ACT.memento(s),
   back: (s) => PAGE.back(s),
   again: (s) => { s.tell.push({ type: 'again' }); },
+  record: (s) => { s.tell.push({ type: 'record' }); },
+  wallet: (s) => DONE['run-passport'](s),
   next(s) { if (s.scene === 'open' && s.step !== 'after') s.step = 'after'; else home(s); },
 };
 
@@ -358,6 +365,7 @@ const ON = {
     if (job.op === 'state' && res.ok && s.parked && s.parked.fresh && s.run) s.parked = { ver: s.run.stateVersion };
     if (!res.ok) { fail(s, again ? { ...again, id } : job, res); return; }
     if (s.notice && (job.op !== 'state' || s.notice.do === 'reread')) s.notice = null;
+    if (job.op === 'state' && s.scene === 'passport' && !s.run.card && !s.dirty) s.notice = { id: `card-${id}`, why: 'card', text: '护照还没拿到', btn: '再试一次', do: 'reread', owed: null };
     if (again && s.run && mark(s.run, again) === again.mark) send(s, again.op, again.args);
   },
   act(s, { name, payload }) {
@@ -408,7 +416,7 @@ function settle(s) {
   if (onBall(s) && b['run-ball'] && !run.zero.length) ballOver(s);
   if (s.scene === 'map' && s.step !== 'over' && b['run-map']) mapped(s);
   if (s.scene === 'passport' && b['run-map']) s.step = '';
-  if (s.scene === 'passport' && b['run-passport']) go(s, 'card');
+  if (s.notice && s.notice.why === 'card' && run.card) s.notice = null;
   if (s.back) return;
   const wait = holding(s) || s.parked && (s.parked.fresh || s.parked.ver === run.stateVersion); // 玩家刚从这一步返回
   if (s.scene === 'story' && wait && run.phase === 'DONE') go(s, 'read', { step: 'text' }); // 结尾其实掷完了

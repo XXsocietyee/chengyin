@@ -1,6 +1,7 @@
 {
   "component": true,
   "usingComponents": {
+    "cy-btn": "/components/cy/btn/index",
     "run-duel": "../run-duel/index",
     "run-open": "../run-open/index",
     "run-points": "../run-points/index",
@@ -10,7 +11,6 @@
     "q-shell": "../q-shell/index",
     "run-feel": "../run-feel/index",
     "story-ending": "../story-ending/index",
-    "run-card": "../run-card/index",
     "run-passport": "../run-passport/index",
     "run-map": "/pages/playkit/components/run-map/index"
   },
