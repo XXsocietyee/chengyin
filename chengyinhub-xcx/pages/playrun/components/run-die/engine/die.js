@@ -13,7 +13,7 @@ const WAITN = {1: .45, 2: .60};
    扔出去 OUT 秒里换成场景的镜头和大小，回到手里 IN 秒换回来。只管画，滚和碰都不知道。z() 是骰子多远；away：在滚、停着；snap：马上换。放图的、平面的两种也用它 */
 const HAND = .33, WIDE = 1.9, OUT = .7, IN = .45;
 function hand(S, B, z) {
-  const V = S.view; let n = B.near = 1; B.small = () => Math.min(1, HAND * V.W * Math.max(4, -z() - V.dz) / (WIDE * RAD * V.f));
+  const V = S.view; let n = B.near = 1; B.small = () => Math.min(1, (B.hold || HAND) * V.W * Math.max(4, -z() - V.dz) / (WIDE * RAD * V.f));
   return (dt, away, snap) => { const to = away ? 0 : 1; n = snap || S.reduced ? to : clamp(to, n - dt / OUT, n + dt / IN); B.near = ease(n); };
 }
 const low = (q, R) => { let m = 0; for (const v of VX) m = Math.min(m, qv(q, v)[1]); return -m * R; };
@@ -21,10 +21,10 @@ const low = (q, R) => { let m = 0; for (const v of VX) m = Math.min(m, qv(q, v)[
 function makeDie(S, o) {
   o = o || {};
   const V = S.view, R = RAD, FL = FLAT(R), D = o.d || V.dist(V.Y(.93)), B = body(S, R, 20), fns = new Set(), home = {x: V.dx, y: FL, z: -V.dz - D};
-  let mode = '', act = null, vel = [0, 0, 0], w = [0, 0, 0], held = 0, hot = 0, ext = null, y = 0, vy = 0, tm = 0, crit = false, off = false, turn = null, back = null, hint = null, aim = null, fed = false, called = null, lift = false; const used = [], near = hand(S, B, () => hint ? hint[2] : B.p[2]), wn = WAITN[B.k.kind];
+  let mode = '', act = null, vel = [0, 0, 0], w = [0, 0, 0], held = 0, hot = 0, ext = null, y = 0, vy = 0, tm = 0, crit = false, off = false, turn = null, back = null, hint = null, aim = null, fed = false, called = null, lift = false, tip = null; const used = [], near = hand(S, B, () => hint ? hint[2] : B.p[2]), wn = WAITN[B.k.kind];
   const az = () => Math.atan2(V.dx - B.p[0], -V.dz - B.p[2]), rest0 = () => B.luck === 5 ? capPose(az()) : pose(B.luck || 20, az());
   const emit = (k, d) => [...fns].forEach(f => f(k, d));
-  const still = () => { hint = null; if (turn) { const q = turn; turn = null; q.res(); } };
+  const still = () => { hint = tip = null; if (turn) { const q = turn; turn = null; q.res(); } };
   B.U.own = 1; B.p = [home.x, FL, home.z]; B.q = pose(20, 0);   // own：你那颗，从等着扔到停稳都是同一套暗刻字
   if (o.luck) { B.setLuck(o.luck, {ms: 0}); B.q = rest0(); }
   if (o.hidden) B.visible = false; else if (!S.reduced) { y = 9; mode = 'drop'; }
@@ -55,7 +55,7 @@ function makeDie(S, o) {
     throw(v, q) {
       if (act || off) return; const inHand = mode === 'held'; still(); back = null; aim = null; held = 0; mode = 'roll'; crit = false; called = null;
       B.light(false); if (wn && B.k.kind === 1) B.U.dimN = .85; B.tint(null); B.tex(null); B.want('heat', .78, 22); B.kick(1); hot = 0; ext = null;
-      act = createRoll(S, B, {v, vel: inHand ? vel : null, w: inHand ? w.slice() : null, field: field(V, {D}), still: S.reduced, crown: true, avoid: avoid(V, others(S)), random: o.random, used, beat: (k, d) => { if (k === 'slow') B.want('heat', .5, 3); if (k !== 'settle') emit(k, d); }});
+      act = createRoll(S, B, {v, vel: inHand ? vel : null, w: inHand ? w.slice() : null, field: field(V, {D}), still: S.reduced, crown: true, avoid: avoid(V, others(S)), random: o.random, used, heft: K.heft, beat: (k, d) => { if (k === 'slow') B.want('heat', .5, 3); if (k !== 'settle') emit(k, d); }});
       act.tense = q && q.tense; K.last = act.log;
     },
     /* 服务器的点数到了。没扔过就先替它扔一下；同一把叫两次，回同一个结果 */
@@ -78,7 +78,7 @@ function makeDie(S, o) {
     luck: (n, q) => B.setLuck(n, q),
     /* 原地转身：1～4 把那一面朝人，5 是五瓣围成的那朵朝人，0 转回 20。转到一半再叫，就从那儿接着转 */
     turn(n, q) {
-      n = clamp(Math.round(+n || 0), 0, 5); if (act || mode === 'held' || mode === 'back') return Promise.resolve(n);
+      n = clamp(Math.round(+n || 0), 0, 5); if (act || mode === 'held' || mode === 'back') return Promise.resolve(n); tip = null;
       const b = n === 5 ? capPose(az()) : pose(n || 20, az()); if (hint) { B.p = hint; hint = null; }
       if (mode === 'rest') { B.light(false); B.tint(null); B.tex(null); mode = ''; } B.face(n || 20); if (turn) turn.res(); turn = null;
       if (S.reduced) { B.q = b; return Promise.resolve(n); }
@@ -98,7 +98,9 @@ function makeDie(S, o) {
     heat(k) { ext = k == null ? null : clamp(k, 0, 1); },
     /* 停着等服务器：一明一暗，0～1；null 收掉 */
     breathe(k) { B.want('heat', k == null ? .12 : .1 + .36 * k, 6); },
-    reset() { if (act) return; B.clear(); B.light(false); B.tint(null); B.tex(null); crit = false; ext = null; called = null; mode = 'rest'; },
+    /* 掷出 1：磕一下，往旁边一歪，光暗下去。歪着不扶，拿起来、再掷才正 */
+    tip() { tip = {t: S.reduced ? 9 : 0, q: B.q.slice()}; B.clear(); B.kick(.6); B.want('lit', .3, 5); B.want('fill', 0, 6); B.want('sm', 0, 6); B.want('heat', 0, 6); B.want('ash', .5, 6); },
+    reset() { if (act) return; tip = null; B.clear(); B.light(false); B.tint(null); B.tex(null); crit = false; ext = null; called = null; mode = 'rest'; },
     free() { if (off) return; off = true; act = null; turn = back = hint = null; fns.clear(); B.free(); }
   };
   B.layer.step = dt => {
@@ -106,6 +108,7 @@ function makeDie(S, o) {
     let up = 0;
     if (turn) { turn.t += dt / turn.d; const u = ease(clamp(turn.t, 0, 1)); B.q = slerp(turn.a, turn.b, u); up = low(B.q, R) - FL; if (mode === '') B.p[1] = FL + up; if (u >= 1) { const q = turn; turn = null; q.res(); } }
     if (back) { back.t += dt / back.d; const u = ease(clamp(back.t, 0, 1)), b = back; arc(B, b.a, b.to, u); B.q = slerp(b.qa, b.qb, u); if (u >= 1) { back = null; mode = ''; B.kick(.6); b.res(); } }
+    if (tip) { tip.t += dt; B.q = qn(qm(qa([0, 0, 1], -.36 * (1 - Math.exp(-tip.t * 6) * Math.cos(tip.t * 13))), tip.q)); B.p[1] = low(B.q, R); }
     if (mode === 'drop') { vy -= 62 * dt; y += vy * dt; if (y <= 0) { y = 0; if (vy < -5) { B.kick(clamp(-vy / 24, .2, 1)); vy *= -.34; } else { vy = 0; mode = ''; } } B.p[1] = FL + y + up; }
     if (mode === 'held') {
       if (aim && !fed) pull(aim, dt); fed = false;

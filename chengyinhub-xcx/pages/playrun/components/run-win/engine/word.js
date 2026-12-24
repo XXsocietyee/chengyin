@@ -4,8 +4,8 @@
 const { lightOf } = require('./skin.js'), { tierOf, ZOOM } = require('./timeline.js'), { contrast, mix, skin } = require('../../../skins/index.js');
 /* 数照网页（docs/delivery/dice-run/guide-numbers.md 第四节）：主字、行高、比分那行、隔多远、离底；矮屏另一组。离底是从屏底算的，和网页同一行；底下那条横杠占 34，44 已经让开了，再高的才另让 */
 const BIGS = { size: 60, base: 44 }, LOW = { size: 46, base: 26, H: 620 }, SUB = 22, LINE = 1.1, GAP = 8, EDGE = 12;   // EDGE：离骰子至少这么远
-/* 掷出 20 写「掷出 20」；落在幸运面上赢的，总数比门槛小，不写几比几，写是幸运救的。规则里没有「掷出 1 直接输」 */
-const textOf = q => { const w = q.ok ? '你赢了！' : '你输了', s = q.crit ? '掷出 20' : q.ok && q.total < q.need ? `掷出 ${q.n}，幸运救场` : `${q.total} 比 ${q.need}`; return { w, s, say: w.replace('！', '') + (s && '，' + s) }; };
+/* 掷出 20 写「掷出 20」；落在幸运面上赢的，总数比门槛小，不写几比几，写是幸运救的。掷出 1 直接输的写「掷出 1」：加上加成可能比门槛还大，写几比几看不懂 */
+const textOf = q => { const w = q.ok ? '你赢了！' : '你输了', s = q.crit ? '掷出 20' : q.fumble ? '掷出 1' : q.ok && q.total < q.need ? `掷出 ${q.n}，幸运救场` : `${q.total} 比 ${q.need}`; return { w, s, say: w.replace('！', '') + (s && '，' + s) }; };
 /* o: {W, H, safe, die, rival, ok, n, total, need, crit, lucky} → {y, size, sub, h}。放不下才缩 */
 function fit(o) {
   const t = tierOf(o), z = ZOOM[t] * (t === 'crit' ? 1.03 : 1) + 0.03, eye = t === 'lucky' || !o.rival ? o.die.y : o.die.y * 0.45 + o.rival.y * 0.55;   // 镜头推得最近的那一刻，骰子底边到哪
