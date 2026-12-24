@@ -2,6 +2,8 @@
 // ph：in 圆长出来 | play 能动 | judge 松手，转回去、开始胀 | wait 胀着等回执 | bad 瘪下去 | hit 胀破 | good 收成一个句号 | done
 const { mix, clamp, ease } = require('../../q-kit/u.js');
 const { breath, sit, demos } = require('../../q-kit/still.js');
+
+const LAND = 0.34;
 const { LX, LW, fit, opt, round, near, big, hang } = require('./type.js');
 const { many } = require('./many.js');
 
@@ -300,7 +302,7 @@ function Dot(o) {
     }
     if (g.many) g.many.step(dt);
     if (g.ph === 'judge' || g.ph === 'wait') {
-      let u = g.tt ? clamp(T / g.tt) : 1;
+      let u = out(T / LAND);             // 转回去、胀起来一起走，LAND 秒停死；什么时候揭晓还照原来的数
       if (S.mat === 'survival') u = Math.floor(u * 7 + 0.3) / 7;
       if (g.ph === 'wait') u = 1;
       g.rot.x = g.r0 * (1 - u);
@@ -309,7 +311,7 @@ function Dot(o) {
       if (v !== tick) { tick = v; if (u < 1) emit('feel', 'touch'); }
       const w = g.ph === 'wait' ? 1 : clamp((T - g.tt) / 0.62);
       // 胀到顶就停住，等久了只有明暗；对和错在回执到之前一模一样
-      g.pk.sw = g.ph === 'wait' ? 1 : out((T - g.tt) / 0.34);
+      g.pk.sw = g.ph === 'wait' ? 1 : out(T / LAND);
       g.breath = g.ph === 'wait' && !o.reduced ? breath(T + 0.6) : null;   // 胀满已经过了 0.6 秒
       if (w >= 1) {
         if (!verdict) { if (g.ph === 'judge') set('wait'); } else {

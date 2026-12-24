@@ -8,7 +8,7 @@ const { buildPage } = require('../../../scripts/dice-shot/page.js');
 const NAMES = ['choice', 'multi', 'image', 'pics', 'spell', 'order', 'match', 'sorting', 'story', 'table'], LOOKS = ['stardust', 'paper', 'survival', 'cyber'];
 const FONT = path.resolve(__dirname, '../../../assets/fonts');
 // 画布没重画的那一帧也要读得到上一帧，不然空对空会量出假的 0；准备那几秒不真画，省时间
-const FAST = () => { const C = HTMLCanvasElement.prototype, get = C.getContext; C.getContext = function (k, a) { return get.call(this, k, /webgl/.test(k) ? Object.assign({}, a, { preserveDrawingBuffer: true }) : a); }; const G = WebGLRenderingContext.prototype, d = G.drawArrays; window.FAST = true; G.drawArrays = function (...a) { if (!window.FAST) d.apply(this, a); }; };
+const FAST = () => { const C = HTMLCanvasElement.prototype, get = C.getContext; C.getContext = function (k, a) { return get.call(this, k, /webgl/.test(k) ? Object.assign({}, a, { preserveDrawingBuffer: true }) : a); }; const G = WebGLRenderingContext.prototype, d = G.drawArrays; window.FAST = true; G.drawArrays = function (...a) { if (!window.FAST || this.getParameter(this.FRAMEBUFFER_BINDING)) d.apply(this, a); }; };
 async function pages(n) {
   const built = buildPage(__dirname), html = built.html || built, s = await new Promise((ok) => { const x = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(html); }).listen(0, '127.0.0.1', () => ok(x)); });
   const b = await Promise.all(Array.from({ length: n }, () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'] })));

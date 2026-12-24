@@ -86,15 +86,17 @@ window.STILL = async (o) => {
   while (SHOT.t - t0 < end) {
     if (!told && SHOT.t - t0 >= o.wait) { told = true; out.told = frames.length; P.judge(); }
     SHOT.clock.adv(F); SHOT.t += F; const cv = canvasOf(), k = P.kid(); if (!cv || !k || P.s.data.st.read) { out.read = Math.round(SHOT.t - t0); await new Promise((r) => { setTimeout(r, 0); }); if (cv && !k) break; }
-    if (cv && k && !P.s.data.st.read) { const s = snap(cv, bg), r = cv.getBoundingClientRect(), ph = document.getElementById('phone').getBoundingClientRect(), q = chosen(P, name); if (q) q[1] -= r.top - ph.top; if (!s.some((v) => v !== s[0])) throw new Error('画布是空的'); frames.push({ t: SHOT.t - t0, s, q }); }
+    if (cv && k && !P.s.data.st.read) { const s = snap(cv, bg), r = cv.getBoundingClientRect(), ph = document.getElementById('phone').getBoundingClientRect(), q = chosen(P, name); if (q) q[1] -= r.top - ph.top; if (!told && !s.some((v) => v !== s[0])) throw new Error('画布是空的'); frames.push({ t: SHOT.t - t0, s, q }); }
     dom().forEach((v, i) => { side = Math.max(side, Math.abs(v - d0[i])); }); await new Promise((r) => { setTimeout(r, 0); });
     // 不攒太多：每帧只留和上一帧的差，等结果那一段另和交卷前一刻比
     const n = frames.length; if (n > 1) { const a = frames[n - 2], b = frames[n - 1]; if (a.s && b.s && a.s.w === b.s.w && a.s.h === b.s.h) { b.w = shift(a.s, b.s, null); b.c = b.q ? shift(a.s, b.s, b.q) : b.w; } else { b.w = [0, 0]; b.c = [0, 0]; } if (told && n - 2 >= out.told) a.s = null; }
   }
   const T = out.told == null ? frames.length : out.told, W = frames.slice(0, T), last = W[W.length - 1];
-  // 等的时候：和回执到的前一帧比。停死 = 最后一次还差 0.05 像素以上的时刻
+  // 等的时候。停死 = 最后一次还差 0.05 像素以上的时刻
   if (o.wait > 1000 && last) {
-    const D = W.map((f) => (f.s && last.s ? { t: f.t, w: shift(last.s, f.s, null), c: shift(last.s, f.s, last.q) } : null)).filter(Boolean), big = (f) => Math.max(...f.w.concat(f.c).map(Math.abs));
+    // 0.6 秒以后有明暗：拿亮度一样的那一刻来比（明暗 0.6 秒起、2.618 秒一个来回，前后对称），省得把变暗当成挪
+    const near = (t) => W.reduce((x, f) => (Math.abs(f.t - t) < Math.abs(x.t - t) ? f : x), W[0]), ref = (t) => (out.kind === 'choice-dot' && name === 'choice' ? last : t <= 820 ? near(592) : near(3818 - t));
+    const D = W.map((f) => { const r = ref(f.t); return f.s && r.s ? { t: f.t, w: shift(r.s, f.s, null), c: shift(r.s, f.s, last.q) } : null; }).filter(Boolean), big = (f) => Math.max(...f.w.concat(f.c).map(Math.abs));
     const mv = D.filter((f) => big(f) > 0.05).pop(); out.stop = mv ? Math.round(mv.t) : 0;
     const L = D.filter((f) => f.t >= (P.s.data.kind === 'choice-dot' || out.kind === 'choice-dot' ? 1400 : 600)), top = (p, i) => Math.max(0, ...L.map((f) => Math.abs(f[p][i]))); Object.assign(out, { waitX: top('c', 0), waitY: top('c', 1), allX: top('w', 0), allY: top('w', 1), pts: D.map((f) => [Math.round(f.t), +f.c[0].toFixed(2), +f.c[1].toFixed(2)]) });
   }
