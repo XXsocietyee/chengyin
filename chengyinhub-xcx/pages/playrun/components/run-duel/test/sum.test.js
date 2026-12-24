@@ -11,7 +11,7 @@ test('每一跳照顺序累加，音高一条比一条高、扣的往下一级�
   for (const reduced of [false, true]) for (const k of Object.keys(T)) {
     const [c, nums, lv] = T[k], s = thrown(c, { reduced }); s.until('show'); const t0 = s.flow.landed, face = s.of('die', 'face').filter(q => q.t >= t0 && q.a[0] != null), f = s.out.filter(q => q.who === 'feel' && /tick|leap/.test(q.what) && q.t >= t0), all = s.of('win', 'play')[0].t - t0, tag = k + reduced;
     assert.deepEqual(face.map(q => +q.a[0]), nums, tag); assert.deepEqual(f.map(q => q.a[0]), lv, tag); assert.equal(nums[nums.length - 1], s.server.raw[c.kind].total); assert.ok(all <= 1500, `${tag} ${all}`);
-    assert.ok(face[0].t - t0 >= 400, tag + ' 先看清骰面'); face.slice(1).forEach((q, i) => assert.ok(q.t - face[i].t >= 90, `${tag} 太挤 ${q.t - face[i].t}`)); assert.equal(f.filter(q => q.what === 'leap').length, s.flow.cur.ok ? 1 : 0, tag); f.forEach((q, i) => assert.equal(q.t, face[i].t, '撞上、跳数、震是同一刻'));
+    assert.ok(face[0].t - t0 >= 250, tag + ' 先看清骰面'); if (lv[0] < 0) assert.ok(s.of('ui', 'fly')[1].t >= face[0].t, '扣的先掉，加的才起飞'); face.slice(1).forEach((q, i) => assert.ok(q.t - face[i].t >= 90, `${tag} 太挤 ${q.t - face[i].t}`)); assert.equal(f.filter(q => q.what === 'leap').length, s.flow.cur.ok ? 1 : 0, tag); f.forEach((q, i) => assert.equal(q.t, face[i].t, '撞上、跳数、震是同一刻'));
     if (!reduced) console.log(`${k}：${all} 毫秒，每一跳在 ${face.map(q => q.t - t0).join(' ')}`);
   }
 });

@@ -5,7 +5,7 @@ const { path } = require('./path.js'), { home } = require('./ease.js'), { layout
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), px = v => Math.round(v * 10) / 10 + 'px';
 /* UP、UPLOW：你那颗骰子最低到离底多高，矮屏另一个。
    加成那几条写在宠物右边、它那颗上面，一条是图形、原因、「+2」：离右边多远、最宽占屏幕几成、图形和数字一共几个字宽、两条隔多远；放不下就只留 FEW 条往上滚，掷之前 TURN 毫秒滚一条，滚一遍 */
-const UP = 144, UPLOW = 122, RIGHT = 12, WIDE = 0.375, SIDE = 4.1, LEAD = 6, FEW = 3, TURN = 1100;
+const UP = 144, UPLOW = 122, RIGHT = 11, WIDE = 0.36, SIDE = 4, LEAD = 6, FEW = 3, TURN = 1100;
 
 function createUi(o) {
   const { W, H, safe, look, clock, set, icons } = o, still = !!o.reduced, go = path(look);
@@ -17,7 +17,7 @@ function createUi(o) {
   const mid = H - safe - (H < 620 ? UPLOW : UP);
   /* rows 是几条：为什么掷两颗在最上面（lead 是 1），后面是加成。at 是加到第几条，adding：正在加；to 是最下面露着的那条 */
   const lid = Math.max(o.top || 0, o.cap ? o.cap.bottom + 4 : 0);
-  let rows = [], lead = 0, at = -1, adding = false, to = 0, fs = 15, lh = 20, room = 0, all = true, base = 0, roll = 0, wide = 0;
+  let rows = [], lead = 0, at = -1, adding = false, to = 0, fs = 14, lh = 20, room = 0, all = true, base = 0, roll = 0, wide = 0;
   const span1 = (a, b) => rows.slice(a, b + 1).reduce((n, q) => n + q.h, 0), many = () => Math.min(FEW, rows.length);
   function lay() {
     const n = rows.length; all = span1(0, n - 1) <= room; if (all) to = n - 1; else if (adding) to = Math.max(at, many() - 1);
@@ -45,7 +45,7 @@ function createUi(o) {
     big(q) { put('big', q ? word(Object.assign({ W, H, safe }, q)) : last.big ? Object.assign({}, last.big, { cls: last.big.cls + ' off' }) : null); },
     row(list, q) {
       lead = q ? 1 : 0; const l = (q ? [q] : []).concat(list.map(b => ({ t: b.label, n: (b.n < 0 ? '−' : '+') + Math.abs(b.n), up: b.n > 0, src: icons(b), k: b.k })));
-      fs = Math.max(12, Math.min((W < 350 ? 13 : 15) * big(), W * WIDE / (SIDE + Math.min(6, Math.max(3, ...l.map(b => len(b.t))))))); lh = Math.round(fs * 1.3); fs = Math.round(fs * 10) / 10; wide = 0;
+      fs = Math.max(12, Math.min((W < 350 ? 13 : 14) * big(), W * WIDE / (SIDE + Math.min(6, Math.max(3, ...l.map(b => len(b.t))))))); lh = Math.round(fs * 1.3); fs = Math.round(fs * 10) / 10; wide = 0;
       rows = l.map((b, i) => { const t = even(b.t, W * WIDE / fs - SIDE), n = t.split('\n'), w = (Math.max(...n.map(len)) + SIDE) * fs; wide = Math.max(wide, w); return Object.assign(b, { id: i, t, w, h: n.length * lh + LEAD }); });
       adding = false; to = many() - 1; roll = 0; put('why', rows.map(({ id, t, n, up, src }) => ({ id, t, n, up, src }))); put('whySize', `font-size:${fs}px;line-height:${lh}px`); put('icon', Math.round(fs * 1.25)); put('bits', list.map((b, i) => ({ id: i, src: l[i + lead].src, n: l[i + lead].n, x: 0, y: 0 }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); lay();
     },

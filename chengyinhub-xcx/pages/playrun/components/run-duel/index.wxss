@@ -48,13 +48,13 @@
 
 .dz__foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 0 24px 34px; }   /* 不写 pointer-events: none：手机上那样写，里面的按钮按不动。按在空的地方照样冒到根上去 */
 /* 加成那几条，宠物右边、它那颗上面：图形、原因、「+2」。每条放哪、多大字由 engine/ui.js 算。加的是实的一块，扣的是空的一圈 */
-.dz__why { position: absolute; right: 12px; width: 60%; height: 300px; transition: opacity .2s; pointer-events: none; }
+.dz__why { position: absolute; right: 11px; width: 60%; height: 300px; transition: opacity .2s; pointer-events: none; }
 .dz__why.off { opacity: 0; }
 .dz__wy { position: absolute; right: 0; bottom: 0; display: flex; flex-direction: row; align-items: center; color: var(--how); font-weight: 700; text-align: right; text-shadow: 0 1px 4px var(--low); transition: transform .14s ease-out, opacity .12s linear; } /* ds-ok */
 .dz--reduced .dz__wy { transition: none; }
-.dz__wi { flex-shrink: 0; margin-right: 4px; }
+.dz__wi { flex-shrink: 0; margin-right: 3px; }
 .dz__wt { white-space: pre; }
-.dz__wn { flex-shrink: 0; margin-left: 6px; padding: 0 5px; border: 1.5px solid var(--how); border-radius: 11px; white-space: nowrap; }
+.dz__wn { flex-shrink: 0; margin-left: 5px; padding: 0 5px; border: 1.5px solid var(--how); border-radius: 11px; white-space: nowrap; }
 .dz__wn.up { background: var(--how); color: var(--popc); text-shadow: none; }
 /* 飞进骰子的那一份：平时看不见，飞的时候才出来 */
 .dz__bit { position: absolute; z-index: 6; display: flex; flex-direction: row; align-items: center; justify-content: center; width: 80px; height: 34px; margin: -17px 0 0 -40px; opacity: 0; pointer-events: none; }

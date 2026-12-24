@@ -96,6 +96,7 @@ two('原因', [{ shot: '掷之前' }]); two('原因多', [{ shot: '掷之前' }]
 two('扣', [{ shot: '掷之前' }, ...cast('roll'), { wait: 2650 }, { shot: '扣和加' }, { wait: 1800 }, { shot: '演完' }]);
 /* 加成一条条来：net 200 毫秒回，之后按落定算 */
 ['三条', '七条', '一条'].forEach(k => two(k, [{ shot: '掷之前' }, ...cast('roll'), { wait: 2300 }, ...Array.from({ length: 24 }, (_, i) => [{ wait: 100 }, { shot: 'z' + String(i).padStart(2, '0') }]).flat()]));
+scenes['七条大字'] = Object.assign({}, scenes['七条'], { wx: { getAppBaseInfo: () => ({ SDKVersion: '3.7.0', fontSizeSetting: 21 }) } });
 two('掷出1', [...cast('roll'), { wait: 2350 }, { shot: '愣住' }, { wait: 450 }, { shot: '乐了' }, ...late]);
 two('差一点', [...cast('roll'), ...late, { tap: '.add' }, { wait: 160 }, { shot: '飞过去' }, { expect: 'act', type: 'nudge' }, { server: reply }, { wait: 700 }, { shot: '补了一点' }, { tap: '.add' }, { expect: 'act', type: 'nudge' }, { server: reply }, { wait: 1700 }, { shot: '补够了' }]);
 two('差一点没体力', [...cast('roll'), ...late]);
