@@ -25,7 +25,7 @@ const app = getApp();
 const discoverNav = require('../../utils/discover-nav.js');
 const bgTracker = require('../../utils/location/bg-tracker.js');
 const ROUTE_COPY_RETRY_MS = 30000;
-const diceRun = require('./utils/dice-run.js'); const diceCover = require('./utils/dice-cover.js'); const dicePlain = require('./utils/dice-plain.js'); const playOrder = require('./utils/play-order.js'); const playQuiz = require('./utils/play-quiz.js'); let playNetOk = null;   // r17-L21 自检 8:本页挂的「服务端回了话」回调(req 任一次不是 netFail 就叫它,清离线副本态)
+const diceRun = require('./utils/dice-run.js'); const diceCover = require('./utils/dice-cover.js'); const dicePlain = require('./utils/dice-plain.js'); const tap = require('./utils/tap.js'); const playOrder = require('./utils/play-order.js'); const playQuiz = require('./utils/play-quiz.js'); let playNetOk = null;   // r17-L21 自检 8:本页挂的「服务端回了话」回调(req 任一次不是 netFail 就叫它,清离线副本态)
 let playLocationOwnerSequence = 0; // 每次实际持有使用独立key，旧页面不能释放新会话。
 const analytics = require('../../utils/analytics.js'); const actionReady = require('./utils/action-ready.js'); const netStamp = () => JSON.stringify([app.getUserID && app.getUserID(), app._loginEpoch || 0]), lane = require('./utils/net-lane.js').createLane(netStamp, analytics), ready = actionReady.createReady(netStamp), askContext = q => req('/api/play/action-context', 'GET', q, undefined, true);   // 谁先发、动作的上下文先备好
 const { activityShareFromEvent } = require('../../utils/activity-share.js');
@@ -6955,7 +6955,7 @@ Page({
   arrive(nodeId, via) {
     if (!this._isPlayAccountCurrent()) return;
     if (this.data.isPreview || this.data.isMock) { this.onComplete(nodeId, {}); return; }
-    if (!this.beginArrivalWrite()) return;
+    if (!this.beginArrivalWrite()) { tap.busy(this, 'arrive'); return; }
     const that = this;
     const loc = this._loc || {};
     const context = this._beginRouteWriteContext('_arrivalWrite');
@@ -6964,14 +6964,14 @@ Page({
     let committed = false;
     let notSent = false;
     // 完成请求在伏笔/步数同步之后才生成,带上同步后的路线版本。
-    this._withThoughtSync(() => {
+    tap.wait(this, 'arrive', this._withThoughtSync(() => {
       if (!isCurrent()) return Promise.resolve({ obsolete: true });
       const located = arrivalReading.timestampOf(loc);   // §23.2:只带真实采样时刻,缺了就不带(旧指纹不变)
       const payload = this._routeWritePayload('arrive', nodeId, Object.assign({ nodeId, longitude: loc.longitude, latitude: loc.latitude,
         accuracy: playAccuracy.accuracyOf(loc) }, located ? { locationTimestamp: located } : {}, this._startModeParams()));   // CG-ALL-11 startMode / altStationId
       arrivalRequestId = payload.routeActionId;
       return req('/api/play/arrive', 'POST', payload);
-    }, isCurrent)
+    }, isCurrent))
       .then((r) => {
         // L01-022:先别放行。成功分支里抛错时,catch 还要能认出这次写入仍是当前这一次。
         if (!isCurrent() || (r && r.obsolete)) return;
@@ -7026,7 +7026,7 @@ Page({
     if (this.data.isPreview || this.data.isMock) { this.onComplete(nodeId, {}); return; }
     const that = this;
     const isGame = source === 'game';
-    if (isGame ? !this.beginGameWrite() : !this.beginArrivalWrite()) return;
+    if (isGame ? !this.beginGameWrite() : !this.beginArrivalWrite()) { tap.busy(this, isGame ? 'answer' : 'arrive'); return; }
     const attempt = isGame ? { type: 'gameCheckin', nodeId, code, viewContext: this._legacyGameContext() } : null;
     const retryAttempt = this._retryGameAttempt || null;
     const extra = { nodeId, code, registrationId: this.data.regId || undefined };   // 点击时的输入,同步期间不变
@@ -7034,14 +7034,14 @@ Page({
     const isCurrent = () => this._isRouteWriteContextCurrent(context) && (!isGame || this._isLegacyGameCurrent(attempt.viewContext));
     let committed = false;
     let notSent = false;
-    this._withThoughtSync(() => {
+    tap.wait(this, isGame ? 'answer' : 'arrive', this._withThoughtSync(() => {
       if (!isCurrent()) return Promise.resolve({ obsolete: true });
       // 完成请求在伏笔/步数同步之后才生成,带上同步后的路线版本。
       const payload = isGame ? this._legacyGameWritePayload('gameCheckin', 'checkin', nodeId, extra, retryAttempt)
         : this._routeWritePayload('checkin', nodeId, extra);
       if (attempt) attempt.payload = payload;
       return req('/api/play/checkin', 'POST', payload);
-    }, isCurrent)
+    }, isCurrent))
       .then((r) => {
         // L01-022:先别放行。成功分支里抛错时,catch 还要能认出这次写入仍是当前这一次。
         if (!isCurrent() || (r && r.obsolete)) return;
@@ -7726,18 +7726,18 @@ Page({
       this._locateThen(() => this.submitGame());   // 授权后用原答案接着提交
       return;
     }
-    const write = this._openGameWrite(); if (!write) return;
+    const write = this._openGameWrite(); if (!write) { tap.busy(this, 'answer'); return; }
     const { viewContext, retryAttempt, context, isCurrent } = write;
     let committed = false;
     let notSent = false;
     const attempt = { type: 'answer', nodeId: g.nodeId, answer, viewContext }; this._noteMine(g.nodeId, this._legacyMine(g, answer));   // STORY-FLOW 1211:完成卡写「你的答案」
     const that = this;
-    this._withThoughtSync(() => {
+    tap.wait(this, 'answer', this._withThoughtSync(() => {
       const fix = located && this._loc ? { longitude: this._loc.longitude, latitude: this._loc.latitude, accuracy: this._loc.accuracy } : {};
       attempt.payload = this._legacyGameWritePayload('answer', 'answer', g.nodeId, Object.assign({ nodeId: g.nodeId, answer }, this._startModeParams(), fix), retryAttempt);
       // 作答的每种结果(答错 / 未到 50 米 / 业务拒绝 / 未送达)都在题卡里就地写明,不再额外弹全局 toast(实走复核:同一句话出现两遍)
       return req('/api/play/answer', 'POST', attempt.payload, undefined, true);
-    }, isCurrent)
+    }, isCurrent))
       .then((r) => {
         // L01-022:先别放行。成功分支里抛错时,catch 还要能认出这次写入仍是当前这一次。
         if (!isCurrent()) return;
