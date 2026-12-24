@@ -771,7 +771,7 @@ function methods(req) {
 function gainCards(prev, next) {
   if (!prev || !(prev.items || prev.pendingRows)) return [];
   const had = new Set((prev.items || []).concat(prev.pendingRows || []).map(i => String(i.id)));
-  const fresh = rows => (rows || []).filter(i => !had.has(String(i.id)));
+  const fresh = rows => (rows || []).filter(i => !had.has(String(i.id)) && !i.part);   // 零件挖到那一下宠物模式自己弹过了
   const card = (x, s) => { const name = x.name || '物品'; return { g: String(name).slice(0, 1), t: '获得 ' + name, s, k: Date.now() }; };
   return fresh(next.items).map(x => card(x, (x.effectText || '随身物资') + ' · 已装进背包')).concat(fresh(next.pendingRows).map(x => card(x, '背包满了，先放在待领取')));
 }

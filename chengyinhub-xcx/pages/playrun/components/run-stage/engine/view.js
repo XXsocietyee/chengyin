@@ -32,6 +32,7 @@ const MARK = {
   heal: (r) => `${r.heals.hp}-${r.heals.sta}`,
   deed: (r, a) => r.deeds.includes(a.stop),
   touch: (r, a) => (r.touched || []).some((t) => t.stop === a.stop),
+  take: (r, a) => (r.items || []).some((i) => i.from === 'part' && i.stop === a.stop),
   side: (r) => (r.side ? r.side.tries : ''),
   check: (r, a) => judgeSeq(r, a.stop),
   hint: (r) => r.swaps,

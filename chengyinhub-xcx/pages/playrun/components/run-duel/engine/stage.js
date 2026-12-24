@@ -86,6 +86,8 @@ function createStage(o) {
   let age = 0, low = still ? 0 : (H - 350) * 0.1;
   let cz = 0, cx = 0, hot = 0.1, hotTo = 0.1, foe = 0, foeTo = kind === 'end' ? 0 : 0.8, finger = null, burnHold = false;
   const here = () => die.at();
+  /* 从正文飞来的那颗到了：等它真从屏上没了，亮的这颗再出来。不等的话手机上两颗叠着，灰的盖住金的。最多等 240 毫秒 */
+  let wait0 = false; const dock = () => { wait0 = true; const up = () => { if (!wait0) return; wait0 = false; if (seenDie && !off && !gone) die.show(); }; ui.dot(null); ui.flush(up); later(240, up); };
   /* 停稳以后，镜头去哪儿都先看骰子会不会贴边 */
   let landed = false, bring = null; const cam = (z, x) => { cz = z; cx = landed ? keep(W, view.f, -die.pos.z, die.pos.x, z < 0 ? z : Math.max(z, view.dz), x) : x; }, rest = () => { landed = true; cam(cz, cx); if (still) view.dx = cx; else bring = { a: view.dx, t: 0 }; };
   const more = q => { const c = flow.cur; if (c && c.other) { twin(); q.other = c.other; } return q; }; const used = {}; const DO = {
@@ -93,7 +95,7 @@ function createStage(o) {
     cam: { to: (z, x) => cam(z, x) },
     rival: { heat: v => { foeTo = v; }, hop: v => rival.hop(v), _() {} },
     die: {
-      gone: () => { broke = true; seenDie = false; show(die, false); melt = { k: 0, ms: 0 }; show(rival, false); lamp.off(); }, heat: v => { hotTo = v; }, show: () => { seenDie = true; die.show(); }, drop: () => { die.abort(); }, face: (t, q) => { face1 = t; die.face(t, q); }, reset: () => { face1 = null; die.reset(); }, kick: v => { hot = v; if (die.body && die.body.kick) die.body.kick(0.8); },
+      gone: () => { broke = true; seenDie = false; show(die, false); melt = { k: 0, ms: 0 }; show(rival, false); lamp.off(); }, heat: v => { hotTo = v; }, show: () => { seenDie = true; if (!wait0) die.show(); }, drop: () => { die.abort(); }, face: (t, q) => { face1 = t; die.face(t, q); }, reset: () => { face1 = null; die.reset(); }, kick: v => { hot = v; if (die.body && die.body.kick) die.body.kick(0.8); },
       throw: (v, q) => { landed = false; rollAt = clock.now(); shuf = 0; air.n = air.hand = 0; if (!still) busy = 0; face1 = null; die.throw(v, q); },
       pair: () => twin(), tip: () => { if (die.tip) die.tip(); else (die.flat || {}).rot = 60 * (die.body.angle = 0.3); },
       land: (n, q) => (more(q), die).land(n, q).then(r => { if (off || gone) return; grit.calm(); rest(); if (!still && !theirs) pose.x = HOME[1] - 0.95; flow.settled(r); }), abort: () => { const p = die.abort(); if (p && p.then) p.then(() => !off && !gone && flow.back()); },
@@ -125,8 +127,8 @@ function createStage(o) {
       hold: () => nudge && nudge.pause(), free: () => nudge && nudge.resume(), done: () => { if (nudge) nudge.done(); nudge = null; }
     },
     ui: {
-      say: (t, ms) => ui.say(t, ms), big: d => ui.big(d && Object.assign({}, d, { die: here(), rival: rival.at(), look, pal })), fly: (i, ms) => ui.fly(i, ms, here), burn: (n, gap, ms, many) => ui.burn(n, gap, ms, here, many), spark: ms => ui.spark(ms, here),
-      arrive: ms => { const q = here(); ui.arrive(from, { x: q.x, y: q.y + low, z: die.size }, ms); }, arrived: () => ui.dot(null), regrab: () => { burnHold = false; if (finger) take(finger); },
+      say: (t, ms) => ui.say(t, ms), big: d => ui.big(d && Object.assign({}, d, { die: here(), rival: rival.at(), look, pal })), fly: (i, ms) => ui.fly(i, ms, here, rival.at()), burn: (n, gap, ms, many) => ui.burn(n, gap, ms, here, many), spark: ms => ui.spark(ms, here),
+      arrive: ms => ui.arrive(from, () => { const q = here(); return { x: q.x, y: q.y + low, z: die.size }; }, ms), arrived: dock, regrab: () => { burnHold = false; if (finger) take(finger); },
       cast: () => { ui.calm(); ui.cast(); touched.fire(); }, retry: v => guide.retry(v), _: (...a) => { const m = a.pop(); if (ui[m]) ui[m](...a); }
     }
   };

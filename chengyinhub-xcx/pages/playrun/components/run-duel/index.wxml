@@ -38,7 +38,7 @@
       </block>
     </view>
   </view>
-  <view wx:for="{{bits}}" wx:key="id" class="dz__bit {{fly[index] && !used[index] ? 'on' : ''}}" style="left:{{item.x}}px;top:{{item.y}}px;{{fly[index]}}" aria-hidden="{{true}}"><image class="dz__ic" src="{{item.src}}" mode="aspectFit" /><text class="dz__plus">{{item.n}}</text></view>
+  <view wx:for="{{bits}}" wx:key="id" class="dz__bit {{fly[index] && !used[index] ? 'on' : ''}}" style="left:{{item.x}}px;top:{{item.y}}px;{{fly[index]}}" aria-hidden="{{true}}"><image class="dz__ic" src="{{item.src}}" mode="aspectFit" /></view>
   <view wx:for="{{stars}}" wx:key="id" class="dz__fly" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.d}}px;height:{{item.d}}px;margin:{{-item.d / 2}}px"><image class="dz__flyic" style="{{starFly[index]}}" src="{{spark ? art.luck2 : many ? art.sta : art.star}}" /></view>
   <view wx:if="{{dotOn}}" class="dz__dot top {{dotCls}}" style="{{dotStyle}}"><image class="dz__d20" src="{{dotSrc || art[dotCls || 'n']}}" /><text class="dz__num" style="{{dotInk}}">{{dotNum}}</text></view>
   <image wx:for="{{art2}}" wx:key="k" class="dz__pre" src="{{item.src}}" data-k="{{item.k}}" bindload="onLetter" aria-hidden="{{true}}" />

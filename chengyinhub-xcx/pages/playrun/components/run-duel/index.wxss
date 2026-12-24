@@ -57,10 +57,9 @@
 .dz__wn { flex-shrink: 0; margin-left: 5px; padding: 0 5px; border: 1.5px solid var(--how); border-radius: 11px; white-space: nowrap; }
 .dz__wn.up { background: var(--how); color: var(--popc); text-shadow: none; }
 /* 飞进骰子的那一份：平时看不见，飞的时候才出来 */
-.dz__bit { position: absolute; z-index: 6; display: flex; flex-direction: row; align-items: center; justify-content: center; width: 80px; height: 34px; margin: -17px 0 0 -40px; opacity: 0; pointer-events: none; }
+.dz__bit { position: absolute; z-index: 6; width: 30px; height: 30px; margin: -15px 0 0 -15px; opacity: 0; pointer-events: none; }
 .dz__bit.on { opacity: 1; }
-.dz__ic { flex-shrink: 0; width: 30px; height: 30px; }
-.dz__plus { margin-left: 3px; color: var(--how); font-size: 24px; line-height: 34px; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 4px var(--low); } /* ds-ok */
+.dz__ic { width: 30px; height: 30px; }
 /* 它那颗旁边挂的「+4」：骰子上最多 20，门槛更高就挂在外面 */
 .dz__more { position: absolute; left: 0; top: 0; z-index: 2; color: var(--how); font-weight: 800; white-space: nowrap; text-shadow: 0 1px 4px var(--low); pointer-events: none; } /* ds-ok */
 .back .dz__more { opacity: 0; transition: opacity .2s linear; }

@@ -18,7 +18,8 @@ function road(run, { way, ...m } = {}) {
   const l = m.leg || run.leg;
   if (!l) return run.road && run.road.over ? { ...m, over: true } : m;
   const done = (run.deeds || []).includes(l.stop);
-  return { ...m, leg: { arrived: !way || way.m == null, ...l, ...(l.paper && !l.carry ? { carry: l.paper } : {}), ...(done ? { got: true, done: true } : {}), ...way } };
+  const have = (run.items || []).some((i) => i.from === 'part' && i.stop === l.stop); // 挖到的已经在背包里：重进、换一台手机都不再挖一遍
+  return { ...m, leg: { arrived: !way || way.m == null, ...l, ...(have ? { got: true } : {}), ...(l.paper && !l.carry ? { carry: l.paper } : {}), ...(done ? { got: true, done: true } : {}), ...way } };
 }
 
 function dress(part, run, page = {}) {

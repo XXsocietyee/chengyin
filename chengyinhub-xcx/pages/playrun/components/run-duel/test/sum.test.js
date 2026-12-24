@@ -48,3 +48,11 @@ test('它那颗：大于 20 写 18，旁边挂差的，合起来还是门槛；�
   const { deal: film } = require('./drawn.js'), x = film(CASES['end-win'], { by: 'film', look: 'paper', pal: 'default' }); await x.until('wait'); assert.equal(x.s.scene.film, true); assert.equal(x.s.rival.n, 18); assert.equal(x.view.more, '+4'); x.free();
   const v = createServer(CASES['end-lose']); v.act('roll', { at: 'end' }); const y = rig({ kind: 'end', run: v.state(), net: (t, p) => ({ ms: 200, run: v.act(t, p) }) }); await y.until('ask'); await y.go(64); assert.equal(y.s.rival.n, 18); assert.equal(y.view.more, '+4', '重进'); y.s.flow.again(); await y.until('wait'); await y.go(200); assert.equal(y.view.more, '+4', '再掷'); y.free();
 });
+test('飞过去的图形从自己那一条出来，走在它那颗左边：四套走法都不压到「18」「+4」', async () => {
+  const at = (v, i) => { const m = /translate\(([-\d.]+)px,([-\d.]+)px/.exec(v.fly[i]); return m && !v.used[i] ? [v.bits[i].x + +m[1], v.bits[i].y + +m[2]] : null; };
+  for (const look of ['stardust', 'paper', 'survival', 'cyber']) for (const [W, H] of [[320, 568], [390, 844]]) {
+    const x = deal(MORE['七条'], { W, H, look }); await x.until('wait'); x.s.flow.cast([0, -1]); await x.until('sum'); let seen = 0;
+    while (x.s.flow.st === 'sum') { await x.go(16); const f = x.s.rival.at(); (x.view.fly || []).forEach((_, i) => { const p = at(x.view, i); if (!p) return; seen++; assert.ok(Math.hypot(p[0] - f.x, p[1] - f.y) >= f.r + 10 && (p[0] + 12 <= f.x + f.r * .8 || p[1] + 12 <= f.y - f.r), `${look} ${W} 第 ${i} 条 ${p} 压到 ${f.x} ${f.y} ${f.r}`); }); }
+    assert.ok(seen > 20, look + seen); x.free && x.free();
+  }
+});

@@ -2,6 +2,8 @@
 const { petOf } = require('../../core/pet.js');
 const { statRows, nameOf, hpLine } = require('./stat.js');
 
+const { src } = require('../run-pet-mode/art.js');
+
 const CAP = 6; // 合同第 3 节
 const TIP = { tea: '走累了喝一口。', plaster: '磕到碰到的时候用。' };
 const list = (v) => v || [];
@@ -28,9 +30,9 @@ const ORDER = { now: 0, wait: 1, done: 2 };
 function bag(base, run, { nodes, chapterId, art }) {
   const stops = walk(run, nodes);
   const mine = run.items.map((i) => {
-    const fx = i.stat ? `${nameOf(i.stat, base.names)} +${i.d}` : '纪念品，不能使用';
-    return { id: idOf(i), in: i.in, name: i.name, initial: i.name[0], image: i.img, art: i.img ? '' : art(i.name), fx, effectText: fx, content: TIP[i.id],
-      from: nameAt(stops, i.stop).slice(0, 8), slotCost: 1, canUse: !!i.stat, canDiscard: true, canClaim: true };
+    const part = i.from === 'part', fx = i.stat ? `${nameOf(i.stat, base.names)} +${i.d}` : part ? `第 ${i.stop} 站用` : '纪念品，不能使用'; // part：宠物路上挖到的零件，丢不掉、用不了
+    return { id: idOf(i), in: i.in, name: i.name, initial: i.name[0], image: i.img || (part ? src(null, `p:${i.id}`) : undefined), art: i.img || part ? '' : art(i.name), fx, effectText: fx, content: TIP[i.id],
+      from: nameAt(stops, i.stop).slice(0, 8), slotCost: 1, canUse: !!i.stat, canDiscard: !part, canClaim: true, ...(part && { part }) };
   });
   const own = base.inventoryEnabled ? base : {};
   const notes = [run.clue, run.side && run.side.gift].filter(Boolean);

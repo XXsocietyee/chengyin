@@ -26,11 +26,11 @@ function createUi(o) {
   }
   /* 最高能写到哪：气泡挡在上面就让到它下面 */
   const fits = v => { v = Math.max(0, Math.floor(v)); if (v !== room) { room = v; lay(); } };
-  /* 从 a 飞到 b()。后面不拖小点 */
-  function lob(a, b, ms, s1, key, i, done, z, flat) {
+  /* 从 a 飞到 b()。后面不拖小点。edge：横着最右到哪 */
+  function lob(a, b, ms, s1, key, i, done, z, flat, edge) {
     tween(ms, u => {
-      const c = b(), v = z < 0 ? 1 - u : u, q = go(v, c.x - a.x, c.y - a.y), s = Math.abs(z || 1) * (z < 0 ? 0.5 + 0.5 * u : 1 + Math.sin(u * Math.PI) * 0.22 - (1 - s1) * u * u * u);
-      cell(key, i, `transform:translate(${px(q[0])},${px(q[1])}) rotate(${flat ? 0 : Math.round(q[2])}deg) scale(${Math.round(s * 1000) / 1000})`);
+      const c = b(), v = z < 0 ? 1 - u : u, q = go(v, c.x - a.x, c.y - a.y), x = edge === undefined ? q[0] : Math.min(q[0], (edge - a.x) * Math.min(1, v * 8)), s = Math.abs(z || 1) * (z < 0 ? 0.5 + 0.5 * u : 1 + Math.sin(u * Math.PI) * 0.22 - (1 - s1) * u * u * u);
+      cell(key, i, `transform:translate(${px(x)},${px(q[1])}) rotate(${flat ? 0 : Math.round(q[2])}deg) scale(${Math.round(s * 1000) / 1000})`);
     }, done);
   }
   /* 排这一句：放不下的留在 rest 里，停够读完的时间再换，点一下提前换。留 10 给它跳起来；跳得再高，也只缩这一句，不来回变 */
@@ -47,15 +47,15 @@ function createUi(o) {
       lead = q ? 1 : 0; const l = (q ? [q] : []).concat(list.map(b => ({ t: b.label, n: (b.n < 0 ? '−' : '+') + Math.abs(b.n), up: b.n > 0, src: icons(b), k: b.k })));
       fs = Math.max(12, Math.min((W < 350 ? 13 : 14) * big(), W * WIDE / (SIDE + Math.min(6, Math.max(3, ...l.map(b => len(b.t))))))); lh = Math.round(fs * 1.3); fs = Math.round(fs * 10) / 10; wide = 0;
       rows = l.map((b, i) => { const t = even(b.t, W * WIDE / fs - SIDE), n = t.split('\n'), w = (Math.max(...n.map(len)) + SIDE) * fs; wide = Math.max(wide, w); return Object.assign(b, { id: i, t, w, h: n.length * lh + LEAD }); });
-      adding = false; to = many() - 1; roll = 0; put('why', rows.map(({ id, t, n, up, src }) => ({ id, t, n, up, src }))); put('whySize', `font-size:${fs}px;line-height:${lh}px`); put('icon', Math.round(fs * 1.25)); put('bits', list.map((b, i) => ({ id: i, src: l[i + lead].src, n: l[i + lead].n, x: 0, y: 0 }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); lay();
+      adding = false; to = many() - 1; roll = 0; put('why', rows.map(({ id, t, n, up, src }) => ({ id, t, n, up, src }))); put('whySize', `font-size:${fs}px;line-height:${lh}px`); put('icon', Math.round(fs * 1.25)); put('bits', list.map((b, i) => ({ id: i, src: l[i + lead].src, x: 0, y: 0 }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); lay();
     },
     /* 开始加：先只留「为什么掷两颗」，后面的飞一条出来一条 */
     sum() { adding = true; at = lead - 1; base = 0; put('whyOn', true); lay(); },
     hit(i) { if (rows[i + lead].up || still) cell('used', i, true); },
-    /* 这一条出来，它的图形和数字同时飞进骰子；扣的反着走，从骰子上掉回那一条 */
-    fly(i, ms, die) {
+    /* 这一条出来，它的图形从原地飞进骰子（几点写在那一条上，不跟着飞），走在它那颗的左边，不压着「18」「+4」；扣的反着走，从骰子上掉回那一条 */
+    fly(i, ms, die, foe) {
       const q = rows[i + lead]; at = Math.max(at, i + lead); lay(); if (!ms) return;
-      const s = { x: W - RIGHT - q.w / 2, y: base - q.y - q.h + LEAD / 2 + (q.h - LEAD) / 2 }; cell('bits', i, Object.assign({}, last.bits[i], s)); lob(s, die, ms, 0.3, 'fly', i, q.up ? null : () => cell('used', i, true), q.up ? 1 : -1, true);
+      const s = { x: W - RIGHT - q.w + fs * .625, y: base - q.y - q.h + LEAD / 2 + (q.h - LEAD) / 2 }; cell('bits', i, Object.assign({}, last.bits[i], s)); lob(s, die, ms, 0.3, 'fly', i, q.up ? null : () => cell('used', i, true), q.up ? 1 : -1, true, foe && foe.x - foe.r - 17);
     },
     /* 剩下的一次加完 */
     all() { at = rows.length - 1; put('used', rows.slice(lead).map(() => true)); lay(); },
@@ -74,8 +74,9 @@ function createUi(o) {
     /* 花幸运：从「+1」那个钮上的星飞一颗过去 */
     spark(ms, to) { put('spark', true); const q = { id: 0, x: W - 130, y: H - safe - 62, d: 24 }; put('stars', [q]); put('starFly', ['']); lob(q, to, ms, 0.5, 'starFly', 0, () => cell('starFly', 0, 'display:none')); },
     /* 从故事里飞来的那颗、飞回去的那颗 */
-    dot(d) { put('dotOn', !!d); ui.now = d || null; if (!d) return; ui.dotX = d.x; put('dotCls', d.cls || ''); put('dotNum', d.num || ''); put('dotStyle', `transform:translate(${px(d.x - 70)},${px(d.y - 70)}) scale(${Math.round(d.z * 1000) / 1000}) rotate(${Math.round(d.r)}deg)${d.o < 1 ? ';opacity:' + Math.round(d.o * 100) / 100 : ''}`); },
-    arrive(from, home, ms) { const s = Math.max(0.1, from.w / 140), x0 = from.x + from.w / 2, y0 = from.y + from.w / 2; tween(ms, u => { const e = u * u * (3 - 2 * u); ui.dot({ x: x0 + (home.x - x0) * e, y: y0 + (home.y - y0) * e - Math.sin(u * Math.PI) * 74, z: s + ((home.z || 1) - s) * u * u, r: u * u * 380 }); }, () => ui.dot(null)); },
+    dot(d) { put('dotOn', !!d); ui.now = d || null; if (!d) { ui.trip = 0; return; } ui.dotX = d.x; put('dotCls', d.cls || ''); put('dotNum', d.num || ''); put('dotStyle', `transform:translate(${px(d.x - 70)},${px(d.y - 70)}) scale(${Math.round(d.z * 1000) / 1000}) rotate(${Math.round(d.r)}deg)${d.o < 1 ? ';opacity:' + Math.round(d.o * 100) / 100 : ''}`); },
+    /* home()：落在哪，每一帧现问。整个场面这时还在往上抬，记出发那一刻的就会落低半颗 */
+    arrive(from, home, ms) { const s = Math.max(0.1, from.w / 140), x0 = from.x + from.w / 2, y0 = from.y + from.w / 2; const me = ui.trip = {}; tween(ms, u => { if (ui.trip !== me) return;   /* 已经收了：最后一格不许把它又亮回来 */ const e = u * u * (3 - 2 * u), h = home(); ui.dot({ x: x0 + (h.x - x0) * e, y: y0 + (h.y - y0) * e - Math.sin(u * Math.PI) * 74, z: s + ((h.z || 1) - s) * u * u, r: u * u * 380 }); }); },
     leave(from, at, r, done) { const s0 = at.r / 66, s1 = from.w / 140, x1 = from.x + from.w / 2, y1 = from.y + from.w / 2, cls = r.lucky ? 'luck' : r.ok ? 'ok' : 'no'; tween(420, u => { const e = u * u * (3 - 2 * u); ui.dot({ x: at.x + (x1 - at.x) * e, y: at.y + (y1 - at.y) * e - Math.sin(u * Math.PI) * 40, z: s0 + (s1 - s0) * e, r: e * -360, cls, num: String(r.total) }); }, done); },
     /* 按了返回：飞着的都停下。骰子还在从故事里飞来的路上，就从这儿掉头；to 没有就原地缩没 */
     home(to, ms) {
@@ -108,7 +109,7 @@ function createUi(o) {
       if (last.hand && !all) { roll += ms; const n = Math.floor(roll / TURN) + many() - 1, k = n < rows.length ? n : many() - 1; if (k !== to) { to = k; lay(); } }
       if (last.hand && tip) put('arrowStyle', `height:${Math.round(tip.go / tip.k)}px;transform-origin:31px 31px;transform:translate(${Math.round(tip.x) - 31}px,${Math.round(tip.y) - 31}px)${tip.k < 1 ? ` scale(${Math.round(tip.k * 100) / 100})` : ''}${tip.off ? ';opacity:0' : ''}`);
     },
-    flush() { if (!dirty) return; const p = patch; patch = {}; dirty = false; set(p); },
+    flush(then) { if (!dirty) { if (then) then(); return; } const p = patch; patch = {}; dirty = false; set(p, then); },   // then：这一批真上了屏
     get list() { return { base, right: W - RIGHT, wide, fs, all, rows: rows.map((q, i) => ({ t: q.t, n: q.n, top: base - q.y - q.h + LEAD, bottom: base - q.y, left: W - RIGHT - q.w, on: /opacity:1/.test(last.whyAt[i]) })) }; }, get bub() { return Object.assign({}, bub.fit, { x: ui.bx, y: ui.by, on: bub.on, text: bub.text, rest: bub.rest }); }, get busy() { return jobs.size; },
     free() { jobs.clear(); patch = {}; dirty = false; }
   };

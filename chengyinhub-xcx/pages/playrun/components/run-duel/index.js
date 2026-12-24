@@ -13,6 +13,7 @@ const { readBig } = require('../../core/measure.js');
 const { nameOf } = require('./engine/pets.js'), { BACK, FADE, HAND } = require('./engine/ease.js');
 const { canvasClock } = require('../../core/clock.js'), { freeCanvas } = require('../../core/canvas.js');
 const { holdAccelerometer } = require('../../../../utils/play-shake.js'), { G } = require('./engine/guide.js'), { low } = require('../run-open/engine/tone.js');
+const sound = require('../../core/sound.js'), SOUND = { slam: 'snap', tick: 'snap', leap: 'snap', win: 'done', big: 'done', close: 'done', luck: 'done' };   // 落定一声，加成一条比一条高，赢了响三下；输了不响
 let heard = false;   // 这次打开小程序以来收到过读数：以后不会再弹隐私说明，轮到你就能听
 const letter = require('../run-win/engine/letter.js'), { paleOf, dressed, textOf, SIZE } = require('../run-win/engine/word.js');
 const base = require('../../core/base-behavior.js'), { petOf } = require('../../core/pet.js');
@@ -104,8 +105,8 @@ Component({
         parts: parts.withCanvas(small), canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max((win.statusBarHeight || 0) - box.top + 4, cap ? cap.bottom + 6 : 4),   /* 气泡不盖住返回和标题那一行 */ cap, dpr: win.pixelRatio || 2, crop: (top, h, then) => this.setData({ cv: `top:${top}px;height:${h}px` }, then), pet: this.selectComponent('#pet'), tall: tallOf(kind, win.windowHeight), film: canvas && this._pick && { pick: this._pick, manifest: d.film.manifest, base: d.film.base },
         canvas2d: small, shake: !this._numb && typeof wx.startAccelerometer === 'function' && typeof wx.onAccelerometerChange === 'function', known: heard, listen: on => (on ? this._listen() : this._deaf()),
         icons: b => (b.k === 'hp' ? this.data.art.heart : this.data.art[{ touch: 'luck2', luck: 'luck2', thought: 'thought', mod: 'mod' }[b.k]] || (b.k === 'deed' ? this.data.art.paw : icons[b.k] || (b.k === 'clue' ? this.data.art.mod : this.data.art.paw))),
-        set: q => { ['flatA', 'flatB', 'flatC'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k], k); }); Object.assign(this._v, q); this._show(q); },
-        act: (type, payload) => this.fireAct(type, payload), feel: name => this.fireFeel(name),
+        set: (q, then) => { ['flatA', 'flatB', 'flatC'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k], k); }); Object.assign(this._v, q); this._show(q, then); },
+        act: (type, payload) => this.fireAct(type, payload), feel: (name, step) => { this.fireFeel(name, step); if (SOUND[name] && (name !== 'tick' || step !== undefined) /* 赢了推光也发 tick，那些不响 */) sound.play(SOUND[name], { step }); },
         flat: drawing => { this.setData({ flat: true }); if (!drawing) this._remount(); }, solid: () => { this.setData({ flat: false }); this._later(() => this._warm(), 60); },
         prize: d.prize === true,
         home: () => this.triggerEvent('cue', { who: 'page', do: 'home', args: [] }),
@@ -143,8 +144,9 @@ Component({
         this.setData({ big: up ? Object.assign({}, b, { cls: b.cls + ' pre' }) : b }); if (up) this._later(() => { if (this.data.big && this.data.big.cls === b.cls + ' pre') this.setData({ 'big.cls': b.cls }); }, 20);
       }
       const v = this._v; if ('moreAt' in q) this.setData({ moreAt: q.moreAt });
-      if (SELDOM.some(k => k in q)) this.setData(pick(v, SELDOM));
-      if (OFTEN.some(k => k in q)) this.setData(pick(v, OFTEN), then);
+      const often = OFTEN.some(k => k in q);
+      if (SELDOM.some(k => k in q)) this.setData(pick(v, SELDOM), often ? undefined : then);
+      if (often) this.setData(pick(v, OFTEN), then);
     },
     _flat(v, id) { if (!v) return { id, on: false }; const [cls, num, s] = v.split('|'); const f = this._stone[cls] || this._stone.cut; return { id, on: true, cls, num, s, src: f[0], ink: 'color:' + f[1] }; },
     /* 按了返回：骰子缩回正文，别的淡掉。只收一次；再按、再点、晚到的回执都不算。还没开起来就直接收掉 */
