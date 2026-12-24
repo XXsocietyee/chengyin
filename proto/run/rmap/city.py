@@ -2,7 +2,7 @@
 python3 city.py <键>  → assets/rmap/<键>-city.json、<键>-lines.json
 楼高、水面、道路取自 scene.py，和底图是同一套。只有本地平面坐标，不写经纬度，也不写原点在哪。"""
 import sys,os,json,math,subprocess,numpy as np,cv2
-f1=lambda v:int(v) if abs(v-round(v))<.05 else round(float(v),1)
+f1=lambda v:int(round(v)) if abs(v-round(v))<.05 else round(float(v),1)
 fl=lambda p:[f1(v) for v in np.asarray(p,float).ravel()]
 def thin(p,e,closed=False):
     q=cv2.approxPolyDP(np.asarray(p,np.float32).reshape(-1,1,2),e,closed).reshape(-1,2);return q if len(q)>=(3 if closed else 2) else np.asarray(p,float)
@@ -48,7 +48,7 @@ def dump(g,out):
     water=[fl(thin(s,.6,True)) for w in d.get('water',[]) for s in cut(P(w),b,True)]+[]
     canal=[fl(thin(s,.6)) for w in d.get('wl',[]) if isinstance(w[1],list) for s in cut(P(w[1]),b,False)]
     green=[fl(thin(s,1.,True)) for w in d.get('green',[]) for s in cut(P(w),b,True)]
-    head={'说明':'一小块真实的城，给画面用。单位都是米；原点在路线的中间；x 向东，y 向北，楼往上是高。所有坐标都是平铺的 [x,y,x,y,…]，不含经纬度。路线和站是沿真实街道编的示范线，不是线上任何一条。','来源':'© OpenStreetMap 贡献者（ODbL）；用在画面里要在角上写「© OpenStreetMap 贡献者」',
+    head={'说明':'一小块真实的城，给画面用。单位都是米；原点在路线的中间附近，改路线也不动；x 向东，y 向北，楼往上是高。所有坐标都是平铺的 [x,y,x,y,…]，不含经纬度。路线和站是沿真实街道编的示范线，不是线上任何一条。','来源':'© OpenStreetMap 贡献者（ODbL）；用在画面里要在角上写「© OpenStreetMap 贡献者」',
       'bounds':'[最西,最南,最东,最北]','route':'走的折线','len':'路线长','stops':'每站 [x,y]，按先后','stopAt':'每站是 route 的第几个点（从 0 起）','stopLen':'走到每站时一共走了多少米',
       'b':'楼：[高, 高度怎么来的（0 有记录 1 估的 2 整栋都是推测的）, 底面轮廓（首尾不重复，逆时针）, 名楼样式（只有名楼有）]','roads':'路：[等级 0 主干 1 次干 2 支路 3 小路 4 步道, 路宽, 路名在 names 里的序号（没名字 -1）, 中线]','names':'路名','water':'水面轮廓，已按边裁掉外面','canal':'只有中线的小河，按 16 米宽画','green':'绿地轮廓'}
     o=dict([('_',head),('v',1),('bounds',fl(b)),('len',f1(L[-1])),('route',fl(route)),('stops',[fl(p) for p in stops]),('stopAt',d['stopAt']),('stopLen',[f1(L[i]) for i in d['stopAt']]),('names',names),('b',bl),('roads',roads),('water',water),('canal',canal),('green',green)])
@@ -101,8 +101,8 @@ def dump(g,out):
             if j-i>40:
                 q=(c[i:j]-.5)+[b[0],b[1]];m=9;z=np.pad(q,((m//2,m//2),(0,0)),'edge') if not np.allclose(q[0],q[-1]) else np.r_[q[-m//2+1-1:-1],q,q[1:m//2+1]];z=np.stack([np.convolve(z[:,k],np.ones(m)/m,'valid') for k in(0,1)],1);sh.append(fl(thin(z,.6)))
             i=j
-    hd={k:head[k] for k in('说明','来源','bounds','route','len','stops','stopAt','stopLen','names')};hd.update(streets='街道细线，按路名连成长线，双向车道并成一条：[等级 0 最粗 … 3 最细, 路名序号, 折线]',shore='水岸线，长折线，不沿画面的边走')
-    q=dict([('_',hd)]+[(k,o[k]) for k in('v','bounds','len','route','stops','stopAt','stopLen')]+[('names',names),('streets',lines),('shore',sh)])
+    hd={k:head[k] for k in('说明','来源','bounds','route','len','stops','stopAt','stopLen','names')};hd.update(streets='街道细线，按路名连成长线，双向车道并成一条：[等级 0 最粗 … 3 最细, 路名序号, 折线]',shore='水岸线，长折线，不沿画面的边走',flip='true：画的时候转 180 度（x、y 都取反），和地图底图同一个朝向，第 1 站在下、江在左。坐标本身仍是北朝上，没有转')
+    q=dict([('_',hd)]+[(k,o[k]) for k in('v','bounds','len','route','stops','stopAt','stopLen')]+[('names',names),('streets',lines),('shore',sh),('flip',True)])
     for n,x in((out+'-city.json',o),(out+'-lines.json',q)):
         t=json.dumps(x,ensure_ascii=False,separators=(',',':'));open(n,'w').write(t.replace('},"v":1','},\n"v":1',1)+'\n');print(os.path.basename(n),round(len(t.encode())/1000),'KB')
     print('楼',len(bl),'高度',[sum(q[1]==k for q in bl) for k in(0,1,2)],'路',len(roads),'水',len(water),'绿',len(green),'；细线：街',len(lines),'岸',len(sh),'；路线',o['len'],'米',len(stops),'站')
