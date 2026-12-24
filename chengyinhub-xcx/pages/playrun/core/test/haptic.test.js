@@ -217,3 +217,10 @@ test('乱点一万次:没有定时器漏掉,两次调用不会同名挤在 40 �
   assert.equal(clock.pending(), 0);
   assert.ok(NAMES.every((n) => TABLE[n].length === EXPECT[n].length));
 });
+
+test('音高级数换成播放速度交给声音:一级比一级快,扣的变慢,没给就是 1,不出手机认的 0.5～2', () => {
+  const { h, clock } = setup(), rate = [];
+  h.onCue((n, r) => rate.push(r));
+  for (const s of [undefined, -1, 0, 1, 7, 8, 30, -30]) { h.play('tick', s); clock.run(100); }
+  assert.equal(rate[0], 1); assert.equal(rate[2], 1); assert.ok(rate[1] < 1 && rate[1] > 0.9); assert.ok(rate[4] > rate[3] && rate[3] > 1); assert.deepEqual(rate.slice(5), [2, 2, 0.5]);
+});

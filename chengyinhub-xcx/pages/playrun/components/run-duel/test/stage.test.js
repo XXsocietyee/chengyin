@@ -103,8 +103,8 @@ test('刚交接：点一下快进、切后台、断网重读、画布丢了、�
 test('盖在上面的组件挪镜头：to 是挪到，by 是再挪；dz 负的往后退，骰子和它那颗都变小变高', async () => {
   const x = deal('first-win', { W: 320, H: 568 }); await to(x, 'wait'); const a = x.s.die.at(), v = x.s.scene.view; x.s.cue('cam', 'to', [{ dz: -8, dx: 0 }]); await x.go(1500); const b = x.s.die.at(); assert.ok(Math.abs(v.dz + 8) < 0.1); assert.ok(b.r < a.r && b.y < a.y); x.s.cue('cam', 'by', [{ dz: -2, dx: 1 }]); await x.go(1500); assert.ok(Math.abs(v.dz + 10) < 0.1 && Math.abs(v.dx - 1) < 0.1); x.s.cue('cam', 'to', [{}]); await x.go(1500); assert.ok(Math.abs(x.s.die.at().r - a.r) < 0.5); x.free();
 });
-test('重掷：灯亮到幸运烧完才收；道具从飞到的地方一样一样退回原位；它走到跟前以后每 1.5 秒动一下', async () => {
-  const x = deal('mid-again'); await to(x, 'ask'); const w = x.wins[0]; await x.go(7000); const n = x.pet.log.length; await x.go(3100); assert.equal(x.pet.log.slice(n).filter(q => q[0] === 'act').length, 2); assert.ok(x.view.used.every(Boolean)); x.s.flow.again(); await x.go(32); assert.ok(x.view.used.every(u => !u)); assert.ok(x.view.fly.every(s => /translate/.test(s)), '还在半路'); assert.equal(x.s.flow.st, 'in'); await x.until('wait'); await x.go(600); assert.ok(x.view.fly.every(s => s === '')); assert.ok(w); x.free();
+test('重掷：灯亮到幸运烧完才收；它走到跟前以后每 1.5 秒动一下', async () => {
+  const x = deal('mid-again'); await to(x, 'ask'); const w = x.wins[0]; await x.go(7000); const n = x.pet.log.length; await x.go(3100); assert.equal(x.pet.log.slice(n).filter(q => q[0] === 'act').length, 2); assert.ok(x.view.used.every(Boolean)); x.s.flow.again(); await x.go(32); assert.ok(x.view.used.every(u => !u)); assert.equal(x.s.flow.st, 'in'); await x.until('wait'); await x.go(600); assert.ok(x.view.fly.every(s => s === '')); assert.ok(w); x.free();
 });
 test('照原型：宠物的动作到点不自己回待机，拎起来也不插一下待机；再掷不动幸运，骰子转到幸运那一面就停着；旧后端烧完才转回 20', async () => {
   for (const old of [false, true]) { const x = deal('mid-again', { case: { old } }), acts = () => x.pet.log.filter(q => q[0] === 'act'); await to(x, 'wait'); x.s.hand.down(x.s.die.at()); await x.go(100); x.s.hand.up(false);

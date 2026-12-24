@@ -9,7 +9,7 @@ const { dieLook, skin } = require('../../skins/index.js');
 const { art, flatArt, how } = require('./engine/art.js'), story = require('../story-die/draw.js');
 const { tint, readable } = require('./engine/tint.js');
 const small = (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
-const { slip } = require('./engine/bubble.js'), { readBig } = require('../../core/measure.js');
+const { readBig } = require('../../core/measure.js');
 const { nameOf } = require('./engine/pets.js'), { BACK, FADE, HAND } = require('./engine/ease.js');
 const { canvasClock } = require('../../core/clock.js'), { freeCanvas } = require('../../core/canvas.js');
 const { holdAccelerometer } = require('../../../../utils/play-shake.js'), { G } = require('./engine/guide.js'), { low } = require('../run-open/engine/tone.js');
@@ -18,7 +18,7 @@ const letter = require('../run-win/engine/letter.js'), { paleOf, dressed, textOf
 const base = require('../../core/base-behavior.js'), { petOf } = require('../../core/pet.js');
 const SLOT = { first: 'start', mid: 'mid', end: 'end' }, RETRY = 2, WAIT = 1500;   // WAIT：从打开算起，这么久还没有能用的画布，就出平面的那两颗
 /* 每次打开时画面上的东西都从这儿开始 */
-const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], flatA: {}, flatB: {}, row: [], used: [], left: [], bits: [], rowCls: '', hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', bubMore: false, ask: 0, many: false, askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: '', guide: false, guideText: '', phone: false, swing: '', dense: false, rowStyle: '', nudge: 0, spark: false, why: [], whyOn: false, whyStyle: '', flatC: {} });
+const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], flatA: {}, flatB: {}, used: [], bits: [], hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', bubMore: false, ask: 0, many: false, askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: '', guide: false, guideText: '', phone: false, swing: '', nudge: 0, spark: false, why: [], whyAt: [], whyOn: false, whyStyle: '', whySize: '', icon: 0, more: '', flatC: {} });
 /* 宠物站在最近处有多高：网页站在老地方（离地平线 .3 / .86）时，平常 186 像素，结尾 204；屏矮就跟着小，气泡才压不到眼睛和标题（dice.js 的 g.pu） */
 const tallOf = (kind, H) => (kind === 'end' ? 204 : 186) * 0.86 / 0.3 * Math.max(0.62, Math.min(1.05, H / 844));
 /* 「再掷」外面那一圈：平时收着，示范一次就用 1.2 秒扩开、淡掉。不动的那一种归样式表 */
@@ -35,7 +35,7 @@ Component({
     hold: { type: Boolean, value: false }   // 真：照常淡入，但还不轮到玩家（故事那一页倒下去的 560 毫秒）
   },
   data: {
-    big: null, sky: '', art2: [], low: false, thin: false, ring: RING, starOn: false, live: false, away: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], cv: '', ink: '', art: {}, safe: 0, names: { hp: 'HP', deed: '一起做成的事', clue: '线索', side: '支线', thought: '念头', touch: '幸运' }, who: '', need: '', slip: {}, body: null, ...blank()
+    moreAt: '', big: null, sky: '', art2: [], low: false, thin: false, ring: RING, starOn: false, live: false, away: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], cv: '', ink: '', art: {}, safe: 0, who: '', need: '', body: null, ...blank()
   },
   observers: {
     show(v) { v ? this._open() : this._leave(); },
@@ -70,7 +70,7 @@ Component({
       this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
       const d = p.data || {}, pick = this._pick = d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
       const c = this._paint(p.look, p.pal); this._v = blank(); this._pics = null;
-      this.setData({ art2: [], sky: kind === 'first' ? skin(p.look, p.pal).bg : '', body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], cv: '', safe, low: win.windowHeight < 620, thin: win.windowWidth < 350, art: c.art, ink: c.ink, slip: slip(run.clue), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
+      this.setData({ art2: [], sky: kind === 'first' ? skin(p.look, p.pal).bg : '', body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], cv: '', safe, low: win.windowHeight < 620, thin: win.windowWidth < 350, art: c.art, ink: c.ink, who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
       const all = { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, mine = () => token === this._token && this._opening; let box = null; this._due = Date.now() + WAIT;
       /* 模拟器的 Skyline 里查画布一直不回话：不能干等。晚到的那块还掉，不再换上来 */
       this._later(() => { if (mine()) this._begin(kind, run, box || all, null, win, safe); }, WAIT);
@@ -103,7 +103,7 @@ Component({
       const stage = this._s = createStage({
         parts: parts.withCanvas(small), canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max((win.statusBarHeight || 0) - box.top + 4, cap ? cap.bottom + 6 : 4),   /* 气泡不盖住返回和标题那一行 */ cap, dpr: win.pixelRatio || 2, crop: (top, h, then) => this.setData({ cv: `top:${top}px;height:${h}px` }, then), pet: this.selectComponent('#pet'), tall: tallOf(kind, win.windowHeight), film: canvas && this._pick && { pick: this._pick, manifest: d.film.manifest, base: d.film.base },
         canvas2d: small, shake: !this._numb && typeof wx.startAccelerometer === 'function' && typeof wx.onAccelerometerChange === 'function', known: heard, listen: on => (on ? this._listen() : this._deaf()),
-        icons: b => (b.k === 'hp' ? this.data.art.heart : this.data.art[{ touch: 'luck2', luck: 'luck2', thought: 'thought', mod: 'mod' }[b.k]] || (b.k === 'deed' ? this.data.art.paw : icons[b.k] || (b.k === 'clue' && run.clue ? '' : this.data.art.paw))),
+        icons: b => (b.k === 'hp' ? this.data.art.heart : this.data.art[{ touch: 'luck2', luck: 'luck2', thought: 'thought', mod: 'mod' }[b.k]] || (b.k === 'deed' ? this.data.art.paw : icons[b.k] || (b.k === 'clue' ? this.data.art.mod : this.data.art.paw))),
         set: q => { ['flatA', 'flatB', 'flatC'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k], k); }); Object.assign(this._v, q); this._show(q); },
         act: (type, payload) => this.fireAct(type, payload), feel: name => this.fireFeel(name),
         flat: drawing => { this.setData({ flat: true }); if (!drawing) this._remount(); }, solid: () => { this.setData({ flat: false }); this._later(() => this._warm(), 60); },
@@ -142,7 +142,7 @@ Component({
         const g = q.big, was = this.data.big, k = g && !(/ off/.test(g.cls) && was && !was.src) && this._pics ? this._pics[/^win/.test(g.cls) ? 'win' : 'lose'] : null, b = g && dressed(g, k) /* 出来的时候是什么就一直是什么，退下去的时候不换 */, up = !!b && !this.data.reduced && !/ off/.test(b.cls) && (!was || / off/.test(was.cls));   // 新出来的：先摆好起步的样子，下一拍放开，自己过渡进来
         this.setData({ big: up ? Object.assign({}, b, { cls: b.cls + ' pre' }) : b }); if (up) this._later(() => { if (this.data.big && this.data.big.cls === b.cls + ' pre') this.setData({ 'big.cls': b.cls }); }, 20);
       }
-      const v = this._v;
+      const v = this._v; if ('moreAt' in q) this.setData({ moreAt: q.moreAt });
       if (SELDOM.some(k => k in q)) this.setData(pick(v, SELDOM));
       if (OFTEN.some(k => k in q)) this.setData(pick(v, OFTEN), then);
     },
@@ -190,10 +190,8 @@ Component({
     onBub() { if (this._s) this._s.ui.next(); }, onCast() { if (this._s) this._s.flow.cast(); }, onAgain() { if (this._s) this._s.flow.again(); }, onAccept() { if (this._s) this._s.flow.accept(); }, onNudge() { if (this._s) this._s.flow.nudge(); },
     /* 按住「再掷」：它自己那一跳先停，不然按下去缩的那一下显不出来 */
     onStar(e) { this.setData({ starOn: e.type === 'touchstart' }); },
-    /* 点加成那一排：按下马上有样子（hover-class）和一下轻震；正在加的时候，点哪样先飞哪样 */
-    onBonus(e) { if (!this._s || this._out) return; if (!this._s.flow.pull(e.currentTarget.dataset.k)) this.fireFeel('grab'); },
     /* 物件图没加载出来：换成爪印 */
-    onLostPic(e) { const i = e.currentTarget.dataset.i, b = this.data.row[i]; if (this._s && b && b.src !== this.data.art.paw) this._s.ui.lost(i, this.data.art.paw); },
+    onLostPic(e) { const i = e.currentTarget.dataset.i, b = this.data.why[i]; if (this._s && b && b.src !== this.data.art.paw) this._s.ui.lost(i, this.data.art.paw); },
 
     /* 给盖在上面的组件用 */
     geo() { return this._s ? this._s.geo() : null; },

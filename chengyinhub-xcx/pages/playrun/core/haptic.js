@@ -5,6 +5,7 @@
 //
 // 开关沿用全站的 play_reduced_motion:减少动态效果时一下都不震,setEnabled(true) 也盖不过它。
 // 声音只留口子(onCue):认得的名字每次 play 都告诉它,不受震动开关和合并影响。
+// step 是比平常高几级音,换成播放速度 rate 一起给它:八级高一倍,1 就是原来那一声;放不了变速就不理它。
 
 const motion = require('../../../utils/motion.js');
 const { readReducedMotion } = require('../../../utils/motion-preference.js');
@@ -112,9 +113,9 @@ function createHaptic(options) {
   }
 
   /** @returns {boolean} 这一次有没有真的震 */
-  function play(name) {
+  function play(name, step) {
     if (!Object.prototype.hasOwnProperty.call(TABLE, name)) return false;
-    if (cue) { try { cue(name); } catch (e) { /* 声音出错不连累震动 */ } }
+    if (cue) { try { cue(name, Math.max(0.5, Math.min(2, Math.pow(2, (step || 0) / 8)))); } catch (e) { /* 声音出错不连累震动 */ } }
     if (!enabled) return false;
     const beats = TABLE[name];
     const rank = rankOf(beats);
