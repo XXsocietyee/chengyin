@@ -5,6 +5,7 @@
    wait 真：先在底下备好，不露面；放开就演。结局最后一屏的字停住了 run-stage 就给 wait，点了收下再放开。
    data 由外面拼：在故事页用 model.passport(run, 站点接口的 data)，在票夹用 model.load({send, topicId})。
    ticket {image 封面地址, title, sub, tag, go}：回来的那张票和它底下按钮的字，由 story/wallet.js 照票夹页同一套算法给。
+   点「分享」：等手里的页落稳，画一张翻开盖好章的那一页（share.js），act share{path}；画不成 act share-failed。
    事件：done 演完了，停在票夹那一格；act{type} 点了哪个入口，back 是左上角返回；feel{name} 手感；time{step, ms, face} 每一步花了多少毫秒，给真机量用。
    每段停下时控制台打一条「[passport-time]」（仓库不许带数字），数字在 marks()：最近 20 段的 {name, from, to, worst 最长一格}。真机：getCurrentPages().pop().selectComponent('#diceStage').selectComponent('#run-passport').marks()
    四本书各一个文件，接法在 BOOK.md；走到哪了在 film.js，手翻在 hand.js。
@@ -13,6 +14,7 @@ const base = require('../../core/base-behavior.js');
 const { canvasClock } = require('../../core/clock.js');
 const { pickCanvas, fitScale, sizeCanvas, freeCanvas } = require('../../core/canvas.js');
 const { faces } = require('./model.js');
+const share = require('./share.js');
 const { SEAL, FOOT, measure, fit, seedOf } = require('./kit.js');
 const { draw: seal } = require('./stamp.js');
 const TONE = require('../../skins/passport.js');
@@ -25,6 +27,7 @@ const { skin, rgb } = require('../../skins/index.js');
 
 // 用到哪本才取哪本
 const BOOKS = { survival: () => require('./survival.js'), paper: () => require('./paper.js'), stardust: () => require('./stardust.js'), cyber: () => require('./city.js') };
+const lamps = (s) => [s.acc, s.acc2].map((c) => rgb(c).map((v) => v / 255));
 const LATE = 400;        // 点了以后备了这么久还没好，就走短版
 const SHARP = 1.5;       // 画布比页面像素密几倍，四本都照这个量过
 
@@ -49,7 +52,7 @@ function blank(look, sw, sh) {
 Component({
   options: { virtualHost: true },   // 组件外壳不自成一层：层级和掷骰那几层在同一处比，铺满的是 run-stage 的 .rs
   behaviors: [base],
-  data: { on: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], blank: null },
+  data: { on: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, blank: null },
   observers: {
     // 只是票上的字晚到、别的数跟着重给一遍，不从头演
 'show, data'(show) { if (this._job && this._key === this._sign()) { this._wait(this._job); return; } if (show) this._open(); else this._close(); },
@@ -76,7 +79,7 @@ Component({
       this._job = job;
       this._key = this._sign();
       const g = (typeof getApp === 'function' && getApp() || {}).globalData || {};   // 导航实高同票夹页
-      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !none && !!BOOKS[this.data.look] && !at, ready: false, wait: !!wait, seen: job.seen, blank: seen ? blank(this.data.look, win.windowWidth, win.windowHeight) : null, acts: seen && !none ? actions || [] : [], btn: '', headOn: false, wallet: false, go: '', box: job.box, turning: false, faded: false, say: none ? '护照' : this._say(job, job.book.view()) }, () => { if (!none) this._mount(job); });
+      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !none && !!BOOKS[this.data.look] && !at, ready: false, wait: !!wait, seen: job.seen, blank: seen ? blank(this.data.look, win.windowWidth, win.windowHeight) : null, acts: seen && !none ? actions || [] : [], busy: false, btn: '', headOn: false, wallet: false, go: '', box: job.box, turning: false, faded: false, say: none ? '护照' : this._say(job, job.book.view()) }, () => { if (!none) this._mount(job); });
     },
     async _mount(job) {
       if (this.data.scene) {
@@ -90,7 +93,9 @@ Component({
       job.flat = [up, down].map((q) => q && q.canvas);
       job.flat.forEach((c) => { if (c) job.k = sizeCanvas(c, pw, ph, job.dpr); });
       if (gl && !this.data.reduced) this._bend(job, gl.canvas, w, h);
-      await this._ink(job);
+      const from = (down || up || {}).canvas;
+      if (from) { job.assets = createAssets({ canvas: from, base: '', limit: 2, wait: 4000 }); job.photos = (await Promise.all(job.all[1].trip.photos.slice(0, 2).map((p) => job.assets.image(p.url)))).filter(Boolean); }
+      if (this._job === job) await this._ink(job);
       if (this._job !== job) return;
       this.setData({ ready: true });
       this._lay(job);
@@ -125,7 +130,7 @@ Component({
         const book = await BOOKS[look]().open({
           gl, trip: { ...trip, photos: kept }, photos: photos.filter(Boolean), sw, sh, dpr, still: job.still, alive,
           ticket: ticket && { ...ticket, image },
-          lamps: [s.acc, s.acc2].map((c) => rgb(c).map((v) => v / 255)),
+          lamps: lamps(s),
           make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }),
           rest: () => job.clock.wait(1).then(() => { t = Date.now(); }),
           lap: (step) => { this._time('paint', t, step); t = Date.now(); },
@@ -178,7 +183,36 @@ Component({
     onAct(e) {
       const { type } = e.currentTarget.dataset;
       this.fireFeel('press');
-      this.fireAct(type);
+      if (type === 'share') this._share(this._job); else this.fireAct(type);
+    },
+    // 同一本只画一次。画的时候桌面停一停，把手机让给它
+    async _share(job) {
+      if (!job || this.data.busy) return;
+      if (!job.pic) {
+        const alive = () => this._job === job;
+        this.setData({ busy: true });
+        while (alive() && job.film && job.film.hand.busy) await job.clock.wait(50);
+        if (!alive()) return;
+        if (job.film) job.film.pause();
+        job.pic = await this._shoot(job, alive).catch(() => '');
+        if (!alive()) return;
+        this.setData({ busy: false });
+        if (job.film && !job.rest) job.film.run();
+      }
+      this.fireAct(job.pic ? 'share' : 'share-failed', job.pic ? { path: job.pic } : {});
+    },
+    async _shoot(job, alive) {
+      const { look, pal } = this.data, { trip } = job.all[1], s = skin(look, pal), { windowWidth: sw, windowHeight: sh } = wx.getWindowInfo(), assets = createAssets({ canvas: job.glCanvas || job.flat[1], base: '', limit: 2, wait: 4000 });
+      try {
+        const list = trip.photos.slice(0, 2), got = await Promise.all(list.map((p) => assets.image(p.url))), photos = got.filter(Boolean);
+        if (job.sceneBook) {
+          const pic = await share.scene({ open: BOOKS[look]().open, die: s.die, trip: { ...trip, photos: list.filter((_, i) => got[i]) }, photos, sw, sh, still: job.still, alive, lamps: lamps(s), make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }), rest: () => job.clock.wait(1), lap() {} }).catch(() => '');
+          if (pic || !alive()) return pic;
+        }
+        if (!job.seal) await this._ink(job);
+        const { pw, ph } = job.box;
+        return await share.flat({ pw, ph, faces: job.all.slice(2, 4), seal: job.seal, photos, die: s.die });
+      } finally { assets.free(); }
     },
     // 拿不到 WebGL 就淡过去，不影响看
     _bend(job, canvas, w, h) {
@@ -205,7 +239,7 @@ Component({
         const k = sizeCanvas(c, pw, ph, job.dpr);
         const ctx = c.getContext('2d');
         ctx.scale(k, k);
-        paint(ctx, { w: pw, h: ph }, face, job.seal);
+        paint(ctx, { w: pw, h: ph }, face, job.seal, job.photos);
         job.sheets.set(i, c);
         this._time('paint', t, face.kind);
       }
@@ -331,10 +365,11 @@ Component({
     onCancel() { const job = this._job; if (job && job.film) { job.film.up(0, Date.now(), true); job.tap = null; } if (job && job.touch) { job.touch = null; job.book.drop(); } },
 
     // 离开这一页时手指可能还按着：放开，让它自己落稳。整条那本停在这一刻
-    _rest() { this.onCancel(); if (this._job && this._job.film) this._job.film.pause(); },
+    _rest() { this.onCancel(); if (this._job) this._job.rest = true; if (this._job && this._job.film) this._job.film.pause(); },
     // 回来接着走。后台里显卡被收走了就重备一本，从停下的那一刻接
     _wake() {
       const job = this._job;
+      if (job) job.rest = false;
       if (!job || !job.sceneBook) return;
       if (job.gl.isContextLost && job.gl.isContextLost()) this._open(true); else if (job.film) job.film.run();
     },
@@ -346,8 +381,9 @@ Component({
       if (job.turn) job.turn.free();
       if (job.film) job.film.off();
       if (job.sceneBook) job.sceneBook.off();
+      if (job.assets) job.assets.free();
       (job.flat || []).concat(job.glCanvas, job.seal, ...job.sheets.values()).forEach(freeCanvas);
-      if (this._ready) this.setData({ on: false, turning: false, btn: '', headOn: false, wallet: false, acts: [], blank: null });
+      if (this._ready) this.setData({ on: false, turning: false, btn: '', headOn: false, wallet: false, acts: [], busy: false, blank: null });
     },
   },
 });

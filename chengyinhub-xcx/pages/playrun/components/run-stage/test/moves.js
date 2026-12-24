@@ -28,7 +28,7 @@ const MOVES = {
   'q-shell': quiz,
   'run-feel': (d) => (d.event ? [done('', { id: d.event.id })] : []),
   'story-ending': (d) => (d.part === 'solo' ? [done('继续')] : [act('收下', 'memento')]),
-  'run-passport': () => [act('再走一条线', 'again'), act('这一趟的记录', 'record')],
+  'run-passport': () => [act('分享', 'share'), act('再走一条线', 'again'), act('这一趟的记录', 'record')],
 };
 const moves = (part, data, run) => (run && MOVES[part] ? MOVES[part](data || {}, run) : []);
 

@@ -88,7 +88,7 @@ function createHand({ Z, F, stiff, still, first, land }) {
     },
     move(x, y, t) {
       if (!ptr) return;
-      const dt = Math.max(1, t - ptr.t); ptr.vy = mix(ptr.vy, (y - ptr.y) / dt * 1000, 1 - Math.exp(-dt / 28)); ptr.t = t; ptr.y = y;
+      ptr.ex = x; const dt = Math.max(1, t - ptr.t); ptr.vy = mix(ptr.vy, (y - ptr.y) / dt * 1000, 1 - Math.exp(-dt / 28)); ptr.t = t; ptr.y = y;
       if (!ptr.drag) {
         const dx = x - ptr.sx, dy = y - ptr.sy; if (Math.hypot(dx, dy) < SLOP) return;
         if (Math.abs(dx) > Math.abs(dy) * 1.6 && !ptr.q) { ptr.drag = -1; return; }
@@ -110,6 +110,7 @@ function createHand({ Z, F, stiff, still, first, land }) {
         q.v = clamp(-vy / (H * 1.1) / RAD * 1.1, -900, 900); q.goal = (Math.abs(vy) > 380 && !off ? vy < 0 : q.m > TOP / 2) ? TOP : 0; return; // 过半落下，不过半弹回；甩得快，往哪边甩就去哪边
       }
       if (p.drag > 0 && still && Math.abs(y - p.sy) > 40) { swap(y < p.sy ? 1 : -1); return; }
+      if (p.drag < 0 && !off && Math.abs(p.ex - p.sx) > 40) { go(p.ex < p.sx ? 1 : -1); return; } // 左右滑也翻：往左是下一页
       if (p.drag || off) return;
       if (y > down(fold(0, H * 1.12, 0, LIFT * RAD)) && y < down([0, H, 0]) + 14) go(y > mid ? 1 : -1);
     },

@@ -7,7 +7,7 @@ const { passport } = require('../../run-passport/model.js');
 const side = (run, d) => (d.kit ? d : { ...d, kit: sideKit(run), name: (run.side || {}).title });
 
 // 护照翻开那一页底下的入口，看过的再进来才有
-const ACTIONS = [{ type: 'again', text: '再走一条线' }, { type: 'record', text: '这一趟的记录' }];
+const ACTIONS = [{ type: 'share', text: '分享' }, { type: 'again', text: '再走一条线' }, { type: 'record', text: '这一趟的记录' }];
 
 // 宠物模式里的这一段路：立着什么、玩哪个由服务器给（run.leg），还有几米、到没到由故事页给（page.petMode.way：{m, m0, arrived, turn}）。
 // 没有米数就当到了：开局以后各站不再要定位，不然东西永远差一步。服务器叫 paper 的，组件叫 carry

@@ -1,5 +1,5 @@
 // 一面纸画什么：平纸、字、章。画不出 WebGL 的手机看的就是它。
-// paint(ctx, {w, h}, face, seal)：按页面像素画，外面已经按屏幕倍数放大过。seal 是印好的那张画布，没有就不盖。
+// paint(ctx, {w, h}, face, seal, photos)：按页面像素画，外面已经按屏幕倍数放大过。seal 是印好的那张画布，photos 最多两张读好的图，没有就不画。
 const SANS = '"CyHei","PingFang SC","Noto Sans SC",sans-serif';
 const TONE = require('../../skins/passport.js');
 const { SEAL } = require('./kit.js');
@@ -14,7 +14,13 @@ function line(ctx, s, x, y, size, max, weight) {
   ctx.fillText(s, x, y);
 }
 
-function paint(ctx, { w, h }, face, seal) {
+// 一张照片：铺满那一格，多的裁掉
+function shot(ctx, im, x, y, w, h) {
+  const k = Math.max(w / im.width, h / im.height), a = w / k, b = h / k;
+  ctx.drawImage(im, (im.width - a) / 2, (im.height - b) / 2, a, b, x, y, w, h);
+}
+
+function paint(ctx, { w, h }, face, seal, photos) {
   const { kind, trip } = face;
   ctx.fillStyle = TONE[kind];
   ctx.fillRect(0, 0, w, h);
@@ -31,6 +37,7 @@ function paint(ctx, { w, h }, face, seal) {
   ctx.fillStyle = TONE.text;
   if (kind === 'up') {
     line(ctx, trip.route, x, h * 0.12, w * 0.028, max, 500);
+    (photos || []).forEach((im, i) => shot(ctx, im, x + i * w * 0.465, h * 0.21, w * 0.445, h * 0.56));
     line(ctx, trip.said, x, h * 0.88, w * 0.04, max, 400);
     return;
   }
