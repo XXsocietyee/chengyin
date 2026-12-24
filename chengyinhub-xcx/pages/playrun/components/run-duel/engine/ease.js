@@ -2,8 +2,8 @@
 'use strict';
 const B = (a, b, t) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
 function back(u) { if (u <= 0) return 0; if (u >= 1) return 1; let lo = 0, hi = 1; for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; if (B(0.2, 0.3, m) < u) lo = m; else hi = m; } return B(0.8, 1, (lo + hi) / 2); }
-/* 停稳以后骰子外沿离屏边至少 EDGE：骰子停哪儿都行，是镜头在 BRING 毫秒里把它带回来。和网页 proto/run/src/dice.js 的 keep、win.js 的 hold 是同一条公式、同一组数 */
-const EDGE = 24, BRING = 360, RAD = 2.05;
+/* 停稳以后骰子外沿离屏边至少 24，EDGE 多留 2（靠边时透视把它拉宽一点）：骰子停哪儿都行，是镜头在 BRING 毫秒里把它带回来。和网页 proto/run/src/dice.js 的 keep、win.js 的 hold 是同一条公式、同一组数 */
+const EDGE = 26, BRING = 360, RAD = 2.05;
 /** 镜头想挪到 x、往前 z；骰子在 d 多远、往右 l（都从镜头原来的位置算）→ 最近的、不让它贴边的 x */
 const keep = (W, f, d, l, z, x) => { const g = Math.max(4, d - z), m = W / 2 - EDGE - RAD * f / g; return Math.max(l - m * g / f, Math.min(l + m * g / f, x)); };
 /** 推近 z 倍、盯着 x 的时候：盯哪儿才不会把骰子推到边上去 */

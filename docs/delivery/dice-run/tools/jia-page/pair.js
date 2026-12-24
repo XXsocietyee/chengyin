@@ -2,7 +2,7 @@
 'use strict'
 /* 六条错的对照图：网页、小程序同一主题、同一落点、同一毫秒，各出一张原尺寸 png（三倍）。
    node pair.js --site <proto/run/site> --pets <pet-art/peng> --out <目录> [--only 名字,名字] [--xcx <打了 r7-jia-ball.patch 的 chengyinhub-xcx>]
-   产品代码一个字不动，只在截图时换三样：随机数两边同一颗种子；小程序最后停的位置挪到网页停的位置（用它自己 plan.shift 那条路，慢慢摊进去）；像素比改成 3。
+   产品代码一个字不动，只在截图时换三样：随机数两边同一颗种子；小程序最后停的位置挪到网页停的位置（用它自己 plan.shift 那条路，慢慢摊进去；第 6 条两边都指定停在最靠边的地方）；像素比改成 3。
    小程序故事页的底图用网页故事页同一毫秒的底图；时间和胶囊是系统的，也用网页那一份。 */
 const fs = require('node:fs'), path = require('node:path')
 const o = {}; for (let a = process.argv.slice(2), i = 0; i < a.length; i += 2) o[a[i].slice(2)] = a[i + 1]
@@ -13,7 +13,7 @@ const hand = (j, n) => { const t = n * F; if (!j.hand || t < j.hand) return null
 
 async function web(b, j) {
   const { page, errors, close } = await openPage(b, { w: 1440, h: 1000, scale: 3, mounts: { '/': path.resolve(o.site) } })
-  await page.route(/\/run\.js(\?|$)/, (r) => { const src = fs.readFileSync(path.join(o.site, 'run.js'), 'utf8'), a = 'me.landed = now(); pose.ln = 0;'; if (!src.includes(a)) throw new Error('网页源码变了'); r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: src.replace(a, a + ' { const q = local(K.pos); (window.__landed = window.__landed || []).push([q[1], -q[0]]); }') }) })   // 只记下停在哪
+  await page.route(/\/run\.js(\?|$)/, (r) => { const src = fs.readFileSync(path.join(o.site, 'run.js'), 'utf8'), a = 'me.landed = now(); pose.ln = 0;'; const b = 'log.tried = S.tried; if (!b) return;'; if (!src.includes(a) || !src.includes(b)) throw new Error('网页源码变了'); r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: src.replace(b, b + ' if (window.__want) { const e = (b.n - 1) * 3; b.shift[0] = __want[0] - b.P[e]; b.shift[2] = __want[1] - b.P[e + 2]; }').replace(a, a + ' { const q = local(K.pos); (window.__landed = window.__landed || []).push([q[1], -q[0]]); }') }) })   // 只记下停在哪
   await page.addInitScript(() => { const all = document.getAnimations.bind(document); document.getAnimations = () => all().filter((x) => !x.timeline || x.timeline instanceof DocumentTimeline) })
   await page.addInitScript(`${fs.readFileSync(path.join(SHOT, 'vtime.js'), 'utf8')};window.__vt=makeVTime(true);window.__rng=${rng.toString()};`)
   await page.goto(`${SITE}/index.html`); await page.waitForFunction(() => window.RP && document.fonts.status === 'loaded', null, { polling: 50, timeout: 20000 })
@@ -27,7 +27,7 @@ async function web(b, j) {
     for (let i = 0; i < 400 && !(DICE.cur && DICE.cur.st === 'wait'); i++) await __vt.adv(16, 16); if (DICE.cur.st !== 'wait') throw new Error('没轮到掷'); window.__t0 = performance.now()
   }, j)
   if (j.throw) {
-    await page.evaluate(async (j) => { await __vt.adv(900, 30); Math.random = __rng(j.seed || 5); DICE.force = j.n; const r = document.querySelector('.dz .dz__pm'); DICE.cur.cast(j.throw); window.__t0 = performance.now() }, j)
+    await page.evaluate(async (j) => { await __vt.adv(900, 30); Math.random = __rng(j.seed || 5); DICE.force = j.n; window.__want = j.want || null; DICE.cur.cast(j.throw); window.__t0 = performance.now() }, j)
     if (j.from === 'land') await page.evaluate(async (F) => { for (let i = 0; i < 400 && DICE.cur.st === 'roll'; i++) await __vt.adv(F, F); window.__roll = performance.now() - __t0; window.__t0 = performance.now() }, F)
   }
   const box = await page.locator('#ph').boundingBox(), out = { shots: [], info: {} }
@@ -54,14 +54,14 @@ async function mini(b, j, w, html) {
     const d = window.__d = await until(() => find((c) => c._s && c._s.flow && c._s.flow.st === 'wait'), 600)
     if (!j.throw) return
     await SHOT.vt.adv(900, 30); Math.random = __rng(j.seed || 5); d._s.flow.cast(j.throw)
-    if (j.from === 'land') { const F = 1000 / 60 + 1e-7; let t = 0; for (let i = 0; i < 500 && /^(net|roll)$/.test(d._s.flow.st); i++) { await SHOT.vt.adv(F, F); t += F } window.__roll = t }
+    if (j.from === 'land') { const F = 1000 / 60 + 1e-7; let t = 0; for (let i = 0; i < 500 && /^(net|roll)$/.test(d._s.flow.st); i++) { await SHOT.vt.adv(F, F); t += F; (window.__tr = window.__tr || []).push([Math.round(t), d._s.flow.st, +d._s.geo().cam.dx.toFixed(3), +d._s.geo().cam.dz.toFixed(3)].join()) } window.__roll = t; window.__at = [d._s.die.pos, d._s.geo().cam] }
   }, [j, w.land])
   let n = 0; for (const s of w.shots) {
     for (; (n + 1) * F <= s.at + 0.1; n++) { const ev = hand(j, n); await page.evaluate(async ([ev, F, W]) => { const b = window.__b; if (ev && b._game) { const p = { clientX: W / 2 + ev[1], clientY: 420 }; if (ev[0] === 'up') b.onUp({ touches: [], changedTouches: [p] }); else b[ev[0] === 'down' ? 'onDown' : 'onMove']({ touches: [p], changedTouches: [p] }) } await SHOT.vt.adv(F, F) }, [ev, F, j.w]) }
     await page.evaluate(async (q) => { for (const [sel, u] of q) { const im = new Image(); im.src = u; await im.decode(); document.querySelector(sel).style.backgroundImage = `url(${u})` } await SHOT.vt.paint() }, [['.pg__bg', '/__bg/' + encodeURIComponent(path.basename(s.bg))], ['.pg__sys', '/__bg/' + encodeURIComponent(path.basename(s.sys))]])
     s.mini = path.join(o.out, `${j.name}-小程序-${j.label}${s.at}毫秒.png`); await page.locator('#phone').screenshot({ path: s.mini }); fs.unlinkSync(s.bg); fs.unlinkSync(s.sys)
   }
-  const info = await page.evaluate(() => { const s = window.__d && window.__d._s; return s ? { roll: window.__roll, st: s.flow.st, k: s.die.at(), lens: window.__d.data.lens, bub: window.__d.data.bubLines } : {} }), rep = await page.evaluate(() => SHOT.report()); await close()
+  const info = await page.evaluate(() => { const s = window.__d && window.__d._s; return s ? { roll: window.__roll, at: window.__at, tr: (window.__tr || []).filter((x, i) => i % 12 === 0 || i > 140), st: s.flow.st, k: s.die.at(), pos: s.die.pos, cam: s.geo().cam, lens: window.__d.data.lens, bub: window.__d.data.bubLines } : {} }), rep = await page.evaluate(() => SHOT.report()); await close()
   const bad = [...new Set([...errors, ...rep.errors, ...[...lost].map((u) => '没取到 ' + u)])]; if (bad.length) console.log('小程序报错', j.name, bad.slice(0, 6)); return info
 }
 ;(async () => {
@@ -69,7 +69,7 @@ async function mini(b, j, w, html) {
   for (const dir of [path.join(o.site, 'pet'), o.pets]) fs.readdirSync(dir).filter((f) => f.endsWith('.webp')).forEach((f) => ['', 'peng/'].forEach((t) => { fs.mkdirSync(path.join(o.stage, t), { recursive: true }); for (const z of ['small', 'stage']) fs.copyFileSync(path.join(dir, f), path.join(o.stage, t, f.replace('.webp', `@${z}.webp`))) }))
   const dir = o.xcx ? path.join(XCX, '../docs/delivery/dice-run/tools/jia-page') : __dirname, page = buildPage(dir, true), swap = (s, a, b) => { if (!s.includes(a)) throw new Error('源码变了：' + a); return s.split(a).join(b) }
   let html = page.html.replace('<script>', () => `<script>window.__rng=${rng.toString()};</script><script>`)
-  html = swap(html, 'pixelRatio: 2', 'pixelRatio: 3'); html = swap(html, 'const hitAt = b.hit[0][0], f = NUMF[b.face], N = b.n, T = b.turn; plan = b;', 'const hitAt = b.hit[0][0], f = NUMF[b.face], N = b.n, T = b.turn; plan = b; if (window.__land && window.__land.length) { const [lx, lz] = window.__land.shift(), e = (N - 1) * 3; b.shift[0] = lx - b.P[e]; b.shift[2] = lz - b.P[e + 2]; }')
+  html = swap(html, 'pixelRatio: 2', 'pixelRatio: 3'); html = swap(html, 'const hitAt = b.hit[0][0], f = NUMF[b.face], N = b.n, T = b.turn; plan = b;', 'const hitAt = b.hit[0][0], f = NUMF[b.face], N = b.n, T = b.turn; plan = b; if (globalThis.__land && globalThis.__land.length) { const [lx, lz] = globalThis.__land.shift(), e = (N - 1) * 3; b.shift[0] = lx - b.P[e]; b.shift[2] = lz - b.P[e + 2]; }')
   const b = await launch(), only = o.only && o.only.split(',')
   const list = JOBS.filter((j) => !only || only.some((q) => j.name.startsWith(q)))
   try { await Promise.all(Array.from({ length: 3 }, async () => { while (list.length) { const j = { w: 390, h: 844, pal: 'default', label: '', ...list.shift() }; try { const t0 = Date.now(), w = await web(b, j), t1 = Date.now(), m = await mini(b, j, w, html); console.log(j.name, `网页 ${t1 - t0} 小程序 ${Date.now() - t1}`, JSON.stringify({ web: w.info, land: w.land, mini: m })) } catch (e) { console.log(j.name, '没拍成', e.message.split('\n').slice(0, 3).join(' | ')); process.exitCode = 1 } } })) } finally { await b.close() }
