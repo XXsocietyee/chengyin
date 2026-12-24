@@ -268,7 +268,8 @@ const DICE = (() => {
         function fly(r) {
           const p = K.at(), d = dot(), f = o.from, s0 = p.r / 66, s1 = f.w / 140; if (r) { d.classList.add(r.lucky ? 'luck' : r.ok ? 'ok' : 'no'); d.append(h('b', {text: String(r.total)})); } X.toy.m.visible = false; X.toy.sh && (X.toy.sh.visible = false); eyes(p.x);
           d.style.zIndex = 60; ph().append(d); close(r); let chip = null; setTimeout(() => { if (kind !== 'mid') return; chip = [...(SCR || el).querySelectorAll('.dz-die,.dz-dot')].pop(); if (chip) chip.style.visibility = 'hidden'; }, 0);
-          const x0 = p.x, y0 = p.y; let u0 = 0, l = now(); const run = () => { const n = now(); u0 += (n - l) / 420; l = n; const u = Math.min(1, u0), e = u * u * (3 - 2 * u), x = x0 + (f.x + f.w / 2 - x0) * e, y = y0 + (f.y + f.w / 2 - y0) * e - Math.sin(u * Math.PI) * 40, z = s0 + (s1 - s0) * e; d.style.transform = `translate(${x - 70}px,${y - 70}px) scale(${z}) rotate(${e * -360}deg)`; if (u < 1 && d.isConnected) return requestAnimationFrame(run); if (chip) chip.style.visibility = ''; d.remove(); }; run();
+          /* 先往上、贴着边绕开，再收进字里：阿蓬正从左上往右下走，骰子不从它脸前面过。停在左边的从左边绕，其余从右边绕 */
+          const x0 = p.x, y0 = p.y, xm = x0 + (f.x + f.w / 2 - x0) * .2, bow = x0 < X.W() * .36 ? Math.min(-30, X.W() * .12 - xm) : Math.max(40, X.W() * .8 - xm); let u0 = 0, l = now(); const run = () => { const n = now(); u0 += (n - l) / 420; l = n; const u = Math.min(1, u0), e = u * u * (3 - 2 * u), q = Math.pow(u, 1.8), ex = q * q * (3 - 2 * q), ey = 1 - Math.pow(1 - u, 2.2), x = clamp(x0 + (f.x + f.w / 2 - x0) * ex + Math.sin(u * Math.PI) * bow, 34, X.W() - 34), y = y0 + (f.y + f.w / 2 - y0) * ey - Math.sin(u * Math.PI) * 24, z = s0 + (s1 - s0) * e; d.style.transform = `translate(${x - 70}px,${y - 70}px) scale(${z}) rotate(${e * -360}deg)`; if (u < 1 && d.isConnected) return requestAnimationFrame(run); if (chip) chip.style.visibility = ''; d.remove(); }; run();
         }
       }
     });
