@@ -28,7 +28,7 @@ const READ = ['story', 'read', 'off'];            // 玩家在读
 const LOOK_MS = 240;                              // 隔这么久看一眼宠物在不在说话
 
 function createHost({ set, page }) {
-  let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}';
+  let run = null, ball = false, scene = 'boot', step = '', opening = '', side = 'idle', down = false, quake = '', ready = false, n = 0, told = false, asking = false, sent = '{}';
   const ink = createInkMemory(page.who), look = page.look ? page.look() : 'stardust', kid = page.kid || (() => null);
   const swipe = hand.createSwipe(hand.wide), rest = pillRest((min) => { if (kid()) page.pill(min); });
   let font = '', kai = '', spoke = '', watch = 0;
@@ -64,10 +64,12 @@ function createHost({ set, page }) {
   const fall = (dir) => { n += 1; set({ fall: `${dir}#${n}` }); };
 
   function view(v) {
-    const was = scene;
+    const was = scene, balled = ball;
     scene = v.scene;
     if (scene !== 'quiz') asking = false;
     step = v.step;
+    ball = scene === 'ball' || (scene === 'quiz' && step === 'ball');
+    if (balled && !ball) set({ quiet: false });
     if (scene === 'boot') { if (v.notice && v.notice.do && !ready) page.stuck(v.notice.do); return; }
     page.up();
     opening = scene === 'duel' ? v.kind : '';
@@ -79,7 +81,7 @@ function createHost({ set, page }) {
     if (up) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else if (!tale) fall('up'); }
     set({ veil: VEIL.includes(scene), lock: !READ.includes(scene), scene });
     paint();
-    if (was === 'ball' && scene !== 'ball') page.tilt();
+    if (balled && !ball) page.tilt();
     listen();
     if (tale) { told = true; page.tale({ stand: up ? () => { page.rise(); fall('up'); } : null,   // 结局那一章铺好了才立起来，不先露出旧的一页
       replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
@@ -96,6 +98,8 @@ function createHost({ set, page }) {
     read: (p) => { if (asking) page.quiz('read', p); },
     up: () => { if (asking) page.quiz('up'); },
     fallback: () => (asking ? page.quiz('fallback') : page.tell('question-close')),
+    quiet: (p) => set({ quiet: !!p.on }),
+    shake: () => { quake = quake === 'a' ? 'b' : 'a'; set({ quake }); },
     drift: () => set({ veil: false }),
     share: (p) => page.share(p.path),
     'share-failed': () => page.toast('没画好，再试一次'),
