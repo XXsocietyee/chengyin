@@ -11,11 +11,11 @@ const FIN = (() => {
   const put = (el, o) => { el.style.transform = `translate3d(${(o.x || 0).toFixed(2)}px,${(o.y || 0).toFixed(2)}px,${(o.z || 0).toFixed(2)}px) rotateZ(${(o.rz || 0).toFixed(3)}deg) rotateX(${(o.rx || 0).toFixed(3)}deg) rotateY(${(o.ry || 0).toFixed(3)}deg) scale(${(o.s == null ? 1 : o.s).toFixed(4)})`; if (o.o != null) el.style.opacity = o.o.toFixed(3); };
 
   /* ---------- 这一趟：只有数据，各屏只读它，不读 S ---------- */
-  let fake = null; const DAY = '2026.12.23';   // 样例里定死的一天，不取电脑时钟
+  let fake = null; const p2 = n => String(n).padStart(2, '0');
   function trip() { DSKIN.vars();
-    const g = S.g, f = S.run || {}, st = ST(), R = RUN.R(), end = S.ending || g.chapters.find(c => c.end) || null, t1 = Date.now(), mins = Math.max(1, Math.round((t1 - S.t0) / 60000));
+    const g = S.g, f = S.run || {}, st = ST(), R = RUN.R(), end = S.ending || g.chapters.find(c => c.end) || null, d = new Date(), t1 = Date.now(), mins = Math.max(1, Math.round((t1 - S.t0) / 60000));
     const lines = end ? end.blocks.filter(b => b.k === 'text').map(b => b.text).join('\n').split('\n').map(x => x.trim()).filter(Boolean) : [], die = (r, need) => r && {v: r.n /* 掷出来的那一面，不印加成后的数 */, need, ok: !!r.ok, lucky: !!r.lucky};
-    const T = {id: String(g.id), name: g.name, city: g.city || '', look: S.fam, pal: S.pal, cover: FIN.cover || g.cover, date: DAY, mins, km: g.km || 0, seed: hash(g.id),
+    const T = {id: String(g.id), name: g.name, city: g.city || '', look: S.fam, pal: S.pal, cover: FIN.cover || g.cover, date: g.date /* 样例主题自己写死的，没有才取今天 */ || `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`, mins, km: g.km || 0, seed: hash(g.id),
       stops: S.stops.map(s => ({i: s.i, name: s.n.name, geo: s.n.geo || null, pic: stampPic(s), at: s.at || '', done: !!s.done})),
       end: end ? {name: end.name.replace(/^结局\s*·\s*/, ''), ok: !f.end || !!f.end.ok, last: lines[lines.length - 1] || ''} : null,
       said: ECHO.lastSaid(), side: ECHO.sideSaid(), dice: [die(f.start, R.need), die(f.mid, R.mid), die(f.end, R.end)].filter(Boolean),

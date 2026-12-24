@@ -90,7 +90,7 @@ Object.defineProperty(RUNS, 'LEAD', {value: '跟我摇骰子\n决定你的点数
   const TELL = ['架子上的东西都挂着签。\n只有最里头那一件，没有。', '登记簿上有它。\n捡到的地方那一栏，有两个字叫水洇开了。', '你插上电，声音清楚了一点。\n带子断过，接的时候乱了。', '来问过的人，簿子上都记着他们说的话，\n却没写丢的是什么。', '阁楼上有一只箱子，装着剩下的东西。\n她的地址应该就在里面。', '十七号的窗户，正对着这间屋子。\n那边亮着一盏灯。', '对岸那盏灯灭了一下，又亮了。\n她看见这边了。', '天快亮了。'];
   const nodes = {}; Q.forEach(([name, q], i) => { nodes[id + (i + 1)] = {num: i + 1, name, geo: GEO[i], addr: '白塔渡口', desc: '', kit: q.k === 'story' ? {type: 'branch', title: name, start: '', steps: {}} : {type: 'qa', title: q.q, lead: '', audio: '', options: []}, story: TELL[i], chapter: id + '1' + (i < 3 ? 1 : i < 6 ? 2 : 3), hints: q.h.map((text, j) => ({lv: j + 1, type: 'TEXT', text})), pass: '', fail: '', cool: 2, _jn: {...q, n: name}}; });
   const end = (n, name, text) => ({id: id + n, name: '结局 · ' + name, desc: '', end: true, img: '', blocks: text.map(T)});
-  GAMES.push({id, name: '最后一件失物', subtitle: '失物招领处今晚关门，还剩一盘没人领的带子', desc: '失物招领处的最后一夜。架子空了，只剩一台没有签的录音机，还在自己转。', city: '白塔渡口', addr: '白塔渡口', date: '2026.10.18' /* 样例的日期定死，每次截图都一样 */, mins: 8, km: 0.6, pals: {paper: 'yellow'}, look: {style: 'STARDUST', palette: 'default', font: 'hand', tone: 'WARM'}, card: im('counter'), cover: im('counter'), bgm: '', nodes, chapters: [
+  GAMES.push({id, name: '最后一件失物', subtitle: '失物招领处今晚关门，还剩一盘没人领的带子', desc: '失物招领处的最后一夜。架子空了，只剩一台没有签的录音机，还在自己转。', city: '白塔渡口', addr: '白塔渡口', date: '2026.12.23' /* 样例的日期定死，每次截图都一样 */, mins: 8, km: 0.6, pals: {paper: 'yellow'}, look: {style: 'STARDUST', palette: 'default', font: 'hand', tone: 'WARM'}, card: im('counter'), cover: im('counter'), bgm: '', nodes, chapters: [
     {id: id + 11, name: '最后一夜', desc: '架子上的东西，要在天亮以前送完。', end: false, img: im('counter'), blocks: [T('今晚是失物招领处的最后一夜。\n明早八点，搬东西的车就到。'), T('你只要做一件事：天亮以前，把架子上的东西送走。\n阿蓬说它也能帮忙。它挑了最轻的那把伞。'), N(1), T('是个姑娘的声音，后面全是沙沙声。\n阿蓬把耳朵贴上去，一动不动。'), N(2), T('你把录音机拎到柜台中间。\n它比看上去沉，底下还粘着一点干了的水草。'), N(3), T('架子顶上轻轻响了一声，有张纸条飘下来，落在阿蓬头上。')]},
     {id: id + 12, name: '簿子上的名字', desc: '她来问过一次。', end: false, img: im('postcard'), blocks: [T('登记簿里夹着一张明信片，寄给「失物招领处」。\n「我丢了一盘带子。不急，等我回来拿。」'), T('没有名字，也没有地址，只有一枚盖花了的邮戳。\n可是来过的人，簿子上都有。'), N(4), T('阿禾。她来的那天，带子还没送到。\n去阁楼的楼梯很长，阿蓬走两级，歇一级。'), N(5), T('河对岸，十七号。\n你走到窗边，把窗帘拉开了。'), N(6)]},
     {id: id + 13, name: '对岸的灯', desc: '两盏灯，隔着一条河。', end: false, img: im('radio'), blocks: [T('你把录音机抱到窗台上，喇叭朝着河。\n阿蓬跟着跳上来，一屁股坐在了电灯开关上。'), T('屋里黑了一下，又亮了。\n你们俩谁也没说话，一起看着对岸。'), N(7), T('过了很久，对岸传来一声：「听得见。」\n阿蓬的尾巴一下子竖了起来。'), N(8)]},
@@ -1747,11 +1747,11 @@ const FIN = (() => {
   const put = (el, o) => { el.style.transform = `translate3d(${(o.x || 0).toFixed(2)}px,${(o.y || 0).toFixed(2)}px,${(o.z || 0).toFixed(2)}px) rotateZ(${(o.rz || 0).toFixed(3)}deg) rotateX(${(o.rx || 0).toFixed(3)}deg) rotateY(${(o.ry || 0).toFixed(3)}deg) scale(${(o.s == null ? 1 : o.s).toFixed(4)})`; if (o.o != null) el.style.opacity = o.o.toFixed(3); };
 
   /* ---------- 这一趟：只有数据，各屏只读它，不读 S ---------- */
-  let fake = null; const DAY = '2026.12.23';   // 样例里定死的一天，不取电脑时钟
+  let fake = null; const p2 = n => String(n).padStart(2, '0');
   function trip() { DSKIN.vars();
-    const g = S.g, f = S.run || {}, st = ST(), R = RUN.R(), end = S.ending || g.chapters.find(c => c.end) || null, t1 = Date.now(), mins = Math.max(1, Math.round((t1 - S.t0) / 60000));
+    const g = S.g, f = S.run || {}, st = ST(), R = RUN.R(), end = S.ending || g.chapters.find(c => c.end) || null, d = new Date(), t1 = Date.now(), mins = Math.max(1, Math.round((t1 - S.t0) / 60000));
     const lines = end ? end.blocks.filter(b => b.k === 'text').map(b => b.text).join('\n').split('\n').map(x => x.trim()).filter(Boolean) : [], die = (r, need) => r && {v: r.n /* 掷出来的那一面，不印加成后的数 */, need, ok: !!r.ok, lucky: !!r.lucky};
-    const T = {id: String(g.id), name: g.name, city: g.city || '', look: S.fam, pal: S.pal, cover: FIN.cover || g.cover, date: DAY, mins, km: g.km || 0, seed: hash(g.id),
+    const T = {id: String(g.id), name: g.name, city: g.city || '', look: S.fam, pal: S.pal, cover: FIN.cover || g.cover, date: g.date /* 样例主题自己写死的，没有才取今天 */ || `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`, mins, km: g.km || 0, seed: hash(g.id),
       stops: S.stops.map(s => ({i: s.i, name: s.n.name, geo: s.n.geo || null, pic: stampPic(s), at: s.at || '', done: !!s.done})),
       end: end ? {name: end.name.replace(/^结局\s*·\s*/, ''), ok: !f.end || !!f.end.ok, last: lines[lines.length - 1] || ''} : null,
       said: ECHO.lastSaid(), side: ECHO.sideSaid(), dice: [die(f.start, R.need), die(f.mid, R.mid), die(f.end, R.end)].filter(Boolean),
