@@ -18,7 +18,7 @@ const VEIL = ['ending', 'card', 'pet'];           // 那一页先收起
 const READ = ['story', 'read', 'off'];            // 玩家在读
 
 function createHost({ set, page }) {
-  let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}';
+  let run = null, ball = false, scene = 'boot', step = '', opening = '', side = 'idle', down = false, quake = '', ready = false, n = 0, told = false, asking = false, sent = '{}';
   const ink = createInkMemory(page.who);
 
   function paint() {
@@ -41,10 +41,12 @@ function createHost({ set, page }) {
   const fall = (dir) => { n += 1; set({ fall: `${dir}#${n}` }); };
 
   function view(v) {
-    const was = scene;
+    const was = scene, balled = ball;
     scene = v.scene;
     if (scene !== 'quiz') asking = false;
     step = v.step;
+    ball = scene === 'ball' || (scene === 'quiz' && step === 'ball');
+    if (balled && !ball) set({ quiet: false });
     if (scene === 'boot') return;
     opening = scene === 'duel' ? v.kind : '';
     const flat = DOWN.includes(scene) && step !== 'leave';
@@ -54,7 +56,7 @@ function createHost({ set, page }) {
     if (!flat && down) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else fall('up'); }
     set({ veil: VEIL.includes(scene), lock: !READ.includes(scene), scene });
     paint();
-    if (was === 'ball' && scene !== 'ball') page.tilt();
+    if (balled && !ball) page.tilt();
     if (scene === 'read' && step === 'text' && !told) { told = true; page.tale({ replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
   }
 
@@ -67,6 +69,8 @@ function createHost({ set, page }) {
     'question-fallback': (p) => (p.stop ? page.quiz('fallback', p) : closed(p)),
     up: () => { if (asking) page.quiz('up'); },
     fallback: () => (asking ? page.quiz('fallback') : page.tell('question-close')),
+    quiet: (p) => set({ quiet: !!p.on }),
+    shake: () => { quake = quake === 'a' ? 'b' : 'a'; set({ quake }); },
     drift: () => set({ veil: false }),
     share: (p) => page.share(p.path),
     'share-failed': () => page.toast('没画好，再试一次'),
