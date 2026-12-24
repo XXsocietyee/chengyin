@@ -27,8 +27,8 @@ const server = (stop) => {
   return async () => ({ code: 200, msg: 'ok', data: { ...PLAY, sessionId: 9, deeds: [], leg } });
 };
 
-async function enter(stop, way) {
-  const e = createEnv({ root: ROOT });
+async function enter(stop, way, net) {
+  const e = createEnv({ root: ROOT, ...(net && { net }) });
   const stage = e.make('pages/playrun/components/run-stage/index', { look: 'paper', page: way ? { petMode: { way } } : {} });
   const asked = [];
   const reply = server(stop);
@@ -119,5 +119,29 @@ for (const [name, from, to] of [['先没米数，后来量出 300 米', undefine
     assert.ok(await w.until(() => w.pet()));
     await w.e.clock.wait(3000);
     assert.equal(w.pet().self.data.face, 'road');
+  });
+}
+
+// 它的图比别的都慢：它没到，别的什么都不露；图一直取不到，最多等 6 秒，照样能玩
+for (const [name, slow, from, to] of [['图要 3 秒', { ms: 3000 }, 3000, 3600], ['图取不到', { ms: 900, fail: true }, 900, 6600]]) {
+  test(`${name}：阿蓬没到之前不露东西、不说话，到了一起开始`, async () => {
+    const w = await enter({ thing: 'gramo', part: 'crank', play: 'turn' }, undefined, (u) => (/pets/.test(u) ? slow : { ms: 20 }));
+    const ground = w.pet().find((n) => n.tag === 'run-ground')[0];
+    assert.ok(ground);
+    const { self } = w.pet();
+    const t0 = w.e.clock.now;
+    let first = null;
+    const { tell } = self;
+    self.tell = function (n, ...a) {
+      if (first == null && (n === 'halo' || n === 'say' || (n === 'things' && a[0].length))) first = w.e.clock.now - t0;
+      return tell.call(this, n, ...a);
+    };
+    await w.e.clock.wait(500);
+    assert.equal(first, null, '它还没到，别的先露了');
+    assert.equal(w.cls('rm__top').length, 1, '回故事的那一排不能等');
+    await w.e.clock.wait(7000);
+    assert.ok(first > from - 600 && first < to, `第 ${first} 毫秒才开始`);
+    assert.ok(await w.until(() => w.cls('rm__held').length || w.cls('rm__part').length), '零件没出来');
+    assert.deepEqual(w.e.errors.map((x) => x.stack || x), []);
   });
 }

@@ -87,6 +87,7 @@ Component({
     at() { return this._s ? this._s.at() : { x: 0, near: 1 }; }, box() { return this._s ? this._s.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
     /* 画面留着，只是不再每帧画：较量提前挂好等人点开时用 */
     rest(on) { this._rest = !!on; if (on) this._halt(); else this._run(); },
+    seen() { return !this._s || !!this._s.seen(); },
     stop() { if (!this._s) return; this._off = true; this._halt(); this._s.stop(); }
   }
 });
