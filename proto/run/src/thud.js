@@ -26,7 +26,7 @@ gl_FragColor=vec4(C,clamp(A*al,0.,1.));}`;
     const name = {stardust: 'sand', paper: 'scrap', survival: 'rust', cyber: 'drop'}[l] || 'sand', me = cur = {P, m, o, name, made: [], cost: 0, dir}; sunk = -1e9; fo = 0; let last = 0;
     const old = sc.onBeforeRender; sc.onBeforeRender = function (R, s, cam) {
       const now = performance.now(), dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
-      /* 镜头往下沉：画面跟着一沉：近处动得多、远处不动，天和地还是一块。最近的地面也不超过 3 像素 */
+      /* 镜头往下沉：挪的是镜头，近处动得多、远处不动，天和地还是一块。最近的地面也不超过 3 像素 */
       const px = still() ? 0 : C.sink(now - sunk, sk); if (px) { cam.position.y += px * .0175; cam.updateMatrixWorld(); }
       old && old.apply(this, arguments);
       const n = P.n ? P.step(dt) : 0; m.visible = n > 0; if (!n) return; const c0 = performance.now(), H = R.getDrawingBufferSize(me.v || (me.v = new T.Vector2())).y, D = P.d, F = P.F, e = cam.matrixWorld.elements; u.px.value = H / 2 * cam.projectionMatrix.elements[5];

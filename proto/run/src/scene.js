@@ -44,7 +44,7 @@ const SCENE = (() => {
 float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 /* 地上一点 → 图上一点：从渲图那台镜头看过去 */
 vec2 at(vec2 p,vec2 o){vec2 r=p-o;float d=max(.6,dot(r,fw)),x=dot(r,vec2(-fw.y,fw.x));return vec2(.5+x/d*FK/sz.x,(hz+9.6/d*FK)/sz.y);}
-vec2 up(vec2 u){u.y=u.y>1.?2.-u.y:u.y;return vec2(u.x,1.-u.y);}
+vec2 up(vec2 u){u.y=u.y>1.?2.-u.y:u.y;return vec2(1.-abs(1.-abs(u.x)),1.-u.y);}/* 镜头往后让时会看到图边以外：照着镜子接过去，不拉成横条 */
 /* 宠物是一张立着的纸：一条光线碰到它的哪里 */
 float pet(vec3 a,vec3 r,vec2 n,float b0,out vec3 col,out float dist){col=vec3(0.);dist=0.;float dn=dot(r.xz,n);if(abs(dn)<.02)return 0.;float s=dot(pp.xz-a.xz,n)/dn;if(s<0.)return 0.;vec3 h=a+r*s;dist=s;float lx=dot(h.xz-pp.xz,vec2(n.y,-n.x))/ps.x,ly=(h.y-pp.y)/ps.y;vec2 u=vec2(lx/1.69697+.5,(ly+.193939)/1.69697);
 if(u.x<-.1||u.x>1.1||u.y<.0||u.y>1.1)return 0.;float b=b0*(.004+.018*s/ps.y),A=0.;vec3 S=vec3(0.);for(int i=0;i<9;i++){float f=float(i),g=f*2.4,q=sqrt(f/9.);vec2 v=u+vec2(cos(g),sin(g))*q*b*3.;if(v.x<0.||v.x>1.||v.y<.02||v.y>1.)continue;vec4 c=texture2D(pt,v);c.a*=smoothstep(0.,.08,v.x)*smoothstep(1.,.92,v.x)*smoothstep(.02,.12,v.y);S+=c.rgb*c.a;A+=c.a;}col=A>0.?S/A:vec3(0.);return A/9.;}
@@ -62,13 +62,13 @@ vec3 glow=vec3(0.);for(int i=0;i<2;i++){float r=dq[i].w;if(r<=0.)continue;vec3 a
 s=1.-(1.-s)*(1.-sv[i].w*(1.-smoothstep(1.-sw[i].x,1.+sw[i].x,length(p-sv[i].xy)/max(sv[i].z,.01))));occ=1.-(1.-occ)*(1.-s);
 /* 骰子的光：一片摊开的，再加湿地上朝人拖过来的那一道，碎在石子尖上 */
 vec3 T0=dq[i].xyz-vec3(p.x,0.,p.y);float tl=length(T0),sp=dot(T0/tl,normalize(R));sp=exp(-(1.-sp)*(m>.3?30.:20.))*smoothstep(0.,.5,g);float df=1./(1.+g*g*.14);df*=df;glow+=gc[i]*(df*.55*(1.-.6*exp(-g*g/.6))+sp*(1.1+.5*m)*wetK/(1.+tl*.035));}
-vec2 q1=(p-p1-vec2(0.,-1.))/vec2(3.4,4.6);float g1=exp(-dot(q1,q1));c*=1.-occ*(1.-.35*m*(1.-step(.6,occ)));c+=c*lit*g1*pool*1.6+glow*(c*5.+pow(max(c.g,0.),1.6)*9.+.012);c*=mix(1.,dcr,min(1.,g1*1.25)*da);
+vec2 q1=(p-p1-vec2(0.,-1.))/vec2(3.4,4.6);float g1=exp(-dot(q1,q1));c*=1.-occ*(1.-.35*m*(1.-step(.6,occ)));c+=c*lit*g1*pool*1.6+glow*(c*5.+pow(max(c.g,0.),1.6)*9.+.012)*mix(1.,.14,smoothstep(.3,.62,dot(c,vec3(.3,.59,.11))));c*=mix(1.,dcr,min(1.,g1*1.25)*da);
 /* 水里的倒影：骰子和宠物，照遮罩裁在湿的地方，被雨点打碎 */
 if(m>.01&&ref>0.){vec3 wv=vec3(rn.x,0.,rn.y)*.35;wv.x+=sin(p.y*3.1+t*1.3)*.006+(H(floor(p*vec2(3.,9.)))-.5)*.012;vec3 r=normalize(R+wv);vec3 col;float A=0.;if(petOn>.5){vec2 n=vec2(sin(pyaw),cos(pyaw));A=pet(vec3(p.x,0.,p.y),r,n,.10,col,ds);A*=1.-.62*clamp(ds*r.y/ps.y,0.,1.);}
 c=mix(c,col*.80,A*m*ref);}
 /* 赢的那一圈光贴着地漫开：石子上照亮，水里映着 */
 if(kR.x>0.){vec2 wv=ring(distance(p,kO));float wl=wv.x+wv.y*.8;c+=kC*wl*(c*2.2+.03+m*.16);}
-c+=rip*vec3(.16,.17,.18)*(.35+c*3.);if(vig>0.){vec2 vd=p-dq[0].xz;c*=1.-vig*(1.-exp(-dot(vd,vd)/70.));}c*=1.-dim;gl_FragColor=vec4(c,ed);}`;
+c+=rip*vec3(.16,.17,.18)*(.35+c*3.);if(vig>0.){vec2 vd=p-dq[0].xz;c*=1.-vig*(1.-exp(-dot(vd,vd)/70.));}c*=1.-dim;c/=max(1.,max(c.r,max(c.g,c.b)));/* 亮地上光是染上去的，不冲成白 */gl_FragColor=vec4(c,ed);}`;
   /* 给一张图配一张贴图，三维里共用 */
   const tex = (T, q) => { if (q.tex) return q.tex; const mk = s => { const t = new T.Texture(s); t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; t.wrapS = T.ClampToEdgeWrapping; t.needsUpdate = true; return t; }; return q.tex = [mk(q.full), mk(q.mask || D2(2, 2))]; };
   function floor(sc, o) {
