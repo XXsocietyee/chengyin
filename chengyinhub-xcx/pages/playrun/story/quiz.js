@@ -103,7 +103,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
   /** 这一站自己的话是第几段到第几段：站卡前面同一块的那几段 */
   _quizOwn() {
     const ps = this.data.chapterParas || [], at = ps.findIndex((p) => (p.kind === 'game' || p.kind === 'kit') && str(p.nodeId) === this._quizNode())
-    let hi = at - 1
+    let hi = (at < 0 && this._seatLate ? ps.length : at) - 1
     while (hi >= 0 && hi > at - 4 && ps[hi].kind !== 'text') hi -= 1
     if (hi < 0 || ps[hi].kind !== 'text') return null
     let lo = hi
@@ -168,7 +168,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     look()
   },
   /** 外壳把会动的字画出来了：正文里那几行同一拍收掉，其余 0.3 秒淡出 */
-  _quizVeil(q) { if (q.veil) return; q.veil = true; this.setData(Object.assign({ 'quiz.veil': true, 'quiz.ms': 300 }, q.lo == null ? null : { 'quiz.lo': q.lo, 'quiz.hi': q.hi })) },
+  _quizVeil(q) { if (q.veil) return; q.veil = true; this.setData(Object.assign({ 'quiz.veil': true, 'quiz.ms': 300 }, q.lo == null ? null : { 'quiz.lo': q.lo, 'quiz.hi': q.hi })); if (this._seatLate) setTimeout(() => this._quizSeatNow(), 340) },
   _quizUp(q) { if (!q || q.up) return; q.up = true; clearTimeout(this._quizW); this._quizVeil(q); if (this.data.dice.on) this._quizNet(q) },
   /** 没交上的那一份，网好了自己原样再交，走的就是「再交一次」那颗按钮。每秒看一眼：切后台回来、网断断续续都在这一处。
    只交服务器认同一次的：逐项判靠 seq，整份交靠幂等键（q.same，_quizFail 里认）。还在路上、还在核对的不催 */
