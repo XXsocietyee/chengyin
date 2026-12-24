@@ -96,7 +96,7 @@ function buildSummary(info, chapters, stops) {
 const ART = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/';
 
 Page({
-  onImgFadeLoad: imgFade.onImgFadeLoad,
+  onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e); },
   data: {
     far: {},     // 线上的图标,取好才有
     imgOn: {},   // 已经显示出来的

@@ -25,7 +25,7 @@ test('CU-M-104 模板详情头图:无封面必须给分类 3D 图标做封面,�
 
   assert.match(slot[0], /class="xb-head-cover-ph"[^>]*aria-role="img"/, '占位块要声明自己是图片位')
   // 2026-10-30 业主「不能只是占位」:模板本身没有封面时用它第一个分类的 3D 图标做封面(兜底 other),不再是缺图图标 + 「封面暂不可用」
-  assert.match(slot[0], /class="xb-cover-art" src="\{\{ sceneIcons\[0\] \|\| far\.other \}\}"/)
+  assert.match(slot[0], /class="xb-cover-art cy-img-fade \{\{ imgOn\.cover \? 'cy-img-fade--on' : '' \}\}" src="\{\{ sceneIcons\[0\] \|\| far\.other \}\}"[^>]*data-fade-key="cover" bindload="onImgFadeLoad"/)
   assert.match(read('pages/templatedetail/templatedetail.js'), /other: ART \+ 'art-cat\/other\.png'/, '兜底那张打开页面就先取')
   assert.match(wxss, /\.xb-head-cover-ph \{ background: radial-gradient/, '没取到时有底色垫着')
   assert.doesNotMatch(slot[0], /封面暂不可用/)
