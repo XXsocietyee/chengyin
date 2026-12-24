@@ -178,23 +178,24 @@ test('一道题错几步只算一次:错的那次记一次,只给一次机会的
 })
 
 /* ---------- 外壳 q-try ---------- */
-function host({ pack = 'ok', canvas = true, shell = true } = {}) {
+function host({ pack = 'ok', canvas = true, shell = true, back = 'ok' } = {}) {
   let def = null, clock = 0, id = 0
-  const timers = new Map(), events = [], log = []
+  const timers = new Map(), events = [], log = [], sets = []
   const file = path.join(ROOT, 'pages/publishkit/components/q-try/index.js')
   const req = (p) => require(path.resolve(path.dirname(file), p))
-  req.async = (p) => (pack === 'ok' ? Promise.resolve(p.includes('contract') ? contract : skins) : pack === 'fail' ? Promise.reject(new Error('no pack')) : new Promise(() => {}))
+  const bake = { backdrop: (look, pal) => { sets.push({ bake: look + '.' + pal }); return back === 'wait' ? new Promise(() => {}) : Promise.resolve(back === 'ok' ? { img: 'a.jpg' } : null) } }
+  req.async = (p) => (p.includes('backdrop') ? Promise.resolve(bake) : pack === 'ok' ? Promise.resolve(p.includes('contract') ? contract : skins) : pack === 'fail' ? Promise.reject(new Error('no pack')) : new Promise(() => {}))
   const node = { width: 9, height: 9, getContext: () => ({}) }
   new Function('Component', 'require', 'wx', 'setTimeout', 'clearTimeout', fs.readFileSync(file, 'utf8'))((d) => { def = d }, req, { getWindowInfo: () => ({ statusBarHeight: 44 }) },
     (fn, ms) => { timers.set(++id, { at: clock + ms, fn }); return id }, (x) => timers.delete(x))
   const c = Object.assign({ data: JSON.parse(JSON.stringify(def.data)) }, def.methods)
   Object.keys(def.properties).forEach((k) => { c.data[k] = def.properties[k].value })
-  c.setData = (p, cb) => { Object.assign(c.data, p); if ('on' in p) log.push(p.on); if (cb) cb() }
-  c.triggerEvent = (name, detail) => events.push([name, detail])
+  c.setData = (p, cb) => { sets.push(p); Object.assign(c.data, p); if ('on' in p) log.push(p.on); if (cb) cb() }
+  c.triggerEvent = (name, detail) => { sets.push({ event: name }); events.push([name, detail]) }
   c.selectComponent = () => (shell && c.data.on ? { data: { on: true } } : null)
   c.createSelectorQuery = () => ({ select: () => ({ fields: () => ({ exec: (cb) => cb([canvas ? { node } : null]) }) }) })
   const settle = async () => { for (let i = 0; i < 8; i += 1) await Promise.resolve() }
-  return { c, events, log, timers, settle,
+  return { c, events, log, sets, timers, settle,
     async set(p) {
       Object.assign(c.data, p)
       Object.keys(def.observers).forEach((k) => { if (k.split(', ').some((x) => x in p)) def.observers[k].call(c) })
@@ -215,6 +216,25 @@ test('新题面请出来:底色跟主题,试过的画布收掉,题面原样给�
   assert.equal(h.c.data.pack.stop, 1)
   await h.tick(5000)
   assert.deepEqual(h.events, [])
+})
+
+test('底下的背景:先烘好再请题面,没烘成、太久就只留底色;关掉时飘的先停再拆', async () => {
+  for (const [back, ms, want] of [['ok', 0, true], ['none', 0, false], ['wait', 1500, false]]) {
+    const h = host({ back })
+    await h.open(kitOf('choice'), { pal: 'red' })
+    if (ms) { assert.equal(h.c.data.on, false); await h.tick(ms) }
+    assert.deepEqual([h.c.data.on, h.c.data.back], [true, want], back)
+    const baked = h.sets.findIndex((x) => x.bake)
+    assert.equal(h.sets[baked].bake, 'paper.red')
+    assert.ok(baked < h.sets.findIndex((x) => x.on), '题面在背景之后')
+    h.c.onAct({ detail: { type: 'close' } })
+    const out = h.sets.findIndex((x) => x.event === 'close')
+    assert.equal(h.sets[out - 1].open, false)
+    await h.set({ show: false })
+    assert.deepEqual([h.c.data.back, h.timers.size], [false, 0])
+  }
+  const wxml = fs.readFileSync(path.join(ROOT, 'pages/publishkit/components/q-try/index.wxml'), 'utf8')
+  assert.match(wxml, /<run-backdrop wx:if="{{back}}"[^>]*reduced="{{reduced \|\| !open}}"/)
 })
 
 test('分包没下到、等太久、画布起不来、外壳没换上、不是这七种:都退回现有画面,只退一次', async () => {

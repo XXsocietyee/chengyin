@@ -94,15 +94,14 @@ const WEB = {
     choice: '#f5ecd6',
   },
   'paper/blue': {
-    // 底和强调色跟故事页，不跟网页的 #d2b286 #8e2a1e；主按钮和选择题的底由它们算出来
-    page: '#b08c62 #1e140a #2a1e12 #521811 #2a1e12 #bc9a70 #c2a27a #a5845c #2a1e12 rgba(42,30,18,.08) rgba(42,30,18,.16)',
+    page: '#d2b286 #1e140a #2a1e12 #8e2a1e #2a1e12 #bc9a70 #c2a27a #a5845c #2a1e12 rgba(42,30,18,.08) rgba(42,30,18,.16)',
     light: true,
     die: '#27405f #f3e7cd #a9bcd2',
     ink: '#f3e7cd',
     ok: '#27405f #22b455 #24805a',
     no: '#27405f #ff3b30 #9e3d45',
-    go: '#521811 #fbf6ec rgba(30,20,10,.09) #1e140a #140f09',
-    choice: '#e1d2bd',
+    go: '#8e2a1e #fbf6ec rgba(30,20,10,.09) #1e140a #140f09',
+    choice: '#eee1ca',
   },
   'paper/white': {
     page: '#f4f0e6 #1f1c18 #5f5950 #b0302a #5f5950 #f8f5ee #faf7f1 #e6e1d6 #5a554d rgba(31,28,24,.06) rgba(31,28,24,.12)',
@@ -225,6 +224,17 @@ test('二十套页面颜色和网页最后生效的值一项不差', () => {
     assert.equal(join(PAGE.map((k) => s[k])), web.page, at);
     assert.equal(s.light, web.light, at);
   });
+});
+
+test('没开掷骰的纸本蓝：底、强调、对错提示字还是故事页原来的', () => {
+  const s = skin('paper', 'blue', false), web = skin('paper', 'blue');
+  assert.deepEqual([s.bg, s.acc, s.go], ['#B08C62', '#521811', '#521811']);
+  assert.deepEqual([s.goodText, s.badText, s.tipText], ['#0d3317', '#5e0500', '#3a290d']);
+  assert.equal(s.pal, 'blue', '组件认的还是蓝');
+  for (const k of ['ink', 'mute', 'card', 'popc', 'ctl', 'dim', 'die']) assert.deepEqual(s[k], web[k], k);
+  assert.equal(choiceSkin('paper', 'blue', false).sheet, '#e1d2bd');
+  assert.ok(skinVars('paper', 'blue', false).includes('--pr-bg:#B08C62;'));
+  all((l, p) => { if (`${l}/${p}` !== 'paper/blue' && l !== 'survival') assert.deepEqual(skin(l, p, false), skin(l, p)); });
 });
 
 test('骰子：三色、没亮的数字、过了、没过，和网页算出来的一样', () => {
