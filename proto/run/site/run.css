@@ -206,9 +206,9 @@ body.tw{background:#101012}
 #ph.jn-hd.by-ok.by-in .scr>.pt{transform:none}#ph.jn-hd.by-bad.by-in .scr>.pt{transform:translateY(46px);transition:transform .5s cubic-bezier(.2,1.2,.4,1)}
 #ph.jn-hd .pt :is(.pt__fold,.pt__card){display:none}#ph.jn-hd .pt__hit{pointer-events:none}
 #ph.jn-hd .pt__bub{right:118px;bottom:66px;max-width:190px;border-radius:18px 18px 5px 18px;font-size:15px;padding:11px 15px}
-/* 答对：气泡在头顶上，buddy.js 每一帧量着头放 */
-#ph.jn-hd.by-ok .pt__bub{left:0;top:0;right:auto;bottom:auto;max-width:none;white-space:pre;z-index:1;font-size:15px;line-height:20px;padding:7px 11px;border-radius:15px;translate:var(--hx,0px) var(--hy,0px);scale:calc(1 / var(--by,.9));transform-origin:var(--t,50%) 100%}
-#ph.jn-hd.by-ok .pt__bub::after{content:"";position:absolute;left:var(--t,50%);bottom:-4px;width:10px;height:10px;margin-left:-5px;border-radius:0 0 2px;background:inherit;transform:rotate(45deg)}
+/* 答对、站在「继续」右边：气泡按 App 那份数放，buddy.js 的 SAY 和这里的字号、边距是一套。--by 是它自己的缩放，这里除回来 */
+#ph.jn-hd.by-ok .pt.is-low .pt__bub{right:calc(18px + 13px / var(--by,.5));bottom:calc((var(--bt,120px) - var(--lb,40px)) / var(--by,.5));max-width:none;white-space:pre;z-index:1;font-size:15px;line-height:20px;padding:7px 11px;border-radius:16px 16px 4px 16px;scale:calc(1 / var(--by,.5));transform-origin:100% 100%}
+#ph.jn-hd.by-ok.by-mute .pt__bub{display:none}
 @media (prefers-reduced-motion:reduce){#ph.jn-hd .scr>.pt{transition:none!important}}.phone.reduced.jn-hd .scr>.pt{transition:none!important}
 /* 演示用的手指 */
 .qz-f{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;z-index:58;pointer-events:none;background:rgba(255,255,255,.34);border:2px solid #fff;box-shadow:0 3px 14px rgba(0,0,0,.4);opacity:0;transform:scale(1.35);transition:opacity .16s,transform .16s}.qz-f.on{opacity:1}.qz-f.dn{transform:none}
@@ -223,7 +223,7 @@ body.tw{background:#101012}
 .rn span:empty{display:none}
 .dz-die b{-webkit-text-fill-color:var(--dyn)}.dz-die.no b{-webkit-text-fill-color:var(--dxn)}
 .twp .tws+.tws{margin-top:8px}.twp .tws button i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:7px;vertical-align:1px}.twp .tws button i.ok{background:#62c466}.twp .tws button i.change{background:#ff5a4f}
-/* 回复长：阿蓬站到「继续」右边，按钮让出它和气泡的位置，谁也不压谁 */
+/* 回复长：阿蓬站到「继续」右边，按钮让出它的位置，谁也不压谁 */
 #ph.jn-hd.by-ok .scr>.pt.is-low{bottom:var(--lb,40px)}#ph .jn .jn-go{transition:opacity .4s .9s,right .45s cubic-bezier(.3,.8,.3,1)}#ph.jn-hd.by-ok.by-low .jn .jn-go{right:112px}
 /* 纸本·乌金笺：浅纸上的白底不能照搬到黑纸上 */
 #ph[data-look=paper][data-pal=default] .cb:not(.cb--chr){background:rgba(62,57,51,.82)}
