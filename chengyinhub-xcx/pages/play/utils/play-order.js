@@ -114,4 +114,4 @@ const methods = {
   },
 }
 
-module.exports = { STEPS, methods, data: { order: '', chLead: false } }
+module.exports = { STEPS, methods, data: { order: '' } }   // chLead 用到才有：没开掷骰的主题，页面数据一处不多

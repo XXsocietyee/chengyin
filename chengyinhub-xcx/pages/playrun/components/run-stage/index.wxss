@@ -11,7 +11,7 @@
 .rs__note { pointer-events: auto; position: fixed; left: 32rpx; right: 32rpx; z-index: 70; display: flex; flex-direction: row; align-items: center; justify-content: space-between; min-height: 96rpx; padding: 16rpx 16rpx 16rpx 40rpx; border-radius: var(--cy-radius-pill); background-color: var(--pr-card); }
 .rs__say { flex: 1; font-size: var(--cy-type-button); color: var(--pr-ink); }
 
-/* 题。答错抖 300 毫秒、球来了退下去，数照网页 proto/run/src/feel.js:46（五段在 core/quake.js）和 run.css:64；球走了马上回来，不淡 */
+/* 题。答错抖 300 毫秒、球来了退下去，数照网页 proto/run/src/feel.js:46（五段是过渡，写在 core 里）和 run.css:64；球走了马上回来，不淡 */
 .rs__q { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 28; }
 .rs__q.is-under { opacity: 0; pointer-events: none; transition: opacity .35s; }
 .rs__q--reduced.is-under { transition: none; }
