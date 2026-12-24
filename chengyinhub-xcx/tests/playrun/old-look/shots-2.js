@@ -29,8 +29,8 @@ function states(STATES, z) {
     await step('结局完成', async () => { await foot(m); await m.adv(1200, 32) })
   } }
   STATES.横条 = { prep: prep(4), async mini(m) {
-    const { step } = book(m, await look(m), 'd'), bar = (t) => self(m, 'p.setData({ timeBanner: a })', t); await read(m); await self(m, 'clearInterval(p._endCdT)')
-    await step('倒计时', async () => { await bar(TIME); await m.adv(900, 32) })
+    const { step } = book(m, await look(m), 'd'), bar = (t) => self(m, 'p.setData({ timeBanner: a })', t); await m.until('d.chapterParas.length', '正文到了'); await self(m, 'clearInterval(p._endCdT)'); await bar(TIME); await read(m)
+    await step('倒计时', async () => { await m.adv(300, 32) })
     await step('倒计时和下一站', async () => { await m.adv(1500, 32); await self(m, "p._next && p._next.open && p._next.open()"); await m.adv(700, 32) })
     await step('倒计时在章底', async () => { await foot(m); await m.adv(1500, 32) })
     await step('倒计时遇断网', async () => { await self(m, 'p.setData({ netOff: true })'); await m.adv(600, 32) })
