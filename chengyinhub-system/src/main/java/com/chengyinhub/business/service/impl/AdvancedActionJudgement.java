@@ -898,6 +898,8 @@ public final class AdvancedActionJudgement {
                     attempts -= 1;
                     node.put("attempts", attempts);
                 }
+                int tries = qaAllowedTries(config, cfg);
+                if (!(tries > 0 && attempts >= tries)) retryReply(config, "qa", node);
             }
         } else if ("PICK".equals(mode)) {
             boolean judge = cfg.path("judge").asBoolean(true);
@@ -1220,6 +1222,7 @@ public final class AdvancedActionJudgement {
             com.chengyinhub.business.service.support.WrongReplies.record(config, kit, node,
                     com.chengyinhub.business.service.support.WrongReplies.match(cfg, java.util.Collections.singletonList(text),
                             "qa".equals(kit) ? QA_TYPE_WRONG_MATCHER : normalizerMatcher(cfg)));
+            retryReply(config, kit, node);
         } else {
             putFailReply(config, node, false, true, revealsAnswer(kit, cfg, failReply(config)));
         }
@@ -1227,6 +1230,40 @@ public final class AdvancedActionJudgement {
     }
 
     static final String GENERIC_RETRY_REPLY = "还不对，再试一次";
+
+    /** 打字题、选字题还能重来时,答错那句和排序、连线、分类同一条规则。 */
+    private static void retryReply(JsonNode config, String kit, ObjectNode node) {
+        String reply = java.text.Normalizer.normalize(node.path("lastFeedback").asText(""), java.text.Normalizer.Form.NFKC)
+                .replace('’', '\'').toLowerCase(java.util.Locale.ROOT);
+        JsonNode cfg = config.path(kit);
+        List<String> answers = new ArrayList<>();
+        if ("qa".equals(kit)) {
+            answers.addAll(com.chengyinhub.business.service.support.AnswerPolicy.answerTextCandidates(cfg.path("answerText").asText("")));
+            config.path(com.chengyinhub.business.service.support.AnswerPolicy.FIELD).path("acceptedAliases").forEach(one -> answers.add(one.asText("")));
+        } else {
+            answers.add(cfg.path("answer").asText(""));
+            cfg.path("aliases").forEach(one -> answers.add(one.asText("")));
+        }
+        for (String answer : answers) {
+            String key = com.chengyinhub.business.service.support.AnswerNormalizer.normalize(answer);
+            if (!key.isEmpty() && names(reply, key)) {
+                node.put("lastFeedback", GENERIC_RETRY_REPLY);
+                return;
+            }
+        }
+    }
+
+    /** 原句里有没有这个词,中间有空格也算;数字和字母要整个对上,「180」里的「18」不算。 */
+    private static boolean names(String reply, String key) {
+        String word = key.codePoints().mapToObj(cp -> java.util.regex.Pattern.quote(new String(Character.toChars(cp))))
+                .collect(java.util.stream.Collectors.joining("\\s*"));
+        return java.util.regex.Pattern.compile(edge(key.charAt(0), "(?<!") + word + edge(key.charAt(key.length() - 1), "(?!"))
+                .matcher(reply).find();
+    }
+
+    private static String edge(char c, String look) {
+        return c >= '0' && c <= '9' ? look + "[0-9])" : c >= 'a' && c <= 'z' ? look + "[a-z])" : "";
+    }
 
     private static String failReply(JsonNode config) {
         return config.path("outcomeRules").path("fail").path("reply").asText("").trim();
@@ -1602,6 +1639,7 @@ public final class AdvancedActionJudgement {
             submitted.add(HangmanGameplay.filledWord(cfg, kit));
             com.chengyinhub.business.service.support.WrongReplies.record(config, "hangman", kit,
                     com.chengyinhub.business.service.support.WrongReplies.match(cfg, submitted, normalizerMatcher(cfg)));
+            retryReply(config, HangmanGameplay.STATE_KEY, kit);
         }
         state.set(HangmanGameplay.STATE_KEY, kit.deepCopy());
     }
