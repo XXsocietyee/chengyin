@@ -58,7 +58,7 @@ def fibres(x, y):
 # ---- 每张纸：撕口从左到右的 y（390 宽的屏上量），厚，颜色 ----
 SH = [  # 左 y，中 y，右 y，厚，深浅，卷起来多高
     (1090, 1090, 1090, .1, .80, 0), (872, 886, 864, .17, .95, .10), (596, 566, 528, .20, 1.10, .16), (441, 452, 470, .17, .86, .10), (376, 381, 390, .20, 1.22, .10),
-    (351, 344, 349, .24, .95, .22), (322, 327, 318, .30, 1.25, .34), (305, 300, 303, .36, .95, .5), (286, 289, 284, .5, 1.3, .8), (273, 272, 275, .8, 1.0, 1.4), (264.5, 265, 263, 1.2, 1.2, 2.)]
+    (362, 346, 326, .26, 1.0, .75), (323, 317, 309, .5, 1.25, .9)]
 def edge(i, sx, fine=True):
     a, b, c = SH[i][:3]; u = (sx / S - 28.8) / 390; y = (a * (u - .5) * (u - 1) * 2 - 4 * b * u * (u - 1) + 2 * c * u * (u - .5)); d = dy(np.maximum(y, 255) * S)
     if i == 0: return d
@@ -67,6 +67,7 @@ def edge(i, sx, fine=True):
     if fine: d = d + (N(X * 2.6, j + 1) * .10 + N(X * 6.5, j + 2) * .04 + N(X * 17, j + 3) * .025 + N(X * 45, j + 5) * .012) * q
     return d
 CR = [[(r.uniform(0, np.pi), r.uniform(-9, 9), r.uniform(.25, 1) * r.choice([-1, 1]), r.uniform(9, 24), r.uniform(-5, 5)) for _ in range(5)] for r in [np.random.default_rng(100 + i) for i in range(len(SH))]]
+CR[1] = CR[1][:1]   # 骰子和字脚下只留一道折痕
 CLEAN = [(DIE, 2.3), (FOE, 3.2), (PET, 5.)]
 def clean(x, y): return np.max([np.exp(-(((x - c[0]) / r) ** 2 + ((y - c[1]) / r) ** 2) ** 1.5) for c, r in CLEAN], 0)
 def sheet(i, x, y, s, sm=None):
@@ -75,11 +76,11 @@ def sheet(i, x, y, s, sm=None):
     T, tone, curl = SH[i][3:]; q = np.maximum(1, y / 26); j = i * 7.7; cl = 1 - .93 * clean(x, y)
     z = curl * np.exp(-sm / (1.5 * q)) * (.75 + .5 * N(x * .2 / q, j))
     # 大起伏、折痕
-    z = z + cl * (.07 * q * N(x * .13 / q + j, y * .13 / q) + .003 * q * fbm(x * .6 / q, y * .6 / q + j, 2)); wear = 0; z = z + 2.3 * (1 + .22 * N(x / 40, j)) * (np.maximum(y - 47, 0) / 50) ** 1.6   # 远处慢慢兜起来，接上立着的纸，不露一条直的地平线
+    z = z + cl * (.07 * q * N(x * .13 / q + j, y * .13 / q) + .003 * q * fbm(x * .6 / q, y * .6 / q + j, 2)); wear = 0; z = z + .9 * (1 + .22 * N(x / 40, j)) * (np.maximum(y - 47, 0) / 50) ** 1.6   # 远处慢慢兜起来，接上立着的纸，不露一条直的地平线
     c0y = SHC[i]
     for k, (a, c, am, ln, off) in enumerate(CR[i]):
         w = N(x * 2.3, y * 2.3, k) * .004; dd = (np.cos(a) * x + np.sin(a) * (y - c0y) / (1 + .02 * c0y)) / q - c * .7 + w; al = (-np.sin(a) * x + np.cos(a) * (y - c0y)) / q - off
-        en = np.exp(-(al / ln) ** 4); z = z + cl * en * am * q * .052 * (1 - .6 * np.exp(-((x - 2.4) ** 2 + (y - 13) ** 2) / 9)) * np.exp(-np.abs(dd) / .8) ; wear = np.maximum(wear, en * abs(am) * np.exp(-np.abs(dd) / (.012 + .02 * np.clip(N(al * 1.5, dd * 0 + k, 8) + .3, 0, 1))) * cl)
+        en = np.exp(-(al / ln) ** 4); z = z + cl * en * am * q * .013 * np.exp(-np.abs(dd) / .085) ; wear = np.maximum(wear, en * abs(am) * np.exp(-np.abs(dd) / (.012 + .02 * np.clip(N(al * 1.5, dd * 0 + k, 8) + .3, 0, 1))) * cl)
     # 纸浆的疙瘩、帘纹（抄纸的竹帘压出来的细横纹）、纤维
     fb = fibres(x, y); near = ss(46, 14, y); lump = fbm(x * 3.1, y * 3.1 + j, 4, 5, .62); laid = np.sin((y + x * .06 * (i % 3 - 1) + .06 * N(x * .7, y * .7)) * 2 * np.pi / .17) * ss(24, 14, y) * (.35 if i % 2 else .8)
     fuzz = fbm(x * 21, y * 21, 3, 9, .65)
@@ -90,7 +91,7 @@ def sheet(i, x, y, s, sm=None):
     z = z + T * pr * np.exp(-sm / (4.5 * q)) - T * .12 * np.exp(-((s - w - .03) / .05) ** 2) * 0
     z = z + core * (.009 * fbm(x * 14, y * 14, 3, 21, .7) + .006 * fb)
     # 颜色
-    mot = 1 + .30 * fbm(x * .35, y * .35 + j, 4, 31, .6) + .05 * lump; dark = np.array([[.092, .076, .060], [.104, .086, .067], [.134, .104, .075]][[0, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1][i]]) * tone
+    mot = 1 + .30 * fbm(x * .35, y * .35 + j, 4, 31, .6) + .05 * lump; dark = np.array([[.092, .076, .060], [.104, .086, .067], [.134, .104, .075]][[0, 0, 1, 0, 2, 0, 2][i]]) * tone
     c = dark * mot[..., None]
     f = np.clip(fb - .30, 0, 1)[..., None] * .34 * (.25 + .75 * (N(x * 1.7, y * 1.7, 40) > -.1))[..., None]; c = c + f * np.array([.60, .47, .32]) * .55
     df = np.clip(fibres(-x + 1.3, y + .7) - .45, 0, 1)[..., None]; c = c * (1 - .7 * df)
@@ -142,7 +143,7 @@ PAPER = [paper('p%d' % i, [0, .15, .75, .1, .6][i % 5], .5 + i * 1.7) for i in r
 if not GRID:
     step = 1.15 / min(1, K * 1.05); sx = np.arange(-70, W + 70, step)
     for i in range(1, len(SH)) if 0 else range(0, len(SH)):
-        e0, es = edge(i, sx), edge(i, sx, False); y0 = yd(es); up = yd(edge(i + 1, sx, False) * 1.22 + 1.6) if i + 1 < len(SH) else np.full_like(sx, HOR + 14.); n = int(max(24, (y0 - up).max() / step)); v = np.linspace(0, 1, n)[:, None] ** 1.0
+        e0, es = edge(i, sx), edge(i, sx, False); y0 = yd(es); up = yd(edge(i + 1, sx, False) * 1.22 + 1.6) if i + 1 < len(SH) else np.full_like(sx, yd(136.)); n = int(max(24, (y0 - up).max() / step)); v = np.linspace(0, 1, n)[:, None] ** 1.0
         base = dy(y0 + (up - y0) * v); s0 = base - es; D = base + (e0 - es) * np.exp(-s0 / (.45 * (1 + es * .02))); X = (sx - CX) / F * D; s = np.maximum(D - e0, 0) * .93
         z, C, core = sheet(i, X, D, s, s0 * .93); grid('s%d' % i, np.stack([X, D, z], -1), C, PAPER[i])
         # 撕口上翘出来的真纤维
@@ -160,7 +161,7 @@ if not GRID:
             V += [(px[u], py[u], zc + .010 + (px[u] - x0) * tl[0] + (py[u] - d0) * tl[1]) for u in range(k)]; Q.append([b + u for u in range(k)])
         if Q: raw('g%d' % i, np.array(V), np.array(Q), GOLD, smooth=False)
     # ---- 远处：立着的几层撕过的厚纸，一层比一层远，最后一张当天 ----
-    for i, (D, yl, ym, yr, am, tone) in enumerate([(120, 246, 243, 236, 5, 1.0), (150, 232, 236, 212, 9, 1.1), (190, 206, 216, 184, 12, 1.0), (240, 190, 172, 170, 12, .9), (310, 160, 158, 136, 14, .8)]):
+    for i, (D, yl, ym, yr, am, tone) in enumerate([(130, 276, 258, 234, 7, 1.05), (185, 222, 246, 268, 8, 1.25), (290, 219, 214, 205, 6, .8)]):
         u = (sx / S - 28.8) / 390; top = yl * (1 - u) + yr * u + (ym - (yl + yr) / 2) * .4 * np.sin(np.clip(u, 0, 1) * np.pi) + am * N(u * 1.4, i * 5.1) * .45 + 1.6 * N(u * 7, i + .4); jag = 1.0 * N(u * 26, i) + .9 * N(u * 80, i) + .5 * N(u * 210, i); n = int(330 * K + 60); v = np.linspace(0, 1, n)[:, None]; y = top + ((300 if i == 0 else 272) - top) * v; y = y + jag * np.exp(-(y - top) / 2.5); top = top + jag; sd = y - top; x = (sx - CX) / F * D + 0 * v; zz = EYE + (HOR - y * S) / F * D
         g = D / 40; w = np.maximum(.25, [2.4, 2.0, 1.7, 1.2, 1.0][i] + 4.2 * N(u * 7, i + 9) + 1.6 * N(u * 60, i + 3)) + 1.2 * N(u * 70, y / 3); core = 1 - ss(-.3, .3, sd - w); rel = g * (.10 * fbm(x / 50, zz / 50, 2, 80 + i) + .006 * scan2(CRUM, x + i * 40., zz, 170, i + 2) + .02 * fbm(x / 4, zz / 4, 3, 85)) + np.where(sd < w, -.5 * (1 - sd / w), 0) * g * .25
         for k in range(5): r = np.random.default_rng(400 + i * 9 + k); a = r.uniform(.2, 2.9); dd = (np.cos(a) * x + np.sin(a) * zz) / D * 5 - r.uniform(-1, 1); rel = rel - g * .22 * r.uniform(.4, 1) * np.exp(-np.abs(dd) / .16)
@@ -203,7 +204,7 @@ if OBJ:
     px, pd = PET; k = pd / (F / S)            # 屏上一点在宠物那儿有多长
     ball(px, pd + 1.2, 80 * k, 50 * k, 2.6, 74 * k, OR); ball(px, pd + 1.2, 145 * k, 40 * k, 2.4, 45 * k, OR)
     for q in (-1, 1): ball(px + q * 27 * k, pd + 1.1, 9 * k, 22 * k, 1.5, 9 * k, OR); ball(px + q * 88 * k, pd + .8, 72 * k, 58 * k, 1.5, 24 * k, OR, q * .62)
-    ball(DIE[0] - .10, DIE[1] + .42, 1.74, 1.78, 1.75, 1.76, DK); fo = ball(FOE[0], FOE[1] + .5, 2.25, 2.35, 2.35, 2.25, DK)
+    ball(DIE[0] - .08, DIE[1] + .32, 1.32, 1.35, 1.33, 1.34, DK); fo = ball(FOE[0], FOE[1] + .5, 2.25, 2.35, 2.35, 2.25, DK)
     gm = DK.copy(); fo.data.materials[0] = gm; b_ = gm.node_tree.nodes['Principled BSDF']; b_.inputs['Emission Color'].default_value = (1, .55, .17, 1); b_.inputs['Emission Strength'].default_value = float(A.get('glow', 2.6))   # 远骰子自己发光，光照在真的起伏上
 if GRID:
     m = bpy.data.materials.new('e'); m.use_nodes = True; t = m.node_tree; e = t.nodes.new('ShaderNodeEmission'); t.links.new(e.outputs[0], t.nodes['Material Output'].inputs[0])
@@ -225,5 +226,5 @@ from mathutils import Vector
 if GRID:
     for n, (x, d) in (('宠物', PET), ('近骰', DIE), ('远骰', FOE)): v = wc(sc, co, Vector((x, d, 0))); print(n, '屏上', round((v.x * W - 90) / S, 2), round((1 - v.y) * H / S, 2))
     v = wc(sc, co, Vector((0, 1e6, EYE))); print('地平线', (1 - v.y) * H / S)
-r.image_settings.file_format = 'OPEN_EXR_MULTILAYER' if 0 else 'OPEN_EXR'; r.image_settings.color_depth = '16'; r.filepath = OUT; print('建好', round(time.time() - T0), '秒', flush=True)
+vl.use_pass_diffuse_color = True; r.image_settings.media_type = 'MULTI_LAYER_IMAGE'; r.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; r.image_settings.color_depth = '16'; r.filepath = OUT; print('建好', round(time.time() - T0), '秒', flush=True)
 bpy.ops.render.render(write_still=True); print('渲完', round(time.time() - T0), '秒', flush=True)
