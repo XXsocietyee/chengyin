@@ -33,8 +33,8 @@
 .ro--reduced .ro__c { opacity: 1; animation: none; }
 
 /* 按返回：大字、按钮原路往下退掉，纸条边缩边淡（缩在 engine/flow.js）。和 run-duel 的 .back 同一条曲线 */
-.is-back .ro__lead, .is-back .ro__foot { opacity: 0; transform: translateY(26px); transition: opacity .6s cubic-bezier(.3, .7, .2, 1), transform .6s cubic-bezier(.3, .7, .2, 1); }
-.is-back .ro__paper, .is-back .ro__fold { opacity: 0; transition: opacity .6s cubic-bezier(.3, .7, .2, 1); }
+.is-back .ro__lead, .is-back .ro__foot { opacity: 0; transform: translateY(26px); transition: opacity .6s var(--cy-ease-run-back), transform .6s var(--cy-ease-run-back); }
+.is-back .ro__paper, .is-back .ro__fold { opacity: 0; transition: opacity .6s var(--cy-ease-run-back); }
 .ro--reduced.is-back { opacity: 0; transition: opacity .2s linear; }
 .ro--reduced.is-back .ro__lead, .ro--reduced.is-back .ro__foot, .ro--reduced.is-back .ro__paper { opacity: 1; transform: none; transition: none; }
 
