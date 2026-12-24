@@ -41,13 +41,15 @@ function prop(s, k) { const o = T.of(s.leg), z = o.k * (k || 1), q = s.prop; q.z
 function place(s, d, x, k) { s.prop.to = [d, x]; s.prop.on = 1; s.prop.r = 16; prop(s, k); return d; }
 /* mv：对它做了什么，见 ../move.js */
 function propView(s, more) { const q = s.prop, z = q.z * q.g, c = s.cam, g = T.fit(T.of(s.leg), s.leg.thing); return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + g.dx * z, g.y * z, g.w * z, g.h * z), more); }
+/* 站在 d 那一排，最多往边上走多远：身子最宽的那只（半边 .53 个身高）离屏边也有 12px */
+const rim = (s, d) => s.cam.wide(d) / 2 - s.cam.pu * .53 - 12 * d / s.cam.f;
 /* 宠物让到左边，东西不动，同网页 X.side */
-const side = (s, d) => { s.pet.d = d; s.pet.x = -(s.cam.wide(d) / 2 - s.cam.pu * .5); };
+const side = (s, d) => { s.pet.d = d; s.pet.x = -rim(s, d); };
 const petView = s => { const p = s.pet, pos = C.at(s.cam, p.d, p.x), v = { pos: { x: pos.x, near: Math.min(1.15, pos.near) }, flip: !!p.flip, n: p.n }; if (p.frame == null) v.act = p.act; else v.pose = [p.act, p.frame]; return v; };
 /* 「现在该做什么」：一进来示范一次，五秒没动再示范一次，最多两次；之后留一个不动的样子。碰过就再也不出。
    s.asked：这一步已经重来过几遍（敲、跳会自己重来），也算在两次里 */
 /* 四种手势走一遍多少毫秒，照网页 cue() 里的 3.4、1.3、.9、2.6 */
-const CUE = { turn: 2000 * Math.PI / 3.4, tap: 1000 / 1.3, up: 1000 / .9, side: 2000 * Math.PI / 2.6 }, cueMs = kind => CUE[kind] || 1200;
+const CUE = { turn: 2000 * Math.PI / 3.4, tap: 1000 / 1.3, pull: 1400, up: 1000 / .9, side: 2000 * Math.PI / 2.6 }, cueMs = kind => CUE[kind] || 1200;
 /* 正在示范：走到哪 0～1；没在示范是 -1 */
 function cue(s, kind) { const late = s.idle >= IDLE ? 1 : 0, u = (s.idle - late * IDLE) / cueMs(kind); return s.reduced || s.touched || (s.asked || 0) + late > 1 || u >= 1 ? -1 : u; }
 /* at 是在哪示范（可以几处），u 是这一遍走到哪 */
@@ -91,4 +93,4 @@ function define(id, def) {
   };
 }
 const wide = s => { const c = s.cam; c.wide = d => c.w * d / c.f; return s; }, strip = s => { delete s.cam.wide; return s; };
-module.exports = { C, T, define, clamp, rnd, later, fx, tone, buzz, say, hop, squash, lean, puff, act, pose, busy, end, go, stand, prop, place, propView, dieView, FLY, shock, side, petView, hint, cue, ask, near, spotAt, note, IDLE };
+module.exports = { C, T, define, clamp, rnd, later, fx, tone, buzz, say, hop, squash, lean, puff, act, pose, busy, end, go, stand, prop, place, propView, dieView, FLY, shock, rim, side, petView, hint, cue, ask, near, spotAt, note, IDLE };

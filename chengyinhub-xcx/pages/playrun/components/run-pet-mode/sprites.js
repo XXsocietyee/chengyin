@@ -28,13 +28,13 @@ function createSprites(make, on) {
       x.globalAlpha = al; /* 上下两圈的外轮廓就是侧面 */ fill(x, g, hull(up.concat(arc(R, low)))); fill(x, shine(look, q.on, [0, 1, 0]), up); x.globalAlpha = 1;
     },
     /* 敲的长短条：照网页那根横着的圆柱投到屏上，朝外的一头是弯的，朝中间的看得见圆头 */
-    bar: (look, q, f) => (x, v, al) => {
-      const c = ink(look).face, on = q.on > 1 ? 1 : 0, at = (X, a) => { const k = f / (q.d - Math.cos(a) * q.r); return [v.w / 2 + X * k, v.hor + (EYE - q.Y - Math.sin(a) * q.r) * k]; }, ring = X => Array.from({ length: 32 }, (_, i) => at(X, Math.PI * i / 16)), ends = [q.X - q.L / 2, q.X + q.L / 2], cap = ends[0] > 0 ? 0 : ends[1] < 0 ? 1 : -1, up = EYE - q.Y, e = Math.atan2(up, q.d), w = Math.acos(q.r / Math.hypot(up, q.d)), top = at(0, e + w)[1], low = at(0, e - w)[1], g = x.createLinearGradient(0, top, 0, low);
+    bar: (look, q, f, pal) => (x, v, al) => {
+      const c = ink(look, pal).face, on = q.on > 1 ? 1 : 0, at = (X, a) => { const k = f / (q.d - Math.cos(a) * q.r); return [v.w / 2 + X * k, v.hor + (EYE - q.Y - Math.sin(a) * q.r) * k]; }, ring = X => Array.from({ length: 32 }, (_, i) => at(X, Math.PI * i / 16)), ends = [q.X - q.L / 2, q.X + q.L / 2], cap = ends[0] > 0 ? 0 : ends[1] < 0 ? 1 : -1, up = EYE - q.Y, e = Math.atan2(up, q.d), w = Math.acos(q.r / Math.hypot(up, q.d)), top = at(0, e + w)[1], low = at(0, e - w)[1], g = x.createLinearGradient(0, top, 0, low);
       for (let i = 0; i < 13; i++) { const a = e + w - w * i / 6; g.addColorStop(Math.max(0, Math.min(1, (at(0, a)[1] - top) / (low - top))), shine(look, on, [0, Math.sin(a), Math.cos(a)], c)); }
       const end = cap < 0 ? [] : [ring(ends[cap])]; x.globalAlpha = al * (q.on ? 1 : .22); fill(x, g, hull(ring(ends[0]).concat(ring(ends[1]))), ...end); end.forEach(p => fill(x, shine(look, on, [cap * 2 - 1, 0, 0], c), p)); x.globalAlpha = 1;
     },
     dot: () => get('dot', 48, 48, '', x => { x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.arc(24, 24, 24, 0, 7); x.fill(); x.fillStyle = INK.dot; x.beginPath(); x.arc(24, 24, 19, 0, 7); x.fill(); }),
-    ghost(look, pet, act) { const a = petArt(pet, act, 'small'); return get(['ghost', look, pet].join(), a.w, a.h, a.url, (x, im) => { cell(x, im, a, 0, 0, 0, a.w); x.globalCompositeOperation = 'source-in'; x.fillStyle = ink(look).face; x.fillRect(0, 0, a.w, a.h); }); },
+    ghost(look, pet, act, pal) { const a = petArt(pet, act, 'small'); return get(['ghost', look, pet, pal].join(), a.w, a.h, a.url, (x, im) => { cell(x, im, a, 0, 0, 0, a.w); x.globalCompositeOperation = 'source-in'; x.fillStyle = ink(look, pal).face; x.fillRect(0, 0, a.w, a.h); }); },
     shot(look, pet, id, p) {
       const a = petArt(pet, p.act, 'small'), f = p.frame == null ? frameAt(p.act, p.ms || 0) : p.frame, t = theme(look, '', 'play'), b = [look === 'paper' ? INK.paper : t.sky, t.g1, t.g2];
       return get('shot' + id, 220, 250, a.url, (x, im) => { x.fillStyle = INK.photo; x.fillRect(0, 0, 220, 250); const g = x.createLinearGradient(0, 12, 0, 200); [0, .62, 1].forEach((k, i) => g.addColorStop(k, b[i])); x.fillStyle = g; x.fillRect(12, 12, 196, 190); x.save(); x.beginPath(); x.rect(12, 12, 196, 190); x.clip(); cell(x, im, a, f, 12, 0, 196); x.restore(); });

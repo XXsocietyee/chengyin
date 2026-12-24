@@ -18,6 +18,12 @@ const arrive = o => ({ leg: leg('strike', Object.assign({ m: 0, arrived: true, g
 async function win(x) { for (let i = 0; i < 1500 && x.i.self.gs; i++) { const s = x.i.self.g.view(x.i.self.gs); if (s.dial && s.dial.hot && x.i.self.gs.wait <= 0) x.i.fire(stage(x), 'touchstart', { x: 200, y: 300 }); await x.e.clock.tick(33); } await x.e.clock.wait(1200); }
 async function lose(x) { for (let i = 0; i < 1500 && x.i.self.gs; i++) { const s = x.i.self.g.view(x.i.self.gs); if (s.dial && !s.dial.hot && x.i.self.gs.wait <= 0) x.i.fire(stage(x), 'touchstart', { x: 200, y: 300 }); await x.e.clock.tick(33); } await x.e.clock.wait(1200); }
 
+it('玩完：盖了章的纸停在举起的手上面，矮屏也不盖住它；路牌整块在正中', async () => {
+  for (const [w, h] of [[390, 844], [320, 568]]) {
+    const x = open({ data: Object.assign(arrive(), { leg: leg('strike', { m: 0, arrived: true, got: true, thing: 'sign' }) }) }, { size: { w, h } }); await x.e.clock.wait(2500); x.cls('rm__part').forEach(q => x.i.tap(q)); x.i.self.over({ win: true }); await x.e.clock.wait(3000);
+    const c = x.i.self.cam(), q = x.drawn.find(d => d.id === 'paper'), t = c.tall * q.near, low = c.hor + (c.foot - c.hor) * q.near - q.up * t; assert.strictEqual(c.h, h); assert(low <= c.foot - c.tall * 1.05, w + ' 纸的下沿 ' + low + '，手在 ' + (c.foot - c.tall * 1.05)); const p = x.i.self.pr; assert(Math.abs(p.x + 2.9) < .01, '路牌偏右 ' + p.x); clean(x);
+  }
+});
 it('走一段路：聊一句、刨出来、嗅、到了，各一次；拿走那块只报一次', async () => {
   const x = open(); await hear(x); cheers(x); await x.e.clock.wait(1500); for (let m = 300; m >= 0; m -= 5) { x.i.props({ data: { leg: leg('strike', { m }), anchor: 'A' } }); await x.e.clock.wait(260); } await x.e.clock.wait(9000);
   const n = k => x.i.said.filter(t => k.includes(t)).length, S = require('../lines.js').SAY; assert.strictEqual(n(S.chat), 1, 'chat ' + x.i.said); assert.strictEqual(n(S.dig), 1, 'dig'); assert.strictEqual(n(S.here), 0, 'here'); assert(!x.i.self.selectComponent('#pet').data.line, '到了气泡没收'); assert.strictEqual(n(['好大一口钟。']), 1, 'near');

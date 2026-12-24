@@ -82,8 +82,8 @@ test('立起来的字：不来回晃，0.35 秒站住，之后不动', () => {
 })
 test('赢了等奖励：0.1 秒、3 秒，画面上的东西不动；三个点一起慢慢明暗，小牌宽固定', async () => {
   for (const ms of [100, 3000]) { const x = await open('strike'); for (let i = 0; i < 1500 && x.s.gs; i++) { const v = x.s.g.view(x.s.gs); if (v.dial.hot && x.s.gs.wait <= 0) x.tap(200, 300); await x.e.clock.tick(33) } await x.wait(2500); assert.equal(x.s.data.gift.st, 'wait'); const was = J(x.see()), l = []; for (let t = 0; t < ms; t += 16) { await x.e.clock.tick(16); l.push(J(x.see())) } assert.ok(l.every((q) => q === was), '等 ' + ms + ' 毫秒时动了'); x.i.props({ run: { ...RUN, gifts: [{ stop: 3, k: 'luck', n: 1 }] } }); await x.wait(50); assert.equal(x.s.data.gift.st, 'done'); assert.equal(J(x.see()), was); x.done() }
-  const css = fs.readFileSync(at('run-pet-mode/index.wxss'), 'utf8'); assert.match(css, /\.rm__d\{[^}]*animation:rmDot 2\.4s ease-in-out \.6s infinite/); assert.ok(!/animation-delay/.test(css)); assert.match(/@keyframes rmDot\{.*?\}\}/.exec(css)[0], /^[^t]*$|opacity/); assert.ok(!/translate/.test(/@keyframes rmDot\{.*?\}\}/.exec(css)[0])); assert.match(css, /\.rm__chip\{[^}]*min-width:86px/)
-  assert.deepEqual([...css.matchAll(/animation:(\w+)[^;}]*infinite/g)].map((m) => m[1]), ['rmDot']); for (const m of css.matchAll(/@keyframes (\w+)\{(.*?)\}\}/g)) if (m[1] !== 'rmSide' && m[1] !== 'rmTurn') assert.ok(!/translateX|rotate/.test(m[2]), m[1] + ' 左右晃')
+  const css = fs.readFileSync(at('run-pet-mode/index.wxss'), 'utf8'); assert.match(css, /\.rm__d\{[^}]*animation:rmDot 2\.4s ease-in-out \.6s 3\b/); assert.ok(!/animation-delay/.test(css)); assert.match(/@keyframes rmDot\{.*?\}\}/.exec(css)[0], /^[^t]*$|opacity/); assert.ok(!/translate/.test(/@keyframes rmDot\{.*?\}\}/.exec(css)[0])); assert.match(css, /\.rm__chip\{[^}]*min-width:86px/)
+  assert.deepEqual([...css.matchAll(/animation:(\w+)[^;}]*infinite/g)].map((m) => m[1]), []) /* 六秒没回来就换成重试，转三下正好够 */; for (const m of css.matchAll(/@keyframes (\w+)\{(.*?)\}\}/g)) if (m[1] !== 'rmSide' && m[1] !== 'rmTurn') assert.ok(!/translateX|rotate/.test(m[2]), m[1] + ' 左右晃')
 })
 
 /* ---------- 归零的球 ---------- */

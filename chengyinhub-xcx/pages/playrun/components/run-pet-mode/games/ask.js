@@ -10,7 +10,7 @@ module.exports = Object.assign(K.define('ask', {
   pu: c => c.h * (c.h < 700 ? .23 : .27) * .56 * K.C.distRow(c, c.h < 700 ? .3 : .37) / c.f,
   init(s, leg) {
     const c = s.cam, low = c.h < 700, D = K.C.distRow(c, low ? .3 : .37), o = K.T.of(leg), z = Math.min(c.h * (low ? .23 : .27) / o.h, c.w * .46 / o.w) * D / c.f, a = leg.ask || {}, items = list(leg);
-    K.place(s, D, c.w * .13 * D / c.f, z / o.k); K.side(s, D * .97, 1);
+    K.place(s, D, c.w * .1 * D / c.f, z / o.k); K.side(s, D * .97, 1);
     Object.assign(s, { open: a.open || '', more: a.more || '', items, left: items.map((_, i) => i), log: [], was: [], back: null, talk: 0, hit: -999, st: 'you' }); if (items.length) K.later(s, 650, 'open'); else K.end(s, false);
   },
   on: {
