@@ -19,7 +19,7 @@ function buffer(G, kind, data) { const {gl} = G, b = gl.createBuffer(); gl.bindB
 function tex(G, u, src, {rep, pre, mip} = {}) {
   const {gl} = G, t = gl.createTexture(), T = gl.TEXTURE_2D; gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(T, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!pre); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
   let w = src.width, h = src.height;
-  if (src.length) { w = h = 256; gl.texImage2D(T, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, src); } else if (src.w) { w = src.w; h = src.h; gl.texImage2D(T, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); } else gl.texImage2D(T, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  if (src.length) { w = h = 256; gl.texImage2D(T, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, src); } else if (src.w) { w = src.w; h = src.h; gl.texImage2D(T, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, src.data || null); } else gl.texImage2D(T, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
   const k = rep ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(T, gl.TEXTURE_WRAP_S, k); gl.texParameteri(T, gl.TEXTURE_WRAP_T, k); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
   if (mip) { gl.generateMipmap(T); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(T, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
   const n = w * h * 4 * (mip ? 4 / 3 : 1); G.bytes += n; G.trash.push(() => gl.deleteTexture(t)); return t;

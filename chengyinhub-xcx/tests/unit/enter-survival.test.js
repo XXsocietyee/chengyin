@@ -27,12 +27,12 @@ function fake({ deriv = true, units = 32 } = {}) {
 }
 const ctx = () => new Proxy({}, { get: (o, k) => (k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}), set: () => true });
 const make = (w, h) => ({ width: w, height: h, getContext: ctx });
-const opts = (f, more) => ({ gl: f.gl, w: 390, h: 844, dpr: 1.5, make, rest: () => new Promise((r) => { setImmediate(r); }), page: { canvas: make(585, 1266), boxes: [{ id: 'card1', x: 45, y: 207, w: 300, h: 450 }] }, buddy: { draw: () => 1 }, ...more });
+const opts = (f, more) => ({ gl: f.gl, w: 390, h: 844, dpr: 1.5, make, rest: () => new Promise((r) => { setImmediate(r); }), page: { canvas: make(585, 1266), boxes: [{ id: 'card0', x: 45, y: 207, w: 300, h: 450 }] }, buddy: { draw: () => 1 }, ...more });
 const draws = (f, fn) => { f.log.length = 0; fn(); return JSON.stringify(f.log); };
 
 test('钟：交接在 2640，总长 4910，顺序不乱', () => {
   assert.equal(S.HAND, 2640); assert.equal(S.MS, 4910);
-  assert.ok(S.HAND < S.WAIT && S.WAIT < S.OPEN && S.OPEN < S.LAND && S.LAND < S.MS);
+  assert.ok(S.HAND < S.HOLD && S.HOLD < S.LAND && S.LAND < S.SHOW && S.SHOW < S.MS);
 });
 
 test('交接两格一样：前半最后一格和后半第一格叫显卡做的事一字不差，都是湿纸，没画别的', async () => {
@@ -58,7 +58,7 @@ test('同一毫秒画两次一样；倒着放也走得通', async () => {
 });
 
 test('等骰子：一直往前走，满 8 秒不再加，等完接着落地', async () => {
-  const f = fake(), B = await S.back(opts(f)); B.draw(S.WAIT);
+  const f = fake(), B = await S.back(opts(f)); B.draw(S.HOLD);
   const a = draws(f, () => B.wait(500)), b = draws(f, () => B.wait(1000));
   assert.notEqual(a, b);
   B.wait(8000); const c = draws(f, () => B.wait(8000));
@@ -78,6 +78,27 @@ test('省开销的开关：纸没撕开前不涂底下的路，撕开以后和�
   const f = fake(), g = fake(), A = await S.front(opts(f)), B = await S.front(opts(g, { lite: { hide: true } }));
   const on = draws(g, () => B.draw(600)); assert.match(on, /"scissor",0,0,1,1/); assert.match(on, /"disable","SCISSOR_TEST"/);
   assert.equal(draws(g, () => B.draw(1600)), draws(f, () => A.draw(1600)));
+});
+
+test('接上 run.js：前半走完换页，后半等骰子、落地、收掉；半路返回倒回票夹；连点返回只算一次', async () => {
+  const run = require(path.join(DIR, 'run.js')), K = run.kit('SURVIVAL'); assert.equal(K, S);
+  let clk = 0; const drive = (p, n = 2000) => { for (let i = 0; i < n && q.length; i += 1) { clk += 16; q.shift()(); } return p; }; let q = [];
+  const base = { kit: K, raf: (f) => q.push(f), now: () => clk }; let how = [];
+  const F = await S.front(opts(fake())), B = await S.back(opts(fake()));
+  run.play({ ...base, half: F, side: 'front', onEnd: (h) => how.push(h) }); drive(); assert.deepEqual(how, ['turn']);
+  how = []; q = []; let late = 0, land = 0; const p = run.play({ ...base, half: B, side: 'back', ready: () => false, shown: () => true, onLate: () => { late += 1; }, onLand: () => { land += 1; }, onEnd: (h) => how.push(h) }); drive(); assert.deepEqual([how, late, land], [['done'], 1, 1]); assert.ok(p.waited >= 8000);
+  how = []; q = []; const r = run.play({ ...base, half: F, side: 'front', onEnd: (h) => how.push(h) }); drive(0, 60); assert.equal(r.back(), true); assert.equal(r.back(), true); drive(); assert.deepEqual(how, ['back']);
+});
+
+test('掉帧降档：清晰度降下来，事情照画', async () => {
+  const f = fake(), F = await S.front(opts(f)); f.gl.canvas.width = 585; f.gl.canvas.height = 1266;
+  F.grade(0); assert.equal(f.gl.canvas.width, 585); F.grade(1); assert.deepEqual([f.gl.canvas.width, f.gl.canvas.height], [390, 844]); F.grade(2); assert.equal(f.gl.canvas.width, 293);
+  assert.ok(draws(f, () => F.draw(1600)).length > 0);
+});
+
+test('骰子、阿蓬给烤好的图也认', async () => {
+  const f = fake(), img = make(64, 64), B = await S.back(opts(f, { die: [{ src: img, box: { x: 10, y: 20, w: 30, h: 40 } }, { src: { data: new Uint8Array(16), w: 2, h: 2 }, box: { x: 1, y: 2, w: 3, h: 4 } }], buddy: { src: img, cols: 8, w: 480, h: 508, frames: 32 } }));
+  assert.equal(B.G.dice, true); assert.match(draws(f, () => B.draw(4000)), /"uKd",3/);
 });
 
 test('走的时候收干净', async () => {
