@@ -44,14 +44,28 @@ function curve(at) {
 const trace = (x, p) => { x.beginPath(); p.forEach((q, i) => (i ? x.lineTo(q.x, q.y) : x.moveTo(q.x, q.y))); };
 const disc = (x, r) => { x.beginPath(); x.arc(0, 0, r, 0, 7); };
 
+/* 城市的倒影：接缝那一小截和上面对得上，往下换成左右错开、拉长、压暗、糊一点的那张（同 run-map/gl.js） */
+function wet(x, w, h, { far, W, H, put, make }) {
+  const flip = (g) => { g.translate(0, h); g.scale(1, -1); }, dark = x.createLinearGradient(0, h, 0, h * 1.4); [[0, 0], [0.5, 0.28], [1, 0.55]].forEach(([at, a]) => dark.addColorStop(at, `rgba(0,0,0,${a})`));
+  x.save(); x.translate(0, h); x.beginPath(); x.rect(0, 0, w, h); x.clip();
+  if (!make) { flip(x); put(x); } else {
+    const low = make(56, 40), near = make(Math.ceil(w), Math.ceil(h * 0.2)), l = low.getContext('2d'), n = near.getContext('2d'), fade = n.createLinearGradient(0, 0, 0, near.height);
+    l.drawImage(far, 0, 0, low.width, low.height); x.imageSmoothingQuality = 'high'; x.save(); x.translate(0, H * 1.35); x.scale(1, -1.35);
+    for (const s of [0, 1]) { x.save(); x.translate((w - W) / 2 + W * 0.2, 0); if (s) x.scale(-1, 1); x.drawImage(low, 0, 0, W, H); x.restore(); } x.restore();   // 左边露出来的那一条接一截翻过来的
+    n.save(); flip(n); put(n); n.restore(); fade.addColorStop(0, '#000000'); fade.addColorStop(1, 'rgba(0,0,0,0)'); n.globalCompositeOperation = 'destination-in'; n.fillStyle = fade; n.fillRect(0, 0, near.width, near.height);   /* ds-ok 只取 alpha */
+    x.drawImage(near, 0, 0); low.width = low.height = near.width = near.height = 0;
+  }
+  x.restore(); x.fillStyle = dark; x.fillRect(0, h, w, h);
+}
 /* 底：远景（星尘图底下那截地平线裁掉；城市下半是倒影）或这一套的底色，再盖上没走过的路 */
 function ground(x, o, look, pts, at) {
   const { w, h, bg } = o, Q = CONF[look], far = has(look) && bg && bg.width ? bg : null, C = Q.tint;
   x.fillStyle = far ? '#000000' : `rgb(${C.bg.join(',')})`; x.fillRect(0, 0, w, h);   /* ds-ok 画布里的底色 */
-  if (far) { const two = fold(look), hh = two ? h / 2 : h, k = Math.max(w / far.width, hh * (two ? 1 : 1.18) / far.height), W = far.width * k, H = far.height * k, put = () => { x.save(); x.beginPath(); x.rect(0, 0, w, hh); x.clip(); x.drawImage(far, (w - W) / 2, two ? hh - H : 0, W, H); x.restore(); };
-    put(); if (two) { x.save(); x.translate(0, h); x.scale(1, -1); x.globalAlpha = 0.6; put(); x.restore(); }
+  const make = o.make || (typeof wx !== 'undefined' && wx.createOffscreenCanvas ? (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) : null);
+  if (far) { const two = fold(look), hh = two ? h / 2 : h, k = Math.max(w / far.width, hh * (two ? 1 : 1.18) / far.height), W = far.width * k, H = far.height * k, put = (g) => { g.save(); g.beginPath(); g.rect(0, 0, w, hh); g.clip(); g.drawImage(far, (w - W) / 2, two ? hh - H : 0, W, H); g.restore(); };
+    put(x); if (two) wet(x, w, hh, { far, W, H, put, make });
     x.fillStyle = `rgba(0,0,0,${dimOf(look, o.pal)})`; x.fillRect(0, 0, w, h); }
-  const make = o.make || (typeof wx !== 'undefined' && wx.createOffscreenCanvas ? (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) : null); if (!make) return;   // 画不了纹理就只有底色，线和站照样有
+  if (!make) return;   // 画不了纹理就只有底色，线和站照样有
   const k = Math.min(o.dpr, MAX_SIDE * 1.5 / Math.max(w, h)), old = [], canvas = (a, b) => { const c = make(Math.max(1, Math.round(a)), Math.max(1, Math.round(b))); old.push(c); return c; };
   const v = { W: w, H: h, dpr: k, seed: hash(o.stops.map((s) => s.name).join('|') || look), pts, stops: at, tint: C, sky: Q.sky, clear: !!far, make: canvas, tile: [0, Math.round(h * k)], at: (q) => q.setTransform(k, 0, 0, k, 0, 0), keep: (f) => f() };
   x.drawImage(LANDS[look]()(v)(false), 0, 0, w, h); old.forEach((c) => { c.width = c.height = 0; });

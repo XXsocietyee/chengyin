@@ -73,7 +73,7 @@ test('外壳根上接住拖动，题里每一处拖动都到这里为止（本�
 });
 test('Skyline 不靠 catchtouchmove：题开着时故事那条 scroll-view 自己关掉滚动，题也不在它里面（本来就对）', () => {
   const w = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), body = /<scroll-view class="chfull__scroll[^>]*>/.exec(w)[0];
-  assert.match(body, /scroll-y="\{\{!dice\.lock && !\(quiz\.lock && playKit\.quiz && playKit\.show\)\}\}"/);
+  assert.match(body, /scroll-y="\{\{dice\.slip \|\| !dice\.lock && !\(quiz\.lock && playKit\.quiz && playKit\.show\)\}\}"/);
   const at = w.indexOf('<q-shell '), open = (w.slice(0, at).replace(/<!--[\s\S]*?-->/g, '').match(/<scroll-view\b/g) || []).length, close = (w.slice(0, at).replace(/<!--[\s\S]*?-->/g, '').match(/<\/scroll-view>/g) || []).length;
   assert.equal(open, close, '外壳被包在滚动区里');
 });
@@ -137,7 +137,7 @@ test('故事页里掷骰的层：里面的东西不会被裁没', () => {
   // 接手指的那两张（罗盘、正文里的卡）反过来：外壳写了 none，手机上里面谁都点不到。大小由 dice-next.js 的 box 给，普通页面才整屏加 none
   const hand = hosts.filter((x) => x.n.tag === 'story-next'); assert.equal(hand.length, 2);
   hand.forEach((x) => { const real = x.n.attrs.style.replace("{{dice.next.box ? '' : ';pointer-events:none'}}", ''); assert.doesNotMatch(real, /pointer-events/); ['left', 'top', 'right', 'bottom'].forEach((k) => assert.match(real, new RegExp('(^|;)' + k + ':0'))); });
-  assert.match(PAGE, /<view wx:if="\{\{dice\.next\}\}" style="position:absolute;z-index:4;\{\{dice\.next\.box \|\| 'left:0;top:0;right:0;bottom:0;pointer-events:none'\}\}" data-card="diceNav" bindtouchstart="onNextDown" catchtap="onNextTap">/);
+  assert.match(PAGE, /<view wx:if="\{\{dice\.next\}\}" style="position:absolute;z-index:4;\{\{dice\.next\.box \|\| 'left:0;top:0;right:0;bottom:0;pointer-events:none'\}\}" data-card="diceNav" class="kit-tapsurface" hover-class="none" bindtouchstart="onNextDown" catchtap="onNextTap" aria-role="button" aria-label="下一站的卡">/);
   hosts.filter((x) => !hand.includes(x)).forEach((x) => { ['left', 'top', 'right', 'bottom'].forEach((k) => assert.ok(pin(x.d, k), `${x.n.tag}:${x.n.line} 没钉 ${k}`)); assert.match(x.d, /pointer-events:\s*none/, x.n.tag); });
   assert.match(read('story-side', 'index.wxml'), /m\.fly \? 'position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none'/);
 });
