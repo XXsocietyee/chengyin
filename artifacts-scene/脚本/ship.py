@@ -9,10 +9,11 @@ Z=np.where(c['ViewLayer.Depth.Z']>5e3,900,c['ViewLayer.Depth.Z']); y,x=np.mgrid[
 up=np.maximum(HOR+7.5*((xc-W/2)/223)**2-yc,0); side=(1.18-.36*xc/W)[...,None]; hc=np.array([.150,.178,.225])
 f=np.clip((1-np.exp(-np.maximum(Z-34,0)/260))*.62,0,.62)[...,None]                       # 远处薄尘：匀的，不带一段一段的亮斑
 txt=np.exp(-(np.abs((xc-W/2)/215)**4+np.abs((yc-782)/88)**4))[...,None]                     # 字底下再安静一档
-vg=(1-.50*ss(.32,.80,np.hypot((x/w-.5)*.9,(y/h-.45))))[...,None]*(1-.22*ss(.62,.86,y/h))[...,None]
+vg=(1-.40*ss(.36,.84,np.hypot((x/w-.5)*.9,(y/h-.45))))[...,None]*(1-.05*ss(.62,.86,y/h))[...,None]
 def ground(col):
     g=col*np.array([1.10,1.,.88])*EXPO; m=.055; g=np.where(g>0,m*(np.maximum(g,0)/m)**1.10,0)   # 中间调往下压，边上的亮留着
-    g=g*(1-.38*txt)+gf(g,(5,5,0))*txt*.10; return g*(1-f)+hc*.30*side*f
+    lo=gf(g,(7,7,0)); g=g+np.maximum(g-lo,0)*.30*ss(1750,2150,y)[...,None]*(1-.6*txt)      # 近处石子朝光那一边再亮一点
+    g=g*(1-.33*txt)+gf(g,(5,5,0))*txt*.10; return g*(1-f)+hc*.30*side*f
 sky=np.zeros_like(base); s=np.load(sk); sky[:len(s)]=s; sky=sky*((1-.70*np.exp(-up/14))*ss(2,26,up))[...,None]*2.1+hc*side*(np.exp(-up/4.5)*.30+np.exp(-up/26)*.055)[...,None]
 def fin(l,grain=.0045,seed=1):
     b=np.maximum(l-.6,0); l=(l+gf(b,(8,8,0))*.3+gf(b,(34,34,0))*.1)*vg; a=curve(l*.62); n=gf(np.random.default_rng(seed).normal(size=(h,w)),.6); return np.clip(a+(n/n.std()*grain)[...,None],0,1)
@@ -23,10 +24,10 @@ if what in('all','并排') and oc!='-':
     d=root+'/now2/'; T='@3.128205.png'; g=lambda n:Image.open(d+n+T).convert('RGBA'); o=load(oc); lum=np.array([.2126,.7152,.0722]); a0=gf((base@lum),1.6); a1=gf((rgb(o,'Combined_sun')@lum),1.6); sh=np.clip((a1+.0015)/(a0+.0015),0,1.05)
     J=json.load(open(d+'dice.json')); dn=np.array(J[0]); cx,cd=dn[:,0].mean(),dn[:,1].mean(); X=(xc-W/2)/F*Z; D=Z                        # 影子：离骰子越远越淡越虚，长度收一半
     fade=np.zeros_like(sh); blur=np.zeros_like(sh)
-    for (px_,pd),L in (((cx,cd),3.6),((RIV[0],RIV[1]),5.),((PET[0],PET[1]),7.5)):
+    for (px_,pd),L in (((cx,cd),4.8),((RIV[0],RIV[1]),6.),((PET[0],PET[1]),7.5)):
         r=np.hypot(X-px_,(D-pd)*.8); k=1-ss(L*.35,L,r); fade=np.maximum(fade,k); blur=np.where(k>0,np.maximum(blur,ss(L*.25,L*.9,r)),blur)
-    sh=sh*(1-blur)+gf(sh,9)*blur; sh=1-(1-np.minimum(sh,1))*fade*.92
-    lit=(rgb(o,'Combined_die')*1.5+rgb(o,'Combined_riv')*1.15)
+    sh=sh*(1-blur)+gf(sh,9)*blur; sh=1-(1-np.minimum(sh,1))*fade
+    lit=(rgb(o,'Combined_die')*.75+rgb(o,'Combined_riv')*.95)
     im=u8(whole(G*sh[...,None]+lit*EXPO*(1-f))).crop((90,0,1310,2712)).convert('RGBA'); im.alpha_composite(g('pet')); m=Image.new('L',(3660,8136),0)
     for v in J[::-1]:
         pt=np.array([((W/2+a*F/b)*S*3,(HOR+(EYE-z)*F/b)*S*3) for a,b,z in v]); ImageDraw.Draw(m).polygon([tuple(p) for p in pt[ConvexHull(pt).vertices]],fill=255)
@@ -36,7 +37,9 @@ if what in('all','并排') and oc!='-':
 # ---------- 成品
 Y1,Y2,Y3=1500,1660,1760; TOP=int(HY)-26; FEND=int(HY)+110     # 近层从 Y1 软到 Y2 全实；中层一直铺到 Y3；远层在地平线下面多留一截
 clean=whole(G,.0015); off=ss(2860,2920,y)[...,None]; clean=clean*(1-off)+gf(clean,(3.2,3.2,0))*off;   # 屏外那圈（错开也看不到）软一点，省字节
-Yc=(clean@np.array([.2126,.7152,.0722]))[...,None]; rt_=gf(clean,(24,24,0))/np.maximum(gf(Yc,(24,24,0)),1e-3); gm=ss(HY+30,HY+110,y)[...,None]; clean=np.clip(clean*(1-gm)+Yc*rt_*gm,0,1)   # 地的颜色只慢慢变，细节全在明暗里：压缩时不出彩斑
+def flatc(a,keep=.85):      # 地的颜色分量抹平（只慢慢变），细节全在明暗里：压缩时不出红绿点
+    Yc=(a@np.array([.299,.587,.114]))[...,None]; gm=ss(HY+12,HY+70,y)[...,None]; return np.clip(a*(1-gm)+(np.sqrt(Yc**2+.030**2)+gf(a-Yc,(40,40,0))*keep)*gm,0,1)
+clean=flatc(clean)
 far=fin(sky*(1-0)+0,.0022); far[int(HY)+40:]=far[int(HY)+40]; far=np.where((up>0)[...,None],far,np.maximum(far,0))
 if what=='white':
     lum=np.array([.2126,.7152,.0722]); Yg=(base/np.maximum(A,1e-3))@lum; med=np.median(Yg[int(HY)+200:]); r=Yg/med; r=r*(1-f[...,0]*.9)+1.15*f[...,0]*.9; g_=np.clip(.775*np.maximum(r,1e-3)**.40,0,1); g_=np.where(g_>.80,.80+(g_-.80)*.62,g_); t_=txt[...,0]; g_=g_*(1-.45*t_)+(.80+.35*(g_-.80))*.45*t_
@@ -55,22 +58,22 @@ def webp(rgb_,al,box,kb,path,lo=5,hi=92):
     if al is not None: im.putalpha(u8(al[box[1]:box[3],box[0]:box[2]]))
     b=None
     while lo<=hi:
-        q=(lo+hi)//2; t=io.BytesIO(); im.save(t,'WEBP',quality=q,method=6,alpha_quality=80,use_sharp_yuv=True)
+        q=(lo+hi)//2; t=io.BytesIO(); im.save(t,'WEBP',quality=q,method=6,alpha_quality=80,use_sharp_yuv=False)
         if len(t.getvalue())<=kb*1000: b=(q,t.getvalue()); lo=q+1
         else: hi=q-1
     if b is None: raise SystemExit(path+' 压不进 %d KB'%kb)
     open(path,'wb').write(b[1]); print(os.path.basename(path),'质量',b[0],'%.0f KB'%(len(b[1])/1000)); return Image.open(io.BytesIO(b[1])).convert('RGBA')
-B=dict(far=(0,0,w,FEND),mid=(0,TOP,w,Y3),near=(0,Y1,w,h)); KB=dict(far=38,mid=94,near=126); fd=dst+'/成品/'
+B=dict(far=(0,0,w,FEND),mid=(0,TOP,w,Y3),near=(0,Y1,w,h)); KB=dict(far=32,mid=88,near=138); fd=dst+'/成品/'
 INK=dict(default=(242,242,240),white=(17,19,24),red=(255,244,245),blue=(242,244,239),yellow=(255,251,239))
 def one(p):
-    n='' if p=='default' else '-'+p; R={}
-    for k,(a,al) in dict(far=(far,None),mid=(mid,amid),near=(clean,near_a)).items(): R[k]=webp(pal(a,p),al,B[k],KB[k],fd+k+n+'.webp')
-    q=Image.new('RGBA',(w,h)); [q.alpha_composite(R[k],(0,B[k][1])) for k in ('far','mid','near')]; q=np.array(q); d=np.abs(q[...,:3].astype(int)-(pal(clean,p)*255+.5).astype(int)); print(p,'叠回去和整张差：平均 %.2f，最大不透明缺口 %d'%(d.mean(),255-q[...,3].min())); Image.fromarray(q[...,:3]).save(root+'/叠-%s.png'%p); return q
+    n='' if p=='default' else '-'+p; R={}; P=flatc(pal(clean,p),0. if p in('default','white') else .85); M=np.where((y>HY+12)[...,None],P,pal(mid,p))
+    for k,(a,al) in dict(far=(pal(far,p),None),mid=(M,amid),near=(P,near_a)).items(): R[k]=webp(a,al,B[k],KB[k],fd+k+n+'.webp')
+    q=Image.new('RGBA',(w,h)); [q.alpha_composite(R[k],(0,B[k][1])) for k in ('far','mid','near')]; q=np.array(q); d=np.abs(q[...,:3].astype(int)-(P*255+.5).astype(int)); print(p,'叠回去和整张差：平均 %.2f，最大不透明缺口 %d'%(d.mean(),255-q[...,3].min())); Image.fromarray(q[...,:3]).save(root+'/叠-%s.png'%p); return q
 def story(p):
     a=pal(gf(clean,(1.1,1.1,0)),p); m=a.mean((0,1)); 
     if p=='white': a=.90-(.90-a)*.42; a=np.maximum(a,.72)
     else: a=(a*.50+gf(a,(60,60,0))*.10); a=np.minimum(a,.30)
-    webp(a,None,(0,0,w,h),118,fd+'story-%s.webp'%p); r=np.array(Image.open(fd+'story-%s.webp'%p).convert('RGB'))/255.; Yb=srgb2lin(r)@np.array([.2126,.7152,.0722]); Yi=float(srgb2lin(np.array(INK[p])/255.)@np.array([.2126,.7152,.0722])); e=np.max(Yb) if Yi>.5 else np.min(Yb); print('story',p,'最差一个像素的对比 %.1f'%((max(Yi,e)+.05)/(min(Yi,e)+.05)))
+    a=flatc(a,0. if p in('default','white') else .85); webp(a,None,(0,0,w,h),118,fd+'story-%s.webp'%p); r=np.array(Image.open(fd+'story-%s.webp'%p).convert('RGB'))/255.; Yb=srgb2lin(r)@np.array([.2126,.7152,.0722]); Yi=float(srgb2lin(np.array(INK[p])/255.)@np.array([.2126,.7152,.0722])); e=np.max(Yb) if Yi>.5 else np.min(Yb); print('story',p,'最差一个像素的对比 %.1f'%((max(Yi,e)+.05)/(min(Yi,e)+.05)))
 if what in('all','default'):
     q=one('default'); t=Image.fromarray(q[...,:3]).resize((24,round(24*h/w)),Image.LANCZOS); t.save(fd+'tiny.jpg',quality=70,optimize=True); print('tiny',os.path.getsize(fd+'tiny.jpg'))
     story('default')
