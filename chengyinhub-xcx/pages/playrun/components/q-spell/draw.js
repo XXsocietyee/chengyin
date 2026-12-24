@@ -12,9 +12,11 @@ const { Mat, glyph, stub, tube, blur } = require('./mat.js');
 const { Model, tray, board, FIXED } = require('./model.js');
 const S = require('./style.js');
 const { lead } = require('../q-kit/lead.js');
+const { SMALL } = require('../q-kit/break.js');
 const { mark } = require('./pet.js');
 
 const D = 2;
+const NEAR = 64;    // 字少放大时，笔画离屏边至少多远：再近从那里起手擦会变成返回
 const LEAST = 36;   // 匾上一格最小多大，再小认不清
 const FACE = 'CyMaShan,STKaiti,"Kaiti SC",KaiTi,serif';
 const SHIFT = [[-0.1, 0.1], [0.1, 0.1], [0.08, -0.08], [-0.08, -0.1], [0, 0.12], [0.12, 0], [-0.12, 0], [0, -0.1]];
@@ -26,7 +28,8 @@ function Play(o) {
   const C = colors(o.look, o.pal, o.dice), mat = C.mat, cy = mat === 'cyber';
   const m0 = Model(o.keep ? Object.assign({}, o.data, { done: { picks: o.keep.picks } }) : o.data);
   const now = clock.now;
-  const shows = demos();
+  const steps = o.dice === true;   // 开了掷骰：每一步停手都示范，擦到一半、判错以后也算
+  const shows = demos(steps);
   // said 这一份已经交过或说过错；wait 在等回执，dim 等久了；won 开始收尾的时刻
   const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, off: false, dead: false, dim: false, gl: {} };
   const K = o.keep || null;
@@ -35,6 +38,7 @@ function Play(o) {
   // 原型的字块离底边 40，外壳给到 38
   const area = Object.assign({}, o.area, { bottom: o.area.bottom - 2 });
   const side = lead(area.w, o.dice, true);
+  let few = false;
   let deal = side;   // 字块盘让开多少。屏矮、字又多，盘多排一行会把匾上的字挤到认不清：盘照原来摆，字块点一下就能放
   let seen = K ? K.seen : null, L, B, m, st, id;
 
@@ -81,8 +85,10 @@ function Play(o) {
   }
 
   function build() {
-    const set = () => { L = tray(m0.tiles.length, area, deal); B = board(m0.slots.map((s) => s.ch), area, L.y - 12, mat, D, side); };
+    const set = () => { L = tray(m0.tiles.length, area, deal, few); B = board(m0.slots.map((s) => s.ch), area, L.y - 12, mat, D, few ? NEAR : side); };
     set();
+    // 开了掷骰、字少：匾和字块加起来不到空当一半的，两样都放大
+    if (steps && area.w >= SMALL && m0.slots.length <= 3 && (B.ph / D + L.h) < (area.bottom - area.top) * 0.5) { few = true; set(); }
     if (deal && Math.min(B.cw, B.ch) < LEAST * D) { deal = 0; set(); }
     st = stage(o.canvas, { w: B.W, h: B.H, dpr: D, type: o.webgl ? 'webgl' : '2d', attrs: { preserveDrawingBuffer: true } });
     if (o.webgl && !st.gl) return false;
@@ -96,7 +102,7 @@ function Play(o) {
       v.x = cx; v.y = cyy; v.o = v.stub ? v.stub.o : SHIFT[(i * 3) % 8].map((k, j) => k * (j ? 0.6 : 0.2)); // 偏向跟残笔一起来；老题没有，按格号挑，横着少偏，不然切到格子边是一刀直线
       for (let y = 0; y < B.ch; y++) for (let X = 0; X < B.cw; X++) { const q = (cyy + y) * B.RW + cx + X, z = (dist(v, cx + X, cyy + y) - 1) * 0.384 * Math.min(B.cw, B.ch); m.v[q] = z; if (z < 0) id[q] = v.no; }
     });
-    mark(o.area, B.y + (B.py + B.ph) / D + 3, { top: B.y + B.sheet[1] / D, foot: B.y + (B.sheet[1] + B.sheet[3]) / D }, deal);
+    mark(o.area, B.y + (B.py + B.ph) / D + 3, { top: B.y + B.sheet[1] / D, foot: B.y + (B.sheet[1] + B.sheet[3]) / D }, deal, few);
     m0.vs.forEach((v) => { v.off = !!K && K.bad.indexOf(v.i) >= 0; ink(v); });
     // 手指示范时从笔画最多的那一行抹过去
     let top = 0;
@@ -215,6 +221,7 @@ function Play(o) {
     G.wait = t;
     G.dim = false;
     paint();
+    shows.done();
     out.fire('answer', { answer: { picks: m0.picks() } });
   }
 
@@ -238,6 +245,7 @@ function Play(o) {
       hand.mv += d / D;
       if (hand.mv > 7) {
         H.rubbed = true;
+        if (steps) H.n = 0;
         m.line(hand.x, hand.y, p[0], p[1]);
         const v = at(p[0], p[1]);
         if (v) m0.last = v;
@@ -329,7 +337,7 @@ function Play(o) {
     const p = {
       tray: S.tray(L, G.won ? 'won' : wait && G.dim ? 'wait' : ''),
       tiles: m0.tiles.map((b, k) => { const q = L.at(k), off = !!b.v || (tile && (tile.on || tile.up) && tile.b === b); return { k, t: b.t, style: S.tile(C, m, L.size, m0.abc) + S.place(q.x - L.x, q.y - L.y) + (off ? 'opacity:.13;' : '') + (tile && tile.b === b ? 'transform:scale(.95);' : ''), label: b.v ? `${b.t}，已放上，点一下拿回来` : `${b.t}，点一下放进空里` }; }),
-      gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D) + (H.on && H.on.v === v && reduced ? S.glow(C, H.lit) : ''), label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
+      gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D) + (H.on && H.on.v === v && reduced ? S.glow(C, H.lit) : steps && !G.won && !G.wait && v.wrong && m0.char(v) === v.wrong ? S.pale(mat === 'survival' ? C.k : mat === 'stardust' ? '#1b1b1b' : mat === 'cyber' ? C.bg : m.colors.sheet) : ''),   /* ds-ok 画布里的材料色 */ label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
       locked: wait || !!G.won,
     };
     const key = JSON.stringify(p);
@@ -341,10 +349,11 @@ function Play(o) {
   // ---------- 示范 ----------
   function demo() {
     if (!shows.can() || !free() || G.down || tile || (G.demo && !(G.demo.sweep && now() < G.demo.t))) return;
-    const kind = m0.full() ? 'rub' : 'put';
-    if (kind === 'rub' && ready() && !G.cut) return;
+    const bad = steps && m0.full() && ready() ? m0.vs.find((v) => v.wrong && m0.char(v) === v.wrong) : null;   // 判错了还没换：演换一个字，落在错的那格
+    const kind = m0.full() && !bad ? 'rub' : 'put';
+    if (kind === 'rub' && ((ready() && !G.cut) || (steps && !G.cut))) return;   // 开了掷骰的，填满没擦归 tip()
     shows.did();
-    G.demo = { t: Math.max(now(), G.t + 0.75), kind, v: m0.vs.find((v) => !m0.char(v) || (kind === 'rub' && !covered(v))) || m0.vs[0], k: m0.tiles.findIndex((b) => !b.v), p: null };
+    G.demo = { t: Math.max(now(), G.t + 0.75), kind, v: bad || m0.vs.find((v) => !m0.char(v) || (kind === 'rub' && !covered(v))) || m0.vs[0], k: m0.tiles.findIndex((b) => !b.v), p: null };
     clock.kick(loop);
   }
   function stopDemo() { if (!G.demo) return; G.demo = null; pad(0, 0, false); ghost(-1); }
@@ -419,7 +428,7 @@ function Play(o) {
       }
       if (H.on) return true;
     }
-    if (o.dice === false || H.rubbed || H.n >= TIP.most || !free() || G.down || tile || G.demo || G.off || !m0.full()) return false;
+    if (o.dice === false || (H.rubbed && !steps) || H.n >= TIP.most || !free() || G.down || tile || G.demo || G.off || !m0.full()) return false;
     const due = Math.max(G.idle + TIP.first, H.end + TIP.again);
     if (t < due - 1e-6) {
       if (H.due !== due) { if (H.wait) H.wait(); H.due = due; H.wait = clock.after(due - t, () => { H.wait = null; H.due = 0; clock.kick(loop); }); }
@@ -467,10 +476,12 @@ function Play(o) {
   function wrong(ids) {
     const bad = ids ? m0.vs.filter((v) => ids.indexOf(String(v.i)) >= 0) : m0.vs;
     out.fire('feel', { name: 'wrong' });
+    bad.forEach((v) => { v.wrong = m0.char(v); });
     // 匾不动、灯也不灭：错的那格笔画接不上。有残笔的本来就接不上，老题把里面那块错开
     const old = (bad.length ? bad : m0.vs).filter((v) => !v.stub);
     if (old.length) { old.forEach((v) => { v.off = true; ink(v); }); bloom(); m.sync(); if (cy) m.soak(round(old)); }
     G.hurt = now();
+    paint();
     out.set({ said: '不对，换一个字' });
     clock.kick(loop);
   }
@@ -522,7 +533,7 @@ function Play(o) {
     tiles,
     tapGap,
     model: m0,
-    state: () => ({ B, L, m, G }),
+    state: () => ({ B, L, m, G, now }),
     /** 外壳给的 phase 和 receipt。seq 涨了演一次，fail 涨了是没交上 */
     apply(phase, r) {
       if (G.dead) return;
@@ -542,7 +553,7 @@ function Play(o) {
       stopDemo(); tiles.cancel();
       const full = m0.full();
       const ch = m0.sync(data);
-      if (m0.tiles.length !== n) L = tray(m0.tiles.length, area, deal);
+      if (m0.tiles.length !== n) L = tray(m0.tiles.length, area, deal, few);
       if (ch.length) { if (full) anew(); if (!G.wait) G.said = false; fill(ch); const srv = ch.filter((v) => !v.tile && m0.char(v)); if (srv.length) m.soak(round(srv)); }
       paint();
       if (ch.length) out.fire('step', { n: m0.filled(), total: m0.vs.length });

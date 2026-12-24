@@ -3,14 +3,13 @@
 const M = require('./model.js')
 const D = require('./draw.js')
 const SKY = require('./sky.js')
-const { skin } = require('../../skins/index.js')
 const NEAR = 300   // 离屏 300px 内就备好,进屏时已经接上
 
 Component({
   properties: {
     show: { type: Boolean, value: true },
     look: { type: String, value: 'stardust' },
-    pal: { type: String, value: 'default' },
+    bg: { type: String, value: '' },   // 页面底色 #rrggbb，页面给（dice.bg）
     run: { type: null, value: null },
     reduced: { type: Boolean, value: false },
     pet: { type: String, value: 'peng' },
@@ -20,7 +19,7 @@ Component({
   },
   data: { sky: false, fit: false, src: '', box: '', open: false, fail: false, wins: [], foot: '', fade: '', go: '' },
   observers: {
-    'show, look, pal, reduced, data, off': function () { this._sync() },
+    'show, look, bg, reduced, data, off': function () { this._sync() },
   },
   lifetimes: {
     attached() {
@@ -84,7 +83,7 @@ Component({
       const fail = 'fail' in next ? next.fail : d.fail
       next.box = fail ? '' : n.fit ? (this._r ? 'padding-bottom:' + +(this._r * 100).toFixed(3) + '%;' : '') : n.h ? 'height:' + n.h + 'px;padding-bottom:0;' : ''
       next.open = !!(n.seen || p.reduced || this._full || fail)
-      next.fade = D.fade(skin(p.look, p.pal).bg)
+      next.fade = p.bg ? D.fade(p.bg) : ''
       if (p.look !== this._look || n.fit !== d.fit) { this._look = p.look; next.wins = D.wins(p.look, n.fit); this._unbindWins() }
       if (next.open || !p.show) next.go = ''
       const changed = Object.keys(next).some((k) => next[k] !== d[k]), v = Object.assign({}, d, next)

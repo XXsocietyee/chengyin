@@ -1,7 +1,7 @@
 'use strict'
 // 每个状态一份假数据;样例主题《最后一件失物》。at = 框顶在屏高的几分之几(截图 / 试跑时把页面滚到那里)。
 const pic = { id: '990000111-0', src: 'assets/sample/counter.jpg', alt: '失物招领处的柜台', seen: false, h: 0 }
-const one = (o, d) => Object.assign({ show: true, look: 'stardust', pal: 'default', run: null, reduced: false, pet: 'peng', petName: '阿蓬', at: 0.4, data: Object.assign({}, pic, d) }, o)
+const one = (o, d) => Object.assign({ show: true, look: 'stardust', bg: '#000000', run: null, reduced: false, pet: 'peng', petName: '阿蓬', at: 0.4, data: Object.assign({}, pic, d) }, o)
 module.exports = {
   states: {
     未到: one({ at: 0.85 }),

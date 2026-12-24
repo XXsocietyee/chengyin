@@ -91,7 +91,7 @@
     return me;
   }
   window.mount = (name, host, props) => {
-    const events = [], c = make('pages/playrun/components/' + name, host, props, (n, d) => events.push(n === 'act' ? 'act:' + d.type : n === 'feel' ? 'feel:' + d.name : n, d));
+    const events = [], c = make('pages/playrun/components/' + name, host, props, (n, d) => { if (!(n === 'act' && d.type === 'far')) events.push(n === 'act' ? 'act:' + d.type : n === 'feel' ? 'feel:' + d.name : n, d); });   // far 只是让屏上那条让开，另有 q-11/three.test.js 查
     return { events, set: (p) => c._props(p), kill: () => c._dead(), c };
   };
   window.load = load;

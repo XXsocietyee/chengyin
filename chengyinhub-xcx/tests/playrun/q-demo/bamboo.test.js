@@ -71,10 +71,13 @@ for (const look of ['paper', 'cyber']) {
     A.equal((await P.watch(16)).at.length, 2);
   }));
 
-  test(`${look}：示范的时候再点一次，照样选成；交过以后再也不出`, () => shell(look, async (P) => {
+  test(`${look}：示范的时候手指再点一次只顶一下，读屏照样选成；交过以后再也不出`, () => shell(look, async (P) => {
     await P.touch(1);
     await P.go(2500);
     await P.touch(1);
+    await P.go(900);
+    A.equal(P.asked(), undefined, '手指点第二下不交');
+    P.kid().onPick({ currentTarget: { dataset: { i: 1 } } });
     await P.go(900);
     A.ok(P.asked(), '选成了');
     A.equal(P.m.g.sel.i, 1);

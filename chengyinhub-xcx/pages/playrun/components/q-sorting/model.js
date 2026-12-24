@@ -35,7 +35,8 @@ function createModel(o) {
   let told = '0'; // 一条没分时不报：外壳把 step 当成玩家动了手，示范会晚四秒
   let tail = -1; // 剩下几类都没有条目：不再出空纸，自己一类一类问完。正在问第几类
   let G = null;
-  const shows = demos();
+  const steps = o.dice === true; // 开了掷骰：划线、划到底、撕开，每一步停手都示范
+  const shows = demos(steps);
   let tore = false; // 这一题动手撕过了，不再示范
   let tugs = 0;
   let tugAt = null;
@@ -138,6 +139,7 @@ function createModel(o) {
     for (let j = G.lock; j <= i; j += 1) if (!s[j]) s[j] = j === i ? 0 : 1;
     s[i] = s[i] > 0 ? -1 : 1;
     G.used = true;
+    anew();
     if (G.off) {
       G.off = false;
       G.closing = true;
@@ -193,6 +195,7 @@ function createModel(o) {
     if (!G || G.dn || (G.ph !== 'draw' && G.ph !== 'pull')) return false;
     G.go = 0;
     shows.touch();
+    anew();
     wake();
     undemo();
     calm();
@@ -251,6 +254,13 @@ function createModel(o) {
     const q = G && G.dn;
     if (!q) return;
     G.dn = null;
+    // 划满以后手指点一句：换边（透明按钮只给读屏，手指点不到它）
+    let flipped = false;
+    if (!cut && !q.far && G.full && Math.hypot(q.p[0] - q.s[0], q.p[1] - q.s[1]) < 7) {
+      const y = q.p[1] + G.scroll;
+      const i = rows().findIndex((r) => y > r.y0 - 8 && y < r.y1 + 8);
+      if (i >= G.lock && G.k < i + 1.01) { flip(i); flipped = true; }
+    }
     const end = rows()[rows().length - 1];
     if (!cut && G.ph === 'draw' && end.side && G.raw[1] > (end.y0 + end.y1) / 2) feed(0, 99);
     if (G.ph === 'draw' && G.full) {
@@ -261,11 +271,12 @@ function createModel(o) {
     if (G.ph === 'pull' && G.strain > 0.3) stuck();
     emit('rows');
     kick();
+    return flipped;
   }
 
   /* ---------- 拉：先问，再裂 ---------- */
   function ask() {
-    shows.touch();
+    shows.done();
     tore = true;
     calm();
     G.asked = true;
@@ -414,6 +425,8 @@ function createModel(o) {
       const { seq } = rec;
       G.leave = 0;
       after(rm ? 0.02 : 0.42, () => {
+        shows.touch();
+        anew();
         build(G.round + 1, G.now);
         if (data.step) emit('settle', { seq });
         kick();
@@ -539,6 +552,8 @@ function createModel(o) {
 
   /* ---------- 划完了、手停着还没撕：两半自己往外拉开一小截再合上。减弱动态只让裂口亮一下，不挪位置 ---------- */
   function calm() { tugAt = null; G.tug = 0; G.glow = 0; }
+  // 又碰了、到下一类了：撕开那一步重新数
+  function anew() { if (steps) { tore = false; tugs = 0; } }
   // 回 true：还要接着走时间
   function tug(now) {
     if (tore || tugs > TUG.most || G.ph !== 'pull' || G.asked || G.dn || G.off || (tugs === TUG.most && tugAt == null)) {
@@ -561,7 +576,8 @@ function createModel(o) {
   function demo() {
     if (!G || !shows.can() || G.dn || G.demo || G.asked || G.ph !== 'draw') return;
     shows.did();
-    G.demo = { t: 0, raw: G.raw.slice(), row: rows().find((r, i) => i >= G.lock && !r.side) };
+    const row = rows().find((r, i) => i >= G.lock && !r.side);
+    G.demo = { t: 0, raw: G.raw.slice(), row, end: steps && !row };
     kick();
   }
   function undemo() {
@@ -569,6 +585,7 @@ function createModel(o) {
     if (!d) return;
     G.demo = null;
     if (d.row) d.row.side = 0;
+    if (d.end) { G.full = false; G.tug = 0; }
     G.raw = d.raw;
     G.dirty = true;
   }
@@ -576,6 +593,7 @@ function createModel(o) {
     const d = G.demo;
     if (!d) return;
     d.t += dt;
+    if (d.end) { finishDemo(d); return; }
     if (d.t >= 5 || !d.row) {
       undemo();
       return;
@@ -594,6 +612,16 @@ function createModel(o) {
       }
       r.ux = X;
     } else r.side = 0;
+    G.dirty = true;
+  }
+
+  // 每一条都有边了，线还没到底：线头自己走到纸底下，两半往外拉开一小截再合上，线头退回来
+  function finishDemo(d) {
+    if (d.t >= 3) { undemo(); return; }
+    const end = rows()[rows().length - 1].y1 + 12, p = rm ? 1 : smooth(0, 0.8, d.t) * (1 - smooth(2.4, 2.9, d.t));
+    G.raw = [d.raw[0], mix(d.raw[1], end, p)];
+    G.full = p > 0.99;
+    G.tug = !rm && d.t > 1 && d.t < 2.3 ? Math.sin(Math.PI * smooth(1, 2.3, d.t)) : 0;
     G.dirty = true;
   }
 
@@ -787,6 +815,7 @@ function createModel(o) {
   // 纸滚下去以后箱名留在上沿
   const pins = () => (G.L.fold && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: G.L.hl[0].L, right: G.L.hl[1].L } : G.L.tall && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: [data.bins[G.round].label], right: data.bins.slice(G.round + 1).map((b) => b.label) } : null);
   function tap(i) {
+    if (i < 0) undemo();   // 示范到底的那一刻不算真划到底了
     if (i >= 0) flip(i);
     else if (G.full && !G.asked && (G.ph === 'pull' || G.ph === 'draw')) {
       undemo();
@@ -800,8 +829,8 @@ function createModel(o) {
     // 接着上次划：判对的几类听服务器的；整份才判的，本机记着
     const ids = (m) => data.items.reduce((r, q) => { if (m && m[q.id]) r[q.id] = m[q.id]; return r; }, {});
     if (!data.step) placed = Object.assign(ids(o.kept.placed), placed);
-    tore = !!o.kept.tore;
-    tugs = o.kept.tugs || 0;
+    tore = !steps && !!o.kept.tore;
+    tugs = steps ? 0 : o.kept.tugs || 0;
     Object.keys(o.kept.lines || {}).forEach((k) => { memo[k] = ids(o.kept.lines[k]); });
   }
   build(resumeRound(), o.now ? o.now() : 0);
