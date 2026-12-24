@@ -201,11 +201,6 @@ class BuildSchemaMigrationSelectionTest(unittest.TestCase):
             "chengyinhub-admin/sql/migration_20261007_legacy_game_v51_categories.sql",
             selected,
         )
-        # 只把上海圣诞颂歌首站的一行坐标改成空；空库没有该行，不能当成结构重放。
-        self.assertNotIn(
-            "chengyinhub-admin/sql/migration_20261217_xmas_sh_ch1_nocoord.sql",
-            selected,
-        )
         self.assertIn(
             "chengyinhub-admin/sql/migration_approval_governance_20260828.sql",
             selected,
@@ -263,25 +258,46 @@ class BuildSchemaMigrationSelectionTest(unittest.TestCase):
                         build_schema.REPO, target_commit="a" * 40,
                         dependency_path=build_schema.REPO / "ci/migration-dependencies.json")["migrations"])
 
-    def test_xmas_shanghai_coordinate_correction_skips_but_persistent_ddl_replays(self):
-        path = "chengyinhub-admin/sql/migration_20261217_xmas_sh_ch1_nocoord.sql"
-        fingerprint = "322e8a96320c003deeadd536233fa9d907ba90d2341c406f9f0d61dc65b03ec8"
+    # 《圣诞颂歌》上线后的内容更正:只改固定主题的业务行。空库没有这些行,
+    # 且部分脚本引用的列在回放顺序里更晚才建,不能当成结构重放。
+    XMAS_CONTENT_CORRECTIONS = {
+        "chengyinhub-admin/sql/migration_20261217_xmas_sh_ch1_nocoord.sql":
+            "322e8a96320c003deeadd536233fa9d907ba90d2341c406f9f0d61dc65b03ec8",
+        "chengyinhub-admin/sql/migration_20261218_xmas_carol_replay.sql":
+            "8b45f633b63d79a1809c7b27378632e5cdb3c8f1fd9398923207cf882ef7e18b",
+        "chengyinhub-admin/sql/migration_20261218_xmas_station_photo_ai.sql":
+            "42c810e410dc636a4aa949ba37fa15966b1df779d4f0e49557deef69f1d0f304",
+        "chengyinhub-admin/sql/migration_20261218_xmas_photo_requirement_short.sql":
+            "51035093d212dece9600fdc930dde51441378074b53377ba0a97340f6aa14350",
+        "chengyinhub-admin/sql/migration_20261218_xmas_photo_plain_ai.sql":
+            "de6233a8b5346dfac9b5db64efb19daf55f0d0f1df0bc2bd8f0540a3ec8072eb",
+        "chengyinhub-admin/sql/migration_20261218_xmas_photo_fallback_pass.sql":
+            "fa809afc6319e8f157699733c0c1f1e7d7aa2e5b646cf305fd31343afca1d1f1",
+        "chengyinhub-admin/sql/migration_20261218_xmas_sh_yuyuan.sql":
+            "6730162e3acb3eb519615494d56de89c9791b58e05a0066c363c0873c9973a7b",
+    }
+
+    def test_xmas_content_corrections_skip_but_persistent_schema_replays(self):
         policy = json.loads(build_schema.SCHEMA_REPLAY_POLICY.read_text(encoding="utf-8"))
-        source = (build_schema.REPO / path).read_bytes()
-        self.assertEqual(fingerprint, policy["dataOnlyMigrations"][path])
-        self.assertEqual(fingerprint, hashlib.sha256(source).hexdigest())
-        for statement in build_schema.split_statements(source.decode("utf-8")):
-            sql = build_schema.executable_statement(statement).strip()
-            if sql:
-                self.assertRegex(sql, r"(?is)^(?:UPDATE|SELECT)\b",
-                                 "do not classify persistent or dynamic DDL as data-only")
+        for path, fingerprint in self.XMAS_CONTENT_CORRECTIONS.items():
+            with self.subTest(path=path):
+                source = (build_schema.REPO / path).read_bytes()
+                self.assertEqual(fingerprint, policy["dataOnlyMigrations"][path])
+                self.assertEqual(fingerprint, hashlib.sha256(source).hexdigest())
+                for statement in build_schema.split_statements(source.decode("utf-8")):
+                    sql = build_schema.executable_statement(statement).strip()
+                    if sql:
+                        self.assertRegex(
+                            sql, r"(?is)^(?:SELECT|UPDATE|INSERT|(?:CREATE|DROP)\s+TEMPORARY\s+TABLE)\b",
+                            "do not classify persistent or dynamic DDL as data-only")
         selected = {item["path"] for item in build_schema.migrations_after_baseline(
             build_schema.build_manifest(build_schema.REPO, target_commit="a" * 40,
                 dependency_path=build_schema.REPO / "ci/migration-dependencies.json")["migrations"])}
-        self.assertNotIn(path, selected)
-        self.assertIn("chengyinhub-admin/sql/migration_approval_governance_20260828.sql", selected)
+        self.assertTrue(set(self.XMAS_CONTENT_CORRECTIONS).isdisjoint(selected))
+        for schema in ("theme_runtime_20261004", "20260822_advanced_game_runtime"):
+            self.assertIn("chengyinhub-admin/sql/migration_" + schema + ".sql", selected)
 
-    def test_xmas_shanghai_coordinate_correction_rejects_changed_fingerprint(self):
+    def test_xmas_content_correction_rejects_changed_fingerprint(self):
         path = "chengyinhub-admin/sql/migration_20261217_xmas_sh_ch1_nocoord.sql"
         policy = json.loads(build_schema.SCHEMA_REPLAY_POLICY.read_text(encoding="utf-8"))
         policy["dataOnlyMigrations"][path] = "0" * 64
