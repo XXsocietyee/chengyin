@@ -17,6 +17,7 @@ const T = {
   fly: 620,         // 飞回故事，原型 core.js done()
   later: 3000,      // 限流：隔多久自己再发
   kit: 3000,        // 收了以后，最多等这么久页面重取的 kit，才知道按钮是哪一个
+  late: 7000,       // 限时到点的等久一点：到点后服务器还收五秒，这中间按「继续」会掉回旧面板还能接着答
 };
 // 没交上时手已经收回去、点「再交一次」不会自己再绷住的题：回执到了它们不演。对就重开一次，直接是完成的样子；错就马上说话。题组件补上以后从这里拿掉
 const LOOSE = ['choice', 'order'];
@@ -191,7 +192,8 @@ function Machine(opt) {
     fin = { via: 'kit', action: s.action, detail: s.detail, at: now, n: 0, next: 0, ok: false }; post(fin);
   }
   const later = () => { fin.at = null; fin.next = now + T.again[Math.min(fin.n, T.again.length - 1)]; fin.n += 1; };
-  const ready = () => (over ? !retryAt && (!!kit.terminal || !!kit.finished || now - overAt >= T.kit) : !fin || fin.ok);
+  const stay = () => (timeUp ? T.late : T.kit);
+  const ready = () => (over ? !retryAt && (!!kit.terminal || !!kit.finished || now - overAt >= stay()) : !fin || fin.ok);
 
   /* ---------- 重新来过（只有不掷骰、逐项判的） ---------- */
   const judge = () => C.judged(ext()) || {};
@@ -306,7 +308,7 @@ function Machine(opt) {
   function due() {
     const beat = (end) => now + (((end - now) % 1000) || 1000);     // 数秒：下一次变数的时刻
     const L = [fin && !fin.ok ? (fin.at == null ? fin.next : fin.at + T.giveup) : 0, mine()];
-    if (over) L.push(retryAt ? retryAt + T.giveup : ready() ? 0 : overAt + T.kit);
+    if (over) L.push(retryAt ? retryAt + T.giveup : ready() ? 0 : overAt + stay());
     else if (ph !== 'enter' && secs() != null) { if (secs() > 0) L.push(beat(mem.end)); else if (ph === 'play' || ph === 'off') L.push(now); }
     if (mem.rest > now && canAgain()) L.push(beat(mem.rest));
     const at = L.filter(Boolean); return at.length ? Math.min(...at) : 0;
