@@ -1,0 +1,93 @@
+'use strict';
+// node chengyinhub-xcx/tests/playrun/guard/rules.test.js —— 题开着的时候手机自己的手势不捣乱：查写法和公用入口，不开浏览器。真的用手指走在 hands.test.js。
+// XCX=别处的 chengyinhub-xcx：拿那一份代码跑同一套
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
+const X = path.resolve(process.env.XCX || path.join(__dirname, '../../..')), C = path.join(X, 'pages/playrun/components');
+const { parse } = require('../m5-0/wx.js');
+const KIDS = ['choice', 'dot', 'image', 'match', 'order', 'sorting', 'spell', 'story', 'table'].map((k) => `q-${k}`), ALL = KIDS.concat('q-shell', 'run-pet');
+const read = (d, f) => fs.readFileSync(path.join(C, d, f), 'utf8');
+const nodes = (d) => { const L = [], go = (list, up) => list.forEach((n) => { if (!n.tag) return; L.push({ n, up }); go(n.kids, up.concat(n)); }); go(parse(read(d, 'index.wxml')), []); return L; };
+const cls = (n) => String(n.at.class || '');
+
+/* ---------- 1 长按不弹菜单 ---------- */
+test('图片、文字、画布都没开长按菜单和选中（本来就对）', () => {
+  ALL.forEach((d) => {
+    nodes(d).forEach(({ n }) => ['show-menu-by-longpress', 'user-select', 'selectable', 'decode-menu'].forEach((k) => assert.ok(!(k in n.at), `${d} <${n.tag}> 有 ${k}`)));
+    nodes(d).forEach(({ n }) => Object.keys(n.at).forEach((k) => assert.ok(!/longpress|longtap/.test(k), `${d} 接了 ${k}`)));
+    assert.ok(!/user-select\s*:\s*(text|all|auto)/.test(read(d, 'index.wxss')), `${d} 的样式让文字能选中`);
+  });
+});
+
+/* ---------- 2 一次只认一根手指 ---------- */
+const { edge } = require(path.join(C, 'q-kit/touch.js'));
+const N = ['d', 'm', 'u', 'c'], T = (id, x) => ({ identifier: id, clientX: x == null ? 200 : x, clientY: 300 }), ev = (ch, all) => ({ timeStamp: 100, changedTouches: ch, touches: all || ch });
+const make = () => { const log = [], o = { t() { log.push('t'); } }; N.forEach((n) => { o[n] = (e) => log.push(n + ((e && e.changedTouches) || []).map((t) => t.identifier).join('') + (e && e.touches && e.touches.length > 1 ? '!' : '')); }); return Object.assign(edge(o, N, ['t']), { log }); };
+test('第二根落下：手里的那一下被打断，只打断一次；两根都不再送进去', () => {
+  const o = make(); o.d(ev([T(1)])); o.m(ev([T(1)])); o.d(ev([T(2)], [T(1), T(2)])); o.m(ev([T(1), T(2)])); o.u(ev([T(2)], [T(1)])); o.m(ev([T(1)])); o.u(ev([T(1)], []));
+  assert.deepEqual(o.log, ['d1', 'm1', 'c1']);
+});
+test('两根同时落下：都不算；第三根也不算；全抬起来再按照常', () => {
+  const o = make(); o.d(ev([T(1), T(2)])); o.d(ev([T(3)], [T(1), T(2), T(3)])); o.m(ev([T(3)], [T(1), T(2), T(3)])); assert.deepEqual(o.log, []);
+  o.u(ev([T(1), T(2), T(3)], [])); o.d(ev([T(1)])); o.u(ev([T(1)], [])); assert.deepEqual(o.log, ['d1', 'u1']);
+});
+test('抬起一根，另一根还搭着：再按的那根照常，搭着的不算（编号会重用）', () => {
+  const o = make(); o.d(ev([T(0)])); o.d(ev([T(1)], [T(0), T(1)])); o.u(ev([T(1)], [T(0)])); o.d(ev([T(1)], [T(0), T(1)])); o.m(ev([T(0), T(1)])); o.u(ev([T(1)], [T(0)]));
+  assert.deepEqual(o.log, ['d0', 'c0', 'd1', 'm1', 'u1']);
+});
+test('第二根落在题外面：下一次动、或者松手的时候就认出来；一开始就搭在外面的不管', () => {
+  let o = make(); o.d(ev([T(1)])); o.m(ev([T(1)], [T(1), T(9)])); o.u(ev([T(1)], [T(9)])); assert.deepEqual(o.log, ['d1', 'c1']);
+  o = make(); o.d(ev([T(1)])); o.u(ev([T(1)], [T(9)])); assert.deepEqual(o.log, ['d1', 'c1']);
+  o = make(); o.d(ev([T(1)], [T(9), T(1)])); o.m(ev([T(1)], [T(9), T(1)])); o.u(ev([T(1)], [T(9)])); assert.deepEqual(o.log, ['d1', 'm1', 'u1']);
+});
+test('作废的手指抬起来，微信补的那个 tap 不算；读屏直接来的 tap 照常', () => {
+  const o = make(); o.t({ timeStamp: 120 }); o.d(ev([T(1)])); o.d(ev([T(2)], [T(1), T(2)])); o.u(ev([T(2)], [T(1)])); o.t({ timeStamp: 120 }); assert.deepEqual(o.log, ['t', 'd1', 'c1']);
+  o.d(ev([T(2)], [T(1), T(2)])); o.u(ev([T(2)], [T(1)])); o.t({ timeStamp: 120 }); assert.deepEqual(o.log.slice(3), ['d2', 'u2', 't']);
+});
+test('切出去时组件自己叫「被打断」，不带事件：不报错，那根手指后面的都不算', () => {
+  const o = make(); o.d(ev([T(1)])); o.c(); o.m(ev([T(1)])); o.u(ev([T(1)], [])); assert.deepEqual(o.log, ['d1', 'c']);
+});
+test('每一块手势都有自己的「被打断」，不和松手共用一个', () => {
+  KIDS.forEach((d) => nodes(d).forEach(({ n }) => { const at = n.at, end = at.bindtouchend, off = at.bindtouchcancel; if (!end) return; assert.ok(off, `${d} 没接 touchcancel`); assert.notEqual(end, off, `${d} 被打断当成松手`); }));
+  KIDS.forEach((d) => { const m = /\bhide\(\) \{([^}]*)/.exec(read(d, 'index.js')); assert.ok(m && !/onUp|onTileUp|_lift/.test(m[1]), `${d} 切出去当成松手`); });
+});
+test('选字：最后一下摸满的时候被打断，不交；手再碰一下才交', () => {
+  const { fakeCanvas } = require('../m5-1/fake-canvas.js');
+  const was = global.wx; global.wx = { createOffscreenCanvas: (o) => fakeCanvas(o.width, o.height), canvasToTempFilePath: (o) => o.success({ tempFilePath: 'x' }) };
+  const Q = require(path.join(C, 'q-shell/contract.js')), { Clock } = require(path.join(C, 'q-kit/clock.js')), { Play } = require(path.join(C, 'q-spell/draw.js')), demo = require(path.join(C, 'q-spell/demo.js'));
+  const run = (end) => {
+    const x = { run: { enabled: true, judge: null }, stop: 2 }, data = Q.question(demo.PORT, 'paper', x), log = [], pads = [], clock = Clock();
+    const play = Play({ canvas: fakeCanvas(10, 10), webgl: false, data, area: { w: 390, h: 844, top: 230, bottom: 804, dpr: 2 }, look: 'paper', pal: 'default', reduced: false, clock, out: { set: (p) => { if (p.pad) pads.push(p.pad); }, fire: (n) => log.push(n) } });
+    play.apply('play', Q.receipt(demo.PORT, data, x)); clock.adv(1); [0, 1].forEach((k) => play.tiles.tap(k)); clock.adv(1);
+    const { B } = play.state(), P = []; play.model.vs.forEach((v) => { for (let r = 0; r < 60; r += 1) P.push([B.x + (v.x + B.cw * (r % 2 ? 0.98 : 0.02)) / 2, B.y + (v.y + B.ch * (0.02 + 0.96 * r / 60)) / 2]); });
+    play.board.down(...P[0]); P.slice(1).forEach((p) => play.board.move(...p)); play.board[end](); clock.adv(2); const n = () => log.filter((e) => e === 'answer').length, first = n();
+    pads.length = 0; play.demo(); clock.adv(2); const shown = pads.length > 0;
+    play.board.down(...P[0]); play.board.move(P[1][0], P[1][1]); play.board.up(); clock.adv(2); const r = [first, shown, n()]; play.free(); return r;
+  };
+  assert.deepEqual(run('up'), [1, false, 1]); assert.deepEqual(run('cancel'), [0, true, 1]); global.wx = was;
+});
+
+/* ---------- 3 下拉不露底 ---------- */
+test('外壳根上接住拖动，题里每一处拖动都到这里为止（本来就对）', () => {
+  assert.equal(nodes('q-shell')[0].n.at.catchtouchmove, 'noop');
+  KIDS.concat('run-pet').forEach((d) => nodes(d).forEach(({ n }) => assert.ok(!('capture-bind:touchmove' in n.at), d)));
+});
+test('Skyline 不靠 catchtouchmove：题开着时故事那条 scroll-view 自己关掉滚动，题也不在它里面（本来就对）', () => {
+  const w = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), body = /<scroll-view class="chfull__scroll[^>]*>/.exec(w)[0];
+  assert.match(body, /scroll-y="\{\{!dice\.lock && !\(quiz\.veil && playKit\.quiz && playKit\.show\)\}\}"/);
+  const at = w.indexOf('<q-shell '), open = (w.slice(0, at).replace(/<!--[\s\S]*?-->/g, '').match(/<scroll-view\b/g) || []).length, close = (w.slice(0, at).replace(/<!--[\s\S]*?-->/g, '').match(/<\/scroll-view>/g) || []).length;
+  assert.equal(open, close, '外壳被包在滚动区里');
+});
+test('题里能滚的每一块：不回弹，Skyline 要的 type 也写了', () => {
+  let n = 0; KIDS.concat('q-shell').forEach((d) => nodes(d).forEach(({ n: x }) => { if (x.tag !== 'scroll-view') return; n += 1; assert.ok(x.at.enhanced, `${d} ${cls(x)} 没开 enhanced`); assert.equal(x.at.bounces, '{{false}}', `${d} ${cls(x)} 会回弹`); assert.equal(x.at.type, 'list', `${d} ${cls(x)} 没写 type`); }));
+  assert.equal(n, 5);
+});
+
+/* ---------- 4 宠物不接手势 ---------- */
+test('做题时宠物身上没有接手的一块，气泡只有能点的时候接；故事角落照旧能点', () => {
+  const ss = read('run-pet', 'index.wxss'), L = nodes('run-pet'), hit = L.find((x) => /rp__hit/.test(cls(x.n))).n, say = L.find((x) => /rp__say/.test(cls(x.n))).n;
+  assert.equal(hit.at['wx:if'], "{{mode === 'corner'}}"); assert.match(cls(say), /tap \? 'is-act'/);
+  ['rp', 'rp__pet', 'rp__body', 'rp__cv', 'rp__say'].forEach((c) => assert.match(new RegExp(`\\.${c} \\{([^}]*)\\}`).exec(ss)[1], /pointer-events: none/, c));   // Skyline 里不指望从外面那层继承
+  assert.match(ss, /\.rp__say\.is-act \{[^}]*pointer-events: auto/);
+  assert.match(read('q-shell', 'index.wxss'), /\.qs__pet\{[^}]*pointer-events:none/);
+  L.forEach(({ n }) => Object.keys(n.at).forEach((k) => assert.ok(!/^catch:?touch/.test(k), `宠物 ${cls(n)} 吃掉了 ${k}`)));
+});

@@ -1,4 +1,4 @@
-<view wx:if="{{show && zone}}" class="q-order" bindtouchstart="onDown" bindtouchmove="onDrag" bindtouchend="onUp" bindtouchcancel="onUp">
+<view wx:if="{{show && zone}}" class="q-order" bindtouchstart="onDown" bindtouchmove="onDrag" bindtouchend="onUp" bindtouchcancel="onCancel">
   <canvas type="2d" id="order" class="q-order__canvas" style="left:{{zone.x}}px;top:{{zone.y}}px;width:{{zone.w}}px;height:{{zone.h}}px"></canvas>
   <block wx:if="{{!over}}">
     <view wx:for="{{keys}}" wx:key="slot" class="q-order__key" style="top:{{item.y}}px;height:{{item.h}}px" data-slot="{{item.slot}}" bindtap="onKey" aria-role="button" aria-label="{{item.label}}"></view>

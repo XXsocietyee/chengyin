@@ -154,7 +154,7 @@ function createModel(o) {
       const s = going ? null : g.s.find((v) => p[1] >= v.y && p[1] < v.y + h);
       if (!s) return false;
       wipe();
-      g.hold = { s, d: s.y - p[1], fx: p[0], from: s.slot };
+      g.hold = { s, d: s.y - p[1], fx: p[0], from: s.slot, moved: g.moved };
       if (mat === 'stardust') fx.ring(p[0], p[1], 0.6);
     }
     on('feel', 'touch');
@@ -171,6 +171,19 @@ function createModel(o) {
     if (!w.t || !g.sent) on('busy', false); // 交了还没捋完：外壳接着等手
     if (w.t && g.sent && w.far) g.auto = 1; // 结果来得晚，手早就捋到底了：不用再捋一遍
     if (!w.t && w.s.slot !== w.from) g.sel = null;
+  }
+
+  // 被打断：条回原来那一格；工具还没捋到交的地方就收回去，痕迹散掉；已经交了的停在原处，接着捋才往下走
+  function cancel() {
+    const w = g.hold;
+    if (!w) return;
+    if (w.t) w.far = false;
+    else {
+      move(w.s, w.from);
+      g.moved = w.moved;
+    }
+    up();
+    if (w.t && !g.sent && !g.over) wipe();
   }
 
   // 不拖也能做：点一条拿起，再点一个位置放下。读屏用的也是它
@@ -454,7 +467,7 @@ function createModel(o) {
   }
 
   return {
-    g, at, tick, down, drag, up, tap, run, receipt, fail, order: ids,
+    g, at, tick, down, drag, up, cancel, tap, run, receipt, fail, order: ids,
     free,
     phase(v) { g.phase = v; },
     // 没有大词时工具闲着也会叠在字上：叠得越多越淡，字先看得清

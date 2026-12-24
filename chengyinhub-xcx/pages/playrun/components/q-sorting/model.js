@@ -218,13 +218,13 @@ function createModel(o) {
     kick();
   }
 
-  // 松手和被系统打断是一回事：线留在原地，能接着划；拉到一半的自己裂完
-  function up() {
+  // 线留在原地，能接着划；拉到一半的自己裂完。cut 是被打断：线停在哪算哪，不替手补到底
+  function up(cut) {
     const q = G && G.dn;
     if (!q) return;
     G.dn = null;
     const end = rows()[rows().length - 1];
-    if (G.ph === 'draw' && end.side && G.raw[1] > (end.y0 + end.y1) / 2) feed(0, 99);
+    if (!cut && G.ph === 'draw' && end.side && G.raw[1] > (end.y0 + end.y1) / 2) feed(0, 99);
     if (G.ph === 'draw' && G.full) G.ph = 'pull';
     if (G.ph === 'pull' && G.strain > 0.3) stuck();
     emit('rows');
