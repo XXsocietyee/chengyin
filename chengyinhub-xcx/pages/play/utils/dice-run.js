@@ -12,7 +12,7 @@ const { id } = require('./orient-score-view.js')
 const tap = require('./tap.js')
 const storyContinuous = require('./story-continuous.js')
 const storyResume = require('./story-resume.js')
-const storyTail = require('./story-tail.js')
+const storyTail = require('./story-tail.js'), diceMap = require('./dice-map.js')
 const trail = require('./chapter-trail.js')
 const cyModal = require('../../../utils/modal.js')
 const hold = require('./dice-hold.js')
@@ -443,7 +443,7 @@ function methods(req, tools) {
   onDiceHand(e) { if (this._dice) this._dice.hand(e, e.currentTarget.dataset.pane) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
 }
-  return Object.assign(m, storyTail.methods())
+  return Object.assign(m, storyTail.methods(), diceMap.methods())
 }
 
 /** 章的序号：开了掷骰的照网页写「第一章」（base.html:4683） */

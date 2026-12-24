@@ -3918,7 +3918,7 @@ Page({
   },
   /* 罗盘 = 地图切换(2026-09-23 用户裁决,推翻 #1140 的「地图不要了」只针对故事流这一层):
      点开一张真实小地图(这一站 / 下一站 / 我),再点收回故事流。没有带坐标的地点就别开空地图。 */
-  openStoryMap() {
+  openStoryMap() { if (this._diceMapOpen && this._diceMapOpen()) return;
     if (!(this.data.fmNodes || []).some((n) => n && n.lat && n.lng)) {   // 整条路线没坐标:故事留着;只有「等待放行」那一屏照旧收起
       if (this.data.chapterGate.away) this.closeChapterFull();
       return;
@@ -3932,7 +3932,7 @@ Page({
   closeStoryMap() {
     // P-08 第五轮 D:从「等待放行」屏「返回地图」过来的,「回到故事」回到等待屏(仍被挡着),已放行就照常翻转门进章
     if (this.data.chapterGate.show && this.data.chapterGate.away) { this.backToChapterHold(); return; }
-    this.setData({ storyMap: false });
+    this.setData({ storyMap: false }); if (this.data.dice.map) { this.setData({ 'dice.map': null }); this.foldNavMap(); }
   },
   /** P-08 第五轮 D(业主):等待放行屏最底下「返回地图」—— 收起等待屏、打开地图。章节门不撤(仍挂着这一章),
    *  放行由带领轮询接着走 _releaseChapterGate;没有带坐标的地点时 openStoryMap 会退回关故事流,记一笔放行时再打开。 */
@@ -3949,8 +3949,8 @@ Page({
     });
   },
   /** 导航交给微信地图:站内不接管导航(#1140 的口径,退出小程序用外部地图零损失)。 */
-  openNextStopNav() { if (this._navHaptic) this._navHaptic();   // proto-1208 原型 openInMaps vibrate(10)
-    const n = this.data.nextNode;
+  openNextStopNav(to) { if (this._navHaptic) this._navHaptic();   // proto-1208 原型 openInMaps vibrate(10)
+    const n = to && to.lat ? to : (this.data.storyMap && this.data.dice.map) || this.data.nextNode;
     if (!n || !n.lat || !n.lng) return;
     wx.openLocation({ latitude: Number(n.lat), longitude: Number(n.lng), name: n.name || '', address: n.address || '', scale: 17 });
   },

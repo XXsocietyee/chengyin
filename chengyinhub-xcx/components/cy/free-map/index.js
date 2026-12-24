@@ -53,6 +53,7 @@ Component({
     target: { type: Object, value: null },
     // 精简(故事流左上角的雷达小地图,2026-09-24):只画下一站和「我」,不画其它站的锁 / 序号胶囊 / 候选光圈
     compact: { type: Boolean, value: false },
+    picked: { type: String, value: '', observer(n, o) { if (n !== o) this._rebuild(); } },   // 点中的那一站:图钉大一号
     rotate: { type: Number, value: 0 }, // 地图旋转角(度);故事流雷达跟随朝向用,缺省 0 = 正北朝上
     // 视野自动框住所有点(含「我」);fitPadding = [上,右,下,左] px。
     // 雷达小地图要它:以前固定 scale=16 以我为中心,下一站在 3km 外时圆里只有街道(2026-10-27 实测)。
@@ -265,7 +266,7 @@ Component({
         if (numKey) needNum.push(numKey);
         const numIcon = numKey && this._numIcons && this._numIcons[numKey];
         const icon = numIcon || this._icons[state.key === 'target' ? 'actionable' : state.markerKey] || this._icons.actionable;
-        const sz = this.data.compact ? 22 : 34; // 雷达圆只有 44px,34px 的点会盖住半个圆
+        const sz = this.data.compact ? 22 : this.data.picked && this.data.picked === String(n.nodeId) ? 46 : 34; // 雷达圆只有 44px,34px 的点会盖住半个圆
         const m = { id: Number(n.nodeId), latitude: n.lat, longitude: n.lng,
           width: sz, height: sz, anchor: { x: .5, y: .5 }, zIndex: state.key === 'target' ? 12 : (state.key === 'completed' ? 3 : 9) };
         if (icon) m.iconPath = icon;
@@ -391,6 +392,7 @@ Component({
         causedBy: e.causedBy || (e.detail && e.detail.causedBy) || '',
       }));
     },
+    onMapTap(e) { this.triggerEvent('blanktap', e.detail); },
     onPoiTap(e) { this.triggerEvent('poitap', e.detail); },
     getMapContext() { return wx.createMapContext('fmap', this); },
     recenter() {
