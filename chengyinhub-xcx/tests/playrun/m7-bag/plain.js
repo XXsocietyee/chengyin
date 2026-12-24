@@ -1,10 +1,10 @@
 'use strict'
 // 没开掷骰的主题：走站、开背包（换三页、用、丢、装）、线索、证据卡、各处按返回，每一步记下页面的全部数据、发过的请求、提示，和 wxml 里那几个按钮在不在。
-// node plain.js --save 重录 plain.base.json；现在这份是在改动以前的 dice/story-all（f855299fc）上录的。node plain.js 文件 = 存整份，给两边逐字比
+// node plain.js --save 重录 plain.base.json；现在这份录自 f855299fc，在 dice/story-all（708eff6d3）上重录过，一字不差。node plain.js 文件 = 存整份，给两边逐字比
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto')
 let seed = 7; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
 const kit = require('../story-page/kit.js'), { sleep, X } = kit
-const L = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8')
+const L = ['index', 'play-tools'].map((f) => fs.readFileSync(path.join(X, 'pages/play', f + '.wxml'), 'utf8')).join('\n')   // 「更多」里的行在 play-tools.wxml
 const calc = (e, d) => new Function('d', 'with(d){return !!(' + e + ')}')(new Proxy(d, { has: (o, k) => typeof k === 'string', get: (o, k) => (k === Symbol.unscopables ? undefined : o[k]) }))
 const rows = (d) => ['openThemeBackpack', 'openClueDrawer', 'openCasebook', 'openEvidenceCards'].map((tap) => [tap, ...[...L.matchAll(new RegExp('wx:if="\\{\\{([^"]*)\\}\\}" bindtap="' + tap + '"', 'g'))].map((m) => calc(m[1], d))])
 const TIME = /(at|time|now|clock|elapsed)$/i

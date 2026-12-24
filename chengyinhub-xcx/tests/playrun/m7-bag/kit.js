@@ -3,7 +3,7 @@
 const fs = require('node:fs'), path = require('node:path')
 const rig = require('../m7-f/rig.js')
 const base = require('../m7-aa/kit.js'), { X } = base
-const WXML = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8')
+const WXML = ['index', 'play-tools'].map((f) => fs.readFileSync(path.join(X, 'pages/play', f + '.wxml'), 'utf8')).join('\n')   // 「更多」里的行在 play-tools.wxml
 const calc = (e, d) => new Function('d', 'with(d){return !!(' + e + ')}')(new Proxy(d, { has: () => true, get: (o, k) => (k === Symbol.unscopables ? undefined : o[k]) }))
 /** 页面上绑着这个方法的那几个按钮，现在有几个看得见 */
 const seen = (w, tap) => [...WXML.matchAll(new RegExp('wx:if="\\{\\{([^"]*)\\}\\}" bindtap="' + tap + '"', 'g'))].filter((m) => calc(m[1], w.page.data)).length
