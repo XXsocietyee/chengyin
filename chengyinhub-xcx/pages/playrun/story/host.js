@@ -37,6 +37,7 @@ function createHost({ set, page }) {
   const shaker = createQuake((quake) => set({ quake }));
   let run = null, ball = false, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}', touched = 0;
   let wrote = {};   // 这次打开写过的：站号 → 几句。服务器那份还没来、本机存不下的时候也有
+  let taleing = false;   // 结局还在铺：这时候点的都不算，不然正文还停在旧的那一页就往下走了
   let veil = false, hold = false, holdT = 0, out = false;   // 支线的题开着，故事收起 | 那句话还在往回飞，正文里的先不出 | 支线那几行已经飞成题了，正文里的先空着
   const ink = createInkMemory(page.who), look = page.look ? page.look() : 'stardust', kid = page.kid || (() => null);
   const swipe = hand.createSwipe(hand.wide), rest = pillRest((min) => { if (kid()) page.pill(min); });
@@ -80,6 +81,7 @@ function createHost({ set, page }) {
     const was = scene, balled = ball;
     scene = v.scene;
     if (scene !== 'quiz') asking = false;
+    if (scene !== 'read') taleing = false;
     if (scene !== 'quiz' || v.step === 'leave' || v.step === 'back') fold(false);
     if (scene !== 'quiz' || v.step === 'leave') out = false;
     if (scene !== 'quiz' && scene !== 'story') set({ fold: '' });
@@ -100,7 +102,7 @@ function createHost({ set, page }) {
     paint();
     if (balled && !ball) page.tilt();
     listen();
-    if (tale) { told = true; page.tale({ over: step === 'over', stand: up ? () => { page.rise(); fall('up'); } : null, shown: up ? null : () => set({ veil: false }),   // 结局那一章铺好了才立起来、才露出来，不先露出旧的一页
+    if (tale) { told = taleing = true; page.tale({ over: step === 'over', stand: () => { taleing = false; if (up) { page.rise(); fall('up'); } }, shown: up ? null : () => set({ veil: false }),   // 结局那一章铺好了才立起来、才露出来，不先露出旧的一页
       replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
   }
 
@@ -147,7 +149,7 @@ function createHost({ set, page }) {
   return {
     view,
     run(next) {
-      if (run && next && run.sessionId && next.sessionId && run.sessionId !== next.sessionId) { ready = told = down = false; wrote = {}; run = next; set({ fall: '' }); page.restart(); }   // 别的手机又开了一局：从开局重新走，不留在故事页
+      if (run && next && run.sessionId && next.sessionId && run.sessionId !== next.sessionId) { ready = told = down = taleing = false; wrote = {}; run = next; set({ fall: '' }); page.restart(); }   // 别的手机又开了一局：从开局重新走，不留在故事页
       run = next; paint();
     },
     page(type, payload) { if (Object.prototype.hasOwnProperty.call(PAGE, type)) PAGE[type](payload || {}); },
@@ -173,6 +175,7 @@ function createHost({ set, page }) {
       if (type === 'written') { ink.put(run, p.stop, p.said); wrote[p.stop] = p.said; paint(); }   // 题还盖着，故事底下先摆成写过的那一句
       if (type === 'open-question') { side = 'opening'; paint(); const go = (from) => { if (side === 'opening') page.tell('question', from && from.length ? { stop: 0, from } : { stop: 0 }); }; if (page.sideFrom) page.sideFrom(go); else go(); }
     },
+    wait: () => taleing,
     /** 章末那一下点在结局章上：讲完了，轮到最后一屏；从护照回来的再点，就再看护照 */
     tail() {
       if (scene !== 'read') return false;
