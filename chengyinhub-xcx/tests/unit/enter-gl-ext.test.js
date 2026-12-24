@@ -7,7 +7,7 @@ const X = path.resolve(__dirname, '../..'), HARD = 'OES_standard_derivatives'
 const SOFT = ['EXT_texture_filter_anisotropic', 'KHR_parallel_shader_compile', 'WEBGL_lose_context', 'EXT_shader_texture_lod', 'OES_texture_half_float', 'OES_texture_float']
 const files = []
 const walk = (d) => fs.readdirSync(path.join(X, d), { withFileTypes: true }).forEach((f) => { const p = d + '/' + f.name; if (f.isDirectory()) { if (f.name !== 'test') walk(p) } else if (/\.js$/.test(f.name)) files.push([p, fs.readFileSync(path.join(X, p), 'utf8')]) })
-;['pages/playrun', 'pages/playkit/components', 'subpackagePass/enter', 'subpackageMember/signup'].forEach(walk)
+;['pages/playrun', 'pages/playkit/components', 'subpackagePass/enter', 'subpackagePass/run-passport', 'subpackageMember/signup'].forEach(walk)
 
 test('只许硬要算边缘；别的名字都要在「可以没有」的单子上', () => {
   let n = 0
