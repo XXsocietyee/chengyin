@@ -11,7 +11,7 @@
 //   press {on, do}              点了提示条（notice）或静态画面（still）上的按钮
 //   seen {what}                 stop 骰子停住了；题里演到哪了：wrong 东西坏掉的那一下，read 收好、开始读回复，clean 这一次打开里有对错、答对了、一次没错
 //   broken {part}               子组件坏了；tick {key} view.timers 里的一条到点；online {} 网回来了
-const { SLOT, VISIT, onBall, dieOf, mark, timers, still, view, lastDie } = require('./view.js');
+const { SLOT, VISIT, onBall, dieOf, mark, timers, still, view, lastDie, spoke } = require('./view.js');
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // 老 iOS 没有 Object.hasOwn
 
 const NOTE = {
@@ -32,7 +32,7 @@ function create({ pet = 'peng', remote = false, taleDone, reduced = false, book 
     run: null, seen: null, pet, lock: '', scene: 'boot', step: '', visit: 0, kind: '', from: null, want: null, quiz: null, resumed: false,
     n: 0, flight: null, queue: [], reading: 0, dirty: false, retry: null, fails: 0, reads: 0, why: '', notice: null, broken: {}, feels: [],
     due: null, rest: '', hold: null, rested: false, hurt: '', read: '', clean: false, gave: '', reduced, // 归零了等多久来球 | 刚做完题，体力的球先等着 | 判错的题，等心一起演 | 题里的东西坏没坏 | 题读到哪、是不是一次答对 | 哪一站的星先演过了
-    remote, taleDone, book, map: !!map, home: !!home, shown: false, warm: false, mapped: false, landed: false, last: false, away: false, parked: null, // 路线图备好了（或者备不好） | 骰子停住了 | 结局最后一屏还留着，等下一屏的第一格 | 出去演了 | 玩家半路返回，等再点
+    remote, taleDone, book, map: !!map, home: !!home, shown: false, warm: false, mapped: false, landed: false, tale: '', early: false, bare: false, sung: false, last: false, away: false, parked: null, // 路线图备好了（或者备不好） | 骰子停住了 | 收场以后接哪一屏，见 bow | 故事页会提前铺结局、铺好了说一声；别处（作者试玩、普通页面那一份）不会，就不等 | 大骰子那块画布收掉了 | 收场时那一屏就说演完了 | 结局最后一屏还留着，等下一屏的第一格 | 出去演了 | 玩家半路返回，等再点
   };
 }
 
@@ -48,7 +48,7 @@ function free(s, which) {
 function go(s, scene, more) {
   s.visit += 1;
   Object.assign(s, { scene, step: '', kind: '', what: '', from: null, away: false, parked: null, back: false }, more);
-  Object.assign(s, { hurt: '', read: '', clean: false, rested: false, hold: null, landed: false });
+  Object.assign(s, { hurt: '', read: '', clean: false, rested: false, hold: null, landed: false, tale: '', bare: false, sung: false });
   if (scene === 'passport' && !s.run.card) s.dirty = true; // 编号、日期还没到：先出空页，再要一次
   if (scene !== 'quiz') { s.quiz = null; free(s, () => true); }
   if (scene !== 'quiz' && scene !== 'story') Object.assign(s, { due: null, rest: '' });
@@ -165,7 +165,7 @@ function take(s, run) {
 }
 
 // 过去、回来时带的那一份：在途的请求带不走，到了那边先重读
-const pack = (s) => ({ ...s, flight: null, queue: [], reading: 0, retry: null, notice: null, dirty: true, remote: false, away: false, parked: null });
+const pack = (s) => ({ ...s, flight: null, queue: [], reading: 0, retry: null, notice: null, dirty: true, remote: false, away: false, parked: null, early: false });
 
 // 玩家半路返回（或者要回故事页办事）：停下等玩家再点，不马上又送出去
 function pullBack(s, left) {
@@ -236,6 +236,19 @@ const afterSolo = (s) => {
 // 要不要演。看过了、画不起来就不演：直接是翻开、盖好章的那一页
 const hasBook = (s) => s.book && !!s.run.card && !s.broken['run-passport'];
 
+// 最后一掷收场，后面接结局，中间不空一屏：
+//   ink 写过话，先把那句写出来：大骰子一收掉就挂上（同屏还是两块画布）   wait 没写过话，等故事页把结局那一章铺好，骰子留着慢慢收
+//   text 铺好了，照常收场   last 没有结局那一章，直接最后一屏，和 ink 一样提前挂
+// 减弱动态写过话的照旧：收完再出
+function bow(s) { if (lastDie(s) && !s.broken['story-ending']) s.tale = !spoke(s.run) ? (s.early ? 'wait' : '') : s.reduced ? '' : 'ink'; }
+function bowed(s) {
+  const { tale, sung } = s;
+  if (tale === 'text') go(s, 'read', { step: 'text' });
+  else if (tale === 'last') go(s, 'ending', { step: 'last' });
+  else home(s);
+  if (sung) DONE['story-ending'](s);
+}
+
 // 路线图走完了、画不出来：接着去哪由故事页定，见 play-order.js
 const mapped = (s) => { s.step = 'over'; s.tell.push({ type: 'map-done', payload: {} }); };
 
@@ -248,7 +261,7 @@ const DONE = {
       if (d.resumed) home(s); else s.step = 'after';
     } else if (s.scene === 'duel') {
       const die = dieOf(s);
-      if (die && die.final) s.step = 'leave';
+      if (die && die.final) { s.step = 'leave'; bow(s); }
       else if (d.blocked || d.off) { s.dirty = true; s.step = 'leave'; }
     }
   },
@@ -263,7 +276,7 @@ const DONE = {
     s.step = 'leave'; // 成品图飞回故事里，飞完再拆
   },
   'run-pet-mode'(s, d) { if (s.scene === 'pet' && !s.back) { s.tell.push({ type: 'pet-done', payload: d }); home(s); } },
-  'story-ending'(s) { if (s.scene !== 'ending') return; if (s.step === 'solo') afterSolo(s); else if (hasBook(s)) s.warm = true; }, // 最后一屏的字停住了，在底下备护照
+  'story-ending'(s) { if (s.tale) s.sung = true; if (s.scene !== 'ending') return; if (s.step === 'solo') afterSolo(s); else if (hasBook(s)) s.warm = true; }, // 最后一屏的字停住了，在底下备护照
   'run-feel'(s, d) { s.feels = s.feels.filter((f) => f.id !== d.id); },
   'run-map'(s) { if (s.scene === 'map' && s.step !== 'over') mapped(s); },
   'run-passport'(s) { if (s.scene === 'passport') { s.shown = true; s.tell.push({ type: 'passport-done', payload: {} }); } },
@@ -290,6 +303,7 @@ const ACT = {
   // 问了一句：这一句带不带东西由服务器说
   'pet.ask': (s, p) => send(s, 'ask', { stop: p.stop, i: p.i }),
   refresh: (s) => { s.dirty = true; },
+  'die-canvas-freed': (s) => { if (s.tale) s.bare = true; },   // run-duel 说的：大骰子那块画布已经还掉（1×1），可以建别的画布了
   close: (s) => { if (s.scene === 'book') shutBook(s); else if (s.scene === 'quiz' && !s.step) s.step = 'back'; }, // 先倒着收回去，收完说 gone
   gone: (s) => { if (s.scene === 'quiz' && s.step === 'back') shutQuiz(s); },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) { if (hasBook(s)) s.tell.push({ type: 'tale-done', payload: {} }); else go(s, 'passport'); } }, // 收下以后去哪由故事页定，见 play-order.js
@@ -321,7 +335,9 @@ const PAGE = {
   stopped: (s) => { s.dirty = true; }, // 走完一站、答错、看了提示：现有接口改过这一局，重读
   'pet-open': (s) => ACT['pet.tap'](s),
   'mid-seen'(s) { if (s.scene === 'story' && s.run.canRoll === 'mid') s.tell.push({ type: 'pet-say', payload: { text: s.run.say.mid } }); },
-  'ending-bottom'(s) { if (s.scene === 'read' && s.step === 'text') go(s, 'ending', { step: 'last' }); },
+  'tale-early': (s) => { s.early = true; },
+  'tale-laid': (s) => { if (s.tale === 'wait') s.tale = 'text'; },
+  'ending-bottom'(s) { if (s.tale === 'wait') s.tale = 'last'; else if (s.scene === 'read' && s.step === 'text') go(s, 'ending', { step: 'last' }); },
   // 分完点接着看路线图：图还没备好就停在分点这一屏
   stay: (s) => { s.stay = true; },
   free(s) { s.stay = false; if (s.scene === 'points' && s.step === 'stay') home(s); },
@@ -378,7 +394,7 @@ const PRESS = {
 
 const TICK = {
   notice: (s) => { s.notice = null; },
-  leave: (s) => (s.back ? landed(s) : home(s)),
+  leave: (s) => (s.back ? landed(s) : bowed(s)),
   gone: (s) => shutQuiz(s),
   feel: (s, t) => { s.feels = s.feels.filter((f) => f.id !== t.id); },
   free: (s, t) => { free(s, (f) => f.id === t.id); },

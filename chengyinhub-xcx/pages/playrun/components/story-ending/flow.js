@@ -2,7 +2,7 @@
    时刻表照网页 echo.js 的 epilogue / INK.live，单位毫秒：
      0 只有背景 → 900 落笔 → 写「字数 × 190」，最短 1500、最长 5200 → 停 2400 → 那句话往上走、淡掉
    网页滑 2600 走 634 像素，走过 440 那句话就淡完了（1496 毫秒），后面的路是故事流的，所以这里到 1496 就让开。 */
-const LEAD = 900, HOLD = 2400, AWAY = 1496, FADE_AT = 652, OUT = 440;
+const LEAD = 900, SOON = 60, HOLD = 2400, AWAY = 1496, FADE_AT = 652, OUT = 440;
 const HINT_MS = 5000;     // 自己接手以后五秒没动，示范一次
 const REST_MS = 600;      // 到底以后停过这么久，再往上推一下也算收下（原型 way）
 const GUARD = 27000;      // 总控等满 30 秒就当组件坏了，停着不动也得在那以前让开
@@ -11,10 +11,11 @@ const MOVE = 'var(--cy-ease-ending-off)', FADE = 'var(--cy-ease-ending-dim)';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/* o = { solo, write: 写多久, stop: 写到几成算写完, reveal: 最后几行出完要多久, reduced } */
+/* soon：接在骰子收场后面的，上一屏还没淡完就落笔，不再等那 900（12-24 真机：整屏空黑 0.8 秒） */
+/* o = { soon, solo, write: 写多久, stop: 写到几成算写完, reveal: 最后几行出完要多久, reduced } */
 function timeline(o) {
   if (o.reduced) return { lead: 0, write: 0, stop: 0, hold: GUARD, drift: 0, reveal: 0 };
-  return { lead: LEAD, write: o.solo ? o.write || 0 : 0, stop: o.stop == null ? 1 : o.stop, hold: HOLD, drift: AWAY, reveal: o.reveal || 0 };
+  return { lead: o.soon ? SOON : LEAD, write: o.solo ? o.write || 0 : 0, stop: o.stop == null ? 1 : o.stop, hold: HOLD, drift: AWAY, reveal: o.reveal || 0 };
 }
 
 /* 手指推着走：y = 推了多远。那句话跟着走，慢三分之一；推过 40 开始淡，440 淡完（echo.js 的 move） */
@@ -92,4 +93,4 @@ function create(o) {
   };
 }
 
-module.exports = { LEAD, HOLD, AWAY, FADE_AT, OUT, HINT_MS, REST_MS, GUARD, MOVE, FADE, timeline, follow, create };
+module.exports = { LEAD, SOON, HOLD, AWAY, FADE_AT, OUT, HINT_MS, REST_MS, GUARD, MOVE, FADE, timeline, follow, create };
