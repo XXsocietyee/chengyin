@@ -119,10 +119,28 @@ Component({
       const paras = String(r || '').split('\n').filter(Boolean).map((t, i) => ({ k: i, t: L.tail(t, f.w - f.side * 2, 16.5), d: (0.45 + i * 0.28).toFixed(2) })); put('reply', paras);
       if (v.ph === 'closed' || v.ph === 'done' || v.ph === 'enter') { put('go', ''); put('wonce', false); put('dim', ''); put('jolt', ''); } if (v.ph === 'closed' || v.ph === 'done') { put('img', null); put('view', {}); if (was !== v.ph && v.ph === 'done') { this._doneKey = this._key; KEPT.delete(this._key); if (was === 'fly') this.fireAct('gone'); } this._drop(); this._toneBack(); }
       const go = () => { this._after(was, v); if (this._bareIn && v.ph !== 'enter') { this._bareIn = false; this._later('bareIn', 16, () => this.setData({ entering: false })); } };   // 没有字飞进来的，题面和「提示」也要淡进来
-      if (Object.keys(n).length) this.setData(n, go); else go();
+      if (Object.keys(n).length) this._send(n, go); else go();
       if (v.over) this._toneBack();                                  // 收了：句号那块底没了，返回和胶囊换回主题的颜色
       m.drain().forEach((x) => this._do(x));
       this._arm(); this._beat((v.wait || (v.ph === 'read' && !v.ready)) && !this.properties.reduced); this._aim(v);
+    },
+    // 只发变了的。题组件要的几样同一次发，不拆开：先收到「判对」后收到回执，它会照旧的回执演。其余的合成一帧画
+    _send(n, done) {
+      const d = this.data, or = (k) => (k in n ? n[k] : d[k]), has = (...ks) => ks.some((k) => k in n);
+      const all = () => {
+        if (has('f', 'vars')) this.setData({ f: or('f'), vars: or('vars') });
+        if (has('on', 'kind', 'keep', 'q', 'dice')) this.setData({ on: or('on'), kind: or('kind'), keep: or('keep'), dice: or('dice'), q: or('q'), phase: or('phase'), receipt: or('receipt') });
+        else if (has('phase', 'receipt')) this.setData({ phase: or('phase'), receipt: or('receipt') });
+        if (has('squeeze')) this.setData({ squeeze: n.squeeze });
+        if (has('st')) this.setData({ st: n.st });
+        if (has('stem')) this.setData({ stem: n.stem });
+        if (has('reply')) this.setData({ reply: n.reply });
+        if (has('img', 'view')) this.setData({ img: or('img'), view: or('view') });
+        if (has('tip')) this.setData({ tip: n.tip });
+        if (has('dim', 'jolt')) this.setData({ dim: or('dim'), jolt: or('jolt') });
+        this.setData({ leaving: or('leaving'), entering: or('entering'), bare: or('bare'), pets: or('pets'), won: or('won'), wonce: or('wonce'), shut: or('shut'), go: or('go') }, done);
+      };
+      if (this.groupSetData) this.groupSetData(all); else all();
     },
     // 在等：三个点轮着亮。不用 @keyframes
     _beat(on) {
