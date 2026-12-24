@@ -6,14 +6,16 @@ const first = { kind: 'first', dice: [13] }, end = { kind: 'end', dice: [13], si
 /* 掷出去，等 ms 毫秒才回；每一格量一次 */
 async function wait(c, o, ms) {
   const x = deal(c, Object.assign({ ms }, o)), P = []; await x.until('wait'); await x.go(600); const home = x.s.die.at(); x.pet.log.length = 0; x.s.flow.cast([0.3, -1.3]); const t0 = x.clock.now();
-  while (x.s.flow.st === 'net') { await x.go(32); const p = x.s.die.pos, a = x.s.die.at(); P.push({ t: x.clock.now() - t0, x: p.x, y: p.y, z: p.z, sx: a.x, sy: a.y, r: a.r, pet: x.pet.box(), foe: x.s.rival.at() }); }
+  while (x.s.flow.st === 'net') { await x.go(32); const p = x.s.die.pos, a = x.s.die.at(); P.push({ t: x.clock.now() - t0, w: turned(x), x: p.x, y: p.y, z: p.z, sx: a.x, sy: a.y, r: a.r, pet: x.pet.box(), foe: x.s.rival.at() }); }
   return { x, P, home };
 }
+/* 这一格转没转：陀螺立在原地也算在动 */
+const turned = x => { const b = x.s.die.body, q = b.q ? b.q.slice() : [b.drawn ? b.drawn.f || 0 : 0, b.angle || 0], o = x.q0 || q; x.q0 = q; return Math.max(...q.map((v, i) => Math.abs(v - o[i]))) > 0.002; };
 const step = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), n0 = x => x.done[0][1].n;
 for (const [name, o] of Object.entries(KINDS)) test(`${name}：等 26 秒一直在滚，不停、不在原地、不出屏、不碰到宠物，结果一到停在对的那一面`, async t => {
   const rows = []; for (const [i, c] of [table([13], 3), first, end].entries()) for (const [W, H] of i ? [[390, 844]] : [[320, 568], [390, 844], [390, 867]]) {
     const { x, P } = await wait(c, Object.assign({ look: LOOKS[i], W, H }, o), BIG), tag = `${name} ${c.kind} ${W}`, Q = P.filter(p => p.t > 1000); assert.ok(P[P.length - 1].t >= BIG - 100, tag);
-    let still = 0, most = 0; for (let k = 1; k < Q.length; k++) { still = step(Q[k], Q[k - 1]) < 0.02 ? still + 32 : 0; most = Math.max(most, still); } assert.ok(most <= 160, `${tag} 停了 ${most} 毫秒`);
+    let still = 0, most = 0; for (let k = 1; k < Q.length; k++) { still = step(Q[k], Q[k - 1]) < 0.02 && !Q[k].w ? still + 32 : 0; most = Math.max(most, still); } assert.ok(most <= 160, `${tag} 停了 ${most} 毫秒`);
     let near = 9; for (let k = 0; k + 125 < Q.length; k += 60) { const w = Q.slice(k, k + 125), sp = f => Math.max(...w.map(f)) - Math.min(...w.map(f)); near = Math.min(near, Math.hypot(sp(p => p.x), sp(p => p.z))); } assert.ok(near > 1.5, `${tag} 有 4 秒几乎在原地 ${near}`);
     const L = Math.min(...Q.map(p => p.sx - p.r)), R = Math.max(...Q.map(p => p.sx + p.r)), T = Math.min(...Q.map(p => p.sy - p.r)), B = Math.max(...Q.map(p => p.sy + p.r)); assert.ok(L >= -1 && R <= W + 1 && T >= 0 && B <= H, `${tag} 出屏 ${[L, R, T, B].map(Math.round)}`);
     const gap = Math.min(...Q.map(p => -p.z)), far = Math.max(...Q.map(p => -p.z)), pd = x.s.pet.here.d; assert.ok(far + 2.05 < pd, `${tag} 滚到宠物那儿了 ${far} ${pd}`); rows.push(`${tag} 左右 ${Math.round(L)}～${Math.round(R)} 远近 ${gap.toFixed(1)}～${far.toFixed(1)} 宠物 ${pd.toFixed(1)}`);

@@ -4,7 +4,9 @@ const go = async (o, q) => { const W = world(o), K = makeFilm(W.S, {random: seed
 test('松手就滚；等 20 秒一直在动，没有两段一样，也不出界', async () => {
   const {W, K, B, ev} = await go(); K.throw([.3, -1.5]); const P = []; let f0 = 0;
   await W.tick(20000, () => { P.push([...B.p, B.angle, B.drawn.f]); if (B.drawn.id === 'loop') f0++; const a = K.at(); assert.ok(a.x > a.r * .8 && a.x < 390 - a.r * .8); });
-  assert.ok(f0 > P.length - 3, '第一帧就该换成 loop'); assert.equal(K.state, 'roll'); assert.ok(ev.filter(e => e[0] === 'bounce').length > 30);
+  assert.ok(f0 > P.length - 3, '第一帧就该换成 loop'); assert.equal(K.state, 'roll'); { const c = k => ev.filter(e => e[0] === k).length; assert.ok(c('hit') > 18, c('hit')); assert.ok(c('flick') >= 5, '宠物没来拨'); assert.equal(c('throw'), 1); }
+  { let last = 2; for (const [k, d] of ev) { if (k === 'throw' || k === 'flick') last = 2; if (k === 'hit' && !d.wall) { assert.ok(d.k < last, '后一下比前一下重'); last = d.k; } } }   // 没人碰它就只会越来越低
+  { let up = 0, top = 9, y0 = 0; const hop = []; for (const p of P) { if (p[1] > y0) up = 1; else if (up && p[1] < y0) { hop.push(y0); up = 0; } y0 = p[1]; } top = (hop[0] - K.r) / 4.1; assert.ok(top > 2 && top < 3.5, '抛得不够高 ' + top); }
   let still = 0; for (let i = 1; i < P.length; i++) { still = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]) < .02 ? still + 1 : 0; assert.ok(still < 6); }
   for (let lag = 20; lag < 600; lag++) { let m = 0, c = 0; for (let i = 60; i + lag < P.length; i += 3) { m += Math.hypot(...[0, 1, 2].map(j => P[i][j] - P[i + lag][j])); c++; } assert.ok(m / c > .8, '在重复 ' + lag); }
   const {r} = await W.until(K.land(6)); assert.equal(r.face, 6); W.S.free();
@@ -56,7 +58,7 @@ test('接口和 makeDie 一样：拎、甩、收回、快进、幸运、转身�
   K.grab(); for (let i = 0; i < 70; i++) { K.spin(6, 2); K.carry({x: 300, y: 500}, 1 / 60); await W.tick(DT); } assert.ok(Math.abs(K.at().x - 300) < 6 && Math.abs(K.at().y - 500) < 6); assert.equal(B.drawn.id, 'loop');
   K.throw([0, -1]); await W.tick(8000); assert.ok((await W.until(K.abort())).t < 800); assert.equal(K.state, 'idle'); assert.ok(Math.abs(K.pos.x - K.home.x) < 1e-6); await W.tick(200); assert.equal(W.face(B), 20);
   K.throw(); await W.tick(100); K.skip(); assert.equal(K.state, 'roll'); let q = await W.until(K.land(17)); assert.equal(q.t, 0); assert.equal(q.r.face, 17); K.reset(); K.throw(); const l = K.land(9); assert.equal(K.land(9), l); assert.equal(K.abort(), l); await W.tick(700); K.skip(); assert.equal((await W.until(l)).r.face, 9); await W.tick(120); assert.equal(W.face(B), 9);
-  await assert.rejects(world().S && makeFilm(world().S, {}).land(21)); ev.length = 0; K.reset(); K.throw(); await W.until(K.land(4)); assert.deepEqual(ev.find(e => e[0] === 'slow')[1].near.slice(-1), [4]); ev[0][1].i === 0 || assert.fail(); assert.equal(ev.filter(e => e[0] === 'settle').length, 1);
+  await assert.rejects(world().S && makeFilm(world().S, {}).land(21)); ev.length = 0; K.reset(); K.throw(); await W.until(K.land(4)); assert.deepEqual(ev.find(e => e[0] === 'slow')[1].near.slice(-1), [4]); assert.equal(ev[0][0], 'throw'); assert.equal(ev.find(e => e[0] === 'hit')[1].i, 0); assert.equal(ev.filter(e => e[0] === 'settle').length, 1);
   const near = ev.find(e => e[0] === 'slow')[1].near, f = n => FC.find(c => c.num === n); assert.equal(f(near[0]).v.filter(i => f(4).v.includes(i)).length, 2);
   K.glow(true); await W.tick(400); assert.match(B.drawn.cv.from.name, /face-ok/); K.glow(false); await W.tick(400); assert.match(B.drawn.cv.from.name, /face-no/); K.glow('crit'); await W.tick(400); assert.ok(!/crit/.test(B.drawn.cv.from.name), '没有另外的 face-crit'); K.luck(5); K.glow('luck'); await W.tick(700); assert.match(B.drawn.cv.from.name, /face-luck/); assert.equal(W.face(B), 4); K.luck(0, {ms: 0}); K.glow(null); await W.until(K.face('27')); await W.tick(DT); assert.equal(B.drawn.text, '27'); await W.until(K.face(null)); await W.tick(DT); assert.equal(B.drawn.text, null);
   for (let n = 1; n <= 5; n++) { await W.until(K.luck(n)); await W.until(K.turn(n)); await W.tick(200); assert.match(B.drawn.cv.from.name, /wait/); assert.equal(W.face(B), n === 5 ? 'cap' : n); } await W.until(K.luck(0, {burn: true})); await W.until(K.turn(0)); await W.tick(200); assert.equal(W.face(B), 20); K.free(); W.S.free();
@@ -77,11 +79,11 @@ test('出图那边的清单二十套都合格；缺了该有的才算错', () =>
   const s = m.sets['paper-yellow']; assert.equal(s['face-luck2'][3], undefined); delete s['face-luck2'][2]; delete s['face-wait'][5]; delete s.ground.index.crit; s.ground.land.pop(); delete m.fill; assert.equal(check(m, 'paper-yellow').length, 5);
 });
 
-test('先地面后骰子，同一个位置同样大小；滚的时候影子浓淡照清单；代码不再跳、不再转', async () => {
-  const {W, K, B} = await go(), G = W.S.art.set.ground; K.throw([.4, -1.4]); await W.tick(400); K.land(17); let rolled = 0, landed = 0;
+test('先地面后骰子，同一个位置同样大小；滚的时候影子浓淡照清单；落地以后代码不再抬、不再转，图里那一跳只会减不会加', async () => {
+  const {W, K, B} = await go(), G = W.S.art.set.ground; K.throw([.4, -1.4]); while (K.state === 'roll' && K.lift() > 0) await W.tick(DT); K.land(17); let rolled = 0, landed = 0;
   for (let i = 0; i < 400 && K.state === 'roll'; i++) {
     await W.tick(DT); if (!B.filming || B.blending) continue; const f = B.drawn.f, land = /^land/.test(B.drawn.id), big = W.draws.filter(d => d.a.length === 8); assert.equal(big.length, 2); const [a, b] = big; assert.equal(a.im.name, 'ground.webp'); assert.equal(b.im.name, land ? 'land-17.webp' : 'loop.webp');
-    assert.deepEqual(a.a.slice(4), b.a.slice(4)); assert.deepEqual(a.a.slice(0, 2), [G.index.roll * 256, 0]); assert.ok(Math.abs(a.alpha - G[land ? 'land' : 'loop'][f]) < 1e-9); assert.equal(B.p[1], K.r); assert.equal(B.angle, 0); land ? landed++ : rolled++;
+    assert.deepEqual(a.a.slice(4, 5).concat(a.a.slice(6)), b.a.slice(4, 5).concat(b.a.slice(6))); assert.deepEqual(a.a.slice(0, 2), [G.index.roll * 256, 0]); assert.ok(a.alpha >= G[land ? 'land' : 'loop'][f] - 1e-9 && a.alpha <= 1); assert.equal(B.p[1], K.r); assert.equal(B.angle, 0); land ? landed++ : rolled++;
   }
   assert.ok(rolled > 10 && landed > 20); assert.equal(B.drawn.num, '17');
   let t = 0; while (B.blending) { await W.tick(DT); t += DT; } assert.ok(t > 200 && t < 300, '淡到静止图 ' + t);

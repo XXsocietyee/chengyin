@@ -6,7 +6,7 @@
    二、比大小那颗六面的：和宠物、立着的字画在同一块画布上，谁在前谁盖住谁。平的面、平的光，二维画出来和网页一样。
    const c = cube.spawn(d, x)  摆好，1 朝上    cube.roll(c, n, 随机数)  抛    cube.step(c, 秒) → 'hit' 磕了一下 / 'done' 停稳了    c 是能存成 JSON 的普通对象
    cube.draw(c, look, f)  → draw(画笔, 镜头, 透明度)    cube.blob(c)  地上那摊影子的半径 */
-const { createScene } = require('../run-die/engine/scene.js'), { body, FLAT, RAD } = require('../run-die/engine/body.js'), { createRoll, field } = require('../run-die/engine/roll.js'), { pose, qm, qn, qv, qa } = require('../run-die/engine/geom.js'), { ink } = require('./ink.js'), { shine, fill, hull } = require('./sprites.js'), { EYE } = require('./cam.js');
+const { createScene } = require('../run-die/engine/scene.js'), { body, FLAT, RAD } = require('../run-die/engine/body.js'), { createRoll, pen } = require('../run-die/engine/roll.js'), { pose, qm, qn, qv, qa } = require('../run-die/engine/geom.js'), { ink } = require('./ink.js'), { shine, fill, hull } = require('./sprites.js'), { EYE } = require('./cam.js');
 const DROP = 13, GRAV = 34;
 function createDie(o) {
   let S = null; try { S = createScene(o); } catch (e) { return null; }
@@ -27,8 +27,8 @@ function createDie(o) {
     },
     roll(n) {
       if (!B || off) return Promise.resolve(false); if (act) act.skip(); y = vy = 0; last = undefined;
-      B.light(false); B.tint(null); B.tex(null); B.want('heat', .4, 8); const F = field(S.view, { near: home.d - 1.5 * R, far: home.d + .8 * R }); F.walls[0] = [1, 0, home.x - 1.3 * R]; F.walls[1] = [-1, 0, -home.x - 1.7 * R];
-      const a = act = createRoll(S, B, { field: F, still: S.reduced, len: 1.3, random: o.random, beat: (k, d) => { if (k === 'bounce') hit(d.v); }, launch: (p, r) => ({ power: .4, v: [(home.x - p[0]) * .5 + (r() - .5) * 3, 15 * Math.sqrt(R / RAD), (-home.d - p[2]) * .5 + (r() - .5) * 3], w: [(r() - .5) * 26, (r() - .5) * 10, (r() - .5) * 26] }) });
+      B.light(false); B.tint(null); B.tex(null); B.want('heat', .4, 8);
+      const a = act = createRoll(S, B, { ...pen(S.view, R, home.d, home.x), still: S.reduced, random: o.random, beat: (k, d) => { if (k === 'hit') hit(d.k); } });
       return a.land(n).then(() => { if (off || act !== a) return false; act = null; B.light(true, S.reduced); return true; });
     },
     glow(k) { if (!B || act || k === last || k == null) return; last = k; const c = B.k; B.light(true, true); B.tint(k === 'crit' ? c.crit : k ? c.ok : c.no, 620); B.kick(.8); },
