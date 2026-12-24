@@ -1,6 +1,6 @@
 'use strict'
 // 掷骰的大地图（整条线都没有坐标的，换成画的一张路线图）：先看到整条路线，下面一张卡写下一站；点哪一站，卡换成那一站，点空白回到下一站。地图和卡都用页面原来那一套，这里只给数据。
-const next = require('./dice-next.js'), { compassView } = require('./flow-walk.js')
+const next = require('./dice-next.js'), { compassView } = require('./flow-walk.js'), { stillScale } = require('../../../utils/canvas-scale.js')
 const same = (a, b) => a != null && b != null && String(a) === String(b)
 const placed = (n) => !!(n && Number(n.lat) && Number(n.lng))
 const at = (n) => ({ latitude: Number(n.lat), longitude: Number(n.lng) })
@@ -51,7 +51,7 @@ function methods() {
       const d = this.data, stops = walk(d, next.station(d) || d.nextNode), key = JSON.stringify([stops, d.dice.look, d.dice.pal])
       if (key === this._flatKey) return
       this._flatKey = key
-      const { windowWidth: w, windowHeight: h, pixelRatio } = wx.getWindowInfo(), dpr = Math.min(2, pixelRatio || 2), far = this._flyUnder().far || {}, live = () => !this._playDisposed && this._flatKey === key
+      const { windowWidth: w, windowHeight: h } = wx.getWindowInfo(), dpr = stillScale(w, h), far = this._flyUnder().far || {}, live = () => !this._playDisposed && this._flatKey === key
       const id = (s) => String(d.nodes[s.i].nodeId), box = (s) => `left:${s.x - s.r}px;top:${s.y - s.r}px;width:${s.r * 2}px;height:${s.r * 2}px`
       require.async('../../playkit/utils/route-still.js').then((still) => {
         const cv = wx.createOffscreenCanvas({ type: '2d', width: Math.round(w * dpr), height: Math.round(h * dpr) }), free = () => { cv.width = cv.height = 0 }
