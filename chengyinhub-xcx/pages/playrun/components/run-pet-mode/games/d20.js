@@ -1,6 +1,6 @@
 /* 二十面骰：掷到几以上算成。这一站配了 leg.dc 就用它。照原型 play3d.js 的 d20。
    骰子由组件去滚（view.die），停稳了喂一个 {type:'land'} 进来才往下走；一直没有就过 WAIT 自己走，不会卡住。 */
-const K = require('./_kit.js'), WAIT = 6000, R = 2.9;
+const K = require('./_kit.js'), WAIT = 6000, R = 2.35;
 module.exports = K.define('d20', {
   pu: 3.5,
   init(s, leg) { const D = K.C.distRow(s.cam, .8); K.place(s, 27, 1.6, .92); K.side(s, D + 1.5); Object.assign(s, { D, dx: s.pet.x * -.28, need: K.clamp(leg.dc || [8, 11, 14][s.lv], 2, 20), die: { n: 20, k: 0, t0: 0, on: 0 }, st: 'wait' }); K.hop(s, 1); },
