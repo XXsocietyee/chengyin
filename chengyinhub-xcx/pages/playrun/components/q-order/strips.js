@@ -620,23 +620,41 @@ function createStrips(G) {
       fB[i] = cl(fB[i] * 1.5);
     }
   }
-  // 开场最上面那一条右边露的一笔：每道题都一样，不是字。千分之一栏宽、千分之一条高
-  const STROKE = (() => {
-    const n = 28, up = [], down = [], thick = neon ? 70 : 150;
-    for (let i = 0; i <= n; i += 1) {
-      const t = i / n, w = thick * Math.min(1, Math.sin(Math.PI * (0.06 + 0.9 * t)) * 1.25) * (neon ? 1 : 1.15 - 0.5 * t);
-      const x = 130 + 740 * t, y = 720 - 430 * sm(0.05, 0.95, t) + 60 * Math.sin(t * 6.3);
-      up.push(x, y - w); down.unshift(x + 14, y + w);
+  // 开场最上面那一条右边露的一笔：每道题都一样，不是字。一道起伏的墨，起笔重，收笔挑起来变细；
+  // 都在条高的四成到六成，示范蹭得到，工具退回去也挡不住。灯牌是一截等粗的弯灯管
+  function wave(c, x0, w, h) {
+    const n = 48;
+    const at = (t) => [x0 + w * (0.1 + 0.8 * t), h * (0.47 - 0.075 * Math.sin(t * 6.6) - (neon ? 0 : 0.1 * sm(0.78, 1, t)))];
+    c.beginPath();
+    if (neon) {
+      for (let i = 0; i <= n; i += 1) c[i ? 'lineTo' : 'moveTo'](...at(i / n));
+      c.lineWidth = 8;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.stroke();
+      return;
     }
-    return up.concat(down);
-  })();
+    const low = [];
+    for (let i = 0; i <= n; i += 1) {
+      const t = i / n;
+      const [x, y] = at(t);
+      const [a, b] = at(t + 0.01);
+      const k = Math.hypot(a - x, b - y);
+      const r = h * 0.088 * Math.sqrt(sm(-0.02, 0.13, t)) * (1 - 0.5 * sm(0.12, 0.45, t) + 0.3 * sm(0.45, 0.72, t)) * (1 - 0.96 * sm(0.72, 1, t));
+      const nx = (-(b - y) / k) * r;
+      const ny = ((a - x) / k) * r;
+      c[i ? 'lineTo' : 'moveTo'](x - nx, y - ny);
+      low.unshift([x + nx, y + ny]);
+    }
+    low.forEach((q) => c.lineTo(q[0], q[1]));
+    c.closePath();
+    c.fill();
+  }
   function firstJob(s) {
     fM = mask((c) => {
       c.fillStyle = '#fff'; /* ds-ok 只当遮罩用 */
-      c.beginPath();
-      for (let i = 0; i < STROKE.length; i += 2) c[i ? 'lineTo' : 'moveTo'](FR + (STROKE[i] * G.cw) / 1000, (STROKE[i + 1] * s.h) / 1000);
-      c.closePath();
-      c.fill();
+      c.strokeStyle = '#fff'; /* ds-ok 只当遮罩用 */
+      wave(c, FR, G.cw, s.h);
     });
     soften();
     cut(s, 0);

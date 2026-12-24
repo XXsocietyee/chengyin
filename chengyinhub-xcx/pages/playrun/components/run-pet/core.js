@@ -75,7 +75,7 @@ function createPet(o) {
   function lay() {
     if (!bub) return; const p = bub.at || P;
     if (quiz && bub.place !== 'low') { const b = web(bub.text, bub.box, { x: p.x, y: p.y, s: p.s, W, H }); o.onView({ line: bub.text, lines: b.lines, say: `left:${b.left}px;bottom:${b.bottom}px;width:${b.w}px;height:${b.h}px;font-size:${b.size}px;line-height:${b.lh};padding:${b.py}px 0 0 ${b.px}px;text-align:left`, tail: b.tail, tap: !!bub.tap }); bub.act = actor.want; return; }
-    const b = layout(bub.text, { x: p.x, y: p.y, tall: TALL * p.s, W, H, place: bub.place, act: actor.want });
+    const b = layout(bub.text, { x: p.x, y: p.y, tall: TALL * p.s, W, H, place: bub.place, act: actor.want, box: bub.box });
     o.onView({ line: bub.text, lines: b.lines, say: `left:${b.left}px;bottom:${b.bottom}px;width:${b.w}px;height:${b.h}px;font-size:${b.size}px;padding-top:${b.py}px`, tail: b.tail, tap: !!bub.tap }); bub.act = actor.want;
   }
   function hush() { cancel('say'); cancel('nudge'); onTap = null; if (bub) { bub = null; o.onView({ line: '', nudge: '' }); } }

@@ -1,7 +1,7 @@
 /* 数值照原型 site/pet.css 的 .pt*，画布四周多留了一圈，脚下的点在 (99,191) */
 .rp { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; pointer-events: none; }
 .rp__pet { position: absolute; left: -99px; top: -191px; width: 198px; height: 205px; transform-origin: 99px 191px; pointer-events: none; }
-/* 按下去的是它整个身子；点得到的只有 rp__hit 那一块 */
+/* 按下去的是它整个身子；点得到的只有 rp__hit 那一块；做题时没有这一块，手从它身上穿过去，只有要不要线索的那句能点，照网页 */
 .rp__body { position: absolute; left: 0; top: 0; width: 198px; height: 205px; transform-origin: 99px 191px; transition: transform .12s, opacity .12s; pointer-events: none; }
 .rp__cv { position: absolute; left: 0; top: 0; width: 198px; height: 205px; pointer-events: none; }
 .rp__hit { position: absolute; left: 50px; top: 82px; width: 104px; height: 121px; pointer-events: auto; }

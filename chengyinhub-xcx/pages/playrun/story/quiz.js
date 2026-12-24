@@ -116,12 +116,12 @@ function methods({ passed, lookOf, mineMap, req }) {
     setTimeout(() => end([]), 200)
     const h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667, paras = this.data.chapterParas || [], own = this._quizOwn(), q = this._quizNow, kai = /\bstory-font--hand\b/.test(this.data.lookClass) && (this.data.dice || {}).kai
     if (!own) { end([]); return }
-    this.createSelectorQuery().selectAll('.chfull__para').fields({ rect: true, size: true, dataset: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'color', 'opacity'] }).exec((res) => {
+    this.createSelectorQuery().selectAll('.chfull__para').fields({ rect: true, size: true, dataset: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'fontFamily', 'color', 'opacity'] }).exec((res) => {
       const rows = (res && res[0]) || []
       if (q && rows.length === paras.length) Object.assign(q, own)
       end(rows.length !== paras.length ? [] : rows.map((r, i) => ({ r, p: paras[i], i }))
         .filter(({ r, p, i }) => i >= own.lo && i <= own.hi && p && p.kind === 'text' && p.text && r && r.height > 0 && r.top < h && r.top + r.height > 0)
-        .map(({ r, p }) => { const z = parseFloat(r.fontSize) || 17; return { text: p.text, x: r.left, y: r.top, w: r.width, z, lh: parseFloat(r.lineHeight) || z * 1.8, weight: r.fontWeight || 400, ...(kai ? { f: `${r.fontWeight || 400} ${z}px ${kai}` } : null), col: r.color || '', a: r.opacity == null ? 1 : Number(r.opacity) } }))
+        .map(({ r, p }) => { const z = parseFloat(r.fontSize) || 17; return { text: p.text, x: r.left, y: r.top, w: r.width, z, lh: parseFloat(r.lineHeight) || z * 1.8, weight: r.fontWeight || 400, f: kai || r.fontFamily ? `${r.fontWeight || 400} ${z}px ${kai || r.fontFamily}` : '', col: r.color || '', a: r.opacity == null ? 1 : Number(r.opacity) } }))
     })
   },
   /** 外壳开始画，故事正文就收起；题真的出来（up）才不再等，到点还没有就退回。总控还不转发 up，那边看题组件在不在 */

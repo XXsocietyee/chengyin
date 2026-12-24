@@ -97,5 +97,5 @@ Component({
     demo() { if (this.scene) return this.scene.demo(); this.want = true; return true; },
     skip() { if (this.scene) this.scene.skip(); },
     submit() { if (this.scene && (this.properties.phase === 'play' || this.properties.phase === 'off')) this.scene.submit(); },
-  }, ['onDown', 'onMove', 'onUp', 'onCancel']),
+  }, ['onDown', 'onMove', 'onUp', 'onCancel'], ['onTap']),
 });

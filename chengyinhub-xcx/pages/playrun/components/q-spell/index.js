@@ -117,7 +117,7 @@ Component({
     skip() { if (this.play) this.play.skip(); },
 
     pt(e) { const t = spot(e), o = this.at || { left: 0, top: 0 }; return [t.clientX - o.left, t.clientY - o.top]; },
-    onDown(e) { if (!this.play) return; if (e.touches && e.touches.length > 1) { this.play.board.cancel(); return; } this.play.board.down(...this.un(this.pt(e))); },
+    onDown(e) { if (!this.play) return; this.play.board.down(...this.un(this.pt(e))); },
     // 匾正缩着：手指的位置换回没缩的时候
     un([x, y]) { const s = this.data.squeeze || {}, k = s.k || 1, c = ((this.data.area || {}).w || 0) / 2; return k === 1 ? [x, y] : [c + (x - c) / k, s.y + (y - s.y) / k]; },
     onMove(e) { if (this.play) this.play.board.move(...this.pt(e)); },
@@ -130,5 +130,5 @@ Component({
     onTileUp(e) { this.handled = Date.now(); if (this.play) this.play.tiles.up(...this.pt(e)); },
     onTileCancel() { if (this.play) this.play.tiles.cancel(); },
     onTile(e) { if (this.play && Date.now() - (this.handled || 0) > 500) this.play.tiles.tap(e.currentTarget.dataset.k, true); },
-  }, ['onDown', 'onMove', 'onUp', 'onCancel']), ['onTileDown', 'onTileMove', 'onTileUp', 'onTileCancel']),
+  }, ['onDown', 'onMove', 'onUp', 'onCancel'], ['onGap', 'onTile']), ['onTileDown', 'onTileMove', 'onTileUp', 'onTileCancel']),
 });

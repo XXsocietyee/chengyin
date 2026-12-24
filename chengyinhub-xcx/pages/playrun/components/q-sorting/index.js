@@ -36,7 +36,7 @@ Component({
     attached() { this._in = true; this._sync(); },
     detached() { this._in = false; this._free(); },
   },
-  pageLifetimes: { hide() { this._lift(); } },
+  pageLifetimes: { hide() { this.onCancel(); } },
   methods: edge({
     _sync() {
       if (!this._in) return;
@@ -130,16 +130,17 @@ Component({
       if (t && this._e) this._e.model.move(this._at(t));
     },
     onUp(e) { if (this._find(e.changedTouches)) this._lift(); },
+    onCancel() { this._lift(true); },
     onTap(e) {
       this._lift();                                               // 读屏代点时不一定有松手
       if (this._e) this._e.model.tap(Number(e.currentTarget.dataset.i));
     },
     _find(list) { return toList(list).find((t) => t.identifier === this._id); },
     _at(t) { return point(t, this._rect || { left: 0, top: 0 }); },
-    _lift() {
+    _lift(cut) {
       if (!this._held) return;
       this._held = false;
-      if (this._e) this._e.model.up();
+      if (this._e) this._e.model.up(cut);
       this.triggerEvent('busy', { on: false });
     },
 
@@ -148,5 +149,5 @@ Component({
     save() { return this._e ? this._e.model.leave() : null; },
     demo() { if (this._e) this._e.model.demo(); },
     skip() { if (this._e) this._e.model.finish(); },
-  }, ['onDown', 'onMove', 'onUp', 'onUp']),
+  }, ['onDown', 'onMove', 'onUp', 'onCancel'], ['onTap']),
 });

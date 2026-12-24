@@ -154,7 +154,7 @@ function createModel(o) {
       const s = going ? null : g.s.find((v) => p[1] >= v.y && p[1] < v.y + h);
       if (!s) return false;
       wipe();
-      g.hold = { s, d: s.y - p[1], fx: p[0], from: s.slot };
+      g.hold = { s, d: s.y - p[1], fx: p[0], from: s.slot, moved: g.moved };
       if (mat === 'stardust') fx.ring(p[0], p[1], 0.6);
     }
     on('feel', 'touch');
@@ -169,8 +169,21 @@ function createModel(o) {
     if (!w) return;
     g.hold = null;
     if (!w.t || !g.sent) on('busy', false); // 交了还没捋完：外壳接着等手
-    if (w.t && g.sent && w.far) g.auto = 1; // 结果来得晚，手早就捋到底了：不用再捋一遍
+    if (w.t && g.sent && (w.far || broken())) g.auto = 1; // 手早就捋到底了，或者已经裂开了：剩下的自己捋完
     if (!w.t && w.s.slot !== w.from) g.sel = null;
+  }
+
+  // 被打断：条回原来那一格；工具还没捋到交的地方就收回去，痕迹散掉；已经交了的停在原处，接着捋才往下走
+  function cancel() {
+    const w = g.hold;
+    if (!w) return;
+    if (w.t) w.far = false;
+    else {
+      move(w.s, w.from);
+      g.moved = w.moved;
+    }
+    up();
+    if (w.t && !g.sent && !g.over) wipe();
   }
 
   // 不拖也能做：点一条拿起，再点一个位置放下。读屏用的也是它
@@ -219,17 +232,22 @@ function createModel(o) {
     for (let k = 1; k < n; k += 1) {
       const w = at(k);
       const y = top + k * h + w.oy;
-      if (!(a < y && b >= y) || g.fault[k]) continue;
-      on('step', { n: k, total: n });
-      if (!g.res || g.res.ok || !g.res.wrong || g.res.wrong.indexOf(w.id) < 0) continue;
-      crack(k, y, T);
+      if (a < y && b >= y) on('step', { n: k, total: n });
     }
   }
-  function crack(k, y, T) {
-    g.fault[k] = T;
+  // 错在哪几条缝；服务器没说断在哪，就是每一条
+  function bad() {
+    const all = Array.from({ length: n - 1 }, (_, i) => i + 1);
+    const hit = all.filter((k) => g.res.wrong && g.res.wrong.indexOf(at(k).id) >= 0);
+    return hit.length ? hit : all;
+  }
+  function crack(T) {
+    bad().forEach((k) => {
+      g.fault[k] = T;
+      fx.seam(k, top + k * h + at(k).oy);
+    });
     on('feel', 'wrong');
     if (mat === 'survival') g.jolt = 1.6;
-    fx.seam(k, y);
   }
   function finish(T) {
     g.over = true;
@@ -248,8 +266,6 @@ function createModel(o) {
       fx.win();
       return;
     }
-    // 服务器没说断在哪：整张一起松开
-    if (!broken()) for (let k = 1; k < n; k += 1) crack(k, top + k * h, T);
     settle = { at: T + q.wait, seq: res.seq };
   }
 
@@ -280,6 +296,10 @@ function createModel(o) {
     }
     if (g.ph === 'play') {
       const lim = gate();
+      if (g.sent && !g.over && g.res && !g.res.ok && !broken()) { // 结果一到，错的缝同一刻一起裂；手早松了的，工具从停着的地方接着往下捋
+        crack(T);
+        if (!w) g.auto = 1;
+      }
       if (w && w.t) {
         w.d *= Math.exp(-dt * 6);
         const lo = g.front > top ? Math.max(g.sent ? base : rest(), g.front) : rest();
@@ -321,7 +341,7 @@ function createModel(o) {
         tool.y = g.end;
         tool.vy = 0;
         busy = true;
-      } else if (!g.demo && !begun()) {
+      } else if (!(g.demo && g.demo.tool) && !begun()) {
         const f = (sit() - tool.y) * (mat === 'stardust' ? 70 : 150) - tool.vy * (mat === 'survival' ? 26 : 17);
         if (reduced) {
           tool.y = sit();
@@ -454,7 +474,7 @@ function createModel(o) {
   }
 
   return {
-    g, at, tick, down, drag, up, tap, run, receipt, fail, order: ids,
+    g, at, tick, down, drag, up, cancel, tap, run, receipt, fail, order: ids,
     free,
     phase(v) { g.phase = v; },
     // 没有大词时工具闲着也会叠在字上：叠得越多越淡，字先看得清
@@ -463,6 +483,7 @@ function createModel(o) {
     note(y) { g.note = Number(y) || 0; },
     demo() {
       if (reduced || !free() || g.hold || g.demo || g.sel || g.over || g.ph !== 'play' || g.clr || begun()) return false;
+      if (g.moved && Math.abs(tool.y - sit()) > 6) return false; // 工具还在往回走，这时候演会跳一下
       g.demo = { t: null, tool: g.moved, slot: n > 2 ? 1 : 0 };
       return true;
     },
@@ -485,7 +506,7 @@ function createModel(o) {
       if (g.sent && g.res) {
         if (g.res.ok) finish(g.T);
         else {
-          for (let k = 1; k < n; k += 1) if (g.res.wrong && g.res.wrong.indexOf(at(k).id) >= 0) g.fault[k] = g.T - 9;
+          bad().forEach((k) => { g.fault[k] = g.T - 9; });
           finish(g.T);
           if (trace) {
             fx.wipe();

@@ -38,18 +38,17 @@ function Play(o) {
   // 灯牌上的缺口本身看不见，没有残笔就是一块空牌子：空位上弯一圈没亮的管子，放了字就没了
   const ring = (v, x, y) => Math.max(0, 1 - Math.abs(oval(v, x, y) - 0.94) * 0.384 * Math.min(B.cw, B.ch) / Math.max(4, B.cw * 0.018));
   // 缺口外面露着的那几笔
-  const rest = (v) => v.left || (v.left = pipe(stub(v.stub, B.cw, B.ch, cy ? 1.06 : 0, cy ? (x, y) => oval(v, x, y) < 1 : null)));
-  // 残笔够不够看出这里缺一个字：缺口四周分八面，六面都有笔画才算够。不够就再给一圈淡的
+  const rest = (v) => v.left || (v.left = pipe(stub(v.stub, B.cw, B.ch, cy ? 1.06 : 0, v.o)));
+  // 残笔够不够看出这里缺一个字：缺口四周分八面，两面有笔画就够，和网页一样不画圈。只剩一面或一点不剩的字才给一圈淡的
   const enough = (v) => {
     if (v.see != null) return v.see;
     const s = rest(v), n = new Array(8).fill(0);
     for (let y = 0; y < B.ch; y += 2) for (let x = 0; x < B.cw; x += 2) if (s[y * B.cw + x] > 0.3 && oval(v, x, y) >= 0.94) n[Math.floor((Math.atan2(y / B.ch - 0.5 - v.o[1], x / B.cw - 0.5 - v.o[0]) / Math.PI + 1) * 4) % 8] += 1;
-    return (v.see = n.filter((k) => k > B.cw * 0.06).length >= 6);
+    return (v.see = n.filter((k) => k > B.cw * 0.06).length >= 2);
   };
   const oval = (v, x, y) => { const dx = x / B.cw - 0.5 - v.o[0], dy = y / B.ch - 0.5 - v.o[1]; return Math.sqrt(dx * dx / 0.152 + dy * dy / 0.14); };
-  // 缺口的边：一个毛边的椭圆，0 在边上，负数在里面
-  // 残笔只画到椭圆的 0.94，毛边不能缩得比它还小，不然笔画和缺口之间露出一条白
-  const dist = (v, x, y) => { const e = oval(v, x - v.x, y - v.y), z = e + (fb(x * 1.1 + v.i * 97, y * 1.1) - 0.5) * 0.62; return v.stub ? Math.min(z, e / 0.95) : z; };
+  // 缺口的边：一个毛边的椭圆，和网页同一条。毛边往里缩的地方，残笔由 mat.js 的 stub 顺着续进去，不露白
+  const dist = (v, x, y) => oval(v, x - v.x, y - v.y) + (fb(x * 1.1 + v.i * 97, y * 1.1) - 0.5) * 0.62;
   const inGap = (list) => (x, y) => { const q = y < B.RH && id[(y | 0) * B.RW + (x | 0)]; return !!q && (!list || list.indexOf(m0.vs[q - 1]) >= 0); };
   const tubeIn = (list) => (c, hw) => { const t = inGap(list); return c.px.some((p) => t((p % hw) * 2, (p / hw | 0) * 2)); };
   const near = (x, y) => { const t = inGap(m0.vs.filter((v) => !m0.char(v))); for (let a = -4; a < 5; a += 4) for (let c = -4; c < 5; c += 4) if (t(x + c, y + a)) return true; return false; };
@@ -106,11 +105,11 @@ function Play(o) {
     m.I = reduced || K ? 1 : 0;
     return true;
   }
-  // 末世一开场是一整块黑石头：给好的字整格显出来，空位外面抹一圈淡的，数得出有几个。残笔没擦以前也看不见，都给
+  // 末世一开场是一整块黑石头：给好的字整格显出来，没有残笔的空位外面抹一圈淡的，数得出有几个
   function open(wet) {
     const own = m0.slots.map((s, i) => { const k = i % B.co; return FIXED.indexOf(s.kind) >= 0 && String(s.ch).trim() ? { x: B.px + 18 * D + (m0.rtl ? B.co - 1 - k : k) * B.cw, y: B.py + 13 * D + (i / B.co | 0) * B.ch } : wet.find((v) => v.slot === i); }).filter(Boolean);
     if (own.length) m.show((x, y) => own.reduce((a, c) => Math.min(a, Math.max(c.x - x, x - c.x - B.cw, c.y - y, y - c.y - B.ch)), 99));
-    const bare = m0.vs.filter((v) => !m0.char(v)), w = 0.384 * Math.min(B.cw, B.ch);
+    const bare = m0.vs.filter((v) => !m0.char(v) && !(v.stub && enough(v))), w = 0.384 * Math.min(B.cw, B.ch);
     m.rim((x, y) => bare.reduce((a, v) => (cell([v])(x, y) ? Math.max(a, 0.62 * (1 - Math.min(1, Math.abs((dist(v, x, y) - 1) * w - 9) / 7))) : a), 0));
   }
   const cell = (list) => (x, y) => list.some((v) => x >= v.x && x < v.x + B.cw && y >= v.y && y < v.y + B.ch);
