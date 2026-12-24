@@ -176,7 +176,7 @@ function spread(g, c, words) {
       arc(c, p[0], p[1], p[2] + 1.5 * q.lit, 'stroke');
       c.restore();
     }
-    if (g.breath && (q === g.pk || q.on)) {      // 等久了：选中的慢慢暗下去再亮回来，不挪位置
+    if (g.breath != null && (q === g.pk || q.on)) {      // 等久了：选中的慢慢暗下去再亮回来，不挪位置
       c.save();
       c.globalAlpha *= 0.2 * g.breath;
       c.fillStyle = G.b;

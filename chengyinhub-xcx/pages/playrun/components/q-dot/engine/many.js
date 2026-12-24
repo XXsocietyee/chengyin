@@ -134,7 +134,7 @@ function many(g, o, api) {
     let on = false;
     if (g.ph === 'play' && early) { early = false; m.demoGo(); }
     if (m.demo) { m.demo.t += dt; if (m.demo.t > 1.1) m.demo = null; on = true; }
-    g.breath = m.state === 'hold' && !still ? breath(m.t) : 0;
+    g.breath = m.state === 'hold' && !still ? breath(m.t) : null;
     if (m.state === 'hold') {
       on = true;
       if (verdict && m.t >= (still ? 0.05 : HOLD)) {

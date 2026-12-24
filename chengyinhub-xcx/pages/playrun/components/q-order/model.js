@@ -462,7 +462,7 @@ function createModel(o) {
     });
     g.sag = oy;
     g.run = run;
-    g.hit *= Math.exp(-dt * 16);
+    g.hit = g.hit < 0.002 ? 0 : g.hit * Math.exp(-dt * 24);
     if (g.hit > 0.02) busy = true;
     if (settle) {
       busy = true;

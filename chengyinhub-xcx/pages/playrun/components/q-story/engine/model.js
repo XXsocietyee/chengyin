@@ -338,9 +338,9 @@ function Model(o) {
     c.s = c.L + 40;
     c.gone = 0;
     z.sent = c;
+    z.pt.forEach((q) => { q.l = Math.min(q.l, 0.3); });   // 写完了，飞着的灰和火星赶紧落完
     z.m.o.forEach((r) => { if (r !== c) { r.s = r.s0; r.g0 = r.gone; } });
     Object.assign(z, { st: 'set', cur: c, tc: now, wait: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, lost: null, half: null, lure: null });
-    if (mat === 'stardust') ripple(z.C[0], z.C[1], 1.3);
     if (quiet) return;
     o.on('feel', mat === 'survival' ? 'snap' : 'touch');
     o.on('say', '在等结果');
@@ -377,6 +377,7 @@ function Model(o) {
     if (!z.ready) z.wait = Math.max(z.wait, now - z.tc - HOLD);
     const t = (now - z.tc - z.wait) * rate();
     // 等结果：刚写的这句停住，等久了整句慢慢明暗，没有东西跑
+    for (let i = 3; i < 24; i += 4) z.rp[i] *= Math.exp(-dt * 10);   // 手带起来的水纹赶紧平
     z.dim = !z.ready && !o.reduced ? breath(now - z.tc) : z.dim * Math.max(0, 1 - dt * 5);
     z.G = Math.max(z.G, smooth(0.05, 1.1, t));
     z.m.o.forEach((r) => { if (r !== c) r.gone = mix(r.g0, 1, smooth(0, 0.8, t)); });

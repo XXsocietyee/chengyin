@@ -115,6 +115,7 @@ function createOrder(o) {
           if (b > g.end) hit(g.end - 12);
         }
         each((p, y0) => S.sweep(p, a - y0, b - y0, x - LX, T));
+        if (g.waiting) return;   // 等结果：不再起水纹、溅火星
         if (m === 'stardust' && rnd() < dt * 9) ring(x + (rnd() - 0.5) * G.cw, b, 0.45);
         if (m === 'cyber' && rnd() < dt * 26) sparks(x, b, 2);
       },
@@ -167,6 +168,7 @@ function createOrder(o) {
       p.y += p.vy * dt;
       return p.l < p.m;
     });
+    if (g.waiting) { rg.forEach((r) => { r.t -= dt * 5; }); pt.forEach((q) => { q.m = Math.min(q.m, 0.2); }); } // 等结果：荡着的水纹、飞着的灰赶紧收掉
     rg = rg.filter((r) => T - r.t < 1.5);
     if (pt.length || rg.length) busy = true;
     frame += 1;

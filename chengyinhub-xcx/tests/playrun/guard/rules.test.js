@@ -63,7 +63,7 @@ test('选字：最后一下摸满的时候被打断，不交；手再碰一下�
     pads.length = 0; play.demo(); clock.adv(2); const shown = pads.length > 0;
     play.board.down(...P[0]); play.board.move(P[1][0], P[1][1]); play.board.up(); clock.adv(2); const r = [first, shown, n()]; play.free(); return r;
   };
-  assert.deepEqual(run('up'), [1, false, 1]); assert.deepEqual(run('cancel'), [0, true, 1]); global.wx = was;
+  assert.deepEqual(run('up'), [1, false, 1]); assert.deepEqual(run('cancel'), [0, false, 1]);   // 碰过就不再示范（2026-12-24） global.wx = was;
 });
 
 /* ---------- 3 下拉不露底 ---------- */
