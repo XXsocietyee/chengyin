@@ -11,11 +11,11 @@ const FIN = (() => {
   const put = (el, o) => { el.style.transform = `translate3d(${(o.x || 0).toFixed(2)}px,${(o.y || 0).toFixed(2)}px,${(o.z || 0).toFixed(2)}px) rotateZ(${(o.rz || 0).toFixed(3)}deg) rotateX(${(o.rx || 0).toFixed(3)}deg) rotateY(${(o.ry || 0).toFixed(3)}deg) scale(${(o.s == null ? 1 : o.s).toFixed(4)})`; if (o.o != null) el.style.opacity = o.o.toFixed(3); };
 
   /* ---------- 这一趟：只有数据，各屏只读它，不读 S ---------- */
-  let fake = null; const p2 = n => String(n).padStart(2, '0');
+  let fake = null; const DAY = '2026.12.23';   // 样例里定死的一天，不取电脑时钟
   function trip() { DSKIN.vars();
-    const g = S.g, f = S.run || {}, st = ST(), R = RUN.R(), end = S.ending || g.chapters.find(c => c.end) || null, d = new Date(), t1 = Date.now(), mins = Math.max(1, Math.round((t1 - S.t0) / 60000));
+    const g = S.g, f = S.run || {}, st = ST(), R = RUN.R(), end = S.ending || g.chapters.find(c => c.end) || null, t1 = Date.now(), mins = Math.max(1, Math.round((t1 - S.t0) / 60000));
     const lines = end ? end.blocks.filter(b => b.k === 'text').map(b => b.text).join('\n').split('\n').map(x => x.trim()).filter(Boolean) : [], die = (r, need) => r && {v: r.n /* 掷出来的那一面，不印加成后的数 */, need, ok: !!r.ok, lucky: !!r.lucky};
-    const T = {id: String(g.id), name: g.name, city: g.city || '', look: S.fam, pal: S.pal, cover: FIN.cover || g.cover, date: g.date /* 样例主题自己写死的，没有才取今天 */ || `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`, mins, km: g.km || 0, seed: hash(g.id),
+    const T = {id: String(g.id), name: g.name, city: g.city || '', look: S.fam, pal: S.pal, cover: FIN.cover || g.cover, date: DAY, mins, km: g.km || 0, seed: hash(g.id),
       stops: S.stops.map(s => ({i: s.i, name: s.n.name, geo: s.n.geo || null, pic: stampPic(s), at: s.at || '', done: !!s.done})),
       end: end ? {name: end.name.replace(/^结局\s*·\s*/, ''), ok: !f.end || !!f.end.ok, last: lines[lines.length - 1] || ''} : null,
       said: ECHO.lastSaid(), side: ECHO.sideSaid(), dice: [die(f.start, R.need), die(f.mid, R.mid), die(f.end, R.end)].filter(Boolean),
@@ -41,7 +41,7 @@ const FIN = (() => {
   const pile = (i, n) => i === n - 1 ? {x: 0, y: 0, rz: -1.5} : {x: ((i * 53) % 11 - 5) * 1.1, y: ((i * 29) % 9 - 4) * 1.1, rz: ((i * 37) % 23 - 11) * 1.25};
 
   /* ---------- 顺序和时长。wait：停在这一段末尾等玩家按 ---------- */
-  const plan = T => rm() ? [['map', 1100], ['pass', 500], ['tally', 700, '回到票夹'], ['home', 500]] : [['map', RMAP.LEAD + RMAP.MS], ['pass', 2300, '盖章'], ['press', 1700], ['tally', 2620, '回到票夹'], ['home', BOOK2.HOME.end]];   // 减弱动态：直接摊开、直接盖好
+  const plan = T => rm() ? [['map', 1100], ['pass', 500], ['tally', 700, '回到票夹'], ['home', 500]] : [['map', RMAP.LEAD + RMAP.MS], ['pass', BOOK_T.pass.ms, '盖章'], ['press', BOOK_T.press.ms], ['tally', BOOK_T.tally.ms, '回到票夹'], ['home', BOOK_T.home.ms]];   // 减弱动态：直接摊开、直接盖好
   let run = null;
   const kill = () => { if (run) { run.dead = 1; run.off && run.off(); (run.P || []).forEach(p => p.s && p.s.free && p.s.free()); run.el.remove(); run = null; } };
   /* 出游戏。o.from：从哪一段看起 */
@@ -51,16 +51,16 @@ const FIN = (() => {
     const go = () => { if (!me.hold) return; const k = me.hold; me.hold = null; me.done[k.k] = 1; me.rate = 1; vibrate(12); bt.classList.remove('on'); }; bt.onclick = e => { e.stopPropagation(); go(); };
     /* 点一下就跳到下一个要按的地方；等着按的时候，点别处不算 */
     el.addEventListener('click', () => { if (me.hold || !me.draw) return; const c = P.find(p => me.t < p.a + p.ms && (p.wait && !me.done[p.k] || p === P[P.length - 1])); if (c) me.t = c.a + c.ms - .4; });
-    /* 返回：Esc、左边往右划，回到故事最后那一屏，它一直在底下没动 */ const leave = () => { if (me.dead) return; kill(); ph().classList.remove('light-sb'); me.fin && me.fin(); }, key = e => { if (e.key === 'Escape') { e.preventDefault(); leave(); } }; me.back = leave; addEventListener('keydown', key, true); me.off = () => removeEventListener('keydown', key, true);
+    /* 返回：Esc、左边往右划，回到故事最后那一屏，它一直在底下没动 */ const leave = () => { if (me.dead) return; kill(); ph().classList.remove('light-sb'); /* 进来时按过的那个按钮是藏起来的，退回去要还给他，不然走不下去 */ SCR && SCR.querySelectorAll('.ec-go').forEach(e => { e.style.visibility = ''; }); me.fin && me.fin(); }, key = e => { if (e.key === 'Escape') { e.preventDefault(); leave(); } }; me.back = leave; addEventListener('keydown', key, true); me.off = () => removeEventListener('keydown', key, true);
     let x0 = null; el.addEventListener('pointerdown', e => { const b = el.getBoundingClientRect(), k = el.offsetWidth / b.width; if ((e.clientX - b.left) * k < 22) x0 = e.clientX; }); el.addEventListener('pointermove', e => { if (x0 != null && e.clientX - x0 > 56) { x0 = null; leave(); } }); ['pointerup', 'pointercancel'].forEach(q => el.addEventListener(q, () => { x0 = null; }));
     for (const p of P) { const s = scenes[p.k]; if (!s) continue; const r = h('div', {class: 'fin-s fin-' + p.k}); r.style.visibility = 'hidden'; el.append(r); p.r = r; try { p.s = await s.build(r, T, ctx, me) || {frame() {}}; } catch (e) { console.error('fin ' + p.k, e); p.s = {frame() {}}; } if (me.dead) return; }
     el.append(bt); el.classList.add('on');
     /* 画 t 这一刻：前一段画完停在末尾，由下一段决定什么时候把它盖住（s.keep = 下一段开始后还留多久） */
-    me.draw = t => { me.t = t; let top = null; P.forEach((p, i) => { if (!p.s) return; const q = t - p.a, keep = p.s.keep || 0, on = q >= 0 && (q < p.ms + keep || i === P.length - 1); p.r.style.visibility = on ? '' : 'hidden'; if (on) { top = p; p.s.frame(clamp(q, 0, p.ms), p.ms, Math.max(0, q - p.ms)); } }); const bright = !!(top && top.s.light); ph().classList.toggle('light-sb', bright); const w = P.find(p => p.wait && Math.abs(t - p.a - p.ms) < .5 && !me.done[p.k]); if (w) { bt.textContent = w.wait; bt.classList.add('on'); } else bt.classList.remove('on'); };
+    me.draw = t => { me.t = t; let top = null; P.forEach((p, i) => { if (!p.s) return; const q = t - p.a, keep = p.s.keep || (rm() && p.k === 'map' ? 420 : 0) /* 减弱动态是一屏淡进一屏：地图留在护照底下，不然会透出故事页 */, on = q >= 0 && (q < p.ms + keep || i === P.length - 1); p.r.style.visibility = on ? '' : 'hidden'; if (on) { top = p; p.s.frame(clamp(q, 0, p.ms), p.ms, Math.max(0, q - p.ms)); } }); const bright = !!(top && top.s.light); ph().classList.toggle('light-sb', bright); const w = P.find(p => p.wait && Math.abs(t - p.a - p.ms) < .5 && !me.done[p.k]); if (w) { bt.textContent = w.wait; bt.classList.add('on'); } else bt.classList.remove('on'); };
     if (o.still) { me.draw(o.t || 0); return me; }
     me.t = o.from ? (P.find(p => p.k === o.from) || P[0]).a : 0; let l = now();
     await new Promise(res => { me.fin = res; const f = () => { if (me.dead) return res(); const n = now(), dt = Math.min(50, n - l); l = n; if (!me.hold) { const w = P.find(p => p.wait && !me.done[p.k] && p.a + p.ms >= me.t - .5), nx = Math.min(me.end, me.t + dt * me.rate); if (w && nx >= w.a + w.ms) { me.t = w.a + w.ms; me.hold = w; me.rate = 1; } else me.t = nx; } else me.idle = (me.idle || 0) + dt; me.draw(me.t); P.forEach(p => { if (p.s && p.s.live && p.r.style.visibility !== 'hidden') p.s.live(n, me.hold === p); }); if (me.t >= me.end) return res(); requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    if (me.dead) return; await WALLET.show({done: true, trip: T}); if (me.dead) return; /* 票夹画好了再撤，不闪黑 */ if (run === me) kill(); else el.remove();
+    if (me.dead) return; await WALLET.show({done: true, trip: T}); if (me.dead) return; /* 票夹画好了再撤，不闪黑；底下那一屏不再慢慢淡，不然撤开时会看见故事页 */ ph().querySelectorAll(':scope>.scr.fade-out').forEach(e => e.remove()); SCR && SCR.classList.remove('fade-in'); if (run === me) kill(); else el.remove();
   }
 
   /* ---------- 进游戏：票夹 → 票变成这个主题的开场。ready：底下那一屏好了没有 ---------- */

@@ -1747,11 +1747,11 @@ const FIN = (() => {
   const put = (el, o) => { el.style.transform = `translate3d(${(o.x || 0).toFixed(2)}px,${(o.y || 0).toFixed(2)}px,${(o.z || 0).toFixed(2)}px) rotateZ(${(o.rz || 0).toFixed(3)}deg) rotateX(${(o.rx || 0).toFixed(3)}deg) rotateY(${(o.ry || 0).toFixed(3)}deg) scale(${(o.s == null ? 1 : o.s).toFixed(4)})`; if (o.o != null) el.style.opacity = o.o.toFixed(3); };
 
   /* ---------- 这一趟：只有数据，各屏只读它，不读 S ---------- */
-  let fake = null; const p2 = n => String(n).padStart(2, '0');
+  let fake = null; const DAY = '2026.12.23';   // 样例里定死的一天，不取电脑时钟
   function trip() { DSKIN.vars();
-    const g = S.g, f = S.run || {}, st = ST(), R = RUN.R(), end = S.ending || g.chapters.find(c => c.end) || null, d = new Date(), t1 = Date.now(), mins = Math.max(1, Math.round((t1 - S.t0) / 60000));
+    const g = S.g, f = S.run || {}, st = ST(), R = RUN.R(), end = S.ending || g.chapters.find(c => c.end) || null, t1 = Date.now(), mins = Math.max(1, Math.round((t1 - S.t0) / 60000));
     const lines = end ? end.blocks.filter(b => b.k === 'text').map(b => b.text).join('\n').split('\n').map(x => x.trim()).filter(Boolean) : [], die = (r, need) => r && {v: r.n /* 掷出来的那一面，不印加成后的数 */, need, ok: !!r.ok, lucky: !!r.lucky};
-    const T = {id: String(g.id), name: g.name, city: g.city || '', look: S.fam, pal: S.pal, cover: FIN.cover || g.cover, date: g.date /* 样例主题自己写死的，没有才取今天 */ || `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`, mins, km: g.km || 0, seed: hash(g.id),
+    const T = {id: String(g.id), name: g.name, city: g.city || '', look: S.fam, pal: S.pal, cover: FIN.cover || g.cover, date: DAY, mins, km: g.km || 0, seed: hash(g.id),
       stops: S.stops.map(s => ({i: s.i, name: s.n.name, geo: s.n.geo || null, pic: stampPic(s), at: s.at || '', done: !!s.done})),
       end: end ? {name: end.name.replace(/^结局\s*·\s*/, ''), ok: !f.end || !!f.end.ok, last: lines[lines.length - 1] || ''} : null,
       said: ECHO.lastSaid(), side: ECHO.sideSaid(), dice: [die(f.start, R.need), die(f.mid, R.mid), die(f.end, R.end)].filter(Boolean),
@@ -1777,7 +1777,7 @@ const FIN = (() => {
   const pile = (i, n) => i === n - 1 ? {x: 0, y: 0, rz: -1.5} : {x: ((i * 53) % 11 - 5) * 1.1, y: ((i * 29) % 9 - 4) * 1.1, rz: ((i * 37) % 23 - 11) * 1.25};
 
   /* ---------- 顺序和时长。wait：停在这一段末尾等玩家按 ---------- */
-  const plan = T => rm() ? [['map', 1100], ['pass', 500], ['tally', 700, '回到票夹'], ['home', 500]] : [['map', RMAP.LEAD + RMAP.MS], ['pass', 2300, '盖章'], ['press', 1700], ['tally', 2620, '回到票夹'], ['home', BOOK2.HOME.end]];   // 减弱动态：直接摊开、直接盖好
+  const plan = T => rm() ? [['map', 1100], ['pass', 500], ['tally', 700, '回到票夹'], ['home', 500]] : [['map', RMAP.LEAD + RMAP.MS], ['pass', BOOK_T.pass.ms, '盖章'], ['press', BOOK_T.press.ms], ['tally', BOOK_T.tally.ms, '回到票夹'], ['home', BOOK_T.home.ms]];   // 减弱动态：直接摊开、直接盖好
   let run = null;
   const kill = () => { if (run) { run.dead = 1; run.off && run.off(); (run.P || []).forEach(p => p.s && p.s.free && p.s.free()); run.el.remove(); run = null; } };
   /* 出游戏。o.from：从哪一段看起 */
@@ -1787,16 +1787,16 @@ const FIN = (() => {
     const go = () => { if (!me.hold) return; const k = me.hold; me.hold = null; me.done[k.k] = 1; me.rate = 1; vibrate(12); bt.classList.remove('on'); }; bt.onclick = e => { e.stopPropagation(); go(); };
     /* 点一下就跳到下一个要按的地方；等着按的时候，点别处不算 */
     el.addEventListener('click', () => { if (me.hold || !me.draw) return; const c = P.find(p => me.t < p.a + p.ms && (p.wait && !me.done[p.k] || p === P[P.length - 1])); if (c) me.t = c.a + c.ms - .4; });
-    /* 返回：Esc、左边往右划，回到故事最后那一屏，它一直在底下没动 */ const leave = () => { if (me.dead) return; kill(); ph().classList.remove('light-sb'); me.fin && me.fin(); }, key = e => { if (e.key === 'Escape') { e.preventDefault(); leave(); } }; me.back = leave; addEventListener('keydown', key, true); me.off = () => removeEventListener('keydown', key, true);
+    /* 返回：Esc、左边往右划，回到故事最后那一屏，它一直在底下没动 */ const leave = () => { if (me.dead) return; kill(); ph().classList.remove('light-sb'); /* 进来时按过的那个按钮是藏起来的，退回去要还给他，不然走不下去 */ SCR && SCR.querySelectorAll('.ec-go').forEach(e => { e.style.visibility = ''; }); me.fin && me.fin(); }, key = e => { if (e.key === 'Escape') { e.preventDefault(); leave(); } }; me.back = leave; addEventListener('keydown', key, true); me.off = () => removeEventListener('keydown', key, true);
     let x0 = null; el.addEventListener('pointerdown', e => { const b = el.getBoundingClientRect(), k = el.offsetWidth / b.width; if ((e.clientX - b.left) * k < 22) x0 = e.clientX; }); el.addEventListener('pointermove', e => { if (x0 != null && e.clientX - x0 > 56) { x0 = null; leave(); } }); ['pointerup', 'pointercancel'].forEach(q => el.addEventListener(q, () => { x0 = null; }));
     for (const p of P) { const s = scenes[p.k]; if (!s) continue; const r = h('div', {class: 'fin-s fin-' + p.k}); r.style.visibility = 'hidden'; el.append(r); p.r = r; try { p.s = await s.build(r, T, ctx, me) || {frame() {}}; } catch (e) { console.error('fin ' + p.k, e); p.s = {frame() {}}; } if (me.dead) return; }
     el.append(bt); el.classList.add('on');
     /* 画 t 这一刻：前一段画完停在末尾，由下一段决定什么时候把它盖住（s.keep = 下一段开始后还留多久） */
-    me.draw = t => { me.t = t; let top = null; P.forEach((p, i) => { if (!p.s) return; const q = t - p.a, keep = p.s.keep || 0, on = q >= 0 && (q < p.ms + keep || i === P.length - 1); p.r.style.visibility = on ? '' : 'hidden'; if (on) { top = p; p.s.frame(clamp(q, 0, p.ms), p.ms, Math.max(0, q - p.ms)); } }); const bright = !!(top && top.s.light); ph().classList.toggle('light-sb', bright); const w = P.find(p => p.wait && Math.abs(t - p.a - p.ms) < .5 && !me.done[p.k]); if (w) { bt.textContent = w.wait; bt.classList.add('on'); } else bt.classList.remove('on'); };
+    me.draw = t => { me.t = t; let top = null; P.forEach((p, i) => { if (!p.s) return; const q = t - p.a, keep = p.s.keep || (rm() && p.k === 'map' ? 420 : 0) /* 减弱动态是一屏淡进一屏：地图留在护照底下，不然会透出故事页 */, on = q >= 0 && (q < p.ms + keep || i === P.length - 1); p.r.style.visibility = on ? '' : 'hidden'; if (on) { top = p; p.s.frame(clamp(q, 0, p.ms), p.ms, Math.max(0, q - p.ms)); } }); const bright = !!(top && top.s.light); ph().classList.toggle('light-sb', bright); const w = P.find(p => p.wait && Math.abs(t - p.a - p.ms) < .5 && !me.done[p.k]); if (w) { bt.textContent = w.wait; bt.classList.add('on'); } else bt.classList.remove('on'); };
     if (o.still) { me.draw(o.t || 0); return me; }
     me.t = o.from ? (P.find(p => p.k === o.from) || P[0]).a : 0; let l = now();
     await new Promise(res => { me.fin = res; const f = () => { if (me.dead) return res(); const n = now(), dt = Math.min(50, n - l); l = n; if (!me.hold) { const w = P.find(p => p.wait && !me.done[p.k] && p.a + p.ms >= me.t - .5), nx = Math.min(me.end, me.t + dt * me.rate); if (w && nx >= w.a + w.ms) { me.t = w.a + w.ms; me.hold = w; me.rate = 1; } else me.t = nx; } else me.idle = (me.idle || 0) + dt; me.draw(me.t); P.forEach(p => { if (p.s && p.s.live && p.r.style.visibility !== 'hidden') p.s.live(n, me.hold === p); }); if (me.t >= me.end) return res(); requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    if (me.dead) return; await WALLET.show({done: true, trip: T}); if (me.dead) return; /* 票夹画好了再撤，不闪黑 */ if (run === me) kill(); else el.remove();
+    if (me.dead) return; await WALLET.show({done: true, trip: T}); if (me.dead) return; /* 票夹画好了再撤，不闪黑；底下那一屏不再慢慢淡，不然撤开时会看见故事页 */ ph().querySelectorAll(':scope>.scr.fade-out').forEach(e => e.remove()); SCR && SCR.classList.remove('fade-in'); if (run === me) kill(); else el.remove();
   }
 
   /* ---------- 进游戏：票夹 → 票变成这个主题的开场。ready：底下那一屏好了没有 ---------- */
@@ -3602,7 +3602,7 @@ const WALLET = (() => {
       set(p) { FIN.put(card, p); },
       /* 章往票上落：u 走到 1 就是碰到；影子 v 先到 */
       stamp(u, v) { if (!drop) return; const on = u >= 1, f = u * u * u; bare.style.visibility = on ? 'hidden' : ''; drop.c.style.visibility = on || u <= 0 ? 'hidden' : ''; drop.sh.style.visibility = on || v <= 0 ? 'hidden' : ''; if (on) return; drop.c.style.opacity = Math.min(1, u * 5); FIN.put(drop.c, {y: -84 * (1 - f), rz: -9 + 5 * (1 - f), s: 1 + .5 * (1 - f)}); drop.sh.style.opacity = v * (.35 + .5 * f); FIN.put(drop.sh, {x: 22 * (1 - f), y: 30 * (1 - f) + 2, s: 1 + .4 * (1 - f)}); },
-      live() { on = true; D.hideCentre = false; card.style.visibility = 'hidden'; if (o.done) D.ink.me = 1; D.kick(); },
+      live() { on = true; D.hideCentre = false; if (o.done) D.ink.me = 1; D.draw(); /* 先画上再把平的那张收起来，中间不空一格 */ card.style.visibility = 'hidden'; D.kick(); },
       /* 不在这一趟上就先滑回来；再用 110 毫秒放平，换成平放的那张 */
       async flat() { D.touchEnd(0, 0, clk.now(), true); on = false; if (D.index) { D.go(0); for (let i = 0; i < 40 && (D.index || Math.abs(D.scroll - Math.round(D.scroll)) > .004); i++) await wait(16); } D.ink.me = 1; D.level(true); await wait(rm ? 0 : GLASS.TILT.flatMs + 20); D.hideCentre = true; card.style.visibility = ''; D.draw(); },
       kill() { if (dead) return; dead = true; el.remove(); D.destroy(); const x = gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); const i = all.indexOf(w); i >= 0 && all.splice(i, 1); }};
@@ -4543,6 +4543,21 @@ gl_FragColor=vec4(clamp(c,0.,1.),1.)*A;}`;
     spin, draw, free() { live.forEach(o => { G.g.deleteTexture(o.T); o.reset(); }); live.clear(); }};
 })();
 
+/* 护照这一条的时刻表，全在这里。【finale 组长定，book-scene 可以调数字，book-turn 只读不改】毫秒，每段从自己的 0 算起。
+   core.js 的 plan()、book.js 的 pass/press/tally/home、book-bg.js 的背景、book-hand.js 的手势都从这里读，别处不许再写一份数。 */
+const BOOK_T = {
+  /* 护照出现：影子先到，落下，碰到桌面，掀开封面，停住等「盖章」 */
+  pass: {ms: 3000, shade: 0, land: 620, open: [760, 2900]},
+  /* 盖章：章碰到纸，章抬走 */
+  press: {ms: 1700, hit: 560, gone: 860, look: {stardust: {hit: 620, gone: 1000}}},   // look：那一套的章自己的两拍，业主过过的，不动
+  /* 自己翻到第二页，东西一样样落上去，停住等玩家翻、点，等「回到票夹」 */
+  tally: {ms: 2620, turn: [20, 720], items: [700, 2400]},
+  /* 停住的时候手翻一页：松手以后收完要多久；停在第一页就按「回到票夹」，先用这么久翻回第二页，再走 home */
+  hand: {settle: 620},
+  /* 合上：封面盖到底，压出一口气，停半拍，书退走，票升上来，看不见书，章落在票上，两边的票进来 */
+  home: {ms: 3060, shut: 760, breath: [760, 1160], go: [1160, 1680], rise: [1240, 1960], gone: 1980, hit: 2380, side: [2640, 3020]},
+};
+
 /* 护照。BOOK2.show(T, {back, play})：一整屏，play 从合着翻开；BOOK2.prep(T)：上一屏先把图备好。【pass】任务书是 proto/run/PASSPORT.md，尺寸都从那里来。
    两步：先把摊平的两页画好（比屏幕密一倍，线全是路径），再放进一个有角度、有厚度、有灯的场景里。静止时只画一帧。
    单位是 CSS 像素：页宽 W，页高 H，中缝在 y = 0，上页为负，页的左边是 x = 0。
@@ -4792,11 +4807,11 @@ const BOOK2 = (() => {
   const mul3 = (A, B) => A.map(r => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j])), flip3 = A => A[0].map((_, j) => A.map(r => r[j]));
   /* 从一个朝向转到另一个：绕一根轴匀着转 */
   function spin(A, B, u) { const Q = mul3(B, flip3(A)), c = cl((Q[0][0] + Q[1][1] + Q[2][2] - 1) / 2, -1, 1), w = Math.acos(c) * u; let v = [Q[2][1] - Q[1][2], Q[0][2] - Q[2][0], Q[1][0] - Q[0][1]], l = Math.hypot(...v); if (l < 1e-5) { if (c > 0) return A; v = [0, 0, 1]; l = 1; } const [x, y, z] = v.map(q => q / l), s = Math.sin(w), k = Math.cos(w), t = 1 - k; return mul3([[k + x * x * t, x * y * t - z * s, x * z * t + y * s], [y * x * t + z * s, k + y * y * t, y * z * t - x * s], [z * x * t - y * s, z * y * t + x * s, k + z * z * t]], A); }
-  /* 收回票夹：几点合上、几点退走、票几点升上来、几点看不见书、章几点落在票上、旁边几张几点进来（毫秒） */
-  const HOME = {shut: 600, go: [900, 1420], rise: [980, 1700], gone: 1720, hit: 2120, side: [2380, 2760], end: 2800}, THUD = {paper: [.9, .7, [26, 30, 12]], stardust: [.8, .7, [22, 30, 10]]}; /* 声音和震动照各自盖章那一下 */
+  /* 几点做什么都在 book-time.js；这里只记声音和震动 */
+  const THUD = {paper: [.9, .7, [26, 30, 12]], stardust: [.8, .7, [22, 30, 10]]}; /* 声音和震动照各自盖章那一下 */
   async function film(T, ctx) {
     const {seg, mix, E} = FIN, B = await prep(T, 1), Z = B.Z, F = fit(Z, 96), {W, H, sw, sh, D} = Z, root = document.createElement('div'), c = cv(sw * D, sh * D), hd = document.createElement('h1'), d = T.date.split('.'), rm = ctx.rm, LX = LK(T); root.className = 'bk-f'; c.className = 'bk-gl'; hd.className = 'bk-n'; hd.dataset.noink = ''; hd.style.top = F.title + 'px'; root.append(c, hd); const cr = document.createElement('p'); cr.className = 'bk-o'; cr.dataset.noink = ''; cr.textContent = B.credit; root.append(cr);
-    root.dataset.book = T.look; const X = (LX ? LX.engine : engine)(c, B); if (!X) return {mount(r) { r.append(root); }, pass() {}, press() {}, tally() {}, home() {}};
+    root.dataset.book = T.look; root.style.isolation = 'isolate'; const X = (LX ? LX.engine : engine)(c, B); if (!X) return {root, stay(r) { r.append(root); }, mount(r) { r.append(root); }, pass() {}, press() {}, tally() {}, home() {}};
     const head = a => { const k = a.join('|'); if (hd._k === k) return; hd._k = k; hd.replaceChildren(...a.map(t => { const b = document.createElement('b'); b.dataset.noink = ''; b.textContent = t; return b; })); }, name = [place(T), `${+d[1]}月${+d[2]}日`]; head(name);
     /* 清点的东西：每样一张图，平放在后一页上 */
     const bag = ctx.lite ? {list: [], ready: 0, title: () => T.name} : (LX && LX.bag || TALLY.fill)(T, {w: W, h: H, rm, flat: 1, ink: B.ink}); await bag.ready; const things = bag.list.filter(q => q.c).map(q => { const w = q.w + q.pad * 2, h = q.h + q.pad * 2, r = q.rot * RAD, co = Math.cos(r), si = Math.sin(r), X0 = q.x + q.w / 2 - W / 2, Y0 = q.up ? H - q.y - q.h / 2 : q.y + q.h / 2; return {up: q.up ? 1 : 0, at: q.at, t: X.tex(q.c), m: X.put(gridOf(1, 1, (a, b) => { const x = (a - .5) * w, y = (b - .5) * h; return [X0 + x * co - y * si, q.up ? Y0 - (x * si + y * co) : Y0 + x * si + y * co, 1.2]; }, (a, b) => [a, b])), on: 0, lift: 0}; });
@@ -4815,7 +4830,8 @@ const BOOK2 = (() => {
     const petTo = t => { if (!pet) return; const on = t < 520; pet.style.visibility = on ? '' : 'hidden'; if (!on) return; FIN.pet(pet, 'cheer', RMAP.LEAD + RMAP.MS + t); const a = E.out2(seg(t, 0, 60)), v = seg(t, 60, 520); /* 蹲一下，跳出画面；后面贴纸落下来的就是它 */ pet.style.transform = `translate3d(0,${(-v * (1.5 - .1 * v) * sh * .95 + 5 * a * (1 - v)).toFixed(1)}px,0) scale(${(1 + .02 * a + v * .5).toFixed(3)},${(1 - .06 * a * (1 - v) + v * .5).toFixed(3)})`; };
     const lie = t => things.map(q => { const u = rm ? 1 : seg(t, q.at, q.at + 270), z = 1 - u * u, b = u >= 1 ? 0 : z; return {...q, lift: b * 170, on: u <= 0 ? 0 : seg(u, 0, .16)}; });
     /* 地图落进翻开的书里：镜头退开 0～950，颜色褪进纸里 100～1200，字和扭索花显出来，照片、贴纸一张张落，光扫过去。书一直开着 */
-    const HIT = 560, LIFT_AT = 640, GONE = 860, IN_DROP = [1130, 1270, 1450], IN_FLASH = [1350, 2250], none = () => { toolAt(1, 0, 0, 0); shadeAt(0, 0); }, titles = (t, a) => up_(seg(t, a, a + 300, E.out2), 8 * (1 - seg(t, a, a + 300, E.out3))), me = {root, X, fresh: () => again(), /* 单看翻开：合着的封面掀开，印是最后一拍 */ play(t) { t < LAST ? me.open(t) : me.press(t - LAST); }, mount(r) { if (root.parentNode !== r) r.prepend(root); },
+    const HIT = BOOK_T.press.hit, LIFT_AT = HIT + 80, GONE = BOOK_T.press.gone, LAY = BOOK_T.tally.items[0] - 640 /* 各套自己排的先后都从 640 起，挪到表上那一刻 */, IN_DROP = [1130, 1270, 1450], IN_FLASH = [1350, 2250], none = () => { toolAt(1, 0, 0, 0); shadeAt(0, 0); }, titles = (t, a) => up_(seg(t, a, a + 300, E.out2), 8 * (1 - seg(t, a, a + 300, E.out3))), me = {root, X, fresh: () => again(), /* 单看翻开：合着的封面掀开，印是最后一拍 */ play(t) { t < LAST ? me.open(t) : me.press(t - LAST); }, mount(r) { if (root.parentNode !== r) r.prepend(root); },
+      /* 整条结尾里书只挂一次，垫在这几段底下。以前每段搬一回家，搬的那一格浏览器来不及画，底下的地图和故事页会漏出来 */ stay(r) { if (root.parentNode !== r.parentNode) r.parentNode.insertBefore(root, r); },
       free() { X.off(); },
       open(t) { root.style.opacity = 1; none(); head(name); cr.style.opacity = 1; cue('open', t, [[420, () => snd('whoosh', {v: .35, rate: 1.2})], ...DROP.map((a, i) => [a + 225, () => snd(i < 2 ? 'tick' : 'knock', {v: .5})])]); titles(t, 640); shot({...at(t), sheet: 'wait'}); },
       pass(t) { root.style.opacity = 1; none(); head(name); cr.style.opacity = 1;
@@ -4830,11 +4846,11 @@ const BOOK2 = (() => {
         /* 压下去：整本往下一沉，上半页弹一下，照片跟着跳 */
         const R0 = SEAL.r * W, ink = g < 0 ? null : {s: null, a: 1, at: [...HX, R0 * mix(TK, 1.25, seg(t, HIT + 40, HIT + 300, E.out2))]};
         shot({a: LIFT_ + 5 * Math.abs(sn), drop: g > 0 ? [0, 1, 2].map(i => [.11 * Math.abs(j * Math.sin(g / (30 + i * 5))), 1]) : IN, sheet: g < HIT && t < GONE + 60 ? 'wait' : null, over: t < GONE + 60 ? ink : null, wet: g < 0 ? 0 : 1 - seg(t, 1000, 1660, E.io), mv: {x: 0, y: 8 * c_, k: 1 - .016 * j}}); },
-      tally(t, over) { root.style.opacity = 1; none(); if (pet) pet.style.visibility = 'hidden'; const s = String(bag.title(Math.max(0, t - 60))), nm = s === T.name; head(nm ? name : [s]); up_(1);
-        if (rm) return shot({leaf: {t: 180 - LIFT_ - .6, k: 0}, lay: lie(9e9)}); cue('tally', t, [[60, () => snd('rub', {v: .25})], [690, () => snd('knock', {v: .35})], ...things.map(q => [q.at + 330, () => snd('tick', {v: .4})])]);
-        const u = seg(t, 20, 720), e = lift(u); shot({leaf: u > 0 ? {t: (180 - LIFT_ - .6) * e, k: 1.15 * Math.sin(TAU * Math.pow(u, .9)) / H} : null, lay: lie(t - 60)}); },
+      tally(t, over) { root.style.opacity = 1; none(); if (pet) pet.style.visibility = 'hidden'; const s = String(bag.title(Math.max(0, t - LAY))), nm = s === T.name; head(nm ? name : [s]); up_(1);
+        if (rm) return shot({leaf: {t: 180 - LIFT_ - .6, k: 0}, lay: lie(9e9)}); cue('tally', t, [[60, () => snd('rub', {v: .25})], [BOOK_T.tally.turn[1] - 30, () => snd('knock', {v: .35})], ...things.map(q => [q.at + 270 + LAY, () => snd('tick', {v: .4})])]);
+        const u = seg(t, ...BOOK_T.tally.turn), e = lift(u); shot({leaf: u > 0 ? {t: (180 - LIFT_ - .6) * e, k: 1.15 * Math.sin(TAU * Math.pow(u, .9)) / H} : null, lay: lie(t - LAY)}); },
       /* 合上，封面停一下，再退到票的背后。票夹在上面一层，这里只管书和桌面 */
-      home(t, k) { const O = HOME; none(); if (pet) pet.style.visibility = 'hidden'; if (rm) { root.style.opacity = 1 - seg(t, 0, 160); return; } head(name); up_(1 - seg(t, 0, 160)); cr.style.opacity = 1 - seg(t, 100, 420); root.style.visibility = t < O.gone ? '' : 'hidden'; cue('home', t, [[O.shut, () => { snd('knock', {v: .7}); vib(10); }], [O.go[0] + 40, () => snd('whoosh', {v: .4})], [O.hit, () => { const [a, b, c] = THUD[T.look] || THUD.paper; snd('slam', {v: a}); snd('low', {v: b}); vib(c); }], [O.hit + 90, () => snd('tick', {v: .4})]]); if (t >= O.gone) return;
+      home(t, k) { const O = BOOK_T.home; none(); if (pet) pet.style.visibility = 'hidden'; if (rm) { root.style.opacity = 1 - seg(t, 0, 160); return; } head(name); up_(1 - seg(t, 0, 160)); cr.style.opacity = 1 - seg(t, 100, 420); root.style.visibility = t < O.gone ? '' : 'hidden'; cue('home', t, [[O.shut, () => { snd('knock', {v: .7}); vib(10); }], [O.go[0] + 40, () => snd('whoosh', {v: .4})], [O.hit, () => { const [a, b, c] = THUD[T.look] || THUD.paper; snd('slam', {v: a}); snd('low', {v: b}); vib(c); }], [O.hit + 90, () => snd('tick', {v: .4})]]); if (t >= O.gone) return;
         const c0 = seg(t, 0, O.shut), q = 1 - c0 * c0 * (1.7 - .7 * c0), v = 1 - E.io(seg(t, 0, O.shut + 40)), a = mix(180, LIFT_, q), j = jolt(t, O.shut, 60), go = E.io(seg(t, ...O.go)), s = mix(1, k.w * .84 / (sw * .84), go), off = [k.x + k.w / 2 - sw / 2 - F.shut[0] * s, k.y + k.h * .40 - sh / 2 - F.shut[1] * s];
         shot({q, v, a, drop: IN.map(() => [0, 1 - sm(12, 70, a)]), leaf: {t: 180 - a - .6, k: 0}, lay: a < 120 ? lie(9e9) : null, dark: seg(t, O.go[0], O.go[1], E.io), sweep: mix(REST.sweep, 1.35 - .9 * go, 1 - q), rain: mix(REST.rain, .3, 1 - q), mv: {x: (off[0] - F.shut[0] * (1 - s)) * go * 1, y: off[1] * go + 5 * j, k: s}}); }};
     if (LX && LX.tune) LX.tune(me, {up_, T, B, X, shot, cue, snd, vib, none, head, name, titles, lie, rm, camAt, get pet() { return pet; }, petTo, cam: () => cam0});
@@ -4844,15 +4860,15 @@ const BOOK2 = (() => {
   /* 盖下去的就是这一枚：票夹里那张票也用它 */
   async function mark(T, px) { if (LK(T) && LK(T).mark) return LK(T).mark(T, px); await Promise.all([hei(), lines(T)]); const c = cv(px, px); STAMP.draw(c, {stop: names(T)[1], date: T.date, route: T.name, ink: css(T.look === 'paper' ? INK : inkOf(await DESK.tone(T))), font: fat, seed: T.seed, mark: 'paw'}); return c; }
   const kit = {TAU, cl, mx, sm, cv, img, beat, css, SANS, HEX, SEAL, ROSE, LEFT, SHOT, LIB, hei, fat, field, smooth, names, rolls, walked, lines, city, tone: t => DESK.tone(t), words, code, die, paw, pick, sticker, engine, pose, foldP, LIFT: LIFT_, eye};
-  return {look: {}, kit, HOME, show, prep, mark, kill, film, span, at, REST, dpr: 0, bare: 0, ghost: 0, PETS, SEAL, get cur() { return cur; }};
+  return {look: {}, kit, show, prep, mark, kill, film, span, at, REST, dpr: 0, bare: 0, ghost: 0, PETS, SEAL, get cur() { return cur; }};
 })();
 
 BOOK2.seal = SEAL;
-/* 走完的后四段都是同一本：FIN 每段给一个底，书在它们之间搬。【pass】 */
+/* 走完的后四段都是同一本：FIN 每段给一个底，书只挂一次，垫在它们底下。【pass】 */
 { const book = (T, c) => c.book || (c.book = BOOK2.film(T, c)), {seg, E, mix} = FIN;
-  ['pass', 'press', 'tally'].forEach(k => FIN.scene(k, {async build(r, T, c) { const b = await book(T, c); const s = {free: k === 'pass' ? b.free : null, light: false, frame(t, D, over) { b.mount(r); if (k === 'pass' && t < 60 && b.fresh) b.fresh(); s.light = k === 'pass' && t < 170 && !c.rm && T.look === 'paper'; if (k === 'pass' && c.rm) r.style.opacity = seg(t, 0, D * .8); b[k](t, over); }}; return s; }}));
+  ['pass', 'press', 'tally'].forEach(k => FIN.scene(k, {async build(r, T, c) { const b = await book(T, c); const s = {free: k === 'pass' ? b.free : null, light: false, frame(t, D, over) { b.stay(r); if (k === 'pass' && t < 60 && b.fresh) b.fresh(); s.light = k === 'pass' && t < 170 && !c.rm && T.look === 'paper'; b[k](t, over); if (k === 'pass' && c.rm) b.root.style.opacity = seg(t, 0, D * .8); }}; return s; }}));
   /* 票从底下升上来，把合上的护照收在背后；旁边几张最后才滑进来 */
-  FIN.scene('home', {async build(r, T, c) { const b = await book(T, c), w = await WALLET.make(r, {trip: T, done: true, bare: !c.rm}), k = c.hand.ticket, O = BOOK2.HOME; r.style.background = 'none'; w.around(1); return {frame(t, D) { b.mount(r); b.home(t, k); r.style.background = !c.rm && t < O.gone - 40 ? 'none' : '#050505'; if (c.rm) { w.el.style.opacity = seg(t, 160, D); w.around(0); w.set({}); return; }
+  FIN.scene('home', {async build(r, T, c) { const b = await book(T, c), w = await WALLET.make(r, {trip: T, done: true, bare: !c.rm}), k = c.hand.ticket, O = BOOK_T.home; r.style.background = 'none'; w.around(1); return {frame(t, D) { b.stay(r); b.home(t, k); if (c.rm) b.root.style.opacity = 1; r.style.background = c.rm ? `rgba(5,5,5,${seg(t, 0, 160)})` : t < O.gone ? 'none' : '#050505'; if (c.rm) { w.el.style.opacity = seg(t, 160, D); w.around(0); w.set({}); return; }
     /* 章落下来：影子先到，章后到；碰到票的那一下票沉下去再回来，和盖在护照上是同一条曲线 */
     const u = E.out3(seg(t, ...O.rise)), g = t - O.hit, j = g > 0 ? Math.exp(-g / 85) : 0; w.set({y: (c.H - k.y + 30) * (1 - u) + 8 * j * Math.cos(g / 27), rz: 3 * (1 - u), s: 1 - .02 * j}); w.stamp(seg(t, O.hit - 330, O.hit), seg(t, O.hit - 420, O.hit - 180)); w.around(1 - seg(t, ...O.side, E.io)); }}; }}); }
 /* 结局那一页打开以后，趁玩家在读，先把地图和护照备好 */
@@ -5042,14 +5058,14 @@ BOOK2.seal = SEAL;
      公用的那条（顺序、镜头、翻页、合上、回票夹）在 book.js，这里只把它说的话换成这本的：同样的角度和位置，照片是飘过来的，地图是灯熄了才落进来的 */
   const shot = (X, B, F, o) => shoot(X, B, F, {...REST, ...o, lay: o.lay || (o.leaf && X.lie ? X.lie(9e9) : null) /* 合到一半，下页的东西还在 */, film: 1, v: o.v == null ? 1 : o.v, a: (a => [a, a])(o.a == null ? mx(180, OPEN, o.q == null ? 1 : o.q) : o.a), cards: o.cards || (o.drop ? o.drop.map(([h, on]) => [0, -h * .1, h * 230, 0, on]) : undefined), sweep: o.sweep == null ? REST.sweep : o.sweep - .06, shine: o.shine == null ? REST.shine : o.shine, inked: o.inked == null ? o.sheet === 'wait' ? 0 : 1 : o.inked});
   const drift = (t, t0, d, dx, dy, dz, r) => { const u = cl((t - t0) / d); if (!u) return [0, 0, 0, 0, 0]; const w = 1 - (u < .8 ? out(u / .8) * .94 : .94 + .06 * Math.pow((u - .8) / .2, 2)); return [dx * w, dy * w, dz * w, r * w, sm(0, .13, u)]; };
-  function tune(me, c) { c.X.lie = c.lie; const {shot, cue, snd, vib, none, head, name, titles, rm} = c, root = me.root, st = root.querySelector('.bk-n').style, cr = root.querySelector('.bk-o'), e = (t, a, b) => cl((t - a) / (b - a)), IN = [1040, 1290, 1560], HIT = 620;
+  function tune(me, c) { c.X.lie = c.lie; const {shot, cue, snd, vib, none, head, name, titles, rm} = c, root = me.root, st = root.querySelector('.bk-n').style, cr = root.querySelector('.bk-o'), e = (t, a, b) => cl((t - a) / (b - a)), IN = [1040, 1290, 1560], HIT = BOOK_T.press.look.stardust.hit, AWAY = BOOK_T.press.look.stardust.gone;
     me.pass = t => { root.style.opacity = 1; none(); head(name); cr.style.opacity = 1; if (rm) { c.up_(1); return shot({}); } const cam0 = c.cam(); if (!cam0) return shot({...at(Math.min(t * 1.1, 2400)), a: at(Math.min(t * 1.1, 2400)).a[0]});
       c.petTo(t); cue('pass', t, [[60, () => snd('whoosh', {v: .4, rate: .8})], [930, () => { snd('low', {v: .3}); vib(8); }], ...IN.map(a => [a + 390, () => snd('tick', {v: .5})])]); titles(t, 980);
       /* 镜头退开 0～1000；灯一片片熄 160～1180；光从左上走过来，字和轨道跟着显 860～1720；照片、贴纸一件件飘过来贴上 */
       const u = FIN.E.io(e(t, 0, 1000)), q = e(t, 900, 2250); shot({a: OPEN * u, cam: c.camAt(u, 1), inked: 0, reveal: t < 1760 ? e(t, 860, 1720) : null, plate: t < 1200 ? [1, e(t, 60, 1120), 0, 0] : null, cards: [drift(t, IN[0], 470, -.16, -.34, 230, .30), drift(t, IN[1], 470, .16, -.34, 230, -.32), drift(t, IN[2], 420, .20, .06, 170, .4)], sweep: mx(1.45, REST.sweep, q * q * (3 - 2 * q)) + .06, shine: mx(1, REST.shine, sm(.55, 1, q))}); };
     /* 盖印：影子先落在纸上，变小、变实；印模后到。碰到纸那一下箔全亮、整本一沉；抬起来，箔慢慢沉成平时的银 */
     me.press = t => { root.style.opacity = 1; none(); head(name); c.up_(1); const pt = c.pet; if (pt) pt.style.visibility = 'hidden'; if (rm) return shot({}); cue('press', t, [[260, () => snd('whoosh', {v: .3})], [HIT, () => { snd('slam', {v: .8}); snd('low', {v: .7}); vib([22, 30, 10]); }], [HIT + 130, () => snd('tick', {v: .4})]]);
-      const f = Math.pow(e(t, 300, HIT), 2.2), lift = Math.pow(e(t, HIT + 110, HIT + 380), 2), h = t < HIT ? 1 - Math.pow(e(t, 0, HIT), 2) : Math.min(1.1, lift * 2.2), j = t < HIT ? 0 : (t - HIT) / 1000, J = j ? Math.exp(-j * 17) : 0, on = t < 300 || t > HIT + 380 ? 0 : 1, sh = t < HIT ? sm(0, 200, t) : 1 - sm(.2, 1, lift);
+      const f = Math.pow(e(t, 300, HIT), 2.2), lift = Math.pow(e(t, HIT + 110, AWAY), 2), h = t < HIT ? 1 - Math.pow(e(t, 0, HIT), 2) : Math.min(1.1, lift * 2.2), j = t < HIT ? 0 : (t - HIT) / 1000, J = j ? Math.exp(-j * 17) : 0, on = t < 300 || t > AWAY ? 0 : 1, sh = t < HIT ? sm(0, 200, t) : 1 - sm(.2, 1, lift);
       shot({inked: t >= HIT ? 1 : 0, flash: t < HIT ? 0 : Math.exp(-Math.pow(j / .27, 1.5)), die: sh > 0 ? [h, sh] : null, tool: on > 0 ? {h: 1 + (t < HIT ? (1 - f) * 260 : lift * 260), x: t < HIT ? 1.05 * (1 - f) : 1.05 * lift, y: t < HIT ? .22 * (1 - f) : .20 * lift, on, hot: t < HIT ? .25 * f : Math.exp(-j * 9)} : null, jolt: J ? [Math.sin(j * 95) * 1.6 * J, Math.cos(j * 80) * 4.2 * J, .011 * J] : null}); }; }
   /* 票上那枚：一片夜色的圆纸，上面就是刚才烫的那枚银印 */
   async function mark(T, px) { await Promise.all([K.hei(), plan(T)]); const s = seal(T, 300, px * .43 / (SEAL.r * 300)), a = s.getContext('2d'), n = s.width; a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-in'; const g = a.createLinearGradient(0, 0, n, n); [[0, '#c9d0e4'], [.26, '#f6f8ff'], [.42, '#aab3cc'], [.6, '#dfe4f2'], [.78, '#fbfcff'], [1, '#9fa9c6']].forEach(q => g.addColorStop(...q)); a.fillStyle = g; a.fillRect(0, 0, n, n);
