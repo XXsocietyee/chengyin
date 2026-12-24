@@ -1,28 +1,28 @@
 'use strict';
-// 后备页的背景从哪来：画法全在故事页（proto-world 的星空、纸、天，city-bg 的街景），这里只去叫它，不另画。
+// 后备页的背景从哪来：和故事页同一张（story/ground.js 的星空、纸、天，city-bg 的街景），这里只去叫它，不另画。
 // 静的一层烘成一张图，同一套外观只烘一次。拿不到就给空，页面留着原来的底色。
+const ground = require('../../../story/ground.js');
+
 const done = new Map();
 const lookOf = (look, pal) => ({ style: look.toUpperCase(), palette: pal.toUpperCase() });
 
 function save(canvas) {
   return new Promise((resolve) => {
-    wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.86, success: (r) => resolve(r.tempFilePath || ''), fail: () => resolve('') });
+    wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.94, success: (r) => resolve(r.tempFilePath || ''), fail: () => resolve('') });
   });
 }
 
 async function paint(world, look) {
   const { windowWidth: W, windowHeight: H } = wx.getWindowInfo();
-  const canvas = wx.createOffscreenCanvas({ type: '2d', width: W, height: H });
-  const c = canvas.getContext('2d');
-  const w = world.create(look, W, H, { canvas });
+  const g = ground.open(world, look, W, H);
+  if (!g) return '';
+  const canvas = wx.createOffscreenCanvas({ type: '2d', width: g.w, height: g.h });
   try {
-    if (world.backdrop(w, c) === false) return '';
-    world.draw(w, c, Date.now(), true); // 减弱动态那一帧：星星和流云都停着
+    g.paint(canvas.getContext('2d'));
     return await save(canvas);
   } finally {
-    world.free(w);
-    canvas.width = 1;
-    canvas.height = 1;
+    g.free();
+    canvas.width = canvas.height = 0;
   }
 }
 
@@ -32,7 +32,7 @@ async function load(look, pal) {
   if (look === 'cyber') return { img: (await require.async('../../../../play/utils/city-bg.js')).cityBgFor(l, 0), kind: '', dots: [] };
   const world = await require.async('../../../../play/utils/proto-world.js');
   const kind = world.particlesFor(l, '');
-  return { img: await paint(world, l).catch(() => ''), kind, dots: world.dotsFor(kind) };
+  return { img: await paint(world, l).catch(() => ''), kind, dots: ground.dots(world, kind) };
 }
 
 function backdrop(look, pal) {

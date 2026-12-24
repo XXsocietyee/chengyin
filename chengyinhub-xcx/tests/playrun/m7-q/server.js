@@ -32,7 +32,7 @@ function server(o) {
   const s = { on: true, sent: [], sessions: {}, helps: [], seq: 0, cut: null }
   const view = (g) => {
     const seg = {}; g.segs.forEach((k) => { seg[D[k] ? D[k].seg : k] = Object.assign({}, g.state[k]) })
-    const v = { sessionId: g.id, nodeId: g.nodeId, version: g.version, status: g.status || 'RUNNING', canRetry: !!g.canRetry, present: o.present || 'inline', playKit: seg, readyForBase: g.segs.every((k) => g.done[k]), config: o.r5 ? { outcomeRulesVersion: 1 } : {} }
+    const v = { sessionId: g.id, nodeId: g.nodeId, version: g.version, status: g.status || 'RUNNING', canRetry: !!g.canRetry, present: o.present || 'inline', playKit: seg, readyForBase: g.segs.every((k) => g.done[k]), config: o.r5 || o.defs && g.segs.indexOf('story') < 0 ? { outcomeRulesVersion: 1 } : {} }
     if (g.outcome) v.outcomeFeedback = g.outcome
     if (g.trust) { v.trustChanged = g.trust; g.trust = null }
     return v
@@ -53,7 +53,7 @@ function server(o) {
     g.keys = Object.assign({}, g.keys, { [body.idempotencyKey]: 1 }); g.version += 1
     const k = g.segs.find((x) => !g.done[x]), K = D[k], st = g.state[k], p = body.payload
     if (!K) { g.done[k] = true; return { code: 200, data: view(g) } }
-    if (k === 'story') {
+    if (k === 'story' && K.next) { st.currentStep = K.next(st.currentStep, p); if (st.currentStep.terminal) g.done[k] = true } else if (k === 'story') {
       const last = st.currentStep.id === 's2'
       st.currentStep = last ? { id: 's3', title: '走出门', body: '天亮了。', terminal: true, options: [] } : { id: 's2', title: '门开了', body: '外面没有人。', options: [{ id: 'm', label: '出去' }, { id: 'n', label: '等天亮' }].slice(0, o.single ? 1 : 2) }
       if (last) g.done[k] = true
@@ -64,6 +64,7 @@ function server(o) {
       const say = o.mute ? '' : ok ? K.yes || '就是这张船票。' : K.no || '再想想。'
       if (k === 'spell' && ok) st.feedback = say; else st.lastFeedback = say
       if (o.r5) g.outcome = { outcome: ok ? 'PASS' : 'FAIL', reply: ok ? '她把船票收好了。' : '不是这一张。', images: ok ? ['https://x.test/p1.jpg', 'https://x.test/p2.jpg', 'https://x.test/p3.jpg', 'https://x.test/p4.jpg'] : [] }
+      if (o.defs && ok && K.yes) g.outcome = { outcome: 'PASS', reply: K.yes, images: [] }   // 连线、分类、排序整份过了，作者写的那句从结果反馈来（playkit-view.js failReply 过了就不带）
       if (ok && o.trust) g.trust = ['c1']
       if (o.limit && !ok && st.attempts >= o.limit) { st.finished = true; g.status = 'FAILED'; g.canRetry = true }
     }
@@ -77,7 +78,7 @@ function server(o) {
     const p = g.plain || (g.plain = { judges: {}, tries: 0, limit: o.limit || 0, over: false, hit: false, missed: false })
     if (r.method === 'GET') return { code: 200, data: Object.keys(p.judges).length ? R.plainView(p) : off }
     const c = JSON.parse(q.payload), kind = c.again ? '' : c.pair ? 'match' : c.rows ? 'sorting' : c.text !== undefined ? 'spell' : 'order', was = p.tries
-    try { R.plainCheck(p, Object.assign({}, c, { nodeId: String(q.nodeId), seq: Number(q.seq), kind, fail: '', word: '', wait: 0, answer: kind && answerOf(kind, D[kind]) })) } catch (e) { return { code: 500, errorCode: e.code || e.message } }
+    try { R.plainCheck(p, Object.assign({}, c, { nodeId: String(q.nodeId), seq: Number(q.seq), kind, fail: kind && D[kind].no || '', word: '', wait: 0, answer: kind && answerOf(kind, D[kind]) })) } catch (e) { return { code: 500, errorCode: e.code || e.message } }
     g.version += 1; if (p.tries > was) g.state[g.segs.find((k) => !g.done[k])].attempts += 1
     return { code: 200, data: R.plainView(p) }
   }

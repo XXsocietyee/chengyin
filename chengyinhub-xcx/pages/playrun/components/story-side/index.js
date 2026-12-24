@@ -11,7 +11,7 @@ Component({
     font: { type: String, value: '' },
     data: { type: null, value: null },
   },
-  data: { m: null, lk: 'stardust', echo: null, on: true, flow: false, tap: false, p: 0, acc: '', take: null },
+  data: { m: null, lk: 'stardust', echo: null, on: true, cut: false, flow: false, tap: false, p: 0, acc: '', take: null },
   observers: {
     'show, look, pal, data, reduced': function () { this._sync(); },
   },
@@ -39,7 +39,7 @@ Component({
       if (!first && this.data.m.state !== 'done' && m.state === 'done') this.fireFeel('cheer');   // 眼前做完的才震，网页 run.js:65；重进不震
       const echo = m.state === 'done' && (m.said.length || m.answer) ? { station: m.title, kind: m.said.length ? 'said' : 'text', said: m.said, answer: m.answer, misses: m.misses, clean: m.clean } : null;
       this.setData({
-        m, lk, echo, ps: m.lines.map((t, k) => ({ k, t })),
+        m, lk, echo, cut: this.data.cut || m.out, ps: m.lines.map((t, k) => ({ k, t })),
         acc: m.way || m.fly ? model.eyebrow(lk, p.pal) : '',
         take: m.way && m.way.kind === 'fin' ? this._takeAt(m.way.title) : null,
         on: still || (first ? !m.fresh : this.data.on),
@@ -120,8 +120,18 @@ Component({
         this.fireAct('next', { kind, from });
       }).exec();
     },
+    /** 前面那几行在屏幕上哪里、多大的字，进题的过场从这些字里长出来（q-shell 的 data.from） */
+    lines() {
+      const ps = this.data.ps || [];
+      return new Promise((ok) => this.createSelectorQuery().selectAll('.sd__line').fields({ rect: true, size: true, computedStyle: ['fontSize', 'lineHeight', 'letterSpacing', 'fontWeight', 'color'] }, (r) => {
+        const list = r || [];
+        ok(list.length !== ps.length ? [] : list.map((q, i) => { const z = parseFloat(q.fontSize) || 17; return { text: ps[i].t, x: q.left, y: q.top, w: q.width, h: q.height, z, lh: parseFloat(q.lineHeight) || z * 1.8, ls: parseFloat(q.letterSpacing) || 0, weight: q.fontWeight || 400, col: q.color || '', a: 1 }; }));
+      }).exec());
+    },
     /** 写的那句在屏幕上哪里；还没有就是 null */
     where() { const c = this.selectComponent('.sd__echo'); return c ? c.where() : Promise.resolve(null); },
+    /** 地图卡说的，原样往上递 */
+    pass(e) { if (e.type === 'feel') this.fireFeel(e.detail.name); else this.fireAct(e.detail.type, e.detail.payload); },
     told() { if (this._told) return; this._told = true; this.fireDone(); },
   },
 });
