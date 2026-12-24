@@ -38,7 +38,10 @@ Component({
       if (go && !this._sky) more.go = go;
       if (!this._sky && go && go.roll !== undefined) this._rollWeb(go);
       if (go && this._sky) Object.assign(more, this._pose(go, d));
-      this.setData(more);
+      if (more.vars) this.setData({ vars: more.vars, dial: more.dial, z: more.z });
+      if (more.st) this.setData({ m: more.m, st: more.st, pin: more.pin === undefined ? this.data.pin : more.pin });
+      else if (more.go) this.setData({ m: more.m, go: more.go });
+      else this.setData({ m: more.m });
     },
     /** Skyline：终点直接写在节点上，路上交给样式过渡，停稳以后每一层再直接定到终点。中间那层底色只垫到停稳 */
     _pose(go, d) {
