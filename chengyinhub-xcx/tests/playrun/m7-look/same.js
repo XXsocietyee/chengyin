@@ -1,5 +1,5 @@
 'use strict'
-// 背包、底部卡、工具卡、列表卡的 wxml 按同一份数据展开成节点，取指纹。node same.js <另一份检出的 chengyinhub-xcx> 重录 same.base.json（现在这份录自 feat/dice-run 3066c453d）
+// 背包、底部卡、工具卡、列表卡的 wxml 按同一份数据展开成节点，取指纹。node same.js <另一份检出的 chengyinhub-xcx> 重录 same.base.json（现在这份录自 feat/dice-run 3dd434291）
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), { page } = require('../../lib/wxml-nodes.js')
 const FILES = { 背包: 'pages/playkit/components/proto-bag', 底部卡: 'components/proto-pop/sheet', 工具卡: 'pages/play/components/tools-sheet', 列表卡: 'pages/play/components/list-sheet' }
 const NODES = [{ id: 1, name: '没有签的那一件', done: true, imgUrl: 'https://x.test/a.jpg', chapterId: 1 }, { id: 2, name: '洇开的两个字', done: true, chapterId: 2 }, { id: 3, name: '断成四截的带子', chapterId: 2 }]

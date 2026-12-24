@@ -95,8 +95,8 @@ function states(STATES, z) {
         const ph = () => m.ev((s) => new Function('M', 'return ' + s)(window.M7N), z.PH), id = 9000 + z.STOP[kind]
         await m.ev(() => { const go = Element.prototype.scrollTo; Element.prototype.scrollTo = function (o, b) { if (o && typeof o === 'object' && 'animated' in o) return go.call(this, { top: o.top, behavior: o.animated ? 'smooth' : 'instant' }); return go.apply(this, arguments) } })   // 微信的 scrollTo 用 animated，浏览器用 behavior
         if (MORE) await MORE.land(m)
-        await m.until('d.storyIntro.show || d.dice.on && d.chapterParas.length', '出发页或故事'); if (await m.is('d.storyIntro.show')) await m.tap('.st-intro__go');   // 开了掷骰不出「看路线，出发」
-    await m.until("d.chapterFull && d.chapterParas.some((p) => String(p.nodeId) === '" + id + "' && /^(game|kit)$/.test(p.kind))", '读到这一站')
+        if (await m.is('d.storyIntro.show')) await m.tap('.st-intro__go')   // 开了掷骰的没有出发页，直接进故事
+        await m.until("d.chapterFull && d.chapterParas.some((p) => String(p.nodeId) === '" + id + "' && /^(game|kit)$/.test(p.kind))", '读到这一站')
         // 路线图：真主题在 OSS 上有烘好的一张；样例没有，用网页那边画的同一张
         const map = JSON.parse(fs.readFileSync(path.join(z.FILM, 'map.json'), 'utf8')); await m.ev((x) => { const p = window.M7N.self; p._flyLayout = p._flyRF().layoutFromManifest(x.map); p._flyFlat = x.img }, map)
         await m.adv(2600, 32); if (await m.ev(() => window.M7N.self.data.chapterGate.show)) { await m.tap('.cf__go'); await m.until('!d.chapterGate.show', '翻开这一章'); await m.adv(1200, 32) }

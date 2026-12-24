@@ -1,10 +1,10 @@
 # story-fin：故事页合进 feat/dice-run
 
-父提交是 feat 的头 3066c453d（#849、#850、#854 都在里面），只有一笔普通提交。内容是 `dice/story-next` 6074639d，外加 #840 补的 b952fe5cd（只取 `pages/` 下五个文件）。
+父提交是 feat 的头 3dd434291（#849、#850、#854、#862 都在里面），只有一笔普通提交。内容是 `dice/story-next` 6074639d，外加 #840 补的 b952fe5cd（只取 `pages/` 下五个文件）。
 
 ## 冲突怎么定的
 
-任务书里的 7 处照写的做。开工以后 feat 从 3419eec1e 走到 3066c453d，又多出 12 处：
+任务书里的 7 处照写的做。开工以后 feat 从 3419eec1e 走到 3dd434291，又多出 14 处：
 
 | 哪里 | 留了什么 |
 |---|---|
@@ -16,7 +16,7 @@
 | `q-shell/index.js` | 开没开掷骰照 feat 多认一个 `d.dice`，仍只在 `_sync` 开头认一次 |
 | `story/host.js` | 抖一下用 feat 的 `createQuake`，这边的 `wrote`、`out` 留 |
 
-最后两处（#854）：返回钮出不出用 feat 新的条件、放哪和让开用这边的；`onDiceView` 里先取结局那一句和这边的背包都留。
+再两处（#862）是等骰子那一层和这边的天气层、`OFF` 旁边的说明，都留。最后两处（#854）：返回钮出不出用 feat 新的条件、放哪和让开用这边的；`onDiceView` 里先取结局那一句和这边的背包都留。
 
 没报冲突、合起来才错的：
 
@@ -29,7 +29,7 @@
 
 ## 看图
 
-`docs/dice-audit/story-fin/` 四套各 5 张，左网页右小程序，都打开看过。走的是排序。无头浏览器拍的，真机没验，Skyline 没验。
+`docs/dice-audit/story-fin/` 四套各 5 张，左网页右小程序，都打开看过。走的是排序。无头浏览器拍的，真机没验，Skyline 没验。图是在 29f81f2e1 上拍的；换到 3066c453d 以后星尘又整条录了一遍，量出来的数一样，图没换。
 
 | | 网页 | 小程序 |
 |---|---|---|
@@ -64,4 +64,10 @@ node pack.js --film /tmp/f --name 星尘 --out ../../../../docs/dice-audit/story
 
 ## 测试
 
-TESTS
+| 测试 | 结果 | 和 feat 头 3dd434291 比 |
+|---|---|---|
+| `tests/playrun` 加 `pages/playrun` 里的，全套 1437 条 | 红在 5 个文件 | 都是 feat 头本来就红的：`guard/hands`（排序第二根手指）、`m5-10/kit` 和 `tone` 和 `m7-b/component`（纸本蓝换了颜色，测试没跟）、`m7-aa/write`（没有出发页以后测试没跟）。feat 红的 `m5-0/shell` 这里好了 |
+| 没开掷骰的底（`m7-bag/plain`、`m7-look/same`） | 过 | 页面数据和展开的节点与 feat 头一字不差。`plain.base.json` 照 feat 头重录过，因为 feat 自己改了页面数据 |
+CLOUD
+
+没跑：真机、微信开发者工具、Skyline。
