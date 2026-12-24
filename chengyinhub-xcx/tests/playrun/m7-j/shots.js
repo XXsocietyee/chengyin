@@ -1,10 +1,9 @@
 'use strict'
-// 左网页右小程序的并排图：同一句话、同一份停顿，在故事、结局（写到一半、写完）、纪念卡正反面。
+// 左网页右小程序的并排图：同一句话、同一份停顿，在故事、结局（写到一半、写完）。
 // 用法：node tests/playrun/m7-j/shots.js <proto/dice-run 的检出目录>。小程序这边跑的是组件的真 js / wxml / wxss，数据走 ink-memory + place。
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright')
 const X = path.join(__dirname, '../../..'), RUN = path.join(X, 'pages/playrun'), OUT = path.join(__dirname, 'shots'), PROTO = path.resolve(process.argv[2] || '../proto'), SITE = path.join(PROTO, 'proto/run/site')
 const { createInkMemory } = require(path.join(RUN, 'story/ink-memory.js')), place = require(path.join(RUN, 'story/place.js')), { SAID, SIDE, makeRun, store } = require('./sample.js')
-const card = require('../m7-d/harness.js'), demo = require(path.join(RUN, 'components/run-card/demo.js')).states
 const LOOKS = ['stardust', 'paper', 'survival', 'cyber'], palOf = (l) => (l === 'paper' ? 'yellow' : 'default'), wait = (ms) => new Promise((r) => setTimeout(r, ms)), read = (f) => fs.readFileSync(path.join(X, f), 'utf8')
 const D = 2, MARKS = [[null, null], [1, false], [3, false], [9, false], [0, true]]
 
@@ -21,14 +20,13 @@ const FONT = '@font-face{font-family:Rub;src:url(/assets/fonts/mashan.woff2)}@fo
 const rpx = (s) => s.replace(/(-?[\d.]+)rpx/g, (_, n) => (n * 390) / 750 + 'px'), js = (o) => JSON.stringify(o).replace(/</g, '\\u003c')
 const echoPage = () => `<!doctype html><meta charset=utf8><style>${FONT}${rpx(read('style/tokens.wxss').replace(/(^|[\s,}])page(?=[\s,{])/g, '$1:root') + read('pages/play/look-tokens.wxss') + files['pages/playrun/components/story-echo/index.wxss'])}html,body{margin:0}.play{min-height:100vh;background:var(--lk-bg);font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif}canvas{display:block}</style><div class=play id=page></div><script>window.W=390;window.FILES=${js(need(/story-echo|\/skins\/|\/core\//))}</script><script>${read('tests/playrun/m7-b/runtime.js')}</script>`
 const endPage = () => `<!doctype html><meta charset=utf8><style>${FONT}body{margin:0;font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif}wx-view{display:block}${files['pages/playrun/components/story-ending/index.wxss']}</style><div id=app></div><script>${read('tests/playrun/m7-c/host.js')}</script><script>
-const F=${js(need(/story-ending|story-echo\/ink|run-card\/(die-mini|tint)|\/skins\/|\/core\//))},M={};let spec;window.Component=(s)=>{spec=s};
+const F=${js(need(/story-ending|story-echo\/ink|\/skins\/|\/core\//))},M={};let spec;window.Component=(s)=>{spec=s};
 window.wx={getWindowInfo:()=>({windowWidth:390,windowHeight:844,pixelRatio:${D},statusBarHeight:51,screenHeight:844,safeArea:{bottom:810}}),getMenuButtonBoundingClientRect:()=>({bottom:87}),createOffscreenCanvas:(o)=>Object.assign(document.createElement('canvas'),{width:o.width,height:o.height})};
 window.req=(p)=>{if(M[p])return M[p].exports;const m=M[p]={exports:{}};new Function('module','exports','require',F[p])(m,m.exports,(q)=>{const a=p.split('/').slice(0,-1);q.split('/').forEach((s)=>{if(s==='..')a.pop();else if(s!=='.')a.push(s)});return req(a.join('/'))});return m.exports};
 const C='pages/playrun/components/story-ending/';window.boot=(props,bg)=>{document.body.style.background=bg;req(C+'index.js');const t=HOST.compile(F[C+'index.wxml']),box=document.querySelector('#app');window.inst=HOST.mount(spec,props,{render:(i)=>HOST.render(t,i,box),canvas:(s)=>document.querySelector(s)});HOST.render(t,inst,box)};</script>`
-const cardPage = () => card.page({ safe: { bar: 47, top: 90, bottom: 34 } }).replace('var SRC={', () => 'var SRC={' + js('story-echo/ink.js') + ':' + js(files['pages/playrun/components/story-echo/ink.js']) + ',' + ['skins/color.js', 'skins/die.js', 'skins/material.js', 'skins/choice.js'].map((f) => js('@' + f) + ':' + js(files['pages/playrun/' + f]) + ',').join('')).replace('<style>', '<style>' + FONT)
 
 function serve() {
-  const made = { '/_echo': echoPage(), '/_end': endPage(), '/_card': cardPage() }, TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
+  const made = { '/_echo': echoPage(), '/_end': endPage() }, TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
   const s = http.createServer((q, r) => {
     const u = decodeURIComponent(q.url.split('?')[0]); if (made[u]) { r.setHeader('content-type', 'text/html;charset=utf8'); r.end(made[u]); return }
     const pet = /^\/sample\/pet\/\w+-(cheer|sad)\.webp$/.exec(u), pic = /^\/sample\/(\w+\.jpg)$/.exec(u), f = path.join(SITE, pet ? 'pet/' + pet[1] + '.webp' : pic ? 'assets/sample/' + pic[1] : u === '/fonts/mashan.woff2' ? 'assets' + u : u === '/' ? 'index.html' : u)
@@ -61,9 +59,6 @@ async function web(b, url, look) {
     // 往下滑一段它就一口气写完，再滑回来拍写完的样子
     await p.evaluate(() => { const r = SCR.querySelector('.rd'); r.dispatchEvent(new Event('pointerdown')); r.scrollTop = 420 }); await wait(700); await p.evaluate(() => { SCR.querySelector('.rd').scrollTop = 0 }); await wait(600); o[ok ? 'full' : 'cut'] = await phone()
   }
-  // 纪念卡正反
-  await p.evaluate(() => { S.run.start = { n: 12, total: 12, ok: true }; S.run.mid = { n: 14, total: 20, ok: true }; S.run.end = { n: 16, total: 23, ok: true }; document.querySelectorAll('#ph .scr').forEach((e) => e.remove()); finale() }); await wait(3600); o.front = await phone()
-  const c = await p.evaluate(() => { const q = document.querySelector('.sc').getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2] }); await p.mouse.click(c[0], c[1]); await wait(2200); o.back = await phone()
   // 故事里的回声和圆记号：用网页自己的 settle，喂同一份
   await p.evaluate(() => { try { RP.go('side', '') } catch (e) { /* 同上 */ } }); await wait(900)
   o.marks = await p.evaluate((ms) => { const w = S.wrong, st = S.stops, r = ms.map(([n, c]) => { S.wrong = n || 0; S.stops = c ? [{ n: { _jn: { k: 'x' } }, done: true }] : []; return DOT.face(4.5).toDataURL() }); S.wrong = w; S.stops = st; return r }, MARKS)
@@ -94,10 +89,6 @@ async function mini(b, url, look, at) {
       return p.screenshot()
     }
     o.half = await go(run, at, inks); o.full = await go(run, 1, inks); o.cut = await go(regret, 1, inks); o.plainFull = await go(run, 1, {}); await p.close()
-  })(), (async () => {
-    const p = await page('/_card'), data = { ...demo.圆满.data, said: run.echo[1], sideSaid: run.echo[0], inks, font: 'Rub', endingName: '你送过了河', dice: [run.start, run.mid, run.end] }
-    await p.evaluate(([l, c, d]) => { const w = LOAD('turn.wxs'), sk = LOAD('face.js').cardBase(l, c); document.body.style.background = sk.bg; window.C = MOUNT(document.getElementById('host'), '', { show: true, look: l, pal: c, reduced: true, data: d, pet: 'peng', petName: '' }, { turn: w }) }, [look, pal, data]); await wait(900); o.front = await p.screenshot()
-    await p.evaluate(() => { const e = document.querySelector('.rc__card');['touchstart', 'touchend'].forEach((t) => { const q = new Event(t); q.touches = t === 'touchend' ? [] : [{ clientX: 150, clientY: 300 }]; e.dispatchEvent(q) }) }); await wait(500); o.back = await p.screenshot(); await p.close()
   })()])
   return o
 }
@@ -119,7 +110,6 @@ async function sheet(b, name, rows, k) {
   for (const l of looks) {
     const [w, m] = all[l], e = (o, t) => ({ t, s: o.echo, x: 0, y: Math.max(0, o.echoY - 12), w: 390, h: 230 })
     await sheet(b, l + '-故事和结局', [[e(w, '网页 · 故事里的回声'), e(m, '小程序 · 故事里的回声')], two(l, 'half', '结局写到一半', 0, 250, 390, 300), two(l, 'full', '结局写完', 0, 250, 390, 300), two(l, 'cut', '遗憾版写完（最后几个字没写成）', 0, 250, 390, 300)], 0.9)
-    await sheet(b, l + '-纪念卡', [[...two(l, 'front', '正面', 30, 100, 330, 515), ...two(l, 'back', '背面', 30, 100, 330, 515)]], 0.9)
   }
   await sheet(b, '圆记号', looks.map((l) => [l, { t: '网页：素圆 / 错 1 / 错 3 / 错 9 / 一次答对', many: all[l][0].marks, bg: all[l][1].bg }, { t: '小程序：没给 / 错 1 / 错 3 / 错 9 / 一次答对', many: all[l][1].marks, bg: all[l][1].bg }]), 1)
   await sheet(b, '换手机只有字', looks.map((l) => [l, { t: '回声', s: all[l][1].plainEcho, x: 0, y: 108, w: 390, h: 200 }, { t: '结局', s: all[l][1].plainFull, x: 0, y: 280, w: 390, h: 200 }]), 0.8)

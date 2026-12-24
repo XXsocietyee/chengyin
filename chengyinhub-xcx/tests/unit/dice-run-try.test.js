@@ -588,7 +588,7 @@ function mountLive(props, { pack = 'ok', canvas = true, stageUp = true } = {}) {
   const load = (file) => {
     if (cache[file]) return cache[file].exports;
     const m = cache[file] = { exports: {} }, dir = path.dirname(file), req = (p) => (/^\.\/(live|stage|fake|form)\.js$/.test(p) ? load(path.resolve(dir, p)) : require(path.resolve(dir, p)));
-    req.async = (p) => { assert.ok(fs.existsSync(path.resolve(dir, p)), p); return pack === 'ok' ? Promise.resolve(p.includes('backdrop') ? { backdrop: (look, pal) => { log.bakes.push(look + '.' + pal); assert.equal(st, null, '烘背景时总控还没上来'); return Promise.resolve({ img: 'a.jpg' }); } } : p.includes('fonts') ? { loadFonts: () => Promise.resolve(['CyMaShan']) } : p.includes('haptic') ? { play() {} } : require(path.resolve(dir, p))) : pack === 'fail' ? Promise.reject(new Error('no pack')) : new Promise(() => {}); };
+    req.async = (p) => { assert.ok(fs.existsSync(path.resolve(dir, p)), p); return pack === 'ok' ? Promise.resolve(p.includes('scene-pic') ? { setOf: (look, pal) => { log.bakes.push(look + '.' + pal); assert.equal(st, null, '铺背景时总控还没上来'); return {}; } } : p.includes('fonts') ? { loadFonts: () => Promise.resolve(['CyMaShan']) } : p.includes('haptic') ? { play() {} } : require(path.resolve(dir, p))) : pack === 'fail' ? Promise.reject(new Error('no pack')) : new Promise(() => {}); };
     new Function('module', 'exports', 'require', 'wx', 'Component', 'Behavior', fs.readFileSync(file, 'utf8'))(m, m.exports, req, wx, (c) => { cfg = c; c.methods = Object.assign({}, ...c.behaviors.map((b) => b.methods), c.methods); }, (b) => b);
     return m.exports;
   };
@@ -675,7 +675,7 @@ test('真画面随机走 500 局:七种题、各种门槛,没有死路,同时最
     await h.rest();
     for (let k = 0; ; k += 1) {
       assert.ok(k < 300, '走不完 ' + i);
-      if (h.stage() && h.stage().v.scene === 'card') break;
+      if (h.stage() && h.stage().v.scene === 'passport') break;
       const did = robot(h, rnd);
       assert.ok(did, '死路 ' + i + ' ' + kind + ' ' + JSON.stringify([h.stage() && h.stage().v.scene, h.vm.data.tale]));
       seen[did] = (seen[did] || 0) + 1;

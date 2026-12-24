@@ -11,6 +11,8 @@
 //   在屏上的游玩页、level ≥ 10 或 iOS:前几章(chapterPrior)的图全卸(走 _imgFar 校验路径,不留空位),滚回去再装。
 // 只调用页面上已有的方法 / 字段,不改正文、玩法、动画的代码(那三块归 sky-wp-a/b/c)。
 
+const scale = require('../../../utils/canvas-scale.js');
+
 const ROUTE = 'pages/play/index';
 let installed = false;
 let handler = null;
@@ -54,6 +56,7 @@ function onWarn(res) {
   try { pages = getCurrentPages(); } catch (e) { pages = []; }
   const top = pages[pages.length - 1];
   let hit = 0;
+  scale.tight();
   pages.forEach((p) => { if (p && p.route === ROUTE) { relieve(p, level, p === top); hit++; } });
   try { const g = getApp().globalData; g.memWarn = { n: ((g.memWarn && g.memWarn.n) || 0) + 1, level: level == null ? -1 : level, at: Date.now(), plays: hit }; } catch (e) { /* 诊断用 */ }
   if (hit) console.info('[play-memory] 内存告警:游玩页已让出可重建资源');

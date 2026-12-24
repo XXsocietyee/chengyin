@@ -118,7 +118,7 @@ function create(page) {
     if (sig && sig === key()) return
     clear()
     const mine = turn, s = item().wEnter
-    early({ style: s, who: current(), kit: R.kit(s) })
+    early({ style: s, who: current(), kit: R.kit(s), pal: palOf(item().wLook) })
     timer = setTimeout(() => {
       if (mine !== turn) return
       if (!calm()) { arm(); return }
