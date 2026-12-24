@@ -9,6 +9,7 @@ const { screenOf } = require('./screen.js');
 
 const FRAME = 33;       // 写字三十帧够用，省安卓的画布
 const NUDGE_MS = 420;
+const THRU = 500;      // 上一屏点过来以后这么久里的，算同一阵连点
 const SHOW_MS = 40;    // 先摆好还没出来的样子，下一拍再开始出，不然过渡会被并掉
 const PEN = 'CyMaShan'; // 手写字：总控开局就用 core/fonts.js 装好了，页面没给名字就用它
 const down = (c) => mix(c.ink, c.bg, 0.2);   // 按下：往底色靠一点，深浅主题都看得出
@@ -144,7 +145,7 @@ Component({
       else if (e === 'memento') { this.triggerEvent('feel', { name: 'press' }); this.triggerEvent('act', { type: 'memento' }); }
     },
 
-    onTouchStart(e) { const t = e.touches && e.touches[0]; this._from = t ? { x: t.clientX, y: t.clientY, at: this._flow ? this._flow.s.y : 0 } : null; if (this._flow) { this._armed = this._flow.s.ready; clearTimeout(this._nt); if (this.data.nudge) this.setData({ nudge: false }); this._run(this._flow.touch(Date.now())); } },
+    onTouchStart(e) { const t = e.touches && e.touches[0]; this._from = t ? { x: t.clientX, y: t.clientY, at: this._flow ? this._flow.s.y : 0 } : null; if (this._flow) { this._armed = this._flow.s.at === 'last'; clearTimeout(this._nt); if (this.data.nudge) this.setData({ nudge: false }); this._run(this._flow.touch(Date.now())); } },
     /** 那句话跟着手指走 */
     onTouchMove(e) {
       const a = this._from, t = e.touches && e.touches[0], f = this._flow, now = Date.now();
@@ -166,8 +167,8 @@ Component({
       this._run(f.swipe(dy < 0, now));
     },
     onTouchCancel() { this._from = null; },
-    /** 演到一半点一下只是快进；那一下就算落在这行字上，也不算收下。 */
-    onTake() { if (this._armed !== false && this._flow && this._flow.s.at === 'last') { this.setData({ took: true }); this._run(this._flow.take(Date.now())); } },   // 按下的样子留到换屏
+    /** 按钮看得见就能按，字还在出也算收下。手指按下时还在那句话上的、上一屏连着点过来的不算（page.tap 是上一屏最后一次点） */
+    onTake() { const { tap } = this.properties.page || {}; if (!(tap && Date.now() - tap < THRU) && this._armed !== false && this._flow && this._flow.s.at === 'last') { this.setData({ took: true }); this._run(this._flow.take(Date.now())); } },   // 按下的样子留到换屏
 
     _canvas(id, w, h, done) {
       const n = this._flow;
