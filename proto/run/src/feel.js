@@ -1,7 +1,7 @@
 /* 看得见的后果：扣一点 HP、只剩 1、一次答对得一颗星、掷出 20。哪种题都走这里，题自己不用管。
    图形和怎么裂都在 hp.js：四套是四种材质，整块实心，裂成两半。得到就是失去倒着放。 */
 const FEEL = (() => {
-  const SX = 230, SY = 142, BIG = 5, SMALL = {hp: 34 / GEM.BOX, luck: 24 / GEM.BOX, sta: 24 / GEM.BOX}, TAU = Math.PI * 2;
+  const SX = 230, SY = 142, BIG = 5, SMALL = {hp: 34 / SOLIDM.BOX, luck: 24 / SOLIDM.BOX, sta: 24 / SOLIDM.BOX}, TAU = Math.PI * 2;
   const look = HPX.look, ez = t => 1 - Math.pow(1 - t, 3), io = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   const DUR = {stardust: 1150, paper: 1500, survival: 1500, cyber: 1400};
 

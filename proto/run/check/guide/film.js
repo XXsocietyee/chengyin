@@ -1,0 +1,9 @@
+// 从开场大字到「出发」：逐帧假时钟，60 帧
+const L=require('./lib'),fs=require('fs');(async()=>{const x=await L.open({dpr:2});const {p,run}=x;fs.mkdirSync('film',{recursive:true});
+await p.evaluate(()=>{RP.set(0,'stardust','default');RP.go('start','18')});for(let i=0;i<60&&!(await p.evaluate(()=>!!document.querySelector('.dz__lead')));i++)await run(50,20);
+const b=await p.locator('#ph').boundingBox();let n=0,ev={},end=0;const c=await p.context().newCDPSession(p);
+for(;n<1500;n++){const s=await p.evaluate(async()=>{VC.step(1000/60);await VC.real(4);const t=[...document.querySelectorAll('.dz__act .dz__btn:not(.sr)')].map(b=>b.textContent).join();return[!!document.querySelector('.dz__how:not(.bye)'),t,DICE.cur&&DICE.cur.st]});
+if(s[0]&&!ev.h){ev.h=n}if(ev.h&&n===ev.h+100)await p.evaluate(()=>DICE.SHAKE.sim());if(/收进/.test(s[1])&&!ev.c)ev.c=n;if(ev.c&&n===ev.c+50)await p.evaluate(()=>document.querySelector('.dz__act button').click());
+if(/出发/.test(s[1])&&!ev.g)ev.g=n;if(ev.g){const k=n-ev.g-75;if(k>=0&&k<=70)await p.evaluate(k=>{const e=document.querySelector('.dz__bar');if(k===0){const r=e.querySelector('button').getBoundingClientRect();window.__q=[r.left+r.width/2,r.top+30]}const u=Math.min(1,k/50),d=-52*u*u*(3-2*u);e.dispatchEvent(new PointerEvent(k===0?'pointerdown':k===70?'pointerup':'pointermove',{pointerId:1,clientX:__q[0]+d,clientY:__q[1],bubbles:true,cancelable:true}))},k);if(k===110)await p.evaluate(()=>document.querySelector('.dz__act .pri').click());if(k>135)break}
+const q=await c.send('Page.captureScreenshot',{format:'jpeg',quality:92,clip:{x:b.x,y:b.y,width:390,height:867,scale:1}});fs.writeFileSync('film/'+String(n).padStart(5,'0')+'.jpg',Buffer.from(q.data,'base64'))}
+console.log('帧',n,JSON.stringify(ev),x.errs,await p.evaluate(()=>VC.errs));await x.b.close()})().catch(e=>{console.log(String(e));process.exit(1)})
