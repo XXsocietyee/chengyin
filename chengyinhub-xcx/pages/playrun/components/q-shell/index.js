@@ -14,7 +14,8 @@ const C = require('./contract.js');
 const L = require('./layout.js');
 const cue = require('./cue.js');
 const { HURT } = require('../run-feel/engine/plan.js');
-const JOLT = [[0, 'translate(-8px,-2.4px)'], [36, 'translate(6.8px,-2px)'], [75, 'translate(-4.4px,-1.3px)'], [117, 'translate(2.4px,-.7px)'], [168, 'none'], [300, '']];   // 掉心那一下整屏抖，照网页 feel.js 的 hit(8)：300 毫秒，先快后慢
+// 掉心那一下整屏抖，照网页 feel.js 的 hit(8)：[第几毫秒从这里出发, 去哪, 第几毫秒到]。网页是五段等分再整体先快后慢，换算成毫秒就是这几个数
+const JOLT = [[0, 'translate(-8px,-2.4px)', 38], [38, 'translate(6.8px,-2px)', 80], [80, 'translate(-4.4px,-1.3px)', 127], [127, 'translate(2.4px,-.7px)', 185], [185, 'none', 280]];
 const { SAY } = require('../run-pet/pets.js');
 const { warm } = require('../q-kit/u.js');
 
@@ -145,7 +146,10 @@ Component({
     // 掉一颗心：心飞到题面上碎开的那一段，题面先暗下去让开，和 run-feel 同一个时刻
     _ache(hp, look) {
       const was = this._hp; this._hp = hp; if (hp == null || was == null || hp >= was || this.properties.reduced) return;
-      JOLT.forEach(([ms, to], i) => this._later('jolt' + i, ms, () => this.setData({ jolt: to })));
+      const t0 = this._clk.now();
+      const go = ([, to, end], i) => this.setData({ jolt: `${to};transition:transform ${Math.max(10, Math.round(end - this._clk.now() + t0))}ms ${i < 4 ? 'linear' : 'ease-out'}` });   // 叫得早晚都按剩下的时间走，到点正好到
+      JOLT.forEach((q, i) => (i ? this._later('jolt' + i, q[0] - 7, () => go(q, i)) : go(q, i)));   // 早 7 毫秒叫，免得等到下一帧；第一段当场就走
+      this._later('jolt5', 300, () => this.setData({ jolt: '' }));
       this._later('dim', HURT.at, () => { this.setData({ dim: 'is-dim' }); this._later('dim', HURT.ms[look] || HURT.ms.stardust, () => { this.setData({ dim: 'is-lit' }); this._later('dim', 260, () => this.setData({ dim: '' })); }); });
     },
     _after(was, v) {
