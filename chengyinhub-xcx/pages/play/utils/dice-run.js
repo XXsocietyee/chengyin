@@ -165,6 +165,7 @@ function methods(req, tools) {
   /** 开局、掷骰、分点、恢复球、宠物、结尾、纪念卡开着时按返回：先回故事。true = 接住了，不离开主题 */
   _diceBack() {
     const d = this.data.dice
+    if (this._diceHome) return true   // 正往票夹走，这一下不算
     if (this.data.order === 'dice') { this.goBackDetail(); return true }   // 还没有故事可回：直接离开，掷过的服务器记着
     if (!d.on || !d.ready || !this._diceStage || ['boot', 'story', 'read', 'off'].includes(d.scene)) return false
     this._diceTell('back')
@@ -297,12 +298,20 @@ function methods(req, tools) {
     const one = (v) => String(v || '').split(',')[0].trim(), { nodes, topicName } = this.data, play = { topicName, nodes: (nodes || []).map((n) => ({ name: n.name, latitude: n.lat, longitude: n.lng, done: n.done, doneAt: n.doneAt, picUrl: one(n.picUrl), imgUrl: one(n.imgUrl) })) }
     this.setData({ 'dice.page.passport': Object.assign({}, this.data.dice.page.passport, { play }, more) })
   },
-  /** 护照演完，停在票夹那一格：收尾，回票夹。走不了就回到故事最后，不卡在那一格 */
+  /** 护照演完，停在票夹那一格：把票交给票夹，换页。护照一直盖到页面真的换走，收尾在换成以后（_diceFree）。走不了才撤它，回到故事最后 */
   _diceGoWallet() {
+    if (this._diceHome) return
     storyContinuous.markSeen(this._runSessionScope(), 'dice-passport')   // 再进来看记录就是纪念卡，那里有记录、分享、再走一条线
-    this._endRunSession()
-    releaseNativeBackGuards(() => this._diceKit.wallet.back(this.data).catch(() => this._diceTell('back')))
+    this._diceHome = true
+    const { back } = this._diceKit.wallet, hand = this._diceWallet && this._diceWallet.hand(this._boundPlayOwner())
+    releaseNativeBackGuards(() => back(this.data, hand).then(() => this._diceLeft(), () => {
+      if (!this._diceHome || this._playDisposed) return
+      this._diceLeft(); this._diceHome = false
+      this._diceTell('back'); tools.toast('跳转失败')
+    }))
   },
+  /** 这一局收尾，只收一次 */
+  _diceLeft() { if (this._diceHome !== true) return; this._diceHome = 'left'; this._endRunSession() },
   _diceOff() {
     const held = !!this.data.order && this.data.order !== 'read'
     this._diceFree()
@@ -318,6 +327,7 @@ function methods(req, tools) {
     this._orderDone('dice')
   },
   _diceFree() {
+    this._diceLeft()
     if (this._diceT) clearTimeout(this._diceT)
     if (this._diceLate) clearTimeout(this._diceLate)
     if (this._diceNext) clearTimeout(this._diceNext)
@@ -325,7 +335,7 @@ function methods(req, tools) {
     this._diceT = this._diceLate = null
     if (this._diceTryT) clearTimeout(this._diceTryT)
     this._diceTryT = null; this._diceTrying = false; this._plainStop(); if (this._wayDone) this._wayDone()
-    if (this._diceStage) this._diceStage.stop()
+    if (this._diceStage && !this._diceHome) this._diceStage.stop()   // 往票夹走的那一下还看得见它：不撤，拆页面时它自己收
     if (this._diceLook) this._diceLook.free()
     this._dicePetOff(); if (this._diceWallet) this._diceWallet.free()
     this._diceSeen = ''; this._diceWallet = this._diceStage = this._dice = this._diceP = this._diceLook = null; this._diceWant = false
