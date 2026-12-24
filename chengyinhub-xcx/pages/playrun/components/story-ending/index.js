@@ -1,4 +1,4 @@
-// 结局：先把玩家写过的最后一句单独还给他，再给结局最后几行、结尾那颗骰子、收下纪念。只接线，算法都在 model / flow / draw。
+// 结局：先把玩家写过的最后一句单独还给他，再给结局最后几行、结尾那颗骰子、收下护照。只接线，算法都在 model / flow / draw。
 const model = require('./model.js');
 const flow = require('./flow.js');
 const draw = require('./draw.js');

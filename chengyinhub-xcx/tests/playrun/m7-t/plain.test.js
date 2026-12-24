@@ -49,7 +49,7 @@ test('全赢：开局、分点、路上、支线、结尾都按得动，走到�
   const w = await plain({ rolls: [15, 19, 18] }); t.after(() => w.close())
   assert.equal(w.stage.c, null); assert.deepEqual(names(w), ['掷']); assert.equal(D(w).lost, true)
   await press(w, '掷'); const first = list(w)[0]; assert.equal(first.num, '15'); assert.equal(first.word, '过了')
-  assert.deepEqual(first.rows.map((r) => r.t), Object.entries({ 生命: 'hp', 体力: 'sta', 幸运: 'luck' }).map(([n, k]) => n + ' ' + state(w).suggest[k]))
+  assert.deepEqual(first.rows.map((r) => r.t), Object.entries({ HP: 'hp', 体力: 'sta', 幸运: 'luck' }).map(([n, k]) => n + ' ' + state(w).suggest[k]))
   await press(w, '就这样分'); assert.ok(state(w).stat); assert.equal(D(w).lost, false, '读故事时提示条还挡着')
   await to(w, 'mid'); assert.equal(w.page.data.chapterParas[list(w)[0].at].bk, 't' + state(w).place.afterStop)
   await press(w, '掷'); assert.equal(list(w).find((b) => b.k === 'mid').num, String(state(w).mid.total))

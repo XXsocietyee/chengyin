@@ -88,7 +88,7 @@ function table(opts = {}) {
   return t;
 }
 
-const FOCUS = ['notice', 'story', 'wait', 'still', 'clue', 'watch', 'die', 'points', 'ask', 'ball', 'question', 'pet', 'card', 'memento', 'ending-text', 'start-die', 'mid-die', 'end-die', 'side', 'stop'];
+const FOCUS = ['notice', 'story', 'wait', 'still', 'clue', 'watch', 'die', 'points', 'ask', 'ball', 'question', 'pet', 'passport', 'memento', 'ending-text', 'start-die', 'mid-die', 'end-die', 'side', 'stop'];
 // 每走一步都要成立的事
 function check(t, ev) {
   const { v, s } = t;
@@ -98,8 +98,8 @@ function check(t, ev) {
   assert.ok(v.canvas <= (v.scene === 'ball' ? 3 : v.scene !== 'quiz' ? 2 : v.step === 'ball' ? 5 : 3), `${why}：画布 ${v.canvas} 块`);
   if (!s.run) return;
   if (v.scene === 'points') assert.ok(s.run.start, `${why}：没掷就分点`);
-  if (['story', 'duel', 'ball', 'quiz', 'pet', 'ending', 'read', 'card'].includes(v.scene) && !(v.scene === 'story' && s.parked)) assert.ok(s.run.stat, `${why}：跳过了开局或分点`);
-  if (['ending', 'read', 'card'].includes(v.scene)) assert.equal(s.run.phase, 'DONE', why);
+  if (['story', 'duel', 'ball', 'quiz', 'pet', 'ending', 'read', 'passport'].includes(v.scene) && !(v.scene === 'story' && s.parked)) assert.ok(s.run.stat, `${why}：跳过了开局或分点`);
+  if (['ending', 'read', 'passport'].includes(v.scene)) assert.equal(s.run.phase, 'DONE', why);
   if (s.lock) assert.equal(v.pet, s.lock, `${why}：宠物中途变了`);
   if (s.remote && !['story', 'read', 'off'].includes(v.scene)) assert.deepEqual([v.parts.length, v.canvas, v.timers.filter((x) => x.do !== 'notice').length], [0, 0, 0], why);
   if (v.scene === 'story' && v.focus !== 'notice' && !s.parked) assert.equal(s.run.phase, 'PLAY', `${why}：该演的没演`);
@@ -167,12 +167,12 @@ test('全赢：线索、支线、圆满、纪念卡', async () => {
   assert.deepEqual([t.v.scene, t.v.focus], ['read', 'ending-text']);
   await t.page('ending-bottom');
   await t.does('story-ending');
-  assert.equal(t.v.scene, 'card');
+  assert.equal(t.v.scene, 'passport');
   assert.equal(t.s.run.ending.version, 'whole');
   await t.page('back');
   assert.equal(t.v.focus, 'memento');
   await t.page('memento');
-  assert.equal(t.v.scene, 'card');
+  assert.equal(t.v.scene, 'passport');
 });
 
 test('全输：补到 6、没有支线、遗憾版先读放不下的那几段再到最后一屏', async () => {
@@ -579,12 +579,26 @@ test('开局和分点跳不过去', async () => {
   assert.deepEqual([t.v.scene, t.v.focus], ['open', 'die']);
 });
 
-test('子组件坏了：静态画面一步不少走到纪念卡', async () => {
+test('看过护照的再进来：直接是翻开盖好章的那一页，返回再点还是它；编号没到先空着，读不到给重试', async () => {
+  const run = require('../../../contract/dice-run/samples.json')['圆满'], open = (r, more) => { let s = flow.next(flow.create({ taleDone: true, book: false, ...more }), { type: 'begin' }); s = flow.next(s.state, { type: 'answer', id: s.ask.id, res: { ok: true, run: r } }); return s; };
+  let q = open(run); const say = (e) => { q = flow.next(q.state, e); return q.view; };
+  assert.deepEqual([q.view.scene, q.view.parts[0].data.seen, q.view.notice], ['passport', true, null]);
+  assert.equal(say({ type: 'act', name: 'back' }).scene, 'read'); assert.equal(say({ type: 'page', name: 'memento' }).scene, 'passport'); assert.equal(q.view.parts[0].data.seen, true);
+  assert.equal(open(run, { taleDone: false }).view.scene, 'read', '结局没讲完的先接着讲'); assert.equal(open(run, { book: true }).view.scene, 'ending', '没看过的不直接给');
+  q = open({ ...run, card: null }); assert.deepEqual([q.view.scene, q.view.notice, q.view.parts.length, q.ask.op], ['passport', null, 1, 'state'], '先出空页，自己再要一次');
+  say({ type: 'answer', id: q.ask.id, res: { ok: true, run: { ...run, card: null } } }); assert.equal(q.view.notice.btn, '再试一次');
+  say({ type: 'press', on: 'notice', do: 'reread' }); assert.equal(q.view.notice, null); assert.equal(say({ type: 'answer', id: q.ask.id, res: { ok: false, why: 'net' } }).notice.btn, '再试一次');
+  say({ type: 'press', on: 'notice', do: 'reread' }); say({ type: 'answer', id: q.ask.id, res: { ok: true, run } }); assert.deepEqual([q.view.scene, q.view.notice], ['passport', null]);
+  // 第一次演完、票夹没走成退回来的，再点是看过的那一页
+  q = open(run, { book: true }); say({ type: 'page', name: 'passport' }); assert.equal(q.view.parts[0].data.seen, false); say({ type: 'done', part: 'run-passport' }); assert.equal(q.view.parts[0].data.seen, false, '停在票夹那一格时不换'); say({ type: 'page', name: 'back' }); say({ type: 'page', name: 'memento' }); assert.equal(q.view.parts[0].data.seen, true);
+});
+
+test('子组件坏了：静态画面一步不少走到护照', async () => {
   const t = await table().open();
-  ['run-duel', 'run-open', 'run-points', 'run-ball', 'q-shell', 'story-ending', 'run-card', 'run-feel', 'run-pet', 'run-pet-mode'].forEach((part) => t.go({ type: 'broken', part }));
+  ['run-duel', 'run-open', 'run-points', 'run-ball', 'q-shell', 'story-ending', 'run-passport', 'run-feel', 'run-pet', 'run-pet-mode'].forEach((part) => t.go({ type: 'broken', part }));
   const seen = [];
   t.dev('dice', { n: '4,3,2,20' });
-  for (let i = 0; i < 60 && t.v.scene !== 'card'; i += 1) {
+  for (let i = 0; i < 60 && t.v.scene !== 'passport'; i += 1) {
     assert.equal(t.v.parts.length, 0);
     if (t.v.still) {
       seen.push(`${t.v.scene}:${t.v.still.do}`);
@@ -600,7 +614,7 @@ test('子组件坏了：静态画面一步不少走到纪念卡', async () => {
       await t.page('stopped');
     }
   }
-  assert.equal(t.v.scene, 'card');
+  assert.equal(t.v.scene, 'passport');
   ['open:start', 'open:next', 'points:points', 'ball:heal', 'duel:roll', 'duel:reroll', 'duel:next', 'ending:memento'].forEach((x) => assert.ok(seen.includes(x), `没走到 ${x}`));
   assert.ok(t.told('question-fallback').length > 0);
 });
@@ -633,7 +647,7 @@ async function wander(i) {
     const { v, s } = t;
     if (s.run && s.run.stateVersion < last) assert.fail('状态倒退');
     last = s.run ? s.run.stateVersion : 0;
-    if (v.scene === 'card') return { t, k };
+    if (v.scene === 'passport') return { t, k };
     if (r() < 0.03) { await t.open(); continue; } // 杀掉重进
     if (r() < 0.02 && v.parts.length) { t.go({ type: 'broken', part: pick(v.parts).name }); await t.rest(); continue; }
     if (v.notice && v.notice.btn) { await t.press('notice', v.notice.do); continue; }
@@ -797,14 +811,14 @@ test('接线：子组件三秒还没挂上，换静态画面', async (t) => {
   } finally { rt.end(); }
 });
 
-test('demo：全赢、全输、归零、断网、重进，都一口气走到纪念卡', async () => {
+test('demo：全赢、全输、归零、断网、重进，都一口气走到护照', async () => {
   const { scenes } = require(at('components/run-stage/demo.js'));
   const { fakeClock } = require(at('core/clock.js'));
   for (const name of ['全赢', '全输', '归零', '断网', '重进']) {
     const clock = fakeClock();
     const live = await scenes[name].mount({ clock, pet: 'peng', root: { innerHTML: '' }, text() {} });
-    for (let i = 0; i < 100 && live.now().v.scene !== 'card'; i += 1) { clock.adv(400); for (let k = 0; k < 4; k += 1) await new Promise((r) => { setImmediate(r); }); }
-    assert.equal(live.now().v.scene, 'card', `${name}：${live.trail.join(' ')}`);
+    for (let i = 0; i < 100 && live.now().v.scene !== 'passport'; i += 1) { clock.adv(400); for (let k = 0; k < 4; k += 1) await new Promise((r) => { setImmediate(r); }); }
+    assert.equal(live.now().v.scene, 'passport', `${name}：${live.trail.join(' ')}`);
     if (name === '归零') assert.ok(live.trail.includes('ball'));
     live.free();
     clock.free();
@@ -823,7 +837,7 @@ async function visitor(home, state, quit = () => false) {
   let left = false;
   for (let k = 0; k < 80 && !AT_HOME.includes(t.v.scene); k += 1) {
     if (quit(t.v.scene)) { left = true; break; }
-    if (t.v.scene === 'card') break;
+    if (t.v.scene === 'passport') break;
     if (t.v.timers.some((x) => x.do === 'leave')) await t.tick('leave');
     else if (t.v.timers.some((x) => ['free', 'due', 'rest'].includes(x.do))) await t.wait();
     else {
@@ -854,7 +868,7 @@ async function twoPages({ dice, quit, pet = 0, wrong = 0 }) {
       done += 1;
       steps.push(r.seen.join('>'));
       sent.push(...r.sent);
-      if (r.last === 'card' && !r.left) return { home, steps, sent };
+      if (r.last === 'passport' && !r.left) return { home, steps, sent };
       const gone = home.told('leave').length;
       home.go({ type: 'resume', state: r.state, left: r.left });
       await home.rest();
@@ -874,9 +888,9 @@ async function twoPages({ dice, quit, pet = 0, wrong = 0 }) {
   return assert.fail(`没走完：${steps.join(' ')}，停在 ${home.v.scene}/${home.v.focus}`);
 }
 
-test('remote：两个总控接同一局，从开局走到纪念卡，不丢步、同一个动作不重复发', async () => {
+test('remote：两个总控接同一局，从开局走到护照，不丢步、同一个动作不重复发', async () => {
   const { home, steps, sent } = await twoPages({ dice: '20,20,20' });
-  assert.deepEqual(steps, ['open>points>story', 'quiz>story', 'quiz>story', 'quiz>story', 'duel>story', 'quiz>story', 'quiz>story', 'duel>ending>read', 'ending>card']);
+  assert.deepEqual(steps, ['open>points>story', 'quiz>story', 'quiz>story', 'quiz>story', 'duel>story', 'quiz>story', 'quiz>story', 'duel>ending>read', 'ending>passport']);
   assert.deepEqual(sent, ['start', 'points', 'roll', 'side', 'roll']);
   assert.deepEqual(home.sent.filter((x) => x !== 'state'), [], '故事页自己一个动作都不发');
   const v = visits(home);
@@ -885,7 +899,7 @@ test('remote：两个总控接同一局，从开局走到纪念卡，不丢步�
 });
 
 test('remote：每个场景半路返回一次，再进都走得完，不来回弹', async () => {
-  for (const scene of ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'card']) {
+  for (const scene of ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'passport']) {
     for (const after of [0, 1]) { // 刚进去就返回；做了一下才返回
       let hit = 0;
       let seen = 0;

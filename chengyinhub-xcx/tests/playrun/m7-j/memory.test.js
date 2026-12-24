@@ -66,11 +66,11 @@ test('圆记号：按整一局算（m7-u L2-021）；没给、给错类型都是
   assert.deepEqual(at(table, 9006), [5, 0.5]); assert.deepEqual(at(makeRun({ answers: [{ stop: 7, nodeId: '9007', payload: { index: 1 } }], misses: {} }), 9007), [0, 1])
 })
 
-test('结局、纪念卡拿到同一份笔迹；字不一样就不用', () => {
-  const E = require(X + 'components/story-ending/model.js'), C = require(X + 'components/run-card/model.js'), run = makeRun(), inks = place.inksOf(run, { 0: [SIDE], 8: [SAID] })
+test('结局、结算面板拿到同一份笔迹；字不一样就不用', () => {
+  const E = require(X + 'components/story-ending/model.js'), C = require(X + 'components/run-trio/draw.js'), run = makeRun(), inks = place.inksOf(run, { 0: [SIDE], 8: [SAID] })
   assert.equal(E.normalize(E.fromRun(run, { inks })).said.dwell, SAID.dwell)
-  const d = C.normalize({ said: run.echo[1], sideSaid: run.echo[0], inks }, {}); assert.equal(d.said.dwell, SAID.dwell); assert.deepEqual(d.said.lines, SAID.lines); assert.equal(d.sideSaid.dwell, SIDE.dwell)
-  assert.equal(C.normalize({ said: { stop: 8, text: '别的话' }, inks }, {}).said.dwell, undefined); assert.equal(C.normalize({ said: '只有字' }, {}).said.text, '只有字')
+  const d = C.layout({ said: run.echo[1], inks }).said; assert.equal(d.dwell, SAID.dwell); assert.deepEqual(d.lines, SAID.lines)
+  assert.equal(C.layout({ said: { stop: 8, text: '别的话' }, inks }).said.dwell, undefined); assert.equal(C.layout({ said: '只有字' }).said.text, '只有字')
   const seen = E.normalize(E.fromRun(run, {})), late = E.normalize(E.fromRun(run, { inks })); assert.notEqual(E.keyOf(seen), E.keyOf(late), '笔迹晚到也要重画')
 })
 test('断行：当时那样断的照旧；版心差几个像素也不改；放不下才重排', () => {

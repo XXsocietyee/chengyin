@@ -1,4 +1,4 @@
-// 试玩的真画面:玩家那套总控 run-stage(开局、分点、掷骰、恢复球、结局、纪念卡)接上 fake.js 当服务器,
+// 试玩的真画面:玩家那套总控 run-stage(开局、分点、掷骰、恢复球、结局、护照)接上 fake.js 当服务器,
 // 做题时总控先收掉、换 q-try 上来,做完再请回来,所以同时最多两块画布。画面之间的故事用玩家的 story-die、story-side。
 // 分包没下到、画布起不来、组件没换上:_fall,退回 index.wxml 里占位的那一套,从同一步接着做。
 // index.js 用 behaviors 混进去。一局在 this._g,最新的状态在 this._run。
@@ -98,7 +98,7 @@ module.exports = Behavior({
     _mount() {
       this._scene = null;
       this._rolling = false;
-      this.setData({ staged: true, stagePage: { card: { actions: [{ type: 'again', text: '再来一次' }] }, ending: { take: '收下' } } }, () => this._start(0));
+      this.setData({ staged: true, stagePage: { passport: { actions: [{ type: 'again', text: '再来一次' }] }, ending: {} } }, () => this._start(0));
     },
     _start(waited) {
       if (!this.data.staged) return;
