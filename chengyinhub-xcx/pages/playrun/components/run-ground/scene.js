@@ -29,7 +29,7 @@ function createScene(o) {
   let W = o.W, H = o.H, look = o.look, pal = o.pal, mode = o.mode || 'duel', reduced = !!o.reduced, scale = o.scale || 1;
   const cut = m => (m === 'duel' ? 0 : null);   // 掷骰那一场网页换动作是直接换，别处叠化
   const actor = createActor({ clock: now, sheets, reduced, fade: cut(mode) }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), things = createThings(o.load, now);
-  let lift = 0, liftV = 0, held = true, card = null;   // 拎起来离地几个身高；头上带的那张纸
+  let flat = 0, lift = 0, liftV = 0, held = true, card = null;   // 拎起来离地几个身高；头上带的那张纸
   const size = sizeOf(o.pet), pin = PIN * size.top;   // 这一只的个头
   let grip = null, toss = null, swing = 0, swingV = 0; const pad = { make, c: null, k: scale };   // 手里拎着它、把它扔出去了、晃了多少
   let goal = viewOf(mode, W, H), v = { ...goal }, T = theme(look, pal, mode), old = null; const pos = (o.data && o.data.pos) || homeOf(mode, goal), mover = createMover({ view: goal, at: pos, clock: now, reduced });
@@ -47,7 +47,7 @@ function createScene(o) {
   /* ---- 站在哪 ---- */
   /* 镜头往前走时它先落在后面，再追上来：lag 是还差多远 */
   function spot() { const p = mover.at(), ahead = cam.to - cam.s; if (!lag && !ahead) return p; const q = L.toLand(v, p), d = Math.max(6, q.d + ahead - lag); return L.toPos(v, { X: q.X, d }); }
-  const floatUp = () => T.float && !reduced ? .7 + Math.sin(now() / 700) * .22 - Math.sin(now() / 1900) * .25 : T.float ? .7 : 0;
+  const floatUp = () => !T.float ? 0 : (flat ? 0 : .7) + (reduced ? 0 : (flat ? 0 : Math.sin(now() / 700) * .22) - Math.sin(now() / 1900) * .25);
   function rect() { const p = spot(), r = toScreen(v, { x: p.x, near: p.near }), u = L.pxAt(v, L.dOfNear(v, p.near)); return { ...r, y: r.y + sink * r.tall, up: floatUp() * u / r.tall + lift, near: p.near }; }
   /* 手指在身上哪儿：x 往右 y 往上，按身高算，脚底正中是 0 */
   const local = (px, py) => { const b = box(), t = b.h / size.top; return { x: (px - b.x) / t, y: (b.bottom - py) / t, t }; };
@@ -198,7 +198,7 @@ function createScene(o) {
     /* 地面自己的几样 */
     things(a) { things.set(a); }, warm(a) { things.warm(a); },
     /* 离地几个身高。给 0 就松手，自己掉下来，落地压一下；减弱动态直接落地 */
-    raise(h) { h = Math.max(0, h || 0); if (h) { held = true; lift = h; liftV = 0; } else { held = false; if (reduced) lift = liftV = 0; } },
+    raise(h, f) { flat = f; h = Math.max(0, h || 0); if (h) { held = true; lift = h; liftV = 0; } else { held = false; if (reduced) lift = liftV = 0; } },
     /* 头上顶一张图；不给就拿掉 */
     carry(src) { card = src ? (typeof src === 'string' ? { src } : { img: src }) : null; ver++; }, road(n, at) { if (at != null) cam.s = cam.to = at; n = Math.max(0, n || 0); cam.to += n; if (reduced) cam.s = cam.to; else lag += n; },
     ripple(q) { if (reduced) return; const l = L.toLand(v, q); fx.ring({ X: l.X, s: cam.s + l.d }, q.v); }, puff(q) { if (reduced || T.kind === 'space' && !q.color) return; const l = L.toLand(v, q); fx.puff({ X: l.X, s: cam.s + l.d }, q.n || 3, q.color, (q.up || 0) * toScreen(v, q).tall / L.pxAt(v, l.d)); },
