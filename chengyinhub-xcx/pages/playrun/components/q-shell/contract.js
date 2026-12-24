@@ -238,7 +238,7 @@ function refusal(res, wait) {
 }
 /** 收了以后说的话，照旧面板（playkit 的 terminal-result、play-verdict）。timeUp：在手机上走到了点 */
 function closing(kit, timeUp, said) {
-  const k = kit || {}, head = timeUp ? '时间到' : k.terminal ? (k.sessionStatus === 'EXPIRED' ? '本次玩法已超时' : '本次玩法未通过') : '';
+  const k = kit || {}, head = timeUp ? '时间到' : k.terminal && k.sessionStatus === 'EXPIRED' ? '本次玩法已超时' : k.terminal || !k.finished ? '本次玩法未通过' : '';   // 页面还没重取也先写上，字才不会往下跳；重取了说不算失败，就只留作者的话
   const body = timeUp && !k.terminal ? [] : [k.terminalDetail, k.terminalFeedback || (timeUp ? '' : said), k.terminal ? k.retryWho : ''];
   return [head].concat(body).map(str).filter(Boolean).join('\n') || '本次玩法未通过';
 }
