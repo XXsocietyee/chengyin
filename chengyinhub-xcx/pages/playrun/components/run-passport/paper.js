@@ -1,8 +1,11 @@
 // 护照 · 纸本：淡虹彩的纸、扭索花、木柄邮戳。接法见 BOOK.md。书、章、清点、时刻在 print-gl.js，这里只有它自己的纸、光和动作。
-// 从网页 book.js（efa680f8）搬来，掀开和合上照 finale/book-scene 的新时刻，不碰 wx
+// 从网页 book.js（85bab4f3）搬来：飞进来、连翻在 paper-flip.js，会动的绒布在 paper-bg.js，前面盖过章的页和升上来的票在 paper-visa.js。不碰 wx
 const { SEAL, SHOT, RAD, clamp: cl, mix: mx, smooth: sm, random } = require('./kit.js');
-const { pass: PASS, press: PRESS, tally: TALLY } = require('./times.js');
-const { book, seg, slope, print: { photo, stick } } = require('./print-gl.js');
+const { pass: PASS, press: PRESS, tally: TALLY, home: HOME } = require('./times.js');
+const { book, seg, slope, TOP, print: { photo, stick } } = require('./print-gl.js');
+const { riffle, unfold, flight, END: FLIPPED } = require('./paper-flip.js');
+const { FROM, uni } = require('./paper-bg.js');
+const V = require('./paper-visa.js');
 const { FS, FIELD } = require('./paper-gl.js');
 const P = require('./paper-paint.js');
 const { draw: seal } = require('./stamp.js');
@@ -21,7 +24,8 @@ async function paint(E, B, { trip, sticker }) {
   const r = SEAL.r * W * 1.32 * k, a = Math.max(0, Math.floor(SEAL.x * W * k - r)), b = Math.floor((H + SEAL.y * H) * k - r), n = Math.ceil(r * 2), m = Math.min(n, w - a), l = Math.min(n, h - b); B.pt = [a / w, b / h, m / w, l / h];
   E.sheet = sheet([lines, art], (R) => { E.patch = E.blank(1, 1); E.bind(0, E.patch); g.copyTexImage2D(g.TEXTURE_2D, 0, g.RGBA, a, b, m, l, 0); E.quad(stamp, R, [(SEAL.x * W - z / 2) * k, (H + SEAL.y * H - z / 2) * k, z * k, z * k]); E.quad(ink, R, half(1)); });
   E.into(E.patch, m, l, (R) => { E.over(); [ring, ink].forEach((t) => E.quad(t, R, [-a, h / 2 - b, w, h / 2])); });
-  E.clean = sheet([lines, icons]); [base, stamp, ink, ring, ...lines, ...art, ...icons].forEach(E.drop); lap('两张纸'); await rest();
+  E.clean = sheet([lines, icons]); E.w = w; E.h = h; [base, stamp, ink, ring, ...lines, ...art, ...icons].forEach(E.drop); lap('两张纸'); await rest();
+  E.pg = await V.pages(E, B, trip, w, h, V.N);
   /* 光扫过去时会亮起彩色的线：扭索和底线；绿色那层是印，刚盖上去的墨是湿的，光要认得出哪儿有墨 */
   { const f = Math.min(k * .75, MAX_SIDE / (H * 2)), c = make(W * f, H * 2 * f), x = c.getContext('2d'); x.fillStyle = tone.solid; x.fillRect(0, 0, c.width, c.height); x.setTransform(f, 0, 0, f, 0, H * f); x.strokeStyle = tone.foilLine; P.waves(x, W, H, S, random(seed + 7)); P.rose(x, P.flower(W, H), S, tone.foilRose); x.globalCompositeOperation = 'lighter'; const s = mark(tone.foilSeal); x.drawImage(s, SEAL.x * W - z / 2, SEAL.y * H - z / 2, z, z); s.width = s.height = 1; E.fo = E.tex(c); } lap('闪线'); await rest();
   E.front = E.tex(P.cover(make, W, H, rim, Math.min(k, MAX_SIDE / (W + rim * 2)), S, trip.date.slice(0, 4), random(seed + 3))); lap('封面'); await rest();
@@ -32,23 +36,67 @@ async function paint(E, B, { trip, sticker }) {
 
 /* ---------- 动作 ----------
    光一来就扫过封面，同时往上翻；照片一张接一张落到纸上；一道亮带从左上走到右下，过到哪里花和底线就亮起彩色。
-   自己的钟，前 END 毫秒摊在 times.js 的 open 里，最后一点收尾走到 pass 完 */
+   这条自己的钟是 0～END 毫秒，paper-flip.js 的 unfold 把它摊到 times.js 上，中间插进连翻的六张 */
 const REST = { q: 1, v: 1, sweep: .36, shine: .34, rain: .15, flash: 9 }, OPEN = [120, 1080], DROP = [960, 1110, 1300], FLASH = [1500, 2450], END = 2350;
-const clock = (t) => (t - PASS.open[0]) / (PASS.open[1] - PASS.open[0]) * END;
 // 落：越落越快，碰到纸轻轻弹一下。[离纸多高, 看不看得见]
 const fall = (u) => [u <= 0 ? 1 : u < .66 ? 1 - (u / .66) ** 2 : u < 1 ? .2 * (u - .66) / .34 * (1 - (u - .66) / .34) : 0, sm(0, .16, u)];
-function open(t) {
-  const s = Math.max(0, clock(t)), q = slope((s - OPEN[0]) / (OPEN[1] - OPEN[0])), v = sm(0, 1, (s - 40) / 1060), k = sm(0, 1, (s - 1050) / 1250), drop = DROP.map((a) => fall((s - a) / 340)), f = cl((s - FLASH[0]) / (FLASH[1] - FLASH[0]));
+function lift(u) {
+  const s = u * END, q = slope((s - OPEN[0]) / (OPEN[1] - OPEN[0])), v = sm(0, 1, (s - 40) / 1060), k = sm(0, 1, (s - 1050) / 1250), drop = DROP.map((a) => fall((s - a) / 340)), f = cl((s - FLASH[0]) / (FLASH[1] - FLASH[0]));
   return s < 620 ? { q, v, drop, got: 0, sweep: mx(1.35, -.1, cl(s / 620)), shine: .30, rain: .3 } : { q, v, drop, got: 0, sweep: mx(.95, REST.sweep, k), shine: mx(.5, REST.shine, k), rain: mx(.45, REST.rain, k), flash: f > 0 && f < 1 ? mx(.98, -.98, f) : 9, dim: Math.min(1, 4 * f * (1 - f)) };
 }
+const open = (t, H = 1) => unfold(t, lift, H);
 // 抬起来以后墨从章底下洇开，先湿后干。got：洇到离圆心多远，没给就是盖好了
 function press(t, o, p, { Z: { W } }) {
   return { ...o, got: p < 0 ? 0 : t < PRESS.gone + 60 ? SEAL.r * W * mx(1 / 3, 1.25, seg(p, 40, 300, (u) => 1 - (1 - u) * (1 - u))) : null, wet: p < 0 ? 0 : 1 - seg(t, 1000, 1660, (u) => (u < .5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 3) / 2)) };
 }
-const tune = (name, t, o) => (name === 'home' ? { ...o, sweep: mx(REST.sweep, 1.35 - .9 * o.go, 1 - o.q), rain: mx(REST.rain, .3, 1 - o.q) } : o);
+// 往后再翻三张，停在清点那一页
+function tally(t, H) { const [a, b] = TALLY.turn; return t <= a ? {} : t < b ? riffle(t, TALLY.flip, 0, H) : { leaf: { t: TOP, k: 0 } }; }
 const light = (o, B) => ({ uPt: B.pt, uSe: [(SEAL.x - .5) * B.Z.W, SEAL.y * B.Z.H, o.got == null ? 1e5 : o.got] });
 
-const when = (s) => Math.round(PASS.open[0] + s / END * (PASS.open[1] - PASS.open[0]));
-const X = { fs: FS, tone, SH: tone.shell, PG: tone.block, shade: tone.shade, shadeStops: tone.shadeStops, REST, paint, light, open, press, tune, tool: P.stamper, stub: P.perforated, calm: TALLY.turn[1], cues: [[when(OPEN[1]), 'snap'], [when(DROP[0] + 225), 'tick'], [when(DROP[1] + 225), 'tick']] };
+/* ---------- 掉帧就省 ----------
+   默认全开。每帧隔了多少毫秒喂给它，连着 8 帧超过 24 就省一档，返回现在第几档，不会自己升回去。
+   1 不飞绒毛；2 落地不起褶；3 绒布不动，只剩影子 */
+function pacer() { let n = 0, save = 0; return (ms) => { n = ms > 24 ? n + 1 : 0; if (n >= 8 && save < 3) { save += 1; n = 0; } return save; }; }
 
-module.exports = { open: (o) => book(o, X), at: open };
+const when = (s) => { const u = s / END, c = 955 / END; return Math.round(PASS.rest[0] + (u - c) / (1 - c) * (PASS.rest[1] - PASS.rest[0])); };
+const land = (L) => L.map(([a, d]) => [Math.round(a + d * .92), 'tick']);
+const X0 = { fs: FS, tone, SH: tone.shell, PG: tone.block, shade: tone.shade, shadeStops: tone.shadeStops, REST, paint, press, tool: P.stamper, stub: P.perforated, calm: Infinity, cues: [[PASS.cover[1], 'snap'], ...land(PASS.flip), [when(DROP[0] + 225), 'tick'], [when(DROP[1] + 225), 'tick']] };
+
+/* scene(名字, t, 钟)：钟是整条走到第几毫秒，等玩家按的时候也接着走，绒布上的光才不停；不给就按这一段的 t 算。
+   t 和钟一样，画出来就一模一样。ticket 见 paper-visa.js，没有就只剩黑底。save 省到第几档，见 pacer */
+async function start(o) {
+  let now = {}, flip = null, save = o.save || 0;
+  const back = o.backdrop || (() => {}), X = {
+    ...X0,
+    light: (q, B) => ({ ...light(q, B), ...uni(B.Z, { ...now, save }) }),
+    open: (late) => { const t = late - PASS.open[0], q = open(t, me.B.Z.H); flip = q.leaves ? q : null; return t < PASS.open[0] ? { ...q, ...flight(t, me.B.Z, me.F) } : q; },
+    tune: (name, t, q, B) => (name === 'tally' ? tally(t, B.Z.H) : name === 'home' ? { ...q, sweep: mx(REST.sweep, 1.35 - .9 * q.go, 1 - q.q), rain: mx(REST.rain, .3, 1 - q.q) } : q),
+    async paint(E, B, a) {
+      const { draw } = E; me.E = E; me.B = B; B.moving = !!o.backdrop;
+      /* 共用的 shoot 只认两张纸。连翻的时候前面那几页各有各的章，在这里换上 */
+      E.draw = (k, m, u, t) => {
+        let p = t;
+        if (k === 'page' && flip) { const up = u.uF[0] < 0, l = u.uLf[2] && flip.leaves.find((n) => n.t * RAD === u.uLf[0] && n.k === u.uLf[1]), i = l ? l.i + (up ? 1 : 0) : up ? (flip.blank ? 1 : 0) : flip.low; p = i < 0 ? E.pg[i + E.pg.length] : i ? E.clean : E.sheet; }
+        draw(k, m, u, p);
+      };
+      await paint(E, B, a);
+    },
+  }, me = {};
+  const b = await book({ ...o, backdrop: back }, X), up = o.ticket && V.lifter(me.E, b.Z, o.ticket);
+  me.F = b.F;
+  return {
+    ...b,
+    cues: { ...b.cues, tally: land(TALLY.flip), home: [[HOME.shut, 'snap'], ...(up ? [[HOME.hit, 'slam']] : [])] },
+    scene(name, t, clk = FROM[name] + t) {
+      flip = null;
+      now = { clk, still: o.still, land: name === 'pass' && t < FLIPPED ? (t > PASS.land ? t - PASS.land : null) : 1e6, shut: name === 'home' && t > HOME.shut ? t - HOME.shut : null };
+      /* 共用那份在掀开以前走它自己的老飞法，绕过去：整段往后挪，时刻由上面的 open 挪回来 */
+      b.scene(name, name === 'pass' ? t + PASS.open[0] : t);
+      if (up && name === 'home') up(t);
+    },
+    shot(p) { flip = null; now = { clk: p.clk == null ? FROM.home : p.clk, still: o.still, land: 1e6 }; b.shot(p); },
+    save(n) { save = n; },
+  };
+}
+
+module.exports = { open: start, at: open, tally, pacer };
