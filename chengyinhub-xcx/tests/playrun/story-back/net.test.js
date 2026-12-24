@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const { open, sleep, KINDS, X } = require('../m7-q/kit.js')
 const read = (f) => fs.readFileSync(path.join(X, f), 'utf8'), calc = (e, d) => new Function('d', 'with(d){return !!(' + e + ')}')(d)
 const PAGE = read('pages/play/index.wxml'), TAG = /<cy-advanced-game id="advancedGame"[^>]*>/.exec(PAGE)[0], attr = (k) => (new RegExp(k + '="\\{\\{([^"]*)\\}\\}"').exec(TAG) || [0, 'false'])[1]
-const OLD = /^<block wx:if="\{\{([^"]*)\}\}">/.exec(read('pages/play/components/advanced-game/index.wxml'))[1], BAR = /<view wx:if="\{\{(netOff[^"]*)\}\}"/.exec(read('pages/play/play-topbar.wxml'))[1]
+const both = (m) => '(' + m[1] + ') && (' + m[2] + ')', OLD = both(/^<block wx:if="\{\{([^"]*)\}\}"><block wx:if="\{\{([^"]*)\}\}">/.exec(read('pages/play/components/advanced-game/index.wxml'))), BAR = both(/<block wx:if="\{\{([^"]*)\}\}"><view wx:if="\{\{(netOff)\}\}"/.exec(read('pages/play/play-topbar.wxml')))
 /** 题以外、说断网的那几层，照 wxml 自己的条件算：老面板（连遮罩）、总控的那一条、顶上的离线条 */
 const over = (w) => { const d = w.page.data, g = w.game.data; return [calc(OLD, { show: d.advancedPlay.show, mute: calc(attr('mute'), d), hidePanel: calc(attr('hide-panel'), d), error: g.error, unknown: g.unknown }) && '老面板', w.stage.c && w.stage.c.data.notice && '总控：' + w.stage.c.data.notice.text, calc(BAR, d) && '离线条'].filter(Boolean) }
 const said = (w) => (w.srv.sent.filter((s) => s[0] === 'action'))
