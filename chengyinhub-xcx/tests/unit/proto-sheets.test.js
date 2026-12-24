@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
+const { playWxml } = require('../lib/play-wxml.js');
 const path = require('path');
 const B = require('../../pages/playkit/components/proto-sheets/build.js');
 
@@ -62,7 +63,7 @@ test('卡壳与工具卡、背包同一个 proto-pop/sheet;页面工具行接到
   const root = path.join(__dirname, '../..');
   const json = JSON.parse(fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.json'), 'utf8'));
   assert.equal(json.usingComponents['proto-sheet'], '/components/proto-pop/sheet/index');
-  const wxml = fs.readFileSync(path.join(root, 'pages/play/index.wxml'), 'utf8');
+  const wxml = playWxml();
   assert.match(wxml, /bindtap="openPSheet" data-k="record"/);
   assert.match(wxml, /bindtap="openPSheet" data-k="hints"/);
   const tools = fs.readFileSync(path.join(root, 'pages/play/components/tools-sheet/index.wxml'), 'utf8');

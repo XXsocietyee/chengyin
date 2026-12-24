@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '../..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 
 test('顶栏右侧只有背包 / 角色 / 更多', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   const acts = wxml.slice(wxml.indexOf('<view class="fx-story__acts">'))
   const block = acts.slice(0, acts.indexOf('\n    </view>'))
   const taps = block.split('\n').filter((l) => /^<view class="fx-story__act[ "]/.test(l.trim())).map((l) => l.match(/bindtap="(\w+)"/)[1])
@@ -20,7 +20,7 @@ test('顶栏右侧只有背包 / 角色 / 更多', () => {
 })
 
 test('拿掉的四颗在更多里都还够得着', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   const tools = wxml.slice(wxml.indexOf('<tools-sheet '), wxml.indexOf('</tools-sheet>'))
   ;['openClueDrawer', 'openCasebook', 'openGameModuleFromTools', 'toggleSound'].forEach((h) => assert.match(tools, new RegExp('(bind|catch)tap="' + h + '"'), h))
   assert.match(tools, /bindtap="openPSheet" data-k="hints"/, '提示:更多里那一行(原型 openTools 始终在)')

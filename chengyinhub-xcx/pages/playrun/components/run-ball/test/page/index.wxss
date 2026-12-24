@@ -1,6 +1,0 @@
-.pg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
-.pg__pet { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
-.pg__story { position: absolute; left: 32px; right: 32px; top: 190px; font-size: 19px; line-height: 2; opacity: 1; transition: opacity .35s; }
-.pg__story.is-quiet { opacity: 0; }
-.pg__story.is-dim { opacity: .2; }
-.pg__p { margin-bottom: 24px; }

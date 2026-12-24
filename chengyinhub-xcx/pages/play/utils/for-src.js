@@ -26,6 +26,7 @@ module.exports = Object.freeze([
   'coopHelp.rows',
   'couponBurst',
   'dice.plain',
+  'dice.seals.n',
   'ending.fragments',
   'finishAchievements',
   'finishPhotos',

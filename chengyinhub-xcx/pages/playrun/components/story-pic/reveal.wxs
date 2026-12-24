@@ -1,43 +1,48 @@
-// WebView:图在屏附近、还没揭满时,每帧看一眼框在哪,进度变大了才写盖层的 transform;揭满告诉逻辑层一次,从此不再有循环。
+// WebView:图在屏附近、还没揭满时,每帧看一眼框在哪,动了才写窗和图的 transform;揭满告诉逻辑层一次,从此不再有循环。
 // 全程不 setData。式子同 model.js(测试逐点对拍)。
 var clamp = function (x, a, b) { return x < a ? a : (x > b ? b : x); };
 function reveal(y, H) { return H > 0 ? clamp((0.84 - y / H) / 0.36, 0, 1) : 0; }
 function slat(p, i) { return clamp(p * 1.8 - i / 9 * 0.8, 0, 1); }
+function shift(kind, p, i, h) {
+  if (kind === 'slat') return (1 - slat(p, i)) * (h / 9 + 1);
+  return (1 - p * (kind === 'soft' ? 1.35 : kind === 'melt' ? 1.6 : 1)) * h;
+}
+/** 底下那张由滚动时间线慢慢挪(见 index.js),窗里这张要停在同一个地方 */
+function drift(y, h, H) { return H > 0 ? clamp((y + h / 2 - H / 2) / ((H + h) / 2), -1, 1) * 0.1452 * h : 0; }
 
-function paint(st, p) {
-  var i;
-  if (st.kind === 'slat') { for (i = 0; i < st.els.length; i++) st.els[i].setStyle({ transform: 'scaleY(' + (1 - slat(p, i)).toFixed(4) + ')' }); return; }
-  for (i = 0; i < st.els.length; i++) st.els[i].setStyle({ transform: 'translateY(' + (p * -100).toFixed(2) + '%)' });
+function paint(st, h, win) {
+  for (var i = 0; i < st.w.length; i++) {
+    var t = shift(st.kind, st.p, i, h);
+    if (win) st.w[i].setStyle({ transform: 'translateY(' + t.toFixed(2) + 'px)' });
+    st.c[i].setStyle({ transform: 'translateY(' + (st.d - t).toFixed(2) + 'px)' });
+  }
 }
 function tick(owner, ins, tok) {
   var st = ins.getState();
   if (!st.on || st.tok !== tok || st.full) return;
   var r = ins.getBoundingClientRect();
   if (r && r.height) {
-    var p = Math.max(st.p || 0, reveal(r.top - st.vt, st.vh));
-    if (p !== st.p) {
-      st.p = p;
-      if (p >= 1) { st.full = true; st.on = false; owner.callMethod('_onFull'); return; }
-      paint(st, p);
-    }
+    var y = r.top - st.vt, p = Math.max(st.p || 0, reveal(y, st.vh)), d = st.slow && p > 0 ? drift(y, r.height, st.vh) : 0,
+    win = p !== st.p || r.height !== st.h;
+    if (win || d !== st.d) { st.p = p; st.d = d; st.h = r.height; paint(st, r.height, win); }
+    if (p >= 1) { st.full = true; st.on = false; owner.callMethod('_onFull'); return; }
   }
   owner.requestAnimationFrame(function () { tick(owner, ins, tok); });
 }
-/** change:go —— '' = 停;「边,滚动区顶,滚动区高 # 图」= 开。换了图从头揭;同一张图离屏再回来接着原来的进度 */
+/** change:go —— '' = 停;「边,滚动区顶,滚动区高,图挪不挪 # 图」= 开。换了图从头揭;同一张图离屏再回来接着原来的进度 */
 function go(nv, ov, owner, ins) {
   var st = ins.getState();
   st.tok = (st.tok || 0) + 1;
   st.on = !!nv;
   if (!nv || !owner) return;
-  var at = nv.indexOf('#'), a = nv.substring(0, at).split(','), kind = a[0], id = nv.substring(at + 1);
+  var at = nv.indexOf('#'), a = nv.substring(0, at).split(','), id = nv.substring(at + 1);
   if (st.id !== id) { st.id = id; st.p = 0; st.full = false; }
   if (st.full) return;
-  st.kind = kind; st.vt = a[1] * 1; st.vh = a[2] * 1;
-  st.els = owner.selectAllComponents(kind === 'slat' ? '.sp__sl' : '.sp__pl') || [];
-  if (st.p) paint(st, st.p);
+  st.kind = a[0]; st.vt = a[1] * 1; st.vh = a[2] * 1; st.slow = a[3] === '1'; st.h = 0;
+  st.w = owner.selectAllComponents('.sp__w') || []; st.c = owner.selectAllComponents('.sp__c') || [];
   tick(owner, ins, st.tok);
 }
 /** 图说里的 {pet} 换成玩家选的宠物名 */
 function fillPet(text, name) { return ('' + (text || '')).split('{pet}').join(name || ''); }
 function label(d, name) { return fillPet(d && d.alt, name) || '章节配图'; }
-module.exports = { go: go, fillPet: fillPet, label: label, reveal: reveal, slat: slat };
+module.exports = { go: go, fillPet: fillPet, label: label, reveal: reveal, slat: slat, shift: shift, drift: drift };

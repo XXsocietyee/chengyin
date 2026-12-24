@@ -77,7 +77,7 @@ test('路线坐标不足两点时不绘制误导性路线', () => {
 })
 
 test('三模式与自由探索过场均使用真实腾讯原生地图', () => {
-  const playWxml = readXcx('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
   const roamWxml = readXcx('pages/roam/index.wxml')
   const mapWxml = readXcx('components/cy/free-map/index.wxml')
   const mapWxss = readXcx('components/cy/free-map/index.wxss')
@@ -159,7 +159,7 @@ test('漫游不再渲染底部黑色工具块，三枚操作浮在地图上', ()
 
 test('三模式核心地图操作达到 44pt 点击区且有可读标签', () => {
   const mapWxss = readXcx('components/cy/free-map/index.wxss')
-  const playWxml = readXcx('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
   const playWxss = readXcx('pages/play/index.wxss')
   const roamWxml = readXcx('pages/roam/index.wxml')
   const roamWxss = readXcx('pages/roam/index.wxss')
@@ -199,7 +199,7 @@ test('自由探索从进入起显示全部已解锁地点，不用先完成一�
 
 test('主题介绍消费后端公开奖励摘要，不只下发无人读取的 couponId', () => {
   const playJs = readXcx('pages/play/index.js')
-  const playWxml = readXcx('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
 
   // 2026-09-22 奖励摘要的唯一渲染点(剧本 tab 奖励卡)随起始页删除,改存实例字段,不再占 data 位。
   assert.match(playJs, /that\._themeReward = d\.reward \|\| null/)
@@ -207,7 +207,7 @@ test('主题介绍消费后端公开奖励摘要，不只下发无人读取的 c
 })
 
 test('漫游底栏暂停态显示用时、地盘与距离三格读数', () => {
-  const playWxml = readXcx('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
   const roamWxml = readXcx('pages/roam/index.wxml')
 
   // 2026-09-09 读数照原型 countUp 滚动:渲染的是 statsShown 这份镜像,
@@ -225,7 +225,7 @@ test('漫游底栏暂停态显示用时、地盘与距离三格读数', () => {
 //   要恢复请先恢复功能本身,不要只把用例加回来。
 
 test('游玩工具抽屉:开关是真开关，用不了的行画成失效态，抽屉内部滚动', () => {
-  const wxml = readXcx('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   const wxss = readXcx('pages/play/index.wxss')
   const js = readXcx('pages/play/index.js')
 
@@ -261,7 +261,7 @@ test('游玩工具抽屉:开关是真开关，用不了的行画成失效态，�
 })
 
 test('完成页明确显示通关状态并保留照片邮票', () => {
-  const playWxml = readXcx('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
   const roamWxml = readXcx('pages/roam/index.wxml')
 
   // 2026-08-01:副文案改成称号式(优先显示累计里程碑),但「通关状态必须写在页面上」这条没变 ——
@@ -277,7 +277,7 @@ test('完成页明确显示通关状态并保留照片邮票', () => {
 })
 
 test('三模式完成卡继续使用真实腾讯地图展示完整路径', () => {
-  const playWxml = readXcx('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
   const roamWxml = readXcx('pages/roam/index.wxml')
 
   assert.match(playWxml, /class="finsheet__map"[\s\S]*?<free-map[\s\S]*?map-polyline="\{\{fmPolyline\}\}"/)
@@ -288,7 +288,7 @@ test('三模式完成卡继续使用真实腾讯地图展示完整路径', () =>
 
 test('主题游玩进页不问定位(N3),到点才用一句话说明用途，确认前不采集，并保留扫码降级', () => {
   const playJs = readXcx('pages/play/index.js')
-  const playWxml = readXcx('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
   const loadData = playJs.slice(playJs.indexOf('  loadData(first) {'), playJs.indexOf('  applyPreviewData(data) {'))
   const previewData = playJs.slice(playJs.indexOf('  applyPreviewData(data) {'), playJs.indexOf('  normNode('))
 
@@ -355,7 +355,7 @@ test('主题游玩主数据加载在网络 reject 时落加载失败态而非死
 
 test('队伍状态、终章故事和路线预览失败均有可见重试入口', () => {
   const playJs = readXcx('pages/play/index.js')
-  const playWxml = readXcx('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
   const teamProgress = playJs.slice(playJs.indexOf('  loadTeamProgress() {'), playJs.indexOf('  _startLeadPoll() {'))
   const ending = playJs.slice(playJs.indexOf('  loadEnding() {'), playJs.indexOf('  retryEnding()'))
 
@@ -375,7 +375,7 @@ test('队伍状态、终章故事和路线预览失败均有可见重试入口',
 
 test('城市定向把次级到达方式收进详情，并记录打卡网络失败', () => {
   const playJs = readXcx('pages/play/index.js')
-  const playWxml = readXcx('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
   const arrive = playJs.slice(playJs.indexOf('  arrive(nodeId, via) {'), playJs.indexOf('  checkin(nodeId, code, source) {'))
   const checkin = playJs.slice(playJs.indexOf('  checkin(nodeId, code, source) {'), playJs.indexOf('  // ---------- 节点玩法 ----------'))
 
@@ -387,7 +387,7 @@ test('城市定向把次级到达方式收进详情，并记录打卡网络失�
 
 test('自由探索把换点和完整地点列表收进详情，正常行走态不争夺主动作', () => {
   const playJs = readXcx('pages/play/index.js')
-  const playWxml = readXcx('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
 
   assert.doesNotMatch(playWxml, /class="nextcard"/)
   // 2026-09-22 地点卡层删除后两个模式合成一条路:多章弹章节选择,否则回卡包。
@@ -403,7 +403,7 @@ test('自由探索把换点和完整地点列表收进详情，正常行走态�
 
 test('任务中的扫码和照片上传失败留在任务层，并能原样重试', () => {
   const playJs = readXcx('pages/play/index.js')
-  const playWxml = readXcx('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
   const checkin = playJs.slice(playJs.indexOf('  checkin(nodeId, code'), playJs.indexOf('  recordArrivalNetworkFailure'))
   const photo = playJs.slice(playJs.indexOf('  photoGame() {'), playJs.indexOf('  submitGame() {'))
 
@@ -418,7 +418,7 @@ test('完成节点照片通过腾讯地图原生 customCallout 回到地图', ()
   const mapJs = readXcx('components/cy/free-map/index.js')
   const mapWxml = readXcx('components/cy/free-map/index.wxml')
   const playJs = readXcx('pages/play/index.js')
-  const playWxml = readXcx('pages/play/index.wxml')
+  const playWxml = require('../lib/play-wxml').playWxml()
 
   assert.match(playJs, /imgUrl:\s*String\(x\.imgUrl\s*\|\|\s*''\)\.split\(','\)\[0\]/)
   assert.match(mapJs, /customCallout\s*=\s*\{\s*display:\s*'ALWAYS'/)
@@ -554,7 +554,7 @@ test('自由漫游的演示地标也明确为仅浏览，不伪装成真实地�
 // 只完成 2/4 时显示 4,用户会以为自己全点亮了。通关卡和分享卡是同一个 bug 的两个出口,
 // 分享卡那份还会被烤进图片传播出去,所以两处一起锁。
 test('「点亮站点」必须取已完成数(doneCount),部分完成时不得显示总数', () => {
-  const wxml = readXcx('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   const js = readXcx('pages/play/index.js')
 
   // ① 通关卡统计格:该格的数字必须是 doneCount(2026-10-22 起格首可带一枚字形图标)
@@ -579,7 +579,7 @@ test('「点亮站点」必须取已完成数(doneCount),部分完成时不得�
 })
 
 test('负控:「点亮站点」退回 total 时上面那条契约必须判红', () => {
-  const wxml = readXcx('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   const mutated = wxml.replace(
     '<text class="fst__v">{{doneCount}}</text><text class="fst__l">点亮站点</text></view>',
     '<text class="fst__v">{{total}}</text><text class="fst__l">点亮站点</text></view>')

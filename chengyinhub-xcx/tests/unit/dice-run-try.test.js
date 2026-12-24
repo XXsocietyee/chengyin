@@ -649,6 +649,8 @@ function robot(h, rnd) {
     if (die) { vm.onDieAct({ detail: { type: 'open-roll', payload: { kind: die.kind, from: null } } }); return 'die'; }
     if (t.side && t.side.state === 'idle') { vm.onSideAct({ detail: { type: 'open-question' } }); return 'side'; }
     if (t.act) { vm.onGo(); return t.act; }
+    const wait = st.v.timers.find((x) => ['due', 'rest', 'free'].includes(x.do)); // 归零等球、做完题歇一下、掉星飞完:有钟在走才算等,没有就是死路
+    if (wait) { st.go({ type: 'tick', key: wait.key }); return 'wait'; }
     return '';
   }
   for (const p of st.v.parts.slice().reverse()) {

@@ -1,11 +1,16 @@
 /* 较量。尺寸照原型 run.css、duel.css，单位 px：和画布里的坐标是同一套。颜色从底座 skins/ 来，写在根上。
    这里不铺底色：故事页自己的背景要透出来，地面只在上面加纹理、光和影 */
 /* ds-ok：掷骰画面的字号、颜色照原型原值，和画布里的坐标同一套 px，不走内容页的 token */
-.dz { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 46; overflow: hidden; opacity: 1; animation: dz-in .54s linear; }
+.dz { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 46; overflow: hidden; opacity: 1; animation: dz-in .54s linear; }
 /* 收场：别的都淡掉，飞回正文的那颗一直是实的 */
 .dz.out { pointer-events: none; }
 .dz--park { opacity: 0; pointer-events: none; animation: none; }
 .out .dz__lens, .out .dz__foot, .out .dz__bub, .out .dz__arrow { opacity: 0; transition: opacity .4s linear; }
+/* 按返回：骰子缩回正文（engine/home.js），别的都退掉。这一层还接着手指，收的时候再点不算 */
+.back .dz__ground, .back .dz__bub, .back .dz__arrow, .back .dz__fly { opacity: 0; transition: opacity .6s var(--cy-ease-run-back); }
+.back .dz__foot { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--cy-ease-run-back), transform .6s var(--cy-ease-run-back); }
+.back.dz--reduced { opacity: 0; transition: opacity .2s linear; }
+.back.dz--reduced .dz__ground, .back.dz--reduced .dz__bub, .back.dz--reduced .dz__arrow, .back.dz--reduced .dz__foot { opacity: 1; transform: none; transition: none; }
 /* 先等 200 毫秒再用 340 毫秒淡入。等的那一段写在关键帧里：Skyline 不认 backwards，用延时会先闪一下 */
 @keyframes dz-in { 0% { opacity: 0; } 37.04% { opacity: 0; } 100% { opacity: 1; } }
 .dz__lens { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
@@ -48,7 +53,8 @@
 
 .dz__act { position: relative; height: 54px; margin-top: 10px; }
 /* 只给读屏用。原型里点不到它；这里读屏要靠点它，所以缩成两个像素，手指碰不着 */
-.dz__sr { position: absolute; left: 50%; bottom: 0; width: 2px; height: 2px; overflow: hidden; opacity: 0; pointer-events: auto; }
+/* 读屏用的「掷骰」：看不见，叠在你那颗上，点那儿本来就是拿起来扔 */
+.dz__sr { position: absolute; left: 0; top: 0; width: 62px; min-height: 92px; overflow: hidden; opacity: 0; pointer-events: auto; }
 .dz__star2 { position: absolute; left: 50%; bottom: 0; width: 88px; height: 88px; margin-left: -44px; border-radius: 44px; background: var(--popc); display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; animation: dz-st 1.1s ease-in-out infinite; }
 .dz__star2.show-a { box-shadow: 0 0 0 0 var(--ink); animation: dz-st 1.1s ease-in-out infinite, dz-ring-a 1.2s ease-out 1; }
 .dz__star2.show-b { box-shadow: 0 0 0 0 var(--ink); animation: dz-st 1.1s ease-in-out infinite, dz-ring-b 1.2s ease-out 1; }

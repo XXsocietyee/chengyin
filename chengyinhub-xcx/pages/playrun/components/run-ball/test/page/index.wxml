@@ -1,7 +1,0 @@
-<!-- 只给对照图用：一页故事垫在后面，真宠物、真球、真反馈，接法和 status/r5-ball.md 里给总控、故事页的补丁一样。不进包。 -->
-<view class="pg">
-  <view class="pg__story {{quiet ? 'is-quiet' : ''}} {{dim ? 'is-dim' : ''}}"><view wx:for="{{lines}}" wx:key="*this" class="pg__p">{{item}}</view></view>
-  <view class="pg__pet"><run-pet wx:if="{{ball}}" id="pet" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="{{petMode}}" /></view>
-  <run-ball wx:if="{{ball}}" id="ball" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{ball}}" data="{{data}}" geo="{{geo}}" bind:cue="onCue" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" />
-  <run-feel wx:if="{{feel}}" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" data="{{feel}}" bind:stage="onStage" bind:done="onDone" bind:feel="onFeel" />
-</view>

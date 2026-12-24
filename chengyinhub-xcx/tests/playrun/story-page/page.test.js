@@ -80,6 +80,16 @@ test('登录过期：说登录过期，点了去登录，不说断网', async (t
   w.page.onPlainTap({ currentTarget: { dataset: { b: 0, i: 0 } } }); await w.until(() => logins, '去登录'); bad = false
 })
 
+test('节日的通关那句：结尾还没掷不说，掷完、讲完、收好了说一遍', async (t) => {
+  const w = await open({ rolls: [15, 19, 18], ending: { id: 900, name: '尾声', blocks: [{ type: 'text', key: 'z', content: '故事讲完了。' }] } }), said = []; t.after(() => w.close()); w.page._festLine = (m) => { if (m === 'finish') said.push(m) }
+  await opening(w); await mid(w)
+  await to(w, (r) => r.canRoll === 'end'); w.page.openFinish(); await sleep(30); assert.deepEqual(said, [], '结尾还没掷就说了通关')
+  w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'end', from: null } } }); await w.tap('run-duel'); await w.until(() => w.run.end, '掷出'); if (!w.run.end.final) await w.tap('run-duel', 1); await w.tap('run-duel')
+  await w.until(() => w.scene === 'ending' || w.scene === 'read', '结局'); w.page.openFinish(); assert.deepEqual(said, [], '结局还没讲就说了通关'); if (w.scene === 'ending') await w.tap('story-ending')
+  await w.until(() => w.page.data.chapterParas.some((p) => p.text === '故事讲完了。'), '讲结局'); w.page.onStoryDone(); await w.until(() => w.scene === 'ending', '最后一屏'); await w.tap('story-ending'); await w.until(() => w.scene === 'card', '纪念卡')
+  w.stage.c.onAct({ detail: { type: 'record' } }); await sleep(30); assert.deepEqual(said, ['finish'])
+})
+
 test('站后面没有正文：骰子和支线跟在这一站的记号后面', async (t) => {
   const w = await open({ rolls: [15, 19], bare: true }); t.after(() => w.close()); await opening(w); await to(w, (r) => r.canRoll === 'mid')
   const m = w.page.data.dice.mid; assert.ok(m); assert.equal(w.page.data.chapterParas[m.at].kind, 'stopdone')

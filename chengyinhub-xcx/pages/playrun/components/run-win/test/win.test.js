@@ -49,7 +49,23 @@ test('那条路：屏幕宽 320、390、430，两颗挨着或离得远，格数�
 });
 test('没有 WebGL、没有宠物或对手，也照样演完', async () => { const s = stage(make('mid', '险胜')); s.scene.gl = null; const w = s.play({ rival: null, pet: null }); s.scene.paint = () => {}; await settle(s, w); w.free(); });
 test('结尾输了：它走过来，但不会站到自己那颗前面，两颗也不压着', async () => { const s = stage(make('end', '惨败')), w = s.play(), d0 = s.pet.s.d, r0 = s.rival.pos[2]; await settle(s, w); assert.ok(s.pet.s.d < d0 - .5, '走近了'); assert.ok(s.pet.s.d >= -s.rival.pos[2] + .39); assert.ok(s.rival.pos[2] > r0, '它那颗也往你这边推'); const a = s.die.at(), b = s.rival.at(); assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > a.r + b.r * .9); w.free(); });
-test('engine 不碰 wx、不随机点数、不用定时器、不引依赖', () => { const d = path.join(__dirname, '../engine'); fs.readdirSync(d).forEach(f => { const s = fs.readFileSync(path.join(d, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); assert.ok(!/\bwx\.|Math\.random|setTimeout|setInterval|Date\.now|performance\.|new Function|\beval\(|document\.|window\./.test(s), f); (s.match(/require\('([^']+)'\)/g) || []).forEach(q => assert.ok(/'\.\.?\//.test(q), f + q)); }); });
+test('后面还要递线索：落定到交接再加那一段不超过 4000，只叫一次，之后不再碰宠物，灯照样演到最后；没有后面那段就不叫', async () => {
+  const rows = []; for (const c of ['大胜', '险胜', '二十']) for (const before of [180, 380, 700]) for (const reduced of [false, true]) {
+    const o = make('first', c, { before, reduced, next: 1264 }); let at = -1, n = 0; const s = stage(o), t0 = s.now(), w = s.play({ onHand: () => { n++; at = s.now() - t0; } }); let done = false; w.promise.then(() => { done = true; });
+    while (!n && s.now() - t0 < 5000) s.go(16); const m = s.pet.s.log.length, act = s.pet.s.act; assert.equal(n, 1); assert.ok(before + at + 1264 <= 4000, `${c} ${before}: ${before + at + 1264}`); if (!reduced) assert.ok(at >= w.marks.free, '光还没放开就交接了');
+    while (!done && s.now() - t0 < 6000) { s.go(16); await null; await null; } assert.equal(n, 1); assert.equal(s.pet.s.log.length, m, '交接以后还在叫宠物'); assert.ok(reduced || act === 'sad' || act === 'sniff', act); rows.push(`${c}${reduced ? '（减弱动态）' : ''} 落定后 ${before} 开演，${before + at} 交接，${before + at + 1264} 能点，灯 ${before + w.marks.end} 演完`); w.free();
+  } console.log(rows.join('\n'));
+  let n = 0; const s = stage(make('first', '险胜', { next: 1264 })), w = s.play({ onHand: () => { n++; } }); s.go(100); w.skip(); assert.equal(n, 1, '快进马上交接'); w.free(); const z = s.play({ next: 0, onHand: () => { n++; } }); await settle(s, z); assert.equal(n, 1); z.free();
+});
+test('交接以后收灯：不跳到终点，300 毫秒收完；骰子的热落到演完以后那么低', async () => {
+  let w = null, at = 0; const s = stage(make('first', '险胜', { next: 1264 })), t0 = s.now(); w = s.play({ onHand: () => { at = s.now(); } }); let done = false; w.promise.then(() => { done = true; });
+  for (let i = 0; i < 400 && !at; i++) s.go(16); assert.ok(at); const hot = w.state.lit; w.leave(300); assert.equal(w.over, false, '没有跳到终点'); s.go(160); assert.ok(w.state.lit <= hot + .01); s.go(200); await null; await null; assert.ok(done, String(s.now() - t0));
+});
+test('它那颗灭到几成和网页一样：大胜灭不透，险胜、二十灭透；没赢不灭', () => {
+  const d = o => T.plan(Object.assign({ kind: 'mid', need: 16, n: 16 }, o)); const big = d({ ok: true, n: 19, total: 22 }), edge = d({ ok: true, total: 16 }), crit = d({ ok: true, n: 20, total: 20, crit: true }), miss = d({ ok: false, n: 9, total: 9 });
+  assert.ok(big.dark > 0 && big.dark < .5, String(big.dark)); assert.equal(edge.dark, 1); assert.equal(crit.dark, 1); assert.equal(T.at(miss, miss.tEnd).off, 0); assert.equal(T.at(big, big.tEnd).off, big.dark);
+});
+test('engine 不碰 wx、不随机点数、不用定时器、不引依赖', () => { const d = path.join(__dirname, '../engine'); fs.readdirSync(d).filter(f => /\.js$/.test(f)).forEach(f => { const s = fs.readFileSync(path.join(d, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); assert.ok(!/\bwx\.|Math\.random|setTimeout|setInterval|Date\.now|performance\.|new Function|\beval\(|document\.|window\./.test(s), f); (s.match(/require\('([^']+)'\)/g) || []).forEach(q => assert.ok(/'\.\.?\//.test(q), f + q)); }); });
 test('亮几格：赢了亮满要够的那几格，掷出 20 要 22 也亮满 22；没赢掷出几点亮几格', () => {
   for (const kind of ['first', 'mid', 'end']) for (let need = 11; need <= 22; need++) for (let total = 1; total <= 24; total++) for (const n of [Math.min(20, total), 20]) {
     const crit = n === 20, ok = crit || total >= need, sum = crit ? 20 : total, p = T.plan({ kind, ok, n, total: sum, need, crit }), at = [kind, need, sum, crit].join();
