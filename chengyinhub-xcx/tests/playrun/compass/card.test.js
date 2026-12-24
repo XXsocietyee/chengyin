@@ -29,6 +29,12 @@ test('按钮：远叫去这里，到了和我到了都叫 here；收着的时候
   c = card({ mode: 'open' }); c.card(); c.go(); assert.deepEqual(says(c), ['next-go']); c = card({ mode: 'open', s: 'near' }); c.card(); c.face(); c.here(); assert.deepEqual(says(c), ['next-here', 'next-here', 'next-here'])
   c = card({ mode: 'open', s: 'noloc' }); c.here(); assert.deepEqual(says(c), ['next-here']); c = card({ mode: 'open', off: true }); c.go(); assert.deepEqual(says(c), [])
 })
+test('外面替手指说点在哪：按到哪颗说哪颗，空地不说，收着的时候不算', () => {
+  const box = { '.nc__go': [100, 40, 90, 44], '.nc__me': [200, 40, 90, 44], '.nc__dial': [14, 20, 60, 60] }, make = (o) => { const c = card(Object.assign({ mode: 'end', s: 'noloc' }, o)); c.createSelectorQuery = () => { const q = []; return { select(s) { this.s = s; return this }, boundingClientRect() { const b = box[this.s]; q.push(b ? { left: b[0], top: b[1], width: b[2], height: b[3], right: b[0] + b[2], bottom: b[1] + b[3] } : null); return this }, exec(f) { f(q) } } }; return c }
+  const at = (x, y, o) => { const c = make(o); c.hit(x, y); clearTimeout(c._p); return [says(c), c.data.press] }
+  assert.deepEqual(at(240, 60), [['next-here'], 'me']); assert.deepEqual(at(140, 60), [['next-go'], 'go']); assert.deepEqual(at(40, 50), [['next-dial'], 'dial']); assert.deepEqual(at(320, 10), [[], '']); assert.deepEqual(at(240, 60, { off: true }), [[], ''])
+  assert.deepEqual(at(140, 60, { s: 'near' }), [['next-here'], 'go']); assert.deepEqual(at(320, 10, { s: 'near' }), [['next-here'], ''])
+})
 test('字都不小于 13，没有 fixed、clip-path、currentColor、混合模式；弹性盒都写了方向', () => {
   const css = fs.readFileSync(path.join(C, 'index.wxss'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), wx = fs.readFileSync(path.join(C, 'move.wxs'), 'utf8'); for (const m of css.matchAll(/font-size:\s*([\d.]+)px/g)) assert.ok(+m[1] >= 13)
   assert.ok(!/fixed|clip-path|currentColor|blend-mode|mask/.test(css)); for (const m of css.matchAll(/\{[^}]*display: flex[^}]*\}/g)) assert.match(m[0], /flex-direction/); assert.ok(!/0x/i.test(wx))

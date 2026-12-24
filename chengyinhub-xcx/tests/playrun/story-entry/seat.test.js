@@ -30,6 +30,18 @@ test('gate：整格在屏、服务器认的就是它、字写完了才真；出�
   let eye; const p = page({ createIntersectionObserver: () => ({ relativeToViewport() { return this }, observe(s, f) { assert.equal(s, '#nextSeat'); eye = f }, disconnect() {} }) }); p._seatLay(); assert.equal(p.data.dice.gate, false); eye({ intersectionRatio: 0.5 }); assert.equal(p.data.dice.gate, false); eye({ intersectionRatio: 1 }); assert.equal(p.data.dice.gate, true)
   p.data.nextNode = N(2); p._seatGate(); assert.equal(p.data.dice.gate, false); p.data.nextNode = N(1); p._penFree = Date.now() + 1e5; p._seatGate(); assert.equal(p.data.dice.gate, false, '还在写'); clearTimeout(p._seatT); p._penFree = 0; eye({ intersectionRatio: 0 }); assert.equal(p.data.dice.gate, false)
 })
+test('落卡时字藏成透明，手机报空位不在：不算；字回来还说不在才算；放行过的不因为又写一句就收', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] }); const go = (ms) => t.mock.timers.tick(ms); let eye, n = 0
+  const p = page({ createIntersectionObserver: () => ({ relativeToViewport() { return this }, observe(s, f) { eye = f }, disconnect() {} }) }), was = p._diceSet; p._diceSet = function (x) { if (x.gate === false) n += 1; was.call(this, x) }
+  p._seatLay(); eye({ intersectionRatio: 1 }); assert.equal(p.data.dice.gate, true); n = 0
+  p.data.dice.soft = 'transition:opacity .16s;opacity:0;'; eye({ intersectionRatio: 0 }); go(400); assert.equal(p.data.dice.gate, true); p.data.dice.soft = 'transition:opacity .22s;'; eye({ intersectionRatio: 1 }); go(2000); assert.deepEqual([p.data.dice.gate, n], [true, 0], '绕圈了')
+  p._penFree = Date.now() + 1e5; p._seatGate(); assert.equal(p.data.dice.gate, true, '又写一句，卡别收')
+  p.data.dice.soft = 'opacity:0;'; eye({ intersectionRatio: 0 }); p.data.dice.soft = ''; go(600); assert.equal(p.data.dice.gate, false, '真滑走了'); p._playDisposed = true
+})
+test('手指只到空位这一层：按点在哪替卡说', () => {
+  const at = [], p = page({ selectComponent: (s) => (s === '#nextCard' ? { hit: (x, y) => at.push([x, y]) } : null) }); p._seatTap({ detail: { x: 1, y: 2 } }); assert.deepEqual(at, [], '还没有那张卡')
+  p.data.dice.inn = {}; p._seatTap({ detail: { x: 1, y: 2 } }); p._seatTap({ changedTouches: [{ clientX: 3, clientY: 0 }], detail: { x: 9, y: 9 } }); assert.deepEqual(at, [[1, 2], [3, 0]]); assert.match(read('pages/play/index.wxml'), /id="nextSeat"[^>]*catchtap="onSeatTap"/)
+})
 test('没开掷骰的：空位不画；「去起点」卡、章末那一行、站卡的灰底还是原来那几样', () => {
   const w = read('pages/play/index.wxml'); assert.match(w, /<view wx:if="\{\{dice\.seat\}\}" id="nextSeat"/); assert.match(w, /item\.kind === 'gostart'\}\}" class="nxd"><text class="nxd__k">去起点/); assert.equal((w.match(/wx:elif="\{\{!dice\.on\}\}" class="sheet-(cover__ss|kit__img) photo-tex"/g) || []).length, 2)
   const s = require('../../../pages/play/utils/run-start-mode.js').methods(), items = [], p = Object.assign({}, s, { data: { dice: { on: true }, nextNode: N(1), nodes: [N(1, { lat: 1, lng: 1 })], chapter: { id: 7 } }, _savedStart() { this.saved = 1 } }); p._placeGoStart(items, false); assert.deepEqual([items.length, p.saved], [0, 1])

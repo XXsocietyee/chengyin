@@ -41,9 +41,16 @@ const methods = {
     if (!seat) { this._seatOff(); return }
     if (!this._seatIO && typeof this.createIntersectionObserver === 'function') {
       const io = this._seatIO = this.createIntersectionObserver({ thresholds: [0, 0.5, 0.99, 1] })
-      io.relativeToViewport().observe('#nextSeat', (r) => { if (this._seatIO !== io) return; this._seatIn = !!r && r.intersectionRatio >= 0.99; this._seatGate() })
+      io.relativeToViewport().observe('#nextSeat', (r) => { if (this._seatIO !== io) return; this._seatSaw = !!r && r.intersectionRatio >= (this._seatIn ? 0.6 : 0.99); this._seatSee() })
     }
     this._seatGate()
+  },
+  /** 落卡时正文先藏成透明，手机就报空位不在屏上：那时候说的不在不算，字回来以后再认。认了会把卡收回去、放出字，又报在，一直绕圈（12-24 真机） */
+  _seatSee() {
+    clearTimeout(this._seatS)
+    if (this._playDisposed || !this._seatIO) return
+    if (!this._seatSaw && this._seatIn && /opacity:0/.test(this.data.dice.soft || '')) { this._seatS = setTimeout(() => this._seatSee(), 500); return }
+    this._seatIn = this._seatSaw; this._seatGate()
   },
   /** 整格在屏上、服务器认的下一站就是它、字也都写完了，罗盘卡才好落进来 */
   _seatGate() {
@@ -52,16 +59,24 @@ const methods = {
     if (!x || !x.on || this._playDisposed) return
     const near = !!(this._seatIn && s && s.see && same((d.nextNode || {}).nodeId, s.id))
     const wrote = !this._landWait && !(d.chapterParas.length > d.paraLimit) && last.in !== false && Date.now() >= (this._penFree || 0)
-    this._diceSet({ gate: near && wrote })
-    if (near && !wrote) this._seatT = setTimeout(() => this._seatGate(), LOOK)
+    const key = near ? [s.id, s.sign].join('|') : '', open = near && (wrote || this._seatOpen === key)   // 放行过就不再收：还在原地，字又写了一句，卡别跟着收了又落
+    this._seatOpen = open ? key : ''
+    this._diceSet({ gate: open })
+    if (near && !open) this._seatT = setTimeout(() => this._seatGate(), LOOK)
   },
   _seatOff() {
     if (this._seatT) clearTimeout(this._seatT)
+    clearTimeout(this._seatS)
     if (this._seatIO) { try { this._seatIO.disconnect() } catch (e) { /* 已经断开 */ } }
-    this._seatIO = null; this._seatIn = false
+    this._seatIO = null; this._seatIn = false; this._seatOpen = ''
     this._diceSet({ gate: false })
   },
   _seatGo() { const s = this.data.dice.seat; if (s) this.goStop(s.id) },
+  /** 手机上手指到了空位这一层就不往里走，里面那张卡收不到（12-24 真机）：点在哪替它说。卡自己收到了的，这里不会再来 */
+  _seatTap(e) {
+    const c = this.data.dice.inn && this.selectComponent('#nextCard'), t = (e && (e.changedTouches || e.touches) || [])[0] || (e && e.detail) || {}
+    if (c && c.hit) c.hit(t.clientX != null ? t.clientX : t.x, t.clientY != null ? t.clientY : t.y)
+  },
   /** 只打开地图带路 */
   _seatNav() {
     const s = this.data.dice.seat, n = s && (this.data.nodes || []).find((x) => same(x.nodeId, s.id))
