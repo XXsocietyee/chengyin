@@ -9,7 +9,7 @@ function boxOf(area) {
   return { x: 0, y, w: area.w, h: Math.min(area.h, area.bottom + 14) - y };
 }
 
-// o = { canvas, clock | 无, area, look, pal, dice, reduced, data, receipt, flat, on:{answer step settle feel rows verdict} }
+// o = { canvas, clock | 无, area, look, pal, dice, reduced, data, receipt, flat, on:{answer step settle feel rows verdict}, words() → 页面上写字的那一层 }
 // 拿不到 webgl 回 null，换一块二维画布再来一次，flat:true
 function createEngine(o) {
   const on = o.on || {};
@@ -21,8 +21,13 @@ function createEngine(o) {
   const frame = (dt, now) => {
     if (dead) return false;
     const go = m.step(dt, now);
-    if (go || m.G.grow) view.move(now); else view.rest();
-    view.paint(m.G);
+    // 起笔那一点一直轻轻胀缩，提醒从哪下手；字没动，照停稳了画
+    const { G } = m;
+    const calm = !(go || G.grow) || (G.ph === 'draw' && !G.dn && !G.used && !G.demo && !G.dirty && G.I >= 1 && now - G.born > 1);
+    if (!calm) view.move(now); else if (go) view.idle(now); else view.rest();
+    const w = o.words && o.words();
+    view.paint(G, calm && w && w.has());
+    if (w) { if (calm) w.put(view.words(G), kick); else w.lift(); }
     return go || !!m.G.grow;
   };
   const kick = () => { if (m && !dead) clock.kick(frame); };

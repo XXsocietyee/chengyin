@@ -1,10 +1,10 @@
 // 四种材料的着色器，原型 kinds/sorting/kind.js 原样搬来。改四处：行数上限 8 → 10（后端最多收 10 条）；
 // 读字的贴图走 TX，纸很长时一张贴图放两栏（fold），单边才不过 1365；小屏上裂缝少抖一点（uJ），纸没完时底边渐隐（uV）。
-const COM = 'precision highp float;varying vec2 p;uniform sampler2D X,D,Q,N;uniform vec2 S,tp;uniform vec4 R,rw[10],pl;uniform float uN,T,I,lt,uF,uE,uW,uG,uB,uP,uC,uJ,uV;uniform vec3 cp,ck,ca,cb,ct;\n' +
+const COM = 'precision highp float;varying vec2 p;uniform sampler2D X,D,Q,N;uniform vec2 S,tp;uniform vec4 R,rw[10],pl;uniform float uN,T,I,lt,uF,uE,uW,uG,uB,uP,uC,uJ,uV;uniform vec2 uH;uniform vec3 cp,ck,ca,cb,ct;\n' +
   'float f(vec2 q){return texture2D(N,q/512.).r;}float w(vec2 q){return texture2D(N,(floor(q)+.5)/512.).a;}\n' +
   'float box(vec2 q){vec2 a=q-R.xy,b=R.xy+R.zw-q;return min(min(a.x,a.y),min(b.x,b.y));}\n' +
   /* 字：每一行自己左右挪；y 是这一行的「拽住」程度 */
-  'vec3 tx(vec2 q){float o=0.,h=0.,st=0.;for(int i=0;i<10;i++){vec4 r=rw[i];if(q.y>r.x&&q.y<r.y){o=r.z;h=r.w;}}vec4 t=TX(vec2(R.x+R.z*.5+(q.x-o-R.x-R.z*.5)/(1.+STR*h),q.y)/S);return vec3(t.r,TX(q/S).g,h);}\n' +
+  'vec3 tx(vec2 q){float o=0.,h=0.,st=0.;for(int i=0;i<10;i++){vec4 r=rw[i];if(q.y>r.x&&q.y<r.y){o=r.z;h=r.w;}}vec4 t=TX(vec2(R.x+R.z*.5+(q.x-o-R.x-R.z*.5)/(1.+STR*h),q.y)/S);return vec3(t.r*uH.x,TX(q/S).g*uH.y,h);}\n' +
   'float sd(vec2 q){vec4 t=texture2D(D,q/S);float v=(t.r-.5)*64.;return t.b>.97?(t.a>.5?90.:-90.):(v<0.?-1.:1.)*max(abs(v),t.b*32.-3.5);}float mk(vec2 q){return texture2D(D,q/S).g;}vec2 far(vec2 q){return texture2D(Q,(q+(vec2(f(q*.9),f(q*.9+99.))-.5)*56.)/S).ra*vec2(400.,1.);}\n' +
   'float jam(vec2 q){float h=0.;for(int i=0;i<10;i++){vec4 r=rw[i];h=max(h,r.w*(1.-smoothstep(0.,54.,abs(q.y-(r.x+r.y)*.5)-(r.y-r.x)*.35+(f(q*.8)-.5)*50.)));}return h;}\n' +
   'float op(float y){return smoothstep(0.,240.,uF-y);}vec4 ov(vec4 a,vec4 b){return b+a*(1.-b.a);}\n' +

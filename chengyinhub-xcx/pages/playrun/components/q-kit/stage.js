@@ -40,6 +40,8 @@ function stage(canvas, opts) {
     canvas,
     get still() { return cap(stillScale(st.w, st.h)); },
     move(sec) { eye.frame(sec * 1000); return fit(cap(moveScale(st.w, st.h))); },
+    // 没人碰、只有一点一点的呼吸：字没动，照停稳了画；量出来跟不上的手机照旧
+    idle(sec) { return moveScale(1, 1) <= 2 ? st.move(sec) : st.rest(); },
     rest() { eye.rest(); return fit(st.still); },
     w: o.w,
     h: o.h,

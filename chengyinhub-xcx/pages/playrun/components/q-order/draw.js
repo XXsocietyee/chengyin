@@ -4,6 +4,7 @@ const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const { colors } = require('../q-kit/colors.js');
 const pen = require('../q-kit/pen.js');
+const { middle } = require('../q-kit/words.js');
 const { layout, D, LX, P } = require('./layout.js');
 const { createModel } = require('./model.js');
 const { createStrips, palette, rgba } = require('./strips.js');
@@ -17,7 +18,7 @@ const BELOW = 40; // 掉下去的工具可以露到 bottom 下面一点
 const box = (area) => ({ x: 0, y: area.top, w: area.w, h: Math.max(1, Math.min(area.h || area.bottom, area.bottom + BELOW) - area.top) });
 
 /**
- * o = { canvas, clock, look, pal, dice, reduced, area, data, solved, busyMs, on(name, detail) }
+ * o = { canvas, clock, look, pal, dice, reduced, area, data, solved, busyMs, on(name, detail), words() → 页面上写字的那一层 }
  * data 是 contract.question() 的结果，word 只有答对以后才有，peek 只有答错过才有。busyMs：真机给 Date.now，算不过来就少算几帧。
  */
 function createOrder(o) {
@@ -58,6 +59,7 @@ function createOrder(o) {
   let peeked = false;
   let lone = null; // 开场那一条，自己那一截已经在了
   let dead = false;
+  let bare = false; // 字已经交给页面，画布这一格不写
   const parts = []; // 和 model 的 s 一一对应，存像素
   const ring = (x, y, a) => { if (!reduced) rg.push({ x, y, t: clock.now(), a }); };
   const dust = (x, y, k, w, hh) => {
@@ -186,9 +188,10 @@ function createOrder(o) {
       });
     }
     if (o.busyMs && did > 11) slow = mix(slow || (o.busyMs() - t0) / did, (o.busyMs() - t0) / did, 0.2);
-    if (!g.go && g.ph !== 'done') { if (busy) st.move(T); else st.rest(); }   // 灯牌自己偶尔打火，不算在动
+    if (!g.go && g.ph !== 'done') { const w = o.words && o.words(); if (busy) st.move(T); else st.rest(); bare = !busy && !!w && w.has(); if (w) { if (busy) w.lift(); else w.put(words(), () => clock.kick(tick)); } }   // 灯牌自己偶尔打火，不算在动
     if (m === 'cyber' && g.ph === 'play' && !reduced) busy = true;
     if (g.go || g.ph === 'done') {
+      bare = false;
       if (fuse(T) && g.ph !== 'done') model.done();
       return g.ph !== 'done' || busy;
     }
@@ -197,6 +200,20 @@ function createOrder(o) {
   }
 
   // ---- 画 ----
+  /** 停稳以后交给页面的字：位置照 strips.js 的 write()，再加上这一条现在歪了多少。工具会压到字的，都留在画布里 */
+  function words() {
+    if (g.ph !== 'play' || G.bare || pt.length || rg.length || g.s.some((s) => s.lift > 0.05 || s.a < 1)) return null;
+    const [, w, f] = /^(\d+) \S+ (.+)$/.exec(G.font);
+    const out = [];
+    g.s.forEach((s) => {
+      const L = G.L[s.i];
+      const x0 = LX + s.x + s.ox;
+      const y0 = s.y + s.oy - s.lift * (m === 'survival' ? 2 : 5);
+      const a = (h - L.length * G.lh) / 2 + S.ey(60) * 0.6;
+      L.forEach((t, k) => out.push({ t, x: x0 + G.tx, y: y0 + a + (k + 0.5) * G.lh + G.fs * 0.36, z: G.fs, f, w, c: K.text, r: s.r + s.tilt, at: [x0 + W / 2, y0 + h / 2] }));
+    });
+    return middle(f) === null ? null : out;
+  }
   function strip(s, T) {
     const p = parts[s.i];
     const lf = s.lift;
@@ -228,7 +245,7 @@ function createOrder(o) {
       }
       c.globalAlpha = s.a;
     }
-    c.drawImage(p.txt, -P, -P, w, hh);
+    if (!bare) c.drawImage(p.txt, -P, -P, w, hh);
     if (m === 'cyber' && lf > 0.01) {
       S.shape(c, h);
       c.lineWidth = 1.4;

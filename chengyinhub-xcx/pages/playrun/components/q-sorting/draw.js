@@ -10,6 +10,7 @@ const { SMALL } = require('../q-kit/break.js');
 const { skin } = require('../../skins/index.js');
 const { D, NAME, makeField, fillField, calm } = require('./layout.js');
 const { VS, source, LAYER, ROWS } = require('./glsl.js');
+const { middle } = require('../q-kit/words.js');
 
 const NEON = { default: '#ff3f6c', white: '#ff4f5e', blue: '#ff4f8b', red: '#ff7a2f', yellow: '#ff4d6d' };
 
@@ -152,7 +153,8 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
     return L.fold ? 26 * clamp((L.top + (L.bot - L.top - G.scroll) * G.zoom - L.fold) / 30) : 0;
   }
 
-  function paint(G) {
+  // bare：句子已经交给页面，画布这一格不写。纸本的箱名描粗过，页面描不了，一直留在画布里
+  function paint(G, bare) {
     if (G.fresh) {
       G.fresh = false;
       G.dirty = true;
@@ -193,13 +195,41 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
       S: [box.w * D, H * D], tp: G.dotR > 0.3 ? [G.dot[0] * D, (G.dot[1] - oy) * D] : [-600, -600],
       R: [L.sl * D, (L.top - oy) * D, (L.sr - L.sl) * D, (L.bot - L.top) * D],
       rw, pl: [G.dl[0] * D, G.dr[0] * D, G.dl[1] * D * (soft ? soft.slip : 1), G.dr[1] * D * (soft ? soft.slip : 1)],
-      uJ: soft ? soft.jag : 1, uV: dim(G) * k, uN: L.nm ? NAME.lit : 0,
+      uJ: soft ? soft.jag : 1, uV: dim(G) * k, uN: L.nm ? NAME.lit : 0, uH: bare ? [0, NAME.fat[T.look] ? 1 : 0] : [1, 1],
       T: (G.now - G.t0) % 60, I: G.I, lt: T.lt ? 1 : 0, uF: (G.fy - oy) * D, uE: G.fs / (G.maxLen || 1),
       uW: G.W1, uG: G.gold, uB: G.dotR * D, uP: G.reach * D, uC: G.gap,
       cp: vec(T.cp), ck: vec(T.ck), ca: vec(T.ca), cb: vec(T.cb), ct: vec(T.ct, T.tb),
     });
     plane.draw();
     gl.disable(gl.BLEND);
+  }
+
+  /** 停稳以后交给页面的字，照 writeText() 和着色器里字的颜色。末世的字是刻出来的，留着；纸比屏幕长、在滚的也留着 */
+  function words(G) {
+    const { L } = G;
+    const mid = middle(L.face);
+    if (!gl || T.look === 'survival' || mid === null || G.ph !== 'draw' || G.I < 1 || G.swap != null || G.scroll || L.tall || L.fold || L.rows.some((r) => r.hot > 0.01)) return null;
+    // 着色器里字最后是什么颜色：相纸是底色的 0.82，灯牌是灰白压暗一截，纸本是墨
+    const cp = hex(T.cp);
+    const ck = hex(T.ck);
+    const lit = T.look === 'stardust' ? [0.82, 0.91] : [0, 0];
+    const wall = [0.86, 0.88, 0.9];
+    const tone = (name) => {
+      if (T.look === 'paper') return T.ck;
+      if (T.look === 'stardust') return `rgb(${cp.map((v) => Math.round(v * lit[name] + 6)).join(',')})`;
+      const n = name * 0.5;
+      return `rgb(${wall.map((v, i) => Math.round(255 * mix(v, ck[i] / 255, n) * 0.92 * (0.72 + mix(0.16, 0.28, n) * 0.9))).join(',')})`;
+    };
+    // 贴图里的字落在整像素上，纸在画布里也取整过：照着取，才不会差一个像素
+    const k = st.dpr;
+    const p = place(G);
+    const top = box.y + (canvas.height - Math.round((box.h - p.y - p.h) * k) - Math.round(p.h * k)) / k;
+    const out = [];
+    const say = (t, x, y, f, name) => { const [, w, z, face] = /^(\S+) ([\d.]+)px (.+)$/.exec(f); out.push({ t, x, y: top + Math.round((y - sheet.oy + mid * z) * k) / k, z: Number(z), f: face, w, c: tone(name), a: T.look === 'paper' ? 0.99 : 1 }); };
+    const lh = L.lh || 1.4;
+    L.rows.forEach((r) => r.L.forEach((t, i) => say(t.trim(), r.cx - r.w / 2 + r.off, r.y0 + (i + 0.5) * L.s * lh, `500 ${L.s}px ${L.face}`, 0)));
+    if (L.nm && !NAME.fat[T.look]) L.nm.hl.forEach((h, k) => h.L.forEach((q, i) => { const t = q.trim(); say(t, k ? L.sr - 18 - measure(L.nm.hf, t) : L.sl + 18, L.top + L.nm.y + i * L.nm.pitch, L.nm.hf, 1); }));
+    return out;
   }
 
   // 把现在这一帧存下来。换成新的一张以后它还要垫着淡下去
@@ -313,6 +343,8 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
   return {
     flat: !gl,
     paint,
+    words,
+    idle: (now) => st.idle(now),
     move: (now) => st.move(now),
     rest: () => st.rest(),
     layer: keepLayer,

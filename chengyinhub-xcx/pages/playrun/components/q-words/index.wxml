@@ -1,0 +1,4 @@
+<view class="qw {{on ? 'is-on' : ''}}" aria-hidden="true">
+  <view wx:for="{{lines}}" wx:key="k" class="qw__line" style="{{item.css}}">{{item.t}}</view>
+  <view wx:if="{{face}}" class="qw__rule" style="{{face}}"><view class="qw__em">国</view><view class="qw__foot" /></view>
+</view>

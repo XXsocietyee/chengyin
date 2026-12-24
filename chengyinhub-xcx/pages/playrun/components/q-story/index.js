@@ -110,7 +110,7 @@ Component({
         const { m, pen } = this;
         if (!m || !pen) return false;
         const go = m.step(dt, now);
-        if (this.m === m && m.z.st !== 'over') { if (go) this.st.move(now); else this.st.rest(); pen.paint(m.z, now); }
+        if (this.m === m && m.z.st !== 'over') { const { z } = m, idle = z.st === 'go' && !z.dn && !z.auto && !z.lure && !z.pt.length && z.m.o.every((r) => r.s <= r.lo + 0.5); if (!go) this.st.rest(); else if (idle) this.st.idle(now); else this.st.move(now); pen.paint(m.z, now); }
         return go && this.m === m;
       };
       this.clk.kick(this.loop);

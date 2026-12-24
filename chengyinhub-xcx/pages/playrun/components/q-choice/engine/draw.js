@@ -1,11 +1,12 @@
 'use strict';
 // 画。o = { gl, make2d(w,h)→{canvas,ctx}, look, pal, dice, W, top, H, k }
 //   画布盖住 top～H 这一段，宽 W；k 是字的贴图几倍，画布自己几倍不用管。着色器里的坐标一律是页面像素 × 2。
-const { noise, hex, mixHex } = require('../../q-kit/u.js');
+const { noise, hex, mix, mixHex } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { colors } = require('../../q-kit/colors.js');
 const pen = require('../../q-kit/pen.js');
 const { blur } = require('../../q-kit/mat.js');
+const { middle } = require('../../q-kit/words.js');
 const { VERT, frag } = require('./shaders.js');
 
 const D = 2;   // 着色器里的单位，不是倍数
@@ -34,7 +35,7 @@ function createDraw(o) {
   const nz = noise();
   const grain = new Uint8Array(nz.n * nz.n * 2);
   for (let i = 0; i < nz.fb.length; i += 1) { grain[i * 2] = nz.fb[i] * 255; grain[i * 2 + 1] = nz.wn[i] * 255; }
-  const maps = { M: tex(gl), B: tex(gl), N: tex(gl, { w: nz.n, h: nz.n, data: grain, fmt: gl.LUMINANCE_ALPHA }, { repeat: true }) };
+  const maps = { M: tex(gl), B: tex(gl), O: tex(gl, { w: 1, h: 1, data: new Uint8Array(4) }), N: tex(gl, { w: nz.n, h: nz.n, data: grain, fmt: gl.LUMINANCE_ALPHA }, { repeat: true }) };
 
   /** 把每一句的字画成贴图：清楚的一张，糊开的两层放在小图里 */
   function ink(g) {
@@ -70,7 +71,8 @@ function createDraw(o) {
   const sl = new Float32Array(32);
   const st = new Float32Array(32);
   const pl = new Float32Array(8);
-  function paint(g, height) {
+  // bare：字已经交给页面，画布这一格不写
+  function paint(g, height, bare) {
     const c0 = Math.floor(g.rows[0].y0 - g.EDGE - 26);   // 原型画布从这里开始
     const y = (v) => (v - c0) * D;
     const { n, EDGE } = g;
@@ -90,7 +92,7 @@ function createDraw(o) {
     st[n * 4 + 4] = 2;
     prog.use();
     uniforms(gl, prog, {
-      M: maps.M.bind(0), B: maps.B.bind(1), N: maps.N.bind(2),
+      M: (bare ? maps.O : maps.M).bind(0), B: maps.B.bind(1), N: maps.N.bind(2),
       S: [W * D, tall * D], Z: (c0 - o.top) * D, R: [(12 + inset) * D, y(g.y0), (W - 24 - inset * 2) * D, (g.y1 - g.y0) * D], J: [y(g.jaw[0]), y(g.jaw[1]), 0, 0], sl, st, pl,
       P: [g.stretch, (g.mid ? W / 2 : g.left || 44) * D, g.spill],
       T: g.time || 0, I: g.shown, lt: c.lt ? 1 : 0, sz: Math.min(1, Math.max(0, (g.plan.z - 12) / 24)), W: g.glow, K: g.press, A: Math.min(1, g.dust),
@@ -101,7 +103,26 @@ function createDraw(o) {
     plate.draw();
   }
 
+  /** 停稳以后交给页面的字，照 ink() 和着色器里墨的深浅。城市的字是一根根灯管，页面写不出来 */
+  function words(g) {
+    if (mat === 'cyber' || g.state || g.over || g.shown < 1 || g.rows.some((q) => q.s > 0 || q.k !== 1 || (q.fail > 0 && q.fail < 1))) return null;
+    const sz = Math.min(1, Math.max(0, (g.plan.z - 12) / 24));
+    const out = [];
+    g.rows.filter((q) => !q.fail).forEach((q) => {
+      const pull = (q.pull || 0) * (g.out || 0);
+      const a = Math.min(1, mix(0.94 - 0.22 * sz, 1.08, Math.min(1, pull / 30))) * 0.95;
+      let y = q.cy - q.h / 2;
+      q.lines.forEach((l) => {
+        const [, w, f] = /^(\d+) \S+ (.+)$/.exec(font(l.z, l.big));
+        out.push({ t: l.t, x: (g.mid ? (W - l.w) / 2 : g.left || 44) + pull, y: y + l.h * (l.big ? 0.8 : 0.74), z: l.z, f, w, c: c.k, a });
+        y += l.h;
+      });
+    });
+    return out.some((l) => middle(l.f) === null) ? null : out;
+  }
+
   return {
+    words,
     colors: c,
     ink,
     paint,

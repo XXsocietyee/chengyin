@@ -1,5 +1,6 @@
 <view wx:if="{{show && data}}" class="qc {{gl ? '' : 'is-plain'}}" style="{{ink}}">
   <canvas wx:if="{{gl}}" type="webgl" class="qc__cv" style="{{cv}}" />
+  <q-words wx:if="{{gl}}" id="words" />
   <view wx:if="{{gl}}" class="qc__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />
   <block wx:if="{{gl}}" wx:for="{{rows}}" wx:key="id">
     <view class="qc__key" style="{{item.box}}" data-i="{{index}}" bindtap="onPick" aria-role="button" aria-label="{{item.name}}" aria-disabled="{{item.gone}}" />

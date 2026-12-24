@@ -72,6 +72,7 @@ Component({
           busy: (on) => { if (this.on) this.triggerEvent('busy', { on }); },
           count: (n) => { this.say(`连上 ${n} 对`); this.triggerEvent('step', { n, total: q.left.length }); },
           moved: () => this.names(),
+          words: () => this.selectComponent('#words'), top,
         });
       } catch (_) { if (gl) flat(); return; }   // 着色器没编过
       const r = this.data.receipt || {};

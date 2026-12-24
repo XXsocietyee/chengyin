@@ -63,7 +63,7 @@ Component({
       const p = this.properties;
       this._data = d;
       this._e = createEngine({
-        canvas: c.canvas, area: p.area, look: p.look, pal: p.pal, dice: p.dice, reduced: p.reduced, data: d, receipt: fix(p.receipt), flat: this.data.flat, kept: this._kept,
+        canvas: c.canvas, area: p.area, look: p.look, pal: p.pal, dice: p.dice, reduced: p.reduced, data: d, receipt: fix(p.receipt), flat: this.data.flat, kept: this._kept, words: () => this.selectComponent('#words'),
         on: {
           answer: (answer) => this.triggerEvent('answer', { answer }),
           step: (s) => this.triggerEvent('step', s),

@@ -49,7 +49,7 @@ async function open(b, { xcx = HERE, kind, look, dpr = 3, w = 390, h = 844, kit,
   S.move = async (q, ms, lazy) => { const a = S.at, n = Math.max(1, Math.round(ms / 16)); for (let i = 1; i <= n; i += 1) { S.at = [a[0] + (q[0] - a[0]) * i / n, a[1] + (q[1] - a[1]) * i / n]; await page.evaluate((p) => FN.move(p), S.at); await S.go(16, lazy); } };
   S.pic = (clip) => page.screenshot(clip ? { clip } : {});
   /** 走到停稳：进场那几秒不真画，停下来再真画一遍 */
-  S.rest = async (ms = 4200) => { await S.go(['spell', 'choice-dot', 'order'].includes(name) ? 1500 : ms - 900, true); await S.go(['spell', 'choice-dot', 'order'].includes(name) ? ms - 1500 : 900, name !== 'spell'); await S.kick(); await S.go(80); };
+  S.rest = async (ms = name === 'sorting' ? 9000 : 4200) => { await S.go(['spell', 'choice-dot', 'order'].includes(name) ? 1500 : ms - 900, true); await S.go(['spell', 'choice-dot', 'order'].includes(name) ? ms - 1500 : 900, name !== "spell"); await S.kick(); await S.go(80); };
   return S;
 }
 module.exports = { HERE, LOOKS, KINDS, real, launch, open };

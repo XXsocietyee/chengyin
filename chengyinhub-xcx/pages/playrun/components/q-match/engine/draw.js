@@ -3,6 +3,7 @@
 const { hex, mixHex, noise, smooth } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { shot } = require('../../q-kit/shot.js');
+const { middle } = require('../../q-kit/words.js');
 const { colors } = require('../../q-kit/colors.js');
 const pen = require('../../q-kit/pen.js');
 const { VS, frag } = require('./glsl.js');
@@ -64,6 +65,8 @@ function openGl(o) {
     tex(gl, { w: 1024, h: 1, data: edges(C.mat, H, R1 + 52), fmt: LA }),
   ];
   Tx.forEach((t, i) => t.bind(i));
+  const none1 = tex(gl);
+  none1.set({ w: 1, h: 1, data: new Uint8Array(2), fmt: LA }, 3);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(0, 0, 0, 0);
@@ -83,7 +86,19 @@ function openGl(o) {
   const none = { R: 0, near: 0, bad: 0, bl: 0, wet: 0, ts: 0, cy: H / 2, fl: 1, mode: 0 };
 
   return {
-    paint(m) {
+    /** 停稳以后交给页面的字。末世的字是刻出来的、相纸一直轻轻漂着，都留在画布里；连上过的行墨色变了，也留着 */
+    words({ g }, top) {
+      const mid = middle(C.face);
+      if ((C.mat !== 'paper' && C.mat !== 'cyber') || mid === null || g.al < 1 || g.fin || g.ox || g.lx || g.R.some((r) => r.t || r.bad) || g.S.some((s) => s.up || s.fade < 1 || s.al < 1)) return null;
+      const f = A.F;
+      const out = [];
+      const say = (n, x, y, more) => f.l[n].forEach((t, k) => out.push(Object.assign({ t, x: x - (C.mat !== 'cyber' && /^[「『（《“‘]/.test(t) ? f.z * 0.46 : 0), y: top + o.y + y + H / 2 + (k - (f.l[n].length - 1) / 2) * f.lh + f.z * 0.05 + mid * f.z, z: f.z, f: C.face, w: 500, c: C.mat === 'cyber' ? P.ci : C.k, a: 0.85 }, more)));
+      g.R.forEach((r, k) => say(k, X0 + f.pad, k * H));
+      g.S.forEach((s) => say(N + s.i, o.xs + 19 + s.x, s.y, { r: s.r, at: [o.xs + o.side.rw / 2 + s.x, top + o.y + s.y + H / 2] }));
+      return out;
+    },
+    paint(m, bare) {
+      uniforms(gl, prog, { X: bare ? 3 : 1 });
       const { g } = m;
       const z = g.R.map((r) => m.look(r));
       const oy = o.y * D;
@@ -125,7 +140,7 @@ function openGl(o) {
     },
     shot: (b) => shot(st, b),
     lines: A.F,
-    free() { Tx.forEach((t) => t.free()); q.free(); prog.free(); },
+    free() { Tx.concat(none1).forEach((t) => t.free()); q.free(); prog.free(); },
   };
 }
 

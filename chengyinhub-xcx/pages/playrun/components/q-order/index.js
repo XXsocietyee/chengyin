@@ -91,7 +91,7 @@ Component({
         return;
       }
       this.game = createOrder({
-        canvas: cv.canvas, look, pal, dice, reduced, area, data, solved, busyMs: Date.now,
+        canvas: cv.canvas, look, pal, dice, reduced, area, data, solved, busyMs: Date.now, words: () => this.selectComponent('#words'),
         order: done.length ? done : kept || toList(data.lastOrder).map(String),
         on: (name, detail) => this.hear(name, detail),
       });

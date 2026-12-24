@@ -10,7 +10,7 @@ const ROOM = 30;      // 画布比能用的地方往上多出这么多：影子�
 
 /**
  * o = { st, clock, look, pal, reduced, step, left:[字], right:[字], W, H 能用到画布里多低, rand,
- *       answer([[行, 条]…]) settle({ok, at, image, box}) feel(name) busy(on) count(n) moved() }
+ *       answer([[行, 条]…]) settle({ok, at, image, box}) feel(name) busy(on) count(n) moved(), words() → 页面上写字的那一层，没有就都由画布写，top 画布的上沿在屏幕哪一行 }
  */
 function open(o) {
   const { st, clock } = o;
@@ -48,8 +48,12 @@ function open(o) {
     if (dead) return false;
     const go = m.step(dt, now);
     if (dead) return go;
-    if (go) st.move(now); else st.rest();
-    pen.paint(m);
+    // 相纸停着也一直轻轻漂：没人碰的时候照停稳了画
+    const calm = !go || (mat === 'stardust' && m.g.al === 1 && !m.g.fin && m.g.R.every((r) => !r.t) && m.g.S.every((s) => !s.up && Math.abs(s.vx) < 1 && Math.abs(s.vy) < 4));
+    if (go) { if (calm) st.idle(now); else st.move(now); } else st.rest();
+    const w = o.words && o.words();
+    pen.paint(m, !go && w && w.has());
+    if (w) { if (!go && pen.words) w.put(pen.words(m, o.top), kick); else w.lift(); }
     return go;
   }
   kick();
