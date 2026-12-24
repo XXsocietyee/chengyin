@@ -1,4 +1,4 @@
-// 一块画布，浏览器和微信同一套写法。大小走 playrun/core/canvas.js（单边 ≤ 1365）。
+// 一块画布，浏览器和微信同一套写法。大小走 playrun/core/canvas.js。
 const { sizeCanvas, freeCanvas } = require('../../core/canvas.js');
 
 // 截图和检查时在浏览器里跑：从画布节点自己身上找到网页，小程序里一直是空的
