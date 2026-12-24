@@ -172,7 +172,7 @@ Component({
       const swift = tale === 'ink' || tale === 'last'; this._tale = tale; clearTimeout(this._end); this.setData({ out: true, slow: tale === 'wait', swift }); if (tale === 'wait') return;
       if (swift) this._later(() => this._strip(), 200); this._end = this._later(() => this._free(), 460);
     },
-    _strip() { const s = this._s, c = this._cv; if (!s || this._bare) return; this._bare = true; s.bare(); this._clock.use(canvasClock(null)); this._cv = null; if (this._lit) { this._lit.free(); this._lit = null; } this.setData({ cvs: [], flat: false }); if (c) freeCanvas(c); this.fireAct('bare'); },
+    _strip() { const s = this._s, c = this._cv; if (!s || this._bare) return; this._bare = true; s.bare(); this._clock.use(canvasClock(null)); this._cv = null; if (this._lit) { this._lit.free(); this._lit = null; } this.setData({ cvs: [], flat: false }); if (c) freeCanvas(c); this.fireAct('die-canvas-freed'); },
     _free() {
       this._opening = false; this._said = null; this._parked = ''; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout); const s = this._s, c = this._clock; this._s = this._clock = this._cv = null; this._out = this._bare = false; this._tale = '';
       if (this._lit) { this._lit.free(); this._lit = null; } if (s) { s.free(); if (this.data.live) this.setData({ live: false, out: false, back: false, cvs: [] }); } if (c) c.free();

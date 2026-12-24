@@ -303,7 +303,7 @@ const ACT = {
   // 问了一句：这一句带不带东西由服务器说
   'pet.ask': (s, p) => send(s, 'ask', { stop: p.stop, i: p.i }),
   refresh: (s) => { s.dirty = true; },
-  bare: (s) => { if (s.tale) s.bare = true; },   // run-duel：大骰子那块画布收掉了
+  'die-canvas-freed': (s) => { if (s.tale) s.bare = true; },   // run-duel 说的：大骰子那块画布已经还掉（1×1），可以建别的画布了
   close: (s) => { if (s.scene === 'book') shutBook(s); else if (s.scene === 'quiz' && !s.step) s.step = 'back'; }, // 先倒着收回去，收完说 gone
   gone: (s) => { if (s.scene === 'quiz' && s.step === 'back') shutQuiz(s); },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) { if (hasBook(s)) s.tell.push({ type: 'tale-done', payload: {} }); else go(s, 'passport'); } }, // 收下以后去哪由故事页定，见 play-order.js
