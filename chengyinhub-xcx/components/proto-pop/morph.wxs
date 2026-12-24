@@ -263,11 +263,10 @@ function shClip(inst, closing, k, c) {
   inst.requestAnimationFrame(function () { shTick(inst); });
 }
 
-function flatTick(inst) {
-  var m = inst.getState().m;
-  if (!m || !m.live || m.kind !== 'flat') return;
-  if (vt(m) - m.t0 >= 120) { m.live = false; inst.addClass('shm-in'); return; }
-  inst.requestAnimationFrame(function () { flatTick(inst); });
+function flatTick(inst, m) {
+  if (!m.live) return;
+  if (vt(m) - m.t0 >= 120) { m.live = false; inst.addClass('shm-in'); }
+  else inst.requestAnimationFrame(function () { flatTick(inst, m); });
 }
 
 /* change:cmd 挂在底部卡 .sh 上 */
@@ -277,11 +276,9 @@ function sheetCmd(nv, ov, owner, inst) {
   var st = inst.getState();
   var ds = inst.getDataset() || {};
   var rm = truthy(ds.rm);
-  if (c.op === 'flat') {   /* 开了掷骰的底部卡:外形一步到位,内容先淡下去,120ms 后清出来(前半段在 sheet/index.wxss 的 .is-dice) */
-    st.flat = true;
-    if (rm) { inst.addClass('shm-in'); return; }
-    st.m = { live: true, kind: 'flat', t0: now(), sc: scaleOf(inst) };
-    inst.requestAnimationFrame(function () { flatTick(inst); });
+  if (c.op === 'flat') {   /* 掷骰:外形不动,只清内容 */
+    st.flat = st.m = { live: true, t0: rm ? -1e9 : now(), sc: scaleOf(inst) };
+    flatTick(inst, st.m);
   } else if (c.op === 'open') {
     st.from = null; st.ty = null; st.clip = '';
     if (rm) { inst.addClass('shm-in'); shPaint(inst, st); return; }

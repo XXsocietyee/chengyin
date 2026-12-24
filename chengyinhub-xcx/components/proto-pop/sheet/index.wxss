@@ -91,12 +91,12 @@
 .sh--neutral.shl--cyber .sh__k { color: #FFFFFF; letter-spacing: 2.76rpx; font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
 
 /* ---------- 开了掷骰的主题(look-dice,由 look 带进来):照网页量的数 ---------- */
-.is-dice.shw { transition-duration: calc(.35s*var(--ms,1)); } /* 网页开、收都是 .35s,开的时候晚 30ms */
-.is-dice.shw.is-on { transition-delay: calc(.03s*var(--ms,1)); }
-.is-dice .sh.shm > .sh__g, .is-dice .sh.shm > .sh__b { filter: none; opacity: 1; transition: filter calc(.32s*var(--ms,1)) ease-out, opacity calc(.22s*var(--ms,1)); } /* 就位时是清楚的,先淡下去再清出来 */
-.is-dice .sh.shm > .sh__g { opacity: .18; } /* 横条淡进来以后是实的:网页 .sh.shm.shm-in>* */
-.is-dice .sh.shm.is-ready > .sh__g, .is-dice .sh.shm.is-ready > .sh__b { filter: blur(11.54rpx); opacity: 0; } /* ds-ok 原型 6px */
-.is-dice .sh.shm.is-ready.shm-in > .sh__g, .is-dice .sh.shm.is-ready.shm-in > .sh__b { filter: none; opacity: 1; }
+.is-dice.shw { transition-duration: calc(.35s*var(--ms,1)); }
+.is-dice.shw.is-on { transition-delay: 30ms; }
+.is-dice .sh.shm > .sh__g, .is-dice .sh.shm > .sh__b { filter: none; opacity: 1; transition: filter calc(.32s*var(--ms,1)) ease-out, opacity calc(.22s*var(--ms,1)); }
+.is-dice .sh.shm > .sh__g { opacity: .18; }
+.is-dice .sh.is-ready > .sh__g, .is-dice .sh.is-ready > .sh__b { filter: blur(11.54rpx); opacity: 0; } /* ds-ok */
+.is-dice .sh.is-ready.shm-in > .sh__g, .is-dice .sh.is-ready.shm-in > .sh__b { filter: none; opacity: 1; }
 .look-dice .sh__in { padding-bottom: 58rpx; } /* ds-ok 原型 .sh__b 30px。卡底离屏 8,合起来 38,已经让过 34 的底部安全区,不再加一遍 */
 /* 纸本:毛边画在 .sh 的背景图里(deckle.js sheetUrl),纸纹往里收 3px 盖在上面,托起的影子改由 .sh 自己投 */
 .sh.look-dice.sh--paper { background-size: 100% 100%; background-repeat: no-repeat; box-shadow: 0 0 62rpx -12rpx var(--lkp-lift, rgba(40,24,6,.34)); } /* ds-ok */

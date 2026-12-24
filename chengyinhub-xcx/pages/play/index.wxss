@@ -2411,9 +2411,8 @@ page { background: var(--cy-color-bg-page); }
 .play.look--survival .chfull.is-proto .look-tex { background: none; box-shadow: none; }
 /* AU-06 故事页返回圆钮(原型 .tophd > .cb:左 16px、与微信胶囊同一行、42px 玻璃圆;纸本米白、城市切角) */
 .rd-back { position: fixed; z-index: 106; }
-/* 掷骰局:面板开着时返回钮在暗幕底下(网页 .shw 盖着 .tophd)。Skyline 里 .rd-back 在根上,.play 里的暗幕压不住它,所以顶栏里另有一颗 .rd-low 接替;收起时等暗幕淡完(.38s)再换回来 */
+/* 掷骰局:面板开着时返回钮在暗幕底下(网页 .shw 盖着 .tophd)。Skyline 里 .rd-back 在根上,.play 里的暗幕压不住它,所以顶栏里另有一颗 .rd-low 接替(上面那颗让开写在行内);收起时等暗幕淡完(.38s)再换回来 */
 .rd-back.look-dice { transition: transform .12s, opacity 0s .38s; }
-.rd-back.is-low { opacity: 0; transition: none; pointer-events: none; }
 .rd-low { position: absolute; z-index: 5; opacity: 0; transition: opacity 0s .38s; pointer-events: none; }
 .rd-low.is-on { opacity: 1; transition: none; }
 /* 角色钮:强调色实心圆,里面是角色名第一个字(原型 .cb__av 19px 标题字体) */

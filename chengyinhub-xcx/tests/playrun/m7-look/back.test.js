@@ -9,7 +9,7 @@ const TOP = tag('rd-back'), LOW = tag('rd-low'), has = (t, d, c) => fill(at(t, '
 const rule = (css, sel) => { const m = css.split('\n').find((l) => l.startsWith(sel + ' {')); assert.ok(m, sel); return m }
 
 test('面板开着：上面那颗让开，暗幕底下那颗接替；收了就换回来', async (t) => {
-  const w = await open({ rolls: [15] }); t.after(() => w.close()); await opening(w); const d = () => w.page.data, look = () => [has(TOP, d(), 'is-low'), shown(d()) && has(LOW, d(), 'is-on')]
+  const w = await open({ rolls: [15] }); t.after(() => w.close()); await opening(w); const d = () => w.page.data, look = () => [fill(at(TOP, 'style'), d()).includes('opacity:0;pointer-events:none;transition:none;'), shown(d()) && has(LOW, d(), 'is-on')]
   assert.deepEqual(look(), [false, false])
   for (const [on, off] of [['openThemeBackpack', 'closeThemeBackpack'], ['openClueDrawer', 'closeClueDrawer'], ['openEvidenceCards', 'closeEvidenceCards'], ['toggleSessionTools', null]]) {
     w.page[on](); assert.deepEqual(look(), [true, true], on)
@@ -21,7 +21,7 @@ test('面板开着：上面那颗让开，暗幕底下那颗接替；收了就�
 
 test('两颗在同一个地方、同一套样子；底下那颗不接手指', () => {
   assert.match(at(LOW, 'class'), /^rd-low cyb cyb--at \{\{lookClass\}\}/); for (const s of ['top:{{chrome.backMid}}px', "dice.backFx || ''"]) for (const t of [TOP, LOW]) assert.ok(at(t, 'style').includes(s), s)
-  assert.doesNotMatch(LOW[1], /bind|catch/); assert.match(rule(CSS, '.rd-back.is-low'), /opacity: 0;.*pointer-events: none/); assert.match(rule(CSS, '.rd-low'), /position: absolute;.*opacity: 0;.*pointer-events: none/)
+  assert.doesNotMatch(LOW[1], /bind|catch/); assert.match(rule(CSS, '.rd-low'), /position: absolute;.*opacity: 0;.*pointer-events: none/)
   // 在故事页里（.chfull 106），面板的暗幕（107）盖得住；根上那颗 Skyline 里盖不住
   assert.ok(WXML.indexOf('class="rd-low') < WXML.indexOf('<include src="play-tools.wxml"')); assert.match(SHEET, /^\.shw \{[^}]*z-index: 107;/m)
 })
