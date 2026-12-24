@@ -35,7 +35,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * <ul>
  *   <li>自由探索(探店日)且不是纯内容探索:站点与通关由章节核销判定({@code PerkLedgerServiceImpl.isExploreCompleted}),
  *       与验证方式无关;调用方传 {@code stopsCompleteByRedemption=true}。纯内容探索要每个玩法站 status=1,照样拒绝。</li>
- *   <li>组队通用任务路线({@code gameplayRuntime.runtimeScope=TEAM})上被任务引用的站:由工作人员/核销到达加任务玩法结算。</li>
+ *   <li>组队通用任务路线({@code gameplayRuntime.runtimeScope=TEAM})上被任务引用、且没有承接商家的站:开局成为主办站
+ *       ({@code GameSessionRuntimeMapper.insertStationsFromTopic} 的 HOST_NODE),由工作人员确认到达
+ *       ({@code GameSessionRuntimeServiceImpl.requireHostArrival})后按任务玩法结算。商家站要玩家到店签到,传感器站签不了,照样拒绝。</li>
  * </ul>
  * 个人通用任务路线上的这类站没有到达来源(扫码/GPS 都先被拒),任务开不了局,也照样拒绝,虽然问答判据跳过这类路线。
  * 拍照滤镜(method 2 + sensorType)与高级玩法里的小游戏(quietHold、reaction 等)不在此列。
@@ -132,13 +134,14 @@ public final class AnswerableStopRule {
         List<PublicationProblem> problems = new ArrayList<PublicationProblem>();
         for (JsonNode station : frozen.path("routeStations")) {
             long nodeId = station.path("nodeId").asLong();
+            boolean hostQuestStop = teamQuestNodes.contains(nodeId) && station.path("merchantMemberId").asLong(0) <= 0;
             String field = "nodes[nodeId=" + nodeId + "].template";
             JsonNode answer = answers.path(String.valueOf(nodeId));
             String message = taskRoute ? null : refusal(station.path("nodeName").asText(null), nodeId,
                     answer, frozen.path("nodeConfigs").path(String.valueOf(nodeId)));
             if (message != null) {
                 problems.add(PublicationProblem.at(CODE, nodeId, field, message));
-            } else if (!stopsCompleteByRedemption && !teamQuestNodes.contains(nodeId) && appSensor(answer)) {
+            } else if (!stopsCompleteByRedemption && !hostQuestStop && appSensor(answer)) {
                 problems.add(PublicationProblem.at(CODE_NOT_COMPLETABLE, nodeId, field,
                         label(station.path("nodeName").asText(null), nodeId) + "是 App 传感器挑战，现在无法完成，请换成别的玩法"));
             }

@@ -242,11 +242,14 @@ class AnswerableStopRuleTest {
         assertEquals(SENSOR, AnswerableStopRule.problems(frozen).get(0).getMessage(), "不被任务引用的站同样完成不了");
     }
 
-    /** 组队通用任务:被任务引用的站由工作人员/核销到达加任务玩法结算,放行;没被引用的站完成不了,拒绝。 */
+    /** 组队通用任务:被任务引用的无商家站开局是主办站,工作人员确认到达后按任务结算,放行;商家站与没被引用的站完成不了,拒绝。 */
     @Test void teamTaskRouteAllowsOnlySensorStopsThatAQuestUses() throws Exception {
         ObjectNode frozen = route(sensor("steps"));
         frozen.with("themeConfig").set("gameplayRuntime", JSON.readTree("{\"runtimeScope\":\"TEAM\",\"quests\":[{\"questKey\":\"q1\",\"nodeId\":31}]}"));
         assertTrue(AnswerableStopRule.problems(frozen).isEmpty());
+        ((ObjectNode) frozen.path("routeStations").get(0)).put("merchantMemberId", 80);
+        assertEquals(SENSOR, AnswerableStopRule.problems(frozen).get(0).getMessage(), "商家站要玩家到店签到");
+        ((ObjectNode) frozen.path("routeStations").get(0)).remove("merchantMemberId");
         frozen.with("themeConfig").set("gameplayRuntime", JSON.readTree("{\"runtimeScope\":\"TEAM\",\"quests\":[{\"questKey\":\"q1\",\"nodeId\":99}]}"));
         assertEquals(SENSOR, AnswerableStopRule.problems(frozen).get(0).getMessage());
     }
