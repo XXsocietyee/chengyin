@@ -82,8 +82,21 @@ test('三套：不画，直接铺取下来的那一张，和掷骰同一个地�
     const n = log.set; back.sync(); await tick(); assert.equal(log.set, n, '重读一次不重写')
   }
 })
-test('没取到（断网）：照老办法画；城市留着街景；走了以后晚到的不要', async () => {
-  const a = await pic('SURVIVAL', 'RED', null); assert.equal(a.log.made.length, 1); assert.equal(a.page.data.worldBg, 'wxfile://tmp/1.jpg'); assert.equal(a.page.data.worldFit, undefined)
-  const b = await pic('CYBER', 'RED', null); assert.equal(b.log.made.length, 0); assert.equal(b.page.data.lookCity, 'street.jpg')
-  const old = store.get; let give = null; store.get = () => new Promise((r) => { give = r }); const c = rig({ look: { palette: 'RED' } }); c.back.sync(); await tick(); c.back.free(); give('late'); await tick(); store.get = old; assert.equal(c.page.data.worldBg, '')
+test('没到、断网：先垫包里的小图，封面一刻都不露；走了以后晚到的不要', async () => {
+  const old = store.get, base = global.wx, tiny = 'data:image/webp;base64,AAAA'
+  for (const l of ['STARDUST', 'PAPER', 'SURVIVAL', 'CYBER']) {
+    let give = null; store.get = () => new Promise((r) => { give = r }); const c = rig({ look: { style: l, palette: 'RED' } }); c.page.data.lookCity = 'cover-ff00ff.jpg'
+    wx.getFileSystemManager = () => ({ readFile: (o) => { assert.match(o.filePath, /-red-s\.webp$/); o.success({ data: 'AAAA' }) } })
+    c.back.sync(); await tick(); assert.equal(c.page.data.worldBg, tiny); assert.equal(c.page.data.lookCity, ''); assert.equal(c.back.mid.length, 3)
+    give(null); await tick(); assert.equal(c.page.data.worldBg, tiny); assert.equal(c.log.made.length, 0)
+    const n = c.log.set; c.back.sync(); await tick(); give('wxfile://late.webp'); await tick(); assert.equal(c.page.data.worldBg, 'wxfile://late.webp', '下次再来能取到'); assert.ok(c.log.set > n)
+    const d = rig({ look: { style: l, palette: 'BLUE' } }); wx.getFileSystemManager = () => ({ readFile: (o) => o.fail() }); d.back.sync(); await tick(); d.back.free(); give('late'); await tick(); assert.equal(d.page.data.worldBg, '')
+  }
+  store.get = old; global.wx = base
+})
+test('真故事页，城市，主题有封面：从头到尾没有一次把封面写进底图', async () => {
+  const PINK = 'https://cover.local/ff00ff.png', w = await open({ dice: true, look: { style: 'CYBER', palette: 'DEFAULT' }, body: (d) => { d.topicCover = PINK; d.chapters.forEach((c) => { c.cover = PINK }) } }), seen = [], set = w.page.setData
+  w.page.setData = (p, cb) => { ['lookCity', 'worldBg'].forEach((k) => { if (k in p) seen.push(p[k]) }); set.call(w.page, p, cb) }
+  await w.enter(); await sleep(120); w.page._stationImageCtx = { cover: PINK, topicCover: PINK, imgUrl: PINK }; w.page._syncCityFrame(); await sleep(60)
+  assert.ok(seen.every((u) => !String(u).includes('ff00ff')), seen.join()); assert.equal(w.page.data.lookCity, ''); w.close()
 })
