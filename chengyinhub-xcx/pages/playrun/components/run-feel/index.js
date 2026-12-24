@@ -81,7 +81,7 @@ Component({
     },
     _icons(n, pop) { return Array.from({ length: this._n }, (_, i) => ({ i, on: i < n, pop: i === pop })); },
     _open(box, b, cb) {
-      const no = this._try = (this._try || 0) + 1, dpr = fitScale(box.w, box.h, Math.min(2, this._dpr));   // 原型就是 2 倍
+      const no = this._try = (this._try || 0) + 1, dpr = fitScale(box.w, box.h, this._dpr);
       const use = cv => { cv.width = Math.floor(box.w * dpr); cv.height = Math.floor(box.h * dpr); if (cv !== this._cv) this._fast = canvasClock(cv); this._cv = cv; cb({ ctx: cv.getContext('2d'), px: this._s * dpr }); };
       this.setData({ box }, () => {
         if (!this._on || no !== this._try) return;
