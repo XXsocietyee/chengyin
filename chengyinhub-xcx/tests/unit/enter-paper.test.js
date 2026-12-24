@@ -1,0 +1,74 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '../..');
+const DIR = path.join(ROOT, 'subpackagePass/enter');
+const T = require(path.join(DIR, 'paper-time.js'));
+const P = require(path.join(DIR, 'paper.js'));
+const FILES = fs.readdirSync(DIR).filter((f) => /^paper.*\.js$/.test(f));
+
+// 假画布：记下每一次绘制时用的是哪段程序、哪块网格、镜头和灯是多少
+function fakeGl() {
+  let prog = null, buf = null, src = ''; const draws = [], live = new Set(), state = new Map();
+  const base = {
+    getExtension: () => ({}), createShader: () => ({ src: '' }), shaderSource: (s, t) => { s.src = t; }, createProgram: () => ({ src: '', u: {} }), attachShader: (p, s) => { p.src += s.src; },
+    getProgramParameter: (p, k) => (k === 'ACTIVE_UNIFORMS' ? [...new Set([...p.src.matchAll(/uniform \w+ ([^;]+);/g)].flatMap((m) => m[1].split(',')))].length : true),
+    getActiveUniform: (p, i) => ({ name: [...new Set([...p.src.matchAll(/uniform \w+ ([^;]+);/g)].flatMap((m) => m[1].split(',')))][i] }), getUniformLocation: (p, n) => n,
+    useProgram: (p) => { prog = p; if (!state.has(p)) state.set(p, {}); }, createBuffer: () => ({ id: 0 }), bindBuffer: (_, b) => { buf = b; }, bufferData: (_, a) => { buf.data = a; }, createTexture: () => ({}),
+    drawArrays: (_, a, n) => draws.push({ land: /折纸城/.test(prog.src), n, u: JSON.parse(JSON.stringify(state.get(prog))), head: Array.from(buf.data.slice(0, 24)) }),
+    drawingBufferHeight: 1266, readPixels: (x, y, w, h, f, t, out) => { for (let i = 0; i < h; i += 1) out.fill(i % 251, i * w * 4, (i + 1) * w * 4); },
+  };
+  const gl = new Proxy(base, { get(o, k) { if (k in o) return o[k]; if (/^uniform/.test(k)) return (n, ...v) => { state.get(prog)[n] = v.map((x) => (x && x.length ? Array.from(x) : x)); }; if (/^create/.test(k)) return () => { const x = {}; live.add(x); return x; }; if (/^delete/.test(k)) return (x) => { live.delete(x); base.gone = (base.gone || 0) + 1; }; return /^[A-Z_0-9]+$/.test(k) ? k : () => {}; } });
+  void src; return { gl, draws, get gone() { return base.gone || 0; } };
+}
+function make(width, height) {
+  const c = { width, height }, x = new Proxy({}, { get: (_, k) => (/ImageData$/.test(k) && k !== 'putImageData' ? (...a) => { const [w, h] = a.slice(-2); return { data: new Uint8ClampedArray(w * h * 4).fill(120) }; } : k === 'putImageData' ? (im) => { c.put = im; } : /Gradient$/.test(k) ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+  c.getContext = () => x; return c;
+}
+const opt = (gl, more) => ({ gl, w: 390, h: 844, dpr: 1.5, make, page: { canvas: make(585, 1266), boxes: [{ id: 'card1', x: 45, y: 206.7, w: 300, h: 449.8 }] }, die: { img: make(1024, 640) }, buddy: { img: make(2880, 1524), cols: 8, w: 360, h: 381 }, pal: 'default', seed: 7, ...more });
+const see = (d) => d.map(({ land, n, u, head }) => { const k = { ...u, uSh: [(u.uSh || [0])[0]] }; ['uSw', 'uFc', 'uN'].forEach((x) => delete k[x]); return { land, n, k, head }; });
+
+test('交接那一格两半画的是同一样东西：同样的网格、镜头、灯，前半不再画门框', async () => {
+  for (const pal of ['default', 'yellow']) for (const [w, h] of [[390, 844], [320, 568]]) {
+    const a = fakeGl(), b = fakeGl(), r = w / 750, box = { id: 'card1', x: 86.5 * r, y: Math.max(h / 2 - 414 * r, 290 * r), w: 577 * r, h: 865 * r };
+    const o = opt(a.gl, { pal, w, h }); o.page.boxes = [box]; const f = await P.front(o), k = await P.back(opt(b.gl, { pal, w, h, page: null }));
+    a.draws.length = 0; b.draws.length = 0; f.draw(P.HAND); k.draw(P.HAND);
+    assert.ok(a.draws.some((d) => d.land)); assert.deepEqual(see(a.draws), see(b.draws)); f.off(); k.off();
+  }
+});
+
+test('第 0 格只画玩家眼前那一屏，动起来才有折纸', async () => {
+  const a = fakeGl(), f = await P.front(opt(a.gl)); a.draws.length = 0; f.draw(0); assert.equal(a.draws.length, 1); assert.deepEqual(a.draws[0].u.uLit, [0]);
+  a.draws.length = 0; f.draw(1500); assert.ok(a.draws.length > 5); f.off();
+});
+
+test('票的位置：游戏页没有票夹的画，自己算出来的和票夹页一样', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'subpackageMember/signup/index.js'), 'utf8');
+  assert.match(src, /Math\.max\(H \/ 2 - 414 \* rpx, 290 \* rpx\)/); assert.match(src, /x: 86\.5 \* rpx,.*w: 577 \* rpx, h: 865 \* rpx, r: 54 \* rpx/);
+});
+
+test('等骰子：一直往里走、越走越慢、最多 8 秒，到了接着走不往回跳', () => {
+  let last = 0, step = Infinity; for (let ms = 100; ms <= 8000; ms += 100) { const v = T.drift(ms); assert.ok(v > last && v - last <= step + 1e-9); step = v - last; last = v; }
+  assert.equal(T.drift(8000), T.drift(20000)); assert.ok(T.HOLD + last < T.TL);
+  assert.ok(Math.abs(T.on(T.HOLD, last) - T.HOLD - last) < 1e-9); assert.equal(T.on(T.HAND, last), T.HAND); assert.equal(T.on(T.TL, last), T.TL);
+  let p = 0; for (let t = T.HAND; t <= T.TL; t += 10) { const v = T.on(t, last); assert.ok(v >= p); p = v; }
+});
+
+test('盖布撤掉以后从停着起步，不窜', () => { assert.equal(P.after(0), P.HAND); assert.ok(P.after(17) - P.HAND < 1); assert.equal(P.after(300), P.HAND + 150); assert.equal(P.after(1000) - P.after(900), 100); });
+
+test('盖布是整屏那么大的一张，上下没有倒', async () => { const c = await P.cover(opt(fakeGl().gl, { page: null })); assert.equal(c.width, 585); assert.equal(c.height, 1266); assert.equal(c.put.data[0], 1265 % 251); assert.equal(c.put.data[c.put.data.length - 1], 0); });
+
+test('收掉以后显卡上的东西都还回去；同一块画布的两份用完一份不影响另一份', async () => {
+  const g = fakeGl(), o = opt(g.gl), a = await P.back(o), b = await P.back(o); a.off(); a.off(); await null; assert.equal(g.gone, 0); b.draw(3500); b.off(); await new Promise((r) => { setTimeout(r, 0); }); assert.ok(g.gone > 10);
+});
+
+test('省一档只少取影子，画的东西一样不少', async () => { const g = fakeGl(), f = await P.front(opt(g.gl)); g.draws.length = 0; f.draw(1500); const n = g.draws.map((d) => d.n); f.low(1); g.draws.length = 0; f.draw(1500); assert.deepEqual(g.draws.map((d) => d.n), n); f.off(); });
+
+test('不碰 wx；没人在页面开头就把它读进来，没开掷骰、减弱动态的时候不会被带进来', () => {
+  FILES.forEach((f) => assert.doesNotMatch(fs.readFileSync(path.join(DIR, f), 'utf8'), /\bwx\.|document\.|window\./, f));
+  const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.js$/.test(e.name) ? [path.join(d, e.name)] : []));
+  [...walk('subpackageMember/signup'), ...walk('pages/play'), 'app.js'].forEach((f) => assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /[^.\w]require\([^)]*enter\/paper/, f));
+});
