@@ -8,7 +8,7 @@ function press() {
   const t = Date.now() - motion.haptic.at
   return !(t >= 0 && t < 60) && motion.haptic({ reducedMotion: readReducedMotion() })
 }
-const who = (page) => (page._actWho ? page._actWho() : '')
+const who = page => (page._actWho ? page._actWho() : '')
 const put = (page, key, v) => ((page.data.act || {})[key] || '') !== v && page.setData({ ['act.' + key]: v })
 
 // 没 key 全丢
