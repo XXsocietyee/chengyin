@@ -47,33 +47,24 @@
 .dz--reduced .dz__arrow { animation: none; }
 
 .dz__foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 0 24px 34px; }   /* 不写 pointer-events: none：手机上那样写，里面的按钮按不动。按在空的地方照样冒到根上去 */
-.dz__row { display: flex; flex-direction: row; justify-content: center; align-items: center; height: 44px; margin: 0 -24px 34px; transition: opacity .22s, transform .22s; }
-.dz__row.bye { opacity: 0; transform: translateY(14px); }
-.dz__row.hush { opacity: .32; transform: translateY(5px); }
-/* 一样一颗图形配「+几」，宽度和 engine/ui.js 的 ICON、SLIP、NUM、GAP 对应 */
-.dz__b { display: flex; flex-direction: row; flex-shrink: 0; align-items: center; width: 72px; height: 44px; margin: 0 6px; }
-.dz__b.is-clue { width: 84px; }
-.dz__b.used { opacity: 0; transition: opacity .2s; }
-.dz__ic { flex-shrink: 0; width: 34px; height: 34px; }
-.dz__plus { width: 38px; box-sizing: border-box; padding-left: 5px; color: var(--ink); font-size: 22px; line-height: 44px; font-weight: 800; white-space: nowrap; } /* ds-ok */
-/* 样数多：数字收窄，整排再由 ui.js 缩到放得下；竖着撑高，缩完还有 44 */
-.dense .dz__b { width: 67px; height: 70px; margin: 0; }
-.dense .dz__b.is-clue { width: 79px; }
-.dense .dz__plus { width: 33px; padding: 0; }
-/* 宠物旁边那几行：为什么加、为什么扣。加的是实的一块，扣的是空的一圈 */
-.dz__why { position: absolute; right: 14px; width: 36%; transition: opacity .2s; pointer-events: none; }
+/* 加成那几条，宠物右边、它那颗上面：图形、原因、「+2」。每条放哪、多大字由 engine/ui.js 算。加的是实的一块，扣的是空的一圈 */
+.dz__why { position: absolute; right: 11px; width: 60%; height: 300px; transition: opacity .2s; pointer-events: none; }
 .dz__why.off { opacity: 0; }
-.dz__wy { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; margin-top: 6px; color: var(--how); font-size: 15px; line-height: 19px; font-weight: 700; text-shadow: 0 1px 4px var(--low); } /* ds-ok */
-.dz__wn { flex-shrink: 0; margin-left: 6px; padding: 0 5px; border: 1.5px solid var(--how); border-radius: 11px; }
-.dz__wn.up { background: var(--how); color: var(--popc); }
-/* 飞出去的那一份：平时看不见，飞的时候才出来 */
-.dz__bit { position: absolute; z-index: 6; width: 34px; height: 34px; margin: -17px 0 0 -17px; opacity: 0; pointer-events: none; }
-.dz__bit.is-clue { display: flex; align-items: center; width: 46px; height: 44px; margin: -22px 0 0 -23px; }
+.dz__wy { position: absolute; right: 0; bottom: 0; display: flex; flex-direction: row; align-items: center; color: var(--how); font-weight: 700; text-align: right; text-shadow: 0 1px 4px var(--low); transition: transform .14s ease-out, opacity .12s linear; } /* ds-ok */
+.dz--reduced .dz__wy { transition: none; }
+.dz__wi { flex-shrink: 0; margin-right: 3px; }
+.dz__wt { white-space: pre; }
+.dz__wn { flex-shrink: 0; margin-left: 5px; padding: 0 5px; border: 1.5px solid var(--how); border-radius: 11px; white-space: nowrap; }
+.dz__wn.up { background: var(--how); color: var(--popc); text-shadow: none; }
+/* 飞进骰子的那一份：平时看不见，飞的时候才出来 */
+.dz__bit { position: absolute; z-index: 6; display: flex; flex-direction: row; align-items: center; justify-content: center; width: 80px; height: 34px; margin: -17px 0 0 -40px; opacity: 0; pointer-events: none; }
 .dz__bit.on { opacity: 1; }
-.dz__slip { flex-shrink: 0; width: 46px; background: #fbf4e2; transform: rotate(-4deg); box-shadow: 0 2px 6px rgba(0, 0, 0, .27); } /* ds-ok */
-.dz__sliptext { display: block; box-sizing: border-box; transform-origin: 0 0; color: #241a10; font-size: 34px; line-height: 49px; font-weight: 600; text-align: center; white-space: pre; } /* ds-ok */
+.dz__ic { flex-shrink: 0; width: 30px; height: 30px; }
+.dz__plus { margin-left: 3px; color: var(--how); font-size: 24px; line-height: 34px; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 4px var(--low); } /* ds-ok */
+/* 它那颗旁边挂的「+4」：骰子上最多 20，门槛更高就挂在外面 */
+.dz__more { position: absolute; left: 0; top: 0; z-index: 2; color: var(--how); font-weight: 800; white-space: nowrap; text-shadow: 0 1px 4px var(--low); pointer-events: none; } /* ds-ok */
+.back .dz__more { opacity: 0; transition: opacity .2s linear; }
 
-.dz--low .dz__row { margin-bottom: 12px; }
 .dz__act { position: relative; height: 54px; }
 /* 轮到你掷：摇一摇手机 / 往上划，掷出去。开局那两行大字退了以后就在它们那儿出 */
 .dz__guide { position: absolute; left: 0; right: 0; bottom: 10px; height: 84px; display: flex; flex-direction: row; align-items: center; justify-content: center; opacity: 1; transform: translateY(0); transition: opacity .36s, transform .36s var(--cy-ease-duel); }
@@ -150,8 +141,3 @@
 /* 三套材质的字：画好的一张，对着那行字的正中。先在看不见的地方取好，出来那一下不空 */
 .dz__art { position: absolute; left: 50%; }
 .dz__pre { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-/* 纸条跟着外观走：只有纸本是纸，另外三套和它说话的框同一种材质，不留白底黑字 */
-.look-stardust .dz__slip { background: linear-gradient(#353a45 0, #1c2028 100%); color: #f3f6ff; box-shadow: 0 0 0 1px #8b99b1, 0 10px 26px rgba(3, 6, 16, .42); } /* ds-ok */
-.look-survival .dz__slip { background: linear-gradient(#3a4042 0, #272c2d 100%); color: #fbf1e0; box-shadow: 0 0 0 1px #f2aa70, 0 8px 20px rgba(0, 0, 0, .45); } /* ds-ok */
-.look-cyber .dz__slip { background: linear-gradient(#1b1d2e 0, #11121e 100%); color: #f1f8ff; box-shadow: 0 0 0 1.5px #1fa6c6, 0 0 14px rgba(43, 185, 216, .4); } /* ds-ok */
-.look-stardust .dz__sliptext { color: #f3f6ff; } .look-survival .dz__sliptext { color: #fbf1e0; } .look-cyber .dz__sliptext { color: #f1f8ff; } /* ds-ok */

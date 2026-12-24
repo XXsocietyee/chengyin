@@ -10,6 +10,7 @@
     <block wx:if="{{flat}}">
       <block wx:for="{{[flatB, flatC, flatA]}}" wx:key="id"><view wx:if="{{item.on}}" class="dz__dot {{item.cls}}" style="{{item.s}}"><image class="dz__d20" src="{{item.src}}" /><text class="dz__num" style="{{item.ink}}">{{item.num}}</text></view></block>
     </block>
+    <text wx:if="{{more}}" class="dz__more" style="{{moreAt}}" aria-hidden="{{true}}">{{more}}</text>
   </view>
 
   <view wx:if="{{sr}}" class="dz__sr" style="{{arrowStyle}}" hover-class="{{hand ? 'dz--press' : 'none'}}" aria-role="button" bindtap="onCast"><text>掷骰，{{who}}掷了 {{need}}</text></view>
@@ -17,13 +18,8 @@
   <view class="dz__bub bub bub--{{look}} {{bubOn ? '' : 'off'}} {{bubOn && bubMore ? 'more' : ''}}" style="{{bubStyle}}" hover-class="{{bubMore ? 'dz--press' : 'none'}}" hover-stay-time="80" catchtap="onBub" aria-role="status" aria-label="{{bubOn ? bubLines : ''}}"><text class="dz__say"><text wx:for="{{num.cut(bubLines)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text><view class="dz__tip bub__tip" style="left:{{tip}}"></view></view>
 
   <view class="dz__foot" style="bottom:{{safe}}px">
-    <view class="dz__why {{whyOn ? '' : 'off'}}" style="{{whyStyle}}"><view wx:for="{{why}}" wx:key="t" class="dz__wy"><text>{{item.t}}</text><text class="dz__wn {{item.up ? 'up' : ''}}">{{item.n}}</text></view></view>
-    <view class="dz__row {{rowCls}} {{dense ? 'dense' : ''}}" style="{{rowStyle}}">
-      <view wx:for="{{row}}" wx:key="id" class="dz__b is-{{item.k}} {{left[index] ? '' : 'used'}}" data-k="{{item.key}}" hover-class="dz--press" hover-stay-time="80" catchtouchstart="onBonus" aria-role="button" aria-label="{{item.t || names[item.k]}}，{{left[index] < 0 ? '扣 ' + -left[index] : '加 ' + left[index]}}">
-        <view wx:if="{{item.k === 'clue' && !item.src}}" class="dz__slip" style="{{slip.box}}"><text class="dz__sliptext" style="{{slip.ink}}">{{slip.text}}</text></view>
-        <image wx:else class="dz__ic" src="{{item.src}}" mode="aspectFit" data-i="{{index}}" binderror="onLostPic" />
-        <text class="dz__plus">{{left[index] ? (left[index] < 0 ? '−' + -left[index] : '+' + left[index]) : ''}}</text>
-      </view>
+    <view class="dz__why {{whyOn ? '' : 'off'}}" style="{{whySize}};{{whyStyle}}">
+      <view wx:for="{{why}}" wx:key="id" class="dz__wy" style="{{whyAt[index]}}"><image wx:if="{{item.src}}" class="dz__wi" style="width:{{icon}}px;height:{{icon}}px" src="{{item.src}}" mode="aspectFit" data-i="{{index}}" binderror="onLostPic" aria-hidden="{{true}}" /><text class="dz__wt">{{item.t}}</text><text class="dz__wn {{item.up ? 'up' : ''}}">{{item.n}}</text></view>
     </view>
     <view class="dz__act">
       <view class="dz__guide {{guide ? '' : 'off'}}" aria-role="status" aria-label="{{guide ? guideText : ''}}">
@@ -42,10 +38,7 @@
       </block>
     </view>
   </view>
-  <view wx:for="{{bits}}" wx:key="id" class="dz__bit is-{{item.k}} {{fly[index] && !used[index] ? 'on' : ''}}" style="left:{{item.x}}px;top:{{item.y}}px;{{fly[index]}}" aria-hidden="{{true}}">
-    <view wx:if="{{item.k === 'clue' && !item.src}}" class="dz__slip" style="{{slip.box}}"><text class="dz__sliptext" style="{{slip.ink}}">{{slip.text}}</text></view>
-    <image wx:else class="dz__ic" src="{{item.src}}" mode="aspectFit" />
-  </view>
+  <view wx:for="{{bits}}" wx:key="id" class="dz__bit {{fly[index] && !used[index] ? 'on' : ''}}" style="left:{{item.x}}px;top:{{item.y}}px;{{fly[index]}}" aria-hidden="{{true}}"><image class="dz__ic" src="{{item.src}}" mode="aspectFit" /><text class="dz__plus">{{item.n}}</text></view>
   <view wx:for="{{stars}}" wx:key="id" class="dz__fly" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.d}}px;height:{{item.d}}px;margin:{{-item.d / 2}}px"><image class="dz__flyic" style="{{starFly[index]}}" src="{{spark ? art.luck2 : many ? art.sta : art.star}}" /></view>
   <view wx:if="{{dotOn}}" class="dz__dot top {{dotCls}}" style="{{dotStyle}}"><image class="dz__d20" src="{{dotSrc || art[dotCls || 'n']}}" /><text class="dz__num" style="{{dotInk}}">{{dotNum}}</text></view>
   <image wx:for="{{art2}}" wx:key="k" class="dz__pre" src="{{item.src}}" data-k="{{item.k}}" bindload="onLetter" aria-hidden="{{true}}" />
