@@ -17,6 +17,7 @@ const LEFT_MS = 4000     // 点了继续、这么久还停在这一站：把现�
 const LOOKS = /\blook--(stardust|paper|survival|cyber)\b/
 const SEAT_MS = 8000     // 玩法这么久没消息，把它自己那张带重试的面板放出来
 const SOON_MS = 50       // 等到了，马上接着走
+const CARD_MS = 600, CARD_TRIES = 20   // 去到站，隔这么久看一眼发没发出去；重取定位最多 8 秒
 const DEAF_MS = 500      // 刚走到这一站的半秒不收点击，防误触
 const OFF = { show: false, veil: false, run: null, data: null }
 
@@ -270,7 +271,7 @@ function methods(req) {
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
+  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizD'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
 
   /** 掷骰主题的新题面开着：断网、没交上都由它自己说 */
   _quizMine() { return !!(this.data.dice || {}).on && this._quizOn() },
@@ -279,6 +280,28 @@ function methods(req) {
     if (!this.data.netOff || !this._quizMine()) return false
     this.setData({ 'playKit.kit.failureSeq': (this.data.playKit.kit.failureSeq || 0) + 1 }); this._quizFail('OFFLINE')
     return true
+  },
+
+  /* ---------- 没开掷骰的：玩法过了去到站，站点卡先不出 ---------- */
+  /** 到成了就直接回故事。没到成的（没定位、太远、要申诉、断网）再把站点卡放出来，上面有「申诉」「改去」。true = 接住了 */
+  _cardLate(node) {
+    if ((this.data.dice || {}).on) return false
+    this._cardOf = str(node.nodeId)
+    this.onSheetGoTap()
+    this._cardLook(0)
+    return true
+  },
+  /** 请求在路上、正在重取定位的接着等；没发出去的（弹窗问着、被拦下）放出来 */
+  _cardLook(n) {
+    clearTimeout(this._quizD)
+    const id = this._cardOf
+    if (id) this._quizD = setTimeout(() => { if (this._arrivalWriteInFlight || (this._fixing || this._locationRequesting) && n < CARD_TRIES) this._cardLook(n + 1); else this._cardBack(id) }, CARD_MS)
+  },
+  _cardBack(nodeId) {
+    const id = str(nodeId), d = this.data, n = (d.nodes || []).find((x) => str(x.nodeId) === id)
+    if (!id || this._cardOf !== id) return
+    this._cardOf = ''; clearTimeout(this._quizD)
+    if (!this._playDisposed && n && !n.done && !d.sheet.show && str((d.sheet.node || {}).nodeId) === id && !d.advancedPlay.show && !d.themeBackpackOpen) this.setData({ 'sheet.show': true, sheetOut: false })
   },
 
   /* ---------- 外壳说的 ---------- */

@@ -201,7 +201,7 @@ Component({
     },
     _box(sel, fn) { this.createSelectorQuery().select(sel).boundingClientRect((r) => { if (this._ready && r) fn(r); }).exec(); },
     // 题面真正占多高，量出来再把下面那块地方给题组件
-    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ roll: r.height > f.qMax + 1, msgTop: L.msgTop(f, r.height), area: L.under(this.data.bare ? L.whole(f) : L.area(f, r.height, this._m.view().kind), f, this.data.q) }, () => { if (this._words) this._flush(); }); }); },
+    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ roll: r.height > f.qMax + 1, msgTop: L.msgTop(f, r.height), area: L.under(this.data.bare ? L.whole(f) : L.area(f, r.height, this._m.view().kind, this.data.dice), f, this.data.q) }, () => { if (this._words) this._flush(); }); }); },
     _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => { this._m.tick(this._clk.now()); this._flush(); }); },
     _later(k, ms, fn) { this._off(k); this._offs[k] = this._clk.after(ms, () => { delete this._offs[k]; if (this._ready) fn(); }); },
     _off(k) { if (this._offs[k]) { this._offs[k](); delete this._offs[k]; } },
@@ -212,7 +212,7 @@ Component({
     _paper(c, v, from) {
       const p = this.properties, ctx = c && c.canvas.getContext('2d'); if (!ctx) return null;
       const f = this._f, k = sizeCanvas(c.canvas, f.w, f.h, f.dpr), clk = this._clk.frames(c.canvas);
-      const draw = opening({ kind: v.kind, look: p.look, C: palette(p.look, p.pal, this.data.dice), from, w: f.w, h: f.h, y0: f.qTop + this._qh, dpr: k, ctx, avoid: v.data.pool ? v.data.pool.join('') : '', n: (v.data.options || []).length, foot: v.data.multi ? f.h - f.goTop + 14 : 0 });
+      const draw = opening({ kind: v.kind, look: p.look, C: palette(p.look, p.pal, this.data.dice), dice: this.data.dice, from, w: f.w, h: f.h, y0: f.qTop + this._qh, dpr: k, ctx, avoid: v.data.pool ? v.data.pool.join('') : '', n: (v.data.options || []).length, foot: v.data.multi ? f.h - f.goTop + 14 : 0 });
       return { clk, draw: (t) => { ctx.setTransform(k, 0, 0, k, 0, 0); return draw(t); }, free() { clk.free(); freeCanvas(c.canvas); } };
     },
     _enter() {

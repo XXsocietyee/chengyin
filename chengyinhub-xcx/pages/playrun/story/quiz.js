@@ -4,7 +4,7 @@
 const { current: petNow } = require('../../../utils/pet-choice.js')
 const { createStepCheck } = require('../core/step-check.js')
 const { edges, pad } = require('./page-edges.js')
-const { pad: page } = require('../components/q-story/engine/model.js')
+const { penX: page } = require('../components/q-story/engine/model.js')
 
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
@@ -24,6 +24,8 @@ const FLY_MS = 760       // 外壳飞回故事要 620 毫秒，飞完才好打�
 const PALS = /\blook-palette--(red|yellow|blue|white)\b/
 const palOf = (cls) => (PALS.exec(cls || '') || [0, 'default'])[1]
 const str = (v) => (v == null ? '' : String(v))
+/** 写下的那句在成品图里从哪一列起 */
+const pen = (q, w) => { const s = q && q.read && q.read.said; return s && s[0] && s[0].x || page(w) }
 
 const join = (list) => { let o = ''; for (const t of list.filter(Boolean)) { if ((o + t).length > 30) break; o += (o ? '、' : '') + t } return o || list[0] || '' }
 /** 玩家的答案，写在做完那一行（网页 echo.js answer()）：选图题是那张图，别的是字 */
@@ -51,7 +53,7 @@ function methods({ passed, lookOf, mineMap, req, compassView }) {
     const go = (from) => {
       if (this._quizNow !== q || q.sent) return
       q.sent = true; q.at = Date.now(); q.ink = !from.length
-      const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn(), dice: /\blook-dice\b/.test(this.data.lookClass || '') }, from.length ? { from } : null)
+      const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn(), dice: /\blook-dice\b/.test(this.data.lookClass || ''), petOff: !(this.data.dice || {}).on }, from.length ? { from } : null)
       if (stop) this._dice.quiz(Object.assign({ stop }, d))
       else this.setData({ quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
       this._quizWatch(q)
@@ -302,7 +304,7 @@ function methods({ passed, lookOf, mineMap, req, compassView }) {
     const end = (r) => this._quizRects([], (box) => cb(box, r, h * 276 / 844))
     if (l && !this.data.dice.on) { this._quizTick(l.id, end); return }
     if (!c || !c.spot) { this._quizRects([], (box) => cb(box, null, h * 276 / 844)); return }   // 列表里不在屏上的行没有组件，量不到
-    if (l.ink) { c.where().then((r) => { const w = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowWidth || 375; end(r && { left: 0, top: r.top, width: w, height: 0, drawn: r.drawn, fly: { x: r.x - page(w).l, y: r.y - 12, w, whole: true } }) }); return }   // 成品图整屏宽，字从 q-story 的版心起、上面空 12
+    if (l.ink) { c.where().then((r) => { const w = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowWidth || 375; end(r && { left: 0, top: r.top, width: w, height: 0, drawn: r.drawn, fly: { x: r.x - pen(this._quizNow, w), y: r.y - 12, w, whole: true } }) }); return }   // 成品图整屏宽，字从写的时候那一列起（短选项往中间挪过）、上面空 12
     c.spot(end)
   },
   /** 那一站完成卡上的勾在哪 */

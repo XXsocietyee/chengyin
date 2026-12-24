@@ -29,7 +29,7 @@
 | 问要不要重掷时关掉再进来 | 网页没有 | `model.js` fromRun | 做到 | 新加：位置留着、不露点数 |
 | 最后一章尽头的骰子 46px，居中 | `echo.js:77`、`echo.css:29` | `index.wxml` .sd-end | 做到 | |
 | 尽头那段路 720px，骰子离底 392px | `echo.css:25` | `index.wxss` .sd-end | 做到 | |
-| 跟着手指从左边滚进来：-150px、-480°、25% 到 100% | `echo.css:29`、`echo.js:81` | `model.js` rolled、`index.js` _roll | 有差别 | 网页每帧算；这里分 21 档、档间 120ms 过渡，少占主线程 |
+| 跟着手指从左边滚进来：-150px、-480°、25% 到 100% | `echo.css:29`、`echo.js:81` | `model.js` rolled、`index.js` _roll | 有差别 | 网页每帧算；这里分 21 档、档间 120ms 过渡，少占主线程。起步 390 宽 -148px，窄屏按比例缩，滚着转的时候离屏边都留够 8 |
 | 滑到底停稳 170ms 自动进 | `echo.js:80`、`echo.js:81` | `index.js` arrive | 有差别 | 页面判断「手指滑到底」再调 `arrive()`；组件不自己开，免得重进页面误开 |
 | 点了藏住 | `run.js:75` | `index.wxss` .is-hole | 做到 | |
 | 尽头骰子的示范 | 网页没有 | `index.js` _plan | 做到 | 新加：停稳以后歪一下，五秒一次 |

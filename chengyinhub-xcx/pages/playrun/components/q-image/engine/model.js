@@ -4,6 +4,7 @@
 const { clamp, mix, smooth } = require('../../q-kit/u.js');
 const { breath, demos } = require('../../q-kit/still.js');
 const S = require('./shape.js');
+const { lead } = require('../../q-kit/lead.js');
 
 const MATS = { stardust: 0, paper: 1, survival: 2, cyber: 3 };
 const TILT = { 1: [-1.5, 1.1, 0.8, -1.2], 3: [1.1, -0.9, -0.6, 1.3] };
@@ -19,6 +20,7 @@ const GAP = 0.14;     // 没交上时圈松开多少
 function createModel(o) {
   const m = MATS[o.look] || 0;
   const { W, H, n } = o;
+  const side = lead(o.W, o.dice);   // 示范起笔离左右屏边至少这么远
   const rm = !!o.reduced;
   const sky = LENS - (o.up || -6);
   const fw = Math.ceil(W * K);
@@ -410,12 +412,12 @@ function createModel(o) {
     if (t < 0) return;
     if (dm.k === 'gap') { slipTo = t < (rm ? 1.2 : 0.75) ? 0 : GAP; if (t > 1.3) dm = null; return; }
     if (dm.k === 'lens') {
-      if (t < 1.5) { const a = g.R[0]; const b = g.R[1]; const u = smooth(0.25, 1.3, t); look([mix(a.x - a.w * 0.3, b.x + b.w * 0.2, u), mix(a.y, b.y, u)]); return; }
+      if (t < 1.5) { const a = g.R[0]; const b = g.R[1]; const u = smooth(0.25, 1.3, t); look([mix(Math.max(side, a.x - a.w * 0.3), b.x + b.w * 0.2, u), mix(a.y, b.y, u)]); return; }
       g.lens.to = 0;
       dm = { k: 'ring', t: T, at: 0, i: dm.i };
       return;
     }
-    if (!dm.P) { dm.P = S.ring(g.R[dm.i], dm.i, 90, m); wipe(); }
+    if (!dm.P) { dm.P = S.ring(g.R[dm.i], dm.i, 90, m, side && [side, W - side]); wipe(); }
     const k = rm ? 65 : Math.floor(smooth(-0.15, 1.2, t) * 64);
     while (dm.at < k) { seg(dm.P[dm.at], dm.P[dm.at + 1], 0.5, 0.5); dm.at += 1; g.fin = dm.P[dm.at].slice(0, 2); if (!rm) { g.touch = Math.max(g.touch, 0.4); g.tube = 1; } }
     if (t > (rm ? 1.6 : 1.45)) stopDemo();

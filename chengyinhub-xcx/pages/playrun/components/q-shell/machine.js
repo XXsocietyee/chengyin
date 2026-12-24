@@ -5,6 +5,7 @@
 // ph：closed 关着 | enter 进场 | play 能动 | judging 在等 | wrong 这次错了 | right 整题对了 | off 没交上 | read 读回复 | fly 飞回故事 | done 结束
 const C = require('./contract.js');
 const { Wait, QUIET, AGAIN } = require('./wait.js');
+const { petOf } = require('./kinds.js');
 
 const T = {
   wait: 400,        // 等多久才显出在等。开着掷骰的照 wait.js 的 0.6 秒
@@ -238,12 +239,14 @@ function Machine(opt) {
     const s = h && !r.over && C.submit(data, h); if (s) { send(s, undefined, h); return; }
     mark(v, r);
     if (!data.step && r.cool > 0) { coolUntil = now + r.cool * 1000; cool[key] = coolUntil; }
-    reply = v.text || ''; loose = late && LOOSE.indexOf(data.kind) >= 0; go('wrong'); if (loose && data.kind === 'choice') emit('redo'); emit('pet', { m: 'bad', nth: wrongs }); if (loose) emit('hurt');   // 题组件接不住这一次，不会自己报「错」，外壳马上替它报。竹简重开会把坏掉的那一项摆出来；排序重开会丢掉排到一半的顺序，不重开
+    reply = v.text || (v.over || r.over ? '' : alone()); loose = late && LOOSE.indexOf(data.kind) >= 0; go('wrong'); if (loose && data.kind === 'choice') emit('redo'); emit('pet', { m: 'bad', nth: wrongs }); if (loose) emit('hurt');   // 题组件接不住这一次，不会自己报「错」，外壳马上替它报。竹简重开会把坏掉的那一项摆出来；排序重开会丢掉排到一半的顺序，不重开
    
     if (v.over || r.over) queue = [];
     flush();
   }
-  function mark(v, r) { rec = Object.assign({}, r, { seq: Math.max(rec.seq + 1, r.seq), fail: rec.fail, ok: !!v.ok, all: !!v.all, wrong: v.ok ? null : v.wrong }); }
+  // 没有宠物的（没开掷骰）：作者没写回话时，原来由宠物说的那句写在题面自己回话的地方，挑不带「我」的
+  const alone = () => (x.petOff && data ? (petOf(data.kind, data).bad || []).find((t) => t.indexOf('我') < 0) || '' : '');
+  function mark(v, r) { rec = Object.assign({}, r, v.ok || v.over || r.over || r.text ? null : { text: v.text || alone() }, { seq: Math.max(rec.seq + 1, r.seq), fail: rec.fail, ok: !!v.ok, all: !!v.all, wrong: v.ok ? null : v.wrong }); }
   function flush() { while (queue.length && !sent) { const q = queue.shift(), s = C.submit(data, { pairs: [q] }); if (s) send(s, q); } }
   function failed(text, slow) {
     if (!sent) return;                                            // 不是我们在等的那一次

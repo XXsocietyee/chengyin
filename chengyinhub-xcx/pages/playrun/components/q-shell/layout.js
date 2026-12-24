@@ -42,10 +42,11 @@ const BELOW = { choice: 47, order: 24, spell: 46, match: 46, image: 50, sorting:
 const SLIM = { choice: 60, spell: 56, match: 56, sorting: 60 };
 const OWN = { order: 38, image: 8, sorting: 10 };        // 组件自己又往下加的那一段
 const below = (f, kind) => (f.w < 390 && SLIM[kind]) || BELOW[kind] || 8 + MSG;
+const TRAY = 34;   // 开了掷骰的选字：字块最后一排离底边（安全区以上）至少这么多。组件自己又往上收 2
 /** 给题组件的那块地方。qh = 题面真正占的高 */
-function area(f, qh, kind) {
+function area(f, qh, kind, dice) {
   // peak：选图答对后推近的那张最高到哪，和回复里的成品图同高，收场不再动一下。连线的底边照原型，离屏底 32
-  return { w: f.w, h: f.h, top: Math.ceil(f.qTop + Math.min(qh, f.qMax) + below(f, kind)), bottom: kind === 'match' ? f.h - f.matchFoot : f.bottom, peak: f.readTop, dpr: f.dpr };
+  return { w: f.w, h: f.h, top: Math.ceil(f.qTop + Math.min(qh, f.qMax) + below(f, kind)), bottom: kind === 'match' ? f.h - f.matchFoot : kind === 'spell' && dice ? Math.min(f.bottom, f.h - f.safe - TRAY + 2) : f.bottom, peak: f.readTop, dpr: f.dpr };
 }
 /** 整块都归题组件，只让开返回和提示那一行；高的屏再空一点，标题和原型同高（112） */
 const whole = (f) => ({ w: f.w, h: f.h, top: f.wholeTop, bottom: f.bottom, dpr: f.dpr });
