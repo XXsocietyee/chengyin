@@ -228,6 +228,34 @@ test('有分支能力位:照常可选(负控)', () => {
   })
 })
 
+// 业主 2026-12-23:剧情选择对所有发布者放开。只看能力位,不看是哪种身份
+for (const canBranch of [true, false]) {
+  test('普通玩家' + (canBranch ? '开了' : '没开') + '分支能力:「选择玩法」里' + (canBranch ? '看得到剧情选择,选得上,填完能存' : '没有剧情选择,也选不上'), () => {
+    withRoleGuard(Object.assign(fakeGuard({ canBranch }), { role: () => 'player' }), () => {
+      const cfg = require('../../pages/publish/utils/publish/advanced-game-config.js')
+      const page = loadTempPage()
+      page.onLoad({ from: 'fabu' })
+      page._refreshR5Editor()
+      const listed = page.data.r5Editor.gameGroups.some((g) => g.items.some((x) => x.pickKey === 'branch'))
+      assert.equal(listed, canBranch)
+      page.pickGame({ currentTarget: { dataset: { key: 'branch' } } })
+      assert.equal(page.data.gameKey === 'branch', canBranch)
+      if (!canBranch) return
+      const branch = page.data.advanced.branch
+      page.addBranchStep()
+      const model = JSON.parse(JSON.stringify(page.data.advanced))
+      const [first, end] = model.branch.steps
+      Object.assign(first, { title: '还有十分钟', content: '车就要到了' })
+      Object.assign(end, { title: '结局', terminal: true, outcomeCode: end.outcomeCode || 'end_1', outcomeLabel: '完成节点', options: [] })
+      first.options.forEach((o, i) => Object.assign(o, { label: '选项' + i, nextStepId: end.id }))
+      assert.ok(branch.enabled)
+      assert.equal(cfg.validate(model), '')
+      const saved = JSON.parse(cfg.serialize(model))
+      assert.equal(saved.branch.steps[0].options.length, 2)
+    })
+  })
+}
+
 // W-04 余项(2026-09-22 走查复测):故事玩法的成功页还印着「1-3 人 / 预计 10 分钟」——
 // 作者从没填过(故事玩法不出人数时长),那是表单默认值。
 test('故事玩法保存成功页不印作者没填过的人数与时长', () => {
