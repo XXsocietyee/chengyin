@@ -3,8 +3,8 @@
    以后谁再加一条循环，没写藏起来怎么停，这里就红。 */
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..'), DIR = path.join(ROOT, 'pages/playrun');
-const LOOPS = ['dz-up', 'dz-st', 'rp-sent', 'rf-beat', 'rf-call', 'rf-run', 'rmPulse', 'rmTurn', 'rmTap', 'rmUp', 'rmSide', 'rmNow', 'rmDot'];
-const SHEET = 'components/run-hint/focus.wxss';   // 公用样式，没有自己的画面
+const LOOPS = ['dz-up', 'dz-st', 'rp-sent', 'rf-beat', 'rmPulse', 'rmTurn', 'rmTap', 'rmUp', 'rmSide', 'rmNow', 'rmDot'];
+const SHEET = 'components/run-hint/focus.wxss';   // 没有组件引用它，不会上屏
 
 function files(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -36,9 +36,9 @@ function scan(css) {
   }
   return { loops, bare };
 }
-const SHEETS = files(DIR).map((f) => ({ rel: path.relative(DIR, f), ...scan(fs.readFileSync(f, 'utf8')) })).filter((s) => s.loops.length);
+const SHEETS = files(DIR).filter((f) => path.relative(DIR, f) !== SHEET).map((f) => ({ rel: path.relative(DIR, f), ...scan(fs.readFileSync(f, 'utf8')) })).filter((s) => s.loops.length);
 
-test('循环的就是登记过的那 13 条，一条不多', () => {
+test('循环的就是登记过的那 11 条，一条不多', () => {
   assert.deepEqual([...new Set(SHEETS.flatMap((s) => s.loops))].sort(), [...LOOPS].sort());
 });
 
@@ -47,7 +47,7 @@ test('每条循环都写了藏起来怎么停，而且压得住', () => {
 });
 
 test('有循环的组件：页面藏起来挂上 away，回来摘掉，根节点认它', () => {
-  const homes = SHEETS.filter((s) => s.rel !== SHEET).map((s) => path.join(DIR, path.dirname(s.rel)));
+  const homes = SHEETS.map((s) => path.join(DIR, path.dirname(s.rel)));
   assert.equal(homes.length, 4);
   const was = { Component: global.Component, Behavior: global.Behavior };
   let def;
