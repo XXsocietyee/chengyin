@@ -2,7 +2,7 @@
 'use strict';
 // 排序逐格对：左网页右小程序。
 //   git worktree add ../proto origin/proto/dice-run
-//   node tests/playrun/cmp-order/cmp.js paper [配色] [--way still 减弱动态] [--out 目录] [--raw 目录] [--gate 目录：另存七张原尺寸单格] [--burst 目录：只拍判错后 400 毫秒的连续帧；加 --from 掉心：两边各从自己掉心那一刻数]
+//   node tests/playrun/cmp-order/cmp.js paper [配色] [--way still 减弱动态] [--out 目录] [--raw 目录] [--gate 目录：另存五张原尺寸单格，判错的由 wrong.js 拍] [--burst 目录：只拍判错后 400 毫秒的连续帧；加 --from 掉心：两边各从自己掉心那一刻数]
 // 两边从同一个乱序开始。每格的毫秒：开场从题打开；能动从开场那一下蹭完；拖从手按下；裂从第一条缝裂开；到底从工具走过底边；散从痕迹开始散；对从判对；读从成品开始往上走。
 // 小程序第一条缝前要等服务器，这里回执下一帧就到；网页没有这一段。
 const path = require('path');
@@ -35,6 +35,6 @@ async function burst(S) { await S.until((s) => s.ph === 'play', '能动'); await
   if (A.burst) { await r.close(); if (r.bad.length) throw r.bad[0]; console.log(await strip(r.P, r.H, path.join(path.resolve(A.burst), `${A.look}-${A.from}连续.jpg`))); console.log(jolt(r.P, r.H)); return; }
   const tags = Object.keys(r.P.pics), name = A.look + (A.pal === 'default' ? '' : '-' + A.pal) + (calm ? '-still' : '');
   await r.close(); console.log(await sheet(r.P, r.H, tags, path.join(A.out, name + '.jpg'), { w: 176 })); console.log(gaps(r.P, r.H, tags)); raw(A.raw, name, r.P, r.H);
-  if (A.gate && !calm) console.log(await gate(r.P, r.H, { 开场: '开场三', 捋到一半: '再捋一半', 判错: '裂', 错1秒: '裂 1', 判对: '判对', 对1秒: '对 1', 站定: '站定' }, path.resolve(A.gate), name));
+  if (A.gate && !calm) console.log(await gate(r.P, r.H, { 开场: '开场三', 捋到一半: '再捋一半', 判错: '', 错1秒: '', 判对: '判对', 对1秒: '对 1', 站定: '站定' }, path.resolve(A.gate), name));
   if (r.errs.length) console.log('页面报错：', [...new Set(r.errs)].join('\n')); if (r.bad.length) { console.error(r.bad.map((e) => e.stack).join('\n')); process.exit(1); }
 })().catch((e) => { console.error(e); process.exit(1); });
