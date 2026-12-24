@@ -33,5 +33,8 @@ const PAPER = ['card', 'letter', 'poster', 'sketch', 'notice', 'note', 'ticket']
 /* 图的代号：o: 立着的东西，p: 缺的那块，c: 纸 */
 const itemImg = k => (PAPER.indexOf(k) >= 0 ? 'c:' : 'p:') + (k || 'card');
 /* 拿在手里、从上面掉下来的那一样真有多大（单位同上）：纸宽 1.95，零件照 HELD 反推，没有图的是 2.4×1.6 的吊牌 */
+/* 按钮里那张图占多少、偏右偏下百分之几，量自网页 PROPS.pic */
+const FILL = { crank: [.89], knob: [.75, 0, -1], hand: [.83, 3, -3], rope: [.76, 2, 1], wing: [.84], film: [.84, 2, 1], lens: [.8, 0, 1], stamp: [.88], key: [.8, -4, 4], leaf: [.72, 1, 7], bulb: [.8, 0, 1], bucket: [.81, 0, 2], brush: [.81, -3, -3], coin: [.83, 0, 1], windkey: [.88], needle: [.82, -1, -1], tag: [.87] };
+const picFit = k => { const [z, x, y] = FILL[k] || [.82]; return 'transform:translate(' + (x || 0) + '%,' + (y || 0) + '%) scale(' + z + ')'; };
 const itemBox = img => { const k = img.slice(2); if (img[0] === 'c') return [1.95, 1.95]; const h = (HELD[k] || HELD.tag) * 1.6 / HELD.tag; return [h * (RATIO[img] || 1.5), h]; };
-module.exports = { O, SPIN, VIEW, ROAD, faceOf, of, fit, itemImg, itemBox };
+module.exports = { O, SPIN, VIEW, ROAD, faceOf, of, fit, itemImg, itemBox, picFit };
