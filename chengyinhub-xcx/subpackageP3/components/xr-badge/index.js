@@ -38,7 +38,7 @@ const VS = [
 const FS = [
   'precision mediump float;',
   'varying vec3 vN; varying vec2 vUV; varying vec3 vMP; varying vec3 vMN;',
-  'uniform sampler2D uTex; uniform sampler2D uMat; uniform float uUseTex;',
+  'uniform sampler2D uTex; uniform sampler2D uMat; uniform float uUseTex; uniform float uMatK;',
   // 金属质感 = matcap + 两层微扰(参考视频的磨砂金属):
   //   grain = 位置哈希噪声抖动法线 → 表面颗粒粗糙;
   //   ridges = 侧面按角度做 120 齿正弦扰动 → 硬币铣齿边。
@@ -53,7 +53,7 @@ const FS = [
   '  N.xy += grain*0.10*(1.0-uUseTex*0.6);',             // 颗粒:金属重、珐琅轻
   '  N=normalize(N);',
   '  vec2 muv=vec2(N.x*0.5+0.5, 0.5-N.y*0.5);',
-  '  vec3 m=texture2D(uMat,muv).rgb;',
+  '  vec3 m=mix(vec3(0.839,0.675,0.314),texture2D(uMat,muv).rgb,uMatK);',   // 贴图没到以前是平的金色,到了 200ms 换过去
   '  m*= 0.90+0.10*ridge*side;',                         // 齿谷微暗,齿脊微亮
   '  m*= 0.94+0.12*grain;',
   '  if(uUseTex>0.5){',
@@ -176,6 +176,8 @@ Component({
       const uRot = gl.getUniformLocation(prog, 'uRot');
       const uAspect = gl.getUniformLocation(prog, 'uAspect');
       const uUseTex = gl.getUniformLocation(prog, 'uUseTex');
+      const uMatK = gl.getUniformLocation(prog, 'uMatK');
+      let matOn = false, matK = 0;
       gl.uniform1i(gl.getUniformLocation(prog, 'uTex'), 0);
       gl.uniform1i(gl.getUniformLocation(prog, 'uMat'), 1);
       gl.uniform1f(uAspect, canvas.width / canvas.height);
@@ -207,8 +209,10 @@ Component({
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.activeTexture(gl.TEXTURE0);
+        matOn = true;
       };
-      mimg.src = '/subpackageP3/assets/gold-matcap.png';
+      // 2026-12-23 起在线上;取不到就一直是平的金色,徽章照样显示
+      mimg.src = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/badge/gold-matcap-9c53774f56.png';
       const img = off.createImage();
       img.onload = () => {
         if (!alive()) return;
@@ -245,6 +249,11 @@ Component({
         if (!alive()) return;
         const dt = last ? Math.min(50, ts - last) : 16; last = ts;
         that._rot = advanceRot(that._rot, dt, { dragging: that._dragging, reduced: that.data.reduced, faceReady: that._faceReady });
+        if (matOn && matK < 1) {
+          matK = that.data.reduced ? 1 : Math.min(1, matK + dt / 200);
+          gl.uniform1f(uMatK, matK * (2 - matK));
+          that._drawnRot = NaN;
+        }
         if (that._rot === that._drawnRot) { if (alive()) that._raf = canvas.requestAnimationFrame(frame); return; }
         that._drawnRot = that._rot;
         gl.viewport(0, 0, canvas.width, canvas.height);
