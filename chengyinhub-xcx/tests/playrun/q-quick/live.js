@@ -45,4 +45,4 @@ async function send(P, name) {
   for (let i = 0; i < 400 && P.acts.length === n; i += 1) await go(16);
   return P.acts.length > n;
 }
-module.exports = { send, start, hover, blocked, KITS };
+module.exports = { send, start, hover, blocked, KITS, clock };
