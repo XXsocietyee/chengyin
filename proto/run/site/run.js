@@ -4409,13 +4409,14 @@ if(r<=0.)c=c*uZ*.4+uLt*uZ;gl_FragColor=vec4(c+(H(gl_FragCoord.xy)-.5)/255.,0.);}
   }
 
   /* ---------- 重活都在 prep ---------- */
-  let kit = null;
+  let kit = null; const tier = () => DREAM.q || (navigator.deviceMemory && navigator.deviceMemory <= 4 ? 1 : 0);
   const prep = T => { const W = ph().offsetWidth, HH = ph().offsetHeight, id = [T.id, T.name, T.cover, T.pal, W, HH].join(); if (kit && kit.id === id && !kit.used) return kit.p; if (kit && !kit.used) kit.free(); const me = kit = {id, used: 0, idle: 0, K: [], free() { clearInterval(this.tm); this.K.forEach(K => { const x = K.gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); K.cv.width = K.cv.height = 1; }); this.K = []; if (kit === this) kit = null; }};
     me.tm = setInterval(() => { if (me.K.some(K => K.cv.isConnected)) { me.seen = 1; return; } if (me.used ? me.seen : !document.querySelector('.wlt') && ++me.idle > 3) me.free(); }, 700); me.p = make(T, W, HH, me); me.p.catch(e => { console.error('in-cyber', e); me.free(); }); return me.p; };
   async function make(T, W, HH, me) {
     const tk = FIN.hand().ticket, dpr = clamp(devicePixelRatio || 1, 1, 2), card = [...document.querySelectorAll('.wlt-c')].pop(), M = street(); const [face, dice, peng] = await Promise.all([MORPH.face(T, tk.w, tk.h, Math.max(2, dpr), false, card && {card}), load(DIR + 'dice.webp'), load('pet/idle.webp')]);
     const A = open(W, HH, dpr), B = open(W, HH, dpr); me.K.push(A, B); await compile(A, ['sky', 'bld', 'gnd', 'rai', 'glo', 'pag', 'lef', 'cpy', 'flo'], M); await rest(); await compile(B, ['sky', 'bld', 'gnd', 'rai', 'glo', 'con', 'pic', 'dye', 'cpy'], M);
-    A.face = A.tex(face); const pet = h('canvas', {width: 560, height: 560}); peng && PET.blit(pet.getContext('2d'), peng, 0); B.pet = B.tex(pet); B.dice = dice && B.tex(dice, 1); return {A, B, M, W, HH, tk, dpr, pet, peng, tris: M.V.length / 33};
+    A.face = A.tex(face); const pet = h('canvas', {width: 560, height: 560}); peng && PET.blit(pet.getContext('2d'), peng, 0); B.pet = B.tex(pet); B.dice = dice && B.tex(dice, 1); const Q = {A, B, M, W, HH, tk, dpr, pet, peng, tris: M.V.length / 33}, g = [.5, .5, .5]; await rest();
+    /* 街、路灯、阿蓬都先在票夹底下画一格：第一次画要现编，留到交接时会卡一下 */ back(Q, {n: 0, drift: 0, idle: 0, q: tier()}, {bg: g, ink: g, ac: g, ac2: g, lit: g}, T)(TT.stride); return Q;
   }
 
   const leaf = (K, hw, top, bot) => { const V = [], f = (p, uv, ty, s) => { for (const k of [0, 1, 2, 0, 2, 3]) V.push(...p[k], ...uv[k], ty, s); }; for (const s of [-1, 1]) { const x0 = s < 0 ? -hw : 0, x1 = s < 0 ? 0 : hw, u0 = s < 0 ? 0 : .5, u1 = s < 0 ? .5 : 1; f([[x0, top, 0], [x1, top, 0], [x1, bot, 0], [x0, bot, 0]], [[u0, 0], [u1, 0], [u1, 1], [u0, 1]], 0, s); f([[0, top, 0], [0, bot, 0], [0, bot, -DP], [0, top, -DP]], [[DP, 0], [DP, 1], [DP, 1], [DP, 0]], 1, s); } for (const [y, t] of [[top, 2], [bot, 3]]) f([[-hw, y, 0], [hw, y, 0], [hw, y, -DP], [-hw, y, -DP]], [[DP, 0], [DP, 1], [DP, 1], [DP, 0]], t, 0); for (const [a, b] of [[top - 400, top], [bot, bot + 400]]) f([[-hw * 2, a, 0], [hw * 2, a, 0], [hw * 2, b, 0], [-hw * 2, b, 0]], [[0, 0], [1, 0], [1, 1], [0, 1]], 4, 0); K.own('lef', new Float32Array(V)); };
@@ -4480,9 +4481,9 @@ if(r<=0.)c=c*uZ*.4+uLt*uZ;gl_FragColor=vec4(c+(H(gl_FragCoord.xy)-.5)/255.,0.);}
     resume: ms => JOIN + Math.max(0, ms) - 260 * (1 - Math.exp(-Math.max(0, ms) / 260)),
     async build(root, T, c, w) {
     const Q = await prep(T); kit.used = 1; w.around = () => 0; root.append(Q.B.cv, Q.A.cv); const cs = getComputedStyle(root), v = n => rgb(cs.getPropertyValue('--' + n)), col = {bg: v('bg'), ink: v('ink'), ac: v('acc'), ac2: v('acc2')}; col.lit = col.ink.map((x, i) => x + (col.ac2[i] - x) * .3);
-    const X = {hand: c.hand, n: 0, drift: 0, idle: 0, q: DREAM.q || (navigator.deviceMemory && navigator.deviceMemory <= 4 ? 1 : 0)}, A = front(Q, X, w, col), B = back(Q, X, col, T); let warm = 0, ln = 0, ext = 0, hid = null, op = 1, wn = 0, wt = 0, pn = 0, bad = 0;
+    const X = {hand: c.hand, n: 0, drift: 0, idle: 0, q: tier()}, A = front(Q, X, w, col), B = back(Q, X, col, T); let ln = 0, ext = 0, hid = null, op = 1, wn = 0, wt = 0, pn = 0, bad = 0;
     /* 镜头停稳以后、它开口以前，这 150 毫秒里，和底下真的那一屏重合着，这一层自己让开 */
-    const paint = t => { X.t = t; const a = t < JOIN; if (a && !warm && t > 120) { warm = 1; B(JOIN); } /* 后半先在底下画一格，交接时不用等 */ if (a !== hid) { hid = a; Q.A.cv.style.visibility = a ? '' : 'hidden'; Q.B.cv.style.visibility = a ? 'hidden' : ''; } const o = 1 - sm(TT.melt[0], TT.melt[1], t); if (o !== op) Q.B.cv.style.opacity = op = o; a ? A(t) : B(t); };
+    const paint = t => { X.t = t; const a = t < JOIN; if (a !== hid) { hid = a; Q.A.cv.style.visibility = a ? '' : 'hidden'; Q.B.cv.style.visibility = a ? 'hidden' : ''; } const o = 1 - sm(TT.melt[0], TT.melt[1], t); if (o !== op) Q.B.cv.style.opacity = op = o; a ? A(t) : B(t); };
     /* 掉帧就先降倒影和雨，一档一档降，不再升回去；截图时不管 */
     const pace = n => { if (FIN.clk != null || DREAM.q != null) return; const d = n - pn; pn = n; if (d < 5 || d > 200) return; bad = d > 20 ? bad + 1 : Math.max(0, bad - .5); if (bad > 6 && X.q < 2) { X.q++; bad = -6; } };
     /* 等骰子：每秒飘一米多，先收住脚再匀着飘，到第 8 秒停下 */
