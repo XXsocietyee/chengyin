@@ -88,13 +88,15 @@ function states(STATES, z) {
         r = cam('4-回故事'); await r.shot(); await m.ev((s) => { const c = new Function('M', 'return ' + s)(window.M7N); c._m.next(c._clk.now()); c._flush() }, z.SHELL); await r.roll(4200); r.save()
       },
       async web(w) {
+        const look = process.argv[process.argv.indexOf('--look') + 1]   // 页面上的主题要到开章才换，不能从页面读
         const t0 = Date.now(), at = (x) => process.env.FILM_LOG && console.log('网页', x, Date.now() - t0); at('开了')
         await w.page.addStyleTag({ content: '.qz-f,.side,.twb,.twp{display:none!important}html,body,.stage{padding:0!important;margin:0!important;overflow:hidden!important}.fitbox{--fit:1!important;position:fixed!important;left:0;top:0;margin:0!important}.fitbox::before{display:none!important}' }); await w.page.setViewportSize({ width: 390, height: 844 })   // 示范用的手指点不进录像，小程序那边也没有
         const box = await w.box(), cam = (clip) => reel('web', '', clip, { adv: (ms) => w.page.evaluate((n) => window.__vt.adv(n, n), ms), read: () => w.ev(WEB), png: (f) => w.page.screenshot({ path: f, clip: box }) })
         const ph = () => w.ev(() => { const x = typeof JN !== 'undefined' && JN.X(); return x ? x.ph : '' }), play = async (r, ok) => WEBPULL[kind] ? WEBPULL[kind](w, r, ok) : w.ev((a) => { (window.QUIZ || (0, eval)('QUIZ')).play(a) }, ok)
         await w.ev(() => { JN.seedless = () => [2, 3, 0, 1] })   // 右边那几条的先后定死，和小程序的假服务器一样（shoot.js DEFS.match）
         // 站在这一站前面：前面几站都算走过。只用示例那条路线
-        await w.ev((i) => { const [lk, pal] = [document.querySelector('#ph').dataset.look, '']; RP.set(GAMES.findIndex((g) => g.id === '9900001'), lk, pal); RP.go('snd'); for (let j = 0; j < i; j += 1) { S.stops[j].done = true; S.stops[j].result = '已完成' } S.si = i; S.ci = S.stops[i].ci; openChapter() }, z.STOP[kind] - 1)
+        await w.ev(([i, lk]) => { const pal = ''; RP.set(GAMES.findIndex((g) => g.id === '9900001'), lk, pal); RP.go('snd'); for (let j = 0; j < i; j += 1) { S.stops[j].done = true; S.stops[j].result = '已完成' } S.si = i; S.ci = S.stops[i].ci; openChapter() }, [z.STOP[kind] - 1, look])
+        if (await w.ev(() => document.querySelector('#ph').dataset.look) !== look) throw new Error('网页不是 ' + look)
         at('站好'); await w.page.evaluate(() => window.__vt.adv(1600, 320)); at('走 1600'); await w.scroll('.nx[data-i="' + (z.STOP[kind] - 1) + '"]', 480)
         // 点「到了，开始」：这一站的话先一行行出来，读完（再点一下）才开题。从那一下点算起，和小程序「决定开题」是同一刻
         await w.tap('.nx[data-i="' + (z.STOP[kind] - 1) + '"] .nx__go'); await w.page.evaluate(() => window.__vt.adv(800, 160)); await w.ev(() => { const b = [...document.querySelectorAll('#ph button')].find((x) => x.textContent === '我已经到了'); if (b) b.click() }); await w.page.evaluate(() => window.__vt.adv(2600, 130)); at('滚好 ' + JSON.stringify(await w.box()))
@@ -102,7 +104,7 @@ function states(STATES, z) {
         if (kind !== 'story') { r = cam('2-答错'); await play(r, false); await r.roll(3000); r.save(); if (r.done()) return; await w.until("JN.X() && JN.X().ph === 'play'", '又能玩', 9000); await w.page.evaluate(() => window.__vt.adv(1200, 32)) }
         r = cam('3-答对'); await play(r, true); await r.roll(9000, async () => (await ph()) === 'read'); await r.roll(1500); r.save(); if (r.done()) return
         r = cam('4-回故事'); await r.shot()
-        await w.page.evaluate(async () => { JN.done(); const im = document.querySelector('#ph .jnim'); if (im) await im.decode().catch(() => 0); await Promise.resolve(); await window.__vt.adv(1, 1) }); await r.roll(4200)   // 成品图解码是真时间：等它好了马上停住表，别让它先飞一截; r.save()
+        await w.page.evaluate(async () => { JN.done(); const im = document.querySelector('#ph .jnim'); if (im) await im.decode().catch(() => 0); await Promise.resolve(); await window.__vt.adv(1, 1) }); await r.roll(4200); r.save()   // 成品图解码是真时间：等它好了马上停住表，别让它先飞一截
       },
     }
   })

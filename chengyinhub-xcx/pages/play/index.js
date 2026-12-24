@@ -6684,8 +6684,8 @@ Page({
     // 存档:记下正开着的玩法,中途退出重进时直接回到它;首个会话视图若显示早已做完(退出前没点继续),直接接着走
     storyResume.patch(this._runSessionScope(), { openNodeId: String(node.nodeId) });
     this._freshStoryGame = String(node.nodeId);
-    this._storyOpenNode = true;
-    this._flowInlineOpen = flowWalk.opensInPlace(node, skyPresent(presentOf(node), this.data.sky), this.data.chapterFull) && this._advancedReadyNodeId !== node.nodeId ? String(node.nodeId) : ''; if (this._flowInlineOpen || this._quizWill(node)) this.startGame(node); else this._withLookTransition(() => this.startGame(node));   // proto/flow:内嵌玩法就地长出来(原型 playStop),不盖转场、不藏正文
+    this._storyOpenNode = true; if (this._quizWill(node)) { this._flowInlineOpen = ''; this.startGame(node); return; }   // 新题面自己从正文里长出来，不盖转场
+    this._flowInlineOpen = flowWalk.opensInPlace(node, skyPresent(presentOf(node), this.data.sky), this.data.chapterFull) && this._advancedReadyNodeId !== node.nodeId ? String(node.nodeId) : ''; if (this._flowInlineOpen) this.startGame(node); else this._withLookTransition(() => this.startGame(node));   // proto/flow:内嵌玩法就地长出来(原型 playStop),不盖转场、不藏正文
   },
   onSheetGoTap() {
     const node = this.data.sheet.node;
@@ -8776,7 +8776,7 @@ Page({
     } else if (inline && this.data.chapterFull && this._kitLiftedFor !== String(this._playKitNodeId)) {
       // 就地开的内嵌玩法(块早已在流里,不对准):也要把主按钮抬出底部渐隐(lead 12-10 纸本 听歌识曲「确认」被压),每站一次
       this._kitLiftedFor = String(this._playKitNodeId);
-      if (this.data.sky && !this._quizOn()) kitAim.reaimWhenSettled(this, 'chapter-kit-' + this._playKitNodeId, current);
+      if (this.data.sky) kitAim.reaimWhenSettled(this, 'chapter-kit-' + this._playKitNodeId, current);
       else kitAim.liftSoon(this, 'chapter-kit-' + this._playKitNodeId);
     }
   },
