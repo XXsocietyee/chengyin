@@ -2,22 +2,24 @@
    用法：组件 wxss 顶上引这一份，class="bub bub--{{look}}"，尖角 bub__tip，数字 bub__n（run-pet/num.wxs 切），能点的加 bub--act，一排里挑的加 bub--pick，玩家自己说的加 bub--me，小圆钮加 bub--knob。
    尖角用 --bub-lo 一个颜色，所以底到离下沿 12px 以内必须已经是 --bub-lo，接缝才看不出。底是实的，不靠背景模糊。
    没开掷骰的主题（答题时也有宠物）用 bub--plain，照旧是原来的白底。ds-ok：材料本色，不跟配色走，两边同一组数 */
-.bub { --bub-lo: #1a1f2c; --bub-rim: #8199c9; --bub-w: 1px; --bub-ink: #f4f6fc; --bub-n: #ffd27a; --bub-me: #4b5fa8; --bub-cast: 0 8px 22px rgba(0,0,0,.3); color: var(--bub-ink); background: linear-gradient(115deg, rgba(190,210,255,.17) 0, rgba(190,210,255,0) 42%), linear-gradient(#333c51 0, #1a1f2c 58%); box-shadow: 0 0 0 var(--bub-w) var(--bub-rim), var(--bub-cast); } /* ds-ok 星尘：烟色深玻璃，一道冷光 */
-.bub--paper { --bub-lo: #4a3420; --bub-rim: #9a764e; --bub-ink: #f8ecd2; --bub-n: #ffcf6b; --bub-me: #8e2a1e; background: linear-gradient(rgba(255,228,184,.07) 1px, rgba(255,228,184,0) 1px) 0 0 / 100% 4px, linear-gradient(#5b4129 0, #4a3420 58%); } /* ds-ok 纸本：深牛皮纸 */
-.bub--survival { --bub-lo: #343a38; --bub-rim: #8f8a7c; --bub-ink: #f7eedd; --bub-n: #ffb066; --bub-me: #94441a; background: radial-gradient(90px 34px at 100% 0, rgba(150,78,40,.6), rgba(150,78,40,0)), linear-gradient(#4d5451 0, #343a38 58%); } /* ds-ok 末世：旧铁皮，角上一块锈 */
-.bub--cyber { --bub-lo: #10131c; --bub-rim: #7be4f7; --bub-w: 1.5px; --bub-ink: #f2f6ff; --bub-n: #7be4f7; --bub-me: #a02a74; --bub-cast: 0 0 11px rgba(80,215,245,.6); background: linear-gradient(#1f2638 0, #10131c 58%); } /* ds-ok 城市：深色灯箱，一圈灯管 */
+.bub { --bub-lo: #1a1f2c; --bub-rim: #8199c9; --bub-w: 1px; --bub-ink: #f4f6fc; --bub-n: #ffd27a; --bub-tap: #ffd27a; --bub-me: #4b5fa8; --bub-cast: 0 8px 22px rgba(0,0,0,.3); color: var(--bub-ink); background: linear-gradient(115deg, rgba(190,210,255,.17) 0, rgba(190,210,255,0) 42%), linear-gradient(#333c51 0, #1a1f2c 58%); box-shadow: 0 0 0 var(--bub-w) var(--bub-rim), var(--bub-cast); } /* ds-ok 星尘：烟色深玻璃，一道冷光 */
+.bub--paper { --bub-lo: #4a3420; --bub-rim: #9a764e; --bub-ink: #f8ecd2; --bub-n: #ffcf6b; --bub-tap: #ffcf6b; --bub-me: #8e2a1e; background: linear-gradient(rgba(74,52,32,0) 0, rgba(74,52,32,0) calc(100% - 13px), #4a3420 calc(100% - 12px)), linear-gradient(rgba(255,228,184,.07) 1px, rgba(255,228,184,0) 1px) 0 0 / 100% 4px, linear-gradient(#5b4129 0, #4a3420 58%); } /* ds-ok 纸本：深牛皮纸 */
+.bub--survival { --bub-lo: #343a38; --bub-rim: #8f8a7c; --bub-ink: #f7eedd; --bub-n: #ffb066; --bub-tap: #ffb066; --bub-me: #94441a; background: radial-gradient(90px 34px at 100% 0, rgba(140,68,34,.55), rgba(150,78,40,0)), linear-gradient(#434a47 0, #343a38 58%); } /* ds-ok 末世：旧铁皮，角上一块锈 */
+.bub--cyber { --bub-lo: #10131c; --bub-rim: #7be4f7; --bub-w: 2px; --bub-ink: #f2f6ff; --bub-n: #7be4f7; --bub-tap: #ff8ad0; --bub-me: #a02a74; --bub-cast: 0 0 11px rgba(80,215,245,.6); background: linear-gradient(#1f2638 0, #10131c 58%); } /* ds-ok 城市：深色灯箱，一圈灯管 */
 /* 纸的毛边、铁皮磨掉的漆：上下各一条小图。圆角那一段不铺 */
 .bub--paper::before, .bub--survival::before { content: ""; position: absolute; left: 20px; right: 20px; top: -3px; bottom: -3px; pointer-events: none; background-repeat: repeat-x; background-size: 48px 4px; background-position: 0 0, 17px 100%; }
 .bub--paper::before { background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAIBAMAAAD0Eec8AAAAElBMVEUAAACadk7EoHMAAAAAAAAAAABnpgkUAAAABnRSTlMA//8AAAB6x8bsAAAAh0lEQVR42r3OMQ4CMQxE0W9DgWjiVIhmFXL/Q+0NYtIQmphihaBB2oqpZ/QG/hCtVavubQvc7iSIdd/gSG3mDoLONzl/nplIDZcAyCFzBXSRj/a11WWtIRyy2wCBMU790oPSxzknLz2KU8wcQG+t9Gsbz4dkzJHYFElCAxDzJG40wQDCc9ugF9LDMzH1urCFAAAAAElFTkSuQmCC"), url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAIBAMAAAD0Eec8AAAAElBMVEUAAACadk7EoHMAAAAAAAAAAABnpgkUAAAABnRSTlMA//8AAAB6x8bsAAAAfklEQVR42s2MMQ7CMBAEZ0/U5PyBKPb/32QlH8D2B3wUQQHR0DLVSjsaJbyjUABoEQ1A3hd1pwkHiJ4aANxSA07fx/2Y5BGJWbdjbpUcVADbah7eUKhEP+spNHfAVsXOC5tcc91LCFGad0CP6/ywvrCJIA8WeFd/YqVYMf6GJ9eIMZ96ERkkAAAAAElFTkSuQmCC"); }
 .bub--survival::before { top: -1px; bottom: -1px; background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAIBAMAAAD0Eec8AAAAElBMVEUAAAC8taZ+RCgAAAAAAAAAAADPae6LAAAABnRSTlMA//8AAAB6x8bsAAAAWElEQVR42t2NsRGAMAwDX9AQKqeC0nj/oRghHZQUAQJ3TIAaWTr/qYfQVAjTuAHQuYadMKU0F4BF1ZscQNnOWC/lnK/8fO6AtfY3IAME+gIa6e9FIpyf6gBOYghlBGBdxAAAAABJRU5ErkJggg=="), url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAIBAMAAAD0Eec8AAAAElBMVEUAAAC8taZ+RCgAAAAAAAAAAADPae6LAAAABnRSTlMA//8AAAB6x8bsAAAAU0lEQVR42t2OsQ2AQAwDj2eIb0P23+0jGhBNKD4KQWICXJ0l2zL8SE0SJ6nKV259Gt0Clm7Q/LyO6bdRh3PRI4+7AQ4efvAu6C6gQqvfVHJJqN9uvpcS4gzMny4AAAAASUVORK5CYII="); }
-.bub__tip { box-sizing: border-box; background: var(--bub-lo); border: 0 solid var(--bub-rim); border-right-width: var(--bub-w); border-bottom-width: var(--bub-w); transform: rotate(45deg); }
+.bub__tip { box-sizing: border-box; background: var(--bub-lo); border: 0 solid var(--bub-rim); border-right-width: var(--bub-w); border-bottom-width: var(--bub-w); transform: translateY(1.5px) rotate(45deg); }
+.bub--cyber .bub__tip { transform: translateY(2.5px) rotate(45deg); }
 .bub__n { color: var(--bub-n); font-weight: 800; }
-/* 能点的：边换成主色加粗，右边一个小箭头；不能点的两样都没有 */
-.bub--act { --bub-rim: var(--bub-n); --bub-w: 2px; }
-.bub--act::after { content: ""; position: absolute; right: 6px; top: 50%; width: 6px; height: 6px; margin-top: -3px; box-sizing: border-box; border-top: 2px solid var(--bub-n); border-right: 2px solid var(--bub-n); transform: rotate(45deg); }
+/* 能点的：边换成亮色加粗，右边一个小箭头；不能点的两样都没有 */
+.bub--act { --bub-rim: var(--bub-tap); --bub-w: 2px; }
+.bub--cyber.bub--act { --bub-cast: 0 0 11px rgba(255,110,195,.6); } /* ds-ok 能点的换一种灯色 */
+.bub--act::after { content: ""; position: absolute; right: 6px; top: 50%; width: 6px; height: 6px; margin-top: -3px; box-sizing: border-box; border-top: 2px solid var(--bub-tap); border-right: 2px solid var(--bub-tap); transform: rotate(45deg); }
 .bub--still { --bub-w: 4px; }
 /* 一排里挑的那几句：在横滑的框里，边画在里面才不会被裁 */
-.bub--pick { box-sizing: border-box; border: 1.5px solid var(--bub-n); box-shadow: none; }
+.bub--pick { box-sizing: border-box; border: 1.5px solid var(--bub-tap); box-shadow: none; }
 .bub--me { color: #fff6ea; background: var(--bub-me); box-shadow: none; } /* ds-ok 玩家自己说的 */
 .bub--pick::before, .bub--me::before, .bub--knob::before { display: none; }
 .bub--me .bub__n { color: inherit; }

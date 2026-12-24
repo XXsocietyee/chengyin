@@ -12,10 +12,11 @@ const SCENES = {
   题里能点: { c: 'run-pet', p: { mode: 'quiz' }, at: 400, call: ['bad', [{ nth: 2, hp: 2, hint: true }]], go: 1800 },
   宠物模式: { c: 'run-pet-mode', p: { data: { leg: LEG('turn', 325), chat: true, anchor: 1, seed: 7, art: { base: '/props/' } }, run: {} }, at: 4400, call: ['speak', [['还有 325 米，跟我来！'], { ms: 9000 }]] },
   小游戏: { c: 'run-pet-mode', p: { data: { leg: LEG('turn', 0), anchor: 1, seed: 7, art: { base: '/props/' } }, run: {} }, at: 1500, click: '装上|聊|part', go: 1700, call: ['speak', [['再转 3 圈就好！'], { ms: 9000 }]] },
+  恢复球: { c: 'run-ball', p: { run: require('../../../pages/playrun/components/run-ball/demo.js').RUN.hp, data: {} }, at: 2600 },   // 单拍这一层，宠物在它下面，不在图里
   聊天框: { c: 'run-pet-mode', p: { data: { leg: LEG('ask', 0), anchor: 1, seed: 7, art: { base: '/props/' } }, run: {} }, at: 1500, click: '装上|聊|part', go: 2600, pick: 1 }
 };
 function page() {
-  const F = {}, go = (d) => fs.readdirSync(path.join(XCX, d), { withFileTypes: true }).forEach((e) => { const p = d + '/' + e.name; if (e.isDirectory()) go(p); else if (/\.(js|json|wxml|wxss|wxs)$/.test(p)) F[p] = fs.readFileSync(path.join(XCX, p), 'utf8'); }); go('pages/playrun');
+  const F = {}, go = (d) => fs.readdirSync(path.join(XCX, d), { withFileTypes: true }).forEach((e) => { const p = d + '/' + e.name; if (e.isDirectory()) go(p); else if (/\.(js|json|wxml|wxss|wxs)$/.test(p)) F[p] = fs.readFileSync(path.join(XCX, p), 'utf8'); }); go('pages/playrun'); go('utils');
   const esc = (s) => s.replace(/<\/(script)/gi, '<\\/$1'), lib = (f) => fs.readFileSync(path.join(LIB, f), 'utf8'), mod = (n, f) => `(function(){var module={exports:{}},exports=module.exports;${lib(f)}\nwindow.${n}=module.exports})();`;
   return '<!doctype html><meta charset="utf-8"><style>*{animation-duration:.001s!important;animation-delay:0s!important;transition:none!important}body{margin:0}#phone{position:relative;overflow:hidden;font-family:"PingFang SC","Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif}</style><div id="phone"></div>' + ['window.FILES=' + JSON.stringify(F), mod('CLK', 'clock.js'), mod('WX', 'wxml.js'), lib('web.js')].map((s) => `<script>${esc(s)}</script>`).join('');
 }
