@@ -11,9 +11,9 @@ test('落定到能点下一步 ≤ 4000 毫秒：每种结局、四套主题，�
   const rows = []; for (const k of Object.keys(CASES)) { const look = LOOKS[rows.length % 4], x = deal(k, { look }); await x.until('wait'); x.s.flow.cast([0.2, -1.2]); await x.until(['ask', 'done']); const ms = x.clock.now() - x.s.flow.landed; rows.push(`${k} ${Math.round(ms)}`); assert.ok(ms <= 4000, k + ' ' + ms); x.free(); }
   t.diagnostic(rows.join('，'));
 });
-test('赢了画面上亮满要够的格数：结尾要 22，掷出 20 也亮 22 格', async () => {
+test('赢了画面上亮满要够的格数：结尾要 22，掷出 20 也亮 22 格；冲过去几点再多几格，20 多十一格', async () => {
   for (const [k, n] of [['end-20', 22], ['end-win', 22], ['mid-win', 16], ['mid-20', 16], ['first-20', 11], ['end-lose', null]]) {
-    const x = deal(k); await to(x, 'show'); let top = 0; const w = x.wins[0]; for (let i = 0; i < 200 && x.s.flow.st === 'show'; i++) { top = Math.max(top, w.state.head); await x.go(16); } const want = n === null ? x.s.flow.cur.total : n; assert.ok(Math.floor(top + 0.02) === want, `${k} 亮了 ${top}，要 ${want}`); x.free();
+    const x = deal(k); await to(x, 'net'); await x.until('show'); let top = 0; const w = x.wins[0]; for (let i = 0; i < 200 && x.s.flow.st === 'show'; i++) { top = Math.max(top, w.state.head); await x.go(16); } const c = x.s.flow.cur, by = c.total - n, past = n === null ? 0 : /20$/.test(k) ? 11 : by > 1 ? Math.min(11, by) : 0, want = n === null ? c.total : n + past; assert.ok(Math.floor(top + 0.02) === want, `${k} 亮了 ${top}，要 ${want}`); x.free();
   }
 });
 test('每一步都能随时收掉：图层、程序、着色器、缓冲、贴图、钟全还回去；连着三十局不涨', async () => {
@@ -75,10 +75,10 @@ test('递线索和余光一起演：onHand 一到就报 done，只报一次；�
     const n = x.pet.log.length; await x.go(800); assert.equal(x.pet.log.slice(n).filter(q => /^(act|pose|hop|squash)$/.test(q[0])).length, 0, '交接以后不再动宠物'); x.s.cue('pet', 'act', ['sad']); assert.equal(x.pet.log.filter(q => q[0] === 'act').pop()[1], 'sad'); await x.go(1500); assert.equal(w.left, 1); assert.equal(x.done.length, 1); x.free();
   }
 });
-test('退出再进来：骰子上写的是服务器给的数，不是幸运', async () => {
+test('退出再进来：开局的两颗不再摆出来；路上那次骰子上写的是服务器给的数，不是幸运', async () => {
   for (const [name, act, want] of [['first-win', ['roll', { at: 'start' }], d => d.n], ['mid-again', ['roll', { at: 'mid' }], d => d.total]]) {
     const c = CASES[name], v = createServer(c); v.act(...act); const run = v.state(), d = c.kind === 'first' ? run.start : run.mid, x = rig({ kind: c.kind, run, net: () => ({ ms: 200, run }) }), said = []; const die = x.s.die, face = die.face; die.face = (t, q) => { said.push(t); return face.call(die, t, q); };
-    await x.go(400); assert.ok(d && d.n, name + ' 服务器没掷'); assert.equal(said.filter(t => t !== null).pop(), String(want(d)), name); x.free();
+    await x.go(400); assert.ok(d && d.n, name + ' 服务器没掷'); if (c.kind === 'first') { const on = k => (k.flat || k.body).visible; assert.equal(on(x.s.die), false, '你那颗'); assert.equal(on(x.s.rival), false, '它那颗'); assert.equal(x.s.flow.result.resumed, true); x.free(); continue; } assert.equal(said.filter(t => t !== null).pop(), String(want(d)), name); x.free();
   }
 });
 test('光放开以前点了不算，整段输赢照样演；放开以后点一下才往下走', async () => {
@@ -114,4 +114,27 @@ test('照原型：宠物的动作到点不自己回待机，拎起来也不插�
 test('快停的时候镜头往前压，不往旁边偏', async () => {
   const x = deal('mid-win'); await to(x, 'wait'); const v = x.s.scene.view; x.s.flow.cast([0, -1]); let z = 0, side = 0;
   for (let i = 0; i < 400 && /^(wait|net|roll)$/.test(x.s.flow.st); i++) { await x.go(16); if (!/^(net|roll)$/.test(x.s.flow.st)) break; z = Math.max(z, v.dz); side = Math.max(side, Math.abs(v.dx)); } assert.ok(z > 0.1, 'dz ' + z); assert.ok(side < 1e-9, 'dx ' + side); x.free();
+});
+test('快停的时候镜头往前压，不往旁边挪', async () => {
+  const x = deal('mid-near'); await to(x, 'net'); let dz = 0, dx = 0; for (let i = 0; i < 400 && !/sum|show/.test(x.s.flow.st); i++) { await x.go(16); const v = x.s.scene.view; dz = Math.max(dz, v.dz); dx = Math.max(dx, Math.abs(v.dx)); } assert.ok(dz > 0.02, '没往前压 ' + dz); assert.ok(dx < 1e-6, '往旁边挪了 ' + dx); x.free();
+});
+test('输赢那段地面由这边带着画：一帧正好一次，切出去回来接着画，收场把循环还给它', () => {
+  const { petPort } = require('../engine/pet-port.js'); let n = 0, resumed = 0; const rests = [], view = { W: 390, H: 844, Y: r => 200 + 494 * r, proj: () => ({ x: 0, y: 300 }), f: 603, dz: 0, dx: 0 };
+  const comp = { _cv: {}, _ctx: {}, _s: { st: { name: 'cheer', frame: 3, flip: false }, body: { squash: 0, lean: 0 }, resume() { resumed++; } }, _frame() { n++; }, rest(on) { rests.push(on); }, box: () => ({ h: 1 }), at: () => ({ near: 0.35 }) }, p = petPort(view, comp, () => {});
+  p.sync(); assert.equal(n, 0); p.lead(true); p.lead(true); for (let i = 0; i < 5; i++) { p.drawn(); p.drawn(); p.sync(); p.next(); } assert.equal(n, 5); assert.equal(resumed, 5); comp._hid = true; p.sync(); assert.equal(n, 5); comp._hid = false; p.sync(); assert.equal(n, 6); p.lead(false); p.next(); p.sync(); assert.equal(n, 6); assert.deepEqual(rests, [true, false]);
+});
+test('骰子磕地荡一圈：照它掉得多快算，慢的不算，只在滚的时候', () => {
+  const { createLamp } = require('../engine/lamp.js'), hits = [], pet = { ripple: q => hits.push(+q.v.toFixed(2)), toGround: () => ({ x: 0, near: 0.5 }), glow() {} }, run = (ys, on, still) => { hits.length = 0; const l = createLamp({ pet, ground: {}, still }); ys.forEach(y => l.fall(0.016, { x: 0, y, z: -20 }, on)); return hits.slice(); };
+  assert.deepEqual(run([5, 4.8, 4.6, 4.7, 4.9], true), [0.52]); assert.deepEqual(run([5, 4.97, 4.94, 5], true), [], '每秒不到两个半'); assert.deepEqual(run([5, 4.95, 4.9, 5], true), [0.25], '最淡 .25'); assert.deepEqual(run([5, 4, 3, 5], true), [1]); assert.deepEqual(run([5, 4.8, 4.6, 4.7], false), []); assert.deepEqual(run([5, 4.8, 4.6, 4.7], true, true), []);
+});
+test('进场时骰子花那一头朝着你，轮到你掷才转到幸运那一面；读它多亮只多画一遍', async () => {
+  const { capPose } = require('../../run-die/engine/geom.js'), x = deal('mid-win'), q = x.s.die.body.q.slice(); assert.deepEqual(q, capPose(0)); const S = x.s.scene, { draw, tick } = S; let n = 0; S.draw = () => { n++; draw(); }; S.tick = ms => { n--; tick(ms); }; await to(x, 'wait'); await x.go(900); assert.notDeepEqual(x.s.die.body.q, q); assert.equal(n, 1); x.s.free();
+});
+test('分点那屏：die.smash 你那颗当场没了、脚下那摊也收；rival.vanish 在三百毫秒里缩没，给 0 立刻没；平面的也一样，换画布不冒回来', async () => {
+  for (const o of [{}, { gl: false }, { reduced: true }]) {
+    const x = deal('first-win', o); await to(x, 'wait'); x.s.flow.cast([0, -1]); await x.until('done'); await x.go(600); const on = k => (k.flat || k.body).visible; assert.ok(on(x.s.die) && on(x.s.rival));
+    x.s.cue('rival', 'vanish', [300]); x.s.cue('die', 'smash'); x.s.cue('die', 'smash'); assert.equal(on(x.s.die), false, '当场'); if (!o.reduced) { await x.go(200); assert.equal(on(x.s.rival), true, '还在缩'); await x.go(200); } assert.equal(on(x.s.rival), false); assert.ok(x.s.geo().die.r > 0, '位置还问得到');
+    if (o.gl !== false && !o.reduced) { x.s.revive(canvas()); await x.go(200); assert.equal(on(x.s.die), false); assert.equal(on(x.s.rival), false); } x.free();
+  }
+  const y = deal('first-win'); await to(y, 'wait'); y.s.cue('rival', 'vanish', [0]); assert.equal(y.s.rival.body.visible, false); y.free();
 });

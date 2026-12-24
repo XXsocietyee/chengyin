@@ -11,12 +11,14 @@ for a in sys.argv[5:]:
     ms = {}
     for t in 'mw':
         p = f'{src}/{film}~{t}.json'
-        if os.path.exists(p): ms = {m['i']: m['ms'] for m in json.load(open(p))['marks'] if m['s'] == step}
+        if os.path.exists(p): q = json.load(open(p)); ms = {m['i']: m.get('ms', m['i']) for m in (q['marks'] if isinstance(q, dict) else q) if m['s'] == step}
     for i in ([int(x) for x in pick.split(',')] if pick else sorted(ms)):
         duo |= os.path.exists(f'{src}/{film}~{step}~{i:02d}~w.png')
         cells.append((f'{film} {step} {ms.get(i, "")}', *[f'{src}/{film}~{step}~{i:02d}~{t}.png' for t in 'wm']))
 W2 = (2 * w if duo else w) + 10; tail = '  网页 | 小程序' if duo else ''
-one = [Image.open(p) for c in cells for p in c[1:] if os.path.exists(p)]
+CROP = [int(v) for v in os.environ.get('CROP', '').split(',') if v]      # CROP=左,上,右,下：只看这一块，放大看
+load = lambda p: Image.open(p).crop(CROP) if CROP else Image.open(p)
+one = [load(p) for c in cells for p in c[1:] if os.path.exists(p)]
 h = max(round(w * i.height / i.width) for i in one)
 rows = -(-len(cells) // cols)
 sheet = Image.new('RGB', (cols * W2, rows * (h + 24)), '#fff'); d = ImageDraw.Draw(sheet)
@@ -25,7 +27,7 @@ for n, (name, *ps) in enumerate(cells):
     d.text((x + 2, y + 4), name + tail, fill='#000', font=font)
     for k, p in enumerate(ps):
         if os.path.exists(p):
-            im = Image.open(p).convert('RGB'); sheet.paste(im.resize((w, round(w * im.height / im.width)), Image.LANCZOS), (x + (k * (w + 2) if duo else 0), y + 22))
+            im = load(p).convert('RGB'); sheet.paste(im.resize((w, round(w * im.height / im.width)), Image.LANCZOS), (x + (k * (w + 2) if duo else 0), y + 22))
 q = 88
 while True:
     b = io.BytesIO(); sheet.save(b, 'JPEG', quality=q, optimize=True)

@@ -19,8 +19,8 @@ for (const [name, [game, walk]] of Object.entries(WHEN)) for (const mode of ['�
     s.set({ data: { kind, from, back: true } }); assert.equal(c.data.back, true); assert.equal(c._s.flow.st, 'done');
     s.set({ data: { kind, from, back: true } }); s.set({ data: { kind, from, back: true, icons: {} } }); c.onDown(s.tap(a.x, a.y)); c.onMove(s.tap(a.x, a.y - 90)); c.onUp(); c.onCast(); c.onAgain(); c.onAccept(); c.fail('NET'); assert.equal(c.cue('pet', 'act', ['sad']), undefined);
     if (mode === '减弱动态') { assert.equal(c._s.busy, false, '不动，只淡掉'); if (st === 'net') serve(s); await s.go(280); } else {
-      const g = c._s.gone; await s.go(48); if (seen) assert.ok(g.die.at(g.a).r < g.a.r, '50 毫秒内已经在往回走'); if (st === 'net') serve(s);   // 收到一半回执到了
-      await s.go(544); assert.ok(c._s, '600 毫秒里一直在'); const end = g.die && g.die.at(g.a); if (seen && from) { near(end.x, 217, 1, 'x'); near(end.y, 437, 1, 'y'); near(end.r, mode === '平面' ? 16 : 13.6, 1, '大小'); assert.equal(c.data.dotOn, true, '换成正文里那张图'); assert.match(c.data.dotSrc, /^data:image/); } else if (seen) assert.ok(end.r < 1, '原地缩没 ' + end.r); if (dot && from) assert.match(c.data.dotStyle, /translate\(14\d[.\d]*px,36\d[.\d]*px\) scale\(0\.24/); await s.go(96);
+      const g = c._s.gone; await s.go(48); if (from) { if (seen) assert.ok(g.die.at(g.a).r < g.a.r, '50 毫秒内已经在往回走'); assert.ok(g.fade < 1, '它那颗在淡'); } else { assert.equal(c.data.none, true, '整层淡掉'); assert.equal(g.die, undefined, '不缩'); } if (st === 'net') serve(s);   // 收到一半回执到了
+      await s.go(544); assert.ok(c._s, '600 毫秒里一直在'); if (from) { assert.equal(g.fade, 0, '它那颗淡没了'); near(c._s.rival.at().r, g.b.r, 0.01, '它那颗不缩'); } const end = g.die && g.die.at(g.a); if (seen && from) { near(end.x, 217, 1, 'x'); near(end.y, 437, 1, 'y'); near(end.r, mode === '平面' ? 16 : 13.6, 1, '大小'); assert.equal(c.data.dotOn, true, '换成正文里那张图'); assert.match(c.data.dotSrc, /^data:image/); } if (dot && from) assert.match(c.data.dotStyle, /translate\(14\d[.\d]*px,36\d[.\d]*px\) scale\(0\.24/); await s.go(96);
     }
     assert.ok(!c._s); assert.equal(c.data.live, false); assert.ok(s.w.T.now() - t0 < 800); assert.equal(c.events.length, n, '收的时候不许再报'); assert.equal(s.left(), 0, '东西放干净'); assert.ok(s.cvs.every(k => k.width === 1), '画布还掉');
     const run = s.v.state(); s.set({ run: JSON.parse(JSON.stringify(run)) }); await s.go(100); assert.ok(!c._s, '收完又来一份状态，不许又冒出来');
@@ -49,7 +49,13 @@ test('进出 30 次：画布、定时器都不涨；一半走完，一半收到�
 });
 test('开局：收到一半才知道正文里那颗在哪，从当时那儿接着缩过去，不跳', async () => {
   const s = shell({ name: 'first-win', props: { data: { kind: 'first' } } }), c = s.c, at = { x: 24, y: 610, w: 35 }; try {
-    await s.until('wait'); await s.go(600); s.set({ data: { kind: 'first', back: true } }); await s.go(48); const g = c._s.gone, was = g.die.at(g.a); s.set({ data: { kind: 'first', back: true, from: at } }); const b = g.die.at(g.a); near(b.x, was.x, 0.01, 'x'); let last = b; for (let i = 0; i < 34; i++) { await s.go(16); const n = g.die.at(g.a); assert.ok(Math.hypot(n.x - last.x, n.y - last.y) < 70, '一格挪太远'); assert.ok(n.r <= last.r + 0.01); last = n; }
+    await s.until('wait'); await s.go(600); s.set({ data: { kind: 'first', back: true } }); await s.go(48); const g = c._s.gone, was = c._s.die.at(); assert.equal(c.data.none, true); s.set({ data: { kind: 'first', back: true, from: at } }); assert.equal(c.data.none, false, '知道去哪儿了，不淡了'); const b = g.die.at(g.a); near(b.x, was.x, 0.01, 'x'); let last = b; for (let i = 0; i < 34; i++) { await s.go(16); const n = g.die.at(g.a); assert.ok(Math.hypot(n.x - last.x, n.y - last.y) < 70, '一格挪太远'); assert.ok(n.r <= last.r + 0.01); last = n; }
     near(last.x, 41.5, 1, 'x'); near(last.y, 627.5, 1, 'y'); near(last.r, 14, 1, '大小'); s.set({ data: { kind: 'first', back: true, from: { x: 300, y: 1, w: 35 } } }); await s.go(200); assert.ok(!c._s); assert.equal(s.left(), 0); s.detach();
+  } finally { s.w.end(); }
+});
+test('缩回去照网页：420 毫秒，慢起慢停；100、300 毫秒时两颗多大和网页差不过 1 像素', async () => {
+  const s = shell({ name: 'mid-win', props: { data: { kind: 'mid', from: FROM } } }), c = s.c; try {
+    await s.until('wait'); await s.go(900); const a = c._s.die.at(), b = c._s.rival.at(); s.set({ data: { kind: 'mid', from: FROM, back: true } }); let t = 0; const g = c._s.gone, end = FROM.w * 66 / 140 * 0.85; for (const at of [96, 304, 432]) { await s.go(at - t); t = at; const u = Math.min(1, at / 420), e = u * u * (3 - 2 * u); near(g.die.at(g.a).r, a.r + (end - a.r) * e, 1, at + ' 毫秒'); near(c._s.rival.at().r, b.r, 0.01, '它那颗'); }
+    await s.go(300); s.detach();
   } finally { s.w.end(); }
 });

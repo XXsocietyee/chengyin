@@ -31,3 +31,12 @@ test('一出生就带着 show（总控就是这么挂的）：属性监听比 at
   const { world } = require('../../run-open/test/kit/mount.js'), { ground } = require('./fake/ground.js'), { createServer, CASES } = require('../demo.js'), w = world({ noCanvas: true, wire: k => { k.properties = k.data; k.selectComponent = () => ground(390, 844); } });
   try { const m = w.mount(require('path').join(__dirname, '..'), { show: true, look: 'paper', run: createServer(CASES['mid-win']).state(), data: { kind: 'mid' } }); await w.T.go(100); assert.equal(m.data.live, true); assert.equal(m.data.flat, true); await w.T.go(2000); assert.equal(m.c._s.flow.st, 'wait'); m.detach(); assert.equal(w.T.size(), 0); } finally { w.end(); }
 });
+/* 分点那屏重进：叫镜头退、阿蓬站中间、骰子收走的那几句，在画布到以前就来了 */
+for (const ask of ['', 'late', 'mute-cv', 'dead']) test(`画布${ask || '好的'}：还没建好时说的话，建好以后按次序补上，只补一次`, async () => {
+  let made = 0; const s = shell({ name: 'mid-win', ask, before: c => { const f = c._start; c._start = function (...a) { const r = f.apply(this, a); made++; return r; }; } }), c = s.c; try {
+    assert.ok(!c._s, '画布还没到'); c.cue('cam', 'to', [{ dz: .3, dx: 0 }]); c.cue('cam', 'to', [{ dz: 1.2, dx: 0 }]); c.cue('rival', 'vanish', [0]); assert.equal(c._said.length, 2, '同一句留最后一次');
+    await s.go(3400); assert.ok(c._s && made >= 1); const g = c._s.geo(); assert.ok(Math.abs(g.cam.dz - 1.2) < .02, '镜头没退：' + g.cam.dz); assert.equal(c._said, null, '建好以后不再记');
+    c.cue('cam', 'to', [{ dz: .5, dx: 0 }]); await s.go(1600); assert.ok(Math.abs(c._s.geo().cam.dz - .5) < .02, '后面的照常');
+    s.set({ show: false }); await s.go(900); s.set({ show: true }); await s.go(3400); assert.ok(Math.abs(c._s.geo().cam.dz) < .3, '上一回的话不带进来：' + c._s.geo().cam.dz); s.detach(); await s.go(2000); assert.equal(s.left(), 0);
+  } finally { s.w.end(); }
+});
