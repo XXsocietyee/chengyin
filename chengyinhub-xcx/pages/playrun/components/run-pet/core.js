@@ -5,7 +5,7 @@ const { createMover } = require('./mover.js');
 const { createBody, bezier } = require('./body.js');
 const { createLines } = require('./pets.js');
 const { petLine } = require('../../core/pet.js');
-const { layout, web } = require('./bubble.js');
+const { layout, web } = require('./bubble.js'), { read } = require('../../core/lines.js');
 const { createTurns, TURN } = require('./turns.js');
 const { FADE } = require('./clips.js');
 const { boxOf } = require('./painter.js');
@@ -74,13 +74,17 @@ function createPet(o) {
   /* ---- 气泡 ---- */
   function lay() {
     if (!bub) return; const p = bub.at || P;
-    if (quiz && bub.place !== 'low') { const b = web(bub.text, bub.box, { x: p.x, y: p.y, s: p.s, W, H }); o.onView({ line: bub.text, lines: b.lines, say: `left:${b.left}px;bottom:${b.bottom}px;width:${b.w}px;height:${b.h}px;font-size:${b.size}px;line-height:${b.lh};padding:${b.py}px 0 0 ${b.px}px;text-align:left`, tail: b.tail, tap: !!bub.tap }); bub.act = actor.want; return; }
-    const b = layout(bub.text, { x: p.x, y: p.y, tall: TALL * p.s, W, H, place: bub.place, act: actor.want, box: bub.box });
-    o.onView({ line: bub.text, lines: b.lines, say: `left:${b.left}px;bottom:${b.bottom}px;width:${b.w}px;height:${b.h}px;font-size:${b.size}px;padding-top:${b.py}px`, tail: b.tail, tap: !!bub.tap }); bub.act = actor.want;
+    const side = quiz && bub.place !== 'low', b = side ? web(bub.text, bub.box, { x: p.x, y: p.y, s: p.s, W, H }) : layout(bub.text, { x: p.x, y: p.y, tall: TALL * p.s, W, H, place: bub.place, box: bub.box });
+    const cut = b.rest && !bub.rest; bub.text = b.text; bub.rest = b.rest + bub.rest; bub.act = actor.want;
+    o.onView({ line: b.text, lines: b.lines, say: `${b.right == null ? `left:${b.left}` : `right:${b.right}`}px;${b.top == null ? `bottom:${b.bottom}` : `top:${b.top}`}px;min-width:${b.w}px;min-height:${b.h}px;font-size:${b.size}px;padding:${b.py}px ${b.px}px${side ? `;line-height:${b.lh};text-align:left` : ''}`, tail: b.tail, tap: !!bub.tap, more: !!bub.rest });
+    if (cut) hold();
   }
-  function hush() { cancel('say'); cancel('nudge'); onTap = null; if (bub) { bub = null; o.onView({ line: '', nudge: '' }); } }
+  /* 一句放不下的，前一句停够读完的时间再换，点一下提前换；最后一句才按原来的时间收 */
+  function hold() { cancel('say'); after('say', bub.rest ? read(bub.text) : bub.ms, bub.rest ? turn : hush); }
+  function turn() { if (!bub || !bub.rest) return false; bub.text = bub.rest; bub.rest = ''; lay(); hold(); return true; }
+  function hush() { cancel('say'); cancel('nudge'); onTap = null; if (bub) { bub = null; o.onView({ line: '', nudge: '', more: false }); } }
   function speak(text, ms, x) {
-    hush(); if (!text || tucked || away) return; bub = { text: petLine(text, o.pet), tap: !!(x && x.onTap), at: x && x.at, box: x && x.box, place: (x && x.place) || (quiz ? 'side' : 'head') }; onTap = (x && x.onTap) || null; lay(); after('say', ms || 2800, hush);
+    hush(); if (!text || tucked || away) return; bub = { text: petLine(text, o.pet), rest: '', ms: ms || 2800, tap: !!(x && x.onTap), at: x && x.at, box: x && x.box, place: (x && x.place) || (quiz ? 'side' : 'head') }; onTap = (x && x.onTap) || null; lay(); hold();
   }
   /* 等着被点：自己先动一下，五秒没人点再动一下；减弱动态时改成一圈不动的亮边 */
   function show(first) {
@@ -197,12 +201,12 @@ function createPet(o) {
   /* ---- 手指 ---- */
   function wake() { const s = actor.want === 'sleep'; used = now(); if (s) { actor.act('idle'); speak(line('wake')); } return s; }
   function tap() {
-    if (away) return; if (onTap) return bubble();
+    if (away) return; if (onTap || (bub && bub.rest)) return bubble();
     if (quiz) return; o.emit('feel', { name: 'tap' });
     if (tucked) { tuck(false); actor.act('poke', 1100); return speak(line('on')); }
     wake(); o.emit('act', { type: 'pet.tap' });
   }
-  function bubble() { if (!onTap) return; const f = onTap; o.emit('feel', { name: 'tap' }); hush(); f(); }
+  function bubble() { if (turn() || !onTap) return; const f = onTap; o.emit('feel', { name: 'tap' }); hush(); f(); }
 
   start();
   return {

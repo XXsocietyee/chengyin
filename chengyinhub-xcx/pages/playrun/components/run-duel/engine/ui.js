@@ -1,13 +1,13 @@
 /* 盖在画布上的普通视图：字、气泡、加成图标、箭头、再掷和认了。这里只算样子和位置，set(补丁) 由外面交给 setData。
    一帧最多交一次。飞的东西走自己的路线，每帧改一条 transform。 */
 'use strict';
-const path = require('./path.js'), { back, home, fall } = require('./ease.js'), { layout, len } = require('./bubble.js');
+const path = require('./path.js'), { back, home, fall } = require('./ease.js'), { layout, len, read } = require('./bubble.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), px = v => Math.round(v * 10) / 10 + 'px';
 const WIDE = { hp: 28, deed: 42, clue: 46, side: 42 };
 
 function createUi(o) {
   const { W, H, safe, look, clock, set, icons } = o, still = !!o.reduced, go = path(look);
-  let patch = {}, dirty = false, row = [], jobs = new Set(), fast = false, bubT = 0, bub = { on: false, text: '', fit: null, room: -1 }, trails = [], trailId = 0, stars = [], spots = [], last = {};
+  let patch = {}, dirty = false, row = [], jobs = new Set(), fast = false, bubT = 0, bub = { on: false, text: '', rest: '', fit: null, room: -1 }, trails = [], trailId = 0, stars = [], spots = [], last = {};
   const put = (k, v) => { if (last[k] === v) return; last[k] = v; patch[k] = v; dirty = true; };
   const cell = (k, i, v) => { const a = last[k] || []; if (a[i] === v) return; const b = a.slice(); b[i] = v; put(k, b); };   // 一排里的一个
   const tween = (ms, f, done) => { if (!(ms > 0)) { f(1); done && done(); return; } jobs.add({ t: 0, ms, f, done }); };
@@ -29,8 +29,13 @@ function createUi(o) {
       if (u * 7 > j && u < 0.9 && ms > 0) { j++; trails.push({ id: ++trailId, x: Math.round(a.x + q[0]), y: Math.round(a.y + q[1]), t: -1 }); }
     }, done);
   }
+  /* 排这一句：放不下的留在 rest 里，停够读完的时间再换，点一下提前换。留 10 给它跳起来；跳得再高，也只缩这一句，不来回变 */
+  const HOP = 10, span = () => { bubT = bub.rest ? clock.now() + read(bub.text) : bub.ms === 0 ? 0 : clock.now() + (bub.ms || read(bub.text)); };
+  function set1(bottom) { const f = layout(bub.text, { W, bottom, top: o.top || 0, cap: o.cap }), more = bub.rest; bub.fit = f; bub.text = f.text; bub.rest = f.rest + more; put('bubLines', f.lines.join('\n')); put('bubMore', !!bub.rest); if (f.rest && !more) span(); }
+  const turn = () => { Object.assign(bub, { text: bub.rest, rest: '', fit: null, room: -1 }); span(); };
   const ui = {
-    say(t, ms) { bubT = 0; if (!t) { bub.on = false; put('bubOn', false); return; } bub = { on: true, text: t, fit: null, room: -1 }; put('bubOn', true); if (ms !== 0) bubT = clock.now() + (ms || 1600 + t.length * 110); },
+    next() { if (bub.on && bub.rest) turn(); },
+    say(t, ms) { bubT = 0; if (!t) { bub.on = false; put('bubOn', false); return; } bub = { on: true, text: String(t), rest: '', fit: null, room: -1, ms }; put('bubOn', true); span(); },
     row(list) { row = list; place(); put('row', list.map((b, i) => ({ id: i, k: b.k, n: b.n, src: icons(b) }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); put('rowCls', list.length > 8 ? 'many' : ''); },
     hit(i) { cell('used', i, true); },
     fly(i, ms, s1, to) { if (spots[i]) lob(spots[i], to, ms, s1, 'fly', i); },
@@ -76,16 +81,16 @@ function createUi(o) {
     step(ms, head, tip) {
       [...jobs].forEach(j => { j.t += ms * (fast ? 5 : 1); const u = Math.min(1, j.t / j.ms); if (u === 1) jobs.delete(j); j.f(u); if (u === 1 && j.done) j.done(); });
       if (trails.length) { trails.forEach(t => { t.t = t.t < 0 ? 0 : t.t + ms; }); trails = trails.filter(t => t.t < 300); tail(); }
-      if (bubT && clock.now() > bubT) { bubT = 0; bub.on = false; put('bubOn', false); }
+      if (bubT && clock.now() > bubT) { if (bub.rest) turn(); else { bubT = 0; bub.on = false; put('bubOn', false); } }
       if (bub.on && head) {
-        const room = Math.round((head.top - 12) / 4) * 4; if (room !== bub.room) { bub.room = room; bub.fit = layout(bub.text, { W, bottom: room, top: o.top || 0, cap: o.cap }); put('bubLines', bub.fit.lines.join('\n')); }
-        const f = bub.fit, w = f.w, x = clamp(head.x + 18, w / 2 + 14, Math.max(w / 2 + 14, f.right - w / 2)), y = head.top - 12 - f.h, beak = clamp(head.x - x, -w / 2 + 22, w / 2 - 22), st = `width:${w}px;height:${f.h}px;padding:${f.py}px ${f.px}px;font-size:${f.size}px;line-height:${f.lh}px;`;
-        if (Math.abs((ui.bx || 0) - x) + Math.abs((ui.by || 0) - y) > 0.8 || ui.bs !== st) { ui.bx = x; ui.by = y; ui.bs = st; put('bubStyle', `${st}transform:translate(${px(x - w / 2)},${px(y)})`); put('tip', px(w / 2 + beak - 7)); }
+        const room = Math.round((head.top - 12) / 4) * 4; if (room !== bub.room) { bub.room = room; if (!bub.fit) set1(room - HOP); if (room - (o.top || 0) < bub.fit.h || (bub.fit.right > W - 20 && o.cap && room - bub.fit.h < o.cap.bottom + 4)) set1(room); }
+        const f = bub.fit, w = f.w, x = clamp(head.x + 18, w / 2 + 14, Math.max(w / 2 + 14, f.right - w / 2)), y = head.top - 12 - f.h, beak = clamp(head.x - x, -w / 2 + 22, w / 2 - 22), st = `min-width:${px(w)};min-height:${f.h}px;padding:${f.py}px ${f.px}px;font-size:${f.size}px;line-height:${f.lh}px;`;
+        if (Math.abs((ui.bx || 0) - x) + Math.abs((ui.by || 0) - y) > 0.8 || ui.bs !== st) { ui.bx = x; ui.by = y; ui.bs = st; put('bubStyle', `${st}transform:translate(${px(x - w / 2)},${px(y + f.h - H)})`); put('tip', px(w / 2 + beak - 7)); }
       }
       if (last.hand && tip) put('arrowStyle', `height:${Math.round(tip.go / tip.k)}px;transform-origin:31px 31px;transform:translate(${Math.round(tip.x) - 31}px,${Math.round(tip.y) - 31}px)${tip.k < 1 ? ` scale(${Math.round(tip.k * 100) / 100})` : ''}${tip.off ? ';opacity:0' : ''}`);
     },
     flush() { if (!dirty) return; const p = patch; patch = {}; dirty = false; set(p); },
-    get spots() { return spots; }, get bub() { return Object.assign({}, bub.fit, { x: ui.bx, y: ui.by, on: bub.on, text: bub.text }); }, get busy() { return jobs.size; },
+    get spots() { return spots; }, get bub() { return Object.assign({}, bub.fit, { x: ui.bx, y: ui.by, on: bub.on, text: bub.text, rest: bub.rest }); }, get busy() { return jobs.size; },
     free() { jobs.clear(); trails = []; patch = {}; dirty = false; }
   };
   return ui;

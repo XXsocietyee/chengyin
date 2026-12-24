@@ -26,9 +26,10 @@
 .dz__ground, .dz__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .dz__cv { z-index: 1; pointer-events: none; }
 
-.dz__bub { position: absolute; left: 0; top: 0; z-index: 3; box-sizing: border-box; border-radius: 22px; opacity: 1; transition: opacity .22s; pointer-events: none; } /* ds-ok */
+.dz__bub { position: absolute; left: 0; bottom: 0; z-index: 3; box-sizing: border-box; max-width: 100%; font-family: -apple-system, "PingFang SC", sans-serif; border-radius: 22px; opacity: 1; transition: opacity .22s; pointer-events: none; } /* ds-ok */
 .dz__bub.off { opacity: 0; }
-.dz__say { display: block; white-space: pre; font-weight: 500; } /* ds-ok */
+.dz__bub.more { pointer-events: auto; }
+.dz__say { display: block; white-space: pre-wrap; font-weight: 500; } /* ds-ok */
 .dz__tip { position: absolute; bottom: -6px; width: 14px; height: 14px; border-radius: 0 0 4px 0; } /* ds-ok */
 
 .dz__arrow { position: absolute; left: 0; top: 0; z-index: 2; width: 62px; pointer-events: none; opacity: .95; animation: dz-on .333s linear; }

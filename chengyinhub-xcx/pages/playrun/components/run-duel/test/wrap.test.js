@@ -9,7 +9,7 @@ test('作者随便写：气泡、纸条、大字在 320、390、430 都不留单
   for (let i = 0; i < 1500; i++) {
     let t = ''; const n = 3 + r(44); for (let k = 0; k < n; k++) { t += HAN[r(HAN.length)]; if (k && r(6) === 0) t += '，。！？'[r(4)]; if (r(25) === 0) t += ' ' + (10 + r(90)) + ' '; } t += '。';
     for (const w of W) {
-      const b = layout(t, { W: w, bottom: 420, top: 20 }); if (b.lines.length < 4) ok(t, b.lines, 13 * 16 / b.size, w + '气泡'); A.ok(b.w <= w - 28);
+      let left = t, all = ''; for (let n = 0; left; n++) { const b = layout(left, { W: w, bottom: 420, top: 20 }); A.ok(n < 9 && b.lines.length <= 4 && b.size >= 13); ok(b.text, b.lines, 13 * 16 / b.size, w + '气泡'); A.ok(b.w <= w - 28); all += b.text; left = b.rest; } A.equal(all.replace(/ /g, ''), t.replace(/ /g, ''), '拆成几句也一个字不少');
       const z = n <= 30 ? 21 : 18; ok(t, balance(t, z, w).split('\n'), (Math.min(334, w - 48) - 44) / z, w + '纸条'); const g = leadSize([t], w); ok(t, lines(t, (w - 48) / g), (w - 48) / g, w + '大字');
     }
   }
