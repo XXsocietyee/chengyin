@@ -49,3 +49,10 @@
 - 不叫 `road()`：走一截就 `gaze` 压近一点（从打开时的 0 到 1.2），它自己往前走几步再回来。
 - 摆件的影子由 `run-ground/pic.js` 的 `stand` 画：贴地一道最黑的、外面一圈软的、顺着主光倒下去一条。到站不再有彩色的圈。
 - 截图：`node tests/playrun/dg-scene/shot.js <输出目录> <清单.json>`。
+
+## 摸一件
+- `run.canTouch` 是真，托盘里才有那颗星，数字照抄 `run.stat.luck`；没有这个字段就什么都没有。
+- 点它或丢给宠物：`act {type:'touch', payload:{stop: run.road.now}}`，一次只发一回。总控去调 `touch`，把整份状态放进 `run`；`run.touched` 里有了这一站才弹出来，收下以后数字才换。
+- 没成：`data.touchFail` 加一（从 0 数），星飞回原处能再点。不给也行，10 秒没回它自己回去；晚到的结果照样演一次。
+- 切后台、关掉时已经摸到的算收了，不再演。
+- 截图：`node test/pluck-shot.js <输出目录>`。
