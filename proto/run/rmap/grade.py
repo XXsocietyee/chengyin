@@ -53,7 +53,7 @@ def moon(L,dep,lamps,on=1):
     h,w=dep.shape;S=w/1536;c=L[:,:,0]*1.0+L[:,:,4]*.05;c=c*np.array([.86,.96,1.18],np.float32)
     if on:
         k=L[:,:,1]+stars((h,w),lamps,16,S,{4});k=k*np.array([1.0,.93,.86],np.float32)*.42;c=c+k*.95+.05*blur(k,3*S+.3)+.04*blur(k,16*S)+.045*blur(k,60*S)
-    ck=np.where(L[:,:,4].sum(-1,keepdims=True)>2.2,L[:,:,4],0)*.30;c=c+ck+.16*blur(ck,3*S+.3)+.12*blur(ck,14*S)+.10*blur(ck,46*S)
+    ck=np.where(L[:,:,4].sum(-1,keepdims=True)>7.6,L[:,:,4],0)*.30;c=c+ck+.16*blur(ck,3*S+.3)+.12*blur(ck,14*S)+.10*blur(ck,46*S)
     c=fog(c,dep,dep.min()*1.05,dep.max(),[.007,.012,.028],.55)+sky_stars(h,w,L,dep);return grade(c,3.3,1.12,(.010,.014,.036),(.96,1,1.08))
 def storm(L,dep,lamps,on=1):
     """末世：大雪停电。天光发灰，路线上是一盏盏马灯，雪把光兜住"""
