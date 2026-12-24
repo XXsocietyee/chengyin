@@ -10,6 +10,7 @@ const { createAir } = require('./air.js');
 const { createBank } = require('./bank.js'), BACK = createBank(4), AIR = createBank(3);   // 跨页留着
 const { edges } = require('./page-edges.js');
 const CARD = require('../components/story-next/look.js');
+const { skin } = require('../skins/index.js');
 
 const TILT = 560;       // 倒下去多久，同 page-fall.js 的 DOWN
 const LAND = 0.58;      // 末世倒到这里落地
@@ -23,7 +24,7 @@ function createLook({ world, page }) {
   const back = createBackdrop({ world, page, ground, then: air.sync, bank: BACK });
   let timers = [], again = [], flat = false;
   const sq = ['paper', 'cyber'].includes(page.data.dice.look) ? 3 : CARD.RAD[page.data.dice.look] || 19;
-  page._diceSet({ card: `${CARD.vars(CARD.tint(page.data.dice.look, page.data.dice.pal))};--nr:${sq}px;--ng:${sq > 9 ? 22 : Math.min(5, sq)}px` });   // 大地图底下那张卡，和下一站那张同一身料子
+  page._diceSet({ bg: skin(page.data.dice.look, page.data.dice.pal).bg, card: `${CARD.vars(CARD.tint(page.data.dice.look, page.data.dice.pal))};--nr:${sq}px;--ng:${sq > 9 ? 22 : Math.min(5, sq)}px` });   // 大地图底下那张卡，和下一站那张同一身料子
   const later = (list, fn, ms) => list.push(setTimeout(fn, ms));
   const still = () => !!page.data.reducedMotion;
   /* 雨和雪照网页的密度。页面换天气、重读时自己会来取（play-look.js），这里只换眼前这一批 */

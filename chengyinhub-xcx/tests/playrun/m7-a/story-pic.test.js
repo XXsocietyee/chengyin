@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const RT = require('./runtime.js')
-const DIR = path.join(__dirname, '../../../pages/playrun/components/story-pic')
+const DIR = path.join(__dirname, '../../../pages/playkit/components/story-pic')
 const M = require(path.join(DIR, 'model.js')), D = require(path.join(DIR, 'draw.js')), SKY = require(path.join(DIR, 'sky.js')), demo = require(path.join(DIR, 'demo.js'))
 const wxsSrc = fs.readFileSync(path.join(DIR, 'reveal.wxs'), 'utf8')
 const wxs = () => { const m = { exports: {} }; new Function('module', 'getDate', wxsSrc)(m, () => new Date()); return m.exports }
@@ -180,6 +180,6 @@ test('数据缺字段不抛;宠物名由外面给', () => {
   assert.equal(Object.keys(demo.states).length, 6)
 })
 test('底色和故事页 --lk-bg 一致', () => {
-  const css = fs.readFileSync(path.join(DIR, '../../../play/look-tokens.wxss'), 'utf8'), BG = require(path.join(DIR, '../../skins/table.js')).table || require(path.join(DIR, '../../skins/table.js'))
+  const css = fs.readFileSync(path.join(DIR, '../../../play/look-tokens.wxss'), 'utf8'), BG = require(path.join(DIR, '../../../playrun/skins/table.js')).table || require(path.join(DIR, '../../../playrun/skins/table.js'))
   Object.keys(BG).forEach((l) => Object.keys(BG[l]).forEach((p) => assert.match(css, new RegExp('\\.look--' + l + '\\.look-palette--' + p + ',[^\\n]*--lk-bg:' + BG[l][p].bg + ';', 'i'))))
 })

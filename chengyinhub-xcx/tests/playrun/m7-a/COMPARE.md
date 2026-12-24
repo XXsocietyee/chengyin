@@ -1,6 +1,6 @@
 # M7-a 网页对照表 · story-pic
 
-出处都在 `proto/run/src/`。「组件」指 `chengyinhub-xcx/pages/playrun/components/story-pic/`。截图见 `shots/`(上排原型,下排组件)。
+出处都在 `proto/run/src/`。「组件」指 `chengyinhub-xcx/pages/playkit/components/story-pic/`。截图见 `shots/`(上排原型,下排组件)。
 
 | 元素 | 网页出处 | 小程序文件 | 结果 | 差在哪 |
 |---|---|---|---|---|

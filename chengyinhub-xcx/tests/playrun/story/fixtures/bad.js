@@ -1,7 +1,7 @@
 'use strict';
 /* 坏夹具：在好夹具上每次只弄坏一处。[说明, 第几条, 该判没过的小项, 文件, 原来, 换成]；原来为空 = 文件末尾加；换成为 null = 删文件。
    会被卫生检查抓到的串都拆开写，免得这份文件自己被抓。 */
-const C = 'pages/playrun/components/', PIC = C + 'story-pic/', ECHO = C + 'story-echo/', SIDE = C + 'story-side/', END = C + 'story-ending/', CARD = C + 'run-card/', DIE = C + 'story-die/', T = 'tests/playrun/';
+const C = 'pages/playrun/components/', PIC = 'pages/playkit/components/story-pic/', ECHO = C + 'story-echo/', SIDE = C + 'story-side/', END = C + 'story-ending/', CARD = C + 'run-card/', DIE = C + 'story-die/', T = 'tests/playrun/';
 const cat = (...a) => a.join('');
 module.exports = [
   ['缺 look 属性', 1, /属性$/, 'pages/playrun/core/props.js', "look: { type: String, value: 'stardust' }, ", ''],
