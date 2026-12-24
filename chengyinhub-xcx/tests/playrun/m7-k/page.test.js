@@ -69,6 +69,18 @@ test('挖到零件：出「获得」、记住、下次进来不再挖；下一�
   p._dicePet.run({ ...run, deeds: [1] }); assert.equal(d().page.petMode.leg.done, true); p._dicePet.run({ ...run, leg: null, road: { ...run.road, now: null, over: true } }); assert.equal(d().page.petMode.leg, null)
 })
 
+test('没定位也开得了小游戏：一次都没量到算到了；量到过又丢了照上一次的；都不记到站', async (t) => {
+  const w = await open({ rolls: [15] }); t.after(() => w.close()); await opening(w); const p = w.page; await w.until(() => p.data.dice.name, '资料到了')
+  const run = { ...w.run, leg: { stop: 1, thing: 'gate', part: 'key', play: 'strike', count: 5, paper: 'note' }, deeds: [] }, sent = w.log.length, came = (w.arrived || []).length
+  p.setData({ nextNode: { ...p.data.nextNode, lat: 31.2, lng: 121.4 } })
+  const at = (m, state) => { p.setData({ 'flowCompass.state': state || 'far' }); p._loc = m == null ? null : { latitude: 31.2 + m / 111195, longitude: 121.4 }; p._dicePet.run(run); const l = p.data.dice.page.petMode.leg; return [l.arrived, l.m] }
+  assert.deepEqual(at(null), [true, null])
+  const far = at(300); assert.equal(far[0], false); assert.ok(Math.abs(far[1] - 300) < 3)
+  assert.deepEqual(at(null), far, '丢了定位忽然变成到了')
+  const near = at(40, 'here'); assert.equal(near[0], true); assert.ok(Math.abs(near[1] - 40) < 3); assert.deepEqual(at(null), near)
+  assert.deepEqual(w.log.slice(sent).filter((l) => /arrive/.test(l)), []); assert.equal((w.arrived || []).length, came)
+})
+
 test('下一站卡片右边：有图才让出位置，只在下一站那张', async () => {
   const w = await open({ rolls: [15] }); await opening(w); const base = { ...w.page.data, sky: false }, n = base.nextNode.nodeId, para = [{ kind: 'game', nodeId: n, text: '甲', go: '去' }, { kind: 'game', nodeId: 1, text: '乙', go: '去' }]; w.close()
   const on = { ...base, chapterParas: para, paraLimit: 99, dice: { ...base.dice, at: n, obj: 'o-gate.webp', what: '大门', room: 'padding-right:104px;' } }

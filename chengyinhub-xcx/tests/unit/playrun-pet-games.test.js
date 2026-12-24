@@ -27,17 +27,20 @@ const server = (stop) => {
   return async () => ({ code: 200, msg: 'ok', data: { ...PLAY, sessionId: 9, deeds: [], leg } });
 };
 
-async function enter(stop) {
+async function enter(stop, way) {
   const e = createEnv({ root: ROOT });
-  const stage = e.make('pages/playrun/components/run-stage/index', { look: 'paper', page: {} });
-  stage.self.start({ send: server(stop), topicId: 9, sessionId: 9 });
+  const stage = e.make('pages/playrun/components/run-stage/index', { look: 'paper', page: way ? { petMode: { way } } : {} });
+  const asked = [];
+  const reply = server(stop);
+  stage.self.start({ send: async (...a) => { asked.push(JSON.stringify(a)); return reply(); }, topicId: 9, sessionId: 9 });
   await e.clock.wait(1500);
   stage.self.tell('pet-open');
   const pet = () => [...stage.kids.values()].find((k) => k.tag === 'run-pet-mode');
   const cls = (name) => pet().find((n) => String(n.at.class || '').split(/\s+/).includes(name));
   const until = async (ok) => { for (let i = 0; i < 60 && !ok(); i += 1) await e.clock.wait(250); return ok(); };
   await until(() => pet());
-  return { e, stage, pet, cls, until };
+  const move = (next) => stage.props({ page: next ? { petMode: { way: next } } : {} });
+  return { e, stage, pet, cls, until, asked, move };
 }
 
 test('要走一遍的就是登记过的全部玩法', () => {
@@ -77,3 +80,44 @@ test('这一站没配：有宠物、有快捷回复，没有零件', async () =>
   assert.equal(cls('rm__part').length, 0);
   assert.deepEqual(e.errors.map((x) => x.stack || x), []);
 });
+
+// 没给米数也算到：只管小游戏开不开，不向服务器说到站
+const sign = { thing: 'sign', play: 'light' };
+const starts = async ({ pet, cls, until, e }) => {
+  await e.clock.wait(4000);
+  if (!cls('rm__part').length) return false;
+  pet().tap(cls('rm__part')[0]);
+  return !!(await until(() => cls('rm__quit').length));
+};
+for (const [name, way, ok] of [
+  ['一直没给米数', undefined, true], ['米数是空的', { m: null }, true], ['20 米', { m: 20, m0: 300 }, true],
+  ['40 米，罗盘说到了', { m: 40, m0: 300, arrived: true }, true], ['300 米', { m: 300, m0: 300 }, false], ['没米数，页面明说没到', { m: null, arrived: false }, false],
+]) {
+  test(`到没到：${name}，${ok ? '能开' : '不能开'}小游戏，不发到站`, async () => {
+    const w = await enter(sign, way);
+    assert.equal(await starts(w), ok);
+    w.pet().self.triggerEvent('act', { type: 'pet.play', payload: { stop: 2 } });
+    await w.e.clock.wait(1500);
+    assert.ok(w.asked.some((a) => /deed/.test(a)), '玩完没记下来');
+    assert.deepEqual(w.asked.filter((a) => /arrive|check-?in|submit|"stop"\s*\]/i.test(a)), []);
+  });
+}
+
+for (const [name, from, to] of [['先没米数，后来量出 300 米', undefined, { m: 300, m0: 300 }], ['15 米抖到 35 米', { m: 15, m0: 300 }, { m: 35, m0: 300 }]]) {
+  test(`${name}：到了就不退，关掉再开才重新算`, async () => {
+    const w = await enter(sign, from);
+    await w.e.clock.wait(4000);
+    w.move(to);
+    await w.e.clock.wait(1000);
+    assert.equal(w.pet().self.data.face, 'arrive');
+    assert.ok(await starts(w));
+    w.pet().self.quit();
+    await w.e.clock.wait(1000);
+    w.pet().self.close();
+    await w.e.clock.wait(1500);
+    w.stage.self.tell('pet-open');
+    assert.ok(await w.until(() => w.pet()));
+    await w.e.clock.wait(3000);
+    assert.equal(w.pet().self.data.face, 'road');
+  });
+}
