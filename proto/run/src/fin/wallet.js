@@ -369,7 +369,7 @@ this.pLens = program(gl, VS_QUAD, FS_LENS, ['uTex', 'uRes', 'uSize', 'uCy', 'uRi
     }
     y -= 10 * k;
     if (c.title) this.drawInk(r, c.title, cw, ch, y, k, d);
-    if (c.mark) { x.save(); x.translate(cw - 80 * k, 80 * k); const sh = x.createRadialGradient(0, 0, 20 * k, 0, 0, 92 * k); sh.addColorStop(0, 'rgba(0,0,0,0.66)'); sh.addColorStop(0.64, 'rgba(0,0,0,0.6)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = sh; x.fillRect(-92 * k, -92 * k, 184 * k, 184 * k); x.rotate(-9 * Math.PI / 180); x.drawImage(c.mark, -66 * k, -66 * k, 132 * k, 132 * k); x.restore(); }
+    if (c.mark) { x.save(); x.translate(cw - 80 * k, 80 * k); const sh = x.createRadialGradient(0, 0, 20 * k, 0, 0, 92 * k); sh.addColorStop(0, 'rgba(238,242,252,0.94)'); sh.addColorStop(0.7, 'rgba(238,242,252,0.9)'); sh.addColorStop(0.76, 'rgba(238,242,252,0)'); x.fillStyle = sh; if (!c.mark.own) x.fillRect(-92 * k, -92 * k, 184 * k, 184 * k); x.rotate(-9 * Math.PI / 180); x.drawImage(c.mark, -66 * k, -66 * k, 132 * k, 132 * k); x.restore(); }
     if (c.tag) {
       const fs = Math.round(14 * k), h = 30 * k, px = 12 * k;
       x.font = 'bold ' + fs + 'px ' + font;
@@ -831,9 +831,9 @@ const WALLET = (() => {
   async function make(root, o) {
     while (all.length && !all[0].el.isConnected) all.shift().kill();
     const T = o.trip || FIN.trip(), k = FIN.hand().ticket, st = FIN.hand().start, W = ph().offsetWidth, H = ph().offsetHeight, dpr = clamp(window.devicePixelRatio || 1, 2, 3), rm = DICE.still();
-    const el = h('div', {class: 'wlt'}), cv = h('canvas', {class: 'wlt-gl', width: W * dpr, height: H * dpr, 'aria-hidden': 'true'}), ttl = h('div', {class: 'wlt-t', text: '票夹'}), card = h('div', {class: 'wlt-c', role: 'img', 'aria-label': T.name}), go = h('button', {class: 'wlt-go', type: 'button', text: o.done ? '查看记录' : '开始游戏'});
+    const el = h('div', {class: 'wlt'}), cv = h('canvas', {class: 'wlt-gl', width: W * dpr, height: H * dpr, 'aria-hidden': 'true'}), ttl = h('div', {class: 'wlt-t', text: '票夹'}), card = h('div', {class: 'wlt-c', role: 'img', 'aria-label': T.name}), go = h('button', {class: 'wlt-go', type: 'button', text: o.done ? '再走一次' : '开始游戏'});
     Object.assign(card.style, {left: k.x + 'px', top: k.y + 'px', width: k.w + 'px', height: k.h + 'px', borderRadius: k.r + 'px'}); Object.assign(go.style, {left: st.x + 'px', top: st.y + 'px'}); el.append(cv, ttl, card, go); root.append(el);
-    const mark = o.done ? await SEAL.print(T, {color: '#fff', px: 360}) : null, list = tickets(T, mark), [ims] = await Promise.all([Promise.all(list.map(c => load(c.wImg))), document.fonts.load('40px Rub', list.map(c => c.wTitle).join(''))]);
+    const mark = o.done ? await BOOK2.mark(T, 480) /* 护照里刚盖的那一枚 */ : null, list = tickets(T, mark), [ims] = await Promise.all([Promise.all(list.map(c => load(c.wImg))), document.fonts.load('40px Rub', list.map(c => c.wTitle).join(''))]);
     const gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true}), face = getComputedStyle(ph()).getPropertyValue('--ui') || 'sans-serif', q = [];
     const D = new GLASS.GlassDeck({gl, width: W, height: H, dpr, card: k, gap: 12, band: {top: 0, height: H, screen: H}, font: face, inkFont: 'Rub', reduced: rm, now: () => clk.now(), requestFrame: f => clk.raf(f), makeCanvas: (w, hh) => h('canvas', {width: w, height: hh}), loadImage: (src, cb) => cb(ims[list.findIndex(c => c.wImg === src)]), onIndex: () => on && vibrate(6)});
     let on = false, dead = false, u0 = -1; D.setCards(list, 0);
@@ -852,8 +852,8 @@ const WALLET = (() => {
     all.push(w); w.around(0); return w;
   }
   async function show(o = {}) {
-    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live(); const pd = !o.done && DREAM.get(FIN.trip().look); if (pd && pd.prep) pd.prep(FIN.trip());
-    w.go.onclick = async () => { if (w.busy) return; w.busy = 1; vibrate(12); if (o.done) return recapSheet(), w.busy = 0; await w.flat(); STEPS.begin(w); }; return w;
+    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live(); const pd = DREAM.get(FIN.trip().look); if (pd && pd.prep) pd.prep(FIN.trip());
+    w.go.onclick = async () => { if (w.busy) return; w.busy = 1; vibrate(12); if (o.done) startGame(S.g, true);   /* 走完了再点：同一张票，这一局从头来，票夹不重搭 */ await w.flat(); STEPS.begin(w); }; return w;
   }
   return {make, show, clk};
 })();
