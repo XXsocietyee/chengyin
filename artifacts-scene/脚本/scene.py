@@ -1,4 +1,4 @@
-# 末世：雨后的旧柏油路。Blender Cycles。没有扫描材质，石子、沥青、裂缝、积水全是真几何。
+# 末世：雨后的旧柏油路。Blender Cycles。路面是 Poly Haven asphalt_02 扫描（颜色、置换、粗糙），裂缝、积水、碎石是真几何。
 # 用法 python scene.py <目录> <缩小几倍> <采样> <clean|with|grid> <输出名>
 import bpy,sys,time,math,numpy as np
 from scipy.spatial import cKDTree
@@ -30,8 +30,8 @@ def crack(x,y):
     wx=x+.35*fb(x*.8,y*.8,31,3)+.10*fb(x*4,y*4,35,2); wy=y+.35*fb(x*.8+40,y*.8,32,3)+.10*fb(x*4+9,y*4,36,2)
     d,_=CT.query(np.stack([wx,wy],-1),k=2,workers=-1); e=(d[:,1]-d[:,0])*.5
     m=sm(.10,.42,fb(x*.13+3.1,y*.09+1.7,41,2)+.28*np.exp(-((x-4)/2.6)**2-((y-11)/4)**2)); w=.055*m*(1+.8*vn(x*2,y*2,44))
-    c1=np.where(m>.02,1-sm(w*.55,w*1.25+.015,e),0)*sm(0,.3,m)
-    d2,_=LT.query(np.stack([x+.06*vn(x*6,y*6,51),y+.06*vn(x*6+5,y*6,52)],-1),workers=-1); w2=.10*(1+.75*vn(x*.9,y*.9,53)); c2=1-sm(w2*.55,w2*1.3+.02,d2)
+    c1=np.where(m>.02,1-sm(w*.15,w*1.5+.03,e+.022*fb(x*17,y*17,45,2)),0)*sm(0,.3,m)
+    d2,_=LT.query(np.stack([x+.06*vn(x*6,y*6,51),y+.06*vn(x*6+5,y*6,52)],-1),workers=-1); w2=.10*(1+.75*vn(x*.9,y*.9,53)); c2=1-sm(w2*.10,w2*1.45+.03,d2+.030*fb(x*15,y*15,46,2))
     return np.maximum(c1,c2),np.minimum(e+9*(m<.05),d2)
 G=lambda x,y,cx,cy,rx,ry:np.exp(-((x-cx)/rx)**2-((y-cy)/ry)**2)
 def base(x,y):
@@ -41,10 +41,18 @@ def base(x,y):
     h-=.30*G(x,y,10,57,13,7)+.32*G(x,y,-15,74,17,8)+.34*G(x,y,14,102,24,10)+.3*G(x,y,-20,135,30,14)
     k=np.maximum.reduce([G(x,y,DIE[0],13.9,3.0,2.4),G(x,y,PET[0],39.6,6,3.4),G(x,y,RIV[0],34.4,2.6,2.4)]); k=np.clip(k*1.6,0,1)
     return h*(1-k)+(.085+.02*fb(x/1.5,y/1.5,66,2))*k
-def H(x,y,det=True):
-    h=base(x,y); c,e=crack(x,y); h=h-c*(.34+.1*vn(x*3,y*3,71))+.03*np.exp(-(e/.16)**2)*(c<.5)
-    if det: h=h+.007*fb(x*3.1,y*3.1,72,3)+.007*fb(x*13,y*13,75,3)
-    return h,c
+def H(x,y,det=True,full=False):
+    h=base(x,y); c,e=crack(x,y); h=h-c*(.20+.06*vn(x*3,y*3,71)+.05*fb(x*14,y*14,73,2))+.03*np.exp(-(e/.16)**2)*(c<.5)
+    m=blend(x,y); far=sm(130,55,y); h=h+AMP*far*(scan(x,y,LAY[0])*(1-m)+scan(x,y,LAY[1])*m)
+    return (h,c,m,e) if full else (h,c)
+# ---- 扫描的置换：和材质里同一套铺法 ----
+from scipy.ndimage import map_coordinates
+DISP=np.load(S+'/tex/disp.npy'); LAY=[(16.,math.radians(17),.31,.12),(14.3,math.radians(-64),.07,.55)]   # 一块铺多大、转多少、错开多少
+def uvof(x,y,l): s,a,u,v=l; c,n=math.cos(a),math.sin(a); return (c*x-n*y)/s+u,(n*x+c*y)/s+v
+def scan(x,y,l):
+    u,v=uvof(x,y,l); return map_coordinates(DISP,[((1-v)%1)*4096-.5,(u%1)*4096-.5],order=1,mode='grid-wrap')-.62
+def blend(x,y): return sm(-.10,.10,fb(x/4.2,y/6.,131,3)+.12*vn(x*3,y*3,133))
+AMP=.21     # 扫描置换拉多高
 # ---- 场景 ----
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; col=sc.collection; D=bpy.data
 def add(n,me,mat=None):
@@ -76,11 +84,24 @@ def paint(N):
     N.pos=N.n('ShaderNodeNewGeometry').outputs['Position']; xyz=N.n('ShaderNodeSeparateXYZ',{0:N.pos}); x=xyz.outputs[0]
     e=N.math('MULTIPLY',N.math('SUBTRACT',N.noise(1.6,4),.5),.34); u=N.math('ABSOLUTE',N.math('ADD',N.math('ADD',x,3.45),e)); u=N.math('ADD',u,N.math('MULTIPLY',N.math('SUBTRACT',N.noise(11.,4,r=.75),.5),.30)); s=N.rng(u,.70,.76,1.,0.)
     w=N.math('ADD',N.math('ADD',N.math('MULTIPLY',N.noise(.33,2),.62),N.math('MULTIPLY',N.noise(2.6,4,r=.65),.42)),N.math('MULTIPLY',N.noise(13.,4,r=.75),.46)); return N.math('MULTIPLY',s,N.rng(w,.72,.80,0.,1.)),xyz
+IM={}
+def img(N,f,l,srgb):
+    if f not in IM: IM[f]=D.images.load(S+'/tex/'+f); IM[f].colorspace_settings.name='sRGB' if srgb else 'Non-Color'
+    s,a,u,v=l; c,n=math.cos(a)/s,math.sin(a)/s; X=N.n('ShaderNodeSeparateXYZ',{0:N.pos}).outputs
+    U=N.math('ADD',N.math('SUBTRACT',N.math('MULTIPLY',X[0],c),N.math('MULTIPLY',X[1],n)),u); V=N.math('ADD',N.math('ADD',N.math('MULTIPLY',X[0],n),N.math('MULTIPLY',X[1],c)),v)
+    x=N.n('ShaderNodeTexImage',{0:N.n('ShaderNodeCombineXYZ',{0:U,1:V}).outputs[0]},interpolation='Cubic'); x.image=IM[f]; return x.outputs[0]
 def road_mat():
-    N=Nd('沥青'); p,xyz=paint(N); wet=N.noise(.55,4); g=N.noise(34.,4,r=.7)
-    c=N.mix(N.rng(g,.35,.72,0.,1.),C(.0075,.0078,.0085),C(.040,.039,.038)); c=N.mix(N.rng(N.noise(.4,3),.42,.66,0.,.6),c,C(.030,.026,.021)); c=N.mix(N.math('MULTIPLY',p,.85),c,C(.47,.46,.42))
-    b=N.n('ShaderNodeBump',{'Strength':.55,'Distance':.022,'Height':N.math('ADD',g,N.math('MULTIPLY',N.noise(95.,2),.5))})
-    r=N.rng(wet,.36,.62,.20,.52); s=N.n('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':r,'IOR':1.5,'Normal':b.outputs[0],'Coat Weight':N.rng(wet,.40,.62,1.,.25),'Coat Roughness':.13})
+    N=Nd('沥青'); p,xyz=paint(N); at=lambda k:N.n('ShaderNodeAttribute',attribute_name=k).outputs['Fac']; m,crk,low=at('m'),at('crk'),at('low')
+    two=lambda f,s:N.mix(m,img(N,f,LAY[0],s),img(N,f,LAY[1],s))
+    c=two('asphalt_02_diff_4k.jpg',True); hgt=two('asphalt_02_disp_4k.exr',False); ro=two('asphalt_02_rough_4k.jpg',False)
+    c=N.n('ShaderNodeBrightContrast',{0:c,1:.0,2:.10}).outputs[0]
+    # 湿：低处深、亮；高处半干
+    wet=N.math('MAXIMUM',low,N.rng(N.noise(.5,4),.44,.60,0.,.85)); c=N.mix(wet,N.mix(.5,c,C(.05,.05,.052)),N.n('ShaderNodeMix',{0:1.,6:c,7:C(.50,.51,.54)},data_type='RGBA',blend_type='MULTIPLY').outputs[2])
+    # 漆：石子尖上先磨掉，坑里还留着
+    pt=N.math('MULTIPLY',p,N.rng(hgt,.60,.80,1.,.42)); pc=N.mix(.30,C(.62,.61,.56),c); c=N.mix(N.math('MULTIPLY',pt,.92),c,pc)
+    c=N.mix(N.rng(crk,.12,.6,0.,1.),c,N.mix(N.rng(N.noise(30.,4,r=.7),.40,.68,0.,1.),C(.007,.0068,.0066),C(.060,.057,.052)))
+    b=N.n('ShaderNodeBump',{'Strength':.75,'Distance':AMP*.55,'Height':hgt})
+    fa=N.math('MULTIPLY',N.rng(xyz.outputs[1],16.,46.,0.,1.),N.math('SUBTRACT',1.,N.math('MULTIPLY',low,.55))); r=N.math('ADD',N.math('SUBTRACT',N.math('MULTIPLY',ro,.80),N.math('MULTIPLY',wet,.30)),N.math('MULTIPLY',fa,.28)); s=N.n('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':r,'IOR':1.5,'Normal':b.outputs[0],'Specular IOR Level':N.math('SUBTRACT',.5,N.math('MULTIPLY',fa,.30)),'Coat Weight':N.math('MULTIPLY',N.math('MULTIPLY',wet,.95),N.math('SUBTRACT',1.,N.math('MULTIPLY',fa,.88))),'Coat Roughness':.13})
     N.t.links.new(s.outputs[0],N.out.inputs[0]); return N.m
 def stone_mat():
     N=Nd('石子'); p,xyz=paint(N); oi=N.n('ShaderNodeObjectInfo').outputs['Random']; tc=N.n('ShaderNodeTexCoord').outputs['Object']
@@ -90,7 +111,7 @@ def stone_mat():
     sp=N.noise(9.,5,tc,.7); c=N.mix(N.rng(sp,.38,.66,0.,.75),cr.outputs[0],C(.022,.022,.024)); c=N.mix(N.rng(N.noise(26.,2,tc),.64,.72,0.,.5),c,C(.26,.25,.235))
     c=N.mix(N.math('MULTIPLY',p,.88),c,C(.56,.55,.50)); wet=N.noise(.55,4)
     b=N.n('ShaderNodeBump',{'Strength':.45,'Distance':.03,'Height':sp})
-    s=N.n('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':N.rng(sp,.3,.7,.30,.66),'Normal':b.outputs[0],'Coat Weight':N.rng(wet,.42,.66,.95,.12),'Coat Roughness':N.rng(sp,.3,.7,.05,.17)})
+    s=N.n('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':N.rng(sp,.3,.7,.30,.66),'Normal':b.outputs[0],'Coat Weight':N.rng(wet,.42,.66,.55,.05),'Coat Roughness':N.rng(sp,.3,.7,.16,.34)})
     N.t.links.new(s.outputs[0],N.out.inputs[0]); return N.m
 def water_mat():
     N=Nd('水'); f=N.n('ShaderNodeFresnel',{'IOR':1.42}); lp=N.n('ShaderNodeLightPath'); g=N.n('ShaderNodeBsdfAnisotropic',{'Color':C(1,1,1),'Roughness':.012}); t=N.n('ShaderNodeBsdfTransparent',{'Color':C(.60,.63,.62)})
@@ -112,7 +133,8 @@ else:
     road,stone=road_mat(),stone_mat()
     # 路面：照屏幕的疏密撒点，近处一点对应出图两三个像素
     st=max(2.2,q*1.1)/K; ys=np.concatenate([np.arange(HCSS+14,HOR+9,-st),HOR+9*np.exp(-np.arange(0,40)*.12)]); xs=np.arange(-WCSS/2-16,WCSS/2+16,st); dd=dcss(ys); X=xs[None,:]*dd[:,None]/F; Y=np.repeat(dd[:,None],len(xs),1)
-    Z,_=H(X.ravel(),Y.ravel()); grid('路面',X,Y,Z.reshape(X.shape),road)
+    Z,cr,mm,ed=H(X.ravel(),Y.ravel(),full=True); g=grid('路面',X,Y,Z.reshape(X.shape),road)
+    for nm,v in (('m',mm),('crk',np.clip(cr*1.3,0,1)),('low',sm(.15,.02,base(X.ravel(),Y.ravel())))): g.data.attributes.new(nm,'FLOAT','POINT').data.foreach_set('value',v.astype('f4'))
     # 水：平面加雨点的涟漪
     wy=np.concatenate([np.arange(HCSS+14,HOR+9,-st*1.0),HOR+9*np.exp(-np.arange(0,40)*.12)]); wd=dcss(wy); WX=xs[None,:]*wd[:,None]/F; WY=np.repeat(wd[:,None],len(xs),1); WZ=.0010*fb(WX*.8,WY*.5,81,2)*sm(80,30,WY)
     for (cx,cy,r,a) in [(-1.9,21.6,1.15,1.),(3.9,24.9,1.9,.8),(-5.3,26.8,1.3,.9),(4.7,19.4,.62,1.),(1.6,28.9,.8,.9),(-6.6,33.,2.1,.7),(-4.3,12.4,.34,.8),(7.6,28.4,.9,.9),(-2.4,29.8,2.0,.5),(8,55,2.6,.8),(12.5,61,1.6,.9),(-13,74,3,.8),(3.2,22.2,.32,1.)]:
@@ -134,12 +156,16 @@ else:
     def lay(c,y0,y1,s0,s1,prot,keep=1.,loose=False):
         p=cells(c,y0,y1,keep); x,y=p.T; h,cr=H(x,y,False); s=rng.uniform(0,1,len(p))**1.5*(s1-s0)+s0; s=np.stack([s*rng.uniform(.8,1.25,len(s)),s*rng.uniform(.75,1.1,len(s)),s*rng.uniform(.6,.85,len(s))],-1)*.5
         if loose:
-            n=fb(x*.35,y*.3,101,3)+.9*np.minimum(cr*2,.5); calm=np.maximum.reduce([G(x,y,0,13.9,2.6,1.9),G(x,y,PET[0],39.,5.5,2.),G(x,y,RIV[0],34,2.6,1.5)]); k=(rng.random(len(p))<np.clip(n*1.15-.50,0,1))&(calm<.4); z=h+s[:,2]*rng.uniform(.55,.9,len(p))
+            n=fb(x*.35,y*.3,101,3)+.9*np.minimum(cr*2,.5); calm=np.maximum.reduce([G(x,y,0,13.9,2.6,1.9),G(x,y,PET[0],39.,5.5,2.),G(x,y,RIV[0],34,2.6,1.5)]); k=(rng.random(len(p))<np.clip(n*1.15-.36,0,1))&(calm<.4); z=h+s[:,2]*rng.uniform(.55,.9,len(p))
         else:
             k=cr<.12; bare=sm(-.5,.45,fb(x*.5,y*.45,103,3)); z=h-s[:,2]+prot*rng.uniform(.0,1.,len(p))*(.45+.75*bare)
         P.append(np.stack([x,y,z],-1)[k]); Sz.append(s[k]); Zz.append(np.full(k.sum(),1. if loose else .22))
-    lay(.36,7,130,.30,.52,.034); lay(.36,7,130,.26,.46,.030); lay(.21,7,90,.17,.32,.030); lay(.21,7,60,.15,.30,.030); lay(.115,7,42,.08,.17,.026); lay(.058,7,24,.035,.09,.020)
-    lay(.34,7,80,.12,.40,0,.5,True); lay(.12,7,36,.03,.12,0,.8,True)
+    lay(.17,20,80,.09,.21,.060); lay(.30,44,150,.18,.36,.075)
+    lay(.36,7,80,.10,.36,0,.32,True); lay(.13,7,40,.04,.13,0,.65,True); lay(.06,7,22,.02,.06,0,.6,True)
+    def rubble(c,y0,y1,s0,s1,keep):
+        p=cells(c,y0,y1,keep); x,y=p.T; h,cr=H(x,y); k=cr>.22; s=rng.uniform(s0,s1,len(p)); s=np.stack([s,s*rng.uniform(.65,1.,len(s)),s*rng.uniform(.5,.85,len(s))],-1)*.5
+        P.append(np.stack([x,y,h+s[:,2]*rng.uniform(-.1,.8,len(p))],-1)[k]); Sz.append(s[k]); Zz.append(np.ones(k.sum()))
+    rubble(.10,7,60,.07,.17,.8); rubble(.05,7,34,.03,.08,.9); rubble(.026,7,18,.014,.036,.9)
     P,Sz,Zz=map(np.concatenate,(P,Sz,Zz)); n=len(P); rot=np.stack([rng.normal(0,1,n)*Zz,rng.normal(0,1,n)*Zz,rng.uniform(0,6.283,n)],-1)
     me=D.meshes.new('点'); me.vertices.add(n); me.vertices.foreach_set('co',P.astype('f4').ravel())
     for nm,a in (('rot',rot),('sz',Sz)): me.attributes.new(nm,'FLOAT_VECTOR','POINT').data.foreach_set('vector',a.astype('f4').ravel())
