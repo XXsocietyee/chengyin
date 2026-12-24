@@ -1,19 +1,25 @@
 'use strict';
-/* 末世的抽象路线：一片没人走过的雪，踩出来一串脚印，每站插一块路牌。没有路、没有等高线 */
+/* 末世的抽象路线：一片没人走过的雪，每站插一块路牌。雪是细颗粒、浅浅的坑、风吹出来的短痕，光从左上来；脚印由 film.js、route-fly 画，一直踩到脚下 */
 const { rng, kit } = require('./land.js');
-const { mx, css, noise, sheet, wash, nrm } = kit;
+const { mx, css, noise, sheet, wash } = kit;
 module.exports = (v) => {
-  const { W, H, pts, stops } = v, C = v.tint, N = noise(v.seed ^ 0x77e1), f = { w: Math.ceil(W / 2) + 1, h: Math.ceil(H / 2) + 1, g: 2 }, snow = mx([150, 164, 178], C.bg, .16), hi = mx(snow, [255, 255, 255], .5), lo = mx(snow, [40, 56, 78], .5);
-  const Z = (X, Y) => N.fbm((X + Y * .4) / 95, (Y - X * .25) / 34 + 4) * 26 + N.n2(X / 9, Y / 4) * 1.6;
+  const { W, H, stops } = v, snow = v.tint.bg, hi = mx(snow, [255, 255, 255], .85), lo = mx(snow, [96, 122, 158], .6), N = noise(v.seed ^ 0x77e1), f = { w: Math.ceil(W / 3) + 1, h: Math.ceil(H / 3) + 1, g: 3 }, many = W * H / 1000;
+  const Z = (X, Y) => N.fbm(X / 88, Y / 80 + 4) * 20 + N.n2(X / 15 + 9, Y / 13) * 2.2;
   return (lit) => {
     const [e, x] = sheet(v), r = rng(v.seed + 41); x.fillStyle = css(snow); x.fillRect(0, 0, W, H);
-    /* 风吹出来的雪纹：左上受光 */
-    wash(x, v, f, (i, X, Y) => { const d = (Z(X + 2, Y + 2) - Z(X - 2, Y - 2)) * .16; return d > 0 ? [...hi, Math.min(.8, d)] : [...lo, Math.min(.75, -d)]; });
-    for (let i = 0; i < 700; i++) { x.fillStyle = css([255, 255, 255], .15 + r() * .4); x.fillRect(r() * W, r() * H, .5, .5); }
+    /* 雪堆慢慢起伏 */
+    wash(x, v, f, (i, X, Y) => { const d = (Z(X + 3, Y + 3) - Z(X - 3, Y - 3)) * .13; return d > 0 ? [...hi, Math.min(.7, d)] : [...lo, Math.min(.5, -d * .8)]; });
+    /* 浅坑：左上的边在影子里，右下接着光 */
+    const pit = (X, Y, R, a) => { for (const [k, c, q] of [[.34, hi, a], [-.2, lo, a * .9]]) { const g = x.createRadialGradient(X + R * k, Y + R * k, 0, X + R * k, Y + R * k, R); g.addColorStop(0, css(c, q)); g.addColorStop(.55, css(c, q * .6)); g.addColorStop(1, css(c, 0)); x.fillStyle = g; x.beginPath(); x.arc(X + R * k, Y + R * k, R, 0, 7); x.fill(); } };
+    for (let i = 0; i < many * .5; i++) pit(r() * W, r() * H, 3 + r() * 6, .3 + r() * .2);
+    for (let i = 0; i < many * 2.4; i++) pit(r() * W, r() * H, .6 + r() * 1.3, .4 + r() * .35);
+    /* 风：短短的几道，一深一浅挨着 */
+    for (let i = 0; i < many * 1.1; i++) { const X = r() * W, Y = r() * H, l = 2.5 + r() * 6, a = -.32 + (r() - .5) * .3, dx = Math.cos(a) * l, dy = Math.sin(a) * l, q = .16 + r() * .2; for (const [o, c] of [[0, lo], [.5, hi]]) { x.strokeStyle = css(c, o ? q * 1.6 : q); x.lineWidth = .3 + r() * .25; x.beginPath(); x.moveTo(X, Y + o); x.quadraticCurveTo(X + dx * .5, Y + dy * .5 + o - l * .06, X + dx, Y + dy + o); x.stroke(); } }
+    /* 颗粒：一小块铺满，图多密它就多细 */
+    const T = 160, k = v.keep(() => { const c = v.make(T, T), y = c.getContext('2d'), m = y.createImageData(T, T), q = rng(v.seed + 5); for (let i = 0; i < T * T; i++) { const n = q(), b = n > .5, a = Math.pow(Math.abs(n - .5) * 2, 3); m.data.set(b ? [255, 255, 255, a * 150] : [84, 108, 142, a * 88], i * 4); } y.putImageData(m, 0, 0); return c; });
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); for (let Y = -(v.tile[0] % T); Y < v.tile[1]; Y += T) for (let X = 0; X < W * v.dpr; X += T) x.drawImage(k, X, Y); x.restore();
     if (!lit) return e;   // 还没人走过
-    let far = 0, side = 1; for (let i = 1; i < pts.length; i++) { const p = pts[i], a = pts[i - 1]; far += Math.hypot(p.x - a.x, p.y - a.y); if (far < 7.5) continue; far = 0; side = -side; const [nx, ny] = nrm(pts, i), an = Math.atan2(-nx, ny);
-      x.save(); x.translate(p.x + nx * side * 2.7, p.y + ny * side * 2.7); x.rotate(an + side * .12); x.fillStyle = css(hi, .8); x.beginPath(); x.ellipse(.5, .6, 3.5, 1.75, 0, 0, 7); x.fill(); x.fillStyle = css([34, 46, 64], .85); x.beginPath(); x.ellipse(1.1, 0, 2, 1.45, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(-2.2, 0, 1.05, 1.1, 0, 0, 7); x.fill(); x.restore(); }
-    stops.forEach((s, i) => { /* 路牌：杆、一头尖的木板、影子 */ const d = i % 2 ? -1 : 1, X = s.x + 9, Y = s.y; x.strokeStyle = css([24, 34, 50], .4); x.lineWidth = 2.4; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + 15, Y + 7); x.stroke(); x.strokeStyle = '#3b2b1f'; x.lineWidth = 2; x.beginPath(); x.moveTo(X, Y + 1); x.lineTo(X, Y - 21); x.stroke();
+    stops.forEach((s, i) => { /* 路牌：杆、一头尖的木板、影子 */ const d = i % 2 ? -1 : 1, X = s.x + 9, Y = s.y; x.strokeStyle = css([60, 80, 112], .45); x.lineWidth = 2.4; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + 15, Y + 7); x.stroke(); x.strokeStyle = '#3b2b1f'; x.lineWidth = 2; x.beginPath(); x.moveTo(X, Y + 1); x.lineTo(X, Y - 21); x.stroke();
       x.fillStyle = '#8a6440'; x.beginPath(); x.moveTo(X - 8 * d, Y - 21); x.lineTo(X + 8 * d, Y - 21); x.lineTo(X + 12 * d, Y - 17); x.lineTo(X + 8 * d, Y - 13); x.lineTo(X - 8 * d, Y - 13); x.closePath(); x.fill(); x.fillStyle = css([246, 250, 255], .95); x.fillRect(X - 8.5, Y - 22.4, 17, 1.8); });
     return e;
   };

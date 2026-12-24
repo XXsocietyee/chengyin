@@ -58,6 +58,15 @@ function fxU(p, a, k, n, f) {
   };
 }
 
+/** 走过的线的一段:d 是走了多远的取样,没走到整段藏着(= beside.js slide) */
+function segU(p, d, n, c, len) {
+  return () => {
+    'worklet';
+    const v = at(p.value, d, 1, n)[0];
+    return { transform: 'translateX(' + (v <= c ? -len - 200 : Math.min(0, v - c - len)).toFixed(1) + 'px)' };
+  };
+}
+
 /** 能走 worklet:Skyline + wx.worklet + 组件 applyAnimatedStyle */
 function ok(c) { return !!(W && c && c.renderer === 'skyline' && typeof c.applyAnimatedStyle === 'function'); }
 
@@ -66,11 +75,11 @@ function start(c, t0) {
   if (!ok(c)) return null;
   const tl = c._tl; const T = tl.T_END; const span = Math.max(1, T - t0);
   const g = [c._W || 390, c._H || 844, c._top || 0.6]; const pts = c._pts || [];
-  const n = Math.max(2, Math.ceil(span / SAMPLE) + 1); const step = span / (n - 1);
-  const cam = []; const me = []; const fl = []; const bar = []; const pin = []; const far = [];
+  const n = Math.max(2, Math.ceil(span / (c._by ? 16 : SAMPLE)) + 1); const step = span / (n - 1);
+  const cam = []; const me = []; const fl = []; const bar = []; const pin = []; const far = []; const run = [];
   for (let i = 0; i < n; i++) {
     const t = i === n - 1 ? T : t0 + i * step; const f = tl.frameAt(t); const k = f.cam; const q = f.me;
-    cam.push(k.tilt, k.rot, k.s, k.x, k.y);
+    cam.push(k.tilt, k.rot, k.s, k.x, k.y); run.push(f.d);
     me.push(q ? q.x : 0, q ? q.y : 0, q ? 1 : 0, ...(c._by ? c._by.me(t) : [0, 0])); far.push(...shift(k, c._L, g[0], g[1]));
     f.pin.forEach((x, j) => (pin[j] || (pin[j] = [])).push(x.sc, x.rs, x.ro));
     const w = f.flag && !c.data.reducedMotion ? RF.flagWave(t - (c._leg ? 0 : tl.rideEnd)) : { sk: 0, sx: 1 };
@@ -83,6 +92,7 @@ function start(c, t0) {
     a('#mks', mkU(p, cam, n, g, at0(pts[0]), 0, null));
     a('#mkf', mkU(p, cam, n, g, at0(pts[pts.length - 1]), 0, null));
     a('#mkm', mkU(p, cam, n, g, me, 5, null));
+    if (c._by) c._segs.forEach((s, i) => a('#sg' + i, segU(p, run, n, s.c, s.len)));
     if (c._farOn()) a('.m3__far', fxU(p, far, 2, n, 3));
     a('#mkfc', fxU(p, fl, 2, n, 1));
     if (c._leg) a('.m3eta__bar', fxU(p, bar, 1, n, 2));

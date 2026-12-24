@@ -39,9 +39,9 @@ test('开了掷骰：底图取不到也不编街道，只剩底色和这一套�
   assert.equal(c._sp, undefined, '还去取编街道那份'); assert.equal(c.data.plain, true); assert.match(c.data.pad, /^background:#/); assert.equal(c.data.src, '');
 });
 test('代码画的底：四种站数、四种屏，屏幕四角一直落在图上', () => {
-  const RF = require(X + '/pages/play/utils/route-fly.js'), TL = require(X + '/pages/playkit/components/route-fly/timeline.js'), { ring } = require(X + '/pages/playkit/utils/fly-land.js');
+  const RF = require(X + '/pages/play/utils/route-fly.js'), TL = require(X + '/pages/playkit/components/route-fly/timeline.js'), { ring } = require(X + '/pages/playkit/utils/fly-land.js'), { opening } = require(X + '/pages/playkit/components/route-fly/beside.js');
   for (const n of [1, 3, 7, 12]) for (const [W, H] of [[320, 568], [375, 667], [390, 844], [430, 932]]) for (const quick of [true, false]) {
-    const L = RF.layoutFromOrder(n), [l, t, r, b] = ring(L, [W, H]), tl = TL.timeline(L, { W, H, quick }); let bare = 0;
+    const L = RF.layoutFromOrder(n), [l, t, r, b] = ring(L, [W, H]), tl = opening(L, { W, H, quick }); let bare = 0;
     for (let ms = 0; ms <= tl.T_END; ms += 16) {
       const c = tl.frameAt(ms).cam, q = [[-l, -t], [L.W + r, -t], [L.W + r, L.H + b], [-l, L.H + b]].map(([x, y]) => TL.project(c, { x, y }, W, H, 0.6));
       if (q.some((p) => !p)) continue;   // 角转到镜头后面去了
@@ -95,6 +95,20 @@ test('同一毫秒画两次一样，倒着拨也一样；放掉以后一张贴�
   const { film: m, log } = await film(CASES['9 站']), shot = (t) => { log.length = 0; m.frame(t, t); return log.join('|'); }, a = shot(2333); shot(4600); shot(100); assert.equal(shot(2333), a); assert.notEqual(shot(2400), a);
   const out = (t) => { log.length = 0; m.gone(t, 5000 + t); return log.slice(-6).join('|'); }; out(0); const b = out(200); out(400); assert.equal(out(200), b);
   m.off(); m.off(); assert.equal(log.gone, log.made); m.frame(1, 1); m.gone(1, 1);
+});
+test('走过的线一根连到宠物脚下：四套每 16 毫秒查一格，停下来看全程以前底图不抢在前面亮，里面也没有另画一条', async () => {
+  for (const look of ['stardust', 'paper', 'survival', 'cyber']) for (const n of ['3 站', '9 站']) {
+    const { film: m, log } = await film(CASES[n], { look, sheets: Object.fromEntries(['idle', 'cheer', 'walkf', 'walkr', 'walkb'].map((k) => [k, Promise.resolve({})])) }); let seen = 0, was = 0
+    for (let t = way.UP; t <= m.ms; t += 16) {
+      log.length = 0; m.frame(t, t); const four = log.filter((s) => /^uniform4f/.test(s)).map((s) => s.slice(9).split(',').map(Number)), road = four.find((q) => q[1] === 1 && q[3] === 0 && q[2] === t / 1000); if (!road) continue
+      const city = four.find((q) => q[2] === t / 1000 && q[3] === 1), v = log.find((s) => /^-?[\d.]/.test(s)).split(',').map(Number), quads = []; for (let i = 0; i < v.length; i += 78) quads.push({ x: (v[i] + v[i + 13]) / 2, y: v[i + 1], h: v[i + 27] - v[i + 1], m: v.slice(i + 9, i + 13) })
+      const spot = quads.find((q) => q.m[0] === 6 && q.m[1] === 2), pet = quads.find((q) => q.m[0] === 4); assert.ok(spot && pet, look + t)
+      assert.ok(road[0] >= was - 1e-9, '线往回缩了'); was = road[0]; seen++
+      if (t < way.LEAD + way.MS - 1000) { assert.ok(Math.abs(pet.x - spot.x) < 1 && Math.abs(pet.y + pet.h * .955 - spot.y - spot.h / 2) < 1, `${look} ${n} ${t} 脚不在线头上`); assert.ok(city[0] <= road[0] + 1e-9, `${look} ${t} 前面先亮了`) }
+    }
+    assert.ok(seen > 150 && was > 0.999, look + seen); m.off()
+  }
+  for (const f of ['stardust', 'paper', 'survival']) { const lit = fs.readFileSync(`${D}/land-${f}.js`, 'utf8'); assert.doesNotMatch(lit, /css\(ink, \.9\)|\[1\.6, \.5\]|far < 7\.5/); }
 });
 test('连着掉帧轻一档，切后台回来那一下不算', async () => { const { film: m } = await film(CASES['3 站']); for (let i = 0; i < 9; i++) m.pace(40); m.pace(4000); assert.equal(m.level, 0); for (let i = 0; i < 10; i++) m.pace(40); assert.equal(m.level, 1); });
 test('一站经纬度都没有：不画，抛出去', async () => { await assert.rejects(film(some(3, () => ({ lat: null, lng: null })))); });
