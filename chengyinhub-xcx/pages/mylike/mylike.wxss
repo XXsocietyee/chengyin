@@ -31,6 +31,7 @@
   border-radius: var(--cy-radius-2xl); /* 封面媒体卡档,与首页 feed 长方卡同源同圆角 */
   background: var(--cy-color-bg-elevated);
 }
+.favorite-card__pic { width: 100%; height: 100%; }
 .favorite-card__cover { display: block; width: 100%; height: 100%; }
 /* CU-M-141：封面上的名称与类型层，与首页 feed 长方卡（components/cy/feed-play-card）同源。
    黑纱不能走主题 token：浅色档翻成白纱后，压在亮照片上的白字会全糊。 */

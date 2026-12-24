@@ -2,6 +2,7 @@
 .pc-avatar-wrap:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 骨架屏→内容淡切:isolated 组件收不到全局 components.wxss,@import 同一份定义 */
 @import '../../../../style/fade-in.wxss';
+@import '../../../../style/img-fade.wxss';
 @import '../../../../style/motion-entry.wxss'; /* 订单卡飞入 .cy-fly-in / .cy-fly-wait */
 :host { display: block; min-height: 100vh; }
 .pc-page { min-height: 100vh; position: relative; color: var(--cy-color-text-primary); }
@@ -63,7 +64,8 @@
  * 现在只留一点点柔化保证白字可读,图本身要看得出是图。 */
 /* ⚠️ 高度必须 ≤ .pc-page-fade 收到实底的位置,否则遮罩管不到的那几十 rpx 会露出裸图,
    底部又冒一条硬线(2026-08-04 二轮实拍:hero 比 fade 高 20rpx,就露出一道棕黄边)。 */
-.pc-hero-bg { position: fixed; top: 0; left: 0; right: 0; height: 880rpx; z-index: 0; overflow: hidden; }
+.pc-hero-bg { position: fixed; top: 0; left: 0; right: 0; height: 880rpx; z-index: 0; overflow: hidden; transition: background-color var(--cy-motion-fade-swap) var(--cy-ease-out); }
+.pc-hero-bg-in { width: 100%; height: 100%; }
 .pc-hero-bg-img { width: 110%; height: 110%; margin: -5%; filter: blur(10rpx); opacity: 0.92; transform: scale(1.02); }
 /* 页面透明度渐变（对标 Xbox：Tab 上方收束为实底，非图片染色）。
  * stops 是 bg-page 同色的 alpha 阶:小程序无 color-mix(),「token 色 @ alpha」无法表达,

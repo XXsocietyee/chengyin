@@ -52,6 +52,7 @@ jobs:
       backend_full: ${{ steps.impact.outputs.backendFull }}
       backend_modules: ${{ steps.impact.outputs.backend_modules }}
       mini_shards: ${{ steps.impact.outputs.mini_shards }}
+      playrun_matrix: ${{ steps.impact.outputs.playrun_matrix }}
       backend: ${{ steps.filter.outputs.backend }}
       # 发布 PR 即使未改后台也要在 PR 内提供两项必需的后台检查。
       ui: ${{ startsWith(github.head_ref, 'release/') || steps.filter.outputs.ui }}
@@ -65,6 +66,7 @@ jobs:
       run_backend: ${{ steps.selection.outputs.run_backend }}
       run_mini_unit: ${{ steps.selection.outputs.run_mini_unit }}
       run_mini_static: ${{ steps.selection.outputs.run_mini_static }}
+      run_playrun: ${{ steps.selection.outputs.run_playrun }}
       run_admin_ui: ${{ steps.selection.outputs.run_admin_ui }}
       run_admin_ui_contract: ${{ steps.selection.outputs.run_admin_ui_contract }}
       run_dependency_audit: ${{ steps.selection.outputs.run_dependency_audit }}
@@ -175,6 +177,7 @@ jobs:
               - 'ci/test_merchant_offer_withdrawal_columns_mysql_integration.py'
               - 'ci/test_community_legacy_owner_mysql_integration.py'
               - 'ci/test_community_legacy_comment_like_counts_mysql_integration.py'
+              - 'ci/test_community_legacy_projection_delta_mysql_integration.py'
               - 'ci/test_review_wording_seeded_text_mysql_integration.py'
               - 'ci/test_r17_content_sql_rehearsal_mysql_integration.py'
               - 'ci/test_migration_runner_ci_contract.py'
@@ -287,6 +290,7 @@ jobs:
               - 'ci/test_merchant_offer_withdrawal_columns_mysql_integration.py'
               - 'ci/test_community_legacy_owner_mysql_integration.py'
               - 'ci/test_community_legacy_comment_like_counts_mysql_integration.py'
+              - 'ci/test_community_legacy_projection_delta_mysql_integration.py'
               - 'ci/test_review_wording_seeded_text_mysql_integration.py'
               - 'ci/test_r17_content_sql_rehearsal_mysql_integration.py'
               - 'ci/sql_splitter.py'
@@ -378,6 +382,24 @@ jobs:
       # 只按 chengyinhub-xcx/** 过滤会漏掉「只改册子把额度调大」这一半。
       # 2026-08-18 立册:存量 77 处 / 43 文件登记为 UNREVIEWED_BASELINE_20260818 —— 不是豁免,
       #   是把它变成有人签过字的已知债。此后任何【新增】都会撞上「申报处数 <= 冻结处数」。
+      - name: Offline script tests
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -m pip install --disable-pip-version-check PyMySQL==1.1.1 Pillow==11.3.0
+          failed=0
+          python3 -m unittest discover -s ci/architecture -p 'test_*.py' || failed=1
+          python3 ci/test_audit_connector_import.py || failed=1
+          bash ci/test_ci_config_guard.sh || failed=1
+          node --test ci/load/guard.test.mjs docs/delivery/architecture-day/D/npc-asr-projection/client-contract.test.cjs || failed=1
+          python3 -m unittest \
+            ci/test_audit_job_registration.py ci/test_bundled_rhythm_media_contract.py ci/test_composite_index_assertion_replacements.py \
+            ci/test_official_broadcast_delivery_migration.py ci/test_perf_contract.py ci/test_r17_l10_l11_content_sql.py \
+            ci/test_signup_intent_producer.py ci/test_w19_owner_notice_intent.py \
+            docs/delivery/architecture-day/D/wp10-graph/test_compare_equivalence.py \
+            ops/runbook-1122/test_d1_baseline_sql.py ops/runbook-1122/test_d1_list_landed.py \
+            scripts/content/test_r17_l19_content.py scripts/e2e/test_free_cancel_acceptance.py scripts/e2e/test_run_metadata.py \
+            tools/run-assets/test/test_sheets.py || failed=1
+          exit "$failed"
       - name: Self-test the silentError gate
         if: '!cancelled()'
         run: |
@@ -765,7 +787,7 @@ jobs:
     name: ${{ github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'selected' && 'PARTIAL SELECTED CI summary' || (github.ref == 'refs/heads/master' && github.event_name != 'pull_request' && 'Master full CI' || 'Mini program static checks') }}
     # PR 聚合全部适用门禁；master 使用独立且明确的全量状态。
     # 显式 selected 仍只提供 PARTIAL 诊断，不能充当合并凭证。
-    needs: [changes, mini_prepare, mini_unit, mini_static, fast_gates, backend, admin_ui, admin_ui_contract, secret_scan, dependency_audit, migration_layout, migration_safety]
+    needs: [changes, mini_prepare, mini_unit, mini_static, playrun, test_inventory, fast_gates, backend, admin_ui, admin_ui_contract, secret_scan, dependency_audit, migration_layout, migration_safety]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -778,6 +800,7 @@ jobs:
           STATIC_RESULT: ${{ needs.mini_static.result }}
           CI_NEEDS: ${{ toJSON(needs) }}
           MINI_REQUIRED: ${{ needs.changes.outputs.full == 'true' || needs.changes.outputs.xcx == 'true' }}
+          PLAYRUN_MATRIX: ${{ needs.changes.outputs.playrun_matrix }}
           BACKEND_REQUIRED: ${{ needs.changes.outputs.backend_full == 'true' || needs.changes.outputs.backend_modules != '' }}
           UI_REQUIRED: ${{ needs.changes.outputs.full == 'true' || needs.changes.outputs.ui == 'true' }}
           MIGRATION_REQUIRED: ${{ needs.changes.outputs.full == 'true' || needs.changes.outputs.migration == 'true' }}
@@ -785,9 +808,11 @@ jobs:
           python3 - <<'PY'
           import json, os
           jobs = json.loads(os.environ['CI_NEEDS'])
-          required = ['changes', 'fast_gates', 'secret_scan']
+          required = ['changes', 'fast_gates', 'secret_scan', 'test_inventory']
           if os.environ['MINI_REQUIRED'] == 'true':
               required += ['mini_prepare', 'mini_unit', 'mini_static']
+              if os.environ['PLAYRUN_MATRIX'] != '[]':
+                  required += ['playrun']
           if os.environ['BACKEND_REQUIRED'] == 'true':
               required += ['backend']
           # 跳过的门禁按「通过」计入合并条件，所以碰到的区域必须真的跑过
@@ -908,6 +933,55 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # tests/unit 以外的小程序测试(玩法组件自带的 test/、tests/playrun)和 tools 下的。收哪些、怎么切:ci/playrun-manifest.js
+  playrun:
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'selected' && format('PARTIAL SELECTED - Playrun {0} {1}/{2}', matrix.part.kind, matrix.part.shard, matrix.part.of) || format('Playrun {0} ({1}/{2})', matrix.part.kind, matrix.part.shard, matrix.part.of) }}
+    needs: changes
+    if: ${{ needs.changes.outputs.playrun_matrix != '[]' && ((github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'selected' && needs.changes.outputs.run_playrun == 'true') || ((github.event_name != 'workflow_dispatch' || inputs.validation_scope != 'selected') && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.full == 'true' || needs.changes.outputs.xcx == 'true'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJSON(needs.changes.outputs.playrun_matrix) }}
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ci-impact-${{ github.sha }}
+          path: .
+      - name: Install the browser these tests drive
+        if: matrix.part.kind == 'browser'
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.62.0
+          npx playwright install --with-deps chromium
+          chrome=$(node -p "require('playwright').chromium.executablePath()")
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+          echo "DICE_SHOT_BROWSER=$chrome" >> "$GITHUB_ENV"
+      - name: Run playrun tests
+        run: node ci/run-playrun-tests.js ${{ matrix.part.kind }} ${{ matrix.part.shard }} ${{ matrix.part.of }}
+
+  # 每一轮都跑,选片也跑:哪份测试没有工作流会执行就红
+  test_inventory:
+    name: Every test file is executed by a workflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Self-test the inventory with a planted stray file
+        run: node --test ci/test_test_inventory.js
+      - name: Check no test file is left out
+        run: node ci/test-inventory.js
+
   mini_static:
     name: ${{ github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'selected' && 'PARTIAL SELECTED - Mini program static gates' || 'Mini program static gates' }}
     needs: [changes, mini_prepare]
@@ -1022,6 +1096,10 @@ jobs:
           path: chengyinhub-ui/dist/
           if-no-files-found: error
           retention-days: 7
+      - name: Run admin UI browser tests on the built site
+        run: |
+          (cd chengyinhub-ui && npx playwright install --with-deps chromium)
+          npm --prefix chengyinhub-ui run test:e2e
 
   admin_ui_contract:
     name: Admin UI E2E contract gate

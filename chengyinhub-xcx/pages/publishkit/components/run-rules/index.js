@@ -1,7 +1,7 @@
 // 掷骰一局(发布者填的表):主题详情里一行开关,打开后下面一行进半屏。字段见合同 contract/dice-run 第 6 节。
 // 即改即生效:每改完一栏发 change {value: 整个对象},关掉开关只把 enabled 写成 false,内容全留着,再打开原样回来。不发网络请求。
 //   value     合同第 6 节的对象,或 null
-//   stops     [{name, end, lines: [{chapter, key, text}]}] 按作者排的站序;chapter = 章 id,段落 key 只在一章里不重复;end = 终点站;lines = 这一站后面、下一站前面的正文段落,由 pages/publish/fabu/theme-dice-stops.js 算;cap = 章末结语,能放但不占序号
+//   stops     [{name, end, lines: [{chapter, key, text}]}] 按作者排的站序;chapter = 章 id,段落 key 只在一章里不重复;end = 终点站;lines = 这一站后面、下一站前面的正文块(一个换行算一段,选得到每一段),由 pages/publish/fabu/theme-dice-stops.js 算;cap = 章末结语,能放但不占序号
 //   endings   [{code, name}] 这条主题现有的结局
 //   readonly  只看
 // 支线的题由 run-try 填,放进 slot="question";它改了 value.side.question,这里跟着读。
@@ -92,7 +92,7 @@ Component({
     onNeed(e) { this._edit(m => form.setNeed(m, e.currentTarget.dataset.key, e.detail.value)); },
     onHeal(e) { this._edit(m => { m[e.currentTarget.dataset.key] = e.detail.value; }); },
     onStop(e) { this._edit(m => form.placeAt(m, this._stops(), Number(e.currentTarget.dataset.n))); },
-    onLine(e) { this._edit(m => form.placeAt(m, this._stops(), m.afterStop, Number(e.currentTarget.dataset.i))); },
+    onLine(e) { this._edit(m => form.placeAt(m, this._stops(), m.afterStop, Number(e.currentTarget.dataset.i), Number(e.currentTarget.dataset.para))); },
     onChip(e) {
       const { key, n } = e.currentTarget.dataset;
       this._edit(m => form.toggleStop(m, key, Number(n), this._stops()));

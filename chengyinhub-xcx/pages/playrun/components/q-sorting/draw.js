@@ -14,9 +14,9 @@ const NEON = { default: '#ff3f6c', white: '#ff4f5e', blue: '#ff4f8b', red: '#ff7
 const MAX = 1365;
 
 // 纸、字、两边的光，和原型 colors(x) 同一套算法
-function tones(look, pal) {
-  const C = colors(look, pal);
-  const t = { C, look: C.mat, lt: C.lt, face: C.face, tb: 1, bad: skin(look, pal).badText };
+function tones(look, pal, dice) {
+  const C = colors(look, pal, dice);
+  const t = { C, look: C.mat, lt: C.lt, face: C.face, tb: 1, bad: skin(look, pal, dice).badText };
   if (C.mat === 'paper') return Object.assign(t, { cp: C.lt ? mixHex(C.bg, '#fffdf4', 0.62) : mixHex(C.bg, '#ffffff', 0.11), ck: C.k, ca: C.gold, cb: C.gold, ct: C.lt ? '#b9cad3' : '#ffd08a', tb: C.lt ? 1 : 1.62 });
   if (C.mat === 'survival') return Object.assign(t, { cp: C.lt ? mixHex(C.bg, C.ink, 0.2) : mixHex(mixHex(C.bg, '#2b3238', 0.6), '#a9b0ae', 0.3), ck: C.k, ca: C.lt ? '#c8912c' : '#f0b950', cb: C.gold, ct: C.gold });
   if (C.mat === 'cyber') return Object.assign(t, { cp: mixHex('#171a26', C.lt ? '#343847' : C.bg, 0.35), ck: '#ffffff', ca: NEON[C.pal] || NEON.default, cb: '#35b6ff', ct: C.gold });
@@ -65,8 +65,8 @@ function inkName(c, look, big, t, x, y, f) {
 }
 
 // box = { x:0, y, w, h }：画布在组件里的位置
-function createView({ canvas, box, dpr, look, pal, flat }) {
-  let T = tones(look, pal);
+function createView({ canvas, box, dpr, look, pal, dice, flat }) {
+  let T = tones(look, pal, dice);
   let st = null;
   try {
     st = stage(canvas, { w: box.w, h: box.h, dpr: Math.min(dpr || 2, 2), type: flat ? '2d' : 'webgl' });
@@ -314,8 +314,8 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
     paint,
     layer: keepLayer,
     get tones() { return T; },
-    skin(l, p) {
-      T = tones(l, p);
+    skin(l, p, d) {
+      T = tones(l, p, d);
       if (gl) {
         prog.free();
         boot();

@@ -30,7 +30,9 @@ this.setData({ from: left[0], to: right[0], show: true });
 
 | 类 | 什么时候 |
 |---|---|
-| `rf-main` | 当前要点的，一屏只有一个 |
+| `rf-main` | 当前要点的，一屏只有一个。停手时组件挂 `rf-main--up` 鼓一下，0.48 秒后摘掉 |
 | `rf-side` / `rf-off` | 能点但不急 / 不能点 |
 | `rf-pick` → `rf-wait` → `rf-ok` 或 `rf-no` | 选了 → 交了等结果 → 对、错 |
+| `rf-wait--far` | 等结果时每 1.1 秒切一次，条子来回走；页面藏起来就不切 |
+| `rf-no--l` / `rf-no--r` | 错了左右晃：轮着挂，每 0.08 秒换一次，两个来回后摘掉 |
 | `rf-steps` 里放 `rf-step`，加 `--done`、`--now` | 进度 |

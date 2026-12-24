@@ -17,14 +17,14 @@ const BELOW = 40; // 掉下去的工具可以露到 bottom 下面一点
 const box = (area) => ({ x: 0, y: area.top, w: area.w, h: Math.max(1, Math.min(area.h || area.bottom, area.bottom + BELOW) - area.top) });
 
 /**
- * o = { canvas, clock, look, pal, reduced, area, data, solved, busyMs, on(name, detail) }
+ * o = { canvas, clock, look, pal, dice, reduced, area, data, solved, busyMs, on(name, detail) }
  * data 是 contract.question() 的结果，word 只有答对以后才有，peek 只有答错过才有。busyMs：真机给 Date.now，算不过来就少算几帧。
  */
 function createOrder(o) {
   const { area, data, reduced } = o;
   const on = o.on || (() => {});
   u.noise();
-  const C = colors(o.look, o.pal);
+  const C = colors(o.look, o.pal, o.dice);
   const m = C.mat;
   const K = palette(C);
   const zone = box(area);

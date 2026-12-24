@@ -1,6 +1,6 @@
 'use strict';
 // 选字的画面和一举一动，照原型 kinds/spell/kind.js。不碰 wx：真机的 index.js 和截图的 demo.js 都用它。
-// Play({ canvas, webgl, data, area, look, pal, reduced, clock, out })
+// Play({ canvas, webgl, data, area, look, pal, dice, reduced, clock, out })
 //   keep 上一回的 snapshot()：转屏、版面变了重开时接着来
 //   out.set(patch) 普通界面要变的几项（字块、手指、拖着的字、缺口按钮）；out.fire(name, detail) 发事件
 const { mix, clamp, smooth, fb } = require('../q-kit/u.js');
@@ -19,7 +19,7 @@ const PAD = { survival: 7, cyber: 24, paper: 5, stardust: 8 };
 
 function Play(o) {
   const { clock, out, reduced } = o;
-  const C = colors(o.look, o.pal), mat = C.mat, cy = mat === 'cyber';
+  const C = colors(o.look, o.pal, o.dice), mat = C.mat, cy = mat === 'cyber';
   const m0 = Model(o.keep ? Object.assign({}, o.data, { done: { picks: o.keep.picks } }) : o.data);
   const now = clock.now;
   // said 这一份已经交过或说过错；wait 在等回执，dim 等久了；won 开始收尾的时刻

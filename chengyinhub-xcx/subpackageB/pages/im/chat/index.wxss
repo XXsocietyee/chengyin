@@ -234,7 +234,9 @@ page { background: var(--cy-bg-page); }
   padding: var(--cy-space-2-5) 0;
   border-bottom: 1rpx solid var(--cy-color-border-subtle);
 }
-.route-item-img {
+.route-item-img { display: block; width: 100%; height: 100%; }
+.route-item-pic {
+  overflow: hidden;
   width: 120rpx; height: 90rpx;
   border-radius: var(--cy-radius-sm);
   background: var(--cy-color-bg-surface-subtle);

@@ -8,7 +8,7 @@
     "dev": "vue-cli-service serve",
     "build:prod": "vue-cli-service build",
     "build:stage": "vue-cli-service build --mode staging",
-    "test:unit": "node --test \"tests/unit/**/*.test.js\"",
+    "test:unit": "node --test \"tests/unit/**/*.test.{js,cjs}\"",
     "test:e2e:contract": "node --test \"tests/e2e/contracts/*.test.js\"",
     "test:e2e": "npx playwright test --config=./tests/e2e/playwright.config.js",
     "preview": "node build/index.js --preview"

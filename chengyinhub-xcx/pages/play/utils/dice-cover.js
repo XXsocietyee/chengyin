@@ -1,5 +1,5 @@
 'use strict'
-// 掷骰主题在故事页上的两处：章首图随手指揭开（组件 story-pic）、出发页的「接着上次」。由页面直接展开。
+// 掷骰主题在故事页上的：章首图随手指揭开（组件 story-pic）、重进从哪读起。由页面直接展开。
 // 没开掷骰时每个方法都直接返回：不加字段、不发请求。
 const imageUrl = require('../../../utils/image-url.js')
 const storyContinuous = require('./story-continuous.js')
@@ -32,28 +32,11 @@ function methods(req) {
     this.setData({ ['chapterParas[' + i + '].pic']: null })   // 换回原来那张图，它自己会退回原图再试
   },
 
-  /** 每次进来出发页都先出一次（网页 showBrief）。true = 这次还没出过；有没走完的一局，读到以后多一个「接着上次」 */
-  _diceBrief() {
-    if (!this.data.dice.on || this._diceBriefed) return false
-    this._diceBriefed = true
-    if (this.data.allDone && this._finSeen()) return false   // 走完、结算也看过的一局，照旧直接回到结尾
-    if (this._diceP) this._diceP.then(() => this._diceKit && this._diceKit.createRunApi({ send: (url, method, data) => req(url, method, data, undefined, true), topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined }).state()).then((run) => {
-      if (!run || !run.start || !this._dice || this._diceStage || !this.data.storyIntro.show) return
-      this._dice.run(run)
-      if (this._dice.resumeAt()) this.setData({ 'dice.back': true })
-    }).catch(() => {})   // 读不到就不出这一行，「出发」照样能进
-    return true
-  },
   /** 站都走完、结尾还没掷：最后那一站在哪一章，服务器说了算；还没读到这一局，就看最后做完的那一站 */
   _diceLastChapter(nodes) {
     const at = this._dice && this._dice.resumeAt(), done = nodes.filter((n) => n.done).pop()
     const id = (at && at.chapterId) || (done && done.chapterId), card = id != null && (this.data.chapterCards || []).find((c) => String(c.id) === String(id))
     return card ? this._chapterFromCard(card) : null
-  },
-  onDiceBack() {
-    const si = this.data.storyIntro
-    if (!si.show || si.out || !this.data.dice.back) return
-    this.startStoryIntro()
   },
   /** 重进：从这一章的章首读起，章名再出一次场（网页 echo.js resume → openChapter）。没做完的那一站不自己打开，点它才接着做。true = 接走了 */
   _diceTop(saved) {

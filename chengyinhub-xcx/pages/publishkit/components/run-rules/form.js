@@ -24,7 +24,7 @@ const SAY = {
   lead: () => '跟我摇骰子\n决定你的点数',
   sayStart: need => '掷到 ' + need + '，我给你看样东西。',
   sayMid: () => '那边好像有东西，要不要看看？',
-  sayEnd: () => '最后一次，我陪你掷。',
+  sayEnd: () => '这回，我可不让你。',
   miss: () => '{pet}绕了一圈回来，什么也没找着。',
 };
 const TEXT_MAX = 600;
@@ -33,7 +33,7 @@ const WORD_MAX = 6;
 const LINES_MAX = 40;
 const PARAS = ['side', 'win', 'lose'];
 const GONE = 900; // 站删了,页面把号换成 900 以上的(theme-dice-refs.js)
-const OWN = ['enabled', 'afterStop', 'afterLine', 'afterChapter', 'afterKey', 'clue', 'side', 'win', 'lose', 'bad', 'heal'];
+const OWN = ['enabled', 'afterStop', 'afterLine', 'afterChapter', 'afterKey', 'afterPara', 'clue', 'side', 'win', 'lose', 'bad', 'heal'];
 
 const str = v => (v == null ? '' : String(v));
 const lines = t => str(t).split('\n').map(x => x.trim()).filter(Boolean);
@@ -87,14 +87,17 @@ function lineAt(m, stops) {
   const list = textOf(stops[m.afterStop - 1]), nth = list.filter(l => !l.cap)[m.afterLine - 1];
   return m.afterKey ? list.findIndex(l => l.key === m.afterKey && (!m.afterChapter || !l.chapter || l.chapter === m.afterChapter)) : list.indexOf(nth);
 }
-/** i 不传:那一站后面第一段有字的。 */
-function placeAt(m, stops, n, at) {
+/** 选了那一块的第几段,那一段在不在。没选就是最后一段。 */
+const paraAt = (m, line) => { const own = lines(line && line.text); return own[(m.afterPara || own.length) - 1] || ''; };
+/** at 不传:那一站后面第一段有字的。para:那一块的第几段,从 1 数;最后一段就不记。 */
+function placeAt(m, stops, n, at, para) {
   const list = textOf(stops[n - 1]), i = at == null ? Math.max(0, list.findIndex(l => str(l.text).trim())) : at;
   const line = list[i];
   m.afterStop = n;
   m.afterLine = Math.max(1, list.slice(0, i + 1).filter(l => !l.cap).length); // 只数正文,结语不占号
   m.afterKey = (line && line.key) || '';
   m.afterChapter = (line && line.chapter) || '';
+  m.afterPara = m.afterKey && para && para < lines(line.text).length ? para : 0;
 }
 
 function read(value, stops) {
@@ -122,6 +125,7 @@ function read(value, stops) {
   m.afterLine = int(v.afterLine, 1);
   m.afterKey = str(v.afterKey);
   m.afterChapter = str(v.afterChapter);
+  m.afterPara = int(v.afterPara, 0);
   if (v.afterStop == null) { // 还没选过:第 3 站,放不了就挑它前面最近的
     const can = places(stops), p = can.filter(x => x.n <= 3).pop() || can[0];
     if (p) placeAt(m, stops, p.n);
@@ -137,6 +141,7 @@ function write(m, on) {
   out.afterLine = m.afterLine;
   out.afterChapter = m.afterChapter;
   out.afterKey = m.afterKey;
+  if (m.afterPara) out.afterPara = m.afterPara;
   Object.keys(SAY).forEach(k => { const t = m[k].trim(); out[k] = t === SAY[k](m.startNeed) ? '' : t; });
   out.clue = m.clue.trim();
   if (hasSide(m)) {
@@ -187,7 +192,7 @@ function check(m, stops, endings) {
   if (m.afterStop < 1 || m.afterStop > count) e.stop = '这一站已经没有了，重新选一站';
   else if (isEnd(stops, m.afterStop - 1)) e.stop = '终点站后面放不了，换一站';
   else if (!hasText(stops[m.afterStop - 1])) e.stop = '这一站后面没有正文，换一站';
-  else if (lineAt(m, stops) < 0) e.line = '这一段已经没有了，重新选一段';
+  else if (lineAt(m, stops) < 0 || (m.afterPara && !paraAt(m, textOf(stops[m.afterStop - 1])[lineAt(m, stops)]))) e.line = '这一段已经没有了，重新选一段';
   const many = (text, before) => (paras(text, before).length > LINES_MAX ? '最多 ' + LINES_MAX + ' 段' : '');
   PARAS.forEach(k => { if (!e[k] && many(m[k], m.before[k])) e[k] = many(m[k], m.before[k]); });
   if (hasSide(m)) {
@@ -229,8 +234,8 @@ function view(m, stops, endings) {
     heals: HEAL.map(h => ({ key: h.key, label: h.label, min: h.min, max: h.max, value: m[h.key], err: err[h.key] || '' })),
     stopName: str((stops[m.afterStop - 1] || {}).name),
     stopRows: places(stops).map(p => Object.assign({ on: p.n === m.afterStop }, p)),
-    lineText: at < 0 ? '' : tail(own[at].text),
-    lineRows: own.map((l, i) => ({ i, text: str(l.text).trim(), on: i === at })).filter(r => r.text),
+    lineText: at < 0 ? '' : tail(paraAt(m, own[at])),
+    lineRows: own.reduce((all, l, i) => all.concat(lines(l.text).map((text, k, ps) => ({ id: i + '-' + k, i, para: k + 1, text, on: i === at && k + 1 === (m.afterPara || ps.length) }))), []),
     hasWord: !!m.question && m.question.kind === 'order',
     bads: endings.map(x => ({ id: str(x.code), label: '没掷过 · ' + str(x.name) }))
       .concat(Object.keys(m.bad).filter(id => lines(m.bad[id]).length && !endings.some(x => str(x.code) === id)).map(id => ({ id, label: '没掷过 · 已删除的结局' })))
@@ -247,9 +252,6 @@ function view(m, stops, endings) {
   };
 }
 /** 收起时看得到骰子跟在哪句话后面:取最后几个字。 */
-function tail(text) {
-  const t = lines(text).pop() || '';
-  return t.length > 14 ? '…' + t.slice(-14) : t;
-}
+const tail = t => (t.length > 14 ? '…' + t.slice(-14) : t);
 
 module.exports = { NEEDS, HEAL, SETS, TEXT_MAX, read, write, put, setNeed, toggleStop, placeAt, check, odds, view };

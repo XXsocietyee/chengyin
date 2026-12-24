@@ -16,13 +16,13 @@ const BINS = 128;
 const ROWS = 64;
 const vec = (h) => hex(h).map((v) => v / 255);
 /** 提示的字色：浅底用 skins 给的加深色，还没给就按原型；深底照原型 */
-const hintInk = (look, pal, C) => (C.lt && skin(look, pal).tipText) || mixHex(look === 'cyber' ? C.acc : C.gold, C.ink, 0.25);
+const hintInk = (look, pal, C, dice) => (C.lt && skin(look, pal, dice).tipText) || mixHex(look === 'cyber' ? C.acc : C.gold, C.ink, 0.25);
 
 function createDraw(o) {
   const { gl, W, top } = o;
   const tall = o.H - top;
   const C = colors(o.look, o.pal, o.dice);
-  const hint = hintInk(o.look, o.pal, C);
+  const hint = hintInk(o.look, o.pal, C, o.dice);
   const cy = o.look === 'cyber';
   const R = [W, tall];
   const w = Math.floor(W * o.k);
