@@ -250,6 +250,7 @@ Component({
     _do(x) {
       if (x.t === 'act') this.fireAct(x.type, x.payload);
       else if (x.t === 'feel') this.fireFeel(x.name);
+      else if (x.t === 'hurt') { const q = this._kid(); this.onFeel({ detail: { name: 'wrong', box: q && q.where && q.game ? q.where() : null } }); }
       else if (x.t === 'done') this.fireDone(x.detail);
       else if (x.t === 'skip') this._later(x.t, 0, () => { const q = this._kid(); if (q && q[x.t]) q[x.t](); });
       else if (x.t === 'redo') { if (x.fresh) { KEPT.delete(this._key); this._fresh = this._key; } this._later('redo', 0, () => { const k = this.data.kind; if (k) this.setData({ kind: '' }, () => this._flush()); }); }   // fresh：从头做，上一轮做到哪不要了
