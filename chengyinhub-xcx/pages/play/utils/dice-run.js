@@ -16,7 +16,7 @@ const trail = require('./chapter-trail.js')
 const cyModal = require('../../../utils/modal.js')
 const hold = require('./dice-hold.js')
 const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js')
-const diceBar = require('./dice-bar.js'), LC = require('./look-colors.js'), dicePet = require('./dice-pet.js'), leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
+const diceBar = require('./dice-bar.js'), LC = require('./look-colors.js'), dicePet = require('./dice-pet.js'), diceNext = require('./dice-next.js'), leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
 const WAIT = 20000   // 骰子最多等这么久。分包还没来：问要不要再试；来了却没连上：换按钮版
@@ -25,7 +25,7 @@ const HOME_WAIT = 3000   // 回票夹叫了这么久页面还在，当没换成
 const RETRY = 1000   // 取失败了，隔这么久自己再取一次
 const OFF = { on: false }   // 开着时 row：返回和标题那一行比胶囊的中线低 4 像素（网页 .tophd；题壳那一行在 q-shell/layout.js ROW）
 const PALS = ['red', 'yellow', 'blue', 'white']
-const after = (name, then) => function (e) { flow[name].call(this, e); if (this._dicePet) this._dicePet[then]() }
+const after = (name, then) => function (e) { flow[name].call(this, e); if (this._dicePet) this._dicePet[then](); if (this._next && this._next[then]) this._next[then](e) }
 // 不改这一局数值的 POST:步数、队伍足迹、暂停快照、同行的话、问答、领队。改了路线的,/nodes 带回来的版本会变,照样重读
 const CALM = /\/(thought\/sync|team\/|run-session\/|reactive\/|npc\/|topic\/|club\/|run\/profile|tag\/|feedback\/|verify\/)/
 let live = null     // 正开着的那一页，给 req 用
@@ -113,6 +113,7 @@ function methods(req, tools) {
       const put = (p) => { if (this.data.dice.on && !this._playDisposed) this._diceSet(p) }
       this._diceHead = diceBar.create(this, put)
       this._dicePet = dicePet.create(this, put, Promise.resolve(kit.petKit))
+      this._next = diceNext.create(this, put)
     } catch (e) { this._diceFail(true); return }
     this._plainStop()
     if (this.data.order === 'dice' && this._diceWant) this._diceClock(Math.max(BOOT, this._diceBy - Date.now()))
@@ -166,6 +167,7 @@ function methods(req, tools) {
   },
   _diceSet(patch) {
     if (!this.data.dice.on) return   // 收掉以后才到的，不写
+    if (patch.edge && this._next) patch = Object.assign({}, patch, { edge: this._next.edge(patch.edge) })   // 罗盘卡展开着：正文从它下面开始
     const diff = {}
     Object.keys(patch).forEach((k) => { if (JSON.stringify(this.data.dice[k]) !== JSON.stringify(patch[k])) diff['dice.' + k] = patch[k] })
     if (diff['dice.fall'] !== undefined) { this._diceTip(patch.fall); if (this._diceLook) this._diceLook.fall(patch.fall) }
@@ -367,6 +369,7 @@ function methods(req, tools) {
   },
   /** 宠物和顶栏收走，屏上留着的也清掉 */
   _dicePetOff() {
+    if (this._next) { this._next.free(); this._next = null; this._diceSet({ next: null }) }
     if (!this._dicePet) return
     this._dicePet.free(); this._diceHead.free(); this._dicePet = this._diceHead = null
     if (this.data.dice.on && !this._playDisposed) this._diceSet({ who: '', name: '', face: '', hud: '', bar: '', backFx: '', shade: '', ghost: '', fade: '', soft: '', at: 0, got: null })
@@ -407,6 +410,7 @@ function methods(req, tools) {
   onDicePet(e) {
     const on = this._dicePet, what = e.currentTarget.dataset.do || e.type
     if (on && on[what]) on[what](e)
+    if (this._next && what === 'touchstart') this._next.touch()
     if (this._dice && e.type && e.type.startsWith('touch')) this._dice.hand(e, 'story')   // 往左滑进宠物模式
   },
   // 滚了、走了：原来的照做，再告诉它
@@ -414,6 +418,7 @@ function methods(req, tools) {
   /** 返回：背包、线索开着只收它；宠物模式开着就先回故事，再按一次才问要不要离开 */
   openLeaveConfirm() { if (this._bagBack && this._bagBack()) return; if (this._dicePet && this._dicePet.back()) return; return leave.apply(this, arguments) },
   onDiceAct(e) { const { type, payload } = e.detail; if (this._dice) this._dice.act(type, payload); else if (this._plain) this._plainAct(type, payload) },
+  onDiceNext(e) { if (this._next) this._next.act(e.detail.type) },
   onDiceHand(e) { if (this._dice) this._dice.hand(e, e.currentTarget.dataset.pane) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
 }
