@@ -1,5 +1,5 @@
 const REFS={};
-const GEM=(()=>{const M={},R=n=>M[n];{const module={exports:{}},require=R;(()=>{// 三个小图形：心、闪电、星。轮廓照网页 STAT_IC，圆弧换成曲线。
+const SOLIDM=(()=>{const M={},require=n=>M[n];(()=>{const module={exports:{}};// 三个小图形：心、闪电、星。轮廓照网页 STAT_IC，圆弧换成曲线。
 /* box：48 格里占的左、右、上、下；d：24 的框里，M L C Z 四种笔画 */
 const SHAPE = {
   hp: { box: [9, 38, 12, 40], d: [['M', 12, 20.5], ['C', 12, 20.5, 4.5, 15.9, 4.5, 10.3], ['C', 4.569, 8.55, 5.692, 7.016, 7.34, 6.423], ['C', 8.988, 5.829, 10.831, 6.295, 12.0, 7.6], ['C', 13.169, 6.295, 15.012, 5.829, 16.66, 6.423], ['C', 18.308, 7.016, 19.431, 8.55, 19.5, 10.3], ['C', 19.5, 15.9, 12, 20.5, 12, 20.5], ['Z']] },
@@ -13,8 +13,7 @@ function trace(c, d) {
   d.forEach(q => { if (q[0] === 'M') c.moveTo(q[1], q[2]); else if (q[0] === 'L') c.lineTo(q[1], q[2]); else if (q[0] === 'C') c.bezierCurveTo(q[1], q[2], q[3], q[4], q[5], q[6]); else c.closePath(); });
 }
 module.exports = { SHAPE, trace };
-})();M["./glyph.js"]=module.exports}
-{const module={exports:{}},require=R;(()=>{// 实心的心、闪电、星：四套材质各是一叠图层，从下往上。画布画成小图、普通视图写成 SVG，用的是同一叠，所以两边一样。
+;M['./glyph.js']=module.exports})();(()=>{const module={exports:{}};// 实心的心、闪电、星：四套材质各是一叠图层，从下往上。画布画成小图、普通视图写成 SVG，用的是同一叠，所以两边一样。
 const { SHAPE, trace } = require('./glyph.js');
 const KS = ['hp', 'sta', 'luck'];
 const TINT = { /* ds-ok 三样各自的颜色，照网页 */
@@ -35,14 +34,12 @@ const halo = (c, w, a, n, o) => steps(n, u => ({ c, a: a / n * 1.6, w: w * (1.04
 /* 里面的光：同一个形往里一层层缩，往一边挪，越缩越亮 */
 const glow = (c, a, n, z0, z1, x, y) => steps(n, u => ({ c, a: a / n * 1.7, z: z0 + (z1 - z0) * u, x: x * u, y: y * u }));
 const MAKE = {
-  /* 宝石：外沿深，光从右下的里面透出来，上半面一整片亮面 */
+  /* 宝石：整块实色，左上受光、右下背光，只差一点点；上面一道亮面。里面不透光，不发白 */
   stardust: (c, hi, on, k) => [
-    ...(on ? halo(K, 2.2, 0.24, 5, { x: 0.2, y: 0.8 }) : halo(c, 4.2, 0.42, 8)),
-    { c: mix(hi, W, 0.5), to: mix(hi, W, 0.1) },
-    { c: mix(c, W, 0.1), to: mix(c, K, 0.42), z: 0.95, x: 0.16, y: 0.24 },
-    ...glow(hi, 1, 16, 0.84, 0.16, 1.1, 2.3),
-    ...glow(W, 0.4, 8, 0.46, 0.1, 1.2, 2.7),
-    { c: W, a: 0.92, d: 'spec' }, ...(k === 'hp' ? [{ c: W, a: 0.95, d: 'dot' }] : []),
+    ...halo(K, 2.4, on ? 0.24 : 0.5, 5, { x: 0.2, y: 0.9 }),
+    { c: mix(c, K, 0.34) },
+    { c: mix(c, W, 0.12), to: mix(c, K, 0.12), z: 0.94, y: -0.22 },
+    { c: W, a: 0.9, d: 'spec' },
   ],
   /* 剪纸：一叠色纸，最上面一张干净的纯色，边上看得见厚度 */
   paper: (c, hi, on) => [
@@ -50,16 +47,16 @@ const MAKE = {
     ...steps(8, u => ({ c: mix(c, K, 0.46 - u * 0.14), x: 0.5 * (1 - u), y: 1.15 * (1 - u) + 0.12 })),
     { c: mix(c, W, 0.42) }, { c: mix(c, W, 0.1), to: mix(c, K, 0.07), z: 0.965, x: 0.1, y: 0.22 },
   ],
-  /* 金属：厚厚一块，侧面压在下面；面上天光、地平线、反光三段 */
+  /* 金属：厚厚一块，侧面压在下面；面上整块实色，只有上沿一道亮 */
   survival: (c, hi, on) => { const m = mix(c, '#7a5a3c', 0.1); return [ /* ds-ok 铁 */
     ...halo(K, 2.4, on ? 0.34 : 0.6, 5, { x: 0.4, y: 1.7 }),
     ...steps(12, u => ({ c: mix(m, K, 0.74 - u * 0.2), x: 0.36 * (1 - u), y: 1.5 * (1 - u) + 0.1 })),
-    { c: mix(hi, W, 0.75), to: [[0, mix(hi, W, 0.75)], [0.5, m], [1, mix(m, K, 0.55)]] },
-    { c: m, to: [[0, mix(m, W, 0.5)], [0.4, mix(m, W, 0.06)], [0.5, mix(m, K, 0.42)], [0.56, mix(m, K, 0.3)], [0.86, mix(m, W, 0.2)], [1, m]], z: 0.88, x: 0.08, y: 0.14 },
+    { c: mix(m, W, 0.42), to: [[0, mix(m, W, 0.42)], [0.16, m], [1, mix(m, K, 0.4)]] },
+    { c: mix(m, W, 0.06), to: mix(m, K, 0.16), z: 0.9, x: 0.08, y: 0.2 },
     { c: W, a: 0.5, d: chip(9.4, 9.6, 1.5) }, { c: K, a: 0.4, d: chip(14, 14.4, 1.3) }, { c: W, a: 0.34, d: chip(14.1, 14.75, 1.2) },
   ]; },
-  /* 灯：整块点亮，越往里越白，光往外晕开 */
-  cyber: (c, hi) => [...halo(c, 4.2, 0.95, 8), { c }, ...steps(14, u => ({ c: mix(hi, W, u), a: 0.2, z: 0.96 - u * 0.66 }))],
+  /* 灯：整块实色点亮，光往外晕开。中间不发白，上面一道亮面 */
+  cyber: (c, hi) => [...halo(c, 3.6, 0.8, 8), { c: mix(c, W, 0.08), to: mix(c, K, 0.04) }, { c: W, a: 0.82, d: 'spec' }],
   /* 落定亮的那一下 */
   lit: (c, hi, on) => [{ c: hi, a: on ? 0 : 0.3, w: 4 }, { c: on ? mix(c, W, 0.6) : mix(hi, W, 0.5) }],
 };
@@ -102,8 +99,7 @@ function svg(F, list, w, h) {
 const stamp = (make, k, look, light, px) => print(make, FORM[k], stack(k, look, light), px, px, px / BOX);
 const css = (k, look, light) => svg(FORM[k], stack(k, look, light), BOX, BOX);
 module.exports = { KS, TINT, BOX, LONG, mix, stamp, css, stack, layers, block, print, svg };
-})();M["./solid.js"]=module.exports}
-return{...M["./glyph.js"],...M["./solid.js"]}})();
+;Object.assign(module.exports,{GEM,mix});M['./solid.js']=module.exports})();return{...M['./glyph.js'],...M['./solid.js']}})();
 const TALKING=(()=>{const M={},R=n=>M[n];{const module={exports:{}},require=R;(()=>{/* 宠物的话有多宽：真的拿画布量，不按字数估。量过的记住；数字按加粗的量（和 num.wxs 一样切），所以量的就是画出来的。
    量不了（没有画布、字体没认出来）才估，往宽里估。big() 是微信里字调大了几倍（1～1.3），所有气泡用这一个数。 */
 const FONT = '-apple-system, "PingFang SC", sans-serif', BOLD = 800, MOST = 1.3;
@@ -201,50 +197,43 @@ module.exports = { len, lines, page, fill, split, sizes, read, widest, big, MAX,
 })();M["./lines.js"]=module.exports}
 return{...M["./measure.js"],...M["./lines.js"]}})();
 /* HP：一颗实心的心配「HP 4/5」，掉、加、归零、背包、加成那一排都用这一份。和小程序 run-hp 同一组数。
-   图形只从 GEM（小程序 run-points/engine/solid.js 原样）取，四套材质整块填满，不描边、不拼点。没开掷骰的路线，字照原来的。 */
+   图形只从 SOLIDM（小程序 run-points/engine/solid.js 原样）取，四套材质整块填满，不描边、不拼点。没开掷骰的路线，字照原来的。 */
 const HPX = (() => {
-  const TAU = Math.PI * 2, BOX = GEM.BOX, mem = {}, on = () => { try { return !!S && !S.g.xmas && STEPS.rolls(); } catch (_) { return false; } }, look = () => { const l = ph().dataset.look; return ['paper', 'survival', 'cyber'].includes(l) ? l : 'stardust'; }, mk = (w, hh) => h('canvas', {width: w, height: hh, 'aria-hidden': 'true'});
+  const BOX = SOLIDM.BOX, mem = {}, on = () => { try { return !!S && !S.g.xmas && STEPS.rolls(); } catch (_) { return false; } }, look = () => { const l = ph().dataset.look; return ['paper', 'survival', 'cyber'].includes(l) ? l : 'stardust'; }, mk = (w, hh) => h('canvas', {width: w, height: hh, 'aria-hidden': 'true'});
   /* 字是深的，底就是亮的 */
   const light = c => { const q = mk(1, 1).getContext('2d'); q.fillStyle = c; q.fillRect(0, 0, 1, 1); const d = q.getImageData(0, 0, 1, 1).data; return d[0] * .3 + d[1] * .59 + d[2] * .11 < 128; }, inkOf = e => { const v = getComputedStyle(e || ph()); return v.getPropertyValue('--ink').trim() || v.color; };
   /* 裂口：从上到下折几折，左右两半各沿着它剪 */
   const CUT = [[12, -4], [13.2, 6], [10.9, 9.2], [13.4, 12.6], [11, 16], [12.6, 28]];
-  const outline = (c, k, px) => { const q = GEM.SHAPE[k], z = px / BOX * GEM.LONG / q.s; c.setTransform(z, 0, 0, z, px / 2 - q.x * z, px / 2 - q.y * z); };
+  const outline = (c, k, px) => { const q = SOLIDM.SHAPE[k], z = px / BOX * SOLIDM.LONG / q.s; c.setTransform(z, 0, 0, z, px / 2 - q.x * z, px / 2 - q.y * z); };
   /* what：'' 整颗；dim 还没亮的；lit 亮的那一下；l、r 裂开的两半。px 是边长 */
   function pic(k, lt, px, what) {
     px = Math.round(px); const id = [look(), k, +!!lt, px, what || ''].join(); if (mem[id]) return mem[id]; if (Object.keys(mem).length > 160) Object.keys(mem).forEach(i => delete mem[i]);
     const c = mk(px, px), g = c.getContext('2d');
     /* 星尘那圈同色的光，小图上是光，放到大图上就成了一圈红边：大图只留图形本身 */
-    if (!what) { const q = GEM.stamp(mk, k, look(), lt, px); if (look() !== 'stardust' || px < 200) return mem[id] = q; outline(g, k, px); GEM.trace(g, GEM.SHAPE[k].d); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(q, 0, 0); return mem[id] = c; }
-    if (what === 'lit') { outline(g, k, px); GEM.trace(g, GEM.SHAPE[k].d); g.fillStyle = '#fff4ef'; g.fill(); return mem[id] = c; }
-    if (what === 'dim') { g.drawImage(pic(k, lt, px), 0, 0); outline(g, k, px); g.globalCompositeOperation = 'source-atop'; if (lt) { GEM.trace(g, GEM.SHAPE[k].d); g.fillStyle = 'rgba(250,246,238,.62)'; g.fill(); } else { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .74; g.fillStyle = {hp: '#4a101b', sta: '#4a3308', luck: '#0a4227'}[k]; g.fillRect(0, 0, px, px); } return mem[id] = c; }
+    if (!what) { const q = SOLIDM.stamp(mk, k, look(), lt, px); if (look() !== 'stardust' || px < 150) return mem[id] = q; outline(g, k, px); SOLIDM.trace(g, SOLIDM.SHAPE[k].d); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(q, 0, 0); return mem[id] = c; }
+    if (what === 'lit') { outline(g, k, px); SOLIDM.trace(g, SOLIDM.SHAPE[k].d); g.fillStyle = '#fff4ef'; g.fill(); return mem[id] = c; }
+    if (what === 'dim') { g.drawImage(pic(k, lt, px), 0, 0); outline(g, k, px); g.globalCompositeOperation = 'source-atop'; if (lt) { SOLIDM.trace(g, SOLIDM.SHAPE[k].d); g.fillStyle = 'rgba(250,246,238,.62)'; g.fill(); } else { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .74; g.fillStyle = {hp: '#4a101b', sta: '#4a3308', luck: '#0a4227'}[k]; g.fillRect(0, 0, px, px); } return mem[id] = c; }
     const s = what === 'l' ? -9 : 33; outline(g, k, px); g.beginPath(); g.moveTo(s, -4); CUT.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(s, 28); g.closePath(); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(pic(k, lt, px), 0, 0); return mem[id] = c;
   }
   const el = (k, size, lt, what, cls) => { const p = pic(k, lt, size * 3, what), c = mk(p.width, p.height); c.className = cls || 'hpx__g'; c.style.width = c.style.height = size + 'px'; c.getContext('2d').drawImage(p, 0, 0); return c; };
   /* 画在大画布上：s 是 24 格里一格多大 */
   const draw = (c, k, x, y, s, lt, what) => { const z = BOX * s; c.drawImage(pic(k, lt, s > 2 ? 320 : 102, what), x - z / 2, y - z / 2, z, z); };
 
-  /* 大的那颗怎么没的。t：0 完整，1 没了；得到就是倒着放。四套分量不一样：石头滑开、纸打着转飘、铁直着砸下去、灯先闪几下 */
-  const FLICK = [1, .25, 1, 1, .2, .8, .2, 1, .35];
-  function crack(c, k, t, x, y, s, lt) {
-    const L = look(), a = L === 'cyber' ? .4 : .16, gap = Math.min(1, t / .16), u = clamp((t - a) / (1 - a), 0, 1), e = 1 - Math.pow(1 - u, 3), out = 1 - clamp((u - .72) / .28, 0, 1), m = c.globalAlpha;
-    [-1, 1].forEach(d => { let X = d * 4.5 * gap, Y = 0, r = d * .07 * gap, z = 1, f = 1, o = out;
-      if (L === 'stardust') { X += d * 46 * e; Y = 70 * u * u; r += d * .3 * e; z = 1 - .4 * u; o = 1 - u * u; }
-      else if (L === 'paper') { f = Math.cos(u * (d > 0 ? 6 : 4.8)); f = Math.sign(f) * Math.max(.12, Math.abs(f)); X += d * 74 * u + Math.sin(u * 6 + d) * 22 * u; Y = 560 * u * u + (d > 0 ? 70 * u : 0); r += d * .85 * u; }
-      else if (L === 'survival') { X += d * 40 * u; Y = 640 * u * u; r += d * .75 * u; }
-      else { if (t < a) o = FLICK[Math.min(8, Math.floor(t / a * 9))]; else o *= .55; X += d * 52 * u; Y = 620 * u * u - 26 * u; r += d * 1.4 * u; }
-      c.save(); c.globalAlpha = m * o; c.translate(x + X, y + Y); c.rotate(r); c.scale(f * z, z); draw(c, k, 0, 0, s, lt, d < 0 ? 'l' : 'r'); c.restore(); });
-  }
-
-  /* 一颗图形加「HP 4/5」。o = {k, n, max, ink}；to(n) 换数，自己演；满了再 to 同一个数，只胀一下 */
+  /* 一颗图形加「HP 4/5」。o = {k, n, max, ink, big}；to(n) 换数，自己演；满了再 to 同一个数，只胀一下。
+     big：先放大到约 44，往左、往下长，演完缩回来。少了：裂开、合上、数字翻下去；多了：亮一下、数字翻上去。毫秒都在 T 里 */
+  const LONG = 1080, T = {grow: 200, open: [200, 360], shut: [520, 660], roll: [640, 960], back: 820, lit: [200, 700], up: [300, 620]};
   const NAME = {hp: () => on() ? 'HP' : '', sta: () => '体力', luck: () => '幸运'};
   function chip(o) {
-    const k = o.k || 'hp', lt = light(o.ink), name = NAME[k](), G = w => el(k, 34, lt, w, 'hpx__i'), all = G(''), l = G('l'), r = G('r'), lit = G('lit'), beat = h('span', {class: 'hpx__beat'}, all, l, r, lit), at = h('span', {class: 'hpx__at'}, beat), d = [h('b'), h('b')], roll = h('span', {class: 'hpx__roll'}, ...d), e = h('div', {class: 'hpx is-' + k, role: 'status'}, at, name ? h('span', {class: 'hpx__k', text: name}) : null, h('span', {class: 'hpx__n'}, roll), h('span', {class: 'hpx__m', text: '/' + o.max}));
+    const k = o.k || 'hp', lt = light(o.ink), name = NAME[k](), G = w => { const c = el(k, 62, lt, w, 'hpx__i'); c.style.width = c.style.height = '34px'; return c; }, all = G(''), l = G('l'), r = G('r'), lit = G('lit'), beat = h('span', {class: 'hpx__beat'}, all, l, r, lit), at = h('span', {class: 'hpx__at'}, beat), d = [h('b'), h('b')], roll = h('span', {class: 'hpx__roll'}, ...d), e = h('div', {class: 'hpx is-' + k, role: 'status'}, at, name ? h('span', {class: 'hpx__k', text: name}) : null, h('span', {class: 'hpx__n'}, roll), h('span', {class: 'hpx__m', text: '/' + o.max}));
     e.style.color = o.ink; let n = o.n; [l, r, lit].forEach(q => { q.style.opacity = 0; });
-    const paint = () => { d[0].textContent = n; d[1].textContent = ''; e.classList.toggle('is-last', k === 'hp' && n === 1); e.classList.toggle('is-out', !n); e.setAttribute('aria-label', (name ? name + ' ' : '还剩 ') + n + '/' + o.max); };
+    const paint = () => { roll.getAnimations().forEach(a => a.cancel()); d[0].textContent = n; d[1].textContent = ''; e.classList.toggle('is-last', k === 'hp' && n === 1); e.classList.toggle('is-out', !n); e.setAttribute('aria-label', (name ? name + ' ' : '还剩 ') + n + '/' + o.max); };
     const to = v => { const p = n; n = v; paint(); if (DICE.still()) return; const ease = 'cubic-bezier(.3,.7,.3,1)';
-      if (v < p) { d[1].textContent = p; roll.animate([{transform: 'translateY(-22px)'}, {transform: 'none'}], {duration: 320, easing: ease}); at.animate([{transform: 'none'}, {transform: 'scale(.76)', offset: .28}, {transform: 'scale(.82)', offset: .58}, {transform: 'none'}], {duration: 500, easing: 'ease-out'});
-        all.animate([{opacity: 0}, {opacity: 0}], 620); [[l, -1], [r, 1]].forEach(([q, s]) => q.animate([{opacity: 1, transform: 'none'}, {opacity: 1, transform: `translateX(${s * 2.6}px) rotate(${s * 7}deg)`, offset: .24}, {opacity: 1, transform: `translateX(${s * 2.6}px) rotate(${s * 7}deg)`, offset: .55}, {opacity: 1, transform: 'none'}], {duration: 620, easing: 'ease-in-out'})); }
-      else { if (v > p) { d[0].textContent = p; d[1].textContent = v; roll.animate([{transform: 'none'}, {transform: 'translateY(-22px)'}], {duration: 320, easing: ease}).finished.then(() => { if (n === v) paint(); }, () => {}); setTimeout(() => n === v && paint(), 330); } at.animate([{transform: 'none'}, {transform: 'scale(1.22)', offset: .4}, {transform: 'none'}], {duration: 420, easing: 'ease-out'}); lit.animate([{opacity: 0}, {opacity: .85, offset: .35}, {opacity: 0}], {duration: 500, easing: 'ease-out'}); } };
+      if (o.big) { const u = m => m / LONG, B = `scale(${k !== 'hp' && ph().offsetWidth < 360 ? 1.8 : 2.05})`/* 窄屏「幸运」两个字更长，让开「提示」 */; e.getAnimations({subtree: true}).forEach(a => a instanceof CSSAnimation || a.cancel());
+        at.animate([{transform: 'none', easing: 'cubic-bezier(.2,.8,.3,1)'}, {transform: B, offset: u(T.grow)}, {transform: B, offset: u(T.back), easing: 'cubic-bezier(.4,0,.3,1)'}, {transform: 'none'}], LONG);
+        const less = v < p, [r0, r1] = less ? T.roll : T.up; if (v !== p) { d[0].textContent = less ? v : p; d[1].textContent = less ? p : v; const q = [{transform: 'translateY(-22px)'}, {transform: 'none'}]; roll.animate(less ? q : q.reverse(), {delay: r0, duration: r1 - r0, easing: ease, fill: 'both'}); setTimeout(() => n === v && paint(), LONG); }
+        if (less) { all.animate([{opacity: 0}, {opacity: 0}], {delay: T.open[0], duration: T.shut[1] - T.open[0]}); const D = T.shut[1] - T.open[0], f = m => (m - T.open[0]) / D; /* 右边挨着字，主要往左裂 */ [[l, -3.8, -9], [r, .3, 3]].forEach(([q, X, d]) => { const g = {opacity: 1, transform: `translateX(${X}px) rotate(${d}deg)`}; q.animate([{opacity: 1, transform: 'none', easing: ease}, {...g, offset: f(T.open[1])}, {...g, offset: f(T.shut[0]), easing: 'ease-in'}, {opacity: 1, transform: 'none'}], {delay: T.open[0], duration: D}); }); }
+        else lit.animate([{opacity: 0}, {opacity: .85, offset: .3}, {opacity: 0}], {delay: T.lit[0], duration: T.lit[1] - T.lit[0], easing: 'ease-out'}); return; }
+      if (v > p) { d[0].textContent = p; d[1].textContent = v; roll.animate([{transform: 'none'}, {transform: 'translateY(-22px)'}], {duration: 320, easing: ease}).finished.then(() => { if (n === v) paint(); }, () => {}); setTimeout(() => n === v && paint(), 330); } at.animate([{transform: 'none'}, {transform: 'scale(1.22)', offset: .4}, {transform: 'none'}], {duration: 420, easing: 'ease-out'}); lit.animate([{opacity: 0}, {opacity: .85, offset: .35}, {opacity: 0}], {duration: 500, easing: 'ease-out'}); };
     paint(); return {el: e, to, heart: at, light: lt, get n() { return n; }};
   }
 
@@ -252,9 +241,11 @@ const HPX = (() => {
   const swap = (box, sel) => { if (!box || !on()) return; const lt = light(inkOf(SCR)); ['hp', 'sta', 'luck'].forEach(k => box.querySelectorAll(sel + k + ' svg').forEach(s => { const c = el(k, 26, lt); if (k === 'hp') c.classList.add(ST().hp === 1 ? 'hpx--last' : ST().hp ? 'hpx--beat' : 'hpx--out'); s.replaceWith(c); })); };
   const _ss = statsStrip; statsStrip = function () { const e = _ss.apply(this, arguments); swap(e, '.stats__c--'); return e; };
   const _cc = charCard; charCard = function () { const r = _cc.apply(this, arguments); document.querySelectorAll('#ph .cc').forEach(e => swap(e, '.cc__row--')); return r; };
+  /* 开了掷骰，「幸运值」写「幸运」 */
+  [[STAT_META.luck, 'n', ''], [ITEMS.charm, 'fx', ' +1']].forEach(([o, k, t]) => Object.defineProperty(o, k, {enumerable: true, get: () => (on() ? '幸运' : '幸运值') + t}));
   /* 加成那一排的掌印：一整块，跟着字的颜色 */
   const PAW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11.200c-3 0-6.300 3.500-6.300 6.300 0 1.900 1.400 2.900 3.100 2.900 1.300 0 2-.6 3.200-.6s1.900.6 3.200.6c1.700 0 3.100-1 3.100-2.900 0-2.800-3.300-6.300-6.300-6.300Z"/><ellipse cx="9" cy="6.500" rx="2.100" ry="2.900" transform="rotate(-8 9 6.500)"/><ellipse cx="15" cy="6.500" rx="2.100" ry="2.900" transform="rotate(8 15 6.500)"/><ellipse cx="4.600" cy="11.200" rx="1.900" ry="2.500" transform="rotate(-24 4.600 11.200)"/><ellipse cx="19.400" cy="11.200" rx="1.900" ry="2.500" transform="rotate(24 19.400 11.200)"/></svg>';
-  return {on, look, light, inkOf, pic, el, draw, crack, chip, PAW};
+  return {on, look, light, inkOf, pic, el, draw, chip, PAW, LONG};
 })();
 
 const SFXMAP={"stardust":{"grab":[0.1,0.7277],"shake":[0.8877,1.3305],"die1":[2.2782,0.1591],"die2":[2.4974,0.16],"die3":[2.7174,0.16],"die4":[2.9374,0.1513],"hop":[3.1486,0.1815],"step":[3.3902,0.1826],"whoosh":[3.6328,0.473],"knock1":[4.1658,0.3967],"knock2":[4.6224,0.4961],"knock3":[5.1786,0.4252],"tick1":[5.6638,0.3128],"tick2":[6.0365,0.3251],"low":[6.4216,1.0277],"slam":[7.5093,2.3586],"crack":[9.9279,1.102],"rub":[11.0899,2.95],"tone3":[14.0999,2.1554],"tone4":[16.3153,1.6498],"tone5":[18.0251,1.352],"tone6":[19.4372,0.8368]},"paper":{"grab":[0.1,0.7277],"shake":[0.8877,1.3305],"die1":[2.2782,0.1591],"die2":[2.4974,0.16],"die3":[2.7174,0.16],"die4":[2.9374,0.1513],"hop":[3.1486,0.1815],"step":[3.3902,0.1826],"whoosh":[3.6328,0.473],"knock1":[4.1658,0.2012],"knock2":[4.427,0.2197],"knock3":[4.7067,0.2213],"tick1":[4.988,0.14],"tick2":[5.188,0.14],"low":[5.388,0.1881],"slam":[5.6361,0.5],"crack":[6.1961,0.6165],"rub":[6.8726,2.95],"tone3":[9.8826,0.8568],"tone4":[10.7994,0.6654],"tone5":[11.5247,0.4767],"tone6":[12.0615,0.3079]},"survival":{"grab":[0.1,0.7277],"shake":[0.8877,1.3305],"die1":[2.2782,0.1591],"die2":[2.4974,0.16],"die3":[2.7174,0.16],"die4":[2.9374,0.1513],"hop":[3.1486,0.1815],"step":[3.3902,0.1826],"whoosh":[3.6328,0.473],"knock1":[4.1658,0.4019],"knock2":[4.6276,0.4766],"knock3":[5.1642,0.2589],"tick1":[5.4831,0.2275],"tick2":[5.7706,0.3662],"low":[6.1967,0.5156],"slam":[6.7723,0.9665],"crack":[7.7988,0.6202],"rub":[8.4789,2.95],"tone3":[11.4889,1.6582],"tone4":[13.2072,1.3842],"tone5":[14.6514,0.8504],"tone6":[15.5618,0.7135]},"cyber":{"grab":[0.1,0.7277],"shake":[0.8877,1.3305],"die1":[2.2782,0.1591],"die2":[2.4974,0.16],"die3":[2.7174,0.16],"die4":[2.9374,0.1513],"hop":[3.1486,0.1815],"step":[3.3902,0.1826],"whoosh":[3.6328,0.473],"knock1":[4.1658,0.2079],"knock2":[4.4337,0.1288],"knock3":[4.6225,0.1597],"tick1":[4.8422,0.1198],"tick2":[5.022,0.0843],"low":[5.1663,0.5],"slam":[5.7263,1.1],"crack":[6.8863,0.7499],"rub":[7.6963,2.95],"tone3":[10.7063,2.6],"tone4":[13.3663,2.3],"tone5":[15.7262,1.9],"tone6":[17.6862,1.3753]}};
@@ -492,44 +483,33 @@ const DIE = (() => {
     VX.forEach((v, i) => { const fs = FC.filter(f => f.v.includes(i)), n = nrm(v), ed = []; fs.forEach((a, x) => fs.forEach((b, y) => { if (y > x && a.v.filter(q => b.v.includes(q)).length === 2) ed.push([a, b]); })); const c = [0, 1, 2].map(w => v[w] * .965); ed.forEach(([a, b]) => { const en = nrm(mid(a.n, b.n)), A = at(v, a), C = at(v, b), m0 = mid(A, C), up = dot(v, en) * .22 + dot(m0, en) * .78 - dot(m0, en), M = [0, 1, 2].map(w => m0[w] + en[w] * up); [[A, a.n], [C, b.n]].forEach(([K, kn]) => { const q = [[K, kn, 0], [M, en, 1], [c, n, .9]], cr = crs([0, 1, 2].map(w => q[1][0][w] - K[w]), [0, 1, 2].map(w => c[w] - K[w])); (dot(cr, n) < 0 ? [q[0], q[2], q[1]] : q).forEach(z => put(z[0], z[1], 0, z[2])); }); }); });
     const g = new T3.BufferGeometry(), uv = []; for (let i = 0; i < F.length; i++) { const f = NUMF[F[i]]; if (!f) { uv.push(9, 9); continue; } const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], r = crs(f.up, f.n); uv.push(dot(p, r), dot(p, f.up)); } [['position', P, 3], ['normal', N, 3], ['uv', uv, 2], ['num', F, 1], ['seam', E, 1]].forEach(([k, a, n]) => g.setAttribute(k, new T3.Float32BufferAttribute(a, n))); return g; };
 
-  const VS = 'attribute float num,seam;varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;void main(){o=position;n=normal;q=uv;f=num;e=seam;wn=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}';
-  const FSH = `precision highp float;varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;uniform sampler2D map,oa,ob;uniform float face,mx,hasO,t,dk,kind,heat,lit,rn,ro,rf,sm,fill,front,dimN,gold,lk,cv,au,gild,burn,ash,lw,cool,own,cr,sw;uniform vec3 lp;uniform vec3 eye,fn,base,ink,edge,glow,res,key,lc,gm;
+  const VS = 'uniform mat4 vp;attribute float num,seam;varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;void main(){o=position;n=normal;q=uv;f=num;e=seam;wn=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=vp*p;}';
+  const FSH = `precision highp float;varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;uniform sampler2D map,oa,ob;uniform float face,mx,hasO,t,dk,kind,heat,lit,sm,fill,front,dimN,gold,lk,cv,au,gild,burn,ash,lw,cool,low,cr;uniform vec3 camAt,eye,fn,base,ink,edge,glow,res,key,lc,gm;
 float H(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float N3(vec3 p){vec3 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(mix(H(i),H(i+vec3(1,0,0)),u.x),mix(H(i+vec3(0,1,0)),H(i+vec3(1,1,0)),u.x),u.y),mix(mix(H(i+vec3(0,0,1)),H(i+vec3(1,0,1)),u.x),mix(H(i+vec3(0,1,1)),H(i+vec3(1,1,1)),u.x),u.y),u.z);}
 float at(vec2 p){vec2 c=vec2(p.x/.64+.5,.5-p.y/.8);if(c.x<.01||c.x>.99||c.y<.01||c.y>.99)return -1.;if(hasO>.5&&abs(f-face)<.5){float a=texture2D(oa,c).r*2.-1.,b=texture2D(ob,c).r*2.-1.;float g=N3(vec3(p*26.,3.))-.5;return mix(a,b,clamp(mx*1.6-.3+g*.6*(1.-abs(mx*2.-1.)),0.,1.))-.55*(1.-abs(mx*2.-1.))*(.35+g);}float i=floor(f-.5),kr=floor((i+.5)/5.);vec2 k=vec2(i-kr*5.,kr);return texture2D(map,(k+c)/vec2(5.,4.)).r*2.-1.;}
-/* 掷出 20 时字缩一成、往上提一点，不贴着那一面的底边 */
 vec2 qc(vec2 p){return mix(p,(p+vec2(0.,.062))*1.1-vec2(0.,.092),cr);}
 /* 金：随着转动和视线，从暗铜扫到亮白 */
 vec3 mtl(vec3 r,vec2 p){float a=.5+.5*sin(r.y*5.+r.x*3.5+p.y*6.+p.x*3.);a=a*a*(3.-2.*a);float sw=pow(max(0.,sin(t*.8-(p.x+p.y)*2.2)),30.);return (a<.5?mix(gm*vec3(.80,.70,.52),gm,a*2.):mix(gm,mix(gm,vec3(1.,.98,.9),.72),a*2.-1.))+sw*.35;}
 float st4(vec2 p,float r){p=abs(p)/r;return smoothstep(0.,.22,1.-pow(p.x+.0001,.52)-pow(p.y+.0001,.52));}
-void main(){vec3 N=normalize(n),V=normalize(eye-o),W=normalize(wn),L=normalize(key),VW=normalize(cameraPosition-w);float d=max(dot(W,L),0.),hm=.5+.5*W.y,fr=pow(1.-max(dot(W,VW),0.),3.);
+void main(){vec3 N=normalize(n),V=normalize(eye-o),W=normalize(wn),L=normalize(key),VW=normalize(camAt-w);float d=max(dot(W,L),0.),hm=.5+.5*W.y,fr=pow(1.-max(dot(W,VW),0.),3.);
 float E=clamp(e,0.,1.);float me=(f>.5&&abs(f-face)<.5)?1.:0.;vec3 fc=fn*.795;float rad=length(o-fc),fo=smoothstep(-.35,.95,dot(normalize(o),fn));float go=smoothstep(front,front-.35,rad);
 /* 幸运：第几面亮了几分；烧掉时从里面一块块化开，边上还红着 */
 float la=(f>.5&&f<5.5)?clamp(lk-f+1.,0.,1.):0.,kp=1.,em=0.;if(burn>.001){float bn=N3(o*6.+3.)*.62+N3(o*17.)*.38,bf=.17+burn*.66;kp=smoothstep(bf,bf+.05,bn);em=exp(-abs(bn-bf-.02)*26.)*smoothstep(1.,.8,burn);}
-/* 刻痕：你那颗从头到尾都是这一套暗刻字，亮的只有停稳后朝人的那一面。换的是灯，不是字 */
-float cut=clamp(dimN*(1.-me*mix(1.,lit,own))*(1.-own*la*(1.-lit)),0.,1.);
 float bloom=la*(1.-la)*4.,A=max(au*kp,me*lw),gs=max(au*kp*gild,lw);la=max(la*kp,me*lw)*(1.-.35*dimN*(1.-me));vec3 RV=reflect(-VW,W);
 vec3 G=mix(mix(glow,gm,gs*.8),res,go);
-/* 肚子里的光 */
-vec3 rd=refract(-V,N,.7),I=vec3(0.);float h=heat;
-if(kind<.5){float a=0.,c2=cos(t*.55),s2=sin(t*.55);vec3 st=vec3(0.);for(int i=0;i<6;i++){vec3 p=o+rd*(.10+.23*float(i));float r=length(p),tw=2.4*(1.-r);float c=cos(tw),s=sin(tw);p.xz=mat2(c2,-s2,s2,c2)*p.xz;p.xy=mat2(c,-s,s,c)*p.xy;float z=N3(p*3.1+vec3(0.,t*.12,0.));a+=smoothstep(.42,.88,z)*smoothstep(1.,.15,r)*.34+exp(-r*r*7.)*.12;vec3 g=p*(7.+float(i)*.7),k=floor(g);float v=H(k+7.);if(v>.86){vec3 j=fract(g)-.5-(vec3(H(k+1.),H(k+2.),H(k+3.))-.5)*.5;st+=mix(vec3(1.),G,.35)*exp(-dot(j,j)*70.)*(.55+.45*sin(t*3.+v*90.))*smoothstep(1.02,.7,r);}}I=G*(a*a*1.25+a*.42);I*=1./(1.+1.15*dot(I,vec3(.33)));I+=st*1.2;}
-else if(kind<1.5){float b=length(cross(o,rd));float fb=N3(o*vec3(20.,5.,20.))*.55+N3(o*vec3(6.,24.,9.)+4.)*.45;I=(mix(G,vec3(1.,.96,.82),.30*exp(-b*b*6.))*(exp(-b*b*2.2)*1.25+.20))*(.50+.85*fb);}
-else if(kind<2.5){vec3 p=o*2.7;p+=.35*(N3(p*1.7)-.5);float a=1.-abs(2.*N3(p)-1.),b=1.-abs(2.*N3(p*2.3+9.)-1.);float cr=smoothstep(.84,.985,a)+.55*smoothstep(.88,.99,b);float br=.45+.75*N3(o*2.2+vec3(0.,-t*.35,t*.2));I=mix(G,vec3(1.,.93,.75),.35*smoothstep(.8,1.4,cr*br))*cr*br*1.35+G*.10*br;}
-else{vec3 ax=vec3(0.,1.,0.);vec3 cr=cross(rd,ax);float l=max(length(cr),.05);float b=abs(dot(o,cr))/l;float al=clamp(1.2-abs(dot(o+rd*.8,ax))*1.1,0.,1.);float fl=step(.06,N3(vec3(t*9.,1.,1.)));I=(mix(G,vec3(1.),.55)*smoothstep(.10,.045,b)*.9+G*exp(-b*5.5)*.55)*al*mix(1.,fl,step(h,.6));}
-/* 灯在肚子里的哪儿：滚的时候被甩来甩去，停下来靠住朝人的那一面 */
-vec3 lq=o+rd*.42-lp;float ld=dot(lq,lq),near=exp(-dot(o-lp,o-lp)*1.15);I=I*(.42+1.25*exp(-ld*1.5))+mix(G,vec3(1.,.98,.94),.4)*exp(-ld*(kind>2.5?9.:5.5))*(kind<.5?.85:kind<1.5?.95:kind<2.5?.55:.7);
-/* 外壳：掷前掷后都是这一层。暗石头，倒角，一处高光；点没点着只差里面那盏灯 */
-float lm=dot(base,vec3(.3,.59,.11));vec3 B=mix(base,edge,E*.42*(1.-.55*lm));float sh=.40+.34*hm+.42*d;if(kind>.5&&kind<1.5)B*=.93+.12*N3(o*vec3(26.,7.,26.));if(kind>1.5&&kind<2.5)B*=.72+.5*N3(o*7.)*N3(o*19.+3.)+.12;vec3 C=B*sh*mix(1.,dk,lm);
-float tr=kind<.5?.86:kind<1.5?.42:kind<2.5?.55:.35;C*=(kind<1.5?.50:.60)*(1.-tr*clamp(max(h,.32),0.,1.));
-/* 四种料：星尘是透光的黑曜石，纸是压出来的纤维，雪地是挂霜的石头，城市是磨过的石板 */
-if(kind>.5&&kind<1.5)C*=.86+.34*N3(o*vec3(9.,34.,9.)+2.)*N3(o*vec3(40.,7.,40.));
-else if(kind>1.5&&kind<2.5){float fz=smoothstep(.50,.72,N3(o*2.7+5.)*.62+N3(o*12.)*.30+E*.20+.10*W.y);C=mix(C,vec3(.70,.78,.88)*(.20+.42*hm+.22*d),fz*.62);C+=vec3(.9,.95,1.)*step(.985,H(floor(o*30.)))*fz*.35*(.4+d);}
-else if(kind>2.5){float sp=H(floor(o*46.));C*=.78+.30*N3(o*5.)+.26*step(.86,sp)-.18*step(sp,.12);}
-/* 滚的时候字烧到几分（只有末世用）：rf 是要停的那一面，用 rn；别的面用 ro。裂纹走到烧着的字跟前就让开、压暗，离远了照旧烧 */
-float bn1=f<.5?0.:abs(f-rf)<.5?rn:ro,aw=1.;if(bn1>.001)aw=1.-bn1*(1.-.15)*(1.-smoothstep(.10,.62,-at(q)));
-C+=I*h*aw*(1.-.90*me*lit);
-vec3 Hh=normalize(L+VW);float gl=(1.-.9*me*max(lit,h))*.62*(kind<.5?.8:kind<1.5?.16:kind<2.5?.22:1.15);C+=gl*(pow(max(dot(W,Hh),0.),kind>2.5?120.:70.)*.55+fr*(.16+.2*W.y));
-/* 每条棱同一套倒角：背光也有一道底，朝光的更亮 */
+/* 实心料：什么都不透，体量全靠明暗。料的底色自己定，配色只染一点；配色给的是深字，就用那个浅底，字才看得清 */
+float h=heat,lm=dot(base,vec3(.3,.59,.11)),dark=smoothstep(.2,.45,dot(ink,vec3(.3,.59,.11)));vec3 M,cold=vec3(.76,.86,1.);float gls=0.,pw=60.,rim0=0.;
+if(kind<.5){M=vec3(.030,.032,.038);W=normalize(W+.05*(vec3(N3(o*3.),N3(o*3.+7.),N3(o*3.+13.))-.5));gls=1.;pw=150.;rim0=.85;}
+else if(kind<1.5){vec3 ax=vec3(.577,.577,.577);float sd=smoothstep(.93,.70,abs(dot(normalize(n),ax))),ly=dot(o,ax)*23.,k=abs(fract(ly)-.5)*2.,fb=step(.80,N3(o*vec3(46.,9.,46.)+3.));M=vec3(.190,.170,.143)*mix(1.,(.42+.58*smoothstep(.0,.30,k))*(.93+.14*H(vec3(floor(ly),1.,1.))),sd)*(.94+.12*N3(o*70.))+fb*.018;gls=.04;pw=12.;rim0=.10;}
+else if(kind<2.5){vec3 g=o*4.6;W=normalize(W+.55*(vec3(N3(g),N3(g+7.),N3(g+13.))-.5));float ru=smoothstep(.52,.74,N3(o*2.6+4.)*.65+N3(o*11.)*.35),sc=smoothstep(.93,.99,1.-abs(2.*N3(vec3(dot(o,vec3(.8,.3,-.5))*46.,dot(o,vec3(.2,.9,.4))*.8,3.))-1.));M=mix(vec3(.175,.178,.186),vec3(.225,.125,.075),ru*.75)*(.72+.5*N3(o*17.))+sc*.035;gls=.42*(1.-.75*ru);pw=16.;rim0=.30;}
+else{float sp=H(floor(o*52.));M=vec3(.092,.102,.122)*(.84+.32*N3(o*5.))+.055*step(.90,sp)-.02*step(sp,.10);gls=.30;pw=42.;rim0=.38;}
+M=mix(base*dk*.70*mix(vec3(1.),M/(kind>.5&&kind<1.5?vec3(.190,.170,.143):vec3(max(dot(M,vec3(.333)),.01))),kind>.5&&kind<1.5?.75:.35)*(.86+.24*N3(o*7.)),max(M+(base-vec3(lm))*.42,vec3(.012)),dark);
+d=max(dot(W,L),0.);hm=.5+.5*W.y;fr=pow(1.-max(dot(W,VW),0.),3.);vec3 Hh=normalize(L+VW),SR=reflect(-VW,W);
+/* 受光面、背光面、地上反上来的一点、贴地那圈压暗 */
+float sh=.24+.22*hm+1.15*d+.20*max(-W.y,0.);sh*=mix(.50,1.,smoothstep(0.,.55,w.y/low));vec3 C=M*sh;
+C+=gls*(1.-.85*me*lit)*(pow(max(dot(W,Hh),0.),pw)*.75*vec3(1.,.985,.96)+cold*(smoothstep(.30,.62,SR.y)*smoothstep(1.,.70,SR.y)*.085+smoothstep(.86,.90,dot(SR,normalize(vec3(-.62,.62,.48))))*.22)*(kind<.5?1.:.25));
+C+=cold*fr*rim0*(.10+.34*(.5+.5*W.x)+.12*hm)*(1.-.7*me*lit);
 {float bv=smoothstep(.12,.85,E),fa=clamp(.5+.5*dot(W,normalize(L+VW*.35)),0.,1.);vec3 ec=edge*.85+.22*dot(edge,vec3(.33));C+=ec*bv*(.085+.30*fa*fa)*(kind>.5&&kind<1.5?.72:1.);}
 /* 棱上的金：每套一种长法 */
 float nk=0.;if(gs>.002){float gd=smoothstep(.05,.55,E);vec3 mz=mtl(RV,o.xy*1.5+o.z);if(kind<.5)C=mix(C,mz*.95,gs*gd*.9);else if(kind<1.5){float lf=smoothstep(.26,.44,N3(o*9.)*.75+N3(o*24.)*.25);C=mix(C,mz*(.84+.22*N3(o*30.)),gs*smoothstep(.0,.3,E)*lf);nk=smoothstep(.70,.76,N3(o*9.+2.)*.7+N3(o*33.)*.3);}
@@ -537,7 +517,7 @@ else if(kind<2.5){vec3 p=o*3.1;p+=.35*(N3(p*1.7)-.5);float v=smoothstep(.93,.985
 else{float pu=pow(.5+.5*sin(dot(o,vec3(5.,8.,3.))-t*3.),8.);C=mix(C,gm*(.75+.9*pu)+pu*.25,gs*smoothstep(.35,.75,E));}}
 if(gs>.002&&kind<.5){vec3 g=o*13.,kk=floor(g),j=fract(g)-.5;float v=H(kk+11.);if(v>.80)nk=exp(-dot(j,j)*26.)*pow(.5+.5*sin(t*2.6+v*160.+dot(RV,vec3(9.))),4.)*1.6;}
 /* 刻在面上的数 */
-if(f<.5)C+=vec3(1.,.42,.10)*em*au*.8;if(f>.5){float s=at(q),aa=max(fwidth(s),.004)*.75,inn=smoothstep(-aa,aa,s-.0);vec2 k=vec2(-.007,.007);float bev=clamp((at(q+k)-at(q-k))*2.6,-1.,1.);float rim=smoothstep(.22,.0,abs(s));float il=dot(ink,vec3(.3,.59,.11));vec3 ig=mix(mix(ink,G,il<.4?1.:.35),vec3(1.),.12);float em0=clamp(.44+1.1*h,0.,1.);vec3 nc=mix(C*.45,ig,em0*(.78+.22*smoothstep(.0,.3,s)));nc=mix(nc,vec3(dot(nc,vec3(.3,.59,.11)))*vec3(.97,1.,1.06),cool*kp*(1.-lit*me));
+if(f<.5)C+=vec3(1.,.42,.10)*em*au*.8;if(f>.5){float s=at(mix(q,qc(q),me*lit)),aa=max(fwidth(s),.004)*.75,inn=smoothstep(-aa,aa,s-.0);vec2 k=vec2(-.007,.007);float bev=clamp((at(q+k)-at(q-k))*2.6,-1.,1.);float rim=smoothstep(.22,.0,abs(s));vec3 nc=mix(C*.30,ink*(.30+.55*sh)*(1.-.45*clamp(sm,0.,1.)*(1.-me)),mix(.62,.92,dark));nc=mix(nc,vec3(dot(nc,vec3(.3,.59,.11)))*vec3(.97,1.,1.06),cool*kp*(1.-lit*me));
 vec3 ll=lc*(.72+.36*hm)*(1.+.35*h),mg=mtl(RV,q);if(kind>.5&&kind<1.5)mg*=.92+.20*N3(vec3(q*30.,2.));else if(kind>1.5&&kind<2.5){float fl=N3(vec3(q*9.-vec2(0.,t*.35),1.));mg=mix(gm*vec3(.95,.72,.5),mix(gm,vec3(1.,.96,.78),.75),smoothstep(.15,.8,fl))*1.05;}else if(kind>2.5)mg=mix(gm,vec3(1.,.97,.8),smoothstep(.05,.28,s)*.7)*1.04;vec3 lin=mix(ll,mg,A);float LN=0.,cw=max(cv,me*lw*1.1);
 if(gs>.002)C=mix(C,mg,nk*gs*(1.-la)*smoothstep(-.12,-.42,s)*(kind<.5?1.:.8)*(1.-.8*lit));
 if(la>.001){vec3 pl=mix(base*.42,vec3(.062,.052,.05),smoothstep(.10,.32,lm));C=mix(C,pl*sh+gm*(.018+.05*A)+C*.10*h,la*.94);
@@ -549,33 +529,38 @@ else if(kind<2.5){float rg=(N3(vec3(q*8.,f))-.5)*.05+(N3(vec3(q*30.,f))-.5)*.014
 else{ln=smoothstep(ap*1.3,0.,abs(ed-.252)-.006)*co;float pd=min(length(c1),min(length(c2),length(c3)));ln=max(ln,smoothstep(ap*1.3,0.,abs(pd-.026)-.008));ln=max(ln,smoothstep(ap,0.,abs(ed-.222)-.004)*smoothstep(1.-cw*.62,1.-cw*.62+.03,tc)*step(tc,.80));ln*=.8+.7*pow(.5+.5*sin(tc*7.+t*3.4+f),6.)*max(A,.25);}
 LN=clamp(ln,0.,1.)*la*(1.-inn);C=mix(C,lin*(1.+.25*A),clamp(ln,0.,1.)*la*(1.-inn));C+=lin*exp(-clamp(-s,0.,1.)*6.)*(.05+.11*cv+.12*A)*la*(1.-inn);nc=mix(nc,lin,la);nc+=lc*bloom*.8;C+=lc*bloom*.25;}
 C+=vec3(1.,.42,.10)*em*step(.002,max(clamp(lk-f+1.,0.,1.)*step(f,5.5),au*.5))*1.1;
-C+=G*exp(-clamp(-s,0.,1.)*9.)*(.05+.16*h)*(1.-inn)*(1.-dimN)*(1.-la);C+=mix(G,vec3(1.),.15)*exp(-abs(s)*24.)*(kind<.5?1.35:kind<1.5?1.:kind<2.5?2.1:1.7)*(.13+.42*h)*(1.-lit)*own*(1.-bn1)*(1.-la)*step(.5,f);C*=1.-.34*smoothstep(-.16,.0,s)*(1.-inn);C*=1.-.62*h*(1.-lit)*(1.-inn)*smoothstep(-.62,-.04,s)*step(.35,dot(ink,vec3(.33)))*(1.-own*dimN);C=mix(C,mix(nc,C*.55,cut),inn);C+=rim*bev*.26*(1.-.7*lit*me);
-/* 滚的时候数字自己烧着，不看灯在哪、也不跟着磕碰忽明忽暗；停稳后朝人那一面接上点亮的字，别的面停住以前已经暗好 */
-if(bn1>.001)C=mix(C,mix(G,vec3(1.,.93,.72),.78*smoothstep(-.02,.30,s))*(.96+.16*N3(vec3(q*34.,t*.8))),inn*bn1);
+float con=abs(lm-dot(ink,vec3(.3,.59,.11)));
+C*=1.-(.34*smoothstep(-.16,.0,s)*(1.-inn))*(con<.35?1.:.45);if(kind>.5&&kind<1.5)rim*=1.-smoothstep(.06,.34,h);else C*=1.-.62*h*(1.-lit)*(1.-inn)*smoothstep(-.62,-.04,s)*step(.35,dot(ink,vec3(.33)));C=mix(C,mix(nc,nc*.8,clamp(dimN*(1.-me),0.,1.)),inn);C+=rim*bev*.20*(1.-.7*lit*me);
 if(me>.5&&lit>.001){float hot=smoothstep(-.02,.34,s);float gr=kind<.5?.84+.32*N3(vec3(q*34.,t*.8)):kind<1.5?.86+.22*N3(vec3(q*vec2(60.,16.),1.)):kind<2.5?.74+.5*N3(vec3(q*20.,t*1.1)):1.;vec3 core=mix(mix(G,mg*1.15,lw*.55),vec3(1.),(kind>2.5?.86:.66)*hot*(1.-.30*go)*(1.-.35*gold))*(1.08+.12*gold)*gr;float o1=clamp(-s,0.,1.),bl=exp(-o1*7.)*.50+exp(-o1*2.4)*.13;C=mix(C,C*mix(.42,.24,lm),lit*(1.-inn));core/=mix(1.,max(1.,max(core.r,core.g)),gold);C=mix(C,core,inn*lit);C+=G*bl*(1.-inn)*lit*(.8+.2*gr);C=mix(C,min(mg*1.12,vec3(1.)),LN*lw*lit);}
-if(me>.5){float r2=dot(q-vec2(0.,LFT),q-vec2(0.,LFT));C+=G*fill*(exp(-r2*8.)*.16+.05);}}
+if(me>.5){float r2=dot(q-vec2(0.,LFT),q-vec2(0.,LFT));C+=G*fill*(exp(-r2*8.)*.08+.02);}}
 /* 缝：光先从棱里漏出来，靠近那一面的最亮 */
-float se=pow(E,kind>2.5?2.4:1.5)*(sm*(.16+.84*fo)*(1.-.75*clamp(h*1.4-.3,0.,1.)*(1.-lit))+h*near*(1.-lit)*.95);C+=mix(G,vec3(1.),kind>2.5?.55*smoothstep(.7,1.,E):.18*E)*se*(kind>2.5?1.05:.62);
+float se=pow(E,kind>2.5?2.4:1.5)*sm*(.16+.84*fo);C+=mix(G,vec3(1.),kind>2.5?.55*smoothstep(.7,1.,E):.18*E)*se*(kind>2.5?1.05:.62);
 C=mix(C,vec3(dot(C,vec3(.3,.59,.11)))*.62,ash);
-/* 掷出 20（cr）：朝人的那一面压黑，数字自己亮、笔画粗一点、边上不带晕；光从那一面的三条边往外漏到旁边几面。sw 是扫过去的那道亮，只走别的面和棱，不从数字上过。这一段盖在最后，前面任何光都碰不到数字 */
-if(cr>.001){float e1=pow(E,1.3);vec3 wt=mix(G,vec3(1.),.72);
-if(me>.5){float s=at(qc(q))+.05,aa=max(fwidth(s),.004)*.75,inn=smoothstep(-aa,aa,s),ed=max(-q.y,max(.866*q.x+.5*q.y,-.866*q.x+.5*q.y));C=mix(C,mix(base*.045+G*(.012+.10*smoothstep(.20,.30,ed)),mix(G,vec3(1.),.24+.62*smoothstep(.03,.34,s)),inn),cr);}
-else{float nr=exp(-max(rad-.42,0.)*4.5),bd=exp(-pow(abs(dot(o,normalize(cross(fn,vec3(.3,.9,.1))))-(sw*3.-1.5))/.24,2.));C=mix(C,C*.8+G*nr*.75+wt*(e1*(.25+1.1*nr)+bd*(.30+.7*e1)),cr);}}
 gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
   /* 地上：一点影子，一点从骰子肚子里漏出来的光。离地越高越散 */
-  const GV = 'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', GF = 'precision highp float;varying vec2 p;uniform float k,y,so,lt;uniform vec3 c,s;void main(){float r=length(p);if(r>4.)discard;float a=1.+y*.5,sh=so*(exp(-r*r/(.62*a*a))*.75+exp(-r*r/(1.5*a*a))*.35)/(a*a);sh=max(sh,min(1.,so*1.45)*exp(-pow(r/.80,5.))*(1.-smoothstep(0.,.55,y)));sh=max(sh,min(.85,so*1.7)*smoothstep(.02,.4,y)*exp(-pow(r/(.80+.32*y),3.))/(1.+.42*y));float z=.75+y,l=z/pow(z*z+r*r,1.5)*.66*smoothstep(4.,1.6,r)*(.25+.75*smoothstep(.45,1.15,r))*k;gl_FragColor=vec4(s*sh+c*l,clamp(sh+l*lt,0.,1.));}';
+  const GV = 'uniform mat4 vp;varying vec2 p;void main(){p=position.xz;gl_Position=vp*modelMatrix*vec4(position,1.);}', GF = 'precision highp float;varying vec2 p;uniform float k,y,so,lt;uniform vec3 c,s;void main(){float r=length(p);if(r>4.)discard;float a=1.+y*.5,sh=so*(exp(-r*r/(.62*a*a))*.75+exp(-r*r/(1.5*a*a))*.35)/(a*a);sh=max(sh,min(1.,so*1.45)*exp(-pow(r/.80,5.))*(1.-smoothstep(0.,.55,y)));sh=max(sh,min(.85,so*1.7)*smoothstep(.02,.4,y)*exp(-pow(r/(.80+.32*y),3.))/(1.+.42*y));float z=.75+y,l=z/pow(z*z+r*r,1.5)*.66*smoothstep(4.,1.6,r)*(.25+.75*smoothstep(.45,1.15,r))*k;gl_FragColor=vec4(s*sh+c*l,clamp(sh+l*lt,0.,1.));}';
   /* ---------- 一颗骰子的身子：网格、地上的影子和光、几盏灯各自往目标走 ---------- */
   let GEO3 = null; const ease = t => t * t * (3 - 2 * t), RAD = 2.05, FLATY = R => INR * R;
   const camAt = X => [X.ct[0], 9.6, X.ct[1]], yq = X => [0, Math.sin(X.yaw() / 2), 0, Math.cos(X.yaw() / 2)];
   /* 世界 ↔ 站的地方：x 向右、z 朝自己 */
   const toL = (X, p) => { const a = X.yaw(), c = Math.cos(a), s = Math.sin(a), x = p[0] - X.ct[0], z = p[2] - X.ct[1]; return [x * c - z * s, p[1], x * s + z * c]; }, toW = (X, p) => { const a = X.yaw(), c = Math.cos(a), s = Math.sin(a); return [X.ct[0] + p[0] * c + p[2] * s, p[1], X.ct[1] - p[0] * s + p[2] * c]; };
+  /* 手里那颗自己的镜头：正对着它，退到 PULL 倍远、视角跟着收窄，所以中心还在原处、一样大，只是不再上小下大。m 是场景那套（投影 × 镜头），p 骰子中心，e 眼睛，u 用几成；
+     两套都按「中心那一点的 w 是 1」对齐再混，中间每一刻中心都不动。和小程序 run-die/engine/view.js 的 level 同一条 */
+  const PULL = 4;
+  function level(m, p, e, u, X) {
+    const at = j => m[j] * p[0] + m[4 + j] * p[1] + m[8 + j] * p[2] + m[12 + j], D = at(3), v = [0, 1, 2].map(i => e[i] - p[i]), L = Math.hypot(...v), c = v.map(q => q / L), n = Math.hypot(c[0], c[2]), a = [c[2] / n, 0, -c[0] / n], b = [c[1] * a[2], c[2] * a[0] - c[0] * a[2], -c[1] * a[0]];
+    const x0 = at(0) / D, y0 = at(1) / D, d = m[2] * e[0] + m[6] * e[1] + m[10] * e[2] + m[14], k = (at(2) - d) / D, kx = 2 * X.f() / D / X.W(), ky = 2 * X.f() / D / X.H(), dt = q => dot(q, p);
+    for (let i = 0; i < 4; i++) { const w = i < 3 ? -c[i] / (PULL * L) : 1 + dt(c) / (PULL * L), x = i < 3 ? a[i] : -dt(a), y = i < 3 ? b[i] : -dt(b), t = [x0 * w + kx * x, y0 * w + ky * y, k * w + (i < 3 ? 0 : d / D), w]; for (let j = 0; j < 4; j++) m[i * 4 + j] = m[i * 4 + j] / D * (1 - u) + t[j] * u; }
+  }
+  /* 手里那颗：占屏宽 HAND 成；本来就没这么大的小屏不放大。WIDE：正着看，骰子有几个半径宽。扔出去 OUT 秒里换成场景的镜头和大小，回到手里 IN 秒换回来 */
+  const HAND = .33, WIDE = 1.9, OUT = .7, IN = .45;
   function body(X, R, n) {
     const T = X.T3, k = DSKIN.look(), v3 = c => new T.Color(c), num = String(n), big = +n > 20 || !NUMF[+n], fnum = big ? 20 : +n, tx = t => { const [w, h] = CELL, s = glyph(t, k.kind), d = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i++) { d[i * 4] = s[i]; d[i * 4 + 3] = 255; } return lin(new T.DataTexture(d, w, h, T.RGBAFormat), T); };
-    const U = {map: {value: atlas(T, k.kind)}, oa: {value: null}, ob: {value: null}, face: {value: fnum}, mx: {value: 0}, hasO: {value: 0}, t: {value: Math.random() * 40}, kind: {value: k.kind}, dk: {value: k.dk}, heat: {value: 0}, lit: {value: 0}, rn: {value: 0}, ro: {value: 0}, rf: {value: 0}, sm: {value: 0}, fill: {value: 0}, front: {value: -.4}, dimN: {value: .85}, own: {value: 0}, gold: {value: 0}, lp: {value: X.V(0, 0, 0)}, eye: {value: X.V(0, 0, 9)}, fn: {value: X.V(...NUMF[fnum].n)}, base: {value: v3(k.base)}, ink: {value: v3(k.ink)}, edge: {value: v3(k.edge)}, glow: {value: v3(k.glow)}, res: {value: v3(k.glow)}, key: {value: X.V(-.5, .72, .5)}, lk: {value: 0}, cv: {value: 0}, au: {value: 0}, gild: {value: 1}, burn: {value: 0}, ash: {value: 0}, lw: {value: 0}, cool: {value: 0}, cr: {value: 0}, sw: {value: 0}, lc: {value: v3(k.luck[0])}, gm: {value: v3(k.gold)}};
+    const VP = {value: new T.Matrix4()}, U = {vp: VP, low: {value: R}, camAt: {value: X.V(0, 0, 0)}, map: {value: atlas(T, k.kind)}, oa: {value: null}, ob: {value: null}, face: {value: fnum}, mx: {value: 0}, hasO: {value: 0}, t: {value: Math.random() * 40}, kind: {value: k.kind}, dk: {value: k.dk}, heat: {value: 0}, lit: {value: 0}, rn: {value: 0}, ro: {value: 0}, rf: {value: 0}, sm: {value: 0}, fill: {value: 0}, front: {value: -.4}, dimN: {value: .85}, own: {value: 0}, gold: {value: 0}, lp: {value: X.V(0, 0, 0)}, eye: {value: X.V(0, 0, 9)}, fn: {value: X.V(...NUMF[fnum].n)}, base: {value: v3(k.base)}, ink: {value: v3(k.ink)}, edge: {value: v3(k.edge)}, glow: {value: v3(k.glow)}, res: {value: v3(k.glow)}, key: {value: X.V(-.5, .72, .5)}, lk: {value: 0}, cv: {value: 0}, au: {value: 0}, gild: {value: 1}, burn: {value: 0}, ash: {value: 0}, lw: {value: 0}, cool: {value: 0}, cr: {value: 0}, sw: {value: 0}, lc: {value: v3(k.luck[0])}, gm: {value: v3(k.gold)}};
     /* 幸运几颗：颜色一颗比一颗暖，刻线一颗比一颗长；原来就偏黄的数字让一让，把暖色留给幸运 */
     const LC = k.luck.map(v3), ik = v3(k.ink), warm = clamp((ik.r - ik.b) * 1.6, 0, 1) * .85, CV = [0, .22, .42, .62, .82, 1.1]; let lg = null; const lset = v => { const i = Math.floor(v), u = v - i; U.lk.value = v; U.cv.value = CV[i] + ((CV[i + 1] || CV[i]) - CV[i]) * u; U.au.value = ease(clamp((v - 4.25) / .75, 0, 1)); U.cool.value = clamp(v, 0, 1) * warm; const a = LC[clamp(i - 1, 0, 4)], b = LC[clamp(i, 0, 4)]; U.lc.value.copy(a).lerp(b, i ? u : 0); };
-    const m = new T.Mesh(GEO3 || (GEO3 = geo(T)), new T.ShaderMaterial({uniforms: U, vertexShader: VS, fragmentShader: FSH, transparent: true, depthWrite: true, extensions: {derivatives: true}})); m.geometry = m.geometry.clone(); m.scale.setScalar(R); m.frustumCulled = false;
-    const GU = {k: {value: 0}, y: {value: 0}, so: {value: X.G.t === 3 ? 0 : X.G.t === 1 ? .8 : .62}, lt: {value: X.G.t === 0 ? .55 : 0}, c: {value: v3(k.glow)}, s: {value: v3(X.G.sh)}}, gr = new T.Mesh(new T.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), new T.ShaderMaterial({uniforms: GU, vertexShader: GV, fragmentShader: GF, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor})); gr.renderOrder = -2; gr.frustumCulled = false;
+    const m = new T.Mesh(GEO3 || (GEO3 = geo(T)), new T.ShaderMaterial({uniforms: U, vertexShader: VS, fragmentShader: FSH, transparent: true, blending: T.NoBlending, depthWrite: true, extensions: {derivatives: true}})); m.geometry = m.geometry.clone(); m.scale.setScalar(R); m.frustumCulled = false;
+    const GU = {vp: VP, k: {value: 0}, y: {value: 0}, so: {value: X.G.t === 3 ? 0 : X.G.t === 1 ? .8 : .62}, lt: {value: X.G.t === 0 ? .55 : 0}, c: {value: v3(k.glow)}, s: {value: v3(X.G.sh)}}, gr = new T.Mesh(new T.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), new T.ShaderMaterial({uniforms: GU, vertexShader: GV, fragmentShader: GF, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor})); gr.renderOrder = -2; gr.frustumCulled = false;
     /* 灯：每一盏有目标值和快慢。want 改目标，它自己走过去 */
     const L = {heat: [0, 6], lit: [0, 9], rn: [0, 9], ro: [0, 9], sm: [0, 9], fill: [0, 4], dimN: [.85, 5], gold: [0, 5], gild: [1, 5], ash: [0, 16], lw: [0, 9], cr: [0, 30]}, seq = []; let kick = 0, frn = null, morph = null, txt = null, cur = fnum; const tmp = X.V(0, 0, 0), inv = new T.Quaternion();
     /* 那盏灯：吊在肚子里的一个重东西，骰子一停一转它才跟上来。home 是它想待的地方 */
@@ -583,7 +568,12 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
       lamp.v.x -= ax * .09; lamp.v.y -= ay * .075; lamp.v.z -= az * .09; const on = L.lit[0]; if (on) lamp.h.set(...NUMF[cur].n).applyQuaternion(m.quaternion).multiplyScalar(.34); else { const e = Math.min(.42, turnBy * .028), a = U.t.value * 7.3; lamp.h.set(Math.cos(a) * e, -.10 - e * .3, Math.sin(a * 1.31) * e); }
       const K = on ? 130 : 95, C = on ? 13 : 6.5; for (let i = 0; i < N; i++) { lamp.v.x += ((lamp.h.x - lamp.o.x) * K - lamp.v.x * C) * s; lamp.v.y += ((lamp.h.y - lamp.o.y) * K - lamp.v.y * C) * s; lamp.v.z += ((lamp.h.z - lamp.o.z) * K - lamp.v.z * C) * s; lamp.o.addScaledVector(lamp.v, s); } const l = lamp.o.length(); if (l > .66) { lamp.o.multiplyScalar(.66 / l); lamp.v.multiplyScalar(.6); } };
     const want = (a, v, r) => { L[a][0] = v; if (r) L[a][1] = r; }, at = (ms, f) => seq.push([ms / 1000, f]);
-    const B = {m, gr, U, k, R, want, get num() { return cur; }, light1: GU, slosh(x, y) { lamp.v.x += x; lamp.v.y += y; },
+    /* 只管画：m 的位置和大小照旧归滚和碰，画之前才换成手里那套。near 用几成，small() 是手里那套画多大；贴着地时底下不动，拎起来就回到手指那儿 */
+    const sized = () => 1 - (1 - B.small()) * B.near, sink = () => FLATY(m.scale.x) * (1 - sized()) * (1 - ease(clamp((m.position.y - FLATY(m.scale.x)) / 2, 0, 1)));
+    const see = cam => { const p = B.mid, e = cam.position; VP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); if (B.near) level(VP.value.elements, p, [e.x, e.y, e.z], B.near, X); };
+    m.onBeforeRender = (r, s, cam) => { see(cam); const p = B.mid, k = 1 + (PULL - 1) * B.near, e = cam.position, v = m.matrixWorld.elements, z = sized(); for (let i = 0; i < 12; i++) if (i % 4 < 3) v[i] *= z; v[13] = p[1]; U.camAt.value.set(p[0] + (e.x - p[0]) * k, p[1] + (e.y - p[1]) * k, p[2] + (e.z - p[2]) * k); };
+    gr.onBeforeRender = (r, s, cam) => see(cam);
+    const B = {m, gr, U, k, R, want, near: 0, small: () => 1, get size() { return sized(); }, get mid() { return [m.position.x, m.position.y - sink(), m.position.z]; }, get num() { return cur; }, light1: GU, slosh(x, y) { lamp.v.x += x; lamp.v.y += y; },
       face(num2) { cur = num2; U.face.value = num2; U.fn.value.set(...NUMF[num2].n); },
       tex(a) { [U.oa, U.ob].forEach(q => q.value && q.value.dispose()); if (a == null) { U.hasO.value = 0; U.oa.value = U.ob.value = null; txt = null; return; } txt = a; U.oa.value = tx(a); U.ob.value = tx(a); U.mx.value = 0; U.hasO.value = 1; },
       burn(a, b) { L.rn[0] = U.rn.value = a; L.ro[0] = U.ro.value = b; },
@@ -600,10 +590,10 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
       tick(dt) { U.t.value += dt; if (U.sw.value) U.sw.value = Math.min(1, U.sw.value + dt * 1.9); for (let i = 0; i < seq.length; i++) if ((seq[i][0] -= dt) <= 0) { const f = seq[i][1]; seq.splice(i--, 1); f(); } kick *= Math.exp(-dt * 5.5); for (const a in L) { const q = L[a]; U[a].value += (q[0] + (a === 'heat' ? kick * .55 : a === 'sm' ? kick * .35 : a === 'fill' ? kick * .5 : 0) - U[a].value) * (1 - Math.exp(-dt * q[1])); }
         if (lg) { lg.t += dt / lg.d; const u = clamp(lg.t, 0, 1); if (lg.burn) U.burn.value = u; else lset(lg.a + (lg.to - lg.a) * u); if (u >= 1) { const q = lg; lg = null; U.burn.value = 0; lset(q.to); q.res(); } }
         if (morph) { morph.t += dt / morph.d; U.mx.value = ease(clamp(morph.t, 0, 1)); if (morph.t >= 1) { const q = morph; morph = null; q.res(); } } if (frn) { U.front.value += dt * frn; if (U.front.value > 2.5) frn = null; }
-        const c = camAt(X), p = m.position, s = m.scale.x; inv.copy(m.quaternion).conjugate(); tmp.set(c[0] - p.x, c[1] - p.y, c[2] - p.z).applyQuaternion(inv).divideScalar(Math.max(.01, s)); U.eye.value.copy(tmp); swing(dt); U.lp.value.copy(lamp.o).applyQuaternion(inv); const a = X.yaw(); U.key.value.set(-.5 * Math.cos(a) + .5 * Math.sin(a), .72, .5 * Math.sin(a) + .5 * Math.cos(a)).normalize();
-        gr.visible = m.visible; gr.position.set(p.x, .06, p.z); gr.scale.setScalar(Math.max(.01, s)); GU.y.value = Math.max(0, p.y - FLATY(s)) / Math.max(.01, s); GU.k.value = clamp(U.heat.value * .35 + U.lit.value * .32 + U.sm.value * .2 + U.fill.value * .25, 0, 1.3); GU.c.value.copy(U.glow.value).lerp(U.gm.value, U.au.value * U.gild.value * (1 - U.burn.value) * .8).lerp(U.res.value, clamp(U.front.value - .5, 0, 1)); },
+        const p = m.position, q = B.mid, c = camAt(X).map((v, i) => q[i] + (v - q[i]) * (1 + (PULL - 1) * B.near)), s = m.scale.x * sized(); inv.copy(m.quaternion).conjugate(); tmp.set(c[0] - q[0], c[1] - q[1], c[2] - q[2]).applyQuaternion(inv).divideScalar(Math.max(.01, s)); U.eye.value.copy(tmp); swing(dt); U.lp.value.copy(lamp.o).applyQuaternion(inv); U.low.value = s; const a = X.yaw(); U.key.value.set(-.5 * Math.cos(a) + .5 * Math.sin(a), .72, .5 * Math.sin(a) + .5 * Math.cos(a)).normalize();
+        gr.visible = m.visible; gr.position.set(p.x, .06, p.z); gr.scale.setScalar(Math.max(.01, s)); GU.y.value = Math.max(0, p.y - FLATY(m.scale.x)) / Math.max(.01, s); GU.k.value = clamp(U.heat.value * .12 + U.lit.value * .32 + U.sm.value * .2 + U.fill.value * .25, 0, 1.3); GU.c.value.copy(U.glow.value).lerp(U.gm.value, U.au.value * U.gild.value * (1 - U.burn.value) * .8).lerp(U.res.value, clamp(U.front.value - .5, 0, 1)); },
       put(p, q) { const w = toW(X, p), y = qm(yq(X), q); m.position.set(...w); m.quaternion.set(...y); },
-      at2() { const p = m.position, c = X.proj(p.x, p.y, p.z), e = camAt(X); return {x: c.x, y: c.y, r: m.scale.x * X.f() / Math.hypot(p.x - e[0], p.y - e[1], p.z - e[2])}; },
+      at2() { const p = B.mid, c = X.proj(...p), e = camAt(X); return {x: c.x, y: c.y, r: m.scale.x * sized() * X.f() / Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2])}; },
       light(on, quick) { B.clear(); want('ash', 0, 16); want('ro', 0, 30); if (on && !quick) at(120, () => want('rn', 0, 12)); else want('rn', 0, 30); if (!on) { want('cr', 0, 9); want('lw', 0, 7); want('gild', 1, 5); } if (!on) { want('sm', 0, 7); want('lit', 0, 7); want('fill', 0, 6); want('dimN', .85, 5); want('heat', .0, 4); return; } if (quick) { want('sm', .55, 30); want('lit', 1, 30); want('fill', .7, 30); want('dimN', .8, 30); want('heat', .3, 30); return; } want('heat', .22, 5); want('sm', 1, 8); want('dimN', .85, 5); at(50, () => want('lit', 1, 11)); at(430, () => want('fill', .8, 5)); at(620, () => { want('sm', .55, 3); want('heat', .34, 3); }); },
       free() { B.clear(); B.tex(null); m.geometry.dispose(); m.material.dispose(); gr.geometry.dispose(); gr.material.dispose(); }};
     if (big) B.tex(num); return B;
@@ -654,9 +644,10 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
     X.spawn(D, 20, 0); const t = X.toy, R = RAD, n0 = 20, B = body(X, R, n0); B.U.own.value = 1; const wn = WAITN[B.k.kind]; let lift = 0; X.sc.remove(t.m); t.m = B.m; X.sc.add(B.m); X.add(B.gr); t.sh.visible = false; t.r = FLATY(R); t.run = 0; t.home = X.ahead(D, 0);
     let mode = '', act = null, vel = X.V(0, 0, 0), w = [0, 0, 0], held = 0, hot = 0, ext = null, vy = 0, y = 0, sway = [0, 0], tm = 0, crit = 0, off = false; const home = [0, FLATY(R), -D]; B.put(home, pose(n0, 0)); const G = [0, 0, 0];
     if (hidden) B.m.visible = false; else if (!X.still()) { y = 9; vy = 0; mode = 'drop'; }
+    let near = B.near = 1; B.small = () => Math.min(1, HAND * X.W() * Math.max(4, -toL(X, B.m.position.toArray())[2]) / (WIDE * RAD * X.f()));
     let turn = null; if (luck0) { B.setLuck(luck0, {ms: 0}); B.put(home, capPose(0)); }
     const o = {
-      get pos() { return B.m.position; }, get r() { return FLATY(R); }, get home() { return X.toy ? X.toy.home : t.home; }, get log() { return B.log; }, body: B,
+      get pos() { return B.m.position; }, get r() { return FLATY(R); }, get size() { return B.size; }, get home() { return X.toy ? X.toy.home : t.home; }, get log() { return B.log; }, body: B,
       vis(v) { B.m.visible = B.gr.visible = !!v; },
       show() { B.m.visible = true; if (X.still()) return; y = 1.3; vy = 0; mode = 'drop'; B.kick(.8); },   // 从故事里飞进来落地
       slosh(x, y) { B.slosh(x, y); },
@@ -664,7 +655,7 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
       /* 拎着：像用一根有劲的皮筋吊着，手先走、骰子后到，停手还会晃两下；里面的光随力气和时间升起来 */
       carry([q, h], dt) { mode = 'held'; const m = B.m.position, K = 190, C = 19, N = Math.max(1, Math.ceil(dt / .008)), s = dt / N, a0 = vel.clone(); for (let i = 0; i < N; i++) { vel.x += ((q[0] - m.x) * K - vel.x * C) * s; vel.y += ((h - m.y) * K - vel.y * C) * s; vel.z += ((q[1] - m.z) * K - vel.z * C) * s; m.x += vel.x * s; m.y += vel.y * s; m.z += vel.z * s; } if (m.y < FLATY(R)) { m.y = FLATY(R); vel.y = Math.max(0, vel.y); } const yaw = X.yaw(), ax = (vel.x - a0.x) * Math.cos(yaw) - (vel.z - a0.z) * Math.sin(yaw), ay = vel.y - a0.y; w[2] -= ax * .35; w[0] -= ay * .22; held += dt; const sp = vel.length(); hot += (clamp(.62 * (1 - Math.exp(-held / 1.1)) + clamp(sp / 34, 0, 1) * .55, 0, 1) - hot) * (1 - Math.exp(-dt * 7)); },
       /* v = 甩出去的速度 [横, 竖]（像素/毫秒），没有就是点一下；n = 要停在几。onBeat：throw / bounce / slow / settle */
-      throw(v, n, onBeat, q) { held = 0; mode = 'roll'; B.light(false); if (wn && B.k.kind === 1) B.U.dimN.value = .85; B.tint(null); B.tex(null); B.want('heat', .78, 22); B.kick(1); hot = 0; const beat = onBeat || (() => {}); act = rollBody(X, B, {v, n, tense: q && q.tense, beat: (k, d) => { if (k === 'slow') B.want('heat', .5, 3); beat(k, d); }, field: field(X, {far: (9.6 - 1.4) * X.f() / Math.max(20, X.Y(.655) - X.hz())}), avoid: [...rests].filter(q => q.X === X).map(q => { const a = q.at(); return {x: a.x - X.W() / 2, y: a.y - X.hz(), r: a.r + 52}; }), still: X.still(), big20: 1}); crit = n === 20 ? 1 : 0; return act.promise.then(q => { mode = 'rest'; ext = null; B.light(true, X.still()); if (crit) B.want('cr', 1, 60); return q; }); },
+      throw(v, n, onBeat, q) { held = 0; mode = 'roll'; B.light(false); if (wn && B.k.kind === 1) B.U.dimN.value = .85; B.tint(null); B.tex(null); B.want('heat', .78, 22); B.kick(1); hot = 0; const beat = onBeat || (() => {}); act = rollBody(X, B, {v, n, tense: q && q.tense, beat: (k, d) => { if (k === 'slow') B.want('heat', .5, 3); beat(k, d); }, field: field(X, {far: (9.6 - 1.4) * X.f() / Math.max(20, X.Y(.655) - X.hz())}), avoid: [...rests].filter(q => q.X === X).map(q => { const a = q.at(); return {x: a.x - X.W() / 2, y: a.y - X.hz(), r: a.r + 52}; }), still: X.still(), big20: 1}); crit = n === 20 ? 1 : 0; return act.promise.then(q => { mode = 'rest'; near = B.near = 0; ext = null; B.light(true, X.still()); if (crit) B.want('cr', 1, 60); return q; }); },
       seen() { lift = 1; },
       skip() { if (act) act.skip(); },   // 点一下快进：直接到落定，朝向和数字都对
       /* 拎起来又放下：落回原处，转回正面 */
@@ -685,6 +676,7 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
         if (wn && lift && mode !== 'roll' && mode !== 'rest') B.want('dimN', wn);
         if (mode === 'held') { const l = Math.hypot(...w); if (l > .01) { const q = qm(yq(X), qm(qa(nrm(w), l * dt), qm(qi(yq(X)), m.quaternion.toArray()))); m.quaternion.set(...qn(q)); } w = w.map(q => q * Math.exp(-dt * 2.4)); B.want('heat', .10 + .30 * Math.max(ext || 0, hot), 12); B.want('sm', .22 * Math.max(ext || 0, hot), 10); }
         else if (mode === '' ) { B.want('heat', Math.max(ext || 0, .10 + .05 * Math.sin(tm * 1.9)), 4); }
+{ const to = mode === 'roll' || mode === 'rest' ? 0 : 1; near = X.still() ? to : clamp(to, near - dt / OUT, near + dt / IN); B.near = ease(near); }
         B.tick(dt); },
       free() { if (off) return; off = true; B.free(); }
     };
@@ -747,111 +739,78 @@ const WIN = (() => {
      LIMIT：从骰子落定到能点，一共不超过这么久。前面算加成用掉多少，后面就少留多少，分量靠峰值和前面那口静，不靠拖。 */
   const TAIL = {first: {edge: 1625, win: 1270, big: 880, crit: 2015, near: 1250, far: 1150, lucky: 1700}, mid: {edge: 1380, win: 1150, big: 960, crit: 1850, near: 880, far: 880, lucky: 1600}, end: {edge: 2150, win: 1700, big: 1300, crit: 2500, near: 1500, far: 1750, lucky: 2000}}, PACE = {first: 1, mid: .74, end: .86}, LIMIT = 3850, AGAIN = 950, STILL = 1700;   // 减弱动态时画面不动，但要留够看清差几格的时间
   const LOUD = {first: .72, mid: .9, end: 1.12}, GROW = {edge: 1.12, win: .92, big: .86, crit: 1.3, lucky: 1.1}, ZOOM = {edge: 1.17, win: 1.08, big: 1, crit: 1.24, lucky: 1.2, near: 1.13, far: 1.02};
-  const SPREAD = 620, FAR = 150;                         // 光从骰子走到天边要多久、多远；离得越远走得越快，屏幕上看是匀的
+  const SPREAD = 900, FAR = 150;                         // 光从骰子走到天边要多久、多远；离得越远走得越快，屏幕上看是匀的
 
   const LOOK = {stardust: {k: 0, a: '#f1fff6', f: '#6df0a8'}, paper: {k: 1, a: '#fff2c4', f: '#59b873'}, survival: {k: 2, a: '#ffe9b4', f: '#ffc766'}, cyber: {k: 3, a: '#d9ffe6', f: '#27e08a'}}, HERS = '#ffdf9a', GOLD = ['#ffe3a0', '#ffb21c'];   // 金：亮处和本色。四套主题都用这一对
+  const RING = {stardust: '#c4ffe0', paper: '#ffd98a', survival: '#ffa04a', cyber: '#46ffa0'}, RGOLD = '#ffcf52', LAP = 420;   // 漫开那一圈的颜色跟着外观走；掷出 20、幸运是金的。掷出 20 走两圈，隔 LAP
   const look = () => LOOK[ph().dataset.look] || LOOK.stardust, sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, out = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), lum = c => .3 * c.r + .59 * c.g + .11 * c.b;
 
   const NOISE = 'float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}float grain(vec2 p,float s,float th){vec2 z=floor(p/s),f=fract(p/s)-.5-.5*(vec2(H(z+5.),H(z+9.))-.5);return step(th,H(z))*smoothstep(.34,.12,length(f))*(.45+.55*H(z+2.));}float gon(vec2 q,float n,float r){float a=atan(q.y,q.x)+r,s=6.2832/n;return length(q)*cos(mod(a,s)-s*.5);}vec3 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.,e=9.,h=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),o=vec2(H(i+g),H(i+g+17.));float d=length(g+o-f);if(d<a){e=b;b=a;a=d;h=H(i+g+5.);}else if(d<b){e=b;b=d;}else if(d<e)e=d;}return vec3(b-a,h,e-a);}';
-  const UNI = 'uniform float dim,ka,kb,t,R,lit,glo,gain,cut,au,aR,aP,full;uniform int look;uniform vec3 A,B,cA,cF,cB;';
-  /* 每种材料自己决定光照到哪儿：返回 x 亮度，y 光头那一线 */
-  const FRONT = `
-  float since(float d){return t-${(SPREAD / 1000).toFixed(3)}*pow(max(d,.001)/${FAR}.,.4545);}
-  vec2 front(vec2 q,float d,vec2 cell,float cd){
-    if(R<=0.)return vec2(0.);
-    if(look==1){float l=0.,e=0.;for(int i=0;i<4;i++){float f=float(i),r=R*(1.-.21*f),g=gon(q,9.+f*2.,f*1.7+.4)*1.04-r;l+=.25*step(g,0.);e=max(e,step(0.,g)*exp(-g/max(.35,r*.045))*(1.-.18*f));}return vec2(l,-e);}
-    if(look==2){float g=(d-R)/max(1.2,R*.07);float s=since(d);return vec2(1.-smoothstep(-1.2,.2,g),exp(-g*g)*exp(-max(s,0.)*2.));}
-    if(look==3){float s=since(cd)-H(cell+3.)*.13,b=s<0.?0.:s<.05?1.:s<.10?.12:s<.15?.8:s<.19?.3:1.;return vec2(b,s<0.?0.:exp(-s*7.));}
-    return vec2(1.-smoothstep(R*.8,R,d),0.);}`;
-
+  const UNI = 'uniform float dim,ka,kb,t,R,lit,gain,cut,au,aR,aP,full;uniform int look;uniform vec3 A,B,cA,cF,cB;';
+  /* 放开以后一圈光贴着地漫开：边是软的，越远越淡，走过的地方留一片柔光。x 圈本身，y 留下的。kR 走到哪（两圈就两个），kT 离放开多久 */
+  const FRONT = 'uniform vec2 kR;uniform float kT,kA;float band(float d,float R){float w=2.2+R*.26,q=(d-R)/w;return R<=0.?0.:exp(-q*q*(q>0.?2.6:.9));}vec2 ring(float d){float far=(1.-smoothstep(38.,85.,d))/(1.+d*.02);return kA*vec2((band(d,kR.x)+band(d,kR.y))*far,kR.x<=0.?0.:(1.-smoothstep(kR.x*.45,kR.x,d))*exp(-kT*1.15)/(1.+d*d*.0035));}';
   /* 地：暗下去、亮起来、阿蓬被照出来的影子 */
-  const GROUND_FS = `precision highp float;varying vec3 w;${UNI}uniform vec3 P;uniform vec2 pn,psz;uniform float pft,hL,rb,pf;uniform sampler2D pet;${NOISE}${FRONT}
+  const GROUND_FS = `precision highp float;varying vec3 w;${UNI}uniform vec3 P;uniform vec2 pn,psz;uniform float pft,hL,rb,pf;uniform sampler2D pet;uniform vec3 cR;uniform float pal;${NOISE}${FRONT}
   float shade(vec2 p){vec2 v=p-A.xz;float k=dot(v,pn),s=dot(P.xz-A.xz,pn)/(abs(k)<.001?.001:k),o=0.;if(s>0.&&s<1.){vec2 q=A.xz+v*s;float u=dot(q-P.xz,vec2(-pn.y,pn.x))/psz.x*pf+.5,y=(hL*(1.-s)-P.y)/psz.y+pft;if(u>0.&&u<1.&&y>0.&&y<1.)o=texture2D(pet,vec2(u,y),2.+4.*(1.-s)).a*smoothstep(0.,.1,u)*smoothstep(1.,.9,u)*smoothstep(1.,.96,s)*exp(-(1.-s)*max(length(v),1.)*.022);}
     float l=dot(v,v),z=clamp(dot(B.xz-A.xz,v)/max(l,.01),0.,1.);if(z>0.&&z<.995&&hL*(1.-z)<rb*2.)o=max(o,1.-smoothstep(rb*.6,rb*1.1,length(A.xz+v*z-B.xz)));return o;}
   void main(){vec2 p=w.xz,q=p-A.xz;float d=length(q),far=1.-smoothstep(70.,200.,d);
     float r=floor(p.y/3.);vec2 br=vec2(p.x/4.5+mod(r,2.)*.5,p.y/3.),ce=vec2(floor(br.x),r);vec2 cc=vec2((ce.x+.5-mod(r,2.)*.5)*4.5,(r+.5)*3.);
-    vec2 f=front(q,d,ce,distance(cc,A.xz));float cd=length(w-cameraPosition),near=1.-smoothstep(26.,72.,cd),on=f.x*lit,fall=1./(1.+d*d*(look==0?.011:look==2?.003:.0016)),sh=shade(p)*.8*near;
+    vec2 k2=ring(d);float f=1.-smoothstep(R*.5,max(R,.01),d),cd=length(w-cameraPosition),near=1.-smoothstep(26.,72.,cd),on=f*lit,fall=1./(1.+d*d*(look==0?.011:look==2?.003:.0016)),sh=shade(p)*.8*near;
     float gr=1.;if(look==2)gr=.8+.45*N(p*1.7);if(look==3){vec2 e=abs(fract(br)-.5);gr=(.7+.5*H(ce))*(1.-.75*smoothstep(.455,.49,max(e.x*.985,e.y)))*(.75+.5*N(vec2(p.x*3.,p.y*.35)));}
     float a0=ka*exp(-d*d/26.),db=distance(p,B.xz),b0=kb*exp(-db*db/30.);
     /* 亮只留在骰子脚边和光走过的那一段，往外很快暗下去；放开那一下扫过去的亮四分之一秒就退干净 */
     vec2 sg=B.xz-A.xz;float sk=clamp(dot(q,sg)/max(dot(sg,sg),.01),0.,1.),ds=length((q-sg*sk)*vec2(1.,.8)),lane=exp(-ds*ds/5.)*.5+exp(-d*d/13.)*.5,sweep=exp(-max(t,0.)*13.);
     float L=(on*near*(1.-sh)*mix(lane,fall,.35*sweep)+a0*.9);
-    float dk=dim*(1.-clamp(on*(1.-sh)+a0+b0,0.,1.));if(look==1&&f.y<0.)dk+=.34*-f.y*lit;dk+=sh*on*.42;
-    vec3 c=cA*L*gain*gr+cF*max(f.y,0.)*lit*(look==3?.5:.85)*far*(.25+.75*near)+cB*b0*gain*.8;
-    if(look==2)c+=vec3(1.,.96,.85)*on*smoothstep(.5,.15,length(fract(p*7.)-.5))*step(.992,H(floor(p*7.)))*(.4+.6*sin(t*9.+H(floor(p*7.)+3.)*40.))*step(d,34.)*.7;
+    float dk=dim*(1.-clamp(on*(1.-sh)+a0+b0,0.,1.));dk+=sh*on*.42;float kr=k2.x+k2.y*.45;dk*=1.-clamp(kr,0.,1.);
+    vec3 c=cA*L*gain*gr+cR*(k2.x*.16+k2.y*.10)*(.6+.6*N(p*1.3))*far*(1.-.7*sh)*(1.-pal)+cB*b0*gain*.8;
     /* 幸运：平常亮的是面，这回亮的是缝。砖缝、纸的折痕、冰下的裂、尘连成的线，从你那颗往外一段一段通上金 */
-    float cv=0.;if(au>.001){vec3 v;float px=max(cd,6.)*.00125;if(look==3){vec2 e=.5-abs(fract(br)-.5);v=vec3(min(e.x*4.5,e.y*3.),H(ce),9.);}else if(look==2){v=vor((p+vec2(N(p*.55),N(p*.55+9.))*2.4)/5.6);v.x*=2.8;}else{float z=look==1?7.5:5.2;v=vor(p/z);v.xz*=z*.5;}
+    float cv=clamp(kr,0.,1.)*pal*.5;c+=cR*cv*.9;if(au>.001){vec3 v;float px=max(cd,6.)*.00125;if(look==3){vec2 e=.5-abs(fract(br)-.5);v=vec3(min(e.x*4.5,e.y*3.),H(ce),9.);}else if(look==2){v=vor((p+vec2(N(p*.55),N(p*.55+9.))*2.4)/5.6);v.x*=2.8;}else{float z=look==1?7.5:5.2;v=vor(p/z);v.xz*=z*.5;}
       float gr=.45+1.1*N(p*1.3),wd=px*(look==0?.8:look==2?1.5*gr:1.25);
       float r1=aR-d-v.y*7.,on1=smoothstep(0.,2.5,r1),r2=aP-d-v.y*4.,hd=exp(-pow((r1-1.6)/2.2,2.))*step(0.,r1+1.)+1.1*exp(-pow(r2/2.6,2.)),ln=1.-smoothstep(wd*.5,wd*1.6,v.x),ha=exp(-v.x/(px*9.+.09));
-      if(look==0){ln*=.62;ha=ha*.5+2.6*exp(-v.z*v.z/(px*px*34.+.012))+.6*exp(-v.z/(px*8.+.12));}else if(look==2)ha*=.7*gr;else if(look==1)ha*=.55;
-      vec3 G=vec3(1.,.64,.12),W=vec3(1.,.93,.7);float nz=1.-smoothstep(34.,95.,cd),far=1./(1.+d*.022);c+=(mix(G,W,.35)*ln*1.15+G*ha*.34+mix(G,W,.6)*(ln*1.4+ha*.55)*hd+G*full*step(.66,v.y)*(.1+.16*exp(-v.x*1.6)+.5*exp(-pow(r2/9.,2.)))*smoothstep(2.,14.,r1))*on1*au*nz*far;dk*=1.-.8*clamp(ln*on1*au,0.,1.);cv=clamp((ln*1.2+ha*.55)*on1*au*nz,0.,1.);}
+      if(look==0){ln*=.62;ha*=.5;}else if(look==2)ha*=.7*gr;else if(look==1)ha*=.55;
+      vec3 G=vec3(1.,.64,.12),W=vec3(1.,.93,.7);float nz=1.-smoothstep(34.,95.,cd),far=1./(1.+d*.022);c+=(mix(G,W,.35)*ln*1.15+G*ha*.34+mix(G,W,.6)*(ln*1.4+ha*.55)*hd+G*full*step(.66,v.y)*(.1+.16*exp(-v.x*1.6)+.5*exp(-pow(r2/9.,2.)))*smoothstep(2.,14.,r1))*on1*au*nz*far;dk*=1.-.8*clamp(ln*on1*au,0.,1.);cv=max(cv,clamp((ln*1.2+ha*.55)*on1*au*nz,0.,1.));}
     c/=1.+.62*max(c,vec3(0.));float al=1.-smoothstep(200.,280.,cd);gl_FragColor=vec4(c*al,max(clamp(dk,0.,.92),cv)*al);}`;
 
-  /* 天：在所有东西后面 */
-  const SKY_FS = `precision highp float;varying vec2 v;uniform vec2 S,D;uniform float beams;${UNI}${NOISE}${FRONT}
-  void main(){vec2 q=(v-D)*S*.5;float d=length(q)/S.x*60.,on;vec2 f;
-    if(look==1){f=front(q/S.x*92.,d,vec2(0.),d);}else if(look==3){float c=floor(v.x*13.),h=H(vec2(c,4.));vec2 g=vec2(c,9.);f=front(q,d,g,26.+h*40.);f.x*=smoothstep(.95*h+.15,.0,(v.y-.28)/1.3)*.8;}else f=front(q,d,vec2(0.),d);
-    on=f.x*lit;float fall=1./(1.+d*d*.0011),a=dim*(1.-clamp(on,0.,1.));if(look==1&&f.y<0.)a+=.3*-f.y*lit;
-    vec3 c=cA*on*gain*fall*(look==0?.16:look==3?.3:.55)*exp(-max(t,0.)*13.);if(look==0){float g=(d-R*.62)/max(2.5,R*.16);c+=mix(cA,cF,.4)*exp(-g*g)*(grain(q,4.6,.62)+grain(q+91.,2.9,.7)*.7)*lit*1.5*exp(-t*.9);c+=cF*exp(-g*g*.5)*lit*.05*exp(-t*2.);}
-    gl_FragColor=vec4(c,clamp(a,0.,.92));}`;
+  /* 把地真的照亮：乘在地面上，纹理跟着亮起来 */
+  const WASH_FS = `precision highp float;varying vec3 w;uniform vec3 A,cR;uniform float pal;${FRONT}void main(){vec2 k=ring(length(w.xz-A.xz));gl_FragColor=vec4(mix(cR,vec3(1.),.25)*(k.x*3.4+k.y*1.5)*(1.-pal),0.);}`;
+  /* 天：在所有东西后面，只跟着暗，不撒点 */
+  const SKY_FS = 'precision mediump float;uniform float dim;void main(){gl_FragColor=vec4(0.,0.,0.,clamp(dim,0.,.92));}';
   /* 空气：骰子周围的光晕、放开那一下 */
-  const AIR_FS = `precision highp float;varying vec2 v;uniform vec2 S,D;uniform float r,core,beams,spin,veil,rim,cr;${UNI}${NOISE}
+  const AIR_FS = `precision highp float;varying vec2 v;uniform vec2 S,D;uniform float r,core,veil,rim,cr;${UNI}${NOISE}
   void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x*x*.9)+.3*exp(-x*.85))*mix(1.,.16+.84*smoothstep(.55,1.05,x),rim)+mix(cA,cF,.25)*veil*exp(-d/S.x*2.3);c+=cr*core*(mix(cF,vec3(1.),.6)*1.5*exp(-max(x-1.05,0.)*3.2)+cF*.42*exp(-max(x-1.,0.)*.9));
     c*=cut;gl_FragColor=vec4(c/(1.+.55*c),0.);}`;
-  /* 掷出 20：二十个面，一面一片光，从骰子里推出去。不做放射线。t 决定推多远，glo 决定还剩多亮 */
-  const FAN_FS = `precision highp float;varying vec2 v;uniform vec2 S,D;uniform float beams,spin;${UNI}${NOISE}
-  void main(){vec2 q=(v-D)*S*.5;float a=atan(q.y,q.x)/6.2832*20.+spin,k0=floor(a);vec3 c=vec3(0.);float dk=0.;
-    for(int j=-1;j<=1;j++){float k=k0+float(j),m=mod(k,20.),h=H(vec2(m,2.)),h2=H(vec2(m,7.)),h3=H(vec2(m,12.)),g=(k+.5-spin)/20.*6.2832,ro=S.x*(.26+.92*fract(m*.618+h*.2))*(1.-exp(-beams*(2.6+2.2*h2)));vec2 u=vec2(cos(g),sin(g)),w=q-u*ro;
-      float sz=ro*.105*(.75+.5*h3)+1.,d=gon(w,3.,-g+(h2-.5)*(1.+beams*1.4)+3.1416)-sz,b;
-      if(look==1){b=step(d,0.)*(.62+.3*h);dk=max(dk,step(0.,d)*exp(-d/5.)*.3*glo);}
-      else if(look==3){b=exp(-d*d/3.)*1.25+exp(-abs(d)/9.)*.3;}
-      else if(look==0){b=exp(-d*d/14.)*(grain(w+m*37.,2.8,.12)*1.9+.16)+step(d,0.)*grain(w+m*17.,4.4,.45)*.75;}
-      else{vec2 u2=vec2(-u.y,u.x);float sd=dot(w,u2)+dot(w,u)*(h-.5)*.7,ins=smoothstep(.7,-.7,d);b=ins*mix(.10,.34,smoothstep(-.6,.6,sd))+ins*exp(-abs(sd)/.8)*.35+exp(-d*d/1.6)*.85+exp(-max(d,0.)/5.)*.10;}
-      c+=mix(cA,cF,.15+.4*h3)*b*(.55+.45*h);}
-    gl_FragColor=vec4(c*glo*mix(1.,.62,step(.5,float(look))*step(float(look),2.5)),clamp(dk+(look==1||look==2?.0:0.),0.,1.));}`;
   /* 阿蓬：从你那颗的方向被照亮，暗的时候跟着暗 */
   const PET_FS = `precision highp float;varying vec2 u;uniform sampler2D pet;uniform vec2 dir;uniform float on,hers;${UNI}
   void main(){float a=texture2D(pet,u).a;if(a<.12)discard;vec3 c=texture2D(pet,u).rgb;vec2 q=(u*560.-vec2(40.,26.))/vec2(480.,508.);float g=clamp(.55+dot(q-.5,dir)*.9,0.,1.25),e=a-texture2D(pet,u+dir*vec2(.01886,.01996)).a,h=clamp(1.1-length(q-vec2(.5+dir.x*.42,.08))*1.5,0.,1.);
     float k=clamp(on*g+hers*h,0.,1.);gl_FragColor=vec4((c*(cA*on*g*.5+cB*hers*h*.5)+mix(cA,cF,.4)*max(e,0.)*on*.75)*a,dim*(1.-k)*a);}`;
-  /* 一格一格 */
-  const STEP_VS = 'attribute vec3 c;attribute vec2 k;attribute float i;uniform float sz,fl,pxk,tot,ember,need;varying vec2 u;varying float n;uniform float yaw;void main(){u=k;n=i;vec4 q;float sz0=sz*(1.+.22*ember*step(tot,i+.5));if(fl>.5||i>need-.5){vec4 e=viewMatrix*vec4(c,1.);e.xy+=k*sz0*(-e.z)*pxk;q=e;}else{float D=distance(c.xz,cameraPosition.xz),s=sz0*D*pxk;vec2 r=vec2(cos(yaw),sin(yaw)),f=vec2(sin(yaw),-cos(yaw));vec2 o=r*k.x*s+f*k.y*s*1.55;q=viewMatrix*vec4(c.x+o.x,c.y,c.z+o.y,1.);}gl_Position=projectionMatrix*q;}';
-  /* 亮的是实心，没走到的是空心：关掉颜色，看实和空就知道走了几格、差几格。底是浅的，外面压一圈深边 */
-  const STEP_FS = `precision highp float;varying vec2 u;varying float n;uniform float head,tot,op,ember,t,bright,bk,cnt,pale,need;uniform int look;uniform vec3 cA,cF,cX,cU;
-  float shp(vec2 p){return look==1?max(abs(p.x)*.9+abs(p.y)*.5,abs(p.y))/.60:look==3?max(abs(p.x)*.80,abs(p.y))/.56:length(p)/.60;}
-  void main(){float d=length(u),l=max(clamp(head-n,0.,1.),clamp(n+1.-(cnt-bk),0.,1.)*step(.001,bk)*step(n,need-.5)),m=step(tot,n+.5)*step(n,need-.5)*ember,q=shp(u),aa=max(fwidth(q),.02),past=step(need-.5,n);
-    float on=smoothstep(1.+aa,1.-aa,q*mix(1.,1.12,past)),ring=smoothstep(1.+aa,1.-aa,q)*smoothstep(.60-aa,.60+aa,q),h=exp(-d*d*3.);
-    float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.);
-    vec3 e=mix(cU,cX,.30*m);float a=ring*(1.-l)*mix(.46,.95+.05*sin(t*3.+n),m)*(1.-past);vec3 o=e*a;a=max(a,smoothstep(1.3+aa,1.3-aa,q)*(1.-l)*(1.-past)*(1.-pale)*.62);
-    vec3 hc=mix(mix(mix(cA,cF,.18),vec3(1.),.45*hot),cF*.30,pale);float eg=smoothstep(1.35+aa,1.35-aa,q)*l*(1.-pale);o=mix(o,cF*.16,eg*(.55+.4*pale)*(1.-on));a=max(a,eg*(.55+.4*pale));o=mix(o,hc*mix(mix(.62,1.,clamp(bright,0.,1.)),1.,pale),on*l);a=max(a,on*l);o+=cF*h*l*bright*(.30+.45*hot)*(1.-on)*(1.-.8*pale);
-    gl_FragColor=vec4(o*op,clamp(a,0.,1.)*op);}`;
-  /* 尘和雪 */
-  const DUST_VS = `attribute vec3 dir;attribute vec4 q;uniform float t,Rm,px,cr;uniform int look;uniform vec3 A;varying float o;varying float h;void main(){vec3 p;float s;h=q.x;
-    if(look==2){float r=3.+q.x*46.,b=${(SPREAD / 1000).toFixed(3)}*pow(r/${FAR}.,.4545),k=t-b-q.y*.05,g=13.;float v=(4.+7.*q.z)*(1.-q.x*.35);p=A+vec3(dir.x,0.,dir.z)*(r+(1.5+3.*q.w)*max(k,0.));p.y=.1+v*k-g*k*k*.5;o=step(0.,k)*step(0.,p.y)*smoothstep(0.,.05,k)*.95;s=.34+.5*q.w;}
-    else{float e=1.-exp(-t*(1.6+2.6*q.y));p=A+dir*(2.+Rm*q.x*e)+vec3(sin(t*.5+q.w*6.),cos(t*.4+q.z*6.),0.)*.5*t*.3;o=smoothstep(0.,.04,t)*(.42+.58*exp(-t*1.4))*(.45+.55*sin(q.w*9.+t*5.));s=.16+.42*q.z*q.z;}
-    vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=clamp(s*px/max(.5,-m.z),1.5,26.);gl_Position=projectionMatrix*m;if(-m.z<4.)o*=.25;if(cr>.5){vec4 a=viewMatrix*vec4(A,1.);if(distance(m.xy/m.z,a.xy/a.z)<2.15/-a.z)o=0.;}}`;
-  const DUST_FS = 'precision highp float;varying float o;varying float h;uniform vec3 cA,cF;uniform float amp;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(mix(cA,cF,h*.6)*smoothstep(1.,.15,d)*o*amp,0.);}';
-
+  /* 两颗之间那条光：一整条，不分格。走到哪里亮到哪里，没走到的是一根细线，差的那一截变红。n 是走了几点，宽按屏幕上的像素算 */
+  const STEP_VS = 'attribute vec3 c,c2;attribute float k,i;uniform float sz,pxk;varying float u,n;void main(){u=k;n=i;vec4 e=viewMatrix*vec4(c,1.),g=viewMatrix*vec4(c2,1.);vec2 v=g.xy/-g.z-e.xy/-e.z;v/=max(length(v),1e-6);e.xy+=vec2(-v.y,v.x)*k*sz*-e.z*pxk;gl_Position=projectionMatrix*e;}';
+  const STEP_FS = `precision highp float;varying float u,n;uniform float head,tot,op,ember,bright,bk,cnt,pale,need;uniform vec3 cA,cF,cX,cU;
+  void main(){float l=max(smoothstep(0.,1.1,head-n),smoothstep(0.,1.1,n-(cnt-bk))*step(.001,bk)),m=smoothstep(tot-.2,tot+.2,n)*ember*(1.-l),d=abs(u),aa=max(fwidth(u),.02),w=mix(mix(.075,.17,m),.27,l),on=smoothstep(w+aa,w-aa,d),cap=smoothstep(0.,.5,n)*smoothstep(0.,.5,need-n);
+    float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.),ua=mix(.34,1.,m);
+    vec3 hc=mix(mix(mix(cA,cF,.18),vec3(1.),.45*hot),cF*.30,pale)*mix(mix(.62,1.,clamp(bright,0.,1.)),1.,pale),o=mix(mix(cU,cX,m)*ua,hc,l)*on;float a=mix(ua,1.,l)*on;
+    o+=mix(cX,cF,l)*exp(-d*d*7.)*(1.-d*d)*max(l*bright*(.26+.45*hot),m*.30)*(1.-on)*(1.-.8*pale);gl_FragColor=vec4(o,clamp(a,0.,1.))*op*cap;}`;
   let S = null;
   function stage(X) {
     if (S && S.X === X && S.live && !S.bye) return S; if (S) S.free();
     const T = X.T3, L = look(), sc = X.sc, C = c => new T.Color(c), v3 = () => new T.Vector3(), g1 = lum(C(X.G.g1)), pale = X.G.t === 3 ? 0 : sm(.3, .75, g1), U = {};
-    const u = {dim: 0, ka: 0, kb: 0, t: 0, R: 0, lit: 0, glo: 0, au: 0, aR: 0, aP: 0, full: 0, gain: [.8, .2, .2, .85][X.G.t === 3 ? 0 : 1] * 1, cut: 1}; u.gain = X.G.t === 3 ? 1 : .62 - .57 * pale;
+    const u = {dim: 0, ka: 0, kb: 0, t: 0, R: 0, lit: 0, au: 0, aR: 0, aP: 0, full: 0, gain: [.8, .2, .2, .85][X.G.t === 3 ? 0 : 1] * 1, cut: 1}; u.gain = X.G.t === 3 ? 1 : .62 - .57 * pale;
     Object.keys(u).forEach(k => { U[k] = {value: u[k]}; }); Object.assign(U, {look: {value: L.k}, A: {value: v3()}, B: {value: v3()}, cA: {value: C(L.a)}, cF: {value: C(L.f)}, cB: {value: C(HERS)}});
     const mix = {transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor}, all = [], mesh = (g, m, o) => { const q = new T.Mesh(g, m); q.renderOrder = o; q.frustumCulled = false; all.push(q); return q; };
     const pet = sc.children.map(q => q.children && q.children.find(m => m.material && m.material.map && m.material.map.image === X.act.cv)).find(Boolean), pt = pet && pet.material.map;
-    const FULL = z => 'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,' + z + ',1.);}', quad = () => new T.PlaneGeometry(2, 2), scr = {S: {value: new T.Vector2(390, 844)}, D: {value: new T.Vector2()}, beams: {value: 0}, spin: {value: 0}, r: {value: 60}, core: {value: 0}, veil: {value: 0}, rim: {value: 1}, cr: {value: 0}};
-    const sky = mesh(quad(), new T.ShaderMaterial({uniforms: {...U, ...scr}, vertexShader: FULL('.99999'), fragmentShader: SKY_FS, ...mix}), X.G.t === 3 ? -9 : -11); sc.add(sky);
-    const Gu = {...U, P: {value: v3()}, pn: {value: new T.Vector2(0, 1)}, psz: {value: new T.Vector2(1, 1)}, pft: {value: 64 / 560}, hL: {value: 3}, rb: {value: 1.4}, pf: {value: 1}, pet: {value: pt}};
-    if (X.G.t < 3) { const g = mesh(new T.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), new T.ShaderMaterial({uniforms: Gu, vertexShader: 'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: GROUND_FS, ...mix}), -3); g.position.y = .04; sc.add(g); S0(g); }
+    const FULL = z => 'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,' + z + ',1.);}', quad = () => new T.PlaneGeometry(2, 2), scr = {S: {value: new T.Vector2(390, 844)}, D: {value: new T.Vector2()}, r: {value: 60}, core: {value: 0}, veil: {value: 0}, rim: {value: 1}, cr: {value: 0}};
+    const sky = mesh(quad(), new T.ShaderMaterial({uniforms: {dim: U.dim}, vertexShader: FULL('.99999'), fragmentShader: SKY_FS, ...mix}), X.G.t === 3 ? -9 : -11); sc.add(sky);
+    const Gu = {...U, P: {value: v3()}, pn: {value: new T.Vector2(0, 1)}, psz: {value: new T.Vector2(1, 1)}, pft: {value: 64 / 560}, hL: {value: 3}, rb: {value: 1.4}, pf: {value: 1}, pet: {value: pt}, kR: {value: new T.Vector2()}, kT: {value: 0}, kA: {value: 1}, cR: {value: C(RING[ph().dataset.look] || RING.stardust)}, pal: {value: pale > .5 ? 1 : 0}};
+    if (X.G.t < 3) { const g = mesh(new T.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), new T.ShaderMaterial({uniforms: Gu, vertexShader: 'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: GROUND_FS, ...mix}), -3); g.position.y = .04; sc.add(g); S0(g);
+      const k = mesh(g.geometry.clone(), new T.ShaderMaterial({uniforms: Gu, vertexShader: 'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: WASH_FS, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.DstColorFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor}), -3.5); k.position.y = .03; sc.add(k); }
     function S0(g) { all.ground = g; }
     const Pu = {...U, pet: {value: pt}, dir: {value: new T.Vector2(.7, -.6)}, on: {value: 0}, hers: {value: 0}}, po = pet && mesh(pet.geometry, new T.ShaderMaterial({uniforms: Pu, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: PET_FS, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, ...mix}), 10.4); if (po) pet.add(po);
     const air = mesh(quad(), new T.ShaderMaterial({uniforms: {...U, ...scr}, vertexShader: FULL('0.'), fragmentShader: AIR_FS, depthTest: false, ...mix}), 41); sc.add(air);
-    const fan = mesh(quad(), new T.ShaderMaterial({uniforms: {...U, ...scr}, vertexShader: FULL('.9999'), fragmentShader: FAN_FS, ...mix}), 9.5); sc.add(fan);
     /* 画布是透明的：光只加颜色、不加不透明度，浏览器往页面上叠的时候会算错，地上就掉出一圈黑弧。
        所以演的时候最后补一层：哪儿透，就补上页面本来的天空色。看着一样，整张画布却是实的。
        放开以后跟着暗场一起退（wane），后面的雨夜、星空、纸才回得来 */
     const solid = mesh(quad(), new T.ShaderMaterial({uniforms: {k: {value: 0}, c: {value: C((getComputedStyle(X.act.cv.isConnected ? X.act.cv : document.querySelector('.dz') || ph()).getPropertyValue('--sky') || '#0f0f10').trim())}}, vertexShader: FULL('0.'), fragmentShader: 'precision mediump float;uniform float k;uniform vec3 c;void main(){gl_FragColor=vec4(c*k,k);}', depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneMinusDstAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.OneMinusDstAlphaFactor, blendDstAlpha: T.OneFactor}), 99); sc.add(solid);
-    const s = S = {solid: solid.material.uniforms.k, X, T, L, U, Gu, Pu, scr, pet, po, sky, air, fan, all, live: 1, C, pale, bub: null, z: 1, vz: 0, zt: 1, kick: 0, flip: 0, sag: 0, keys: [], act0: null, tick: null, steps: null, dust: null, busy: 0};
+    const s = S = {solid: solid.material.uniforms.k, X, T, L, U, Gu, Pu, scr, pet, po, sky, air, all, live: 1, C, pale, bub: null, z: 1, vz: 0, zt: 1, kick: 0, flip: 0, sag: 0, keys: [], act0: null, tick: null, steps: null, busy: 0};
     const prev = sc.onBeforeRender, V4 = new T.Vector4(), M = new T.Matrix4(); let lt = performance.now();
     s.hook = function (r, scn, cam) { prev && prev.call(this, r, scn, cam); if (!s.live) return; const now = performance.now(), dt = clamp((now - lt) / 1000, .001, .05); lt = now;
       try { frame(s, now, dt, cam, V4, M); } catch (e) { s.free(); throw e; } }; sc.onBeforeRender = s.hook;
@@ -873,36 +832,27 @@ const WIN = (() => {
     const p = s.pet; if (p) { const pv = p.parent, y = pv.rotation.y; if (s.act0 && X.act.state !== s.act0) { s.act0 = null; s.flip = 0; s.sag = 0; } if (s.flip) p.scale.x *= -1; if (s.sag) X.sh.vq += s.sag * 210 * dt; if (s.shiver) X.sh.vs += Math.sin(now / 21) * s.shiver * dt;
       Gu.P.value.copy(pv.position); Gu.pn.value.set(Math.sin(y), Math.cos(y)); const g = p.geometry.parameters || {}; Gu.psz.value.set((g.width || 1.45) * Math.abs(p.scale.x), (g.height || 1.54) * p.scale.y); Gu.pf.value = Math.sign(p.scale.x) || 1;
       const a = V4.set(pv.position.x, p.scale.y * .5, pv.position.z, 1).applyMatrix4(cam.matrixWorldInverse).applyMatrix4(cam.projectionMatrix), dx = (scr.D.value.x - a.x / a.w) * W, dy = (scr.D.value.y - a.y / a.w) * H, l = Math.hypot(dx, dy) || 1; Pu.dir.value.set(dx / l * (Math.sign(p.scale.x) || 1), dy / l); }
-    if (s.steps) { const q = s.steps.material.uniforms; q.t.value = now / 1000 % 1000; s.steps.visible = s.show && q.op.value > .004; }
-    s.all.forEach(q => { if (q !== s.steps && q !== s.dust) q.visible = s.show; }); s.fan.visible = s.show && U.glo.value > .01;
+    if (s.steps) { const q = s.steps.material.uniforms; s.steps.visible = s.show && q.op.value > .004; }
+    s.all.forEach(q => { if (q !== s.steps) q.visible = s.show; });
   }
   /* 屏幕上一点落在地上的哪里。用摆阿蓬同一套算法，不用知道镜头在哪 */
   const ground = (X, p) => { const hz = X.hz(), D = X.dist(p.y, hz), q = X.ahead(D, (p.x - X.W() / 2) * D / X.f()); return [q[0], q[1]]; };
 
-  function steps(s, need, ra, rb, over) {
+  function steps(s, need, ra, rb) {
     const {T, X} = s; if (s.steps) { s.steps.parent.remove(s.steps); s.steps.geometry.dispose(); s.steps.material.dispose(); s.all.splice(s.all.indexOf(s.steps), 1); }
-    /* 在屏幕上量：从你那颗的边到它那颗的边，一点一格，匀着排。两颗挨得近，路就往外绕一点，格子才数得清 */
-    const a = s.U.A.value, b = s.rv, fly = X.G.t === 3 ? 1 : 0, dx = b[0] - a.x, dz = b[2] - a.z, L = Math.hypot(dx, dz) || 1, pos = [], c = [], k = [], ix = [], id = [], PX = need < 13 ? 12.5 : need < 19 ? 10 : 8.4;
+    /* 在屏幕上量：从你那颗的边到它那颗的边，两颗挨得近，光就往外绕一点，看得见走了多远 */
+    const a = s.U.A.value, b = s.rv, fly = X.G.t === 3 ? 1 : 0, dx = b[0] - a.x, dz = b[2] - a.z, L = Math.hypot(dx, dz) || 1, pos = [], c = [], c2 = [], k = [], ix = [], id = [], PX = need < 13 ? 12.5 : need < 19 ? 10 : 8.4;
     const nx = -dz / L, nz = dx / L, px = X.pos[0] - (a.x + b[0]) / 2, pz = X.pos[1] - (a.z + b[2]) / 2, away = nx * px + nz * pz > 0 ? -1 : 1; let side = away;   // 往背着阿蓬的那边绕
     const line = bow => { const q = []; let l = 0, o = null; for (let i = 0; i <= 160; i++) { const u = i / 160, w = Math.sin(u * Math.PI) * bow * side, x = a.x + dx * u + nx * w, z = a.z + dz * u + nz * w, y = fly ? a.y + (b[1] - a.y) * u : .09, p = X.proj(x, y, z); if (ra && Math.hypot(p.x - ra.x, p.y - ra.y) < ra.r + 5 || rb && Math.hypot(p.x - rb.x, p.y - rb.y) < rb.r + 5) { if (q.length && u > .5) break; q.length = 0; l = 0; o = null; continue; } if (o) l += Math.hypot(p.x - o.x, p.y - o.y); o = p; q.push([x, y, z, l]); } return q; };
     const fit = d => { side = d; let bow = L * .11, q = line(bow); for (let i = 0; i < 26 && (q.length < 2 || q[q.length - 1][3] < need * PX); i++) q = line(bow += .45); let o = 0; q.forEach(e => { const x = X.proj(e[0], e[1], e[2]).x; o = Math.max(o, X.W() * .06 - x, x - X.W() * .94); }); return [q, o]; };
     let [q0, off] = fit(away); if (off > 0) { const t = fit(-away); if (t[1] < off) q0 = t[0]; } if (q0.length < 2) q0 = [[a.x, .09, a.z, 0], [b[0], .09, b[2], need * PX]];   // 绕出画面了就换一边绕
-    const all = q0[q0.length - 1][3]; let h = 0;
-    for (let i = 0; i < need; i++) { const l = (i + .5) / need * all; while (h < q0.length - 2 && q0[h + 1][3] < l) h++; const p = q0[h], q = q0[h + 1], u = (l - p[3]) / Math.max(.001, q[3] - p[3]), x = p[0] + (q[0] - p[0]) * u, y = p[1] + (q[1] - p[1]) * u, z = p[2] + (q[2] - p[2]) * u; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(q => { pos.push(0, 0, 0); c.push(x, y, z); k.push(q[0], q[1]); id.push(i); }); const n = i * 4; ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }
-    /* 冲过去的那几格：从它那颗底下进去，从头顶上穿出来，接着往上走。多几点就多几格，和前面同一条线 */
-    { const e = X.proj(b[0], b[1] + s.rr * 1.05, b[2]), D = Math.hypot(b[0] - X.ct[0], b[2] - X.ct[1]), R = X.rt(), un = Math.max(9.5, all / need) * D / X.f() * 1.12, lean = e.x > X.W() * .8 ? -.35 : e.x < X.W() * .2 ? .35 : X.pos[0] * R[0] + X.pos[1] * R[1] > b[0] * R[0] + b[2] * R[1] ? -.3 : .3; for (let j = 0; j < over; j++) { const i = need + j, n = i * 4, t = (j + .9) * un, w = lean * t * (.35 + t * .06), y = b[1] + s.rr * 1.0 + t * (1 - .012 * t); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(q => { pos.push(0, 0, 0); c.push(b[0] + R[0] * w, y, b[2] + R[1] * w); k.push(q[0], q[1]); id.push(i); }); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('c', new T.Float32BufferAttribute(c, 3)); g.setAttribute('k', new T.Float32BufferAttribute(k, 2)); g.setAttribute('i', new T.Float32BufferAttribute(id, 1)); g.setIndex(ix);
-    const span = all / need, m = new T.ShaderMaterial({uniforms: {head: {value: 0}, tot: {value: 99}, op: {value: 0}, ember: {value: 0}, pale: {value: s.pale > .6 ? 1 : 0}, need: {value: need}, t: {value: 0}, bright: {value: 1}, bk: {value: 0}, cnt: {value: need}, look: {value: s.L.k}, cA: s.U.cA, cF: s.U.cF, cX: {value: s.C('#ff4a32')}, cU: {value: s.C(s.pale > .6 ? '#1d2430' : '#ffffff')}, sz: {value: clamp(span * .80, 5, 11.5)}, fl: {value: fly}, pxk: {value: 1 / X.f()}, yaw: {value: X.yaw() * -1}}, vertexShader: STEP_VS, fragmentShader: STEP_FS, transparent: true, depthWrite: false, extensions: {derivatives: true}, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor});
+    const all = q0[q0.length - 1][3], N = 96; let h = 0;
+    const on = l => { while (h < q0.length - 2 && q0[h + 1][3] < l) h++; const p = q0[h], q = q0[h + 1], w = (l - p[3]) / Math.max(.001, q[3] - p[3]); return [0, 1, 2].map(j => p[j] + (q[j] - p[j]) * w); }, dots = []; for (let i = 0; i <= N + 1; i++) dots.push(on(i / N * all));
+    for (let i = 0; i <= N; i++) { [-1, 1].forEach(e => { pos.push(0, 0, 0); c.push(...dots[i]); c2.push(...dots[i + 1]); k.push(e); id.push(i / N * need); }); if (i < N) { const n = i * 2; ix.push(n, n + 1, n + 3, n, n + 3, n + 2); } }
+    const g = new T.BufferGeometry(); [['position', pos, 3], ['c', c, 3], ['c2', c2, 3], ['k', k, 1], ['i', id, 1]].forEach(q => g.setAttribute(q[0], new T.Float32BufferAttribute(q[1], q[2]))); g.setIndex(ix);
+    const m = new T.ShaderMaterial({uniforms: {head: {value: 0}, tot: {value: 99}, op: {value: 0}, ember: {value: 0}, pale: {value: s.pale > .6 ? 1 : 0}, need: {value: need}, bright: {value: 1}, bk: {value: 0}, cnt: {value: need}, cA: s.U.cA, cF: s.U.cF, cX: {value: s.C('#ff4a32')}, cU: {value: s.C(s.pale > .6 ? '#1d2430' : '#ffffff')}, sz: {value: 10}, pxk: {value: 1 / X.f()}}, vertexShader: STEP_VS, fragmentShader: STEP_FS, transparent: true, depthWrite: false, extensions: {derivatives: true}, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor});
     const q = s.steps = new T.Mesh(g, m); q.renderOrder = -1; q.frustumCulled = false; s.all.push(q); X.sc.add(q); return m.uniforms;
   }
-  function dust(s, amp) {
-    const {T, X} = s; if (s.L.k !== 0 && s.L.k !== 2 || s.dust) return s.dust && s.dust.material.uniforms; const n = s.L.k ? 620 : 900, d = [], q = [], p = new Float32Array(n * 3), r = Math.random;
-    for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, y = s.L.k ? 0 : r() * 2 - 1, c = Math.sqrt(1 - y * y); d.push(Math.cos(a) * c, y, Math.sin(a) * c); q.push(s.L.k ? Math.pow(r(), 1.5) : .25 + .75 * Math.sqrt(r()), r(), r(), r()); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('dir', new T.Float32BufferAttribute(d, 3)); g.setAttribute('q', new T.Float32BufferAttribute(q, 4));
-    const m = new T.ShaderMaterial({uniforms: {t: {value: 0}, Rm: {value: 34}, px: {value: X.f() * Math.min(2, window.devicePixelRatio || 1)}, look: {value: s.L.k}, A: s.U.A, cA: s.U.cA, cF: s.U.cF, amp: {value: amp}, cr: s.scr.cr}, vertexShader: DUST_VS, fragmentShader: DUST_FS, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor});
-    if (s.L.k === 2) m.uniforms.cF = {value: s.C('#ffffff')}; const o = s.dust = new T.Points(g, m); o.frustumCulled = false; o.renderOrder = 21; s.all.push(o); X.sc.add(o); return m.uniforms;
-  }
-
   function play(c) {
     const {X, die, el, ok, n, total, need, later} = c, kind = c.kind || 'mid', by = total - need, lucky = !!(ok && c.lucky), full = lucky && (c.luck != null ? c.luck : ST().luck) >= 5, tier = lucky ? 'lucky' : ok ? n === 20 || c.crit ? 'crit' : by <= 1 ? 'edge' : by <= 5 ? 'win' : 'big' : by >= -2 ? 'near' : 'far', Q = Object.fromEntries(Object.entries(TIME[tier]).map(([k, v]) => [k, k === 'stop' ? v : v * PACE[kind]])), loud = LOUD[kind] * (ok ? GROW[tier] : 1) * (full ? 1.18 : 1), quiet = DICE.still(), rv = c.rival;
     const plus = total - n, leap = ok && !lucky && n !== 20 && n < need && plus > 0, before = c.landed ? performance.now() - c.landed : lucky ? 1150 : n === 20 ? 350 : leap ? 1900 : plus > 0 ? (by >= -2 ? 1000 : 720) : 380;   // 落定到这里过了多久。dice.js 不说就按它的时间表估
@@ -917,12 +867,12 @@ const WIN = (() => {
       rv.heat && rv.heat(0); if (b && b.want) { ['lit', 'sm', 'fill', 'heat'].forEach(q => b.want(q, 0, 16)); b.want('dimN', 1, 16); } ember((performance.now() - offed) / 90); }, ember = q => s.ink && s.ink.forEach(o => o[0].value.copy(o[1]).lerp(o[2], clamp(q, 0, 1)));   // 压灭就是真的灭
     const pose = (k, f, o) => { X.view(k, f); s.act0 = k; s.flip = o && o.flip ? 1 : 0; }, live = (k, ms) => { X.raw(k, ms); s.act0 = k; s.flip = 0; };
     const right = s.rv[0] === undefined ? 1 : X.rt()[0] * (s.rv[0] - X.pos[0]) + X.rt()[1] * (s.rv[2] - X.pos[1]) > 0 ? 1 : 0;   // 它那颗在它哪一边
-    const past = tier === 'win' || tier === 'big' ? clamp(by, 2, 11) : tier === 'crit' ? 11 : 0, st = steps(s, need, die && die.at && die.at(), rv && rv.at && rv.at(), past), reach = Math.min(need, Math.max(0, total)); st.tot.value = ok ? 99 : total;
+    const st = steps(s, need, die && die.at && die.at(), rv && rv.at && rv.at()), reach = Math.min(need, Math.max(0, total)); st.tot.value = ok ? 99 : total;
     const marks = {tier, before: Math.round(before)}; if (full) marks.full = 1; API.last = {marks, tier};
-    U.dim.value = 0; U.R.value = 0; U.lit.value = 0; U.t.value = 0; scr.beams.value = 0; U.glo.value = 0; U.au.value = 0; U.full.value = full ? 1 : 0; scr.veil.value = 0; scr.core.value = 0; scr.rim.value = 1; scr.cr.value = tier === 'crit' ? 1 : 0; s.air.renderOrder = tier === 'crit' ? -.5 : 41; X.sh.vq = 0; { const g = lucky ? GOLD : [s.L.a, s.L.f]; s.gold = [s.C(s.L.a), s.C(s.L.f), s.C(GOLD[0]), s.C(GOLD[1])]; if (!lucky) { U.cA.value.set(g[0]); U.cF.value.set(g[1]); } }
+    U.dim.value = 0; U.R.value = 0; U.lit.value = 0; U.t.value = 0; s.Gu.kR.value.set(0, 0); s.Gu.kT.value = 0; s.Gu.kA.value = 1; s.Gu.cR.value.set(lucky || tier === 'crit' ? RGOLD : RING[ph().dataset.look] || RING.stardust); U.au.value = 0; U.full.value = full ? 1 : 0; scr.veil.value = 0; scr.core.value = 0; scr.rim.value = 1; scr.cr.value = tier === 'crit' ? 1 : 0; s.air.renderOrder = tier === 'crit' ? -.5 : 41; X.sh.vq = 0; { const g = lucky || tier === 'crit' ? GOLD : [s.L.a, s.L.f]; s.gold = [s.C(s.L.a), s.C(s.L.f), s.C(GOLD[0]), s.C(GOLD[1])]; if (!lucky) { U.cA.value.set(g[0]); U.cF.value.set(g[1]); } }
 
     /* 减弱动态：直接是结果。光已经铺开（或停在差的那几格），阿蓬已经是那个样子 */
-    if (quiet) { die && die.glow && die.glow(lucky ? 'luck' : ok); if (lucky) { U.cA.value.set(GOLD[0]); U.cF.value.set(GOLD[1]); U.au.value = full ? 1.3 : 1; U.aR.value = 90; U.aP.value = -99; st.bk.value = need; } hot(ok ? 1 : .2); if (tier === 'edge') rv && rv.glow && rv.glow(true); else hers(ok ? 0 : 1); st.op.value = 1; st.head.value = reach + past; st.ember.value = ok ? 0 : 1; U.dim.value = ok ? 0 : .45; U.ka.value = ok ? .5 : .16; U.kb.value = tier === 'edge' ? .6 : ok ? 0 : .7; if (tier === 'crit') { scr.beams.value = 1.3; U.glo.value = .6; scr.spin.value = .5; } s.Pu.hers.value = ok ? 0 : .9; if (ok) { U.t.value = 9; U.R.value = 60; U.lit.value = .22; s.Pu.on.value = .7; scr.core.value = .3; } live(ok ? 'sad' : 'cheer', 0); SFX.cue(cueOf(ok, kind === 'end' && !c.again)); vibrate(ok ? 40 : 20); marks.free = 0; marks.tail = STILL; return new Promise(res => { const f = () => { el && el.removeEventListener('pointerdown', f, true); s.busy = 0; res(); }; el && el.addEventListener('pointerdown', f, true); setTimeout(f, STILL); }); }
+    if (quiet) { die && die.glow && die.glow(lucky ? 'luck' : ok); if (lucky) { U.cA.value.set(GOLD[0]); U.cF.value.set(GOLD[1]); U.au.value = full ? 1.3 : 1; U.aR.value = 90; U.aP.value = -99; st.bk.value = need; } hot(ok ? 1 : .2); if (tier === 'edge') rv && rv.glow && rv.glow(true); else hers(ok ? 0 : 1); st.op.value = 1; st.head.value = reach; st.ember.value = ok ? 0 : 1; U.dim.value = ok ? 0 : .45; U.ka.value = ok ? .5 : .16; U.kb.value = tier === 'edge' ? .6 : ok ? 0 : .7; if (ok) { s.Gu.kR.value.set(60, 0); s.Gu.kT.value = .35; } s.Pu.hers.value = ok ? 0 : .9; if (ok) { U.t.value = 9; U.R.value = 60; U.lit.value = .22; s.Pu.on.value = .7; scr.core.value = .3; } live(ok ? 'sad' : 'cheer', 0); SFX.cue(cueOf(ok, kind === 'end' && !c.again)); vibrate(ok ? 40 : 20); marks.free = 0; marks.tail = STILL; return new Promise(res => { const f = () => { el && el.removeEventListener('pointerdown', f, true); s.busy = 0; res(); }; el && el.addEventListener('pointerdown', f, true); setTimeout(f, STILL); }); }
 
     return new Promise(res => {
       const t0 = performance.now(); let over = false, fired = 0, phase = 'run', tEnd = 1e9, hold = c.again ? .42 : .14; const key = (t, f) => s.keys.push([t, f]);
@@ -932,11 +882,11 @@ const WIN = (() => {
       s.focus = [clamp((scr.D.value.x || 0) * .6, -.5, .5), -.05]; { const a = die && die.at && die.at(), b = rv && rv.at && rv.at(); if (a) { const x = b ? (a.x + b.x) / 2 : a.x, y = b ? a.y * .45 + b.y * .55 : a.y; s.focus = [x / X.W() * 2 - 1, 1 - y / X.H() * 2]; } }
       s.zt = ZOOM[tier]; s.vz = 0; el && el.addEventListener('pointerdown', skip, true); setTimeout(() => { fin(); if (!el || !el.isConnected) s.free(); }, tEnd + 900);   // 画面停了也不会卡住
       if (!lucky) { X.squash(-.8); pose('idle', 10); } let tick0 = 0, lastHead = 0; const rip = v => { const g = typeof STAGE !== 'undefined' && STAGE.g3; g && g.ripple(s.rv[0], s.rv[2], v); }; const pet0 = X.pos.slice(), away = (() => { const dx = X.pos[0] - U.A.value.x, dz = X.pos[1] - U.A.value.z, l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; })(), slide = (k) => { if (!mine) return; X.pos[0] = pet0[0] + away[0] * k; X.pos[1] = pet0[1] + away[1] * k; };
-      const dPet = Math.hypot(pet0[0] - U.A.value.x, pet0[1] - U.A.value.z), tPet = SPREAD * Math.pow(dPet / FAR, .4545);
+      const dPet = Math.hypot(pet0[0] - U.A.value.x, pet0[1] - U.A.value.z), at0 = d => SPREAD * Math.pow(d / FAR, .4545), tPet = at0(dPet), tRv = at0(Math.hypot(s.rv[0] - U.A.value.x, s.rv[2] - U.A.value.z));
 
       /* —— 你赢，它泄气：愣住 → 看自己的骰子 → 不服 → 垂下去 → 偷看你一眼 —— */
       if (ok) { const a = tFree + Q.stop + tPet, room = tail - tPet, brief = room < 1500, z = brief ? clamp(room / 1350, .5, .85) : clamp(room / 2450, .62, 1);   // 时间短的那版不拱骰子，直接泄气
-        key(a, () => { pose('idle', 0); X.squash(-5 - 2 * loud); X.lean((right ? -1 : 1) * 1.3); if (X.G.t < 3) X.puff(X.pos[0], X.pos[1], 3); rv && rv.hop && rv.hop(6 + 3 * loud); vibrate(10); });
+        key(a, () => { pose('idle', 0); X.squash(-5 - 2 * loud); X.lean((right ? -1 : 1) * 1.3); rv && rv.hop && rv.hop(6 + 3 * loud); vibrate(10); });
         key(a + 130, () => { pose('idle', 10); X.squash(3); });                                       // 睁大眼，定住
         key(a + 560 * z, () => { pose('sniff', 5, {flip: right}); X.lean(right ? .7 : -.7); });           // 低头看那颗
         if (!brief) { key(a + 900 * z, () => { pose('sniff', 10, {flip: right}); X.squash(-2.4); rv && rv.hop && rv.hop(3); X.lean(right ? 1 : -1); }); // 拱一下，不亮
@@ -970,18 +920,17 @@ const WIN = (() => {
         if (t < tFree) { /* 收：只剩两颗骰子和中间那条路 */
           const u = sm(0, Math.max(200, tHead * .8), t), dead = ok ? sm(tHead, tHead + 70, t) * (tier === 'edge' ? .25 : 1) : 0; st.op.value = sm(0, 120, t); U.dim.value = (.5 + .12 * u + (tier === 'crit' ? .1 : 0) + .1 * dead) * u; U.ka.value = (.26 + .3 * (hd / need)) * (1 - .72 * dead); U.kb.value = .5 * u * (1 - dead); s.Pu.hers.value = .55 * u * (1 - dead); scr.core.value = (.3 + .3 * hd / need) * (1 - .62 * dead); hot((.35 + .3 * hd / need) * (1 - .55 * dead)); if (tier === 'edge') hers(.7 + .3 * dead); else if (dead < 1) hers((.6 + .1 * Math.sin(t / 60)) * (1 - dead)); else hers(0);
           let h2 = hd; if (!ok && t > tHead && Q.last) { const k = (t - tHead) / Q.reach; h2 = reach + .62 * Math.sin(Math.min(1, k * 1.25) * Math.PI / 2) * (1 - sm(.8, 1, k)) + .05 * Math.sin(t / 18) * (k < .85 ? 1 : 0); st.tot.value = 99; } st.head.value = h2; if (Math.floor(hd) > lastHead) { lastHead = Math.floor(hd); if (t - tick0 > 55 || Q.last && reach - lastHead < 2) { tick0 = t; vibrate(reach - lastHead < 2 && Q.last ? 9 : 4); } }
-          if (dead && !fired) { fired = 1; vibrate(6); X.squash(-.7); if (tier === 'edge') rip(1); else if (X.G.t < 3) X.puff(s.rv[0], s.rv[2], 1, HERS, .4); if (tier === 'crit') s.zt = ZOOM.crit * 1.03; }
+          if (dead && !fired) { fired = 1; vibrate(6); X.squash(-.7); if (tier === 'edge') rip(1); if (tier === 'crit') s.zt = ZOOM.crit * 1.03; }
           if (ok) st.bright.value = 1 - .8 * dead; soft(dt); return; }
         if (ok) { /* 放 */
-          if (phase === 'run' || phase === 'pull') { phase = 'free'; if (!lucky && die && die.glow) die.glow(true); if (tier === 'edge') { rv && rv.glow && rv.glow(true); rv && rv.hop && rv.hop(4); } else hers(0); if (past) rip(1); s.kick = 0; dust(s, loud); SFX.cue(cueOf(true, kind === 'end' || lucky)); vibrate(lucky ? [30, 30, 60, 30, 90] : tier === 'crit' ? [50, 40, 40, 40, 110] : tier === 'edge' ? [70, 40, 40] : [45]); marks.freeAt = Math.round(t); }
+          if (phase === 'run' || phase === 'pull') { phase = 'free'; if (!lucky && die && die.glow) die.glow(true); if (tier === 'edge') { rv && rv.glow && rv.glow(true); rv && rv.hop && rv.hop(4); } else hers(0); s.kick = 0; SFX.cue(cueOf(true, kind === 'end' || lucky)); vibrate(lucky ? [30, 30, 60, 30, 90] : tier === 'crit' ? [50, 40, 40, 40, 110] : tier === 'edge' ? [70, 40, 40] : [45]); marks.freeAt = Math.round(t); }
           const f = t - tFree; if (f < Q.stop) { U.dim.value = .78; scr.rim.value = .86; scr.core.value = 1.35 * loud; U.ka.value = 1; hot(1); st.op.value = .6; return; }
           if (phase === 'free') { phase = 'go'; s.zt = 1; s.vz = -2.4 * loud; s.kick = -.02 * loud; }
-          s.wane = 1; const g = f - Q.stop, e = g / 1000, w = Math.pow(g / SPREAD, 2.2); U.t.value = e; U.R.value = Math.min(FAR * 1.7, FAR * w * (tier === 'big' ? 1.35 : 1)); const life = Math.exp(-Math.max(0, e - .16) * 2.6), keep = .20 + .80 * life; U.lit.value = clamp(loud, .7, 1.1) * keep; U.dim.value = .72 * (1 - sm(.1, .8, e)) * al; s.Pu.on.value = sm(tPet / 1000 - .03, tPet / 1000 + .05, e) * keep * loud; s.Pu.hers.value = 0; U.kb.value = tier === 'edge' ? .55 : 0; st.head.value = reach + past * out(g / 340); st.bright.value = 1;
+          s.wane = 1; const g = f - Q.stop, e = g / 1000, w = Math.pow(g / SPREAD, 2.2); U.t.value = e; U.R.value = Math.min(FAR * 1.7, FAR * w); { const k = s.Gu.kR.value, o = tier === 'crit' ? g - LAP : 0; k.set(Math.min(FAR * 1.7, FAR * w), o > 0 ? Math.min(FAR * 1.7, FAR * Math.pow(o / SPREAD, 2.2)) : 0); s.Gu.kT.value = Math.max(0, (g - (o > 0 ? LAP : 0) - 250) / 1000); /* 它那颗也被照到一下 */ if (offed && tier !== 'edge') ember(1 - .75 * Math.exp(-Math.pow((g - tRv) / 150, 2))); } const life = Math.exp(-Math.max(0, e - .16) * 2.6), keep = .20 + .80 * life; U.lit.value = clamp(loud, .7, 1.1) * keep; U.dim.value = .72 * (1 - sm(.1, .8, e)) * al; s.Pu.on.value = sm(tPet / 1000 - .03, tPet / 1000 + .05, e) * keep * loud; s.Pu.hers.value = 0; U.kb.value = tier === 'edge' ? .55 : 0; st.head.value = reach; st.bright.value = 1;
           scr.core.value = .62 * ((s.L.k ? .5 : .5 - .24 * sm(.25, .9, e)) + 1.15 * Math.exp(-e * 6)) * loud * al; scr.rim.value = .86 + .14 * sm(.05, .34, e); scr.veil.value = .8 * loud * Math.exp(-Math.pow((e - .13) / .1, 2)) * al; U.ka.value = (.26 + .5 * life) * al; hot(.8 + .2 * life + .05 * Math.sin(now / 260)); st.op.value = al < .02 ? 0 : lucky ? .85 : 1; U.lit.value *= al < 1 ? al : 1;
           if (lucky) { /* 地还是暗的，金在缝里走。满幸运：再来一道，铺得更远，天边也暖起来 */
             const q = sm(.5, 1.7, e); U.lit.value *= full ? .3 : .16; U.dim.value = (.74 + .12 * s.pale - .2 * q * (1 - .8 * s.pale)) * al; U.au.value = (full ? 1.5 : 1.12) * (1 - .22 * q) * al; U.aR.value = (full ? 118 : 74) * (1 - Math.exp(-e * 2.3)) + 2; U.aP.value = full && e > .5 ? 100 * (1 - Math.exp(-(e - .5) * 2.1)) : -99; if (full && e > .5 && !s.two) { s.two = 1; s.kick = -.012; vibrate(26); X.squash(-2.4); } }
-          if (tier === 'crit') { scr.beams.value = e; U.glo.value = sm(0, .06, e) * (1 - sm(.7, 1.5, e)) * al; scr.spin.value = e * .16 + .3; if (e > .62 && !s.two) { s.two = 1; s.kick = -.014; vibrate(30); X.squash(-3); } }
-          if (s.dust) { s.dust.material.uniforms.t.value = e; s.dust.material.uniforms.amp.value = loud * al * (lucky && s.L.k === 2 ? .45 * Math.exp(-e * .9) : 1); if (lucky) s.dust.material.uniforms.cF = U.cF; }
+          if (tier === 'crit') { if (g > LAP && !s.two) { s.two = 1; s.kick = -.014; vibrate(30); X.squash(-3); } }
           slide(1.7 * loud * out((g - tPet) / 260) * (1 - .35 * sm(.9, 1.5, e))); }
         else { /* 退 */
           if (phase === 'run') { phase = 'ebb'; die && die.glow && die.glow(false); st.tot.value = total; s.zt = 1; SFX.cue(cueOf(false, kind === 'end' && !c.again)); vibrate(16); marks.freeAt = Math.round(t); }
@@ -994,10 +943,58 @@ const WIN = (() => {
   }
   const cueOf = (ok, end) => ok ? end ? 'win' : 'pass' : end ? 'end' : 'fail';
   /* 收场：300 毫秒里把暗的、亮的都收掉，然后撒手。阿蓬、骰子、镜头都还给叫它的人 */
-  function leave(ms) { const s = S; if (!s || !s.live) return Promise.resolve(); if (s.bye) return s.bye; const u = s.U, q = [s.solid, u.dim, u.au, u.ka, u.kb, u.lit, u.glo, s.scr.core, s.scr.veil, s.Pu.on, s.Pu.hers, ...(s.steps ? [s.steps.material.uniforms.op] : []), ...(s.dust ? [s.dust.material.uniforms.amp] : [])], v = q.map(x => x.value), t0 = performance.now(), T = DICE.still() ? 1 : ms || 300; s.keys = []; s.flip = 0; s.sag = 0; s.shiver = 0; s.zt = 1;
+  function leave(ms) { const s = S; if (!s || !s.live) return Promise.resolve(); if (s.bye) return s.bye; const u = s.U, q = [s.solid, u.dim, u.au, u.ka, u.kb, u.lit, s.Gu.kA, s.scr.core, s.scr.veil, s.Pu.on, s.Pu.hers, ...(s.steps ? [s.steps.material.uniforms.op] : [])], v = q.map(x => x.value), t0 = performance.now(), T = DICE.still() ? 1 : ms || 300; s.keys = []; s.flip = 0; s.sag = 0; s.shiver = 0; s.zt = 1;
     return s.bye = new Promise(res => { const end = () => { s.free(); res(); }; s.tick = now => { const k = 1 - sm(0, T, now - t0); q.forEach((x, i) => { x.value = v[i] * k; }); if (s.ink) s.ink.forEach(o => o[0].value.copy(o[1]).lerp(o[2], k)); if (now - t0 >= T) s.tick = null, Promise.resolve().then(end); }; setTimeout(end, T + 400); }); }
-  const API = {play, leave, TIME, TAIL, last: null, get stage() { return S; }};
+  const API = {FRONT, play, leave, TIME, TAIL, last: null, get stage() { return S; }};
   return API;
+})();
+
+/* 输赢两个大字的材质：纸本、末世、城市各一样，画成一张静图铺在字的位置上（星尘用渐变，在 guide.css）。只管材质，字号、位置、动作不归这里。
+   LETTER.put(b, look, ok, light)：b 是那行大字。字还是真的字，只是透明了，读屏、量位置都照旧。 */
+const LETTER = (() => {
+  const PAD = 26;
+  /* px 字号，chars 每个字和它的左边。所有层都从同一个字形来：放粗、收细、斜着挪一点取边 */
+  function kit(text, font, px, sp) {
+    const D = Math.min(3, Math.max(2, window.devicePixelRatio || 1)), m = h('canvas').getContext('2d'); m.font = font; let w = 0; const at = [...text].map(c => { const x = w; w += m.measureText(c).width + sp; return [c, x]; }); w -= sp;
+    const W = Math.ceil(w + PAD * 2), H = Math.ceil(px * 1.1 + PAD * 2), base = PAD + px * .92, r = rng(23);
+    const cv = () => { const c = h('canvas', {width: W * D, height: H * D}), q = c.getContext('2d'); q.scale(D, D); q.font = font; q.lineJoin = q.lineCap = 'round'; return q; }, each = f => at.forEach(([c, x]) => f(c, PAD + x, base)), put = (q, s, dx = 0, dy = 0, a = 1) => { q.save(); q.globalAlpha *= a; q.drawImage(s.canvas, dx, dy, W, H); q.restore(); };
+    /* 字形：d>0 放粗，d<0 收细。往一圈的方向各挪一点，取并、取交，和字体有几种粗细没关系 */
+    const N = 16, base0 = cv(); each((c, x, y) => base0.fillText(c, x, y)); const form = d => { const q = cv(); put(q, base0); if (d) { q.globalCompositeOperation = d < 0 ? 'destination-in' : 'source-over'; for (let i = 0; i < N; i++) put(q, base0, Math.cos(i / N * 6.2832) * Math.abs(d), Math.sin(i / N * 6.2832) * Math.abs(d)); q.globalCompositeOperation = 'source-over'; } return q; };
+    const dye = (q, c) => { q.save(); q.globalCompositeOperation = 'source-in'; q.fillStyle = c; q.fillRect(0, 0, W, H); q.restore(); return q; }, on = (q, f) => { q.save(); q.globalCompositeOperation = 'source-atop'; f(q); q.restore(); return q; }, cut = (q, f) => { q.save(); q.globalCompositeOperation = 'destination-out'; f(q); q.restore(); return q; };
+    /* 朝 (-dx,-dy) 那边的一道边 */
+    const edge = (q0, dx, dy, c) => dye(cut(form(q0), q => { q.globalAlpha = 1; put(q, form(q0), dx, dy); }), c);
+    const fall = (st, x1 = 0, x2 = 0) => { const g = m.createLinearGradient(x1, PAD, x2, PAD + px * 1.02); st.forEach(([p, c]) => g.addColorStop(p, c)); return g; };
+    return {W, H, r, px, cv, put, form, dye, on, cut, edge, fall};
+  }
+  const ART = {
+    /* 赢：浓墨压进纸里，面上烫金。输：同一方墨，没有金，干笔扫过去的 */
+    paper(k, ok, light) { const {W, H, r, px} = k, o = k.cv(), ink = '#1a110a';
+      const streak = (q, n, a) => { for (let i = 0; i < n; i++) { const y = PAD + r() * px * 1.05, x = PAD + r() * r() * -40 + r() * (W - PAD), L = 14 + r() * 46; q.globalAlpha = a * (.35 + .65 * r()); q.lineWidth = .35 + r() * .8; q.beginPath(); q.moveTo(x, y); q.quadraticCurveTo(x + L * .5, y - 1.5 - r(), x + L, y - 2 - r() * 2); q.stroke(); } };
+      if (ok || !light) { k.put(o, k.dye(k.form(3.4), light ? '#ffffff' : '#ffe9bd'), .5, 1.3, light ? .8 : .3); k.put(o, k.dye(k.form(3), ink)); }
+      const f = k.dye(k.form(0), ok ? k.fall([[0, '#fff0b4'], [.2, '#f3cd68'], [.44, '#dba23a'], [.54, '#fff3c4'], [.62, '#f0c659'], [.84, '#d2962f'], [1, '#f6da86']], 0, W * .22) : light ? '#2b2018' : '#cdbb9b');
+      if (ok) { k.on(f, q => { for (let i = 0; i < 220; i++) { q.fillStyle = r() < .5 ? '#fff6d0' : '#a86f1c'; q.globalAlpha = .1 + r() * .16; q.fillRect(r() * W, r() * H, 1 + r() * 5, .5 + r() * .7); } }); k.cut(f, q => { for (let i = 0; i < 46; i++) { q.globalAlpha = .8; q.beginPath(); q.arc(r() * W, r() * H, .3 + r() * .55, 0, 7); q.fill(); } }); k.put(o, f); k.put(o, k.edge(0, 1, 1.3, '#4c2a06'), 0, 0, .62); k.put(o, k.edge(0, -.8, -1, '#fffbe6'), 0, 0, .9); }
+      else { k.cut(f, q => { q.strokeStyle = '#000'; streak(q, light ? 60 : 70, light ? .3 : .34); }); k.put(o, f); if (light) { k.put(o, k.edge(0, 1, 1.2, '#1c120a'), 0, 0, .5); } }
+      return o; },
+    /* 赢：铁字，火光从上面照下来，棱上最亮，面上有划痕、有锈。输：冷下来的铁，淋着雨，面上一道天光 */
+    survival(k, ok) { const {W, r, px} = k, o = k.cv(), side = ok ? ['#120804', '#4a2210'] : ['#05080c', '#1f2a36'];
+      k.put(o, k.dye(k.form(2.4), '#04060a'), 0, 4.2, .8); for (let i = 5; i >= 0; i--) k.put(o, k.dye(k.form(1.9), i > 4 ? side[0] : i > 2 ? SOLIDM.mix(side[0], side[1], .5) : side[1]), 0, i * .8);
+      k.put(o, k.dye(k.form(1.9), side[0]));
+      const f = k.dye(k.form(0), k.fall(ok ? [[0, '#fff2d2'], [.2, '#ffd08a'], [.46, '#f29a4c'], [.56, '#d9803c'], [.8, '#e79a5c'], [1, '#ffc27a']] : [[0, '#eef5fb'], [.24, '#b9c6d2'], [.47, '#93a2b1'], [.52, '#dfe9f1'], [.57, '#8494a4'], [.82, '#8c9bab'], [1, '#b7c5d1']]));
+      k.on(f, q => { for (let i = 0; i < 900; i++) { q.fillStyle = r() < .5 ? '#fff' : ok ? '#5a2408' : '#142030'; q.globalAlpha = .05 + r() * .1; q.fillRect(r() * W, PAD + r() * px * 1.1, .6 + r() * 1.6, .5 + r()); }
+        for (let i = 0; i < 26; i++) { const x = r() * W, y = PAD + r() * px, L = 5 + r() * 20; q.lineWidth = .5 + r() * .5; q.globalAlpha = .5; q.strokeStyle = ok ? '#6b2e0c' : '#33424f'; q.beginPath(); q.moveTo(x, y); q.lineTo(x + L, y - L * .45); q.stroke(); q.globalAlpha = .5; q.strokeStyle = '#fff'; q.beginPath(); q.moveTo(x, y + .8); q.lineTo(x + L, y - L * .45 + .8); q.stroke(); }
+        for (let i = 0; i < 15; i++) { const x = PAD + r() * (W - PAD * 2), y = PAD + (.25 + r() * .8) * px, s = 1.2 + r() * 2.6; q.globalAlpha = .62; q.fillStyle = ok ? '#7a3510' : '#4a5a68'; q.beginPath(); for (let a = 0; a < 7; a++) q.lineTo(x + Math.cos(a * .9) * s * (.6 + r() * .8), y + Math.sin(a * .9) * s * (.5 + r() * .6)); q.fill(); } });
+      if (!ok) k.on(f, q => { for (let i = 0; i < 34; i++) { const x = PAD + r() * (W - PAD * 2), y = PAD + r() * px * .8, L = 3 + r() * 13; q.lineCap = 'round'; q.globalAlpha = .75; q.strokeStyle = '#f4faff'; q.lineWidth = .7 + r() * .6; q.beginPath(); q.moveTo(x, y); q.lineTo(x, y + L); q.stroke(); q.fillStyle = '#fff'; q.globalAlpha = .95; q.beginPath(); q.arc(x, y + L, .9 + r() * .5, 0, 7); q.fill(); } });
+      k.put(o, f); k.put(o, k.edge(0, .5, 1.5, ok ? '#fffaf0' : '#ffffff'), 0, 0, .95); k.put(o, k.edge(0, -.6, -1.5, ok ? '#7c3410' : '#2b3946'), 0, 0, .7); return o; },
+    /* 赢：灯管通着电，芯是白的，光晕在外面。输：左边一半还剩一点暗红，右边一半已经断了，看得见玻璃管 */
+    cyber(k, ok) { const {W, H} = k, o = k.cv(), neon = (q, c, b, a) => { const s = k.dye(k.form(.6), c); q.save(); q.globalAlpha = a; q.shadowColor = c; q.shadowBlur = b * (q.canvas.width / W); q.drawImage(s.canvas, 0, 0, W, H); q.restore(); };
+      const tube = c => { const q = k.cv(); c.forEach(([d, v]) => k.put(q, k.dye(k.form(d), v))); return q; };
+      if (ok) { neon(o, '#1fe98a', 24, .9); neon(o, '#46ffa0', 9, .9); k.put(o, k.dye(k.form(2.6), '#02190f'), 0, 0, .94); k.put(o, tube([[.5, '#19c877'], [-.5, '#46ffa0'], [-1.1, '#a4ffd2'], [-1.8, '#f2fff9']])); return o; }
+      const half = (q, l) => { q.save(); q.globalCompositeOperation = 'destination-in'; q.fillStyle = '#000'; l ? q.fillRect(0, 0, W * .5, H) : q.fillRect(W * .5, 0, W, H); q.restore(); return q; }, g = k.cv(); neon(g, '#d8281f', 13, .75); k.put(o, half(g, 1)); k.put(o, k.dye(k.form(1.9), '#0d0304'), 0, 0, .95);
+      k.put(o, half(tube([[.5, '#b32620'], [-.5, '#f04a3e'], [-1.4, '#ff8a78']]), 1)); const d = tube([[.5, '#7c2c2b'], [-.5, '#b9504c'], [-1.6, '#8d3c3a']]); k.put(d, k.edge(0, .6, 1, '#f3b3aa'), 0, 0, .75); k.put(o, half(d, 0)); return o; }
+  };
+  /* 画坏了就留着原来那行字，不能没有字 */
+  const put = (b, look, ok, light) => { if (!ART[look]) return; try { const c = getComputedStyle(b), px = parseFloat(c.fontSize), k = kit(b.textContent, `${c.fontWeight} ${px}px ${c.fontFamily}`, px, parseFloat(c.letterSpacing) || 0), u = ART[look](k, ok, light).canvas.toDataURL(); b.style.setProperty('--art', `url(${u})`); b.style.setProperty('--aw', k.W + 'px'); b.style.setProperty('--ah', k.H + 'px'); b.classList.add('art'); } catch (e) { console.warn(e); } };
+  return {put, ART};
 })();
 
 /* 引导、输赢的大字、宠物在掷骰这一场说的话。句子和小程序 core/pet-words.js 是同一张表，不改字。数在 docs/delivery/dice-run/guide-numbers.md */
@@ -1034,7 +1031,7 @@ const GUIDE = (() => {
   const line = (pm, shake, mid) => { const e = h('p', {class: 'dz__lead dz__how' + (mid ? ' mid' : ''), role: 'status', 'data-noink': ''}); if (shake || mid) e.innerHTML = shake ? PHONE : UP; if (mid) { e.style.top = mid[0] + 'px'; e.style.fontSize = mid[1] + 'px'; } e.append(h('b', {text: shake ? '摇一摇手机' : '往上划，掷出去'})); pm.append(e); return e; };
   const wave = e => { const s = e.querySelector('svg'); if (!s || DICE.still()) return; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); };
   /* 输赢。off() 等它站够了再收 */
-  function word(pm, ok, a, b) { const t0 = performance.now(), e = h('div', {class: 'dz__word ' + (ok ? 'ok' : 'no'), role: 'status'}, h('b', {text: ok ? '你赢了！' : '你输了'}), ok && a < b ? null : h('span', {text: a + ' 比 ' + b})); pm.append(e); let gone = null;
+  function word(pm, ok, a, b, top) { const t0 = performance.now(), e = h('div', {class: 'dz__word ' + (ok ? 'ok' : 'no'), role: 'status'}, h('b', {text: ok ? '你赢了！' : '你输了'}), top ? h('span', {text: '掷出 20'}) : ok && a < b ? null : h('span', {text: a + ' 比 ' + b})); pm.append(e); LETTER.put(e.firstChild, ph().dataset.look, ok, pm.dataset.tone === 'light'); let gone = null;
     return {e, off: () => gone || (gone = (async () => { const w = WORD - (performance.now() - t0); if (w > 0) await sleep(w); if (GUIDE.hold) await new Promise(r => pm.addEventListener('pointerdown', r, {once: true})); e.classList.add('bye'); await sleep(DICE.still() ? 0 : 200); e.remove(); })())}; }
   return {READ, AGAIN, WORD, line, wave, word, hold: 0};
 })();
@@ -1057,7 +1054,7 @@ const DICE = (() => {
   function actor() {
     const cv = h('canvas', {width: BOX, height: BOX}), x = cv.getContext('2d'); let k = 'idle', t0 = performance.now(), end = 0, key = '';
     const o = {cv, get state() { return k; }, set(n, ms) { if (n === k && !ms) return; const now = performance.now(); if (n !== k) { k = n; t0 = now; } end = ms ? now + ms : 0; PET.sheet(n); }, get busy() { return end > performance.now(); },
-      draw(now) { if (end && now > end) { end = 0; o.set('idle'); } const im = PET.sheet(k), s = im.complete && im.naturalWidth ? k : 'idle', q = PET.sheet(s); if (!q.complete || !q.naturalWidth) return; const [n, fps, pp] = CLIP[s]; let f = o.fix != null ? o.fix : Math.floor(Math.max(0, now - t0) / 1000 * fps); if (o.fix == null) { if (still()) f = Math.min(4, n - 1); else if (pp) { const L = 2 * n - 2; f %= L; if (f >= n) f = L - f; } else f %= n; } const id = s + f; if (id === key) return; key = id; x.clearRect(0, 0, BOX, BOX); PET.blit(x, q, f); }};
+      draw(now) { if (end && now > end) { end = 0; o.set('idle'); } const im = PET.sheet(k), s = im.complete && im.naturalWidth ? k : 'idle', q = PET.sheet(s); if (!q.complete || !q.naturalWidth) return; const [n, fps, pp] = CLIP[s]; let f = o.fix != null ? o.fix : Math.floor(Math.max(0, now - t0) / 1000 * fps); if (o.fix == null) { if (still()) f = s === 'idle' ? 12 : Math.min(4, n - 1); else if (pp) { const L = 2 * n - 2; f %= L; if (f >= n) f = L - f; } else f %= n; } const id = s + f; if (id === key) return; key = id; x.clearRect(0, 0, BOX, BOX); PET.blit(x, q, f); }};
     PET.actors.add(o); return o;
   }
   const still = () => ph().classList.contains('reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches, now = () => performance.now(), look = () => ph().dataset.look || 'stardust';
@@ -1183,7 +1180,7 @@ const DICE = (() => {
         const hurry = () => { if (rush) return; rush = 1; K.skip && me.st === 'roll' && K.skip(); [...Q].sort((a, b) => a.at - b.at).forEach((q, i) => { clearTimeout(q.id); q.id = setTimeout(q.go, 16 + i * 22); }); };
         const tween = (ms, f, done) => { if (still()) { f(1); return done && done(); } let t = 0, l = now(); const k = () => { if (!el.isConnected || me.cut) return; const n = now(); t += (n - l) * (rush ? 5 : 1); l = n; const u = Math.min(1, t / ms); f(u); u < 1 ? requestAnimationFrame(k) : done && done(); }; k(); };
         /* 一样东西飞到 (x,y)，后面拖一点尾巴。side：先往旁边走再往上，绕开骰子，不从数字前面过 */
-        const lob = (e, x, y, ms, s1, done, side) => { const r = e.getBoundingClientRect(), p = pm.getBoundingClientRect(), z = p.width / pm.offsetWidth, x0 = (r.left - p.left + r.width / 2) / z, y0 = (r.top - p.top + r.height / 2) / z, P = PATH[look()] || PATH.stardust; let j = 0; e.style.zIndex = 6; tween(ms, u => { const q = side ? [P(1 - Math.pow(1 - u, 2.4), x - x0, y - y0)[0], P(Math.pow(u, 1.7), x - x0, y - y0)[1], 0] : P(u, x - x0, y - y0); if (side) e.style.opacity = 1 - Math.max(0, u - .72) * 3; const s = 1 + Math.sin(u * Math.PI) * .22 - (1 - s1) * u * u * u; e.style.transform = `translate(${q[0]}px,${q[1]}px) rotate(${q[2]}deg) scale(${s})`; if (u * 7 > j && u < .9) { j++; const d = h('i', {class: 'dz__tr'}); d.style.left = x0 + q[0] + 'px'; d.style.top = y0 + q[1] + 'px'; pm.append(d); setTimeout(() => d.remove(), 320); } }, () => { e.style.zIndex = ''; done && done(); }); };
+        const lob = (e, x, y, ms, s1, done, side) => { const r = e.getBoundingClientRect(), p = pm.getBoundingClientRect(), z = p.width / pm.offsetWidth, x0 = (r.left - p.left + r.width / 2) / z, y0 = (r.top - p.top + r.height / 2) / z, P = PATH[look()] || PATH.stardust; e.style.zIndex = 6; tween(ms, u => { const q = side ? [P(1 - Math.pow(1 - u, 2.4), x - x0, y - y0)[0], P(Math.pow(u, 1.7), x - x0, y - y0)[1], 0] : P(u, x - x0, y - y0); if (side) e.style.opacity = 1 - Math.max(0, u - .72) * 3; const s = 1 + Math.sin(u * Math.PI) * .22 - (1 - s1) * u * u * u; e.style.transform = `translate(${q[0]}px,${q[1]}px) rotate(${q[2]}deg) scale(${s})`; }, () => { e.style.zIndex = ''; done && done(); }); };
 
         /* ---------- 镜头：往前压、往后退 ---------- */
         const c0 = X.ct.slice(), A = X.fw(), R = X.rt(); let cz = 0, cq = 0, cx = 0, cp = 0; const cam = (z, x) => { cq = z; cp = keep(z, x || 0); return cp; };
@@ -1238,14 +1235,14 @@ const DICE = (() => {
         if (kind === 'end' && !still()) { later(330, () => { vibrate(45); SFX.play('knock', {v: .6}); X.puff(X.pos[0], X.pos[1], 7); X.squash(-9); rival && rival.hop && rival.hop(12); foe(1); later(420, () => foe(.8)); }); } else foe(.8);
         if (o.from) later(kind === 'end' ? 420 : 0, () => arrive(o.from)); else if (o.wait) land0(); else later(BEAT.ready[kind], ready);
         const dot = () => { const d = h('i', {class: 'dz__dot'}); d.innerHTML = D20; pm.append(d); return d; };
-        function arrive(r) { const c = X.proj(K.home[0], K.r, K.home[1]), d = dot(), s = Math.max(.1, r.w / 140), x0 = r.x + r.w / 2, y0 = r.y + r.w / 2; pose.eye = () => d._x || x0;
-          tween(BEAT.fly, u => { const e = u * u * (3 - 2 * u), x = d._x = x0 + (c.x - x0) * e, y = y0 + (c.y - y0) * e - Math.sin(u * Math.PI) * 74, z = s + (1 - s) * u * u; d.style.transform = `translate(${x - 70}px,${y - 70}px) scale(${z}) rotate(${u * u * 380}deg)`; }, () => { d.remove(); if (!X.toy) return; K.show(); SFX.play('die', {v: .9}); SFX.play('knock', {v: .4}); vibrate(kind === 'end' ? 26 : 12); flinch(kind === 'end' ? 1 : .6); later(BEAT.ready[kind], ready); }); }
+        function arrive(r) { const c = K.at(), d = dot(), s = Math.max(.1, r.w / 140), x0 = r.x + r.w / 2, y0 = r.y + r.w / 2; pose.eye = () => d._x || x0;
+          tween(BEAT.fly, u => { const e = u * u * (3 - 2 * u), x = d._x = x0 + (c.x - x0) * e, y = y0 + (c.y - y0) * e - Math.sin(u * Math.PI) * 74, z = s + (K.size - s) * u * u; d.style.transform = `translate(${x - 70}px,${y - 70}px) scale(${z}) rotate(${u * u * 380}deg)`; }, () => { d.remove(); if (!X.toy) return; K.show(); SFX.play('die', {v: .9}); SFX.play('knock', {v: .4}); vibrate(kind === 'end' ? 26 : 12); flinch(kind === 'end' ? 1 : .6); later(BEAT.ready[kind], ready); }); }
         /* 从进场接过来：画面露出来以后才开始。骰子还没到，就在这块地上等它，阿蓬照样喘气；到了从手边落下来。等不到，用平面的那颗接着掷 */
         async function land0() { if (o.was) { me.st = 'done'; me.got = o.was; K.vis(0); pose.d = HOME[0] - .4; pose.x = 0; X.put(HOME[0] - .4, 0); cam(1.2, 0); /* 直接站在分点时的位置，接上时不挪 */ if (rival && rival.body) rival.body.m.visible = rival.body.gr.visible = false; await o.wait; if (el.isConnected && !me.cut) out(o.was); return; } me.late = !!o.late; if (o.late && rival && rival.body) rival.body.m.visible = rival.body.gr.visible = false; await o.wait; if (!o.late) return later(BEAT.ready[kind], ready); const ok = await Promise.race([o.late.then(() => 1), new Promise(r => setTimeout(r, LATE))]); if (!el.isConnected || me.cut) return; me.late = false; if (!ok) return flat(pm, () => K.at ? K.at() : {x: 195, y: 560, r: 66}, () => { me.flat = 1; foe(.8); }, r => out(r)); K.vis(1); K.show(); if (rival && rival.body) { rival.body.m.visible = rival.body.gr.visible = true; rival.hop && rival.hop(6); } SFX.play('die', {v: .9}); vibrate(12); flinch(.6); later(BEAT.ready[kind], ready); }
-        let cue = null, asking = null; const arrow = () => { if (cue) return; cue = X.cue('up', () => { if (!(X.toy && !held && !asking && me.st === 'wait')) return null;
+        let cue = null, asking = null; const arrow = () => { if (cue) return; const me1 = cue = X.cue('up', () => { if (!(X.toy && !held && !asking && me.st === 'wait')) return null;
           /* 图 62 见方，画着的那一截在中心上 23、下 26：在阿蓬脚下和骰子头顶中间那一段里升，两头各让 6；地方不够就缩小，再不够就先缩没（回 null 会把它整个收掉）。小程序 run-duel/engine/ease.js 的 arrow 是同一条公式、同一组数 */
-          const p = K.pos, c = K.at(), foot = g3.petBox().b, top = c.y - c.r, room = top - foot - 12, k = Math.min(1, (room - 4) / 49); if (k < .4) { cue.px = .01; return X.V(p.x, p.y, p.z); } const u = now() / 1000 * .9 % 1, y0 = X.proj(p.x, p.y, p.z).y, one = y0 - X.proj(p.x, p.y + 1, p.z).y;
-          cue.px = 62 * k; return X.V(p.x, p.y + (y0 - (top - 6 - 26 * k) + u * clamp(room - 49 * k, 0, 56)) / one - u * 2.4, p.z); }); };
+          const p = K.pos, c = K.at(), foot = g3.petBox().b, top = c.y - c.r, room = top - foot - 12, k = Math.min(1, (room - 4) / 49); if (k < .4) { me1.px = .01; return X.V(p.x, p.y, p.z); } const u = now() / 1000 * .9 % 1, y0 = X.proj(p.x, p.y, p.z).y, one = y0 - X.proj(p.x, p.y + 1, p.z).y;
+          me1.px = 62 * k; return X.V(p.x, p.y + (y0 - (top - 6 - 26 * k) + u * clamp(room - 49 * k, 0, 56)) / one - u * 2.4, p.z); }); };
         /* 它问你的时候，箭头先收着：等你看完，或者点一下、拎起来，箭头才出来 */
         const heard = () => { if (!asking) return; clearTimeout(asking); asking = null; me.st === 'wait' && !held && say(''); hint(); };
         /* 贴着骰子下沿 */
@@ -1254,7 +1251,7 @@ const DICE = (() => {
 
         /* ---------- 拎起、甩出去 ---------- */
         const at = p => { const x = clamp((p.x - X.W() / 2) * D / X.f(), -px(150, D), px(150, D)), y = clamp(9.6 - (p.y - hz) * D / X.f(), K.r, 9); return [X.ahead(D, x), y]; };
-        const mine = p => { const c = K.at ? K.at() : X.proj(K.pos.x, K.pos.y, K.pos.z); return Math.hypot(p.x - c.x, p.y - c.y) < 96; };
+        const mine = p => [K.at(), X.proj(K.pos.x, K.pos.y, K.pos.z)].some(c => Math.hypot(p.x - c.x, p.y - c.y) < 96);   // 画小了，能按的地方不跟着小：原来那一圈照旧，再加上画着的这一圈
         const grab = p => { if (asking) heard(); unhint(); held = {l: p, h: [[p.x, p.y, now()]], mv: 0, p, t: now()}; charge = 0; if (K.grab) K.grab(); else X.toy.run = 0; say(''); a.set('idle'); seen = ''; watch(); step(HOME[0] - 1.6, HOME[1], 4); pose.sq = -.06; vibrate(10); SFX.cue('grab'); };
         g.down = p => { if (me.st === 'ask' && mine(p)) return again(p); if (me.st === 'wait') { if (!held && mine(p)) grab(p); else heard(); return; } if (me.st === 'roll' || me.st === 'sum' || o.after && me.st === 'done') hurry(); };
         g.move = p => { if (!held) return; const m = Math.hypot(p.x - held.p.x, p.y - held.p.y); K.spin(p.x - held.p.x, p.y - held.p.y); held.mv += m; charge = Math.min(1.1, charge + m / 620); if (held.mv > (held.tk || 40)) { held.tk = held.mv + 46; SFX.play('die', {v: .16, rate: 1.25}); vibrate(3); flinch(.18); } held.p = p; held.h.push([p.x, p.y, now()]); if (held.h.length > 6) held.h.shift(); };
@@ -1276,7 +1273,7 @@ const DICE = (() => {
         me.cast = cast;
 
         /* 输赢两个字。输了它马上接一句 */
-        let wd = null; const call = (ok, a1) => { if (wd) return; wd = GUIDE.word(pm, ok, a1, N); if (!ok && o.lost && !(ST().luck > 0 && !used && !o.first)) later(420, () => say(o.lost, 0)); };
+        let wd = null; const call = (ok, a1) => { if (wd) return; wd = GUIDE.word(pm, ok, a1, N, me.got && me.got.n === 20); if (!ok && o.lost && !(ST().luck > 0 && !used && !o.first)) later(420, () => say(o.lost, 0)); };
         /* ---------- 落定 → 停 → 加成 → 比 ---------- */
         function land(n, tense) {
           me.st = 'sum'; me.landed = now(); pose.ln = 0; if (!still()) pose.x = HOME[1] - .95;   // 滚的时候它左右倒脚，停稳了一律站回靠左那一脚，不挨着自己那颗
@@ -1308,26 +1305,26 @@ const DICE = (() => {
         /* ---------- 只剩一颗星：它一步一步过来收你的骰子。再把骰子拎起来（或者点那颗星）就是再掷 ---------- */
         let take = null; const back = () => { bon.forEach((b, i) => { const m = b.el.style.transform; b.el.classList.remove('used'); if (still() || !m) { b.el.style.transform = ''; return; } const an = b.el.animate([{transform: m, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 300, delay: i * 26, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards'}); b.el.style.transform = ''; }); };
         function choose(n, tot) {
-          me.st = 'ask'; const L = ST().luck, star = btn('再掷', () => again(), 'pri dz__star2'), i = h('span', {class: 'dz__stars n' + L}, ...Array.from({length: L}, () => { const e = h('i', {class: 'dz__star'}); e.innerHTML = STAT_IC.luck; return e; })); i.classList.add('full'); const e0 = h('span', {class: 'dz__stars left', 'aria-hidden': 'true'}, ...Array.from({length: L}, () => { const e = h('i', {class: 'dz__no'}); e.innerHTML = STAT_IC.luck; return e; })), cost = h('span', {class: 'dz__cost'}, i, e0); cost.children[0].insertAdjacentHTML('afterend', '<svg class="dz__to" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 3l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'); star.append(cost); star.setAttribute('aria-label', '再掷一次，花光 ' + L + ' 颗幸运，剩 0 颗');
+          me.st = 'ask'; const L = ST().luck, star = btn('再掷', () => again(), 'pri dz__star2'), cost = h('span', {class: 'dz__cost'}, HPX.el('luck', 28, pm.dataset.tone === 'light'), h('b', {text: String(L)})); cost.insertAdjacentHTML('beforeend', '<svg class="dz__to" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 3l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>0</b>'); star.append(cost); star.setAttribute('aria-label', '再掷一次，幸运从 ' + L + ' 变成 0');
           act.classList.add('is-ask'); act.replaceChildren(btn('认了', () => { if (me.st !== 'ask') return; me.st = 'done'; act.replaceChildren(); act.classList.remove('is-ask'); const end = () => out({n, total: tot, ok: false, re: used}); if (!o.lost) return end(); if (take) clearTimeout(take.id); say(o.lost, 0); later(1100, end); }, 'dz__quit'), star); say(SAY.ask, 0); heat(.55); seen = '';
           const n0 = now(), d1 = HOME[0] - 5.7, rv = rival && rival.at(), x1 = rv ? Math.min(HOME[1], (rv.x - rv.r - 120 - X.W() / 2) * d1 / X.f()) : HOME[1]; take = later(700, function go() { if (me.st !== 'ask') return; const s = Math.min(5, Math.floor((now() - n0) / 700)); step(HOME[0] + (d1 - HOME[0]) * s / 5, HOME[1] + (x1 - HOME[1]) * s / 5, 4); raw(s < 5 ? 'walkf' : 'idle', s < 5 ? 420 : 900); X.squash(-1.5); heat(.55 - s * .07); take = later(s < 5 ? 700 : 1500, go); });
           me.again = again;
         }
         function again(p) {
           if (me.st !== 'ask') return; me.st = 'in'; used = 1; const L = ST().luck, q = K.at ? K.at() : {x: 195, y: 560}, z = pm.getBoundingClientRect(), f = z.width / pm.offsetWidth;
-          const fly = [...act.querySelectorAll('.dz__star')].map(s => { const c = s.cloneNode(true), r = s.getBoundingClientRect(); c.classList.add('fly'); c.style.left = (r.left - z.left) / f + 'px'; c.style.top = (r.top - z.top) / f + 'px'; c.style.width = c.style.height = r.width / f + 'px'; return c; }); pm.append(...fly);
+          const fly = [...act.querySelectorAll('.dz__cost .hpx__g')].map(s => { const c = HPX.el('luck', 28, pm.dataset.tone === 'light', '', 'dz__star'), r = s.getBoundingClientRect(); c.classList.add('fly'); c.style.left = (r.left - z.left) / f + 'px'; c.style.top = (r.top - z.top) / f + 'px'; c.style.width = c.style.height = r.width / f + 'px'; return c; }); pm.append(...fly);
           act.replaceChildren(); act.classList.remove('is-ask'); statAdd('luck', -L, '重掷'); SFX.cue('shake'); vibrate([12, 30, 24]);
           raw('poke', 700); X.hop(1); home(9); say(SAY.re, 1100); back();
           K.reset(); K.face && K.face(null); turn(L, 240);   // 先看清手里有什么，再烧掉
           const on = () => { hk = 1; heat(.2); foe(.8); me.st = 'wait'; rush = 0; taunt = now() + 2200; act.replaceChildren(btn('掷', () => cast(), 'sr')); };
-          /* 手里几颗就飞几颗，一起扑进去；最后一颗到，金色烧掉 */
+          /* 那颗星扑进骰子，一到就金色烧掉 */
           let left = fly.length; const w = p ? 200 : 340; fly.forEach((c, i) => later(i * 34, () => lob(c, q.x, q.y, w, .5, () => { c.remove(); hk = 1.2; SFX.play('tick', {v: .5}); if (--left) return; K.luck && K.luck(0, {burn: 1, ms: 600}); on(); later(700, () => me.st === 'wait' && !held && turn(20, 320)); if (p && me.dn) grab(me.dn); })));
           if (p) me.dn = p;
         }
         { const mv = g.move, up = g.up; g.move = p => { if (me.dn) me.dn = p; mv(p); }; g.up = p => { me.dn = null; up(p); }; }
 
         /* 开局后面还有两屏：把输赢那场的灯收掉，阿蓬和骰子还给我 */
-        const calm = () => { if (WIN.leave) { WIN.leave(); return; } const w = WIN.stage; if (!w || !w.live) return; const u = [w.U.dim, w.U.ka, w.U.kb, w.U.lit, w.scr.core, w.scr.veil, w.scr.beams, w.Pu.hers, w.Pu.on].filter(Boolean); w.sag = 0; w.tick = (t, dt) => { const k = Math.exp(-dt * 7); u.forEach(q => { q.value *= k; }); if (u[0].value < .02) w.free(); }; };
+        const calm = () => { if (WIN.leave) { WIN.leave(); return; } const w = WIN.stage; if (!w || !w.live) return; const u = [w.U.dim, w.U.ka, w.U.kb, w.U.lit, w.scr.core, w.scr.veil, w.Pu.hers, w.Pu.on].filter(Boolean); w.sag = 0; w.tick = (t, dt) => { const k = Math.exp(-dt * 7); u.forEach(q => { q.value *= k; }); if (u[0].value < .02) w.free(); }; };
 
         /* ---------- 交还给故事：路上那颗再飞回它原来那个字后面 ---------- */
         function out(r) {
@@ -1475,15 +1472,15 @@ const RUN = (() => {
 })();
 
 /* 分点（四套同一份）：三样各一颗会动的实心图形配一个数字，下面一根分三段的实心条，两根把手竖在交界。整块填满，不描边、不拼点。
-   图形和条的材质就是小程序 run-points/engine 的 solid.js、glyph.js，原样抄在 src/gem，一个字节不改 */
+   图形和条的材质就是小程序 run-points/engine 的 solid.js、glyph.js，原样抄在 src/solid，一个字节不改 */
 const SOLID = (() => {
-  const {TINT, mix} = GEM, G = 1.9, PAD = 4, mem = {}, mk = (w, hh) => h('canvas', {width: w, height: hh}), look = () => ph().dataset.look || 'stardust';
+  const {TINT, mix} = SOLIDM, G = 1.9, PAD = 4, mem = {}, mk = (w, hh) => h('canvas', {width: w, height: hh}), look = () => ph().dataset.look || 'stardust';
   /* 画到一块方画布上，px 是边长 */
-  const icon = (c, k, light, px) => { c.width = c.height = px; c.getContext('2d').drawImage(GEM.stamp(mk, k, look(), light, px), 0, 0); return c; };
+  const icon = (c, k, light, px) => { c.width = c.height = px; c.getContext('2d').drawImage(SOLIDM.stamp(mk, k, look(), light, px), 0, 0); return c; };
   /* 条里的一格，和小程序 run-points/engine/dust.js 的 cell 同一套：只要填的那几层，外面的光和影子不要，不然细缝会糊上；星尘、城市里面的亮压淡，不然看着像镶了边 */
   const tile = (k, light, w, hh, z) => { const L = look(), id = [k, light, w.toFixed(1), hh, z, L].join(); if (mem[id]) return mem[id];
-    const list = GEM.stack(k, L, light).filter(l => !l.w && l.d !== 'dot').map(l => /cyber|stardust/.test(L) && l.z && l.a ? {...l, a: l.a * .22} : l);
-    return mem[id] = GEM.print(mk, GEM.block(w / G, hh / G, Math.min(1.8, w / G * .3)), list, Math.round((w + 2 * PAD) * z), Math.round((hh + 2 * PAD) * z), G * z); };
+    const list = SOLIDM.stack(k, L, light).filter(l => !l.w && l.d !== 'dot').map(l => /cyber|stardust/.test(L) && l.z && l.a ? {...l, a: l.a * .22} : l);
+    return mem[id] = SOLIDM.print(mk, SOLIDM.block(w / G, hh / G, Math.min(1.8, w / G * .3)), list, Math.round((w + 2 * PAD) * z), Math.round((hh + 2 * PAD) * z), G * z); };
   /* w、hh 是一格多大，low 是顶到头那一下压扁多少，lit 亮多少 */
   const cell = (q, k, light, x, y, w, hh, z, low, lit) => { const c = tile(k, light, w, hh, z), s = (hh - low) / hh; q.drawImage(c, x - PAD, y + low / 2 - PAD * s, w + 2 * PAD, (hh + 2 * PAD) * s); if (lit > .02) { const a = q.globalAlpha; q.globalAlpha = a * lit; q.fillStyle = TINT[light ? 'light' : 'dark'][k][1]; q.beginPath(); q.roundRect(x, y + low / 2, w, hh - low, 3); q.fill(); q.globalAlpha = a; } };
   return {TINT, icon, cell, mix};
@@ -1512,7 +1509,7 @@ function SPLIT(r, x, v, quick) {
   /* 点数字加一：从最多的那一样里拿 */
   const plus = k => { if (!live) return; touch(); if (v[k] >= MAX[k]) { stuck = 0; puff[k] = 1; return vibrate(12); } const f = KS.filter(z => z !== k && v[z] > 0).sort((a, b) => v[b] - v[a])[0]; if (f) set({...v, [k]: v[k] + 1, [f]: v[f] - 1}); };
   const draw = () => { const a = HX(0), b = HX(1), hw = col.hp.offsetWidth / 2 || 52, G = Math.min(hw * 2 + 6, (W0 - 2 * hw) / 2), c = [(a - GAP / 2) / 2, (a + b) / 2, (b + GAP / 2 + W0) / 2]; c[0] = clamp(c[0], hw, W0 - hw - 2 * G); c[2] = clamp(c[2], hw + 2 * G, W0 - hw); c[1] = clamp(c[1], c[0] + G, c[2] - G);
-    KS.forEach((k, i) => { col[k].style.transform = `translateX(${c[i]}px)`; col[k].setAttribute('aria-label', NAME[k] + ' ' + v[k]); }); H.forEach((e, j) => { e.setAttribute('aria-valuenow', cut(j)); e.setAttribute('aria-valuetext', 'HP ' + v.hp + '，体力 ' + v.sta + '，幸运 ' + v.luck); if (hold !== j) e.style.left = HX(j) + 'px'; e.querySelector('.l').classList.toggle('no', !can(j, -1)); e.querySelector('.r').classList.toggle('no', !can(j, 1)); }); cells.forEach(m => { const k = kindOf(m.i); if (m.k && m.k !== k) m.f = 1; m.k = k; }); if (still) paint(0); };
+    KS.forEach((k, i) => { col[k].style.transform = `translateX(${c[i]}px)`; col[k].setAttribute('aria-label', NAME[k] + ' ' + v[k]); ic[k].classList.toggle('zero', !v[k]); }); H.forEach((e, j) => { e.setAttribute('aria-valuenow', cut(j)); e.setAttribute('aria-valuetext', 'HP ' + v.hp + '，体力 ' + v.sta + '，幸运 ' + v.luck); if (hold !== j) e.style.left = HX(j) + 'px'; e.querySelector('.l').classList.toggle('no', !can(j, -1)); e.querySelector('.r').classList.toggle('no', !can(j, 1)); }); cells.forEach(m => { const k = kindOf(m.i); if (m.k && m.k !== k) m.f = 1; m.k = k; }); if (still) paint(0); };
   const paint = dt => { q.setTransform(dpr, 0, 0, dpr, 0, 0); q.clearRect(0, 0, W0, BH); q.globalAlpha = 1 - gone; q.save(); q.beginPath(); q.rect(0, 0, W0 * grow, BH); q.clip(); cells.forEach(m => { const t = left(m.i); m.x = m.x == null || still ? t : Math.abs(t - m.x) < .3 ? t : m.x + (t - m.x) * (1 - Math.exp(-dt * 24)); m.f = m.f < .02 ? 0 : m.f * Math.exp(-dt * 9); const p = puff[m.k], y = p > 0 ? 4 * Math.sin(p * Math.PI) : 0; SOLID.cell(q, m.k, light, m.x + SEAM / 2, Y0, u - SEAM, CH, dpr, y, Math.max(m.f, p > 0 ? .35 * Math.sin(p * Math.PI) : 0)); }); q.restore(); KS.forEach(k => { puff[k] = Math.max(0, puff[k] - dt / .22); }); };
 
   x.foot.insertBefore(box, x.act); x.act.replaceChildren(); x.mid = 1; x.say(''); draw(); GLAD(x, quick, () => box.isConnected && !touched);
@@ -1598,58 +1595,14 @@ const OPENING = (() => {
   }
   /* 太少了走不动：从它那颗里分几点光给你，它的暗下去，你的数字涨上来 */
   function share(k, r, x, go) {
-    x.say('我分你 ' + k + ' 点。', 1900); x.raw('poke', 1000); let n = r.n, left = k; const a = x.rival && x.rival.at ? x.rival.at() : {x: 262, y: 380};
-    for (let i = 0; i < k; i++) x.later(260 + i * 130, () => { const s = h('i', {class: 'dz__sp'}); s.style.left = a.x + 'px'; s.style.top = a.y + 'px'; x.pm.append(s); const q = x.K.at ? x.K.at() : {x: 195, y: 520}; x.X.squash(-2.4); x.foe(.8 - .5 * (i + 1) / k); x.lob(s, q.x, q.y, 300, .5, () => { s.remove(); n++; left--; x.K.face && x.K.face(String(n), {ms: 90}); x.heat(1); vibrate(8); x.X.tone(330 + n * 30, .12, .1); if (!left) x.later(260, go); }); });
+    x.say('我分你 ' + k + ' 点。', 1900); x.raw('poke', 1000); let n = r.n, left = k;
+    for (let i = 0; i < k; i++) x.later(260 + i * 130, () => { x.X.squash(-2.4); x.foe(.8 - .5 * (i + 1) / k); x.later(300, () => { n++; left--; x.K.face && x.K.face(String(n), {ms: 90}); x.heat(1); vibrate(8); x.X.tone(330 + n * 30, .12, .1); if (!left) x.later(260, go); }); });
   }
   const split = quick => { if (!now || now.did) return; now.did = 1; const {r, x} = now; x.row.remove(); x.act.replaceChildren(); points(r, x, quick === 1); };
-  /* 一个图形里撒一把点：从那张小图标里挑，彼此离得尽量远，点少也认得出是心、是闪电、是星 */
-  const GLY = {}; const glyph = (k, m) => { const id = k + m; if (GLY[id]) return GLY[id]; const c = h('canvas', {width: 48, height: 48}), x = c.getContext('2d', {willReadFrequently: true}), d = STAT_IC[k].match(/ d="([^"]+)"/)[1]; x.scale(2, 2); x.fill(new Path2D(d)); const px = x.getImageData(0, 0, 48, 48).data, q = []; let a = 48, b = 0, e = 48, f = 0; for (let i = 0; i < 2304; i++) if (px[i * 4 + 3] > 120) { const u = i % 48, v = i / 48 | 0; q.push([u, v]); a = Math.min(a, u); b = Math.max(b, u); e = Math.min(e, v); f = Math.max(f, v); } const inQ = new Set(q.map(p => p[0] + p[1] * 48)), rim = q.filter(p => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(d => !inQ.has(p[0] + d[0] + (p[1] + d[1]) * 48))); const o = []; let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; while (o.length < m) { let best = null, bd = -1; const from = o.length < m * .66 ? rim : q; for (let i = 0; i < 40; i++) { const p = from[rnd() * from.length | 0]; let n = 1e9; for (const z of o) n = Math.min(n, (z[0] - p[0]) ** 2 + (z[1] - p[1]) ** 2); if (n > bd) { bd = n; best = p; } } o.push(best); } const s = Math.max(b - a, f - e); return GLY[id] = o.map(p => [(p[0] - (a + b) / 2) / s, (p[1] - (e + f) / 2) / s]); };
-  const TINT = {dark: {hp: ['#ff8d7e', '#ffe3dc'], sta: ['#f5c66a', '#fff1cf'], luck: ['#7fdca0', '#e2ffe9']}, light: {hp: ['#b23a2e', '#c9503f'], sta: ['#94660a', '#ad7c18'], luck: ['#1d7a45', '#2f9158']}};
-  const dotOf = (c, light, r) => { const n = Math.ceil(r * 2), q = h('canvas', {width: n * 2, height: n * 2}), x = q.getContext('2d'), g = x.createRadialGradient(n, n, 0, n, n, n); g.addColorStop(0, c[1]); g.addColorStop(light ? .42 : .22, c[light ? 0 : 1]); if (light) { g.addColorStop(.56, c[0]); g.addColorStop(.72, c[0] + '00'); } else { g.addColorStop(.34, c[0] + 'd0'); g.addColorStop(.6, c[0] + '30'); g.addColorStop(1, c[0] + '00'); } x.fillStyle = g; x.fillRect(0, 0, n * 2, n * 2); return q; };
-  /* 点数：骰子碎成光点，落下来排成一条。一点是一个小图形，心、闪电、星各归各的一段；手拨到哪儿，那儿的光点就散开，流过去，重新拼成另一样 */
+  /* 点数：骰子碎开，变成三样。画面和手都在 split.js */
   function points(r, x, quick) {
     x.pm.querySelectorAll('.dz__flat').forEach(e => e.remove());   /* 平面的那颗也收掉，台上只剩点数 */
-    const N = r.base, v = mine = quick && r.v ? {...r.v} : deal(N); return SPLIT(r, x, v, quick); const X = x.X, still = DICE.still() || !!x.bare, PW = x.pm.offsetWidth, bar = h('div', {class: 'dz__bar'}), nums = h('div', {class: 'dz__nums', 'data-noink': ''}), box = h('div', {class: 'dz__pts'}, nums, bar), W0 = Math.min(342, PW - 48), GAP = 42, u = Math.min((W0 - 2 * GAP) / N, 34), L0 = (W0 - N * u - 2 * GAP) / 2, out = {}, tagOf = {}, BH = 76, light = x.pm.dataset.tone === 'light', T = TINT[light ? 'light' : 'dark'];
-    KS.forEach(k => { const b = h('b'), s = h('span'); s.innerHTML = STAT_IC[k]; s.append(STAT_META[k].n.replace('值', '')); out[k] = b; b.style.color = light ? T[k][0] : T[k][1]; s.firstChild.style.fill = T[k][0]; tagOf[k] = h('div', {class: 'k-' + k}, b, s); if (!still) tagOf[k].style.opacity = 0; nums.append(tagOf[k]); });
-    let hold = null, touched = 0, sway = [0, 0];
-    const H = [0, 1].map(j => { const b = h('button', {role: 'slider', 'aria-label': j ? '体力和幸运之间' : 'HP 和体力之间', 'aria-valuemin': 0, 'aria-valuemax': N, onkeydown: e => { const d = /^Arrow(Right|Up)$/.test(e.key) ? 1 : /^Arrow(Left|Down)$/.test(e.key) ? -1 : 0; if (d) { e.preventDefault(); e.stopPropagation(); touched = 1; b.classList.add('kb'); mv(j, cut(j) + d); } }}); b.innerHTML = '<svg viewBox="0 0 44 76" aria-hidden="true"><path class="w" d="M11 33.500l-4 4.500 4 4.500M33 33.500l4 4.500-4 4.500"/><rect x="15" y="4" width="14" height="68" rx="7"/><path class="g" d="M20 32v12M24 32v12"/></svg>'; bar.append(b); return b; });
-    const cut = j => j ? v.hp + v.sta : v.hp, kindOf = i => i < v.hp ? 'hp' : i < v.hp + v.sta ? 'sta' : 'luck';
-    const mv = (j, p) => { const o = {...v}; let a = v.hp, b = v.hp + v.sta; if (j === 0) { a = clamp(p, Math.max(0, N - 15), Math.min(5, N)); b = clamp(b, a, a + 10); } else { b = clamp(p, N - 5, Math.min(N, 15)); a = clamp(a, Math.max(0, b - 10), Math.min(5, b)); } b = clamp(b, Math.max(a, N - 5), Math.min(N, a + 10)); a = clamp(a, b - 10, Math.min(5, b)); v.hp = a; v.sta = b - a; v.luck = N - b; if (KS.some(k => o[k] !== v[k])) { r.v = {...v}; STEPS.save(); X.tone(330 + p * 22, .03, .07); vibrate(5); } draw(); };
-    /* 数字站在自己那一段的正上方，跟着手走；两段挨得太近就互相让一让 */
-    const HX = [0, 0], draw = () => { const a = L0 + v.hp * u, b = L0 + GAP + (v.hp + v.sta) * u; HX[0] = a + GAP / 2; HX[1] = b + GAP / 2; const c = [(L0 + a) / 2, (a + GAP + b) / 2, (b + GAP + W0 - L0) / 2], G = Math.min(92, W0 / 3); c[0] = clamp(c[0], 34, W0 - 34 - 2 * G); c[2] = clamp(c[2], 34 + 2 * G, W0 - 34); c[1] = clamp(c[1], c[0] + G, c[2] - G); if (c[1] - c[0] < G) c[0] = c[1] - G;
-      KS.forEach((k, i) => { if (live) out[k].textContent = v[k]; tagOf[k].style.transform = `translateX(${c[i]}px) translateX(-50%)`; tagOf[k].classList.toggle('zero', live && !v[k]); }); H.forEach((e, j) => { e.setAttribute('aria-valuenow', cut(j)); e.setAttribute('aria-valuetext', 'HP ' + v.hp + '，体力 ' + v.sta + '，幸运 ' + v.luck); if (hold !== j) e.style.left = HX[j] + 'px'; }); grains.forEach(g => { const k = kindOf(g.i); if (g.k !== k) { const d = KS.indexOf(k) > KS.indexOf(g.k) ? 1 : -1; g.k = k; if (g.on === 2 && !still) { g.vx += -d * (60 + Math.random() * 120); g.vy -= 60 + Math.random() * 190; g.lag = Math.random() * .11; } } }); if (still) paint(0); };
-    /* ---------- 光点 ---------- */
-    const dpr = Math.min(2, window.devicePixelRatio || 1), cv = h('canvas', {class: 'dz__dust', 'aria-hidden': 'true'}), c2 = cv.getContext('2d'), GS = Math.min(30, u * 1.56), M = GS < 18 ? 26 : N > 14 ? 40 : 46, sr = Math.min(light ? 2.2 : 3.1, GS * .13), spr = {}; KS.forEach(k => { spr[k] = dotOf(T[k], light, sr * 2); }); const grains = []; let live = still, by = 0, bx = 0, CH0 = 0; const cnt = {hp: 0, sta: 0, luck: 0}, need = Array(N).fill(0);
-    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) grains.push({i, j, k: kindOf(i), x: 0, y: 0, vx: 0, vy: 0, on: 0, s: .75 + Math.random() * .5, f: Math.random() * 6.28, w: 170 + Math.random() * 120, lag: 0});
-    const home = g => { const q = glyph(g.k, M)[g.j], z = u < 26 ? 1 : 0, cx = L0 + (g.i + .5) * u + (g.i >= v.hp ? GAP : 0) + (g.i >= v.hp + v.sta ? GAP : 0), up = z ? (g.i % 2 ? 1 : -1) * Math.min(13, GS * .42) : 0; let px = cx + q[0] * GS, py = BH / 2 + up + q[1] * GS; H.forEach((_, n) => { const hx = (hold === n ? hx1 : HX[n]) + sway[n], d = px - hx; if (Math.abs(d) < 17) px += (d < 0 ? -1 : 1) * (17 - Math.abs(d)) * .8; }); return [bx + px, by + py]; }; let hx1 = 0;
-    x.foot.insertBefore(box, x.act); x.pm.append(cv);
-    const place = () => { const z = bar.getBoundingClientRect(), p = x.pm.getBoundingClientRect(), f = p.width / x.pm.offsetWidth; bx = (z.left - p.left) / f; by = (z.top - p.top) / f; CH0 = x.pm.offsetHeight; if (cv.width !== PW * dpr || cv.height !== CH0 * dpr) { cv.width = PW * dpr; cv.height = CH0 * dpr; } };
-    /* 亮纸上：每一个图形底下垫一个同色的实心，外面一圈深墨。颜色没动，靠这圈墨和纸分开 */
-    const INK = '#1a1008', SHP = {}, shape = k => { if (SHP[k]) return SHP[k]; const c = h('canvas', {width: 48, height: 48}), q = c.getContext('2d', {willReadFrequently: true}), P = new Path2D(STAT_IC[k].match(/ d="([^"]+)"/)[1]); q.scale(2, 2); q.fill(P); const d = q.getImageData(0, 0, 48, 48).data; let a = 48, b = 0, e = 48, f = 0; for (let i = 0; i < 2304; i++) if (d[i * 4 + 3] > 120) { a = Math.min(a, i % 48); b = Math.max(b, i % 48); e = Math.min(e, i / 48 | 0); f = Math.max(f, i / 48 | 0); } return SHP[k] = {P, x: (a + b + 1) / 4, y: (e + f + 1) / 4, s: Math.max(b - a, f - e) / 2}; };
-    const seal = Array(N).fill(0), inkIn = () => { if (!light) return; const z = u < 26 ? 1 : 0, wd = GS < 18 ? 1.7 : 2.2; for (const pass of [0, 1]) for (let i = 0; i < N; i++) { if (still) seal[i] = 1; else if (!pass && need[i] >= Math.ceil(M * .7)) seal[i] = Math.min(1, seal[i] + .09); if (!seal[i]) continue; const k = kindOf(i), S1 = shape(k), g = GS / S1.s; let cx = L0 + (i + .5) * u + (i >= v.hp ? GAP : 0) + (i >= v.hp + v.sta ? GAP : 0); if (hold != null) { const d = cx - hx1; if (Math.abs(d) < GS * .5 + 9) cx += (d < 0 ? -1 : 1) * (GS * .5 + 9 - Math.abs(d)); } c2.save(); c2.globalAlpha = seal[i] * (1 - gone); c2.translate(bx + cx, by + BH / 2 + (z ? (i % 2 ? 1 : -1) * Math.min(13, GS * .42) : 0)); c2.scale(g, g); c2.translate(-S1.x, -S1.y); c2.lineJoin = 'round'; if (!pass) { c2.strokeStyle = INK; c2.lineWidth = wd * 2 / g; c2.stroke(S1.P); } else { c2.fillStyle = T[k][0]; c2.fill(S1.P); } c2.restore(); } };
-    let gone = 0; function paint(t) { c2.setTransform(dpr, 0, 0, dpr, 0, 0); c2.clearRect(0, 0, PW, CH0); c2.globalCompositeOperation = light ? 'source-over' : 'lighter'; inkIn(); for (const g of grains) { if (!g.on) continue; if (still) { const q = home(g); g.x = q[0]; g.y = q[1]; } const a = (still ? 1 : .80 + .20 * Math.sin(t * 2.2 + g.f)) * (1 - gone), z = sr * g.s * (g.on === 1 ? 1.25 : 1); if (a <= .01) continue; c2.globalAlpha = a; c2.drawImage(spr[g.k], g.x - z, g.y - z, z * 2, z * 2); } c2.globalAlpha = 1; }
-    const hint = t => { if (touched || !live || still) { sway = sway.map(q => q * .8); return; } const p = (t - live0) % 4.2, w = p < 1.3 ? Math.sin(p / 1.3 * Math.PI * 2) * 9 * Math.sin(p / 1.3 * Math.PI) : 0; sway = [w, -w]; };   // 没人动它，把手自己左右挪一下给你看
-    let live0 = 0, leaveBtn0 = 0;
-    /* 两颗骰子：你的碎掉，它的收走。台上只剩它和这一条 */
-    const mineAt = x.K.at ? x.K.at() : {x: PW / 2, y: 520, r: 60}, kb = x.K.body, rb = x.rival && x.rival.body; x.cam(1.2, 0); const p1 = x.ground(x.HOME[0] - .4, 0); let mv0 = 1; const toMid = dt => { if (mv0 <= 0) return; mv0 -= dt; const k = 1 - Math.exp(-dt * 5); X.pos[0] += (p1[0] - X.pos[0]) * k; X.pos[1] += (p1[1] - X.pos[1]) * k; }; const hide = b => { if (b) { b.m.visible = false; b.gr.visible = false; } };
-    x.mid = 1; x.say(''); place(); draw(); GLAD(x, quick, () => cv.isConnected && !touched);
-    if (still) { hide(kb); hide(rb); X.pos[0] = p1[0]; X.pos[1] = p1[1]; grains.forEach(g => { g.on = 2; }); H.forEach(b => { b.style.opacity = 1; }); draw(); paint(0); }
-    else {
-      H.forEach(b => { b.style.opacity = 0; }); KS.forEach(k => { out[k].textContent = 0; tagOf[k].style.opacity = 0; }); let t = 0, t2 = 0, l = performance.now(), broke = 0, landed = 0; kb && kb.kick(1); x.heat(1); rb && ['lit', 'sm', 'fill', 'heat'].forEach(k => rb.want(k, 0, 10));
-      const smash = () => { broke = 1; hide(kb); const R = mineAt.r; grains.forEach(g => { const a = Math.random() * 6.283, q = Math.sqrt(Math.random()), f = Math.round(a / 6.283 * 10) / 10 * 6.283, sp = 90 + 330 * Math.random(); g.x = mineAt.x + Math.cos(a) * q * R * .9; g.y = mineAt.y + Math.sin(a) * q * R * .9; g.vx = Math.cos(f * .2 + a * .8) * sp; g.vy = Math.sin(f * .2 + a * .8) * sp * .8 - 130; g.on = 1; g.at = .20 + .56 * Math.pow(g.i / N, .85) + Math.random() * .12; g.g = null; }); SFX.play('crack', {v: .7}); vibrate(24); X.puff(x.K.pos.x, x.K.pos.z, 4); X.squash(-3); };
-      if (quick) { hide(kb); hide(rb); x.heat(0); X.pos[0] = p1[0]; X.pos[1] = p1[1]; broke = live = 1; live0 = l / 1000 + .5; KS.forEach(k => { tagOf[k].style.opacity = ''; }); H.forEach(b => { b.style.opacity = 1; }); draw(); grains.forEach(g => { const q = home(g); g.x = q[0]; g.y = q[1]; g.on = 2; need[g.i] = M; }); leaveBtn0 = 1; box.animate([{opacity: 0}, {opacity: 1}], {duration: 320, easing: 'ease-out'}); }
-      const step = () => { if (!cv.isConnected) return; const n = performance.now(), dt = Math.min(.034, (n - l) / 1000); l = n; t += dt; t2 += dt; toMid(dt); if (rb && rb.m.visible) { const k = 1 - ease(clamp((t2 - .05) / .3, 0, 1)); rb.m.scale.setScalar(Math.max(.001, rb.R * k)); if (k <= .01) hide(rb); } if (!broke && t > .13) { smash(); t = 0; broke = 1; } hint(n / 1000);
-        if (broke) for (const g of grains) { if (g.on === 1) { if (t < g.at) { g.vx *= Math.exp(-dt * 4.4); g.vy = g.vy * Math.exp(-dt * 4.4) + 60 * dt; g.x += g.vx * dt; g.y += g.vy * dt; } else { if (!g.g) g.g = [g.x, g.y, .34 + Math.random() * .12]; const q = home(g), m = clamp((t - g.at) / g.g[2], 0, 1), e = m * (2 - m) * .55 + m * m * .45; g.x = g.g[0] + (q[0] - g.g[0]) * e; g.y = g.g[1] + (q[1] - g.g[1]) * m * m; if (m >= 1) { g.on = 2; g.vx = g.vy = 0; if (++need[g.i] === Math.ceil(M * .7)) { landed++; const k = kindOf(g.i); out[k].textContent = ++cnt[k]; tagOf[k].style.opacity = ''; X.tone(330 + g.i * 22, .03, .05); vibrate(4); if (landed === N) { live = 1; KS.forEach(k => { tagOf[k].style.opacity = ''; }); live0 = n / 1000 + .5; draw(); H.forEach(b => { b.style.transition = 'opacity .2s'; b.style.opacity = 1; }); setTimeout(leaveBtn, 320); } } } } }
-          else if (g.on === 2) { if (g.lag > 0) { g.lag -= dt; g.x += g.vx * dt * .5; g.y += g.vy * dt * .5; continue; } const q = home(g), C = 2 * Math.sqrt(g.w) * .72; g.vx += ((q[0] - g.x) * g.w - g.vx * C) * dt; g.vy += ((q[1] - g.y) * g.w - g.vy * C) * dt; g.x += g.vx * dt; g.y += g.vy * dt; } }
-        if (sway[0] || sway[1]) H.forEach((e, j) => { e.style.transform = `translateX(${sway[j].toFixed(1)}px)`; }); if (broke) paint(n / 1000); requestAnimationFrame(step); }; requestAnimationFrame(step); }
-    /* ---------- 手 ---------- */
-    const px = e => { const q = bar.getBoundingClientRect(); return (e.clientX - q.left) / q.width * W0; }; let off = 0;
-    bar.addEventListener('pointerdown', e => { if (!live) return; e.preventDefault(); e.stopPropagation(); if (!touched) x.say(''); touched = 1; sway = [0, 0]; H.forEach(b => { b.style.transform = ''; }); const p = px(e); hold = Math.abs(p - HX[0]) <= Math.abs(p - HX[1]) ? 0 : 1; if (Math.abs(HX[0] - HX[1]) < GAP + 2) hold = p < (HX[0] + HX[1]) / 2 ? 0 : 1; off = Math.abs(p - HX[hold]) < 26 ? p - HX[hold] : 0; H.forEach(b => b.classList.remove('kb')); H[hold].classList.add('held'); H[hold].focus({preventScroll: true}); try { bar.setPointerCapture(e.pointerId); } catch (_) {} pull(p); });
-    const pull = p => { const j = hold; hx1 = clamp(p - off, L0, W0 - L0); mv(j, Math.round((hx1 - L0 - GAP * (j + .5)) / u)); hx1 = clamp(hx1, HX[j] - u * .62, HX[j] + u * .62); H[j].style.left = hx1 + 'px'; };
-    bar.addEventListener('pointermove', e => { if (hold != null) pull(px(e)); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => bar.addEventListener(n, () => { if (hold == null) return; H[hold].classList.remove('held'); hold = null; draw(); }));
-    /* 光点全落定、数字停住了，按钮才出来；在那以前那块地方是空的 */
-    const leaveBtn = () => { if (!cv.isConnected || x.me.cut) return; const go = x.btn('出发', () => { x.say(''); const s = ST(); KS.forEach(k => { s[k] = v[k]; }); r.v = {...v}; touched = 1; x.act.replaceChildren(); x.raw('poke', 900); X.hop(1); H.forEach(b => { b.style.opacity = 0; }); if (!still) { grains.forEach(g => { g.vy -= 260 + Math.random() * 260; g.lag = .4; }); x.tween(260, q => { gone = q; }); } x.later(260, () => x.close(r)); }, 'pri'); if (!still) go.classList.add('up'); x.act.replaceChildren(go); };
-    x.act.replaceChildren(); if (still || leaveBtn0) leaveBtn();
+    const N = r.base; mine = quick && r.v ? {...r.v} : deal(N); SPLIT(r, x, mine, quick);
   }
 
   return {resume: r => { again = r; }, prep, start, share: split, deal, points, clue, SAY};
@@ -1804,19 +1757,21 @@ const STAGE = (() => {
   const KIND = {stardust: 0, paper: 1, survival: 2, cyber: 3};
   const WXG = {storm: {wet: 1, rain: 1}, rain: {wet: .8, rain: .55}, snow: {snow: 1}, clear: {wet: .25, sun: 1}, fog: {wet: .45}}, TMG = {night: {neon: 1, wet: 1}, dusk: {neon: .7, wet: .6}, dawn: {neon: .7, wet: .7}, cloudy: {neon: .4, wet: .8}, day: {neon: .18, wet: .2}};
   const VSH = 'varying vec3 w;varying vec3 e;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;vec4 v=viewMatrix*q;e=v.xyz;gl_Position=projectionMatrix*v;}';
-  const FSH = `precision highp float;varying vec3 w;varying vec3 e;uniform float k,t,pool,da,wet,rain,snow,sun,neon,light,rise;uniform vec3 dc,lit,ink,ac,ac2;uniform vec2 p1,p2,o;uniform vec4 rp[4];uniform sampler2D tx,fx;uniform float hasTx,vf;uniform vec3 pb;
+  const FSH = `precision highp float;varying vec3 w;varying vec3 e;uniform float k,t,pool,da,wet,rain,snow,sun,neon,light,rise;uniform vec3 dc,lit,ink,ac,ac2;uniform vec2 p1,p2,o;uniform vec4 rp[4];uniform sampler2D tx,fx;uniform float hasTx,vf;uniform vec3 pb;uniform vec3 kC;uniform vec2 kO;${WIN.FRONT}
 float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}
 vec4 A=vec4(0.);void over(vec3 c,float a){a=clamp(a,0.,1.);A=vec4(mix(A.rgb*A.a,c,a),1.)*vec4(1.,1.,1.,a+A.a*(1.-a));if(A.a>.0001)A.rgb/=A.a;}
 float ln(float x,float wd){float f=abs(fract(x-.5)-.5),q=fwidth(x);return (1.-smoothstep(wd,wd+q*1.3,f))*clamp(wd*2.6/max(q,.0001),0.,1.);}
 float grain(vec2 p,float s,float r,float den,float sp){vec2 q=p*s,i=floor(q),f=fract(q)-.5;vec2 j=vec2(H(i+1.7),H(i+9.2))-.5;float b=H(i+4.4);if(b>den)return 0.;vec2 a=fwidth(q);float ax=max(r,a.x*.8),ay=max(r,a.y*.8);vec2 g=(f-j*.7)/vec2(ax,ay);return exp(-dot(g,g)*1.6)*clamp(r*r/(ax*ay)*3.,0.,1.)*(.55+.45*sin(t*sp+b*90.));}
 void main(){vec2 p=w.xz,c=p-o;float d=length(e),z=-e.z,sx=e.x/max(z,.1);
+/* 赢的那圈光走到这儿有多亮：wv.x 正在过，wv.y 过完留下的。每种材料自己决定光落在哪儿 */
+vec2 wv=kR.x>0.?ring(distance(p,kO)):vec2(0.);if(k>1.5)wv*=smoothstep(3.,20.,kR.x);float wl=wv.x+wv.y*.8;
 vec2 q1=(p-p1-vec2(0.,-1.6))/vec2(3.3,5.4),q2=(p-p2-vec2(0.,-3.))/vec2(9.,11.);float g1=exp(-dot(q1,q1)),g2=exp(-dot(q2,q2)),pl=max(g1,g2*.9);float far=1.;
 float rg=0.;for(int i=0;i<4;i++){float a=rp[i].z;if(a>=0.){float r=length(p-rp[i].xy),R=a*13.;rg+=rp[i].w*exp(-pow((r-R)/(.25+a*.9),2.))*(1.-a);}}
 if(k<.5){float D=clamp(pl*1.25+.16,0.,1.);float s=grain(p,1.1,.075,.55*D,1.1)*.9+grain(p+3.3,2.3,.10,.75*D,.7)*.62+grain(p+7.1,4.7,.13,.9*D,.4)*.38;over(lit,pl*pool);over(ink,clamp(s*(.5+pl*.75)*(1.+rg*3.),0.,.95)*far);over(ink,rg*.16*far);}
 else if(k<1.5){
 /* 纸本：一张压一张的手撕纸。每张有自己的明暗、折痕和折出来的面；撕开的边露出里面的长纤维，光从左边斜着照，边的右下有一道薄影 */
 vec2 u=vec2(c.x*62.2/410.+.5,c.y*62.2/864.);vec3 tx0=texture2D(tx,u).rgb;float D=max(1.,length(c+vec2(0.,-9.7))),pz=D*D/5788.,dark=1.-light;
-vec3 col=vec3(0.);float up=1.;
+vec3 col=vec3(0.);float up=1.,er=0.;
 /* 从最上面一张往下找，找到踩着的那张就停，上面几张的影子先记着 */
 for(int j=0;j<6;j++){int i=5-j;float fi=float(i),y0=i==0?99.:i==1?-3.2:i==2?-9.5:i==3?-19.:i==4?-33.:-52.,sl=i==1?.20:i==2?-.30:i==3?.16:i==4?-.12:.22;
 float tn=(N(vec2(p.x*.42+fi*9.,fi))-.5)*2.2+(N(vec2(p.x*1.7,fi*3.+1.))-.5)*.7+(N(vec2(p.x*7.,fi*5.))-.5)*.22*(1.+pz);
@@ -1831,21 +1786,27 @@ vec3 b=mix(pb,tx0,light>.5?.75:.25);b=light>.5?b*(.80+.26*tone)+cr*.10-wr*.035:(
 /* 撕边：里面的纸芯是浅的，毛的 */
 float w=2.6*pz+.07,fr=N(vec2(p.x*9.,s/pz*.35+fi))*.6+N(vec2(p.x*26.,fi))*.4,rim=i==0?0.:smoothstep(w*(.45+1.1*fr),w*(.05+.5*fr),s);
 b=mix(b,light>.5?min(vec3(1.),pb*1.10+.05):pb*1.2+vec3(.36,.31,.235),rim*(light>.5?.85:.72));if(i>0)b*=1.+.18*exp(-s/(9.*pz+.4));
-col=b*up;break;}
+er=i==0?0.:rim*1.1+.55*exp(-s/(5.*pz+.5));col=b*up;break;}
 /* 纤维：长的、弯的，近处看得清 */
 vec4 fb=texture2D(fx,c/vec2(8.6,12.));col=mix(col,fb.rgb/max(fb.a,.01),fb.a*(light>.5?.75:.62)*smoothstep(75.,16.,D));
 /* 斜光：左边亮，往右下暗 */
 col*=(light>.5?1.03:1.16)-(light>.5?.10:.34)*smoothstep(-.4,.45,sx);
 over(col,1.);over(lit,pl*pool*(light>.5?.8:.62)*(1.+.25*N(p*3.)));
+/* 光过来，先从每一层撕开的边里透出来，再漫到这一层面上 */
+float el=er*(wv.x*1.5+wv.y*1.1);over(mix(kC,vec3(1.,.97,.84),.35*clamp(er,0.,1.)),el*(light>.5?.85:.36));if(light>.5)over(kC,wl*.34);
 /* 阿蓬踩在纸上：脚底一块实影，顺着光往右下拖一条薄影 */
 vec2 f0=(p-p2-vec2(.2,.35))/vec2(3.6,1.3),f1=(p-p2-vec2(2.6,1.7))/vec2(4.6,2.3);over(vec3(.05,.025,0.),max(exp(-dot(f0,f0)*1.2)*.62,exp(-dot(f1,f1)*1.3)*.34)*(light>.5?.62:.9));}
 else if(k<2.5){float n=N(p*.22)*.6+N(p*.55+4.)*.4,pd=smoothstep(.42,.62,n)*wet;over(vec3(0.02,.03,.05),(1.-pd)*(.20*wet+.05)*far);float gl=N(vec2(sx*26.+N(p*.9)*1.3,z*.10))*N(vec2(sx*9.,z*.5+t*.12));over(ink,pd*(.01+.20*gl)*far);
+/* 火光：干的地方只沾一点，水洼里整片映着，拉成竖的一条条 */
+float fw=wl*(.05+pd*(.13+.8*gl));
 if(snow>.01){float ee=.35,m=N(p*.17)*.65+N(p*.42)*.35,mx=N(p*.17+vec2(ee*.17,0.))*.65+N(p*.42+vec2(ee*.42,0.))*.35-m,mz=N(p*.17+vec2(0.,ee*.17))*.65+N(p*.42+vec2(0.,ee*.42))*.35-m;float L=clamp(.5+(mx*-7.+mz*6.),0.,1.);over(vec3(.93,.96,1.),snow*(.01+.19*L)*far);over(vec3(.10,.17,.28),snow*(1.-L)*.26*far);over(vec3(1.),snow*grain(p,3.1,.07,.18,2.)*far);}
 if(sun>.01){float sh=smoothstep(.40,.60,N(p*.13+vec2(t*.02,0.))*.6+N(p*.31+7.)*.4),gr=N(p*5.)*.5+N(p*11.)*.5;over(vec3(.03,.07,.16),sun*sh*.20*far);over(vec3(1.,.95,.84),sun*((1.-sh)*.09+.05*gr)*far+sun*.15*smoothstep(-.35,.5,sx)*smoothstep(14.,60.,z)*far);}
 if(rain>.01){for(int i=0;i<2;i++){float s=i==0?.95:1.7;vec2 q=p*s+float(i)*5.,ic=floor(q),f=fract(q)-.5;float r0=H(ic+3.),ph=fract(t*(.75+r0*.5)+r0*7.);vec2 j=(vec2(H(ic+floor(t*(.75+r0*.5)+r0*7.)),H(ic+8.+floor(t*(.75+r0*.5)+r0*7.)))-.5)*.5;float r=length(f-j),wd=.018+fwidth(r)*.8;over(ink,rain*exp(-pow((r-ph*.34)/wd,2.))*(1.-ph)*.36*far);}}
-over(lit,pl*pool);over(ink,clamp(rg,0.,1.)*.5*far);}
+over(lit,pl*pool);over(mix(kC,vec3(1.,.86,.6),.4*gl),min(fw,.5)*far);over(ink,clamp(rg,0.,1.)*.5*far);}
 else{float r=floor(p.y/3.1);vec2 q=vec2(p.x/4.6+mod(r,2.)*.5,p.y/3.1);float h=H(vec2(floor(q.x),r));float jx=ln(q.x,.011),jy=ln(q.y,.016),j=max(jx,jy);over(vec3(0.),(.06+.20*h)*far*.7);over(ink,.018*h*far);over(ink,(ln(q.x+.018,.008)+ln(q.y+.03,.010))*.07*(1.-j)*far);over(vec3(0.),j*.55*far);
-float dist=N(p*1.7)*.05+h*.02;float s1=N(vec2((sx+dist)*15.+3.,1.)),s2=N(vec2((sx+dist)*11.+31.,4.));float br=.35+.65*N(vec2(p.x*.7,p.y*.9)),fa=smoothstep(16.,60.,z)*far;over(ac,neon*pow(s1,5.)*1.7*br*fa*(1.-j*.6)*(.25+.75*wet));over(ac2,neon*pow(s2,5.)*1.7*br*fa*(1.-j*.6)*(.25+.75*wet));over(lit,pl*pool);over(mix(ac,vec3(1.),.4),clamp(rg,0.,1.)*.42*far*(1.-j));}
+float dist=N(p*1.7)*.05+h*.02;float s1=N(vec2((sx+dist)*15.+3.,1.)),s2=N(vec2((sx+dist)*11.+31.,4.));float br=.35+.65*N(vec2(p.x*.7,p.y*.9)),fa=smoothstep(16.,60.,z)*far;over(ac,neon*pow(s1,5.)*1.7*br*fa*(1.-j*.6)*(.25+.75*wet));over(ac2,neon*pow(s2,5.)*1.7*br*fa*(1.-j*.6)*(.25+.75*wet));over(lit,pl*pool);over(mix(ac,vec3(1.),.4),clamp(rg,0.,1.)*.42*far*(1.-j));
+/* 霓虹：先顺着砖缝走，亮成一条条线，缝边晕开一点；湿的砖面上拉出竖的倒影 */
+if(kR.x>0.){float jg=max(exp(-abs(fract(q.x-.5)-.5)*26.),exp(-abs(fract(q.y-.5)-.5)*17.)),st=N(vec2((sx+dist)*24.,z*.12))*N(vec2((sx+dist)*8.+5.,z*.4));over(kC,wl*(jg*.15+st*(.25+.75*wet)*.42)*far);over(mix(kC,vec3(1.),.2),min(1.,wl*1.3)*j*.34*far);}}
 over(dc,min(1.,g1*1.25)*da);A.a*=rise;gl_FragColor=A;}`;
   const TEX = {}; let X = null, G3 = null;
   /* 纸本：地面用的就是故事那张纸（连红格一起），按倒下去以后的大小铺开 */
@@ -1896,13 +1857,16 @@ c=mix(c,bg,(k<.5?.66:k<1.5?.40:.12)*(light>.5?.9:1.));c=mix(c,bg,smoothstep(12.,
   function floor(sc, K, host, act) {
     const g = sc.children.find(m => m.isMesh && m.renderOrder === -10); if (!g) return; const L = look(), W = world(), m = L === 'survival' ? WXG[W ? W.weather : WEATHER_OF[pal()]] || WXG.rain : L === 'cyber' ? TMG[W ? W.time : TIME_OF[pal()]] || TMG.night : {}, ink = K.ink, f = n => ({value: m[n] || 0});
     const lit = K.b ? [255, 252, 244] : L === 'paper' ? [255, 206, 138] : L === 'survival' ? mix(ink, [190, 210, 235], .5) : L === 'cyber' ? mix(rgb(css('--ink')), rgb(css('--acc2')), .3) : mix(ink, rgb(css('--acc')), .5);
-    const u = {k: {value: KIND[L] == null ? 1 : KIND[L]}, t: {value: 0}, pool: {value: K.b ? .22 : L === 'survival' ? .22 : L === 'cyber' ? .22 : .27}, da: {value: 0}, dc: v3(K.low), wet: f('wet'), rain: f('rain'), snow: f('snow'), sun: f('sun'), neon: f('neon'), light: {value: K.b ? 1 : 0}, rise: {value: 1}, lit: v3(lit), ink: v3(L === 'survival' && K.b ? [255, 255, 255] : ink), ac: v3(rgb(css('--acc'))), ac2: v3(rgb(css('--acc2'))), p1: {value: new T3.Vector2(0, -29)}, p2: {value: new T3.Vector2(-6, -54)}, o: {value: new T3.Vector2(0, -15)}, rp: {value: [0, 1, 2, 3].map(() => new T3.Vector4(0, 0, -1, 0))}, tx: {value: L === 'paper' ? paperTex() : null}, fx: {value: L === 'paper' ? fibreTex() : null}, pb: v3((PAPER[pal()] || PAPER.white).base), bg: v3(K.top), dim: {value: 0}, hasTx: {value: L === 'paper' ? 1 : 0}, vf: {value: L === 'paper' && (PAPER[pal()] || {}).ruled ? 0 : .6}};
+    const u = {k: {value: KIND[L] == null ? 1 : KIND[L]}, t: {value: 0}, pool: {value: K.b ? .22 : L === 'survival' ? .22 : L === 'cyber' ? .22 : .27}, da: {value: 0}, dc: v3(K.low), wet: f('wet'), rain: f('rain'), snow: f('snow'), sun: f('sun'), neon: f('neon'), light: {value: K.b ? 1 : 0}, rise: {value: 1}, kR: {value: new T3.Vector2()}, kT: {value: 0}, kA: {value: 0}, kC: {value: new T3.Vector3()}, kO: {value: new T3.Vector2()}, lit: v3(lit), ink: v3(L === 'survival' && K.b ? [255, 255, 255] : ink), ac: v3(rgb(css('--acc'))), ac2: v3(rgb(css('--acc2'))), p1: {value: new T3.Vector2(0, -29)}, p2: {value: new T3.Vector2(-6, -54)}, o: {value: new T3.Vector2(0, -15)}, rp: {value: [0, 1, 2, 3].map(() => new T3.Vector4(0, 0, -1, 0))}, tx: {value: L === 'paper' ? paperTex() : null}, fx: {value: L === 'paper' ? fibreTex() : null}, pb: v3((PAPER[pal()] || PAPER.white).base), bg: v3(K.top), dim: {value: 0}, hasTx: {value: L === 'paper' ? 1 : 0}, vf: {value: L === 'paper' && (PAPER[pal()] || {}).ruled ? 0 : .6}};
     g.material.dispose(); g.material = new T3.ShaderMaterial({uniforms: u, transparent: true, depthWrite: false, extensions: {derivatives: true}, vertexShader: VSH, fragmentShader: FSH});
     const tw = L === 'paper' ? town(sc, W, u) : null;
     /* 湿地上有阿蓬的倒影 */
-    let pm = null, ref = null; if (m.wet > .3) { sc.traverse(o => { if (o.isMesh && o.material.map && o.material.map.image === act.cv) pm = o; }); if (pm) { const mt = new T3.ShaderMaterial({uniforms: {m: {value: pm.material.map}, a: {value: .34 * m.wet}, t: u.t}, transparent: true, depthTest: false, depthWrite: false, side: T3.DoubleSide, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;uniform sampler2D m;uniform float a,t;void main(){vec2 q=(v*560.-vec2(40.,26.))/vec2(480.,508.);if(q.y<0.)discard;float h=min(q.y,1.);vec4 c=texture2D(m,v+vec2(sin(q.y*46.+t*1.7)*.01029*h,0.),h*2.);gl_FragColor=vec4(c.rgb,c.a*a*pow(1.-h,1.5)*smoothstep(0.,.05,v.x)*smoothstep(1.,.95,v.x));}'}); ref = new T3.Mesh(pm.geometry, mt); ref.renderOrder = -6; ref.frustumCulled = false; pm.parent.add(ref); } }
+    let pm = null, ref = null; if (m.wet > .3) { sc.traverse(o => { if (o.isMesh && o.material.map && o.material.map.image === act.cv) pm = o; }); if (pm) { const mt = new T3.ShaderMaterial({uniforms: {m: {value: pm.material.map}, wv: {value: 0}, kC: u.kC, a: {value: .34 * m.wet}, t: u.t}, transparent: true, depthTest: false, depthWrite: false, side: T3.DoubleSide, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;uniform sampler2D m;uniform float a,t,wv;uniform vec3 kC;void main(){vec2 q=(v*560.-vec2(40.,26.))/vec2(480.,508.);if(q.y<0.)discard;float h=min(q.y,1.);vec4 c=texture2D(m,v+vec2(sin(q.y*46.+t*1.7)*.01029*h,0.),h*2.);c.rgb*=1.+kC*wv*.25;gl_FragColor=vec4(c.rgb,c.a*a*(1.+wv*.35)*pow(1.-h,1.5)*smoothstep(0.,.05,v.x)*smoothstep(1.,.95,v.x));}'}); ref = new T3.Mesh(pm.geometry, mt); ref.renderOrder = -6; ref.frustumCulled = false; pm.parent.add(ref); } }
     const st = G3 = {u, host, K, ripple(x, z, v) { const s = u.rp.value; st.i = ((st.i || 0) + 1) % 4; s[st.i].set(x, z, 0, v); }}; let last = 0, py = 9, dn = 0, x0 = null, da = 0, seen = 0, hid = false;
     g.onBeforeRender = (R, s, cam) => { const n = performance.now(), dt = Math.min(.05, (n - (last || n)) / 1000); last = n; if (on) calm(W); u.t.value = n / 1000 % 900; const e = 1 - Math.exp(-dt * 6), toy = X && X.toy; if (!x0) { x0 = 1; u.o.value.set(cam.position.x, cam.position.z - 9.7); if (tw) tw.position.set(cam.position.x, 0, cam.position.z); }
+      { const s = WIN.stage, k = s && s.live && s.Gu; if (k) { u.kR.value.copy(k.kR.value); u.kT.value = k.kT.value; u.kA.value = k.kA.value; const c = k.cR.value; u.kC.value.set(c.r, c.g, c.b); u.kO.value.set(k.A.value.x, k.A.value.z); } else u.kR.value.set(0, 0);
+        /* 光过它脚边，倒影跟着亮一下，再慢慢退 */
+        if (ref) { const R = u.kR.value, D = Math.hypot(u.p2.value.x - u.kO.value.x, u.p2.value.y - u.kO.value.y), b = r => { const w = 2.2 + r * .26, q = (D - r) / w; return r > 0 ? Math.exp(-q * q * (q > 0 ? 2.6 : .9)) : 0; }; ref.material.uniforms.wv.value = R.x > 0 ? u.kA.value * Math.min(1, b(R.x) + b(R.y) + (R.x > D ? .5 * Math.exp(-u.kT.value * 1.15) : 0)) : 0; } }
       if (tw) { const s = WIN.stage; u.dim.value = s ? clamp(s.U.dim.value * 1.05, 0, .85) : 0; }
       if (toy && toy.m) hid = !toy.m.visible;   /* 骰子碎了以后才松手的，脚下那块补色也不许再回来 */ u.da.value += ((hid ? 0 : da) - u.da.value) * e; if (toy && toy.m && !seen && DICE.cur && DICE.cur.st === 'wait') { seen = 1; const m = toy.m, old = m.onAfterRender; let n0 = 0; m.onAfterRender = function (R, s, cam) { old && old.apply(this, arguments); if (++n0 < 12) return; m.onAfterRender = old; const d = look1(R, m, cam), k = DICE.cur && DICE.cur.die; k && k.seen && k.seen(); if (d == null) return; const w = under(K, lit, u.pool.value, d); st.die = [d, w.a]; if (w.a) { u.dc.value.set(...w.c.map(v => v / 255)); da = w.a; } }; }
       if (toy && toy.m) { const q = toy.m.position, vis = toy.m.visible, y = q.y; if (vis) { u.p1.value.x += (q.x - u.p1.value.x) * e; u.p1.value.y += (q.z - u.p1.value.y) * e; const v = (py - y) / Math.max(dt, .008); if (dn > 2.5 && v <= 0) st.ripple(q.x, q.z, clamp(dn / 24, .25, 1)); dn = v > 0 ? v : 0; py = y; } }
@@ -2041,44 +2005,23 @@ const HEAVEN = (() => {
 })();
 
 /* 看得见的后果：扣一点 HP、只剩 1、一次答对得一颗星、掷出 20。哪种题都走这里，题自己不用管。
-   图形和怎么裂都在 hp.js：四套是四种材质，整块实心，裂成两半。得到就是失去倒着放。 */
+   图形和怎么裂都在 hp.js：四套是四种材质，整块实心。只有顶上这一颗在演，题目上不再另放一颗。 */
 const FEEL = (() => {
-  const SX = 230, SY = 142, BIG = 5, SMALL = {hp: 34 / GEM.BOX, luck: 24 / GEM.BOX, sta: 24 / GEM.BOX}, TAU = Math.PI * 2;
-  const look = HPX.look, ez = t => 1 - Math.pow(1 - t, 3), io = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-  const DUR = {stardust: 1150, paper: 1500, survival: 1500, cyber: 1400};
-
-  let cv = null, jobs = [], raf = 0;
-  const run = (ms, draw, end) => { if (!cv || !cv.isConnected) { cv = h('canvas', {class: 'fl-c', width: 780, height: 1688, 'aria-hidden': 'true'}); ph().append(cv); } jobs.push({t0: performance.now(), ms: ms * API.slow, draw, end}); if (!raf) raf = requestAnimationFrame(tick); };
-  function tick(n) { raf = 0; const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 390, 844); const done = []; jobs = jobs.filter(j => { const t = clamp((n - j.t0) / j.ms, 0, 1); if (t < 1) { c.save(); j.draw(c, t); c.restore(); return true; } done.push(j); return false; }); done.forEach(j => j.end && j.end()); if (jobs.length) { if (!raf) raf = requestAnimationFrame(tick); } else if (cv) { cv.remove(); cv = null; } }
-
   let row = null, rt = 0;
   const X = () => JN.X && JN.X(), inkOf = () => { const x = X(); return !x ? HPX.inkOf(SCR) : /-dot$/.test(x.kind.id) ? getComputedStyle(x.root.querySelector('.jn-h')).color : x.C.ink; };
-  /* 只在变的那一刻出来：HP 是一颗心配「HP 4/5」，幸运是一排实心的星。HP 只剩 1 时留着，一直跳到这道题做完 */
-  function strip(k, n) { clearTimeout(rt); row && row.remove(); const x = X(), r = row = h('div', {class: 'fl is-' + k, role: 'status'}), ink = inkOf(), lt = r._lt = HPX.light(ink); if (k === 'hp') { r._c = HPX.chip({k, n, max: ST().hpMax, ink}); r.append(r._c.el); } else for (let i = 0; i < 5; i++) r.append(h('i', {class: i < n ? '' : 'off'}, HPX.el(k, 24, lt, '', 'on'), HPX.el(k, 24, lt, 'dim', 'no'))); (x ? x.root : ph()).append(r); if (!DICE.still()) r.animate([{opacity: 0, transform: 'translateY(-10px)'}, {opacity: 1, transform: 'none'}], {duration: 200, easing: 'ease-out'}); return r; }
+  /* 只在变的那一刻出来：一颗图形配「HP 4/5」「幸运 3/5」。HP 只剩 1 时留着，一直跳到这道题做完 */
+  function strip(k, n) { clearTimeout(rt); row && row.remove(); const x = X(), r = row = h('div', {class: 'fl'}); r._c = HPX.chip({k, n, max: ST()[STAT_META[k].max], ink: inkOf(), big: 1}); r.append(r._c.el); (x ? x.root : ph()).append(r); if (!DICE.still()) r.animate([{opacity: 0, transform: 'translateY(-10px)'}, {opacity: 1, transform: 'none'}], {duration: 200, easing: 'ease-out'}); return r; }
   const gone = (r, ms) => { rt = setTimeout(() => { r.classList.add('bye'); setTimeout(() => r.remove(), 320); if (row === r) row = null; }, ms); };
-  const slot = (r, i) => { const q = JN.u.rect(r._c ? r._c.heart : r.children[i]); return [q.x + q.w / 2, q.y + q.h / 2]; };
-
   function hit(a, el) { const e = h('i', {class: 'fl-h'}); ph().append(e); setTimeout(() => e.remove(), 620); if (!el && X()) return; /* 题里答错只有红边，整屏不晃 */ el = el || SCR; if (DICE.still() || !el) return; el.animate([0, -1, .85, -.55, .3, 0].map((v, i) => ({translate: v * a + 'px ' + (i % 2 ? .3 : -.3) * v * a + 'px'})), {duration: 300, easing: 'ease-out'}); }
 
+  /* 顶上那一颗自己演：红一下，0.33 秒后放大、裂开、合上，数字翻下去，缩回来 */
   function lose(v0, v1) {
-    const x = X(), still = DICE.still(); hit(8); vibrate([30, 30, 60]); SFX.cue('no'); if (!x) return still || brk(195, 300, false, null);
-    const r = strip('hp', v0); const end = () => v1 === 1 ? r.classList.add('last') : gone(r, 900);
-    if (still) { r._c.to(v1); return end(); }
-    const S = SMALL.hp; setTimeout(() => { if (!r.isConnected) return; const [sx, sy] = slot(r); r._c.to(v1); run(260, (c, t) => { const u = ez(t); HPX.draw(c, 'hp', sx + (SX - sx) * u, sy + (SY - sy) * u, S + (BIG - S) * u, r._lt); }, () => brk(SX, SY, r._lt, end)); }, 330);
+    const still = DICE.still(), r = strip('hp', v0), act = () => { if (!r.isConnected) return; r._c.to(v1); SFX.cue('lose'); v1 === 1 ? r.classList.add('last') : gone(r, (still ? 0 : HPX.LONG) + 900); };
+    hit(8); vibrate([30, 30, 60]); SFX.cue('no'); if (still) return act(); setTimeout(() => { vibrate(40); act(); }, 330);
   }
-  function brk(x, y, lt, end) { const L = look(), q = X() && X().root; q && (q.classList.add('fl-q'), setTimeout(() => q.classList.remove('fl-q'), DUR[L] * .6 * API.slow)); SFX.cue('lose'); vibrate(40); run(DUR[L], (c, t) => HPX.crack(c, 'hp', t, x, y, BIG, lt), end); }
+  function gain(k, v0, v1) { const r = strip(k, v0); r._c.to(v1); vibrate(16); SFX.cue('gain'); if (v1 > 1 || k !== 'hp') gone(r, 1500); }
 
-  /* 得到：同一种材料倒着放，拼好了落回那一排 */
-  function gain(k, v0, v1, at) {
-    const r = strip(k, v0), i = v1 - 1, e = r.children[i], full = v0 === v1, S = SMALL[k]; if (!r._c) r.setAttribute('aria-label', '幸运 ' + v1); const end = () => { if (r._c) r._c.to(v1); else e.classList.remove('off'); vibrate(16); SFX.cue('gain'); if (!r._c && !DICE.still()) e.animate([{transform: 'scale(1.7)'}, {transform: 'scale(.9)', offset: .6}, {transform: 'none'}], {duration: 340, easing: 'ease-out'}); if (v1 > 1 || k !== 'hp') gone(r, 1500); };
-    if (DICE.still() || full) return end(); const L = look(), [x, y] = at || [SX, SY];
-    run(DUR[L] * .62, (c, t) => HPX.crack(c, k, 1 - io(t), x, y, BIG, r._lt), () => { const [sx, sy] = slot(r, i); run(280, (c, t) => { const u = io(t); HPX.draw(c, k, x + (sx - x) * u, y + (sy - y) * u, BIG + (S - BIG) * u, r._lt); }, end); });
-  }
-  /* 掷出 20：二十道光，一面一道 */
-  function nova(x, y, col) { if (DICE.still()) return; const L = look(); run(900, (c, t) => { const e = ez(t); c.strokeStyle = c.fillStyle = col; c.globalAlpha = 1 - t * t; c.lineCap = L === 'paper' ? 'butt' : 'round'; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU - Math.PI / 2, r0 = 70 + 250 * e * e, r1 = 70 + 330 * e, p = [Math.cos(a), Math.sin(a)]; if (L === 'stardust') { for (let j = 0; j < 5; j++) { const r = r0 + (r1 - r0) * j / 4; c.beginPath(); c.arc(x + p[0] * r, y + p[1] * r, 2.6 - j * .4, 0, TAU); c.fill(); } } else { c.lineWidth = L === 'paper' ? 7 : 3; if (L === 'cyber') { c.shadowColor = col; c.shadowBlur = 14; } c.beginPath(); c.moveTo(x + p[0] * r0, y + p[1] * r0); c.lineTo(x + p[0] * r1, y + p[1] * r1); c.stroke(); } } }); }
-
-  /* slow 只给截图检查用：放慢几倍 */
-  const API = {lose, gain, hit, nova, slow: 1};
+  const API = {lose, gain, hit};
 
   /* 接到规则上 */
   const _sa = statAdd; statAdd = function (k, d, why) { const v0 = ST()[k], q = _sa.apply(this, arguments); if (k === 'hp' && q < 0) lose(v0, v0 + q); else if (k === 'hp' && q > 0 && X() && !HEAL.on) gain('hp', v0, v0 + q); return q; };
@@ -2148,7 +2091,7 @@ const HEAL = (() => {
   let cur = null, sensor = 0;
 
   /* 地上的一颗：整块实心。还没撞够的那截压暗，撞一下亮起一截；撞到的那一刻整颗白一下 */
-  const orb = (c, q, k, s, lt) => { const z = GEM.BOX * s, H = GEM.LONG * s; if (q.u < .995) HPX.draw(c, k, 0, 0, s, lt, 'dim'); if (q.u > .005) { c.save(); if (q.u < .995) { c.beginPath(); c.rect(-z / 2, H / 2 - H * q.u, z, z); c.clip(); } HPX.draw(c, k, 0, 0, s, lt); c.restore(); } if (q.k > .02) { const a = c.globalAlpha; c.globalAlpha = a * Math.min(.85, q.k); HPX.draw(c, k, 0, 0, s, lt, 'lit'); c.globalAlpha = a; } };
+  const orb = (c, q, k, s, lt) => { const z = SOLIDM.BOX * s, H = SOLIDM.LONG * s; if (q.u < .995) HPX.draw(c, k, 0, 0, s, lt, 'dim'); if (q.u > .005) { c.save(); if (q.u < .995) { c.beginPath(); c.rect(-z / 2, H / 2 - H * q.u, z, z); c.clip(); } HPX.draw(c, k, 0, 0, s, lt); c.restore(); } if (q.k > .02) { const a = c.globalAlpha; c.globalAlpha = a * Math.min(.85, q.k); HPX.draw(c, k, 0, 0, s, lt, 'lit'); c.globalAlpha = a; } };
   /* 球拖的尾巴：一整条，越往后越细越淡 */
   const tail = (c, q, ink) => { const n = q.length; if (n < 3) return; const L = [], R1 = []; for (let i = 0; i < n; i++) { const a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1, w = R * .8 * i / n; L.push([q[i][0] - dy / m * w, q[i][1] + dx / m * w]); R1.unshift([q[i][0] + dy / m * w, q[i][1] - dx / m * w]); } const G1 = c.createLinearGradient(q[0][0], q[0][1], q[n - 1][0], q[n - 1][1]); G1.addColorStop(0, 'transparent'); G1.addColorStop(1, ink); c.globalAlpha = .26; c.fillStyle = Math.hypot(q[0][0] - q[n - 1][0], q[0][1] - q[n - 1][1]) < 2 ? 'transparent' : G1; c.beginPath(); L.concat(R1).forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); };
 
@@ -2193,7 +2136,7 @@ const HEAL = (() => {
     }
     function draw(now) {
       g.setTransform(2 * U, 0, 0, 2 * U, 0, 0); g.clearRect(0, 0, w, hh);
-      T.forEach((q, i) => { if (q.gone) return; const e = ez(clamp((now - t0 - q.born) / 420, 0, 1)); if (e <= 0) return; g.save(); let x = q.x, y = q.y, z = s; if (q.f) { const u = q.f * q.f * (3 - 2 * q.f), r = JN.u.rect(chip.heart); x += ((r.x + r.w / 2 - O[0]) / U - x) * u; y += ((r.y + r.h / 2 - O[1]) / U - y) * u; z += (34 / GEM.BOX - z) * u; } g.translate(x, y); const kk = 1 + q.k * .12; g.scale(kk * (.6 + .4 * e), kk * (.6 + .4 * e)); g.globalAlpha = e; orb(g, q, k, z, lt); g.restore(); });
+      T.forEach((q, i) => { if (q.gone) return; const e = ez(clamp((now - t0 - q.born) / 420, 0, 1)); if (e <= 0) return; g.save(); let x = q.x, y = q.y, z = s; if (q.f) { const u = q.f * q.f * (3 - 2 * q.f), r = JN.u.rect(chip.heart); x += ((r.x + r.w / 2 - O[0]) / U - x) * u; y += ((r.y + r.h / 2 - O[1]) / U - y) * u; z += (34 / SOLIDM.BOX - z) * u; } g.translate(x, y); const kk = 1 + q.k * .12; g.scale(kk * (.6 + .4 * e), kk * (.6 + .4 * e)); g.globalAlpha = e; orb(g, q, k, z, lt); g.restore(); });
       g.save(); tail(g, tr, ink); g.restore(); rings.forEach(r => { g.save(); g.globalAlpha = (1 - r.t) * .7 * Math.min(1, .4 + r.v); g.strokeStyle = ink; g.lineWidth = 2.4 * (1 - r.t); g.beginPath(); g.arc(r.x, r.y, 8 + (22 + 46 * r.v) * ez(r.t), 0, TAU); g.stroke(); g.restore(); });
       const v = Math.hypot(b.vx, b.vy), st = Math.min(.22, v / 6500), z = face._z; g.save(); g.translate(b.x, b.y); if (b.sq > .02) { g.rotate(b.sa); g.scale(1 - b.sq, 1 + b.sq * .7); g.rotate(-b.sa); } else if (st > .03) { const a = Math.atan2(b.vy, b.vx); g.rotate(a); g.scale(1 + st, 1 - st * .7); g.rotate(-a); } g.rotate(b.r); g.drawImage(face, -z / 2, -z / 2, z, z); g.restore();
     }

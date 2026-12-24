@@ -32,7 +32,7 @@ const GUIDE = (() => {
   const line = (pm, shake, mid) => { const e = h('p', {class: 'dz__lead dz__how' + (mid ? ' mid' : ''), role: 'status', 'data-noink': ''}); if (shake || mid) e.innerHTML = shake ? PHONE : UP; if (mid) { e.style.top = mid[0] + 'px'; e.style.fontSize = mid[1] + 'px'; } e.append(h('b', {text: shake ? '摇一摇手机' : '往上划，掷出去'})); pm.append(e); return e; };
   const wave = e => { const s = e.querySelector('svg'); if (!s || DICE.still()) return; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); };
   /* 输赢。off() 等它站够了再收 */
-  function word(pm, ok, a, b) { const t0 = performance.now(), e = h('div', {class: 'dz__word ' + (ok ? 'ok' : 'no'), role: 'status'}, h('b', {text: ok ? '你赢了！' : '你输了'}), ok && a < b ? null : h('span', {text: a + ' 比 ' + b})); pm.append(e); let gone = null;
+  function word(pm, ok, a, b, top) { const t0 = performance.now(), e = h('div', {class: 'dz__word ' + (ok ? 'ok' : 'no'), role: 'status'}, h('b', {text: ok ? '你赢了！' : '你输了'}), top ? h('span', {text: '掷出 20'}) : ok && a < b ? null : h('span', {text: a + ' 比 ' + b})); pm.append(e); LETTER.put(e.firstChild, ph().dataset.look, ok, pm.dataset.tone === 'light'); let gone = null;
     return {e, off: () => gone || (gone = (async () => { const w = WORD - (performance.now() - t0); if (w > 0) await sleep(w); if (GUIDE.hold) await new Promise(r => pm.addEventListener('pointerdown', r, {once: true})); e.classList.add('bye'); await sleep(DICE.still() ? 0 : 200); e.remove(); })())}; }
   return {READ, AGAIN, WORD, line, wave, word, hold: 0};
 })();
