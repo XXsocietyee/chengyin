@@ -23,22 +23,28 @@ vec3 fold(vec3 p,float v){if(uF.x<0.&&abs(uBd)>1e-3){float a=atan(uF.z,uF.y),k=u
 void main(){vec3 a=aP+uD;if(uLf.z>.5){float k=uLf.y*(1.+uTw*a.x),t=uLf.x,A=t+k*a.y,s=sin(A),c=cos(A);vec2 q=abs(k)<1e-5?vec2(cos(t),sin(t))*a.y:vec2(s-sin(t),cos(t)-c)/k;vP=vec3(a.x,q.x-a.z*s,q.y+a.z*c);vN=uM*vec3(aN.x,aN.y*c-aN.z*s,aN.y*s+aN.z*c);}
 else{vP=fold(a,a.y);vN=aN;if(uF.x<0.){float t=atan(uF.z,uF.y)+uBd*(aP.y+uD.y)/uB.y;vN=vec3(aN.x,-aN.y*cos(t)+aN.z*sin(t),aN.y*sin(t)+aN.z*cos(t));}vN=uM*vN;}
 vU=aU;vL=vec2(aP.x,aP.y*uF.x);vec3 p=(uM*vP-uTr)*uV.w;float w=1.-p.z/uV.z;gl_Position=vec4((p.x+uC.x*w)/uV.x,-(p.y+uC.y*w)/uV.y,0.,w);}`;
+/* 着色器里的注释（写在字符串里会跟着进包，搬出来；「」是它说的那一段的开头）
+   「float under(float y){ret」空中那张纸落下来的影子：到离中缝多远、多软、多深
+   「const vec3 L=vec3(-.460,」uB 半宽 页高 壳边 圆角；uA 照片的中心和半宽高，uQ 照片的 cos sin；uO 上片的 cos sin、翻开了多少、上片在不在下页上面投影；uW 高光的位置 强弱 虹彩强弱，再加扫过去的那道光走到哪；uH 每张照片离纸多高、在不在
+   「float cards(vec2 p){floa」照片的影子：掉得远，边很软，一直落到中缝上
+   「float slab(vec2 p,float 」上片整块的影子落在离它 d 的平面上
+   「float band(vec2 l,vec3 n」一片宽而软的高光斜着压过两页；角度变，它就走 */
 const LIB = `#extension GL_OES_standard_derivatives:enable
 precision highp float;varying vec3 vP;varying vec3 vN;varying vec2 vU;varying vec2 vL;uniform sampler2D uT;uniform vec4 uB;uniform vec4 uA[2];uniform vec2 uQ[2];uniform vec4 uO;uniform vec4 uW;uniform vec2 uZ;uniform vec4 uK;uniform vec2 uH[2];uniform vec3 uLs;
-/* 空中那张纸落下来的影子：到离中缝多远、多软、多深 */
+
 float under(float y){return 1.-uLs.z*smoothstep(uLs.x+uLs.y,uLs.x-uLs.y,abs(y));}
-/* uB 半宽 页高 壳边 圆角；uA 照片的中心和半宽高，uQ 照片的 cos sin；uO 上片的 cos sin、翻开了多少、上片在不在下页上面投影；uW 高光的位置 强弱 虹彩强弱，再加扫过去的那道光走到哪；uH 每张照片离纸多高、在不在 */
+
 const vec3 L=vec3(-.460,-.620,.636);
 float erf(float x){float s=x<0.?-1.:1.;x=abs(x);float d=1.+x*(.278393+x*(.230389+x*(.000972+x*.078108)));d*=d;return s*(1.-1./(d*d));}
 float span(float x,float h,float s){return .5*(erf((x+h)/s)-erf((x-h)/s));}
 float rr(vec2 p,vec2 h,float r){vec2 q=abs(p)-h+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float cover(float d){float w=max(length(vec2(dFdx(d),dFdy(d))),1e-4);return clamp(.5-d/w,0.,1.);}
 vec4 four(sampler2D t,vec2 u){vec2 a=dFdx(u)*.25,b=dFdy(u)*.25;return .25*(texture2D(t,u+a*.5+b*1.5)+texture2D(t,u-a*.5-b*1.5)+texture2D(t,u+a*1.5-b*.5)+texture2D(t,u-a*1.5+b*.5));}
-/* 照片的影子：掉得远，边很软，一直落到中缝上 */
+
 float cards(vec2 p){float W=uB.x*2.,k=0.;for(int i=0;i<2;i++){vec4 a=uA[i];if(a.z<=0.||uH[i].y<=0.)continue;vec2 q=uQ[i];float s=0.,up=uH[i].x;for(int j=0;j<3;j++){vec2 o=j==0?vec2(.042,.096):j==1?vec2(.030,.042):vec2(.005,.007);float r=j==0?.088:j==1?.046:.011,m=j==0?.60:j==1?.42:.24;o=o*(1.+up*1.5)+vec2(.12,.16)*up;r+=up*.10;m*=uH[i].y*(1.-.55*up)*(j==2?1.-min(1.,up*6.):1.);vec2 l=p-a.xy-o*W;l=vec2(l.x*q.x+l.y*q.y,-l.x*q.y+l.y*q.x);s=1.-(1.-s)*(1.-m*span(l.x,a.z,r*W)*span(l.y,a.w,r*W));}k=1.-(1.-k)*(1.-s);}return k*uO.z;}
-/* 上片整块的影子落在离它 d 的平面上 */
+
 float slab(vec2 p,float d,float s0){float e=-uO.x+.97*uO.y;e=abs(e)<.03?(e<0.?-.03:.03):e;float h=uB.y+uB.z,v=(p.y-.97*d)/e,z=clamp(v,0.,h)*uO.y+d,s=s0+z*.075;return span(p.x-.40*z,uB.x+uB.z,s)*span(v-h*.5,h*.5,s/abs(e));}
-/* 一片宽而软的高光斜着压过两页；角度变，它就走 */
+
 float band(vec2 l,vec3 n){return (l.x*.62+l.y*.78)/(uB.x*2.)+n.y*1.7-n.x*.5+uW.x;}`;
 // 半空那本投在桌上的影子：越高越大、越淡、越偏；落到底就换成原来那一片。接在桌面着色器里，k 是原来那一片
 const FALL = `uniform vec4 uFa;float air(vec2 p,float k){if(uFa.w<=0.)return k;float z=uFa.w,h=uB.y+uB.z,c=cos(uFa.z),s=sin(uFa.z);vec2 q=p-uFa.xy-vec2(.723,.975)*z-vec2(0.,h*.5);q=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);float r=9.+z*.13,m=.88/(1.+z*.0016)*span(q.x,uB.x+uB.z,r)*span(q.y,h*.5,r);return mix(m,max(k,m),smoothstep(12.,0.,z));}`;
@@ -49,10 +55,12 @@ const LAYFS = 'precision highp float;varying vec2 v;uniform sampler2D uT;uniform
 // 章底下那团影子
 const SHADEFS = 'precision highp float;varying vec2 v;uniform vec3 uCo;uniform vec3 uSt;uniform float uAl;void main(){float r=length(v-.5)*2.,a=r<.52?mix(uSt.x,uSt.y,r/.52):r<.8?mix(uSt.y,uSt.z,(r-.52)/.28):mix(uSt.z,0.,min(1.,(r-.8)/.2));a*=uAl;gl_FragColor=vec4(uCo*a,a);}';
 // 章：座、杆、柄三张图叠着，每张自己挪、自己歪。三张一起算，淡出去的时候不会透出后面那张
+/* 着色器里的注释（写在字符串里会跟着进包，搬出来；「」是它说的那一段的开头）
+   「vec2 at(vec2 p,vec4 m,ve」uP4：挪多少、绕着哪一点；uS4：横竖放大、往旁边歪、空 */
 const TOOLFS = `#extension GL_OES_standard_derivatives:enable
 precision highp float;varying vec2 v;uniform sampler2D uT;uniform sampler2D uFo;uniform sampler2D uPl;uniform vec4 uP4[3];uniform vec4 uS4[3];uniform vec4 uBx[3];uniform float uAl;
 vec4 one(sampler2D t,vec2 u){vec2 a=dFdx(u)*.25,b=dFdy(u)*.25;vec2 e=step(vec2(0.),u)*step(u,vec2(1.));return e.x*e.y*.25*(texture2D(t,u+a*.5+b*1.5)+texture2D(t,u-a*.5-b*1.5)+texture2D(t,u+a*1.5-b*.5)+texture2D(t,u-a*1.5+b*.5));}
-/* uP4：挪多少、绕着哪一点；uS4：横竖放大、往旁边歪、空 */
+
 vec2 at(vec2 p,vec4 m,vec4 s,vec4 b){vec2 q=p-m.xy-vec2(0.,m.w);q.x-=s.z*q.y;q=q/s.xy+vec2(0.,m.w);return (q-b.xy)/b.zw;}
 void main(){vec4 c=one(uT,at(v,uP4[0],uS4[0],uBx[0])),d=one(uFo,at(v,uP4[1],uS4[1],uBx[1])),e=one(uPl,at(v,uP4[2],uS4[2],uBx[2]));c=d+c*(1.-d.a);c=e+c*(1.-e.a);gl_FragColor=c*uAl;}`;
 const DUSTVS = 'attribute vec4 a;attribute vec4 b;uniform vec2 uR;varying vec2 v;varying vec4 c;void main(){v=a.zw;c=b;gl_Position=vec4(a.x/uR.x*2.-1.,1.-a.y/uR.y*2.,0.,1.);}';

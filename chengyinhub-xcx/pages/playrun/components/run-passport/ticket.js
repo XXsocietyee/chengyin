@@ -1,9 +1,8 @@
 // 合上以后升上来的那张票：位置照小程序现在这一页票夹（subpackageMember/signup 的 .deck、.wc、.gbg、.signup-scrim），那边改了这里要跟。不碰 wx
 const { device } = require('./print-gl.js');
 const { face } = require('./stardust-ticket.js');
+const { ticket: slot } = require('./stardust-move.js');
 
-// 750 分之一屏宽是一格
-function slot(sw, sh) { const u = sw / 750; return { x: 86.5 * u, y: Math.max(sh / 2 - 414 * u, 290 * u), w: 577 * u, h: 865 * u, r: 54 * u }; }
 // 票夹的背景：封面铺满，糊开 120rpx，颜色浓一点，再压暗。小程序画布不一定有模糊滤镜，在一张小图上自己算
 function mist(make, im, sw, sh) {
   const k = 48 / sw, w = 48, h = Math.round(sh * k), c = make(w, h), x = c.getContext('2d'), u = sw / 750, W = (sw + 154 * u) * 1.15 * k, H = (sh + 154 * u) * 1.15 * k, z = Math.max(W / im.width, H / im.height), M = Math.ceil((W - w) / 2), N = Math.ceil((H - h) / 2);
