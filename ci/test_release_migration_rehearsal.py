@@ -31,6 +31,9 @@ PRE_DEPLOY_REQUIRED = {"20261202_promo_code", "20261203_support_ticket", "202612
 WRITE_WORDS = re.compile(r"\b(INSERT|UPDATE|DELETE|REPLACE|ALTER|CREATE|DROP|TRUNCATE|RENAME|GRANT|REVOKE|"
                          r"SET|PREPARE|EXECUTE|CALL|LOCK|HANDLER|LOAD|START|BEGIN|COMMIT|ROLLBACK|USE)\b",
                          re.IGNORECASE)
+# b11 对照的后续脚本（不在本包，下次刷新时并入）及其所在的 master 提交。
+IM_SCRIPT = "chengyinhub-admin/sql/migration_20261219_im_dm_gate_group_extras.sql"
+IM_SCRIPT_COMMIT = "50b02d44c80ef56a52ed502236840a11b594599e"
 QUOTED = re.compile(r"'(?:[^'\\]|\\.|'')*'")
 
 
@@ -270,6 +273,34 @@ class ReleaseMigrationPackTest(unittest.TestCase):
             self.assertIn(needed, switches)
         for x in PACK["switchesStayOff"]:
             self.assertTrue(x["beforeOn"], x["switch"])
+
+    def test_precheck_b10_b11_shape(self):
+        """b10 两条语句共用同一段站点查询；b11 的列清单与后续脚本建表语句、演练探针三处一致。"""
+        blocks = re.findall(r"-- BEGIN b10 SENSOR STOPS OF PUBLIC PLAYS[^\n]*\n(.*?)-- END b10 SENSOR STOPS OF PUBLIC PLAYS",
+                            PRECHECK, re.S)
+        self.assertEqual(2, len(blocks))
+        self.assertEqual(blocks[0], blocks[1])
+        part_b = PRECHECK[PRECHECK.index("-- [b] questions"):PRECHECK.index("-- [c] size")]
+        for marker in ("'b10_sensor_stops' AS sensor_check", "l.completes", "x.im_table"):
+            self.assertIn(marker, part_b)
+        self.assertNotIn("AS migration_id", part_b)
+        for table, columns in rehearsal.IM_SCRIPT_COLUMNS.items():
+            ddl_columns = re.findall(r"(?m)^  `(\w+)` [A-Z]", rehearsal.IM_NEW_TABLES[table])
+            self.assertEqual(columns.split(","), ddl_columns, table)
+            for pos, column in enumerate(ddl_columns, 1):
+                first = "'%s' AS im_table, %d AS pos, '%s' AS column_name," % (table, pos, column)
+                later = "SELECT '%s', %d, '%s', '%s'" % (table, pos, column, columns)
+                self.assertTrue(first in PRECHECK or later in PRECHECK, (table, column))
+            self.assertEqual(len(ddl_columns), PRECHECK.count("'%s'" % columns), table)
+
+    @unittest.skipUnless(subprocess.run(["git", "cat-file", "-e", IM_SCRIPT_COMMIT + "^{commit}"], cwd=ROOT,
+                                        capture_output=True).returncode == 0, "script commit not fetched")
+    def test_precheck_b11_matches_the_later_script(self):
+        script = subprocess.run(["git", "show", IM_SCRIPT_COMMIT + ":" + IM_SCRIPT], cwd=ROOT, check=True,
+                                capture_output=True, text=True).stdout
+        for table, ddl in rehearsal.IM_NEW_TABLES.items():
+            start = script.index("CREATE TABLE IF NOT EXISTS `%s`" % table)
+            self.assertEqual(ddl, script[start:script.index(";", start)], table)
 
     def test_precheck_classifies_every_release_migration_once(self):
         ids = re.findall(r"AS exec_order, '([a-z0-9_]+)' AS migration_id", PRECHECK)

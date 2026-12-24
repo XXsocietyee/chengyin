@@ -82,7 +82,34 @@ Read the output in this order:
   - **b7** How many login and operation locations are something other than empty, `XX XX` or `内网IP` (counts only).
   - **b8** Whether `platform_pass_apple_notification` exists, and its columns.
   - **b9** Every `feature.flag.*` and release switch, and whether it is on.
+  - **b10** Public plays with a stop nobody can complete (an App sensor challenge). One summary line, then one line per stop.
+  - **b11** The two message tables of a later script, and whether one with an older structure is already there.
 - **[c]** Table sizes for the tables that get columns or indexes.
+
+What b10 and b11 mean, and what to do:
+
+- **b10, stops nobody can complete.**
+  - A stop whose template is an App sensor challenge (validation method 7: `still`, `steps` or `audio_clip`) can never be completed. The server refuses every new sensor result on purpose.
+  - The check reads what players really get. For a play published with a frozen copy, it reads that copy. For any other play, it reads the stop's template. It also counts running games whose own frozen copy has such a stop.
+  - Photo-filter stops (validation method 2 with a filter) are not counted.
+  - The summary line gives:
+    - the number of public plays affected and of such stops;
+    - the running personal and team games with one;
+    - the number of sensor templates in the member and library template tables;
+    - the same play and stop counts for in-store plays.
+  - The list gives play id, stop id, sensor type and where the stop was read. It shows at most 200 lines per kind. A last line `MORE_NOT_LISTED=<n>` says how many more there are.
+  - `completes = NEVER`: nobody can finish this stop. `completes = IN_STORE_TICKET`: an in-store play, where the ticket redemption completes the stop and the game is only an extra after scanning in. These are listed apart and do not block players.
+  - **What to do:** if `public_plays_affected` or `running_*` is above 0, show the `NEVER` lines to the owner before the release. Nothing is changed automatically, and this release does not change those plays.
+- **b11, message tables of a later script.**
+  - The script `migration_20261219_im_dm_gate_group_extras.sql` is **not in this package yet**. It comes with the next refresh, and this check is there so its answer is known in advance.
+  - It creates `im_message_revision` and `im_message_pin` only if they do not exist. If a table of the same name with another structure is already there, the script skips it without an error. Editing, recalling and pinning messages then fail later.
+  - `ABSENT`: there is no such table yet, and the script will create it.
+  - `NEW_STRUCTURE`: the table is already in the new structure.
+  - `OTHER_STRUCTURE`: one of these is true:
+    - a column the script needs is missing (`missing_columns`);
+    - the table has another NOT NULL column without a default (`extra_required_columns`, for example `sort_no` in the older `im_message_pin`), so a new row cannot be written.
+  - `table_rows_estimate` is the database's estimate, not an exact count.
+  - **What to do on `OTHER_STRUCTURE`:** stop. Do not run that script, and ask the backend lead. The known way is to take a backup and then rename the old table aside, so the script can create the new one. On production, the rename needs the owner's yes.
 
 ### 3 Database scripts, before the new code
 

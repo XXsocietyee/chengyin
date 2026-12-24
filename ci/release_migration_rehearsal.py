@@ -26,6 +26,8 @@
      （REJECTED_NO_CHANGE：在自身断言处拒绝且全库指纹不变；CHANGES_LIVE_DATA：会把旧文字写回，所以必须跳过）。
   8. 探针库：另建一个只到基线的库，复现 20261209 在第 6 条 ALTER 报 1146（前 5 列已加）、preset_tables 补齐 8 列；
      复现旧形 platform_pass_apple_notification 被 notification_shape 改名保留；复现 20261013 在断言处中途停止（10-29）。
+  8b. 同一探针库上 (b) 段 b10（没人能完成的传感器站点）/ b11（后续脚本两张 IM 表的结构）逐场景回答，
+     每次整份预检前后全库指纹不变。
 
 用法:
   CHENGYIN_REHEARSAL_MYSQL_PASSWORD=... python3 ci/release_migration_rehearsal.py \\
@@ -252,6 +254,108 @@ NEW_RELEASE_SYNTHETIC_ROWS = [
     "('rehearsal', '内网IP', NOW()), ('rehearsal', 'rehearsal-place-A', NOW() - INTERVAL 1 DAY), ('rehearsal', 'rehearsal-place-A', NOW())",
     "INSERT INTO sys_oper_log(title, oper_location, oper_time) VALUES ('rehearsal', 'rehearsal-place-B', NOW()), ('rehearsal', '内网IP', NOW())",
 ]
+
+# (b) 段 b10 / b11 的探针输入（只写探针库，跑完即删库）。
+# b10：传感器挑战（validation_method 7）站点。模板 98901–98903 依次是 still / steps / audio_clip，98904 是拍照滤镜
+# （validation_method 2 + filter_shot，不得计入），98905 是普通文字题；98906 是库模板。
+#   98911 公开、无发布快照 → 读实时模板（still）；98912 公开、发布快照 runtimeSnapshotVersion=1 → 读快照
+#   （站点 98922 快照判 7 而实时模板是文字题：以快照为准；98923 模板呈现键判 2、旧答案区写 7：以呈现键为准、不计；
+#   98924 旧快照形状只有答案区 validationMethod=7、audio_clip）；98913 只有拍照滤镜；98914 探店（product_type 2）；
+#   98915 草稿（不公开）；98916 未回填 product_type、首张有 mode 的票 mode=2 → 探店。
+#   进行中的个人局 / 团队局各一条快照含 7，已结束的各一条不得计入。
+SENSOR_PROBE_ROWS = [
+    "INSERT INTO cms_member_template(id, member_id, title, validation_method, sensor_type) VALUES "
+    "(98901, 100000, 'rehearsal-title-s1', 7, 'still'), (98902, 100000, 'rehearsal-title-s2', 7, 'steps'), "
+    "(98903, 100000, 'rehearsal-title-s3', 7, 'audio_clip'), (98904, 100000, 'rehearsal-title-f', 2, 'filter_shot'), "
+    "(98905, 100000, 'rehearsal-title-q', 1, NULL)",
+    "INSERT INTO cms_template_library(id, member_id, title, validation_method, sensor_type) VALUES "
+    "(98906, 100000, 'rehearsal-title-lib', 7, 'steps')",
+    "INSERT INTO cms_topic(id, name, member_id, status, user_status, del_flag, is_template, is_draft, product_type, "
+    "published_config_version, published_route_graph_json) VALUES "
+    "(98911, 'rehearsal-title-live', 100000, 1, 1, 0, 0, 0, 1, 1, NULL), "
+    "(98912, 'rehearsal-title-frozen', 100000, 1, 1, 0, 0, 0, 1, 1, JSON_OBJECT('runtimeSnapshotVersion', 1, 'nodeAnswers', "
+    "JSON_OBJECT('98922', JSON_OBJECT('contentSnapshotVersion', 1, 'validationMethod', 7, 'sensorType', 'steps', "
+    "'templatePresentation', JSON_OBJECT('validationMethod', 7, 'title', 'rehearsal-title-frozen-stop')), "
+    "'98923', JSON_OBJECT('contentSnapshotVersion', 1, 'validationMethod', 7, 'sensorType', 'still', "
+    "'templatePresentation', JSON_OBJECT('validationMethod', 2)), "
+    "'98924', JSON_OBJECT('validationMethod', 7, 'sensorType', 'audio_clip')))), "
+    "(98913, 'rehearsal-title-filter', 100000, 1, 1, 0, 0, 0, 1, 1, NULL), "
+    "(98914, 'rehearsal-title-store', 100000, 1, 1, 0, 0, 0, 2, 1, NULL), "
+    "(98915, 'rehearsal-title-draft', 100000, 1, 1, 0, 0, 1, 1, 1, NULL), "
+    "(98916, 'rehearsal-title-store-ticket', 100000, 1, 1, 0, 0, 0, NULL, 1, NULL)",
+    "INSERT INTO oms_ticket(id, owner_type, owner_id, name, mode) VALUES (98916, 1, 98916, 'rehearsal-title-ticket-a', NULL), "
+    "(98917, 1, 98916, 'rehearsal-title-ticket-b', 2), (98918, 1, 98916, 'rehearsal-title-ticket-c', 1)",
+    "INSERT INTO cms_topic_node(id, topic_id, name, sort_id, template_id, status) VALUES "
+    "(98921, 98911, 'rehearsal-title-n1', 1, 98901, 1), (98931, 98911, 'rehearsal-title-n1-off', 2, 98902, 0), "
+    "(98922, 98912, 'rehearsal-title-n2', 1, 98905, 1), (98923, 98912, 'rehearsal-title-n3', 2, 98905, 1), "
+    "(98924, 98912, 'rehearsal-title-n4', 3, 98905, 1), (98925, 98913, 'rehearsal-title-n5', 1, 98904, 1), "
+    "(98926, 98914, 'rehearsal-title-n6', 1, 98901, 1), (98927, 98915, 'rehearsal-title-n7', 1, 98902, 1), "
+    "(98928, 98916, 'rehearsal-title-n8', 1, 98903, 1)",
+    "INSERT INTO topic_route_session(id, activity_id, topic_id, member_id, config_version, config_snapshot_json, state_json, "
+    "status, seed, create_time, update_time) VALUES "
+    "(98941, 0, 98911, 98801, 1, JSON_OBJECT('nodeAnswers', JSON_OBJECT('98921', JSON_OBJECT('validationMethod', 7, "
+    "'sensorType', 'still'))), '{}', 0, 1, NOW(3), NOW(3)), "
+    "(98942, 0, 98911, 98802, 1, JSON_OBJECT('nodeAnswers', JSON_OBJECT('98921', JSON_OBJECT('validationMethod', 7))), '{}', 1, 1, "
+    "NOW(3), NOW(3)), "
+    "(98943, 0, 98913, 98801, 1, JSON_OBJECT('nodeAnswers', JSON_OBJECT('98925', JSON_OBJECT('validationMethod', 2, "
+    "'sensorType', 'filter_shot'))), '{}', 0, 1, NOW(3), NOW(3))",
+    "INSERT INTO game_session(id, activity_id, topic_id, club_id, module_config_snapshot_json, status, prepared_by, create_time, "
+    "update_time) VALUES "
+    "(98951, 98951, 98912, 1, JSON_OBJECT('nodeAnswers', JSON_OBJECT('98922', JSON_OBJECT('contentSnapshotVersion', 1, "
+    "'templatePresentation', JSON_OBJECT('validationMethod', 7)))), 'RUNNING', 1, NOW(), NOW()), "
+    "(98952, 98952, 98912, 1, JSON_OBJECT('nodeAnswers', JSON_OBJECT('98922', JSON_OBJECT('validationMethod', 7))), 'FINISHED', 1, "
+    "NOW(), NOW())",
+]
+# 再加 202 个实时模板站点（同一公开玩法 98919），证明列表每类最多 200 行、第 201 行写出还剩几行。
+SENSOR_PROBE_MANY = [
+    "INSERT INTO cms_topic(id, name, member_id, status, user_status, del_flag, is_template, is_draft, product_type, "
+    "published_config_version) VALUES (98919, 'rehearsal-title-many', 100000, 1, 1, 0, 0, 0, 1, 1)",
+    "INSERT INTO cms_topic_node(id, topic_id, name, sort_id, template_id, status) VALUES " + ", ".join(
+        "(%d, 98919, 'rehearsal-title-m', %d, 98902, 1)" % (99000 + i, i) for i in range(202)),
+]
+# b11：后续脚本 migration_20261219_im_dm_gate_group_extras.sql 的两张表（master 50b02d44 上的建表语句原样）与测试库上见过的旧形。
+IM_NEW_TABLES = {
+    "im_message_revision": """CREATE TABLE IF NOT EXISTS `im_message_revision` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `message_id` BIGINT NOT NULL,
+  `conversation_id` BIGINT NOT NULL,
+  `actor_member_id` BIGINT NOT NULL,
+  `action` VARCHAR(16) NOT NULL COMMENT 'EDIT / RECALL',
+  `actor_role` VARCHAR(16) NOT NULL COMMENT 'SENDER / ADMIN',
+  `previous_content` VARCHAR(2000) NULL,
+  `previous_extra_json` VARCHAR(1000) NULL,
+  `new_content` VARCHAR(2000) NULL,
+  `create_time` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  KEY `idx_im_message_revision_message` (`message_id`, `id`),
+  KEY `idx_im_message_revision_conversation` (`conversation_id`, `id`),
+  CONSTRAINT `chk_im_message_revision_action` CHECK (`action` IN ('EDIT', 'RECALL')),
+  CONSTRAINT `chk_im_message_revision_role` CHECK (`actor_role` IN ('SENDER', 'ADMIN'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='IM 消息编辑/撤回审计'""",
+    "im_message_pin": """CREATE TABLE IF NOT EXISTS `im_message_pin` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `conversation_id` BIGINT NOT NULL,
+  `message_id` BIGINT NOT NULL,
+  `pinned_by` BIGINT NOT NULL,
+  `create_time` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_im_message_pin` (`conversation_id`, `message_id`),
+  KEY `idx_im_message_pin_conversation` (`conversation_id`, `create_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='IM 群置顶消息'""",
+}
+IM_OLD_TABLES = {
+    "im_message_revision": "CREATE TABLE im_message_revision (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, "
+                           "message_id BIGINT NOT NULL, revision_no INT NOT NULL, content VARCHAR(2000) NULL, "
+                           "check_status TINYINT NOT NULL DEFAULT 0, editor_id BIGINT NOT NULL, create_time DATETIME NOT NULL)",
+    # 旧 im_message_pin 有新表的全部列，另多一列没有默认值的 NOT NULL sort_no：新脚本写不进新行。
+    "im_message_pin": "CREATE TABLE im_message_pin (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, conversation_id BIGINT NOT NULL, "
+                      "message_id BIGINT NOT NULL, sort_no INT NOT NULL, pinned_by BIGINT NOT NULL, create_time DATETIME NOT NULL)",
+}
+IM_SCRIPT_COLUMNS = {
+    "im_message_revision": "id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,"
+                           "previous_extra_json,new_content,create_time",
+    "im_message_pin": "id,conversation_id,message_id,pinned_by,create_time",
+}
 
 # 合成库上 (b) 段问题的期望答案（按问题首列名定位）；只核对计数与状态，日期只核对非空。
 EXPECTED_QUESTIONS = {
@@ -1584,6 +1688,106 @@ def main():
             return fail("探针库结果与 pack 记载不一致", probe=steps)
         print("[8] 探针库：20261209 首跑在第 7 条语句 1146 停（已加 5 列）、再跑 1060 不改库；preset_tables 补齐 8 列；"
               "旧形 Apple 消息表改名保留 %d 行、新表六列" % kept)
+
+        # [8b] (b) 段 b10（没人能完成的传感器站点）与 b11（两张 IM 表的结构）：每个场景整份预检跑一遍，
+        #      前后全库指纹必须相同（预检不写任何东西），输出只许有编号、计数与固定词。
+        # 只在本连接上关掉 information_schema 统计缓存，让 b11 的行数估计在 ANALYZE 之后可比；预检文件本身不设任何变量。
+        cur.execute("SET SESSION information_schema_stats_expiry = 0")
+
+        def sensor_im_answers():
+            before = schema_fingerprint(cur)
+            answers = []
+            run_precheck(cur, results=answers)
+            found = {"unchanged": before == schema_fingerprint(cur),
+                     "leaked": [m for m in RELEASE_SECRET_MARKERS if m in json.dumps(answers, default=str, ensure_ascii=False)]}
+            for names, rows in answers:
+                if names[0] == "sensor_check":
+                    found["summary"] = dict(zip(names, rows[0]))
+                elif names[:3] == ["completes", "play_id", "stop_id"]:
+                    found["list"] = [list(r) for r in rows]
+                elif names[:2] == ["im_table", "structure_state"]:
+                    found["im"] = {r[0]: [r[1], r[2], r[3], None if r[4] is None else int(r[4])] for r in rows}
+            return found
+
+        def im_tables(shapes, rows):
+            for table in IM_SCRIPT_COLUMNS:
+                cur.execute("DROP TABLE IF EXISTS `%s`" % table)
+            for table, ddl in shapes.items():
+                cur.execute(ddl)
+            for sql in rows:
+                cur.execute(sql)
+            for table in shapes:
+                cur.execute("ANALYZE TABLE `%s`" % table)
+                cur.fetchall()
+
+        cur.execute("SELECT (SELECT COUNT(*) FROM cms_member_template WHERE validation_method = 7), "
+                    "(SELECT COUNT(*) FROM cms_template_library WHERE validation_method = 7)")
+        member_vm7, library_vm7 = cur.fetchone()
+        zero = {"public_plays_affected": 0, "affected_stops": 0, "running_personal_runs": 0, "running_team_games": 0,
+                "member_templates_vm7": member_vm7, "library_templates_vm7": library_vm7, "in_store_plays": 0,
+                "in_store_stops": 0, "listed_rows_limit": 200}
+        absent = {"im_message_pin": ["ABSENT", None, None, None], "im_message_revision": ["ABSENT", None, None, None]}
+        scenarios = []
+
+        def scenario(name, summary=None, listed=None, im=None):
+            got = sensor_im_answers()
+            got_summary = {k: int(v) for k, v in got.get("summary", {}).items() if k != "sensor_check"}
+            problems = [k for k, ok in (("writes", got["unchanged"]), ("leaked", not got["leaked"]),
+                                        ("summary", summary is None or got_summary == summary),
+                                        ("list", listed is None or got.get("list") == listed),
+                                        ("im", im is None or got.get("im") == im)) if not ok]
+            scenarios.append({"scenario": name, "unchanged": got["unchanged"], "summary": got_summary,
+                              "list": (got.get("list") or [])[:8], "listRows": len(got.get("list") or []),
+                              "im": got.get("im"), "problems": problems})
+            return not problems
+
+        ok = scenario("no affected play, both IM tables absent", zero, [], absent)
+        for sql in SENSOR_PROBE_ROWS:
+            cur.execute(sql)
+        affected = dict(zero, public_plays_affected=2, affected_stops=3, running_personal_runs=1, running_team_games=1,
+                        member_templates_vm7=member_vm7 + 3, library_templates_vm7=library_vm7 + 1,
+                        in_store_plays=2, in_store_stops=2)
+        ok = scenario("one stop of each sensor type; photo filter, draft and finished games not counted; in-store apart",
+                      affected, [["NEVER", 98911, 98921, "still", "LIVE_TEMPLATE"],
+                                 ["NEVER", 98912, 98922, "steps", "SNAPSHOT"],
+                                 ["NEVER", 98912, 98924, "audio_clip", "SNAPSHOT"],
+                                 ["IN_STORE_TICKET", 98914, 98926, "still", "LIVE_TEMPLATE"],
+                                 ["IN_STORE_TICKET", 98916, 98928, "audio_clip", "LIVE_TEMPLATE"]]) and ok
+        for sql in SENSOR_PROBE_MANY:
+            cur.execute(sql)
+        got_list_ok = scenario("205 affected stops: 200 lines and a MORE line",
+                               dict(affected, public_plays_affected=3, affected_stops=205))
+        many = sensor_im_answers().get("list") or []
+        never = [r for r in many if r[0] == "NEVER"]
+        if len(never) != 201 or never[-1] != ["NEVER", None, None, None, "MORE_NOT_LISTED=5"] or \
+                [r[0] for r in many[201:]] != ["IN_STORE_TICKET", "IN_STORE_TICKET"]:
+            got_list_ok = False
+            scenarios[-1]["problems"].append("limit")
+        ok = got_list_ok and ok
+        im_tables({"im_message_revision": IM_NEW_TABLES["im_message_revision"], "im_message_pin": IM_OLD_TABLES["im_message_pin"]},
+                  ["INSERT INTO im_message_revision(message_id, conversation_id, actor_member_id, action, actor_role) "
+                   "VALUES (1, 1, 1, 'EDIT', 'SENDER')",
+                   "INSERT INTO im_message_pin(conversation_id, message_id, sort_no, pinned_by, create_time) "
+                   "VALUES (1, 1, 1, 1, NOW()), (1, 2, 2, 1, NOW())"])
+        ok = scenario("revision new structure, old pin with sort_no NOT NULL", im={
+            "im_message_revision": ["NEW_STRUCTURE", None, None, 1],
+            "im_message_pin": ["OTHER_STRUCTURE", None, "sort_no", 2]}) and ok
+        im_tables({"im_message_revision": IM_OLD_TABLES["im_message_revision"], "im_message_pin": IM_NEW_TABLES["im_message_pin"]},
+                  ["INSERT INTO im_message_revision(message_id, revision_no, content, editor_id, create_time) VALUES "
+                   "(1, 1, 'rehearsal-secret-im-1', 1, NOW()), (1, 2, 'rehearsal-secret-im-2', 1, NOW()), "
+                   "(2, 1, 'rehearsal-secret-im-3', 1, NOW())"])
+        ok = scenario("old revision structure, pin new structure", im={
+            "im_message_revision": ["OTHER_STRUCTURE", "conversation_id,actor_member_id,action,actor_role,previous_content,"
+                                    "previous_extra_json,new_content", "revision_no,editor_id", 3],
+            "im_message_pin": ["NEW_STRUCTURE", None, None, 0]}) and ok
+        im_tables({}, [])
+        ok = scenario("both IM tables dropped again", im=absent) and ok
+        report["steps"].append({"step": "probe-b10-b11", "scenarios": scenarios})
+        if not ok:
+            return fail("b10 / b11 预检回答与探针输入不符，或预检改动了库", probe=scenarios)
+        print("[8b] b10 / b11：%d 个场景（无受影响玩法、三种传感器各一、拍照滤镜不计、快照优先于实时模板、进行中个人局 / 团队局、"
+              "探店另列、200 行上限；IM 表 ABSENT / NEW_STRUCTURE / OTHER_STRUCTURE 含多出的 NOT NULL 列）全部符合，"
+              "每次整份预检前后全库指纹不变" % len(scenarios))
         cur.execute("DROP DATABASE `%s`" % probe_schema)
     finally:
         c.close()

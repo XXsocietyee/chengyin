@@ -963,6 +963,158 @@ WHERE config_key LIKE 'feature.flag.%'
    OR config_key IN ('account.media.erasure.enabled', 'apple.login.nonce.mode')
 ORDER BY config_key;
 
+-- b10 stops nobody can complete: App sensor challenge (validation_method 7: sensor type still / steps / audio_clip).
+--    The server refuses every new sensor result on purpose (SensorChallengeServiceImpl): such a stop can never be completed.
+--    What players get: a public play (status 1, user_status 1, not deleted, not a template, not a draft) whose published head
+--    cms_topic.published_route_graph_json has runtimeSnapshotVersion = 1 is frozen at publication: the stop's method is
+--    nodeAnswers.<stopId>.templatePresentation.validationMethod (top-level validationMethod in older snapshots). Every other
+--    public play reads the template live: cms_topic_node (status 1) -> cms_member_template. A running game keeps its own frozen
+--    copy: topic_route_session.config_snapshot_json (status 0 = running) and game_session.module_config_snapshot_json
+--    (PREPARING / READY / RUNNING). The photo filter (validation_method 2 with a sensor type) is not counted.
+--    In-store plays (product_type 2, or no product_type and the play's first ticket with a mode has mode 2) are counted apart:
+--    there the ticket redemption completes the stop, the game is an optional layer after scanning in (PlayNodeQueryApplication B5).
+--    Output: ids, counts and fixed words only. Nothing is changed: an affected play goes to the owner before the release.
+SELECT /*+ MAX_EXECUTION_TIME(60000) */ 'b10_sensor_stops' AS sensor_check,
+       COUNT(DISTINCT IF(s.route_kind = 'ROUTE', s.play_id, NULL)) AS public_plays_affected,
+       COALESCE(SUM(s.route_kind = 'ROUTE'), 0) AS affected_stops,
+       (SELECT COUNT(DISTINCT r.id)
+          FROM topic_route_session r
+          JOIN JSON_TABLE(JSON_KEYS(r.config_snapshot_json, '$.nodeAnswers'), '$[*]' COLUMNS (node_key VARCHAR(32) PATH '$')) k
+          LEFT JOIN cms_topic t ON t.id = r.topic_id
+         WHERE r.status = 0 AND k.node_key REGEXP '^[0-9]+$'
+           AND COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = r.topic_id
+                                           AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) <> 2
+           AND CASE WHEN JSON_CONTAINS_PATH(r.config_snapshot_json, 'one', CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
+                    THEN JSON_EXTRACT(r.config_snapshot_json, CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
+                    ELSE JSON_EXTRACT(r.config_snapshot_json, CONCAT('$.nodeAnswers."', k.node_key, '".validationMethod')) END = 7) AS running_personal_runs,
+       (SELECT COUNT(DISTINCT g.id)
+          FROM game_session g
+          JOIN JSON_TABLE(JSON_KEYS(g.module_config_snapshot_json, '$.nodeAnswers'), '$[*]' COLUMNS (node_key VARCHAR(32) PATH '$')) k
+          LEFT JOIN cms_topic t ON t.id = g.topic_id
+         WHERE g.status IN ('PREPARING', 'READY', 'RUNNING') AND k.node_key REGEXP '^[0-9]+$'
+           AND COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = g.topic_id
+                                           AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) <> 2
+           AND CASE WHEN JSON_CONTAINS_PATH(g.module_config_snapshot_json, 'one', CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
+                    THEN JSON_EXTRACT(g.module_config_snapshot_json, CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
+                    ELSE JSON_EXTRACT(g.module_config_snapshot_json, CONCAT('$.nodeAnswers."', k.node_key, '".validationMethod')) END = 7) AS running_team_games,
+       (SELECT COUNT(*) FROM cms_member_template WHERE validation_method = 7) AS member_templates_vm7,
+       (SELECT COUNT(*) FROM cms_template_library WHERE validation_method = 7) AS library_templates_vm7,
+       COUNT(DISTINCT IF(s.route_kind = 'IN_STORE', s.play_id, NULL)) AS in_store_plays,
+       COALESCE(SUM(s.route_kind = 'IN_STORE'), 0) AS in_store_stops,
+       200 AS listed_rows_limit
+FROM (
+-- BEGIN b10 SENSOR STOPS OF PUBLIC PLAYS (the same block is in the list below)
+SELECT p.play_id, p.route_kind, CAST(k.node_key AS UNSIGNED) AS stop_id, 'SNAPSHOT' AS source,
+       JSON_UNQUOTE(JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".sensorType'))) AS sensor_type
+  FROM (SELECT t.id AS play_id, t.published_route_graph_json AS graph,
+               IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
+                                              AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2, 'IN_STORE', 'ROUTE') AS route_kind
+          FROM cms_topic t
+         WHERE t.status = 1 AND t.user_status = 1 AND t.del_flag = 0 AND t.is_template = 0 AND t.is_draft = 0
+           AND JSON_EXTRACT(t.published_route_graph_json, '$.runtimeSnapshotVersion') = 1) p
+  JOIN JSON_TABLE(JSON_KEYS(p.graph, '$.nodeAnswers'), '$[*]' COLUMNS (node_key VARCHAR(32) PATH '$')) k
+ WHERE k.node_key REGEXP '^[0-9]+$'
+   AND CASE WHEN JSON_CONTAINS_PATH(p.graph, 'one', CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
+            THEN JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
+            ELSE JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".validationMethod')) END = 7
+UNION ALL
+SELECT t.id, IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
+                                            AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2, 'IN_STORE', 'ROUTE'),
+       n.id, 'LIVE_TEMPLATE', m.sensor_type
+  FROM cms_topic t
+  JOIN cms_topic_node n ON n.topic_id = t.id AND n.status = 1
+  JOIN cms_member_template m ON m.id = n.template_id
+ WHERE t.status = 1 AND t.user_status = 1 AND t.del_flag = 0 AND t.is_template = 0 AND t.is_draft = 0
+   AND NOT (JSON_EXTRACT(t.published_route_graph_json, '$.runtimeSnapshotVersion') <=> 1)
+   AND m.validation_method = 7
+-- END b10 SENSOR STOPS OF PUBLIC PLAYS
+) s;
+
+-- b10 list: one line per affected stop, at most 200 per kind; a 201st line per kind says MORE_NOT_LISTED=<how many more>.
+--    completes = NEVER (nobody can complete it) or IN_STORE_TICKET (the ticket redemption completes it; listed apart).
+SELECT /*+ MAX_EXECUTION_TIME(60000) */ l.completes, IF(l.line_no > 200, NULL, l.play_id) AS play_id,
+       IF(l.line_no > 200, NULL, l.stop_id) AS stop_id, IF(l.line_no > 200, NULL, l.sensor_type) AS sensor_type,
+       IF(l.line_no > 200, CONCAT('MORE_NOT_LISTED=', l.lines_total - 200), l.source) AS source
+FROM (
+SELECT IF(s.route_kind = 'IN_STORE', 'IN_STORE_TICKET', 'NEVER') AS completes, s.play_id, s.stop_id,
+       CASE WHEN s.sensor_type IN ('still', 'steps', 'audio_clip') THEN s.sensor_type
+            WHEN s.sensor_type IS NULL OR s.sensor_type = '' THEN 'NONE' ELSE 'OTHER' END AS sensor_type,
+       s.source, ROW_NUMBER() OVER (PARTITION BY s.route_kind ORDER BY s.play_id, s.stop_id) AS line_no,
+       COUNT(*) OVER (PARTITION BY s.route_kind) AS lines_total
+FROM (
+-- BEGIN b10 SENSOR STOPS OF PUBLIC PLAYS (the same block is in the summary above)
+SELECT p.play_id, p.route_kind, CAST(k.node_key AS UNSIGNED) AS stop_id, 'SNAPSHOT' AS source,
+       JSON_UNQUOTE(JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".sensorType'))) AS sensor_type
+  FROM (SELECT t.id AS play_id, t.published_route_graph_json AS graph,
+               IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
+                                              AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2, 'IN_STORE', 'ROUTE') AS route_kind
+          FROM cms_topic t
+         WHERE t.status = 1 AND t.user_status = 1 AND t.del_flag = 0 AND t.is_template = 0 AND t.is_draft = 0
+           AND JSON_EXTRACT(t.published_route_graph_json, '$.runtimeSnapshotVersion') = 1) p
+  JOIN JSON_TABLE(JSON_KEYS(p.graph, '$.nodeAnswers'), '$[*]' COLUMNS (node_key VARCHAR(32) PATH '$')) k
+ WHERE k.node_key REGEXP '^[0-9]+$'
+   AND CASE WHEN JSON_CONTAINS_PATH(p.graph, 'one', CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
+            THEN JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
+            ELSE JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".validationMethod')) END = 7
+UNION ALL
+SELECT t.id, IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
+                                            AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2, 'IN_STORE', 'ROUTE'),
+       n.id, 'LIVE_TEMPLATE', m.sensor_type
+  FROM cms_topic t
+  JOIN cms_topic_node n ON n.topic_id = t.id AND n.status = 1
+  JOIN cms_member_template m ON m.id = n.template_id
+ WHERE t.status = 1 AND t.user_status = 1 AND t.del_flag = 0 AND t.is_template = 0 AND t.is_draft = 0
+   AND NOT (JSON_EXTRACT(t.published_route_graph_json, '$.runtimeSnapshotVersion') <=> 1)
+   AND m.validation_method = 7
+-- END b10 SENSOR STOPS OF PUBLIC PLAYS
+) s) l
+WHERE l.line_no <= 201
+ORDER BY l.completes DESC, l.line_no;
+
+-- b11 two message tables of a later script (chengyinhub-admin/sql/migration_20261219_im_dm_gate_group_extras.sql, not in this
+--    package yet; it comes with the next refresh). It creates im_message_revision and im_message_pin with CREATE TABLE IF NOT
+--    EXISTS: a table of the same name with another structure is skipped without an error, and editing, recalling and pinning
+--    messages fail later. Read from information_schema only, so a missing table gives ABSENT and no error.
+--      ABSENT           no such table: the script creates it.
+--      NEW_STRUCTURE    every column of the script is there and there is no other NOT NULL column without a default.
+--      OTHER_STRUCTURE  a column of the script is missing, or another NOT NULL column without a default would refuse every new
+--                       row (the older im_message_pin has sort_no): do NOT run that script; ask the backend lead.
+--    table_rows_estimate is the information_schema estimate, not an exact count.
+SELECT /*+ MAX_EXECUTION_TIME(10000) */ x.im_table,
+       CASE WHEN x.present = 0 THEN 'ABSENT'
+            WHEN x.missing_columns IS NULL AND x.extra_required_columns IS NULL THEN 'NEW_STRUCTURE'
+            ELSE 'OTHER_STRUCTURE' END AS structure_state,
+       IF(x.present = 0, NULL, x.missing_columns) AS missing_columns, x.extra_required_columns,
+       IF(x.present = 0, NULL, x.table_rows_estimate) AS table_rows_estimate
+FROM (SELECT e.im_table,
+             (SELECT COUNT(*) FROM information_schema.tables t WHERE t.table_schema = DATABASE() AND t.table_name = e.im_table) AS present,
+             (SELECT MAX(t.table_rows) FROM information_schema.tables t WHERE t.table_schema = DATABASE() AND t.table_name = e.im_table) AS table_rows_estimate,
+             GROUP_CONCAT(IF(c.column_name IS NULL, e.column_name, NULL) ORDER BY e.pos) AS missing_columns,
+             (SELECT GROUP_CONCAT(o.column_name ORDER BY o.ordinal_position) FROM information_schema.columns o
+               WHERE o.table_schema = DATABASE() AND o.table_name = e.im_table AND FIND_IN_SET(o.column_name, e.script_columns) = 0
+                 AND o.is_nullable = 'NO' AND o.column_default IS NULL AND o.extra NOT LIKE '%auto_increment%'
+                 AND o.generation_expression = '') AS extra_required_columns
+        FROM (SELECT 'im_message_revision' AS im_table, 1 AS pos, 'id' AS column_name,
+                     'id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,previous_extra_json,new_content,create_time' AS script_columns
+              UNION ALL SELECT 'im_message_revision', 2, 'message_id', 'id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,previous_extra_json,new_content,create_time'
+              UNION ALL SELECT 'im_message_revision', 3, 'conversation_id', 'id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,previous_extra_json,new_content,create_time'
+              UNION ALL SELECT 'im_message_revision', 4, 'actor_member_id', 'id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,previous_extra_json,new_content,create_time'
+              UNION ALL SELECT 'im_message_revision', 5, 'action', 'id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,previous_extra_json,new_content,create_time'
+              UNION ALL SELECT 'im_message_revision', 6, 'actor_role', 'id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,previous_extra_json,new_content,create_time'
+              UNION ALL SELECT 'im_message_revision', 7, 'previous_content', 'id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,previous_extra_json,new_content,create_time'
+              UNION ALL SELECT 'im_message_revision', 8, 'previous_extra_json', 'id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,previous_extra_json,new_content,create_time'
+              UNION ALL SELECT 'im_message_revision', 9, 'new_content', 'id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,previous_extra_json,new_content,create_time'
+              UNION ALL SELECT 'im_message_revision', 10, 'create_time', 'id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,previous_extra_json,new_content,create_time'
+              UNION ALL SELECT 'im_message_pin', 1, 'id', 'id,conversation_id,message_id,pinned_by,create_time'
+              UNION ALL SELECT 'im_message_pin', 2, 'conversation_id', 'id,conversation_id,message_id,pinned_by,create_time'
+              UNION ALL SELECT 'im_message_pin', 3, 'message_id', 'id,conversation_id,message_id,pinned_by,create_time'
+              UNION ALL SELECT 'im_message_pin', 4, 'pinned_by', 'id,conversation_id,message_id,pinned_by,create_time'
+              UNION ALL SELECT 'im_message_pin', 5, 'create_time', 'id,conversation_id,message_id,pinned_by,create_time') e
+        LEFT JOIN information_schema.columns c
+          ON c.table_schema = DATABASE() AND c.table_name = e.im_table AND c.column_name = e.column_name
+       GROUP BY e.im_table, e.script_columns) x
+ORDER BY x.im_table;
+
 -- [c] size of the tables the scripts ALTER or index (table_rows is an estimate)
 SELECT /*+ MAX_EXECUTION_TIME(10000) */ table_name, table_rows, ROUND(data_length / 1024 / 1024, 1) AS data_mb,
        ROUND(index_length / 1024 / 1024, 1) AS index_mb
