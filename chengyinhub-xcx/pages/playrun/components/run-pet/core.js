@@ -151,7 +151,7 @@ function createPet(o) {
   function bad(x) {
     x = x || {}; const p = promise('quiz'); cancel('quiz'); used = now(); unspin(); tug = null;
     if (tucked || (x.hp != null && x.hp < 1)) { if (scene === 'bad') gone(); settle('quiz', false); return p; }
-    const mute = x.line === '', one = !x.hint && x.hp === 1, text = !mute && !x.hint && o.mood && x.hp != null && o.mood(x.hp) || (one ? line(o.mood ? 'bad' : 'one') : x.line || line(x.hint ? 'hint' : 'bad')), hold = x.hint ? 7000 : read(text) + 500;
+    const mute = x.line === '', text = x.hint ? x.line || line('hint') : !mute && o.mood && x.hp && o.mood(x.hp) || (x.hp === 1 ? line(o.mood ? 'bad' : 'one') : x.line || line('bad')), hold = x.hint ? 7000 : read(text) + 500;
     const say = () => { if (mute) { hush(); return 0; } const more = speak(text, x.hint ? hold - 300 : hold - 500, { at: up, box: x.bub, onTap: x.hint ? take : null, onSkip: x.hint ? null : () => { cancel('quiz'); back(); } }); if (x.hint) show(700); return more; };
     if (!quiz) { actor.act('sad', 2600); const ms = x.hint ? 6000 : 2800; const more = speak(mute ? '' : text, ms, x.hint ? { onTap: () => { o.emit('act', { type: 'pet.hint' }); cancel('quiz'); settle('quiz', true); } } : null); if (x.hint) show(700); after('quiz', ms + more, () => settle('quiz', true)); return p; }
     const by = x.by == null ? .9 : x.by, sp = seat(x.right == null ? 4 : x.right, x.bottom || 0, by), sl = x.slide || {}, side = sl.x || 0, face = H - (o.safe || 0) - 6 + TALL * by * sizeOf(o.pet).top * .54, up0 = shift(sp, 0, sl.up == null ? 46 : sl.up), up = mute ? up0 : { ...up0, y: Math.min(up0.y, face) }, down = shift(sp, side, sl.down == null ? (side ? sl.up || 0 : 170) : sl.down), rise = sl.ms || 500, how = sl.ease || 'up';
@@ -226,7 +226,7 @@ function createPet(o) {
     hop(n) { const up = 10 + Math.min(n == null ? 1 : n, 4) * 6; body.play([{ at: 0 }, { at: .18, sx: 1.06, sy: .92 }, { at: .5, up: up / TALL, sx: .96, sy: 1.05 }, { at: .82, sx: 1.05, sy: .94 }, { at: 1 }], 520); },
     shade(q) { const n = v => Math.max(0, Math.min(1, v || 0)); tint = { dark: n(q && q.dark), rim: n(q && q.rim), color: (q && q.color) || LIGHT }; },
     /* HP 只剩 1：坐低一点，抬眼看顶上那颗心（待机第 7 帧） */
-    low(on) { body.low(on); actor.stare(on ? 7 : null); },
+    low(on) { body.low(on); actor.stare(on ? 7 : 0); },
     squash: v => body.squash(v), lean: v => body.lean(v),
     /* 每帧一次。返回给 painter 的东西；key 没变就不用画 */
     step() {

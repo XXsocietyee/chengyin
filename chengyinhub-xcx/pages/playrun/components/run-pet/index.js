@@ -17,7 +17,7 @@ const { readBig } = require('../../core/measure.js');
 /* 收没收记在手机里：换站、换章、退出再进都照上次的。没开掷骰的主题、恢复球那一场不看它 */
 const TUCK = 'dice.pet.tuck', mind = { get: () => { try { return !!wx.getStorageSync(TUCK); } catch (e) { return false; } }, set: v => { try { wx.setStorageSync(TUCK, v ? 1 : 0); } catch (e) { /* 存不下就只在这一页里记着 */ } } };
 /* 这些盖着故事时它不说话，存着；收起来 WAIT 毫秒后说 */
-const OVER = ['storyMap', 'themeBackpackOpen', 'sessionToolsOpen', 'pSheet', 'chEnter'], WAIT = 1200, top = () => (typeof getCurrentPages === 'function' && getCurrentPages().pop()) || null;
+const OVER = ['storyMap', 'themeBackpackOpen', 'sessionToolsOpen', 'pSheet', 'chEnter', 'chapterGate'], WAIT = 1200;
 const NO = () => Promise.resolve(false);
 /* 照原型：影子比脚下的点偏右 3、低 5.4；头顶那张纸的中心偏右 3，比头顶低 8，露出一截插在头后面 */
 const SH = { x: 3, y: 5.4 }, CARD = { x: 3, down: 8.1, size: 44 }, HAT = .98, FADE = 200;
@@ -47,23 +47,20 @@ Component({
       this._core = createPet({ base: () => (this._clk ? this._clk.now() : 0),
         W: win.windowWidth, H: win.windowHeight, safe: win.safeArea ? Math.max(0, win.screenHeight - win.safeArea.bottom) : 0, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.plain || !/^(corner|quiz)$/.test(d.mode) ? d.data : { tucked: mind.get(), ...d.data }, onTuck: mind.set,
         sheets: clock => createSheets({ make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
-        onView: v => this._show(v), mood: MOOD_ON ? hp => mood.text(this._mood().hurt(hp), d.pet) : null, emit: (n, e) => (n === 'act' ? this.fireAct(e.type) : n === 'feel' ? this.fireFeel(e.name === 'tap' ? 'press' : e.name) : this.fireDone(e))
+        onView: v => this._show(v), mood: MOOD_ON && (hp => mood.text(this._mood().hurt(hp), d.pet)), emit: (n, e) => (n === 'act' ? this.fireAct(e.type) : n === 'feel' ? this.fireFeel(e.name === 'tap' ? 'press' : e.name) : this.fireDone(e))
       });
-      this._feel(); wx.nextTick(() => this._measure());
+      wx.nextTick(() => this._measure());
     },
     /* ---- 看状态说话：记账在 mood.js，这里管什么时候说 ---- */
-    _mood() { return mood.of(this._pg || (this._pg = (this.getPageId && this.getPageId()) || top() || this)); },
-    _feel() { const r = this.data.run, s = r && r.stat; if (!MOOD_ON || !s || !this._core || this.data.mode !== 'corner') return; this._mood().see(s, r.sessionId); this._core.low(s.hp === 1); this._tell(); },
+    _mood() { return mood.of(this.getPageId ? this.getPageId() : this); },
+    _feel() { const r = this.data.run, s = r && r.stat; if (!MOOD_ON || !s || !this._core) return; this._mood().see(s, r.sessionId); this._core.low(s.hp === 1); if (!this._due) this._tell(); },
     /* 掷骰、恢复球、分点、做题、大地图、背包：总控那边除了它和掉心，还有别的在场就是没回到故事 */
-    _busy() { const o = this.selectOwnerComponent && this.selectOwnerComponent(), p = (top() || {}).data || {}; return this._hid || this._stopped || this._core.away || Object.keys((o && o.data.d) || {}).some(k => k !== 'run-pet' && k !== 'run-feel') || OVER.some(k => p[k]) || !!(p.chapterGate || {}).show; },
-    async _tell() {
-      const clk = this._clk, m = this._mood(); if (!clk || this._due || !m.owes) return; this._due = true; this._free = clk.now();
-      while (m.owes) {
-        if (this._busy()) this._free = clk.now(); const left = this._free + WAIT - clk.now();
-        if (left <= 0) { const k = m.take(); if (!this.data.tucked) this.act(mood.act(k), k === 'last' ? 0 : 1900); this.say(mood.text(k, this.data.pet)); break; }
-        if (!await clk.wait(Math.min(100, left)) || this._clk !== clk) return;
-      }
-      this._due = false;
+    _busy() { const p = getCurrentPages().pop().data; return this._hid || Object.keys(this.selectOwnerComponent().data.d).some(k => !/-(pet|feel)$/.test(k)) || OVER.some(k => p[k] && p[k].show !== false); },
+    _tell() {
+      const clk = this._clk, m = this._mood(), was = this._due; this._due = false; if (!clk || m.pick() == null) return;
+      if (!was || this._busy()) this._free = clk.now(); const left = this._free + WAIT - clk.now();
+      if (left > 0) { this._due = true; clk.wait(Math.min(100, left)).then(ok => ok && this._clk === clk && this._tell()); return; }
+      const k = m.take(); this.act(k === 1 ? 'idle' : k > 3 ? 'cheer' : 'talk', 1900); this.say(mood.text(k, this.data.pet));
     },
     /* 气泡照原型：说完淡掉再拿走，角落和做题都一样；cut 是题关了，马上拿走。还没淡就换下一句，只换字不重弹；收起、叫回来时跟着身子一起转 */
     _show(p) {
@@ -105,9 +102,9 @@ Component({
       const im = this._im = this._cv.createImage(); im.onload = () => { if (this._src === src && im.width) { this._card = im; this._last = ''; } }; im.src = src;
     },
     _unpin() { freeImage(this._im); this._im = this._card = null; },
-    _pin(c, hop, tall) {
+    _pin(c, hop) {
       const im = this._card; if (!im || this.data.mode !== 'corner') return; const z = CARD.size / Math.max(im.width, im.height), w = im.width * z, h = im.height * z;
-      c.save(); c.translate(BOX.x + CARD.x, BOX.y - (HAT * tall + hop) * TALL + CARD.down); c.rotate(-5 * Math.PI / 180); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
+      c.save(); c.translate(BOX.x + CARD.x, BOX.y - (HAT + hop) * TALL + CARD.down); c.rotate(-5 * Math.PI / 180); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
     },
     /* ---- 每帧 ---- */
     _run() {
@@ -121,7 +118,7 @@ Component({
       const core = this._core, f = core.step(); if (core !== this._core || f.key === this._last) return;
       /* 图刚被放掉、还没取回来：留着上一帧，不闪空 */
       if (f.st.name && !core.sheets.get(f.st.name)) return; this._last = f.key;
-      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }, sh = { x: BOX.x + SH.x, y: BOX.y + SH.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); const g = f.body.tug; if (g) { c.translate(BOX.x + g.x, BOX.y + 5.5); c.rotate(g.r * Math.PI / 180); c.translate(-BOX.x, -BOX.y - 5.5); } if (!dye && f.st.name && this.data.mode !== 'ball') shade(c, sh, f.body.hop, 1); if (f.st.name) this._pin(c, f.body.hop, f.body.tall || 1);
+      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }, sh = { x: BOX.x + SH.x, y: BOX.y + SH.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); const g = f.body.tug; if (g) { c.translate(BOX.x + g.x, BOX.y + 5.5); c.rotate(g.r * Math.PI / 180); c.translate(-BOX.x, -BOX.y - 5.5); } if (!dye && f.st.name && this.data.mode !== 'ball') shade(c, sh, f.body.hop, 1); if (f.st.name) this._pin(c, f.body.hop - (f.body.down || 0));
       paint(c, f.st, core.sheets, at, { ...f.body, shadow: 0 }); if (!dye || !f.st.name) return;
       tint(c, { cv: this._cv, w: BOX.w, h: BOX.h, k, ...at }, t, (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }));
       c.globalCompositeOperation = 'destination-over'; shade(c, sh, f.body.hop, 1); c.globalCompositeOperation = 'source-over';

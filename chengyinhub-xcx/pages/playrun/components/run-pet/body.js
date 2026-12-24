@@ -6,7 +6,7 @@
    step() 里多一个 soft = {x, y, dx, dy}，没有局部变形时是 null，交给 painter 画
    b.play(frames, ms)  照关键帧来一下（做题答对那两跳）；frames = [{at, up, sx, sy}]，up 按身高算
                        哪一段写了 e（'linear' 'in' 'out'）就各走各的快慢；都不写就整段一起先快后慢
-   b.low(on)   蔫了：缩到 .94、坐低，慢慢喘；step() 里多一个 tall = 现在是原来的几成高。减弱动态不动
+   b.low(on)   蔫了：缩到 .94、坐低，慢慢喘；step() 里多一个 down = 头顶矮了几个身高。减弱动态不动
    paint(ctx, st, sheets, rect, { ...b.step(), shadow: 1 }) */
 const PRESS = -.07 /* 按住时往下陷多少 */, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* 和 css cubic-bezier 一样 */
@@ -34,10 +34,6 @@ function createBody(o) {
   function tick(h) {
     [f.dx, f.vx] = calm(f.dx, f.vx, h, f.tx); [f.dy, f.vy] = calm(f.dy, f.vy, h, f.ty); [s, vs] = calm(s, vs, h); [q, vq] = calm(q, vq, h);
   }
-  function droop(b, now) {
-    if (!sag || reduced) return b; const k = Array.isArray(b.squash) ? b.squash : [1 - b.squash * .7, 1 + b.squash], tall = 1 - sag * (.107 + .008 * Math.sin(now / 420));
-    return { ...b, squash: [k[0] * (1 - .032 * sag), k[1] * tall], tall };
-  }
   return {
     low(on) { sink = on ? 1 : 0; },
     hop(n) { if (reduced) return; wake(); vy = kick(n); vq += 2.2 * PUSH.squash; },
@@ -52,7 +48,10 @@ function createBody(o) {
     kick(vx, vy, x, y) { if (reduced) return; wake(); if (x != null) { f.x = x; f.y = y; } f.vx += vx * PUSH.soft; f.vy += vy * PUSH.soft; },
     world(pu, g) { PU = pu; G = g; },
     play(frames, ms) { if (!reduced) key = { frames, ms, t: clock() }; },
-    step(at) { const now = at == null ? clock() : at, h = clamp((now - lt) / 1000, 0, .09); if (sag !== sink) { [sag, vsag] = calm(sag, vsag, h, sink); if (Math.abs(sag - sink) < .002) { sag = sink; vsag = 0; } } return droop(this.pure(now), now); },
+    step(at) {
+      const now = at == null ? clock() : at, h = clamp((now - lt) / 1000, 0, .09), b = this.pure(now); [sag, vsag] = calm(sag, vsag, h, sink); if (Math.abs(sag - sink) < .002) sag = sink; if (!sag || reduced) return b;
+      const q = b.squash, k = Array.isArray(q) ? q : [1 - q * .7, 1 + q], down = sag * (.107 + .008 * Math.sin(now / 420)); return { ...b, squash: [k[0] * (1 - .032 * sag), k[1] * (1 - down)], down };
+    },
     pure(at) {
       const now = at == null ? clock() : at; let dt = clamp((now - lt) / 1000, 0, .09); lt = now;
       if (hand) { const e = Math.exp(-dt * 8); f.tx *= e; if (hand === 2) f.ty *= e; }
