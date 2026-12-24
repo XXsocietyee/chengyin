@@ -46,6 +46,11 @@ function create(page, { note, done, away }) {
     if (d.order === 'enter') return open(c.start) || open(c.bill)   // 先起名、看人物表的主题
     return d.order !== 'gate' || open(d.chapterGate) || !!(d.chapterParas || []).length
   }
+  /** 掷骰那一屏的宠物现在是哪张图、第几格。它还没画出来就没有 */
+  function live() {
+    const stage = landed && page.data.order === 'dice' ? page.selectComponent('#diceStage') : null, duel = stage && stage.selectComponent('#run-duel'), pet = duel && duel.selectComponent('#pet'), s = pet && pet._s, st = s && s.st, img = st && st.name && s.sheets.get(st.name)
+    return img && img.width % 8 === 0 ? { img, name: st.name, f: st.frame, flip: st.flip } : null
+  }
   function land() {
     if (landed) return
     landed = true
@@ -87,6 +92,7 @@ function create(page, { note, done, away }) {
     const base = { gl, w: W, h: H, dpr, make, rest: rest.rest, at: note.at, page: note.page, W, H }
     const o = Object.assign(base, await stuff(Object.assign({ style: note.look, pal: note.pal, who: note.pet, canvas }, base)))
     if (dead) return
+    o.buddy.live = live
     half = await kit.back(o)
     if (!half) throw new Error('enter 画不了')
     if (dead) { half.off(); return }

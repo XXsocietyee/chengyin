@@ -65,7 +65,7 @@ function face(G, o, k) {
   gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); off(S); return src;
 }
 /* 阿蓬那张大图，一格一格来回放，每格放在 560 见方的正中（和掷骰屏一样） */
-const pet = b => !b ? null : b.draw ? b : b.src ? {draw(x, ms, was) { const L = Math.max(1, 2 * b.frames - 2); let f = Math.floor(ms / 1000 * 12) % L; if (f >= b.frames) f = L - f; if (f === was) return was; const k = 512 / 560; x.clearRect(0, 0, 512, 512); x.drawImage(b.src, f % b.cols * b.w, (f / b.cols | 0) * b.h, b.w, b.h, (560 - b.w) / 2 * k, (560 - b.h) / 2 * k, b.w * k, b.h * k); return f; }} : null;
+const pet = b => !b ? null : b.draw ? b : b.cell ? {draw: (x, ms, was) => { const f = Math.floor(ms / 1000 * 12) % 62; return b.cell(x, 512, f > 31 ? 62 - f : f, was); }} : b.src ? {draw(x, ms, was) { const L = Math.max(1, 2 * b.frames - 2); let f = Math.floor(ms / 1000 * 12) % L; if (f >= b.frames) f = L - f; if (f === was) return was; const k = 512 / 560; x.clearRect(0, 0, 512, 512); x.drawImage(b.src, f % b.cols * b.w, (f / b.cols | 0) * b.h, b.w, b.h, (560 - b.w) / 2 * k, (560 - b.h) / 2 * k, b.w * k, b.h * k); return f; }} : null;
 /* 降档：第 1 档 1 倍清晰度，纸没撕开前不画底下的路；第 2 档 0.75 倍。事情一样不少 */
 const GRADES = 2, grade = (G, n) => { if (!n) return; const cv = G.gl.canvas, k = [0, 1, .75][Math.min(GRADES, n)]; G.lite = Object.assign({}, G.lite, {hide: true}); if (cv.width > G.W * k) { cv.width = Math.round(G.W * k); cv.height = Math.round(G.H * k); } };
 /* 两半都要的：骰子、噪声、底图、路、票、阿蓬 */

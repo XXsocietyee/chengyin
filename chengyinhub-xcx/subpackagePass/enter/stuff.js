@@ -71,12 +71,29 @@ const SHAPE = {
   CYBER: (s) => ({ img: s.img, cut: (i, x, z, w, h) => { const q = uvOf(i), n = i ? FAR : NEAR, a = q[2] - q[0], b = q[3] - q[1]; return [q[0] + (x - w / 2 + n / 2) / n * a, (UP[i] + n / 2 - z - h) / n * b, w / n * a, h / n * b] } }),
 }
 
+/** 宠物。cell(笔, 多大, 待机第几格, 上次的记号) → 记号：把这一格画在正中。
+ *  live() 给回 { img, name, f } 就照它画：掷骰那一屏的那只已经在动了，透开以前先换成同一张图、同一格 */
+function pet(img, art) {
+  const b = Object.assign({ img, src: img, live: null }, art)
+  b.cell = (x, size, f, was) => {
+    const q = b.live && b.live(), im = q ? q.img : img, n = q ? q.f : f, key = (q ? q.name : '') + n + (q && q.flip ? 'f' : '')
+    if (key === was) return was
+    const w = im.width / 8, wide = w % 140 === 0, h = wide ? w : w * 381 / 360, k = size / (wide ? w : w * 7 / 6)   // 窄格 360×381、宽格 420×420，脚的位置和个头一样
+    x.clearRect(0, 0, size, size); x.save(); x.translate(size / 2, size / 2); if (q && q.flip) x.scale(-1, 1)
+    x.drawImage(im, n % 8 * w, Math.floor(n / 8) * h, w, h, -w * k / 2, -h * k / 2, w * k, h * k); x.restore()
+    return key
+  }
+  b.frame = () => { const q = b.live && b.live(); return q && q.name === art.name ? q.f : -1 }
+  if (art.name === 'talk') { b.w = art.w * 4 / 3; b.h = art.h * 4 / 3 }   // 星尘按 560 见方的原图算大小，线上那张缩过
+  return b
+}
+
 /** o = { style, pal, who, gl, canvas, W, H, make, rest } → 并进 front / back 的 o 里 */
 async function stuff(o) {
   const { style, pal, who, canvas } = o, look = style.toLowerCase(), act = style === 'STARDUST' ? 'talk' : 'idle'
   const [{ skin }, { petArt }, { store }] = await Promise.all([require.async('../../pages/playrun/skins/index.js'), require.async('../../pages/playrun/skins/assets-manifest.js'), require.async('../../pages/playrun/components/run-pet/store.js')])
   const s = skin(look, pal), c = { bg: rgb(s.bg), ink: rgb(s.ink), acc: rgb(s.acc), acc2: rgb(s.acc2) }, one = (q) => q.map((n) => n / 255), art = petArt(who, act, 'stage')
   const [img, die] = await Promise.all([store.get(art.url).then((p) => { if (!p) throw miss('宠物'); return pic(canvas, p) }), bake(Object.assign({}, o, { look }))])
-  return { pal, skin: c, col: { bg: one(c.bg), ink: one(c.ink), ac: one(c.acc), ac2: one(c.acc2) }, die: SHAPE[style](die), buddy: Object.assign({ img, src: img }, art), image: () => canvas.createImage() }
+  return { pal, skin: c, col: { bg: one(c.bg), ink: one(c.ink), ac: one(c.acc), ac2: one(c.acc2) }, die: SHAPE[style](die), buddy: pet(img, Object.assign({ name: act }, art)), image: () => canvas.createImage() }
 }
 module.exports = { stuff, palOf, pic }
