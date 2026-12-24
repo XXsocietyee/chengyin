@@ -62,7 +62,13 @@ function createWallet({ page, send, put }) {
   }
   return {
     // 掷完了：先摆手上有的，再去问。演护照以前没问到「已通关」就再问一次
-    ready() { if (!seq) show({ ownerType: 1, cmsTopic: topic, topicCompleted: true }); read(); },
+    ready() {
+      if (!seq) {
+        const e = ((typeof getApp === 'function' && getApp() || {}).globalData || {}).enterTicket;   // 从票夹进来的：那张票就在手上，封面、字都有
+        if (e && e.key === '_topic' && e.row && (reg ? String(e.row.id) === reg : String(e.topicId) === String(topic.id))) { if (!reg) own = true; show(e.row); } else show({ ownerType: 1, cmsTopic: topic });
+      }
+      read();
+    },
     // 护照上现在这张票，交给票夹先摆着：{ key 票夹那三条里的哪一条, row, owner, at }
     hand(owner) {
       if (!last || !owner) return null;

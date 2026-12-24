@@ -9,12 +9,13 @@ const DPR = 1.5
 const RISE = 1300    // 掷骰那一屏从开起来到地平线抬到位、骰子落定、淡进来，要这么久
 const LAST = 12000   // 底下一直没画出来也不能一直盖着
 const AGAIN = [1000, 1000, 1500, 2000, 2500]   // 正文没读到（断网那一会儿），盖着的时候隔这么久自己再读一次；都没成就露出来，那一页有「重新加载」
+const FLIP = 420     // 票翻成护照要这么久，和 index.wxss 的 .is-flip 一样
 const AHEAD = 120    // 让开以前这么久，底下那一屏开始画
 
 /** page 是故事页，o = { note 口信, done() 这一步走完, away(note) 按了返回要回票夹 } */
 function create(page, { note, done, away }) {
   const kit = R.kit(note.look), now = () => Date.now(), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
-  let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0, bare = 0, under = null, ground = null, asks = 0, askAt = 0
+  let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0, bare = 0, under = null, ground = null, asks = 0, askAt = 0, since = now(), again = false
   const raf = (fn) => (canvas ? canvas.requestAnimationFrame(fn) : setTimeout(fn, 16)), set = (o) => { if (!dead) page.setData(Object.fromEntries(Object.entries(o).map(([k, v]) => ['enterIn.' + k, v]))) }
 
   function off() {
@@ -37,6 +38,7 @@ function create(page, { note, done, away }) {
   function ready() {
     const d = page.data, d1 = d.dice || {}
     if (retry(d)) return false
+    if (note.short && d.emptyTip && d.emptyKind === 'error') return false   // 票一直在屏上，按钮写「再试一次」（tired）
     if (d.emptyTip || d.showFinish || casting()) return true
     if (d.loading || (!d.order && d.bootHold)) return false
     const run = page._diceSoon   // 这一局趁路上先读着：等它回来才落地，不然落地以后底下还没有东西，停在那儿不动
@@ -48,6 +50,12 @@ function create(page, { note, done, away }) {
     if (!askAt) { askAt = now() + AGAIN[asks]; return true }
     if (now() >= askAt) { asks += 1; askAt = 0; page.reloadPlay() }
     return true
+  }
+  /** 盖着票夹等了 8 秒还没好：条换成「再试一次」，票不撤；到了照样自己接着走 */
+  function tired() { if (note.short && note.go && !again && now() - since > R.WAIT) { again = true; set({ again }) } }
+  function poke() {
+    again = false; since = now(); asks = askAt = 0; set({ again })
+    if ((page.data.loading || page.data.emptyTip) && page.reloadPlay) page.reloadPlay(); else if (page._diceTell) page._diceTell('stopped')
   }
   /** 还有请求在路上 */
   const more = () => { const d = page.data, run = page._diceSoon; return !!d.loading || !!d.emptyTip && retry(d) || !!(run && run.busy) }
@@ -67,8 +75,17 @@ function create(page, { note, done, away }) {
     if (under && !bare && ((game.t >= (kit.SHOW || kit.LAND || kit.MS) - AHEAD && stood(RISE - AHEAD)) || now() - landAt > LAST)) { under.veil(false); bare = 1; raf(() => raf(() => { bare = 2 })); return }
     if (!bare) raf(veil)
   }
+  /** 走完的再进来直接是护照：它第一格画出来以前，票夹那张图一直盖着，不露空纸、不露底下的故事页和另一个返回 */
+  function booked(d, s) {
+    const book = s && s.selectComponent('#run-passport')
+    if (!(book ? book.data.ready : s && s.data.still)) return false
+    if (d.chEnter && d.chEnter !== 'go') return false   // 章名那几下总控藏着
+    up = up || now()
+    return now() - up > (d.chEnter ? 900 : 0)
+  }
   function stood(rise) {
     const d = page.data, d1 = d.dice || {}, stage = d.order === 'dice' && !d1.plain ? page.selectComponent('#diceStage') : null
+    if (d1.on && d1.scene === 'passport' && !d1.plain) return booked(d, stage || page.selectComponent('#diceStage'))
     if (now() - landAt > LAST) return true
     if (d.order === 'dice' && !d1.plain) {
       const duel = stage && stage.selectComponent('#run-duel')
@@ -76,8 +93,6 @@ function create(page, { note, done, away }) {
       up = up || now()
       return now() - up > rise
     }
-    // 走完的再进来直接是护照：它第一格画出来以前，票夹那张图一直盖着，不露空纸、不露底下的故事页和另一个返回
-    if (d1.on && d1.scene === 'passport' && !d1.plain) { const s = page.selectComponent('#diceStage'), book = s && s.selectComponent('#run-passport'); if (!(book ? book.data.ready : s && s.data.still)) return false; if (d.chEnter && d.chEnter !== 'go') return false /* 章名那几下总控藏着 */; up = up || now(); return now() - up > (d.chEnter ? 900 : 0) }
     const open = (q) => !!(q && q.show)
     if (d.order === 'enter') return false
     return d.order !== 'gate' || open(d.chapterGate) || !!(d.chapterParas || []).length
@@ -106,9 +121,12 @@ function create(page, { note, done, away }) {
     canvas = null
     const look = () => {
       if (dead) return
-      if (wantBack && !landed) { home(); return }
-      if (!landed && (ready() || now() - t0 > R.WAIT && !(now() - t0 < R.LONGEST && more()))) { late(); land() }
-      if (landed && shown(note.short ? RISE : 0)) { stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
+      if (wantBack && (!landed || note.short)) { home(); return }
+      tired()
+      if (!landed && (ready() || !note.short && now() - t0 > R.WAIT && !(now() - t0 < R.LONGEST && more()))) { late(); land() }
+      if (landed && shown(note.short ? RISE : 0)) {
+        if (note.card && page.data.dice && page.data.dice.scene === 'passport' && !page.data.reducedMotion) { stopFade = () => {}; set({ flip: 1 }); setTimeout(over, FLIP); return }   // 票翻过去，底下就是画好的护照
+        stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
       setTimeout(look, 16)
     }
     look()
@@ -150,6 +168,7 @@ function create(page, { note, done, away }) {
       })
     }) })
   }
+  if (note.short && note.card) { set({ card: note.card }); setTimeout(() => set({ push: 1 }), 80) }   // 票在原处慢慢往前推
   if (note.short) set({ bar: note.go || null, far: false })   // 盖着票夹的按钮上条来回走
   const swing = (far) => { if (dead) return; set({ far }); setTimeout(() => swing(!far), 1100) }
   if (note.short && note.go) setTimeout(() => swing(true), 32)
@@ -159,13 +178,17 @@ function create(page, { note, done, away }) {
     off,
     /** 按了返回。true = 接住了，倒着放回交接那一格再回票夹；落地以后归掷骰那一屏 */
     back() {
-      if (dead || landed) return false
+      if (dead || stopFade || landed && !note.short) return false
       if (game) return game.back()
       wantBack = true
       return true
     },
     /** 点屏幕：左上角返回那一块倒着放，别处快进 */
-    tap(x, y) { if (x < 60 && y < 110 && this.back()) return; if (game) game.fast() },
+    tap(x, y) {
+      const b = note.go
+      if (again && b && x > b.x && x < b.x + b.w && y > b.y - 8 && y < b.y + b.h + 8) { poke(); return }
+      if (x < 60 && y < 110 && this.back()) return; if (game) game.fast()
+    },
     get landed() { return landed }, get t() { return game ? game.t : kit.HAND },
   }
 }

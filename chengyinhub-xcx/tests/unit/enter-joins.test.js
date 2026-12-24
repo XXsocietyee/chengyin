@@ -82,12 +82,15 @@ test('正文读了 11 秒才来：一直盖着，不在第 8 秒撤成黑底的�
 test('这一局还没读回来：不落地，不停在落地以后等；回来了马上落', (t) => {
   const c = cover(t), soon = c.page._diceSoon = { busy: true, over: false }; c.page.data.loading = false; c.go(9000); assert.deepEqual(c.log, []); soon.busy = false; soon.over = true; c.go(100); assert.deepEqual(c.log, ['落地'])
 })
-test('一直没回话也有头：最多 30 秒', (t) => { const c = cover(t); c.go(29500); assert.deepEqual(c.log, []); c.go(1000); assert.deepEqual(c.log, ['换按钮版', '落地']) })
-test('断网那一会儿：盖着自己再读，网好了接着走；一直没好就露出「重新加载」，不无限地读', (t) => {
+test('一直没回话也有头：8 秒按钮写「再试一次」，票不撤、不露加载页；点了再读一遍，条接着走；左上返回随时能走', (t) => {
+  const c = cover(t); c.go(7900); assert.ok(!c.page.data.enterIn.again); c.go(300); assert.equal(c.page.data.enterIn.again, true); c.go(40000); assert.deepEqual(c.log, [], '不自己撤')
+  c.g.tap(200, 500); assert.deepEqual(c.log, [], '点别处不算'); c.g.tap(2, 3); assert.deepEqual(c.log, ['再读']); assert.equal(c.page.data.enterIn.again, false); c.page.data.loading = false; c.go(100); assert.deepEqual(c.log, ['再读', '落地'])
+})
+test('断网那一会儿：盖着自己再读，网好了接着走；一直没好就停在票上写「再试一次」，不无限地读', (t) => {
   const c = cover(t), cut = () => Object.assign(c.page.data, { loading: false, emptyTip: '网络异常，请重试', emptyKind: 'error' })
   cut(); c.go(900); assert.deepEqual(c.log, []); c.go(300); assert.deepEqual(c.log, ['再读']); c.page.data.loading = false; c.go(100); assert.deepEqual(c.log, ['再读', '落地'])
-  t.mock.timers.reset(); const d = cover(t); for (let i = 0; i < 300; i += 1) { if (d.page.data.loading) Object.assign(d.page.data, { loading: false, emptyTip: '网络异常，请重试', emptyKind: 'error' }); d.go(50) }
-  assert.deepEqual(d.log, ['再读', '再读', '再读', '再读', '再读', '落地'])
+  t.mock.timers.reset(); const d = cover(t); for (let i = 0; i < 400; i += 1) { if (d.page.data.loading) Object.assign(d.page.data, { loading: false, emptyTip: '网络异常，请重试', emptyKind: 'error' }); d.go(50) }
+  assert.deepEqual(d.log, ['再读', '再读', '再读', '再读', '再读']); assert.equal(d.page.data.enterIn.again, true)
 })
 test('登录过期、没报名：不是断网，不自己再读，马上露出来', (t) => { const c = cover(t, { loading: false, emptyTip: '登录已过期', emptyKind: 'auth' }); c.go(100); assert.deepEqual(c.log, ['落地']) })
 test('演着的那一条路：请求还在路上，等满 8 秒也接着往前飘；到 30 秒为止', () => {
@@ -160,4 +163,28 @@ test('翻开的护照自己有返回：故事页那颗让开；头一回演的�
   const m = require(path.join(X, 'pages/play/utils/dice-run.js')).methods(() => {}, {}), set = [], p = { ...m, data: { dice: { on: true } }, _diceStage: { data: { d: { 'run-passport': { seen: true } } } }, setData(o) { set.push(o['dice.ownBack']); this.data.dice.ownBack = o['dice.ownBack'] } }
   p._diceOwnBack('ending'); p._diceOwnBack('passport'); p._diceOwnBack('passport'); p._diceOwnBack('read'); p._diceStage.data.d['run-passport'].seen = false; p._diceOwnBack('passport'); p._diceOwnBack('book'); assert.deepEqual(set, [true, false, true])
   assert.match(read('pages/play/index.wxml'), /class="rd-back [^>]*dice\.ownBack \? ';visibility:hidden'/)
+})
+
+/* ---------- 组长字条 13:20：查看记录，从哪来回哪去 ---------- */
+const flow = require(path.join(X, 'pages/playrun/components/run-stage/engine/flow.js')), DONE = require(path.join(X, '../contract/dice-run/samples.json'))['圆满']
+test('从票夹「查看记录」来的：护照合上说「演完了」，回票夹；从故事页开的照旧回故事', () => {
+  for (const [home, told, scene] of [[true, ['passport-done'], 'passport'], [false, [], 'read']]) {
+    let s = flow.create({ taleDone: true, book: false, home }); const said = [], go = (e) => { const r = flow.next(s, e); s = r.state; said.push(...r.tell.map((x) => x.type)); return r }
+    const a = go({ type: 'begin' }).ask; go({ type: 'answer', id: a.id, res: { ok: true, run: DONE } }); assert.equal(s.scene, 'passport'); said.length = 0
+    go({ type: 'act', name: 'back', payload: {} }); assert.deepEqual(said.filter((x) => x === 'passport-done'), told); assert.equal(s.scene, scene)
+  }
+})
+test('手机的返回手势和左上返回一样：叫护照自己合上；它还没画好就直接回票夹', () => {
+  const m = require(path.join(X, 'pages/play/utils/dice-run.js')).methods(() => {}, {}), log = [], book = { data: { ready: true }, onAct: (e) => log.push(e.currentTarget.dataset.type) }
+  const p = { ...m, _diceRecord: true, data: { order: 'read', dice: { on: true, ready: true, scene: 'passport' } }, _diceStage: { selectComponent: () => book }, _diceTell: (n) => log.push('故事 ' + n), _diceGoWallet: () => log.push('回票夹') }
+  assert.equal(p._diceBack(), true); book.data.ready = false; assert.equal(p._diceBack(), true); p._diceRecord = false; assert.equal(p._diceBack(), true); assert.deepEqual(log, ['back', '回票夹', '故事 back'])
+})
+test('从票夹进来的，那张票一开始就给护照：封面、字都有，不是灰板', async () => {
+  G.enterTicket = { key: '_topic', row: row({ topicCompleted: true }), owner: '7', topicId: 4, record: true }
+  try { const put = [], w = story.createWallet({ page: { data: { regId: '31', topicId: 4, topicName: '' } }, put: (t) => put.push(t), send: () => new Promise(() => {}) }); w.ready(); assert.deepEqual([put[0].image, put[0].title, put[0].go, put[0].sub], ['a.jpg', '样例路线', '查看记录', '城市定向']); assert.equal(w.hand('7').row.id, 31) } finally { G.enterTicket = null }
+})
+test('停在走完的票上就先读；故事页拿那一份，不再问；换了人、换了线路、放久了、用过了都不拿', () => {
+  const m = require(path.join(X, 'pages/play/utils/dice-run.js')).methods(() => {}, {}), p = { ...m, _enterFrom: true, _playMember: () => '7', data: { topicId: 4 } }, job = Promise.resolve(1), put = (o) => { G.recordSoon = { topicId: '4', owner: '7', at: Date.now(), nodes: job, ...o } }
+  try { put(); assert.equal(p._diceSoonOf('nodes'), job); assert.equal(p._diceSoonOf('nodes'), null); for (const o of [{ owner: '8' }, { topicId: '5' }, { at: Date.now() - 61000 }]) { put(o); assert.equal(p._diceSoonOf('nodes'), null) } put(); p._enterFrom = false; assert.equal(p._diceSoonOf('nodes'), null) } finally { G.recordSoon = null }
+  assert.match(read('pages/play/index.js'), /const soon = first && this\._diceSoonOf\('nodes'\)/); assert.match(read('subpackageMember/signup/index.js'), /this\._enter\.peek\(\)/)
 })

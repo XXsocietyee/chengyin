@@ -220,3 +220,10 @@ test('走开再回来：手指按着、滑到一半、画布那一格没回话�
   const s = makeDeck(3); s.run(3000); const was = [s.deck.scroll, s.deck.target, s.deck.index]; s.deck.settle(); assert.deepEqual([s.deck.scroll, s.deck.target, s.deck.index], was)
   assert.match(fs.readFileSync(path.join(ROOT, 'subpackageMember/signup/index.js'), 'utf8'), /onShow\(\) \{[\s\S]{0,600}this\._glass\.settle\(\)/)
 })
+// 字条 13:20 第 3 条：有一张票 6 秒了还是灰板——封面那一次没取到，后来再也没人去取
+test('封面没取到：隔 1、3、8 秒自己再取，取到了淡进来；一直取不到就停，不无限地取', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const h = makeDeck(2), asks = []; let ok = false; h.deck.attachImage = (r) => { r.hasImg = true }
+  h.deck.o.loadImage = (src, cb) => { asks.push(src); cb(ok ? { width: 4, height: 6 } : null) }; h.deck.setCards([{ wKey: 'x', wTitle: '甲', wImg: 'x.jpg' }], 0); assert.equal(asks.length, 1); assert.equal(h.deck.pending, 0, '别的票不为它等')
+  t.mock.timers.tick(1000); assert.equal(asks.length, 2); ok = true; t.mock.timers.tick(3000); assert.equal(asks.length, 3); assert.equal(h.deck.imgs['x.jpg'].hasImg, true); assert.ok(h.deck.imgs['x.jpg'].from >= 0); h.run(600); assert.ok(!h.deck.imgs['x.jpg'].from, '淡完了，和一开始就有的一样'); t.mock.timers.tick(20000); assert.equal(asks.length, 3)
+  ok = false; h.deck.setCards([{ wKey: 'y', wTitle: '乙', wImg: 'y.jpg' }], 0); t.mock.timers.tick(1000); t.mock.timers.tick(3000); t.mock.timers.tick(8000); t.mock.timers.tick(60000); assert.equal(asks.filter((s) => s === 'y.jpg').length, 4)
+})

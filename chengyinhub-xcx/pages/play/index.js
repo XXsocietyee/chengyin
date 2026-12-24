@@ -5245,7 +5245,8 @@ Page({
         that._entryLayer = '';
       });
     };
-    req('/api/play/nodes', 'GET', this._sessionParams()).then(onNodes).catch(() => {
+    const soon = first && this._diceSoonOf('nodes'), read = () => req('/api/play/nodes', 'GET', this._sessionParams());
+    (soon ? soon.then((r) => r || read()) : read()).then(onNodes).catch(() => {
       settled();
       if (!isCurrent()) return;
       // 网络层 reject(超时/断网/req 抛错):落加载失败态,复用「重新加载」(reloadPlay),避免 loading 死转。

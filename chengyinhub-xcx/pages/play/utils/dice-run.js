@@ -71,6 +71,8 @@ function methods(req, tools) {
     this._tailOn()
     tap.feel(this)
     require.async('../../playrun/core/fonts.js').then((f) => f.loadFonts(this.data.dice.look), () => {})   // 出发页还开着就开始下手写字，没到先用系统字
+    const from = this._enterFrom && ((getApp() || {}).globalData || {}).enterTicket
+    this._diceRecord = !!(from && from.record && String(from.topicId) === String(this.data.topicId))   // 从票夹「查看记录」来的：护照合上回票夹
     if (this._enterOn) this._diceEarly()
     this._diceFetch()
   },
@@ -80,12 +82,21 @@ function methods(req, tools) {
     if (this.data.activityId) o.activityId = this.data.activityId
     if (at.sessionId) o.sessionId = at.sessionId
     const run = this._diceSoon = { key: sameAsk(Object.assign(o, { pet: this.data.dice.pet })), busy: true, over: false }
-    const ask = () => this._diceRead(plain.STATE, 'GET', o).catch((e) => e || {}).then((r) => {
+    let soon = this._diceSoonOf('state')
+    const ask = () => { const s = soon; soon = null; return s ? s.then((r) => r || this._diceRead(plain.STATE, 'GET', o)) : this._diceRead(plain.STATE, 'GET', o) }
+    const read = () => ask().catch((e) => e || {}).then((r) => {
       run.busy = false
-      if (r.netFail && this._enterOn && !this._playDisposed && this._diceSoon === run) return new Promise((f) => setTimeout(f, RETRY)).then(ask)
+      if (r.netFail && this._enterOn && !this._playDisposed && this._diceSoon === run) return new Promise((f) => setTimeout(f, RETRY)).then(read)
       run.over = true; return r
     })
-    run.job = ask()
+    run.job = read()
+  },
+  /** 票夹停在走完的票上时先读好的那一份（subpackagePass/enter/wallet.js 的 peek）：是这条线路、这个人、一分钟以内的才用，用一次 */
+  _diceSoonOf(name) {
+    const g = (getApp() || {}).globalData || {}, q = g.recordSoon, job = q && q[name]
+    if (!job || !this._enterFrom || this.data.activityId || q.topicId !== String(this.data.topicId) || String(q.owner) !== String(this._playMember()) || Date.now() - q.at > 60000) return null
+    q[name] = null
+    return job
   },
   /** 账号加这一局：变了，晚回来的不再动按钮（utils/act.js） */
   _actWho() { return this._playMember() + '|' + ((this._routeState || {}).sessionId || '') },
@@ -133,6 +144,7 @@ function methods(req, tools) {
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
       this._diceWallet = kit.wallet.createWallet({ page: this, send: (url, method, data) => req(url, method, data, undefined, true), put: (ticket) => this._diceBook({ ticket }) })
+      if (this._diceRecord) this._diceWallet.ready()   // 直接就是护照：票要先给，晚了那张票是一块灰板
       if (['gate', 'read'].includes(this.data.order)) this._dice.laid()   // 正文已经铺着了
       const put = (p) => { if (this.data.dice.on && !this._playDisposed) this._diceSet(p) }
       this._diceHead = diceBar.create(this, put)
@@ -182,7 +194,7 @@ function methods(req, tools) {
     const s = this._diceStage = this._diceFar ? this._diceKit.diceVisit.join(c, this) : c
     try { s.start({ send: (url, method, data) => this._diceSend(url, method, data),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
       topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined,
-      taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale'), passport: !storyContinuous.seen(this._runSessionScope(), 'dice-passport'), map: (this.data.nodes || []).some((n) => Number(n.lat) && Number(n.lng)), kept: { points: storyResume.read(this._runSessionScope()).points } }) } catch (e) { this._diceFail(true) }
+      taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale'), passport: !storyContinuous.seen(this._runSessionScope(), 'dice-passport'), home: !!this._diceRecord, map: (this.data.nodes || []).some((n) => Number(n.lat) && Number(n.lng)), kept: { points: storyResume.read(this._runSessionScope()).points } }) } catch (e) { this._diceFail(true) }
   },
   /** 这一局的状态读成了,记下是在路线的哪个版本上读的 */
   _diceSend(url, method, data) {
@@ -208,6 +220,11 @@ function methods(req, tools) {
     const d = this.data.dice
     if (this._diceHome) return true   // 正往票夹走，这一下不算
     if (this.data.order === 'dice') { this.goBackDetail(); return true }   // 还没有故事可回：直接离开，掷过的服务器记着
+    if (d.on && d.scene === 'passport' && this._diceRecord && this._diceStage) {   // 从票夹「查看记录」来的：护照合上、收成票，回票夹那一张
+      const b = this._diceStage.selectComponent && this._diceStage.selectComponent('#run-passport')
+      if (b && b.data.ready && b.onAct) b.onAct({ currentTarget: { dataset: { type: 'back' } } }); else this._diceGoWallet()
+      return true
+    }
     if (!d.on || !d.ready || !this._diceStage || ['boot', 'story', 'read', 'off'].includes(d.scene)) return false
     this._diceTell('back')
     return true

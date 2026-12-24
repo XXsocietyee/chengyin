@@ -10,6 +10,7 @@ const { current } = require('../../utils/pet-choice.js')
 const DPR = 1.5, IDLE = 500, HOME = 2500
 const HOLD = 6000      // 东西都下来了，最多再等它备这么久
 const GET = 20000      // 从点下去算，连下载一共最多等这么久，和掷骰那一屏等分包一样
+const SOON = 60000     // 先读着的那两份放这么久
 const DISSOLVE = 420   // 图盖到票夹上要这么久，和 .enter-dim 的淡入一样
 const ROW = ['id', 'ownerType', 'ownerId', 'registrationStatus', 'paymentStatus', 'usableState', 'usableFrom', 'usableUntil', 'expiresAt', 'clearState', 'topicCompleted', 'manualRefundCaseStatus', 'serverNow', 'party', 'refundApplication', 'exploreProgress', 'invitationId', 'topicId', 'topicName', 'topicCover']
 const TOPIC = ['id', 'name', 'imgUrl', 'subtitle', 'productType', 'endDate', 'diceOn', 'lookJson'], some = (o, keys) => Object.fromEntries(keys.filter((k) => o && o[k] !== undefined).map((k) => [k, o[k]]))
@@ -225,7 +226,7 @@ function create(page) {
   /** 票夹这就关了：现在这张票留在内存里，半路退回来新开的那张票夹先摆它（signup/index.js 的 _leftHand）。只挑排版要的，手机号、入场码不带 */
   function ticket() {
     const t = item(), key = t && (t.wSeat ? '_seat' : '_topic'), row = t && ((page[key] || {}).list || []).find((r) => String(t.wSeat ? 'seat-' + r.invitationId : r.id) === String(t.id))
-    return row ? { key, row: Object.assign(some(row, ROW), row.cmsTopic ? { cmsTopic: some(row.cmsTopic, TOPIC) } : null), owner: page._walletOwner, topicId: t.ownerId } : null
+    return row ? { key, row: Object.assign(some(row, ROW), row.cmsTopic ? { cmsTopic: some(row.cmsTopic, TOPIC) } : null), owner: page._walletOwner, topicId: t.ownerId, record: t.wGo === '查看记录' } : null
   }
   /** 等着的、备好了：换上来演 */
   function begin() {
@@ -237,6 +238,17 @@ function create(page) {
     return true
   }
 
+  /** 正中那张票在屏上哪里，和 .wt、玻璃卡带同一套数 */
+  const cardOf = () => { const w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), W = w.windowWidth, H = w.windowHeight, r = W / 750; return { x: 86.5 * r, y: Math.max(H / 2 - 414 * r, 290 * r), w: 577 * r, h: 865 * r, r: 54 * r, W, H } }
+  /** 停在一张走完的票上：护照要的两份数先读着，点了不用现等。一分钟里有效，故事页拿走就没了（dice-run.js 的 _diceSoonOf） */
+  function peek() {
+    const t = item(), app = getApp(), g = app.globalData || {}
+    if (!t || !t.wSoft || t.wGo !== '查看记录' || t.kind === 'activity' || !app.sendRequest || (g.recordSoon && g.recordSoon.topicId === String(t.ownerId) && now() - g.recordSoon.at < SOON)) return
+    const get = (u, data) => new Promise((f) => app.sendRequest({ url: u, method: 'GET', data, hideLoading: true, silentError: true, autoErrorToast: false, success: (r) => f(r && Number(r.code) === 200 ? r : null), successStatusAbnormal: () => f(null), fail: () => f(null) }))
+    const nodes = get('/api/play/nodes', { topicId: String(t.ownerId) })
+    g.recordSoon = { topicId: String(t.ownerId), owner: page._walletOwner, at: now(), nodes, state: nodes.then((r) => { const s = r && r.data && r.data.routeState; return s && s.sessionId ? get('/api/play/check/run/state', { topicId: String(t.ownerId), sessionId: s.sessionId, pet: current() }) : null }) }
+    pack('run').then(() => pack('play'))
+  }
   /** 票夹此刻的样子，画成一张 */
   async function still() {
     const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), W = win.windowWidth, H = win.windowHeight, dpr = Math.min(win.pixelRatio || 2, DPR), o = { make, W, H, dpr, items: await measure(W), font: FONT }, g = page._glass
@@ -264,7 +276,7 @@ function create(page) {
       const [cv, go] = await Promise.race([Promise.all([still(), query((q) => q.select('.wl-start').fields({ rect: true, size: true })).catch(() => null)]), new Promise((f, drop) => setTimeout(drop, 3000, new Error('慢')))]), pic = await save(cv, 'jpg')
       if (left()) return
       if (!pic) throw new Error('票夹没存下')
-      const b = go && go[0], note = { look: t.wEnter || t.wSoft, short: true, pic, tint: tintOf(cv), go: b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height } : null }
+      const b = go && go[0], note = { look: t.wEnter || t.wSoft, short: true, pic, tint: tintOf(cv), go: b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height } : null, card: cardOf() }
       quit()
       page.setData({ enterDim: true, enterPic: pic, enterCut: true, enterGo: note.go, enterFar: false })
       setTimeout(() => { if (!left()) page.setData({ enterFar: true }) }, 32)
@@ -273,7 +285,7 @@ function create(page) {
     } catch (e) { quit(); if (!left()) fall() }
   }
   return {
-    arm, check, off() { off(); if (page._hidden) sky = false },
+    arm, check, peek, off() { off(); if (page._hidden) sky = false },
     get busy() { return !!(game || wait || lift) }, get ready() { return !!sig }, get t() { return game ? game.t : 0 },
     /** 点了「开始游戏」。备好了马上演，没备好停着等，等不到、画不了走短版。fall：连短版都不行，照平常开页 */
     go(url, fall) {

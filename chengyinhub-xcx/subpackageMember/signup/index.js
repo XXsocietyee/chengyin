@@ -570,7 +570,7 @@ Page({
   },
   onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) },
   // z25 冒牌货:封面图加载失败时卡面原来停在黑色占位,改落票夹插画(与没封面同一张)
-  onCardImgErr(e) { const k = e && e.currentTarget && e.currentTarget.dataset.fadeKey; if (k && !this.data.imgBad[k]) this.setData({ ['imgBad.' + k]: true }) },
+  onCardImgErr(e) { const k = e && e.currentTarget && e.currentTarget.dataset.fadeKey; if (k && !this.data.imgBad[k]) { this.setData({ ['imgBad.' + k]: true }); const n = (this._imgTry = this._imgTry || {})[k] || 0; if (n < 3) { this._imgTry[k] = n + 1; setTimeout(() => { if (!this._unloaded) this.setData({ ['imgBad.' + k]: false }); }, [1000, 3000, 8000][n]); } } },
 
   onCardTap(e) {
     if (this.data.entering || Date.now() - (this._deckAt || 0) < DECK_TAP_QUIET_MS) return;
@@ -978,7 +978,7 @@ Page({
     const t = (this.data.ticketList || [])[this.data.currentSwiperTicket];
     if (this._enter && this._enter.check) this._enter.check();   // 等着的时候换了票:放下来
     if (this.data.enterAgain && (!t || t.wKey !== this._enterKey)) this.setData({ enterAgain: false });
-    if (t && t.wSoft && !this._enter && !this._softAsk && typeof require.async === 'function') { this._softAsk = true; this._enterLoad().catch(() => { this._softAsk = false; }); }   // 继续游戏、查看记录:换页那几句先取下来,点了不用现等
+    if (t && t.wSoft && !this._enter && !this._softAsk && typeof require.async === 'function') { this._softAsk = true; this._enterLoad().then(() => this._enter && this._enter.peek && this._enter.peek(), () => { this._softAsk = false; }); } else if (t && t.wSoft && this._enter && this._enter.peek) this._enter.peek();   // 继续游戏、查看记录:换页那几句先取下来,点了不用现等
     if (!t || !t.wEnter || this.data.reduced || this._enterBad) { if (this._enter && !this._enter.busy) this._enter.off(); return; }
     if (this._enter) { this._enter.arm(); return; }
     if (this._enterAsk || typeof require.async !== 'function') return;
