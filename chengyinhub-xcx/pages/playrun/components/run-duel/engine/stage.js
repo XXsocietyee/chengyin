@@ -40,7 +40,8 @@ function createStage(o) {
   const dice = luck => {
     const f = plain(), m = scene.film; [die, parts3[0]] = layersOf(scene, () => (f ? flatDie : m ? makeFilm : parts.makeDie)(scene, { luck, hidden: !seenDie })); [rival, parts3[1]] = layersOf(scene, () => (f ? flatRest : m ? restFilm : parts.restDie)(scene, { n: need, d: Rd, x: rx, scale: 1.34 })); dust = puffs(scene, rgb(parts.lightOf(look, pal).g1)); grit = thuds(scene, look, rgb(parts.lightOf(look, pal).g1), pal); if (f && o.flat) o.flat(!!scene.gl);
     if (die.seen && lamp && lamp.read) die.seen();
-    un = die.on((k, d) => { d = d || {}; if (k === 'throw') air.n = air.hand = air.max = 0; if (k === 'bounce' || k === 'hit') land(d); if (k === 'slow') flow.slow(d.near); if (k === 'reach') { const p = die.pos; step(-p.z + 3.4, p.x - 2.2, 9); air.hand = clock.now() + (d.ms || 0); } if (k === 'flick') { air.hand = clock.now(); air.n = 0; o.feel('bounce'); later(320, () => /^(net|roll)$/.test(flow.st) && step(HOME[0] - 1.6, HOME[1], 4)); } });
+    un = die.on((k, d) => { d = d || {}; if (k === 'throw') { air.n = air.hand = air.max = 0; if (flow.toss) flow.toss(d.power); } if (k === 'bounce' || k === 'hit') land(d); if (k === 'slow') flow.slow(d.near);
+      if (k === 'reach') { air.hand = clock.now() + (d.ms || 0); if (flow.reach) flow.reach(d.ms, [-die.pos.z - HOME[0], die.pos.x - HOME[1]]); } if (k === 'flick') { air.hand = clock.now(); air.n = 0; if (flow.flick) flow.flick(); } });   // toss、reach、flick 是 22 号在 flow.js 里的：镜头让开、宠物走过去、拨完回去；手碰到的那一格归这里
     scene.add({ z: 0.5, step() {}, draw: gl => { if (!f && lamp.probe(gl, view, Object.assign(die.at(), { u: die.size * view.f / Math.max(4, -die.pos.z - view.dz) }), flow.st === 'wait' && !flow.held, more => { const U = die.body.U, t = U.t; U.t = t + more; die.body.layer.draw(gl, view); U.t = t; })) { wiped = true; if (die.seen) die.seen(); } }, free() {} });
   };
   const icons = o.icons || (() => '');
