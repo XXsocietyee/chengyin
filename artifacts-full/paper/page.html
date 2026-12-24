@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><body style="margin:0"><script>
-const cache = {}, ROOT = '/chengyinhub-xcx/', DIR = ROOT + 'pages/playrun/components/run-passport/';
+const cache = {}, ROOT = '/chengyinhub-xcx/', DIR = ROOT + 'subpackagePass/run-passport/';
 const join = (from, p) => { const a = from.split('/').slice(0, -1); p.split('/').forEach((s) => { if (s === '..') a.pop(); else if (s !== '.') a.push(s); }); return a.join('/'); };
 function load(url) { if (cache[url]) return cache[url].exports; const x = new XMLHttpRequest(); x.open('GET', url, false); x.send(); if (x.status !== 200) throw new Error(url); const m = cache[url] = { exports: {} }; new Function('module', 'exports', 'require', x.responseText + '\n//# sourceURL=' + url)(m, m.exports, (p) => load(join(url, p.endsWith('.js') ? p : p + '.js'))); return m.exports; }
 const image = (u) => new Promise((r) => { const i = new Image(); i.onload = () => i.decode().then(() => r(i)); i.onerror = () => r(null); i.src = u; });

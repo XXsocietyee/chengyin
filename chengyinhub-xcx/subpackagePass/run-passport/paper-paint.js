@@ -2,7 +2,7 @@
 // 从网页 book.js、desk.js、seal.js（efa680f8）搬来。江、街和走过的路没搬：没有街道数据
 const { HEX, SEAL, fat, die, paw, words, code, field, curve, clamp: cl, mix: mx, smooth: sm } = require('./kit.js');
 const { tool: { FOOT, slab, lathe, wood, brass, ns } } = require('./print-gl.js');
-const tone = require('../../skins/passport-paper.js');
+const tone = require('./skins/passport-paper.js');
 
 const TAU = Math.PI * 2, ROSE = { x: .138, y: .46, r0: .078, R: .2875 }, PETALS = 26;
 const ramp = (g, L) => { L.forEach((q) => g.addColorStop(...q)); return g; };

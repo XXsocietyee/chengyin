@@ -8,7 +8,7 @@ const { createSheets, MOST } = require('./stardust-sheets.js');
 const { layout, fill, large, FROM } = require('./stardust-bag.js');
 const { engine, shoot, hold, quick, lit, lower, flying, bits, stamp, begin, flatly } = require('./stardust-gl.js');
 const card = require('./stardust-ticket.js');
-const { stillScale, MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
+const { stillScale, MAX_SIDE, freeCanvas } = require('./lib/core/canvas.js');
 const { createCalm } = require('./calm.js');
 const T = require('./times.js');
 

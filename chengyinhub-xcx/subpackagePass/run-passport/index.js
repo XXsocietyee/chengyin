@@ -10,22 +10,22 @@
    每段停下时控制台打一条「[passport-time]」（仓库不许带数字），数字在 marks()：最近 20 段的 {name, from, to, worst 最长一格}。真机：getCurrentPages().pop().selectComponent('#diceStage').selectComponent('#run-passport').marks()
    四本书各一个文件，接法在 BOOK.md；走到哪了在 film.js，手翻在 hand.js。
    画布画不出来就换成能翻的平页：一面纸画什么在 page.js，翻页的数在 book.js，翻的那一下在 turn-gl.js，底下一直有「回到票夹」。 */
-const base = require('../../core/base-behavior.js');
-const { canvasClock } = require('../../core/clock.js');
-const { pickCanvas, fitScale, sizeCanvas, freeCanvas, loseContext } = require('../../core/canvas.js');
-const { faces, contents, late, wants } = require('./model.js');
+const base = require('./lib/core/base-behavior.js');
+const { canvasClock } = require('./lib/core/clock.js');
+const { pickCanvas, fitScale, sizeCanvas, freeCanvas, loseContext } = require('./lib/core/canvas.js');
+const { faces, contents, late, wants } = require('./lib/model.js');
 const { createPics } = require('./pics.js');
 const share = require('./share.js');
 const { SEAL, FOOT, measure, fit, seedOf } = require('./kit.js');
 const { draw: seal } = require('./stamp.js');
-const TONE = require('../../skins/passport.js');
+const TONE = require('./skins/passport.js');
 const { createBook } = require('./book.js');
 const { createTurn } = require('./turn-gl.js');
 const { paint } = require('./page.js');
 const { createFilm, warm, BACK } = require('./film.js');
 const T = require('./times.js');
-const { createAssets } = require('../../core/assets.js');
-const { skin, rgb } = require('../../skins/index.js');
+const { createAssets } = require('./lib/core/assets.js');
+const { skin, rgb } = require('./skin.js');
 
 // 用到哪本才取哪本
 const BOOKS = { survival: () => require('./survival.js'), paper: () => require('./paper.js'), stardust: () => require('./stardust.js'), cyber: () => require('./city.js') };

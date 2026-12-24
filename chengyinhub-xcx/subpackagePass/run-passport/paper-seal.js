@@ -1,6 +1,6 @@
 // 纸本各站的章：圆、椭圆、圆角方、六角轮着来，墨是蓝的，每三站有一枚封面桌布那种红。最后一站玩家自己盖的那枚还是 stamp.js 的圆章。不碰 wx
 const { fat, HEX, SANS, paw, smooth: sm, random } = require('./kit.js');
-const tone = require('../../skins/passport-paper.js');
+const tone = require('./skins/passport-paper.js');
 
 const TAU = Math.PI * 2, BLUE = [31, 45, 170], RED = tone.desk.map((v) => v * 225);
 // 每种的外沿（q 是里外几圈）、日期那条横杠半宽、上下两行字离正中多远、多宽。单位是半径

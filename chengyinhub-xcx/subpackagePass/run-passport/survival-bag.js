@@ -4,8 +4,8 @@ const { SANS, fat, HEX, random, RAD } = require('./kit.js');
 const { SPAN } = require('./print-gl.js');
 const { plate, whole, phrase, write, clock, TINY } = require('./survival-stop.js');
 const P = require('./survival-paint.js');
-const { freeCanvas } = require('../../core/canvas.js');
-const tone = require('../../skins/passport-survival.js');
+const { freeCanvas } = require('./lib/core/canvas.js');
+const tone = require('./skins/passport-survival.js');
 
 const MOST = 12, SAY = 1.42;
 

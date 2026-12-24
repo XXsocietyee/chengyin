@@ -3,8 +3,8 @@
 const { RAD, SANS, fat, mix, smooth, random } = require('./kit.js');
 const { cast, lines, title } = require('./stardust-bag.js');
 const { chop, setName, count } = require('./city-stop.js');
-const { mask, shade } = require('../../skins/passport.js');
-const TONE = require('../../skins/passport-cyber.js');
+const { mask, shade } = require('./skins/passport.js');
+const TONE = require('./skins/passport-cyber.js');
 
 const FROM = 640, TILL = 2080, BIG = 900, MOST = 12, TAU = Math.PI * 2;
 const px = (make, w, h) => { const c = make(Math.round(w), Math.round(h)); return [c, c.getContext('2d'), c.width, c.height]; };

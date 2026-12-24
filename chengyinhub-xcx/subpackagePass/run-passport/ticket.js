@@ -1,5 +1,5 @@
 // 合上以后升上来的那张票：位置照小程序现在这一页票夹（subpackageMember/signup 的 .deck、.wc、.gbg、.signup-scrim），那边改了这里要跟。不碰 wx
-const { stillScale } = require('../../core/canvas.js');
+const { stillScale } = require('./lib/core/canvas.js');
 const { device } = require('./print-gl.js');
 const { face } = require('./stardust-ticket.js');
 const { ticket: slot } = require('./stardust-move.js');

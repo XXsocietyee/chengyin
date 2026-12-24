@@ -1,14 +1,14 @@
 'use strict';
 /* 分享图：翻开、盖好章的那一页，照片、章、三颗骰子、编号。只有路线和站名，没有昵称、手机号。
    清楚度按 stillScale。另开一块画布照屏上那样再画一张，存完连画笔一起还；屏上那块不碰。画不出来就用平页拼。都回本地临时图的地址 */
-const { stillScale, freeCanvas, loseContext } = require('../../core/canvas.js');
-const mini = require('../../core/die-mini.js');
-const { lum, mix, readable } = require('../../core/tint.js');
+const { stillScale, freeCanvas, loseContext } = require('./lib/core/canvas.js');
+const mini = require('./lib/core/die-mini.js');
+const { lum, mix, readable } = require('./lib/core/tint.js');
 const { createHand } = require('./hand.js');
 const { SANS, pose } = require('./kit.js');
 const { paint } = require('./page.js');
 const T = require('./times.js');
-const TONE = require('../../skins/passport.js');
+const TONE = require('./skins/passport.js');
 
 const TOP = 4, STRIP = 88, DIE = 48;   // 照片上面从标题那一行留起；书下面留一条放骰子和编号
 

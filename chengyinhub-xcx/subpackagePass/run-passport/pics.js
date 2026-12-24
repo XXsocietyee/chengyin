@@ -1,7 +1,7 @@
 // 护照各站和背包的图。原图解开一张几十兆，取到就缩成一小张画布、马上放掉原图；一次最多同时取两张。
 // want(一串地址, 边长)：前一张取不到就取后一张。get(地址) 回缩好的，没到就是 null。more() 每多一张叫一次
-const { createAssets } = require('../../core/assets.js');
-const { freeCanvas } = require('../../core/canvas.js');
+const { createAssets } = require('./lib/core/assets.js');
+const { freeCanvas } = require('./lib/core/canvas.js');
 const SIDE = 640, AT_ONCE = 2;
 
 function createPics({ canvas, make, rest, more = () => {}, wait = 4000 }) {

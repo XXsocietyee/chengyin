@@ -1,8 +1,8 @@
 // 末世那本前面的各站、走过的那条线。都直接印在再生纸上：图是两块版套出来的（青黑的网点、橘红的线，没对准），几点到的是喷漆漏版，章是红橡皮。
 // 单位是页面像素，(0, 0) 是这一面的左上角。o：{seed, date, route, make, rest, k 画布比页面密几倍}
 const { SEAL, HEX, fat, random, seedOf, clamp: cl } = require('./kit.js');
-const { freeCanvas } = require('../../core/canvas.js');
-const tone = require('../../skins/passport-survival.js');
+const { freeCanvas } = require('./lib/core/canvas.js');
+const tone = require('./skins/passport-survival.js');
 
 const rgb = (f) => f(1).match(/[\d.]+/g).slice(0, 3).map((v) => v / 255), TAU = Math.PI * 2;
 const GREEN = rgb(tone.green).map((v) => v * .62), ORANGE = rgb(tone.orange);

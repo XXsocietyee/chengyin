@@ -3,7 +3,7 @@
 const { SANS, RAD, HEX, fat, paw, clamp, random } = require('./kit.js');
 const { sphere, star, hair, round } = require('./stardust-paint.js');
 const { lines } = require('./stardust-bag.js');
-const TONE = require('../../skins/passport-stardust.js');
+const TONE = require('./skins/passport-stardust.js');
 
 const TAU = Math.PI * 2, { silver: R_, foil: G_, mica: B_ } = TONE;
 const LEAST = .0235;                 // 这本书最小的字：页宽的倍数

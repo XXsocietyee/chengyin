@@ -2,7 +2,7 @@
 // 从网页 book-survival.js（ca7b768c）搬来。江、街、红铅笔的路线没搬：没有街道数据
 const { HEX, RAD, SEAL, fat, die, paw, words, code, random, mix: mx, smooth: sm } = require('./kit.js');
 const { tool: { FOOT, slab, lathe, brass, ns, fb } } = require('./print-gl.js');
-const tone = require('../../skins/passport-survival.js');
+const tone = require('./skins/passport-survival.js');
 
 const TAU = Math.PI * 2;
 const ROSE = { x: .205, y: .46, r: .25 };          // 底纹正中那颗骰子

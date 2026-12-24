@@ -1,8 +1,8 @@
 // 一面纸画什么：平纸、图、字、章。画不出 WebGL 的手机看的就是它。
 // paint(ctx, {w, h}, face, seal, photos, dice)：按页面像素画，外面已经按屏幕倍数放大过。seal 是印好的那张画布，photos 最多两张玩家拍的，dice 是骰子的料（share.js 的 stuff）。
 const SANS = '"CyHei","PingFang SC","Noto Sans SC",sans-serif';
-const TONE = require('../../skins/passport.js');
-const mini = require('../../core/die-mini.js');
+const TONE = require('./skins/passport.js');
+const mini = require('./lib/core/die-mini.js');
 const { SEAL, random, seedOf } = require('./kit.js');
 const L = 0.045, FULL = 0.91, SMALL = 0.028; // 都是页宽的倍数：左边留多少、一行多长、最小的字
 

@@ -107,7 +107,7 @@ test('size-h:裁过的 js 里每条语句都和规范源逐字相同,且没有�
   const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
   for (const x of trimmed.filter((y) => y.file.endsWith('.js'))) {
     // 规范源先按副本位置改写 require / 字面量,再比语句
-    const plain = gen.render(read(x.src), Object.assign({}, x.family, { trim: null }), x.file, path.posix.dirname(x.dest));
+    const plain = gen.render(read(x.src), Object.assign({}, x.family, { trim: null }), x.file, x.dest.slice(0, -x.file.length - 1)); // file 自己可能带目录(core/assets.js)
     const text = (src) => gen.statements(src).map((s) => ({ s, body: src.slice(s.s, s.e) }));
     const from = text(plain); const have = text(read(x.dest));
     const picked = [...Object.keys(x.rule.keys || {}), ...Object.keys(x.rule.items || {})];

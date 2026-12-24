@@ -2,7 +2,7 @@
 // 跨分包拿不到那份代码，这里只把停稳的那一格画成两张图；那一页变了，这里要跟着变。不碰 wx
 const { clamp, mix, smooth } = require('./kit.js');
 const { round, ramp } = require('./stardust-paint.js');
-const TONE = require('../../skins/passport-stardust.js').ticket;
+const TONE = require('./skins/passport-stardust.js').ticket;
 
 // 铺满、裁中间：图上取哪一块
 const crop = (im, w, h) => { const k = Math.max(w / im.width, h / im.height), a = w / k, b = h / k; return [(im.width - a) / 2, (im.height - b) / 2, a, b]; };

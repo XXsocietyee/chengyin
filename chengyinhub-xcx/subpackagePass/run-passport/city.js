@@ -7,9 +7,9 @@ const { lifter } = require('./ticket.js');
 const { createCalm } = require('./calm.js');
 const { layout, fill, large, FROM } = require('./city-bag.js');
 const { engine, shoot, hold, hold2, hold3, quick, stone, press, scene, lower, flying, bits, CLEAR, at, rest: REST, LONG, HIT, STILL } = require('./city-gl.js');
-const { cityTint } = require('../../skins/passport.js');
-const { gone: GONE } = require('../../skins/passport-cyber.js');
-const { MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
+const { cityTint } = require('./skins/passport.js');
+const { gone: GONE } = require('./skins/passport-cyber.js');
+const { MAX_SIDE, freeCanvas } = require('./lib/core/canvas.js');
 const T = require('./times.js');
 
 const { FLAT, u01 } = move;

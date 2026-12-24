@@ -3,7 +3,7 @@
 // 从网页 book-stardust.js 的 bag、etch、slab、hexa，peel.js 的 tumble，badge.js 的 cast、lines 搬来。只有画布和数，不碰显卡
 const { HEX, RAD, SANS, fat, clamp, smooth, random } = require('./kit.js');
 const { plate, pin, star, hexagon, round, brushed, bevel, canvas, ramp } = require('./stardust-paint.js');
-const TONE = require('../../skins/passport-stardust.js');
+const TONE = require('./skins/passport-stardust.js');
 
 const FROM = 640, TILL = 2080;     // 各样东西先后从 640 排到 2080，挪到 times.js 的哪一刻由外面定
 const BIG = 900;                   // 单独画大的一张，宽多少像素

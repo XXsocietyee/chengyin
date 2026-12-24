@@ -3,7 +3,7 @@
 const { SANS, random } = require('./kit.js');
 const { rose, perforated } = require('./paper-paint.js');
 const { flow, clip, etch, put, LEAST } = require('./paper-stop.js');
-const tone = require('../../skins/passport-paper.js');
+const tone = require('./skins/passport-paper.js');
 
 const LINE = tone.rose[0][1];
 const MOST = 12, SPREAD = 1180;   // 最多几样；最后一样几毫秒起落

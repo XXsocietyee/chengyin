@@ -2,7 +2,7 @@
 // 从网页 book-stardust.js（finale/book-flip 85bab4f3）搬来。真实街道、江和路线没搬：现在没有哪条路线带街道数据。
 const { SEAL, SHOT, HEX, RAD, SANS, fat, clamp, mix, random, die, paw, code, words } = require('./kit.js');
 const { softBox, cone } = require('./soft.js');
-const TONE = require('../../skins/passport-stardust.js');
+const TONE = require('./skins/passport-stardust.js');
 
 const TAU = Math.PI * 2;
 const { silver: R_, foil: G_, mica: B_ } = TONE;

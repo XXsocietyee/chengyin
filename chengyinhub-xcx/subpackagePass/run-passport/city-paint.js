@@ -6,7 +6,7 @@
 const { SEAL, SHOT, HEX, RAD, SANS, fat, mix, random, field, curve, die, paw, code } = require('./kit.js');
 const { draw: stamp } = require('./stamp.js');
 const { paintStop, paintLine, trace, setName } = require('./city-stop.js');
-const { mask, shade } = require('../../skins/passport.js');
+const { mask, shade } = require('./skins/passport.js');
 
 const TAU = Math.PI * 2, LEFT = .045;                // 字离左边多远
 const D20 = { x: .138, y: .46, R: .30 };             // 骰子网的圆心和半径

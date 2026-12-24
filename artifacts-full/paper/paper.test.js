@@ -1,7 +1,7 @@
 'use strict';
 // 纸本每一面都有东西、不出边。画在一支只记账的笔上，不看像素。node --test artifacts-full/paper/paper.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('path');
-const X = path.resolve(__dirname, '../../chengyinhub-xcx'), DIR = path.join(X, 'pages/playrun/components/run-passport'), S = require(path.join(X, 'tests/playrun/passport-samples.js'));
+const X = path.resolve(__dirname, '../../chengyinhub-xcx'), DIR = path.join(X, 'subpackagePass/run-passport'), S = require(path.join(X, 'tests/playrun/passport-samples.js'));
 const { paintStop, paintLine, flow, LEAST } = require(path.join(DIR, 'paper-stop.js')), { pack, saying, cells, lower, dice, upper } = require(path.join(DIR, 'paper-bag.js')), { flips, unfold, N, END } = require(path.join(DIR, 'paper-flip.js')), { leaves } = require(path.join(DIR, 'paper-visa.js'));
 
 // 字：一个汉字一格宽，别的半格；记下每次写字、贴图落在哪

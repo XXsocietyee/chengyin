@@ -2,7 +2,7 @@
 // 省法：停着的书先画成整图（hold），桌面上的影子也只算一次，之后每格只现算会动的那几块。
 const { SEAL, EYE, RAD, clamp, mix, smooth, gridOf, rimOf, pose, fold } = require('./kit.js');
 const { VS, FS, STONE, FLATVS, LAY, GROUND, DESK, DUST, SPECK, SHEETVS, SHEET } = require('./stardust-fs.js');
-const TONE = require('../../skins/passport-stardust.js');
+const TONE = require('./skins/passport-stardust.js');
 
 const TP = 8, TC = 5;                 // 厚：纸 8，壳 5
 const NONE = [0, 1, 0];               // 没有影子

@@ -3,7 +3,7 @@
 const { SANS, fat, HEX, die, paw, clamp: cl, mix: mx, smooth: sm, random } = require('./kit.js');
 const { hit } = require('./paper-seal.js');
 const { rose, marks } = require('./paper-paint.js');
-const tone = require('../../skins/passport-paper.js');
+const tone = require('./skins/passport-paper.js');
 
 const TAU = Math.PI * 2, INK = [31, 45, 170], LEAST = .0235;   // LEAST：这本书里最小的字，页宽的倍数
 const STOP = /[，。！？、；：」』”）…]/, HEAD = /[的了着过们个子里上下边面把吗呢吧]/, TAIL = /[一不这那每第「『“（]/;   // 不放行首、不放行尾的字

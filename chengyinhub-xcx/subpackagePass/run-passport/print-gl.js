@@ -3,7 +3,7 @@
 // 不碰 wx、不碰页面。样子（纸、墨、着色器、灯）由各自的 X 给，见 survival.js、paper.js
 const K = require('./kit.js');
 const TIMES = require('./times.js');
-const { MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
+const { MAX_SIDE, freeCanvas } = require('./lib/core/canvas.js');
 const slope = (u) => { u = Math.max(0, Math.min(1, u)); return u < .5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 2.6) / 2; }; // 翻：慢慢揭起来，中间快，落平前收住
 const { RAD, EYE, LIFT, SEAL, clamp: cl, mix: mx, smooth: sm, gridOf, rimOf, pose, fold, random } = K;
 

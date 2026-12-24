@@ -14,8 +14,8 @@ const { paintLine } = require('./paper-stop.js');
 const { album } = require('./paper-seal.js');
 const { pack, saying, sign } = require('./paper-bag.js');
 const { draw: seal } = require('./stamp.js');
-const { MAX_SIDE } = require('../../core/canvas.js');
-const tone = require('../../skins/passport-paper.js');
+const { MAX_SIDE } = require('./lib/core/canvas.js');
+const tone = require('./skins/passport-paper.js');
 const { pass: PASS, press: PRESS, tally: TALLY, home: HOME } = TIMES;
 
 async function paint(E, B, o) {

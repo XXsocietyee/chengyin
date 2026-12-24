@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const DIR = path.resolve(__dirname, '../../pages/playrun/components/run-passport');
-const M = require(path.join(DIR, 'model.js'));
+const DIR = path.resolve(__dirname, '../../subpackagePass/run-passport');
+const M = require(path.join(DIR, 'lib/model.js'));
 const S = require('../playrun/passport-samples.js');
 const { createStock, MOST } = require(path.join(DIR, 'stock.js'));
 const { createHand, TOP } = require(path.join(DIR, 'hand.js'));
@@ -147,4 +147,22 @@ test('取图：缩小以后原图马上放，一次最多两张；前一张取�
   assert.deepEqual([!!p.get('b'), !!p.get('a'), p.get('c'), p.get('bad2'), p.done], [true, true, null, null, true]); assert.equal(most, 2); assert.equal(open, 0, '原图没放'); assert.ok(more >= 3);
   assert.deepEqual([p.get('a').width, p.get('a').height, p.get('d').width], [640, 480, 320]);
   p.off(); assert.ok(cans.every((c) => c.width === 1)); assert.equal(p.get('a'), null); await p.want(['z']); assert.equal(imgs.some((q) => q.src), false);
+});
+
+test('护照在 subpackagePass：lib 里的副本和掷骰分包的原件一个字节都不差，只有指到主包的那几条路径跟着位置改', () => {
+  const fs = require('node:fs'), X = path.resolve(__dirname, '../..'), LIB = path.join(DIR, 'lib'), walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((q) => (q.isDirectory() ? walk(path.join(d, q.name)) : [path.join(d, q.name)]));
+  const files = walk(LIB).map((f) => path.relative(LIB, f)); assert.equal(files.length, 12);
+  // core/assets.js 只带取图那半（写字那半会牵出 q-kit/pen.js），逐句比在 gen-shared-copies.test.js
+  files.filter((f) => f !== path.join('core', 'assets.js')).forEach((f) => {
+    const from = path.join(X, 'pages/playrun', f === 'model.js' ? 'components/run-passport/model.js' : f), to = path.join(LIB, f);
+    // 原件里指到主包的路径，换成从副本那里走
+    const want = fs.readFileSync(from, 'utf8').replace(/require\('(\.\.?\/[^']+)'\)/g, (all, p) => { const at = path.resolve(path.dirname(from), p); return at.startsWith(path.join(X, 'utils')) ? `require('${path.relative(path.dirname(to), at)}')` : all; });
+    assert.equal(fs.readFileSync(to, 'utf8').replace(/^(\/\/|\/\*)[^\n]*gen-shared-copies[^\n]*\n/, ''), want, `${f}：改了一边，跑 node scripts/gen-shared-copies.js --write`);
+  });
+});
+test('护照自己的文件不去别的分包拿东西；颜色和掷骰分包的一样', () => {
+  const fs = require('node:fs'), X = path.resolve(__dirname, '../..'), all = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((q) => (q.isDirectory() ? all(path.join(d, q.name)) : /\.(js|wxss|json)$/.test(q.name) ? [path.join(d, q.name)] : []));
+  all(DIR).forEach((f) => [...fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:require\('|@import ")(\.[^'"]+)/g)].forEach(([, p]) => { const at = path.resolve(path.dirname(f), p); assert.ok(fs.existsSync(at), `${f} → ${p}`); assert.ok(at.startsWith(path.join(X, 'subpackagePass') + path.sep) || at.startsWith(path.join(X, 'utils') + path.sep), `${path.relative(X, f)} 引了 ${p}`); }));
+  const mine = require(path.join(DIR, 'skin.js')), base = require('../../pages/playrun/skins/index.js');
+  for (const l of ['stardust', 'paper', 'survival', 'cyber', 'x']) for (const p of ['default', 'red', 'yellow', 'blue', 'white']) { const a = mine.skin(l, p), b = base.skin(l, p); ['look', 'pal', 'acc', 'acc2', 'die'].forEach((k) => assert.deepEqual(a[k], b[k], `${l} ${p} ${k}`)); assert.deepEqual(mine.rgb(a.acc), base.rgb(b.acc)); }
 });

@@ -2,7 +2,7 @@
 <style>body{margin:0;background:#000}canvas{display:block}</style><canvas id="c"></canvas>
 <script>
 // 把小程序的 CommonJS 原样跑起来：只给 require，不给 wx
-const mods = {}, RP = '/chengyinhub-xcx/pages/playrun/components/run-passport/';
+const mods = {}, RP = '/chengyinhub-xcx/subpackagePass/run-passport/';
 function load(path) {
   if (!/\.js$/.test(path)) path += '.js'; if (mods[path]) return mods[path].exports;
   const x = new XMLHttpRequest(); x.open('GET', path, false); x.send(); if (x.status !== 200) throw new Error('没有 ' + path);

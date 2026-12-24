@@ -7,12 +7,12 @@ const { book, seg, lying, ticket, TOP, print: { photo, stick } } = require('./pr
 const { PAPER, PAPER2, HOLE, CLOTH, TIN, CREASE, FS } = require('./survival-gl.js');
 const P = require('./survival-paint.js');
 const { draw: seal } = require('./stamp.js');
-const { MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
+const { MAX_SIDE, freeCanvas } = require('./lib/core/canvas.js');
 const { lifter } = require('./ticket.js');
 const { paintStop, paintLine, paintSeals, route, TINY } = require('./survival-stop.js');
 const BAG = require('./survival-bag.js');
 const { createCalm } = require('./calm.js');
-const tone = require('../../skins/passport-survival.js');
+const tone = require('./skins/passport-survival.js');
 const { pass: PASS, press: PRESS, tally: TALLY, home: HOME } = TIMES;
 
 /* ---------- 画一次的 ---------- */

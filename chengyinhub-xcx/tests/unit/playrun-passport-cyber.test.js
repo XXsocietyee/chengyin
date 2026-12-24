@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const PLAY = path.join(__dirname, '../../pages/playrun');
-const DIR = path.join(PLAY, 'components/run-passport');
+const DIR = path.join(PLAY, '../../subpackagePass/run-passport');
 const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
 const T = require(path.join(DIR, 'times.js'));
 const Kit = require(path.join(DIR, 'kit.js'));

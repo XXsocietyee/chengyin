@@ -3,8 +3,8 @@
 const { HEX, fat, clamp, random } = require('./kit.js');
 const { lines } = require('./stardust-bag.js');
 const { draw: stamp } = require('./stamp.js');
-const { shade } = require('../../skins/passport.js');
-const TONE = require('../../skins/passport-cyber.js');
+const { shade } = require('./skins/passport.js');
+const TONE = require('./skins/passport-cyber.js');
 
 const TAU = Math.PI * 2, LEAN = .30;   // 图散开的那条边斜多少
 const SMALL = .0235;                   // 最小的字，页宽的倍数，和这本原来最小的一样

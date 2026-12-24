@@ -2,8 +2,8 @@
 // 一个跨页一张贴图，上半是上页，下半是下页。第一个跨页的上页贴在封面里头
 const { orbits } = require('./stardust-paint.js');
 const { paintStop } = require('./stardust-stop.js');
-const TONE = require('../../skins/passport-stardust.js');
-const { freeCanvas } = require('../../core/canvas.js');
+const TONE = require('./skins/passport-stardust.js');
+const { freeCanvas } = require('./lib/core/canvas.js');
 
 const MOST = 4;                      // 同时留在显卡里最多几个跨页
 const SPELL = 8;                     // 一口气最多画这么多毫秒就看一眼
