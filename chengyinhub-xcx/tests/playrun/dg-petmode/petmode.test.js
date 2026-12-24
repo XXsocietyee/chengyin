@@ -11,24 +11,24 @@ const at = (x) => LENS.toLand(x.s.view(), x.s.tell('at'))
 /** 每一种排法：每个宽、标准和最大字、一句句问下去 */
 function each(f) {
   for (const w of [320, 360, 390, 407, 430]) for (const big of [1, 1.3]) for (const [n, c] of Object.entries(CTX)) {
-    const px = Math.round(140 * big) / 10, asked = {}, list = () => W.asks(c).sort((a, b) => (asked[a.id] || 0) - (asked[b.id] || 0)), rows = c.end ? 1 : 2, seen = new Set(); let jump = 0, R = Q.pack(list(), { w: w - 32, px, rows })
+    const px = Math.round(140 * big) / 10, asked = {}, list = () => W.asks(c).sort((a, b) => (asked[a.id] || 0) - (asked[b.id] || 0)), rows = 1, seen = new Set(); let jump = 0, R = Q.pack(list(), { w: w - 32, px, rows })
     for (let i = 0; i <= W.asks(c).length; i++) { f({ w, px, n, rows, R, first: !i }); R.flat().forEach((q) => seen.add(q.id)); const out = (R.flat().find((q) => !asked[q.id]) || R[0][0]).id, was = R.flat(); asked[out] = (asked[out] || 0) + 1; R = Q.pack(list(), { w: w - 32, px, rows, old: R, out, n: asked }); const gone = was.filter((q) => !R.flat().some((z) => z.id === q.id)); if (gone.length > 1) jump += 1 }
     A.ok(jump <= 2, w + ' ' + n + ' 整个重排了 ' + jump + ' 次')
     A.equal(seen.size, W.asks(c).length, w + ' ' + n + ' 有轮不到的')
   }
 }
-test('问话：最多两行，每行都放得下，没有重的，每一句都轮得到；不横滑', () => {
-  each(({ w, px, n, rows, R }) => { A.ok(R.length <= rows && R.length); const ids = R.flat().map((q) => q.id); A.equal(new Set(ids).size, ids.length); R.forEach((r) => A.ok(r.reduce((s, q) => s + Q.wide(q, px) + Q.GAP, -Q.GAP) <= w - 32, [w, px, n, r.map((q) => q.q)].join())) })
+test('问话：一行，最多三句，都放得下，没有重的，每一句都轮得到；不横滑', () => {
+  each(({ w, px, n, rows, R }) => { A.ok(R.length === 1 && R[0].length <= Q.MOST); const ids = R.flat().map((q) => q.id); A.equal(new Set(ids).size, ids.length); R.forEach((r) => A.ok(r.reduce((s, q) => s + Q.wide(q, px) + Q.GAP, -Q.GAP) <= w - 32, [w, px, n, r.map((q) => q.q)].join())) })
   const wx = read('run-pet-mode/index.wxml'); A.doesNotMatch(wx, /rm__asks[^>]*scroll|<scroll-view[^>]*rm__asks/)
 })
 test('问话：浏览器里量，字都在自己框里，框都在屏幕里；底下那几行有多高和宠物站的地方对得上', async (t) => {
   let pw; try { pw = require('playwright') } catch (e) { return t.skip('没有 playwright') }
   const html = [], css = read('run-pet-mode/index.wxss').replace(/env\(safe-area-inset-bottom\)/g, '0px'), chips = (R, px) => `<view class="rm__asks">${R.map((r, i) => `<view class="rm__row is-${i}">${r.map((q) => `<view class="rm__ask" style="font-size:${px}px">${q.q}</view>`).join('')}</view>`).join('')}</view>`, tray = '<view class="rm__tray"></view>'
-  each(({ w, px, n, R, first }) => { const stop = n === '到站'; html.push(`<view class="phone rm rm--paper is-${stop ? 'arrive' : 'road'}" data-n="${[w, px, n]}" data-two="${first && R.length === 2 ? (stop ? 'arrive' : 'free') : ''}" style="width:${w}px"><view class="rm__foot">${stop ? chips(R, px) + tray + '<view class="rm__btn is-go">回到故事</view>' : tray + chips(R, px)}</view></view>`) })
+  each(({ w, px, n, R, first }) => { const stop = n === '到站'; html.push(`<view class="phone rm rm--paper is-${stop ? 'arrive' : 'road'}" data-n="${[w, px, n]}" data-two="${first ? (stop ? 'arrive' : 'free') : ''}" style="width:${w}px"><view class="rm__foot">${stop ? chips(R, px) + tray + '<view class="rm__btn is-go">回到故事</view>' : tray + chips(R, px)}</view></view>`) })
   const b = await pw.chromium.launch(); try {
     const p = await b.newPage(); await p.setContent(`<style>view{display:block;box-sizing:content-box}${css}.phone{position:relative!important;right:auto!important;height:400px}</style>${html.join('')}`)
     const r = await p.evaluate(() => { const bad = [], tall = {}; let n = 0; document.querySelectorAll('.phone').forEach((f) => { const F = f.getBoundingClientRect(); if (f.dataset.two) (tall[f.dataset.two] = tall[f.dataset.two] || new Set()).add(f.querySelector('.rm__foot').getBoundingClientRect().height); f.querySelectorAll('.rm__ask').forEach((e) => { n++; const g = document.createRange(); g.selectNodeContents(e); const a = g.getBoundingClientRect(), c = e.getBoundingClientRect(); if (a.left < c.left + 6 || a.right > c.right - 6 || c.left < F.left + 15.5 || c.right > F.right - 15.5) bad.push(f.dataset.n + ' ' + e.textContent) }) }); return { n, bad, tall: Object.fromEntries(Object.entries(tall).map(([k, v]) => [k, [...v]])) } })
-    A.ok(r.n > 500); A.deepEqual(r.bad, []); A.deepEqual(r.tall, { free: [188], arrive: [230] })
+    A.ok(r.n > 500); A.deepEqual(r.bad, []); A.deepEqual(r.tall, { free: [136], arrive: [184] })
   } finally { await b.close() }
 })
 test('路上、到站：脚站在问话和托盘上面，地平线不跳；东西的脚也不压在底下', () => {
@@ -36,7 +36,7 @@ test('路上、到站：脚站在问话和托盘上面，地平线不跳；东�
     A.ok(space.toScreen(a, { x: 0, near: .99 }).y <= h - safe - 188 + 6 + .01, '路上 ' + h); A.ok(space.toScreen(b, { x: 0, near: 1.02 }).y <= h - safe - 230 - 6, '到站 ' + h) }
 })
 test('到站：问话在上面一行，下面一行只有球、饼干、手里的东西；字最大也一样', async () => {
-  for (const [w, h] of SIZES) for (const px of [16, 23]) { const x = await stop({ w, h }, px), ids = []; x.i.find((n) => { const c = String(n.at.class || ''); if (/^rm__(asks|tray|btn)/.test(c)) ids.push(c.split(' ')[0]); return false }); A.deepEqual(ids, ['rm__asks', 'rm__tray', 'rm__btn']); A.equal(x.s.data.askPx, px > 16 ? 18.2 : 14); A.ok(x.s.data.asks.length === 2); A.deepEqual(x.e.errors, []) }
+  for (const [w, h] of SIZES) for (const px of [16, 23]) { const x = await stop({ w, h }, px), ids = []; x.i.find((n) => { const c = String(n.at.class || ''); if (/^rm__(asks|tray|btn)/.test(c)) ids.push(c.split(' ')[0]); return false }); A.deepEqual(ids, ['rm__asks', 'rm__tray', 'rm__btn']); A.equal(x.s.data.askPx, px > 16 ? 18.2 : 14); A.equal(x.s.data.asks.length, 1); A.ok(x.s.data.asks[0].l.length <= 3 && x.s.data.asks[0].l.length > 0); A.deepEqual(x.e.errors, []) }
 })
 async function stop(size, font, look, pet) {
   const e = createEnv({ root: XCX, step: 1, size }); const i = e.make(DIR, { show: true, look: look || 'paper', run: { pet: pet || 'peng', gifts: [], deeds: [] }, data: { leg: { thing: 'gramo', part: 'crank', play: 'turn', stop: 1, m: 0, m0: 300, arrived: true, got: true, carry: 'card' }, anchor: 1, art: { base: 'x' } } }), x = { e, i, s: i.self }

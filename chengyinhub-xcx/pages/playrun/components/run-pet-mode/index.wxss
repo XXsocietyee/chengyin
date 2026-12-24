@@ -37,7 +37,7 @@
 .rm__quit{position:absolute;right:16px;z-index:5;width:44px;height:44px;border-radius:22px;background:var(--pr-popc);display:flex;align-items:center;justify-content:center;pointer-events:auto}
 .rm__ico{display:block;width:24px;height:24px}.rm__quit .rm__ico{width:20px;height:20px}
 .rm__way{height:44px;padding:0 16px;border-radius:var(--r);background:var(--pr-popc);display:flex;flex-direction:row;align-items:center;font-size:var(--t15);font-weight:700}.rm__way .rm__ico{margin-right:6px;transition:transform .4s}
-.rm__toast{position:absolute;left:50%;z-index:4;width:120px;height:44px;line-height:44px;margin-left:-60px;border-radius:22px;background:var(--pr-ink);color:var(--pr-bg);font-size:var(--t15);font-weight:700;text-align:center;pointer-events:none}
+.rm__toast{position:absolute;left:50%;z-index:4;width:120px;height:44px;line-height:44px;margin-left:-60px;border-radius:22px;background:var(--pr-ink);color:var(--num);font-size:var(--t15);font-weight:700;text-align:center;pointer-events:none}
 /* 底下 */
 .rm__foot{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:0 16px calc(20px + env(safe-area-inset-bottom));pointer-events:none}
 .rm__tray{display:flex;flex-direction:row;align-items:center;height:64px;margin-bottom:8px}
@@ -53,17 +53,17 @@
 .rm__cookie{position:relative;width:46px;height:46px;margin:3px}.rm__ck .rm__cookie{position:absolute;left:3px;top:3px;margin:0}.rm .rm__cookie .rm__solid{background:#c98a45} /* ds-ok 饼干的颜色，照原型 */
 .rm__luck{transition:opacity .3s,transform .3s}.rm__luck.is-bye{opacity:0;transform:scale(.6)}.rm__ck .rm__star{left:-9px;top:-9px;width:70px;height:70px;background-size:100% 100%}
 .rm__n{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--pr-ink);color:var(--num);font-size:var(--t12);font-weight:700;line-height:20px;text-align:center}
-.rm__part{width:64px;height:64px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--pr-popc);pointer-events:auto;display:flex;align-items:center;justify-content:center;font-weight:700}
+.rm__part{width:56px;height:56px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--pr-popc);pointer-events:auto;display:flex;align-items:center;justify-content:center;font-weight:700}
 .rm__part.is-now{box-shadow:0 0 0 3px var(--pr-acc);animation:rmNow .9s ease-in-out 2}.rm__part.is-rest{animation:none}
 .rm__asks{pointer-events:auto}.rm__asks.is-up{margin-bottom:10px}
-/* 问话：一行放不下排两行，每行放得下哪几句由 asks.js 算，左右留白和间隔照它写 */
+/* 问话：一行，放得下哪几句由 asks.js 算，左右留白和间隔照它写 */
 .rm__row{display:flex;flex-direction:row;height:44px;margin-top:8px}.rm__row.is-0{margin-top:0}
 .rm__ask{flex:none;height:44px;line-height:41px;margin-right:8px;padding:0 12.5px;border-radius:var(--r);white-space:nowrap}
 .rm__btn{height:50px;line-height:50px;border-radius:var(--r);background:var(--main);color:var(--on);font-size:var(--t15h);font-weight:600;text-align:center;pointer-events:auto}
 .rm--paper .rm__btn{border-radius:4px}.rm__foot>.rm__btn.is-go{margin:0 16px}
 /* 路上从上往下是球和饼干、问话；到站是问话、球和饼干、回到故事。一共多高写在 run-pet/space.js 的 LOW，改这里要一起改 */
-.is-arrive .rm__foot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}.is-arrive .rm__tray{margin:4px 0}
-.rm__btn.is-ink{background:var(--pr-ink);color:var(--pr-bg)}.rm__btn.is-hold{height:64px;line-height:64px;border-radius:32px;color:var(--pr-sky);font-size:var(--t18);font-weight:700}.rm--paper .rm__btn.is-hold{border-radius:8px}.rm .rm__btn.is-down{background:var(--hot);color:var(--on-hot);transform:scale(.97);animation:none}
+.is-arrive .rm__foot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}.is-arrive .rm__tray{margin:4px 0 10px}
+.rm__btn.is-ink{background:var(--pr-ink);color:var(--num)}.rm__btn.is-hold{height:64px;line-height:64px;border-radius:32px;color:var(--pr-sky);font-size:var(--t18);font-weight:700}.rm--paper .rm__btn.is-hold{border-radius:8px}.rm .rm__btn.is-down{background:var(--hot);color:var(--on-hot);transform:scale(.97);animation:none}
 .rm__btn.is-sec{background:var(--pr-popc);color:var(--pr-ink)}
 .rm__two{display:flex;flex-direction:row}.rm__two .rm__btn{flex:1}.rm__two .is-sec{margin-right:10px}
 /* 进度 */
