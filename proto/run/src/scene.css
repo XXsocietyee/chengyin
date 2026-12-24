@@ -1,0 +1,2 @@
+/* 末世白、星尘白：地是真的雾天和灰地，字换成浅色的（和场景图配的那一套同一组） */
+#ph[data-look="survival"][data-pal="white"]{--bg:#2E3134;--bg-rgb:46,49,52;--ink:#FFFFFF;--ink-rgb:255,255,255;--mute:#E2E5E8;--acc:#FFB08A;--acc-rgb:255,176,138;--acc2:#B9C2C9;--card:#3B3F43;--popc:#474B50;--ctl:#50555A;--dim:#E4E7EA;--glass:rgba(255,255,255,.1);--line:rgba(255,255,255,.18);--light:0}
