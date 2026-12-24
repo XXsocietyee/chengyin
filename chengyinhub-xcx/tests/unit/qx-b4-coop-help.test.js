@@ -51,7 +51,7 @@ test('回包:网络失败是未知,服务端拒绝保留原文', () => {
 });
 
 test('面板:未知重试沿用原 requestId;跳过二次确认文案;不画共享计时/全队分数', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../../pages/play/utils/coop-help-methods.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../../pages/playkit/utils/coop-help-acts.js'), 'utf8');
   const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/theme-backpack.wxml'), 'utf8');
   const bag = fs.readFileSync(path.join(__dirname, '../../pages/play/utils/theme-backpack.js'), 'utf8');
   assert.match(js, /sheet\.unknown\.operation === 'USE' && sheet\.unknown\.level === level \? sheet\.unknown\.requestId/);
@@ -78,7 +78,7 @@ test('r17-L18 round-2 全队冷却本地倒数,关面板停表', async (t) => {
   assert.equal(c.cooldownUntil({ helpCooldownLeftSec: 0 }, 1000), 0)
   assert.equal(c.cooldownLeftSec(4000, 1500), 3)
   assert.equal(c.cooldownLeftSec(4000, 4000), 0)
-  const { methods } = require('../../pages/play/utils/coop-help-methods.js')
+  const { methods } = require('../helpers/play-acts.js').ready('coop-help-methods')
   const coopBag = { ...cooperation, helpCooldownSec: 30, helpCooldownLeftSec: 2 }
   const page = Object.assign({
     data: { themeBag: { activityId: 70, cooperation: coopBag }, coopHelp: null },

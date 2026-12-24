@@ -16,8 +16,8 @@ module.exports = Behavior({
     fireAct(type, payload) {
       this.triggerEvent('act', { type, payload: payload || {} });
     },
-    fireFeel(name) {
-      this.triggerEvent('feel', { name });
+    fireFeel(name, step) {
+      this.triggerEvent('feel', step ? { name, step } : { name });
     },
   },
 });

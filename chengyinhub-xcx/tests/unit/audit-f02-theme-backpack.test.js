@@ -98,7 +98,7 @@ test('L02-015: a replayed (not newer) action view still re-reads the state', asy
 });
 
 test('L02-017: occurredAt is China time regardless of the phone time zone; expiry shows HH:mm:ss', () => {
-  const ops = require('../../pages/play/utils/theme-player-ops.js');
+  const ops = require('../../pages/playkit/utils/theme-player-ops-acts.js');
   assert.equal(ops.occurredAt('2026-11-22 10:00:00'), Date.parse('2026-11-22T10:00:00+08:00'));
   assert.throws(() => ops.occurredAt('2026-02-30 10:00:00'), /无效/);
   assert.throws(() => ops.occurredAt('2026-11-22 10:00'), /格式/);

@@ -2,7 +2,7 @@
 /* 结局后的路线图：故事那一页贴在最后一站上，镜头升起来看见整座城，宠物从第一站走到最后一站，走到哪亮到哪、立起那一站的邮票，停下来看全程，再收拢给护照。
    照网页站点现在演的 proto/run/src/fin/rmap.js（结尾那条的样子）。不碰 wx；画面只由 t 和 clk 定，同一刻画两次一样。
    open(o) → { ms, frame(t, clk), gone(t, clk), pace(毫秒), level, off() }
-   o：gl 已经定好大小、带透明；sw sh；look；stops [{name, lat, lng}]；pics、sheets [Promise<图|null>]，sheets 是 { 动作: Promise }，cell(动作) 每格多大；
+   o：gl 已经定好大小、带透明；sw sh；look；stops [{name, lat, lng, dim 没走过：不亮、不立小图}]；pics、sheets [Promise<图|null>]，sheets 是 { 动作: Promise }，cell(动作) 每格多大；
       map 可能没有：{ meta, pics: [没亮, 亮 1, 亮 2, 亮 3, 高低] }；make(w, h) 离屏二维画布；rest() 让一帧；wait(毫秒)；alive()；still 减弱动态；
       far 垫在底下的远景 [Promise 大的, Promise 小的]（星尘、城市，代码画的底才用），dim 压多暗；
       late 图最多等多久，moving() 已经在动了没有；bare 不画底，只铺一层色，马上就好：点得太快、底还没备好时先走它。动起来以后不解图、不传图、不编着色器 */
@@ -118,7 +118,7 @@ async function open(o) {
     try { const b = await boards({ stops, look, make: canvas, pics: o.pics, wait: o.wait, late: o.late, moving, later, changed: () => later(reboard) }); sure(); bv = b.v; await paste('board', b.c); B = b; if (g.getError()) B = null; } catch (e) { sure(); B = null; }
     let md = 9; for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { const a = P.at(P.stops[i]), b = P.at(P.stops[j]); md = Math.min(md, Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]) * P.a / .95)); }
     K = mk(W, H, F.z, clamp(md * W * .92, 34, 62)); FP = seats(P, cam, W, H, n, K); await o.rest(); sure();
-    if (real) { try { await paste('lab', labels(m, P, W, look, FP.map((e) => e.r), canvas)); if (g.getError()) throw new Error('lab'); } catch (e) { sure(); if (tex.lab) g.deleteTexture(tex.lab); delete tex.lab; } }
+    if (real && m.roads.length) { try { await paste('lab', labels(m, P, W, look, FP.map((e) => e.r), canvas)); if (g.getError()) throw new Error('lab'); } catch (e) { sure(); if (tex.lab) g.deleteTexture(tex.lab); delete tex.lab; } }
     up('pet', new Uint8Array(4), 1, 1); step('pet'); await pets(); step('land');
     const put = (k, d) => { buf[k] = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf[k]); if (d) g.bufferData(g.ARRAY_BUFFER, new Float32Array(d), g.STATIC_DRAW); };
     put('q', [0, 0, 1, 0, 0, 1, 1, 1]); const r = []; for (let i = 0; i < P.N; i++) { const a = P.p[Math.max(0, i - 2)], b = P.p[Math.min(P.N - 1, i + 2)], l = Math.hypot(b[0] - a[0], (b[1] - a[1]) * P.a) || 1; for (const e of [-1, 1]) r.push(P.p[i][0], P.p[i][1], e, i / (P.N - 1), (b[0] - a[0]) / l, (b[1] - a[1]) / l); } put('r', r); put('s');
@@ -152,12 +152,12 @@ async function open(o) {
     const kc = clamp(V.z, .7, 2.3); cars.forEach((q, j) => { if (level && j % 2) return; let a = (q.a + (still ? 0 : wt * q.v * .55 / q.n)) % 1; if (q.d < 0) a = 1 - a; const f = a * (q.n - 1), i = Math.min(q.n - 2, f | 0), v = f - i, u0 = q.q[i * 2], v0 = q.q[i * 2 + 1], u1 = q.q[i * 2 + 2], v1 = q.q[i * 2 + 3]; let dx = (u1 - u0) * q.d, dy = (v1 - v0) * P.a * q.d; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const e = q.l / 620, u = mix(u0, u1, v) - dy * e, w = mix(v0, v1, v) + dx * e / P.a, x = sx(u), y = sy(w); if (x < -40 || x > W + 40 || y < -60 || y > H + 60 || u < .01 || u > .99 || w < .01 || w > .99) return; const to = dy > -.15, ww = 3.1 * kc, hh = (to ? 13 : 10) * kc; quad(x - ww, y - hh * .2, ww * 2, hh, 0, 0, 1, 1, to ? [1, .92, .78, q.b * 1.05] : [1, .10, .06, q.b * .95], [1, 0, u, w]); });
     /* 每站一个圆记，躺在路上：没到是空的，到了填满；脚下那一圈就是「我在这儿」 */
     const rc = Q.mark, rr = mix(6.5, 12, nr), me = P.at(s), ring = (x, y, k, a, f, w) => quad(x - k, y - k * .83, k * 2, k * 1.66, 0, 0, 1, 1, [...rc, a], [6, f, Q.line, w]);
-    for (let i = 0; i < n; i++) { const q = P.at(P.stops[i]), f = still ? 1 : clamp((t - P.T0[i] + (i ? 60 : 140)) / 160, 0, 1); ring(sx(q[0]), sy(q[1]), rr * (1 + .5 * Math.sin(Math.PI * f)), 1, f, i * 1.7); }
+    for (let i = 0; i < n; i++) { const q = P.at(P.stops[i]), f = stops[i].dim ? 0 : still ? 1 : clamp((t - P.T0[i] + (i ? 60 : 140)) / 160, 0, 1); ring(sx(q[0]), sy(q[1]), rr * (1 + .5 * Math.sin(Math.PI * f)), 1, f, i * 1.7); }
     if (walk) { const u = still ? .35 : wt * .55 % 1; for (const b of [0, 1]) ring(sx(me[0]), sy(me[1]), rr * (b ? 1.9 + u * 1.5 : 1.9), b ? (1 - u) * .7 : .95, 2, 0); }
     /* 邮票，远的先画 */
     const hp = K.petH(V.z), pX = K.petX(sx(me[0]), hp, V.z), pY = sy(me[1]), order = P.stops.map((e, i) => ({ i, q: P.at(e) })).sort((a, b) => a.q[1] - b.q[1]), kb = seg(t, P.B - 60, MS, E.io);
     for (const { i, q } of B ? order : []) {
-      const a = t - P.T0[i] + (i ? 60 : 140); if (a <= 0) continue; const on = still ? 1 : E.spring(clamp(a / 620, 0, 1), 6.2, 12), fl = Q.wet < .4 ? 1 : a < 90 ? .2 : a < 130 ? 1.2 : a < 175 ? .35 : a < 240 ? 1.15 : 1, w = K.BW * mix(1, 2.15, nr), h0 = w * RP, nh = w * RN, leg = w * (look === 'paper' ? .03 : .16), du = 1 / B.cols, cu = i % B.cols * du, cy = (i / B.cols | 0) / B.rows, dp = CP / CH / B.rows, dw = CN / CH / B.rows, col = B.av[i], fb = FP[i];
+      const a = t - P.T0[i] + (i ? 60 : 140); if (a <= 0 || stops[i].dim) continue; const on = still ? 1 : E.spring(clamp(a / 620, 0, 1), 6.2, 12), fl = Q.wet < .4 ? 1 : a < 90 ? .2 : a < 130 ? 1.2 : a < 175 ? .35 : a < 240 ? 1.15 : 1, w = K.BW * mix(1, 2.15, nr), h0 = w * RP, nh = w * RN, leg = w * (look === 'paper' ? .03 : .16), du = 1 / B.cols, cu = i % B.cols * du, cy = (i / B.cols | 0) / B.rows, dp = CP / CH / B.rows, dw = CN / CH / B.rows, col = B.av[i], fb = FP[i];
       const x = sx(q[0]) + mix(fb.near[0], fb.end[0], kb), y = sy(q[1]) + mix(fb.near[1], fb.end[1], kb) + h0 / 2 + leg, ea = K.seen([x - w / 2, y - leg - h0, x + w / 2, y + nh * nr * 1.05], pX, pY, hp, K.tagA(V.z)); if (ea <= 0) continue; const h = h0 * on, top = y - leg - h;   // 碰到屏幕边、状态栏，或者宠物走过来，就先淡掉，不留半张
       quad(x - w * 1.5, y - w * .55, w * 3, w * 1.5, 0, 0, 1, 1, [col[0] * .9 + .1, col[1] * .9 + .1, col[2] * .9 + .1, .52 * fl * (look === 'paper' ? 0 : look === 'survival' ? (real ? .5 : 0) : 1)], [0, 0, 0, 0]);
       quad(x - w / 2, y + leg * .5, w, h0 * 1.15 * on, cu + .012, cy + dp * .97, cu + du - .012, cy + .01, [1, 1, 1, (look === 'cyber' ? .05 : .34) * fl * wet], [3, 0, du * .035, dp * .05]);

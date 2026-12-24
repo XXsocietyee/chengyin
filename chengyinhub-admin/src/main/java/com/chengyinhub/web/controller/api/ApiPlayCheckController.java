@@ -220,6 +220,12 @@ public class ApiPlayCheckController extends BaseController {
         return run(topicId, activityId, sessionId, "touch", args().put("stop", number(stop)));
     }
 
+    @Operation(summary = "掷骰一局:宠物挖到的零件进背包")
+    @PostMapping("/run/take")
+    public AjaxResult runTake(String topicId, String activityId, String sessionId, String stop) {
+        return run(topicId, activityId, sessionId, "take", args().put("stop", number(stop)));
+    }
+
     @Operation(summary = "掷骰一局:不重掷")
     @PostMapping("/run/accept")
     public AjaxResult runAccept(String topicId, String activityId, String sessionId, String at) {

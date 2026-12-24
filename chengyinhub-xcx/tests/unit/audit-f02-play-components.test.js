@@ -49,7 +49,7 @@ test('L02-020: redeem baseline survives a silent re-issue; polls do not stack; h
   global.getApp = () => ({ globalData: {}, sendRequest: (o) => sent.push(o) });
   global.wx = { showToast() {}, getStorageSync() {}, setStorageSync() {} };
   global.Component = (d) => { def = d; };
-  const file = require.resolve('../../pages/play/components/scene-qr-ticket/index.js');
+  const file = require.resolve('../../pages/playkit/components/scene-qr-ticket/index.js');
   delete require.cache[file];
   require(file);
   const vm = vmOf(def, { registrationId: '7', state: 'ready' });

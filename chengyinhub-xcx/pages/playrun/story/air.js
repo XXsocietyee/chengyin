@@ -23,8 +23,8 @@ function most(base, to, ink, want, top) {
   return a;
 }
 
-function createAir({ world, page, sky }) {
-  let job = 0, timer = null, key = '', mine = [], strips = null, edge = null, cut = '';
+function createAir({ world, page, sky, bank }) {
+  let job = 0, used = null, timer = null, key = '', mine = [], strips = null, edge = null, cut = '';
   const env = () => { const w = wx.getWindowInfo(); return { W: w.windowWidth, H: w.windowHeight }; };
   const canvas = (w, h) => { const c = K.canvasOf(w, h); mine.push(c); return c; };
   const drop = (c) => { K.drop(c); mine = mine.filter((x) => x !== c); };
@@ -123,12 +123,13 @@ function createAir({ world, page, sky }) {
   }
 
   const put = (air) => { page._diceSet({ air }); };
-  function clear() { job += 1; clearTimeout(timer); timer = null; mine.slice().forEach(drop); strips = null; cut = ''; }
+  function clear() { job += 1; clearTimeout(timer); timer = null; mine.slice().forEach(drop); strips = null; cut = ''; used = null; }
   function off() { clear(); key = ''; if (page.data.dice.air) put(null); }
 
   /** 盖两头的那几片（Skyline 没有渐变遮罩）：从会动的那几条上剪下来，越往里越透，和 story-veil 那几条同一套深浅 */
   async function trim(id) {
     const air = page.data.dice.air, H = env().H;
+    if (used && edge && used.air.k === 'sky' && used.cut !== edge.top + ',' + edge.bottom) { const [a, b, c, d] = used.by; bank.drop(name(a)); clear(); key = ''; me.sync(a, b, c, d); return; }   // 两头让的变了：剪过的那几片对不上，重来
     if (!sky() || !strips || !edge || !air || air.k !== 'sky') return;
     const now = edge.top + ',' + edge.bottom; if (now === cut) return; cut = now;
     const row = bands(edge, H), add = {};
@@ -150,28 +151,33 @@ function createAir({ world, page, sky }) {
     }
     put(Object.assign({}, page.data.dice.air, add));
   }
+  const name = (k) => { const { W, H } = env(); return [k, W, H, sky() ? 1 : 0].join('|'); };
 
-  return {
+  const me = {
     sync(next, look, kind, ink) {
       const still = page.data.reducedMotion || page.data.liteDevice;
       if (next === key) return;
       if (key) off();
       if (still) return;
-      key = next; const id = job, style = String(look.style).toUpperCase(), me = { ink };
+      key = next; const id = job, style = String(look.style).toUpperCase(), pen = { ink }, old = bank && bank.get(name(next));
       if (style === 'PAPER') { const { W, H } = env(); put({ k: 'paper', W, H, light: (world.PAPER[String(look.palette || 'DEFAULT').toUpperCase()] || world.PAPER.WHITE).light }); return; }
       const ok = () => { if (id !== job) throw new Error('换了'); };
-      strips = {};
-      timer = setTimeout(async () => {
+      const fresh = () => { strips = {}; timer = setTimeout(bake, WAIT); };
+      const bake = async () => {
         try {
-          const air = await (style === 'SURVIVAL' ? weather(look, kind, me, ok) : stardust(look, me, ok)); ok();
-          put(air); trim(id).catch(() => {});
+          const air = await (style === 'SURVIVAL' ? weather(look, kind, pen, ok) : stardust(look, pen, ok)); ok();
+          put(air); await trim(id).catch(() => {}); ok();
+          if (bank && (!sky() || air.k !== 'sky' || cut)) bank.set(name(next), { air: page.data.dice.air, cut, by: [next, look, kind, ink] });
         } catch (e) { if (id === job) clear(); }   // 画不了：静的那张还在
-      }, WAIT);
+      };
+      if (!old) { fresh(); return; }
+      timer = setTimeout(() => bank.here(old, () => { if (id === job) fresh(); }, () => { if (id !== job) return; used = old; put(old.air); trim(id).catch(() => {}); }), WAIT);
     },
     ends(e) { edge = e; trim(job).catch(() => {}); },
     off,
     free() { clear(); key = ''; },
   };
+  return me;
 }
 
 module.exports = { createAir, most, lum, mix };

@@ -376,7 +376,9 @@ Component({
       if (q && q.act) { this._sad = 0; q.act('idle', 1500); }        // 又拿起工具来捋了，它就不垂头了，抬起来看着
       this._busy(on);
     },
-    onTouch() { this._press(this._kid()); this._poke(); this._m.touch(this._clk.now()); this._flush(); },
+    /* 手在回复上：是要看、要滑，不收它。这里不能用 catch，手机上会把里面的滑动一起吃掉 */
+    onSay() { this._onSay = true; },
+    onTouch() { if (this._onSay) { this._onSay = false; return; } this._press(this._kid()); this._poke(); this._m.touch(this._clk.now()); this._flush(); },
     onHint() { if (this._m.view().ask) this._nod(); this._poke(); this._m.hint(this._clk.now()); this._flush(); },
     // 竹简、排序没交上时手已经收回去：按一下它们自己的读屏按钮，从头演一遍，发出来的还是原来那份（状态机会比对）。按了没动静就由外壳直接再交
     onRetry() {

@@ -21,11 +21,11 @@ module.exports = K.define('light', {
     s.pet.d = FAR - s.z;
   },
   view(s) {
-    const d = s.pet.d + 6;
+    const d = FAR + 6;   // 三个字一直站在起点后面，不跟着它走近：走近了会放大到屏外，还压住关闭键
     return {
       /* down：字倒下去多久了，0 是还立着 */
       things: [], words: s.words.map(w => ({ id: 'w' + w.i, text: '123'[w.i], d, x: (w.i - 1) * 9.5, u: 12, hv: 3, v: -5, down: w.down ? s.t - w.down || 1 : 0 })),
-      prog: { n: 3 - s.miss, of: 3 }, walk: +s.z.toFixed(2), btn: { text: '按住往前走', hold: true, on: s.hold }, hint: s.st === 'count' && !s.hold ? K.hint(s, 'hold', []) : null
+      prog: { n: 3 - s.miss, of: 3 }, btn: { text: '按住往前走', hold: true, on: s.hold }, hint: s.st === 'count' && !s.hold ? K.hint(s, 'hold', []) : null
     };
   }
 });

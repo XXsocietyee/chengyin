@@ -42,5 +42,5 @@
 .rb--cyber .rb__ph1 { left: 3px; top: 7px; width: 15px; height: 12px; border-radius: 0; border: 1px solid var(--ink); border-width: 1px 0; box-sizing: border-box; background: transparent; }
 .rb--cyber .rb__ph2 { left: 3px; top: 28px; width: 9px; height: 1px; border-radius: 0; }
 /* 半分钟都没连上才出 */
-.rb__btn { position: absolute; left: 50%; width: 168px; height: 52px; margin-left: -84px; border-radius: 26px; line-height: 52px; text-align: center; font-size: 17px; font-weight: 600; } /* ds-ok */
+.rb__btn { position: absolute; z-index: 46; left: 50%; width: 168px; height: 52px; margin-left: -84px; border-radius: 26px; line-height: 52px; text-align: center; font-size: 17px; font-weight: 600; } /* ds-ok */
 .rb__btn--on { transform: scale(.97); }

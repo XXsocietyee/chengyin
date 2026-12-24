@@ -9,9 +9,11 @@ const LENS = require('../run-ground/lens.js'), { calm } = require('../run-pet/bo
 const C = {
   paper: { face: '#2a1d12', side: '#8d6c45', back: '#c3a678', acc: '#ae3826', accS: '#611c12', gd: '#dece9f', sh: '#4a3110', so: .34, fat: .035, font: '400 $px CyWenKai,"Kaiti SC","STKaiti","Songti SC",serif' },
   cyber: { face: '#f5f7fb', side: '#73839d', back: '#1d2431', acc: '#ff6cc3', accS: '#6b1f58', gd: '#1d222b', sh: '#000000', so: .5, ref: .3, font: '800 $px "PingFang SC",-apple-system,sans-serif' },
-  survival: { face: '#17263b', side: '#4f6a87', back: '#8ba3ba', acc: '#d3591b', accS: '#7a2f0b', gd: '#dce5ee', sh: '#2c4664', so: .32, cap: 1, font: '800 $px "PingFang SC",-apple-system,sans-serif' },
-  stardust: { face: '#f6f3e6', side: '#7d83ad', back: '#15172b', acc: '#ffd27a', accS: '#7a5412', gd: '#04050b', sh: '#000000', so: 0, font: '800 $px "PingFang SC",-apple-system,sans-serif' }
+  dusk: { face: '#eaddbf', side: '#8d6c45', back: '#3a2a1a', acc: '#ff7a5c', accS: '#611c12', gd: '#2f2921', sh: '#000000', so: .4, fat: .035, font: '400 $px CyWenKai,"Kaiti SC","STKaiti","Songti SC",serif' },   // ds-ok 纸本默认色的深底：字用浅的
+  survival: { face: '#dbe5ee', side: '#5f7892', back: '#26333f', acc: '#ff8a3d', accS: '#7a2f0b', gd: '#343233', sh: '#000000', so: .4, cap: 1, font: '800 $px "PingFang SC",-apple-system,sans-serif' },
+  stardust: { face: '#f6f3e6', side: '#7d83ad', back: '#15172b', acc: '#ffd27a', accS: '#7a5412', gd: '#04050b', sh: '#000000', so: 0, sky: 1, font: '800 $px "PingFang SC",-apple-system,sans-serif' }
 };
+C.dawn = { ...C.stardust, face: '#23252f', side: '#6b6f8c', back: '#b9bbc6', acc: '#b8620a', gd: '#e1e2e4' };   // ds-ok 星尘白的浅底：字用深的
 const rgb = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number), mix = (a, b, k) => { const p = rgb(a), q = rgb(b); return 'rgb(' + p.map((n, i) => Math.round(n + (q[i] - n) * k)).join() + ')'; }, clamp = (n, a, b) => Math.max(a, Math.min(b, n)), add = (c, n) => 'rgb(' + rgb(c).map(v => Math.round(clamp(v + n, 0, 255))).join() + ')', SNOW = '#ffffff', RIME = '#edf5ff'; /* ds-ok 字顶上的雪，正面和侧面 */
 function createWords(make) {
   const list = [], pool = {}, last = {}; let todo = [], look = '', walk = 0, seq = 0, clock = 0;
@@ -41,7 +43,7 @@ function createWords(make) {
     return { face: u ? mix(F, G.gd, Math.round(u * 9) / 9 * .58) : F, side: q => mix(S, B, q) };
   }
   /* 字一立起来就把它倒下去要用的那些排上，站着的时候慢慢烘 */
-  function plan(t, on) { const put = (col, kind) => { const key = [look, t, col, kind].join('|'); if (!pool[key] && !todo.some(q => q[0] === key)) todo.push([key, t, col, kind]); }, sides = u => { const h = hue(on, u); for (let i = 0; i < 7; i++) put(h.side(i / 6), 'side'); }; sides(0); if (look === 'stardust') return; for (let i = 1; i < 10; i++) put(hue(on, i / 9).face, 'face'); for (let i = 1; i < 5; i++) sides(i / 4); }
+  function plan(t, on) { const put = (col, kind) => { const key = [look, t, col, kind].join('|'); if (!pool[key] && !todo.some(q => q[0] === key)) todo.push([key, t, col, kind]); }, sides = u => { const h = hue(on, u); for (let i = 0; i < 7; i++) put(h.side(i / 6), 'side'); }; sides(0); if (C[look].sky) return; for (let i = 1; i < 10; i++) put(hue(on, i / 9).face, 'face'); for (let i = 1; i < 5; i++) sides(i / 4); }
   /* 画一层。at(y) → [横挪, 高, 往镜头这边多少]，y 是从脚底往上的高。上下两头不一样宽时，一条一条画：每条的上下边都落在整像素上，不叠也不漏；
      条数按边上斜了多少来定，一条最多错开半个像素。fade(u) 从脚到顶的浓淡 */
   function sheet(x, v, b, im, w, h, at, K, al, fade) {
@@ -53,7 +55,7 @@ function createWords(make) {
     for (let i = 0; i < n; i++) { const p = Y0 + Math.round((Y1 - Y0) * i / n), q = Y0 + Math.round((Y1 - Y0) * (i + 1) / n); if (p === q) continue; const a = back(p / K), c = back(q / K), m = row(back((p + q) / 2 / K)), t = im.height * (1 - Math.max(a, c)), e = im.height * Math.abs(a - c); if (e < .01) continue; if (fade) x.globalAlpha = al * fade((a + c) / 2); else x.globalAlpha = al; x.drawImage(im, 0, t, im.width, e, m[0] - m[2] / 2, Math.min(p, q) / K, m[2], Math.abs(q - p) / K); }
   }
   function draw(b, x, v, al, K) {
-    const G = C[look], T = b.text, old = b.down != null ? clock - b.down : 0, u = look !== 'stardust' ? clamp(old / 700, 0, 1) : 0, on = Math.round(b.tone * 4) / 4, H = hue(on, u), D = b.u * .24, sin = Math.sin(b.a), cos = Math.cos(b.a), up = b.y + b.hop;
+    const G = C[look], T = b.text, old = b.down != null ? clock - b.down : 0, u = !C[look].sky ? clamp(old / 700, 0, 1) : 0, on = Math.round(b.tone * 4) / 4, H = hue(on, u), D = b.u * .24, sin = Math.sin(b.a), cos = Math.cos(b.a), up = b.y + b.hop;
     const F = H.face, face = ask(T, F, 'face'), k = b.u / PX / 1.5, w = face.width * k, h = face.height * k, op = al * b.op; if (op < .01) return;
     x.save();
     if (G.ref) { x.globalAlpha = op * G.ref; const r = ask(T, F, 'ref'), f = LENS.focal(v.h) / (b.s - walk - D), y = v.hor + (LENS.EYE + up) * f, W = w * f; x.translate(v.w / 2 + b.x * f, y); x.scale(1, -1); x.drawImage(r, -W / 2, -h * sin * f, W, h * sin * f); x.restore(); x.save(); }
@@ -65,7 +67,7 @@ function createWords(make) {
   }
   function move(b, dt, o) {
     const old = b.down != null ? clock - b.down : 0;
-    if (look === 'stardust') { const k = o.still ? 1 : clamp((clock - b.born) / 420, 0, 1), g = b.down != null ? clamp(old / 420, 0, 1) : 0; b.a = HALF - g * .5; b.op = k * k * (1 - g); b.y = 1 - (1 - k) * 5 - g * g * 9; if (g >= 1) b.dead = 1; }
+    if (C[look].sky) { const k = o.still ? 1 : clamp((clock - b.born) / 420, 0, 1), g = b.down != null ? clamp(old / 420, 0, 1) : 0; b.a = HALF - g * .5; b.op = k * k * (1 - g); b.y = 1 - (1 - k) * 5 - g * g * 9; if (g >= 1) b.dead = 1; }
     else {
       b.op = old > STAY ? clamp(1 - (old - STAY) / 900, 0, 1) : 1; b.y = 0;
       if (o.still) b.a = b.down != null ? 0 : HALF;
@@ -92,4 +94,4 @@ function createWords(make) {
     clear() { list.length = 0; look = ''; wipe(); }
   };
 }
-module.exports = { createWords };
+module.exports = { createWords, TINT: C };

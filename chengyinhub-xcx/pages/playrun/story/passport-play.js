@@ -11,12 +11,12 @@ function clueText(c) {
   return [c, ...list(c.blocks)].map((b) => text(b.content || b.text)).filter(Boolean).join('\n') || text(c.name);
 }
 
-// data 是故事页的 data，run 是这一局
-function playOf(data, run) {
+// data 是故事页的 data，run 是这一局，book 是战报里的那一份（没拾到的编号在里头，走完才认）
+function playOf(data, run, book) {
   const { nodes, chapterCards, chapter, topicName, topicCover, themeBag, dice } = data;
   const covers = {};
   list(chapterCards).concat(chapter || []).forEach((c) => { if (c && c.id != null && one(c.cover)) covers[c.id] = one(c.cover); });
-  const bag = themeBag || {}, end = run && fromRun(run, (dice.page || {}).ending);
+  const bag = themeBag || {}, missed = run && run.phase === 'DONE' && list((book || {}).missed), end = run && fromRun(run, (dice.page || {}).ending);
   return {
     topicName: text(topicName),
     cover: one(topicCover),
@@ -25,6 +25,7 @@ function playOf(data, run) {
     bag: {
       items: list(bag.items).map((i) => ({ id: `${i.id}`, name: text(i.name), image: i.image || i.art || '' })),
       clues: list(bag.clues).filter((c) => !c.photo).map(clueText).filter(Boolean),
+      ...(missed && missed.length ? { missed } : {}),
     },
   };
 }

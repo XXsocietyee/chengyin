@@ -37,7 +37,7 @@ class DiceRunEngineTest {
     private static final long SEED = 20261223L;
 
     /** rules.js 里 core 外面那一层,归 DiceRunExtras(M2-g),由 DiceRunExtrasTest 走完整考题。 */
-    private static final List<String> EXTRA_OPS = Arrays.asList("check", "hint", "look", "item", "ask", "touch");
+    private static final List<String> EXTRA_OPS = Arrays.asList("check", "hint", "look", "item", "ask", "touch", "take");
     private static final List<String> EXTRA_FIELDS = Arrays.asList("items", "passes", "swaps", "judge", "judges", "log", "misses", "tally", "touched", "next", "canTouch");
 
     // ---- 共用考题 ----

@@ -28,6 +28,8 @@ public final class DiceRunExtras {
     private static final String ASK = "ask";
     /** 摸到的。也分开认,名字和用处照答对送的那张表。 */
     private static final String TOUCH = "touch";
+    /** 宠物挖到的零件。只占一格:不能用、不能丢,也不算进「漏掉的」。 */
+    private static final String PART = "part";
     private static final int NEXT_GAIN = 2;
     private static final int MAX_HP = 5;
     private static final int MAX_STA = 10;
@@ -57,7 +59,7 @@ public final class DiceRunExtras {
     /**
      * op = check | hint | look | item | ask。返回有没有改动。
      * args 由服务层拼:check 是 {stop,seq,payload},hint 是 {stop,seq},look 是 {stop},item 是 {stop,do,from},ask 是 {stop,i}。
-     * hint 的 stop=0 是支线的提示。item 的 from 不传是答对送的那件,ask 是问话送的那件,touch 是摸到的那件。
+     * hint 的 stop=0 是支线的提示。item 的 from 不传是答对送的那件,ask 是问话送的那件,touch 是摸到的那件,part 是挖到的零件。
      * payload 是玩家交的那份,原样放在里面,不许摊平到 args 上。answers 只有 check hint ask 要。
      */
     public static boolean apply(DiceRunRules c, ObjectNode run, String op, JsonNode args, DiceRunJudge.Answers answers) {
@@ -75,7 +77,7 @@ public final class DiceRunExtras {
             case "item": {
                 why = "use";
                 String from = args.path("from").asText("");
-                if (!from.isEmpty() && !ASK.equals(from) && !TOUCH.equals(from)) throw DiceRunJudge.badRequest();
+                if (!from.isEmpty() && !ASK.equals(from) && !TOUCH.equals(from) && !PART.equals(from)) throw DiceRunJudge.badRequest();
                 int at = held(run, stop, from);
                 if (at >= 0) about.setAll(called(run.get("items").get(at)));
                 changed = item(run, stop, from, at, args.path("do").asText());
@@ -114,6 +116,23 @@ public final class DiceRunExtras {
         }
         ObjectNode about = NODES.objectNode().put("stop", stop);
         for (String key : STATS) note(run, was, key, TOUCH, about);
+        return true;
+    }
+
+    /**
+     * 宠物在这一段路上挖到的零件进背包,放不下就先等着。是哪一件只看这一局冻住的配置,和 leg 里给出去的是同一件。
+     * 每站一件:有了就返回 false,走过去以后重发也一样。只有它写 from=part,而且丢不掉,所以看背包就知道给过没有。
+     */
+    public static boolean take(DiceRunRules c, ObjectNode run, DiceRunEngine.Road road, int stop) {
+        if (!run.hasNonNull("points")) throw order();
+        if (stop < 1 || stop > road.stops) throw DiceRunJudge.badRequest();
+        if (held(run, stop, PART) >= 0) return false;
+        if (stop != road.now) throw order();
+        String part = c.petStops == null || c.quietStops.contains(stop) || !c.petStops.containsKey(stop) ? ""
+                : c.petStops.get(stop).path(PART).asText("");
+        if (part.isEmpty()) throw DiceRunJudge.badRequest();
+        String in = inBag(run) < BAG ? "bag" : "wait";
+        array(run, "items").addObject().put("stop", stop).put("from", PART).put("id", part).put(PART, true).put("in", in);
         return true;
     }
 
@@ -207,6 +226,12 @@ public final class DiceRunExtras {
         ArrayNode items = out.putArray("items");
         for (JsonNode one : run.path("items")) {
             if (ASK.equals(one.path("from").asText())) { items.add(one.deepCopy()); continue; }
+            if (one.path(PART).asBoolean()) {
+                ObjectNode part = ((ObjectNode) one.deepCopy()).put("name", DiceRunRules.partName(one.path("id").asText())).putNull("stat").put("d", 0);
+                if (!"bag".equals(one.path("in").asText())) part.put("pending", true);
+                items.add(part);
+                continue;
+            }
             Item item = Item.valueOf(one.get("id").asText());
             items.add(((ObjectNode) one.deepCopy()).put("name", item.title).put("stat", item.stat).put("d", item.gain));
         }
@@ -238,7 +263,8 @@ public final class DiceRunExtras {
     public static Set<String> missed(DiceRunRules c, JsonNode run) {
         Set<String> out = new LinkedHashSet<String>();
         Set<String> got = new HashSet<String>();
-        for (JsonNode one : run.path("items")) got.add(one.path("id").asText());
+        // 零件和问话送的东西可能撞上同一个代号,拿到零件不算拿到那一件
+        for (JsonNode one : run.path("items")) if (!one.path(PART).asBoolean()) got.add(one.path("id").asText());
         for (String gone : Arrays.asList("gone", TOUCH + "Gone")) {
             for (JsonNode stop : run.path(gone)) got.add(Item.at(stop.asInt()).name());
         }
@@ -374,6 +400,7 @@ public final class DiceRunExtras {
             one.put("in", "bag");
             return true;
         }
+        if (one.path(PART).asBoolean()) throw new Refusal("DR_ORDER", "这件要留着");
         if ("use".equals(what)) {
             Item item = ASK.equals(from) ? null : Item.valueOf(one.get("id").asText());
             String stat = item == null ? one.path("stat").asText(null) : item.stat;

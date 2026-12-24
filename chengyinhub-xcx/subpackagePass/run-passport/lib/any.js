@@ -41,7 +41,7 @@ function tripOf(data, { id, ending, report, sum, got, half } = {}) {
   if (!done.length) return null;
   const over = !half, last = Math.max(...done.map((n) => Number(n.doneAt) || 0)), r = report || {};
   const day = dayOf((over && (r.completedAt || r.endedAt)) || last), play = playOf(data, over ? ending || r.endingQuote : '');
-  play.bag.items = play.bag.items.concat(list((r.book || {}).items).filter((q) => q.missed).map((q) => ({ id: q.id, missed: true }))); // 没拾到的：只有浅印
+  play.bag.missed = (r.book || {}).missed; // 没拾到的：只有浅印
   const trip = passport({ enabled: true, sessionId: text(id), card: { serial: '', completedAt: day }, road: { over }, echo: [] }, { ...play, open: !over, sum, got });
   if (free) { trip.total = null; if (trip.sum) trip.sum.total = null; } // 自由探索没有终点，不写「共几站」
   return trip;

@@ -11,7 +11,7 @@
 - **它不铺底色。** 故事页的背景要一直在后面，正文要由故事页自己藏：先把那一页倒下去、字淡到 0，再把 `hold` 放开。不藏，字会从地面后面透出来。
 - `act`：`start {}`、`roll {at}`、`reroll {at}`、`accept {at}`、`nudge {at, seq}`、`refresh {}`。拿到新的一局状态就放进 `run` 或 `result`，两个都放也只演一次。
 - **没成要告诉它**：`selectComponent('#duel').fail(why)`，或者把 `{errorCode}` 放进 `result`。`core/run-api.js` 的 `ok:false` 直接传 `why`。它自己数 35 秒（`beat.js` 的 `NET.wait`，和 `run-stage` 的 `HOLD` 一样长）；这段时间里小写的 `slow`、`net` 不理，骰子接着滚，别的（`login`、`update`、`conflict`、`refused`）马上收。
-- `feel {name}`：`stomp grab shake bounce slam crit tick last leap hit win big close luck lose burn press gain`。
+- `feel {name, step}`：`step` 是加成那几下比平常高几级音（扣的往下），`core/haptic.js` 换成播放速度交给 `onCue`；现在没有接声音，只有震动。`name`：`stomp grab shake bounce slam crit tick last leap hit win big close luck lose burn press gain`。
 - `done`：`{kind, n, total, need, ok, crit, lucky, rerolled, extra, base}`。另有 `off`（没开掷骰）、`blocked`（现在掷不了，照 `run` 重新决定演哪个）、`resumed`（回来接着分点）。
 - 路上、结尾：`done` 以后自己淡掉，路上那颗在 420 毫秒里飞回 `from`；请等 460 毫秒再拆组件。开局：`done` 以后画面留着给 `run-open`、`run-points`，`show` 变假才收。
 - 开局赢了又有线索：输赢那段演到交接的时候就发 `done`，灯还亮着，自己慢慢收。从 `done` 起宠物听 `run-open` 的。开局两行大字也归 `run-open`，这里不画。
@@ -48,9 +48,9 @@
 - **别在掷骰盖着的时候让底下的组件重新开监听**：后开的在最上面，读数会被它拿走。
 - 第一次开会走 `pages/play` 自己的 `showPrivacyGate()`，是页内弹窗，不换页。弹着时画面照常。
 
-## 加成那一排
-一样一颗图形配「+几」（`engine/ui.js` 的 `place`），做成的事合成一个掌印，`icons.deed` 不再用。掷完一份一份飞进骰子，数字跟着减；飞的时候点哪样，哪样的下一颗马上飞（`flow.pull`），合计不变。
-路上和结尾，等你掷的时候镜头会自己退一点，让骰子不压着这一排；外面用 `cue('cam', …)` 叫过镜头就照外面的。
+## 加成那几条
+停住先顿一拍，再一条一条飞进骰子，数字跳一次、震一下；过门槛那条前面停半口气，骰子当场变成过的颜色。时间表在 `beat.js` 的 `sum`，从停住到出输赢不超过 1.5 秒。点一下跳到底（`flow.js` 的 `dump`）。`icons.deed` 不再用。
+路上和结尾，等你掷的时候镜头会自己退一点，让骰子不压着下面那行字；外面用 `cue('cam', …)` 叫过镜头就照外面的。
 
 ## 宠物不出屏、开局的底
 - 谁挪宠物都走 `pet.place`：按这只、这个动作最宽的那一格（`engine/reach.js`）往屏里收，放不下再站远一点，最多小到九成。换了宠物的图要重量那张表，测试用的逐帧宽度在 `test/reach.json`。
@@ -63,8 +63,9 @@
 - 震动用现成的名字：第一下 `stomp`，第二下 `bounce`，再往后不震。结果还没到、一直在滚的时候不震。
 
 ## 旧 d20 的六样、花幸运补点
-没有下面这些字段，画面和以前一样。
-- 掷之前：`run.ahead`（整份状态最外层，算给 `canRoll` 那一颗）或 `run.mid.ahead`、`run.end.ahead`，`{bonus, mode, why}`。带 `label` 的加成写在宠物右边，最多两行，挑绝对值大的；`mode` 有 `why` 再多一行。全部加成照旧在下面那排图标里。
+没有下面这些字段，除了加成那几条用自带的原因，画面和以前一样。
+- 门槛大于 20：它那颗上写 18，旁边挂 `need-18`（`fields.js` 的 `rivalOf`）。
+- 掷之前：`run.ahead`（整份状态最外层，算给 `canRoll` 那一颗）或 `run.mid.ahead`、`run.end.ahead`，`{bonus, mode, why}`。全部加成写在宠物右边，一样一条：图形、原因、「+2」。原因用服务器的 `label`，没有就用 `core/pet-words.js` 的 `WHY`；`mode` 有 `why` 再多一行，放在最上面。放不下只露三条，往上滚一遍。
 - 掷完：`rolls`、`mode`、`why`、`fumble`，`bonus` 里的 `thought`、`mod`（`n` 可以是负数）、`touch`、`luck`。扣的先走。`fumble` 只在 `ok` 是假的时候演。
 - 两颗：`run-die/engine/pair.js`。外面照旧只跟 `die` 说话，它是留下的那颗；`die.mate` 是另一颗，点数从 `land(n, {other})` 给。加了主从以后 `die.land` 会换成新的，要先接上再取。
 - 差一点：`canNudge` 且手里有幸运，问的那一屏多一个「+1 ★n」。点了发 `nudge {at, seq: nudges}`，8 秒没回可以再点，还是同一个 `seq`。没成照旧叫 `fail(why)`。

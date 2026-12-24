@@ -3,7 +3,7 @@
   "styleIsolation": "isolated",
   "usingComponents": {
     "proto-bag": "/pages/playkit/components/proto-bag/index",
-    "list-sheet": "/pages/play/components/list-sheet/index",
+    "list-sheet": "/pages/playkit/components/list-sheet/index",
     "proto-sheets": "/pages/playkit/components/proto-sheets/index",
     "cy-carol-trees": "./none/index",
     "cy-icon": "/components/cy/icon/index",

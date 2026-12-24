@@ -87,7 +87,7 @@ test('分享海报 paint / monoPhoto:导出临时图后画布缩 0、照片与�
 
 test('签到卡 / 码 / 路线卡:用完放位图(源码锚点)', () => {
   assert.match(read('pages/playkit/components/playkit-dailysign/index.js'), /entry\.cv\.width = entry\.cv\.height = 0; if \(photo\) photo\.src = '';/);
-  const qr = read('pages/play/components/cy/dot-qr/index.js');
+  const qr = read('pages/playkit/components/cy/dot-qr/index.js');
   assert.match(qr, /off\.width = off\.height = 0; img\.src = ''/, '取样画布按原图尺寸建,取完矩阵就放');
   assert.match(qr, /detached\(\) \{[^\n]*this\._logo = this\._cv = this\._ctx = null/);
   assert.match(read('pages/play/index.js'), /routeCard\.drawCard\(g, full, 1, img, base, medalImg\); \[img, base, medalImg\]\.forEach\(\(i\) => \{ if \(i\) \{ i\.onload = i\.onerror = null; i\.src = ''; \} \}\);/);

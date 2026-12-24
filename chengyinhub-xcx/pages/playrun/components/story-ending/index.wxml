@@ -6,7 +6,7 @@
     </view>
   </view></view>
   <view wx:if="{{last}}" class="se__last {{at === 'last' ? 'is-on' : ''}} {{go ? 'is-go' : ''}}" style="{{last.box}}" aria-hidden="{{at !== 'last'}}">
-    <view class="se__body {{lost ? 'is-lost' : ''}}" style="{{last.body}}">
+    <view class="se__body {{lost ? 'is-lost' : 'is-won'}}" style="{{last.body}}">
       <view wx:for="{{last.paras}}" wx:key="i" class="se__p" style="{{item.style}}" aria-role="text" aria-label="{{item.label}}">
         <view wx:for="{{item.rows}}" wx:for-item="r" wx:for-index="ri" wx:key="j" class="se__row" style="{{item.rowStyle}}">
           <text wx:if="{{r.text}}" class="se__t" style="{{r.style}}">{{r.text}}</text>

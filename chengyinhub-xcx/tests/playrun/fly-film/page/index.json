@@ -1,0 +1,1 @@
+{ "component": true, "usingComponents": { "cy-route-fly": "/pages/playkit/components/route-fly/index", "run-stage": "/pages/playrun/components/run-stage/index" } }

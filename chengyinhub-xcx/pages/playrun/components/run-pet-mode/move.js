@@ -6,12 +6,12 @@ const PARTS = require('./parts.js'), { O, VIEW, ROAD } = require('./things.js');
 const { sin, cos, min, max, abs, hypot, atan2, exp, PI } = Math
 const AT = { ...PARTS.AT, 12: { ...PARTS.AT[15], ...PARTS.ASK_AT } };
 const HIT = .35;   // 敲一下、盖一下：出去再回来，这么多秒停死
-const create = () => ({ tune: null, down: 0, hits: 0, d: 0, kn: 0, eye: 0, beam: 0, open: 0 });
+const create = () => ({ tune: null, down: 0, hits: 0, d: 0, sw: 0, kn: 0, eye: 0, beam: 0, open: 0 });
 function step(m, mv, dt) {
   const v = abs(mv.v || 0), go = (k, to, r) => { const n = m[k] + (to - m[k]) * (1 - exp(-dt * r)); m[k] = abs(to - n) < .004 ? to : n; };
   if (mv.a != null) m.tune = mv.a;
-  if (mv.down && !m.down || (mv.hits || 0) > m.hits) m.d = m.kn = 1; m.down = mv.down ? 1 : 0; m.hits = mv.hits || 0;
-  m.d = max(0, m.d - dt / HIT); go('kn', 0, 16);
+  if (mv.down && !m.down || (mv.hits || 0) > m.hits) m.d = m.kn = m.sw = 1; m.down = mv.down ? 1 : 0; m.hits = mv.hits || 0;
+  m.d = max(0, m.d - dt / HIT); m.sw = m.sw < .004 ? 0 : m.sw * exp(-dt * 1.4); go('kn', 0, 16);
   if (m.down || mv.talk) { m.eye = 1; m.beam = .34; } else { go('eye', max(min(1, v / 7), mv.open ? 1 : 0), 6); go('beam', max(min(1, v / 8) * .34, mv.open ? .3 : 0), 5); } go('open', mv.open || 0, 16);
 }
 /* 绕横轴转的摇把：杆变短、把手画一个歪的扁圈。r 是把手离轴多远，x、y 是轴在哪 */
@@ -22,14 +22,15 @@ const swing = (a, n, { WY, OFF, FAR }) => { const g = a + WY, k = 1 + n * sin(g)
 const HOW = {
   gramo(q) { const s = 1 + sin(q.t / .07) * .012 * min(2, q.v / 4), f = -q.a * .7, e = q.e; return { ...crank(q.a, 1.42, q.u, 4.05, 2.3, e), horn: { sx: s, sy: s }, shine: q.v > .05 && { dx: 1.6 * (sin(f + e.WY) - sin(e.WY)) / q.u[0], dy: 1.6 * (e.EYE - 4.5) / e.FAR * (cos(f + e.WY) - e.CY) / q.u[1] } }; },
   telegraph: q => ({ lever: { rot: q.m.down * .125 }, lamp: { alpha: q.m.down } }),
-  clock(q) { const D = q.date, n = D.getMinutes() + D.getSeconds() / 60; return { hour: { rot: (D.getHours() % 12 + n / 60) * PI / 6 }, min: { rot: q.mv.hand == null ? n * PI / 30 : q.mv.hand }, bell: { rot: .2 * (1 - cos(2 * PI * q.m.d)) } /* 往一边摆一下就回来 */ }; },
+  clock(q) { const D = q.date, n = D.getMinutes() + D.getSeconds() / 60; return { hour: { rot: (D.getHours() % 12 + n / 60) * PI / 6 }, min: { rot: q.mv.hand == null ? n * PI / 30 : q.mv.hand }, bell: { rot: sin(q.t * 9) * .55 * q.m.sw } /* 敲一下，晃着慢慢停 */ }; },
   sign(q) { const [c, h] = swing(q.a, 7.2, q.e); return { a: c >= 0 && { sx: max(.04, c), sy: h }, b: c < 0 && { sx: max(.04, -c), sy: h } }; },
   gate(q) { const o = q.m.open * 1.3, { WY, CY } = q.e; return { left: { sx: cos(o - WY) / CY }, right: { sx: cos(o + WY) / CY } }; },
   safe: q => ({ dial: { rot: q.a }, wheel: { rot: -q.a * .3 } }),
   well(q) { const l = min(1, q.mv.lift || 0); return { ...crank(q.a, 1.6, q.u, 3.8, 8.4, q.e), bucket: { dy: -l * 4.4 / q.u[1] }, rope: { sy: max(.02, 1 - l * 4.4 / 5.1) } }; },
   meter(q) { const { WY, SY, OFF, FAR } = q.e, c = cos(q.a + WY + OFF / FAR); return { knob: { rot: q.a }, mark: c > .05 && { dx: 1.75 * (sin(q.a + WY) + SY) / q.u[0], sx: c / cos(WY + OFF / FAR) } }; },
   radio(q) { const s = q.m.down ? 1.1 : 1 + sin(q.t / .06) * .03 * min(1, q.v / 4), e = q.e, x = (q.m.tune == null ? -2.7 : -1.7 * sin((q.still ? 0 : q.m.tune) * .5)) * e.CY; /* 没拧过，指针还在刻度外面、喇叭右边，同网页 */ return { knob: { rot: q.a }, needle: { dx: x / q.u[0], dy: x * e.SY / e.CY * (e.EYE - 5.2) / e.FAR / q.u[1] }, horn: { sx: s, sy: s } }; },
-  boat: q => ({ smoke: [0, 1, 2].map(i => { const u = (q.t * .3 + i / 3) % 1, s = (.4 + u) * (.7 + i * .3); return { dx: -u * 2.6 / q.u[0], dy: -u * 3.6 / q.u[1], sx: s, sy: s, alpha: .55 * (1 - u) }; }) }),
+  tree: q => ({ crown: { rot: sin(q.t * .9) * .012 } }), doll: q => ({ rock: sin(q.t * 1.3) * .025 }),
+  boat: q => ({ rock: sin(q.t * 1.1) * .02, smoke: [0, 1, 2].map(i => { const u = (q.t * .3 + i / 3) % 1, s = (.4 + u) * (.7 + i * .3); return { dx: -u * 2.6 / q.u[0], dy: -u * 3.6 / q.u[1], sx: s, sy: s, alpha: .55 * (1 - u) }; }) }),
   seal: q => ({ stamp: { dy: -sin(q.m.d * PI) * 3.4 / q.u[1] } }),
   robot(q) {
     const { SY, CY, WY } = q.e, u = q.still ? 0 : min(1, q.v / 7), h = sin(q.t / .42) * u * .4, n = Math.round(h / .2) + 2, y = (n - 2) * .2 + WY, arm = i => ({ sy: cos(sin(q.t / .16 + i * PI) * u * .7) }), x0 = -CY - 1.85 * SY;
@@ -40,8 +41,8 @@ const HOW = {
 const FILE = { reel2: 'reel' };
 function draw(id, m, mv, o) {
   const v = o.view == null ? ROAD : o.view, P = VIEW[v][id]; if (!P) return { rot: 0, k: 1, layers: [] };
-  const t = o.still ? 0 : o.t, q = { m: o.still ? { ...m, d: 0, kn: 0 } : m, mv, u: P.u, e: lens(id, v), t, a: o.still ? 0 : mv.a || 0, v: o.still ? 0 : abs(mv.v || 0), date: o.date, still: o.still }, how = HOW[id] ? HOW[id](q) : {}, layers = [];
+  const t = o.still ? 0 : o.t, q = { m: o.still ? { ...m, d: 0, kn: 0, sw: 0 } : m, mv, u: P.u, e: lens(id, v), t, a: o.still ? 0 : mv.a || 0, v: o.still ? 0 : abs(mv.v || 0), date: o.date, still: o.still }, how = HOW[id] ? HOW[id](q) : {}, layers = [];
   P.l.forEach(([n, x, y, w, px, py]) => { const h = how[n]; if (h === false) return; [].concat(h || {}).forEach(e => { if (e.alpha == null || e.alpha > .01) layers.push({ pic: 'o:' + id + '-' + (FILE[n] || n), x, y, w, px, py, ...e }); }); });
-  return { rot: 0, k: id === 'gate' ? 1 - q.m.kn * .02 : 1, layers };
+  return { rot: how.rock || 0, k: id === 'gate' ? 1 - q.m.kn * .02 : 1, layers };
 }
 module.exports = { create, step, draw };

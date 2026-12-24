@@ -43,7 +43,7 @@ test('慢放开关接到每个弹层宿主:data-ms / --ms,时长用 ms()', () =>
   assert.match(read('components/proto-pop/index.wxml'), /data-ms="\{\{_ms\}\}"/)
   assert.match(read('components/proto-pop/index.wxml'), /style="--ms:\{\{_ms\}\}"/)
   assert.match(read('components/proto-pop/sheet/index.wxml'), /data-ms="\{\{_ms\}\}"/)
-  assert.match(read('pages/play/components/story-sheet/index.wxml'), /data-ms="\{\{ms\}\}"/)
+  assert.match(read('pages/playkit/components/story-sheet/index.wxml'), /data-ms="\{\{ms\}\}"/)
   assert.match(read('components/proto-pop/sheet/index.wxss'), /calc\(\.35s\*var\(--ms,1\)\)/)
 })
 
@@ -94,10 +94,10 @@ test('工具卡切到下一张(原型 openTools 行:v.close(); setTimeout(fn, 22
 })
 
 test('列表卡:「好的」= 原型 .sbtn2:active scale(.97) .15s + 弹簧;属性数组先规整,WXML 不用 .length', () => {
-  const w = read('pages/play/components/list-sheet/index.wxml')
+  const w = read('pages/playkit/components/list-sheet/index.wxml')
   assert.doesNotMatch(w, /\.length/)
   assert.match(w, /wx:for="\{\{_rows\}\}"/)
   assert.match(w, /style="\{\{_ms !== 1 \? '--ms:' \+ _ms : ''\}\}"/)
-  assert.match(read('pages/play/components/list-sheet/index.wxss'), /\.ls-go--on \{ transform: scale\(\.97\); \}/)
+  assert.match(read('pages/playkit/components/list-sheet/index.wxss'), /\.ls-go--on \{ transform: scale\(\.97\); \}/)
 })
 

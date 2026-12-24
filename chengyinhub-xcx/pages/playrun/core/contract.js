@@ -34,6 +34,8 @@ const ACTIONS = {
   deed: { url: '/api/play/check/run/deed', params: (run, stop) => ({ stop }), landed: (run, p) => run.deeds.includes(p.stop) },
   // 摸一件：花 1 点幸运，每站一次
   touch: { url: '/api/play/check/run/touch', params: (run, stop) => ({ stop }), landed: (run, p) => (run.touched || []).some((t) => t.stop === p.stop) },
+  // 宠物路上挖到的零件进背包：是哪件由服务器按这一站的配置定，每站一件，重发不多给
+  take: { url: '/api/play/check/run/take', params: (run, stop) => ({ stop }), landed: (run, p) => (run.items || []).some((i) => i.from === 'part' && i.stop === p.stop) },
   side: {
     url: '/api/play/check/run/side',
     params: (run, payload) => ({ seq: run.side.tries, payload: JSON.stringify(payload) }),
