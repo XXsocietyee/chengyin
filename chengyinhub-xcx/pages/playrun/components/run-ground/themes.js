@@ -15,7 +15,7 @@ const DUEL = {
   },
   paper: {
     default: { low: [38, 36, 33], lit: [255, 206, 138], ink: [238, 230, 210], sh: '#040403', so: 0.5, pool: 0.27 }, /* ds-ok 画布里的装饰色，照原型 */
-    red: { low: [233, 226, 209], lit: [255, 252, 244], ink: [42, 36, 32], sh: '#413f3b', so: 0.3, pool: 0.22, light: 1, ruled: 1 }, /* ds-ok 画布里的装饰色，照原型 */
+    red: { low: [233, 226, 209], lit: [255, 252, 244], ink: [42, 36, 32], sh: '#413f3b', so: 0.3, pool: 0.22, light: 1 }, /* ds-ok 画布里的装饰色，照原型 */
     yellow: { low: [216, 199, 162], lit: [255, 252, 244], ink: [46, 36, 22], sh: '#3d382d', so: 0.3, pool: 0.22, light: 1 }, /* ds-ok 画布里的装饰色，照原型 */
     blue: { low: [204, 175, 135], lit: [255, 252, 244], ink: [30, 20, 10], sh: '#393126', so: 0.3, pool: 0.22, light: 1 }, /* ds-ok 画布里的装饰色，照原型 */
     white: { low: [229, 225, 217], lit: [255, 252, 244], ink: [31, 28, 24], sh: '#403f3d', so: 0.3, pool: 0.22, light: 1 } /* ds-ok 画布里的装饰色，照原型 */
@@ -41,17 +41,6 @@ const LAND = {
   survival: { kind: 'snow', sky: '#6f88a3', g1: '#f1f6fa', g2: '#b4c6d7', acc: '#d3591b', sh: '#2c4664', so: .32, step: .3, life: 14, dust: { color: '#ffffff', n: 170, size: .75, fall: -4.2 } }, /* ds-ok 画布里的装饰色，照原型 */
   stardust: { kind: 'space', sky: '#04050b', g1: '#04050b', g2: '#04050b', acc: '#ffd27a', sh: '#000000', so: 0, step: .5, life: 6, float: 1, dust: { color: '#cfd6ff', n: 36, size: .35, fall: .5 } } /* ds-ok 画布里的装饰色，照原型 */
 };
-/* 掷骰时纸本用的那张纸，照原型 PAPER */
-const SHEET = {
-  default: { base: [28, 26, 24], cloud: .035, grain: 3, n: 240, len: [6, 26], a: [.05, .10], dark: [86, 74, 58], pale: [120, 108, 86], gold: 70 },
-  blue: { base: [210, 178, 134], light: 1, cloud: .03, grain: 2.5, n: 3000, len: [2, 10], a: [.10, .20], dark: [140, 104, 64], pale: [236, 212, 176], speck: 90 },
-  red: { base: [242, 234, 216], light: 1, cloud: .025, grain: 1.6, n: 700, len: [8, 34], a: [.07, .14], dark: [190, 174, 144], pale: [255, 252, 244] },
-  yellow: { base: [228, 208, 166], light: 1, cloud: .045, grain: 2, n: 900, len: [4, 18], a: [.08, .15], dark: [170, 140, 96], pale: [244, 232, 204], fox: 1 },
-  white: { base: [244, 240, 230], light: 1, cloud: .055, grain: 1.2, n: 800, len: [24, 96], a: [.06, .12], dark: [180, 170, 150], pale: [255, 255, 255], thin: 1 }
-};
-/* 纸本远处那座城往后淡成什么颜色：网页取故事那一屏上沿的平均色，这是跑出来的数 */
-const BACK = { default: [37, 36, 33], red: [237, 229, 213], yellow: [220, 202, 165], blue: [207, 178, 137], white: [234, 230, 222] };
-const KIND = { stardust: 'star', paper: 'sheet' };
 const cache = {}, WHITE = '#ffffff'; /* ds-ok 画布里的装饰色，照原型 */
 /* scene：别的镜头也站在场景图上（宠物模式），默认只有掷骰。
    一种地要的全部颜色。mode：duel 掷骰，free / arrive 实地 */
@@ -59,9 +48,9 @@ function theme(look, pal, mode, scene) {
   const l = lookOf(look), p = palOf(pal), set = (scene || mode === 'duel') && setOf(l, p), duel = mode === 'duel' || !!set, key = duel ? l + '.' + p : l + '.land';
   if (cache[key]) return cache[key];
   const c = skin(l, p), base = { key, duel, look: l, pal: p, wet: 0, light: 0, float: 0, dust: null, ac: rgb(c.acc), ac2: rgb(c.acc2) };
-  if (set) return cache[key] = { ...base, ...DUEL[l][p], kind: 'pic', step: .16, life: 6, wet: set.wet, sunAt: set.sun, live: set.live };   // 有场景图的：地是图，这里只管影子和倒影
-  return cache[key] = duel ? { ...base, kind: KIND[l], step: .16, life: 6, ...DUEL[l][p], sheet: l === 'paper' ? SHEET[p] : null, back: l === 'paper' ? BACK[p] : null } : { ...base, ...LAND[l] };
+  if (set) return cache[key] = { ...base, ...DUEL[l][p], kind: 'pic', step: .16, life: 6, wet: set.wet, smear: set.smear, shade: DUEL[l][p].low.map(n => Math.round(n * .36)), sunAt: set.sun, live: set.live };   // 有场景图的：地是图，这里只管影子和倒影
+  return cache[key] = { ...base, ...LAND[l] };
 }
 const rgb = c => Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const rgba = (c, a) => { const v = rgb(c); return 'rgba(' + v[0] + ',' + v[1] + ',' + v[2] + ',' + (Math.round(a * 1000) / 1000) + ')'; };
-module.exports = { LOOKS, PALS, DUEL, LAND, SHEET, theme, rgb, rgba, WHITE };
+module.exports = { LOOKS, PALS, DUEL, LAND, theme, rgb, rgba, WHITE };

@@ -63,13 +63,12 @@ test('没开掷骰：一次都不取，屏上也不多一层', async (t) => {
 const LOOKS = { stardust: 'star', paper: '', survival: 'pour', cyber: '' }
 for (const [look, dots] of Object.entries(LOOKS)) test(`等的时候屏上是「${look}」自己的底，一直在动；骰子出来就停`, async (t) => {
   let give; const wait = new Promise((r) => { give = r }), w = await go(t, { pack: wait, say: () => undefined, still: true, look: { style: look.toUpperCase(), palette: 'DEFAULT' } }), p = w.page
-  await w.until(() => D(w).hold, '底'); const seen = new Set(), img = D(w).hold.img; assert.ok(look === 'cyber' ? img === p.data.lookCity : img === 'tmp/底.jpg', img)
+  await w.until(() => D(w).hold, '底'); const seen = new Set(), img = D(w).hold.img; assert.ok(look === 'cyber' ? /\/city\/city-default-0\.jpg$/.test(img) && !p.data.lookCity : img === 'tmp/底.jpg', img)
   for (let i = 0; i < 14; i += 1) { seen.add(/transform:.*/.exec(D(w).hold.css)[0]); await ms(1000) } assert.equal(seen.size, 2, '没动'); assert.equal(p.data.wfxKind || '', dots)
   give(); await opened(w, '开局'); const css = D(w).hold.css; await ms(7000); assert.equal(D(w).hold.css, css, '骰子出来了还在动')
 })
-test('减弱动态：有底，不荡；城市有循环片：不另加；分包很快就到：不画', async (t) => {
+test('减弱动态：有底，不荡；分包很快就到：不画', async (t) => {
   const w = await go(t, { pack: never, say: () => undefined, calm: true, look: { style: 'PAPER', palette: 'DEFAULT' } }); await w.until(() => D(w).hold, '底'); const css = D(w).hold.css; assert.match(css, /opacity:1/); await ms(8000); assert.equal(D(w).hold.css, css)
-  const c = await go(t, { pack: never, say: () => undefined, look: { style: 'CYBER', palette: 'DEFAULT' } }); assert.ok(c.page.data.lookCityVideo); await ms(2000); assert.equal(D(c).hold, undefined)
   const f = await go(t, { look: { style: 'PAPER', palette: 'DEFAULT' } }); await opened(f, '开局'); assert.equal(D(f).hold, undefined)
 })
 test('那一层：只在开局这一步出，铺满，不接手指', () => {

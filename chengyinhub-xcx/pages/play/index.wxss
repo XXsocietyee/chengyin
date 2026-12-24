@@ -2540,3 +2540,10 @@ page { background: var(--cy-color-bg-page); }
 /* 天气不断：封面淡掉、字先出来的这一段只把背景压暗，天气照样走；放开时压暗退掉 */
 .chfull.ch-cin.ch-lead .ch-cin__veil { opacity: .6; }
 .chfull.ch-lead.ch-cin--go .ch-cin__veil { opacity: 0; }
+/* ===== 按下去就有反应（utils/act.js） ===== */
+/* 等着时半圈挨着字转，前后边距加起来是零，按钮不变大；又点了晃一下。写法同 cy-btn 的 sk */
+.act-w { flex-shrink: 0; width: 28rpx; height: 14rpx; margin: 0 -36rpx 14rpx 8rpx; overflow: hidden; transform-origin: 50% 100%; animation: spin var(--cy-motion-spinner-cycle) linear infinite; }
+.act-w::before { content: ''; display: block; height: 28rpx; box-sizing: border-box; border: 4rpx solid currentColor; border-radius: 50%; }
+.act-no { transform: translateX(8rpx); }
+.play--reduced-motion .act-w { animation: none; }
+.play--reduced-motion .act-no { transform: none; }

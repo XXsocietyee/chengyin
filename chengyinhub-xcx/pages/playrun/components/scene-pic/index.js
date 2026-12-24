@@ -1,6 +1,6 @@
 /* 一块真材质的地方，铺满父容器。图是一层层 <image>，不进画布：系统在别的线程解图、按屏幕真实像素贴，镜头动只改位移，不重画。
    先是包里那张小的；三层都解好、台上也没有东西在动，才用 0.4 秒换上。没来就一直是小的那张。 */
-const { setOf, tiny, fit, boxes, drift, layers, story } = require('./scene.js');
+const { setOf, hasStory, tiny, fit, boxes, drift, layers, story } = require('./scene.js');
 const CALM = 500, LOOK = 120, n2 = n => Math.round(n * 100) / 100;
 Component({
   properties: {
@@ -9,8 +9,8 @@ Component({
     mode: { type: String, value: 'duel' },     // 哪一种镜头，同 run-ground 的 mode，地平线跟着它
     dim: { type: Number, value: 0 }            // 再压暗几分，0～1
   },
-  data: { small: '', box: '', cap: '', list: [], moves: ['', '', ''], on: false },
-  observers: { 'look, pal, part': function () { if (this._on) this._open(); }, mode() { if (this._on && this._set) this._place(); } },
+  data: { cam: '', small: '', box: '', cap: '', list: [], moves: ['', '', ''], on: false },
+  observers: { 'look, pal, part': function () { if (this._on) this._open(); }, mode() { if (this._on && this._set) this._shift(); } },
   lifetimes: { attached() { this._on = true; this._still = 0; this._open(); }, detached() { this._on = false; this._shut(); } },
   pageLifetimes: { resize() { if (this._on && this._set) this._place(); } },
   methods: {
@@ -18,7 +18,7 @@ Component({
     _open() {
       this._shut(); const { look, pal, part } = this.data, turn = this._turn, set = this._set = setOf(look, pal);
       if (!set) { this.setData({ small: '', list: [], on: false }); return; }
-      this._eye = null; this._place({ small: tiny(look, pal), on: false });
+      this._eye = null; this._place({ small: tiny(look, pal, part === 'story' && hasStory(look, pal)), on: false });
       (part === 'story' ? story(look, pal).then(p => p && [p]) : layers(look, pal)).then(a => { if (a && turn === this._turn) this._calm(turn, () => { this._src = a; this._place(); }); });
     },
     /* 台上静了半秒才做：解图、换图都不许赶在骰子滚着的时候 */
@@ -26,9 +26,11 @@ Component({
     _place(more) {
       const win = wx.getWindowInfo(), f = this._f = fit(win.windowWidth, win.windowHeight, this.data.mode), css = b => `left:${n2(b.x)}px;top:${n2(b.y)}px;width:${n2(b.w)}px;height:${n2(b.h)}px`, all = { x: f.x, y: f.y, w: 1400 * f.z, h: 3100 * f.z }, one = this.data.part === 'story', bs = boxes(this._set, f), src = this._src;
       const at = b => `transform-origin:${n2(f.cx - b.x)}px ${n2(f.hor - b.y)}px`;
-      this.setData({ box: css(all), cap: css({ x: f.x, y: bs[0].y - bs[0].h + 1, w: bs[0].w, h: bs[0].h }), list: !src ? [] : one ? [{ i: 0, src: src[0], css: css(all) }] : src.map((s, i) => ({ i, src: s, css: css(bs[i]) + ';' + at(bs[i]) })), moves: ['', '', ''], ...more });
+      this.setData({ cam: '', box: css(all), cap: css({ x: f.x, y: bs[0].y - bs[0].h + 1, w: bs[0].w, h: bs[0].h }), list: !src ? [] : one ? [{ i: 0, src: src[0], css: css(all) }] : src.map((s, i) => ({ i, src: s, css: css(bs[i]) + ';' + at(bs[i]) })), moves: ['', '', ''], ...more });
     },
-    onLoad() { const turn = this._turn; if (!this._src || ++this._got !== this._src.length) return; this._calm(turn, () => { this.setData({ on: true }); this.triggerEvent('ready', {}); }); },
+    /* 换镜头：摆好的图不动，整块绕原来的灭点挪过去、放大，和 run-ground/scene.js 的宠物同一条曲线、同一段时间 */
+    _shift() { const win = wx.getWindowInfo(), f = this._f, g = fit(win.windowWidth, win.windowHeight, this.data.mode), y = n2(g.hor - f.hor), k = Math.round(g.z / f.z * 1e4) / 1e4, cam = y || k !== 1 ? `transform-origin:${n2(f.cx)}px ${n2(f.hor)}px;transform:translateY(${y}px) scale(${k})` : this.data.cam ? `transform-origin:${n2(f.cx)}px ${n2(f.hor)}px;transform:translateY(0) scale(1)` : ''; if (cam !== this.data.cam) { this.busy(); this.setData({ cam }); } },
+    onLoad() { const turn = this._turn; if (!this._src || ++this._got !== this._src.length) return; this._calm(turn, () => { this.setData({ on: true }); this.triggerEvent('ready', { src: this._src }); }); },
     /* 台上有东西在动：先别换图 */
     busy() { this._still = Date.now(); },
     /** 镜头往前压了多少、往旁边挪了多少（地面单位） */

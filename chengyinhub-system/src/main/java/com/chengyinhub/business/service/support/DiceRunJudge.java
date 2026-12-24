@@ -70,7 +70,7 @@ public final class DiceRunJudge {
             }
 
             @Override public String wrong(ObjectNode run, int stop, String kind, String text) {
-                if (stop == 0) return sideQuestion(snapshot).path("no").asText("");
+                if (stop == 0) return DiceRunSide.wrong(sideQuestion(snapshot), JSON.createObjectNode().put("text", text), reply);
                 JsonNode block = stationBlock(snapshot, run.path("order").path(stop - 1).asLong());
                 return reply.of(block, kit(block, kind), text);
             }

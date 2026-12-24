@@ -197,7 +197,7 @@ test('041 最近四次变化：新的在前，一样的两句都留着；没有�
   assert.deepEqual(chips.map((t) => t.replace(/\u200b/g, '')), ['一次答对 +1', '走到旧书店 -1', '一次答对 +1', '答错 -1']);
   assert.equal(new Set(chips).size, 4);
   p._applyRunPanels(run('走故事', { log: [] }));
-  assert.match(p.data.charOv.view.pop.log[0], /^答错会掉生命值/);
+  assert.match(p.data.charOv.view.pop.log[0], /^答错会掉 HP，/);
 });
 
 test('急停：中途关掉掷骰，面板回到老样子', async () => {

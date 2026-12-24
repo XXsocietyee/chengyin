@@ -1,8 +1,9 @@
 .sp { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
 .sp__i { position: absolute; display: block; }
+.sp__cam { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transition: transform .5s cubic-bezier(.3333, 1, .6667, 1); } /* 时间和曲线照 run-ground/scene.js 的 SHIFT、ease */
 .sp__all { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; transition: opacity .4s ease-in-out; }
 .sp__all.is-on { opacity: 1; }
 /* 开场时整块地从低处抬上来，天上面会空一截：把天倒过来接一段，看不出缝 */
 .sp__cap { transform: scaleY(-1); }
 .sp__dim { position: absolute; left: 0; top: -60px; right: 0; bottom: 0; background: #000; opacity: 0; transition: opacity .35s; } /* ds-ok 压暗 */
-.sp--reduced .sp__all, .sp--reduced .sp__dim { transition: none; }
+.sp--reduced .sp__cam, .sp--reduced .sp__all, .sp--reduced .sp__dim { transition: none; }
