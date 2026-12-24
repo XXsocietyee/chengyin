@@ -27,3 +27,6 @@ window.miniBook = async ({ trip, look, photos, W, H, dpr }) => {
   return { laps, wide, F: book.F, memory: [alive, peak], error: gl.getError(), things: book.things, cues: book.cues };
 };
 window.miniLoad = (n) => load(ROOT + n + '.js');
+// 手翻：任意角度画一帧；放大：单独那一张
+window.miniShot = (p) => { window.book.shot(p); window.gl.finish(); return window.gl.getError(); };
+window.miniLift = async (id) => { const r = await window.book.lift(id); return r && { url: r.canvas.toDataURL('image/png'), size: [r.canvas.width, r.canvas.height], w: r.w, h: r.h }; };

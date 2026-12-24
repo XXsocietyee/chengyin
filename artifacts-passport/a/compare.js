@@ -25,6 +25,13 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
     await w.addScriptTag({ path: path.join(__dirname, 'web.js') }); await w.evaluate((a) => webBook(a), { trip, look, photos, W, H, times });
     const r = await w.locator('#ph').boundingBox(); clip = { x: r.x, y: r.y, width: W, height: H };
   }
+  if (o.hand) { // 只看小程序：手翻的几个样子，和每样东西单独那一张
+    const T = 172.4, k = 1 / (W * .92 / 1.63), poses = { 平放第一页: { low: 0, leaves: [] }, 掀起三十度: { low: 1, leaves: [{ i: 0, t: 12, k: .6 * k, tw: .42 }], cast: [150, 40, .3] }, 过半往左偏: { low: 1, leaves: [{ i: 0, t: 80, k: .7 * k, tw: -.42 }], cast: [90, 45, .46] }, 往回翻: { low: 1, leaves: [{ i: 0, t: 140, k: -.5 * k, tw: .42 }], shade: [120, 40, .4] }, 停在第二页: { low: 1, leaves: [{ i: 0, t: T, k: 0, tw: 0, rest: true }] }, 最后一张掀一点: { low: 2, leaves: [{ i: 0, t: T, k: 0, tw: 0, rest: true }, { i: 1, t: 8, k: .5 * k, tw: .2 }], cast: [160, 40, .3] }, 揭走一张: { low: 1, hide: 'snap0', leaves: [{ i: 0, t: T, k: 0, tw: 0, rest: true }] }, 揭走照片: { low: 0, hide: 'photo0', leaves: [] } }, cells = [];
+    for (const [n, p] of Object.entries(poses)) { const e = await m.evaluate((q) => miniShot(q), { a: 7, cast: [0, 1, 0], shade: [0, 1, 0], ...p }); if (e) errs.push(`${n} 错误码 ${e}`); cells.push([n, 'data:image/png;base64,' + (await m.screenshot()).toString('base64')]); }
+    for (const t of info.things) { const r = await m.evaluate((q) => miniLift(q), t.id); console.log(t.id, t.name, 's' + t.s, [t.x, t.y, t.w, t.h, t.rz].map((v) => v.toFixed(1)).join(' '), '大图', r.size.join('×')); if (r) cells.push([t.id, r.url]); }
+    const v = await open(1600, 600); await v.setContent(`<body style="margin:0;background:#555;color:#fff;font:14px sans-serif;display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:8px">` + cells.map(([n, u]) => `<div>${n}<img style="width:100%;display:block" src="${u}"></div>`).join('')); await v.waitForTimeout(200); await v.screenshot({ path: path.join(out, `${look}-hand.jpg`), type: 'jpeg', quality: 78, fullPage: true });
+    await b.close(); srv.close(); console.log(errs.length ? '报错\n' + errs.join('\n') : 'WebGL 错误 0'); return;
+  }
   const list = o.at || ['pass:0', 'pass:620', 'pass:1200', 'pass:1800', 'pass:3000', 'press:400', 'press:560', 'press:620', 'press:900', 'press:1700', 'tally:300', 'tally:600', 'tally:1200', 'tally:2620', 'home:400', 'home:760', 'home:1160'], pics = [];
   for (const s of list) {
     const [n, t] = s.split(':'), pair = [];
