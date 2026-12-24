@@ -105,10 +105,10 @@ BOOK2.look.survival = (() => {
     stamp(x, W, H, k, T); lap('印'); await beat(); pinch(x, W, H, T, D); K.words(x, W, H, T, INK, G ? (len / 1000).toFixed(1) : T.km); K.code(x, W, H, T, INK, len); x.globalAlpha = .5; K.code(x, W, H, T, INK, len); x.globalAlpha = 1; lap('字');
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-out'; { const q = Math.round(W * .2 * k); x.drawImage(bake(q, q, 1, H / W, seed, HOLE), c.width - q, c.height - q); } lap('烧'); await beat();
     const R = rng(seed + 9), cards = ps.map((im, i) => ({c: old(K.print(W, k, im, SHOT[i]), W, k, R), x: SHOT[i].x * W, y: SHOT[i].y * W, w: SHOT[i].w * W, h: SHOT[i].q * W, r: SHOT[i].r * RAD, print: 1, t: 900 + i * 130})), put = (o, x, y, r, t) => cards.push({c: o.c, x: x * W, y: y * W, w: o.w, h: o.h, r: r * RAD, t});
-    if (ps[0]) { put(tape(W, k, W * .150, W * .046, R), .052, -.622, -44, 1130); put(tape(W, k, W * .140, W * .046, R), .400, -.172, -40, 1210); } if (ps[1]) { put(clip(W, k), .640, -.622, 2, 1290); }
+    if (ps[0]) { put(tape(W, k, W * .150, W * .046, R), SHOT[0].x - .170, SHOT[0].y - .217, -44, 1130); put(tape(W, k, W * .140, W * .046, R), SHOT[0].x + .178, SHOT[0].y + .233, -40, 1210); } if (ps[1]) { put(clip(W, k), SHOT[1].x - .110, SHOT[1].y - .222, 2, 1290); }
     pets.filter(Boolean).forEach(p => cards.push({c: p.c, x: Math.min(p.q.x * W, W - p.q.w * .5), y: Math.min(p.q.y * W, -p.q.w * .64), w: p.w, h: p.h, r: p.r * RAD, t: 1420})); if (pets.length) STICK.free(); lap('照片');
     const desk = bake(sw * D, sh * D, 1, sh / sw, seed, TIN(tone.rgb.map((v, i) => v * [.95, 1, .95][i]))); lap('桌面');
-    return {sheet: c, desk, tone, ink: INK, cards, credit: G ? (/「(.+?)」/.exec((G._ || {})['来源'] || '') || [, (G._ || {})['来源'] || ''])[1] : '', Z, ms}; }
+    return {sheet: c, foil: cv(1, 1) /* 亮带是纸本的，这里没有 */, desk, tone, ink: INK, cards, credit: G ? (/「(.+?)」/.exec((G._ || {})['来源'] || '') || [, (G._ || {})['来源'] || ''])[1] : '', Z, ms}; }
 
   /* ---------- 封皮：平纹帆布，一根根纱；白漆是隔着漏版喷的，只沾在纱的顶上；边缝过一道，角和边磨白 ---------- */
   const CLOTH = `void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/R*S;vec2 wv=p+vec2(F(p*7.)-.5,F(p*7.+9.)-.5)*.006,u=wv/.0062,i=floor(u),f=fract(u);float ck=mod(i.x+i.y,2.);float ax=sin(3.1416*f.x),ay=sin(3.1416*f.y);float top=ck>.5?pow(ax,.7)*(.45+.55*ay):pow(ay,.7)*(.45+.55*ax);float th=ck>.5?H(vec2(i.x,3.)):H(vec2(7.,i.y));float fz=N(p*vec2(900.,240.))*.5+N(p*vec2(240.,900.))*.5;
