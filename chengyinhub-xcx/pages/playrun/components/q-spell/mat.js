@@ -1,6 +1,7 @@
 'use strict';
-// 材质用 q-kit/mat.js。这里只补选字自己要的：直接算摸过、断网暗回去、答错整块坏一下，和没有 webgl 时的简单画法。
-const { mix, hex, fb } = require('../q-kit/u.js');
+// 材质用 q-kit/mat.js。这里只补选字自己要的：直接算摸过、断网暗回去，和没有 webgl 时的简单画法。
+const { mix, hex, smooth, fb } = require('../q-kit/u.js');
+const { offscreen } = require('../q-kit/stage.js');
 const kit = require('../q-kit/mat.js');
 
 // 没有 webgl：给 q-kit 一个什么都不做的 gl，手感和灯管线路照旧用它的，只把画换掉
@@ -16,7 +17,7 @@ function blankGl(keep) {
 
 function Mat(st, o) {
   const { w, h, C, now, board, sheet } = o, cy = C.mat === 'cyber', hw = w >> 1, hh = h >> 1, keep = { lit: null };
-  let n = 7, R0 = null;
+  let n = 7;
   // 灯管熄灭的先后有点乱，但每次一样
   const rand = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
   const me = kit.Mat({ C, now, rand }, { gl: st.gl || blankGl(keep), w, h, board, sheet, bad: o.bad });
@@ -29,16 +30,18 @@ function Mat(st, o) {
     me.co.forEach((c) => { if (c.px.some((p) => t((p % hw) * 2, (p / hw | 0) * 2))) Object.assign(c, { bad: false, die: -1, arr: null, t0: Math.max(0, now() - 9) }); });
     me.dirty = true;
   };
-  // 断网没交上：那几条线路暗下来，再摸一遍就是再交一次
-  me.dark = (t) => { me.co.forEach((c) => { if (t(c, hw)) Object.assign(c, { t0: -1, die: -1, spent: false }); }); me.dirty = true; };
-  // 答错：k 1 最坏，0 复原。墨和显影褪掉一片又回来
-  me.hurt = (k) => {
-    if (cy || (!R0 && k <= 0)) return;
-    if (!R0) R0 = me.R.slice();
-    for (let i = 0; i < R0.length; i++) me.R[i] = R0[i] * (1 - k * Math.min(1, 0.35 + fb((i % gw) * 5.2 + 40, (i / gw | 0) * 5.2) * 0.9));
-    if (k <= 0) R0 = null;
+  // 开场就显出来：far(x, y) 是离该显的地方多远（像素，里面是负的）。边上毛一点，不露方框
+  me.show = (far) => {
+    for (let y = 0; y < gh; y++) for (let q = 0; q < gw; q++) { const i = y * gw + q, a = 1 - smooth(-4, 14, far(q * 4 + 2, y * 4 + 2) + (fb(q * 2.6, y * 2.6) - 0.5) * 22); if (a > me.R[i]) me.R[i] = a; }
     me.dirty = true;
   };
+  // 缺口外圈抹淡淡一道：ring(x, y) 回 0～1
+  me.rim = (ring) => {
+    for (let y = 0; y < gh; y++) for (let q = 0; q < gw; q++) { const i = y * gw + q, a = ring(q * 4 + 2, y * 4 + 2); if (a > me.R[i]) me.R[i] = a; }
+    me.dirty = true;
+  };
+  // 断网没交上：那几条线路暗下来，再摸一遍就是再交一次
+  me.dark = (t) => { me.co.forEach((c) => { if (t(c, hw)) Object.assign(c, { t0: -1, die: -1, spent: false }); }); me.dirty = true; };
   if (st.gl) return me;
 
   // 一半大小，一格一格算。看得清字、缺口、摸没摸过、补没补上
@@ -68,4 +71,20 @@ function Mat(st, o) {
   return me;
 }
 
-module.exports = { Mat, glyph: kit.glyph, tube: kit.tube, blur: kit.blur };
+// 残笔的墨形：和 glyph 同一个算法，只是墨多大不用量，用服务器给的 box（千分之一个字）。hole 给了就把缺口里先填满：
+// 灯管要收成中线，断口直接收会缩短、开叉；连着缺口一起收，线就一直走到缺口边上，里面那截画的时候反正抹掉
+function stub(s, w, h, st, hole) {
+  const a = new Float32Array(w * h), m = offscreen(w, h), u = h * 0.9 / 1000, [x0, y0, x1, y1] = s.box, gw = (x1 - x0) * u, gh = (y1 - y0) * u;
+  if (!m) return a;
+  const k = Math.min(1.25, (w * 0.84) / gw, (h * 0.84) / gh), kx = (st ? Math.min(k * st, (w * 0.88) / gw) : k) * u, ky = (st ? Math.min(k * st, (h * 0.9) / gh) : k) * u, c = m.ctx;
+  c.fillStyle = '#fff'; /* ds-ok 只当遮罩用 */
+  c.beginPath();
+  s.d.forEach((r) => { for (let i = 0; i + 1 < r.length; i += 2) c[i ? 'lineTo' : 'moveTo'](w / 2 + (r[i] - (x0 + x1) / 2) * kx, h / 2 + (r[i + 1] - (y0 + y1) / 2) * ky); c.closePath(); });
+  c.fill('evenodd');
+  const d = c.getImageData(0, 0, w, h).data;
+  for (let i = 0; i < a.length; i++) a[i] = hole && hole(i % w, i / w | 0) ? 1 : d[i * 4 + 3] / 255;
+  m.canvas.width = m.canvas.height = 1;
+  return a;
+}
+
+module.exports = { stub, Mat, glyph: kit.glyph, tube: kit.tube, blur: kit.blur };
