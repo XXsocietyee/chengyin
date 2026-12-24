@@ -24,9 +24,9 @@ const STEPS = (() => {
   /* 票夹里点了「开始游戏」：从没走完的那一步接着来，看过的不重放 */
   function begin(w) {
     const o = load(); at = 'enter'; if (!o || !order().includes(o.at) || o.at === 'enter') return FIN.enter(w, {});
-    if (o.start) { S.run = {...S.run, start: o.start}; Object.assign(ST(), o.st); S.clues = o.clues || S.clues; }
-    /* 掷过了、还没分完就退出：照当时拨到的那一份算，不再掷 */
-    const to = o.at === 'points' ? 'opening' : o.at; return FIN.enter(w, {to, run: () => go(to)});
+    if (o.start) { S.run = {...S.run, start: o.start}; if (o.at === 'points') OPENING.resume(o.start); Object.assign(ST(), o.st); S.clues = o.clues || S.clues; }
+    /* 掷过了、没点「出发」就退出：回到分点那一屏，点数和拨过的分法都在，不再掷，纸条不再放一遍 */
+    const to = o.at; return FIN.enter(w, {to, run: () => go(to)});
   }
   /* 半路退出：回到票夹 */
   function quit() { if (!on()) return; save(); off1 && off1(); off1 = null; drop(); HEAVEN.off(); DOCK.drop(); document.querySelectorAll('#ph>.gate').forEach(e => e.remove()); WALLET.show({trip: FIN.trip()}); }
