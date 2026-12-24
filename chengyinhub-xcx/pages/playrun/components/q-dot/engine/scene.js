@@ -5,7 +5,7 @@ const { pack, unpack } = require('../../q-kit/pack.js');
 const { colors } = require('../../q-kit/colors.js');
 const { lum } = require('../../q-kit/u.js');
 const { offscreen } = require('../../q-kit/stage.js');
-const { MAX_SIDE } = require('../../../core/canvas.js');
+const { stillScale } = require('../../../core/canvas.js');
 const { Dot } = require('./model.js');
 const { draw, words, ground } = require('./draw.js');
 
@@ -88,11 +88,11 @@ function Scene(o) {
     skip: act(() => { g.skip(); g.moving = true; }),
     receipt: act((r, phase) => g.receipt(r, phase)),
     update: act((d) => g.update(d)),
-    // 成品图：另用一块小画布按 3 倍画，字才清楚。拿不到离屏画布给 null
+    // 成品图：另用一块小画布按屏幕真实倍数画，字才清楚。拿不到离屏画布给 null
     still() {
       const y = g.py - 6;
       const h = g.ch + 12;
-      const D = Math.min(3, MAX_SIDE / 390, MAX_SIDE / h);
+      const D = stillScale(390, h);
       const m = offscreen(Math.floor(390 * D), Math.floor(h * D));
       if (!m) return null;
       const was = S.D;

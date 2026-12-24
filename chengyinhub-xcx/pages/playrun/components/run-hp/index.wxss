@@ -1,0 +1,43 @@
+/* ds-ok：尺寸和 size.js 同一套 px，跟题上面那一排一样大 */
+.hp { position: relative; height: 41px; pointer-events: none; }
+.hp__one { display: flex; flex-direction: row; align-items: center; height: 41px; font-size: 17px; line-height: 22px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; } /* ds-ok */
+.hp__box { position: relative; flex-shrink: 0; width: 41px; height: 41px; margin: 0 0 0 -6px; }
+/* 小图照最大的那一下（心长 44）画，平时缩着放，放大时不糊。缩放的定点在心的右边沿，往左长，不压字 */
+.hp__at { position: absolute; left: -21px; top: -14.5px; width: 70px; height: 70px; transform-origin: 57px 50%; transform: scale(.59); }
+.hp__beat { position: absolute; left: 0; top: 0; width: 70px; height: 70px; animation: hp-beat 1.1s ease-in-out infinite; }
+.hp__beat.is-last { animation: hp-last .62s ease-in-out infinite; }
+.hp__beat.is-out { animation: none; }
+.hp__beat.is-dim { opacity: .3; }
+.hp__i { position: absolute; left: 0; top: 0; width: 70px; height: 70px; background-repeat: no-repeat; background-size: 100% 100%; }
+.hp__lit { opacity: 0; animation: hp-lit .7s ease-out; }
+.hp__gap { opacity: 0; animation: hp-gap .9s ease-in-out; }
+.hp__at.is-lose { animation: hp-lose .9s ease-in-out; }
+.hp__at.is-gain { animation: hp-gain .7s ease-in-out; }
+.hp__k { flex-shrink: 0; max-width: 102px; overflow: hidden; text-overflow: ellipsis; }
+.hp__n { flex-shrink: 0; height: 22px; margin-left: 5px; overflow: hidden; }
+/* 上下两个数。平时露上面那个；少了往下翻，多了往上翻 */
+.hp__roll { height: 44px; }
+.hp__roll.is-lose { animation: hp-down .32s var(--cy-ease-slab); }
+.hp__roll.is-gain { transform: translateY(-22px); animation: hp-up .32s var(--cy-ease-slab); }
+.hp__d { height: 22px; text-align: center; }
+.hp__m { flex-shrink: 0; }
+/* 页面不在眼前就不跳，回来再接着 */
+.hp--away .hp__beat { animation: none; }
+.hp--away .hp__beat.is-last { animation: none; }
+.hp--reduced .hp__beat { animation: none; }
+.hp--reduced .hp__beat.is-last { animation: none; }
+.hp--reduced .hp__at { animation: none; }
+.hp--reduced .hp__at.is-lose { animation: none; }
+.hp--reduced .hp__at.is-gain { animation: none; }
+.hp--reduced .hp__lit { animation: none; }
+.hp--reduced .hp__gap { animation: none; }
+.hp--reduced .hp__roll.is-lose { animation: none; }
+.hp--reduced .hp__roll.is-gain { animation: none; }
+@keyframes hp-beat { 0% { transform: scale(1); } 14% { transform: scale(1.07); } 34% { transform: scale(1); } 100% { transform: scale(1); } }
+@keyframes hp-last { 0% { transform: scale(1); } 24% { transform: scale(1.17); } 58% { transform: scale(1); } 100% { transform: scale(1); } }
+@keyframes hp-lose { 0% { transform: scale(.59); } 16% { transform: scale(1); } 30% { transform: scale(.86); } 62% { transform: scale(.94); } 74% { transform: scale(.94); } 100% { transform: scale(.59); } }
+@keyframes hp-gain { 0% { transform: scale(.59); } 32% { transform: scale(1); } 58% { transform: scale(1); } 100% { transform: scale(.59); } }
+@keyframes hp-gap { 0% { opacity: 1; transform: scaleX(0); } 14% { opacity: 1; transform: scaleX(0); } 30% { opacity: 1; transform: scaleX(1); } 52% { opacity: 1; transform: scaleX(1); } 72% { opacity: 1; transform: scaleX(0); } 100% { opacity: 1; transform: scaleX(0); } }
+@keyframes hp-lit { 0% { opacity: 0; } 32% { opacity: .85; } 80% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes hp-down { 0% { transform: translateY(-22px); } 100% { transform: translateY(0); } }
+@keyframes hp-up { 0% { transform: translateY(0); } 100% { transform: translateY(-22px); } }

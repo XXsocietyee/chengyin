@@ -70,7 +70,7 @@ test('038 成就：全程一次答对只数有对错的题；提示用了几条�
   const chips = (r, data) => sheet(story(r, data), 'recap').data.v.chips;
   const photo = clone(SAMPLES['圆满'].answers); photo[3].kind = 'photo';
   assert.deepEqual(chips(run('圆满', { answers: photo, tally: { first: 7, wrong: 0, act: 8 } })), ['全程一次答对']);
-  assert.deepEqual(chips(run('圆满', { stat: { hp: 5, sta: 3, luck: 2 } }), { finishAchievements: [{ name: '第一次走完' }] }), ['生命值全满', '第一次走完']);
+  assert.deepEqual(chips(run('圆满', { stat: { hp: 5, sta: 3, luck: 2 } }), { finishAchievements: [{ name: '第一次走完' }] }), ['HP 全满', '第一次走完']);
   const c = sheet(story(run('圆满')), 'recap');
   assert.deepEqual(c.data.v.chips, []);
   assert.ok(!words(c.tree()).includes('成就'));
@@ -174,7 +174,7 @@ test('040 我的状态：三条、雷达、三格都读这一局，不再请求�
   p.calls.length = 0;
   p.openCharOverlay();
   const { pop } = p.data.charOv.view;
-  assert.deepEqual(pop.bars.map((b) => [b.k, b.n, b.v, b.m]), [['hp', '心气', 4, 5], ['sta', '体力', 9, 10], ['luck', '幸运值', 1, 5]]);
+  assert.deepEqual(pop.bars.map((b) => [b.k, b.n, b.v, b.m]), [['hp', '心气', 4, 5], ['sta', '体力', 9, 10], ['luck', '幸运', 1, 5]]);
   assert.deepEqual(pop.facts.map((f) => f.v + f.k), ['4行动次数', '1/8走过的站', '1一次答对']);
   assert.deepEqual(pop.radar.labels.map((l) => l.t), ['心气', '体力', '幸运', '眼力', '脚程']);
   assert.deepEqual(pop.acts.map((a) => a.text), ['打开背包', '好的']);

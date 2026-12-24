@@ -4,13 +4,14 @@
    两张图四周都多画一圈，镜头往前压、往旁边挪时有得补；城和地离得远近不同，分开贴。 */
 const { H, N, N1, step, rng } = require('./noise.js');
 const { EYE, focal } = require('./lens.js');
-const Y0 = [99, -3.2, -9.5, -19, -33, -52], SL = [0, .20, -.30, .16, -.12, .22], TOP = 5, ST = 2, UP = 84, SIDE = 60, LOW = 90, NEAR = 6, FAR = 66, MAX = 1365;
+const Y0 = [99, -3.2, -9.5, -19, -33, -52], SL = [0, .20, -.30, .16, -.12, .22], TOP = 5, ST = 2, UP = 84, SIDE = 60, LOW = 90, NEAR = 6, FAR = 66;
 const rgba = (c, a) => 'rgba(' + c.map(n => Math.max(0, Math.min(255, Math.round(n)))).join() + ',' + a.toFixed(3) + ')';
 /* 一格一格的噪声先铺成表，算明暗时只查表 */
 function lattice(x0, y0, w, h) { const a = new Float32Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) a[j * w + i] = H(x0 + i, y0 + j); return (x, y) => { let i = Math.floor(x), j = Math.floor(y), u = x - i, q = y - j; i -= x0; j -= y0; if (i < 0 || j < 0 || i > w - 2 || j > h - 2) return .5; u = u * u * (3 - 2 * u); q = q * q * (3 - 2 * q); const k = j * w + i, m = a[k] + (a[k + 1] - a[k]) * u, n = a[k + w] + (a[k + w + 1] - a[k + w]) * u; return m + (n - m) * q; }; }
 
 function paper(v, T, sc, cv, strips) {
   const f = focal(v.h), K = EYE * f, W = v.w, hor = v.hor, light = T.light, P = T.sheet, pb = P.base, body = pb.map((n, i) => n + (T.back[i] - n) * (light ? .75 : .25)), gain = light ? 1.03 : 1.16;
+  const MAX = sc > 2 ? 4096 : 1365;   // 只有新手机才超过 2 倍
   const low = Math.max(0, Math.min(LOW, Math.floor(MAX / sc - (v.h - hor)) - 1)), px = n => Math.round(n * sc) / sc, /* 对齐到整像素，贴的时候不用重新取样，又快又不糊 */ side = px(Math.min(SIDE, Math.floor((MAX / sc - W) / 2) - 1)), lean = px(side / 2), LW = Math.ceil(W + side * 2), LH = v.h - hor + low, up = px(Math.min(UP, hor)), drop = Math.ceil(K / 52);
   const ground = cv(LW * sc, LH * sc), town = cv((W + lean * 2) * sc, (up + drop) * sc), x = ground.x, z = town.x, tasks = [], once = q => tasks.push(() => { q(); return true; });
   const each = (n, q) => { let i = 0; tasks.push(end => { while (i < n) { q(i++); if (Date.now() >= end) break; } return i >= n; }); };

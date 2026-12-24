@@ -3,6 +3,7 @@
    loader()                  给一张空图：小程序 () => canvas.createImage()，浏览器 () => new Image()
    resolve(pet, name, tier)  给地址
    store                     给了就先下到手机里再用，几处共用，见 store.js；不给就直接用网上的地址
+   make(w, h)                给一张离屏画布，图到了先在上面解开；不给就不先解
    still                     包里自带的一张站着的地址；一张都还没到的时候画它，名字是 STILL
    keep(names) 只留这几张：没有的去取，多的立刻放掉。
    取不到：有 store 的，它自己已经取过三次，这一场不再要，重新进来再取；没有的重试一次，再不行 5 秒内不再试。failed() 为真。 */
@@ -10,11 +11,13 @@ const { STILL } = require('./clips.js');
 const AGAIN = 5000;
 function createSheets(o) {
   const clock = o.clock || Date.now, all = new Map(), bad = new Map(); let one = null;
+  /* 画一个点，逼它现在就解开，不留到换动作那一格 */
+  let dot = null; const thaw = im => { if (!o.make) return; try { dot = dot || o.make(1, 1).getContext('2d'); dot.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1); } catch (e) { /* 解不开就到时候再说 */ } };
   const drop = e => { e.im.onload = e.im.onerror = null; e.im.src = ''; e.im = null; };
   const lose = e => { drop(e); all.delete(e.name); bad.set(e.name, o.store ? Infinity : clock()); };
   function open(e) {
     const im = e.im = o.loader(), url = o.resolve(o.pet, e.name, o.tier);
-    im.onload = () => { if (e.im === im) e.ok = true; };
+    im.onload = () => { if (e.im === im) { thaw(im); e.ok = true; } };   // 先解开再说「到了」：旧的那张放到这一刻才换
     im.onerror = () => {
       if (e.im !== im) return; if (o.store) o.store.forget(url); if (e.tried) return lose(e);
       drop(e); e.tried = true; open(e);

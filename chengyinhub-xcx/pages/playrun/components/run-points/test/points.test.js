@@ -27,13 +27,13 @@ test('默认分法用服务器的；对不上才自己摆', () => {
   for (let N = 6; N <= 20; N++) A.deepEqual(D.first(null, N, CAPS), run({ n: N }).suggest, String(N));
 });
 test('全落定、数字停住 0.3 秒以后才有「出发」；落的时候点一下只是快进', () => {
-  const r = rig(run({ n: 14 })); A.equal(r.f.state, 'pour'); A.equal(r.f.ui.ready, false); r.f.go(); A.equal(r.acts.length, 0); while (r.f.state !== 'free') r.clock.run(16); A.ok(r.clock.now() - 1000 < 900, '快进 ' + r.clock.now()); A.equal(r.f.ui.ready, false); r.f.go(); A.equal(r.acts.length, 0); A.equal(r.f.state, 'free'); r.clock.run(288); A.equal(r.f.ui.ready, false); r.clock.run(48); A.equal(r.f.ui.ready, true); A.equal(r.feels.filter(x => x === 'tick').length, 14);
+  const r = rig(run({ n: 14 })); A.equal(r.f.state, 'pour'); A.equal(r.f.ui.ready, false); r.f.go(); A.equal(r.acts.length, 0); while (r.f.state !== 'free') r.clock.run(16); A.ok(r.clock.now() - 1000 < 900, '快进 ' + r.clock.now()); A.equal(r.f.ui.ready, false); r.f.go(); A.equal(r.acts.length, 0); A.equal(r.f.state, 'free'); r.clock.run(288); A.equal(r.f.ui.ready, false); r.clock.run(48); A.equal(r.f.ui.ready, true); A.equal(r.feels.filter(x => x === 'tick').length, 3);
   const q = rig(run({ n: 20 })); while (q.f.state !== 'free') q.clock.run(16); A.ok(q.clock.now() - 1000 <= 1700, q.clock.now()); A.deepEqual(q.f.ui.cols.map(c => c.n), [5, 10, 5]);
 });
 test('手指拖满全程 × 四种宽度：把手不出界，数对得上', () => {
   for (const W of [320, 360, 390, 430]) for (let N = 6; N <= 20; N++) {
     const r = rig(run({ n: N }), { W }); r.clock.run(2400);
-    for (let k = 0; k < 12; k++) { const x0 = rnd() * r.f.ui.w; r.f.down(x0); for (let i = 0; i < 6; i++) r.f.move(rnd() * (W + 80) - 40); r.f.up(); const v = r.f.value; ok(v, N); A.deepEqual(r.f.ui.cols.map(c => c.n), [v.hp, v.sta, v.luck]); const [a, b] = r.f.ui.knobs; A.ok(a.x >= 22 && b.x <= r.f.ui.w - 20.9 && b.x - a.x >= 41.9 && !a.dx && !b.dx, JSON.stringify([a, b])); const c = r.f.ui.cells; A.equal(c.length, N); A.ok(c.every((q, i) => !i || q.x > c[i - 1].x) && c[0].x > 0 && c[N - 1].x < r.f.ui.w); const h = r.f.ui.cols.map(q => q.x); A.ok(h[0] >= 33.9 && h[2] <= r.f.ui.w - 33.9 && h[1] - h[0] > 60 && h[2] - h[1] > 60, h.join()); }
+    for (let k = 0; k < 12; k++) { const x0 = rnd() * r.f.ui.w; r.f.down(x0); for (let i = 0; i < 6; i++) r.f.move(rnd() * (W + 80) - 40); r.f.up(); const v = r.f.value; ok(v, N); A.deepEqual(r.f.ui.cols.map(c => c.n), [v.hp, v.sta, v.luck]); const [a, b] = r.f.ui.knobs; A.ok(a.x >= 16 && b.x <= r.f.ui.w - 15.9 && b.x - a.x >= 31.9 && !a.dx && !b.dx, JSON.stringify([a, b])); A.equal(r.f.dust.bars.length, N); const h = r.f.ui.cols.map(q => q.x); const q = r.f.ui.cols; A.ok(q[0].l >= -0.1 && q[2].l + q[2].w <= r.f.ui.w + 0.1 && q[1].l - q[0].l - q[0].w >= 13.9 && q[2].l - q[1].l - q[1].w >= 13.9, h.join()); }
     A.equal(r.bad(), 0);
   }
 });
@@ -41,20 +41,20 @@ test('点数字加一，满了不动；按图形那一条，近的把手过来',
   const r = rig(run({ n: 14 })); r.clock.run(2400); r.f.add('hp'); A.deepEqual(r.f.value, { hp: 5, sta: 5, luck: 4 }); r.f.add('hp'); A.deepEqual(r.f.value, { hp: 5, sta: 5, luck: 4 });
   const k = r.f.ui.knobs[1].x; r.f.down(k - 40); r.f.up(); A.equal(r.f.value.luck, 5); A.equal(r.f.value.hp + r.f.value.sta, 9);
 });
-test('骰子碎掉、它那颗收走，各叫一次；宠物一步步走到中间；光点没有 NaN', () => {
+test('骰子碎掉、它那颗收走，各叫一次；宠物一步步走到中间；位置没有 NaN', () => {
   for (const reduced of [false, true]) {
     const r = rig(run({ n: 14 }), { reduced }); r.clock.run(2400); const of = (w, a) => r.cues.filter(c => c[0] === w && c[1] === a);
     A.equal(of('die', 'smash').length, 1); A.equal(of('rival', 'vanish').length, 1); A.equal(of('die', 'turn').length, 0); const p = of('pet', 'place').map(c => c[2][0]), end = p[p.length - 1]; A.equal(end.x, 0);
-    A.ok(p.slice(1).every((q, i) => Math.hypot(q.d - p[i].d, q.x - p[i].x) < 1), '跳了'); A.ok(r.f.dust.grains.every(g => g.on === 2 && (reduced || Number.isFinite(g.x + g.y))));
+    A.ok(p.slice(1).every((q, i) => Math.hypot(q.d - p[i].d, q.x - p[i].x) < 1), '跳了'); A.ok(r.f.dust.grains.length === 0 && r.f.dust.heads.concat(r.f.dust.bars).every(g => Number.isFinite(g.x)));
   }
 });
-test('拼好以后每一粒都在自己那个图形里；拨过去，换了样的那几个重新拼好', () => {
+test('条的每一格都是该是的那样，站在自己的位置；拨过去照样对', () => {
   for (const W of [320, 390, 430]) for (const N of [6, 14, 20]) {
-    const r = rig(run({ n: N }), { W }); r.clock.run(2400); const near = () => { const v = r.f.value, L = D.layout(N, W), bx = (W - L.w) / 2; return r.f.dust.grains.every(g => g.k === (g.i < v.hp ? 'hp' : g.i < v.hp + v.sta ? 'sta' : 'luck') && Math.abs(g.x - bx - L.mid(g.i, v)) < 34); };
+    const r = rig(run({ n: N }), { W }); r.clock.run(2400); const near = () => { const v = r.f.value, L = D.layout(N, W), bx = (W - L.w) / 2; return r.f.dust.bars.every((g, i) => g.k === (i < v.hp ? 'hp' : i < v.hp + v.sta ? 'sta' : 'luck') && Math.abs(g.x - bx - L.mid(i, v)) < 0.01); };
     A.ok(near(), `${W} ${N}`); r.f.down(r.f.ui.knobs[0].x); r.f.move(r.f.ui.knobs[0].x - 60); r.f.up(); r.clock.run(1500); A.ok(near(), `拨过 ${W} ${N}`);
   }
 });
-test('把手自己滑一下示范，隔四秒再来；数不变；碰了就停', () => {
+test('把手自己滑一下示范，隔四秒再来一次；数不变；碰了就停', () => {
   const r = rig(run({ n: 14 })); while (r.f.state !== 'free') r.clock.run(16); const v = r.f.value, K = () => r.f.ui.knobs.map(q => q.x + q.dx).join(), k = K(); let runs = 0, on = false;
   for (let i = 0; i < 1100; i++) { r.clock.run(16); const m = K() !== k; if (m && !on) runs++; on = m; } A.ok(runs >= 2, String(runs)); A.deepEqual(r.f.value, v);
   r.f.down(r.f.ui.knobs[0].x); A.equal(K(), k); r.f.up(); r.clock.run(9000); A.equal(K(), k, '碰过就不再示范'); const q = rig(run({ n: 20 })); let hot = 0; for (let i = 0; i < 300; i++) { q.clock.run(16); if (q.f.ui.hot) hot++; } A.ok(hot > 10);
@@ -76,7 +76,7 @@ test('另一台手机先交了：显示服务器那一份；迟到的旧状态�
   r.f.update({ run: run({ n: 14, ver: 4, phase: 'PLAY', stat: { hp: 1, sta: 10, luck: 3 } }) }); r.clock.run(500); A.deepEqual(r.dones[0][1], { hp: 1, sta: 10, luck: 3 });
 });
 test('减弱动态：直接摆好，震动一样多，把手不晃', () => {
-  const a = rig(run({ n: 14 })), b = rig(run({ n: 14 }), { reduced: true }); a.clock.run(2400); b.clock.run(32); A.equal(b.f.state, 'free'); A.equal(b.f.ui.ready, true); A.deepEqual(b.f.ui.cols, a.f.ui.cols); A.ok(b.paints() > 0); A.ok(b.f.dust.grains.every(g => g.on === 2)); const K = JSON.stringify(b.f.ui.knobs); b.clock.run(6000); A.equal(JSON.stringify(b.f.ui.knobs), K);
+  const a = rig(run({ n: 14 })), b = rig(run({ n: 14 }), { reduced: true }); a.clock.run(2400); b.clock.run(32); A.equal(b.f.state, 'free'); A.equal(b.f.ui.ready, true); A.deepEqual(b.f.ui.cols, a.f.ui.cols); A.ok(b.paints() > 0); A.equal(b.f.dust.grains.length, 0); const K = JSON.stringify(b.f.ui.knobs); b.clock.run(6000); A.equal(JSON.stringify(b.f.ui.knobs), K);
   b.f.go(); b.f.update({ run: STATES['交上去了'].run }); b.clock.run(130); A.equal(b.dones.length, 1);
 });
 test('藏起来、拆掉：不留定时器', () => {
