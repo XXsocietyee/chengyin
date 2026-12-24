@@ -5,13 +5,11 @@ const WIN = ['后来那间屋子改成了早餐铺。窗台上留着一台录音
 const at = (look, version, lines) => M.last({ W: 390, H: 844, top: 83, bottom: 34, lines, version, look, die: { total: 24, ok: true } });
 const rows = (l) => l.paras.map((p) => p.rows.join('/'));
 
-/* 右边的字都是在网页上逐字量出来的（shots.js 打印的 web.rows） */
-test('四套主题断行和网页一样', () => {
-  const four = '窗台上留着一台录音/机，每天七点五十，/有人在里面说一句：/「听得见。」';
-  const want = { stardust: '窗台上留着一台录音机，/每天七点五十，有人在里面/说一句：「听得见。」', paper: '窗台上留着一台录音机，/每天七点五十，有人在里/面说一句：「听得见。」', survival: four, cyber: four };
-  Object.keys(want).forEach((k) => {
-    assert.deepEqual(rows(at(k, 'whole', WIN)), ['后来那间屋子改成了早餐铺。', want[k]], k);
-    assert.deepEqual(rows(at(k, 'regret', LOSE)), ['八点，车来了，她还没到。', '你把录音机放在门口的台阶上，/底下压着登记簿，翻在她那一页。', '车开出去很远，阿蓬还/趴在后窗上看。'], k);
+/* 按词断行以后不再逐字照网页（网页会把「录音机」「里面」拆开）；四套主题断得一样 */
+test('四套主题断行按词', () => {
+  ['stardust', 'paper', 'survival', 'cyber'].forEach((k) => {
+    assert.deepEqual(rows(at(k, 'whole', WIN)), ['后来那间屋子改成了早餐铺。', '窗台上留着一台录音机，/每天七点五十，有人在里面/说一句：「听得见。」'], k);
+    assert.deepEqual(rows(at(k, 'regret', LOSE)), ['八点，车来了，她还没到。', '你把录音机放在门口的台阶上，/底下压着登记簿，翻在她那一页。', '车开出去很远，/阿蓬还趴在后窗上看。'], k);
   });
 });
 test('字号、行距、句间距照网页', () => {
