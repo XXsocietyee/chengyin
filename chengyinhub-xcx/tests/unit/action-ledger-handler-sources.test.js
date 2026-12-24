@@ -21,7 +21,7 @@ test('队间交换真实方法进入台账，预览与核对不写入，发起�
       assert.deepEqual(row.targets.primaryApis, apis)
       assert.deepEqual(row.targets.writeApis, actionClass === 'write' ? ['/api/game/session/command'] : [])
       assert.deepEqual(row.externalCapabilities, [])
-      assert.match(row.evidence.staticSource, /^pages\/play\/utils\/theme-trade\.js:[1-9]\d*$/)
+      assert.match(row.evidence.staticSource, /^pages\/playkit\/utils\/theme-trade-acts\.js:[1-9]\d*$/)
     }
   }
 })

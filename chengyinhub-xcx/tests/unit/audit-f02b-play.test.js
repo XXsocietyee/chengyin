@@ -18,7 +18,7 @@ test('L02-061: a throw while handling the coop reply releases the button', async
   coop.helpBody = () => ({ ok: 1 });
   coop.outcome = () => { throw new Error('boom'); };
   try {
-    const { methods } = require('../../pages/play/utils/coop-help-methods.js');
+    const { methods } = require('../helpers/play-acts.js').ready('coop-help-methods');
     const vm = Object.assign({ data: { themeBag: {}, coopHelp: { questKey: 'q', busyLevel: null, rows: [] } } }, methods(() => Promise.resolve({ code: 200 })));
     vm.setData = (p) => Object.entries(p).forEach(([k, v]) => { const [a, b] = k.split('.'); if (b) vm.data[a][b] = v; else vm.data[a] = v; });
     vm._coopSeq = 1;
@@ -309,7 +309,7 @@ test('L02-091: theme modules share one session-client adapter, built once per me
   const fs = require('fs'); const path = require('path');
   for (const f of ['theme-backpack', 'theme-plans', 'theme-player-ops', 'theme-trade']) {
     const src = fs.readFileSync(path.join(__dirname, '../../pages/play/utils/' + f + '.js'), 'utf8');
-    assert.match(src, /const client = themeCommand\.clientFor\(req\);/, f);
+    assert.match(src, /(?:const client = |client: )themeCommand\.clientFor\(req\)/, f);
     assert.doesNotMatch(src, /createGameSessionClient\(\{ sendRequest/, f);
   }
   const { clientFor } = require('../../pages/play/utils/theme-command.js');

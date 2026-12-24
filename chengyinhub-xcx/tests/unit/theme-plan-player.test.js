@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const plans = require('../../pages/play/utils/theme-plans.js');
+const plans = require('../helpers/play-acts.js').ready('theme-plans');
 const event = dataset => ({ currentTarget: { dataset } });
 const input = value => ({ ...event({ index: 0 }), detail: { value } });
 const clone = value => JSON.parse(JSON.stringify(value));
