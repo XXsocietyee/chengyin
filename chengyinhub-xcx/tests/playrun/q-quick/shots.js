@@ -12,12 +12,12 @@ const COLS = ['没按', '按下 0.1 秒', '交了 1.4 秒', '等着又点', '8 �
     const kinds = Object.keys(LOOKS).filter((k) => LOOKS[k].includes(look)), rows = {}, left = kinds.slice();
     const one = async (name) => {
       const q = await page(b, { name, look, w: W, h: H, scale: 2, stage: name !== 'story', hp: 5 }), snap = async () => (await q.p.screenshot({ type: 'jpeg', quality: 80 })).toString('base64'), L = rows[name] = [];
-      await q.p.waitForTimeout(3600); L.push(await snap());
+      await q.p.evaluate((k) => { document.getElementById('phone').style.background = LIVE.bg(k); }, look); await q.p.waitForTimeout(3600); L.push(await snap());
       const at = await q.p.evaluate((n) => { const e = [...document.querySelectorAll('.qs__kid [aria-label]')].find((x) => x.getBoundingClientRect().height > 8 && (n !== 'spell' || /放进空里/.test(x.getAttribute('aria-label'))) && (n !== 'match' || !/^第/.test(x.getAttribute('aria-label')))), r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, name);
-      await q.down(...at); await q.p.waitForTimeout(100); L.push(await snap()); await q.p.evaluate(() => { const k = P.kid(); (k.onCancel || (() => {})).call(k); if (k.onTileCancel) k.onTileCancel(); }); await q.up(); await q.p.waitForTimeout(500);
+      await q.down(...at); await q.p.waitForTimeout(100); L.push(await snap()); await q.cancel(); await q.p.waitForTimeout(500);
       await q.p.evaluate((n) => LIVE.send(P, n), name); const t0 = Date.now(), to = (ms) => q.p.waitForTimeout(Math.max(0, ms - (Date.now() - t0)));
       await to(1400); L.push(await snap()); await q.p.evaluate(() => { P.s.setData({ nod: 'down' }); }); await q.p.waitForTimeout(70); L.push(await snap()); await q.p.evaluate(() => P.s.setData({ nod: '' }));
-      await to(8500); L.push(await snap()); const hit = await q.p.evaluate(() => { const r = document.querySelector('.qs__retry').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await q.p.evaluate(() => P.s.onRetry()); void hit; await q.p.waitForTimeout(1000); L.push(await snap()); await q.close();
+      await q.p.waitForSelector('.qs__retry', { timeout: 12000 }).catch(async () => { throw new Error(`${name} 没给「再交一次」：${await q.p.evaluate(() => JSON.stringify([P.s._m.view().ph, P.acts.length]))}`); }); await q.p.waitForTimeout(300); L.push(await snap()); await q.p.evaluate(() => P.s.onRetry()); await q.p.waitForTimeout(1000); L.push(await snap()); await q.close();
     };
     await Promise.all([0, 1, 2].map(async () => { while (left.length) await one(left.shift()); }));
     const p = await (await b.newContext({ viewport: { width: 60 + 6 * 180, height: 24 + kinds.length * 408 } })).newPage();
