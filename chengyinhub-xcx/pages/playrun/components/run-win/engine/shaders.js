@@ -63,7 +63,7 @@ void main(){vec2 p=w.xz+org,q=w.xz-A.xz;float d=length(q),far=1.-smoothstep(70.,
 /* 天：在所有东西后面。地平线以上盖得严严实实（solid 是盖上去几成），后面那一页的标题就看不见了；
    往下一直铺到脚边，地面那层越实、越近，照进来的越少，和网页叠的先后一样。low 是地没受光的颜色，skyc 是天的颜色 */
 const SKY_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform vec3 low,skyc,lamp,P,cam;uniform float hzn,ff,solid,flr,pool;${UNI}${MELT}${NOISE}${SIL}${OVER}${POOL}${FRONT}
-void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/dn))*melt(dn):0.,w=solid*(1.-ga),D0=9.6*ff/max(dn,1.),fl=flr*ga,pp=dn>1.?lampAt(vec2(cam.x+v.x*S.x*.5*D0/ff,cam.z-D0))*ga:0.,ks=(1.-fl)*(1.-pp),pm=petAt();if(look==1)w*=smoothstep(74.,84.,-dn);
+void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/dn))*melt(dn):0.,w=solid*(1.-ga),D0=9.6*ff/max(dn,1.),fl=flr*ga,pp=dn>1.?lampAt(vec2(cam.x+v.x*S.x*.5*D0/ff,cam.z-D0))*ga:0.,ks=(1.-fl)*(1.-pp),pm=petAt();float cover=solid;if(look==1)w=cover=0.;   // 纸本：城和纸都在底下那块画布上，是实的，这里只压暗，不盖。盖了城脚就发白，盖一半会露出一截故事页的红格线
   /* 只有缩好的小轮廓时，贴着它的那一圈不盖实：差一两像素时，露出来的是后面那一页，不是缺一块。照真画的那一格取的轮廓是准的，盖实，不然头顶一圈蓝边 */
   if(cell.z<.9&&dn<90.&&w>.01)w*=1.-max(pm,max(max(petTo(vec2(.05,0.)),petTo(vec2(-.05,0.))),max(petTo(vec2(0.,.05)),petTo(vec2(0.,-.05)))));
   vec3 one=vec3(.333);float own=ks*dot(skyc,one),sh=own/max(.001,own+pp*dot(lamp,one)+(look==1?fl*(1.-pp)*dot(low,one):0.));
@@ -71,8 +71,9 @@ void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/d
   vec2 q=(v-D)*S*.5;float d=length(q)/S.x*60.,on;vec2 f;
   if(look==1){f=front(q/S.x*92.,d,vec2(0.),d);}else if(look==3){float c=floor(v.x*13.),h=H(vec2(c,4.));vec2 g=vec2(c,9.);f=front(q,d,g,26.+h*40.);f.x*=(1.-smoothstep(0.,.95*h+.15,(v.y-.28)/1.3))*.8;}else f=front(q,d,vec2(0.),d);
   on=f.x*lit;float fall=1./(1.+d*d*.0011),a=dim*(1.-clamp(on,0.,1.));if(look==1&&f.y<0.)a+=.3*-f.y*lit;a=clamp(a,0.,.92)*sh;
+  if(look==1)a=1.-(1.-a)*(1.-.6*dim*smoothstep(-50.,40.,dn)*(1.-ga));   // 城比天多暗一点，照网页
   vec3 c=cA*on*gain*fall*(look==0?.16:look==3?.3:.55)*exp(-max(t,0.)*13.);if(look==0){float g=(d-R*.62)/max(2.5,R*.16);c+=mix(cA,cF,.4)*exp(-g*g)*(grain(q,4.6,.62)+grain(q+91.,2.9,.7)*.7)*lit*1.5*exp(-t*.9);c+=cF*exp(-g*g*.5)*lit*.05*exp(-t*2.);}
-  c=c*ks+(1.-a)*(w*skyc+(1.-w)*solid*ks*(skyc-low));gl_FragColor=over(c,1.-(1.-a)*(1.-w),low)*(1.-pm);}`;
+  c=c*ks+(1.-a)*(w*skyc+(1.-w)*cover*ks*(skyc-low));gl_FragColor=over(c,1.-(1.-a)*(1.-w),low)*(1.-pm);}`;
 /* 宠物身上每一点还剩几成亮：从你那颗的方向被照亮，暗的时候跟着暗。照原型 PET_FS */
 const LIT = `uniform float petHers;uniform vec2 pdir;
 vec3 petLit(){float hh=petBox.w/bend.w;vec2 u=vec2((gl_FragCoord.x*res.x-petBox.x)/hh*.6875,.0748+(petBox.y-vh+gl_FragCoord.y*res.y)/hh*.6496)+vec2(.5,0.);
