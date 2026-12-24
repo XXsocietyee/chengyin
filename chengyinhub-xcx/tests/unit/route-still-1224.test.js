@@ -35,3 +35,14 @@ test('走过的、下一站、没到的形状和大小就不一样；太挤不�
   assert.ok(font('done').length); assert.ok(word(draw({ stops: stops(8) }).log).some((t) => /样例/.test(t))); assert.ok(!word(draw({ stops: stops(30) }).log).some((t) => /样例/.test(t)))
 })
 test('不起循环、不碰页面', () => { const s = fs.readFileSync(F, 'utf8').replace(/\/\/.*$/gm, ''); assert.doesNotMatch(s, /requestAnimationFrame|setTimeout|setInterval|setData|getCurrentPages|\bComponent\(/) })
+test('城市垫远景：上半照画，倒影一开头是对上的那一截，往下是错开的；借的画布都还掉；没有离屏画布也不留横线', () => {
+  const made = [], lend = (width, height) => { const p = paper(), c = { width, height, log: p.log, getContext: () => p.c }; made.push(c); return c }, bg = { width: 1400, height: 1010 }
+  const a = draw({ look: 'cyber', bg, stops: stops(8), make: lend }), near = made.find((c) => c.log.some((q) => q[1] === 'destination-in')); assert.ok(near); assert.ok(made.every((c) => !c.width && !c.height))
+  const flat = draw({ look: 'cyber', bg, stops: stops(8), make: undefined }).log; for (const log of [a.log, flat]) { assert.equal(log.filter((q) => q[0] === 'save').length, log.filter((q) => q[0] === 'restore').length); assert.ok(!log.some((q) => q[0] === '=globalAlpha' && q[1] === 0.6), '倒影不整块变暗'); assert.ok(log.some((q) => q[0] === 'stop' && q[1] === 0 && q[2] === 'rgba(0,0,0,0)'), '从接缝起不暗') }
+  assert.ok(!draw({ look: 'stardust', bg, stops: stops(8), make: lend }).log.some((q) => q[0] === 'scale' && q[2] < 0), '星尘没有倒影')
+})
+test('分完点那张（route-fly）的倒影：对上的那一截从接缝起不变淡，错开的那张比屏宽、压暗、糊；接缝两层都往上压住', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/route-fly/index.wxss'), 'utf8'), rule = (s) => css.split('\n').find((l) => l.startsWith(s + ' {')) || ''
+  assert.match(rule('.m3__down'), /scaleY\(-1\).*mask-image:linear-gradient\(transparent 80%, #000 100%\)/); assert.doesNotMatch(rule('.m3__down'), /opacity/)
+  assert.match(rule('.m3__low .m3__wet'), /width:160%.*blur\(5px\); opacity:\.5/); assert.match(rule('.m3__low'), /margin-top:-2px/); assert.match(rule('.m3__low .m3__img'), /top:-2px/)
+})
