@@ -1,6 +1,6 @@
 // 护照 · 纸本：淡虹彩的纸、扭索花、木柄邮戳。接法见 BOOK.md。书、章、清点、时刻在 print-gl.js，这里只有它自己的纸、光和动作。
 // 从网页 book.js（85bab4f3）搬来：飞进来、连翻在 paper-flip.js，会动的绒布在 paper-bg.js，前面各站的纸和升上来的票在 paper-visa.js，一站怎么印在 paper-stop.js，清点的东西在 paper-bag.js。不碰 wx
-const { SEAL, SHOT, RAD, clamp: cl, mix: mx, smooth: sm, random, gridOf, pacer, guard } = require('./kit.js');
+const { SEAL, SHOT, RAD, LIFT, clamp: cl, mix: mx, smooth: sm, random, gridOf, pacer, guard } = require('./kit.js');
 const TIMES = require('./times.js');
 const { book, seg, slope, TOP, print: { photo, stick } } = require('./print-gl.js');
 const { riffle, unfold, flight, flips, END: FLIPPED } = require('./paper-flip.js');
@@ -40,9 +40,14 @@ async function paint(E, B, o) {
   if (!photos.length) { const t = await half1(1, (x, q) => paintLine(x, { x: W * .05, y: H * .09, w: W * .90, h: H * .84 }, line, q)); E.into(E.sheet, w, h, (R) => { E.over(); E.quad(t, R, half(0)); g.disable(g.BLEND); }); E.drop(t); }
   const past = await half1(bag.bare.up ? 1 : .34, (x, q) => album(x, W, H, line.names.slice(0, 20), q)), copy = (n, m, run) => E.into(E.blank(n, m), n, m, (R) => { E.quad(E.lined, R, [0, 0, n, m]); E.over(); run(R, n, m); g.disable(g.BLEND); });
   E.mid = copy(w >> 1, h >> 1, (R, n, m) => [0, m / 2].forEach((y) => E.quad(past, R, [0, y, n, m / 2])));
-  const words = await pair((x, up) => { if (up) { if (!bag.bare.up) P.marks(x, W, H); return; } P.marks(x, W, H, (bag.said || bag.sign) ? (a, y) => y > H * ((bag.said || bag.sign)[1] - .03) && y < H * .96 : null); if (bag.said) saying(x, W, H, bag.said, o.said); }, '清点的纸'); if (bag.sign) words.push(await half1(1, (x, q) => sign(x, W, H, bag.sign, trip.date, trip.route, q)));
+  // 清点那一页的纸。换了一句结局就再来一遍
+  const tallied = async (bag, said, past) => {
+  const words = await pair((x, up) => { if (up) { if (!bag.bare.up) P.marks(x, W, H); return; } P.marks(x, W, H, (bag.said || bag.sign) ? (a, y) => y > H * ((bag.said || bag.sign)[1] - .03) && y < H * .96 : null); if (bag.said) saying(x, W, H, bag.said, said); }, '清点的纸'); if (bag.sign) words.push(await half1(1, (x, q) => sign(x, W, H, bag.sign, trip.date, trip.route, q)));
   if (bag.bare.down) { const f = await mark(tone.ink), c = make(W * kk, H * kk), x = c.getContext('2d'); x.scale(kk, kk); P.rose(x, { x: W / 2, y: H / 2, r0: W * .21, R: W * .285 }, S); x.drawImage(f, W / 2 - z * .45, H / 2 - z * .45, z * .9, z * .9); f.width = f.height = 1; words.push(E.tex(c)); await rest(); }
-  E.clean = copy(w, h, (R) => { words.forEach((t, i) => E.quad(t, R, half(Math.min(i, 1)))); if (bag.bare.up) E.quad(past, R, half(0)); }); [past, ...words].forEach(E.drop); lap('清点的纸'); await rest();
+  const page = copy(w, h, (R) => { words.forEach((t, i) => E.quad(t, R, half(Math.min(i, 1)))); if (bag.bare.up) E.quad(past, R, half(0)); }); words.forEach(E.drop); lap('清点的纸'); await rest(); return page;
+  };
+  E.clean = await tallied(bag, o.said, past); E.drop(past);
+  B.again = async (said) => { const b = await pack(B, { ...o, said }, trip.dice.length), p = b.bare.up ? await half1(1, (x, q) => album(x, W, H, line.names.slice(0, 20), q)) : null, page = await tallied(b, said, p); if (p) E.drop(p); E.drop(E.clean); E.clean = page; B.bag = b; };
   B.bag = bag; E.stops = V.leaves(E, { ...B, trip }, o); await E.stops.rough();
   /* 光扫过去时会亮起彩色的线：扭索和底线；绿色那层是印，刚盖上去的墨是湿的，光要认得出哪儿有墨 */
   { const f = Math.min(k * .75, MAX_SIDE / (H * 2)), c = make(W * f, H * 2 * f), x = c.getContext('2d'); x.fillStyle = tone.solid; x.fillRect(0, 0, c.width, c.height); x.setTransform(f, 0, 0, f, 0, H * f); x.strokeStyle = tone.foilLine; P.waves(x, W, H, S, random(seed + 7)); x.getImageData(0, 0, 1, 1); lap('闪线'); await rest(); P.rose(x, P.flower(W, H), S, tone.foilRose); x.globalCompositeOperation = 'lighter'; lap('闪线'); await rest(); const s = await mark(tone.foilSeal); x.drawImage(s, SEAL.x * W - z / 2, SEAL.y * H - z / 2, z, z); s.width = s.height = 1; E.fo = E.tex(c); } lap('闪线'); await rest();
@@ -84,28 +89,28 @@ const X0 = { fs: FS, tone, SH: tone.shell, PG: tone.block, shade: tone.shade, sh
 const open = (o) => guard(o, start);
 async function start(o) {
   /* 照片只收玩家自己拍的 */
-  const own = o.photos.map((im, i) => [im, (o.trip.photos || [])[i]]).filter(([, p]) => !p || p.mine !== false).slice(0, 2), n = (o.pages || []).length, list = flips(n);
+  const own = o.photos.map((im, i) => [im, (o.trip.photos || [])[i]]).filter(([, p]) => !p || p.mine !== false).slice(0, 2), n = (o.pages || []).length, list = flips(n), tail = o.tail || [], last = () => tail.length + 1;
   o = { ...o, photos: own.map(([im]) => im) };
   let now = {}, cur = null, save = 0, front = null;
   const back = o.backdrop || (() => {}), X = {
     ...X0,
     /* 共用的 shoot 每帧先来问灯：趁这时记下这一帧每张纸翻到哪。under 是封面里头那一面属于第几个跨页：从没翻走的那张往下数 */
-    light: (q, B) => { const L = q.leaves || (q.leaf ? [{ i: 0, t: q.leaf.t, k: q.leaf.k }] : []); cur = { L, low: q.leaves ? q.low : q.leaf ? 1 : 0, under: me.under != null ? me.under : L.length ? Math.min(...L.map((l) => l.i)) : q.leaves ? q.low : 0, shade: me.under != null && q.shade }; me.under = null; return { ...light(q, B), ...uni(B.Z, { ...now, save }) }; },
+    light: (q, B) => { const L = q.leaves || (q.leaf ? [{ i: 0, t: q.leaf.t, k: q.leaf.k }] : []); cur = { L, low: q.leaves ? q.low : q.leaf ? 1 : 0, under: me.under != null ? me.under : L.length ? Math.min(0, ...L.map((l) => l.i)) : q.leaves ? q.low : 0, shade: me.under != null && q.shade }; me.under = null; return { ...light(q, B), ...uni(B.Z, { ...now, save }) }; },
     open: (late) => { const t = late - PASS.open[0], q = lifted(t, me.B.Z.H, list); return t < PASS.open[0] ? { ...q, ...flight(t, me.B.Z, me.F) } : q; },
     tune: (name, t, q, B) => (name === 'tally' ? tally(t, B.Z.H) : name === 'home' ? { ...q, sweep: mx(REST.sweep, 1.35 - .9 * q.go, 1 - q.q), rain: mx(REST.rain, .3, 1 - q.q) } : q),
     /* 照片贴在盖章那一跨页的上页：那一页在封面里头才画在这里，被手翻起来的时候跟着纸走 */
     card: () => (cur.under ? null : cur.shade ? { uLs: cur.shade } : {}),
     bag: (L, B) => [...L.map((q) => { const p = B.bag.dice[q.n], c = q.w; return { ...q, ...p, up: 0, c: q.c, pad: q.pad * p.w / c }; }), ...B.bag.list],
     async paint(E, B) {
-      const { draw, g } = E; me.E = E; me.B = B; B.moving = !!o.backdrop;
+      const { draw, g } = E; me.E = E; me.B = B; B.last = last; B.moving = !!o.backdrop;
       /* 共用的 shoot 只认两张纸，每一面该是哪张在这里换上 */
       E.draw = (k, m, u, t) => {
         if (k === 'desk') { if (me.calm && me.calm.skip) return; me.last = [m, u, t]; }
         if (k !== 'page') { draw(k, m, u, t); return; }
-        const up = u.uF[0] < 0, l = u.uLf[2] ? cur.L.find((n) => n.t * RAD === u.uLf[0] && n.k === u.uLf[1]) : null, s = l ? l.i + (up ? 1 : 0) : up ? cur.under : cur.low, p = s < 0 ? front.at(s) : null;
+        const up = u.uF[0] < 0, l = u.uLf[2] ? cur.L.find((n) => n.t * RAD === u.uLf[0] && n.k === u.uLf[1]) : null, s = l ? l.i + (up ? 1 : 0) : up ? cur.under : cur.low, p = (s || o.here) && s !== last() ? front.at(s) : null;
         const v = { ...u }, on = me.hand && l && up && !s && me.pics; if (!l && up && cur.shade) v.uLs = cur.shade; if (!l && up && s) v.uA = NONE; // 照片不在这一页，影子也不在
         if (on) { v.uA = me.pics.uA; v.uQ = me.pics.uQ; v.uH = [0, 1, 0, 1]; v.uO = [1, 0, 1, 0]; }
-        draw(k, m, v, p || (!s ? E.sheet : s === (me.deep ? TALLY.flip.length : 1) ? E.clean : E.mid));
+        draw(k, m, v, p || (!s ? E.sheet : s === (me.deep ? TALLY.flip.length : last()) ? E.clean : E.mid));
         if (on) { g.enable(g.CULL_FACE); g.cullFace(g.BACK); me.pics.list.forEach((c) => draw('card', c.m, { ...u, uD: [0, 0, 0], uSd: -1, uA1: 1, uI1: 0 }, c.tx())); g.disable(g.CULL_FACE); }
       };
       await paint(E, B, o); front = E.stops;
@@ -117,32 +122,37 @@ async function start(o) {
   if (!o.still && !o.once) { me.calm = createCalm(o.gl, { size: me.E.size, scale: 1 / 4, desk: (clk, R) => { const [m, u, t] = me.last; me.E.draw('desk', m, { ...u, uBg: [u.uBg[0], u.uBg[1], clk / 1000 % 3600, u.uBg[3]], uZ: R }, t); me.last = [m, u, t]; } }); o.keep(me.calm.off); await o.rest(); }
   const up = card && ((t, al) => { if (t >= HOME.rise[0]) card.draw(V.rise(t, sh, k), al); });
   me.F = b.F;
+  /* 纸从书的第一张数起，前面 n 张是各站的。平躺在上面、背面是盖章那一页的那张不当纸画，当封面里头那一页画，照片才照旧翘着 */
+  const shot = (p) => {
+    const L = p.leaves.map((l) => ({ ...l, i: l.i - n })), top = L.find((l) => l.rest && l.i === -1); now = { clk: p.clock == null ? TIMES.from.home : p.clock, still: o.still, land: 1e6 };
+    me.under = top ? 0 : null; me.hand = true; me.deep = false; b.shot({ ...p, low: p.low - n, leaves: top ? L.filter((l) => l !== top) : L });
+  };
+  // 停在第 at 个跨页的样子，不给就是清点
+  const rest = ({ at = n + last(), items } = {}, clock = 0) => shot({ a: LIFT, low: at, leaves: at ? [{ i: at - 1, t: TOP, k: 0, tw: 0, rest: true }] : [], cast: [0, 1, 0], shade: [0, 1, 0], clock, items });
   // 减弱动态：不飞、不翻、绒布不动，直接是每一段最后的样子；合上那一段换成暗下去、票夹亮起来
-  const still = (name, t) => {
-    now = { still: 1 }; const end = name === 'home' ? 'tally' : name, u = t / (ms.home / 2);
-    if (name !== 'home' || u < 1) { b.scene(end, TIMES[end].ms + (end === 'pass' ? PASS.open[0] : 0)); if (name === 'home' && card) card.veil(cl(u)); return; }
+  const still = (name, t, where) => {
+    now = { still: 1 }; const u = t / (ms.home / 2);
+    if (name !== 'home' || u < 1) { if (name === 'home') rest(where); else b.scene(name, TIMES[name].ms + (name === 'pass' ? PASS.open[0] : 0)); if (name === 'home' && card) card.veil(cl(u)); return; }
     b.scene('home', HOME.gone); if (up) up(HOME.ms, cl(u - 1));
   };
   return {
     ...b,
     ms,
     cues: o.still ? { pass: [], press: [], tally: [], home: [] } : { ...b.cues, pass: [...b.cues.pass, ...land(list)], tally: land(TALLY.flip), home: [[HOME.shut, 'snap'], ...(up ? [[HOME.hit, 'slam']] : [])] },
-    scene(name, at, clk = TIMES.from[name] + at) {
+    scene(name, at, clk = TIMES.from[name] + at, where) {
       const t = Math.min(at, ms[name]);
-      if (o.still) { still(name, t); return; }
+      if (o.still) { still(name, t, where); return; }
+      if (name === 'home' && t <= 0) { rest(where, clk); return; }
       now = { clk, still: o.still, land: name === 'pass' && t < FLIPPED ? (t > PASS.land ? t - PASS.land : null) : 1e6, shut: name === 'home' && t > HOME.shut ? t - HOME.shut : null };
       me.hand = false; me.deep = name === 'tally' && t < TALLY.turn[1]; // deep：这会儿清点那一页压在往后第三张
       /* 共用那份在掀开以前走它自己的老飞法，绕过去：整段往后挪，时刻由上面的 open 挪回来 */
-      b.scene(name, name === 'pass' ? t + PASS.open[0] : t);
+      b.scene(name, name === 'pass' ? t + PASS.open[0] : t, { ...where, at: where ? where.at - n : last(), first: -n });
       if (up && name === 'home') up(t);
     },
-    /* 纸从书的第一张数起，前面 n 张是各站的。平躺在上面、背面是盖章那一页的那张不当纸画，当封面里头那一页画，照片才照旧翘着 */
-    shot(p) {
-      const L = p.leaves.map((l) => ({ ...l, i: l.i - n })), top = L.find((l) => l.rest && l.i === -1); now = { clk: p.clock == null ? TIMES.from.home : p.clock, still: o.still, land: 1e6 };
-      me.under = top ? 0 : null; me.hand = true; me.deep = false; b.shot({ ...p, low: p.low - n, leaves: top ? L.filter((l) => l !== top) : L });
-    },
+    shot,
     calm: me.calm && me.calm.frame,
     sheets: n,
+    again: (said) => b.again(() => me.B.again(said)),
     load: (i) => front.load(i),
     drop: (i) => front.drop(i),
     things: b.things.map((q) => ({ ...q, name: (me.B.bag.list.find((v) => v.id === q.id) || q).name || '图' })),

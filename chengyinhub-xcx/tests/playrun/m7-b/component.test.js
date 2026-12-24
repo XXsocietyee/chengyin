@@ -141,10 +141,17 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
     assert.equal(await b.page.evaluate(() => window.shotsMade), n + 1);
     assert.deepEqual(await names(b), ['done']);
   });
-  await t.test('选图题：「已完成」在图下面，不在右边', async () => {
-    await put(b, 'story-echo', 'image', {});
-    const r = await b.page.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(), a = q('.ec__pic'), k = q('.ec__k'); return { under: k.top - a.bottom, in: k.left - a.left, w: a.width, h: a.height, mid: (k.top + k.bottom) / 2 - a.bottom }; });
-    assert.ok(r.under >= 0 && Math.abs(r.in - 8) < 1 && Math.abs(r.w - 132) < 1 && Math.abs(r.h - 88) < 1 && Math.abs(r.mid - 11) < 2, JSON.stringify(r));
+  await t.test('第一行三种都一样：圆点、站名、「已完成」；图、写的那句、回答在下面一行，和站名左对齐', async () => {
+    for (const look of ['stardust', 'paper', 'survival', 'cyber']) { const seen = []; for (const [k, sel] of [['image', '.ec__pic'], ['said', '.ec__ink'], ['text', '.ec__a']]) {
+      await put(b, 'story-echo', k, { look });
+      const r = await b.page.evaluate((s) => { const q = (x) => document.querySelector(x).getBoundingClientRect(), n = q('.ec__n'), d = q('.ec__k'), m = q('.ec__m'), c = q(s), w = q('.ec__w'); return { mid: [m, n, d].map((x) => Math.round((x.top + x.bottom) / 2 - w.top)), order: m.right <= n.left && n.right <= d.left, under: (document.querySelector('.ec__img') ? q('.ec__img').top + 18 : c.top) - Math.max(n.bottom, d.bottom), left: c.left - n.left, right: w.right - c.right, h: c.height, all: Math.round(d.bottom - w.top) }; }, sel);
+      assert.ok(r.order && r.under >= -1 && Math.abs(r.left) < 1 && Math.max(...r.mid) - Math.min(...r.mid) <= 1, look + k + JSON.stringify(r)); if (k === 'image') assert.ok(Math.abs(r.right) < 1 && r.h <= 200, JSON.stringify(r)); seen.push(r.all);
+    } assert.equal(new Set(seen).size, 1, '三种第一行不一样高'); }
+  });
+  await t.test('站名太长：省略号，「已完成」还在这一行里、整个看得见', async () => {
+    await put(b, 'story-echo', 'text', {}); await data(b, { station: '一个长得一行怎么也放不下的站名，后面还有好多字要写出来' }); await b.page.waitForTimeout(100);
+    const r = await b.page.evaluate(() => { const n = document.querySelector('.ec__n'), k = document.querySelector('.ec__k').getBoundingClientRect(), w = document.querySelector('.ec__w').getBoundingClientRect(); return { cut: n.scrollWidth > n.clientWidth, in: k.right <= w.right + 0.5, wide: k.width, one: n.getBoundingClientRect().height < 36 }; });
+    assert.ok(r.cut && r.in && r.wide > 30 && r.one, JSON.stringify(r));
   });
   await t.test('章底那一行：位置照网页', async () => {
     await put(b, 'story-side', 'fin', { reduced: true }, 900); await bottom(b);

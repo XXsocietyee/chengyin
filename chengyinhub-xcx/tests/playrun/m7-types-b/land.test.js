@@ -21,11 +21,12 @@ async function play(t, kind, look, o) {
   // 题组件演完交成品图的那一下，由用例替它说
   w.answer(KINDS[kind].right); await w.until(() => w.ph === 'right', '判对'); shell.onSettle({ detail: Object.assign({ seq: shell._m.view().receipt.seq, image: 'wxfile://one.png', at }, kind === 'story' ? { said: SAID } : null) })
   await w.until(() => w.ph === 'read' && shell._m.view().ready, '读回复'); await w.until(() => shell._home, '量到落点')
-  await sleep(60); const before = scroll.went, y = scroll.y, laid = echo()
+  const paras = () => { const L = p.data.chapterParas, i = L.findIndex((x) => x.kind === 'stopdone' && String(x.nodeId) === id); return L.slice(i + 1, i + 4).map((x) => x.text) }
+  await sleep(60); const before = scroll.went, y = scroll.y, laid = echo(), under = paras()
   shell.onNext(); await w.until(() => shell._ph === 'fly' && /scale/.test((shell.data.img || {}).move || '') && shell._offs.due, '飞起来'); await sleep(20)
   const m = /translate\(([-\d.]+)px,([-\d.]+)px\) scale\(([\d.]+)\)/.exec(shell.data.img.move).slice(1).map(Number), img = { x: at.x + m[0], y: at.y + m[1], w: at.w * m[2], h: at.h * m[2], k: m[2], crop: shell.data.img.crop }
   await w.until(() => w.done.has(1) && !p.data.quiz.data, '落地'); await sleep(150)
-  return { w, win, stop: win.windowHeight * 276 / 844, img, laid, echo: echo(), top: FAR - y, moved: scroll.went - before, paras: () => { const L = p.data.chapterParas, i = L.findIndex((x) => x.kind === 'stopdone' && String(x.nodeId) === id); return L.slice(i + 1, i + 4).map((x) => x.text) } }
+  return { w, win, stop: win.windowHeight * 276 / 844, img, laid, under, echo: echo(), top: FAR - y, moved: scroll.went - before, paras }
 }
 
 for (const [kind, look, name] of [['image', 'stardust', '图片'], ['image', 'paper', '图片'], ['choice', 'stardust', '圆形句号'], ['choice', 'survival', '圆形句号'], ['choice', 'paper', '竹简'], ['choice', 'cyber', '竹简']]) {
@@ -42,12 +43,12 @@ for (const [kind, look, name] of [['image', 'stardust', '图片'], ['image', 'pa
 
 test('剧情选择：留下写过的那一句，整宽，不是小记号；成品图落在同一处；作者的话不重复', async (t) => {
   const r = await play(t, 'story', 'stardust')
-  assert.equal(r.laid.kind, 'said', '读回复时故事底下还没摆成写过的那一句'); assert.deepEqual(r.laid.said.map((s) => [s.text, s.fs, s.after]), [['应一声', 27.5, ['天亮了。']]], '结局的正文没跟着，等服务器来了才补会顶一下')
+  assert.equal(r.laid.kind, 'said', '读回复时故事底下还没摆成写过的那一句'); assert.deepEqual(r.laid.said.map((s) => [s.text, s.fs, s.after]), [['应一声', 27.5, []]]); assert.deepEqual(r.under.slice(0, 2), ['走出门', '天亮了。'], '结局的正文没跟着，等服务器来了才补会顶一下')
   assert.equal(r.echo.kind, 'said'); assert.deepEqual(r.echo.said, r.laid.said, '落地以后又变了')
   assert.ok(Math.abs(r.img.w - r.win.windowWidth) < 0.1, '整宽，不缩'); assert.deepEqual(r.img.crop, AT.story.crop)
-  const x = r.img.x + 76 * r.img.k, y = r.img.y + (r.img.crop.y + 12) * r.img.k        // 图里那句的字从 76 起（起笔离屏边 76），那一条上面空 12
+  const x = r.img.x + 76 * r.img.k, y = r.img.y + (r.img.crop.y + 12) * r.img.k        // 图里那句的字从 76 起（penX），那一条上面空 12
   assert.ok(Math.abs(x - 30) <= 1 && Math.abs(y - (r.top + 30)) <= 1, '差 ' + (x - 30) + '、' + (y - r.top - 30)); assert.ok(Math.abs(r.top - r.stop) <= 1); assert.equal(r.moved, 0)
-  assert.equal(r.paras().filter((s) => /走出门|天亮了/.test(s || '')).length, 0, '结局的话在那一句下面已经有了，又铺了一遍')
+  assert.deepEqual(r.paras().filter((s) => /走出门|天亮了/.test(s || '')), ['走出门', '天亮了。'], '结局的话只在正文行里出一遍')
 })
 
 test('剧情选择没开掷骰：照旧，回复接着留在完成卡那一套里，不认写过的那一句', async (t) => {

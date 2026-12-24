@@ -29,7 +29,7 @@ const { pillRest } = require('./page-edges.js');
 const hand = require('./hand.js');
 
 const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
-const VEIL = ['ending', 'map', 'passport', 'pet'];           // 那一页先收起
+const VEIL = ['ending', 'map', 'passport', 'book', 'pet'];           // 那一页先收起
 const READ = ['story', 'read', 'off'];            // 玩家在读
 const LOOK_MS = 240;                              // 隔这么久看一眼宠物在不在说话
 
@@ -198,8 +198,8 @@ function createHost({ set, page }) {
     touched: () => touched,
     showing: () => scene !== 'boot',
     ready: () => ready,
-    /** 做完那一行里已经写着的结局正文 */
-    after: (nodeId) => (run && run.enabled ? (place.echoOf(run, { nodeId }, Object.assign({}, wrote, ink.all(run)), 0).said || []).reduce((a, q) => a.concat(q.after || []), []) : []),
+    /** 写的那句后面接的结局，正文行里铺 */
+    after: (nodeId) => (run && run.enabled ? place.endOf(run, nodeId, Object.assign({}, wrote, ink.all(run))) : []),
     resumeAt: () => place.resumeAt(run),
   };
 }

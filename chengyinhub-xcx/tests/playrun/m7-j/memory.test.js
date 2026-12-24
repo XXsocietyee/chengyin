@@ -44,10 +44,11 @@ test('存储坏了、满了、里面是别的东西：不报错，这一次打�
 
 test('回声：服务器的字，配本机的笔迹；字对不上就按默认，不张冠李戴', () => {
   const run = makeRun(), item = { nodeId: 9008, name: '天亮以前' }
-  assert.deepEqual(place.echoOf(run, item, { 8: [SAID] }), { station: '天亮以前', misses: 5, clean: 0, kind: 'said', said: [{ stop: 8, ...SAID }] })
-  assert.deepEqual(place.echoOf(run, item, { 8: [{ ...SAID, text: '把门留着' }] }).said, [run.echo[1]])
-  assert.deepEqual(place.echoOf(run, item, {}).said, [run.echo[1]]); assert.deepEqual(place.echoOf(run, item).said, [run.echo[1]])
-  const bare = makeRun({ echo: [{ stop: 8, text: SAID.text }] }); assert.deepEqual(place.echoOf(bare, item, { 8: [SAID] }).said[0].after, SAID.after, '服务器没给接的正文时用本机那份')
+  assert.deepEqual(place.echoOf(run, item, { 8: [SAID] }), { station: '天亮以前', misses: 5, clean: 0, kind: 'said', said: [{ stop: 8, ...SAID, after: [] }] })   // 接的结局在正文行里，不在这一行
+  const only = [{ ...run.echo[1], after: [] }], end = run.echo[1].after
+  assert.deepEqual(place.echoOf(run, item, { 8: [{ ...SAID, text: '把门留着' }] }).said, only); assert.deepEqual(place.endOf(run, 9008, { 8: [SAID] }), end)
+  assert.deepEqual(place.echoOf(run, item, {}).said, only); assert.deepEqual(place.echoOf(run, item).said, only); assert.deepEqual(place.endOf(run, 9008), end)
+  const bare = makeRun({ echo: [{ stop: 8, text: SAID.text }] }); assert.deepEqual(place.endOf(bare, 9008, { 8: [SAID] }), SAID.after, '服务器没给接的正文时用本机那份')
 })
 test('一站写了几句：各配各的；服务器只剩最后一句也配得上', () => {
   const a = { ...SAID, text: '把灯关掉', lines: ['把灯关掉'] }, two = makeRun({ echo: [{ stop: 8, text: a.text }, { stop: 8, text: SAID.text }] })

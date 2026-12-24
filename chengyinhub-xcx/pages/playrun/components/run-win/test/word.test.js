@@ -26,15 +26,14 @@ async function watch(x, hurry) {
   }
   T.gone = gone; return T;
 }
-/* 还不认新规矩的后端（old）：输了就定，宠物马上接一句。新后端：输了还能花体力再掷，大字退干净才问「认输？」，不先说「归我了」 */
-const OLD = c => Object.assign({ old: true }, c), LOST = Object.assign({}, CASES['end-lose'], { stat: { hp: 4, sta: 5, luck: 0 } }), TWICE = Object.assign({}, CASES['mid-again'], { dice: [6, 5] });
 const TELL = [
   ['开局赢有线索', CASES['first-win'], 'win'], ['开局赢没线索', Object.assign({ bare: 1 }, CASES['first-win']), 'win'], ['开局输', CASES['first-lose'], 'lose', 'startLost'],
-  ['路上赢', CASES['mid-win'], 'win'], ['路上输', OLD(CASES['mid-noluck']), 'lose', 'midLost'], ['结尾赢', CASES['end-win'], 'win'], ['结尾输', OLD(LOST), 'lose'],
-  ['再掷后赢', CASES['mid-again'], 'win', '', 1], ['再掷后输', OLD(TWICE), 'lose', 'midLost', 1],
-  ['路上输，还能再掷', CASES['mid-noluck'], 'lose', '', 0, 1], ['结尾输，还能再掷', LOST, 'lose', '', 0, 1], ['再掷后又输，还能再掷', TWICE, 'lose', '', 1, 1]
+  ['路上赢', CASES['mid-win'], 'win'], ['路上输', Object.assign({ old: 1 }, CASES['mid-noluck']), 'lose', 'midLost'], ['结尾赢', CASES['end-win'], 'win'], ['结尾输', Object.assign({ old: 1 }, CASES['end-lose'], { stat: { hp: 4, sta: 5, luck: 0 } }), 'lose'],
+  ['再掷后赢', CASES['mid-again'], 'win', '', 1], ['再掷后输', Object.assign({ old: 1 }, CASES['mid-again'], { dice: [6, 5] }), 'lose', 'midLost', 1],
+  // 新后端：输了就问，不先说「归我了」；点了「认了」才算完
+  ['路上输、问你', CASES['mid-noluck'], 'lose', 'ask'], ['结尾输、问你', CASES['end-lose'], 'lose', 'ask'], ['再掷又输、再问', Object.assign({}, CASES['mid-again'], { dice: [6, 5] }), 'lose', 'ask', 1]
 ];
-for (const reduced of [false, true]) for (const [name, c, cls, key, twice, asks] of TELL) test(`${name}${reduced ? '（减弱动态）' : ''}：大字、那一句、能动，三个尺寸都不压东西`, async () => {
+for (const reduced of [false, true]) for (const [name, c, cls, key, twice] of TELL) test(`${name}${reduced ? '（减弱动态）' : ''}：大字、那一句、能动，三个尺寸都不压东西`, async () => {
   for (const [W, H, safe] of SIZES) {
     const x = deal(c, { W, H, safe, reduced }); x.safe = safe; x.tag = `${name} ${W}×${H}`; const throwIt = async () => { await x.until('wait'); await x.go(700); x.s.flow.cast([0.1, -1]); await x.until('show'); };
     await throwIt();
@@ -42,12 +41,13 @@ for (const reduced of [false, true]) for (const [name, c, cls, key, twice, asks]
     const T = await watch(x), d = x.v.raw[SLOT[c.kind]], sr = `${d.ok ? '你赢了' : '你输了'}，${d.total} 比 ${d.need}`;
     A.equal(T.word.cls, cls); A.equal(T.word.w, d.ok ? '你赢了！' : '你输了'); A.equal(T.word.s, `${d.total} 比 ${d.need}`); A.equal(T.word.say, sr);
     A.ok(T.on - T.sum <= 32, `${x.tag} 出来晚了 ${T.on - T.sum}`); A.ok(T.off - T.on >= 1200 + BIG.in - 20, `${x.tag} 只停了 ${T.off - T.on}`); A.ok(T.over >= T.gone - 20, `${x.tag} 没退完就往下走 ${T.over} ${T.gone}`); A.ok(T.over <= 4000, `${x.tag} ${T.over}`);
-    if (key) { A.equal(T.says[0][1], words(key, 'peng')); A.ok(T.says[0][0] - T.on <= BIG.talk + 32); A.ok(T.over - T.says[0][0] >= 1200, `${x.tag} 那句只留了 ${T.over - T.says[0][0]}`); } else A.deepEqual(T.says, asks ? [[T.over, '认输？']] : []); A.equal(T.st, asks ? 'ask' : 'done', x.tag);
+    if (key === 'ask') { A.equal(T.st, 'ask'); A.deepEqual(T.says.map(q => q[1]), ['认输？']); A.equal(x.s.flow.accept(), true); await x.go(400); A.equal(x.s.flow.st, 'done'); }
+    else if (key) { A.equal(T.says[0][1], words(key, 'peng')); A.ok(T.says[0][0] - T.on <= BIG.talk + 32); A.ok(T.over - T.says[0][0] >= 1200, `${x.tag} 那句只留了 ${T.over - T.says[0][0]}`); } else A.deepEqual(T.says, []);
     if (W === 390 && H === 844) console.log(`${name}${reduced ? '·减弱' : ''} 大字 ${T.on}～${T.off} 字号 ${T.f}${key ? ' 说话 ' + T.says[0][0] : ''} 能动 ${T.over}`); x.free();
   }
 });
 test('一直点快进：大字照样看得清，输了那句照样读得完，不晚于 4000', async () => {
-  for (const [name, c, , key] of TELL.filter(q => !q[4])) for (const reduced of [false, true]) { const x = deal(c, { reduced, safe: 34 }); x.safe = 34; x.tag = name; await x.until('wait'); x.s.flow.cast([0.1, -1]); await x.until('show'); const T = await watch(x, true); A.ok(T.off - T.on >= (key ? 1200 : 600), `${name} ${T.off - T.on}`); A.ok(T.over >= T.gone - 20 && T.over <= 4000); if (key) A.ok(T.over - T.says[0][0] >= 1200); x.free(); }
+  for (const [name, c, , key] of TELL.slice(0, 7)) for (const reduced of [false, true]) { const x = deal(c, { reduced, safe: 34 }); x.safe = 34; x.tag = name; await x.until('wait'); x.s.flow.cast([0.1, -1]); await x.until('show'); const T = await watch(x, true); A.ok(T.off - T.on >= (key ? 1200 : 600), `${name} ${T.off - T.on}`); A.ok(T.over >= T.gone - 20 && T.over <= 4000); if (key) A.ok(T.over - T.says[0][0] >= 1200); x.free(); }
 });
 test('二十、幸运、险胜、差一点、骰子停在不同地方：三个尺寸都不压东西，也不小于 32', async () => {
   for (const k of ['first-20', 'first-edge', 'mid-20', 'mid-lucky', 'mid-near', 'mid-leap', 'end-20', 'end-leap', 'end-lucky']) for (const [W, H, safe] of SIZES) for (const v of [[0.6, -0.4], [-0.7, -2.4]]) { const x = deal(CASES[k], { W, H, safe }); x.safe = safe; x.tag = `${k} ${W}×${H} ${v}`; await x.until('wait'); await x.go(700); x.s.flow.cast(v); await x.until('show'); const T = await watch(x); A.ok(T.over <= 4000, `${x.tag} ${T.over}`); x.free(); }

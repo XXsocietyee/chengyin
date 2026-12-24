@@ -51,7 +51,7 @@ function createModel(o) {
   const band = (r) => [r.y0 - 7, r.y1 + 5];
   const inner = W / 2 - 24;
   // side：-1 线走左边（句子归右），1 线走右边（句子归左）
-  const push = (r, sd) => sd * -Math.max(0, Math.min(62, inner - 17 - r.w / 2));
+  const push = (r, sd) => sd * -Math.max(0, Math.min(62, inner - (G && G.L.edge || 17) - r.w / 2));
   const lim = (r, sd) => r.cx + sd * (r.w / 2 + 13) + push(r, sd);
   const lane = (r, sd) => (sd < 0 ? (24 + lim(r, sd)) / 2 + 8 : (W - 24 + lim(r, sd)) / 2 - 8);
   // 划到一半松手：线头亮着等人接着划。停在离屏边太近的地方，就顺着空当往里收一点，再往另一边划不会变成返回
@@ -83,7 +83,7 @@ function createModel(o) {
   function build(k, now) {
     const left = data.items.filter((q) => !placed[q.id]);
     const names = [data.bins[k].label, data.bins.slice(k + 1).map((b) => b.label).join('\n')];
-    const L = sheet({ measure, W, face, look, names, items: left, top: head(), bot: bottom(), fold: Math.min(area.h, area.bottom + 14) });
+    const L = sheet({ measure, W, H: area.h, dice: o.dice, face, look, names, items: left, top: head(), bot: bottom(), fold: Math.min(area.h, area.bottom + 14) });
     const tip = [L.mid, L.top + L.hh];
     G = {
       L, W, now, born: now, t0: now - 1, round: k, ph: 'draw', lock: 0, full: false, used: false, dn: null,
