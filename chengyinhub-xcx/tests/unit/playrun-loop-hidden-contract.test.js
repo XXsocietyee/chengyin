@@ -35,7 +35,8 @@ function scan(css) {
   }
   return { loops, bare };
 }
-const SHEETS = files(DIR).map((f) => ({ rel: path.relative(DIR, f), ...scan(fs.readFileSync(f, 'utf8')) })).filter((s) => s.loops.length);
+const PASS = path.join(ROOT, 'subpackagePass/run-passport');   // 护照也归总控管，只是住在另一个分包
+const SHEETS = [DIR, PASS].flatMap(files).map((f) => ({ rel: path.relative(DIR, f), ...scan(fs.readFileSync(f, 'utf8')) })).filter((s) => s.loops.length);
 
 test('循环的就是登记过的那 8 条，一条不多', () => {
   assert.deepEqual([...new Set(SHEETS.flatMap((s) => s.loops))].sort(), [...LOOPS].sort());
