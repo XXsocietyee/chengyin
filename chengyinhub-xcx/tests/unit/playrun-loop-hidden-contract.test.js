@@ -3,7 +3,7 @@
    以后谁再加一条循环，没写藏起来怎么停，这里就红。 */
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..'), DIR = path.join(ROOT, 'pages/playrun');
-const LOOPS = ['dz-up', 'dz-st', 'rp-sent', 'rf-beat', 'rmPulse', 'rmTurn', 'rmTap', 'rmUp', 'rmSide', 'rmNow', 'rmDot'];
+const LOOPS = ['dz-up', 'dz-st', 'rp-sent', 'rf-beat', 'rmPulse', 'rmTurn', 'rmTap', 'rmSide', 'rmNow', 'rmDot'];
 const SHEET = 'components/run-hint/focus.wxss';   // 没有组件引用它，不会上屏
 
 function files(dir) {
@@ -38,7 +38,7 @@ function scan(css) {
 }
 const SHEETS = files(DIR).filter((f) => path.relative(DIR, f) !== SHEET).map((f) => ({ rel: path.relative(DIR, f), ...scan(fs.readFileSync(f, 'utf8')) })).filter((s) => s.loops.length);
 
-test('循环的就是登记过的那 11 条，一条不多', () => {
+test('循环的就是登记过的那 10 条，一条不多', () => {
   assert.deepEqual([...new Set(SHEETS.flatMap((s) => s.loops))].sort(), [...LOOPS].sort());
 });
 

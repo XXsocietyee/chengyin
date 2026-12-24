@@ -1,9 +1,9 @@
 /* 用合同的假服务器（contract/dice-run/mock-server.js）走完整局：开局、分点、路上、结尾，断网、丢回执、连点都有。真的状态机、真的骰子、真的输赢 */
 'use strict';
-const test = require('node:test'), assert = require('node:assert/strict'), { call } = require('../../../../../../contract/dice-run/mock-server.js'), { rig } = require('./rig.js'), { seed } = require('../../run-die/test/help.js');
+const test = require('node:test'), assert = require('node:assert/strict'), { call } = require('../../../../../../contract/dice-run/mock-server.js'), { STATE, ACTIONS } = require('../../../core/contract.js'), { rig } = require('./rig.js'), { seed } = require('../../run-die/test/help.js');
 seed(9); let who = 0;
 function table(topicId, pet) {
-  const user = 'r2a' + ++who, api = (m, op, p) => call(user, m, '/api/play/check/run/' + op, Object.assign({ topicId, pet: pet || 'peng' }, p)), dev = (op, p) => call(user, 'GET', '/dev/' + op, Object.assign({ topicId }, p)).data, state = () => api('GET', 'state').data, log = [];
+  const user = 'r2a' + ++who, api = (m, op, p) => call(user, m, op === 'state' ? STATE : ACTIONS[op].url, Object.assign({ topicId, pet: pet || 'peng' }, p)), dev = (op, p) => call(user, 'GET', '/dev/' + op, Object.assign({ topicId }, p)).data, state = () => api('GET', 'state').data, log = [];
   /* 演一场。how(s, x) 决定问要不要重掷时怎么办；taps 连点几下 */
   async function duel(kind, o) {
     o = o || {}; const look = ['stardust', 'paper', 'survival', 'cyber'][who % 4], x = rig({ kind, run: state(), look, from: kind === 'first' ? null : { x: 100, y: 400, w: 34 }, reduced: o.reduced, net: (t, p) => { log.push(t); const r = t === 'refresh' ? api('GET', 'state') : api('POST', t, p); return r.drop || r.errorCode ? { ms: 150, fail: r.errorCode || 'NET' } : { ms: 150, run: r.data }; } });
