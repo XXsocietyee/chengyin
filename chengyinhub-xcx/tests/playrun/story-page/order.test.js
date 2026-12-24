@@ -166,3 +166,9 @@ test('封面淡掉、字先出来的时候天气不断，只压暗；屏底那�
   const css = src('pages/play/index.wxss'), veil = /\.chfull\.ch-lead \.ch-cin__veil \{ opacity: ([\d.]+); \}/.exec(css); assert.ok(veil && +veil[1] <= 0.7, '整块盖死了'); assert.ok(css.indexOf(veil[0]) > css.indexOf('.chfull.ch-cin--go .ch-cin__veil'))
   assert.match(css, /\.chfull\.ch-lead \.nxd \{ opacity: 0; \}/); assert.match(src('pages/play/index.js'), /this\.data\.order !== 'gate'\) this\._playBoot\(\)/, '开机那块黑场盖住天气')
 })
+test('点了「出发」骰子还没来：出发页的背景慢慢推近；减弱动态不动', async (t) => {
+  const w = await door({ slow: 3000 }); t.after(() => w.close()); const p = w.page; p.setData({ reducedMotion: false }); fly(w); await ms(400); assert.equal(p.data.storyIntro.drift, 'go'); assert.equal(p.data.storyIntro.out, false)
+  await w.until(() => w.scene === 'open', '开局', 9000); await w.until(() => !p.data.storyIntro.show, '出发页撤掉')
+  const r = await door({ slow: 3000 }); t.after(() => r.close()); r.page.setData({ reducedMotion: true }); fly(r); await ms(400); assert.ok(!r.page.data.storyIntro.drift)
+  assert.match(src('pages/play/index.wxss'), /\.st-intro__drift\.is-go \{ transform: scale\([\d.]+\); transition: transform \d+s linear; \}/)
+})

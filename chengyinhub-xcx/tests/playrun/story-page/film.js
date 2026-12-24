@@ -28,6 +28,7 @@ async function door(t, o) {
   p.setData({ reducedMotion: !!o.reduced }); p.loadData(true)
   await w.until(() => p.data.storyIntro.show, '出发页')
   if (!p.data.storyIntro.brief) p.setData({ 'storyIntro.brief': true })
+  p.setData({ 'storyIntro.bg': 'https://film.local/bg.jpg' })   // 真机上是画布烘出来的一张图，这里给一张编的星点
   p._flyFor = 'film'; p._flyLayout = RF.layoutFromCoords(PATH); p.setData({ reducedMotion: !!o.reduced })
   return w
 }
@@ -65,7 +66,8 @@ async function film(name) {
   const { chromium } = require('playwright'), br = await chromium.launch({ args: ['--disable-renderer-backgrounding', '--disable-background-timer-throttling'] }), pg = await (await br.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, reducedMotion: 'no-preference' })).newPage(), err = []
   pg.on('pageerror', (e) => err.push(String(e)))
   const pic = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><defs><linearGradient id="g" x2="0.6" y2="1"><stop stop-color="#33506e"/><stop offset="1" stop-color="#b98a55"/></linearGradient></defs><rect width="800" height="1000" fill="url(#g)"/><circle cx="560" cy="300" r="120" fill="#f0d9a8" opacity=".7"/></svg>`
-  await pg.route('**/*', (r) => { const u = new URL(r.request().url()), f = path.join(X, decodeURIComponent(u.pathname)); if (u.pathname === '/__film') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><body><div id=app></div>' }); if (u.hostname === 'film' && fs.existsSync(f) && fs.statSync(f).isFile()) return r.fulfill({ path: f }); return r.request().resourceType() === 'image' ? r.fulfill({ contentType: 'image/svg+xml', body: pic }) : r.abort() })
+  const stars = `<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844"><rect width="390" height="844"/>${Array.from({ length: 70 }, (_, i) => `<circle cx="${(i * 137.5) % 390}" cy="${(i * 91.7) % 844}" r="${0.6 + (i % 4) * 0.35}" fill="#fff" opacity="${0.35 + (i % 5) * 0.12}"/>`).join('')}</svg>`
+  await pg.route('**/*', (r) => { const u = new URL(r.request().url()), f = path.join(X, decodeURIComponent(u.pathname)); if (u.pathname === '/__film') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><body><div id=app></div>' }); if (u.hostname === 'film' && fs.existsSync(f) && fs.statSync(f).isFile()) return r.fulfill({ path: f }); return r.request().resourceType() === 'image' ? r.fulfill({ contentType: 'image/svg+xml', body: u.pathname === '/bg.jpg' ? stars : pic }) : r.abort() })
   await pg.goto('http://film/__film')
   const bases = [...new Set(['pages/playkit/components/route-fly/index', 'pages/playkit/components/chapter-flip/index', 'pages/playrun/components/run-stage/index'].flatMap((b) => { const f = path.join(X, b); return [f].concat(Object.values(draw.load(f).using).filter((q) => fs.existsSync(q + '.wxss'))) }))]
   await pg.addStyleTag({ content: draw.BASE + draw.style(bases) }); await pg.evaluate('(' + draw.browser + ')()')

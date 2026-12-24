@@ -12,7 +12,7 @@ const playLook = require('./play-look.js')
 // go(page)：开始这一步。true = 接住了，走完自己说；false = 这一步没有，直接下一步
 const STEPS = {
   brief: { next: 'dice' },
-  dice: { next: 'fly', go: (p) => p._diceOpen() },
+  dice: { next: 'fly', go: (p) => { const on = p._diceOpen(); if (on) p._briefDrift(); return on } },
   fly: { next: 'gate', go: (p) => p._orderFly() },
   gate: { next: 'read', go: (p) => { p._briefOut(() => p.openChapterFull()); return true } },
 }
@@ -43,6 +43,13 @@ const methods = {
     else if (f.show && !(f.card || {}).leg) this.setData({ 'routeFly.show': false })
     if (this.data.order !== 'dice' || this.data.dice.plain || this.data.reducedMotion) { this._briefOut(); return }
     this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => { if (!this._playDisposed) this._briefOut() }, RISE))
+  },
+  /** 出发页点过「出发」、骰子还没来：背景那张画慢慢推近，不是一动不动 */
+  _briefDrift() {
+    const si = this.data.storyIntro
+    if (!si.show || si.out || this.data.reducedMotion) return
+    this.setData({ 'storyIntro.drift': 'on' })
+    this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => { if (!this._playDisposed && this.data.storyIntro.show) this.setData({ 'storyIntro.drift': 'go' }) }, 34))
   },
   /** 出发页淡出，撤干净了再 then。底下先铺一层空底，不露地图也不露正文 */
   _briefOut(then) {
