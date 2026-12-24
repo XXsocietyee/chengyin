@@ -109,17 +109,6 @@ void main(){vec2 q=(v-D)*S*.5;float a=atan(q.y,q.x)/6.2832*20.+spin,k0=floor(a);
     else{vec2 u2=vec2(-u.y,u.x);float sd=dot(w,u2)+dot(w,u)*(h-.5)*.7,ins=1.-smoothstep(-.7,.7,d);b=ins*mix(.10,.34,smoothstep(-.6,.6,sd))+ins*exp(-abs(sd)/.8)*.35+exp(-d*d/1.6)*.85+exp(-max(d,0.)/5.)*.10;}
     c+=mix(cA,cF,.15+.4*h3)*b*(.55+.45*h);}
   float pm=1.-petAt();gl_FragColor=edge>.5?vec4(0.,0.,0.,clamp(dk,0.,1.)*pm):over(c*glo*(look==1||look==2?.62:1.),0.,low*(1.-dim*(1.-clamp(lit,0.,1.)))*.8*melt((hzn-v.y)*S.y*.5))*pm;}`;
-/* 一格一格：要够到几就有几格，掷出几点亮几格。冲过去的那几格（i 不小于 cnt）立着，从它那颗头顶穿出来 */
-const STEP_VS = 'attribute vec3 c;attribute vec2 k;attribute float i;uniform float sz,pxk,tot,ember,cnt;uniform vec2 S;uniform vec3 cam;uniform mat4 vp;varying vec2 u;varying float n;void main(){u=k;n=i;float sz0=sz*(1.+.22*ember*step(tot,i+.5)),s=sz0*distance(c.xz,cam.xz)*pxk;if(i>cnt-.5){gl_Position=vp*vec4(c,1.);gl_Position.xy+=k*sz0*2./S*gl_Position.w;}else gl_Position=vp*vec4(c.x+k.x*s,c.y,c.z-k.y*s*1.55,1.);}';
-/* 亮的是实心，没走到的是空心：关掉颜色，看实和空就知道走了几格、差几格。底是浅的，外面压一圈深边。aa 是一个像素在格子里有多宽 */
-const STEP_FS = `${HEAD}varying vec2 u;varying float n;uniform float head,tot,op,ember,sec,bright,bk,cnt,pale,sz,dpr;uniform vec3 cA,cF,cX,cU;${FIN}
-float shp(vec2 p){return look==1?max(abs(p.x)*.9+abs(p.y)*.5,abs(p.y))/.60:look==3?max(abs(p.x)*.80,abs(p.y))/.56:length(p)/.60;}
-void main(){float d=length(u),past=step(cnt-.5,n),l=max(clamp(head-n,0.,1.),clamp(n+1.-(cnt-bk),0.,1.)*step(.001,bk)*(1.-past)),m=step(tot,n+.5)*(1.-past)*ember,q=shp(u),aa=max(2.6/max(1.,sz*dpr),.02);
-  float on=1.-smoothstep(1.-aa,1.+aa,q*mix(1.,1.12,past)),ring=(1.-smoothstep(1.-aa,1.+aa,q))*smoothstep(.60-aa,.60+aa,q),h=exp(-d*d*3.);
-  float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.),far=1.-smoothstep(1.3-aa,1.3+aa,q);
-  vec3 e=mix(cU,cX,.30*m);float a=ring*(1.-l)*mix(.46,.95+.05*sin(sec*3.+n),m)*(1.-past);vec3 o=e*a;a=max(a,far*(1.-l)*(1.-past)*(1.-pale)*.62);
-  vec3 hc=mix(mix(mix(cA,cF,.18),vec3(1.),.45*hot),cF*.30,pale);float eg=(1.-smoothstep(1.35-aa,1.35+aa,q))*l*(1.-pale);o=mix(o,cF*.16,eg*.55*(1.-on));a=max(a,eg*.55);o=mix(o,hc*mix(mix(.62,1.,clamp(bright,0.,1.)),1.,pale),on*l);a=max(a,on*l);o+=cF*h*l*bright*(.30+.45*hot)*(1.-on)*(1.-.8*pale);
-  gl_FragColor=fin(o*op,clamp(a,0.,1.)*op);}`;
 /* 尘和雪。dies 是两颗骰子在屏幕上的 {x, y, 半径, 多远}：在它们后面的不画 */
 const DUST_VS = `#define look LOOK
 attribute vec3 dir;attribute vec4 q;uniform float t,Rm,px,dpr,cr;uniform vec3 A;uniform mat4 vp;uniform vec2 S;uniform vec4 da,db;varying float o;varying float h;
@@ -133,4 +122,4 @@ const DUST_FS = `precision highp float;varying float o;varying float h;uniform v
 const PUFF_VS = 'attribute vec4 at;attribute vec4 v;attribute vec4 tint;uniform float sec,f,dpr;uniform mat4 vp;varying float o;varying vec3 c;void main(){float k=sec-at.w;vec3 p=at.xyz+v.xyz*k;p.y=max(.2,p.y-3.5*k*k);vec4 m=vp*vec4(p,1.);o=k<0.||k>.6?0.:clamp(.7-k*1.2,0.,1.);c=tint.rgb;gl_PointSize=o>0.?(.8+k*2.6)*v.w*f*dpr/max(1.,m.w):0.;gl_Position=o>0.?m:vec4(2.,2.,2.,1.);}';
 const PUFF_FS = 'precision mediump float;varying float o;varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.,a=(d<.35?mix(1.,.55,d/.35):mix(.55,0.,clamp((d-.35)/.65,0.,1.)))*o;gl_FragColor=vec4(c*a,a);}';
 const of = (src, k) => src.replace('#define look LOOK', '#define look ' + k);
-module.exports = { SPREAD, FAR, of, FULL_VS, GROUND_VS, GROUND_FS, SKY_FS, PET_FS, AIR_FS, FAN_FS, STEP_VS, STEP_FS, DUST_VS, DUST_FS, PUFF_VS, PUFF_FS };
+module.exports = { SPREAD, FAR, of, FULL_VS, GROUND_VS, GROUND_FS, SKY_FS, PET_FS, AIR_FS, FAN_FS, DUST_VS, DUST_FS, PUFF_VS, PUFF_FS };
