@@ -6,17 +6,22 @@ const { store } = require('../run-pet/store.js');
 const { lookOf, palOf } = require('../../core/look.js');
 const NET = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/finale-scene/v1/', BAG = '/pages/playrun/components/scene-pic/bag/';
 const S0 = 3.1282, F0 = 619.43, CX = 700, HZ = 787.4, W0 = 1400, H0 = 3100, EDGE = 14, NAMES = ['far', 'mid', 'near'];
-/* layers：[从第几行起, 高, 最多错开几个页面像素]；sun：影子往哪倒（x 往右，d 往远），多长（几个身高），多实，多软（影子图多高，越小越软）；wet 倒影多实 */
-const ALL = ['default', 'red', 'yellow', 'blue', 'white'], SETS = {
-  survival: { pals: ALL, layers: [[0, 1032, 3], [800, 1358, 7], [1845, 1255, 12]], sun: { x: -.41, d: -.91, long: 1.5, a: .34, soft: 44 }, wet: .62, live: 'rain' },
-  cyber: { pals: ['default'], layers: [[0, 1010, 4], [830, 1432, 8], [2090, 1010, 12]], sun: { x: .87, d: -.5, long: .78, a: .42, soft: 64 }, wet: .5, live: 'lamp' }
+/* 每种配色：四张图名字里的指纹（远 中 近 故事底），故事底头顶那一条、地平线那一片的平均色。换图只换这里，由 artifacts-wire/tools/pack.py 出；没有的配色照旧画。
+   layers：[从第几行起, 高, 最多错开几个页面像素]；sun：影子往哪倒（x 往右，d 往远），多长（几个身高），多实，多软（影子图多高，越小越软）；wet 倒影多实 */
+const SETS = {
+  survival: { pals: {
+    default: ['870b1c77 f72278b6 a2ea50fe 9649d24e', [38, 42, 48], [51, 49, 51]], red: ['99b74772 05a97871 36b15b9c fdd24a20', [50, 46, 52], [64, 55, 55]], yellow: ['1f627b97 415bdab5 ad1f0ef9 23cd493a', [49, 55, 65], [67, 63, 61]],
+    blue: ['6b5e09c1 10f0b2c6 6337aae6 2f24a121', [46, 54, 65], [57, 62, 69]], white: ['efadd07c b8d2c8a4 7e487e8c a3495a47', [71, 73, 75], [82, 83, 84]] }, layers: [[0, 1032, 3], [800, 1358, 7], [1845, 1255, 12]], sun: { x: -.41, d: -.91, long: 1.5, a: .34, soft: 44 }, wet: .62, live: 'rain' },
+  cyber: { pals: {
+    default: ['00bb79b8 9c838d2e 84bb0a39 66c7b40d', [11, 15, 21], [39, 44, 42]], red: ['db5c1ca8 858e2355 dbbfb644 d753700c', [13, 15, 26], [47, 43, 61]], yellow: ['cbd2816d 3a5cc1d7 94dbcf12 38caf16c', [30, 12, 14], [65, 41, 38]],
+    blue: ['60e28d56 0f0c7d24 625181ef 21c31e53', [15, 17, 19], [41, 48, 55]], white: ['4dd4122a f56e8dbb 6c711c77 e5f17109', [8, 18, 22], [46, 47, 60]] }, layers: [[0, 1010, 4], [830, 1432, 8], [2090, 1010, 12]], sun: { x: .87, d: .5, long: .73, a: .42, soft: 64 }, wet: .5, live: 'lamp' }
 };
-const setOf = (look, pal) => { const s = SETS[lookOf(look)]; return s && s.pals.includes(palOf(pal)) ? s : null; };
-const url = (look, pal, name) => `${NET}${lookOf(look)}-${palOf(pal)}-${name}.webp`;
+const setOf = (look, pal) => { const s = SETS[lookOf(look)]; return s && s.pals[palOf(pal)] ? s : null; };
+const url = (look, pal, name) => `${NET}${lookOf(look)}-${palOf(pal)}-${name}-${SETS[lookOf(look)].pals[palOf(pal)][0].split(' ')[NAMES.concat('story').indexOf(name)]}.webp`;
 const tiny = (look, pal) => `${BAG}${lookOf(look)}-${palOf(pal)}.jpg`, wet = look => `${BAG}${lookOf(look)}-wet.webp`;
 /** 图盖到屏上。mode：哪一种镜头（run-pet/space.js 的名字），地平线跟着它；也可以直接给地平线的 y。z 一个图像素几个页面像素，x、y 图的左上角，cx、hor 灭点 */
 function fit(W, H, mode) {
-  const hor = typeof mode === 'number' ? mode : view(mode || 'duel', W, H).hor, k = Math.max(focal(H) / F0, (W + EDGE * 2) * S0 / W0, (hor + 2) * S0 / HZ, (H - hor + EDGE) * S0 / (H0 - HZ)), z = k / S0;
+  const hor = typeof mode === 'number' ? mode : view(mode || 'duel', W, H).hor, k = Math.max(focal(H) / F0, (W + EDGE * 2) * S0 / W0, (hor + 10) * S0 / HZ, (H - hor + EDGE) * S0 / (H0 - HZ)), z = k / S0;
   return { z, x: W / 2 - CX * z, y: hor - HZ * z, cx: W / 2, hor, W, H };
 }
 /** 每一层摆在哪 */
@@ -29,6 +34,10 @@ function drift(set, i, f, eye) { const m = set.layers[i][2], e = eye || { dz: 0,
 function early(look, pal) { if (setOf(look, pal)) NAMES.concat('story').forEach(n => store.get(url(look, pal, n))); }
 /** 三层在手机里的地址；有一张没来就是 null */
 const layers = (look, pal) => Promise.all(NAMES.map(n => store.get(url(look, pal, n)))).then(a => (a.every(Boolean) ? a : null));
+/** 故事底头顶那一条、地平线那一片是什么颜色 */
+const tones = (look, pal) => { const p = setOf(look, pal).pals[palOf(pal)]; return { top: p[1], mid: p[2] }; };
+/** 故事底铺进一块比屏多出 out 的地方要写的样式，和掷骰那一屏对得上 */
+function cover(W, H, out) { const f = fit(W, H), n = v => Math.round(v * 100) / 100; return `background-size:${n(W0 * f.z)}px ${n(H0 * f.z)}px;background-position:${n(f.x + out)}px ${n(f.y + out)}px`; }
 /** 故事页那张压暗的 */
 const story = (look, pal) => (setOf(look, pal) ? store.get(url(look, pal, 'story')) : Promise.resolve(null));
-module.exports = { SETS, NAMES, NET, setOf, url, tiny, wet, fit, boxes, drift, early, layers, story, S0, F0, CX, HZ };
+module.exports = { SETS, NAMES, NET, setOf, url, tiny, wet, fit, boxes, drift, early, layers, story, tones, cover, S0, F0, CX, HZ };

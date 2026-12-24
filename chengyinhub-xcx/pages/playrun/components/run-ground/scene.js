@@ -21,7 +21,7 @@ const L = require('./lens.js');
 const VEIL = [120, 230];
 const HEAD = 1.24;   // 头上顶着纸时，气泡从多高往上放，网页五只都一样
 const CARD = { tall: .34, flat: .26, at: .98 };   // at：离地几个身高，网页五只都放在这么高
-const BAKE = 9, RISE = 360, LATE = 1500, AMB = 33, CELL_FOOT = 38 / 508, CELL_BODY = 330 / 508;
+const BAKE = 9, RISE = 360, LATE = 1500, AMB = 33, CELL_FOOT = 38 / 508;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* 不说站哪时站的地方，照原型：掷骰在骰子后面偏左，宠物模式在正前方，到站时让到左边 */
 function homeOf(mode, v) { if (mode === 'duel') return { x: -.2, near: (200 + (v.h - 350) * .4 - v.hor) / (v.foot - v.hor) }; return mode === 'arrive' ? { x: -.42, near: 1 } : { x: 0, near: 1 }; }
@@ -136,7 +136,7 @@ function createScene(o) {
     was = { ...q, hop: b.hop, hop0: b.hop > .01 ? Math.max(was && was.hop > .01 ? was.hop0 : 0, b.hop) : 0 };
     fx.step(dt, T); fx.dt = (fx.dt || 0) + dt; if (old && t - old.t > RISE) { old.g.free(); old = null; }
     lay();
-    const lively = !reduced && (T.dust || T.kind === 'space' || T.kind === 'snow' || T.rain || T.sun || T.live || T.kind === 'star' || T.wet > .3), rising = !reduced && (old || born == null || t - born < RISE);
+    const lively = !reduced && (T.dust || T.kind === 'space' || T.kind === 'snow' || T.live || T.kind === 'star'), rising = !reduced && (old || born == null || t - born < RISE);
     const key = [away ? '' : actor.key(), b.hop.toFixed(3), [].concat(b.squash).map(n => n.toFixed(3)), b.lean.toFixed(3), b.soft ? [b.soft.x, b.soft.y, b.soft.dx, b.soft.dy].map(n => n.toFixed(4)) : '', swing.toFixed(3), p.x.toFixed(4), p.near.toFixed(4), sink.toFixed(3), lift.toFixed(3), card ? card.src || 1 : '', card && !reduced ? t >> 5 : '', v.hor.toFixed(1), v.tall.toFixed(1), cam.s.toFixed(3), things.ver, ver, tint.dark, tint.rim, tint.color, tint.gain ? tint.gain.key : '', fx.live || rising ? t : lively ? Math.floor(t / AMB) : ''].join();
     if (key === last || (st.name && sheets && !sheets.get(st.name))) return false; last = key; s.st = st; s.body = { ...b, swing }; return true;
   }
@@ -159,9 +159,6 @@ function createScene(o) {
   }
   const castBuf = r => { const m = s.st && s.st.name && petBuf(r); return m ? { ...m, key: buf.key } : null; };
   const wetPic = () => { const im = things.pic(wetOf(T.look)); return im && im.width ? im : null; };
-  function mirror(x, r, m, t) { // 湿地上的倒影：越往远越淡，边上轻轻晃
-    const n = 26, top = r.tall * 1.2, y0 = r.y + (s.body.hop + r.up) * r.tall; for (let i = 0; i < n; i++) { const a = i / n * top, b = (i + 1) / n * top, u = clamp((a + b) / 2 / r.tall * CELL_BODY + CELL_FOOT, 0, 1), al = .34 * T.wet * Math.pow(1 - u, 1.5); if (al < .012) continue; const dx = Math.sin(u * 46 + (reduced ? 0 : t) * 1.7) * .012 * u * r.tall * 480 / 330, h = (b - a), Y0 = Math.round((y0 + a) * scale) / scale, Y1 = Math.round((y0 + b) * scale) / scale; if (Y1 <= Y0) continue; x.save(); x.globalAlpha = al; x.translate(0, Y1); x.scale(1, -1); x.drawImage(m.c, 0, (m.fy - b) * m.k, m.w * m.k, h * m.k, r.x - m.w / 2 + dx, 0, m.w, Y1 - Y0); x.restore(); }
-  }
   function paint(x) {
     const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16, C = { s: cam.s, top: s.top, light, still: reduced, alpha: rise };
     C.eye = eye; C.far = far; C.gone = away;
@@ -172,7 +169,7 @@ function createScene(o) {
     const vs = { ...v, tall: goal.tall }, vt = { ...vs, foot: v.foot + (v.foot - v.hor) * up }; /* 别的东西大小按镜头停下来以后算：网页里只有宠物会跟着变大变小 */ things.shadows(x, vs, T, fx, 1);
     const part = things.split(grip || toss ? 99 : r.near); if (!away) { const p = spot(), q = L.toLand(v, p), h = s.body.hop + r.up, k = clamp(1 - h * 5 / 9, .45, 1) * r.tall / L.pxAt(v, q.d); if (T.kind === 'pic') { if (!sink) pic.tread(x, v, T, { x: r.x, y: r.y, tall: r.tall, up: h }, q, castBuf(r), rise); } else if (T.kind !== 'space' && !sink) fx.shadow(x, v, q, q.d, .62 * k, .27 * k, T, .55); }
     x.restore();
-    const need = !away && s.st && s.st.name && (T.wet > .3 || tint.dark || tint.rim || tint.gain), m = need && petBuf(r); if (m && T.kind === 'pic') pic.mirror(x, v, T, r, s.body.hop + r.up, m, wetPic(), scale, reduced ? 0 : sec, eye, rise); else if (m && T.wet > .3 && T.duel) mirror(x, r, m, sec);
+    const need = !away && s.st && s.st.name && (T.wet > .3 || tint.dark || tint.rim || tint.gain), m = need && petBuf(r); if (m && T.kind === 'pic') pic.mirror(x, v, T, r, s.body.hop + r.up, m, wetPic(), scale, reduced ? 0 : sec, eye, rise);
     if (T.live && !reduced) pic.live(x, v, T, sec, rise);
     things.paint(x, vt, part.back, 1);
     /* 网页的宠物是一张朝着镜头转的面片：站在边上时，靠外的脚低一点。头上的纸一起斜 */

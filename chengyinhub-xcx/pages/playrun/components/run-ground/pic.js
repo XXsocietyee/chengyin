@@ -3,7 +3,7 @@
 const { fit, drift, setOf, S0 } = require('../scene-pic/scene.js');
 const { yOfD, pxAt, dOfY, EYE } = require('./lens.js');
 const { rgba } = require('./themes.js');
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), WET = 350 / 1400;   // 湿面那张比原图小几倍
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), WET = 175 / 1400;   // 湿面那张比原图小几倍
 /* 雨点落在水里的地方，城里那盏灯，都是原图上的像素 */
 const DROPS = [[560, 1420, 1], [980, 1500, .8], [300, 1560, 1.1], [760, 1640, 1.3], [1130, 1640, .9], [430, 1390, .7]], LAMP = [[782, 838, 150], [60, 700, 120]];
 function createPic(make) {
