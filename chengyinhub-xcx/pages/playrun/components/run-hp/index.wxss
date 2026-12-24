@@ -1,0 +1,40 @@
+/* ds-ok：尺寸和 size.js 同一套 px，跟题上面那一排一样大 */
+.hp { position: relative; height: 34px; pointer-events: none; }
+.hp__one { display: flex; flex-direction: row; align-items: center; height: 34px; font-size: 17px; line-height: 22px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; } /* ds-ok */
+.hp__at { position: relative; flex-shrink: 0; width: 34px; height: 34px; margin: 0 -1px 0 -5px; }
+.hp__beat { position: absolute; left: 0; top: 0; width: 34px; height: 34px; animation: hp-beat 1.1s ease-in-out infinite; }
+.hp__beat.is-last { animation: hp-last .62s ease-in-out infinite; }
+.hp__beat.is-out { animation: none; }
+.hp__i { position: absolute; left: 0; top: 0; width: 34px; height: 34px; background-repeat: no-repeat; background-size: 100% 100%; }
+.hp__lit { opacity: 0; animation: hp-lit .5s ease-out; }
+.hp__gap { opacity: 0; animation: hp-gap .62s ease-in-out; }
+.hp__at.is-lose { animation: hp-lose .5s ease-out; }
+.hp__at.is-gain { animation: hp-gain .42s ease-out; }
+.hp__k { flex-shrink: 0; max-width: 102px; overflow: hidden; text-overflow: ellipsis; }
+.hp__n { flex-shrink: 0; height: 22px; margin-left: 5px; overflow: hidden; }
+/* 上下两个数。平时露上面那个；少了往下翻，多了往上翻 */
+.hp__roll { height: 44px; }
+.hp__roll.is-lose { animation: hp-down .32s cubic-bezier(.3, .7, .3, 1); }
+.hp__roll.is-gain { transform: translateY(-22px); animation: hp-up .32s cubic-bezier(.3, .7, .3, 1); }
+.hp__d { height: 22px; text-align: center; }
+.hp__m { flex-shrink: 0; }
+/* 页面不在眼前就不跳，回来再接着 */
+.hp--away .hp__beat { animation: none; }
+.hp--away .hp__beat.is-last { animation: none; }
+.hp--reduced .hp__beat { animation: none; }
+.hp--reduced .hp__beat.is-last { animation: none; }
+.hp--reduced .hp__at { animation: none; }
+.hp--reduced .hp__at.is-lose { animation: none; }
+.hp--reduced .hp__at.is-gain { animation: none; }
+.hp--reduced .hp__lit { animation: none; }
+.hp--reduced .hp__gap { animation: none; }
+.hp--reduced .hp__roll.is-lose { animation: none; }
+.hp--reduced .hp__roll.is-gain { animation: none; }
+@keyframes hp-beat { 0% { transform: scale(1); } 14% { transform: scale(1.07); } 34% { transform: scale(1); } 100% { transform: scale(1); } }
+@keyframes hp-last { 0% { transform: scale(1); } 24% { transform: scale(1.17); } 58% { transform: scale(1); } 100% { transform: scale(1); } }
+@keyframes hp-lose { 0% { transform: scale(1); } 28% { transform: scale(.76); } 58% { transform: scale(.82); } 100% { transform: scale(1); } }
+@keyframes hp-gain { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes hp-gap { 0% { opacity: 1; transform: scaleX(0); } 24% { opacity: 1; transform: scaleX(1); } 55% { opacity: 1; transform: scaleX(1); } 99% { opacity: 1; transform: scaleX(0); } 100% { opacity: 0; transform: scaleX(0); } }
+@keyframes hp-lit { 0% { opacity: 0; } 35% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes hp-down { 0% { transform: translateY(-22px); } 100% { transform: translateY(0); } }
+@keyframes hp-up { 0% { transform: translateY(0); } 100% { transform: translateY(-22px); } }

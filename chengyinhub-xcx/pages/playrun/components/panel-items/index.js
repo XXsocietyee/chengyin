@@ -1,6 +1,6 @@
 // 把一局掷骰变成现有面板认得的行，数都是服务器给的
 const { petOf } = require('../../core/pet.js');
-const { statRows, nameOf } = require('./stat.js');
+const { statRows, nameOf, hpLine } = require('./stat.js');
 const { answerOf } = require('./answer.js');
 
 const CAP = 6; // 合同第 3 节
@@ -39,13 +39,14 @@ function bag(base, run, { nodes, chapterId, art }) {
     return { id: n.nodeId, state, mark: done ? '✓' : stop, name, text: text || { now: '正在前往', wait: '还没到' }[state] };
   });
   return { ...base,
+    names: { ...base.names, hp: nameOf('hp', base.names) },
     valueRows: statRows(run, base.names),
     items: list(base.items).concat(mine.filter(inBag)),
     pendingRows: list(base.pendingRows).concat(mine.filter((i) => !inBag(i))),
     clues: [...photos(run, nodes), ...list(base.clues), ...notes.map((name) => ({ id: name, name, run: true }))],
     capacity: CAP + (own.capacity || 0), used: bagged(run) + (own.used || 0),
     taskRows: rows.length ? rows : null,
-    healRow: run.zero.length ? { title: `${run.zero.map((k) => nameOf(k, base.names)).join('、')}归零`, text: '先恢复一下' } : null };
+    healRow: run.zero.length ? { title: hpLine('{hp}归零', run.zero.map((k) => nameOf(k, base.names)).join('、')), text: '先恢复一下' } : null };
 }
 
 // 本局线索
@@ -70,7 +71,7 @@ function clueRows(run, nodes, clues) {
 function itemAct(run, id, op, names) {
   const it = run.items.find((i) => idOf(i) === id);
   if (!it) return null;
-  if (op === 'USE' && run.stat[it.stat] >= run.caps[it.stat]) return { say: `${nameOf(it.stat, names)}已经是满的` };
+  if (op === 'USE' && run.stat[it.stat] >= run.caps[it.stat]) return { say: hpLine('{hp}已经是满的', nameOf(it.stat, names)) };
   if (op === 'RECEIVE' && bagged(run) >= CAP) return { say: '背包满了，先用掉或丢掉一件' };
   return { name: it.name, payload: { do: { USE: 'use', DISCARD: 'drop', RECEIVE: 'take' }[op], stop: it.stop, ...(it.from && { from: it.from }) } };
 }

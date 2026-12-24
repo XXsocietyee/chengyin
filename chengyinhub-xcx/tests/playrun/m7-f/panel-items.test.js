@@ -41,7 +41,7 @@ test('没开掷骰：给一份 enabled=false，什么都不写；急停以后回
 test('PN-002 三格读数是服务器那三个数，低于四分之一标红；分点以前写「—」', () => {
   const p = open(run('走故事', { stat: { hp: 1, sta: 9, luck: 3 } }), 1);
   const cells = find(rig.bagOf(p).tree(), 'pb-st');
-  assert.deepEqual(cells.map(flat).map((t) => t.replace(/\s+/g, ' ')), ['1 生命值', '9 体力', '3 幸运值']);
+  assert.deepEqual(cells.map(flat).map((t) => t.replace(/\s+/g, ' ')), ['1 HP', '9 体力', '3 幸运值']);
   assert.match(cells[0][1].class, /is-low/);
   assert.equal(cells[1][1]['aria-label'], '体力 9，共 10');
   assert.deepEqual(statRows(samples['还没掷开局']), []);
@@ -62,13 +62,13 @@ test('PN-015 归零：没有挑战、微信运动、等待，只有恢复球这�
   assert.doesNotMatch(all.map(flat).join(' '), /挑战|微信运动|等待|休息/);
   const go = find(all, 'pb-btn--pri');
   assert.equal(go.length, 1);
-  assert.match(flat(find(all, 'pb-row')[0]), /生命值归零\s+先恢复一下\s+恢复/);
+  assert.match(flat(find(all, 'pb-row')[0]), /HP 归零\s+先恢复一下\s+恢复/);
   bag.onAction({ currentTarget: { dataset: { operation: go[0][1]['data-operation'] } } });
   p.onThemeBagAction({ detail: bag.events[0][1] });
   assert.equal(p.data.themeBackpackOpen, false);
   assert.deepEqual(p.acts, [{ type: 'heal-open', payload: { zero: ['hp'] } }]);
   assert.equal(open(run('走故事'), 1).data.themeBag.healRow, null);
-  assert.equal(open(run('走故事', { zero: ['hp', 'sta'] }), 1).data.themeBag.healRow.title, '生命值、体力归零');
+  assert.equal(open(run('走故事', { zero: ['hp', 'sta'] }), 1).data.themeBag.healRow.title, 'HP、体力归零');
 });
 
 const PHOTO = { 1: { picUrl: 'http://example.com/a.jpg' }, 2: { picUrl: '' } };
