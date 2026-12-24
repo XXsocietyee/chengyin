@@ -1,13 +1,16 @@
 /* 宠物本体：故事角落（corner）和做题（quiz）。接口见同目录 API.md，行为在 core.js，这里只管画布、setData 和手指。 */
 const { createPet, BOX, TALL } = require('./core.js');
 const { createSheets } = require('./sheets.js');
+const { store, still } = require('./store.js');
 const { paint, shade } = require('./painter.js');
 const { tint, free } = require('./tint.js');
 const { canvasClock } = require('../../core/clock.js');
 const { sizeCanvas, freeCanvas } = require('../../core/canvas.js');
 const base = require('../../core/base-behavior.js');
 const { idOf } = require('./pets.js');
-const { petOf } = require('../../core/pet.js');
+const { PETS } = require('../../core/pet.js');
+/* 读屏用的名字，挂上去就不变，不走 setData */
+const NAMES = Object.keys(PETS).reduce((o, k) => Object.assign(o, { [k]: PETS[k].name }), {});
 const { petArt } = require('../../skins/assets-manifest.js');
 const { setBig } = require('./bubble.js');
 /* 微信里的字号设置换成倍数，和 utils/font-scale.js 一样算；不引它是因为对拍的工具只装 pages/playrun */
@@ -22,7 +25,7 @@ const RISE = 34, NOD = [[208, 'translateY(-5px) scale(1.07)'], [182, 'scale(.98)
 Component({
   behaviors: [base],
   properties: { mode: { type: String, value: 'corner' } },
-  data: { line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', nod: '', pre: false, move: '', tucked: false, name: '' },
+  data: { line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', nod: '', pre: false, move: '', tucked: false, names: NAMES },
   observers: {
     'show, pet, mode': function () { if (this._on) this._build(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }
@@ -36,10 +39,10 @@ Component({
     _build() {
       const d = this.data, key = d.show ? [d.pet, d.mode].join() : ''; if (key === this._key) return;
       this._drop(); this._key = key; if (!key) return; setBig(fontScale());
-      this.setData({ name: petOf(d.pet).name }); const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2);
+      const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2);
       this._core = createPet({ base: () => (this._clk ? this._clk.now() : 0),
         make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), W: win.windowWidth, H: win.windowHeight, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.data,
-        sheets: clock => createSheets({ clock, resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
+        sheets: clock => createSheets({ clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
         onView: v => this._show(v), emit: (n, e) => (n === 'act' ? this.fireAct(e.type) : n === 'feel' ? this.fireFeel(e.name === 'tap' ? 'press' : e.name) : this.fireDone(e))
       });
       wx.nextTick(() => this._measure());
@@ -97,7 +100,7 @@ Component({
       const core = this._core, f = core.step(); if (core !== this._core || f.key === this._last) return;
       /* 图刚被放掉、还没取回来：留着上一帧，不闪空 */
       if (f.st.name && !core.sheets.get(f.st.name)) return; this._last = f.key;
-      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }, sh = { x: BOX.x + SH.x, y: BOX.y + SH.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); const g = f.body.tug; if (g) { c.translate(BOX.x + g.x, BOX.y + 5.5); c.rotate(g.r * Math.PI / 180); c.translate(-BOX.x, -BOX.y - 5.5); } if (!dye && f.st.name) shade(c, sh, f.body.hop, 1); this._pin(c, f.body.hop);
+      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }, sh = { x: BOX.x + SH.x, y: BOX.y + SH.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); const g = f.body.tug; if (g) { c.translate(BOX.x + g.x, BOX.y + 5.5); c.rotate(g.r * Math.PI / 180); c.translate(-BOX.x, -BOX.y - 5.5); } if (!dye && f.st.name && this.data.mode !== 'ball') shade(c, sh, f.body.hop, 1); this._pin(c, f.body.hop);
       paint(c, f.st, core.sheets, at, { ...f.body, shadow: 0 }); if (!dye || !f.st.name) return;
       tint(c, { cv: this._cv, w: BOX.w, h: BOX.h, k, ...at }, t, (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }));
       c.globalCompositeOperation = 'destination-over'; shade(c, sh, f.body.hop, 1); c.globalCompositeOperation = 'source-over';
