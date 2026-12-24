@@ -54,7 +54,7 @@
 .nc__a { flex: none; display: flex; flex-direction: row; transform-origin: 100% 50%; opacity: 0; }
 .nc__b { position: relative; box-sizing: border-box; height: 44px; min-width: 84px; padding: 0 16px; border-radius: 22px; display: flex; flex-direction: row; align-items: center; justify-content: center; font-size: 16px; line-height: 1; font-weight: 700; white-space: nowrap; pointer-events: auto; transition: transform .1s, opacity .1s; }
 .is-at-dial .nc__b { pointer-events: none; }
-.nc__b.is-hit { transform: scale(.94); opacity: .86; }
+.nc__b.is-hit { transform: scale(.94); opacity: .55; }
 .nc__go { background: var(--nh); color: var(--no); }
 .nc__me { background: var(--me); color: var(--nk); }
 /* 没给定位：名字一行，两颗按钮一行 */
