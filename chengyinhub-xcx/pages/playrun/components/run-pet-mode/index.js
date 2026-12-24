@@ -84,21 +84,39 @@ Component({
       const end = this.data.face === 'end', away = L.away(this.mem.u), x0 = Math.min(2.4, Math.max(0, 9.2 - o.w * o.k * .56)), cam = this.cam(), to = end ? [30, 0, 1] : this.data.mode === 'arrive' ? [away, ...C.room(cam, cam.w / 2 * (1 + HOME.arrive.x) + cam.tall * .47, away, x0, o.w * o.k, o.dx * o.k)] : [away, x0, 1]; if (!this.pr || this.data.reduced) this.pr = { d: to[0], x: to[1], k: to[2] }; this.pr.to = to; this.pr.v = end ? 7 : 1.9;
       const b = C.box(cam, C.put(cam, to[0], to[1], 0, o.w * o.k * to[2], o.h * o.k * to[2])); this.word = l.thing ? null : b;
       if (this.data.prop) this.setData({ prop: null });   // 字也由 words.js 画（stage）
-      if (l.thing) this.tell('warm', ['p:' + l.part, 'c:' + l.carry].filter(q => RATIO[q]).concat('x:ball-' + this.ground, 'x:cookie', l.play === 'hide' ? 'o:column' : []).map(q => this.src(q)));
+      if (l.thing) this.tell('warm', ['p:' + l.part, 'c:' + l.carry].filter(q => RATIO[q]).concat('x:ball-' + this.ground, 'x:cookie').map(q => this.src(q)).concat(L.here(l) ? this.turns(l) : []));
     },
+    /* 到了站就把开玩要用的那几个角度取好：这个玩法的、玩完正对着的、中间过一下的；躲猫猫是那三根柱子 */
+    turns(l) { const n = l.thing, a = !T.VIEW[0][n] ? [] : [...new Set([T.faceOf(l.play), 0, ...(T.VIEW[15][n].l.length < 6 ? [15] : [])])].filter(v => v !== T.ROAD).reduce((s, v) => s.concat(this.faces(n, v)), []), all = l.play === 'hide' ? a.concat(this.faces(T.VIEW[0][l.cover] ? l.cover : 'column', 0)) : a; this.ready(all); return all; },
     cam() { const m = this.gs ? this.gs.cam.mode : this.data.face === 'end' ? C.END : this.data.mode; return C.make(this.w, this.h, m); },
     src(id, set) { return art.src((this.data.data || {}).art, id, set || this.ground || 'paper'); },
     /* 小东西的图和宽高比；'tag:名字' 是现画的吊牌 */
     pic(id, fall) { const t = W.tagOf(id); return t ? { r: 1.5, o: { img: this.sp.tag(t, fall && this.ground === 'cyber' ? 'lit' : this.ground) } } : { r: RATIO[id] || 1, o: { src: this.src(id) } }; },
     /* 屏幕上的一块（正中 x、y，宽 w，高 h）→ things 的一条。near 只管谁在谁前面 */
     spot(id, x, y, w, h, near, more) { const c = this.cam(), t = c.tall * near; return Object.assign({ id, x: x / (c.w / 2) - 1, near, scale: h / t, up: (c.hor + (c.foot - c.hor) * near - y - h / 2) / t, shadow: 0 }, more); },
-    /* 一样大件：底图加会动的层，绕脚底歪 */
-    /* 大件脚下的影子：半宽、半深，按图的高度算。照原型：.62 个宽，深 3.6 */
-    sole(name) { const o = T.O[name], p = PARTS[name]; return o && p ? [.62 * o.w / p.u[1], 3.6 / p.u[1], -T.fit(o, name).dx / T.fit(o, name).h] : 1; },
+    /* 一样大件某个角度要用的图，全取到了没有。地面那边自己也取一份，这里只为知道到没到：没到就先不转 */
+    faces(name, v) { return ['', ...T.VIEW[v][name].l.map(q => '-' + (q[0] === 'reel2' ? 'reel' : q[0]))].map(n => this.src('o:' + name + n + '@' + v)); },
+    ready(list) {
+      const r = this.rd = this.rd || {}, now = Date.now(); return list.map(u => { if (!u || r[u] === 1) return 1; if (r[u] > now) return 0; r[u] = now + 8000; const im = (this.rc = this.rc || wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 })).createImage(); im.onload = () => { r[u] = 1; im.onload = im.onerror = null; }; im.onerror = () => { r[u] = Date.now() + 5000; im.onload = im.onerror = null; }; im.src = u; return 0; }).every(Boolean);
+    },
+    /* 现在斜多少（百分之一弧度）→ {a 从哪一套, b 到哪一套, u 走了多少}。照网页每秒 7 倍地转过去；要用的图没到齐就停在原来的角度 */
+    turnTo(name, ms) {
+      const to = this.gs ? T.faceOf(this.gs.id) : this.data.face === 'end' ? 0 : T.ROAD, w = this.vw && this.vw.name === name ? this.vw : (this.vw = { name, y: T.ROAD, key: T.ROAD, to: T.ROAD }), flat = { a: to, b: to, u: 0 };
+      if (w.to !== to) { if (to === w.key) w.key = w.to; w.to = to; w.go = 0; }   /* 转到一半又要转回去：起点换成刚才要去的那头 */ if (w.y === to) return flat;
+      if (!w.go) { if (!this.ready(this.faces(name, to))) return w.y === w.key || w.u == null ? { a: w.key, b: w.key, u: 0 } : { a: w.a, b: w.b, u: w.u }; w.go = 1; w.mid = Math.abs(w.y - to) > 15 && T.VIEW[15][name].l.length < 6 && this.ready(this.faces(name, 15)); }
+      w.y += (to - w.y) * (1 - Math.exp(-ms / 1000 * 7)); if (this.data.reduced || Math.abs(w.y - to) < .6) { w.y = w.key = to; return flat; }
+      const k = w.mid ? [30, 15, 0] : [Math.max(w.key, to), Math.min(w.key, to)], n = k.findIndex((q, i) => w.y <= q && w.y >= k[i + 1]), hi = k[Math.max(0, n)], lo = k[Math.max(0, n) + 1], down = to < w.y;
+      w.a = down ? hi : lo; w.b = down ? lo : hi; w.u = clamp((w.y - w.a) / (w.b - w.a), 0, 1); return { a: w.a, b: w.b, u: w.u };
+    },
+    /* 一样大件：底图加会动的层，绕脚底歪。q 的位置是按路上那一套图算的，这里换成眼下这个角度的。
+       转的时候两套图叠在同一个框里：先盖上新的，盖严了再撤旧的，所以不会有一刻两样都淡 */
     whole(name, q, mv, ms) {
-      const m = q.id === 'prop' ? this.mv : M.create(), still = this.data.reduced, c = this.cam(), t = this.k.now() / 1000; if (q.id === 'prop') M.step(m, mv, ms / 1000);
-      const w = M.draw(name, m, mv, { t, still, date: new Date(Math.floor(Date.now() / 1000) * 1000) }), rot = (q.rot || 0) + w.rot, b = still ? 0 : q.bump || 0, press = q.press && !w.layers.length ? .03 : 0, up = (q.lift || 0) + (this.ground === 'stardust' && !still ? .4 * (c.foot - c.hor) / (C.EYE * c.tall) * (Math.sin(t / 1.5) - .625 * Math.sin(t / 1.9)) : 0);
-      return { id: q.id, src: this.src('o:' + name), x: q.x + Math.sin(rot) * q.scale * c.tall * q.near / c.w, near: q.near, scale: q.scale, up, rot, sx: w.k * (1 + b * .08), sy: w.k * (1 - b * .1 - press), shadow: q.shadow ? this.sole(name) : 0, alpha: q.alpha, layers: w.layers.map(e => Object.assign(e, { src: this.src(e.pic) })) };
+      const prop = q.id === 'prop', m = prop ? this.mv : M.create(), still = this.data.reduced, c = this.cam(), t = this.k.now() / 1000; if (prop) M.step(m, mv, ms / 1000);
+      const { a, b, u } = !T.VIEW[0][name] ? { a: T.ROAD, b: T.ROAD, u: 0 } : prop ? this.turnTo(name, ms) : { a: 0, b: 0, u: 0 }, o = T.O[name], f = T.fit(o, name), fa = T.fit(o, name, a), fb = T.fit(o, name, b), mix = k => fa[k] + (fb[k] - fa[k]) * u, w = mix('w'), h = mix('h'), dx = mix('dx'), z = q.scale / f.h, tall = c.tall * q.near;
+      const main = u > .5 ? b : a, fm = u > .5 ? fb : fa, over = u > .5 ? a : b, al = u > .5 ? 2 - 2 * u : 2 * u, date = new Date(Math.floor(Date.now() / 1000) * 1000), draw = v => M.draw(name, m, mv, { t, still, date, view: v }), d = draw(main), pics = (l, v) => l.map(e => Object.assign(e, { src: this.src(e.pic + '@' + v) }));
+      const rot = (q.rot || 0) + d.rot, bump = still ? 0 : q.bump || 0, press = q.press && !d.layers.length ? .03 : 0, up = (q.lift || 0) + (mix('y') - f.y) * z + (this.ground === 'stardust' && !still ? .4 * (c.foot - c.hor) / (C.EYE * c.tall) * (Math.sin(t / 1.5) - .625 * Math.sin(t / 1.9)) : 0), layers = pics(d.layers, main);
+      if (al > 0 && a !== b) { const fo = u > .5 ? fa : fb, sy = fo.w / fo.h * fm.h / fm.w, more = u > .5 ? { under: 1 } : {}; layers.push(...[{ src: this.src('o:' + name + '@' + over), x: .5, y: .5, w: 1, px: .5, py: .5 }, ...pics(draw(over).layers, over)].map(e => Object.assign(e, more, { sy: (e.sy == null ? 1 : e.sy) * sy, alpha: (e.alpha == null ? 1 : e.alpha) * al }))); }
+      return { id: q.id, src: this.src('o:' + name + '@' + main), x: q.x + (dx - f.dx) * z * tall / (c.w / 2) + Math.sin(rot) * h * z * tall / c.w, near: q.near, scale: h * z, up, rot, sx: d.k * (1 + bump * .08) * (w / h) / (fm.w / fm.h), sy: d.k * (1 - bump * .1 - press), shadow: q.shadow ? [.62 * o.w / h, 3.6 / h, -dx / h] : 0, alpha: q.alpha, layers };
     },
     /* 小游戏里的一样 → things 的几条。x:pad / ghost / shot / dot 是现画的 */
     item(q, ms) {

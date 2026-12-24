@@ -2,14 +2,15 @@
 /* 把原型里宠物模式的东西拍成透明底的 webp，放在本目录的四个文件夹里，并写 list.json 和小程序用的 run-pet-mode/parts.js。图不进小程序包。
      paper/ snow/ night/ 画在地上用：灯和原型场景一样，纸地、雪地、夜里（城市和太空）各一套，四样东西都有
      pic/ 按钮和头像旁边的小图用：灯和原型 PROPS.pic 一样，只有零件、纸、拼好的大件
-   用法：node export.js [原型的 proto/run/site 目录]      需要能 require('playwright')
+   用法：node export.js [原型的 proto/run/site 目录]   照网页镜头重拍 @0 @15 @30 三套和 parts.js；加 --old 才重拍不带 @ 的旧图（平视、斜 .35）、零件、纸、按钮图
+              需要能 require('playwright')
    镜头和原型 PROPS.pic 一样；随机的木纹用固定种子，重跑出来一样。会动的部分从底图里拿掉，单独一张。
    list.json：id，kind o 大件 / p 零件 / c 纸 / x 球饼干水滴，name，w h bytes，scale 有几个宠物身高那么高（run-ground things() 的 scale），
      layers [{name, file, x, y, w, px, py}]：字段含义见 run-ground/things.js 文件头；under 没有写就是画在底图前面，按数组先后叠。
      all 是拼好的小整图，托盘里用。front 那一层不动，是挡在会动的东西前面的柱子、井沿。怎么动写在 run-pet-mode/move.js。
-   parts.js：同一份数字，外加 u [图宽, 图高, 中心偏右, 底边离地]，单位是原型里的长度。 */
+   parts.js：带 @ 那三套的数字，外加 u [图宽, 图高, 中心偏右, 底边离地]，单位是原型里的长度。RATIO、HELD 照旧留着。 */
 const fs = require('fs'), path = require('path'), http = require('http');
-const SITE = path.resolve(process.argv[2] || '/tmp/proto/proto/run/site'), OUT = __dirname, PARTS = path.resolve(OUT, '../../../chengyinhub-xcx/pages/playrun/components/run-pet-mode/parts.js'), MAX = 700 * 1024;
+const SITE = path.resolve(process.argv.slice(2).find(a => a[0] !== '-') || '/tmp/proto/proto/run/site'), OUT = __dirname, PARTS = path.resolve(OUT, '../../../chengyinhub-xcx/pages/playrun/components/run-pet-mode/parts.js'), MAX = 700 * 1024;
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 
 /* 在原型的网页里跑 */
@@ -17,7 +18,7 @@ async function shoot(arg) {
   const set = arg.set || arg, SHOTS = arg.shots || [null];
   /* 天光、地面反光、强弱；直射光的强弱和方向。前三套照 play3d.js，pic 照 props.js */
   const LIT = { paper: ['#c9b384', .95, .55, [-40, 80, 40]], snow: ['#b4c6d7', .95, .55, [-40, 80, 40]], night: ['#7f8796', 1.25, 1, [-40, 80, 40]], pic: ['#c9b384', .9, .8, [-4, 7, 6]] }[set];
-  let sd = 7, YAW = -.35; Math.random = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let sd = 7, YAW = -.35, EDGE = 0; Math.random = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const T = THREE, N = 1800, PAD = SHOTS[0] ? .02 : 0, PU = 5.58, LONG = { o: 480, p: 240, c: 240, x: 120 }, V = (x, y, z) => new T.Vector3(x || 0, y || 0, z || 0), out = [], NONE = new T.BufferGeometry();
   const R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setClearColor(0, 0); R.setPixelRatio(1); R.setSize(N, N, false); PROPS.env(R);
   /* 只拍 list 里的几块；clip：只留下模型里 z 比它大的部分 */
@@ -27,7 +28,7 @@ async function shoot(arg) {
     R.clippingPlanes = clip == null ? [] : [new T.Plane().setFromNormalAndCoplanarPoint(V(0, 0, 1).applyQuaternion(g.quaternion), g.localToWorld(V(0, 0, clip)))]; R.clear(); R.render(sc, cam); R.clippingPlanes = []; was.forEach(([q, v]) => { q.visible = v; }); dad.reverse().forEach(([q, e]) => { q.geometry = e; });
     const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(R.domElement, 0, 0); const d = x.getImageData(0, 0, N, N).data; let l = N, t = N, r = -1, b = -1;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (d[(j * N + i) * 4 + 3] > 8) { if (i < l) l = i; if (i > r) r = i; if (j < t) t = j; if (j > b) b = j; }
-    const m = r < 0 ? 0 : Math.ceil(PAD * Math.max(r - l, b - t)); l -= m; t -= m; r += m; b += m;   // 按网页镜头拍的，四边各留 2% 的空
+    const m = r < 0 ? 0 : Math.ceil(PAD && Math.max(PAD * Math.max(r - l, b - t), EDGE)); l -= m; t -= m; r += m; b += m;   // 按网页镜头拍的，四边各留 2% 的空，很小的层至少留三个成品像素
     return { c, l, t, w: r - l + 1, h: b - t + 1, cut: r < 0 || l <= 0 || t <= 0 || r >= N - 1 || b >= N - 1 };
   }
   const save = (s, k) => { let c = s.c, l = s.l, t = s.t, w = s.w, h = s.h; const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)); while (w > W * 2) { const n = document.createElement('canvas'); n.width = Math.ceil(w / 2); n.height = Math.ceil(h / 2); const x = n.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, l, t, w, h, 0, 0, n.width, n.height); c = n; l = t = 0; w = n.width; h = n.height; } const a = document.createElement('canvas'); a.width = W; a.height = H; const y = a.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(c, l, t, w, h, 0, 0, W, H); return { w: W, h: H, data: a.toDataURL('image/webp', .82).split(',')[1] }; };
@@ -67,7 +68,7 @@ async function shoot(arg) {
   for (const shot of SHOTS) for (const id of Object.keys(names.o)) {
     const eye = shot && (shot.at[id] || shot.at['']); if (arg.only && !arg.only.includes(id)) continue; if (shot) { sd = 7; YAW = shot.yaw; }
     const o = PROPS.O[id] && PROPS.O[id](); if (!o) { out.push({ id, kind: 'o', miss: 1 }); continue; }
-    const g = o.g, L = PART[id] ? PART[id](g, o) : []; g.rotation.y = YAW; const kk = o.k || 1, { s, c, win } = eye ? real(g, eye, kk * (eye[2] || 1)) : stage(g); L.forEach(q => { if (!q.keep) (q.also || q.m).forEach(m => { m.userData.cut = 1; m.traverse(k => { k.userData.cut = 1; }); }); });
+    const g = o.g, L = PART[id] ? PART[id](g, o) : []; g.rotation.y = YAW; const kk = o.k || 1, { s, c, win } = eye ? real(g, eye, kk * (eye[2] || 1)) : stage(g); if (eye) EDGE = 1.6 * N / win; L.forEach(q => { if (!q.keep) (q.also || q.m).forEach(m => { m.userData.cut = 1; m.traverse(k => { k.userData.cut = 1; }); }); });
     let all = null; const b = snap(s, g, c, [g]); g.traverse(m => { m.userData.cut = 0; }); L.forEach(q => q.keep || (q.also || q.m).forEach(m => { m.userData.cut = 0; }));
     const cutAll = v => L.forEach(q => { if (!q.keep) (q.also || q.m).forEach(m => m.traverse(k => { k.userData.cut = v; })); });
     const zero = at(c, g.position), one = eye ? N / win * F0 / eye[0] * g.scale.x : Math.hypot(...[0, 1].map(i => at(c, V(1).applyQuaternion(c.quaternion))[i] - zero[i])), k = eye ? Math.min(2 * win / N * eye[0] / Math.min(eye[0], eye[3] || 99), 820 / Math.max(b.w, b.h)) : LONG.o / Math.max(b.w, b.h), base = save(b, k), u = [b.w / one, b.h / one, (b.l + b.w / 2 - zero[0]) / one, (zero[1] - b.t - b.h) / one];
@@ -94,23 +95,19 @@ async function shoot(arg) {
 
 /* 写文件。sets：{ paper, snow, night, pic }，每份都是 shoot() 的结果 */
 function write(sets) {
-  const n3 = v => +v.toFixed(3), parts = {}, ratio = {}, sum = {}; let bad = false;
+  const n3 = v => +v.toFixed(3), sum = {}; let bad = false;
   Object.entries(sets).forEach(([set, all]) => {
     const dir = path.join(OUT, set), pic = set === 'pic', miss = all.flatMap(q => [q, ...(q.layers || []).map(l => ({ ...l, kind: q.id, id: l.name }))]).filter(q => q.miss || q.cut); if (miss.length) { console.error(set + ' 没拍到或被切边：' + miss.map(q => q.kind + ':' + q.id).join(' ')); bad = true; }
-    fs.mkdirSync(dir, { recursive: true }); fs.readdirSync(dir).filter(f => f.endsWith('.webp')).forEach(f => fs.unlinkSync(path.join(dir, f))); sum[set] = 0;
+    fs.mkdirSync(dir, { recursive: true }); fs.readdirSync(dir).filter(f => f.endsWith('.webp') && !f.includes('@')).forEach(f => fs.unlinkSync(path.join(dir, f))); sum[set] = 0;
     const put = (file, b64) => { const buf = Buffer.from(b64, 'base64'); fs.writeFileSync(path.join(dir, file), buf); sum[set] += buf.length; return buf.length; };
     if (pic) { all.filter(q => !q.miss && q.kind !== 'x').forEach(q => { if (q.kind !== 'o' || !q.layers.length) put(`${q.kind}-${q.id}.webp`, q.data); else put(`o-${q.id}-all.webp`, q.all.data); }); return; }
     const list = all.filter(q => !q.miss).map(({ data, cut, u, layers, all: whole, ...q }) => {
-      const file = `${q.kind}-${q.id}.webp`, row = { ...q, scale: +q.scale.toFixed(2), file, bytes: put(file, data) }; if (q.kind !== 'o') { ratio[q.kind + ':' + q.id] = n3(q.w / q.h); return row; }
+      const file = `${q.kind}-${q.id}.webp`, row = { ...q, scale: +q.scale.toFixed(2), file, bytes: put(file, data) }; if (q.kind !== 'o') return row;
       const ls = layers.map(l => { const o = { name: l.name, file: `o-${q.id}-${l.as || l.name}.webp`, x: n3(l.x), y: n3(l.y), w: n3(l.w), px: n3(l.px), py: n3(l.py) }; if (l.pic) o.bytes = put(o.file, l.pic.data); return o; });
-      parts[q.id] = { u: u.map(n3), l: ls.map(l => [l.name, l.x, l.y, l.w, l.px, l.py]) }; if (ls.length) { row.layers = ls; row.all = `pic/o-${q.id}-all.webp`; } return row;
+      if (ls.length) { row.layers = ls; row.all = `pic/o-${q.id}-all.webp`; } return row;
     });
     if (set === 'paper') fs.writeFileSync(path.join(OUT, 'list.json'), JSON.stringify(list, null, 1) + '\n');
   });
-  const js = v => JSON.stringify(v).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'");
-  fs.writeFileSync(PARTS, `/* 由 tools/run-assets/pet-props/export.js 写出，不手改。u：图宽、图高、中心偏右多少、底边离地多少（原型里的长度）；
-   l：会动的层，按先后叠：[名字, 转轴在整图里的 x, y, 这一层占整图多宽, 转轴在这一层里的 px, py]。RATIO：小东西的宽高比 */
-const PARTS = {\n${Object.keys(parts).map(k => `  ${k}: ${js(parts[k])}`).join(',\n')}\n};\nconst RATIO = ${js(ratio)};\nmodule.exports = { PARTS, RATIO };\n`);
   Object.entries(sum).forEach(([k, v]) => { console.log(`${k} ${fs.readdirSync(path.join(OUT, k)).length} 张 ${(v / 1024).toFixed(0)} KB`); if (v > MAX) { console.error('超过 700 KB'); bad = true; } }); if (bad) process.exitCode = 1;
 }
 
@@ -125,6 +122,28 @@ const VIEWS = [
 const WIDE = { gramo: 8, telegraph: 9.6 * 1.12, clock: 7 * .82, rail: 17 * .78, portico: 16 * .8, camera: 6, frame: 9.6, mailbox: 5.8, sign: 8, gate: 13.4 * .8, tree: 9 * .85, safe: 9.4, well: 9, meter: 7, radio: 11, boat: 15 * .72, seal: 8.4, crate: 8.4, column: 3.4, doll: 6.8 * .95, robot: 8.6 * .82, projector: 9.6 * .82 };
 Object.entries(WIDE).forEach(([k, w]) => { VIEWS[2].at[k] = [27, Math.min(2.4, Math.max(0, 9.2 - w * .56)), 1]; });
 
+/* 三套角度的图和 parts.js 里的位置。不带 @ 的旧图一张也不动；会动的层同名，表里不再重复写名字 */
+function writeViews(sets) {
+  const n3 = v => +v.toFixed(3), T = { 30: {}, 15: {}, 0: {} }, js = v => JSON.stringify(v).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'").replace(/([[,:]-?)0\./g, '$1.'), sum = {}; let bad = 0;
+  Object.entries(sets).forEach(([set, all]) => {
+    const dir = path.join(OUT, set); fs.mkdirSync(dir, { recursive: true }); let n = 0; sum[set] = 0;
+    all.forEach(q => {
+      if (q.miss || q.cut || q.layers.some(l => l.cut)) { console.error(`${set} ${q.id}@${q.tag} 没拍到或被切边`); bad = 1; } if (q.miss) return;
+      const put = (f, pic) => { const b = Buffer.from(pic, 'base64'); fs.writeFileSync(path.join(dir, `${f}@${q.tag}.webp`), b); sum[set] += b.length; n++; }; put('o-' + q.id, q.data); q.layers.forEach(l => l.pic && put(`o-${q.id}-${l.name}`, l.pic.data));
+      if (set !== 'paper') return; const u = q.u.map(n3), l = q.layers.map(l => [l.x, l.y, l.w, l.px, l.py].map(n3)); T[q.tag][q.id] = q.tag === 30 ? { u, l: l.map((v, i) => [q.layers[i].name, ...v]) } : [u, ...l];
+    }); console.log(`${set} @ ${n} 张 ${(sum[set] / 1024).toFixed(0)} KB`);
+  });
+  const old = fs.readFileSync(PARTS, 'utf8'), tail = old.slice(old.indexOf('const RATIO')), one = t => `{\n${Object.keys(t).map(k => `  ${k}: ${js(t[k])}`).join(',\n')}\n}`;
+  fs.writeFileSync(PARTS, `/* 由 tools/run-assets/pet-props/export.js 写出，不手改。u：图宽、图高、中心偏右多少、底边离地多少（原型里的长度）；
+   l：会动的层，按先后叠：[名字, 转轴在整图里的 x, y, 这一层占整图多宽, 转轴在这一层里的 px, py]。RATIO：小东西的宽高比
+   图是照网页的镜头拍的。PARTS 是路上和到站那一套（斜 .3）；TURNED 是小游戏里的两套（0 正对着、15 斜 .15），写成 [u, 每层的数]，层名同 PARTS。AT：拍的时候 [离镜头, 偏右, 缩放] */
+const PARTS = ${one(T[30])};
+const TURNED = {\n0: ${one(T[0])},\n15: ${one(T[15])}\n};
+const AT = ${js(Object.fromEntries(VIEWS.map(v => [v.tag, v.at])))};
+${tail.replace(/module\.exports.*/, 'module.exports = { PARTS, TURNED, AT, RATIO, HELD };')}`);
+  if (bad) process.exitCode = 1;
+}
+
 async function run() {
   const { chromium } = require('playwright'), srv = http.createServer((q, r) => {
     const f = path.join(SITE, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
@@ -134,10 +153,10 @@ async function run() {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   try {
-    const sets = {}; for (const set of SETS) { const p = await b.newPage(); p.on('pageerror', e => console.error('网页报错 ' + e.message)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof PROPS !== 'undefined' && typeof LEGS !== 'undefined'); await p.evaluate(() => document.fonts.ready); sets[set] = await p.evaluate(shoot, set); await p.close(); }
-    write(sets);
+    const sets = {}; const old = process.argv.includes('--old'), want = old ? SETS : SETS.slice(0, 3); await Promise.all(want.map(async set => { const p = await b.newPage(); p.on('pageerror', e => console.error('网页报错 ' + e.message)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof PROPS !== 'undefined' && typeof LEGS !== 'undefined'); await p.evaluate(() => document.fonts.ready); sets[set] = await p.evaluate(shoot, old ? set : { set, shots: VIEWS }); await p.close(); }));
+    (old ? write : writeViews)(Object.fromEntries(want.map(k => [k, sets[k]])));
   } finally { await b.close(); srv.close(); }
 }
 const SETS = ['paper', 'snow', 'night', 'pic'];
 if (require.main === module) run().catch(e => { console.error(e); process.exit(1); });
-module.exports = { shoot, write, SETS, VIEWS };
+module.exports = { shoot, write, writeViews, SETS, VIEWS };
