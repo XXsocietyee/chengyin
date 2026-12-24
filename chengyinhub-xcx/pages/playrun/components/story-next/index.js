@@ -28,7 +28,7 @@ Component({
       if (!this._up) return;
       const p = this.properties, d = p.show && p.data && p.data.name ? p.data : null;
       if (!d) { if (this.data.m) this.setData({ m: null, go: null }); this._was = null; return; }
-      const look = lookOf(p.look), pal = palOf(p.pal), s = L.size(d.w, d.s === 'noloc'), key = [look, pal, s.w, s.h].join(), more = { m: Object.assign({}, d, s, { mins: d.min ? d.min + ' 分钟' : '' }) };
+      const look = lookOf(p.look), pal = palOf(p.pal), s = L.size(d.w, d.s === 'noloc'), key = [look, pal, s.w, s.h].join(), more = { m: Object.assign({}, d, s, { ox: d.box ? 0 : d.x, oy: d.box ? 0 : d.y, mins: d.min ? d.min + ' 分钟' : '' }) };
       if (key !== this._key) {
         this._key = key;
         Object.assign(more, { vars: skinVars(look, pal) + ';' + L.vars(L.tint(look, pal)), dial: L.dial(look, pal), z: { w: s.w, h: s.h, ds: s.ds, pad: s.pad, rad: ['paper', 'cyber'].includes(look) ? 3 : L.RAD[look], two: d.s === 'noloc', thin: look === 'stardust' } });   // 撕边、切角画在图里，里面那层只要不露出方角

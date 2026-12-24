@@ -19,14 +19,14 @@ const asking = (now, d) => {
   return !!quiz && !now.quiz.land && !d['quiz.land']
 }
 const id = (n) => (n ? String(n.nodeId) : ''), text = (v) => JSON.stringify(v)
-/** 这几次只是看着像，正文都不会矮：本来就没有玩法、补在末尾的新一行、空位变高、到站时原样再写一遍的（下一站还是这一站、行没变、站数没少） */
+/** 这几次只是看着像，正文都不会矮：本来就没有玩法、补在末尾的新一行、卡换高矮、到站时原样再写一遍的（下一站还是这一站、行没变、站数没少） */
 const same = (now, d, k) => {
   if (k in now && text(d[k]) === text(now[k])) return true
   const row = /^chapterParas\[(\d+)\]$/.exec(k), was = now[k] || [], next = d[k] || []
   if (row) return Number(row[1]) >= (now.chapterParas || []).length
   if (k === 'playKit') return !(d.playKit && d.playKit.kit) && !now.playKit.kit
   if (k === 'nextNode') return id(d.nextNode) === id(now.nextNode)
-  if (k === 'dice.seatH') return Number(d[k]) >= (now.dice.seatH || 0)   // 那格空位变高
+  if (k === 'dice.seatH') return !!now.dice.seat   // 卡高变矮时那格空位照原来的高占着（dice-seat.js 的 lay），正文没矮；空位真换了走 dice.seat
   if (k === 'chapterRoute') return (next.stops || []).length >= (was.stops || []).length
   return k === 'chapterParas' && next.length >= was.length && was.every((p, i) => text(p) === text(next[i]))
 }

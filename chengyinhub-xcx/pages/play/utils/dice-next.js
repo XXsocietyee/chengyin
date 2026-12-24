@@ -3,7 +3,7 @@
 // 卡自己怎么画、怎么走在 playrun/components/story-next。和正文末尾那一头约好的几样都在 data.dice：
 //   seatH  卡多高（px），卡一挂上就写          gate   末尾的空位进没进屏，另一头写
 //   going  {id, state}：sent 按下、wait 三个点、late 再试一次，另一头写
-const { compassView } = require('./flow-walk.js')
+const { compassView } = require('./flow-walk.js'), { haversine } = require('../../../utils/geo.js')
 const IDLE = 6000, SCROLL = 14, CALM = 160, TICK = 100
 const PACE = 80        // 一分钟走多少米（网页 next.js WALK_M）
 const FADE = 160       // 落下来以前，字先淡这么久
@@ -26,12 +26,18 @@ function station(d) {
   const far = all.slice(i + 1).find((x) => !x.done && x.name && placed(x))
   return far ? Object.assign({}, far, { ahead: true }) : null
 }
+/** 没定位时按上一站到这一站算：上一站刚做完，人就在那儿。太远的不写 */
+function fromLast(d, n) {
+  const all = d.nodes || [], i = all.findIndex((x) => same(x.nodeId, n.nodeId)), was = all.slice(0, Math.max(0, i)).filter((x) => x.done && placed(x)).pop()
+  const min = was && placed(n) ? Math.ceil(haversine(Number(was.lat), Number(was.lng), Number(n.lat), Number(n.lng)) / PACE) : 0
+  return min > 60 ? 0 : min
+}
 /** 远、到了、没定位；几分钟 */
 function where(d, n, loc) {
   const c = (n.ahead ? compassView(loc, n, 0) : d.flowCompass) || {}
   if (n.ahead && (!d.gpsOk || !loc || c.needle == null)) return { s: 'far', min: 0, needle: null }
   if (c.state === 'here' && !n.ahead) return { s: 'near', min: 0, needle: null }
-  if (!d.gpsOk || !loc || !placed(n) || c.needle == null) return { s: 'noloc', min: 0, needle: null }
+  if (!d.gpsOk || !loc || !placed(n) || c.needle == null) return { s: 'noloc', min: fromLast(d, n), needle: null }
   const v = /^([\d.]+)\s*(公里|千米|km|米|m)/i.exec(c.text || (n.ahead ? '' : d.storyDistText) || ''), m = v ? Number(v[1]) * (/公里|千米|km/i.test(v[2]) ? 1000 : 1) : 0
   return { s: 'far', min: m ? Math.max(1, Math.ceil(m / PACE)) : 0, needle: c.needle }
 }
@@ -58,8 +64,10 @@ function create(page, put, now) {
     if (!st || d().navMap) { if (d().dice.next) { put({ next: null, inn: null }); linked = false; edges() } return }
     const w = where(d(), st, page._loc), on = clear(d()) || mode !== 'dial' && d().dice.lock && !!going()
     const fresh = !d().dice.next, next = { id: st.nodeId, name: String(st.name), s: w.s, min: w.min, needle: w.needle, map: placed(st), x: 16, y: top(), w: W, mode, seat, top: y, going: going(), back: back && w.s === 'noloc', off: !on, flow }
+    // 手机上外框只罩住接手指的那一块：罗盘，或者罗盘连着下面展开的卡
+    if (page._sky) next.box = `left:16px;top:${next.y}px;width:${mode === 'open' ? W - 32 : D0}px;height:${mode === 'open' ? D0 + GAP + height(W, w.s === 'noloc') : D0}px;${!on || flow || mode === 'end' ? 'pointer-events:none' : ''}`
     // 手机上落好以后换成正文里真放着的那一张：跟着正文滑，不用谁去挪它
-    put({ seatH: height(W, w.s === 'noloc'), next, inn: page._sky ? Object.assign({}, next, { x: 0, y: 0, mode: 'end', seat: { x: 0, y: 0, s: 0 }, top: 0, flow: false, inn: true, off: !on || !flow }) : null })
+    put({ seatH: height(W, w.s === 'noloc'), next, inn: page._sky ? Object.assign({}, next, { x: 0, y: 0, mode: 'end', seat: { x: 0, y: 0, s: 0 }, top: 0, flow: false, inn: true, box: 'in', off: !on || !flow }) : null })
     if (fresh) edges()
     if (!linked) link()
     if (!spot) measure()

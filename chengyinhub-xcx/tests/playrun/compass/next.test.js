@@ -96,4 +96,14 @@ test('往回滑：卡的下边进了底下渐隐那一段就整张收回罗盘�
   if (room > 24) { w.scroll(491 - room + 4); assert.equal(w.mode, 'end', '还整张露着，不动') }
   w.scroll(491 - Math.max(room, 24) - 6); assert.equal(w.mode, 'dial'); w.go(2000); assert.equal(w.mode, 'dial', '停在这儿不来回跳'); w.scroll(491); w.go(1500); assert.equal(w.mode, 'end')
 })
+test('手机上接手指的外面一层 none 都没有；外框只罩住罗盘或卡；藏着、落下去了才不接', (t) => {
+  const w = use(t, { page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => cb({ left: 16, top: 560, width: 375 }) } : { link() {} }) } }), y = w.card.y, NONE = /pointer-events:none/
+  assert.equal(w.mode, 'open'); assert.equal(w.card.box, `left:16px;top:${y}px;width:358px;height:${52 + w.d.dice.seatH}px;`); w.c.touch(); assert.equal(w.card.box, `left:16px;top:${y}px;width:46px;height:46px;`)
+  w.scroll(491); w.d.dice.gate = true; w.go(1500); assert.match(w.card.box, NONE); assert.equal(w.d.dice.inn.box, 'in'); w.d.dice.gate = false; w.go(100); assert.doesNotMatch(w.card.box, NONE); w.d.sheet = { show: true }; w.go(100); assert.match(w.card.box, NONE)
+  const page = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), css = fs.readFileSync(path.join(X, 'pages/playrun/components/story-next/index.wxss'), 'utf8'); assert.doesNotMatch(/<story-next[^>]*id="nextCard"[^>]*>/.exec(page)[0], /pointer-events/); assert.match(css, /\.is-sky, \.is-sky \.nc-roll, \.is-sky \.nc__clip \{ pointer-events: auto; \}/)
+  const web = use(t); assert.equal(web.card.box, undefined, '普通页面照旧'); web.close()
+})
+test('没定位也写走几分钟：按刚做完的上一站算；一站都没做、太远的不写', (t) => {
+  const w = use(t, { data: { gpsOk: false } }); w.page._loc = null; w.go(100); assert.deepEqual([w.card.s, w.card.min], ['noloc', 0]); w.d.nodes[0].done = true; w.d.nextNode = w.d.nodes[1]; w.go(100); assert.deepEqual([w.card.s, w.card.min], ['noloc', 14]); w.d.nodes[1].lat = 32; w.go(100); assert.equal(w.card.min, 0)
+})
 test('收走以后什么都不剩：点正文还是原来的', () => { const w = open(), was = w.page.onStoryTap; w.close(); assert.notEqual(w.page.onStoryTap, was); w.page.onStoryTap(); assert.equal(w.did('翻页'), 1) })
