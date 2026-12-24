@@ -1,4 +1,4 @@
-合在一起：dice/guard d27fbc892、dice/pics-a 5c92e7382、dice/pics-b 3ea46c676（里面带着 #721），合进 feat/dice-run 9f2bfd1b9（`questions-integ` 已经在里面）
+合在一起：dice/guard d27fbc892、dice/pics-a 5c92e7382、dice/pics-b 3ea46c676（后来推的 31d0dcd7d 只有图和测试）（里面带着 #721），合进 feat/dice-run 9f2bfd1b9（`questions-integ` 已经在里面）
 结论：三个可以一起合。合在一起没有多出来的毛病
 
 冲突都好收：`q-shell/index.wxml` 一处（怎么收见 `dice__guard.md`）、`src.gen.js`（重新生成）、测试文件两处（`cmp-image/six.js`、`m5-2/wiring.test.js`）。

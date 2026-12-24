@@ -1,4 +1,4 @@
-分支：dice/r8-win　提交：a591509f0（先看完 807483c47，后面推的接着验了）　PR：#744
+分支：dice/r8-win　提交：753f912b0（先看完 807483c47，后面推的接着验了）　PR：#744
 结论：改完再合。冲突里有两处收错会坏
 
 和 `dice/dice-integ`（1668a65c8）试合并 → **有冲突**，5 个文件：`run-ground/scene.js`（`dice-integ` 刚把题目那批收进来才有的）、`run-duel/engine/stage.js`、`run-duel/index.js`、`run-duel/test/stage.test.js`、`run-win/engine/win.js`。
@@ -19,6 +19,7 @@
 `run-ground/scene.js` 三处：`setMode` 用 `dice-integ` 的，里面 `viewOf(m, W, H)` 换成这一支的 `seat()`；插纸那行用 `dice-integ` 的，后面补上这一支 `gainBuf` 那一行；`soon` 要 `dice-integ` 的，`stop` 要**这一支**的（它多还一块画布 `glow`，留错了会漏掉不还）。照这样收，`run-ground` 3 份测试全过。
 
 ## 图
+下面的图是上一版 a591509f0 的。最后又推了一次，只改骰子周围那圈光怎么补地色，图没重拍；`run-win` 的测试再跑过，没有多出来的红，着色器在真显卡上编不编得过没验。
 最后补的 8 对原尺寸图都看了（末世五对，城市、星尘、纸本各一）。光、骰子、宠物都对得上。还明显不一样的：
 - 末世：地上的水圈比网页少，近处的地是一块一块糊的，网页是细纹
 - 末世·灯灭：宠物身上比网页亮一点，地上那摊光外圈暗得快
