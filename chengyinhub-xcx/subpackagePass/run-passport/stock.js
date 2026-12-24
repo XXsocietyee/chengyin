@@ -6,7 +6,7 @@ const MOST = 4;
    ready(i)：第 i 个跨页能不能翻出来；盖章、清点一直在。stale(i) 图到齐了，停着的时候重画。on() 有一张换好了 */
 function createStock(book, on = () => {}, tail = () => 0, here = false) {
   const n = book.sheets || 0, ours = (i) => (i >= 0 && i < n) || ((here || i !== n) && i >= n && i <= n + tail()), have = new Set(here ? [n] : []), old = new Set(), bad = new Map(); // bad：画坏了几回，三回就不再试
-  let job = null, first = true, off = false, peak = 0;
+  let job = null, redo = null, first = true, off = false, peak = 0;
   // 先是这一页，再是接着翻的那边，再是回头的那边；还装得下就多备一张，连着翻不用等
   const near = (at, d) => [at, at + d, at - d, at + 2 * d].filter(ours).slice(0, MOST);
   const drop = (i) => { have.delete(i); book.drop(i); };
@@ -20,11 +20,15 @@ function createStock(book, on = () => {}, tail = () => 0, here = false) {
       if (first) { first = false; for (let i = 0; i < n; i += 1) if (!want.includes(i)) book.drop(i); } // 开场连翻的那几张，用完了
       [...have].forEach((i) => { if (!want.includes(i)) drop(i); });
       const i = want.find((k) => !have.has(k) && !(bad.get(k) > 2)), again = i === undefined ? want.find((k) => have.has(k) && old.has(k)) : undefined, k = i === undefined ? again : i;
-      if (k === undefined) return;
+      if (k === undefined) { // 清点那一页要重排：别的都备好了、人还没翻到它
+        if (!redo || at > n) return; const { said } = redo; redo = null; job = -1; Promise.resolve().then(() => book.again(said)).catch(() => {}).then(() => { job = null; if (!off) on(n); }); return;
+      }
       if (again !== undefined && have.size === MOST) { const far = want[MOST - 1]; if (far !== k) drop(far); } // 换画的时候新旧两张都在
       old.delete(k); job = k + 1; peak = Math.max(peak, have.size + 1);
       Promise.resolve().then(() => book.load(k)).then(() => { have.add(k); }, () => { if (!have.has(k)) bad.set(k, (bad.get(k) || 0) + 1); }).then(() => { job = null; if (!off) on(k); });
     },
+    // 清点那一页结局那句要换（路线卡到了，写在那边）：停着的时候重排
+    again(said) { redo = book.again ? { said } : null; },
     off() { off = true; },
   };
 }

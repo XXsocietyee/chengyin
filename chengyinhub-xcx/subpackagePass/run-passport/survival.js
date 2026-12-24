@@ -239,6 +239,8 @@ async function start(o) {
     const t_ = await stops(E, B, { trip: o.trip, pages: book_() }, i, kf()); if (dead || busy.get(i) !== me) { if (!dead) E.drop(t_); return; }
     busy.delete(i); const had = pg.get(id); if (had) E.drop(had.t); pg.set(id, { t: t_, k: kf(), was }); kept = '';
   }
+  // 清点那一页换一句结局：纸和东西都重来
+  const again = async (said) => { let d = null; const done_ = await base.again(async () => { const q = { ...t, said }; const b = await BAG.pack(q, { W: Z.W, H: Z.H, k: B.S * 1.5, make: B.make, rest: B.rest, seed: B.seed }); d = await closingPage(E, B, { ...q, trip: o.trip }, b.say); box = b; }); E.drop(pg.get('end').t); pg.set('end', { t: d }); now.all = done_; kept = ''; };
   function drop(i) { busy.delete(i); const p = pg.get(i - S); if (!p || dead) return; E.drop(p.t); pg.delete(i - S); kept = ''; }
   function book_() { return [...pages, o.here || null, ...tail]; }
   function seen(i) { const p = book_()[i]; return [p.up, p.down].flatMap(shown); }
@@ -251,7 +253,7 @@ async function start(o) {
     ...base, ms, calm: now.calm && now.calm.frame, cues: o.still ? { pass: [], press: [], tally: [], home: [] } : { ...base.cues, tally: TURN.map(([a, d]) => [Math.round(a + d * .92), 'tick']), home: [[HOME.shut, 'snap'], [HOME.rise[1], 'tick']] }, scene,
     get level() { return lite ? 1 : 0; }, set level(n) { if (!!n !== lite) { lite = !!n; kept = ''; } }, pace: pacer({ ...THRIFT, get: () => (lite ? 1 : 0), set: () => { lite = true; kept = ''; } }),
     shot,
-    sheets: S, load, drop,
+    sheets: S, load, drop, again,
     things: [...base.things.map((q) => { const v = box.list.find((n) => n.id === q.id); return { ...q, s: q.s + S, name: v ? v.name : q.name }; })],
     async lift(id) { const v = box.list.find((q) => q.id === id && !q.of); if (!v) return base.lift(id); return { canvas: await box.big(id, Math.min(1000 / v.w, MAX_SIDE / Math.max(v.w, v.h))), w: v.w, h: v.h }; },
     off: () => { if (dead) return; dead = true; if (now.calm) now.calm.off(); if (low) gl.deleteFramebuffer(low.f); if (card) card.off(); base.off(); },

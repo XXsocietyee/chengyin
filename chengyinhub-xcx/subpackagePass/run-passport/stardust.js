@@ -85,7 +85,7 @@ async function prepare(o) {
   const met = [...new Set(pages.flatMap((p) => [p.up, p.down]).flatMap((f) => (f ? f.stops : [])))], line = o.line || { names: (trip.stops || []).map((s) => s.name), image: null };
   const stops = o.stops || (N || o.line ? [...met, { name: line.names[line.names.length - 1], image: line.image }] : photos.map((image) => ({ image })));
   const shown = [...new Map(stops.filter((s) => s.image).map((s) => [s.image, s])).values()]; // 几站共用一张图的只放一次
-  const bag = layout({ trip, stops: shown, clues: o.clues, items: o.items, said: o.said }, Z, seed), { W, H } = Z, about = { seed, date: trip.date, route: trip.route, make, rest, k, D: dpr, W };
+  let bag = layout({ trip, stops: shown, clues: o.clues, items: o.items, said: o.said }, Z, seed), { W, H } = Z, about = { seed, date: trip.date, route: trip.route, make, rest, k, D: dpr, W };
   const road = (x) => paintLine(x, { x: W * .05, y: H * .07, w: W * .9, h: H * .86 }, line.names.length ? line : { names: [trip.to || trip.from || trip.route], image: line.image }, about);
   const sum = (x) => { const y = write(x, fitName(x, trip.route || trip.serial, W * .8, W * .1, W * .05, 2), W / 2, H * .3, 'center'); small(x, [trip.date, trip.done && `走过 ${trip.done} 站`].filter(Boolean).join('　'), W / 2, y + W * .05, W * .034, 'center'); };
   // 线一本书只印一次。清点那面没有东西也没有图：盖满这一路的章
@@ -102,14 +102,14 @@ async function prepare(o) {
   await hold(X, B, F, { wait: opened(T.pass.ms), rest: REST, turned: over }, () => { lap('整图'); return rest(); });
 
   const drawn = await fill(bag.list, make, Math.min(dpr, 3) * 1.35, rest), seen = new Map();
-  const lying = []; for (const q of drawn) { if (!seen.has(q.c)) seen.set(q.c, X.tex(q.c)); lying.push(X.thing(q, seen.get(q.c))); lap('清点'); await rest(); }
+  let lying = []; for (const q of drawn) { if (!seen.has(q.c)) seen.set(q.c, X.tex(q.c)); lying.push(X.thing(q, seen.get(q.c))); lap('清点'); await rest(); }
   drawn.forEach((q) => [q.c, ...(q.roll || [])].forEach(freeCanvas)); lap('清点');
 
   // 停着的时候：桌面最后一次怎么铺的记着，换个钟再铺一张小的
   let calm = null, last = null; if (!still && !backdrop && !o.once) { const { plain } = X; X.plain = (k, ...a) => { if (k === 'calm') { if (calm && calm.skip) return; last = a; } plain(k, ...a); }; calm = createCalm(gl, { size: X.view, scale: 1 / 4, desk: (clk, R) => { const [m, n, u, t] = last; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, X.still.shade); plain('calm', m, n, { ...u, uBg: [u.uBg[0], u.uBg[1], clk / 1e3 % 3600, u.uBg[3]], uZ: R }, t); } }); keep(calm.off); await rest(); }
 
   const lie = (t) => move.lying(lying, t);
-  const LAY = T.tally.items[0] - FROM, [T0, T1] = T.tally.turn, all = lie(Infinity), fell = (t) => (t == null || t === Infinity ? all : lie(t - LAY));
+  const LAY = T.tally.items[0] - FROM, [T0, T1] = T.tally.turn, fell = (t) => (t == null || t === Infinity ? lie(Infinity) : lie(t - LAY));
   const show = (p, which = 'first') => quick(X, B, F, p, which);
   // 第二个跨页停着：书是整图，只贴上面的东西
   const second = (p) => { const S = show(p, 'second'); bits(X, S, lastly(), true, { ...S.lo, uF: [-1, Math.cos((180 - FLAT) * RAD), Math.sin((180 - FLAT) * RAD)], uF_low: 0 }); bits(X, S, lastly(), false, S.lo); };
@@ -121,7 +121,7 @@ async function prepare(o) {
   const brief = {
     pass(t, bg) { show({ ...REST, bg }); veil(1 - u01(t, 0, SHORT.pass * .8)); },
     press(t, bg) { show({ ...REST, bg }); },
-    tally(t, bg) { second({ ...REST, ...at(over_(lastly() - N)), bg, lay: all }); },
+    tally(t, bg) { second({ ...REST, ...at(over_(lastly() - N)), bg, lay: lie(Infinity) }); },
     home(t, bg, where) { if (t < 160) { stay(where); veil(u01(t, 0, 160)); return; } begin(X); veil(1); const on = u01(t, 160, SHORT.home); arrive({ ...move.rising(T.home.ms, sw, sh), wall: on, on }); },
   };
   const play = still ? brief : {
@@ -150,6 +150,12 @@ async function prepare(o) {
     const S = show(q); lower(X, S); bits(X, S, q.low, false, { ...S.lo, uLs: q.cast || [0, 1, 0] }); flying(X, S);
   };
 
+  // 清点那一页换一句结局重排，备好了才换
+  const again = async (said) => {
+    const held = [], mk = (w, h) => { const c = own(w, h); held.push(c); return c; }, b = layout({ trip, stops: shown, clues: o.clues, items: o.items, said }, Z, seed), L = [], at_ = new Map();
+    try { for (const q of await fill(b.list, mk, Math.min(dpr, 3) * 1.35, rest)) { if (!at_.has(q.c)) at_.set(q.c, X.tex(q.c)); L.push(X.thing(q, at_.get(q.c))); await rest(); } } finally { held.forEach(freeCanvas); }
+    new Set(lying.flatMap((q) => [q.t, ...(q.roll || [])])).forEach(X.drop); lying.forEach((q) => X.forget(q.m)); lying = L; bag = b;
+  };
   const things = art.cards.map((q) => ({ id: q.id, s: N, up: 1, x: q.x - W / 2, y: -q.y, w: q.w, h: q.h, rz: q.r / RAD, z: q.print ? 0 : 2, name: q.print ? trip.route || '照片' : '贴纸' }))
     .concat(bag.list.map((q) => ({ id: q.id, s: lastly(), up: q.up ? 1 : 0, x: q.x + q.w / 2 - W / 2, y: q.up ? H - q.y - q.h / 2 : q.y + q.h / 2, w: q.w, h: q.h, rz: q.rot, z: 0, name: q.name })));
   const big = async (id) => {
@@ -158,7 +164,7 @@ async function prepare(o) {
     if (id === 'sticker') { const canvas = make(sticker.width, sticker.height); canvas.getContext('2d').drawImage(sticker, 0, 0); return { canvas, w: c.w, h: c.h }; }
     const i = Number(id.slice(6)); return { canvas: plate(make, photos[i], c.w, c.h, W, 1000 / c.w, seed + i, false), w: c.w, h: c.h };
   };
-  return { Z, F, ms, calm: calm && calm.frame, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(m), get level() { return X.level; }, set level(n) { X.level = n; }, pace: pacer({ slow: 24, run: 8, most: 1, get: () => X.level, set: (n) => { X.level = n; } }), scene, shot, things, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), off() { if (calm) calm.off(); book.off(); X.off(); }, sheets: N, load: book.load, drop: book.drop, get held() { return book.held; } };
+  return { Z, F, ms, calm: calm && calm.frame, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(m), get level() { return X.level; }, set level(n) { X.level = n; }, pace: pacer({ slow: 24, run: 8, most: 1, get: () => X.level, set: (n) => { X.level = n; } }), scene, shot, things, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), off() { if (calm) calm.off(); book.off(); X.off(); }, sheets: N, again, load: book.load, drop: book.drop, get held() { return book.held; } };
 }
 
 module.exports = { open, opening, passing, pressing, desk, closing, wind, cues };

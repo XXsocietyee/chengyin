@@ -70,19 +70,19 @@ const QUICK = .62;
 const open = (o) => guard(o, start);
 async function start(o) {
   const { gl, trip, sticker = null, sw, sh, dpr, make, lap, still = false } = o, make0 = make, rest = batch(o.rest), photos = (o.photos || []).slice(0, 2), pages = o.pages || [], K = pages.length, tail = o.tail || [], FLIP_ = flips(K), names = (trip.stops || []).map((q) => q.name).filter(Boolean), line = o.line || { names: names.length ? names : [trip.from || trip.route].filter(Boolean), image: null }, { Z, F, E, view, seed, k, blank } = await build({ ...o, photos, line, sticker, rest }), { W, H } = Z, pop = sticker ? 1 : 0;
-  const bag = layout({ trip, stops: o.stops || each(o.here && o.here.up.stops ? pages.concat(o.here) : pages, trip, line, photos), clues: o.clues, items: o.items, walk: trip.stops, said: o.said }, Z, seed), { things: drawn, sheet: pocket } = await fill(bag.list, make, { Z, D: dpr, k, blank, rest });
+  let bag = layout({ trip, stops: o.stops || each(o.here && o.here.up.stops ? pages.concat(o.here) : pages, trip, line, photos), clues: o.clues, items: o.items, walk: trip.stops, said: o.said }, Z, seed), { things: drawn, sheet: pocket } = await fill(bag.list, make, { Z, D: dpr, k, blank, rest });
   lap('清点'); E.blank = E.tex(blank); await rest();
   // 各站的那层：E.pg[i - K] 是第 i 个跨页的，0 是照片和印，1 往后是得到的、数、路线卡，再是清点。tail 后来还会多一个
   E.here = !!o.here; const all_ = () => [...pages, o.here || null, ...tail]; E.front_ = K; E.last_ = () => tail.length + 1; const at_ = { trip, lamps: o.lamps, seed, Z };
   const leaf_ = async (i, q, mk, wait) => { const c = await sheet(i, { ...at_, pages: all_(), k: k * q, make: mk, rest: wait }); try { const t = await E.slow(c, wait), old = E.pg[i - K]; if (dead) { E.toss(t); return; } E.pg[i - K] = t; if (old) E.toss(old); } finally { freeCanvas(c); } };
   let dead = false; for (let i = 0; i < K; i += 1) { await leaf_(i, K > 6 ? .5 : QUICK, make, rest); lap('各站'); } if (o.here) await leaf_(K, 1, make, rest); freeCanvas(blank);
 
-  E.clean = E.tex(pocket); const lying = drawn.map((q) => { const t = E.thing(q); freeCanvas(q.c); return t; }); freeCanvas(pocket); lap('东西上显卡'); await rest(); hold2(E, view, F, { ...REST, ...over_(E.last_()), pop }); lap('清点备好'); await rest();
+  E.clean = E.tex(pocket); let lying = drawn.map((q) => { const t = E.thing(q); freeCanvas(q.c); return t; }); freeCanvas(pocket); lap('东西上显卡'); await rest(); hold2(E, view, F, { ...REST, ...over_(E.last_()), pop }); lap('清点备好'); await rest();
   const open_ = (u) => opening(u, pop); hold3(E, view, F, unfold(T.pass.cover[1], open_, OPENED, FLIP_)); lap('连翻备好');
 
   const lift = lifter(gl, Z, make, o.ticket, dpr); if (lift) o.keep(lift.off); lap('票'); await rest();
   if (!still && !o.once) { E.calm = createCalm(gl, { size: [gl.canvas.width, gl.canvas.height], scale: 1 / 4, desk: (clk, R) => stone(E, clk, R), back: () => E.bind(6, E.soft) }); o.keep(E.calm.off); await rest(); }
-  const LAY = T.tally.items[0] - FROM, [T0, T1] = T.tally.turn, all = move.lying(lying, Infinity), back = { ...REST, pop }, fell = (t) => (t === undefined || t === Infinity ? all : move.lying(lying, t - LAY));
+  const LAY = T.tally.items[0] - FROM, [T0, T1] = T.tally.turn, back = { ...REST, pop }, fell = (t) => (t === undefined || t === Infinity ? move.lying(lying, Infinity) : move.lying(lying, t - LAY));
   // 停在第二个跨页：书是整图，只画上面的东西和盖着它们的面板
   const upTo = (S) => { const A = (180 - FLAT) * RAD, ca = Math.cos(A), sa = Math.sin(A); return { ...S.lo, ...CLEAR, uF: [-1, ca, sa], uF_low: 0, uSg: [-1, 1], uVd: S.see(S.V[1] * ca - S.V[2] * sa, S.V[1] * sa + S.V[2] * ca) }; }; // 翻过去那一张的背面
   const second = (q) => { const S = quick(E, view, F, { ...back, ...over_(E.last_()), ...q }, 2); bits(E, S, { ...S.lo, ...CLEAR }, false); bits(E, S, upTo(S), true); };
@@ -133,8 +133,14 @@ async function start(o) {
   // 停着的时候叫：第 i 个跨页的两面照整分辨率重画、换上。画到一半人走了就放干净
   const own = async (run) => { const held = [], wait = async () => { await rest(); if (dead) throw new Error('passport: 已经关了'); }; try { await run((w, h) => { const c = make0(w, h); held.push(c); return c; }, wait); } finally { held.forEach(freeCanvas); } };
   const load = (i) => (dead || !all_()[i] ? Promise.resolve() : own((mk, wait) => leaf_(i, 1, mk, wait)));
+  // 清点那一页换一句结局重排一遍，换上
+  const again = (said) => own(async (mk, wait) => {
+    const b = layout({ trip, stops: o.stops || each(o.here && o.here.up.stops ? pages.concat(o.here) : pages, trip, line, photos), clues: o.clues, items: o.items, walk: trip.stops, said }, Z, seed), bare = await empty({ seed, Z, D: dpr, k, make: mk, rest: wait }), f = await fill(b.list, mk, { Z, D: dpr, k, blank: bare, rest: wait }), L = [], page = await E.slow(f.sheet, wait); // 不透明的，乘不乘一样
+    try { for (const q of f.things) { L.push(E.thing(q)); await wait(); } } catch (e) { L.forEach((q) => E.toss(q.t)); E.toss(page); throw e; }
+    lying.forEach((q) => E.toss(q.t)); E.toss(E.clean); E.clean = page; bag = b; lying = L;
+  });
   const drop = (i) => { const t = E.pg[i - K]; if (dead || !t) return; delete E.pg[i - K]; E.toss(t); };
-  return { Z, F, ms, sheets: K, load, drop, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(), scene: scene_, shot, calm: E.calm && E.calm.frame, things, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), get level() { return E.light; }, set level(v) { E.light = v; }, pace: pacer({ ...THRIFT, get: () => E.light, set: (v) => { E.light = v; } }), off: () => { if (!dead) { dead = true; if (E.calm) E.calm.off(); if (lift) lift.off(); E.off(); } } };
+  return { Z, F, ms, sheets: K, load, drop, again, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(), scene: scene_, shot, calm: E.calm && E.calm.frame, things, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), get level() { return E.light; }, set level(v) { E.light = v; }, pace: pacer({ ...THRIFT, get: () => E.light, set: (v) => { E.light = v; } }), off: () => { if (!dead) { dead = true; if (E.calm) E.calm.off(); if (lift) lift.off(); E.off(); } } };
 }
 
 module.exports = { open, opening, pressing, closing, cues, flips };

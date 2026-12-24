@@ -515,3 +515,12 @@ for (const look of TAIL) for (const reduced of [false, true]) test(`${look}${red
   } finally { m.end(); }
   await new Promise((q) => { setTimeout(q, 1050); }); assert.equal(m.log.freed, m.log.made);
 });
+
+for (const look of TAIL) test(`${look}：路线卡晚到，清点那一页去掉重复的那句，停着的时候重排，旧的贴图放掉`, async () => {
+  const said = { ...play, ...more, ending: '伞还了回去。' }, of = (card) => [M.passport(whole, { ...said, card })], m = mount({ look, film: true, data: { trips: of(null), ticket, wait: true } }), r = reel(m);
+  try {
+    await r.stamped(); const b = m.vm._job.sceneBook, was = [], { again } = b; const f = r.film(); b.again = async (s) => { was.push(s); const live = m.log.made - m.log.freed; await again(s); was.push(m.log.made - m.log.freed - live); };
+    m.vm.data.data = { ...m.vm.data.data, trips: of({ url: 'map.jpg' }) }; m.watch(); await until(m, () => was.length === 2, '重排'); assert.equal(was[0], ''); assert.ok(was[1] <= 0, `多留了 ${was[1]} 张`); assert.equal(f.hand.end, b.sheets + 4); for (let i = b.sheets + 1; i <= b.sheets + 4; i += 1) await r.to(i); await m.run(2500);
+  } finally { m.end(); }
+  await new Promise((q) => { setTimeout(q, 1050); }); assert.equal(m.log.freed, m.log.made);
+});

@@ -164,7 +164,7 @@ function contents(trip, got = () => null) {
     line: { names: names.length ? names : [trip.route || trip.date || trip.serial].filter(Boolean), image: end && !trip.open ? end.image : null },
     items: trip.items.map((q) => ({ id: q.id, name: q.name, image: (q.url && got(q.url)) || null })),
     clues: trip.clues.slice(),
-    said: trip.open ? '' : said, // 主题没写结局那句，就用玩家自己写过的那句
+    said: trip.open || (card && said && (trip.clues.length || trip.dice.length)) ? '' : said, // 清点那页写的；路线卡上已经写了就不再写一遍，除非那一面就只剩它。主题没写结局那句，就用玩家自己写过的那句
     sum: trip.sum || null,
     card,
     tail: [...went.slice(at + 1), ...gotPages(mine), ...sumPages(trip.sum), ...cardPages(card)],
@@ -175,7 +175,7 @@ function late(o, trip, got, grow = true) {
   const now = contents(trip, got), moved = [], n = o.pages.length + 1;
   now.tail.forEach((p, i) => {
     const was = o.tail[i];
-    if (!was) { if (grow) { o.tail.push(p); o.card = now.card; } return; }
+    if (!was) { if (grow) { o.tail.push(p); o.card = now.card; o.said = now.said; } return; }
     if (p.kind !== 'got') return;
     ['up', 'down'].forEach((k) => ['badges', 'cards'].forEach((m) => p[k].data[m].forEach((q, j) => { const v = was[k].data[m][j]; if (v.image !== q.image) { v.image = q.image; if (!moved.includes(n + i)) moved.push(n + i); } })));
   });

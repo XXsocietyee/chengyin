@@ -142,9 +142,9 @@ Component({
       });
     },
     _fill(job) {
-      const [book] = job.books, { film, trips } = job, n = book.tail.length, moved = late(book, trips[0], job.pics.get, film ? film.open : !job.flat || (!job.book.moving && !job.touch && job.book.at <= 1 + job.front));
+      const [book] = job.books, { film, trips } = job, n = book.tail.length, said = book.said, moved = late(book, trips[0], job.pics.get, film ? film.open : !job.flat || (!job.book.moving && !job.touch && job.book.at <= 1 + job.front));
       if (film) moved.forEach((i) => film.stock.stale(i));
-      if (book.tail.length > n) { job.all = faces(trips, job.books); job.book.grow(job.all.length); if (film) film.grow(); }
+      if (book.tail.length > n) { job.all = faces(trips, job.books); job.book.grow(job.all.length); if (film) { film.grow(); if (book.said !== said) film.stock.again(book.said); } else if (book.said !== said) job.again = true; }
       if (this.data.ready && job.flat) { if (job.book.moving) job.redo = true; else this._redo(job); }
     },
     /* 路线卡的图由外面画好、晚几秒补进 data：书不重开。人还在盖章那一页或更前面、手里没拿着纸，就在后面加一个跨页；翻过去了这次就没有。
@@ -274,6 +274,7 @@ Component({
           time: (m) => { this._marks = this.marks().concat(m).slice(-20); console.info('[passport-time]'); },
         },
       });
+      if (job.again) job.film.stock.again(job.books[0].said);   // 书备到一半路线卡就到了：清点那页还写着那一句
       job.film.run();
     },
     onButton() {

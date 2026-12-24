@@ -225,3 +225,18 @@ test('点照片：四套、每一站的框都在那一面里；点图是那张�
     [...o.pages, ...(o.here ? [o.here] : [])].forEach((p, at) => [true, false].forEach((up) => { const f = up ? p.up : p.down; boxes(look, f, up).forEach(([l, t, w, h], i) => { assert.ok(l >= 0 && l + w <= 1.001 && t >= 0 && t + h <= 1.001); const x0 = (l + w / 2 - .5) * Z.W, v = (up ? 1 - t - h / 2 : t + h / 2) * Z.H, [a, b] = P.go(up ? fold(x0, v, 0, A) : [x0, v, 0], F.s), url = hit({ look, book, content: o, trip: o.trip, at, x: a + F.open[0] + 195, y: b + F.open[1] + 422, sw: 390, sh: 844 }); assert.equal(url, f.stops[i].mine ? f.stops[i].url : '', `${look} ${name} ${at} ${i}`); }); }));
     assert.equal(hit({ look, book, content: o, trip: o.trip, at: 0, x: 3, y: 3, sw: 390, sh: 844 }), ''); }
 });
+
+/* ---------- 组长 14:25 ---------- */
+test('星尘清点页的站章：1 到 12 站，两种宽，两两至少隔 4 个点，不出边，不小得看不清', () => {
+  const { marksAt } = require(path.join(DIR, 'stardust-stop.js')), far = .545;
+  for (const [w, h] of [[390, 844], [320, 568]]) { const { W, H } = Kit.measure(w, h); for (let n = 1; n <= 12; n += 1) { const { d, at } = marksAt(n, W, H), r = d * far; assert.equal(at.length, n); assert.ok(d > W * (n <= 8 ? .19 : .15), `${n} 站 ${d / W}`); at.forEach(([x, y], i) => { assert.ok(x - r >= 0 && x + r <= W && y - r >= 0 && y + r <= H, `${n} 站第 ${i} 枚出边`); at.slice(i + 1).forEach(([a, b]) => assert.ok(Math.hypot(a - x, b - y) - 2 * r >= 4 - 1e-6, `${n} 站压边`)); }); } }
+});
+test('同一句话只写一遍：有路线卡写在路线卡，没有才写在清点；路线卡晚到，清点那一句跟着去掉；清点下半页就只剩它的时候留着', () => {
+  const { trip, run, play } = S.sample('全有'), o = M.contents(trip, im); assert.deepEqual([o.said, o.card.said], ['', trip.ending]); assert.equal(M.contents(trip).said, trip.ending);
+  const late = M.contents(trip); M.late(late, trip, im, true); assert.deepEqual([late.said, late.card.said], ['', trip.ending]); const no = M.contents(trip); M.late(no, trip, im, false); assert.equal(no.said, trip.ending, '没插进来就还写着');
+  const bare = M.contents({ ...M.passport(run, play), clues: [], dice: [] }, im); assert.equal(bare.said, trip.ending);
+});
+test('清点那页重排：等人还没翻到、别的都备好了才做，只做一次', async () => {
+  const b = rig(2), seen = []; b.again = async (said) => { seen.push(said); }; const s = createStock(b, () => {}, () => 1), sit = async (at) => { for (let i = 0; i < 12; i += 1) { s.tick(at, 1); await beat(); } };
+  s.again(''); await sit(4); assert.deepEqual(seen, []); await sit(2); await sit(2); assert.deepEqual(seen, ['']);
+});

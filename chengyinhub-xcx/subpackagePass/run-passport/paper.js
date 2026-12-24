@@ -40,9 +40,14 @@ async function paint(E, B, o) {
   if (!photos.length) { const t = await half1(1, (x, q) => paintLine(x, { x: W * .05, y: H * .09, w: W * .90, h: H * .84 }, line, q)); E.into(E.sheet, w, h, (R) => { E.over(); E.quad(t, R, half(0)); g.disable(g.BLEND); }); E.drop(t); }
   const past = await half1(bag.bare.up ? 1 : .34, (x, q) => album(x, W, H, line.names.slice(0, 20), q)), copy = (n, m, run) => E.into(E.blank(n, m), n, m, (R) => { E.quad(E.lined, R, [0, 0, n, m]); E.over(); run(R, n, m); g.disable(g.BLEND); });
   E.mid = copy(w >> 1, h >> 1, (R, n, m) => [0, m / 2].forEach((y) => E.quad(past, R, [0, y, n, m / 2])));
-  const words = await pair((x, up) => { if (up) { if (!bag.bare.up) P.marks(x, W, H); return; } P.marks(x, W, H, (bag.said || bag.sign) ? (a, y) => y > H * ((bag.said || bag.sign)[1] - .03) && y < H * .96 : null); if (bag.said) saying(x, W, H, bag.said, o.said); }, '清点的纸'); if (bag.sign) words.push(await half1(1, (x, q) => sign(x, W, H, bag.sign, trip.date, trip.route, q)));
+  // 清点那一页的纸。换了一句结局就再来一遍
+  const tallied = async (bag, said, past) => {
+  const words = await pair((x, up) => { if (up) { if (!bag.bare.up) P.marks(x, W, H); return; } P.marks(x, W, H, (bag.said || bag.sign) ? (a, y) => y > H * ((bag.said || bag.sign)[1] - .03) && y < H * .96 : null); if (bag.said) saying(x, W, H, bag.said, said); }, '清点的纸'); if (bag.sign) words.push(await half1(1, (x, q) => sign(x, W, H, bag.sign, trip.date, trip.route, q)));
   if (bag.bare.down) { const f = await mark(tone.ink), c = make(W * kk, H * kk), x = c.getContext('2d'); x.scale(kk, kk); P.rose(x, { x: W / 2, y: H / 2, r0: W * .21, R: W * .285 }, S); x.drawImage(f, W / 2 - z * .45, H / 2 - z * .45, z * .9, z * .9); f.width = f.height = 1; words.push(E.tex(c)); await rest(); }
-  E.clean = copy(w, h, (R) => { words.forEach((t, i) => E.quad(t, R, half(Math.min(i, 1)))); if (bag.bare.up) E.quad(past, R, half(0)); }); [past, ...words].forEach(E.drop); lap('清点的纸'); await rest();
+  const page = copy(w, h, (R) => { words.forEach((t, i) => E.quad(t, R, half(Math.min(i, 1)))); if (bag.bare.up) E.quad(past, R, half(0)); }); words.forEach(E.drop); lap('清点的纸'); await rest(); return page;
+  };
+  E.clean = await tallied(bag, o.said, past); E.drop(past);
+  B.again = async (said) => { const b = await pack(B, { ...o, said }, trip.dice.length), p = b.bare.up ? await half1(1, (x, q) => album(x, W, H, line.names.slice(0, 20), q)) : null, page = await tallied(b, said, p); if (p) E.drop(p); E.drop(E.clean); E.clean = page; B.bag = b; };
   B.bag = bag; E.stops = V.leaves(E, { ...B, trip }, o); await E.stops.rough();
   /* 光扫过去时会亮起彩色的线：扭索和底线；绿色那层是印，刚盖上去的墨是湿的，光要认得出哪儿有墨 */
   { const f = Math.min(k * .75, MAX_SIDE / (H * 2)), c = make(W * f, H * 2 * f), x = c.getContext('2d'); x.fillStyle = tone.solid; x.fillRect(0, 0, c.width, c.height); x.setTransform(f, 0, 0, f, 0, H * f); x.strokeStyle = tone.foilLine; P.waves(x, W, H, S, random(seed + 7)); x.getImageData(0, 0, 1, 1); lap('闪线'); await rest(); P.rose(x, P.flower(W, H), S, tone.foilRose); x.globalCompositeOperation = 'lighter'; lap('闪线'); await rest(); const s = await mark(tone.foilSeal); x.drawImage(s, SEAL.x * W - z / 2, SEAL.y * H - z / 2, z, z); s.width = s.height = 1; E.fo = E.tex(c); } lap('闪线'); await rest();
@@ -147,6 +152,7 @@ async function start(o) {
     shot,
     calm: me.calm && me.calm.frame,
     sheets: n,
+    again: (said) => b.again(() => me.B.again(said)),
     load: (i) => front.load(i),
     drop: (i) => front.drop(i),
     things: b.things.map((q) => ({ ...q, name: (me.B.bag.list.find((v) => v.id === q.id) || q).name || '图' })),
