@@ -8,6 +8,10 @@ test('第 1 站有坐标：只有「去起点」卡；整章重铺、收题回�
   const b = await again(t, w); await b.until(() => b.up().go, '再进'); await sleep(100); assert.equal(both(b), 0)
   b.page.onStoryDone(); await b.until(b.can, '题'); await b.give('choice', true); await b.go(); await b.until(() => b.count() === 1, '1/8'); await sleep(150); assert.equal(both(b), 0); assert.equal(b.up().go, false)
 })
+test('第 1 站写了地址的：章底那张地图卡也不出；到了第 2 站照旧出', async (t) => {
+  const w = await start(t, { body: (d) => { d.nodes.forEach((n) => { n.address = '白塔渡口' }) } }); assert.deepEqual(w.up(), { go: true, next: false, old: false }); assert.equal(w.page.data.dice.way, null); assert.equal(both(w), 0)
+  w.page.onStoryDone(); await w.until(w.can, '题'); await w.give('choice', true); await w.go(); await w.until(() => w.count() === 1 && (w.page.data.dice.way || {}).stop, '第 2 站的卡'); assert.equal(w.page.data.dice.way.stop.id, 9002); assert.equal(w.up().next, true)
+})
 test('没坐标的第 1 站：没有这张卡，那一行照旧', async (t) => { const w = await start(t, { at: 'none' }); assert.deepEqual(w.up(), { go: false, next: true, old: false }) })
 test('没开掷骰的：两张照旧，一处不动', () => {
   const { up } = require('./kit.js'), d = { chapterFull: true, dice: { on: false }, quiz: {}, chapter: {}, chapterParas: [{ kind: 'text' }, { kind: 'gostart', nodeId: 1 }], paraLimit: 9, allDone: false, isPreview: false }

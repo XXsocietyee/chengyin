@@ -53,7 +53,7 @@ function methods({ trail, resume, toast, land }) {
     /** 这一章接着还有一站、要走过去的：给卡片的数据（story-side 认的 { stop }）。没有就是 null */
     _wayStop() {
       const d = this.data, next = d.nextNode, ch = d.chapter || {}, nodes = d.nodes || [], last = (d.chapterParas || [])[(d.chapterParas || []).length - 1];
-      if (!next || this._chapterTrailNext || d.isPreview || d.isMock || ch.ending || ch.opening || this._chapterReadCursor || !last || (PENDING.includes(last.kind) && !last.done)) return null;
+      if (!next || this._chapterTrailNext || d.isPreview || d.isMock || ch.ending || ch.opening || this._chapterReadCursor || !last || (PENDING.includes(last.kind) && !last.done) || d.chapterParas.some((x) => x.kind === 'gostart')) return null;   // 「去起点」卡就是这一站的，不再出第二张
       const i = nodes.findIndex((n) => same(n.nodeId, next.nodeId)), n = nodes[i], laid = this._quizLaid && nodes.find((x) => same(x.nodeId, this._quizLaid.id));
       // 刚做完、服务器还没回话：nextNode 还是这一站，往后找一站
       const to = laid && !laid.done && same(laid.nodeId, next.nodeId) ? nodes.slice(i + 1).find((x) => !x.done) : n, no = nodes.indexOf(to);

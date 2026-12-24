@@ -37,11 +37,11 @@ async function open(o) {
 }
 const SRC = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), WXS = {}; new Function('module', 'getRegExp', /<wxs module="plim">([\s\S]*?)<\/wxs>/.exec(SRC)[1])(WXS, (s) => new RegExp(s))
 const IF = (re) => new Function('d', 'plim', 'with (d) { return !!(' + re.exec(SRC)[1] + ') }')
-const WAY = IF(/<block wx:if="\{\{(!dice\.way)\}\}">/), OUT = IF(/<block wx:if="\{\{([^"]*)\}\}"><view wx:if="\{\{!\(\(dice/), ROW = IF(/<view wx:if="\{\{([^"]*)\}\}" id="diceNext"/)
-/** { go: 「去起点」卡在, next: 「轻点 · 去下一站」那一行在, card: 站点卡、老面板 } */
+const WAY = IF(/<block wx:if="\{\{(!dice\.way)\}\}">/), OUT = IF(/<block wx:if="\{\{([^"]*)\}\}"><view wx:if="\{\{!\(\(dice/), ROW = IF(/<view wx:if="\{\{([^"]*)\}\}" id="diceNext"/), MAP = IF(/<view wx:if="\{\{([^"]*)\}\}" catchtap="noop"><story-side id="diceWay"/)
+/** { go: 「去起点」卡在, next: 章末那一行、或者下一站的地图卡在, card: 站点卡、老面板 } */
 function up(d) {
   const k = d.playKit || {}, see = d.chapterFull && !d.storyMap && !(d.quiz && d.quiz.veil)
-  return { go: !!see && WXS.exports.head(d.chapterParas, d.paraLimit).some((x) => x.kind === 'gostart'), next: !!see && WAY(d, WXS.exports) && OUT(d, WXS.exports) && ROW(d, WXS.exports), old: !!(d.sheet && d.sheet.show) || !!(k.kit && !k.quiz && k.show) }
+  return { go: !!see && WXS.exports.head(d.chapterParas, d.paraLimit).some((x) => x.kind === 'gostart'), next: !!see && (WAY(d, WXS.exports) ? OUT(d, WXS.exports) && ROW(d, WXS.exports) : MAP(d, WXS.exports)), old: !!(d.sheet && d.sheet.show) || !!(k.kit && !k.quiz && k.show) }
 }
 /** 退出，再进来：同一个人、同一台手机、服务器上还是那一局 */
 async function again(t, a, o) {

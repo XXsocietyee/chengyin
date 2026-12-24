@@ -159,6 +159,7 @@ function methods({ passed, lookOf, mineMap, req, resume, isStaleFix, stamp, done
     if (this._quizNow !== q || q.done || this._playDisposed) return
     const c = q.stop ? this._diceStage && this._diceStage.selectComponent('#q-shell') : this.selectComponent('#qShell'), g = (this._advancedGameComponent() || {}).data || {}
     const off = !!(c && c.data.st && c.data.st.off), sure = q.via !== 'kit' || q.same && !g.acting && !g.readingBack && (!g.unknown || g.originalRetryable), now = Date.now()
+    if (q.wait && now >= q.wait && !this.data.netOff) { q.wait = 0; q.went = false; this._quizSend(q) }
     if (this.data.netOff) { q.cut = true; q.offAt = 0; q.tries = 0 }
     else if (!off || !sure) q.offAt = 0
     else if (!q.offAt) q.offAt = now
@@ -481,12 +482,13 @@ function methods({ passed, lookOf, mineMap, req, resume, isStaleFix, stamp, done
     q.went = true
     this._keepStart(); resume.patch(this._runSessionScope(), { owe: q.nodeId })
     if (!q.laid) this._quizKeep(q, this._quizFeed(q, q.kit).feedback)
-    setTimeout(() => this._quizPost(node, () => this._quizNow === q && !q.done), 0)
+    const miss = () => { const n = q.missed || 0; q.missed = n + 1; q.wait = Date.now() + NET_AGAIN[Math.min(n, NET_AGAIN.length - 1)] }   // 还在读回复，网好了自己再交（_quizNet 里看着）
+    setTimeout(() => this._quizPost(node, () => this._quizNow === q && !q.done, null, miss), 0)
   },
   /** 交上去：到没到场、路线版本都照原来的先核，核不过就不交，留给「继续」走原来的路。owe(后来怎样) 是重进时补交的：'back' 没连上，'no' 不能替玩家交 */
-  _quizPost(node, live, owe) {
-    const key = this._sessionKey(), job = this._quizJob = { owe }
-    const stop = (why) => { if (this._quizJob === job) { this._quizJob = null; if (owe && !this._playDisposed) owe(why) } }
+  _quizPost(node, live, owe, miss) {
+    const key = this._sessionKey(), job = this._quizJob = { owe, miss }
+    const stop = (why) => { if (this._quizJob === job) { this._quizJob = null; if (owe && !this._playDisposed) owe(why); if (miss && why === 'back') miss() } }
     const ok = () => this._quizJob === job && !this._playDisposed && key === this._sessionKey() && this._isPlayAccountCurrent() && live() && !this._arrivalWriteInFlight && !this._arrivalWriteUnknown
     if (!ok()) { stop('no'); return }
     if (this.data.netOff) { stop('back'); return }
@@ -524,7 +526,7 @@ function methods({ passed, lookOf, mineMap, req, resume, isStaleFix, stamp, done
     if (job.open) return end(r)
     if (job.owe && !good) { if (sure) this._resolveRouteAction('arrive', id); end(); job.owe(sure ? 'no' : 'back'); return { obsolete: true } }
     if (job.owe) return end(r)
-    if (!sure) return end({ obsolete: true })
+    if (!sure) { if (job.miss) job.miss(); return end({ obsolete: true }) }
     return new Promise((ok) => { job.free = () => ok(end(r)) })
   },
   /** 重进以后第一次铺正文：上次这一站的题都过了、站没交成的，先铺成做完的样子，再问服务器、补交。没记过、但开过这一站的，问了服务器再说 */

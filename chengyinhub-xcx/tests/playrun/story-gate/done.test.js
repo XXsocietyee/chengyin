@@ -29,6 +29,10 @@ test('还在路上就点「继续」：等它回来，不交第二遍', async (t
 test('读回复的时候没交成，点「继续」再交，还是同一个编号；读的时候不弹话', async (t) => {
   const w = await start(t, {}); w.deaf = true; await right(w); await w.until(() => w.posts.length, '交过'); await sleep(80); assert.deepEqual(w.toasts, []); w.deaf = false; await w.go(); await w.until(() => w.count() === 1, '1/8', 6000); assert.equal(w.keys.size, 1); assert.equal(w.done.size, 1)
 })
+test('读回复的时候断网，网好了自己交上，不用点；还没点「继续」进度不跳', async (t) => {
+  const w = await start(t, {}); w.page.onStoryDone(); await w.until(w.can, '题'); const was = w.page.refreshRouteState; w.page.refreshRouteState = () => { w.off = true; w.page.refreshRouteState = was; return was.call(w.page) }; await w.give('choice', true); await w.until(() => w.ph === 'read', '读回复'); await sleep(100); assert.equal(w.done.size, 0); w.off = false
+  await w.until(() => w.done.has(1), '自己交上', 3000); assert.equal(w.count(), 0); assert.equal(w.posts.length, 1); await w.go(); await w.until(() => w.count() === 1, '1/8'); assert.equal(w.posts.length, 1)
+})
 test('服务器说太远：读回复的时候不弹，点「继续」再说；不多交', async (t) => {
   const w = await start(t, { say: (m) => !/还没到/.test(m.title) }); w.far = true; await right(w); await w.until(() => w.posts.length, '交过'); await sleep(80); const n = w.asked.length; assert.equal(n, 1); await w.go(); await w.until(() => w.asked.length > n, '说太远'); assert.equal(w.count(), 0); assert.equal(w.page.data.sheet.show, false)
 })
