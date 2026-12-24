@@ -8985,6 +8985,7 @@ Page({
        下面的通用分支,发出去一个没有 encryptedData 的 SUBMIT_STEPS,服务端解不开。 */
     // 第十一轮 i1:计步的「跳过这一站」与读不到上报走通用动作,其余计步动作走微信运动密文那条路
     if (kit.type === 'walk' && action !== 'readfail' && action !== 'skip' || action === 'refresh') { this._submitSteps(); return; }
+    if (this._quizCut && this._quizCut()) return;
     const game = this.selectComponent('#advancedGame');
     if (!game) { cyToast('玩法未就绪，请退出后重进'); return; } if (this.data.netOff && retryableKitSubmit(name, kit)) { cyToast('网络断了，联网后再提交'); this.onAdvancedActionFail({ detail: { action: name, reason: 'OFFLINE' } }); return; }   // z49 Q107d:断网不发,放开按钮
     /* payload 要过一次翻译:组件按玩家看到的东西命名,服务端按判定要用的东西命名。
@@ -9142,7 +9143,7 @@ Page({
 
 
 
-    if (retryableSubmit && (detail.sessionId == null || String(detail.sessionId) === String(kit.sessionId))) {
+    if ((retryableSubmit || action === 'CHOOSE' && this._quizMine && this._quizMine()) && (detail.sessionId == null || String(detail.sessionId) === String(kit.sessionId))) {
       const game = this.selectComponent('#advancedGame');
       const why = detail.reason; let told = false; if (game && (!game.data.unknown || game.data.originalRetryable || why === 'OFFLINE')) { this.setData({ 'playKit.kit.failureSeq': (kit.failureSeq || 0) + 1 }); if (this._quizNow) told = this._quizFail(why); } if (why === 'NOT_DELIVERED' && !told) cyToast('答案还没送到，请再交一次');
       // 1219 R6:留言回 400「这一句已经留下了」时本地视图是旧的(服务端开局认领了上次那句)—— 回读一次,done 到了卡就摆通过

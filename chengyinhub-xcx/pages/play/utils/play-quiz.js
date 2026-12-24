@@ -5,7 +5,7 @@
 //   playKit.quiz  'on' 新题面接着 | 'wait' 先不出（取分包、等玩家读完、等骰子那一场演完）| 空 = 现有面板
 //   quiz          { show 页面根上那一个开着, lock 正文不让滚, veil 正文收起（ms 毫秒淡掉，第 lo 到 hi 段一下子收）, fold 正往回收, kept 收回去过、外壳留着, data 给外壳的 }
 const { TYPE_OF, pickPlayKit } = require('./playkit-view.js')
-const { mineMap } = require('./story-continuous.js')
+const { mineMap, saidParas } = require('./story-continuous.js')
 const { doneStopCard } = require('./flow-walk.js')
 const storyResume = require('./story-resume.js')
 const cyModal = require('../../../utils/modal.js')
@@ -83,6 +83,12 @@ function methods(req) {
   _quizAppeal(node) {
     const id = str(node.nodeId), v = this.data.guardAppealView, g = this.data.arrivalGuard || {}
     if (v && v.state === 'FOUND' && v.result && v.result.canReverify && str((v.reference || {}).nodeId) === id) { this.reverifyGuardArrival(); return true }
+    if (!g.appealable && str(g.nodeId) === id) {   // 作者批准的替代站，原来写在站点卡上的「改去」。关掉弹窗算「我已到达」：再核一次，不会替玩家换站
+      const to = (g.fallbacks || []).find((r) => { const n = (this.data.nodes || []).find((x) => str(x.nodeId) === str(r.nodeId)); return n && !n.done })
+      if (!to) return false
+      cyModal.show({ title: '本次到达未记录', content: g.message || '', confirmText: '改去「' + to.name + '」', cancelText: '我已到达', success: (r) => { if (this._playDisposed) return; if (r && r.confirm) this.openArrivalFallback({ currentTarget: { dataset: { nodeid: to.nodeId } } }); else this._quizGo(node) } })
+      return true
+    }
     if (!g.appealable || str(g.nodeId) !== id || v && v.command) return false
     cyModal.show({ title: '本次到达未记录', content: g.message || '', confirmText: '我已到达', cancelText: '申诉', success: (r) => { if (this._playDisposed) return; if (r && r.confirm) this._quizGo(node); else this.appealArrivalFromSheet() } })
     return true
@@ -239,7 +245,16 @@ function methods(req) {
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
+  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
+
+  /** 掷骰主题的新题面开着：断网、没交上都由它自己说 */
+  _quizMine() { return !!(this.data.dice || {}).on && this._quizOn() },
+  /** 报了断网就不发，直接告诉题面没交上。true = 接住了 */
+  _quizCut() {
+    if (!this.data.netOff || !this._quizMine()) return false
+    this.setData({ 'playKit.kit.failureSeq': (this.data.playKit.kit.failureSeq || 0) + 1 }); this._quizFail('OFFLINE')
+    return true
+  },
 
   /* ---------- 外壳说的 ---------- */
   onQuizAct(e) { this._quizHear(e.detail.type, e.detail.payload || {}) },
@@ -249,7 +264,11 @@ function methods(req) {
   /* 下面几个分包到了就换成真的：没开过新题面，也就没有要接的 */
   _quizFail() {},
   _quizTail() { return false },
-  _quizParas() {},
+  /** 完成卡后面接着那一站的回复。这一次进来答的在内存里，退出过的从手机里取；读不到就不显示 */
+  _quizParas(nodeId, story, add) {
+    if (!(this.data.dice || {}).on) return
+    saidParas((this._quizSaid || {})[str(nodeId)] || (this._mineFor && this._mineFor(nodeId) || {}).said, story, add)
+  },
   _quizNodes(nodes) { return nodes },
   _quizPin() { return false },
   _quizStay() {},
