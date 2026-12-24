@@ -139,19 +139,21 @@ test('V-24 「应用」与分享键同底色 / 文字色 / 无描边,只是更�
 test('V-11 R2 分节标题用 Fluent Emoji 3D 图标,文字不变', () => {
   const wxml = read('pages/templatedetail/templatedetail.wxml')
   const want = [
-    ["{{ isTopicTemplate ? '剧情' : '简介' }}", '/pages/templatedetail/art/3d/book.png'],
+    ["{{ isTopicTemplate ? '剧情' : '简介' }}", 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-3d/book.png'],
     ['规则', '/images/publish-quick/interaction.png'],
-    ['怎么验证', '/pages/templatedetail/art/3d/magnifier.png'],
+    ['怎么验证', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-3d/magnifier.png'],
     ['分类与适用场景', '/images/publish-quick/city.png'],
-    ['所需物料', '/pages/templatedetail/art/3d/flashlight.png'],
+    ['所需物料', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-3d/flashlight.png'],
     ["{{ isTopicTemplate ? '节点' : '包含内容' }}", '/images/publish-quick/explore.png'],
-    ['创作者说', '/pages/templatedetail/art/3d/bulb.png'],
+    ['创作者说', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-3d/bulb.png'],
   ]
   for (const [title, src] of want) {
     const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     assert.match(wxml, new RegExp('<image class="xb-section-ico" src="' + esc(src) + '" mode="aspectFit" aria-hidden="true" />\\s*<text>' + esc(title) + '</text>'), title)
-    assert.ok(fs.existsSync(path.join(ROOT, src)), src + ' 不存在')
-    assert.equal(fs.readFileSync(path.join(ROOT, src)).subarray(1, 4).toString(), 'PNG')
+    // 线上的图在仓库留一份原图:docs/delivery/pkg2-1223-cdn-upload/
+    const file = path.join(ROOT, src.replace(/^https:.*\/pkg-2\//, '../docs/delivery/pkg2-1223-cdn-upload/'))
+    assert.ok(fs.existsSync(file), src + ' 不存在')
+    assert.equal(fs.readFileSync(file).subarray(1, 4).toString(), 'PNG')
   }
   for (const old of ['info', 'route', 'check', 'gift', 'image']) {
     assert.doesNotMatch(wxml, new RegExp('<cy-icon name="' + old + '" size="30" />'), '旧线性图标 ' + old + ' 应已换掉')

@@ -66,8 +66,8 @@ test('r2 a6-w2-16:AI 店铺角色首次介绍回到 R12 那一版(3D 物件),每
   const view = read('pages/merchant/decor/ai-npc/index.wxml');
   assert.doesNotMatch(view, /logo-blocks|logoBlocks|ni-lp|ni-hi/, '积木版退场');
   assert.match(view, /class="ni-glow ni-glow--\{\{introStep\}\}"/);
-  assert.match(view, /src="\/pages\/merchant\/images\/npc-intro\/\{\{item\.a\}\}\.png"/);
-  assert.match(view, /src="\/pages\/merchant\/images\/npc-intro\/\{\{item\.b\}\}\.png"/);
+  assert.match(view, /src="https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261223\/pkg-2\/npc-intro\/\{\{item\.a\}\}\.png"/);
+  assert.match(view, /src="https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261223\/pkg-2\/npc-intro\/\{\{item\.b\}\}\.png"/);
   assert.match(view, /ni-o--k\{\{index\}\}/);
   assert.ok(!fs.existsSync(path.join(root, 'pages/merchant/images/logo-blocks')));
   const js = read('pages/merchant/decor/ai-npc/index.js');
@@ -75,7 +75,7 @@ test('r2 a6-w2-16:AI 店铺角色首次介绍回到 R12 那一版(3D 物件),每
   const objs = [['convenience_store', 'sparkles'], ['waving_hand', 'speech_balloon'], ['fork_and_knife_with_plate', 'alarm_clock'], ['name_badge', 'performing_arts']];
   for (const [a, b] of objs) {
     assert.match(js, new RegExp("a: '" + a + "', b: '" + b + "'"));
-    for (const n of [a, b]) assert.ok(fs.existsSync(path.join(root, 'pages/merchant/images/npc-intro/' + n + '.png')), n);
+    for (const n of [a, b]) assert.ok(fs.existsSync(path.join(root, '../docs/delivery/pkg2-1223-cdn-upload/npc-intro/' + n + '.png')), n);
   }
   const css = read('pages/merchant/decor/ai-npc/index.wxss');
   // qx-green:棘轮(MOTION.md 不新增 @keyframes)要求改成 transition —— 每步两个物件各有自己的起点(未上场时停在那里)

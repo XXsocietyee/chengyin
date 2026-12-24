@@ -298,7 +298,7 @@ function getDemoClubTopics() {
 /** 我的页 · 项目 Tab 横向订单卡预览(dev 无数据时) */
 function getDemoOrderPreviews() {
   return [
-    { id: 90001, title: '静安寺 · 城市密室逃脱', sub: '2026.07.01 14:30 · 待使用', cover: '/pages/club/images/route_free_cover.png' },
+    { id: 90001, title: '静安寺 · 城市密室逃脱', sub: '2026.07.01 14:30 · 待使用', cover: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png' },
     { id: 90002, title: '武康路历史风貌探索', sub: '2026.06.28 10:00 · 已完成', cover: '/images/route_city_cover.png' },
     { id: 90003, title: '外滩夜景定向挑战赛', sub: '2026.06.20 19:00 · 报名成功', cover: '/images/index-figma/reco-hero.jpg' },
   ];
@@ -307,8 +307,8 @@ function getDemoOrderPreviews() {
 /** 我的页 · 项目 Tab 横向项目卡预览(dev 无数据时) */
 function getDemoProjectPreviews() {
   return [
-    { id: 90011, title: '愚园路 · 城市解谜路线', sub: '2026.07.01 - 2026.08.31', cover: '/pages/club/images/route_free_cover.png' },
-    { id: 90012, title: '巨富长街拍立得巡游', sub: '2026.06.15 - 2026.07.15', cover: '/pages/club/images/mer1.jpg' },
+    { id: 90011, title: '愚园路 · 城市解谜路线', sub: '2026.07.01 - 2026.08.31', cover: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png' },
+    { id: 90012, title: '巨富长街拍立得巡游', sub: '2026.06.15 - 2026.07.15', cover: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/hero-default/mer1-621d10cd83.jpg' },
     { id: 90013, title: '苏州河步行叙事线', sub: '长期开放 · 12 人参与', cover: '/pages/club/images/d_frametu.jpg' },
   ];
 }
@@ -319,7 +319,7 @@ function getDemoMyProjects() {
     {
       id: 90011,
       name: '愚园路 · 城市解谜路线',
-      imgArr: '/pages/club/images/route_free_cover.png',
+      imgArr: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png',
       salesAmout: 128,
       viewCount: 3260,
       startDate: '2026-06-01',
@@ -328,7 +328,7 @@ function getDemoMyProjects() {
     {
       id: 90012,
       name: '巨富长街拍立得巡游',
-      imgArr: '/pages/club/images/mer1.jpg',
+      imgArr: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/hero-default/mer1-621d10cd83.jpg',
       salesAmout: 56,
       viewCount: 892,
       startDate: '2026-07-01',

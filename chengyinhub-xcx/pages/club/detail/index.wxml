@@ -32,7 +32,7 @@
       <view class="cover-bg">
         <image wx:if="{{club.cover}}" class="cover-img" src="{{club.cover}}" mode="aspectFill" lazy-load="true" />
         <view wx:else class="cover-fallback" aria-role="img" aria-label="{{club.name}} 使用默认封面">
-          <image class="cover-fallback-art" src="/pages/club/images/club_cover_default.png" mode="aspectFill" lazy-load="true" />
+          <image class="cover-fallback-art" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/club-cover/club_cover_default-df60ec5257.png" mode="aspectFill" lazy-load="true" />
         </view>
       </view>
     </view>
@@ -166,7 +166,7 @@
       <template name="clubEventCard">
         <view class="ev-card" data-id="{{item.id}}" bindtap="goTopic" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">
           <view class="ev-coverslot">
-            <image class="ev-cover" src="{{item.imgUrl || '/pages/club/images/route_free_cover.png'}}" mode="aspectFill" lazy-load="true" />
+            <image class="ev-cover" src="{{item.imgUrl || 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png'}}" mode="aspectFill" lazy-load="true" />
             <view class="ev-status ev-status--{{item.statusTone}}">{{item.tagText}}</view>
           </view>
           <view class="ev-body">
@@ -458,7 +458,7 @@
         <view wx:elif="{{manageTopics.length}}" class="manage-project-list cy-fade-in">
           <view wx:if="{{activityToolsError}}" class="admin-tools-notice" aria-role="alert">{{activityToolsError}}<text class="admin-tools-notice__retry" catchtap="retryActivityTools" aria-role="button" aria-label="重试加载场次" hover-class="cy-pressed" hover-stay-time="80">重试</text></view>
           <view class="manage-project" wx:for="{{manageTopics}}" wx:key="id" data-id="{{item.id}}" bindtap="goManageTopic" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">
-            <image class="manage-project-cover" src="{{item.imgUrl || '/pages/club/images/route_free_cover.png'}}" mode="aspectFill" lazy-load="true" />
+            <image class="manage-project-cover" src="{{item.imgUrl || 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png'}}" mode="aspectFill" lazy-load="true" />
             <view class="manage-project-main">
               <view class="manage-project-name">{{item.name || '未命名项目'}}</view>
               <view class="manage-project-meta">{{item.nextSessionStart ? item.timeText : '还没有场次'}} · {{item.signupCount != null ? item.signupCount + ' 人报名' : '—'}}</view>

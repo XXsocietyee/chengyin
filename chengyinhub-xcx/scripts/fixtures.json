@@ -13507,7 +13507,7 @@
    "loadState": "ready",
    "gallery": [
     "/images/route_city_cover.png",
-    "/subpackageMember/images/route_free_cover.png"
+    "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png"
    ],
    "saving": false,
    "dirty": true,
@@ -14417,7 +14417,7 @@
     {
      "id": 12,
      "title": "拍照打卡",
-     "imgUrl": "/subpackageMember/images/route_free_cover.png",
+     "imgUrl": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png",
      "catName": "现场互动",
      "accent": "#18B5A0"
     },
@@ -14468,7 +14468,7 @@
    },
    "gallery": [
     "/images/route_city_cover.png",
-    "/subpackageMember/images/route_free_cover.png"
+    "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png"
    ],
    "coverUrl": "/images/route_city_cover.png",
    "difficultyLetter": "中",
@@ -14490,7 +14490,7 @@
    "capRows": [],
    "detailStats": [
     "/images/route_city_cover.png",
-    "/subpackageMember/images/route_free_cover.png"
+    "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png"
    ],
    "materialChips": [],
    "sceneChips": [],

@@ -253,12 +253,12 @@ function formatBalance(value) {
 }
 
 function pickProjectCover(item) {
-  if (!item) return '/subpackageMember/images/route_free_cover.png';
+  if (!item) return 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png';
   var raw = item.imgArr || item.imgUrl || item.pics || item.cover || '';
   if (Array.isArray(raw)) raw = raw[0] || '';
   // pics 用 ';' 分隔,imgArr 用 ',' 分隔(见 publish/fabu 的 _setImgArr),两者都要取首张
   if (raw) raw = String(raw).split(/[,;]/)[0];
-  return raw || '/subpackageMember/images/route_free_cover.png';
+  return raw || 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png';
 }
 
 function fmtShortDate(str) {
@@ -315,7 +315,7 @@ function buildUndertakePreview(rows, limit) {
     return {
       id: Number(row.topicId),
       name: row.topicName || '未命名主题',
-      cover: row.topicImgUrl ? String(row.topicImgUrl).split(/[,;]/)[0] : '/subpackageMember/images/route_free_cover.png',
+      cover: row.topicImgUrl ? String(row.topicImgUrl).split(/[,;]/)[0] : 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png',
       timeLabel: time.label,
       statusDone: statusText === '已结束',
       statusText: statusText
@@ -398,7 +398,7 @@ Component({
     stationSheet: { show: false, code: '', items: [] },
     statusBarHeight: getApp().globalData.statusBarHeight,
     navBarHeight: getApp().globalData.navBarHeight,
-    heroImg: '/subpackageMember/images/mer1.jpg',
+    heroImg: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/hero-default/mer1-621d10cd83.jpg',
     userInfo: {},
     categoryList: [],
     casePicsList: [],
