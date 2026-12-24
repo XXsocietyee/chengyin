@@ -14,7 +14,7 @@ function read(d) {
   o.page = cls(full).replace(/\s+/g, ' ').trim() + '|' + (full[2].style || ''); o.hd = cls(hd).replace(/\s+/g, ' ').trim(); o.style = hd[2].style || ''
   o.keys = []; walk([hd], (n) => { o.keys.push(n[0]) })
   o.compass = !!find([hd], 'fx-story__compass'); o.title = text(find([hd], 'fx-story__t')); o.prog = text(find([hd], 'theme-gpill')); o.bar = ((find([hd], 'theme-gpill__i') || [])[2] || {}).style; o.dist = text(find([hd], 'compass__dist')); o.acts = (find([hd], 'fx-story__acts') || [0, 0, 0, []])[3].map((n) => n[0]).join()
-  walk(t, (n) => { const m = ICON.exec(cls(n)); if (m) o.icons[n[0]] = m[1]; if (has(n, 'chfull__game-cue') && !/display:none/.test((n[2] || {}).style || '')) o.cards.push(text(n)) })
+  walk(t, (n, up) => { const m = ICON.exec(cls(n)); if (m) o.icons[n[0]] = m[1]; if (has(n, 'chfull__game-cue') && !up.some((q) => /height:0;[^"]*overflow:hidden/.test((q[2] || {}).style || ''))) o.cards.push(text(n)) })
   return o
 }
 /** 从现在起记，stop() 停下。l = [{ at, d }]，d 是那一刻页面数据的副本 */
