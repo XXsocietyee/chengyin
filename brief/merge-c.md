@@ -27,3 +27,7 @@
 ## 查
 每并一支：跑冲突涉及的那几份测试。第一批、第二批并完各跑一遍 tests/playrun 整套（分几份同时跑）、m7-aa/same.test.js、碰到的 tests/unit、ci/xcx-check.sh，红的逐条和 feat/dice-run 的头比，只修这次合并带来的。整包大小那条起点就超，写出数就行，不许调数。
 PR 里写：每处冲突留了谁的、为什么；红的名单和起点对比；包多大。不派整套 20 片，也不派 workflow。
+
+## 开 PR 以前再取一次（12-24 05:53 加）
+- 每支都重新 fetch，`git merge-base --is-ancestor origin/dice/<支> HEAD` 不成立的再并一次。已知漏的：dice/q-stuck 446c618e（`story/quiz.js` 两处：「继续」点得比回执快时把故事摆成做完的样子；下一站的卡没出来以前不放开）、dice/q-still e16dcb23。
+- PR 正文里列每支合进去的是哪个头。
