@@ -9135,7 +9135,7 @@ Page({
        「已经看到它了」要点两下。跳过排到那一发回来之后再发(最多等 5 秒),同一站同一局才发 */
     // 真机 z37 Q77g:玩家点的「交」同理 —— 猜数字「就猜这个」撞上在途的一发被静默丢掉,组件干等 10 秒(submitting),再点也不理
     if ((action === 'skip' || action === 'submit') && (game.data || {}).acting) { this._queueSkip(kit, detail, 0, action); return; }
-    if (game.resendKit && game.resendKit(name, payload)) return; tap.wait(this, 'answer', Promise.resolve(game.action(name, payload)), () => (game.data || {}).unknown);   // z49 Q107d:答案没送到时再交 = 原样重发 / 按原版本发新的,不记第二次
+    if (game.resendKit && game.resendKit(name, payload)) return; game.action(name, payload);   // z49 Q107d:答案没送到时再交 = 原样重发 / 按原版本发新的,不记第二次
   },
   _queueSkip(kit, detail, n, action) {
     clearTimeout(this._skipQT);
