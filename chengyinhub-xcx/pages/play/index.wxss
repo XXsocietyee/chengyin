@@ -2776,6 +2776,9 @@ page { background: var(--cy-color-bg-page); }
 .chfull.ch-cin.ch-lead .ch-cin__keep { transition: opacity .6s; }
 .chfull.ch-cin.ch-lead .chh__k { transition: opacity .6s; }
 .chfull.ch-lead.ch-cin--hold .ch-cin__keep, .chfull.ch-lead.ch-cin--hold .chh__k, .chfull.ch-cin.ch-lead .nxd { opacity: 0; }
+/* 封面盖满以后故事页就在底下铺着；章名等封面那一行走到了再露，封面改成淡出的（is-bare）马上露。重进时等正文滚到位再露 */
+.chfull.is-under .chfull__stage, .chfull.is-under .chfull__scroll { visibility: visible; }
+.chfull.ch-lead.is-under:not(.is-bare) .chh .chh__t, .chfull.ch-cin.ch-lead.is-set .chh, .chfull.ch-cin.ch-lead.is-set .ch-cin__keep { opacity: 0; }
 .chfull.ch-lead.ch-cin--go .nxd { opacity: 1; transition: opacity .9s; }
 /* 封面淡出、字先出来的时候，右下角收起来的宠物不露 */
 .dice-stage.is-late { opacity: 0; pointer-events: none; }
