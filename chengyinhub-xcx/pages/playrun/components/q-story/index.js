@@ -55,7 +55,7 @@ Component({
       const roomy = a.h > 700;
       const TOP = a.top + (roomy ? 10 : 4);      // 844 高的屏上正好是网页的 122～800
       const BOT = a.bottom - (roomy ? 6 : 0);
-      const side = a.w < 350 ? 20 : 28;          // 和 model.js 的版心一样
+      const side = a.w < 350 ? 24 : 28;          // 和 model.js 的版心一样
       const y0 = Math.max(0, TOP - UP);
       const y1 = Math.min(a.h, BOT + UP);
       const key = this.key;
@@ -161,7 +161,7 @@ Component({
     fold(t, z) {
       const { w } = this.properties.area || {};
       if (!t || !w || w >= SMALL) return t || '';
-      return snap(t, w - (w < 350 ? 40 : 56) - 2, (c) => (c < '\u2000' ? z * 0.62 : z), { line: 4, even: 8 }).L.join('\n');
+      return snap(t, w - (w < 350 ? 48 : 56) - 2, (c) => (c < '\u2000' ? z * 0.62 : z), { line: 4, even: 8 }).L.join('\n');
     },
     onPick(e) {
       const i = Number(e.currentTarget.dataset.i);

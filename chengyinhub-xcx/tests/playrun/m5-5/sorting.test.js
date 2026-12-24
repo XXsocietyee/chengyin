@@ -250,3 +250,11 @@ test('拼整张：旧的和新的叠着换，旧的 0.34 秒淡完，新的 0.4 
   r.adv(0.208); A.equal(r.m.G.swap, null); A.equal(r.m.G.I, 1); A.equal(r.of('final').length, 0);
   r.adv(0.4); A.equal(r.of('final').length, 1);
 });
+
+test('划到一半返回再进来：这一轮划好的几条还在；整份才判的，前几类也还在', () => {
+  const again = (r, step) => createModel({ data: r.data(), area: AREA, look: 'paper', face: 'x', measure, receipt: r.rec(), kept: JSON.parse(JSON.stringify(r.m.kept())), now: () => 0, emit: () => {} });
+  const a = rig(2, [0, 1, 0, 1]); a.adv(1); a.m.tap(0); a.m.tap(1); const sides = a.m.G.L.rows.map((r) => r.side); A.ok(sides.filter(Boolean).length >= 2 && sides.some((x) => !x));
+  const b = again(a); A.deepEqual(b.G.L.rows.map((r) => r.side), sides); A.equal(b.G.round, 0);
+  const c = rig(3, [0, 1, 2, 0], { step: false }); c.adv(1); c.draw(c.want()); c.m.tap(-1); c.adv(6); A.equal(c.m.G.round, 1);
+  const left = c.m.G.L.rows.map((r) => r.id), d = again(c); A.equal(d.G.round, 1); A.deepEqual(d.G.L.rows.map((r) => r.id), left);
+});

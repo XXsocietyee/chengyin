@@ -11,7 +11,7 @@ const HOLD = 0.42;      // 等结果时，写完以后的动作停在这一刻
 const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
 function Model(o) {
-  const LX = o.W < 350 ? 20 : 28;
+  const LX = o.W < 350 ? 24 : 28;
   const TW = o.W - LX * 2;
   const TOP = o.top;
   const BOT = o.bottom;

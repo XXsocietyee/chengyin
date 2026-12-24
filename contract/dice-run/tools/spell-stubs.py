@@ -6,7 +6,6 @@ import sys, gzip, math
 from fontTools.ttLib import TTFont
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from shapely.geometry import Polygon
-from shapely.ops import unary_union
 from shapely.validation import make_valid
 OFF = [(-.1, .1), (.1, .1), (.08, -.08), (-.08, -.1), (0, .12), (.12, 0), (-.12, 0), (0, -.1)]
 A, B = math.sqrt(.152), math.sqrt(.14)
@@ -39,10 +38,9 @@ def area2(p): return sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in 
 
 def shape(cs):
     if not cs: return None
-    sign = 1 if area2(max(cs, key=lambda c: abs(area2(c)))) > 0 else -1
-    ink = unary_union([make_valid(Polygon(c)) for c in cs if area2(c) * sign > 0])
-    holes = [make_valid(Polygon(c)) for c in cs if area2(c) * sign < 0]
-    return ink.difference(unary_union(holes)) if holes else ink
+    cs = sorted(cs, key=lambda c: -abs(area2(c))); sign = 1 if area2(cs[0]) > 0 else -1; out = Polygon()
+    for c in cs: out = out.union(make_valid(Polygon(c))) if area2(c) * sign > 0 else out.difference(make_valid(Polygon(c)))   # 从大到小：框里的字（回、国）不能跟着洞一起挖掉
+    return out
 
 
 def polys(g):
