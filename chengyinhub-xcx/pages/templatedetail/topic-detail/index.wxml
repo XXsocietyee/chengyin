@@ -56,7 +56,7 @@
            2026-11-14 业主「太复杂」:章节卡不再列这一章的站点路径,站点只在「能力」里按章分组出卡。 -->
       <view class="xb-block xb-block--lead" wx:if="{{ opening || chapters.length }}">
         <view class="xb-section-title">
-          <view class="xb-section-ico {{ imgOn.book ? '' : 'xb-section-ico--wait' }}" aria-hidden="true"><image class="xb-section-im cy-img-fade {{ imgOn.book ? 'cy-img-fade--on' : '' }}" src="{{ far.book }}" mode="aspectFit" data-fade-key="book" bindload="onImgFadeLoad" /></view>
+          <view class="xb-section-ico xb-section-ico--far {{ imgOn.book ? '' : 'xb-section-ico--wait' }}" aria-hidden="true"><image class="xb-section-im cy-img-fade {{ imgOn.book ? 'cy-img-fade--on' : '' }}" src="{{ far.book }}" mode="aspectFit" data-fade-key="book" bindload="onImgFadeLoad" /></view>
           <text>剧情</text>
         </view>
         <view id="td-opening" class="xb-body xb-body--soft {{ openingExpanded ? '' : 'td-opening--clamp' }}" wx:if="{{ opening }}">{{ opening }}</view>
