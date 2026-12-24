@@ -1,16 +1,17 @@
+star 一行：二维画布 3609 次（地 3608），读回 82 次 0.0 百万 点，上传 25 次 5.7 百万 点，最大一张 4.2 百万，编译 32 份
 star 像素多的
-  4.23 百万 ×1 texImage2D P.:10<tex:8564<back:8703<start:33902
-  0.66 百万 ×1 texImage2D P.:10<tex:8564<http:8706<once:8705
-  0.41 百万 ×1 texImage2D P.:10<texture:10614<http:11857<share:10560
-  0.41 百万 ×20 texSubImage2D P.:10<sub:10616<work:11858<http:11859
-  0.12 百万 ×2 getImageData P.:10<mean:7109<bake:7124<http:7147
+  4.23 百万 ×1 texImage2D P.@台子<tex@enter/star-gl.js<back@enter/star-back.js<start@enter/game.js
+  0.66 百万 ×1 texImage2D P.@台子<tex@enter/star-gl.js<http@enter/star-back.js<once@enter/star-back.js
+  0.41 百万 ×1 texImage2D P.@台子<texture@engine/scene.js<http@engine/glyph.js<share@engine/scene.js
+  0.41 百万 ×20 texSubImage2D P.@台子<sub@engine/scene.js<work@engine/glyph.js<http@engine/glyph.js
 次数多的
-  ×8951 fillRect P.:10<dot:54777<http:54824<grains:54775
-  ×5760 fillRect P.:10<dot:54777<http:54928<匿名:
-  ×604 fill P.:10<dot:54777<http:54824<grains:54775
-  ×136 fill P.:10<stardust:30416<draw:30399<bake:7122
-  ×81 readPixels P.:10<readDie:52953<probe:52962<draw:51947
-  ×65 clearRect P.:10<_frame:53904<tick:53902<guard:826
-  ×65 drawImage P.:10<shadow:55202<paint:54099<_frame:53904
-  ×64 drawImage P.:10<layer:52775<paint:52807<paint:54107
-  ×63 drawImage P.:10<put:54924<paintGround:54925<paint:54097
+  ×1472 fill P.@台子<live@run-ground/pic.js<paint@run-ground/scene.js<_frame@run-ground/index.js
+  ×667 fillRect P.@台子<lamp@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×490 drawImage P.@台子<spot@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×288 drawImage P.@台子<http@run-ground/pic.js<匿名:<dice@run-ground/pic.js
+  ×184 drawImage P.@台子<trail@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×182 drawImage P.@台子<spot@run-ground/pic.js<tread@run-ground/pic.js<paint@run-ground/scene.js
+  ×92 clearRect P.@台子<_frame@run-ground/index.js<tick@run-ground/index.js<guard@台子
+  ×92 drawImage P.@台子<trail@run-ground/pic.js<tread@run-ground/pic.js<paint@run-ground/scene.js
+  ×91 drawImage P.@台子<layer@run-pet/painter.js<paint@run-pet/painter.js<paint@run-ground/scene.js
+  ×81 readPixels P.@台子<readDie@engine/lamp.js<probe@engine/lamp.js<draw@engine/stage.js

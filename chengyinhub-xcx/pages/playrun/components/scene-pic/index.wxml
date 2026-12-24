@@ -1,0 +1,8 @@
+<view wx:if="{{small}}" class="sp {{reduced ? 'sp--reduced' : ''}}" aria-hidden="true">
+  <image class="sp__i" src="{{small}}" mode="scaleToFill" style="{{box}}" />
+  <view class="sp__all {{on ? 'is-on' : ''}}">
+    <image wx:if="{{list.length}}" class="sp__i sp__cap" src="{{list[0].src}}" mode="scaleToFill" style="{{part === 'story' ? 'display:none' : cap}}" />
+    <image wx:for="{{list}}" wx:key="i" class="sp__i" src="{{item.src}}" mode="scaleToFill" style="{{item.css}};{{moves[item.i]}}" bindload="onLoad" />
+  </view>
+  <view class="sp__dim" style="opacity:{{dim}}"></view>
+</view>

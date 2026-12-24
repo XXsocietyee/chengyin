@@ -143,7 +143,7 @@
   </view>
 </cy-sheet>
 <view wx:if="{{live}}" class="rt-live" style="{{paint}}" catchtouchmove="noop">
-  <run-backdrop wx:if="{{back}}" look="{{lk}}" pal="{{pl}}" reduced="{{reduced || quiz || !air}}" />
+  <run-backdrop wx:if="{{back}}" part="story" look="{{lk}}" pal="{{pl}}" reduced="{{reduced || quiz || !air}}" />
   <canvas wx:if="{{probe}}" type="2d" class="rt-probe" />
   <scroll-view wx:if="{{tale}}" scroll-y="{{true}}" scroll-into-view="{{into}}" scroll-with-animation="{{true}}" bindscrolltolower="onLower" class="rt-tale {{lk === 'paper' ? 'rt-tale--paper' : ''}}">
     <view style="padding-top:{{top + 64}}px">

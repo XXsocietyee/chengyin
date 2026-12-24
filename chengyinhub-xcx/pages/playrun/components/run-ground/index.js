@@ -9,7 +9,6 @@
      halo({x, near, big})  脚下扩开一圈强调色，到站和敲中时用
      glow({die:{x,near}, pet:{x,near}, dc, da})  掷骰时两摊光照在哪；dc、da 是骰子脚下那一摊要变成的颜色和多实，骰子和地一样亮时用；不传恢复
      cover(颜色, ms)  掷骰时整块后面垫一层天色，用几毫秒垫上，挡住故事页；给空就用几毫秒收掉。城和地照旧画在它前面
-     far(k)  输赢那一层压暗到几分（0～1），纸本远处的城跟着暗
      gaze({dz, dx})  掷骰时镜头往前压了多少、往旁边挪了多少（地面单位），纸本的地和远处的城跟着动 */
 const { createScene } = require('./scene.js');
 const { theme } = require('./themes.js');
@@ -29,9 +28,9 @@ Component({
   properties: {
     pet: { type: String, value: 'peng' },
     show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
-    reduced: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, data: { type: Object, value: {} }
+    reduced: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, dim: { type: Number, value: 0 } /* 场景图再压暗几分 */, scene: { type: Boolean, value: false } /* 宠物模式、到站也站在场景图上 */, data: { type: Object, value: {} }
   },
-  data: { line: '', lines: [], say: '', tail: '', kind: '', tap: false, pre: false, area: '', sky: '', ease: 360, names: NAMES },
+  data: { line: '', lines: [], say: '', tail: '', kind: '', tap: false, pre: false, area: '', pic: false, sky: '', ease: 360, names: NAMES },
   observers: {
     'show, pet': function () { if (this._on) this._build(); },
     'look, pal': function (l, p) { if (this._s) { this._s.skin(l, p); this._sky(); this._run(); } },
@@ -45,7 +44,7 @@ Component({
       const d = this.data, key = d.show ? d.pet : ''; if (key === this._key) return; this._drop(); this._key = key; if (!key) return;
       const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2); this._w = win.windowWidth; this._h = win.windowHeight;
       this._s = createScene({
-        W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scale: this._fit().k,
+        W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scene: d.scene, scale: this._fit().k,
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         load: () => (this._cv ? this._cv.createImage() : null),
         sheets: clock => createSheets({ clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
@@ -63,7 +62,11 @@ Component({
     /* 掷骰只盖地平线以下加上它的头；实地要画天上的雪和星，盖满 */
     _fit() { const top = this.data.mode === 'duel' && !this._full ? Math.max(0, Math.floor(view('duel', this._w, this._h).hor - HEAD)) : 0; if (!top) this._full = true; return { top, h: this._h - top, k: fitScale(this._w, this._h - top, this._dpr) }; },
     _place() { const f = this._fit(), a = `top:${f.top}px;height:${f.h}px`; if (a !== this.data.area) this.setData({ area: a }); return f; },
-    _sky() { const T = theme(this.data.look, this.data.pal, this.data.mode), c = T.duel ? 'transparent' : T.sky; if (c !== this.data.sky) this.setData({ sky: c, ease: 360 }); },
+    _sky() { const T = theme(this.data.look, this.data.pal, this.data.mode, this.data.scene), c = T.duel ? 'transparent' : T.sky; if (c !== this.data.sky) this.setData({ sky: c, ease: 360 }); const pic = T.kind === 'pic'; if (pic !== this.data.pic) { this._eye = null; this.setData({ pic }); } },
+    /* 三层都换上了，台上正静着 */
+    onScene(e) { if (this._s) this._s.gild(e.detail.src.slice(1)); },
+    /* 底下那几张场景图：镜头动了跟着错开；骰子在滚、宠物在走的时候不换图 */
+    _pic(n, ...a) { const p = this.data.pic && this.selectComponent('#scene'); if (p) p[n](...a); },
     _measure() {
       const s = this._s; if (!s) return; this.createSelectorQuery().select('.rg').boundingClientRect().exec(r => {
         if (s !== this._s) return; const b = r && r[0]; if (b && b.width && b.height) { this._w = b.width; this._h = b.height; this._x = b.left; this._y = b.top; s.resize(b.width, b.height); this._place(); }
@@ -84,11 +87,13 @@ Component({
     _at(e) { return [e[0] - (this._x || 0), e[1] - (this._y || 0)].concat(e.slice(2)); },
     press(...a) { return !!this._call('press', this._at(a)); }, stroke(...a) { return !!this._call('stroke', this._at(a)); }, loose() { this._call('loose', []); }, prod(...a) { return this._call('prod', this._at(a)) || ''; }, tuft(...a) { this._call('tuft', this._at(a)); }, hold(...a) { this._call('hold', this._at(a)); }, fling(...a) { return this._call('fling', a) || NO(); },
     onSay() { this._call('bubble', []); },
+    /* 每帧都会来，没变就不往下传 */
+    _gaze(q) { const k = q ? q.dz.toFixed(3) + q.dx.toFixed(3) : ''; if (k === this._eye) return; this._eye = k; this._pic('gaze', q || { dz: 0, dx: 0 }); },
     /* ---- 接口 ---- */
     act(...a) { this._call('act', a); }, pose(...a) { this._call('pose', a); }, put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },
-    say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, room(...a) { this._call('room', a); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._call('glow', a); }, gaze(...a) { this._call('gaze', a); }, far(...a) { this._call('far', a); },
+    say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._pic('busy'); this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, room(...a) { this._call('room', a); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._pic('busy'); this._call('glow', a); }, gaze(...a) { this._gaze(a[0]); this._call('gaze', a); }, dice(...a) { this._call('dice', a); },
     to(...a) { return this._call('to', a) || NO(); }, enter(...a) { return this._call('enter', a) || NO(); }, leave(...a) { return this._call('leave', a) || NO(); }, good(...a) { return this._call('good', a) || NO(); }, bad(...a) { return this._call('bad', a) || NO(); },
-    cover(c, ms) { if (c) this._under = c; if (!this._under || !theme(this.data.look, this.data.pal, this.data.mode).duel) return; const n = this._under; this.setData({ sky: c || `rgba(${[1, 3, 5].map(i => parseInt(n.slice(i, i + 2), 16)).join()},0)`, ease: Math.max(0, ms || 0) }); },
+    cover(c, ms) { if (c) this._under = c; if (!this._under || !theme(this.data.look, this.data.pal, this.data.mode, this.data.scene).duel) return; const n = this._under; this.setData({ sky: c || `rgba(${[1, 3, 5].map(i => parseInt(n.slice(i, i + 2), 16)).join()},0)`, ease: Math.max(0, ms || 0) }); },
     at() { return this._s ? this._s.at() : { x: 0, near: 1 }; }, box() { return this._s ? this._s.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
     /* 刚改完就画，不等下一帧：小游戏里点下去才跟手。同一刻再到这一帧，没变就不重画 */
     flush() { if (this._raf) this._frame(); },

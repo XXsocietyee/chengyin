@@ -1,5 +1,6 @@
 /* 气泡数值照原型 site/pet.css 的 .pm__bub */
 .rg { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; transition: background-color .36s; }
+.rg--pic { overflow: visible; }
 .rg__pad { position: absolute; left: 0; width: 100%; }
 .rg__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .rg__say { position: absolute; z-index: 3; box-sizing: border-box; padding: 13px 18px; border-radius: 22px; background: #fff; color: #111; font-weight: 500; line-height: 1.5; box-shadow: 0 10px 26px rgba(0, 0, 0, .14); pointer-events: none; transition: transform .12s, opacity .22s ease-out; } /* ds-ok 原型 .pm__bub */

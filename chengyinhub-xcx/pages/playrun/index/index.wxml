@@ -1,5 +1,5 @@
 <view wx:if="{{job}}" class="playrun-visit" style="background:{{bg}}">
-  <backdrop look="{{job.look}}" pal="{{job.pal}}" reduced="{{reduced}}" story="{{story}}" />
+  <scene-pic look="{{job.look}}" pal="{{job.pal}}" reduced="{{reduced}}" part="story" />
   <run-stage id="stage" look="{{job.look}}" pal="{{job.pal}}" pet="{{job.pet}}" page="{{job.page}}" bind:view="onView" bind:page="onStagePage" />
 </view>
 <view wx:else class="theme-dark playrun-holder"><cy-error fill size="lg" title="页面不存在" retry="返回" bind:retry="onBack" /></view>

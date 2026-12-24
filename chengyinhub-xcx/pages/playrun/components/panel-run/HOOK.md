@@ -1,5 +1,7 @@
 # panel-run 接线（给 base 组，都在 `pages/play/index.*`）
 
+已接：`play/utils/dice-run.js` 的 `_dicePanels`，和背包同一处；第 2 条等纪念卡换成护照，没接。
+
 没开掷骰的主题一处都不走。`_applyRunPanels` 在 `utils/play-hud-overlays.js`，已经混进页面。
 
 1. **每次拿到新的一局状态**（run-stage 的 `run` 事件，和 M7-f 的 `_applyDiceRun` 同一处）：

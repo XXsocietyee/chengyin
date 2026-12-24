@@ -4,6 +4,9 @@
 //     sync  外观或本章天气变了才重画；画过的直接用
 //     top、mid、ink  头顶那一条、地平线那一片的平均色和这套外观的字色，还没画出来是 null
 //     free  离开页面：没导完的不要了，画布缩到 0
+const S = require('../components/scene-pic/scene.js');
+const low = (v, d) => String(v || d).toLowerCase();
+
 function createBackdrop({ world, page }) {
   const done = {};
   let job = null;
@@ -21,6 +24,30 @@ function createBackdrop({ world, page }) {
     return s.map((v) => Math.round(v / (d.length / 4)));
   };
   const cancel = () => { if (job) { clearTimeout(job.timer); drop(job); job = null; } };
+  /* 有场景图的：和掷骰那一屏同一个地方，压暗的那一张。没到先垫包里的小图，封面、街景一刻都不露 */
+  let asked = '';
+  function pic(look, key, else_) {
+    const l = low(look.style, 'stardust'), p = low(look.palette, 'default'), id = l + '.' + p;
+    if (!S.hasStory(l, p)) return false;
+    if (done[key] && done[key].pic) { show(done[key]); return true; }
+    if (asked === key) return true;
+    asked = key;
+    let small = false;
+    const base = S.dusk(l, p).then((url) => { if (url && asked === key) { small = true; show({ url, ...S.tones(l, p) }); } });
+    S.story(l, p).then((url) => base.then(() => url)).then((url) => {
+      if (asked !== key) return;
+      asked = '';
+      if (!url) { if (!small) else_(); return; }   // 断网：留着包里那张小的；连小的都读不了才自己画
+      show(done[key] = { url, pic: id, ...S.tones(l, p) });
+    });
+    return true;
+  }
+  function show(q) {
+    const w = wx.getWindowInfo(), d = page.data, fit = S.cover(w.windowWidth, w.windowHeight, 32) + ';transition:background-image .4s';
+    me.top = q.top; me.mid = q.mid; me.ink = null;
+    if (d.worldBg === q.url && d.worldFit === fit && !d.lookCity) return;
+    page.setData({ worldBg: q.url, worldFit: fit, lookWorld: true, lookDepth: [-10, -8], lookGlass: false, lookCity: '', lookCityVideo: '', lookCityCredit: '' }, () => page._skyBind());
+  }
   const put = ({ url, top, mid, ink }) => { me.top = top; me.mid = mid; me.ink = ink; if (url !== page.data.worldBg) page.setData({ worldBg: url }, () => page._skyBind()); };   // 节点这时才有，Skyline 重挂跟滚、跟倾斜
 
   function bake(j, look, weather) {
@@ -48,16 +75,23 @@ function createBackdrop({ world, page }) {
     ink: null,
     sync() {
       const look = page._look;
-      if (!look || !look.dice || !world.handles(look)) { cancel(); return; }
+      if (!look || !look.dice) { cancel(); asked = ''; return; }
+      if (pic(look, page._lookKey + '|pic', draw)) { cancel(); return; }
+      asked = '';
+      draw();
+    },
+    free() { asked = ''; cancel(); },
+  };
+  function draw() {
+      const look = page._look;
+      if (!world.handles(look)) { cancel(); return; }
       const weather = page._chapterWeather(), key = page._lookKey + '|' + weather;
       if (done[key]) { cancel(); put(done[key]); return; }
       if (job && job.key === key) return;
       cancel();
       const j = job = { key };
       j.timer = setTimeout(() => { try { bake(j, look, weather); } catch (e) { drop(j); if (job === j) job = null; } }, 0);
-    },
-    free: cancel,
-  };
+  }
   return me;
 }
 
