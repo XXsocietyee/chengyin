@@ -218,6 +218,23 @@ class DiceRunRuntimeTest {
         refused("DR_NOT_YOURS", 404, () -> act("points", "hp", 5, "sta", 8, "luck", 1));
     }
 
+    /** 开局以前就说有没有线索:没有就不演递纸条。字本身照旧赢了才给。 */
+    @Test
+    void theStartSaysWhetherThereIsAClueToWin() throws Exception {
+        JsonNode before = state();
+        assertEquals("START", before.path("phase").asText());
+        assertTrue(before.get("hasClue").asBoolean());
+        assertTrue(before.get("clue").isNull());
+        JsonNode won = started(14);
+        assertTrue(won.get("hasClue").asBoolean());
+        assertEquals("压着半张船票。", won.path("clue").asText());
+
+        old(dice(STORY).replace("'clue':'压着半张船票。',", ""));
+        JsonNode none = runtime.diceRunState(OTHER, TOPIC, null, null, null);
+        assertEquals("START", none.path("phase").asText());
+        assertTrue(none.get("hasClue").isBoolean() && !none.get("hasClue").asBoolean());
+    }
+
     @Test
     void startCreatesTheRunOnceAndNeverThrowsAgain() {
         roll(14, 3);
