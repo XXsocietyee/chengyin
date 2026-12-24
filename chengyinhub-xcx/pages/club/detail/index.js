@@ -885,6 +885,7 @@ Page({
   },
 
   onLoad(opt) {
+    farImg.fill(this, { cover: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/club-cover/club_cover_default-df60ec5257.png' });
     this._scanDisposed = false; this._scanGeneration = (this._scanGeneration || 0) + 1;
     const sync = lazyIdentitySync();
     if (sync && typeof sync.onIdentityChange === 'function') {
