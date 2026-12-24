@@ -26,9 +26,11 @@ function middle(face) {
   let v = null;
   if (o) {
     const font = `400 ${Z}px ${face}`;
-    const [n, low] = ink(o.ctx, font, 'alphabetic');
-    const own = !/^Cy/.test(face) || pen.has(face.split(',')[0]) || ink(o.ctx, `400 ${Z}px ${face.slice(face.indexOf(',') + 1)}`, 'alphabetic')[0] !== n;
-    if (n && own) v = (ink(o.ctx, font, 'middle')[1] - low) / Z;
+    try {
+      const [n, low] = ink(o.ctx, font, 'alphabetic');
+      const own = !/^Cy/.test(face) || pen.has(face.split(',')[0]) || ink(o.ctx, `400 ${Z}px ${face.slice(face.indexOf(',') + 1)}`, 'alphabetic')[0] !== n;
+      if (n && own) v = (ink(o.ctx, font, 'middle')[1] - low) / Z;
+    } catch (_) { /* 读不到像素：量不出来，字留在画布里 */ }
     o.canvas.width = o.canvas.height = 1;
   }
   mids.set(key, v);

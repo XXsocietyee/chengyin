@@ -23,21 +23,15 @@ function play(steps, opt) {
       const say = o.say || '这个谁都认得。';
       const k = env.W / 390;
       const canvas = env.canvas(env.W, env.H, 0, 0);
-      const box = env.text('', 'inset:0;pointer-events:none');
       const data = () => C.question(s.kit, env.look, { hints: s.hints });
       const rec = (x) => Object.assign(C.receipt(s.kit, data(), { fail: s.fail || 0 }), x);
       s.scene = Scene({
         canvas, look: env.look, pal: env.pal, reduced: env.reduced, clock: env.clock, data: data(), receipt: rec(),
         area: { w: env.W, h: env.H, top: (o.top || 112) * Math.min(k, env.H / 844), bottom: env.H - 34, dpr: env.dpr },
-        on(name, x, then) {
+        on(name, x) {
           s.log.push([name, x]);
           if (name === 'tone') env.root.style.background = x.bg || env.skin.bg;
           if (name === 'answer') s.sent = C.submit(data(), x);
-          if (name === 'words') {
-            box.innerHTML = '';
-            if (x) x.forEach((w) => { const d = env.text(w.t, `white-space:nowrap;left:${w.x}px;top:${w.y}px;font:${s.scene ? s.scene.S.w : 600} ${w.z}px/${w.lh}px ${s.scene.S.ff};color:${w.col};-webkit-text-stroke:${w.sw}px ${w.col}`); box.appendChild(d); });
-            if (then) then();
-          }
         },
       });
       const { scene } = s;

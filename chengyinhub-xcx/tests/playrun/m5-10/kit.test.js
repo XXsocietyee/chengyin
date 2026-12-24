@@ -133,14 +133,14 @@ test('touch：微信、手指、鼠标、缩放过的画布', () => {
   assert.deepEqual(touch.point({ clientX: 205, clientY: 250 }, { ...r, w: 780, h: 600 }), [390, 300]);
 });
 
-test('stage：单边不超过 1365，放掉以后画布缩成 1×1', () => {
+test('stage：在动 2 倍，停稳和贴图也不超过给的倍数，放掉以后画布缩成 1×1', () => {
   const calls = [];
   const cv = { width: 0, height: 0, getContext: (t) => (t === 'webgl' ? null : { setTransform: (...a) => calls.push(a) }) };
   const s = stage.stage(cv, { w: 390, h: 844, dpr: 3 });
-  assert.ok(cv.width <= 1365 && cv.height <= 1365 && cv.height > 1360);
+  assert.deepEqual([cv.width, cv.height, s.dpr], [780, 1688, 2]);
   assert.equal(calls[0][0], s.dpr);
   s.resize(100, 100);
-  assert.equal(s.dpr, 3);
+  assert.deepEqual([s.dpr, s.still, s.rest(), s.move(0)], [2, 2, false, false]);
   s.free();
   s.free();
   assert.deepEqual([cv.width, cv.height, s.ctx], [1, 1, null]);

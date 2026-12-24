@@ -15,17 +15,18 @@ const COMPARE = async ([a, b, L, k]) => {
     const P = new Float32Array(w * h), Q = new Float32Array(w * h); for (let i = 0; i < w * h; i += 1) { P[i] = Math.abs(g(p, i * 4) - bp); Q[i] = Math.abs(g(q, i * 4) - bq); }
     const at = (d, u, v) => { const x0 = Math.floor(u), y0 = Math.floor(v), s = u - x0, t = v - y0, f = (m, n) => (m < 0 || n < 0 || m >= w || n >= h ? 0 : d[n * w + m]); return (f(x0, y0) * (1 - s) + f(x0 + 1, y0) * s) * (1 - t) + (f(x0, y0 + 1) * (1 - s) + f(x0 + 1, y0 + 1) * s) * t; };
     let best = null; const go = (cx, cy, step, far) => { for (let dy = -far; dy <= far; dy += 1) for (let dx = -far; dx <= far; dx += 1) { const X = cx + dx * step, Y = cy + dy * step; let e = 0; for (let n = 4; n < h - 4; n += 1) for (let m = 4; m < w - 4; m += 2) { const z = at(P, m + X, n + Y) - Q[n * w + m]; e += z * z; } if (!best || e < best[0]) best = [e, X, Y]; } }; go(0, 0, 1, 3); go(best[1], best[2], 0.25, 3);
-    const top = Math.max(...P), core = [[0, 0, 0], [0, 0, 0]]; let n = 0; for (let i = 0; i < w * h; i += 1) if (P[i] > top * 0.8 && Q[i] > top * 0.7) { n += 1; for (let c = 0; c < 3; c += 1) { core[0][c] += p[i * 4 + c]; core[1][c] += q[i * 4 + c]; } }
+    const top = P.reduce((m, v) => Math.max(m, v), 0), core = [[0, 0, 0], [0, 0, 0]]; let n = 0; for (let i = 0; i < w * h; i += 1) if (P[i] > top * 0.8 && Q[i] > top * 0.7) { n += 1; for (let c = 0; c < 3; c += 1) { core[0][c] += p[i * 4 + c]; core[1][c] += q[i * 4 + c]; } }
     out.push({ t: r.t, dx: best[1], dy: best[2], a: core[0].map((v) => Math.round(v / n)), b: core[1].map((v) => Math.round(v / n)) });
   });
   return out;
 };
 async function pair(b, kind, look, o) {
-  const S = await open(b, Object.assign({ kind, look }, o)); await S.rest();
+  const S = await open(b, Object.assign({ kind, look }, o)); await S.rest(); const dot = S.name === 'choice-dot';
+  if (dot) for (let i = 0; i < 25 && !(await S.ask(() => SHOT.live.kid().selectComponent('#words').has())); i += 1) await S.go(200);   // 圆形句号的示范多演一遍
   const read = () => S.ask(() => { const w = SHOT.live.kid().selectComponent('#words'), q = document.querySelectorAll('.qw.is-on .qw__line'), o0 = document.querySelector('#phone').getBoundingClientRect(); return w && w.has() ? [...q].map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.left - o0.left, y: r.top - o0.top, w: r.width, h: r.height }; }) : []; });
   const L = await read(), after = await S.pic();
   if (!L.length) { await S.page.close(); return { S, L, after }; }
-  await S.ask(() => { const w = SHOT.live.kid().selectComponent('#words'); w.lift(); w.put = () => {}; }); await S.kick(); await S.go(80);
+  await S.ask(() => { const k = SHOT.live.kid(); const w = k.selectComponent('#words'); w.lift(); w.put = () => {}; if (k.scene) { k.scene.g.moving = true; k.scene.cancel(); } }); if (!dot) await S.kick(); await S.go(80);
   const before = await S.pic(), rows = await S.page.evaluate(COMPARE, [before.toString('base64'), after.toString('base64'), L, S.dpr]); await S.page.close();
   return { S, L, before, after, rows };
 }

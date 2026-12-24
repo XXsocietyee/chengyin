@@ -6,6 +6,7 @@ const { colors } = require('../../q-kit/colors.js');
 const { lum } = require('../../q-kit/u.js');
 const { offscreen } = require('../../q-kit/stage.js');
 const { stillScale } = require('../../../core/canvas.js');
+const { middle } = require('../../q-kit/words.js');
 const { Dot } = require('./model.js');
 const { draw, words, ground } = require('./draw.js');
 const { SMALL } = require('../../q-kit/break.js');
@@ -35,7 +36,9 @@ function Scene(o) {
     },
   });
 
-  const line = (w) => ({ t: w.t, x: w.x * k, y: w.y * k, z: w.z * k, lh: w.lh * k, col: w.col, sw: S.hv ? w.z * k * S.hv : 0 });
+  // 交给页面的字：y 是基线，画布里每行写在正中往下 0.04 个字高
+  const mid = middle(S.ff);
+  const line = (w) => ({ t: w.t, x: w.x * k, y: (w.y + w.lh / 2 + w.z * (0.04 + mid)) * k, z: w.z * k, f: S.ff, w: S.w, c: w.col });
   function keys() {
     const on = g.ph === 'play' || g.ph === 'in';
     const L = on ? g.live().map((q) => { const p = g.arm === q ? [195, g.C + g.RH, g.r] : g.pos(q); return { i: q.i, x: (p[0] - p[2]) * k, y: (p[1] - p[2]) * k, d: p[2] * 2 * k, t: q.on ? `已选，${q.t}` : q.t, on: g.arm === q }; }) : [];
@@ -56,7 +59,7 @@ function Scene(o) {
     }
     draw(g, st.ctx);
     if (g.ph === 'play') keys();
-    if (g.ph === 'play' && !S.glow) {            // 灯管的字带光，普通文字做不出来，留在画布上
+    if (g.ph === 'play' && !S.glow && !S.hv && mid !== null) {   // 灯管的字带光、末世的字描粗过，手机上普通文字做不出来，留在画布上
       still = true;
       // 普通文字先摆好，再把画布上的字擦掉，中间不闪空
       o.on('words', words(g).map(line), () => { if (still && !dead) draw(g, st.ctx, false); });

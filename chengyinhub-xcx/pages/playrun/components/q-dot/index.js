@@ -6,7 +6,6 @@ const { toList } = require('../q-shell/contract.js');
 const { Scene } = require('./engine/scene.js');
 
 const keyOf = (d) => `${d.q}|${d.multi ? 1 : ''}|${toList(d.options).map((x) => x.id).join()}`;
-const css = (w) => `left:${w.x.toFixed(1)}px;top:${w.y.toFixed(1)}px;font-size:${w.z.toFixed(1)}px;line-height:${w.lh.toFixed(1)}px;color:${w.col}${w.sw ? `;-webkit-text-stroke:${w.sw.toFixed(1)}px ${w.col}` : ''}`;
 
 Component({
   properties: {
@@ -22,7 +21,7 @@ Component({
     receipt: { type: null, value: null },
     area: { type: null, value: null },
   },
-  data: { alive: false, still: false, lines: [], keys: [], bg: '', ff: '', fw: 600 },
+  data: { alive: false, keys: [], bg: '' },
   observers: { 'show, look, pal, dice, reduced, data, area, phase, receipt': function sync() { this.sync(); } },
   lifetimes: {
     attached() { this.ready = true; this.sync(); },
@@ -48,7 +47,6 @@ Component({
         this.scene = Scene({
           canvas: c.canvas, area, look, pal, dice, reduced, receipt, keep: this.properties.keep, data: Object.assign({}, data, { options: toList(data.options), hints: toList(data.hints) }), on: (n, x, then) => this.on(n, x, then),
         });
-        this.setData({ ff: this.scene.S.ff, fw: this.scene.S.w });
         this.scene.receipt(receipt, phase);
         if (this.want) { this.want = false; this.scene.demo(); }
         this.createSelectorQuery().select('.qd').boundingClientRect((r) => { this.box = r; }).exec();
@@ -57,7 +55,7 @@ Component({
     drop() {
       if (this.scene) this.scene.free();
       this.scene = null;
-      if (this.key) { this.key = ''; if (this.ready) this.setData({ alive: false, still: false, lines: [], keys: [], bg: '' }); }
+      if (this.key) { this.key = ''; if (this.ready) this.setData({ alive: false, keys: [], bg: '' }); }
     },
     on(name, x, then) {
       if (name === 'answer') this.triggerEvent('answer', { answer: x });
@@ -65,7 +63,7 @@ Component({
       else if (name === 'busy') this.triggerEvent('busy', { on: x });
       else if (name === 'ready') this.triggerEvent('ready', { on: !!x, label: x });
       else if (name === 'tone') { this.setData({ bg: x.bg }); this.triggerEvent('tone', x); } else if (name === 'keys') this.setData({ keys: x });
-      else if (name === 'words') { if (x) this.setData({ still: true, lines: x.map((w, k) => ({ k, t: w.t, css: css(w) })) }, then); else this.setData({ still: false }, then); }
+      else if (name === 'words') { const w = this.selectComponent('#words'); if (w && x) w.put(x, then); else if (w) w.lift(); }
       else if (name === 'settle') { if (x.at) this.shoot(x); else this.triggerEvent('settle', x); }
     },
     // 成品图按 3 倍另画一张，字才清楚

@@ -24,6 +24,7 @@ function fakeCanvas(w, h) {
     get(o, k) {
       if (k === 'measureText') return (t) => ({ width: [...t].reduce((n, c) => n + (/[ -~]/.test(c) ? 0.55 : 1), 0) * Number(/([\d.]+)px/.exec(o.font)[1]) });
       if (k === 'getTransform') return undefined;
+      if (k === 'getImageData') return (x, y, a, b) => { const d = new Uint8ClampedArray(a * b * 4); d.fill(255, 0, a * 80); return { data: d }; };
       if (k === 'createImageData') return (a, b) => ({ data: new Uint8ClampedArray(a * b * 4) });
       if (k in o) return o[k];
       return (...a) => { cv.log.push([k, ...a.map(num)].join(' ')); };
@@ -45,6 +46,7 @@ function mount(props) {
   me.setData = (d, then) => { Object.assign(me.data, d); if (then) then(); };
   me.triggerEvent = (n, d) => { me.ev.push([n, d]); if (me.hook) me.hook(n, d); };
   me.createSelectorQuery = () => { const q = { select: () => q, fields: () => q, boundingClientRect: (fn) => { q.fn = () => fn({ left: 0, top: 0, width: 390, height: 844 }); return q; }, exec: (cb) => { if (q.fn) q.fn(); else cb([{ node: me.cv, width: 390, height: 844 }]); } }; return q; };
+  me.selectComponent = () => ({ put(l, then) { me.words = l; then(); }, lift() { me.words = null; } });   // q-words
   me.set = (p) => { Object.assign(me.properties, p); def.observers[Object.keys(def.observers)[0]].call(me); };
   Object.assign(me.properties, props);
   def.lifetimes.attached.call(me);
@@ -90,7 +92,7 @@ const tests = {
   async 从打开到答对() {
     const s = shell();
     await run(1.5);
-    assert.ok(s.q.data.still, '停下来以后换成普通文字');
+    assert.ok(s.q.words, '停下来以后换成普通文字');
     await s.drag('a');
     await run(2);
     assert.deepStrictEqual(s.sent, [{ via: 'kit', action: 'submit', detail: { mode: 'pick', index: 2, optionId: 'a' } }]);
@@ -111,7 +113,7 @@ const tests = {
     assert.strictEqual(s.q.got('settle').length, 1);
     assert.ok(!('at' in s.q.got('settle')[0]));
     assert.deepStrictEqual(s.q.data.keys.map((k) => k.t), ['窗边的灯', '带子里的那句话', '登记簿']);
-    assert.ok(s.q.data.lines.some((l) => l.t === '这个谁都认得'), '末尾的句号由圆来当');
+    assert.ok(s.q.words.some((l) => l.t === '这个谁都认得'), '末尾的句号由圆来当');
     await s.drag('a'); await run(2); s.back(); await run(4);
     assert.strictEqual(s.q.got('settle').length, 2);
     s.close();
@@ -205,16 +207,16 @@ const tests = {
   },
   async 提示写在标题下面() {
     const s = shell(); await run(1.5); s.hint('是听的，不是看的'); await run(1.5);
-    assert.ok(s.q.data.lines.some((l) => l.t.includes('是听的'))); s.close();
+    assert.ok(s.q.words.some((l) => l.t.includes('是听的'))); s.close();
   },
   async 没有对错的题选了就算() {
     const s = shell({}, Object.assign(KIT(), { judge: false })); await run(1.5); await s.drag('b'); await run(1);
     s.q.set({ receipt: Object.assign({}, s.q.properties.receipt, { seq: 1, ok: true, all: true, pick: 'b' }), phase: 'right' }); await run(5);
     assert.ok(s.q.got('settle')[0].image); s.close();
   },
-  async 画布不超过1365_连开连关30次不涨() {
+  async 画布不超过屏幕_连开连关30次不涨() {
     made = [];
-    for (let i = 0; i < 30; i += 1) { const s = shell({ look: i % 2 ? 'survival' : 'stardust' }); await run(0.2); assert.ok(s.q.cv.width <= 1365 && s.q.cv.height <= 1365); s.close(); assert.strictEqual(frames.length, 0); }
+    for (let i = 0; i < 30; i += 1) { const s = shell({ look: i % 2 ? 'survival' : 'stardust' }); await run(0.2); assert.ok(s.q.cv.width <= 780 && s.q.cv.height <= 1688); s.close(); assert.strictEqual(frames.length, 0); }
     assert.ok(made.every((c) => c.width <= 1 && c.height <= 1), '画布和贴图都放掉');
   },
   async 二到六个圆最长的字都在圆里() {
