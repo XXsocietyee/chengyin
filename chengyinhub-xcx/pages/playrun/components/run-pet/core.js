@@ -16,6 +16,7 @@ const { toScreen, toGround } = require('./space.js');
 const CELL = { w: 150, h: 159 }, TALL = 330 * 159 / 508, LIFT = 38 * 159 / 508;
 const BOX = { w: 198, h: 205, x: 99, y: 191 };
 const EASE = { linear: [0, 0, 1, 1], up: [.2, 1.2, .4, 1], glide: [.3, .9, .4, 1], down: [.5, 0, .8, .6], tuck: [.3, 1.2, .4, 1], walk: [.35, 0, .3, 1] };
+const glide = (ms, ease) => `transform ${Math.round(ms)}ms cubic-bezier(${EASE[ease].join(',')})`;   // 身子和气泡走同一段
 const FN = Object.keys(EASE).reduce((o, k) => { o[k] = k === 'linear' ? u => u : bezier(...EASE[k]); return o; }, {});
 const SLEEP = 22000, PAINT = 34, LATE = 1500, AGAIN = 5000;
 const jump = up => [{ at: 0 }, { at: .16, sx: 1.08, sy: .9 }, { at: .48, up: up / TALL, sx: .95, sy: 1.06 }, { at: .82, sx: 1.07, sy: .92 }, { at: 1 }];
@@ -67,10 +68,10 @@ function createPet(o) {
     const e = FN[tw.ease](u), m = k => tw.from[k] + (P[k] - tw.from[k]) * e; return { x: m('x'), y: m('y'), s: m('s'), r: m('r') };
   }
   /* 气泡跟着宠物滑：先摆到宠物现在的地方（差 from-to 那么多），再和它用同样的时间、同样的快慢一起到位 */
-  const ride = (from, to, ms, ease) => o.onView({ ride: from ? `transform:translate(${+(from.x - to.x).toFixed(2)}px,${+(from.y - to.y).toFixed(2)}px);transition:none` : `transform:translate(0px,0px);transition:transform ${ms}ms cubic-bezier(${EASE[ease].join(',')})` });
+  const ride = (from, to, ms, ease) => o.onView({ ride: from ? `transform:translate(${+(from.x - to.x).toFixed(2)}px,${+(from.y - to.y).toFixed(2)}px);transition:none` : `transform:translate(0px,0px);transition:${glide(ms, ease)}` });
   function go(p, ms, ease) {
     const from = P && where(), n = v => +v.toFixed(2); P = p; tw = ms && !reduced && from ? { from, t: now(), ms, ease } : null;
-    o.onView({ move: `transform:translate(${n(p.x)}px,${n(p.y)}px) rotate(${n(p.r)}deg) scale(${+p.s.toFixed(4)});transition:${tw ? `transform ${Math.round(ms)}ms cubic-bezier(${EASE[ease].join(',')})` : 'none'}` });
+    o.onView({ move: `transform:translate(${n(p.x)}px,${n(p.y)}px) rotate(${n(p.r)}deg) scale(${+p.s.toFixed(4)});transition:${tw ? glide(ms, ease) : 'none'}` });
   }
 
   /* ---- 气泡 ---- */
