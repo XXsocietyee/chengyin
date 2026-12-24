@@ -1,32 +1,48 @@
-/* 实心图形：停稳以后一个散点都没有；过线的一个接一个翻面；进来宠物高兴；几样东西互不压着 */
+/* 三颗图形配三个数，下面一根分三段的条：1.6 秒内演完，停稳后没有散点，落定不晃；进来宠物高兴；几样东西互不压着 */
 const test = require('node:test'), A = require('node:assert'), path = require('path');
 const { fakeClock } = require('../../run-open/test/kit/clock.js'), { world } = require('../../run-open/test/kit/mount.js'), { createDuel } = require('../../run-open/test/kit/duel.js');
-const { createPoints } = require('../engine/flow.js'), { createDust, T, BAR, sizeOf, liftOf } = require('../engine/dust.js'), { KS, css } = require('../engine/solid.js'), D = require('../engine/deal.js'), { run } = require('../demo.js');
+const { createPoints } = require('../engine/flow.js'), { BAR, TOP, TALL, pics } = require('../engine/dust.js'), { KS } = require('../engine/solid.js'), { dress } = require('../engine/dress.js'), D = require('../engine/deal.js'), { run } = require('../demo.js');
 const { WORDS } = require('../../../core/pet-words.js'), { layout } = require('../../run-duel/engine/bubble.js'), { createView } = require('../../run-open/engine/view.js');
-const SIZES = [[320, 568], [390, 844], [390, 867]], LOOKS = ['stardust', 'paper', 'survival', 'cyber'];
-function rig(r, over) {
-  const clock = fakeClock(), o = Object.assign({ W: 390, H: 844, reduced: false, pet: 'peng' }, over), cues = [], paints = [], t0 = clock.now();
-  const f = createPoints({ clock, io: { ui() {}, cue: (w, a, g) => cues.push([clock.now() - t0, w, a, g]), feel() {}, act() {}, done() {}, paint: () => paints.push(clock.now()) } });
+const SIZES = [[320, 568], [390, 844], [390, 867]], LOOKS = ['stardust', 'paper', 'survival', 'cyber'], sum = a => a.reduce((x, y) => x + y, 0);
+function rig(r, over, feels) {
+  const clock = fakeClock(), o = Object.assign({ W: 390, H: 844, reduced: false, pet: 'peng' }, over), cues = [], paints = [], acts = [], t0 = clock.now();
+  const f = createPoints({ clock, io: { ui() {}, cue: (w, a, g) => cues.push([clock.now() - t0, w, a, g]), feel: x => feels && feels.push(x), act: (t, q) => acts.push([t, q]), done() {}, paint: () => paints.push(clock.now()) } });
   f.update(Object.assign({ show: true, run: r, data: {}, geo: createDuel({ W: o.W, H: o.H, n: r.start.n }).geo() }, o));
   const free = () => { for (let i = 0; i < 400 && f.state !== 'free'; i++) clock.run(16); return clock.now() - t0; };
-  return { f, clock, cues, paints, free, pet: a => cues.filter(c => c[1] === 'pet' && c[2] === a) };
+  return { f, clock, cues, paints, acts, free, t0, pet: a => cues.filter(c => c[1] === 'pet' && c[2] === a) };
 }
-test('6～20 点：1.6 秒以内全停稳，停稳后光点数是 0，每一个都在；之后不再重画', () => {
+const kinds = r => r.f.dust.bars.map(q => q.k), where = r => JSON.stringify([r.f.dust.bars, r.f.dust.heads.map(h => [h.x, h.y]), r.f.ui.knobs, r.f.ui.cols]);
+test('先后：心、闪电、星一个接一个，数字跟着数上去，条从左往右长，才能拨，才出「出发」；连示范 1.6 秒；停稳后散点为 0', () => {
   for (const [W, H] of SIZES) for (let n = 6; n <= 20; n++) {
-    const r = rig(run({ n }), { W, H }); let most = 0, on = 0; for (let i = 0; i < 40; i++) { r.clock.run(16); most = Math.max(most, r.f.dust.grains.length); const k = r.f.dust.list.filter(q => q.on).length; A.ok(k - on <= 2, '不是一个接一个'); on = k; }
-    A.ok(most > 40); const ms = r.free(); A.ok(ms <= 1600, `${n} 点用了 ${ms}`); A.equal(r.f.dust.grains.length, 0); const L = r.f.dust.list; A.equal(L.length, n); A.ok(L.every(q => q.on && q.w === 1 && q.h === 1 && q.k === q.goal));
-    r.f.down(r.f.ui.knobs[0].x); r.f.up(); r.clock.run(1000); const k = r.paints.length; r.clock.run(3000); A.equal(r.paints.length, k, '停稳了还在重画');
+    const r = rig(run({ n }), { W, H }), first = {}; let most = 0, bar = 0, total = 0;
+    for (let ms = 16; r.f.state !== 'free' && ms < 3000; ms += 16) { r.clock.run(16); const d = r.f.dust; most = Math.max(most, d.grains.length); d.heads.forEach(h => { if (h.on && !first[h.k]) first[h.k] = ms; }); const c = sum(r.f.ui.cols.map(q => q.n)); A.ok(c >= total && c <= n); total = c; const g = sum(d.bars.map(q => q.w)); A.ok(g >= bar - 1e-6); if (g && !bar) A.ok(first.hp, '条先出来了'); bar = g; d.bars.forEach((q, i) => A.ok(!i || q.w <= d.bars[i - 1].w + 1e-6, '不是从左往右')); }
+    const ms = r.clock.now() - r.t0; A.ok(first.hp < first.sta && first.sta < first.luck, JSON.stringify(first)); A.ok(most > 60); A.ok(ms <= 1040, `${n} 点用了 ${ms}`); A.equal(r.f.dust.grains.length, 0); A.equal(total, n); A.equal(r.f.ui.ready, false);
+    let last = 0; for (let t = 0; t < 1500; t += 16) { r.clock.run(16); if (r.f.ui.knobs[0].dx || (n === 20 && r.f.ui.hot && t < 500)) last = r.clock.now() - r.t0; } A.ok(last && last <= 1600, '示范到 ' + last); A.equal(r.f.ui.ready, true);
   }
 });
-test('过线的那一个竖着翻：只压高度，压到最扁才换图，再弹一下，240 毫秒；连着过几个时一个接一个；没有散点', () => {
-  const r = rig(run({ n: 14 })); r.free(); r.f.add('hp'); let ms = 0, low = 1, big = 0, at = 0, was = r.f.dust.list[4].k; A.equal(was, 'sta');
-  for (; ms < 600; ms += 16) { r.clock.run(16); const q = r.f.dust.list[4]; if (q.h < low) low = q.h; big = Math.max(big, q.h); if (q.k !== was && !at) { at = ms; A.ok(q.h < 0.45, '换图时还没侧过来 ' + q.h); } if (!q.turn && ms > 48) break; }
-  A.ok(ms >= 190 && ms <= 270, '翻了 ' + ms); A.ok(low < 0.35 && big > 1.1, low + ' ' + big); A.equal(r.f.dust.list[4].k, 'hp'); A.equal(T.flip, 0.24);
-  const q = rig(run({ n: 14 })); q.free(); q.f.down(q.f.ui.knobs[0].x); q.f.move(q.f.ui.knobs[0].x - 60); const swap = {}; for (let t = 0; t < 700; t += 16) { q.clock.run(16); A.equal(q.f.dust.grains.length, 0); q.f.dust.list.forEach((x, i) => { if (i > 0 && i < 4 && x.k === 'sta' && !(i in swap)) swap[i] = t; }); } A.deepEqual(q.f.value.hp, 1); A.ok(swap[3] < swap[2] && swap[2] < swap[1], JSON.stringify(swap));
+test('拨过一格：交界那格换样，涨的胀、少的缩，都是原地一下；0.35 秒内停死，以后横着一个像素都不动', () => {
+  const r = rig(run({ n: 14 })); r.free(); r.f.add('hp'); let up = 1, down = 1; const x = []; for (let ms = 0; ms < 350; ms += 16) { r.clock.run(16); const [h, s] = r.f.dust.heads; up = Math.max(up, h.s); down = Math.min(down, s.s); x.push(r.f.dust.bars[4].x); }
+  A.ok(up > 1.1 && down < 0.9, up + ' ' + down); A.equal(kinds(r).join(), Array(5).fill('hp').concat(Array(5).fill('sta'), Array(4).fill('luck')).join()); A.ok(x.every((q, i) => !i || q <= x[i - 1] + 1e-9), '冲过头了');
+  const still = where(r); for (let ms = 0; ms < 3000; ms += 16) { r.clock.run(16); A.equal(where(r), still); }
 });
-test('乱拖乱点：停手以后每一个都翻成该是的那样，站在自己的位置上', () => {
+test('到头：把手只让出一点，那一段原地压一下，那边的箭头变淡，另一边亮着；松手就回', () => {
+  const r = rig(run({ n: 14 })); r.free(); const k = () => r.f.ui.knobs[0]; r.f.down(k().x); r.f.move(k().x + 200); A.equal(r.f.value.hp, 5); A.deepEqual([k().l, k().r], [true, false]); A.ok(k().dx <= 4); let low = 1; for (let i = 0; i < 20; i++) { r.clock.run(16); low = Math.min(low, r.f.dust.bars[0].h); A.equal(r.f.dust.bars[8].h, 1); } A.ok(low < 0.9); A.equal(r.f.dust.bars[0].h, 1); r.f.up(); A.equal(k().dx, 0);
+  const q = rig(run({ n: 20 })); q.free(); A.ok(q.f.ui.knobs.every(b => !b.l && !b.r), '二十点哪边都动不了');
+});
+test('乱拖乱点：停手以后每一格都对，三个数跟着', () => {
   let s = 7; const rnd = () => (s = s * 48271 % 2147483647) / 2147483647;
-  for (const n of [6, 13, 19]) { const r = rig(run({ n })); r.free(); for (let i = 0; i < 40; i++) { r.f.down(rnd() * 342); for (let j = 0; j < 4; j++) { r.f.move(rnd() * 342); r.clock.run(16 + Math.floor(rnd() * 90)); } r.f.up(); } r.clock.run(1200); const v = r.f.value, L = D.layout(n, 390); r.f.dust.list.forEach((q, i) => { A.equal(q.k, i < v.hp ? 'hp' : i < v.hp + v.sta ? 'sta' : 'luck'); A.ok(!q.turn && Math.abs(q.x - 24 - L.mid(i, v)) < 0.5); }); }
+  for (const n of [6, 13, 19]) { const r = rig(run({ n })); r.free(); for (let i = 0; i < 40; i++) { r.f.down(rnd() * 342); for (let j = 0; j < 4; j++) { r.f.move(rnd() * 342); r.clock.run(16 + Math.floor(rnd() * 90)); } r.f.up(); } r.clock.run(400); const v = r.f.value, L = D.layout(n, 390); r.f.dust.bars.forEach((q, i) => { A.equal(q.k, i < v.hp ? 'hp' : i < v.hp + v.sta ? 'sta' : 'luck'); A.ok(Math.abs(q.x - 24 - L.mid(i, v)) < 0.01); }); A.deepEqual(r.f.ui.cols.map(c => c.n), KS.map(k => v[k])); }
+});
+test('三颗自己轻轻动：心原地跳、闪电亮、星转一点再回来，都不挪地方；减弱动态一动不动', () => {
+  const r = rig(run({ n: 14 })); r.free(); r.clock.run(1500); const at = r.f.dust.heads.map(h => [h.x, h.y]), see = { s: 0, f: 0, r: 0 }; for (let ms = 0; ms < 8000; ms += 16) { r.clock.run(16); const [h, b, l] = r.f.dust.heads; see.s = Math.max(see.s, h.s); see.f = Math.max(see.f, b.f); see.r = Math.max(see.r, l.r); A.ok(h.s >= 1 && h.s < 1.08 && l.r >= 0 && l.r < 0.25); A.deepEqual(r.f.dust.heads.map(q => [q.x, q.y]), at); } A.ok(see.s > 1.05 && see.f > 0.4 && see.r > 0.2, JSON.stringify(see));
+  const q = rig(run({ n: 14 }), { reduced: true }); q.clock.run(100); const p = q.paints.length, a = JSON.stringify(q.f.dust.heads); q.clock.run(8000); A.equal(q.paints.length, p); A.equal(JSON.stringify(q.f.dust.heads), a);
+});
+test('把手同向晃，停 4 秒再晃一次，一共两次；碰过就再也不晃', () => {
+  const r = rig(run({ n: 14 })); r.free(); const on = []; let last = false; for (let t = 0; t < 20000; t += 16) { r.clock.run(16); const [a, b] = r.f.ui.knobs; A.equal(a.dx, b.dx); const m = !!a.dx; if (m !== last) on.push(t); last = m; }
+  A.equal(on.length, 4, on.join()); A.ok(Math.abs(on[2] - on[1] - 4000) < 120, on.join()); const q = rig(run({ n: 14 })); q.free(); q.f.add('hp'); for (let t = 0; t < 9000; t += 16) { q.clock.run(16); A.ok(!q.f.ui.knobs[0].dx); }
+});
+test('等服务器：东西的位置一点不动，等多久都一样', () => {
+  const r = rig(run({ n: 14 })); r.free(); r.clock.run(600); r.f.add('hp'); r.clock.run(400); r.f.go(); r.clock.run(100); const a = where(r); for (let ms = 0; ms < 3000; ms += 16) { r.clock.run(16); A.equal(where(r), a); }
 });
 test('进来：说那一句，拍手跳一下再看着你说话；没过也一样，从不难过；快进不剪短它', () => {
   for (const pet of Object.keys(WORDS.deal)) for (const o of [{ n: 14 }, { n: 3, ok: false }]) {
@@ -34,25 +50,41 @@ test('进来：说那一句，拍手跳一下再看着你说话；没过也一�
     const q = rig(run(o), { pet, reduced: true }); A.deepEqual(q.pet('act').map(c => c[3][0]), ['cheer']); A.equal(q.pet('say')[0][3][0], WORDS.deal[pet]);
   }
 });
-test('到齐以后两根把手同向晃一次，停 4 秒再晃；「出发」在能拖以后', () => {
-  const r = rig(run({ n: 14 })); r.free(); A.equal(r.f.ui.ready, false); const on = []; let last = false; for (let t = 0; t < 12000; t += 16) { r.clock.run(16); const [a, b] = r.f.ui.knobs; A.equal(a.dx, b.dx); A.ok(Math.abs(a.dx) <= 7); const m = !!a.dx; if (m !== last) on.push(t); last = m; }
-  A.ok(on[0] < 300 && on[1] - on[0] < 1000); A.ok(Math.abs(on[2] - on[1] - 4000) < 120, on.join()); A.equal(r.f.ui.ready, true);
+test('生命叫 HP；作者起过名字的照作者的，补的默认名不算', () => {
+  const n = hp => rig(run({ n: 14 }), { data: hp === undefined ? {} : { hp } }).f.ui.cols[0].name; A.deepEqual([n(), n(''), n('生命'), n('生命值'), n('灯油')], ['HP', 'HP', 'HP', 'HP', '灯油']);
 });
-test('再进来直接摆好以后，拨一下照样翻、照样重画', () => {
-  const r = rig(run({ n: 14 }), { geo: null }); A.equal(r.f.state, 'free'); A.equal(r.f.dust.grains.length, 0); r.clock.run(1500); const k = r.paints.length; r.f.add('hp'); r.clock.run(100); A.ok(r.f.dust.list.some(q => q.turn)); r.clock.run(600); A.ok(r.paints.length > k + 8); A.equal(r.f.dust.list[4].k, 'hp');
+test('再进来直接摆好以后，拨一下照样动、照样画', () => {
+  const r = rig(run({ n: 14 }), { geo: null }); A.equal(r.f.state, 'free'); A.equal(r.f.dust.grains.length, 0); r.clock.run(1500); const k = r.paints.length; r.f.add('hp'); r.clock.run(400); A.ok(r.paints.length > k + 8); A.equal(kinds(r)[4], 'hp');
 });
-test('没有画布：普通视图是同一批实心图形，位置、翻面都跟着走', async () => {
+test('没有画布：普通视图是同一批图形和条，跟着一起动', async () => {
   const w = world({ noCanvas: true }), m = w.mount(path.join(__dirname, '..'), { show: true, run: run({ n: 14 }), look: 'paper' }); try {
-    await w.T.go(2400); A.equal(m.data.flat, true); A.equal(m.data.cells.length, 14); const h = () => m.data.cells.map(c => +c.css.match(/scale\([\d.]+,([\d.]+)\)/)[1]); A.ok(h().every(x => x === 1)); m.call('onAdd', { currentTarget: { dataset: { k: 'hp' } } }); let low = 1; for (let i = 0; i < 20; i++) { await w.T.go(16); low = Math.min(low, ...h()); } A.ok(low < 0.4); A.equal(m.data.cells[4].k, 'hp'); m.detach();
+    await w.T.go(2400); A.equal(m.data.flat, true); const k = () => m.data.parts.filter(q => /^b/.test(q.id)).map(q => q.k); A.equal(m.data.parts.length, 17); A.ok(m.data.parts.every(q => m.data.pics[q.k] && !/NaN|undefined/.test(q.css))); A.equal(k()[4], 'b-sta'); m.call('onAdd', { currentTarget: { dataset: { k: 'hp' } } }); await w.T.go(300); A.equal(k()[4], 'b-hp'); m.detach();
   } finally { w.end(); }
 });
-test('四套材质两两不同，普通视图那份只用画得出的写法', () => {
-  for (const light of [false, true]) for (const k of KS) { const all = LOOKS.map(l => css(k, l, light)); A.equal(new Set(all).size, 4); all.forEach(s => { A.ok(!/NaN|undefined|gradient|clip|filter|#/i.test(s)); A.equal((s.match(/"/g) || []).length, 2); }); }
+test('四套材质两两不同；条和把手不描边；普通视图那份只用画得出的写法', () => {
+  for (const pal of ['default', 'white']) { const all = LOOKS.map(l => { const d = dress(l, pal); return { ...pics(l, d.light), hand: d.hand }; }); Object.keys(all[0]).forEach(k => { A.equal(new Set(all.map(p => p[k])).size, 4, k); all.forEach(p => { A.ok(!/NaN|undefined|gradient|clip|filter|#/i.test(p[k])); A.equal((p[k].match(/"/g) || []).length, 2); if (/^b-/.test(k)) A.ok(!/stroke=/.test(p[k])); }); }); }
 });
-test('三个尺寸：气泡、宠物、数字、图形、按钮从上到下排着，谁也不压谁', () => {
+test('三个尺寸：气泡、宠物、数字、条、按钮从上到下排着；三列之间、把手和两边的格也不压着', () => {
   for (const [W, H] of SIZES) for (const pet of Object.keys(WORDS.deal)) for (let n = 6; n <= 20; n++) {
-    const v = createView({ W, H }), stood = rig(run({ n }), { W, H, reduced: true }).pet('place').pop()[3][0], foot = v.proj(stood.d, 0, 0, { dz: 1.2, dx: 0 }).y, near = (foot - v.Y(0.1)) / (v.Y(0.96) - v.Y(0.1)), head = foot - 530 * H / 844 * near, bub = layout(WORDS.deal[pet], { W, bottom: Math.round((head - 12) / 4) * 4, top: 0 });
-    const bar = H - 34 - 64 - 22 - BAR, num = bar - 8 - 86, L = D.layout(n, W), g = sizeOf(L.u) / 2; A.ok(bub.y >= 0 && bub.y + bub.h <= head, '气泡'); A.ok(foot < num, `宠物踩到数字 ${W}×${H} ${foot} ${num}`); A.ok(BAR / 2 + liftOf(1, L.u) + g < BAR + 22 && BAR / 2 - liftOf(1, L.u) - g > -8, '图形');
-    const c = Array.from({ length: n }, (_, i) => [L.mid(i, D.first(null, n, { hp: 5, sta: 10, luck: 5 })), liftOf(i, L.u)]), K = L.knobs(D.first(null, n, { hp: 5, sta: 10, luck: 5 })); c.forEach(([x], i) => { A.ok(x - g > -10 && x + g < L.w + 10); K.forEach(k => A.ok(Math.abs(x - k) - g > 7, '压着把手')); if (i) A.ok(Math.hypot(x - c[i - 1][0], c[i][1] - c[i - 1][1]) >= g * 1.9, '叠在一起'); });
+    const v = createView({ W, H }), r = rig(run({ n }), { W, H, reduced: true }), foot = v.proj(r.pet('place').pop()[3][0].d, 0, 0, { dz: 1.2, dx: 0 }).y, near = (foot - v.Y(0.1)) / (v.Y(0.96) - v.Y(0.1)), head = foot - 530 * H / 844 * near, bub = layout(WORDS.deal[pet], { W, bottom: Math.round((head - 12) / 4) * 4, top: 0 });
+    const top = H - 34 - 64 - 22 - BAR, num = top - TOP, L = D.layout(n, W), icon = L.icon / 2; A.ok(bub.y >= 0 && bub.y + bub.h <= head, '气泡'); A.ok(foot < num, `宠物踩到数字 ${W}×${H} ${foot} ${num}`); A.ok(r.f.dust.heads.every(h => h.y - icon * 1.15 > num - 4 && h.y + icon * 1.15 < num + 60 && h.x - icon >= 0 && h.x + icon <= W)); A.ok(TALL <= BAR);
+    for (let hp = 1; hp <= 5; hp++) for (let luck = 0; luck <= 5; luck++) { const s = { hp, sta: n - hp - luck, luck }; if (s.sta < 1 || s.sta > 10) continue; const h = L.heads(s); h.forEach((q, i) => A.ok(q.c - q.w / 2 >= -0.1 && q.c + q.w / 2 <= L.w + 0.1 && (!i || q.c - q.w / 2 - h[i - 1].c - h[i - 1].w / 2 >= 13.9), JSON.stringify([W, s]))); const K = L.knobs(s); for (let i = 0; i < n; i++) K.forEach(k => A.ok(Math.abs(L.mid(i, s) - k) - L.u / 2 >= 15.9, '把手压着格')); }
   }
+});
+test('大数字不描边，亮底那几种上都有 3 倍对比；幸运是 0 时星还在、暗着不动', () => {
+  const C = require('../../../skins/color.js'), { SKY, low } = require('../../run-open/engine/tone.js'), { mix } = require('../engine/solid.js'); A.ok(!/text-shadow|text-stroke/.test(require('node:fs').readFileSync(path.join(__dirname, '../index.wxss'), 'utf8')));
+  for (const l of LOOKS) for (const p of Object.keys(SKY[l]).filter(q => dress(l, q).light)) KS.forEach(k => { const bg = mix(SKY[l][p], '#080e18', low(l, p)), c = dress(l, p).vars.match(new RegExp(`--rp-${k}:(#\\w{6})`))[1]; A.ok(C.contrast(c, bg) >= 3, `${l} ${p} ${k} ${c} ${C.contrast(c, bg).toFixed(2)}`); });
+  const r = rig(run({ n: 14 })); r.free(); r.f.down(r.f.ui.knobs[1].x); r.f.move(342); r.f.up(); A.equal(r.f.value.luck, 0); r.clock.run(400); for (let i = 0; i < 300; i++) { r.clock.run(16); A.equal(r.f.dust.heads[2].r, 0); } A.equal(r.f.ui.cols[2].zero, true); A.equal(r.f.dust.heads[2].on, true);
+});
+test('拖 60 格：只有点数变了才 setData；把手一格不差跟着手，松手才滑到格上；按下 0.1 秒内胀起来', async () => {
+  const w = world(), m = w.mount(path.join(__dirname, '..'), { show: true, run: run({ n: 14 }), look: 'paper' }), at = x => ({ touches: [{ clientX: 24 + x, clientY: 0 }] }); await w.T.go(2400); A.equal(m.data.flat, false);
+  const f = m.c._flow, k = f.ui.knobs[0].x, n0 = m.c.sets; let was = f.value.hp, changes = 0; m.call('onDown', at(k)); await w.T.go(100); A.ok(f.dust.grips[0].p === 1, '按下没反应');
+  for (let i = 1; i <= 60; i++) { const x = k - 60 * Math.sin(i / 60 * Math.PI) + 8; m.call('onMove', at(x)); if (f.value.hp !== was) { was = f.value.hp; changes++; } A.ok(Math.abs(f.dust.grips[0].x - x) < 0.01, `第 ${i} 格没跟上`); await w.T.go(16); }
+  m.call('onUp'); await w.T.go(400); A.ok(changes >= 4); A.ok(m.c.sets - n0 <= changes + 2, `${m.c.sets - n0} 次，点数变了 ${changes} 次`); A.ok(Math.abs(f.dust.grips[0].x - f.ui.knobs[0].x) < 0.01); m.detach(); w.end();
+});
+test('「出发」当场有反应，再点不重发、轻轻应一下；没交成写「再试一次」，拨好的还在', () => {
+  const feels = [], r = rig(run({ n: 14 }), {}, feels); r.free(); r.clock.run(600); r.f.add('hp'); const v = r.f.value; feels.length = 0; r.f.go(); A.equal(r.f.ui.sent, true); r.f.go(); r.f.go(); A.deepEqual(feels, ['press', 'drag', 'drag']); A.equal(r.acts.filter(a => a[0] === 'points').length, 1); r.f.fail(); A.equal(r.f.ui.go, '再试一次'); A.equal(r.f.ui.ready, true); A.deepEqual(r.f.value, v);
+});
+test('每个能点的都有按下的样子', () => {
+  const x = require('node:fs').readFileSync(path.join(__dirname, '../index.wxml'), 'utf8'); (x.match(/<view[^>]*bindtap=[^>]*>/g) || []).forEach(t => A.ok(/hover-class=/.test(t), t.slice(0, 60)));
 });

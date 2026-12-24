@@ -54,23 +54,35 @@ const SPEC = {
   luck: [['M', 11.8, 5], ['L', 10, 9.4], ['L', 5.6, 9.75], ['L', 6.9, 10.9], ['L', 11, 10.4], ['Z']],
 };
 const DOT = [['M', 6.6, 12.6], ['C', 7.2, 12.6, 7.4, 13.5, 7, 13.7], ['C', 6.5, 13.8, 6.1, 12.8, 6.6, 12.6], ['Z']];
-const stack = (k, look, light) => { const t = GEM[k]; return (MAKE[look] || MAKE.stardust)(t[0], t[1], !!light, k); };
-const path = (k, l) => (l.d === 'spec' ? SPEC[k] : l.d === 'dot' ? DOT : l.d || SHAPE[k].d), fit = k => LONG / SHAPE[k].s;      // 三样一样大
+const layers = (c, hi, look, light, k) => (MAKE[look] || MAKE.stardust)(c, hi, !!light, k), stack = (k, look, light) => layers(GEM[k][0], GEM[k][1], look, light, k);
+/* 三样图形，还有条里的一格、把手：同一叠图层换个轮廓。fit 让三样一样大；fx 把里面的小磨痕按宽窄收一收 */
+const FORM = KS.reduce((a, k) => { const S = SHAPE[k]; a[k] = { x: S.x, y: S.y, d: S.d, spec: SPEC[k], dot: DOT, fit: LONG / S.s, fx: 1 }; return a; }, {});
+/** 圆角的块，w、h 是几格宽、几格高，r 圆角 */
+function block(w, h, r) {
+  const l = -w / 2, t = -h / 2, q = r * 0.45, box = (l, t, w, h, r) => [['M', l + r, t], ['L', l + w - r, t], ['C', l + w - q, t, l + w, t + q, l + w, t + r], ['L', l + w, t + h - r], ['C', l + w, t + h - q, l + w - q, t + h, l + w - r, t + h], ['L', l + r, t + h], ['C', l + q, t + h, l, t + h - q, l, t + h - r], ['L', l, t + r], ['C', l, t + q, l + q, t, l + r, t], ['Z']];
+  const f = Math.min(1, w / LONG), g = f * 0.6; return { x: 0, y: 0, d: box(l, t, w, h, r), spec: [['M', l + r, t + g], ['L', l + w - r, t + g], ['L', l + w - r - g, t + g * 2.4], ['L', l + r, t + g * 2.4], ['Z']], fit: 1, fx: f, w, h };
+}
+/* 磨痕写在 24 格里；块的中心是 0，挪过去、收窄 */
+const path = (F, l) => (!l.d ? F.d : typeof l.d === 'string' ? F[l.d] : F.x ? l.d : l.d.map(q => [q[0], ...q.slice(1).map(v => (v - 12) * F.fx)]));
 
-/** 画一张小图，px 是它的边长（一像素就是一像素）。make(w, h) 要一块小画布 */
-function stamp(make, k, look, light, px) {
-  const q = make(px, px), c = q.getContext('2d'), S = SHAPE[k], g = px / BOX; c.lineJoin = c.lineCap = 'round';
-  stack(k, look, light).forEach(l => {
-    const z = (l.z || 1) * fit(k); c.setTransform(g * z, 0, 0, g * z, px / 2 + (l.x || 0) * g, px / 2 + (l.y || 0) * g); c.translate(-S.x, -S.y); trace(c, k, path(k, l)); c.globalAlpha = l.a == null ? 1 : l.a;
-    let f = l.c; if (l.to) { f = c.createLinearGradient(0, S.y - LONG / 2, 0, S.y + LONG / 2); (Array.isArray(l.to) ? l.to : [[0, l.c], [1, l.to]]).forEach(v => f.addColorStop(v[0], v[1])); }
+/* 横竖各缩多少。块是长的，按比例缩会一头厚一头薄，所以四边收进去一样多 */
+const thin = (F, l) => { const z = l.z || 1; return F.w ? [F.w, F.h].map(v => 1 - LONG * (1 - z) * 0.5 * F.fx / v) : [z * F.fit, z * F.fit]; };
+/** 画一张小图：F 轮廓，list 图层，w、h 多少像素，g 一格几像素。make(w, h) 要一块小画布 */
+function print(make, F, list, w, h, g) {
+  const q = make(w, h), c = q.getContext('2d'); c.lineJoin = c.lineCap = 'round';
+  list.forEach(l => {
+    const [z, zy] = thin(F, l); c.setTransform(g * z, 0, 0, g * zy, w / 2 + (l.x || 0) * F.fx * g, h / 2 + (l.y || 0) * g); c.translate(-F.x, -F.y); trace(c, path(F, l)); c.globalAlpha = l.a == null ? 1 : l.a;
+    let f = l.c; if (l.to) { f = c.createLinearGradient(0, F.y - LONG / 2, 0, F.y + LONG / 2); (Array.isArray(l.to) ? l.to : [[0, l.c], [1, l.to]]).forEach(v => f.addColorStop(v[0], v[1])); }
     if (l.w) { c.strokeStyle = f; c.lineWidth = l.w / z; c.stroke(); } else { c.fillStyle = f; c.fill(); }
   });
   return q;
 }
-/** 同一叠写成背景图，给普通视图用。不写渐变 */
-function css(k, look, light) {
-  const S = SHAPE[k], n = v => Math.round(v * 100) / 100, D = d => d.map(q => q[0] + q.slice(1).map(n).join(' ')).join('');
-  const body = stack(k, look, light).map(l => { const z = n((l.z || 1) * fit(k)), a = l.a == null ? 1 : l.a, c = !l.to ? l.c : Array.isArray(l.to) ? l.to[1][1] : mix(l.c, l.to, 0.4); return `<path d='${D(path(k, l))}' transform='translate(${n(S.x * (1 - z) + (l.x || 0))} ${n(S.y * (1 - z) + (l.y || 0))}) scale(${z})' ${l.w ? `fill='none' stroke='${c}' stroke-width='${n(l.w / z)}' stroke-opacity='${a}'` : `fill='${c}' fill-opacity='${a}'`}/>`; }).join('');
-  return `background-image:url("data:image/svg+xml,${`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${n(S.x - BOX / 2)} ${n(S.y - BOX / 2)} ${BOX} ${BOX}' stroke-linejoin='round' stroke-linecap='round'>${body}</svg>`.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/#/g, '%23')}")`;
+/** 同一叠写成背景图，给普通视图用。不写渐变。w、h 是框几格宽、几格高 */
+function svg(F, list, w, h) {
+  const n = v => Math.round(v * 100) / 100, D = d => d.map(q => q[0] + q.slice(1).map(n).join(' ')).join('');
+  const body = list.map(l => { const [z, zy] = thin(F, l).map(n), a = n(l.a == null ? 1 : l.a), c = !l.to ? l.c : Array.isArray(l.to) ? l.to[1][1] : mix(l.c, l.to, 0.4); return `<path d='${D(path(F, l))}' transform='translate(${n(F.x * (1 - z) + (l.x || 0) * F.fx)} ${n(F.y * (1 - zy) + (l.y || 0))}) scale(${z} ${zy})' ${l.w ? `fill='none' stroke='${c}' stroke-width='${n(l.w / z)}' stroke-opacity='${a}'` : `fill='${c}' fill-opacity='${a}'`}/>`; }).join('');
+  return `background-image:url("data:image/svg+xml,${`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${n(F.x - w / 2)} ${n(F.y - h / 2)} ${n(w)} ${n(h)}' preserveAspectRatio='none' stroke-linejoin='round' stroke-linecap='round'>${body}</svg>`.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/#/g, '%23')}")`;
 }
-module.exports = { KS, TINT, BOX, LONG, stamp, css };
+const stamp = (make, k, look, light, px) => print(make, FORM[k], stack(k, look, light), px, px, px / BOX);
+const css = (k, look, light) => svg(FORM[k], stack(k, look, light), BOX, BOX);
+module.exports = { KS, TINT, BOX, LONG, mix, stamp, css, stack, layers, block, print, svg };
