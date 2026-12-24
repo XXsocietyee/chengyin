@@ -192,7 +192,8 @@ function createOpen(o) {
     const put = (...a) => set({ mode: 'tuck', paper: card(...a) });
     // 塞到身子后面：原型是真的插进身子里，两三格之内从左边吃到只剩一角，再全没。普通视图挡不住，就照样把纸裁窄，不淡
     const stow = u => { const k = ease(u), c = Math.max(0, Math.min(1, (k - 0.36) / 0.18)); return card(-1.2 + 2.6 * k, -4.9 + 4.7 * k, 6.4 - 5 * k, k * 1.1, 1 - 0.35 * k, c * 0.7, c * 0.3); };
-    L.tween(520, u => { const k = 1 - Math.pow(1 - Math.min(1, u * 1.6), 3); put(-1.2, -4.9, 5 + 1.4 * k, 0.16 * (1 - k), Math.max(0.01, Math.min(1, u * 5))); }, () => {   // 举到眼前停住，不来回晃
+    let n = 0;
+    L.tween(520, u => { const k = 1 - Math.pow(1 - Math.min(1, u * 4), 3), w = Math.max(0, (u - 0.16) / 0.84), a = Math.sin(w * 4 * Math.PI) * (1 - w * w * w); put(-1.2, -4.9 + a * 0.25, 5 + 1.4 * k + Math.abs(a) * 0.3, 0.16 * (1 - k) + a * 0.3, Math.max(0.01, Math.min(1, u * 5))); if (w * 4 > n) { n++; if (n % 2) cue('pet', 'squash', -1.4); } }, () => {   // 举起来，左右晃两下，摆正了再塞
       cue('pet', 'act', 'sniff', 500);
       // 塞完、坐扁了，才分点；扬起的尘交给 run-points 接着散，没人接就自己散完
       L.tween(handoff.STOW, u => set({ paper: stow(u) }), () => {
