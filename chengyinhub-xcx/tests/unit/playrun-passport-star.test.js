@@ -1,11 +1,12 @@
 'use strict';
-// 星尘那本自己的数和算式：几点到哪、清点怎么摆、道具和骰子在不在页里。画出来像不像在 artifacts-passport/b 里比
+// 星尘、城市两本自己的数和算式：几点到哪、清点怎么摆、道具和骰子在不在页里。画出来像不像在 artifacts-passport/b 里比
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const DIR = path.resolve(__dirname, '../../pages/playrun/components/run-passport');
 const S = require(path.join(DIR, 'stardust.js'));
+const M = require(path.join(DIR, 'stardust-move.js'));
 const B = require(path.join(DIR, 'stardust-bag.js'));
 const { LATHE } = require(path.join(DIR, 'stardust-gl.js'));
 const { FS, VS } = require(path.join(DIR, 'stardust-fs.js'));
@@ -28,10 +29,10 @@ test('掀开：从合着到摊开只掀一次，落平以后不再动，照片�
 });
 
 test('落下：越落越快，碰到桌面那一刻正好到底，只在桌面上弹一下', () => {
-  const h = [0, 200, 400, 600].map((t) => S.drop(t)[3]);
+  const h = [0, 200, 400, 600].map((t) => M.drop(t)[3]);
   assert.ok(h[0] - h[1] < h[1] - h[2] && h[1] - h[2] < h[2] - h[3]);
-  assert.equal(S.drop(T.pass.land)[3], 0);
-  assert.deepEqual(S.drop(T.pass.open[0]).slice(0, 2).map(Math.abs), [0, 0]);
+  assert.equal(M.drop(T.pass.land)[3], 0);
+  assert.deepEqual(M.drop(T.pass.open[0]).slice(0, 2).map(Math.abs), [0, 0]);
 });
 
 test('盖章：没碰到纸不出印，碰到那一刻印模贴着纸、箔最亮；表里有星尘自己的两拍就用它', () => {
@@ -50,7 +51,7 @@ test('盖章：没碰到纸不出印，碰到那一刻印模贴着纸、箔最�
 
 test('合上：封面盖到底，书最后停在票的后面', () => {
   for (const [w, h] of [[390, 844], [320, 568]]) {
-    const z = measure(w, h), F = fit(z), k = S.ticket(w, h);
+    const z = measure(w, h), F = fit(z), k = M.ticket(w, h);
     assert.equal(S.closing(0, z, F).a, LIFT);
     assert.ok(Math.abs(S.closing(T.home.shut, z, F).a - 180) < 1e-9);
     const e = S.closing(T.home.go[1], z, F);
@@ -60,7 +61,7 @@ test('合上：封面盖到底，书最后停在票的后面', () => {
 });
 
 test('同一个时刻算出来一模一样，可以倒着拨', () => {
-  const one = (t) => JSON.stringify([S.opening(t), S.pressing(t), S.drop(t), S.closing(t, Z, fit(Z))]);
+  const one = (t) => JSON.stringify([S.opening(t), S.pressing(t), M.drop(t), S.closing(t, Z, fit(Z))]);
   const a = [100, 700, 1500].map(one);
   assert.deepEqual([1500, 700, 100].map(one).reverse(), a);
 });
@@ -108,4 +109,44 @@ test('着色器：一次最多用两张贴图，用到的变量在手机的下�
     assert.ok(n < 128, `${k} ${n}`);
   }
   assert.ok(LATHE.filter((q) => q[2]).length < 20, '整片的层数少，才不会一格画好几遍屏幕');
+});
+
+/* ---------- 城市 ---------- */
+const C = require(path.join(DIR, 'city.js'));
+const CB = require(path.join(DIR, 'city-bag.js'));
+const CG = require(path.join(DIR, 'city-gl.js'));
+
+test('城市：掀开接在落下后面，停住的时候章还没来', () => {
+  assert.deepEqual([C.opening(0).q, C.opening(0).dy], [0, 0]);
+  const p = C.opening(1);
+  assert.ok(Math.abs(p.q - 1) < 1e-6 && p.tool === 0 && p.seal === 0);
+  assert.ok(p.slip.every((v) => v === 0));
+});
+
+test('城市：碰到纸才有印，表上说章走了就真的走了，最后停在原来那个样子', () => {
+  const { hit, gone, ms } = T.press;
+  assert.equal(C.pressing(hit - 1).seal, 0);
+  assert.equal(C.pressing(hit).seal, 1);
+  assert.ok(C.pressing(gone - 40).tool > 0 && C.pressing(gone).tool === 0);
+  assert.deepEqual(C.pressing(ms), { ...CG.rest, pop: undefined });
+});
+
+test('城市：清点的东西都在页里、都在结束前落完；没有的不占位子', () => {
+  const full = CB.layout({ trip, stops: eight, clues: ['带子走到头，又自己倒了回去'], items: [{ image }, { image }] }, Z, 7);
+  assert.equal(full.list.length, 14);
+  assert.ok(full.list.every((q) => q.x >= -1 && q.x + q.w <= Z.W + 1 && q.y + q.h <= Z.H + 1));
+  assert.ok(full.list.every((q) => q.at + 270 + T.tally.items[0] - CB.FROM <= T.tally.items[1]));
+  const few = CB.layout({ trip, stops: [{ image }, { image }] }, Z, 7);
+  assert.deepEqual(few.list.map((q) => q.id), ['stop-0', 'stop-1', 'die-0', 'die-1', 'die-2']);
+  for (const { title } of [full, few]) { // 站点图不全，也要把站数完再数别的
+    const said = Array.from({ length: 200 }, (_, i) => title(i * 10));
+    assert.ok(said.some((t) => /^8 张车票.1\.5 公里$/.test(t)) && said.includes('3 颗骰子'));
+  }
+});
+
+test('两本给出来的手感名字都认得，时刻都在自己那一段里', () => {
+  const { TABLE } = require('../../pages/playrun/core/haptic.js');
+  for (const cues of [S.cues(), C.cues()]) {
+    for (const [name, list] of Object.entries(cues)) assert.ok(list.every(([t, feel]) => t >= 0 && t <= T[name].ms && (!TABLE || TABLE[feel])), name);
+  }
 });

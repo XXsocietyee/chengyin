@@ -93,6 +93,8 @@ function grid(n, w, h, G, W) {
   for (let c = 1; c <= n; c += 1) { const q = Math.ceil(n / c), a = Math.min((w - G * (c - 1)) / c, (h - G * (q - 1)) / q / 1.14, W * .3); if (!best || a > best.a + .5) best = { a, c, q }; }
   return best;
 }
+// 数着数着的那一行字：没轮到的时候是空的，由外面写原来的标题
+const title = (beats, till) => (t) => { if (t >= till + 160) return ''; let s = ''; for (const [a, m, d, say] of beats) if (t >= a) s = say(Math.min(m, 1 + Math.floor((t - a) / d))); return s; };
 /* 每样东西 {id, name, up, w, h, x, y 左上角, rot 度, at 什么时候落, paint(D) 给画布, pins, with 跟着谁走}
    stops: [{name, image}]，clues: [字]，items: [{name, image}]，image 是读好的图 */
 function layout({ trip, stops, clues = [], items = [] }, { W, H }, seed) {
@@ -119,9 +121,7 @@ function layout({ trip, stops, clues = [], items = [] }, { W, H }, seed) {
     const b = h - (top ? th + G : 0), m = its.length, a = Math.min((w - G * (m - 1)) / m, b), gx = m > 1 ? Math.min((w - a * m) / (m - 1), a * .4) : 0, x0 = (W - a * m - gx * (m - 1)) / 2; beat(at, m, 80, (i) => `${i} 件道具`);
     its.forEach((e, i) => put(`item-${i}`, e.name || '道具', false, a, b, x0 + i * (a + gx), H - P - b, tilt(1.8), at + i * 80, (make, D) => { const src = etch(make, e.image, a * D, b * D), c = plate(make, src, a, b, W, D, seed + 20 + i); src.width = src.height = 1; return c; }, [[0, -b / 2 + z * .42]]));
   }
-  // 数着数着的那一行字：没轮到的时候是空的，由外面写原来的标题
-  const title = (t) => { if (t >= TILL + 160) return ''; let s = ''; for (const [a, m, d, say] of beats) if (t >= a) s = say(Math.min(m, 1 + Math.floor((t - a) / d))); return s; };
-  return { list, title };
+  return { list, title: title(beats, TILL) };
 }
 // 画出来：每样给 {c 画布, pad 影子往外让多少, x, y 正中, r 弧度}，钉子单算一样，跟着自己那块板
 function fill(list, make, D, rest) {
@@ -136,4 +136,4 @@ function fill(list, make, D, rest) {
 }
 const large = (q, make) => { const D = Math.min(BIG / q.w, BIG * 1.3 / q.h); return { canvas: q.paint(make, D), w: q.w, h: q.h }; };
 
-module.exports = { layout, fill, large, hexa, lines, setClue, FROM, TILL };
+module.exports = { layout, fill, large, hexa, cast, lines, title, setClue, FROM, TILL };

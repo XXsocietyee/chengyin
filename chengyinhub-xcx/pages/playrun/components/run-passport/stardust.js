@@ -1,21 +1,19 @@
 // 星尘那本从头到尾：画好贴图、交给 WebGL、按毫秒出每一格。接口在 BOOK.md，不碰 wx。
-// 动作的曲线从网页 book-stardust.js 的 at、tune，book.js 的 fall、lie、tally、home，book-bg.js 的 drop 搬来；几点开始、几点停只读 times.js
-const { LIFT, RAD, clamp, mix, smooth, measure, fit, pose, seedOf } = require('./kit.js');
+// 动作的曲线从网页 book-stardust.js 的 at、tune 搬来，几本一样的在 stardust-move.js；几点开始、几点停只读 times.js
+const { SHOT, LIFT, RAD, mix, smooth, measure, fit, seedOf } = require('./kit.js');
+const move = require('./stardust-move.js');
 const { paint, plate } = require('./stardust-paint.js');
 const { layout, fill, large, FROM } = require('./stardust-bag.js');
 const { engine, shoot, hold, quick, lit, lower, flying, bits, stamp } = require('./stardust-gl.js');
-const { SHOT } = require('./kit.js');
 const TONE = require('../../skins/passport-stardust.js');
 const { MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
 const T = require('./times.js');
 
+const { FLAT, u01, out3, lift } = move;
 const REST = { v: 1, a: LIFT, sweep: .30, shine: .62, inked: 1 };          // 摊开停着
-const FLAT = 180 - LIFT - .6;                                              // 翻过去的纸落平是几度
 const OVER = { low: 1, leaves: [{ i: 0, t: FLAT, k: 0 }] };                // 停在第二个跨页
 const PLAY = 2400;                                                         // 掀开那条曲线原来走这么多毫秒
-const u01 = (t, a, b) => clamp((t - a) / (b - a)), out3 = (u) => 1 - (1 - u) ** 3, io = (u) => (u < .5 ? 4 * u * u * u : 1 - (2 - 2 * u) ** 3 / 2);
 const soft = (u) => u * u * u * (u * (u * 6 - 15) + 10);
-const lift = (u) => (u < .5 ? 4 * u * u * u : 1 - (2 - 2 * u) ** 2.6 / 2); // 纸：慢慢揭起来，中间快，落平前收住
 // 钢印比木章晚一点。times.js 里有自己的两拍就用自己的
 const beats = () => (T.press.look && T.press.look.stardust) || T.press;
 
@@ -30,17 +28,6 @@ function opening(t) {
     sweep: (first ? mix(1.05, -.62, smooth(0, 1, e(0, 860))) : mix(1.45, REST.sweep, q * q * (3 - 2 * q))) - .06, shine: first ? .95 : mix(1, REST.shine, smooth(.55, 1, q)),
   };
 }
-// 从半空落下来：影子一直在它要落的地方，越来越小、越来越实；碰到桌面顿一下。[x, y, 弧度, 高]
-function drop(t) {
-  const { shade, land } = T.pass, u = u01(t, shade, land), v = 1 - u * u, g = t - land;
-  return [-250 * v, -500 * v, -.16 * v + (g > 0 ? .006 * Math.exp(-g / 40) * Math.sin(g / 14) : 0), g > 0 ? (g < 90 ? 4.5 * Math.sin(g / 90 * Math.PI) : 0) : 600 * v];
-}
-const jolt = (t, a, h) => (t > a ? Math.exp(-(t - a) / h) : 0);
-function falling(t, shut, Z, F) {
-  const q = drop(t), P0 = pose(0, 0, Z), c = Math.cos(q[2]), s = Math.sin(q[2]), R = P0.R.map((r) => [r[0] * c + r[1] * s, -r[0] * s + r[1] * c, r[2]]), j = jolt(t, T.pass.land, 55);
-  const cam = { R, M: new Float32Array([0, 1, 2].flatMap((k) => [R[0][k], R[1][k], R[2][k]])), s: F.s0, tr: R.map((_, i) => -(P0.R[i][0] * q[0] + P0.R[i][1] * q[1] + P0.R[i][2] * q[3])), c: F.shut };
-  return { ...shut, cam, flat: P0.M, fall: q, mv: { x: 0, y: 5 * j * Math.cos((t - T.pass.land) / 22), k: 1 - .007 * j } };
-}
 /* ---------- 盖章：影子先落在纸上，变小、变实；印模后到。碰到纸那一下箔全亮、整本一沉；抬起来，箔慢慢沉成平时的银 ---------- */
 function pressing(t) {
   const { hit, gone } = beats(), f = u01(t, 300, hit) ** 2.2, up = u01(t, hit + 110, gone) ** 2, down = t < hit, j = down ? 0 : (t - hit) / 1000, J = j ? Math.exp(-j * 17) : 0;
@@ -51,16 +38,10 @@ function pressing(t) {
     jolt: J ? [Math.sin(j * 95) * 1.6 * J, Math.cos(j * 80) * 4.2 * J, .011 * J] : null,
   };
 }
-/* ---------- 合上：封面越盖越快，碰到底弹起一点点，停住半拍，再退到票的背后 ---------- */
-// 票夹正中那张票在哪，照网页 core.js 的 hand()
-function ticket(sw, sh) { const w = Math.min(300, 300 * sw / 390, (sh - 248) / 1.5), h = w * 1.5; return { x: (sw - w) / 2, y: Math.min(Math.max(sh / 2 - h * .478, 148), sh - h - 100), w, h }; }
-function closing(t, { sw, sh }, F) {
-  const O = T.home, c = u01(t, 0, O.shut), q = 1 - c ** 2.3 * (1.45 - .45 * c), g = t - O.shut, j = jolt(t, O.shut, 75), go = io(u01(t, ...O.go)), k = ticket(sw, sh), s = mix(1, k.w / sw, go);
-  const a = mix(180, LIFT, q) - (g > 0 ? 2.2 * Math.sin(u01(g, 0, 150) * Math.PI) : 0), on = 1 - smooth(12, 70, a);
-  return {
-    ...REST, ...OVER, v: 1 - io(u01(t, 0, O.shut + 40)), a, leaves: [{ i: 0, t: 180 - a - .6, k: 0 }], cards: [0, 1, 2].map(() => [0, 0, 0, 0, on]), dark: go, sweep: mix(REST.sweep, 1.35 - .9 * go, 1 - q) - .06,
-    mv: { x: (k.x + k.w / 2 - sw / 2 - F.shut[0] * s - F.shut[0] * (1 - s)) * go, y: (k.y + k.h * .40 - sh / 2 - F.shut[1] * s) * go + 8 * j * Math.cos(Math.max(0, g) / 26), k: s * (1 - .012 * j) },
-  };
+// 合上：退到票的背后，桌面跟着暗下去
+function closing(t, Z, F) {
+  const p = move.closing(t, Z, F), on = 1 - smooth(12, 70, p.a);
+  return { ...REST, ...OVER, ...p, leaves: [{ i: 0, t: 180 - p.a - .6, k: 0 }], cards: [0, 1, 2].map(() => [0, 0, 0, 0, on]), dark: p.go, sweep: mix(REST.sweep, 1.35 - .9 * p.go, 1 - p.q) - .06 };
 }
 
 // 桌面上的银丝绕着这一趟的站走。没有坐标，站就排成一条慢慢拐的线
@@ -86,15 +67,14 @@ async function open(o) {
   const lying = drawn.map((q) => { if (!seen.has(q.c)) seen.set(q.c, X.tex(q.c)); return X.thing(q, seen.get(q.c)); });
   drawn.forEach((q) => [q.c, ...(q.roll || [])].forEach(freeCanvas)); lap('清点');
 
-  // 每样东西落到哪了。t 从 640 起，照各样自己排的先后
-  const lie = (t) => lying.map((q) => { const u = u01(t, q.at, q.at + 270), v = u01(t, q.at, q.at + 620); return { ...q, t: q.roll && v < 1 ? q.roll[Math.min(q.roll.length - 1, Math.floor((1 - (1 - v) ** 2) * q.roll.length))] : q.t, lift: u >= 1 ? 0 : (1 - u * u) * 170, on: u01(u, 0, .16) }; });
+  const lie = (t) => move.lying(lying, t);
   const LAY = T.tally.items[0] - FROM, [T0, T1] = T.tally.turn, all = lie(Infinity);
   const show = (p, which = 'first') => quick(X, B, F, p, which);
   // 第二个跨页停着：书是整图，只贴上面的东西
   const second = (p) => { const S = show(p, 'second'); bits(X, S, 1, true, { ...S.lo, uF: [-1, Math.cos((180 - FLAT) * RAD), Math.sin((180 - FLAT) * RAD)], uF_low: 0 }); bits(X, S, 1, false, S.lo); };
   const play = {
     pass(t) {
-      const { open: [a, b] } = T.pass, p = opening(u01(t, a, b) * PLAY); if (t < a) return shoot(X, B, F, falling(t, p, Z, F));
+      const { open: [a, b] } = T.pass, p = opening(u01(t, a, b) * PLAY); if (t < a) return shoot(X, B, F, { ...p, ...move.falling(t, Z, F) });
       return p.v === 1 && p.a === LIFT && !p.up ? lit(X, B, F, p) : shoot(X, B, F, p); // 掀到底以后桌面就不动了
     },
     press(t) { const p = pressing(t), S = show(p); if (!p.inked || p.flash > .002 || p.die) lower(X, S); stamp(X, S, p.tool); },
@@ -127,4 +107,4 @@ async function open(o) {
   return { Z, F, cues: cues(), scene, shot, things, lift: big, title: (t) => bag.title(t - LAY), off: X.off };
 }
 
-module.exports = { open, opening, drop, pressing, closing, ticket, wind, cues };
+module.exports = { open, opening, pressing, closing, wind, cues };

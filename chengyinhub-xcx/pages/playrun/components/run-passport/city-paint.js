@@ -145,4 +145,4 @@ async function paint({ trip, photos, seed, Z, D, k, make, rest, lap }) {
   return { lines, deep, glow, halo: soft, front, pics, spare: [seal] };
 }
 
-module.exports = { paint };
+module.exports = { paint, mesh };
