@@ -7105,7 +7105,7 @@ Page({
       this._arrivalUnknown = { kind: attempt.type, nodeId: attempt.nodeId, via: attempt.via };
       return this._readGenericProof(attempt && attempt.nodeId, '打卡结果待确认，请勿重复提交', 'arrive');
     }
-    if (this._goMute && this._goMute(attempt && attempt.nodeId)) return; cyToast(message);
+    if (!this._goMute || !this._goMute(attempt && attempt.nodeId)) cyToast(message);
   },
   /** E-B2:结果待确认时点到达/扫码不能再静默 —— 重复提示并给「核对一次」(原命令回读,不重发) */
   _arrivalUnknownPrompt() {

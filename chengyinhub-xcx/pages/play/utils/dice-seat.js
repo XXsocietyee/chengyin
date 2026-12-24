@@ -107,7 +107,7 @@ const methods = {
     if (!g.asked && t >= WAIT) this._goSay(g, 'wait')
   },
   _goAsking() { const c = this.selectComponent && this.selectComponent('#cy-modal-host'); return !!(c && c.data && c.data.show || this.data.startModeSheetShow) },
-  _goEnd() { clearInterval(this._goT); this._going = null; if (this.data.dice && this.data.dice.on) this._diceSet({ going: null }) },
+  _goEnd() { if (this._goT) clearInterval(this._goT); this._goT = 0; this._going = null; if (this.data.dice && this.data.dice.on) this._diceSet({ going: null }) },
   /** 等着的时候按钮自己会说，别处不再弹一句 */
   _goMute(nodeId) { return !!this._going && this._going.id === str(nodeId) },
 }
