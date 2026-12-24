@@ -1,20 +1,23 @@
-"""把渲好的 EXR 调色，叠上从现在那一屏取的宠物、骰子、字（截图.mjs 出的透明图），做并排和局部。
-python 成片.py <带替身的.exr> <空场景.exr> <截图目录> <输出目录>"""
-import sys, cv2, numpy as np, OpenEXR
-def rd(p):
-    c = OpenEXR.File(p).channels(); k = [x for x in c if x in ('RGB', 'RGBA')]; return (c[k[0]].pixels if k else np.stack([c[q].pixels for q in 'RGB'], -1))[..., :3].astype('f4')[..., ::-1]
-def tone(l, ex=1.08):
-    l = np.maximum(l, 0) * ex; l = l / (1 + l * .22); y = np.where(l < .0031308, l * 12.92, 1.055 * np.maximum(l, 1e-9) ** (1 / 2.4) - .055); return np.clip(y, 0, 1)
-def grade(p):
-    y = tone(rd(p)); h, w = y.shape[:2]; r = np.random.default_rng(1).normal(0, 1, (h, w)).astype('f4'); r = cv2.GaussianBlur(r, (0, 0), .7) * 1.6       # 一点胶片颗粒，亮部少
-    return np.clip(y + r[..., None] * .0085 * (1 - y.mean(-1, keepdims=True)), 0, 1)
-def layer(p):
-    u = cv2.imread(p, -1).astype('f4') / 255; h, w = u.shape[:2]; k = w / 390; m = np.ones((h, w), 'f4'); R = 47; yy, xx = np.mgrid[:h, :w] / k      # 截图外框的圆角不要
-    cx, cy = np.clip(xx, R, 390 - R), np.clip(yy, R, 867 - R); m[np.hypot(xx - cx, yy - cy) > R - 5] = 0; m = np.where((xx < 60) & (yy > 14) & (yy < 40), np.where(np.hypot(xx - cx, yy - cy) > R - 5, 0, m), m); u[..., 3] *= m; return u
-def over(b, u, sh=None):
-    a = u[..., 3:]; c = u[..., :3] * (sh if sh is not None else 1); return b * (1 - a) + c * a
-B, E, D, O = sys.argv[1:5]; save = lambda n, y, q=95: cv2.imencode('.jpg', (np.clip(y, 0, 1) * 255 + .5).astype('u1'), [1, q])[1].tofile(O + '/' + n)
-s = grade(B); assert s.shape[:2] == (3100, 1400); ph = s[:2712, 90:1310]; ui = layer(D + '/ui3.png'); full = over(ph, ui); np.save(D + '/full.npy', full)
-save('场景-原.jpg', grade(E), 94); new = cv2.resize(full, (780, 1734), interpolation=cv2.INTER_AREA); old = cv2.imread(D + '/now.png').astype('f4') / 255
-save('并排.jpg', np.hstack([old, np.ones((1734, 24, 3), 'f4') * .5, new]), 94)
-save('局部-近.jpg', full[1690:2590, 160:1060]); save('局部-远.jpg', full[450:1350, 320:1220])
+"""出给人看的图：现在的 / 新的并排、两张一比一局部、最亮一种、五种一览。
+python 成片.py <带影子的.exr> <气泡那支的截图目录> <骰子那支的截图目录> <现在的截图.png> <输出目录>
+宠物、气泡、字取自气泡那支，两颗骰子取自骰子那支；影子和骰子落地的光是渲出来的。"""
+import sys, os, cv2, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from 配色 import rd, recolor, PAL
+B, Db, Dc, NOW, O = sys.argv[1:6]; comb, alb = rd(B), rd(B, 'Diffuse Color|'); G = cv2.GaussianBlur(np.random.default_rng(1).normal(0, 1, comb.shape[:2]).astype('f4'), (0, 0), .8)[..., None]; k = 1220 / 780
+save = lambda n, y: cv2.imencode('.jpg', (np.clip(y, 0, 1) * 255 + .5).astype('u1'), [1, 95])[1].tofile(O + '/' + n)
+def png(p): u = cv2.imread(p, -1).astype('f4') / 255; assert u.shape == (2712, 1220, 4), (p, u.shape); return u
+yy, xx = np.mgrid[:2712, :1220] / (1220 / 390); R = 47; cx, cy = np.clip(xx, R, 390 - R), np.clip(yy, R, 867 - R); IN = (np.hypot(xx - cx, yy - cy) < R - 5).astype('f4')      # 截图外框的圆角不要
+over = lambda b, u: b * (1 - u[..., 3:]) + u[..., :3] * u[..., 3:]
+def dice(u, x0, y0, x1, y1):      # 只要骰子本身，它自带的那团假影子不要
+    m = np.zeros(u.shape[:2], 'f4'); a = u[..., 3]; box = np.zeros_like(m); box[y0:y1, x0:x1] = 1; s = ((a > .985) & (box > 0)).astype('u1'); n, l, st, _ = cv2.connectedComponentsWithStats(s); s = (l == 1 + st[1:, 4].argmax()).astype('u1'); h, _ = cv2.findContours(s, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); hull = cv2.convexHull(max(h, key=len)); m8 = np.zeros(s.shape, 'u1'); cv2.fillConvexPoly(m8, hull, 255); m = cv2.GaussianBlur(cv2.erode(m8, np.ones((3, 3), 'u1')).astype('f4') / 255, (0, 0), .8); r = u.copy(); r[..., 3] = m; return r
+FOE = np.array([(245, 108), (625, 95), (875, 385), (875, 400), (725, 775), (705, 785), (340, 804), (320, 798), (95, 490), (95, 470), (232, 122)]) / 2.6 + (740, 1040)      # 远骰子的轮廓（五种配色一样），和手挨着，不能按连通抠
+def foe(u): m = np.zeros(u.shape[:2], 'u1'); cv2.fillConvexPoly(m, np.round(FOE * 16).astype('i4'), 255, cv2.LINE_AA, 4); r = u.copy(); r[..., 3] = cv2.erode(m, np.ones((2, 2), 'u1')).astype('f4') / 255; return r
+def screen(p):
+    s = np.clip(recolor(comb, alb, p) + G * .005, 0, 1)[:2712, 90:1310]; b, c, t = png(f'{Db}/obj-{p}.png'), png(f'{Dc}/obj-{p}.png'), png(f'{Db}/txt-{p}.png')
+    for u in (b, c, t): u[..., 3] *= IN
+    pet = b.copy(); pet[int(870 * k):, :, 3] = 0; arrow = png(f'{Dc}/obj-t90.png'); q = np.zeros_like(arrow[..., 3]); q[1430:1630, 525:705] = 1; arrow[..., 3] *= q
+    for u in (pet, foe(c), arrow, dice(c, int(240 * k), int(1100 * k), int(540 * k), int(1390 * k)), t): s = over(s, u)
+    return s
+if __name__ == '__main__':
+    f = {p: screen(p) for p in PAL}; sm = lambda y, w: cv2.resize(y, (w, round(w * 2712 / 1220)), interpolation=cv2.INTER_AREA); now = cv2.imread(NOW).astype('f4') / 255; d = f['default']
+    save('并排.jpg', np.hstack([cv2.resize(now, (780, 1734), interpolation=cv2.INTER_AREA), np.full((1734, 24, 3), .5, 'f4'), sm(d, 780)])); save('局部-近.jpg', d[1690:2590, 160:1060]); save('局部-远.jpg', d[380:1280, 320:1220]); save('最亮一种.jpg', f['white']); save('五种.jpg', np.hstack([sm(f[p], 480) for p in f]))
