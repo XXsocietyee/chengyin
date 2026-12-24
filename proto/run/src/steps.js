@@ -14,8 +14,8 @@ const STEPS = (() => {
     points: () => OPENING.share(),
     opening: async () => { DOCK.leave(); themeOpening(); const me = S, k = SCR && SCR.querySelector('.op2__black'), bk = BACK(quit, '返回票夹'); off1 = bk; if (k) k.style.background = 'none';   /* 上一步的画面直接化成地图，中间不黑 */
       if (k) for (let i = 0; i < 200 && S === me && k.isConnected && !k.classList.contains('off'); i++) await sleep(20); },
-    words: async () => { off1 && off1(); off1 = null; openChapter(); },
-    story: () => { if (!SCR || !SCR.querySelector('.rd')) { off1 && off1(); off1 = null; const o = ECHO.saved(); o ? ECHO.resume(o) : openChapter(); } }
+    words: async () => { DOCK.leave(); off1 && off1(); off1 = null; openChapter(); },
+    story: () => { DOCK.leave(); if (!SCR || !SCR.querySelector('.rd')) { off1 && off1(); off1 = null; const o = ECHO.saved(); o ? ECHO.resume(o) : openChapter(); } }
   };
   let off1 = null;
   const go = async k => { at = k; S.opened = ALL.indexOf(k) >= ALL.indexOf('opening'); save(); const f = off, me = S; off = null; await STEP[k](); f && f(); return S === me; };

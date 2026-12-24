@@ -347,6 +347,7 @@ body.tw{background:#101012}
 .dz__bare{position:absolute;left:0;top:0;pointer-events:none}
 /* 字先出来的时候只有字：故事页的顶栏、阿蓬、天色一帧都不先露，放出整页时才淡进来 */
 #ph .scr.cin:not(.cin-hud) :is(.tophd,.hud2,.gauge,.lamp,.seals,.fl,.eggb),#ph .scr.cin:not(.cin-hud)>:is(.pt,.fl,.eggb){opacity:0!important;pointer-events:none!important;transition:none!important}#ph .scr.cin:not(.cin-bg) :is(canvas.world,.fxl,.world--city){opacity:0!important;transition:none!important}#ph .scr.cin.cin-hud>.pt{transition:opacity .9s}
+#ph .scr.dock+.scr.op{animation-duration:.4s}
 /* 进游戏、出游戏：公用层。【finale 组长】 */
 .fin-l{position:absolute;inset:0;z-index:80;overflow:hidden;color:var(--ink);opacity:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.fin-l.on{opacity:1}
 .fin-s{position:absolute;inset:0}
