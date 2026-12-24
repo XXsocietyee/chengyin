@@ -31,9 +31,10 @@ t('正好两行：铺底；窄屏上底板和题不沾边，题不用动', () =>
   const P = page(k, b); P.hint(z(Math.floor(P.w / 14.5) + 3)); const s = P.d().st; eq([s.plate, s.long, s.noteH], [true, false, 47.5], m); if (k !== 'match' || b[0] < 390) eq(s.push, 0, m); else assert.ok(s.top + s.noteH < board(4, b[0], P.see(), P.d().area.bottom).y + s.push, m);   // 连线在 390 照原型往下让
   if (b[0] < 390) assert.ok(s.top + s.noteH <= P.see(), `${m} 底板到 ${s.top + s.noteH}，题从 ${P.see()} 起`);
 }));
-t('三行、六行：题让到底板下面，字一行不少，手一碰就回原位', () => each((b, k, m) => [3, 6].forEach((r) => {
+t('三行、六行：题让到底板下面，字一行不少（窄屏连线、排序先保住最下面那条），手一碰就回原位', () => each((b, k, m) => [3, 6].forEach((r) => {
   if (k === 'match' && b[0] >= 390) return;   // 390 的连线照网页，不铺底，见下一条
-  const P = page(k, b); P.hint(z(Math.floor(P.w / 14.5) * (r - 1) + 4)); const s = P.d().st; eq([s.plate, s.long, s.noteH], [true, true, r * 21.75 + 20], m);
+  const P = page(k, b); P.hint(z(Math.floor(P.w / 14.5) * (r - 1) + 4)); const s = P.d().st, slim = b[0] < 390 && (k === 'match' || k === 'order');
+  if (slim) { const a = P.d().area, all = a.bottom - P.see(); assert.ok(s.plate && s.long && s.noteH <= r * 21.75 + 20 && (s.noteH - 20) % 21.75 === 0 && s.noteH >= 63.5, m); assert.ok(P.see() + s.push + all * s.zoom <= b[1] - 7, `${m} ${r} 行：最下面那条出屏了 ${P.see() + s.push + all * s.zoom}`); assert.ok(k !== 'match' || Math.min(126, all / P.kit.right.length) * s.zoom >= 43.9, m + ' 缩得手指按不准'); } else eq([s.plate, s.long, s.noteH], [true, true, r * 21.75 + 20], m);   // 窄屏的连线、排序放不下就少露几行、在里面滚
   assert.ok(s.top + s.noteH + 6 <= P.see() + s.push + 1, `${m} ${r} 行：底板到 ${s.top + s.noteH}，题在 ${P.see() + s.push}`);
   assert.ok(s.top >= P.d().f.headTop + 40, m + ' 不压返回那一行'); P.s.onTouch(); eq([P.d().st.push, P.d().st.msg], [0, ''], m);
 })));
@@ -55,4 +56,9 @@ t('回复放不下：收到整行，能拖，拖到底不再渐隐；宠物站�
   P.s.onRoll({ detail: { scrollTop: 0, scrollHeight: y - 9 } }); assert.ok(!P.d().view.end); P.s.onRoll({ detail: { scrollTop: y - 9 - v.max, scrollHeight: y - 9 } }); eq(P.d().view.end, true);
   const g = P.pet.filter((x) => x[0] === 'good').pop()[1]; eq([!!g.line, g.by], [f.goTop - v.top - v.max >= 45, 0.5], m); assert.ok(f.w - g.right - 150 * g.by >= f.w - v.right, `${m} 宠物左边 ${f.w - g.right - 150 * g.by}，按钮右边 ${f.w - v.right}`);
 }, ['choice', 'order', 'match']));
+t('安卓（没有底部安全区）：和网页一样高的屏按网页的比例，iPhone 和矮屏一个数都不变', () => {
+  const { resolveMenuChrome } = require('../../../utils/nav-safe-area.js'), f = (w, h, bar, top, safe) => L.frame({ w, h, safe }, resolveMenuChrome({ windowWidth: w, statusBarHeight: bar }, { left: w - 94, top, bottom: top + 32 })), of = (x) => [x.qTop, x.wholeTop, x.readTop, x.goBottom, x.h - x.bottom, x.matchFoot];
+  eq(of(f(390, 844, 47, 51, 34)), [122, 112, 112, 44, 38, 32]); eq(of(f(390, 867, 34, 40, 0)), [125, 115, 115, 44, 38, 32]); eq(of(f(407, 904, 36, 42, 0)), [131, 120, 120, 44, 38, 32]); eq(of(f(320, 693, 24, 28, 0)), [90, 82, 87, 20, 16, 16]);
+});
+t('句号、剧情自己写那句话：外壳不铺底也不推', () => { const f = L.frame({ w: 320, h: 693, safe: 0 }, { contentTop: 80, actionTop: 32, actionRight: 100 }); eq([L.note(z(80), f, 32, 'choice-dot'), L.note(z(80), f, 32, 'story')], [{}, {}]); });
 console.log(n + ' 项全过');
