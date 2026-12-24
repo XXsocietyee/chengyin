@@ -411,7 +411,7 @@ Page({
       return {
         id: 'seat-' + s.invitationId, kind: act ? 'activity' : 'topic', wSeat: true,
         registrationStatus: 2, paymentStatus: 2, ownerId: s.ownerId, topicId: s.topicId, topicCompleted: s.topicCompleted === true, clearState: s.clearState,   // 老服务器没有后两格:照旧不写
-        cmsTopic: act ? null : { id: s.ownerId, name: s.topicName || '', imgUrl: s.topicCover || '' },
+        cmsTopic: act ? null : { id: s.ownerId, name: s.topicName || '', imgUrl: s.topicCover || '', diceOn: s.diceOn === true, lookJson: s.lookJson || '' },
         cmsActivity: act ? { id: s.ownerId } : null,
         wKey: 'seat-' + s.invitationId, wTitle: s.topicName || '—', wImg: s.topicCover || '',
         wType: '同伴席位', wColor: '#5AA9FF', wUntil: s.usableUntil || '' // ds-ok v13 类型色(同城市定向)

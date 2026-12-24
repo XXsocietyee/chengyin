@@ -77,6 +77,15 @@
                  group by member_id) latest
           join topic_route_session s on s.id=latest.id
     </select>
+    <!-- 同伴席位票的「已通关」:本人在这些主题上各自最新的一局,不带 config/state JSON。同上,用 join。 -->
+    <select id="selectLatestByTopics" resultMap="RouteSession">
+        select s.id,s.activity_id,s.topic_id,s.status,s.create_time
+          from (select max(id) as id from topic_route_session
+                 where member_id=#{memberId}
+                   and topic_id in <foreach collection="topicIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+                 group by activity_id,topic_id) latest
+          join topic_route_session s on s.id=latest.id
+    </select>
     <select id="selectHistoryPage" resultMap="RouteSession">
         select <include refid="rowColumns"/>
           from (select id as pick from topic_route_session

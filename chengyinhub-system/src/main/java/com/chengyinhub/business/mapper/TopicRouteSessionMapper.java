@@ -23,6 +23,8 @@ public interface TopicRouteSessionMapper {
     /** r17 L15 队友进度:这些成员各自当前这一局(只填 id / memberId / playInstanceId / status / currentNodeId)。 */
     List<TopicRouteSession> selectTeamRuns(@Param("activityId") Long activityId, @Param("topicId") Long topicId,
                                            @Param("memberIds") List<Long> memberIds);
+    /** 本人在这些主题上各自最新的一局(只填 id / activityId / topicId / status / createTime),一次查完。 */
+    List<TopicRouteSession> selectLatestByTopics(@Param("memberId") Long memberId, @Param("topicIds") java.util.Collection<Long> topicIds);
     List<TopicRouteSession> selectHistory(@Param("memberId") Long memberId, @Param("topicId") Long topicId);
     TopicRouteSession selectByOwner(@Param("activityId") Long activityId, @Param("topicId") Long topicId,
                                     @Param("memberId") Long memberId,
