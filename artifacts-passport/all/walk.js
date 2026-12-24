@@ -3,7 +3,7 @@
 const { start } = require('./kit.js'), fs = require('fs'), path = require('path');
 const [, , look, wh = '390x844', scene = '全', out = __dirname] = process.argv, size = wh.split('x').map(Number);
 (async () => {
-  const k = await start({ look, size, scene, scale: 1 }), { page } = k, shots = [], snap = async (name) => shots.push([name, (await k.shot()).toString('base64')]);
+  const k = await start({ look, size, scene, scale: 1 }), { page } = k, shots = [], snap = async (name) => { const b = await k.shot(); if (process.env.RAW) fs.writeFileSync(path.join(process.env.RAW, `${look}-${wh}-${shots.length}.png`), b); shots.push([name, b.toString('base64')]); };
   const on = (s) => page.evaluate((q) => [...document.querySelectorAll('#phone *')].some((e) => typeof e.className === 'string' && q.every((c) => e.className.split(/\s+/).some((x) => x === c))), s);
   const until = async (fn, what, ms = 9000) => { for (let t = 0; t < ms; t += 50) { if (await fn()) return; await k.adv(50); } throw new Error(`等不到${what}`); };
   const ready = async () => await on(['rp__scene']) && !(await on(['rp__scene', 'is-off'])), btn = () => on(['rp__btn', 'is-on']);

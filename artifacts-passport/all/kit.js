@@ -1,7 +1,7 @@
 'use strict';
 // 用仓库自己的 scripts/dice-shot 把真的 run-stage（里头是真的 run-passport）跑进浏览器。只换掉 demo.js 从哪读
 const fs = require('fs'), path = require('path'), Module = require('module');
-const XCX = path.resolve(__dirname, '../../chengyinhub-xcx'), SHOT = path.join(XCX, 'scripts/dice-shot'), DEMO = path.join(__dirname, 'demo.js');
+const XCX = path.resolve(process.env.ROOT || path.join(__dirname, '../..'), 'chengyinhub-xcx'), SHOT = path.join(XCX, 'scripts/dice-shot'), DEMO = path.join(__dirname, 'demo.js');
 const load = Module._extensions['.js'];
 Module._extensions['.js'] = (m, f) => { if (![path.join(SHOT, 'compile.js'), path.join(SHOT, 'page.js')].includes(f)) return load(m, f); return m._compile(fs.readFileSync(f, 'utf8').replace(/path\.join\((?:path\.resolve\()?dir\)?, 'demo\.js'\)/g, JSON.stringify(DEMO)), f); };
 // 票夹是页面不是组件：读它的 json 时补上那一行；停稳时看不见的（弹窗、骨架、二维码那些）换成空的。文件不动
@@ -13,7 +13,7 @@ async function start({ size = [390, 844], look, scene = '全', reduced = false, 
   let { html } = buildPage(path.join(XCX, dir), true);
   if (!pace) html = html.replace('if (shown) book.pace(gap);', 'if (shown) ;'); // 软件渲染一格要上百毫秒，不让它自己降档
   html = patch(html.replace(/function fsUrl|const fsUrl = \(p\) => /, (m) => m + "p.includes('/@sample/') ? '/sample/' + p.split('/@sample/')[1] : "));
-  html = html.replace('<style>', `<style>@font-face{font-family:CyHei;font-weight:900;src:url(/sample/book/heavy.woff2)}#phone{--cy-page-x:${32 * size[0] / 750}px}`);
+  html = html.replace('<style>', `<style>@font-face{font-family:CyHei;font-weight:900;src:url(/sample/book/heavy.woff2)}#phone{--cy-page-x:${32 * size[0] / 750}px;--cy-comp-nav-back-size:${64 * size[0] / 750}px}wx-view.rs{position:absolute;left:0;top:0;width:100%;height:100%}${process.env.SKY ? ':where(.rs,wx-host:has(>.rp),wx-host:has(>.rp) :is(wx-view,wx-host)){position:relative;overflow:hidden}' : ''}`);
   const browser = await launch(), o = await openPage(browser, { w: size[0], h: size[1], scale, mounts: { '/page.html': html, '/fs': '/', '/sample': path.join(SAMPLE, 'assets') } }), { page } = o;
   await page.goto(`${SITE}/page.html`); if (o.errors.length) throw new Error(o.errors.slice(0, 3).join('\n')); await page.evaluate(() => document.fonts.load('900 20px CyHei', '甲'));
   await page.evaluate((a) => window.SHOT.open(a), { scene, look, pal: 'default', w: size[0], h: size[1], reduced, force: reduced ? ['reduced'] : [] });
