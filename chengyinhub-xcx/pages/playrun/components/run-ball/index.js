@@ -22,6 +22,7 @@ const HOW = '。摇手机，或者按住屏幕来回晃', LABELS = { hp: '把心
 
 // data：{from:{x, y} 球从屏幕上哪儿掉下来, marks:{bad, ok} 这一路答错几次、一次答对的比例，画在球上, back: 按了返回, kept: 上次按返回时报的那一份}
 Component({
+  options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   behaviors: [base],
   properties: {
     petName: { type: String, value: '' },

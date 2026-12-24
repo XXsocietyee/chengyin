@@ -1,5 +1,5 @@
 /* 结局。字号、行距、位置由 model.js 按屏高算好写在行内，几时出来由 flow.js、reveal.js 算好；这里只有样子。 */
-.se { position: fixed; left: 0; top: 0; right: 0; overflow: hidden; color: var(--se-ink); }
+.se { position: absolute; left: 0; top: 0; right: 0; z-index: 29; overflow: hidden; color: var(--se-ink); }
 /* 往上走到顶栏那里就淡没了，不压顶栏的字（网页正文的上沿也是这样） */
 .se__fade { position: absolute; left: 0; top: 0; right: 0; pointer-events: none; }
 .se__solo { position: absolute; left: 0; top: 0; right: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; pointer-events: none; }
