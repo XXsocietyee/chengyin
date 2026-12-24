@@ -113,3 +113,7 @@ test('纸本：开演垫上天色挡住故事页，光一放开就收掉，再�
     if (how === '演完' && c === '大胜') assert.ok(L[1][1] > 200, '赢了是慢慢退的 ' + L[1][1]); assert.equal(far[far.length - 1], 0, tag); if (how === '演完') assert.ok(Math.max(...far) > .3, tag);
   }
 });
+test('两颗之间不画圆粒：输赢都没有那一层，立体的、放图的都没有那套着色器和小图', async () => {
+  const S = require('../engine/shaders.js'); assert.ok(!Object.keys(S).some(k => /STEP/.test(k))); assert.ok(!/way\.cells|kit\.cell\(/.test(fs.readFileSync(path.join(__dirname, '../engine/flat/play.js'), 'utf8')));
+  for (const c of Object.keys(CASES)) { const s = stage(make('mid', c)), w = s.play(); assert.ok(!s.scene.layers.some(l => l.z === -1), c); await settle(s, w); w.free(); }
+});

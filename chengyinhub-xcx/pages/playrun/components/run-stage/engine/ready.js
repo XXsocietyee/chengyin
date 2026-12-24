@@ -44,7 +44,7 @@ function sources(look, pal, deriv) {
   const fs = (s) => WIN.of(s, k);
   const list = [
     [DIE.VS, DIE.fs(deriv)], [DIE.GV, DIE.GF],
-    [WIN.FULL_VS, fs(WIN.SKY_FS)], [WIN.GROUND_VS, fs(WIN.GROUND_FS)], [WIN.STEP_VS, fs(WIN.STEP_FS)],
+    [WIN.FULL_VS, fs(WIN.SKY_FS)], [WIN.GROUND_VS, fs(WIN.GROUND_FS)],
     [WIN.FULL_VS, fs(WIN.FAN_FS)], [WIN.FULL_VS, fs(WIN.AIR_FS)], [WIN.PUFF_VS, WIN.PUFF_FS],
   ];
   if (k === 0 || k === 2) list.push([fs(WIN.DUST_VS), WIN.DUST_FS]);
