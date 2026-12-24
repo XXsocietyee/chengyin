@@ -90,11 +90,11 @@ const leaf = (K, hw, top, bot) => { const V = [], f = (p, uv, ty, s) => { for (c
 
 const grader = X => g => { X.q = clamp(g, X.q, QUAL.length - 1); X.K.size(QUAL[X.q].size); }; /* 只降不升 */
 const TOWN = ['sky', 'bld', 'gnd', 'rai', 'glo', 'cpy'];
-const flatFloor = (gl, col, F0) => z => { gl.uniform1f(z.neon, 0); gl.uniform3f(z.ac, ...col.ac); gl.uniform3f(z.ac2, ...col.ac2); gl.uniform3f(z.ink, ...col.ink); gl.uniform3f(z.lit, ...col.lit); gl.uniform1f(z.pool, 0); gl.uniform1f(z.uDa, 0); gl.uniform1f(z.uF0, F0); gl.uniform4f(z.uD1, 0, 0, .001, 0); gl.uniform4f(z.uD2, 0, 0, .001, 0); gl.uniform2f(z.p1, 0, 999); gl.uniform2f(z.p2, 0, 999); };
+const flatFloor = (gl, col, F0) => z => { gl.uniform1f(z.neon, 0); gl.uniform3f(z.ac, ...col.ac); gl.uniform3f(z.ac2, ...col.ac2); gl.uniform3f(z.ink, ...col.ink); gl.uniform3f(z.lit, ...col.lit); gl.uniform1f(z.pool, 0); gl.uniform1f(z.uDa, 0); gl.uniform1f(z.uF0, F0); gl.uniform4f(z.uD1, 0, 0, .001, 0); gl.uniform4f(z.uD2, 0, 0, .001, 0); gl.uniform2f(z.p1, 0, 999); gl.uniform2f(z.p2, 0, 999); gl.uniform3f(z.dc, 0, 0, 0); };
 
 /* ---------- 前半段：票夹页，到门框全部出画为止 ---------- */
 async function front(o) {
-  const tick = ticker(o), { M, mats } = await ready(o, tick), R = path(o), { tk, F0, top, bot, pm, D0, y0, out, at } = R, W = o.w, HH = o.h, col = colors(o), gl = o.gl, C = o.page ? await pieces(o, tk, tick) : null;
+  const tick = ticker(o), { M, mats } = await ready(o, tick), R = path(o), { tk, F0, top, bot, pm, D0, y0, out, at } = R, W = o.w, HH = o.h, col = colors(o), gl = o.gl, C = o.page && o.page.canvas ? await pieces(o, tk, tick) : null;
   const K = await open(o, C ? [...TOWN, 'pag', 'lef', 'flo'] : TOWN, M, mats, tick), X = {q: o.q || 0, K}, hw = (C ? C.face.w / C.w * W : tk.w) / 2, floor = flatFloor(gl, col, F0);
   let base = null, bits = [];
   if (C) { leaf(K, hw, top, bot); base = K.tex(C.w, C.h, C.base); await tick(); K.face = K.tex(C.face.w, C.face.h, C.face.d); await tick(); for (const b of C.bits) { b.t = K.tex(b.r.w, b.r.h, b.d, true); b.d = null; await tick(); } bits = C.bits; C.base = C.face = null; }
@@ -120,7 +120,10 @@ async function front(o) {
 /* ---------- 交接那一格：满屏的巷子，换页时当盖布。票夹停着时先画好 ---------- */
 async function cover(o) {
   const tick = ticker(o), own = live && (!o.gl || live.gl === o.gl) ? null : await front(Object.assign({}, o, {page: o.page && {boxes: o.page.boxes}})), f = own || live, gl = f.gl, w = f.cv.width, h = f.cv.height, d = new Uint8Array(w * h * 4);
-  f.draw(HAND); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, d); f.draw(0); if (own) own.off(); await tick();
+  /* 画完先在显卡里抄一份，过两帧再一条一条读，不站着等显卡 */
+  const t = gl.createTexture(), fb = gl.createFramebuffer(); f.draw(HAND); gl.bindTexture(gl.TEXTURE_2D, t); for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, w, h, 0); f.draw(0); gl.flush(); await o.rest(); await o.rest();
+  for (let y = 0; y < h; y += 160) { const n = Math.min(160, h - y); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.readPixels(0, y, w, n, gl.RGBA, gl.UNSIGNED_BYTE, d.subarray(y * w * 4, (y + n) * w * 4)); gl.bindFramebuffer(gl.FRAMEBUFFER, null); await o.rest(); }
+  gl.deleteFramebuffer(fb); gl.deleteTexture(t); if (own) own.off();
   const cv = o.make(w, h), g = cv.getContext('2d'); for (let y = 0; y < h; y += 64) { const n = Math.min(64, h - y), im = g.createImageData(w, n); for (let j = 0; j < n; j++) im.data.set(d.subarray((h - 1 - y - j) * w * 4, (h - y - j) * w * 4), j * w * 4); for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255; g.putImageData(im, 0, y); await tick(); } return cv;
 }
 
@@ -157,7 +160,7 @@ async function back(o) {
   };
   /* 等骰子：每秒飘一米多，先收住脚再匀着飘，到第 8 秒停下 */
   const float = ms => { const s = Math.min(ms, 8000) / 1000; return 7 * (1 - Math.exp(-s / .28)) + 1.5 * s - s * s * 1.5 / 16; };
-  draw(TT.stride); await tick(); draw(HAND);
+  draw(TT.stride); await tick(); draw(HAND); X.t = -1; /* 备的时候画的不算停着，雨从交接那一格接着下 */
   return {draw, wait(ms) { X.drift = float(ms); X.idle = (ms * .012 + 31) % 62 - 31; X.n = ms; X.t = -1; draw(TH); }, grade: grader(X), get q() { return X.q; }, get stat() { return K.stat; }, slice: tick.stat(), off() { K.off(); }};
 }
 
