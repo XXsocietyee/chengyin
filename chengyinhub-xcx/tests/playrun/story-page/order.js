@@ -16,7 +16,8 @@ const WXML = require('fs').readFileSync(require('path').join(__dirname, '../../.
 const extra = ['<view class="rd-back', '<cy-walk-player'].map((tag) => {
   const at = WXML.indexOf(tag), m = /wx:if="\{\{([\s\S]*?)\}\}"/.exec(WXML.slice(at))
   if (at < 0 || !m) throw new Error('index.wxml 里找不到 ' + tag)
-  return new Function('d', 'with (d) { return !!(' + m[1] + ') }')
+  const f = new Function('d', 'with (d) { return !!(' + m[1].replace(/([\w\]])\.(?=[a-zA-Z_])/g, '$1?.') + ') }')   // 没有的数据当没有，同小程序
+  return (d) => f(new Proxy(d, { has: (_, k) => typeof k === 'string' && k !== 'undefined' }))
 })
 /** 还没轮到正文，返回钮或耳机先露了。按钮版的开局要留着返回 */
 const early = (d) => !!d.order && d.order !== 'read' && !(d.order === 'dice' && d.dice.plain) && extra.some((f) => f(d))
