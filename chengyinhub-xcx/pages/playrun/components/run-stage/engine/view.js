@@ -6,7 +6,7 @@ const { SAY } = require('../../run-duel/engine/beat.js');
 const SLOT = { mid: 'mid', end: 'end' };
 const FIRST = 'first';
 // remote 时要送到普通页面去演的
-const VISIT = ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'map', 'passport'];
+const VISIT = ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'map', 'passport', 'book'];
 // 恢复球在不在：自己一场，或者盖在还没做完的题上
 const onBall = (s) => s.scene === 'ball' || (s.scene === 'quiz' && s.step === 'ball');
 const HOLD = 300; // 判错了等心，最多这么久，等不到题照演
@@ -55,7 +55,7 @@ function focus(s) {
   if (onBall(s)) return run.zero.length ? 'ball' : 'watch';
   if (scene === 'quiz') return step ? 'watch' : 'question';
   if (scene === 'pet') return 'pet';
-  if (scene === 'map') return 'watch';
+  if (scene === 'map' || scene === 'book') return 'watch';
   if (scene === 'passport') return scene;
   if (scene === 'ending') return step === 'solo' ? 'watch' : 'memento';
   if (scene === 'read') return step === 'text' ? 'ending-text' : 'memento';
@@ -141,6 +141,7 @@ function parts(s) {
     if (step === 'leave' && !s.back && !playing(s) && run.stat && !quiet(run)) put('run-pet'); // 成品图往回飞，它同时回到角落里（网页 run.css:25）；掉心、拼星还在演就等演完，同屏不多开一块画布
   }
   else if (scene === 'pet') put('run-pet-mode');
+  else if (scene === 'book') put('run-passport', { seen: true, open: true }); // 走到一半翻开看
   else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed }, s.warm && step === 'last' ? { cv: 1 } : null); // 字停住了，写字那块已经拆了，只剩小骰子
   else if (scene === 'map') { put('run-map'); if (s.last && step !== 'over') put('story-ending', { part: 'last', resumed: s.resumed }); } // 结局最后一屏缩进最后一站，才撤
   // 地图停在看全程那一格，护照在底下备好了再收拢，一起放开

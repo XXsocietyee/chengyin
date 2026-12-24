@@ -6,11 +6,12 @@ const LONG = 8000   // 路线卡画到这么久还没好，这一页就不出
 const some = (o) => Object.keys(o).reduce((r, k) => { if (o[k] !== undefined && o[k] !== null && o[k] !== '' && !Number.isNaN(o[k])) r[k] = o[k]; return r }, {})
 const above = (v) => (Number(v) > 0 ? Number(v) : undefined)
 
-function sumOf(page, run) {
+// more：战报里的 book（steps、badgeTotal、cards），没有就是老后端
+function sumOf(page, run, more) {
   const s = run && run.stat || {}, puzzle = summarizePuzzleScores(page.data.nodes)
   return some({
     km: above(page._reviewDistanceKm(page._reviewOrderedNodes())), minutes: above(Math.round(page._runElapsedSeconds() / 60)),
-    score: puzzle.count ? puzzle.score : undefined, best: above(page._puzzlePersonalBest),
+    steps: above(more && more.steps), score: puzzle.count ? puzzle.score : undefined, best: above(page._puzzlePersonalBest),
     hp: s.hp, stamina: s.sta, luck: s.luck,
   })
 }
@@ -27,10 +28,10 @@ function rewardsOf(rows) {
   }, [])
 }
 
-function gotOf(page, rows) {
+function gotOf(page, rows, more) {
   const d = page.data, own = buildFinishMedals({ ending: page._endingBadge, allDone: !!d.allDone, reward: page._themeReward, won: page._wonMedals, nodes: d.nodes, theme: themeMedals(d.themeBag) })
-  const badges = own.map((m) => ({ name: m.name, image: m.img })), rewards = rewardsOf(rows)
-  return Object.assign({}, badges.length ? { badges } : null, rewards.length ? { rewards } : null)
+  const badges = own.map((m) => ({ name: m.name, image: m.img })), rewards = rewardsOf(rows), total = above(more && more.badgeTotal), cards = ((more && more.cards) || []).filter((c) => c && c.name)
+  return Object.assign({}, badges.length ? { badges } : null, rewards.length ? { rewards } : null, total ? { badgeTotal: Math.max(total, badges.length) } : null, cards.length ? { cards } : null)
 }
 
 const load = (cv, src) => new Promise((give) => {

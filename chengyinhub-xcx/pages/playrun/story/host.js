@@ -29,7 +29,7 @@ const { pillRest } = require('./page-edges.js');
 const hand = require('./hand.js');
 
 const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
-const VEIL = ['ending', 'map', 'passport', 'pet'];           // 那一页先收起
+const VEIL = ['ending', 'map', 'passport', 'book', 'pet'];           // 那一页先收起
 const READ = ['story', 'read', 'off'];            // 玩家在读
 const LOOK_MS = 240;                              // 隔这么久看一眼宠物在不在说话
 
