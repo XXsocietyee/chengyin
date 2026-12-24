@@ -108,7 +108,7 @@ const BOOK2 = (() => {
   /* 另外三套的墨跟着背景走：同一个色相，压到很深。白纸上至少 8 倍对比 */
   const inkOf = t => { const h = t.h, f = (s, l) => { const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return [0, 8, 4].map(n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))); }; return f(.78, h > 40 && h < 200 ? .2 : .33); };
 
-  /* 别的世界的护照：BOOK2.look[T.look] = {paint, engine, shoot, REST, at, LONG}，有就整套用它的；整条结尾里再加三个可有可无的：geo(G, W, H) 路线怎么铺在页上，ink 清点用的墨，tune(me, 手上的东西) 换掉某一段；mark(T, px) 票上那枚印。要用的东西都在 BOOK2.kit 里。没有就是纸本 */
+  /* 别的世界的护照：BOOK2.look[T.look] = {paint, engine, shoot, REST, at, LONG}，有就整套用它的；整条结尾里再加三个可有可无的：geo(G, W, H) 路线怎么铺在页上，bag(T, o) 清点的东西，shot(X, B, F, o) 整条结尾里画一格，tune(me, 手上的东西) 换掉某一段；mark(T, px) 票上那枚印。要用的东西都在 BOOK2.kit 里。没有就是纸本 */
   const LK = T => BOOK2.look[T.look];
 
   /* 摊平的两页：只有纸和印上去的东西。比屏幕密一倍，斜着看也不糊；光、影子、弯都不画在这里 */
@@ -250,7 +250,7 @@ const BOOK2 = (() => {
     root.dataset.book = T.look; const X = (LX ? LX.engine : engine)(c, B); if (!X) return {mount(r) { r.append(root); }, pass() {}, press() {}, tally() {}, home() {}};
     const head = a => { const k = a.join('|'); if (hd._k === k) return; hd._k = k; hd.replaceChildren(...a.map(t => { const b = document.createElement('b'); b.dataset.noink = ''; b.textContent = t; return b; })); }, name = [place(T), `${+d[1]}月${+d[2]}日`]; head(name);
     /* 清点的东西：每样一张图，平放在后一页上 */
-    const bag = ctx.lite ? {list: [], ready: 0, title: () => T.name} : TALLY.fill(T, {w: W, h: H, rm, flat: 1, ink: B.ink}); await bag.ready; const things = bag.list.filter(q => q.c).map(q => { const w = q.w + q.pad * 2, h = q.h + q.pad * 2, r = q.rot * RAD, co = Math.cos(r), si = Math.sin(r), X0 = q.x + q.w / 2 - W / 2, Y0 = q.up ? H - q.y - q.h / 2 : q.y + q.h / 2; return {up: q.up ? 1 : 0, at: q.at, t: X.tex(q.c), m: X.put(gridOf(1, 1, (a, b) => { const x = (a - .5) * w, y = (b - .5) * h; return [X0 + x * co - y * si, q.up ? Y0 - (x * si + y * co) : Y0 + x * si + y * co, 1.2]; }, (a, b) => [a, b])), on: 0, lift: 0}; });
+    const bag = ctx.lite ? {list: [], ready: 0, title: () => T.name} : (LX && LX.bag || TALLY.fill)(T, {w: W, h: H, rm, flat: 1, ink: B.ink}); await bag.ready; const things = bag.list.filter(q => q.c).map(q => { const w = q.w + q.pad * 2, h = q.h + q.pad * 2, r = q.rot * RAD, co = Math.cos(r), si = Math.sin(r), X0 = q.x + q.w / 2 - W / 2, Y0 = q.up ? H - q.y - q.h / 2 : q.y + q.h / 2; return {up: q.up ? 1 : 0, at: q.at, t: X.tex(q.c), m: X.put(gridOf(1, 1, (a, b) => { const x = (a - .5) * w, y = (b - .5) * h; return [X0 + x * co - y * si, q.up ? Y0 - (x * si + y * co) : Y0 + x * si + y * co, 1.2]; }, (a, b) => [a, b])), on: 0, lift: 0}; });
     /* 地图停下来那一帧的镜头，换成这边的说法 */
     let cam0 = null, pet = null; const m = ctx.map; if (m && m.P && B.G && !rm) { const p = m.plate(), q = p.m, f = (LX && LX.geo || lay)(B.G, W, H), Fo = W0() * p.z * p.a / 2 / q.tv, D0 = -q.eye[2] / q.fw[2], P0 = [0, 1].map(i => q.eye[i] + q.fw[i] * D0), R = [[q.rt[0], -q.rt[1], q.rt[2]], [-q.up[0], q.up[1], -q.up[2]], [-q.fw[0], q.fw[1], -q.fw[2]]], O = [f.x + P0[0] * f.k - W / 2, f.y - P0[1] * f.k, 0];
       cam0 = {R, s: Fo / D0 / f.k, eye: Fo, tr: R.map(r => r[0] * O[0] + r[1] * O[1]), c: [(.5 - p.x) * W0() * p.z, (.5 - p.y) * W0() * p.z * p.a]}; X.unit(2, p.c); const A = p.a; X.film = {uPf: [f.x - W / 2, f.y, f.k, 0], uPe: q.eye, uPv: [...p.v, 0, 0], uPc: new Float32Array([...q.rt.map(v => v / (q.tv / A)), ...q.up.map(v => v / q.tv), ...q.fw])};
@@ -288,7 +288,7 @@ const BOOK2 = (() => {
       home(t_, k) { const t = t_ * 1900 / 1500; none(); if (pet) pet.style.visibility = 'hidden'; if (rm) { root.style.opacity = 1 - seg(t, 0, 160); return; } head(name); up_(1 - seg(t, 0, 160)); cr.style.opacity = 1 - seg(t, 100, 420); root.style.visibility = t < 1500 ? '' : 'hidden'; if (t >= 1500) return; cue('home', t, [[430, () => { snd('knock', {v: .7}); vib(10); }], [560, () => snd('whoosh', {v: .4})]]);
         const c0 = seg(t, 0, 430), q = 1 - c0 * c0 * (1.7 - .7 * c0), v = 1 - E.io(seg(t, 0, 470)), a = mix(180, LIFT_, q), j = jolt(t, 430, 60), go = E.io(seg(t, 480, 1120)), s = mix(1, k.w * .84 / (sw * .84), go), off = [k.x + k.w / 2 - sw / 2 - F.shut[0] * s, k.y + k.h * .40 - sh / 2 - F.shut[1] * s];
         shot({q, v, a, drop: IN.map(() => [0, 1 - sm(12, 70, a)]), leaf: {t: 180 - a - .6, k: 0}, lay: a < 120 ? lie(9e9) : null, dark: seg(t, 420, 1050, E.io), sweep: mix(REST.sweep, 1.35 - .9 * go, 1 - q), rain: mix(REST.rain, .3, 1 - q), mv: {x: (off[0] - F.shut[0] * (1 - s)) * go * 1, y: off[1] * go + 5 * j, k: s}}); }};
-    if (LX && LX.tune) LX.tune(me, {T, B, X, shot, cue, snd, vib, none, head, name, titles: up_, lie, rm, camAt, get pet() { return pet; }, petTo, cam: () => cam0});
+    if (LX && LX.tune) LX.tune(me, {up_, T, B, X, shot, cue, snd, vib, none, head, name, titles, lie, rm, camAt, get pet() { return pet; }, petTo, cam: () => cam0});
     return me; }
 
   const show = (T, o) => open(T, o).catch(e => console.error('book', e.stack || e));
