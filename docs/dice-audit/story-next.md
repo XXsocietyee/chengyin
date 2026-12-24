@@ -104,3 +104,23 @@ node m7-u2/shoot.js $T --film --state 名字 --look paper --out /tmp/o
 - 末世落回故事那张，网页正好在打闪。
 
 背包 `m7-bag/shots` 20 张全部重拍，没有删的。
+
+## 测试
+
+| 测试 | 结果 | 和 `story-all` 比 |
+|---|---|---|
+| `tests/playrun` 加 `pages/playrun` 里的，155 个文件 | 1252 过，0 红 | `story-all` 红 1 个（`m5-0/shell`，`src.gen.js` 没重新生成），这里好了 |
+| 要浏览器的 3 个文件 | `m7-b/component`、`v-1/touch` 过，`m5-2/wiring` 红 | `m5-2/wiring` 原来就红，同一个报错 |
+| 没开掷骰的底（`plain`、`plain-done`、`same`、`m7-f`） | 全过，底没重录 | 一样 |
+| `ci/xcx-check.sh`（云上） | 红 3 项：死数据字段 3 个、无名点击区 1 处、动态 `setData` 72/66 | 三项和数目都一样 |
+| `tests/unit`，云上 20 片全跑了 | 17 片绿，12、16、19 片各红 1 条 | 三条都原来就红，见下 |
+
+云上那次：`actions/runs/51571275719`，跑的是 dfcc606f8；之后只加了说明和图。对照是 `feat/dice-run` 在 c9e57378b 的那次 `51543881293`（`story-all` 就是这个提交）。
+
+- 12 片：全部包合计大小。原来 16032.7 KB，现在 16103.4 KB，上限 15445.8 KB。**多了约 71 KB**。
+- 16 片：`@keyframes` 137 组，原来也是 137。
+- 19 片：`skyline-webview-equiv`。**合进现在的 `feat/dice-run` 以后还会红**：那边 #830 已经给原有的新样式逐条写了理由，六支又带来 152 处没写的（`proto-bag` 79、`play/index` 33、`proto-pop/sheet` 23、`list-sheet` 11、`theme-backpack` 4、`tokens` 2），还有 1 条旧理由用不上了。规矩是不加检查白名单，所以没补，要业主定。
+
+和现在的 `feat/dice-run`（483080e17）试合过，没有冲突；合完只跑了上面这一项检查。
+
+没跑：真机、微信开发者工具、Skyline。
