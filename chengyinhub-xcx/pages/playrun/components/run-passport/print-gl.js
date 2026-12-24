@@ -260,9 +260,9 @@ function closing(t, Z, F) {
    o 是 BOOK.md 的 open(o)；X 是这一本的样子：fs 着色器，soft 封皮软不软，tone 颜色，SH PG 壳和纸边，REST 停住时的光，light(o, B) 每帧的灯，card 每张贴上去的怎么动，
    paint(D, B, o) 画好每张贴图，tool 章的几件，bag(list) 清点的东西再加什么，open(t) 掀开那一段，tune(名字, t, o) 改每一帧，dust(名字, t) 灰 */
 async function book(o, X) {
-  const { gl, trip, make, rest, lap } = o, Z = K.measure(o.sw, o.sh), F = K.fit(Z), seed = K.seedOf(trip.id), photos = o.photos.slice(0, 2), { tone } = X;
-  const E = device(gl), { W, H } = Z, S = Math.min(o.dpr, 3);
-  try {
+  const { gl, trip, make, rest, lap } = o, Z = K.measure(o.sw, o.sh), F = K.fit(Z, K.FOOT), seed = K.seedOf(trip.id), photos = o.photos.slice(0, 2), { tone } = X;
+  const E = device(gl), { W, H } = Z, S = Math.min(o.dpr, 3); o.keep(E.off);
+  {
     Object.assign(E, { M: sheets(E.put, Z, X.soft), P: {} });
     for (const k in X.fs) E.P[k] = E.program(VS, X.fs[k], ['aP', 'aN', 'aU'], k);
     E.draw = (k, m, u, t) => { const g = gl; if (t) E.bind(0, t); E.set(E.P[k], u); g.bindBuffer(g.ARRAY_BUFFER, m.v); [[3, 0], [3, 12], [2, 24]].forEach(([n, f], i) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, 32, f); }); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, m.i); g.drawElements(g.TRIANGLES, m.n, g.UNSIGNED_SHORT, 0); };
@@ -327,7 +327,7 @@ async function book(o, X) {
       lift: async (id) => { const c = B.cards.find((q) => q.id === id), q = c || bag.find((n) => n.id === id); if (!q) return null; const D = Math.min(1000 / q.w, MAX_SIDE / Math.max(q.w, q.h)); return { canvas: c ? c.big(D) : art[q.kind](q, D), w: q.w, h: q.h }; },
       off: () => { E.off(); if (dust) gl.deleteBuffer(dust.b); },
     };
-  } catch (e) { E.off(); throw e; }
+  }
 }
 
-module.exports = { book, layout, falling, pressing, closing, turning, lying, ticket, slope, seg, LIB, FALL, TOP, SPAN, tool: { FOOT, slab: slabOf, lathe, wood, brass, ns, fb }, print: { photo, stick } };
+module.exports = { book, device, layout, falling, pressing, closing, turning, lying, ticket, slope, seg, LIB, FALL, TOP, SPAN, tool: { FOOT, slab: slabOf, lathe, wood, brass, ns, fb }, print: { photo, stick } };

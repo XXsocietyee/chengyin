@@ -7,7 +7,8 @@ const path = require('node:path');
 const need = (n) => require(path.resolve(__dirname, '../../pages/playrun/components/run-passport', n));
 const T = need('times.js');
 const { TOP } = need('print-gl.js');
-const { drop, uni, FROM, BG } = need('paper-bg.js');
+const { drop, uni, BG } = need('paper-bg.js');
+const { pacer } = need('kit.js');
 const { riffle, unfold, N, END } = need('paper-flip.js');
 const { visas, slot, rise } = need('paper-visa.js');
 const paper = need('paper.js');
@@ -50,7 +51,7 @@ test('再往后翻三张，停在清点那一页，这时东西还没开始落',
 
 test('同一刻算两遍一样', () => { for (const t of [300, 1200, 2800, 4200]) assert.deepEqual(paper.at(t, H), paper.at(t, H)); assert.deepEqual(unfold(2800, (u) => ({ q: u, v: u, sweep: 0, shine: 0, rain: 0 }), H).leaves, riffle(2800, PASS.flip, -N, H).leaves); });
 
-const names = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛'], trip = { done: 8, from: '甲', to: '辛', stops: names };
+const names = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛'], trip = { done: 8, from: '甲', to: '辛', stops: names.map((name) => ({ name })) };
 test('前面六页盖着走过的每一站，最后一站留给玩家自己盖', () => {
   const L = visas(trip, N, 7); assert.equal(L.length, N); assert.deepEqual([...new Set(L.flat().map((v) => v.stop))].sort(), names.slice(0, 7).sort());
   L.flat().forEach((v) => assert.ok(v.x > 0.2 && v.x < 0.8 && v.y > 0.35 && v.y < 0.65)); assert.deepEqual(visas(trip, N, 7), L);
@@ -70,12 +71,12 @@ test('升上来的票停在现在这一页票夹的位置，背景到那时才�
 });
 
 test('钟一段接一段，光不跳；减弱动态绒布不动', () => {
-  assert.deepEqual(FROM, { pass: 0, press: T.pass.ms, tally: T.pass.ms + T.press.ms, home: T.pass.ms + T.press.ms + T.tally.ms });
+  assert.deepEqual(T.from, { pass: 0, press: T.pass.ms, tally: T.pass.ms + T.press.ms, home: T.pass.ms + T.press.ms + T.tally.ms });
   const Z = { sw: 390, sh: 844 }; assert.deepEqual(uni(Z, { clk: 2000 }).uBg, [-1, -1, 2, 1]); assert.deepEqual(uni(Z, { clk: 2000, still: 1 }).uBg.slice(2), [0, 0]);
 });
 
 test('掉帧才省：偶尔一帧慢不算，连着八帧才降一档，最多三档，不自己升回去', () => {
-  const p = paper.pacer(); for (let i = 0; i < 40; i += 1) assert.equal(p(i % 7 ? 16 : 40), 0);
+  let level = 0; const p = pacer({ slow: 24, run: 8, most: 3, get: () => level, set: (n) => { level = n; } }); for (let i = 0; i < 40; i += 1) assert.equal(p(i % 7 ? 16 : 40), 0);
   let v = 0; for (let i = 0; i < 8; i += 1) v = p(33); assert.equal(v, 1); for (let i = 0; i < 80; i += 1) v = p(33); assert.equal(v, 3); assert.equal(p(16), 3);
   assert.match(BG, /uBr\.z>\.5/); assert.match(BG, /uBr\.z<1\.5/); assert.match(BG, /uBr\.z>2\.5/);
 });

@@ -7,7 +7,7 @@ const fs = require('node:fs');
 
 const ROOT = path.resolve(__dirname, '../..'), DIR = path.join(ROOT, 'pages/playrun/components/run-passport');
 const need = (n) => require(path.join(DIR, n));
-const T = need('times.js'), M = need('survival-move.js'), { measure, fit, pose, LIFT } = need('kit.js'), { at } = need('survival.js'), { TOP } = need('print-gl.js'), { FS } = need('survival-gl.js');
+const T = need('times.js'), M = need('survival-move.js'), { measure, fit, FOOT, pose, LIFT } = need('kit.js'), { at } = need('survival.js'), { TOP } = need('print-gl.js'), { FS } = need('survival-gl.js');
 const near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) <= d, `${a} 不接近 ${b}`);
 const sizes = [[390, 844], [320, 568], [430, 932]];
 
@@ -45,13 +45,13 @@ test('翻的那几张：同一刻算两遍一样，角度不越过两头，后�
 });
 
 test('背景的钟四段接着走', () => {
-  let at0 = 0; for (const n of ['pass', 'press', 'tally', 'home']) { assert.equal(M.BEGIN[n], at0); at0 += T[n].ms; }
+  let at0 = 0; for (const n of ['pass', 'press', 'tally', 'home']) { assert.equal(T.from[n], at0); at0 += T[n].ms; }
 });
 
 test('矮屏给底下的按钮留地方，高屏和 kit.js 一样', () => {
   for (const [sw, sh] of sizes) {
-    const Z = measure(sw, sh), F = fit(Z), G = { ...F }, line = M.seat(Z, G), low = pose(1, LIFT * Math.PI / 180, Z).go([0, Z.H + Z.E, -13], G.s)[1] + G.open[1] + sh / 2;
-    assert.ok(low <= sh - M.FOOT + 14, `${sh} 压到按钮 ${low}`); assert.ok(line > 100 && line < sh / 2);
+    const Z = measure(sw, sh), F = fit(Z), G = fit(Z, FOOT), line = G.title + 13, low = pose(1, LIFT * Math.PI / 180, Z).go([0, Z.H + Z.E, -13], G.s)[1] + G.open[1] + sh / 2;
+    assert.ok(low <= sh - FOOT + 14, `${sh} 压到按钮 ${low}`); assert.ok(line > 100 && line < sh / 2);
     assert.ok(G.s <= F.s); assert.deepEqual(G.shut, F.shut); if (sh > 800) { near(G.s, F.s); near(G.open[1], F.open[1], 1e-6); }
   }
 });

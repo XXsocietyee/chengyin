@@ -74,14 +74,14 @@ test('书退到票背后：退完的时候整本都被票挡住', () => {
 });
 
 test('连着掉帧才降一档，偶尔一帧不算，最多三档', () => {
-  const s = M.thrift();
-  for (let i = 0; i < 40; i += 1) s.took(i % 5 ? 16 : 40);
-  assert.equal(s.level, 0);
-  for (let i = 0; i < M.RUN; i += 1) s.took(30);
-  assert.equal(s.level, 1);
-  for (let i = 0; i < M.RUN * 10; i += 1) s.took(30);
-  assert.equal(s.level, M.MOST);
-  s.level = 0; for (let i = 0; i < 50; i += 1) s.took(900); assert.equal(s.level, 0, '切到后台再回来那一下不算');
+  let level = 0; const took = Kit.pacer({ ...M.THRIFT, get: () => level, set: (v) => { level = v; } });
+  for (let i = 0; i < 40; i += 1) took(i % 5 ? 16 : 40);
+  assert.equal(level, 0);
+  for (let i = 0; i < M.THRIFT.run; i += 1) took(30);
+  assert.equal(level, 1);
+  for (let i = 0; i < M.THRIFT.run * 10; i += 1) took(30);
+  assert.equal(level, 3);
+  level = 0; for (let i = 0; i < 50; i += 1) took(900); assert.equal(level, 0, '切到后台再回来那一下不算');
 });
 
 /* ---------- 整本：假的显卡，数得出画了什么 ---------- */
@@ -101,7 +101,7 @@ const image = { width: 40, height: 40 };
 const trip = { id: '7', date: '2026.12.23', route: '最后一件失物', from: '甲', to: '戊', done: 5, total: 5, km: '1.5', dice: [{ n: 12 }], photos: [] };
 async function book(more = {}) {
   const { gl, n } = fake(), made = [];
-  const b = await C.open({ gl, trip, photos: [image, image], stops: '甲乙丙丁戊'.split('').map((name) => ({ name, image })), sw: 390, sh: 844, dpr: 1.5, lamps: [[1, 1, 0], [0, 1, 1]], make: (w, h) => { const c = canvas(w, h); made.push(c); return c; }, rest: async () => {}, lap() {}, ...more });
+  const b = await C.open({ gl, trip: { ...trip, stops: '甲乙丙丁戊'.split('').map((name) => ({ name })) }, photos: [image, image], stops: '甲乙丙丁戊'.split('').map((name) => ({ name, image })), sw: 390, sh: 844, dpr: 1.5, lamps: [[1, 1, 0], [0, 1, 1]], make: (w, h) => { const c = canvas(w, h); made.push(c); return c; }, rest: async () => {}, lap() {}, ...more });
   return { b, n, made };
 }
 
@@ -116,13 +116,14 @@ test('整条走一遍都画得出来；画布都收了；关掉以后再叫也�
 test('走过的每一站都盖在前面几页上，最后一站不在里头；一个站名都没有就盖起点', async () => {
   const words = ({ made }) => made.map((c) => c.text.join('')).filter((s) => s.includes('最后一件失物'));
   const all = words(await book()); '甲乙丙丁'.split('').forEach((s) => assert.ok(all.some((v) => v.includes(`${s}最后`)), s));
-  const none = words(await book({ stops: undefined })); assert.ok(none.filter((v) => v.includes('甲最后')).length >= N);
+  const none = words(await book({ trip })); assert.ok(none.filter((v) => v.includes('甲最后')).length >= N);
 });
 
 test('减弱动态：每一段直接是演完的样子，一格就够，事情一样不少', async () => {
   const { b, n } = await book({ still: true });
-  assert.deepEqual(b.ms, { pass: 0, press: 0, tally: 0, home: 160 });
-  for (const k of ['pass', 'press', 'tally', 'home']) { const count = (t) => { const d = n.draw; b.scene(k, t); return n.draw - d; }; assert.equal(count(0), count(500), k); assert.ok(count(0) > 0); }
+  assert.deepEqual(b.ms, T.still.cyber);
+  for (const k of ['pass', 'press', 'tally']) { const count = (t) => { const d = n.draw; b.scene(k, t); return n.draw - d; }; assert.equal(count(0), count(500), k); assert.ok(count(0) > 0); }
+  const d = n.draw; b.scene('home', 0); assert.ok(n.draw > d, '合上那一段先从清点好的样子暗下去');
 });
 
 test('时刻只有 times.js 一份；着色器用到的变量在手机的下限以内', () => {

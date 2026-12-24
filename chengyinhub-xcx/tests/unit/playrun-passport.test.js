@@ -127,15 +127,15 @@ test('翻的那张和底下两面对得上：封面背后是第一趟的上页',
 
 /* ---------- 组件，画布是假的 ---------- */
 function fakeGl(log, canvas) {
-  return new Proxy({ canvas, createTexture: () => ({}), getShaderParameter: () => true, getProgramParameter: () => true, getAttribLocation: () => 0, getActiveUniform: () => ({ name: 'uB', type: 1 }),
-    drawArrays: () => { log.draws += 1; }, texImage2D: () => { log.loads += 1; }, deleteTexture: () => { log.freed += 1; } },
+  return new Proxy({ canvas, getShaderParameter: () => true, getProgramParameter: () => true, getAttribLocation: () => 0, getActiveUniform: () => ({ name: 'uB', type: 1 }),
+    drawArrays: () => { log.draws += 1; }, drawElements: () => { log.draws += 1; }, createTexture: () => { log.made += 1; return {}; }, texImage2D: () => { log.loads += 1; }, deleteTexture: () => { log.freed += 1; } },
   { get: (t, k) => (k in t ? t[k] : /^[A-Z_0-9]+$/.test(String(k)) ? 1 : () => ({})) });
 }
 
-const pen = () => new Proxy({ measureText: (s) => ({ width: s.length * 10 }), createLinearGradient: () => ({ addColorStop() {} }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true });
+const pen = () => new Proxy({ measureText: (s) => ({ width: s.length * 10 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true });
 
-function mount({ gl = true, reduced = false, look = 'stardust' } = {}) {
-  const log = { draws: 0, loads: 0, freed: 0, events: [], open: [] };
+function mount({ gl = true, reduced = false, look = 'stardust', film = look === 'cyber', data = {} } = {}) {
+  const log = { made: 0, draws: 0, loads: 0, freed: 0, events: [], open: [] };
   const queue = [];
   const canvas = (type) => {
     const c = { width: 300, height: 150, createImage: () => ({ width: 40, height: 30, set src(v) { setImmediate(() => this.onload()); } }), getContext: (k) => (k === 'webgl' ? (gl ? fakeGl(log, c) : null) : pen()) };
@@ -143,7 +143,7 @@ function mount({ gl = true, reduced = false, look = 'stardust' } = {}) {
     log.open.push(c);
     return c;
   };
-  const nodes = { '#up': canvas(), '#down': canvas(), '#turn': canvas('gl'), ...(look === 'cyber' ? { '#scene': canvas('gl') } : {}) };
+  const nodes = { '#up': canvas(), '#down': canvas(), '#turn': canvas('gl'), ...(film ? { '#scene': canvas('gl') } : {}) };
   const was = { wx: global.wx, Component: global.Component, Behavior: global.Behavior, now: Date.now };
   let now = 1000;
   Date.now = () => now;
@@ -154,7 +154,7 @@ function mount({ gl = true, reduced = false, look = 'stardust' } = {}) {
   const file = path.join(DIR, 'index.js');
   delete require.cache[file];
   require(file);
-  const vm = { ...cfg.behaviors[0].methods, ...cfg.methods, data: { ...structuredClone(cfg.data), reduced, look, show: true, data: { trips: [M.passport(whole, play)] } },
+  const vm = { ...cfg.behaviors[0].methods, ...cfg.methods, data: { ...structuredClone(cfg.data), reduced, look, show: true, data: { trips: [M.passport(whole, play)], ...data } },
     setData(p, cb) { Object.assign(this.data, p); if (cb) cb(); },
     triggerEvent(name, detail) { log.events.push([name, detail]); },
     createSelectorQuery: () => { let id; const q = { select: (s) => { id = s; return q; }, fields: () => q, exec: (fn) => fn([nodes[id] ? { node: nodes[id], width: 1, height: 1 } : null]) }; return q; } };
@@ -163,7 +163,8 @@ function mount({ gl = true, reduced = false, look = 'stardust' } = {}) {
   const run = async (ms) => { for (let t = 0; t < ms; t += 16) { now += 16; queue.splice(0).forEach((f) => f()); await beat(); } };
   const y = (n) => vm.data.box.top + vm.data.box.mid + vm.data.shift + n * vm.data.box.ph;
   const touch = (type, n) => { const t = { clientX: 100, clientY: y(n) }; vm[type]({ touches: type === 'onUp' ? [] : [t], changedTouches: [t] }); };
-  return { vm, log, run, beat, touch, end() { cfg.lifetimes.detached.call(vm); Object.assign(global, { wx: was.wx, Component: was.Component, Behavior: was.Behavior }); Date.now = was.now; } };
+  const life = (n) => cfg.pageLifetimes[n].call(vm), watch = () => cfg.observers['show, data'].call(vm, vm.data.show, vm.data.data);
+  return { vm, log, run, beat, touch, watch, hide: () => life('hide'), show: () => life('show'), end() { cfg.lifetimes.detached.call(vm); Object.assign(global, { wx: was.wx, Component: was.Component, Behavior: was.Behavior }); Date.now = was.now; } };
 }
 
 test('打开是合着的，点下半页翻开，落稳换回二维画布；画每一面的毫秒数都报出来', async () => {
@@ -248,38 +249,73 @@ test('一页宽和两页高在大屏小屏都放得下', () => {
   });
 });
 
-test('城市主题打开就演：手感三种、画完放掉画布、离开放掉贴图', async () => {
-  const m = mount({ look: 'cyber' });
+/* 12-24 新定稿：打开以后不是演一段停住，是一条连着走到票夹，中间停两次等按钮。原来「演完停在盖好的那一帧」换成下面这几条 */
+const feels = (m) => m.log.events.filter(([n]) => n === 'feel').map(([, d]) => d.name);
+const until = async (m, ok, what, max = 9000) => { for (let t = 0; t < max; t += 160) { if (ok()) return; await m.run(160); } assert.fail(`等不到${what}`); };
+const ticket = { image: 'cover.jpg', title: '最后一件失物', sub: '城市定向', tag: '已通关', go: '查看记录' };
+for (const look of ['survival', 'paper', 'stardust', 'cyber']) {
+  test(`${look}：一条走到票夹，停两次；画它的画布都收了，离开贴图放干净`, async () => {
+    const m = mount({ look, film: true, data: { ticket } }), d = m.vm.data;
+    try {
+      await until(m, () => d.ready, '第一格');
+      assert.ok(m.log.open.slice(4).every((c) => c.width === 1), '贴图传完，画它的画布都收了');
+      assert.deepEqual([d.scene, d.btn, d.wallet], [true, '', false]);
+      await until(m, () => d.btn === '盖章', '盖章'); assert.equal(d.headOn, true); assert.deepEqual(d.head, ['第3处', '12月23日']);
+      assert.ok(feels(m).includes('slam') && feels(m).includes('snap'));
+      const n = feels(m).length; await m.run(1500); assert.equal(d.btn, '盖章', '不按就一直等'); assert.equal(feels(m).length, n, '等着的时候不震');
+      m.vm.onButton(); m.vm.onButton(); assert.equal(d.btn, '', '连点只算一下');
+      await until(m, () => d.btn === '回到票夹', '回到票夹'); assert.equal(m.log.events.some(([e]) => e === 'done'), false);
+      m.vm.onButton(); await until(m, () => m.log.events.some(([e]) => e === 'done'), '演完');
+      assert.deepEqual([d.wallet, d.go, d.headOn], [true, '查看记录', false]); assert.equal(m.log.events.filter(([e]) => e === 'done').length, 1);
+      const { draws } = m.log; await m.run(300); assert.equal(m.log.draws, draws, '停在最后一格就不再画');
+    } finally { m.end(); }
+    assert.ok(m.log.freed > 0); assert.equal(m.log.freed, m.log.made); assert.equal(m.vm._job, null);
+  });
+}
+
+test('点一下跳到下一个要按的地方，紧跟着的第二下不把页翻走；手翻一半松手落回去；停在第一页按回票夹先翻回来', async () => {
+  const m = mount({ look: 'paper', film: true }), d = m.vm.data, tap = () => { m.touch('onDown', 0.5); m.touch('onUp', 0.5); };
   try {
-    await m.beat(); await m.run(600);
-    assert.deepEqual([m.vm.data.scene, m.vm.data.ready], [true, true]);
-    assert.ok(m.log.open.slice(4).every((c) => c.width === 1), '贴图传完，画它的画布都收了');
-    await m.run(4400);
-    assert.deepEqual(m.log.events.filter(([n]) => n === 'feel').map(([, d]) => d.name), ['snap', 'tick', 'tick', 'slam']);
-    const time = m.log.events.filter(([n]) => n === 'time').map(([, d]) => `${d.step} ${d.face}`);
-    assert.ok(time.includes('frame 最慢') && time.includes('frame 平均') && time.includes('paint 印'));
-    const { draws } = m.log;
-    await m.run(200);
-    assert.equal(m.log.draws, draws, '停下来就不再画');
+    await until(m, () => d.ready, '第一格'); tap(); await m.run(64); assert.equal(d.btn, '盖章');
+    m.vm.onButton(); await m.run(64); tap(); tap(); await m.run(64); assert.equal(d.btn, '回到票夹');
+    const hand = () => m.vm._job.film.hand; await m.run(700); assert.equal(hand().at, 1, '连点把页翻走了');
+    // 从上半页往下拖一点就松手
+    const F = m.vm._job.sceneBook.F, at = (y) => ({ clientX: 200, clientY: y }), ev = (y, up) => ({ touches: up ? [] : [at(y)], changedTouches: [at(y)] }), mid = 422 + F.open[1];
+    m.vm.onDown(ev(mid - 120)); for (let y = mid - 120; y < mid - 80; y += 5) { m.vm.onMove(ev(y)); await m.run(32); } assert.equal(hand().busy, true); await m.run(200); m.vm.onUp(ev(mid - 80, true)); await m.run(1500); assert.deepEqual([hand().at, hand().busy], [1, false]);
+    m.vm.onDown(ev(mid - 100)); m.vm.onUp(ev(mid - 100, true)); await m.run(1200); assert.equal(hand().at, 0, '点上半页往回翻');
+    m.vm.onButton(); await m.run(200); assert.equal(d.btn, '回到票夹', '还在翻回来'); await until(m, () => d.btn === '', '翻回第二页才合上'); assert.equal(hand().at, 1);
   } finally { m.end(); }
-  assert.ok(m.log.freed > 0);
-  assert.equal(m.vm._job, null);
 });
 
-test('城市主题减弱动态：直接是盖好的样子，不震', async () => {
-  const m = mount({ look: 'cyber', reduced: true });
+test('切后台停在那一刻，回来接着走；显卡被收走了从那一刻重备；备到一半走人放干净', async () => {
+  const m = mount({ look: 'cyber' }), d = m.vm.data;
   try {
-    await m.beat(); await m.run(600);
-    assert.equal(m.vm.data.ready, true);
-    assert.equal(m.log.events.filter(([n]) => n === 'feel').length, 0);
+    await until(m, () => d.ready, '第一格'); await m.run(800); m.vm.onCancel(); m.hide(); const was = m.vm._job.film.place, { draws } = m.log;
+    await m.run(3000); assert.equal(m.log.draws, draws, '后台还在画'); m.show(); await m.run(32); const now = m.vm._job.film.place; assert.ok(now.t - was.t < 120, `跳了 ${now.t - was.t}`);
+    m.hide(); m.vm._job.gl.isContextLost = () => true; const kept = m.vm._job.film.place; m.show(); assert.equal(d.ready, false); await until(m, () => d.ready, '重备'); assert.ok(m.vm._job.film.place.t - kept.t < 200);
+  } finally { m.end(); }
+  const w = mount({ look: 'stardust', film: true }); await w.beat(); await w.run(300); assert.equal(w.vm.data.ready, false); w.end(); for (let i = 0; i < 20; i += 1) await w.beat(); assert.equal(w.log.freed, w.log.made, '贴图没放干净');
+});
+
+test('减弱动态：没有「盖章」，直接是盖好的；一样能翻、能回票夹', async () => {
+  const m = mount({ look: 'cyber', reduced: true, data: { ticket } }), d = m.vm.data;
+  try {
+    await until(m, () => d.btn, '按钮'); assert.equal(d.btn, '回到票夹'); assert.equal(feels(m).length, 0);
+    m.vm.onButton(); await until(m, () => m.log.events.some(([e]) => e === 'done'), '演完', 1500); assert.equal(d.go, '查看记录');
   } finally { m.end(); }
 });
 
-test('城市主题没有 WebGL：换成能翻的那一套', async () => {
-  const m = mount({ look: 'cyber', gl: false });
+test('票上的字晚到，不从头演', async () => {
+  const m = mount({ look: 'paper', film: true });
+  try { await until(m, () => m.vm.data.ready, '第一格'); const job = m.vm._job; m.vm.data.data = { ...m.vm.data.data, ticket }; m.watch(); assert.equal(m.vm._job, job); } finally { m.end(); }
+});
+
+for (const look of ['stardust', 'cyber']) test(`${look} 没有 WebGL：换成能翻的那一套，底下有「回到票夹」，按了照样算演完`, async () => {
+  const m = mount({ look, film: true, gl: false });
   try {
     await m.beat(); await m.run(100);
     assert.equal(m.vm.data.scene, false);
     assert.ok(m.vm._job.flat[0] && m.vm._job.flat[1]);
+    assert.equal(m.vm.data.btn, '回到票夹'); m.vm.onButton(); m.vm.onButton(); assert.equal(m.log.events.filter(([e]) => e === 'done').length, 1);
   } finally { m.end(); }
 });

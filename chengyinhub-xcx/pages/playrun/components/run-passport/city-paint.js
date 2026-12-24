@@ -129,7 +129,7 @@ async function paint({ trip, photos, seed, blank, Z, D, k, make, rest, lap }) {
   const [deep, y] = sheet(k / 2); // 只有很淡的小图标，半张就够
   marks(y, W, H); await rest();
   const [glow, z] = sheet(), d = SEAL.r * 2 * W / .96, seal = make(d * k, d * k), box = { x: SEAL.x * W - d / 2, y: SEAL.y * H - d / 2, d };
-  stamp(seal, { stop: trip.to || trip.from, date: trip.date, route: trip.route, ink: mask.green, seed }); await rest();
+  await stamp(seal, { stop: trip.to || trip.from, date: trip.date, route: trip.route, ink: mask.green, seed }, rest); await rest();
   z.drawImage(seal, box.x, box.y, d, d);
   const soft = make(W / 3, H * 2 / 3); halo(soft, seal, box, W, H);
   lap('印'); await rest();
@@ -161,7 +161,7 @@ async function visas({ blank, stops, count, trip, seed, Z, k, make, rest, done }
   for (let i = 0; i < count; i += 1) {
     const c = make(Math.round(blank.width * SMALL), Math.round(blank.height * SMALL)), x = c.getContext('2d'); x.drawImage(blank, 0, 0, c.width, c.height);
     const one = async (stop, up, a) => {
-      const z = SEAL.r * 2 * W * (.92 + .2 * r()) * q, s = make(z, z); stamp(s, { stop, date: trip.date, route: trip.route, ink: mask.blue, seed: seed + i * 7 + up });
+      const z = SEAL.r * 2 * W * (.92 + .2 * r()) * q, s = make(z, z); await stamp(s, { stop, date: trip.date, route: trip.route, ink: mask.blue, seed: seed + i * 7 + up }, rest);
       x.save(); x.translate((up ? .70 - .36 * a + (r() - .5) * .08 : .30 + .38 * a + (r() - .5) * .08) * W * q, (up ? H * (.5 + (r() - .5) * .16) : H * (1.5 + (r() - .5) * .16)) * q); x.rotate((r() - .5) * .62);
       x.globalAlpha = (.62 + .3 * r()) * .55; x.globalCompositeOperation = 'lighter'; x.drawImage(s, -s.width / 2, -s.height / 2); x.restore(); s.width = s.height = 1; await rest();
     };

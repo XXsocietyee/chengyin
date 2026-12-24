@@ -1,6 +1,6 @@
 // 星尘那本从头到尾：画好贴图、交给 WebGL、按毫秒出每一格。接口在 BOOK.md，不碰 wx。
 // 动作的曲线从网页 book-stardust.js 的 at、tune 搬来，飞进来、连翻、合上在 stardust-move.js；几点开始、几点停只读 times.js
-const { SHOT, LIFT, RAD, mix, smooth, measure, seedOf } = require('./kit.js');
+const { SHOT, LIFT, RAD, FOOT, mix, smooth, measure, fit, seedOf, pacer, guard } = require('./kit.js');
 const move = require('./stardust-move.js');
 const { paint, plate, visas } = require('./stardust-paint.js');
 const { layout, fill, large, FROM } = require('./stardust-bag.js');
@@ -9,7 +9,7 @@ const card = require('./stardust-ticket.js');
 const { MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
 const T = require('./times.js');
 
-const { FLAT, u01, out3, SHORT } = move;
+const { FLAT, u01, out3 } = move;
 const REST = { v: 1, a: LIFT, sweep: .30, shine: .62, inked: 1 };          // 摊开停着
 const OVER = { low: 1, leaves: [{ i: 0, t: FLAT, k: 0 }] };                // 停在第二个跨页
 const PLAY = 2400;                                                         // 掀开那条曲线原来走这么多毫秒
@@ -65,30 +65,18 @@ const cues = () => {
   const { land, cover, flip, rest } = T.pass, { hit } = beats(), laid = (a) => Math.round(rest[0] + (a - BARE) / (PLAY - BARE) * (rest[1] - rest[0])), flips = (L) => L.map(([a, d]) => [Math.round(a + d * .92), 'tick']);
   return { pass: [[land, 'slam'], [cover[1], 'snap'], ...flips(flip), ...[1690, 2010].map((a) => [laid(a), 'tick'])], press: [[hit, 'slam']], tally: [...flips(T.tally.flip.slice(0, -1)), [T.tally.turn[1] - 30, 'snap']], home: [[T.home.shut, 'snap'], [T.home.rise[1], 'tick']] };
 };
-// 桌面的钟：几段连着走。外面给了 clock 就用外面的，等玩家按的时候它也在走，按下去才不跳
-const BEFORE = { pass: 0, press: T.pass.ms, tally: T.pass.ms + T.press.ms, home: T.pass.ms + T.press.ms + T.tally.ms };
 // 桌面这一格：落下以后几秒、盖到底以后几秒（没到是 -1）、钟、动不动
 const desk = (name, t, clock, still) => [name !== 'pass' ? 1e3 : t > T.pass.land ? (t - T.pass.land) / 1e3 : -1, name === 'home' && t > T.home.shut ? (t - T.home.shut) / 1e3 : -1, (still ? 0 : clock) / 1e3 % 3600, still ? 0 : 1];
 
-// 连着掉帧才轻一档，轻了就不再升回去，免得来回跳。隔太久的那一帧（切后台回来）不算
-const SLOW = 24, MANY = 8, LAST = 1;
-const pacer = (level, set) => { let n = 0; return (gap) => { n = gap > SLOW && gap < 250 ? n + 1 : 0; if (n >= MANY && level() < LAST) { set(level() + 1); n = 0; } return level(); }; };
-
-/* 除了 BOOK.md 写的，还收几样现在没有数据的：stops [{name, image}] 每站的图，items [{name, image}] 道具，clues [字] 线索，图都是读好的。
-   没给 stops 就用那两张照片，前面几页的章写第几站。ticket {image 封面, title, sub, tag}：回来的那张票，字和票夹那一页写一样的；没给就只有路线名和「已通关」。
-   still：减弱动态，走短版。alive()：回 false 就是人已经走了，备到一半也停手、放干净，open 抛出去。
-   scene(名字, t, clock) 多收一个桌面的钟，毫秒，一直往前走；不给就照几段连着放算。t 可以超过那一段的长度，书停住，桌面接着动。
-   多给回 ms 每段多长（短版不一样）、ease(n) 轻几档、pace(毫秒) 告诉它上一帧隔了多久，连着掉帧它自己轻一档，回现在第几档。多给回一样 title(t)：清点时数到几，空的就照旧写标题 */
-async function open(o) {
-  const live = { X: null, held: [] }, sure = () => { if (o.alive && !o.alive()) throw new Error('stardust: 人已经走了'); };
-  const make = (w, h) => { const c = o.make(w, h); live.held.push(c); return c; }, rest = async () => { await o.rest(); sure(); };
-  try { const book = await prepare({ ...o, make, rest }, live); sure(); return book; } catch (e) { if (live.X) live.X.off(); throw e; } finally { live.held.forEach(freeCanvas); }
-}
-async function prepare(o, live) {
-  const { gl, trip, photos = [], sticker = null, sw, sh, dpr, make, rest, lap, backdrop, still } = o, Z = measure(sw, sh), F = move.seat(Z), seed = seedOf(trip.id), k = Math.min(dpr * 2, MAX_SIDE / (Z.H * 2));
+/* 除了 BOOK.md 写的，还收几样现在没有数据的：stops [{name, image}] 每站的图，items [{name, image}] 道具，clues [字] 线索，图都是读好的；没给 stops 就用那两张照片。
+   多给回 title(t)：清点时数到几，空的就照旧写标题 */
+const SHORT = T.still.stardust;
+const open = (o) => guard(o, prepare);
+async function prepare(o) {
+  const { gl, trip, photos = [], sticker = null, sw, sh, dpr, make, rest, lap, backdrop, still, keep } = o, Z = measure(sw, sh), F = fit(Z, FOOT), seed = seedOf(trip.id), k = Math.min(dpr * 2, MAX_SIDE / (Z.H * 2));
   const art = await paint({ trip, photos: photos.slice(0, 2), sticker, seed, Z, D: dpr, k, make, rest, lap });
-  const B = { Z, seed, route: wind(trip.done, seed, sw, sh), ...art }, X = await engine(gl, B, (v) => { live.X = v; }, () => { lap('上显卡'); return rest(); });
-  const names = o.stops && o.stops.length ? o.stops.map((s) => s.name) : Array.from({ length: trip.done }, (_, i) => `第 ${i + 1} 站`);
+  const B = { Z, seed, route: wind(trip.done, seed, sw, sh), ...art }, X = await engine(gl, B, (v) => keep(v.off), () => { lap('上显卡'); return rest(); });
+  const names = trip.stops && trip.stops.length ? trip.stops.map((s) => s.name) : Array.from({ length: trip.done }, (_, i) => `第 ${i + 1} 站`);
   await visas({ clean: art.clean, names: names.slice(0, -1).filter(Boolean), n: T.pass.flip.length, trip, seed, Z, make, rest, lap, put: async (c) => { X.early.push(await X.texIn(c, rest)); freeCanvas(c); } });
   const t = { title: trip.route, tag: '已通关', ...o.ticket }, tk = move.ticket(sw, sh), back = [], ink = X.blank(1, 1, new Uint8Array([5, 5, 5, 255])); for (const f of [() => card.face(make, t, tk, Math.min(dpr, 2)), () => card.wall(make, t.image, sw, sh)]) { const c = f(); lap('票'); await rest(); back.push(X.tex(c)); freeCanvas(c); lap('票'); await rest(); }
   [art.page, art.clean, art.foil, art.cover, ...art.cards.map((q) => q.c), ...art.spare].forEach(freeCanvas);
@@ -128,11 +116,11 @@ async function prepare(o, live) {
       const p = closing(t, Z, F); shoot(X, B, F, { ...p, bg, lay: p.a < 180 ? all : null }); if (r) arrive(r);
     },
   };
-  const ms = still ? SHORT : { pass: T.pass.ms, press: T.press.ms, tally: T.tally.ms, home: T.home.ms };
-  const scene = (name, t, clock = BEFORE[name] + t) => { if (backdrop) backdrop(gl); const u = Math.min(t, ms[name]); play[name](u, desk(name, u, clock, still)); };
+  const ms = T.long('stardust', still);
+  const scene = (name, t, clock = T.from[name] + t) => { if (backdrop) backdrop(gl); const u = Math.min(t, ms[name]); play[name](u, desk(name, u, clock, still)); };
   // 手翻。书没被掀起来、照片也都在的时候，上面那页是整图，只算纸。p.clock 同 scene
   const shot = (p) => {
-    if (backdrop) backdrop(gl); const q = { ...REST, ...p, bg: desk('tally', T.tally.ms, p.clock == null ? BEFORE.home : p.clock, still), lay: all, hand: true }, S0 = q.a === LIFT && !art.cards.some((c) => c.id === q.hide); if (!S0) { shoot(X, B, F, q); return; }
+    if (backdrop) backdrop(gl); const q = { ...REST, ...p, bg: desk('tally', T.tally.ms, p.clock == null ? T.from.home : p.clock, still), lay: all, hand: true }, S0 = q.a === LIFT && !art.cards.some((c) => c.id === q.hide); if (!S0) { shoot(X, B, F, q); return; }
     const S = show(q); lower(X, S); bits(X, S, q.low, false, { ...S.lo, uLs: q.cast || [0, 1, 0] }); flying(X, S);
   };
 
@@ -145,7 +133,7 @@ async function prepare(o, live) {
     if (id === 'sticker') { const canvas = make(sticker.width, sticker.height); canvas.getContext('2d').drawImage(sticker, 0, 0); return { canvas, w: c.w, h: c.h }; }
     const i = Number(id.slice(6)); return { canvas: plate(make, photos[i], SHOT[i].w * W, SHOT[i].q * W, W, 1000 / c.w, seed + i, false), w: c.w, h: c.h };
   };
-  return { Z, F, ms, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(), ease: (n) => { X.level = n; }, pace: pacer(() => X.level, (n) => { X.level = n; }), scene, shot, things, lift: big, title: (t) => bag.title(t - LAY), off: X.off };
+  return { Z, F, ms, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(), get level() { return X.level; }, set level(n) { X.level = n; }, pace: pacer({ slow: 24, run: 8, most: 1, get: () => X.level, set: (n) => { X.level = n; } }), scene, shot, things, lift: big, title: (t) => bag.title(t - LAY), off: X.off };
 }
 
-module.exports = { open, opening, passing, pressing, desk, closing, pacer, wind, cues };
+module.exports = { open, opening, passing, pressing, desk, closing, wind, cues };

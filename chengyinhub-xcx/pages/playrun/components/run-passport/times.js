@@ -15,4 +15,11 @@ const BOOK_T = {
   home: {ms: 3760, shut: 820, breath: [820, 1500], go: [1860, 2380], rise: [1940, 2660], gone: 2680, hit: 3080, side: [3340, 3720]},
 };
 
+// 减弱动态的短版：不飞、不翻、不砸，每段直接是演完的样子，数是淡进淡出要的毫秒。星尘照网页 core.js 的 plan；另外三套直接出，只有合上那一下暗下去、票亮出来
+BOOK_T.still = { stardust: { pass: 500, press: 0, tally: 700, home: 500 }, paper: { pass: 0, press: 0, tally: 0, home: 320 }, cyber: { pass: 0, press: 0, tally: 0, home: 320 }, survival: { pass: 0, press: 0, tally: 0, home: 320 } };
+// 整条连着走的钟：每一段从第几毫秒起
+BOOK_T.from = { pass: 0, press: BOOK_T.pass.ms, tally: BOOK_T.pass.ms + BOOK_T.press.ms, home: BOOK_T.pass.ms + BOOK_T.press.ms + BOOK_T.tally.ms };
+// 这一本每段多长
+BOOK_T.long = (look, still) => (still ? { ...BOOK_T.still[look] } : { pass: BOOK_T.pass.ms, press: BOOK_T.press.ms, tally: BOOK_T.tally.ms, home: BOOK_T.home.ms });
+
 module.exports = BOOK_T;

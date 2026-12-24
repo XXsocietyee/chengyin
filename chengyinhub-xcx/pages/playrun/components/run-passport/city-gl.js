@@ -123,9 +123,10 @@ function finish(g, { p, S, what }) {
 }
 const link = (g, ...a) => finish(g, begin(g, ...a));
 // B：city-paint.js 画好的几张画布，加 Z 尺寸、tint 塑料的颜色、lamps 两种灯色、seed。画布传完就可以放掉。rest() 让出一帧
-async function engine(g, B, rest) {
+async function engine(g, B, rest, keep = () => {}) {
   if (!g.getExtension('OES_standard_derivatives')) throw new Error('passport: 没有 derivatives');
-  const {W, H, E, sw, sh} = B.Z, P = {}, made = {tex: [], buf: []}, size = [g.canvas.width, g.canvas.height];
+  const {W, H, E, sw, sh} = B.Z, P = {}, made = {tex: [], buf: []}, off = () => { made.tex.forEach(t => g.deleteTexture(t)); made.buf.forEach(b => g.deleteBuffer(b)); for (const k in P) g.deleteProgram(P[k].p); }, size = [g.canvas.width, g.canvas.height];
+  keep(off);
   const jobs = Object.keys(FS).map((k) => begin(g, VS, FS[k], ['aP', 'aN', 'aU'], k));
   for (const job of jobs) { await rest(); const k = job.what, p = finish(g, job); g.useProgram(p); const u = {}; for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i++) { const q = g.getActiveUniform(p, i), m = q.name.replace('[0]', ''), l = g.getUniformLocation(p, q.name); if (q.type === g.SAMPLER_2D) g.uniform1i(l, UNIT.indexOf(m)); else u[m] = [l, q.type]; } P[k] = {p, u}; }
   const blank = (w, h, data) => { const t = g.createTexture(); made.tex.push(t); g.activeTexture(g.TEXTURE7); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, data); [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]].forEach(([k, v]) => g.texParameteri(g.TEXTURE_2D, k, v)); return t; };
@@ -151,7 +152,7 @@ async function engine(g, B, rest) {
   // 平放的一样，(x, y) 是正中。网格里 y 是离中缝多远，上页要倒过来
   const card = (q, h, down) => put(gridOf(3, 6, (a, b) => { const x = (a - .5) * q.w, y = (b - .5) * q.h, co = Math.cos(q.r), si = Math.sin(q.r); return [q.x - W / 2 + x * co - y * si, (q.y + x * si + y * co) * (down ? 1 : -1), h]; }, (a, b) => [a, b])), thing = q => ({of: q.of, up: q.up, at: q.at, t: soft4(q.c), m: card(q.up ? {...q, y: q.y - H} : q, 1.2, !q.up)});
   const cards = (B.cards || []).map(q => ({x: q.x, y: q.y, t: soft4(q.c), m: card(q, 1.5)}));
-  return {g, draw, bind, M, into, lines, desk, front, tex, thing, cards, clean: none, blank: none, pg: {}, fixed: [B.glow, B.halo].map((_, i) => at[i * 2]), held: [], light: 0, off() { made.tex.forEach(t => g.deleteTexture(t)); made.buf.forEach(b => g.deleteBuffer(b)); for (const k in P) g.deleteProgram(P[k].p); }};
+  return {g, draw, bind, M, into, lines, desk, front, tex, thing, cards, clean: none, blank: none, pg: {}, fixed: [B.glow, B.halo].map((_, i) => at[i * 2]), held: [], light: 0, off};
 }
 
 // o 里除了灯、照片、章，还有：a 上片几度（不给就照 q 算）、cam mv dark fall 出现和合上用、shade0 章还没到时先落下的影子 [多高, 多浓]、leaves 半空和翻过去的那几张、low 下页是第几张、

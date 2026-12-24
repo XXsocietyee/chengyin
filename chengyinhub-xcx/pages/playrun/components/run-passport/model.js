@@ -45,6 +45,7 @@ function passport(run, play) {
     route: text(play && play.topicName),
     from: stops.length ? place(stops[0].name) : '',
     to: stops.length > 1 ? place(last(stops).name) : '',
+    stops: stops.map((n) => ({ name: place(n.name) })), // 照走的先后，前面几页的章写它
     done: stops.length,
     total: run.road && run.road.over ? stops.length : nodes.length, // 分支线走完了，没走的那几支不算没到
     km: distance(stops),

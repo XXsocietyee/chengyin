@@ -1,6 +1,6 @@
 // 纸本底下那块红绒布会动。从网页 book-bg.js 的 paper 那一段（85bab4f3）搬来，算法没有改；去掉了地图抽走那一下，小程序没有那张地图。
 // 桌面还是只画一次的那张底图，每帧在同一遍里推它、照它：不另开画布，不加图。同样的数画出来一模一样
-const { pass: PASS, press: PRESS, tally: TALLY } = require('./times.js');
+const { pass: PASS } = require('./times.js');
 
 /* uBg：落下以后几秒、盖到底以后几秒（没到是 -1）、钟、动不动。uBr：屏宽、屏高、省到第几档 */
 const BG = `uniform vec4 uBg;uniform vec3 uBr;
@@ -20,8 +20,6 @@ vec3 w=wave(a.x,t,330.,6.,1.5)+wave(a.x,uBg.y,260.,5.,1.9);vec3 c=texture2D(uT,q
 /* 合上：绒毛往外倒一圈，再立起来 */float o=uBg.y;if(o>0.&&o<2.4&&a.x>-2.){float r=175.*(1.-exp(-o*3.4)),z=smoothstep(r+4.,r-22.,a.x)*exp(-max(o-.18,0.)*1.7)*(1.-smoothstep(1.8,2.4,o));vec2 d=vec2(-a.z,a.y);float n=bn(vec2(dot(vP.xy,d)*1.15,a.x*.10))*.6+bn(vec2(dot(vP.xy,d)*2.4,a.x*.22)+5.)*.4;c*=1.+z*(-dot(a.yz,L.xy)*.38+(n-.5)*.42);c*=1.-.16*exp(-pow((a.x-r)/13.,2.))*exp(-o*2.6);}return c;}
 vec3 fluff(vec3 c){float t=uBg.y;if(t<=0.||t>1.9||uBg.w<=0.||uBr.z>.5)return c;vec3 a=away(vP.xy);if(a.x<-3.||a.x>190.)return c;return mix(c,vec3(1.,.70,.58),min(1.,specks(vP.xy,t,64.,170.,1.2,.85)*(1.-smoothstep(.7,1.8,t))*.42));}`;
 
-// 每一段从整条的第几毫秒起：钟接着走，段和段之间光不跳
-const FROM = { pass: 0, press: PASS.ms, tally: PASS.ms + PRESS.ms, home: PASS.ms + PRESS.ms + TALLY.ms };
 // land、shut 过了多少毫秒，没到不写；clk 钟；still 减弱动态；save 省到第几档
 const uni = ({ sw, sh }, { land, shut, clk = 0, still, save = 0 }) => ({ uBg: [land == null ? -1 : land / 1000, shut == null ? -1 : shut / 1000, still ? 0 : clk / 1000 % 3600, still ? 0 : 1], uBr: [sw, sh, save] });
 
@@ -32,4 +30,4 @@ function drop(t) {
   return [330 * p - 120 * p * (1 - p) * 2, -560 * p, .92 * p + .035 * (1 - s) * air + (g > 0 ? .006 * Math.exp(-g / 40) * Math.sin(g / 14) : 0), g > 0 ? b : z, .50 * p + .10 * (1 - s) * Math.min(1, w * 3) * air];
 }
 
-module.exports = { BG, FROM, uni, drop };
+module.exports = { BG, uni, drop };

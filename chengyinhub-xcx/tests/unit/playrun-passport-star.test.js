@@ -10,7 +10,7 @@ const M = require(path.join(DIR, 'stardust-move.js'));
 const B = require(path.join(DIR, 'stardust-bag.js'));
 const { LATHE, ground } = require(path.join(DIR, 'stardust-gl.js'));
 const { FS, VS, DESK, GROUND } = require(path.join(DIR, 'stardust-fs.js'));
-const { measure, fit, LIFT } = require(path.join(DIR, 'kit.js'));
+const { measure, fit, LIFT, FOOT, pacer } = require(path.join(DIR, 'kit.js'));
 const T = require(path.join(DIR, 'times.js'));
 
 const Z = measure(390, 844);
@@ -29,7 +29,7 @@ test('掀开：从合着到摊开只掀一次，落平以后不再动，照片�
 });
 
 test('飞进来：从镜头边外面进来，一路往下，碰到桌面那一刻正好到底，只在桌面上弹一下', () => {
-  const at = Array.from({ length: 54 }, (_, i) => M.drop(i * 20)), F = M.seat(Z);
+  const at = Array.from({ length: 54 }, (_, i) => M.drop(i * 20)), F = fit(Z, FOOT);
   assert.ok(at[0][1] + F.shut[1] + Z.H < -Z.sh / 2, '一开始整本都在屏幕上边外面');
   assert.ok(at.every((q, i) => !i || q[3] <= at[i - 1][3]), '只往下，不回头');
   assert.ok(at.slice(5, 40).every((q, i) => q[3] < at[i + 4][3]), '中间不停住');
@@ -85,7 +85,7 @@ test('桌面：落下以后才荡开，盖到底以后才扬尘；钟由外面�
 
 test('底下给按钮留了地方：小屏摊开以后，书的下沿在按钮上面', () => {
   for (const [w, h] of [[390, 844], [320, 568], [430, 932]]) {
-    const z = measure(w, h), F = M.seat(z), k = fit(z);
+    const z = measure(w, h), F = fit(z, FOOT), k = fit(z);
     assert.ok(F.s <= k.s);
     const { pose } = require(path.join(DIR, 'kit.js')), y = pose(1, 0, z).go([0, z.H + z.E, -13], F.s)[1] + F.open[1] + h / 2;
     assert.ok(y <= h - 84, `${w} ${y}`);
@@ -181,7 +181,7 @@ test('回来的票：停在票夹现在那一页那张票的位置，大小一�
 
 test('连着掉帧才轻一档，轻了不升回去；偶尔一格、切后台回来那一格不算', () => {
   let level = 0;
-  const pace = S.pacer(() => level, (n) => { level = n; }), run = (n, ms) => { for (let i = 0; i < n; i += 1) pace(ms); };
+  const pace = pacer({ slow: 24, run: 8, most: 1, get: () => level, set: (n) => { level = n; } }), run = (n, ms) => { for (let i = 0; i < n; i += 1) pace(ms); };
   run(7, 40); pace(16); run(7, 40); pace(5000);
   assert.equal(level, 0);
   run(8, 40);

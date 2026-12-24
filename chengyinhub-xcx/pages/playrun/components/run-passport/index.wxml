@@ -1,4 +1,4 @@
-<!-- 护照。城市主题从封面打开时是整屏一张 WebGL；别的静止时是上下两张二维画布，翻的时候换成 WebGL 那张，落稳再换回来 -->
+<!-- 护照。整条是整屏一张 WebGL；它画不出来才用平页：上下两张二维画布，翻的时候换成 WebGL 那张，落稳再换回来 -->
 <view wx:if="{{on}}" class="rp" catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onCancel"
       aria-role="button" aria-label="{{say}}">
   <canvas wx:if="{{scene}}" type="webgl" id="scene" class="rp__scene {{ready ? '' : 'is-off'}}" aria-hidden="true" />
@@ -10,3 +10,7 @@
     <canvas type="webgl" id="turn" class="rp__turn {{turning ? '' : 'is-off'}}" aria-hidden="true" />
   </view>
 </view>
+<!-- 标题、按钮是同一处位置一路用到票夹；演完那一格的标题、返回、按钮照 subpackageMember/signup 现在的样子 -->
+<view wx:if="{{on}}" class="rp__head {{headOn ? 'is-on' : ''}}" style="top:{{headTop}}px" aria-hidden="true"><text wx:for="{{head}}" wx:key="index" class="rp__word">{{item}}</text></view>
+<view wx:if="{{on}}" class="rp__wallet {{wallet ? 'is-on' : ''}}" aria-hidden="true"><cy-nav-bar overlay pill pillDark tint="light" title="" /><view class="rp__name" style="top:{{navTop}}px">票夹</view></view>
+<view wx:if="{{on}}" class="rp__btn {{btn || (wallet && go) ? 'is-on' : ''}} {{btn ? '' : 'is-dead'}}" catchtap="onButton" aria-role="button" aria-hidden="{{!btn}}" aria-label="{{btn}}" hover-class="{{btn ? 'is-down' : 'none'}}" hover-stay-time="80"><view wx:if="{{wallet}}" class="rp__play"></view><text>{{wallet ? go : btn || was}}</text></view>

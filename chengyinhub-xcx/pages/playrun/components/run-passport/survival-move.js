@@ -1,12 +1,10 @@
 // 末世那本怎么动：飞进来、掀开、连着翻几张。只有数，不画、不碰 wx。时刻全从 times.js 读
 // 从网页 book-bg.js 的 drop、book.js 的 riffle、unfold（85bab4f3）搬来
-const { RAD, LIFT, clamp: cl, mix: mx, pose, fold } = require('./kit.js');
+const { RAD, clamp: cl, mix: mx, pose } = require('./kit.js');
 const { slope, seg, TOP } = require('./print-gl.js');
 const T = require('./times.js');
 
 const { pass: P } = T, FLIP = P.flip, END = FLIP[FLIP.length - 1][0] + FLIP[FLIP.length - 1][1];
-// 背景的钟从护照出现那一刻走起，四段接着数
-const BEGIN = { pass: 0, press: P.ms, tally: P.ms + T.press.ms, home: P.ms + T.press.ms + T.tally.ms };
 
 // 从镜头边上落下来：先有影子，再看见书，越落越快，碰到桌面顿一下。[x, y, 平着转几弧度, 离桌多高, 往前栽几弧度]
 function drop(t) {
@@ -49,13 +47,4 @@ const card = (sw, sh) => { const r = sw / 750; return { x: 86.5 * r, y: Math.max
 // 票升上来：给页面摆票用。y 比停稳时低多少像素，rz 歪几度，side 票夹那一页别的东西（背景、标题、按钮、两边的票）出来几分
 function rise(t, sw, sh) { const O = T.home, k = card(sw, sh), u = 1 - Math.pow(1 - seg(t, ...O.rise), 3), e = seg(t, ...O.side); return { card: k, y: (sh - k.y + 30) * (1 - u), rz: 3 * (1 - u), side: e < .5 ? 4 * e * e * e : 1 - Math.pow(2 - 2 * e, 3) / 2 }; }
 
-// 摊开时给底下的按钮留出 FOOT 那么高（kit.js 的 fit 没留，矮屏会压到按钮）。标题跟着照片上沿走，那一行不挂水珠
-const FOOT = 96;
-function seat({ W, H, E, sw, sh, head, small }, F) {
-  const P1 = pose(1, 0), A = LIFT * RAD, w = W / 2 + E, h = H + E, box = (pts, s) => { const q = pts.map((p) => P1.go(p, s)), n = (k, f) => f(...q.map((v) => v[k])); return [n(0, Math.min), n(0, Math.max), n(1, Math.min), n(1, Math.max)]; };
-  const all = [[-w, h, -13], [w, h, -13], [w, 0, -13], [-w, 0, -13], fold(-w, h, 0, A), fold(w, h, 0, A)], pic = [-1, 1].map((k) => fold(k * W * .46, W * .67, 2, A)), s = Math.min(F.s, (sh - FOOT - head - (small ? 42 : 86)) / (box(all, 1)[3] - box(pic, 1)[2])), b = box(all, s), top = box(pic, s)[2], y0 = head + (small ? 2 : 46) + 40, room = Math.max(0, sh - y0 - (b[3] - top) - 60) * .12;
-  Object.assign(F, { s, open: [-(b[0] + b[1]) / 2, y0 + room - top - sh / 2] });
-  return y0 + room - 33;
-}
-
-module.exports = { BEGIN, END, drop, air, riffle, unfold, rise, card, seat, FOOT };
+module.exports = { END, drop, air, riffle, unfold, rise, card };

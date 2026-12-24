@@ -158,7 +158,7 @@ async function visas({ clean, names, n, trip, seed, Z: { W, H }, make, rest, lap
     const two = [[names.length ? names[i % names.length] : '', i % 2, i % 3 ? 1 : 0]];
     if (names.length > n && i < names.length - n) two.push([names[n + i], 1 - i % 2, i % 2]);
     for (const [stop, up, a] of two) if (stop) {
-      const z = SEAL.r * 2 * W * (.92 + .2 * r()) * k, s = make(Math.round(z), Math.round(z)); ink(s, { stop, date: trip.date, route: trip.route, ink: TONE.visa, seed: seed + i * 7 + up });
+      const z = SEAL.r * 2 * W * (.92 + .2 * r()) * k, s = make(Math.round(z), Math.round(z)); await ink(s, { stop, date: trip.date, route: trip.route, ink: TONE.visa, seed: seed + i * 7 + up }, rest);
       x.save(); x.translate((up ? .70 - .36 * a + (r() - .5) * .08 : .30 + .38 * a + (r() - .5) * .08) * W * k, H * ((up ? .5 : 1.5) + (r() - .5) * .16) * k); x.rotate((r() - .5) * .62); x.globalAlpha = .62 + .3 * r(); x.globalCompositeOperation = 'lighter';
       x.drawImage(s, -s.width / 2, -s.height / 2); x.restore(); s.width = s.height = 1; lap('前面几页的章'); await rest();
     }

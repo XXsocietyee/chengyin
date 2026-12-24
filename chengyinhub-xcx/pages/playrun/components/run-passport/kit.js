@@ -24,9 +24,13 @@ const OCR = {0: 'M1 0H3Q4 0 4 1V5Q4 6 3 6H1Q0 6 0 5V1Q0 0 1 0Z', 1: 'M.6 1.2L2.2
 // 只认 M L H V Q Z，全是绝对坐标。小程序的 Path2D 要跟着画布造，不用它
 function stroke(x, d, k, a, b) { let p = [0, 0]; (d.match(/[MLHVQZ][^MLHVQZ]*/g) || []).forEach((s) => { const n = (s.slice(1).match(/\d*\.?\d+/g) || []).map(Number), at = (i) => [a + n[i] * k, b + n[i + 1] * k]; if (s[0] === 'Z') return x.closePath(); if (s[0] === 'H') p = [a + n[0] * k, p[1]]; else if (s[0] === 'V') p = [p[0], b + n[0] * k]; else p = at(n.length - 2); if (s[0] === 'M') x.moveTo(...p); else if (s[0] === 'Q') x.quadraticCurveTo(...at(0), ...p); else x.lineTo(...p); }); }
 const two = (v) => String(v).padStart(2, '0');
-// 至少 40 个字；三次点数都有时是 41 个，挤一点，不截掉
+// 固定 40 格：超了从前面的填充里减，点数一个都不少。照网页 book.js 的 mrz
+function mrz(T) {
+  const q = ['P<CHEIN', T.date.replace(/\D/g, ''), `${two(T.done)}ST`, `${String(Math.round(T.km * 1000)).padStart(4, '0')}M`, T.dice.map((d) => 'D' + two(d.n)).join('')], over = q.join('').length + 8 - 40;
+  return q.map((s, i) => s + '<'.repeat(i > 3 ? 0 : i < over ? 1 : 2)).join('').padEnd(40, '<');
+}
 function code(x, W, H, T, ink) {
-  const s = `P<CHEIN<<${T.date.replace(/\D/g, '')}<<${two(T.done)}ST<<${String(Math.round(T.km * 1000)).padStart(4, '0')}M<<${T.dice.map((d) => 'D' + two(d.n)).join('')}`.padEnd(40, '<');
+  const s = mrz(T);
   const q = W * .022, k = q / 6, st = (W * (1 - LEFT * 2) - 4 * k) / (s.length - 1);
   x.save(); x.globalAlpha = .6; x.strokeStyle = ink; x.lineWidth = W * .0024; x.lineCap = x.lineJoin = 'round'; x.beginPath();
   [...s].forEach((ch, i) => { if (OCR[ch]) stroke(x, OCR[ch], k, W * LEFT + i * st, H * .895 - q / 2); });
@@ -60,12 +64,26 @@ function rimOf(w, h, r, h0, h1) { const P = [[-w, 0, -1, 0], [-w, h - r, -1, 0]]
 function pose(q, a, Z) { const t = mix(24, 19, q) * RAD, y = mix(6, 3.2, q) * RAD, z = mix(-4.5, -.6, q) * RAD, [ct, st, cy, sy, cz, sz] = [Math.cos(t), Math.sin(t), Math.cos(y), Math.sin(y), Math.cos(z), Math.sin(z)];
   const mul = (A, B) => A.map((r, i) => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j])), R = mul([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]], mul([[1, 0, 0], [0, ct, -st], [0, st, ct]], [[cy, 0, -sy], [0, 1, 0], [sy, 0, cy]])); return {R, M: new Float32Array([0, 1, 2].flatMap(j => [R[0][j], R[1][j], R[2][j]])), go: (p, s) => { const v = R.map(r => (r[0] * p[0] + r[1] * p[1] + r[2] * p[2]) * s), w = 1 - v[2] / EYE; return [v[0] / w, v[1] / w]; }}; }
 const fold = (x, v, h, a) => [x, -v * Math.cos(a) + h * Math.sin(a), v * Math.sin(a) + h * Math.cos(a)];
-// 整块画布里书摆在哪。摊开时左右占满 95.5%，照片的上沿停在标题下面；合着时在屏幕正中偏上
-function fit(Z) { const {W, H, E, sw, sh, head, small} = Z, w = W / 2 + E, h = H + E, A = LIFT * RAD, box = (P, pts, s) => { const q = pts.map(p => P.go(p, s)), X = q.map(p => p[0]), Y = q.map(p => p[1]); return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]; };
-  const P1 = pose(1, A, Z), low = [[-w, h, -13], [w, h, -13], [w, 0, -13], [-w, 0, -13]], up = [fold(-w, h, 0, A), fold(w, h, 0, A)], ph_ = [fold(-W * .46, W * .67, 2, A), fold(W * .46, W * .67, 2, A)]; let s = 1, b = box(P1, [...low, ...up], 1); s = Math.min(sw * .955 / (b[1] - b[0]), (sh - head - 66 - (small ? 34 : 60)) / (b[3] - box(P1, ph_, 1)[2])); b = box(P1, [...low, ...up], s); const top = box(P1, ph_, s)[2], y0 = head + (small ? 2 : 46) + 40, room = Math.max(0, sh - y0 - (b[3] - top) - 60) * .12;
-  const P0 = pose(0, Math.PI, Z), b0 = box(P0, [...low, fold(-w, h, -13, Math.PI), fold(w, h, -13, Math.PI)], 1), s0 = sw * .84 / (b0[1] - b0[0]); return {s, s0, open: [-(b[0] + b[1]) / 2, y0 + room - top - sh / 2], shut: [-(b0[0] + b0[1]) / 2 * s0, -(b0[2] + b0[3]) / 2 * s0 - sh * .01]}; }
+// 整块画布里书摆在哪。摊开时左右占满 95.5%，照片的上沿停在标题下面；合着时在屏幕正中偏上。foot：底下有按钮，给它留多高。title 是标题那一行的上沿
+const FOOT = 96;
+function fit(Z, foot = 0) { const {W, H, E, sw, sh, head, small} = Z, w = W / 2 + E, h = H + E, A = LIFT * RAD, box = (P, pts, s) => { const q = pts.map(p => P.go(p, s)), X = q.map(p => p[0]), Y = q.map(p => p[1]); return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]; };
+  const P1 = pose(1, A, Z), low = [[-w, h, -13], [w, h, -13], [w, 0, -13], [-w, 0, -13]], up = [fold(-w, h, 0, A), fold(w, h, 0, A)], ph_ = [fold(-W * .46, W * .67, 2, A), fold(W * .46, W * .67, 2, A)]; let s = 1, b = box(P1, [...low, ...up], 1); s = Math.min(sw * .955 / (b[1] - b[0]), (sh - head - 66 - (small ? 34 : 60)) / (b[3] - box(P1, ph_, 1)[2]), foot ? (sh - foot - head - (small ? 42 : 86)) / (b[3] - box(P1, ph_, 1)[2]) : 9); b = box(P1, [...low, ...up], s); const top = box(P1, ph_, s)[2], y0 = head + (small ? 2 : 46) + 40, room = Math.max(0, sh - y0 - (b[3] - top) - 60) * .12;
+  const P0 = pose(0, Math.PI, Z), b0 = box(P0, [...low, fold(-w, h, -13, Math.PI), fold(w, h, -13, Math.PI)], 1), s0 = sw * .84 / (b0[1] - b0[0]); return {s, s0, open: [-(b[0] + b[1]) / 2, y0 + room - top - sh / 2], shut: [-(b0[0] + b0[1]) / 2 * s0, -(b0[2] + b0[3]) / 2 * s0 - sh * .01], title: y0 + room - 46}; }
 // 画布多大、一页多大。HEAD 是上面留给导航和标题的
 const HEAD = 118;
 function measure(sw, sh) { const W = Math.min(sw * .92, (sh - HEAD - 40) / (2 / RATIO + .1)); return { sw, sh, W, H: W / RATIO, E: W * .013, head: HEAD, small: sh < 700 }; }
 
-module.exports = { RAD, EYE, LIFT, SEAL, SHOT, HEX, SANS, fat, clamp, mix, smooth, seedOf, random, field, curve, die, paw, code, words, gridOf, rimOf, pose, fold, fit, measure };
+/* ---------- 四本一样的规矩 ---------- */
+// 连着掉帧才轻一档，轻了不再升回去，免得来回跳。gap 是上一帧隔了几毫秒，隔太久的（切后台回来）不算。回现在第几档
+function pacer({ slow, run, most, get, set }) {
+  let n = 0;
+  return (gap) => { n = gap > slow && gap < 200 ? n + 1 : 0; if (n >= run && get() < most) { set(get() + 1); n = 0; } return get(); };
+}
+// 备到一半人走了：o.alive() 回 false 就停手、放干净，抛出去。run 收到的 make 都记着，备完一起收；keep(放掉显卡里东西的那个函数) 一有显卡就交
+async function guard(o, run) {
+  const held = [], offs = [], sure = () => { if (o.alive && !o.alive()) throw new Error('passport: 人已经走了'); }; let busy = true;
+  const make = (w, h) => { const c = o.make(w, h); if (busy) held.push(c); return c; }, rest = async () => { await o.rest(); sure(); };
+  try { const book = await run({ ...o, make, rest, keep: (off) => offs.push(off) }); sure(); return book; } catch (e) { offs.forEach((off) => off()); throw e; } finally { busy = false; held.forEach((c) => { c.width = 1; c.height = 1; }); }
+}
+
+module.exports = { RAD, EYE, LIFT, SEAL, SHOT, HEX, SANS, fat, clamp, mix, smooth, seedOf, random, field, curve, die, paw, code, words, gridOf, rimOf, pose, fold, fit, FOOT, measure, mrz, pacer, guard };

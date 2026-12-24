@@ -43,9 +43,8 @@ function away(t, { sw, sh }, F) {
   const { shut, go: G } = T.home, go = io(u01(t, ...G)), k = ticket(sw, sh), s = mix(1, k.w / sw, go), g = t - shut, j = g > 0 ? Math.exp(-g / 75) : 0;
   return { x: (k.x + k.w / 2 - sw / 2 - F.shut[0]) * go, y: (k.y + k.h * .40 - sh / 2 - F.shut[1] * s) * go + 8 * j * Math.cos(Math.max(0, g) / 26), k: s * (1 - .012 * j) };
 }
-// 连着掉帧才降一档。took(这一帧隔了多久) 回现在是第几档；默认 0，什么都不省。事情一样不少，只是画得省：
+// 连着掉帧降档用 kit.js 的 pacer。默认 0，什么都不省；事情一样不少，只是画得省：
 // 1 合上时的水珠只留两层、空白页最底下那层线不画；2 每处取图从四次变一次，细线斜着看会闪一点；3 砖缝里不再有光，灯的倒影照样流
-const SLOW = 22, RUN = 8, MOST = 3;
-function thrift() { let n = 0, level = 0; return { get level() { return level; }, set level(v) { level = clamp(v, 0, MOST); n = 0; }, took(ms) { n = ms > SLOW && ms < 200 ? n + 1 : 0; if (n >= RUN && level < MOST) { level += 1; n = 0; } return level; } }; }
+const THRIFT = { slow: 22, run: 8, most: 3 };
 
-module.exports = { drop, falling, riffle, unfold, ticket, rising, away, thrift, SLOW, RUN, MOST };
+module.exports = { drop, falling, riffle, unfold, ticket, rising, away, THRIFT };
