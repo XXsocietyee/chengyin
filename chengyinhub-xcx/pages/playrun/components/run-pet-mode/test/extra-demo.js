@@ -16,7 +16,7 @@ const GOOD = {
   hop: s => s.st === 'you' && !s.fly ? pad(s, s.seq[s.k]) : null, pose: s => s.st === 'yes' ? BTN : null,
   fit: s => { if (s.st !== 'go' || s.to) return null; const q = C.px(s.cam, s.gd, s.gx, 0); return { type: 'down', x: q.x, y: q.y - 46 }; },
   light: s => hold(s, s.st === 'count'), watch: s => s.st === 'wait' || s.st === 'run' && s.t - s.t0 >= s.goal * 1000 ? BTN : null,
-  dice: s => s.st === 'you' ? BTN : land(s), d20: s => s.st === 'wait' ? BTN : land(s), ask: s => s.st === 'you' ? { type: 'pick', i: 0 } : null
+  dice: s => s.st === 'you' ? BTN : null, d20: s => s.st === 'wait' ? BTN : land(s), ask: s => s.st === 'you' ? { type: 'pick', i: 0 } : null
 };
 const POOR = {
   hop: s => s.st === 'you' && !s.fly ? pad(s, (s.seq[s.k] + 1) % 4) : null, pose: s => s.st === 'mess' ? BTN : null, fit: null, light: s => hold(s, true),
@@ -70,7 +70,8 @@ function test() {
   let a = until(ask, start('ask', 3), s => s.st === 'you'); const c0 = C.px(a.cam, a.prop.d, a.prop.x, a.prop.top / 2); a = ask.input(a, { type: 'down', x: c0.x, y: c0.y }); ok(a.prop.hop === 1 && a.st === 'you', 'ask 点那样东西没抖');
   let ties = 0; for (let i = 1; i <= 60; i++) play('dice', GOOD.dice, i, null, s => { if (s.a && s.a === s.b) ties++; }); ok(!ties, 'dice 打平了');
   const hit = new Set(); for (let i = 1; i <= 400; i++) { const r = play('d20', GOOD.d20, i, { leg: { dc: 11 } }).s.over; hit.add(r.n); ok(r.win === r.n >= 11, 'd20 门槛'); } ok(hit.size === 20, 'd20 有的面掷不到');
-  [['dice', { type: 'btn' }], ['d20', { type: 'btn' }]].forEach(([id, b]) => { const g = G.get(id), a = g.input(start(id, 3), b); ok(g.step(a, 5900).die.on && !g.step(a, 6100).die.on, id + ' 骰子一直没停时没有自己往下走'); });
+  { const a = d20.input(start('d20', 3), BTN); ok(d20.step(a, 5900).die.on && !d20.step(a, 6100).die.on, 'd20 骰子一直没停时没有自己往下走'); }
+  { const a = dice.input(start('dice', 3), BTN); ok(dice.step(a, 1650).die.on && !dice.step(a, 1650).a, 'dice 没停稳就出数了'); const b = dice.step(a, 1760); ok(!b.die.on && b.a === b.die.n && b.a >= 1 && b.a <= 6, 'dice 1.7 秒没停稳'); }
   let d = start('d20', 1); const p = C.px(d.cam, d.D, d.dx, 2); d = d20.input(d, { type: 'down', x: p.x, y: p.y }); ok(d.st === 'roll', 'd20 点骰子没反应');
   ok(!ask.can({}) && !ask.can({ ask: { items: [] } }) && ask.start({}).over, 'ask 没有句子还开着'); const log = play('ask', GOOD.ask, 1).s.log; ok(log.length === 10 && log[9].t === ASK.more, 'ask 没走完');
   const f = frames(); console.log('样例画面 ' + IDS.map(g => g + ' ' + Object.keys(f[g]).join('/')).join('；')); console.log(bad ? bad + ' 处不对' : '全部通过');
