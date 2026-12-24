@@ -51,3 +51,7 @@ test('路线图垫的远景：倒影从接缝处和上面一样，往下才换�
   const step = (p, q, d) => { const u = Math.max(0, Math.min(1, (d - p) / (q - p))); return u * u * (3 - 2 * u); }, light = (d) => { const w = step(c, e, d); return 1 - w + w * (1 - (1 - dark) * step(a, b, d)); };
   assert.equal(light(0), 1); assert.ok(Math.abs(light(1) - .45) < 1e-9); for (let d = 0; d < 1; d += .002) { assert.ok(light(d) - light(d + .002) < .01); assert.ok(light(d + .002) <= light(d)); }
 });
+
+test('站点脚下那团光：有真底图照旧 0.52，代码画的底上只剩 0.2', () => {
+  assert.ok(fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/run-map/film.js'), 'utf8').includes("(real ? .52 : .2) * fl * (look === 'paper' ? 0 : look === 'survival' ? (real ? .5 : 0) : 1)"));
+});
