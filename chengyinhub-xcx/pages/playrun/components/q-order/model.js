@@ -266,7 +266,7 @@ function createModel(o) {
       fx.win();
       return;
     }
-    settle = { at: T + q.wait, seq: res.seq };
+    settle = { at: T + (reduced ? 0 : q.wait), seq: res.seq };
   }
 
   function tick(dt, T) {
