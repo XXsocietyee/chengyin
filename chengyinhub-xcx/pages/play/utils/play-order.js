@@ -72,7 +72,7 @@ const methods = {
   /** 第一章的封面盖满了没有，问到为止。盖满了：撤掉底下的地图，垫好字先出来那一屏的压暗，量好故事页的章名递给它 */
   _orderCover(tries) {
     if (this._playDisposed || this.data.order !== 'gate' || !this.data.chapterGate.show) return
-    const c = this.selectComponent('#chapterFlip')
+    const c = typeof this.selectComponent === 'function' && this.selectComponent('#chapterFlip')
     if (!(c && c._full) && tries < COVER_TRIES) { this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => this._orderCover(tries + 1), 60)); return }
     this.setData({ 'routeFly.show': false })
     if (!this._chEnterPending) return

@@ -248,7 +248,7 @@ Component({
         loop();
       };
       this._begin = begin;
-      if (!this.data.img || this._imgReady) begin(); else this._timer = setTimeout(begin, (this._quick ? QUICK_IMG_MS : this._leg ? 1000 : 1200) * motionScale());   // 第六轮:最多等 1.2s 就开飞,不让黑幕干等
+      if (!this.data.img || this._imgReady) begin(); else if (this._quick) this._timer = setTimeout(begin, QUICK_IMG_MS * motionScale()); else this._timer = setTimeout(begin, (this._leg ? 1000 : 1200) * motionScale());   // 第六轮:最多等 1.2s 就开飞,不让黑幕干等
     },
     /** 起跑:从 t0 到 T_END 每 SAMPLE 取一帧,相机 / 标记 / 光圈 / 旗布 / 章间进度条各一次 this.animate(视图层自己插值,逻辑层不再逐帧发) */
     _animate(t0) {
