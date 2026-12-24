@@ -170,7 +170,7 @@
     <view wx:if="{{carolStage === 2}}" class="sky frost" style="animation-play-state:{{skyPaused ? 'paused' : 'running'}}" aria-hidden="true">★</view>
   </view>
   <!-- 进场(只有开了掷骰的票才挂):停着时在屏外备好,点「开始游戏」才换上来 -->
-  <canvas wx:if="{{enterWant}}" type="webgl" id="enter" class="enter {{enterOn ? 'enter--on' : ''}}" disable-scroll="{{true}}" bindtouchstart="onEnterTap" aria-hidden="{{true}}"></canvas>
-  <view wx:if="{{enterDim}}" bindtap="onDimTap" class="enter-dim {{enterPic ? 'is-pic' : ''}}"><image wx:if="{{enterPic}}" class="enter-dim__pic" src="{{enterPic}}" aria-hidden="{{true}}" /></view>
+  <canvas wx:if="{{enterWant}}" type="webgl" id="enter" class="enter {{enterOn ? 'enter--on' : ''}} {{enterShow ? 'enter--show' : ''}}" disable-scroll="{{true}}" bindtouchstart="onEnterTap" aria-hidden="{{true}}"></canvas>
+  <view wx:if="{{enterDim}}" bindtap="onDimTap" class="enter-dim {{enterCut ? 'is-cut' : enterPic ? 'is-pic' : ''}}"><image wx:if="{{enterPic}}" class="enter-dim__pic" src="{{enterPic}}" aria-hidden="{{true}}" /></view>
 </view>
 </view>

@@ -45,14 +45,14 @@ function create(page, { note, done, away }) {
   let calm = false
   const prep = () => { if (dead || calm) return; calm = set_(); if (calm) R.mark('set', { late: now() - t0 > STAND }); else setTimeout(prep, 50) }
   /** 底下那一屏画出来、站稳了没有 */
-  function shown() {
+  function shown(rise = RISE) {
     const d = page.data, d1 = d.dice || {}, stage = d.order === 'dice' && !d1.plain ? page.selectComponent('#diceStage') : null
     if (now() - landAt > LAST) return true
     if (d.order === 'dice' && !d1.plain) {
       const duel = stage && stage.selectComponent('#run-duel')
-      if (!duel || !duel.geo || !duel.geo()) { up = d1.scene === 'boot' || duel ? 0 : up || now(); return !!up && now() - up > RISE }   // 掷过了、在分点的：等它那一屏出来
+      if (!duel || !duel.geo || !duel.geo()) { up = d1.scene === 'boot' || duel ? 0 : up || now(); return !!up && now() - up > rise }   // 掷过了、在分点的：等它那一屏出来
       up = up || now()
-      return now() - up > RISE
+      return now() - up > rise
     }
     const open = (q) => !!(q && q.show)
     if (d.order === 'enter') return false
@@ -71,7 +71,7 @@ function create(page, { note, done, away }) {
     const look = () => { if (!dead && !shown()) raf(look) }   // 从这一刻起就看着，不等画面走到底才开始数
     look()
   }
-  /** 画不出来：图一直盖着，齐了就开底下那一屏，站稳了淡掉 */
+  /** 画不出来：图一直盖着，齐了就开底下那一屏，站稳了淡掉。演到一半才画不出的，图是交接那一格（星尘那格几乎全黑），不等站稳：底下一出来就淡，看着它自己升起来 */
   function plain() {
     if (dead) return
     if (half) { try { half.off() } catch (e) { /* 画布已经没了 */ } half = null }
@@ -82,7 +82,7 @@ function create(page, { note, done, away }) {
       if (dead) return
       if (wantBack && !landed) { home(); return }
       if (!landed && (ready() || now() - t0 > R.WAIT)) { late(); land() }
-      if (landed && shown()) { stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
+      if (landed && shown(note.short ? RISE : 60)) { stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
       setTimeout(look, 60)
     }
     look()
@@ -127,11 +127,11 @@ function create(page, { note, done, away }) {
       try { if (gl.isContextLost()) throw new Error('画布丢了'); if (half.idle) half.idle(now() - s0) } catch (e) { plain(); return }
       raf(stand)
     }
-    raf(stand)
+    raf(() => { if (dead) return; half.draw(kit.HAND, now()); raf(stand) })   // 画布上已经连着两格是同一格了，再撤图：只画一格，真机上可能还没出来
   }
   R.mark('page')
   prep()
-  start().catch((e) => { if (e.message !== R.OFF) plain() })
+  if (note.short) plain(); else start().catch((e) => { if (e.message !== R.OFF) plain() })
 
   return {
     off,

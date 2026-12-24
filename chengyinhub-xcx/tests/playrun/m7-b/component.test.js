@@ -160,7 +160,7 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
       const K = window.load('pages/playrun/skins/index.js'), out = [], P = document.getElementById('page');
       const nums = (c) => c.match(/[\d.]+/g).map(Number), hex = (v) => '#' + v.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('');
       for (const look of ['stardust', 'paper', 'survival', 'cyber']) for (const pal of ['default', 'red', 'yellow', 'blue', 'white']) for (const [name, st, sel] of [['story-echo', 'text', '.ec__k,.ec__a'], ['story-echo', 'said', '.ec__k,.ec__p'], ['story-side', 'next', '.sd__k,.sd__title']]) {
-        window.M.kill(); P.className = 'play look--' + look + ' look-palette--' + pal; P.innerHTML = '<div id="h"></div>';
+        window.M.kill(); P.className = 'play look-dice look--' + look + ' look-palette--' + pal; P.innerHTML = '<div id="h"></div>';
         window.M = window.mount(name, document.getElementById('h'), Object.assign({}, window.load('pages/playrun/components/' + name + '/demo.js').states[st], { look, pal })); await new Promise((f) => setTimeout(f, 20));
         const bg = nums(getComputedStyle(P).backgroundColor).slice(0, 3);
         document.querySelectorAll(sel).forEach((e) => { const c = nums(getComputedStyle(e).color), a = c[3] == null ? 1 : c[3]; out.push([look + '/' + pal + ' ' + e.className, +K.contrast(hex(c.slice(0, 3).map((v, i) => v * a + bg[i] * (1 - a))), hex(bg)).toFixed(2)]); });
