@@ -35,13 +35,13 @@ function go(s, x, d, dt, max) {
   act(s, w); p.flip = r && (w === 'walks' || w === 'walkq'); return L < .7;
 }
 const stand = s => { s.pet.v = 0; if (/^walk/.test(s.pet.act)) act(s, 'idle'); };
-/* 这一站立着的东西，放在 d、x，k 是再缩放多少 */
+/* 这一站立着的东西，放到 d、x，k 是再缩放多少。开局从到站那一处滑过来（start 的 from），宠物一下就到位，都同网页 */
 function prop(s, k) { const o = T.of(s.leg), z = o.k * (k || 1), q = s.prop; q.z = z; q.top = o.top * z; q.w = o.w * z; q.mouth = (o.mouth || o.top * .7) * z; }
-function place(s, d, x, k) { s.prop.to = [d, x]; if (!s.prop.on) { s.prop.d = d; s.prop.x = x; s.prop.on = 1; } prop(s, k); return d; }
+function place(s, d, x, k) { s.prop.to = [d, x]; s.prop.on = 1; prop(s, k); return d; }
 /* mv：对它做了什么，见 ../move.js */
-function propView(s, more) { const q = s.prop, c = s.cam, g = T.fit(T.of(s.leg), s.leg.thing); return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + g.dx * q.z, g.y * q.z, g.w * q.z, g.h * q.z), more); }
+function propView(s, more) { const q = s.prop, z = q.z * q.g, c = s.cam, g = T.fit(T.of(s.leg), s.leg.thing); return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + g.dx * z, g.y * z, g.w * z, g.h * z), more); }
 /* 宠物让到左边；矮屏上东西也让一让 */
-const side = (s, d, fix) => { const c = s.cam, q = s.prop; s.pet.d = d; s.pet.x = -(c.wide(d) / 2 - c.pu * .5); if (fix) return; const [x, k] = C.room(c, c.tall * C.nearOf(c, d) * .94, q.d, q.x, q.w, T.of(s.leg).dx * q.z); if (k < 1 || x !== q.x) { q.x = x; place(s, q.d, x, q.z / T.of(s.leg).k * k); } };
+const side = (s, d, fix) => { const c = s.cam, q = s.prop; s.pet.d = d; s.pet.x = -(c.wide(d) / 2 - c.pu * .5); if (fix) return; const [D, X] = q.to, [x, k] = C.room(c, c.tall * C.nearOf(c, d) * .94, D, X, q.w, T.of(s.leg).dx * q.z); if (k < 1 || x !== X) place(s, D, x, q.z / T.of(s.leg).k * k); };
 const petView = s => { const p = s.pet, pos = C.at(s.cam, p.d, p.x), v = { pos: { x: pos.x, near: Math.min(1.15, pos.near) }, flip: !!p.flip, n: p.n }; if (p.frame == null) v.act = p.act; else v.pose = [p.act, p.frame]; return v; };
 /* 「现在该做什么」：没动过就一直示范；动过以后停手五秒再示范。at 是在哪示范（可以几处），u 是这一遍走到哪 0～1 */
 function hint(s, kind, at, ms) { if (s.touched && s.idle < IDLE) return null; const a = Array.isArray(at) ? at : [at]; return { kind, at: a, still: s.reduced, u: s.reduced ? 1 : +((s.t % (ms || 1400)) / (ms || 1400)).toFixed(3) }; }
@@ -62,8 +62,8 @@ function define(id, def) {
     id,
     start(o) {
       o = o || {}; const w = o.w || 390, h = o.h || 844, leg = Object.assign({}, o.leg), pu = typeof def.pu === 'function' ? def.pu(C.make(w, h), leg) : def.pu, cam = C.make(w, h, C.playOf(pu)); delete cam.wide;
-      const s = { id, seed: (o.seed == null ? 1 : o.seed) | 0, lv: o.lv || 0, reduced: !!o.reduced, leg, cam, t: 0, idle: 0, touched: 0, tm: [], fx: [], fxi: 0, over: null, pet: { act: 'idle', frame: null, end: 0, n: 0, d: 15, x: 0, v: 0, flip: false }, prop: { on: 0, d: 22, x: 0, to: null, hop: 0, z: 1 } };
-      wide(s); def.init(s, s.leg); return strip(s);
+      const s = { id, seed: (o.seed == null ? 1 : o.seed) | 0, lv: o.lv || 0, reduced: !!o.reduced, leg, cam, t: 0, idle: 0, touched: 0, tm: [], fx: [], fxi: 0, over: null, pet: { act: 'idle', frame: null, end: 0, n: 0, d: 15, x: 0, v: 0, flip: false }, prop: { on: 0, d: 22, x: 0, to: null, hop: 0, z: 1, g: 1 } };
+      wide(s); def.init(s, s.leg); const q = s.prop, f = !s.reduced && o.from; if (q.to) [q.d, q.x] = q.to; if (f && q.to) { q.d = f.d; q.x = f.x; q.g = f.k * T.of(leg).k / q.z; } return strip(s);
     },
     input(s, ev) { if (!ev || s.over) return s; const n = wide(copy(s)); if (ev.type !== 'up' && ev.type !== 'cancel') { n.touched = 1; } n.idle = 0; def.input(n, ev); return strip(n); },
     step(s, ms) {
@@ -73,7 +73,7 @@ function define(id, def) {
         for (;;) { let j = -1; n.tm.forEach((q, i) => { if (q.at <= n.t && (j < 0 || q.at < n.tm[j].at)) j = i; }); if (j < 0 || n.over) break; const q = n.tm.splice(j, 1)[0]; def.on[q.name](n, q.arg); }
         if (n.over) break;
         if (n.pet.end && n.t >= n.pet.end) { n.pet.end = 0; act(n, 'idle'); }
-        const q = n.prop, e = 1 - Math.exp(-dt * 7); if (q.to) { q.d += (q.to[0] - q.d) * e; q.x += (q.to[1] - q.x) * e; } q.hop *= Math.exp(-dt * 7);
+        const q = n.prop, e = 1 - Math.exp(-dt * 7); if (q.to) { q.d += (q.to[0] - q.d) * e; q.x += (q.to[1] - q.x) * e; q.g += (1 - q.g) * e; } q.hop *= Math.exp(-dt * 7);
         def.step(n, dt);
       }
       return strip(n);
