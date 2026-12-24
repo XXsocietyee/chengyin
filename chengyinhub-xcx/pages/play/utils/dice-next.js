@@ -193,8 +193,13 @@ function create(page, put, now) {
   const timer = setInterval(tick, TICK)
   return {
     act, tick, open, here,
-    /** 手指落在卡外面 */
-    touch() { if (mode === 'open') { shut(); ate = clock() } },
+    /** 手指落在卡外面才收；落在罗盘和卡上只算还在看 */
+    touch(e) {
+      if (mode !== 'open') return
+      const t = ((e && (e.touches || e.changedTouches)) || [])[0], h = D0 + GAP + height(W, where(d(), st, page._loc).s === 'noloc')
+      if (t && t.clientX >= 16 && t.clientX <= W - 16 && t.clientY >= top() && t.clientY <= top() + h) { touched = clock(); return }
+      shut(); ate = clock()
+    },
     scroll(e) {
       y = ((e && e.detail) || {}).scrollTop || 0; last = clock()
       if (page._following) y0 = y   // 正文自己跟着往下走，不是玩家的手

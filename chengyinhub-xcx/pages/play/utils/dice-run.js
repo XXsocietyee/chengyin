@@ -450,7 +450,7 @@ function methods(req, tools) {
     if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run); this._dicePanels(e.detail.run)
     if (this._diceWallet && (e.detail.run || {}).phase === 'DONE') { this._diceBook(); this._diceWallet.ready() } },
   onDiceView(e) { if (e.detail.scene === 'points' && this.data.order === 'dice' && !this.data.carol) setTimeout(() => this._flyHold(), 0)
-    if (e.detail.scene === 'ending' && e.detail.step === 'solo') this._diceEndAsk().catch(() => {})
+    if (e.detail.scene === 'ending' && e.detail.step === 'solo' || e.detail.scene === 'duel' && e.detail.kind === 'end' && e.detail.step === 'leave' && !e.detail.back) this._diceEndAsk().catch(() => {})
     if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) { this._diceWallet.ready(); this._diceRoad() }
     if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (e.detail.scene === 'quiz' && e.detail.step === 'back') this._quizFold(true)   // 题自己那颗返回：正文和顶栏同一时候淡回来
     if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(this._diceStage && this._diceStage.data.notice) },
@@ -467,7 +467,7 @@ function methods(req, tools) {
   onDicePet(e) {
     const on = this._dicePet, what = e.currentTarget.dataset.do || e.type
     if (on && on[what]) on[what](e)
-    if (this._next && what === 'touchstart') this._next.touch()
+    if (this._next && what === 'touchstart') this._next.touch(e)
     if (this._dice && e.type && e.type.startsWith('touch')) this._dice.hand(e, 'story')   // 往左滑进宠物模式
   },
   // 滚了、走了：原来的照做，再告诉它
@@ -476,7 +476,7 @@ function methods(req, tools) {
   openLeaveConfirm() { if (this._bagBack && this._bagBack()) return; if (this._dicePet && this._dicePet.back()) return; return leave.apply(this, arguments) },
   onDiceAct(e) { const { type, payload } = e.detail; if (this._dice) this._dice.act(type, payload); else if (this._plain) this._plainAct(type, payload) },
   onDiceMapPin(e) { this._mapPin(e) }, onDiceMapBlank() { this._mapBlank() },
-  onSeatGo() { this._seatGo() }, onSeatNav() { this._seatNav() },
+  onSeatGo() { this._seatGo() }, onSeatNav() { this._seatNav() }, onSeatTap(e) { this._seatTap(e) },
   onDiceNext(e) { if (this._next) this._next.act(e.detail.type) },
   onDiceHand(e) { if (this._dice) this._dice.hand(e, e.currentTarget.dataset.pane) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },

@@ -24,7 +24,8 @@ test('在家：写后面第一个要走过去的，只指路不算到站；进�
 test('缩回：6 秒没碰、点别处、接着往下滑；自己只出一次；点罗盘去小地图', (t) => {
   const w = use(t); w.go(5800); assert.equal(w.mode, 'open'); w.go(400); assert.equal(w.mode, 'dial')
   w.scroll(200).go(9000); assert.equal(w.mode, 'dial', '不会自己再出'); w.c.act('next-dial'); assert.equal(w.did('小地图'), 1); assert.equal(w.mode, 'dial')
-  w.c.open(); w.c.touch(); assert.equal(w.mode, 'dial'); w.page.onStoryTap(); assert.equal(w.did('翻页'), 0, '那一下只收卡'); w.page.onStoryTap(); assert.equal(w.did('翻页'), 1)
+  w.c.open(); w.c.touch({ touches: [{ clientX: 100, clientY: w.card.y + 60 }] }); assert.equal(w.mode, 'open', '手指落在卡上不收')
+  w.c.touch({ touches: [{ clientX: 100, clientY: 600 }] }); assert.equal(w.mode, 'dial'); w.page.onStoryTap(); assert.equal(w.did('翻页'), 0, '那一下只收卡'); w.page.onStoryTap(); assert.equal(w.did('翻页'), 1)
   w.c.open(); w.scroll(210); assert.equal(w.mode, 'open', '抖一下不算'); w.scroll(240); assert.equal(w.mode, 'dial')
   w.c.open(); w.d.sheet = { show: true }; w.go(100); assert.equal(w.mode, 'dial', '弹层开了就收')
   w.d.sheet = null; w.go(100); w.d.flowCompass = { needle: 1, state: 'here', text: '到了' }; w.go(100); w.c.act('next-dial'); assert.equal(w.mode, 'open', '已经到了：先给到了那张'); assert.equal(w.did('小地图'), 1)
@@ -71,7 +72,7 @@ test('展开着正文从卡下面开始，收了还原', (t) => {
 test('罗盘在卡开着时点：卡收起，出小地图；卡只有一个节点，页面上只挂一处，原来的罗盘这时藏着', (t) => {
   const w = use(t); w.c.act('next-dial'); assert.equal(w.mode, 'dial'); assert.equal(w.did('小地图'), 1)
   const page = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), own = fs.readFileSync(path.join(X, 'pages/playrun/components/story-next/index.wxml'), 'utf8')
-  assert.equal(page.split('<story-next').length, 3, '天上一张，正文空位里一张'); assert.match(page, /id="nextSeat"[^>]*><story-next wx:if="\{\{dice\.inn && !dice\.seat\.own\}\}" id="nextCard"/); assert.match(page, /<story-next wx:if="\{\{dice\.next\}\}"/); assert.equal(own.split('class="nc"').length, 2); assert.match(page, /fx-story__compass [^>]*visibility:hidden[^>]*bindtap="onNavTap"/)
+  assert.equal(page.split('<story-next').length, 3, '天上一张，正文空位里一张'); assert.match(page, /id="nextSeat"[^>]*><story-next wx:if="\{\{dice\.inn && !dice\.seat\.own\}\}" id="nextCard"/); assert.match(page, /<view wx:if="\{\{dice\.next\}\}" [^>]*><story-next id="diceNav"/); assert.equal(own.split('class="nc"').length, 2); assert.match(page, /fx-story__compass [^>]*visibility:hidden[^>]*bindtap="onNavTap"/)
 })
 test('手机上（Skyline）：落下时问正文里那张自己；落好换正文里那张；不回话也照样在正文里出来', (t) => {
   let box = { left: 16, top: 560, width: 375 }; const w = use(t, { page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => { if (box) cb(box) } } : { link() {} }) } })
