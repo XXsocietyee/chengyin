@@ -2,7 +2,13 @@
 .qc__cv { position: absolute; left: 0; width: 100%; pointer-events: none; }
 .qc__hand { position: absolute; left: 0; width: 100%; pointer-events: auto; }
 .qc__row { position: absolute; left: 42px; right: 42px; display: flex; align-items: center; pointer-events: none; }
-.qc__said { font-size: 14.5px; line-height: 1.55; font-weight: 500; }
-.is-plain .qc__row { left: 28px; right: 28px; padding: 0 16px; box-sizing: border-box; border-bottom: 1px solid currentColor; font-size: 17px; line-height: 1.5; pointer-events: auto; }
-.is-plain .is-gone { opacity: 0.5; }
+.qc__key { position: absolute; left: 42px; right: 42px; pointer-events: none; }
+.qc__said { font-size: 14.5px; line-height: 1.55; font-weight: 500; } /* ds-ok 字号照原型 */
+/* 没有画布：一行挨一行，数照原型 kind.js 的 plain()。回应写在题面下面，三行以上把列表往下让 */
+.qc__plain { position: absolute; left: 0; width: 100%; pointer-events: auto; }
+.qc__word { min-height: 60px; padding: 0 var(--qc-side) 10px; box-sizing: border-box; font-size: 14.5px; line-height: 1.5; font-weight: 500; } /* ds-ok 字号照原型 */
+.qc__line { margin: 0 var(--qc-side); padding: 12px 0; border-bottom: 1px solid currentColor; font-size: 17px; line-height: 1.5; font-weight: 500; } /* ds-ok 字号照原型 */
+.qc__line.is-on { padding-left: 18px; font-weight: 700; }
+.qc__line.is-gone { opacity: 0.5; }
+.qc__line.is-press { opacity: 0.6; }
 .qc__live { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }

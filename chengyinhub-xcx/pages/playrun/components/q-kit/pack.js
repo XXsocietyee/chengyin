@@ -1,12 +1,13 @@
 // 画风：同一个形状，四个主题画出来是四种东西。照搬原型 kit/play.js。
 // 星尘 黑白瑞士海报；纸本 两三色套印（错版、网点、大色块）；末世 工业喷漆字（重、磨损、警示橙）；城市 发光管线
-const { mix, smooth, mixHex, noise, fb, wn } = require('./u.js');
+const { mix, smooth, mixHex, lum, noise, fb, wn } = require('./u.js');
 const { offscreen } = require('./stage.js');
+const pen = require('./pen.js');
 
 const DARK = '#1C1A18';
 const CREAM = '#FFF6E6';
 
-// pack(colors(look, pal), look, dpr) → S，后面的 fit text shape line worn 都要它。
+// pack(colors(look, pal, dice), look, dpr) → S，后面的 fit text shape line worn 都要它。
 // S：mat ink bg lt、ff 字体、w 字重、pal 六个颜色、bl 六组 [底, 字]、hot 最跳的那个颜色、k 弹簧硬度、c 弹簧阻尼、glow 光晕、font(字号, 字重)
 function pack(C, look, dpr) {
   const mat = look || C.mat;
@@ -35,14 +36,15 @@ function pack(C, look, dpr) {
     S.c = 1.25;
   }
   if (mat === 'survival') {
-    const o = lt ? '#D9480F' : '#FF6B1A';
+    const o = C.calm ? C.acc : lt ? '#D9480F' : '#FF6B1A';      // calm：没开掷骰，用故事页的主色
+    const on = C.calm && lum(o) < 0.3 ? '#EEF0EA' : '#141819';   // ds-ok 色块上的字，按底的深浅挑
     const b = lt ? '#23282A' : '#DDE0D6';
     const k = lt ? '#EEF0EA' : '#141819';
     S.ff = '"DIN Condensed","Arial Narrow","Avenir Next Condensed","PingFang SC",sans-serif';
     S.w = 700;
     S.hv = 0.055;
     S.pal = [o, b, m(0.5), b, o, m(0.5)];
-    S.bl = [[b, k], [o, '#141819'], [m(0.34), ink], [b, k], [m(0.2), ink], [o, '#141819']];
+    S.bl = [[b, k], [o, on], [m(0.34), ink], [b, k], [m(0.2), ink], [o, on]];
     S.hot = o;
     S.k = 1.5;
     S.c = 1.15;
@@ -77,12 +79,12 @@ function meter(S) {
   return mc;
 }
 
-function wrap(c, tokens, w) {
+function wrap(c, tokens, w, font) {
   const L = [];
   let s = '';
   let q = 0;
   tokens.forEach((k) => {
-    const a = c.measureText(k).width;
+    const a = pen.width(c, k, font);
     if (s && q + a > w && NOH.indexOf(k) < 0) {
       L.push([s, q]);
       s = '';
@@ -103,8 +105,7 @@ function fit(S, t, w, h, max, min) {
   let z = max;
   let L;
   for (;;) {
-    c.font = S.font(z);
-    L = wrap(c, tk, w);
+    L = wrap(c, tk, w, S.font(z));
     const lim = w + z * 0.6;
     if ((L.length * z * 1.26 <= h && L.every((l) => l[1] <= lim)) || z <= min) break;
     z -= 1;
@@ -113,9 +114,8 @@ function fit(S, t, w, h, max, min) {
   if (L.length > 1) {
     const all = L.reduce((n, l) => n + l[1], 0);
     let B = [];
-    c.font = S.font(z);
     for (let tw = Math.min(w, Math.max((all / L.length) * 1.08 + z * 0.5, z * 3)); tw <= w + 1; tw += z * 0.5) {
-      B = wrap(c, tk, tw);
+      B = wrap(c, tk, tw, S.font(z));
       if (B.length <= L.length) break;
     }
     if (B.length === L.length) L = B;
@@ -144,7 +144,7 @@ function text(c, S, f, x, y, opt) {
     const bh = (f.lh * n * Math.abs(tm.d)) / S.D;
     S.kp.push([tm.e / S.D - (mid ? bw / 2 : 0) - 3, tm.f / S.D - bh / 2 - 2, bw + 6, bh + 4]);
   }
-  c.font = S.font(f.z);
+  const font = S.font(f.z);
   c.textBaseline = 'middle';
   c.lineJoin = 'round';
   f.L.forEach((l, i) => {
@@ -153,21 +153,21 @@ function text(c, S, f, x, y, opt) {
     if (S.hv) {
       c.strokeStyle = col;
       c.lineWidth = f.z * S.hv;
-      c.strokeText(l[0], X, Y);
+      pen.stroke(c, l[0], X, Y, font);
     }
     c.fillStyle = col;
     if (S.glow && !o.flat) {
       c.save();
       c.shadowColor = o.gc || col;
       c.shadowBlur = S.glow * S.D * 0.7;
-      c.fillText(l[0], X, Y);
+      pen.fill(c, l[0], X, Y, font);
       c.shadowBlur = 0;
       if (!S.lt) {
-        c.fillStyle = mixHex(/^#/.test(col) ? col : S.ink, '#ffffff', 0.62);
-        c.fillText(l[0], X, Y);
+        c.fillStyle = mixHex(/^#/.test(col) ? col : S.ink, '#ffffff', 0.62);   /* ds-ok 画布里的材料色 */
+        pen.fill(c, l[0], X, Y, font);
       }
       c.restore();
-    } else c.fillText(l[0], X, Y);
+    } else pen.fill(c, l[0], X, Y, font);
   });
   c.restore();
 }
@@ -190,7 +190,7 @@ function shape(c, S, path, i, opt) {
     draw('fill');
     c.restore();
     if (o.key !== 0) {
-      c.strokeStyle = S.lt ? DARK : '#F6EFE2';
+      c.strokeStyle = S.lt ? DARK : '#F6EFE2';   /* ds-ok 画布里的材料色 */
       c.lineWidth = 1.3;
       draw('stroke');
     }
@@ -235,7 +235,7 @@ function line(c, S, P, w, col, opt) {
     go();
     c.shadowBlur = 0;
     if (!S.lt && w > 2) {
-      c.strokeStyle = mixHex(col, '#ffffff', 0.7);
+      c.strokeStyle = mixHex(col, '#ffffff', 0.7);   /* ds-ok 画布里的材料色 */
       c.lineWidth = w * 0.38;
       go();
     }
@@ -331,7 +331,7 @@ function texture(m) {
       q = (q * 16807) % 2147483647;
       return q / 2147483647;
     };
-    x.strokeStyle = '#000';
+    x.strokeStyle = '#000';   /* ds-ok 画布里的材料色 */
     for (let i = 0; i < 34; i += 1) {
       const X = R() * TW;
       const Y = R() * TH;

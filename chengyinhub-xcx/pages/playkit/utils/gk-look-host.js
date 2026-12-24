@@ -26,7 +26,7 @@ function gkLookClass(lookClass) {
   const look = /\slook--([a-z]+)\s/.exec(s);
   if (!look || !STYLES[look[1]]) return '';
   const pal = /\slook-palette--([a-z]+)\s/.exec(s);
-  return 'gk-look--' + look[1] + ' gk-pal--' + (pal ? pal[1] : 'default');
+  return 'gk-look--' + look[1] + ' gk-pal--' + (pal ? pal[1] : 'default') + (/\slook-dice\s/.test(s) ? ' gk-dice' : '');
 }
 
 module.exports = { answerClassOf, lookClassOfHost, gkLookClass };

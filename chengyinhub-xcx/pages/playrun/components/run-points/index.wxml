@@ -1,4 +1,4 @@
-<view class="rp {{reduced ? 'rp--reduced' : ''}}" style="{{vars}}" wx:if="{{on}}">
+<view class="rp {{reduced ? 'rp--reduced' : ''}} {{back ? 'is-back' : ''}}" style="{{vars}}" wx:if="{{on}}">
   <!-- 光还在漏的时候，点哪儿都是快进 -->
   <view class="rp__tap" wx:if="{{!knobOn && !gone && !sent}}" hover-class="{{knobOn ? 'is-down' : 'none'}}" bindtap="onHurry" aria-role="button" aria-label="快进"></view>
   <view class="rp__paper" wx:if="{{paper}}" style="{{paper.css}};font-size:{{paper.size || 21}}px" aria-hidden="true">{{paper.text}}</view>

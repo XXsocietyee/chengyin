@@ -4,17 +4,19 @@
 //   const Z = gait(look, { C, W, H, y0, dpr, top });   一次进场一个
 //   const story = chars(ctx, from, C) 或 fromText(ctx, 题面, {…});
 //   clock.kick(() => { const r = enter('order', ctx, clock.now() - t0, story, Z); … return r < 2; });
-// enter 回 0 还在变 | 1 题可以出来了（上面还有一点没散完）| 2 演完，把画布拿掉。最长 1.2 秒。
+// enter 回 0 还在变 | 1 题可以出来了（上面还有一点没散完）| 2 演完，把画布拿掉。最长 1.2 秒，句号 1.7 秒。
 const { mix, ease, mixHex } = require('./u.js');
 const { pack, unpack, worn } = require('./pack.js');
+const pen = require('./pen.js');
 
 const { seg, out: eo, in: ei, io, back } = ease;
 const END = 1.2;
+const endOf = (kind) => (kind === 'choice-dot' ? 1.7 : END);   // 句号题的字要一群一群掉进各自的圆，收得晚
 const PI = Math.PI;
 
 // 主题的动法：星尘顺滑，纸本一格一格（定格动画），末世带震，城市会闪。
 // o：C 颜色、W H 整屏多大、y0 题面底边、dpr 画布真正的倍数、top 画布左上角在整屏的哪一行、
-//    reduced 减弱动态，直接演完，avoid 不许飞出去的字（选字题把候选字放进来，免得剧透）、holes 句号题每个圆的 [x, y]
+//    reduced 减弱动态，直接演完，avoid 不许飞出去的字（选字题把候选字放进来，免得剧透）、holes 句号题每个圆的 [x, y, 半径]
 function gait(look, o) {
   const Z = Object.assign({ W: 390, H: 844, y0: 155, dpr: 2, top: 0, avoid: '', holes: null, reduced: false }, o);
   Z.look = look;
@@ -34,15 +36,14 @@ function chr(c, q, x, y, opt) {
   if (o.a != null && o.a <= 0.004) return;
   c.save();
   c.globalAlpha *= (o.a == null ? 1 : o.a) * q.a;
-  c.font = q.f;
   c.fillStyle = o.col || q.col;
   c.textBaseline = 'alphabetic';
   if (o.r || o.sx != null || o.sy != null) {
     c.translate(x + q.w / 2, y - q.z * 0.36);
     if (o.r) c.rotate(o.r);
     c.scale(o.sx == null ? 1 : o.sx, o.sy == null ? 1 : o.sy);
-    c.fillText(q.c, -q.w / 2, q.z * 0.36);
-  } else c.fillText(q.c, x, y);
+    pen.fill(c, q.c, -q.w / 2, q.z * 0.36, q.f);
+  } else pen.fill(c, q.c, x, y, q.f);
   c.restore();
 }
 
@@ -75,7 +76,6 @@ function chars(c, from, C, opt) {
     const f = p.f || `${p.weight || 400} ${z}px ${C.face}`;
     let x = 0;
     let row = 0;
-    c.font = f;
     ln += 1;
     Array.from(s).forEach((ch) => {
       if (ch === '\n') {
@@ -84,7 +84,7 @@ function chars(c, from, C, opt) {
         ln += 1;
         return;
       }
-      const cw = c.measureText(ch).width;
+      const cw = pen.width(c, ch, f);
       if (x > 0 && x + cw > w + 0.5 && NOH.indexOf(ch) < 0) {
         x = 0;
         row += 1;
@@ -302,9 +302,9 @@ const E = {
     return t > 0.9 ? 1 : 0;
   },
   // 选择（句号）：最后那个「。」胀到比屏幕还大，字被罩进去的地方反色，再一群一群掉进各自的圆。
-  // 原型这一段 2.05 秒，后半是题自己的圆和标题长出来；这里压到 1.2 秒，只管胀和字，回 1 以后底色归题自己画
+  // 原型这一段 2.05 秒，1.02 秒胀满，后半是题自己的圆和标题长出来；这里只管胀和字，回 1 以后底色归题自己画
   'choice-dot': function dot(c, now, S, Z) {
-    const t = now * 1.25;
+    const t = now;
     if (!Z.P) {
       Z.P = pack(Z.C, Z.look, Z.dpr);
       Z.dot = S.filter((q) => q.c === '。').pop() || null;
@@ -320,7 +320,7 @@ const E = {
     const inside = () => S.forEach((q, j) => {
       if (q === Z.dot) return;
       const o = holes ? holes[j % holes.length] : [Z.W / 2, Z.H * 0.72];
-      const u = expo(seg(t, 0.8 + (j % 11) * 0.012, 1.36 + (j % 11) * 0.012));
+      const u = expo(seg(t, 0.84 + (j % 11) * 0.016, 1.5 + (j % 11) * 0.016));
       const x = mix(q.x + q.w / 2, o[0] + (((j * 37) % 17) - 8) * 2, u);
       const y = mix(q.y - q.z * 0.36, o[1] + (((j * 53) % 17) - 8) * 2, u);
       chr(c, q, x - q.w / 2, y + q.z * 0.36, {
@@ -329,6 +329,19 @@ const E = {
     });
     if (p >= 1) {
       inside();
+      // 原型里圆盖在字上面。圆由题自己画在这块画布底下，所以把圆的地方擦掉，字才像掉进去
+      if (holes) {
+        c.save();
+        c.globalCompositeOperation = 'destination-out';
+        holes.forEach((o, i) => {
+          const r1 = (o[2] || 0) * expo(seg(t, 0.98 + i * 0.05, 1.5 + i * 0.05));
+          if (r1 < 0.5) return;
+          c.beginPath();
+          c.arc(o[0], o[1], r1, 0, 7);
+          c.fill();
+        });
+        c.restore();
+      }
       return 1;
     }
     S.forEach((q) => {
@@ -420,7 +433,7 @@ function enter(kind, c, sec, story, Z) {
   c.globalAlpha = 1;
   c.shadowBlur = 0;
   c.clearRect(0, 0, Z.W, Z.H);
-  if (Z.reduced || !E[kind] || !story || !story.length || sec >= END) {
+  if (Z.reduced || !E[kind] || !story || !story.length || sec >= endOf(kind)) {
     Z.free();
     return 2;
   }

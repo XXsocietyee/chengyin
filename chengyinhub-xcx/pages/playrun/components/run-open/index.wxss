@@ -1,9 +1,10 @@
 /* ds-ok：字号、颜色照原型原值，和掷骰画布里的坐标同一套 px；纸、心红、体力黄、幸运绿是材料本色，不跟主题走 */
 /* 盖在 run-duel（46）上面 */
-.ro { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 47; overflow: hidden; pointer-events: none; }
+.ro { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 47; overflow: hidden; pointer-events: none; }
 .ro__tap { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: auto; }
 
-.ro__lead { position: absolute; left: 24px; right: 24px; bottom: calc(44px + env(safe-area-inset-bottom)); text-align: center; color: var(--pr-ink); font-weight: 700; line-height: 1.24; }
+.ro__lead { position: absolute; left: 24px; right: 24px; bottom: 44px; text-align: center; color: var(--pr-ink); font-weight: 700; line-height: 1.24; }
+.ro__lead::before { content: ""; position: absolute; left: -24px; right: -24px; top: -90px; bottom: -140px; z-index: -1; background: linear-gradient(rgba(8, 14, 24, 0) 0, var(--ro-low) 90px); } /* ds-ok 压暗 */
 .ro__lead.is-bye { opacity: 0; transform: translateY(26px); transition: opacity .22s, transform .3s ease-in; }
 .ro__line { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; }
 .ro__c { transform-origin: 50% 100%; white-space: pre; opacity: 0; animation: ro-lead .96s linear both; }   /* 还没轮到的字先藏好：Skyline 没有 backwards，不写会先整行露一下 */
@@ -30,6 +31,12 @@
   100% { opacity: 1; filter: blur(0px); transform: translateY(0%) skewY(0deg) scaleY(1); }
 }
 .ro--reduced .ro__c { opacity: 1; animation: none; }
+
+/* 按返回：大字、按钮原路往下退掉，纸条边缩边淡（缩在 engine/flow.js）。和 run-duel 的 .back 同一条曲线 */
+.is-back .ro__lead, .is-back .ro__foot { opacity: 0; transform: translateY(26px); transition: opacity .6s var(--cy-ease-run-back), transform .6s var(--cy-ease-run-back); }
+.is-back .ro__paper, .is-back .ro__fold { opacity: 0; transition: opacity .6s var(--cy-ease-run-back); }
+.ro--reduced.is-back { opacity: 0; transition: opacity .2s linear; }
+.ro--reduced.is-back .ro__lead, .ro--reduced.is-back .ro__foot, .ro--reduced.is-back .ro__paper { opacity: 1; transform: none; transition: none; }
 
 .ro__paper { position: absolute; left: 0; top: 0; z-index: 5; width: calc(100% - 48px); max-width: 334px; box-sizing: border-box; padding: 22px; background: #fbf4e2; color: #241a10; font-weight: 600; line-height: 1.6; text-align: center; white-space: pre-wrap; transform-origin: 50% 50%; box-shadow: 0 5px 14px rgba(0, 0, 0, .267); } /* ds-ok */
 .ro__paper.is-mine { box-shadow: 0 18px 40px rgba(0, 0, 0, .333); pointer-events: auto; } /* ds-ok */

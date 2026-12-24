@@ -25,11 +25,18 @@ public final class DiceRunView {
 
     // ---- 站号 ----
 
+    /** 主题没有发布快照时,开局那一刻的站序另记在这里;只有掷骰读它,到站规则和战报照旧。 */
+    public static final String STATIONS = "diceStations";
+
     /** 发布快照里作者排的站序,和玩家看到的站点列表同一个顺序。 */
     public static ArrayNode order(JsonNode snapshot) {
         ArrayNode out = NODES.arrayNode();
-        for (JsonNode station : snapshot.path("routeStations")) out.add(station.path("nodeId").asText());
+        for (JsonNode station : stations(snapshot)) out.add(station.path("nodeId").asText());
         return out;
+    }
+
+    private static JsonNode stations(JsonNode snapshot) {
+        return snapshot.path(snapshot.has("routeStations") ? "routeStations" : STATIONS);
     }
 
     /**
@@ -69,10 +76,10 @@ public final class DiceRunView {
         out.set("answers", list(run, "answers"));
         out.setAll(DiceRunExtras.view(run, DiceRunRules.petName(pet),
                 stop -> station(snapshot, order.path(stop - 1).asText()).path("nodeName").asText()));
-        String frozen = session == null ? null : session.getConfigSnapshotJson();
-        out.set("words", frozen == null ? NODES.arrayNode() : DiceRunStory.words(frozen, run));
+        out.set("words", session == null ? NODES.arrayNode() : DiceRunStory.words(snapshot, run));
 
         if (out.has("leg")) out.set("leg", named(out.get("leg"), pet));
+        out.set("made", named(out.get("made"), pet));
         JsonNode mid = run.path("mid");
         out.set("say", say(rules, run, road, pet));
         out.set("clue", (won(run.path("start")) || won(mid)) && rules.hasClue ? said(rules.clue, pet) : NODES.nullNode());
@@ -80,7 +87,7 @@ public final class DiceRunView {
         out.set("side", side(rules, run.path("side"), pet, session == null || session.getSeed() == null ? 0L : session.getSeed()));
         ObjectNode ending = DiceRunStory.ending(rules, run, endingId);
         out.set("ending", ending == null ? NODES.nullNode() : ending);
-        out.set("echo", frozen == null ? NODES.arrayNode() : named(DiceRunStory.echo(frozen, run), pet));
+        out.set("echo", session == null ? NODES.arrayNode() : named(DiceRunStory.echo(snapshot, run), pet));
         ObjectNode card = ending == null ? null : DiceRunStory.card(session);
         out.set("card", card == null ? NODES.nullNode() : card);
         return out;
@@ -95,7 +102,8 @@ public final class DiceRunView {
         out.set("lead", said(rules.lead, pet));
         out.set("start", said(rules.sayStart, pet));
         out.set("mid", "mid".equals(next) || run.hasNonNull("mid") ? said(rules.sayMid, pet) : NODES.textNode(""));
-        out.set("end", "end".equals(next) || run.hasNonNull("end") ? said(rules.sayEnd, pet) : NODES.textNode(""));
+        // 作者没写就没有这个字段:手机用宠物自己的话
+        if (!rules.sayEnd.isEmpty()) out.set("end", "end".equals(next) || run.hasNonNull("end") ? said(rules.sayEnd, pet) : NODES.textNode(""));
         return out;
     }
 
@@ -148,7 +156,7 @@ public final class DiceRunView {
     }
 
     private static JsonNode station(JsonNode snapshot, String nodeId) {
-        for (JsonNode one : snapshot.path("routeStations")) if (one.path("nodeId").asText().equals(nodeId)) return one;
+        for (JsonNode one : stations(snapshot)) if (one.path("nodeId").asText().equals(nodeId)) return one;
         return NODES.missingNode();
     }
 

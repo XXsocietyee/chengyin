@@ -56,11 +56,11 @@ function plainCheck(s, o) {
   if (o.seq > j.seq) throw err('DR_BAD_REQUEST')
   /* 重新来过：判对的全拿掉，从头做。seq 接着数 */
   if (o.again) { if (o.wait > 0) throw err('DR_WAIT'); s.judges[o.nodeId] = Object.assign(blank({ nodeId: o.nodeId }, kind), { seq: j.seq + 1 }); s.hit = false; return s }
-  const v = f(o.answer, j.done, o); s.judges[o.nodeId] = j; j.seq++; j.bad = v.bad; look(j, v); j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
+  const v = f(o.answer, j.done, o); s.judges[o.nodeId] = j; j.seq++; j.bad = v.bad; look(j, v, o); j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
   if (v.bad.length) { s.missed = true; if (!s.hit) { s.hit = true; s.tries++; s.over = s.limit > 0 && s.tries >= s.limit } }
   return s
 }
-const look = (j, v) => { if (v.peek) j.peek = v.peek; else delete j.peek }
+const look = (j, v, o) => { if (v.peek) j.peek = v.peek; else delete j.peek; if (v.bad.length && o.fail) j.text = o.fail; else delete j.text }
 const plainView = s => ({ v: 1, enabled: false, judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, Object.assign(shown(j), { left: s.limit ? Math.max(0, s.limit - s.tries) : null })])) })
 
 function create(cfg, stops) {
@@ -116,7 +116,7 @@ function judgeSort(answer, done, p) {
   bad(p.cat !== cat || !Array.isArray(p.rows) || !Array.isArray(p.in) || p.rows.length !== left.length || new Set(p.rows).size !== left.length || p.rows.some(i => !left.includes(i)) || p.in.some(i => !left.includes(i)))
   const x = p.rows.find(i => (answer.placement[i] === cat) !== p.in.includes(i)); if (x !== undefined) return { bad: [x] }
   p.in.forEach(i => { done.placement[i] = cat }); done.cats[cat] = 1
-  const last = n === answer.cats.length - 2; if (last) p.rows.forEach(i => { if (!done.placement[i]) done.placement[i] = answer.cats[n + 1] })
+  const last = n === answer.cats.length - 2; if (last) { p.rows.forEach(i => { if (!done.placement[i]) done.placement[i] = answer.cats[n + 1] }); done.cats[answer.cats[n + 1]] = 1 }
   return { bad: [], solved: last }
 }
 /** 排序：回每一条接不上的缝，用缝下面那一条的 id。只有填了大词、并且这一次排错了才多给一眼 peek，别的情况都不给：
@@ -149,6 +149,8 @@ function leg(r) {
   if (out.ask) out.ask.items.forEach(i => { delete i.give })
   return out
 }
+/** 做成过的每件事是在什么东西上做的，回看用。照 deeds 的先后；那一站没配就只有站号 */
+const made = r => r.cfg.petStops ? r.deeds.slice().sort((a, b) => a - b).map(s => { const p = petAt(r, s) || {}, o = { stop: s }; for (const k of ['thing', 'word', 'part']) if (p[k] !== undefined) o[k] = p[k]; return o }) : []
 /** 走一步。die() 只在真的要掷的时候才叫；重复的请求不叫它，也不改任何东西。
     core 是原来的规则；外面这一层只加记录、计数、道具，不改 core 算出来的数 */
 function step(r, o, die) {
@@ -274,7 +276,7 @@ function core(r, o, die) {
       const j = r.judges[o.stop] || blank({ stop: o.stop }, o.kind)
       if (o.seq < j.seq || j.result === 'solved') return r
       if (o.seq > j.seq) throw err('DR_BAD_REQUEST')
-      const v = f(o.answer, j.done, o); r.judges[o.stop] = j; r.judgeAt = o.stop; j.seq++; j.bad = v.bad; look(j, v); j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
+      const v = f(o.answer, j.done, o); r.judges[o.stop] = j; r.judgeAt = o.stop; j.seq++; j.bad = v.bad; look(j, v, o); j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
       if (v.bad.length) { count(r, o.stop); if (!isMiss(r, o.stop)) r.missed.push(o.stop); if (!r.cfg.safeStops.includes(o.stop)) r.stat.hp = Math.max(0, r.stat.hp - 1) }
       return r
     }
@@ -323,11 +325,11 @@ function core(r, o, die) {
     default: throw err('DR_BAD_REQUEST')
   }
 }
-const shown = j => j.kind === 'sorting' ? Object.assign({}, j, { done: { placement: j.done.placement } }) : j
+const shown = j => j.kind === 'sorting' ? Object.assign({}, j, { done: { placement: j.done.placement, rounds: Object.keys(j.done.cats).length } }) : j
 /** 对外的样子（只有数，不含文字） */
 function view(r) {
   const s = JSON.parse(JSON.stringify(r))
   const pet = r.cfg.petStops ? { leg: leg(r) } : {}
-  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), gifts: s.gifts, items: s.items.map(i => i.from ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
+  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
 }
 module.exports = { plainCheck, plainView, LOGTEXT, BAG, LOG, ITEMS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, judge, create, step, view }

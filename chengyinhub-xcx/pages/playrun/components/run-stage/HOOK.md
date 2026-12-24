@@ -50,9 +50,14 @@
 `{ ending, card, petMode, petAt, icons, ball }`：分别并进 `story-ending` 的 `page`、`run-card` / `run-pet-mode` / `run-pet` 的 `data`、`run-duel` 的 `data.icons`、`run-ball` 的 `data`。三颗骰子、编号、日期、写过的话不用给，从 `run` 取。
 
 ## 换掉替身
-- `index.json` 里那一行改成真组件的路径，例如 `"run-duel": "../run-duel/index"`。十行全换完删 `ph/`。
+- 十个都是真组件了。测试里要替身用 `test/stand-in.js`，不进包。
 - `parts.js`：`core/haptic.js` 到了换掉那一行。
 - `engine/dress.js` 的 `side()`：`q-shell/side.js` 到了换成 `sideKit`。
 - `run-ground` 不在这里挂：`run-duel` 和 `run-pet-mode` 自己带着。
 - `run-pet-mode` 到了：宠物模式开着时按返回，先叫它的 `back()`，回 `true` 就不离开。末世水纹叫 `run-ground.ripple({x, near, v})`。
 - `question` 的 `hints`：外壳的 `hint` 发给故事页，故事页用 `question-update {hints}` 放回来，不弹价格确认。
+
+## 骰子提前备好（`engine/ready.js`）
+故事页不用接。挂上还没 `start`（出发页开着）就备开局那颗；读故事时 `run.canRoll` 有了、那颗离屏幕不到一屏再备。点开停手，滑开两屏、换场、拆掉就放。
+量位置要故事页的 `.chfull__scroll` 和 `story-die` 的 `.sd__die`，改名要一起改；量不到就当在眼前。
+它给 `run-duel/parts.js` 的 `createScene` 包了一层，让数字图先从备好的里找。

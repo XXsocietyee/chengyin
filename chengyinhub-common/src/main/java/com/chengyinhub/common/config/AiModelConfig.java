@@ -28,7 +28,7 @@ public class AiModelConfig
     @Value("${ai.model.baseUrl:}")
     private String baseUrl;
 
-    /** 模型名，如 qwen-plus / deepseek-chat */
+    /** 模型名，如 qwen-plus / deepseek-flash */
     @Value("${ai.model.model:qwen-plus}")
     private String model;
 

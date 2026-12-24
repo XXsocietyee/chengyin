@@ -1,0 +1,33 @@
+.q-order {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.q-order__canvas {
+  position: absolute;
+}
+
+.q-order__key {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  min-height: 44px;
+}
+
+.q-order__tool {
+  right: auto;
+  width: 80px;
+}
+
+.q-order__live {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0.01;
+}

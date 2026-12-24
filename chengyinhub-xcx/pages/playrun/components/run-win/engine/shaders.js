@@ -78,8 +78,8 @@ const PET_FS = `${HEAD}varying vec2 v;uniform vec3 pc;uniform float own;${UNI}${
 void main(){float pm=petAt();if(pm<.01){gl_FragColor=vec4(0.);return;}vec3 m=petLit();
   float k=min(m.r,min(m.g,m.b)),a=1.-min(k,1.),e=max(k-1.,0.)*.25*(1.-own);gl_FragColor=fin(pc*(m-k)+min(pc*2.,1.)*e,a+e)*pm;}`;
 /* 空气：骰子周围的光晕、放开那一下 */
-const AIR_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float r,core,veil,rim,hzn,ff;uniform vec3 low,lamp,P,cam;${UNI.replace('full;', 'full,pool;')}${SIL}${LIT}${MELT}${POOL}
-void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x*x*.9)+.3*exp(-x*.85))*mix(1.,.16+.84*smoothstep(.55,1.05,x),rim)+mix(cA,cF,.25)*veil*exp(-d/S.x*2.3);
+const AIR_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float r,core,veil,rim,cr,hzn,ff;uniform vec3 low,lamp,P,cam;${UNI.replace('full;', 'full,pool;')}${SIL}${LIT}${MELT}${POOL}
+void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x*x*.9)+.3*exp(-x*.85))*mix(1.,.16+.84*smoothstep(.55,1.05,x),rim)+mix(cA,cF,.25)*veil*exp(-d/S.x*2.3);c+=cr*core*(mix(cF,vec3(1.),.6)*1.5*exp(-max(x-1.05,0.)*3.2)+cF*.42*exp(-max(x-1.,0.)*.9));   // 掷出 20：这一层画在骰子后面，四周一圈最亮
   /* 它身上、光还没照到的地上，那层暗已经有不透明度了，加光时先用掉这一份，不再往上垒，不然放开那一下底下就看不见了 */
   c=clamp(c,0.,1.);float pm=petAt(),room=v.y<hzn?dim*.85*clamp(veil*4.,0.,1.)*smoothstep(R*2.,R*4.+20.,d/S.x*60.):0.;if(pm>.01){vec3 m=petLit();room=mix(room,clamp(1.-max(m.r,max(m.g,m.b)),0.,1.),pm);}
   /* 地还透着的地方（骰子自己身上不算），光一亮就把底下的颜色挡掉一份：挡掉多少补多少。纸本的光只把暗的揭开、不往上加，照到的地方地全透着 */

@@ -1,7 +1,7 @@
 /* 盖在画布上的普通视图：字、气泡、加成图标、箭头、再掷和认了。这里只算样子和位置，set(补丁) 由外面交给 setData。
    一帧最多交一次。飞的东西走自己的路线，每帧改一条 transform。 */
 'use strict';
-const path = require('./path.js'), { back } = require('./ease.js'), { layout, len } = require('./bubble.js');
+const path = require('./path.js'), { back, home } = require('./ease.js'), { layout, len } = require('./bubble.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), px = v => Math.round(v * 10) / 10 + 'px';
 const WIDE = { hp: 28, deed: 42, clue: 46, side: 42 };
 
@@ -53,9 +53,14 @@ function createUi(o) {
       put('stars', stars.map(s => ({ id: s.id, x: s.x, y: s.y, d: s.d }))); put('starFly', stars.map(() => '')); stars.forEach((s, i) => tween(i * gap * (ms ? 1 : 0), () => {}, () => lob(s, to, ms, 0.5, 'starFly', i, () => cell('starFly', i, 'display:none'))));
     },
     /* 从故事里飞来的那颗、飞回去的那颗 */
-    dot(d) { put('dotOn', !!d); if (!d) return; ui.dotX = d.x; put('dotCls', d.cls || ''); put('dotNum', d.num || ''); put('dotStyle', `transform:translate(${px(d.x - 70)},${px(d.y - 70)}) scale(${Math.round(d.z * 1000) / 1000}) rotate(${Math.round(d.r)}deg)`); },
+    dot(d) { put('dotOn', !!d); ui.now = d || null; if (!d) return; ui.dotX = d.x; put('dotCls', d.cls || ''); put('dotNum', d.num || ''); put('dotStyle', `transform:translate(${px(d.x - 70)},${px(d.y - 70)}) scale(${Math.round(d.z * 1000) / 1000}) rotate(${Math.round(d.r)}deg)${d.o < 1 ? ';opacity:' + Math.round(d.o * 100) / 100 : ''}`); },
     arrive(from, home, ms) { const s = Math.max(0.1, from.w / 140), x0 = from.x + from.w / 2, y0 = from.y + from.w / 2; tween(ms, u => { const e = u * u * (3 - 2 * u); ui.dot({ x: x0 + (home.x - x0) * e, y: y0 + (home.y - y0) * e - Math.sin(u * Math.PI) * 74, z: s + (1 - s) * u * u, r: u * u * 380 }); }, () => ui.dot(null)); },
     leave(from, at, r, done) { const s0 = at.r / 66, s1 = from.w / 140, x1 = from.x + from.w / 2, y1 = from.y + from.w / 2, cls = r.lucky ? 'luck' : r.ok ? 'ok' : 'no'; tween(420, u => { const e = u * u * (3 - 2 * u); ui.dot({ x: at.x + (x1 - at.x) * e, y: at.y + (y1 - at.y) * e - Math.sin(u * Math.PI) * 40, z: s0 + (s1 - s0) * e, r: e * -360, cls, num: String(r.total) }); }, done); },
+    /* 按了返回：飞着的都停下。骰子还在从故事里飞来的路上，就从这儿掉头；to 没有就原地缩没 */
+    home(to, ms) {
+      jobs.clear(); fast = false; bubT = 0; trails = []; put('trails', trails); put('stars', []); const d = ui.now; if (!d) return;
+      const x1 = to ? to.x : d.x, y1 = to ? to.y : d.y, z1 = to ? to.w / 140 : 0; tween(ms, u => { const e = home(u); ui.dot({ x: d.x + (x1 - d.x) * e, y: d.y + (y1 - d.y) * e, z: d.z + (z1 - d.z) * e, r: d.r * (1 - e) }); });
+    },
     /* 镜头凑近：地面、宠物、骰子两块画布一起放大。字和按钮不动 */
     lens(l) { put('lens', l.z === 1 && !l.up ? '' : `transform-origin:${px(l.x)} ${px(l.y)};transform:translateY(${px(-l.up)}) scale(${l.z})`); },
     /* 进场时整个场面往下低多少 */
@@ -74,7 +79,7 @@ function createUi(o) {
         const f = bub.fit, w = f.w, x = clamp(head.x + 18, w / 2 + 14, Math.max(w / 2 + 14, f.right - w / 2)), y = head.top - 12 - f.h, beak = clamp(head.x - x, -w / 2 + 22, w / 2 - 22), st = `width:${w}px;height:${f.h}px;padding:${f.py}px ${f.px}px;font-size:${f.size}px;line-height:${f.lh}px;`;
         if (Math.abs((ui.bx || 0) - x) + Math.abs((ui.by || 0) - y) > 0.8 || ui.bs !== st) { ui.bx = x; ui.by = y; ui.bs = st; put('bubStyle', `${st}transform:translate(${px(x - w / 2)},${px(y)})`); put('tip', px(w / 2 + beak - 7)); }
       }
-      if (last.hand && tip) put('arrowStyle', `height:${Math.round(tip.go)}px;transform:translate(${Math.round(tip.x) - 31}px,${Math.round(tip.y) - 31}px)`);
+      if (last.hand && tip) put('arrowStyle', `height:${Math.round(tip.go / tip.k)}px;transform-origin:31px 31px;transform:translate(${Math.round(tip.x) - 31}px,${Math.round(tip.y) - 31}px)${tip.k < 1 ? ` scale(${Math.round(tip.k * 100) / 100})` : ''}${tip.off ? ';opacity:0' : ''}`);
     },
     flush() { if (!dirty) return; const p = patch; patch = {}; dirty = false; set(p); },
     get spots() { return spots; }, get bub() { return Object.assign({}, bub.fit, { x: ui.bx, y: ui.by, on: bub.on, text: bub.text }); }, get busy() { return jobs.size; },

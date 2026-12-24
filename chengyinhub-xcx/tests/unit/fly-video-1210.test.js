@@ -7,7 +7,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '../..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const FV = require('../../pages/play/utils/fly-video.js');
-const RF = require('../../pages/play/utils/route-fly.js');
+const RF = require('../helpers/route-fly.js');
 
 test('片子地址:<FLY_BASE><topicId>-<外观>.mp4 → <topicId>-default.mp4;首帧图同名 .jpg', () => {
   const c = FV.clip('http://127.0.0.1:8765/oss/fly/', 9914301, { style: 'CYBER' });
@@ -20,10 +20,13 @@ test('片子地址:<FLY_BASE><topicId>-<外观>.mp4 → <topicId>-default.mp4;�
   assert.equal(FV.lookKey({ style: 'Survival ' }), 'survival');
 });
 
+test('等待和兜底时间：组件里那份与 fly-video.js 相同', () => {
+  assert.ok(read('pages/playkit/components/route-fly/index.js').includes(`WAIT_MS: ${FV.WAIT_MS}, MAX_MS: ${FV.MAX_MS} }`));
+});
 test('路线卡入场曲线开场时间线与视频共用(RF.cardFrame)', () => {
   assert.deepEqual(RF.cardFrame(0), { o: 0, y: 30, sc: 0.96, blur: 8, scrim: 0 });
   const end = RF.cardFrame(5000); assert.equal(end.o, 1); assert.equal(end.y, 0); assert.equal(end.sc, 1); assert.equal(end.blur, 0);
-  assert.match(read('pages/play/utils/route-fly.js'), /st\.card = t < cardAt \? null : cardFrame\(t - cardAt\);/);
+  assert.match(read('pages/playkit/components/route-fly/timeline.js'), /st\.card = t < cardAt \? null : cardFrame\(t - cardAt\);/);
 });
 
 const L = RF.layoutFromManifest(JSON.parse(fs.readFileSync(path.join(ROOT, '../assets/xfer-20261207/maps/9914301.json'), 'utf8')));
@@ -35,8 +38,8 @@ function mount(props) {
   const st = global.setTimeout; const si = global.setInterval;
   global.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; }; global.clearTimeout = () => {};
   global.setInterval = () => 0;
-  delete require.cache[require.resolve('../../pages/play/components/route-fly/index.js')];
-  require('../../pages/play/components/route-fly/index.js');
+  delete require.cache[require.resolve('../../pages/playkit/components/route-fly/index.js')];
+  require('../../pages/playkit/components/route-fly/index.js');
   const inst = {
     data: Object.assign({}, def.data, { layout: L, img: '', kind: 'dark', glow: '#5AB8FF', me: '我', card: { city: '上海', name: '旧物罢工', stats: [], chs: [] }, look: 'cyber', pal: 'default', reducedMotion: false, video: FV.clip('http://f/', 9914301, { style: 'CYBER' }) }, props),
     setData(o, cb) { Object.assign(this.data, o); if (cb) cb(); },
@@ -69,7 +72,7 @@ test('有片子:先播片子,动画不起跑;首帧图垫着,真开播才显出�
   assert.equal(inst.data.cardOn, true);
   // perf 第二轮:卡片挂上时带 pre(原型入场起点 --co:0 / --cy:30px / --cs:.96),下一拍去掉,CSS 过渡浮上(不再逐帧写卡片变量)
   assert.equal(inst.data.cardPre, true, '卡片从原型起点开始浮上');
-  const css = read('pages/play/components/route-fly/index.wxss');
+  const css = read('pages/playkit/components/route-fly/index.wxss');
   assert.match(css, /\.op2__popw\.pre \{ --co:0; --cy:30px; --cs:\.96; --cb:8px; --cscrim:0; \}/);
   assert.match(css, /\.op2__pop \{[^}]*transition:opacity \.7s, transform \.9s var\(--cy-ease-page-rise, ease-out\), filter \.7s;/);
 });
@@ -101,9 +104,9 @@ test('减弱动效:不自动播,拿到时长就跳到最后一帧,卡片直接�
   void ctx;
   assert.equal(inst.data.cardOn, true);
   assert.equal(inst.data.cardPre, false, '卡片直接在位(不带 pre 起点)');
-  assert.match(read('pages/play/components/route-fly/index.wxml'), /\{\{cardPre && !reducedMotion \? 'pre' : ''\}\}/, '减弱动效从不挂 pre');
+  assert.match(read('pages/playkit/components/route-fly/index.wxml'), /\{\{cardPre && !reducedMotion \? 'pre' : ''\}\}/, '减弱动效从不挂 pre');
   assert.equal(played(), 0);
-  const wxml = read('pages/play/components/route-fly/index.wxml');
+  const wxml = read('pages/playkit/components/route-fly/index.wxml');
   assert.match(wxml, /autoplay="\{\{!reducedMotion\}\}"/);
 });
 
@@ -116,7 +119,7 @@ test('章间骑行不走视频;页面只给开场传片子;截图脚本 FLY_BASE
   assert.match(read('pages/play/index.wxml'), /<cy-route-fly id="routeFly"[^>]* video="\{\{routeFly\.video\}\}"/);
   assert.match(read('pages/play/index.js'), /that\._flyVideoBase = d\.flyBase \|\| '';/);
   assert.match(read('scripts/_shot_states.js'), /if \(env\.FLY_BASE\) data\.flyBase = env\.FLY_BASE;/);
-  const wxml = read('pages/play/components/route-fly/index.wxml');
+  const wxml = read('pages/playkit/components/route-fly/index.wxml');
   assert.match(wxml, /<video id="flyVideo" class="fv \{\{vshow \? 'on' : ''\}\}"[^>]*muted="\{\{true\}\}" controls="\{\{false\}\}" show-center-play-btn="\{\{false\}\}"[^>]*enable-progress-gesture="\{\{false\}\}" object-fit="cover"/);
   assert.doesNotMatch(wxml, /\.length/, 'WXML 不读 .length');
 });

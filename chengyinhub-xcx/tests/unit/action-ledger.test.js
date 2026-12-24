@@ -1922,7 +1922,17 @@ test('动作角色必须来自当前 route-matrix，俱乐部与商家页不得�
 })
 
 test('guarded 商家音频资源前缀不算路由，动态导航和未知路由仍保留', () => {
-  const source = fs.readFileSync(path.join(__dirname, '../../pages/play/utils/merchant-game-assets.js'), 'utf8')
+  // 音频已改从 OSS 取,现在的源码里不再拼 /pages/play;放行口子照旧用原来那段写法来验
+  assert.deepEqual(extractTargets(fs.readFileSync(path.join(__dirname, '../../pages/play/utils/merchant-game-assets.js'), 'utf8')).routes, [])
+  const source = [
+    'const merchantGameAssetSet = new Set([]);',
+    'function bundledMerchantGameAudioPath(path) {',
+    '  // 服务端配置',
+    "  if (typeof path !== 'string' || !path.startsWith('/audio/merchant-games/')) return '';",
+    "  const relocated = '/pages/play' + path;",
+    "  return merchantGameAssetSet.has(relocated) ? relocated : '';",
+    '}',
+  ].join('\n')
   assert.deepEqual(extractTargets(source).routes, [])
   const withNavigation = source.replace("  // 服务端配置", "  wx.navigateTo({ url: '/pages/play' + path });\n  // 服务端配置") + "\nwx.navigateTo({ url: '/pages/unknown/index' + query });"
   assert.deepEqual(extractTargets(withNavigation).routes, ['pages/play', 'pages/unknown/index'])

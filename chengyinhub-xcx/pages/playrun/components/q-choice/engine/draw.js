@@ -4,17 +4,19 @@
 const { noise, hex, mixHex } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { colors } = require('../../q-kit/colors.js');
+const pen = require('../../q-kit/pen.js');
 const { blur } = require('../../q-kit/mat.js');
 const { VERT, frag } = require('./shaders.js');
 
 const D = 2;
 const WIRE = '#7fd4ff';
-const BIG = '"CY MaShan","Ma Shan Zheng","STKaiti"';   // 短句用的大字
+const BIG = 'CyMaShan,"STKaiti"';   // 短句用的大字
 
 /** 这一题要用的颜色，照原型本题的 build */
 function palette(look, pal) {
   const c = colors(look, pal);
   if (c.mat === 'cyber') return Object.assign(c, { board: mixHex('#101219', c.lt ? '#2a2c36' : c.bg, 0.3), lamp: c.neon, wire: WIRE, reply: '#b9bfca' });
+  if (c.pal === 'blue') c.bg = '#d2b286';   // 纸色照网页的底来调；skins 里的底是跟故事页的，只差这一种   ds-ok 画布里的材料色
   return Object.assign(c, { board: c.lt ? mixHex(c.bg, '#fffdf4', 0.62) : mixHex(c.bg, '#ffffff', 0.1), lamp: c.gold, wire: c.gold, reply: c.k });
 }
 
@@ -42,12 +44,11 @@ function createDraw(o) {
     const full = o.make2d(w, h);
     const x = full.ctx;
     x.setTransform(o.k, 0, 0, o.k, 0, 0);
-    x.fillStyle = '#fff';
+    x.fillStyle = '#fff';   /* ds-ok 画布里的材料色 */
     g.rows.forEach((q) => {
       let y = q.cy - q.h / 2 - o.top;
       q.lines.forEach((l) => {
-        x.font = font(l.z, l.big);
-        x.fillText(l.t, g.mid ? (W - l.w) / 2 : 44, y + l.h * (l.big ? 0.8 : 0.74));
+        pen.fill(x, l.t, g.mid ? (W - l.w) / 2 : g.left || 44, y + l.h * (l.big ? 0.8 : 0.74), font(l.z, l.big));
         y += l.h;
       });
     });
@@ -69,13 +70,18 @@ function createDraw(o) {
 
   const sl = new Float32Array(32);
   const st = new Float32Array(32);
+  const pl = new Float32Array(8);
   function paint(g, height) {
-    const y = (v) => (v - o.top) * D;
+    const c0 = Math.floor(g.rows[0].y0 - g.EDGE - 26);   // 原型画布从这里开始
+    const y = (v) => (v - c0) * D;
     const { n, EDGE } = g;
     const last = g.rows[n - 1];
+    const inset = g.inset || 0;
+    pl.fill(0);
     sl.fill(0);
     st.fill(0);
     g.rows.forEach((q, i) => {
+      if (g.out) pl[i] = (q.pull + (q.shake || 0)) * g.out * D;
       sl.set([y(q.y), y(q.y + height(q)), y(q.y0), q.H * D], i * 4);
       st.set([Math.min(1, q.s), q.fail, q.win, g.one === q ? g.press : 0], i * 4);
     });
@@ -86,8 +92,8 @@ function createDraw(o) {
     prog.use();
     uniforms(gl, prog, {
       M: maps.M.bind(0), B: maps.B.bind(1), N: maps.N.bind(2),
-      S: [W * D, tall * D], R: [12 * D, y(g.y0), (W - 24) * D, (g.y1 - g.y0) * D], J: [y(g.jaw[0]), y(g.jaw[1]), 0, 0], sl, st,
-      P: [g.stretch, (g.mid ? W / 2 : 44) * D, g.spill],
+      S: [W * D, tall * D], Z: (c0 - o.top) * D, R: [(12 + inset) * D, y(g.y0), (W - 24 - inset * 2) * D, (g.y1 - g.y0) * D], J: [y(g.jaw[0]), y(g.jaw[1]), 0, 0], sl, st, pl,
+      P: [g.stretch, (g.mid ? W / 2 : g.left || 44) * D, g.spill],
       T: g.time || 0, I: g.shown, lt: c.lt ? 1 : 0, sz: Math.min(1, Math.max(0, (g.plan.z - 12) / 24)), W: g.glow, K: g.press, A: Math.min(1, g.dust),
       cb: vec(c.bg), ck: vec(c.k), ca: vec(c.lamp), cp: vec(c.board), cz: vec(c.wire),
     });

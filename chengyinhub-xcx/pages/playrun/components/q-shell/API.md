@@ -18,6 +18,7 @@
 - `act {type:'kitaction', payload:{type, action, detail}}` —— `payload` 和现有 `cy-playkit` 的 `kitaction` 一模一样。
 - `act {type:'check', payload:{stop, payload}}` —— 逐项判的那一步。总控调 `POST run/check`，新的 `run` 传回来外壳自己看；没交上就把 `data.checkFail` 加一。
 - `act {type:'hint'}`、`act {type:'close'}`。点「提示」直接出一句话，不标价格（业主 12-23，照网页）；页面拿到那句放进 `data.hints`。
+- 支线的题：`data.kit = contract.sideKit(run)`、`data.stop = 0`，`null` 就是没有题。题面、第几次、答完那句话都从 `run.side` 来。
 - 支线的题 `stop=0`：逐项判一样走 `check`，整份交发 `act {type:'side', payload: detail}`，不发 `kitaction`。
 - `feel {name}`：`touch` `snap` `wrong` `right` `end`。
 - `done {kind, first, text, image, said}`：`first` 一次答对且没看提示；`image` 是成品图的临时路径，留在故事里；`said` 只有剧情选择有。
@@ -58,7 +59,7 @@
 | 连线 | 每推上去一对就发 `{pairs}`，这一对放在最后 | 这一对的左 id | 对：咬死，不能再拿。错：只弹开这一条 |
 | 分类 | 每一轮划完、手开始拉就发 `{bin, rows, in}`：`bin` 是这一轮的箱 id，按 `data.bins` 的顺序来；`rows` 是画面从上到下还剩的每一条；`in` 是划到这一类的。最后一类不用划，倒数第二轮对了就全部做完 | 画面从上往下第一条分错的，漏划的也算 | 从上往下裂开，到那一条拽住、弹回；它上面的不用重划；对了进下一类 |
 | 排序 | 捋第一下就发 `{order}` | 每处断开的接缝，写下面那条的 id，可能好几个 | 捋到那道接缝就裂开，捋完再说错 |
-| 选字 | 每个缺口都摸过，发 `{picks}` | 错的格号，字符串 | 照原型：灯牌只灭错的那几格，另三种整块坏一下 |
+| 选字 | 每个缺口都摸过，发 `{picks}` | 错的格号，字符串 | 照网页：匾不动、灯也不灭，错的那格笔画接不上，一直留到换字 |
 
 - `data.step=false`（没开掷骰）：四种都是全做好再交，`wrong` 是 `null`，按整体对错演。两条路都要能走，先做 `true` 那条。
 - 判题进度每站一份，在 `run.judges[站号]`（支线是 `0`）；`contract.judged` 已经从那里取，别去读 `run.judge`。
@@ -67,6 +68,7 @@
 - 回执到之前不许看出对错。原型里碰上以后本来就有 0.14～0.44 秒的停顿，正好用来等；网络慢就把停顿拉长，姿势不变。手比网络快时：捋到、拉到还没判的地方，工具慢下来等，不越过去。
 - 等一对的结果时，别的条还能拿起来；又推上去一条，就排队，等前一对的回执到了再发。一次只发一个。
 - 每判错一步扣一颗心、`first` 就不成立。不进冷却，不算次数上限。
+- 排序答错过以后有 `data.peek = {text, at:{id: 该在第几条，从 0 数}}`，捋过去时条上露出错位的大字，照网页；没有就是 `null`。（后端字段名待确认）
 - 排序拼出来的大词在 `data.word`（`contract.question` 已经放好），答对以后才有；作者没填就是空，照样收尾，不从站名编。
 
 自测和 `demo.js` 用 `chengyinhub-xcx/tests/playrun/m5/fake-judge.js`：`check(state, payload, answer)` 判一步，判法直接来自 `contract/dice-run/rules.js`；`kit(kit, detail, key)` 判整份交的。别自己另写一份。

@@ -9,6 +9,7 @@ const MOST = 6;
 const SPRING = { paper: [110, 17], cyber: [620, 30] };
 const WIN_SEC = { paper: 1.35, cyber: 1.0 };
 const HOLD_SEC = 0.62;  // 顶着重量至少这么久才揭晓
+const LATE = 0.05;      // 外壳装上题比原型晚三帧，从这一秒接着数，摊开那一下和原型同一刻
 const AGAIN_SEC = 3;    // 点过的那句，这么久以内再点一次就选它
 
 const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -16,12 +17,13 @@ const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 /**
- * o = { options:[{id,label}], judge, mat, W, top, bottom, measure, reduced,
+ * o = { options:[{id,label}], judge, mat, W, top, bottom, measure, reduced, quick,
  *       answer(i), settle({ok,i}), feel(name), mark(i, text) }
  */
 function createModel(o) {
   const mat = SPRING[o.mat] ? o.mat : 'paper';
   const still = !!o.reduced;
+  const quick = !!o.quick;       // 没有画布的普通列表：没有东西要演，回执一到就算完
   const opts = o.options.slice(0, MOST);
   const avail = o.bottom - o.top - EDGE * 2;
   const plan = layout(opts.map((q) => q.label), avail, o.W, o.measure, o.judge !== false);
@@ -115,7 +117,7 @@ function createModel(o) {
   function down(id, x, py) {
     if (busy() || Object.keys(fingers).length > 1) return false;
     wake();
-    fingers[id] = { y: py, j: null, far: 0 };
+    fingers[id] = { y: py, j: null, far: 0, on: g.rows.find((r) => py < r.y + height(r)) || g.rows[n - 1] };
     return true;
   }
   function move(id, x, py) {
@@ -134,7 +136,7 @@ function createModel(o) {
     const other = f.j === g.a ? g.b : g.a;
     f.j.t = Math.min(n - 1 - Math.round(other.t), toCount(f.j, Math.max(0, f.from + (f.j === g.a ? dy : -dy))));
     const c = Math.floor(f.j.t + 0.5);
-    if (c !== (f.j.c || 0)) { f.j.c = c; g.dust = 1; o.feel('snap'); }
+    if (c !== (f.j.c || 0)) { f.j.c = c; g.dust = 1; o.feel(o.mat === 'survival' ? 'snap' : 'touch'); }
   }
   function up(id, broken) {
     const f = fingers[id];
@@ -151,10 +153,10 @@ function createModel(o) {
     const q = g.rows.find((r) => py < r.y + height(r)) || g.rows[n - 1];
     if (tapped.i === q.i && now - tapped.at < AGAIN_SEC && q.fail < 1) { choose(q.i); return; }
     tapped = { i: q.i, at: now };
-    if (!still) nudge = { a: q.i > 0 ? 1 : 0, b: q.i < n - 1 ? 1 : 0, at: now, k: 1 };
+    if (!still) nudge = { a: q.i > 0 ? 1 : 0, b: q.i < n - 1 ? 1 : 0, at: now - 0.034, k: 1 };   // 按着时已经往里靠了一点，从那儿接着来
     o.feel('touch');
   }
-  const release = () => { g.a.t = 0; g.b.t = 0; g.a.c = 0; g.b.c = 0; };
+  const release = () => { g.a.t = 0; g.b.t = 0; g.a.c = 0; g.b.c = 0; if (quick) { g.a.x = 0; g.b.x = 0; } };
   // 手全放开了：只剩一句就交；剩下那句已经坏过，就弹开
   function settle() {
     if (g.a.t + g.b.t < n - 1) return;
@@ -169,6 +171,7 @@ function createModel(o) {
   // 读屏、点两下：直接压到只剩这一句
   function choose(i) {
     if (busy() || !g.rows[i] || g.rows[i].fail >= 1) return;
+    if (o.now) now = Math.max(now, o.now());   // 停着时不走帧，钟是旧的：不对一次，压下去那一下会直接跳到底
     wake();
     g.a.t = i; g.a.c = i;
     g.b.t = n - 1 - i; g.b.c = g.b.t;
@@ -197,7 +200,7 @@ function createModel(o) {
       }
     } else if (g.state === 'hold') {
       q.k = 1 - 0.13 * cl(t / 0.09) ** 2 + (still ? 0 : Math.sin(t * 90) * 0.006 * smooth(0.2, 0.6, t));
-      if (!verdict || t < (still ? 0.15 : HOLD_SEC)) return;
+      if (!verdict || t < (quick ? 0 : still ? 0.15 : HOLD_SEC)) return;
       tj = now;
       if (verdict.kind === 'back') { q.k = 1; g.state = ''; g.sel = null; release(); return; }
       if (verdict.kind === 'win') {
@@ -211,12 +214,12 @@ function createModel(o) {
       g.spill = cl(t / 0.12);
       q.k = mix(0.87, FLAT / q.H * 0.8, c * c * c);
       q.fail = Math.max(0.001, cl(t / 0.55) * 0.5);
-      if (t > (still ? 0.1 : 0.62)) { g.state = 'open'; tj = now; release(); }
+      if (quick || t > (still ? 0.1 : 0.62)) { g.state = 'open'; tj = now; release(); }
     } else if (g.state === 'open') {
       const u = still ? 1 : cl(t / 0.5);
       g.spill = 1 - smooth(0, 0.5, t);
       q.k = mix(FLAT / q.H * 0.8, 1, 1 - (1 - u) ** 3);
-      q.fail = 0.5 + 0.5 * cl(t / (still ? 0.01 : 1));
+      q.fail = quick ? 1 : 0.5 + 0.5 * cl(t / (still ? 0.01 : 1));
       if (q.fail >= 0.86 && !q.said) { q.said = true; o.mark(q.i, verdict.text); }
       if (q.fail >= 1 && g.a.x + g.b.x < 0.05) {
         q.fail = 1; q.k = 1; g.spill = 0; g.sel = null; g.state = '';
@@ -229,7 +232,7 @@ function createModel(o) {
       g.stretch = mix(1, g.stretch1, over);
       g.glow = cl(t / T);
       q.win = smooth(0, 0.8, t / T);
-      if (t > T + 0.45) finish(q);
+      if (quick || t > T + 0.45) finish(q);
     }
   }
   function finish(q) {
@@ -241,14 +244,14 @@ function createModel(o) {
   /** 每一帧，秒。返回 true 就还要下一帧 */
   function step(dt, at) {
     now = at;
-    if (t0 === null) t0 = at;
+    if (t0 === null) t0 = at - (still ? 0 : LATE);
     const t = at - t0;
     g.time = t;
     if (g.over) return mat === 'cyber' && !still;
     let on = false;
     if (g.shown < 1) { g.shown = cl(t / 0.8); on = true; }
     if (g.intro && t < 0.25) { place(); return true; }
-    if (!g.intro && wantDemo && !busy() && !handsOn()) { wantDemo = false; nudge = { a: 1, b: 1, at, k: 0.8 }; }
+    if (!g.intro && wantDemo && !nudge && !busy() && !handsOn()) { wantDemo = false; nudge = { a: 1, b: 1, at, k: 0.8 }; }
     if (nudge) {
       const u = (at - nudge.at) / 0.55;
       const w = u >= 1 || u < 0 ? 0 : Math.sin(Math.PI * u) * 0.26 * nudge.k;
@@ -256,16 +259,22 @@ function createModel(o) {
       g.b.n = nudge.b * w;
       on = true;
       if (u >= 1) nudge = null;
-    } else { g.a.n = 0; g.b.n = 0; }
+    } else {
+      // 一按上去，上下就往这一句靠一点；拖开了就跟手走
+      const k = still ? undefined : Object.keys(fingers).find((id) => !fingers[id].j);
+      const i = k === undefined ? -1 : fingers[k].on.i;
+      g.a.n = i > 0 ? 0.05 : 0;
+      g.b.n = i >= 0 && i < n - 1 ? 0.05 : 0;
+    }
     if (spring(g.a, dt)) on = true;
     if (spring(g.b, dt)) on = true;
     if (g.intro) {
-      if (Math.abs(g.a.x) < 0.02 && Math.abs(g.a.v) < 0.3) { g.intro = false; [g.a, g.b].forEach((j) => { j.x = 0; j.v = 0; }); }
+      if (Math.abs(g.a.x) < 0.02 && Math.abs(g.a.v) < 0.3) { g.intro = false; [g.a, g.b].forEach((j) => { j.x = 0; j.v = 0; }); nudge = { a: 1, b: 1, at: at + 0.55, k: 0.8 }; wantDemo = false; }   // 摊开了歇半秒，自己先顶一下
       on = true;
     }
     g.dust *= Math.exp(-dt * 3.4);
     if (g.dust > 0.01) on = true; else g.dust = 0;
-    if (g.state) { judge(); on = true; }
+    if (g.state) { let was; do { was = g.state; judge(); } while (quick && g.state && !g.over && g.state !== was); on = true; }
     place();
     return on || handsOn() || (mat === 'cyber' && !still);
   }
@@ -297,4 +306,4 @@ function createModel(o) {
   };
 }
 
-module.exports = { createModel, MOST };
+module.exports = { createModel, MOST, EDGE, FLAT, WIN_SEC, HOLD_SEC };

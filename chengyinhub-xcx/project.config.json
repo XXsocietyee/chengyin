@@ -176,6 +176,58 @@
         "type": "file"
       },
       {
+        "value": "pages/playrun/components/q-dot/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-dot/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-image/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-match/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-order/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-shell/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-shell/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-sorting/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-spell/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-story/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-story/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-table/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-shell/ph",
+        "type": "folder"
+      },
+      {
         "value": "pages/playrun/components/q-choice/HOOK.md",
         "type": "file"
       },
@@ -209,6 +261,10 @@
       },
       {
         "value": "pages/playrun/components/run-card/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-die-film/HOOK.md",
         "type": "file"
       },
       {
@@ -353,6 +409,10 @@
       },
       {
         "value": "pages/playrun/components/run-ball/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-die-film/test",
         "type": "folder"
       },
       {

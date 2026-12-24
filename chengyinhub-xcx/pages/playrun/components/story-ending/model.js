@@ -147,7 +147,7 @@ function normalize(data, o) {
     font: String(data.font || ''), still: !!data.still,
   };
 }
-const keyOf = (m) => (m ? JSON.stringify([m.said && m.said.text, m.version, m.lines, m.die, m.take]) : '');
+const keyOf = (m) => (m ? JSON.stringify([m.said && m.said.text, m.said && m.said.dwell, m.version, m.lines, m.die, m.take]) : '');
 
 /* 接口回的一局状态 → 本组件的 data。
    page = { name, take, closing: 原结局最后一段, inks: { 站号: 本机记下的笔迹 }, font, resumed: 进页面时结局已经定了 } */

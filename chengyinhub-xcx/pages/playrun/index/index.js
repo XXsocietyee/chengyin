@@ -2,19 +2,27 @@
 // 故事页拿不到画布时，掷骰、做题、宠物这几步整屏在这里演，见 core/visit.js。
 const visit = require('../core/visit.js');
 const { skin } = require('../skins/index.js');
+const { readReducedMotion } = require('../../../utils/motion-preference.js');
 
 const STORY = ['boot', 'story', 'read', 'off'];
 // 要用故事页的画面，先回去再做
 const LATER = ['login', 'leave', 'again', 'pet.story'];
 
+// 故事页（上一页）这一刻的背景：图、天气，直接接着用；没有的由 backdrop 照它的画法补
+function storySky() {
+  const pages = getCurrentPages();
+  const d = (pages[pages.length - 2] || {}).data || {};
+  return typeof d.wfxKind === 'string' ? { img: d.lookCity || d.worldBg || '', kind: d.wfxKind, dots: d.wfxDots } : null;
+}
+
 Page({
-  data: { job: null, bg: '' },
+  data: { job: null, bg: '', story: null, reduced: false },
   onLoad() {
     const job = visit.now();
     if (!job) return;
     this._later = [];
     const { look, pal, pet, page, start, state } = job;
-    this.setData({ job: { look, pal, pet, page }, bg: skin(look, pal).bg }, () => {
+    this.setData({ job: { look, pal, pet, page }, bg: skin(look, pal).bg, story: storySky(), reduced: readReducedMotion() }, () => {
       if (visit.now() !== job) return; // 还没画好就走了
       this._stage = this.selectComponent('#stage');
       job.stage = this._stage;
