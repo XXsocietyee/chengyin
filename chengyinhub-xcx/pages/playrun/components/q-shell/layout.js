@@ -92,12 +92,13 @@ function read(f, at, th, board) {
 function home(at, to) {
   const k = to.w / at.w; return { x: to.x - at.x, y: to.y + (to.h ? (to.h - at.h * k) / 2 : 0) - at.y, k };
 }
-/** 答对时宠物站哪：回复下面有地方就站在「继续」上面；没地方就站到它右边，按钮让开（buddy.js good）。mute：那时话在它头顶、回复和按钮之间，要 46 高，没有就不说 */
+/** 答对时宠物站哪：回复下面有地方就站在「继续」上面；没地方就站到它右边，按钮让开（buddy.js good）。mute：那时话在它头顶、回复和按钮之间，要 45 高，没有就不说；most：放得下几个字，两行要 66 高 */
 function stand(f, textBottom, story) {
   // 剧情选择：脚正好踩在「继续」上沿，最大 .86，挡着字就小一点，小到 .5 还放不下就不来（原型 kinds/story/pet.js floor）
   if (story) { const k = Math.min(0.86, (f.goTop - textBottom) / 112); return { low: k < 0.5, mute: true, by: Math.round(Math.max(0.5, k) * 100) / 100, right: 4, bottom: Math.round(f.h - f.goTop), goRight: f.side }; }
   const by0 = clamp((f.goTop - 8 - textBottom) / 150, 0.5, 0.92), low = by0 <= 0.7, by = low ? 0.5 : by0;
-  return { low, mute: low && f.goTop - textBottom < 46, by: Math.round(by * 100) / 100, right: 4, bottom: low ? f.goBottom - 4 : Math.round(f.h - f.goTop - by * 9), goRight: low ? 98 : f.side };
+  return { low, mute: low && f.goTop - textBottom < 45, most: low ? Math.floor((Math.min(327, f.w - 63) - 26) / 15) * (f.goTop - textBottom < 66 ? 1 : 2) : 99, by: Math.round(by * 100) / 100, right: 4, bottom: low ? f.goBottom - 4 : Math.round(f.h - f.goTop - by * 9), goRight: low ? 98 : f.side,
+    ...(low ? { bub: { right: 35, max: Math.min(327, f.w - 63), bottom: f.h - f.goTop + 24, least: f.h - f.goTop + 8, roof: Math.floor(f.h - textBottom) - 4 } } : {}) };   // 三边同一份数：390×844 上右边离 35、最宽 327、离底 120，最低 104，左边至少留 28，离回复 4，字 15 不缩
 }
 const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px) scale(' + m.k.toFixed(4) + ')';
 

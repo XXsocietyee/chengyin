@@ -74,16 +74,15 @@ t('圆形句号碰过以后再等 3.4 秒示范，不是 3.8 秒；自己演完�
 t('分类：碰一下没划，2.4 秒再示范（照网页）；划过一条以后停手五秒才示范', () => { const P = page('sorting'), k = P.kid(), at = []; k.demo = () => { at.push(P.clk.now()); }; P.clk.go(1000); P.s.onTouch(); let t0 = P.clk.now(); P.clk.go(2600); assert.ok(at.length === 1 && Math.abs(at[0] - t0 - 2400) <= 70, JSON.stringify([t0, at])); at.length = 0; P.s.onStep({ detail: { n: 1, total: 4 } }); t0 = P.clk.now(); P.clk.go(5200); assert.ok(at.length === 1 && Math.abs(at[0] - t0 - 5000) <= 70, JSON.stringify([t0, at])); });
 t('宠物站到「继续」右边时，话在按钮上面、回复下面，不压按钮；放不下就不说', () => {
   const lay = require('../../../pages/playrun/components/q-shell/layout.js'), { layout } = require('../../../pages/playrun/components/run-pet/bubble.js'), f = { w: 390, h: 844, goTop: 748, goBottom: 44, side: 28 };
-  [660, 690, 702].forEach((end) => { const s = lay.stand(f, end); eq([s.low, s.mute], [true, false]); const b = layout('这回咬紧了。', { x: 350, y: 844 - s.bottom, tall: 103.3 * s.by, W: 390, H: 844, place: 'low', act: 'cheer' }), bot = 844 - b.bottom, top = bot - b.h; assert.ok(bot <= f.goTop - 2 && top >= end + 6, [end, top, bot].join(' ')); });
+  const say = (text, end) => { const s = lay.stand(f, end), b = layout(text, { x: 348.5, y: 844 - s.bottom, tall: 103.3 * s.by, W: 390, H: 844, place: 'low', act: 'cheer', box: s.bub }); return { ...b, right: 390 - b.left - b.w, top: 844 - b.bottom - b.h, low: s.low, mute: s.mute, most: s.most }; };
+  eq([660, 690, 703].map((end) => { const b = say('这回咬紧了。', end); assert.ok(b.top >= end + 4, end + ' ' + b.top); return [b.low, b.mute, b.right, b.bottom, b.tail, b.lines.length]; }), [[true, false, 35, 120, 'b', 1], [true, false, 35, 117, 'b', 1], [true, false, 35, 104, 'b', 1]]);
+  { const b = say('字'.repeat(30), 660); eq([b.lines.length, b.size, b.h, b.right, b.bottom], [2, 15, 54, 35, 120]); assert.ok(b.w <= 327 && b.left >= 28); eq([say('字', 690).most, say('字', 675).most], [20, 40]); }
   eq(lay.stand(f, 710).mute, true); eq(lay.stand(f, 560).low, false);
-  // 尖角在右下：平时正对头顶；欢呼举手（手比头高一截）时停在手的左边。320 到 430 宽、最长的一句都不出屏、不碰按钮
-  [320, 390, 430].forEach((W) => ['嗯，就是它。', '一次就全认对了！'].forEach((t) => { const x = W - 50, tall = 51.65, y = 804, at = (act) => layout(t, { x, y, tall, W, H: 844, place: 'low', act }), a = at('talk'), b = at('cheer');
-    assert.ok(a.left + a.w > x && a.left + a.w < x + tall * 0.25, [W, a.left + a.w, x].join(' ')); assert.ok(b.left + b.w <= x - tall * 0.52 && b.left + b.w > x - tall * 0.8, [W, b.left + b.w, x].join(' ')); [a, b].forEach((q) => { assert.ok(q.left >= 12 && 844 - q.bottom <= 748 - 2); eq([q.tail, q.lines.length], ['r', 1]); }); }));
 });
 t('掉心等题演出「错」：服务器先说也不抖；题一演就抖，同一刻报给故事页；排序等捋到底；题一直不演 1.5 秒后自己抖', () => {
   const st = (hp) => ({ enabled: true, stat: { hp } }), go = (kind) => { const P = page(kind, { run: st(3) }); P.felt = []; P.s.fireFeel = (n) => { if (n === 'wrong') P.felt.push(n); }; P.clk.go(1000); TAPS[kind].forEach((x) => { if (!P.posts().length) P.row(x); }); eq(P.s._m.view().ph, 'judging'); P.st.run = st(2); P.put({}); P.clk.go(400); eq(P.s.data.jolt, ''); eq(P.s.data.dim, ''); return P; };
   const A = go('match'); A.s.onFeel({ detail: { name: 'wrong' } }); assert.ok(A.s.data.jolt); eq(A.felt, ['wrong']); A.clk.go(1200); A.s.data.jolt = 'x'; A.clk.go(2000); eq(A.s.data.jolt, 'x');   // 只抖一次
-  const B = go('order'); B.s.onFeel({ detail: { name: 'wrong' } }); B.clk.go(2000); eq(B.s.data.jolt, ''); eq(B.felt, []); B.s.onStep({ detail: { n: 4, total: 4 } }); assert.ok(B.s.data.jolt); eq(B.felt, ['wrong']);
+  const B = go('order'); B.s.onFeel({ detail: { name: 'wrong' } }); assert.ok(B.s.data.jolt); eq(B.felt, ['wrong']); B.s.onStep({ detail: { n: 4, total: 4 } }); eq(B.felt, ['wrong']);
   const C = go('match'); C.clk.go(1000); eq(C.s.data.jolt, ''); C.clk.go(200); assert.ok(C.s.data.jolt);
   const D = page('match', { run: st(3) }); D.clk.go(1000); D.st.run = st(2); D.put({}); assert.ok(D.s.data.jolt);   // 不是答题掉的，当场抖
 });

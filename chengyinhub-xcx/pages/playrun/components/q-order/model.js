@@ -78,7 +78,6 @@ function createModel(o) {
       if (mat === 'stardust') fx.ring(LX + cx, g.front, 1);
     }
     g.over = false;
-    g.stay = false;
     g.idle = 0;
     g.fault = {};
     g.res = null;
@@ -170,7 +169,7 @@ function createModel(o) {
     if (!w) return;
     g.hold = null;
     if (!w.t || !g.sent) on('busy', false); // 交了还没捋完：外壳接着等手
-    if (w.t && g.sent && w.far) g.auto = 1; // 结果来得晚，手早就捋到底了：不用再捋一遍
+    if (w.t && g.sent && (w.far || broken())) g.auto = 1; // 手早就捋到底了，或者已经裂开了：剩下的自己捋完
     if (!w.t && w.s.slot !== w.from) g.sel = null;
   }
 
@@ -233,22 +232,22 @@ function createModel(o) {
     for (let k = 1; k < n; k += 1) {
       const w = at(k);
       const y = top + k * h + w.oy;
-      if (!(a < y && b >= y) || g.fault[k]) continue;
-      on('step', { n: k, total: n });
-      if (k === first()) crack(k, y, T);
+      if (a < y && b >= y) on('step', { n: k, total: n });
     }
   }
-  // 只裂第一条错的缝：后面的不裂，也不追着手连着裂。没裂过、服务器也说了错在哪，才有
-  function first() {
-    if (broken() || !g.res || g.res.ok || !g.res.wrong) return 0;
-    for (let k = 1; k < n; k += 1) if (g.res.wrong.indexOf(at(k).id) >= 0) return k;
-    return 0;
+  // 错在哪几条缝；服务器没说断在哪，就是每一条
+  function bad() {
+    const all = Array.from({ length: n - 1 }, (_, i) => i + 1);
+    const hit = all.filter((k) => g.res.wrong && g.res.wrong.indexOf(at(k).id) >= 0);
+    return hit.length ? hit : all;
   }
-  function crack(k, y, T) {
-    g.fault[k] = T;
+  function crack(T) {
+    bad().forEach((k) => {
+      g.fault[k] = T;
+      fx.seam(k, top + k * h + at(k).oy);
+    });
     on('feel', 'wrong');
     if (mat === 'survival') g.jolt = 1.6;
-    fx.seam(k, y);
   }
   function finish(T) {
     g.over = true;
@@ -267,8 +266,6 @@ function createModel(o) {
       fx.win();
       return;
     }
-    // 服务器没说断在哪：整张一起松开
-    if (!broken()) for (let k = 1; k < n; k += 1) crack(k, top + k * h, T);
     settle = { at: T + q.wait, seq: res.seq };
   }
 
@@ -299,6 +296,10 @@ function createModel(o) {
     }
     if (g.ph === 'play') {
       const lim = gate();
+      if (g.sent && !g.over && g.res && !g.res.ok && !broken()) { // 结果一到，错的缝同一刻一起裂；手早松了的，工具从停着的地方接着往下捋
+        crack(T);
+        if (!w) g.auto = 1;
+      }
       if (w && w.t) {
         w.d *= Math.exp(-dt * 6);
         const lo = g.front > top ? Math.max(g.sent ? base : rest(), g.front) : rest();
@@ -324,12 +325,6 @@ function createModel(o) {
         tool.y = Math.min(g.end, tool.y + dt * v);
         tool.tx = LX + cx;
         busy = true;
-      } else if (g.sent && !g.over && g.res && !g.res.ok && (broken() || first())) { // 松了手才知道错：工具停在松手的地方，缝就在这时裂开，当场算完
-        const k = first();
-        if (k) crack(k, top + k * h, T);
-        g.stay = true;
-        finish(T);
-        busy = true;
       } else if (g.sent && !g.over && g.res) {
         half(dt);
         busy = true;
@@ -339,7 +334,7 @@ function createModel(o) {
           busy = true;
           if (g.idle > 6) wipe();
         }
-        const out = g.stay ? tool.y : bare ? sit() : Math.min(g.end + 74, lay.foot); // 掉到右下角，等着被拿起来；右下角也是字就回上面去
+        const out = bare ? sit() : Math.min(g.end + 74, lay.foot); // 掉到右下角，等着被拿起来；右下角也是字就回上面去
         tool.y += (out - tool.y) * (reduced ? 1 : 1 - Math.exp(-dt * 7));
         if (Math.abs(out - tool.y) > 0.4) busy = true;
       } else if (g.clr && tool.y > g.end - h * 0.35 && g.front > top) { // 痕迹还在散：工具贴在最后一条底边，散完才弹回去
@@ -511,7 +506,7 @@ function createModel(o) {
       if (g.sent && g.res) {
         if (g.res.ok) finish(g.T);
         else {
-          const k = first(); if (k) g.fault[k] = g.T - 9;
+          bad().forEach((k) => { g.fault[k] = g.T - 9; });
           finish(g.T);
           if (trace) {
             fx.wipe();

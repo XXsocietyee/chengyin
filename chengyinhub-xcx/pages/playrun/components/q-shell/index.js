@@ -242,7 +242,7 @@ Component({
     _read(v) {
       const paras = this.data.reply.length; this._said = v.reply; this.fireAct('read', { image: v.image, at: v.at, text: v.reply }); this._stand = null; const t0 = this._clk.now();
       const lay = (th, ps) => {
-        const f = this._f, r = L.read(f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, s = L.stand(f, r.textBottom, v.kind === 'story'), at = v.at;
+        const f = this._f, r = L.read(f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, s = L.stand(f, Math.min(r.textBottom, r.textTop + max), v.kind === 'story'), at = v.at;
         const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.lag': 0, 'img.move': L.move(r.img), view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
         const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, move: '', lag: 0 } : null;
         this._stand = s; this.setData({ img, view: { top: r.textTop, max, more, right: f.side, show: !img } });
@@ -311,17 +311,16 @@ Component({
     /* ---------- 题组件和手 ---------- */
     _busy(on) { this._held = !!on; this._poke(); this._m.busy(on, this._clk.now()); this._flush(); },
     // 排序现在发的是 {order}，没包 answer 那一层（API.md 是 {answer}）；两种都认，它改好以后这里可以收回去
-    onAnswer(e) { const d = e.detail || {}; this._hurt = this._crack = this._stung = false; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
-    onStep(e) { const s = e.detail || {}; if (this._crack && s.n >= s.total) { this._wrong(); if (this._bad) this._badNow(); else this._hurt = true; } this._went = true; this._aim(this._m.view()); this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
-    onSettle(e) { if (this._crack) this._wrong(); this._sting(); if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
+    onAnswer(e) { const d = e.detail || {}; this._hurt = this._stung = false; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
+    onStep(e) { this._went = true; this._aim(this._m.view()); this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
+    onSettle(e) { this._sting(); if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
     onFeel(e) {
       const k = (e.detail || {}).name, kind = this._m.view().kind; if (k !== 'wrong') this.fireFeel(k);
       if (k === 'right') { if (SHY.indexOf(kind) >= 0) this.setData({ won: true, wonce: true }); if (kind === 'image') this._later('shut', 500, () => this.setData({ shut: true })); }
-      if (k === 'wrong' && kind === 'order') { this._crack = true; if (this._pain) this._later('pain', 6000, () => this._wrong()); }       // 排序是边捋边裂，网页从捋到底那一刻数
-      else if (k === 'wrong') { this._wrong(); if (this._bad) this._badNow(); else this._hurt = true; }
+      if (k === 'wrong') { this._wrong(); if (this._bad) this._badNow(); else this._hurt = true; }
     },
     // 题演出「错」的那一刻：告诉故事页掉心，自己抖一下
-    _wrong() { this._crack = false; this.fireFeel('wrong'); if (this._pain) this._sting(); else this._stung = true; },
+    _wrong() { this.fireFeel('wrong'); if (this._pain) this._sting(); else this._stung = true; },
     onBusy(e) {
       const on = !!(e.detail || {}).on, q = on && this._sad > this._clk.now() && this._m.view().ph === 'play' ? this.selectComponent('.qs__pet') : null;
       if (q && q.act) { this._sad = 0; q.act('idle', 1500); }        // 又拿起工具来捋了，它就不垂头了，抬起来看着
