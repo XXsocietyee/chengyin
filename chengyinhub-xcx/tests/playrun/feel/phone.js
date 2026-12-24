@@ -42,7 +42,10 @@ function phone(TRIP) {
   Object.assign(global.wx, { createOffscreenCanvas: () => canvas('离屏'), canvasToTempFilePath: (o) => add(60, () => o.success && o.success({ tempFilePath: 'wxfile://x.png' }), 'c') });
   P.env = world({ load, before(i) {
     i._qsClock = undefined; const set = i.setData.bind(i), tag = Object.keys(i._d.methods).length; void tag;
-    i.setData = (x, cb) => { P.trips.push(['setData', now, Object.keys(x), !!cb]); P.ink('setData' + JSON.stringify(x)); set(x); if (cb) add(TRIP, cb, 's'); };
+    let group = null; const sent = (x, cb) => { P.trips.push(['setData', now, Object.keys(x), cb]); P.ink('setData' + JSON.stringify(x)); };
+    i.setData = (x, cb) => { if (group) { Object.assign(group.x, x); group.cb = group.cb || !!cb; } else sent(x, !!cb); set(x); if (cb) add(TRIP, cb, 's'); };
+    // 和微信一样：里面几次合成一帧，算一次
+    i.groupSetData = (fn) => { if (group) { fn(); return; } const g = group = { x: {}, cb: false }; try { fn(); } finally { group = null; } if (Object.keys(g.x).length) sent(g.x, g.cb); };
   }, measure: (i, sel, t) => (t === 'rect' ? { left: 0, top: 0, width: 390, height: 60, bottom: 60 } : { node: canvas(sel), width: 390, height: 700 }) });
   const q0 = P.env.query; P.env.query = (i) => { const q = q0(i), ex = q.exec; q.exec = (cb) => { P.trips.push(['query', now]); add(TRIP, () => ex(cb), 'q'); }; return q; };
   P.open = (name, from, look) => {
