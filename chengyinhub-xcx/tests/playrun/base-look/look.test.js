@@ -55,3 +55,16 @@ test('纸本的红印整套没了：页面、样式、数据、分包文件里�
   const files = []; (function walk(d) { fs.readdirSync(path.join(X, d), { withFileTypes: true }).forEach((f) => (f.isDirectory() ? walk(d + '/' + f.name) : /\.(js|wxml|wxss)$/.test(f.name) && files.push(d + '/' + f.name))) })('pages/play'); files.push('pages/playrun/story/host.js', 'pages/playrun/story/look.js')
   assert.deepEqual(files.filter((f) => /dice-seal|has-seals|dice\.seals|sealsOf|story\/seals/.test(read(f))), []); assert.equal(fs.existsSync(path.join(X, 'pages/playrun/story/seals.js')), false)
 })
+
+test('慢网：总控有提示条时顶栏下面只剩它；点「再试一次」路线一起重读，好了两条都没有；没开掷骰的老提示照旧', async (t) => {
+  const { open, H } = require('../story-page/kit.js'), cond = /class="play-timebar" wx:if="\{\{([^}]*)\}\}"/.exec(read('pages/play/index.wxml'))[1], shown = (d) => !!new Function('d', 'with(d){return ' + cond + '}')(d)
+  let off = false, asked = 0; const w = await open({ rolls: [15], net: () => off, serve: (r) => { if (r.url !== '/api/play/route-state') return false; asked += 1; if (off) r.fail({ errMsg: 'request:fail timeout' }); else r.success({ code: 200, data: null }); return true } }), d = () => w.page.data; t.after(() => w.close())
+  await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '开局'); if (!w.run.start.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分点'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事')
+  w.page.refreshRouteState = H.loadPageConfig().refreshRouteState; w.page._applyRouteState = () => { w.page.setData({ routeNotice: '' }); return true }
+  off = true; w.page.refreshRouteState(); await w.until(() => d().routeNotice, '老的那条'); assert.equal(d().routeNotice, '网络异常，请重试'); assert.equal(shown(d()), true, '只有它的时候照常露')
+  w.page._diceTell('stopped'); await w.until(() => w.stage.c.data.notice, '总控的提示条', 9000); assert.equal(d().dice.note, true); assert.equal(shown(d()), false); assert.equal(shown(Object.assign({}, d(), { storyMap: true })), true, '地图开着时总控藏起来，路线提示照旧')
+  const n = asked, again = () => w.stage.c.onPress({ currentTarget: { dataset: { on: 'notice', do: 'reread' } } })
+  again(); await w.until(() => asked > n && w.stage.c.data.notice, '又没连上', 9000); await w.until(() => d().dice.note, '还压着'); assert.equal(shown(d()), false)
+  off = false; again(); await w.until(() => !w.stage.c.data.notice && !d().dice.note, '两边都好了', 9000); assert.equal(d().routeNotice, ''); assert.equal(shown(d()), false)
+  assert.equal(shown({ loading: false, routeNotice: '网络异常，请重试', dice: { on: false }, storyMap: false }), true, '没开掷骰')
+})
