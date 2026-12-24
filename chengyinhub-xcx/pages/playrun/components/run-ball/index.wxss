@@ -1,7 +1,8 @@
 /* 比宠物高 */
 .rb { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 45; opacity: 0; transition: opacity .4s; }
 .rb--on { opacity: 1; }
-.rb__in { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.rb__high { position: absolute; left: 0; right: 0; top: 0; height: 230px; background: linear-gradient(rgb(8, 14, 24) 72%, rgba(8, 14, 24, 0)); pointer-events: none; } /* ds-ok 压暗 */
+.rb__in { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
 /* 按返回：和 run-duel 的 .back 同一条曲线 */
 .rb.is-back { opacity: 0; transition: opacity .6s cubic-bezier(.3, .7, .2, 1); }
 .rb--reduced.is-back { opacity: 0; transition: opacity .2s linear; }

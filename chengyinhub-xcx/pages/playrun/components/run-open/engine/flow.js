@@ -7,7 +7,8 @@ const { line } = require('./say.js');
 const { path } = require('./path.js');
 const { createNudge } = require('../../../core/nudge.js');
 const handoff = require('./handoff.js');
-const { home, BACK, FADE } = require('../../run-duel/engine/ease.js');
+const { lines: wrap } = require('../../run-duel/engine/bubble.js');
+const { home, BACK, FADE, keep } = require('../../run-duel/engine/ease.js');
 
 const ease = u => u * u * (3 - 2 * u);
 const n2 = n => Math.round(n * 100) / 100;
@@ -22,25 +23,8 @@ function leadSize(lines, W) {
 /** 纸条的字：两行以内 21，长了往下收 */
 function clueSize(t) { const n = [...t].length; return n <= 30 ? 21 : n <= 60 ? 18 : 16; }
 
-/** 几行匀开，不留一两个字的尾巴（原型用 text-wrap: balance，小程序没有）。正好两行的先找靠中间的标点断；标点不放行首；有外文单词的不动 */
-function balance(t, size, W) {
-  const c = [...t], n = Math.floor((Math.min(334, W - 48) - 44) / size), END = '，。；：、！？）」』”’…,;:!?)';
-  if (c.length <= n || t.includes('\n')) return t;
-  if (c.length <= n * 2) {
-    let at = 0;
-    c.forEach((x, i) => { const k = i + 1; if ('，。；：、！？,;!?'.includes(x) && k <= n && c.length - k <= n && Math.abs(k - c.length / 2) < Math.abs(at - c.length / 2)) at = k; });
-    if (at) return c.slice(0, at).join('') + '\n' + c.slice(at).join('');
-  }
-  if (/[a-z]{2}/i.test(t)) return t;
-  const rows = Math.ceil(c.length / n), out = []; let k = 0;
-  for (let r = rows; r > 0 && k < c.length; r--) {
-    let e = Math.min(c.length, k + Math.ceil((c.length - k) / r));
-    if (END.includes(c[e])) { if (e - k < n && !END.includes(c[e + 1])) e++; else e--; }
-    if (r === 1 && c.length - k > n) return t;      // 匀不开就照原样，让它自己折
-    out.push(c.slice(k, r === 1 ? c.length : e).join('')); k = e;
-  }
-  return out.join('\n');
-}
+/** 纸条断成几行：和气泡、大字同一套规则 */
+const balance = (t, size, W) => wrap(t, (Math.min(334, W - 48) - 44) / size).join('\n');
 
 /**
  * io: {ui(patch), cue(who, do, args), feel(name), done(detail), measure(fn({w, h}))}
@@ -63,10 +47,9 @@ function createOpen(o) {
 
   function lead(r) {
     const text = (p.data && p.data.lead) || r.lead || words('lead');
-    const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
-    let i = 0;
+    let lines = text.split('\n').map(s => s.trim()).filter(Boolean), i = 0;
     st = 'lead';
-    const size = leadSize(lines, view.W), c = clearOf(view, view.near, view.H - 44 - (p.safe || 0) - lines.length * size * 1.24);
+    const size = leadSize(lines, view.W); lines = wrap(lines.join('\n'), (view.W - 48) / size); const c = clearOf(view, view.near, view.H - 44 - lines.length * size * 1.24);
     if (c) cue('cam', 'to', { dz: -c, dx: 0 });      // 矮屏：镜头退一点，大字不压骰子
     set({ mode: 'lead', bye: false, leadText: lines.join('，'), leadSize: size,
       lead: lines.map((l, j) => ({ id: j, all: lines.join('，'), chars: [...l].map((t, k) => ({ id: i++, t, ms: Math.round(450 + (k + j * 5) * 42) })) })) });
@@ -106,7 +89,7 @@ function createOpen(o) {
     // 下一格再起步：这一刻外面给的 geo 还是上一步的，宠物和骰子已经不在那儿了
     L.later(0, () => {
       if (st !== 'clue') return;
-      const mx = view.W / 2, safe = p.safe || 0, g = geo(), die = view.die(g.die);
+      const mx = view.W / 2, safe = p.safe || 0, g = geo(), eye = (p.geo && p.geo.cam) || { dz: 0, dx: 0 }, off = q => ({ d: q.d + eye.dz, x: q.x + eye.dx }), die = off(view.die(g.die));      // 镜头刚把骰子带回来过：都换成从原来的地方算
       let endY = 0, cz = 0, pan = 0, trip = null;
       const fit = () => { endY = view.H - 106 - safe - H / 2; cz = back(view, die.d, endY - H / 2, 4); };
       fit();
@@ -143,12 +126,12 @@ function createOpen(o) {
         }, true);
         done({ clue: true });
       };
-      const look = dx => { pan = dx; handoff.moved(r.id + ':' + r.start.n, -cz, dx); cue('cam', 'to', { dz: -cz, dx }); };
+      const look = x => { const dx = pan = keep(view.W, view.f, die.d, die.x, -cz, x); handoff.moved(r.id + ':' + r.start.n, -cz, dx); cue('cam', 'to', { dz: -cz, dx }); };
       late = () => { const z = cz; fit(); if (z !== cz) look(pan); if (st === 'read') { paper({ css: at(0, -1.2) }); flush(); } };
       if (p.reduced) { look(0); io.feel('clue'); say('give', 1300); cue('pet', 'act', 'sad'); return ready(); }
 
       /* 纸条总从左边推过来，它自己那颗在右边，谁也不挡谁。骰子太靠左、过不去，镜头就往左挪一点 */
-      const f = view.f, foot = view.feet(g.pet), D1 = view.home.d - 12, R = 1.63;
+      const f = view.f, foot = off(view.feet(g.pet)), D1 = view.home.d - 12, R = 1.63;
       const gap = z => 3.2 * f / (z + cz) + R * 1.2 * f / (die.d + cz) + 10;
       const k1 = f / (D1 - 3.2 + cz), dx = Math.max(mx + die.x * f / (die.d + cz), gap(D1 - 3.2) + 2.7 * k1);
       look(Math.min(0, die.x - (dx - mx) * (die.d + cz) / f));

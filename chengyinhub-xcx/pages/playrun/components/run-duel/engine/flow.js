@@ -186,7 +186,7 @@ function createFlow(o) {
   /* 快停了：这几个数里有的够、有的不够，它就慌 */
   function slow(near) {
     if (rush || st !== 'roll') return;
-    emit('cam', 0.2 + 0.35 * tense, 0);
+    emit('cam', 'to', 0.2 + 0.35 * tense, 0);
     const plus = cur.bonus.reduce((s, b) => s + b.n, 0), ok = (near || []).map(k => k + plus >= cur.need || k <= cur.luck);
     if (ok.includes(true) && ok.includes(false)) { pet('sq', 0.2); pet('step', -3, 0, 5); say(SAY.edge, 900); } else pet('sq', 0.1);
   }
@@ -213,7 +213,7 @@ function createFlow(o) {
     const hit = (i, leap) => {
       left--; tot += list[i].n; if (!left) tot = d.total;            // 合计对不上，以服务器为准
       emit('ui', 'hit', i); emit('die', 'face', String(tot), { ms: 90 }); emit('die', 'kick', leap ? 1.3 : 1.1); feel(leap ? 'leap' : 'tick');
-      if (leap) { pet('puffAt', 5); emit('rival', 'hop', 9); foe(0.3); pet('step', 3, -0.8, 9); pet('squash', -7); emit('cam', 0, 0); pet('pose', 'idle', 10); }
+      if (leap) { pet('puffAt', 5); emit('rival', 'hop', 9); foe(0.3); pet('step', 3, -0.8, 9); pet('squash', -7); emit('cam', 'to', 0, 0); pet('pose', 'idle', 10); }
       else if (!sure) { pet('flinch', 0.4); pet('nudge', 0.3, -0.06, 7); }
       if (!left) end();
     };
@@ -235,7 +235,7 @@ function createFlow(o) {
   function verdict() {
     if (st !== 'sum') return;
     const d = cur; wipe(); st = 'show'; rush = false; tot = d.total;
-    emit('cam', 0, 0); pet('sq', 0); pet('ln', 0); pet('free'); say('');
+    emit('cam', 'to', 0, 0); pet('sq', 0); pet('ln', 0); pet('free'); say('');
     const next = kind === 'first' && d.ok && S.clue ? BEAT.clue : 0;      // 后面还要递线索：输赢那段演到交接的时候先放手，余光接着亮
     emit('win', 'play', { next, kind, ok: d.ok, n: d.n, total: d.total, need: d.need, crit: d.crit, lucky: d.lucky, luck: d.luck, again: asks(d), landed });
     later(Math.max(300, landed + NET.limit - next - now()), () => { if (st === 'show') { emit('win', 'skip'); won(); } }, true);   // 再慢也不让手干等

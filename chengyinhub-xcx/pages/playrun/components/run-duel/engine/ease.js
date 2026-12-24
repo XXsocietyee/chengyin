@@ -3,4 +3,11 @@
 const B = (a, b, t) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
 const curve = (x1, y1, x2, y2) => u => { if (u <= 0) return 0; if (u >= 1) return 1; let lo = 0, hi = 1; for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; if (B(x1, x2, m) < u) lo = m; else hi = m; } return B(y1, y2, (lo + hi) / 2); };
 /* home：网页回故事那条，按返回时缩回正文里用。index.wxss 的 .back 是同一条 */
-module.exports = { back: curve(0.2, 0.8, 0.3, 1), home: curve(0.3, 0.7, 0.2, 1), BACK: 600, FADE: 200 };
+const back = curve(0.2, 0.8, 0.3, 1), home = curve(0.3, 0.7, 0.2, 1);
+/* 停稳以后骰子外沿离屏边至少 24，EDGE 多留 2（靠边时透视把它拉宽一点）：骰子停哪儿都行，是镜头在 BRING 毫秒里把它带回来。和网页 proto/run/src/dice.js 的 keep、win.js 的 hold 是同一条公式、同一组数 */
+const EDGE = 26, BRING = 360, RAD = 2.05;
+/** 镜头想挪到 x、往前 z；骰子在 d 多远、往右 l（都从镜头原来的位置算）→ 最近的、不让它贴边的 x */
+const keep = (W, f, d, l, z, x) => { const g = Math.max(4, d - z), m = W / 2 - EDGE - RAD * f / g; return Math.max(l - m * g / f, Math.min(l + m * g / f, x)); };
+/** 推近 z 倍、盯着 x 的时候：盯哪儿才不会把骰子推到边上去 */
+const aim = (W, x, z, a) => { if (z < 1.0005 || !a) return x; const need = k => { const l = x + (a.x - a.r - x) * k, r = x + (a.x + a.r - x) * k; return l < EDGE ? EDGE - l : r > W - EDGE ? W - EDGE - r : 0; }; return x - (need(z) - need(1)) / (z - 1); };
+module.exports = { back, home, BACK: 600, FADE: 200, keep, aim, EDGE, BRING };

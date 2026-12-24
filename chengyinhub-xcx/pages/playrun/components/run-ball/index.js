@@ -12,6 +12,7 @@ const { tone } = require('./engine/tone.js')
 const { canvasClock } = require('../../core/clock.js')
 const { pickCanvas, freeCanvas } = require('../../core/canvas.js')
 const base = require('../../core/base-behavior.js')
+const { lines, SAY } = require('../run-duel/engine/bubble.js')
 // 加速度计全小程序共用一份计数，放手才不会把故事里的硬币、骰子一起关掉
 const { holdAccelerometer } = require('../../../../utils/play-shake.js')
 
@@ -26,7 +27,7 @@ Component({
     petName: { type: String, value: '' },
     geo: { type: Object, value: null },        // {pet: run-pet 的 box()}，css 像素；不给就按原型的位置
   },
-  data: { on: false, vis: false, back: false, shake: '', lean: '', label: '', aria: '', box: { top: 0, height: 0 }, bub: null, talk: false },
+  data: { on: false, vis: false, back: false, high: 0, shake: '', lean: '', label: '', aria: '', box: { top: 0, height: 0 }, bub: null, talk: false },
   observers: {
     show(v) { if (v) this._open(); else this._close() },
     geo(g) { if (this._game && g && g.pet) this._game.pet(g.pet) },
@@ -54,7 +55,7 @@ Component({
       const my = (this._job = { job })
       this._clock = canvasClock(null)
       this._clock.wait(NOCV).then((ok) => { if (ok && this._job === my && !this._game) this._start(my, null, my.rect || this._screen()) })   // 查场地、查画布都可能一直不回话
-      this.setData({ on: true, vis: false, back: false, shake: '', lean: '', label: LABEL[job.what] + HOW, aria: '' }, () => { if (this._job === my) this._mount(my, 0) })
+      this._hit = null; this._at = null; this.setData({ on: true, vis: false, back: false, high: tone(this.data.look, this.data.pal).high, shake: '', lean: '', label: LABEL[job.what] + HOW, aria: '' }, () => { if (this._job === my) this._mount(my, 0) })
     },
 
     _screen() { let w = null; try { w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync() } catch (e) { w = null } return { left: 0, top: 0, width: (w && w.windowWidth) || 390, height: (w && w.windowHeight) || 844 } },
@@ -117,10 +118,10 @@ Component({
     _unwatch() { if (this._watch) { this._watch.free(); this._watch = null } },
 
     _quiet(on) { if (!!this._dim === on) return; this._dim = on; this._emit('cue', { who: 'page', do: 'quiet', args: [on] }) },
-    /** 整屏跟着手挪：球这一层自己挪，后面的字、底图、宠物由总控挪同样多（css 像素） */
+    /** 场景跟着手挪：球场自己挪，底图、宠物由总控挪同样多（css 像素）。宠物往右最多 6，手不被屏边切掉；上面那排心、返回、胶囊不动 */
     _lean(v) {
-      const k = this._job.lay.k, x = +(v.x * k).toFixed(1), y = +(v.y * k).toFixed(1); this._off = !!(x || y)
-      this.setData({ lean: this._off ? 'transform:translate(' + x + 'px,' + y + 'px)' : '' }); this._emit('cue', { who: 'page', do: 'lean', args: [{ x, y }] })
+      const k = this._job.lay.k, x = +(v.x * k).toFixed(1), y = +(v.y * k).toFixed(1); this._off = !!(x || y); this._at = this._off ? [v.x, v.y] : null
+      this.setData({ lean: this._off ? 'transform:translate(' + Math.min(6, x) + 'px,' + y + 'px)' : '' }); this._emit('cue', { who: 'page', do: 'lean', args: [{ x, y, pet: Math.min(6, x) }] })
     },
 
     _emit(kind, v) {
@@ -128,9 +129,10 @@ Component({
       else if (kind === 'act') this.fireAct(v.type, v.payload)
       else if (kind === 'cue') this.triggerEvent('cue', v)
       else if (kind === 'say') {
-        if (!v) { if (this.data.talk) this.setData({ talk: false }) } else this.setData({ bub: { text: v.text, right: v.at.right, bottom: v.at.bottom, max: v.at.max } }, () => { if (this._game) this.setData({ talk: true }) })
-      } else if (kind === 'hit') {   // 球这一层自己抖；后面的字、页面、宠物不在这个组件里，把抖多大、多久交出去，让它们同一下一起抖
+        if (!v) { if (this.data.talk) this.setData({ talk: false }) } else this.setData({ bub: { text: lines(v.text, SAY).join('\n'), right: v.at.right, bottom: v.at.bottom, max: v.at.max } }, () => { if (this._game) this.setData({ talk: true }) })
+      } else if (kind === 'hit') {   // 球场自己抖；底图、宠物不在这个组件里，把抖多大、多久交出去，让它们同一下一起抖
         if (this.data.reduced) return
+        this._hit = this._clock.now()   // 只抖球场和宠物的气泡：球场画的时候挪，上面那排心不动
         this.setData({ shake: this.data.shake === 'a' ? 'b' : 'a' })
         this._emit('cue', { who: 'page', do: 'shake', args: [{ ...SHAKE }] })
       }
@@ -146,8 +148,14 @@ Component({
       const t = this._clock.now(), ms = this._last == null ? 16 : t - this._last; this._last = t
       g.tick(ms)
       if (this._game !== g) return   // 这一格里演完了
-      if (this._paint) this._paint(g.view())
+      if (this._paint) this._paint(this._shaken(g.view(), t))
       this._id = this._clock.raf(this._tick)
+    },
+    /* 跟着手挪多少，再加撞上那一下：照 SHAKE 一格一格匀速挪 */
+    _shaken(v, t) {
+      const o = this._at || [0, 0], u = this._hit == null ? 1 : (t - this._hit) / SHAKE.ms; if (u >= 1) return Object.assign({}, v, { off: o })
+      const i = Math.floor(u * 4), a = SHAKE.at[i], d = a + (SHAKE.at[i + 1] - a) * (u * 4 - i), k = this._job.lay.k
+      return Object.assign({}, v, { off: [o[0] + d * SHAKE.x / k, o[1] + d * SHAKE.y / k] })
     },
     _resume() {
       if (!this._game || this._away || this._id != null) return
