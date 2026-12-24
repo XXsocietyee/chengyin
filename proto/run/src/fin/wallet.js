@@ -857,7 +857,7 @@ const WALLET = (() => {
     all.push(w); w.around(0); return w;
   }
   async function show(o = {}) {
-    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live(); const pd = DREAM.get(FIN.trip().look); if (pd && pd.prep) pd.prep(FIN.trip());
+    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live(); const pd = DREAM.get(FIN.trip().look); if (pd && pd.prep && !DICE.still() /* 减弱动态不演进场，不用备；备到一半票夹收了还会报错 */) pd.prep(FIN.trip());
     w.go.onclick = async () => { if (w.busy) return; w.busy = 1; vibrate(12); if (o.done) startGame(S.g, true);   /* 走完了再点：同一张票，这一局从头来，票夹不重搭 */ await w.flat(); STEPS.begin(w); }; return w;
   }
   return {make, show, clk};
