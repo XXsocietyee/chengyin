@@ -41,7 +41,7 @@ const FIN = (() => {
   const pile = (i, n) => i === n - 1 ? {x: 0, y: 0, rz: -1.5} : {x: ((i * 53) % 11 - 5) * 1.1, y: ((i * 29) % 9 - 4) * 1.1, rz: ((i * 37) % 23 - 11) * 1.25};
 
   /* ---------- 顺序和时长。wait：停在这一段末尾等玩家按 ---------- */
-  const plan = T => rm() ? [['map', 1100], ['pass', 500], ['tally', 700, '回到票夹'], ['home', 500]] : [['map', RMAP.LEAD + RMAP.MS], ['pass', 2300, '盖章'], ['press', 1700], ['tally', 2620, '回到票夹'], ['home', 1500]];   // 减弱动态：直接摊开、直接盖好
+  const plan = T => rm() ? [['map', 1100], ['pass', 500], ['tally', 700, '回到票夹'], ['home', 500]] : [['map', RMAP.LEAD + RMAP.MS], ['pass', 2300, '盖章'], ['press', 1700], ['tally', 2620, '回到票夹'], ['home', 3100]];   // 减弱动态：直接摊开、直接盖好
   let run = null;
   const kill = () => { if (run) { run.dead = 1; run.off && run.off(); (run.P || []).forEach(p => p.s && p.s.free && p.s.free()); run.el.remove(); run = null; } };
   /* 出游戏。o.from：从哪一段看起 */
@@ -60,7 +60,7 @@ const FIN = (() => {
     if (o.still) { me.draw(o.t || 0); return me; }
     me.t = o.from ? (P.find(p => p.k === o.from) || P[0]).a : 0; let l = now();
     await new Promise(res => { me.fin = res; const f = () => { if (me.dead) return res(); const n = now(), dt = Math.min(50, n - l); l = n; if (!me.hold) { const w = P.find(p => p.wait && !me.done[p.k] && p.a + p.ms >= me.t - .5), nx = Math.min(me.end, me.t + dt * me.rate); if (w && nx >= w.a + w.ms) { me.t = w.a + w.ms; me.hold = w; me.rate = 1; } else me.t = nx; } else me.idle = (me.idle || 0) + dt; me.draw(me.t); P.forEach(p => { if (p.s && p.s.live && p.r.style.visibility !== 'hidden') p.s.live(n, me.hold === p); }); if (me.t >= me.end) return res(); requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    if (me.dead) return; await WALLET.show({done: true, trip: T}); if (me.dead) return; /* 票夹画好了再撤，不闪黑 */ if (run === me) kill(); else el.remove();
+    if (me.dead) return; await WALLET.show({done: true, trip: T}); if (me.dead) return; /* 票夹画好了再撤，不闪黑；底下那一屏不再慢慢淡，不然撤开时会看见故事页 */ ph().querySelectorAll(':scope>.scr.fade-out').forEach(e => e.remove()); SCR && SCR.classList.remove('fade-in'); if (run === me) kill(); else el.remove();
   }
 
   /* ---------- 进游戏：票夹 → 票变成这个主题的开场，落在掷骰的那块地上。先后归 STEPS 管，这里只演进场，演完报一声。

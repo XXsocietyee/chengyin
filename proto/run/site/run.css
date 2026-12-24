@@ -464,6 +464,8 @@ body.tw{background:#101012}
 .wlt-t{position:absolute;left:16px;top:94px;font:700 23px/46px var(--ui);color:#fff;pointer-events:none}
 .wlt-c{position:absolute;overflow:hidden;pointer-events:none}.wlt-c>img{display:block;width:100%;height:100%}
 .wlt-go{position:absolute;width:239px;height:54px;border-radius:27px;background:#fff;color:#111;font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center}.wlt-go:active{transform:scale(.97)}
+
+.wlt-s{position:absolute;pointer-events:none;will-change:transform}.wlt-s>canvas{display:block;width:100%;height:100%}
 /* 抽卡（翻卡）。【卡片手感】 */
 .dr-scr{background:var(--bg)!important;color:var(--ink)}
 .dr-h{position:absolute;left:24px;right:24px;top:120px;text-align:center}.dr-h b{display:block;font:600 20px/1.4 var(--fb)}
