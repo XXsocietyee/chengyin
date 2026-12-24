@@ -64,12 +64,14 @@ final class RaceStage {
                         .can("掷路上 8", 8, roll("mid")).can("掷路上 20", 20, roll("mid"))
                         .can("小游戏 4", deed(4)).can("小游戏 1", deed(1)).can("答错 4", wrong(4)).can("到站 4", arrive(4))
                         .can("换提示", hint()).can("逐项判 对", check(4, "{'order':['o1','o2','o3']}")).can("逐项判 错", check(4, "{'order':['o2','o1','o3']}"))
-                        .can("用桂花糕", item("use", 1)).can("丢桂花糕", item("drop", 1));
+                        .can("用桂花糕", item("use", 1)).can("丢桂花糕", item("drop", 1))
+                        .can("摸一件 4", 3, touch(4)).can("摸一件 1", 4, touch(1));
             case "路上在问":
                 return new RaceStage(name, at4(world, RaceTheme.STORY).rolled("mid", 8))
                         .can("重掷 19", 19, reroll("mid")).can("重掷 2", 2, reroll("mid")).can("认了", accept("mid"))
                         .can("小游戏 4", deed(4)).can("答错 4", wrong(4)).can("到站 4", arrive(4)).can("换提示", hint())
-                        .can("用桂花糕", item("use", 1)).can("用护身符", item("use", 2));
+                        .can("用桂花糕", item("use", 1)).can("用护身符", item("use", 2))
+                        .can("花幸运补一点", nudge("mid")).can("摸一件 4", 3, touch(4));
             case "剧情支线":
                 return new RaceStage(name, at4(world, RaceTheme.STORY).rolled("mid", 20))
                         .can("支线 选 a", side("{'optionId':'a'}")).can("支线 选 b", side("{'optionId':'b'}"))
@@ -100,6 +102,7 @@ final class RaceStage {
             case "结尾在问":
                 return new RaceStage(name, over(world).rolled("end", 7))
                         .can("重掷 20", 20, reroll("end")).can("重掷 3", 3, reroll("end")).can("认了", accept("end"))
+                        .can("花幸运补一点", nudge("end"))
                         .can("再玩一次", (p, s) -> p.restart(p.sessionId)).can("小游戏 10", deed(10)).can("支线 选 a", side("{'optionId':'a'}"));
             default: throw new IllegalArgumentException(name);
         }
@@ -125,6 +128,10 @@ final class RaceStage {
     private static Send roll(String at) { return (p, s) -> p.act("roll", "at", at); }
 
     private static Send reroll(String at) { return (p, s) -> p.act("reroll", "at", at, "seq", 0); }
+
+    private static Send nudge(String at) { return (p, s) -> p.act("nudge", "at", at, "seq", s.path(at).path("nudges").asInt()); }
+
+    private static Send touch(int stop) { return (p, s) -> p.act("touch", "stop", stop); }
 
     private static Send accept(String at) { return (p, s) -> p.act("accept", "at", at); }
 

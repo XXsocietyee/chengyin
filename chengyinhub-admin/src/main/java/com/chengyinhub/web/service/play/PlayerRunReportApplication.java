@@ -17,6 +17,7 @@ import com.chengyinhub.business.service.ICmsTopicNodeService;
 import com.chengyinhub.business.service.ICmsTopicService;
 import com.chengyinhub.business.service.IPlayJourneyReadService;
 import com.chengyinhub.business.service.IPlayerNodeProgressService;
+import com.chengyinhub.business.service.support.DiceRunRules;
 import com.chengyinhub.business.service.support.NodeJourneySnapshot;
 import com.chengyinhub.business.util.PuzzleScorePolicy;
 import com.chengyinhub.common.constant.PlayMode;
@@ -92,6 +93,9 @@ public class PlayerRunReportApplication {
     /** r17 L12;直接 new 的存量单测为 null(= 不出完局循环字段)。 */
     @Autowired(required = false)
     private FinishLoopProjection finishLoopProjection;
+    /** 护照的卡;直接 new 的存量单测为 null(= 不出 cards)。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.mapper.PlayerObjectCardMapper playerObjectCardMapper;
 
     public AjaxResult report(Long actorMemberId, Long activityId, Long topicId) {
         return report(actorMemberId, activityId, topicId, null);
@@ -299,6 +303,11 @@ public class PlayerRunReportApplication {
         // r17 L12 完局循环:只在已通关局追加,进行中/中途结束不下发(防剧透、不诱导分享)
         if (completedRun && finishLoopProjection != null) {
             finishLoopProjection.apply(vo, memberId, topic, session, new Date());
+        }
+        // 护照只有掷骰的局用:没开掷骰的一次都不多查
+        if (frozen != null && DiceRunRules.frozen(frozen) != null) {
+            vo.setBook(new PlayerRunBook(playerObjectCardMapper, cmsMemberTemplateService, mediaReferences)
+                    .read(memberId, topic, session, frozen, activeNodes, seen, completedRun));
         }
         return AjaxResult.success(vo);
     }

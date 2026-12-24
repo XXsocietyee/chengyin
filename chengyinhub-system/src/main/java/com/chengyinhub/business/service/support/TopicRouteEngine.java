@@ -545,6 +545,15 @@ public class TopicRouteEngine {
         /** 掷骰一局的状态,规则在 DiceRunEngine。没掷过就没有,不写出,老局的 state_json 一个字节都不变。 */
         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
         private com.fasterxml.jackson.databind.node.ObjectNode diceRun = JSON.createObjectNode();
+        /** 读过的内心声音定的是哪一句 {"chapterId:at": 块的 key};一处只记第一次。空时不写出。 */
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+        private Map<String, String> heardVoices = new LinkedHashMap<String, String>();
+        /** 手机报过「演过了」的念头 key。空时不写出。 */
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+        private Set<String> toldThoughts = new LinkedHashSet<String>();
+        /** 想通时真的给过 bonus 的念头 key。空时不写出。 */
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+        private Set<String> bonusThoughts = new LinkedHashSet<String>();
 
         public State() {}
         public State copy() {
@@ -564,8 +573,15 @@ public class TopicRouteEngine {
             out.trust.putAll(trust); out.playerProfile.putAll(playerProfile); out.storyChoices.putAll(storyChoices);
             out.nodeOrder.addAll(nodeOrder);
             out.diceRun = diceRun.deepCopy();
+            out.heardVoices.putAll(heardVoices); out.toldThoughts.addAll(toldThoughts); out.bonusThoughts.addAll(bonusThoughts);
             return out;
         }
+        public Map<String, String> getHeardVoices() { return heardVoices; }
+        public void setHeardVoices(Map<String, String> value) { heardVoices = value == null ? new LinkedHashMap<String, String>() : value; }
+        public Set<String> getToldThoughts() { return toldThoughts; }
+        public void setToldThoughts(Set<String> value) { toldThoughts = value == null ? new LinkedHashSet<String>() : value; }
+        public Set<String> getBonusThoughts() { return bonusThoughts; }
+        public void setBonusThoughts(Set<String> value) { bonusThoughts = value == null ? new LinkedHashSet<String>() : value; }
         public com.fasterxml.jackson.databind.node.ObjectNode getDiceRun() { return diceRun; }
         public void setDiceRun(com.fasterxml.jackson.databind.node.ObjectNode value) { diceRun = value == null ? JSON.createObjectNode() : value; }
         public List<Long> getNodeOrder() { return nodeOrder; }

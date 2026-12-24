@@ -37,8 +37,8 @@ class DiceRunEngineTest {
     private static final long SEED = 20261223L;
 
     /** rules.js 里 core 外面那一层,归 DiceRunExtras(M2-g),由 DiceRunExtrasTest 走完整考题。 */
-    private static final List<String> EXTRA_OPS = Arrays.asList("check", "hint", "look", "item", "ask");
-    private static final List<String> EXTRA_FIELDS = Arrays.asList("items", "passes", "swaps", "judge", "judges", "log", "misses", "tally");
+    private static final List<String> EXTRA_OPS = Arrays.asList("check", "hint", "look", "item", "ask", "touch");
+    private static final List<String> EXTRA_FIELDS = Arrays.asList("items", "passes", "swaps", "judge", "judges", "log", "misses", "tally", "touched", "next", "canTouch");
 
     // ---- 共用考题 ----
 
@@ -61,6 +61,8 @@ class DiceRunEngineTest {
             for (JsonNode one : list) sum += one.get("n").intValue();
             assertEquals(c.get("sum").intValue(), sum);
         }));
+        for (JsonNode c : cases.path("cap")) out.add(DynamicTest.dynamicTest("封顶 " + id(c), () ->
+                assertEquals(c.get("want"), DiceRunOdds.cap(c.get("list").deepCopy(), c.get("max").intValue()))));
         for (JsonNode c : cases.path("judge")) out.add(DynamicTest.dynamicTest("输赢 " + id(c), () ->
                 assertEquals(c.get("want"), DiceRunEngine.judge(c.get("n").intValue(), c.get("need").intValue(),
                         c.get("plus").intValue(), c.get("luck").intValue()))));
@@ -78,6 +80,7 @@ class DiceRunEngineTest {
             Assumptions.assumeFalse(EXTRA_OPS.contains(step.get("op").asText()), "用到引擎外面那一层,归 DiceRunExtras");
         }
         DiceRunRules rules = rules(c.get("config"));
+        Assumptions.assumeTrue(rules.odds == null, "条件要看整份本局状态,由 DiceRunExtrasTest 走完整考题");
         Road[] road = {new Road(c.get("stops").intValue(), 1, false)};
         Deque<Integer> dice = new ArrayDeque<>();
         for (JsonNode n : c.get("dice")) dice.add(n.intValue());
@@ -151,6 +154,7 @@ class DiceRunEngineTest {
             case "deed": return DiceRunEngine.deed(c, run, road[0], stop, s.path("hint").asBoolean());
             case "roll": return DiceRunEngine.roll(c, run, road[0], at, d20);
             case "reroll": return DiceRunEngine.reroll(c, run, at, seq, d20);
+            case "nudge": return DiceRunEngine.nudge(c, run, at, seq);
             case "accept": return DiceRunEngine.accept(c, run, at);
             case "heal": return DiceRunEngine.heal(c, run, s.path("what").asText(), seq);
             case "side": return DiceRunEngine.side(c, run, seq, s.path("right").asBoolean(), kind);
@@ -186,6 +190,7 @@ class DiceRunEngineTest {
     void randomWalksStayInRangeIgnoreRepeatsAndAlwaysReachTheEnd() throws Exception {
         int[] endings = new int[2];
         int rerolls = 0;
+        int nudges = 0;
         for (int game = 0; game < GAMES; game++) {
             Random random = new Random(SEED + game);
             String at = "种子 " + (SEED + game);
@@ -204,8 +209,9 @@ class DiceRunEngineTest {
             assertNotNull(good, at);
             endings[good ? 1 : 0]++;
             if (run.get("end").path("rerolled").asBoolean()) rerolls++;
+            if (run.get("end").path("nudges").asInt() > 0) nudges++;
         }
-        assertTrue(endings[0] > 0 && endings[1] > 0 && rerolls > 0, "乱走没有碰到两种结尾和重掷");
+        assertTrue(endings[0] > 0 && endings[1] > 0 && rerolls > 0 && nudges > 0, "乱走没有碰到两种结尾、重掷和花幸运");
     }
 
     /** 走一步,查范围,再把同一步重发一遍。返回这一步有没有改动。 */
@@ -257,7 +263,7 @@ class DiceRunEngineTest {
     private static final String[] KINDS = {"choice", "image", "spell", "order", "match", "sorting", "estimate", "story", "photo", "note"};
 
     private static ObjectNode randomStep(Random r, int stops) {
-        String[] ops = {"start", "points", "wrong", "stop", "deed", "roll", "reroll", "accept", "heal", "side"};
+        String[] ops = {"start", "points", "wrong", "stop", "deed", "roll", "reroll", "nudge", "accept", "heal", "side"};
         String op = ops[r.nextInt(ops.length)];
         ObjectNode s = JSON.createObjectNode().put("op", op);
         switch (op) {
@@ -281,6 +287,9 @@ class DiceRunEngineTest {
             case "POINTS": return s.put("op", "points").setAll((ObjectNode) view.get("suggest"));
             case "ASK": {
                 String at = view.get("end").isObject() ? "end" : "mid";
+                if (view.get(at).get("canNudge").asBoolean() && r.nextInt(3) == 0) {
+                    return s.put("op", "nudge").put("at", at).put("seq", view.get(at).get("nudges").intValue());
+                }
                 return view.get(at).get("canReroll").asBoolean() && r.nextBoolean()
                         ? s.put("op", "reroll").put("at", at).put("seq", view.get(at).get("rerolls").intValue())
                         : s.put("op", "accept").put("at", at);
@@ -333,6 +342,18 @@ class DiceRunEngineTest {
         String before = run.toString();
         assertThrows(IllegalStateException.class, () -> DiceRunEngine.reroll(rules, run, "mid", 0, () -> 0));
         assertEquals(before, run.toString());
+    }
+
+    /** 没花过幸运的骰子,存的东西和以前一字不差。 */
+    @Test
+    void aRunThatNeverNudgesIsStoredAsBefore() throws Exception {
+        DiceRunRules rules = rules(JSON.createObjectNode().put("afterStop", 1));
+        ObjectNode run = DiceRunEngine.state(null);
+        DiceRunEngine.start(rules, run, "peng", () -> 6);
+        DiceRunEngine.points(rules, run, 2, 2, 2);
+        DiceRunEngine.stop(rules, run, new Road(3, 2, false), 1, "story", true, false);
+        DiceRunEngine.roll(rules, run, new Road(3, 2, false), "mid", () -> 3);
+        assertFalse(run.toString().contains("nudge") || run.toString().contains("Nudge") || run.has("next"), run.toString());
     }
 
     @Test

@@ -603,9 +603,19 @@ public class TopicPublicationContentGuard {
         nodeProbe.setStatus(1L);
         List<CmsTopicNode> stops = RoutePlayOrder.sort(nullToEmpty(cmsTopicNodeMapper.selectCmsTopicNodeList(nodeProbe)), chapters);
         List<String> problems = DiceRunRules.publishProblems(topic, stops, chapters);
+        problems.addAll(unknownDiceKeys(topic));
         if (problems.isEmpty()) return;
         throw contentFailure(PublicationProblem.CODE_JOURNEY_RULES_INVALID, "journeyRulesJson.diceRun",
                 new ServiceException("掷骰还不能发布：" + String.join("；", problems)));
+    }
+
+    /** 加值、优劣势的条件用到的键要登记过,或者有别的地方会打这个标签。没写这些条件就不查。 */
+    private List<String> unknownDiceKeys(CmsTopic topic) {
+        if (themeStateKeyService == null || !DiceRunOdds.asksKeys(DiceRunRules.published(topic.getJourneyRulesJson()))) return Collections.emptyList();
+        Set<String> known = new LinkedHashSet<String>(previewTemplateClueKeys(topic));
+        for (ThemeStateKey row : nullToEmpty(themeStateKeyService.listByTopic(topic.getId()))) known.add(row.getStateKey());
+        for (ThemeStateKey row : optionTagDeclarations(topic)) known.add(row.getStateKey());
+        return DiceRunOdds.unknownKeys(topic.getJourneyRulesJson(), known);
     }
 
     private void assertThoughtRefs(CmsTopic topic) {
