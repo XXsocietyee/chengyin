@@ -38,10 +38,12 @@ function create(make) {
   const cover = (L, X, d) => { const a = (X - L.die.X) / 3.3, b = (L.die.d - d + 1.6) / 5.4; return Math.min(1, Math.exp(-a * a - b * b) * 1.25) * (L.da || 0); };
   /* 骰子脚下调过颜色的那一摊：很软，用很小的一张图放大。光挪了才重算 */
   function light(o, L) {
-    const { v, T } = o, w = Math.ceil(v.w / CELL) + 1, h = Math.ceil((v.h - v.hor) / CELL) + 1, key = lightKey(L); if (o.lk === key) return; o.lk = key; if (!o.field) o.field = cv(w, h);
+    const { v, T } = o, w = Math.ceil(v.w / CELL) + 1, h = Math.ceil((v.h - v.hor) / CELL) + 1, key = lightKey(L); if (o.lk === key) return; o.lk = key; if (!o.field) o.field = cv(w, h); let x0 = w, x1 = -1, y0 = h, y1 = -1;
     const put = (f, dot) => { const im = f.x.createImageData(w, h), q = [0, 0, 0, 0]; for (let y = 0; y < h; y++) { const sy = v.hor + y * CELL, m = melt(v, sy), d = dOfY(v, sy), k = d / focal(v.h); if (m > .003) for (let x = 0; x < w; x++) { q[0] = q[1] = q[2] = q[3] = 0; dot(q, (x * CELL - v.w / 2) * k, d);
-      const i = (y * w + x) * 4, a = q[3]; if (a > .001) { im.data[i] = q[0] / a; im.data[i + 1] = q[1] / a; im.data[i + 2] = q[2] / a; im.data[i + 3] = a * m * 255; } } } f.x.putImageData(im, 0, 0); };
+      const i = (y * w + x) * 4, a = q[3]; if (a > .001) { im.data[i] = q[0] / a; im.data[i + 1] = q[1] / a; im.data[i + 2] = q[2] / a; if (im.data[i + 3] = a * m * 255) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } } } } f.x.putImageData(im, 0, 0); };
     put(o.field, (q, X, d) => { if (L.da) over(q, L.dc, cover(L, X, d) * .5); });
+    /* 只贴有光的那一块，四边各留一格空的，放大后边上和整张贴一样。整张贴等于每帧把地再铺一遍 */
+    x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); o.lit = x1 < 0 ? null : [x0, y0, Math.min(w, x1 + 2) - x0, Math.min(h, y1 + 2) - y0];
   }
 
   /* ---------- 实地 ---------- */
@@ -88,7 +90,7 @@ function create(make) {
   }
   function paintGround(x, v, T, t, cam) {
     cam = cam || {}; if (!job || job.T !== T || job.tasks.length) return false; const a = cam.alpha == null ? 1 : cam.alpha; if (a <= 0) return true; x.save();
-    if (job.kind === 'pic') { const o = job, L = cam.light || o.rest; if (L.da) { light(o, L); x.globalAlpha = a; x.imageSmoothingEnabled = true; x.drawImage(o.field.c, -CELL / 2, v.hor - CELL / 2, (Math.ceil(v.w / CELL) + 1) * CELL, (Math.ceil((v.h - o.v.hor) / CELL) + 1) * CELL); } x.restore(); return true; }
+    if (job.kind === 'pic') { const o = job, L = cam.light || o.rest; if (L.da) { light(o, L); x.globalAlpha = a; x.imageSmoothingEnabled = true; if (o.lit) { const [X, Y, w, h] = o.lit, k = CELL * (Math.ceil((v.h - o.v.hor) / CELL) + 1) / o.field.c.height; x.drawImage(o.field.c, X, Y, w, h, (X - .5) * CELL, v.hor - CELL / 2 + Y * k, w * CELL, h * k); } } x.restore(); return true; }
     { const o = job, s = cam.s == null ? S0 : cam.s, k = s.toFixed(3) + '|' + v.hor.toFixed(2); if (!o.levels.length) { x.restore(); return true; }
       /* 镜头停住以后存成一张，之后每帧只贴图；走动时先画在一张小的上再放大，动着看不出 */
       if (k !== o.at) { o.at = k; o.kept = 0; const z = o.sc * SLIM, w = Math.ceil(v.w * z), hh = Math.ceil((v.h - v.hor) * z); if (!o.comp || o.comp.c.width !== w || o.comp.c.height !== hh) { if (o.comp) { o.comp.c.width = w; o.comp.c.height = hh; } else o.comp = cv(w, hh); } const q = o.comp; q.x.setTransform(1, 0, 0, 1, 0, 0); q.x.clearRect(0, 0, w, hh); q.x.setTransform(z, 0, 0, z, 0, -v.hor * z); q.x.imageSmoothingEnabled = true; land(q.x, { ...o, sc: z }, v, s, 1, 1); x.globalAlpha = a; x.drawImage(q.c, 0, v.hor, w / z, hh / z); } else { if (!o.kept) { const lh = Math.ceil((v.h - v.hor) * o.sc + 2); if (!o.layer || o.layer.c.height < lh) { if (o.layer) nil(o.layer); o.layer = cv(v.w * o.sc, lh); }   /* 地平线抬高了，地就长一截 */
