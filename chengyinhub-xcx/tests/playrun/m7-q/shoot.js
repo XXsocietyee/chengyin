@@ -55,7 +55,8 @@ const prep = (kind, dice) => (srv) => {
 const SHELL = "(M.self.selectComponent('#qShell') || (M.stage() && M.stage().selectComponent('#q-shell')))", PH = `(${SHELL} && ${SHELL}._m.view().ph)`
 /** 从出发页进故事，读完这一站的话，题自己打开 */
 const enter = (kind) => async (m) => {
-  await m.until('d.storyIntro.show', '出发页'); await m.tap('.st-intro__go'); await m.until("d.chapterFull && d.chapterParas.some((p) => String(p.nodeId) === '" + (9000 + STOP[kind]) + "' && /^(game|kit)$/.test(p.kind))", '读到这一站')
+  await m.until('d.storyIntro.show || d.dice.on && d.chapterParas.length', '出发页或故事'); if (await m.is('d.storyIntro.show')) await m.tap('.st-intro__go');   // 开了掷骰不出「看路线，出发」
+    await m.until("d.chapterFull && d.chapterParas.some((p) => String(p.nodeId) === '" + (9000 + STOP[kind]) + "' && /^(game|kit)$/.test(p.kind))", '读到这一站')
   await m.adv(2600, 32); if (await m.ev(() => window.M7N.self.data.chapterGate.show)) { await m.tap('.cf__go'); await m.until('!d.chapterGate.show', '翻开这一章'); await m.adv(1200, 32) }
   await m.ev((id) => window.M7N.self._autoInline(id), 9000 + STOP[kind]); await m.until(PH + " === 'play'", '题打开', 14000); await m.adv(2600, 32)
 }

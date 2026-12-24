@@ -64,7 +64,7 @@ async function open(o) {
     /** 掷骰的局里走到故事能读：开局、分点 */
     async opening() {
       await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '开局掷出'); if (!w.run.start.final) await w.tap('run-duel', 1)
-      await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事')
+      await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.until(() => w.scene === 'story' || w.stage.c.data.d['run-points'], '分完'); if (w.scene !== 'story') await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事')
     },
     /** 交这几份，每份等判完。做错的等回到能动，做对的等演完 */
     async give(kind, ok) {
