@@ -16,6 +16,9 @@
    /dev/off?on=1                  急停
    topicId=0 是没开掷骰的主题；topicId=4 是四站的短主题；topicId=6 没写遗憾版；其余八站直线。
    topicId=0 没有掷骰：POST check 带 nodeId 逐项判，带 limit=3 就是能用三次；word=0 是没填大词的排序；fail=0 是作者没写答错的话；payload={"again":true} 重新来过，再带 wait=5 看冷却。
+   /dev/story?tags=a,b&gone=c&vars=relation.keeper:-1&held=umbrella:1   改这一局骰子以外的状态：贴标签、撕标签、变量、带着几件；回来的 story 是现在的样子
+   topicId=3 配了加值、念头、封顶、优势劣势、掷完打标签（合同第 10 节）：标签 tag.kept_letter 加 1，relation.keeper 小于 0 结尾减 1，thought.umbrella.done 念头加 1；
+             走过第 2 站路上有优势，路上掷过结尾有优势，tag.door_shut 结尾有劣势。支线选 a 贴 tag.kept_letter，选 b 店主的信任减 1。
    topicId=9 配了宠物模式：第 2 站问话送桂花糕，第 4 站安静，第 6 站往后没配。
    topicId=5 有分支：1→2→3 或 4→5→7 或 8，7 和 8 都是终点。/dev/stop?to=4 选走哪条，不填走前一条；走 4 就绕过了骰子那一站 */
 'use strict'
@@ -38,6 +41,12 @@ const PET = { petPaper: 'card', quietStops: [4], petStops: {
   1: { thing: 'mailbox', part: 'stamp', play: 'toss', count: 7 },
   2: { thing: 'gate', play: 'ask', ask: { open: '里面好像有人。', more: '我也不认识它。', items: [{ q: '你是谁', say: '我替人看门的。', back: [{ t: '看了多久', say: '记不清了。' }] }, { q: '这是什么', say: '给{pet}的，拿着。', give: { id: 'cake', name: '桂花糕', stat: 'sta', d: 2 } }] } },
   3: { thing: 'gramo', part: 'crank', play: 'd20', dc: 8 }, 4: { thing: 'clock', part: 'hand', play: 'strike' }, 5: { word: '剪刀', part: 'coin', play: 'hop' } } }
+const tag = (value, label) => Object.assign({ op: 'HAS_TAG', value }, label ? { label } : {})
+const ODDS = { order: [9001, 9002, 9003, 9004, 9005, 9006, 9007, 9008], thoughts: [{ key: 'umbrella', name: '没人领的伞' }, { key: 'tape', name: '磁带背面' }], bonusCap: 6, thoughtBonus: 1,
+  mods: [{ label: '收着那封信', value: 1, at: ['mid', 'end'], when: tag('tag.kept_letter') }, { label: '店主不信你', value: -1, at: ['end'], when: { op: 'LT', var: 'relation.keeper', value: 0 } }],
+  advantageIf: { mid: [{ op: 'NODE_COMPLETED', nodeId: 9002, label: '登记簿翻过了' }], end: [tag('tag.lost_item_found', '失物找着了')] }, disadvantageIf: { end: [tag('tag.door_shut', '门关上了')] },
+  outcomeTags: { mid: { ok: 'tag.lost_item_found', no: 'tag.lost_item_missed' }, end: { ok: 'tag.light_kept', no: 'tag.light_out' } } }
+const PICKED = { a: { effects: [{ op: 'ADD_TAG', value: 'tag.kept_letter' }] }, b: { effects: [{ op: 'INC', var: 'relation.keeper', value: -1 }] } }
 const FORK = { 1: [2], 2: [3, 4], 3: [5], 4: [5], 5: [7, 8], 7: [], 8: [] }
 const ANSWER = { match: [['a', '1'], ['b', '2'], ['c', '3'], ['d', '4']], sorting: { cats: ['x', 'y', 'z'], placement: { a: 'x', b: 'y', c: 'z', d: 'x', e: 'y' } }, order: ['a', 'b', 'c', 'd'], spell: '等她来' }
 const FAIL = { match: '这两样对不上。', sorting: '有一件放错了边。', order: '有一处接不上。', spell: '再听一遍。' }
@@ -47,7 +56,7 @@ const games = new Map(); let nextId = 9000001, dice = [], fail = null, slow = 0,
 const d20 = () => dice.length ? dice.shift() : 1 + require('crypto').randomInt(20)
 const fill = (v, pet) => JSON.parse(JSON.stringify(v).split('{pet}').join(NAME[pet] || NAME.peng))
 const key = p => p.user + '|' + p.topicId
-const game = p => { const k = key(p); if (!games.has(k)) games.set(k, { r: R.create(Object.assign({ sideHints: HINTS.length }, p.topicId === '9' ? PET : {}), p.topicId === '4' ? 4 : 8), id: null, ver: 0, hints: new Set(), kinds: {}, sent: {}, plain: p.topicId === '6', sample: '', pick: '', at: null }); return games.get(k) }
+const game = p => { const k = key(p); if (!games.has(k)) games.set(k, { r: R.create(Object.assign({ sideHints: HINTS.length }, p.topicId === '9' ? PET : p.topicId === '3' ? ODDS : {}), p.topicId === '4' ? 4 : 8), id: null, ver: 0, hints: new Set(), kinds: {}, sent: {}, plain: p.topicId === '6', sample: '', pick: '', at: null }); return games.get(k) }
 
 function full(g, peek) {
   if (g.sample) return SAMPLES[g.sample]
@@ -64,6 +73,7 @@ function full(g, peek) {
     card: v.good === null ? null : g.card
   }
   if (v.leg !== undefined) out.leg = v.leg
+  if (v.ahead) out.ahead = v.ahead
   return fill(out, pet)
 }
 const num = v => /^-?\d+$/.test(String(v)) ? +v : NaN
@@ -91,11 +101,13 @@ function act(g, op, p) {
     o.seq = num(p.seq); o.kind = 'story'; o.right = true
     const id = [c.optionId, c.choice, c.option, c.id, Array.isArray(c.path) ? c.path[c.path.length - 1] : ''].find(x => T.side.options.some(q => q.id === (x && x.optionId || x)))
     o._pick = id && id.optionId || id
+    if (o._pick) Object.assign(o, { step: 's1', option: o._pick }, p.topicId === '3' ? PICKED[o._pick] : {})
     if (!o._pick && !(g.r.side && g.r.side.done)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
   }
   if (op === 'item') { o.do = p.do; o.stop = num(p.stop); if (p.from) o.from = p.from }
   if (op === 'ask') { o.stop = num(p.stop); o.i = num(p.i) }
   if (op === 'hint') { o.stop = num(p.stop); o.seq = num(p.seq); o.hint = g.hints.has(o.stop) }
+  if (op === 'story') { const many = v => String(v || '').split(',').filter(Boolean), map = v => Object.fromEntries(many(v).map(x => x.split(':')).map(([k, n]) => [k, num(n)])); Object.assign(o, { tags: many(p.tags), gone: many(p.gone), vars: map(p.vars), held: map(p.held) }) }
   if (op === 'look') { o.stop = num(p.stop); g.hints.delete(o.stop) }
   if (op === 'check') { let c = {}; try { c = JSON.parse(p.payload || '{}') } catch (_) { throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' }) }
     const kind = c.pair ? 'match' : c.rows ? 'sorting' : c.text !== undefined ? 'spell' : 'order'; Object.assign(o, c, { stop: num(p.stop), seq: num(p.seq), kind, fail: String(p.fail) !== '0' ? FAIL[kind] : '', word: kind === 'order' ? '末班船' : '', answer: ANSWER[kind] }) }
@@ -128,6 +140,7 @@ function dev(op, p) {
     case 'slow': slow = Math.max(0, num(p.ms || '0') || 0); return { slow }
     case 'off': off = p.on !== '0'; return { off }
     case 'stop': case 'wrong': case 'look': act(g, op, p); return full(g)
+    case 'story': act(g, op, p); return { story: g.r.story }
   }
   return { error: '没有这个' }
 }

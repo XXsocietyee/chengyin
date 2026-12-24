@@ -324,6 +324,62 @@ class DiceRunRulesTest {
         refused("宠物模式的纸", "{\"enabled\":true,\"petPaper\":\"wood\"}");
     }
 
+    // ---- 加值、念头、优劣势、掷完打标签 ----
+
+    private static final String LETTER = "{\"op\":\"HAS_TAG\",\"value\":\"tag.kept_letter\"}";
+
+    private static String mod(String fields) { return "{\"enabled\":true,\"mods\":[{\"label\":\"收着那封信\",\"value\":1,\"when\":" + LETTER + "}," + fields + "]}"; }
+
+    @Test
+    void theOldD20PiecesAreKeptAndStable() throws Exception {
+        String raw = "{\"enabled\":true,\"bonusCap\":6,\"thoughtBonus\":1,\"mods\":[{\"label\":\" 店主不信你 \",\"value\":-1,\"at\":[\"end\",\"mid\"],\"x\":1,"
+                + "\"when\":{\"op\":\"AND\",\"conditions\":[" + LETTER + ",{\"op\":\"NODE_COMPLETED\",\"nodeId\":\"30\"}]}}],"
+                + "\"advantageIf\":{\"mid\":[{\"op\":\"NOT\",\"condition\":" + LETTER + ",\"label\":\"门没锁\"}],\"end\":[]},\"disadvantageIf\":{\"mid\":[]},"
+                + "\"outcomeTags\":{\"mid\":{\"ok\":\"tag.lost_item_found\",\"no\":\"\"},\"end\":{}}}";
+        ObjectNode once = clean(raw);
+        assertEquals("[{\"label\":\"店主不信你\",\"value\":-1,\"at\":[\"mid\",\"end\"],\"when\":{\"op\":\"AND\",\"conditions\":[" + LETTER + ",{\"op\":\"NODE_COMPLETED\",\"nodeId\":30}]}}]", once.get("mods").toString());
+        assertEquals("{\"mid\":[{\"op\":\"NOT\",\"condition\":" + LETTER + ",\"label\":\"门没锁\"}]}", once.get("advantageIf").toString());
+        assertFalse(once.has("disadvantageIf"));
+        assertEquals("{\"mid\":{\"ok\":\"tag.lost_item_found\"}}", once.get("outcomeTags").toString());
+        assertEquals(once.toString(), clean(once.toString()).toString());
+        assertEquals(once.toString(), JSON.valueToTree(JourneyRules.parse(validator.validateAndNormalize(rules(raw)))).get("diceRun").toString(), "冻进快照的是同一份");
+        assertNotNull(read(once.toString()).odds);
+        // 空的、没写的一样都不出来,读出来也当没有
+        String empty = "{\"enabled\":true,\"mods\":[],\"bonusCap\":null,\"advantageIf\":{},\"outcomeTags\":{\"mid\":{}}}";
+        assertEquals(clean("{\"enabled\":true}").toString(), clean(empty).toString());
+        assertNull(read("{\"enabled\":true}").odds);
+    }
+
+    @Test
+    void aWrongD20PieceSaysWhichOne() throws Exception {
+        for (String wrong : new String[] {"0", "7", "1.5", "\"6\""}) refused("「加值封顶」：填 1 到 6", "{\"enabled\":true,\"bonusCap\":" + wrong + "}");
+        for (String wrong : new String[] {"0", "4", "-1"}) refused("「每个想通的念头加」：填 1 到 3", "{\"enabled\":true,\"thoughtBonus\":" + wrong + "}");
+        for (String wrong : new String[] {"0", "4", "-4", "1.5", "\"1\""}) {
+            refused("「加值第 2 条「店主不信你」」：填 -3 到 3 的整数，不能是 0", mod("{\"label\":\"店主不信你\",\"value\":" + wrong + ",\"when\":" + LETTER + "}"));
+        }
+        refused("「加值第 2 条」：和第 1 条都叫「收着那封信」", mod("{\"label\":\"收着那封信\",\"value\":2,\"when\":" + LETTER + "}"));
+        refused("「加值第 2 条」：名字", mod("{\"label\":\"" + zi(13) + "\",\"value\":2,\"when\":" + LETTER + "}"));
+        clean(mod("{\"label\":\"" + zi(12) + "\",\"value\":2,\"when\":" + LETTER + "}"));
+        refused("「加值第 2 条「甲」」：只能加在", mod("{\"label\":\"甲\",\"value\":2,\"at\":[\"start\"],\"when\":" + LETTER + "}"));
+        refused("「加值第 2 条「甲」」：条件 的 tag 值", mod("{\"label\":\"甲\",\"value\":2,\"when\":{\"op\":\"HAS_TAG\",\"value\":\"letter\"}}"));
+        refused("「加值第 2 条「甲」」：条件 的 var", mod("{\"label\":\"甲\",\"value\":2,\"when\":{\"op\":\"GTE\",\"var\":\"trust.keeper\",\"value\":1}}"));
+        refused("「结尾劣势第 2 条」：条件 的 op", "{\"enabled\":true,\"disadvantageIf\":{\"end\":[" + LETTER + ",{\"op\":\"MAYBE\"}]}}");
+        refused("「路上优势第 1 条」：名字", "{\"enabled\":true,\"advantageIf\":{\"mid\":[" + LETTER.replace("}", ",\"label\":\"" + zi(13) + "\"}") + "]}}");
+        refused("「结尾没掷过打的标签」", "{\"enabled\":true,\"outcomeTags\":{\"end\":{\"no\":\"tag.Light\"}}}");
+        unfinished("「加值第 2 条」：还没写名字", mod("{\"value\":2,\"when\":" + LETTER + "}"));
+        unfinished("「加值第 2 条「甲」」：还没填加几", mod("{\"label\":\"甲\",\"when\":" + LETTER + "}"));
+        unfinished("「加值第 2 条「甲」」：还没选什么时候加", mod("{\"label\":\"甲\",\"value\":2}"));
+    }
+
+    @Test
+    void conditionsMustPointAtThingsTheTopicHas() throws Exception {
+        String at = "\"afterStop\":1,\"advantageIf\":{\"mid\":[%s]}";
+        assertEquals(Collections.emptyList(), problems(String.format(at, "{\"op\":\"NODE_COMPLETED\",\"nodeId\":30}")));
+        assertTrue(only(problems(String.format(at, "{\"op\":\"NOT\",\"condition\":{\"op\":\"NODE_COMPLETED\",\"nodeId\":31}}"))).contains("「路上优势第 1 条」：用到的站已经不在路线里"));
+        assertTrue(only(problems(String.format(at, "{\"op\":\"GTE\",\"var\":\"sys.outcome.31\",\"value\":1}"))).contains("不在路线里"));
+        assertTrue(only(problems(String.format(at, "{\"op\":\"ITEM_HELD\",\"itemId\":\"umbrella\",\"quantity\":1}"))).contains("「路上优势第 1 条」：条件引用的背包内容不存在"));
+    }
+
     // ---- 没填完的草稿 ----
 
     /** 存得上、再读还在、再存一次不变;直接发布当场拒绝,从草稿发布时指出来。关着的不拦。 */

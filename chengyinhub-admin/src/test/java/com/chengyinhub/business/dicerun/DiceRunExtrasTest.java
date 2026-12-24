@@ -4,7 +4,10 @@ import com.chengyinhub.business.service.support.DiceRunEngine;
 import com.chengyinhub.business.service.support.DiceRunEngine.Road;
 import com.chengyinhub.business.service.support.DiceRunExtras;
 import com.chengyinhub.business.service.support.DiceRunJudge;
+import com.chengyinhub.business.service.support.CastRunRules;
+import com.chengyinhub.business.service.support.DiceRunOdds;
 import com.chengyinhub.business.service.support.DiceRunRules;
+import com.chengyinhub.business.service.support.TopicRouteEngine;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -50,7 +53,8 @@ class DiceRunExtrasTest {
             String before = g.run.toString();
             String code = "";
             boolean changed = false;
-            try {
+            if ("story".equals(step.get("op").asText())) g.story(step);
+            else try {
                 changed = g.step(step);
             } catch (DiceRunEngine.Refusal e) {
                 code = e.getErrorCode();
@@ -65,6 +69,12 @@ class DiceRunExtrasTest {
                 for (JsonNode one : view.get("log")) assertFalse(((ObjectNode) one).remove("text").asText().isEmpty(), at);
                 contains(step.get("want"), view, at);
             }
+            for (JsonNode field : step.path("bare")) assertFalse(g.view().has(field.asText()), at + " 不该有 " + field);
+            if (step.has("tags") && !"story".equals(step.get("op").asText())) {
+                assertEquals(new java.util.TreeSet<>(JSON.convertValue(step.get("tags"), List.class)), new java.util.TreeSet<>(g.story.getTags()), at + " 标签");
+            }
+            for (Map.Entry<String, JsonNode> one : step.path("vars1").properties()) assertEquals(one.getValue().asInt(), g.story.getVariables().get(one.getKey()).intValue(), at);
+            if (step.has("trust1")) assertEquals(step.get("trust1"), JSON.valueToTree(g.story.getTrust()), at);
             for (Map.Entry<String, JsonNode> gone : step.path("none").properties()) {
                 for (JsonNode field : gone.getValue()) assertFalse(g.view().get(gone.getKey()).has(field.asText()), at + " 不该有 " + field);
             }
@@ -206,8 +216,29 @@ class DiceRunExtrasTest {
         ObjectNode run = DiceRunEngine.state(null);
         int now = 1;
         boolean over;
+        /** 骰子以外的本局状态,条件看它。 */
+        final TopicRouteEngine.State story = new TopicRouteEngine.State();
+        private final JsonNode order;
+        private final java.util.Set<String> chosen = new java.util.HashSet<>();
 
-        Game(JsonNode config, int stops) throws Exception { rules = rules(config); this.stops = stops; }
+        Game(JsonNode config, int stops) throws Exception { rules = rules(config); this.stops = stops; order = config.path("order"); }
+
+        void story(JsonNode s) {
+            for (JsonNode one : s.path("tags")) story.getTags().add(one.asText());
+            for (JsonNode one : s.path("gone")) story.getTags().remove(one.asText());
+            for (Map.Entry<String, JsonNode> one : s.path("vars").properties()) story.getVariables().put(one.getKey(), one.getValue().numberValue());
+            for (Map.Entry<String, JsonNode> one : s.path("held").properties()) story.getThemeRuntime().withObject("/inventory").set(one.getKey(), one.getValue());
+        }
+
+        /** 支线选项的效果由服务层结(DiceRunRuntimeTest 走真的);这里只照同一条规矩摆出结果。 */
+        private void choose(JsonNode s) {
+            String step = s.path("step").asText(), id = step + ":" + s.path("option").asText();
+            if (s.has("effects") && !chosen.contains(id)) new TopicRouteEngine().applyEffects(s.get("effects"), story);
+            if (s.has("trust") && chosen.stream().noneMatch(one -> one.startsWith(step + ":"))) {
+                CastRunRules.applyTrust(story.getTrust(), s.get("trust"), java.util.Set.of(s.get("trust").get(0).get("castId").asText()));
+            }
+            chosen.add(id);
+        }
 
         Road road() { return new Road(stops, now, over); }
 
@@ -216,6 +247,7 @@ class DiceRunExtrasTest {
             view.setAll(DiceRunExtras.view(run, "豆芽", stop -> "铃声铺二楼的窗台"));
             view.put("canTouch", DiceRunExtras.canTouch(run, road()));
             view.set("good", JSON.valueToTree(DiceRunEngine.good(run)));
+            DiceRunOdds.ahead(rules, run, story, view);
             return view;
         }
 
@@ -247,18 +279,24 @@ class DiceRunExtrasTest {
                         end = next == 0;
                     }
                     changed = DiceRunEngine.stop(rules, run, new Road(stops, next, end), stop, kind, clean, s.path("skip").asBoolean());
-                    if (changed) { now = end ? 0 : next; over = end; }
+                    if (changed) { now = end ? 0 : next; over = end; if (order.has(stop - 1)) story.getCompletedNodeIds().add(order.get(stop - 1).asLong()); }
                     break;
                 }
                 case "deed": changed = DiceRunEngine.deed(rules, run, road(), stop, s.path("hint").asBoolean()); break;
+<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
                 case "roll": changed = DiceRunEngine.roll(rules, run, road(), at, d20); break;
                 case "reroll": changed = DiceRunEngine.reroll(rules, run, at, seq, d20); break;
                 case "nudge": changed = DiceRunEngine.nudge(rules, run, at, seq); break;
+=======
+                case "roll": changed = DiceRunEngine.roll(rules, run, road(), at, d20, story); break;
+                case "reroll": changed = DiceRunEngine.reroll(rules, run, at, seq, d20, story); break;
+>>>>>>> origin/d20
                 case "accept": changed = DiceRunEngine.accept(rules, run, at); break;
                 case "heal": changed = DiceRunEngine.heal(rules, run, s.path("what").asText(), seq); break;
-                case "side": clean = s.path("right").asBoolean(); changed = DiceRunEngine.side(rules, run, seq, clean, kind); break;
+                case "side": clean = s.path("right").asBoolean(); changed = DiceRunEngine.side(rules, run, seq, clean, kind); if (changed) choose(s); break;
                 default: throw new AssertionError("考题里有不认识的一步:" + s);
             }
+            DiceRunOdds.tag(rules, before, run, story);
             return DiceRunExtras.after(rules, run, before, op, stop, kind, clean, s.path("skip").asBoolean()) | changed;
         }
 
@@ -321,7 +359,7 @@ class DiceRunExtrasTest {
     /** 考题里的 hasClue / hasSide / hasSideQuestion 换成合同第 6 节的写法,其余原样。 */
     static DiceRunRules rules(JsonNode config) throws Exception {
         ObjectNode dice = config.deepCopy();
-        dice.remove(Arrays.asList("hasClue", "hasSide", "hasSideQuestion", "sideHints"));
+        dice.remove(Arrays.asList("hasClue", "hasSide", "hasSideQuestion", "sideHints", "thoughts", "order"));
         dice.put("enabled", true);
         if (config.path("hasClue").asBoolean(true)) dice.put("clue", "录音机底下压着半张船票。");
         if (config.path("hasSide").asBoolean(true)) {
@@ -331,6 +369,7 @@ class DiceRunExtrasTest {
         }
         ObjectNode journey = JSON.createObjectNode();
         journey.set("diceRun", dice);
+        if (config.has("thoughts")) journey.set("thoughts", config.get("thoughts"));
         return DiceRunRules.published(journey.toString());
     }
 

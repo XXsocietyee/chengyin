@@ -1,6 +1,6 @@
 {
 "version": 1,
-"note": "三端共用。dice 是依次掷出的点数，流程走完要刚好用完；same=这一步不许改变任何东西；want 只写要核对的字段。",
+"note": "三端共用。dice 是依次掷出的点数，流程走完要刚好用完；same=这一步不许改变任何东西；want 只写要核对的字段；none 是那一样里不该有的键，bare 是整份里不该有的键；tags、vars1、trust1 是走完这一步以后本局的标签、变量、信任，要一样多（op=story 的 tags 是往里加）。cap 是封顶怎么裁。config 里的 thoughts 是念头清单，order 是站号对应的节点，都不在 diceRun 里。",
 "suggest": [
 {"n":1,"base":6,"suggest":{"hp":2,"sta":2,"luck":2}},
 {"n":5,"base":6,"suggest":{"hp":2,"sta":2,"luck":2}},
@@ -53,6 +53,16 @@
 {"id":"5 颗幸运，5 是","n":5,"need":22,"plus":9,"luck":5,"want":{"total":5,"ok":true,"crit":false,"lucky":true}},
 {"id":"5 颗幸运，6 不是","n":6,"need":22,"plus":9,"luck":5,"want":{"total":15,"ok":false,"crit":false,"lucky":false}},
 {"id":"满幸运掷出 20 还是 20","n":20,"need":22,"plus":0,"luck":5,"want":{"total":20,"ok":true,"crit":true,"lucky":false}}
+],
+"cap": [
+{"id":"没超就不动","max":6,"list":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"clue","n":2}],"want":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"clue","n":2}]},
+{"id":"先减生命","max":6,"list":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"deed","n":1,"stop":1},{"k":"clue","n":2},{"k":"thought","n":1,"key":"umbrella","label":"没人领的伞"}],"want":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"deed","n":1,"stop":1},{"k":"clue","n":2},{"k":"thought","n":1,"key":"umbrella","label":"没人领的伞"}]},
+{"id":"生命减完减做成的事，从最后一条减起","max":3,"list":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"deed","n":1,"stop":1},{"k":"deed","n":1,"stop":2},{"k":"deed","n":1,"stop":3},{"k":"clue","n":2}],"want":[{"k":"deed","n":1,"stop":1},{"k":"clue","n":2}]},
+{"id":"再减支线，减一半的留下","max":2,"list":[{"k":"hp","n":1},{"k":"deed","n":1,"stop":1},{"k":"side","n":2},{"k":"thought","n":1,"key":"umbrella","label":"没人领的伞"}],"want":[{"k":"side","n":1},{"k":"thought","n":1,"key":"umbrella","label":"没人领的伞"}]},
+{"id":"线索也一样","max":1,"list":[{"k":"hp","n":1},{"k":"clue","n":2}],"want":[{"k":"clue","n":1}]},
+{"id":"最后才减念头，再减加值","max":2,"list":[{"k":"hp","n":1},{"k":"clue","n":2},{"k":"thought","n":1,"key":"umbrella","label":"没人领的伞"},{"k":"mod","n":3,"label":"收着那封信"}],"want":[{"k":"mod","n":2,"label":"收着那封信"}]},
+{"id":"负数不减，合计还是对得上","max":4,"list":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"mod","n":1,"label":"收着那封信"},{"k":"mod","n":-1,"label":"店主不信你"}],"want":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"mod","n":1,"label":"收着那封信"},{"k":"mod","n":-1,"label":"店主不信你"}]},
+{"id":"没写封顶就不封","max":0,"list":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"deed","n":1,"stop":1},{"k":"deed","n":1,"stop":2},{"k":"deed","n":1,"stop":3},{"k":"clue","n":2}],"want":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"deed","n":1,"stop":1},{"k":"deed","n":1,"stop":2},{"k":"deed","n":1,"stop":3},{"k":"clue","n":2}]}
 ],
 "flows": [
 {"id":"一路赢到圆满","config":{},"stops":5,"dice":[14,9,15],"steps":[
@@ -599,6 +609,7 @@
 {"op":"check","stop":1,"seq":0,"kind":"order","word":"末班船","answer":["a","b","c","d"],"order":["c","d","a","b"],"want":{"judge":{"result":"wrong","bad":["a"],"peek":{"text":"末班船","at":{"c":2,"a":0}}},"stat":{"hp":4}}},
 {"op":"check","stop":1,"seq":1,"kind":"order","word":"末班船","answer":["a","b","c","d"],"order":["a","b","c","d"],"want":{"judge":{"stop":1,"kind":"order","seq":2,"result":"solved","bad":[],"done":{"order":["a","b","c","d"]}}}}
 ]},
+<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
 {"id":"差一点就花幸运：连着花到够，照原来的定下来；重发、连点只扣一次","config":{"afterStop":1},"stops":3,"dice":[14,8],"steps":[
 {"op":"start"},
 {"op":"points","hp":4,"sta":8,"luck":2},
@@ -738,6 +749,141 @@
 {"op":"item","do":"drop","stop":3,"want":{"stat":{"hp":5,"sta":10,"luck":5},"canTouch":true}},
 {"op":"touch","stop":6,"want":{"stat":{"hp":5,"sta":10,"luck":4},"touched":[{"stop":1,"got":"next"},{"stop":6,"got":"item","id":"cake"}],"canTouch":false}},
 {"op":"touch","stop":7,"error":"DR_FULL"}
+=======
+{"id":"旧局和没配的主题：掷之前不多给，掷出 1 也没有记号","config":{"afterStop":1,"hasClue":true},"stops":2,"dice":[1,1,1],"steps":[
+{"op":"start","none":{"start":["rolls","mode","why","fumble"]}},
+{"op":"points","hp":2,"sta":4,"luck":0},
+{"op":"stop","stop":1,"kind":"story","clean":true,"want":{"canRoll":"mid"},"bare":["ahead"]},
+{"op":"roll","at":"mid","want":{"mid":{"n":1,"total":3,"ok":false}},"none":{"mid":["rolls","mode","why","fumble"]},"bare":["ahead"],"tags":[]},
+{"op":"accept","at":"mid","tags":[]},
+{"op":"stop","stop":2,"kind":"story","clean":true,"bare":["ahead"]},
+{"op":"roll","at":"end","none":{"end":["rolls","mode","why","fumble"]}}
+]},
+{"id":"加值：满足的才加，只加在写了的那一颗；负数也算；掷之前看见的和掷的那一刻一样","config":{"afterStop":1,"order":[9001,9002],"mods":[{"label":"收着那封信","value":1,"at":["mid","end"],"when":{"op":"HAS_TAG","value":"tag.kept_letter"}},{"label":"店主不信你","value":-1,"at":["end"],"when":{"op":"LT","var":"relation.keeper","value":0}},{"label":"没碰登记簿","value":2,"at":["mid"],"when":{"op":"NOT","condition":{"op":"NODE_COMPLETED","nodeId":9002}}},{"label":"带着伞，来过","value":3,"at":["end"],"when":{"op":"AND","conditions":[{"op":"ITEM_HELD","itemId":"umbrella","quantity":1},{"op":"NODE_COMPLETED","nodeId":9001}]}}]},"stops":2,"dice":[14,10,10],"steps":[
+{"op":"start"},
+{"op":"points","hp":3,"sta":10,"luck":1},
+{"op":"stop","stop":1,"kind":"story","clean":true,"want":{"canRoll":"mid","ahead":{"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"clue","n":2},{"k":"mod","n":2,"label":"没碰登记簿"}]}}},
+{"op":"story","tags":["tag.kept_letter"],"want":{"ahead":{"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"clue","n":2},{"k":"mod","n":1,"label":"收着那封信"},{"k":"mod","n":2,"label":"没碰登记簿"}]}}},
+{"op":"roll","at":"mid","want":{"mid":{"n":10,"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"clue","n":2},{"k":"mod","n":1,"label":"收着那封信"},{"k":"mod","n":2,"label":"没碰登记簿"}],"total":18,"ok":true}},"none":{"mid":["rolls","mode","why","fumble"]},"bare":["ahead"]},
+{"op":"stop","stop":2,"kind":"story","clean":true,"want":{"canRoll":"end","ahead":{"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"mod","n":1,"label":"收着那封信"}]}}},
+{"op":"story","vars":{"relation.keeper":-1},"held":{"umbrella":1},"want":{"ahead":{"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"mod","n":1,"label":"收着那封信"},{"k":"mod","n":-1,"label":"店主不信你"},{"k":"mod","n":3,"label":"带着伞，来过"}]}}},
+{"op":"roll","at":"end","want":{"end":{"n":10,"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"mod","n":1,"label":"收着那封信"},{"k":"mod","n":-1,"label":"店主不信你"},{"k":"mod","n":3,"label":"带着伞，来过"}],"total":16,"ok":false}}}
+]},
+{"id":"念头：想通一个加一份，照作者排的先后；没想通的一个字都不给","config":{"afterStop":1,"thoughtBonus":2,"thoughts":[{"key":"umbrella","name":"没人领的伞"},{"key":"tape","name":"磁带背面"}]},"stops":2,"dice":[14,10],"steps":[
+{"op":"start"},
+{"op":"points","hp":3,"sta":10,"luck":1},
+{"op":"stop","stop":1,"kind":"story","clean":true,"want":{"ahead":{"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"clue","n":2}]}}},
+{"op":"story","tags":["thought.tape.done"],"vars":{"thought.umbrella":0},"want":{"ahead":{"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"clue","n":2},{"k":"thought","n":2,"key":"tape","label":"磁带背面"}]}}},
+{"op":"story","tags":["thought.umbrella.done"],"want":{"ahead":{"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"clue","n":2},{"k":"thought","n":2,"key":"umbrella","label":"没人领的伞"},{"k":"thought","n":2,"key":"tape","label":"磁带背面"}]}}},
+{"op":"roll","at":"mid","want":{"mid":{"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"clue","n":2},{"k":"thought","n":2,"key":"umbrella","label":"没人领的伞"},{"k":"thought","n":2,"key":"tape","label":"磁带背面"}],"total":19}}}
+]},
+{"id":"封顶：连生命一起算，先减生命","config":{"afterStop":1,"bonusCap":4,"thoughtBonus":1,"thoughts":[{"key":"umbrella","name":"没人领的伞"},{"key":"tape","name":"磁带背面"}]},"stops":2,"dice":[14,10],"steps":[
+{"op":"start"},
+{"op":"points","hp":5,"sta":8,"luck":1},
+{"op":"story","tags":["thought.umbrella.done"]},
+{"op":"stop","stop":1,"kind":"story","clean":true,"want":{"ahead":{"bonus":[{"k":"hp","n":1},{"k":"clue","n":2},{"k":"thought","n":1,"key":"umbrella","label":"没人领的伞"}]}}},
+{"op":"roll","at":"mid","want":{"mid":{"bonus":[{"k":"hp","n":1},{"k":"clue","n":2},{"k":"thought","n":1,"key":"umbrella","label":"没人领的伞"}],"total":14,"ok":false}}}
+]},
+{"id":"优势：真的掷两颗，留大的；重发不再掷","config":{"afterStop":1,"advantageIf":{"mid":[{"op":"HAS_TAG","value":"tag.lamp_on","label":"灯还亮着"},{"op":"HAS_TAG","value":"tag.door_open"}]}},"stops":2,"dice":[14,6,15],"steps":[
+{"op":"start"},
+{"op":"points","hp":3,"sta":10,"luck":1},
+{"op":"stop","stop":1,"kind":"story","clean":true,"want":{"ahead":{"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"clue","n":2}]}},"none":{"ahead":["mode","why"]}},
+{"op":"story","tags":["tag.lamp_on"],"want":{"ahead":{"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"clue","n":2}],"mode":"advantage","why":"灯还亮着"}}},
+{"op":"roll","at":"mid","want":{"mid":{"n":15,"rolls":[6,15],"mode":"advantage","why":"灯还亮着","total":20,"ok":true}}},
+{"op":"roll","at":"mid","same":true}
+]},
+{"id":"优势：满足的那条没写名字就不说为什么","config":{"afterStop":1,"advantageIf":{"mid":[{"op":"HAS_TAG","value":"tag.lamp_on","label":"灯还亮着"},{"op":"HAS_TAG","value":"tag.door_open"}]}},"stops":2,"dice":[14,15,6],"steps":[
+{"op":"start"},
+{"op":"points","hp":3,"sta":10,"luck":1},
+{"op":"story","tags":["tag.door_open"]},
+{"op":"stop","stop":1,"kind":"story","clean":true,"none":{"ahead":["why"]}},
+{"op":"roll","at":"mid","want":{"mid":{"n":15,"rolls":[15,6],"mode":"advantage"}},"none":{"mid":["why"]}}
+]},
+{"id":"劣势：留小的，两颗里有 20 也不算","config":{"afterStop":1,"disadvantageIf":{"end":[{"op":"HAS_TAG","value":"tag.door_shut","label":"门关上了"}]}},"stops":2,"dice":[14,20,20,4],"steps":[
+{"op":"start"},
+{"op":"points","hp":3,"sta":10,"luck":1},
+{"op":"story","tags":["tag.door_shut"]},
+{"op":"stop","stop":1,"kind":"story","clean":true},
+{"op":"roll","at":"mid","want":{"mid":{"n":20}},"none":{"mid":["rolls","mode","why"]}},
+{"op":"stop","stop":2,"kind":"story","clean":true,"want":{"ahead":{"mode":"disadvantage","why":"门关上了"}}},
+{"op":"roll","at":"end","want":{"end":{"n":4,"rolls":[20,4],"mode":"disadvantage","why":"门关上了","crit":false,"total":7,"ok":false}}}
+]},
+{"id":"优势劣势都有就抵消，照常掷一颗","config":{"afterStop":1,"advantageIf":{"mid":[{"op":"HAS_TAG","value":"tag.lamp_on","label":"灯还亮着"},{"op":"HAS_TAG","value":"tag.door_open"}]},"disadvantageIf":{"mid":[{"op":"HAS_TAG","value":"tag.door_shut","label":"门关上了"}]}},"stops":2,"dice":[14,9],"steps":[
+{"op":"start"},
+{"op":"points","hp":3,"sta":10,"luck":1},
+{"op":"story","tags":["tag.door_shut","tag.lamp_on"]},
+{"op":"stop","stop":1,"kind":"story","clean":true,"none":{"ahead":["mode","why"]}},
+{"op":"roll","at":"mid","want":{"mid":{"n":9}},"none":{"mid":["rolls","mode","why"]}}
+]},
+{"id":"再掷：优劣势照现在的重新看，加值还是第一次那份；重发不多掷","config":{"afterStop":1,"midNeed":26,"advantageIf":{"mid":[{"op":"HAS_TAG","value":"tag.lamp_on","label":"灯还亮着"},{"op":"HAS_TAG","value":"tag.door_open"}]},"mods":[{"label":"收着那封信","value":1,"at":["mid","end"],"when":{"op":"HAS_TAG","value":"tag.kept_letter"}}]},"stops":2,"dice":[14,5,8,3,9,7],"steps":[
+{"op":"start"},
+{"op":"points","hp":3,"sta":9,"luck":2},
+{"op":"story","tags":["tag.lamp_on"]},
+{"op":"stop","stop":1,"kind":"story","clean":true},
+{"op":"roll","at":"mid","want":{"mid":{"n":8,"rolls":[5,8],"total":13}}},
+{"op":"reroll","at":"mid","seq":0,"want":{"stat":{"sta":7},"mid":{"n":9,"rolls":[3,9],"mode":"advantage","total":14,"rerolls":1,"first":{"n":8,"total":13,"luck":2}}}},
+{"op":"reroll","at":"mid","seq":0,"same":true},
+{"op":"story","gone":["tag.lamp_on"],"tags":["tag.kept_letter"]},
+{"op":"reroll","at":"mid","seq":1,"want":{"mid":{"n":7,"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"clue","n":2}],"total":12,"rerolls":2}},"none":{"mid":["rolls","mode","why"]}}
+]},
+{"id":"掷出 1：只加记号，不改输赢；幸运面盖住就还是赢，没有记号","config":{"afterStop":1,"bonusCap":6},"stops":2,"dice":[1,1,1],"steps":[
+{"op":"start","want":{"start":{"n":1,"ok":false,"fumble":true}}},
+{"op":"points","hp":2,"sta":4,"luck":0},
+{"op":"stop","stop":1,"kind":"story","clean":true},
+{"op":"roll","at":"mid","want":{"mid":{"n":1,"ok":false,"crit":false,"fumble":true}}},
+{"op":"accept","at":"mid","want":{"mid":{"fumble":true}}},
+{"op":"deed","stop":1,"want":{"stat":{"luck":1}}},
+{"op":"stop","stop":2,"kind":"story","clean":true},
+{"op":"roll","at":"end","want":{"end":{"n":1,"lucky":true,"ok":true}},"none":{"end":["fumble"]}}
+]},
+{"id":"掷出 1，可加起来够了：照旧算赢，记号还在","config":{"afterStop":1,"midNeed":8,"thoughtBonus":1},"stops":2,"dice":[11,1],"steps":[
+{"op":"start"},
+{"op":"points","hp":5,"sta":6,"luck":0},
+{"op":"stop","stop":1,"kind":"story","clean":true},
+{"op":"roll","at":"mid","want":{"mid":{"n":1,"total":8,"ok":true,"fumble":true}}}
+]},
+{"id":"掷输另一条路：定了才打标签，一颗一次，后面的条件读得到","config":{"afterStop":1,"outcomeTags":{"mid":{"ok":"tag.lost_item_found","no":"tag.lost_item_missed"},"end":{"ok":"tag.light_kept","no":"tag.light_out"}},"disadvantageIf":{"end":[{"op":"HAS_TAG","value":"tag.lost_item_missed","label":"没找着"}]}},"stops":2,"dice":[14,4,20,12],"steps":[
+{"op":"start"},
+{"op":"points","hp":3,"sta":10,"luck":1},
+{"op":"stop","stop":1,"kind":"story","clean":true},
+{"op":"roll","at":"mid","want":{"mid":{"ok":false,"final":false}},"tags":[]},
+{"op":"accept","at":"mid","tags":["tag.lost_item_missed"]},
+{"op":"accept","at":"mid","same":true,"tags":["tag.lost_item_missed"]},
+{"op":"stop","stop":2,"kind":"story","clean":true,"want":{"ahead":{"mode":"disadvantage","why":"没找着"}}},
+{"op":"roll","at":"end","want":{"end":{"n":12,"rolls":[20,12],"final":false}},"tags":["tag.lost_item_missed"]},
+{"op":"accept","at":"end","tags":["tag.lost_item_missed","tag.light_out"]}
+]},
+{"id":"掷过了当场就定，标签也在这一笔；没写的那一边不打","config":{"afterStop":1,"outcomeTags":{"mid":{"ok":"tag.lost_item_found"},"end":{"no":"tag.light_out"}}},"stops":2,"dice":[14,18,20],"steps":[
+{"op":"start"},
+{"op":"points","hp":3,"sta":10,"luck":1},
+{"op":"stop","stop":1,"kind":"story","clean":true},
+{"op":"roll","at":"mid","tags":["tag.lost_item_found"]},
+{"op":"roll","at":"mid","same":true,"tags":["tag.lost_item_found"]},
+{"op":"stop","stop":2,"kind":"story","clean":true},
+{"op":"roll","at":"end","want":{"good":true},"tags":["tag.lost_item_found"]}
+]},
+{"id":"支线剧情选择的选项带效果和信任：结一次，重发、绕回来再选都不再结","config":{"afterStop":1,"mods":[{"label":"收着那封信","value":1,"at":["mid","end"],"when":{"op":"HAS_TAG","value":"tag.kept_letter"}}]},"stops":2,"dice":[14,20],"steps":[
+{"op":"start"},
+{"op":"points","hp":3,"sta":10,"luck":1},
+{"op":"stop","stop":1,"kind":"story","clean":true},
+{"op":"roll","at":"mid"},
+{"op":"side","seq":0,"right":false,"kind":"story","step":"s1","option":"a","effects":[{"op":"ADD_TAG","value":"tag.kept_letter"},{"op":"INC","var":"relation.keeper","value":1}],"trust":[{"castId":"keeper","delta":1}],"tags":["tag.kept_letter"],"vars1":{"relation.keeper":1},"trust1":{"keeper":1}},
+{"op":"side","seq":0,"right":false,"kind":"story","step":"s1","option":"a","effects":[{"op":"ADD_TAG","value":"tag.kept_letter"},{"op":"INC","var":"relation.keeper","value":1}],"trust":[{"castId":"keeper","delta":1}],"same":true},
+{"op":"side","seq":1,"right":false,"kind":"story","step":"s1","option":"a","effects":[{"op":"ADD_TAG","value":"tag.kept_letter"},{"op":"INC","var":"relation.keeper","value":1}],"trust":[{"castId":"keeper","delta":1}],"tags":["tag.kept_letter"],"vars1":{"relation.keeper":1},"trust1":{"keeper":1}},
+{"op":"side","seq":2,"right":true,"kind":"story","step":"s2","option":"c","want":{"side":{"done":true}}},
+{"op":"stop","stop":2,"kind":"story","clean":true,"want":{"ahead":{"bonus":[{"k":"hp","n":1},{"k":"hp","n":1},{"k":"hp","n":1},{"k":"side","n":2},{"k":"mod","n":1,"label":"收着那封信"}]}}}
+]},
+{"id":"归零的时候、还没轮到的时候，不给掷之前那一份","config":{"afterStop":2,"bonusCap":6},"stops":3,"dice":[14],"steps":[
+{"op":"start"},
+{"op":"points","hp":5,"sta":8,"luck":1},
+{"op":"stop","stop":1,"kind":"story","clean":true,"bare":["ahead"]},
+{"op":"wrong","stop":2,"kind":"choice"},
+{"op":"wrong","stop":2,"kind":"choice"},
+{"op":"wrong","stop":2,"kind":"choice"},
+{"op":"wrong","stop":2,"kind":"choice"},
+{"op":"stop","stop":2,"kind":"story","clean":true,"want":{"canRoll":"mid","ahead":{"bonus":[{"k":"hp","n":1},{"k":"clue","n":2}]}}},
+{"op":"wrong","stop":3,"kind":"choice","want":{"canRoll":"","zero":["hp"]},"bare":["ahead"]}
+>>>>>>> origin/d20
 ]}
 ]
 }

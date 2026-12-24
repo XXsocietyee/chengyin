@@ -46,6 +46,70 @@ function judge(n, need, plus, luck) {
   return { total: n + plus, ok: n + plus >= need, crit: false, lucky: false }
 }
 
+/* ---------- 旧 d20 那几样:加值、念头、封顶、优势劣势、掷出 1、掷输另一条路。六样配置一样都没写,下面全不走,结果和以前一字不差 ---------- */
+const ODDS = ['bonusCap', 'thoughtBonus', 'mods', 'advantageIf', 'disadvantageIf', 'outcomeTags']
+const odds = c => ODDS.some(k => c[k] !== undefined && c[k] !== null)
+/** 封顶时先减哪一样 */
+const CUT = ['hp', 'deed', 'side', 'clue', 'thought', 'mod']
+const COMPARE = { EQ: (a, b) => a === b, NE: (a, b) => a !== b, GT: (a, b) => a > b, GTE: (a, b) => a >= b, LT: (a, b) => a < b, LTE: (a, b) => a <= b }
+/** 一条条件。服务器用的是走站引擎现成的求值器(TopicRouteEngine.conditionsPass),这里只照着写考题和假服务器用得到的几种。
+    r.story 是一局里骰子以外的状态:tags 标签、vars 变量(relation.* 信任也在里面)、held 带着几件;到过哪站看 done,cfg.order 是站号对应的节点 */
+function pass(r, c) {
+  const s = r.story
+  switch (c.op) {
+    case 'AND': return c.conditions.every(x => pass(r, x))
+    case 'OR': return c.conditions.some(x => pass(r, x))
+    case 'NOT': return !pass(r, c.condition)
+    case 'HAS_TAG': return s.tags.includes(c.value)
+    case 'NODE_COMPLETED': return r.done.some(n => (r.cfg.order || [])[n - 1] === c.nodeId)
+    case 'ITEM_HELD': return (s.held[c.itemId] || 0) >= c.quantity
+  }
+  /* 没有这个变量就是不成立,NE 也一样 */
+  if (COMPARE[c.op]) return s.vars[c.var] !== undefined && COMPARE[c.op](s.vars[c.var], c.value)
+  throw new Error('rules.js 没写这种条件：' + c.op)
+}
+/** 超过封顶就照 CUT 的先后减;同一种从最后一条减起,减到 0 的不出,负数不动。合计永远等于各条相加 */
+function cap(list, max) {
+  let over = max ? list.reduce((s, b) => s + b.n, 0) - max : 0
+  for (const k of CUT) for (let i = list.length - 1; i >= 0 && over > 0; i--) {
+    if (list[i].k !== k || list[i].n < 0) continue
+    const n = Math.min(over, list[i].n); list[i].n -= n; over -= n
+  }
+  return list.filter(b => b.n !== 0)
+}
+/** 这一刻掷 at 那一颗:加成(顺序 hp deed clue side thought mod)、掷几颗、为什么。真掷和掷之前给看的都走这里 */
+function plan(r, at) {
+  const c = r.cfg, list = bonus(at, { hp: r.stat.hp, deeds: r.deeds, startOk: r.start.ok, sideDone: !!(r.side && r.side.done) })
+  if (!odds(c)) return { bonus: list }
+  if (c.thoughtBonus) (c.thoughts || []).forEach(t => { if (r.story.tags.includes('thought.' + t.key + '.done')) list.push({ k: 'thought', n: c.thoughtBonus, key: t.key, label: t.name }) })
+  ;(c.mods || []).forEach(m => { if ((m.at || ['mid', 'end']).includes(at) && pass(r, m.when)) list.push({ k: 'mod', n: m.value, label: m.label }) })
+  const hit = k => ((c[k] || {})[at] || []).find(x => pass(r, x)), good = hit('advantageIf'), bad = hit('disadvantageIf'), one = good && bad ? null : good || bad
+  const out = { bonus: cap(list, c.bonusCap) }
+  if (one) { out.mode = good ? 'advantage' : 'disadvantage'; if (one.label) out.why = one.label }
+  return out
+}
+/** 有优劣势时真的掷两颗,优势留大的,劣势留小的 */
+function twice(p, die) {
+  if (!p.mode) return { n: die() }
+  const rolls = [die(), die()], out = { n: Math[p.mode === 'advantage' ? 'max' : 'min'](...rolls), rolls, mode: p.mode }
+  if (p.why) out.why = p.why
+  return out
+}
+/** 掷出 1:只加一个记号,不改输赢。幸运面盖住了就不算 */
+const fumble = (c, d) => { if (odds(c) && d.n === 1 && !d.lucky) d.fumble = true; return d }
+/** 支线剧情选择的选项带的效果和信任:同一步同一项只结一次,信任一步只结一次 */
+function choose(r, o) {
+  const s = r.story, step = o.step || '', id = step + ':' + (o.option || '')
+  if (o.kind !== 'story' || !(o.effects || o.trust)) return
+  if (o.effects && !s.chosen.includes(id)) o.effects.forEach(e => {
+    if (e.op === 'ADD_TAG') { if (!s.tags.includes(e.value)) s.tags.push(e.value) } else if (e.op === 'SET') s.vars[e.var] = e.value
+    else if (e.op === 'INC') s.vars[e.var] = (s.vars[e.var] || 0) + e.value
+    else throw new Error('rules.js 没写这种效果：' + e.op)
+  })
+  if (o.trust && !s.chosen.some(x => x.startsWith(step + ':'))) o.trust.forEach(t => { s.trust[t.castId] = (s.trust[t.castId] || 0) + t.delta })
+  s.chosen.push(id)
+}
+
 const blank = (at, kind) => Object.assign(at, { kind, seq: 0, result: '', bad: [], done: kind === 'match' ? { pairs: [] } : kind === 'sorting' ? { placement: {}, cats: {} } : kind === 'spell' ? { text: '' } : { order: [] } })
 /** 没有掷骰的局逐项判一步。s = {judges, tries, limit, over, hit, missed}，一道题一份；limit=0 不限次数。
     不碰生命、道具、幸运。一道题错几步只算一次（hit），全部做对或者重新来过以后再错才再算。
@@ -66,7 +130,11 @@ const look = (j, v, o) => { if (v.peek) j.peek = v.peek; else delete j.peek; if 
 const plainView = s => ({ v: 1, enabled: false, judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, Object.assign(shown(j), { left: s.limit ? Math.max(0, s.limit - s.tries) : null })])) })
 
 function create(cfg, stops) {
+<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
   return { cfg: Object.assign({}, DEF, cfg), stops, now: 1, over: false, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], items: [], gone: [], asked: [], askGone: [], touched: [], touchGone: [], next: 0, misses: {}, passes: {}, swaps: 0, judges: {}, judgeAt: null, missed: [], hinted: [], log: [], tally: { first: 0, wrong: 0, act: 0 }, done: [], side: null, heals: { hp: 0, sta: 0 } }
+=======
+  return { cfg: Object.assign({}, DEF, cfg), stops, now: 1, over: false, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], items: [], gone: [], asked: [], askGone: [], misses: {}, passes: {}, swaps: 0, judges: {}, judgeAt: null, missed: [], hinted: [], log: [], tally: { first: 0, wrong: 0, act: 0 }, done: [], side: null, heals: { hp: 0, sta: 0 }, story: { tags: [], vars: {}, held: {}, trust: {}, chosen: [] } }
+>>>>>>> origin/d20
 }
 const zero = r => r.stat ? ['hp', 'sta'].filter(k => r.stat[k] === 0) : []
 /** 路上那一掷有没有：骰子放的那一站走过，而且有支线；或者只有线索、开局又没赢到。
@@ -93,14 +161,21 @@ function canRoll(r) {
   if (!r.mid && hasMid(r)) return 'mid'
   return r.over ? 'end' : ''
 }
+<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
 /** 没过、还没认，差的点数不超过手里的幸运，才能花幸运补；归零时先恢复 */
 const canNudge = (r, d) => !d.final && d.need - d.total <= r.stat.luck
 function throwDie(r, at, n, list) {
+=======
+function throwDie(r, at, die, same) {
+  const p = plan(r, at), list = same || p.bonus, d = twice(p, die)
+>>>>>>> origin/d20
   const need = at === 'mid' ? r.cfg.midNeed : r.cfg.endNeed, luck = r.stat.luck
-  return Object.assign({ n, need, luck, bonus: list }, judge(n, need, list.reduce((s, b) => s + b.n, 0), luck))
+  return fumble(r.cfg, Object.assign({ need, luck, bonus: list }, d, judge(d.n, need, list.reduce((s, b) => s + b.n, 0), luck)))
 }
 function settle(r, at) {
   const d = r[at]; d.final = true
+  /* 掷定了才打标签,和这一掷在同一笔里;一颗只定一次 */
+  const tag = ((r.cfg.outcomeTags || {})[at] || {})[d.ok ? 'ok' : 'no']; if (tag && !r.story.tags.includes(tag)) r.story.tags.push(tag)
   if (at === 'mid' && d.ok && r.cfg.hasSide) r.side = { tries: 0, done: !r.cfg.hasSideQuestion, hints: 0 }
 }
 /* ---------- 逐项判题：答案在服务器，只回这一步对不对、错的是哪一项 ---------- */
@@ -189,7 +264,7 @@ function core(r, o, die) {
     case 'start': {
       if (r.start) return r
       const n = die(), need = r.cfg.startNeed
-      r.start = { n, need, total: n, ok: n === 20 || n >= need, crit: n === 20, lucky: false, bonus: [], extra: base(n) - n, base: base(n), canReroll: false, final: true }
+      r.start = { n, need, total: n, ok: n === 20 || n >= need, crit: n === 20, lucky: false, bonus: [], extra: base(n) - n, base: base(n), canReroll: false, final: true }; fumble(r.cfg, r.start)
       r.pet = PETS.includes(o.pet) ? o.pet : 'peng'
       return r
     }
@@ -234,8 +309,13 @@ function core(r, o, die) {
       if (r[o.at]) return r
       if (r.points && zero(r).length) throw err('DR_ZERO')
       if (canRoll(r) !== o.at) throw err('DR_ORDER')
+<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
       const d = r[o.at] = throwDie(r, o.at, die(), bonus(o.at, { hp: r.stat.hp, deeds: r.deeds, startOk: r.start.ok, sideDone: !!(r.side && r.side.done) }).concat(r.next ? [{ k: 'touch', n: r.next }] : []))
       r.next = 0; d.rerolled = false; d.rerolls = 0; d.final = false
+=======
+      const d = r[o.at] = throwDie(r, o.at, die)
+      d.rerolled = false; d.rerolls = 0; d.final = false
+>>>>>>> origin/d20
       if (d.ok) settle(r, o.at)
       return r
     }
@@ -249,7 +329,11 @@ function core(r, o, die) {
       if (r.stat.sta < 1) throw err('DR_NO_STA')
       r.stat.sta--
       const first = { n: d.n, total: d.total, luck: d.luck }
+<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
       r[o.at] = Object.assign(throwDie(r, o.at, die(), d.bonus.filter(b => b.k !== 'luck')), { rerolled: true, rerolls: d.rerolls + 1, final: false, first })
+=======
+      r[o.at] = Object.assign(throwDie(r, o.at, die, d.bonus), { rerolled: true, rerolls: d.rerolls + 1, final: false, first })
+>>>>>>> origin/d20
       if (r[o.at].ok) settle(r, o.at)
       return r
     }
@@ -306,7 +390,7 @@ function core(r, o, die) {
       if (!r.side) throw err('DR_ORDER')
       if (r.side.done || o.seq < r.side.tries) return r
       if (o.seq > r.side.tries) throw err('DR_BAD_REQUEST')
-      r.side.tries++
+      r.side.tries++; choose(r, o)
       if (o.right) { r.side.done = true; if (r.side.tries === 1 && GRADED.includes(o.kind) && !isMiss(r, 0)) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1) } else if (GRADED.includes(o.kind)) r.stat.hp = Math.max(0, r.stat.hp - 1)
       return r
     }
@@ -339,6 +423,11 @@ function core(r, o, die) {
       if (o.stop !== r.now || !o.hint || r.passes[o.stop]) throw err('DR_ORDER')
       if (r.stat.luck < 1) throw err('DR_NO_LUCK')
       r.stat.luck--; r.swaps++; r.passes[o.stop] = 1; return r
+    }
+    /* 故事那边的状态变了:标签、变量、带着的东西。不是接口,是现有的选项、念头、背包写的,考题用它摆局面 */
+    case 'story': {
+      const s = r.story; (o.tags || []).forEach(t => { if (!s.tags.includes(t)) s.tags.push(t) }); (o.gone || []).forEach(t => { s.tags = s.tags.filter(x => x !== t) })
+      Object.assign(s.vars, o.vars); Object.assign(s.held, o.held); return r
     }
     /* 看了一条提示（现有的看提示接口里调，不是单独的接口）。有免单就用掉一张 */
     case 'look': {
@@ -374,6 +463,12 @@ function view(r) {
   const s = JSON.parse(JSON.stringify(r)), done = phase(r) === 'DONE'
   for (const k of ['mid', 'end']) if (s[k]) Object.assign(s[k], { canReroll: !s[k].final && s.stat.sta > 0, nudges: s[k].nudges || 0, canNudge: canNudge(r, r[k]) })
   const pet = r.cfg.petStops ? { leg: leg(r) } : {}
+<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
   return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: done ? [] : zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from === 'ask' ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, touched: s.touched, next: s.next, canTouch: canTouch(r), judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
+=======
+  /* 掷之前就看得见:只给现在能掷的那一颗 */
+  if (odds(r.cfg) && canRoll(r)) pet.ahead = plan(r, canRoll(r))
+  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: done ? [] : zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
+>>>>>>> origin/d20
 }
-module.exports = { plainCheck, plainView, LOGTEXT, BAG, LOG, ITEMS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, judge, create, step, view }
+module.exports = { plainCheck, plainView, LOGTEXT, BAG, LOG, ITEMS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, cap, judge, create, step, view }

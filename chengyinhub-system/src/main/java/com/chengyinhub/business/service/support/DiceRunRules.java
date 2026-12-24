@@ -118,8 +118,11 @@ public final class DiceRunRules {
     public final List<Integer> quietStops;
     public final List<Integer> noBallStops;
     private final JsonNode sideQuestion;
+    /** 旧 d20 那几样;一样都没写是 null。 */
+    public final DiceRunOdds odds;
 
-    private DiceRunRules(JsonNode c) {
+    private DiceRunRules(JsonNode c, JsonNode thoughts) {
+        odds = DiceRunOdds.read(c, thoughts);
         startNeed = c.path("startNeed").asInt(11);
         midNeed = c.path("midNeed").asInt(16);
         endNeed = c.path("endNeed").asInt(22);
@@ -171,8 +174,9 @@ public final class DiceRunRules {
 
     /** 同上,快照已经解析过的用这个。 */
     public static DiceRunRules frozen(JsonNode snapshot) {
-        JsonNode dice = snapshot.path(NodeJourneySnapshot.JOURNEY_RULES_KEY).path(KEY);
-        return dice.path("enabled").asBoolean(false) ? new DiceRunRules(dice) : null;
+        JsonNode rules = snapshot.path(NodeJourneySnapshot.JOURNEY_RULES_KEY);
+        JsonNode dice = rules.path(KEY);
+        return dice.path("enabled").asBoolean(false) ? new DiceRunRules(dice, rules.path("thoughts")) : null;
     }
 
     /** 还没开局时看主题已发布的那一份。没有、没开回 null。 */
@@ -182,7 +186,7 @@ public final class DiceRunRules {
         try {
             JsonNode rules = JSON.readTree(journeyRulesJson);
             JsonNode dice = rules == null ? null : rules.get(KEY);
-            return dice != null && dice.path("enabled").asBoolean(false) ? new DiceRunRules(dice) : null;
+            return dice != null && dice.path("enabled").asBoolean(false) ? new DiceRunRules(dice, rules.path("thoughts")) : null;
         } catch (JsonProcessingException unreadable) {
             throw new IllegalArgumentException("掷骰配置读不出来", unreadable);
         }
@@ -264,6 +268,7 @@ public final class DiceRunRules {
         stops(raw, out, "quietStops", "宠物安静的站", false);
         stops(raw, out, "noBallStops", "路上不弹撞球的站", false);
         petStops(raw, out, todo);
+        DiceRunOdds.normalize(raw, out, todo);
         if (out.toString().getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {
             throw bad("掷骰", "写的字太多了，支线的题或收尾删短一些");
         }
@@ -306,6 +311,8 @@ public final class DiceRunRules {
         tooFar(out, "宠物安静的站", c.quietStops, nodes.size());
         tooFar(out, "路上不弹撞球的站", c.noBallStops, nodes.size());
         if (c.petStops != null) tooFar(out, "每一站的宠物模式", new ArrayList<Integer>(c.petStops.keySet()), nodes.size());
+
+        out.addAll(DiceRunOdds.publishProblems(c, topic, nodes));
 
         if (!c.bad.isEmpty()) {
             Set<String> endings = new HashSet<String>();
@@ -668,7 +675,7 @@ public final class DiceRunRules {
         out.put(key, value.intValue());
     }
 
-    private static String clean(JsonNode value, String field) {
+    static String clean(JsonNode value, String field) {
         if (value == null || value.isNull()) return "";
         if (!value.isTextual()) throw bad(field, "要填文字");
         return value.asText().replace("\r\n", "\n").replace('\r', '\n').trim();
@@ -726,11 +733,11 @@ public final class DiceRunRules {
         for (Integer number : numbers) rows.add(number.intValue());
     }
 
-    private static IllegalArgumentException bad(String field, String what) {
+    static IllegalArgumentException bad(String field, String what) {
         return new IllegalArgumentException(problem(field, what));
     }
 
-    private static String problem(String field, String what) {
+    static String problem(String field, String what) {
         return "掷骰设置「" + field + "」：" + what;
     }
 
