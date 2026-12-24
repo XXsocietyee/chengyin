@@ -83,3 +83,19 @@ test('用共用的 run.js 走一遍：票夹走到交接；游戏页等骰子、
   const c = await go(k, (now) => ({ side: 'back', ready: () => now() > 3000, onLand: () => { land = now(); } })); assert.equal(c.how, 'done'); assert.ok(land > 3000); assert.ok(c.seen.some((x) => /^等/.test(x)));
   g.draws.filter((d) => d.land && d.u.uE).forEach((d) => { const v = d.u.uE[0][2]; if (!z.length || z.at(-1) !== v) z.push(v); }); z.forEach((v, i) => assert.ok(!i || v < z[i - 1], '镜头只往前')); k.off();
 });
+
+test('从近往远画：剪纸先占前后再上色，门里那块地最后垫；每一样只画一次颜色', async () => {
+  const g = fakeGl(), f = await P.front(opt(g.gl)); g.draws.length = 0; f.draw(2000); const land = g.draws.findIndex((d) => d.land), big = Math.max(...g.draws.map((d) => d.n)), at = g.draws.map((d, i) => (d.n === big ? i : -1)).filter((i) => i >= 0);
+  assert.equal(at.length, 3, '影子、占前后、上色各一次'); assert.ok(at[2] < land); f.off();
+});
+
+test('纸没再动，影子图就不重画；动了才画', async () => {
+  const g = fakeGl(), f = await P.front(opt(g.gl)), n = (t) => { g.draws.length = 0; f.draw(t); return g.draws.length; }; n(2900); const still = n(2901); assert.ok(n(1000) > 0); assert.ok(n(2901) > still); f.off();
+});
+
+test('四套路上换阿蓬的格都不读回像素', async () => {
+  const src = (n) => fs.readFileSync(path.join(DIR, n), 'utf8'); let read = 0; const mk = (w, h) => { const c = make(w, h), x = c.getContext(); c.getContext = () => new Proxy(x, { get: (o, k) => { if (k === 'getImageData') read += 1; return o[k]; }, set: () => true }); return c; };
+  const g = fakeGl(), base = g.gl.getParameter; const gl = new Proxy(g.gl, { get: (o, k) => (k === 'getParameter' ? (q) => (q === 'MAX_TEXTURE_SIZE' ? 4096 : base(q)) : o[k]) });
+  const f = await P.front(opt(gl, { make: mk })), b = await P.back(opt(gl, { make: mk })); read = 0; for (let t = 0; t < P.HAND; t += 50) f.draw(t, t); for (let t = P.HAND; t < P.MS; t += 50) b.draw(t, t); assert.equal(read, 0); f.off(); b.off();
+  assert.match(src('survival-world.js'), /if \(f >= 0\).*G\.cell\(G\.pt, f\)/); assert.match(src('cyber.js'), /else if \(flip\)/); assert.doesNotMatch(src('star-back.js'), /function paint[\s\S]*getImageData/);
+});

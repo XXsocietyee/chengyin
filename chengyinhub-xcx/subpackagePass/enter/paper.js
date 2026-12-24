@@ -65,7 +65,7 @@ async function front(o) {
     const v = new Float32Array(flaps(a)); gl.bindBuffer(gl.ARRAY_BUFFER, dyn.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v); dyn.n = v.length / 12;
     if (t >= HAND) { S.clear(); inn.draw(t, c, t); set(); S.draw(lamp, 'glow'); return; }
     /* 从近到远：剪纸、整页的纸，背后的底，再把门里那块地垫到最后面，被挡住的都不算 */
-    S.shadow([body, dyn]); S.clear(); S.bind(3, X.cover); S.bind(0, X.page); S.draw(body, 'card'); S.draw(dyn, 'page'); S.draw(a > .02 ? pgd : pg, 'page');
+    S.shadow([body, dyn]); S.clear(); S.bind(3, X.cover); S.bind(0, X.page); if (a > .6) S.first([body, dyn]); S.draw(body, 'card'); S.draw(dyn, 'page'); S.draw(a > .02 ? pgd : pg, 'page');
     /* 纸还没立住，门里就已经是真的那块地、那只阿蓬；到交接那一刻和后半第一格是同一张 */
     if (see > 0) { S.behind(() => inn.draw(t, c, t, null, true)); set(); }
     if (a > .02) { if (see < 1) { S.set('uA', 1 - see); S.draw(hall, 'glow'); S.set('uA', 1); } S.draw(lamp, 'glow'); }
