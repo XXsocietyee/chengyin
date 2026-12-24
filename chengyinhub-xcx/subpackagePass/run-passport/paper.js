@@ -155,7 +155,7 @@ async function start(o) {
     again: (said) => b.again(() => me.B.again(said)),
     load: (i) => front.load(i),
     drop: (i) => front.drop(i),
-    things: b.things.map((q) => ({ ...q, name: (me.B.bag.list.find((v) => v.id === q.id) || q).name || '图' })),
+    get things() { return b.things.map((q) => ({ ...q, name: (me.B.bag.list.find((v) => v.id === q.id) || q).name || '图' })); },
     async lift(id) { const q = me.B.bag.list.find((v) => v.id === id); if (!q) return b.lift(id); return { canvas: q.big(Math.min(1000 / q.w, MAX_SIDE / Math.max(q.w, q.h))), w: q.w, h: q.h }; },
     get level() { return save; }, set level(n) { save = n; }, pace: pacer({ ...THRIFT, get: () => save, set: (n) => { save = n; } }),
     off() { if (me.calm) me.calm.off(); front.off(); if (card) card.off(); b.off(); },

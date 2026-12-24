@@ -17,11 +17,11 @@ const TITLE = 260;   // 照片落上去以前这么久，标题先出来
    tail() 盖章和清点中间有几个跨页，grow() 多了一个（只在 open 的时候叫）
    on.frame() 画出第一格了  on.button(字) 出、收按钮  on.title(字 | null)  on.wallet() 票夹那一页的标题和按钮该出来了  on.feel(名字)  on.done() 演完了，停在最后一格
    gate() 能回票夹了没有，不给就一直能；on.wait(真假) 停在封面上等着、放行了
-   on.page(i, 停稳了没有) 摊开的是第几个跨页，没有就不叫  on.hush() 停下来等人、手里没有纸  on.shut() 开始合上  on.time({name, from, to, worst}) 动的一段从第几毫秒到第几毫秒、最长一格 */
+   on.down() 手里那样贴回去了  on.page(i, 停稳了没有) 摊开的是第几个跨页，没有就不叫  on.hush() 停下来等人、手里没有纸  on.shut() 开始合上  on.time({name, from, to, worst}) 动的一段从第几毫秒到第几毫秒、最长一格 */
 function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () => 0, open = false }) {
   const steps = seen ? SEEN : still ? SHORT : STEPS, s = { i: 0, t: 0, clock: 0, hold: false, ...(seen ? { clock: T.from.home, hold: true } : null), ...at };
   const stock = createStock(book, () => { hand.touch(); fresh = true; }, tail, open), hand = createHand({ Z: book.Z, F: book.F, stiff, still, land: () => on.feel('snap'), out: () => press(), n: book.sheets || 0, m: tail(), ready: stock.ready });
-  let raf = 0, last = 0, tick = 0, idle = false, fresh = false, off = false, over = false, shown = false, quiet = 0, held = false, btn = null, title, mark = null, page = '', touched = false, past = false, spent = false, idle0 = 0, fall = still ? Infinity : 0; const STAMPED = book.sheets || 0; // fall：清点的东西落到第几毫秒了，0 是还没翻到过
+  let raf = 0, last = 0, tick = 0, idle = false, fresh = false, off = false, over = false, shown = false, quiet = 0, held = false, btn = null, title, mark = null, page = '', touched = false, past = false, spent = false, idle0 = 0, fall = still ? Infinity : 0, up = null; const STAMPED = book.sheets || 0; // fall：清点的东西落到第几毫秒了，0 是还没翻到过
 
   // 手翻那一段没有自己的长短，停住就是
   const name = () => steps[s.i][0], long = () => (name() === 'tally' ? 0 : open && name() === 'home' ? (still ? book.ms.home / 2 : T.home.wait) : book.ms[name()]), rest = () => ({ at: hand.at, items: fall }), turning = () => s.hold && name() === 'tally';
@@ -50,7 +50,7 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () =
     }
   }
   // 前面那几页只在停着的时候备：等盖章、等着翻。在演、手里拿着纸都不备
-  const calm = () => !off && s.hold && !hand.busy && !hand.held, keep = () => { if (!calm()) return; if (turning()) stock.tick(hand.at, hand.side); else stock.tick(STAMPED, 1, 2); if (on.hush) on.hush(); };
+  const calm = () => !off && !up && s.hold && !hand.busy && !hand.held, keep = () => { if (!calm()) return; if (turning()) stock.tick(hand.at, hand.side); else stock.tick(STAMPED, 1, 2); if (on.hush) on.hush(); };
   function draw() { if (turning()) book.shot({ ...hand.pose(), clock: s.clock, items: fall }); else if (name() === 'home') book.scene('home', s.t, s.clock, rest()); else book.scene(name(), s.t, s.clock); }
   const falling = () => fall > 0 && fall < Infinity;
   // 停着的时候：头一回停在清点那一页，东西才落；停在盖章那一页没人碰，纸角掀一下
@@ -66,6 +66,7 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () =
   function frame() {
     raf = 0; if (off) return;
     const now = clock.now(), gap = now - last, ms = Math.min(FRAME, gap); last = now; tick += 1;
+    if (up) { const { h, then } = up; if (!h.frame(gap)) { up = null; hand.touch(); idle = !!book.calm; fresh = true; if (then) then(); if (on.down) on.down(); } raf = clock.raf(frame); return; } // 手里拿着一样：书停着，归 hold.js 画
     walk(shown ? ms : 0);
     if (turning()) look(ms);
     const go = turning() ? hand.frame(ms) || falling() : !s.hold || still || tick % 3 === 0 || !shown; // 停着等的时候只有桌面在动
@@ -81,11 +82,14 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () =
   const run = () => { if (raf || off) return; last = clock.now(); raf = clock.raf(frame); };
   const next = () => { s.hold = false; s.i += 1; s.t = 0; say(''); if (name() === 'home' && on.shut) on.shut(); };
   // 按钮，或者停在最后一页还往上划。连点只算一下。看过的那本由外面的返回来叫
-  function press() { if (!s.hold || off) return; if (name() !== 'tally') { next(); return; } touched = true; hand.leave(() => { if (s.hold) next(); }); }
+  function press() { if (!s.hold || off) return; if (up) { up.then = press; up.h.close(); return; } if (name() !== 'tally') { next(); return; } touched = true; hand.leave(() => { if (s.hold) next(); }); }
 
   return {
     run,
     // 切后台：停在这一刻，手里的放下
+    // 拿起一样来看：h 是 hold.js 的。停稳了才行。book() 把那一样揭走以后的书画一格
+    get idle() { return !off && !up && turning() && hand.still && !falling(); },
+    hold(make, id) { if (book.calm) book.calm(null); up = { h: make(() => book.shot({ ...hand.pose(), clock: s.clock, items: fall, hide: id })), then: null }; }, get holding() { return up && up.h; },
     pause() { hand.up(0, 0, true); if (raf) clock.caf(raf); raf = 0; },
     press,
     // 路线卡到了还能不能插进书里：盖章那一页还没翻过去、手里没拿着纸
@@ -93,14 +97,14 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () =
     grow() { hand.grow(); fresh = true; },
     // 点画面：还在演就跳到下一个要按的地方，等着按的时候点别处不算
     tap() { if (s.hold || held || off || !shown) return false; const to = steps.findIndex((q, i) => i >= s.i && (q[1] || i === steps.length - 1)); s.i = to; s.t = 0; s.t = shut() ? stop() : Math.max(0, long() - .4); quiet = clock.now() + QUIET; return true; },
-    down(x, y, t) { if (turning() && clock.now() > quiet) { touched = true; hand.down(x, y, t); } },
+    down(x, y, t) { if (!up && turning() && clock.now() > quiet) { touched = true; hand.down(x, y, t); } },
     move(x, y, t) { hand.move(x, y, t); },
     up(y, t, cut) { hand.up(y, t, cut); },
     // 现在走到哪了，显卡丢了重备一本从这里接
     get place() { return { ...s }; },
     hand, stock,
     get calm() { return calm(); },
-    off() { off = true; stock.off(); if (raf) clock.caf(raf); raf = 0; },
+    off() { off = true; if (up) up.h.end(); up = null; stock.off(); if (raf) clock.caf(raf); raf = 0; },
   };
 }
 

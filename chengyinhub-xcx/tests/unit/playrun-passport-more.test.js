@@ -35,3 +35,37 @@ test('「回到路线」自己在下面一排；别的几颗并成上面一排�
   const x = fs.readFileSync(path.join(P, 'index.wxml'), 'utf8'), js = fs.readFileSync(path.join(P, 'index.js'), 'utf8');
   assert.match(x, /wx:if="\{\{!pair && row\}\}" class="rp__pair">[\s\S]*item\.type !== 'route'/); assert.match(x, /pair \|\| row \? item\.type === 'route' : true/); assert.match(js, /row: \(actions \|\| \[\]\)\.length > 2 && actions\.some/);
 });
+
+/* ---------- 拿起来看 ---------- */
+const Kit = require(path.join(P, 'kit.js')), pick = require(path.join(P, 'pick.js')), { createHold, UP, DOWN } = require(path.join(P, 'hold.js')), S = require('../playrun/passport-samples.js');
+const Z = Kit.measure(390, 844), F = Kit.fit(Z, Kit.FOOT), stage = (name, at, things = []) => { const o = S.open(name, () => ({ width: 40, height: 30 })), n = o.pages.length; return { look: 'paper', book: { Z, F, sheets: n, things }, content: o, trip: o.trip, pet: '阿蓬', at: at === 'n' ? n : at === 'end' ? n + 1 + o.tail.length : at, end: n + 1 + o.tail.length, sw: 390, sh: 844 }; };
+const back = (o, id) => pick.list(o).find((q) => q.id === id).facts.filter(Boolean);
+test('背面只写真有的：章和照片是那一站那一刻；没有时刻就不写；没拾到的拿不起来', () => {
+  const o = stage('补齐', 'n', [{ id: 'photo-0', x: -90, y: 60, w: 100, h: 120, up: 1 }, { id: 'sticker', x: 90, y: 60, w: 90, h: 100, up: 1, z: 2 }]);
+  assert.deepEqual(back(o, 'seal'), ['唱片行', '2026.12.23 14:35', '最后一站盖的']); assert.deepEqual(back(o, 'photo-0'), ['旧书店', '2026.12.23 13:10', '自己拍的']); assert.deepEqual(back(o, 'sticker'), ['阿蓬', '最后一件失物']);
+  assert.deepEqual(back(stage('全无', 'n'), 'seal'), ['河边长椅', '最后一站盖的'], '没有时刻却写了');
+  const bag = stage('补齐', 'end', [{ id: 'item-0', name: '旧雨伞' }, { id: 'item-4', name: '' }, { id: 'miss-5', name: '' }, { id: 'die-1', name: '' }, { id: 'die-9' }, { id: 'trip' }].map((q) => ({ x: 0, y: 0, w: 40, h: 40, up: 1, ...q }))), got = pick.list(bag); assert.deepEqual(got.map((q) => q.id), ['item-0', 'die-1']);
+  assert.deepEqual(back(bag, 'item-0'), ['旧雨伞', '路上得到的']); assert.deepEqual(back(bag, 'die-1'), ['7 点', '路上掷的', '最后一件失物', '2026.12.23']);
+  for (const name of S.names) for (let at = 0; at <= 8; at += 1) pick.list(stage(name, at)).forEach((q) => assert.doesNotMatch(q.facts.join(), /undefined|null|NaN/));
+});
+test('开了掷骰的东西写在哪一站捡的；没开的不知道就不写', () => {
+  const data = { ...DATA, nodes: [{ name: '1 · 旧书店', done: true, doneAt: Date.UTC(2026, 11, 23, 5, 10) }], themeBag: { items: [{ id: 'run:1', name: '热茶', from: '1 · 旧书店' }, { id: 'x', name: '伞', from: '不认得的来路' }], clues: [] } }, trip = M.passport(RUN, playOf(data, RUN)); assert.deepEqual(trip.items.map((q) => q.at), ['旧书店', undefined]);
+  const o = { ...stage('一站', 'end', [0, 1].map((i) => ({ id: `item-${i}`, name: trip.items[i].name, x: 0, y: 0, w: 9, h: 9 }))), content: M.contents(trip), trip }; assert.deepEqual([back(o, 'item-0'), back(o, 'item-1')], [['热茶', '旧书店', '2026.12.23 13:10', '路上得到的'], ['伞', '路上得到的']]);
+});
+test('点得中：正中归它，挨着的归近的、压在上面的先算，小的也有 44 见方', () => {
+  const o = stage('补齐', 'n', [{ id: 'photo-0', x: 60, y: 60, w: 120, h: 120, up: 1, z: 0 }, { id: 'sticker', x: 80, y: 50, w: 10, h: 10, up: 1, z: 2 }]), at = pick.place(o, { up: true, x: 80, y: 50, w: 10, h: 10 });
+  assert.equal(pick.pick(o, at.x + 18, at.y).id, 'sticker'); assert.equal(pick.pick(o, 195, 5), null); const s = pick.place(o, pick.list(o)[0]); assert.equal(pick.pick(o, s.x, s.y).id, 'seal');
+});
+/** 只记画了什么的显卡 */
+const rig = (still) => { const log = [], G = { lend() { log.push('lend'); }, back() { log.push('back'); }, copy: () => 'under', tex: (c) => c, drop: (t) => log.push(`drop ${t}`), ready() {}, quad: (t, at, R, o) => { if (o.uM === undefined) log.at = { t, at, o }; } }, h = createHold(G, { sw: 390, sh: 844, thing: { front: 'front', back: 'rear', w: 100, h: 100 }, from: { x: 80, y: 600, w: 50, h: 50, rz: .1 }, book() { log.push('book'); }, print: { c: [1, 1, 1], a: .5 }, gloss: [0, 1], still }); let t = 0; return { h, log, run: (ms) => { let on = true, n = 0; while (n < ms && on) { on = h.frame(16); n += 16; t += 16; } return on ? 0 : n; }, get t() { return t; } }; };
+test('揭起 680 毫秒到面前，宽是屏的七成；拨一下翻到背面；点一下 520 毫秒贴回原处，借的都还了', () => {
+  const r = rig(false); r.run(16); assert.ok(Math.abs(r.log.at.at[2] - 50) < 3, '一上来就变大了'); r.run(UP + 1200); assert.ok(Math.abs(r.log.at.at[2] - 273) < 1); assert.equal(r.log.at.t, 'front');
+  r.h.down(1, 100, 300, 0); for (let i = 1; i <= 12; i += 1) r.h.move(1, 100 + i * 18, 300, i * 16); r.h.up(1, 400); r.run(3000); assert.equal(r.log.at.t, 'rear', '没翻到背面'); assert.equal(r.h.turned, true);
+  r.h.down(1, 200, 300, 500); assert.equal(r.h.up(1, 540), 'close'); const ms = r.run(2000); assert.ok(ms >= DOWN - 16 && ms <= DOWN + 40, `${ms}`); assert.equal(r.log.at.t, 'front', '放下时是背面'); assert.deepEqual(r.log.filter((s) => s !== 'book'), ['lend', 'drop under', 'drop front', 'drop rear', 'back']);
+});
+test('往下甩是放下，慢慢往下拖不是；两指放大到 4 倍为止；减弱动态直接到位、直接放回', () => {
+  const r = rig(false); r.run(1500); r.h.down(1, 200, 200, 0); for (let i = 1; i <= 6; i += 1) r.h.move(1, 200, 200 + i * 6, i * 60); assert.equal(r.h.up(1, 400), ''); assert.ok(r.h.open);
+  r.h.down(1, 150, 300, 0); r.h.down(2, 200, 300, 0); r.h.move(2, 900, 300, 16); r.run(16); assert.ok(Math.abs(r.log.at.at[2] - 273 * 4) < 2); r.h.up(1, 20); r.h.up(2, 20); assert.ok(r.h.open, '放大完松手就收走了');
+  const q = rig(false); q.run(1500); q.h.down(1, 200, 200, 0); for (let i = 1; i <= 6; i += 1) q.h.move(1, 200, 200 + i * 25, i * 16); assert.equal(q.h.up(1, 100), 'close');
+  const s = rig(true); s.run(16); assert.ok(Math.abs(s.log.at.at[2] - 273) < 1); s.h.close(); assert.equal(s.run(500), 16);
+});
