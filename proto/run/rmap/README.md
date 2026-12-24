@@ -22,5 +22,11 @@ python3 city.py <键>                               # 米制的城 <键>-city.js
 
 时间（这台电脑，4 线程，切成 8 段，含排队）：雪夜 149 秒，停电夜 295 秒，其中自己算的都是三分钟上下的处理器时间。
 
+## 朝向
+地图一律北在上：外白渡桥在上，金陵东路渡口在下，江在右。镜头在 `demo.marks.json` 的 `cam`，`az` 0 就是朝北看。`-city.json`、`-lines.json`、`-schematic.json` 的 `flip` 都是 false。
+`python3 schematic.py demo` 出护照用的简图：江、六条主街、路线。
+
 ## 欠着的
-外滩示范线 12-23 晚上换过走法（七站挪到人行道或街角，不折回，不走隧道和私人院内路）。四套底图里亮着的路、`demo-*.meta.js` 里的路线和站点还是旧走法，要重渲一遍才对得上。镜头和原点没动，重渲时不用改别的。
+外滩示范线 12-23 晚上换了走法，镜头也从朝南改成朝北。四套底图和 `demo-*.meta.js` 还是旧走法、旧朝向，页面上看到的仍是南在上，要重渲才会变：
+`for k in paper stardust survival cyber; do python3 make.py demo $k; done`
+图和 meta 是一起出的，四套要一次换完，因为高低图 `demo-z.webp` 四套共用。页面代码跟着 meta 走，不用改。
