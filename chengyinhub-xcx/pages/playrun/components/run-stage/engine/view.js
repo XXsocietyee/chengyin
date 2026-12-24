@@ -29,7 +29,7 @@ const MARK = {
   side: (r) => (r.side ? r.side.tries : ''),
   check: (r, a) => judgeSeq(r, a.stop),
   hint: (r) => r.swaps,
-  item: (r, a) => (r.items.find((i) => i.stop === a.stop) || {}).in,
+  item: (r, a) => (r.items.find((i) => i.stop === a.stop && (i.from || '') === (a.from || '')) || {}).in,
 };
 const mark = (run, job) => String(MARK[job.op] ? MARK[job.op](run, job.args) : '');
 

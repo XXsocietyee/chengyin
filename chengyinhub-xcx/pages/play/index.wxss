@@ -2751,6 +2751,9 @@ page { background: var(--cy-color-bg-page); }
 .has-seals .chfull__scroll.st-scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - 135rpx), transparent); mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - 135rpx), transparent); } /* ds-ok 渐隐遮罩，#000 只当不透明用 */
 .play--sky .chfull.is-proto.has-seals .chfull__cap { height: calc(var(--rt) + 34px); background: linear-gradient(rgba(var(--lk-bg-rgb), 1) var(--rt), rgba(var(--lk-bg-rgb), 0)); }
 /* 纸本:章名不加粗,这一章要走的几站直接写在纸上(网页 base.html:2190、run.css:75) */
+.play.look-dice.look--paper .look-tex { opacity: 1; filter: none; mix-blend-mode: normal; background: linear-gradient(155.2deg, rgba(255,240,200,0), rgba(255,240,200,.03) 50%, rgba(0,0,0,.04)); } /* ds-ok 网页 d_paper 的斜光；纸纹、朱丝栏都烘在底图里 */
+.play.look-dice.look--paper.look-palette--blue .look-tex, .play.look-dice.look--paper.look-palette--red .look-tex, .play.look-dice.look--paper.look-palette--yellow .look-tex, .play.look-dice.look--paper.look-palette--white .look-tex { background: linear-gradient(155.2deg, rgba(255,255,255,0), rgba(255,255,255,.05) 50%, rgba(0,0,0,.04)); } /* ds-ok */
+.play.look-dice .pw-glass { display: none; } /* 网页末世没有这层玻璃 */
 .play.look-dice.look--paper .chfull.is-proto .chh__k, .play.look-dice.look--paper .chfull.is-proto .chh__t { font-weight: 400; }
 .play.look-dice.look--paper.look-palette--default .chfull.is-proto .fx-story__act { background: rgba(var(--lk-ink-rgb), .11); } /* ds-ok 乌金笺是深纸，顶栏的圆钮跟着深（网页并排量的） */
 .play.look-dice .chfull.is-proto .theme-gpill { font-family: sans-serif; } /* 网页 .gpill 四套都用界面字 */

@@ -17,28 +17,44 @@ const WEB = () => {
   const rect = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return [(r.left - o.left) / k, (r.top - o.top) / k, r.width / k, r.height / k].map((v) => Math.round(v * 100) / 100) }
   const op = (e) => { let v = 1; for (; e && e !== root; e = e.parentElement) v *= Number(getComputedStyle(e).opacity); return Math.round(v * 100) / 100 }
   const sc = one('.rd'), marks = [...root.querySelectorAll('.ec-m')], me = typeof JN !== 'undefined' && JN.X(), out = me && me.out || one('.jn__out, .jnout')
-  return { sc: sc && sc.scrollTop, stage: op(sc), mark: rect(marks[marks.length - 1]), img: rect(out), ph: me && me.ph || '', hand: window.__hand || 0 }
+  return { sc: sc && sc.scrollTop, stage: op(sc), mark: rect(marks[marks.length - 1]), img: rect(one('.jn-o') || out), ph: me && me.ph || '', hand: window.__hand || 0 }
 }
 
-// 小程序这边真的在画布上拖，和网页的示范同一套走法：按下、560 毫秒拖到位、松手，等这一对判完再拖下一对
+// 两边都真的在画布上拖，同一只手：从条的 300 处按下，560 毫秒拖到那一行、往左推 40 像素贴上，停 66 毫秒松手，等这一对判完、话说完再拖下一对。
+// 网页自己的示范（quiz.js match）只拖到位，最后靠 Q.go 替玩家推上去，录像不用它。没推上去就报错，不替手点
+const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2), PUSH = 40
+async function pull(r, k, side) {
+  const [a, b] = await side.path(k), at = (u) => a.map((v, j) => v + (b[j] - v) * ease(u))
+  await side.hand('Down', at(0)); for (let j = 1; j <= 17; j += 1) { await side.hand('Move', at(j / 17)); await r.roll(STEP) } await r.roll(66); await side.hand('Up', at(1)); await r.roll(264)
+  if (!await side.on(k)) throw new Error('第 ' + (k + 1) + ' 对没推上去')
+}
 const KID = 'const sh = new Function("M", "return " + a.sh)(window.M7N), q = sh._kid(), g = q.r.m.g, D = q.data.data;'
-// 对的那几对发过几次 check/run/check
-const asks = (m) => m.srv.adv.sent.filter((x) => x[0] === 'check').length - (m.bad || 0)
 const PULL = {
   async match(m, z, r, ok) {
-    const ask = (js, a) => m.ev(([k, j, b]) => new Function('a', k + j)(b), [KID, js, Object.assign({ sh: z.SHELL }, a)])
-    const n = await ask('return D.left.length'), yes = z.DEFS.match.right.pairs
-    for (let k = 0; k < n; k += 1) {
-      const P = await ask('const id = (a.yes.find((p) => p[0] === D.left[a.k].id) || [])[1], i = D.right.findIndex((x) => a.ok ? x.id === id : x.id !== id && !D.done.pairs.some((p) => p[1] === x.id)), b = q.r.boxes(), s = b.right[i], t = b.left[a.k], y0 = q.top + s.y + s.h / 2, y1 = q.top + t.y + t.h / 2, x = s.x + s.w / 2; return { i, P: Math.abs(y1 - y0) < 8 ? [[x, y1], [x - 40, y1]] : [[x, y0], [x, y1]] }', { k, yes, ok })
-      if (r.downs[ok ? k : 0] > r.now()) await r.roll(r.downs[ok ? k : 0] - r.now())
-      const at = (u) => { const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; return P.P[0].map((v, j) => v + (P.P[1][j] - v) * e) }
-      const hand = (name, p) => ask((name === 'onMove' ? '' : 'window.__hand = ' + (name === 'onDown' ? 1 : 0) + ';') + 'q[a.name]({ changedTouches: [{ identifier: 1, clientX: a.p[0], clientY: a.p[1] }] })', { name, p })
-      await hand('onDown', at(0)); for (let j = 1; j <= 17; j += 1) { await hand('onMove', at(j / 17)); await r.roll(STEP) } await r.roll(66); await hand('onUp', at(1)); await r.roll(264)
-      if (!ok) { m.bad = 1; return }
-      if (!await ask('const R = g.R[a.k]; return !!(R.t || R.ok)', { k })) throw new Error('第 ' + (k + 1) + ' 对没拖上去')   // 只算手指拖上去的，不替它点
-      await r.roll(3500, () => ask('const h = new Function("M", "return " + a.sh)(window.M7N)._m.view().ph; return h === "read" || D.done.pairs.some((p) => p[0] === D.left[a.k].id)', { k })); await r.roll(330)
-      if (asks(m) !== k + 1) throw new Error('拖了 ' + (k + 1) + ' 对，发了 ' + asks(m) + ' 次 check')
+    const ask = (js, a) => m.ev(([k, j, b]) => new Function('a', k + j)(b), [KID, js, Object.assign({ sh: z.SHELL }, a)]), yes = z.DEFS.match.right.pairs, n0 = m.srv.adv.sent.filter((x) => x[0] === 'check').length
+    // 答错拖的是下一行该配的那条
+    const side = {
+      path: (k) => ask('const id = (a.yes.find((p) => (p[0] === D.left[a.k].id) === a.ok) || [])[1], i = D.right.findIndex((x) => x.id === id), b = q.r.boxes(), s = b.right[i], t = b.left[a.k], x = 300 + g.S.find((v) => v.i === i).x; return [[x, q.top + s.y + s.h / 2], [x - a.push, q.top + t.y + t.h / 2]]', { k, yes, ok, push: PUSH }),
+      hand: (name, p) => ask((name === 'Move' ? '' : 'window.__hand = ' + (name === 'Down' ? 1 : 0) + ';') + 'q["on" + a.name]({ changedTouches: [{ identifier: 1, clientX: a.p[0], clientY: a.p[1] }] })', { name, p }),
+      on: (k) => m.srv.adv.sent.filter((x) => x[0] === 'check').length === n0 + k + 1,   // 每推上去一对，刚好多发一次 check/run/check
     }
+    for (let k = 0; k < (ok ? yes.length : 1); k += 1) {
+      const d = (r.downs[k] || 0) - STEP; if (d > r.now()) await r.roll(d - r.now()); else if (r.downs.length && r.now() - d > STEP) console.log('第 ' + (k + 1) + ' 下比网页晚 ' + (r.now() - d) + ' 毫秒')
+      await pull(r, k, side); if (!ok) return
+      await r.roll(3500, () => ask('const h = new Function("M", "return " + a.sh)(window.M7N)._m.view().ph; return h === "read" || D.done.pairs.some((p) => p[0] === D.left[a.k].id)', { k })); await r.roll(330)
+    }
+  },
+}
+const WEBPULL = {
+  async match(w, r, ok) {
+    const ask = (js, a) => w.ev(([j, b]) => (0, eval)('(function (a) { const Q = JN.test.match, G = Q.G(), cv = G && G.x.live.querySelector("canvas");' + j + '})')(b), [js, a || {}])
+    const side = {
+      path: (k) => ask('const s = G.S.find((s) => !s.done && (s.i === a.k) === a.ok), px = (x, y) => [(x + G.ox - 195) * G.sc + 195, y * G.sc + G.top + G.oy]; return [px(300 + s.x, (s.slot + 0.5) * G.H), px(300 + s.x - a.push, (a.k + 0.5) * G.H)]', { k, ok, push: PUSH }),
+      hand: (name, p) => ask('window.__hand = a.name === "Up" ? 0 : 1; const b = document.querySelector("#ph").getBoundingClientRect(); cv.setPointerCapture = cv.releasePointerCapture = () => {}; cv.dispatchEvent(new PointerEvent("pointer" + a.name.toLowerCase(), { pointerId: 91, pointerType: "touch", isPrimary: true, bubbles: true, cancelable: true, button: 0, buttons: a.name === "Up" ? 0 : 1, clientX: b.left + a.p[0], clientY: b.top + a.p[1] }))', { name, p }),
+      on: (k) => ask('const R = G.R[a.k]; return !!(R.t || R.ok || R.off)', { k }),
+    }
+    await r.roll(495)
+    for (let k = 0; k < (ok ? 4 : 1); k += 1) { await pull(r, k, side); if (!ok) return; await r.roll(3500, () => ask('return !G || JN.X().ph === "read" || !!(G.R[a.k].ok && G.R[a.k].said)', { k })); await r.roll(330) }
   },
 }
 
@@ -51,7 +67,7 @@ function states(STATES, z) {
     return {
       downs, now: () => t,
       /** 走 ms，每 33 毫秒一帧 */
-      async roll(ms, till) { const end = t + ms; for (; t < end; t += STEP) { await x.adv(STEP); await this.shot(); if (till && await till()) return true } return !till },
+      async roll(ms, till) { const end = t + ms; while (t < end) { await x.adv(STEP); t += STEP; await this.shot(); if (till && await till()) return true } return !till },
       async shot() { if (!on) return null; const at = Object.assign({ t }, await x.read()); log.push(at); await x.png(path.join(dir, String(t).padStart(5, '0') + '.png')); return at },
       save() { if (on) fs.writeFileSync(path.join(dir, 'frames.json'), JSON.stringify(log)) }, done: () => !Object.keys(z.STOP).length || [...PART].every((c) => c <= clip[0]),
     }
@@ -65,29 +81,32 @@ function states(STATES, z) {
         await m.ev(() => { const go = Element.prototype.scrollTo; Element.prototype.scrollTo = function (o, b) { if (o && typeof o === 'object' && 'animated' in o) return go.call(this, { top: o.top, behavior: o.animated ? 'smooth' : 'instant' }); return go.apply(this, arguments) } })   // 微信的 scrollTo 用 animated，浏览器用 behavior
         await m.until('d.storyIntro.show', '出发页'); await m.tap('.st-intro__go'); await m.until("d.chapterFull && d.chapterParas.some((p) => String(p.nodeId) === '" + id + "' && /^(game|kit)$/.test(p.kind))", '读到这一站')
         await m.adv(2600, 32); if (await m.ev(() => window.M7N.self.data.chapterGate.show)) { await m.tap('.cf__go'); await m.until('!d.chapterGate.show', '翻开这一章'); await m.adv(1200, 32) }
-        await m.ev((n) => window.M7N.self._autoInline(n), id); await m.until('d.quiz.lock', '决定开题', 16000)
+        await m.ev((n) => window.M7N.self._autoInline(n), id); for (let i = 0; !await m.is('d.quiz.lock'); i += 1) { if (i > 500) throw new Error('等不到决定开题'); await m.adv(STEP, STEP) }
         let r = cam('1-进题'); await r.shot(); await r.roll(3600, async () => (await ph()) === 'play'); await r.roll(800); r.save()
         if (kind !== 'story') { r = cam('2-答错'); await (PULL[kind] ? PULL[kind](m, z, r, false) : z.give(m, kind, false)); await r.roll(3000); r.save(); if (r.done()) return; await m.adv(1200, 32) }
         r = cam('3-答对'); await (PULL[kind] ? PULL[kind](m, z, r, true) : z.give(m, kind, true)); await r.roll(9000, async () => (await ph()) === 'read'); await r.roll(1500); r.save(); if (r.done()) return
-        r = cam('4-回故事'); await m.ev((s) => { const c = new Function('M', 'return ' + s)(window.M7N); c._m.next(c._clk.now()); c._flush() }, z.SHELL); await r.shot(); await r.roll(4200); r.save()
+        r = cam('4-回故事'); await r.shot(); await m.ev((s) => { const c = new Function('M', 'return ' + s)(window.M7N); c._m.next(c._clk.now()); c._flush() }, z.SHELL); await r.roll(4200); r.save()
       },
       async web(w) {
-        await w.ev(() => { window.__hand = 0; addEventListener('pointerdown', (e) => { if (e.pointerId === 91) window.__hand = 1 }, true); addEventListener('pointerup', (e) => { if (e.pointerId === 91) window.__hand = 0 }, true) })
+        const look = process.argv[process.argv.indexOf('--look') + 1]   // 页面上的主题要到开章才换，不能从页面读
         const t0 = Date.now(), at = (x) => process.env.FILM_LOG && console.log('网页', x, Date.now() - t0); at('开了')
         await w.page.addStyleTag({ content: '.qz-f,.side,.twb,.twp{display:none!important}html,body,.stage{padding:0!important;margin:0!important;overflow:hidden!important}.fitbox{--fit:1!important;position:fixed!important;left:0;top:0;margin:0!important}.fitbox::before{display:none!important}' }); await w.page.setViewportSize({ width: 390, height: 844 })   // 示范用的手指点不进录像，小程序那边也没有
         const box = await w.box(), cam = (clip) => reel('web', '', clip, { adv: (ms) => w.page.evaluate((n) => window.__vt.adv(n, n), ms), read: () => w.ev(WEB), png: (f) => w.page.screenshot({ path: f, clip: box }) })
-        const ph = () => w.ev(() => { const x = typeof JN !== 'undefined' && JN.X(); return x ? x.ph : '' }), play = (ok) => w.ev((a) => { (window.QUIZ || (0, eval)('QUIZ')).play(a) }, ok)
+        const ph = () => w.ev(() => { const x = typeof JN !== 'undefined' && JN.X(); return x ? x.ph : '' }), play = async (r, ok) => WEBPULL[kind] ? WEBPULL[kind](w, r, ok) : w.ev((a) => { (window.QUIZ || (0, eval)('QUIZ')).play(a) }, ok)
+        await w.ev(() => { JN.seedless = () => [2, 3, 0, 1] })   // 右边那几条的先后定死，和小程序的假服务器一样（shoot.js DEFS.match）
         // 站在这一站前面：前面几站都算走过。只用示例那条路线
-        await w.ev((i) => { const [lk, pal] = [document.querySelector('#ph').dataset.look, '']; RP.set(GAMES.findIndex((g) => g.id === '9900001'), lk, pal); RP.go('snd'); for (let j = 0; j < i; j += 1) { S.stops[j].done = true; S.stops[j].result = '已完成' } S.si = i; S.ci = S.stops[i].ci; openChapter() }, z.STOP[kind] - 1)
+        await w.ev(([i, lk]) => { const pal = ''; RP.set(GAMES.findIndex((g) => g.id === '9900001'), lk, pal); RP.go('snd'); for (let j = 0; j < i; j += 1) { S.stops[j].done = true; S.stops[j].result = '已完成' } S.si = i; S.ci = S.stops[i].ci; openChapter() }, [z.STOP[kind] - 1, look])
+        if (await w.ev(() => document.querySelector('#ph').dataset.look) !== look) throw new Error('网页不是 ' + look)
         at('站好'); await w.page.evaluate(() => window.__vt.adv(1600, 320)); at('走 1600'); await w.scroll('.nx[data-i="' + (z.STOP[kind] - 1) + '"]', 480)
         // 点「到了，开始」：这一站的话先一行行出来，读完（再点一下）才开题。从那一下点算起，和小程序「决定开题」是同一刻
-        await w.tap('.nx[data-i="' + (z.STOP[kind] - 1) + '"] .nx__go'); await w.page.evaluate(() => window.__vt.adv(2000, 200)); at('滚好 ' + JSON.stringify(await w.box()))
+        await w.tap('.nx[data-i="' + (z.STOP[kind] - 1) + '"] .nx__go'); await w.page.evaluate(() => window.__vt.adv(800, 160)); await w.ev(() => { const b = [...document.querySelectorAll('#ph button')].find((x) => x.textContent === '我已经到了'); if (b) b.click() }); await w.page.evaluate(() => window.__vt.adv(2600, 130)); at('滚好 ' + JSON.stringify(await w.box()))
         let r = cam('1-进题'); await r.shot(); await w.page.evaluate(() => document.querySelector('#ph .rd').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))); await r.roll(5200, async () => (await ph()) === 'play'); await r.roll(800); r.save()
-        if (kind !== 'story') { r = cam('2-答错'); await play(false); await r.roll(3000); r.save(); if (r.done()) return; await w.until("JN.X() && JN.X().ph === 'play'", '又能玩', 9000) }
-        r = cam('3-答对'); await play(true); await r.roll(9000, async () => (await ph()) === 'read'); await r.roll(1500); r.save(); if (r.done()) return
-        r = cam('4-回故事'); await w.ev(() => JN.done()); await r.shot(); await r.roll(4200); r.save()
+        if (kind !== 'story') { r = cam('2-答错'); await play(r, false); await r.roll(3000); r.save(); if (r.done()) return; await w.until("JN.X() && JN.X().ph === 'play'", '又能玩', 9000); await w.page.evaluate(() => window.__vt.adv(1200, 32)) }
+        r = cam('3-答对'); await play(r, true); await r.roll(9000, async () => (await ph()) === 'read'); await r.roll(1500); r.save(); if (r.done()) return
+        r = cam('4-回故事'); await r.shot()
+        await w.page.evaluate(async () => { JN.done(); const im = document.querySelector('#ph .jnim'); if (im) await im.decode().catch(() => 0); await Promise.resolve(); await window.__vt.adv(1, 1) }); await r.roll(4200); r.save()   // 成品图解码是真时间：等它好了马上停住表，别让它先飞一截
       },
     }
   })
 }
-module.exports = { states }
+module.exports = { states, PULL, WEBPULL }   // 别的题的手势往这两张表里加，见 ../m7-types-a

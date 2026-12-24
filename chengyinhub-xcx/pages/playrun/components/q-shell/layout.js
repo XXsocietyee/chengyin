@@ -3,12 +3,12 @@
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const len = (s) => Array.from(String(s || '')).length;
 
-/** win {w,h,dpr,safe} chrome {contentTop,actionTop,actionRight}（utils/nav-safe-area.js） */
+/** win {w,h,dpr,safe} chrome {contentTop,actionTop,actionRight}（utils/nav-safe-area.js），mid 是胶囊的中线：返回按钮和故事页那颗（cy-back.wxss .cyb--at）落在同一处，进题、回故事时不跳 */
 function frame(win, chrome) {
   const w = win.w, h = win.h, safe = win.safe || 0, roomy = clamp((h - 568) / 276, 0, 1);
   const side = w < 350 ? 20 : 28, goBottom = Math.max(safe + 10, 20), goH = 52;
   return { w, h, dpr: Math.min(win.dpr || 1, 3), safe, side, qTop: Math.round(chrome.contentTop + 2 + roomy * 17), qMax: Math.round(h * 0.3),
-    headTop: chrome.actionTop, tipTop: Math.min(chrome.actionTop + 20, Math.round(chrome.contentTop + 2 + roomy * 17) - 38), headRight: chrome.actionRight, goBottom, goH, goTop: h - goBottom - goH, bottom: h - Math.max(safe + 4, 16), readTop: Math.round(chrome.contentTop + 6 + roomy * 3) };
+    headTop: chrome.actionTop, rowTop: chrome.mid ? Math.round(chrome.mid) - 19 : chrome.actionTop, tipTop: Math.min(chrome.actionTop + 20, Math.round(chrome.contentTop + 2 + roomy * 17) - 38), headRight: chrome.actionRight, goBottom, goH, goTop: h - goBottom - goH, bottom: h - Math.max(safe + 4, 16), readTop: Math.round(chrome.contentTop + 6 + roomy * 3) };
 }
 /** 题面字号：短的照原型 20，越长越小，再长就在自己那一块里滚 */
 function stem(q, body, f) {

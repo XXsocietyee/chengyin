@@ -265,9 +265,10 @@ Component({
     onAct(e) { if (this._s) this._go({ type: 'act', name: e.detail.type, payload: e.detail.payload }); },
     onDone(e) { if (this._s) this._go({ type: 'done', part: e.currentTarget.dataset.part, detail: e.detail }); },
     onFeel(e) {
-      haptic.play(e.detail.name);
+      const { name, early, late } = e.detail;                      // 只有排序带：early 先震不掉心，late 补掉心不再震
+      if (!late) haptic.play(name);
       // 题里的东西真的坏掉了：掉心、抖、红边都从这一下开始
-      if (this._s && e.detail.name === 'wrong' && e.currentTarget.dataset.part === 'q-shell') this._go({ type: 'seen', what: 'wrong' });
+      if (this._s && name === 'wrong' && !early && e.currentTarget.dataset.part === 'q-shell') this._go({ type: 'seen', what: 'wrong' });
     },
     // run-feel 碰不到题，抖和让字由这里做；平时抖的是故事那一页
     onStage(e) {
