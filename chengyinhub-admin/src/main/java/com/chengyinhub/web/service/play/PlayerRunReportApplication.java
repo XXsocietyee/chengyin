@@ -17,6 +17,7 @@ import com.chengyinhub.business.service.ICmsTopicNodeService;
 import com.chengyinhub.business.service.ICmsTopicService;
 import com.chengyinhub.business.service.IPlayJourneyReadService;
 import com.chengyinhub.business.service.IPlayerNodeProgressService;
+import com.chengyinhub.business.service.support.DiceRunRules;
 import com.chengyinhub.business.service.support.NodeJourneySnapshot;
 import com.chengyinhub.business.util.PuzzleScorePolicy;
 import com.chengyinhub.common.constant.PlayMode;
@@ -303,8 +304,11 @@ public class PlayerRunReportApplication {
         if (completedRun && finishLoopProjection != null) {
             finishLoopProjection.apply(vo, memberId, topic, session, new Date());
         }
-        vo.setBook(new PlayerRunBook(playerObjectCardMapper, cmsMemberTemplateService, mediaReferences)
-                .read(memberId, topic, session, frozen, activeNodes, seen, completedRun));
+        // 护照只有掷骰的局用:没开掷骰的一次都不多查
+        if (frozen != null && DiceRunRules.frozen(frozen) != null) {
+            vo.setBook(new PlayerRunBook(playerObjectCardMapper, cmsMemberTemplateService, mediaReferences)
+                    .read(memberId, topic, session, frozen, activeNodes, seen, completedRun));
+        }
         return AjaxResult.success(vo);
     }
 

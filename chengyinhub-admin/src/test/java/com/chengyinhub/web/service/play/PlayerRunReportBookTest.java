@@ -122,6 +122,17 @@ class PlayerRunReportBookTest {
         assertEquals(PlayerRunReportVO.RUN_COMPLETED, vo.getRunState());
     }
 
+    @Test
+    void aRunWithoutDiceHasNoBookAndReadsNothingMore() throws Exception {
+        TopicRouteSession run = run(77L, TopicRouteSession.STATUS_COMPLETED, "{}", backpack("stub"));
+        for (String snapshot : new String[] {snapshot(THEME).toString(), "{\"journeyRules\":{\"diceRun\":{\"enabled\":false}}}"}) {
+            run.setConfigSnapshotJson(snapshot);
+            current(run);
+            assertNull(report(null).getBook());
+        }
+        verify(cards, never()).selectByMember(any(), any(), anyInt(), anyInt());
+    }
+
     // ---- 步数 ----
 
     @Test
@@ -327,7 +338,9 @@ class PlayerRunReportBookTest {
         run.setTopicId(TOPIC);
         run.setPlayInstanceId("run-" + id);
         run.setStatus(status);
-        run.setConfigSnapshotJson(snapshot);
+        ObjectNode frozen = (ObjectNode) JSON.readTree(snapshot);
+        frozen.withObject("/journeyRules/diceRun").put("enabled", true);   // 护照只有掷骰的局有
+        run.setConfigSnapshotJson(frozen.toString());
         run.setStateJson(JSON.writeValueAsString(state));
         done("run-" + id, 1L);
         return run;
