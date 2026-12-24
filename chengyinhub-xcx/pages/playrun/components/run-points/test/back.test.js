@@ -10,7 +10,7 @@ const WHEN = {
 };
 for (const [name, [walk, want]] of Object.entries(WHEN)) for (const reduced of [false, true]) test(name + (reduced ? '（减弱动态）' : '') + '：收一次，拨到哪还在哪', async () => {
   const w = world(); try {
-    const m = w.mount(DIR, { show: true, run: R, reduced, data: {} }); await walk(w, m); const v = want || nums(m), sent = m.of('act').filter(a => a.type === 'points').length;
+    const m = w.mount(DIR, { show: true, run: R, reduced, data: {} }); await walk(w, m); const v = want || Object.values(m.c._flow.value), sent = m.of('act').filter(a => a.type === 'points').length;
     if (!want) A.notDeepEqual(v, [4, 6, 4]); A.equal(m.data.on, true); m.set({ data: { back: true } }); A.equal(m.data.back, true); const kept = m.of('act').filter(a => a.type === 'keep'); A.equal(kept.length, 1); A.deepEqual(['hp', 'sta', 'luck'].map(k => kept[0].payload.state[k]), v); const k = m.c.events.length;
     m.set({ data: { back: true, focus: 'watch' } }); m.set({ geo: null }); m.call('onMove', touch(300)); m.call('onUp'); m.call('onGo'); add(m, 'luck'); m.call('onHurry'); m.call('fail'); m.set({ run: STATES['交上去了'].run });   // 再按、再点、回执到了
     await w.T.go(reduced ? 120 : 500); A.equal(m.data.on, true, '淡完以前还在'); await w.T.go(180); A.equal(m.data.on, false); await w.T.go(9000); A.equal(m.c.events.length, k, '收的时候不再报'); A.deepEqual(w.left(), NONE); m.detach();

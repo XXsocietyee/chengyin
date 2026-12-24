@@ -757,7 +757,7 @@ function mountStage(rt, user, opts = {}) {
   return { stage, kids, out, wait, tap };
 }
 
-test('接线：真的 index.js 走到分点；断网提示；出错换静态画面；拆掉不留东西', async () => {
+test('接线：真的 index.js 走到分点；断网等满 35 秒才提示；出错换静态画面；拆掉不留东西', async (t) => {
   const rt = runtime();
   try {
     rt.storage.play_reduced_motion = true;
@@ -771,7 +771,13 @@ test('接线：真的 index.js 走到分点；断网提示；出错换静态画�
     let fails = 0;
     q.kids['run-duel'].fail = (why) => { assert.equal(why, 'net'); fails += 1; };
     down = true;
-    await q.tap('run-duel');
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const pass = async (n) => { for (let i = 0; i < n; i += 1) { t.mock.timers.tick(1000); for (let k = 0; k < 30; k += 1) await null; } };
+    q.tap('run-duel');
+    await pass(33);
+    assert.deepEqual([fails, q.stage.data.notice], [0, null]);
+    await pass(3);
+    t.mock.timers.reset();
     assert.equal(fails, 1);
     assert.equal(q.stage.data.notice.text, '断网了');
     down = false;

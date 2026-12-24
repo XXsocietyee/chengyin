@@ -44,8 +44,11 @@ function createSim({ lay, hits, seed, on }) {
   const live = () => tilt && tstill < 1600
   const pull = () => (live() ? clamp(0.55 + tilt.y * 0.6, -0.6, 1) : 1)
 
+  /** 撞满了，等服务器：球就地按住，一点不动 */
+  function hold(dt, now) { wind = 0; S.aim = null; b.vx = b.vy = 0; b.sq = b.sq > 0.02 ? b.sq * Math.exp(-dt * 11) : 0; S.trail.shift(); fade(dt, now) }
   function step(dt) {
     const now = (S.now += dt * 1000), ground = b.y > Y1 - R - 2; tstill += dt * 1000
+    if (S.over) return hold(dt, now)
     if (wind) { b.vx *= Math.exp(-dt * 12); b.vy *= Math.exp(-dt * 12); b.sq = Math.min(0.3, b.sq + dt * 1.6); b.sa = Math.atan2(S.aim.y - b.y, S.aim.x - b.x); if (now >= wind) { const q = S.aim; wind = 0; S.aim = null; if (q.n < hits) shoot(q, 0, b.y > q.y ? 26 : -8, 0.42, G * pull()) } }
     else {
       b.vx += (live() ? tilt.x * 900 : ground ? clamp(P.x - 30 - b.x, -1, 1) * 420 : 0) * dt
@@ -58,7 +61,7 @@ function createSim({ lay, hits, seed, on }) {
     }
     const air = Math.exp(-dt * 0.16); b.vx *= ground ? Math.exp(-dt * 0.5) : air; b.vy *= air
     const N = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 9))
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < N && !S.over; i++) {
       b.x += b.vx * dt / N; b.y += b.vy * dt / N
       let v = 0, nx = 0, ny = 0
       if (b.x < X0 + R) { b.x = X0 + R; v = -b.vx; b.vx = Math.abs(b.vx) * 0.76; nx = 1 } else if (b.x > X1 - R) { b.x = X1 - R; v = b.vx; b.vx = -Math.abs(b.vx) * 0.76; nx = -1 }
@@ -87,11 +90,15 @@ function createSim({ lay, hits, seed, on }) {
     b.r += b.vx * dt / R; if (!wind) b.sq *= Math.exp(-dt * 11)
     // 停住 2.4 秒，宠物来一脚
     if (!S.over && !wind && Math.hypot(b.vx, b.vy) < 30) { idle += dt; if (idle > 2.4) kick() } else idle = 0
+    if ((half ^= 1)) { S.trail.push([b.x, b.y, id++ % 997]); if (S.trail.length > 16) S.trail.shift() }
+    fade(dt, now)
+  }
+  /** 空心慢慢满、满了飞上去；撞出来的圈散开 */
+  function fade(dt, now) {
     T.forEach((q, i) => {
       q.t += dt; q.u += (q.n / hits - q.u) * (1 - Math.exp(-dt * 10)); q.p *= Math.exp(-dt * 5)
       if (q.full && now > q.full && !q.gone) { q.f = Math.min(1, q.f + dt / 0.46); if (q.f >= 1) { q.gone = now; say('gone', { i }); if (T.every((x) => x.gone)) say('full', {}) } }
     })
-    if ((half ^= 1)) { S.trail.push([b.x, b.y, id++ % 997]); if (S.trail.length > 16) S.trail.shift() }
     S.rings.forEach((r) => { r.t += dt / 0.36 }); while (S.rings[0] && S.rings[0].t >= 1) S.rings.shift()
   }
   Object.assign(S, {
