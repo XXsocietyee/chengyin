@@ -4,6 +4,7 @@
   "backgroundColor": "#000000",
   "usingComponents": {
     "cy-error": "/components/cy/error/index",
+    "backdrop": "../components/run-ground/backdrop/index",
     "run-stage": "../components/run-stage/index"
   }
 }
