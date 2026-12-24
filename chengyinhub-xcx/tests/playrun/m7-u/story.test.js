@@ -45,8 +45,8 @@ test('L2-107 开了掷骰写「第一章」，没开一字不差', () => {
   assert.deepEqual([0, 1, 9, 10].map((i) => dice.no(i, true)), ['第一章', '第二章', '第十章', '第11章']); assert.deepEqual([0, 9].map((i) => dice.no(i)), ['第 1 章', '第 10 章'])
 })
 
-test('L2-020、L2-116 「已完成」一半透明；章首清单不垫卡，只管开了掷骰的纸本', () => {
-  assert.match(read('pages/playrun/components/story-echo/index.wxss'), /\.ec__k \{[^}]*opacity: \.5;/)
+test('L2-020、L2-116 「已完成」和正文一样深浅；章首清单不垫卡，只管开了掷骰的纸本', () => {
+  assert.match(read('pages/playrun/components/story-echo/index.wxss'), /\.ec__k \{[^}]*opacity: \.86;/)
   const css = read('pages/play/index.wxss'); assert.match(css, /\.play\.look-dice\.look--paper \.chfull\.is-proto \.ch-route \{ padding: 0; border-radius: 0; background: none; box-shadow: none; \}/); assert.match(css, /\n\.play\.look--paper \.chfull\.is-proto \.ch-route \{ padding: 28rpx/)
 })
 

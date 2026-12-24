@@ -2527,6 +2527,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look-dice .chfull.is-proto .ch-route__k, .play.look-dice .chfull.is-proto .ch-route__i:not(.is-now), .play.look-dice .chfull .nxd__k, .play.look-dice .chfull .nxd__lk, .play.look-dice .chfull .chprior__fold, .play.look-dice .chfull .chprior__who { color: rgba(var(--lk-ink-rgb), .86); } /* 站名、已完成：和正文一样深浅才够 7:1 */
 .play.look-dice.look--paper .chfull.is-proto .ch-route__k, .play.look-dice.look--paper .chfull.is-proto .ch-route__i, .play.look-dice.look--paper .chfull .nxd__k, .play.look-dice.look--paper .chfull .nxd__lk, .play.look-dice.look--paper .chfull .chprior__fold, .play.look-dice.look--paper .chfull .chprior__who { color: var(--lk-ink); }
 .play.look-dice .chfull__fsentry-title { color: var(--lk-ink); } /* 站名没有底托了：写死的白字在浅色外观上看不见 */
+.play.look-dice .ch-li > .nxd { margin-top: 0 !important; } /* 章末「去下一站」那一行：离正文近一点，盖过行内写的 */
 .dplain { margin: var(--cy-space-6) 0; }
 .dplain__n { margin: 0 var(--cy-space-6) var(--cy-space-4); font-size: var(--cy-type-data-2xl); line-height: 1.2; }
 .chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */

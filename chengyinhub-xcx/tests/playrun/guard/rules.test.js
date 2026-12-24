@@ -121,7 +121,7 @@ const L = []; (function go(list, up) { list.forEach((n) => { if (!n.tag) return;
 const has = (n, c) => layers.bare(n.attrs.class).split(/\s+/).includes(c), named = (c) => L.filter((x) => has(x.n, c));
 const fixed = (n) => last(layers.declOf(n, PCSS), 'position') === 'fixed';
 test('故事页里掷骰的层：名单上的都在，新加的层要写进名单', () => {
-  const list = ROOT.concat(TOP, IN, FLOW), all = new Set(L.flatMap((x) => layers.bare(x.n.attrs.class).split(/\s+/)).filter((c) => /^dice-/.test(c)));
+  const list = ROOT.concat(TOP, IN, FLOW), all = new Set(L.flatMap((x) => layers.bare(x.n.attrs.class).split(/\s+/).concat((String(x.n.attrs.class || '').match(/'dice-[\w-]+'/g) || []).map((c) => c.slice(1, -1)))).filter((c) => /^dice-/.test(c)));   // 写在条件里的也算
   assert.deepEqual([...all].sort(), list.concat('dice-ic').sort());   // 最后一个是里面的小图，不是层
 });
 test('故事页里掷骰的层：里面的东西不会被裁没', () => {
