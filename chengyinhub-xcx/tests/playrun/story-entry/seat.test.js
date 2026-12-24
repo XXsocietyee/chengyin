@@ -72,10 +72,27 @@ test('手机上开题不叫滚：列表锁着时一叫滚就归零、翻回第�
   }
 })
 test('正文自己滚：手机上列表锁着就先放开、滚完再锁回；没锁、开发者工具、没开掷骰的直接滚；没有别的地方绕过它', (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] }); const { _storyTo } = require('../../../pages/play/utils/story-tail.js').methods(), locked = (d) => !(d.dice.slip || !d.dice.lock && !(d.quiz.lock && d.playKit.quiz && d.playKit.show))
-  const run = (o) => { const log = [], p = { _storyTo, data: Object.assign({ sky: true, dice: { on: true, lock: false }, quiz: {}, playKit: {} }, o), setData(x, cb) { if ('dice.slip' in x) this.data.dice.slip = x['dice.slip']; if (cb) cb() } }; p._storyTo({ scrollTo: (a) => log.push([a.top, locked(p.data)]) }, { top: 9, animated: false }); return [p, log] }
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const { _storyTo, _storySlip } = require('../../../pages/play/utils/story-tail.js').methods(), locked = (d) => !(d.dice.slip || !d.dice.lock && !(d.quiz.lock && d.playKit.quiz && d.playKit.show))
+  const run = (o) => { const log = [], p = { _storyTo, _storySlip, data: Object.assign({ sky: true, dice: { on: true, lock: false }, quiz: {}, playKit: {} }, o), setData(x, cb) { if ('dice.slip' in x) this.data.dice.slip = x['dice.slip']; if (cb) cb() } }; p._storyTo({ scrollTo: (a) => log.push([a.top, locked(p.data)]) }, { top: 9, animated: false }); return [p, log] }
   for (const o of [{ dice: { on: true, lock: true } }, { quiz: { lock: true }, playKit: { quiz: true, show: true } }]) { const [p, log] = run(o); assert.deepEqual(log, [[9, false]], '滚的那一刻没锁'); t.mock.timers.tick(100); assert.equal(locked(p.data), true, '滚完锁回') }
   for (const o of [{}, { sky: false, dice: { on: true, lock: true } }]) { const [p, log] = run(o); assert.equal(log.length, 1); assert.equal(p.data.dice.slip, undefined) }
   for (const f of ['quiz.js', 'reading.js']) assert.equal((read('pages/playrun/story/' + f).match(/[^.\w]node\.scrollTo\(\{|box\.node\.scrollTo\(\{|_quizBox\.scrollTo\(\{/g) || []).length, f === 'quiz.js' ? 1 : 0, f + '：手机上不走的那一处除外')
   assert.match(read('pages/play/index.wxml'), /scroll-y="\{\{dice\.slip \|\| !dice\.lock/)
+})
+
+test('掷完接着讲结局：新章落稳以前正文藏着，不露第一章；章名开始演、章名在屏上、满 1.2 秒，哪个先到就露', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e6 }); const fs = require('node:fs'), path = require('node:path'), read = (p) => fs.readFileSync(path.join(__dirname, '../../..', p), 'utf8')
+  assert.match(read('pages/play/index.wxml'), /class="chfull__scroll[^>]*dice\.hush \? ';opacity:0'/); const run = read('pages/play/utils/dice-run.js'), tale = run.slice(run.indexOf('  _diceTale(o) {'), run.indexOf('  _diceHush(t0) {')); assert.ok(tale.indexOf('hush: true') < tale.indexOf('if (stand) stand()'), '先藏再立起来')
+  const { _diceHush } = require('../../../pages/play/utils/dice-run.js').methods(() => Promise.resolve({}), {})
+  const go = (o, head) => { const p = { _diceHush, data: Object.assign({ sky: true, dice: { on: true, hush: true, h: 800 }, chapter: { ending: true }, chapterGate: { show: false }, chEnter: '' }, o), _diceSet(x) { Object.assign(this.data.dice, x) }, createSelectorQuery: () => ({ select: () => ({ boundingClientRect: () => ({ exec: (f) => { const y = head(); if (y != null) f([{ top: y }]) } }) }) }) }; p._diceHush(Date.now()); return p }
+  let y = null; const land = go({}, () => y); t.mock.timers.tick(400); assert.equal(land.data.dice.hush, true, '还没落稳就露了'); y = -900; t.mock.timers.tick(120); assert.equal(land.data.dice.hush, true, '章名还在屏外就露了'); y = 220; t.mock.timers.tick(120); assert.equal(land.data.dice.hush, false)
+  const old = go({ chapter: {} }, () => 200); t.mock.timers.tick(300); assert.equal(old.data.dice.hush, true, '旧章的章名不算'); old.data.chEnter = 'in'; t.mock.timers.tick(60); assert.equal(old.data.dice.hush, false)
+  const lost = go({}, () => null); t.mock.timers.tick(1100); assert.equal(lost.data.dice.hush, true); t.mock.timers.tick(200); assert.equal(lost.data.dice.hush, false, '一直藏着')
+})
+
+test('锁着时落到新章名：先放开再对准，对完锁回；没开掷骰的照原来', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e6 }); const { _storySlip } = require('../../../pages/play/utils/story-tail.js').methods(), { _landCurrent } = require('../../../pages/play/utils/story-continuous.js').methods
+  const run = (dice, slip) => { const log = [], p = { _landCurrent, data: { sky: true, dice, quiz: {}, playKit: {}, chapter: { id: 3 }, chapterPrior: [{ id: 1 }] }, setData(x, cb) { for (const k in x) if (k === 'dice.slip') this.data.dice.slip = x[k]; else if (x[k]) log.push([x[k], !!this.data.dice.slip]); if (cb) cb() } }; if (slip) p._storySlip = _storySlip; p._landCurrent(); return [p, log] }
+  const [p, log] = run({ on: true, lock: true }, true); assert.deepEqual(log[0], ['chapter-cur', true]); p._playDisposed = true; const [q] = run({ on: true, lock: true }, true); q._storyTouchAt = Infinity; t.mock.timers.tick(700); assert.equal(q.data.dice.slip, false, '没锁回去')
+  assert.deepEqual(run({ on: false }, false)[1], [['chapter-cur', false]])
 })
