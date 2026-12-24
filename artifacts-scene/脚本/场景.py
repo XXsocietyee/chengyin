@@ -79,7 +79,7 @@ def sheet(i, x, y, s, sm=None):
     c0y = SHC[i]
     for k, (a, c, am, ln, off) in enumerate(CR[i]):
         w = N(x * 2.3, y * 2.3, k) * .004; dd = (np.cos(a) * x + np.sin(a) * (y - c0y) / (1 + .02 * c0y)) / q - c * .7 + w; al = (-np.sin(a) * x + np.cos(a) * (y - c0y)) / q - off
-        en = np.exp(-(al / ln) ** 4); z = z + cl * en * am * q * .085 * np.exp(-np.abs(dd) / .8) ; wear = np.maximum(wear, en * abs(am) * np.exp(-np.abs(dd) / (.012 + .02 * np.clip(N(al * 1.5, dd * 0 + k, 8) + .3, 0, 1))) * cl)
+        en = np.exp(-(al / ln) ** 4); z = z + cl * en * am * q * .052 * (1 - .6 * np.exp(-((x - 2.4) ** 2 + (y - 13) ** 2) / 9)) * np.exp(-np.abs(dd) / .8) ; wear = np.maximum(wear, en * abs(am) * np.exp(-np.abs(dd) / (.012 + .02 * np.clip(N(al * 1.5, dd * 0 + k, 8) + .3, 0, 1))) * cl)
     # 纸浆的疙瘩、帘纹（抄纸的竹帘压出来的细横纹）、纤维
     fb = fibres(x, y); near = ss(46, 14, y); lump = fbm(x * 3.1, y * 3.1 + j, 4, 5, .62); laid = np.sin((y + x * .06 * (i % 3 - 1) + .06 * N(x * .7, y * .7)) * 2 * np.pi / .17) * ss(24, 14, y) * (.35 if i % 2 else .8)
     fuzz = fbm(x * 21, y * 21, 3, 9, .65)
@@ -96,7 +96,7 @@ def sheet(i, x, y, s, sm=None):
     df = np.clip(fibres(-x + 1.3, y + .7) - .45, 0, 1)[..., None]; c = c * (1 - .7 * df)
     st = 0                                           # 水渍：里面淡一点，边上一圈深的，边不圆
     for (sx0, sy0, r0) in STAIN.get(i, []):
-        e = np.hypot((x - sx0), (y - sy0) * .8) - r0 * (1 + .30 * N(x * .5 / r0 * 2, y * .5 / r0 * 2, 50 + i) + .07 * N(x * 3, y * 3, 51)); st = st + .52 * np.exp(-(e / .045) ** 2) + .20 * np.exp(np.minimum(e, 0) / .35) * (e < 0); st = st - .16 * (e < 0)
+        e = np.hypot((x - sx0), (y - sy0) * .8) - r0 * (1 + .20 * N(x * .5 / r0 * 2, y * .5 / r0 * 2, 50 + i) + .02 * N(x * 3, y * 3, 51)); st = st + .15 * np.exp(-(e / .10) ** 2) + .10 * np.exp(np.minimum(e, 0) / .35) * (e < 0); st = st - .15 * ss(.10, -.25, e)
     c = c * np.clip(1 - st, .3, 1.2)[..., None] if np.ndim(st) else c
     we = np.clip(wear * (.30 + .5 * N(x * 9, y * 9, 60)) * (.6 + N(x * .9, y * .9, 61)) , 0, .45)[..., None]; c = c * (1 - we) + we * np.array([.40, .32, .23])
     cc = np.array([.86, .77, .62]) * (1 + .16 * fbm(x * 6, y * 6, 3, 70))[..., None] * (.90 + .1 * t)[..., None]; c = c * (1 - core[..., None]) + cc * core[..., None]
@@ -182,7 +182,7 @@ def lamp(name, kind, e, col, loc=(0, 0, 0), v=(0, 0, -1), **kw):
     for k, x in kw.items(): setattr(l, k, x)
     o = bpy.data.objects.new(name, l); o.location = loc; aim(o, v); sc.collection.objects.link(o); return o
 az, el = math.radians(AZ), math.radians(EL); dirv = (math.cos(az) * math.cos(el), -math.sin(az) * math.cos(el), -math.sin(el))   # 从左边来，az>0 略从后面
-key = lamp('key', 'SUN', float(A.get('key', 5.6)), (1, .70, .42), v=dirv, angle=math.radians(5.5)); key.lightgroup = 'main'
+key = lamp('key', 'SUN', float(A.get('key', 6.1)), (1, .70, .42), v=dirv, angle=math.radians(5.5)); key.lightgroup = 'main'
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.60, .72, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = float(A.get('fill', .26)); en = w.node_tree.nodes.new('ShaderNodeTexEnvironment'); en.image = bpy.data.images.load(MAT + '/studio_small_06_2k.hdr'); hs = w.node_tree.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = .18; w.node_tree.links.new(en.outputs[0], hs.inputs['Color']); w.node_tree.links.new(hs.outputs[0], w.node_tree.nodes['Background'].inputs[0]); w.lightgroup = 'main'
 fl = lamp('fill', 'AREA', float(A.get('soft', 5200)), (1, .80, .60), (-26, 34, 20), (.75, -.35, -.55), size=9); fl.lightgroup = 'main'
 bk = lamp('back', 'AREA', float(A.get('back', 120000)), (1, .66, .38), (-105, 95, 34), (.86, .5, -.02), size=30); bk.lightgroup = 'main'
@@ -203,7 +203,7 @@ if OBJ:
     px, pd = PET; k = pd / (F / S)            # 屏上一点在宠物那儿有多长
     ball(px, pd + 1.2, 80 * k, 50 * k, 2.6, 74 * k, OR); ball(px, pd + 1.2, 145 * k, 40 * k, 2.4, 45 * k, OR)
     for q in (-1, 1): ball(px + q * 27 * k, pd + 1.1, 9 * k, 22 * k, 1.5, 9 * k, OR); ball(px + q * 88 * k, pd + .8, 72 * k, 58 * k, 1.5, 24 * k, OR, q * .62)
-    ball(DIE[0] - .12, DIE[1] + .75, 1.80, 1.62, 1.7, 1.78, DK); fo = ball(FOE[0], FOE[1] + .5, 2.25, 2.35, 2.35, 2.25, DK)
+    ball(DIE[0] - .10, DIE[1] + .42, 1.74, 1.78, 1.75, 1.76, DK); fo = ball(FOE[0], FOE[1] + .5, 2.25, 2.35, 2.35, 2.25, DK)
     gm = DK.copy(); fo.data.materials[0] = gm; b_ = gm.node_tree.nodes['Principled BSDF']; b_.inputs['Emission Color'].default_value = (1, .55, .17, 1); b_.inputs['Emission Strength'].default_value = float(A.get('glow', 2.6))   # 远骰子自己发光，光照在真的起伏上
 if GRID:
     m = bpy.data.materials.new('e'); m.use_nodes = True; t = m.node_tree; e = t.nodes.new('ShaderNodeEmission'); t.links.new(e.outputs[0], t.nodes['Material Output'].inputs[0])
