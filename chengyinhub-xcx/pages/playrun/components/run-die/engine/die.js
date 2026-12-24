@@ -26,7 +26,7 @@ function makeDie(S, o) {
     if (B.p[1] < FL) { B.p[1] = FL; vel[1] = Math.max(0, vel[1]); }
     w[2] -= (vel[0] - a[0]) * .35; w[0] -= (vel[1] - a[1]) * .22; held += dt; hot += (clamp(.62 * (1 - Math.exp(-held / 1.1)) + clamp(Math.hypot(...vel) / 34, 0, 1) * .55, 0, 1) - hot) * (1 - Math.exp(-dt * 7));
   }
-  function settle(q) { mode = 'rest'; ext = null; act = null; crit = q.n === 20; B.light(true, S.reduced); return q; }
+  function settle(q) { mode = 'rest'; ext = null; act = null; crit = q.n === 20; B.light(true, S.reduced); if (crit) B.want('cr', 1, 60); return q; }
 
   const K = {
     body: B, home,
@@ -49,7 +49,7 @@ function makeDie(S, o) {
     throw(v, q) {
       if (act || off) return; still(); back = null; aim = null; held = 0; mode = 'roll'; crit = false; called = null;
       B.light(false); B.tint(null); B.tex(null); B.want('heat', .3 + hot * .5, 5); hot = 0;
-      act = createRoll(S, B, {v, field: field(V), still: S.reduced, avoid: [...others(S)].map(a => { const c = a.at(); return {x: c.x - V.W / 2, y: c.y - V.hz, r: c.r}; }), random: o.random, beat: (k, d) => { if (k === 'slow') B.want('dimN', .4, 4); if (k !== 'settle') emit(k, d); }});
+      act = createRoll(S, B, {v, field: field(V), still: S.reduced, crown: true, avoid: [...others(S)].map(a => { const c = a.at(); return {x: c.x - V.W / 2, y: c.y - V.hz, r: c.r}; }), random: o.random, beat: (k, d) => { if (k === 'slow') B.want('dimN', .4, 4); if (k !== 'settle') emit(k, d); }});
       act.tense = q && q.tense; K.last = act.log;
     },
     /* 服务器的点数到了。没扔过就先替它扔一下；同一把叫两次，回同一个结果 */
@@ -86,7 +86,7 @@ function makeDie(S, o) {
         B.clear(); if (S.reduced) return up(); W('ash', .9, 26); W('lit', .5, 20); W('fill', 0, 24); W('heat', 0, 24); W('sm', 0, 24); B.at(120, up); return;
       }
       W('ash', 0, 16); W('lw', 0, 8); W('gild', k === 'crit' || k == null ? 1 : .1, 7);
-      const t = k === 'crit' || k === true && crit ? c.crit : k === true ? c.ok : k === false ? c.no : null; B.tint(t, k === false ? 900 : 560); if (k == null) return;
+      const t = k === 'crit' || k === true && crit ? c.crit : k === true ? c.ok : k === false ? c.no : null; B.tint(t, k === false ? 900 : 560); if (t === c.crit && !S.reduced) B.U.sw = .01; if (k == null) return;
       B.kick(k ? 1 : .35); W('lit', 1, 9); W('gold', t === c.crit ? 1 : 0); W('fill', k ? .9 : .45, 5); W('heat', k ? .34 : .12, 4); W('sm', k ? .7 : .28, 4);
     },
     heat(k) { ext = k == null ? null : clamp(k, 0, 1); },

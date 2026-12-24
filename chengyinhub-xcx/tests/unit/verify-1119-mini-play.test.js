@@ -24,7 +24,7 @@ test('CG-ALL-24 玩法标题与主题数据条 keep-all + break-word,不再 anyw
 })
 
 test('CG-ALL-25 章节门开着时弹窗压在门(130)之上并用近乎不透遮罩', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   assert.match(wxml, /chapterFull && chapterGate\.show \? 'play--gate' : ''/)
   const css = read('pages/play/index.wxss')
   const mask = css.match(/\.play--gate \.mask,[^{]*\{([^}]*)\}/)
@@ -74,7 +74,7 @@ test('FE-G3 自由探索(mode 2)工具抽屉「我的权益」关抽屉回格子
 test('FE-G1 无玩法店的店卡标 perkOnly,故事流底栏同口径', () => {
   const js = read('pages/play/index.js')
   assert.match(js, /perkOnly: Number\(this\.data\.mode\) === 2 && Number\(node\.merchantId\) > 0 && !node\.hasGame && !node\.hasAdvanced,/)
-  const wxml = read('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   const bar = wxml.match(/<cy-btn variant="primary" style="flex:1" bindtap="heroEnter">\{\{([^}]+)\}\}<\/cy-btn>/)
   const vm = require('node:vm')
   assert.equal(vm.runInNewContext(bar[1], { hero: { node: { perkOnly: true, done: false, playName: '' } } }), '我已到店')
@@ -172,7 +172,7 @@ test('FE-G7/G8/G9 整个主题无玩法:隐藏已完成环、章节读数、故�
   assert.equal(perkOnlyOf(1, [shop()], null), false, '城市定向不适用')
   assert.equal(perkOnlyOf(2, [shop({ hasGame: true })], true), true, '服务端说了算')
   assert.equal(perkOnlyOf(2, [shop()], false), false)
-  const wxml = read('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   assert.match(wxml, /<view class="fx-ring" wx:elif="\{\{!perkOnlyTopic\}\}">/)
   assert.match(wxml, /\{\{perkOnlyTopic \? '' : chapterCards\.length \+ ' 章 · '\}\}\{\{merchantCount\}\} 家商家/)
   assert.match(wxml, /<text class="fx-lhd__t" wx:if="\{\{!perkOnlyTopic\}\}">探索节点<\/text>/)
@@ -206,7 +206,7 @@ test('CG-01-P2-7 证据卡回看:收本局已完成且写了文字反馈的站,�
   assert.equal(page.data.evidence.items.length, 1)
   page.closeEvidenceCards()
   assert.equal(page.data.evidence.show, false)
-  assert.match(read('pages/play/index.wxml'), /wx:if="\{\{evidenceCount > 0\}\}" bindtap="openEvidenceCards"/)
+  assert.match(require('../lib/play-wxml').playWxml(), /wx:if="\{\{evidenceCount > 0\}\}" bindtap="openEvidenceCards"/)
   // proto/sheetsA-r7:证据卡改成原型 evidence 底部卡(list-sheet,壳同工具卡),标题「N 张」、每站一行
   assert.match(read('pages/play/play-help.wxml'), /<list-sheet wx:if="\{\{evidence\.show\}\}"[^>]*kicker="证据卡" title="\{\{evidence\.count\}\} 张" rows="\{\{evidence\.rows\}\}"/)
   assert.deepEqual(page.data.evidence.rows, [{ a: '1', t: '一站', d: '门楣上的字' }])

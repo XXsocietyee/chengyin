@@ -23,4 +23,4 @@ const die = makeFilm(S, {luck}), rival = restFilm(S, {n, d, x, scale});         
 ## 单独放一颗
 `<run-die-film show look pal reduced run="{{run}}" data="{{ {at:'mid', film:{manifest, base}} }}" bind:act bind:feel bind:done />`
 
-`stub/`、`test/`、`demo.js` 不进包。
+`test/`、`demo.js` 不进包。

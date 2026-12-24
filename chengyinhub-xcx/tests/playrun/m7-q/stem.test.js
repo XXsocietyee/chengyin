@@ -36,7 +36,7 @@ test('外壳挂上了、题组件一直没出来：不当成已经画好，到�
 
 test('总控把外壳的 up、fallback 转过来就照办；支线的收题', () => {
   const { createHost } = require('../../../pages/playrun/story/host.js'), heard = [], told = []
-  const h = createHost({ set() {}, page: { who: () => null, paras: () => [], prior: () => [], chapterId: () => '', lay() {}, tell: (n, p) => told.push([n, p]), quiz: (n) => heard.push(n) } })
+  const h = createHost({ set() {}, page: { who: () => null, paras: () => [], prior: () => [], chapterId: () => '', lay() {}, up() {}, tell: (n, p) => told.push([n, p]), quiz: (n) => heard.push(n) } })
   h.quiz({ stop: 1 }); h.page('up'); h.page('fallback'); assert.deepEqual(heard, ['up', 'fallback'])
   h.view({ scene: 'story', step: '' }); h.page('up'); h.page('fallback'); assert.deepEqual(heard, ['up', 'fallback']); assert.equal(told.pop()[0], 'question-close')
 })

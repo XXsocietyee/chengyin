@@ -15,6 +15,8 @@
 | `pages/playrun/core/assets.js` | 2 | 装掷骰的字体：Skyline 页面多装一份给 Skyline 用的 | 无（同一个字体文件，普通文字和画布都用上；真机未验） | 接受 |
 | `pages/playrun/components/run-card/sky.js` | 1 | 纪念卡转起来：手势和弹簧在 UI 线程（worklet） | 无（数值与 WebView 的 `turn.wxs` 相同） | 接受 |
 | `pages/playrun/components/story-pic/index.js` | 1 | 故事图片随手指揭开：worklet | 无（同一套进度；真机未验） | 接受 |
+| `pages/playrun/components/run-stage/engine/dim.js` | 1 | 掷骰压在题上时，题面变暗：Skyline 用共享变量，WebView 用组件的 animate | 无（同一个终值和时长；真机未验） | 接受 |
+| `pages/playrun/story/reading.js` | 1 | 点停点图放大、收回：Skyline 用共享变量的弹簧 | 无（量不到、减弱动态时两边都走同一条普通过渡；真机未验） | 接受 |
 | `pages/play/utils/story-sky.js` | 1 | `skyOn()`：worklet 能用才走 Skyline 路径 | 无（判定函数本身） | 接受 |
 | `pages/play/utils/menu-open.js` | 1 | 菜单缩放弹出 | 菜单直接出现，没有缩放 | 暂接受（计划：worklet scale） |
 | `pages/play/utils/play-stage-pops.js` | 1 | 地点卡逐行入场节奏 | 卡片各行同时出现 | 暂接受 |

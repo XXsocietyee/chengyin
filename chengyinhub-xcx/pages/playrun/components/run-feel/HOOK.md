@@ -9,6 +9,7 @@
 - **掷骰画面里别给 `nova`**：那二十道光归 run-win。怕误发就给 `duel: true`，会直接回 `done`，不画也不震。
 - `stage {type:'shake', ms}` 题目自己抖一下；`{type:'dim', ms}` 题目的字先让开。组件碰不到题目，要接。
 - `feel`：`loss`、`crack`（心裂开）、`last`、`gain`、`crit`。`done {id}`。
-- 题里已经有两块画布时把 `reduced` 设成真：只动那排图标，不开画布。平时只开一块，演完就还。
+- 平时只开一块画布，演完就还。`event` 给 null 可以先挂着：剩一颗的那颗要一直跳，挂到这道题做完。
+- `quiz: true`：那一排长在题里，题抖它也抖。`under: true`：恢复球盖上来了，那一排跟着题退下去。
 - z-index 60，自己不挡点击。
 - 用了 `../run-ball/engine/shape.js` 和 `../run-open/engine/hold.js`，三个目录要一起带。

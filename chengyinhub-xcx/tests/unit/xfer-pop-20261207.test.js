@@ -189,7 +189,7 @@ test('origin.js:只用 2 秒内按下的控件当起点', () => {
 })
 
 test('游玩页:右上角「更多」角菜单换成原型 openTools 底部卡,行内容整段原样插进卡里', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   assert.ok(!wxml.includes('tools--corner'), '角菜单容器已退场')
   const open = wxml.indexOf('<tools-sheet wx:if="{{sessionToolsOpen}}" class="tsh-host {{lookClass}}"')
   const close = wxml.indexOf('</tools-sheet>')

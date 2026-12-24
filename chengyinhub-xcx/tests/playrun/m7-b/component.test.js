@@ -42,13 +42,13 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
     await b.page.waitForTimeout(500);
     const r = await b.page.evaluate(() => ({ go: !!document.querySelector('.sd__go'), ink: document.querySelectorAll('.ec__img').length, cv: document.querySelectorAll('canvas').length, last: document.querySelector('#h .sd').lastElementChild.textContent }));
     assert.deepEqual(r, { go: false, ink: 1, cv: 0, last: '你在登记簿上添了一行：阿蓬，已领走。' });
-    assert.deepEqual(await names(b), ['done']);
+    assert.deepEqual(await names(b), ['feel:cheer', 'done']);
   });
   await t.test('支线不是剧情选择，或者只有字没有题：也能收住', async () => {
     await put(b, 'story-side', 'idle'); await data(b, { state: 'done', answer: '渡口' }); await b.page.waitForTimeout(200);
-    assert.equal(await b.page.evaluate(() => document.querySelector('.ec__a').textContent), '渡口'); assert.deepEqual(await names(b), ['done']);
+    assert.equal(await b.page.evaluate(() => document.querySelector('.ec__a').textContent), '渡口'); assert.deepEqual(await names(b), ['feel:cheer', 'done']);
     await put(b, 'story-side', 'idle'); await data(b, { state: 'done' }); await b.page.waitForTimeout(200);
-    assert.equal(await b.page.evaluate(() => document.querySelectorAll('.ec').length), 0); assert.deepEqual(await names(b), ['done']);
+    assert.equal(await b.page.evaluate(() => document.querySelectorAll('.ec').length), 0); assert.deepEqual(await names(b), ['feel:cheer', 'done']);
   });
   for (const kind of ['next', 'fin']) {
     await t.test('滑到底停稳发一次 next，离开再回来才有第二次：' + kind, async () => {

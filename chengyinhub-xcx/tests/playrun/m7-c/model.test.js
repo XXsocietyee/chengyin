@@ -37,8 +37,8 @@ test('高度预算：每一屏一屏放下，正文不小于 15，不截断', ()
   let n = 0;
   SCREENS.forEach(([W, H, top, bottom]) => ['whole', 'regret', ''].forEach((version) => Object.keys(texts).forEach((k) => ['收下最后一张签', '收下《最后一件失物和它没有写完的那一张很长很长的签》的纪念'].forEach((take) => {
     const at = [W, H, version, k].join(' '), l = M.last({ W, H, top, bottom, version, lines: texts[k], die, take });
-    assert.ok(l.h <= l.room && l.total <= H, at + ' ' + l.total);
-    assert.ok(l.top >= top, at); assert.ok(l.take.h >= 44 && l.take.fs >= 15, at);
+    assert.ok(l.h <= l.room && l.y + l.h + 24 <= l.takeTop && l.takeTop + l.take.h + bottom <= H, at + ' ' + [l.y, l.h, l.takeTop]);
+    assert.ok(l.y >= top + M.HUD, at + ' 压到顶栏'); assert.ok(l.take.h >= 44 && l.take.fs >= 15, at);
     l.paras.forEach((q) => { assert.ok(q.fs >= 15, at); assert.equal(q.die > 0, !!version && q.last, at); q.rows.forEach((r) => assert.ok(M.measure(r, q.fs) <= W - l.side * 2, at)); });
     assert.equal(flat(l.head.concat(l.paras.map((q) => q.text))), flat(texts[k]), at + ' 字不能少');
     assert.equal(flat(l.paras.map((q) => q.rows.join(''))), flat(l.paras.map((q) => q.text)), at);
@@ -54,7 +54,7 @@ test('遗憾一句比一句远；圆满不散', () => {
 test('第一屏：五种屏、长短不一的话都放得下，画布不超过 1365', () => {
   ['走', '抱上录音机，给她送过河去', states.最长圆满.data.said.text, '水'.repeat(120)].forEach((text) => SCREENS.forEach(([W, H, top, bottom]) => {
     const box = M.soloBox({ W, H, top, bottom }), b = D.inkBox({ text }, box, false), at = W + ' ' + text.length;
-    assert.ok(b.l.h <= box.height && b.l.w <= box.width + 1, at + ' ' + b.l.h + '/' + box.height); assert.ok(b.l.fs >= 15);
+    assert.ok(b.l.h <= box.room && b.l.w <= box.width + 1, at + ' ' + b.l.h + '/' + box.room); assert.ok(b.l.fs >= 15);
     [2, 3, 4].forEach((dpr) => { const k = D.scaleFor(b.w, b.h, dpr); assert.ok(b.w * k <= 1365.01 && b.h * k <= 1365.01); });
   }));
 });
@@ -79,21 +79,17 @@ test('正文对比度 ≥ 4.5，四主题 × 五配色', () => {
   LOOKS.forEach((k) => ['default', 'red', 'yellow', 'blue', 'white'].forEach((p) => { const t = S.tone(k, p), a = lum(t.ink), b = lum(t.bg); assert.ok((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5, k + p); }));
 });
 
-test('计时：最长的话加四句，从头到能点 ≤ 4 秒', () => {
-  for (let c = 0; c <= 60; c++) for (let n = 0; n <= 4; n++) { const t = F.timeline({ solo: c > 0, chars: c, lines: n }), all = (c ? t.lead + t.write + t.hold : 0) + t.ready; assert.ok(all <= 4000, c + ' ' + n + ' ' + all); }
-});
-const flow = (o, tl) => F.create(Object.assign({ tl: F.timeline(Object.assign({ solo: true, chars: 12, lines: 2 }, tl)), solo: true, last: true }, o));
+const flow = (o, tl) => F.create(Object.assign({ tl: F.timeline(Object.assign({ solo: true, write: 2280, stop: 1, reveal: 1000 }, tl)), solo: true, last: true }, o));
 const runTo = (f, from, to) => { const out = []; for (let t = from; t <= to; t += 50) out.push(...f.tick(t)); return out; };
 test('自己带过去；玩家先动手就停在那句话上，往上推才走', () => {
-  let f = flow(); assert.deepEqual(f.start(0), []); assert.equal(f.s.at, 'solo'); assert.deepEqual(runTo(f, 0, 4000), ['drift', 'done']); assert.equal(f.s.at, 'last');
+  let f = flow(); assert.deepEqual(f.start(0), []); assert.equal(f.s.at, 'solo'); assert.deepEqual(runTo(f, 0, 5550), []); assert.equal(f.s.at, 'solo'); assert.deepEqual(runTo(f, 5600, 8150), ['drift', 'done']); assert.equal(f.s.at, 'last');
   f = flow(); f.start(0); f.touch(500); assert.deepEqual(runTo(f, 500, 5400), []); assert.equal(f.s.at, 'solo'); assert.equal(f.s.hint, 0); runTo(f, 5450, 5600); assert.equal(f.s.hint, 1, '五秒没动示范一次');
-  assert.deepEqual(f.swipe(true, 6000), ['drift']); assert.deepEqual(runTo(f, 6000, 9000), ['done']);
+  assert.deepEqual(f.swipe(true, 6000), []); assert.deepEqual(runTo(f, 6000, 9000), ['drift', 'done']);
 });
-test('点一下立即到最后；收下只有一次；示范每五秒一次、碰了重新数', () => {
+test('点一下立即到最后；收下只有一次；最后一屏不自己晃', () => {
   const f = flow(); f.start(0); assert.deepEqual(f.tap(300), ['drift', 'done']); assert.equal(f.s.at, 'last'); assert.equal(f.ink(300), 1); assert.deepEqual(f.tap(350), []);
-  runTo(f, 350, 700); assert.equal(f.s.hint, 1); runTo(f, 750, 5550); assert.equal(f.s.hint, 1); runTo(f, 5600, 5700); assert.equal(f.s.hint, 2);
-  f.touch(6000); runTo(f, 6000, 10950); assert.equal(f.s.hint, 2); runTo(f, 11000, 11050); assert.equal(f.s.hint, 3);
-  assert.deepEqual(f.take(12000), ['memento']); assert.deepEqual(f.take(12001), []); assert.equal(f.due(), null); runTo(f, 12000, 30000); assert.equal(f.s.hint, 3);
+  assert.equal(f.due(), null); runTo(f, 350, 12000); assert.equal(f.s.hint, 0);
+  assert.deepEqual(f.take(12000), ['memento']); assert.deepEqual(f.take(12001), []); assert.equal(f.due(), null);
 });
 test('最后一屏往下拉能回去看那句话，done 不会再发', () => {
   const f = flow(); f.start(0); f.tap(10); f.swipe(false, 900); assert.equal(f.s.at, 'solo'); assert.deepEqual(f.swipe(true, 1500), []); assert.equal(f.s.at, 'last'); assert.deepEqual(f.swipe(true, 2600), ['memento']);

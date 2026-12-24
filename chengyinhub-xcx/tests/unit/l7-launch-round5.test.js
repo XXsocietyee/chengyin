@@ -187,7 +187,7 @@ test('#4 display-label.wxs:偏好标签 / 候补 / 声音请求 / 签到状态�
 })
 
 test('#4 WXML 绑定走中文映射(play 偏好标签、候补名册、声音请求、签到、暂停原因)', () => {
-  const play = read('pages/play/index.wxml')
+  const play = require('../lib/play-wxml').playWxml()
   assert.match(play, /<wxs src="\.\.\/\.\.\/utils\/wxs\/display-label\.wxs" module="dl" \/>/)
   assert.doesNotMatch(play, /\{\{(?:item|preference\.pendingTag)\.tagCode\}\}/, 'tagCode 不能原样上屏')
   assert.equal((play.match(/dl\.prefTag\(/g) || []).length, 3)
@@ -324,7 +324,7 @@ test('#6 游客点「立即报名」先走写前登录(signup),登录后续上;�
 // ---------- #9 本局线索入口 ----------
 
 test('#9 「更多」里有本局线索入口(仅剧情会话投影启用时),点开即打开原线索半屏', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   assert.match(wxml, /<view class="drow" wx:if="\{\{gameModule\.enabled\}\}" bindtap="openGameModuleFromTools"[^>]*aria-label="本局线索"[^>]*>.*<text class="dt">本局线索<\/text>/)
   const js = read('pages/play/index.js')
   const fn = js.match(/\n  openGameModuleFromTools\(\) \{([^\n]*)\},/)
@@ -343,7 +343,7 @@ test('#9 线索半屏节点状态与队友角色不出原始代码', () => {
     'INVITED', 'ACCEPTED', 'READY', 'ACTIVE', 'PAUSED', 'CLOSED']
   for (const s of NODE_STATES) assert.doesNotMatch(dl.nodeStatus(s), /[A-Z_]{2,}|待确认/, s)
   assert.equal(dl.nodeStatus('WHAT'), '状态待确认')
-  const wxml = read('pages/play/index.wxml')
+  const wxml = require('../lib/play-wxml').playWxml()
   assert.match(wxml, /<text class="gmod__status" wx:else>\{\{dl\.nodeStatus\(item\.status\)\}\}<\/text>/)
   assert.doesNotMatch(wxml, /\{\{item\.roleCode\}\}|\{\{item\.fallback\.planCode\}\}/)
   const { normalizePlayerProjection } = require('../../pages/play/utils/player-game-module.js')
