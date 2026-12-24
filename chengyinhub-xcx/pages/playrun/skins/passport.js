@@ -3,6 +3,7 @@
 module.exports = {
   cover: '#170622', coverText: '#cfc8e6', up: '#e6ebf4', down: '#dfeaf3', text: '#1d2f8f',
   onDesk: '#f4f4f6', // 分享图最底下那条的编号，压在桌面上
+  copper: '#a86a42', // 分享图上末世那几颗骰子的旧铜，默认配色用
   blank: { stardust: ['#141f58', '#2a2a78'], survival: ['#c4ac7c', '#cdb484'], paper: ['#e6ebf4', '#dfeaf3'], cyber: ['#2b3f4c', '#263743'] }, // 还没备好时先摆的两面空纸，照那一本纸的底色
   mask: { none: '#000', red: '#f00', green: '#0f0', blue: '#00f', mix: (r, g) => `rgb(${Math.round(r)},${Math.round(g)},0)` },
   shade: (a) => `rgba(0,0,0,${a})`,

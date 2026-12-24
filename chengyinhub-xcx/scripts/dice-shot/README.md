@@ -10,7 +10,7 @@ node $D/shot.js $C/run-die --look paper --pal all --scene roll --at 0,600,1800
 node $D/shot.js $C/run-die --reduced --size 320x568 --pet mian --events  # --events 打出组件发了什么
 node $D/sheet.js /tmp/points                                             # 拼成 /tmp/points/sheet.png，行=状态 列=主题；--by pal 列=配色
 mkdir -p /tmp/proto && git archive origin/proto/dice-run | tar x -C /tmp/proto
-node $D/pair.js $C/run-card --proto /tmp/proto --go fin --wait 3000 --out /tmp/card   # 左网页右小程序，/tmp/card/pair.png
+node $D/pair.js $C/run-passport --proto /tmp/proto --go fin --wait 3000 --out /tmp/passport   # 左网页右小程序，/tmp/passport/pair.png
 ```
 
 有报错就返回 1，图照样留下。「留意」不算失败，但要看一眼。

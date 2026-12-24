@@ -52,7 +52,7 @@ const methods = {
   /** 票夹留的口信（subpackagePass/enter/wallet.js）：交接那一格的图 */
   _enterNote() {
     const g = (getApp() || {}).globalData || {}, was = g.enter
-    if (was && Date.now() - was.since < 4000) return was
+    if (was && Date.now() - was.since < 12000) return was
     if (was) g.enter = null   // 放久了的不留到下一次
     return null
   },
@@ -61,13 +61,14 @@ const methods = {
     const was = this._enterNote(), app = getApp().globalData, drop = () => { this._enterOn = false; if (this._playDisposed) return; this.setData({ enterIn: { on: false } }); this._orderDone('enter') }
     app.enter = null
     this._enterOn = this._enterFrom = true
-    this.setData({ enterIn: { on: true, cv: true, pic: was.pic, fade: 1 } })
+    this.setData({ enterIn: { on: true, cv: !was.short, short: !!was.short, pic: was.pic, tint: was.tint || '', fade: 1 } })
     require.async('../../../subpackagePass/enter/game.js').then((g) => {
       const note = g.take()
       if (this._playDisposed) return
       if (!note) { drop(); return }
       this._enter = g.create(this, { note, done: () => { this._enterOn = false; this._orderDone('enter') }, away: () => {
-        g.give(Object.assign({}, note, { home: true })); app.enter = { pic: note.pic, since: Date.now() }
+        if (note.short) { wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) }); return }   // 没演过，回票夹也不倒放
+        g.give(Object.assign({}, note, { home: true })); app.enter = { pic: note.pic, tint: note.tint, since: Date.now() }
         wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) + (this.data.topicId ? '&' : '?') + 'enterBack=1' })
       } })
     }, drop)

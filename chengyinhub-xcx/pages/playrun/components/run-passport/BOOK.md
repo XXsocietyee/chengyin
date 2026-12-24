@@ -20,6 +20,7 @@
 - `things`：页上能点的，`[{id, s 第几个跨页（0、1）, up 在上页还是下页, x, y, w, h, rz, z, name}]`，单位是页面像素，x 从正中算，y 离中缝多远。
 - `await lift(id)`：这样东西单独画大的一张 `{canvas, w, h}`，给放大用。现在还没人用。
 - `title(t)` 可能没有：清点时标题写什么，空的照旧写地名和日期。
+- 看过的再进来（`film.js` 的 `seen`）不叫 `scene`，第一帧就是 `shot`，停在跨页 0；分享图（`share.js`）另开一块画布，按 `stillScale` 再 `open` 一次、`shot` 一帧。所以 `shot` 不能靠前面演过什么。
 - `off()`：放掉显卡里的东西，叫两次没事。
 
 `open` 里要把解图、烘图、编着色器、`getImageData`、传图全做完；`scene`、`shot`、`pace` 里一样都不许有（`tests/unit/playrun-passport.test.js` 数着）。备的时候人还在看结局，要多让帧。
