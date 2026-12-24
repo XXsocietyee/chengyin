@@ -1,12 +1,13 @@
 // 护照 · 末世：一本传了很多手的临时通行证。接法见 BOOK.md。书、章、清点、时刻在 print-gl.js，这里只有它自己的纸、灯、动作和灰。
-// 从网页 book-survival.js（ca7b768c）搬来，不碰 wx
+// 从网页 book-survival.js（85bab4f3）搬来，不碰 wx。飞进来、连翻在 survival-move.js，会动的桌面在 survival-bg.js
 const { SEAL, SHOT, RAD, clamp: cl, mix: mx, smooth: sm, random, pose, fold } = require('./kit.js');
-const { pass: PASS, press: PRESS, tally: TALLY } = require('./times.js');
-const { book, seg, print: { photo, stick } } = require('./print-gl.js');
+const { pass: PASS, press: PRESS, tally: TALLY, home: HOME } = require('./times.js');
+const M = require('./survival-move.js');
+const { book, seg, lying, ticket, TOP, print: { photo, stick } } = require('./print-gl.js');
 const { PAPER, PAPER2, HOLE, CLOTH, TIN, FS } = require('./survival-gl.js');
 const P = require('./survival-paint.js');
 const { draw: seal } = require('./stamp.js');
-const { MAX_SIDE } = require('../../core/canvas.js');
+const { MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
 const tone = require('../../skins/passport-survival.js');
 
 /* ---------- 画一次的 ---------- */
@@ -55,39 +56,54 @@ async function paint(E, B, { trip, sticker }) {
   lap('照片');
 }
 
-/* ---------- 动作 ----------
-   封面先亮一下，掀，布从外沿先起来，立起来时沉一下，再翻过去，外沿慢半拍；中缝落平，外沿跟着拍下去，灰扬起来；照片、胶带、回形针一样一样按上去 */
-const UP = 400, HALF = 790, FLAT = 1100, END = 2330;  // 掀开那一段自己的钟，END 是全停稳；整段摊在 times.js 的 open 里
-const clock = (t) => cl((t - PASS.open[0]) / (PASS.open[1] - PASS.open[0])) * END;
-const sway = (s) => { const e = Math.pow(1 - cl(s / END), 1.5), w = s / 1000 * 6.28 / 1.25; return [Math.sin(w + .5) * .62 * e, Math.cos(w * .93 + 1.1) * .20 * e]; };
-const REST = { q: 1, v: 1, sweep: .36, shine: .16, rain: 0, sw: [0, 0], beam: [9, 0], ink: [1, 0, 0, 1], bend: 0, curl: 0, t: 1e9 }, BARE = [0, 0, 0, 0];
-function open(t) {
-  const s = clock(t), d = Math.max(0, s - FLAT); let q, b = 0;
-  if (s < HALF) { const u = cl((s - UP) / (HALF - UP)); q = .58 * (u < .5 ? 2 * u * u : 1 - 1.4 * (1 - u) * (1 - u) - .3 * (1 - u)); b = -20 * Math.sin(Math.PI * cl((s - UP) / 130)); } else if (s < FLAT) { const u = (s - HALF) / (FLAT - HALF); q = .58 + .42 * (.32 * u + .68 * Math.pow(u, 2.2)); } else q = 1 - .035 * Math.abs(Math.sin(d / 95 * 1.5708)) * Math.exp(-d / 90) * (d < 380 ? 1 : 0);
-  const a = mx(180, 7, q); if (s > UP + 130) b = Math.min(88 * sm(UP + 130, HALF - 40, s) * (1 - sm(FLAT - 130, FLAT + 80, s)), 176 - a);
-  const b1 = cl(s / 430);
-  return { q, v: sm(0, 1, (s - UP + 40) / (FLAT - UP)) + (d ? .016 * Math.sin(d / 38) * Math.exp(-d / 80) : 0), sw: sway(s), beam: s < 430 ? [mx(-.75, 1.15, b1), 1.25 * Math.min(1, 5 * b1, 5 * (1 - b1))] : [9, 0], bend: b * RAD, curl: b > 0 ? b : 0, t: s, ink: BARE };
+// 前面那几页不是空的：走过的每一站盖着一枚，翻过去的就是这一趟。翻得快，和屏幕一样密就够。没有站名的写第几站
+const names = (trip) => (trip.stops && trip.stops.length ? trip.stops : Array.from({ length: trip.done }, (_, i) => (i ? `第 ${i + 1} 站` : trip.from))).slice(0, -1);
+async function visas(E, B, { trip }) {
+  const { g } = E, { Z: { W, H }, make, rest, lap, seed, S } = B, L = names(trip), N = PASS.flip.length, kx = Math.min(B.k, S), w = Math.round(W * kx), h = Math.round(H * 2 * kx), R = random(seed + 63), pg = {};
+  const one = (stop, i, up, a) => {
+    const z = SEAL.r * 2 * W * (.92 + .2 * R()) * kx, n = make(z, z); seal(n, { stop, date: trip.date, route: trip.route, ink: tone.red, seed: seed + i * 7 + up });
+    const x = (up ? .70 - .36 * a + (R() - .5) * .08 : .30 + .38 * a + (R() - .5) * .08) * w, y = (up ? .5 + (R() - .5) * .16 : 1.5 + (R() - .5) * .16) * H * kx, r = (R() - .5) * .62, al = .62 + .3 * R();
+    const m = Math.ceil(z * (Math.abs(Math.cos(r)) + Math.abs(Math.sin(r)))), c = make(m, m), q = c.getContext('2d'); q.translate(m / 2, m / 2); q.rotate(r); q.drawImage(n, -z / 2, -z / 2); freeCanvas(n);
+    return { t: E.tex(c), at: [x - m / 2, y - m / 2, m, m], al };
+  };
+  for (let i = 0; i < N && L.length; i++) {
+    const put = [one(L[i % L.length], i, i % 2, i % 3 ? 1 : 0)]; if (i < L.length - N) { lap('站上的章'); await rest(); put.push(one(L[N + i], i, 1 - i % 2, i % 2)); }
+    pg[i - N] = E.into(E.blank(w, h), w, h, (to) => { E.quad(E.clean, to, [0, 0, w, h]); g.enable(g.BLEND); g.blendFuncSeparate(g.DST_COLOR, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); put.forEach((q) => E.quad(q.t, to, q.at, q.al)); }); put.forEach((q) => E.drop(q.t));
+    lap('站上的章'); await rest();
+  }
+  return pg;
 }
+
+/* ---------- 动作 ----------
+   掀的那条曲线自己的钟：UP 起掀，布从外沿先起来，立起来时沉一下，再翻过去，外沿慢半拍；FLAT 中缝落平，外沿跟着拍下去；照片、胶带、回形针一样一样按上去；提灯最后停正 */
+const UP = 400, HALF = 790, FLAT = 1100, STOP = 2560, SU = (1490 - UP) / (STOP - UP), CU = (1396 - UP) / (STOP - UP);
+const sway = (s) => { const e = Math.pow(1 - cl(s / 3500), 1.5), w = s / 1000 * 6.28 / 1.25; return [Math.sin(w + .5) * .62 * e, Math.cos(w * .93 + 1.1) * .20 * e]; };
+const REST = { q: 1, v: 1, sweep: .36, shine: .16, rain: 0, sw: [0, 0], beam: [9, 0], ink: [1, 0, 0, 1], bend: 0, curl: 0, t: 1e9 }, BARE = [0, 0, 0, 0];
+function lift(u) {
+  const s = mx(UP, STOP, u), d = Math.max(0, s - FLAT), e = 1 - sm(.75, 1, u); let q, b = 0;
+  if (s < HALF) { const n = cl((s - UP) / (HALF - UP)); q = .58 * (n < .5 ? 2 * n * n : 1 - 1.4 * (1 - n) * (1 - n) - .3 * (1 - n)); b = -20 * Math.sin(Math.PI * cl((s - UP) / 130)); } else if (s < FLAT) { const n = (s - HALF) / (FLAT - HALF); q = .58 + .42 * (.32 * n + .68 * Math.pow(n, 2.2)); } else q = 1 - .035 * Math.abs(Math.sin(d / 95 * 1.5708)) * Math.exp(-d / 90) * (d < 380 ? 1 : 0);
+  const a = mx(180, 7, q); if (s > UP + 130) b = Math.min(88 * sm(UP + 130, HALF - 40, s) * (1 - sm(FLAT - 130, FLAT + 80, s)), 176 - a);
+  return { q, v: sm(0, 1, (s - UP + 40 * cl((s - UP) / 120)) / (FLAT - UP)) + (d ? .016 * Math.sin(d / 38) * Math.exp(-d / 80) : 0), sw: sway(s).map((v) => v * e), beam: REST.beam, bend: b * RAD, curl: b > 0 ? b : 0, t: s, ink: BARE };
+}
+const open = (t, H = 220) => M.unfold(t, lift, SU, CU, H);
 // 提灯：被震一下，晃几下停住，段末正好回到原位
 const swing = (t, a, b, s) => { if (t <= a || t >= b) return [0, 0]; const u = (t - a) / (b - a), e = Math.pow(1 - u, 1.6) * sm(0, .12, u) * s, w = (t - a) / 1000 * 6.28 / .82; return [Math.sin(w) * .5 * e, Math.sin(w * .9 + .6) * .18 * e]; };
 // 盖下去：抬走那一刻墨边还是齐的，往外洇，再慢慢干
 function press(t, o, p, { Z: { W } }) {
   return { ...o, rm: 1.16 / 3, sw: swing(t, PRESS.hit, 1680, .9), ink: p < 0 ? BARE : p >= 890 ? REST.ink : [.12 + .87 * (1 - Math.pow(1 - cl((p - 60) / 640), 2)), 1 - sm(380, 890, p), Math.exp(-Math.max(0, p - 130) / 170), 1], rg: p < 0 ? 0 : SEAL.r * W * mx(1 / 3, 1.35, seg(p, 60, 360, (u) => 1 - (1 - u) * (1 - u))), mv: { ...o.mv, y: o.mv.y * 1.5, x: p > 0 ? 2.4 * Math.exp(-p / 70) * Math.sin(p / 15) : 0 } };
 }
-function tune(name, t, o, { Z: { H } }) {
-  if (name === 'tally') return { ...o, sw: swing(t, 120, CALM, .35) };
+function tune(o, H) {
   if (!(o.q < 1 && o.q > 0)) return o;
   /* 合上时软布面外沿慢半拍才跟过来；露在外面的照片边，趁甩起来那一下收掉 */ const b = -Math.min(o.a - 3, 58 * Math.sin(Math.PI * cl(1 - o.q))) * (1 - sm(120, 168, o.a));
   return { ...o, bend: b * RAD, curl: b < -1 && o.a < 100 ? 1 : 0, drop: [0, 1, 2].map(() => [0, 1 - sm(42, 78, o.a)]), leaf: { ...o.leaf, k: -b * RAD / H } };
 }
-const CALM = Math.min(1700, TALLY.ms);
 
 /* 每帧的灯：影子、折痕、墨都跟着提灯走 */
 const landed = (o, c) => cl((o.t - c.t) / 170);
 function light(o, B) {
   const { W, H } = B.Z, lx = -.78 + o.sw[0], ly = -1.05 + o.sw[1], uA = new Float32Array(8), a = mx(180, 7, o.q) * RAD + o.bend * .6;
   B.cards.filter((c) => c.print).forEach((c, i) => { const u = landed(o, c); if (u > 0) { const g = 1 + (1 - u) * .5; uA.set([c.x - W / 2 + (1 - u) * W * .06, c.y + (1 - u) * W * .10, c.w / 2 * g, c.h / 2 * g], i * 4); } });
-  return { ...(o.bend ? { uO: [Math.cos(a), Math.sin(a), sm(.62, 1, o.q), 1 - sm(.93, 1, o.q)] } : {}), uRg: o.rg == null ? 1e5 : o.rg, uRm: o.rm || 1, uBeam: o.beam, uBd: o.bend, uBk: o.curl > 0 ? 1 : 0, uInk: o.ink, uPt: B.pt, uSt: [(SEAL.x - .5) * W, SEAL.y * H, SEAL.r * W], uLamp: [lx, ly, 1.42], uS: [-lx / .78, -ly / 1.05], uA };
+  return { ...(o.bend ? { uO: [Math.cos(a), Math.sin(a), sm(.62, 1, o.q), 1 - sm(.93, 1, o.q)] } : {}), uRg: o.rg == null ? 1e5 : o.rg, uRm: o.rm || 1, uBeam: o.beam, uBd: o.bend, uBk: o.curl > 0 ? 1 : 0, uInk: o.leaves && o.low ? REST.ink : o.ink, uPt: B.pt, uSt: [(SEAL.x - .5) * W, SEAL.y * H, SEAL.r * W], uLamp: [lx, ly, 1.42], uS: [-lx / .78, -ly / 1.05], uA };
 }
 // 贴上去的一样东西：从手里落下来，拍到纸上。没到就不画
 function card(c, i, o, u, B) {
@@ -96,22 +112,51 @@ function card(c, i, o, u, B) {
   return { uFd: cl(n * 4), uV: [u.uV[0], u.uV[1], u.uV[2], u.uV[3] * s], uC: [u.uC[0] - r[0] * (s - 1), u.uC[1] - r[1] * (s - 1) + e * W * .05] };
 }
 
-/* 灰：掀到一半顿那一下，从纸的上沿抖下来一点；拍到桌上，从书的四边冲出来；章砸下来，边上也溅起一点。每一粒在哪只跟 t 有关 */
-function puffs({ Z, F, seed, spot }) {
-  const { W, H, sw, sh } = Z, ox = sw / 2, oy = sh / 2, R = random(seed + 31), out = { pass: [], press: [] }, o = open(PASS.open[0] + HALF / END * (PASS.open[1] - PASS.open[0])), Q = pose(o.v, 0, Z), z = mx(F.s0, F.s, o.v), at = [0, 1].map((i) => mx(F.shut[i], F.open[i], o.v)), a0 = mx(180, 7, o.q) * RAD + o.bend * .5;
-  for (let i = 0; i < 70; i++) { const [x, y] = Q.go(fold((R() - .5) * W * .98, H * (.94 + R() * .06), 0, a0), z), big = i < 7; out.pass.push({ t: HALF - 60 + R() * 170, x: ox + x + at[0], y: oy + y + at[1], a: Math.PI * (1.1 + R() * .8), v: 5 + R() * 24, r: big ? 22 + R() * 26 : .4 + R() * R() * 1.3, big, l: 420 + R() * 800, w: R() * 9, g: 40 + R() * 70, k: R() }); }
-  for (let i = 0; i < 190; i++) { const e = R(), q = R() * 2 - 1, big = i < 34; let x, y, a; if (e < .5) { x = q * W * .5; y = -H; a = -Math.PI / 2 + q * .7; } else if (e < .75) { x = -W * .5; y = -H * R(); a = Math.PI + (R() - .5) * 1.1; } else { x = W * .5; y = -H * R(); a = (R() - .5) * 1.1; } out.pass.push({ t: FLAT, x: ox + F.open[0] + x * F.s, y: oy + F.open[1] + y * F.s, a, v: big ? 26 : 22 + R() * R() * 120, r: big ? 30 + R() * 46 : .45 + R() * R() * 1.8, big, l: 500 + R() * 1150, w: R() * 9, g: 14 + R() * 48, k: R() }); }
-  const N = random(seed + 31); for (let i = 0; i < 60; i++) { const n = N() * 6.283, [x, y] = spot(Math.cos(n) * .36, Math.sin(n) * .36), big = i < 12; out.press.push({ t: PRESS.hit, x, y, a: n, v: big ? 26 : 18 + N() * N() * 80, r: big ? 13 + N() * 16 : .4 + N() * N() * 1.4, big, l: 300 + N() * 560, w: N() * 9, g: 8 + N() * 36, k: N() }); }
-  return out;
-}
+// 灰：章砸下来，边上溅起一点。每一粒在哪只跟 t 有关。落到桌上、合上时的灰在桌面着色器里
+function puffs({ seed, spot }) { const N = random(seed + 31), L = []; for (let i = 0; i < 60; i++) { const n = N() * 6.283, [x, y] = spot(Math.cos(n) * .36, Math.sin(n) * .36), big = i < 12; L.push({ x, y, a: n, v: big ? 26 : 18 + N() * N() * 80, r: big ? 13 + N() * 16 : .4 + N() * N() * 1.4, big, l: 300 + N() * 560, w: N() * 9, g: 8 + N() * 36, k: N() }); } return L; }
 function dust(name, t, B) {
-  if (!B.puffs) B.puffs = puffs(B);
-  const T = name === 'pass' ? clock(t) : t, L = []; if (name === 'press' && (T <= PRESS.hit || T >= PRESS.hit + 900)) return L;
-  B.puffs[name].forEach((p) => { const u = T - p.t, n = u / p.l; if (u <= 0 || n >= 1) return; const s = p.v * (1 - Math.exp(-u / 210)), f = u / 1000, a = Math.pow(1 - n, 1.4) * cl(u / 45), x = p.x + Math.cos(p.a) * s + Math.sin(f * 2.4 + p.w) * 5 * f, y = p.y + Math.sin(p.a) * s + p.g * f * f - 8 * f; L.push(p.big ? { x, y, r: p.r * (1 + n * 1.5), q: 1, a: a * .17, big: 1, hot: 0, w: 0 } : { x, y, r: p.r, q: .5 + .5 * Math.abs(Math.cos(f * 7 + p.w)), a: a * (.45 + .5 * p.k), big: 0, hot: p.k > .8 ? 1 : 0, w: p.w }); });
+  const L = [], u = t - PRESS.hit; if (name !== 'press' || u <= 0 || u >= 900) return L; if (!B.puffs) B.puffs = puffs(B);
+  B.puffs.forEach((p) => { const n = u / p.l; if (n >= 1) return; const s = p.v * (1 - Math.exp(-u / 210)), f = u / 1000, a = Math.pow(1 - n, 1.4) * cl(u / 45), x = p.x + Math.cos(p.a) * s + Math.sin(f * 2.4 + p.w) * 5 * f, y = p.y + Math.sin(p.a) * s + p.g * f * f - 8 * f; L.push(p.big ? { x, y, r: p.r * (1 + n * 1.5), q: 1, a: a * .17, big: 1, hot: 0, w: 0 } : { x, y, r: p.r, q: .5 + .5 * Math.abs(Math.cos(f * 7 + p.w)), a: a * (.45 + .5 * p.k), big: 0, hot: p.k > .8 ? 1 : 0, w: p.w }); });
   return L;
 }
 
-const when = (s) => Math.round(PASS.open[0] + s / END * (PASS.open[1] - PASS.open[0]));
-const X = { fs: FS, soft: 1, tone, SH: tone.shell, PG: tone.block, shade: tone.shade, shadeStops: tone.shadeStops, REST, paint, light, card, open, press, tune, dust, tool: P.stamper, stub: P.plaque, bag: P.pinned, calm: CALM, cues: [[when(FLAT), 'snap'], [when(1570), 'tick'], [when(1740), 'tick']] };
+// 什么时候给手感：封面掀到底，每张翻过去，照片按上去
+const press1 = (s) => Math.round(mx(PASS.rest[0], PASS.rest[1], ((s - UP) / (STOP - UP) - CU) / (1 - CU)));
+const CUES = [[PASS.cover[1] - 60, 'snap'], ...PASS.flip.map(([a, d]) => [Math.round(a + d * .92), 'tick']), [press1(1570), 'tick'], [press1(1740), 'tick']];
+const X = { fs: FS, soft: 1, tone, SH: tone.shell, PG: tone.block, shade: tone.shade, shadeStops: tone.shadeStops, REST, light, card, press, dust, tool: P.stamper, stub: P.plaque, bag: P.pinned, calm: Infinity, cues: CUES };
 
-module.exports = { open: (o) => book(o, X), at: open };
+/* 一本。书怎么画、章、灰都用 print-gl 的；这里把每一刻摆成一帧交给它：它的 pass 那一段照 X.open 给的样子画一帧，now.o 就是那一帧。
+   scene 多收一个 idle：停着等玩家按已经等了多少毫秒，背景的钟接着走；t 超过这一段的长度也算在等 */
+async function start(o) {
+  const now = { o: null, bg: {}, all: [] }, live = !o.backdrop; let E, B, pg, Z, F, title;
+  const base = await book({ ...o, backdrop: o.backdrop || (() => {}) }, { ...X, open: () => now.o,
+    async paint(e, b, q) {
+      E = e; B = b; ({ Z, F } = b); await paint(E, B, q); pg = await visas(E, B, q); title = M.title(Z, F);
+      const raw = E.draw; E.draw = (k, m, u, t) => {
+        if (k === 'desk' && live) { E.over(); raw(k, m, { ...u, ...now.bg }, E.desk); return; }
+        raw(k, m, u, k === 'page' ? sheet(u, t) : t);
+      };
+    },
+    tune(name, t, q) { if (q.lay) now.all = q.lay; return name === 'home' ? { ...tune(q, Z.H), lay: now.all } : q; },
+  });
+  // 这一面印的是哪一张：前面几页各有各的章
+  function sheet(u, t) { const f = now.o; if (!f || !f.leaves) return t; let n; if (u.uLf[2] > .5) { const l = f.leaves.find((q) => q.t * RAD === u.uLf[0] && q.k === u.uLf[1]); n = l.i + (u.uWt[2] > 0 ? 0 : 1); } else if (u.uF_low) n = f.low; else if (f.blank) return E.clean; else n = 0; return pg[n] || t; }
+  const back = (clk, land, shut, br) => { now.bg = { uBg: [land == null ? -1 : land / 1000, shut == null ? -1 : shut / 1000, clk / 1000 % 3600, 1], uBr: [Z.sw, Z.sh, br || 0, title] }; };
+  const show = (q) => { now.o = q; base.scene('pass', PASS.ms); now.o = null; };
+  let clock = 0;
+  const scene = (name, at, idle = 0) => {
+    const t = Math.min(at, { pass: PASS, press: PRESS, tally: TALLY, home: HOME }[name].ms); clock = M.BEGIN[name] + at + idle;
+    if (name === 'pass') { const g = t - PASS.land; back(clock, g > 0 ? g : null); show(t < PASS.open[0] ? { ...lift(0), t: -1e9, ...M.air(t, Z, F) } : open(t, Z.H)); return; }
+    if (name === 'home') { back(clock, 1e6, t > HOME.shut ? t - HOME.shut : null, seg(t, ...HOME.breath)); base.scene(name, t); return; }
+    back(clock, 1e6);
+    if (name === 'press') base.scene(name, t);
+    else if (t <= TALLY.turn[0]) show({});
+    else if (t < TALLY.turn[1]) show(M.riffle(t, TALLY.flip, 0, Z.H));
+    else show({ leaf: { t: TOP, k: 0 }, lay: lying(now.all, t), sw: swing(t, TALLY.turn[1], TALLY.turn[1] + 1500, .35) });
+  };
+  back(0, 1e6); base.scene('home', 0);   // 先要一次清点的东西，顺便把着色器在显卡上热一遍
+  scene('pass', 0);                        // 屏幕上留下的是空桌面，不会闪出摊开的书
+  return { ...base, scene, shot: (p) => { back(p.clk == null ? clock : p.clk, 1e6); base.shot(p); }, rise: (t) => M.rise(t, Z.sh, ticket(Z.sw, Z.sh).y) };
+}
+
+module.exports = { open: start, at: open };

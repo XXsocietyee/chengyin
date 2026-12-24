@@ -1,6 +1,7 @@
-// 末世那本的着色器：纸、帆布、铁皮各算一次存成贴图；书的每一片照提灯的光算。从网页 book-survival.js（ca7b768c）整段搬来，算法没有改。
+// 末世那本的着色器：纸、帆布、铁皮各算一次存成贴图；书的每一片照提灯的光算。从网页 book-survival.js（85bab4f3）整段搬来，算法没有改。
 // 去掉了结尾那张真实地图（没有街道数据），加上了手翻时纸投下来的影子
 const { LIB, FALL } = require('./print-gl.js');
+const BG = require('./survival-bg.js');
 
 /* ---------- 只算一次的。p 是页宽的倍数，左上角是 (0, 0)，行从上往下 ---------- */
 const NOISE = `precision highp float;uniform vec2 R,S;uniform float Z;uniform sampler2D M;
@@ -50,7 +51,7 @@ const L = LIB.replace('uniform vec4 uK;', `uniform vec4 uK;uniform mat3 uM;unifo
   /* 刚亮起来的那一下：一道光从封面上扫过去，桌面只沾到一点 */
   vec3 lamp(vec3 n,float am){float W=uB.x*2.,l=max(dot(n,uM*normalize(uLamp*W-vP)),0.);return lamp0(n,am)+vec3(1.,.82,.54)*uBeam.y*exp(-pow((vP.x*.62+vP.y*.78)/W-uBeam.x,2.)/.045)*(.35+l);}`).replace('p-a.xy-o*W', 'p-a.xy-o*W*uS').replace('(p.y-.97*d)', '(p.y-.97*uS.y*d)').replace('p.x-.40*z', 'p.x-.40*uS.x*z');
 const FS = {
-  desk: L + FALL + `void main(){vec3 c=texture2D(uT,vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y)).rgb;float W=uB.x*2.,h=uB.y+uB.z,d=.080*W*uS.y;vec2 p=vP.xy;float a=span(p.x-.034*W*uS.x,uB.x+uB.z,.030*W)*span(p.y-h*.5-d,h*.5,.030*W),b=slab(p,d,.026*W),t=span(p.x-.007*W,uB.x+uB.z,.010*W)*span(p.y-h*.5-.014*W,h*.5,.010*W);float k=1.-(1.-.62*a)*(1.-.60*b*(1.-a))*(1.-.45*t);c*=lamp0(normalize(uM*vec3(0.,0.,1.)),.30)*1.55;k=air(p,k);c*=mix(vec3(1.),vec3(.10,.09,.10),k);c=mix(c,vec3(.02),uDk);gl_FragColor=vec4(c,1.);}`,
+  desk: L + FALL + BG + `void main(){vec3 c=bg(vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y));float W=uB.x*2.,h=uB.y+uB.z,d=.080*W*uS.y;vec2 p=vP.xy;float a=span(p.x-.034*W*uS.x,uB.x+uB.z,.030*W)*span(p.y-h*.5-d,h*.5,.030*W),b=slab(p,d,.026*W),t=span(p.x-.007*W,uB.x+uB.z,.010*W)*span(p.y-h*.5-.014*W,h*.5,.010*W);float k=1.-(1.-.62*a)*(1.-.60*b*(1.-a))*(1.-.45*t);c*=lamp0(normalize(uM*vec3(0.,0.,1.)),.30)*1.55;k=air(p,k);c*=mix(vec3(1.),vec3(.10,.09,.10),k);c=bgd(c);c=mix(c,vec3(.02),uDk);gl_FragColor=vec4(c,1.);}`,
   plate: L + `void main(){float d=rr(vL,uB.xy+uB.z,uB.w+uB.z)+(n1(vL*.9)-.5)*1.1,a=cover(d);vec2 u=vL/2.1;float w=.62+.38*abs(sin(3.1416*u.x)*sin(3.1416*(u.y+step(1.,mod(floor(u.x),2.)))));vec3 c=mix(vec3(.30,.31,.19),vec3(.60,.56,.41),smoothstep(-1.8,-.2,d)*.8*n1(vL*.12))*w;c*=lamp(normalize(vN),.34);c*=1.-.6*cards(vL);gl_FragColor=vec4(c*a,a);}`,
   front: L + `uniform float uBk;void main(){if(uBk>.5&&!gl_FrontFacing)discard;float d=rr(vL,uB.xy+uB.z,uB.w+uB.z)+(n1(vL*.9)-.5)*1.2,a=cover(d);vec3 c=four(uT,vU).rgb;c*=lamp(normalize(-vN),.36);gl_FragColor=vec4(c*a,a);}`,
   side: L + `uniform vec3 uI;void main(){vec3 c=uI;if(uI.x>.5)c*=.66+.34*step(.42,fract(vU.y*5.+n1(vec2(vU.x*3.,vU.y*4.))*.5));c*=lamp(normalize(vN),.40);gl_FragColor=vec4(c,1.);}`,
@@ -64,7 +65,7 @@ const FS = {
         t.rgb=mix(b.rgb,t.rgb,rg*max(smoothstep(th,th+.2,a),/* 印里头的铅笔当场就让开 */smoothstep(.02,.10,dot(t.rgb-b.rgb,vec3(.33)))));/* 湿的时候深一点；边上多出来的墨往纸里爬，干了就淡下去 */t.rgb*=mix(vec3(1.),vec3(.74,.55,.55),ink*uInk.y);t.rgb*=mix(vec3(1.),vec3(.86,.36,.30),rg*uInk.y*.62*exp(-e*e/(w*w)));}}
       rim=exp(-pow((length(rd)-uSt.z*1.01*uRm)/(W*.016*mix(.45,1.,uRm)),2.))*uInk.z*step(.5,uF_low);
       /* 折过、攥过的纸：平的地方也不平 */vec2 p=vL/W;float f=p.x;n.x+=sign(f)*.13*exp(-abs(f)/.055);float g=p.y+.318;n.y+=sign(g)*.11*exp(-abs(g)/.05)*step(p.y,-.02);vec2 e=vec2(.012,0.),u=p*5.5;float z0=abs(n1(u)-.5)+.5*abs(n1(u*2.3+7.)-.5),zx=abs(n1(u+e.xy*5.5)-.5)+.5*abs(n1((u+e.xy*5.5)*2.3+7.)-.5),zy=abs(n1(u+e.yx*5.5)-.5)+.5*abs(n1((u+e.yx*5.5)*2.3+7.)-.5);n=normalize(n+vec3(z0-zx,z0-zy,0.)*.62);
-      /* 盖下去那一下纸陷一圈 */n=normalize(n+vec3(rd/max(length(rd),1.),0.)*rim*.9);vec3 c=t.rgb*lamp(n,.34);c+=vec3(1.,.86,.72)*ink*uInk.y*.22*pow(max(dot(n,normalize(normalize(uM*uLamp)+vec3(0.,0.,1.))),0.),24.);c*=1.-.34*exp(-y/.007)-.13*exp(-y/.036);float k=cards(vL);if(uF_low>.5){float q=slab(vP.xy,0.,1.5)*uO.w;k=1.-(1.-k)*(1.-.62*q);}c*=mix(vec3(1.),vec3(.27,.21,.17),k*.92);c*=1.-.16*smoothstep(-2.4,0.,d);c*=uWt.y>0.?uWt.y:1.;if(uWt.w>.5)c=mix(c,vec3(.80,.755,.63)+(c-vec3(.80,.755,.63))*.42,step(.0,c-vec3(.80,.755,.63)));c*=mix(vec3(.60,.54,.47),vec3(1.),under(vL.y)*1.6-.6);gl_FragColor=vec4(c*a,t.a*a);}`,
+      /* 盖下去那一下纸陷一圈 */n=normalize(n+vec3(rd/max(length(rd),1.),0.)*rim*.9);vec3 c=t.rgb*lamp(n,.34);c+=vec3(1.,.86,.72)*ink*uInk.y*.22*pow(max(dot(n,normalize(normalize(uM*uLamp)+vec3(0.,0.,1.))),0.),24.);c*=1.-.34*exp(-y/.007)-.13*exp(-y/.036);float k=cards(vL);if(uF_low>.5){float q=slab(vP.xy,0.,1.5)*uO.w;k=1.-(1.-k)*(1.-.62*q);}c*=mix(vec3(1.),vec3(.27,.21,.17),k*.92);c*=1.-.16*smoothstep(-2.4,0.,d);c*=uWt.y>0.?uWt.y:1.;c*=mix(vec3(.50,.44,.38),vec3(1.),under(vL.y)*1.5-.5);if(uWt.w>.5)c=mix(c,vec3(.80,.755,.63)+(c-vec3(.80,.755,.63))*.42,step(.0,c-vec3(.80,.755,.63)));gl_FragColor=vec4(c*a,t.a*a);}`,
   card: L + `uniform float uI1,uFd,uA1,uSd;void main(){vec4 t=four(uT,vU);vec3 n=normalize(vN);if(uSd<0.)n=-n;t.rgb*=under(vL.y);t.rgb*=mix(vec3(1.),lamp(n,.40),.86);float s=band(vL,n);t.rgb+=(t.a-t.rgb)*exp(-s*s/.03)*uI1;gl_FragColor=t*uFd*uA1;}`,
 };
 
