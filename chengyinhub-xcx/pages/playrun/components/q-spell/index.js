@@ -94,10 +94,18 @@ Component({
         set: (p) => {
           if (patch) { Object.assign(patch, p); return; }
           patch = Object.assign({}, p);
-          Promise.resolve().then(() => { const q = patch; patch = null; if (this.live) this.setData(q); });
+          Promise.resolve().then(() => { const q = patch; patch = null; if (this.live) this._send(q); });
         },
         fire: (name, detail) => { if (this.live) this.triggerEvent(name, detail); },
       };
+    },
+    _send(q) {
+      const all = () => {
+        if ('box' in q) this.setData({ box: q.box }); if ('canvas' in q) this.setData({ canvas: q.canvas }); if ('tray' in q) this.setData({ tray: q.tray });
+        if ('tiles' in q) this.setData({ tiles: q.tiles }); if ('gaps' in q) this.setData({ gaps: q.gaps }); if ('ghost' in q) this.setData({ ghost: q.ghost });
+        if ('locked' in q) this.setData({ locked: q.locked }); if ('pad' in q) this.setData({ pad: q.pad }); if ('said' in q) this.setData({ said: q.said });
+      };
+      if (this.groupSetData) this.groupSetData(all); else all();
     },
     // 没做完就关：刮开的、填上的留着，填错还没掉的不留；正在等结果的不留，服务器回来了算它的
     save() {
@@ -109,7 +117,7 @@ Component({
     skip() { if (this.play) this.play.skip(); },
 
     pt(e) { const t = spot(e), o = this.at || { left: 0, top: 0 }; return [t.clientX - o.left, t.clientY - o.top]; },
-    onDown(e) { if (!this.play) return; if (e.touches && e.touches.length > 1) { this.play.board.cancel(); return; } this.play.board.down(...this.un(this.pt(e))); },
+    onDown(e) { if (!this.play) return; this.play.board.down(...this.un(this.pt(e))); },
     // 匾正缩着：手指的位置换回没缩的时候
     un([x, y]) { const s = this.data.squeeze || {}, k = s.k || 1, c = ((this.data.area || {}).w || 0) / 2; return k === 1 ? [x, y] : [c + (x - c) / k, s.y + (y - s.y) / k]; },
     onMove(e) { if (this.play) this.play.board.move(...this.pt(e)); },
@@ -122,5 +130,5 @@ Component({
     onTileUp(e) { this.handled = Date.now(); if (this.play) this.play.tiles.up(...this.pt(e)); },
     onTileCancel() { if (this.play) this.play.tiles.cancel(); },
     onTile(e) { if (this.play && Date.now() - (this.handled || 0) > 500) this.play.tiles.tap(e.currentTarget.dataset.k, true); },
-  }, ['onDown', 'onMove', 'onUp', 'onCancel']), ['onTileDown', 'onTileMove', 'onTileUp', 'onTileCancel']),
+  }, ['onDown', 'onMove', 'onUp', 'onCancel'], ['onGap', 'onTile']), ['onTileDown', 'onTileMove', 'onTileUp', 'onTileCancel']),
 });

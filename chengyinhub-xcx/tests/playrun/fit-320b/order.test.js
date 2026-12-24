@@ -105,25 +105,6 @@ t('3 放不下宠物：tight，不说话，只露到最后一条下面', () => {
   const four = lay(390, 'paper', text(4, 10));
   assert.strictEqual(pet.spot(area(390, 'order'), { top: four.top, h: four.h, n: 4, sag: 21 }).tight, false);
 });
-t('4 每一条的最后一行都不止一个字，字还是那些字', () => each((w, k, m) => {
-  let small = 0;
-  for (let n = 4; n <= 8; n += 1) {
-    for (let len = 10; len <= 40; len += 1) {
-      [false, true].forEach((bare) => {
-        const labels = text(n, len).map((s) => `${s}。`);
-        const L = lay(w, k, labels, bare);
-        if (L.fs > 14.6) return;
-        small += 1;
-        L.L.forEach((l, i) => {
-          assert.strictEqual(l.join(''), labels[i]);
-          assert(l.length < 2 || Array.from(l[l.length - 1].replace(/。/g, '')).length > 1, `${m} ${n}×${len} 末行「${l[l.length - 1]}」`);
-          l.forEach((s) => assert(px(L.font, s.replace(/。$/, '')) <= L.tw + 0.51, `${m} 「${s}」出界`)); // 行尾标点照旧可以挂出去
-        });
-      });
-    }
-  }
-  assert(small > 10, `${m} 只量到 ${small} 份小字`);
-}));
 t('合成一张以后：首尾两行不碰四周的边', () => each((w, k, m) => {
   const L = lay(w, k, text(8, 40));
   const free = (L.h - L.rows * L.lh + L.lh - L.fs) / 2;

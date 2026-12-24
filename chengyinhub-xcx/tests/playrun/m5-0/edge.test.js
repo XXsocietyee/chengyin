@@ -11,14 +11,14 @@ const ev = (ch, all) => ({ changedTouches: ch, touches: all || ch });
 test('左边起手只点一下：照样算', () => { const o = make(); o.d(ev([T(1, 10)])); o.m(ev([T(1, 14)])); o.u(ev([T(1, 14)], [])); assert.deepEqual(o.log, ['d1', 'u1']); });
 test('左边起手往右划：东西不跟，松手当没碰', () => { const o = make(); o.d(ev([T(1, 10)])); o.m(ev([T(1, 90)])); o.u(ev([T(1, 90)], [])); assert.deepEqual(o.log, ['d1', 'c1']); });
 test('24 起照常拖', () => { const o = make(); o.d(ev([T(1, 24)])); o.m(ev([T(1, 90)])); o.u(ev([T(1, 90)], [])); assert.deepEqual(o.log, ['d1', 'm1', 'u1']); });
-test('上一下没收到松手，不连累下一下', () => { const o = make(); o.d(ev([T(1, 5)])); o.d(ev([T(1, 200)])); o.m(ev([T(1, 230)])); assert.deepEqual(o.log, ['d1', 'd1', 'm1']); });
-test('左边那根不算，另一根照常', () => { const o = make(), a = T(1, 5), b = T(2, 200); o.d(ev([a])); o.d(ev([b], [a, b])); o.m(ev([T(1, 60), T(2, 220)])); assert.deepEqual(o.log, ['d1', 'd2', 'm2']); });
+test('上一下没收到松手，先收掉，不连累下一下', () => { const o = make(); o.d(ev([T(1, 5)])); o.d(ev([T(1, 200)])); o.m(ev([T(1, 230)])); assert.deepEqual(o.log, ['d1', 'c1', 'd1', 'm1']); });
+test('左边那根让开，另一根照常', () => { const o = make(), a = T(1, 5), b = T(2, 200); o.d(ev([a])); o.d(ev([b], [a, b])); o.m(ev([T(1, 60), T(2, 220)])); assert.deepEqual(o.log, ['d1', 'c1', 'd2', 'm2']); });
 
 test('每种题的手势都过这一道，按下和拖成对', () => {
   for (const k of ['choice', 'dot', 'image', 'match', 'order', 'sorting', 'spell', 'story', 'table']) {
     const js = fs.readFileSync(path.join(C, `q-${k}/index.js`), 'utf8'), wx = fs.readFileSync(path.join(C, `q-${k}/index.wxml`), 'utf8');
     const all = new Set(Array.from(wx.matchAll(/(?:bind|catch):?touch(?:start|move|end)="(\w+)"/g), (m) => m[1]).filter((n) => n !== 'noop'));
-    const names = new Set(Array.from(js.matchAll(/, \[('\w+'(?:, '\w+'){3})\]\)/g), (m) => m[1].replace(/'/g, '').split(', ')).flat());
+    const names = new Set(Array.from(js.matchAll(/, \[('\w+'(?:, '\w+'){3})\](?:, \['\w+'(?:, '\w+')*\])?\)/g), (m) => m[1].replace(/'/g, '').split(', ')).flat());
     all.forEach((n) => assert.ok(names.has(n), `q-${k} 的 ${n} 没有过左边那一道`));
   }
 });
