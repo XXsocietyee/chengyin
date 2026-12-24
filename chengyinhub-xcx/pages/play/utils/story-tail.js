@@ -19,14 +19,15 @@ const asking = (now, d) => {
   return !!quiz && !now.quiz.land && !d['quiz.land']
 }
 const id = (n) => (n ? String(n.nodeId) : ''), text = (v) => JSON.stringify(v)
-/** 这几次只是看着像，正文都不会矮：本来就没有玩法、补在末尾的新一行、到站时原样再写一遍的（下一站还是这一站、行没变、站数没少） */
+/** 这几次只是看着像，正文都不会矮：本来就没有玩法、补在末尾的新一行、空位变高、到站时原样再写一遍的（下一站还是这一站、行没变、站数没少） */
 const same = (now, d, k) => {
+  if (k in now && text(d[k]) === text(now[k])) return true
   const row = /^chapterParas\[(\d+)\]$/.exec(k), was = now[k] || [], next = d[k] || []
   if (row) return Number(row[1]) >= (now.chapterParas || []).length
   if (k === 'playKit') return !(d.playKit && d.playKit.kit) && !now.playKit.kit
   if (k === 'nextNode') return id(d.nextNode) === id(now.nextNode)
-  if (k === 'chapter' || k === 'allDone') return text(d[k]) === text(now[k])
-  if (k === 'chapterRoute') return next.length >= was.length
+  if (k === 'dice.seatH') return Number(d[k]) >= (now.dice.seatH || 0)   // 那格空位变高
+  if (k === 'chapterRoute') return (next.stops || []).length >= (was.stops || []).length
   return k === 'chapterParas' && next.length >= was.length && was.every((p, i) => text(p) === text(next[i]))
 }
 

@@ -29,6 +29,9 @@ test('缩回：6 秒没碰、点别处、接着往下滑；自己只出一次；
   w.c.open(); w.d.sheet = { show: true }; w.go(100); assert.equal(w.mode, 'dial', '弹层开了就收')
   w.d.sheet = null; w.go(100); w.d.flowCompass = { needle: 1, state: 'here', text: '到了' }; w.go(100); w.c.act('next-dial'); assert.equal(w.mode, 'open', '已经到了：先给到了那张'); assert.equal(w.did('小地图'), 1)
 })
+test('没给定位：点顶栏的罗盘先长成卡，再点才出小地图', (t) => {
+  const w = use(t, { data: { gpsOk: false } }); w.page._loc = null; w.go(100); w.c.touch(); assert.equal(w.mode, 'dial'); w.c.act('next-dial'); assert.equal(w.mode, 'open'); assert.equal(w.did('小地图'), 0); w.c.act('next-dial'); assert.equal(w.mode, 'dial'); assert.equal(w.did('小地图'), 1)
+})
 test('到了的那张不因为 6 秒没碰就收', (t) => { const w = use(t); w.d.flowCompass = { needle: 1, state: 'here', text: '到了' }; w.go(9000); assert.equal(w.mode, 'open') })
 test('换站：旧的先收，新的一站再出一次', (t) => {
   const w = use(t); assert.equal(w.card.id, 1)

@@ -158,7 +158,7 @@ function create(page, put, now) {
     if (type === 'next-here') here()
     else if (type === 'next-go') leave()
     else if (type === 'next-dial') {
-      if (mode === 'dial' && st && where(d(), st, page._loc).s === 'near') { open(); return }   // 已经到了：先给「到了」那张
+      if (mode === 'dial' && st && where(d(), st, page._loc).s !== 'far') { open(); return }   // 已经到了、没定位：先给那张卡，小地图上也没有自己
       if (mode === 'open') { mode = 'dial'; edges() }
       page.onNavTap()   // 罗盘 → 小地图
     }
