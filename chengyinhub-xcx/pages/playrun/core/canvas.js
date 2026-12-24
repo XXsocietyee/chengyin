@@ -1,5 +1,5 @@
 // 画布工具。画到几倍都从 utils/canvas-scale.js 取：停住的 stillScale，在动的 moveScale，跟不上自动降档 pace。
-const { stillScale, moveScale, pace } = require('../../../utils/canvas-scale.js');
+const { stillScale, moveScale, pace, MAX_SIDE } = require('../../../utils/canvas-scale.js');
 
 // 组件里取画布节点。没找到就给 null，由组件走静态画面。
 function pickCanvas(comp, selector) {
@@ -50,4 +50,4 @@ function loseContext(gl) {
   if (x && x.loseContext) x.loseContext();
 }
 
-module.exports = { freeImage, loseContext, stillScale, moveScale, pace, pickCanvas, fitScale, sizeCanvas, freeCanvas };
+module.exports = { freeImage, loseContext, stillScale, moveScale, pace, MAX_SIDE, pickCanvas, fitScale, sizeCanvas, freeCanvas };

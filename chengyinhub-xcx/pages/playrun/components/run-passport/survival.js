@@ -7,7 +7,7 @@ const { book, seg, lying, ticket, TOP, print: { photo, stick } } = require('./pr
 const { PAPER, PAPER2, HOLE, CLOTH, TIN, CREASE, FS } = require('./survival-gl.js');
 const P = require('./survival-paint.js');
 const { draw: seal } = require('./stamp.js');
-const { stillScale, freeCanvas } = require('../../core/canvas.js');
+const { MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
 const { lifter } = require('./ticket.js');
 const tone = require('../../skins/passport-survival.js');
 const { pass: PASS, press: PRESS, tally: TALLY, home: HOME } = TIMES;
@@ -36,7 +36,7 @@ function compose(E, B, { fs, seed, prints, al, ink, stamp, both }) {
 }
 
 async function paint(E, B, { trip, sticker }) {
-  const { Z: { W, H, E: rim, sw, sh }, k, S, seed, make, rest, lap, photos } = B, kk = Math.min(k, stillScale(W, H));
+  const { Z: { W, H, E: rim, sw, sh }, k, S, seed, make, rest, lap, photos } = B, kk = Math.min(k, MAX_SIDE / W);
   const half = (up) => { const c = make(W * kk, H * kk), x = c.getContext('2d'); x.setTransform(kk, 0, 0, kk, 0, up ? H * kk : 0); return [c, x]; };
   const plain = [], full = [];
   for (const up of [1, 0]) { const [c, x] = half(up); P.plates(x, W, H); plain.push(E.tex(c, 1)); P.marks(x, W, H); full.push(E.tex(c)); lap('底纹'); await rest(); }
@@ -44,7 +44,7 @@ async function paint(E, B, { trip, sticker }) {
   await seal(s, { stop: trip.to || trip.from, date: trip.date, route: trip.route, ink: tone.red, seed }, rest); const stamp = E.tex(s); lap('印'); await rest();
   E.sheet = compose(E, B, { fs: PAPER, seed, prints: full, al: 1, ink, stamp }); lap('纸'); await rest();
   E.clean = compose(E, B, { fs: PAPER2, seed: seed + 38, prints: plain, al: .46, both: 1 }); [...plain, ...full, ink, stamp].forEach(E.drop); lap('第二张纸'); await rest();
-  const w = W + rim * 2, h = H + rim, m = E.tex(P.stencil(make, W, H, rim, Math.min(k, stillScale(w, h)), trip.date.slice(0, 4))), fw = Math.round(w * k * .75), fh = Math.round(h * k * .75);
+  const w = W + rim * 2, h = H + rim, m = E.tex(P.stencil(make, W, H, rim, Math.min(k, MAX_SIDE / w), trip.date.slice(0, 4))), fw = Math.round(w * k * .75), fh = Math.round(h * k * .75);
   E.front = E.into(E.blank(fw, fh), fw, fh, (R) => E.once(CLOTH, 'cloth', R, { S: [w / W, h / W], Z: ((seed || 1) % 97) / 97 }, m)); E.drop(m); lap('封面'); await rest();
   E.desk = E.into(E.blank(...E.size), ...E.size, (R) => E.once(TIN, 'tin', R, { S: [1, sh / sw], Z: (seed % 97) / 97, uC: tone.desk })); { const cw = 512, ch = Math.round(cw * H * 2 / W); E.patch = E.into(E.blank(cw, ch), cw, ch, (R) => E.once(CREASE, 'crease', R, { S: [1, H * 2 / W] })); } lap('桌面'); await rest();
 

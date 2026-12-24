@@ -2,6 +2,7 @@
 const STEPS = [3, 2.4, 2];
 const START = 1;        // 在动的从 2.4 起
 const SIDE = 4096;      // 一边最多多少像素
+const MAX_SIDE = 1365;  // 护照那样一次要十几张的贴图，一边到这里，省内存
 const KEY = 'cy_canvas_step';
 const SLOW = 20;        // 平均一格超过这么多毫秒 = 不到 50 帧
 const SKIP = 10;        // 刚动起来的几格不算
@@ -17,7 +18,7 @@ function read() {
   if (phone.old) step = 2;
   return phone;
 }
-const fit = (k, w, h) => Math.min(k, (read().old ? 1365 : SIDE) / Math.max(w || 1, h || 1, 1));
+const fit = (k, w, h) => Math.min(k, (read().old ? MAX_SIDE : SIDE) / Math.max(w || 1, h || 1, 1));
 /** 停住的画面、图片：屏幕真实的倍数 */
 const stillScale = (w, h) => fit(Math.min(read().dpr, read().old ? 2 : 3), w, h);
 /** 在动的画面 */
@@ -50,4 +51,4 @@ function pace(onStep) {
 /** 只给测试：忘掉这台手机 */
 const forget = () => { phone = null; };
 
-module.exports = { stillScale, moveScale, pace, forget };
+module.exports = { stillScale, moveScale, pace, forget, MAX_SIDE };
