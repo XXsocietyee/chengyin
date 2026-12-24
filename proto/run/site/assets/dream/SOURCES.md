@@ -1,1 +1,5 @@
 - `print.jpg`、`cover.jpg`：歌川广重《名所江户百景》第 101 图「浅草田圃酉の町詣」，1857 年，公共领域。扫描取自 Wikimedia Commons「File:Hiroshige, Asakusa ricefields and torinomachi festival, 1857.jpg」。
+- `any/`：换封面试通用的三张，都来自 Wikimedia Commons，只裁剪缩放。
+  - `portrait.jpg`：Nadar 拍的 Sarah Bernhardt，1864，公共领域，「File:Sarah Bernhardt 1864 Nadar.jpg」。
+  - `poster.jpg`：Koloman Moser，第十三届分离派展览海报，1902，公共领域，「File:Ver Sacrum V Jahn, XIII Ausstellung. Secession. affiche, Kolo Moser.jpg」，只取上半。
+  - `shop.jpg`：巴黎一家书店，CC0，「File:Paris - A bookshop with filled bookshelves and blurred light bulbs hanging from the ceiling.jpg」。

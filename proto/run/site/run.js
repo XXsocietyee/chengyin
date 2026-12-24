@@ -4018,6 +4018,8 @@ const DREAM = {name: {a: '合眼', b: '沉下去', c: '走进画', d: '掉下去
   }};
 addEventListener('keydown', e => { if (e.key === 'Escape' && FIN.run && FIN.run.back && FIN.run.back()) e.preventDefault(); });
 /* 截图用：时间由脚本拨。start 停在第 0 毫秒；to(ms) 一帧一帧走到那一刻（底下那一屏是真的，要给它真时间）；t = [毫秒, x, y, 按着没有] 的列表，代替手指 */
+/* 换封面试：真产品里封面是创作者随便传的一张图，每一版都要对这四张成立 */
+DREAM.cov = {'': 'assets/dream/cover.jpg', portrait: 'assets/dream/any/portrait.jpg', poster: 'assets/dream/any/poster.jpg', shop: 'assets/dream/any/shop.jpg'};
 DREAM.film = {async start(k, look, pal, hands) { const go = document.querySelectorAll('.twp button'); FIN.clk = null; RP.set(0, look || 'stardust', pal || ''); RP.go('dream-' + k, ''); for (let i = 0; i < 100 && !document.querySelector('.wlt-go'); i++) await sleep(50); await sleep(1800); this.h = (hands || []).slice(); this.t = 0; FIN.clk = 1000; FIN._f = null; document.querySelector('.wlt-go').click(); for (let i = 0; i < 200 && !FIN._f; i++) await sleep(20); return !!FIN._f; },
   async to(ms) { while (this.t < ms && FIN._f) { this.t += 1000 / 60; FIN.clk = 1000 + this.t; while (this.h.length && this.h[0][0] <= this.t) { const [, x, y, d] = this.h.shift(), l = document.querySelector('.fin-l'); if (l) { const b = l.getBoundingClientRect(), k = b.width / l.offsetWidth, ev = n => l.dispatchEvent(new PointerEvent(n, {bubbles: true, pointerId: 1, clientX: b.left + x * k, clientY: b.top + y * k})); if (d && !this.d) ev('pointerdown'); else if (!d && this.d) ev('pointerup'); ev('pointermove'); this.d = d; } } const f = FIN._f; FIN._f = null; f(); await sleep(document.querySelector('.wlt') ? 0 : 12); } return !!document.querySelector('.fin-l'); },
   end() { FIN.clk = null; const f = FIN._f; FIN._f = null; f && f(); }};
@@ -4027,6 +4029,8 @@ DREAM.film = {async start(k, look, pal, hands) { const go = document.querySelect
 /* 入梦 b：还没做 */
 
 /* 入梦 c：还没做 */
+
+/* 入梦 c 的通用一路：封面没有分层素材时走这里（人像、平面海报、店铺照片……）。做法见 DREAM-REVIEW.md「c 换封面也要成立」。还没做，先原样交给 dream-c.js。 */
 
 /* 入梦 d：还没做 */
 
@@ -4293,7 +4297,7 @@ const shut=()=>[L,R].forEach(e=>e.classList.remove('open')),X=()=>E('button',{cl
 const G=()=>GAMES[ri],C=()=>RUNS[G().id],lk0=()=>look||lookKeyOf(G()),id=()=>step==='q'?'join~'+qk+'~'+lk0():'run~'+step,V=()=>VD[id()]||(VD[id()]={st:'',no:'',dirty:false,msg:''});
 /* 直接站到某一步：前面的站都算走过，点数给一份普通的 */
 let qk='choice',qa_=null,own=null;
-const go=(s,f)=>{QUIZ.stop();BUDDY.gone();HEAL.stop();SFX.load(look||lookKeyOf(G()));step=s||step;if(f!=null)force=f;shut();clearTimeout(tm);DICE.cur&&DICE.cur.kill();DICE.force=+force||null;JN.leave&&JN.X()&&JN.leave();document.querySelectorAll('#ph .jn,#ph .rwd,#ph .popw').forEach(e=>e.remove());ph().classList.remove('jn-on','jn-hd');PICK=ri;OVR={style:look||null,pal:pal||null};const g=G(),c=C();S&&(S.run={});const dm=step.startsWith('dream-')?step.slice(6):null;DREAM.pick=dm;FIN.cover=dm?'assets/dream/cover.jpg':null;startGame(g);
+const go=(s,f)=>{QUIZ.stop();BUDDY.gone();HEAL.stop();SFX.load(look||lookKeyOf(G()));step=s||step;if(f!=null)force=f;shut();clearTimeout(tm);DICE.cur&&DICE.cur.kill();DICE.force=+force||null;JN.leave&&JN.X()&&JN.leave();document.querySelectorAll('#ph .jn,#ph .rwd,#ph .popw').forEach(e=>e.remove());ph().classList.remove('jn-on','jn-hd');PICK=ri;OVR={style:look||null,pal:pal||null};const g=G(),c=C();S&&(S.run={});const dm=step.startsWith('dream-')?step.slice(6):null;DREAM.pick=dm;FIN.cover=dm?DREAM.cov[DREAM.cv||'']:null;startGame(g);
  if(step==='whole'||step==='wallet'||dm)return paint();if(step==='book'||step==='kcard'||step==='rmap'){S.stops.forEach(t=>{t.done=true});ST().items=['cake','charm','ticket'].map(id=>({id}));S.t0=Date.now()-52*6e4;({book:BOOK2,kcard:KCARD,rmap:RMAP})[step].show(FIN.trip());return paint()}if(step==='draw'){DRAW.show({pics:S.stops.slice(0,3).map(stampPic)});return paint()}S.opened=true;if(step==='start'){showRoute();return paint()}
 if(step==='q')return tm=setTimeout(()=>{QUIZ.open(qk,look||lookKeyOf(g),ri,pal,own&&own.k===qk?own.d:null);if(qa_!=null){const a=qa_;qa_=null;QUIZ.play(a)}},60),paint();if(step==='pic'||step==='feel')return see(),paint();if(step==='zero')return zero(),paint();if(step==='snd'){S.run={start:{n:15,ok:true,v:{hp:5,sta:8,luck:2}}};openChapter();return paint()}
  const last=step==='end'||step==='fin'||step==='out',n=last?S.stops.length:c.after;for(let i=0;i<n;i++){const t=S.stops[i];t.done=true;t.result='已完成';S.trace++}S.si=n;S.ci=last?S.route.length-1:S.stops[c.after-1].ci;Object.assign(ST(),{hp:4,sta:4,luck:3});if(step==='out'){S.t0=Date.now()-52*6e4;S.stops.forEach((q,i)=>q.at='2'+(i>4?1:0)+':'+String(i>4?(i-5)*9+4:i*11+9).padStart(2,'0'));ST().items=['cake','charm','ticket'].map(id=>({id}));S.clues=[{t:c.clue||'线索'}]}S._legs={};[1,2].forEach(i=>{S._legs[i]={got:1,done:1}});S.run={start:{n:12,ok:true,v:{hp:3,sta:6,luck:3}}};
@@ -4314,9 +4318,9 @@ const FK=[['掉一颗心',()=>{if(ST().hp<2)ST().hp=5;S.wrong++}],['剩一颗',(
 const qt=E('div',{class:'twk'}),qv=E('div',{class:'tws two'}),qp=E('div',{class:'tws two'}),xq=E('div',{},E('h2',{class:'v',text:'玩哪种题'}),qt,qv,qp);
 const auto=a=>{shut();const x=JN.X();if(x&&x.ph==='play'&&!x._auto&&x.kind.id===qk){QUIZ.play(a);return}qa_=a;go('q')};
 const quiz=()=>{const b=QUIZ.base(qk),o=e=>({class:e?'on':'','aria-pressed':e});qt.replaceChildren(...QUIZ.T.map(([k,n])=>{const z=QUIZ.VAR.some(v=>v[0]===k)?QUIZ.VAR.map(v=>v[0]):[k],s=z.flatMap(q=>L4.map(l=>(VD['join~'+q+'~'+l[0]]||{}).st)).find(Boolean);return E('button',{...o(k===b),on:()=>{qk=k;own=null;go('q');fields()}},n,s&&E('i',{class:s}))}));qv.hidden=b!=='choice';qv.replaceChildren(...QUIZ.VAR.map(([k,n])=>{const s=L4.map(l=>(VD['join~'+k+'~'+l[0]]||{}).st).find(Boolean);return E('button',{...o(k===qk),on:()=>{qk=k;own=null;go('q');fields()}},n,s&&E('i',{class:s}))}));qp.replaceChildren(...(b==='story'?[['看它写完',true]]:[['看答对',true],['看答错',false]]).map(([n,a])=>E('button',{text:n,on:()=>auto(a)})))};
-const rs=E('div',{class:'twk'}),dms=E('div',{class:'twk'}),ps=E('div',{class:'twk tpal'}),seg=E('div',{class:'twseg'}),st=E('div',{class:'twk'}),fr=E('div',{class:'tws two'});
+const rs=E('div',{class:'twk'}),dms=E('div',{class:'twk'}),cvs=E('div',{class:'twk'}),ps=E('div',{class:'twk tpal'}),seg=E('div',{class:'twseg'}),st=E('div',{class:'twk'}),fr=E('div',{class:'tws two'});
 const xf=E('div',{},E('h2',{class:'v',text:'看反馈'}),fk),xr=E('div',{},E('h2',{class:'v',text:'这一掷'}),fr),xz=E('div',{},E('h2',{class:'v',text:'哪一种'}),zq),xs=E('div',{},E('h2',{class:'v',text:'点着听'}),sq,E('h2',{class:'v',text:'声音'}),sw);
-L.append(X(),E('h2',{text:'入梦'}),dms,E('h2',{text:'从哪儿看'}),st,xq,xf,xz,xs,xr,E('h2',{class:'v',text:'主题'}),seg,ps,E('h2',{class:'v',text:'路线'}),rs);
+L.append(X(),E('h2',{text:'入梦'}),dms,cvs,E('h2',{text:'从哪儿看'}),st,xq,xf,xz,xs,xr,E('h2',{class:'v',text:'主题'}),seg,ps,E('h2',{class:'v',text:'路线'}),rs);
 const nm=E('h2'),ok=E('button',{class:'ok',text:'通过',on:()=>say('ok')}),no=E('button',{class:'change',text:'要改',on:()=>say('change')}),qa=E('button',{class:'ask',text:'有疑问',on:()=>say('ask')}),ta=E('textarea',{id:'note',placeholder:'批注','aria-label':'批注'}),sv=E('button',{class:'sv',text:'保存',on:save}),form=E('div',{class:'twf'}),fh=E('h2',{class:'v'});
 R.append(X(),nm,E('div',{class:'tws two'},ok,no,qa),ta,E('div',{class:'tws two'},sv),fh,form);
 B.append(E('button',{text:'路线',on:()=>{shut();L.classList.add('open')}}),E('button',{class:'go',text:'再来一次',on:()=>go()}),E('button',{text:'意见',on:()=>{shut();R.classList.add('open')}}));
@@ -4349,6 +4353,7 @@ function fields(){fh.textContent=step==='q'?'自己写一题':'发布者填这�
 function paint(){const v=V();quiz();xq.hidden=step!=='q';xf.hidden=step!=='feel';xz.hidden=step!=='zero';zs();xs.hidden=step!=='snd';snds();xr.hidden=['wallet','out','feel','pic','q','zero','snd'].includes(step);rs.replaceChildren(...GAMES.map((g,i)=>[g,i]).map(([g,i])=>E('button',{class:i===ri?'on':'','aria-pressed':i===ri,on:()=>{ri=i;look=pal='';own=null;go();fields()}},g.name)));
  seg.replaceChildren(...L4.map(([k,n])=>{const on=(look||lookKeyOf(G()))===k;return E('button',{class:on?'on':'','aria-pressed':on,text:n,on:()=>{look=k;pal=(G().pals||{})[k]||'';go()}})}));
  const lk=look||lookKeyOf(G());ps.replaceChildren(...(lk==='stardust'?[['default','黑'],['blue','松绿'],['red','红'],['yellow','黄'],['white','白'],['xmas','圣诞']]:PAL_ORDER[lk].map(k=>[k,PAL_LABELS[lk][k]])).map(([k,n])=>{const c=DSKIN.T[lk][k],on=S&&S.pal===k;return c?E('button',{class:on?'on':'','aria-pressed':!!on,on:()=>{pal=k;go()}},n):null}).filter(Boolean));
+ cvs.hidden=!step.startsWith('dream-');cvs.replaceChildren(...[['','版画'],['portrait','人像'],['poster','平面海报'],['shop','书店']].map(([k,n])=>E('button',{class:k===(DREAM.cv||'')?'on':'',on:()=>{DREAM.cv=k;go(step);fields()}},n)));
  dms.replaceChildren(...DS.map(k=>{const s='dream-'+k,q=(VD['run~'+s]||{}).st;return E('button',{class:s===step?'on':'','aria-pressed':s===step,on:()=>{go(s);fields()}},DREAM.name[k],q&&E('i',{class:q}))}));
  st.replaceChildren(...STEP.map(([k,n])=>{const q=(VD['run~'+k]||{}).st;return E('button',{class:k===step?'on':'','aria-pressed':k===step,on:()=>{go(k);fields()}},n,q&&E('i',{class:q}))}));
  fr.replaceChildren(...FR.map(([k,n])=>E('button',{class:k===force?'on':'','aria-pressed':k===force,text:n,on:()=>go(step,k)})));
