@@ -1,8 +1,9 @@
 'use strict'
 // 记下每一毫秒屏上最上面是哪一层。只看页面数据，规则照 index.wxml 的层级和显示条件抄：
-// 出发页 121（没开掷骰才有）、飞越 133、章节开场 130（第一章的封面 134）、骰子 107 压在故事页上面；故事页自己不透明又没被开场盖住，就算露出来了。
+// 进场 890、出发页 121（没开掷骰才有）、飞越 133、章节开场 130（第一章的封面 134）、骰子 107 压在故事页上面；故事页自己不透明又没被开场盖住，就算露出来了。
 
 function layerOf(d) {
+  if (d.enterIn && d.enterIn.on) return 'enter'   // 从票夹演着进来那一层 890，盖住底下所有的
   if (d.chapterFull && d.chapterGate.show && d.chapterGate.first) return 'gate'   // 第一章的封面 134，压过地图
   if (d.routeFly && d.routeFly.show) return 'fly'
   if (d.chapterFull && d.chapterGate.show) return 'gate'

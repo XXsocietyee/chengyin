@@ -59,16 +59,16 @@ Component({
       pickCanvas(this, '.rp__cv').then(r => {
         if (mine !== this._turn) { if (r) freeCanvas(r.canvas); return; }
         clearTimeout(this._late); if (!r) { this.setData({ flat: true }); return; }
-        this._cv = r.canvas; this._size = { w: r.w, h: r.h, top: this.data.top }; this._k = sizeCanvas(r.canvas, r.w, r.h, Math.min(this._win.dpr || 2, 2)); this._pen = r.canvas.getContext('2d');
+        this._cv = r.canvas; this._size = { w: r.w, h: r.h, top: this.data.top }; this._k = sizeCanvas(r.canvas, r.w, r.h, Math.min(this._win.dpr || 2, 2.2)); this._pen = r.canvas.getContext('2d');
         this.setData({ flat: false }); if (this._flow) this._flow.repaint();
       });
     },
     _soon() { clearTimeout(this._late); this._late = setTimeout(() => { if (this.data.on && !this._cv) this.setData({ flat: true }); }, LATE); },
     _paint(dust) {
       const c = this._pen, s = this._size; if (!c) return;
-      if (dust) dust.draw(c, this._k, s.top, s.w, s.h, small); else { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this._cv.width, this._cv.height); }
+      if (dust) { this._dust = dust; dust.draw(c, this._k, s.top, s.w, s.h, small); } else { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this._cv.width, this._cv.height); }
     },
-    _drop() { this._turn = (this._turn || 0) + 1; clearTimeout(this._late); freeCanvas(this._cv); this._cv = this._pen = null; },
+    _drop() { this._turn = (this._turn || 0) + 1; clearTimeout(this._late); freeCanvas(this._cv); if (this._dust) this._dust.free(); this._cv = this._pen = this._dust = null; },
     _x(e) {
       const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
       return t ? t.clientX - (this._win.W - this.data.w) / 2 : 0;

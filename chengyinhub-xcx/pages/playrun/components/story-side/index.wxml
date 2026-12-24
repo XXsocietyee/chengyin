@@ -1,4 +1,4 @@
-<view class="sd sd--{{lk}} sd--{{lk}}-{{pal}} {{on ? 'is-on' : ''}} {{flow ? 'is-flow' : ''}} {{tap ? 'is-tap' : ''}} {{reduced ? 'is-still' : ''}}" wx:if="{{m}}">
+<view class="sd sd--{{lk}} sd--{{lk}}-{{pal}} {{on ? 'is-on' : ''}} {{flow ? 'is-flow' : ''}} {{tap ? 'is-tap' : ''}} {{reduced ? 'is-still' : ''}}" style="{{m.fly ? 'position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none' : ''}}" wx:if="{{m}}">
   <view class="sd__p" wx:for="{{ps}}" wx:key="k" style="transition-delay:{{index * 260}}ms">{{item.t}}</view>
   <view class="sd__go" wx:if="{{m.title && m.state !== 'done'}}" style="transition-delay:{{m.lines.length * 260}}ms" bindtap="open" hover-class="is-down" hover-stay-time="80" aria-role="button" aria-label="支线：{{m.title}}" aria-disabled="{{m.state === 'opening'}}">
     <view class="sd__t"><text>{{m.title}}</text><view class="sd__u"><view class="sd__ui"></view></view></view>

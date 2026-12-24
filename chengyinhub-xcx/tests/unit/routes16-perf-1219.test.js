@@ -430,7 +430,7 @@ test('perf 第六轮:离屏正文图卸载(wxs 报两屏外 / 一屏半内,逻�
   const js = read('pages/play/index.js');
   assert.match(js, /if \(leaving && this\._imgSleep\) this\._imgSleep\(true\);/);
   assert.match(js, /if \(this\.data\.chapterFull\) this\._tiltStart\(\); if \(this\._imgSleep\) this\._imgSleep\(false\);/);
-  assert.match(js, /imgCtx: Object\.assign\(imageUrl\.wxsContext\(\), \{ dpr: Math\.min\(2, imageUrl\.wxsContext\(\)\.dpr\) \}\)/);
+  assert.match(js, /imgCtx: Object\.assign\(imageUrl\.wxsContext\(\), \{ dpr: stillScale\(\) \}\)/);
 });
 
 test('perf 第六轮:卸载还内存 —— 模块不再挂住旧页、画布缩 0、翻牌组件画布 / 封面解掉、面朝下监听真能关', () => {

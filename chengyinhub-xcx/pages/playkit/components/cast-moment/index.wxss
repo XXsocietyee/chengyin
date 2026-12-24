@@ -1,6 +1,6 @@
-.cm{ position:relative; display:flex; flex-direction:row; align-items:center; padding:20rpx 24rpx; border-radius:24rpx; background:rgba(20,22,30,.92); color:#F2F2F5; box-shadow:0 12rpx 36rpx rgba(0,0,0,.4); } /* ds-ok 角色时刻:主题内卡片,非系统来电 */
-.cm-face{ width:72rpx; height:72rpx; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; overflow:hidden; }
-.cm-img{ width:72rpx; height:72rpx; }
+.cm, .cm-face { display: flex; align-items: center; } .cm{ position:relative; flex-direction:row; padding:20rpx 24rpx; border-radius:24rpx; background:rgba(20,22,30,.92); color:#F2F2F5; box-shadow:0 12rpx 36rpx rgba(0,0,0,.4); } /* ds-ok 角色时刻:主题内卡片,非系统来电 */
+.cm-face, .cm-img { width: 72rpx; height: 72rpx; }
+.cm-face{ border-radius:50%; flex-shrink:0; justify-content:center; overflow:hidden; }
 .cm-ini{ font-size:var(--cy-type-card-title); font-weight:700; color:#FFFFFF; } /* ds-ok 角色时刻主题卡 */
 .cm-body{ flex:1; min-width:0; margin-left:20rpx; display:flex; flex-direction:column; }
 .cm-name{ font-size:var(--cy-type-label); font-weight:700; opacity:.72; letter-spacing:.06em; }

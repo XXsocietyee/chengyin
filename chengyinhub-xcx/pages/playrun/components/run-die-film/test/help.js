@@ -13,7 +13,7 @@ function ctx(cv, tap) {
 /* net(name) → {late 毫秒, fail, never}；live 是手上还留着的图 */
 function paper(o, jobs, now, asked = [], draws = []) {
   const canvas = {width: 0, height: 0, getContext: k => k && k !== '2d' ? null : canvas.g || (canvas.g = ctx(canvas, d => draws.push(d)))};
-  canvas.createImage = () => ({set src(name) { asked.push(name); const r = o.net ? o.net(name) || {} : {}, m = /^(loop|land|face|ground)/.exec(name)[1]; this.name = name; this.width = 2048; this.height = m === 'loop' ? 1024 : 768; if (r.never) return; const end = () => r.fail ? this.onerror() : this.onload(); r.late ? jobs.push([now() + r.late, end]) : Promise.resolve().then(end); }});
+  canvas.createImage = () => ({set src(name) { if (!name) { this.width = this.height = 0; return; } /* 还掉了 */ asked.push(name); const r = o.net ? o.net(name) || {} : {}, m = /^(loop|land|face|ground)/.exec(name)[1]; this.name = name; this.width = 2048; this.height = m === 'loop' ? 1024 : 768; if (r.never) return; const end = () => r.fail ? this.onerror() : this.onload(); r.late ? jobs.push([now() + r.late, end]) : Promise.resolve().then(end); }});
   return canvas;
 }
 const small = (w, h) => { const c = {width: w, height: h}; c.getContext = () => ctx(c); return c; };

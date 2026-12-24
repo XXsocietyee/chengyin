@@ -1,7 +1,7 @@
 /* 盖在画布上的普通视图：字、气泡、加成图标、箭头、再掷和认了。这里只算样子和位置，set(补丁) 由外面交给 setData。
    一帧最多交一次。飞的东西走自己的路线，每帧改一条 transform。 */
 'use strict';
-const path = require('./path.js'), { back, home, fall } = require('./ease.js'), { layout, len } = require('./bubble.js');
+const { path } = require('../../run-open/engine/path.js'), { back, home, fall } = require('./ease.js'), { layout, len } = require('./bubble.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), px = v => Math.round(v * 10) / 10 + 'px';
 const WIDE = { hp: 28, deed: 42, clue: 46, side: 42 };
 
@@ -57,7 +57,7 @@ function createUi(o) {
     },
     /* 从故事里飞来的那颗、飞回去的那颗 */
     dot(d) { put('dotOn', !!d); ui.now = d || null; if (!d) return; ui.dotX = d.x; put('dotCls', d.cls || ''); put('dotNum', d.num || ''); put('dotStyle', `transform:translate(${px(d.x - 70)},${px(d.y - 70)}) scale(${Math.round(d.z * 1000) / 1000}) rotate(${Math.round(d.r)}deg)${d.o < 1 ? ';opacity:' + Math.round(d.o * 100) / 100 : ''}`); },
-    arrive(from, home, ms) { const s = Math.max(0.1, from.w / 140), x0 = from.x + from.w / 2, y0 = from.y + from.w / 2; tween(ms, u => { const e = u * u * (3 - 2 * u); ui.dot({ x: x0 + (home.x - x0) * e, y: y0 + (home.y - y0) * e - Math.sin(u * Math.PI) * 74, z: s + (1 - s) * u * u, r: u * u * 380 }); }, () => ui.dot(null)); },
+    arrive(from, home, ms) { const s = Math.max(0.1, from.w / 140), x0 = from.x + from.w / 2, y0 = from.y + from.w / 2; tween(ms, u => { const e = u * u * (3 - 2 * u); ui.dot({ x: x0 + (home.x - x0) * e, y: y0 + (home.y - y0) * e - Math.sin(u * Math.PI) * 74, z: s + ((home.z || 1) - s) * u * u, r: u * u * 380 }); }, () => ui.dot(null)); },
     leave(from, at, r, done) { const s0 = at.r / 66, s1 = from.w / 140, x1 = from.x + from.w / 2, y1 = from.y + from.w / 2, cls = r.lucky ? 'luck' : r.ok ? 'ok' : 'no'; tween(420, u => { const e = u * u * (3 - 2 * u); ui.dot({ x: at.x + (x1 - at.x) * e, y: at.y + (y1 - at.y) * e - Math.sin(u * Math.PI) * 40, z: s0 + (s1 - s0) * e, r: e * -360, cls, num: String(r.total) }); }, done); },
     /* 按了返回：飞着的都停下。骰子还在从故事里飞来的路上，就从这儿掉头；to 没有就原地缩没 */
     home(to, ms) {

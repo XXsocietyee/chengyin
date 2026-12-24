@@ -60,23 +60,20 @@
   color: var(--cy-color-text-tertiary);
 }
 
+.hero-value, .mine-num { font-weight: 700; color: var(--cy-color-text-primary); font-variant-numeric: tabular-nums; }
 .hero-value {
   display: block;
   margin-top: var(--cy-space-1);
   /* 与 nav 标题(--cy-type-display 56rpx)必须拉开:两个大字只差几 px 会互相打架 */
   font-size: var(--cy-type-data-2xl);
-  font-weight: 700;
   line-height: 1.2;
   letter-spacing: -2rpx;
-  color: var(--cy-color-text-primary);
-  font-variant-numeric: tabular-nums;
 }
 
+.hero-sub, .sec-more, .sec-link-txt, .marketing-sync-text { color: var(--cy-color-text-tertiary); font-size: var(--cy-type-label); }
 .hero-sub {
   display: block;
   margin-top: var(--cy-space-1);
-  font-size: var(--cy-type-label);
-  color: var(--cy-color-text-tertiary);
 }
 
 /* ===== 工具入口 4-up ===== */
@@ -121,11 +118,6 @@
   color: var(--cy-color-text-primary);
 }
 
-.sec-more {
-  font-size: var(--cy-type-label);
-  color: var(--cy-color-text-tertiary);
-}
-
 /* 区标题右侧的可点入口:文字 + 真图标箭头,不用字符 › 冒充 */
 .sec-link {
   display: flex;
@@ -135,11 +127,6 @@
 }
 /* 「管理」视觉只有一行字高;热区上下外扩到 88rpx,不改标题行高度 */
 .sec-link::after { content: ''; position: absolute; left: -16rpx; right: -16rpx; top: -24rpx; bottom: -24rpx; }
-
-.sec-link-txt {
-  font-size: var(--cy-type-label);
-  color: var(--cy-color-text-tertiary);
-}
 
 .sec-link-ico { color: var(--cy-color-text-tertiary); }
 
@@ -166,11 +153,8 @@
 
 .mine-num {
   font-size: var(--cy-type-display);
-  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -1rpx;
-  color: var(--cy-color-text-primary);
-  font-variant-numeric: tabular-nums;
 }
 
 .mine-label {
@@ -229,13 +213,13 @@
   border-radius: var(--cy-radius-pill);
 }
 
-.deck-chip-txt {
+.deck-chip-txt, .coop-chip-txt {
   font-size: var(--cy-type-caption);
   font-weight: 500;
   color: var(--cy-color-text-inverse);
 }
 
-.deck-title {
+.deck-title, .coop-title {
   font-size: var(--cy-type-section-title);
   font-weight: 700;
   color: var(--cy-color-text-inverse);
@@ -278,12 +262,6 @@
   border-radius: var(--cy-radius-pill);
 }
 
-.coop-chip-txt {
-  font-size: var(--cy-type-caption);
-  font-weight: 500;
-  color: var(--cy-color-text-inverse);
-}
-
 .coop-copy {
   position: absolute;
   left: var(--cy-space-4);
@@ -293,17 +271,6 @@
 
 .coop-title {
   display: block;
-  font-size: var(--cy-type-section-title);
-  font-weight: 700;
-  color: var(--cy-color-text-inverse);
-}
-
-.coop-sub {
-  display: block;
-  margin-top: var(--cy-space-1);
-  font-size: var(--cy-type-label);
-  color: var(--cy-color-text-inverse);
-  opacity: 0.85;
 }
 
 /* 这一颗才让整块图读成「入口」而不是海报 */
@@ -345,11 +312,6 @@
   border-radius: var(--cy-radius-pill);
   background: var(--cy-color-text-primary);
   opacity: 0.72;
-}
-
-.marketing-sync-text {
-  font-size: var(--cy-type-label);
-  color: var(--cy-color-text-tertiary);
 }
 
 

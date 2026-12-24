@@ -106,13 +106,7 @@
 .cyc__day--disabled .cyc__mark { color: var(--cy-color-text-disabled); }
 
 /* —— 单选 —— */
-.cyc__day--selected .cyc__cell {
-  background: var(--cy-color-action-primary-bg);
-  color: var(--cy-color-action-primary-fg);
-  font-weight: 700;
-}
-
-/* —— 区间:端点实心圆 —— */
+.cyc__day--selected .cyc__cell,
 .cyc__day--start .cyc__cell,
 .cyc__day--end .cyc__cell,
 .cyc__day--start-end .cyc__cell {

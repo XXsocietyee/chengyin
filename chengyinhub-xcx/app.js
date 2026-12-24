@@ -11,6 +11,7 @@ const { createSessionManager } = require('./utils/session/session-manager.js');
 const { createRequestClient } = require('./utils/transport/request-client.js');
 const { readClientVersion } = require('./utils/client-version.js');
 const { reportClientError } = require('./utils/client-error.js');
+const analytics = require('./utils/analytics.js');
 const { createUploadClient } = require('./utils/transport/upload-client.js');
 const { createPageBoundOperation } = require('./utils/page-bound-operation.js');
 const { createConsentClient } = require('./utils/compliance/consent-client.js');
@@ -175,9 +176,11 @@ App({
 
   // 热启动:从分享卡/扫码再次进入时,query 只出现在 onShow 上。
   onShow: function (e) {
+    analytics.background(false);
     this.captureTicketSource(e);
     this.captureDoorScene(e);
   },
+  onHide: function () { analytics.background(true); },
 
   // 3-5 票源归因捕获。合法性(是不是这一期的执行俱乐部、还在不在售票窗内)由后端
   // freezeTicketSourceOnPayment 在支付成功那一刻判并冻结,这里只负责不丢、不编造。

@@ -2,12 +2,14 @@
    只管排版与行为态,颜色一律读外观变量(--lk-*,LOOKS 车道管)或 --cy-* token;只动 transform / opacity,无 @keyframes。 */
 
 /* 罗盘针:指向下一站(没开朝向 = 正北朝上);到了 = 罗盘底换成主色,针收起 */
-.flow-needle{ position:absolute; left:0; top:0; right:0; bottom:0; display:flex; justify-content:center; transition:transform 300ms ease-out; }
+.flow-needle{ display:flex; transition:transform 300ms ease-out; }
 .flow-needle__tip{ margin-top:6rpx; width:0; height:0; border-style:solid; border-width:0 10rpx 22rpx; border-color:transparent transparent var(--lk-a, var(--cy-color-brand)); }
 .compass__dial.is-here{ background:var(--lk-a, var(--cy-color-brand)); }
 .compass__dial.is-here .compass__n, .compass__dial.is-here .compass__dot{ opacity:0; }
 /* z25 R5 V15:到站后表盘只剩一块底色(浅色外观上像空圈),中间补一枚勾 */
-.compass__ok{ position:absolute; left:0; top:0; right:0; bottom:0; display:flex; align-items:center; justify-content:center; color:var(--lk-on-a, #0B0B0C); } /* ds-ok 同出发按钮字色回落 */
+.chfull__tasks-ico, .compass__ok, .chfull__tasks-n { display: flex; align-items: center; }
+.tb-check, .compass__ok, .cstart, .finsheet__map-fallback { right: 0; bottom: 0; }
+.compass__ok{ position:absolute; left:0; top:0; justify-content:center; color:var(--lk-on-a, #0B0B0C); } /* ds-ok 同出发按钮字色回落 */
 /* 原型外观的玻璃底(.chfull.is-proto .compass__dial,权重更高)把到站底色盖掉了 → 到站时同样换成强调色 */
 .chfull.is-proto .compass__dial.is-here, .play.look--paper.look-palette--red .chfull.is-proto .compass__dial.is-here{ background:var(--lk-a, var(--cy-color-brand)); }
 .compass__dist.flow-here{ color:var(--lk-a-text, var(--lk-a, var(--cy-color-brand))); font-weight:700; }
@@ -16,19 +18,13 @@
 /* 边走边听入口胶囊 / 旁白播放器:2026-12-14 起在 pages/playkit/components/walk-player(pages/play 体积闸) */
 
 /* 地图:这一段 ⇄ 全程 */
-.flow-legtoggle{ position:fixed; right:var(--cy-page-x); z-index:109; /* 压在 .story-map(108)上 */ min-width:88rpx; height:var(--cy-btn-h); padding:0 var(--cy-space-4); box-sizing:border-box;
-  display:flex; align-items:center; justify-content:center; border-radius:var(--cy-radius-pill);
-  background:var(--cy-color-overlay); color:var(--cy-color-action-primary-fg-on-dark); font-size:var(--cy-type-button); font-weight:600; }
+.flow-legtoggle, .play-timebar { position: fixed; background: var(--cy-color-overlay); }
+.flow-legtoggle{ right:var(--cy-page-x); z-index:109; /* 压在 .story-map(108)上 */ min-width:88rpx; height:var(--cy-btn-h); color:var(--cy-color-action-primary-fg-on-dark); font-weight:600; }
 
 /* 出发前:路线读数 + 第一站 */
-.flow-brief{ margin-top:var(--cy-space-4); display:flex; gap:var(--cy-space-5); }
-.flow-brief__s{ display:flex; align-items:baseline; gap:var(--cy-space-1); }
-.flow-brief__v{ font-family:var(--cy-font-numeric); font-size:var(--cy-type-card-title); font-weight:700; color:var(--lk-ink, var(--cy-color-text-primary)); }
-.flow-brief__k{ font-size:var(--cy-type-caption); color:var(--lk-mute, var(--cy-color-text-secondary)); }
-.flow-first{ margin-top:var(--cy-space-4); display:flex; align-items:flex-start; gap:var(--cy-space-2); color:var(--lk-ink, var(--cy-color-text-primary)); }
-.flow-first__c{ flex:1; min-width:0; display:flex; flex-direction:column; gap:var(--cy-space-1); }
-.flow-first__t{ font-size:var(--cy-type-body); font-weight:700; }
-.flow-first__a{ font-size:var(--cy-type-caption); color:var(--lk-mute, var(--cy-color-text-secondary)); }
+.flow-brief{ gap:var(--cy-space-5); }
+.ks__v, .tb-title, .tb-total, .pov-empty__t, .ccp__fv, .chfull__opt-t, .flow-brief__v, .flow-first__t, .hl__hb, .voucher__code, .voucher__name, .voucher__cta, .woo__title, .woo__name, .gp2__title, .gp2__opt-k, .gp2__right-h, .gp2__neterr-r, .gp2__cta, .fst__v, .finsheet__cta, .finish-journal-entry__title, .fx-tile__n, .pv-ending__go, .fin-pane__hd, .fsec__h, .finsheet__sb, .fx-story__chr-t, .dplain__n, .gp2__audio-pause { font-weight: 700; }
+.flow-first__c{ flex:1; min-width:0; display:flex; flex-direction:column; }
 
 /* 答对记号(原型 stopgames 每种外观一套):星尘 = 发光的星点,纸本 = 斜盖的印,末世 = 一滴雨,城市 = 一截亮线;圣诞随星尘。
    变量穿过组件边界给 playkit-qa(pages/playkit/style/answer-skin.wxss 读)。 */
@@ -74,32 +70,41 @@
 
 /* proto/flow-1210 完成的站卡(原型 games.css:16-21 .nx.done + v4.css:19-34):「第 N 站 · 已完成」/ ✓ + 结果。
    只动 transform(按下 .985,原型 v4.css:20);颜色读外观变量。 */
-.nxd{ margin:0 2rpx; padding:23rpx 31rpx; border-radius:var(--lk-r, 50rpx); background:var(--lk-card, rgba(255,255,255,.045)); text-align:left; transition:transform 200ms ease-out; } /* ds-ok 原型 12px 16px / 26px;左右边距由外层 .chfull__para--wide 给(原型卡边离屏 22px) */
+.nxd{ margin:0 2rpx; padding:23rpx 31rpx; border-radius:var(--lk-r, 50rpx); background:var(--lk-card, rgba(255,255,255,.045)); transition:transform 200ms ease-out; } /* ds-ok 原型 12px 16px / 26px;左右边距由外层 .chfull__para--wide 给(原型卡边离屏 22px) */
 .nxd--press{ transform:scale(.985); }
-.nxd__k{ display:block; margin-bottom:8rpx; font-size:23rpx; font-weight:600; line-height:1.4; letter-spacing:1.84rpx; color:var(--lk-mute, var(--cy-color-text-secondary)); } /* ds-ok 原型 .nx__k 12px */
-.nxd__r{ display:flex; align-items:center; gap:15rpx; margin-top:23rpx; color:var(--lk-ink, var(--cy-color-text-primary)); }
-.nxd__ok{ flex:none; width:42rpx; height:42rpx; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#34C759; color:#FFFFFF; } /* ds-ok 原型 games.css:841 .nx__ok */
-.nxd__t{ flex:1; min-width:0; font-size:26rpx; font-weight:500; line-height:1.4; } /* ds-ok 原型 .nx__r 13.5px */
+.pb-cl-empty__b, .nxd__k { line-height: 1.4; margin-bottom: 8rpx; }
+.nxd__k, .pref-consent__correct { display: block; font-weight: 600; }
+.nxd__k{ font-size:23rpx; letter-spacing:1.84rpx; color:var(--lk-mute, var(--cy-color-text-secondary)); } /* ds-ok 原型 .nx__k 12px */
+.nxd__r, .gp2__qaudio, .gp2__feedback, .gp2__right, .gp2__neterr, .gp2__reveal, .finsheet__retry { margin-top: 23rpx; }
+.flow-brief__v, .flow-first, .nxd__r, .dplain__n { color: var(--lk-ink, var(--cy-color-text-primary)); }
+.flow-first, .nxd__r { display: flex; }
+.hud2-stat, .hud2-stars, .sc-r, .sc-p, .ccp__row, .nxd__r, .nxd__ok, .nxd__l, .fx-tile__visit { align-items: center; }
+.nxd__r, .hl__h, .hl__pay, .gp2__opts, .gp2__right, .gp2__qaudio { gap: 15rpx; }
+.nxd__ok{ width:42rpx; height:42rpx; border-radius:50%; display:flex; background:#34C759; color:#FFFFFF; } /* ds-ok 原型 games.css:841 .nx__ok */
+.tb-name, .nxd__t { line-height: 1.4; }
+.nxd__t{ flex:1; min-width:0; font-size:26rpx; } /* ds-ok 原型 .nx__r 13.5px */
 .play.look--paper .nxd{ border-radius:8rpx; } /* ds-ok 原型 games.css:265 纸本 4px */
 .play--reduced-motion .nxd{ transition:none; }
 /* STORY-FLOW 1211 前几章:与当前章同一份排版 —— 段落 / 章名 / 宽块的字族、字号、行高、字距、颜色、页边都写在 index.wxss 里
    .chfull__para / .chh / .chfull__para--wide 的同一条规则上(.chprior__p / .chprior__h / .chprior__w 并列),改外观时两边一起变。
    这里只留没有对应当前章规则的部分:无外观主题的章名(当前章在无外观时不出 .chh)、说话人小字。 */
 .chprior__h{ display:flex; flex-direction:column; margin:var(--cy-space-8) var(--cy-space-6) var(--cy-space-6) var(--cy-space-8); }
-.chprior__h .chh__k{ font-size:var(--cy-font-xs, 23rpx); font-weight:700; letter-spacing:calc(var(--cy-font-xs, 23rpx) * .24); color:var(--lk-a-text, var(--lk-a, var(--cy-color-text-secondary))); }
+.chprior__h .chh__k, .chprior__who, .nxd__lk { font-size: var(--cy-font-xs, 23rpx); }
+.chprior__h .chh__k{ font-weight:700; letter-spacing:calc(var(--cy-font-xs, 23rpx) * .24); color:var(--lk-a-text, var(--lk-a, var(--cy-color-text-secondary))); }
 .chprior__h .chh__t{ margin-top:var(--cy-space-2); font-size:var(--cy-font-xl, 46rpx); line-height:1.3; font-weight:700; color:var(--lk-ink, var(--cy-color-text-primary)); }
-.chprior__who{ display:block; font-size:var(--cy-font-xs, 23rpx); color:var(--lk-mute, var(--cy-color-text-secondary)); }
+.flow-brief__k, .flow-first__a, .chprior__who, .nxd__lk { color: var(--lk-mute, var(--cy-color-text-secondary)); }
+.chprior__who{ display:block; }
 .chprior__cur{ position:relative; height:0; }
 .chfull.ch-cin .chprior{ opacity:0; }
-.nxd__l{ display:flex; align-items:center; gap:var(--cy-space-2); }
+.nxd__l{ display:flex; gap:var(--cy-space-2); }
 .nxd__l + .nxd__l{ margin-top:var(--cy-space-1); }
-.nxd__lk{ flex:none; font-size:var(--cy-font-xs, 23rpx); color:var(--lk-mute, var(--cy-color-text-secondary)); }
-.nxd__img{ width:96rpx; height:96rpx; border-radius:var(--cy-radius-sm, 12rpx); } /* ds-ok 照片缩略 48px */
+.nxd__lk{ flex:none; }
+.nxd__img, .gp2__opt-img, .fx-shop__th { width: 96rpx; height: 96rpx; }
+.nxd__img{ border-radius:var(--cy-radius-sm, 12rpx); } /* ds-ok 照片缩略 48px */
 .chprior__end{ height:var(--cy-space-8); } /* 章与章之间空一档,再接下一章章名 */
 .chfull.is-covered{ visibility:hidden; pointer-events:none; } /* KNOWN 13:display:none 会让安卓 scroll-view 回顶 */
 /* routes16 perf 第三轮:阅读面效果构建期开关(utils/perf-flags.js;off 空 = 这两条不生效) */
 .chfull.pf-off-blur view, .chfull.pf-off-blur text, .chfull.pf-off-blur .pw-glass{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
 .chfull.pf-off-cards .lk-card, .chfull.pf-off-cards .lk-pop, .chfull.pf-off-cards .nxd, .chfull.pf-off-cards .hero{ box-shadow:none !important; filter:none !important; transform:none !important; }
 /* r17 #6 第一章末「去起点」卡(nxd 外壳):站名 / 距离各一行,两颗小按钮 */
-.gos__t{ display:block; font-size:var(--cy-type-card-title); font-weight:600; }
-.gos__a{ display:flex; gap:var(--cy-space-3); margin-top:var(--cy-space-4); }
+.gos__a, .finsheet__card-acts, .finish-route-recommendation, .fx-prow { gap: var(--cy-space-3); margin-top: var(--cy-space-4); }

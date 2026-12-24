@@ -35,13 +35,14 @@ cy-empty { display: flex !important; flex: 1 !important; min-height: 0; }
 
 .ticket { padding: var(--cy-space-3) 0; border-bottom: 2rpx solid var(--cy-border-card); }
 .ticket:last-child { border-bottom: none; }
-.ticket-top { display: flex; align-items: center; justify-content: space-between; }
-.ticket-name { font-size: var(--cy-font-body); font-weight: 500; color: var(--cy-color-text-primary); flex: 1; min-width: 0; }
+.ticket-top, .reg { display: flex; align-items: center; justify-content: space-between; }
+.ticket-name, .money-label { font-size: var(--cy-font-body); font-weight: 500; color: var(--cy-color-text-primary); }
+.ticket-name { flex: 1; min-width: 0; }
 .ticket-num { flex-shrink: 0; margin-left: var(--cy-space-2-5); font-size: var(--cy-font-body); font-weight: 600; color: var(--cy-color-text-primary); text-align: right; }
 
 .regs { margin-top: var(--cy-legacy-18); }
 /* 成员行:行高 88rpx、行距 space-2(用户反馈「卡片需要大一点」) */
-.reg { display: flex; align-items: center; justify-content: space-between; padding: var(--cy-space-1-5) 0; min-height: 88rpx; box-sizing: border-box; }
+.reg { padding: var(--cy-space-1-5) 0; min-height: 88rpx; box-sizing: border-box; }
 .reg + .reg { margin-top: var(--cy-space-2); }
 .reg-l { display: flex; align-items: center; flex: 1; min-width: 0; }
 .reg-ava { width: 56rpx; height: 56rpx; border-radius: 50%; background: var(--cy-bg-subtle); flex-shrink: 0; }
@@ -71,7 +72,6 @@ cy-empty { display: flex !important; flex: 1 !important; min-height: 0; }
 /* C-13 每场票款:沿用票种行的分隔线与字号 */
 .money { padding: var(--cy-space-1) 0 var(--cy-space-2); border-bottom: 2rpx solid var(--cy-border-card); }
 .money-row { padding: var(--cy-space-2) 0; }
-.money-label { font-size: var(--cy-font-body); font-weight: 500; color: var(--cy-color-text-primary); }
 .money-tag { margin-left: var(--cy-space-2); font-size: var(--cy-font-caption); color: var(--cy-color-text-tertiary); }
 .money-nums { display: flex; flex-wrap: wrap; gap: var(--cy-space-1) var(--cy-space-3); margin-top: var(--cy-space-1); font-size: var(--cy-font-caption); color: var(--cy-color-text-secondary); font-variant-numeric: tabular-nums; }
 .money-net { color: var(--cy-color-text-primary); font-weight: 600; }

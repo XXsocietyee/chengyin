@@ -12,7 +12,7 @@ page { background: var(--cy-bg-page); }
 
 /* ===== 头部:素色返回行 + 步数 + 四段进度 + eyebrow ===== */
 .head { flex: none; }
-.stepcount { font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
+.stepcount, .hint, .field__label { font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
 
 /* ⚠️ prog / eyebrow 一律不许出现 margin-top / padding-top:
  * 它们夹在 nav 与 cy-page-title 之间,顶距契约会逐条查它们的 style 与 wxss。
@@ -27,16 +27,10 @@ page { background: var(--cy-bg-page); }
 }
 .prog__seg.on { background: var(--cy-color-text-primary); }
 
-.eyebrow {
-  display: flex; align-items: flex-end; height: 56rpx;
-  padding: 0 var(--cy-page-x);
-  font-size: var(--cy-font-label); color: var(--cy-text-secondary);
-}
-
 /* ===== 字段:标签 + 深色输入槽 ===== */
 .field { padding-top: var(--cy-space-5); }
 .field.mt { padding-top: var(--cy-space-6); }
-.field__label { display: block; font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
+.field__label { display: block; }
 /* 空态与已填态各用专用 token,由字段值驱动 —— 两态看不出区别是 DESIGN.md 明令禁止的。
  * (master #1001 做对、我们这版一度做丢的一条,rebase 时补回来) */
 .field__box {
@@ -61,14 +55,17 @@ page { background: var(--cy-bg-page); }
 }
 .opt:first-child { margin-top: 0; }
 .opt.on { border-color: var(--cy-color-text-primary); }
-.opt__label { font-size: var(--cy-font-body); color: var(--cy-text-title); }
 .opt.on .opt__label { font-weight: 600; }
-.opt__radio {
-  width: 36rpx; height: 36rpx; border-radius: 50%; flex: none;
-  border: 3rpx solid var(--cy-border-card); box-sizing: border-box;
+.opt__radio, .cap__check {
+  flex: none;
+  border: 3rpx solid var(--cy-border-card);
+  box-sizing: border-box;
   transition: background-color var(--cy-motion-fast) var(--cy-ease-out);
 }
-.opt.on .opt__radio { background: var(--cy-color-text-primary); border-color: var(--cy-color-text-primary); }
+.opt__radio {
+  width: 36rpx; height: 36rpx; border-radius: 50%;
+}
+.opt.on .opt__radio, .cap.on .cap__check { background: var(--cy-color-text-primary); border-color: var(--cy-color-text-primary); }
 
 /* ===== 能力行(能力自评 / 资质) ===== */
 .cap {
@@ -82,15 +79,11 @@ page { background: var(--cy-bg-page); }
 .cap:first-child { margin-top: 0; }
 .cap.on { background: var(--cy-color-input-idle-bg); border-color: var(--cy-border-card); }
 .cap__main { display: flex; flex-direction: column; gap: var(--cy-space-1); }
-.cap__t { font-size: var(--cy-font-body); color: var(--cy-text-title); }
 .cap__check {
-  width: 48rpx; height: 48rpx; border-radius: var(--cy-radius-sm); flex: none;
-  border: 3rpx solid var(--cy-border-card); box-sizing: border-box;
-  transition: background-color var(--cy-motion-fast) var(--cy-ease-out);
+  width: 48rpx; height: 48rpx; border-radius: var(--cy-radius-sm);
 }
 /* 勾用伪元素画,不引第三方图标:两条边旋转 45° = 对勾 */
 .cap.on .cap__check {
-  background: var(--cy-color-text-primary); border-color: var(--cy-color-text-primary);
   position: relative;
 }
 .cap.on .cap__check::after {
@@ -122,7 +115,6 @@ page { background: var(--cy-bg-page); }
 
 .hint {
   padding-top: var(--cy-space-5);
-  font-size: var(--cy-font-label); color: var(--cy-text-secondary);
   line-height: var(--cy-leading-normal);
 }
 
@@ -135,7 +127,8 @@ page { background: var(--cy-bg-page); }
 .st-badge.ok  { background: var(--cy-color-status-success-soft); color: var(--cy-success); }
 .st-kv { display: flex; justify-content: space-between; padding: var(--cy-space-2) 0; border-top: 1rpx solid var(--cy-border-card); }
 .st-kv .k { font-size: var(--cy-font-body); color: var(--cy-text-secondary); }
-.st-kv .v { font-size: var(--cy-font-body); color: var(--cy-text-title); font-weight: 500; }
+.opt__label, .cap__t, .st-kv .v { font-size: var(--cy-font-body); color: var(--cy-text-title); }
+.st-kv .v { font-weight: 500; }
 
 /* 分步进场用全仓共用的 .cy-rise-in(style/motion-entry.wxss,已随 components.wxss 全局生效),
  * 不自造第二套关键帧。.step 靠 wx:if 重挂自动重播;大标题不重挂,由 refreshStep 的 stepIn 开关重播。

@@ -63,7 +63,7 @@ test('章节门:说明超长补省略号;章节印已去掉(2026-11-22 业主)',
 test('浅色纸面:退出叉、打字、答对回执条读外观墨色,暗色外观不变', () => {
   const tokens = read('pages/play/look-tokens.wxss')
   assert.match(tokens, /look--paper\.look-palette--white[^{]*\{ --pk-embed-back:var\(--lk-ink\); --pk-embed-typed:var\(--lk-ink\); --pk-embed-fb-bg:/)
-  assert.equal(read('pages/publish/fabu/look-tokens.wxss'), tokens)
+  assert.equal(read('pages/publish/fabu/look-tokens.wxss'), require('../../scripts/gen-shared-copies.js').expectedCopy('pages/publish/fabu/look-tokens.wxss', 'pages/play/look-tokens.wxss'))
   assert.match(read('pages/playkit/components/play-stage/index.wxss'), /\.skin-qadark:not\(\.st--verdict\):not\(\.st--look\) \.st__back \{ --cyb-ink: var\(--pk-embed-back, var\(--cy-color-play-accent\)\)/)   // proto/nav-r7b:有外观(.st--look)时返回钮墨色只跟台面 --gk-ink,题皮不再改
   const qa = read('pages/playkit/components/playkit-qa/index.wxss')
   // 2026-12-07 业主「与 HTML 一模一样」(kitsA):输入框与回执读卡面墨色 --gk-ink(浅色纸面的卡面 token 在 gk-looks.wxss 里就是深色墨),回执是原型 .gres--quiet 的一句话

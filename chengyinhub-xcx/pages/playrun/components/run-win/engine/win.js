@@ -18,7 +18,7 @@
 const G = require('./gl.js'), S = require('./shaders.js'), T = require('./timeline.js'), { lightOf, groundOf } = require('./skin.js'), MASK = require('./mask.js'), { CLIP, frameAt, boxOf: cellBox } = require('../../run-pet/clips.js'), { aim } = require('../../run-duel/engine/ease.js');
 const { clamp, sm } = T, LIVE = new WeakMap(), KIT = new WeakMap();
 const p3 = v => !v ? null : Array.isArray(v) || v.length === 3 ? [v[0], v[1], v[2]] : [v.x, v.y, v.z];
-const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rng = require('../../../core/rng.js');
 
 /* 轮廓贴图：八格一排，四排，每格 32×32 */
 function outline(gl, who) {

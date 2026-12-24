@@ -12,5 +12,5 @@ function N(x, y, px, py) {
 /* 只有一个方向在变：y 是整数时和 N 一样，省一半 */
 function N1(x, y) { const i = Math.floor(x); let f = x - i; f = f * f * (3 - 2 * f); const a = H(i, y); return a + (H(i + 1, y) - a) * f; }
 const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-function rng(seed) { let s = seed >>> 0 || 1; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const raw = require('../../core/rng.js'), rng = seed => raw(seed >>> 0 || 1);
 module.exports = { H, N, N1, step, rng };
