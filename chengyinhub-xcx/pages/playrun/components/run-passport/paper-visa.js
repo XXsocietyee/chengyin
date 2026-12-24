@@ -1,10 +1,9 @@
-// 纸本前面那六页，和最后升上来的那张票。书怎么翻在 paper-flip.js
-const { SEAL, random } = require('./kit.js');
+// 纸本前面各站的那几张纸，和最后升上来的那张票。书怎么翻在 paper-flip.js
+const { random } = require('./kit.js');
 const { pass: PASS, home: HOME } = require('./times.js');
 const { seg } = require('./print-gl.js');
-const { draw: seal } = require('./stamp.js');
+const S_ = require('./paper-stop.js');
 const { slot } = require('./ticket.js');
-const tone = require('../../skins/passport-paper.js');
 
 // 走过的每一站盖在哪一页、上半还是下半。最后一站不在里面，它留给玩家自己盖。只有数
 // 站名要 trip.stops；没有就写「第几站」，不拿别的名字顶上
@@ -13,25 +12,40 @@ function visas(trip, n, seed) {
   const one = (stop, up, a, i) => { const size = .92 + .2 * R(), x = up ? .70 - .36 * a + (R() - .5) * .08 : .30 + .38 * a + (R() - .5) * .08; return { stop, up, seed: i * 7 + up, size, x, y: .5 + (R() - .5) * .16, turn: (R() - .5) * .62, ink: .62 + .3 * R() }; };
   return Array.from({ length: n }, (_, i) => (all.length ? [one(all[i % all.length], i % 2, i % 3 ? 1 : 0, i), ...(all.length > n && i < all.length - n ? [one(all[n + i], 1 - i % 2, i % 2, i)] : [])] : []));
 }
-// 纸还是那张空白页，只多了章。翻得快，用六成的分辨率
-async function pages(E, { Z: { W, H }, k, S, seed, make, rest, lap }, trip, w, h, n) {
-  const q = Math.min(.62, 1.25 * S / k), pw = Math.round(w * q), ph = Math.round(h * q), kx = pw / W, out = [], cut = Math.PI / 4;
-  for (const L of visas(trip, n, seed)) {
-    const marks = [];
-    for (const v of L) {
-      const z = SEAL.r * 2 * W * v.size * kx, c = make(z, z), r = z * (Math.abs(Math.cos(v.turn)) + Math.abs(Math.sin(v.turn))) * (Math.abs(v.turn) < cut ? 1 : 1.01), d = make(r, r), x = d.getContext('2d');
-      await seal(c, { stop: v.stop, date: trip.date, route: trip.route, ink: tone.ink, seed: seed + v.seed }, rest); lap('站的章'); await rest();
-      x.translate(d.width / 2, d.height / 2); x.rotate(v.turn); x.globalAlpha = v.ink; x.drawImage(c, -c.width / 2, -c.height / 2); c.width = c.height = 1;
-      marks.push([E.tex(d), v.x * W * kx - r / 2, (v.up ? v.y : 1 + v.y) * H * kx - r / 2, r]);
-    }
-    out.push(E.into(E.blank(pw, ph), pw, ph, (R) => { E.quad(E.clean, R, [0, 0, pw, ph]); E.over(); marks.forEach(([t, x, y, r]) => E.quad(t, R, [x, y, r, r])); }));
-    marks.forEach(([t]) => E.drop(t)); lap('盖过章的页'); await rest();
+/* ---------- 前面各站的纸 ----------
+   第 i 张纸一张贴图：下半是正面（跨页 i 的下页），上半是背面（跨页 i+1 的上页）。第一个跨页的上页在封面里头，单独半张。
+   每张先有一份半张分辨率的，开场连翻和还没备好的时候用；load 换成清楚的，drop 退回去 */
+function leaves(E, B, o) {
+  const { g } = E, { Z: { W, H }, k, S, seed, make, rest, lap, trip } = B, list = o.pages || [], n = list.length, T = [], low = Math.min(.5, S / k); let gone = false;
+  const image = (f) => (f ? f.stops.map((s) => s.image) : []), sides = (i) => [i + 1 < n && list[i + 1].up, i >= 0 && list[i].down], key = (i) => sides(i).flatMap(image);
+  const face = async (f, i, up, q) => {
+    const c = make(W * k * q, H * k * q), x = c.getContext('2d'), z = c.width / W; x.scale(z, c.height / H);
+    await S_.paintStop(x, { W, H }, f, { seed: seed + i * 14 + up, date: trip.date, route: trip.route, make, rest: async () => { lap('各站的页'); await rest(); if (gone) throw new Error('passport: 书已经放掉了'); }, up, k: z }); lap('各站的页'); await rest(); if (gone) throw new Error('passport: 书已经放掉了');
+    const t = E.tex(c); lap('各站的页'); await rest(); return t;
+  };
+  // 第 -1 张只有背面：封面里头那半页
+  async function build(i, q) {
+    const half = i < 0, w = Math.round(E.w * q), h = Math.round(E.h * q * (half ? .5 : 1)), marks = [], put = async (f, up) => { if (f) marks.push([await face(f, i + up, up, q), up]); };
+    try { const [back, front] = sides(i); await put(back, 1); await put(front, 0); } catch (e) { marks.forEach(([t]) => E.drop(t)); throw e; }
+    const t = E.into(E.blank(w, h), w, h, (R) => { E.quad(E.plain, R, [0, 0, w, half ? h * 2 : h]); E.over(); marks.forEach(([m, up]) => E.quad(m, R, [0, up ? 0 : h / 2, w, half ? h : h / 2])); }); g.disable(g.BLEND); marks.forEach(([m]) => E.drop(m)); return { t, key: key(i) };
   }
-  return out;
+  const slot = (i) => T[i + 1] || (T[i + 1] = {}), swap = async (i, name, q) => { const s = slot(i), v = await build(i, q); if (s[name]) E.drop(s[name].t); s[name] = v; };
+  const load = async (i) => { for (const j of i ? [i] : [-1, 0]) { const s = slot(j), want = key(j); if (!s.big || want.some((v, a) => v !== s.big.key[a])) await swap(j, 'big', 1); } };
+  return {
+    n,
+    // 开场用的那一份，全备
+    async rough() { for (let i = -1; i < n; i += 1) if (n) await swap(i, 'small', low); },
+    // 正在备的又叫一次，等同一趟
+    load(i) { if (!(i >= 0 && i < n)) return Promise.resolve(); const s = slot(i); if (!s.wait) s.wait = load(i).finally(() => { s.wait = null; }); return s.wait; },
+    drop(i) { (i ? [i] : [-1, 0]).forEach((j) => { const s = slot(j); if (s.big) { E.drop(s.big.t); s.big = null; } }); },
+    // 第 s 个跨页（负的，-1 紧挨着盖章那一页）上页或下页的贴图；half 是只有半张
+    at(s, up) { const i = s + n - (up ? 1 : 0), q = T[i + 1] || {}, v = q.big || q.small; return v ? { t: v.t, half: i < 0 } : null; },
+    off() { gone = true; },
+  };
 }
 
 /* ---------- 票 ---------- 位置在 ticket.js */
 // 票从底下升上来，把合上的护照收在背后；到 hit 那一下沉一沉。背景在书藏好以后才亮出来，到 hit 正好是票夹那一页。[y 往下多少, 歪几度, 大小, 背景多亮]
 function rise(t, sh, k) { const u = 1 - (1 - seg(t, ...HOME.rise)) ** 3, g = t - HOME.hit, j = g > 0 && t < HOME.ms ? Math.exp(-g / 85) : 0; return { y: (sh - k.y + 30) * (1 - u) + 8 * j * Math.cos(g / 27), rz: 3 * (1 - u), s: 1 - .02 * j, bg: seg(t, HOME.gone, HOME.hit) }; }
 
-module.exports = { visas, pages, slot, rise, N: PASS.flip.length };
+module.exports = { visas, leaves, slot, rise, N: PASS.flip.length };

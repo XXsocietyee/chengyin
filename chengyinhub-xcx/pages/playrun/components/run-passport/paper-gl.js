@@ -19,12 +19,13 @@ const FS = {
   under: L + `void main(){float d=rr(vL,uB.xy-.6,uB.w),a=cover(d);gl_FragColor=vec4(vec3(.66,.64,.76)*a,a);}`,
   /* 着色器里的注释（写在字符串里会跟着进包，搬出来；「」是它说的那一段的开头）
    「vec3 c=(uBr.z>1.5&&uWt.z」省到第二档：空中的纸翻得快，每点只取一次
+   「vec2 pt=vec2(pu.x」uHf：这张贴图只有上半页
    「float got=1.;if(uF_low>.」印的那一块：没盖的时候是一圈虚线，盖下去从章底下往外洇开。uSe：圆心、洇到多远；远得没边就是盖好了
    「float pa=smoothstep(.42,」纸是亮的，墨是哑的
    「if(uWt.x>0.){float h=1./」湿墨：边上鼓起来一点，亮；中间一片反光慢慢退 */
-  page: L + `uniform vec3 uBr;uniform float uF_low;uniform sampler2D uFo;uniform sampler2D uPl;uniform vec4 uPt;uniform vec3 uSe;uniform vec4 uWt;
+  page: L + `uniform vec3 uBr;uniform float uF_low;uniform sampler2D uFo;uniform sampler2D uPl;uniform vec4 uPt;uniform vec3 uSe;uniform vec4 uWt;uniform float uHf;
 float hs(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+1.),f.x),f.y);}
-void main(){float W=uB.x*2.,d=rr(vL,uB.xy,uB.w),a=cover(d),y=abs(vL.y)/W;if(uWt.z*(gl_FrontFacing?1.:-1.)<0.)discard;vec2 pu=vec2(vL.x/W+.5,vL.y/(uB.y*2.)+.5);vec3 c=(uBr.z>1.5&&uWt.z!=0.?texture2D(uT,pu):four(uT,pu)).rgb,n=normalize(vN);if(uWt.w>.5)n=-n;float got=1.;if(uF_low>.5&&uSe.z<1e4){vec2 q=(pu-uPt.xy)/uPt.zw;if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.){got=uSe.z<=0.?0.:1.-smoothstep(uSe.z-5.,uSe.z,distance(vL,uSe.xy)+(ns(vL*.32)-.5)*5.);c=mix(four(uPl,q).rgb,c,got);}}
+void main(){float W=uB.x*2.,d=rr(vL,uB.xy,uB.w),a=cover(d),y=abs(vL.y)/W;if(uWt.z*(gl_FrontFacing?1.:-1.)<0.)discard;vec2 pu=vec2(vL.x/W+.5,vL.y/(uB.y*2.)+.5);vec2 pt=vec2(pu.x,pu.y*(1.+uHf));vec3 c=(uBr.z>1.5&&uWt.z!=0.?texture2D(uT,pt):four(uT,pt)).rgb,n=normalize(vN);if(uWt.w>.5)n=-n;float got=1.;if(uF_low>.5&&uSe.z<1e4){vec2 q=(pu-uPt.xy)/uPt.zw;if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.){got=uSe.z<=0.?0.:1.-smoothstep(uSe.z-5.,uSe.z,distance(vL,uSe.xy)+(ns(vL*.32)-.5)*5.);c=mix(four(uPl,q).rgb,c,got);}}
 float lam=clamp(dot(n,L),0.,1.)/uK.x;c*=mix(1.,min(lam,1.25),.62);c*=1.-.30*exp(-y/.007)-.10*exp(-y/.034);
 float s=band(vL,n),g=exp(-s*s/.050);c*=mix(vec3(1.),.86+.28*rain(s),uW.z);c*=.975;float pa=smoothstep(.42,.84,dot(c,vec3(.3,.5,.2)));c+=(vec3(1.03,1.02,1.)-c)*g*uW.y*(.16+1.05*pa);
 {float f=flash(vL),e=exp(-f*f/.016),w=exp(-f*f/.045),m=texture2D(uFo,vec2(vL.x/W+.5,vL.y/(uB.y*2.)+.5)).r;float ink=smoothstep(.40,.62,dot(c,vec3(.3,.5,.2)));c*=1.-.13*uK.y*(1.-w);c+=(1.05-c)*e*.72*pa;vec3 hu=rain(f*1.5+vL.x/W*.5+.55);hu=vec3(.10,.08,.16)+hu*vec3(.86,.72,.92);c=mix(c,hu,clamp(m*1.25*w,0.,.74)*ink);c*=mix(vec3(1.),.92+.15*hu,w*.6);}
