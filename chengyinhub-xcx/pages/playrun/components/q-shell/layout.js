@@ -97,7 +97,8 @@ function stand(f, textBottom, story) {
   // 剧情选择：脚正好踩在「继续」上沿，最大 .86，挡着字就小一点，小到 .5 还放不下就不来（原型 kinds/story/pet.js floor）
   if (story) { const k = Math.min(0.86, (f.goTop - textBottom) / 112); return { low: k < 0.5, mute: true, by: Math.round(Math.max(0.5, k) * 100) / 100, right: 4, bottom: Math.round(f.h - f.goTop), goRight: f.side }; }
   const by0 = clamp((f.goTop - 8 - textBottom) / 150, 0.5, 0.92), low = by0 <= 0.7, by = low ? 0.5 : by0;
-  return { low, mute: low && f.goTop - textBottom < 46, most: low && f.goTop - textBottom < 66 ? Math.floor((f.w - 52) / 14) : 99, by: Math.round(by * 100) / 100, right: 4, bottom: low ? f.goBottom - 4 : Math.round(f.h - f.goTop - by * 9), goRight: low ? 98 : f.side };
+  return { low, mute: low && f.goTop - textBottom < 46, most: low && f.goTop - textBottom < 66 ? Math.floor((f.w - 63 - f.side) / 14) : 99, by: Math.round(by * 100) / 100, right: 4, bottom: low ? f.goBottom - 4 : Math.round(f.h - f.goTop - by * 9), goRight: low ? 98 : f.side,
+    ...(low ? { bub: { right: 35, max: f.w - 35 - f.side, bottom: f.h - f.goTop + 24, least: f.h - f.goTop + 8, roof: Math.round(f.h - textBottom) - 6 } } : {}) };   // 三边同一份数：390×844 上右边离 35、最宽 327、离底 120，最低 104
 }
 const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px) scale(' + m.k.toFixed(4) + ')';
 

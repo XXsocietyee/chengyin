@@ -47,13 +47,13 @@ function layout(text, o) {
   const half = o.tall * .55, l = o.x - half - EDGE, r = o.W - EDGE - (o.x + half), right = r > l;
   const gap = o.tall * HEAD.side, room = Math.max(o.x, o.W - o.x) - gap - EDGE;
   let place = o.place || 'side', px = place === 'head' ? HEAD.px : PX, max = (place === 'head' ? Math.min(HEAD.wide * big, room) : Math.min(WIDE, place === 'side' ? Math.max(l, r) : o.W - 2 * EDGE)) - 2 * px, f;
-  if (place === 'low') { f = { size: 14, lines: [text] }; if (len(text) * 14 > o.W - 2 * EDGE - 2 * PX) f = fit(text, o.W - 2 * EDGE - 2 * PX); }
+  if (place === 'low') { max = (o.box ? o.box.max : o.W - 2 * EDGE) - 2 * PX; f = fit(text, max); }
   f = f || (place === 'head' ? fill(text, max) : fit(text, max));
-  const py = place === 'low' ? 6 : PY, w = f.full ? Math.floor(max + 2 * px) : Math.ceil(Math.max(...f.lines.map(len)) * f.size + 2 * px) + (place === 'head' ? 0 : 2), h = Math.ceil(f.lines.length * f.size * LINE) + 2 * py;
+  const py = place === 'low' ? 6 : PY, w = place === 'low' ? Math.min(max + 2 * px, Math.ceil(Math.max(...f.lines.map(len)) * f.size + 2 * px) + 2) : f.full ? Math.floor(max + 2 * px) : Math.ceil(Math.max(...f.lines.map(len)) * f.size + 2 * px) + (place === 'head' ? 0 : 2), h = Math.ceil(f.lines.length * f.size * LINE) + 2 * py;
   const inside = (v, n) => Math.max(EDGE, Math.min(o.W - EDGE - n, v)), foot = o.H - o.y;
   let left, bottom, tail = right ? 'l' : 'r';
   if (place === 'head') { left = right ? o.x + gap : o.x - gap - w; bottom = Math.max(EDGE, foot + o.tall * HEAD.top - h); tail = right ? 'hl' : 'hr'; }
-  else if (place === 'low') { left = inside(o.x + half - w, w); bottom = foot + o.tall + 8; tail = 'r'; }
+  else if (place === 'low') { left = inside(o.x + half - w, w); bottom = foot + o.tall + 8; tail = 'r'; if (o.box) { const q = o.box; left = Math.max(EDGE, o.W - q.right - w); bottom = Math.max(q.least, Math.min(q.bottom, q.roof - h)); } }
   else { left = right ? o.x + half : o.x - half - w; bottom = Math.max(EDGE, foot + o.tall * .5); }
   bottom = Math.min(bottom, o.H - EDGE - h);
   return { lines: f.lines, size: f.size, w, h, py, left: Math.round(left), bottom: Math.round(bottom), tail };
