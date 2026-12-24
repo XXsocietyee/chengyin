@@ -117,12 +117,12 @@ const COS = new Float64Array(NY), SIN = new Float64Array(NY)
 for (let j = 0; j < NY; j++) { COS[j] = Math.cos(j * 2 * PI / (NY - 1)); SIN[j] = Math.sin(j * 2 * PI / (NY - 1)) }
 
 const span = () => { const K = at(); return [K.x(HAND), K.x(0) + K.open(0)] }
-/** 第 k 张表。soft：半精度，直接平滑；不然一个数拆成高低两格 */
+/** 第 k 张表。soft：半精度，直接平滑；'float'：全精度，也直接平滑；不然一个数拆成高低两格 */
 function sheet(k, soft) {
   const [lo, hi] = span(), R = 1 + Math.exp(mix(lo, hi, k / (FAR - 1))), n = NX * NY
-  const inv = { f: new Float64Array(NX), b: new Float64Array(NX) }, out = soft ? new Uint16Array(n * 4) : new Uint8Array(n * 4)
+  const inv = { f: new Float64Array(NX), b: new Float64Array(NX) }, full = soft === 'float', num = full ? (v) => v : half, out = full ? new Float32Array(n * 4) : soft ? new Uint16Array(n * 4) : new Uint8Array(n * 4)
   const two = (at_, v) => { const q = Math.round(clamp(v, 0, 1) * 65535); out[at_] = q >> 8; out[at_ + 1] = q & 255 }
-  if (soft) rays(R, (i, v) => { out[i * 4] = half(clamp(v, -9, 9)) }, (i, v) => { const d = half(v); for (let j = 0; j < NY; j++) out[(j * NX + i) * 4 + 1] = d }, inv)
+  if (soft) rays(R, (i, v) => { out[i * 4] = num(clamp(v, -9, 9)) }, (i, v) => { const d = num(v); for (let j = 0; j < NY; j++) out[(j * NX + i) * 4 + 1] = d }, inv)
   else rays(R, (i, v) => two(i * 4, (v + 2) / 4), (i, v) => { for (let j = 0; j < NY; j++) two((j * NX + i) * 4 + 2, v / 9) }, inv)
   return { data: out, inv }
 }
