@@ -11,7 +11,8 @@ f=np.clip((1-np.exp(-np.maximum(Z-34,0)/260))*.62,0,.62)[...,None]              
 txt=np.exp(-(np.abs((xc-W/2)/215)**4+np.abs((yc-782)/88)**4))[...,None]                     # 字底下再安静一档
 vg=(1-.40*ss(.36,.84,np.hypot((x/w-.5)*.9,(y/h-.45))))[...,None]*(1-.05*ss(.62,.86,y/h))[...,None]
 def ground(col):
-    g=col*np.array([1.10,1.,.88])*EXPO; m=.055; g=np.where(g>0,m*(np.maximum(g,0)/m)**1.10,0)   # 中间调往下压，边上的亮留着
+    g=col*np.array([1.10,1.,.88])*EXPO*(1+.95*np.exp(-((xc-W/2)/185)**2-((yc-505)/175)**2))[...,None]      # 宠物和骰子脚下亮一档，往四边自然落下去
+    m=.055; g=np.where(g>0,m*(np.maximum(g,0)/m)**1.10,0)   # 中间调往下压，边上的亮留着
     lo=gf(g,(7,7,0)); g=g+np.maximum(g-lo,0)*.30*ss(1750,2150,y)[...,None]*(1-.6*txt)      # 近处石子朝光那一边再亮一点
     g=g*(1-.33*txt)+gf(g,(5,5,0))*txt*.10; return g*(1-f)+hc*.30*side*f
 sky=np.zeros_like(base); s=np.load(sk); sky[:len(s)]=s; sky=sky*((1-.70*np.exp(-up/14))*ss(2,26,up))[...,None]*2.1+hc*side*(np.exp(-up/4.5)*.30+np.exp(-up/26)*.055)[...,None]
@@ -66,12 +67,13 @@ def webp(rgb_,al,box,kb,path,lo=5,hi=92):
 B=dict(far=(0,0,w,FEND),mid=(0,TOP,w,Y3),near=(0,Y1,w,h)); KB=dict(far=32,mid=88,near=138); fd=dst+'/成品/'
 INK=dict(default=(242,242,240),white=(17,19,24),red=(255,244,245),blue=(242,244,239),yellow=(255,251,239))
 def one(p):
-    n='' if p=='default' else '-'+p; R={}; P=flatc(pal(clean,p),0. if p in('default','white') else .85); M=np.where((y>HY+12)[...,None],P,pal(mid,p))
+    n='' if p=='default' else '-'+p; R={}; P=flatc(pal(clean,p),0. if p in('default','white') else .85); b_=gf(P,(1.3,1.3,0)); hf=P-b_; t=.011; P=np.where((y>HY+12)[...,None],b_+np.sign(hf)*np.maximum(np.abs(hf)-t,0)*1.06,P)      # 只滤掉幅度很小的杂点，石子的边留着
+    M=np.where((y>HY+12)[...,None],P,pal(mid,p))
     for k,(a,al) in dict(far=(pal(far,p),None),mid=(M,amid),near=(P,near_a)).items(): R[k]=webp(a,al,B[k],KB[k],fd+k+n+'.webp')
     q=Image.new('RGBA',(w,h)); [q.alpha_composite(R[k],(0,B[k][1])) for k in ('far','mid','near')]; q=np.array(q); d=np.abs(q[...,:3].astype(int)-(P*255+.5).astype(int)); print(p,'叠回去和整张差：平均 %.2f，最大不透明缺口 %d'%(d.mean(),255-q[...,3].min())); Image.fromarray(q[...,:3]).save(root+'/叠-%s.png'%p); return q
 def story(p):
     a=pal(gf(clean,(1.1,1.1,0)),p); m=a.mean((0,1)); 
-    if p=='white': a=.90-(.90-a)*.42; a=np.maximum(a,.72)
+    if p=='white': a=.90-(.90-a)*.62; a=np.maximum(a,.58)      # 坑和石子的影子留住，字的对比仍够
     else: a=(a*.50+gf(a,(60,60,0))*.10); a=np.minimum(a,.30)
     a=flatc(a,0. if p in('default','white') else .85); webp(a,None,(0,0,w,h),118,fd+'story-%s.webp'%p); r=np.array(Image.open(fd+'story-%s.webp'%p).convert('RGB'))/255.; Yb=srgb2lin(r)@np.array([.2126,.7152,.0722]); Yi=float(srgb2lin(np.array(INK[p])/255.)@np.array([.2126,.7152,.0722])); e=np.max(Yb) if Yi>.5 else np.min(Yb); print('story',p,'最差一个像素的对比 %.1f'%((max(Yi,e)+.05)/(min(Yi,e)+.05)))
 if what in('all','default'):
