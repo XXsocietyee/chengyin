@@ -1516,7 +1516,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <!-- 路线恢复横幅优先于活动时间提示；冲突会自动只读刷新，不重放上一次完成动作。
      2026-09-18 顶边复查:横幅从胶囊底下起(env 在模拟器/无刘海机为 0,原来的 top:0+padding 会压进胶囊行) -->
-<view class="play-timebar" wx:if="{{!loading && routeNotice && (!dice.note || storyMap)}}" style="top:calc({{chrome.sheetTop}}px + 8rpx)" bindtap="retryRouteState" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">{{routeRefreshing ? '正在同步路线…' : routeNotice}}</view>
+<view class="play-timebar" wx:if="{{!loading && routeNotice && (!dice.note || storyMap) && !(dice.on && playKit.quiz)}}" style="{{dice.on ? 'left:var(--cy-space-4);right:var(--cy-space-4);padding:0;background:none;text-align:left;top:' + nt.top(chrome.contentTop, dice, navMap) : 'top:calc(' + chrome.sheetTop + 'px + 8rpx)'}}" bindtap="retryRouteState" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><block wx:if="{{!dice.on}}">{{routeRefreshing ? '正在同步路线…' : routeNotice}}</block><cy-offline-banner wx:else message="{{routeRefreshing ? '正在同步路线…' : routeNotice}}" /></view>
 <!-- 非阻断横幅:活动未开始/已结束(仍可查看足迹) -->
 <view class="play-timebar" wx:elif="{{!loading && timeBanner}}" style="top:calc({{chrome.sheetTop}}px + 8rpx)">{{timeBanner}}</view>
 <!-- 空态遮罩:缺活动信息 / 加载失败 / 未报名 / 无打卡点 -->
@@ -1578,7 +1578,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <!-- ===================== 勋章颁发(Figma 3964:17047)=====================
      全屏 + 勋章主视觉 + 名称,底部一条绿色「Woo!」胶囊(右端带勾)。彩旗由共享 cy-celebrate 统一接线。 -->
-<view class="woo" wx:if="{{medal.show}}">
+<view class="woo" wx:if="{{medal.show && !dice.on}}">
   <view class="woo__title" style="padding-top:{{chrome.actionTop}}px">徽章</view>
   <view class="woo__hero">
     <!-- 后端配了勋章图用后端的;没配用稿上的金奖杯(pages/play/images/trophy.png,Figma 3964:17047 切图) -->
