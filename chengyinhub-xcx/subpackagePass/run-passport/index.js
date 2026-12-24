@@ -65,7 +65,7 @@ function closed(look, sw, sh) {
 Component({
   options: { virtualHost: true },   // 组件外壳不自成一层：层级和掷骰那几层在同一处比，铺满的是 run-stage 的 .rs
   behaviors: [base],
-  data: { on: false, away: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, blank: null, shut: null, near: '', hold: false, again: false },
+  data: { on: false, away: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, blank: null, shut: null, near: '', hold: false, again: false, far: false },
   observers: {
     // 只是票上的字晚到、别的数跟着重给一遍，不从头演
 'show, data'(show) { if (this._job && this._key === this._sign()) { this._wait(this._job); this._hold(); return; } if (show) this._open(); else this._close(); },
@@ -230,7 +230,11 @@ Component({
     _hold() {
       const job = this._job, road = this._road(), again = !!road.again && !!job && (!!job.held || !!job.over), hold = again || (!!job && !road.ok && (!!job.held || !!job.over));
       if (hold !== this.data.hold || again !== this.data.again) this.setData({ hold, again });
+      // 条来回走：减弱动态就停着
+      const run = hold && !again && !this.data.reduced;
+      if (run && !this._far) this._far = setInterval(() => this.setData({ far: !this.data.far }), 900); else if (!run) this._still();
     },
+    _still() { if (this._far) clearInterval(this._far); this._far = 0; },
     onAgain() { if (!this.data.again) return; this.fireFeel('press'); this.fireAct('wallet-again'); },
     // 按到了没用的地方也轻轻应一下
     _nod() { this.fireFeel('tick'); },
@@ -465,6 +469,7 @@ Component({
     },
     // again：马上接着再开，画布可能还是那一块，画笔不能还，还了就再也画不出来。later：过这么久再放
     _close(again, later) {
+      this._still();
       const job = this._job;
       if (!job) return;
       this._job = null;
@@ -479,7 +484,7 @@ Component({
         (job.flat || []).concat(job.glCanvas, job.seal, ...job.sheets.values()).forEach(freeCanvas);
       };
       if (later) setTimeout(free, later); else free();
-      if (this._ready) this.setData({ on: false, shut: null, near: '', turning: false, btn: '', headOn: false, wallet: false, acts: [], busy: false, blank: null, hold: false, again: false });
+      if (this._ready) this.setData({ on: false, shut: null, near: '', turning: false, btn: '', headOn: false, wallet: false, acts: [], busy: false, blank: null, hold: false, again: false, far: false });
     },
   },
 });

@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const HERE = __dirname, ROOT = path.join(HERE, '../..'); process.env.ENTER_XCX = path.resolve(process.env.XCX || path.join(ROOT, 'chengyinhub-xcx'));
 const [, , look = 'stardust', name = '在下面', out] = process.argv, X = process.env.ENTER_XCX, STEP = 50;
-const CASES = { 按下去还没下完: { pack: 16000, late: 11000 }, 包慢: { pack: 5000, late: 9000 }, 包断网: { cut: 1, late: 9000 }, 跳转先报错: { first: 1, late: 7000 }, 在下面: { under: 1 }, 不在下面: {}, 分享进来: { share: 1 }, 断网: { off: 1 }, 连点返回: { under: 1, mash: 1 }, 慢: { slow: 3000 }, 慢在下面: { slow: 3000, under: 1 }, 失败: { fail: 1 }, 失败在下面: { fail: 1, under: 1 }, 三张票: { many: 1 }, 三张在下面: { many: 1, under: 1 }, 同伴席位: { seat: 1 }, 画布晚: { lateGl: 900 }, 画布晚三张: { lateGl: 900, many: 1 }, 画布晚又慢: { lateGl: 900, slow: 3000 }, 没有画布: { noGl: 1 }, 换不成: { stuck: 1 } };
+const CASES = { 按下去还没下完: { pack: 16000, late: 14000 }, 包慢: { pack: 5000, late: 9000 }, 包断网: { cut: 1, late: 9000 }, 跳转先报错: { first: 1, late: 7000 }, 在下面: { under: 1 }, 不在下面: {}, 分享进来: { share: 1 }, 断网: { off: 1 }, 连点返回: { under: 1, mash: 1 }, 慢: { slow: 3000 }, 慢在下面: { slow: 3000, under: 1 }, 失败: { fail: 1 }, 失败在下面: { fail: 1, under: 1 }, 三张票: { many: 1 }, 三张在下面: { many: 1, under: 1 }, 同伴席位: { seat: 1 }, 画布晚: { lateGl: 900 }, 画布晚三张: { lateGl: 900, many: 1 }, 画布晚又慢: { lateGl: 900, slow: 3000 }, 没有画布: { noGl: 1 }, 换不成: { stuck: 1 } };
 const COVER = { stardust: 't24-night-owl-city', paper: 't01-hidden-menu', survival: 't05-three-step-puzzle', cyber: 't08-stamp-tour' };
 
 function site() {
