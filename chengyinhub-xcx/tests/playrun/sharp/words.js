@@ -25,12 +25,13 @@ async function pair(b, kind, look, o) {
   if (dot) for (let i = 0; i < 25 && !(await S.ask(() => SHOT.live.kid().selectComponent('#words').has())); i += 1) await S.go(200);   // 圆形句号的示范多演一遍
   const read = () => S.ask(() => { const w = SHOT.live.kid().selectComponent('#words'), q = document.querySelectorAll('.qw.is-on .qw__line'), o0 = document.querySelector('#phone').getBoundingClientRect(); return w && w.has() ? [...q].map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.left - o0.left, y: r.top - o0.top, w: r.width, h: r.height }; }) : []; });
   const L = await read(), after = await S.pic();
+  await S.ask(() => document.querySelectorAll('.qw').forEach((e) => { e.style.display = 'none'; })); const bare = await S.pic(); await S.ask(() => document.querySelectorAll('.qw').forEach((e) => { e.style.display = ''; }));
   if (!L.length) { await S.page.close(); return { S, L, after }; }
   await S.ask(() => { const k = SHOT.live.kid(); const w = k.selectComponent('#words'); w.lift(); w.put = () => {}; if (k.scene) { k.scene.g.moving = true; k.scene.cancel(); } }); if (!dot) await S.kick(); await S.go(80);
   const before = await S.pic(), rows = await S.page.evaluate(COMPARE, [before.toString('base64'), after.toString('base64'), L, S.dpr]); await S.page.close();
-  return { S, L, before, after, rows };
+  return { S, L, before, after, bare, rows };
 }
-module.exports = { pair };
+module.exports = { pair, COMPARE };
 if (require.main === module) (async () => {
   const jobs = ['choice', 'order', 'match', 'sorting'].flatMap((k) => LOOKS.map((l) => [k, l])), say = {}; let bad = 0;
   await Promise.all([0, 1, 2].map(async () => { const b = await launch(); for (let j; (j = jobs.shift());) { const [k, l] = j, r = await pair(b, k, l, { pal: process.env.PAL || 'default' }); if (OUT && r.before) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, `${k}-${l}-画布.png`), r.before); fs.writeFileSync(path.join(OUT, `${k}-${l}-页面.png`), r.after); }

@@ -27,6 +27,7 @@ function stage(canvas, opts) {
   let made = [];
   let dead = false;
   const eye = pace(() => {});
+  let first = 0;   // 换画布大小要花一格多的时间：手刚按下去的头两格照停稳的大小画，先有反应，第三格再换
   const fit = (k) => {
     if (dead || k === st.dpr) return false;
     st.dpr = k;
@@ -39,10 +40,14 @@ function stage(canvas, opts) {
   const st = {
     canvas,
     get still() { return cap(stillScale(st.w, st.h)); },
-    move(sec) { eye.frame(sec * 1000); return fit(cap(moveScale(st.w, st.h))); },
+    move(sec) {
+      eye.frame(sec * 1000);
+      if (st.dpr === st.still && first < 2) { first += 1; return false; }
+      return fit(cap(moveScale(st.w, st.h)));
+    },
     // 没人碰、只有一点一点的呼吸：字没动，照停稳了画；量出来跟不上的手机照旧
     idle(sec) { return moveScale(1, 1) <= 2 ? st.move(sec) : st.rest(); },
-    rest() { eye.rest(); return fit(st.still); },
+    rest() { first = 0; eye.rest(); return fit(st.still); },
     w: o.w,
     h: o.h,
     dpr,

@@ -20,7 +20,7 @@ global.Behavior = (d) => d;
 global.Component = (d) => { def = d; };
 swap('pages/playrun/core/canvas.js', { pickCanvas: () => Promise.resolve({ canvas: {} }) });
 swap('pages/playrun/core/clock.js', { canvasClock: () => { clk = fakeClock(16); clk.free = clk.free || (() => {}); return clk; } });
-swap('pages/playrun/components/q-kit/stage.js', { stage: (_, o) => ({ gl: o.type === 'webgl' && gl ? {} : null, ctx: {}, dpr: 2, free() {} }) });
+swap('pages/playrun/components/q-kit/stage.js', { stage: (_, o) => ({ gl: o.type === 'webgl' && gl ? {} : null, ctx: {}, dpr: 2, still: 2, move: () => false, idle: () => false, rest: () => false, free() {} }) });
 swap('pages/playrun/components/q-match/engine/draw.js', { openPen: (o) => ({ paint() {}, shot: () => Promise.resolve('tmp/m.png'), lines: { l: o.T.map(() => ['x']), lh: 20 }, free() {} }) });
 require(path.join(Q, 'q-match/index.js'));
 
@@ -38,6 +38,7 @@ async function boot(o) {
   const c = Object.assign({ data: Object.assign({}, def.data) }, def.behaviors[0].methods, def.methods);
   Object.assign(c.data, { look: 'paper', pal: 'default', reduced: false, area, show: false });
   c.setData = (d, f) => { Object.assign(c.data, d); if (f) f(); };
+  c.selectComponent = () => null;
   c.triggerEvent = (n, d) => {
     w.out.push([n, d]);
     if (n === 'answer') { M.answer(d.answer, w.now); w.sync(); }

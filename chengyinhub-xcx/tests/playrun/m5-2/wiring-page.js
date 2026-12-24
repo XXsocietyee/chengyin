@@ -27,6 +27,7 @@ page.make = (props) => {
     if (cb) setTimeout(cb, 0);
   };
   const q = { select: () => q, fields: () => q, boundingClientRect(f) { q.f = f; return q; }, exec(f) { if (f) f([{ node: cv, width: 1, height: 1 }]); else if (q.f) q.f({ left: 0, top: 0, width: 390, height: 844 }); } };
+  me.selectComponent = () => null;
   me.createSelectorQuery = () => q;
   conf.lifetimes.attached.call(me);
   me.setData(props);

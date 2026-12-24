@@ -20,6 +20,7 @@ const shim = () => {
       let cv = null; let made = '';
       const draw = () => { const b = me.data.box; const key = b ? `${me.data.flat}${b.y}` : ''; if (key === made) return; made = key; root.innerHTML = ''; cv = null; if (!b) return; cv = document.createElement('canvas'); if (window.NOGL && !me.data.flat) cv.getContext = () => null; cv.style.cssText = `position:absolute;left:0;top:${b.y}px;width:${b.w}px;height:${b.h}px`; root.append(cv); };
       me.setData = (d, fn) => { Object.assign(me.data, d); draw(); if (fn) setTimeout(fn, 0); };
+      me.selectComponent = () => null;
       me.triggerEvent = (n, d) => { window.OUT.push([n, d]); };
       me.createSelectorQuery = () => { let f = null; const q = { select: () => q, fields() { f = () => [cv && { node: cv, width: 390, height: 1 }]; return q; }, boundingClientRect(fn) { f = () => fn({ left: 0, top: 0 }); return q; }, exec(fn) { setTimeout(() => { const r = f(); if (fn) fn(r); }, 0); } }; return q; };
       me.set = (d) => { Object.assign(me.properties, d); Object.entries(def.observers).forEach(([k, fn]) => { const ks = k.split(',').map((x) => x.trim()); if (ks.some((x) => x in d)) fn.apply(me, ks.map((x) => me.properties[x])); }); };

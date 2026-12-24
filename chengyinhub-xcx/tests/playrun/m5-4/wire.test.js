@@ -18,7 +18,7 @@ global.Component = (d) => { def = d; };
 swap('pages/playrun/core/canvas.js', { pickCanvas: () => Promise.resolve({ canvas: {} }) });
 swap('pages/playrun/core/clock.js', { canvasClock: () => ({ free() {} }) });
 let gl = true;
-swap('pages/playrun/components/q-kit/stage.js', { stage: (_, o) => ({ gl: o.type === 'webgl' && gl ? {} : null, ctx: {}, dpr: 2, free() {} }) });
+swap('pages/playrun/components/q-kit/stage.js', { stage: (_, o) => ({ gl: o.type === 'webgl' && gl ? {} : null, ctx: {}, dpr: 2, still: 2, move: () => false, idle: () => false, rest: () => false, free() {} }) });
 swap('pages/playrun/components/q-kit/clock.js', { Clock: () => ({ stop() {}, kick() {} }) });
 let live;
 swap('pages/playrun/components/q-image/engine/run.js', {
