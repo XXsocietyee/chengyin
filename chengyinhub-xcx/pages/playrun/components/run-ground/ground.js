@@ -7,6 +7,7 @@
    掷骰（theme.duel）：镜头不走，整块地按屏幕像素算一次存成一张，每帧只贴图。算法和原型 stage.js 的 FSH 逐条对应。
    实地：一张能循环的俯视纹理，按行贴出透视；镜头往前，纹理往后退。算法对应 play3d.js 的 GFS。 */
 const { H, N, step, rng } = require('./noise.js');
+const { hair, specks, aged, rules } = require('./sheet.js');
 const { EYE, focal, dOfY, yOfD, pxAt } = require('./lens.js');
 const { rgb, rgba } = require('./themes.js');
 const { paper } = require('./paper.js');
@@ -74,11 +75,11 @@ function create(make) {
     [[150, 1], [52, .6], [18, .35]].forEach(([c, a]) => [0, 1].forEach(dk => { nd(dk); x.globalAlpha = P.cloud * a * (dk ? (P.light ? .8 : 1.2) : 1); x.drawImage(n.c, 0, 0, Math.min(48, Math.ceil(W / c)), Math.min(96, Math.ceil(Hh / c)), 0, 0, W, Hh); })); x.globalAlpha = 1;
     /* 纤维按深浅各分四档一起描，三千根只描八次 */
     const bin = Array.from({ length: 8 }, () => []); for (let i = 0; i < P.n * k; i++) { const L = P.len[0] + Math.pow(r(), 1.6) * (P.len[1] - P.len[0]); bin[(r() < .55 ? 0 : 4) + Math.floor(r() * 4)].push([r() * W, r() * Hh, L, r() * 6.28, (r() - .5) * (P.thin ? .5 : .7)]); }
-    bin.forEach((b, i) => { x.strokeStyle = rgba(i < 4 ? P.dark : P.pale, P.a[0] + (i % 4 + .5) / 4 * (P.a[1] - P.a[0])); x.lineWidth = .8; x.beginPath(); b.forEach(([a, c, L, g, e]) => { x.moveTo(a, c); x.quadraticCurveTo(a + Math.cos(g + e) * L * .5, c + Math.sin(g + e) * L * .5, a + Math.cos(g) * L, c + Math.sin(g) * L); }); x.stroke(); });
-    if (P.speck) { x.fillStyle = 'rgba(78,52,26,.22)'; for (let i = 0; i < P.speck * k; i++) x.fillRect(r() * W, r() * Hh, .4 + r() * .9, .4 + r() * .9); }
-    if (P.fox) [[0, 1], [W, -1]].forEach(([a, s]) => { const g = x.createLinearGradient(a, 0, a + s * 34, 0); g.addColorStop(0, 'rgba(150,104,48,.20)'); g.addColorStop(.45, 'rgba(160,114,56,.07)'); g.addColorStop(1, 'rgba(160,114,56,0)'); x.fillStyle = g; x.fillRect(Math.min(a, a + s * 34), 0, 34, Hh); });
+    bin.forEach((b, i) => { x.strokeStyle = rgba(i < 4 ? P.dark : P.pale, P.a[0] + (i % 4 + .5) / 4 * (P.a[1] - P.a[0])); x.lineWidth = .8; x.beginPath(); b.forEach(([a, c, L, g, e]) => { hair(x, a, c, L, g, e); }); x.stroke(); });
+    specks(x, P.speck * k, W, Hh, r);
+    aged(x, P, W, Hh);
     if (P.gold) for (let i = 0; i < P.gold * k; i++) { const a = r() * W, b = r() * Hh, s = .5 + Math.pow(r(), 5) * 4.5; x.fillStyle = 'rgba(' + (206 + r() * 30 | 0) + ',' + (164 + r() * 30 | 0) + ',' + (80 + r() * 30 | 0) + ',' + (.35 + r() * .45).toFixed(2) + ')'; x.beginPath(); for (let j = 0; j < 4; j++) { const g = j / 4 * 6.28 + r(), q = s * (.4 + r() * .8); x.lineTo(a + Math.cos(g) * q, b + Math.sin(g) * q); } x.fill(); }
-    if (T.ruled) { [[24, 1.3, .5], [W - 24, 1.3, .5], [28, .6, .38], [W - 28, .6, .38]].forEach(([a, w, q]) => { x.fillStyle = 'rgba(178,46,36,' + q + ')'; x.fillRect(a - w / 2, 0, w, Hh); }); }
+    if (T.ruled) { rules(x, W, Hh); }
     const m = cv(W * 2, Hh); m.x.drawImage(o.c, 0, 0); m.x.save(); m.x.translate(W * 2, 0); m.x.scale(-1, 1); m.x.drawImage(o.c, 0, 0); m.x.restore(); o.c.width = o.c.height = n.c.width = 1;
     return m;
   }

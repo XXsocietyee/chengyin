@@ -2,7 +2,7 @@
 'use strict';
 const { H, reach } = require('./field.js'), { mix } = require('./kit.js');
 const { exp, max, min, sin, cos, PI, sqrt } = Math, css = c => `rgb(${c.map(v => Math.round(min(1, max(0, v)) * 255)).join()})`;
-const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const rng = require('../../../../core/rng.js');
 
 /* 二十个面，一面一片，从骰子里推出去 */
 function drawFan(g, k, W, die, u, cA, cF, pen) {

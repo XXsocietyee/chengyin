@@ -4,6 +4,7 @@
    没有图：代码画的那颗站着等，点数一到直接出结果。 */
 const {clamp, ease, FC, NUMF, INR} = require('../../run-die/engine/geom');
 const {field, launch} = require('../../run-die/engine/roll');
+const {crowd, avoid, reel, warm, nudge, arc} = require('../../run-die/engine/hand');
 const {createPath} = require('./path'), {waitNum} = require('./art'), {drawDie, drawLabel, rest: posed, front} = require('./plain'), {mix, BLACK} = require('../../../skins/color.js');
 const RAD = 2.05, MIN = .9, LATE = 1.6, FADE = .09, LIT = 250;
 
@@ -107,10 +108,8 @@ function makeFilm(S, o) {
   if (o.hidden) B.visible = false; else if (!S.reduced && !o.quiet) { y = 9; mode = 'drop'; }
 
   function pull(p, dt) {
-    const m = (V.W / 2 - 45) * D / V.f, to = [V.dx + clamp((p.x - V.W / 2) * D / V.f, -m, m), clamp(9.6 - (p.y - V.hz) * D / V.f, FL, 9), -V.dz - D], N = Math.max(1, Math.ceil(dt / .008)), e = dt / N;
-    for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { vel[j] += ((to[j] - B.p[j]) * 190 - vel[j] * 19) * e; B.p[j] += vel[j] * e; }
-    if (B.p[1] < FL) { B.p[1] = FL; vel[1] = Math.max(0, vel[1]); }
-    held += dt; hot += (clamp(.62 * (1 - Math.exp(-held / 1.1)) + clamp(Math.hypot(...vel) / 34, 0, 1) * .55, 0, 1) - hot) * (1 - Math.exp(-dt * 7));
+    reel(B, V, D, FL, vel, p, dt);
+    held += dt; hot = warm(hot, held, vel, dt);
   }
   const settle = () => {
     if (!path || mode !== 'roll') return; const whole = ph === 'land' && at >= land.frames - 1; if (!whole) { path.stop(); log.cut = true; }
@@ -128,8 +127,7 @@ function makeFilm(S, o) {
     show() { B.visible = true; if (S.reduced) return; y = 1.3; vy = 0; if (mode === '' || mode === 'drop') mode = 'drop'; B.kick(.8); },
     /* 示范：自己抬一下、往前送一下。p 从 0 到 1 是走到哪了，由 core/nudge.js 数；0 是原位 */
     hint(p) {
-      if (path || turn || mode === 'held' || mode === 'drop' || mode === 'back') return false; if (!(p > 0)) { if (hint) { B.p = hint; hint = null; B.kick(.3); } return true; } if (!hint) { if (p > .15) return false; hint = B.p.slice(); B.kick(.7); }
-      B.p = [hint[0], hint[1] + 1.5 * Math.sin(Math.PI * p), hint[2] - 2.4 * Math.sin(Math.PI * Math.pow(p, 1.5))]; return true;
+      if (path || turn || mode === 'held' || mode === 'drop' || mode === 'back') return false; const r = nudge(B, hint, p); hint = r[1]; return r[0];
     },
     wait(on) { ext = on ? .7 : null; }, seen() {},
     grab() { if (path || off) return; if (hint) B.p = hint; still(); back && back.res(); back = null; plain(); B.wait = true; show(face0()); mode = 'held'; held = 0; vel = [0, 0, 0]; aim = null; w = spun = spun0 = 0; hand = null; refill(); },
@@ -139,7 +137,7 @@ function makeFilm(S, o) {
       if (path || off) return; if (hint) B.p = hint; still(); back && back.res(); back = null; aim = null; flush(); plain(); B.fade(); refill();
       const l = launch(v, [B.p[0] - V.dx, Math.max(FL, B.p[1]), B.p[2] + V.dz], R, rnd, 20); mode = 'roll'; ph = 'loop'; crit = false; called = null; n = null; ms = q && q.late ? MIN : 0; since = 0; hi = 0; slow = rush = false; tense = q && q.tense || 0; log = {power: l.power, waits: 0}; held = 0;
       const sub = hand && ready() ? inHand().sub : 0; lift = B.p[1] - FL - sub; fall = 0; if (!hand || !ready()) at = 0; else at %= loop.frames; hand = null;
-      path = createPath({...local(), FL, R, field: field(V), avoid: [...others(S)].map(a => { const c = a.at(); return {x: c.x - V.W / 2, y: c.y - V.hz, r: c.r}; }), r: rnd});
+      path = createPath({...local(), FL, R, field: field(V), avoid: avoid(V, others(S)), r: rnd});
       if (S.reduced) return; if (ready()) leg(T => path.launch(l, T)); else { path.stand(); ph = 'stand'; } B.kick(.3 + .4 * l.power); B.heat(.3 + hot * .5); hot = 0;
     },
     land(k, q) {
@@ -220,7 +218,7 @@ function makeFilm(S, o) {
     if (mode !== 'roll' && land && !B.blending && !B.filming) dropLand();
     if (mode !== 'roll' && !loop && !land) loop = A.loop();
     if (turn) { turn.t += dt / turn.d; const u = clamp(turn.t, 0, 1); if (u > .4 && B.n !== turn.to) { B.fade(turn.d * 500); B.n = turn.to; } B.angle = Math.sin(u * Math.PI * 2) * .16 * (1 - u); if (u >= 1) { const q = turn; turn = null; B.angle = 0; q.res(); } }
-    if (back) { const b = back; b.t += dt / b.d; const u = ease(clamp(b.t, 0, 1)); B.p = [0, 1, 2].map(j => b.a[j] + (b.to[j] - b.a[j]) * u); B.p[1] += Math.sin(Math.PI * u) * 2.2; B.angle = b.an + (b.a1 - b.an) * u; if (u >= 1) { back = null; mode = ''; B.angle = 0; B.kick(.6); b.res(); } }
+    if (back) { const b = back; b.t += dt / b.d; const u = ease(clamp(b.t, 0, 1)); arc(B, b.a, b.to, u); B.angle = b.an + (b.a1 - b.an) * u; if (u >= 1) { back = null; mode = ''; B.angle = 0; B.kick(.6); b.res(); } }
     if (mode === 'drop') { vy -= 62 * dt; y += vy * dt; if (y <= 0) { y = 0; if (vy < -5) { B.kick(clamp(-vy / 24, .2, 1)); vy *= -.34; } else { vy = 0; mode = ''; } } B.p[1] = FL + y; }
     if (mode === 'held') {
       if (aim && !fed) pull(aim, dt); fed = false; if (!S.reduced) B.angle += w * dt; w *= Math.exp(-dt * 2.4); B.heat(Math.max(ext || 0, hot));

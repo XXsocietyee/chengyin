@@ -3,6 +3,7 @@
      明暗、压在下面的影子 → 两个像素算一个再放大；撕口的毛边 → 只算边上那几行；折痕、纤维、楼和窗 → 直接描线填面。
    两张图四周都多画一圈，镜头往前压、往旁边挪时有得补；城和地离得远近不同，分开贴。 */
 const { H, N, N1, step, rng } = require('./noise.js');
+const { hair, specks, aged, rules } = require('./sheet.js');
 const { EYE, focal } = require('./lens.js');
 const Y0 = [99, -3.2, -9.5, -19, -33, -52], SL = [0, .20, -.30, .16, -.12, .22], TOP = 5, ST = 2, UP = 84, SIDE = 60, LOW = 90, NEAR = 6, FAR = 66, MAX = 1365;
 const rgba = (c, a) => 'rgba(' + c.map(n => Math.max(0, Math.min(255, Math.round(n)))).join() + ',' + a.toFixed(3) + ')';
@@ -68,10 +69,10 @@ function paper(v, T, sc, cv, strips) {
   once(() => { tile = cv(TW, TH); }); const pen = q => once(() => q(tile.x));
   if (light) {
     [[150, 1], [52, .6], [18, .35]].forEach(([c, a]) => pen(t => { const n = cv(48, 96); [0, 1].forEach(dk => { const im = n.x.createImageData(48, 96); for (let i = 0; i < im.data.length; i += 4) { for (let j = 0; j < 3; j++) im.data[i + j] = pb[j] * (dk ? .6 : 1.12); im.data[i + 3] = r() * 255; } n.x.putImageData(im, 0, 0); t.imageSmoothingEnabled = true; t.globalAlpha = P.cloud * a * (dk ? .8 : 1); t.drawImage(n.c, 0, 0, Math.ceil(TW / c), Math.ceil(TH / c), 0, 0, TW, TH); }); t.globalAlpha = 1; n.c.width = 1; }));
-    for (let i = 0; i < 8; i++) pen(t => { t.strokeStyle = rgba(i < 4 ? P.dark : P.pale, P.a[0] + (i % 4 + .5) / 4 * (P.a[1] - P.a[0])); t.lineWidth = .8; t.beginPath(); for (let n = P.n * k * (i < 4 ? .55 : .45) / 4; n > 0; n--) { const L = P.len[0] + Math.pow(r(), 1.6) * (P.len[1] - P.len[0]), a = r() * TW, c = r() * TH, g = r() * 6.28, e = (r() - .5) * (P.thin ? .5 : .7); t.moveTo(a, c); t.quadraticCurveTo(a + Math.cos(g + e) * L * .5, c + Math.sin(g + e) * L * .5, a + Math.cos(g) * L, c + Math.sin(g) * L); } t.stroke(); });
-    pen(t => { if (P.speck) { t.fillStyle = 'rgba(78,52,26,.22)'; for (let i = 0; i < P.speck * k; i++) t.fillRect(r() * TW, r() * TH, .4 + r() * .9, .4 + r() * .9); }
-      if (P.fox) [[0, 1], [TW, -1]].forEach(([a, s]) => { const g = t.createLinearGradient(a, 0, a + s * 34, 0); g.addColorStop(0, 'rgba(150,104,48,.20)'); g.addColorStop(.45, 'rgba(160,114,56,.07)'); g.addColorStop(1, 'rgba(160,114,56,0)'); t.fillStyle = g; t.fillRect(Math.min(a, a + s * 34), 0, 34, TH); });
-      if (T.ruled) [[24, 1.3, .5], [TW - 24, 1.3, .5], [28, .6, .38], [TW - 28, .6, .38]].forEach(([a, w, q]) => { t.fillStyle = 'rgba(178,46,36,' + q + ')'; t.fillRect(a - w / 2, 0, w, TH); }); });
+    for (let i = 0; i < 8; i++) pen(t => { t.strokeStyle = rgba(i < 4 ? P.dark : P.pale, P.a[0] + (i % 4 + .5) / 4 * (P.a[1] - P.a[0])); t.lineWidth = .8; t.beginPath(); for (let n = P.n * k * (i < 4 ? .55 : .45) / 4; n > 0; n--) { const L = P.len[0] + Math.pow(r(), 1.6) * (P.len[1] - P.len[0]), a = r() * TW, c = r() * TH, g = r() * 6.28, e = (r() - .5) * (P.thin ? .5 : .7); hair(t, a, c, L, g, e); } t.stroke(); });
+    pen(t => { specks(t, P.speck * k, TW, TH, r);
+      aged(t, P, TW, TH);
+      if (T.ruled) rules(t, TW, TH); });
   } else pen(t => { for (let i = 0; i < P.gold * k; i++) { const a = r() * TW, b = r() * TH, s = .5 + Math.pow(r(), 5) * 4.5; t.fillStyle = rgba([206 + r() * 30, 164 + r() * 30, 80 + r() * 30], .35 + r() * .45); t.beginPath(); for (let j = 0; j < 4; j++) { const g = j / 4 * 6.28 + r(), q = s * (.4 + r() * .8); t.lineTo(a + Math.cos(g) * q, b + Math.sin(g) * q); } t.fill(); } });
   once(() => { const m = cv(TW * 2, TH); m.x.drawImage(tile.c, 0, 0); m.x.translate(TW * 2, 0); m.x.scale(-1, 1); m.x.drawImage(tile.c, 0, 0); tile.c.width = 1; tile = m; });
   const big = { ...v, w: LW, h: v.h }; each(20, i => { const y0 = hor + LH * i / 20, y1 = hor + LH * (i + 1) / 20; x.save(); x.translate(-side, 0); strips(x, big, { levels: [tile], w: U * 2, h: V, flip: 1, thin: 1, x0: -U / 2 }, d => (d - 9.7) / V, y => (y >= y0 && y < y1 ? (light ? .75 : .25) : 0), sc, 0, v.h + low); x.restore(); });
