@@ -24,3 +24,6 @@
 ### 2. [一般] 别的表还有同样写法（记后补，不归这支）
 - `GameRuntimeSessionMapper.xml` 的 `selectByOwner`、`selectPlayerSessionsByTopic` 等也是带着配置和进度一起排。那里只装一站的内容，一般到不了 256KB；一站写得特别长时会一样报错
 - 把握：读代码看到的
+
+## 收尾时对新主线 324d59f53 又验了一次
+试合并没有冲突；主线新改的没碰这支的文件，没有重跑测试。

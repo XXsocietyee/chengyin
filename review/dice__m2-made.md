@@ -29,3 +29,6 @@
 - 位置：chengyinhub-xcx/pages/playrun/components/q-shell/machine.js:61 还在读 `done.cats`，服务器从来不下发它
 - 所以「有一类是空的，退出再进会卡住」这件事，后端给了数，手机要改了才算好
 - 把握：读代码看到的
+
+## 收尾时对新主线 324d59f53 又验了一次
+试合并没有冲突；没有重跑测试。
