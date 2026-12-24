@@ -16,6 +16,8 @@ let CF = null; try { require.async('../../utils/confetti.js').then((m) => { CF =
 const MS = require('../../../../utils/motion-scale.js');
 const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本路线卡的毛边 / 印字边,与弹层同一份(主包)
 
+const QUICK_WAIT_MS = 900;   // 第一章前这一遍:片子这么久没开播就走动画
+const QUICK_IMG_MS = 300;    // 底图这么久没到就先飞
 const TICK = 33;
 const SKY = 150;   // Skyline:逻辑层写帧间隔(ms),视图层 transition 补间
 const SAMPLE = 50;   // this.animate 取样间隔(ms,时间线时间)
@@ -77,6 +79,7 @@ Component({
   lifetimes: {
     attached() {
       if (this.renderer === 'skyline') this.setData({ sky: true });   // 减动效路径也要有(.op--sky)
+      this._born = Date.now(); this._quick = !!(this.data.card || {}).quick;   // 第一章前这一遍:从出现就算时间,没有黑幕和云
       if (FS.ok(this)) this.setData({ wk: true });   // worklet 驱动时不挂 .m3--sky 的 150ms transition 补间
       // 开场视频:有片子就先播片子,动画不起跑;片子不行再退回动画(_vFail)
       const v = arrify(this.data.video);
@@ -119,7 +122,7 @@ Component({
       this._leg = leg; this._top = leg ? 0.52 : 0.6;   // 跟随点 = 消失点(原型 VMap top:开场 .6、章间 .52)
       this._tl = leg
         ? RF.legTimeline(L, { W, H, a: card.a, b: card.b, meters: card.meters, minutes: card.minutes, reduced: !!this.data.reducedMotion })
-        : RF.timeline(L, { W, H });
+        : RF.timeline(L, { W, H, quick: this._quick });
       const pts = L.stopPts;
       // KNOWN 11:站号按站编;stopPts[0] 是第 1 站时 first = 1
       const first = L.first ? 1 : 0; this._first = first;
@@ -141,6 +144,7 @@ Component({
       const toEnd = leg && this._tl.b === pts.length - 1;
       this.setData({
         src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;' + (leg ? '' : '--bw:' + Math.round(tl.band) + 'px;'), segs, litN: 0, litCur: -1, swA: 0, swB: 0, pins, pinState: pins.map(() => ''), plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px;', ready: true,
+        cam: this._quick ? RF.camCss(this._tl.frameAt(0).cam) : '',   // 没有黑幕盖着:第一帧相机就在位
         flagNext: toEnd, flagLab: toEnd ? '终点 · 第' + (this._tl.b + first) + '站' : '终点',
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
         legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始', legNav: !!card.nav,
@@ -165,7 +169,7 @@ Component({
       // 黑幕留着,片子真开播(onVPlay)才撤:不先露出没有地图的底色,退回动画时也不会再黑一次(原型首帧就是黑)
       this.setData({ vmode: 'video', vsrc: v.srcs[i], vposter: (v.posters || [])[i] || '', vshow: false });
       // 2.5s 还没开播(减弱动效时:还没拿到时长、跳不到最后一帧)→ 退回动画
-      this._vt = setTimeout(() => { if (!this._vPlaying) this._vFail(); }, FV.WAIT_MS * motionScale());
+      this._vt = setTimeout(() => { if (!this._vPlaying) this._vFail(); }, (this._quick ? QUICK_WAIT_MS : FV.WAIT_MS) * motionScale());
     },
     /** 片子不行:收起视频,交给原来的动画(布局还没到就等 _build 自己起跑) */
     _vFail() {
@@ -180,10 +184,14 @@ Component({
       if (!this._vid || this._vPlaying) return;
       this._vPlaying = true; this._vClear();
       this.setData({ vshow: true, blackOff: true });
-      this._vmax = setTimeout(() => this._vEnd(), FV.MAX_MS * motionScale());
+      this._vmax = setTimeout(() => this._vEnd(), this._quick ? Math.max(0, this._left4()) : FV.MAX_MS * motionScale());
     },
-    /** 减弱动效:跳到最后一帧,卡直接在位 */
+    /** 第一章前这一遍:离路线卡该出来还剩多少毫秒 */
+    _left4() { return (RF.QUICK_MS - 1050) * motionScale() - (Date.now() - this._born); },
+    /** 减弱动效:跳到最后一帧,卡直接在位。第一章前这一遍片子比剩下的时间长:放快(最多 2 倍),还放不完到点就收到终帧 */
     onVMeta(e) {
+      const long = (Number((e.detail || {}).duration) || 0) * 1000 / Math.max(1, this._quick ? this._left4() : 1);
+      if (this._vid && this._quick && !this.data.reducedMotion && long > 1) try { wx.createVideoContext('flyVideo', this).playbackRate([1.25, 1.5, 2].find((r) => r >= long) || 2); } catch (x) { /* 放不快就到点收 */ }
       if (!this._vid || !this.data.reducedMotion || this._vPlaying) return;
       this._vPlaying = true; this._vClear();
       this.setData({ vmode: 'end' });   // 不靠原生视频定在最后一帧(会退回首帧图):直接落到实时平面的终帧,卡在位
@@ -224,7 +232,7 @@ Component({
         // 第三轮:底图没按时到就这一程不显示(不半路解码上传),终帧再显示
         if (this.data.img && !this._imgReady && !this.data.imgHold) this.setData({ imgHold: true });
         this._ms = motionScale();
-        const t0 = this._leg ? 0 : RF.T_LOAD;
+        const t0 = this._leg ? 0 : this._quick ? Math.min(this._tl.T_END - 1, (Date.now() - this._born) / this._ms) : RF.T_LOAD;
         this._t0 = Date.now() - t0 * this._ms;
         // Skyline 不支持组件 animate(官方 migration/compatibility.html):worklet 在 UI 线程驱动(fly-sky.js);没有 worklet 时每 SKY ms 写一帧,CSS transition 补间(.m3--sky)
         const sky = this.renderer === 'skyline';
@@ -240,7 +248,7 @@ Component({
         loop();
       };
       this._begin = begin;
-      if (!this.data.img || this._imgReady) begin(); else this._timer = setTimeout(begin, (this._leg ? 1000 : 1200) * motionScale());   // 第六轮:最多等 1.2s 就开飞,不让黑幕干等
+      if (!this.data.img || this._imgReady) begin(); else if (this._quick) this._timer = setTimeout(begin, QUICK_IMG_MS * motionScale()); else this._timer = setTimeout(begin, (this._leg ? 1000 : 1200) * motionScale());   // 第六轮:最多等 1.2s 就开飞,不让黑幕干等
     },
     /** 起跑:从 t0 到 T_END 每 SAMPLE 取一帧,相机 / 标记 / 光圈 / 旗布 / 章间进度条各一次 this.animate(视图层自己插值,逻辑层不再逐帧发) */
     _animate(t0) {

@@ -56,6 +56,7 @@ function segments(L, minLen, tol) {
 /* ---------- 时间线(原型 vmOpening,单位 ms;t = 0 是飞越屏出现) ---------- */
 const T_WAIT = 250;           // 地图就绪后 sleep(250) 黑幕开始退
 const T_LOAD = 167;           // 原型地图就绪用时(虚拟时钟拟合:骑行 t0 ≈ 417ms);对照截图按这个,真机按图片实际 load
+const QUICK_MS = 4000;        // 第一章前这一遍的总长
 const BLACK_MS = 1200;        // .op2__black transition 1.2s cubic-bezier(.4,0,.2,1)
 const STEP = 1000 / 60;
 
@@ -79,13 +80,13 @@ const EASE_IO = bezier(0.42, 0, 0.58, 1);             // CSS ease-in-out(终点�
 
 /** 一次时间线:camera / 亮到哪 / 关卡数 / 各层透明度 —— 全是 t 的函数(镜头转向按 60fps 积分,积分结果缓存) */
 function timeline(L, opt) {
-  opt = opt || {}; const W = opt.W || 390; const H = opt.H || 844;
-  const T_BLACK = (opt.load == null ? T_LOAD : opt.load) + T_WAIT;
+  opt = opt || {}; const W = opt.W || 390; const H = opt.H || 844; const q = !!opt.quick;   // quick:第一章前这一遍,从出现到「进入第一章」能按共 4 秒(QUICK_MS),没有黑幕
+  const T_BLACK = q ? 0 : (opt.load == null ? T_LOAD : opt.load) + T_WAIT;
   const ov = coverView(L, W, H, overview(L, W, H * 0.74)); const total = L.total;
   const pins = Math.max(0, L.stopPts.length - 2);
   const pinD = []; for (let k = 1; k <= pins; k++) pinD.push(routeDist(L, k));
-  const SP = 2400; const R0 = SP * 0.55; const RIDE = clamp(total / 420 * 1000, 3200, 6000); const ACC = 900; const DEC = 700;
-  const T = R0 + RIDE; const turns = -Math.PI * 1.1;
+  const SP = q ? 1100 : 2400; const R0 = SP * 0.55; const RIDE = q ? 1500 : clamp(total / 420 * 1000, 3200, 6000); const ACC = q ? 400 : 900; const DEC = q ? 300 : 700;
+  const T = R0 + RIDE; const turns = -Math.PI * (q ? 0.5 : 1.1);
   const vmax = total / (RIDE - (ACC + DEC) / 2);
   const dist = (u) => {
     if (u <= 0) return 0; if (u < ACC) return vmax * u * u / (2 * ACC);
@@ -95,8 +96,8 @@ function timeline(L, opt) {
   const f = { x: ov.x, y: ov.y, s: ov.s * 1.02, rot: 0, tilt: 0 };
   const rideStart = T_BLACK;                 // 原型骑行循环的 t0 = 黑幕开始退的那一刻
   const rideEnd = rideStart + T;
-  const TWEEN = 1200; const tweenEnd = rideEnd + TWEEN;
-  const SWEEP = 1250; const cardAt = tweenEnd + 800 + 30;
+  const TWEEN = q ? 700 : 1200; const tweenEnd = rideEnd + TWEEN;
+  const SWEEP = q ? 700 : 1250; const cardAt = q ? QUICK_MS - 1050 : tweenEnd + 800 + 30;   // 卡浮上要 900,再留 150 给起跑
   // 积分:骑行段每 1/60 s 一帧(与原型 rAF 同步长),缓存相机
   const cache = []; let endCam = null;
   (function integrate() {
@@ -107,7 +108,7 @@ function timeline(L, opt) {
       const ang = turns * (1 - e); const rr = (1 - e) * 110 / Math.max(0.3, s);
       const x = lerp(f.x, p.x, e) + Math.cos(ang) * rr; const y = lerp(f.y, p.y, e) + Math.sin(ang) * rr;
       s = Math.exp(lerp(Math.log(f.s), Math.log(1.25), e)); const tilt = 56 * sm(clamp((k - 0.08) / 0.92, 0, 1));
-      const want = upright(-Math.PI / 2 - heading(L, d)); const dr = want - rot; rot += dr * (1 - Math.exp(-dt * (k < 1 ? 2.2 : 3)));
+      const want = upright(-Math.PI / 2 - heading(L, d)); const dr = want - rot; rot += dr * (1 - Math.exp(-dt * (k < 1 ? 2.2 : 3) * (q ? 2 : 1)));
       cache.push({ x, y, s, tilt, rot: rot + ang * 0.3 * (1 - e), d, me: p });
       if (uu >= T) break;
     }
@@ -365,4 +366,4 @@ function project(c, q, W, H, top) {
   return { x: W / 2 + (x * cr - y * sr) * k, y: top * H + yr * Math.cos(t) * k };
 }
 
-module.exports = { camMatrix, upright, project, flagWave, bumpScale, cardFrame, T_LOAD, routePos, routeDist, heading, overview, segments, timeline, legTimeline, camCss, bezier, io3 };
+module.exports = { camMatrix, upright, project, flagWave, bumpScale, cardFrame, T_LOAD, QUICK_MS, routePos, routeDist, heading, overview, segments, timeline, legTimeline, camCss, bezier, io3 };
