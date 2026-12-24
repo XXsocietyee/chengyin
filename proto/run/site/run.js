@@ -394,6 +394,11 @@ const DSKIN = (() => {
 
 /* 骰子这一颗：长什么样、怎么被拎起来、怎么滚、停下以后怎么亮。【骰子组】
    DIE.make(X, {D, hidden, luck}) → 玩家那颗的把手；DIE.rest(X, {n, d, x, scale}) → 放在地上的一颗（阿蓬的）。dice.js 和 win.js 只通过口子用它，不碰里面。
+   给 dice.js / 23 号的口子（名字定了不改）。throw(v, n, onBeat) 里 onBeat(名字, 数)：
+     throw {power 0..1, up 出手时往上的速度}   top {} 到最高点   settle {n, at} 停稳
+     hit {i 第几下（从 0 起）, k 这一下的力 0..1（第一下 1，按真实冲量算，后面只会更小）, wall 是不是撞边, x, z 世界坐标, v 撞上去那一刻的速度}
+     spin {} 结果没到，立在一个角上转起来了   flick {} 宠物碰到它、又抛起来的那一刻（之后的 hit 从 i=0、k=1 重新数）
+     body.lift 每一帧离地几颗高（一颗 = 2R，贴地是 0，手里拎着也算）
    口子：pos r home show spin carry throw(v, n, onBeat) glow(true/false/null/'crit'/'luck') luck(0~5, {ms, burn}) turn(0~5, {ms}) face(字, {ms}) heat(0~1) at() reset step free */
 const DIE = (() => {
   /* ---------- 滚动：先在后台把这一把算完，再照着放 ----------
@@ -573,7 +578,7 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
     const see = cam => { const p = B.mid, e = cam.position; VP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); if (B.near) level(VP.value.elements, p, [e.x, e.y, e.z], B.near, X); };
     m.onBeforeRender = (r, s, cam) => { see(cam); const p = B.mid, k = 1 + (PULL - 1) * B.near, e = cam.position, v = m.matrixWorld.elements, z = sized(); for (let i = 0; i < 12; i++) if (i % 4 < 3) v[i] *= z; v[13] = p[1]; U.camAt.value.set(p[0] + (e.x - p[0]) * k, p[1] + (e.y - p[1]) * k, p[2] + (e.z - p[2]) * k); };
     gr.onBeforeRender = (r, s, cam) => see(cam);
-    const B = {m, gr, U, k, R, want, near: 0, small: () => 1, get size() { return sized(); }, get mid() { return [m.position.x, m.position.y - sink(), m.position.z]; }, get num() { return cur; }, light1: GU, slosh(x, y) { lamp.v.x += x; lamp.v.y += y; },
+    const B = {m, gr, U, k, R, want, near: 0, small: () => 1, get size() { return sized(); }, get lift() { return Math.max(0, m.position.y - FLATY(R)) / (2 * R); }, get mid() { return [m.position.x, m.position.y - sink(), m.position.z]; }, get num() { return cur; }, light1: GU, slosh(x, y) { lamp.v.x += x; lamp.v.y += y; },
       face(num2) { cur = num2; U.face.value = num2; U.fn.value.set(...NUMF[num2].n); },
       tex(a) { [U.oa, U.ob].forEach(q => q.value && q.value.dispose()); if (a == null) { U.hasO.value = 0; U.oa.value = U.ob.value = null; txt = null; return; } txt = a; U.oa.value = tx(a); U.ob.value = tx(a); U.mx.value = 0; U.hasO.value = 1; },
       burn(a, b) { L.rn[0] = U.rn.value = a; L.ro[0] = U.ro.value = b; },
@@ -608,8 +613,8 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
   /* 放一把。n 已经定了，这里只负责让它自己滚到 n */
   function rollBody(X, B, o) {   // {v, n, beat, field, still}
     const p0 = toL(X, B.m.position.toArray()), qw = B.m.quaternion.toArray(), q0 = qn(qm(qi(yq(X)), qw)), R = B.R, F = o.field, r = rng(Math.random() * 1e9), l = o.launch ? o.launch(p0, r) : launch(o.v, p0, R, r, (F.zone.near + R + F.zone.far) / 2); if (p0[1] < FLATY(R)) p0[1] = FLATY(R);
-    const spec = {...PLAN, e: PLAN.e + .1 * (l.power - .4), p: p0, v: l.v, w: l.w, q: q0, R, walls: F.walls, cam: F.cam, zone: F.zone, avoid: o.avoid, pw: l.power, seed: Math.floor(r() * 1e9), len: o.len || 1.7 + 1.3 * l.power + .45 * clamp(o.tense || 0, 0, 1)}, first = sim(spec), P0 = BUF.P.slice(0, first.n * 3), Q0 = BUF.Q.slice(0, first.n * 4), S = seek(spec); let hitAt = (first.hit.find(h => h[0] > .084) || [.3])[0], plan = null, t = 0, hi = 0, idx = 0, slow = 0, done = false, ms = 0, res; const pr = new Promise(q => { res = q; }), log = B.log = {power: l.power, d: [], hits: [], w: []};
-    const fire = B.U.kind.value === 2 && !o.still, face = o.big20 && !fire; B.U.rf.value = o.n; o.beat('throw', {power: l.power}); B.kick(.3 + .4 * l.power);
+    const spec = {...PLAN, e: PLAN.e + .1 * (l.power - .4), p: p0, v: l.v, w: l.w, q: q0, R, walls: F.walls, cam: F.cam, zone: F.zone, avoid: o.avoid, pw: l.power, seed: Math.floor(r() * 1e9), len: o.len || 1.7 + 1.3 * l.power + .45 * clamp(o.tense || 0, 0, 1)}, first = sim(spec), P0 = BUF.P.slice(0, first.n * 3), Q0 = BUF.Q.slice(0, first.n * 4), S = seek(spec); let hitAt = (first.hit.find(h => h[0] > .084) || [.3])[0], plan = null, t = 0, hi = 0, idx = 0, slow = 0, done = false, ms = 0, topped = 0, j0 = 0, j1 = 1, res; const pr = new Promise(q => { res = q; }), top = () => { if (!topped) { topped = 1; o.beat('top', {}); } }, log = B.log = {power: l.power, d: [], hits: [], w: []};
+    const fire = B.U.kind.value === 2 && !o.still, face = o.big20 && !fire; B.U.rf.value = o.n; o.beat('throw', {power: l.power, up: l.v[1]}); B.kick(.3 + .4 * l.power);
     const lock = () => { let b = S.best || S.step(30, 60); for (let i = 1; i < 12 && !b; i++) b = seek({...spec, seed: spec.seed + i * 99991, roll: PLAN.roll + i * .5, e: PLAN.e - i * .04}).step(12, 60); plan = b; log.tried = S.tried; if (!b) return;
       /* 歪掉的角度、出去的那一截：从第一次磕地起，趁它转得快的时候一点点摊进去，慢下来之前就摊完 */
       b.c0 = hitAt; b.c1 = Math.max(hitAt + .35, Math.min((b.turn - 50) * REC / HZ, b.t - .5)); b.c1 = Math.min(b.c1, b.t - .3); if (b.c1 < b.c0 + .15) { b.c0 = Math.min(b.c0, b.t - .2); b.c1 = b.t - .02; }
@@ -632,7 +637,7 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
       t += dt * (plan ? plan.rate[Math.min(plan.n - 1, Math.floor(t * HZ / REC))] : 1); const q = plan ? show(plan.P, plan.Q, t, plan.S, plan.n) : show(P0, Q0, t, null, first.n); if (fire) { const up = ease(clamp(ms / BURN.up, 0, 1)), x = plan ? clamp(t * HZ / REC, 0, plan.n - 1) : 0, i = Math.floor(x), a = plan ? plan.rem[i] + (plan.rem[Math.min(plan.n - 1, i + 1)] - plan.rem[i]) * (x - i) : 9, ro = Math.min(up, ease(clamp((a - BURN.lo) / (BURN.hi - BURN.lo), 0, 1))); B.burn(up, ro); if (ro < up) B.want('heat', .22 + .28 * ro, 6); }
       if (face && plan) { const u = ease(clamp((FACE.hi - plan.left[Math.min(plan.n - 1, Math.floor(clamp(t, 0, plan.t) * HZ / REC))]) / (FACE.hi - FACE.lo), 0, 1)); if (u) { B.face(o.n); B.lit(u); } }
       if (log.q) log.w.push(ang(log.q, q) / dt * 57.3, dt); log.last = log.q ? ang(log.q, q) * 57.3 : 0; log.q = q; log.d.push(performance.now() - c0);
-      const H = (plan || first).hit; while (idx < H.length && H[idx][0] <= t) { const v = clamp(H[idx][1] / 26, .06, 1); if (H[idx][0] > .05) { log.hits.push(ms); B.kick(.25 + v * .75); o.beat('bounce', {i: hi++, v, wall: H[idx][2] > 0}); } idx++; }
+      if (t * PLAN.g >= l.v[1]) top(); const H = (plan || first).hit; while (idx < H.length && H[idx][0] <= t) { const v = clamp(H[idx][1] / 26, .06, 1); if (H[idx][0] > .05) { log.hits.push(ms); B.kick(.25 + v * .75); top(); j0 = j0 || H[idx][1]; o.beat('hit', {i: hi++, k: j1 = Math.min(j1, H[idx][1] / j0), wall: H[idx][2] > 0, x: B.m.position.x, z: B.m.position.z, v: H[idx][1]}); } idx++; }
       if (plan && !slow && t >= plan.slowAt) { slow = 1; log.slow = ms; o.beat('slow', {near: plan.near}); } if (plan && o.n === 20 && o.big20 && t > plan.t - .13) { B.face(20); B.want('cr', 1, 30); } if (plan && t >= plan.t) end(); }};
   }
 
@@ -1268,7 +1273,7 @@ const DICE = (() => {
           if (me.st !== 'wait') return; me.st = 'roll'; landed = 0; rush = 0; rollAt = now(); shuf = 0; held = null; unhint(); if (K.body) lay3(0, 0, 0); clearTimeout(asking); asking = null; cue && cue.off(); act.replaceChildren(); say(''); v || SFX.cue('grab'); SFX.play('whoosh', {v: .8});
           a.set('idle'); seen = ''; watch(); step(HOME[0] - 1.6, HOME[1], 5); pose.sq = .04; foe(.45);
           const n = roll(), lk = o.first ? 0 : ST().luck; me.lk = lk; me.lucky = n < 20 && n <= lk; { const t = n === 20 ? 20 : me.lucky ? n : n + plus; me.got = {n, total: t, ok: me.lucky || t >= N, re: used, lucky: me.lucky}; } const tense = n === 20 || me.lucky ? .7 : n >= N ? .5 * close1(n - N) : close1(n + plus - N), edge = q => { const b = (q || []).map(k => k + plus >= N || k <= lk); return b.includes(true) && b.includes(false); };
-          K.throw(v, n, (k, d) => { d = d || {}; if (!el.isConnected || rush) return; if (k === 'bounce') { flinch(clamp(d.v || 0, .1, 1)); if (!d.i && rival && rival.hop) rival.hop(4); } else if (k === 'slow') { cam(.2 + .35 * tense); if (edge(d.near)) { pose.sq = .2; step(HOME[0] - 3, HOME[1], 5); say(SAY.edge, 900); } else pose.sq = .1; } }, {tense}).then(() => me.cut || land(n, tense));
+          K.throw(v, n, (k, d) => { d = d || {}; if (!el.isConnected || rush) return; if (k === 'hit') { flinch(clamp(d.k || 0, .1, 1)); if (!d.i && rival && rival.hop) rival.hop(4); } else if (k === 'slow') { cam(.2 + .35 * tense); if (edge(d.near)) { pose.sq = .2; step(HOME[0] - 3, HOME[1], 5); say(SAY.edge, 900); } else pose.sq = .1; } }, {tense}).then(() => me.cut || land(n, tense));
         }
         me.cast = cast;
 
