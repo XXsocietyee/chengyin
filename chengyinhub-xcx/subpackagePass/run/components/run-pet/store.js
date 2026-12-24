@@ -2,7 +2,6 @@
    store.get(地址)     → Promise<手机里的地址>；三次都没下来给 null。同一张不管谁要、要几次，只下一份，要的人走了也接着下完
    store.path(地址)    现在就在手机里的给地址，没有给空
    store.warm(宠物, 'open' | 'story')  先下着：开局那几张，或故事里接下来用得到的。一次两张，不和正要用的抢
-   still(宠物)         一张站着的小图，图没到先画它，是待机的第 12 帧。阿蓬的在包里，另外四只的在线上，warm 时最先下
    4 秒一点都没下来算没回来，断掉重取，最多三次。还在一点点下的不断：一张五百 KB，信号差的时候 4 秒本来就下不完，断了等于白下。 */
 const { petArt, petStill } = require('../../skins/assets-manifest.js');
 const { idOf } = require('./pets.js');
@@ -47,9 +46,8 @@ function createStore(api, clock) {
   function next() { while (busy < LANES && queue.length) { busy++; get(queue.shift()).then(() => { busy--; next(); }); } }
   return {
     get, path: url => kept.get(url) || '', forget(url) { const p = kept.get(url), fs = disk(); kept.delete(url); if (p && fs) on(fs, 'unlink', { filePath: p }); },
-    warm(pet, when) { const k = idOf(pet) + when; if (told.has(k) || !disk()) return; told.add(k); [still(pet)].filter(u => /^http/.test(u)).concat(LIST[when].map(([a, tier]) => petArt(idOf(pet), a, tier).url)).forEach(u => { if (!kept.has(u) && !going.has(u) && !queue.includes(u)) queue.push(u); }); next(); },
+    warm(pet, when) { const k = idOf(pet) + when; if (told.has(k) || !disk()) return; told.add(k); (idOf(pet) === 'peng' ? [] : [petStill(idOf(pet))]).concat(LIST[when].map(([a, tier]) => petArt(idOf(pet), a, tier).url)).forEach(u => { if (!kept.has(u) && !going.has(u) && !queue.includes(u)) queue.push(u); }); next(); },
     get size() { return kept.size; }
   };
 }
-const still = pet => (idOf(pet) === 'peng' ? '/pages/playrun/components/run-pet/still/peng.webp' : petStill(idOf(pet)));
-module.exports = { createStore, store: createStore(typeof wx === 'undefined' ? null : wx), still };
+module.exports = { createStore, store: createStore(typeof wx === 'undefined' ? null : wx) };

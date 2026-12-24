@@ -213,7 +213,7 @@
 .pb--cyber .pb-x { border-radius: 19rpx; background: #262830; } /* ds-ok */
 .look-dice .tkt__c::after { content: ""; position: absolute; left: 91%; top: 64%; width: 14rpx; height: 14rpx; margin: -7rpx 0 0 -7rpx; border-radius: 50%; background: #121317; } /* ds-ok 打孔 */
 /* 解锁徽章那一条:底是同一套半屏的料子(单放一层,收走时先淡),小收藏和飞入那张同一张。位置同原来的掉落卡 */
-.pb-drop { position: fixed; left: 32rpx; right: 32rpx; bottom: calc(220rpx + env(safe-area-inset-bottom)); z-index: 120; display: flex; flex-direction: row; align-items: center; gap: 27rpx; padding: 31rpx; box-sizing: border-box; color: var(--pb-ink); opacity: 0; transition: opacity .36s linear; } /* ds-ok */
+.pb-drop { position: fixed; left: 32rpx; right: 32rpx; bottom: calc(162px + env(safe-area-inset-bottom)); z-index: 120; display: flex; flex-direction: row; align-items: center; gap: 27rpx; padding: 31rpx; box-sizing: border-box; color: var(--pb-ink); opacity: 0; transition: opacity .36s linear; } /* ds-ok */
 .pb-drop.is-in { opacity: 1; }
 .pb-drop.is-rm { opacity: 1; transition: none; }
 .pb-drop__bg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 50rpx; transition: opacity .2s linear; } /* ds-ok */

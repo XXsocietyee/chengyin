@@ -13,7 +13,7 @@
 .rg__say.is-pop { padding: 11px 16px; }
 .rg__say.is-small { padding: 9px 14px; }
 .rg__say.is-act { pointer-events: auto; }
-.rg__tag { position: absolute; left: 14px; bottom: 100%; margin-bottom: 4px; padding: 0 7px; border-radius: 8px; background: var(--pr-popc); color: var(--pr-ink); font-size: 11px; line-height: 16px; white-space: nowrap; } /* 挂在气泡外面的上沿，不占气泡、不挡脸 */
+.rg__tag { position: absolute; left: 14px; bottom: 100%; margin-bottom: 4px; padding: 0 7px; border-radius: 8px; background: var(--pr-popc); color: var(--pr-ink); font-size: 11px; line-height: 16px; white-space: nowrap; } /* 挂在气泡外面的上沿，不占气泡、不挡脸 */ /* ds-ok 气泡外沿的小签 */
 .rg__line { position: relative; }
 /* 等回答：三个点轮流跳，照原型 .pm__bub.is-dots；最多等三秒多，跳四遍够了 */
 .rg__dots { display: flex; flex-direction: row; align-items: center; justify-content: center; height: 24px; }

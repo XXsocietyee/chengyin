@@ -26,6 +26,6 @@
 .ec--cyber .ec__p { letter-spacing: .02em; }
 
 /* 文楷只有一种粗细，不让系统硬加粗（网页同样不加） */
-.ec--paper .ec__n { font-size: 35rpx; letter-spacing: .02em; font-weight: 400; font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; }
+.ec--paper .ec__n { font-size: 35rpx; letter-spacing: .02em; font-weight: 400; font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 楷体字面小，比正文大一档 */
 /* 只在画的那一下存在：不占地方，也看不见 */
 .ec__cv { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

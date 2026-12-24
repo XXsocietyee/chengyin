@@ -54,10 +54,10 @@ Component({
     _open() {
       if (!this._ready || this._job || this._backed || (this.data.data && this.data.data.back)) return
       const job = F.job(this.data.run, (this.data.data || {}).what); if (!job) return
-      const my = (this._job = { job })
+      const my = (this._job = { job }), sk = this._skin()
       this._clock = canvasClock(null)
       this._clock.wait(NOCV).then((ok) => { if (ok && this._job === my && !this._game) this._start(my, null, my.rect || this._screen()) })   // 查场地、查画布都可能一直不回话
-      this.setData({ labels: labelsOf(hpName(this.data.run, (this.data.data || {}).hpName)), on: true, vis: false, back: false, ...this._skin(), aria: '', how: false, wag: false, retry: false }, () => { if (this._job === my) this._mount(my, 0) })
+      this.setData({ labels: labelsOf(hpName(this.data.run, (this.data.data || {}).hpName)), on: true, vis: false, back: false, high: sk.high, ink: sk.ink, paper: sk.paper, how1: sk.how1, arcs: sk.arcs, aria: '', how: false, wag: false, retry: false }, () => { if (this._job === my) this._mount(my, 0) })
     },
 
     _skin() { const t = tone(this.data.look, this.data.pal); return { high: t.high, ink: t.ink, paper: t.bg, how1: how(t.look, t.ink, t.light), arcs: art(t.look, { ink: t.ink }, t.light).arcs } },
@@ -133,7 +133,9 @@ Component({
       }
       else if (kind === 'have') { const rows = this._rows(this.data.rows, v); if (rows.some((r, i) => r.n !== this.data.rows[i].n)) this.setData({ rows }) }
       else if (kind === 'count') { const n = Math.ceil(v / 10) * 10; if (n !== this._read) { this._read = n; this.setData({ aria: '还差' + v + '下' }) } }   // 读屏十下报一次
-      else if (kind === 'how' || kind === 'wag' || kind === 'retry') { if (this.data[kind] !== v) this.setData({ [kind]: v }) }
+      else if (kind === 'how') { if (this.data.how !== v) this.setData({ how: v }) }
+      else if (kind === 'wag') { if (this.data.wag !== v) this.setData({ wag: v }) }
+      else if (kind === 'retry') { if (this.data.retry !== v) this.setData({ retry: v }) }
       else if (kind === 'bye') { this.setData({ vis: false }); this._quiet(false) }   // 球淡出的同时字就回来
       else if (kind === 'done') this._finish()
     },
