@@ -72,8 +72,8 @@ function create(page, { note, done, away }) {
       if (dead) return
       if (wantBack && !landed) { home(); return }
       if (!landed && (ready() || now() - t0 > R.WAIT)) { late(); land() }
-      if (landed && shown(note.short ? RISE : 60)) { stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
-      setTimeout(look, 60)
+      if (landed && shown(note.short ? RISE : 0)) { stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
+      setTimeout(look, 16)
     }
     look()
   }
