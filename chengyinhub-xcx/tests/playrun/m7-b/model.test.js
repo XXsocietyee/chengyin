@@ -72,11 +72,11 @@ test('「第 N 章」那行：取 skins 的强调色，末世是橙；只有看�
   const { skin, contrast } = require('../../../pages/playrun/skins/index.js'), css = require('fs').readFileSync(require('path').join(__dirname, '../../../pages/play/look-tokens.wxss'), 'utf8'), moved = [];
   assert.equal(side.eyebrow('survival', 'default').toUpperCase(), '#FF8A3D');
   for (const l of ['stardust', 'paper', 'survival', 'cyber']) for (const p of ['default', 'red', 'yellow', 'blue', 'white']) {
-    const bg = new RegExp('\\.look--' + l + '\\.look-palette--' + p + ', [^{]*\\{ --lk-bg:([^;]+)').exec(css)[1], c = side.eyebrow(l, p);
+    const at = '\\.look--' + l + '\\.look-palette--' + p + ', [^{]*\\{ --lk-bg:([^;]+)', bg = (new RegExp('\\.look-dice' + at).exec(css) || new RegExp(at).exec(css))[1], c = side.eyebrow(l, p);
     assert.ok(contrast(c, bg) >= 4.5, l + p + contrast(c, bg));
     if (c !== skin(l, p).acc) moved.push(l + ' ' + p);
   }
-  assert.deepEqual(moved, ['survival white']);
+  assert.deepEqual(moved, ['paper blue', 'survival white']);
 });
 test('「收下」那一行：字号、折行和结局同一套算法；五种屏都离底四分之一', () => {
   const { last } = require('../../../pages/playrun/components/story-ending/model.js');
