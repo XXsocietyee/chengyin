@@ -8,7 +8,7 @@ const L = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8')
 const calc = (e, d) => new Function('d', 'with(d){return !!(' + e + ')}')(new Proxy(d, { has: (o, k) => typeof k === 'string', get: (o, k) => (k === Symbol.unscopables ? undefined : o[k]) }))
 const rows = (d) => ['openThemeBackpack', 'openClueDrawer', 'openCasebook', 'openEvidenceCards'].map((tap) => [tap, ...[...L.matchAll(new RegExp('wx:if="\\{\\{([^"]*)\\}\\}" bindtap="' + tap + '"', 'g'))].map((m) => calc(m[1], d))])
 const TIME = /(at|time|now|clock|elapsed)$/i
-const clean = (v) => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'function' || (typeof x === 'number' && (x > 1e11 || TIME.test(k))) ? '#' : x) ?? null))
+const clean = (v) => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'function' || (typeof x === 'number' && (x > 1e11 || TIME.test(k))) || (typeof x === 'string' && /^\d\d:\d\d$/.test(x)) ? '#' : x) ?? null))   // 几点、用时几分几秒不比
 /** 主题自己配了物品的那一份背包 */
 const VIEW = (n) => ({ sessionId: 's1', version: n, status: 'ACTIVE', inventoryEnabled: true, hpEnabled: true, hp: 3, hpMax: 5, luckEnabled: true, luck: 1, luckMax: 3, capacity: 6, used: 2, allowDiscard: true, contents: [{ id: 'a', kind: 'ITEM', name: '旧钥匙', stat: 'hp', delta: 1 }, { id: 'b', kind: 'ITEM', name: '车票', content: '去程' }].slice(0, n), pending: { p1: { itemId: 'c', name: '手电' } }, clues: [{ id: 'k', name: '灯塔', scope: 'TEAM', sources: [{ title: '第1站', blocks: [{ text: '灯还亮着' }] }] }] })
 
