@@ -9,6 +9,8 @@ const at = process.argv.indexOf('--tool'); if (at < 0) throw new Error('要给 -
 // 题面照原型那八站
 const pa = process.argv.indexOf('--proto'), box = { GAMES: [], EXTRA: {}, THEME_REWARD: {}, LEGS: { R: {} }, RUNS: {} }
 vm.runInNewContext(pa > 0 ? fs.readFileSync(path.join(process.argv[pa + 1], 'run/src/mock.js'), 'utf8') : execFileSync('git', ['show', 'origin/proto/dice-run:proto/run/src/mock.js'], { cwd: X, encoding: 'utf8' }), box)
+// 这一站自己的话（网页开题前接在前文后面、题从里面长出来的那几行）：小程序里作者把它写在站卡前面
+const OWN = Object.values(box.GAMES[0].nodes).map((n) => (n._jn && typeof n._jn.s === 'string' && n._jn.s) || n.story || '')
 const J = Object.values(box.GAMES[0].nodes).map((n) => n._jn), S = 'abcdefgh', mix = (a) => a.map((_, i) => a[(i * 3 + 1) % a.length]), rows = (a) => a.map((label, i) => ({ id: S[i], label }))
 const pick = (q, img) => { const id = img ? q.a : q.o.findIndex((o) => o[1]); return { seg: 'qa', yes: q.ok, no: q.no, ok: (p) => p.optionId === S[id], right: { index: id }, wrong: { index: id ? 0 : 1 },
   face: () => ({ mode: 'PICK', title: q.q, options: img ? q.im.map((u, i) => ({ id: S[i], label: '', img: 'https://shot.test/' + u, imageUrl: 'https://shot.test/' + u, alt: '第' + (i + 1) + '张' })) : q.o.map((o, i) => ({ id: S[i], label: o[0] })) }) } }
@@ -17,11 +19,13 @@ const slots = (t) => ({ picks: Object.fromEntries(t.map((c, i) => [i, c])) }), p
 const DEFS = { image: pick(J[0], 1), choice: pick(J[5]), dot: pick(J[6]),
   spell: { seg: 'hangman', yes: J[1].ok, no: J[1].no, text: word, ok: (p) => same(Object.values(p.slots), word), right: slots(word), wrong: slots(['山', '上']), face: () => ({ title: '', inputMode: 'pool', length: 2, blankCount: 2, slots: word.map((_, i) => ({ i, kind: 'BLANK' })), pool: mix(J[1].pool) }) },
   order: { seg: 'sort', yes: J[2].ok, no: J[2].no, ok: (p) => same(p.order, order.map((o) => o.id)), right: { order: order.map((o) => o.id) }, wrong: { order: mix(order).map((o) => o.id) }, face: () => ({ prompt: J[2].q, items: mix(order) }) },
-  match: { seg: 'match', yes: J[3].ok, no: J[3].no, ok: (p) => same(p.pairs, pairs), right: { pairs }, wrong: { pairs }, face: () => ({ prompt: J[3].q, left, right: mix(right) }) },
+  match: { seg: 'match', yes: J[3].ok, no: J[3].no, ok: (p) => same(p.pairs, pairs), right: { pairs }, wrong: { pairs }, face: () => ({ prompt: J[3].q, left, right: [2, 3, 0, 1].map((i) => right[i]) }) },
   sorting: { seg: 'classify', yes: J[4].ok, no: J[4].no, ok: (p) => same(p.placement, put), right: { placement: put }, wrong: { placement: put }, face: () => ({ prompt: J[4].q, bins, items }) },
-  story: { seg: 'branch', face: () => ({ currentStep: { id: 's1', title: st.go.t, body: st.go.b, options: st.go.o.map((o, i) => ({ id: S[i], label: o[0] })) } }) } }
+  story: { seg: 'branch', next: (step, p) => { const o = st.go.o[S.indexOf(p.optionId)], e = st[o[1]]; return { id: o[1], title: e.t, body: e.b, terminal: true, options: [] } }, face: () => ({ currentStep: { id: 's1', title: st.go.t, body: st.go.b, options: st.go.o.map((o, i) => ({ id: S[i], label: o[0] })) } }) } }
 const STOP = { image: 1, spell: 2, order: 3, match: 4, sorting: 5, choice: 6, dot: 7, story: 8 }
 
+/** 没掷骰的这一局走到哪了 */
+const route = (srv) => { const ids = Object.values(STOP), next = ids.find((i) => !srv.done.has(i)); return { routeMode: 'LINEAR', status: next ? 'ACTIVE' : 'COMPLETED', sessionId: '71', version: srv.done.size + 1, currentNodeId: next ? 9000 + next : null, recommendedNodeId: next ? 9000 + next : null, nodeStates: Object.fromEntries(ids.map((i) => [9000 + i, srv.done.has(i) ? 'COMPLETED' : 'PLAYABLE'])), thoughts: [], opening: null } }
 /** 走到第 n 站。没开掷骰就把 diceRun 拿掉 */
 const prep = (kind, dice) => (srv) => {
   const n = STOP[kind], adv = server({ kinds: ['image', 'spell', 'order', 'match', 'sorting', 'choice', 'dot', 'story'], defs: DEFS, hints: [{ type: 'TEXT', text: '船停靠的地方。' }] }), old = srv.answer.bind(srv)
@@ -29,12 +33,13 @@ const prep = (kind, dice) => (srv) => {
   srv.adv = adv
   srv.answer = (r) => {
     if (/^\/api\/play\/(advanced|help)/.test(r.url) || !dice && /^\/api\/play\/check\/run\//.test(r.url)) { let out = null; adv.serve({ method: r.method, url: r.url, data: r.data, success: (x) => { out = x }, fail() {}, successStatusAbnormal: (x) => { out = x } }); return out }
-    if (!dice && r.url === '/api/play/arrive') {   // 到站：服务器收下，回执照 kit.js 那一份，下一站放开，故事接着往下走
-      const q = typeof r.data === 'string' ? JSON.parse(r.data) : r.data; srv.done.add(Number(q.nodeId) - 9000); const ids = Object.values(STOP), next = ids.find((i) => !srv.done.has(i))
-      return { code: 200, data: { nodeId: Number(q.nodeId), done: srv.done.size, firstTime: true, completionMode: 'SOLVED', routeState: { routeMode: 'LINEAR', status: next ? 'ACTIVE' : 'COMPLETED', sessionId: '71', version: srv.done.size + 1, currentNodeId: next ? 9000 + next : null, recommendedNodeId: next ? 9000 + next : null, nodeStates: Object.fromEntries(ids.map((i) => [9000 + i, srv.done.has(i) ? 'COMPLETED' : 'PLAYABLE'])), thoughts: [], opening: null } } }
-    }
+    if (process.env.FILM_LOG) console.log('请求', r.method, r.url)
+    // 收尾照真的走：先读一次路线状态，再报到站，下一站放开，故事接着往下走
+    if (!dice && r.url === '/api/play/route-state') return { code: 200, data: route(srv) }
+    if (!dice && r.url === '/api/play/action-context') return { code: 200, data: { routeSessionId: '71', expectedRouteVersion: srv.done.size + 1 } }
+    if (!dice && r.url === '/api/play/arrive') { const q = typeof r.data === 'string' ? JSON.parse(r.data) : r.data; srv.done.add(Number(q.nodeId) - 9000); return { code: 200, intentTerminal: true, data: { nodeId: Number(q.nodeId), done: srv.done.size, firstTime: true, completionMode: 'SOLVED', routeState: route(srv) } } }
     const res = old(r)
-    if (r.url === '/api/play/nodes') { if (!dice) delete res.data.diceRun; if (!dice) res.data.routeState.sessionId = '71'; res.data.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node') b.locationRequired = false })); res.data.nodes.forEach((x, i) => { const k = Object.keys(STOP)[i]; x.advancedConfigJson = JSON.stringify({ [DEFS[k].seg]: { enabled: true } }); if (k === 'spell') x.question = J[1].q }) }
+    if (r.url === '/api/play/nodes') { if (!dice) delete res.data.diceRun; if (!dice) res.data.routeState.sessionId = '71'; res.data.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node') b.locationRequired = false })); if (FILM) res.data.chapters.forEach((c) => { c.blocks = c.blocks.filter((b) => !/^own/.test(b.key)).flatMap((b) => { const own = b.type === 'node' && OWN[b.nodeId - 9001]; return own ? [{ type: 'text', key: 'own' + b.nodeId, content: own }, b] : [b] }) }); res.data.nodes.forEach((x, i) => { const k = Object.keys(STOP)[i]; x.advancedConfigJson = JSON.stringify({ [DEFS[k].seg]: { enabled: true } }); if (k === 'spell') x.question = J[1].q }) }
     return res
   }
 }
@@ -67,6 +72,7 @@ const PATCH = { [path.join(TOOL, 'shoot.js')]: [['!/：Skyline /.test(t)', '!/�
   [path.join(TOOL, 'pack.js')]: [['|cy-advanced-game', '']],
   [path.join(X, 'pages/playrun/components/q-dot/index.js')]: [['this.id', 'this.askId']],   // 组件把题号存进 this.id，截图工具里这个名字是只读的节点 id，存不进去，题就不画。PR 里已经请 questions 组改名，改了删掉这一行
   [path.join(X, 'scripts/dice-shot/wxml.js')]: [["kids.filter((n) => n.tag === 'template' && n.attrs.name)", "(function deep(k) { return k.flatMap((n) => (n.tag === 'template' && n.attrs.name ? [n] : n.kids ? deep(n.kids) : [])); })(kids)"]],
+  [path.join(X, 'scripts/dice-shot/runtime.js')]: [[': copy(patch[k]));', ": k === 'advancedPlay' ? patch[k] : copy(patch[k]));"]],   // 故事页收尾认的是同一个对象（onAdvancedReady 的 advancedPlay !== closed），截图工具每次都抄一份，收尾走不下去
   [path.join(X, 'scripts/dice-shot/vtime.js')]: [['document.getAnimations().forEach((a) => {', 'document.getAnimations().filter((a) => !a.timeline || a.timeline === document.timeline).forEach((a) => {']] }
 const read = fs.readFileSync; fs.readFileSync = (f, ...a) => (PATCH[f] ? swap(read(f, 'utf8'), PATCH[f]) : read(f, ...a))
 const js = Module._extensions['.js']; Module._extensions['.js'] = (m, f) => (PATCH[f] ? m._compile(fs.readFileSync(f, 'utf8').replace(/^#!.*/, ''), f) : js(m, f))

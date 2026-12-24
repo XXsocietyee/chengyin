@@ -93,7 +93,7 @@ Component({
       const w = cachedWindowInfo() || {}; let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (_) { menu = null; }
       const W = w.windowWidth || 375, H = w.windowHeight || 667, safe = w.safeArea && w.screenHeight ? Math.max(0, w.screenHeight - w.safeArea.bottom) : 0;
-      this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, resolveMenuChrome(w, menu)); this._qh = 0;
+      this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, Object.assign(resolveMenuChrome(w, menu), menu && menu.height > 0 ? { mid: menu.top + menu.height / 2 } : null)); this._qh = 0;
       this._pre({ f: this._f });
     },
 
@@ -204,7 +204,7 @@ Component({
 
     /* ---------- 答对以后 ---------- */
     _read(v) {
-      const paras = this.data.reply.length; this._said = v.reply; this.fireAct('read', { image: v.image, at: v.at, text: v.reply }); this._stand = null;
+      const paras = this.data.reply.length; this._said = v.reply; this.fireAct('read', Object.assign({ image: v.image, at: v.at, text: v.reply }, v.said ? { said: v.said } : null)); this._stand = null;
       const lay = (th, ps) => {
         const f = this._f, r = L.read(f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, s = L.stand(f, r.textBottom, v.kind === 'story'), at = v.at;
         const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.move': L.move(r.img), view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
@@ -223,8 +223,8 @@ Component({
     _fly(v) {
       if (!v.image || !v.at) return;
       // done 已经发出去了，故事正把那颗小记号摆好、量位置。等到了再飞；一直不给就原地淡掉，不飞去空地方
-      const crop = (this.properties.data || {}).stop === 0 && v.at.crop, near = (h) => (crop ? Object.assign({}, h, { y: h.y - crop.y }) : h);   // 支线只带走写的那一句（网页 echo.js landed）
-      const go = (n) => { if (this._ph !== 'fly') return; if (this._home) { this._m.flew(this._clk.now()); this._arm(); this.setData({ 'img.crop': crop || null, 'img.move': L.move(L.home(v.at, near(this._home))) }); } else if (n) this._later('fly', 16, () => go(n - 1)); else this.setData({ 'img.lost': true }); };
+      const cut = () => ((this.properties.data || {}).stop === 0 || (this._home || {}).whole) && v.at.crop, near = (h) => (cut() ? Object.assign({}, h, { y: h.y - cut().y }) : h);   // 剧情选择只带走写的那一句（网页 echo.js landed）
+      const go = (n) => { if (this._ph !== 'fly') return; if (this._home) { this._m.flew(this._clk.now()); this._arm(); this.setData({ 'img.crop': cut() || null, 'img.move': L.move(L.home(v.at, near(this._home))) }); } else if (n) this._later('fly', 16, () => go(n - 1)); else this.setData({ 'img.lost': true }); };
       this._later('fly', 16, () => go(18));
     },
 
