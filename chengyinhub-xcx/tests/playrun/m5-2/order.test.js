@@ -234,6 +234,16 @@ t('来电打断：放下就是放下，不卡在手里', () => {
   r.g.s.forEach((s) => assert.strictEqual(s.y, r.lay.top + s.slot * r.lay.h));
   assert.deepStrictEqual(r.of('busy'), [true, false]);
 });
+LOOKS.forEach((look) => [false, true].forEach((reduced) => t(`${look}${reduced ? '，减弱动态：捋到底马上说演完，宠物和那句话不再等' : '：捋到底照平常等一会儿再说演完'}`, () => {
+  const r = rig(look, { reduced });
+  r.run(2.5); r.swipe(0.4); r.m.receipt({ ok: false, wrong: ['b'], seq: 1 }); r.m.up();
+  for (let i = 0; i < 600 && !r.g.over; i += 1) r.run(0.0165);
+  assert(r.g.over);
+  let n = 0;
+  while (!r.of('settle').length && n < 200) { r.run(0.0165); n += 1; }
+  const want = reduced ? 0 : { paper: 1.35, survival: 0.3, cyber: 0.55, stardust: 1.3 }[look];
+  assert(Math.abs(n * 0.0165 - want) < 0.035, `等了 ${(n * 0.0165).toFixed(2)} 秒`);
+})));
 t('减弱动态：打开就能动', () => {
   const r = rig('cyber', { reduced: true });
   r.run(0.05);
@@ -515,6 +525,19 @@ LOOKS.forEach((look) => {
     assert(r.g.over);
   });
 });
+LOOKS.forEach((look) => [false, true].forEach((reduced) => t(`${look}${reduced ? '，减弱动态' : ''}：手按着，结果晚来，放行以后一帧最多走 16，到底不比原来晚`, () => {
+  const WAS = { stardust: 479, paper: 495, survival: 396, cyber: 396 }[look]; // 改以前从结果到了数到底，毫秒，加一帧
+  [600, 900, 1600].forEach((late) => {
+    const r = rig(look, { reduced }), top = 1500 / 16.5; let sent = 0, got = 0, over = 0, most = 0, now = 0; r.run(2.5);
+    const y0 = r.g.tool.y - 8, y1 = r.lay.top + r.lay.H + 38; r.m.down([r.X, y0]);
+    for (let i = 1; i < 400 && !over; i += 1) {
+      const u = Math.min(1, i / top); r.m.drag([r.X, y0 + (y1 - y0) * (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2)]);
+      if (!sent && r.of('answer').length) sent = now; if (sent && !got && now - sent >= late) { r.m.receipt({ ok: false, wrong: ['b'], seq: 1 }); got = now; }
+      const was = r.g.tool.y; r.run(0.0165); now += 16.5; if (r.g.over) over = now; else most = Math.max(most, Math.abs(r.g.tool.y - was));
+    }
+    assert(over, '没到底'); assert(most <= 16, `一帧跳了 ${most}`); assert(over - got <= WAS, `晚 ${late}：${over - got} 才到底`);
+  });
+})));
 [true, false].forEach((early) => t(`手一直按着等在缝前，${early ? '结果先到、错位的字晚半秒' : '字早备好、结果晚半秒'}：放行以后慢慢跟上手，一帧不跳`, () => {
   let ready = !early;
   const none = () => {};
