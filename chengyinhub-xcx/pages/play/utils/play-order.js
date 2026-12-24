@@ -1,20 +1,21 @@
 'use strict'
-// 进一局的先后只有这一处管：出发页 → 飞一遍路线 → 开局骰子、分点 → 这一章的开场 → 正文。
+// 进一局的先后只有这一处管：出发页 → 开局骰子、分点 → 第一章的开场（路线地图 → 章节门 → 章名和第一段）→ 正文。
+// 进游戏的飞行（finale 在做）接在 brief 后面，加一行就行。
 // data.order 是现在走到哪一步。一步完了调 _orderDone(那一步)，这里才放下一步，别处不许自己往下走。
 // 走到 read 以前故事页一帧都不露（index.wxml 的 is-wait），openChapterFull 在 gate 以前直接返回。
-// 盖在上面的那一层（出发页、飞越）等下一步的画面起来了才撤（_orderUp），中间不空一下。
+// 盖在上面的那一层（出发页、路线地图）等下一步的画面起来了才撤（_orderUp），中间不空一下。
 // 圣诞颂歌不走这张表：order 一直是空的，和以前一样。
 const storyResume = require('./story-resume.js')
 const RM = require('./reading-motion.js')
 
 // go(page)：开始这一步。true = 接住了，走完自己说；false = 这一步没有，直接下一步
 const STEPS = {
-  brief: { next: 'fly' },
-  fly: { next: 'dice', go: (p) => p._orderFly() },
-  dice: { next: 'gate', go: (p) => p._diceOpen() },
+  brief: { next: 'dice' },
+  dice: { next: 'fly', go: (p) => p._diceOpen() },
+  fly: { next: 'gate', go: (p) => p._orderFly() },
   gate: { next: 'read', go: (p) => { p._briefOut(() => p.openChapterFull()); return true } },
 }
-const EARLY = ['brief', 'fly', 'dice']
+const EARLY = ['brief', 'dice', 'fly']
 
 const methods = {
   _orderFrom(step) {
@@ -56,10 +57,10 @@ const methods = {
     this.setData(Object.assign(base, { 'storyIntro.out': true }))
     this._fxTimers = (this._fxTimers || []).concat(setTimeout(gone, RM.READ_RISE_MS))
   },
-  /** 飞过一次的这一局不再飞；从「接着上次」进来的也不飞 */
+  /** 第一章的开场先看一遍路线地图。这一局看过、过了章节门或走过站的不再放 */
   _orderFly() {
-    const scope = this._runSessionScope()
-    if (this._diceDirect() || !this._flyReady() || (!this.data.isPreview && storyResume.read(scope).flown)) return false
+    const scope = this._runSessionScope(), was = storyResume.read(scope)
+    if (!this._flyReady() || (!this.data.isPreview && (was.flown || (was.gates || []).length || (this.data.nodes || []).some((n) => n.done)))) return false
     const done = () => { storyResume.patch(scope, { flown: true }); this._orderDone('fly') }
     this._briefOut(() => { if (!this._flyStart(done)) this._orderDone('fly') })
     return true

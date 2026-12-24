@@ -58,15 +58,7 @@ function methods(send) {
     // 这台手机没记到读到哪一段（换了手机）：落到这一章最后做完的那一站，后面接着的就是没读的；一站都没做就从章首读。落位仍走 _resumeStory
     const last = (this.data.nodes || []).filter((n) => n.done && String(n.chapterId) === here).pop()
     if (last && (!pos || String(pos.chapterId) !== here)) storyResume.patch(scope, { pos: { chapterId: here, i: 0, nodeId: String(last.nodeId) } })
-    this._diceBack = true
     this.startStoryIntro()
-  },
-  /** 从「接着上次」进来的不再飞一遍路线 */
-  _diceDirect() {
-    if (!this._diceBack) return false
-    this._diceBack = false
-    if (this.data.storyIntro.bg) this.setData({ 'storyIntro.bg': '' })
-    return true
   },
   }
   return m
