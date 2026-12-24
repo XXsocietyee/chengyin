@@ -127,6 +127,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     if (this.data.dice.on) this.setData({ 'dice.own': [own.lo, own.hi] })
     this._quizRects(['#chapter-block-' + this.data.chapterParas[own.hi].i], (box, [r]) => {
       const node = box && box.node
+      if (this.data.sky && this.data.dice.on) { end(false); return }   // 手机上就地开，不叫滚：这时列表锁着，量出来的位置又常是 0，叫一次就翻回第一章（12-24 真机）
       if (!node || typeof node.scrollTo !== 'function' || !r || !(r.height > 0)) { end(false); return }
       const to = Math.max(this.data.dice.on ? box.scrollTop : 0, Math.round(box.scrollTop + r.bottom - h * (this.data.dice.on ? AIM_DICE : AIM) / 844)), far = Math.abs(to - box.scrollTop) > 1
       if (far || !soft) node.scrollTo({ top: far ? to : box.scrollTop, animated: !!soft && !this.data.reducedMotion })   // 不用滚也叫一次：正在滑的停下来

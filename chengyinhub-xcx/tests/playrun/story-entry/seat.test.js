@@ -64,3 +64,10 @@ test('手机上开题：补的那一格等题把正文盖住了才接上，免�
   const b = make(); b._quizSeat(N5); b._quizNow = null; b.data.quiz = {}; b._quizDrop(); assert.equal(b.data.chapterParas.length, 3, '题没起来：马上补')
   const c = make(); c.will = false; c._quizSeat(N5); assert.equal(c.data.chapterParas.length, 3); const d = make({ sky: false }); d._quizSeat(N5); assert.equal(d.data.chapterParas.length, 3)
 })
+test('手机上开题不叫滚：列表锁着时量出来的位置常是 0，叫一次就翻回第一章；开发者工具里照旧', (t) => {
+  const had = global.wx; global.wx = had || {}; t.after(() => { global.wx = had }); const quiz = require('../../../pages/playrun/story/quiz.js').methods, m = typeof quiz === 'function' ? quiz(() => Promise.resolve({})) : quiz
+  for (const [sky, n] of [[true, 0], [false, 1]]) {
+    const went = [], got = [], p = Object.assign({}, m, { data: { sky, dice: { on: true }, chapterFull: true, advancedPlay: { node: { nodeId: 1 } }, chapterParas: [{ kind: 'text', i: 0 }, { kind: 'game', nodeId: 1, i: 1 }] }, _storyTop: 900, setData(x) { Object.assign(this.data, x) }, createSelectorQuery() {}, _quizNode: () => '1' })
+    p._quizRects = (s, cb) => cb({ scrollTop: 0, node: { scrollTo: (o) => went.push(o.top) } }, [{ bottom: 200, height: 30 }]); p._quizAim(false, (x) => got.push(x)); assert.deepEqual([went.length, got], [n, [false]], 'sky ' + sky)
+  }
+})
