@@ -367,6 +367,37 @@ class AdvancedActionJudgementTest {
         assertFalse(silent.state().path("sort").has("lastFeedback"),"作者没写 fail.reply 时不编一句,由客户端兜底");
     }
 
+    /* 打字题、选字题答错那句,和排序、连线、分类同一条规则。 */
+    @Test void typedKitsFollowTheSameRetryReplyRule() throws Exception {
+        String fail=",\"outcomeRules\":{\"version\":1,\"pass\":{},\"fail\":{\"reply\":\"%s\"}}";
+        String type="{\"qa\":{\"enabled\":true,\"mode\":\"TYPE\",\"answerText\":\"雨 伞、伞\",\"maxTries\":2,"
+                +"\"wrongReplies\":[{\"match\":[\"帽子\"],\"reply\":\"下雨天要带的是雨伞\"},{\"match\":[\"手套\"],\"reply\":\"不是戴在手上的\"}]}";
+        JsonNode qa=json.readTree(type+String.format(fail,"应该是「雨伞」")+"}");
+        Plan first=judge().evaluate(Action.SUBMIT_QA,new Input(qa,json.createObjectNode(),Map.of("input","灯"),0,7L));
+        assertEquals("还不对，再试一次",first.state().path("qa").path("lastFeedback").asText());
+        assertEquals("还不对，再试一次",judge().evaluate(Action.SUBMIT_QA,new Input(qa,json.createObjectNode(),Map.of("input","帽子"),0,7L))
+                .state().path("qa").path("lastFeedback").asText());
+        assertEquals("不是戴在手上的",judge().evaluate(Action.SUBMIT_QA,new Input(qa,json.createObjectNode(),Map.of("input","手套"),0,7L))
+                .state().path("qa").path("lastFeedback").asText(),"别的话一字不变");
+        Plan last=judge().evaluate(Action.SUBMIT_QA,new Input(qa,first.state(),Map.of("input","灯"),0,7L));
+        assertTrue(last.state().path("qa").path("finished").asBoolean());
+        assertEquals("应该是「雨伞」",last.state().path("qa").path("lastFeedback").asText(),"次数用完后作者原句照旧");
+        assertEquals("还不对，再试一次",AdvancedActionJudgement.stepWrongReply(qa,"qa","灯"));
+
+        JsonNode word=json.readTree("{\"hangman\":{\"enabled\":true,\"answer\":\"雨伞\"}"+String.format(fail,"想想雨伞")+"}");
+        Plan spelled=judge().evaluate(Action.SUBMIT_HANGMAN,new Input(word,json.createObjectNode(),Map.of("input","雨衣"),0,7L));
+        assertEquals("还不对，再试一次",spelled.state().path("hangman").path("lastFeedback").asText());
+        JsonNode plain=json.readTree("{\"hangman\":{\"enabled\":true,\"answer\":\"雨伞\"}"+String.format(fail,"再看看门口")+"}");
+        assertEquals("再看看门口",judge().evaluate(Action.SUBMIT_HANGMAN,new Input(plain,json.createObjectNode(),Map.of("input","雨衣"),0,7L))
+                .state().path("hangman").path("lastFeedback").asText());
+        assertEquals("再看看门口",AdvancedActionJudgement.stepWrongReply(plain,"hangman","雨衣"));
+        for (String[] row : new String[][]{{"18","把转盘转 180 度再看","把转盘转 180 度再看"},{"18","两数相加是 １８","还不对，再试一次"},
+                {"18","it is 18 now","还不对，再试一次"},{"tea","look at the team","look at the team"},{"雨伞","雨 伞在门后","还不对，再试一次"}}) {
+            JsonNode one=json.readTree("{\"hangman\":{\"enabled\":true,\"answer\":\""+row[0]+"\"}"+String.format(fail,row[1])+"}");
+            assertEquals(row[2],AdvancedActionJudgement.stepWrongReply(one,"hangman","不对"),row[1]);
+        }
+    }
+
     /* routes16 cloud-2 F4:还能重来时,点出答案的 fail.reply 只回通用句;没点出的照旧;收摊后的揭示不受影响。 */
     @Test void failReplyThatGivesAwayTheAnswerIsReplacedByAGenericLineWhileRetriesRemain() throws Exception {
         String leak=",\"outcomeRules\":{\"version\":1,\"pass\":{},\"fail\":{\"reply\":\"%s\"}}";

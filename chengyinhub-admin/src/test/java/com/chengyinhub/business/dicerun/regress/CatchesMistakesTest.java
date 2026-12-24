@@ -123,6 +123,18 @@ class CatchesMistakesTest {
         }
     }
 
+    /** 路线快照只在后台详情这一步可以变成 null:别的步、别的字段、换成别的值都照报。 */
+    @Test void agreedClearedFieldIsOnlyThatStepAndThatField() throws Exception {
+        Agreed list = new Agreed(OldTheme.JSON.readTree(Golden.home().resolve("agreed.json").toFile()), "plain");
+        String was = "200 {\"data\":{\"name\":\"灯\",\"publishedRouteGraphJson\":\"{\\\"v\\\":1}\"}}";
+        String gone = "200 {\"data\":{\"name\":\"灯\",\"publishedRouteGraphJson\":null}}";
+        assertEquals(was, list.without("016 后台主题详情", was, gone));
+        assertTrue(!was.equals(list.without("012 编辑页读回", was, gone)), "别的步");
+        assertTrue(!was.equals(list.without("016 后台主题详情", was, was.replace("\"灯\"", "null"))), "别的字段");
+        assertTrue(!was.equals(list.without("016 后台主题详情", was, gone.replace("null", "\"\""))), "别的值");
+        assertTrue(!was.equals(list.without("016 后台主题详情", was, "200 {\"data\":{\"name\":\"灯\"}}")), "字段没了");
+    }
+
     private static List<String> run(String key, Broken how, boolean withSql) throws Exception {
         broken = how;
         SEEN.clear();
