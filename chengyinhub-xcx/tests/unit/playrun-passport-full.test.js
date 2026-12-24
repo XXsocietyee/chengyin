@@ -142,11 +142,12 @@ for (const from of [0, 1, 3, 4]) test(`停在第 ${from} 页按「回到票夹�
 test('取图：缩小以后原图马上放，一次最多两张；前一张取不到用后一张；走了全收', async () => {
   const imgs = [], cans = []; let open = 0, most = 0, more = 0;
   const canvas = { createImage: () => { const q = { width: 4000, height: 3000, u: '', get src() { return this.u; }, set src(v) { if (v && !this.u) { open += 1; most = Math.max(most, open); setImmediate(() => (/bad/.test(v) ? this.onerror() : this.onload())); } else if (!v && this.u) open -= 1; this.u = v; } }; imgs.push(q); return q; } };
-  const make = (w, h) => { const c = { width: w, height: h, getContext: () => ({ drawImage() {} }) }; cans.push(c); return c; };
+  const make = (w, h) => { const c = { width: w, height: h, getContext: () => ({ drawImage(im) { c.ink = !/blank/.test(im.u) && im.ink !== false; }, getImageData: (x, y, u, v) => ({ data: new Uint8ClampedArray(u * v * 4).fill(c.ink ? 255 : 0) }) }) }; cans.push(c); return c; };
   const p = createPics({ canvas, make, rest: beat, more: () => { more += 1; } });
   await Promise.all([p.want(['bad1', 'b']), p.want(['a', 'c']), p.want(['b']), p.want(['d'], 320), p.want(['bad1', 'bad2'])]);
   assert.deepEqual([!!p.get('b'), !!p.get('a'), p.get('c'), p.get('bad2'), p.done], [true, true, null, null, true]); assert.equal(most, 2); assert.equal(open, 0, '原图没放'); assert.ok(more >= 3);
   assert.deepEqual([p.get('a').width, p.get('a').height, p.get('d').width], [640, 480, 320]);
+  const { warn } = console, said = []; console.warn = (s) => said.push(s); try { await p.want(['blank1', 'e']); await p.want(['blank2']); } finally { console.warn = warn; } assert.deepEqual([p.get('blank1'), !!p.get('e'), p.get('blank2'), open], [null, true, null, 0], '空的用后一张，都没有就当没取到'); assert.equal(said.length, 2); assert.doesNotMatch(said.join(), /blank/);
   p.off(); assert.ok(cans.every((c) => c.width === 1)); assert.equal(p.get('a'), null); await p.want(['z']); assert.equal(imgs.some((q) => q.src), false);
 });
 
