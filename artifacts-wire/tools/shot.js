@@ -15,6 +15,7 @@ const { buildPage } = require(path.join(X, 'scripts/dice-shot/page.js')), { SITE
     // 故事页在底下：q.under 垫压暗的那一张，和 story/backdrop.js 铺的位置一样
     const P = require(path.join(X, 'pages/playrun/components/scene-pic/scene.js')), under = q.under && P.setOf(q.look, q.pal) && await P.story(q.look, q.pal || 'default')
     if (under) await page.addStyleTag({ content: `#phone{background-image:url(${under}) !important;background-repeat:no-repeat !important;${P.cover(w, h, 0).split(";").map((c) => c + " !important").join(";")}}` })
+    if (q.pink) await page.addStyleTag({ content: '#phone{background:#ff00ff !important}' })   // 底下垫洋红：透出来就看得见
     const S = q.scene || '开局', at = [].concat(q.at || 1800)
     try {
       await page.evaluate((o) => window.SHOT.open(o), { scene: S, look: q.look, pal: q.pal || 'default', pet: q.pet || 'peng', reduced: !!q.reduced, force: ['pet'], w, h })

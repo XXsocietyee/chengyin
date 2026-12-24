@@ -40,7 +40,7 @@ function createScene(o) {
   let jobs = [], wait = {}, bub = null, lt = now(), last = '', buf = null, was = null, ver = 0, stepped = null;
 
   let dice = [], rolled = '';   // 台上的骰子，场景图上的影、光、倒影照它画
-  let tight = false, eye = null, far = 0; const plain = () => reduced || tight;   // eye：镜头往前压 dz、往旁边挪 dx
+  let eye = null;   // 镜头往前压 dz、往旁边挪 dx
 
   /* ---- 钟 ---- */
   const after = (tag, ms, fn) => { jobs.push({ tag, t: now() + ms, fn }); };
@@ -119,7 +119,6 @@ function createScene(o) {
     const t = now(), dt = clamp((t - lt) / 1000, 0, .09); lt = t;
     for (let g = 0; g < 50; g++) { let k = -1; jobs.forEach((j, i) => { if (j.t <= t && (k < 0 || j.t < jobs[k].t)) k = i; }); if (k < 0) break; jobs.splice(k, 1)[0].fn(); }
     if (off) { const u = clamp((t - off.t) / off.ms, 0, 1), e = 1 - Math.pow(1 - u, 3); sink = off.from + (off.to - off.from) * e; if (u >= 1) { const f = off.end; off = null; f(); } }
-    ground.plain = plain; if (ground.stale()) { ground.prepare(goal, T, scale); born = null; ver++; }   // 减弱动态、内存紧：纸本换回原来那块地
     if (born == null && ground.work(BAKE)) { born = t; ver++; }
     const moving = Object.keys(goal).some(k => Math.abs(goal[k] - v[k]) > .15); if (moving) { v = L.mixView(v, goal, 1 - Math.exp(-dt * 4.5)); } else if (v.hor !== goal.hor || v.tall !== goal.tall || v.foot !== goal.foot) v = { ...goal };
     if (!held && lift > 0) { const PU = puOf(L.toLand(v, mover.at()).d); liftV += pull() * dt; lift = Math.max(0, lift - liftV * dt / PU); if (!lift) { body.squash(-liftV * .22); liftV = 0; } }
@@ -162,7 +161,7 @@ function createScene(o) {
   const wetPic = () => { const im = things.pic(wetOf(T.look)); return im && im.width ? im : null; };
   function paint(x) {
     const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16, C = { s: cam.s, top: s.top, light, still: reduced, alpha: rise };
-    C.eye = eye; C.far = far; C.gone = away;
+    
     if (old) { if (!old.T.duel) { x.globalAlpha = 1; x.fillStyle = old.T.sky; x.globalAlpha = T.duel ? 1 - rise : 1; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } old.g.paintGround(x, v, old.T, sec, { ...C, alpha: T.duel ? 1 - rise : 1 }); }
     if (!T.duel) { x.globalAlpha = old && old.T.duel ? rise : 1; if (!old || old.T.duel) { x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } else { x.globalAlpha = rise; x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; }
     if (T.kind === 'space') fx.stars(x, v, reduced ? 0 : sec, rise);
@@ -227,10 +226,8 @@ function createScene(o) {
     halo(q) { if (reduced) return; const l = L.toLand(v, q); fx.halo({ X: l.X, s: cam.s + l.d }, q.big); },
     glow(q) { if (!q) { light = null; } else { const h = homeLight(goal), a = q.die && L.toLand(goal, q.die), b = q.pet && L.toLand(goal, q.pet); light = { die: a || h.die, pet: b || h.pet, dc: q.dc, da: q.da || 0 }; } ver++; },
     /* 镜头动了多少，地面单位。只有纸本掷骰的地跟着动 */
-    gaze(q) { const a = q && (q.dz || q.dx) ? { dz: q.dz || 0, dx: q.dx || 0 } : null; if (a && eye ? Math.abs(a.dz - eye.dz) + Math.abs(a.dx - eye.dx) < .002 : a === eye) return; eye = a; if (T.kind === 'sheet') ver++; },
-    /* 输赢那一层压暗到几分，纸本远处的城照它自己再补一点，见 paper.js */
-    far(k) { k = Math.round(clamp(k || 0, 0, 1) * 200) / 200; if (k === far) return; far = k; if (T.kind === 'sheet') ver++; },
-    slim() { tight = true; },
+    gaze(q) { const a = q && (q.dz || q.dx) ? { dz: q.dz || 0, dx: q.dx || 0 } : null; if (a && eye ? Math.abs(a.dz - eye.dz) + Math.abs(a.dx - eye.dx) < .002 : a === eye) return; eye = a; if (T.kind === 'pic') ver++; },
+    slim() {},
     /* 台上现在有哪几颗骰子、压在哪、多亮，见 pic.js。只有场景图用 */
     dice(a) { if (T.kind !== 'pic') return; const k = a.map(q => [q.x, q.y, q.cy, q.r].map(n => n.toFixed(1)) + ',' + q.up.toFixed(2) + ',' + q.lit.toFixed(2) + ',' + q.c + q.q.map(n => n.toFixed(2)) + q.t).join('|'); if (k === rolled) return; rolled = k; dice = a; ver++; },
     skin(l, p) { look = l; pal = p; dress(); }, setMode, setScale(k) { if (k === scale) return; scale = pad.k = k; ground.prepare(goal, T, scale); born = null; ver++; },

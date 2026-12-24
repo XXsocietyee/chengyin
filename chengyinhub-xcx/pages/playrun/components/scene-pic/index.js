@@ -1,6 +1,6 @@
 /* 一块真材质的地方，铺满父容器。图是一层层 <image>，不进画布：系统在别的线程解图、按屏幕真实像素贴，镜头动只改位移，不重画。
    先是包里那张小的；三层都解好、台上也没有东西在动，才用 0.4 秒换上。没来就一直是小的那张。 */
-const { setOf, tiny, fit, boxes, drift, layers, story } = require('./scene.js');
+const { setOf, hasStory, tiny, fit, boxes, drift, layers, story } = require('./scene.js');
 const CALM = 500, LOOK = 120, n2 = n => Math.round(n * 100) / 100;
 Component({
   properties: {
@@ -18,7 +18,7 @@ Component({
     _open() {
       this._shut(); const { look, pal, part } = this.data, turn = this._turn, set = this._set = setOf(look, pal);
       if (!set) { this.setData({ small: '', list: [], on: false }); return; }
-      this._eye = null; this._place({ small: tiny(look, pal), on: false });
+      this._eye = null; this._place({ small: tiny(look, pal, part === 'story' && hasStory(look, pal)), on: false });
       (part === 'story' ? story(look, pal).then(p => p && [p]) : layers(look, pal)).then(a => { if (a && turn === this._turn) this._calm(turn, () => { this._src = a; this._place(); }); });
     },
     /* 台上静了半秒才做：解图、换图都不许赶在骰子滚着的时候 */

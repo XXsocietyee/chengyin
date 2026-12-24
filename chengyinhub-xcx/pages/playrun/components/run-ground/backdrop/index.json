@@ -1,7 +1,0 @@
-{
-  "component": true,
-  "styleIsolation": "isolated",
-  "usingComponents": {
-    "scene-pic": "../../scene-pic/index"
-  }
-}

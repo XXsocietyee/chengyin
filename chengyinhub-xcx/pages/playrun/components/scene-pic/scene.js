@@ -11,11 +11,17 @@ const S0 = 3.1282, F0 = 619.43, CX = 700, HZ = 787.4, W0 = 1400, H0 = 3100, EDGE
    layers：[从第几行起, 高, 最多错开几个页面像素]；sun：影子往哪倒（x 往右，d 往远），多长（几个身高），多实，多软（影子图多高，越小越软）；far、gold 远骰子往人这边反的那一大片多亮、什么颜色；wet 倒影多实 */
 const SETS = {
   stardust: { pals: {
-    default: ['0480dcc8 85ec6466 9a629b60 2ec7b0ab', [20, 21, 22], [26, 27, 29]],
+    default: ['0480dcc8 b53da49f dfb1ba6b f4a166b0', [20, 21, 22], [26, 27, 29]],
     red: ['3aed7311 9d097cb0 51eedbdb 974c290f', [29, 20, 21], [35, 25, 26]],
     yellow: ['fc21d665 4c16fdd3 7db4114d 60a379bc', [28, 25, 19], [34, 31, 23]],
     blue: ['df00c4f5 a7f343a4 2f5e4904 aba25b7c', [20, 25, 24], [26, 31, 30]],
     white: ['97fe334d 5f960de8 582c6d37 a8d03249', [227, 227, 228], [220, 220, 220]] }, layers: [[0, 897, 4], [761, 999, 8], [1500, 1600, 12]], sun: { x: .96, d: .28, long: 1.6, a: .66, soft: 110 }, wet: 0, live: 'dust' },
+  paper: { pals: {
+    default: ['0eeef330 6c029e7b ff4b83fd f59b5bad', [29, 25, 22], [47, 41, 33]],
+    red: ['79d74961 f0f3963d 1e33e3c5 ae71c58f', [199, 189, 170], [219, 209, 187]],
+    yellow: ['e5034a5a a0856093 4d3a2120 2fa1b6b8', [183, 164, 127], [207, 185, 144]],
+    blue: ['359da815 ae1066b9 c79f113d 237c7c21', [172, 140, 98], [196, 162, 113]],
+    white: ['745f7214 dedf7240 02c24607 6ce117a7', [205, 200, 185], [225, 219, 203]] }, layers: [[0, 1045, 3], [904, 1158, 7], [1908, 1192, 12]], sun: { x: .97, d: -.24, long: 1.5, a: .42, soft: 60 }, wet: 0, live: 'dust' },
   survival: { pals: {
     default: ['f6fde27c b89eb92d e0a4f1c4 8729d745', [38, 42, 48], [52, 50, 51]],
     red: ['8c315b83 af7dbe75 fed97fb1 93984e45', [50, 46, 52], [64, 55, 55]],
@@ -32,7 +38,7 @@ const SETS = {
 const setOf = (look, pal) => { const s = SETS[lookOf(look)]; return s && s.pals[palOf(pal)] ? s : null; };
 const url = (look, pal, name) => `${NET}${lookOf(look)}-${palOf(pal)}-${name}-${SETS[lookOf(look)].pals[palOf(pal)][0].split(' ')[NAMES.concat('story').indexOf(name)]}.webp`;
 const hasStory = (look, pal) => { const s = setOf(look, pal); return !!s && s.pals[palOf(pal)][0].split(' ').length > 3; };
-const tiny = (look, pal) => `${BAG}${lookOf(look)}-${palOf(pal)}.webp`, wet = look => `${BAG}${lookOf(look)}-wet.webp`;
+const tiny = (look, pal, story) => `${BAG}${lookOf(look)}-${palOf(pal)}${story ? '-s' : ''}.webp`, wet = look => `${BAG}${lookOf(look)}-wet.webp`;
 /** 图盖到屏上。mode：哪一种镜头（run-pet/space.js 的名字），地平线跟着它；也可以直接给地平线的 y。z 一个图像素几个页面像素，x、y 图的左上角，cx、hor 灭点 */
 function fit(W, H, mode) {
   const hor = typeof mode === 'number' ? mode : view(mode || 'duel', W, H).hor, k = Math.max(focal(H) / F0, (W + EDGE * 2) * S0 / W0, (hor + 10) * S0 / HZ, (H - hor + EDGE) * S0 / (H0 - HZ)), z = k / S0;
@@ -52,6 +58,8 @@ const layers = (look, pal) => Promise.all(NAMES.map(n => store.get(url(look, pal
 const tones = (look, pal) => { const p = setOf(look, pal).pals[palOf(pal)]; return { top: p[1], mid: p[2] }; };
 /** 故事底铺进一块比屏多出 out 的地方要写的样式，和掷骰那一屏对得上 */
 function cover(W, H, out) { const f = fit(W, H), n = v => Math.round(v * 100) / 100; return `background-size:${n(W0 * f.z)}px ${n(H0 * f.z)}px;background-position:${n(f.x + out)}px ${n(f.y + out)}px`; }
+/** 故事底的小图，读成能写进样式的一串（不到 1 KB）；读不了给空 */
+const dusk = (look, pal) => new Promise(r => { try { wx.getFileSystemManager().readFile({ filePath: tiny(look, pal, 1), encoding: 'base64', success: q => r('data:image/webp;base64,' + q.data), fail: () => r('') }); } catch (e) { r(''); } });
 /** 故事页那张压暗的 */
 const story = (look, pal) => (hasStory(look, pal) ? store.get(url(look, pal, 'story')) : Promise.resolve(null));
-module.exports = { SETS, NAMES, NET, setOf, url, tiny, wet, fit, boxes, drift, early, layers, story, tones, cover, S0, F0, CX, HZ };
+module.exports = { SETS, NAMES, NET, setOf, url, tiny, wet, fit, boxes, drift, early, layers, story, tones, cover, hasStory, dusk, S0, F0, CX, HZ };

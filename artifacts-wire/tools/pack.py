@@ -15,6 +15,7 @@ for pal in ('default','red','yellow','blue','white'):
         put(f'{src}/{n}{s}.webp',pal,n)
         i=Image.open(f'{src}/{n}{s}.webp').convert('RGBA'); c.paste(i,(L[n]['x'],L[n]['y']),i)
     put(f'{src}/story-{pal}.webp',pal,'story')
+    if (look,pal)!=('survival','white'): Image.open(f'{src}/story-{pal}.webp').convert('RGB').resize((18,40),Image.BOX).filter(ImageFilter.GaussianBlur(.9)).save(f'{bag}/{look}-{pal}-s.webp',quality=70,method=6)   # 故事底的小图，没到时先垫着
     c.resize((24,53),Image.BOX).filter(ImageFilter.GaussianBlur(1.1)).save(f'{bag}/{look}-{pal}.webp',quality=88,method=6)
 def tone(pal):   # 故事底头顶那一条、地平线那一片的平均色：顶栏淡影和 Skyline 盖字用
     i=Image.open(f'{src}/story-{pal}.webp').convert('RGB'); return [list(i.crop((90,int(2712*a),1310,int(2712*b))).resize((1,1),Image.BOX).getpixel((0,0))) for a,b in ((.055,.125),(.2,.5))]

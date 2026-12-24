@@ -28,7 +28,8 @@ test('错开的幅度照 scene.json，远的少近的多', () => {
 test('地址带指纹；包里每一套每一色都有一张小的，有湿地的有湿面', () => {
   PAIRS.forEach(([l, p]) => { S.NAMES.forEach((n) => assert.match(S.url(l, p, n), new RegExp(`/upload/finale-scene/v1/${l}-${p}-${n}-[0-9a-f]{8}\\.webp$`))); assert.ok(fs.statSync(path.join(X, S.tiny(l, p))).size < 1024) })
   SETS.forEach((l) => S.SETS[l].wet && assert.ok(fs.statSync(path.join(X, S.wet(l))).size < 6000))
-  assert.equal(S.setOf('paper', 'default'), null); assert.equal(theme('paper', 'default', 'duel').kind, 'sheet')
+  assert.equal(PAIRS.length, 20, '四套五色都有'); PAIRS.forEach(([l, p]) => { assert.equal(theme(l, p, 'duel').kind, 'pic'); assert.equal(fs.existsSync(path.join(X, S.tiny(l, p, 1))), S.hasStory(l, p)) })
+  assert.deepEqual(PAIRS.filter(([l, p]) => !S.hasStory(l, p)), [['survival', 'white']], '末世白的故事底还差一张浅的')
   assert.equal(theme('survival', 'default', 'free').kind, 'snow', '宠物模式没说要就还是原来的地'); assert.equal(theme('survival', 'default', 'free', true).kind, 'pic')
 })
 
@@ -59,9 +60,8 @@ test('镜头动：每次只写三句位移，几百字节，图一张不换；�
   const w = mount(); await w.go(600); w.gets[0].r(A); await settle(); await w.go(40); A.forEach(() => w.c.onLoad()); await w.go(40); const list = w.c.data.list, n = w.sets.length
   for (let i = 1; i <= 120; i += 1) w.c.gaze({ dz: i / 100, dx: i / 40 }); assert.equal(w.c.data.list, list); assert.ok(Math.max(...w.sets.slice(n)) < 400); const m = w.sets.length; w.c.gaze({ dz: 1.2, dx: 3 }); w.c.gaze({ dz: 1.2, dx: 3 }); assert.equal(w.sets.length, m); assert.ok(Math.max(...w.sets) < 2048)
 })
-test('断网：一直是包里那张，不报错；没有图的配色什么都不挂', async () => {
+test('断网：一直是包里那张，不报错', async () => {
   const w = mount(); w.gets[0].r(null); await settle(); await w.go(3000); assert.equal(w.c.data.on, false); assert.ok(w.c.data.small); w.c.gaze({ dz: 1, dx: 1 }); assert.equal(w.left(), 0)
-  const p = mount({ look: 'paper' }); assert.equal(p.c.data.small, ''); assert.equal(p.gets.length, 0)
 })
 
 /* ---------- 画布那一层：数一数动的时候干了什么 ---------- */
