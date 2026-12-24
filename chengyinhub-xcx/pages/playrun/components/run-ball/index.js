@@ -89,7 +89,7 @@ Component({
       let ctx = null; try { ctx = cv && cv.getContext('2d') } catch (e) { ctx = null }
       if (ctx) try {
         this._cv = cv; cv.width = lay.canvas.pw; cv.height = lay.canvas.ph
-        const makeCanvas = typeof wx.createOffscreenCanvas === 'function' ? (w, h) => (this._ball = wx.createOffscreenCanvas({ type: '2d', width: w, height: h })) : null
+        const makeCanvas = typeof wx.createOffscreenCanvas === 'function' ? (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }) : null
         this._paint = createPainter({ ctx, lay, skin: tone(d.look, d.pal), marks: d.data && d.data.marks, makeCanvas })
       } catch (e) { freeCanvas(cv); this._cv = this._paint = ctx = null }
       this._clock.free(); this._clock = canvasClock(ctx ? cv : null)

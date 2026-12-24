@@ -36,8 +36,6 @@ function drawCracks(g, C, k, view, u, pen) {
   if (u.full) [[0, 99], [1, 9]].forEach(([wave, w]) => { const L = C.cells.filter(c => u.aR - c[2] - c[1] * 7 > 4 && (!wave || Math.abs(u.aP - c[2] - c[1] * 4) < w)); if (!L.length) return; g.beginPath(); L.forEach(([P]) => { P.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[0], p[1]), Y(p[1]))); g.closePath(); }); g.fillStyle = G; g.globalAlpha = min(1, u.au * (wave ? .26 : .15)); g.fill(); pen.n++; });
   sets.forEach((L, i) => { if (!L.length) return; const a = u.au * [.92, .66, .38][i]; path(L); stroke(13, G, a * .11 * soft); stroke(5, G, a * .24 * soft); stroke(thin * [1.5, 1.15, .9][i], M, a); });
   if (head.length) { path(head); stroke(9, W, u.au * .3 * soft); stroke(2.4, W, u.au * .95); }
-  /* 尘：连线的地方各有一颗亮的 */
-  if (k === 0) { g.beginPath(); sets.forEach((L, i) => L.forEach(l => { const s = [2.6, 1.8, 1.2][i]; g.rect(X(l[0], l[1]) - s, Y(l[1]) - s * .7, s * 2, s * 1.4); })); g.fillStyle = W; g.globalAlpha = min(1, u.au * .8); g.fill(); pen.n++; }
   g.restore();
 }
 /* 城市的石板：光铺到哪，砖缝就黑到哪。光图画不出这么细的线，用同一份砖缝描 */

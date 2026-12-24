@@ -70,7 +70,7 @@ Component({
           const { name, caps } = this._now, b = rowBox(r.k, this._view, name, caps[r.k]);
           this.setData({ row: { k: r.k, n: r.n, max: caps[r.k], name: r.k === 'hp' ? name : '', bg: this._skin.own, ink: this._skin.tint, x: px(b.x), y: px(b.y), zoom: this._s }, bump: 0, bye: false, say: r.say });
         },
-        icon: m => { this.setData(this.data.row.n === m.n ? { bump: this.data.bump + 1 } : { 'row.n': m.n }); },
+        icon: m => { if (this.data.row.n === m.n) this.setData({ bump: this.data.bump + 1 }); else this.setData({ 'row.n': m.n }); },
         last: () => {}, bye: () => this.setData({ bye: true }),
         hit: () => { this.setData({ flash: this.data.flash === 'a' ? 'b' : 'a', red: this._skin.hit }); },
         feel: name => this.fireFeel(name), done: id => this.fireDone({ id }),

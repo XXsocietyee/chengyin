@@ -17,13 +17,13 @@ let heard = false;   // 这次打开小程序以来收到过读数：以后不�
 const base = require('../../core/base-behavior.js'), { petOf } = require('../../core/pet.js');
 const SLOT = { first: 'start', mid: 'mid', end: 'end' }, RETRY = 2, WAIT = 1500;   // WAIT：从打开算起，这么久还没有能用的画布，就出平面的那两颗
 /* 每次打开时画面上的东西都从这儿开始 */
-const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], trails: [], flatA: {}, flatB: {}, row: [], used: [], left: [], bits: [], rowCls: '', hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', bubMore: false, ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: '', guide: false, guideText: '', phone: false, swing: '' });
+const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], flatA: {}, flatB: {}, row: [], used: [], left: [], bits: [], rowCls: '', hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', bubMore: false, ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: '', guide: false, guideText: '', phone: false, swing: '' });
 /* 宠物站在最近处有多高：网页站在老地方（离地平线 .3 / .86）时，平常 186 像素，结尾 204；屏矮就跟着小，气泡才压不到眼睛和标题（dice.js 的 g.pu） */
 const tallOf = (kind, H) => (kind === 'end' ? 204 : 186) * 0.86 / 0.3 * Math.max(0.62, Math.min(1.05, H / 844));
 /* 「再掷」外面那一圈：平时收着，示范一次就用 1.2 秒扩开、淡掉。不动的那一种归样式表 */
 const RING = { off: 'box-shadow:0 0 0 0 var(--ink)', go: 'box-shadow:0 0 0 22px rgba(127,127,127,0);transition:box-shadow 1.2s ease-out' };   /* ds-ok 照 duel.css */
 const REST = 1500;   // 挂好以后这么久，宠物也画出来了，它那边的循环也停
-const OFTEN = ['swing', 'lens', 'bubStyle', 'tip', 'arrowStyle', 'dotStyle', 'fly', 'starFly', 'trails', 'flatA', 'flatB'], SELDOM = Object.keys(blank()).filter(k => !OFTEN.includes(k));
+const OFTEN = ['swing', 'lens', 'bubStyle', 'tip', 'arrowStyle', 'dotStyle', 'fly', 'starFly', 'flatA', 'flatB'], SELDOM = Object.keys(blank()).filter(k => !OFTEN.includes(k));
 
 Component({
   options: { virtualHost: true },
@@ -128,10 +128,13 @@ Component({
     },
     /* 画面上会变的分两拨：每帧都可能动的位置，和偶尔才换的内容。哪一拨变了就发哪一拨 */
     _show(q, then) {
-      if ('big' in q) this.setData({ big: q.big });
+      if ('big' in q) {
+        const b = q.big, was = this.data.big, up = !!b && !this.data.reduced && !/ off/.test(b.cls) && (!was || / off/.test(was.cls));   // 新出来的：先摆好起步的样子，下一拍放开，自己过渡进来
+        this.setData({ big: up ? Object.assign({}, b, { cls: b.cls + ' pre' }) : b }); if (up) this._later(() => { if (this.data.big && this.data.big.cls === b.cls + ' pre') this.setData({ 'big.cls': b.cls }); }, 20);
+      }
       const v = this._v;
       if (SELDOM.some(k => k in q)) this.setData({ row: v.row, used: v.used, left: v.left, bits: v.bits, rowCls: v.rowCls, hand: v.hand, arrow: v.arrow, sr: v.sr, bubOn: v.bubOn, bubLines: v.bubLines, bubMore: v.bubMore, ask: v.ask, askStars: v.askStars, askHint: v.askHint, stars: v.stars, dotOn: v.dotOn, dotCls: v.dotCls, dotNum: v.dotNum, guide: v.guide, guideText: v.guideText, phone: v.phone });
-      if (OFTEN.some(k => k in q)) this.setData({ swing: v.swing, lens: v.lens, bubStyle: v.bubStyle, tip: v.tip, arrowStyle: v.arrowStyle, dotStyle: v.dotStyle, fly: v.fly, starFly: v.starFly, trails: v.trails, flatA: v.flatA, flatB: v.flatB }, then);
+      if (OFTEN.some(k => k in q)) this.setData({ swing: v.swing, lens: v.lens, bubStyle: v.bubStyle, tip: v.tip, arrowStyle: v.arrowStyle, dotStyle: v.dotStyle, fly: v.fly, starFly: v.starFly, flatA: v.flatA, flatB: v.flatB }, then);
     },
     _flat(v) { if (!v) return { on: false }; const [cls, num, s] = v.split('|'); const f = this._stone[cls] || this._stone.cut; return { on: true, cls, num, s, src: f[0], ink: 'color:' + f[1] }; },
     /* 按了返回：骰子缩回正文，别的淡掉。只收一次；再按、再点、晚到的回执都不算。还没开起来就直接收掉 */

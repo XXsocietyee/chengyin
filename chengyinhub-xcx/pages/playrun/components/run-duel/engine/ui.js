@@ -1,20 +1,17 @@
 /* 盖在画布上的普通视图：字、气泡、加成图标、箭头、再掷和认了。这里只算样子和位置，set(补丁) 由外面交给 setData。
    一帧最多交一次。飞的东西走自己的路线，每帧改一条 transform。 */
 'use strict';
-const { path } = require('../../run-open/engine/path.js'), { back, home, fall } = require('./ease.js'), { layout, len, read } = require('./bubble.js'), { word } = require('../../run-win/engine/word.js');
+const { path } = require('./path.js'), { back, home } = require('./ease.js'), { layout, len, read } = require('./bubble.js'), { word } = require('../../run-win/engine/word.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), px = v => Math.round(v * 10) / 10 + 'px';
 /* 加成那一排：一样一颗图形配「+几」。图形多宽、数字多宽、两样隔多远；H：离底多高（引导那句的上面），矮屏另一个 */
 const ICON = 34, SLIP = 46, NUM = 38, GAP = 12, UP = 144, UPLOW = 122;
 
 function createUi(o) {
   const { W, H, safe, look, clock, set, icons } = o, still = !!o.reduced, go = path(look);
-  let patch = {}, dirty = false, row = [], jobs = new Set(), fast = false, bubT = 0, bub = { on: false, text: '', rest: '', fit: null, room: -1 }, trails = [], trailId = 0, stars = [], spots = [], last = {};
+  let patch = {}, dirty = false, row = [], jobs = new Set(), fast = false, bubT = 0, bub = { on: false, text: '', rest: '', fit: null, room: -1 }, stars = [], spots = [], last = {};
   const put = (k, v) => { if (last[k] === v) return; last[k] = v; patch[k] = v; dirty = true; };
   const cell = (k, i, v) => { const a = last[k] || []; if (a[i] === v) return; const b = a.slice(); b[i] = v; put(k, b); };   // 一排里的一个
   const tween = (ms, f, done) => { if (!(ms > 0)) { f(1); done && done(); return; } jobs.add({ t: 0, ms, f, done }); };
-
-  /* 尾巴上那一点：300 毫秒里淡掉、缩小；纸本那块方的顺便转正 */
-  const wisp = ms => { const e = fall(ms / 300), r = v => Math.round(v * 1000) / 1000; return `opacity:${r(0.6 * (1 - e))};transform:${look === 'paper' ? `rotate(${r(30 * (1 - e))}deg) ` : ''}scale(${r(1 - 0.8 * e)})`; }, tail = () => put('trails', trails.map(t => ({ id: t.id, x: t.x, y: t.y, s: wisp(t.t) })));
 
   /* 一排图形各在哪儿：和 index.wxss 里的宽度、间距对应。row 是一点一份的加成，kin 是摆出来的几样，of 是每一份归哪一样 */
   let kin = [], of = []; const mid = H - safe - (H < 620 ? UPLOW : UP);
@@ -22,13 +19,11 @@ function createUi(o) {
     kin = []; of = row.map(b => { let g = kin.findIndex(k => k.k === b.k); if (g < 0) { g = kin.length; kin.push({ k: b.k, n: 0, src: b.k === 'deed' ? icons({ k: 'deed' }) : icons(b) }); } kin[g].n += b.n; return g; });
     const w = kin.map(k => (k.k === 'clue' ? SLIP : ICON)), all = w.reduce((a, b) => a + b + NUM, 0) + GAP * Math.max(0, kin.length - 1); let x = (W - all) / 2; kin.forEach((k, i) => { k.x = x + w[i] / 2; x += w[i] + NUM + GAP; }); spots = of.map(g => ({ x: kin[g].x, y: mid }));
   }
-  /* 从 a 飞到 b()，后面拖一点尾巴 */
+  /* 从 a 飞到 b()。后面不拖小点 */
   function lob(a, b, ms, s1, key, i, done) {
-    let j = 0;
     tween(ms, u => {
       const c = b(), q = go(u, c.x - a.x, c.y - a.y), s = 1 + Math.sin(u * Math.PI) * 0.22 - (1 - s1) * u * u * u;
       cell(key, i, `transform:translate(${px(q[0])},${px(q[1])}) rotate(${Math.round(q[2])}deg) scale(${Math.round(s * 1000) / 1000});z-index:6`);
-      if (u * 7 > j && u < 0.9 && ms > 0) { j++; trails.push({ id: ++trailId, x: Math.round(a.x + q[0]), y: Math.round(a.y + q[1]), t: -1 }); }
     }, done);
   }
   /* 用掉一份：那一样的数字减下去 */
@@ -73,7 +68,7 @@ function createUi(o) {
     leave(from, at, r, done) { const s0 = at.r / 66, s1 = from.w / 140, x1 = from.x + from.w / 2, y1 = from.y + from.w / 2, cls = r.lucky ? 'luck' : r.ok ? 'ok' : 'no'; tween(420, u => { const e = u * u * (3 - 2 * u); ui.dot({ x: at.x + (x1 - at.x) * e, y: at.y + (y1 - at.y) * e - Math.sin(u * Math.PI) * 40, z: s0 + (s1 - s0) * e, r: e * -360, cls, num: String(r.total) }); }, done); },
     /* 按了返回：飞着的都停下。骰子还在从故事里飞来的路上，就从这儿掉头；to 没有就原地缩没 */
     home(to, ms) {
-      jobs.clear(); fast = false; bubT = 0; trails = []; put('trails', trails); put('stars', []); const d = ui.now; if (!d) return;
+      jobs.clear(); fast = false; bubT = 0; put('stars', []); const d = ui.now; if (!d) return;
       const x1 = to ? to.x : d.x, y1 = to ? to.y : d.y, z1 = to ? to.w / 140 : 0; tween(ms, u => { const e = home(u); ui.dot({ x: d.x + (x1 - d.x) * e, y: d.y + (y1 - d.y) * e, z: d.z + (z1 - d.z) * e, r: d.r * (1 - e) }); });
     },
     /* 镜头凑近：地面、宠物、骰子两块画布一起放大。字和按钮不动 */
@@ -87,7 +82,6 @@ function createUi(o) {
     /* 每帧：气泡跟着头走，底边在头顶上面，只往上长；tip：箭头从哪儿升起、升多高 */
     step(ms, head, tip) {
       [...jobs].forEach(j => { j.t += ms * (fast ? 5 : 1); const u = Math.min(1, j.t / j.ms); if (u === 1) jobs.delete(j); j.f(u); if (u === 1 && j.done) j.done(); });
-      if (trails.length) { trails.forEach(t => { t.t = t.t < 0 ? 0 : t.t + ms; }); trails = trails.filter(t => t.t < 300); tail(); }
       if (bubT && clock.now() > bubT) { if (bub.rest) turn(); else { bubT = 0; bub.on = false; put('bubOn', false); } }
       if (bub.on && head) {
         const room = Math.round((head.top - 12) / 4) * 4; if (room !== bub.room) { bub.room = room; if (!bub.fit) set1(room - HOP); if (room - (o.top || 0) < bub.fit.h || (bub.fit.right > W - 20 && o.cap && room - bub.fit.h < o.cap.bottom + 4)) set1(room); }
@@ -98,7 +92,7 @@ function createUi(o) {
     },
     flush() { if (!dirty) return; const p = patch; patch = {}; dirty = false; set(p); },
     get spots() { return spots; }, get bub() { return Object.assign({}, bub.fit, { x: ui.bx, y: ui.by, on: bub.on, text: bub.text, rest: bub.rest }); }, get busy() { return jobs.size; },
-    free() { jobs.clear(); trails = []; patch = {}; dirty = false; }
+    free() { jobs.clear(); patch = {}; dirty = false; }
   };
   put('big', null);   // 上一场的大字别留到这一场
   return ui;

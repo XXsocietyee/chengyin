@@ -6,7 +6,7 @@ function desk() {
   const all = [], make = (w, h) => { const c = { width: w, height: h, dots: 0, puts: [], getContext: () => x }, x = new Proxy({ globalAlpha: 1 }, { get: (o, k) => (k in o ? o[k] : k === 'createImageData' ? (a, b) => ({ data: new Uint8ClampedArray(a * b * 4) }) : /Gradient$/.test(k) ? () => ({ addColorStop(p, v) { c.stops = (c.stops || []).concat([[p, v]]); } }) : k === 'drawImage' ? im => { c.puts.push(im); } : k === 'fillRect' || k === 'fill' ? () => { c.dots++; } : () => {}), set: (o, k, v) => { o[k] = v; return true; } }); all.push(c); return c; };
   return { all, make };
 }
-const V = { ...view('duel', 390, 844) }, T = theme('stardust', 'default', 'duel'), at = (d, da) => ({ die: { X: 0, d }, pet: { X: -6, d: 40 }, dc: da ? [38, 38, 37] : null, da: da || 0 });
+const V = { ...view('duel', 390, 844) }, T = theme('stardust', 'red', 'duel'), at = (d, da) => ({ die: { X: 0, d }, pet: { X: -6, d: 40 }, dc: da ? [38, 38, 37] : null, da: da || 0 });
 function star(still) {
   const D = desk(), g = create(D.make), out = D.make(390, 844), x = out.getContext(); g.prepare(V, T, 1); while (!g.work(50)); let t = 0; const big = D.all[1];
   return { D, g, out, big, go(ms, L) { let most = 0; for (let i = 0; i < ms; i += 16) { t += .016; const n = D.all.reduce((s, c) => s + (c === out ? 0 : c.dots), 0); out.puts = []; g.paintGround(x, V, T, t, { light: typeof L === 'function' ? L(i) : L, still }); most = Math.max(most, D.all.reduce((s, c) => s + (c === out ? 0 : c.dots), 0) - n); } return most; } };
