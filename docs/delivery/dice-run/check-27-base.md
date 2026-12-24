@@ -1,6 +1,6 @@
 # 网页对小程序再核一遍（第 10 包）
 
-核的版本：`dice/base-10` 头 `bff630844`，网页 `proto/dice-run`。只读核对，只核小程序，没改产品代码。没有上真机。
+71 条核的是 `dice/base-10` 的 `bff630844`，网页 `proto/dice-run`。核的当中第 10 包又前进到 `6e27ead94`：背包和书的图标、罗盘卡两样已按新头补核（见「表外多查的四样」），71 条没有逐条重核。只读核对，只核小程序，没改产品代码。没有上真机。
 
 ## 合计（71 条）
 
@@ -80,13 +80,13 @@
 ### 顶栏图标（四套外观）
 | 图标 | 路径与尺寸 | 结果 |
 |---|---|---|
-| 背包 | `/pages/play/images/dice/bag.webp`，文件在；64rpx（`play-overlays.wxss:8`） | 四套无头画面都画出来了。Skyline 上的 webp 手机没验 |
+| 背包 | `bff630844` 上是 `bag.webp`，提交 `7bd7e2f46` 写明「手机上画不出」，已换成 `/pages/play/images/dice/bag.png`，文件在，内联 64rpx | 新头四套无头画面都画出来了。换 png 后手机没验 |
 | 更多 | Skyline 用 `playrun/story/icons.js` 上好色的 SVG，38rpx；其余用 `cy-icon` | 四套无头画面都画出来了。手机没验 |
 | 宠物头像 | 不是 `image`，是带网络背景图的 `view`（`dice-pet.js` faceStyle），81rpx 圆钮 | 无头画面里**只有米色底、没有脸**：本机网络不许访问图床。图地址和裁脸位置**没验到**；真机上图加载失败也会是这个样子，没有别的兜底 |
 
 ### 罗盘三个样子
 - `pages/play/index.wxml` 挂 `story-next`（`#diceNav`），由 `pages/play/utils/dice-next.js` 控制，`dice-run.js` 创建。顶栏小圆、展开的卡、落进正文的卡是同一个节点。
-- `tests/playrun/compass/` 四个测试文件 46 条全过。无头出图四套都跑了，390 宽看过小圆、展开、落进正文，三个样子都画得出来。
+- 提交 `49f7076d6`、`327eed4d5` 改了罗盘卡的走法（样式过渡长成卡，落好换正文里另放的一张）。新头 `6e27ead94` 上 `tests/playrun/compass/` 四个测试文件 47 条全过；无头出图四套都跑了，390 宽看过小圆、展开、落进正文，三个样子都画得出来。过渡动画本身没看。
 - 代码注释说照网页的 `next.js`、`next.css`，这两个文件在 `origin/proto/dice-run` 上**没查到**，所以数值没和网页对。手机没验。
 
 ### 票夹三张卡
@@ -95,8 +95,8 @@
 - `tests/unit/playrun-wallet.test.js` 14 条、`signup-glass-deck-1213.test.js` 15 条全过。画面没跑，手机没验。
 
 ### 宠物模式顶栏的背包和书
-- `pages/play/index.wxml` include `dice-top.wxml`；两颗都走 `onDicePet`：背包开 `openThemeBackpack`，书回到故事。图 `bag.webp`、`book.webp` 文件都在，64rpx。
-- `tests/playrun/m7-k/bar.test.js` 6 条全过。宠物模式的画面没跑，手机没验。字色问题见 L5-207。
+- `pages/play/index.wxml` include `dice-top.wxml`；两颗都走 `onDicePet`：背包开 `openThemeBackpack`，书回到故事。新头上图是 `bag.png`、`book.png`（原 webp 手机上画不出，已删），文件都在，内联 64rpx。
+- 新头上 `tests/playrun/m7-k/bar.test.js` 6 条全过。宠物模式的画面没跑，手机没验。字色问题见 L5-207。
 
 ## 全表
 
