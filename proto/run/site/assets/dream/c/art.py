@@ -351,7 +351,7 @@ for n,y_,l_,t_,k_ in HEADS: S[n]=head(y_,l_,t_,k_)
 # 身子：原画那只，去掉头；尾巴和身子连成一块，边上沾的窗台橙色去掉
 a,b=S['cat']; a=a.copy(); H,W=a.shape[:2]; k=W/b[2]; yy,xx=np.mgrid[0:H,0:W]; px,py=(xx/k+b[0]-87)*11.27,(yy/k+b[1]-248.2)*11.27
 rgb=a[...,:3]*255; org=((rgb[...,0]-rgb[...,2])>76)&(a[...,3]>.01)&((py>690)|(px<215)|(py>600)&(px>560)); org=gaussian_filter(org.astype(np.float32),1.2)
-a*=(1-np.clip(org*2.2-.3,0,1))[...,None]; S['cat']=(a.astype(np.float32),b); m=Image.new('L',(W,H),0); ImageDraw.Draw(m).polygon([((x/11.27+87-b[0])*k,(y/11.27+248.2-b[1])*k) for x,y in [(498,-50),(498,246),(566,268),(592,330),(640,392),(733,404),(733,456),(1000,456),(1000,-50)]],fill=255); m=gaussian_filter(np.asarray(m).astype(np.float32)/255,1.0); S['catB']=((a*(1-m)[...,None]).astype(np.float32),b)
+a*=(1-np.clip(org*2.2-.3,0,1))[...,None]; tl=((px<390)&(py>700)&(a[...,0]-a[...,2]>.09*a[...,3])&(a[...,:3].mean(2)<.62*a[...,3]))[...,None]; a[...,:3]=np.where(tl,a[...,:3].mean(2,keepdims=True)*np.array([.9,.86,.82]),a[...,:3]); S['cat']=(a.astype(np.float32),b); m=Image.new('L',(W,H),0); ImageDraw.Draw(m).polygon([((x/11.27+87-b[0])*k,(y/11.27+248.2-b[1])*k) for x,y in [(498,-50),(498,246),(566,268),(592,330),(640,392),(733,404),(733,456),(1000,456),(1000,-50)]],fill=255); m=gaussian_filter(np.asarray(m).astype(np.float32)/255,1.0); S['catB']=((a*(1-m)[...,None]).astype(np.float32),b)
 
 from PIL import ImageChops
 # ================= 茅屋、草、树：颜色和纸纹取自版画右下那几间，线照它的走法 =================
@@ -428,11 +428,15 @@ for n_ in range(3):
     c=Lay(0,0,60,26,8)
     for i in range(150): x=30+g.randn()*10.5; h_=8+14*g.rand(); ln=(x-30)/26+g.randn()*.2; ln=np.clip(ln*h_,1-x,59-x)/h_; blade(c,x,26.4-2.6*g.rand(),h_,ln,.5+.2*g.rand(),GR3[g.randint(4)],.5)
     S['tuf%d'%n_]=(c.out(),[c.x,c.y,c.w,c.h])
-g=np.random.RandomState(90); c=Lay(0,0,260,12,6)
+g=np.random.RandomState(90); c=Lay(0,0,260,14,6)      # 田垄上的草：有密有疏，脚高低不齐，隔一段就断开
 for i in range(1500):
-    x=g.rand()*260; h_=(3+6*g.rand())*(.75+.35*math.sin(x*2*math.pi/130)); b=g.randn()*.22
+    x=g.rand()*260; q=x*2*math.pi/260; d_=.5+.32*math.sin(q*2+.6)+.26*math.sin(q*5+2)+.2*math.sin(q*11)
+    if g.rand()>d_*1.25: continue
+    h_=(2.5+6.5*g.rand())*(.55+.6*max(0,min(1,d_))); b=g.randn()*.24; y=12.4+.9*math.sin(q*3)-2.6*g.rand()**2
     for dx in (-260,0,260):
-        if -6<x+dx<266: ink(c,spl([(x+dx,12.2),(x+dx+b*h_*.4,12-h_*.6),(x+dx+b*h_,12-h_)],8),.36,.05,.6,0,(40,48,40,255) if g.rand()<.6 else INK2)
+        if -6<x+dx<266: ink(c,spl([(x+dx,y),(x+dx+b*h_*.4,y-h_*.6),(x+dx+b*h_,y-h_)],8),.36,.1,.6,0,(40,56,44,255) if g.rand()<.6 else INK2)
+for i in range(26):
+    x=g.rand()*260; l_=8+g.rand()*22; ink(c,spl([(x,13.2),(x+l_*.5,13.0+g.randn()*.2),(x+l_,13.3)],10),.3,.3,.4,0,INK2)
 S['band']=(c.out(),[c.x,c.y,c.w,c.h])
 # 门槛前：石板、雪、木板。都用版画的线
 def step(n,f):
