@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // 两边的箱名离线多远（像素，量画出来的图）：同一刻画三遍——有字有线、没字有线、没字没线，字的点和线动过的点最近隔多少，碰到几个点。
-//   node tests/playrun/cmp-sorting/clear.js --fonts ../../web/proto/run/site/assets/fonts [--size 390x844,320x693] [--look all] [--root 另一份 chengyinhub-xcx]
+//   node tests/playrun/cmp-sorting/clear.js --fonts ../../web/proto/run/site/assets/fonts [--size 390x844,320x693] [--look all] [--items 短|长|六条|十条] [--root 另一份 chengyinhub-xcx]
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const A = process.argv.slice(2), arg = (k, d) => { const i = A.indexOf(k); return i < 0 ? d : A[i + 1]; };
@@ -10,10 +10,11 @@ const LOOKS = arg('--look', 'all') === 'all' ? ['stardust', 'paper', 'survival',
 const js = [['q-sorting/model.js', 'MO'], ['q-sorting/draw.js', 'DR'], ['q-sorting/engine.js', 'EN'], ['q-shell/layout.js', 'SH'], ['q-shell/contract.js', 'CO']].map(([f, n]) => bundle(path.join(ROOT, 'pages/playrun/components', f), n)).join('\n');
 const font = (f) => fs.readFileSync(path.join(path.resolve(arg('--fonts')), f)).toString('base64');
 
-const run = async ([look, W, H, pics]) => {
+const ITEMS = { '': ['写着名字的课本', '磨花了的硬币', '绣着地址的手帕', '单只的旧手套'], 短: ['课本', '硬币', '手帕', '手套'], 长: ['柜台底下压着的那本没有封面的登记簿', '磨花了的硬币', '绣着地址的手帕', '单只的旧手套'], 六条: ['写着名字的课本', '磨花了的硬币', '绣着地址的手帕', '单只的旧手套', '断了柄的黑伞', '褪了色的船票'], 十条: ['课本上的名字', '磨花的硬币', '绣字的手帕', '单只旧手套', '断柄的黑伞', '褪色的船票', '刻字的钢笔', '掉漆的纽扣', '没寄出的信', '空的汽水瓶'] }[arg('--items', '')];
+const run = async ([look, W, H, pics, ITEM]) => {
   await Promise.all([['PingFang SC', 'NotoSansCJKsc-Regular', '100 500'], ['PingFang SC', 'NotoSansCJKsc-Bold', '501 900']].map(async ([n, l, w]) => document.fonts.add(await new FontFace(n, `local("${l}")`, { weight: w }).load())));
   await document.fonts.load('20px CyWenKai', '会亮的');
-  const out = [], NAME = ['会响', '会亮的', '能写字的', '穿戴用的呀', '说不准的东西'], ITEM = ['写着名字的课本', '磨花了的硬币', '绣着地址的手帕', '单只的旧手套'];
+  const out = [], NAME = ['会响', '会亮的', '能写字的', '穿戴用的呀', '说不准的东西'];
   const s = W < 390, f = SH.frame({ w: W, h: H, dpr: 2, safe: s ? 0 : 34 }, s ? { contentTop: 64, actionTop: 24, actionRight: 94 } : { contentTop: 91, actionTop: 51, actionRight: 94 }), z = SH.stem('哪些还找得到主人？', '', f), area = SH.area(f, z.lh, 'sorting'), box = EN.boxOf(area);
   const cv = document.createElement('canvas'); document.body.append(cv); const V = DR.createView({ canvas: cv, box, dpr: 2, look, pal: 'default' }), gl = cv.getContext('webgl');
   const far = (a, b, T) => { const m = new Uint8Array(a.length / 4); for (let i = 0; i < m.length; i++) m[i] = Math.max(Math.abs(a[i * 4] - b[i * 4]), Math.abs(a[i * 4 + 1] - b[i * 4 + 1]), Math.abs(a[i * 4 + 2] - b[i * 4 + 2])) > T; return m; };
@@ -27,8 +28,8 @@ const run = async ([look, W, H, pics]) => {
   return out;
 };
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), jobs = SIZES.flatMap((s) => LOOKS.map((l) => [l, ...s, arg('--pics', '') && (arg('--mark', '') ? 'mark' : 'plain')])), out = {};
-  await Promise.all(Array.from({ length: 4 }, async () => { for (let j = jobs.shift(); j; j = jobs.shift()) { const p = await b.newPage(); await p.setContent(`<style>@font-face{font-family:CyWenKai;src:url(data:font/woff2;base64,${font('wenkai-sub.woff2')})}</style>`); await p.addScriptTag({ content: js }); out[j.join(' ')] = await p.evaluate(run, j); out[j.join(' ')].filter((r) => r.pic).forEach((r) => { fs.mkdirSync(arg('--pics'), { recursive: true }); fs.writeFileSync(path.join(arg('--pics'), `${j[0]}-${j[1]}-${r.len}-${r.side}.png`), Buffer.from(r.pic.split(',')[1], 'base64')); }); await p.close(); } }));
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), jobs = SIZES.flatMap((s) => LOOKS.map((l) => [l, ...s, arg('--pics', '') && (arg('--mark', '') ? 'mark' : 'plain'), ITEMS])), out = {};
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let j = jobs.shift(); j; j = jobs.shift()) { const p = await b.newPage(); await p.setContent(`<style>@font-face{font-family:CyWenKai;src:url(data:font/woff2;base64,${font('wenkai-sub.woff2')})}</style>`); await p.addScriptTag({ content: js }); const id = j.slice(0, 3).join(' '); out[id] = await p.evaluate(run, j); out[id].filter((r) => r.pic).forEach((r) => { fs.mkdirSync(arg('--pics'), { recursive: true }); fs.writeFileSync(path.join(arg('--pics'), `${j[0]}-${j[1]}-${r.len}-${r.side}.png`), Buffer.from(r.pic.split(',')[1], 'base64')); }); await p.close(); } }));
   Object.keys(out).sort().forEach((k) => { console.log(k); [2, 3, 4, 5, 6].forEach((len) => { const q = out[k].filter((r) => r.len === len), n = (f) => Math.min(...q.filter(f).map((r) => r.near)).toFixed(1); console.log(`  ${len} 个字 ${q[0].px} 号：碰到 ${Math.max(...q.map((r) => r.hit))} 点，最近 ${n(() => true)} 像素（线从右 ${n((r) => r.side > 0)}，从左 ${n((r) => r.side < 0)}）`); }); });
   await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });

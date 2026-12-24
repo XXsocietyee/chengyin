@@ -63,7 +63,7 @@ function createModel(o) {
   function build(k, now) {
     const left = data.items.filter((q) => !placed[q.id]);
     const names = [data.bins[k].label, data.bins.slice(k + 1).map((b) => b.label).join('\n')];
-    const L = sheet({ measure, W, face, names, items: left, top: head(), bot: bottom(), fold: Math.min(area.h, area.bottom + 14) });
+    const L = sheet({ measure, W, face, look, names, items: left, top: head(), bot: bottom(), fold: Math.min(area.h, area.bottom + 14) });
     const tip = [L.mid, L.top + L.hh];
     G = {
       L, W, now, born: now, t0: now - 1, round: k, ph: 'draw', lock: 0, full: false, used: false, dn: null,

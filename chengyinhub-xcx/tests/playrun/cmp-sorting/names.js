@@ -9,7 +9,7 @@ const RAW = path.resolve(arg('--raw')), BLANK = arg('--blank', '');
 const NAMES = { 2: ['会响', '会亮', '能写', '能穿'], 3: ['会响的', '会亮的', '能写的', '能穿的'], 4: ['不会响的', '不会亮的', '能写字的', '能穿戴的'], 5: ['还会响着的', '还会亮着的', '还能写字的', '还能穿戴的'], 6: ['还会响的东西', '还会亮的东西', '能写字的东西', '能穿戴的东西'] };
 const ITEMS = ['写着名字的课本', '磨花了的硬币', '绣着地址的手帕', '单只的旧手套'];
 const G = (p) => (p ? 'JN.test.sorting && JN.test.sorting.G()' : 'SHOT.live.kid() && SHOT.live.kid()._e && SHOT.live.kid()._e.model.G');
-const st = (p) => `(() => { const G = ${G(p)}; if (!G) return { ph: 'in' }; const L = G.L; return { ph: G.ph, 轮: G.round, 纸: [L.top, L.bot, L.hh], 行: L.rows.map((r) => r.y0), 名: ${p ? '[19, 29.5, 21]' : '[L.nm ? L.nm.px : L.hs, L.nm ? L.nm.y : 29.5, L.nm ? L.nm.pitch : 21]'}, 线: ${p ? '0' : '0'} }; })()`;
+const st = (p) => `(() => { const G = ${G(p)}; if (!G) return { ph: 'in' }; const L = G.L; return { ph: G.ph, 轮: G.round, 纸: [L.top, L.bot, L.hh], 行: L.rows.map((r) => r.y0), 名: ${p ? '[parseFloat(L.nm.hf.split(" ")[1]), 29.5, 21]' : '[L.nm ? L.nm.px : L.hs, L.nm ? L.nm.y : 29.5, L.nm ? L.nm.pitch : 21]'}, 线: ${p ? '0' : '0'} }; })()`;
 const line = async (S, cls) => { const g = await S.page.evaluate(`(() => { const G = ${G(S.isP)}; return { tip: [...G.tip], rows: G.L.rows.map((r) => ({ y0: r.y0, y1: r.y1, cx: r.cx, w: r.w })) }; })()`), P = [g.tip]; g.rows.forEach((r, i) => { const x = r.cx + (cls[i] === 0 ? 1 : -1) * (r.w / 2 + 25); P.push([x, r.y0 - 4], [x, r.y1 + 4]); }); P.push([P[P.length - 1][0], g.rows[g.rows.length - 1].y1 + 60]); return P; };
 
 async function one(j) {

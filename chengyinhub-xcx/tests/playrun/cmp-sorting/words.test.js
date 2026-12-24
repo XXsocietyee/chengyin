@@ -45,6 +45,13 @@ test('320 宽：离线够远就是 19，近了缩，最小还是原来的 15；�
   A.equal(paper[0], 19); A.ok(paper[1] >= 17); A.deepEqual(paper.slice(2), [15, 15, 15]);
   [2, 3, 4, 5, 6].forEach((n) => at(n, 'x').hl.forEach((h) => A.equal(h.L.length, 1)));
 });
+test('390 宽：只有纸本、末世碰到线的才缩，缩到不碰，最小 15；不碰的和星尘、城市一个数都不变', () => {
+  const at = (n, look, face) => sheet({ measure, W: 390, face, look, names: [NAMES[n - 2], NAMES[n - 2]], items: ITEMS.slice(0, 4).map((label, i) => ({ id: `i${i}`, label })), top: 206, bot: 808, fold: 842 }), px = (look, face) => [2, 3, 4, 5, 6].map((n) => at(n, look, face).nm.px);
+  A.deepEqual(px('paper', 'CyWenKai'), [19, 19, 18, 15.5, 15]); A.deepEqual(px('survival', 'x'), [19, 19, 19, 19, 17.5]);
+  ['stardust', 'cyber'].forEach((look) => [2, 3, 4, 5, 6].forEach((n) => A.deepEqual(at(n, look, 'x'), at(n, undefined, 'x'))));
+  [2, 3].forEach((n) => A.deepEqual(at(n, 'paper', 'CyWenKai'), at(n, undefined, 'CyWenKai')));
+  [4, 5, 6].forEach((n) => { const a = at(n, 'paper', 'CyWenKai'), b = at(n, undefined, 'CyWenKai'); A.deepEqual({ ...a, nm: 0 }, { ...b, nm: 0 }, '只缩字，纸条、句子、线不动'); });
+});
 test('最后一行停在原来的位置，行数不多', () => all.forEach(([k, , L]) => {
   A.ok(Math.abs(last(L) - (19 + (tall(L) - 0.5) * L.hs * 1.4)) < 0.01, k);
   A.deepEqual(L.nm.hl.map((h) => h.L.join('')), L.hl.map((h) => h.L.join('')), `${k} 切了字`);

@@ -89,7 +89,9 @@ function plate(h, face, names, cut, mw, clear) {
 // 一张纸：上面左右两个箱名，下面一条一条的句子，都居中。
 // 先照原型的字号和行宽排；排不下就把字排宽、箱名缩小；再排不下（tall）就让纸比屏幕长，镜头跟着手走。
 // fold：屏幕最下面在纸上多高，小屏上纸比屏幕长时，让那里正好切在一条的半截
-function sheet({ measure, W, face, names, items, top, bot, fold }) {
+// look：390 起只有纸本的湿痕、末世的裂缝够得着箱名，碰到了才缩（用小屏那条 dodge）；星尘、城市的线细，碰不到，不动
+const WIDE = ['paper', 'survival'];
+function sheet({ measure, W, face, names, items, top, bot, fold, look }) {
   if (W < SMALL) return small({ measure, W, face, names, items, top, bot, fold });
   const n = items.length;
   const half = (W - SIDE * 2) / 2 - 39;
@@ -129,10 +131,10 @@ function sheet({ measure, W, face, names, items, top, bot, fold }) {
     y += h + gap;
     return r;
   });
-  return { W, sl: SIDE, sr: W - SIDE, mid, top, bot: y - gap + Math.max(20, gap * 0.7), hh, rows, s, hf, hs, hl, nm: plate(got, face, names, name, half), face, gap, tall };
+  return { W, sl: SIDE, sr: W - SIDE, mid, top, bot: y - gap + Math.max(20, gap * 0.7), hh, rows, s, hf, hs, hl, nm: plate(got, face, names, name, half, WIDE.includes(look) && rows.length ? dodge(W, hh, { w: rows[0].w, y0: rows[0].y0 - top }, face) : null), face, gap, tall };
 }
 
-/** 小屏上箱名离线近：线从正中拐向第一条旁边，箱名靠里的下角要让开它。湿痕比别的线宽 */
+/** 箱名离线近：线从正中拐向第一条旁边，箱名靠里的下角要让开它。湿痕比别的线宽 */
 function dodge(W, hh, r, face) {
   const far = /WenKai/i.test(face) ? 17 : 11.5;
   const inner = W / 2 - SIDE;
