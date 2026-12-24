@@ -53,3 +53,4 @@ test('Skyline：终点直接写在节点上，不靠共享变量；展开、落�
   const dir = require('node:path').dirname(require.resolve('../../../pages/playrun/components/story-next/index.wxml')), read = (n) => require('node:fs').readFileSync(dir + '/' + n, 'utf8')
   assert.match(read('index.wxml'), /class="nc-roll" style="left:\{\{m\.ox\}\}px;top:\{\{m\.oy\}\}px"/); assert.ok(!/applyAnimatedStyle|worklet/.test(read('index.js') + read('move.js')))
 })
+test('落好以后天上那张整个拿掉，不留透明的盖在正文那张上', () => { assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../pages/playrun/components/story-next/index.wxss'), 'utf8'), /\.is-gone \.nc-roll \{ display: none; \}/) })
