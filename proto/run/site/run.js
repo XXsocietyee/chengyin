@@ -1485,7 +1485,7 @@ const HEAL = (() => {
   const SAY = {hp: ['没心了。摇一摇，撞回来！', '活过来了！'], sta: ['走不动了。摇一摇，撞回来！', '有劲了，走！'], hand: '按住屏幕，来回晃！'};
   const cfg = () => ({...DEF, ...((S && RUNS[S.g.id] || {}).ball || {})}), still = () => DICE.still(), look = () => ph().dataset.look || 'stardust', seed = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5; return v - Math.floor(v); }, ez = t => 1 - Math.pow(1 - t, 3);
   /* 末世黄、红、蓝的天顶偏亮，返回和上面那排心背后压一层暗。小程序 run-ball/engine/tone.js 是同一张表 */
-  const HIGH = {survival: {yellow: .22, red: .34, blue: .46}};
+  const HIGH = {survival: {yellow: .22, red: .44, blue: .54}};
   let cur = null, sensor = 0;
 
   /* 一格怎么被填满，四种材料四种填法：一粒粒落进去；一张纸从底下推上来；一道道划满；一截截亮起来 */
