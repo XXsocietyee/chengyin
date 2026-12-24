@@ -2,7 +2,7 @@
 // node tests/playrun/q-small/off.js <出图目录> [主题,…]：「还没回来」和「再交一次」都在屏上时，真的外壳、真的题组件，量三样东西在哪。
 // 提示条是 run-stage 的 .rs__note，和题壳不在一个组件里：这里照它的 wxss 原样摆一条（rpx 换成 px，top 和手机上是同一个数）。
 const fs = require('fs'), path = require('path'), os = require('os');
-const { launch } = require('../../../scripts/dice-shot/browser.js'), { buildPage } = require('../../../scripts/dice-shot/page.js'), { KITS } = require('../m5-0/kits.js');
+const { launch } = require('../../../scripts/dice-shot/browser.js'), { buildPage } = require('../../../scripts/dice-shot/page.js'), { KITS } = require('../m5-0/kits.js'), { back } = require('../m5-0/back.js');
 const XCX = path.resolve(__dirname, '../../..'), RUN = path.join(XCX, 'pages/playrun/components'), SHELL = path.join(RUN, 'q-shell');
 const SIZE = [[390, 867], [320, 693]], KINDS = ['choice', 'order', 'match', 'image', 'spell', 'sorting', 'table'], LOOKS = ['stardust', 'paper', 'survival', 'cyber'];
 const TABLE = { type: 'qa', mode: 'pick', sessionId: 's1', version: 1, attempts: 0, passed: false, finished: false, feedback: '', failureSeq: 0, mistakeCooldownSec: 0, title: '哪一班船是她坐的？', options: ['a', 'b', 'c'].map((id, i) => ({ id, t: `第${i + 1}班` })), table: { columns: ['船', '几点', '谁在'], rows: [['头班', '六点', '船工'], ['午班', '一点', '学生'], ['末班', '十点', '姑娘']].map((cells, i) => ({ id: 'abc'[i], cells })) }, rules: [] };
@@ -15,10 +15,10 @@ const css = (w) => fs.readFileSync(path.join(RUN, 'run-stage/index.wxss'), 'utf8
 /** 在页面里跑：开一道题，交了没回来 */
 const OFF = async (o) => {
   await SHOT.open({ scene: o.kind === 'table' ? 'walk-choice' : 'walk-' + o.kind, look: o.look, pal: 'default', pet: 'peng', w: o.W, h: o.H });
-  const P = SHOT.live, go = async (ms) => SHOT.to(SHOT.t + ms), at = P.kit.prompt ? 'prompt' : 'title';
+  BACK(document.getElementById('phone')); const P = SHOT.live, go = async (ms) => SHOT.to(SHOT.t + ms), at = P.kit.prompt ? 'prompt' : 'title';
   if (o.full) P.set({ ...P.kit, ...o.full }); if (o.kit) P.set(o.kit); else if (o.two) P.set({ ...P.kit, [at]: o.two });
   for (let i = 0; i < 60 && !(P.s.data.kind && P.s.data.area && P.s.data.phase === 'play'); i += 1) await go(100);
-  await go(3500); const calm = P.s.data.st.push || 0;
+  await go(1200); const calm = P.s.data.st.push || 0;
   P.answer(o.right); await go(200); if (!P.acts.length) throw new Error('没交出去 ' + o.kind); P.fail(); await go(900);
   const st = document.createElement('style'), n = document.createElement('div'), f = P.s.data.f; st.textContent = o.css; n.className = 'rs__note'; n.style.cssText = `top:${o.top}px;box-sizing:content-box`; n.innerHTML = '<div class="rs__say">还没回来</div>';
   const host = document.querySelector('.qs').parentNode; host.appendChild(st); host.appendChild(n); const v = document.querySelector('.qs'); n.style.setProperty('--x', ''); ['--pr-card', '--pr-ink'].forEach((k) => n.style.setProperty(k, getComputedStyle(v).getPropertyValue(k))); n.style.setProperty('--cy-radius-pill', '999px'); n.style.setProperty('--cy-type-button', '15px');
@@ -30,9 +30,10 @@ async function each(looks, sizes, kinds, fn, sets = ['', LONG]) {
   const file = path.join(os.tmpdir(), `q-small-${process.pid}.html`); fs.writeFileSync(file, buildPage(SHELL).html);
   const { resolveMenuChrome } = require('../../../utils/nav-safe-area.js');
   try {
-    await Promise.all(looks.map(async (look) => { const b = await launch(); try { for (const [W, H] of sizes) { const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 }); await p.goto('file://' + file);
+    await Promise.all(looks.map(async (look) => { const b = await launch(); try { for (const [W, H] of sizes) { const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: Number(process.env.DPR) || 1 }); await p.goto('file://' + file); await p.evaluate(back(look, 'default'));
       const t = H > 700 ? 51 : 24, top = resolveMenuChrome({ windowWidth: W, statusBarHeight: H > 700 ? 47 : 20 }, { left: W - 94, top: t, bottom: t + 32, right: W - 7 }).contentTop;
-      for (const kind of kinds) for (const two of sets) { const r = await p.evaluate(OFF, { kind, look, W, H, full: two === 'full' ? FULL[kind] || {} : null, css: css(W), top, two: two === 'full' ? '' : two, kit: kind === 'table' ? Object.assign({}, TABLE, two && two !== 'full' ? { title: two } : {}) : null, right: two === 'full' && FULL_ANS[kind] ? FULL_ANS[kind] : kind === 'table' ? { index: 2 } : kind === 'match' ? { pairs: [['l1', 'r1']] } : kind === 'sorting' ? { bin: 'b1', rows: ['i1', 'i3', 'i2', 'i4'], in: ['i1', 'i3'] } : KITS[kind].right }); await fn(p, Object.assign({ look, W, H, kind: kind, rows: two === 'full' ? 'full' : two ? 2 : 1 }, r)); } await p.close(); } } finally { await b.close(); } }));
+      for (const kind of kinds.filter((k) => k !== 'choice' || look === 'paper' || look === 'cyber')) for (const two of sets) {   // 星尘、末世的选项题是句号，自己画，没有这颗按钮
+        const r = await p.evaluate(OFF, { kind, look, W, H, full: two === 'full' ? FULL[kind] || {} : null, css: css(W), top, two: two === 'full' ? '' : two, kit: kind === 'table' ? Object.assign({}, TABLE, two && two !== 'full' ? { title: two } : {}) : null, right: two === 'full' && FULL_ANS[kind] ? FULL_ANS[kind] : kind === 'table' ? { index: 2 } : kind === 'match' ? { pairs: [['l1', 'r1']] } : kind === 'sorting' ? { bin: 'b1', rows: ['i1', 'i3', 'i2', 'i4'], in: ['i1', 'i3'] } : KITS[kind].right }); await fn(p, Object.assign({ look, W, H, kind: kind, rows: two === 'full' ? 'full' : two ? 2 : 1 }, r)); } await p.close(); } } finally { await b.close(); } }));
   } finally { fs.unlinkSync(file); }
 }
 module.exports = { each, SIZE, KINDS, LOOKS };
