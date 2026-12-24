@@ -4,7 +4,7 @@
      src      图的地址，自己取，没到就先不画；也可以直接给 img
      scale    站在同一个地方时，它有几个宠物身高那么高，默认 .3
      up       离地多高，按宠物身高算，默认 0；影子跟着变小
-     rot      转多少弧度，绕自己的中心；flip 左右翻；alpha 透明度；shadow:0 不要影子，[半宽, 半深, 往右挪] 按自己的高度算，不给就按图宽估；sx、sy 以脚底为准压扁拉长
+     rot      转多少弧度，绕自己的中心；flip 左右翻；alpha 透明度；shadow:0 不要影子，[半宽, 半深, 往右挪] 按自己的高度算，不给就按图宽估；sx、sy 以脚底为准压扁拉长；sk 左右两边一高一低地斜（层也能用）
      layers   会动的部分，一层一张图：[{ src, x, y, w, px, py, rot, dx, dy, sx, sy, alpha, under }]
               x、y 是这一层的转轴落在整张图的哪里（0..1，左上起）；w 是它的宽占整张图的几分之几
               px、py 是转轴在这一层自己图里的位置（0..1，默认正中）；dx、dy 挪多少，按整张图的宽、高算；under 画在底图后面
@@ -58,8 +58,8 @@ function createThings(load, now) {
   }
   function body(x, v, q, a) {
         const b = boxOf(v, q), al = a * (q.alpha == null ? 1 : q.alpha);
-        const one = l => { const im = imgOf(l), r = ratio(im); if (!r) return; const w = l.w * b.w, h = w / r; x.save(); x.globalAlpha = al * (l.alpha == null ? 1 : l.alpha); x.translate((l.x + (l.dx || 0) - .5) * b.w, (l.y + (l.dy || 0) - .5) * b.h); if (l.rot) x.rotate(l.rot); if (l.sx != null || l.sy != null) x.scale(l.sx == null ? 1 : l.sx, l.sy == null ? 1 : l.sy); x.drawImage(im, -w * (l.px == null ? .5 : l.px), -h * (l.py == null ? .5 : l.py), w, h); x.restore(); };
-        x.save(); x.translate(b.x + b.w / 2, b.y + b.h / 2); if (q.sx != null || q.sy != null) { x.translate(0, b.h / 2); x.scale(q.sx == null ? 1 : q.sx, q.sy == null ? 1 : q.sy); x.translate(0, -b.h / 2); } if (q.rot) x.rotate(q.rot); if (q.flip) x.scale(-1, 1);
+        const one = l => { const im = imgOf(l), r = ratio(im); if (!r) return; const w = l.w * b.w, h = w / r; x.save(); x.globalAlpha = al * (l.alpha == null ? 1 : l.alpha); x.translate((l.x + (l.dx || 0) - .5) * b.w, (l.y + (l.dy || 0) - .5) * b.h); if (l.sk) x.transform(1, l.sk, 0, 1, 0, 0); if (l.rot) x.rotate(l.rot); if (l.sx != null || l.sy != null) x.scale(l.sx == null ? 1 : l.sx, l.sy == null ? 1 : l.sy); x.drawImage(im, -w * (l.px == null ? .5 : l.px), -h * (l.py == null ? .5 : l.py), w, h); x.restore(); };
+        x.save(); x.translate(b.x + b.w / 2, b.y + b.h / 2); if (q.sk) x.transform(1, q.sk, 0, 1, 0, 0); if (q.sx != null || q.sy != null) { x.translate(0, b.h / 2); x.scale(q.sx == null ? 1 : q.sx, q.sy == null ? 1 : q.sy); x.translate(0, -b.h / 2); } if (q.rot) x.rotate(q.rot); if (q.flip) x.scale(-1, 1);
         (q.layers || []).filter(l => l.under).forEach(one); x.globalAlpha = al; x.drawImage(q.img, -b.w / 2, -b.h / 2, b.w, b.h); (q.layers || []).filter(l => !l.under).forEach(one); x.restore();
   }
 }
