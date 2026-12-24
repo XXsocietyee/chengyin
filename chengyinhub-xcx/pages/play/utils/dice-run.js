@@ -93,7 +93,7 @@ function methods(req, tools) {
     if (this._plain && !this._diceTrying) return   // 晚到的，按钮路已经走起来了：等玩家点「再试一次」
     clearTimeout(this._diceTryT); this._diceTrying = false; this._diceHush()
     try {
-      this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }))
+      this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }), kit.bag(kit.panelItems, tools))
       kit.reading.into(this)
       this._diceLook = kit.createLook({ world, page: this })   // 后面的底图、正文两头、倒下立起时跟着动的
       this._diceLook.laid()
@@ -305,7 +305,7 @@ function methods(req, tools) {
   },
   _diceOff() {
     const held = !!this.data.order && this.data.order !== 'read'
-    this._diceFree()
+    this._diceFree(); this._dicePanels(null)
     this.setData({ dice: OFF })
     this._quizMove()
     // 走完的人重进：进页时因为骰子跳过了自动打开通关，照原来的条件补上
@@ -316,6 +316,14 @@ function methods(req, tools) {
       return
     }
     this._orderDone('dice')
+  },
+  /** 背包、「我的状态」、结算照这一局来；null 复原，换了一局先复原。分包没来用 dice-plain.js 那份只有数的 */
+  _dicePanels(run) {
+    const k = this._diceKit || plain, id = ((this._runPanels || {}).run || {}).sessionId
+    if (!run || (id && id !== run.sessionId)) { this._applyRunPanels(null); if (this._bagOff) this._bagOff(); else this._applyBagRun(null) }
+    if (!run) return
+    if (this._bagLive) this._bagLive(run); else this._applyBagRun(run, k.panelItems)
+    this._applyRunPanels(run, k.panelRun)
   },
   _diceFree() {
     if (this._diceT) clearTimeout(this._diceT)
@@ -353,10 +361,11 @@ function methods(req, tools) {
     g.p.value = timing(down ? 1 : 0, { duration: down ? PF.DOWN : PF.UP, easing: Easing.linear })
   },
   onPageFall() {},
-  onDiceRun(e) { if (this._diceWallet && (e.detail.run || {}).phase === 'DONE') { if (!(this.data.dice.page || {}).passport) this._diceBook(); this._diceWallet.ready() } if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run) },
+  onDiceRun(e) { const hpName = ((this.data.themeBag || {}).names || {}).hp || '', { page } = this.data.dice; if (page && page.hpName !== hpName) this._diceSet({ page: { ...page, hpName } })
+    if (this._diceWallet && (e.detail.run || {}).phase === 'DONE') { if (!(this.data.dice.page || {}).passport) this._diceBook(); this._diceWallet.ready() } if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run); this._dicePanels(e.detail.run) },
   onDiceView(e) { if (e.detail.scene === 'ending' && e.detail.step === 'solo') this._diceEndAsk().catch(() => {})
     if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) this._diceWallet.ready()
-    if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view() },
+    if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(this._diceStage && this._diceStage.data.notice) },
   onDicePage(e) { if (e.detail.type === 'keep') { storyResume.patch(this._runSessionScope(), { points: e.detail.payload.state }); return } if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },
   /** 手指（touchstart / touchend）和顶栏上的几颗：open 进宠物模式、close 回故事、bag 背包 */
   onDicePet(e) {
@@ -366,9 +375,9 @@ function methods(req, tools) {
   },
   // 滚了、走了：原来的照做，再告诉它
   _flowScroll: after('_flowScroll', 'scroll'), _onFlowLocation: after('_onFlowLocation', 'locate'), onWalkVoice: after('onWalkVoice', 'pill'),
-  /** 返回：宠物模式开着就先回故事，再按一次才问要不要离开 */
-  openLeaveConfirm() { if (this._dicePet && this._dicePet.back()) return; return leave.apply(this, arguments) },
-  onDiceAct(e) { if (this._dice) this._dice.act(e.detail.type, e.detail.payload) },
+  /** 返回：背包、线索开着只收它；宠物模式开着就先回故事，再按一次才问要不要离开 */
+  openLeaveConfirm() { if (this._bagBack && this._bagBack()) return; if (this._dicePet && this._dicePet.back()) return; return leave.apply(this, arguments) },
+  onDiceAct(e) { const { type, payload } = e.detail; if (this._dice) this._dice.act(type, payload); else if (this._plain) this._plainAct(type, payload) },
   onDiceHand(e) { if (this._dice) this._dice.hand(e, e.currentTarget.dataset.pane) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
 }

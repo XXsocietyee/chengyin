@@ -147,7 +147,7 @@ function methods(req) {
         if (same) this._showGains(gainCards(prev, next));
       }
       this.setData({ bagRunOn: on, evidenceCount: on ? this._bagRun.panel.photos(run, this.data.nodes).length : evidenceCards(this.data.nodes).length });
-      if (!job) return;
+      if (!job || (was && run === was.run)) return;   // 手里这一份重排的,不算回来了
       this._freeBagJob();
       if (on && job.operation !== 'RECEIVE' && !this.data.themeBag.items.some(i => i.id === job.id)) bagFeedback(job.operation, { items: [job] }, job.id, this.data.reducedMotion);
     },
@@ -267,7 +267,7 @@ function methods(req) {
     },
     _applyThemeView(view, quiet) {
       this._themeRaw = view;
-      if (this._bagRun) view = Object.assign({}, view, { awaitingChallenge: false, zeroHp: null });   // 掷骰局归零只有恢复球
+      if (this._bagRun) view = Object.assign({}, view, { hpName: this._bagRun.panel.nameOf('hp', { hp: view.hpName }), awaitingChallenge: false, zeroHp: null });   // 掷骰局归零只有恢复球；没起名字的叫 HP，费用、效果那些字一起换
       const previous = this.data.themeBag;
       if (previous.sessionId === view.sessionId) { const ids = new Set((previous.events || []).map(e => e.id)); const added = (view.events || []).find(e => !ids.has(e.id)); if (added) toast(added.name || '获得新线索'); }
       const bare = present(view, this.data.nodes), next = this._bagRun ? this._bagView(bare) : bare;
