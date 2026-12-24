@@ -209,7 +209,7 @@ const BOOK2 = (() => {
     return t < 620 ? {q, v, drop, sweep: mx(1.35, -.1, cl(t / 620)), shine: .30, rain: .3} : {q, v, drop, sweep: mx(.95, REST.sweep, k), shine: mx(.5, REST.shine, k), rain: mx(.45, REST.rain, k), flash: f > 0 && f < 1 ? mx(.98, -.98, f) : 9, dim: Math.min(1, 4 * f * (1 - f))}; };
 
   /* 钩子：BOOK2.look[T.look] 登记了就用它画（末世、星尘、城市各一个文件），没有就是纸本。它给 paint 纸和印的东西、fs 换掉的着色器、light 每帧的灯、card 每张贴上去的怎么动、front 封面、SH PG 壳和纸边的颜色、at REST LONG 时间表、over 盖在最上面的一层；能用的画法都在 KIT 里 */
-  const own = T => BOOK2.look[T.look], KIT = {TAU, RAD, SANS, LEFT, ROSE, SEAL, SHOT, HEX, LIB, FS, cl, mx, sm, cv, css, field, smooth, fat, hei, die, paw, names, rolls, words, code, lines, walked, print, pick, sticker, foldP};
+  const own = T => BOOK2.look[T.look], KIT = {TAU, RAD, SANS, LEFT, ROSE, SEAL, SHOT, HEX, LIB, FS, cl, mx, sm, cv, css, field, smooth, fat, hei, die, paw, names, rolls, words, code, lines, walked, print, pick, sticker, foldP, pose};
   /* 上一屏先备好。同一趟只做一次，留最近两趟 */
   const baked = new Map();
   function prep(T) { const Z = size(), key = [T.id, T.look, T.pal, T.cover, T.date, names(T), T.stops.length, T.km, (T.dice || []).map(d => d.v), (T.photos || []).length, Z.sw, Z.sh, Z.D, BOOK2.bare, BOOK2.ghost, PETS.map(q => q.on + q.src)].join('|'); if (!baked.has(key)) { if (baked.size > 1) baked.delete(baked.keys().next().value); const X = own(T), p = (X ? X.paint(T, Z, KIT) : paint(T, Z)).then(B => (B.T = T, B.X = X, B)); baked.set(key, p); p.catch(() => baked.delete(key)); } return baked.get(key); }
