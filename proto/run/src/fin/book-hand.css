@@ -1,0 +1,8 @@
+/* 会翻的护照：手指和按钮那一层。【book-turn】 */
+.tn{position:absolute;inset:0;z-index:5;touch-action:none;cursor:grab}.tn:active{cursor:grabbing}
+.tn-b{position:absolute;padding:0;border:0;background:none;border-radius:6px;pointer-events:none;outline:0}.tn-b:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(0,0,0,.55)}
+.lf.lf-see .lf-bg{background:rgba(3,4,12,.66)}.lf.lf-see .lf-bg::after{background:radial-gradient(70% 40% at 50% 41%,rgba(0,0,0,0),rgba(0,0,0,.34) 100%)}
+.lf-pr{position:absolute;background:linear-gradient(145deg,rgba(0,0,0,.34),rgba(255,255,255,.07))}
+.tn-up .fin-b{opacity:0;pointer-events:none}.lf-see .lf-n{top:81.5%;font-size:26px}.lf-see .lf-f{top:86.5%}.lf-see .lf-f b{font-size:16px}
+@media (prefers-reduced-motion:reduce){.tn{cursor:default}}
+[data-look].lf.lf-see .lf-n,[data-look].lf.lf-see .lf-f b{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
