@@ -46,7 +46,14 @@ function freeImage(img) {
 }
 
 // 这块 WebGL 画布以后不再用了才叫：连画笔一起还。同一块画布再要画笔，拿到的还是还掉的那支
+// 真机对照闪退用：页面 setData({ 'dice.keepGl': true }) 以后，这一次打开小程序里都不还
+let hold = false;
+function kept() {
+  const l = !hold && typeof getCurrentPages === 'function' ? getCurrentPages() : [], p = l[l.length - 1];
+  return (hold = hold || !!(p && p.data && p.data.dice && p.data.dice.keepGl));
+}
 function loseContext(gl) {
+  if (kept()) return;
   const x = gl && !(gl.isContextLost && gl.isContextLost()) && gl.getExtension('WEBGL_lose_context');
   if (x && x.loseContext) x.loseContext();
 }
