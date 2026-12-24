@@ -272,6 +272,19 @@ test('减弱动态：马上到位，还是问服务器', () => {
   assert.ok(x.m.g.S[1].done);
 });
 
+// 网页：x.wrong(null, 城市 .8，别的 .6)，不看减弱动态
+MATS.forEach((mat) => [false, true].forEach((reduced) => test(`${mat}${reduced ? '，减弱动态' : ''}：没咬住，那句话照网页等 ${mat === 'cyber' ? 0.8 : 0.6} 秒`, () => {
+  const x = game({ mat, reduced });
+  x.push(1, 1);
+  x.tell(1);
+  let n = 0;
+  while (!x.of('feel').some((q) => q[1] === 'wrong') && n < 60) { x.run(1 / 60); n += 1; }
+  assert.ok(n < 60, '没说错');
+  n = 0;
+  while (!x.of('settle').length && n < 120) { x.run(1 / 60); n += 1; }
+  assert.ok(Math.abs(n / 60 - (mat === 'cyber' ? 0.8 : 0.6)) < 0.035, `${n / 60} 秒`);
+})));
+
 test('五种屏幕、2～7 条都摆得下', () => {
   [[320, 300], [360, 420], [390, 590], [430, 680]].forEach(([W, h]) => [2, 3, 4, 5, 6, 7].forEach((n) => {
     const L = layout(n, W, 30, 30 + h);

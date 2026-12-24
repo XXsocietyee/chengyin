@@ -79,7 +79,7 @@ function createOrder(o) {
     solved: o.solved,
     on,
     fx: {
-      ready: () => !jobs.length && (!peeked || S.kw >= 1), // 错位的字浮出来了，工具才越过第一道缝
+      ready: () => !jobs.length, // 错位的字做好了，工具就越过第一道缝；字在它走过的地方接着浮，等浮完才走会比网页晚 0.2 秒到底
       dust,
       ring,
       wipe() {
