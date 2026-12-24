@@ -268,7 +268,7 @@ chengyinhub-xcx/pages/club/shared/components/cy/fe-reference-settlement/index.js
 chengyinhub-xcx/pages/merchant/shared/components/cy/fe-reference-settlement/index.js 1  # F11 自由探索参考结算读取失败由 cy-inline-error 显示「参考结算暂未取回」并提供重试；旧请求和切号响应被 epoch 拒绝，关闭全局 toast 避免重复提示。写操作(结清/异议)不静默。
 chengyinhub-xcx/pages/topic/components/cy/chapter-node-form/index.js 1  # F11 权益卡表单里的线下结算说明是附加说明，取不到就整行不显示、不影响填写与提交；不弹全局 toast 打断表单。
 chengyinhub-xcx/pages/publish/shared/utils/fe-author-sale.js 4  # F10 自由探索作者路径(承接进度/填价发布/自己承接/撤回):每处 fail/非 200 都在 helper 内 toast 服务端原话并 reject(shown=true),页面不再重复提示;关闭全局 toast 只为避免同一失败弹两次。
-chengyinhub-xcx/pages/topic/shared/utils/fe-author-sale.js 4  # F10 自由探索作者路径(承接进度/填价发布/自己承接/撤回):每处 fail/非 200 都在 helper 内 toast 服务端原话并 reject(shown=true),页面不再重复提示;关闭全局 toast 只为避免同一失败弹两次。
+chengyinhub-xcx/pages/topic/shared/utils/fe-author-sale.js 2  # F10 自由探索作者路径(承接进度/填价发布/自己承接/撤回):每处 fail/非 200 都在 helper 内 toast 服务端原话并 reject(shown=true),页面不再重复提示;关闭全局 toast 只为避免同一失败弹两次。 2026-12-24 减包 size-h:本份只留自己承接 / 撤回两件,4 → 2。
 chengyinhub-xcx/pages/merchant/index/index.js 1  # 2026-11-22 P1-8 手输码归类(/api/merchant/desk/redeem/resolve):只归类不核销,失败由结果面板写「未核销」及原因承接;关全局 toast 免双弹。
 chengyinhub-xcx/pages/merchant/verify-records/index.js 1  # 2026-11-22 P1-8 页顶「今天」:arrivals/today 读取失败落「今天」区内的 cy-error(带重新加载),不影响下面的记录列表;关全局 toast 免双弹。
 chengyinhub-xcx/pages/merchant/components/cy/fe-reference-range/index.js 1  # 2026-11-22 P1-10 对账参考表导出:失败由本组件 toast「导出失败，请重试」收口并复位按钮;关全局 toast 免双弹。

@@ -9,8 +9,8 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 const look = require('../../pages/play/utils/theme-look.js')
 const fx = require('../../pages/play/utils/look-fx.js')
 
-test('play 与 publish 两个分包里的 theme-look.js 逐字相同', () => {
-  assert.equal(read('pages/publish/utils/publish/theme-look.js'), read('pages/play/utils/theme-look.js'))
+test('publish 分包里的 theme-look.js 由 play 那份生成,和仓库里的一样', () => {
+  assert.equal(read('pages/publish/utils/publish/theme-look.js'), require('../../scripts/gen-shared-copies.js').expectedCopy('pages/publish/utils/publish/theme-look.js', 'pages/play/utils/theme-look.js'))
 })
 
 test('取值域与后端 ThemeLook.java 一致(风格 / 参数 / 转场 / 字体)', () => {
