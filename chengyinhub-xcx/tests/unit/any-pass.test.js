@@ -69,7 +69,7 @@ test('自由探索走完了从票夹「查看记录」进来：护照盖在卡�
 
 test('真的掷骰局走到一半，点顶上那颗：护照里有这一局的骰子和点数；合上，骰子那层没动', async (t) => {
   const w = await start(t, { topic: 1, dice: true, rolls: [15] }), d = () => w.page.data; await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '开局掷出'); await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点')
-  w.page.onPassPill(); await sleep(20); assert.ok(!passport(w), '开局那几屏上也开了'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事'); await w.stop(); await w.stop(); await w.until(() => d().doneCount === 2, '走过两站')
+  w.page.onPassPill(); await sleep(20); assert.ok(!passport(w), '开局那几屏上也开了'); await Promise.race([w.tap('run-points').catch(() => {}), w.until(() => w.scene === 'story', '进故事')]); await w.until(() => w.scene === 'story', '进故事'); await w.stop(); await w.stop(); await w.until(() => d().doneCount === 2, '走过两站')
   const was = JSON.stringify(d().dice); w.page.onPassPill(); await w.until(() => passport(w), '护照'); const trip = d().pass.data.trips[0]
   assert.deepEqual([trip.open, trip.done, trip.total, trip.dice.map((q) => q.n)], [true, 2, 8, [15]]); assert.deepEqual([trip.sum.hp, trip.sum.stamina, trip.sum.luck], [w.run.stat.hp, w.run.stat.sta, w.run.stat.luck])
   w.page.onPassBack(); assert.ok(!passport(w)); assert.equal(JSON.stringify(d().dice), was); assert.equal(w.scene, 'story')
@@ -86,6 +86,10 @@ test('分包没下来：问要不要再试；再试下来了就出护照，不�
     w.page._chapterTrailRead = READ; await w.enter(); if (again) await w.until(() => passport(w), '再试以后的护照'); else await panel(w); assert.equal(w.asks.length, 1)
     if (!again) { assert.ok(!passport(w)); w.page.closeFinish() }
   }
+})
+
+test('一直下不来、一直点再试：第三次不再问，直接出原来的完成面板', async (t) => {
+  const w = await start(t, { done: all(), pack: (id) => { if (/any\.js/.test(id)) throw new Error('没网') }, say: () => true }); w.page._chapterTrailRead = READ; await w.enter(); await panel(w); assert.equal(w.asks.length, 2); assert.ok(!passport(w))
 })
 
 test('护照挂不上：不停在黑屏，问要不要再试', async (t) => {

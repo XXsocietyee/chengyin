@@ -116,10 +116,11 @@ test('站后面没有正文：骰子和支线跟在这一站的记号后面', as
 })
 
 test('走完的人重进，骰子没起来：通关页照样打开', async (t) => {
-  const pack = Promise.reject(new Error('没下来')); pack.catch(() => {})
+  const pack = (id) => { return /playrun/.test(id) ? Promise.reject(new Error('没下来')) : undefined }   // 只是骰子的分包没下来；护照在另一个分包
   const w = await open({ done: new Set([1, 2, 3, 4, 5, 6, 7, 8]), pack }); t.after(() => w.close())
   await w.enter(); await w.until(() => !w.page.data.dice.on, '骰子收起'); await sleep(30); assert.ok(w.page.finishes, '通关页没打开')
   const o = await open({ dice: false, done: new Set([1, 2, 3, 4, 5, 6, 7, 8]) }); t.after(() => o.close()); await o.enter(); await sleep(30)
+  for (const x of [w, o]) await x.until(() => (x.page.data.pass || {}).on, '走完了出护照'); t.after(() => { w.page._passClose(); o.page._passClose() })
   const face = (x) => [x.page.finishes, x.page.data.screen, x.page.data.chapterFull, x.page.data.showFinish, x.page.data.chapterParas.length]
   assert.deepEqual(face(w), face(o), '和没有骰子的主题走完重进不一样')
 })

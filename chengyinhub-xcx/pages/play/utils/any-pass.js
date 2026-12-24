@@ -16,6 +16,7 @@ const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js
 const READ_WAIT = 2500        // 战报、背包最多等这么久，没到就不带它
 const MOUNT_WAIT = 8000       // 护照这么久还没挂上，算打不开
 const AGAIN = [1000, 2000, 4000]   // 票夹的分包没取到，隔这么久自己再取
+const TRIES = 3               // 打不开最多连着几次
 const OFF = { on: false }
 const HEAVY = { stamp: 'heavy', slam: 'medium', snap: 'medium', take: 'medium' }
 
@@ -58,7 +59,7 @@ const methods = (req) => ({
       if (!half) this._finishShownKey = key
       this.setData({ pass: Object.assign({ on: true, data }, kit.passLook(this._look)) }, () => {
         if (!half) this._fbRunFinish()
-        job.mount = setTimeout(() => { const c = live() && this.selectComponent('#passBook'); if (live() && !(c && c.marks)) this._passFail() }, MOUNT_WAIT)
+        job.mount = setTimeout(() => { const c = live() && this.selectComponent('#passBook'); if (!live()) return; if (c && c.marks) this._passMiss = 0; else this._passFail() }, MOUNT_WAIT)
       })
     }).catch(() => { loading.hide(); if (live()) this._passFail(); else drop() })
   },
@@ -83,10 +84,12 @@ const methods = (req) => ({
       run: (d.dice || {}).on ? (this._runPanels || {}).run : null,
     }
   },
-  /** 护照打不开：再试，或者看原来的完成面板 */
+  /** 护照打不开：再试，或者看原来的完成面板。连着 TRIES 次都不行就不再问，直接出完成面板 */
   _passFail() {
     const { kind } = this._passJob
     this._passClose()
+    this._passMiss = (this._passMiss || 0) + 1
+    if (this._passMiss >= TRIES) { this._passMiss = 0; if (kind === 'open') toast('护照还没拿到'); else this._passOld(); return }
     cyModal.show({ title: '没连上', content: '护照还没拿到', confirmText: '再试一次', cancelText: kind === 'open' ? '不看了' : '看记录', success: (r) => { if (this._playDisposed || this._passJob) return; if (r.confirm) this._passOpen(kind); else if (kind !== 'open') this._passOld() } })
   },
   /** 原来的完成面板。它自己要先讲结局，中间会再叫 openFinish，所以这次进来都照它走，下次进来再试护照 */
