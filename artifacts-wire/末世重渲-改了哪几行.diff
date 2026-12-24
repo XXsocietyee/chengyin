@@ -1,0 +1,38 @@
+--- a/artifacts-scene/脚本/scene.py
++++ b/artifacts-scene/脚本/scene.py
+@@ -52,6 +52,7 @@
+ def scan(x,y,l):
+     u,v=uvof(x,y,l); return map_coordinates(DISP,[((1-v)%1)*4096-.5,(u%1)*4096-.5],order=1,mode='grid-wrap')-.62
+ def blend(x,y): return sm(-.10,.10,fb(x/4.2,y/6.,131,3)+.12*vn(x*3,y*3,133))
++GLOW=.017    # 水面映的橙光有多亮
+ AMP=.21     # 扫描置换拉多高
+ # ---- 场景 ----
+ if MODE=='mask':
+@@ -121,7 +122,11 @@
+     N.t.links.new(s.outputs[0],N.out.inputs[0]); return N.m
+ def water_mat():
+     N=Nd('水'); f=N.n('ShaderNodeFresnel',{'IOR':1.42}); lp=N.n('ShaderNodeLightPath'); g=N.n('ShaderNodeBsdfAnisotropic',{'Color':C(1,1,1),'Roughness':.012}); t=N.n('ShaderNodeBsdfTransparent',{'Color':C(.60,.63,.62)})
+-    m=N.n('ShaderNodeMixShader',{0:N.math('MULTIPLY',f.outputs[0],N.math('SUBTRACT',1.,lp.outputs['Is Shadow Ray'])),1:t.outputs[0],2:g.outputs[0]}); N.t.links.new(m.outputs[0],N.out.inputs[0]); return N.m
++    m=N.n('ShaderNodeMixShader',{0:N.math('MULTIPLY',f.outputs[0],N.math('SUBTRACT',1.,lp.outputs['Is Shadow Ray'])),1:t.outputs[0],2:g.outputs[0]}); 
++    # 水面淡淡映一点天边的橙光：只加在水上，越靠远、越朝云缝那边越明显
++    v=N.n('ShaderNodeSeparateXYZ',{0:N.n('ShaderNodeNewGeometry').outputs['Incoming']}).outputs; az=N.math('ARCTAN2',N.math('MULTIPLY',v[0],-1.),N.math('MULTIPLY',v[1],-1.)); u=N.math('DIVIDE',N.math('SUBTRACT',az,math.radians(11)),math.radians(20)); e=N.math('DIVIDE',v[2],math.sin(math.radians(24)))
++    k=N.math('MULTIPLY',N.math('EXPONENT',N.math('MULTIPLY',N.math('MULTIPLY',u,u),-1.)),N.math('EXPONENT',N.math('MULTIPLY',N.math('MULTIPLY',e,e),-1.))); k=N.math('MULTIPLY',N.math('MULTIPLY',k,lp.outputs['Is Camera Ray']),GLOW)
++    em=N.n('ShaderNodeEmission',{'Color':C(1.,.47,.17),'Strength':k}); ad=N.n('ShaderNodeAddShader',{0:m.outputs[0],1:em.outputs[0]}); N.t.links.new(ad.outputs[0],N.out.inputs[0]); return N.m
+ def flat_mat(n,c,e):
+     N=Nd(n); s=N.n('ShaderNodeEmission',{'Color':C(*c),'Strength':e}); N.t.links.new(s.outputs[0],N.out.inputs[0]); return N.m
+ # 镜头
+@@ -143,13 +148,7 @@
+     for nm,v in (('sub',sm(.03,-.16,base(X.ravel(),Y.ravel()))),('m',mm),('crk',np.clip(cr*1.3,0,1)),('low',sm(.21,.0,base(X.ravel(),Y.ravel())+.03*fb(X.ravel()*1.3,Y.ravel()*1.3,141,3)))): g.data.attributes.new(nm,'FLOAT','POINT').data.foreach_set('value',v.astype('f4'))
+     # 水：平面加雨点的涟漪
+     wy=np.concatenate([np.arange(HCSS+14,HOR+9,-st*1.0),HOR+9*np.exp(-np.arange(0,40)*.12)]); wd=dcss(wy); WX=xs[None,:]*wd[:,None]/F; WY=np.repeat(wd[:,None],len(xs),1); WZ=.0010*fb(WX*.8,WY*.5,81,2)*sm(80,30,WY)
+-    # 每一滴：一道清楚的外圈，里面一两道弱的，四周不匀；大小、新旧都不一样
+-    # 雨点：每滴两三圈，外圈宽而浅，四周不匀；有两对叠在一起
+-    for (cx,cy,r,a) in [(-5.0,27.2,1.5,.8),(-3.7,25.9,.72,1.),(3.9,24.0,1.25,.8),(5.0,23.1,.5,1.),(8.0,28.9,1.2,.6),(9,56,1.9,.8),(-12,74,2.6,.8)]:
+-        R=np.hypot(WX-cx,WY-cy); th=np.arctan2(WY-cy,WX-cx); lam=.20+.16*r; un=np.clip(.62+.40*np.sin(th*1+cx*3)+.22*np.sin(th*3+cy),0,1.2)
+-        for d_,g_,w_ in ((0,1.,1.),(1.05*lam,.55,.75),(2.0*lam,.25,.6)):
+-            q_=r-d_
+-            if q_>.08: WZ+=a*g_*un*.017*lam/.25*np.cos((R-q_)/(lam*w_)*2*np.pi)*np.exp(-((R-q_)/(lam*w_*.62))**2)
++    # 圈不画死：雨点的圈由网页代码画会动的
+     W=grid('水',WX,WY,WZ,water_mat())
+     # 石子
+     rocks=D.collections.new('石头')

@@ -388,6 +388,8 @@ body.tw{background:#101012}
 #ph .scr.sky.cin-bg>:is(canvas.world,.world--city),#ph .scr.sky:not(.cin)>:is(canvas.world,.world--city){transition:opacity 1.7s cubic-bezier(.4,0,.6,1)!important}
 /* 末世白、星尘白：地是真的雾天和灰地，字换成浅色的（和场景图配的那一套同一组） */
 #ph[data-look="survival"][data-pal="white"]{--bg:#2E3134;--bg-rgb:46,49,52;--ink:#FFFFFF;--ink-rgb:255,255,255;--mute:#E2E5E8;--acc:#FFB08A;--acc-rgb:255,176,138;--acc2:#B9C2C9;--card:#3B3F43;--popc:#474B50;--ctl:#50555A;--dim:#E4E7EA;--glass:rgba(255,255,255,.1);--line:rgba(255,255,255,.18);--light:0}
+/* 原来飘在画面前后的雪、尘、雨是照旧底画的，盖在真地上像噪点；有图的不要 */
+#ph:is([data-look="survival"],[data-look="cyber"],[data-look="stardust"]:not([data-pal="xmas"],[data-pal="white"])) .fxl{display:none!important}
 /* 进游戏、出游戏：公用层。【finale 组长】 */
 .fin-l{position:absolute;inset:0;z-index:80;overflow:hidden;color:var(--ink);opacity:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.fin-l.on{opacity:1}
 .fin-s{position:absolute;inset:0}

@@ -91,8 +91,8 @@ c=mix(c,bg,(k<.5?.66:k<1.5?.40:.12)*(light>.5?.9:1.));c=mix(c,bg,smoothstep(12.,
   /* 骰子落定以后，读它在画面上到底有多亮：在它画完的那一刻取它身上几点的中间值。换了别的骰子也对 */
   function look1(R, m, cam) { const gl = R.getContext(), S = R.getDrawingBufferSize(new T3.Vector2()), p = m.getWorldPosition(new T3.Vector3()), q = p.clone().project(cam), e = p.clone().add(new T3.Vector3(0, 1, 0)).project(cam), k = (e.y - q.y) * .5 * S.y, b = new Uint8Array(4), v = []; for (const [x, y] of [[-.7, .1], [.7, .1], [-.4, .8], [.4, .8], [0, -.8], [-.6, -.5], [.6, -.5], [0, .3], [0, 0]]) { gl.readPixels(Math.round((q.x * .5 + .5) * S.x + x * k), Math.round((q.y * .5 + .5) * S.y + y * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); if (b[3] > 200) v.push(lum(b)); } v.sort((a, b) => a - b); return v.length > 4 ? v[v.length >> 1] : null; }
   /* 顶栏的字压在亮天上看不清：头顶那一条往反方向压一点，正好压到看得清为止 */
-  /* 下面那几行字也一样：量字那一块有多亮，压到小字也有 4.5 倍 */
-  let TOP = null; function shade(host, K) { const c = shot(24, 52), top = avg(c, .055, .125), il = lum(K.ink), bot = avg(c, .78, .98); let lo = 0; if (SCENE.has(look(), pal())) while (lo < .6 && con(il, lum(mix(bot, [8, 14, 24], lo)) * 1.35) < 5.2) lo += .02; host.style.setProperty('--low', lo.toFixed(2)); const to = il > .4 ? [0, 0, 0] : [255, 255, 255]; let a = 0; while (a < .6 && con(il, lum(mix(top, to, a))) < 4.8) a += .02; TOP = a ? {to, a: a.toFixed(2)} : null; const w = SCR && SCR.querySelector('canvas.world'); if (SCR) SCR.querySelectorAll('.st-shade').forEach(e => e.remove()); if (a && w) { const e = h('i', {class: 'st-shade'}); e.style.backgroundImage = `linear-gradient(rgba(${to},${a.toFixed(2)}) 96px,rgba(${to},0) 190px)`; w.after(e); requestAnimationFrame(() => e.classList.add('on')); } ph().classList.toggle('dz-key', a > 0); }
+  /* 下面那几行字也一样：量字那一块有多亮（石子上的亮点按平均的 2.3 倍算），压到 4.5 倍 */
+  let TOP = null; function shade(host, K) { const c = shot(24, 52), top = avg(c, .055, .125), il = lum(K.ink), bot = avg(c, .78, .98); let lo = 0; if (SCENE.has(look(), pal())) while (lo < .6 && con(il, lum(mix(bot, [8, 14, 24], lo)) * 2.3) < 4.6) lo += .02; host.style.setProperty('--low', lo.toFixed(2)); const to = il > .4 ? [0, 0, 0] : [255, 255, 255]; let a = 0; while (a < .6 && con(il, lum(mix(top, to, a))) < 4.8) a += .02; TOP = a ? {to, a: a.toFixed(2)} : null; const w = SCR && SCR.querySelector('canvas.world'); if (SCR) SCR.querySelectorAll('.st-shade').forEach(e => e.remove()); if (a && w) { const e = h('i', {class: 'st-shade'}); e.style.backgroundImage = `linear-gradient(rgba(${to},${a.toFixed(2)}) 96px,rgba(${to},0) 190px)`; w.after(e); requestAnimationFrame(() => e.classList.add('on')); } ph().classList.toggle('dz-key', a > 0); }
 
   /* 铺在地上的东西（我的地面、别人打在地上的光）到了远处一律融进背景：按屏幕上离地平线多少像素算，所以多亮都没有硬边 */
   const MELT = 170, fwd = T3 && new T3.Vector3();
@@ -118,13 +118,15 @@ c=mix(c,bg,(k<.5?.66:k<1.5?.40:.12)*(light>.5?.9:1.));c=mix(c,bg,smoothstep(12.,
   /* 星尘、末世、城市：地就是场景图，影子、倒影、雨圈都在 scene.js 里 */
   const lumOf = c => Math.max(.004, lum(c));
   function ground(sc, K, host, act, g, W) {
-    host.dataset.hd = 1; sc.remove(g); const lit = mix(K.ink, rgb(css('--acc')), .3), pool = .22; let pet = null, ps = null, list = [], n = 0, last = 0, py = 9, dn = 0, seen = 0, hid = false, da = 0;
+    host.dataset.hd = 1; sc.remove(g); const lit = mix(K.ink, rgb(css('--acc')), .3), pool = .22; let pet = null, ps = null, list = [], n = 0, last = 0, py = 9, dn = 0, seen = 0, hid = false, da = 0, slow = 0;
     sc.traverse(o => { if (o.isMesh && o.material.map && o.material.map.image === act.cv) pet = o; else if (o.isMesh && o.renderOrder === -2 && !ps) ps = o; }); if (ps) ps.material.opacity = 0;   /* 影子由场景自己画 */
     const f = SCENE.floor(sc, {T: T3, look: look(), pal: pal(), pet, pool, dice: () => list}), u = f.u, st = G3 = {u, host: null, K, ripple: f.ripple}; u.lit.value.set(...lit.map(v => v / 255));
     const old = sc.onBeforeRender; sc.onBeforeRender = function (R, s, cam) { old && old.apply(this, arguments); const now = performance.now(), dt = Math.min(.05, (now - (last || now)) / 1000), toy = X && X.toy, e = 1 - Math.exp(-dt * 6); last = now; if (on) calm(W);
       if (n++ % 12 === 0) { list = []; sc.traverse(o => { const U = o.isMesh && o.material.uniforms; if (!U) return; if (U.dimN) U.wa || list.push(o); else if (U.so && U.lt) U.so.value = Math.min(U.so.value, .16); }); if (toy) list.sort((a, b) => (b === toy.m) - (a === toy.m)); }
       if (toy && toy.m) { hid = !toy.m.visible; const q = toy.m.position; if (!hid) { const v = (py - q.y) / Math.max(dt, .008); if (dn > 2.5 && v <= 0) f.ripple(q.x, q.z, clamp(dn / 24, .25, 1)); dn = v > 0 ? v : 0; py = q.y; } }
       u.da.value += ((hid ? 0 : da) - u.da.value) * e;
+      /* 三倍屏先按真像素画；这台手机画不动（连着四十多帧不到 35 帧一秒）就退回两倍，不卡 */
+      if (host.dataset.hd && !SCENE.full) { slow = dt > .029 ? slow + 1 : Math.max(0, slow - 2); if (slow > 45) delete host.dataset.hd; }
       if (toy && toy.m && !seen && DICE.cur && DICE.cur.st === 'wait') { seen = 1; const m = toy.m, o0 = m.onAfterRender; let k0 = 0; m.onAfterRender = function (R, s, cam) { o0 && o0.apply(this, arguments); if (++k0 < 12) return; m.onAfterRender = o0; const d = look1(R, m, cam), k = DICE.cur && DICE.cur.die; k && k.seen && k.seen(); if (d == null) return; const w = under(K, lit, pool, d); st.die = [d, w.a]; if (w.a) { u.dcr.value = clamp(lumOf(w.c) / lumOf(K.low), .55, 1.2); da = w.a; } }; }
       f.tick(cam, now); SCENE.sway(cam); };
   }
