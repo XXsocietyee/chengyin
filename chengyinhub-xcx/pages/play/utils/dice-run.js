@@ -13,6 +13,7 @@ const storyResume = require('./story-resume.js')
 const trail = require('./chapter-trail.js')
 const cyModal = require('../../../utils/modal.js')
 const hold = require('./dice-hold.js')
+const { normalizeRunStartMode } = require('./run-start-mode.js')
 const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js')
 const diceBar = require('./dice-bar.js'), dicePet = require('./dice-pet.js'), leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
@@ -33,8 +34,8 @@ const palOf = (cls) => { const p = (/\blook-palette--([a-z]+)\b/.exec(cls || '')
 /** 现有接口改过这一局（到站、答题、提示）：重读一次；走到了就震「走到了」那一下。没开掷骰时什么都不做 */
 function ping(url, r) {
   if (!live || CALM.test(url)) return
-  if (url === '/api/play/arrive' && r && Number(r.code) === 200 && live._diceKit) { live._diceCame = Date.now(); live._diceKit.haptic.play('arrive') }
-  live._diceStopped()
+  if (url === '/api/play/arrive' && live._quizSent) return   // 读回复的时候先交的：点了「继续」才算走到（_quizTook）
+  if (url === '/api/play/arrive' && r && Number(r.code) === 200) live._diceArrived(); else live._diceStopped()
 }
 /** 刚震过「走到了」：到站原来那一下就不再叠上去 */
 ping.came = () => !!live && Date.now() - (live._diceCame || 0) < 1000
@@ -48,6 +49,8 @@ function methods(req, tools) {
   _diceBoot(d) {
     const on = !!(d.diceRun && d.diceRun.enabled) && !this.data.isPreview && !this.data.isMock
     if (!on) { if (this.data.dice.on) this._diceOff(); return }
+    if ('runStartMode' in d) this._runStartMode = normalizeRunStartMode(d.runStartMode)   // 服务器记着的开局方式：定了就不再问
+    if (typeof d.runStarted === 'boolean') this._runStartedFact = d.runStarted
     if (this.data.dice.on) { if (this._plain || this.data.dice.lost || this._diceSeen !== diceAt(d.routeState)) this._diceStopped(); return }   // 动作回来时已经按这个版本读过了,不再读一遍
     const w = wx.getWindowInfo(), H = w.windowHeight, z = PF.lens(H)
     this.setData({ dice: { on: true, ready: false, row: 4, where: STAGE, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: current(), lock: true, veil: true, fall: '', h: H, hz: z.hz, f: z.f,
@@ -241,7 +244,9 @@ function methods(req, tools) {
     this._diceT = setTimeout(() => { if (this._diceStage) this._diceStage.onPress({ currentTarget: { dataset: { on: 'notice', do: what } } }) }, 1000)
   },
   _diceLaid() { if (this._diceLook) this._diceLook.laid(); if (this._dice) { this._dice.paint(); this._dicePicLink() } else this._plainPaint() },
+  _diceArrived() { if (this._diceKit) { this._diceCame = Date.now(); this._diceKit.haptic.play('arrive') } this._diceStopped() },
   _diceStopped() {
+    if (this._quizSent) return   // 站已经交了、玩家还在读回复：点了「继续」再重读，进度不先跳
     // 没理「再试一次」就往前走了：按钮路自己接上
     if (this.data.dice.lost && !this._plain) { this._plainGo(); return }
     if (this._plain) { clearTimeout(this._diceT); this._diceT = setTimeout(() => { if (this._plain) this._plainRead() }, 120); return }
@@ -355,7 +360,8 @@ function methods(req, tools) {
     g.p.value = timing(down ? 1 : 0, { duration: down ? PF.DOWN : PF.UP, easing: Easing.linear })
   },
   onPageFall() {},
-  onDiceRun(e) { if (this._diceWallet && (e.detail.run || {}).phase === 'DONE') { if (!(this.data.dice.page || {}).passport) this._diceBook(); this._diceWallet.ready() } if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run); if (this._bagLive) this._bagLive(e.detail.run) },
+  onDiceRun(e) { const no = id((e.detail.run || {}).sessionId); if (no && !(this._routeState || {}).sessionId) this._serverRunKey = no   // 掷了开局才有这一局，/nodes 是在那以前读的：本机存的从这一刻起归它
+    if (this._diceWallet && (e.detail.run || {}).phase === 'DONE') { if (!(this.data.dice.page || {}).passport) this._diceBook(); this._diceWallet.ready() } if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run); if (this._bagLive) this._bagLive(e.detail.run) },
   onDiceView(e) { if (e.detail.scene === 'ending' && e.detail.step === 'solo') this._diceEndAsk().catch(() => {})
     if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) this._diceWallet.ready()
     if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(this._diceStage && this._diceStage.data.notice) },

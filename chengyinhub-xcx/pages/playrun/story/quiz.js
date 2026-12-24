@@ -38,8 +38,8 @@ function answerOf(kit, d, word) {
   return typeof d.input === 'string' ? text(d.input) : null
 }
 
-/** 参数是故事页那边的 { passed, lookOf, mineMap, req } */
-function methods({ passed, lookOf, mineMap, req }) {
+/** 参数是故事页那边的。resume 本机存的这一局；done(view) 这一站的题都过了没有；isStaleFix、stamp 定位读数过没过期、盖上时刻 */
+function methods({ passed, lookOf, mineMap, req, resume, isStaleFix, stamp, done }) {
   const m = {
   /* ---------- 开、换、关 ---------- */
   _quizOpen(key, kit, stop) {
@@ -170,7 +170,7 @@ function methods({ passed, lookOf, mineMap, req }) {
     const q = this._quizNow
     if (!q || q.done) return
     const p = Object.assign({}, patch)
-    if (p.kit) { q.kit = p.kit; p.kit = this._quizFeed(q, p.kit); this._quizLay(q) }
+    if (p.kit) { q.kit = p.kit; p.kit = this._quizFeed(q, p.kit); this._quizLay(q); this._quizSend(q) }
     if (!q.sent) return
     if (q.stop) { if (this._diceStage) this._diceStage.tell('question-update', p); if (p.kit) this._diceStopped(); return }
     this.setData(Object.keys(p).reduce((a, k) => { a['quiz.data.' + k] = p[k]; return a }, {}))
@@ -441,7 +441,13 @@ function methods({ passed, lookOf, mineMap, req }) {
   },
   /** 掷骰：做完的题去到站，等的时候停在做完那一屏，不出那张老卡。没到成的放回没做完，再点这一站时走现有弹窗（申诉、改去）。true = 接住了 */
   _quizCome(node) {
-    const id = str(node.nodeId)
+    const id = str(node.nodeId), job = this._quizJob
+    if (this._quizSent === id && job) {   // 判对那一刻已经交了：回来了就照它办，还在路上就等它
+      this._quizCame = this.data.dice.on && this.data.chapterFull ? id : ''; job.open = true
+      if (job.free) job.free()
+      return true
+    }
+    this._quizJob = null
     if (!this.data.dice.on || !this.data.chapterFull || !(this._quizDid || {})[id]) return false
     this._quizCame = id
     this.onSheetGoTap()
@@ -457,8 +463,89 @@ function methods({ passed, lookOf, mineMap, req }) {
   },
   /** 铺正文时，这一站先算做完 */
   _quizNodes(nodes) {
+    this._quizOwe(nodes)
     const l = this._quizLaid
     return l ? nodes.map((n) => (n && !n.done && str(n.nodeId) === l.id ? Object.assign({}, n, { done: true }) : n)) : nodes
+  },
+
+  /* ---------- 判对那一刻就在后面把这一站交上，「继续」只管走画面 ---------- */
+  /** 这种站是题过了就到站收尾的，和 index.js onAdvancedReady 走 onArriveTap 的那几种一样 */
+  _quizArrives(node) {
+    return !!node && !node.done && node.hasAdvanced && Number(this.data.mode) === 1 && [0, 5, 8, 9, 10].indexOf(Number(node.vm)) >= 0 && this.data.dice.on && !this.data.isPreview && !this.data.isMock
+      && this._themeChallengeNodeId !== Number(node.nodeId) && !this._hasGenericProofFlow()
+  },
+  /** 这一站最后一道也过了。owe 先记在本机：没交成就退出的，再进来照它补 */
+  _quizSend(q) {
+    const node = this.data.advancedPlay.node, raw = this._quizRaw
+    if (q.went || q.more || !passed(q.kit) || !raw || !raw.readyForBase || !this._quizArrives(node)) return
+    q.went = true
+    this._keepStart(); resume.patch(this._runSessionScope(), { owe: q.nodeId })
+    if (!q.laid) this._quizKeep(q, this._quizFeed(q, q.kit).feedback)
+    setTimeout(() => this._quizPost(node, () => this._quizNow === q && !q.done), 0)
+  },
+  /** 交上去：到没到场、路线版本都照原来的先核，核不过就不交，留给「继续」走原来的路。owe(后来怎样) 是重进时补交的：'back' 没连上，'no' 不能替玩家交 */
+  _quizPost(node, live, owe) {
+    const key = this._sessionKey(), job = this._quizJob = { owe }
+    const stop = (why) => { if (this._quizJob === job) { this._quizJob = null; if (owe && !this._playDisposed) owe(why) } }
+    const ok = () => this._quizJob === job && !this._playDisposed && key === this._sessionKey() && this._isPlayAccountCurrent() && live() && !this._arrivalWriteInFlight && !this._arrivalWriteUnknown
+    if (!ok()) { stop('no'); return }
+    if (this.data.netOff) { stop('back'); return }
+    this._quizHere(node, (here) => {
+      if (!here || !ok()) { stop('no'); return }
+      this.refreshRouteState().then((fresh) => {
+        if (!fresh || !ok()) { stop(fresh ? 'no' : 'back'); return }
+        clearTimeout(this._diceT)
+        this._quizSent = str(node.nodeId)
+        this.arrive(node.nodeId, 'arrive')
+      })
+    })
+  },
+  /** 开局那一站到没到场，不问玩家：选过桌面完成的、开题前核过定位的（再取一次新读数）才算。没确认过的一律 false */
+  _quizHere(node, cb) {
+    this._savedStart()
+    const id = str(node.nodeId), key = this._sessionKey(), saved = resume.read(this._runSessionScope())
+    if (this._freeStart() || this._isStoryGame(node) || this._deskStart() || !(node.lat && node.lng ? this._startAskNeeded() : this._startLocationNeeded())) { cb(true); return }
+    if (this._startPassed !== key + ':' + id && str(saved.placed) !== id || this._playLocationDeclined || saved.locationDeclined) { cb(false); return }
+    const near = () => cb(!!this._loc && (!!this._chosenStartMode() || !this._startTooFar(node)))
+    if (this._loc && !isStaleFix(this._loc, Date.now(), this._staleFixFailedAt)) { near(); return }
+    wx.getSetting({ fail: () => cb(false), success: (s) => {
+      if (!(s && s.authSetting && s.authSetting['scope.userLocation'])) { cb(false); return }
+      wx.getLocation({ type: 'gcj02', isHighAccuracy: true, highAccuracyExpireTime: 8000, fail: () => cb(false), success: (l) => {
+        if (this._playDisposed || key !== this._sessionKey()) return
+        this._loc = stamp({ longitude: l.longitude, latitude: l.latitude, accuracy: l.accuracy }); near()
+      } })
+    } })
+  },
+  /** 到站的回话。玩家还在读回复就先收着，点了「继续」才照原来的办；没送到、没确认的不出声，「继续」再交，还是同一个编号 */
+  _quizTook(r) {
+    const id = this._quizSent, job = this._quizJob || { open: true }, good = !!r && Number(r.code) === 200, sure = good || !!r && r.intentTerminal && !r.httpFail && !r.netFail
+    const end = (v) => { this._quizSent = ''; if (this._quizJob === job) this._quizJob = null; if (good) this._diceArrived(); else this._diceStopped(); return v }
+    if (good) { this._resolveRouteAction('arrive', id); resume.patch(this._runSessionScope(), { owe: '' }) }
+    if (job.open) return end(r)
+    if (job.owe && !good) { if (sure) this._resolveRouteAction('arrive', id); end(); job.owe(sure ? 'no' : 'back'); return { obsolete: true } }
+    if (job.owe) return end(r)
+    if (!sure) return end({ obsolete: true })
+    return new Promise((ok) => { job.free = () => ok(end(r)) })
+  },
+  /** 重进以后第一次铺正文：上次这一站的题都过了、站没交成的，先铺成做完的样子，再问服务器、补交。没记过、但开过这一站的，问了服务器再说 */
+  _quizOwe(nodes) {
+    const run = this._quizRun(), node = nodes.find((n) => n && !n.done), d = this.data
+    if (this._quizOwed === run || !d.dice.on || d.isPreview || d.isMock || this._chapterReadCursor) return
+    this._quizOwed = run
+    if (this._quizNow || this._quizLaid || d.advancedPlay.show || !this._quizArrives(node) || !this._quizWill(node)) return
+    const id = str(node.nodeId), saved = resume.read(this._runSessionScope()), sure = str(saved.owe) === id
+    if (!sure && str(saved.openNodeId) !== id) return
+    if (sure) { this._quizLaid = { id, ch: str((d.chapter || {}).id) }; this.setData({ 'quiz.land': id }) }
+    setTimeout(() => this._quizPay(node, sure, 0), 0)
+  },
+  _quizPay(node, sure, n) {
+    const id = str(node.nodeId), run = this._quizRun(), game = this._advancedGameComponent()
+    const live = () => !this._playDisposed && run === this._quizRun() && !this.data.advancedPlay.show && !(this.data.nodes || []).some((x) => x.done && str(x.nodeId) === id)
+    const end = (why) => {
+      if (why === 'back' && sure && n < NET_AGAIN.length && live()) { clearTimeout(this._quizP2); this._quizP2 = setTimeout(() => this._quizPay(node, sure, n + 1), NET_AGAIN[n]) } else if (sure) this._quizUnlay(id)
+    }
+    if (!live() || !game) { end('no'); return }
+    game.peek(node).then((view) => { if (live() && view && done(view)) this._quizPost(node, live, end); else end(view ? 'no' : 'back') })
   },
 
   /* ---------- 作者的回复、配图、会记住 ---------- */
