@@ -1,0 +1,1358 @@
+[
+{
+"id": "L5-791",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-792",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-794",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-795",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-798",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-799",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-801",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-805",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-806",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-808",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-809",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-810",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-813",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-814",
+"v": "不做",
+"at": "",
+"why": "status 是「网页已去掉」"
+},
+{
+"id": "L5-817",
+"v": "有",
+"at": "pages/playrun/components/panel-items/index.js:66",
+"why": "线索行的人名按 run.pet 取，没写死阿蓬/peng"
+},
+{
+"id": "L5-818",
+"v": "有",
+"at": "pages/playrun/components/panel-items/index.js:66",
+"why": "线索行的人名按 run.pet 取，没写死阿蓬/peng"
+},
+{
+"id": "L5-841",
+"v": "有",
+"at": "pages/playrun/components/run-pet/clips.js:3",
+"why": "动作表只有这一份"
+},
+{
+"id": "L5-843",
+"v": "差",
+"at": "pages/playrun/components/run-pet/index.js:23",
+"why": "脚底38/508、嘴45%对得上；头顶放纸用 .98，清单写 98.5%（约差半像素）；纸的高度五只同一个数"
+},
+{
+"id": "L5-845",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:19",
+"why": "阿蓬用原句（pets.js:6/10/11），另外四只已在 OWN 里换成自己的说法，显示前都过 speakAs"
+},
+{
+"id": "L5-846",
+"v": "有",
+"at": "pages/playrun/components/run-stage/engine/flow.js:158",
+"why": "开局后锁 run.pet，中途换下一局才生效"
+},
+{
+"id": "L2-071",
+"v": "有",
+"at": "pages/playrun/components/q-shell/cue.js:4",
+"why": "错过才答对时说，走进来（答对动作）"
+},
+{
+"id": "L2-074",
+"v": "改了",
+"at": "pages/playrun/components/q-shell/cue.js:4",
+"why": "第 5 条：只剩 1 颗心时改说看状态的新话（core/pet-words.js MOOD）；原句改成「HP 只剩 1 了」只在开关关掉时用"
+},
+{
+"id": "L2-076",
+"v": "有",
+"at": "pages/playrun/components/run-pet/core.js:90",
+"why": "收起时说话只亮边不叫出来，答题反应直接返回"
+},
+{
+"id": "L2-077",
+"v": "有",
+"at": "pages/playrun/components/run-pet/core.js:153",
+"why": "hp<1 时不出来；题壳传了 hp"
+},
+{
+"id": "L1-077",
+"v": "有",
+"at": "pages/playrun/components/run-points/engine/deal.js:11",
+"why": "用服务器 suggest（生命、幸运各约四分之一，余给体力），没给时本地同算法"
+},
+{
+"id": "L1-082",
+"v": "有",
+"at": "pages/playrun/components/run-points/engine/deal.js:7",
+"why": "上限跟服务器 caps（服务端常量 5/10/5），三项和等于点数"
+},
+{
+"id": "L5-016",
+"v": "差",
+"at": "pages/playrun/components/run-pet/clips.js:3",
+"why": "清单记已定用小程序做法：用到才取、最多留两张；不是先下 idle/walk 再下全部"
+},
+{
+"id": "L5-017",
+"v": "有",
+"at": "pages/playrun/components/run-pet/index.js:118",
+"why": "帧键没变不重画；页面隐藏即停循环"
+},
+{
+"id": "L5-019",
+"v": "有",
+"at": "pages/playrun/components/run-pet/mover.js:18",
+"why": "TURN=170 毫秒；宠物模式的地走同一个 mover"
+},
+{
+"id": "L5-020",
+"v": "有",
+"at": "pages/playrun/components/run-pet/space.js:29",
+"why": "只有 walks、walkq 朝右时翻"
+},
+{
+"id": "L5-213",
+"v": "差",
+"at": "pages/playrun/components/run-pet-mode/leg.js:12",
+"why": "清单记已定用小程序做法：按真实距离走；网页是约170秒假走。20米算到站一致"
+},
+{
+"id": "L5-216",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:7",
+"why": "本章走完时说（run-pet-mode/index.js 第 90 行 say('end')）"
+},
+{
+"id": "L5-219",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/index.js:51",
+"why": "退出时停钟、放画布和图、还原"
+},
+{
+"id": "L5-221",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/index.js:23",
+"why": "页面隐藏停钟停骰子；离开宠物模式组件整个卸掉"
+},
+{
+"id": "L5-211",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:4",
+"why": "第一次进宠物模式说（名字是 {pet}）"
+},
+{
+"id": "L5-212",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:4",
+"why": "再进宠物模式说"
+},
+{
+"id": "L5-342",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/index.js:348",
+"why": "没挖就开玩时先记拿到并发 pet.take"
+},
+{
+"id": "L5-226",
+"v": "不做",
+"at": "",
+"why": "status 先不做、清单记已定「不打字不说话」。注意：代码里有「说点别的」输入框，挂在服务器开关 petNpcChat 上（没下发就是关）"
+},
+{
+"id": "L5-389",
+"v": "没做",
+"at": "",
+"why": "宠物模式只按服务端逐站配置摆东西，没配的站没有按题型给默认的相机/信筒/大门"
+},
+{
+"id": "L5-390",
+"v": "拿不准",
+"at": "",
+"why": "配法由服务器按主题下发；仓库里只有 demo.js 有道具/零件对照，demo 不算；样例主题这 8 站配了没有查不到"
+},
+{
+"id": "L5-391",
+"v": "没做",
+"at": "",
+"why": "小程序和服务端都没有这 5 条路线 46 站的表（网页原型里也没被调用）"
+},
+{
+"id": "L5-392",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-393",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-394",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-395",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-396",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-397",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-398",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-399",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-400",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-401",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-402",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-403",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-404",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-405",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-406",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-407",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-408",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-409",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:19",
+"why": "走到离这件东西 90 米内说（leg.js near）"
+},
+{
+"id": "L5-315",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/cam.js:4",
+"why": "眼高9.6、焦距 603×h/844（矮屏有下限）"
+},
+{
+"id": "L5-316",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/leg.js:7",
+"why": "路130、尽头再27、每8挪一次；镜头缓动 1.9"
+},
+{
+"id": "L5-128",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:5",
+"why": "点收起的宠物或它走进场时说（run-pet/core.js on）"
+},
+{
+"id": "L5-129",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:6",
+"why": "故事页 90 米内说（play/utils/dice-pet.js remind）；别的宠物换成各自的说法"
+},
+{
+"id": "L5-130",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:6",
+"why": "故事页 90 米内说（play/utils/dice-pet.js remind）；别的宠物换成各自的说法"
+},
+{
+"id": "L5-131",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:6",
+"why": "故事页 90 米内说（play/utils/dice-pet.js remind）；别的宠物换成各自的说法"
+},
+{
+"id": "L5-132",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:6",
+"why": "故事页到站时说（dice-pet.js remind）"
+},
+{
+"id": "L5-133",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:8",
+"why": "做完一站、答对时说（dice-pet.js / run-pet/core.js good）"
+},
+{
+"id": "L5-134",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:8",
+"why": "做完一站、答对时说（dice-pet.js / run-pet/core.js good）"
+},
+{
+"id": "L5-135",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:8",
+"why": "做完一站、答对时说（dice-pet.js / run-pet/core.js good）"
+},
+{
+"id": "L5-136",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:9",
+"why": "答错且题里没自己句子时说（run-pet/core.js bad）"
+},
+{
+"id": "L5-137",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:9",
+"why": "答错且题里没自己句子时说（run-pet/core.js bad）"
+},
+{
+"id": "L5-138",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:9",
+"why": "答错且有提示时说，停 6 秒，点了开提示（run-pet/core.js bad）"
+},
+{
+"id": "L5-139",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:5",
+"why": "故事页睡着时点屏幕说（dice-pet.js touch → wake）"
+},
+{
+"id": "L5-140",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:5",
+"why": "故事页睡着时点屏幕说（dice-pet.js touch → wake）"
+},
+{
+"id": "L5-141",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:8",
+"why": "宠物模式里说：点肚子第 1 下"
+},
+{
+"id": "L5-142",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:8",
+"why": "宠物模式里说：点肚子第 1 下"
+},
+{
+"id": "L5-143",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:8",
+"why": "宠物模式里说：点肚子第 1 下"
+},
+{
+"id": "L5-144",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:8",
+"why": "宠物模式里说：连点第 2、3 下"
+},
+{
+"id": "L5-145",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:8",
+"why": "宠物模式里说：连点第 2、3 下"
+},
+{
+"id": "L5-146",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:8",
+"why": "宠物模式里说：连点第 2、3 下"
+},
+{
+"id": "L5-147",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:8",
+"why": "宠物模式里说：连点第 4 下起"
+},
+{
+"id": "L5-148",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:8",
+"why": "宠物模式里说：连点第 4 下起"
+},
+{
+"id": "L5-149",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:11",
+"why": "宠物模式里说：叼回球"
+},
+{
+"id": "L5-150",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:11",
+"why": "宠物模式里说：叼回球"
+},
+{
+"id": "L5-151",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:11",
+"why": "宠物模式里说：叼回球"
+},
+{
+"id": "L5-152",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:11",
+"why": "宠物模式里说：喂饼干后"
+},
+{
+"id": "L5-153",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:11",
+"why": "宠物模式里说：喂饼干后"
+},
+{
+"id": "L5-154",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:11",
+"why": "宠物模式里说：喂饼干后"
+},
+{
+"id": "L5-155",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:11",
+"why": "宠物模式里说：饼干吃完再点时说（run-pet-mode/index.js eat）"
+},
+{
+"id": "L5-156",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:9",
+"why": "宠物模式里说：点头"
+},
+{
+"id": "L5-157",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:9",
+"why": "宠物模式里说：点头"
+},
+{
+"id": "L5-158",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:9",
+"why": "宠物模式里说：点脚"
+},
+{
+"id": "L5-159",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:9",
+"why": "宠物模式里说：点脚"
+},
+{
+"id": "L5-160",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:9",
+"why": "宠物模式里说：来回摸"
+},
+{
+"id": "L5-161",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:9",
+"why": "宠物模式里说：来回摸"
+},
+{
+"id": "L5-162",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:9",
+"why": "宠物模式里说：来回摸"
+},
+{
+"id": "L5-163",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:10",
+"why": "宠物模式里说：拎起来"
+},
+{
+"id": "L5-164",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:10",
+"why": "宠物模式里说：拎起来"
+},
+{
+"id": "L5-165",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:10",
+"why": "宠物模式里说：掉下来"
+},
+{
+"id": "L5-166",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:10",
+"why": "宠物模式里说：掉下来"
+},
+{
+"id": "L5-167",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:10",
+"why": "宠物模式里说：扔远"
+},
+{
+"id": "L5-168",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:10",
+"why": "宠物模式里说：扔远"
+},
+{
+"id": "L5-169",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:10",
+"why": "宠物模式里说：轻放"
+},
+{
+"id": "L5-170",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:10",
+"why": "宠物模式里说：轻放"
+},
+{
+"id": "L5-171",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:15",
+"why": "宠物模式里说：木头人抓到"
+},
+{
+"id": "L5-172",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:15",
+"why": "宠物模式里说：木头人抓到"
+},
+{
+"id": "L5-173",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:13",
+"why": "宠物模式里说：藏：猜对猜错"
+},
+{
+"id": "L5-174",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:13",
+"why": "宠物模式里说：藏：猜对猜错"
+},
+{
+"id": "L5-175",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:13",
+"why": "宠物模式里说：藏：猜对猜错"
+},
+{
+"id": "L5-176",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:13",
+"why": "宠物模式里说：藏：猜对猜错"
+},
+{
+"id": "L5-177",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:15",
+"why": "宠物模式里说：比大小"
+},
+{
+"id": "L5-178",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:15",
+"why": "宠物模式里说：比大小"
+},
+{
+"id": "L5-179",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:15",
+"why": "宠物模式里说：比大小"
+},
+{
+"id": "L5-180",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:15",
+"why": "宠物模式里说：比大小"
+},
+{
+"id": "L5-181",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:15",
+"why": "宠物模式里说：数秒它喊停"
+},
+{
+"id": "L5-182",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:12",
+"why": "宠物模式里说：刨出零件"
+},
+{
+"id": "L5-183",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:12",
+"why": "宠物模式里说：刨出零件"
+},
+{
+"id": "L5-184",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:12",
+"why": "宠物模式里说：没到站点远处东西"
+},
+{
+"id": "L5-185",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:12",
+"why": "宠物模式里说：没到站点远处东西"
+},
+{
+"id": "L5-186",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:15",
+"why": "宠物模式里说：拍照"
+},
+{
+"id": "L5-187",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:15",
+"why": "宠物模式里说：拍照"
+},
+{
+"id": "L5-188",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:15",
+"why": "宠物模式里说：拍照"
+},
+{
+"id": "L5-189",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:15",
+"why": "宠物模式里说：拍照"
+},
+{
+"id": "L5-190",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:13",
+"why": "宠物模式里说：小游戏赢了"
+},
+{
+"id": "L5-191",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:13",
+"why": "宠物模式里说：小游戏赢了"
+},
+{
+"id": "L5-192",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:34",
+"why": "聊天点「你是谁」说（名字是 {pet}，两句分开说）"
+},
+{
+"id": "L5-193",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:7",
+"why": "走到一半说（故事页 dice-pet.js；宠物模式按站号选，leg.js）"
+},
+{
+"id": "L5-194",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:7",
+"why": "走到一半说（故事页 dice-pet.js；宠物模式按站号选，leg.js）"
+},
+{
+"id": "L5-195",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:7",
+"why": "走到一半说（故事页 dice-pet.js；宠物模式按站号选，leg.js）"
+},
+{
+"id": "L5-196",
+"v": "有",
+"at": "pages/playrun/components/run-pet/pets.js:7",
+"why": "走到一半说（故事页 dice-pet.js；宠物模式按站号选，leg.js）"
+},
+{
+"id": "L5-227",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:42",
+"why": "聊天里点「我心里难受」或打字命中时说，拆成几句"
+},
+{
+"id": "L5-228",
+"v": "没做",
+"at": "pages/playrun/components/run-pet-mode/lines.js:39",
+"why": "句子在表里，但 data.voice 全仓没人给（dice-pet.js、run-stage 都不传），这个问法永远不出现"
+},
+{
+"id": "L5-229",
+"v": "没做",
+"at": "pages/playrun/components/run-pet-mode/lines.js:40",
+"why": "句子在表里，但 data.voice 全仓没人给（dice-pet.js、run-stage 都不传），这个问法永远不出现"
+},
+{
+"id": "L5-230",
+"v": "没做",
+"at": "pages/playrun/components/run-pet-mode/lines.js:41",
+"why": "句子在表里，但 data.voice 全仓没人给（dice-pet.js、run-stage 都不传），这个问法永远不出现"
+},
+{
+"id": "L5-231",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:27",
+"why": "问「还有多远」且已到站时说"
+},
+{
+"id": "L5-232",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:27",
+"why": "本章走完后问答还在（index.js ctx 的 end），点了说这句"
+},
+{
+"id": "L5-233",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:27",
+"why": "问「还有多远」按米数拼出"
+},
+{
+"id": "L5-234",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:27",
+"why": "问「还有多远」按米数拼出"
+},
+{
+"id": "L5-235",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:38",
+"why": "问「故事讲到哪了」时说"
+},
+{
+"id": "L5-236",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:26",
+"why": "问「前面是什么」时说（东西名、玩法按当前这一段拼）"
+},
+{
+"id": "L5-237",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:26",
+"why": "问「前面是什么」时说（东西名、玩法按当前这一段拼）"
+},
+{
+"id": "L5-238",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:26",
+"why": "问「前面是什么」时说（东西名、玩法按当前这一段拼）"
+},
+{
+"id": "L5-239",
+"v": "改了",
+"at": "pages/playrun/components/run-pet-mode/lines.js:28",
+"why": "第 4 条（宠物模式不提位置）：只说「跟着我。」不带站名；清单也记「已定」"
+},
+{
+"id": "L5-240",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:28",
+"why": "本章走完后问答还在（index.js ctx 的 end），点了说这句"
+},
+{
+"id": "L5-241",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:29",
+"why": "宠物模式点问答时说"
+},
+{
+"id": "L5-242",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:37",
+"why": "宠物模式点问答时说"
+},
+{
+"id": "L5-243",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:30",
+"why": "宠物模式点问答时说"
+},
+{
+"id": "L5-244",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:31",
+"why": "宠物模式点问答时说"
+},
+{
+"id": "L5-245",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:33",
+"why": "宠物模式点问答时说"
+},
+{
+"id": "L5-246",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:32",
+"why": "宠物模式点问答时说"
+},
+{
+"id": "L5-247",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:35",
+"why": "宠物模式点问答时说"
+},
+{
+"id": "L5-248",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:36",
+"why": "宠物模式点问答时说"
+},
+{
+"id": "L5-249",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/lines.js:22",
+"why": "十四种玩法说法齐，接在东西名后面"
+},
+{
+"id": "L5-250",
+"v": "差",
+"at": "pages/playrun/components/run-pet-mode/ai.js:11",
+"why": "小程序有打字入口（说点别的），听不懂时说的是别的现成句（ai.js 的 MISS），没有这一句；清单记「已定不用」，但任务书的改动表里没有这条"
+},
+{
+"id": "L5-251",
+"v": "差",
+"at": "pages/playrun/components/run-pet-mode/ai.js:11",
+"why": "小程序有打字入口（说点别的），听不懂时说的是别的现成句（ai.js 的 MISS），没有这一句；清单记「已定不用」，但任务书的改动表里没有这条"
+},
+{
+"id": "L5-252",
+"v": "差",
+"at": "pages/playrun/components/run-pet-mode/ai.js:11",
+"why": "小程序有打字入口（说点别的），听不懂时说的是别的现成句（ai.js 的 MISS），没有这一句；清单记「已定不用」，但任务书的改动表里没有这条"
+},
+{
+"id": "L5-253",
+"v": "差",
+"at": "pages/playrun/components/run-pet-mode/ai.js:11",
+"why": "小程序有打字入口（说点别的），听不懂时说的是别的现成句（ai.js 的 MISS），没有这一句；清单记「已定不用」，但任务书的改动表里没有这条"
+},
+{
+"id": "L5-521",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/d20.js:4",
+"why": "点「掷 · N 以上」或点骰子"
+},
+{
+"id": "L5-522",
+"v": "拿不准",
+"at": "pages/playrun/components/run-pet-mode/games/d20.js:4",
+"why": "8/11/14（可配 dc）对得上，也换成了 run-die 的立体二十面骰并跟主题色；「滚1.7秒」由物理决定，读代码量不出"
+},
+{
+"id": "L5-448",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/index.js:428",
+"why": "赢了饼干+1、发 pet.play；服务端每站一次，有提示给提示否则幸运+1（满了给0）。零件本来就没进背包（背包属别组）"
+},
+{
+"id": "L5-449",
+"v": "差",
+"at": "pages/playrun/components/run-duel/index.js:106",
+"why": "每个+1、最多3个服务端有；但做过的事在掷骰里图标一律是爪印，不是那件东西"
+},
+{
+"id": "L5-455",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/index.js:3",
+"why": "小游戏登记表里没有掷骰，站点小游戏出不来"
+},
+{
+"id": "L5-486",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/fit.js:5",
+"why": "拖着走远走近填灰影"
+},
+{
+"id": "L5-487",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/fit.js:5",
+"why": "三处、1.5/1.1/0.8、停0.35秒、自己的剪影"
+},
+{
+"id": "L5-491",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/toss.js:6",
+"why": "往上甩进口"
+},
+{
+"id": "L5-492",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/toss.js:6",
+"why": "默认7张、20/24/28、难度≥1左右换"
+},
+{
+"id": "L5-481",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/pose.js:4",
+"why": "看镜头时按「拍」"
+},
+{
+"id": "L5-482",
+"v": "差",
+"at": "pages/playrun/components/run-pet-mode/games/pose.js:4",
+"why": "数值一致，但网页有提示音，小程序里 tone 是空函数，不出声（任务书改动表里没有这一条）"
+},
+{
+"id": "L5-471",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/catch.js:3",
+"why": "左右拖去接"
+},
+{
+"id": "L5-472",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/catch.js:3",
+"why": "默认10、.95/.75/.6秒（带抖动）、20/30/38%、速度32"
+},
+{
+"id": "L5-456",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/turn.js:6",
+"why": "画圈"
+},
+{
+"id": "L5-457",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/turn.js:18",
+"why": "2.6～11、5/7/9秒、停了每秒退0.25"
+},
+{
+"id": "L5-516",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/watch.js:4",
+"why": "到点按「停」"
+},
+{
+"id": "L5-517",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/watch.js:4",
+"why": "5/8/10秒、大数字倒下、装睡并喊停"
+},
+{
+"id": "L5-461",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/code.js:6",
+"why": "照着敲回去"
+},
+{
+"id": "L5-462",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/code.js:6",
+"why": "420/130/170、>240算长、3/4/5 个"
+},
+{
+"id": "L5-506",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/light.js:5",
+"why": "按住往前走、数到3回头"
+},
+{
+"id": "L5-507",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/light.js:5",
+"why": "距离46、6.4/6/5.6、转身330毫秒、盯≥1.2秒、180毫秒"
+},
+{
+"id": "L5-466",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/strike.js:4",
+"why": "指针到顶时点"
+},
+{
+"id": "L5-467",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/strike.js:4",
+"why": "2.5/3.3/4.2、.40/.34/.28、锁1.1秒"
+},
+{
+"id": "L5-511",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/dice.js:17",
+"why": "两人各掷六面骰"
+},
+{
+"id": "L5-512",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/dice.js:17",
+"why": "两胜、不会平、立体数字"
+},
+{
+"id": "L5-476",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/hide.js:7",
+"why": "三根柱子换来换去后点一根"
+},
+{
+"id": "L5-477",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/hide.js:7",
+"why": "3/5/7+轮数、21/28/36每轮+3、屏幕三分之一"
+},
+{
+"id": "L5-496",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/hop.js:7",
+"why": "它先跳、按顺序点"
+},
+{
+"id": "L5-497",
+"v": "差",
+"at": "pages/playrun/components/run-pet-mode/games/hop.js:7",
+"why": "数值一致，但网页有提示音，小程序里 tone 是空函数，不出声（任务书改动表里没有这一条）"
+},
+{
+"id": "L5-501",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/games/ask.js:9",
+"why": "和立着的东西点选对话"
+},
+{
+"id": "L5-502",
+"v": "差",
+"at": "pages/playrun/components/run-pet-mode/games/ask.js:6",
+"why": "上半屏东西、宠物旁听对得上；底下只有能问的话，没有「能给它看的东西」；它说话时只缩一下、亮灯，不左右摇小跳"
+},
+{
+"id": "L1-066",
+"v": "差",
+"at": "pages/playrun/components/run-duel/engine/flow.js:86",
+"why": "网页「掷到 11，我给你看样东西。」；小程序把服务器这句默认话当没填，换成 core/pet-words.js 的「掷到 {n} 就算你赢…」"
+},
+{
+"id": "L1-068",
+"v": "有",
+"at": "pages/playrun/components/run-open/engine/say.js:6",
+"why": "递线索时说（run-open/engine/flow.js）"
+},
+{
+"id": "L1-072",
+"v": "差",
+"at": "pages/playrun/components/run-duel/engine/flow.js:268",
+"why": "网页「先不给，路上再问我。」全仓没有；小程序开局输了说 startLost「没关系，点数照样给你。」"
+},
+{
+"id": "L1-073",
+"v": "有",
+"at": "pages/playrun/components/run-open/engine/say.js:7",
+"why": "输了且没线索时说（run-open/engine/flow.js:77）"
+},
+{
+"id": "L1-074",
+"v": "有",
+"at": "pages/playrun/components/run-open/engine/say.js:8",
+"why": "分点数给你时说（run-open/engine/flow.js:213）"
+},
+{
+"id": "L2-034",
+"v": "有",
+"at": "pages/playrun/components/run-stage/engine/flow.js:23",
+"why": "心归零 900 后，题里再等1900，否则500"
+},
+{
+"id": "L2-035",
+"v": "有",
+"at": "pages/playrun/components/run-stage/engine/flow.js:381",
+"why": "做完题收好后再等1700；平时归零1700"
+},
+{
+"id": "L2-047",
+"v": "改了",
+"at": "",
+"why": "第1条：只能摇手机，宠物踢回去这种不算摇的推法作废"
+},
+{
+"id": "L2-048",
+"v": "有",
+"at": "pages/playrun/components/run-ball/engine/game.js:20",
+"why": "没有倒计时也没有输（服务端只限两场间最少12秒）"
+},
+{
+"id": "L2-049",
+"v": "改了",
+"at": "pages/playrun/components/run-ball/engine/game.js:15",
+"why": "第 1 条（只能摇手机、碰边补点）：「没心了。摇一摇，撞回来！」作废，现在说「…让球碰边，数到 0！」"
+},
+{
+"id": "L2-050",
+"v": "改了",
+"at": "pages/playrun/components/run-ball/engine/game.js:15",
+"why": "第 1 条（只能摇手机、碰边补点）：「走不动了。摇一摇，撞回来！」作废，现在说「…让球碰边，数到 0！」"
+},
+{
+"id": "L2-051",
+"v": "改了",
+"at": "pages/playrun/components/run-ball/engine/game.js:15",
+"why": "第 1 条（只能摇手机、碰边补点）：「按住屏幕，来回晃！」作废，现在说「…让球碰边，数到 0！」"
+},
+{
+"id": "L2-054",
+"v": "有",
+"at": "pages/playrun/components/run-ball/engine/game.js:15",
+"why": "数到 0 补满时宠物欢呼说「活过来了！／有劲了，走！」"
+},
+{
+"id": "L2-056",
+"v": "改了",
+"at": "",
+"why": "第1条：碰边60次补1点，不再回生命2/体力3"
+},
+{
+"id": "L1-116",
+"v": "差",
+"at": "pages/playrun/components/run-stage/engine/view.js:82",
+"why": "这句只是服务器默认值：故事页结尾骰子屏上写的是「掷最后一次」（story-die/index.wxml:9），对掷开口是「这回，我可不让你。」；原句只进读屏标签和坏了时的按钮版"
+},
+{
+"id": "L5-029",
+"v": "有",
+"at": "pages/play/utils/dice-pet.js:55",
+"why": "做完一站900毫秒、从宠物模式回来1200毫秒内的滚动不算"
+},
+{
+"id": "L5-043",
+"v": "改了",
+"at": "",
+"why": "第6条：收起记在手机里（run-pet/index.js:18），刷新也不忘"
+},
+{
+"id": "L5-298",
+"v": "差",
+"at": "pages/playrun/components/run-stage/engine/flow.js:318",
+"why": "会说（骰子露出 0.7 秒后、只一次，句子由服务器给，默认「那边好像有东西…」），但停 2.6 秒（run-stage/index.js:133），网页 2.8 秒"
+},
+{
+"id": "L2-064",
+"v": "有",
+"at": "pages/playrun/components/run-stage/engine/flow.js:86",
+"why": "不是一次答对就不拼星；声音属别组"
+},
+{
+"id": "L2-065",
+"v": "有",
+"at": "pages/playrun/components/run-stage/index.js:229",
+"why": "剧情题 clean=false，不给星"
+},
+{
+"id": "L5-623",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/index.js:179",
+"why": "饼干和球只在底部托盘，不进背包"
+},
+{
+"id": "L5-624",
+"v": "有",
+"at": "pages/playrun/components/run-pet-mode/index.js:339",
+"why": "喂饼干只减数字和做反应，不发任何加数值请求"
+},
+{
+"id": "L1-033",
+"v": "有",
+"at": "pages/playrun/components/run-duel/engine/beat.js:22",
+"why": "作者没填时结尾那一掷开口说"
+},
+{
+"id": "L1-038",
+"v": "没做",
+"at": "",
+"why": "「别停那儿！」全仓没有，快停时慌、往前冲三步这一段找不到"
+},
+{
+"id": "L1-039",
+"v": "有",
+"at": "pages/playrun/components/run-duel/engine/flow.js:252",
+"why": "按差几点分 sure/near/far，停顿 180→300"
+},
+{
+"id": "L1-045",
+"v": "有",
+"at": "pages/playrun/components/run-duel/engine/beat.js:22",
+"why": "越过前说（run-duel/engine/flow.js:248）"
+},
+{
+"id": "L1-046",
+"v": "有",
+"at": "pages/playrun/components/run-duel/engine/flow.js:234",
+"why": "本来就够时不挑越线那颗，加成连着飞"
+},
+{
+"id": "L1-048",
+"v": "有",
+"at": "pages/playrun/components/run-duel/engine/flow.js:228",
+"why": "落在幸运面说「才 {n}？」，停 620 再静 280 毫秒"
+},
+{
+"id": "L1-051",
+"v": "有",
+"at": "pages/playrun/components/run-duel/engine/beat.js:22",
+"why": "问认不认输时说（flow.js:290）"
+},
+{
+"id": "L1-055",
+"v": "有",
+"at": "pages/playrun/components/run-duel/engine/beat.js:22",
+"why": "再掷时说（flow.js:304）"
+},
+{
+"id": "L1-057",
+"v": "改了",
+"at": "",
+"why": "第2条：再掷花1点体力，不再烧光幸运"
+},
+{
+"id": "L1-092",
+"v": "有",
+"at": "pages/playrun/components/run-win/engine/timeline.js:18",
+"why": "PACE 开局1、路上.74、结尾.86"
+},
+{
+"id": "L1-093",
+"v": "有",
+"at": "pages/playrun/components/run-win/engine/timeline.js:18",
+"why": "LIMIT=3850，超了收短尾巴（最短留700）"
+},
+{
+"id": "L1-110",
+"v": "拿不准",
+"at": "",
+"why": "要不要垫底色、有没有黑弧是画面问题，读代码定不了，没有出图核"
+},
+{
+"id": "L5-587",
+"v": "有",
+"at": "pages/playrun/core/haptic.js:16",
+"why": "宠物用到的震动名（含 tap、bad）都在震动表里，开关由表统一管；「43处」这个总数没对"
+},
+{
+"id": "L1-019",
+"v": "有",
+"at": "pages/playrun/components/run-die/engine/die.js:58",
+"why": "落点避开场上别的骰子，四边有墙"
+},
+{
+"id": "L1-021",
+"v": "拿不准",
+"at": "pages/playrun/components/run-die/engine/sim.js:80",
+"why": "不拉回正中、先定点数换编号对得上；「最后0.25秒贴平」没找到对应过渡，停稳时 lay() 一次摆正"
+},
+{
+"id": "L1-022",
+"v": "有",
+"at": "pages/playrun/components/run-die/engine/roll.js:34",
+"why": "朝人那面的号从朝向反算，等于服务器给的 n"
+}
+]
