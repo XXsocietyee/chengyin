@@ -61,7 +61,7 @@ function clueRows(run, nodes, clues) {
   return [
     ...list(clues).filter((c) => !c.run).map((c) => {
       const text = [c, ...list(c.blocks)].map((b) => b.content || b.text).filter(Boolean).join('\n');
-      return row(c.name[0], text || c.name, dots((list(c.blocks)[0] || {}).source, text && c.name));
+      return row(c.name[0], text || c.name, dots((list(c.blocks)[0] || {}).source, text && c.name, c.tag));
     }),
     ...(run.clue ? [row(pet[1], run.clue, dots(pet, run.start.ok ? '开局' : '路上'))] : []),
     ...(gift ? [row(title[0], gift, title)] : []),
