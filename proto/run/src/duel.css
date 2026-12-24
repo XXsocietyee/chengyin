@@ -42,10 +42,12 @@
 @media (prefers-reduced-motion:reduce){.dz .dz__nums div,.dz .dz__bar button{transition:none}}.phone.reduced .dz :is(.dz__nums div,.dz__bar button){transition:none}
 /* 随身的东西：同一块小底，暗图也看得见 */
 .dz .dz__row{top:712px}.dz .dz__i{width:46px;height:46px;align-items:center;border-radius:14px;background:color-mix(in srgb,var(--ink) 13%,transparent)}.dz .dz__i svg{width:32px;height:32px;margin:0}.dz .dz__i img{width:34px;height:34px;object-position:50% 50%;filter:none}.dz .dz__slip{margin:0;width:40px;height:26px}.dz .dz__slip i{transform:scale(.138)}
-.dz .pm__bub{max-width:min(270px,calc(100% - 28px));box-sizing:border-box}.dz.is-nar .pm__bub{font-size:14px;padding:9px 14px}.dz.is-nar .dz__b{width:52px}
+.dz .pm__bub{max-width:min(270px,calc(100% - 28px));box-sizing:border-box}.dz.is-nar .pm__bub{font-size:14px;padding:9px 14px}.phone .dz.is-low .dz__pm .pm__bub{font-size:13px;line-height:18px;padding:6px 14px}.dz.is-nar .dz__b{width:52px}
 /* 分点的按钮：东西都停住了它才浮上来 */
 .dz__btn.up{animation:dzup .3s cubic-bezier(.2,.8,.3,1) both}@keyframes dzup{from{opacity:0;transform:translateY(14px)}}
 /* 亮纸上：数字和小图标外面一圈深墨，和底下那一条同一支笔 */
 .dz__pm[data-tone=light] .dz__nums b{-webkit-text-stroke:3px #1a1008;paint-order:stroke fill}.dz__pm[data-tone=light] .dz__nums svg{stroke:#1a1008;stroke-width:3.4;stroke-linejoin:round;paint-order:stroke fill;overflow:visible}
 /* 标题的柔影原来被自己的框切成直边：框往外放，字的位置不动 */
 #ph .tophd__t{padding:30px 0 30px 30px;margin:-30px 0 -30px -30px}#ph:not(.is-mp) .tophd__t{padding:30px;margin:-30px}
+/* 收场：台上那只和右下角那只是同一只，交接的时候只许看见一只 */
+#ph.dz-hand .scr>.pt{opacity:0!important;transition:none!important}#ph>.pt{z-index:59;transition:none!important}#ph>.pt .pt__hit{pointer-events:none}#ph>.pt :is(.pt__fold,.pt__bub){opacity:0!important;transition:none!important}#ph:is(.jn-hd,.dz-on)>.pt{opacity:0!important}
