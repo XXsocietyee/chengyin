@@ -1,0 +1,2033 @@
+[
+ {
+  "id": "L3-001",
+  "screen": "题目外壳",
+  "el": "故事里正在读的那几行字，自己变成题",
+  "kind": "动效",
+  "desc": "0.8～1 秒进场，再开始玩；字的位置、字号、颜色和故事里一样",
+  "when": "",
+  "src": [
+   "proto/kit/entry.js:9",
+   "proto/kit/core.js:46"
+  ],
+  "looks": {
+   "stardust": "顺滑",
+   "paper": "一格一格，每秒 15 格",
+   "survival": "带震，最多 3 像素",
+   "cyber": "会闪，字带光"
+  },
+  "pals": "跟强调色",
+  "owner": "questions/M5-10",
+  "mini": "components/q-kit/entry.js",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-002",
+  "screen": "题目外壳",
+  "el": "进题：选字",
+  "kind": "动效",
+  "desc": "一个字从句子里被抽走，飞到中间放大 8 倍，原地留空格；抽走的字不会是答案",
+  "when": "",
+  "src": [
+   "proto/kit/entry.js:17"
+  ],
+  "looks": "四套动法不同",
+  "pals": "同",
+  "owner": "questions/M5-10",
+  "mini": "components/q-kit/entry.js",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-003",
+  "screen": "题目外壳",
+  "el": "进题：排序",
+  "kind": "动效",
+  "desc": "一行一行变成条子，换过次序，再从两边抽走",
+  "when": "",
+  "src": [
+   "proto/kit/entry.js:20"
+  ],
+  "looks": "四套动法不同",
+  "pals": "同",
+  "owner": "questions/M5-10",
+  "mini": "components/q-kit/entry.js",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-004",
+  "screen": "题目外壳",
+  "el": "进题：连线",
+  "kind": "动效",
+  "desc": "整段从中间裂开，两半各退一边",
+  "when": "",
+  "src": [
+   "proto/kit/entry.js:22"
+  ],
+  "looks": "四套动法不同",
+  "pals": "同",
+  "owner": "questions/M5-10",
+  "mini": "components/q-kit/entry.js",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-005",
+  "screen": "题目外壳",
+  "el": "进题：分类",
+  "kind": "动效",
+  "desc": "一根线绕住最后几句，再掐成两个圈",
+  "when": "",
+  "src": [
+   "proto/kit/entry.js:24"
+  ],
+  "looks": "四套动法不同",
+  "pals": "同",
+  "owner": "questions/M5-10",
+  "mini": "components/q-kit/entry.js",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-006",
+  "screen": "题目外壳",
+  "el": "进题：剧情选择",
+  "kind": "动效",
+  "desc": "别的句子退下去，最后一句被一笔描过，笔接着往下走",
+  "when": "",
+  "src": [
+   "proto/kit/entry.js:26"
+  ],
+  "looks": "四套动法不同",
+  "pals": "同",
+  "owner": "questions/M5-10",
+  "mini": "components/q-kit/entry.js",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-007",
+  "screen": "题目外壳",
+  "el": "进题：选择（竹简）",
+  "kind": "动效",
+  "desc": "行距收紧，每行字压成一根线",
+  "when": "",
+  "src": [
+   "proto/kit/entry.js:28"
+  ],
+  "looks": "四套动法不同",
+  "pals": "同",
+  "owner": "questions/M5-10",
+  "mini": "components/q-kit/entry.js",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-008",
+  "screen": "题目外壳",
+  "el": "进题：选图",
+  "kind": "动效",
+  "desc": "一枚镜片扫过这几行字，贴到眼前",
+  "when": "",
+  "src": [
+   "proto/kit/entry.js:30"
+  ],
+  "looks": "四套动法不同",
+  "pals": "同",
+  "owner": "questions/M5-10",
+  "mini": "components/q-kit/entry.js",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-009",
+  "screen": "题目外壳",
+  "el": "题面",
+  "kind": "字",
+  "desc": "20 像素，离顶 122，左右各 28；进场演完才出来",
+  "when": "",
+  "src": [
+   "proto/kit/core.css:9",
+   "proto/kit/core.css:22"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-010",
+  "screen": "题目外壳",
+  "el": "反馈那句话",
+  "kind": "字",
+  "desc": "14.5 像素，在题面正下方；答错时加粗",
+  "when": "",
+  "src": [
+   "proto/kit/core.css:10",
+   "proto/kit/core.js:56"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-011",
+  "screen": "题目外壳",
+  "el": "答错：先看见东西坏掉，再说话",
+  "kind": "规则",
+  "desc": "默认隔 0.7 秒；记一次错",
+  "when": "",
+  "src": [
+   "proto/kit/core.js:58"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-012",
+  "screen": "题目外壳",
+  "el": "提示",
+  "kind": "按钮",
+  "desc": "左上，返回键右边；没有提示就不出现；每点一次多给一条",
+  "when": "",
+  "src": [
+   "proto/kit/core.js:63",
+   "proto/kit/core.css:11"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-013",
+  "screen": "题目外壳",
+  "el": "答对：做好的东西自己移到上面，回复一句一句出来",
+  "kind": "动效",
+  "desc": "移 0.7 秒；第一句 0.45 秒后，每句再隔 0.28 秒",
+  "when": "",
+  "src": [
+   "proto/kit/core.js:65",
+   "proto/kit/core.css:13"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-014",
+  "screen": "题目外壳",
+  "el": "「继续」",
+  "kind": "按钮",
+  "desc": "离底 44，高 52，0.9 秒后出来",
+  "when": "",
+  "src": [
+   "proto/kit/core.css:14",
+   "proto/kit/core.js:36"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "已定 D4：按钮要早点能用，别让人等",
+  "check": ""
+ },
+ {
+  "id": "L3-015",
+  "screen": "题目外壳",
+  "el": "按「继续」：做好的东西飞回故事，落在这一站的位置",
+  "kind": "动效",
+  "desc": "0.62 秒，题和按钮淡掉",
+  "when": "",
+  "src": [
+   "proto/kit/core.js:71"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-016",
+  "screen": "题目外壳",
+  "el": "点返回：题退掉，故事还在原来那一行",
+  "kind": "按钮",
+  "desc": "不记错，下次重新来",
+  "when": "",
+  "src": [
+   "proto/kit/core.js:75"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-017",
+  "screen": "题目外壳",
+  "el": "做题时顶上的标题、三个数、宠物、听读都收起来",
+  "kind": "状态",
+  "desc": "0.22 秒",
+  "when": "",
+  "src": [
+   "proto/kit/core.css:3"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-018",
+  "screen": "题目外壳",
+  "el": "选字色、深浅色、强调色都从故事页现在的颜色取",
+  "kind": "图",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kit/core.js:34"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-10",
+  "mini": "components/q-kit/colors.js",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "五种配色下的字和底要逐个量对比",
+  "check": ""
+ },
+ {
+  "id": "L3-019",
+  "screen": "题目外壳",
+  "el": "读屏：反馈和回复会念出来",
+  "kind": "读屏",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kit/core.js:49"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-020",
+  "screen": "题目外壳",
+  "el": "减弱动态：不演进场，直接是题；东西不移动",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kit/core.js:63",
+   "proto/kit/core.css:19"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-021",
+  "screen": "题目外壳",
+  "el": "等服务器回来的样子",
+  "kind": "状态",
+  "desc": "网页没有这一步，是本机判的",
+  "when": "",
+  "src": [
+   "proto/kit/core.js:58"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "小程序要自己补：等的时候不能看出对错，断网能再交",
+  "check": ""
+ },
+ {
+  "id": "L3-022",
+  "screen": "题目外壳",
+  "el": "演示的手指",
+  "kind": "动效",
+  "desc": "看稿工具里才有",
+  "when": "",
+  "src": [
+   "proto/run/src/quiz.js:3"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "规则要求五秒没动示范一次，任务书已写；网页只有各题自己的小示意（见每种题「没动手」那行）",
+  "check": ""
+ },
+ {
+  "id": "L3-023",
+  "screen": "声音",
+  "el": "做题的全部声音",
+  "kind": "声音",
+  "desc": "每种题四种材料各一套",
+  "when": "",
+  "src": [
+   "proto/kit/core.js:26"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "无",
+  "mini": "—",
+  "app": "app-questions / app-pet",
+  "status": "先不做",
+  "diff": "业主说先不做",
+  "check": ""
+ },
+ {
+  "id": "L3-024",
+  "screen": "选字",
+  "el": "一块匾，缺的字只剩一部分笔画",
+  "kind": "图",
+  "desc": "每个缺口盖住字的约三分之二，盖在哪由程序挑",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/kind.js:19"
+  ],
+  "looks": {
+   "stardust": "相纸",
+   "paper": "宣纸，带竖格",
+   "survival": "石匾，双道边框，砖墙",
+   "cyber": "灯牌，砖墙"
+  },
+  "pals": "灯管跟配色",
+  "owner": "questions/M5-1",
+  "mini": "components/q-spell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-025",
+  "screen": "选字",
+  "el": "手摸到哪，哪里的笔画显出来",
+  "kind": "手势",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/kind.js:46"
+  ],
+  "looks": {
+   "stardust": "相纸显影",
+   "paper": "纸洇水",
+   "survival": "石头沾墨",
+   "cyber": "灯管通电，电从摸的地方往两头跑"
+  },
+  "pals": "同",
+  "owner": "questions/M5-1",
+  "mini": "components/q-spell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-026",
+  "screen": "选字",
+  "el": "候选字",
+  "kind": "按钮",
+  "desc": "4 个以内一行；最多 6 列；每块 48～66",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/kind.js:42"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-1",
+  "mini": "components/q-spell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "任务书要求点按区至少 44，最多 21 个",
+  "check": ""
+ },
+ {
+  "id": "L3-027",
+  "screen": "选字",
+  "el": "拖一个字放进缺口",
+  "kind": "手势",
+  "desc": "拖的时候放大 1.12 倍，抬高 26 像素不被手挡住",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/kind.js:49"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-1",
+  "mini": "components/q-spell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-028",
+  "screen": "选字",
+  "el": "点一下字，自己填进空着的缺口",
+  "kind": "手势",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/kind.js:51"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-1",
+  "mini": "components/q-spell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-029",
+  "screen": "选字",
+  "el": "点已经填的字，退回去",
+  "kind": "手势",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/kind.js:28"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-1",
+  "mini": "components/q-spell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-030",
+  "screen": "选字",
+  "el": "放进去震一下",
+  "kind": "震动",
+  "desc": "14",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/kind.js:27"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-1",
+  "mini": "components/q-spell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-031",
+  "screen": "选字",
+  "el": "什么时候算交",
+  "kind": "规则",
+  "desc": "缺口全填、每个缺口摸过一半以上、手停 0.3 秒",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/kind.js:29"
+  ],
+  "looks": {
+   "stardust": "0.3 秒",
+   "paper": "0.3 秒",
+   "survival": "0.3 秒",
+   "cyber": "0.8 秒"
+  },
+  "pals": "同",
+  "owner": "questions/M5-1",
+  "mini": "components/q-spell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "改成交给服务器判",
+  "check": ""
+ },
+ {
+  "id": "L3-032",
+  "screen": "选字",
+  "el": "答错",
+  "kind": "状态",
+  "desc": "字留着能换；某些错字有专门的一句",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/kind.js:31"
+  ],
+  "looks": {
+   "stardust": "整块坏一下",
+   "paper": "整块坏一下",
+   "survival": "整块坏一下",
+   "cyber": "只灭错的那几格"
+  },
+  "pals": "同",
+  "owner": "questions/M5-1",
+  "mini": "components/q-spell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "任务书按原型，没变",
+  "check": ""
+ },
+ {
+  "id": "L3-033",
+  "screen": "选字",
+  "el": "答对：笔画从摸的地方连成一整块",
+  "kind": "动效",
+  "desc": "约 2.1 秒；震 20-60-30",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/kind.js:37"
+  ],
+  "looks": {
+   "stardust": "显影完成",
+   "paper": "墨吃足",
+   "survival": "金线填满",
+   "cyber": "全部亮起"
+  },
+  "pals": "同",
+  "owner": "questions/M5-1",
+  "mini": "components/q-spell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-034",
+  "screen": "选字",
+  "el": "没动手：一根手指在匾上来回摸一遍",
+  "kind": "动效",
+  "desc": "0.75 秒后开始，1.15 秒走完，只一次",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/kind.js:36"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-1",
+  "mini": "components/q-spell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-035",
+  "screen": "选字",
+  "el": "从右往左读的匾",
+  "kind": "规则",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/kind.js:18"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-1",
+  "mini": "components/q-spell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-036",
+  "screen": "选字",
+  "el": "减弱动态：匾直接显好，不演示",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/kind.js:36"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-1",
+  "mini": "components/q-spell/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-037",
+  "screen": "选字",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "一笔都没差。",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/pet.js:3"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-038",
+  "screen": "选字",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "接上了！",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/pet.js:3"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-039",
+  "screen": "选字",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "这几个字我会念。",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/pet.js:3"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-040",
+  "screen": "选字",
+  "el": "宠物：错过才答对",
+  "kind": "台词",
+  "desc": "这下顺眼了。",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/pet.js:4"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-041",
+  "screen": "选字",
+  "el": "宠物：错过才答对",
+  "kind": "台词",
+  "desc": "早该是它。",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/pet.js:4"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-042",
+  "screen": "选字",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "好像差了一笔。",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/pet.js:5"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-043",
+  "screen": "选字",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "看着有点别扭。",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/pet.js:5"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-044",
+  "screen": "选字",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "我认字也不多。",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/pet.js:5"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-045",
+  "screen": "选字",
+  "el": "宠物答错时站在字块盘的上沿",
+  "kind": "版式",
+  "desc": "不挡字块，也不挡匾",
+  "when": "",
+  "src": [
+   "proto/kinds/spell/pet.js:6"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-046",
+  "screen": "选图",
+  "el": "图摆在桌面上，横竖混着排",
+  "kind": "版式",
+  "desc": "2～6 张，每张微微斜；留得出画圈的缝",
+  "when": "",
+  "src": [
+   "proto/kinds/image/kind.js:65"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-4",
+  "mini": "components/q-image/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "服务器只给 2～4 张",
+  "check": ""
+ },
+ {
+  "id": "L3-047",
+  "screen": "选图",
+  "el": "没看过的图是什么样",
+  "kind": "图",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/image/kind.js:22"
+  ],
+  "looks": {
+   "stardust": "底片",
+   "paper": "压在薄纸底下",
+   "survival": "石面蒙着灰",
+   "cyber": "夜里的墙，很暗"
+  },
+  "pals": "同",
+  "owner": "questions/M5-4",
+  "mini": "components/q-image/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-048",
+  "screen": "选图",
+  "el": "手指贴着看：手指上方打开一枚镜片",
+  "kind": "手势",
+  "desc": "半径 62，抬高 88；到顶了往旁边让",
+  "when": "",
+  "src": [
+   "proto/kinds/image/kind.js:129"
+  ],
+  "looks": {
+   "stardust": "放大机的光圈",
+   "paper": "一滴水",
+   "survival": "磨圆的水晶",
+   "cyber": "手指是灯"
+  },
+  "pals": "同",
+  "owner": "questions/M5-4",
+  "mini": "components/q-image/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-049",
+  "screen": "选图",
+  "el": "看过的地方会留下来",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/image/kind.js:114"
+  ],
+  "looks": {
+   "stardust": "显出来就不退",
+   "paper": "水会干",
+   "survival": "灰擦掉就没了",
+   "cyber": "灯一走就暗"
+  },
+  "pals": "同",
+  "owner": "questions/M5-4",
+  "mini": "components/q-image/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-050",
+  "screen": "选图",
+  "el": "绕着一张图画一圈，圈合上就是回答",
+  "kind": "手势",
+  "desc": "差一点也算合上；起笔震 8",
+  "when": "",
+  "src": [
+   "proto/kinds/image/kind.js:141"
+  ],
+  "looks": {
+   "stardust": "红蜡笔",
+   "paper": "毛笔",
+   "survival": "凿子",
+   "cyber": "灯管"
+  },
+  "pals": "笔跟强调色，太近就换金色",
+  "owner": "questions/M5-4",
+  "mini": "components/q-image/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-051",
+  "screen": "选图",
+  "el": "一圈套住两张，或者只画半圈",
+  "kind": "规则",
+  "desc": "不算回答，笔迹自己散掉",
+  "when": "",
+  "src": [
+   "proto/kinds/image/kind.js:138",
+   "proto/kinds/image/kind.js:144"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-4",
+  "mini": "components/q-image/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-052",
+  "screen": "选图",
+  "el": "圈合上：笔迹自己理顺，接口多出一点尾巴",
+  "kind": "动效",
+  "desc": "震：对 18-70-30，错 26",
+  "when": "",
+  "src": [
+   "proto/kinds/image/kind.js:149"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-4",
+  "mini": "components/q-image/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-053",
+  "screen": "选图",
+  "el": "圈错",
+  "kind": "动效",
+  "desc": "约 1.65 秒坏完，图留一点坏过的样子；0.8 秒后就能画下一笔",
+  "when": "",
+  "src": [
+   "proto/kinds/image/kind.js:192",
+   "proto/kinds/image/kind.js:126"
+  ],
+  "looks": {
+   "stardust": "糊掉",
+   "paper": "墨顺着水往下淌",
+   "survival": "圈断成几截掉下去",
+   "cyber": "灯管熄掉"
+  },
+  "pals": "同",
+  "owner": "questions/M5-4",
+  "mini": "components/q-image/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-054",
+  "screen": "选图",
+  "el": "圈对：别的图退下，镜头推到这一张",
+  "kind": "动效",
+  "desc": "2.75 秒，圈留在图上一起进故事",
+  "when": "",
+  "src": [
+   "proto/kinds/image/kind.js:177"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-4",
+  "mini": "components/q-image/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-055",
+  "screen": "选图",
+  "el": "没动手：镜片从第一张滑到第二张，再绕第一张走大半圈",
+  "kind": "动效",
+  "desc": "0.55 秒后开始；停手 9 秒再来，按顺序换下一张，不泄题",
+  "when": "",
+  "src": [
+   "proto/kinds/image/kind.js:170"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-4",
+  "mini": "components/q-image/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-056",
+  "screen": "选图",
+  "el": "不用手指：每张图一个按钮，按了就圈",
+  "kind": "读屏",
+  "desc": "圈第 N 张",
+  "when": "",
+  "src": [
+   "proto/kinds/image/kind.js:97"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-4",
+  "mini": "components/q-image/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-057",
+  "screen": "选图",
+  "el": "图没下来、下载失败",
+  "kind": "状态",
+  "desc": "网页是本地图，没有这一步",
+  "when": "",
+  "src": [
+   "proto/kinds/image/kind.js:4"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-4",
+  "mini": "components/q-image/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "任务书已写：失败用文字代替，照样能圈",
+  "check": ""
+ },
+ {
+  "id": "L3-058",
+  "screen": "选图",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "你眼睛真尖。",
+  "when": "",
+  "src": [
+   "proto/kinds/image/pet.js:16"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-059",
+  "screen": "选图",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "我也是看的这张！",
+  "when": "",
+  "src": [
+   "proto/kinds/image/pet.js:16"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-060",
+  "screen": "选图",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "圈得真圆。",
+  "when": "",
+  "src": [
+   "proto/kinds/image/pet.js:16"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-061",
+  "screen": "选图",
+  "el": "宠物：错过才答对",
+  "kind": "台词",
+  "desc": "嗯，就是它。",
+  "when": "",
+  "src": [
+   "proto/kinds/image/pet.js:17"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-062",
+  "screen": "选图",
+  "el": "宠物：错过才答对",
+  "kind": "台词",
+  "desc": "我就说再看看嘛。",
+  "when": "",
+  "src": [
+   "proto/kinds/image/pet.js:17"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-063",
+  "screen": "选图",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "我也看花眼了。",
+  "when": "",
+  "src": [
+   "proto/kinds/image/pet.js:18"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-064",
+  "screen": "选图",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "凑近点，再瞧瞧。",
+  "when": "",
+  "src": [
+   "proto/kinds/image/pet.js:18"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-065",
+  "screen": "选图",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "我刚也盯着它看。",
+  "when": "",
+  "src": [
+   "proto/kinds/image/pet.js:18"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-066",
+  "screen": "选图",
+  "el": "一次答对：宠物原地转一圈，方向跟你画的一样",
+  "kind": "动效",
+  "desc": "九张转身图，每张 0.105 秒",
+  "when": "",
+  "src": [
+   "proto/kinds/image/pet.js:8"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-067",
+  "screen": "选图",
+  "el": "图底下空多少，它就露多少",
+  "kind": "版式",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/image/pet.js:21"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-068",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "几句话叠成一张，占满屏幕",
+  "kind": "版式",
+  "desc": "字先找能放下的最大字号；选项 2～6 句",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:67"
+  ],
+  "looks": {
+   "stardust": "相纸（产品里不用）",
+   "paper": "纸",
+   "survival": "石（产品里不用）",
+   "cyber": "灯箱"
+  },
+  "pals": "强调色、灯管跟配色",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-069",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "往下推，上面的句子一句句压扁；往上推，下面的压扁",
+  "kind": "手势",
+  "desc": "每一句先顶一下再让开；往回拉就展开",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:109"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-070",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "两根手指一起捏",
+  "kind": "手势",
+  "desc": "各推一头",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:118"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-071",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "压过一句震一下",
+  "kind": "震动",
+  "desc": "8；末世 16",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:115"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-072",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "只剩一句再松手：重量落下来，僵一下",
+  "kind": "动效",
+  "desc": "僵 0.62 秒，微微发颤，震 26",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:135"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "等服务器时就停在发颤这一下",
+  "check": ""
+ },
+ {
+  "id": "L3-073",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "站得住：它活过来，撑大",
+  "kind": "动效",
+  "desc": "约 1.8 秒（城市 1.45）；震 20-60-30",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:138"
+  ],
+  "looks": {
+   "stardust": "显影",
+   "paper": "墨吃足，边沿带金",
+   "survival": "金子灌满两道缝",
+   "cyber": "灯全亮"
+  },
+  "pals": "同",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-074",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "站不住：被压扁，整叠弹开，它坏在原地，写着回应",
+  "kind": "动效",
+  "desc": "震 40-30-14；坏过的还看得见，不能再选",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:136",
+   "proto/kinds/choice/kind.js:131"
+  ],
+  "looks": {
+   "stardust": "化开",
+   "paper": "墨从缝里挤出来",
+   "survival": "崩边掉灰",
+   "cyber": "过载冒火花，熄掉"
+  },
+  "pals": "同",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-075",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "压到剩下的是坏过的那句",
+  "kind": "状态",
+  "desc": "弹开，不算",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:126"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-076",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "没有对错的题",
+  "kind": "规则",
+  "desc": "选了就活过来，写「选了 · 」",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:140"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-077",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "点一下（不拖）",
+  "kind": "手势",
+  "desc": "这句两边各顶一下，教你往两头推",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:127"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-078",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "没动手：打开时自己合一下再展开",
+  "kind": "动效",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:147"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-079",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "不用手指：每句一个按钮，按了就压到只剩它",
+  "kind": "读屏",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:128"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-080",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "机器画不动时：一张普通的单子，点一下就选",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:166"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-081",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "减弱动态：不弹、不颤，直接到结果",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/kind.js:143"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-7",
+  "mini": "components/q-choice/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-082",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "我也想选它！",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/pet.js:5"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-083",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "嘿，跟我想的一样。",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/pet.js:5"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-084",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "宠物：一次答对",
+  "kind": "台词",
+  "desc": "就是它，我刚要说。",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/pet.js:5"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-085",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "宠物：错过才答对",
+  "kind": "台词",
+  "desc": "这回选稳了。",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/pet.js:6"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-086",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "宠物：错过才答对",
+  "kind": "台词",
+  "desc": "绕了一圈，找着了。",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/pet.js:6"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-087",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "它装得真像。",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/pet.js:7"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-088",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "我差点也信了。",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/pet.js:7"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-089",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "宠物：答错",
+  "kind": "台词",
+  "desc": "少一个，更好挑了。",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/pet.js:7"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-090",
+  "screen": "选择（竹简，纸本和城市用）",
+  "el": "一次答对：宠物也被压扁一下再弹起来",
+  "kind": "动效",
+  "desc": "0.62 秒",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/pet.js:10"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-091",
+  "screen": "选择（圆形句号，星尘和末世用）",
+  "el": "故事最后那个「。」胀到比屏幕还大，人掉进去",
+  "kind": "动效",
+  "desc": "约 2 秒进场，字掉进各自的圆里",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/play/7-dot.js:83"
+  ],
+  "looks": {
+   "stardust": "一刀切",
+   "paper": "两块版先后压上（产品里不用）",
+   "survival": "一条条钢闸错开推",
+   "cyber": "一圈圈灯管（产品里不用）"
+  },
+  "pals": "同",
+  "owner": "questions/M5-8",
+  "mini": "components/q-dot/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-092",
+  "screen": "选择（圆形句号，星尘和末世用）",
+  "el": "整屏只有两种颜色",
+  "kind": "图",
+  "desc": "没有框，没有卡片；顶上的时间和返回跟着换黑白",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/play/7-dot.js:37",
+   "proto/kinds/choice/play/7-dot.js:27"
+  ],
+  "looks": "四套各自的两色",
+  "pals": "跟配色",
+  "owner": "questions/M5-8",
+  "mini": "components/q-dot/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "小程序顶上的胶囊颜色改不了，只能改状态栏深浅，要单独看",
+  "check": ""
+ },
+ {
+  "id": "L3-093",
+  "screen": "选择（圆形句号，星尘和末世用）",
+  "el": "每个选项一个大圆，围成一圈",
+  "kind": "版式",
+  "desc": "2～6 个，字号收齐，最大不超过最小的 1.35 倍",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/play/7-dot.js:9"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-8",
+  "mini": "components/q-dot/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-094",
+  "screen": "选择（圆形句号，星尘和末世用）",
+  "el": "「谁（什么身份）」先在括号前断行",
+  "kind": "版式",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/play/7-dot.js:18"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-8",
+  "mini": "components/q-dot/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-095",
+  "screen": "选择（圆形句号，星尘和末世用）",
+  "el": "把圆拨到最底下松手",
+  "kind": "手势",
+  "desc": "从哪边绕都行；到底震 22，路上每格震 3",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/play/7-dot.js:48"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-8",
+  "mini": "components/q-dot/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-096",
+  "screen": "选择（圆形句号，星尘和末世用）",
+  "el": "松手后圆自己转回去，要胀不胀",
+  "kind": "动效",
+  "desc": "转 0.34 秒起，再停 0.62 秒",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/play/7-dot.js:56"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-8",
+  "mini": "components/q-dot/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "等服务器时停在这里",
+  "check": ""
+ },
+ {
+  "id": "L3-097",
+  "screen": "选择（圆形句号，星尘和末世用）",
+  "el": "对：胀破屏幕，整屏翻色，答案排成一张海报",
+  "kind": "动效",
+  "desc": "1.75 秒，震 20-30-40；再缩回一个句号，1.4 秒",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/play/7-dot.js:59",
+   "proto/kinds/choice/play/7-dot.js:81"
+  ],
+  "looks": {
+   "stardust": "圆一刀切开",
+   "paper": "",
+   "survival": "横闸从 9 条到 23 条错开推",
+   "cyber": ""
+  },
+  "pals": "同",
+  "owner": "questions/M5-8",
+  "mini": "components/q-dot/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-098",
+  "screen": "选择（圆形句号，星尘和末世用）",
+  "el": "错：胀到一半瘪下去，缩成那句回应末尾的句号",
+  "kind": "动效",
+  "desc": "1.2 秒；震 30-40-30；剩下的圆让开、变大",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/play/7-dot.js:58"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-8",
+  "mini": "components/q-dot/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-099",
+  "screen": "选择（圆形句号，星尘和末世用）",
+  "el": "没动手：第一个圆往底下晃一下",
+  "kind": "动效",
+  "desc": "3.4 秒后晃，每 5.2 秒一次",
+  "when": "",
+  "src": [
+   "proto/kit/play.js:67",
+   "proto/kinds/choice/play/7-dot.js:55"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-8",
+  "mini": "components/q-dot/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-100",
+  "screen": "选择（圆形句号，星尘和末世用）",
+  "el": "不用手指：每个选项一个按钮",
+  "kind": "读屏",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kit/play.js:56"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-8",
+  "mini": "components/q-dot/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-101",
+  "screen": "选择（圆形句号，星尘和末世用）",
+  "el": "减弱动态：不演进场",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/kit/play.js:55"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-8",
+  "mini": "components/q-dot/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L3-102",
+  "screen": "选择（圆形句号，星尘和末世用）",
+  "el": "句号这种题的宠物比竹简更靠边",
+  "kind": "版式",
+  "desc": "右边再出去 22 像素；台词同竹简",
+  "when": "",
+  "src": [
+   "proto/kinds/choice/pet.js:9"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-questions / app-pet",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ }
+]

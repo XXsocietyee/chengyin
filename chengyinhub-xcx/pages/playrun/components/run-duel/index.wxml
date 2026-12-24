@@ -1,4 +1,4 @@
-<view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'dz--reduced' : ''}} {{out ? 'out' : ''}}" style="{{ink}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+<view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'dz--reduced' : ''}} {{out ? 'out' : ''}} {{park ? 'dz--park' : ''}}" style="{{ink}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
   <view class="dz__lens" style="{{lens}}">
     <run-ground id="pet" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" />
     <canvas wx:for="{{cvs}}" wx:key="id" class="dz__cv" type="webgl" aria-hidden="{{true}}"></canvas>
@@ -15,7 +15,7 @@
 
   <view class="dz__foot" style="bottom:{{safe}}px">
     <view class="dz__row {{rowCls}}">
-      <view wx:for="{{row}}" wx:key="id" class="dz__b is-{{item.k}} {{used[index] ? 'used' : ''}} {{leapAt === index ? 'leap' : ''}}" style="{{fly[index]}}" aria-label="{{names[item.k]}}，加 {{item.n}}">
+      <view wx:for="{{row}}" wx:key="id" class="dz__b is-{{item.k}} {{used[index] ? 'used' : ''}}" style="{{fly[index]}}" aria-label="{{names[item.k]}}，加 {{item.n}}">
         <view wx:if="{{item.k === 'clue' && !item.src}}" class="dz__slip"><text class="dz__sliptext">{{clue}}</text></view>
         <image wx:else class="dz__ic" src="{{item.src}}" mode="aspectFit" data-i="{{index}}" binderror="onLostPic" />
         <text wx:if="{{item.n > 1}}" class="dz__plus">+{{item.n}}</text>

@@ -1209,6 +1209,23 @@ public final class AdvancedActionJudgement {
         else node.put("lastFeedback", reply);
     }
 
+    /**
+     * 逐项判题判错的那一步,回整份交错时同一句(掷骰的局、不再算次数的步):还能接着做,所以点出答案的那句照样换成通用的。
+     * text 是选字题交上来的字,别的题不看。作者没写是空串。
+     */
+    static String stepWrongReply(JsonNode config, String kit, String text) {
+        ObjectNode node = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
+        JsonNode cfg = config.path(kit);
+        if ("qa".equals(kit) || "hangman".equals(kit)) {
+            com.chengyinhub.business.service.support.WrongReplies.record(config, kit, node,
+                    com.chengyinhub.business.service.support.WrongReplies.match(cfg, java.util.Collections.singletonList(text),
+                            "qa".equals(kit) ? QA_TYPE_WRONG_MATCHER : normalizerMatcher(cfg)));
+        } else {
+            putFailReply(config, node, false, true, revealsAnswer(kit, cfg, failReply(config)));
+        }
+        return node.path("lastFeedback").asText("");
+    }
+
     static final String GENERIC_RETRY_REPLY = "还不对，再试一次";
 
     private static String failReply(JsonNode config) {

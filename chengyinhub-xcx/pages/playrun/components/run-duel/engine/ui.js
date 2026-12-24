@@ -30,10 +30,10 @@ function createUi(o) {
     say(t, ms) { bubT = 0; if (!t) { bub.on = false; put('bubOn', false); return; } bub = { on: true, text: t, fit: null, room: -1 }; put('bubOn', true); if (ms !== 0) bubT = clock.now() + (ms || 1600 + t.length * 110); },
     row(list) { row = list; place(); put('row', list.map((b, i) => ({ id: i, k: b.k, n: b.n, src: icons(b) }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); put('rowCls', list.length > 8 ? 'many' : ''); },
     hit(i) { cell('used', i, true); },
-    fly(i, ms, s1, leap, to) { if (leap) put('leapAt', i); if (spots[i]) lob(spots[i], to, ms, s1, 'fly', i); },
+    fly(i, ms, s1, to) { if (spots[i]) lob(spots[i], to, ms, s1, 'fly', i); },
     /* 收回来：每样从它飞到的地方，一样接一样退回原位 */
     refill() {
-      put('leapAt', -1); put('rowCls', row.length > 8 ? 'many' : '');
+      put('rowCls', row.length > 8 ? 'many' : '');
       row.forEach((b, i) => {
         const m = /translate\(([-\d.]+)px,([-\d.]+)px\) rotate\(([-\d.]+)deg\) scale\(([\d.]+)\)/.exec(last.fly[i] || ''); cell('used', i, false); if (still || !m) { cell('fly', i, ''); return; }
         const [x, y, r, s] = m.slice(1).map(Number), at = u => { const e = back(u); cell('fly', i, u === 1 ? '' : `transform:translate(${px(x * (1 - e))},${px(y * (1 - e))}) rotate(${Math.round(r * (1 - e))}deg) scale(${Math.round((s + (1 - s) * e) * 1000) / 1000});opacity:${Math.round(e * 100) / 100}`); };
@@ -41,7 +41,8 @@ function createUi(o) {
       });
     },
     hush() { put('rowCls', (row.length > 8 ? 'many ' : '') + 'hush'); }, bye() { put('rowCls', (row.length > 8 ? 'many ' : '') + 'bye'); },
-    hand(on) { put('hand', on); put('sr', on); if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
+    /* keep：手正按在骰子上。sr 那块盖在骰子上，按着的时候拆掉它，后面的移动和松手就收不到了 */
+    hand(on, keep) { put('hand', on); if (!keep) put('sr', on); if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
     cast() { ui.hand(false); },
     ask(n) { put('ask', n || 0); put('askStars', Array.from({ length: n || 0 }, (_, i) => ({ id: `s${i}` }))); if (!n) put('askHint', ''); },
     askHint(on) { if (still) put('askHint', on ? 'still' : ''); else put('askHint', last.askHint === 'a' ? 'b' : 'a'); },

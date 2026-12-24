@@ -2,8 +2,8 @@
   <!-- 光还在漏的时候，点哪儿都是快进 -->
   <view class="rp__tap" wx:if="{{!ready && !gone && !sent}}" hover-class="{{ready ? 'is-down' : 'none'}}" bindtap="onHurry" aria-role="button" aria-label="快进"></view>
   <view class="rp__paper" wx:if="{{paper}}" style="{{paper.css}};font-size:{{paper.size || 21}}px" aria-hidden="true">{{paper.text}}</view>
-  <view class="rp__fold" wx:if="{{fold}}" style="{{fold.css}};width:{{fold.w || 0}}px;height:{{fold.h || 0}}px" aria-hidden="true"><view class="rp__crease" style="width:{{fold.line || 1}}px"></view></view>
-  <view class="rp__foot {{gone ? 'is-gone' : ''}}">
+  <view class="rp__fold" wx:if="{{fold}}" style="{{fold.css}};width:{{fold.w || 0}}px;height:{{fold.h || 0}}px" aria-hidden="true"><view class="rp__leaf" style="left:{{fold.l || 0}}px;width:{{fold.wide || 0}}px"><view class="rp__crease" style="left:{{fold.mid || 0}}px;width:{{fold.line || 1}}px"></view></view></view>
+  <view class="rp__foot">
     <view class="rp__nums">
       <view class="rp__col" hover-class="is-down" hover-stay-time="80" wx:for="{{cols}}" wx:key="k" data-k="{{item.k}}" bindtap="onAdd" aria-role="button" aria-label="{{item.name}} {{item.n}}，加一" aria-disabled="{{item.max || !ready || sent}}">
         <view class="rp__n">{{item.n}}</view>
@@ -18,6 +18,6 @@
         <view class="rp__ar rp__ar--r" wx:if="{{hint}}"></view>
       </view>
     </view>
-    <view class="rp__btn {{ready ? 'is-ready' : ''}} {{sent ? 'is-sent' : ''}} {{hot ? 'is-hot' : ''}}" hover-class="{{ready && !sent ? 'is-down' : 'none'}}" hover-stay-time="80" bindtap="onGo" aria-role="button" aria-label="{{go}}" aria-disabled="{{!ready || sent}}">{{go}}</view>
+    <view class="rp__btn {{ready ? 'is-ready' : ''}} {{sent ? 'is-sent' : ''}} {{gone ? 'is-gone' : ''}} {{hot ? 'is-hot' : ''}}" hover-class="{{ready && !sent ? 'is-down' : 'none'}}" hover-stay-time="80" bindtap="onGo" aria-role="button" aria-label="{{go}}" aria-disabled="{{!ready || sent}}">{{go}}</view>
   </view>
 </view>

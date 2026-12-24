@@ -16,7 +16,7 @@ const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // 老 iOS 没
 const NOTE = {
   slow: '还没回来', net: '断网了', conflict: '刚才有别的操作', login: '登录过期了', update: '小程序要更新', refused: '没办成',
 };
-const TO_PAGE = ['kitaction', 'hint', 'drift', 'overflow', 'share', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
+const TO_PAGE = ['kitaction', 'up', 'fallback', 'hint', 'drift', 'overflow', 'share', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
 const SHOWS_STAT = ['story', 'quiz'];
 
 // remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit 把整份状态带给普通页面里的另一个总控，演完 resume 带回来
@@ -141,8 +141,7 @@ function fail(s, job, res) {
 
 const endQuiz = (s) => { s.dirty = true; home(s); };
 const afterSolo = (s) => {
-  if (s.run.ending.replace) go(s, 'ending', { step: 'last' });
-  else go(s, 'read', { step: 'text' }); // 原来的结局照讲，讲完故事页说一声 ending-bottom
+  go(s, 'read', { step: 'text' }); // 故事页讲结局：照讲，或者换成 lines 里最后一屏放不下的那几段。讲完说一声 ending-bottom
 };
 
 const DONE = {

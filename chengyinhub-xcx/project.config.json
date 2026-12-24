@@ -212,6 +212,14 @@
         "type": "file"
       },
       {
+        "value": "pages/playrun/components/run-die-film/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-die-film/demo.js",
+        "type": "file"
+      },
+      {
         "value": "pages/playrun/components/run-die/API.md",
         "type": "file"
       },
@@ -353,6 +361,10 @@
       },
       {
         "value": "pages/playrun/components/run-ball/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-die-film/test",
         "type": "folder"
       },
       {

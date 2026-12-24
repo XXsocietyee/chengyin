@@ -387,13 +387,13 @@ test('Skyline 外观:星尘色散边在 Skyline 下 display:none(游玩工具半
   for (const [wxml, wxss, cls, rule] of [
     ['components/proto-pop/sheet/index.wxml', 'components/proto-pop/sheet/index.wxss', "{{_sky ? 'is-sky' : ''}}", '.is-sky .sh--stardust::after { display: none; }'],
     ['components/proto-pop/index.wxml', 'components/proto-pop/index.wxss', "{{_sky ? 'is-sky' : ''}}", '.is-sky .pp--stardust::after { display: none; }'],
-    ['pages/play/components/route-fly/index.wxml', 'pages/play/components/route-fly/index.wxss', "{{sky ? 'op--sky' : ''}}", '.op.op--sky .op2__pop::after { display: none; }'],
+    ['pages/playkit/components/route-fly/index.wxml', 'pages/playkit/components/route-fly/index.wxss', "{{sky ? 'op--sky' : ''}}", '.op.op--sky .op2__pop::after { display: none; }'],
     ['pages/play/components/story-sheet/index.wxml', 'pages/play/components/story-sheet/index.wxss', "{{sky ? 'sts--sky' : ''}}", '.sts--sky .sts__panel--stardust::after { display: none; }'],
   ]) {
     assert.ok(read(wxml).includes(cls), wxml);
     assert.ok(read(wxss).includes(rule), wxss);
   }
-  assert.match(read('pages/play/components/route-fly/index.js'), /attached\(\) \{\n      if \(this\.renderer === 'skyline'\) this\.setData\(\{ sky: true \}\);/);
+  assert.match(read('pages/playkit/components/route-fly/index.js'), /attached\(\) \{\n      if \(this\.renderer === 'skyline'\) this\.setData\(\{ sky: true \}\);/);
   assert.match(read('pages/play/components/story-sheet/index.js'), /if \(this\.renderer === 'skyline'\) this\.setData\(\{ sky: true \}\);/);
 });
 

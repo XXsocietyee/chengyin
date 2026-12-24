@@ -43,7 +43,7 @@ test('编辑一个字段仍保留 timer/variants 和未知选项键；新增列�
 });
 
 test('目录仅基础项、形式全部映射到现有存储段，扫码/移除规则不进入 picker', () => {
-  assert.equal(catalog.BASE_GAMES.length, 28); // 2026-12-22 r17 +卷宗 / 证言 / 街道序列; r2 b2-x-cat:逐字猜词并入文字问答的表单,不再单列一枚(qx-b2 曾 +1 到 24);2026-11-25 +以物换物 / 调音台
+  assert.equal(catalog.BASE_GAMES.length, 29); // 2026-12-23 业主:七种题发布者都要能配 → +剧情选择; 2026-12-22 r17 +卷宗 / 证言 / 街道序列; r2 b2-x-cat:逐字猜词并入文字问答的表单,不再单列一枚(qx-b2 曾 +1 到 24);2026-11-25 +以物换物 / 调音台
   const expected = { choice: ['qaPick', 'pricePair', 'blindTaste', 'predict'], photo: ['qaShot', 'photoCheck', 'objectCard'], random: ['coin', 'dice', 'random'], check: ['check', 'd20'], sign: ['note', 'dailySign'] };
   for (const [key, forms] of Object.entries(expected)) {
     assert.deepEqual(catalog.BASE_GAMES.find(row => row.key === key).forms.map(row => row.gameKey), forms);
@@ -55,7 +55,7 @@ test('目录仅基础项、形式全部映射到现有存储段，扫码/移除�
   }
   assert.equal(catalog.detectGame({ scan: { enabled: true } }), '');
   assert.equal(catalog.GAME_SECTIONS.includes('scan'), false);
-  assert.equal(catalog.BASE_GAMES.some(row => ['scan', 'branch', 'pricePair', 'blindTaste'].includes(row.key)), false);
+  assert.equal(catalog.BASE_GAMES.some(row => ['scan', 'pricePair', 'blindTaste'].includes(row.key)), false);
   // 2026-10-11：费用（含物资）回到工具目录，新增奖励与线索（写既有 interactionRules 字段）
   assert.deepEqual(tools.TOOLS.map(row => row.key), ['cost', 'reward', 'clue', 'uses', 'vote']);
   assert.deepEqual(catalog.MODIFIERS.map(row => row.key), ['timer', 'timeWindow', 'leaderboard', 'multiplayer']);

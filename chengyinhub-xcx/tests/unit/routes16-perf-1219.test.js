@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '../..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
-const RF = require('../../pages/play/utils/route-fly.js');
+const RF = require('../helpers/route-fly.js');
 const GEO = require('../../pages/playkit/utils/fly-geo.js');
 const MAN = JSON.parse(fs.readFileSync(path.join(ROOT, '../assets/xfer-20261207/maps/9914301.json'), 'utf8'));
 
@@ -73,8 +73,8 @@ function mountFly(props) {
   global.Component = (d) => { def = d; };
   global.getApp = () => ({ globalData: {} });
   global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), nextTick: (f) => f(), vibrateShort() {} };
-  delete require.cache[require.resolve('../../pages/play/components/route-fly/index.js')];
-  require('../../pages/play/components/route-fly/index.js');
+  delete require.cache[require.resolve('../../pages/playkit/components/route-fly/index.js')];
+  require('../../pages/playkit/components/route-fly/index.js');
   const inst = {
     data: Object.assign({}, def.data, { layout: null, img: '', kind: 'dark', glow: '#5AB8FF', me: '我', card: { city: '', name: 'x', stats: [], chs: [] }, look: 'cyber', pal: 'default', reducedMotion: false }, props),
     setData(o, cb) { Object.assign(this.data, o); if (cb) cb(); },
@@ -94,7 +94,7 @@ test('P0-2 / KNOWN 11 站号按站编,读数「x / N 站」N = 站数;章间进�
   assert.equal(fly.data.pins.at(-1).n + 1, n);   // 终点是最后一个站钉的下一站
   fly.seek(fly._tl.T_END); assert.equal(fly.data.lvN, n, '飞完 N / N');
   fly.seek(fly._tl.rideEnd - 1); assert.ok(fly.data.lvN >= 1 && fly.data.lvN < n, '起点那站一开始就算上');
-  assert.match(read('pages/play/components/route-fly/index.wxml'), /<text>第<\/text><text class="m3lv__b">\{\{lvN \|\| 1\}\}<\/text><text>站<\/text>/);   // z53 Q110i:不写「8 / 9 站」,飞越读数会被当成走过的进度
+  assert.match(read('pages/playkit/components/route-fly/index.wxml'), /<text>第<\/text><text class="m3lv__b">\{\{lvN \|\| 1\}\}<\/text><text>站<\/text>/);   // z53 Q110i:不写「8 / 9 站」,飞越读数会被当成走过的进度
   // 章间:下一站是红钉,站号 = 下一站的站号
   const leg = mountFly({ layout: Object.assign({}, L, { first: 1 }), card: { leg: true, a: 2, b: 3, meters: 200, minutes: 3 } });
   leg.seek(1000);
@@ -103,21 +103,21 @@ test('P0-2 / KNOWN 11 站号按站编,读数「x / N 站」N = 站数;章间进�
   assert.equal(leg.data.flagNext, false);
   const end = mountFly({ layout: Object.assign({}, L, { first: 1 }), card: { leg: true, a: n - 2, b: n - 1, meters: 200, minutes: 3 } });
   assert.equal(end.data.flagNext, true); assert.equal(end.data.flagLab, '终点 · 第' + n + '站');
-  assert.match(read('pages/play/components/route-fly/index.wxml'), /class="mk mk--flag \{\{flagOn \? 'on' : ''\}\} \{\{flagNext \? 'next' : ''\}\}"[^>]*><view class="mk__c m3flag"><text class="m3lab">\{\{flagLab\}\}<\/text>/);
-  assert.match(read('pages/play/components/route-fly/index.wxss'), /\.mk--flag\.next \.m3lab \{ background:#FF3B30;/);
+  assert.match(read('pages/playkit/components/route-fly/index.wxml'), /class="mk mk--flag \{\{flagOn \? 'on' : ''\}\} \{\{flagNext \? 'next' : ''\}\}"[^>]*><view class="mk__c m3flag"><text class="m3lab">\{\{flagLab\}\}<\/text>/);
+  assert.match(read('pages/playkit/components/route-fly/index.wxss'), /\.mk--flag\.next \.m3lab \{ background:#FF3B30;/);
   const pf = read('pages/play/utils/play-fly.js');
   assert.equal((pf.match(/layout: this\._flyLayoutFor\(L\)/g) || []).length, 2, '开场与章间都带 first');
 });
 
 test('P0-1 第二轮:相机 / 标记 / 光圈 / 旗布各一次 this.animate(50ms 取样);逻辑层只发离散状态;跳过 = clearAnimation + 终帧', () => {
-  const wxml = read('pages/play/components/route-fly/index.wxml');
+  const wxml = read('pages/playkit/components/route-fly/index.wxml');
   assert.match(wxml, /<view class="op [^"]*" style="--glow:\{\{glow\}\};\{\{persp\}\}"/);
   assert.match(wxml, /<view class="m3__lit \{\{litMode\}\}">/);
   assert.match(wxml, /<view class="m3__sw \{\{litMode\}\}" wx:if="\{\{!leg\}\}">/);
   for (const id of ['mkm', 'mks', 'mkf', 'mkfc', 'mk{{index}}', 'mkr{{index}}']) assert.ok(wxml.includes('id="' + id + '"'), id);
   assert.match(wxml, /class="op2__black \{\{blackOff \? 'off' : ''\}\}"/);
   assert.match(wxml, /class="m3__haze \{\{hazeOn \? 'on' : ''\}\}"/);
-  const css = read('pages/play/components/route-fly/index.wxss');
+  const css = read('pages/playkit/components/route-fly/index.wxss');
   assert.match(css, /\.m3__lit\.go \.cur \.seg__in \{ transform:none; transition:transform var\(--lt\) linear; \}/);   // perf 第五轮:只有线头所在段在播
   assert.doesNotMatch(css, /@keyframes/);
   assert.match(css, /\.op2__black \{[^}]*transition:opacity 1\.2s var\(--cy-ease-standard, ease\);/);
@@ -206,6 +206,7 @@ function flyPage(nodes, extra) {
   global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }) };
   const PF = loadPlayFly();
   const page = Object.assign({ data: Object.assign({ nodes, storyIntro: { brief: true, show: false, bg: 'data:image/jpeg;base64,AAAA' }, chapterCards: [], topicName: 't' }, extra), _look: {}, _topicMeta: {} }, PF.methods());
+  page.selectComponent = () => ({ seek() {} });
   page.setData = function (o) { for (const k of Object.keys(o)) { if (k.indexOf('.') > 0) { const [a, b] = k.split('.'); this.data[a] = Object.assign({}, this.data[a], { [b]: o[k] }); } else this.data[k] = o[k]; } };
   return page;
 }
@@ -357,7 +358,7 @@ test('真机 12-19 第三轮:底图没在等待时限里到 —— 这一程不�
   assert.equal(fly.data.imgHold, true);
   fly.onSkip();
   assert.equal(fly.data.imgHold, false);
-  const wxml = read('pages/play/components/route-fly/index.wxml');
+  const wxml = read('pages/playkit/components/route-fly/index.wxml');
   assert.match(wxml, /<image class="m3__img" src="\{\{src\}\}" wx:if="\{\{src\}\}" hidden="\{\{imgHold\}\}"/);   // hidden = display:none:不解码、不上传纹理
 });
 
@@ -378,7 +379,7 @@ test('perf 第五轮:路线不再起跑时给每段挂带延时的过渡(几百�
   // 往返的直路不能并成一段(回头)
   const back = { path: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }, { x: 5, y: 0 }], cum: [0, 10, 20, 35] };
   assert.equal(RF.segments(back, 6, 0.6).length, 2);
-  const wxml = read('pages/play/components/route-fly/index.wxml'); const css = read('pages/play/components/route-fly/index.wxss');
+  const wxml = read('pages/playkit/components/route-fly/index.wxml'); const css = read('pages/playkit/components/route-fly/index.wxss');
   assert.doesNotMatch(wxml, /--ld:|--sd:/);
   assert.doesNotMatch(css, /var\(--ld\)|var\(--sd\)/);
   assert.match(wxml, /<view class="m3__rt"><view class="seg seg--base"/);
@@ -454,10 +455,10 @@ test('perf 第六轮:卸载还内存 —— 模块不再挂住旧页、画布缩
 });
 
 test('perf 第六轮:开飞不黑屏 —— 用预取的本地底图、最多等 1.2s;本地文件坏了退回网络地址;彩纸搬去 playkit 按需载入', () => {
-  const src = read('pages/play/components/route-fly/index.js');
+  const src = read('pages/playkit/components/route-fly/index.js');
   assert.match(src, /setTimeout\(begin, \(this\._leg \? 1000 : 1200\) \* motionScale\(\)\)/);
   assert.match(src, /if \(r && s !== r && !\/\^https\?:\/\.test\(s\)\) \{ this\.setData\(\{ src: r \}\); return; \}/);
-  assert.match(src, /require\.async\('\.\.\/\.\.\/\.\.\/playkit\/utils\/confetti\.js'\)/);
+  assert.match(src, /require\.async\('\.\.\/\.\.\/utils\/confetti\.js'\)/);
   assert.ok(!fs.existsSync(path.join(ROOT, 'pages/play/utils/confetti.js')));
   assert.match(read('pages/play/utils/play-fly.js'), /remote: this\._flyImg \|\| '' \}\);/);
 });

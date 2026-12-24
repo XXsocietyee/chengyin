@@ -34,8 +34,9 @@ function createSim({ lay, hits, seed, on }) {
     shoot(q, (rnd() - 0.5) * 40, fly); boom(b.x, b.y, 700, b.vx, b.vy); say('kick', {})
   }
   const under = (m) => { const z = S.zone; return !!z && b.x > z.l - m && b.x < z.r + m && b.y > z.t - m && b.y < z.b + m }
-  /** 示范：球缩一下，自己朝最近的那颗空心撞过去。什么时候示范由外面的 core/nudge 说了算 */
-  function demo() { const a = open(); if (!a.length || wind || S.over || S.now < 520 || S.now - P.at < 1500 || under(R)) return; wind = S.now + 340; S.aim = near(); say('demo', {}) }
+  /** 示范：球缩一下，自己朝最近的那颗空心撞过去。什么时候示范由外面的 core/nudge 说了算。
+      正被踢出去、在气泡底下时做不了，回 false，外面等一会儿再叫 */
+  function demo() { const a = open(); if (!a.length || wind || S.over || S.now < 520 || S.now - P.at < 1500 || under(R)) return false; wind = S.now + 340; S.aim = near(); say('demo', {}); return true }
   function score(q, v) {
     if (S.now - q.hit < 190 || v < 150) return
     q.hit = S.now; lastHit = S.now; q.p = 1; q.n = Math.min(hits, q.n + (!S.moved && (S.now - P.at < 900 || S.now > 30000) ? boost() : 1))

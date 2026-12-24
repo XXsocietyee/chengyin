@@ -143,6 +143,31 @@ class TemplatePublishQuestionMediaTest
         assertNull(libraryRow.get());
     }
 
+    /** 剧情选择:存草稿、读回来、原样再存一次,三次都一样;不用写 outcomeRules。 */
+    @Test
+    void aStoryChoiceIsSavedReadBackAndSavedAgainUnchanged() throws Exception
+    {
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        String written = "{\"schemaVersion\":1,\"branch\":{\"enabled\":true,\"startStepId\":\"s1\",\"steps\":["
+                + "{\"id\":\"s1\",\"body\":\"伞还湿着\",\"options\":[{\"id\":\"a\",\"label\":\"撑开它\",\"nextStepId\":\"s2\"},"
+                + "{\"id\":\"b\",\"label\":\"放回去\",\"nextStepId\":\"s3\"}]},"
+                + "{\"id\":\"s2\",\"body\":\"里面掉出一张票\",\"terminal\":true,\"outcomeCode\":\"opened\",\"options\":[]},"
+                + "{\"id\":\"s3\",\"body\":\"雨停了\",\"terminal\":true,\"outcomeCode\":\"kept\",\"options\":[]}]}}";
+        CmsTemplatePublishRequest request = new CmsTemplatePublishRequest();
+        request.setTitle("柜台上的伞"); request.setIsSync(0); request.setValidationMethod(0);
+        request.setAdvancedConfigJson(written);
+        service().saveOrUpdateDraft(request, 7L, "member7");
+        com.fasterxml.jackson.databind.JsonNode read = json.readTree(json.writeValueAsString(memberRow.get()));
+        assertEquals(json.readTree(written), json.readTree(read.path("advancedConfigJson").asText()));
+        assertEquals(0, read.path("validationMethod").asInt(-1));
+
+        String first = memberRow.get().getAdvancedConfigJson();
+        memberRow.set(null);
+        request.setAdvancedConfigJson(first);
+        service().saveOrUpdateDraft(request, 7L, "member7");
+        assertEquals(first, memberRow.get().getAdvancedConfigJson());
+    }
+
     @Test
     void interactionAndCompletePresentationReachCanonicalMarketAndTheirAuditContent() throws Exception
     {

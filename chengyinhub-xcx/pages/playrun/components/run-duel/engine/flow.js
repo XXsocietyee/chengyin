@@ -43,8 +43,8 @@ function createFlow(o) {
   const next = () => q.reduce((m, j) => Math.min(m, j.at), Infinity);
   /* 点一下：赶到下一个落点。什么都不跳过，只是快 */
   function hurry() {
-    if (rush) return;
-    rush = true; if (st === 'roll') emit('die', 'skip'); if (st === 'show') emit('win', 'skip');
+    if (rush || (st === 'show' && o.tapWin && !o.tapWin())) return;   // 光放开以前点了不算，和网页一样
+    rush = true; if (st === 'roll') emit('die', 'skip'); if (st === 'show' && !o.tapWin) emit('win', 'skip');
     emit('ui', 'hurry'); const t = now();
     q.filter(j => !j.keep).sort((a, b) => a.at - b.at || a.i - b.i).forEach((j, i) => { j.at = Math.min(j.at, t + 16 + i * 22); });
   }
@@ -60,9 +60,9 @@ function createFlow(o) {
     if (!s || s.off || s.error) { st = 'done'; result = { kind, off: true }; emit('done', result); return; }
     S = s; ver = s.ver; sid = s.sid; luck = s.luck; setRow(s.die && !s.die.final ? s.die.bonus : s.hand);
     const d = s.die;
-    if (d && kind === 'first') { played = keyOf(d); cur = d; emit('die', 'place', d.n, luck); return finish(true); }   // 掷过了，回来接着分点
+    if (d && kind === 'first') { played = keyOf(d); cur = d; emit('die', 'place', d.n, d.n); return finish(true); }   // 掷过了，回来接着分点
     if (d && !d.final) {                                                                                            // 掷过、没过、还没回答
-      played = keyOf(d); cur = d; tot = d.total; emit('die', 'place', d.total, luck); row.forEach((b, i) => emit('ui', 'hit', i)); foe(0.8); return choose();
+      played = keyOf(d); cur = d; tot = d.total; emit('die', 'place', d.n, d.total); row.forEach((b, i) => emit('ui', 'hit', i)); foe(0.8); return choose();
     }
     known = d; later(BEAT.door, () => enter());
   }
@@ -108,7 +108,7 @@ function createFlow(o) {
   /* ---------- 拎起、甩出去 ---------- */
   function grab() {
     if (st !== 'wait' || held) return false;
-    held = true; emit('nudge', 'hold'); emit('die', 'grab'); emit('ui', 'hand', false); say(''); pet('act', 'idle'); pet('watch'); pet('step', -1.6, 0, 4); pet('sq', -0.06); feel('grab'); return true;
+    held = true; emit('nudge', 'hold'); emit('die', 'grab'); emit('ui', 'hand', false, true); say(''); pet('watch'); pet('step', -1.6, 0, 4); pet('sq', -0.06); feel('grab'); return true;
   }
   /* 没松手就被打断（来电、切后台、系统手势）：放回手里，什么都不发 */
   function release() {
@@ -119,7 +119,7 @@ function createFlow(o) {
     if (st !== 'wait') return false;
     if (!held) feel('grab');
     held = false; wipe(); rush = false; st = 'net'; emit('nudge', 'done');
-    emit('ui', 'cast'); say(''); pet('act', 'idle'); pet('watch'); pet('step', -1.6, 0, 5); pet('sq', 0.04); foe(0.45);
+    emit('ui', 'cast'); say(''); pet('watch'); pet('step', -1.6, 0, 5); pet('sq', 0.04); foe(0.45);
     emit('die', 'throw', v || [0, 0], { tense: 0.5 });
     if (known && played !== keyOf(known)) { const d = known; known = null; land(d); return true; }
     wait = { type: used ? 'reroll' : 'roll', sent: false };
@@ -217,11 +217,11 @@ function createFlow(o) {
       else if (!sure) { pet('flinch', 0.4); pet('nudge', 0.3, -0.06, 7); }
       if (!left) end();
     };
-    const pourIn = (ids, span, ms) => ids.forEach((id, i) => later(ids.length < 2 ? 0 : span * (1 - Math.pow(1 - i / (ids.length - 1), 1.9)), () => { emit('ui', 'fly', id, reduced ? 0 : ms, 0.35, false); later(ms, () => hit(id)); }));
+    const pourIn = (ids, span, ms) => ids.forEach((id, i) => later(ids.length < 2 ? 0 : span * (1 - Math.pow(1 - i / (ids.length - 1), 1.9)), () => { emit('ui', 'fly', id, reduced ? 0 : ms, 0.35); later(ms, () => hit(id)); }));
     const jump = () => {
       heat(0.4); foe(1); say(SAY.wait, 620); pet('pose', 'walkb', 1); pet('sq', -0.12);
       later(BEAT.breath * 0.6, () => { pet('pose', 'walkq', 1); pet('sq', 0); });
-      later(BEAT.breath, () => { heat(1); emit('ui', 'fly', li, reduced ? 0 : BEAT.leap, 0.5, true); later(BEAT.leap, () => { hit(li, true); pourIn(B, BEAT.rest[0], BEAT.rest[1]); }); });
+      later(BEAT.breath, () => { heat(1); emit('ui', 'fly', li, reduced ? 0 : BEAT.leap, 0.5); later(BEAT.leap, () => { hit(li, true); pourIn(B, BEAT.rest[0], BEAT.rest[1]); }); });
     };
     const hold = BEAT.hold[0] + (BEAT.hold[1] - BEAT.hold[0]) * (kind === 'first' ? 0 : sure ? 0.2 : tense);
     later(hold, () => {
@@ -271,7 +271,7 @@ function createFlow(o) {
     for (let i = 0; i < L; i++) later(i * 34 + w, () => {
       emit('die', 'kick', 1.2); feel('tick'); if (--k) return;
       emit('die', 'luck', 0, { burn: true, ms: 600 }); heat(0.2); foe(0.8); emit('win', 'leave'); hand(HINT.taunt[3]);
-      later(700, () => { if (st === 'wait' && !held) emit('die', 'turn', 20, { ms: 320 }); });
+      later(700, () => { if (st === 'wait' && !held) emit('die', 'turn', 0, { ms: 320 })   /* 0 就是 20 那一面，传 20 会被当成 5 */; });
       if (hand2) emit('ui', 'regrab');
     });
     return true;

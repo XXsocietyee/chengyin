@@ -83,7 +83,7 @@ test('z25 (d) 纪念卡封面加载失败依次换候选图(章封面 / 站点�
 });
 
 test('z25 (e) 开场飞越终帧至少铺满整屏:横向短路线的底图比屏矮时放大并把中心夹在图内,上下不再露黑', () => {
-  const RF = require('../../pages/play/utils/route-fly.js');
+  const RF = require('../helpers/route-fly.js');
   // 横向路线:底图 1400×700,屏 390×844
   const path = [{ x: 120, y: 350 }, { x: 700, y: 360 }, { x: 1280, y: 340 }];
   const L = { W: 1400, H: 700, path, cum: [0, 580, 1160], total: 1160, stopPts: [path[0], path[1], path[2]], first: 0 };

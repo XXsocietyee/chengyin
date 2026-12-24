@@ -84,7 +84,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
     const S = shape(q.k), a = q.size / 24; let m = 1
     if (v.pop != null && v.pop < 340) { const t = v.pop / 340; m = t < 0.6 ? 2 - 1.15 * ez(t / 0.6) : 0.85 + 0.15 * ez((t - 0.6) / 0.4) }
     c.save(); c.translate(q.x, q.y + (S.mid - 12) * a); c.scale(a * m, a * m); c.translate(-12, -S.mid)
-    c.globalAlpha = v.on ? 1 : 0.4; c.strokeStyle = col[q.k].c; c.fillStyle = col[q.k].c; c.lineWidth = 1.5; c.lineJoin = 'round'; S.trace(c); if (v.on) c.fill(); c.stroke(); c.restore()
+    const rim = skin.rim[q.k]; c.globalAlpha = v.on ? 1 : rim ? 0.7 : 0.4; c.strokeStyle = rim || col[q.k].c; c.fillStyle = col[q.k].c; c.lineWidth = 1.5; c.lineJoin = 'round'; S.trace(c); if (v.on) c.fill(); c.stroke(); c.restore()
   }
   /** V = {T, b, trail, rings, now, off:[x,y], slots:[{on,pop}], hint: 第几颗被指着, call: 球在等人点, still} */
   return function draw(V) {
@@ -100,7 +100,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
       c.save(); c.translate(x, y)
       if (i === V.hint) { c.save(); c.globalAlpha = 0.85; c.strokeStyle = col[q.k].c; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, s * 13.2, 0, TAU); c.stroke(); c.restore() }
       const kk = (1 + q.p * 0.12) * (0.6 + 0.4 * e); c.scale(kk, kk); c.globalAlpha = e
-      if (q.f > 0.25) { c.scale(m, m); c.translate(-12, -S.mid); c.fillStyle = col[q.k].c; S.trace(c); c.fill() } else { c.save(); FILL[L](c, q, S, m, col[q.k], px, e); c.restore() }
+      if (q.f > 0.25) { c.scale(m, m); c.translate(-12, -S.mid); c.fillStyle = col[q.k].c; S.trace(c); c.fill(); if (skin.rim[q.k]) { c.strokeStyle = skin.rim[q.k]; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke() } } else { c.save(); FILL[L](c, q, S, m, col[q.k], px, e); c.restore() }
       c.restore()
     })
     if (!V.still) { if (V.trail.length > 1) { c.save(); TRAIL[L](c, V.trail, skin.ink, px); c.restore() } }

@@ -27,7 +27,7 @@ test('42款真实种子：加载、结果合同、计时、保存再打开均不
       for (const [section, label] of [['random', '这副卡叫什么'], ['branch', '起点步骤 ID']]) {
         if (!source[section] || !source[section].enabled) continue;
         const gate = section === 'branch'
-          ? editorWxml.match(/<view class="cg-gcfg" wx:if="{{([^}]+)}}">\s*<view class="cg-adv-body">\s*<view class="cg-r5-sec">[^<]*分支剧情（旧设置）[^<]*<\/view>/)
+          ? editorWxml.match(/<view class="cg-gcfg" wx:if="{{([^}]+)}}">\s*<view class="cg-adv-body">\s*<view class="cg-r5-sec" wx:if="{{gameSection !== 'branch'}}">[^<]*反馈分段（本站内）[^<]*<\/view>/)
           : editorWxml.match(new RegExp('<view class="cg-gcfg" wx:if="{{([^}]+)}}">\\s*<view class="cg-adv-body">\\s*<view class="cg-cfg-label">' + label));
         assert.ok(gate, section + ' 配置面板必须存在');
         assert.equal(new Function('advanced', 'gameSection', 'r5Editor', 'return (' + gate[1] + ')')(loaded.value, game ? game.section : '', { nextDisabledReason: '暂未开放' }), true,

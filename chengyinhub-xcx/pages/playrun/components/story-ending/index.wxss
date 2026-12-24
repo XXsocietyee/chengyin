@@ -22,3 +22,4 @@
 .se__go.is-nudge { transform: translateY(-9px); }
 .se--paper .se__body { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", serif; }
 .is-cut .se__solo, .is-cut .se__p, .is-cut .se__take { transition: none; }
+.se__take.is-down .se__t { opacity: .55; }
