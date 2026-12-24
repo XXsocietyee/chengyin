@@ -31,3 +31,6 @@ PR 里写：每处冲突留了谁的、为什么；红的名单和起点对比�
 ## 开 PR 以前再取一次（12-24 05:53 加）
 - 每支都重新 fetch，`git merge-base --is-ancestor origin/dice/<支> HEAD` 不成立的再并一次。已知漏的：dice/q-stuck 446c618e（`story/quiz.js` 两处：「继续」点得比回执快时把故事摆成做完的样子；下一站的卡没出来以前不放开）、dice/q-still e16dcb23。
 - PR 正文里列每支合进去的是哪个头。
+- 交给 base 前和 dice/merge-d（#905，已含 #906）的最新头试并一次：冲突一律照它的写法留。它删了纪念卡 run-card，骰子小图搬到 `playrun/core/die-mini.js` 和 run-trio，`story-ending` 的 deps 改了一行。它已经进了 feat 就直接并 feat。
+- 测试要含 `tests/playrun` 整个目录（只跑单测和静态门不算数），红的和 feat 同一头比，只修多出来的。
+- dice/q-demo 也进这一批（66 选字示范、65 圆出屏）。
