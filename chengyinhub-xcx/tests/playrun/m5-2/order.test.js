@@ -2,7 +2,7 @@
 // 排序题的逻辑：node 直接跑。不碰画布，时间手动走。
 const assert = require('node:assert');
 const DIR = '../../../pages/playrun/components/q-order/';
-const { layout, wrap, LX } = require(DIR + 'layout.js');
+const { layout, wrap, LX, MAT } = require(DIR + 'layout.js');
 const { createModel } = require(DIR + 'model.js');
 const C = require('../../../pages/playrun/components/q-shell/contract.js');
 const F = require('../m5/fake-judge.js');
@@ -69,11 +69,12 @@ LOOKS.forEach((look) => {
     r.swipe(0.4);
     r.m.receipt({ ok: false, wrong: ['d', 'c'], seq: 1 });
     r.run(0.0165);
-    assert.deepStrictEqual([Object.keys(r.g.fault), new Set(Object.values(r.g.fault)).size, r.of('feel').filter((x) => x === 'wrong').length], [['2', '3'], 1, 1]);
+    assert.deepStrictEqual([Object.keys(r.g.fault), new Set(Object.values(r.g.fault)).size, r.of('feel').filter((x) => x === 'seam').length], [['2', '3'], 1, 1]);
     for (let i = 0; i < 400 && !r.g.over; i += 1) {
-      assert.strictEqual(r.of('settle').length, 0);
+      assert.deepStrictEqual([r.of('settle').length, r.of('feel').includes('wrong')], [0, false]);
       r.run(0.0165);
     }
+    assert.strictEqual(r.of('feel').filter((x) => x === 'wrong').length, 1, '捋到底那一刻才说「错」');
     r.run(2);
     assert.deepStrictEqual(r.of('settle'), [{ seq: 1, ok: false }]);
     assert.deepStrictEqual(r.m.order(), ['a', 'b', 'd', 'c']);
@@ -205,7 +206,7 @@ t('减弱动态：不做示范，条一直整整齐齐', () => {
   r.run(0.5);
   assert.strictEqual(r.m.at(1).y, y);
 });
-t('示范只演动作：不换位置、不交；手一碰就停', () => {
+t('示范只演动作：不换位置、不交；手一碰就停，碰过再也不演', () => {
   const r = rig('paper');
   r.run(2.5);
   r.idle(30); // 玩家半分钟没动，画面早停了
@@ -216,7 +217,7 @@ t('示范只演动作：不换位置、不交；手一碰就停', () => {
   assert.strictEqual(r.g.demo, null);
   r.m.up();
   r.run(2);
-  assert.strictEqual(r.m.demo(), true);
+  assert.strictEqual(r.m.demo(), false);
   r.run(3);
   assert.deepStrictEqual(r.m.order(), ['d', 'b', 'a', 'c']);
   assert.strictEqual(r.of('answer').length, 0);
@@ -234,6 +235,16 @@ t('来电打断：放下就是放下，不卡在手里', () => {
   r.g.s.forEach((s) => assert.strictEqual(s.y, r.lay.top + s.slot * r.lay.h));
   assert.deepStrictEqual(r.of('busy'), [true, false]);
 });
+LOOKS.forEach((look) => [false, true].forEach((reduced) => t(`${look}${reduced ? '，减弱动态：捋到底马上说演完，宠物和那句话不再等' : '：捋到底照平常等一会儿再说演完'}`, () => {
+  const r = rig(look, { reduced });
+  r.run(2.5); r.swipe(0.4); r.m.receipt({ ok: false, wrong: ['b'], seq: 1 }); r.m.up();
+  for (let i = 0; i < 600 && !r.g.over; i += 1) r.run(0.0165);
+  assert(r.g.over);
+  let n = 0;
+  while (!r.of('settle').length && n < 200) { r.run(0.0165); n += 1; }
+  const want = reduced ? 0 : { paper: 1.35, survival: 0.3, cyber: 0.55, stardust: 1.3 }[look];
+  assert(Math.abs(n * 0.0165 - want) < 0.035, `等了 ${(n * 0.0165).toFixed(2)} 秒`);
+})));
 t('减弱动态：打开就能动', () => {
   const r = rig('cyber', { reduced: true });
   r.run(0.05);
@@ -345,7 +356,7 @@ function board(look, over) {
   const run = (sec) => { for (let i = Math.round(sec / 0.045); i > 0; i -= 1) clock.adv(45); };
   const until = (f, sec) => { for (let i = Math.round(sec / 0.045); i > 0 && !f(); i -= 1) clock.adv(45); assert(f(), `等不到 ${f}`); };
   const drew = () => Array.from(WORD).some((c) => texts.includes(c));
-  return { game, g: game.model.g, L: game.layout, log, run, until, drew };
+  return { clock, game, g: game.model.g, L: game.layout, log, run, until, drew };
 }
 const PEEK = { text: WORD, at: { a: 0, b: 1, c: 2, d: 3 } };
 const MISS = { ok: false, wrong: ['b', 'a', 'c'], seq: 1 };
@@ -388,16 +399,16 @@ LOOKS.forEach((look) => t(`${look}：开场只有最上面那条露出自己那�
   b.game.receipt(MISS); b.game.setPeek(PEEK);
   b.until(() => b.g.over, 12);
 }));
-LOOKS.forEach((look) => t(`${look}：第一次错，缝先裂，字浮出来了工具才过第一道缝；判以前一个字都没画`, () => {
+LOOKS.forEach((look) => t(`${look}：第一次错，缝先裂，错位的字做好了工具才过第一道缝；判以前一个字都没画`, () => {
   const b = board(look);
   swept(b);
   const line = b.L.top + b.L.h;
   assert(b.g.waiting && b.g.front < line && !b.drew());
   b.game.receipt(MISS);
   b.game.setPeek(PEEK);
-  b.run(0.4);
+  b.run(0.18);
   assert(b.drew());
-  assert(b.g.front < line, '字还没出来就过去了');
+  assert(b.g.front < line, '字还没做好就过去了');
   assert.deepStrictEqual(Object.keys(b.g.fault), ['1', '2', '3']);
   b.until(() => b.g.over, 6);
   b.run(1.6);
@@ -494,7 +505,7 @@ LOOKS.forEach((look) => {
       if (!ok) assert.strictEqual(r.of('settle').length, 1);
     }));
   });
-  t(`${look}：只捋到一半松手，停着；五秒没动示范一下，痕迹不往前走，再捋接着走`, () => {
+  t(`${look}：只捋到一半松手，停着一动不动，再捋接着走`, () => {
     const r = rig(look);
     r.run(2.5);
     r.swipe(0.4, r.lay.top + r.lay.h * 1.5);
@@ -504,17 +515,28 @@ LOOKS.forEach((look) => {
     r.run(0.3);
     const [front, y] = [r.g.front, r.g.tool.y];
     let most = 0;
-    for (let i = 0; i < 380; i += 1) { r.run(0.0165); most = Math.max(most, r.g.tool.y - y); }
-    assert(most > 8, `没示范：${most}`);
-    assert(!r.g.over && Math.abs(r.g.front - front) < 0.5, '示范把痕迹带走了');
-    r.run(1);
-    assert(Math.abs(r.g.tool.y - y) < 0.5, '示范完没回原处');
+    for (let i = 0; i < 380; i += 1) { r.run(0.0165); most = Math.max(most, Math.abs(r.g.tool.y - y)); }
+    assert(most < 0.01, `碰过了还自己动：${most}`);
+    assert(!r.g.over && Math.abs(r.g.front - front) < 0.5, '痕迹自己往前走了');
     r.swipe(1);
     r.m.up();
     r.run(3);
     assert(r.g.over);
   });
 });
+LOOKS.forEach((look) => [false, true].forEach((reduced) => t(`${look}${reduced ? '，减弱动态' : ''}：手按着，结果晚来，放行以后一帧最多走 16，到底不比原来晚`, () => {
+  const WAS = { stardust: 479, paper: 495, survival: 396, cyber: 396 }[look]; // 改以前从结果到了数到底，毫秒，加一帧
+  [600, 900, 1600].forEach((late) => {
+    const r = rig(look, { reduced }), top = 1500 / 16.5; let sent = 0, got = 0, over = 0, most = 0, now = 0; r.run(2.5);
+    const y0 = r.g.tool.y - 8, y1 = r.lay.top + r.lay.H + 38; r.m.down([r.X, y0]);
+    for (let i = 1; i < 400 && !over; i += 1) {
+      const u = Math.min(1, i / top); r.m.drag([r.X, y0 + (y1 - y0) * (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2)]);
+      if (!sent && r.of('answer').length) sent = now; if (sent && !got && now - sent >= late) { r.m.receipt({ ok: false, wrong: ['b'], seq: 1 }); got = now; }
+      const was = r.g.tool.y; r.run(0.0165); now += 16.5; if (r.g.over) over = now; else most = Math.max(most, Math.abs(r.g.tool.y - was));
+    }
+    assert(over, '没到底'); assert(most <= 16, `一帧跳了 ${most}`); assert(over - got <= WAS, `晚 ${late}：${over - got} 才到底`);
+  });
+})));
 [true, false].forEach((early) => t(`手一直按着等在缝前，${early ? '结果先到、错位的字晚半秒' : '字早备好、结果晚半秒'}：放行以后慢慢跟上手，一帧不跳`, () => {
   let ready = !early;
   const none = () => {};
@@ -532,6 +554,33 @@ LOOKS.forEach((look) => {
   assert(r.g.tool.y - from > 150, `没跟上手：${r.g.tool.y - from}`);
   assert(most < (r.g.tool.y - from) * 0.3, `一帧跳了 ${most}`);
 }));
+// 网页 kinds/order/kind.js：工具一路跟着手，走过一道缝裂一道，前沿到底那一刻才说「错」。同一只手，两边差不能超过两帧
+LOOKS.forEach((look) => t(`${look}：第一次答错，「错」和网页同一刻，都从捋到底算，差不过两帧`, () => {
+  const b = board(look), F = 1 / 60, { L, g } = b, q = MAT[look], m = b.game.model;
+  b.until(() => g.ph === 'play' && !g.clr, 6); b.run(0.5);
+  const y0 = g.tool.y - 8, y1 = L.top + L.H + 38, hand = (u) => y0 + (y1 - y0) * (u < 0.5 ? 2 * u * u : 1 - Math.pow(2 - 2 * u, 2) / 2);
+  const web = { y: g.tool.y, front: L.top - 10, past: {}, at: 0 }, rest = g.tool.y;
+  const sag = (T) => Object.values(web.past).reduce((n, f) => { const a = Math.min(1, (T - f) / (look === 'survival' ? 0.1 : look === 'cyber' ? 0.08 : 0.9)); return n + q.gap * a * (look === 'survival' ? 1 : a * (2 - a)); }, 0);
+  assert(m.down([LX + L.cx, y0])); let mine = 0, asked = false;
+  for (let i = 1; i <= 240 && !(mine && web.at); i += 1) {
+    const T = i * F, y = hand(Math.min(1, T / 1.5)), end = L.top + L.H + 8 + sag(T);
+    m.drag([LX + L.cx, y]); b.game.kick(); b.clock.adv(1000 / 60);
+    if (!asked && b.log.some((x) => x[0] === 'answer')) { asked = true; b.game.receipt(MISS); b.game.setPeek(PEEK); }
+    if (!mine && b.log.some((x) => x[0] === 'feel' && x[1] === 'wrong')) mine = T;
+    if (web.at) continue;
+    web.y = Math.max(rest, Math.min(end, y + (rest - y0) * Math.exp(-6 * T)));
+    let nf = Math.min(web.y, web.front + q.vmax * F); if (web.y >= end - 1 && nf > end - 1) nf = end + 2;
+    for (let k = 1; k < L.n; k += 1) if (web.front < L.top + k * L.h && nf >= L.top + k * L.h) web.past[k] = T;
+    web.front = nf; if (nf > end) web.at = T;
+  }
+  assert(mine && web.at && Math.abs(mine - web.at) <= 2.01 * F, `网页 ${Math.round(web.at * 1000)}，小程序 ${Math.round(mine * 1000)}`);
+  assert.deepStrictEqual([b.log.filter((x) => x[1] === 'wrong').length, b.log.filter((x) => x[1] === 'seam').length], [1, 1]);
+}));
+t('裂开以后没捋完就去挪条：从挪的那一刻说「错」，只说一次', () => {
+  const r = rig('paper'); r.run(2.5); r.swipe(0.4, r.lay.top + r.lay.h * 0.9); r.m.up(); r.m.receipt({ ok: false, wrong: ['b'], seq: 1 }); r.run(0.0165);
+  assert(!r.of('feel').includes('wrong')); r.m.down([100, r.lay.top + r.lay.h * 2.6]); r.m.up(); r.run(1);
+  assert.deepStrictEqual([r.of('feel').filter((x) => x === 'wrong').length, r.of('settle').length], [1, 1]);
+});
 LOOKS.forEach((look) => t(`${look}：痕迹散了马上示范，工具照样走回去，不停在半空`, () => {
   const b = board(look);
   b.until(() => b.g.ph === 'play' && !b.g.clr, 6);
@@ -539,7 +588,7 @@ LOOKS.forEach((look) => t(`${look}：痕迹散了马上示范，工具照样走�
   tool.y = home + 200; tool.vy = 0;
   assert.strictEqual(b.game.model.demo(), true); b.game.kick(); b.run(1);
   assert(b.g.demo && Math.abs(tool.y - home) < 20, `示范到一半工具还在 ${tool.y - home}`);
-  b.run(3); b.g.moved = true; tool.y += 60;
-  assert.strictEqual(b.game.model.demo(), false, '工具自己演的，要等它回到位');
+  b.run(3);
+  assert.strictEqual(b.game.model.demo(), false, '进场自己蹭一下算一次，加这次两次，不再演');
 }));
 console.log(done.map((n) => `✓ ${n}`).join('\n') + `\n${done.length} 项全过`);

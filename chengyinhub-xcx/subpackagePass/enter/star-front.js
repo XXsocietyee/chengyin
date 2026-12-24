@@ -152,7 +152,8 @@ async function front(o) {
     let g = GRADE[0]
     const small = {}, IA = { f: new Float64Array(NX), b: new Float64Array(NX) }, IB = { f: new Float64Array(NX), b: new Float64Array(NX) }
     const fbo = (q) => small[q] || (small[q] = G.target(Math.round(CW * q), Math.round(CH * q)))
-    const eye = (s, I) => { const c = L.cam(s, W, H, at.CY), k = sm(1600, 2800, s), a = c.inc * RD; L.blend(inv, c.X, I); return { c, M: L.turn(c), mx: mix(at.CX, at.LX, k), my: mix(at.CY, at.LY, k), si: Math.sin(a), ci: Math.cos(a), ca: Math.cos(-c.az * RD), sa: Math.sin(-c.az * RD), I, sky: L.skyOf(c.R), x: 0, y: 0, k: 0, l: 0, ang: 0 } }
+    let more = 0   // 等故事页的时候盘接着转，转过的不收回：到交接那一格盘已经看不见了
+    const eye = (s, I) => { const c = L.cam(s, W, H, at.CY); c.spin += more; const k = sm(1600, 2800, s), a = c.inc * RD; L.blend(inv, c.X, I); return { c, M: L.turn(c), mx: mix(at.CX, at.LX, k), my: mix(at.CY, at.LY, k), si: Math.sin(a), ci: Math.cos(a), ca: Math.cos(-c.az * RD), sa: Math.sin(-c.az * RD), I, sky: L.skyOf(c.R), x: 0, y: 0, k: 0, l: 0, ang: 0 } }
     /** 一个方向此刻落在屏幕哪儿 */
     const put = (C, x, y, z) => { const M = C.M, d = M[6] * x + M[7] * y + M[8] * z; if (d > -0.05) return false; C.x = C.mx + C.c.F * (M[0] * x + M[1] * y + M[2] * z) / -d; C.y = C.my - C.c.F * (M[3] * x + M[4] * y + M[5] * z) / -d; return true }
     const star = (C, i) => { const x = far[i] * C.ca - far[i + 1] * C.sa, q = far[i] * C.sa + far[i + 1] * C.ca, y = q * C.ci + far[i + 2] * C.si, z = -q * C.si + far[i + 2] * C.ci, l = Math.sqrt(x * x + y * y) || 1e-6, b = L.seek(C.I, Math.atan2(l, z)), k = Math.sin(b) / l; C.k = sm(0, 0.16, 1 - b / C.sky); return put(C, x * k, y * k, Math.cos(b)) }
@@ -193,7 +194,8 @@ async function front(o) {
       G.full(P.hole)
     }
     return {
-      draw(t) {
+      draw(t, now, idle) {
+        more = (idle || 0) / 1000 * 3.4
         const s = clamp(t, 0, HAND), A = eye(s, IA), q = g.q[s < 1300 ? 0 : 1], f = q === 1 ? null : fbo(q)
         if (f) { gl.bindFramebuffer(gl.FRAMEBUFFER, f.f); gl.viewport(0, 0, f.w, f.h); gl.disable(gl.BLEND); hole(s, A); gl.bindFramebuffer(gl.FRAMEBUFFER, null) }
         gl.viewport(0, 0, CW, CH); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT)

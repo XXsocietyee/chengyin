@@ -34,10 +34,11 @@ t('选择：错一次，那句话从 reply 来；再答对，读的也是 reply'
 t('选择：主题定样子，星尘和末世是句号', () => ['stardust', 'survival'].forEach((look) => { const P = page('qa', {}, look); eq(P.s.data.kind, 'choice-dot'); P.row('一串脚印'); P.back({ tries: 1, done: true, reply: REPLY }); end(P, 'choice-dot'); eq(P.done[0].first, true); }));
 t('选字：先逐项判，判对了整份走 side，回来才读那句话', () => {
   const P = page('hangman'); eq([P.s.data.kind, P.s.data.q.q, P.s.data.q.step], ['spell', '第三样叫什么：□□', true]); P.row('脚'); P.row('船'); eq(P.of('check').map((x) => x.payload), [{ stop: 0, payload: { text: '脚船' } }]); P.check('脚印'); eq([P.s.data.phase, P.s.data.receipt.wrong], ['wrong', ['1']]); P.clk.go(900);
-  P.row('脚'); P.row('印'); P.check('脚印'); eq(P.s.data.phase, 'right'); eq(P.of('side').map((x) => x.payload), [{ slots: { 0: '脚', 1: '印' } }]); P.clk.go(900); eq([P.txt('qs__p'), P.txt('qs__go')], ['', '']);      // 整份还没成：不出「继续」，也不编一句
+  P.row('脚'); P.row('印'); P.check('脚印'); eq(P.s.data.phase, 'right'); eq(P.of('side').map((x) => x.payload), [{ slots: { 0: '脚', 1: '印' } }]); P.clk.go(900); eq([P.txt('qs__p'), P.txt('qs__go')], ['', '继续']);      // 整份还没成：「继续」先给着，按了等它；不编一句
   P.back({ tries: 1, done: true, reply: REPLY }); end(P, 'spell'); eq(P.done[0].first, false);
 });
 t('剧情：选一句，交的是 side；done 以后读 reply', () => { const P = page('branch'); eq([P.s.data.kind, P.s.data.q.body], ['story', '第三样叫墨点盖住了。']); P.row('蹲下来问'); eq(P.of('side').map((x) => x.payload), [{ index: 1, optionId: 'b' }]); P.back({ tries: 1, done: true, reply: REPLY }); end(P, 'story'); });
-t('side 没交上：再交一次，逐字节一样', () => { const P = page('qa'); P.row('一盏灯'); P.lost(); eq(P.s.data.phase, 'off'); P.s.onRetry(); const a = P.of('side'); eq(a.length, 2); eq(JSON.stringify(a[0]), JSON.stringify(a[1])); });
+t('side 没交上：再交一次，逐字节一样', () => { const P = page('qa'); P.row('一盏灯'); P.lost(); eq(P.s.data.phase, 'judging'); P.clk.go(900); eq(P.of('side').length, 2);      // 同一个 seq，服务器只算一次：自己先再来一回
+  P.lost(); eq(P.s.data.phase, 'off'); P.s.onRetry(); const a = P.of('side'); eq(a.length, 3); eq(JSON.stringify(a[0]), JSON.stringify(a[1])); eq(JSON.stringify(a[0]), JSON.stringify(a[2])); });
 t('重进做完的支线：三种都不用再答', () => ['qa', 'hangman'].forEach((k) => { const P = page(k, { tries: 1, done: true, reply: REPLY }); P.clk.go(1700); eq([P.txt('qs__p'), P.of('side').length], [REPLY, 0], k); }));
 console.log(n + ' 项全过'); process.exit(0);

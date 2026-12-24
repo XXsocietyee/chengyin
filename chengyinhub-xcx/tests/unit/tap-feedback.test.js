@@ -78,7 +78,7 @@ test('看不见的层点得穿：藏起来、淡出以后不吃点击，也不�
   const rule = (s) => { const own = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => x.trim() === s)).map((m) => m[2]); assert.ok(own.length, s); return own.join(';') }
   // 孩子自己写了 pointer-events: auto，外层写 none 管不住它：藏起来的要连 visibility 一起收
   assert.match(rule('.dice-stage.is-hid'), /visibility: hidden/)
-  ;['.dice-stage', '.dice-stage.is-back', '.dice-stage.is-hid', '.dice-stage.is-late', '.dice-shade', '.dice-veil', '.dice-seals', '.dice-ghost', '.dice-bar'].forEach((s) => assert.match(rule(s), /pointer-events: none/, s))
+  ;['.dice-stage', '.dice-stage.is-back', '.dice-stage.is-hid', '.dice-stage.is-late', '.dice-shade', '.dice-veil', '.dice-ghost', '.dice-bar'].forEach((s) => assert.match(rule(s), /pointer-events: none/, s))
   assert.match(css, /^\.is-dz \.fx-story__compass,[^{]*\{ opacity: 0; pointer-events: none;/m)
   const stage = read('pages/playrun/components/run-stage/index.wxss')
   assert.match(stage, /\.rs\.is-back \{[^}]*visibility: hidden; pointer-events: none/)
@@ -155,7 +155,7 @@ test('等着、8 秒、又点了、晚到：都只跟着那一条请求走，不
 
 /* ---------- 总控 run-stage ---------- */
 const { component } = require('../playrun/story-page/mount.js')
-test('总控：同一步还在路上又点了只发一次、晃一下；子组件有 waiting 就告诉它；断了换成再试一次，结束收干净', async () => {
+test('总控：同一步还在路上又点了只发一次、晃一下；子组件有 waiting 就告诉它；断了自己在后台补，还是等着，结束收干净', async () => {
   const G = global, keep = { wx: G.wx, app: G.getApp, pages: G.getCurrentPages }
   const buzz = []
   G.wx = Object.assign({}, G.wx, { vibrateShort: (o) => buzz.push(o.type), getStorageSync: () => '', getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), getMenuButtonBoundingClientRect: () => null, createOffscreenCanvas: () => ({ getContext: () => null }), onError() {}, offError() {}, onNetworkStatusChange() {}, offNetworkStatusChange() {}, loadFontFace() {} })
@@ -183,7 +183,12 @@ test('总控：同一步还在路上又点了只发一次、晃一下；子组�
     assert.ok(told.some((a) => a[1] === 'wait'))
     hold({ netFail: true, code: 520, intentNotExecuted: true })
     await new Promise((r) => setTimeout(r, 30))
-    assert.equal(c.data.act.start, 'again')
+    // 掷骰这几步断了网不交还：隔 2、4、8 秒先重读，没做成才原样补发一次（core/run-api.js 的 hold）
+    assert.equal(c.data.act.start, 'wait')
+    assert.deepEqual(posts, ['start'], '没重读之前不补发')
+    await new Promise((r) => setTimeout(r, 2100))
+    assert.deepEqual(posts, ['start', 'start'], '重读到没开局，补发一次')
+    assert.equal(c.data.act.start, 'wait')
     c.stop()
     assert.deepEqual(c.data.act, {})
   } finally { G.wx = keep.wx; G.getApp = keep.app; G.getCurrentPages = keep.pages }

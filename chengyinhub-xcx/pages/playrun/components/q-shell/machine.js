@@ -4,9 +4,10 @@
 //
 // ph：closed 关着 | enter 进场 | play 能动 | judging 在等 | wrong 这次错了 | right 整题对了 | off 没交上 | read 读回复 | fly 飞回故事 | done 结束
 const C = require('./contract.js');
+const { Wait, QUIET, AGAIN } = require('./wait.js');
 
 const T = {
-  wait: 400,        // 等多久才显出在等
+  wait: 400,        // 等多久才显出在等。开着掷骰的照 wait.js 的 0.6 秒
   giveup: 8000,     // 等多久算没交上，回到能动
   again: [1500, 3000, 6000, 12000],   // 整份补交没成，隔多久悄悄再交
   loose: 700,       // 接不住的那一次答错了，隔多久说话
@@ -42,6 +43,8 @@ function Machine(opt) {
   let queue = [];                    // 连线：排队的那几对
   let last = null;                   // 没交上的那一次。逐项判的可能服务器已经判过，要先原样再发
   let held = null;                   // 上一次还没着落、玩家又做了新的：先放着
+  const sending = Wait(), leaving = Wait(), asking = Wait();   // 交出去的那一次；按了「继续」等整份补交；点了「提示」等那句话
+  let want = false;                  // 按过「继续」，还走不了：回来了自己走
   let fin = null;                    // 逐项判全对以后的整份补交 {detail, action, at, n, next, ok}
   let wrongs = 0, hinted = false, missed = false;
   let msg = '', bad = false, reply = '', out = {}, hold = false, phAt = 0, coolUntil = 0, instant = false, loose = false, step = null, tried = null, told = false;
@@ -56,6 +59,7 @@ function Machine(opt) {
   const isStepMatch = () => !!data && data.kind === 'match' && data.step;
 
   function reset() {
+    [sending, leaving, asking].forEach((w) => w.back()); want = false;
     sent = null; queue = []; last = null; held = null; fin = null; wrongs = 0; hinted = false; missed = false; msg = ''; bad = false; reply = ''; out = {}; hold = false; instant = false; loose = false; step = null; tried = null; told = false; raw = null; rec = null; timeUp = false; over = false; retryAt = 0;
   }
 
@@ -115,6 +119,7 @@ function Machine(opt) {
     if (!d && !storyOver) { x = keep; return; }                   // 这一站的下一个玩法之类，外壳不接，也不拆正在演的
     if (d && keyOf(k2, d, y.stop) !== key) { open(retryAt ? Object.assign({}, y, { noEntry: true }) : y, now); delete x.noEntry; return; }   // 重新开的一局不再演进场
     const r = C.receipt(k2, d || data, ext()), old = kit, was = raw, seen = data.hints.length; kit = k2; raw = r;
+    if (d && d.hints.length !== seen || keep.hintOn !== y.hintOn) asking.back();
     const nextStep = isStory() && (storyOver || (d && d.stepId !== data.stepId));
     if (d) {
       if (d.hints.length > seen && ph !== 'read' && ph !== 'right') { say(d.hints[d.hints.length - 1]); hinted = true; }
@@ -132,7 +137,7 @@ function Machine(opt) {
     if (data.step && r.seq > was.seq && blank()) { restarted(r); return; }
     if (ph === 'read' || ph === 'right') {
       if (r.text && r.all) reply = r.text;
-      if (fin && !fin.ok) { if (passed(k2)) fin.ok = true; else if (r.fail > was.fail && fin.at != null) later(); }
+      if (fin && !fin.ok) { if (passed(k2)) { fin.ok = true; leaving.back(); if (want) next(); } else if (r.fail > was.fail && fin.at != null) later(); }
       return;
     }
     // 判了没有：seq 涨了；没有 seq 的（逐字猜词、剧情）看过没过、看 version、看走到下一步
@@ -178,7 +183,7 @@ function Machine(opt) {
   }
   function fire() {
     if (!sent || sent.at != null || ((sent.via === 'kit' || told) && now < coolUntil)) return;   // 冷却里先收着，时间到了再发；逐项判只有服务器叫等才等
-    sent.at = now; told = false; post(sent);
+    sent.at = now; told = false; sending.start(now); post(sent);
   }
   function post(s) {
     if (s.via === 'check') emit('act', { type: 'check', payload: Object.assign(C.slot(ext()), { payload: s.payload }) });
@@ -209,20 +214,20 @@ function Machine(opt) {
   }
   /** 判对的全拿掉了：题组件重开一次，从头做。给它的 seq 不动，不会当成又错一次 */
   function restarted(r) {
-    sent = null; last = null; held = null; queue = []; step = null; tried = null; msg = ''; reply = ''; mem.rest = 0;
+    sending.back(); sent = null; last = null; held = null; queue = []; step = null; tried = null; msg = ''; reply = ''; mem.rest = 0;
     rec = Object.assign({}, r, { seq: rec.seq, fail: rec.fail, ok: false, all: false, wrong: null }); go('play'); emit('pet', { m: 'gone' }); emit('redo', { fresh: true });
   }
-  const unsent = () => { sent = null; last = null; held = null; queue = []; rec = Object.assign({}, rec, { fail: rec.fail + 1 }); };
+  const unsent = () => { sending.back(); sent = null; last = null; held = null; queue = []; rec = Object.assign({}, rec, { fail: rec.fail + 1 }); };
 
   /* ---------- 收了：时间到、次数用完、这一局结束 ---------- */
   function shut() {
-    sent = null; last = null; held = null; queue = []; over = true; overAt = now; msg = ''; reply = C.closing(kit, timeUp, raw.text); emit('pet', { m: 'gone' }); go('read');
+    sending.back(); asking.back(); sent = null; last = null; held = null; queue = []; over = true; overAt = now; msg = ''; reply = C.closing(kit, timeUp, raw.text); emit('pet', { m: 'gone' }); go('read');
   }
   const canRetry = () => !!kit && !!kit.terminal && kit.canRetry === true;
 
   /* ---------- 回来了 ---------- */
   function verdict(v, r) {
-    const h = held, late = !sent || loose; sent = null; last = null; held = null;
+    const h = held, late = !sent || loose; sending.back(); sent = null; last = null; held = null;
     if (v.ok && !v.all) {                                          // 这一步对了，接着做
       mark(v, r); step = null; go('play'); flush(); return;
     }
@@ -233,24 +238,27 @@ function Machine(opt) {
     const s = h && !r.over && C.submit(data, h); if (s) { send(s, undefined, h); return; }
     mark(v, r);
     if (!data.step && r.cool > 0) { coolUntil = now + r.cool * 1000; cool[key] = coolUntil; }
-    reply = v.text || ''; loose = late && LOOSE.indexOf(data.kind) >= 0; go('wrong'); if (loose && data.kind === 'choice') emit('redo'); emit('pet', { m: 'bad', nth: wrongs });   // 竹简重开会把坏掉的那一项摆出来；排序重开会丢掉排到一半的顺序，不重开
+    reply = v.text || ''; loose = late && LOOSE.indexOf(data.kind) >= 0; go('wrong'); if (loose && data.kind === 'choice') emit('redo'); emit('pet', { m: 'bad', nth: wrongs }); if (loose) emit('hurt');   // 题组件接不住这一次，不会自己报「错」，外壳马上替它报。竹简重开会把坏掉的那一项摆出来；排序重开会丢掉排到一半的顺序，不重开
    
     if (v.over || r.over) queue = [];
     flush();
   }
   function mark(v, r) { rec = Object.assign({}, r, { seq: Math.max(rec.seq + 1, r.seq), fail: rec.fail, ok: !!v.ok, all: !!v.all, wrong: v.ok ? null : v.wrong }); }
   function flush() { while (queue.length && !sent) { const q = queue.shift(), s = C.submit(data, { pairs: [q] }); if (s) send(s, q); } }
-  function failed(text) {
+  function failed(text, slow) {
     if (!sent) return;                                            // 不是我们在等的那一次
-    const no = !text && (sent.via === 'check' || x.stop === 0) ? C.refusal(x.checkErr, x.checkWait) : { do: 'lost' };
+    const step1 = sent.via === 'check' || x.stop === 0, no = !text && !slow && step1 ? C.refusal(x.checkErr, x.checkWait) : { do: 'lost' };
     if (no.do === 'wait' && sent.again) { mem.rest = now + no.wait * 1000; unsent(); go('play'); return; }                  // 还不能重来：按钮上数着秒，到点能按，手里这道照样能做
+    if (no.do === 'wait' || no.do === 'later') sending.back();
     if (no.do === 'wait') { sent.at = null; told = true; coolUntil = now + no.wait * 1000; cool[key] = coolUntil; return; }   // 服务器说冷却没过：等够秒数自己再发，不算没交上
     if (no.do === 'later') { sent.at = null; told = true; coolUntil = now + T.later; return; }
     if (no.do === 'ended') { mem.ended = true; unsent(); shut(); return; }
     if (no.do === 'whole' && data.step) { whole(); return; }
     if (no.do === 'say') { unsent(); say(no.text, true); go('play'); return; }
     if (sent.again) { unsent(); go('play'); return; }
-    last = text ? null : sent; sent = null; queue = []; held = null;
+    // 没发出去：服务器认同一次的才自己再发。逐项判、支线靠 seq；整份交要页面说手里还是原来那一份、同一个编号（x.same 对上这一次的 failureSeq）
+    if (x.dice && !text && !slow && sending.lost(now, step1 || (x.same != null && x.same === num(kit.failureSeq)))) { sent.at = null; told = true; coolUntil = now + AGAIN; return; }
+    sending.back(); last = text ? null : sent; sent = null; queue = []; held = null;
     rec = Object.assign({}, rec, { fail: rec.fail + 1 });
     if (text) { say(text); go('play'); } else { msg = ''; go('off'); }
   }
@@ -272,11 +280,16 @@ function Machine(opt) {
     if (rec.ok || rec.all) return;
     if (ph === 'wrong') { if (raw.over) { shut(); return; } say(reply, true); go('play'); } else if (ph === 'judging' && !msg) say(reply, true);
   }
-  function read() { go('read'); msg = ''; emit('pet', { m: 'good', first: !missed && !hinted }); }
+  function read() { asking.back(); go('read'); msg = ''; emit('pet', { m: 'good', first: !missed && !hinted }); }
   /** 「继续」 */
   function next(t) {
     if (t != null) now = t;
-    if (ph !== 'read' || !ready()) return false;
+    if (ph !== 'read') return false;
+    if (!ready()) {
+      if (!x.dice || over) return false;
+      if (!want) { want = true; leaving.start(now); } else if (leaving.late(now) && fin.at == null) { leaving.back(); leaving.start(now); fin.at = now; post(fin); }   // 等久了，按钮上写着「再交一次」
+      return true;
+    }
     if (over && canRetry()) { retryAt = now; emit('act', { type: 'kitaction', payload: { type: kit.type, action: 'retry', detail: {} } }); return true; }   // 旧面板的「重新开始本次玩法」
     const d = { kind: data.kind, first: rec.all && !missed && !hinted, text: reply, image: out.image || '' };
     if (out.said !== undefined) d.said = out.said;
@@ -291,29 +304,31 @@ function Machine(opt) {
   function touch(t) { if (t != null) now = t; if (ph === 'play' && msg) say(''); }
   function onStep(s, t) { if (t != null) now = t; step = s || null; }
   /** 要提示。文字由页面放进 data.hints 再回来 */
-  function hint(t) { if (t != null) now = t; if (!data || ph === 'read' || ph === 'right') return; const h = data.hints; if (h.length) say(h[h.length - 1]); emit('act', { type: 'hint', payload: {} }); }
+  function hint(t) { if (t != null) now = t; if (!data || ph === 'read' || ph === 'right') return; const h = data.hints; if (h.length) say(h[h.length - 1]); if (x.dice) { if (asking.on()) return; asking.start(now); } emit('act', { type: 'hint', payload: {} }); }
 
   function tick(t) {
     if (t != null) now = Math.max(now, t);
     if (fin && !fin.ok) { if (fin.at == null ? now >= fin.next : now - fin.at >= T.giveup) { if (fin.at == null) { fin.at = now; post(fin); } else later(); } }
+    if (asking.late(now)) asking.back();
     if (retryAt && now - retryAt >= T.giveup) retryAt = 0;
     // 已经发出去的那一次等它回来再说：时间没到就交了，服务器照收
     if (mem.end && now >= mem.end && (ph === 'play' || ph === 'off' || (ph === 'judging' && (!sent || sent.at == null)))) { timeUp = true; shut(); return; }
     if (ph === 'judging') {
       fire();
-      if (sent && sent.at != null && now - sent.at >= T.giveup) failed();
+      if (sent && (x.dice ? sending.late(now) : sent.at != null && now - sent.at >= T.giveup)) failed('', x.dice);
     } else if (ph === 'wrong') { if (instant || now - phAt >= (hold ? T.holdMax : loose ? T.loose : T.wrongMax)) settle({ seq: rec.seq }); } else if (ph === 'right') { if (now - phAt >= (instant ? T.instant : hold ? T.holdMax : T.rightMax)) settle({ seq: rec.seq }); } else if (ph === 'fly') { if (now - phAt >= T.fly) go('done'); }
   }
   /** 下一次该叫 tick 的时刻；没有就是 0 */
   function due() {
     const beat = (end) => now + (((end - now) % 1000) || 1000);     // 数秒：下一次变数的时刻
-    const L = [fin && !fin.ok ? (fin.at == null ? fin.next : fin.at + T.giveup) : 0, mine()];
+    const L = [fin && !fin.ok ? (fin.at == null ? fin.next : fin.at + T.giveup) : 0, mine(), leaving.due(now), asking.due(now)];
     if (over) L.push(retryAt ? retryAt + T.giveup : ready() ? 0 : overAt + stay());
     else if (ph !== 'enter' && secs() != null) { if (secs() > 0) L.push(beat(mem.end)); else if (ph === 'play' || ph === 'off') L.push(now); }
     if (mem.rest > now && canAgain()) L.push(beat(mem.rest));
     const at = L.filter(Boolean); return at.length ? Math.min(...at) : 0;
   }
   function mine() {
+    if (ph === 'judging' && sent && x.dice && sending.on()) { const t = sending.due(now) || now; return sent.at == null ? Math.min(coolUntil, t) : t; }
     if (ph === 'judging' && sent) return sent.at == null ? coolUntil : now - sent.at < T.wait ? sent.at + T.wait : sent.at + T.giveup;
     if (ph === 'wrong') return instant ? now + 1 : phAt + (hold ? T.holdMax : loose ? T.loose : T.wrongMax);
     if (ph === 'right') return phAt + (instant ? T.instant : hold ? T.holdMax : T.rightMax);
@@ -326,9 +341,9 @@ function Machine(opt) {
     return {
       ph, open: ph !== 'closed' && ph !== 'done', kind: data ? data.kind : '', data, phase: sent && sent.again ? 'play' : CHILD[ph], receipt: rec,
       msg: ph === 'read' || ph === 'fly' ? '' : msg, bad,
-      wait: ph === 'judging' && !!sent && (sent.at == null || now - sent.at >= T.wait),
-      reply: ph === 'read' || ph === 'fly' ? reply : '', off: ph === 'off', first: !missed && !hinted, step, over, secs: secs(), btn: over && canRetry() ? '重新来过' : '继续', redo: !data || !canAgain() ? '' : mem.rest > now ? Math.ceil((mem.rest - now) / 1000) + ' 秒后重试' : '重新来过', redoOff: mem.rest > now,
-      image: out.image || '', at: out.at || null, said: out.said || null, wrongs, instant, again: ph === 'off' && last ? last.detail || {} : null, ready: ready(), idle: (ph === 'play' || ph === 'off') && !hold,
+      wait: ph === 'judging' && !!sent && (x.dice ? sending.quiet(now, QUIET) || (sent.at == null && !sending.on()) : sent.at == null || now - sent.at >= T.wait),
+      reply: ph === 'read' || ph === 'fly' ? reply : '', off: ph === 'off', first: !missed && !hinted, step, over, secs: secs(), btn: over && canRetry() ? '重新来过' : want && leaving.late(now) ? '再交一次' : '继续', want, wantSlow: want && leaving.quiet(now), ask: asking.on(), askSlow: asking.quiet(now), redo: !data || !canAgain() ? '' : mem.rest > now ? Math.ceil((mem.rest - now) / 1000) + ' 秒后重试' : '重新来过', redoOff: mem.rest > now,
+      image: out.image || '', at: out.at || null, said: out.said || null, wrongs, instant, again: ph === 'off' && last ? last.detail || {} : null, ready: ready() || (!!x.dice && !over), idle: (ph === 'play' || ph === 'off') && !hold,
     };
   }
   const drain = () => { const f = fx; fx = []; return f; };

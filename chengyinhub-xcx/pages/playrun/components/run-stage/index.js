@@ -5,7 +5,6 @@ const { skin, skinVars } = require('../../skins/index.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
 const { cachedWindowInfo, resolveMenuChrome } = require('../../../../utils/nav-safe-area.js');
 const { loadFonts } = require('../../core/fonts.js');
-const { createQuake } = require('../../core/quake.js');
 const flow = require('./engine/flow.js');
 const wire = require('./engine/wire.js');
 const talk = require('./engine/chat.js');
@@ -33,8 +32,10 @@ Component({
     pet: { type: String, value: 'peng' }, // 玩家现在选中的；开局以后以 run.pet 为准
     remote: { type: Boolean, value: false }, // 这一页拿不到画布，要画布的几步送到普通页面演
     page: { type: Object, value: null }, // 故事页手里的资料，见 HOOK.md
+    noteTop: { type: String, value: '' }, // 提示条的 top，故事页的顶栏在它上面；不给就贴着状态栏下面
+    netOff: { type: Boolean, value: false }, // 故事页自己已经挂着「网络断了」，这里的就不叠
   },
-  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, gone: false, under: false, over: '', quake: '', still: null, notice: null, top: 0, kept: false, back: false, act: {} },
+  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, gone: false, under: false, over: '', still: null, notice: null, top: 0, kept: false, back: false, act: {} },
   observers: {
     'look, pal'(look, pal) { this.setData({ vars: skinVars(look, pal) }); },
     page() { if (this._s) this._paint(); },
@@ -83,6 +84,8 @@ Component({
       loadFonts(this.data.look);
       this._go({ type: 'begin' });
     },
+    // 服务器回了话就是通了：微信没说「连上了」，断网那条也自己收
+    heard() { if (this._cut()) this._go({ type: 'online' }); },
     tell(name, payload) {
       if (!this._s || (name === 'back' && this.data.d['run-pet-mode'] && this._call('run-pet-mode', 'chatFold'))) return; // 正打着字：先收输入框，再按才离开
       this._go({ type: 'page', name, payload });
@@ -110,13 +113,13 @@ Component({
       this._v = null;
       this._seen = null;
       this._sent = null;
+      this._noted = false;
       this._hush = false;
       if (this._dim) this._dim.free();
       this._dim = null;
-      if (this._quake) this._quake.free();
       act.drop(this);
       this._told = null;
-      if (this._live) this.setData({ act: {}, d: {}, run: null, still: null, notice: null, under: false, over: '', quake: '' });
+      if (this._live) this.setData({ act: {}, d: {}, run: null, still: null, notice: null, under: false, over: '' });
     },
 
     /* ---------- 流程 ---------- */
@@ -240,6 +243,8 @@ Component({
       const v = this._v;
       const now = { scene: v.scene, step: v.step, kind: v.kind, focus: v.focus, canvas: v.canvas, pet: v.pet };
       if (!same(now, this._sent)) { this._sent = now; this.triggerEvent('view', now); }
+      const on = !!v.notice; // 自己的提示条在不在：故事页同一处的路线提示要让
+      if (on !== !!this._noted) { this._noted = on; this.triggerEvent('page', { type: 'note', payload: { on } }); }
     },
 
     /* ---------- 钟 ---------- */
@@ -268,11 +273,18 @@ Component({
         const part = m && this._v && this._v.parts.find((p) => p.name === m[1]);
         if (part) this._go({ type: 'broken', part: part.name });
       };
-      this._net = (r) => { if (r.isConnected && this._s) this._go({ type: 'online' }); };
+      this._net = (r) => {
+        clearTimeout(this._netT);
+        if (!r.isConnected || !this._s) return;
+        this._go({ type: 'online' });
+        this._netT = setTimeout(() => { if (this._cut()) this._go({ type: 'online' }); }, 700); // 刚连上那一下常常还不通
+      };
       wx.onError(this._err);
       wx.onNetworkStatusChange(this._net);
     },
+    _cut() { const n = this._s && this._s.notice; return !!n && (n.why === 'net' || n.why === 'slow'); },
     _deaf() {
+      clearTimeout(this._netT);
       wx.offError(this._err);
       wx.offNetworkStatusChange(this._net);
     },
@@ -307,16 +319,15 @@ Component({
     },
     onDone(e) { if (this._s) this._go({ type: 'done', part: e.currentTarget.dataset.part, detail: e.detail }); },
     onFeel(e) {
-      haptic.play(e.detail.name);
+      if (!e.detail.quiet) haptic.play(e.detail.name);
       // 题里的东西真的坏掉了：掉心、抖、红边都从这一下开始
       if (this._s && e.detail.name === 'wrong' && e.currentTarget.dataset.part === 'q-shell') this._go({ type: 'seen', what: 'wrong' });
     },
-    // run-feel 碰不到题，抖和让字由这里做；平时抖的是故事那一页
+    // run-feel 碰不到题，让字由这里做。题里答错不晃；平时抖的是故事那一页
     onStage(e) {
       const { type, ms } = e.detail;
       const quiz = this._s && this._s.scene === 'quiz';
-      if (type === 'shake' && quiz) { if (!this._quake) this._quake = createQuake((quake) => this.setData({ quake })); if (!this.data.reduced) this._quake.go(); }
-      else if (type === 'shake') this.triggerEvent('page', { type: 'shake', payload: {} });
+      if (type === 'shake') { if (!quiz) this.triggerEvent('page', { type: 'shake', payload: {} }); }
       else if (type === 'dim' && quiz) { if (!this._dim) this._dim = createDim(); this._dim.run(this.selectComponent('#q-shell'), ms); }
     },
     onOverflow(e) { this.triggerEvent('page', { type: 'overflow', payload: e.detail }); },

@@ -2,6 +2,7 @@
 // 竹简多选。材质、排字、画法都用单选那一套，换的只有手：一根竹简往右抽，抽出一半就停住，再点一下推回去。
 // 交了以后：对，没抽的压扁、抽出来的归位撑大；错，抽出来的一起被撞回去，墨晃开又收拢，不说是哪几根。
 const { layout } = require('./type.js');
+const { land, breath, sit, demos } = require('../../q-kit/still.js');
 const { EDGE, FLAT, WIN_SEC, HOLD_SEC } = require('./model.js');
 
 const OUT = 30;         // 抽出来多远
@@ -31,7 +32,7 @@ function createMulti(o) {
   const g = {
     mat, n, plan, FLAT, EDGE, inset: INSET, left: LEFT, out: OUT,
     mid: plan.rows.every((q) => q.lines.length < 3 && q.w < 220 && q.lines[0].big),
-    shown: still ? 1 : 0, glow: 0, dust: 0, spill: 0, stretch: 1, press: 0, one: null, jaw: [0, 0], state: '', over: false,
+    shown: still ? 1 : 0, breath: 0, glow: 0, dust: 0, spill: 0, stretch: 1, press: 0, one: null, jaw: [0, 0], state: '', over: false,
   };
   let y = o.top + EDGE + (avail - plan.sum - grow) * 0.55;
   g.rows = plan.rows.map((q, i) => {
@@ -49,6 +50,7 @@ function createMulti(o) {
   let verdict = null;
   let demo = null;               // {i, at}
   let turn = 0;
+  const shows = demos();
   let label = '';
   let lost = false;              // 上一次没交上
 
@@ -80,7 +82,7 @@ function createMulti(o) {
     o.changed();
     tell();
   }
-  function wake() { demo = null; if (open < 1) { open = 1; g.shown = 1; } place(); }
+  function wake() { demo = null; shows.touch(); if (open < 1) { open = 1; g.shown = 1; } place(); }
 
   function down(id, x, py) {
     if (busy() || held) return false;
@@ -132,11 +134,11 @@ function createMulti(o) {
     const t = now - tj;
     const on = g.rows.filter((q) => q.on);
     if (g.state === 'hold') {
-      // 在等：抽出来的几根绷着轻轻颤，对和错一个样
-      on.forEach((q) => { q.shake = still ? 0 : Math.sin(t * 90 + q.i) * 0.03 * smooth(0.15, 0.6, t); });
+      // 在等：抽出来的几根按住不动，等久了只有明暗，对和错一个样
+      g.breath = still ? 0 : breath(t);
       if (!verdict || t < (still ? 0.15 : HOLD_SEC)) return;
       tj = now;
-      g.rows.forEach((q) => { q.shake = 0; });
+      g.breath = 0;
       if (verdict.kind === 'back') { g.state = ''; lost = true; tell(); return; }
       if (verdict.kind === 'win') { g.state = 'win'; o.feel('right'); return; }
       g.state = 'crush';
@@ -161,7 +163,7 @@ function createMulti(o) {
       if (t > SHOW_SEC) { g.state = 'end'; g.over = true; o.settle({ ok: false }); }
     } else if (g.state === 'win') {
       const T = still ? 0.02 : WIN_SEC[mat];
-      const e = still ? 1 : 1 - Math.exp(-t * 6.5) * Math.cos(t * 13);
+      const e = still ? 1 : land(t);
       g.rows.forEach((q) => { if (q.on) { q.k = mix(1, 1.1, e); q.win = smooth(0, 0.8, t / T); } else q.s = smooth(0, 0.3, t); });
       g.glow = cl(t / T);
       if (!still && t > T + 0.25) g.set = true;   // 不再变样了，先去存成品图，见 model.js 的 SNAP_SEC
@@ -169,7 +171,7 @@ function createMulti(o) {
     }
   }
   function finish() {
-    g.rows.forEach((q) => { q.shake = 0; q.pull = 0; q.v = 0; q.fail = 0; if (q.on) { q.k = 1.1; q.win = 1; q.s = 0; } else q.s = 1; });
+    g.rows.forEach((q) => { q.pull = 0; q.v = 0; q.fail = 0; if (q.on) { q.k = 1.1; q.win = 1; q.s = 0; } else q.s = 1; });
     g.glow = 1; g.shown = 1; open = 1; g.dust = 0; g.state = 'done'; g.over = true;
     place();
     tell();
@@ -184,10 +186,10 @@ function createMulti(o) {
     if (g.over) return mat === 'cyber' && !still;
     let on = false;
     if (g.shown < 1) { g.shown = cl(t / 0.8); on = true; }
-    if (open < 1) { const u = cl((t - 0.25) / 0.7); open = 1 - (1 - u) ** 3; if (u >= 1) demo = demo || { i: 0, at: at + 0.5 }; on = true; }
+    if (open < 1) { const u = cl((t - 0.25) / 0.7); open = 1 - (1 - u) ** 3; if (u >= 1) if (!demo && shows.can()) { demo = { i: 0, at: at + 0.5 }; shows.did(); } on = true; }
     if (g.state) { judge(); on = true; }
     g.rows.forEach((q) => {
-      let to = q.on && g.state !== 'win' && g.state !== 'done' ? 1 : 0;
+      let to = q.on && g.state !== 'win' && g.state !== 'done' ? (g.state === 'hold' ? 0.9 : 1) : 0;   // 交了：往里按一点，停住
       if (held && held.q === q) to = held.drag ? held.to : to ? 0.92 : 0.1;
       if (demo && g.rows[demo.i] === q) {
         const u = (at - demo.at) / 0.9;
@@ -195,10 +197,10 @@ function createMulti(o) {
         on = true;
       }
       if (still) { q.pull = to; return; }
-      const steps = Math.max(1, Math.ceil(dt / 0.008));
-      const h = dt / steps;
-      for (let i = 0; i < steps; i += 1) { q.v += ((to - q.pull) * (mat === 'cyber' ? 420 : 210) - q.v * (mat === 'cyber' ? 30 : 19)) * h; q.pull += q.v * h; }
-      if (Math.abs(to - q.pull) < 0.002 && Math.abs(q.v) < 0.02) { q.pull = to; q.v = 0; } else on = true;
+      const s = { x: q.pull, v: q.v };
+      sit(s, to, dt, 0.008);
+      q.pull = s.x; q.v = s.v;
+      if (s.x !== to) on = true;
     });
     g.dust *= Math.exp(-dt * 3.4);
     if (g.dust > 0.01) on = true; else g.dust = 0;
@@ -219,10 +221,11 @@ function createMulti(o) {
       g.state = 'hold'; tj = now - HOLD_SEC; verdict = v; held = null; demo = null;
       tell();
     },
-    demo() { if (busy() || held || still || demo) return; fresh(); const L = g.rows.filter((q) => !q.on); if (L.length) demo = { i: L[turn % L.length].i, at: Math.max(now, (t0 || 0) + 1) }; },
+    demo() { if (busy() || held || still || demo || !shows.can()) return; fresh(); const L = g.rows.filter((q) => !q.on); if (L.length) shows.did(); if (L.length) demo = { i: L[turn % L.length].i, at: Math.max(now, (t0 || 0) + 1) }; },
     /** {right:[id]} 已经答对；{on:[第几句]} 换配色、转屏以前抽着的 */
     restore({ right, on }) {
       if (right) { g.rows.forEach((q) => { q.on = right.indexOf(q.id) >= 0; }); finish(); return; }
+      if (on && on.length) shows.touch();
       (on || []).forEach((i) => { if (g.rows[i]) { g.rows[i].on = true; g.rows[i].pull = 1; } });
       if (on && on.length) { open = 1; g.shown = 1; place(); tell(); }
     },

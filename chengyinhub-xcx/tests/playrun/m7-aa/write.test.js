@@ -14,7 +14,7 @@ for (const style of Object.keys(LOOKS)) test(style + '：章首第一段先空�
 
 test('减弱动态：直接是写好的；没开掷骰：和原来一样', async (t) => {
   const a = await page(t, 'PAPER', { reduced: true }); a.page._look = { style: 'PAPER' }; await opening(a); await a.until(() => a.first.length, '铺了'); assert.equal(a.first[0].in, true)
-  const b = await page(t, 'PAPER', { topic: 9, dice: false }); b.page._look = { style: 'PAPER' }; await b.enter(); assert.equal(b.first[0].in, true); assert.equal(b.page._penBusy, undefined)
+  const b = await page(t, 'PAPER', { topic: 9, dice: false }); b.page._look = { style: 'PAPER' }; await b.enter(); await b.until(() => b.first.length, '铺了'); assert.equal(b.first[0].in, true); assert.equal(b.page._penBusy, undefined)
 })
 
 test('量不到位置，过一会儿也出来，不空着', async (t) => {
@@ -22,7 +22,7 @@ test('量不到位置，过一会儿也出来，不空着', async (t) => {
 })
 
 test('等章名出来才开始：封面盖着、章名还没出时都空着', async (t) => {
-  const w = await page(t, 'PAPER'); w.page._look = { style: 'PAPER' }; const p = w.page, first = () => p.data.chapterParas.find((x) => x.routeAfter); p._scheduleChapterEntrance = () => { p._chEnterPending = true }; await opening(w); await w.until(() => w.first.length, '铺了'); await sleep(120); assert.equal(first().in, false)
+  const w = await page(t, 'PAPER'); w.page._look = { style: 'PAPER' }; const p = w.page, first = () => p.data.chapterParas.find((x) => x.routeAfter); p._scheduleChapterEntrance = () => { p._chEnterPending = true }; await opening(w); await w.until(first, '铺了'); await sleep(120); assert.equal(first().in, false)
   p._chEnterPending = false; p.data.chEnter = 'hold'; await sleep(80); assert.equal(first().in, false); p._settleStory(); await sleep(10); assert.equal(first().in, false, '量到了就抢着写'); p.data.chEnter = 'on'; await sleep(140); assert.equal(first().in, true)
 })
 

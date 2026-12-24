@@ -119,4 +119,4 @@ async function main() {
   await b.close(); srv.close(); console.log(file, Math.round(fs.statSync(file).size / 1024) + ' KB', 'Q' + (Q + 6)); console.log('原型 ', JSON.stringify(P.log), JSON.stringify(P.home)); console.log('外壳 ', JSON.stringify(H.log)); if (errs.length) console.log('网页报错：', [...new Set(errs)].join('\n')); if (bad) throw bad;
 }
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
-module.exports = { serve, COMMON, side, PROTO, XCX };   // cmp-image/six.js 用
+module.exports = { serve, COMMON, side, PROTO, XCX, ROUTE, GEO, PUT };   // cmp-image/six.js 用

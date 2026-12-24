@@ -1,6 +1,6 @@
 'use strict'
 // 四套进场要的东西都在这儿备：这个主题的颜色、玩家这个主题真的骰子、玩家的宠物。票夹和游戏页用同一份。
-// 骰子用掷骰那一屏自己的引擎现烤（pages/playrun/components/run-die），站的地方、大小、亮暗和那一屏没掷时一样。
+// 骰子用掷骰那一屏自己的引擎现烤（../run 是 pages/playrun 的副本，scripts/shared-copies.json 生成；这样票不等那个大分包就能飞），站的地方、大小、亮暗和那一屏没掷时一样。
 const NEAR = 5, FAR = 6.78, UP = [1.629, 2.183], BIG = 640, SMALL = 360, LEFT = 656   // 两颗各裁多宽（世界单位）、中心多高；图是 1024×640，近的在左
 const NEED = 11   // 没开局时远处那颗写几，和合同的默认一样
 const NET = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/finale-enter/'
@@ -22,7 +22,7 @@ const pic = (canvas, src) => new Promise((give, drop) => { const im = canvas.cre
 async function bake({ gl, W, H, look, pal, make, rest }) {
   const key = [look, pal, W, H].join()
   if (sheet && sheet.key === key) return sheet
-  const [{ createScene }, { makeDie, restDie }] = await Promise.all([require.async('../../pages/playrun/components/run-die/engine/scene.js'), require.async('../../pages/playrun/components/run-die/engine/die.js')])
+  const [{ createScene }, { makeDie, restDie }] = [require('../run/components/run-die/engine/scene.js'), require('../run/components/run-die/engine/die.js')]
   const k = Math.min(3, gl.getParameter(gl.MAX_TEXTURE_SIZE) / H, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) / H)
   const cv = { width: 1, height: 1, getContext: () => gl }, S = createScene({ canvas: cv, W, H, dpr: k, look, pal, reduced: true, clock: { now: () => 0, raf: () => 0, caf() {} }, canvas2d: make })
   cv.width = Math.floor(W * k); cv.height = Math.floor(H * k)
@@ -96,7 +96,7 @@ function pet(img, art) {
 /** o = { style, kit, half, pal, who, gl, canvas, W, H, make, rest } → 并进 front / back 的 o 里 */
 async function stuff(o) {
   const { style, pal, who, canvas } = o, look = style.toLowerCase(), act = actOf(style)
-  const [{ skin }, { petArt }, { store }] = await Promise.all([require.async('../../pages/playrun/skins/index.js'), require.async('../../pages/playrun/skins/assets-manifest.js'), require.async('../../pages/playrun/components/run-pet/store.js')])
+  const [{ skin }, { petArt }, { store }] = [require('../run/skins/index.js'), require('../run/skins/assets-manifest.js'), require('../run/components/run-pet/store.js')]
   const s = skin(look, pal), c = { bg: rgb(s.bg), ink: rgb(s.ink), acc: rgb(s.acc), acc2: rgb(s.acc2) }, one = (q) => q.map((n) => n / 255), art = petArt(who, act, 'stage')
   const take = (url) => store.get(url).then((p) => { if (!p) throw miss('图'); return pic(canvas, p) }), maps = {}
   const [img, die] = await Promise.all([take(art.url), Promise.all(urls(o.kit, o.half).map(([n, u]) => take(u).then((im) => { maps[n] = im }))).then(() => bake(Object.assign({}, o, { look })))])
@@ -104,9 +104,9 @@ async function stuff(o) {
 }
 /** 要从线上取的：宠物那张、这一套的底图。票夹一停在这张票上就先叫一次，取下来的存在手机里，不等结果 */
 const urls = (kit, half) => (kit.FILES ? (half ? kit.MAPS[half] : Object.keys(kit.FILES)).map((n) => [n, NET + kit.FILES[n]]) : [])
-function early({ style, who, kit, pal }) {
-  require.async('../../pages/playrun/components/scene-pic/scene.js').then((s) => s.early(style, pal || 'default'), () => {})   // 掷骰和故事页那几张场景图
-  Promise.all([require.async('../../pages/playrun/skins/assets-manifest.js'), require.async('../../pages/playrun/components/run-pet/store.js')])
-    .then(([{ petArt }, { store }]) => [petArt(who, actOf(style), 'stage').url].concat(urls(kit).map((u) => u[1])).forEach((u) => store.get(u)), () => {})
+function early({ style, who, kit, pal, scenes }) {
+  if (scenes !== false) require.async('../../pages/playrun/components/scene-pic/scene.js').then((s) => s.early(style, pal || 'default'), () => {})   // 掷骰和故事页那几张场景图
+  const { petArt } = require('../run/skins/assets-manifest.js'), { store } = require('../run/components/run-pet/store.js')
+  ;[petArt(who, actOf(style), 'stage').url].concat(urls(kit).map((u) => u[1])).forEach((u) => store.get(u))
 }
 module.exports = { stuff, early, palOf, cellOf }
