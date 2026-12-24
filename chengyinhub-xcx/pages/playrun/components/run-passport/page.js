@@ -92,7 +92,7 @@ function route(ctx, w, { names, image }, b) {
   if (names.length === 1) { const a = image ? b.w * 0.6 : 0; if (image) shot(ctx, image, b.x, b.y, a, b.h); block(ctx, names[0], { x: b.x + (a && a + w * 0.03), y: b.y, w: b.w - (a && a + w * 0.03), h: b.h }, w * SMALL, w * 0.12, 800, true); return; }
   const n = names.length, side = image ? (n > 8 ? 0.2 : 0.26) * w : 0, a = b.w - (side ? side + w * 0.03 : 0), len = Math.max(...names.map((s) => [...s].length)), per = Math.max(2, len <= 6 ? len : Math.ceil(len / 2));
   let best = null;
-  for (let c = 1; c <= Math.min(5, n); c += 1) { const r = Math.ceil(n / c), f = Math.min(a / c / per / 1.08, (b.h / r - w * 0.046) / (len > per ? 2.7 : 1.35), w * 0.05); if (!best || f > best.f) best = { c, r, f }; }
+  for (let c = 1; c <= Math.min(5, n); c += 1) { const r = Math.ceil(n / c), f = Math.min(a / c / per / 1.2, (b.h / r - w * 0.046) / (len > per ? 2.7 : 1.35), w * 0.05); if (!best || f > best.f) best = { c, r, f }; }
   const { c, r, f } = best, P = names.map((_, i) => { const j = Math.floor(i / c), k = i % c; return [b.x + (k + 0.5) * a / c, b.y + b.h * j / r + w * 0.014]; }), end = P[n - 1];
   ctx.strokeStyle = ctx.fillStyle = TONE.text; ctx.lineWidth = w * 0.004; ctx.globalAlpha = 0.5; ctx.beginPath(); P.forEach((p, i) => { if (!i) { ctx.moveTo(p[0], p[1]); return; } const o = P[i - 1]; if (p[1] !== o[1] && c > 1) { const y = p[1] - w * 0.024, e = w * 0.02; ctx.bezierCurveTo(o[0] + a / c * 0.6, o[1], o[0] + a / c * 0.5, y, o[0], y); ctx.lineTo(p[0], y); ctx.bezierCurveTo(p[0] - e * 1.5, y, p[0] - e * 1.5, p[1], p[0], p[1]); } else ctx.lineTo(p[0], p[1]); });
   if (image) ctx.lineTo(b.x + b.w - side, end[1]);
