@@ -270,21 +270,211 @@ x0,x1,y0,y1=187.6,217,270,304; a=crop(x0,y0,x1,y1); L=a.mean(2); al=np.clip((62-
 [S.pop(q_) for q_ in ('reed','folk')]
 
 
-c=Lay(128,254,38,40,11); ig=(44,34,28,255)
-hd=spl([(134.5,271),(138,267.2),(146.5,265.6),(155,267.2),(158.6,271),(160.6,277),(159.4,283.4),(154.6,288),(146.6,289.8),(138.6,288.2),(133.8,283.6),(132.6,277)],160,True)
-eL=[(134.4,272),(134.8,265),(136.6,258.6),(140.4,262.6),(143.6,267)]; eR=[(149.6,267),(152.8,262.6),(156.6,258.6),(158.4,265),(158.8,272)]
-for e in (eL,eR): c.poly(e,CREAM)
-c.poly(hd,CREAM); c.poly([(136,268),(136.8,261.4),(140.4,266)],(232,200,178,255)); c.poly([(157.2,268),(156.4,261.4),(152.8,266)],(232,200,178,255))
-c.line(eL,.5,ig,taper=.3,rough=.3); c.line(eR,.5,ig,taper=.3,rough=.3)
-for a,b in ((0,58),(68,160)): c.line(hd[a+8:b],.5,ig,taper=.5,rough=.3)
-for sx in (-1,1):
-    X=lambda x:146.6+sx*x
-    c.line(spl([(X(2.6),276.9),(X(5.6),273.7),(X(9.8),274.3)],30),.62,ig,taper=.5); c.line(spl([(X(3.4),277),(X(6),277.6),(X(8.8),275.6)],24),.22,ig,taper=.7); c.ell(X(5.9),275.6,.95,1.15,ig)
-    c.line(spl([(146.6,283),(X(1.6),284.6),(X(4),284)],20),.36,ig,taper=.5)
-    for y0,y1 in ((281,279.4),(282.6,282.8),(284,286)): c.line([(X(7),y0),(X(16.5),y1)],.2,ig,taper=.8)
-c.poly([(145.3,280.4),(147.9,280.4),(146.6,282)],(196,120,100,255)); c.line([(145.2,280.4),(146.6,282),(148,280.4)],.3,ig); c.line([(146.6,282),(146.6,283)],.3,ig)
-put('catF',c)
-a_,b_=S['catF']; pt=crop(110,274,136,302); pt=np.concatenate([pt,pt[:,::-1]],1); pt=np.concatenate([pt,pt[::-1]],0); pt=np.tile(pt,(3,3,1))[:a_.shape[0],:a_.shape[1]]; q_=pt/np.array([247,236,212.]); a_=a_.copy(); a_[...,:3]*=np.clip(q_,.6,1.12); S['catF']=(np.minimum(a_,1).astype(np.float32),b_)
+# ================= 大猫：身子是版画原像素去掉头，头是照它的笔另画的一圈转头 =================
+def ink(c,pts,w,t0=.15,t1=.15,sw=.0,col=INK,seed=0):
+    # 一笔：起笔、行笔、收笔粗细不同；边上有木板的小缺口
+    p=np.array(c.P(pts),float); L=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]; n=max(3,int(L[-1]/1.5)); t=np.linspace(0,L[-1],n); xs=np.interp(t,L,p[:,0]); ys=np.interp(t,L,p[:,1]); u=t/max(L[-1],1e-6)
+    g=np.random.RandomState(seed+int(abs(p.sum()))%9973); r=w*c.K/2*np.clip(np.minimum(u/max(t0,1e-3),(1-u)/max(t1,1e-3)),0,1)**.6*(1+sw*np.sin(u*math.pi*1.3+.4)); r=r*(1+.16*gaussian_filter(g.randn(n),6)/.2*.5)
+    for X,Y,R in zip(xs,ys,r):
+        R=max(R,.25); c.d.ellipse([X-R,Y-R,X+R,Y+R],fill=col)
+def grain(a,seed=0):
+    # 猫身上那块真纸的纹，乘到新画的上面；墨线也跟着掉一点
+    pt=crop(107,281,130,306,2); pt=pt/gaussian_filter(pt,(40,40,0)); pt=1+(gaussian_filter(pt,(.7,.7,0))-1)*.8; pt=np.concatenate([pt,pt[:,::-1]],1); pt=np.concatenate([pt,pt[::-1]],0); H,W=a.shape[:2]; pt=np.tile(pt,(H//pt.shape[0]+1,W//pt.shape[1]+1,1))[:H,:W]; a=a.copy(); a[...,:3]*=np.clip(pt,.72,1.2); return np.minimum(a,1).astype(np.float32)
+CB=np.median(crop(114,280,132,300).reshape(-1,3),0); CREAM2=(int(CB[0]),int(CB[1]),int(CB[2]),255); INK2=(43,34,30,255)
+u2=lambda x,y:(87.0+x/11.27,248.2+y/11.27)
+HC=u2(682,322)       # 头的中心
+def head(yaw,lid=1.0,tilt=0.,look=(0,0)):
+    """yaw：0 正脸，90 朝右的侧脸，120 差不多就是原画。lid：1 睁 0 闭"""
+    c=Lay(HC[0]-20,HC[1]-20,40,37,10); th=math.radians(yaw); C_,S_=math.cos(th),math.sin(th); ct,st=math.cos(math.radians(tilt)),math.sin(math.radians(tilt))
+    R=lambda x,y:(HC[0]+x*ct-y*st,HC[1]+x*st+y*ct); RL=lambda L:[R(*q) for q in L]
+    fr=max(0,C_); sd=max(0,S_)
+    # 头的外形：正脸是扁圆，腮宽；侧脸鼻子和嘴往前鼓，额头斜下来
+    A=np.linspace(0,2*math.pi,121)[:-1]; P=[]
+    for a in A:
+        x=math.cos(a); y=math.sin(a); rx=11.4-0.5*sd; ry=9.4 if y>0 else 8.6; r=1+.035*fr*math.exp(-((abs(math.degrees(math.atan2(y,abs(x))))-28)/20)**2)
+        X=rx*x*r; Y=ry*y*r; d=math.degrees(math.atan2(y,x))
+        X+=sd**1.4*(2.3*math.exp(-((d-22)/17)**2)-1.0*math.exp(-((d+18)/20)**2)); Y+=sd**1.4*.9*math.exp(-((d-45)/25)**2); P.append((X,Y))
+    hd=spl(P,240,True)
+    # 耳朵：两只都在头顶靠后；转的时候一只到另一只后面去
+    ears=[]
+    for s_ in (-1,1):
+        bx=s_*6.3*C_+(-1.0-1.7*s_)*sd; w_=2.75*(.72+.28*abs(C_)); lean=s_*2.1*C_+1.1*sd; top=-15.6 if s_>0 else -15.2; by=-6.9+abs(bx)*.10
+        near=(s_>0)==(S_>0); ears.append((near,s_,[(bx-w_,by-(.6 if s_>0 else 0)),(bx-w_*.62+lean*.45,-11.6),(bx+lean,top),(bx+w_*.72+lean*.4,-11.2),(bx+w_,by-(0 if s_>0 else .6))]))
+    ears.sort(key=lambda e:e[0])
+    def ear(e):
+        n_,s_,q=e; l=spl([q[0],q[1],q[2]],20); r=spl([q[2],q[3],q[4]],20); c.poly(RL(l+r+[(q[4][0],q[4][1]+2.5),(q[0][0],q[0][1]+2.5)]),CREAM2); return l,r
+    def earink(e,l,r):
+        ink(c,RL(l),.44,.12,.05,.2,INK2); ink(c,RL(r),.52,.05,.25,.2,INK2)
+        s_=e[1]; m=[(FIN(r[14][0],l[14][0],.34),FIN(r[14][1],l[14][1],.3)),(FIN(r[8][0],l[12][0],.4),r[8][1]+.6)]; ink(c,RL(m),.22,.2,.7,0,INK2)
+    lr=ear(ears[0]); earink(ears[0],*lr); c.poly(RL(hd),CREAM2); lr=ear(ears[1]); earink(ears[1],*lr)
+    # 外形分几笔画，耳根那儿断开
+    k=len(hd); an=np.degrees(np.arctan2([p[1] for p in hd],[p[0] for p in hd]))
+    def arc(a0,a1,w,t0,t1,sw=.2):
+        q=[(a,p) for a,p in zip(an%360,hd)]; a0%=360; a1%=360; q=[(((a-a0)%360),p) for a,p in q if ((a-a0)%360)<=((a1-a0)%360)]; q.sort(key=lambda z:z[0]); ink(c,RL([p for _,p in q]),w,t0,t1,sw,INK2)
+    eb=sorted([(e[2][0],e[2][4]) for e in ears],key=lambda e:e[0][0]); ag=lambda p:math.degrees(math.atan2(p[1],p[0]))
+    if eb[1][0][0]>eb[0][1][0]+1: arc(ag(eb[0][1])-2,ag(eb[1][0])+2,.40,.3,.3)
+    arc(ag(eb[1][1])+1,72,.45,.12,.3,.35); arc(80,ag(eb[0][0])-1,.42,.35,.12,.3)
+    # 五官贴在一个球上转
+    def on(x,y,z): return (x*C_+z*S_,y),(z*C_-x*S_)
+    for s_ in (-1,1):
+        (ex,ey),dz=on(s_*5.0,-.9,8.4)
+        if dz<4: continue
+        w_=2.75*min(1,(dz/8.4)**.7*(1.0 if s_*S_<=0 or yaw<20 else .92)); inn=ex-s_*w_*.95; out=ex+s_*w_*1.05; lim=9.6; out,inn=min(out,lim),min(inn,lim); ex=min(ex,(out+inn)/2+.1)
+        up=[(inn,ey+1.0),(ex-s_*w_*.35,ey-.75*lid+.55*(1-lid)),(ex+s_*w_*.35,ey-1.0*lid+.75*(1-lid)),(out,ey-.55+.35*(1-lid))]
+        dn_=[(inn+s_*.25,ey+1.05),(ex-s_*w_*.1,ey+1.32),(ex+s_*w_*.55,ey+.75),(out-s_*.35,ey-.2)]
+        if lid>.3:
+            U,D=spl(up,40),spl(dn_,40)
+            px,py=ex-s_*.15+look[0]*C_,ey+.08+look[1]; g_=[]
+            for q in np.linspace(0,2*math.pi,24): g_.append((px+.62*math.cos(q)*max(.5,min(1,dz/8.4)),py+1.0*math.sin(q)*lid))
+            c.poly(RL(g_),INK2)
+            c.poly(RL([(a[0],a[1]-.05) for a in U]+[(U[-1][0]-.2,U[-1][1]-1.2),(U[0][0],U[0][1]-2.4)]),CREAM2)
+            ink(c,RL(D),.19,.4,.5,0,INK2)
+        ink(c,RL(spl(up,40)),.62 if lid>.3 else .5,.45,.22,.55,INK2)
+    (nx,ny),_=on(0,2.9,11.4); nx=min(nx,12.6); (mx_,my_),_=on(0,4.5,10.9); f_=.35+.65*max(0,C_)
+    ink(c,RL(spl([(nx-1.05*f_,ny-.35),(nx-.1,ny+.42),(nx+1.0*f_*(1-.8*sd),ny-.42)],14)),.42,.3,.3,.4,INK2)
+    ink(c,RL([(nx-.05,ny+.4),(mx_,my_+.1)]),.2,.2,.3,0,INK2)
+    for s_ in (-1,1):
+        if s_>0 and sd>.93: continue
+        (ax,ay),_=on(s_*1.5,5.15,10.2); (bx_,by_),_=on(s_*2.7,5.0,9.4); ink(c,RL(spl([(mx_,my_),(ax,ay),(bx_,by_)],16)),.30,.25,.6,.3,INK2)
+    for s_ in (-1,1):
+        for i,(y0,y1) in enumerate(((2.4,1.0),(3.5,3.3),(4.6,5.6))):
+            (ax,ay),dz=on(s_*5.2,y0+.3,8.2); 
+            if dz<-3: continue
+            sx_=s_ if abs(C_)>.45 else 1; ln=7.4*(abs(C_) if s_<0 or C_>.45 else .8)+1.2
+            if sd>.8 and s_<0: ln=6.4; ax-=.0
+            ink(c,RL(spl([(ax,ay),(ax+sx_*ln*.55,(ay+y1)/2-.15),(ax+sx_*ln,y1+.2)],16)),.17,.05,.75,0,INK2)
+    return grain(c.out()),[c.x,c.y,c.w,c.h]
+FIN=lambda a,b,k:a+(b-a)*k
+HEADS=[('h0',98,1,3,(.1,.1)),('h1',72,1,1,(.2,.1)),('h2',44,1,-3,(.15,.15)),('h3',14,1,-6,(0,.25)),('h4',6,1,-7,(0,.3)),('h5',6,.5,-7,(0,.3)),('h6',6,0,-6,(0,.3))]
+
+for n,y_,l_,t_,k_ in HEADS: S[n]=head(y_,l_,t_,k_)
+# 身子：原画那只，去掉头；尾巴和身子连成一块，边上沾的窗台橙色去掉
+a,b=S['cat']; a=a.copy(); H,W=a.shape[:2]; k=W/b[2]; yy,xx=np.mgrid[0:H,0:W]; px,py=(xx/k+b[0]-87)*11.27,(yy/k+b[1]-248.2)*11.27
+rgb=a[...,:3]*255; org=((rgb[...,0]-rgb[...,2])>76)&(a[...,3]>.01)&((py>690)|(px<215)|(py>600)&(px>560)); org=gaussian_filter(org.astype(np.float32),1.2)
+a*=(1-np.clip(org*2.2-.3,0,1))[...,None]; S['cat']=(a.astype(np.float32),b); m=Image.new('L',(W,H),0); ImageDraw.Draw(m).polygon([((x/11.27+87-b[0])*k,(y/11.27+248.2-b[1])*k) for x,y in [(540,-50),(540,262),(575,330),(640,392),(733,404),(733,456),(1000,456),(1000,-50)]],fill=255); m=gaussian_filter(np.asarray(m).astype(np.float32)/255,1.0); S['catB']=((a*(1-m)[...,None]).astype(np.float32),b)
+
+from PIL import ImageChops
+# ================= 茅屋、草、树：颜色和纸纹取自版画右下那几间，线照它的走法 =================
+def q2(x,y): return (560+x/2)/PK,(1080+y/2-109)/PK          # 看图时裁的那块 → 封面坐标
+def patch(x0,y0,x1,y1,k=2):
+    # 颜色取中位数；纸纹用这一块的高频去卷白噪声：纹是它的，不会一块块重复
+    a=crop(*q2(x0,y0),*q2(x1,y1),k); m=np.median(a.reshape(-1,3),0); l=a.mean(2); l=np.maximum(l,np.median(l)-14); g=l/gaussian_filter(l,14)-1; g=np.clip(g,-.09,.09); sd=g.std(); w=np.outer(np.hanning(g.shape[0]),np.hanning(g.shape[1])); from scipy.signal import fftconvolve
+    n=fftconvolve(np.random.RandomState(12).randn(900,900),(g-g.mean())*w,'same'); return m,(1+n/n.std()*sd*1.1)[...,None]
+YM,YG=patch(400,385,520,470); BM,BG=patch(1010,150,1090,205)
+YEL=tuple(int(v) for v in YM)+(255,)
+def paperon(a,g,lo=.8,hi=1.15):
+    H,W=a.shape[:2]; t=np.tile(g,(H//g.shape[0]+1,W//g.shape[1]+1,1))[:H,:W]; a=a.copy(); a[...,:3]*=np.clip(t,lo,hi); return np.minimum(a,1).astype(np.float32)
+def grad(c,pts,c0,c1,y0,y1):
+    # 拓印的渐变：一刷子从上抹到下
+    m=Image.new('L',c.im.size,0); ImageDraw.Draw(m).polygon(c.P(pts),fill=255); H,W=c.im.size[1],c.im.size[0]; t=np.clip((np.arange(H)/c.K+c.y-y0)/(y1-y0),0,1); t=t*t*(3-2*t); col=(np.array(c0[:3])[None]*(1-t[:,None])+np.array(c1[:3])[None]*t[:,None]); im=np.repeat(np.concatenate([col,np.full((H,1),255.)],1)[:,None],W,1).astype(np.uint8); c.im.paste(Image.fromarray(im),(0,0),m); c.d=ImageDraw.Draw(c.im)
+def thatch2(c,rl,rr,er,el,col=YEL,eave=(196,150,70,255),lw=.42,sag=1.2,fr=4.2,sparse=26,g=np.random.RandomState(7),sticks=7,dens=1.15):
+    """屋脊左、右，檐右、左。檐口两排短粗的草茬，屋脊几根交叉的压草棍，坡上只有稀稀几缕"""
+    W=er[0]-el[0]; mid=lambda a,b,k,s_=0:(FIN(a[0],b[0],k),FIN(a[1],b[1],k)+s_*math.sin(k*math.pi))
+    L=[mid(rl,el,k,sag) for k in np.linspace(0,1,20)]; R=[mid(rr,er,k,sag) for k in np.linspace(0,1,20)]; bot=[mid(er,el,k,sag*.8) for k in np.linspace(0,1,40)]
+    grad(c,L[::-1]+R+bot,col,eave,(rl[1]+el[1])/2,el[1]+1)
+    slope=lambda x:(lambda u:((FIN(el[0],er[0],u)-FIN(rl[0],rr[0],u)),el[1]-rl[1]))(min(1,max(0,(x-el[0])/W)))
+    def tick(x,y,l,w,col=INK2,j=.16):
+        dx,dy=slope(x); a=math.atan2(dy,dx)+g.randn()*j; ink(c,[(x-math.cos(a)*l*.5,y-math.sin(a)*l*.5),(x+math.cos(a)*l*.5,y+math.sin(a)*l*.5)],w,.15,.6,0,col)
+    n=int(W*dens*1.7/ (lw/.42))
+    for i in range(n):
+        u=(i+g.rand())/n; b=mid(el,er,u,sag*.8); tick(b[0],b[1]-fr*.12+g.randn()*fr*.12,fr*(.5+.6*g.rand()),lw*(.7+.5*g.rand()))
+    for i in range(n//2):
+        u=(i+g.rand())/(n//2); b=mid(el,er,u,sag*.8); tick(b[0]-(u-.5)*fr*.8,b[1]-fr*(.7+.35*g.rand()),fr*(.35+.3*g.rand()),lw*.62)
+    for i in range(sparse):
+        u=g.rand(); v=.25+.55*g.rand()**.7; a,b=mid(rl,rr,u),mid(el,er,u); x,y=FIN(a[0],b[0],v),FIN(a[1],b[1],v)
+        for q in range(g.randint(1,4)): tick(x+q*lw*2.6,y+q*g.randn()*fr*.25,fr*(.7+g.rand()*.9),lw*.42,(96,72,34,255),.05)
+    ink(c,L,lw,.05,.1,.2,INK2); ink(c,R,lw*1.15,.05,.1,.2,INK2); ink(c,[mid(rl,rr,k) for k in (0,.5,1)],lw,.05,.05,0,INK2)
+    for i in range(sticks):
+        u=(i+.5+g.randn()*.13)/sticks; x=FIN(rl[0],rr[0],u); y=rl[1]; s_=fr*.62*(.8+.45*g.rand()); ink(c,[(x-s_*.75,y+s_*.9),(x+s_*.45,y-s_*.45)],lw*.85,.1,.2,0,INK2); ink(c,[(x+s_*.6,y+s_*.9),(x-s_*.35,y-s_*.4)],lw*.7,.1,.2,0,INK2)
+    ink(c,[(rl[0]+fr*.2,rl[1]+fr*.75),(rr[0]-fr*.2,rr[1]+fr*.75)],lw*.7,.1,.1,0,INK2)
+def fence(c,x0,x1,y0,y1,step,w=.42,g=np.random.RandomState(3)):
+    x=x0
+    while x<x1: ink(c,[(x,y0+g.randn()*.5),(x+g.randn()*.25,y1+g.randn()*.4)],w*(.7+g.rand()*.6),.08,.1,0,INK2); x+=step*(.75+.5*g.rand())
+    ink(c,[(x0-.5,FIN(y0,y1,.34)),(x1+.5,FIN(y0,y1,.34)+.3)],w*.8,.05,.05,0,INK2)
+def foot(c,x0,x1,y,h_,n,g=np.random.RandomState(5),col=(44,60,44,255)):
+    # 墙脚的草：一根根从地里长上来，盖住墙和地的缝
+    for i in range(n):
+        x=FIN(x0,x1,(i+g.rand())/n); l=h_*(.35+.65*g.rand()); b=g.randn()*.25; ink(c,spl([(x,y+.6),(x+b*l*.4,y-l*.6),(x+b*l,y-l)],10),.34+.2*g.rand(),.05,.7,0,col if g.rand()<.6 else INK2)
+GREYW=(150,144,130,255)
+# 田尽头的屋（世界单位，窗洞 36×54，中心 0,0；地在 y=39）
+c=Lay(-62,-72,124,118,7)
+c.poly([(-42,-32),(42,-32),(42,42),(-42,42)],(214,202,172,255)); grad(c,[(-42,-32),(42,-32),(42,-20),(-42,-20)],(120,104,82),(214,202,172),-32,-19)
+for x in (-41,-22.5,22.5,41): c.poly([(x-1.7,-34),(x+1.7,-34),(x+1.7,42),(x-1.7,42)],(214,138,108,255)); ink(c,[(x-1.7,-34),(x-1.7,42)],.36,.02,.02,0,INK2); ink(c,[(x+1.7,-34),(x+1.7,42)],.46,.02,.02,0,INK2)
+c.poly([(-42,29.4),(42,29.4),(42,32.4),(-42,32.4)],(214,138,108,255)); ink(c,[(-42,29.4),(42,29.4)],.36,.02,.02,0,INK2); ink(c,[(-42,32.4),(42,32.4)],.42,.02,.02,0,INK2)
+for a,b in ((-39,-24.6),(24.6,39)): c.poly([(a,32.6),(b,32.6),(b,42),(a,42)],GREYW); fence(c,a+1,b,33,41.5,1.9)
+thatch2(c,(-29,-65),(29,-65),(57,-29.5),(-57,-29.5),lw=.5,fr=4.6,sparse=30,sticks=8)
+foot(c,-52,52,41.5,6.5,150); a_=paperon(c.out(),YG); S['house']=(a_,[c.x,c.y,c.w,c.h])
+# 近处三间
+c=Lay(164,290,90,75,6); c.poly([(196,322),(244,322),(244,365),(196,365)],GREYW); fence(c,197,244,324,365,3.2,.5);
+c.poly([(203,328),(214,328),(214,335),(203,335)],(246,240,220,255)); ink(c,[(203,328),(214,328),(214,335),(203,335),(203,328)],.36,.02,.02,0,INK2); ink(c,[(208.5,328),(208.5,335)],.3,.1,.1,0,INK2)
+thatch2(c,(206,302.5),(229,303),(252,322),(186,320.5),lw=.42,fr=4.2,sparse=10,sticks=6); S['roofA']=(paperon(c.out(),YG),[c.x,c.y,c.w,c.h])
+c=Lay(160,290,56,60,5); c.poly([(172,309),(204,309),(204,350),(172,350)],(112,112,96,255)); fence(c,173,204,311,350,3.0,.5); thatch2(c,(183,296.5),(199,296.5),(212,311),(166,310.5),tuple(int(v) for v in BM)+(255,),(112,104,66,255),lw=.42,fr=3.6,sparse=6,sticks=4); S['roofB']=(paperon(c.out(),BG),[c.x,c.y,c.w,c.h])
+c=Lay(236,270,66,90,6); c.poly([(247,296),(287,296),(287,360),(247,360)],GREYW); fence(c,263,287,309,360,3.0,.5)
+c.poly([(250,303),(262,303),(262,309.4),(250,309.4)],(250,246,228,255)); ink(c,[(250,303),(262,303),(262,309.4),(250,309.4),(250,303)],.36,.02,.02,0,INK2); ink(c,[(256,303),(256,309.4)],.36,.1,.1,0,INK2); fence(c,248,262,312,360,3.0,.45)
+thatch2(c,(262,279),(281,278.6),(299,298.5),(239,299.5),lw=.42,fr=4.2,sparse=10,sticks=5); S['hut0']=(paperon(c.out(),YG),[c.x,c.y,c.w,c.h])
+# 夜里那间屋的檐：门洞坐标，宽 540
+c=Lay(-275,-292,550,104,.98*2); thatch2(c,(-205,-268),(205,-268),(262,-206),(-262,-206),lw=1.5,sag=2,fr=15,sparse=46,sticks=13,dens=.42); S['eave']=(paperon(c.out(),YG),[c.x,c.y,c.w,c.h])
+# 近草：高的芒草三丛（从镜头两边擦过去），田里的草三丛，远处的一长条
+def blade(c,x,y,l,b,w,col,k=.55): ink(c,spl([(x,y),(x+b*l*.22,y-l*.5),(x+b*l*.62,y-l*.86),(x+b*l,y-l*k-l*.36)],22),w,.05,.75,.35,col)
+GR3=[(38,72,56,255),(52,92,70,255),(30,52,42,255),(40,34,28,255)]
+for n_ in range(3):
+    g=np.random.RandomState(60+n_); c=Lay(-14,4,138,114,3.9)
+    for i in range(105): x=55+g.randn()*13; b=(x-55)/46+g.randn()*.24; l=62+g.rand()*46; b=np.clip(b*l,-15-x+3,121-x)/l; blade(c,x,118.5,l,b,1.05+.5*g.rand(),GR3[g.randint(4)],.5+.12*g.rand())
+    for i in range(5+n_):
+        x=55+g.randn()*10; b=(x-55)/60+g.randn()*.12; l=96+g.rand()*14; tp=spl([(x,118),(x+b*l*.3,118-l*.6),(x+b*l,118-l)],30); ink(c,tp,.7,.02,.3,0,(84,70,46,255))
+        for q in range(26):
+            k=q/26; p=tp[int(29*(1-k*.26))]; s_=1 if q%2 else -1; ink(c,[p,(p[0]+s_*(1.2+2.2*k)+b*2.6,p[1]+2.2+3.6*k)],.55,.1,.7,0,(214,196,150,255) if g.rand()<.7 else (120,98,62,255))
+    S['sus%d'%n_]=(paperon(c.out(),YG,.85,1.1),[c.x,c.y,c.w,c.h])
+    c=Lay(0,0,60,26,8)
+    for i in range(150): x=30+g.randn()*10.5; h_=8+14*g.rand(); ln=(x-30)/26+g.randn()*.2; ln=np.clip(ln*h_,1-x,59-x)/h_; blade(c,x,26.4,h_,ln,.5+.2*g.rand(),GR3[g.randint(4)],.5)
+    S['tuf%d'%n_]=(c.out(),[c.x,c.y,c.w,c.h])
+g=np.random.RandomState(90); c=Lay(0,0,260,12,6)
+for i in range(1500):
+    x=g.rand()*260; h_=(3+6*g.rand())*(.75+.35*math.sin(x*2*math.pi/130)); b=g.randn()*.22
+    for dx in (-260,0,260):
+        if -6<x+dx<266: ink(c,spl([(x+dx,12.2),(x+dx+b*h_*.4,12-h_*.6),(x+dx+b*h_,12-h_)],8),.36,.05,.6,0,(40,48,40,255) if g.rand()<.6 else INK2)
+S['band']=(c.out(),[c.x,c.y,c.w,c.h])
+# 门槛前：石板、雪、木板。都用版画的线
+def step(n,f):
+    c=Lay(-150,196,300,84,2.6); f(c); S[n]=(paperon(c.out(),BG,.85,1.12),[c.x,c.y,c.w,c.h])
+def body(c,top,low,face,c0,c1,f0,f1,y0,y1):
+    B=top+low; c.poly(B,c0); m=c.im.getchannel('A').copy(); c.poly(face+[(160,300),(-160,300)],f0); grad(c,face+[(160,300),(-160,300)],f0,f1,y0,y1); c.im.putalpha(ImageChops.multiply(m,c.im.getchannel('A'))); c.d=ImageDraw.Draw(c.im)
+def st_(c):
+    T=spl([(-116,254),(-113,226),(-104,211),(-60,206),(20,205),(92,208),(112,216),(119,236),(114,258)],90); B_=spl([(114,258),(60,265),(-60,265),(-116,254)],40); F_=spl([(-113,232),(-20,236),(60,233),(118,236)],50)
+    body(c,T,B_,F_,(132,130,126,255),None,(98,96,98),(50,48,56),234,264); ink(c,T,1.7,.1,.2,.3,INK2); ink(c,F_,1.0,.3,.4,.2,INK2); ink(c,B_,2.0,.2,.2,.2,INK2)
+    for a,b in (((-70,214),(-52,213)),((10,216),(44,215)),((60,247),(84,246)),((-90,246),(-66,249)),((-10,250),(8,251))): ink(c,[a,b],.9,.2,.6,0,INK2)
+def sn_(c):
+    T=spl([(-149,266),(-140,240),(-122,216),(-98,207),(-64,211),(-30,206),(20,209),(60,205),(104,208),(126,217),(141,240),(149,266)],120); F_=spl([(-150,246),(-80,236),(0,243),(70,236),(150,246)],60)
+    body(c,T,[(149,276),(-149,276)],F_,(226,230,230,255),None,(206,214,222),(96,108,126),238,272); ink(c,T,1.2,.3,.3,.3,INK2)
+    for a,b in (((-96,224),(-60,227)),((20,222),(62,219)),((-30,250),(12,253)),((78,248),(106,251)),((-112,252),(-84,255))): ink(c,spl([a,((a[0]+b[0])/2,(a[1]+b[1])/2+2),b],12),.8,.4,.6,0,(90,100,116,255))
+def dk_(c):
+    P=[(-124,207),(124,207),(142,262),(-142,262)]; c.poly(P,(164,104,72,255)); grad(c,[(-142,262),(142,262),(142,274),(-142,274)],(104,62,44),(60,36,28),262,274)
+    for i in range(1,8): u=i/8; ink(c,[(FIN(-124,124,u),207),(FIN(-142,142,u),262)],1.0,.05,.05,0,INK2)
+    g=np.random.RandomState(4)
+    for i in range(60): u=g.rand(); v=g.rand()*.8; x0=FIN(-124,124,u); x1=FIN(-142,142,u); ink(c,[(FIN(x0,x1,v),FIN(207,262,v)),(FIN(x0,x1,v+.18),FIN(207,262,v+.18))],.45,.3,.7,0,(108,62,42,255))
+    ink(c,P+[P[0]],1.5,.02,.02,0,INK2); ink(c,[(-142,274),(142,274)],1.8,.02,.02,0,INK2); ink(c,[(-142,262),(-142,274)],1.4,.02,.02,0,INK2); ink(c,[(142,262),(142,274)],1.4,.02,.02,0,INK2)
+step('stone',st_); step('snow',sn_); step('deck',dk_)
+# 木条：版画窗棂的真像素，竖着一根，横的转九十度用
+x0,y0,x1,y1=99.75,4,103.75,196; a=crop(x0,y0,x1,y1,1.5); S['post']=(np.dstack([a/255,np.ones(a.shape[:2])]).astype(np.float32),[x0,y0,x1-x0,y1-y0])
+# 树：版画右下那两丛，按颜色抠出来
+# 画里那种一团团的树：深绿的云头，里面用青绿短刀一簇簇挑出来
+def cloud(n,x,y,w,h_,k,lobes,seed):
+    g=np.random.RandomState(seed); c=Lay(x,y,w,h_,k); G0,G1=(30,58,44,255),(74,132,108,255)
+    for (a,b,r_) in lobes:
+        for q in range(22): t=q/22*6.283; d=r_*(.72+.3*g.rand()); c.ell(a+math.cos(t)*d,b+math.sin(t)*d*.62,r_*.26,r_*.2,G0)
+        c.ell(a,b,r_*.95,r_*.6,G0)
+    m=c.im.getchannel('A').copy()
+    for (a,b,r_) in lobes:
+        for q in range(int(r_*5)):
+            t=g.rand()*6.283; d=r_*g.rand()**.6; u,v=a+math.cos(t)*d*.9,b+math.sin(t)*d*.5+r_*.1; ink(c,[(u,v),(u+.5+g.rand()*1.0,v+g.randn()*.3)],.42+.3*g.rand(),.2,.4,0,G1 if v>b-r_*.2 or g.rand()<.3 else (46,84,64,255))
+    c.im.putalpha(ImageChops.multiply(m,c.im.getchannel('A'))); S[n]=(paperon(c.out(),BG),[c.x,c.y,c.w,c.h])
+c=Lay(244,288,100,92,4); P_=[(246,334),(290,305),(316,293),(341,306),(344,380),(262,380)]; c.poly(P_,(118,72,60,255)); g=np.random.RandomState(6)
+for i in range(16):
+    y=304+g.rand()*66; x=np.interp(y,[293,305,334,380],[316,290,250,264])+6+g.rand()*60
+    if x>330: continue
+    l_=6+g.rand()*8; ink(c,[(x,y),(x+l_,y+.8)],.5,.1,.3,0,INK2); ink(c,[(x+1,y+2.4),(x+l_*1.1,y+3)],.5,.1,.3,0,INK2); ink(c,[(x+l_*.4,y-2),(x+l_*.34,y+4)],.42,.1,.4,0,INK2)
+ink(c,P_[-1:]+P_[:3],.6,.02,.1,.2,INK2); ink(c,P_[2:4],.5,.05,.1,0,INK2); S['roofC']=(paperon(c.out(),BG),[c.x,c.y,c.w,c.h])
+cloud('pine',222,280,100,70,5,[(292,293,9),(282,300,8),(301,289,10),(313,291,9),(276,308,6),(307,300,10),(294,304,8),(236,319,8),(246,322,7),(229,317,5),(241,313,6)],8)
 
 # ---- 整张版画的「净版」：窗棂、窗台、裙板、地、纸窗直接用它的像素；猫、毛巾、碗、签挡住的，沿木条方向挪一段来补
 Hc,Wc=1820,1365; PL=PR[109:109+Hc].copy(); mk=np.zeros((Hc,Wc),bool)
@@ -302,20 +492,22 @@ def fill(sel,shifts,ok=None):
 V_=[(0,s_*d) for d in range(3,240,3) for s_ in (-1,1)]; T_=[(0,s_*24.6*d) for d in range(1,9) for s_ in (1,-1)]
 fill(~low&((ux<64)|(ux>321)),T_); fill(~low|pil,V_)
 fill(wood&~pil,[(s_*d,s_*d*.272) for d in range(2,150,2) for s_ in (-1,1)]); fill(navy,[(s_*d,s_*d*.3) for d in range(2,120,2) for s_ in (-1,1)],L_<62); print('还没补上的',int(bad.sum()))
-Image.fromarray(cv2.resize(PL,(2048,2048),interpolation=cv2.INTER_LANCZOS4).clip(0,255).astype(np.uint8)).save(OUT+'plate.webp',quality=78,method=6)
+Image.fromarray(cv2.resize(PL,(2048,2048),interpolation=cv2.INTER_LANCZOS4).clip(0,255).astype(np.uint8)).save(OUT+'plate.webp',quality=60,method=6)
 # 纸和刷痕：取天空那一格真像素的高频
 sk_=PR[int(8*PK+109):int(112*PK+109),int(109*PK):int(135*PK)].mean(2); sk_=sk_-gaussian_filter(sk_,(14,30)); sk_=np.concatenate([sk_,sk_[:,::-1]],1); sk_=np.concatenate([sk_,sk_[::-1]],0); PAPER=cv2.resize(np.tile(sk_,(1,4)),(1024,1024),interpolation=cv2.INTER_CUBIC); PAPER=PAPER/PAPER.std()
 
 # ---- 装进 2048×2048
 pad=6; uv={}
-ROOM=['bush','catF','cat','earL','earR','towel','bowl','seal1','seal2','sign','silk','goose0','goose1','goose2','goose3']
+ROOM=['bush','cat','earL','earR','towel','bowl','seal1','seal2','sign','silk','goose0','goose1','goose2','goose3']
 def pack(order,HM):
     sk_=np.zeros(512,int); o={}
     for n in order:
         h,w=S[n][0].shape[:2]; c=-(-(w+pad*2)//4); X=[(sk_[i:i+c].max(),i) for i in range(0,512-c+1)]; y,x=min(X); sk_[x:x+c]=y+h+pad*2; o[n]=(x*4,y)
     return sk_.max(),o
 [S.pop(q_) for q_ in ('emb1','emb2','pins')]
-for pg,names,HM in ((0,ROOM,1024),(1,[n for n in S if n not in ROOM],2048)):
+NIGHT=['h%d'%i for i in range(7)]+['catB','trees','eave','stone','snow','deck','post','tuf0','tuf1','tuf2','band']
+S.pop('grass')
+for pg,names,HM in ((0,ROOM,1024),(1,[n for n in S if n not in ROOM+NIGHT],2048),(2,NIGHT,2048)):
     base=sorted(names,key=lambda n:-S[n][0].shape[0]); best=None
     for t in range(1500):
         r_=np.random.RandomState(t); od=sorted(base,key=lambda n:base.index(n)+r_.randn()*(0 if t==0 else 2.5)); q=pack(od,HM)
@@ -331,7 +523,7 @@ for pg,names,HM in ((0,ROOM,1024),(1,[n for n in S if n not in ROOM],2048)):
     al=AT[...,3:]; rgb=np.where(al>.003,AT[...,:3]/np.maximum(al,.003),0); f=AT[...,:3]
     for s_ in (1.5,4,10):
         bf=gaussian_filter(f,(s_,s_,0)); bw=gaussian_filter(al,(s_,s_,0)); rgb=np.where((al<.02)&(rgb.sum(2,keepdims=True)==0)&(bw>2e-3),bf/np.maximum(bw,1e-4),rgb)
-    im=Image.fromarray((np.clip(np.concatenate([rgb,al],2),0,1)*255+.5).astype(np.uint8)); im.save(OUT+('room','land')[pg]+'.webp',quality=82,alpha_quality=90,method=6,exact=True)
+    im=Image.fromarray((np.clip(np.concatenate([rgb,al],2),0,1)*255+.5).astype(np.uint8)); im.save(OUT+('room','land','night')[pg]+'.webp',quality=(80,64,66)[pg],alpha_quality=80,method=6,exact=True)
 
 # ---- 纹理砖：R 田垄的墨线，G 木纹，B 纸纹；都能四方连续
 N=1024; 
@@ -369,4 +561,4 @@ for y in range(84): ramp[y]=[np.interp(y,ty_,top[:,i]) for i in range(3)]
 ramp=np.stack([gaussian_filter(ramp[:,i],3,mode='nearest') for i in range(3)],1)
 sk=[ramp[min(186,int(i*187/32))].round().astype(int).tolist() for i in range(32)]
 json.dump({'uv':uv,'sky':sk},open(OUT+'atlas.json','w'),separators=(',',':'))
-for n in ('room.webp','land.webp','tile.webp','atlas.json'): print(n,os.path.getsize(OUT+n))
+for n in ('room.webp','land.webp','night.webp','plate.webp','tile.webp','atlas.json'): print(n,os.path.getsize(OUT+n))
