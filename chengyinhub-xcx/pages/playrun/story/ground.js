@@ -80,40 +80,57 @@ function paper(x, W, H, P, kind) {
 }
 
 /* ---------- 末世 ---------- */
-/** 一层云：两屏宽，软的，烘一半大就够 */
-function cloud(x, W, H, [top, base, cover], seed, left, y) {
-  const w = W * 2, h = Math.round(H * cover + 120), r = rng(seed), A = hex(top), B = hex(base);
-  via(w / 2, h / 2, (c) => {
-    c.scale(0.5, 0.5);
-    for (let i = 0; i < 260; i += 1) {
-      const px = r() * w, py = Math.pow(r(), 1.6) * (h - 80) + 10, rad = 26 + r() * 90 * (1 - py / h * 0.5), k = Math.min(1, py / h * 1.25), col = A.map((v, j) => Math.round(v + (B[j] - v) * k));
-      const g = c.createRadialGradient(px, py - rad * 0.3, rad * 0.1, px, py, rad); g.addColorStop(0, rgba(col, (0.16 + r() * 0.14).toFixed(3))); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.fillRect(px - rad, py - rad, rad * 2, rad * 2);
-    }
-    const f = c.createLinearGradient(0, 0, 0, h); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(0.72, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)');
-    c.globalCompositeOperation = 'destination-out'; c.fillStyle = f; c.fillRect(0, 0, w, h);
-  }, (c) => { x.drawImage(c, -left, y, w, h); });
+/** 一层云：两屏宽，软的，烘一半大就够。画在 c 上（c 已经缩成一半）；ring 时左右两边接得上，一直飘用 */
+function bank(c, w, h, [top, base], seed, ring) {
+  const r = rng(seed), A = hex(top), B = hex(base);
+  for (let i = 0; i < 260; i += 1) {
+    const px = r() * w, py = Math.pow(r(), 1.6) * (h - 80) + 10, rad = 26 + r() * 90 * (1 - py / h * 0.5), k = Math.min(1, py / h * 1.25), col = A.map((v, j) => Math.round(v + (B[j] - v) * k)), a = (0.16 + r() * 0.14).toFixed(3);
+    (ring ? [0, px < rad ? w : 0, px > w - rad ? -w : 0] : [0]).forEach((d, n) => {
+      if (n && !d) return;
+      const X = px + d, g = c.createRadialGradient(X, py - rad * 0.3, rad * 0.1, X, py, rad); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.fillRect(X - rad, py - rad, rad * 2, rad * 2);
+    });
+  }
+  const f = c.createLinearGradient(0, 0, 0, h); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(0.72, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)');
+  c.globalCompositeOperation = 'destination-out'; c.fillStyle = f; c.fillRect(0, 0, w, h);
 }
-function sun(x, W, H) {
+const tall = (H, cover) => Math.round(H * cover + 120);
+function cloud(x, W, H, look, seed, left, y) {
+  const w = W * 2, h = tall(H, look[2]);
+  via(w / 2, h / 2, (c) => { c.scale(0.5, 0.5); bank(c, w, h, look, seed); }, (c) => { x.drawImage(c, -left, y, w, h); });
+}
+/** 十道光芒，长短隔着来，画在原点四周 */
+function rays(x) {
+  for (let k = 0; k < 10; k += 1) { const L = k % 2 ? 60 : 95, g = x.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,250,235,.055)'); g.addColorStop(1, 'rgba(255,250,235,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, -14); x.quadraticCurveTo(L * 0.5, -2, L, 0); x.quadraticCurveTo(L * 0.5, 2, 0, 14); x.fill(); x.rotate(Math.PI / 5); }
+}
+function sun(x, W, H, bare) {
   const sx = W * 0.84, sy = H * 0.075, all = [-PAD, -PAD, W + PAD * 2, H + PAD * 2], R = W * 0.58;
   glow(x, sx, sy, 0, W * 0.75, [[0, 'rgba(255,255,255,1)'], [0.07, 'rgba(255,253,246,.95)'], [0.16, 'rgba(236,242,255,.5)'], [0.45, 'rgba(200,220,255,.14)'], [1, 'rgba(200,220,255,0)']], all);
-  x.save(); x.translate(sx, sy); x.globalCompositeOperation = 'lighter';
-  for (let k = 0; k < 10; k += 1) { const L = k % 2 ? 60 : 95, g = x.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,250,235,.055)'); g.addColorStop(1, 'rgba(255,250,235,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, -14); x.quadraticCurveTo(L * 0.5, -2, L, 0); x.quadraticCurveTo(L * 0.5, 2, 0, 14); x.fill(); x.rotate(Math.PI / 5); }
-  x.restore();
+  if (!bare) { x.save(); x.translate(sx, sy); x.globalCompositeOperation = 'lighter'; rays(x); x.restore(); }
   glow(x, sx, sy, R * 0.86, R * 1.06, [[0, 'rgba(120,170,255,0)'], [0.35, 'rgba(150,190,255,.10)'], [0.55, 'rgba(170,230,200,.09)'], [0.72, 'rgba(255,230,170,.11)'], [0.86, 'rgba(255,190,160,.08)'], [1, 'rgba(255,190,160,0)']], all);
   [[0.78, 22, [210, 226, 255], 0.16, [190, 210, 255], 0.12], [1.25, 9, [255, 235, 200], 0.14, [255, 235, 200], 0.03]].forEach(([k, rad, a, p, b, q]) => glow(x, sx + (W * 0.5 - sx) * k, sy + (H * 0.32 - sy) * k, 0, rad, [[0, rgba(a, p)], [0.8, rgba(b, q)], [1, rgba(b, 0)]]));
 }
-function haze(x, W, H) {
-  glow(x, W * 0.55, H * 0.16, 0, W * 0.5, [[0, 'rgba(253,247,221,.9)'], [0.35, 'rgba(253,247,221,.35)'], [1, 'rgba(253,247,221,0)']]);
+/** 霾：一团一团的；ring 时左右接得上 */
+function smog(x, W, H, ring) {
   const r = rng(77);
-  for (let i = 0; i < 90; i += 1) { const px = r() * W, py = r() * H, rad = 60 + r() * 160; glow(x, px, py, 0, rad, [[0, r() < 0.5 ? 'rgba(120,124,116,.09)' : 'rgba(240,236,222,.108)'], [1, 'rgba(0,0,0,0)']]); }
+  for (let i = 0; i < 90; i += 1) { const px = r() * W, py = r() * H, rad = 60 + r() * 160, color = r() < 0.5 ? 'rgba(120,124,116,.09)' : 'rgba(240,236,222,.108)'; (ring ? [-W, 0, W] : [0]).forEach((d) => { if (px + d > -rad && px + d < W + rad) glow(x, px + d, py, 0, rad, [[0, color], [1, 'rgba(0,0,0,0)']]); }); }
+}
+function haze(x, W, H, bare) {
+  glow(x, W * 0.55, H * 0.16, 0, W * 0.5, [[0, 'rgba(253,247,221,.9)'], [0.35, 'rgba(253,247,221,.35)'], [1, 'rgba(253,247,221,0)']]);
+  if (!bare) smog(x, W, H);
 }
 // 压字的那层纱，数同网页 veil；雾用故事页定过的 .6（网页 .34，字看不清）
 const VEIL = { clear: [[13, 31, 66], 0.34], snow: [[13, 23, 41], 0.42], storm: [[4, 6, 14], 0.22], rain: [[14, 26, 40], 0.3], fog: [[240, 242, 240], 0.6] };
-function sky(x, W, H, P, kind) {
+/** 天。bare：会动的（云、光芒、霾）不画，story/air.js 另外烘 */
+function sky(x, W, H, P, kind, bare) {
   fall(x, W, 0, H, H + PAD * 2, [[0, P.sky[0]], [0.5, P.sky[1]], [1, P.sky[2]]]);
-  if (P.sun) sun(x, W, H);
-  if (P.haze) haze(x, W, H);
-  if (P.cloud) { cloud(x, W, H, P.cloud, 11, T * 4, 0); cloud(x, W, H, [P.cloud[0], P.cloud[1], P.cloud[2] * 0.8], 23, T * 9, 14); }
+  if (P.sun) sun(x, W, H, bare);
+  if (P.haze) haze(x, W, H, bare);
+  if (P.cloud && !bare) { cloud(x, W, H, P.cloud, 11, T * 4, 0); cloud(x, W, H, nearer(P.cloud), 23, T * 9, 14); }
+  veil(x, W, H, kind);
+}
+const nearer = (c) => [c[0], c[1], c[2] * 0.8];
+/** 顶上那一条和压字的纱，只跟高低有关 */
+function veil(x, W, H, kind) {
   const c = kind === 'fog' ? [244, 242, 236] : [14, 22, 34], [v, a] = VEIL[kind];
   fall(x, W, 0, H * 0.42, H * 0.42 + PAD, [[0, rgba(c, kind === 'fog' ? 0.2 : 0.16)], [1, rgba(c, 0)]]);
   fall(x, W, 0, H, H + PAD * 2, [[0, rgba(v, 0)], [0.2, rgba(v, a * 0.35)], [0.4, rgba(v, a)], [1, rgba(v, a)]]);
@@ -136,7 +153,7 @@ function open(world, look, W, H, { weather } = {}) {
     return { w: W + SIDE * 2, h: H, x: SIDE, y: 0, ink, free, paint(c) { c.save(); c.translate(SIDE - SHEET, -SHEET); paper(c, W + SHEET * 2, H + SHEET * 2, world.PAPER[kind.toUpperCase()], kind); c.restore(); } };
   }
   const p = PAD;
-  return { w: W + p * 2, h: H + p * 2, x: p, y: p, ink, free, paint(c) {
+  return { w: W + p * 2, h: H + p * 2, x: p, y: p, ink, free, weather: base.weather, paint(c) {
     c.save(); c.translate(p, p);
     if (style === 'SURVIVAL') sky(c, W, H, world.WX[base.weather] || world.WX.storm, base.weather);
     else { c.fillStyle = `rgb(${base.C.bg.join(',')})`; c.fillRect(-p, -p, W + p * 2, H + p * 2); nebula(c, W, H, base.neb); world.draw(base, c, Date.now(), true); }   // 减弱动态那一帧：星点停着
@@ -163,4 +180,4 @@ function dots(world, kind) {
   return out;
 }
 
-module.exports = { open, dots, tooth, TILE };
+module.exports = { open, dots, tooth, TILE, kit: { rng, rgba, canvasOf, drop, glow, bank, tall, rays, smog, sky, nearer, veil } };

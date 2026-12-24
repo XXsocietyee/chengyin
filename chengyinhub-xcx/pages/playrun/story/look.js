@@ -6,6 +6,7 @@
 //   free()     离开页面
 const ground = require('./ground.js');
 const { createBackdrop } = require('./backdrop.js');
+const { createAir } = require('./air.js');
 const { edges } = require('./page-edges.js');
 
 const TILT = 560;       // 倒下去多久，同 page-fall.js 的 DOWN
@@ -16,7 +17,8 @@ const AGAIN = [80, 700, 1700, 3400];   // 控件自己会晚到，多量几次
 const TOPS = ['.fx-story__compass', '.theme-story-hud', '.fx-story__acts', '.dice-seals'];
 
 function createLook({ world, page }) {
-  const back = createBackdrop({ world, page, ground });
+  const air = createAir({ world, page, sky: () => !!page._sky });
+  const back = createBackdrop({ world, page, ground, then: air.sync });
   let timers = [], again = [], flat = false;
   const later = (list, fn, ms) => list.push(setTimeout(fn, ms));
   const still = () => !!page.data.reducedMotion;
@@ -31,7 +33,13 @@ function createLook({ world, page }) {
     const big = d.navMap && !(d.playKit && d.playKit.kit);   // 小地图展开时网页也不算它
     const pill = !!(d.walkPill && d.walkPill.voice && d.themeBgmOn && !(d.playKit && d.playKit.show));
     const e = edges({ page: box, tops: rects.slice(big ? 2 : 1), bottoms: pet, pill });
-    page._diceSet({ edge: { top: e.top, bottom: e.bottom } });   // WebView 由 index.wxss 的 is-edge 抠，Skyline 由 story-veil 盖
+    air.ends(e);
+    page._diceSet({ edge: { top: e.top, bottom: e.bottom } }); follow();   // WebView 由 index.wxss 的 is-edge 抠，Skyline 由 story-veil 盖
+  }
+  /** Skyline 盖两头的纸跟着正文滚；页面的共享变量量过一次才有 */
+  function follow() {
+    if (!page._sky || !page._skyTop) return;
+    page.selectAllComponents('.dice-veil').forEach((v) => { if (v.follow) v.follow({ top: page._skyTop, gx: page._skyGx, gy: page._skyGy }); });
   }
   function measure() {
     if (page._playDisposed || !page.data.chapterFull) return;
@@ -87,6 +95,7 @@ function createLook({ world, page }) {
       page._dicePageLate = false;
       page._diceDots = null;
       back.free();
+      air.free();
     },
   };
 }
