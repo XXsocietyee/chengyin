@@ -8,6 +8,7 @@
 //   page.rise()  接下来立起来的是新的一页：标题先到
 //   page.tale({ replace, lines, stand })  讲结局，铺好了叫 stand：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
 //                                 page.finish()  打开原来的记录面板
+//   page.look() 主题   page.kid(sel) 页面上的组件，不给 sel 就是总控，没有是 null   page.pill(min) 听读收成小圆、展开   page.playing() 正文里正开着小游戏
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
 //   其余 page.share again login update leave hint toast：玩家点了哪个就叫哪个
@@ -15,14 +16,23 @@ const place = require('./place.js');
 const die = require('../components/story-die/model.js');
 const { headOf } = require('./ending-text.js');
 const { createInkMemory } = require('./ink-memory.js');
+const { loadFonts } = require('../core/fonts.js');
+const { pillRest } = require('./page-edges.js');
+const { sealsOf } = require('./seals.js');
+const hand = require('./hand.js');
 
 const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
 const VEIL = ['ending', 'card', 'pet'];           // 那一页先收起
 const READ = ['story', 'read', 'off'];            // 玩家在读
+const LOOK_MS = 240;                              // 隔这么久看一眼宠物在不在说话
 
 function createHost({ set, page }) {
   let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}';
-  const ink = createInkMemory(page.who);
+  const ink = createInkMemory(page.who), look = page.look ? page.look() : 'stardust', kid = page.kid || (() => null);
+  const swipe = hand.createSwipe(hand.wide), rest = pillRest((min) => { if (kid()) page.pill(min); });
+  let font = '', kai = '', spoke = '', watch = 0;
+  // 手写字体装好了才把名字给页面：回声、支线、进题的过场照这个名字画
+  loadFonts(look).then((list) => { font = list.includes('CyMaShan') ? 'CyMaShan' : ''; kai = list.includes('CyWenKai') ? 'CyWenKai' : ''; if (kid() && run) set({ font, kai }); });
 
   function paint() {
     if (!run || !run.enabled) { set({ mid: null, side: null, end: null, echo: null }); return; }
@@ -38,9 +48,17 @@ function createHost({ set, page }) {
     const won = !!mid && mid.state === 'done' && run.mid.ok;
     const echo = {};
     paras.concat(page.prior()).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks); });
-    set({ mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side, inks) } : null, end: draw('end', ''), echo });
+    set({ font, kai, seals: sealsOf(run, look, scene), mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side, inks) } : null, end: draw('end', ''), echo });
   }
 
+  /** 宠物的话太长、压到听读那颗了：听读先让开，说完再回来（网页 stage.js:125） */
+  function listen() {
+    clearTimeout(watch);
+    if (scene !== 'story' || !kid()) { spoke = ''; set({ tall: false }); return; }
+    const pet = kid().selectComponent && kid().selectComponent('#pet'), line = (pet && pet.data.line) || '', pill = kid('#walkPill');
+    if (line + !!pill !== spoke) { spoke = line + !!pill; hand.covers(pet, pill).then((tall) => { if (kid() && line + !!pill === spoke) set({ tall }); }); }
+    watch = setTimeout(listen, LOOK_MS);
+  }
   const fall = (dir) => { n += 1; set({ fall: `${dir}#${n}` }); };
 
   function view(v) {
@@ -60,6 +78,7 @@ function createHost({ set, page }) {
     set({ veil: VEIL.includes(scene), lock: !READ.includes(scene), scene });
     paint();
     if (was === 'ball' && scene !== 'ball') page.tilt();
+    listen();
     if (tale) { told = true; page.tale({ stand: up ? () => { page.rise(); fall('up'); } : null,   // 结局那一章铺好了才立起来，不先露出旧的一页
       replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
   }
@@ -116,6 +135,17 @@ function createHost({ set, page }) {
       if (scene !== 'read') return false;
       page.tell(step === 'over' ? 'memento' : 'ending-bottom');
       return true;
+    },
+    /** 正文滚到哪了 */
+    scroll(y) { rest.scroll(y); },
+    /** 手指按下、抬起。pane 是哪一面收到的：story 正文，pet 总控那一层 */
+    hand(e, pane) {
+      const pm = scene === 'pet' && kid() && kid().selectComponent('#run-pet-mode');
+      if (scene !== pane || (e.touches || []).length > 1) { swipe.drop(); return; }
+      if (e.type === 'touchstart') { if ((pane === 'story' && page.playing()) || (pm && (pm.data.face === 'play' || (pm.touch && pm.touch.on)))) swipe.drop(); else swipe.down(e); return; }
+      const to = swipe.up(e);
+      if (pane === 'story' && to === 'left') page.tell('pet-open');
+      if (pm && to === 'right') page.petClose();
     },
     /** 掷完结尾以前，原来的通关先别出来 */
     holds: () => !run || run.phase !== 'DONE' || scene !== 'off',

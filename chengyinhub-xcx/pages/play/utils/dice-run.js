@@ -122,6 +122,11 @@ function methods(req, tools) {
       stuck: (what) => this._diceStuck(what),
       restart: () => { this.setData({ chapterParas: [] }); this._orderFrom('dice') },
       rise: () => this._diceLook.rise(),
+      look: () => this.data.dice.look,
+      kid: (s) => (this._diceStage ? (s ? this.selectComponent(s) : this._diceStage) : null),
+      pill: (min) => this.setData({ 'walkPill.min': min }),
+      playing: () => { const p = this.data; return !!((p.playKit || {}).kit || (p.playKit || {}).show || (p.advancedPlay || {}).show || p.storyMap) },
+      petClose: () => this._dicePet && this._dicePet.close(),
       paras: () => this.data.chapterParas || [],
       prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
       chapterId: () => (this.data.chapter || {}).id,
@@ -267,15 +272,23 @@ function methods(req, tools) {
   onDiceView(e) { if (this._dice) { this._dice.view(e.detail); this._quizAgain() } if (this._dicePet) { this._diceTop.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view() },
   onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },
   /** 手指（touchstart / touchend）和顶栏上的几颗：open 进宠物模式、close 回故事、bag 背包 */
-  onDicePet(e) { if (this._dicePet) this._dicePet[e.currentTarget.dataset.do || e.type](e) },
+  onDicePet(e) {
+    const on = this._dicePet, what = e.currentTarget.dataset.do || e.type
+    if (on && on[what]) on[what](e)
+    if (this._dice && e.type && e.type.startsWith('touch')) this._dice.hand(e, 'story')   // 往左滑进宠物模式
+  },
   // 滚了、走了：原来的照做，再告诉它
   _flowScroll: after('_flowScroll', 'scroll'), _onFlowLocation: after('_onFlowLocation', 'locate'), onWalkVoice: after('onWalkVoice', 'pill'),
   /** 返回：宠物模式开着就先回故事，再按一次才问要不要离开 */
   openLeaveConfirm() { if (this._dicePet && this._dicePet.back()) return; return leave.apply(this, arguments) },
   onDiceAct(e) { if (this._dice) this._dice.act(e.detail.type, e.detail.payload) },
+  onDiceHand(e) { if (this._dice) this._dice.hand(e, e.currentTarget.dataset.pane) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
 }
   return m
 }
 
-module.exports = { STAGE, ping, methods, data: { dice: OFF } }
+/** 章的序号：开了掷骰的照网页写「第一章」（base.html:4683） */
+const no = (i, on) => (on ? '第' + ('一二三四五六七八九十'[i] || i + 1) + '章' : '第 ' + (i + 1) + ' 章')
+
+module.exports = { STAGE, ping, no, methods, data: { dice: OFF } }

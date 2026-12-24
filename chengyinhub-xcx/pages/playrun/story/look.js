@@ -12,7 +12,7 @@ const LAND = 0.58;      // 末世倒到这里落地
 const TITLE = 280;      // 标题到了以后多久写正文
 const RISE = 2600;      // 这么久以内章首入场不再从黑里浮出来
 const AGAIN = [80, 700, 1700, 3400];   // 控件自己会晚到，多量几次
-const TOPS = ['.fx-story__compass', '.theme-story-hud', '.fx-story__acts'];
+const TOPS = ['.fx-story__compass', '.theme-story-hud', '.fx-story__acts', '.dice-seals'];
 
 function createLook({ world, page }) {
   const back = createBackdrop({ world, page });

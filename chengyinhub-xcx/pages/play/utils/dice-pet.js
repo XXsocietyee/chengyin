@@ -9,7 +9,6 @@ const SLEEP = 22000     // 这么久没人理就趴下
 const NEAR = 90         // 还剩这么多米开始闻
 const BEAT = 120        // 滑的时候最多多久叫它一次
 const ENTER = 2700      // 走进来 1.4 秒、戳一下 1.2 秒
-const SWIPE = 70        // 往左划过这么多像素就进宠物模式
 // 下一站那样东西的整张图：地址在公共清单的 PROP_BASE（宠物组合进来才有），没有就不放图、不留位置。会动的几样，整张的名字多一截 -all
 const ALL = 'boat clock gate gramo meter projector radio robot safe seal sign telegraph tree well'.split(' ')
 const propPic = (base, id) => base + 'pic/o-' + id + (ALL.includes(id) ? '-all' : '') + '.webp'
@@ -92,7 +91,7 @@ function faceStyle(pet, url, look) {
 
 /** page 故事页；put 写 dice.*；soon 给分包入口带出来的 petKit（句子、东西的名字、地的颜色、图的网址） */
 function create(page, put, soon) {
-  let K, lines, last, run, from, key, closing, tucked, dead, scene = '', first = true, turn = 0
+  let K, lines, last, run, key, closing, tucked, dead, scene = '', first = true, turn = 0
   const m0 = {}   // 每一站头一次量到有多远，当这一段的全长
   const got = {}   // 这一趟捡到过哪几站的零件。和网页一样只记在手机里，关掉就忘
   const timers = new Set(), d = () => page.data.dice
@@ -212,8 +211,7 @@ function create(page, put, soon) {
     },
     page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet-done') setPage({ petMode: { ...d().page.petMode, snack: p.snack } }) },
     scroll() { g.game(!!(page.data.advancedPlay.inline && page.data.playKit.kit)); g.scroll(); pill() },
-    touchstart(e) { const p = page.data; from = p.playKit.show || p.advancedPlay.show || p.storyMap ? null : e.touches[0]; g.touch() },
-    touchend(e) { const t = e.changedTouches[0], x = from ? from.clientX - t.clientX : 0; if (x > SWIPE && x > Math.abs(t.clientY - from.clientY) * 1.5) open() },
+    touchstart() { g.touch() },
     free() { dead = true; g.hide(); timers.forEach(clearTimeout); if (page.data.walkPill.ms && !page._playDisposed) page.setData({ 'walkPill.ms': '' }) },
   }
 }

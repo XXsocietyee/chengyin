@@ -106,20 +106,21 @@ function methods({ passed, lookOf, mineMap, req }) {
       end(far)
     })
   },
-  /** 屏幕上正在读的那几段在哪、多大的字。量不到就不给，外壳不演进场 */
+  /** 屏幕上正在读的那几段在哪、多大的字。量不到就不给，外壳不演进场。
+   纸本的正文是手写体：装好的字体名（dice.kai）跟着一起给，过场就用正文那一种字 */
   _quizFrom(cb) {
     let told = false
     const end = (list) => { if (!told) { told = true; cb(list) } }
     if (!this.data.chapterFull || typeof this.createSelectorQuery !== 'function') { end([]); return }
     setTimeout(() => end([]), 200)
-    const h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667, paras = this.data.chapterParas || [], own = this._quizOwn(), q = this._quizNow
+    const h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667, paras = this.data.chapterParas || [], own = this._quizOwn(), q = this._quizNow, kai = /\bstory-font--hand\b/.test(this.data.lookClass) && (this.data.dice || {}).kai
     if (!own) { end([]); return }
     this.createSelectorQuery().selectAll('.chfull__para').fields({ rect: true, size: true, dataset: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'color', 'opacity'] }).exec((res) => {
       const rows = (res && res[0]) || []
       if (q && rows.length === paras.length) Object.assign(q, own)
       end(rows.length !== paras.length ? [] : rows.map((r, i) => ({ r, p: paras[i], i }))
         .filter(({ r, p, i }) => i >= own.lo && i <= own.hi && p && p.kind === 'text' && p.text && r && r.height > 0 && r.top < h && r.top + r.height > 0)
-        .map(({ r, p }) => { const z = parseFloat(r.fontSize) || 17; return { text: p.text, x: r.left, y: r.top, w: r.width, z, lh: parseFloat(r.lineHeight) || z * 1.8, weight: r.fontWeight || 400, col: r.color || '', a: r.opacity == null ? 1 : Number(r.opacity) } }))
+        .map(({ r, p }) => { const z = parseFloat(r.fontSize) || 17; return { text: p.text, x: r.left, y: r.top, w: r.width, z, lh: parseFloat(r.lineHeight) || z * 1.8, weight: r.fontWeight || 400, ...(kai ? { f: `${r.fontWeight || 400} ${z}px ${kai}` } : null), col: r.color || '', a: r.opacity == null ? 1 : Number(r.opacity) } }))
     })
   },
   /** 外壳开始画，故事正文就收起；题真的出来（up）才不再等，到点还没有就退回。总控还不转发 up，那边看题组件在不在 */

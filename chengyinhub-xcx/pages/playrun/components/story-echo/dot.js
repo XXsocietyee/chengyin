@@ -1,5 +1,5 @@
 /* 做完的站前面那个圆记号，和网页 dot.js 的 DOT.face 同一种画法：同一个圆，四种材料。
-   错过几次就缺几个口（最多九个），一次答对外面画一整圈。没告诉就是素圆，不猜。
+   这一局错过几次就缺几个口（最多九个），一次答对的占几成外面就画多长的弧，true 是一整圈。没告诉就是素圆，不猜。
    坐标：圆心在 (0,0)，半径 R；整张图边长 SIZE。 */
 const R = 4.5, SIZE = R * 3.3, TAU = Math.PI * 2;
 const seed = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5; return v - Math.floor(v); };
@@ -41,10 +41,10 @@ function paint(g, o) {
   g.globalCompositeOperation = 'destination-out';
   for (let i = 0; i < (o.misses || 0); i++) { const a = i * 2.4 - 0.7; disc(g, Math.cos(a) * R * 1.02, Math.sin(a) * R * 1.02, R * 0.3); }
   g.globalCompositeOperation = 'source-over';
-  if (o.clean !== true) return;
+  if (!o.clean) return;
   g.lineWidth = 1.2; g.lineCap = o.look === 'paper' ? 'butt' : 'round';
   if (o.look === 'stardust') g.setLineDash([0.1, R * 0.16]);
-  g.beginPath(); g.arc(0, 0, R * 1.4, -TAU / 4, TAU * 0.75); g.stroke();
+  g.beginPath(); g.arc(0, 0, R * 1.4, -TAU / 4, TAU * (Number(o.clean) - 0.25)); g.stroke();
 }
 
 module.exports = { R, SIZE, paint };

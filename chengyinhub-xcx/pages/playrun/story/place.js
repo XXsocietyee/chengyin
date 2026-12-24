@@ -37,4 +37,63 @@ function midIn(run, paras, chapterId) {
   return k < 0 ? from : mine[k].i;   // 这一站后面没有正文：跟在这一站的记号后面
 }
 
+const bare = (t) => String(t == null ? '' : t).replace(/\s/g, '');
+/** 这一站写过的几句：字用服务器的；本机记着同一句，就带上当时的字号、断行、停顿。inks 见 ink-memory.js */
+function saidOf(run, stop, inks) {
+  const own = (inks && inks[stop]) || [];
+  return run.echo.filter((e) => e.stop === stop).map((e, i) => {
+    const is = (q) => !!q && bare(q.text) === bare(e.text), q = is(own[i]) ? own[i] : own.find(is);
+    return q ? { ...e, fs: q.fs, lines: q.lines, dwell: q.dwell, after: e.after && e.after.length ? e.after : q.after } : e;
+  });
+}
+/** 结局和纪念卡用的：每一站最后写的那一句。本机没有的站不列 */
+function inksOf(run, inks) {
+  const o = {};
+  Object.keys(inks).forEach((n) => { const q = saidOf(run, +n, inks).pop(); if (q && q.lines) o[n] = { text: q.text, fs: q.fs, lines: q.lines, dwell: q.dwell }; });
+  return o;
+}
+
+/** 圆记号：错过几次、是不是一次答对。服务器没给就是 null，画素圆，不推算。
+    misses 先认 answers[i].misses、side.misses，没有再认合同里的总表 run.misses（键是站号，支线是 "0"） */
+function markOf(run, one, stop) {
+  const n = one && typeof one.misses === 'number' ? one.misses : (run.misses || {})[stop];
+  const first = !!run.misses && typeof n !== 'number' && !!one && (stop === 0 ? !!one.done : one.payload != null);   // 合同第 2 节：答过、又不在 misses 里 = 一次答对；拍照这类没有对错的 payload 是空的
+  return { misses: typeof n === 'number' ? n : first ? 0 : null, clean: one && typeof one.clean === 'boolean' ? one.clean : first ? true : null };
+}
+
+/** 记号画的是这一整局（网页 dot.js:7）：一共错了几次缺几个口，一次答对的占走完的几成画多长的弧。
+    服务器没给的站不算进去，一站都没给就是 null，画素圆。剧情选择没有对错，也不算 */
+function marksOf(run) {
+  const each = run.answers.filter((a) => a.kind !== 'story').map((a) => markOf(run, a, a.stop)), side = run.side ? markOf(run, run.side, 0) : {};
+  const known = (run.misses ? Object.values(run.misses) : each.concat(side).map((m) => m.misses)).filter((n) => typeof n === 'number'), done = each.filter((m) => m.clean !== null || typeof m.misses === 'number');
+  return { misses: known.length || run.misses ? known.reduce((n, m) => n + m, 0) : null, clean: done.length ? done.filter((m) => m.clean).length / done.length : null };
+}
+
+/** 做完的那一站：玩家当时选的、写的、圈的 */
+function echoOf(run, item, inks) {
+  const a = run.answers.find((x) => same(x.nodeId, item.nodeId));
+  const said = a ? saidOf(run, a.stop, inks) : [], base = { station: item.name, ...marksOf(run) };
+  if (said.length) return { ...base, kind: 'said', said };
+  if (item.mineImg) return { ...base, kind: 'image', img: item.mineImg };
+  return { ...base, kind: 'text', answer: item.mine || (item.same ? item.result : '') };
+}
+
+function sideOf(run, state, inks) {
+  const s = run.side;
+  if (!s) return null;
+  return { title: s.title, lines: s.lines, gift: s.gift, state: s.done ? 'done' : state || 'idle', said: saidOf(run, 0, inks), ...marksOf(run) };
+}
+
+/** 现在该自己打开哪一场：开局、分点、正问要不要重掷、归零。'' = 让玩家继续读 */
+function due(run) {
+  if (!run || !run.enabled) return '';
+  if (run.phase === 'START' || run.phase === 'POINTS') return 'first';
+  if (run.phase === 'ASK') return run.end && !run.end.final ? 'end' : 'mid';
+  return run.zero.length && !(run.place.noBall || []).includes(run.road.now) ? 'heal' : '';
+}
+
+/** 「接着上次」：没有没走完的局就是 null */
+const resumeAt = (run) => (run && run.enabled && run.sessionId != null && (!run.road.over || run.phase !== 'DONE')
+  ? { nodeId: run.road.nodeId, chapterId: run.road.chapterId, over: run.road.over } : null);
+
 module.exports = { nodeOf, midAt, echoOf, sideOf, inksOf, due, resumeAt };
