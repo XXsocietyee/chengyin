@@ -7,6 +7,7 @@ import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.PlayTeamMember;
 import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.domain.vo.PlayTeamNearbyVO;
+import com.chengyinhub.business.domain.vo.PlayTeamSessionVO;
 import com.chengyinhub.business.mapper.CmsActivityMapper;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.ImBlockMapper;
@@ -165,9 +166,12 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         }
         List<PlayTeamMember> members = teamMapper.selectActiveMembers(teamId);
         Map<String, Object> result = new HashMap<>();
-        // j4 F10:非成员凭邀请码只看邀请页要用的:标题、人数、状态、加入方式与成员昵称头像。
-        // 不回邀请码、队长 / 成员 id、场次归属与创建时间。队伍 id 留着:入队命令按它冻结目标(邀请换队即拒)。
+        // j4 F10:非成员凭邀请码只看邀请页要用的:标题、人数、状态、加入方式、场次 id 与成员昵称头像。
+        // 不回邀请码、队长 / 成员 id、ownerType 与创建时间。队伍 id 留着:入队命令按它冻结目标(邀请换队即拒)。
+        // 场次 id(activityId)是 1224 起改的:没票的人要靠它去买这一场的票;非场次队伍为 null。
         result.put("team", joined ? team : invitePreview(team));
+        // 1224:成员另看场次摘要(名称、开始时间、地点名);非成员不回这个键。
+        if (joined) result.put("session", sessionSummary(team));
         List<Map<String, Object>> visibleMembers = new ArrayList<>();
         if (members != null) {
             for (PlayTeamMember member : members) {
@@ -198,7 +202,32 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         preview.put("joinMode", team.getJoinMode());
         preview.put("joinedCount", team.getJoinedCount());
         preview.put("maxMembers", team.getMaxMembers());
+        preview.put("activityId", sessionActivityId(team));
         return preview;
+    }
+
+    private static Long sessionActivityId(PlayTeam team) {
+        return team.getOwnerType() != null && team.getOwnerType() == 2 ? team.getOwnerId() : null;
+    }
+
+    /** 场次不存在、已删或读取失败都回 null,不拖垮整份详情;失败只记队伍 id。 */
+    private PlayTeamSessionVO sessionSummary(PlayTeam team) {
+        Long activityId = sessionActivityId(team);
+        if (activityId == null) return null;
+        CmsActivity activity;
+        try {
+            activity = cmsActivityMapper.selectCmsActivityById(activityId);
+        } catch (RuntimeException e) {
+            log.warn("队伍详情读取场次摘要失败 teamId={}", team.getId());
+            return null;
+        }
+        if (activity == null || (activity.getDelFlag() != null && activity.getDelFlag() != 0)) return null;
+        PlayTeamSessionVO session = new PlayTeamSessionVO();
+        session.setActivityId(activityId);
+        session.setName(activity.getName());
+        session.setStartDate(activity.getStartDate());
+        session.setPlaceName(activity.getAddressName());
+        return session;
     }
 
     @Override
