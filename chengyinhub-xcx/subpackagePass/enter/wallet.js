@@ -3,7 +3,7 @@
 // 停着时把整屏和这一套的前半备好，画布一直藏在屏外；点了「开始游戏」才换上来演。票夹自己的界面不碰。
 const R = require('./run.js')
 const { shot, MOST } = require('./page-shot.js')
-const { stuff, palOf } = require('./stuff.js')
+const { stuff, early, palOf } = require('./stuff.js')
 const { current } = require('../../utils/pet-choice.js')
 const DPR = 1.5, IDLE = 500, HOME = 2500
 const FONT = '-apple-system,"PingFang SC","Helvetica Neue",sans-serif'
@@ -97,7 +97,7 @@ function create(page) {
     if (gone()) return
     const pic = await shot({ deck: page._glass, make, rest: let_, W, H, dpr: page._glass.dpr, items, font: FONT })
     if (gone()) return
-    const more = await stuff({ style, pal, who: pet, gl, canvas, W, H, make, rest: let_ })
+    const more = await stuff({ style, kit, half: 'front', pal, who: pet, gl, canvas, W, H, make, rest: let_ })
     if (gone()) return
     const c = pic.boxes[0], o = Object.assign({ gl, w: W, h: H, dpr, make, rest: let_, page: pic, at: [c.x + c.w / 2, c.y + c.h / 2], seed: Number(t.ownerId) || 7 }, more)
     const ready = await kit.front(o)
@@ -117,7 +117,8 @@ function create(page) {
     if (game || !item() || !R.has(item().wEnter)) return
     if (sig && sig === key()) return
     clear()
-    const mine = turn
+    const mine = turn, s = item().wEnter
+    early({ style: s, who: current(), kit: R.kit(s) })
     timer = setTimeout(() => {
       if (mine !== turn) return
       if (!calm()) { arm(); return }

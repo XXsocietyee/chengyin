@@ -2,7 +2,7 @@
 // 进场在游戏页的接线，四套共用。pages/play/utils/play-order.js 的 enter 那一步取到口信才来取这份。
 // 盖布（交接那一格的图）从页面第一格就盖着；画布备好、画出同一格以后撤掉它，接着演后半。
 const R = require('./run.js')
-const { stuff } = require('./stuff.js')
+const { stuff, cellOf } = require('./stuff.js')
 const { MOST } = require('./page-shot.js')
 const DPR = 1.5
 const RISE = 1300    // 掷骰那一屏从开起来到地平线抬到位、骰子落定、淡进来，要这么久
@@ -25,11 +25,13 @@ function create(page, { note, done, away }) {
     half = canvas = game = null
   }
   const over = () => { off(); if (!page._playDisposed) page.setData({ enterIn: { on: false } }) }
+  /** 起名、人物表开着：先让玩家过这一屏 */
+  const casting = () => { const c = page.data.cast || {}; return !!((c.start && c.start.show) || (c.bill && c.bill.show)) }
   /** 正文、这一局、骰子齐了没有。读不出来、直接到了通关的也算齐：别盖着 */
   function ready() {
     const d = page.data, d1 = d.dice || {}
-    if (d.emptyTip || d.showFinish) return true
-    if (d.loading || !(page._enterRead || !d.bootHold)) return false
+    if (d.emptyTip || d.showFinish || casting()) return true
+    if (d.loading || (!d.order && d.bootHold)) return false
     return !d1.on || d1.ready || !!d1.plain
   }
   /** 底下那一屏画出来、站稳了没有 */
@@ -42,14 +44,14 @@ function create(page, { note, done, away }) {
       up = up || now()
       return now() - up > RISE
     }
-    const c = d.cast || {}, open = (q) => !!(q && q.show)
-    if (d.order === 'enter') return open(c.start) || open(c.bill)   // 先起名、看人物表的主题
+    const open = (q) => !!(q && q.show)
+    if (d.order === 'enter') return false
     return d.order !== 'gate' || open(d.chapterGate) || !!(d.chapterParas || []).length
   }
   /** 掷骰那一屏的宠物现在是哪张图、第几格。它还没画出来就没有 */
   function live() {
     const stage = landed && page.data.order === 'dice' ? page.selectComponent('#diceStage') : null, duel = stage && stage.selectComponent('#run-duel'), pet = duel && duel.selectComponent('#pet'), s = pet && pet._s, st = s && s.st, img = st && st.name && s.sheets.get(st.name)
-    return img && img.width % 8 === 0 ? { img, name: st.name, f: st.frame, flip: st.flip } : null
+    return img && img.width % 8 === 0 ? cellOf(img, st.name, st.frame, st.flip) : null
   }
   function land() {
     if (landed) return
@@ -80,7 +82,7 @@ function create(page, { note, done, away }) {
 
   async function start() {
     const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), W = win.windowWidth, H = win.windowHeight, dpr = Math.min(win.pixelRatio || 2, DPR, MOST / Math.max(W, H))
-    const cv = await new Promise((give) => wx.createSelectorQuery().in(page).select('#enterIn').fields({ node: true, size: true }).exec((r) => give(r && r[0] && r[0].node)))
+    const cv = await new Promise((give) => { setTimeout(give, 1500); wx.createSelectorQuery().in(page).select('#enterIn').fields({ node: true, size: true }).exec((r) => give(r && r[0] && r[0].node)) })   // 查画布有时一直不回话，不能干等
     if (dead) return
     if (!cv) throw new Error('enter 没有画布')
     canvas = cv
@@ -90,9 +92,9 @@ function create(page, { note, done, away }) {
     if (!gl) throw new Error('enter 没有 WebGL')
     rest = R.createRest({ raf })
     const base = { gl, w: W, h: H, dpr, make, rest: rest.rest, at: note.at, page: note.page, W, H }
-    const o = Object.assign(base, await stuff(Object.assign({ style: note.look, pal: note.pal, who: note.pet, canvas }, base)))
+    const o = Object.assign(base, await stuff(Object.assign({ style: note.look, kit, half: 'back', pal: note.pal, who: note.pet, canvas }, base)))
     if (dead) return
-    o.buddy.live = live
+    o.buddy.live = o.buddy.now = live
     half = await kit.back(o)
     if (!half) throw new Error('enter 画不了')
     if (dead) { half.off(); return }
