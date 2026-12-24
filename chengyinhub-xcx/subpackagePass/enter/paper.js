@@ -33,15 +33,19 @@ async function room(o) {
 const kit = (o) => { let k = KITS.get(o.gl); if (!k) { k = { n: 0, q: room(o) }; KITS.set(o.gl, k); k.q.catch(() => KITS.delete(o.gl)); } k.n += 1; return k; };
 const leave = (o, k) => { let gone = false; return () => { if (gone) return; gone = true; k.n -= 1; if (!k.n) { KITS.delete(o.gl); k.q.then((q) => q.S.free()); } }; };
 
+/* 剪纸是从远到近剪的，画要从近到远：前面的先占住，后面被挡住的就不用算光和影子 */
+const near = (V) => { const n = V.length, o = new Float32Array(n); for (let i = 0; i < n; i += 36) for (let j = 0; j < 36; j++) o[n - 36 - i + j] = V[i + j]; return o; };
+
 /* ---------- 前半：票夹页 ---------- */
 async function front(o) {
   const k = kit(o), rest = o.rest || none, { make } = o, q = await k.q, { S, W, H, F, tk, inn, cam, lamp } = q, { gl } = S, sc = tk.w / PW, hy = tk.y + tk.h, X = q.X, pg0 = o.page.canvas, kx = pg0.width / W, ky = pg0.height / H; await rest();
   const art = o.art || (() => { const c = make(400, 600); c.getContext('2d').drawImage(pg0, tk.x * kx, tk.y * ky, tk.w * kx, tk.h * ky, 0, 0, 400, 600); return c; })();
   const cp = make(1024, 1024), x = cp.getContext('2d'), kc = Math.max(800 / art.width, 1200 / art.height); x.scale(1024 / 800, 1024 / 1200); x.drawImage(art, (800 - art.width * kc) / 2, (1200 - art.height * kc) / 2, art.width * kc, art.height * kc);
   X.cover = S.tex(cp, { mip: 1 }); await rest(); X.page = S.tex(pg0); await rest();
-  const C = dye(make, art, (tk.r || 54 / 577 * tk.w) * PW / tk.w); await rest(); const body = S.mesh(card({ seed: o.seed }, C, 'front').V); await rest();
+  const C = dye(make, art, (tk.r || 54 / 577 * tk.w) * PW / tk.w); await rest(); const body = S.mesh(near(card({ seed: o.seed }, C, 'front').V)); await rest(); ['card', 'page', 'glow', 'dark'].forEach(S.need); await rest();
   const hall = S.mesh([...quad([[-9, -.03, -10.98], [9, -.03, -10.98], [9, 12, -11], [-9, 12, -11]], [[0, 0], [0, 0], [0, 0], [0, 0]], [.082, .066, .054], 9), ...quad([[-9, -.012, .12], [9, -.012, .12], [9, -.012, -11], [-9, -.012, -11]], [[1, 0], [1, 0], [1, 0], [1, 0]], [.115, .088, .066], 9)]);
-  const pg = S.mesh(quad([[-40, -40, -.09], [40, -40, -.09], [40, 40, -.09], [-40, 40, -.09]], [[-40, -40], [40, -40], [40, 40], [-40, 40]], [0, 0, 0], 16)), dyn = S.mesh(new Float32Array(12 * 400), 1);
+  /* 背后那张底：一整块的给第 0 格；中间挖出门洞的给后面，用不着在着色器里一点点丢 */
+  const plate = (x0, y0, x1, y1) => quad([[x0, y0, -.09], [x1, y0, -.09], [x1, y1, -.09], [x0, y1, -.09]], [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], [0, 0, 0], 16), pg = S.mesh(plate(-40, -40, 40, 40)), pgd = S.mesh([...plate(-40, -40, -2, 40), ...plate(2, -40, 40, 40), ...plate(-2, 6, 2, 40), ...plate(-2, -40, 2, 0)]), dyn = S.mesh(new Float32Array(12 * 400), 1);
   /* 整页是同一张卡纸，沿票的四条边折：票往下倒，带按钮的一条往上翻；两边带着旁边两张卡、上边带着标题，也都朝人立起来 */
   const X0 = -W / 2 / sc, X1 = -X0, YT = hy / sc, YB = (hy - H) / sc, lo = -.42, hi = PL + .42, hx = PW / 2 + .06, dot0 = [[0, 0], [0, 0], [0, 0], [0, 0]];
   const flaps = (a) => {
@@ -55,12 +59,15 @@ async function front(o) {
   const face = [tk.x / W, tk.y / H, tk.w / W, tk.h / H], lampAt = lampOf(HAND, 1);
   const draw = (t) => {
     t = clamp(t, 0, HAND); const [cx, cy, z, pt, hz] = cam(t), c = { x: cx, y: cy, z, pt, hz }, a = fold(t) * D2R, lit = sm(0, 260, t), see = sm(1080, 1380, t);
-    const set = () => { S.begin(c, a, W, H, F, { lit, gl: sm(200, 1300, t) * mix(1.45, lampAt, sm(1900, HAND, t)), in: sm(300, 1300, t), sw: SWAY.map((f) => f(t)) }); gl.uniform4f(S.L.uFe, 0, 0, 0, sm(900, 1500, t)); gl.uniform4f(S.L.uFc, ...face); S.bind(2, X.fib); }; set();
-    /* 第 0 格就是玩家眼前这一屏，一个点不差 */ if (!lit) { S.clear(); S.bind(0, X.page); S.draw(pg); return; }
+    const set = () => { S.begin(c, a, W, H, F, { lit, gl: sm(200, 1300, t) * mix(1.45, lampAt, sm(1900, HAND, t)), in: sm(300, 1300, t), sw: SWAY.map((f) => f(t)), fe: [0, 0, 0, sm(900, 1500, t)], fc: face }); S.bind(2, X.fib); };
+    /* 第 0 格就是玩家眼前这一屏，一个点不差 */ set(); if (!lit) { S.clear(); S.bind(0, X.page); S.draw(pg, 'page'); return; }
     const v = new Float32Array(flaps(a)); gl.bindBuffer(gl.ARRAY_BUFFER, dyn.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v); dyn.n = v.length / 12;
-    if (t < HAND) S.shadow([body, dyn]); S.clear(); /* 纸还没立住，门里就已经是真的那块地、那只阿蓬；到交接那一刻和后半第一格是同一张 */ if (see > 0) { inn.draw(t, c, t); set(); }
-    S.bind(0, X.page); if (t < HAND) S.draw(pg); if (a > .02) { if (see < 1) { S.f1('uA', 1 - see); S.draw(hall); S.f1('uA', 1); } S.draw(lamp); } if (t >= HAND) return;
-    S.draw(dyn); S.bind(3, X.cover); S.draw(body);
+    if (t >= HAND) { S.clear(); inn.draw(t, c, t); set(); S.draw(lamp, 'glow'); return; }
+    /* 从近到远：剪纸、整页的纸，背后的底，再把门里那块地垫到最后面，被挡住的都不算 */
+    S.shadow([body, dyn]); S.clear(); S.bind(3, X.cover); S.bind(0, X.page); S.draw(body, 'card'); S.draw(dyn, 'page'); S.draw(a > .02 ? pgd : pg, 'page');
+    /* 纸还没立住，门里就已经是真的那块地、那只阿蓬；到交接那一刻和后半第一格是同一张 */
+    if (see > 0) { S.behind(() => inn.draw(t, c, t, null, true)); set(); }
+    if (a > .02) { if (see < 1) { S.set('uA', 1 - see); S.draw(hall, 'glow'); S.set('uA', 1); } S.draw(lamp, 'glow'); }
   };
   /* 空画两次，把驱动里拖着没编的都逼出来，再停回第一格 */ draw(900); await rest(); draw(2400); await rest(); draw(0);
   return { draw, off: leave(o, k), grade(n) { S.low = n; } };
@@ -71,9 +78,9 @@ async function front(o) {
 async function back(o) {
   const k = kit(o), rest = o.rest || none, q = await k.q, { S, W, H, F, inn, cam, lamp } = q; let extra = 0, late = 0;
   const paint = (t, clock, live) => {
-    const [x, y, z, pt, h0] = cam(clamp(t, HAND, TL)), c = { x, y, z, pt, hz: h0 + (live ? live.dy || 0 : 0) }, l = { lit: 1, gl: lampOf(t, z), in: 1 };
+    const [x, y, z, pt, h0] = cam(clamp(t, HAND, TL)), c = { x, y, z, pt, hz: h0 + (live ? live.dy || 0 : 0) }, l = { lit: 1, gl: lampOf(t, z), in: 1, fe: [0, 0, 0, 1] };
     S.begin(c, Math.PI / 2, W, H, F, l); S.clear(); inn.draw(t, c, clock, live && { up: live.up || 0 });
-    S.begin(c, Math.PI / 2, W, H, F, l); S.gl.uniform4f(S.L.uFe, 0, 0, 0, 1); S.bind(2, q.X.fib); if (z > -2.4) S.draw(lamp);
+    S.begin(c, Math.PI / 2, W, H, F, l); S.bind(2, q.X.fib); if (z > -2.4) S.draw(lamp, 'glow');
   };
   const draw = (t, now, live) => { t = Math.max(HAND, t); paint(on(t, extra), t + late, live); if (t > TL) inn.veil(1 - sm(TL, MS, t)); };
   draw(3400); await rest(); draw(HAND);
