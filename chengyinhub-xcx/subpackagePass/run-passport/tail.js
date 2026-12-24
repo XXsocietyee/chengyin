@@ -41,18 +41,24 @@ function card(x, { W, H }, { data: d }, up) {
   const s = d.said || d.title; if (!up && s) { const a = [...s], b = { x: W * .04, y: H - KEEP.h, w: W - KEEP.w - W * .06, h: KEEP.h - W * .02 }, n = Math.max(1, Math.min(3, Math.ceil(a.length * W * SMALL / b.w))), m = Math.ceil(a.length / n); x.fillStyle = shade(.62); x.fillRect(0, b.y - W * .02, W, H); x.fillStyle = '#fff'; for (let i = 0; i < n; i += 1) word(x, a.slice(i * m, i * m + m).join(''), { ...b, y: b.y + i * b.h / n, h: b.h / n }, W * .05, W); } // ds-ok: 压在图上
   x.restore();
 }
-function paintTail(x, Z, face, up, ink) { x.fillStyle = ink; ({ sum, got, card })[face.kind](x, Z, face, up); }
+// 没走到的站：空的章圈，外圈实、里圈虚。上半两个下半两个，只有一个就在中缝上
+function blank(x, { W, H }, { data: { n } }, up, ink) {
+  const R = Math.min(W * .2, H * .36), top = n === 1 ? 1 : Math.ceil(n / 2), m = up ? top : n - top, L = n === 1 ? [[W / 2, up ? H : 0]] : m === 1 ? [[W / 2, H / 2]] : [[W * .27, H / 2], [W * .73, H / 2]], ring = (a, b, r, w, k) => { x.lineWidth = w; const s = Math.PI * 2 / k; for (let i = 0; i < k; i += 1) { x.beginPath(); x.arc(a, b, r, i * s, (i + (k > 1 ? .55 : 1)) * s); x.stroke(); } };
+  x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); x.strokeStyle = ink || x.fillStyle; x.globalAlpha = .55; L.forEach(([a, b]) => { ring(a, b, R, W * .006, 1); ring(a, b, R * .86, W * .004, 44); }); x.restore();
+}
+function paintTail(x, Z, face, up, ink) { x.fillStyle = ink; ({ sum, got, card, blank })[face.kind](x, Z, face, up, ink); }
 
 // 读屏念的
 function sayTail({ kind, data: d }) {
+  if (kind === 'blank') return `还有 ${d.n} 站没到`;
   if (kind === 'card') return d.said || d.title || '走过的路线';
   if (kind === 'sum') return [d.km !== undefined && far(d.km), d.minutes !== undefined && time(d.minutes), ...less(d)].filter(Boolean).join('，');
   return d.badges.concat(d.cards).map((q) => q.name).concat(d.rewards.map((q) => `${q.name} ${q.taken ? '已领' : '没领'}`)).filter(Boolean).join('，');
 }
 
 // 四本各有自己的画法（<套>-sum.js）：把一面交给它。o 同那一套画各站的，up 真是上页，wide 的两面各画一次
-const onto = ({ paintSum, paintGot, paintCard }) => (x, { W, H }, f, up, o) => ({ sum: paintSum, got: paintGot, card: paintCard })[f.kind](f.side, f.data, { ...o, x, W, H, up: !!up });
+const onto = ({ paintSum, paintGot, paintCard }, ink) => (x, { W, H }, f, up, o) => (f.kind === 'blank' ? blank(x, { W, H }, f, !!up, ink) : ({ sum: paintSum, got: paintGot, card: paintCard })[f.kind](f.side, f.data, { ...o, x, W, H, up: !!up }));
 // 一面里用到的图，读好的；拿来认图换过没有
-const shown = (f) => (f.stops ? f.stops.map((s) => s.image) : f.kind === 'got' ? f.data.badges.concat(f.data.cards).map((q) => q.image) : [f.data.image]).map((v) => v || null);
+const shown = (f) => (f.stops ? f.stops.map((s) => s.image) : f.kind === 'blank' ? [] : f.kind === 'got' ? f.data.badges.concat(f.data.cards).map((q) => q.image) : [f.data.image]).map((v) => v || null);
 
 module.exports = { onto, shown, paintTail, sayTail };

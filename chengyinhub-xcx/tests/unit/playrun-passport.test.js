@@ -505,3 +505,13 @@ test('平页：页数、页序一样；路线卡晚到也加；停在那一页�
   try { await idle(() => d.ready, '备好'); const n = m.vm._job.all.length; m.vm.data.data = { ...d.data, trips: full({ url: 'map.jpg' }).trips }; m.watch(); await idle(() => m.vm._job.all.length === n + 2, '路线卡'); const last = m.vm._job.all.length / 2 - 1; for (let i = 1; i <= last; i += 1) { await next(); assert.equal(!!d.pair, i === last - 1, `第 ${i} 页`); }
     m.touch('onDown', 0.6); m.touch('onMove', 0.1); m.touch('onUp', 0.1); assert.equal(m.log.events.filter(([e]) => e === 'done').length, 1); } finally { m.end(); }
 });
+
+for (const look of TAIL) for (const reduced of [false, true]) test(`${look}${reduced ? ' 减弱动态' : ''}：走到一半，直接翻开在最近走过的那一站，没有盖章的按钮；前后都能划；合上不去票夹，说 close；点照片放大再收回，不翻页`, async () => {
+  const S = require('../playrun/passport-samples.js'), m = mount({ look, reduced, film: true, data: { trips: [S.sample('半路').trip], ticket } }), r = reel(m), tap = async (x, y) => { const e = { clientX: x, clientY: y }; m.vm.onDown({ touches: [e] }); m.vm.onUp({ touches: [], changedTouches: [e] }); await m.run(64); };
+  try {
+    await until(m, () => r.d.ready, '第一格'); await until(m, () => m.vm._job.pics.done, '图'); const { hand } = r.film(), n = m.vm._job.sceneBook.sheets; assert.deepEqual([n, hand.at, hand.end, r.d.btn, r.d.acts.length, r.d.seen], [1, 1, 4, '', 0, true]);
+    const { F, Z } = m.vm._job.sceneBook, x = 195 + F.open[0] + (look === 'cyber' ? 1 : -1) * Z.W * F.s * .25, y = r.mid() - Z.H * F.s * .5; await tap(x, y); assert.deepEqual([r.d.big, r.d.photo.length > 0, hand.at], [true, true, n]); m.vm.onPhoto(); assert.equal(r.d.big, false); await m.run(400); assert.equal(hand.at, n, '点照片却翻了页');
+    if (!reduced) { await r.to(n + 1); await r.to(n); await r.to(n - 1); } m.vm.onAct({ currentTarget: { dataset: { type: 'back' } } }); await until(m, () => r.acts().length, '合好', 1600); assert.deepEqual([r.acts(), r.done(), r.d.wallet], [['close'], false, false]);
+  } finally { m.end(); }
+  await new Promise((q) => { setTimeout(q, 1050); }); assert.equal(m.log.freed, m.log.made);
+});

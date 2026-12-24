@@ -102,7 +102,7 @@ async function start(o) {
       E.draw = (k, m, u, t) => {
         if (k === 'desk') { if (me.calm && me.calm.skip) return; me.last = [m, u, t]; }
         if (k !== 'page') { draw(k, m, u, t); return; }
-        const up = u.uF[0] < 0, l = u.uLf[2] ? cur.L.find((n) => n.t * RAD === u.uLf[0] && n.k === u.uLf[1]) : null, s = l ? l.i + (up ? 1 : 0) : up ? cur.under : cur.low, p = s && s !== last() ? front.at(s) : null;
+        const up = u.uF[0] < 0, l = u.uLf[2] ? cur.L.find((n) => n.t * RAD === u.uLf[0] && n.k === u.uLf[1]) : null, s = l ? l.i + (up ? 1 : 0) : up ? cur.under : cur.low, p = (s || o.here) && s !== last() ? front.at(s) : null;
         const v = { ...u }, on = me.hand && l && up && !s && me.pics; if (!l && up && cur.shade) v.uLs = cur.shade; if (!l && up && s) v.uA = NONE; // 照片不在这一页，影子也不在
         if (on) { v.uA = me.pics.uA; v.uQ = me.pics.uQ; v.uH = [0, 1, 0, 1]; v.uO = [1, 0, 1, 0]; }
         draw(k, m, v, p || (!s ? E.sheet : s === (me.deep ? TALLY.flip.length : last()) ? E.clean : E.mid));

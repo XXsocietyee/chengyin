@@ -2,10 +2,10 @@
 const MOST = 4;
 
 /* book BOOK.md 的那本。tick(at, dir)：停在第 at 个跨页、上一下往 dir 翻的（1 往后，-1 往前），一次只备一张。
-   sheets 前面各站几个，第 sheets 个是盖章；接着 tail() 个得到的、数、路线卡；再是清点。
+   sheets 前面各站几个，第 sheets 个是盖章；接着 tail() 个得到的、数、路线卡；再是清点。here 真：走到一半的书，没有盖章，那个位置是最近走过的站，也照样备、照样放，开书时已经备好。
    ready(i)：第 i 个跨页能不能翻出来；盖章、清点一直在。stale(i) 图到齐了，停着的时候重画。on() 有一张换好了 */
-function createStock(book, on = () => {}, tail = () => 0) {
-  const n = book.sheets || 0, ours = (i) => (i >= 0 && i < n) || (i > n && i <= n + tail()), have = new Set(), old = new Set(), bad = new Map(); // bad：画坏了几回，三回就不再试
+function createStock(book, on = () => {}, tail = () => 0, here = false) {
+  const n = book.sheets || 0, ours = (i) => (i >= 0 && i < n) || ((here || i !== n) && i >= n && i <= n + tail()), have = new Set(here ? [n] : []), old = new Set(), bad = new Map(); // bad：画坏了几回，三回就不再试
   let job = null, first = true, off = false, peak = 0;
   // 先是这一页，再是接着翻的那边，再是回头的那边；还装得下就多备一张，连着翻不用等
   const near = (at, d) => [at, at + d, at - d, at + 2 * d].filter(ours).slice(0, MOST);
@@ -15,7 +15,7 @@ function createStock(book, on = () => {}, tail = () => 0) {
     ready: (i) => !ours(i) || have.has(i),
     stale(i) { bad.delete(i); if (have.has(i) || job === i + 1) old.add(i); },
     tick(at, d) {
-      if (job || off || !(n + tail())) return;
+      if (job || off || !(n + tail() || here)) return;
       const want = near(at, d);
       if (first) { first = false; for (let i = 0; i < n; i += 1) if (!want.includes(i)) book.drop(i); } // 开场连翻的那几张，用完了
       [...have].forEach((i) => { if (!want.includes(i)) drop(i); });

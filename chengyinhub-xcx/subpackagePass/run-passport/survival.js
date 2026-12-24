@@ -13,7 +13,7 @@ const { paintStop, paintLine, paintSeals, route, TINY } = require('./survival-st
 const BAG = require('./survival-bag.js');
 const { createCalm } = require('./calm.js');
 const { onto, shown } = require('./tail.js');
-const paintTail = onto(require('./survival-sum.js'));
+const paintTail = onto(require('./survival-sum.js'), require('./skins/passport-survival.js').red);
 const tone = require('./skins/passport-survival.js');
 const { pass: PASS, press: PRESS, tally: TALLY, home: HOME } = TIMES;
 
@@ -168,6 +168,7 @@ async function start(o) {
     async paint(e, b, q) {
       E = e; B = b; B.last = last; ({ Z, F } = b); await paint(E, B, { ...q, photos: o.photos.slice(0, 2), line: t.line });
       for (let i = S - N; i < S; i += 1) pg.set(i - S, { t: await stops(E, B, { trip: q.trip, pages }, i, k0), k: k0, was: seen(i) });
+      if (o.here) pg.set(0, { t: await stops(E, B, { trip: q.trip, pages: book_() }, S, kf()), k: kf(), was: seen(S) });
       box = await BAG.pack(t, { W: Z.W, H: Z.H, k: B.S * 1.5, make: B.make, rest: B.rest, seed: B.seed }); const p = await closingPage(E, B, { ...t, trip: q.trip }, box.say); pg.set('end', { t: p }); B.lap('清点'); await B.rest();
       gl.useProgram(E.P.page.p); gl.uniform1i(gl.getUniformLocation(E.P.page.p, 'uSn'), 3);
       const raw = now.raw = E.draw; E.draw = (k, m, u, t) => {
@@ -192,7 +193,7 @@ async function start(o) {
   // 上页、下页、半空那张的两面，各是第几个跨页
   const upper = () => (now.o && now.o.up != null ? now.o.up : 0);
   const which = (u, t) => { const f = now.o; if (u.uLf[2] > .5) return (f && f.leaves ? f.leaves.find((q) => q.t * RAD === u.uLf[0] && q.k === u.uLf[1]).i : 0) + (u.uWt[2] > 0 ? 0 : 1); return u.uF_low ? (f && f.leaves ? f.low : t === E.sheet ? 0 : 1) : upper(); };
-  function sheet(u, t) { const n = which(u, t), p = pg.get(n === last() ? 'end' : n); return n ? (p ? p.t : E.clean) : E.sheet; }
+  function sheet(u, t) { const n = which(u, t), p = pg.get(n === last() ? 'end' : n); return n || o.here ? (p ? p.t : E.clean) : E.sheet; }
   // 照片的影子只落在盖章那一页，翻的时候跟着纸走；半空那张的影子落在上页
   function worn(u) { const n = which(u), f = now.o, leaf = u.uLf[2] > .5; if (leaf) return n === 0 && u.uWt[2] < 0 && f && f.pins ? { uA: B.shadows, uO: [0, 0, 1, 0] } : null; return u.uF_low ? null : { ...(n ? { uA: NONE } : null), ...(f && f.shade ? { uLs: f.shade } : null) }; }
   // 翻到头躺着的那张要是在盖章那一页前面，它就是上页：不另画一张
@@ -231,18 +232,19 @@ async function start(o) {
     kept = '';
   };
   // 前面第 i 个跨页（上下两面）画成最密的那一份。图换过、还没画、只有开场用的半张的才画；画到一半被放掉就不要了
-  const busy = new Map(), kf = Math.min(B.k, B.S * 1.6);
+  const busy = new Map();
+  function kf() { return Math.min(B.k, B.S * 1.6); }
   async function load(i) {
-    if (dead || !book_()[i]) return; const id = i - S, old = pg.get(id), was = seen(i); if (old && old.k === kf && same(old.was, was)) return; const me = {}; busy.set(i, me);
-    const t_ = await stops(E, B, { trip: o.trip, pages: book_() }, i, kf); if (dead || busy.get(i) !== me) { if (!dead) E.drop(t_); return; }
-    busy.delete(i); const had = pg.get(id); if (had) E.drop(had.t); pg.set(id, { t: t_, k: kf, was }); kept = '';
+    if (dead || !book_()[i]) return; const id = i - S, old = pg.get(id), was = seen(i); if (old && old.k === kf() && same(old.was, was)) return; const me = {}; busy.set(i, me);
+    const t_ = await stops(E, B, { trip: o.trip, pages: book_() }, i, kf()); if (dead || busy.get(i) !== me) { if (!dead) E.drop(t_); return; }
+    busy.delete(i); const had = pg.get(id); if (had) E.drop(had.t); pg.set(id, { t: t_, k: kf(), was }); kept = '';
   }
-  function drop(i) { busy.delete(i); const p = i !== S && pg.get(i - S); if (!p || dead) return; E.drop(p.t); pg.delete(i - S); kept = ''; }
-  function book_() { return [...pages, null, ...tail]; }
+  function drop(i) { busy.delete(i); const p = pg.get(i - S); if (!p || dead) return; E.drop(p.t); pg.delete(i - S); kept = ''; }
+  function book_() { return [...pages, o.here || null, ...tail]; }
   function seen(i) { const p = book_()[i]; return [p.up, p.down].flatMap(shown); }
   // 翻开以前的几页时，照片跟着盖章那一页的上半页一起走
   B.shadows = new Float32Array(8); B.cards.filter((c) => c.print).forEach((c, i) => B.shadows.set([c.x - Z.W / 2, c.y, c.w / 2, c.h / 2], i * 4)); now.pins = E.cards.map((c) => ({ id: c.id, of: c.of, s: 0, up: 1, m: c.m, t: c.tx, on: 1, lift: 0 }));
-  if (pages.every((p) => [...p.up.stops, ...p.down.stops].every((s) => s.image))) { E.drop(E.raw); E.raw = null; }
+  if (!o.here && pages.every((p) => [...p.up.stops, ...p.down.stops].every((s) => s.image))) { E.drop(E.raw); E.raw = null; }
   back(0, 1e6); base.scene('home', 0);   // 先要一次清点的东西，顺便把着色器在显卡上热一遍
   scene('pass', 0);                        // 屏幕上留下的是空桌面，不会闪出摊开的书
   return {

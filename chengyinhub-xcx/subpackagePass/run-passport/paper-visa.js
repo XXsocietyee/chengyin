@@ -5,7 +5,7 @@ const { seg } = require('./print-gl.js');
 const S_ = require('./paper-stop.js');
 const { slot } = require('./ticket.js');
 const { onto, shown } = require('./tail.js');
-const paintTail = onto(require('./paper-sum.js'));
+const paintTail = onto(require('./paper-sum.js'), require('./skins/passport-paper.js').ink);
 
 // 走过的每一站盖在哪一页、上半还是下半。最后一站不在里面，它留给玩家自己盖。只有数
 // 站名要 trip.stops；没有就写「第几站」，不拿别的名字顶上
@@ -17,8 +17,8 @@ function visas(trip, n, seed) {
 /* ---------- 前面各站的页，和盖章后面得到的、数、路线卡 ----------
    一个跨页一张贴图，上半是上页，下半是下页。开场先有一份四成分辨率的，连翻的时候用；load 换成清楚的，drop 都放掉 */
 function leaves(E, B, o) {
-  const { g } = E, { Z: { W, H }, k, S, seed, make, rest, lap, trip } = B, list = o.pages || [], n = list.length, tail = o.tail || [], T = {}, of = (i) => (i < n ? list[i] : tail[i - n - 1]), slot_ = (i) => T[i] || (T[i] = {}), low = Math.min(.4, S / k), nth = [], held = new Set(); let gone = false, no = 0;
-  list.forEach((p) => { const up = no; if (!p.up.wide) no += p.up.stops.length; nth.push([no, up]); no += p.down.stops.length; }); // 每一面头一站是第几站：[下页, 上页]
+  const { g } = E, { Z: { W, H }, k, S, seed, make, rest, lap, trip } = B, list = o.pages || [], n = list.length, tail = o.tail || [], T = {}, of = (i) => (i < n ? list[i] : i === n ? o.here : tail[i - n - 1]), slot_ = (i) => T[i] || (T[i] = {}), low = Math.min(.4, S / k), nth = [], held = new Set(); let gone = false, no = 0;
+  list.concat(o.here && o.here.up.stops ? o.here : []).forEach((p) => { const up = no; if (!p.up.wide) no += p.up.stops.length; nth.push([no, up]); no += p.down.stops.length; }); // 每一面头一站是第几站：[下页, 上页]
   const images = (i) => [of(i).up, of(i).down].flatMap(shown);
   async function build(i, q) {
     const w = Math.round(E.w * q), h = Math.round(E.h * q), had = images(i), mine = [], done = [], paper = (a, b) => { const c = make(a, b); mine.push(c); held.add(c); return c; }, free = (c) => { c.width = c.height = 1; held.delete(c); }, wait = async () => { lap('各站的页'); await rest(); if (gone) throw new Error('passport: 书已经放掉了'); };
@@ -30,7 +30,7 @@ function leaves(E, B, o) {
   const swap = async (i, name, q) => { const v = await build(i, q), s = slot_(i); if (s[name]) E.drop(s[name].t); s[name] = v; if (name === 'big' && s.small) { E.drop(s.small.t); s.small = null; } };
   const load = async (i) => { const s = slot_(i); while (!s.big || images(i).some((v, a) => v !== s.big.had[a])) await swap(i, 'big', 1); };
   return {
-    async rough() { for (let i = 0; i < n; i += 1) await swap(i, 'small', low); },
+    async rough() { for (let i = 0; i < n; i += 1) await swap(i, 'small', low); if (o.here) await swap(n, 'big', 1); },
     // 正在备的又叫一次，等同一趟；图没换过就不重画
     load(i) { if (!of(i)) return Promise.resolve(); const s = slot_(i); if (!s.wait) s.wait = load(i).finally(() => { s.wait = null; }); return s.wait; },
     drop(i) { const s = T[i] || {}; ['big', 'small'].forEach((v) => { if (s[v]) { E.drop(s[v].t); s[v] = null; } }); },
