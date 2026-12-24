@@ -94,7 +94,7 @@ function canRoll(r) {
   return r.over ? 'end' : ''
 }
 /** 没过、还没认，差的点数不超过手里的幸运，才能花幸运补；归零时先恢复 */
-const canNudge = (r, d) => !d.final && !zero(r).length && d.need - d.total <= r.stat.luck
+const canNudge = (r, d) => !d.final && d.need - d.total <= r.stat.luck
 function throwDie(r, at, n, list) {
   const need = at === 'mid' ? r.cfg.midNeed : r.cfg.endNeed, luck = r.stat.luck
   return Object.assign({ n, need, luck, bonus: list }, judge(n, need, list.reduce((s, b) => s + b.n, 0), luck))
@@ -261,7 +261,6 @@ function core(r, o, die) {
       if (o.seq < n) return r
       if (o.seq > n) throw err('DR_BAD_REQUEST')
       if (d.final) throw err('DR_SETTLED')
-      if (zero(r).length) throw err('DR_ZERO')
       if (!canNudge(r, d)) throw err('DR_NO_LUCK')
       r.stat.luck--; d.nudges = n + 1; d.total++
       d.bonus = d.bonus.filter(b => b.k !== 'luck').concat({ k: 'luck', n: d.nudges })

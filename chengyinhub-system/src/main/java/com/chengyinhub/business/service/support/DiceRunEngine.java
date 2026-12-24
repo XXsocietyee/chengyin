@@ -154,7 +154,6 @@ public final class DiceRunEngine {
         if (seq < times) return false;
         if (seq > times) throw badRequest();
         if (die.path("final").asBoolean()) throw new Refusal("DR_SETTLED", "这一掷已经定了");
-        if (!zero(run).isEmpty()) throw new Refusal("DR_ZERO", "归零了，先撞回来再说");
         if (!canNudge(run, die)) throw new Refusal("DR_NO_LUCK", "幸运不够，补不上");
         int total = die.get("total").intValue() + 1;
         setStat(run, "luck", stat(run, "luck") - 1);
@@ -317,9 +316,9 @@ public final class DiceRunEngine {
         return die;
     }
 
-    /** 没过、还没认,差的点数不超过手里的幸运,才能花幸运补;归零时先恢复。 */
+    /** 没过、还没认,差的点数不超过手里的幸运,才能花幸运补;体力归零时也能。 */
     private static boolean canNudge(ObjectNode run, JsonNode die) {
-        return !die.path("final").asBoolean() && zero(run).isEmpty()
+        return !die.path("final").asBoolean()
                 && die.get("need").intValue() - die.get("total").intValue() <= stat(run, "luck");
     }
 
