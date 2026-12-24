@@ -279,7 +279,7 @@ function state(r) {
     stat: r.stat, caps: CAP, zero: zero(r), heals: r.heals, healTo: r.cfg.heal, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed },
     place: { afterStop: r.cfg.afterStop, afterLine: int(c.afterLine, 1), afterChapter: str(c.afterChapter), afterKey: str(c.afterKey), quiet: arr(c.quietStops), noBall: arr(c.noBallStops) },
     start: die('start', r.start), suggest: phase(r) === 'POINTS' ? suggest(r.start.base) : null, mid: die('mid', r.mid), end: die('end', r.end),
-    deeds: [], gifts: [], items: [], passes: {}, swaps: 0, judge: j, judges: j ? { 0: j } : {}, words: r.word ? [{ stop: 0, text: r.word }] : [], log: r.log, tally: r.tally, misses: r.misses,
+    deeds: [], made: [], gifts: [], items: [], passes: {}, swaps: 0, judge: j, judges: j ? { 0: j } : {}, words: r.word ? [{ stop: 0, text: r.word }] : [], log: r.log, tally: r.tally, misses: r.misses,
     say: { lead: say('lead', '跟我摇骰子\n决定你的点数'), start: say('sayStart', '掷到 ' + r.cfg.startNeed + '，我给你看样东西。'), mid: say('sayMid', '那边好像有东西，要不要看看？'), end: say('sayEnd', '最后一次，我陪你掷。') },
     clue: r.cfg.hasClue && (won(r.start) || won(r.mid)) ? str(c.clue) : null,
     miss: r.mid && r.mid.final && !r.mid.ok ? say('miss', '{pet}绕了一圈回来，什么也没找着。') : null,

@@ -28,15 +28,15 @@ function priorCards(cards, currentId, nodes, history) {
 }
 
 /** 一章只读正文:与 openChapterFull 同一口径(开场白在前、结语在后、站点留完成卡 + 手记),在第一个未完成站处截断。 */
-function chapterItems(card, nodes, vars, mine) {
+function chapterItems(card, nodes, vars, mine, bk) {
   const items = []
   const list = nodes || []
-  const text = (t, who) => String(t || '').split(/\n+/).forEach((x) => {
+  const text = (t, who, key) => String(t || '').split(/\n+/).forEach((x) => {
     const p = handPara(x.trim())
-    if (p && p.text) { items.push({ kind: 'text', text: keepNumerals(applyStoryVars(p.text, vars)), hand: p.hand, who: who || '' }); who = '' }
+    if (p && p.text) { items.push(Object.assign({ kind: 'text', text: keepNumerals(applyStoryVars(p.text, vars)), hand: p.hand, who: who || '' }, bk && key ? { bk: key } : null)); who = '' }
   })
   const blocks = card.blocks || []
-  blocks.forEach((b) => { if (b && b.type === 'cap' && b.cap === 'open') text(b.content) })
+  blocks.forEach((b) => { if (b && b.type === 'cap' && b.cap === 'open') text(b.content, '', b.key) })
   let i = 0
   for (; i < blocks.length; i += 1) {
     const b = blocks[i]
@@ -48,13 +48,13 @@ function chapterItems(card, nodes, vars, mine) {
       if (!n || !n.done) break
       items.push(doneStopCard(n, list, '', (mine || {})[String(n.nodeId)]))   // 完成卡:每个主题都出(业主 12-11 通用规则)
       if (n.story) text(n.story)
-    } else if (b.type === 'text' || b.type === 'line') text(b.content, b.who ? String(b.who) : '')
+    } else if (b.type === 'text' || b.type === 'line') text(b.content, b.who ? String(b.who) : '', b.key)
     else if (b.type === 'reveal' || b.type === 'voice') text(b.content, String(b.who || ''))
     else if ((b.type === 'image') && b.url) items.push({ kind: 'image', url: String(b.url), altText: String(b.altText || '') })
     else if (b.type === 'gallery' || b.type === 'dream') (b.images || []).filter((im) => im && im.url).forEach((im) => items.push({ kind: 'image', url: String(im.url), altText: '' }))
     else if (b.type === 'divider') items.push({ kind: 'divider' })
   }
-  if (i >= blocks.length) blocks.forEach((b) => { if (b && b.type === 'cap' && b.cap === 'end') text(b.content) })
+  if (i >= blocks.length) blocks.forEach((b) => { if (b && b.type === 'cap' && b.cap === 'end') text(b.content, '', b.key) })
   return items.map((it, k) => Object.assign({ k }, it))
 }
 
@@ -82,7 +82,7 @@ function priorView(cards, currentId, nodes, opts) {
   return list.map((c, i) => {
     const id = String(c.id)
     const head = { id, k: c.meta || '', t: c.title || '' }
-    const items = chapterItems(c, nodes, o.vars || null, o.mine)
+    const items = chapterItems(c, nodes, o.vars || null, o.mine, o.bk)
     if (i >= list.length - PRIOR_FULL || open[id] || hasUnfinishedStop(c, nodes, o.history)) return Object.assign(head, { items })
     return Object.assign(head, { items: [], fold: items.length || 1 })
   })
@@ -123,11 +123,11 @@ function noteRead(scope, chapterId, i) {
 function mineMap(scope) { const m = storyResume.read(scope).mine; return m && typeof m === 'object' ? m : {} }
 function noteMine(scope, nodeId, v) {
   const t = String((v && v.t) || '').trim().slice(0, 120)
-  const img = String((v && v.img) || '')
-  if (nodeId == null || nodeId === '' || (!t && !img)) return
+  const img = String((v && v.img) || ''), echo = v && v.echo   // echo 新题面做完的：这一行只留小记号和答案
+  if (nodeId == null || nodeId === '' || (!t && !img && !echo)) return
   const all = Object.assign({}, mineMap(scope))
   delete all[String(nodeId)]
-  all[String(nodeId)] = img ? { t, img } : { t }
+  all[String(nodeId)] = Object.assign(img ? { t, img } : { t }, echo ? { echo } : null)
   const keys = Object.keys(all)
   if (keys.length > 200) keys.slice(0, keys.length - 200).forEach((k) => { delete all[k] })
   storyResume.patch(scope, { mine: all })
@@ -162,7 +162,7 @@ const methods = {
     const d = this.data
     const chap = d.chapter || {}
     if (readOnly || d.isPreview || chap.ending || chap.id == null || chap.id === '') return []
-    return priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null })
+    return priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null, bk: d.dice && d.dice.on })
   },
   /** routes16 perf 第六轮:离开本页(去结算 / 报告 / 商家页,页还在栈里)正文图全卸,回来再装 */
   _imgSleep(on) { if (!!this.data.imgOff !== !!on) this.setData({ imgOff: !!on }) },
@@ -194,11 +194,12 @@ const methods = {
     const id = String((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || '')
     if (!id) return
     this._priorOpen = Object.assign({}, this._priorOpen, { [id]: 1 })
-    this._syncPrior(false)
+    this._syncPrior(false); if (this._dice) this._dice.paint()
   },
   /** 一次性:没看过 → 记下并返回 true(该播);看过 / 服务端证明已过 → false。试玩每次都播。 */
   _fxFirst(key, passed) {
     if (this.data.isPreview || this.data.isMock) return true
+    if (this._fxAgain === key) { this._fxAgain = ''; return true }   // 掷骰的主题重进，章名再出一次场
     const scope = this._runSessionScope()
     if (passed || seen(scope, key)) { markSeen(scope, key); return false }
     markSeen(scope, key)
@@ -216,7 +217,7 @@ const methods = {
     if (!cur && !(this.data.chapterPrior || []).some((c) => sameId(c.id, card.id))) return false
     if (cur) { this.setData({ 'chapterPick.show': false }); return true }
     const folded = (this.data.chapterPrior || []).find((c) => sameId(c.id, card.id) && c.fold)
-    if (folded) { this._priorOpen = Object.assign({}, this._priorOpen, { [String(card.id)]: 1 }); this._syncPrior(false) }   // r17-L07:从章节目录跳回收起的章 = 先铺开
+    if (folded) { this._priorOpen = Object.assign({}, this._priorOpen, { [String(card.id)]: 1 }); this._syncPrior(false); if (this._dice) this._dice.paint() }   // r17-L07:从章节目录跳回收起的章 = 先铺开
     const anchor = cur ? 'chapter-cur' : 'chapter-prior-' + card.id
     this.setData({ 'chapterPick.show': false, chapterGameAnchor: '' }, () => (cur ? this.setData({ chapterGameAnchor: anchor }) : this._landAt(anchor)))   // 前几章:章名落在顶栏下
     return true

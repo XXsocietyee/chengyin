@@ -159,7 +159,7 @@ test('R30 切换章节只关闭视频，选择章节仍保留真实旁白的真�
     expandHandlerBody('onPickChapter', stopped, null, { modules: true }), helpers), 'external')
   for (const controls of [ledger.controls, readCurrentLedger().controls]) {
     // 颂歌结局的黑色背景层新增一行，下面两处控件只移动行号。
-    const byHandler = (event, handler) => controls.filter(item => item.id.startsWith('pages/play/index.wxml:') && item.id.includes(':' + event + ':' + handler + ':'))   // review-1221 flow:不按序号钉 —— 故事流前面每多一个控件序号就移位,本机没重建的台账(gitignore)序号不同也不该挂
+    const byHandler = (event, handler) => controls.filter(item => /^pages\/play\/(index|play-tools)\.wxml:/.test(item.id) && item.id.includes(':' + event + ':' + handler + ':'))   // review-1221 flow:不按序号钉 —— 故事流前面每多一个控件序号就移位,本机没重建的台账(gitignore)序号不同也不该挂
     const toolsAll = byHandler('bindtap', 'openStackOrChaptersFromTools'), tools = toolsAll[0]   // 原钉 pages/play/index.wxml:468:bindtap:openStackOrChaptersFromTools:88(及历次仅位移的注释,见 git 历史)
     // 2026-11-10 qx-s2 staging 合并树:play/index.wxml 各线增行后选章行 525 → 530(仅行号位移,同一 bindtap 与序号)
     // proto/pop-1208:选章改成原型的居中弹窗(proto-pop list),控件从行上的 bindtap 变成弹窗的 bind:action → onPickChapterAct(转回 onPickChapter);真机门不变

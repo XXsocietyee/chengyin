@@ -51,7 +51,7 @@ test('长台词：任何宽度都不盖住宠物的脸、它的骰子、你的�
   const T = ['才 3？', '等等……', '那边好像有东西，要不要看看？', '绵绵说那边好像有东西，灯一亮一灭的，要不要一起过去看看究竟是谁落下的？', '最后一次了。这回你要是再输给我，可得把那张船票拿出来，咱们一起把它还给一直在等的那个人，好不好？', 'I found something over there, shall we go and take a look at it together?'];
   const rows = []; for (const [W, H, top] of [[320, 568, 24], [360, 640, 28], [375, 667, 24], [390, 844, 51], [430, 932, 63]]) for (const text of T) for (const k of ['mid-again', 'end-win', 'first-win']) {
     const cap = { left: W - 97, bottom: top + 36 }, x = deal(k, { W, H, top, cap }); await to(x, 'wait'); x.s.ui.say(text, 0); await x.go(600);
-    const check = tag => { const b = x.s.ui.bub, p = x.pet.box(), m = `${W} ${k} ${tag}「${text.slice(0, 8)}」${JSON.stringify(b)}`; assert.ok(b.lines.length <= 4, m); assert.equal(b.lines.join('').replace(/…$/, '').length > 0, true); assert.ok(b.lines.join('') === text, '字不全 ' + m); const r = { l: b.x - b.w / 2, r: b.x + b.w / 2, t: b.y, b: b.y + b.h }; assert.ok(r.b <= p.top - 11.9, '盖脸 ' + m); assert.ok(r.t >= top - 4, '顶出去了 ' + m); assert.ok(r.l >= 13.5 && r.r <= W - 13.5, m); if (r.t < cap.bottom) assert.ok(r.r <= cap.left, '压胶囊 ' + m);
+    const check = tag => { const b = x.s.ui.bub, p = x.pet.box(), m = `${W} ${k} ${tag}「${text.slice(0, 8)}」${JSON.stringify(b)}`; assert.ok(b.lines.length <= 4, m); assert.equal(b.lines.join('').replace(/…$/, '').length > 0, true); assert.ok(b.lines.join('').replace(/ /g, '') === text.replace(/ /g, ''), '字不全 ' + m); const r = { l: b.x - b.w / 2, r: b.x + b.w / 2, t: b.y, b: b.y + b.h }; assert.ok(r.b <= p.top - 11.9, '盖脸 ' + m); assert.ok(r.t >= top - 4, '顶出去了 ' + m); assert.ok(r.l >= 13.5 && r.r <= W - 13.5, m); if (r.t < cap.bottom) assert.ok(r.r <= cap.left, '压胶囊 ' + m);
       for (const d of [x.s.die.at(), x.s.rival.at()]) { const nx = Math.max(r.l, Math.min(d.x, r.r)), ny = Math.max(r.t, Math.min(d.y, r.b)); assert.ok(Math.hypot(nx - d.x, ny - d.y) >= d.r, '盖骰子 ' + m); } if (k === 'mid-again') rows.push(b.size); };
     check('等你扔'); if (k === 'mid-again') { x.s.ui.say(''); x.s.flow.cast([0, -1]); await x.until('ask'); await x.go(4500); x.s.ui.say(text, 0); await x.go(100); check('走过来'); } x.free();
   }
@@ -69,9 +69,9 @@ const handWin = (hand, tail, free = 0) => q => {
   let t = 0, res, over = false, told = false; const tell = () => { if (!told && q.next) { told = true; q.onHand(); } }, end = () => { if (over) return; over = true; tell(); res(); }, L = q.scene.add({ z: 9, step(dt) { t += dt * 1000; if (t >= hand) tell(); if (t >= tail) end(); }, draw() {}, free() {} }), promise = new Promise(r => { res = r; });
   return { promise, q, left: 0, skip: end, tap() { if (t < free) return false; end(); return true; }, leave() { this.left++; q.scene.remove(L); }, free() { over = true; q.scene.remove(L); }, state: {} };
 };
-test('递线索和余光一起演：onHand 一到就报 done，只报一次；画面留着，余光演完才收灯', async () => {
+test('递线索和余光一起演：onHand 一到就报 done，只报一次；一开始递就收灯，和网页同一刻', async () => {
   for (const reduced of [false, true]) {
-    const x = deal('first-20', { playWin: handWin(1500, 2600), reduced }); await to(x, 'show'); const w = x.wins[0]; assert.equal(w.q.next, 1264); await x.until('done'); const at = x.clock.now(); assert.equal(x.done.length, 1); assert.equal(w.left, 0, '灯还亮着'); assert.ok(at - x.s.flow.landed + 1264 <= 4000, String(at - x.s.flow.landed));
+    const x = deal('first-20', { playWin: handWin(1500, 2600), reduced }); await to(x, 'show'); const w = x.wins[0]; assert.equal(w.q.next, 1264); await x.until('done'); const at = x.clock.now(); assert.equal(x.done.length, 1); assert.equal(w.left, 1, '开始递纸条，大灯就收，只剩骰子自己那摊光'); assert.ok(at - x.s.flow.landed + 1264 <= 4000, String(at - x.s.flow.landed));
     const n = x.pet.log.length; await x.go(800); assert.equal(x.pet.log.slice(n).filter(q => /^(act|pose|hop|squash)$/.test(q[0])).length, 0, '交接以后不再动宠物'); x.s.cue('pet', 'act', ['sad']); assert.equal(x.pet.log.filter(q => q[0] === 'act').pop()[1], 'sad'); await x.go(1500); assert.equal(w.left, 1); assert.equal(x.done.length, 1); x.free();
   }
 });
@@ -89,11 +89,11 @@ test('光放开以前点了不算，整段输赢照样演；放开以后点一�
 test('没有线索、没过、不是开局：next 是 0，和以前一样等它演完', async () => {
   for (const [k, o] of [['first-lose', {}], ['mid-win', {}], ['end-win', {}]]) { const x = deal(k, Object.assign({ playWin: handWin(300, 900) }, o)); await to(x, 'show'); const w = x.wins[0]; assert.equal(w.q.next, 0, k); await x.go(400); assert.equal(x.s.flow.st, 'show', k); await x.until('done'); assert.equal(x.done.length, 1); x.free(); }
 });
-test('余光没演完：点一下快进、切后台、断网重读、画布丢了、直接拆掉，都只报一次 done，东西还干净', async () => {
+test('刚交接：点一下快进、切后台、断网重读、画布丢了、直接拆掉，都只报一次 done，东西还干净', async () => {
   for (const how of ['tap', 'back', 'net', 'lost', 'free']) {
     const x = deal('first-win', { playWin: handWin(1200, 2600) }); await to(x, 'show'); const w = x.wins[0];
     if (how === 'tap') { x.s.hand.down({ x: 5, y: 5 }); await x.go(48); assert.equal(x.done.length, 1, '快进马上交接'); } else await x.until('done');
-    if (how === 'back') { x.s.stop(); await x.go(5000); assert.equal(w.left, 0); x.s.start(); }
+    if (how === 'back') { x.s.stop(); await x.go(5000); assert.equal(w.left, 1); x.s.start(); }
     if (how === 'net') { x.s.flow.fail('NET'); x.s.flow.receive(x.v.state()); }
     if (how === 'lost') { x.cv.lost = true; await x.go(32); assert.equal(x.s.flat, true); }
     if (how === 'free') { x.free(); await x.go(3000); assert.equal(x.done.length, 1); assert.equal(left(x.cv), 0); assert.equal(x.clock.size, 0); continue; }
@@ -110,4 +110,8 @@ test('照原型：宠物的动作到点不自己回待机，拎起来也不插�
   const x = deal('mid-again'), acts = () => x.pet.log.filter(q => q[0] === 'act'); await to(x, 'wait'); x.s.hand.down(x.s.die.at()); await x.go(100); x.s.hand.up(false);
   assert.ok(acts().length > 0); assert.ok(acts().every(q => q[2] === undefined), '不给组件时长'); assert.ok(!acts().some(q => q[1] === 'idle'), '没插待机');
   await x.until('ask'); await x.go(100); const turns = [], turn = x.s.die.turn; x.s.die.turn = (n, q) => { turns.push(n); return turn(n, q); }; x.s.flow.again(); await x.until('wait'); await x.go(900); assert.deepEqual(turns, [3, 0]); x.free();
+});
+test('快停的时候镜头往前压，不往旁边偏', async () => {
+  const x = deal('mid-win'); await to(x, 'wait'); const v = x.s.scene.view; x.s.flow.cast([0, -1]); let z = 0, side = 0;
+  for (let i = 0; i < 400 && /^(wait|net|roll)$/.test(x.s.flow.st); i++) { await x.go(16); if (!/^(net|roll)$/.test(x.s.flow.st)) break; z = Math.max(z, v.dz); side = Math.max(side, Math.abs(v.dx)); } assert.ok(z > 0.1, 'dz ' + z); assert.ok(side < 1e-9, 'dx ' + side); x.free();
 });

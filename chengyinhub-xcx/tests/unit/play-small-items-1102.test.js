@@ -1,5 +1,6 @@
 // 2026-11-02 走查小项:P-24 拍照上传失败写在屏上;P-25 提示计数与代价;P-26 定位在开始时问、同一局不重问;P-28 城市定向菜单不说「商家」。
 const test = require('node:test');
+const { playWxml } = require('../lib/play-wxml.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -49,7 +50,7 @@ test('P-26 → N3(2026-11-21):开始游戏 / 故事开场不问定位,到点「�
 });
 
 test('P-28:城市定向菜单的扫码到达不再写「商家」', () => {
-  const wxml = read('pages/play/index.wxml');
+  const wxml = playWxml();
   assert.match(wxml, /<text class="dt">扫码到达<\/text><text class="ds">到站后扫现场的码<\/text>/);
   assert.doesNotMatch(wxml, /到店后扫商家的码/);
 });

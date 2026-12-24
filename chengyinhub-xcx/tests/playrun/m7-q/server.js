@@ -1,4 +1,5 @@
 'use strict'
+const R = require('../../../../contract/dice-run/rules.js')
 // 现有玩法接口的假服务器和七种题的样例，测试（kit.js）和截图（shoot.js）共用。不碰 wx、不碰时间。
 // o.defs 换成别的题（截图用原型那份《最后一件失物》），不给就用 KINDS
 const L = (ids) => ids.map((id) => ({ id, label: '第' + id + '条' }))
@@ -21,6 +22,9 @@ const KINDS = {
   // 剧情没有对错：第一步往下走，第二步选完就到头
   story: { seg: 'branch', face: () => ({ currentStep: { id: 's1', title: '灯灭了', body: '你听见脚步声。', options: [{ id: 'x', label: '躲起来' }, { id: 'y', label: '应一声' }] } }), wrong: { index: 0 }, right: { index: 1 } },
 }
+
+/** 逐项判要的答案，照题自己的对的那一份 */
+const answerOf = (kind, K) => (kind === 'match' ? K.right.pairs : kind === 'order' ? K.right.order : kind === 'sorting' ? { cats: K.face().bins.map((b) => b.id), placement: K.right.placement } : (K.text || TEXT).join(''))
 
 /** 现有玩法接口的假服务器 */
 function server(o) {
@@ -65,6 +69,18 @@ function server(o) {
     }
     return { code: 200, data: view(g) }
   }
+  /** 不掷骰的逐项判：判断用合同里那一份 rules.js。每判一步版本号加一，第一次错算一次，和后端 StepCheck 一样。o.whole 是没有这个接口的老后端 */
+  s.check = (r, q) => {
+    if (o.whole) return { code: 404, msg: '没有' }
+    const g = s.sessions[q.nodeId], off = { v: 1, enabled: false }
+    if (!g) return r.method === 'GET' ? { code: 200, data: off } : { code: 500, errorCode: 'DR_ORDER' }
+    const p = g.plain || (g.plain = { judges: {}, tries: 0, limit: o.limit || 0, over: false, hit: false, missed: false })
+    if (r.method === 'GET') return { code: 200, data: Object.keys(p.judges).length ? R.plainView(p) : off }
+    const c = JSON.parse(q.payload), kind = c.again ? '' : c.pair ? 'match' : c.rows ? 'sorting' : c.text !== undefined ? 'spell' : 'order', was = p.tries
+    try { R.plainCheck(p, Object.assign({}, c, { nodeId: String(q.nodeId), seq: Number(q.seq), kind, fail: '', word: '', wait: 0, answer: kind && answerOf(kind, D[kind]) })) } catch (e) { return { code: 500, errorCode: e.code || e.message } }
+    g.version += 1; if (p.tries > was) g.state[g.segs.find((k) => !g.done[k])].attempts += 1
+    return { code: 200, data: R.plainView(p) }
+  }
   s.serve = (r) => {
     const q = typeof r.data === 'string' ? JSON.parse(r.data) : r.data || {}
     if (r.url.startsWith('/api/play/advanced/')) {
@@ -74,6 +90,11 @@ function server(o) {
       else if (op === 'action') { const a = act(q); if (a.code === 200) r.success(a); else r.successStatusAbnormal(a, a.code) }
       else if (op === 'state') r.success({ code: 200, data: view(Object.values(s.sessions).find((x) => x.id === String(q.sessionId))) })
       else r.successStatusAbnormal({ code: 404 }, 404)
+      return true
+    }
+    if (!o.dice && r.url.startsWith('/api/play/check/run/')) {
+      if (s.cut && s.cut(r)) { r.fail({ errMsg: 'request:fail' }); return true }
+      const a = s.check(r, q); if (r.method === 'POST') s.sent.push(['check', q]); if (a.code === 200) r.success(a); else r.successStatusAbnormal(a, a.code)
       return true
     }
     if (r.url.startsWith('/api/play/help')) {

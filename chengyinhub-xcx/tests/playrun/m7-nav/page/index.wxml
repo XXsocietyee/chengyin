@@ -1,0 +1,2 @@
+<view class="host"><view class="fx-story__compass"></view></view>
+<cy-map-popup wx:if="{{mapPopup.show}}" info="{{mapPopup.info}}" look="{{lookClass}}" bind:close="closeMapPopup" bind:full="openMapFull" />
