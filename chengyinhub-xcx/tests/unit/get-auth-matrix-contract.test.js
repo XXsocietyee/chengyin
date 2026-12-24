@@ -216,7 +216,7 @@ const MATRIX = [
   ['pages/play/index.js', "req('/api/play/help/receipt', 'GET'", 'required', 'member', 'current-session'],
   /* 2026-09-18 R14/故事变量:profile 提交成功后的补拉 —— 与首屏同端点同权限档,只是第二处调用点。
      行尾「// 补拉」让 marker 唯一,不然两条都会 resolve 到首屏那一处。 */
-  ['pages/play/index.js', "req('/api/play/nodes', 'GET', params).then((res) => { // 补拉", 'required', 'member', 'current-session'],
+  ['pages/play/index.js', "req('/api/play/nodes', 'GET', params, undefined, false, 'new').then((res) => { // 补拉", 'required', 'member', 'current-session'],
   /* 2026-09-18 R14 旅程检定:节点卡打开时探测这一拍有没有检定。后端 ApiPlayEncounterController
      currentMemberId()<=0 直接拒,resolve(memberId, topicId, nodeId) 读的是本人这一局的 run —— 与 /api/play/nodes 同档。 */
   ['pages/play/index.js', "req('/api/play/encounter'", 'required', 'member', 'current-session'],

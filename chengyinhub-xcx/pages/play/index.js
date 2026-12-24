@@ -27,7 +27,7 @@ const bgTracker = require('../../utils/location/bg-tracker.js');
 const ROUTE_COPY_RETRY_MS = 30000;
 const diceRun = require('./utils/dice-run.js'); const diceCover = require('./utils/dice-cover.js'); const dicePlain = require('./utils/dice-plain.js'); const playOrder = require('./utils/play-order.js'); const playQuiz = require('./utils/play-quiz.js'); let playNetOk = null;   // r17-L21 自检 8:本页挂的「服务端回了话」回调(req 任一次不是 netFail 就叫它,清离线副本态)
 let playLocationOwnerSequence = 0; // 每次实际持有使用独立key，旧页面不能释放新会话。
-const analytics = require('../../utils/analytics.js');
+const analytics = require('../../utils/analytics.js'); const actionReady = require('./utils/action-ready.js'); const netStamp = () => JSON.stringify([app.getUserID && app.getUserID(), app._loginEpoch || 0]), lane = require('./utils/net-lane.js').createLane(netStamp, analytics), ready = actionReady.createReady(netStamp), askContext = q => req('/api/play/action-context', 'GET', q, undefined, true);   // 谁先发、动作的上下文先备好
 const { activityShareFromEvent } = require('../../utils/activity-share.js');
 const { playMenuShare } = require('./utils/play-menu-share.js'); const referral = require('../../utils/commerce/referral.js');   /* c1-P1-8 分享带 ref */
 const { bundledMerchantGameAudioPath, legacyMerchantGameImageUrl } = require('./utils/merchant-game-assets.js');
@@ -310,7 +310,7 @@ function secureOwnMedia(url) {
   return String(url || '').replace(/^media-asset:.*/, '').replace(/^http:\/\/(chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com|www\.chengyinhub\.com)\//i, 'https://$1/');
 }
 
-function req(url, method, data, header, silentError) {
+/** later:后台的读,等画面稳了、没有动作在路上再发(utils/net-lane.js) */ function req(url, method, data, header, silentError, later) {
   const basic = method === 'POST' && (['/api/play/answer', '/api/play/checkin', '/api/play/arrive', '/api/play/photo', '/api/play/puzzle/reveal', '/api/play/sensor-result'].includes(url) || /^\/api\/play\/preference\/[1-9][0-9]*\/submit$/.test(url));
   if (basic && data && typeof data._intentCurrent === 'function' && !data._intentCurrent()) return Promise.resolve({ obsolete: true });
   if (basic && data && data._intentOwner != null && data._intentOwner !== String((app.getUserID && app.getUserID()) || '')) return Promise.resolve({ obsolete: true });
@@ -322,10 +322,10 @@ function req(url, method, data, header, silentError) {
     });
   }
   if (basic && data && data.routeSessionId == null) {
-    const owner = data._intentOwner;
-    const contextQuery = { topicId: data.topicId, nodeId: data.nodeId };
-    if (data.activityId != null) contextQuery.activityId = data.activityId;
-    return req('/api/play/action-context', 'GET', contextQuery, undefined, true).then(response => {
+    const owner = data._intentOwner, prepared = ready.take({ owner, activityId: data.activityId, topicId: data.topicId, nodeId: data.nodeId, session: data._expectedSessionId, version: data.expectedRouteVersion }); let early = false;
+    const contextQuery = { topicId: data.topicId, nodeId: data.nodeId }, ask = () => askContext(contextQuery);
+    if (data.activityId != null) contextQuery.activityId = data.activityId;   // 备好的用上了、服务器却说过期(没有执行):settle 已解绑,同一个动作号照旧先问再交
+    const post = () => (prepared ? prepared.then(hit => { early = !!hit; return hit || ask(); }) : ask()).then(response => {
       if (typeof data._intentCurrent === 'function' && !data._intentCurrent()) return { obsolete: true };
       if (owner != null && owner !== String((app.getUserID && app.getUserID()) || '')) return { obsolete: true };
       if (!(response.code == 200 || response.code == '200') || !response.data) return response;
@@ -343,12 +343,12 @@ function req(url, method, data, header, silentError) {
       if (url === '/api/play/puzzle/reveal') return req('/api/play/puzzle/reveal', 'POST', data, header, silentError);
       if (url === '/api/play/sensor-result') return req('/api/play/sensor-result', 'POST', data, header, silentError);
       return req('/api/play/preference/' + data.nodeId + '/submit', 'POST', data, header, silentError);
-    });
+    }); return post().then(result => early && actionReady.stale(result) ? req(url, method, data, header, silentError) : result);
   }
-  const release = method === 'POST' ? analytics.hold() : null, stopWait = basic ? playFeedback.watchVerdict(url, data) : null;   // r17-L22 判定 30s / 120s 无回包记 verdict_wait
-  return new Promise((resolve) => {
+  const key = lane.key(url, method, data), twin = key && lane.join(key, later); if (twin) return twin; const job = lane.open({ url, method, key, later }), stopWait = basic ? playFeedback.watchVerdict(url, data) : null;   // r17-L22 判定 30s / 120s 无回包记 verdict_wait
+  return job.keep(new Promise((resolve) => {
     const settle = response => {
-      if (stopWait) stopWait(); if (release) release();   // 动作回来了,埋点才发
+      if (stopWait) stopWait(); job.done(response);   // 回来了:后台的、埋点才发
       if (basic && !response.intentTerminal && !response.intentNotExecuted && !response.obsolete) {
         response = Object.assign({}, response, { code: 520, httpFail: true, intentUnknown: true,
           msg: response.msg || '结果还没确认，请稍后再查看' });
@@ -362,10 +362,10 @@ function req(url, method, data, header, silentError) {
         try { data._bindRouteContext({ routeSessionId: null }); }
         catch (error) { /* 解绑失败仍留原动作号,不把没送达改成待确认 */ }
       }
-      if (playNetOk && response && !response.netFail && !response.obsolete) playNetOk(); if (method === 'POST' && url.indexOf('/check/run/') < 0) diceRun.ping(url, response);   // 服务端回了话 = 网是通的
-      resolve(response);
+      if (playNetOk && response && !response.netFail && !response.obsolete) playNetOk(); if (method === 'POST' && url.indexOf('/check/run/') < 0) diceRun.ping(url, response); if (basic && response.intentTerminal && Number(response.code) !== 200) ready.again();   // 服务端回了话 = 网是通的
+      resolve(response);   // 上一行 again:没过、还在这一站,下一次的先备好
     };
-    app.sendRequest({
+    job.drop = () => resolve({ obsolete: true }); job.fire = () => app.sendRequest({
       url, method, data, header, hideLoading: true, silentError: !!silentError,
       success: (res) => settle(basic && res && Number(res.code) === 520 ? Object.assign({}, res, { httpFail: true, intentUnknown: true }) : res || {}),
       // request-client 对 HTTP 非 200 只调 successStatusAbnormal；必须结束 Promise，
@@ -376,8 +376,8 @@ function req(url, method, data, header, silentError) {
       // netFail 让调用方能区分「请求没送到」与「服务端说不行」—— 二者都走 code!=200,
       // 光看 code 分不出来(submitGame 曾因此把断网当成答错)。
       fail: (failData, status) => { playFeedback.netFail(url); settle(connectionFailure(failData, status)); }   // E-B1:证明没送达才可重试;r17-L22 带路线 / 站上下文上报
-    });
-  });
+    }); job.send();
+  }));
 }
 
 function isScanCancelled(error) {
@@ -444,7 +444,7 @@ const feStoryGate = require('./utils/fe-story-gate.js'); const feVisit = require
 const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const packTearSky = require('./utils/pack-tear-sky.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); const castMoments = require('./utils/cast-moments.js'); /* r17-L10 角色时刻 + 沿途语音 */ const storyContinuous = require('./utils/story-continuous.js'); /* STORY-FLOW 1211 连续故事 */ /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
 Page({
   ...chapterVideo.methods, ...storyContinuous.methods, ...kitCard.methods(), ...stagePops.methods(), ...castPlay.methods(req), ...castMoments.methods(req),
-  ...journeyCheckRecovery.methods(req),
+  ...journeyCheckRecovery.methods(req), ...actionReady.methods((d) => ready.warm(d, askContext)),
   onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断(utils/image-url.js)
   ...r5PlayerRuntime.methods(),
   closeR5Verdict() {
@@ -461,7 +461,7 @@ Page({
   ...playHelpPanel.methods((url, method, data) => {
     const json = { 'content-type': 'application/json' };
     switch (url) {
-      case '/api/play/help': return req('/api/play/help', 'GET', data, undefined, true);
+      case '/api/play/help': return req('/api/play/help', 'GET', data, undefined, true, 'act');
       case '/api/play/help/receipt': return req('/api/play/help/receipt', 'GET', data, undefined, true);
       case '/api/play/help/use': return req('/api/play/help/use', 'POST', data, json, true);
       case '/api/play/help/skip': return req('/api/play/help/skip', 'POST', data, json, true);
@@ -1200,7 +1200,7 @@ Page({
       this.setData({ advancedPlay: { show: false, node: null }, playKit: { show: false, kit: null }, 'journeyCheck.show': false });
     }
     this._routeState = routeState;
-    this._versionedRouteState = versionKnown ? routeState : null;
+    this._versionedRouteState = versionKnown ? routeState : null; this._rewarmAction();
     this.setData({
       nodes, routeSessionId: routeState.sessionId,
       total: nodes.length,
@@ -1318,7 +1318,7 @@ Page({
     this._stopStoryDust();
     this._stopNpcFigure();   // L01-079 后台不跑分身逐帧投影
     if (this._chMeasureTimer) clearTimeout(this._chMeasureTimer);
-    if (this._settleTimer) { clearTimeout(this._settleTimer); this._settleTimer = 0; }
+    if (this._barT) { clearTimeout(this._barT); this._barT = 0; } if (this._settleTimer) { clearTimeout(this._settleTimer); this._settleTimer = 0; }
     // 开卡包的三个 timeout 都会在销毁后写 UI,必须跟着清掉(「有才清」:未开过包时数组不存在)。
     this._clearPackTimers();
     this._stopFaceDownRitual();
@@ -1327,7 +1327,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
-    this._diceFree(); this._quizFree();
+    lane.clear(); ready.drop(); this._diceFree(); this._quizFree();
     if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
     if (this._meetT) { clearTimeout(this._meetT); this._meetT = null; }
     if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this); if (this._offNet) { this._offNet(); this._offNet = null; }
@@ -2101,7 +2101,7 @@ Page({
     this._storyDir = top >= (this._storyTop || 0) ? 'up' : 'down';
     this._storyTop = top;
     this._storyAt = now; this._resumeReveal(); if (this._narrHand) this._narrHand();
-    if (!this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': true });
+    if (this._barT) clearTimeout(this._barT); if (!this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': true }); this._barT = this.data.chapterFull ? setTimeout(() => { this._barT = 0; if (!this._playDisposed && this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': false }); }, 64) : 0;
     if (this._settleTimer) clearTimeout(this._settleTimer);
     this._settleTimer = setTimeout(() => this._settleStory(), 24);
   },
@@ -2111,7 +2111,7 @@ Page({
   _settleStory() {
     if (this._dicePageLate || (!this.data.chapStory.show && !this.data.chapterFull)) return;
     this._revealAt = Date.now();   // 显形开始:这之后一小会儿内的点击只落定文字(skipReveal)
-    if (this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': false });   // 停下来,底栏弹回来
+    if (this.data.chapStory.barAway && !this.data.chapterFull) this.setData({ 'chapStory.barAway': false });   // 停下来,底栏弹回来(故事页没有这条底栏,停稳 64 毫秒才写,滑动里不来回写)
     const that = this;
     const chapterFull = this.data.chapterFull;
     const lines = this.data.chapterFull ? this.data.chapterParas : this.data.chapStory.lines;
@@ -5009,14 +5009,14 @@ Page({
     const paperLift = (lf * 0.9).toFixed(3);
     const paperCurlBs = (0.35 + 0.65 * lb).toFixed(3);
     const paperCurlTs = (0.35 + 0.65 * ltp).toFixed(3);
-    if (paperCurlB !== this.data.paperCurlB || paperCurlT !== this.data.paperCurlT || paperLift !== this.data.paperLift
+    if (this._skyPaper && this._skyPaper(lb, ltp, lf * 0.9)) { /* Skyline:写共享变量,不 setData */ } else if (now - (this._paperSet || 0) >= 100) if (paperCurlB !== this.data.paperCurlB || paperCurlT !== this.data.paperCurlT || paperLift !== this.data.paperLift
       || paperCurlBs !== this.data.paperCurlBs || paperCurlTs !== this.data.paperCurlTs) {
-      this.setData({ paperCurlB: paperCurlB, paperCurlBs: paperCurlBs, paperCurlT: paperCurlT, paperCurlTs: paperCurlTs, paperLift: paperLift });
+      this._paperSet = now; this.setData({ paperCurlB: paperCurlB, paperCurlBs: paperCurlBs, paperCurlT: paperCurlT, paperCurlTs: paperCurlTs, paperLift: paperLift });
     }
     this._paperTimer = setTimeout(() => { this._paperTimer = null; this._paperTick(); }, 16);
   },
   _paperHalt() {
-    this._paperRun = false;
+    this._paperRun = false; if (this._skyPaper) this._skyPaper(0, 0, 0);
     this._paperV = 0;
     this._paperLb = 0;
     this._paperLtp = 0;
@@ -5285,7 +5285,7 @@ Page({
         that._fbRunStart();   // r17-L22 play_start(按局号幂等,续玩不重复计)
         that._initWalkingSync(that.data.chapter);
         that.rebuild(); that._resumeCarolLead();
-        that._loadCompletedHistory(routeInput && routeInput.configVersion);
+        that._loadCompletedHistory(routeInput && routeInput.configVersion, 2);
         that._ensureSessionClock();
         that._syncIdleStats(d.chapters);
         that._syncRunState();
@@ -5311,7 +5311,7 @@ Page({
         // 到达规则(开局 300 米 / 精度放宽 / 扫码)一条不变。
         // (原 a1-v3-21 进页即问一次的入口在此撤掉)
         // 系统授权框在真正取位置那一刻由系统自己弹,这里不预先拉起
-        that.loadTeamProgress();   // P1 带领场探测(club 场次才 exists,内部自管轮询)
+        that._themeWait = !!(first && that.data.activityId); that.loadTeamProgress();   // P1 带领场探测(club 场次才 exists,内部自管轮询)
         that._loadPlayerGameModule();
         // P-10/P-11 第四轮 rig 实测:个人局主题运行时(任务 / 背包)原来只在第一次到达的回包里带回来,
         // 开局不读 —— 任务型主题首站「请先开始当前任务」且无处开始。已建局就读一次。
@@ -5878,7 +5878,7 @@ Page({
       this.setData({ chapterFull: false, chapter: live ? this._chapterFromCard(live) : { blocks: [], description: '' } });
     }
   },
-  _loadCompletedHistory(configVersion) {
+  _loadCompletedHistory(configVersion, later) {
     const generation = this._historyReadGeneration = (this._historyReadGeneration || 0) + 1;
     this._historyReadAttempted = true;
     if (!this._isPlayAccountCurrent() || this._themeHidden || this.data.isPreview || this.data.isMock) return Promise.resolve(false);
@@ -5893,7 +5893,7 @@ Page({
       && generation === this._historyReadGeneration && loadEpoch === this._playLoadEpoch
       && routeConfig === precisePlayId((this._routeState || {}).configVersion)
       && scopeKey === playHistory.key(playHistory.scope(this._boundPlayOwner(), this.data.activityId, this.data.topicId, (this._routeState || {}).sessionId));
-    return req('/api/play/history', 'GET', { activityId: target.activityId, topicId: target.topicId, routeSessionId: target.routeSessionId }, undefined, true).then(response => {
+    return req('/api/play/history', 'GET', { activityId: target.activityId, topicId: target.topicId, routeSessionId: target.routeSessionId }, undefined, true, later).then(response => {
       if (!current()) return false;
       const history = response.code == 200 && playHistory.project(response.data, target, expectedConfig);
       if (!history) { this._discardCompletedHistory(); return false; }
@@ -6826,7 +6826,7 @@ Page({
       if (fm && typeof fm.focusNode === 'function') fm.focusNode(node.lat, node.lng);
     }
     // R14 旅程检定入口(契约:allowedActions)。到店前服务端不会给 'check',这里就什么都不弹。
-    this._probeJourneyCheck(node);
+    this._probeJourneyCheck(node); if (!node.done) this._warmAction(node.nodeId);   // 到站 / 答题的上下文先备好
   },
   // P0 导航逃生门:微信内置地图看真实街道(写法同 topic/index goLocation)
   sheetNav() { if (this._navHaptic) this._navHaptic();   // proto-1208 原型 openInMaps vibrate(10)
@@ -8836,7 +8836,7 @@ Page({
     const chapterId = String((this.data.chapter || {}).id || '');
     const loadEpoch = this._playLoadEpoch;
     const sequence = this._storyVarsReadSequence = (this._storyVarsReadSequence || 0) + 1;
-    req('/api/play/nodes', 'GET', params).then((res) => { // 补拉
+    req('/api/play/nodes', 'GET', params, undefined, false, 'new').then((res) => { // 补拉
       if (!this._isPlayAccountCurrent() || sequence !== this._storyVarsReadSequence
           || loadEpoch !== this._playLoadEpoch || sessionKey !== this._sessionKey()
           || chapterId !== String((this.data.chapter || {}).id || '')) return;
@@ -9937,7 +9937,7 @@ Page({
       }
       if (timing && timing.completedAt > 0) this.setData({ finishDateLabel: finishResult.finishDateLabelAt(timing.completedAt) });
     };
-    return req('/api/play/player-journey/report', 'GET', query, undefined, true).then((response) => {
+    return req('/api/play/player-journey/report', 'GET', query, undefined, true, 'act').then((response) => {
       const report = finishResult.readReport(response);
       settle(report, report ? 'ok' : 'failed');
       return report;

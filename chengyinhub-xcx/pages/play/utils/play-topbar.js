@@ -101,7 +101,7 @@ function methods(req) {
       // L02-012
       const probeKey = String(this.data.topicId) + ':' + String((routeState && routeState.sessionId) || '');
       if (routeState && this._casebookProbed === probeKey) return;
-      req('/api/play/journey/casebook', 'GET', this._scope(), undefined, true)
+      req('/api/play/journey/casebook', 'GET', this._scope(), undefined, true, this.data.activityId ? 1 : 0)
         .then((res) => { if (ok(res)) { this._casebookProbed = probeKey; this.setData({ hasCasebook: nonEmpty(res.data) }); } })
         .catch(() => {});
     },

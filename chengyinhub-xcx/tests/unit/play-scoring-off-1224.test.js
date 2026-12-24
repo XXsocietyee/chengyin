@@ -8,6 +8,7 @@ global.getApp = () => app; global.Page = x => { spec = x; }; global.Behavior = x
 global.wx = { getStorageSync: () => '', getSystemInfoSync: () => ({ statusBarHeight: 20 }) };
 require('../../pages/play/index.js');
 const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
+const calm = () => new Promise(r => setTimeout(r, 620));   // 得分是后台的读:前台的都回来 0.6 秒以后才发(net-lane.js)
 const urls = () => sent.map(r => r.url.replace(/.*session\/\d+/, 'score'));
 let run = 100;
 function page(sessionId) {
@@ -26,14 +27,14 @@ for (const code of ['ORIENT_SCORING_DISABLED', 'ORIENT_SCORING_NOT_APPLICABLE'])
     for (let i = 0; i < 16; i++) await p.loadSessionStats();
     await page(run).loadSessionStats();
     assert.deepEqual(urls(), ['score']);
-    p.openBoard(); assert.equal(sent[1].url, '/api/play/leaderboard', '同行者榜直接读老榜');
+    p.openBoard(); assert.equal(sent[1].url, '/api/play/leaderboard', '同行者榜直接读老榜'); sent[1].success({ code: 200, data: { list: [] } }); await calm();
   });
 }
 
 test('换一局、换账号要重新问', async () => {
   const p = page(run); const w = p.loadSessionStats(); sent[0].success({ code: 500, errorCode: 'ORIENT_SCORING_DISABLED' }); await w;
-  page(++run).loadSessionStats(); assert.equal(sent.length, 2);
-  uid = 8; page(run - 1).loadSessionStats(); assert.equal(sent.length, 3);
+  page(++run).loadSessionStats(); assert.equal(sent.length, 2); sent[1].success({ code: 500 }); await flush();
+  uid = 8; page(run - 1).loadSessionStats(); assert.equal(sent.length, 3); sent[2].success({ code: 500 }); await flush();
 });
 
 test('网络失败、没权限不算没开放,下次照问', async () => {

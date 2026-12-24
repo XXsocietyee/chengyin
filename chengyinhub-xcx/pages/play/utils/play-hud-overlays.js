@@ -225,7 +225,7 @@ function methods(req, keyFactory) {
       return this.data.mode == 1 ? scoreView.id((this._routeState || {}).sessionId) : '';
     },
     /** 状态栏第二行 + 角色卡共用一次读取。主题没开 d20(局里没有可见属性)时不读、不出。 */
-    loadHudCharacter() {
+    loadHudCharacter(asked) {
       const topicId = character.exactId(this.data.topicId);
       const attrs = ((this._routeState || {}).attributes || []).filter(a => !String(a.key || '').startsWith('sys.'));
       if (!topicId || !attrs.length || !this._overlayLive()) { this.setData({ hudChar: { state: '', ava: '', attrs: [] }, hudClocks: [] }); return Promise.resolve(null); }
@@ -233,7 +233,7 @@ function methods(req, keyFactory) {
       const current = () => this._overlayLive() && seq === this._hudSeq && character.exactId(this.data.topicId) === topicId;
       // L02-012
       if (!(this.data.hudChar && this.data.hudChar.state === 'ok')) this.setData({ hudChar: Object.assign({}, this.data.hudChar || { ava: '', attrs: [] }, { state: 'loading' }) });
-      return req('/api/play/character', 'GET', { topicId }, undefined, true).then(res => {
+      return req('/api/play/character', 'GET', { topicId }, undefined, true, asked === true ? 0 : 1).then(res => {
         if (!current()) return null;
         const card = res && Number(res.code) === 200 ? character.projectCard(res.data, topicId) : null;
         if (!card) { this.setData({ 'hudChar.state': 'error' }); return null; }
@@ -245,7 +245,7 @@ function methods(req, keyFactory) {
       }).catch(() => { if (current()) this.setData({ 'hudChar.state': 'error' }); return null; });
     },
     onHudCharTap() {
-      if (this.data.hudChar && this.data.hudChar.state === 'error') { this.loadHudCharacter(); return; }
+      if (this.data.hudChar && this.data.hudChar.state === 'error') { this.loadHudCharacter(true); return; }
       this.openCharOverlay();
     },
     openCharOverlay() {
@@ -259,7 +259,7 @@ function methods(req, keyFactory) {
         return;
       }
       this.setData({ charOv: { show: true, state: 'loading', view: null } });
-      this.loadHudCharacter().then(card => {
+      this.loadHudCharacter(true).then(card => {
         if (!this.data.charOv.show) return;
         if (!card || !card.attributes.length) { this.setData({ 'charOv.state': 'error' }); return; }
         this.setData({ charOv: { show: true, state: 'ok', view: this._charView(card) } });
@@ -303,11 +303,11 @@ function methods(req, keyFactory) {
       const base = '/api/orient/scoring/session/' + sessionId;
       // 先问得分:得分没开就不问排名。主理人没开排名的,自动读时不再问;玩家自己打开成绩(asked)才再问一次。
       let score = null;
-      return req(base, 'GET', {}, undefined, true).then(res => {
+      return req(base, 'GET', {}, undefined, true, asked === true ? 0 : 1).then(res => {
         score = res;
         scoringOff(owner, sessionId, res);
         if (!current() || !res || Number(res.code) !== 200 || !res.data || (shut[boardKey] && asked !== true)) return null;
-        return req(base + '/leaderboard', 'GET', {}, undefined, true).catch(() => null);
+        return req(base + '/leaderboard', 'GET', {}, undefined, true, asked === true ? 0 : 1).catch(() => null);
       }).then(board => {
         if (board) shut[boardKey] = Number(board.code) !== 200 && /暂未开放/.test(board.msg || '');
         if (!current()) return null;
