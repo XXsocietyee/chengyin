@@ -162,6 +162,19 @@ const DICE = (() => {
         /* 它可以在自己那颗后面、旁边，不许走到前面挡住它：走得比那颗近的时候，身子靠左让开 */
         const clear = (d, x) => { if (!rival || d > Rd + 2) return x; const k = Math.min(1, (Rd + 2 - d) / 2), m = cx + (d - cz) * (rx - rival.body.R - .4 - cx) / (Rd - cz) - 6.6; return x > m ? x + (m - x) * k : x; };
         const watch = () => { pose.eye = () => K.at ? K.at().x : 195; }, step = (d, x, v) => { pose.d = d; pose.x = x; pose.v = v || 5; }, home = v => { step(HOME[0], HOME[1], v); pose.sq = pose.ln = 0; };
+        /* ---------- 看得出多高、多重：头和眼睛跟着骰子上去、到顶停住、跟着下来；落地那一格眨一下眼、身子一缩。站的地方一动不动，影子就不跳 ----------
+           没有新图：左右靠转身那几格，上下靠把头那一块往上提（和摸它时用的是同一套） */
+        const air = {n: 0, up: 0, blink: 0, hand: 0, spin: 0, x: 0, z: 0, v: 0, fo: 0}, REACH = {k: 'cheer', from: 0, touch: 3, to: 8, ms: 66};
+        const follow = (dt, t) => {
+          const on = me.st === 'roll', B = K.body, sum = me.st === 'sum'; if (!B) return; const h = on ? B.lift || 0 : 0, p = B.m.position, v = Math.hypot(p.x - air.x, p.z - air.z) / Math.max(dt, .004); air.x = p.x; air.z = p.z; air.v += (Math.min(60, v) - air.v) * (1 - Math.exp(-dt * 22));
+          const q = on ? THUD.N.gather(h, air.v, air.n) : sum ? 1 : 0; air.fo += (q - air.fo) * (1 - Math.exp(-dt * (q > air.fo ? 3.2 : 5))); THUD.focus(air.fo < .004 ? 0 : air.fo);
+          if (on) THUD.roll(air.n && h < .04 ? air.v / 60 : 0);
+          const u = Math.min(1, h / 2.8), to = u * (2 - u), L = 1 - Math.exp(-dt * 16); air.up += ((on ? to : 0) - air.up) * L; if (!on && air.up < .002) { if (air.up) { air.up = 0; X.sh.tx = X.sh.ty = 0; } return; }
+          const w = K.at(), e = g3.petBox(); X.sh.x = 0; X.sh.y = .74; X.sh.ty = .085 * air.up - (on && air.n ? .02 : 0); X.sh.tx = clamp((w.x - e.x) / 400, -.03, .03) * (on ? 1 : air.up); if (on && !air.hand) pose.sq = .03 + .06 * air.up;
+          if (air.hand && on) { const f = REACH.touch + (now() - air.hand) / REACH.ms; if (f >= REACH.to) { air.hand = 0; seen = ''; watch(); } else view(REACH.k, clamp(Math.floor(f), REACH.from, REACH.to)); }
+        };
+        /* 砸地：量跟这一下的力走。同一格里溅、沉、响、震、缩 */
+        const thud = d => { air.n++; if (!d.wall) THUD.hit(d); THUD.say(d); if (d.wall) return; X.squash(-2.6 * d.k); if (d.k > .3) air.blink = now() + 60 + 50 * d.k; if (!d.i && rival && rival.hop) rival.hop(4); };
         const flinch = v => { if (!still()) { X.squash(-3.2 * v); X.sh.vs += (Math.random() < .5 ? -1 : 1) * .8 * v; } };
 
         /* 把骰子转到某一面朝着人：看见那个数是暖的，就知道是幸运 */
@@ -179,15 +192,15 @@ const DICE = (() => {
         /* 手里的骰子：引导时跟着手机轻轻晃，真摇的时候跟着手 */
         const wobble = dt => { if (!K.body || held || me.st !== 'wait') { if (W3.x || W3.y || W3.a) lay3(0, 0, 0); return; } if (wv) { const u = (now() - wv) / 1200; if (u >= 1) { wv = 0; W3.tx = W3.ty = 0; } else if (u > 0) { const s = Math.sin(u * Math.PI * 6.6) * Math.sin(u * Math.PI); W3.tx = -s * .3; W3.ty = Math.abs(s) * .1; } } let px1 = W3.x, py1 = W3.y; for (let n = Math.max(1, Math.ceil(dt / .008)), s = dt / n; n--;) { W3.vx += ((W3.tx - px1) * 420 - W3.vx * 40) * s; W3.vy += ((W3.ty - py1) * 420 - W3.vy * 40) * s; px1 += W3.vx * s; py1 = Math.max(0, py1 + W3.vy * s); } lay3(px1, py1, -px1 * .2); };
         const lay3 = (x, y, a1) => { const m = K.body.m, q = DIE._, c = Math.sin((a1 - W3.a) / 2), f = Math.cos((a1 - W3.a) / 2); m.position.x += R[0] * (x - W3.x); m.position.z += R[1] * (x - W3.x); m.position.y += y - W3.y; if (c) m.quaternion.set(...q.qm([A[0] * c, 0, A[1] * c, f], m.quaternion.toArray())); W3.x = x; W3.y = y; W3.a = a1; if (!x && !y) W3.vx = W3.vy = W3.tx = W3.ty = 0; };
-        let held = null, used = 0, charge = 0, taunt = 0, rollAt = 0, shuf = 0, ph0 = 0; me.hot = () => [hk, rk];
+        let held = null, used = 0, charge = 0, taunt = 0; me.hot = () => [hk, rk];
         g.step = (dt, t) => {
           if (held && X.toy) K.carry(at(held.p), dt); K.step && K.step(dt); wobble(dt); if (how && !held && me.st === 'wait' && now() - howAt > GUIDE.AGAIN) { show1(); if (!still() && shown < 3) { raw('idle', 1500); X.hop(0); taunt = t + 2400; } } if (tq && (held || me.st === 'roll')) tq = null; if (tq) { tq.t = Math.min(1, tq.t + dt / tq.d); const u = tq.t, m = K.body.m; m.quaternion.copy(tq.a).slerp(tq.b, u * u * (3 - 2 * u)); m.position.y = tq.y + Math.sin(u * Math.PI) * .9; if (u === 1) { m.position.y = tq.y; tq = null; } }
           cz += (cq - cz) * (1 - Math.exp(-dt * (cq < 0 ? 5 : 3.2))); if (bring) { bring.t += dt * 1000 / BRING; const u = Math.min(1, bring.t); cx = bring.a + (cp - bring.a) * u * u * (3 - 2 * u); if (u === 1) bring = null; } else cx += (cp - cx) * (1 - Math.exp(-dt * 5)); X.ct[0] = c0[0] + A[0] * cz + R[0] * cx; X.ct[1] = c0[1] + A[1] * cz + R[1] * cx;
           charge *= Math.exp(-dt * 1.1); if (held) ht = .14 + .7 * Math.min(1, charge);
           hk += (ht - hk) * (1 - Math.exp(-dt * 13)); rk += (rq - rk) * (1 - Math.exp(-dt * 11)); if (me.free) return; if (t - rt > 32) { rt = t; if (me.st !== 'roll') K.heat && K.heat(hk); rival && rival.heat && rival.heat(clamp(rk * (me.st === 'wait' ? .9 + Math.sin(t / 420) * .1 : 1), 0, 1)); }
           if (!me.still) { const px = clear(pose.d, pose.x), p = [c0[0] + A[0] * pose.d + R[0] * px, c0[1] + A[1] * pose.d + R[1] * px], ux = p[0] - X.pos[0], uz = p[1] - X.pos[1], L = Math.hypot(ux, uz), m = Math.min(L, dt * pose.v * (1 + L)); if (L > .02) { X.pos[0] += ux / L * m; X.pos[1] += uz / L * m; } }
-          if (me.st === 'roll' && !still()) { const e = Math.min(1, (t - rollAt) / 2600), w = 5 + e * 9; ph0 += w * dt; pose.ln = Math.sin(ph0) * (.05 + .1 * e); if (t > shuf) { shuf = t + 420 - 200 * e; pose.x = HOME[1] - .4 + (pose.x > HOME[1] - .4 ? -.55 : .55); X.squash(-.9 - e); } }   // 越滚越坐不住：来回倒脚，越倒越快
-          X.sh.vq += pose.sq * 210 * dt; X.sh.vs += pose.ln * 150 * dt; if (pose.eye && !a.busy) eyes(pose.eye());
+          follow(dt, t);
+          X.sh.vq += pose.sq * 210 * dt; X.sh.vs += pose.ln * 150 * dt; if (pose.eye && !a.busy && !air.hand) { if (now() < air.blink) view('idle', 4); else eyes(pose.eye()); }
           if (me.st === 'wait' && !held && !still() && t > taunt) { taunt = t + 2300 + Math.random() * 1300; taunts[ti++ % taunts.length](); }
         };
         /* 轮到你、你还没动手时：碰碰自己那颗、探头看你、摊手。隔两三秒换一样 */
@@ -227,10 +240,10 @@ const DICE = (() => {
         /* ---------- 滚：它的眼睛一直跟着。快停的时候，要是这几个数里有的够、有的不够，它就慌了 ---------- */
         const close1 = g0 => Math.abs(g0) < 2 ? 1 : Math.abs(g0) === 2 ? .85 : Math.abs(g0) === 3 ? .4 : 0;
         function cast(v) {
-          if (me.st !== 'wait') return; me.st = 'roll'; landed = 0; rush = 0; rollAt = now(); shuf = 0; held = null; unhint(); if (K.body) lay3(0, 0, 0); clearTimeout(asking); asking = null; cue && cue.off(); act.replaceChildren(); say(''); v || SFX.cue('grab'); SFX.play('whoosh', {v: .8});
-          a.set('idle'); seen = ''; watch(); step(HOME[0] - 1.6, HOME[1], 5); pose.sq = .04; foe(.45);
+          if (me.st !== 'wait') return; me.st = 'roll'; landed = 0; rush = 0; air.n = air.hand = air.spin = air.blink = 0; held = null; unhint(); if (K.body) lay3(0, 0, 0); clearTimeout(asking); asking = null; cue && cue.off(); act.replaceChildren(); say(''); v || SFX.cue('grab'); SFX.play('whoosh', {v: .8});
+          raw('idle'); watch(); step(HOME[0] - 1.6, HOME[1], 5); pose.sq = .04; foe(.45);
           const n = roll(), lk = o.first ? 0 : ST().luck; me.lk = lk; me.lucky = n < 20 && n <= lk; { const t = n === 20 ? 20 : me.lucky ? n : n + plus; me.got = {n, total: t, ok: me.lucky || t >= N, re: used, lucky: me.lucky}; } const tense = n === 20 || me.lucky ? .7 : n >= N ? .5 * close1(n - N) : close1(n + plus - N), edge = q => { const b = (q || []).map(k => k + plus >= N || k <= lk); return b.includes(true) && b.includes(false); };
-          K.throw(v, n, (k, d) => { d = d || {}; if (!el.isConnected || rush) return; if (k === 'bounce') { flinch(clamp(d.v || 0, .1, 1)); if (!d.i && rival && rival.hop) rival.hop(4); } else if (k === 'slow') { cam(.2 + .35 * tense); if (edge(d.near)) { pose.sq = .2; step(HOME[0] - 3, HOME[1], 5); say(SAY.edge, 900); } else pose.sq = .1; } }, {tense}).then(() => me.cut || land(n, tense));
+          K.throw(v, n, (k, d) => { d = d || {}; if (!el.isConnected || rush) return; if (k === 'hit') thud(d); else if (k === 'spin') { const [z, x] = local(K.pos); air.spin = 1; step(z + 3.4, x - 3.2, 5); } else if (k === 'reach') air.hand = now() + (d.ms || REACH.touch * REACH.ms); else if (k === 'flick') { air.hand = now(); air.n = 0; air.spin = 0; step(HOME[0] - 1.6, HOME[1], 4); THUD.roll(0); vibrate(10); } else if (k === 'slow') { cam(.2 + .35 * tense); if (edge(d.near)) { pose.sq = .2; step(HOME[0] - 3, HOME[1], 5); say(SAY.edge, 900); } else pose.sq = .1; } }, {tense}).then(() => me.cut || land(n, tense));
         }
         me.cast = cast;
 
@@ -238,7 +251,7 @@ const DICE = (() => {
         let wd = null; const call = (ok, a1) => { if (wd) return; wd = GUIDE.word(pm, ok, a1, N, me.got && me.got.n === 20); if (!ok && o.lost && !(ST().luck > 0 && !used && !o.first)) later(420, () => say(o.lost, 0)); };
         /* ---------- 落定 → 停 → 加成 → 比 ---------- */
         function land(n, tense) {
-          me.st = 'sum'; me.landed = now(); pose.ln = 0; if (!still()) pose.x = HOME[1] - .95;   // 滚的时候它左右倒脚，停稳了一律站回靠左那一脚，不挨着自己那颗
+          me.st = 'sum'; me.landed = now(); THUD.calm(); air.hand = 0; seen = ''; pose.ln = 0; if (!still()) pose.x = HOME[1] - .95;   // 滚的时候它左右倒脚，停稳了一律站回靠左那一脚，不挨着自己那颗
           landed = 1; cam(cq, cp); bring = {a: cx, t: 0}; if (still()) { cx = cp; bring = null; } let tot = n; const gap = n + plus - N, sure = n >= N, near = !sure && Math.abs(gap) < 3, tone = sure ? 'sure' : near || gap >= 0 ? 'near' : 'far';
           SFX.cue(n === 20 ? 'crit' : 'slam'); vibrate(n === 20 ? [40, 40, 40, 40, 90] : 26);
           say(''); heat(1); if (!sure && plus) { pose.sq = -.05; raw('sniff'); } else watch();
