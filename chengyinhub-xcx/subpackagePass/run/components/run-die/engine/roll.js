@@ -28,7 +28,7 @@ function createRoll(S, B, o) {
   const V = S.view, R = B.R, F = o.field, FL = INR * R, r = rng(Math.floor((o.random || Math.random)() * 1e9)), put = (p, q) => { B.p = p; B.q = q; };   // 坐标以镜头平时站的地方为原点。镜头这一刻退着、压着都不管，骰子的地方不跟着动
   const vel = o.vel || [0, 0, 0], fire = B.U.kind === 2 && !o.still, front = o.crown && B.U.kind !== 2; let n = null, done = false, rush = false, lit = false, ms = 0, res;
   const promise = new Promise(q => { res = q; }), beat = (k, d) => { if (k === 'hit') { B.kick(.25 + .75 * d.k); } else if (k === 'slow') B.want('heat', .12, 5); else if (k === 'flick') B.kick(.8); o.beat(k, d); };
-  const H = o.still ? null : heft({v: o.v, x: [B.p[0], Math.max(FL, B.p[1]), B.p[2], ...vel, ...(o.w || [0, 0, 0]), ...qn(B.q)], R, F, avoid: o.avoid, used: o.used, r, beat, now, launch: o.launch, loose: o.loose}), log = H ? H.log : {}; B.U.rf = 0;
+  const H = o.still ? null : (o.heft || heft)({v: o.v, x: [B.p[0], Math.max(FL, B.p[1]), B.p[2], ...vel, ...(o.w || [0, 0, 0]), ...qn(B.q)], R, F, avoid: o.avoid, used: o.used, r, beat, now, launch: o.launch, loose: o.loose}), log = H ? H.log : {}; B.U.rf = 0;
   if (H) { log.power = H.l.power; o.beat('throw', {power: H.l.power, up: H.l.v[1]}); B.kick(.3 + .4 * H.l.power); }
   /* 最后真正朝着人的是哪一面：从画出来的朝向反算，不是把 n 抄一遍 */
   const read = () => { const az = Math.atan2(-B.p[0], -B.p[2]); return facing(B.q, [Math.sin(az) * Math.cos(READ), Math.sin(READ), Math.cos(az) * Math.cos(READ)])[0]; };

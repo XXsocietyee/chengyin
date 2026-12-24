@@ -3,6 +3,7 @@
    图的地址由外面给：demo.make(art)。样例只有《最后一件失物》那种东西，不带剧情、不带地点名。 */
 const G = require('./games/index.js');
 const RUN = { v: 1, enabled: true, pet: null, stat: { hp: 4, sta: 6, luck: 2 }, deeds: [], gifts: [] };
+const TOUCH = Object.assign({}, RUN, { road: { now: 3, over: false }, items: [], touched: [], next: 0, canTouch: true });
 const LEG = {
   turn: { thing: 'gramo', part: 'crank' }, code: { thing: 'telegraph', part: 'knob' }, strike: { thing: 'clock', part: 'hand' },
   catch: { thing: 'rail', part: 'rope', count: 7 }, hide: { thing: 'portico', part: 'wing', cover: 'column' }, toss: { thing: 'mailbox', part: 'stamp', count: 7 }
@@ -24,6 +25,10 @@ function make(art) {
   Object.assign(LEG2, LEG, MORE); Object.keys(LEG2).filter(G.has).forEach(k => { s['玩_' + k] = Object.assign(p(leg(k, 0, { got: true })), { play: true, at: { turn: 1500, code: 1500, strike: 1700, catch: 4200, hide: 3600, toss: 900 }[k] || 2600 }); });
   s.玩完_等着 = Object.assign(p(leg('turn', 0, { got: true })), { finish: 'win' }); s.玩完_断网 = Object.assign(p(leg('turn', 0, { got: true })), { finish: 'win', at: 7500 });
   s.玩完_幸运 = Object.assign(p(leg('turn', 0, { got: true })), { finish: 'win', reply: Object.assign({}, RUN, { stat: { hp: 4, sta: 6, luck: 3 }, deeds: [3], gifts: [{ stop: 3, k: 'luck', n: 1 }] }) }); s.玩完_没成 = Object.assign(p(leg('turn', 0, { got: true })), { finish: 'lose' });
+  /* 摸一件：touch 是要点那颗星，reply 是服务器随后回来的 run，miss 是没成（总控让 data.touchFail 加一） */
+  const lk = (o, x) => Object.assign({ props: { show: true, run: Object.assign({}, TOUCH, o), data: { leg: leg('turn', 300), anchor: 1, art, seed: 7 } } }, x), got = (g, o) => lk(null, { touch: true, reply: Object.assign({}, TOUCH, { stat: { hp: 4, sta: 6, luck: 1 }, touched: [Object.assign({ stop: 3 }, g)], canTouch: false }, o) });
+  s.摸_能摸 = lk(); s.摸_体力 = got({ got: 'sta' }, { stat: { hp: 4, sta: 7, luck: 1 } }); s.摸_生命 = got({ got: 'hp' }, { stat: { hp: 5, sta: 6, luck: 1 } }); s.摸_下一掷 = got({ got: 'next' }, { next: 2 });
+  s.摸_小东西 = got({ got: 'item', id: 'cake' }, { items: [{ stop: 3, from: 'touch', id: 'cake', in: 'bag', name: '桂花糕', stat: 'sta', d: 2 }] }); s.摸_没成 = lk(null, { touch: true, miss: true }); s.摸_摸过了 = lk({ stat: { hp: 4, sta: 7, luck: 1 }, touched: [{ stop: 3, got: 'sta' }], canTouch: false }); s.摸_没有幸运 = lk({ stat: { hp: 4, sta: 6, luck: 0 }, canTouch: false });
   return s;
 }
-module.exports = { make, states: make({ base: '' }), RUN, LEG, leg };
+module.exports = { make, states: make({ base: '' }), RUN, TOUCH, LEG, leg };
