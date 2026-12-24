@@ -16,4 +16,4 @@ m5-0/src.gen.js 用 gen.js 生成。并完用 git log 核对每支的头都在�
 
 测试：tests/playrun 整套（要浏览器的分开跑，最多三份并行）、相关 tests/unit、ci/xcx-check.sh。红的逐条和 feat/dice-run 比，自己带来的全修。小程序包大小写上：feat 多少、这支多少。
 拍：动到的题四套外观，按着、答错、答对、站定，390 和 320，左网页右小程序，逐张打开看，放 tests/playrun/cmp-last/，写 表.md：过、没过、差多少。
-开草稿 PR 到 feat/dice-run，再派一次 20 片加静态门（selected_jobs=mini_unit,mini_static，20 个数写全），确认 20 片真跑了，红的和 feat 比，写进 PR 正文。
+开草稿 PR 到 feat/dice-run，再，不派整套 20 片（看 规矩.md 最后一条）（selected_jobs=mini_unit,mini_static，20 个数写全），确认 20 片真跑了，红的和 feat 比，写进 PR 正文。

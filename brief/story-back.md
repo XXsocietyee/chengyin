@@ -30,4 +30,4 @@ docs/dice-audit/story-in/ 里四套都有（点站-*.jpg 第 0 格）：点「�
 dice/story-in 让开了掷骰的主题不再出站点卡，卡上原来有两样跟着没了：到站被拦时「改去某站」的链接，和等队友到齐的提示。用现有的弹窗和现有的字接上（和它的 _quizAppeal 同一种做法），不写新字，不加新页面。先查这两样在开了掷骰的主题里会不会真的出现，不会出现就写明为什么，不做。
 
 ## 证明
-每条一条会红的测试。整页连续帧：第 1、4、5 站做完，第 7 站剧情题从行首起手划完，四套外观，点「继续」前后 4 秒，每 100 毫秒一张拼一条，逐张看过，放 docs/dice-audit/story-back/，不超过 6 MB。跑 tests/playrun 整套、m7-aa/same.test.js、四套 screens-*.test.js、相关 tests/unit、ci/xcx-check.sh。开草稿 PR 到 feat/dice-run，派一次 20 片加静态门，和 feat 头比。真机没验就写没验。
+每条一条会红的测试。整页连续帧：第 1、4、5 站做完，第 7 站剧情题从行首起手划完，四套外观，点「继续」前后 4 秒，每 100 毫秒一张拼一条，逐张看过，放 docs/dice-audit/story-back/，不超过 6 MB。跑 tests/playrun 整套、m7-aa/same.test.js、四套 screens-*.test.js、相关 tests/unit、ci/xcx-check.sh。开草稿 PR 到 feat/dice-run，不派整套 20 片（看 规矩.md 最后一条）。真机没验就写没验。

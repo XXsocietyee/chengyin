@@ -17,4 +17,4 @@ q-sizes（PR #858）里有一份 `tests/playrun/sizes/外壳建议.patch` 和没
 手机上：柜台已经打勾、下一站是「照片墙」，站卡还写「轻点 · 去下一站 柜台」。查清是没刷新还是数错站，修好。每次做完一站、退出再进、跳过一站都要对，各一条测试。
 
 ## 证明
-并排图：网页一张、小程序一张，七种题 × 四套，开场和答对各一对，逐张看过，放 docs/dice-audit/q-face/，合计不超过 6 MB。跑 tests/playrun 整套、改到的文件对应的 tests/unit、ci/xcx-check.sh。开草稿 PR 到 feat/dice-run，派一次 20 片加静态门，和 feat 头比。
+并排图：网页一张、小程序一张，七种题 × 四套，开场和答对各一对，逐张看过，放 docs/dice-audit/q-face/，合计不超过 6 MB。跑 tests/playrun 整套、改到的文件对应的 tests/unit、ci/xcx-check.sh。开草稿 PR 到 feat/dice-run，不派整套 20 片（看 规矩.md 最后一条）。

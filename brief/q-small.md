@@ -12,4 +12,4 @@
 加测试：有 hasWord、没有 hasWord、老局（局里没有这一项）各一条，工具宽度都断言；四套外观都量。
 
 ## 证明
-网页一张、小程序一张并排，每条四套外观，逐张看过，放 docs/dice-audit/q-small/，不超过 3 MB。跑 tests/playrun 整套、相关 tests/unit、ci/xcx-check.sh。开草稿 PR 到 feat/dice-run，派一次 20 片加静态门，和 feat 头比。真机没验就写没验。
+网页一张、小程序一张并排，每条四套外观，逐张看过，放 docs/dice-audit/q-small/，不超过 3 MB。跑 tests/playrun 整套、相关 tests/unit、ci/xcx-check.sh。开草稿 PR 到 feat/dice-run，不派整套 20 片（看 规矩.md 最后一条）。真机没验就写没验。

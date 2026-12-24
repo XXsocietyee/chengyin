@@ -19,4 +19,4 @@ base 在写第 2、3 条全游戏共用的一份。开工先看 feat/dice-run �
 - 一张表：七种题 × 每个能点能拖的，改前改后，点下去多久有变化、多久有结果。服务器回 0.1 秒、3 秒、10 秒、断网四种。
 - 一张帧数表：每种题拖一遍，处理器降到四分之一速度，最长一格多少毫秒，改前改后。写明是浏览器量的，真机由 phone 组量。
 - 会红的测试：能点却没有按下样子；等的时候连点五下只发一次；看不见的层挡住按钮；手指动的时候 setData。各一条。
-- 截图放 docs/dice-audit/q-quick/，不超过 3 MB，逐张看过。跑 tests/playrun 整套、相关 tests/unit、ci/xcx-check.sh。开草稿 PR 到 feat/dice-run，派一次 20 片加静态门，和 feat 头比。
+- 截图放 docs/dice-audit/q-quick/，不超过 3 MB，逐张看过。跑 tests/playrun 整套、相关 tests/unit、ci/xcx-check.sh。开草稿 PR 到 feat/dice-run，不派整套 20 片（看 规矩.md 最后一条）。

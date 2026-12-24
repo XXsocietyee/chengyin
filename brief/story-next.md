@@ -10,4 +10,4 @@
 测试：tests/playrun 整套（要浏览器的分开、最多三份并行）、tests/unit、ci/xcx-check.sh。红的逐条和 story-all 比，写清哪些原来就红。你带来的新红都修掉。
 看图：四套外观，故事→进题→答错→答对→落回故事→背包→顶栏，左网页右小程序各一张，自己逐张打开看，放 docs/dice-audit/story-next/。
 推上去，开草稿 PR 到 feat/dice-run，正文写明并了哪六支、头是什么。
-然后派一次 20 片：gh workflow run ci.yml --ref dice/story-next -f validation_scope=selected -f selected_jobs=mini_unit,mini_static -f mini_shards='[1,2,…,20]'（写全 20 个数）。先确认 20 片真的都跑了，跑完把红的和 feat/dice-run 原来就红的比，写进 PR。gh 派不动就在 PR 里写「没派成」和报错。
+然后，不派整套 20 片（看 规矩.md 最后一条）：gh workflow run ci.yml --ref dice/story-next -f validation_scope=selected -f selected_jobs=mini_unit,mini_static -f mini_shards='[1,2,…,20]'（写全 20 个数）。先确认 20 片真的都跑了，跑完把红的和 feat/dice-run 原来就红的比，写进 PR。gh 派不动就在 PR 里写「没派成」和报错。

@@ -22,4 +22,4 @@ src.gen.js 用 gen.js 生成。没报冲突的地方也要看一遍合起来对�
 tests/playrun 整套、相关 tests/unit、ci/xcx-check.sh，红的逐条和 feat 头比，自己带来的全修。不加白名单，不调数。
 skyline-webview-equiv 这一条：先看新样式能不能删、能不能并进已有的；真要留的，逐条写「为什么不分 Skyline」，放 docs/dice-audit/story-skyline-理由.md（选择器、在哪个文件、碰没碰老类名、理由），不接进检查，等组长定。碰到老类名的单独列在最前面。
 拍：四套 × 进题、答错、答对、飞回故事、落地，左网页右小程序，重点看排序答错只掉一次心、暗下去不是一下子。放 docs/dice-audit/story-fin/，逐张打开看。
-开草稿 PR 到 feat/dice-run，派一次 20 片加静态门，确认 20 片真跑了，结果和 feat 比，写进正文。做完就停。
+开草稿 PR 到 feat/dice-run，不派整套 20 片（看 规矩.md 最后一条），确认 20 片真跑了，结果和 feat 比，写进正文。做完就停。
