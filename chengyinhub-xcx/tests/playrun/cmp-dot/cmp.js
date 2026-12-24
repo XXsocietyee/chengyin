@@ -89,7 +89,7 @@ const half = (page, n) => page.evaluate(async (name) => { const i = new Image();
 const FONT = async () => { const L = [['PingFang SC', 'NotoSansCJKsc'], ['Songti SC', 'NotoSerifCJKsc']].flatMap(([f, n]) => [['Regular', '100 500'], ['Bold', '501 900']].map(([w, r]) => new FontFace(f, `local("${n}-${w}")`, { weight: r }))); await Promise.all(L.map((f) => f.load())); L.forEach((f) => document.fonts.add(f)); };
 
 async function main() {
-  const srv = await serve([path.join(PROTO, 'proto/run/site')]), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
+  const srv = await serve([path.join(PROTO, 'proto/run/site')]), b = await chromium.launch({ executablePath: process.env.DICE_SHOT_BROWSER || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
   const watch = (n, p) => p.on('pageerror', (e) => errs.push(n + '：' + e.message));
   const q = await b.newPage({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: 2 }); watch('网页', q); await q.clock.install({ time: 1.7e12 }); await q.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await q.evaluate(COMMON); await q.evaluate(FONT); await q.clock.pauseAt(1.7e12 + 6e5); await q.clock.runFor(1000);
   await q.evaluate(([l, c]) => { Element.prototype.setPointerCapture = () => {}; Element.prototype.releasePointerCapture = () => {}; window.F = FINGER((el, t, p) => el.dispatchEvent(new PointerEvent('pointer' + t, { pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1, clientX: p[0], clientY: p[1] }))); RP.set(0, l, c === 'default' ? '' : c); RP.q('choice-dot'); }, [look, pal]);
