@@ -1,0 +1,2 @@
+/* 掉进票里 · 星尘 B。画面停稳以前，第一屏的气泡和两行字先不出来 */
+.fin-l.hob-ui~.dz :is(.pm__bub,.dz__lead){opacity:0!important}.fin-l~.dz .dz__lead{transition:opacity .35s}

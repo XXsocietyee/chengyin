@@ -489,6 +489,8 @@ body.tw{background:#101012}
 /* 飞进去 · 城市：顺楼而上 */
 /* 卷进去 · 星尘：黑洞。画面停稳以前，第一屏的气泡和两行字先不出来 */
 .fin-l.ins-ui~.dz :is(.pm__bub,.dz__lead){opacity:0!important}.fin-l~.dz .dz__lead{transition:opacity .35s}
+/* 掉进票里 · 星尘 B。画面停稳以前，第一屏的气泡和两行字先不出来 */
+.fin-l.hob-ui~.dz :is(.pm__bub,.dz__lead){opacity:0!important}.fin-l~.dz .dz__lead{transition:opacity .35s}
 /* 护照。【pass】 */
 .bk-scr{background:#1433b8;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .bk-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
