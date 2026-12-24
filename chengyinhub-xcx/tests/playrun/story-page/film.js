@@ -23,7 +23,7 @@ const body = (d) => { const c = d.chapters[0]; Object.assign(c, { name: '最后�
 /** 走到出发页 */
 async function door(t, o) {
   const w = await kit.open(Object.assign({ rolls: [15], stay: true, body, look: { style: t.look, palette: 'DEFAULT' } }, t.dice === false ? { dice: false, topic: 9 } : {}, o)), p = w.page
-  w.on = {}; const old = p.selectComponent; p.selectComponent = (s) => (s === '#routeFly' ? w.on['cy-route-fly'] || null : old(s))
+  w.on = {}; const old = p.selectComponent; p.selectComponent = (s) => (s === '#routeFly' ? w.on['cy-route-fly'] || null : s === '#chapterFlip' ? w.on['cy-chapter-flip'] || null : old(s))
   if (o.live) o.live(w)
   p.setData({ reducedMotion: !!o.reduced }); p.loadData(true)
   await w.until(() => p.data.storyIntro.show, '出发页')
@@ -55,7 +55,7 @@ function kids(w) {
     if (!show) { if (c) { delete w.on[name]; c.gone() } return }
     const props = {}; Object.entries(n.attrs).forEach(([k, v]) => { if (!/^(wx:|bind|class$|style$|id$)/.test(k)) props[camel(k)] = calc(v == null ? '{{true}}' : v, d) })
     if (!c) { c = component(L.using[name], props); w.on[name] = c; if (name === 'cy-chapter-flip' && w.draw) ink(c, w)
-      const say = c.setData; c.setData = (p, cb) => { say(p, cb); w.dirty() }; c.on.go = () => w.page.onRouteFlyGo(); c.on.continue = (e) => w.page.continueChapterGate(e); c.up(); return }
+      const say = c.setData; c.setData = (p, cb) => { say(p, cb); w.dirty() }; c.on.go = () => w.page.onRouteFlyGo(); c.on.continue = () => w.page.continueChapterGate(); c.up(); return }
     const diff = Object.fromEntries(Object.entries(props).filter(([k, v]) => JSON.stringify(c.data[k]) !== JSON.stringify(v))); if (Object.keys(diff).length) c.setData(diff)
   })
 }

@@ -2742,3 +2742,6 @@ page { background: var(--cy-color-bg-page); }
 /* 封面淡出、字先出来的时候，右下角收起来的宠物不露 */
 .dice-stage.is-late { opacity: 0; pointer-events: none; }
 .dice-stage.is-late.is-go { opacity: 1; transition: opacity .9s; }
+/* 天气不断：封面淡掉、字先出来的这一段只把背景压暗，天气照样走；放开时压暗退掉 */
+.chfull.ch-lead .ch-cin__veil { opacity: .6; }
+.chfull.ch-lead.ch-cin--go .ch-cin__veil { opacity: 0; }

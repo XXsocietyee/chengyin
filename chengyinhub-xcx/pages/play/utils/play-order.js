@@ -17,7 +17,7 @@ const STEPS = {
   gate: { next: 'read', go: (p) => { p._briefOut(() => p.openChapterFull()); return true } },
 }
 const EARLY = ['brief', 'dice', 'fly']
-const COVER_MAX = 3500   // 封面一直没说盖满（没下到），地图也得撤
+const COVER_TRIES = 60   // 封面一直没盖满（没下到），约 3.6 秒后地图也得撤
 const RISE = 200   // 骰子从说「开局」到画出来要这么久，出发页多盖一会儿，中间不露空底
 
 const methods = {
@@ -39,11 +39,8 @@ const methods = {
   /** 这一步的画面在屏上了：把上一步盖着的撤掉 */
   _orderUp() {
     const f = this.data.routeFly, g = this.data.chapterGate
-    const drop = () => { if (!this._playDisposed && this.data.routeFly.show) this.setData({ 'routeFly.show': false }) }
-    if (f.show && !(f.card || {}).leg) {
-      if (g.show && g.first) this._fxTimers = (this._fxTimers || []).concat(setTimeout(drop, COVER_MAX))   // 封面盖满了自己说（_orderGate）
-      else drop()
-    }
+    if (g.show && g.first) this._orderCover(0)   // 封面盖满了才撤地图
+    else if (f.show && !(f.card || {}).leg) this.setData({ 'routeFly.show': false })
     if (this.data.order !== 'dice' || this.data.dice.plain || this.data.reducedMotion) { this._briefOut(); return }
     this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => { if (!this._playDisposed) this._briefOut() }, RISE))
   },
@@ -65,19 +62,23 @@ const methods = {
     this.setData(Object.assign(base, { 'storyIntro.out': true }))
     this._fxTimers = (this._fxTimers || []).concat(setTimeout(gone, RM.READ_RISE_MS))
   },
-  /** 第一章的封面：cover = 盖满了，撤掉底下的地图，垫好字先出来那一屏的压暗，量故事页的章名给它；leave = 要走了还没拿到，再量一次 */
-  _orderGate(step) {
-    const enter = this._chEnterPending ? { chEnter: 'hold', chLead: true, chShift: 0 } : {}
-    if (step === 'cover') this.setData({ 'routeFly.show': false })
-    const to = (r) => this.setData({ 'chapterGate.to': r && r.width ? { left: r.left, top: r.top, width: r.width, height: r.height } : {} })
-    if (!this._chEnterPending) { to(null); return }
-    this.setData(enter, () => this.createSelectorQuery().select('.chh__t').boundingClientRect(to).exec())
+  /** 第一章的封面盖满了没有，问到为止。盖满了：撤掉底下的地图，垫好字先出来那一屏的压暗，量好故事页的章名递给它 */
+  _orderCover(tries) {
+    if (this._playDisposed || this.data.order !== 'gate' || !this.data.chapterGate.show) return
+    const c = this.selectComponent('#chapterFlip')
+    if (!(c && c._full) && tries < COVER_TRIES) { this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => this._orderCover(tries + 1), 60)); return }
+    this.setData({ 'routeFly.show': false })
+    if (!this._chEnterPending) return
+    this.setData({ chEnter: 'hold', chLead: true, chShift: 0 }, () => this.createSelectorQuery().select('.chh__t').boundingClientRect((r) => {
+      if (r && r.width) this.setData({ 'chapterGate.to': { left: r.left, top: r.top, width: r.width, height: r.height } })
+    }).exec())
   },
-  /** 第一章的封面走完了：撤封面和露出故事页的字是同一下。null = 别的章，照旧 */
+  /** 第一章的封面走完了：撤封面和露出故事页的字是同一下，中间不盖外观转场。false = 别的章，照旧 */
   _orderLand() {
-    if (this.data.order !== 'gate' || !this.data.chapterGate.first) return null
+    if (this.data.order !== 'gate' || !this.data.chapterGate.first) return false
     this._lead = !!this._chEnterPending
-    return Object.assign({ order: 'read', 'routeFly.show': false }, this._lead ? { chEnter: 'hold', chLead: true, chShift: 0 } : {})
+    this.setData(Object.assign({ order: 'read', 'chapterGate.show': false, 'routeFly.show': false }, this._lead ? { chEnter: 'hold', chLead: true, chShift: 0 } : {}))
+    return (this._lookQuiet = true)
   },
   /** 第一章从章节门接过来：章名和第一段站在最后的位置，一格不动；页头、按钮、后面的段落后到，只淡入。false = 别的章，照旧 */
   _orderEnter() {

@@ -341,12 +341,12 @@ Component({
       else this._at(() => this._assembleLogo(false), 240);
       this._at(() => { this.setData({ quiet: false, cta: true }); this._decode(this.data.info, 0); ambient.start(this, { cx: this._cx, cy: this._cy, rays: true }); }, CARD_AT_MS);   /* 细节打磨 S3:通关卡背后的光芒与光晕 */
     },
-    /** 第一章：盖满了说一声（页面撤地图），字出齐再停一会儿自己走 */
+    /** 第一章：盖满了记下来（_full，页面看见了才撤地图），字出齐再停一会儿自己走 */
     _firstClock(info) {
       const full = this.data.variant === 'dots' ? 0 : 30 + msScaled(COVER_MS), rm = this.data.reducedMotion;
       const text = this.data.cap && !rm ? msScaled(G.captionAt(this._v, parseInt(info.number, 10) || 0) + CAP_MS) : 0;
       const at = (fn, ms) => (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) fn(); }, ms));
-      at(() => { this._full = true; this.triggerEvent('continue', { step: 'cover' }); if (this._want) this._continue(); }, full);
+      at(() => { this._full = true; if (this._want) this._continue(); }, full);
       at(() => this._continue(), Math.max(full, text) + FIRST_HOLD_MS);
     },
     /** 封面上的章名走到故事页那一行：换成同字号的一行，从封面的位置起步，只动 transform */
@@ -381,8 +381,7 @@ Component({
       this._scatter();
       if (!this.data.first || this.data.reducedMotion) { this._fade(); return; }
       if (this.data.to) { this._walk(this.data.to); return; }   // 盖满那会儿就量好了
-      this._wait = setTimeout(() => { if (!this._gone && !this._walked) { this._walked = true; this._fade(); } }, LEAVE_WAIT_MS);
-      this.triggerEvent('continue', { step: 'leave' });   // 页面量好故事页的章名，从 to 递回来
+      this._wait = setTimeout(() => { if (!this._gone && !this._walked) { this._walked = true; this._fade(); } }, LEAVE_WAIT_MS);   // 页面把故事页章名的位置从 to 递过来就走
     },
     /** 点任意处:章节完成屏 → 立刻吹散并浮现下一章开场;开场屏 → 进正文。通关过场中途不响应,等按钮出来。 */
     onTap() {

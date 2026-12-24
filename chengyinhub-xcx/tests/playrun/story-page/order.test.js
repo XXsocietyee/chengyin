@@ -116,13 +116,14 @@ async function door2(t, props) {
   const { component } = require('./mount.js'), t0 = Date.now(), c = component(require('node:path').join(__dirname, '../../../pages/playkit/components/chapter-flip/index'), Object.assign({ mode: 'gate', first: true, info: { number: '01', title: '最后一夜', desc: '天亮以前送完。' }, look: { style: 'STARDUST', palette: 'DEFAULT' } }, props))
   const log = [], at = () => Date.now() - t0
   c.createSelectorQuery = () => { const q = { select: (s) => { q.s = s; return q }, fields: () => q, boundingClientRect: (f) => { q.f = f; return q }, exec: (f) => setImmediate(() => { if (q.f) q.f(/cf__ct/.test(q.s) ? { left: 118, top: 690, width: 108, height: 35.15 } : null); if (f) f([null]) }) }; return q }
-  c.on.continue = (e) => log.push([(e.detail && e.detail.step) || 'done', at()])
+  c.on.continue = () => log.push(['done', at()]); const go = c._continue; c._continue = () => { const left = c._left; go.call(c); if (!left && c._left) log.push(['leave', at()]) }
+  let full = false; Object.defineProperty(c, '_full', { get: () => full, set: (v) => { full = v; log.push(['cover', at()]); if (props && props.near) c.setData({ to: TO }) } })
   const say = c.setData; c.setData = (p, cb) => { if (p.line || p['line.go']) log.push(['line', at(), p.line ? p.line.style : p['line.style']]); if (p.out) log.push(['out', at()]); if (p.capIn) log.push(['cap', at()]); say(p, cb) }
   t.after(() => c.gone()); c.up(); return { c, log, at, get: (k) => log.find((x) => x[0] === k), all: (k) => log.filter((x) => x[0] === k) }
 }
 const TO = { left: 30, top: 141, width: 330, height: 31.1 }, near = (a, b, why) => assert.ok(Math.abs(a - b) < 250, `${why}：${Math.round(a)}，该是 ${b}`)
 test('封面上的章名走到故事页那一行：从封面的位置起步，只动 transform，走完 0.8 秒才换', async (t) => {
-  const g = await door2(t); g.c.on.continue = ((f) => (e) => { f(e); if (e.detail && e.detail.step === 'cover') g.c.setData({ to: TO }) })(g.c.on.continue)
+  const g = await door2(t, { near: true })
   await ms(1500); g.c.onTap(); await ms(1600); const [a, b] = g.all('line'); assert.ok(a && b, '没有走，两层淡出淡进')
   assert.match(a[2], /left:30px;top:141px;width:330px;.*translate\(88px,549px\) scale\(1\.13/); assert.match(b[2], /translate\(0px,0px\) scale\(1\)$/)
   assert.ok(g.get('done')[1] - b[1] >= 780, '没走到就换了'); assert.ok(g.get('out')[1] >= a[1] - 5, '章名还没换上去，封面先淡了')
@@ -139,8 +140,29 @@ test('第一章的封面自己往下走：字出齐停 1.6 秒；点一下提前
 })
 test('第一章的封面盖满以后才撤地图；撤封面和露出故事页的字是同一下', async (t) => {
   const w = await cover(t), p = w.page; assert.equal(p.data.routeFly.show, true, '封面还没盖满，地图先撤了')
-  p.continueChapterGate({ detail: { step: 'cover' } }); assert.equal(p.data.routeFly.show, false); assert.equal(p.data.chapterGate.show, true); await sleep(20)
+  const real = p.selectComponent, flip = { _full: false }; p.selectComponent = (s) => (s === '#chapterFlip' ? flip : real(s)); await ms(900); assert.equal(p.data.routeFly.show, true, '封面还没盖满，地图先撤了')
+  flip._full = true; await w.until(() => !p.data.routeFly.show, '撤地图'); assert.equal(p.data.chapterGate.show, true); await sleep(20)
   assert.equal(p.data.chEnter, 'hold'); assert.deepEqual(p.data.chapterGate.to, { left: 30, top: 140, width: 330, height: 31 })
-  const both = []; const set = p.setData; p.setData = (a, cb) => { if (a['chapterGate.show'] === false) both.push(a.order); set(a, cb) }
+  const both = []; const set = p.setData; p.setData = (a, cb) => { if (a['chapterGate.show'] === false && p.data.chapterGate.show) both.push(a.order); set(a, cb) }
   p.continueChapterGate(); assert.deepEqual(both, ['read'], '中间空一下'); assert.equal(p.data.chEnter, 'hold')
+})
+test('第一章前的路线地图：从出现到「进入第一章」能按共 4 秒，第一帧就看得见；章间的骑行不变', () => {
+  const T = require('../../../pages/playkit/components/route-fly/timeline.js'), RF = require('../../../pages/play/utils/route-fly.js')
+  for (const n of [3, 8, 30]) {
+    const L = RF.layoutFromCoords(Array.from({ length: n }, (_, i) => [120 + i * 0.0021, 30 + Math.sin(i * 0.9) * 0.0016])), q = T.timeline(L, { W: 390, H: 844, quick: true }), old = T.timeline(L, { W: 390, H: 844 }), end = q.frameAt(q.cardAt)
+    assert.equal(T.QUICK_MS, 4000); assert.ok(q.T_END <= 4000 && q.cardAt >= q.tweenEnd, n + ' 站放不完：' + q.T_END); assert.equal(q.T_BLACK, 0); assert.ok(q.frameAt(0).cam.s > 0)
+    assert.ok(end.pin.every((p) => p.on), '有站没点亮'); assert.ok(old.T_END > 7000, '别处用的时间线变了')
+  }
+  const wxml = src('pages/playkit/components/route-fly/index.wxml'); assert.match(wxml, /<view wx:if="\{\{!\(card && card\.quick\)\}\}" class="op2__black/, '先黑一下'); assert.match(wxml, /class="m3cloud [^>]*!\(card && card\.quick\)/, '云比掷骰那屏亮，会亮一下')
+  assert.match(src('pages/play/utils/play-fly.js'), /card: \{ quick: true, city/); assert.equal((src('pages/play/utils/play-fly.js').match(/quick:/g) || []).length, 1, '章间的骑行也变快了')
+})
+test('地图真挂上：第一帧相机就在位，4 秒内能按', async (t) => {
+  const { component } = require('./mount.js'), RF = require('../../../pages/play/utils/route-fly.js'), t0 = Date.now()
+  const c = component(require('node:path').join(__dirname, '../../../pages/playkit/components/route-fly/index'), { layout: RF.layoutFromCoords(Array.from({ length: 6 }, (_, i) => [120 + i * 0.0021, 30 + (i % 2) * 0.001])), video: {}, card: { quick: true, chs: [], stats: [] } })
+  t.after(() => c.gone()); let on = 0; const say = c.setData; c.setData = (p, cb) => { if (p.ready) assert.match(p.cam, /scale/, '第一帧没有相机'); if (p.cardOn && !on) on = Date.now() - t0; say(p, cb) }
+  c.up(); await ms(3600); assert.ok(on && on + 900 <= 4100, '路线卡出来得太晚：' + on)
+})
+test('封面淡掉、字先出来的时候天气不断，只压暗；屏底那条先藏着', () => {
+  const css = src('pages/play/index.wxss'), veil = /\.chfull\.ch-lead \.ch-cin__veil \{ opacity: ([\d.]+); \}/.exec(css); assert.ok(veil && +veil[1] <= 0.7, '整块盖死了'); assert.ok(css.indexOf(veil[0]) > css.indexOf('.chfull.ch-cin--go .ch-cin__veil'))
+  assert.match(css, /\.chfull\.ch-lead \.nxd \{ opacity: 0; \}/); assert.match(src('pages/play/index.js'), /this\.data\.order !== 'gate'\) this\._playBoot\(\)/, '开机那块黑场盖住天气')
 })
