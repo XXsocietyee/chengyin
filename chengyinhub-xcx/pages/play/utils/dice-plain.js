@@ -130,7 +130,8 @@ function endingChapter(run, ch, name) {
   return Object.assign({ name }, ch, { chapterId: (ch && ch.id) || 'dice-ending', blocks: keep.concat(e.lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))) })
 }
 
-const methods = (req, tools) => ({
+function methods(req, tools) {
+  const m = {   // 按钮清单只认「const 名字 = 对象」这一种写法
   /** 走按钮路。run 是刚读到的那一份，没有就先读 */
   _plainGo(run) {
     if (this._plain) return
@@ -211,6 +212,8 @@ const methods = (req, tools) => ({
       this._playEndingChapter(endingChapter(run, ch, (ch && ch.name) || this.data.topicName || ''), () => { if (p === this._plain) this._diceFinish() })
     })
   },
-})
+  }
+  return m
+}
 
 module.exports = { STATE, ACTIONS, WHY, NOTE, TAIL, verdict, isStale, midAt, nextAt, due, blocks, endingChapter, methods }

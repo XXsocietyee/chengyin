@@ -1014,7 +1014,7 @@ page {
   border-top: 2rpx solid var(--cy-color-border-subtle);
 }
 .cg-sq-meta { flex: 1; min-width: 0; }
-.cg-sq-name { font-size: var(--cy-type-body); font-weight: 700; }
+.cg-sq-name { font-size: var(--cy-type-body); font-weight: 700; color: var(--cy-color-text-primary); }
 
 /* 玩法规则:序号画在输入框**外面**(原型 .step-no / .step-field) */
 .cg-steps { display: flex; flex-direction: column; gap: 20rpx; }  /* ds-ok 原型 10px */

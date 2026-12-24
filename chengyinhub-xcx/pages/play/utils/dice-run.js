@@ -6,7 +6,6 @@ const { skyOn } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
 const finishShown = require('./finish-shown.js')
 const plain = require('./dice-plain.js')
-const cover = require('./dice-cover.js')
 const storyContinuous = require('./story-continuous.js')
 const storyResume = require('./story-resume.js')
 const cyModal = require('../../../utils/modal.js')
@@ -34,6 +33,7 @@ function methods(req, tools) {
     this.setData({ dice: { on: true, ready: false, where: STAGE, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: current(), lock: true, veil: true, fall: '', h: H, hz: z.hz, f: z.f,
       mid: null, side: null, end: null, echo: null, scene: 'boot', page: { ending: { name: d.topicName || '' }, card: { title: d.topicName || '', photo: d.topicCover || '' } } } })
     live = this
+    require.async('../../playrun/core/fonts.js').then((f) => f.loadFonts(this.data.dice.look), () => {})   // 出发页还开着就开始下手写字，没到先用系统字
     this._diceFetch()
   },
   _diceFetch() {
@@ -250,9 +250,7 @@ function methods(req, tools) {
   onDiceAct(e) { if (this._dice) this._dice.act(e.detail.type, e.detail.payload) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
 }
-  return Object.assign(m, plain.methods(req, tools))
+  return m
 }
 
-const all = (req, tools) => Object.assign(cover.methods((url, method, data) => req(url, method, data, undefined, true)), methods(req, tools))
-
-module.exports = { STAGE, ping, methods: all, data: { dice: OFF } }
+module.exports = { STAGE, ping, methods, data: { dice: OFF } }
