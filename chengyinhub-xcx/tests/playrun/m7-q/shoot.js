@@ -73,15 +73,21 @@ STATES['选字-读回复'] = { prep: prep('spell'), async mini(m) { await enter(
 const fa = process.argv.indexOf('--film'), FILM = fa < 0 ? '' : path.resolve(process.argv.splice(fa, 2)[1])
 if (FILM) require('./film.js').states(STATES, { FILM, NAME, STOP, DEFS, SHELL, PH, prep, give })
 
+// 别的目录自己写的状态。--more 文件
+const ma = process.argv.indexOf('--more'), more = ma < 0 ? null : require(path.resolve(process.argv.splice(ma, 2)[1])); if (more) more.states(STATES, { NAME, STOP, DEFS, SHELL, PH, prep, give })
+
 const put_ = (file, exports) => { const m = new Module(file); m.filename = file; m.loaded = true; m.exports = exports; require.cache[file] = m }
 put_(path.join(TOOL, 'states.js'), STATES)
 // 只在内存里换几处，文件不动：M7-n 拍骰子，把现有玩法那个组件空着，这里要它；写在页面里层的 <template> 也要认；原型里跟着滚动走的动画没有时刻可拨，跳过
 const swap = (s, list) => list.reduce((t, [a, b]) => { if (!t.includes(a) && a !== 'this.id') throw new Error('截图工具变了，找不到：' + a); return t.split(a).join(b) }, s)
-const PATCH = { [path.join(TOOL, 'shoot.js')]: [['!/：Skyline /.test(t)', '!/：Skyline |截图工具没实现|chapter-flip.index 的画布/.test(t)'], ["[oss + 'pets5-1/']: SITE + '/pets/'", "[oss + 'pets5-1/']: SITE + '/pets/', 'https://shot.test/': SITE + '/site/'"]],   // 量内嵌面板高度的跨组件选择器、翻章那张画布（原来就有），和题没关系
+const PATCH = { [path.join(TOOL, 'shoot.js')]: [...(more ? [['H = 844', 'H = ' + more.H]] : []), ['!/：Skyline /.test(t)', '!/：Skyline |截图工具没实现|chapter-flip.index 的画布/.test(t)'], ["[oss + 'pets5-1/']: SITE + '/pets/'", "[oss + 'pets5-1/']: SITE + '/pets/', 'https://shot.test/': SITE + '/site/'"]],   // 量内嵌面板高度的跨组件选择器、翻章那张画布（原来就有），和题没关系
+  ...(more && more.patch ? more.patch(X) : {}),
+  [path.join(TOOL, 'inpage.js')]: more && more.wx ? [['getSetting: (o)', more.wx + ', getSetting: (o)']] : [],
   [path.join(TOOL, 'pack.js')]: [['|cy-advanced-game', ''], ['|cy-walk-player', '']],
   [path.join(X, 'pages/playrun/components/q-dot/index.js')]: [['this.id', 'this.askId']],   // 组件把题号存进 this.id，截图工具里这个名字是只读的节点 id，存不进去，题就不画。PR 里已经请 questions 组改名，改了删掉这一行
   [path.join(X, 'scripts/dice-shot/wxml.js')]: [["kids.filter((n) => n.tag === 'template' && n.attrs.name)", "(function deep(k) { return k.flatMap((n) => (n.tag === 'template' && n.attrs.name ? [n] : n.kids ? deep(n.kids) : [])); })(kids)"]],
-  [path.join(X, 'scripts/dice-shot/runtime.js')]: [[': copy(patch[k]));', ": k === 'advancedPlay' ? patch[k] : copy(patch[k]));"],   // 故事页收尾认的是同一个对象（onAdvancedReady 的 advancedPlay !== closed），截图工具每次都抄一份，收尾走不下去
+  [path.join(X, 'scripts/dice-shot/runtime.js')]: [...(more ? [["[{ route: 'pages/play/index', options: {} }]", "[{ route: 'pages/play/index', options: {}, data: window.M7N.self.data, selectComponent: (s) => window.M7N.self.selectComponent(s) }]"]] : []),   // 弹窗用页面自己挂的那个，才拍得到
+    [': copy(patch[k]));', ": k === 'advancedPlay' ? patch[k] : copy(patch[k]));"],   // 故事页收尾认的是同一个对象（onAdvancedReady 的 advancedPlay !== closed），截图工具每次都抄一份，收尾走不下去
     ['    Object.assign(self, def.methods);\n    inst.self = self;', "    self.animate = (sel, frames, ms, cb) => { find(inst, sel).forEach((e) => e.animate(frames.map((f) => ({ offset: f.offset, opacity: f.opacity, easing: f.ease || 'linear' })), { duration: ms })); if (cb) R.vt.setTimeout(cb, ms); }; self.clearAnimation = () => {};\n    Object.assign(self, def.methods);\n    inst.self = self;"]],   // 题面让开那一下走组件自己的 animate（run-stage/engine/dim.js），这里只用到透明度   // 故事页收尾认的是同一个对象（onAdvancedReady 的 advancedPlay !== closed），截图工具每次都抄一份，收尾走不下去
   [path.join(X, 'scripts/dice-shot/vtime.js')]: [['document.getAnimations().forEach((a) => {', 'document.getAnimations().filter((a) => !a.timeline || a.timeline === document.timeline).forEach((a) => {']] }
 const read = fs.readFileSync; fs.readFileSync = (f, ...a) => (PATCH[f] ? swap(read(f, 'utf8'), PATCH[f]) : read(f, ...a))
