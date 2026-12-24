@@ -63,7 +63,9 @@ for i in range(130): # 墨道：从某处起，被折面带着歪，越往下越
 save('wet.webp', [np.clip(arr * 255, 0, 255).astype('u1'), (run * 255).astype('u1'), (np.clip(edge, 0, 1) * 255).astype('u1')], 90)
 # 六块纸：撕口的走向只留大弯和中等的缺口，细的那层交给纤维。距离要原样存（有损压缩会把它压成一格一格的）
 seeds = [(.16, .10), (.80, .07), (-.02, .50), (1.04, .42), (.20, .97), (.84, .93)]; wx = X + 46 * fbm(3, 3) + 13 * noise(18) + 5 * noise(40); wy = Y + 46 * fbm(3, 3) + 13 * noise(18) + 5 * noise(40)
-ds = np.stack([np.hypot(wx - a * W, (wy - b * H) * .86) - o for (a, b), o in zip(seeds, [0, 0, 26, 18, 0, 0])]); srt = []
+ds = np.stack([np.hypot(wx - a * W, (wy - b * H) * .86) - o for (a, b), o in zip(seeds, [0, 0, 26, 18, 0, 0])]); 
+# 「开始游戏」四个字那一块归左下那片纸：裂口往右绕开「戏」字，从按钮右头过去
+ds[4] -= 130 * np.exp(-((X / W - .54) / .15) ** 4 - ((Y / H - .925) / .06) ** 4); srt = []
 for i in range(6): srt.append((lambda q: q / np.maximum(blur(np.hypot(*np.gradient(blur(q, 6), 1 / K)), 6), .25))((np.min(np.delete(ds, i, 0), 0) - ds[i]) * .5))
 enc2 = lambda a: Image.fromarray(np.clip(blur(a, .7) * 2.5 + 128, 0, 255).astype('u1')).resize((W, H), Image.BILINEAR); L = np.stack([enc2(srt[i]) for i in range(3)], -1); Q = np.stack([enc2(srt[i]) for i in range(3, 6)], -1)
 Image.fromarray(np.concatenate([L, Q], 1)).save(os.path.join(O, 'tear.webp'), lossless=True, method=6)
