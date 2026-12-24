@@ -143,4 +143,6 @@ module.exports = { add, load, fill, stroke, width, has: (family) => files.has(fa
   /** 这一题不用这几份：给空的就是都能用 */
   shut(names) { off.clear(); names.forEach((n) => off.add(n)); },
   /** 有字正空着 */
-  blank: () => due.size > 0 && gap };
+  blank: () => due.size > 0 && gap,
+  /** 普通文字也有字空着（选字的候选字） */
+  miss() { gap = true; } };

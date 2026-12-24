@@ -11,7 +11,7 @@ test('K8 章末一行「轻点 · 去下一站 X / 下一章」:不是按钮组�
   const w = read('pages/play/index.wxml')
   const row = w.match(/<view wx:if="\{\{!\(\(dice\.end \|\| dice\.plain\) && allDone\) && !chapter\.ending && !isPreview && chapterParas\.length <= paraLimit && plim\.end\(chapterParas\)\}\}" class="nxd"[^>]*catchtap="onStoryDone"[^>]*>([\s\S]*?)<\/view><\/view>/)
   assert.ok(row, '章末提示行')
-  assert.match(row[1], /轻点 · \{\{nextNode\.name \? '去下一站 ' \+ nextNode\.name : '下一章'\}\}/)
+  assert.match(row[1], /轻点 · \{\{dice\.go \|\| \(nextNode\.name \? '去下一站 ' \+ nextNode\.name : '下一章'\)\}\}/)
   assert.doesNotMatch(row[0], /cy-btn/)
 })
 

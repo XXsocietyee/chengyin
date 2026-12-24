@@ -42,6 +42,6 @@ function hold(ask, look, again) {
   return turn;
 }
 /** 普通文字写的毛笔字（选字的候选字）跟着画布一起：'blank' 先空着，'sub' 用后面的字体，'' 照常 */
-const brush = () => (now.timer && !now.end && !pen.has(fonts[0].name) ? 'blank' : sub ? 'sub' : '');
+const brush = () => { if (now.timer && !now.end && !pen.has(fonts[0].name)) { pen.miss(); return 'blank'; } return sub ? 'sub' : ''; };
 
 module.exports = { loadFonts, hold, brush, WAIT };

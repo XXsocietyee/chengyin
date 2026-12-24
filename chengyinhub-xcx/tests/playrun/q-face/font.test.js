@@ -1,7 +1,7 @@
 'use strict'
 // 画布上的毛笔字：真的 woff2（切到几个字）、真的 assets.js / fonts.js / pen.js，微信那几个接口照文档的样子给假的。
-const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib')
-const RUN = path.resolve(__dirname, '../../../pages/playrun'), F = (n) => fs.readFileSync(path.join(__dirname, 'font', n)), W2 = F('tiny.woff2')
+const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), zlib = require('node:zlib')
+const RUN = path.resolve(__dirname, '../../../pages/playrun'), TINY = require('./tiny.json'), F = (k) => Buffer.from(TINY[k], 'base64'), W2 = F('woff2')
 const ab = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.length), nap = (ms) => new Promise((r) => setTimeout(r, ms))
 const BRUSH = '100px CyMaShan,STKaiti,serif'
 /** 新开一次小程序。net：下载多久回来（毫秒），-1 是断网 */
@@ -26,7 +26,7 @@ test('woff2 读出来的轮廓和同一份 TTF 一样，拼字的也一样', () 
   const { pen } = boot(), W = require(path.join(RUN, 'core/woff2.js')), buf = ab(W2), h = W.head(buf), raw = ab(zlib.brotliDecompressSync(Buffer.from(buf, h.from, h.size)))
   assert.equal(raw.byteLength, h.sum); const rec = () => { const p = []; const c = ctx(); ['moveTo', 'quadraticCurveTo'].forEach((k) => { c[k] = (...a) => p.push(k, ...a) }); return [c, p] }
   const all = (add) => { pen.clear(); add(); return [...'铜铃怀表12Wa，'].map((x) => { const [c, p] = rec(); pen.fill(c, x, 0, 0, BRUSH); assert.ok(p.length > 6, x); return [pen.width(c, x, BRUSH), p] }) }
-  assert.deepEqual(all(() => pen.add('CyMaShan', raw, { at: h.at, glyph: W.glyphs(raw, h.at.glyf) })), all(() => pen.add('CyMaShan', ab(F('tiny.ttf')))))
+  assert.deepEqual(all(() => pen.add('CyMaShan', raw, { at: h.at, glyph: W.glyphs(raw, h.at.glyf) })), all(() => pen.add('CyMaShan', ab(F('ttf')))))
   assert.throws(() => W.head(new ArrayBuffer(64)), /woff2/)
 })
 
@@ -40,6 +40,10 @@ test('字体没到：先空着，不出别的字体；到了叫一次重排，�
   const a = boot({ net: 60 }); let again = 0; const n = a.fonts.hold('题一', 'stardust', () => { again += 1 })
   assert.deepEqual(draw(a.pen), []); assert.equal(a.pen.blank(), true); assert.equal(a.fonts.brush(), 'blank'); assert.equal(a.fonts.hold('题一', 'stardust', () => { again += 1 }), n)
   await nap(120); assert.equal(again, 1); assert.notEqual(a.fonts.hold('题一', 'stardust', () => {}), n); assert.deepEqual(draw(a.pen), ['描']); assert.equal(a.pen.blank(), false); assert.equal(a.fonts.brush(), '')
+})
+
+test('选字：画布上还没有字，只有候选字空着，到了也要重排', async () => {
+  const a = boot({ net: 40 }); let again = 0; a.fonts.hold('选字', 'stardust', () => { again += 1 }); assert.equal(a.fonts.brush(), 'blank'); assert.equal(a.pen.blank(), true); await nap(100); assert.equal(again, 1); assert.equal(a.fonts.brush(), '')
 })
 
 test('没有字空着就不重排；别的字体写的字照常出', async () => {

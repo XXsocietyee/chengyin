@@ -34,10 +34,10 @@ function guardFlowDeadEnd(page, items, cut, chap, entry) {
 }
 
 // 章末那行「轻点 · …」写什么。nextNode 是上次 rebuild 的快照：题刚答对、正文已经把这一站铺成做完时它还停在这一站；线性局的路线状态晚一拍时也会停在刚做完的那站。
-// 开了掷骰的主题照正文用的同一份站（nodes）数：nextNode 没做完就写它；做完了就写这一章正文里往下第一个没做完的，再没有才是后面的章。分支路线往哪走只有服务器知道，先不写名字。没开掷骰的照旧。
+// 照正文用的同一份站（nodes）数：nextNode 没做完就回空，照旧写它；做完了就写这一章正文里往下第一个没做完的，再没有才是后面的章。分支路线往哪走只有服务器知道，先不写名字。
 function nextGo(d, nodes, branch) {
-  const next = d.nextNode, plain = next && next.name ? '去下一站 ' + next.name : '下一章', same = (a, b) => String(a) === String(b);
-  if (!(d.dice && d.dice.on) || !next || !(nodes || []).some((n) => same(n.nodeId, next.nodeId) && n.done)) return plain;
+  const next = d.nextNode, same = (a, b) => String(a) === String(b);
+  if (!next || !(nodes || []).some((n) => same(n.nodeId, next.nodeId) && n.done)) return '';
   if (branch) return '去下一站';
   const open = nodes.filter((n) => !n.done && !n.paused), ids = ((d.chapter || {}).blocks || []).filter((b) => b && b.type === 'node').map((b) => b.nodeId);
   const id = ids.find((x) => open.some((n) => same(n.nodeId, x))), n = id != null ? open.find((x) => same(x.nodeId, id)) : open[0];

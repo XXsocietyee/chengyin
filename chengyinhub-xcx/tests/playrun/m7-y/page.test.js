@@ -111,7 +111,7 @@ test('没开掷骰：章底一字不变，照旧走原来的换章', async (t) =
   const d = w.page.data; assert.deepEqual(d.dice, { on: false }); assert.equal(w.page._way, undefined); assert.equal(chapter(w), '701')
   const row = src.find((l) => l.includes('轻点 · ')), cond = /<view wx:if="\{\{(.*?)\}\}" class="nxd"/.exec(row)[1]
   const val = (e) => new Function('d', 'plim', 'with(d){return (' + e + ')}')(Object.assign({}, d), { end: () => true })
-  assert.equal(val(cond), true); assert.equal(val("'轻点 · ' + nextGo"), '轻点 · 去下一站 第3站')
+  assert.equal(val(cond), true); assert.equal(val("'轻点 · ' + (dice.go || (nextNode.name ? '去下一站 ' + nextNode.name : '下一章'))"), '轻点 · 去下一站 第3站')
   assert.ok(!val('dice.way') && !val('dice.fly') && !val('dice.end'))
   let ran = 0; const old = w.page._withLookTransition; w.page._withLookTransition = (f) => { ran += 1; old ? old.call(w.page, f) : f() }; w.page.onStoryDone(); await w.until(() => chapter(w) === '702', '换章', 9000); assert.equal(ran, 1)
 })

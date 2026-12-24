@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const { open, X } = require('../m7-q/kit.js')
 const { nextGo } = require(path.join(X, 'pages/play/utils/story-tap.js'))
 const row = /轻点 · \{\{(.*?)\}\}<\/text>/.exec(fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'))[1]
-const line = (d) => new Function('d', 'with(d){return (' + row + ')}')(d)
+const line = (d) => new Function('d', 'with(d){return (' + row + ')}')(Object.assign({}, d, { nextNode: d.nextNode || {} }))   // wxml 里空的取不到就是空
 /** 从现在起，每次重画记一笔：这一行写着的站，正文里是不是已经打了勾 */
 function watch(w) {
   const bad = [], set = w.page.setData, name = (id) => (w.page.data.nodes.find((n) => String(n.nodeId) === String(id)) || {}).name
@@ -34,10 +34,15 @@ test('跳过一站：打了勾就写再下一站；路线状态晚一拍也不�
   w.page.loadData(); await w.until(() => line(w.page.data) === '去下一站 第2站', '读回来')
 })
 
-test('数站：做完的、停用的不算；这一章没有了写后面的；分支不猜；没开掷骰一字不变', () => {
+test('数站：做完的、停用的不算；这一章没有了写后面的；分支不猜', () => {
   const N = (id, o) => Object.assign({ nodeId: id, name: 'S' + id }, o), nodes = [N(3), N(1, { done: true }), N(2, { paused: true }), N(4)]
-  const d = { dice: { on: true }, nextNode: N(1), chapter: { blocks: [1, 2, 4].map((nodeId) => ({ type: 'node', nodeId })) } }
+  const d = { nextNode: N(1), chapter: { blocks: [1, 2, 4].map((nodeId) => ({ type: 'node', nodeId })) } }
   assert.equal(nextGo(d, nodes, false), '去下一站 S4'); assert.equal(nextGo(d, nodes, true), '去下一站')
   assert.equal(nextGo(Object.assign({}, d, { chapter: {} }), nodes, false), '去下一站 S3'); assert.equal(nextGo(d, [N(1, { done: true })], false), '下一章')
-  assert.equal(nextGo(Object.assign({}, d, { dice: { on: false } }), nodes, false), '去下一站 S1'); assert.equal(nextGo({ dice: { on: true }, nextNode: null }, nodes, false), '下一章')
+  assert.equal(nextGo({ nextNode: N(2) }, nodes, false), '', '没做完就照旧'); assert.equal(nextGo({ nextNode: null }, nodes, false), '')
+})
+
+test('没开掷骰：不多这一项数据，写的和原来一样', async (t) => {
+  const w = await open({ kinds: ['choice'] }); t.after(() => w.close()); await w.enter(); await w.start(1); await w.give('choice', true); await w.go(); await w.until(() => w.done.has(1), '走完'); await w.at(2)
+  assert.equal('go' in w.page.data.dice, false); assert.equal(line(w.page.data), '去下一站 第2站')
 })

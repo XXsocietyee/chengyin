@@ -38,7 +38,7 @@ Component({
     sync() {
       const { show, look, pal, dice, reduced, area: a, data: d, receipt } = this.properties;
       if (!this.ready) return;
-      if (!show || !d || !a || !a.w) { this.close(); this.path = []; this.first = ''; return; }
+      if (!show || !d || !a || !a.w) { this.close(); this.path = []; this.first = this.wrote = ''; return; }
       const q = norm(d);
       const r = receipt || {};
       const key = [look, pal, dice, reduced, a.w, a.h, a.top, a.bottom, hold(`${this.first || (this.first = q.stepId + q.q)}`, look, () => this.sync())].join('|');
@@ -84,6 +84,8 @@ Component({
             W: a.w, top: TOP, bottom: BOT, look, reduced, data: this.q, kept: this.properties.keep, now: this.clk.now, on: (n, x) => this.on(n, x),
             measure: (t, z, wt) => hand.width(pen, t, `${wt} ${z}px ${C.face}`),
           });
+          if (this.wrote === this.first && this.m.z.st === 'in') this.m.z.ti -= 9;   // 字体到了重新排字：故事已经在屏上，不再淡进来一遍
+          this.wrote = this.first;
           if (!this.m.z.fits) { this.toPlain(this.q); return; }
           this.kick();
           if (this.seen.all) this.end(this.seen);
