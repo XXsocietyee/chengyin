@@ -59,6 +59,12 @@ function page(text, list, fits, force) {
   for (const z of list) for (const k of a) for (let n = k.length; n--;) if (k[n] < 100) { const [p, q] = two(k[n]), g = fits(p, z); if (g) return { ...g, text: p, rest: q }; }
   return { ...force(t, list[list.length - 1]), text: t, rest: '' };
 }
+/* 一个框：max 连内边距最宽多少，high 最高多少。n 给 0 就是放不下也排 */
+function box(t, z, { max, high, px, py, lh, weight }, n) { const per = (max - 2 * px - 2) / z; if (n && len(t.replace(/[ \n]/g, '')) > per * n) return null; const rows = lines(t, per, MAX), h = Math.ceil(rows.length * z * lh) + 2 * py; return n && (rows.length > n || h > high) ? null : { lines: rows, size: z, w: Math.min(Math.max(max, 0), widest(rows, z, weight || 600) + 2 * px), h }; }
+/* 想要 top 那么大的字，放进 q 这个框 → {lines, size, w, h, text, rest} */
+const fill = (text, top, q) => page(text, sizes(top), (t, z) => box(t, z, q, MAX), (t, z) => box(t, z, q, 0));
+/* 只按字宽拆：一段最多 wide 个字宽 */
+const split = (t, wide) => { const g = page(t, [1], s => (len(s) <= wide ? {} : null), () => ({})); return g.rest ? [g.text].concat(split(g.rest, wide)) : [g.text]; };
 /* 前一句停多久再换下一句 */
 const read = t => 1600 + Array.from(t).length * 110;
-module.exports = { len, lines, page, sizes, read, widest, big, MAX, LEAST };
+module.exports = { len, lines, page, fill, split, sizes, read, widest, big, MAX, LEAST };

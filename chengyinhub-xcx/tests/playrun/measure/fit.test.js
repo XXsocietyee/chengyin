@@ -2,12 +2,13 @@
 /* 宠物的话一个字都不许被切：每一句 × 五只 × 四种屏宽 × 微信字体标准和最大 × 四套字体，字的边都在框里；最多四行、不小于 13、不出「…」、拆开也一字不少。
    「真的多宽」取 table.json（真字体在浏览器里量的），不是 core/measure.js 自己算的。四套外观的气泡用同一份大小，外观只在 dom.test.js 里过。不是真机。 */
 const test = require('node:test'), A = require('node:assert/strict'), T = require('./table.json'), { PETS, texts, A40, A80 } = require('./corpus.js');
-const P = '../../../pages/playrun/', M = require(P + 'core/measure.js'), duel = require(P + 'components/run-duel/engine/bubble.js').layout, { layout, web } = require(P + 'components/run-pet/bubble.js');
+const P = '../../../pages/playrun/', M = require(P + 'core/measure.js'), duel = require(P + 'components/run-duel/engine/bubble.js').layout, { layout, web } = require(P + 'components/run-pet/bubble.js'), { bubble } = require(P + 'components/run-ground/talk.js'), BL = require(P + 'components/run-ball/engine/layout.js'), BJ = require(P + 'components/run-ball/engine/fields.js').job(require(P + 'components/run-ball/demo.js').RUN.hp);
 const real = (font, t, size, w) => { let n = 0; for (const s of t.match(/\d+|\D+/g) || []) for (const c of s) { const v = T[`${font}|${/\d/.test(c) ? 800 : w}`][c]; n += v === undefined ? 1 : v; } return n * size; };
 /* 照这套字体量字的假画布 */
 const pen = font => ({ font: '', measureText(t) { const [, w, z] = /^(\d+) ([\d.]+)px/.exec(this.font); let n = 0; for (const c of t) { const v = T[`${font}|${w}`][c]; n += v === undefined ? 1 : v; } return { width: n * z }; } });
 const FONTS = ['ios', 'android', 'noto', 'wqy'], WIDE = [360, 390, 407, 430], ALL = [...new Set(PETS.flatMap(texts))], squash = s => s.replace(/\s/g, '');
 const DOT = { right: 98, max: 86, size: 14, lh: 1.35, pad: [6, 8] }, SIDE = { left: 130, bottom: 55, max: 149 };
+const ground = (t, W, kind, top, body) => { const b = bubble(t, { x: W / 2, top, body, W, H: 844, kind }), q = { ...b, l: b.left, lh: 1.5 }; A.ok(b.top + b.h <= top + body * 0.05 + 0.5 || b.top >= top + body * 0.5 - 1 || b.left >= W / 2 + body * 0.3 - 1 || b.left + b.w <= W / 2 - body * 0.3 + 1, `盖脸 ${kind} ${W} ${t}`); return q; };
 const PLACES = {
   掷骰: { w: 500, f: (t, W) => { const b = duel(t, { W, bottom: 300, top: 60, cap: { left: W - 97, bottom: 90 } }); A.ok(b.right <= W - 12); return { ...b, l: b.right - b.w }; } },
   故事角落: { w: 600, f: (t, W) => layout(t, { x: W - 57.5, y: 823, tall: 93, W, H: 844, place: 'head' }) },
@@ -15,7 +16,12 @@ const PLACES = {
   做题气泡: { w: 600, f: (t, W) => web(t, null, { x: W - 70, y: 748, s: 0.92, W, H: 844 }) },
   句号那题: { w: 600, f: (t, W) => web(t, DOT, { x: W - 90, y: 800, s: 0.9, W, H: 844 }) },
   左边那只: { w: 600, f: (t, W) => web(t, SIDE, { x: 60, y: 800, s: 0.72, W, H: 844 }) },
-  继续上面: { w: 600, f: (t, W) => layout(t, { x: W - 41.5, y: 780, tall: 60, W, H: 844, place: 'low', box: { max: W - 63, right: 35, least: 104, bottom: 120, roof: 230 } }) }
+  继续上面: { w: 600, f: (t, W) => layout(t, { x: W - 41.5, y: 780, tall: 60, W, H: 844, place: 'low', box: { max: W - 63, right: 35, least: 104, bottom: 120, roof: 230 } }) },
+  地面掷骰: { w: 500, f: (t, W) => ground(t, W, '', 330, 200) },
+  宠物模式: { w: 500, f: (t, W) => ground(t, W, 'pop', 420, 230) },
+  小游戏: { w: 500, f: (t, W) => ground(t, W, 'small', 300, 230) },
+  占满屏: { w: 500, f: (t, W) => ground(t, W, 'pop', 190, 420) },
+  恢复球: { w: 600, f: (t, W) => { const l = BL.layout(W, 844, 2, BJ), b = BL.talkAt(l, t); return { lines: b.lines, size: b.size, w: b.wide, h: b.high, px: 18, py: 13, lh: 1.5, text: b.text, rest: b.rest, l: b.l * l.k }; } }
 };
 /* 一句话一路说完，回每一屏。bad 收毛病 */
 function say(place, text, W, font, bad) {
