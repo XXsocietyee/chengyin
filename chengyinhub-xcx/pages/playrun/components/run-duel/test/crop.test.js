@@ -16,14 +16,14 @@ function desk(o) {
   const go = async ms => { for (let t = 0; t < ms; t += 32) { await x.go(32); flip(); } };
   return Object.assign(x, { cv, log, top, k, walk, run: go });
 }
-test('新手机：进场、拎、掷、赢、重掷、按返回，从头到尾同一块画布，都是 2.4 倍；赢的那一下不比平时糊', async () => {
-  for (const [W, H, dpr, k] of [[407, 888, 3, 2.4], [390, 844, 3, 2.4], [430, 932, 3, 2.4], [375, 667, 2, 2], [320, 568, 2, 2]]) {
+test('新手机：进场、拎、掷、赢、重掷、按返回，从头到尾同一块画布，都是屏幕真实的倍数；赢的那一下不比平时糊', async () => {
+  for (const [W, H, dpr, k] of [[407, 888, 3, 3], [390, 844, 3, 3], [430, 932, 3, 3], [375, 667, 2, 2], [320, 568, 2, 2]]) {
     seed(5); const x = desk({ W, H, dpr, frame: 16, case: { dice: [5, 15], deeds: [] } }), size = [Math.floor(W * k), Math.floor(H * k)], same = s => assert.deepEqual([x.cv.width, x.cv.height, x.log.length], [...size, 0], `${W}×${H} ${s}`);
     for (const s of ['wait', 'sum', 'show', 'ask']) { if (s === 'sum') x.s.flow.cast([0.15, -1.3]); await x.walk(s); same(s); } x.s.flow.again(); await x.walk('wait'); await x.run(500); x.s.flow.cast([0, -3]); await x.walk('done'); await x.run(600); same('赢了'); x.s.back({ x: 200, y: 60, w: 20 }); await x.run(200); same('返回'); x.free();
   }
 });
-test('画得慢：较量这一屏自己也会降一档，骰子还在原处', async () => {
-  const x = desk({ frame: 16 }); await x.walk('wait'); await x.run(600); const a = x.s.die.at(); let n = x.clock.now(); for (let i = 0; i < 70; i++) x.s.scene.beat(n += 28); assert.deepEqual([x.cv.height, x.k(), x.log.length], [1776, 2, 0]); assert.deepEqual(x.s.die.at(), a); x.free();
+test('画得慢：较量这一屏自己也会降到 2 倍，骰子还在原处', async () => {
+  const x = desk({ frame: 16 }); await x.walk('wait'); await x.run(600); const a = x.s.die.at(); let n = x.clock.now(); for (let i = 0; i < 140; i++) x.s.scene.beat(n += 28); assert.deepEqual([x.cv.height, x.k(), x.log.length], [1776, 2, 0]); assert.deepEqual(x.s.die.at(), a); x.free();
   const src = require('fs').readFileSync(require('path').join(__dirname, '../engine/stage.js'), 'utf8'); assert.match(src, /const loop = .*scene\.beat\(n\)/);
 });
 test('老手机：在手里、飞、停下都画到 2 倍，画布接到屏幕最底下；赢的时候换回整屏', async () => {
