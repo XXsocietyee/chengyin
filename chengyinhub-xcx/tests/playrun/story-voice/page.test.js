@@ -32,7 +32,7 @@ test('念头：读到才出「获得」，只一次；进线索；重铺、重�
 })
 test('走够步：正读到的地方下面一行「想通了」，只一次，重进还在原处', async (t) => {
   const s = { run: 1 }, w = await open(s); await read(w); await w.until(() => w.row('g:'), '认领到了'); w.hear('g:'); await sleep(20)
-  const id = String(w.page.data.chapter.id), top = w.page.data.chapterParas.findIndex((p) => p.v && p.v.who === '窗外'); w.page._saveReadingPos(w.page.data.chapterParas[top])
+  const id = String(w.page.data.chapter.id), top = w.page.data.chapterParas.findIndex((p) => p.v && p.v.who === '窗外'); w.page._saveReadingPos(w.page.data.chapterParas[top]); await sleep(20); w.page._under = null
   s.thoughts = [Object.assign({}, T, { progress: 100, done: true, bonus: [{ k: 'luck', n: 1 }] })]; await w.page._syncThoughts([], () => true); await w.until(() => w.row('d:'), '想通了')
   const at = w.page.data.chapterParas.findIndex((p) => p.v && p.v.done); assert.equal(at, top + 2); assert.equal(w.row('d:').v.old, false); w.hear('d:'); await sleep(20); await w.again(); assert.equal(w.page.data.chapterParas.findIndex((p) => p.v && p.v.done), at); assert.equal(w.row('d:').v.old, true); assert.equal(w.rows().filter((x) => x.startsWith('想通了')).length, 1); assert.deepEqual(w.gains, ['获得 门后 有人来过。'], '想通了不另弹一张')
   w.page._bagAgain(); assert.equal(w.page.data.themeBag.clues.find((c) => c.name === T.name).tag, '想通了 · 幸运 +1'); assert.ok(id)
@@ -57,6 +57,7 @@ test('没开掷骰：不碰，还是原来那几块', async (t) => {
 test('摆放：同一处只出一句；读过去的地方不冒新的；站没做完不越过去', () => {
   const src = (o) => Object.assign({ type: 'voice', who: '心' }, o), items = [{ kind: 'text', bk: 'a' }, { kind: 'voice', who: '心', text: '一', src: src({ at: 'x', when: {} }) }, { kind: 'voice', who: '心', text: '二', src: src({ at: 'x', when: {} }) }, { kind: 'text', bk: 'b' }, { kind: 'game', nodeId: 1 }]
   const run = (o, list = JSON.parse(JSON.stringify(items))) => { const put = V.lay(list, Object.assign({ kept: {}, thoughts: [], ch: '1', readAt: -1, past: -1, fresh: true }, o)); return [list.map((x) => (x.v ? x.v.text || x.v.name : x.kind)), put] }
+  assert.deepEqual(run({ thoughts: [{ key: 'q', name: '通', done: true }], under: { a: 'ka', n: 0, o: 1 } })[0], ['text', '一', '通', 'text', 'game'], '量到了屏幕中间那段，就放它下面'); assert.deepEqual(run({ thoughts: [{ key: 'q', name: '通', done: true }], under: { a: 'n1', n: 0, o: 0 } })[0], ['text', '一', 'text', '通', 'game'])
   assert.deepEqual(run({})[0], ['text', '一', 'text', 'game']); assert.deepEqual(run({ past: 3 })[0], ['text', 'text', 'game'])
   const t = [{ key: 'q', name: '通', done: true }]; assert.deepEqual(run({ readAt: 3, past: 3, thoughts: t, kept: { vo: { 1: { '@x': { t: '旧', w: '心', a: 'ka', n: 0, o: 0 } } } } }), [['text', '旧', 'text', '通', 'game'], { q: { c: '1', a: 'kb', n: 0, o: 0 } }]); assert.deepEqual(run({ thoughts: t, fresh: false })[0], ['text', '一', 'text', 'game'])
 })

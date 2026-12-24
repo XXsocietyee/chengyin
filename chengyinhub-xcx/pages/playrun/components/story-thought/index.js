@@ -35,7 +35,7 @@ Component({
       this._unwatch();
       if (!this.data.v || this.data.st !== 'wait') return;
       const io = this._io = this.createIntersectionObserver({ thresholds: [0, 0.5, 1] });
-      io.relativeToViewport({ top: -90, bottom: -70 }).observe('.st', (r) => { this._seen = r.intersectionRatio > 0; if (this._live) this._go(); });
+      io.relativeToViewport({ top: -90, bottom: -70 }).observe('.th', (r) => { this._seen = r.intersectionRatio > 0; if (this._live) this._go(); });
     },
     _unwatch() { if (this._io) this._io.disconnect(); this._io = null; },
     _go() {

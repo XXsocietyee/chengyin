@@ -4,6 +4,7 @@
 // 记在本机这一局里（story-resume.js）：vo[章][哪一处] = { t 字, w 名字, l 亮的, a n o 在哪（spot） }；th.got[key] = 1；th.done[key] = { c 章, a n o 在哪, s 出过了 }
 const QUIET = 2000      // 声音出完，宠物再安静这么久
 const LUCKY = 4         // 幸运到这么多，窗外那句亮一点
+const MID = 0.56        // 想通了那一行放在屏幕高的几成以下
 const STOP = ['game', 'kit', 'journeyCheck']   // 还没做完的站：念头不放到它后面
 
 /** 每一项跟在哪一段后面：正文认段落的 key，站认站号，都没有就算前一个的 */
@@ -32,9 +33,9 @@ const thoughtRow = (t, done, old) => ({ kind: 'thought', name: String(t.name || 
 
 /**
  * 一章的正文 → 声音定好、念头摆好。直接改 items。返回这一次新定下位置的「想通了」{ key: { c, a, n, o } }
- * kept 本机记的；thoughts 服务器给的；ch 哪一章；readAt 现在停在第几段，past 最远读过第几段（没有都是 -1）；fresh 这一章正在读，可以摆新的「想通了」
+ * kept 本机记的；thoughts 服务器给的；ch 哪一章；readAt 屏上最靠上的是第几段，under 屏幕中间那一段下面（spot，没量到不给），past 最远读过第几段（没有都是 -1）；fresh 这一章正在读，可以摆新的「想通了」
  */
-function lay(items, { kept, thoughts, ch, readAt, past, fresh }) {
+function lay(items, { kept, thoughts, ch, readAt, under, past, fresh }) {
   const mine = (kept.vo || {})[ch] || {}, th = kept.th || {}, got = th.got || {}, told = th.done || {}, put = {}, used = {}, count = {}
   const at = anchors(items)
   items.forEach((it, i) => {
@@ -63,14 +64,15 @@ function lay(items, { kept, thoughts, ch, readAt, past, fresh }) {
     if (!got[t.key] && row >= 0) i = row + 1   // 还没读到得到的那一行：跟在它下面
     else {
       const stop = items.findIndex((it) => STOP.includes(it.kind)), end = stop < 0 ? items.length : stop
-      i = Math.min(end, Math.max(1, readAt + 2))
+      const mid = under ? find(items, under) : -1
+      i = Math.min(end, mid > 0 ? mid : Math.max(1, readAt + 2))
     }
     put[t.key] = Object.assign({ c: ch }, spot(items, i))
     add(i, thoughtRow(t, true, false))
   })
   // 已经读过去的地方，不因为后来血变了又冒出一句
   for (let i = items.length - 1; i >= 0; i -= 1) { const it = items[i]; if (it.gone || (it.when && i < past)) items.splice(i, 1); else delete it.when }
-  items.forEach((it, i) => { if (it.kind === 'voice') Object.assign(it.v, spot(items, i)) })
+  items.forEach((it, i) => { if (it.v) it.in = true; if (it.kind === 'voice') Object.assign(it.v, spot(items, i)) })   // in：什么时候出由那一行自己管，页面那一层由虚到实的显形不盖在上面
   return put
 }
 
@@ -98,7 +100,7 @@ function into(page, resume) {
   page._voiceLay = function (items, readOnly) {
     if (!on()) return
     const kept = read(), ch = String((page.data.chapter || {}).id), pos = kept.pos || {}
-    const put = lay(items, { kept, thoughts: known(), ch, readAt: String(pos.chapterId) === ch ? pos.i : -1, past: past(kept, ch), fresh: !readOnly && !(page.data.chapter || {}).ending })
+    const put = lay(items, { kept, thoughts: known(), ch, readAt: String(pos.chapterId) === ch ? pos.i : -1, under: this._under && this._under.c === ch ? this._under : null, past: past(kept, ch), fresh: !readOnly && !(page.data.chapter || {}).ending })
     Object.keys(put).forEach((k) => mark('done', k, put[k]))
   }
   page._priorChapters = function (readOnly) {
@@ -106,10 +108,24 @@ function into(page, resume) {
     if (on() && list.length) { const kept = read(); list.forEach((c) => { if (!c.items.length) return; lay(c.items, { kept, thoughts: known(), ch: String(c.id), readAt: -1, past: past(kept, String(c.id)) < 0 ? -1 : 1e9, fresh: false }); c.items.forEach((it, k) => { it.k = k; if (it.v) it.v.old = true }) }) }
     return list
   }
+  /** 屏幕中间读到哪一段：等着想通的时候才量。最靠上的那段压在顶栏底下，不能拿来用。Skyline 不在屏的行不回话，一行问一次 */
+  function middle(from) {
+    if (!known().some((t) => !t.done)) return
+    const list = page.data.chapterParas, ch = String((page.data.chapter || {}).id), line = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight * MID
+    let best = -1
+    list.slice(from, from + 14).forEach((p, k) => page.createSelectorQuery().select('#' + (p.nodeId ? 'chapter-game-' + p.nodeId : 'chapter-block-' + p.i)).boundingClientRect((q) => {
+      const i = from + k
+      if (!q || q.top > line || i <= best || page.data.chapterParas !== list) return
+      best = i
+      const body = list.slice(0, i + 1).filter((x) => x.kind !== 'cover')   // 章首图是后来才插进去的，不算
+      page._under = Object.assign({ c: ch }, spot(body, body.length))
+    }).exec())
+  }
   /** 划得快、没停在上面的也算读过 */
   page._saveReadingPos = function (line) {
     was.pos.call(this, line)
     if (on() && line && !this._chapterReadCursor) pin((this.data.chapterParas || []).filter((p) => p.kind === 'voice' && p.v && !p.v.old && p.i < line.i).map((p) => ({ v: p.v })))
+    if (on() && line && !this._chapterReadCursor) middle(line.i)
   }
   page._dicePanels = function (run) {
     was.panels.call(this, run)
