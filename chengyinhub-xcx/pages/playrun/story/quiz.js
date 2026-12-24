@@ -197,7 +197,7 @@ function methods({ passed, lookOf, mineMap, req }) {
       this._quizKeep(q, p.text)
       this._quizLast = { nodeId: q.nodeId, at: Date.now() }
     }
-    this.setData({ 'quiz.show': false, 'quiz.veil': false, 'quiz.lock': false, 'quiz.lo': 1, 'quiz.hi': 0, 'quiz.ms': 0 }, () => { const l = this._quizLaid; if (l && l.id === q.nodeId) { this._quizStay(l.scroll == null ? l.keep : l.scroll); if (l.top == null) this._quizMark(l, TRIES) } })   // 故事一下子就在底下，不淡入
+    this.setData({ 'quiz.show': false, 'quiz.veil': false, 'quiz.lock': false, 'quiz.lo': 1, 'quiz.hi': 0, 'quiz.ms': 0, ...(this.data.dice.on && passed(q.kit) && !q.more ? { 'playKit.show': false } : null) }, () => { const l = this._quizLaid; if (l && l.id === q.nodeId) { this._quizStay(l.scroll == null ? l.keep : l.scroll); if (l.top == null) this._quizMark(l, TRIES) } })   // 故事一下子就在底下，不淡入。show 还开着的话整页算被盖住（is-covered），等服务器那几秒是空的
     clearTimeout(this._quizF)
     this._quizF = setTimeout(() => {
       if (this._quizNow === q && q.more && this._quizOn()) { this._quizDrop(); this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain() } else if (!this.data.quiz.show && this.data.quiz.data && (!this._quizNow || this._quizNow === q)) this.setData({ 'quiz.data': null })

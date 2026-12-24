@@ -75,7 +75,7 @@ function methods(req) {
     if (!kit) return state
     const key = this._quizKey(kit), on = Object.assign({}, state, { quiz: 'on', show: true, card: false, pop: false })
     if (q && q.key === key && this.data.playKit.quiz === 'on') {
-      if (q.done) return on
+      if (q.done) return this.data.dice.on ? Object.assign(on, { show: false }) : on
       const same = kit.type === q.type, shown = same ? kit : finished((this._advancedGameComponent() || { data: {} }).data.state, q) || Object.assign({}, q.kit, { passed: true, solved: true, ended: true })
       q.more = !same && !state.readyForBase   // 全做完时服务端给的又是第一道，不算还有
       this._quizSync({ kit: shown })
