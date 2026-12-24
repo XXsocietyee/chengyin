@@ -59,6 +59,7 @@ async function web(b, j) {
 }
 
 async function mini(b, j, w, html) {
+  if (j.oldTitle) html = html.split('padding:30px 0 30px 30px;margin-left:-30px;margin-top:calc(-18.1rpx - 30px)').join('')   // 标题没改以前的样子
   const { page, errors, lost, close } = await openPage(b, { w: j.w, h: j.h, scale: Z, mounts: { '/page.html': html, '/fs': '/', ['/fs' + XCX + '/__pets']: o.stage, '/__pets': o.stage, '/__bg': path.resolve(o.out), '/fonts': path.join(path.resolve(o.site), 'assets/fonts') } })
   await page.addInitScript(GLJ)
   if (j.pre) await page.exposeFunction('__shot', (i) => page.locator('#phone').screenshot({ path: path.join(o.out, `_m${1000 + i}.png`) }))

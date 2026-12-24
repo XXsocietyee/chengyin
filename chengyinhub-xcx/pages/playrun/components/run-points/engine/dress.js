@@ -1,7 +1,7 @@
 // 这一屏的颜色：三样的字色、亮纸不亮纸、把手上的箭头。亮纸是哪几张照网页量到的（stage.js 的 data-tone）
 const tone = require('../../run-open/engine/tone.js');
 const { TINT } = require('./dust.js');
-const LIGHT = { stardust: ['white'], paper: ['red', 'yellow', 'blue', 'white'], survival: ['red', 'yellow', 'blue', 'white'], cyber: [] };
+const LIGHT = { stardust: ['white'], paper: ['red', 'yellow', 'blue', 'white'], survival: ['white'], cyber: [] };
 function dress(look, pal) {
   const s = tone.skin(look, pal), light = LIGHT[s.look].includes(s.pal), T = TINT[light ? 'light' : 'dark'], hex = c => c.replace('#', '%23');
   const own = Object.keys(T).map(k => `--rp-${k}:${T[k][light ? 0 : 1]}`).join(';');

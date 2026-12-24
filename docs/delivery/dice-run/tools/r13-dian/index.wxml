@@ -6,6 +6,6 @@
   <run-open wx:if="{{duel && step && step !== 'points'}}" id="run-open" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{duel}}" data="{{openData}}" geo="{{geo}}" bind:cue="onCue" bind:done="onOpened" />
   <run-points wx:if="{{duel && step === 'points'}}" id="run-points" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{duel}}" data="{{null}}" geo="{{geo}}" bind:cue="onCue" />
   <run-ball wx:if="{{ball}}" id="ball" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{ball}}" data="{{null}}" geo="{{geo}}" bind:cue="onCue" />
-  <view class="cyb cyb--at pg__back {{look === 'cyber' ? 'look--cyber' : ''}}" style="{{back}}"></view><text class="cyb-t pg__t" style="{{back}}">{{name}}</text>
+  <view class="look--{{look}} look-palette--{{pal}}"><view class="cyb cyb--at pg__back {{look === 'cyber' ? 'look--cyber' : ''}}" style="{{back}}"></view><text class="cyb-t pg__t" style="{{back}}">{{name}}</text></view>
   <view class="pg__sys"></view>
 </view>
