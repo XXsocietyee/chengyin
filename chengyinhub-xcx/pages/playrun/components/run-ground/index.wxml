@@ -9,6 +9,6 @@
     <view wx:if="{{tag}}" class="rg__tag" aria-hidden="true">{{tag}}</view>
     <view class="rg__tip bub__tip" style="{{tail}}"></view>
     <view wx:if="{{kind && line === '…'}}" class="rg__dots"><view class="rg__dot"/><view class="rg__dot is-b"/><view class="rg__dot is-c"/></view>
-    <view wx:else wx:for="{{lines}}" wx:key="i" class="rg__line"><text><text wx:for="{{num.cut(item.t)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text></view>
+    <block wx:else><view wx:for="{{lines}}" wx:key="i" class="rg__line"><text><text wx:for="{{num.cut(item.t)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text></view></block>
   </view>
 </view>
