@@ -201,13 +201,14 @@ function methods({ passed, lookOf, mineMap, req }) {
       if (this._quizNow === q && q.more && this._quizOn()) { this._quizDrop(); this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain() } else if (!this.data.quiz.show && this.data.quiz.data && (!this._quizNow || this._quizNow === q)) this.setData({ 'quiz.data': null })
     }, FLY_MS)
     if (q.more) return
-    if (now.readyForBase) { this._quizRest(); this.continueStoryGame() } else this._quizBack(false)   // 没过又不能往下走：现有的终局和重试接着办
+    const go = () => { if (now.readyForBase) { this._quizRest(); this.continueStoryGame() } else this._quizBack(false) }   // 没过又不能往下走：现有的终局和重试接着办
+    if (this._quizShow(q)) this._afterR5Verdict = go; else go()
   },
 
   /* ---------- 弹回去：玩家读回复的时候，故事已经在底下摆成做完的样子 ---------- */
   _quizKeep(q, text) {
     const tail = q.tail || {}, cls = this.data.lookClass, was = mineMap(this._runSessionScope())[q.nodeId] || {}, hurt = q.slip || q.kit.attempts || q.hints.length
-    this._noteMine(q.nodeId, Object.assign({}, was, q.mine, { echo: { look: lookOf(cls), pal: palOf(cls), misses: hurt ? null : 0, clean: !hurt || null } }))
+    if (this.data.dice.on) this._noteMine(q.nodeId, Object.assign({}, was, q.mine, { echo: { look: lookOf(cls), pal: palOf(cls), misses: hurt ? null : 0, clean: !hurt || null } }))
     this._quizSaid = Object.assign({}, this._quizSaid, { [q.nodeId]: { lines: [str(text), str(tail.text)], images: tail.images || [], remember: tail.remember || str(q.kit.remember) } })
   },
   /** 外壳开始读回复、这一站也真的过了：故事先摆成做完的样子，滚到位，量出小记号在哪，告诉外壳 */
@@ -229,11 +230,27 @@ function methods({ passed, lookOf, mineMap, req }) {
     this._quizLaid = null
     if (!this._playDisposed && this.data.chapterFull && !this._quizNow) this.openChapterFull()
   },
-  /** 落点：行首那颗小记号的正中，成品图缩到 12 宽，两边中心对中心。这一行放到离顶 276/844（网页卡顶 156，里面空 120） */
+  /** 没开掷骰的主题，做完那张卡照旧：回复已经在题里读过，剩下的图和「会记住」还用原来那一屏。true = 摆出来了，关掉再往下走 */
+  _quizShow(q) {
+    const t = q.tail
+    if (this.data.dice.on || !passed(q.kit) || !t || t.kind !== 'win' || !t.images.length && !t.remember) return false
+    this.setData({ r5Verdict: { show: true, kind: 'win', text: '', images: t.images, remember: t.remember, cta: str(t.cta) } })
+    return true
+  },
+  /** 落点：行首那颗小记号的正中，成品图缩到 12 宽，两边中心对中心。这一行放到离顶 276/844（网页卡顶 156，里面空 120）。没开掷骰的主题没有小记号，收进完成卡上那个勾，缩到勾那么宽 */
   _quizHome(cb) {
     const l = this._quizLaid, h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667, c = l && this.selectComponent('#echo-' + l.id)
+    const end = (r) => this._quizRects([], (box) => cb(box, r, h * 276 / 844))
+    if (l && !this.data.dice.on) { this._quizTick(l.id, end); return }
     if (!c || !c.spot) { cb(null, null, 0); return }
-    c.spot((r) => this._quizRects([], (box) => cb(box, r, h * 276 / 844)))
+    c.spot(end)
+  },
+  /** 那一站完成卡上的勾在哪 */
+  _quizTick(id, cb) {
+    this.createSelectorQuery().selectAll('.nxd').fields({ rect: true, size: true, dataset: true }).selectAll('.nxd__ok').boundingClientRect().exec((res) => {
+      const card = ((res && res[0]) || []).find((r) => r && r.dataset && str(r.dataset.nodeid) === id)
+      cb(card && ((res && res[1]) || []).find((r) => r && r.width > 0 && r.top >= card.top && r.top < card.top + card.height) || null)
+    })
   },
   _quizSpot(q, left) {
     if (this._quizNow !== q || q.done || !this._quizLaid) return
@@ -245,7 +262,7 @@ function methods({ passed, lookOf, mineMap, req }) {
       if (far && q.went !== to && left > 0) { q.went = to; box.node.scrollTo({ top: to, animated: false }); again(); return }
       Object.assign(this._quizLaid, { top: r.top, scroll: box.scrollTop })
       const at = q.read.at, x = r.left + r.width / 2, y = r.top + r.height / 2, was = q.spot, off = was ? Math.max(Math.abs(x - was.x), Math.abs(y - was.y)) : 9
-      if (at && at.w > 0 && off > 0.1) { q.spot = { x, y }; this._quizSync({ home: { x: x - DOT / 2, y: y - DOT * at.h / at.w / 2, w: DOT } }) }
+      if (at && at.w > 0 && off > 0.1) { q.spot = { x, y }; const w = this.data.dice.on ? DOT : r.width; this._quizSync({ home: { x: x - w / 2, y: y - w * at.h / at.w / 2, w } }) }
       q.calm = off > 0.1 ? 1 : q.calm + 1; q.looks = (q.looks || 0) + 1
       if (q.calm < CALM && q.looks < LOOKS_MAX) setTimeout(() => this._quizSpot(q, left), TRY_MS)
     })
@@ -271,12 +288,13 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizTail(v) {
     const q = this._quizNow, last = this._quizLast
     if (this._quizOn() && q && !q.done) {
-      q.tail = { kind: v.kind, text: str(v.text), images: (v.images || []).slice(0, 3), remember: str(v.remember) }
+      q.tail = { kind: v.kind, text: str(v.text), images: (v.images || []).slice(0, 3), remember: str(v.remember), cta: str(v.cta) }
       this._quizSync({ kit: q.kit })
       return true
     }
     if (v.kind !== 'win' || !last || Date.now() - last.at > 8000) return false
     const s = this._quizSaid[last.nodeId]                     // 回执比「继续」还晚：补在那一站后面
+    if (!this.data.dice.on) { if (s.lines.indexOf(str(v.text)) >= 0) v.text = ''; return !v.text && !(v.images || []).length && !v.remember }   // 没开掷骰的主题照旧弹那一屏，题里读过的那句不再说
     s.lines.push(str(v.text)); s.images = (v.images || []).slice(0, 3); s.remember = str(v.remember) || s.remember
     if (this.data.chapterFull) this.openChapterFull()
     return true
@@ -290,7 +308,7 @@ function methods({ passed, lookOf, mineMap, req }) {
   /** 完成卡后面接着：回复 → 作者的图 → 会记住。已经在这一站手记里的那句不重复 */
   _quizParas(nodeId, story, add) {
     const s = (this._quizSaid || {})[str(nodeId)]
-    if (!s) return
+    if (!s || !this.data.dice.on) return
     const seen = str(story).split(/\n+/).map((x) => x.trim())
     s.lines.forEach((t) => t.split(/\n+/).forEach((x) => { const l = x.trim(); if (l && seen.indexOf(l) < 0) { seen.push(l); add({ kind: 'text', text: l }) } }))
     s.images.forEach((url) => add({ kind: 'image', text: '', url, altText: '' }))

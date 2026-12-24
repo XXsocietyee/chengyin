@@ -87,10 +87,11 @@ test('_syncStatusBar:页面状态 → 一次微信调用;颜色没变不重复�
     page.data.chapterGate.show = true; page._gateStatusBar(); page._storyStatusBar(false)   // 门还在屏上就返回卡包(closeChapterFull 先停故事流、后撤门)
     assert.deepEqual(calls.slice(4), ['#000000', '#ffffff'], '门上直接离开也回白字')
   } finally { delete global.wx }
-  const js = read('pages/play/index.js'), look = read('pages/play/utils/play-look.js')
+  const js = read('pages/play/index.js'), look = read('pages/play/utils/play-look.js'), order = read('pages/play/utils/play-order.js')
   assert.equal((js.match(/setNavigationBarColor/g) || []).length, 0, 'index.js 不再自己改状态栏')
   assert.equal((look.match(/wx\.setNavigationBarColor\(/g) || []).length, 1, '只有 _syncStatusBar 一处调用')
-  assert.ok(((js + read('pages/play/utils/play-order.js')).match(/this\._syncStatusBar\(\)/g) || []).length >= 12, '开场页 / 初始状态 / 开机 / 放行 / 相册 / 结局 / 完成页开关都挂了')
+  assert.match(order, /'storyIntro\.show': false \}, \(\) => this\._syncStatusBar\(\)\)/, '出发页收起那一次在 play-order.js')
+  assert.ok(((js + order).match(/this\._syncStatusBar\(\)/g) || []).length >= 12, '开场页 / 初始状态 / 开机 / 放行 / 相册 / 结局 / 完成页开关都挂了')
   assert.match(js, /look: this\._gateLook\(\) \}, flip\) \}, \(\) => this\._gateStatusBar\(\)\);/, '章节门挂上就同步')
 })
 
