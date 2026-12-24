@@ -1,8 +1,8 @@
-分支：dice/dice-integ　提交：c25d0948405b81834f6eb3061df3a884737fea52（审的时候它从 0aac0a240 走到这里，收进了 #729、#719、#685 和最新 feat）　PR：没单独查
-结论：改完再合进 `feat/dice-run`。只有一条要改：长句断行会卡死，见 `dice__r7-jia.md` 第 1 条
+分支：dice/dice-integ　提交：d2b5dec8c（审的时候它从 0aac0a240 一路走到这里，收进了 #729、#719、#685 和最新 feat）　PR：没单独查
+结论：可以合进 `feat/dice-run`。长句断行卡死那条已经改好
 试合并：对 `feat/dice-run` 324d59f53 没有冲突，feat 已经全在里面
 
-跑过
+跑过（总数是在 c25d09484 上跑的；d2b5dec8c 只改了断行，较量、开局、分点、恢复球、输赢、故事页又跑了一遍，除了第 2 条那三份全过）
 - run-duel 128，骰子和落定 34，恢复球、开局、分点、输赢、手感、放图骰子 200，故事页和总控 150 → 全过；**`run-win/test/flat/` 三份红，见第 2 条**。旧版那 4 条红（故事页假环境旧了）也没了
 - 静态检查 8 份：没有比 feat 多红的（feat 红 8 条，这里 7 条）
 - `duel-first.js`：照总控的挂法，打得开
@@ -14,10 +14,10 @@
 - **列表键会变成 `[object Object]`**：不在。`story-side/model.js` 给的一段是一行字，只在 `index.js` 包一次，画的是 `item.t`；跑出来是 `["甲","乙"]`
 - 列表键总数从 feat 的 10 处不过降到 8 处，剩下的都在题目组件里
 
-### 1. [严重] 长句断行会卡死
-从 #719 带进来的。200 字的话卡 3 秒多，写满 600 字气泡排一次要 71 秒。位置、数字、改法见 `dice__r7-jia.md` 第 1 条
+### 1. [严重，已改] 长句断行会卡死
+d2b5dec8c 改好了，重跑 600 字不到 0.1 秒，补了限时测试。以前：从 #719 带进来的。200 字的话卡 3 秒多，写满 600 字气泡排一次要 71 秒。位置、数字、改法见 `dice__r7-jia.md` 第 1 条
 
-### 2. [一般] 放图骰子输赢的三份测试跑不起来（记后补，但最好和第 1 条一起改）
+### 2. [一般] 放图骰子输赢的三份测试跑不起来（记后补，d2b5dec8c 上还在）
 - 位置：run-win/test/flat/ 里的 `flat.test.js`、`shell.test.js`、`time.test.js`，同目录的 `help.js`、`shell.test.js` 引用 `run-die-film/stub/sheets.js`
 - 触发：`node --test pages/playrun/components/run-win/test/flat/*.test.js`
 - 看到：`Cannot find module '../../../run-die-film/stub/sheets.js'`，三份都没跑起来。这一版把放图骰子的替身挪走了（6bc2d6c0c），这里的路径没跟着改

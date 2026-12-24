@@ -1,6 +1,6 @@
-分支：dice/r5-win　提交：86bcd481ca　PR：#723
+分支：dice/r5-win　提交：3372ad712（先审 86bcd481c，又接着验新推的）　PR：#723
 结论：可以合
-试合并：对 `dice/dice-integ` c25d09484（最新）没有冲突，合好再跑一遍 run-duel、run-win、恢复球、开局、分点，304 过、3 份红；红的是 `run-win/test/flat/` 三份，最新 `dice-integ` 自己就红（见 `dice__dice-integ.md` 第 2 条），不是这一支带来的；连续两次输赢 76 场照样都走到头，对 `dice/r7-back` 没有冲突，对 `feat/dice-run` 没有冲突。和 `dice/r6-duel` 撞得厉害（`win.js` 两边都改了轮廓怎么取），先合谁，另一支都要手收
+试合并：对 `dice/dice-integ` d2b5dec8c（最新）没有冲突，合好再跑一遍 run-duel、run-win、恢复球、开局、分点、放图骰子，306 过、3 份红；红的是 `run-win/test/flat/` 三份，最新 `dice-integ` 自己就红（见 `dice__dice-integ.md` 第 2 条），不是这一支带来的；连续两次输赢 76 场照样都走到头，对 `dice/r7-back` 没有冲突，对 `feat/dice-run` 没有冲突。和 `dice/r6-duel` 撞得厉害（`win.js` 两边都改了轮廓怎么取），先合谁，另一支都要手收
 
 跑过
 - 合进 `dice-integ` 以后，骰子十个目录、总控、故事页 47 份 → 445 过、4 红；`dice-integ` 自己红的是同样 4 条（旧假环境），没有多红
@@ -17,5 +17,4 @@
 - **进出十次**：同时没还的画布最多 1 块，最后剩 0；显卡对象和定时器剩 0
 
 ## 记后补
-1. 这一支没有写状态文件，`dice-integ` 里 `briefs/r8-win.md` 说它「中途断了」。代码是完整的，能跑，只是好看不好看要按那份任务书再对图。
-2. 那份任务书打算先收 `r6-duel` 再收这一支，还说这一支的 `pet.look()`、换动作叠两张不要。要是走 `r8-win`，就别再单独合 #723，免得收两遍。
+1. `dice-integ` 里的 `briefs/r8-win.md`打算先收 `r6-duel` 再收这一支，还说这一支的 `pet.look()`、换动作叠两张不要。要是走 `r8-win`，就别再单独合 #723，免得收两遍。
