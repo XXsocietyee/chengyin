@@ -71,8 +71,8 @@ const WIN = (() => {
     vec3 c=cA*on*gain*fall*(look==0?.16:look==3?.3:.55);if(look==0){float g=(d-R*.62)/max(2.5,R*.16);c+=mix(cA,cF,.4)*exp(-g*g)*(grain(q,4.6,.62)+grain(q+91.,2.9,.7)*.7)*lit*1.5*exp(-t*.9);c+=cF*exp(-g*g*.5)*lit*.05*exp(-t*2.);}
     gl_FragColor=vec4(c,clamp(a,0.,.92));}`;
   /* 空气：骰子周围的光晕、放开那一下 */
-  const AIR_FS = `precision highp float;varying vec2 v;uniform vec2 S,D;uniform float r,core,beams,spin,veil,rim;${UNI}${NOISE}
-  void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x*x*.9)+.3*exp(-x*.85))*mix(1.,.16+.84*smoothstep(.55,1.05,x),rim)+mix(cA,cF,.25)*veil*exp(-d/S.x*2.3);
+  const AIR_FS = `precision highp float;varying vec2 v;uniform vec2 S,D;uniform float r,core,beams,spin,veil,rim,cr;${UNI}${NOISE}
+  void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x*x*.9)+.3*exp(-x*.85))*mix(1.,.16+.84*smoothstep(.55,1.05,x),rim)+mix(cA,cF,.25)*veil*exp(-d/S.x*2.3);c+=cr*core*(mix(cF,vec3(1.),.6)*1.5*exp(-max(x-1.05,0.)*3.2)+cF*.42*exp(-max(x-1.,0.)*.9));
     c*=cut;gl_FragColor=vec4(c/(1.+.55*c),0.);}`;
   /* 掷出 20：二十个面，一面一片光，从骰子里推出去。不做放射线。t 决定推多远，glo 决定还剩多亮 */
   const FAN_FS = `precision highp float;varying vec2 v;uniform vec2 S,D;uniform float beams,spin;${UNI}${NOISE}
@@ -101,10 +101,10 @@ const WIN = (() => {
     vec3 hc=mix(mix(mix(cA,cF,.18),vec3(1.),.45*hot),cF*.30,pale);float eg=smoothstep(1.35+aa,1.35-aa,q)*l*(1.-pale);o=mix(o,cF*.16,eg*(.55+.4*pale)*(1.-on));a=max(a,eg*(.55+.4*pale));o=mix(o,hc*mix(mix(.62,1.,clamp(bright,0.,1.)),1.,pale),on*l);a=max(a,on*l);o+=cF*h*l*bright*(.30+.45*hot)*(1.-on)*(1.-.8*pale);
     gl_FragColor=vec4(o*op,clamp(a,0.,1.)*op);}`;
   /* 尘和雪 */
-  const DUST_VS = `attribute vec3 dir;attribute vec4 q;uniform float t,Rm,px;uniform int look;uniform vec3 A;varying float o;varying float h;void main(){vec3 p;float s;h=q.x;
+  const DUST_VS = `attribute vec3 dir;attribute vec4 q;uniform float t,Rm,px,cr;uniform int look;uniform vec3 A;varying float o;varying float h;void main(){vec3 p;float s;h=q.x;
     if(look==2){float r=3.+q.x*46.,b=${(SPREAD / 1000).toFixed(3)}*pow(r/${FAR}.,.4545),k=t-b-q.y*.05,g=13.;float v=(4.+7.*q.z)*(1.-q.x*.35);p=A+vec3(dir.x,0.,dir.z)*(r+(1.5+3.*q.w)*max(k,0.));p.y=.1+v*k-g*k*k*.5;o=step(0.,k)*step(0.,p.y)*smoothstep(0.,.05,k)*.95;s=.34+.5*q.w;}
     else{float e=1.-exp(-t*(1.6+2.6*q.y));p=A+dir*(2.+Rm*q.x*e)+vec3(sin(t*.5+q.w*6.),cos(t*.4+q.z*6.),0.)*.5*t*.3;o=smoothstep(0.,.04,t)*(.42+.58*exp(-t*1.4))*(.45+.55*sin(q.w*9.+t*5.));s=.16+.42*q.z*q.z;}
-    vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=clamp(s*px/max(.5,-m.z),1.5,26.);gl_Position=projectionMatrix*m;if(-m.z<4.)o*=.25;}`;
+    vec4 m=viewMatrix*vec4(p,1.);gl_PointSize=clamp(s*px/max(.5,-m.z),1.5,26.);gl_Position=projectionMatrix*m;if(-m.z<4.)o*=.25;if(cr>.5){vec4 a=viewMatrix*vec4(A,1.);if(distance(m.xy/m.z,a.xy/a.z)<2.15/-a.z)o=0.;}}`;
   const DUST_FS = 'precision highp float;varying float o;varying float h;uniform vec3 cA,cF;uniform float amp;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(mix(cA,cF,h*.6)*smoothstep(1.,.15,d)*o*amp,0.);}';
 
   let S = null;
@@ -115,7 +115,7 @@ const WIN = (() => {
     Object.keys(u).forEach(k => { U[k] = {value: u[k]}; }); Object.assign(U, {look: {value: L.k}, A: {value: v3()}, B: {value: v3()}, cA: {value: C(L.a)}, cF: {value: C(L.f)}, cB: {value: C(HERS)}});
     const mix = {transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor}, all = [], mesh = (g, m, o) => { const q = new T.Mesh(g, m); q.renderOrder = o; q.frustumCulled = false; all.push(q); return q; };
     const pet = sc.children.map(q => q.children && q.children.find(m => m.material && m.material.map && m.material.map.image === X.act.cv)).find(Boolean), pt = pet && pet.material.map;
-    const FULL = z => 'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,' + z + ',1.);}', quad = () => new T.PlaneGeometry(2, 2), scr = {S: {value: new T.Vector2(390, 844)}, D: {value: new T.Vector2()}, beams: {value: 0}, spin: {value: 0}, r: {value: 60}, core: {value: 0}, veil: {value: 0}, rim: {value: 1}};
+    const FULL = z => 'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,' + z + ',1.);}', quad = () => new T.PlaneGeometry(2, 2), scr = {S: {value: new T.Vector2(390, 844)}, D: {value: new T.Vector2()}, beams: {value: 0}, spin: {value: 0}, r: {value: 60}, core: {value: 0}, veil: {value: 0}, rim: {value: 1}, cr: {value: 0}};
     const sky = mesh(quad(), new T.ShaderMaterial({uniforms: {...U, ...scr}, vertexShader: FULL('.99999'), fragmentShader: SKY_FS, ...mix}), X.G.t === 3 ? -9 : -11); sc.add(sky);
     const Gu = {...U, P: {value: v3()}, pn: {value: new T.Vector2(0, 1)}, psz: {value: new T.Vector2(1, 1)}, pft: {value: 64 / 560}, hL: {value: 3}, rb: {value: 1.4}, pf: {value: 1}, pet: {value: pt}};
     if (X.G.t < 3) { const g = mesh(new T.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), new T.ShaderMaterial({uniforms: Gu, vertexShader: 'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: GROUND_FS, ...mix}), -3); g.position.y = .04; sc.add(g); S0(g); }
@@ -174,7 +174,7 @@ const WIN = (() => {
     const {T, X} = s; if (s.L.k !== 0 && s.L.k !== 2 || s.dust) return s.dust && s.dust.material.uniforms; const n = s.L.k ? 620 : 900, d = [], q = [], p = new Float32Array(n * 3), r = Math.random;
     for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, y = s.L.k ? 0 : r() * 2 - 1, c = Math.sqrt(1 - y * y); d.push(Math.cos(a) * c, y, Math.sin(a) * c); q.push(s.L.k ? Math.pow(r(), 1.5) : .25 + .75 * Math.sqrt(r()), r(), r(), r()); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('dir', new T.Float32BufferAttribute(d, 3)); g.setAttribute('q', new T.Float32BufferAttribute(q, 4));
-    const m = new T.ShaderMaterial({uniforms: {t: {value: 0}, Rm: {value: 34}, px: {value: X.f() * Math.min(2, window.devicePixelRatio || 1)}, look: {value: s.L.k}, A: s.U.A, cA: s.U.cA, cF: s.U.cF, amp: {value: amp}}, vertexShader: DUST_VS, fragmentShader: DUST_FS, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor});
+    const m = new T.ShaderMaterial({uniforms: {t: {value: 0}, Rm: {value: 34}, px: {value: X.f() * Math.min(2, window.devicePixelRatio || 1)}, look: {value: s.L.k}, A: s.U.A, cA: s.U.cA, cF: s.U.cF, amp: {value: amp}, cr: s.scr.cr}, vertexShader: DUST_VS, fragmentShader: DUST_FS, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor});
     if (s.L.k === 2) m.uniforms.cF = {value: s.C('#ffffff')}; const o = s.dust = new T.Points(g, m); o.frustumCulled = false; o.renderOrder = 21; s.all.push(o); X.sc.add(o); return m.uniforms;
   }
 
@@ -194,7 +194,7 @@ const WIN = (() => {
     const right = s.rv[0] === undefined ? 1 : X.rt()[0] * (s.rv[0] - X.pos[0]) + X.rt()[1] * (s.rv[2] - X.pos[1]) > 0 ? 1 : 0;   // 它那颗在它哪一边
     const past = tier === 'win' || tier === 'big' ? clamp(by, 2, 11) : tier === 'crit' ? 11 : 0, st = steps(s, need, die && die.at && die.at(), rv && rv.at && rv.at(), past), reach = Math.min(need, Math.max(0, total)); st.tot.value = ok ? 99 : total;
     const marks = {tier, before: Math.round(before)}; if (full) marks.full = 1; API.last = {marks, tier};
-    U.dim.value = 0; U.R.value = 0; U.lit.value = 0; U.t.value = 0; scr.beams.value = 0; U.glo.value = 0; U.au.value = 0; U.full.value = full ? 1 : 0; scr.veil.value = 0; scr.core.value = 0; scr.rim.value = 1; X.sh.vq = 0; { const g = lucky ? GOLD : [s.L.a, s.L.f]; s.gold = [s.C(s.L.a), s.C(s.L.f), s.C(GOLD[0]), s.C(GOLD[1])]; if (!lucky) { U.cA.value.set(g[0]); U.cF.value.set(g[1]); } }
+    U.dim.value = 0; U.R.value = 0; U.lit.value = 0; U.t.value = 0; scr.beams.value = 0; U.glo.value = 0; U.au.value = 0; U.full.value = full ? 1 : 0; scr.veil.value = 0; scr.core.value = 0; scr.rim.value = 1; scr.cr.value = tier === 'crit' ? 1 : 0; s.air.renderOrder = tier === 'crit' ? -.5 : 41; X.sh.vq = 0; { const g = lucky ? GOLD : [s.L.a, s.L.f]; s.gold = [s.C(s.L.a), s.C(s.L.f), s.C(GOLD[0]), s.C(GOLD[1])]; if (!lucky) { U.cA.value.set(g[0]); U.cF.value.set(g[1]); } }
 
     /* 减弱动态：直接是结果。光已经铺开（或停在差的那几格），阿蓬已经是那个样子 */
     if (quiet) { die && die.glow && die.glow(lucky ? 'luck' : ok); if (lucky) { U.cA.value.set(GOLD[0]); U.cF.value.set(GOLD[1]); U.au.value = full ? 1.3 : 1; U.aR.value = 90; U.aP.value = -99; st.bk.value = need; } hot(ok ? 1 : .2); if (tier === 'edge') rv && rv.glow && rv.glow(true); else hers(ok ? 0 : 1); st.op.value = 1; st.head.value = reach + past; st.ember.value = ok ? 0 : 1; U.dim.value = .45; U.ka.value = ok ? .5 : .16; U.kb.value = tier === 'edge' ? .6 : ok ? 0 : .7; if (tier === 'crit') { scr.beams.value = 1.3; U.glo.value = .6; scr.spin.value = .5; } s.Pu.hers.value = ok ? 0 : .9; if (ok) { U.t.value = 9; U.R.value = 60; U.lit.value = .22; s.Pu.on.value = .7; scr.core.value = .3; } live(ok ? 'sad' : 'cheer', 0); SFX.cue(cueOf(ok, kind === 'end' && !c.again)); vibrate(ok ? 40 : 20); marks.free = 0; marks.tail = STILL; return new Promise(res => { const f = () => { el && el.removeEventListener('pointerdown', f, true); s.busy = 0; res(); }; el && el.addEventListener('pointerdown', f, true); setTimeout(f, STILL); }); }
