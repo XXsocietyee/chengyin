@@ -104,3 +104,11 @@ test('playrun 里没有「外层没高度、里面全是绝对定位」：它在
   assert.equal(look("<view class=\"{{over ? 'on' : ''}}\"><run-pet /></view>"), 1); assert.equal(look('<view class="on"><run-pet /></view>'), 0);
   assert.equal(look('<view class="rs"><view class="a">字</view><run-pet wx:if="{{x}}" /></view>'), 1); assert.equal(look('<view class="rs"><view class="a" /><text>字</text></view>'), 0);
 });
+test('总控里直接挂着、自己写了层级的组件都开 virtualHost：不开的话层级出不了自己的外壳，会被掷骰那层压住、按不动', () => {
+  const stage = read('run-stage', 'index.wxml'), parts = [...new Set([...stage.matchAll(/<((?:run|story|q)-[\w-]+)/g)].map((m) => m[1]))].filter((d) => !['run-pet', 'q-shell'].includes(d));   // 这两个外面有自己的一层，层级写在那层上
+  assert.ok(parts.includes('run-duel') && parts.includes('run-open'));
+  parts.forEach((d) => {
+    const css = layers.sheet(read(d, 'index.wxss')), root = parse2(read(d, 'index.wxml')).filter((n) => n.tag && n.tag !== 'wxs')[0], top = String(root.attrs.class).split(/[\s{]/)[0];
+    if (/z-index/.test(css[top] || '')) assert.match(read(d, 'index.js'), /virtualHost: true/, d);
+  });
+});
