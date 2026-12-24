@@ -32,7 +32,7 @@ test('L02-061: a throw while handling the coop reply releases the button', async
 test('L02-078: tapping a hint row that already shows its content sends nothing', () => {
   global.getApp = () => ({ getUserID: () => 'u' });
   global.wx = { getStorageSync() {}, setStorageSync() {}, showToast() {} };
-  const panel = require('../../pages/play/utils/play-help-panel.js');
+  const panel = require('../helpers/play-acts.js').ready('play-help-panel');
   let sends = 0;
   const vm = Object.assign({ data: { helpPanel: { busy: false, rows: [{ level: 1, state: 'review', content: '看左边' }] } } }, panel.methods(() => { sends += 1; return Promise.resolve({}); }));
   vm.setData = (p) => Object.assign(vm.data, p);
@@ -57,7 +57,7 @@ test('L02-079: a run with no pending commands leaves no empty intents key; unrea
 test('L02-079: opening the hint panel prunes this player\'s pending ids from other runs', () => {
   const store = { 'play-help-pending:v1': { 'u|old|n1|use|1': 'r1', 'u|run9|n1|use|1': 'r2', 'v|old|n1|use|1': 'r3' } };
   global.wx = { getStorageSync: (k) => store[k], setStorageSync: (k, v) => { store[k] = v; }, showToast() {} };
-  const panel = require('../../pages/play/utils/play-help-panel.js');
+  const panel = require('../helpers/play-acts.js').ready('play-help-panel');
   const vm = Object.assign({ data: { helpPanel: {} } }, panel.methods(() => Promise.resolve({})));
   vm._helpPrune({ owner: 'u', runId: 'run9' });
   assert.deepEqual(Object.keys(store['play-help-pending:v1']).sort(), ['u|run9|n1|use|1', 'v|old|n1|use|1']);

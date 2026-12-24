@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const backpack = require('../../pages/play/utils/theme-backpack.js');
+const backpack = require('../helpers/play-acts.js').ready('theme-backpack');
 const rewards = require('../../pages/play/utils/theme-rewards.js');
 const fixtures = require('./fixtures/theme-reward-preview.json');
 const copy = value => JSON.parse(JSON.stringify(value));

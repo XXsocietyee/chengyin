@@ -71,3 +71,39 @@ test('扫描器负控：取的文件里没有的方法，照样认不出来', (t
   assert.ok(!names.includes('ghost'))
 })
 
+
+/** 真文件、真的按需取：require.async 换成下一拍才给 */
+function lazy(rel) {
+  const file = path.join(ROOT, rel), own = require('node:module').createRequire(file), m = { exports: {} }
+  const req = (p) => own(p)
+  req.async = (p) => new Promise((r) => setTimeout(r, 0)).then(() => own(p))
+  new Function('require', 'module', 'exports', fs.readFileSync(file, 'utf8'))(req, m, m.exports)
+  return m.exports
+}
+const tap = (dataset) => ({ currentTarget: { dataset }, detail: {} })
+function host(view, send, data) {
+  return Object.assign({ data: Object.assign(JSON.parse(JSON.stringify(view.data)), data),
+    setData(p) { for (const [k, v] of Object.entries(p)) { const ks = k.split('.'); let o = this.data; ks.slice(0, -1).forEach((x) => { o = o[x] }); o[ks[ks.length - 1]] = v } } }, view.methods(send))
+}
+
+test('提示、背包第一次点就有反应；还没取来时连点两下，请求只发一次', async () => {
+  const oldWx = global.wx, oldApp = global.getApp, store = {}
+  global.wx = { getStorageSync: (k) => store[k], setStorageSync: (k, v) => { store[k] = v }, vibrateShort() {}, showToast() {} }
+  global.getApp = () => ({ getUserID: () => '7', globalData: {} })
+  try {
+    const sent = [], never = new Promise(() => {}), send = (url) => { sent.push(url); return never }
+    const help = host(lazy('pages/play/utils/play-help-panel.js'), send, { game: { nodeId: 11 } })
+    help._routeState = { sessionId: '55' }
+    help.data.helpPanel.rows = [{ level: 1, type: 'TEXT', label: '文字提示', state: 'free', hintChallenge: null }]
+    const taps = [help.tapHelpRow(tap({ level: 1 })), help.tapHelpRow(tap({ level: 1 }))]
+    await taps[1]
+    assert.deepEqual(sent, ['/api/play/help/use'])
+
+    sent.length = 0
+    const bag = host(lazy('pages/play/utils/theme-backpack.js'), send, {})
+    Object.assign(bag.data.themeBag, { sessionId: 9, version: 3, scope: 'PLAYER', status: 'ACTIVE', items: [{ id: 'tea', name: '茶', canUse: true, canDiscard: true }] })
+    bag.onThemeBagAction(tap({ operation: 'USE', id: 'tea' }))
+    assert.equal(await bag.onThemeBagAction(tap({ operation: 'USE', id: 'tea' })), false, '前一下还在路上')
+    assert.deepEqual(sent, ['/api/play/theme/action'])
+  } finally { global.wx = oldWx; global.getApp = oldApp }
+})

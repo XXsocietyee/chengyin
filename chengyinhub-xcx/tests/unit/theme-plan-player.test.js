@@ -169,7 +169,7 @@ test('原回执 action 不匹配时不展示结局、不解锁、不重复写', 
   await host.checkThemePlanReceipt(); assert.equal(requests.filter(row=>row.method==='POST').length,1);
 });
 test('读取本队已签接受清单，轮询保留未提交选择，换场/换轮不沿用旧选择', () => {
-  const backpack = require('../../pages/play/utils/theme-backpack.js');
+  const backpack = require('../helpers/play-acts.js').ready('theme-backpack');
   const { host } = page(); host._stopThemePoll = ()=>{}; host._startThemePoll = ()=>{}; host.data.nodes=[];
   const methods = backpack.methods(()=>{});
   Object.assign(host, { _applyThemeView: methods._applyThemeView, _applyZeroHpView: methods._applyZeroHpView, _startZeroHpTimer: methods._startZeroHpTimer, _stopZeroHpTimer: methods._stopZeroHpTimer });

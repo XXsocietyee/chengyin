@@ -10,7 +10,7 @@ let member = 7
 global.getApp = () => ({ getUserID: () => member })
 const modalCalls = []
 require.cache[require.resolve('../../utils/modal.js')] = { exports: { show: opts => { modalCalls.push(opts); opts.success({ confirm: true }) } } }
-const help = require('../../pages/play/utils/play-help-panel.js')
+const help = require('../helpers/play-acts.js').ready('play-help-panel')
 
 const view = (over = {}) => Object.assign({ runId: 55, nodeId: 11, enabled: true, remainingFreeUses: 2, layers: [
   { level: 1, type: 'TEXT', usable: true, unlocked: false, free: true, costPoints: 0 },
@@ -110,10 +110,10 @@ test('跳过:只在服务端给 SKIP 层时可点;确认文案固定;成功后�
 })
 
 test('分数明细:NOT_SCORED 写「本题不计分」不写 0 分;积分与解谜分分列;缺明细不补 0 行', () => {
-  const ns = help.receiptView({ scoreState: 'NOT_SCORED', baseScore: null, netScore: null, pointsCharged: 20, levels: [{ level: 1, type: 'TEXT', free: false, pointsCharged: 20 }] })
+  const ns = help.receiptView({ scoreState: 'NOT_SCORED', baseScore: null, netScore: null, pointsCharged: 20, levels: [{ level: 1, type: 'TEXT', free: false, pointsCharged: 20 }] }, help.TYPE_LABEL)
   assert.deepEqual(ns.lines.map(l => l.k + '=' + l.v), ['解谜分=本题不计分', '提示消耗积分=20', '第 1 层 · 文字提示=20 积分'])
   assert.ok(!ns.lines.some(l => /^0( 分)?$/.test(l.v)))
-  const scored = help.receiptView({ scoreState: 'SCORED', baseScore: 100, bonus: 0, helpDeduction: 30, skipDeduction: 0, netScore: 70, pointsCharged: 0 })
+  const scored = help.receiptView({ scoreState: 'SCORED', baseScore: 100, bonus: 0, helpDeduction: 30, skipDeduction: 0, netScore: 70, pointsCharged: 0 }, help.TYPE_LABEL)
   assert.deepEqual(scored.lines.map(l => l.k + '=' + l.v), ['本题解谜分=100', '提示扣分=-30', '本题得分=70', '明细=明细待补'])
   assert.equal(help.receiptView(null), null)
 })
@@ -142,7 +142,7 @@ test('F01:跳过单独放在面板最底下一行,文案「跳过，继续剧情
   assert.ok(skipAt > wxml.indexOf('bindtap="tapHelpRow"'), '跳过在各级提示之后')
   assert.ok(skipAt > wxml.indexOf('bindtap="toggleHelpReceipt"'), '跳过在分数明细之后,是最后一行')
   assert.match(wxml, /跳过，继续剧情/)
-  const { TYPE_LABEL } = require('../../pages/play/utils/play-help-panel.js')
+  const { TYPE_LABEL } = require('../helpers/play-acts.js').ready('play-help-panel')
   assert.equal(TYPE_LABEL.SKIP, '跳过，继续剧情')
   for (const text of Object.values(TYPE_LABEL).concat(['跳过这一站', '这一站记 0 分'])) assert.doesNotMatch(text, /。$/)
 })

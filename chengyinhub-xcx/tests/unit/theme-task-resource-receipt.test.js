@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const gameplay = require('../../pages/play/utils/theme-gameplay.js');
-const backpack = require('../../pages/play/utils/theme-backpack.js');
+const backpack = require('../helpers/play-acts.js').ready('theme-backpack');
 
 const view = { hpName: '体力', contents: [{ id: 'food', name: '补给', kind: 'ITEM', quantity: 2 }], attributes: [{ key: 'counter.cold', label: '体温' }] };
 const WXML = fs.readFileSync(path.join(__dirname, '../../pages/play/theme-backpack.wxml'), 'utf8');
