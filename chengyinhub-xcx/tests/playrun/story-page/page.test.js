@@ -75,8 +75,9 @@ test('分包一直下不来：正文不先露，按钮版排在前面；到了�
 
 test('登录过期：说登录过期，点了去登录，不说断网', async (t) => {
   let bad = true; const w = await open({ expired: () => bad }); t.after(() => w.close()); let logins = 0; w.page.doRelogin = () => { logins += 1 }
-  await w.enter(); await w.until(() => w.stage.c && w.stage.c.data.notice, '提示'); assert.equal(w.stage.c.data.notice.btn, '重新登录')
-  w.stage.c.onPress({ currentTarget: { dataset: { on: 'notice', do: 'login' } } }); await w.until(() => logins, '去登录'); bad = false
+  await w.enter(); const d = () => w.page.data; await w.until(() => (d().dice.plain || []).length, '不等八秒，马上换有按钮的', 1000)
+  assert.deepEqual([d().dice.plain[0].btns[0].t, d().order, d().chapterParas.length], ['重新登录', 'dice', 0]); assert.match(JSON.stringify(d().dice.plain[0]), /登录过期/); assert.doesNotMatch(JSON.stringify(d().dice.plain[0]), /断网/)
+  w.page.onPlainTap({ currentTarget: { dataset: { b: 0, i: 0 } } }); await w.until(() => logins, '去登录'); bad = false
 })
 
 test('站后面没有正文：骰子和支线跟在这一站的记号后面', async (t) => {

@@ -16,6 +16,7 @@ const STEPS = {
   gate: { next: 'read', go: (p) => { p._briefOut(() => p.openChapterFull()); return true } },
 }
 const EARLY = ['brief', 'dice', 'fly']
+const RISE = 200   // 骰子从说「开局」到画出来要这么久，出发页多盖一会儿，中间不露空底
 
 const methods = {
   _orderFrom(step) {
@@ -37,7 +38,8 @@ const methods = {
   _orderUp() {
     const f = this.data.routeFly
     if (f.show && !(f.card || {}).leg) this.setData({ 'routeFly.show': false })
-    this._briefOut()
+    if (this.data.order !== 'dice' || this.data.dice.plain || this.data.reducedMotion) { this._briefOut(); return }
+    this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => { if (!this._playDisposed) this._briefOut() }, RISE))
   },
   /** 出发页淡出，撤干净了再 then。底下先铺一层空底，不露地图也不露正文 */
   _briefOut(then) {
@@ -63,7 +65,8 @@ const methods = {
   _orderFly() {
     if (!this._flyReady() || (!this.data.isPreview && this._orderOpened())) return false
     const done = () => this._orderDone('fly')
-    this._briefOut(() => { if (!this._flyStart(done)) this._orderDone('fly') })
+    if (this._flyStart(done)) this._briefOut()   // 地图压在出发页上面：先挂上再撤底下的，不先空一下
+    else this._briefOut(done)
     return true
   },
 }
