@@ -14,6 +14,7 @@ function html(xcx = X) {
   let dir = path.join(__dirname, 'page'), made = ''
   if (xcx !== path.join(__dirname, '../../..')) { dir = made = path.join(xcx, 'tests/playrun/last-roll/page'); fs.cpSync(path.join(__dirname, 'page'), dir, { recursive: true }) }
   const { buildPage } = require(path.join(xcx, 'scripts/dice-shot/page.js')); HTML[xcx] = buildPage(dir, true).html.replace("() => [{ route: 'pages/play/index', options: {} }]", () => '() => [window.STORY]')
+    .replace("out.push({ k: `${pre}${n.i}`, t: n.t, comp: n.comp, a,", () => "const late = n.comp && window.LATE && window.LATE(n.t); if (late) Object.keys(a).forEach((k) => { if (!/^(class|style|id)$/.test(k)) delete a[k]; }); out.push({ k: `${pre}${n.i}`, t: late ? 'view' : n.t, comp: late ? undefined : n.comp, a,")   // 分包没下完时先顶着一个 view，同 componentPlaceholder
   return HTML[xcx]
 }
 
@@ -25,7 +26,7 @@ const LOOK = () => {
   const cover = map > .9 && !all('.rm.is-gone').length || book > .9, bad = []
   if (!cover && any('.was') > .02) bad.push('旧正文'); if (!cover && any('.new') > .02 && ['ending', 'map', 'passport'].includes(s.scene)) bad.push('结局那一章叠在底下')
   if (any('.rp:not(.is-wait) .rp__blank') > .02 && map < .9) bad.push('空页'); if (any('.rp:not(.is-wait) .rp__desk') > .02 && map < .9) bad.push('纯色的护照'); if (paper > .02) bad.push('纯色方块'); if (all('wx-view.rs__book:not(.rs__book--off)').some((e) => seen(e) > .02)) bad.push('空卡')
-  const what = map ? '路线图' : book ? '护照' : words > .02 ? '结局' : dice > .02 ? '骰子' : any('.new') > .02 ? '结局那一章' : '空'
+  const what = any('.rs__still') ? '静态画面' : map ? '路线图' : book ? '护照' : words > .02 ? '结局' : dice > .02 ? '骰子' : any('.new') > .02 ? '结局那一章' : '空'
   const m = st.selectComponent('#run-map'), p = st.selectComponent('#run-passport'), j = m && m._job, f = p && p._job && p._job.film
   return { t: Math.round(window.SHOT.vt.now()), scene: s.scene, step: s.step, what, bad, mt: j && j.film ? Math.round(j.t) : null, over: !!(j && j.over), place: f ? f.place : null, btn: p ? p.data.btn : '', took: !!any('.se__take.is-down'), push: end ? +scale(end).toFixed(3) : null, gl: [...document.querySelectorAll('canvas')].filter((c) => c.ctx && c.ctx.getExtension && c.width > 1).length }
 }
@@ -35,7 +36,7 @@ async function open(browser, cfg) {
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (/^\[run-map\]|^\[run-passport\]/.test(m.text())) said.push(m.text()) })
   const page = html(cfg.xcx || X); let off = false
   await p.route(/^https?:/, (r) => { const u = decodeURIComponent(r.request().url()); if (/last\.html/.test(u)) return r.fulfill({ body: page, contentType: 'text/html; charset=utf-8' }); if (/^https:\/\/web\/fs\//.test(u)) { const f = u.slice('https://web/fs'.length).split('?')[0]; return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404 }) } if (off) return r.abort(); const pet = /\/peng\/(\w+)@/.exec(u); return pet || /pic\d/.test(u) ? r.fulfill({ body: !pet ? PIC : /idle|walkf|walkb/.test(pet[1]) ? TALL : WIDE, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } }) : r.abort() })
-  await p.addInitScript((c) => { window.CFG = c; ['drawArrays', 'drawElements'].forEach((k) => { const f = WebGLRenderingContext.prototype[k]; WebGLRenderingContext.prototype[k] = function (...a) { if (window.DRAW) f.apply(this, a) } }); const q = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); Object.defineProperty(HTMLImageElement.prototype, 'src', { ...q, set(v) { if (/^https:/.test(v)) this.crossOrigin = 'anonymous'; q.set.call(this, v) } }); if (c.noMap) { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return /webgl/.test(t) && /run-map/.test(this.who) ? null : get.call(this, t, o) } } }, cfg)
+  await p.addInitScript((c) => { window.CFG = c; const first = {}; window.LATE = (t) => { if (!c.pack || !/^run-(passport|map)$/.test(t)) return false; const now = window.SHOT.vt.now(); if (first[t] == null) { first[t] = now; window.SHOT.vt.setTimeout(() => window.STORY.selectComponent('#diceStage').setData({}), c.pack + 1) } return now - first[t] < c.pack }; ['drawArrays', 'drawElements'].forEach((k) => { const f = WebGLRenderingContext.prototype[k]; WebGLRenderingContext.prototype[k] = function (...a) { if (window.DRAW) f.apply(this, a) } }); const q = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); Object.defineProperty(HTMLImageElement.prototype, 'src', { ...q, set(v) { if (/^https:/.test(v)) this.crossOrigin = 'anonymous'; q.set.call(this, v) } }); if (c.noMap) { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return /webgl/.test(t) && /run-map/.test(this.who) ? null : get.call(this, t, o) } } }, cfg)
   await p.goto('https://web/last.html'); await p.evaluate((o) => window.SHOT.open({ scene: '最后一掷', look: o.look, w: 390, h: 844 }), cfg)
   const rows = [], w = {
     p, errs, said, rows, dir: '',
