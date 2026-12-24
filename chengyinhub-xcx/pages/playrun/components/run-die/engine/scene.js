@@ -11,7 +11,7 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
   let gl = null, raf = null, last = 0, t = 0, dead = false, lost = false;
   try { gl = canvas && canvas.getContext('webgl', {alpha: true, antialias: true, depth: true, premultipliedAlpha: true}) || null; } catch (e) { gl = null; }
   const deriv = !!(gl && gl.getExtension('OES_standard_derivatives'));
-  const speed = pace(() => { if (gl) S.resize(view.W, view.H); });   // 跟不上就降一档，下一笔马上补满
+  const speed = pace(() => { if (gl) S.crop(tall); });   // 跟不上就降一档，下一笔马上补满
   const own = o => { owned.add(o); const f = o.free; o.free = () => { if (owned.delete(o)) f(); }; return o; };
 
   const S = {
@@ -116,10 +116,12 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
     start() {
       if (dead || raf != null) return;
       last = clock.now();
-      const loop = () => { raf = clock.raf(loop); const n = clock.now(), d = n - last; last = n; speed.frame(n); S.tick(Math.min(50, Math.max(1, d))); };
+      const loop = () => { raf = clock.raf(loop); const n = clock.now(), d = n - last; last = n; S.beat(n); S.tick(Math.min(50, Math.max(1, d))); };
       raf = clock.raf(loop);
     },
-    stop() { if (raf != null) clock.caf(raf); raf = null; speed.rest(); },
+    stop() { if (raf != null) clock.caf(raf); raf = null; S.rest(); },
+    /* 自己跑循环的（run-duel）每画一格前叫一声 beat，停下来叫 rest：跟不上才知道降档 */
+    beat(n) { if (gl) speed.frame(n); }, rest() { speed.rest(); },
     free() {
       if (dead) return;
       S.stop(); layers.slice().forEach(l => l.free && l.free()); layers.length = 0; dead = true;
