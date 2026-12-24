@@ -142,7 +142,7 @@ Component({
 
     /* ---------- 外壳调 ---------- */
     keep() { return this._e ? this._e.model.keep() : null; },
-    save() { return this._e ? this._e.model.kept() : null; },
+    save() { return this._e ? this._e.model.leave() : null; },
     demo() { if (this._e) this._e.model.demo(); },
     skip() { if (this._e) this._e.model.finish(); },
   }, ['onDown', 'onMove', 'onUp', 'onUp']),
