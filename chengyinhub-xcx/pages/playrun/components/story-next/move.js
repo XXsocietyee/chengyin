@@ -35,28 +35,32 @@ const css = {
 };
 const PARTS = [['.nc', 'box'], ['.nc__clip', 'rad'], ['.nc__glass', 'rad'], ['.nc__sh', 'rad'], ['.nc__art', 'full'], ['.nc__disc', 'disc'], ['.nc__mid', 'mid'], ['.nc__t', 'words'], ['.nc__a', 'acts'], ['.nc__dial', 'dial']];
 
-/** Skyline：四条边、针、大小放共享变量，弹簧在渲染层走 */
+/** Skyline：四条边、针、大小放共享变量，弹簧在渲染层走。
+    刚接上的那一刻改数到不了画面（红米上罗盘就一直停在初值）：头一次把数当初值带进去，接着 SOON 毫秒里来的先排着 */
+const SOON = 200;
 function sky(c) {
-  const W = wx.worklet, S = W.shared, v = { l: S(0), t: S(0), r: S(D0), b: S(D0), a: S(0), z: S({ w: 100, h: 88, ds: 60, pad: 13, rad: 3, two: false, thin: false }), top: null, on: S(0), s0: S(0) };
+  const W = wx.worklet, S = W.shared;
   const spring = (P, to, vel) => { const a = W.spring(to, Object.assign({ stiffness: P[0] * P[0], damping: 2 * P[1] * P[0], mass: 1, restDisplacementThreshold: 0.1, restSpeedThreshold: 2 }, vel ? { velocity: vel } : {})); return P[2] ? W.delay(P[2], a) : a; };
-  const { l, t, r, b, a, z, on, s0 } = v; let bound = false, top = null;
+  let v = null, top = null, line = null;
+  function born(o) {
+    const n = v = { l: S(o.to.l), t: S(o.to.t), r: S(o.to.r), b: S(o.to.b), a: S(o.turn || 0), z: S(o.z), on: S(o.roll ? 1 : 0), s0: S(o.s0 || 0) }, { l, t, r, b, a, z } = n;
+    PARTS.forEach(([sel, name]) => { const f = css[name], L = lay; c.applyAnimatedStyle(sel, () => { 'worklet'; return f(L(l.value, t.value, r.value, b.value, z.value)); }, { immediate: true }); });
+    c.applyAnimatedStyle('.nc__pin', () => { 'worklet'; return { transform: 'rotate(' + a.value.toFixed(2) + 'deg)' }; }, { immediate: true });
+    line = []; setTimeout(() => { const q = line; line = null; q.forEach(run); }, SOON);
+  }
+  function run(o) {
+    v.z.value = o.z; const g = o.to;
+    if (o.roll !== undefined) {   // 离开正文：先把已经滑走的那一截还给自己，不跳
+      if (v.on.value && !o.roll && top) { const d = v.s0.value - top.value; v.t.value += d; v.b.value += d; }
+      if (o.roll) v.s0.value = o.s0; v.on.value = o.roll ? 1 : 0;
+    }
+    ['l', 't', 'r', 'b'].forEach((k) => { v[k].value = o.P ? spring(o.P[k], g[k]) : g[k]; });
+    if (o.turn !== null) { const to = near(v.a.value, o.turn); v.a.value = o.P || o.swing ? spring(PIN, to, Math.abs(to - v.a.value) < 20 ? o.push : 0) : to; }
+  }
   return {
-    bind() {
-      if (bound) return; bound = true;
-      PARTS.forEach(([sel, name]) => { const f = css[name], L = lay; c.applyAnimatedStyle(sel, () => { 'worklet'; return f(L(l.value, t.value, r.value, b.value, z.value)); }, { immediate: true }); });
-      c.applyAnimatedStyle('.nc__pin', () => { 'worklet'; return { transform: 'rotate(' + a.value.toFixed(2) + 'deg)' }; }, { immediate: true });
-    },
+    go(o) { if (!v) born(o); else if (line) line.push(o); else run(o); },
     /** 落进正文以后跟着正文滑：外面那层照滚动位置挪 */
-    follow(shared) { if (top || !shared) return; top = shared; c.applyAnimatedStyle('.nc-roll', () => { 'worklet'; return { transform: 'translateY(' + (on.value ? s0.value - top.value : 0) + 'px)' }; }, { immediate: true }); },
-    go(o) {
-      z.value = o.z; const g = o.to;
-      if (o.roll !== undefined) {   // 离开正文：先把已经滑走的那一截还给自己，不跳
-        if (on.value && !o.roll && top) { const d = s0.value - top.value; t.value += d; b.value += d; }
-        if (o.roll) s0.value = o.s0; on.value = o.roll ? 1 : 0;
-      }
-      ['l', 't', 'r', 'b'].forEach((k) => { v[k].value = o.P ? spring(o.P[k], g[k]) : g[k]; });
-      if (o.turn !== null) { const to = near(a.value, o.turn); a.value = o.P || o.swing ? spring(PIN, to, Math.abs(to - a.value) < 20 ? o.push : 0) : to; }
-    },
+    follow(shared) { if (top || !shared || !v) return; top = shared; const { on, s0 } = v, at = shared; c.applyAnimatedStyle('.nc-roll', () => { 'worklet'; return { transform: 'translateY(' + (on.value ? s0.value - at.value : 0) + 'px)' }; }, { immediate: true }); },
   };
 }
 module.exports = { OPEN, SHUT, FLY, PIN, D0, GAP, goal, lay, near, css, PARTS, sky };
