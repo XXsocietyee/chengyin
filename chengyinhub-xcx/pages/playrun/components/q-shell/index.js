@@ -145,7 +145,7 @@ Component({
       const lay = (th) => {
         const f = this._f, r = L.read(f, v.at, th), s = L.stand(f, r.textBottom), at = v.at;
         const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.move': L.move(r.img), view: { top: r.textTop, max: r.textMax, right: this.data.view.right, show: true } }); return; }
-        const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, move: '' } : null;
+        const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, h: at.h, crop: null, move: '' } : null;
         this._stand = s; this.setData({ img, view: { top: r.textTop, max: r.textMax, right: f.side, show: !img } });
         if (img) this._later('img', 32, () => this.setData({ 'img.move': L.move(r.img), 'view.show': true }));
       };
@@ -154,7 +154,8 @@ Component({
     _fly(v) {
       if (!v.image || !v.at) return;
       // done 已经发出去了，故事正把成品图摆进去；等一拍，拿它量好的位置
-      this._later('fly', 48, () => this.setData({ 'img.move': L.move(L.home(this._f, v.at, this._home)) }));
+      const crop = (this.properties.data || {}).stop === 0 && v.at.crop;   // 支线只带走写的那一句（网页 echo.js landed）
+      this._later('fly', 48, () => { const h = this._home; this.setData({ 'img.crop': crop || null, 'img.move': L.move(L.home(this._f, v.at, h && crop ? Object.assign({}, h, { y: h.y - crop.y }) : h)) }); });
     },
 
     /* ---------- 往外做的事 ---------- */

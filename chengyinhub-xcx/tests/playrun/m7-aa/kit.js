@@ -23,5 +23,5 @@ async function write(w, image) {
   await w.until(() => c._m.view().ph === 'read', '读回复')
 }
 /** 登录着的玩家：本机记得住写过的样子 */
-const start = async (o) => { const w = await open(Object.assign({ rolls: [15, 19, 18] }, o)); w.page._playOwner = w.page._playMember(); w.page._boundPlayOwner = function () { return this._playOwner }; return w }
+const start = async (o) => { const w = await open(Object.assign({ rolls: [15, 19, 18] }, o)); w.page.data.reducedMotion = !!(o && o.reduced); w.page._playOwner = w.page._playMember(); w.page._boundPlayOwner = function () { return this._playOwner }; return w }
 module.exports = { ...base, open: start, die, opening, walk, won, ask, shell, write }

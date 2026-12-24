@@ -390,7 +390,7 @@ function Model(o) {
     z.st = 'over';
     const a = z.runs[0];
     const b = z.runs[z.runs.length - 1];
-    o.on('over', { at: { x: LX - 12, y: a.y - 16, w: TW + 24, h: b.y + b.h - a.y + 32 }, said: z.path.map((q) => ({ text: q.text, fs: q.fs, lines: q.lines, dwell: q.dwell, after: q.after })) });
+    o.on('over', { at: { x: LX - 12, y: a.y - 16, w: TW + 24, h: b.y + b.h - a.y + 32 }, mine: z.one ? { y: z.cur.y - a.y, h: z.cur.h } : null, said: z.path.map((q) => ({ text: q.text, fs: q.fs, lines: q.lines, dwell: q.dwell, after: q.after })) });
   }
 
   /** 走一帧，返回还要不要下一帧 */
