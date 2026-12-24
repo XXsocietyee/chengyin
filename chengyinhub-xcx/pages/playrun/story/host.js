@@ -32,6 +32,7 @@ const LOOK_MS = 240;                              // 隔这么久看一眼宠物
 
 function createHost({ set, page }) {
   let run = null, ball = false, scene = 'boot', step = '', opening = '', side = 'idle', down = false, quake = '', ready = false, n = 0, told = false, asking = false, sent = '{}';
+  let wrote = {};   // 这次打开写过的：站号 → 几句。服务器那份还没来、本机存不下的时候也有
   let veil = false, hold = false, holdT = 0;   // 支线的题开着，故事收起 | 那句话还在往回飞，正文里的先不出
   const ink = createInkMemory(page.who), look = page.look ? page.look() : 'stardust', kid = page.kid || (() => null);
   const swipe = hand.createSwipe(hand.wide), rest = pillRest((min) => { if (kid()) page.pill(min); });
@@ -41,7 +42,7 @@ function createHost({ set, page }) {
 
   function paint() {
     if (!run || !run.enabled) { set({ mid: null, side: null, past: null, end: null, echo: null, way: null }); return; }
-    const paras = page.paras(), prior = page.prior(), inks = ink.all(run), last = place.inksOf(run, inks), sig = JSON.stringify(last);
+    const paras = page.paras(), prior = page.prior(), inks = Object.assign({}, wrote, ink.all(run)), last = place.inksOf(run, inks), sig = JSON.stringify(last);
     if (sig !== sent) { sent = sig; set({ 'page.ending.inks': last, 'page.card.inks': last }); }
     const at = place.midAt(run, paras, page.chapterId(), page.spot());
     if (run.canRoll === 'mid') page.spot(at);   // 掷完还在这里
@@ -136,7 +137,7 @@ function createHost({ set, page }) {
   return {
     view,
     run(next) {
-      if (run && next && run.sessionId && next.sessionId && run.sessionId !== next.sessionId) { ready = told = down = false; run = next; set({ fall: '' }); page.restart(); }   // 别的手机又开了一局：从开局重新走，不留在故事页
+      if (run && next && run.sessionId && next.sessionId && run.sessionId !== next.sessionId) { ready = told = down = false; wrote = {}; run = next; set({ fall: '' }); page.restart(); }   // 别的手机又开了一局：从开局重新走，不留在故事页
       run = next; paint();
     },
     page(type, payload) { if (Object.prototype.hasOwnProperty.call(PAGE, type)) PAGE[type](payload || {}); },
@@ -159,6 +160,7 @@ function createHost({ set, page }) {
       if (type === 'mid-seen') page.tell('mid-seen');
       if (type === 'item') page.tell('act', { op: 'item', args: p });
       if (type === 'heal-open') page.tell('heal');
+      if (type === 'written') { ink.put(run, p.stop, p.said); wrote[p.stop] = p.said; paint(); }   // 题还盖着，故事底下先摆成写过的那一句
       if (type === 'open-question') { side = 'opening'; paint(); page.tell('question', { stop: 0 }); }
     },
     /** 章末那一下点在结局章上：讲完了，轮到最后一屏；从纪念卡回来的再点，就再看卡 */

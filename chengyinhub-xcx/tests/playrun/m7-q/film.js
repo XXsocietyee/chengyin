@@ -58,7 +58,13 @@ const WEBPULL = {
   },
 }
 
+// 别的题的手从外面接进来：FILM_HANDS 是那个文件，给 { mini, web, prep, site, look, eyes, start }，见 m7-types-b/hands.js
+const MORE = process.env.FILM_HANDS ? require(process.env.FILM_HANDS) : null
+if (MORE) { Object.assign(PULL, MORE.mini); Object.assign(WEBPULL, MORE.web) }
+const seen = async (ev, own, side) => Object.assign(await ev(own), MORE ? await ev(([f, a]) => new Function('return (' + f + ')')()(...a), [MORE.look.toString(), MORE.eyes[side]]) : null)
+
 function states(STATES, z) {
+  if (MORE) MORE.start(z)
   const reel = (who, look, clip, x) => {
     const dir = path.join(z.FILM, clip, who), on = PART.includes(clip[0]); if (on) fs.mkdirSync(dir, { recursive: true }); const log = []
     let t = 0
@@ -74,15 +80,17 @@ function states(STATES, z) {
   }
   Object.keys(z.STOP).forEach((kind) => {
     STATES[z.NAME[kind] + '-整条路'] = {
-      prep: z.prep(kind),
+      prep: MORE ? MORE.prep(kind, z.prep) : z.prep(kind),
       async mini(m) {
-        const cam = (clip) => reel('mini', '', clip, { adv: (ms) => m.adv(ms, ms), read: async () => Object.assign(await m.ev(MINI), { checks: m.srv.adv.sent.filter((x) => x[0] === 'check').length }), png: async (f) => { await m.ev(() => window.SHOT.run(0)); await m.page.screenshot({ path: f }) } })
+        const cam = (clip) => reel('mini', '', clip, { adv: (ms) => m.adv(ms, ms), read: async () => Object.assign(await seen(m.ev, MINI, 'mini'), { checks: m.srv.adv.sent.filter((x) => x[0] === 'check').length }), png: async (f) => { await m.ev(() => window.SHOT.run(0)); await m.page.screenshot({ path: f }) } })
         const ph = () => m.ev((s) => new Function('M', 'return ' + s)(window.M7N), z.PH), id = 9000 + z.STOP[kind]
         await m.ev(() => { const go = Element.prototype.scrollTo; Element.prototype.scrollTo = function (o, b) { if (o && typeof o === 'object' && 'animated' in o) return go.call(this, { top: o.top, behavior: o.animated ? 'smooth' : 'instant' }); return go.apply(this, arguments) } })   // 微信的 scrollTo 用 animated，浏览器用 behavior
+        if (MORE) await MORE.land(m)
         await m.until('d.storyIntro.show', '出发页'); await m.tap('.st-intro__go'); await m.until("d.chapterFull && d.chapterParas.some((p) => String(p.nodeId) === '" + id + "' && /^(game|kit)$/.test(p.kind))", '读到这一站')
         await m.adv(2600, 32); if (await m.ev(() => window.M7N.self.data.chapterGate.show)) { await m.tap('.cf__go'); await m.until('!d.chapterGate.show', '翻开这一章'); await m.adv(1200, 32) }
-        await m.ev((n) => window.M7N.self._autoInline(n), id); for (let i = 0; !await m.is('d.quiz.lock'); i += 1) { if (i > 500) throw new Error('等不到决定开题'); await m.adv(STEP, STEP) }
-        let r = cam('1-进题'); await r.shot(); await r.roll(3600, async () => (await ph()) === 'play'); await r.roll(800); r.save()
+        if (MORE) await MORE.stand(m, id)
+        await m.ev((n) => window.M7N.self._autoInline(n), id); for (let i = 0; !await m.is('d.quiz.lock'); i += 1) { if (i > 500) throw new Error('等不到决定开题：' + JSON.stringify(await m.ev(() => { const d = window.M7N.self.data; return Object.assign(window.M7N.now(), { quiz: d.playKit && d.playKit.quiz, card: d.playKit && d.playKit.card, gate: d.chapterGate.show, kit: !!(d.playKit && d.playKit.kit), node: ((d.advancedPlay || {}).node || {}).nodeId }) }))); await m.adv(STEP, STEP) }
+        let r = cam('1-进题'); await r.shot(); await r.roll(3600, async () => (await ph()) === 'play' && (!MORE || await MORE.up.mini(m, kind))); await r.roll(800); r.save()
         if (kind !== 'story') { r = cam('2-答错'); await (PULL[kind] ? PULL[kind](m, z, r, false) : z.give(m, kind, false)); await r.roll(3000); r.save(); if (r.done()) return; await m.adv(1200, 32) }
         r = cam('3-答对'); await (PULL[kind] ? PULL[kind](m, z, r, true) : z.give(m, kind, true)); await r.roll(9000, async () => (await ph()) === 'read'); await r.roll(1500); r.save(); if (r.done()) return
         r = cam('4-回故事'); await r.shot(); await m.ev((s) => { const c = new Function('M', 'return ' + s)(window.M7N); c._m.next(c._clk.now()); c._flush() }, z.SHELL); await r.roll(4200); r.save()
@@ -91,16 +99,17 @@ function states(STATES, z) {
         const look = process.argv[process.argv.indexOf('--look') + 1]   // 页面上的主题要到开章才换，不能从页面读
         const t0 = Date.now(), at = (x) => process.env.FILM_LOG && console.log('网页', x, Date.now() - t0); at('开了')
         await w.page.addStyleTag({ content: '.qz-f,.side,.twb,.twp{display:none!important}html,body,.stage{padding:0!important;margin:0!important;overflow:hidden!important}.fitbox{--fit:1!important;position:fixed!important;left:0;top:0;margin:0!important}.fitbox::before{display:none!important}' }); await w.page.setViewportSize({ width: 390, height: 844 })   // 示范用的手指点不进录像，小程序那边也没有
-        const box = await w.box(), cam = (clip) => reel('web', '', clip, { adv: (ms) => w.page.evaluate((n) => window.__vt.adv(n, n), ms), read: () => w.ev(WEB), png: (f) => w.page.screenshot({ path: f, clip: box }) })
+        const box = await w.box(), cam = (clip) => reel('web', '', clip, { adv: (ms) => w.page.evaluate((n) => window.__vt.adv(n, n), ms), read: () => seen(w.ev, WEB, 'web'), png: (f) => w.page.screenshot({ path: f, clip: box }) })
         const ph = () => w.ev(() => { const x = typeof JN !== 'undefined' && JN.X(); return x ? x.ph : '' }), play = async (r, ok) => WEBPULL[kind] ? WEBPULL[kind](w, r, ok) : w.ev((a) => { (window.QUIZ || (0, eval)('QUIZ')).play(a) }, ok)
         await w.ev(() => { JN.seedless = () => [2, 3, 0, 1] })   // 右边那几条的先后定死，和小程序的假服务器一样（shoot.js DEFS.match）
         // 站在这一站前面：前面几站都算走过。只用示例那条路线
         await w.ev(([i, lk]) => { const pal = ''; RP.set(GAMES.findIndex((g) => g.id === '9900001'), lk, pal); RP.go('snd'); for (let j = 0; j < i; j += 1) { S.stops[j].done = true; S.stops[j].result = '已完成' } S.si = i; S.ci = S.stops[i].ci; openChapter() }, [z.STOP[kind] - 1, look])
+        if (MORE) await MORE.site(w)
         if (await w.ev(() => document.querySelector('#ph').dataset.look) !== look) throw new Error('网页不是 ' + look)
         at('站好'); await w.page.evaluate(() => window.__vt.adv(1600, 320)); at('走 1600'); await w.scroll('.nx[data-i="' + (z.STOP[kind] - 1) + '"]', 480)
         // 点「到了，开始」：这一站的话先一行行出来，读完（再点一下）才开题。从那一下点算起，和小程序「决定开题」是同一刻
-        await w.tap('.nx[data-i="' + (z.STOP[kind] - 1) + '"] .nx__go'); await w.page.evaluate(() => window.__vt.adv(800, 160)); await w.ev(() => { const b = [...document.querySelectorAll('#ph button')].find((x) => x.textContent === '我已经到了'); if (b) b.click() }); await w.page.evaluate(() => window.__vt.adv(2600, 130)); at('滚好 ' + JSON.stringify(await w.box()))
-        let r = cam('1-进题'); await r.shot(); await w.page.evaluate(() => document.querySelector('#ph .rd').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))); await r.roll(5200, async () => (await ph()) === 'play'); await r.roll(800); r.save()
+        await w.tap('.nx[data-i="' + (z.STOP[kind] - 1) + '"] .nx__go'); await w.page.evaluate(() => window.__vt.adv(800, 160)); await w.ev(() => { const b = [...document.querySelectorAll('#ph button')].find((x) => x.textContent === '我已经到了'); if (b) b.click() }); await w.page.evaluate((n) => window.__vt.adv(n, 130), MORE ? await MORE.settle(w) : 2600); at('滚好 ' + JSON.stringify(await w.box()))
+        let r = cam('1-进题'); await r.shot(); await w.page.evaluate(() => document.querySelector('#ph .rd').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))); await r.roll(5200, async () => (await ph()) === 'play' && (!MORE || await MORE.up.web(w, kind))); await r.roll(800); r.save()
         if (kind !== 'story') { r = cam('2-答错'); await play(r, false); await r.roll(3000); r.save(); if (r.done()) return; await w.until("JN.X() && JN.X().ph === 'play'", '又能玩', 9000); await w.page.evaluate(() => window.__vt.adv(1200, 32)) }
         r = cam('3-答对'); await play(r, true); await r.roll(9000, async () => (await ph()) === 'read'); await r.roll(1500); r.save(); if (r.done()) return
         r = cam('4-回故事'); await r.shot()
