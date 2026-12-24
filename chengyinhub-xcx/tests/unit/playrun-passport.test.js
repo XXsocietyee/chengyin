@@ -153,7 +153,7 @@ function mount({ gl = true, reduced = false, look = 'stardust', film = look === 
   let cfg;
   global.Behavior = (b) => b;
   global.Component = (c) => { cfg = c; };
-  global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 3 }), createOffscreenCanvas: () => canvas() };
+  global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 3 }), createOffscreenCanvas: () => { now += 10; return canvas(); } }; // 画一张算 10 毫秒：备书时一帧干不满 8 毫秒不让帧
   const file = path.join(DIR, 'index.js');
   delete require.cache[file];
   require(file);
@@ -421,4 +421,10 @@ test('不用 fixed，也不用自己是 fixed 的组件；从外到里每一层�
   const views = [...wxml.matchAll(/<(?:view|canvas)\b[^>]*>/g)].map(([t]) => [`.${/class="([\w-]+)/.exec(t)[1]}`, (/style="([^"]*)/.exec(t) || [0, ''])[1]]); assert.ok(views.length > 9);
   // 平页那本的高由里头两张写了高的画布撑开；小三角是边框画的
   views.filter(([c]) => !['.rp__book', '.rp__play'].includes(c)).forEach(([c, inline]) => assert.ok(sized(c, `;${inline}`), `${c} 没写大小`));
+});
+
+test('备书：零碎的几步并在一帧里，不一步让一帧；干满 8 毫秒就让', async () => {
+  const P = require(path.join(DIR, 'paper.js')), { open } = P, seen = {}, m = mount({ look: 'paper', film: true, data: { wait: true } }), real = global.wx.createOffscreenCanvas;
+  P.open = async (o) => { let done = false; const w = Promise.all([1, 2, 3, 4, 5].map(() => o.rest())).then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.small = done; await w; real(); done = false; const b = o.rest().then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.big = done; await b; return open(o); };
+  try { await until(m, () => m.vm._job.sceneBook, '备好'); assert.deepEqual(seen, { small: true, big: false }); } finally { P.open = open; m.end(); }
 });
