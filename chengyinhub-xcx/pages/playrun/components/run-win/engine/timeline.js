@@ -84,7 +84,8 @@ function cues(p) {
       pose(at(1130), 'idle', 7); sq(at(1130), -1.4); act(at(1290), 'walkf'); p.walk = [at(1290), at(1720)]; pose(at(1720), 'sniff', 5, right); sq(at(1720), -1.6); feel(at(1720), 'gain'); p.warm = at(1720); p.last = ['pose', 'sniff', 5, { lit: right }]; }   // 收住，走过来，把它那点光分你
     else if (talks) { act(TALK, 'talk'); sq(TALK, 2.4); add(TALK, 'pet', 'hop', [.6]); hop(a + 60, 5);   // 张着手把那句说出来，像没事一样
       const b = Math.max(a + 60, TALK + 460), z = Math.min(1, (tEnd - 20 - b) / 1300), at = m => b + m * z; pose(at(0), 'idle', 24); sq(at(0), 1.6);   // 别过脸，装没事
-      pose(at(360), 'sniff', 18, !right); sq(at(360), 1.6); shiver(at(360), 26); shiver(at(760), 0); sq(at(760), -4); act(at(850), 'cheer'); add(at(850), 'pet', 'hop', [2]); hop(at(850), 8); p.last = ['act', 'cheer']; }   // 憋着抖，憋不住了
+      pose(at(360), 'sniff', 18, !right); sq(at(360), 1.6); shiver(at(360), 26); shiver(at(760), 0); sq(at(760), -4); act(at(850), 'cheer'); add(at(850), 'pet', 'hop', [1]); hop(at(850), 8);   // 憋着抖，憋不住了
+      const c = at(850) + 330 * z; pose(c, 'cheer', 5); for (let t = c + 200; t < tEnd - 100; t += 260) sq(t, -1.6); p.last = ['pose', 'cheer', 5, { lit: false }]; }   // 张着手笑，一顿一顿；手不再举过头顶，不然挡着那句话
   }
   L.forEach((c, i) => { c.i = i; }); L.sort((x, y) => x.t - y.t || x.i - y.i);
 }
@@ -124,7 +125,7 @@ function at(p, t) {
     u.core = .62 * ((look ? .5 : .5 - .24 * sm(.25, .9, e)) + 1.15 * exp(-e * 6)) * loud; u.rim = .86 + .14 * sm(.05, .34, e); u.veil = .8 * loud * exp(-Math.pow((e - .13) / .1, 2)); u.ka = .26 + .5 * life; u.kb = tier === 'edge' ? .55 : 0; u.heat = .8 + .2 * life + .05 * Math.sin(t / 260); u.op = lucky ? .85 : 1;
     if (lucky) { /* 地还是暗的，金在缝里走。满幸运：再来一道，铺得更远，天边也暖起来 */
       const q = sm(.5, 1.7, e); u.lit *= full ? .3 : .16; u.dim = .74 + .12 * p.pale - .2 * q * (1 - .8 * p.pale); u.au = (full ? 1.5 : 1.12) * (1 - .22 * q); u.aR = (full ? 118 : 74) * (1 - exp(-e * 2.3)) + 2; u.aP = full && e > .5 ? 100 * (1 - exp(-(e - .5) * 2.1)) : -99; }
-    [u.r1, u.ra1] = ringAt(e, p.loud * (tier === 'crit' ? .9 : 1.05)); if (tier === 'crit') { [u.r2, u.ra2] = ringAt(e - RING.next, p.loud * .75); u.beams = 1 - exp(-e * 3.2) + (e > .62 ? .3 * (1 - exp(-(e - .62) * 6)) : 0); u.glo = sm(0, .06, e) * (1 - sm(1, 1.9, e)); }   // 二十片光推出去，0.62 秒再推一把，然后散掉 u.after = (tier === 'crit' ? .16 : .22) * Math.min(1, loud) * sm(.1, .5, e) * (.25 + .75 * exp(-Math.max(0, e - .6) * 1.1));
+    [u.r1, u.ra1] = ringAt(e, p.loud * (tier === 'crit' ? .9 : 1.05)); if (tier === 'crit') { [u.r2, u.ra2] = ringAt(e - RING.next, p.loud * .75); u.beams = 1 - exp(-e * 3.2) + (e > .62 ? .3 * (1 - exp(-(e - .62) * 6)) : 0) + e * .05; u.glo = sm(0, .06, e) * (1 - sm(1, 1.9, e)); } /* 二十片光推出去，0.62 秒再推一把，然后散掉 */ u.after = (tier === 'crit' ? .16 : .22) * Math.min(1, loud) * sm(.1, .5, e) * (.25 + .75 * exp(-Math.max(0, e - .6) * 1.1));
     { const q = (e - tp) / .15; u.on = Math.max(u.on, Math.min(1.1, u.ra1) * exp(-q * q)); }   // 走到它脚边，它跟着亮一下
     u.slide = 1.7 * loud * out((g - p.tPet) / 260) * (1 - .35 * sm(.9, 1.5, e)); return u; }
   /* 退。还能再掷：你那颗里留一口气，一明一暗，等你再拎起来 */

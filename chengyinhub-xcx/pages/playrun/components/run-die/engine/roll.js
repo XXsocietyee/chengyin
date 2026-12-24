@@ -39,9 +39,9 @@ function createRoll(S, B, o) {
     if (H) { if (!H.done && !H.skip()) return; put(...H.pose()); } else { const to = F.pen == null ? spot({R, cam: F.cam, zone: F.zone, avoid: o.avoid}, B.p[0], -B.p[2], FL) : {x: B.p[0], d: -B.p[2]}; put([to.x, FL, -to.d], pose(n, Math.atan2(-to.x, to.d))); }
     done = true; B.face(n); if (front) B.lit(1); log.ms = ms; const face = read(); o.beat('settle', {n}); res({n, face});
   };
-  /* 这一格放几倍。慢掉的时间记在 spare 里，用完就照常：手机再卡也停得下来 */
+  /* 这一格放几倍。慢掉的时间记在 spare 里，用完就照常：手机再卡也停得下来。两颗一起掷的（pair.js）是一份算好的，不放慢 */
   const pace = dt => {
-    if (n == null || spare <= 0) return 1; const x = H.x, a = H.rem(), u = ease(clamp((EDGE.hi - a) / .3, 0, 1)) * ease(clamp((a - EDGE.lo) / .2, 0, 1)) * Math.min(1, spare / .05);
+    const x = H.x; if (!x || n == null || spare <= 0) return 1; const a = H.rem(), u = ease(clamp((EDGE.hi - a) / .3, 0, 1)) * ease(clamp((a - EDGE.lo) / .2, 0, 1)) * Math.min(1, spare / .05);
     const k = 1 - u * (1 - clamp(EDGE.w / Math.max(.1, Math.hypot(x[6], x[7], x[8])), EDGE.min, 1)), cut = Math.min(spare, dt * (1 - k)); spare -= cut; return 1 - cut / dt;
   };
   return {

@@ -234,7 +234,7 @@ function createStage(o) {
   /* 从这一刻起你那颗归返回管：停在现在的样子，往正文里缩 */
   const lift = () => { if (!gone.seen) return; gone.a = here(); gone.n = gone.f = { x: gone.a.x, y: gone.a.y, s: 1, t: gone.t }; gone.die = shrink(scene, parts3[0], gone.a); gone.q = die.body.q && die.body.q.slice(); };
   /* 气泡贴着头顶：box() 按每只的个头给到头顶，网页的气泡从再高一点点的地方算（1 / 0.98） */
-  const crown = () => { const b = pet.box(); return { x: b.x, top: b.bottom - (b.bottom - b.top) / 0.98 + low - 1 }; };
+  let head = null; const crown = () => { const b = pet.box(), q = { x: b.x, top: b.bottom - (b.bottom - b.top) / 0.98 + low - 1 }; return head = flow.st === 'roll' && head && Math.abs(q.x - head.x) + Math.abs(q.top - head.top) < 9 ? head : q; };   // 骰子还在滚：挪够 9 像素气泡才跟一次，不每格 setData
   /* 箭头：在宠物脚下和骰子头顶中间那一段里升，两头都不碰（ease.js 的 arrow） */
   const rise = () => { const k = here(), b = pet.box(); return arrow(k.x, k.y - k.r + low, b.bottom + low); };
   /* 原因写在宠物右边、它那颗上面：不压你那颗，也不压它的话 */

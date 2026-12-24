@@ -44,7 +44,7 @@ const TALL = { sad: .85, sniff: .91, cheer: 1.3 };
 function bits(k) {
   let s = 77; const r = () => (s = s * 16807 % 2147483647) / 2147483647, a = [], b = [], c = [], d = [], n = [900, 0, 620, 0][k];
   for (let i = 0; i < 20; i++) { const m = [(i * .618 + r() * .2) % 1, r(), r()]; for (const z of [1, 3, 5]) { a.push(Math.cos(z * Math.PI / 3), Math.sin(z * Math.PI / 3), i / 20); b.push(...m); } }
-  for (let i = 0; i < n; i++) { const g = r() * 6.2832; c.push(Math.cos(g), Math.sin(g), k ? Math.pow(r(), 1.5) : Math.sqrt(r()), r()); d.push(r(), r()); }
+  for (let i = 0; i < n; i++) { const g = r() * 6.2832; c.push(Math.cos(g), Math.sin(g), Math.pow(r(), k ? 1.5 : 1.1), r()); d.push(r(), r()); }
   return { fan: { k: [3, a], m: [3, b] }, dust: n && { k: [4, c], m: [2, d] } };
 }
 /* 程序和不变的网格。prepareWin 可以提前编好，免得分出高下那一刻卡一下；没有人用了就删掉。

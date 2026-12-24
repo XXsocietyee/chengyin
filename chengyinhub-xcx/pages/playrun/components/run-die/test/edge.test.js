@@ -1,5 +1,5 @@
 /* 最后一次翻棱放慢（L1-020）：看得出它要停在哪一面，一共不许多出 0.3 秒，手机忙时一样停得下来 */
-const test = require('node:test'), {assert, frozen, seed, scene, flush, makeDie} = require('./help'), {createRoll, EDGE} = require('../engine/roll'), {facing, ang} = require('../engine/geom');
+const test = require('node:test'), {assert, frozen, seed, scene, flush, makeDie} = require('./help'), {EDGE = {}} = require('../engine/roll'), {facing, ang} = require('../engine/geom');
 /* 掷一把，每帧 dt 毫秒。回：几毫秒停、贴着翻棱那一下转多快、物理自己走了几毫秒 */
 async function roll(i, dt, late) {
   seed(i); const S = scene(), K = makeDie(S), rows = []; let done = false, t = 0, face = -1, turn = 0, sim = 0, last = K.body.q; K.throw([[.1, -.5], [.3, -2.4], [1.5, -1.4], null][i % 4]);
