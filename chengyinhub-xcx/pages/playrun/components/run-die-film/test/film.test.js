@@ -70,6 +70,12 @@ test('对手那颗：蹦、换数、超过 20 的数、熄灭；玩家那颗不�
   for (let i = 0; i < 40; i++) { K.reset(); K.throw([.5, -2]); await W.until(K.land(1 + i % 20)); const a = K.at(), b = R.at(); assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > a.r + b.r - 2, '压到了'); } W.S.free();
 });
 
+test('掷出 1：往旁边歪住不扶，光暗下去；减弱动态直接歪着；拿起来、收拾、再掷都正回来，不留灰', async () => {
+  const {W, K, B} = await go(); K.throw(); await W.until(K.land(1)); await W.tick(300); let most = 0; K.tip(); await W.tick(2000, () => { most = Math.max(most, B.angle); }); assert.ok(most > .4, '没晃过头'); assert.ok(Math.abs(B.angle - .36) < .01); assert.equal(W.face(B), 1);
+  K.reset(); assert.equal(B.angle, 0); K.tip(); await W.tick(500); K.throw([0, -1]); assert.ok(B.angle > 0); await W.until(K.land(9)); assert.equal(B.angle, 0); await W.tick(300); assert.equal(B.angle, 0); K.tip(); await W.tick(500); K.grab(); const a = B.angle; await W.tick(300); assert.ok(Math.abs(B.angle - a) < 1e-9, '拿起来了还在歪'); await W.until(K.abort()); assert.equal(B.angle, 0); W.S.free();
+  const c = await go({reduced: true}); c.K.throw(); await c.W.until(c.K.land(1)); c.K.tip(); await c.W.tick(DT); assert.ok(Math.abs(c.B.angle - .36) < .001); c.W.S.free();
+});
+
 test('没有那种颜色的图：拿平常那一格染一层，数还是那个数', async () => { const m = sheets.manifest('stardust', 'default'); delete m.sets['stardust-default']['face-ok']; const {W, K, B} = await go({manifest: m}); K.throw(); await W.until(K.land(20)); K.glow('crit'); await W.tick(400); assert.match(B.drawn.id, /^~crit/); assert.equal(B.drawn.num, '20'); W.S.free(); });
 
 test('收掉以后：没回的不再回，画布不再画', async () => { const {W, K} = await go(); K.throw(); let r = 0; K.land(3).then(() => { r = 1; }); K.free(); K.free(); await W.tick(4000); assert.equal(r, 0); W.S.start(); W.S.free(); W.S.free(); assert.equal(W.clock.pending, 0); await flush(); });

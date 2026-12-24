@@ -1,6 +1,6 @@
 'use strict';
-// node chengyinhub-xcx/tests/playrun/guard/hands.test.js —— 真外壳 + 十种真题组件，在无头浏览器里用两根假手指走一遍。约一分钟。
-// XCX=别处的 chengyinhub-xcx：拿那一份代码跑同一套（证明改之前会错）。ONLY=order,match：只跑这几种
+// node chengyinhub-xcx/tests/playrun/guard/hands.test.js —— 真外壳 + 十种真题组件，在无头浏览器里用两根假手指走一遍。每一样是一件活，几个浏览器并着做，约半分钟。
+// XCX=别处的 chengyinhub-xcx：拿那一份代码跑同一套（证明改之前会错）。ONLY=order,match：只跑这几种。JOBS=2：开几个浏览器（不写照核数，最多 4）。PART=1/3：只做三份里的第一份，几份加起来一样不少
 // 每种三样，后两样各带一次再来：长按不动照常在手里；第二根落在题上，手里那一下收回去、两根都不算；第二根落在题外面也一样；抬起一根，再按的那根能接着玩。
 const fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
@@ -17,7 +17,11 @@ const HAND = () => {
   window.MOVE = async (id, P) => { for (const p of P) { on.get(id).p = p; send('touchmove', id); await SHOT.to(SHOT.t + 16); } };
   window.CANCEL = () => { const all = [...on.keys()], f = on.get(all[0]), L = all.map(T); on.clear(); f.el.dispatchEvent(new TouchEvent('touchcancel', { bubbles: true, cancelable: true, touches: [], changedTouches: L })); };
   window.UP = (id, tap) => { const f = on.get(id); send('touchend', id); if (tap && !f.off) f.el.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
-  window.WAIT = (ms) => SHOT.to(SHOT.t + ms);
+  // 图是真的去取，钟是假的：图还在路上就停钟等它，不然机器一忙，图没到就伸手了。开场以后页面里的定时器也是假的，真的先存一份
+  const later = window.setTimeout.bind(window), now = performance.now.bind(performance), src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'), road = new Set();
+  Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) { road.delete(this); if (v) { road.add(this); const off = () => road.delete(this); this.addEventListener('load', off, { once: true }); this.addEventListener('error', off, { once: true }); } src.set.call(this, v); } });
+  const here = async () => { for (const t = now(); road.size;) { if (now() - t > 20000) throw new Error('台子没搭好：有图 20 秒还没到'); await new Promise((r) => later(r, 3)); } };
+  window.WAIT = async (ms) => { for (const end = SHOT.t + ms; SHOT.t < end;) { await SHOT.to(Math.min(end, SHOT.t + 200)); await here(); } };
   window.TWEEN = (a, b, n) => Array.from({ length: n }, (_, i) => [a[0] + (b[0] - a[0]) * (i + 1) / n, a[1] + (b[1] - a[1]) * (i + 1) / n]);
 };
 // 每种题（在页面里跑）：path 第一根手指整条路；cut 走到第几点第二根落下；see 现在摆成什么样，收回去以后要和没碰过一样；hot 在手里没有；next 之后一根手指怎么玩；ok 玩成了没有
@@ -42,54 +46,57 @@ const KINDS = {
 };
 
 const HOW = (process.env.HOW || '长按不动,第二根落在题上,第二根落在题外,先松第一根,系统取消,切后台').split(',');   // 后三样：第二根落下以后先松的是第一根；来电、下拉那种取消；手里拿着时切后台
-async function one(b, name, html, out) {
+// 每一样都从头开，互不连累
+async function one(b, [name, how], html, out) {
   const K = KINDS[name];
-  // 每一样都从头开，互不连累
-  for (const how of HOW) {
-    const p = await b.newPage({ viewport: { width: 390, height: 844 } }), errs = []; p.on('pageerror', (e) => errs.push(e.stack));
-    await p.route(/^https?:/, (r) => (/sample\.test/.test(r.request().url()) ? r.fulfill({ body: PIC, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' } }) : r.abort()));
-    await p.goto('file://' + html[K.v1 ? 1 : 0]); await p.evaluate(HAND);
-    let bad = '';
-    try {
-      bad = await p.evaluate(async ([o, src, how]) => {
-        await SHOT.open(o); await WAIT(5200);
-        const S = SHOT.live, k = S.kid(); k._shellHeld = () => !!S.s._held; const life = (n) => [S.s, k].forEach((c) => c._d.page.forEach((x) => x[n] && x[n].call(c)));
-        const M = (0, eval)(`(${src})`)(k), J = (x) => JSON.stringify(x), P = M.path; 
-        const clean = J(M.see()), n0 = S.acts.length;
-        DOWN(1, P[0]); if (how === '长按不动') {
-          await WAIT(1300); if (!M.hot()) return '按住 1.3 秒，手里的掉了';
-          await MOVE(1, P.slice(1, M.cut + 1)); if (!M.hot() && S.acts.length === n0) return '长按以后拖不动';
-          return '';
-        }
-        await MOVE(1, P.slice(1, M.cut + 1)); if (!M.hot()) return '台子没搭好：第一根没拿起来';
-        const had = n0 + (M.sent || 0); if (M.grab && !M.grab()) return '台子没搭好：第一根抓错了东西'; if (S.acts.length !== had) return `台子没搭好：第二根还没来，已经交了 ${S.acts.length - n0} 份，按理是 ${had - n0}`;
-        if (how === '系统取消' || how === '切后台') {
-          if (M.stop) M.stop(); if (how === '系统取消') CANCEL(); else life('hide'); await WAIT(60); if (how === '切后台') { await MOVE(1, P.slice(M.cut + 1)); UP(1, true); life('show'); } await WAIT(M.slow || 900);
-          if (S.acts.length !== had) return '被打断的那一下交出去了：' + J(S.acts[had].payload.detail || S.acts[had].payload.payload);
-          if (J(M.see()) !== clean) return `没收回去：原来 ${clean}，现在 ${J(M.see())}`;
-          const next = typeof M.next === 'function' ? M.next() : M.next; for (const Q of next) { DOWN(1, Q[0]); await MOVE(1, Q.slice(1)); await WAIT(33); UP(1); await WAIT(260); }
-          await WAIT(300); return M.ok() ? '' : '打断以后再按，玩不动了：' + J(M.see());
-        }
-        const far = M.far || [330, 800], miss = how === '第二根落在题外'; DOWN(2, miss ? [195, 20] : far, miss); if (miss) await MOVE(1, [P[M.cut]]);
-        const say = S.s._held && !M.sent ? '第二根落下，题还当手按着；' : ''; if (M.stop) M.stop();   // 分类的线停在哪算哪，从这里比
-        await MOVE(1, P.slice(M.cut + 1).concat([P[P.length - 1]])); if (!miss) await MOVE(2, [[320, 790], [300, 760]]);
-        if (how === '先松第一根') { UP(1, true); await WAIT(60); UP(2, true); } else { UP(2, true); await WAIT(60); UP(1, true); } await WAIT(M.slow || 900);
-        if (S.acts.length !== had) return say + '被打断的那一下交出去了：' + J(S.acts[had].payload.detail || S.acts[had].payload.payload);
-        if (J(M.see()) !== clean) return `${say}没收回去：原来 ${clean}，现在 ${J(M.see())}`;
-        // 再来：一根还搭着，另一根抬了再按，照样能玩
-        DOWN(1, P[0]); await MOVE(1, P.slice(1, 4)); DOWN(2, far); UP(1); await WAIT(M.slow || 700);
+  const p = await b.newPage({ viewport: { width: 390, height: 844 } }), errs = []; p.on('pageerror', (e) => errs.push(e.stack));
+  await p.route(/^https?:/, (r) => (/sample\.test/.test(r.request().url()) ? r.fulfill({ body: PIC, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' } }) : r.abort()));
+  await p.goto('file://' + html[K.v1 ? 1 : 0]); await p.evaluate(HAND);
+  let bad = '';
+  try {
+    bad = await p.evaluate(async ([o, src, how]) => {
+      await SHOT.open(o); await WAIT(5200);
+      const S = SHOT.live, k = S.kid(); k._shellHeld = () => !!S.s._held; const life = (n) => [S.s, k].forEach((c) => c._d.page.forEach((x) => x[n] && x[n].call(c)));
+      const M = (0, eval)(`(${src})`)(k), J = (x) => JSON.stringify(x), P = M.path; 
+      const clean = J(M.see()), n0 = S.acts.length;
+      DOWN(1, P[0]); if (how === '长按不动') {
+        await WAIT(1300); if (!M.hot()) return '按住 1.3 秒，手里的掉了';
+        await MOVE(1, P.slice(1, M.cut + 1)); if (!M.hot() && S.acts.length === n0) return '长按以后拖不动';
+        return '';
+      }
+      await MOVE(1, P.slice(1, M.cut + 1)); if (!M.hot()) return '台子没搭好：第一根没拿起来';
+      const had = n0 + (M.sent || 0); if (M.grab && !M.grab()) return '台子没搭好：第一根抓错了东西'; if (S.acts.length !== had) return `台子没搭好：第二根还没来，已经交了 ${S.acts.length - n0} 份，按理是 ${had - n0}`;
+      if (how === '系统取消' || how === '切后台') {
+        if (M.stop) M.stop(); if (how === '系统取消') CANCEL(); else life('hide'); await WAIT(60); if (how === '切后台') { await MOVE(1, P.slice(M.cut + 1)); UP(1, true); life('show'); } await WAIT(M.slow || 900);
+        if (S.acts.length !== had) return '被打断的那一下交出去了：' + J(S.acts[had].payload.detail || S.acts[had].payload.payload);
+        if (J(M.see()) !== clean) return `没收回去：原来 ${clean}，现在 ${J(M.see())}`;
         const next = typeof M.next === 'function' ? M.next() : M.next; for (const Q of next) { DOWN(1, Q[0]); await MOVE(1, Q.slice(1)); await WAIT(33); UP(1); await WAIT(260); }
-        await WAIT(300); return M.ok() ? say : say + '抬起一根再按，玩不动了：' + J(M.see());
-      }, [{ scene: K.scene || (K.v1 ? `${name}-open` : `walk-${name}`), look: K.look, pal: 'default', w: 390, h: 844 }, K.make.toString(), how]);
-    } catch (e) { bad = e.message.split('\n')[0]; }
-    if (errs.length) bad = `${bad} 报错 ${errs[0].split('\n').slice(0, 2).join(' ')}`;
-    out.push([`${name} · ${how}`, bad]); console.log(bad ? `✗ ${name} · ${how}：${bad}` : `✓ ${name} · ${how}`); await p.close();
-  }
+        await WAIT(300); return M.ok() ? '' : '打断以后再按，玩不动了：' + J(M.see());
+      }
+      const far = M.far || [330, 800], miss = how === '第二根落在题外'; DOWN(2, miss ? [195, 20] : far, miss); if (miss) await MOVE(1, [P[M.cut]]);
+      const say = S.s._held && !M.sent ? '第二根落下，题还当手按着；' : ''; if (M.stop) M.stop();   // 分类的线停在哪算哪，从这里比
+      await MOVE(1, P.slice(M.cut + 1).concat([P[P.length - 1]])); if (!miss) await MOVE(2, [[320, 790], [300, 760]]);
+      if (how === '先松第一根') { UP(1, true); await WAIT(60); UP(2, true); } else { UP(2, true); await WAIT(60); UP(1, true); } await WAIT(M.slow || 900);
+      if (S.acts.length !== had) return say + '被打断的那一下交出去了：' + J(S.acts[had].payload.detail || S.acts[had].payload.payload);
+      if (J(M.see()) !== clean) return `${say}没收回去：原来 ${clean}，现在 ${J(M.see())}`;
+      // 再来：一根还搭着，另一根抬了再按，照样能玩
+      DOWN(1, P[0]); await MOVE(1, P.slice(1, 4)); DOWN(2, far); UP(1); await WAIT(M.slow || 700);
+      const next = typeof M.next === 'function' ? M.next() : M.next; for (const Q of next) { DOWN(1, Q[0]); await MOVE(1, Q.slice(1)); await WAIT(33); UP(1); await WAIT(260); }
+      await WAIT(300); return M.ok() ? say : say + '抬起一根再按，玩不动了：' + J(M.see());
+    }, [{ scene: K.scene || (K.v1 ? `${name}-open` : `walk-${name}`), look: K.look, pal: 'default', w: 390, h: 844 }, K.make.toString(), how]);
+  } catch (e) { bad = e.message.split('\n')[0]; }
+  if (errs.length) bad = `${bad} 报错 ${errs[0].split('\n').slice(0, 2).join(' ')}`;
+  out.push([`${name} · ${how}`, bad]); console.log(bad ? `✗ ${name} · ${how}：${bad}` : `✓ ${name} · ${how}`); await p.close();
 }
 (async () => {
   const html = ['pages/playrun/components/q-shell', 'tests/playrun/v-1'].map((d, i) => { const f = path.join(os.tmpdir(), `guard-${process.pid}-${i}.html`), h = buildPage(path.join(X, d)); fs.writeFileSync(f, h.html || h); return f; });
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), out = [], list = Object.keys(KINDS).filter((k) => !ONLY.length || ONLY.includes(k));
-  await Promise.all([0, 1, 2].map(async () => { for (let k = list.shift(); k; k = list.shift()) await one(b, k, html, out); }));
-  await b.close(); html.forEach((f) => fs.unlinkSync(f));
+  const [part, parts] = (process.env.PART || '1/1').split('/').map(Number), all = Object.keys(KINDS).filter((k) => !ONLY.length || ONLY.includes(k)).flatMap((k) => HOW.map((how) => [k, how]));
+  const mine = all.filter((_, i) => i % parts === part - 1), list = mine.slice(), out = [], jobs = Math.min(+process.env.JOBS || Math.min(4, os.cpus().length), mine.length); assert.ok(mine.length, '一样都没挑中');
+  await Promise.all(Array.from({ length: jobs }, async () => {
+    const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    for (let k = list.shift(); k; k = list.shift()) await one(b, k, html, out);
+    await b.close();
+  }));
+  html.forEach((f) => fs.unlinkSync(f)); assert.strictEqual(out.length, mine.length, '有的没跑');
   const bad = out.filter((x) => x[1]).length; console.log(`${out.length} 样，错 ${bad}`); assert.strictEqual(bad, 0);
 })().catch((e) => { console.error(e.message); process.exit(1); });
