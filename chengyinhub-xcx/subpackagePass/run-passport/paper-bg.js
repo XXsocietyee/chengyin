@@ -29,4 +29,4 @@ vec3 fluff(vec3 c){float t=uBg.y;if(t<=0.||t>1.9||uBg.w<=0.||uBr.z>.5)return c;v
 // land、shut 过了多少毫秒，没到不写；clk 钟；still 减弱动态；save 省到第几档
 const uni = ({ sw, sh }, { land, shut, clk = 0, still, save = 0 }) => ({ uBg: [land == null ? -1 : land / 1000, shut == null ? -1 : shut / 1000, still ? 0 : clk / 1000 % 3600, still ? 0 : 1], uBr: [sw, sh, save] });
 
-module.exports = { BG, uni };
+module.exports = { BG, uni, BN: BG.split('\n').slice(1, 3).join('\n') };

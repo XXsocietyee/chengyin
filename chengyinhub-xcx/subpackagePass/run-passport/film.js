@@ -66,7 +66,7 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () =
     if (touched || still || hand.at !== STAMPED || hand.busy) { if (!hand.busy) idle0 = 0; return; }
     idle0 += ms; if (idle0 >= NUDGE && hand.peek()) idle0 = NUDGE - AGAIN;
   }
-  // 停着等人：书没动，交给 calm.js，三格画一次；手一碰、一往下走，当格照原样画
+  // 停着等人：书没动，交给 calm.js，每格画；手一碰、一往下走，当格照原样画
   const resting = () => !!book.calm && !still && shown && s.hold && !(turning() && (hand.busy || falling()));
   function frame() {
     raf = 0; if (off) return;
@@ -75,7 +75,7 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () =
     walk(shown ? ms : 0);
     if (turning()) look(ms);
     const go = turning() ? hand.frame(ms) || falling() : !s.hold || still || tick % 3 === 0 || !shown; // 停着等的时候只有桌面在动
-    if (resting()) { if (fresh) { book.calm(null); idle = fresh = false; } if (!idle || tick % 3 === 0) book.calm(draw, s.clock); idle = true; } else if (go) { if (idle) book.calm(null); idle = false; draw(); }   // fresh：有一页刚换上，重新抄
+    if (resting()) { if (fresh) { book.calm(null); idle = fresh = false; } book.calm(draw, s.clock); idle = true; } else if (go) { if (idle) book.calm(null); idle = false; draw(); }   // fresh：有一页刚换上，重新抄
     if (shown) book.pace(gap); else { shown = true; on.frame(); }
     keep(); note(now, gap);
     const p = ['tally', 'home'].includes(name()) ? hand.at : STAMPED, set = turning() && !hand.busy && !hand.held; if (`${p}${set}` !== page) { page = `${p}${set}`; if (on.page) on.page(p, set); }

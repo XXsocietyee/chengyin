@@ -307,13 +307,15 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) test(`${look}：�
   }
 });
 
-for (const look of ['survival', 'paper', 'stardust', 'cyber']) test(`${look}：停住以后数 60 格，不重画整屏，只贴一遍；减弱动态一笔不画；手一碰当格照原样画`, async () => {
+// 停着 60 格一共画几次：桌面带衣服一遍画完的 60；末世铺一遍、两层水珠的窄条；城市另有一张小图、一条一个点宽的
+const CALM = { paper: [60, 60], stardust: [60, 60], survival: [180, 180], cyber: [60, 180] };
+for (const look of ['survival', 'paper', 'stardust', 'cyber']) test(`${look}：停住以后数 60 格，每格都画，书不重画；减弱动态一笔不画；手一碰当格照原样画`, async () => {
   for (const reduced of [false, true]) {
     const m = mount({ look, film: true, reduced, data: { ticket, wait: true } }), d = m.vm.data, sixty = async () => { const a = [m.log.full, m.log.draws]; await m.run(960); return [m.log.full - a[0], m.log.draws - a[1]]; };
     try {
       await until(m, () => m.vm._job.hot, '热好'); m.go();
-      if (!reduced) { await until(m, () => d.btn === '盖章', '盖章'); await m.run(320); assert.deepEqual(await sixty(), [20, 40], '等盖章：[贴整屏, 连小桌面]'); m.vm.onButton(); }
-      await until(m, () => d.btn === '回到票夹', '回到票夹'); const { hand } = m.vm._job.film; if (!reduced) { await until(m, () => hand.busy, '纸角掀起来'); m.vm.onDown({ touches: [{ clientX: 200, clientY: 20 }] }); m.vm.onUp({ changedTouches: [{ clientX: 200, clientY: 20 }] }); await until(m, () => !hand.busy && !m.vm._job.film.stock.busy, '落回去'); } await m.run(320); assert.deepEqual(await sixty(), reduced ? [0, 0] : [20, 40], '等回票夹');
+      if (!reduced) { await until(m, () => d.btn === '盖章', '盖章'); await m.run(320); assert.deepEqual(await sixty(), CALM[look], '等盖章：[画在屏上的, 连小图]'); m.vm.onButton(); }
+      await until(m, () => d.btn === '回到票夹', '回到票夹'); const { hand } = m.vm._job.film; if (!reduced) { await until(m, () => hand.busy, '纸角掀起来'); m.vm.onDown({ touches: [{ clientX: 200, clientY: 20 }] }); m.vm.onUp({ changedTouches: [{ clientX: 200, clientY: 20 }] }); await until(m, () => !hand.busy && !m.vm._job.film.stock.busy, '落回去'); } await m.run(320); assert.deepEqual(await sixty(), reduced ? [0, 0] : CALM[look], '等回票夹');
       if (!reduced) { const { full } = m.log; hand.go(-1); await m.run(16); assert.ok(m.log.full - full > 3, '动了却还贴着旧的'); }
     } finally { m.end(); }
   }
