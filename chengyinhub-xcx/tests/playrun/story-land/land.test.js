@@ -10,6 +10,7 @@ const face = (x) => JSON.stringify([x.hd, x.style.replace(/;transition:[^;]*/g, 
 const line = (l) => { const o = []; l.forEach((x) => { const s = face(x); if (!o.length || o[o.length - 1].s !== s) o.push({ s, at: x.at, why: x.why }) }); return o }
 const flat = (l, why) => { const o = line(l); assert.equal(o.length, 1, why + '\n' + o.map((x) => x.at + ' [' + String(x.why).slice(0, 60) + '] ' + x.s).join('\n')) }
 /** 故事露出来（题的外壳开始淡）以后，没有一颗图标是新挂上去的 */
+const bare = (l) => l.forEach((x) => Object.values(x.icons).forEach((k) => assert.doesNotMatch(k, /^cyi--/, x.at + ' 还有遮罩图画的 ' + k)))
 const kept = (l) => { const at = l.findIndex((x) => !/opacity:0/.test(x.style)), was = l[at - 1] || l[at]; l.slice(at).forEach((x) => Object.keys(x.icons).forEach((k) => assert.ok(k in was.icons || x.at > l[at].at + 3000, x.at + ' 又挂了一颗 ' + x.icons[k]))) }
 async function land(t, n, o, lag) {
   const w = await road(o); t.after(() => w.close()); await w.past(n - 1); await w.go(); await w.give('choice', true); await w.read()
@@ -17,10 +18,14 @@ async function land(t, n, o, lag) {
   const l = f.stop(), from = l.findIndex((x) => !/opacity:0/.test(x.style)); assert.ok(from > 0 && l[from].at < 200, '点下去就该露出来'); return { w, l: l.slice(from), all: l }
 }
 for (const look of LOOKS) test(`${look}：答对回来，服务器慢一秒，顶上和正文一格不变`, async (t) => {
-  const { l, all, w } = await land(t, 1, wear(look), 1000); flat(l, '变了'); kept(all); assert.equal(l[0].prog, '1/8'); assert.equal(l[0].dist, '111 米'); assert.deepEqual(l[0].cards, []); assert.equal(/has-seals/.test(l[0].page), look === 'paper'); assert.equal(w.page.data.sheet.show, false)
+  const { l, all, w } = await land(t, 1, wear(look), 1000); flat(l, '变了'); kept(all); bare(all); assert.equal(l[0].prog, '1/8'); assert.equal(l[0].dist, '111 米'); assert.deepEqual(l[0].cards, []); assert.equal(/has-seals/.test(l[0].page), look === 'paper'); assert.equal(w.page.data.sheet.show, false)
 })
 test('章末最后一站回来：写着「本章走完」，一格不变', async (t) => { const { l } = await land(t, 2, wear('stardust'), 600); flat(l, '变了'); assert.equal(l[0].prog, '2/8'); assert.equal(l[0].dist, '本章走完') })
 test('服务器快：一样', async (t) => { const { l } = await land(t, 3, wear('stardust'), 0); flat(l, '变了'); assert.equal(l[0].prog, '3/8') })
+test('读回复读了十九秒才点继续、服务器慢两秒：等的时候不退回没做完的样子', async (t) => {
+  const w = await road(wear('stardust')); t.after(() => w.close()); await w.go(); await w.give('choice', true); await w.read(); await w.until(() => w.page._quizLaid, '摆好'); await sleep(1850); w.lag = 1500
+  const f = watch(w); w.shell.onNext(); await w.until(() => w.done.has(1) && !pending(w), '回来', 9000); await sleep(60); const l = f.stop(), at = l.findIndex((x) => !/opacity:0/.test(x.style)); flat(l.slice(at), '变了')
+})
 test('题淡掉就能点、能滚：外壳开始淡，锁就放开', async (t) => {
   const { all } = await land(t, 1, wear('stardust'), 600), at = all.find((x) => !/opacity:0/.test(x.style)).at
   all.filter((x) => x.at >= at + 20).forEach((x) => { const d = JSON.parse(x.data); assert.equal(d.dice.lock, false, x.at + ' 还锁着'); assert.equal(d.quiz.lock, false) })

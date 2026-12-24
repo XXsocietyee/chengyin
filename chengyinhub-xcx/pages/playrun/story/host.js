@@ -65,7 +65,8 @@ function createHost({ set, page }) {
     const echo = {};
     prior.reduce((a, c) => a.concat(c.items || []), paras).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks, asks); });
     const early = page.miss && page.miss(run), hud = page.hud && page.hud();
-    set({ font, kai, seals: sealsOf(run, look, scene, hud && hud.id), sum: hud && hud.sum || 0, near: hud && hud.near || null, walked: page.walked && page.walked() ? '本章走完' : '', way: (page.way && page.way(!!mid && mid.state !== 'done')) || (page.nextStop && page.nextStop()) || null, mid: mid && { at, d: mid }, side: mid && own ? { at, d: own } : null, past: was && { c: old.c, k: old.k, d: was, side: own }, end: draw('end', '') || (early ? { kind: 'end', text: '', ask: '', state: opening === 'end' ? 'opening' : 'idle', die: null, miss: '', early } : null), echo });
+    set({ font, kai, seals: sealsOf(run, look, scene === 'quiz' ? 'story' : scene, hud && hud.id),   // 题盖着的时候不拿走：顶栏那时是透明的，回来不用重摆
+      sum: hud && hud.sum || 0, near: hud && hud.near || null, walked: page.walked && page.walked() ? '本章走完' : '', way: (page.way && page.way(!!mid && mid.state !== 'done')) || (page.nextStop && page.nextStop()) || null, mid: mid && { at, d: mid }, side: mid && own ? { at, d: own } : null, past: was && { c: old.c, k: old.k, d: was, side: own }, end: draw('end', '') || (early ? { kind: 'end', text: '', ask: '', state: opening === 'end' ? 'opening' : 'idle', die: null, miss: '', early } : null), echo });
   }
 
   /** 宠物的话太长、压到听读那颗了：听读先让开，说完再回来（网页 stage.js:125） */

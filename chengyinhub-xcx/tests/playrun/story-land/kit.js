@@ -1,5 +1,6 @@
 'use strict'
 // q-stuck/kit.js 的真页面，再加：每 16 毫秒、每次 setData 以后各记一份页面数据，照真的 index.wxml 排成树，看顶栏、图标、进度、老站卡。
+const fs = require('node:fs'), path = require('node:path')
 const { start, sleep, now, X } = require('../q-stuck/kit.js'), draw = require('../story-page/film-draw.js')
 const cls = (n) => String((n[2] || {}).class || ''), has = (n, c) => (' ' + cls(n) + ' ').includes(' ' + c + ' ')
 const walk = (list, f, up) => list.forEach((n) => { if (n[1] === '#') return; if (f(n, up || []) !== false) walk(n[3], f, (up || []).concat([n])) })
@@ -28,6 +29,7 @@ async function road(o) {
   const w = await start(Object.assign({ kinds: ['choice'], jump: true, cut: true, placed: true }, o, { body: (d) => { d.nodes.forEach((n, i) => { n.latitude = 31.2 + i * 0.001; n.longitude = 121.4; n.address = '路 ' + (i + 1) + ' 号' }); if (o && o.body) o.body(d) } })), p = w.page
   global.wx.showModal = (m) => setImmediate(() => m.success && m.success({ confirm: true }))
   global.wx.getLocation = (g) => g.success({ accuracy: 10, latitude: 31.2 + w.done.size * 0.001, longitude: 121.4 })
+  const ico = path.join(X, 'pages/playrun/story/icons.js'), put = p._diceGot; if (fs.existsSync(ico)) p._diceGot = function (kit) { put.call(this, kit); this._diceSet({ ico: require(ico).icons(require(path.join(X, 'pages/play/utils/look-colors.js')).colorsFor(this._look)) }) }   // 真机由 dice-run.js 在 Skyline 上给，这里没有 Skyline
   p.data.sky = true; p._playOwner = p._playMember(); p._boundPlayOwner = () => p._playOwner
   await w.opening(); await w.until(() => p.data.order === 'read' && !p.data.chapterGate.show && !p.data.chEnter, '正文露出来', 9000); w.clear(); w.jumpy = true; await sleep(100)
   w.go = async () => { await w.until(() => { if (w.ph === 'play') return true; if (!p.data.advancedPlay.show && !p.data.quiz.data && w.scene === 'story') p.onStoryDone(); return false }, '题打开', 6000) }

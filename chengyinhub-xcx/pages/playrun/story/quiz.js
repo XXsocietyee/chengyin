@@ -222,6 +222,7 @@ function methods({ passed, lookOf, mineMap, req, compassView }) {
   _quizDone(q, p) {
     if (this.data.dice.on && !q.laid && passed(q.kit)) this._quizLay(q, true)   // 「继续」点得快，做完的样子还没铺：现在铺，不然这一站没有自己的一行
     q.done = true
+    if (this._quizLaid && this._quizLaid.id === q.nodeId) { clearTimeout(this._quizG); this._quizG = setTimeout(() => this._quizUnlay(q.nodeId), 20000) }   // 读回复用掉的不算：不然等服务器的时候正好到点，做完的样子全退回去一下
     const landed = Date.now(); this._quizLed = null           // 落稳了才有，见 _quizLead
     this._quizFly = landed + FLY_MS                       // 落地以前，下一站的题来了也先等着（play-quiz.js）
     clearTimeout(this._quizW)
