@@ -34,6 +34,6 @@ function begin(page, world) {
     try { paint(page, world, (img) => sway(img, 0)) } catch (e) { /* 画不出来：留外观的底色 */ }
   }, SOON)
 }
-function end(page) { clearTimeout(page._diceHoldT); page._diceHoldT = null }
+function end(page) { if (page._diceHoldT) clearTimeout(page._diceHoldT); page._diceHoldT = null }
 
 module.exports = { begin, end }

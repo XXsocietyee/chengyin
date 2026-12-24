@@ -290,7 +290,8 @@ function methods(req, tools) {
   _diceFree() {
     if (this._diceT) clearTimeout(this._diceT)
     if (this._diceLate) clearTimeout(this._diceLate)
-    clearTimeout(this._diceNext); this._diceHush(); hold.end(this)
+    if (this._diceNext) clearTimeout(this._diceNext)
+    this._diceNext = null; this._diceHush(); hold.end(this)
     this._diceT = this._diceLate = null
     if (this._diceTryT) clearTimeout(this._diceTryT)
     this._diceTryT = null; this._diceTrying = false; this._plainStop(); if (this._wayDone) this._wayDone()
