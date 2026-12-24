@@ -37,7 +37,7 @@ test('题起不来、半路关掉：正文都回来', async (t) => {
 
 test('页面那几行读的就是这两个字段；没开掷骰时两处样式一个字不多', () => {
   const L = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8').split('\n')
-  const style = (line, dice) => { const m = /(?:style|a)="((?:[^"]*))"/.exec(line.slice(line.indexOf('style="'))); return m[1].replace(/\{\{([\s\S]*?)\}\}/g, (_, e) => new Function('d', 'with(d){return (' + e + ')}')({ dice, quiz: {}, playKit: {}, advancedPlay: {}, chrome: { contentTop: 90 }, sky: false, reducedMotion: false })) }
+  const style = (line, dice) => { const m = /(?:style|a)="((?:[^"]*))"/.exec(line.slice(line.indexOf('style="'))); return m[1].replace(/\{\{([\s\S]*?)\}\}/g, (_, e) => new Function('d', 'with(d){return (' + e + ')}')({ dice, order: 'read', quiz: {}, playKit: {}, advancedPlay: {}, chrome: { contentTop: 90 }, sky: false, reducedMotion: false })) }
   const hd = L[172], stage = L[250].slice(L[250].indexOf('chfull__stage'))
   assert.equal(style(hd, { on: false }), 'padding-top:90px'); assert.match(style(hd, { on: true, fold: 'in' }), /;opacity:0;transition:opacity \.22s$/); assert.match(style(hd, { on: true, fold: 'out' }), /90px;transition:opacity \.22s$/)
   assert.ok(!/transition|opacity/.test(style(stage, { on: false }))); assert.match(style(stage, { on: true, veil: true, fold: 'in' }), /opacity:0;transition:opacity \.3s;/)
