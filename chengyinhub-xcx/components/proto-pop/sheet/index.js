@@ -5,7 +5,7 @@
  *   <proto-sheet show="{{x}}" out="{{xOut}}" look="{{lookClass}}" kicker="游玩工具" title="{{topicName}}" reduced-motion="{{reducedMotion}}" bind:close="…">…</proto-sheet> */
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 const { motionScale } = require('../../../utils/motion-scale.js');
-const { tearUrl, lookKind, lookPal } = require('../deckle.js');
+const { tearUrl, tearCut, lookKind, lookPal } = require('../deckle.js');
 const { pressOrigin, openCmd, closeCmd, queryOwner, pressOriginBehavior } = require('../origin.js');
 
 /* 圆角两套:data-rad 给 clip-path,单位是布局 px(与 getBoundingClientRect 一致)。
@@ -31,7 +31,7 @@ Component({
     light: { type: Boolean, value: false },     /* 浅底图用浅卡 */
     switching: { type: Boolean, value: false }, /* 带切换的弹层:离边 24rpx */
   },
-  data: { _on: false, _ready: false, _ms: 1, _cmd: '', _fit: 0, _kind: 'base', _pal: 'default', _rad: 34, _radRpx: 65, _tear: '' },
+  data: { _on: false, _ready: false, _ms: 1, _cmd: '', _fit: 0, _kind: 'base', _pal: 'default', _rad: 34, _radRpx: 65, _tear: '', _cut: '' },
   observers: {
     'show, out': function (show, out) {
       if (!this._attached) return;   /* 首次挂载由 attached 接手:还没进节点树时量不到起点 */
@@ -80,6 +80,7 @@ Component({
       const seed = this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e9));
       this.createSelectorQuery().select('.sh').boundingClientRect((r) => {
         if (seq !== this._seq || !r || !r.width) return;
+        if (this.data._sky && /(^|\s)look-dice(\s|$)/.test(this.data.look)) { this.setData({ _cut: tearCut(r.width, r.height, seed) }); return; }   // 掷骰局:Skyline 没有遮罩,毛边用裁边
         this.setData({ _tear: tearUrl(r.width, r.height, seed) });
       }).exec();
     },

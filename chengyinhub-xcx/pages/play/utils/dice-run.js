@@ -103,7 +103,7 @@ function methods(req, tools) {
     const s = this._diceStage = this._diceFar ? this._diceKit.diceVisit.join(c, this) : c
     try { s.start({ send: (url, method, data) => req(url, method, data, undefined, true),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
       topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined,
-      taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale') }) } catch (e) { this._diceFail(true) }
+      taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale'), kept: { points: storyResume.read(this._runSessionScope()).points } }) } catch (e) { this._diceFail(true) }
   },
   _diceSet(patch) {
     if (!this.data.dice.on) return   // 收掉以后才到的，不写
@@ -285,7 +285,7 @@ function methods(req, tools) {
   onPageFall() {},
   onDiceRun(e) { if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run) },
   onDiceView(e) { if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view() },
-  onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },
+  onDicePage(e) { if (e.detail.type === 'keep') { storyResume.patch(this._runSessionScope(), { points: e.detail.payload.state }); return } if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },
   /** 手指（touchstart / touchend）和顶栏上的几颗：open 进宠物模式、close 回故事、bag 背包 */
   onDicePet(e) {
     const on = this._dicePet, what = e.currentTarget.dataset.do || e.type

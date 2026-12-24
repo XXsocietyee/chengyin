@@ -73,6 +73,7 @@ function project(view) {
       action: { review: '重看', gated: '需先看上一层', free: layer.freeReason === 'ARRIVAL' ? '到站免费' : '免费', cost: cost + ' ' + unit, unavailable: '暂不可用', locked: layer.lockText }[state],
       hintChallenge: layer.hintChallenge || rootChallenge || null,
       content: null, contentType: '', charge: '', pending: false, error: '' });
+    if (layer.freeReason === 'DICE') rows[rows.length - 1].dice = true;   // 掷骰局:宠物送的免费
     previousUnlocked = unlocked;
   });
   const freeLeft = nonNegInt(view.remainingFreeUses) ? view.remainingFreeUses : null;
@@ -141,7 +142,13 @@ function methods(send) {
       return !this._playDisposed && c.owner && c.owner === now.owner && c.runId === now.runId && c.nodeId === now.nodeId
         && c.epoch === now.epoch;
     },
-    _helpSet(patch) { this.setData({ helpPanel: Object.assign({}, this.data.helpPanel, patch) }); },
+    _helpSet(patch) {
+      const next = Object.assign({}, this.data.helpPanel, patch), dice = this._runPanels;
+      if (dice) next.rows = dice.mod.pay(next.rows, this._helpDice());
+      this.setData({ helpPanel: next });
+    },
+    /* 掷骰局:这一站宠物有没有送提示;没开的主题 _runPanels 一直是空 */
+    _helpDice() { const dice = this._runPanels; return dice ? dice.mod.hint(dice.run, this._helpCapture().nodeId) : null; },
     _helpPendingAll() {
       try { const all = wx.getStorageSync(PENDING_KEY); return all && typeof all === 'object' ? all : {}; } catch (e) { return null; }
     },
@@ -219,6 +226,7 @@ function methods(send) {
       const rows = this.data.helpPanel.rows.map(row => Object.assign({}, row,
         { pending: !!pending[this._helpPendingKey(c, 'use', row.level)] }));
       this._helpSet({ rows, skipPending: !!pending[this._helpPendingKey(c, 'skip', 0)] });
+      if (this._runPanels) this.loadHelpCounter(c);   // 掷骰局:小游戏可能刚送了一条,打开时重读
     },
     closeHelpPanel() { this._stopHintCharge(); this._helpSet({ show: false, charge: null }); },
     _stopHintCharge() {
@@ -297,6 +305,7 @@ function methods(send) {
       if (row.state === 'review') return this._helpUse(row, false);
       if (row.state !== 'free' && row.state !== 'cost') return;
       const c = this._helpCapture();
+      if (row.dice && row.state === 'free') return this._helpUse(row, false);   // 掷骰局送的:不用再充能
       // 真机 1219(K6):只有作者配了充能挑战才充能;免费提示一点就开
       const go = () => (row.state === 'free' && row.hintChallenge ? this._startHintCharge(row, c) : this._helpUse(row, false));
       if (row.state === 'free' && !row.answer) return go();
@@ -357,7 +366,7 @@ function methods(send) {
         this.data.helpPanel.rows.forEach(row => { byLevel[row.level] = row; });
         const rows = view.rows.map(row => {
           const old = byLevel[row.level] || {};
-          return Object.assign(row, { content: old.content || null, contentType: old.contentType || '', charge: old.charge || '', fresh: !!old.fresh });
+          return Object.assign(row, { content: old.content || null, contentType: old.contentType || '', charge: old.charge || '', fresh: !!old.fresh }, this._runPanels && { pending: !!old.pending, error: old.error || '' });
         });
         this._helpSet({ rows, skip: view.skip, freeLeft: view.freeLeft });
       }).catch(() => {});

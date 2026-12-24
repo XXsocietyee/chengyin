@@ -14,6 +14,7 @@ Component({
     show: { type: Boolean, value: false },
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
+    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，颜色跟着变
     pet: { type: String, value: 'peng' },
     reduced: { type: Boolean, value: false },
     data: { type: null, value: null },
@@ -24,7 +25,7 @@ Component({
   },
   data: { webgl: true, box: '', canvas: '', tray: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '' },
   observers: {
-    'show, look, pal, reduced, area, data': function () { this.open(); },
+    'show, look, pal, dice, reduced, area, data': function () { this.open(); },
     'phase, receipt': function (phase, receipt) { if (this.play) this.play.apply(phase, receipt); },
   },
   lifetimes: {
@@ -40,7 +41,7 @@ Component({
       const d = this.data, a = d.area, data = norm(d.data);
       if (!this.live) return;
       if (!d.show || !data || !data.slots.length || !a || !a.w) { this.close(); return; }
-      const key = [d.look, d.pal, d.reduced, a.w, a.h, a.top, a.bottom, d.webgl].join();
+      const key = [d.look, d.pal, d.dice, d.reduced, a.w, a.h, a.top, a.bottom, d.webgl].join();
       if (this.play && key === this.key && this.play.sync(data)) return;
       if (this.key === key && this.opening && JSON.stringify(data) === this.asked) return;
       const keep = !this.play && this.opening && this.asked === JSON.stringify(data) ? this.keep : this.play && this.play.model.same(data) ? this.play.snapshot() : !this.play && !this.asked && d.keep ? Object.assign({}, d.keep, { picks: Object.assign({}, data.done && data.done.picks, d.keep.picks) }) : null;
@@ -65,7 +66,7 @@ Component({
       const d = this.data;
       let play = null;
       try {
-        play = Play({ canvas, webgl: d.webgl, data, area, keep, look: d.look, pal: d.pal, reduced: d.reduced, clock: Clock({ canvas, reduced: d.reduced }), out: this.outlet() });
+        play = Play({ canvas, webgl: d.webgl, data, area, keep, look: d.look, pal: d.pal, dice: d.dice, reduced: d.reduced, clock: Clock({ canvas, reduced: d.reduced }), out: this.outlet() });
       } catch (e) {
         if (!d.webgl) throw e;
       }

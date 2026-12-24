@@ -131,7 +131,7 @@ function makeFilm(S, o) {
       if (path || turn || mode === 'held' || mode === 'drop' || mode === 'back') return false; if (!(p > 0)) { if (hint) { B.p = hint; hint = null; B.kick(.3); } return true; } if (!hint) { if (p > .15) return false; hint = B.p.slice(); B.kick(.7); }
       B.p = [hint[0], hint[1] + 1.5 * Math.sin(Math.PI * p), hint[2] - 2.4 * Math.sin(Math.PI * Math.pow(p, 1.5))]; return true;
     },
-    wait(on) { ext = on ? .7 : null; },
+    wait(on) { ext = on ? .7 : null; }, seen() {},
     grab() { if (path || off) return; if (hint) B.p = hint; still(); back && back.res(); back = null; plain(); B.wait = true; show(face0()); mode = 'held'; held = 0; vel = [0, 0, 0]; aim = null; w = spun = spun0 = 0; hand = null; refill(); },
     spin(dx, dy) { spun0 = Math.min(A.fps, spun0 + Math.hypot(dx, dy) * .9); w = clamp(w + dx * .02, -5, 5); spun += Math.hypot(dx, dy); if (hand) w = 0; if (mode === 'held' && spun > 30 && ready()) { hand = loop; w = 0; } },
     carry(p, dt) { if (path) return; if (mode !== 'held') K.grab(); aim = p; if (dt) { fed = true; pull(p, dt); } },

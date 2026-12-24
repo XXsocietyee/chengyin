@@ -21,6 +21,7 @@ const die = require('../components/story-die/model.js');
 const { headOf } = require('./ending-text.js');
 const { createInkMemory } = require('./ink-memory.js');
 const { loadFonts } = require('../core/fonts.js');
+const { createQuake } = require('../core/quake.js');
 const { pillRest } = require('./page-edges.js');
 const { sealsOf } = require('./seals.js');
 const hand = require('./hand.js');
@@ -31,7 +32,8 @@ const READ = ['story', 'read', 'off'];            // 玩家在读
 const LOOK_MS = 240;                              // 隔这么久看一眼宠物在不在说话
 
 function createHost({ set, page }) {
-  let run = null, ball = false, scene = 'boot', step = '', opening = '', side = 'idle', down = false, quake = '', ready = false, n = 0, told = false, asking = false, sent = '{}';
+  const shaker = createQuake((quake) => set({ quake }));
+  let run = null, ball = false, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}';
   let veil = false, hold = false, holdT = 0;   // 支线的题开着，故事收起 | 那句话还在往回飞，正文里的先不出
   const ink = createInkMemory(page.who), look = page.look ? page.look() : 'stardust', kid = page.kid || (() => null);
   const swipe = hand.createSwipe(hand.wide), rest = pillRest((min) => { if (kid()) page.pill(min); });
@@ -112,7 +114,7 @@ function createHost({ set, page }) {
     up: () => { if (asking) page.quiz('up'); else if (scene === 'quiz') { fold(true); set({ veil }); } },
     fallback: () => (asking ? page.quiz('fallback') : page.tell('question-close')),
     quiet: (p) => set({ quiet: !!p.on }),
-    shake: () => { quake = quake === 'a' ? 'b' : 'a'; set({ quake }); },
+    shake: () => { if (!page.still()) shaker.go(); },
     drift: () => set({ veil: false }),
     share: (p) => page.share(p.path),
     'share-failed': () => page.toast('没画好，再试一次'),
