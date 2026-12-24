@@ -349,7 +349,7 @@ function Dot(o) {
         if (!verdict) { if (g.ph === 'judge') set('wait'); } else {
           g.breath = null;
           g.rot.x = 0;
-          if (verdict.ok) { g.o0 = pos(g.pk); poster(); set('hit'); } else fall();
+          if (verdict.ok) { g.o0 = pos(g.pk); poster(); set('hit'); emit('feel', 'heal'); } else fall();   /* 胀破那一下两连震 [20,30,40] */
           verdict = null;
         }
       }

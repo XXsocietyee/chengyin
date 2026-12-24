@@ -67,7 +67,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     const go = (from) => {
       if (this._quizNow !== q || q.sent) return
       q.sent = true; q.at = Date.now(); q.ink = !from.length
-      const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn(), dice: /\blook-dice\b/.test(this.data.lookClass || ''), petOff: !(this.data.dice || {}).on }, from.length ? { from } : null)
+      const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn(), hintLeft: !!this._quizHintRow(), dice: /\blook-dice\b/.test(this.data.lookClass || ''), petOff: !(this.data.dice || {}).on }, from.length ? { from } : null)
       if (stop) this._dice.quiz(Object.assign({ stop }, d))
       else this.setData({ quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
       this._quizWatch(q)
@@ -190,6 +190,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     const q = this._quizNow
     if (!q || q.done) return
     const p = Object.assign({}, patch)
+    if ('hintOn' in p) p.hintLeft = !!this._quizHintRow()
     if (p.kit) { q.kit = p.kit; p.kit = this._quizFeed(q, p.kit); this._quizLay(q); this._quizSend(q) }
     if (!q.sent) return
     if (q.stop) { if (this._diceStage) this._diceStage.tell('question-update', p); if (p.kit) this._diceStopped(); return }
@@ -635,10 +636,17 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     if (!h.enabled || str(h.nodeId) !== this._quizNode()) return null
     return (h.rows || []).find((r) => r.pending || (r.state === 'review' && !r.content) || r.state === 'free' || r.state === 'cost') || null
   },
-  _quizHintOn() { return !!this._quizHintRow() },
+  /** 「提示」在不在：看过了也一直在，再点重看最后一条（网页 core.js:63）。还有没有下一条另看 _quizHintRow */
+  _quizHintOn() { const h = this.data.helpPanel || {}; return !!this._quizHintRow() || !!(h.enabled && str(h.nodeId) === this._quizNode() && (h.rows || []).some((r) => r.content)) },
   _quizSay(text) { const q = this._quizNow; if (q && text) { q.hints = q.hints.concat(text); this._quizSync({ hints: q.hints, hintOn: this._quizHintOn() }) } },
   _quizHint() {
     const q = this._quizNow, row = this._quizHintRow()
+    if (q && !row) {   // 全看过了：字的那句外壳自己重说；图的再打开一次
+      const last = ((this.data.helpPanel || {}).rows || []).filter((r) => r.content).pop()
+      if (last && last.contentType === 'IMAGE') wx.previewImage({ urls: [last.content] })
+      else if (last && !q.hints.length) this._quizSay(last.content)
+      return Promise.resolve()
+    }
     if (!q || !row || this.data.helpPanel.busy) return Promise.resolve()
     // 点一下直接给下一条，不标价格（业主 12-23）；扣不扣、扣多少都由服务器办。看答案会让这一站记 0 分，服务器要玩家认过才给：先说一句，再点一下就是认了
     if (row.answer && row.state !== 'review' && !row.pending && q.warned !== row.level) { q.warned = row.level; this._quizSay('再点一下看答案，这一站记 0 分。'); return Promise.resolve() }

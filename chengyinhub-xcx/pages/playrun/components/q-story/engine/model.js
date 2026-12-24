@@ -413,7 +413,7 @@ function Model(o) {
     z.m.o.forEach((r) => { r.keep = 0; if (r !== c) { r.s = r.s0; r.g0 = r.gone; } });
     Object.assign(z, { st: 'set', cur: c, tc: now, wait: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, lost: null, half: null, lure: null, rest: null });
     if (quiet) return;
-    o.on('feel', mat === 'survival' ? 'snap' : 'touch');
+    o.on('feel', mat === 'survival' ? 'burn' : 'touch');   // 末世两连震（网页 [10,30,16]），声音照「放下」
     o.on('say', '在等结果');
     o.on('answer', { index: c.i });
   }

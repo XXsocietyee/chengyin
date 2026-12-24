@@ -92,7 +92,7 @@ Component({
         ready: (label) => this.triggerEvent('ready', { on: !!label, label }),
         changed: () => { this.kept = this.m.picks(); this.rows(); },
         settle: (d) => this.settled(d),
-        feel: (name) => this.fireFeel(name),
+        feel: (name, pass) => (pass ? this.triggerEvent('feel', { name, pass }) : this.fireFeel(name)),   // pass：压过一句，不是落下那一下
         mark: (i, text) => { this.bad[q.options[i].id] = text; if (!draw) this.setData({ word: text || '不是这一句' }); this.rows(); this.say(text || '不是这一句'); },
       });
       const r = this.data.receipt || {};

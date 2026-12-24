@@ -120,7 +120,7 @@ function Machine(opt) {
     if (!d && !storyOver) { x = keep; return; }                   // 这一站的下一个玩法之类，外壳不接，也不拆正在演的
     if (d && keyOf(k2, d, y.stop) !== key) { open(retryAt ? Object.assign({}, y, { noEntry: true }) : y, now); delete x.noEntry; return; }   // 重新开的一局不再演进场
     const r = C.receipt(k2, d || data, ext()), old = kit, was = raw, seen = data.hints.length; kit = k2; raw = r;
-    if (d && d.hints.length !== seen || keep.hintOn !== y.hintOn) asking.back();
+    if (d && d.hints.length !== seen || keep.hintOn !== y.hintOn || keep.hintLeft !== y.hintLeft) asking.back();
     const nextStep = isStory() && (storyOver || (d && d.stepId !== data.stepId));
     if (d) {
       if (d.hints.length > seen && ph !== 'read' && ph !== 'right') { say(d.hints[d.hints.length - 1]); hinted = true; }
@@ -307,7 +307,7 @@ function Machine(opt) {
   function touch(t) { if (t != null) now = t; if (ph === 'play' && msg) say(''); }
   function onStep(s, t) { if (t != null) now = t; step = s || null; }
   /** 要提示。文字由页面放进 data.hints 再回来 */
-  function hint(t) { if (t != null) now = t; if (!data || ph === 'read' || ph === 'right') return; const h = data.hints; if (h.length) say(h[h.length - 1]); if (x.dice) { if (asking.on()) return; asking.start(now); } emit('act', { type: 'hint', payload: {} }); }
+  function hint(t) { if (t != null) now = t; if (!data || ph === 'read' || ph === 'right') return; const h = data.hints; if (h.length) say(h[h.length - 1]); if (x.dice) { if (asking.on()) return; if (x.hintLeft !== false) asking.start(now); } emit('act', { type: 'hint', payload: {} }); }
 
   function tick(t) {
     if (t != null) now = Math.max(now, t);

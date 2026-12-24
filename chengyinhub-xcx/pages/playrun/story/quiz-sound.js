@@ -2,7 +2,7 @@
 // 开了掷骰、分包到了，故事页才 into；没开的主题这个文件和 core/sound.js 都不取。
 const sound = require('../core/sound.js');
 
-const NAME = { touch: 'touch', press: 'touch', next: 'touch', snap: 'snap', drag: 'drag', right: 'right', wrong: 'wrong', seam: 'wrong' };   // seam：排序裂开就是错了，捋到底那个 wrong 带 quiet，不响第二次
+const NAME = { touch: 'touch', press: 'touch', next: 'touch', snap: 'snap', burn: 'snap', drag: 'drag', right: 'right', wrong: 'wrong', seam: 'wrong' };   // seam：排序裂开就是错了，捋到底那个 wrong 带 quiet，不响第二次
 let page = null, host = null;
 let key = '', run = 0, got = false, slip = false;   // 这一局连着答对几站；这一站听到「对」没有、错过没有
 

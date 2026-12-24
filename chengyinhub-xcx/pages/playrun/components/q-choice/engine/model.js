@@ -181,7 +181,7 @@ function createModel(o) {
     const other = f.j === g.a ? g.b : g.a;
     f.j.t = Math.min(n - 1 - Math.round(other.t), toCount(f.j, Math.max(0, f.from + (f.j === g.a ? dy : -dy))));
     const c = Math.floor(f.j.t + 0.5);
-    if (c !== (f.j.c || 0)) { f.j.c = c; g.dust = 1; o.feel(o.mat === 'survival' ? 'snap' : 'touch'); }
+    if (c !== (f.j.c || 0)) { f.j.c = c; g.dust = 1; o.feel(o.mat === 'survival' ? 'snap' : 'touch', true); }
   }
   function up(id, broken) {
     const f = fingers[id];
