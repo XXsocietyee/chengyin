@@ -98,7 +98,7 @@ test('按返回：背包、线索、证据卡开着只关它，不离开故事�
   w.page.openLeaveConfirm(); assert.equal(leave(), true)
 })
 
-for (const [name, off] of [['急停', async (w) => { w.call('GET', '/dev/off', { on: 1 }); await w.stop(); await w.until(() => !d(w).dice.on, '关掉'); w.call('GET', '/dev/off', { on: 0 }) }], ['换成按钮版', async (w) => { w.page._diceFail(true); await sleep(40) }]]) {
+for (const [name, off] of [['急停', async (w) => { w.call('GET', '/dev/off', { on: 1 }); await w.stop(); await w.until(() => !d(w).dice.on, '关掉'); w.call('GET', '/dev/off', { on: 0 }) }]]) {
   test(name + '：背包回到原样，按钮和行也回去，还没弹完的「获得」不弹；开着的线索换回原来的行', async (t) => {
     const w = await open({ rolls: [15] }); t.after(() => w.close()); const was = shown(d(w).themeBag); await opening(w); await w.right(); await w.until(() => w.items().length, '东西'); w.page.openClueDrawer()
     await off(w); const bag = d(w).themeBag; assert.equal(w.page._bagRun, null); assert.deepEqual([bag.taskRows, bag.healRow], [null, null])
@@ -107,9 +107,16 @@ for (const [name, off] of [['急停', async (w) => { w.call('GET', '/dev/off', {
   })
 }
 
+// 按钮版也是这一局的数（dice-run.js 的 _dicePanels，tests/playrun/bag 同一条），不回原样
+test('换成按钮版：背包、按钮和行还是这一局的，还没弹完的「获得」不弹', async (t) => {
+  const w = await open({ rolls: [15] }); t.after(() => w.close()); await opening(w); await w.right(); await w.until(() => w.items().length, '东西'); const was = w.items()
+  w.page._diceFail(true); assert.deepEqual(w.page._gains, []); await w.until(() => w.page._bagRun && w.items().length, '按钮版的背包')
+  assert.deepEqual(w.items(), was); assert.deepEqual([d(w).bagRunOn, d(w).themeBagBusy], [true, false])
+})
+
 test('按钮版点「再试一次」骰子又来了：背包接着用', async (t) => {
   const w = await open({ rolls: [15] }); t.after(() => w.close()); await opening(w); await w.right(); await w.until(() => w.items().length, '东西')
-  w.page._diceFail(true); await sleep(60); assert.deepEqual(w.items(), []); w.stage.c = null; w.page.onDiceAgain(); await w.until(() => w.items().length, '回来'); assert.equal(d(w).bagRunOn, true)
+  const was = w.items(); w.page._diceFail(true); await sleep(60); assert.deepEqual(w.items(), was); w.stage.c = null; w.page.onDiceAgain(); await w.until(() => d(w).dice.ready && w.items().length, '回来'); assert.deepEqual(w.items(), was); assert.equal(d(w).bagRunOn, true)
 })
 
 test('面板开着时宠物和骰子那一层让开，不压在面板和按钮上；关了就回来', () => {
