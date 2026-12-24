@@ -55,10 +55,12 @@ Component({
         job.canvas = canvas; job.size = size; size(Math.min(win.pixelRatio || 2, SHARP));
         const gl = job.gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false });
         if (!gl) throw new Error('run-map: 没有 WebGL');
+        const make = (width, height) => { const c = wx.createOffscreenCanvas({ type: '2d', width, height }); job.sheets.push(c); return c; };
+        const pen = make(1, 1);   // 画进二维画布的图（站图、宠物）由它建：手机上 WebGL 画布建的图，画过去是空的。直接上贴图的（远景、底图）还是 WebGL 那块建
         // 下不来的给 null，画的那边自己用别的顶上
-        const image = (src, ms) => (!src ? Promise.resolve(null) : new Promise((ok) => { const im = canvas.createImage(); job.pics.push(im); im.onload = () => ok(im); im.onerror = () => ok(null); later(ms).then(() => ok(null)); im.src = src; }));
-        const far = d.far ? [image(d.far.src, BASE), image(d.far.tiny, BASE)] : null, art = d.art || {}, sheets = Object.keys(art).reduce((a, k) => Object.assign(a, { [k]: image(art[k].url, PIC) }), {});
-        const base = { gl, sw, sh, look: this.data.look, dim: dimOf(this.data.look, this.data.pal), far, stops: d.stops, sheets, cell: (k) => art[k], still: this.data.reduced, alive, wait: later, rest: () => later(0), moving: () => !job.warm, make: (width, height) => { const c = wx.createOffscreenCanvas({ type: '2d', width, height }); job.sheets.push(c); return c; } }, pics = d.stops.map((s) => image(s.pic, PIC));
+        const image = (src, ms, from = canvas) => (!src ? Promise.resolve(null) : new Promise((ok) => { const im = from.createImage(); job.pics.push(im); im.onload = () => ok(im); im.onerror = () => ok(null); later(ms).then(() => ok(null)); im.src = src; }));
+        const far = d.far ? [image(d.far.src, BASE), image(d.far.tiny, BASE)] : null, art = d.art || {}, sheets = Object.keys(art).reduce((a, k) => Object.assign(a, { [k]: image(art[k].url, PIC, pen) }), {});
+        const base = { gl, sw, sh, look: this.data.look, dim: dimOf(this.data.look, this.data.pal), far, stops: d.stops, sheets, cell: (k) => art[k], still: this.data.reduced, alive, wait: later, rest: () => later(0), moving: () => !job.warm, make }, pics = d.stops.map((s) => image(s.pic, PIC, pen));
         // 先备一份不带底图的：很快，点得早就走它
         if (!job.again) { const bare = await open({ ...base, pics, bare: true, late: 1 }); if (!alive()) { bare.off(); return; } job.bare = bare; if (!job.warm) { this._up(job, bare); return; } }
         const map = d.map ? { meta: d.map.meta, pics: await Promise.all(d.map.pics.map((u) => image(u, BASE))) } : null;
