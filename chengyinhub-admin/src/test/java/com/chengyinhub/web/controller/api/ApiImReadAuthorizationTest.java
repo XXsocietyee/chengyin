@@ -34,7 +34,7 @@ class ApiImReadAuthorizationTest {
         ClubMapper clubMapper = mock(ClubMapper.class);
         ClubMemberMapper clubMemberMapper = mock(ClubMemberMapper.class);
         ImMessageMapper messageMapper = mock(ImMessageMapper.class);
-        ImServiceImpl service = new ImServiceImpl();
+        ImServiceImpl service = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(service, "memberMapper", conversationMemberMapper);
         ReflectionTestUtils.setField(service, "conversationMapper", conversationMapper);
         ReflectionTestUtils.setField(service, "clubMapper", clubMapper);
@@ -75,7 +75,7 @@ class ApiImReadAuthorizationTest {
         ImConversationMemberMapper conversationMemberMapper = mock(ImConversationMemberMapper.class);
         ImConversationMapper conversationMapper = mock(ImConversationMapper.class);
         ImMessageMapper messageMapper = mock(ImMessageMapper.class);
-        ImServiceImpl service = new ImServiceImpl();
+        ImServiceImpl service = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(service, "memberMapper", conversationMemberMapper);
         ReflectionTestUtils.setField(service, "conversationMapper", conversationMapper);
         ReflectionTestUtils.setField(service, "messageMapper", messageMapper);
@@ -108,7 +108,7 @@ class ApiImReadAuthorizationTest {
         ImConversationMapper conversationMapper = mock(ImConversationMapper.class);
         ImMessageMapper messageMapper = mock(ImMessageMapper.class);
         RoamHangoutMapper hangoutMapper = mock(RoamHangoutMapper.class);
-        ImServiceImpl service = new ImServiceImpl();
+        ImServiceImpl service = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(service, "memberMapper", conversationMemberMapper);
         ReflectionTestUtils.setField(service, "conversationMapper", conversationMapper);
         ReflectionTestUtils.setField(service, "messageMapper", messageMapper);

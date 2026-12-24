@@ -20,6 +20,13 @@ public interface IImService
 
     Map<String, Object> listMessages(Long memberId, Long conversationId, Long cursorId, int size, Long afterId);
 
+    /**
+     * 12-19 #47：afterChangeId 非 null 时，另回 changes（该位置之后被编辑/撤回的消息的当前状态，不含原文）、
+     * nextChangeId、changesHasMore；为 null 时与五参版本完全相同。
+     */
+    Map<String, Object> listMessages(Long memberId, Long conversationId, Long cursorId, int size, Long afterId,
+                                     Long afterChangeId);
+
     /** 只读原发送收据，不重新发消息。 */
     ImMessage readSentMessage(Long memberId, Long conversationId, String clientMessageId);
 
@@ -28,6 +35,10 @@ public interface IImService
 
     ImMessage send(Long memberId, Long conversationId, Long targetMemberId, Integer msgType,
                    String content, String extraJson, String clientMessageId);
+
+    /** 一起玩的队伍一键短句:文本由 phrase 决定,走与 send 相同的发送路径,只免文本内容审核。 */
+    ImMessage sendCrewPhrase(Long memberId, Long conversationId, com.chengyinhub.business.domain.CrewPhrase phrase,
+                             String clientMessageId);
 
     /** 群功能共用的实时成员闸；会话索引行不能独立授权。 */
     void requireActiveGroupMembership(Long memberId, Long conversationId);

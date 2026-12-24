@@ -24,7 +24,7 @@ class ImRouteProjectionTest {
 
     @BeforeEach
     void setup() {
-        service = new ImServiceImpl();
+        service = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         messages = mock(ImMessageMapper.class); topics = mock(CmsTopicMapper.class);
         conversations = mock(ImConversationMapper.class); members = mock(ImConversationMemberMapper.class);
         ReflectionTestUtils.setField(service, "messageMapper", messages);

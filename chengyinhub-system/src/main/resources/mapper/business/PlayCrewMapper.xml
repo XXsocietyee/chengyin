@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 一起玩的队伍。owner_type=91 = PlayTeam.OWNER_TYPE_CREW;owner_id 固定为 -队长 id,不指向任何场次或主题。 -->
+<mapper namespace="com.chengyinhub.business.mapper.PlayCrewMapper">
+    <select id="lockActiveAccount" resultType="long" flushCache="true" useCache="false">
+        select id from ums_member where id=#{member} and status=1 and del_flag=0 for update
+    </select>
+    <select id="created" resultType="long" useCache="false" flushCache="true">
+        select team_id from play_crew where create_key=#{createKey}
+    </select>
+    <sql id="membership">
+        from play_team_member m
+        join play_team t on t.id=m.team_id and t.owner_type=91 and t.owner_id=-t.leader_member_id
+        join play_crew c on c.team_id=t.id
+        join play_team_member captain on captain.team_id=t.id and captain.member_id=t.leader_member_id
+            and captain.status=1 and captain.role=1
+        join ums_member u on u.id=m.member_id and u.status=1 and u.del_flag=0
+        join ums_member leader on leader.id=t.leader_member_id and leader.status=1 and leader.del_flag=0
+        where m.member_id=#{member} and m.status=1 and t.status in (0,1) and t.join_mode=1
+            and t.expire_time &gt; #{now}
+    </sql>
+    <select id="currentTeam" resultType="long" useCache="false" flushCache="true">
+        select t.id <include refid="membership"/> order by t.id limit 1
+    </select>
+    <select id="allowed" resultType="boolean" useCache="false" flushCache="true">
+        select exists(select 1 <include refid="membership"/> and t.id=#{team})
+    </select>
+    <select id="lookup" resultType="long" useCache="false" flushCache="true">
+        select team_id from play_crew where join_code=#{code}
+    </select>
+    <select id="leaderCode" resultType="string" useCache="false" flushCache="true">
+        select c.join_code from play_crew c
+        join play_team t on t.id=c.team_id and t.owner_type=91 and t.leader_member_id=#{member}
+        where c.team_id=#{team}
+    </select>
+    <!-- 自己的群会话编号(含自己隐藏过的),只用于回显与退出,不恢复会话、不读消息。 -->
+    <select id="conversation" resultType="long" useCache="false" flushCache="true">
+        select c.id from im_conversation c
+        join im_conversation_member m on m.conversation_id=c.id and m.member_id=#{member}
+        where c.type=4 and c.status=0 and c.biz_key=concat('team_', #{team})
+        limit 1
+    </select>
+    <!-- 一键短句:同一 requestId 是否已发过(本人账号行锁之后的已提交读,见 PlayCrewService.sendPhrase)。 -->
+    <select id="sentMessage" resultType="long" useCache="false" flushCache="true">
+        select id from im_message
+        where conversation_id=#{conversation} and sender_id=#{member} and client_message_id=#{clientMessageId}
+    </select>
+    <select id="sentAt" resultType="java.util.Date" useCache="false" flushCache="true">
+        select coalesce(visible_at, create_time) from im_message where id=#{message}
+    </select>
+    <!-- 一键短句限流:本人在所有队伍群里、最近 #{seconds} 秒发出的短句条数;phrase 非空时只数这一句且只数这个群。
+         只走 idx_member + uk_im_message_client(conversation_id, sender_id, …) 的前缀;时间用库时钟,与 visible_at 同源。 -->
+    <select id="recentPhrases" resultType="int" useCache="false" flushCache="true">
+        select count(*) from im_conversation_member cm
+        join im_conversation c on c.id=cm.conversation_id and c.type=4 and c.biz_key like 'team\_%'
+        join im_message msg on msg.conversation_id=cm.conversation_id and msg.sender_id=cm.member_id
+        where cm.member_id=#{member} and msg.msg_type=1
+            and msg.visible_at &gt; date_sub(now(6), interval #{seconds} second)
+            <choose>
+                <when test="marker != null">and cm.conversation_id=#{conversation} and msg.extra_json=#{marker}</when>
+                <otherwise>and msg.extra_json in
+                    <foreach collection="markers" item="each" open="(" separator="," close=")">#{each}</foreach>
+                </otherwise>
+            </choose>
+    </select>
+    <insert id="bind">
+        insert into play_crew(team_id,create_key,join_code)
+        select id, #{createKey}, #{code} from play_team
+        where id=#{team} and owner_type=91 and owner_id=-#{member} and leader_member_id=#{member}
+            and join_mode=1 and status=0
+    </insert>
+    <!-- ===== 公开队伍(play_crew_open)。说明见 docs/api/play-open-teams.md。 ===== -->
+    <select id="lockAccount" resultType="long" flushCache="true" useCache="false">
+        select id from ums_member where id=#{member} for update
+    </select>
+    <insert id="insertOpen">
+        insert into play_crew_open(team_id,scope_kind,scope_id,scope_city,is_open,updated_ms)
+        select id, #{kind}, #{id}, #{city}, #{open}, #{ms} from play_team where id=#{team} and owner_type=91
+    </insert>
+    <select id="openRow" resultType="com.chengyinhub.business.domain.PlayCrewOpen" useCache="false" flushCache="true">
+        select team_id as teamId, scope_kind as scopeKind, scope_id as scopeId, scope_city as scopeCity,
+               is_open as isOpen
+        from play_crew_open where team_id=#{team}
+    </select>
+    <update id="updateOpen">
+        update play_crew_open set is_open=#{open}, updated_ms=#{ms} where team_id=#{team}
+    </update>
+    <!-- 走 idx_play_crew_open_list(scope_kind, scope_id, scope_city, is_open, team_id)倒序。队「活着」的判据与 membership 相同。 -->
+    <select id="openTeams" resultType="com.chengyinhub.business.domain.PlayCrewOpen" useCache="false" flushCache="true">
+        select t.id as teamId, t.joined_count as joinedCount, o.scope_kind as scopeKind, o.scope_id as scopeId,
+               o.scope_city as scopeCity, o.is_open as isOpen
+        from play_crew_open o
+        join play_team t on t.id=o.team_id and t.owner_type=91 and t.owner_id=-t.leader_member_id and t.join_mode=1
+            and t.max_members=4 and t.expire_time &gt; #{now}
+            <choose>
+                <when test="listing">and t.status=0 and t.joined_count &lt; t.max_members</when>
+                <otherwise>and t.status in (0,1)</otherwise>
+            </choose>
+        join play_crew c on c.team_id=t.id
+        join play_team_member captain on captain.team_id=t.id and captain.member_id=t.leader_member_id
+            and captain.status=1 and captain.role=1
+        join ums_member leader on leader.id=t.leader_member_id and leader.status=1 and leader.del_flag=0
+            and (leader.deregister_status is null or leader.deregister_status='NORMAL')
+        where o.scope_kind=#{kind} and o.scope_id=#{id} and o.scope_city=#{city} and o.is_open=1
+        <if test="listing">
+            and not exists (select 1 from play_team_member v where v.team_id=t.id and v.member_id=#{viewer})
+            and not exists (select 1 from audit_task a where a.biz_type='TEAM' and a.biz_id=t.id and a.status in (0,3))
+        </if>
+        order by t.id desc
+        limit #{limit}
+    </select>
+    <select id="activeMembers" resultType="com.chengyinhub.business.domain.PlayTeamMember" useCache="false" flushCache="true">
+        select team_id as teamId, member_id as memberId, role from play_team_member
+        where status=1 and team_id in
+        <foreach item="team" collection="teams" open="(" separator="," close=")">#{team}</foreach>
+        order by team_id, role desc, id
+    </select>
+    <select id="everMemberIds" resultType="long" useCache="false" flushCache="true">
+        select member_id from play_team_member where team_id=#{team} order by id
+    </select>
+    <delete id="eraseLeader">
+        delete o from play_crew_open o
+        join play_team t on t.id=o.team_id and t.owner_type=91
+        where t.leader_member_id=#{member}
+    </delete>
+</mapper>

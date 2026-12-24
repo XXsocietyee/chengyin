@@ -282,3 +282,5 @@ chengyinhub-xcx/pages/playkit/components/xmas-wish/index.js 1  # 2026-12-13 收�
 chengyinhub-xcx/pages/playkit/utils/carol-items.js 1  # 2026-12-14 圣诞颂歌 /api/xmas-card/items|item|wishes|ending|pulse|wish 共用请求(carol-pick / carol-end):网络失败本函数提示一次,业务拒绝把原话交回调用方由其 toast(留一句)或不出那一行(读数 / 祝福 / 排程退避重试),关自动 toast 免双弹。
 chengyinhub-xcx/subpackageMember/components/cy/profile/index.js 2  # 2026-12-13 新人 1 元券 ① 状态读取 /api/coupon/newcomer:读不到就不出这张卡(不冒充「没有资格」),下次进页再读;② 领取 /api/coupon/newcomer/claim:业务拒绝与网络失败都由本组件 toast 并解除在途,关自动 toast 免双弹。
 chengyinhub-xcx/pages/topic/index/index.js 2  # 2026-12-13 结算页新人券自动填入 /api/coupon/newcomer + /claim:只是替玩家预填优惠码,失败时结算页照常(玩家可自己输码),报价与下单链路的错误提示不受影响。
+chengyinhub-xcx/subpackageB/pages/im/chat/index.js 2  # 2026-12-22 #46 _maybeLoadPermission：POST /api/im/dm/permission 与补对方 id 的 /api/im/conversations 只用来给陌生人首条收窄输入栏(仅文字/长度/收起「+」)；失败保持今天的输入栏，最终以 /send 的回答为准，弹 toast 只会把一次可选预检报成发送失败。viewGuard 淘汰换账号/离页回包。
+chengyinhub-xcx/subpackageB/pages/im/chat/index.js 2  # 2026-12-22 #46 消息请求接受/拒绝：失败由 _decideDmRequest 在原账号/会话可见时 app.tips 服务端原话并放开按钮可重试，NOT_FOUND/FORBIDDEN 再回读会话；关全局 toast 免双弹，viewGuard 淘汰迟到回包。

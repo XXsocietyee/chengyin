@@ -24,6 +24,7 @@ import com.chengyinhub.business.util.TopicEditWindow;
 /** Owns publication state and review orchestration; joins the original caller transaction. */
 @Service
 public class TopicPublicationService {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(TopicPublicationService.class);
     @Autowired
     private CmsTopicMapper cmsTopicMapper;
     @Autowired
@@ -653,6 +654,19 @@ public class TopicPublicationService {
 
 
     public void publishApprovedRouteSnapshot(Long topicId) {
+        publishApprovedRouteSnapshot(topicId, null);
+    }
+
+    /**
+     * 自由探索商家点位过审后的重编(ChapterMerchantNodeServiceImpl):QA-407 只因<b>本次过审</b>的站答不出来而拒绝;
+     * 路线上其他人的旧站照旧发布,只记一条告警日志(主题、节点、原因码,不记题目)。
+     */
+    public void publishApprovedMerchantStops(Long topicId, Collection<Long> approvedNodeIds) {
+        publishApprovedRouteSnapshot(topicId, approvedNodeIds == null ? Collections.<Long>emptySet()
+                : new LinkedHashSet<Long>(approvedNodeIds));
+    }
+
+    private void publishApprovedRouteSnapshot(Long topicId, Set<Long> approvedStopScope) {
         CmsTopic topic = cmsTopicMapper.selectCmsTopicByIdForUpdate(topicId);
         if (topic == null || !Integer.valueOf(1).equals(topic.getStatus())) {
             throw new IllegalStateException("主题尚未成功通过审核，拒绝推进路线发布快照");
@@ -661,7 +675,9 @@ public class TopicPublicationService {
         // Approval has already bound the declaration hash. Consume it; never derive new rows here.
         List<ThemeStateKey> declarations = com.chengyinhub.business.service.support.ThemeStateKeyDeclarationSnapshot.copy(topicId,
                 themeStateKeyService.listCurrentDeclarations(topicId));
-        publishValidatedRouteSnapshot(topic, declarations, null);
+        String snapshot = compileValidatedRouteSnapshot(topic, declarations);
+        if (persistRouteSnapshot(topicId, snapshot, new Date(), null, approvedStopScope) != 1)
+            throw new IllegalStateException("路线发布快照保存失败");
     }
 
     private String compileValidatedRouteSnapshot(CmsTopic topic, List<ThemeStateKey> declarations) {
@@ -717,6 +733,21 @@ public class TopicPublicationService {
      * 冻结图里已有地理或没有 themeConfig 时原串不变(理由见 {@link TopicContentGeography#decoratePublication})。
      */
     public int persistRouteSnapshot(Long topicId, String snapshot, Date publishedAt, String publishRequestId) {
+        return persistRouteSnapshot(topicId, snapshot, publishedAt, publishRequestId, null);
+    }
+
+    /** @param approvedStopScope null = 路线归属者发布,全站检查;非 null = 商家点位过审,只拒本次过审的站。 */
+    private int persistRouteSnapshot(Long topicId, String snapshot, Date publishedAt, String publishRequestId,
+                                     Set<Long> approvedStopScope) {
+        // QA-407:让路线公开的唯一写口;有一站问答谁都答不出来就整笔拒绝。已发布头与开局冻结不经过这里。
+        if (approvedStopScope == null) {
+            com.chengyinhub.business.service.support.AnswerableStopRule.assertAnswerable(snapshot);
+        } else {
+            for (com.chengyinhub.business.domain.vo.PublicationProblem other : com.chengyinhub.business.service.support
+                    .AnswerableStopRule.assertApprovedStopsAnswerable(snapshot, approvedStopScope))
+                LOG.warn("QA-407 商家点位过审照常发布，路线另有答不出来的站 topicId={} nodeId={} code={}",
+                        topicId, other.getNodeId(), other.getCode());
+        }
         // 主题行已被本事务的发布入口锁住,这里只做只读取属性;没有主题时按原串继续。
         String publishSnapshot = TopicContentGeography.decoratePublication(
                 snapshot, cmsTopicMapper.selectCmsTopicById(topicId));

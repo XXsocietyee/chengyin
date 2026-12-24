@@ -90,7 +90,7 @@ class ImConversationBatchReadMySqlIT
         members = session.getMapper(ImConversationMemberMapper.class);
         conversations = session.getMapper(ImConversationMapper.class);
         messages = session.getMapper(ImMessageMapper.class);
-        service = new ImServiceImpl();
+        service = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(service, "memberMapper", members);
         ReflectionTestUtils.setField(service, "conversationMapper", conversations);
         ReflectionTestUtils.setField(service, "messageMapper", messages);
@@ -230,7 +230,9 @@ class ImConversationBatchReadMySqlIT
             Map<String, Object> row = new HashMap<>();
             row.put("conversationId", conversation.getId()); row.put("type", conversation.getType());
             row.put("lastMsgType", latest == null ? null : latest.getMsgType());
-            row.put("lastMsgText", latest == null ? "" : latest.getMsgType() == ImMessage.MSG_IMAGE ? "[图片]" : latest.getContent());
+            // #445:撤回的最新消息只显示「[消息已撤回]」,不再露出原文
+            row.put("lastMsgText", latest == null ? "" : Integer.valueOf(ImMessage.STATUS_RECALLED).equals(latest.getStatus())
+                    ? ImServiceImpl.RECALLED_SUMMARY : latest.getMsgType() == ImMessage.MSG_IMAGE ? "[图片]" : latest.getContent());
             row.put("lastMsgAt", latest == null ? null : latest.getCreateTime());
             row.put("unread", membership.getUnreadCount());
             row.put("muted", membership.getMuted() == null ? 0 : membership.getMuted());
@@ -255,6 +257,7 @@ class ImConversationBatchReadMySqlIT
                 }
             }
             row.put("counterparty", cp);
+            row.put("dmRequest", null); // #445:列表每行都带 dmRequest;私信规则闸为替身(等同开关关)时为 null
             result.add(row);
         }
         result.sort((left, right) -> {

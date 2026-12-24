@@ -182,7 +182,7 @@ final class CommittedOfficialNoticeMySqlFixture implements AutoCloseable {
         sql = new SqlSessionTemplate(factory.getObject());
         mapper = sql.getMapper(CommittedOfficialNoticeWxMapper.class);
         imIntents = sql.getMapper(ImNotificationIntentMapper.class);
-        imTarget = spy(new ImServiceImpl());
+        imTarget = spy(new ImServiceImpl()); org.springframework.test.util.ReflectionTestUtils.setField(imTarget, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(imTarget, "notificationIntentMapper", imIntents);
         ReflectionTestUtils.setField(imTarget, "conversationMapper", sql.getMapper(ImConversationMapper.class));
         ReflectionTestUtils.setField(imTarget, "messageMapper", sql.getMapper(ImMessageMapper.class));
