@@ -35,7 +35,7 @@ Component({
         if (!this.data.on) return; this.paint(); this.tell('act', 'talk'); this.coming = this.k.now() + COME; this.come();
       });
     },
-    /* 它的图到了才开始：别的东西、话、手指圈不能先露，不然像自己飘着。最多等 COME */
+    /* 看得见它了才开始（多半是包里那张先到）：别的东西、话、手指圈不能先露，不然像自己飘着。最多等 COME */
     come() {
       if (!this.tell('seen') && this.k.now() < this.coming) { this.k.after(FRAME, () => this.come()); return; }
       this.coming = 0; this.ft = this.k.now(); const met = this.met; this.met = 1; this.tell('act', 'talk', 1900); this.road(1); this.busyTill = this.k.now() + 900; if (this.data.face === 'road' && !this.data.fin) this.say(met ? 'back' : 'hello');

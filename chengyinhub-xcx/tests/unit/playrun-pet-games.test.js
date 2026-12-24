@@ -122,25 +122,33 @@ for (const [name, from, to] of [['先没米数，后来量出 300 米', undefine
   });
 }
 
-// 它的图比别的都慢：它没到，别的什么都不露；图一直取不到，最多等 6 秒，照样能玩
-for (const [name, slow, from, to] of [['图要 3 秒', { ms: 3000 }, 3000, 3600], ['图取不到', { ms: 900, fail: true }, 900, 6600]]) {
-  test(`${name}：阿蓬没到之前不露东西、不说话，到了一起开始`, async () => {
-    const w = await enter({ thing: 'gramo', part: 'crank', play: 'turn' }, undefined, (u) => (/pets/.test(u) ? slow : { ms: 20 }));
-    const ground = w.pet().find((n) => n.tag === 'run-ground')[0];
-    assert.ok(ground);
+// 露出第一样东西、说第一句话的时候，它一定已经看得见；包里那张先顶着，所以网再慢也不用等
+const PACKED = /\/still\//;
+for (const [name, net, from, to] of [
+  ['网上的图要 3 秒', (u) => (PACKED.test(u) || !/pets/.test(u) ? { ms: 20 } : { ms: 3000 }), 0, 400],
+  ['网上的图取不到', (u) => (PACKED.test(u) || !/pets/.test(u) ? { ms: 20 } : { ms: 900, fail: true }), 0, 400],
+  ['包里那张也没有，网上的要 3 秒', (u) => (PACKED.test(u) ? { ms: 20, fail: true } : /pets/.test(u) ? { ms: 3000 } : { ms: 20 }), 2400, 3600],
+  ['一张都取不到', (u) => (/pets|still/.test(u) ? { ms: 900, fail: true } : { ms: 20 }), 300, 6600],
+]) {
+  test(`${name}：没看见它之前别的不露，之后一起开始`, async () => {
+    const w = await enter({ thing: 'gramo', part: 'crank', play: 'turn' }, undefined, net);
     const { self } = w.pet();
     const t0 = w.e.clock.now;
     let first = null;
+    let there = null;
     const { tell } = self;
     self.tell = function (n, ...a) {
-      if (first == null && (n === 'halo' || n === 'say' || (n === 'things' && a[0].length))) first = w.e.clock.now - t0;
+      if (first == null && (n === 'halo' || n === 'say' || (n === 'things' && a[0].length))) {
+        first = w.e.clock.now - t0;
+        there = tell.call(this, 'seen');
+      }
       return tell.call(this, n, ...a);
     };
-    await w.e.clock.wait(500);
-    assert.equal(first, null, '它还没到，别的先露了');
+    await w.e.clock.wait(10);
     assert.equal(w.cls('rm__top').length, 1, '回故事的那一排不能等');
-    await w.e.clock.wait(7000);
-    assert.ok(first > from - 600 && first < to, `第 ${first} 毫秒才开始`);
+    await w.e.clock.wait(7600);
+    assert.ok(there || first > 5500, '它还没到，别的先露了');
+    assert.ok(first >= from && first < to, `第 ${first} 毫秒才开始`);
     assert.ok(await w.until(() => w.cls('rm__held').length || w.cls('rm__part').length), '零件没出来');
     assert.deepEqual(w.e.errors.map((x) => x.stack || x), []);
   });

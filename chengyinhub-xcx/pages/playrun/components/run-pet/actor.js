@@ -5,12 +5,12 @@
    a.warm(['walk'])      接下来要用的图，有空位才先取
    a.rest()              不在场：什么都不画，只留 warm 的图
    const s = a.step()    每次画之前调一次，把 s 交给 painter.paint
-   s = { name, frame, flip, prev:{name,frame,flip}|null, mix:0..1 }；name 为 null 表示还没有任何图可画
+   s = { name, frame, flip, prev:{name,frame,flip}|null, mix:0..1 }；name 为 null 表示还没有任何图可画；一张都没到、包里那张在，就是 STILL
    a.key()               和上次一样就不用重画
    图最多两张：在放的一张，加上正要换过去的（或正在淡出的）一张。新图没到，旧动作接着放。
    一张都还没到的时候，最先要的那一张不扔：动作换得比图到得快，扔了重取就一直看不见它。
    sheets 不传时当作所有图都在（测试用）。clock 返回毫秒，页面隐藏时应当停住。 */
-const { CLIP, FADE, frameAt } = require('./clips.js');
+const { CLIP, FADE, frameAt, STILL, EYES } = require('./clips.js');
 const KEEP = 2, SOON = 40;
 
 function createActor(opt) {
@@ -42,11 +42,12 @@ function createActor(opt) {
     const come = first && sheets && !sheets.ready(target) && sheets.ready(first.name); if (come) { target = first.name; flip = first.flip; }
     if (target && !prev && (!cur || cur.name !== target || cur.flip !== flip) && (!sheets || sheets.ready(target))) {
       if (cur && !reduced && fade) prev = { name: cur.name, frame: last.frame, flip: cur.flip };
-      cur = { name: target, flip }; t0 = fade0 = now - asked < SOON ? asked : now;
+      const bare = !cur && last.name === STILL; if (bare && target !== 'idle' && !reduced && fade) prev = { name: STILL, frame: 0, flip: last.flip };
+      cur = { name: target, flip }; t0 = fade0 = !bare && now - asked < SOON ? asked : now; if (bare && target === 'idle') t0 -= (EYES + .01) * 1000 / CLIP.idle.fps;
     }
-    if (sheets) sheets.keep([cur && cur.name, prev && prev.name, !cur && first && first.name, target].concat(warm).filter((n, i, l) => n && l.indexOf(n) === i).slice(0, KEEP));
+    if (sheets) sheets.keep([cur && cur.name, prev && prev.name !== STILL && prev.name, !cur && first && first.name, target].concat(warm).filter((n, i, l) => n && l.indexOf(n) === i).slice(0, KEEP));
     mix = prev ? Math.min(1, Math.max(0, (now - fade0) / fade)) : 1;
-    last = cur ? { name: cur.name, frame: frameNow(now), flip: cur.flip, prev, mix } : { name: null, frame: 0, flip: false, prev: null, mix: 1 };
+    last = cur ? { name: cur.name, frame: frameNow(now), flip: cur.flip, prev, mix } : want && sheets && sheets.still && sheets.still() ? { name: STILL, frame: 0, flip: wantFlip, prev: null, mix: 1 } : { name: null, frame: 0, flip: false, prev: null, mix: 1 };
     return last;
   }
   let last = { name: null, frame: 0, flip: false, prev: null, mix: 1 };
