@@ -7,7 +7,10 @@
 const { petArt } = require('../../skins/assets-manifest.js');
 const { idOf } = require('./pets.js');
 const DIR = 'dice-pet', QUIET = 4000, TRIES = 3, PAUSE = 500, LANES = 2;
-const LIST = { open: [['idle', 'stage'], ['talk', 'stage'], ['poke', 'stage'], ['idle', 'small']], story: [['cheer', 'stage'], ['sniff', 'stage'], ['walk', 'stage'], ['walkr', 'stage']] };
+const LIST = {   // 先后就是先用到的先下。开局那几张是掷骰一趟真用到的，和掷骰组对过
+  open: ['idle', 'talk', 'poke', 'sniff', 'walk', 'walkr', 'walkf', 'cheer', 'sad'].map(a => [a, 'stage']).concat([['idle', 'small']]),
+  story: [['talk', 'small'], ['walk', 'small'], ['walkb', 'stage'], ['walks', 'stage'], ['walkq', 'stage'], ['sleep', 'stage']]
+};
 
 function createStore(api, clock) {
   const { setTimeout: later, clearTimeout: stop } = clock || { setTimeout, clearTimeout }, wait = ms => new Promise(r => later(r, ms));
