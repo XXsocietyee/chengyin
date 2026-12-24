@@ -88,8 +88,12 @@
 /* 星尘、城市:底下垫掷骰那一屏的远景,比屏大一圈,跟着镜头挪;压暗到线和站号最清楚 */
 .m3__far { position:absolute; left:-10%; top:-5%; width:120%; height:122%; }
 /* 城市的灯都在图的下半截:摆到屏中间,下面接湿路上的倒影 */
-.look-cyber .m3__up, .look-cyber .m3__down { height:50%; }
-.look-cyber .m3__down { top:50%; transform:scaleY(-1); opacity:.6; }
+.look-cyber .m3__up { height:50%; }
+.m3__low { position:absolute; left:0; top:50%; margin-top:-2px; width:100%; height:50%; overflow:hidden; } /* ds-ok 压住上半两像素、里面再往上两像素:半个像素的边不露在接缝上 */
+.m3__low .m3__img { top:-2px; }
+/* 接缝那一小截和上面对得上,往下换成左右错开、拉长、压暗、糊一点的那张 */
+.m3__down { transform:scaleY(-1); -webkit-mask-image:linear-gradient(transparent 80%, #000 100%); mask-image:linear-gradient(transparent 80%, #000 100%); } /* ds-ok 遮罩只取 alpha */
+.m3__low .m3__wet { width:160%; transform-origin:50% 0; transform:translateY(135%) scaleY(-1.35); filter:blur(5px); opacity:.5; }
 .m3__dim { position:absolute; left:0; top:0; width:100%; height:100%; background:#000000; } /* ds-ok 压暗 */
 .is-dice.is-draw.look-stardust .m3__haze, .is-dice.is-draw.look-cyber .m3__haze { background:linear-gradient(rgba(0,0,0,.6) 0, rgba(0,0,0,0) 38%); } /* ds-ok */
 /* 开了掷骰:「我」站在线头上(碰到牌子往上抬多少由 beside.js 给),旗杆脚插在线头上,「起点」「终点」挑空的一侧 */
