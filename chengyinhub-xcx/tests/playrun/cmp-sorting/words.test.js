@@ -38,8 +38,12 @@ test('字号 19、多行行距 21：390 宽 2～6 个字都是', () => {
   all.forEach(([k, , L]) => { if (!/^390.*(名字 [2-6] 个字|长短不一)/.test(k)) return; n += 1; A.equal(L.nm.px, 19, k); A.match(L.nm.hf, /^600 19px /, k); if (L.hs === 15) A.equal(L.nm.pitch, 21, k); });
   A.ok(n > 50);
 });
-test('320 宽 2～5 个字也是 19；6 个字缩到一行放得下，不折行', () => {
-  all.forEach(([k, , L]) => { if (/^320.*名字 [2-5] 个字/.test(k)) A.equal(L.nm.px, 19, k); if (/^320.*名字 6 个字/.test(k)) { A.ok(L.nm.px >= 16, `${k} ${L.nm.px}`); A.ok(L.nm.hl.every((h, i) => h.L.length === (i ? L.nm.hl[1].L.length : 1)), k); } });
+test('320 宽：离线够远就是 19，近了缩，最小还是原来的 15；不折行', () => {
+  const at = (n, face) => sheet({ measure, W: 320, face, names: [NAMES[n - 2], NAMES[n - 2]], items: ITEMS.slice(0, 4).map((label, i) => ({ id: `i${i}`, label })), top: 170, bot: 660, fold: 690 }).nm;
+  A.deepEqual([2, 3, 4, 5, 6].map((n) => at(n, 'x').px), [19, 19, 19, 16.5, 15]);
+  const paper = [2, 3, 4, 5, 6].map((n) => at(n, 'CyWenKai').px);
+  A.equal(paper[0], 19); A.ok(paper[1] >= 17); A.deepEqual(paper.slice(2), [15, 15, 15]);
+  [2, 3, 4, 5, 6].forEach((n) => at(n, 'x').hl.forEach((h) => A.equal(h.L.length, 1)));
 });
 test('最后一行停在原来的位置，行数不多', () => all.forEach(([k, , L]) => {
   A.ok(Math.abs(last(L) - (19 + (tall(L) - 0.5) * L.hs * 1.4)) < 0.01, k);
