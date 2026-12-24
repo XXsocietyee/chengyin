@@ -60,7 +60,7 @@ function Mat(st, o) {
         if (bare) { c = ink; a = Math.max(t, hole ? 0.1 : 0.05 * R); t = 0; }
         if (Math.abs(me.v[i]) < 2.5) { c = me.W > 0 ? gold : ink; a = Math.max(a, 0.6); t = 0; }
         for (let k = 0; k < 3; k++) d[j + k] = mix(c[k], ink[k], t);
-        d[j + 3] = 255 * a * me.I;
+        d[j + 3] = 255 * a * me.I * me.dk;
       }
     }
     img.ctx.putImageData(im, 0, 0);

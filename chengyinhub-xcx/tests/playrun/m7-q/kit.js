@@ -31,7 +31,7 @@ async function open(o) {
   o = Object.assign({ dice: false, topic: o && o.dice ? 1 : 9, kinds: ['choice'] }, o)
   const s = server(o), body = (d) => {
     if (!o.dice) d.routeState.sessionId = '71'; if (o.body) o.body(d)
-    d.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node') b.locationRequired = false }))
+    if (!o.placed) d.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node') b.locationRequired = false }))   // placed：真路线那样，站要走到，不是故事里的玩法
     d.nodes.forEach((n, i) => { const c = {}; [].concat(o.kinds[i % o.kinds.length]).forEach((k) => { c[KINDS[k] ? KINDS[k].seg : k] = { enabled: true } }); n.advancedConfigJson = JSON.stringify(c); if (o.question) n.question = o.question })
   }
   const w = await base.open(Object.assign({}, o, { body, serve: s.serve })), page = w.page, shell = { c: null }
@@ -50,8 +50,10 @@ async function open(o) {
   const set = page.setData; let deep = 0, again = false
   page.setData = (p, cb) => { if (p.r5Verdict && p.r5Verdict.show) w.verdicts.push(p.r5Verdict); set(p, cb); again = true; if (deep) return; deep = 1; let n = 0; while (again && n++ < 50) { again = false; w.game.sync(); draw() } deep = 0 }
   // 到站：服务器收下，回执照现有的样子交给页面
-  page.arrive = (nodeId) => { const n = Number(nodeId) - 9000; w.arrived = (w.arrived || []).concat(n); if (o.dice) w.call('GET', '/dev/stop', { topicId: o.topic, stop: n, kind: [].concat(o.kinds[(n - 1) % o.kinds.length])[0] }); w.done.add(n)
-    const st = (i) => (w.done.has(i) ? 'COMPLETED' : 'PLAYABLE'), next = [1, 2, 3, 4, 5, 6, 7, 8].find((i) => !w.done.has(i)); setImmediate(() => page.onComplete(nodeId, { nodeId, done: w.done.size, firstTime: true, completionMode: 'SOLVED', routeState: { routeMode: 'LINEAR', status: next ? 'ACTIVE' : 'COMPLETED', sessionId: page._routeState.sessionId, version: w.done.size + 1, currentNodeId: next ? 9000 + next : null, recommendedNodeId: next ? 9000 + next : null, nodeStates: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((i) => [9000 + i, st(i)])), thoughts: [], opening: null } })) }
+  w.receive = (nodeId) => { const n = Number(nodeId) - 9000; w.arrived = (w.arrived || []).concat(n); if (o.dice) w.call('GET', '/dev/stop', { topicId: o.topic, stop: n, kind: [].concat(o.kinds[(n - 1) % o.kinds.length])[0] }); w.done.add(n)
+    const st = (i) => (w.done.has(i) ? 'COMPLETED' : 'PLAYABLE'), next = [1, 2, 3, 4, 5, 6, 7, 8].find((i) => !w.done.has(i)); return { nodeId, done: w.done.size, firstTime: true, completionMode: 'SOLVED', routeState: { routeMode: 'LINEAR', status: next ? 'ACTIVE' : 'COMPLETED', sessionId: page._routeState.sessionId, version: w.done.size + 1, currentNodeId: next ? 9000 + next : null, recommendedNodeId: next ? 9000 + next : null, nodeStates: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((i) => [9000 + i, st(i)])), thoughts: [], opening: null } } }
+  // 和 index.js 的 arrive 一样：判对那一刻先交的，回话交给页面收着，点了「继续」才办
+  page.arrive = (nodeId) => { const back = w.receive(nodeId); setImmediate(() => Promise.resolve(page._quizSent === String(nodeId) ? page._quizTook({ code: 200, data: back }) : { code: 200 }).then((r) => { if (r.code === 200) page.onComplete(nodeId, back) })) }
   Object.defineProperties(w, Object.getOwnPropertyDescriptors({
     /** 正开着的那个外壳：页面根上的，或者总控里的 */
     get shell() { return shell.c && shell.c.live && shell.c.data.on ? shell.c : w.stage.c && w.stage.c.kids['q-shell'] || null }, get root() { return shell.c },
@@ -64,7 +66,7 @@ async function open(o) {
     /** 掷骰的局里走到故事能读：开局、分点 */
     async opening() {
       await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '开局掷出'); if (!w.run.start.final) await w.tap('run-duel', 1)
-      await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事')
+      await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.until(() => w.scene === 'story' || w.stage.c.data.d['run-points'], '分完'); if (w.scene !== 'story') await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事')
     },
     /** 交这几份，每份等判完。做错的等回到能动，做对的等演完 */
     async give(kind, ok) {

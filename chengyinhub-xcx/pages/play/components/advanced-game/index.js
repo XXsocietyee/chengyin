@@ -40,6 +40,7 @@ Component({
   properties: {
     show: { type: Boolean, value: false },
     hidePanel: { type: Boolean, value: false },
+    mute: { type: Boolean, value: false },   // 新题面开着：出错、断网都由它自己说，这张面板连遮罩都不出（hidePanel 挡不住出错和断网）
     // proto/sheetsA-r8:站点卡按外观换皮(与工具卡 / 背包同一套材质),不再是一张纯黑卡
     look: { type: String, value: '' },
     node: { type: Object, value: null },
@@ -181,6 +182,16 @@ Component({
       promise.catch(() => {});
       this._prefetch = { key, at: Date.now(), promise };
       return true;
+    },
+    /** 重进时问一句:这一站在服务器上做到哪了。只给开过的站用(开局幂等,不会重新起表);上次交的还没确认过的,只读原来那一局。问不到 = null */
+    peek(node) {
+      const s = this.sessionRequestContext();
+      let old = null;
+      try { old = wx.getStorageSync('advanced-original:' + [s.memberId, s.topicId, s.activityId, String(node.nodeId)].join(':')); } catch (_) { return Promise.resolve(null); }
+      const sessionId = old && old.state && old.state.sessionId;
+      return (sessionId ? this.request('/api/play/advanced/state', 'GET', { sessionId })
+        : this.request('/api/play/advanced/start', 'POST', Object.assign({ activityId: integer(this.data.activityId || 0), topicId: integer(this.data.topicId || 0), nodeId: integer(node.nodeId || 0) }, clientCapabilities.declaration())))
+        .then(res => (isOk(res) ? res.data : null), () => null);
     },
     /** 取走本站的预发结果(只用一次):只接成功的回包;失败 / 过期 / 不是这一站 = null,start() 照原样自己请求(含原来的一次安静重试)。 */
     takePrefetch(node) {
@@ -494,7 +505,7 @@ Component({
         // c1-P1-4:到期不再静默收起横幅 —— 说一句为什么能重新作答了。
         const wasUnknown = !!this.data.unknown;
         this.expireLocalLock();
-        if (wasUnknown) toast('上次的答案仍未确认，可重新作答');
+        if (wasUnknown && !this.data.mute) toast('上次的答案仍未确认，可重新作答');
       }, left);
       if (this._lockTimer && typeof this._lockTimer.unref === 'function') this._lockTimer.unref();
     },

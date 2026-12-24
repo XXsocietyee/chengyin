@@ -19,7 +19,7 @@ module.exports = async function walk(t, kind, dice) {
   }
   await w.give(kind, true); await w.go()
   assert.equal(acts() - n0, step ? 1 : 2, '交题次数不对')
-  await w.until(() => !w.page.data.quiz.veil, '故事回来'); await w.until(() => w.done.has(1), '这一站走完'); await w.at(2)
+  await w.until(() => !w.page.data.quiz.veil, '故事回来'); await w.until(() => w.done.has(1) && w.page.data.nodes[0].done, '这一站走完'); await w.at(2)
   assert.equal(w.kit.kit, null); assert.deepEqual(w.verdicts, [], '弹了旧的判定框'); assert.equal(w.page.data.dice.on, dice)
   if (dice) await w.until(() => w.scene === 'story' && w.run.road.now === 2, '骰子那边也走到第二站')
   await w.start(2); assert.equal(w.page._quizNow.nodeId, '9002')

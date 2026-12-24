@@ -1,5 +1,6 @@
 .qs{position:absolute;left:0;top:0;right:0;bottom:0;z-index:28;overflow:hidden;color:var(--pr-ink)}
 .qs__veil{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--qs-veil);transition:opacity .4s}
+.qs__veil.is-thin{opacity:0;transition:none}
 .qs__kid{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;transition:transform .25s}
 .qs.is-push .qs__kid{transform:translateY(var(--qs-push)) scale(var(--qs-zoom));transform-origin:50% var(--qs-from)}
 .qs__q{position:absolute;z-index:2;box-sizing:border-box;pointer-events:none;transition:opacity .3s .2s} /* 题面不收手势，从上面划过去照样算；只有放不下的长题面能滚 */
@@ -48,6 +49,7 @@
 .qs__go.is-in,.qs__go.is-now{opacity:1}
 /* 给宠物让位：外框不动、裁边，底往左挪一截，字挪一半，看着就是右边收进来 */
 .qs__go.is-next{overflow:hidden;background:none}
+.qs__go.is-next.is-soon{transition-delay:.87s} /* 开着掷骰的：量完回复才铺，晚一拍，从这里找回来 */
 .qs__slab{position:absolute;left:-60%;right:0;top:0;bottom:0;border-radius:26px;background:var(--qs-k)} /* ds-ok 圆角同上 */
 .qs__word{position:relative}
 .qs__slab,.qs__word{transition:transform .45s var(--cy-ease-slab)}
@@ -61,9 +63,21 @@
 .qs.is-read .qs__kid{opacity:0;pointer-events:none}
 .qs.is-over .qs__kid{opacity:.28;transition:opacity .4s} /* 时间到、次数用完：题板还在原处，压暗，不接手指 */
 .qs.is-fly .qs__kid,.qs.is-fly .qs__r,.qs.is-fly .qs__go,.qs.is-fly .qs__veil{opacity:0;pointer-events:none;transition:opacity .25s}
+.qs.is-fly .qs__back{opacity:0;pointer-events:none;transition:opacity .2s} /* 故事页自己的返回按钮已经在底下同一处 */
 .qs.is-leave .qs__kid,.qs.is-leave .qs__q,.qs.is-leave .qs__m,.qs.is-leave .qs__hint,.qs.is-leave .qs__time,.qs.is-leave .qs__back,.qs.is-leave .qs__r,.qs.is-leave .qs__go,.qs.is-leave .qs__img{opacity:0;pointer-events:none;transition:opacity .16s} /* 回故事：题先让开，字倒着收回去 */
 .qs.is-leave{pointer-events:none}
 .qs.is-leave .qs__veil{opacity:0;transition:opacity .34s .24s}
 .qs__img.is-lost{opacity:0;transition:opacity .25s}
 .qs.is-still .qs__kid,.qs.is-still .qs__img,.qs.is-still .qs__pic,.qs.is-still .qs__p,.qs.is-still .qs__go,.qs.is-still .qs__slab,.qs.is-still .qs__word,.qs.is-still .qs__veil,.qs.is-still .qs__q,.qs.is-still .qs__hint,.qs.is-still .qs__time{transition:none}
 .qs__tip.is-in.is-press,.qs__back.is-press,.qs__hint.is-press,.qs__retry.is-press,.qs__go.is-in.is-press,.qs__go.is-now.is-press{opacity:.6;transition:opacity .08s}
+
+/* 开着掷骰的：等服务器的按钮停在按下的样子，0.6 秒以后慢慢明暗；等着时又点，暗一下再回来。都不挪位置 */
+.qs__wait.is-calm .qs__dot.is-on{transform:none}
+.qs__retry.is-top{position:absolute;left:116px;margin-top:1px;padding:0 12px;z-index:4} /* 和返回、提示同一行：题里哪一处都不压 */
+.qs__go.is-in.is-wait,.qs__go.is-now.is-wait,.qs__retry.is-wait,.qs__hint.is-wait{opacity:.6;transition:opacity .8s ease-in-out}
+.qs.is-low .qs__go.is-in.is-wait,.qs.is-low .qs__go.is-now.is-wait,.qs.is-low .qs__retry.is-wait,.qs.is-low .qs__hint.is-wait{opacity:.32}
+.qs.is-still .qs__go.is-wait,.qs.is-still .qs__hint.is-wait,.qs.is-hush .qs__kid{transition:opacity .8s ease-in-out}
+.qs.is-hush.is-low .qs__kid{opacity:.72}
+.qs.is-nod-down .qs__kid,.qs.is-nod-down .qs__go.is-in.is-wait,.qs.is-nod-down .qs__go.is-now.is-wait,.qs.is-nod-down .qs__retry.is-wait,.qs.is-nod-down .qs__hint.is-wait{opacity:.5;transition:opacity .06s}
+.qs.is-nod-up .qs__kid{transition:opacity .22s}
+.qs.is-nod-soft .qs__kid{opacity:.84}

@@ -17,7 +17,7 @@ async function opening(w, held) {
 }
 const kid = (w, n) => w.stage.c.kids[n], spy = (c, log) => { for (const n of ['act', 'say', 'enter', 'tuck']) { const f = c[n]; c[n] = (...a) => { log.push([n, ...a]); return f.apply(c, a) } } }
 /** 这一屏真的画出来的节点（只看故事页自己的 wxml） */
-const drawn = (src, data) => { const out = []; W.walk(W.expand(W.parse(src), { ...data, plim: { head: (l) => l, end: () => true }, img: { one: (x) => x, fit: (x) => x }, lk: { rows: () => [] }, hud: { topBanner: () => '' }, helpHere: { on: () => false }, slines: {}, pfall: {}, ring: { svg: () => '' } }), (n) => { if (n.text != null) { out.push(n.text); return } const at = {}; for (const k in n.at) { const v = typeof n.at[k] === 'string' ? n.at[k].replace(/\s+/g, ' ').trim() : n.at[k]; if (v !== '' && v != null) at[k] = v } out.push(n.tag + JSON.stringify(at)) }); return out }
+const drawn = (src, data) => { const out = []; W.walk(W.expand(W.parse(src), { ...data, plim: { head: (l) => l, end: () => true, go: () => false }, img: { one: (x) => x, fit: (x) => x }, lk: { rows: () => [] }, hud: { topBanner: () => '' }, helpHere: { on: () => false }, slines: {}, pfall: {}, ring: { svg: () => '' } }), (n) => { if (n.text != null) { out.push(n.text); return } const at = {}; for (const k in n.at) { const v = typeof n.at[k] === 'string' ? n.at[k].replace(/\s+/g, ' ').trim() : n.at[k]; if (v !== '' && v != null) at[k] = v } out.push(n.tag + JSON.stringify(at)) }); return out }
 const find = (data, re) => drawn(page, data).filter((s) => re.test(s))
 
 test('没开掷骰：节点、样式、字一个不多一个不少，不取分包、不发请求', async (t) => {

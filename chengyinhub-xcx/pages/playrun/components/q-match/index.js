@@ -68,7 +68,7 @@ Component({
           st, clock: this.clk, look, pal, dice, reduced, step: q.step, W: a.w, H: a.bottom - top, left: q.left.map((x) => x.label), right: q.right.map((x) => x.label),
           answer: (p) => { this.say('在等结果'); this.triggerEvent('answer', { answer: { pairs: p.map(([k, i]) => [q.left[k].id, q.right[i].id]) } }); },
           settle: (d) => this.settled(d),
-          feel: (name) => this.fireFeel(name),
+          feel: (name) => { if (name === 'wrong' && this.r) this.triggerEvent('feel', { name, box: { low: this.top + this.r.low() } }); else this.fireFeel(name); },   // 「错」带上题画到多低：减弱动态的宠物这一刻就来，不等那句话
           busy: (on) => { if (this.on) this.triggerEvent('busy', { on }); },
           count: (n) => { this.say(`连上 ${n} 对`); this.triggerEvent('step', { n, total: q.left.length }); },
           moved: () => this.names(),
@@ -85,7 +85,7 @@ Component({
       this.names();
     },
     close() {
-      this.key = '';
+      this.key = ''; this.held = this.late = false; this.word = null;
       if (this.r) { this.r.m.cancel(); this.r.free(); }
       if (this.clk) { this.clk.stop(); this.tick.free(); }
       if (this.st) this.st.free(!this.on);
@@ -98,6 +98,7 @@ Component({
     },
     names() {
       if (!this.on || !this.r) return;
+      if (this.held) { this.late = true; return; }                // 手还拖着：读屏的按钮和那句话等放下再换
       const { left, right } = this.data.data;
       const { m } = this.r;
       const b = this.r.boxes();
@@ -160,13 +161,14 @@ Component({
     },
     // 没做完就关：条挪到哪、哪几条先放上了。已经交上去的服务器记着，不带
     save() { if (!this.r) return null; const k = this.r.m.kept(); return { slots: k.slots, wait: k.wait.filter((x) => !x[2]) }; },
-    say(live) { if (this.on) this.setData({ live }); },
+    say(live) { if (this.on && this.held) this.word = live; else if (this.on) this.setData({ live }); },
+    free() { this.held = false; if (this.late) { this.late = false; this.names(); } if (this.word != null) { this.setData({ live: this.word }); this.word = null; } },
 
     at(t) { return [t.clientX, t.clientY - this.top - this.r.y]; },
-    onDown(e) { const t = e.changedTouches[0]; if (this.r) this.r.m.down(t.identifier, this.at(t)); },
+    onDown(e) { const t = e.changedTouches[0]; this.held = !!this.r; return !!this.r && !!this.r.m.down(t.identifier, this.at(t)); },
     onMove(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.move(t.identifier, this.at(t))); },
-    onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); },
-    onCancel() { if (this.r) this.r.m.cancel(); },
+    onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); this.free(); },
+    onCancel() { if (this.r) this.r.m.cancel(); this.free(); },
     onKey(e) { const { left, i } = e.currentTarget.dataset; if (this.r) this.r.m[left ? 'tapLeft' : 'tap'](Number(i)); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel']),
 });
