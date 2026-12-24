@@ -25,14 +25,13 @@
   left: var(--cy-space-3);
   bottom: -32rpx;  /* ds-ok: 压边界的负偏移,按稿 */
 }
+.ident-img, .game-answer { border-radius: var(--cy-radius-md); background: var(--cy-bg-subtle); }
 .ident-img {
   width: 128rpx;
   height: 128rpx;
-  border-radius: var(--cy-radius-md);
   border: 4rpx solid var(--cy-bg-page);
   box-shadow: 0 8rpx 28rpx rgba(0, 0, 0, 0.15);  /* ds-ok: 投影按稿 */
   display: block;
-  background: var(--cy-bg-subtle);
 }
 
 /* ===== 标题 / 时间 / 标签 ===== */
@@ -45,12 +44,11 @@
 
 /* ===== 未通过:驳回原因告示条 =====
    软底只做底,正文仍用 text-title —— 同色系软底配同色文字会把对比度吃掉。 */
+.reject-title, .todo-text { font-size: var(--cy-font-label); color: var(--cy-danger); }
 .reject-title {
-  font-size: var(--cy-font-label);
   font-weight: 700;
-  color: var(--cy-danger);
 }
-.reject-text {
+.reject-text, .prep-text {
   margin-top: var(--cy-space-1);
   font-size: var(--cy-font-body);
   color: var(--cy-text-title);
@@ -82,11 +80,16 @@
   flex-direction: column;
   gap: var(--cy-space-2);
 }
-.checkin-hint {
+.checkin-hint,
+.cs-count,
+.pg-time,
+.cs-sub,
+.cs-story-more,
+.my-stations__hint {
   font-size: var(--cy-font-caption);
   color: var(--cy-text-secondary);
 }
-.checkin-btns {
+.checkin-btns, .game-answer-row {
   display: flex;
   align-items: center;
   gap: var(--cy-space-2);
@@ -147,7 +150,7 @@
   font-size: var(--cy-font-label);
 }
 .fact-tail-k { color: var(--cy-text-secondary); }
-.fact-tail-v { color: var(--cy-text-title); font-weight: 600; }
+.fact-tail-v, .cs-mine-v { color: var(--cy-text-title); font-weight: 600; }
 .fact-tail-sep { color: var(--cy-border-line); margin: 0 var(--cy-space-1-5); }
 
 /* ===== 这一站玩什么 ===== */
@@ -158,11 +161,13 @@
   color: var(--cy-text-placeholder);
 }
 .game-text { flex: 1; min-width: 0; }
-.game-name {
+.game-name, .cs-mine-t, .cs-story-name {
   display: block;
   font-size: var(--cy-font-body);
-  font-weight: 600;
   color: var(--cy-text-title);
+  font-weight: 600;
+}
+.game-name {
   line-height: var(--cy-leading-normal);
 }
 .game-chips {
@@ -171,22 +176,22 @@
   gap: var(--cy-space-1);
   margin-top: var(--cy-space-1-5);
 }
+.game-verify, .prep-label, .game-answer-q { display: block; font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
 .game-verify {
-  display: block;
   margin-top: var(--cy-space-1-5);
-  font-size: var(--cy-font-label);
-  color: var(--cy-text-secondary);
 }
 
 /* 玩家能拿到:贴在玩法卡里的浅底条 */
-.reward-medal {
-  width: 80rpx;
-  height: 80rpx;
-  flex: none;
-  border-radius: 50%;
+.reward-medal, .creator-ico {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: none;
+  border-radius: 50%;
+}
+.reward-medal {
+  width: 80rpx;
+  height: 80rpx;
   font-size: 40rpx;  /* ds-ok: emoji 兜底字号 */
   background: linear-gradient(135deg, #fef3c7 0%, #fcd34d 100%);  /* ds-ok: 勋章金色装饰渐变,非语义色 */
 }
@@ -221,12 +226,7 @@
 .creator-ico {
   width: 76rpx;
   height: 76rpx;
-  flex: none;
-  border-radius: 50%;
   background: var(--cy-info);
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 .creator-ico-img { width: 36rpx; height: 36rpx; }
 .creator-text { flex: 1; min-width: 0; }
@@ -249,25 +249,18 @@
 /* ===== 接下来:虚线时间轴 ===== */
 
 /* ===== 开场前要准备 ===== */
-.prep-label {
-  display: block;
-  font-size: var(--cy-font-label);
-  color: var(--cy-text-secondary);
-}
 .prep-text {
   display: block;
-  margin-top: var(--cy-space-1);
-  font-size: var(--cy-font-body);
-  color: var(--cy-text-title);
-  line-height: var(--cy-leading-normal);
 }
 /* 稿 88:3956 的「确认玩家报名名单」暂时只做提示(2026-09-10 用户定):
    一句话,不带勾选框 —— 上面那三个勾都是按字段算出来的,这一条没有字段可算。 */
-.prep-hint {
+.prep-hint, .cs-mine-f {
+  font-size: var(--cy-font-caption);
   margin-top: var(--cy-space-2-5);
   padding-top: var(--cy-space-2-5);
   border-top: 1rpx solid var(--cy-border-card);
-  font-size: var(--cy-font-caption);
+}
+.prep-hint {
   color: var(--cy-text-secondary);
   line-height: var(--cy-leading-normal);
 }
@@ -286,10 +279,6 @@
   border-color: var(--cy-text-title);
 }
 .todo-check { width: 20rpx; height: 20rpx; }
-.todo-text {
-  font-size: var(--cy-font-label);
-  color: var(--cy-danger);
-}
 .todo-text--done {
   color: var(--cy-text-placeholder);
   text-decoration: line-through;
@@ -376,41 +365,29 @@
 .game-answer {
   margin-top: var(--cy-space-3);
   padding: var(--cy-space-3);
-  border-radius: var(--cy-radius-md);
-  background: var(--cy-bg-subtle);
 }
 .game-answer-q {
-  display: block;
   margin-bottom: var(--cy-space-1-5);
-  font-size: var(--cy-font-label);
-  color: var(--cy-text-secondary);
-}
-.game-answer-row {
-  display: flex;
-  align-items: center;
-  gap: var(--cy-space-2);
 }
 .game-answer-label {
   flex: none;
   font-size: var(--cy-font-label);
   color: var(--cy-text-placeholder);
 }
+.game-answer-v, .contact-host { font-size: var(--cy-font-body); color: var(--cy-text-title); font-weight: 600; }
 .game-answer-v {
   flex: 1;
-  font-size: var(--cy-font-body);
-  font-weight: 600;
-  color: var(--cy-text-title);
 }
 
 /* 承接多站切换条。用 DS token,不硬编码颜色/间距(ds-hardcode-gate 会判红) */
 .my-stations { padding: var(--cy-space-3) var(--cy-page-x) 0; }
-.my-stations__hint { font-size: var(--cy-font-caption); color: var(--cy-text-secondary); margin-bottom: var(--cy-space-2); }
+.my-stations__hint { margin-bottom: var(--cy-space-2); }
 .my-stations__bar { white-space: nowrap; }
+.my-stations__item, .cs-node-mine, .pg-tag { font-size: var(--cy-font-caption); color: var(--cy-text-secondary); border-radius: var(--cy-radius-pill); }
 .my-stations__item {
   display: inline-block; padding: var(--cy-space-2) var(--cy-space-3);
-  margin-right: var(--cy-space-2); border-radius: var(--cy-radius-pill);
-  background: var(--cy-bg-subtle); color: var(--cy-text-secondary);
-  font-size: var(--cy-font-caption);
+  margin-right: var(--cy-space-2);
+  background: var(--cy-bg-subtle);
 }
 .my-stations__item--on { background: var(--cy-btn-solid-bg); color: var(--cy-btn-solid-fg); }
 
@@ -421,15 +398,9 @@
   align-items: baseline;
   justify-content: space-between;
 }
-.cs-count {
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
-}
 .cs-sub {
   display: block;
   padding: var(--cy-space-2) var(--cy-space-1) 0;
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
 }
 .cs-story { padding: var(--cy-space-4); }
 .cs-story-text {
@@ -450,8 +421,6 @@
   align-items: center;
   gap: var(--cy-space-1);
   margin-top: var(--cy-space-2);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
 }
 /* 奖励卡跟上一块之间留一档间距(它没有分组头顶着) */
 .dcard--reward { margin-top: var(--cy-space-4); }
@@ -485,19 +454,14 @@
   font-size: var(--cy-font-subtitle);
   color: var(--cy-text-title);
 }
-.cs-node-play {
+.cs-node-play, .pg-sub, .cs-mine-s, .chapter-project-meta { font-size: var(--cy-font-caption); margin-top: var(--cy-space-1); color: var(--cy-text-secondary); }
+.cs-node-play, .pg-sub, .cs-mine-s {
   display: block;
-  margin-top: var(--cy-space-1);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
 }
 .cs-node-mine {
   flex: none;
   padding: var(--cy-space-1) var(--cy-space-2);
-  border-radius: var(--cy-radius-pill);
   background: var(--cy-bg-card-2);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
 }
 .dpick-tag {
   padding: var(--cy-space-1) var(--cy-space-3);
@@ -536,52 +500,26 @@
 .pg-top { flex-wrap: wrap; }
 .pg-label { font-weight: 700; color: var(--cy-text-title); }
 .pg-label--wait { font-weight: 500; }
-.pg-time { font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
 .pg-tag {
   margin-left: auto;
-  border-radius: var(--cy-radius-pill);
-  font-size: var(--cy-font-caption); color: var(--cy-text-secondary);
 }
 /* 稿 88:3776 实测取色:已通过 = 软绿底 #E4F5EE + 绿字,进行中 = 实心绿 #0E9E73 + 反白字。
    原来两档共用灰底,「现在走到哪一步」这条线上唯一在动的那一格反而最不显眼。 */
 .pg-tag--bad { background: var(--cy-danger-soft); color: var(--cy-danger); }
-.pg-sub { display: block; margin-top: var(--cy-space-1); font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
 
 /* 稿 439:6336:剧情正文上面先写是哪一章 */
 .cs-story-name {
-  display: block;
   margin-bottom: var(--cy-space-2);
-  font-size: var(--cy-font-body);
-  font-weight: 600;
-  color: var(--cy-text-title);
 }
 
 /* 稿 439:6336 底部「当前承接章节」块:章节 / 站 / 分润 */
-.cs-mine-t {
-  display: block;
-  font-size: var(--cy-font-body);
-  font-weight: 600;
-  color: var(--cy-text-title);
-}
-.cs-mine-s {
-  display: block;
-  margin-top: var(--cy-space-1);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
-}
 .cs-mine-f {
   display: block;
-  margin-top: var(--cy-space-2-5);
-  padding-top: var(--cy-space-2-5);
-  border-top: 1rpx solid var(--cy-border-card);
-  font-size: var(--cy-font-caption);
   color: var(--cy-text-tertiary);
 }
-.cs-mine-v { color: var(--cy-text-title); font-weight: 600; }
 
 /* 主办/承办标签与档期同一行；章节承办复用已有白卡。 */
 .chapter-project-item + .chapter-project-item { margin-top: var(--cy-space-2); }
-.chapter-project-meta { margin-top: var(--cy-space-1); font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
 .chapter-project-actions { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); margin-top: var(--cy-space-2); }
 
 /* 走查 v2 R04(业主 2026-10-30):承办方的进度与主办同一套样式 —— 一张白卡、实心洋红勾、当前步洋红圈、
@@ -608,7 +546,7 @@
 .player-row { min-height: 0; padding: 28rpx 0; gap: 24rpx; align-items: center; }
 
 /* 走查 v2 R15:联系主办 —— 进度下面一颗整宽白底按钮 */
-.contact-host { display: flex; align-items: center; justify-content: center; gap: 12rpx; height: 96rpx; margin: 24rpx var(--cy-page-x) 0; border-radius: var(--cy-radius-pill); background: var(--cy-bg-card); color: var(--cy-text-title); font-size: var(--cy-font-body); font-weight: 600; }
+.contact-host { display: flex; align-items: center; justify-content: center; gap: 12rpx; height: 96rpx; margin: 24rpx var(--cy-page-x) 0; border-radius: var(--cy-radius-pill); background: var(--cy-bg-card); }
 
 /* ===== 2026-11-01 业主:主题卡(→ 剧情与玩法),与主办视图 / 俱乐部活动详情同一块 ===== */
 

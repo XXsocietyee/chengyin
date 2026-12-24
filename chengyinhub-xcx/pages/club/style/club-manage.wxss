@@ -4,25 +4,22 @@
    section-head 自己不带 margin-bottom —— WXSS 相邻 view 的 margin 折叠行为不可靠，别双侧都写。 */
 .section-title { color: var(--cy-text-title); font-size: var(--cy-font-body); font-weight: 700; }
 /* 细节打磨二期 L1/L5/L7 */
-.row { display: flex; align-items: center; gap: var(--cy-space-2-5); padding: 26rpx 0; transition: var(--cy-tr-press); }  /* ds-ok: 26rpx = Figma 行上下内距 13px */
-.row + .row { border-top: 1rpx solid var(--cy-color-border-subtle); }
+.row, .picker-row { display: flex; align-items: center; transition: var(--cy-tr-press); }
+.row { gap: var(--cy-space-2-5); padding: 26rpx 0; }  /* ds-ok: 26rpx = Figma 行上下内距 13px */
+.row + .row, .picker-row { border-top: 1rpx solid var(--cy-color-border-subtle); }
 .row-text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: var(--cy-space-1); }
 .row-title { overflow: hidden; color: var(--cy-text-title); font-size: var(--cy-font-body); text-overflow: ellipsis; white-space: nowrap; }
 .row-desc { color: var(--cy-text-tertiary); font-size: var(--cy-font-caption); }
 .row-value { flex: none; color: var(--cy-text-tertiary); font-size: var(--cy-font-label); font-variant-numeric: tabular-nums; }
 .row-link--disabled { opacity: .45; pointer-events: none; }
 /* 稿 R6 290:621:行内选择器 + 行内动作(与角色页 R1 同形态) */
-.row-pick { flex: none; margin-left: auto; color: var(--cy-text-secondary); font-size: var(--cy-font-label); }
+.row-pick, .picker-mark { flex: none; font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
+.row-pick { margin-left: auto; }
 .row-pick-arrow { flex: none; margin-left: var(--cy-space-1); color: var(--cy-text-secondary); }
 .picker { padding: 0 0 var(--cy-space-3); }  /* cy-sheet 面板已带页边距,内容不再重复内缩 */
 .picker-row {
-  display: flex;
-  align-items: center;
   gap: var(--cy-space-3);
   padding: var(--cy-space-3) 0;
-  border-top: 1rpx solid var(--cy-color-border-subtle);
-  transition: var(--cy-tr-press);
 }
 .picker-row--on .picker-mark { color: var(--cy-color-status-success); }
 .picker-name { font-size: var(--cy-font-body); }
-.picker-mark { flex: none; color: var(--cy-text-secondary); font-size: var(--cy-font-label); }

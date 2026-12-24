@@ -39,12 +39,14 @@
 }
 
 /* 单位/归属显式标出来:数值本身是 19:00,不写「开始」就只能靠位置猜 */
-.ctr__unit {
+.ctr__unit, .ctr__slide {
   display: block;
   text-align: center;
   font-size: var(--cy-type-micro);
-  letter-spacing: 6rpx;
   color: var(--cy-color-text-tertiary);
+}
+.ctr__unit {
+  letter-spacing: 6rpx;
 }
 
 .ctr__row {
@@ -101,11 +103,7 @@
    参考图两侧还各有一排书名号箭头,这里不照搬:全局图标契约禁止字符伪图标,
    而「滑动」二字本身已经把可拖这件事说清楚了。 */
 .ctr__slide {
-  display: block;
-  text-align: center;
-  font-size: var(--cy-type-micro);
   letter-spacing: 4rpx;
-  color: var(--cy-color-text-tertiary);
 }
 
 /* —— 提示 —— */

@@ -39,14 +39,12 @@ page { background: var(--cy-bg-page); }
   background: var(--cy-bg-card);
 }
 
-.ledger-action-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.ledger-action-title { font-size: var(--cy-font-body); font-weight: 700; color: var(--cy-text-title); }
+.ledger-action-copy, .fin-alert-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.ledger-action-title, .fin-alert-title { font-size: var(--cy-font-body); font-weight: 700; color: var(--cy-text-title); }
 
 .fin-kv__v--neutral { color: var(--cy-text-secondary); }
 .fin-assets-cta { display: block; margin: 0 0 40rpx; } /* ds-ok: 资金域分组间 20px */
 .fin-alert-row { min-height: calc(var(--cy-btn-h) + var(--cy-space-4)); display: flex; align-items: center; gap: var(--cy-space-3); margin-bottom: 40rpx; /* ds-ok: 资金域分组间 20px */ padding: var(--cy-space-3) var(--cy-space-4); border-radius: var(--cy-radius-lg); background: var(--cy-bg-card); box-sizing: border-box; }
-.fin-alert-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.fin-alert-title { font-size: var(--cy-font-body); font-weight: 700; color: var(--cy-text-title); }
 .fin-alert-sub { margin-top: var(--cy-space-1); font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
 
 .settlement-overview {

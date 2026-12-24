@@ -246,7 +246,7 @@ page {
   backdrop-filter: blur(var(--cy-space-1))
 }
 
-.topic .det-type {
+.topic .det-type, .pop-topic .dl .dt {
   font-size: var(--cy-font-subtitle);
   font-weight: bold;
   margin-bottom: var(--cy-space-2-5);
@@ -475,12 +475,6 @@ page {
   position: relative;
 }
 
-.pop-topic .dl .dt {
-  font-size: var(--cy-font-subtitle);
-  font-weight: bold;
-  margin-bottom: var(--cy-space-2-5);
-}
-
 /* 选项按钮容器 */
 .pop-topic .check {
   display: flex;
@@ -535,10 +529,9 @@ page {
   line-height: 1.45;
 }
 
+.merchant-chapter-meta, .pf-sub, .pf-party-s { color: var(--cy-text-secondary); font-size: var(--cy-font-caption); }
 .merchant-chapter-meta {
   margin-top: var(--cy-space-1);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
 }
 
 .merchant-chapter-option.check .merchant-chapter-meta {
@@ -549,12 +542,10 @@ page {
 
 /* 「我在这条路线上的承接」:从选标的弹层搬进正文后,要按正文的卡片语言排,
    不能沿用弹层里那套贴边列表 —— 它现在跟「节点介绍 / 主题介绍」并排。 */
+.topic .my-apply .dt, .pf-tier-n { color: var(--cy-text-title); font-size: var(--cy-font-label); font-weight: 600; }
 .topic .my-apply .dt {
   margin-top: var(--cy-space-3);
   margin-bottom: var(--cy-space-1-5);
-  font-size: var(--cy-font-label);
-  font-weight: 600;
-  color: var(--cy-text-title);
 }
 .topic .my-apply .dd {
   padding: var(--cy-space-3);
@@ -610,15 +601,15 @@ page {
 
 /* 走查 v2 R09:分润明细弹窗(照业主定稿原型 p7:大号斜体已入账 + 黑卡比例条 + 各方到手 + 结算三步) */
 .pf { padding: 0 var(--cy-page-x) var(--cy-space-4); }
-.pf-state { padding: var(--cy-space-6) 0; text-align: center; font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
+.pf-state, .pf-k, .pf-lbl { color: var(--cy-text-secondary); font-size: var(--cy-font-label); }
+.pf-state { padding: var(--cy-space-6) 0; text-align: center; }
 .pf-tiers { white-space: nowrap; margin-bottom: var(--cy-space-3); }
 .pf-tier { display: inline-flex; flex-direction: column; margin-right: var(--cy-space-2); padding: var(--cy-space-2) var(--cy-space-3); border-radius: var(--cy-radius-lg); background: var(--cy-bg-card-2); }
-.pf-tier-n { font-size: var(--cy-font-label); font-weight: 600; color: var(--cy-text-title); }
-.pf-tier-t { margin-top: 4rpx; font-size: var(--cy-type-section-title); font-weight: 800; color: var(--cy-text-title); font-variant-numeric: tabular-nums; }
+.pf-tier-t, .pf-big, .pf-party-v { color: var(--cy-text-title); font-variant-numeric: tabular-nums; }
+.pf-tier-t { margin-top: 4rpx; font-size: var(--cy-type-section-title); font-weight: 800; }
 .pf-hero { display: flex; flex-direction: column; padding: var(--cy-space-2) 0 var(--cy-space-4); }
-.pf-k { font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
-.pf-big { margin-top: var(--cy-space-1); font-size: 88rpx; font-weight: 900; font-style: italic; letter-spacing: -2rpx; color: var(--cy-text-title); font-variant-numeric: tabular-nums; } /* ds-ok: 大号斜体金额,按业主定稿原型(NRC) */
-.pf-sub { display: flex; gap: var(--cy-space-5); font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
+.pf-big { margin-top: var(--cy-space-1); font-size: 88rpx; font-weight: 900; font-style: italic; letter-spacing: -2rpx; } /* ds-ok: 大号斜体金额,按业主定稿原型(NRC) */
+.pf-sub { display: flex; gap: var(--cy-space-5); }
 .pf-b { font-weight: 700; color: var(--cy-text-title); }
 .pf-flow { padding: var(--cy-space-4); border-radius: 36rpx; background: #14161A; color: #fff; } /* ds-ok: 比例黑卡,按业主定稿原型 */
 .pf-flow-h { display: flex; justify-content: space-between; font-size: var(--cy-font-label); opacity: 0.85; }
@@ -631,13 +622,13 @@ page {
 .pf-lg-dot { width: 16rpx; height: 16rpx; border-radius: 4rpx; flex: none; } /* ds-ok: 图例小方块(16rpx)按定稿 r_profit,4rpx 圆角无对应档位 */
 .pf-lg-n { flex: 1; opacity: 0.85; }
 .pf-lg-v { font-weight: 700; }
-.pf-lbl { display: flex; justify-content: space-between; margin: var(--cy-space-5) 0 var(--cy-space-2); font-size: var(--cy-font-label); font-weight: 600; color: var(--cy-text-secondary); }
-.pf-party { display: flex; align-items: center; gap: var(--cy-space-3); padding: var(--cy-space-3) 0; border-bottom: 1rpx solid var(--cy-border-card); }
+.pf-lbl { display: flex; justify-content: space-between; margin: var(--cy-space-5) 0 var(--cy-space-2); font-weight: 600; }
+.pf-party, .ssp-field { display: flex; align-items: center; border-bottom: 1rpx solid var(--cy-border-card); }
+.pf-party { gap: var(--cy-space-3); padding: var(--cy-space-3) 0; }
 .pf-party-dot { width: 72rpx; height: 72rpx; border-radius: 50%; flex: none; }
 .pf-party-m { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.pf-party-n { font-size: var(--cy-font-body); font-weight: 600; color: var(--cy-text-title); }
-.pf-party-s { font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
-.pf-party-v { font-size: var(--cy-font-body); font-weight: 700; color: var(--cy-text-title); font-variant-numeric: tabular-nums; }
+.pf-party-n, .pf-all { font-size: var(--cy-font-body); font-weight: 600; color: var(--cy-text-title); }
+.pf-party-v { font-size: var(--cy-font-body); font-weight: 700; }
 .pf-step { display: flex; align-items: flex-start; gap: var(--cy-space-3); min-height: 72rpx; }
 .pf-step-rail { width: 32rpx; flex: none; display: flex; flex-direction: column; align-items: center; align-self: stretch; }
 .pf-step-dot { width: 28rpx; height: 28rpx; border-radius: 50%; box-sizing: border-box; background: var(--cy-bg-card); box-shadow: 0 0 0 2rpx rgba(0, 0, 0, 0.08); } /* ds-ok: 同进度样式 */
@@ -648,7 +639,7 @@ page {
 .pf-step-l { flex: 1; font-size: var(--cy-font-label); color: var(--cy-text-title); }
 .pf-step--todo .pf-step-l { color: var(--cy-text-tertiary); }
 .pf-step-t { font-size: var(--cy-font-caption); color: var(--cy-text-tertiary); }
-.pf-all { margin-top: var(--cy-space-5); height: var(--cy-btn-h); line-height: var(--cy-btn-h); text-align: center; border-radius: var(--cy-radius-pill); background: var(--cy-bg-card-2); color: var(--cy-text-title); font-size: var(--cy-font-body); font-weight: 600; }
+.pf-all { margin-top: var(--cy-space-5); height: var(--cy-btn-h); line-height: var(--cy-btn-h); text-align: center; border-radius: var(--cy-radius-pill); background: var(--cy-bg-card-2); }
 
 /* 走查 v2 R07:定向广播弹窗 */
 
@@ -659,7 +650,7 @@ page {
 
 /* F10 自己承接权益卡 */
 .ssp { padding: 0 var(--cy-page-x) var(--cy-space-3); }
-.ssp-field { display: flex; align-items: center; gap: var(--cy-space-2); min-height: var(--cy-btn-h); border-bottom: 1rpx solid var(--cy-border-card); }
+.ssp-field { gap: var(--cy-space-2); min-height: var(--cy-btn-h); }
 .ssp-label { flex: none; width: 180rpx; font-size: var(--cy-font-body); color: var(--cy-text-secondary); }
 .ssp-input { flex: 1; min-width: 0; font-size: var(--cy-font-body); color: var(--cy-text-title); }
 .ssp-input--empty { color: var(--cy-text-muted); }

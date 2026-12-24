@@ -3,11 +3,9 @@
 @import '../../../../style/threads-menu.wxss';
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .tm-row:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.npc-hero, .ni, .ni-copy { display: flex; align-items: center; flex-direction: column; }
 .npc-hero {
-  display: flex;
-  align-items: center;
   text-align: center;
-  flex-direction: column;
   gap: 23rpx;
   margin-bottom: 8rpx;
 }
@@ -27,13 +25,11 @@
   width: 100%;
   height: 100%;
 }
+.npc-stage, .npc-voice-mode { display: flex; flex-direction: column; background: var(--cy-color-bg-surface-subtle); }
 .npc-stage {
   padding: 46rpx;
-  display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 23rpx;
-  background: var(--cy-color-bg-surface-subtle);
   border-radius: 46rpx; /* ds-ok: Figma 定稿尺寸与中性配色；已由原生截图复核 */
 }
 .npc-sources {
@@ -41,13 +37,15 @@
   gap: 19rpx;
   width: 100%;
 }
-.npc-sources > view {
-  flex: 1;
-  height: 85rpx;
+.npc-sources > view, .npc-voice-orb {
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--cy-color-bg-surface);
+}
+.npc-sources > view {
+  flex: 1;
+  height: 85rpx;
   border-radius: 43rpx; /* ds-ok: Figma 定稿尺寸与中性配色；已由原生截图复核 */
   font-size: 25rpx; /* ds-ok: Figma 定稿尺寸与中性配色；已由原生截图复核 */
 }
@@ -81,10 +79,7 @@
   padding: var(--cy-space-3);
   box-sizing: border-box;
   border-radius: 28rpx; /* ds-ok: reference Voice Mode 大圆角卡片 */
-  background: var(--cy-color-bg-surface-subtle);
   color: var(--cy-color-text-primary);
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
 }
 .npc-voice-mode__title {
@@ -143,10 +138,6 @@
 .npc-voice-orb {
   width: 196rpx; /* ds-ok: reference Voice Mode 中央声纹比例 */
   height: 196rpx;
-  background: var(--cy-color-bg-surface);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   border: 2rpx solid var(--cy-color-text-tertiary);
   z-index: 2;
 }
@@ -220,9 +211,9 @@
 /* 2026-10-27 业主 M-28:首次进入的说明卡 + 性格三选一 chip */
 
 /* 走查 v2 R12:首次四步介绍 */
-.ni { display: flex; flex-direction: column; align-items: center; padding: var(--cy-space-4) var(--cy-space-5) 0; }
+.ni { padding: var(--cy-space-4) var(--cy-space-5) 0; }
 /* 2026-12-05:按钮挪进弹窗 footer(换步时不动),文案包进 cy-pane(换步时滑入);间距与挪动前逐值相同 */
-.ni-copy { display: flex; flex-direction: column; align-items: center; padding: 0 var(--cy-space-5); }
+.ni-copy { padding: 0 var(--cy-space-5); }
 .ni-foot { padding: 0 var(--cy-space-5) var(--cy-space-5); }
 .ni-stage { position: relative; width: 100%; height: 360rpx; }
 .ni-glow { position: absolute; left: 50%; top: 50%; width: 360rpx; height: 360rpx; margin: -180rpx 0 0 -180rpx; border-radius: 50%; transition: background 0.5s; }
@@ -273,17 +264,19 @@
 .ni--still .ni-stage .ni-o { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .ni-o { transition: none; } .ni-stage .ni-o { transition: none !important; } }
 @media (prefers-reduced-motion: reduce) { .ni-dot, .ni-back, .ni-skip { transition: none; } }
-.ni-t { margin-top: var(--cy-space-3); font-size: var(--cy-type-sheet-title); font-weight: 700; color: var(--cy-text-title); text-align: center; }
+.ni-t, .ni-btn { text-align: center; font-weight: 700; margin-top: var(--cy-space-3); }
+.ni-t { font-size: var(--cy-type-sheet-title); color: var(--cy-text-title); }
 .ni-s { margin-top: var(--cy-space-2); font-size: var(--cy-font-label); color: var(--cy-text-secondary); text-align: center; line-height: 1.5; }
 .ni-bar { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: var(--cy-space-2); }
-.ni-back { width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--cy-bg-card-2); color: var(--cy-text-title); transition: var(--cy-tr-release), opacity var(--cy-motion-standard); }
-.ni-skip { min-width: 88rpx; height: 88rpx; line-height: 88rpx; text-align: right; font-size: var(--cy-font-body); color: var(--cy-text-title); transition: var(--cy-tr-release), opacity var(--cy-motion-standard); }
+.ni-back, .ni-skip { color: var(--cy-text-title); height: 88rpx; transition: var(--cy-tr-release), opacity var(--cy-motion-standard); }
+.ni-back { width: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--cy-bg-card-2); }
+.ni-skip { min-width: 88rpx; line-height: 88rpx; text-align: right; font-size: var(--cy-font-body); }
 .ni-back.is-off, .ni-skip.is-off { opacity: 0; pointer-events: none; }
 .ni-period { color: var(--cy-ref-violet-500); }
 .ni-dots { display: flex; gap: 12rpx; }
 .ni-dot { width: 36rpx; height: 12rpx; border-radius: var(--cy-radius-pill); background: var(--cy-bg-card-2); transform: scaleX(0.34); transition: transform 0.3s; }
 .ni-dot--on { transform: scaleX(1); background: var(--cy-text-title); }
-.ni-btn { margin-top: var(--cy-space-3); width: 100%; height: var(--cy-btn-h); line-height: var(--cy-btn-h); border-radius: var(--cy-radius-pill); background: var(--cy-btn-solid-bg); color: var(--cy-btn-solid-fg); text-align: center; font-size: var(--cy-font-body); font-weight: 700; }
+.ni-btn { width: 100%; height: var(--cy-btn-h); line-height: var(--cy-btn-h); border-radius: var(--cy-radius-pill); background: var(--cy-btn-solid-bg); color: var(--cy-btn-solid-fg); font-size: var(--cy-font-body); }
 
 /* 细节打磨二期 L1/L5/L7 */
 .ni-btn { transition: var(--cy-tr-press); }

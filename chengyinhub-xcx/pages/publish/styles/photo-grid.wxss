@@ -12,13 +12,11 @@
   justify-content: space-between;
   margin-bottom: var(--cy-space-1-5);
 }
-.pgrid-hint {
+.pgrid-hint, .pgrid-count {
   font-size: var(--cy-font-label);
   color: var(--cy-color-text-tertiary);
 }
 .pgrid-count {
-  font-size: var(--cy-font-label);
-  color: var(--cy-color-text-tertiary);
   font-variant-numeric: tabular-nums;
 }
 .pgrid {
