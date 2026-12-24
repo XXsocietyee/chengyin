@@ -70,15 +70,33 @@ const font = (w, s, face) => `${w} ${s}px ${face}`;
 const heavy = (face) => (/WenKai/i.test(face) ? 500 : 600);
 const lines = (a) => a.reduce((v, q) => v + q.L.length, 0);
 
+// 箱名画多大，照网页：px 字号，pitch 行距，fat 笔画加粗多少（文楷没有粗体），lit 往字色靠多少
+const NAME = { px: 19, pitch: 21, fat: { paper: 0.5 }, lit: 0.5 };
+/** 只换字：纸条高、句子、线照旧按 h 里那套小字算，最后一行停在原来的地方。放不下、会多出一行、或者会顶到纸边，就减半号 */
+function plate(h, face, names, cut, mw, clear) {
+  const m = Math.max(...h.hl.map((q) => q.L.length));
+  const last = 19 + (m - 0.5) * h.hs * 1.4;
+  for (let px = NAME.px; px > h.hs; px -= 0.5) {
+    const hf = font(heavy(face), px, face);
+    const hl = names.map((t) => cut(t, hf, mw));
+    const pitch = m > 1 ? Math.min(NAME.pitch, (last - 11 - px / 2) / (m - 1)) : NAME.pitch;
+    const ok = hl.every((q, k) => q.L.length <= h.hl[k].L.length && q.w <= Math.max(mw + 1, h.hl[k].w) && !(q.bad > h.hl[k].bad) && (!clear || clear(q.w, last + px * 0.42)));
+    if (ok && pitch >= px * 1.1) return { px, hf, hl, pitch, y: last - (m - 1) * pitch };
+  }
+  return { px: h.hs, hf: h.hf, hl: h.hl, pitch: h.hs * 1.4, y: 19 + h.hs * 0.7 };
+}
+
 // 一张纸：上面左右两个箱名，下面一条一条的句子，都居中。
 // 先照原型的字号和行宽排；排不下就把字排宽、箱名缩小；再排不下（tall）就让纸比屏幕长，镜头跟着手走。
 // fold：屏幕最下面在纸上多高，小屏上纸比屏幕长时，让那里正好切在一条的半截
 function sheet({ measure, W, face, names, items, top, bot, fold }) {
   if (W < SMALL) return small({ measure, W, face, names, items, top, bot, fold });
   const n = items.length;
+  const half = (W - SIDE * 2) / 2 - 39;
+  const name = (t, f, mw) => wrap(measure, t.replace(/\s*·\s*/g, '\n'), f, mw);
   const head = (hs) => {
     const hf = font(heavy(face), hs, face);
-    const hl = names.map((t) => wrap(measure, t.replace(/\s*·\s*/g, '\n'), hf, (W - SIDE * 2) / 2 - 39));
+    const hl = names.map((t) => name(t, hf, half));
     return { hs, hf, hl, hh: Math.max(...hl.map((h) => h.L.length)) * hs * 1.4 + 28 };
   };
   const first = n < 4 ? 20 : 18;
@@ -111,7 +129,22 @@ function sheet({ measure, W, face, names, items, top, bot, fold }) {
     y += h + gap;
     return r;
   });
-  return { W, sl: SIDE, sr: W - SIDE, mid, top, bot: y - gap + Math.max(20, gap * 0.7), hh, rows, s, hf, hs, hl, face, gap, tall };
+  return { W, sl: SIDE, sr: W - SIDE, mid, top, bot: y - gap + Math.max(20, gap * 0.7), hh, rows, s, hf, hs, hl, nm: plate(got, face, names, name, half), face, gap, tall };
+}
+
+/** 小屏上箱名离线近：线从正中拐向第一条旁边，箱名靠里的下角要让开它。湿痕比别的线宽 */
+function dodge(W, hh, r, face) {
+  const far = /WenKai/i.test(face) ? 17 : 11.5;
+  const inner = W / 2 - SIDE;
+  const push = Math.max(0, Math.min(62, inner - 17 - r.w / 2)); // 句子让开多少，和 model 的 push 一样
+  const vx = (inner + r.w / 2 + 13 - push) / 2 - 8; // 和 model 的 lane 同一个位置
+  const y0 = hh - 8;
+  const vy = r.y0 - 5 - y0;
+  return (w, y) => {
+    const x = inner - 18 - w;
+    const t = clamp((x * vx + (y - y0) * vy) / (vx * vx + vy * vy));
+    return Math.hypot(x - vx * t, y - y0 - vy * t) >= far;
+  };
 }
 
 const LEAST = 20; // 小屏上两条之间先守住这么多，不够就减字号
@@ -127,6 +160,7 @@ function calm(gap, s, lh, look) {
 // 比 390 窄的屏：断行按词；先减字号，再减行距；空当守住 20；实在放不下，第一屏的底边切在一条的半截
 function small({ measure, W, face, names, items, top, bot, fold }) {
   const n = items.length;
+  const half = (W - SIDE * 2) / 2 - 39;
   const cut = (t, f, mw) => {
     const r = snap(t, mw, (c) => measure(f, c), { hang: 6 });
     return Object.assign(r, { w: Math.max(...r.L.map((q) => measure(f, q))) });
@@ -135,7 +169,7 @@ function small({ measure, W, face, names, items, top, bot, fold }) {
     let best = null;
     for (let hs = from; hs >= 12; hs -= 0.5) {
       const hf = font(heavy(face), hs, face);
-      const hl = names.map((t) => cut(t, hf, (W - SIDE * 2) / 2 - 39));
+      const hl = names.map((t) => cut(t, hf, half));
       const off = hl.reduce((v, h) => v + h.bad * 4 + h.rough, 0);
       if (!best || off < best.off) best = { hs, hf, hl, off, hh: Math.max(...hl.map((h) => h.L.length)) * hs * 1.4 + 28 };
       if (!off) break;
@@ -182,7 +216,7 @@ function small({ measure, W, face, names, items, top, bot, fold }) {
       for (let gap = LEAST; gap <= 34; gap += 0.5) { const q = put(gap); if (far(q) < far(P) - 0.01) P = q; }
     }
   }
-  return { W, sl: SIDE, sr: W - SIDE, mid: W / 2, top, bot: P.bot, hh, rows: P.rows, s, lh, hf: got.hf, hs: got.hs, hl: got.hl, face, gap: P.gap, tall, air: Math.max(5, P.gap / 2 - 1), fold: tall ? fold : 0 };
+  return { W, sl: SIDE, sr: W - SIDE, mid: W / 2, top, bot: P.bot, hh, rows: P.rows, s, lh, hf: got.hf, hs: got.hs, hl: got.hl, nm: plate(got, face, names, cut, half, dodge(W, hh, { w: P.rows[0].w, y0: P.rows[0].y0 - top }, face)), face, gap: P.gap, tall, air: Math.max(5, P.gap / 2 - 1), fold: tall ? fold : 0 };
 }
 
 // 三类以上最后合成一张：一类一段，段和段之间用玩家自己划过的线隔开（横过来）
@@ -431,4 +465,4 @@ function curve(a, b, c, d) {
   };
 }
 
-module.exports = { curve, SIDE, D, DIP, LEAST, calm, wrap, sheet, strips, pathOf, lenAt, sigOf, makeField, fillField };
+module.exports = { curve, SIDE, D, DIP, LEAST, NAME, calm, wrap, sheet, strips, pathOf, lenAt, sigOf, makeField, fillField };
