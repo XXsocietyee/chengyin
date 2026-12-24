@@ -122,7 +122,7 @@ Component({
       const mine = this._pics, next = () => { if (this._pics === mine && this._s) this._later(() => { if (this._pics === mine) this._letters((i || 0) + 1); }, 60); }; let d = null;
       try { d = letter.draw({ look, ok: !i, light: paleOf(look, pal), text: textOf({ ok: !i, total: 0, need: 0 }).w, px: SIZE(this._box.height), make: small }); } catch (e) { d = null; } if (!d) return next();
       const px = SIZE(this._box.height), end = src => { d.free(); if (src && this._pics === mine && this._s) this.setData({ art2: this.data.art2.concat({ k, src, W: d.W, H: d.H, px }) }); next(); };
-      wx.canvasToTempFilePath({ canvas: d.canvas, fileType: 'png', success: r => end(r.tempFilePath), fail: () => end('') });
+      try { wx.canvasToTempFilePath({ canvas: d.canvas, fileType: 'png', success: r => end(r.tempFilePath), fail: () => end('') }); } catch (e) { end(''); }
     },
     onLetter(e) { const q = this.data.art2.find(a => a.k === e.currentTarget.dataset.k); if (q && this._pics) this._pics[q.k] = q; },
     /* 放图的骰子：输赢要用的小图先画好，分出高下那一刻不卡。立体的那一套由 stage 自己备 */
