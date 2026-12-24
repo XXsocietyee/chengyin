@@ -41,7 +41,7 @@ test('没开掷骰：给一份 enabled=false，什么都不写；急停以后回
 test('PN-002 三格读数是服务器那三个数，低于四分之一标红；分点以前写「—」', () => {
   const p = open(run('走故事', { stat: { hp: 1, sta: 9, luck: 3 } }), 1);
   const cells = find(rig.bagOf(p).tree(), 'pb-st');
-  assert.deepEqual(cells.map(flat).map((t) => t.replace(/\s+/g, ' ')), ['1 生命值', '9 体力', '3 幸运值']);
+  assert.deepEqual(cells.map(flat).map((t) => t.replace(/\s+/g, ' ')), ['1 HP', '9 体力', '3 幸运']);
   assert.match(cells[0][1].class, /is-low/);
   assert.equal(cells[1][1]['aria-label'], '体力 9，共 10');
   assert.deepEqual(statRows(samples['还没掷开局']), []);
@@ -62,13 +62,13 @@ test('PN-015 归零：没有挑战、微信运动、等待，只有恢复球这�
   assert.doesNotMatch(all.map(flat).join(' '), /挑战|微信运动|等待|休息/);
   const go = find(all, 'pb-btn--pri');
   assert.equal(go.length, 1);
-  assert.match(flat(find(all, 'pb-row')[0]), /生命值归零\s+先恢复一下\s+恢复/);
+  assert.match(flat(find(all, 'pb-row')[0]), /HP 归零\s+先恢复一下\s+恢复/);
   bag.onAction({ currentTarget: { dataset: { operation: go[0][1]['data-operation'] } } });
   p.onThemeBagAction({ detail: bag.events[0][1] });
   assert.equal(p.data.themeBackpackOpen, false);
   assert.deepEqual(p.acts, [{ type: 'heal-open', payload: { zero: ['hp'] } }]);
   assert.equal(open(run('走故事'), 1).data.themeBag.healRow, null);
-  assert.equal(open(run('走故事', { zero: ['hp', 'sta'] }), 1).data.themeBag.healRow.title, '生命值、体力归零');
+  assert.equal(open(run('走故事', { zero: ['hp', 'sta'] }), 1).data.themeBag.healRow.title, 'HP、体力归零');
 });
 
 const PHOTO = { 1: { picUrl: 'http://example.com/a.jpg' }, 2: { picUrl: '' } };
@@ -133,7 +133,7 @@ test('PN-018 线索：大字是内容，小字是谁给的；宠物名字跟着�
       { a: '明', t: '我丢了一盘带子。', d: '簿子上的名字 · 明信片' }, { a: '船', t: '响了两声。', d: '船笛' }, { a: '空', t: '空的', d: '' },
       { a: name[1], t: samples['支线做完'].clue, d: `${name} · 开局` },
       { a: '纸', t: samples['支线做完'].side.gift, d: '纸条上的规矩' },
-      { a: name[1], t: `和${name}一起`, d: '没有签的那一件 · 幸运值 +1' }]);
+      { a: name[1], t: `和${name}一起`, d: '没有签的那一件 · 幸运 +1' }]);
   }
   const late = run('支线做完', { gifts: [{ stop: 2, k: 'hint', n: 1 }, { stop: 3, k: 'luck', n: 0 }] });
   late.start.ok = false;
@@ -145,7 +145,7 @@ const SIX = [1, 2, 3, 4, 5, 6].map((n) => item(n, ['cake', 'charm', 'ticket', 'p
 test('PN-007 待领取写效果；满了点「装进背包」给那句话，不去问服务器', () => {
   const p = open(run('走故事', { items: SIX.concat(item(7, 'charm', 'wait')) }), 7);
   const c = rig.bagOf(p);
-  assert.equal(flat(find(c.tree(), 'pb-row__s')[0]), '幸运值 +1');
+  assert.equal(flat(find(c.tree(), 'pb-row__s')[0]), '幸运 +1');
   assert.match(flat(find(c.tree(), 'pb-cap')[0]), /已用 6 \/ 6 格/);
   const btn = find(c.tree(), 'pb-btn')[0];
   assert.doesNotMatch(btn[1].class, /is-busy/);
@@ -161,7 +161,7 @@ test('PN-031 一次来两件，一件件提示；重进页面已有的不提示'
   const p = open(run('走故事', { items: [item(1, 'cake')] }), 1);
   assert.equal(p.data.pReward, undefined);
   p._applyBagRun(run('走故事', { items: [item(1, 'cake'), item(2, 'charm'), item(3, 'ticket', 'wait')], stateVersion: 4 }));
-  assert.deepEqual([p.data.pReward.t, p.data.pReward.s], ['获得 护身符', '幸运值 +1 · 已装进背包']);
+  assert.deepEqual([p.data.pReward.t, p.data.pReward.s], ['获得 护身符', '幸运 +1 · 已装进背包']);
   t.mock.timers.tick(3100);
   assert.equal(p.data.pReward.t, '获得 护身符');
   t.mock.timers.tick(100);
@@ -179,7 +179,7 @@ test('PN-011、PN-012 用、丢、装：发 act，数等服务器回应；满的
   const act = (operation, id) => p.onThemeBagAction({ detail: { operation, id } });
   rig.toasts.length = 0;
   act('USE', 'run:2');
-  assert.deepEqual([rig.toasts, p.acts], [['幸运值已经是满的'], []]);
+  assert.deepEqual([rig.toasts, p.acts], [['幸运已经是满的'], []]);
   act('USE', 'run:1'); act('USE', 'run:1');
   assert.deepEqual(p.acts, [{ type: 'item', payload: { do: 'use', stop: 1 } }]);
   assert.equal(p.data.themeBag.valueRows[1].value, 7, '不在手机上加数');
@@ -195,7 +195,7 @@ test('PN-011、PN-012 用、丢、装：发 act，数等服务器回应；满的
   assert.equal(p.data.themeBagBusy, false);
   const d = rig.bagOf(p);
   d.openItem({ currentTarget: { dataset: { id: 'run:2' } } });
-  assert.match(flat(find(d.tree(), 'pb-det')[0]).replace(/\s+/g, ' '), /护身符 效果 幸运值 \+1 占格 1 来自 洇开的两个字/);
+  assert.match(flat(find(d.tree(), 'pb-det')[0]).replace(/\s+/g, ' '), /护身符 效果 幸运 \+1 占格 1 来自 洇开的两个字/);
 });
 
 test('同一站两件：答对送的护身符、问话送的纸条，各丢各的，问话那件带 from', () => {

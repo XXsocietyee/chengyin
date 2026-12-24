@@ -162,6 +162,8 @@ function createHost({ set, page }) {
       if (early) { opening = 'end'; paint(); page.tellMiss(early); setTimeout(() => { opening = ''; paint(); }, 60); return; }   // 骰子只认 opening → idle 才放开
       if (type === 'open-roll') { opening = p.kind; paint(); page.tell('open-roll', p); }
       if (type === 'mid-seen') page.tell('mid-seen');
+      if (type === 'item') page.tell('act', { op: 'item', args: p });
+      if (type === 'heal-open') page.tell('heal');
       if (type === 'open-question') { side = 'opening'; paint(); page.tell('question', { stop: 0 }); }
     },
     /** 章末那一下点在结局章上：讲完了，轮到最后一屏；从纪念卡回来的再点，就再看卡 */

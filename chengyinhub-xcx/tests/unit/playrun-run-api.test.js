@@ -200,3 +200,45 @@ test('问话送的东西和答对送的分开认；问了没东西也算问过',
   assert.equal(ACTIONS.ask.landed(run, { stop: 2, i: 0 }), true);
   assert.equal(ACTIONS.ask.landed(run, { stop: 3, i: 0 }), false);
 });
+
+test('掷骰等得比别的久：过了 slow 还接着等，过了 roll 才放手；别的动作照旧', async () => {
+  let wait = 0;
+  const s = setup({ api: { slow: 40, roll: 200 }, before: (url, method) => method === 'POST' && wait && new Promise((r) => { setTimeout(r, wait); }) });
+  await s.api.state();
+  wait = 110;
+  assert.equal((await s.api.start('peng')).ok, true, '服务器慢，不是没成');
+  assert.equal((await s.api.points(s.api.run().suggest)).why, 'slow');
+  await new Promise((r) => { setTimeout(r, 90); });
+  s.dev('stop', { clean: '1' }); s.dev('stop', { clean: '1' }); s.dev('stop', { clean: '1' });
+  await s.api.state();
+  wait = 260;
+  assert.equal((await s.api.roll(s.api.run().canRoll)).why, 'slow');
+});
+
+test('等着的时候再试一次：同一份再发一遍，先回来的算；刚发过的不再发，没在等的不发', async () => {
+  let lost = true;
+  const s = setup({ api: { slow: 40, roll: 400, gap: 30 }, before: (url, method) => method === 'POST' && lost && new Promise(() => {}) });
+  await s.api.state();
+  assert.equal(s.api.again('start'), null);
+  const job = s.api.start('peng');
+  assert.equal(s.api.again('start'), null, '刚发过');
+  await new Promise((r) => { setTimeout(r, 40); });
+  lost = false;
+  assert.equal(s.api.again('start'), job);
+  assert.equal((await job).ok, true);
+  const posts = s.sent.filter((x) => x.method === 'POST');
+  assert.equal(posts.length, 2);
+  assert.deepEqual(posts[0], posts[1], '两次交的一模一样');
+});
+
+test('断网马上说：在路上的那一掷当场放手，晚到的回应照样收', async () => {
+  const s = setup({ api: { slow: 40, roll: 5000 }, before: (url, method) => method === 'POST' && new Promise((r) => { setTimeout(r, 60); }) });
+  await s.api.state();
+  const job = s.api.start('peng'), t = Date.now();
+  s.api.cut();
+  const r = await job;
+  assert.deepEqual([r.ok, r.why, s.api.pending()], [false, 'net', 'start']);
+  assert.ok(Date.now() - t < 50);
+  await new Promise((done) => { setTimeout(done, 90); });
+  assert.ok(s.api.run().start.n >= 1); assert.equal(s.api.pending(), '');
+});

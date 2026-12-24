@@ -1,8 +1,8 @@
 .sv { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; }
 .sv__e { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transition: opacity .2s; }
 .sv__e.is-off { opacity: 0; }
-.sv__b { position: absolute; left: 0; right: 0; overflow: hidden; }
-/* 底图在故事页里四边各多出 32（.pw-bg），这里对齐它 */
-.sv__i { position: absolute; left: -32px; width: calc(100vw + 64px); background-size: 100% 100%; background-repeat: no-repeat; }
+/* 位置和故事页那张一样：.pw-bg 四边各多出 32；纸本是 .pw-sheet，左右各多 8 */
+.sv__i { left: -32px; top: -32px; right: -32px; bottom: -32px; background-size: 100% 100%; background-repeat: no-repeat; }
+.sv__i.is-paper { left: -8px; top: 0; right: -8px; bottom: 0; }
 .sv__melt { position: absolute; left: 0; top: 0; right: 0; transform: translateY(-100%); }
 .sv__s { position: absolute; left: 0; right: 0; transform: scaleY(0); transform-origin: 50% 100%; }

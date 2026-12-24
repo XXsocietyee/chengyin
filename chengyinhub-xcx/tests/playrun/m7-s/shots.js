@@ -7,6 +7,7 @@ const clock = { setTimeout, now: Date.now }
 const { page: layout, style } = require('../m7-i/render.js'), { open, sleep, X } = require('../story-page/kit.js')
 const { bundle } = require('../../../scripts/dice-shot/bundle.js'), { buildPage } = require('../../../scripts/dice-shot/page.js'), { back } = require('../m5-0/back.js')
 const F = require(path.join(X, 'pages/play/utils/page-fall.js')), V = require(path.join(X, 'pages/playrun/components/story-veil/model.js')), E = require(path.join(X, 'pages/playrun/story/page-edges.js'))
+const veil = require('../base-veil/veil.js')
 const WXS = (() => { const module = { exports: {} }; new Function('module', 'Date', fs.readFileSync(path.join(X, 'pages/play/utils/page-fall.wxs'), 'utf8'))(module, Date); return module.exports })()
 const SITE = path.resolve(process.argv[2] || ''), ONLY = process.argv.slice(3), OUT = path.join(__dirname, 'shots'), CN = { stardust: '星尘', paper: '纸本', survival: '末世', cyber: '城市' }
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' }
@@ -47,7 +48,7 @@ async function data(look, pal) {
     const e = E.edges({ page: r[0], tops: r.slice(1), bottoms: [{ top: 698, bottom: 724, width: 26, height: 26 }], pill: true })   // 宠物在总控里，这一格没有它，位置照网页
     await put({ edge: o.sky ? null : { top: e.top, bottom: e.bottom } });
     if (o.sky) await p.evaluate(() => { const s = document.querySelector('.chfull__scroll'); s.style.webkitMaskImage = s.style.maskImage = 'none' });   // Skyline 的渐变遮罩不生效
-    if (o.sky && o.at === undefined) await p.evaluate(([b, url, tone]) => { const v = document.createElement('div'); v.style.cssText = 'position:absolute;inset:0;overflow:hidden;z-index:3'; v.innerHTML = b.map((q) => `<div style="position:absolute;left:0;right:0;overflow:hidden;top:${q.y}px;height:${q.h}px;opacity:${q.o};background:${tone}"><div style="position:absolute;left:-32px;width:454px;top:${-32 - q.y}px;height:908px;background:url(${url});background-size:100% 100%"></div></div>`).join(''); document.querySelector('.chfull').append(v) }, [V.bands(e, 844), D.worldBg || '', V.toneOf(look, pal)]); log.push('小程序 ' + key + ' ' + JSON.stringify({ top: e.top, bottom: e.bottom }))
+    if (o.sky && o.at === undefined) await veil.put(p, { edge: e, H: 844, look, pal, img: D.worldBg, host: '.chfull' }); log.push('小程序 ' + key + ' ' + JSON.stringify({ top: e.top, bottom: e.bottom }))
     await p.evaluate((n) => { document.querySelector('.chfull__scroll').scrollTop = n }, o.scroll || 0)
     if (o.at !== undefined) await p.evaluate(([css, veil]) => { const s = document.querySelector('.chfull__stage'); s.style.transformOrigin = '50% 100%'; Object.entries(css).forEach(([k, v]) => s.style.setProperty(k, v)); if (veil) { const v = document.createElement('div'); v.style.cssText = 'position:absolute;inset:0;overflow:hidden;z-index:3'; v.innerHTML = veil; s.append(v) } }, o.sky ? sky(look, pal, o.at, await p.evaluate(() => window.MID)) : [WXS.style(look, o.at, 844, F.lens(844).hz, F.lens(844).f), ''])
     await p.waitForTimeout(150); cell[key] = await p.screenshot(); await p.context().close()

@@ -68,6 +68,7 @@ Object.keys(CASES).forEach(k => {
 });
 scenes['再掷'] = one(CASES['mid-again'], { steps: [{ wait: 1800 }, ...cast('roll'), { wait: 7000 }, { shot: '问你' }, { tap: '.dz__star2' }, { wait: 240 }, { shot: '烧掉' }, { wait: 1800 }, ...cast('reroll'), { wait: 4200 }, { shot: '再掷完' }] });
 scenes['不肯重掷'] = one(CASES['mid-again'], { steps: [{ wait: 1800 }, ...cast('roll'), { wait: 7000 }, { tap: '.dz__quit' }, { expect: 'act', type: 'accept' }, { server: reply }, { wait: 200 }, { shot: '认了' }] });
+scenes['等久了'] = one(CASES['end-win'], { steps: [{ wait: 1800 }, { call: ['onCast'] }, { expect: 'act', type: 'roll' }, { wait: 9000 }, { shot: '还在滚' }, { tap: '.dz__late' }, { expect: 'act', type: 'roll' }, { server: reply }, { wait: 4200 }, { shot: '演完' }] });
 scenes['断网'] = one(CASES['mid-win'], { steps: [{ wait: 1800 }, { call: ['onCast'] }, { expect: 'act', type: 'roll' }, { wait: 600 }, { call: ['fail', 'NET'] }, { wait: 1200 }, { shot: '回手里' }] });
 
 module.exports = { createServer, CASES, PET, scenes, one, reply };

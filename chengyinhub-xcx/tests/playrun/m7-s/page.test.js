@@ -112,8 +112,7 @@ test('011 两头现量：让出最低的控件和最高的控件，渐隐 34', (
   assert.ok(require(path.join(X, 'pages/playrun/story/page-edges.js')).mask(e).includes('mask-image:' + css), css)
   const c = rig(t, 'paper', { data: { dice: { on: true, look: 'paper', scene: 'duel' }, walkPill: {} } }); c.look.view(); c.go(100); assert.equal(c.page.data.dice.edge.bottom, 3)
   const d = rig(t, 'paper'); d.look.view(); d.look.free(); d.go(9000); assert.equal(d.page.data.dice.edge, undefined)
-  const r = V.bands({ top: 165, bottom: 149 }, 844); assert.equal(r.length, 18); assert.deepEqual([r[0], r[17]], [{ y: 0, h: 165, o: 1 }, { y: 695, h: 149, o: 1 }]); assert.ok(r[1].o > 0.9 && r[8].o < 0.1 && r[9].o < 0.1 && r[16].o > 0.9)
-  assert.equal(r[8].y + r[8].h, 199); assert.equal(r[9].y, 661)
+  assert.deepEqual(V.stops({ top: 165, bottom: 149 }, 844), [165, 199, 661, 695])
 })
 
 test('没有掷骰的主题：不挂、不量、不写', async () => {
@@ -126,9 +125,9 @@ test('没有掷骰的主题：不挂、不量、不写', async () => {
 test('011、001 Skyline 那两处：钉着的盖两头，倒下去让开；跟着倒的不画两头', () => {
   global.wx = global.wx || {}
   const { component } = require('../story-page/mount.js'), at = (p) => { const c = component(path.join(X, 'pages/playrun/components/story-veil/index'), {}); c.setData(Object.assign({ look: 'survival', pal: 'default', h: 844 }, p)); return c }
-  const a = at({ edge: { top: 165, bottom: 149 }, img: 'x.jpg' }); assert.equal(a.data.bands.length, 18); assert.equal(a.data.wave, '')
+  const a = at({ edge: { top: 165, bottom: 149 } }); assert.match(a.data.line, /165px.*199px.*661px.*695px/); assert.equal(a.data.wave, '')
   a.setData({ fall: 'down#1' }); assert.equal(a.data.down, true); a.setData({ fall: 'up#2' }); assert.equal(a.data.down, false)
-  const b = at({ cover: true, color: 'rgb(1,2,3)' }); assert.equal(b.data.bands.length, 0); assert.match(b.data.wave, /rgb\(1%2C2%2C3\)/); assert.equal(b.data.tone, 'rgb(1,2,3)')
+  const b = at({ cover: true, color: 'rgb(1,2,3)' }); assert.equal(b.data.line + b.data.pic, ''); assert.match(b.data.wave, /rgb\(1%2C2%2C3\)/); assert.equal(b.data.tone, 'rgb(1,2,3)')
   const c = at({ cover: true, look: 'cyber' }); assert.equal(c.data.slats.length, 11); assert.equal(at({ cover: true, look: 'paper' }).data.wave, '')
 })
 
