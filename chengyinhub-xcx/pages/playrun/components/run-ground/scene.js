@@ -85,7 +85,7 @@ function createScene(o) {
   function stopWalk() { cancel('move'); settle('move', false); if (/^walk/.test(actor.want || '')) actor.act('idle'); }
   function to(q, x) {
     cancel('move'); settle('move', false); if (away) return Promise.resolve(false); off = null;
-    return mover.to(q, x).then(ok => { if (ok && !mover.moving && !lag && /^walk/.test(actor.want || '')) actor.act('idle'); return ok; });
+    return mover.to(q, x).then(ok => { if (ok && !(x && x.chase) /* 追着球：碰上了也不停下来站着 */ && !mover.moving && !lag && /^walk/.test(actor.want || '')) actor.act('idle'); return ok; });
   }
   const outside = side => ({ x: (side === 'left' ? -1 : 1) * (1 + v.tall * mover.at().near * .8 / (W / 2)), near: mover.at().near });
   function slide(from, dest, ms, end) { off = { from, to: dest, ms, t: now(), end }; }

@@ -66,6 +66,8 @@ const PLAN = {
   /* 点头、肚子、脚，拎起来，松手 */
   touch: { m: 350, got: 1, list: [[4000, 'pet', .86, 0], [4096, 'shot', 'head'], [4096, 'film', 'head', 9], [8000, 'pet', .45, .1], [8160, 'shot', 'belly'], [8160, 'film', 'belly', 9], [12000, 'pet', .08, 0], [12096, 'shot', 'foot'], [12096, 'film', 'foot', 9], [16000, 'grab', .5, 0], [16400, 'drag', 0, -60], [16496, 'drag', 0, -120], [16592, 'drag', 0, -170], [17408, 'shot', 'lift'], [17600, 'drop'], [17600, 'film', 'drop', 27], [18208, 'shot', 'land']] },
   toys: { m: 350, got: 1, list: [[4000, 'toy', 'ball'], [4304, 'shot', 'fly'], [4304, 'film', 'ball', 27], [6400, 'shot', 'back'], [12000, 'toy', 'ck'], [12304, 'shot', 'eat'], [12000, 'film', 'eat', 18]] },
+  /* 扔出去的头一秒，从松手那一格拍起 */
+  toss: { m: 350, got: 1, list: [[4000, 'toy', 'ball'], [4000, 'film', 'toss', 30]] },
   dig: { m: 230, got: 0, list: [[4000, 'setm', 215], [5808, 'shot', 'dig'], [10000, 'shot', 'held']] },
   look: { m: 325, got: 1, list: [[3504, 'shot', 'stand'], [4000, 'setm', 319], [4992, 'shot', 'talk'], [52000, 'shot', 'sleep'], [53008, 'setm', 0], [58000, 'shot', 'arr']] },
   trace: { m: 350, got: 1, list: [[4000, 'setm', 319], [4000, 'trace', 45], [12000, 'setm', 285], [15008, 'setm', 250], [18000, 'setm', 215], [21008, 'setm', 180], [24000, 'setm', 145], [27008, 'setm', 112], [30000, 'setm', 86], [30000, 'trace', 45], [40000, 'setm', 0], [40000, 'trace', 60]] },
