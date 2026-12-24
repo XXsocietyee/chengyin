@@ -43,6 +43,7 @@ function loadPage() {
       if (request === '../../utils/merchant-theme.js') return { merchantPageShow() {}, merchantPageRestore() {} }
       if (request === '../../utils/response-shape.js') return require(path.join(ROOT, 'utils/response-shape.js'))
       if (request === '../../utils/media-preview.js') return loadMediaPreview({ previewImage() {} })
+      if (request.endsWith('/far-img.js')) return { fill() {}, now: (u) => u }
       throw new Error(`unexpected require: ${request}`)
     },
     wx: {
