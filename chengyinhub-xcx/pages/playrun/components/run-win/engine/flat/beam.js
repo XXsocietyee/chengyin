@@ -9,16 +9,18 @@ function beamOf(way, need, S) {
   /* 走了 n 点的地方在屏幕上哪儿、朝哪边 */
   const at = n => { const q = n / need * N, i = clamp(Math.floor(q), 0, N - 1), u = q - i, dx = X[i + 1] - X[i], dy = Y[i + 1] - Y[i], ex = X[i + 2 > N + 1 ? N + 1 : i + 2] - X[i + 1], ey = Y[i + 2 > N + 1 ? N + 1 : i + 2] - Y[i + 1], a = dx + (ex - dx) * u, b = dy + (ey - dy) * u, l = Math.hypot(a, b) || 1; P[0] = X[i] + dx * u; P[1] = Y[i] + dy * u; P[2] = -b / l; P[3] = a / l; };
   const cap = n => sm(0, .5, n) * sm(0, .5, need - n);
-  /* 从走了 a 点到走了 b 点的一条：w 半宽；hi、lo 走到、倒流到哪儿，不是 null 就在那一头慢慢收窄 */
-  function strip(g, pen, a, b, w, c, al, hi, lo) {
-    a = clamp(a, 0, need); b = clamp(b, 0, need); if (b - a < .01 || al < .004) return; let m = 0; const add = n => { at(n); const z = w * HALF * cap(n) * (hi === null ? 1 : sm(0, 1.1, hi - n)) * (lo === null ? 1 : sm(0, 1.1, n - lo)); L[m++] = P[0] + P[2] * z; L[m++] = P[1] + P[3] * z; L[m++] = P[0] - P[2] * z; L[m++] = P[1] - P[3] * z; };
+  let m = 0, wide = 0, hi = null, lo = null;
+  const add = n => { at(n); const z = wide * cap(n) * (hi === null ? 1 : sm(0, 1.1, hi - n)) * (lo === null ? 1 : sm(0, 1.1, n - lo)); L[m++] = P[0] + P[2] * z; L[m++] = P[1] + P[3] * z; L[m++] = P[0] - P[2] * z; L[m++] = P[1] - P[3] * z; };
+  /* 从走了 a 点到走了 b 点的一条：w 半宽；h、l 走到、倒流到哪儿，不是 null 就在那一头慢慢收窄 */
+  function strip(g, pen, a, b, w, c, al, h, l) {
+    a = clamp(a, 0, need); b = clamp(b, 0, need); if (b - a < .01 || al < .004) return; m = 0; wide = w * HALF; hi = h; lo = l;
     add(a); for (let i = Math.floor(a / need * N) + 1; i < b / need * N; i++) add(i / N * need); add(b);
     g.beginPath(); g.moveTo(L[0], L[1]); for (let i = 4; i < m; i += 4) g.lineTo(L[i], L[i + 1]); for (let i = m - 4; i >= 0; i -= 4) g.lineTo(L[i + 2], L[i + 3]); g.closePath(); g.fillStyle = c; g.globalAlpha = Math.min(1, al); g.fill(); pen.n++;
   }
   /* 亮着的一截：back 为真是从它那颗倒着流回来的 */
   function lit(g, pen, u, gold, a, b, back) {
     const [core, glow] = ink[gold ? 1 : 0], hi = back ? null : b, lo = back ? a : null, k = u.bright * dim * u.op, j = back ? 1 : 0;
-    for (let i = 0; i < 6; i += 2) { strip(g, pen, a, b, GLOW[i], glow, GLOW[i + 1] * k, hi, lo); strip(g, pen, back ? a : b - 3.4, back ? a + 3.4 : b, GLOW[i], glow, GLOW[i + 1] * k, hi, lo); }
+    for (let i = 0; i < 6; i += 2) { strip(g, pen, a, b, GLOW[i], glow, GLOW[i + 1] * k * .3, hi, lo); strip(g, pen, back ? a : b - 3.4, back ? a + 3.4 : b, GLOW[i], glow, GLOW[i + 1] * k * .4, hi, lo); }
     strip(g, pen, a, b, .27, core, u.op, hi, lo); if (S.pale) return; if (u.bright < 1) strip(g, pen, a, b, .27, 'rgb(0,0,0)', .38 * (1 - u.bright) * u.op, hi, lo); /* ds-ok 压暗 */
     for (let i = j; i < 6; i += 2) strip(g, pen, back ? a : b - 1 - HOT[i], back ? a + HOT[i] : b, .27, 'rgb(255,255,255)', .14 * u.bright * u.op, hi, lo); /* ds-ok 光头的白 */
   }
