@@ -50,7 +50,9 @@ Component({
       this.asked = JSON.stringify(data);
       this.keep = keep;
       const mine = (this.opening = {});
-      this.setData({ box: `width:${a.w}px;height:${a.h}px;`, said: '' }, () => {
+      // 手机上没有大小的画布取不到节点：先铺满，画起来再收到该在的地方
+      const box = `width:${a.w}px;height:${a.h}px;`;
+      this.setData({ box, canvas: this.data.canvas || `left:0;top:0;${box}`, said: '' }, () => {
         pick(this, d.webgl ? '#gl' : '#flat').then((r) => {
           if (this.opening !== mine) return;
           this.opening = null;
