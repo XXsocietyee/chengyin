@@ -157,7 +157,7 @@ BOOK2.look.survival = (() => {
       /* uPt 没盖印的那一小块在哪；uInk 洇开了几成（1 就是盖好晾干的）、多湿、压得多深、盖下去没有；uSt 印的圆心和半径 */
       void main(){float W=uB.x*2.,d=rr(vL,uB.xy,uB.w)+(n1(vL*.55)-.5)*1.3,a=cover(d),y=abs(vL.y)/W;vec2 uv=vec2(vL.x/W+.5,vL.y/(uB.y*2.)+.5);vec4 t=four(uT,uv);vec3 n=normalize(vN);float ink=0.,rim=0.;vec2 rd=vL-uSt.xy;
       if(uF_low>.5&&uInk.x<1.){vec2 q=(uv-uPt.xy)/uPt.zw;vec4 b=four(uFo,q);if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.){float a=clamp(dot(b.rgb-t.rgb,vec3(-.1,.8,.8)),0.,1.),th=mix(.62,-.2,uInk.x),R=length(rd),e=(R-uSt.z*.985)/W+(n1(vL*.33)-.5)*.010+(n1(vL*1.1)-.5)*.004,w=.003+.013*uInk.x;ink=a*uInk.w;
-        t.rgb=mix(b.rgb,t.rgb,uInk.w*smoothstep(th,th+.2,a));/* 湿的时候深一点；边上多出来的墨往纸里爬，干了就淡下去 */t.rgb*=mix(vec3(1.),vec3(.74,.55,.55),ink*uInk.y);t.rgb*=mix(vec3(1.),vec3(.86,.36,.30),uInk.w*uInk.y*.62*exp(-e*e/(w*w)));}}
+        t.rgb=mix(b.rgb,t.rgb,uInk.w*max(smoothstep(th,th+.2,a),/* 印里头的铅笔当场就让开 */smoothstep(.02,.10,dot(t.rgb-b.rgb,vec3(.33)))));/* 湿的时候深一点；边上多出来的墨往纸里爬，干了就淡下去 */t.rgb*=mix(vec3(1.),vec3(.74,.55,.55),ink*uInk.y);t.rgb*=mix(vec3(1.),vec3(.86,.36,.30),uInk.w*uInk.y*.62*exp(-e*e/(w*w)));}}
       rim=exp(-pow((length(rd)-uSt.z*1.01)/(W*.016),2.))*uInk.z*step(.5,uF_low);
       /* 折过、攥过的纸：平的地方也不平 */vec2 p=vL/W;float f=p.x;n.x+=sign(f)*.13*exp(-abs(f)/.055);float g=p.y+.318;n.y+=sign(g)*.11*exp(-abs(g)/.05)*step(p.y,-.02);vec2 e=vec2(.012,0.),u=p*5.5;float z0=abs(n1(u)-.5)+.5*abs(n1(u*2.3+7.)-.5),zx=abs(n1(u+e.xy*5.5)-.5)+.5*abs(n1((u+e.xy*5.5)*2.3+7.)-.5),zy=abs(n1(u+e.yx*5.5)-.5)+.5*abs(n1((u+e.yx*5.5)*2.3+7.)-.5);n=normalize(n+vec3(z0-zx,z0-zy,0.)*.62);
       /* 盖下去那一下纸陷一圈 */n=normalize(n+vec3(rd/max(length(rd),1.),0.)*rim*.9);vec3 c=t.rgb*lamp(n,.34);c+=vec3(1.,.86,.72)*ink*uInk.y*.22*pow(max(dot(n,normalize(normalize(uM*uLamp)+vec3(0.,0.,1.))),0.),24.);c*=1.-.34*exp(-y/.007)-.13*exp(-y/.036);float k=cards(vL);if(uF_low>.5){float q=slab(vP.xy,0.,1.5)*uO.w;k=1.-(1.-k)*(1.-.62*q);}c*=mix(vec3(1.),vec3(.27,.21,.17),k*.92);c*=1.-.16*smoothstep(-2.4,0.,d);gl_FragColor=vec4(c*a,t.a*a);}`,
@@ -176,9 +176,9 @@ BOOK2.look.survival = (() => {
   const LONG = 3500, LIFT = 400, HALF = 790, HIT = 1100, PRESS = 2600, UP = 2720, sway = t => { const e = Math.pow(1 - K.cl(t / LONG), 1.5), w = t / 1000 * 6.28 / 1.25; return [Math.sin(w + .5) * .62 * e, Math.cos(w * .93 + 1.1) * .20 * e]; };
   const rest = {q: 1, v: 1, sweep: .36, shine: .16, rain: 0, sw: [0, 0], beam: [9, 0], ink: [1, 0, 0, 1], bend: 0, curl: 0, t: 1e9};
   function at(t) { const {cl, mx, sm, RAD} = K, d = Math.max(0, t - HIT), p = t - PRESS; let q, b = 0;
-    if (t < HALF) { const u = cl((t - LIFT) / (HALF - LIFT)); q = .54 * (u < .5 ? 2 * u * u : 1 - 1.7 * (1 - u) * (1 - u) - .15 * (1 - u)); b = -26 * Math.sin(Math.PI * cl(u * 1.12)); } else if (t < HIT) { const u = (t - HALF) / (HIT - HALF); q = .54 + .46 * (.16 * u + .84 * Math.pow(u, 2.3)); } else q = 1 - .035 * Math.abs(Math.sin(d / 95 * 1.5708)) * Math.exp(-d / 90) * (d < 380 ? 1 : 0);
-    const a = mx(180, 7, q); if (t > HALF - 60) b = Math.min(78 * sm(HALF - 60, HALF + 130, t) * (1 - sm(HIT - 90, HIT + 75, t)), 172 - a);
-    const b1 = cl(t / 430), jolt = p > 0 ? .034 * Math.sin(p / 13) * Math.exp(-p / 52) : 0;
+    if (t < HALF) { const u = cl((t - LIFT) / (HALF - LIFT)); q = .58 * (u < .5 ? 2 * u * u : 1 - 1.4 * (1 - u) * (1 - u) - .3 * (1 - u)); b = -20 * Math.sin(Math.PI * cl((t - LIFT) / 130)); } else if (t < HIT) { const u = (t - HALF) / (HIT - HALF); q = .58 + .42 * (.32 * u + .68 * Math.pow(u, 2.2)); } else q = 1 - .035 * Math.abs(Math.sin(d / 95 * 1.5708)) * Math.exp(-d / 90) * (d < 380 ? 1 : 0);
+    const a = mx(180, 7, q); if (t > LIFT + 130) b = Math.min(88 * sm(LIFT + 130, HALF - 40, t) * (1 - sm(HIT - 130, HIT + 80, t)), 176 - a);
+    const b1 = cl(t / 430), jolt = p > 0 ? .085 * Math.sin(p / 13) * Math.exp(-p / 58) : 0;
     return {q, v: sm(0, 1, (t - LIFT + 40) / (HIT - LIFT)) + (d ? .016 * Math.sin(d / 38) * Math.exp(-d / 80) : 0) + jolt, sweep: .36, shine: .16, rain: 0, sw: sway(t), beam: t < 430 ? [mx(-.75, 1.15, b1), 1.25 * Math.min(1, 5 * b1, 5 * (1 - b1))] : [9, 0], bend: b * RAD, curl: b > 0 ? b : 0, t,
       /* 墨：抬走那一刻边上还是齐的，往外洇，再慢慢干 */ ink: BOOK2.ghost || p >= 890 ? rest.ink : p < 0 ? [0, 0, 0, 0] : [.12 + .87 * (1 - Math.pow(1 - cl((p - 60) / 640), 2)), 1 - sm(380, 890, p), Math.exp(-Math.max(0, p - 130) / 170), 1]}; }
   const land1 = (o, q) => K.cl((o.t - q.t) / 170);
@@ -188,9 +188,9 @@ BOOK2.look.survival = (() => {
 
   /* 印那一圈上的一点，落在屏幕哪里：a、b 是半径的几倍 */
   function spot(o, B, F, a, b) { const {W, H, sw, sh} = B.Z, S = K.SEAL, P = K.pose(o.v, 0, B.Z), [x, y] = P.go([(S.x - .5 + a * S.r) * W, S.y * H + b * S.r * W, 0], K.mx(F.s0, F.s, o.v)); return [sw / 2 + x + K.mx(F.shut[0], F.open[0], o.v), sh / 2 + y + K.mx(F.shut[1], F.open[1], o.v)]; }
-  /* 印章：从右上方砸下来，压住，再提走。书没摊平以前标题也先不出 */
-  function press(me, t, B, F) { const {cl, sm} = K, hd = me.s.querySelector('.bk-n'); if (hd) hd.style.opacity = t > HIT + 420 ? '' : sm(HIT + 120, HIT + 420, t).toFixed(3); if (!B.tool) return; const el = B.tool.el, on = t > PRESS - 230 && t < UP + 300 && !BOOK2.ghost; if (!on) { el.remove(); return; } if (el.parentNode !== me.s) me.s.append(el);
-    const o = at(t), [x, y] = spot(o, B, F, 0, 0), [x1] = spot(o, B, F, 1, 0), f = cl((t - PRESS + 230) / 230), r = cl((t - UP) / 300), h = t < PRESS ? 2.3 * (1 - f * f) : t < UP ? 0 : 2.5 * r * r * (1.6 - .6 * r), k = (x1 - x) * 1.02 / 72; B.tool.set(h); el.style.transform = `translate(${(x + h * h * 46).toFixed(2)}px,${(y - h * 24 - h * h * 14).toFixed(2)}px) scale(${(k * (t >= PRESS && t < UP ? .985 : 1 + h * .10)).toFixed(4)})`; }
+  /* 印章：从屏幕上边砸下来，压住，再提走。书没摊平以前标题也先不出 */
+  function press(me, t, B, F) { const {cl, sm} = K, hd = me.s.querySelector('.bk-n'); if (hd) hd.style.opacity = t > HIT + 420 ? '' : sm(HIT + 120, HIT + 420, t).toFixed(3); if (!B.tool) return; const el = B.tool.el, on = t > PRESS - 270 && t < UP + 300 && !BOOK2.ghost; if (!on) { el.remove(); return; } if (el.parentNode !== me.s) me.s.append(el);
+    const o = at(t), [x, y] = spot(o, B, F, 0, 0), [x1] = spot(o, B, F, 1, 0), f = cl((t - PRESS + 270) / 270), r = cl((t - UP) / 300), h = t < PRESS ? 2.3 * (1 - f * f) : t < UP ? 0 : 2.5 * r * r * (1.6 - .6 * r), k = (x1 - x) * 1.02 / 72; B.tool.set(h); el.style.transform = `translate(${(x + h * h * 12).toFixed(2)}px,${(y - h * 24 - h * h * 92).toFixed(2)}px) scale(${(k * (t >= PRESS && t < UP ? .985 : 1 + h * .10)).toFixed(4)})`; }
 
   /* 灰：掀到一半顿那一下，从纸的上沿抖下来一点；拍到桌上，从书的四边冲出来，先快后慢，飘一会儿落下去。每一粒在哪只跟 t 有关 */
   function over(me, t, B, F) { let c = me.dust; const T0 = t == null ? 1e9 : t; press(me, T0, B, F); if (T0 < HALF - 60 || T0 > LONG - 1) { if (c) c.style.display = 'none'; return; } const {sw, sh, D, W, H} = B.Z, ox = sw / 2, oy = sh / 2; if (!c) { c = me.dust = K.cv(sw * D, sh * D); c.className = 'bks-d'; me.s.querySelector('.bk-gl').after(c); const R = rng(B.T.seed + 31); me.puff = [];
