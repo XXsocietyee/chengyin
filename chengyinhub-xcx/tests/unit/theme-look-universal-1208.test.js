@@ -81,11 +81,11 @@ test('背包:选哪一款,背包的外壳与收藏就是哪一款;背包不跟�
   const def = componentDef('pages/playkit/components/proto-bag/index.js');
   const obs = def.observers['bag, lookClass, nodes, city'];
   for (const style of STYLES) for (const bag of STYLES) {
-    const self = { data: { detail: null }, setData(p) { Object.assign(this.data, p); } };
+    const self = { ...def.methods, data: { detail: null }, setData(p) { Object.assign(this.data, p); } };
     obs.call(self, {}, themeLook.lookClass(look({ style, bag, pop: style === 'PAPER' ? 'CYBER' : 'PAPER' })), [], '');
     assert.equal(deckle.lookKind(self.data.sheetLook), bag.toLowerCase(), style + ' + 背包 ' + bag);
   }
-  const self = { data: { detail: null }, setData(p) { Object.assign(this.data, p); } };
+  const self = { ...def.methods, data: { detail: null }, setData(p) { Object.assign(this.data, p); } };
   obs.call(self, {}, themeLook.lookClass(look({ style: 'SURVIVAL', pop: 'PAPER' })), [], '');
   assert.equal(deckle.lookKind(self.data.sheetLook), 'survival', '背包不设 = 跟随风格,不借弹窗款式');
   assert.match(read('pages/playkit/components/proto-bag/index.wxml'), /<proto-sheet show="\{\{sheetOn\}\}" out="\{\{sheetOut\}\}" look="\{\{sheetLook\}\}"/);
@@ -188,7 +188,7 @@ test('audit AU-X1 / X3 / X9 / X11:各组件读的款式与 skinOf 同口径;只�
     const n = look({ style, gate: k, bag: k, pop: k });
     assert.equal(gates.variantFor(n), want[themeLook.skinOf(n, 'gate')]);
     assert.equal(deckle.lookKind(themeLook.lookClass(n)), themeLook.skinOf(n, 'pop').toLowerCase());
-    const self = { data: { detail: null }, setData(p) { Object.assign(this.data, p); } };
+    const self = { ...def.methods, data: { detail: null }, setData(p) { Object.assign(this.data, p); } };
     def.observers['bag, lookClass, nodes, city'].call(self, {}, themeLook.lookClass(n), [], '');
     assert.equal(deckle.lookKind(self.data.sheetLook), themeLook.skinOf(n, 'bag').toLowerCase());
   }
