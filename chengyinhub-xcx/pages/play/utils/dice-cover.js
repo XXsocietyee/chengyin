@@ -53,7 +53,7 @@ function methods(send) {
   onDiceBack() {
     const si = this.data.storyIntro
     if (!si.show || si.out || !this.data.dice.back) return
-    this._diceBack = true
+    this._diceResume = true
     this.startStoryIntro()
   },
   /** 重进：从这一章的章首读起，章名再出一次场（网页 echo.js resume → openChapter）。没做完的那一站不自己打开，点它才接着做。true = 接走了 */
@@ -67,8 +67,8 @@ function methods(send) {
   },
   /** 从「接着上次」进来的不再飞一遍路线 */
   _diceDirect() {
-    if (!this._diceBack) return false
-    this._diceBack = false
+    if (!this._diceResume) return false
+    this._diceResume = false
     if (this.data.storyIntro.bg) this.setData({ 'storyIntro.bg': '' })
     return true
   },
