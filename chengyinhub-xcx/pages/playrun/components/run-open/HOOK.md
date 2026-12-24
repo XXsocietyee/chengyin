@@ -17,3 +17,4 @@
 - `run-duel` 在 `dice/r3-c` 里已经认 `cam` 了。
 - 盖在 run-duel（46）上面，z-index 47。没有画布。切后台自己停住，回来接着演。
 - 出图：`node run-open/test/kit/film.js`（左网页右整套真组件，用法在文件头），`film-sheet.py` 拼图。`shot.js` 是老的单独出图，宠物和骰子是替身。
+- 按返回：`data.back` 为真，600 毫秒里大字、按钮往下退，纸条缩回它脚边，不发任何事件。
