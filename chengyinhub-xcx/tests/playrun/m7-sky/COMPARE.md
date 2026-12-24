@@ -73,3 +73,5 @@ Skyline 的两头和不分两头时差多少（0–255，藏掉字、雨雪）�
 ## 怎么重录
 
 `node shoot.js`、`sh pack.sh`、`python3 strip.py`、`node measure.js`，用法写在各自开头。
+
+> 录像（mp4）没有进仓库，重录见 `docs/dice-audit/story-next.md`「录像怎么重录」。
