@@ -38,7 +38,7 @@
              既没说没图也没在加载。改成和上一级列表同一口径的缺图占位(图标 + 短文案)。 -->
         <!-- 2026-10-30 业主「不能只是占位」:模板本身没有封面时,用它第一个分类的 3D 图标做封面(与下方「分类与适用场景」同一张图),不再写「封面暂不可用」 -->
         <view wx:else class="xb-head-cover-ph" aria-role="img" aria-label="{{ info.title || '该玩法' }} 的封面">
-          <image class="xb-cover-art" src="{{ sceneIcons[0] || 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-cat/other.png' }}" mode="aspectFit" />
+          <image class="xb-cover-art" src="{{ sceneIcons[0] || far.other }}" mode="aspectFit" />
         </view>
       </view>
       <view class="xb-head-meta">
@@ -69,7 +69,7 @@
     <block wx:if="{{ activeTab === 'details' }}">
       <view class="xb-block xb-block--lead" wx:if="{{ info.description }}">
         <view class="xb-section-title">
-          <image class="xb-section-ico" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-3d/book.png" mode="aspectFit" aria-hidden="true" />
+          <image class="xb-section-ico {{ imgOn.book ? '' : 'xb-section-ico--wait' }}" src="{{ far.book }}" mode="aspectFit" aria-hidden="true" data-fade-key="book" bindload="onImgFadeLoad" />
           <text>{{ isTopicTemplate ? '剧情' : '简介' }}</text>
         </view>
         <view id="tpl-desc" class="xb-body xb-body--soft {{ descExpanded ? '' : 'xb-body--clamp' }}">{{ info.description }}</view>
@@ -113,7 +113,7 @@
 
       <view class="xb-block" wx:if="{{ info.validationMethodStr || info.questionName }}">
         <view class="xb-section-title">
-          <image class="xb-section-ico" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-3d/magnifier.png" mode="aspectFit" aria-hidden="true" />
+          <image class="xb-section-ico {{ imgOn.magnifier ? '' : 'xb-section-ico--wait' }}" src="{{ far.magnifier }}" mode="aspectFit" aria-hidden="true" data-fade-key="magnifier" bindload="onImgFadeLoad" />
           <text>怎么验证</text>
         </view>
         <view class="xb-kv-card">
@@ -155,7 +155,7 @@
       <!-- §4.3 tab1 ⑤ 所需物料(Loquiz props checklist):要不要备道具是采用前的硬判断 -->
       <view class="xb-block" wx:if="{{ info.requiredMaterials }}">
         <view class="xb-section-title">
-          <image class="xb-section-ico" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-3d/flashlight.png" mode="aspectFit" aria-hidden="true" />
+          <image class="xb-section-ico {{ imgOn.flashlight ? '' : 'xb-section-ico--wait' }}" src="{{ far.flashlight }}" mode="aspectFit" aria-hidden="true" data-fade-key="flashlight" bindload="onImgFadeLoad" />
           <text>所需物料</text>
         </view>
         <view class="xb-chiprow xb-chiprow--inblock" wx:if="{{ materialChips.length }}">
@@ -193,7 +193,7 @@
 
       <view class="xb-block" wx:if="{{ info.storyText || info.storyImg }}">
         <view class="xb-section-title">
-          <image class="xb-section-ico" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-3d/bulb.png" mode="aspectFit" aria-hidden="true" />
+          <image class="xb-section-ico {{ imgOn.bulb ? '' : 'xb-section-ico--wait' }}" src="{{ far.bulb }}" mode="aspectFit" aria-hidden="true" data-fade-key="bulb" bindload="onImgFadeLoad" />
           <text>创作者说</text>
         </view>
         <view class="xb-quote-card">
@@ -207,7 +207,7 @@
 
       <view class="xb-block" wx:if="{{ info.rating }}">
         <view class="xb-section-title">
-          <image class="xb-section-ico" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-3d/star.png" mode="aspectFit" aria-hidden="true" />
+          <image class="xb-section-ico {{ imgOn.star ? '' : 'xb-section-ico--wait' }}" src="{{ far.star }}" mode="aspectFit" aria-hidden="true" data-fade-key="star" bindload="onImgFadeLoad" />
           <text>评价</text>
         </view>
         <view class="xb-rating-card">

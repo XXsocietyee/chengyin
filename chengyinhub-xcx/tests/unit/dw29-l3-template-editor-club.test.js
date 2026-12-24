@@ -149,7 +149,13 @@ test('V-11 R2 分节标题用 Fluent Emoji 3D 图标,文字不变', () => {
   ]
   for (const [title, src] of want) {
     const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    assert.match(wxml, new RegExp('<image class="xb-section-ico" src="' + esc(src) + '" mode="aspectFit" aria-hidden="true" />\\s*<text>' + esc(title) + '</text>'), title)
+    const far = (src.match(/art-3d\/(\w+)\.png$/) || [])[1]
+    // 线上那几张:取好才显示,没显示出来以前同一格有底色
+    const tag = far
+      ? `<image class="xb-section-ico {{ imgOn.${far} ? '' : 'xb-section-ico--wait' }}" src="{{ far.${far} }}" mode="aspectFit" aria-hidden="true" data-fade-key="${far}" bindload="onImgFadeLoad" />`
+      : `<image class="xb-section-ico" src="${src}" mode="aspectFit" aria-hidden="true" />`
+    assert.match(wxml, new RegExp(esc(tag) + '\\s*<text>' + esc(title) + '</text>'), title)
+    if (far) assert.ok(read('pages/templatedetail/templatedetail.js').includes(`${far}: ART + 'art-3d/${far}.png'`), far + ' 打开页面就先取')
     // 线上的图在仓库留一份原图:docs/delivery/pkg2-1223-cdn-upload/
     const file = path.join(ROOT, src.replace(/^https:.*\/pkg-2\//, '../docs/delivery/pkg2-1223-cdn-upload/'))
     assert.ok(fs.existsSync(file), src + ' 不存在')
@@ -161,4 +167,5 @@ test('V-11 R2 分节标题用 Fluent Emoji 3D 图标,文字不变', () => {
   assert.match(read('pages/templatedetail/art/3d/LICENSE'), /MIT License[\s\S]*Microsoft Corporation/)
   assert.match(read('pages/templatedetail/art/3d/README.md'), /fluentui-emoji/)
   assert.match(rule(read('pages/templatedetail/templatedetail.wxss'), '.xb-section-ico'), /width:\s*40rpx/)
+  assert.match(rule(read('pages/templatedetail/templatedetail.wxss'), '.xb-section-ico--wait'), /background:\s*var\(--cy-color-skeleton-base\)/)
 })
