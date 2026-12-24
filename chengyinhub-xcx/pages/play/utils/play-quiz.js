@@ -10,6 +10,9 @@ const { doneStopCard, compassView } = require('./flow-walk.js')
 const storyResume = require('./story-resume.js')
 const cyModal = require('../../../utils/modal.js')
 const cyToast = require('../../../utils/toast.js')
+const { canContinue } = require('./playkit-r5-segments.js')
+const { isStaleFix } = require('./play-location-once.js')
+const { stamp } = require('./arrival-reading.js')
 
 const TYPES = ['qa', 'hangman', 'sort', 'match', 'classify', 'branch']   // 主包先挡一道：别的玩法不取分包
 const PACK_MS = 2500     // 分包这么久没到，这一站用现有面板
@@ -60,7 +63,7 @@ function methods(req) {
     const fail = () => { this._quizP = null; if (this._quizHeld && !this._playDisposed) { this._quizOld = this._quizHeld; this._quizAgain() } }   // 正等着它的那一站马上用现有面板
     try {
       this._quizP = Promise.all([require.async('../../playrun/components/q-shell/contract.js'), require.async('../../playrun/story/quiz.js')]).then(([c, live]) => {
-        Object.assign(this, live.methods({ passed, lookOf, mineMap, req, compassView })); this._quizC = c; this._quizP = null; this._quizAgain()
+        Object.assign(this, live.methods({ passed, lookOf, mineMap, req, compassView, resume: storyResume, isStaleFix, stamp, done: (view) => canContinue(view) && passed(pickPlayKit(view, new Date())) })); this._quizC = c; this._quizP = null; this._quizAgain()
       }).catch(fail)
       require.async('../../playrun/core/haptic.js').then((h) => { this._quizFeel = h }, () => {})
       return true
@@ -114,7 +117,7 @@ function methods(req) {
   /** 关都过了，马上开题：正文里没有这一站的，在最后补上这一站，题从它前面那段话里长出来；没打开的提示和重试也在这一行 */
   _quizSeat(node) {
     const id = str(node.nodeId), ps = this.data.chapterParas || [], n = ps.length
-    storyResume.patch(this._runSessionScope(), { openNodeId: id })
+    storyResume.patch(this._runSessionScope(), { openNodeId: id, placed: this._startPassed === this._sessionKey() + ':' + id ? id : '' })   // placed：这一站是定位核过才开的
     this._storyOpenNode = true
     if (!this.data.chapterFull) return
     this._flowInlineOpen = id
@@ -270,7 +273,7 @@ function methods(req) {
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
+  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizP2'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
 
   /** 掷骰主题的新题面开着：断网、没交上都由它自己说 */
   _quizMine() { return !!(this.data.dice || {}).on && this._quizOn() },
