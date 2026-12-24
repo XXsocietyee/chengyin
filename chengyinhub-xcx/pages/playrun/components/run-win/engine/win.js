@@ -15,7 +15,7 @@
      next、onHand  后面还有一段要多少毫秒（递线索）；到了该交接的时候叫一次 onHand，之后不再碰宠物；这时叫 leave() 只收灯，不跳到终点
      skin    {k, a, f, g1, …}，不给就按 look、pal 从 skin.js 取
    演完以后画面停着不动，等 leave() 慢慢收灯，或 free() 立刻收掉。 */
-const G = require('./gl.js'), S = require('./shaders.js'), T = require('./timeline.js'), { lightOf, groundOf } = require('./skin.js'), MASK = require('./mask.js'), { CLIP, frameAt } = require('../../run-pet/clips.js'), { aim } = require('../../run-duel/engine/ease.js');
+const G = require('./gl.js'), S = require('./shaders.js'), T = require('./timeline.js'), { lightOf, groundOf } = require('./skin.js'), MASK = require('./mask.js'), { CLIP, frameAt, boxOf: cellBox } = require('../../run-pet/clips.js'), { aim } = require('../../run-duel/engine/ease.js');
 const { clamp, sm } = T, LIVE = new WeakMap(), KIT = new WeakMap();
 const p3 = v => !v ? null : Array.isArray(v) || v.length === 3 ? [v[0], v[1], v[2]] : [v.x, v.y, v.z];
 const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -28,12 +28,12 @@ function outline(gl, who) {
 /* 这个动作的第几帧 → 贴图里最近的那一格 */
 function cellOf(name, f) { let best = 0, d = 1e9; MASK.CELLS.forEach((c, i) => { if (c[0] === name && Math.abs(c[1] - f) < d) { d = Math.abs(c[1] - f); best = i; } }); return best; }
 /* pet.drawn() 说它这一刻画的是哪张图的哪一格：缩到小画布上，第一个数是轮廓、后三个是毛的颜色，换了格才重做。做不成就回去用缩好的几格 */
-const FINE = 128;
+const FINE = 160, WIDE = 1.8;   // 多细；横竖各装下几个身高（伸手、甩手那几张宽），和 shaders.js 的 one、dye 同一个数
 function live(gl, K, d, make) {
   if (!d || !d.im || !d.im.width || !make || K.blind) return null; const key = d.name + d.frame; let q = K.live; if (q && q.key === key) return q.m.t;
   try {
     if (!q) { const c = make(FINE, FINE), x = c && c.getContext('2d', { willReadFrequently: true }); if (!x || !x.getImageData) throw 0; q = K.live = { c, x, a: new Uint8Array(FINE * FINE * 4), m: G.gray(gl, FINE, FINE, new Uint8Array(FINE * FINE * 4), true), key: '' }; }
-    const w = d.im.width / 8, h = w * 508 / 480, u = 330 / 508 * h, k = FINE / (1.5 * u); q.x.clearRect(0, 0, FINE, FINE); q.x.drawImage(d.im, d.frame % 8 * w, (d.frame >> 3) * h, w, h, (.75 * u - w / 2) * k, (1.4 * u - h * (1 - 38 / 508)) * k, w * k, h * k);
+    const w = d.im.width / 8, h = d.im.height / Math.round(d.im.height / w), b = cellBox(w, h), z = w / b.w, u = 330 * z, k = FINE / (WIDE * u); q.x.clearRect(0, 0, FINE, FINE); q.x.drawImage(d.im, d.frame % 8 * w, (d.frame >> 3) * h, w, h, (WIDE / 2 * u - w / 2) * k, ((WIDE - .1) * u - b.foot * z) * k, w * k, h * k);
     const p = q.x.getImageData(0, 0, FINE, FINE).data; for (let i = 0; i < q.a.length; i += 4) { q.a[i] = p[i + 3]; q.a[i + 1] = p[i]; q.a[i + 2] = p[i + 1]; q.a[i + 3] = p[i + 2]; } G.regray(gl, q.m, FINE, q.a, true); q.key = key; return q.m.t;
   } catch (e) { K.blind = true; return null; }
 }

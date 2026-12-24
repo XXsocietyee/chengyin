@@ -1,17 +1,13 @@
 /* 没有现成图、要当场画的几样：跳的垫子、「对」的影子、拍出来的相片、盖了章的纸、表盘上的点、写着名字的吊牌。画在离屏画布上，当图交给 run-ground。
    make(w, h) 给一张离屏画布，on() 图到了叫一声。一个 key 只画一次，free() 全放掉。 */
-const { petArt } = require('../../skins/assets-manifest.js'), { frameAt } = require('../run-pet/clips.js');
-/* 照 play3d.js 的 GROUND：垫子、亮起来、影子、相片的底 */
-const C = {
-  paper: { pad: '#9a7c4c', hot: '#ae3826', face: '#2a1d12', bg: ['#e2cf9f', '#e9dcbb', '#c9b384'] }, cyber: { pad: '#3a4453', hot: '#ff6cc3', face: '#f5f7fb', bg: ['#0c0f15', '#262c37', '#0b0e14'] },
-  survival: { pad: '#8fb0cd', hot: '#d3591b', face: '#17263b', bg: ['#6f88a3', '#f1f6fa', '#b4c6d7'] }, stardust: { pad: '#3c3f66', hot: '#ffd27a', face: '#f6f3e6', bg: ['#04050b', '#04050b', '#04050b'] }
-};
+const { theme } = require('../run-ground/themes.js'), { ink } = require('./ink.js'), { EYE } = require('./cam.js'), { petArt } = require('../../skins/assets-manifest.js'), { frameAt, boxOf, NARROW } = require('../run-pet/clips.js');
+/* 垫子的颜色照 play3d.js 的 hopg；别的颜色和 ink.js、地面共用 */
+const PAD = { paper: '#9a7c4c', cyber: '#3a4453', survival: '#8fb0cd', stardust: '#3c3f66' };
 /* 四种地面都一样的：表盘上的点、相纸、章 */
-const INK = { dot: '#fff', photo: '#fffdf6', stamp: '#a5281b' };
-/* 底色往亮色混 on，再乘上灯光：面和侧面照网页那盏灯量出来的 */
-const DAY = { top: [1.4, 1.4, 1.4], side: [1.12, 1.11, 1.09] }, NIGHT = { top: [2.07, 2.07, 2.07], side: [1.47, 1.49, 1.52] };
-Object.assign(C.paper, DAY); Object.assign(C.survival, DAY); Object.assign(C.cyber, NIGHT); Object.assign(C.stardust, NIGHT);
-const shine = (c, on, k) => 'rgb(' + [1, 3, 5].map((i, n) => { const a = parseInt(c.pad.slice(i, i + 2), 16), b = parseInt(c.hot.slice(i, i + 2), 16); return Math.min(255, Math.round((a + (b - a) * on) * k[n])); }).join() + ')';
+const INK = { dot: '#fff', photo: '#fffdf6', paper: '#e2cf9f', stamp: '#a5281b' };
+/* 底色往亮色混 on，再乘上灯光。灯照 play3d.js：天光、地面反光、左前上方一盏直射光；n 是面朝哪 */
+const hex = (c, i) => parseInt(c.slice(i, i + 2), 16);
+const shine = (look, on, n) => { const c = PAD[look], hot = ink(look).lit, day = /paper|surv/.test(look), [sky, sun, land] = day ? [.95, .55, theme(look, '', 'play').g2] : [1.25, 1, '#7f8796'], k = Math.max(0, (n[1] * 2 + n[2] - n[0]) / Math.sqrt(6)); return 'rgb(' + [1, 3, 5].map(i => { const a = hex(c, i), g = hex(land, i) / 255; return Math.min(255, Math.round((a + (hex(hot, i) - a) * on) * (sky * (g + (1 - g) * (n[1] + 1) / 2) + sun * k))); }).join() + ')'; };
 /* 吊牌在灯下的颜色：牌面量自原型，洞和字按同样的比例变。pic 是按钮里那张 */
 const TAG = { paper: [212, 188, 135], survival: [205, 194, 157], cyber: [255, 249, 202], stardust: [255, 249, 202], lit: [255, 255, 255], pic: [252, 224, 165] }, lit = (look, c) => 'rgb(' + c.map((v, i) => Math.min(255, Math.round(v * TAG[look][i] / [230, 211, 166][i]))).join() + ')';
 function createSprites(make, on) {
@@ -20,15 +16,20 @@ function createSprites(make, on) {
     if (pool[key] && !(bad[key] <= Date.now())) return pool[key]; const c = pool[key] || (pool[key] = make(w, h)), x = c.getContext('2d'); if (!src) { paint(x); return c; } let n = bad[key] ? 1 : 0; delete bad[key];
     const im = c.createImage(); im.onload = () => { if (pool[key] === c) { paint(x, im); on(); } im.onload = im.onerror = null; im.src = ''; }; im.onerror = () => { if (pool[key] === c && !n++) { im.src = ''; im.src = src; return; } if (pool[key] === c) bad[key] = Date.now() + 5000; im.onload = im.onerror = null; }; im.src = src; return c;
   };
-  const cell = (x, im, a, f, dx, dy, w, h) => { const cw = im.width / a.cols, ch = im.height / Math.ceil(a.frames / a.cols); x.drawImage(im, f % a.cols * cw, Math.floor(f / a.cols) * ch, cw, ch, dx, dy, w, h); };
+  const cell = (x, im, a, f, dx, dy, w) => { const cw = im.width / a.cols, ch = im.height / Math.ceil(a.frames / a.cols); const b = boxOf(cw, ch), k = w / NARROW.w; x.drawImage(im, f % a.cols * cw, Math.floor(f / a.cols) * ch, cw, ch, dx + (NARROW.w - b.w) / 2 * k, dy + (NARROW.foot - b.foot) * k, b.w * k, b.h * k); };
   return {
-    /* e：面压得多扁（高比宽），s：侧面多厚（和宽比） */
-    pad(look, on, e, s) { return get(['pad', look, on, e.toFixed(2), s.toFixed(2)].join(), 200, Math.ceil(200 * (e + s)), '', x => { const ry = 100 * e, d = 200 * s, c = C[look], el = y => { x.beginPath(); x.ellipse(100, y, 99, ry - 1, 0, 0, 7); x.fill(); }; x.fillStyle = shine(c, on, c.side); el(ry + d); x.fillRect(1, ry, 198, d); x.fillStyle = shine(c, on, c.top); el(ry); }); },
+    /* 跳的石头：照网页那根圆柱按镜头投到屏上，亮的时候沉下去 */
+    pad: (look, q, f) => (x, v, al) => {
+      const top = .5 - Math.min(.2, q.on * .21), at = (a, r, y) => { const k = f / (q.d - Math.sin(a) * r); return [v.w / 2 + (q.X + Math.cos(a) * r) * k, v.hor + (EYE - y) * k]; }, arc = (r, y) => Array.from({ length: 48 }, (_, i) => at(Math.PI * i / 24, r, y)), fill = (p, c) => { x.fillStyle = c; x.beginPath(); p.forEach((o, i) => (i ? x.lineTo(o[0], o[1]) : x.moveTo(o[0], o[1]))); x.fill(); }, R = q.r * 1.04, up = arc(q.r, top);
+      const g = x.createLinearGradient(at(Math.PI, R, 0)[0], 0, at(0, R, 0)[0], 0); for (let i = 0; i < 9; i++) { const e = Math.acos(i / 4 - 1) + Math.atan(q.X / q.d), t = q.r * .08, L = Math.hypot(1, t); g.addColorStop(i / 8, shine(look, q.on, [Math.cos(e) / L, t / L, Math.sin(e) / L])); } /* 底大上小，侧面略朝上 */
+      x.globalAlpha = al; const all = up.concat(arc(R, top - .5)).sort((a, b) => a[0] - b[0]), half = p => p.reduce((h, o) => { for (let n; (n = h.length) > 1 && (h[n - 1][0] - h[n - 2][0]) * (o[1] - h[n - 2][1]) <= (h[n - 1][1] - h[n - 2][1]) * (o[0] - h[n - 2][0]);) h.pop(); h.push(o); return h; }, []); /* 上下两圈的外轮廓就是侧面 */
+      fill(half(all).concat(half(all.reverse())), g); fill(up, shine(look, q.on, [0, 1, 0])); x.globalAlpha = 1;
+    },
     dot: () => get('dot', 48, 48, '', x => { x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.arc(24, 24, 24, 0, 7); x.fill(); x.fillStyle = INK.dot; x.beginPath(); x.arc(24, 24, 19, 0, 7); x.fill(); }),
-    ghost(look, pet, act) { const a = petArt(pet, act, 'small'); return get(['ghost', look, pet].join(), a.w, a.h, a.url, (x, im) => { cell(x, im, a, 0, 0, 0, a.w, a.h); x.globalCompositeOperation = 'source-in'; x.fillStyle = C[look].face; x.fillRect(0, 0, a.w, a.h); }); },
+    ghost(look, pet, act) { const a = petArt(pet, act, 'small'); return get(['ghost', look, pet].join(), a.w, a.h, a.url, (x, im) => { cell(x, im, a, 0, 0, 0, a.w); x.globalCompositeOperation = 'source-in'; x.fillStyle = ink(look).face; x.fillRect(0, 0, a.w, a.h); }); },
     shot(look, pet, id, p) {
-      const a = petArt(pet, p.act, 'small'), f = p.frame == null ? frameAt(p.act, p.ms || 0) : p.frame, b = C[look].bg;
-      return get('shot' + id, 220, 250, a.url, (x, im) => { x.fillStyle = INK.photo; x.fillRect(0, 0, 220, 250); const g = x.createLinearGradient(0, 12, 0, 200); [0, .62, 1].forEach((k, i) => g.addColorStop(k, b[i])); x.fillStyle = g; x.fillRect(12, 12, 196, 190); x.save(); x.beginPath(); x.rect(12, 12, 196, 190); x.clip(); cell(x, im, a, f, 12, 0, 196, 196 * a.h / a.w); x.restore(); });
+      const a = petArt(pet, p.act, 'small'), f = p.frame == null ? frameAt(p.act, p.ms || 0) : p.frame, t = theme(look, '', 'play'), b = [look === 'paper' ? INK.paper : t.sky, t.g1, t.g2];
+      return get('shot' + id, 220, 250, a.url, (x, im) => { x.fillStyle = INK.photo; x.fillRect(0, 0, 220, 250); const g = x.createLinearGradient(0, 12, 0, 200); [0, .62, 1].forEach((k, i) => g.addColorStop(k, b[i])); x.fillStyle = g; x.fillRect(12, 12, 196, 190); x.save(); x.beginPath(); x.rect(12, 12, 196, 190); x.clip(); cell(x, im, a, f, 12, 0, 196); x.restore(); });
     },
     /* 正对着看的二十面骰：外圈六角，中间一面写着数。c = [底, 字, 棱]，取自 skins/ */
     die(n, c) { return get(['die', n, c].join(), 160, 160, '', x => { const p = (r, a) => [80 + r * Math.sin(a), 82 - r * Math.cos(a)], T = Math.PI / 3, o = [0, 1, 2, 3, 4, 5].map(i => p(76, i * T)), m = [0, 2, 4].map(i => p(45, i * T)), path = a => { x.beginPath(); a.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); x.closePath(); }, dim = v => { x.fillStyle = 'rgba(0,0,0,' + v + ')'; x.fill(); };

@@ -87,6 +87,14 @@ test('补亮照它真画出来的那一格：换了格才重做一次，收场�
     const w = s.play({ canvas2d }); s.go(800); assert.equal(cvs.length, 1); assert.ok(blind ? read === 1 : read >= 4 && read <= 7, '量了 ' + read); w.free(); if (!blind) assert.equal(cvs[0].width, 1);
   }
 });
+test('两种格子的宠物图（480×508、420 方格）：量轮廓时脚底、身高、左右都落在同一处', () => {
+  const { boxOf } = require('../../run-pet/clips.js'), put = []; for (const [w, h] of [[360, 381], [420, 420]]) {
+    const s = stage(make('end', '险胜')), im = { width: w * 8, height: h * 2 }, canvas2d = (a, b) => ({ width: a, height: b, getContext: () => ({ clearRect() {}, drawImage: (...q) => put.push([w, h, ...q.slice(1)]), getImageData: (x, y, c, d) => ({ data: new Uint8ClampedArray(c * d * 4) }) }) });
+    s.pet.drawn = () => ({ name: 'sad', frame: 9, flip: false, im, squash: 0, lean: 0, tall: 180 }); const z = s.play({ canvas2d }); s.go(64); z.free();
+  }
+  const got = [360, 420].map(w => { const [cw, ch, sx, sy, sw, sh, x, y, dw, dh] = put.find(q => q[0] === w), b = boxOf(cw, ch); assert.deepEqual([sx, sy, sw, sh], [cw, ch, cw, ch], '第 10 格在第二行第二个'); return [y + b.foot / b.h * dh, 330 / b.h * dh, x + dw / 2]; });
+  got[0].forEach((v, i) => assert.ok(Math.abs(v - got[1][i]) < .01, got.join(' | ')));
+});
 test('它低头看自己那颗：身子不左右翻，和网页画面上一样', () => {
   for (const k of KINDS) for (const c of Object.keys(CASES)) for (const right of [true, false]) { const o = make(k, c), p = T.plan(Object.assign({ dPet: 10, right }, o)); assert.ok(p.cues.every(q => q.what !== 'pose' || !(q.a[2] && q.a[2].flip)), k + c); }
 });

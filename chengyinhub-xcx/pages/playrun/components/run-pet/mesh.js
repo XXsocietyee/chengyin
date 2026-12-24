@@ -1,15 +1,19 @@
 /* 会被手指按下去的一张面。照原型 play3d.js 的 flesh()：越靠近手指的地方被带得越多，整个身子还能左右歪、上下压。
    原型把图贴在 14×14 的网格上交给显卡；这里在二维画布上一块一块贴，弯得厉害的地方切得细，几乎没动的地方整块贴，缝都藏在重叠里。
    单位都是身高：x 往右，y 往上，脚底是 0。 */
-const R2 = .1, SIDE = 480 / 330 / 2, TOP = 470 / 330, FOOT = 38 / 330, OFF = 1 /* 贴歪不超过这么多 css px */, LAP = 1.1 /* 每块多贴一圈 */, DEEP = 5;
+const { NARROW } = require('./clips.js');
+const R2 = .1, OFF = 1 /* 贴歪不超过这么多 css px */, LAP = 1.1 /* 每块多贴一圈 */, DEEP = 5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* 图上的一点到哪去了。soft = {x, y, dx, dy} 手指在哪、带了多远；lean 头顶偏多少；k = [横, 竖] 倍数 */
 function warp(soft, lean, k) {
   const s = soft || { x: 0, y: 0, dx: 0, dy: 0 }, a = lean || 0, kx = k ? k[0] : 1, ky = k ? k[1] : 1;
   return (x, y) => { const w = s.dx || s.dy ? Math.exp(-((x - s.x) * (x - s.x) + (y - s.y) * (y - s.y)) / R2) : 0, h = clamp(y + .02, 0, 1.1); return [(x + s.dx * w) * kx + a * h * h, (y + s.dy * w * Math.min(1, h * 2)) * ky]; };
 }
+/* 一格的四边在哪，按身高算 */
+const edge = b => ({ SIDE: b.w / 660, TOP: b.foot / 330, FOOT: (b.h - b.foot) / 330 });
 /* 切成几块：横着弯切竖刀，竖着弯切横刀，哪边差得多先切哪边，都贴得平就不再切 */
-function split(f, tall) {
+function split(f, tall, box) {
+  const { SIDE, TOP, FOOT } = edge(box || NARROW);
   const out = [], tol = OFF / tall, off = (p, u, v) => Math.abs(p[0] - (u[0] + v[0]) / 2) + Math.abs(p[1] - (u[1] + v[1]) / 2);
   /* a b 是下面两个角，c d 是上面两个角；nx ny 两边各切过几刀 */
   const go = (x0, y0, x1, y1, a, b, c, d, nx, ny) => {
@@ -23,8 +27,8 @@ function split(f, tall) {
   go(-SIDE, -FOOT, SIDE, TOP, f(-SIDE, -FOOT), f(SIDE, -FOOT), f(-SIDE, TOP), f(SIDE, TOP), 0, 0); return out;
 }
 /* 把一格图贴上去。ctx 的原点在脚底；cell = {x, y, w, h} 是这一格在大图里的位置 */
-function lay(ctx, im, cell, parts, tall, flip) {
-  const e = LAP / tall, W = 2 * SIDE, H = TOP + FOOT; let p = null;
+function lay(ctx, im, cell, parts, tall, flip, box) {
+  const { SIDE, TOP, FOOT } = edge(box || NARROW), e = LAP / tall, W = 2 * SIDE, H = TOP + FOOT; let p = null;
   ctx.save();
   parts.forEach(q => {
     /* 图上 (x, y) → 画布：直接换到这一块，不反复 save */

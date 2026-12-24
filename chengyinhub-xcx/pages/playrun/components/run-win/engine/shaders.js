@@ -11,7 +11,7 @@ const UNI = 'uniform float dim,ka,kb,t,R,lit,glo,gain,au,aR,aP,full;uniform vec3
    q：横 0～1 是框宽，竖 0～1 是框高 */
 const SIL = `uniform sampler2D mask;uniform vec4 cell,cel2,bend;uniform vec2 fade;
 float body(vec2 q){return min(length((q-vec2(.5,.36))/vec2(.50,.40)),length((q-vec2(.5,.70))/vec2(.34,.30)));}
-float one(vec4 c,vec2 u){u=vec2(u.x*c.w/1.5+.5,(u.y+.1)/1.5);if(u.x<.02||u.x>.98||u.y<0.||u.y>.98)return 0.;u.y=clamp(u.y,.02,.98);float m=texture2D(mask,c.xy+vec2(u.x,1.-u.y)*(c.z>.9?vec2(1.):vec2(.125,.25))).r;return c.z>.9?smoothstep(.12,.88,m):smoothstep(.62,.96,m);}
+float one(vec4 c,vec2 u){float z=c.z>.9?1.8:1.5;u=vec2(u.x*c.w/z+.5,(u.y+.1)/z);if(u.x<.02||u.x>.98||u.y<0.||u.y>.98)return 0.;u.y=clamp(u.y,.02,.98);float m=texture2D(mask,c.xy+vec2(u.x,1.-u.y)*(c.z>.9?vec2(1.):vec2(.125,.25))).r;return c.z>.9?smoothstep(.12,.88,m):smoothstep(.62,.96,m);}
 float sil(vec2 q){if(cell.z<.1)return 1.-smoothstep(.86,1.06,body(q));vec2 u=vec2((q.x-.5)*petBox.z/petBox.w,q.y)*bend.w;u.y/=bend.y;float hh=clamp(u.y+.02,0.,1.1);u.x=(u.x-bend.z*hh*hh)/bend.x;
   float a=fade.x*one(cell,u);return fade.y>.01?1.-(1.-a)*(1.-fade.y*one(cel2,u)):a;}
 float petTo(vec2 o){vec2 p=vec2(gl_FragCoord.x*res.x,vh-gl_FragCoord.y*res.y)+o*petBox.w;return petBox.w<1.||abs(p.x-petBox.x)>petBox.w*1.1||abs(p.y-petBox.y+petBox.w*.65)>petBox.w*1.1?0.:sil(vec2((p.x-petBox.x)/petBox.z+.5,(petBox.y-p.y)/petBox.w));}float petAt(){return petTo(vec2(0.));}`;
@@ -81,8 +81,8 @@ vec3 petLit(){float hh=petBox.w/bend.w;vec2 u=vec2((gl_FragCoord.x*res.x-petBox.
 const DYE = `uniform vec3 p1,p2,c1,c2;uniform float k1,k2,amb,wpp;
 float lu(vec2 u){vec4 t=texture2D(mask,u);return dot(t.gba,vec3(.3,.59,.11))*t.r;}
 vec3 lampOn(vec3 V,vec3 c,float k,vec3 n,vec3 tx,float l,float ed,float R){float r=length(V);vec3 d=V/max(r,.01);float wr=clamp((dot(n,d)+.18)/1.18,0.,1.),at=1./(1.+pow(r/R,3.4))*exp(-max(0.,-V.y-1.2)/2.3),side=max(0.,dot(normalize(n.xy+1e-4),normalize(d.xy+1e-4)))*ed;return c*k*at*(wr*wr*(tx*.95+vec3(l)*.75+.05)+side*(.45+l)*1.1);}
-vec4 dye(){if(cell.z<.9||k1+k2<.01)return vec4(0.);vec2 px=vec2(gl_FragCoord.x*res.x,vh-gl_FragCoord.y*res.y),q=vec2((px.x-petBox.x)/petBox.z,(petBox.y-px.y)/petBox.w),u=vec2(q.x*petBox.z/petBox.w,q.y)*bend.w;u.y/=bend.y;float hh=clamp(u.y+.02,0.,1.1);u.x=(u.x-bend.z*hh*hh)/bend.x*cell.w;u=clamp(vec2(u.x/1.5+.5,1.-(u.y+.1)/1.5),.02,.98);
-  vec4 t=texture2D(mask,u);vec2 e=vec2(.0078,0.),b=vec2(.044,0.);float l=lu(u);vec2 g=vec2(lu(u+e.xy)-lu(u-e.xy),lu(u-e.yx)-lu(u+e.yx)),a=vec2(texture2D(mask,u+b.xy).r-texture2D(mask,u-b.xy).r,texture2D(mask,u-b.yx).r-texture2D(mask,u+b.yx).r);g.x*=cell.w;a.x*=cell.w;
+vec4 dye(){if(cell.z<.9||k1+k2<.01)return vec4(0.);vec2 px=vec2(gl_FragCoord.x*res.x,vh-gl_FragCoord.y*res.y),q=vec2((px.x-petBox.x)/petBox.z,(petBox.y-px.y)/petBox.w),u=vec2(q.x*petBox.z/petBox.w,q.y)*bend.w;u.y/=bend.y;float hh=clamp(u.y+.02,0.,1.1);u.x=(u.x-bend.z*hh*hh)/bend.x*cell.w;u=clamp(vec2(u.x/1.8+.5,1.-(u.y+.1)/1.8),.02,.98);
+  vec4 t=texture2D(mask,u);vec2 e=vec2(.0063,0.),b=vec2(.036,0.);float l=lu(u);vec2 g=vec2(lu(u+e.xy)-lu(u-e.xy),lu(u-e.yx)-lu(u+e.yx)),a=vec2(texture2D(mask,u+b.xy).r-texture2D(mask,u-b.xy).r,texture2D(mask,u-b.yx).r-texture2D(mask,u+b.yx).r);g.x*=cell.w;a.x*=cell.w;
   vec3 n=normalize(vec3(-a*1.05-g*2.6,.62)),w=vec3((px.x-petBox.x)*wpp,(petBox.y-px.y)*wpp,0.);float ed=clamp(length(a),0.,1.);vec3 o1=lampOn(p1-w,c1,k1,n,t.gba,l,ed,9.5),o=o1+lampOn(p2-w,c2,k2,n,t.gba,l,ed,4.4);
   o*=.45+smoothstep(.05,.6,l);o=.78*(1.-exp(-o*.95));float om=max(o.r,max(o.g,o.b)),hue=clamp((length(c1-vec3(1.,.48,.16))-.05)*3.6,0.,1.)*smoothstep(0.,.55,max(o1.r,max(o1.g,o1.b)));return vec4(o,clamp(amb*(1.-clamp(om*1.6,0.,1.))+mix(.50,.74,step(.9,c1.r)*step(c1.g,.4))*hue,0.,.8));}`;
 /* pc 是它自己的底色，往上加颜色时用。own：比原图还亮的那一份底下那块画布自己叠了，这里不加 */
