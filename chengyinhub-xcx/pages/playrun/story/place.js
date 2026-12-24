@@ -21,6 +21,20 @@ function spotAt(q, paras, chapterId) {
   let n = q.n;
   return paras.findIndex((x) => x.kind === q.kind && x.bk === q.bk && n-- === 0);
 }
+/** 掷过的那颗已经在前几章里：第几章的第几段。chapters = [{ id, items }]，items 里 k 是段号。不在前几章是 null */
+function pastAt(run, chapters, spot) {
+  if (!run.mid || run.canRoll === 'mid') return null;
+  let hit = null;
+  chapters.forEach((c) => {
+    const L = c.items || [];
+    if (!L.length) return;   // 收起的章，点开再放
+    let i = spotAt(spot, L, c.id);
+    if (i < 0 && spot && same(spot.ch, c.id)) i = spot.node != null ? L.findIndex((x) => same(x.nodeId, spot.node)) : L.length - 1;   // 记过在这一章，那一段后来改了
+    if (i < 0 && !spot) i = midIn(run, L, c.id);
+    if (i >= 0) hit = { c: c.id, k: L[i].k, item: L[i] };
+  });
+  return hit;
+}
 /** 骰子长在哪一段后面：这一章的段落里的下标，不在这一章就是 -1 */
 function midIn(run, paras, chapterId) {
   const p = run.place;
@@ -88,4 +102,4 @@ function due(run) {
 const resumeAt = (run) => (run && run.enabled && run.sessionId != null && (!run.road.over || run.phase !== 'DONE')
   ? { nodeId: run.road.nodeId, chapterId: run.road.chapterId, over: run.road.over } : null);
 
-module.exports = { nodeOf, midAt, echoOf, sideOf, inksOf, due, resumeAt };
+module.exports = { nodeOf, midAt, pastAt, echoOf, sideOf, inksOf, due, resumeAt };

@@ -2,7 +2,7 @@
 // 不发请求、不算规则、不碰微信。createHost({ set, page })
 //   set(patch)  写进页面的 dice.*
 //   page.tell(name, payload)  跟总控说话          page.lay()     把正文铺出来（第一次）
-//   page.paras() page.prior() 现在铺着的正文、前几章   page.chapterId()
+//   page.paras() page.prior() 现在铺着的正文、前几章 [{ id, items }]   page.chapterId()
 //   page.tale({ replace, lines })  讲结局：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
 //                                 page.finish()  打开原来的记录面板
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
@@ -24,8 +24,8 @@ function createHost({ set, page }) {
   const ink = createInkMemory(page.who);
 
   function paint() {
-    if (!run || !run.enabled) { set({ mid: null, side: null, end: null, echo: null }); return; }
-    const paras = page.paras(), inks = ink.all(run), last = place.inksOf(run, inks), sig = JSON.stringify(last);
+    if (!run || !run.enabled) { set({ mid: null, side: null, past: null, end: null, echo: null }); return; }
+    const paras = page.paras(), prior = page.prior(), inks = ink.all(run), last = place.inksOf(run, inks), sig = JSON.stringify(last);
     if (sig !== sent) { sent = sig; set({ 'page.ending.inks': last, 'page.card.inks': last }); }
     const at = place.midAt(run, paras, page.chapterId(), page.spot());
     if (run.canRoll === 'mid') page.spot(at);   // 掷完还在这里
@@ -34,10 +34,13 @@ function createHost({ set, page }) {
       return d && opening === kind ? { ...d, state: 'opening', die: null, miss: '' } : d;
     };
     const mid = at < 0 ? null : draw('mid', paras[at].kind === 'text' ? paras[at].text : '');
-    const won = !!mid && mid.state === 'done' && run.mid.ok;
+    // 掷完已经读到后面的章：骰子和支线留在前几章里原来那一段
+    const old = at < 0 ? place.pastAt(run, prior, page.spot()) : null, was = old && draw('mid', old.item.kind === 'text' ? old.item.text : '');
+    const won = [mid, was].some((d) => !!d && d.state === 'done') && run.mid.ok;
+    const own = won && run.side ? Object.assign(place.sideOf(run, side, inks), hold ? { hold } : null) : null;
     const echo = {};
-    paras.concat(page.prior()).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks); });
-    set({ mid: mid && { at, d: mid }, side: won && run.side ? { at, d: Object.assign(place.sideOf(run, side, inks), hold ? { hold } : null) } : null, end: draw('end', ''), echo });
+    prior.reduce((a, c) => a.concat(c.items || []), paras).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks); });
+    set({ mid: mid && { at, d: mid }, side: mid && own ? { at, d: own } : null, past: was && { c: old.c, k: old.k, d: was, side: own }, end: draw('end', ''), echo });
   }
 
   const fall = (dir) => { n += 1; set({ fall: `${dir}#${n}` }); };

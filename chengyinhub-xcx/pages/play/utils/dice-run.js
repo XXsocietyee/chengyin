@@ -114,7 +114,7 @@ function methods(req, tools) {
       tell: (name, payload) => this._diceTell(name, payload),
       lay: () => { clearTimeout(this._diceLate); this._diceFresh = true; this.openChapterFull() },
       paras: () => this.data.chapterParas || [],
-      prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
+      prior: () => this.data.chapterPrior || [],
       chapterId: () => (this.data.chapter || {}).id,
       who: () => { const user = this._boundPlayOwner(); return user && user === this._playMember() ? { user, topic: this.data.topicId } : null },
       spot: (at) => this._diceSpot(at),
