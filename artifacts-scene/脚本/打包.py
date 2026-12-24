@@ -17,7 +17,7 @@ lum = lambda c: (lambda v: np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055)
 info = {'canvas': [W, H], 'screen': {'w': 1220, 'h': 2712, 'offset': [90, 0], 'note': '手机一屏在画布里的位置；左右各多 90，底下多 388'}, 'horizon': round(251.7 * S, 1), 'eye': 9.6, 'light': {'from': '左，略偏后', 'azimuth': 14, 'elevation': 25, 'color': [1, .70, .42], 'softness_deg': 5.5}, 'layers': {k: {'x': 0, 'y': y0, 'w': W, 'h': y1 - y0} for k, (_, y0, y1) in SPLIT.items()}, 'parallax': {'far': 3, 'mid': 7, 'near': 12, 'unit': '画布像素，每边最多'}, 'mask': None, 'palettes': {}}
 j = O + '/scene.json'; old = json.load(open(j)) if os.path.exists(j) else {}; info['palettes'] = old.get('palettes', {}); rng = np.random.default_rng(1); G = cv2.GaussianBlur(rng.normal(0, 1, (H, W)).astype('f4'), (0, 0), .8)[..., None]
 for p in WH:
-    y = recolor(comb, alb, p); im = np.clip(y + G * .004, 0, 1); rgb = (im[..., ::-1] * 255 + .5).astype('u1'); sfx = '' if p == 'default' else '-' + p; files = {}; q = 82
+    y = recolor(comb, alb, p); im = np.clip(y + G * .004, 0, 1); rgb = (im[..., ::-1] * 255 + .5).astype('u1'); sfx = '' if p == 'default' else '-' + p; files = {}; q = 92
     while True:      # 三层一起压到 260 KB 以内
         parts = {}
         for k, (ramp, y0, y1) in SPLIT.items():
@@ -25,7 +25,7 @@ for p in WH:
             if ramp: a = (ss(ramp[0], ramp[1], Y[y0:y1])[:, None] * np.ones((1, W)) * 255 + .5).astype('u1'); c = np.dstack([c, a])
             b = io.BytesIO(); Image.fromarray(c).save(b, 'WEBP', quality=q, method=6, alpha_quality=90, use_sharp_yuv=True); parts[k] = b.getvalue()
         if sum(map(len, parts.values())) <= 258 * 1024 or q <= 20: break
-        q -= 4
+        q -= 2
     for k, b in parts.items(): files[k] = k + sfx + '.webp'; open(O + '/' + files[k], 'wb').write(b)
     # 叠回去和整张比
     back = np.zeros((H, W, 3), 'f4')
@@ -39,7 +39,7 @@ for p in WH:
         if cr >= (6.5 if dark else 5.2): break
         g *= .95
     if dark: s = np.minimum(s, 1)
-    b, qs = enc(Image.fromarray((np.clip(s + G * .0035, 0, 1)[..., ::-1] * 255 + .5).astype('u1')), 86, 118 * 1024); open(O + f'/story-{p}.webp', 'wb').write(b); sl = lum(np.asarray(Image.open(io.BytesIO(b)).convert('RGB'))[::2, ::2]); w = sl.max() if dark else np.percentile(sl, .01); cr = (max(ink, w) + .05) / (min(ink, w) + .05)
+    b, qs = enc(Image.fromarray((np.clip(s + G * .0060, 0, 1)[..., ::-1] * 255 + .5).astype("u1")), 96, 118 * 1024); open(O + f'/story-{p}.webp', 'wb').write(b); sl = lum(np.asarray(Image.open(io.BytesIO(b)).convert('RGB'))[::2, ::2]); w = sl.max() if dark else np.percentile(sl, .01); cr = (max(ink, w) + .05) / (min(ink, w) + .05)
     info['palettes'][p] = {**files, 'tiny': f'tiny{sfx}.jpg', 'story': f'story-{p}.webp', 'ink': list(INK[p]), 'bytes': {'layers': size, 'story': len(b)}}
     print(p, '三层', round(size / 1024), 'KB 质量', q, '叠回去平均差', round(float(err.mean()), 2), '99.9%', float(np.percentile(err, 99.9)), '| 故事底', round(len(b) / 1024), 'KB 质量', qs, '最差对比', round(float(cr), 2), '| 小图', os.path.getsize(O + f'/tiny{sfx}.jpg'), flush=True)
     json.dump(info, open(j, 'w'), ensure_ascii=False, indent=1)

@@ -1,0 +1,137 @@
+{
+ "canvas": [
+  1400,
+  3100
+ ],
+ "screen": {
+  "w": 1220,
+  "h": 2712,
+  "offset": [
+   90,
+   0
+  ],
+  "note": "手机一屏在画布里的位置；左右各多 90，底下多 388"
+ },
+ "horizon": 787.4,
+ "eye": 9.6,
+ "light": {
+  "from": "左，略偏后",
+  "azimuth": 14,
+  "elevation": 25,
+  "color": [
+   1,
+   0.7,
+   0.42
+  ],
+  "softness_deg": 5.5
+ },
+ "layers": {
+  "far": {
+   "x": 0,
+   "y": 0,
+   "w": 1400,
+   "h": 1045
+  },
+  "mid": {
+   "x": 0,
+   "y": 904,
+   "w": 1400,
+   "h": 1158
+  },
+  "near": {
+   "x": 0,
+   "y": 1908,
+   "w": 1400,
+   "h": 1192
+  }
+ },
+ "parallax": {
+  "far": 3,
+  "mid": 7,
+  "near": 12,
+  "unit": "画布像素，每边最多"
+ },
+ "mask": null,
+ "palettes": {
+  "default": {
+   "far": "far.webp",
+   "mid": "mid.webp",
+   "near": "near.webp",
+   "tiny": "tiny.jpg",
+   "story": "story-default.webp",
+   "ink": [
+    238,
+    230,
+    210
+   ],
+   "bytes": {
+    "layers": 253812,
+    "story": 117600
+   }
+  },
+  "white": {
+   "far": "far-white.webp",
+   "mid": "mid-white.webp",
+   "near": "near-white.webp",
+   "tiny": "tiny-white.jpg",
+   "story": "story-white.webp",
+   "ink": [
+    31,
+    28,
+    24
+   ],
+   "bytes": {
+    "layers": 231318,
+    "story": 94836
+   }
+  },
+  "red": {
+   "far": "far-red.webp",
+   "mid": "mid-red.webp",
+   "near": "near-red.webp",
+   "tiny": "tiny-red.jpg",
+   "story": "story-red.webp",
+   "ink": [
+    42,
+    36,
+    32
+   ],
+   "bytes": {
+    "layers": 244848,
+    "story": 95104
+   }
+  },
+  "yellow": {
+   "far": "far-yellow.webp",
+   "mid": "mid-yellow.webp",
+   "near": "near-yellow.webp",
+   "tiny": "tiny-yellow.jpg",
+   "story": "story-yellow.webp",
+   "ink": [
+    46,
+    36,
+    22
+   ],
+   "bytes": {
+    "layers": 234078,
+    "story": 107438
+   }
+  },
+  "blue": {
+   "far": "far-blue.webp",
+   "mid": "mid-blue.webp",
+   "near": "near-blue.webp",
+   "tiny": "tiny-blue.jpg",
+   "story": "story-blue.webp",
+   "ink": [
+    30,
+    20,
+    10
+   ],
+   "bytes": {
+    "layers": 257582,
+    "story": 95102
+   }
+  }
+ }
+}
