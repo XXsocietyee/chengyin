@@ -10,6 +10,7 @@
 //                                 page.finish()  打开原来的记录面板
 //   page.look() 主题   page.kid(sel) 页面上的组件，不给 sel 就是总控，没有是 null   page.pill(min) 听读收成小圆、展开   page.playing() 正文里正开着小游戏
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
+//   page.way(wait) 章底下一章的名字   page.next(from) 进下一章   page.miss(run) page.tellMiss(name) 还差哪一站，都在 way.js
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
 //   其余 page.share again login update leave hint toast：玩家点了哪个就叫哪个
 const place = require('./place.js');
@@ -35,7 +36,7 @@ function createHost({ set, page }) {
   loadFonts(look).then((list) => { font = list.includes('CyMaShan') ? 'CyMaShan' : ''; kai = list.includes('CyWenKai') ? 'CyWenKai' : ''; if (kid() && run) set({ font, kai }); });
 
   function paint() {
-    if (!run || !run.enabled) { set({ mid: null, side: null, end: null, echo: null }); return; }
+    if (!run || !run.enabled) { set({ mid: null, side: null, end: null, echo: null, way: null }); return; }
     const paras = page.paras(), inks = ink.all(run), last = place.inksOf(run, inks), sig = JSON.stringify(last);
     if (sig !== sent) { sent = sig; set({ 'page.ending.inks': last, 'page.card.inks': last }); }
     const at = place.midAt(run, paras, page.chapterId(), page.spot());
@@ -48,7 +49,8 @@ function createHost({ set, page }) {
     const won = !!mid && mid.state === 'done' && run.mid.ok;
     const echo = {};
     paras.concat(page.prior()).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks); });
-    set({ font, kai, seals: sealsOf(run, look, scene), mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side, inks) } : null, end: draw('end', ''), echo });
+    const early = page.miss && page.miss(run);
+    set({ font, kai, seals: sealsOf(run, look, scene), way: page.way ? page.way(!!mid && mid.state !== 'done') : null, mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side, inks) } : null, end: draw('end', '') || (early ? { kind: 'end', text: '', ask: '', state: opening === 'end' ? 'opening' : 'idle', die: null, miss: '', early } : null), echo });
   }
 
   /** 宠物的话太长、压到听读那颗了：听读先让开，说完再回来（网页 stage.js:125） */
@@ -126,6 +128,9 @@ function createHost({ set, page }) {
     /** 骰子、支线、下一章这几个组件要做的事 */
     act(type, payload) {
       const p = payload || {};
+      if (type === 'next') { page.next(p.from); return; }
+      const early = type === 'open-roll' && p.kind === 'end' && page.miss && page.miss(run);
+      if (early) { opening = 'end'; paint(); page.tellMiss(early); setTimeout(() => { opening = ''; paint(); }, 60); return; }   // 骰子只认 opening → idle 才放开
       if (type === 'open-roll') { opening = p.kind; paint(); page.tell('open-roll', p); }
       if (type === 'mid-seen') page.tell('mid-seen');
       if (type === 'open-question') { side = 'opening'; paint(); page.tell('question', { stop: 0 }); }

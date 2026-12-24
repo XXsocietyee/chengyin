@@ -3,6 +3,8 @@ const { str, list, saidOf, missesOf, cleanOf } = require('../story-echo/model.js
 const { last } = require('../story-ending/model.js');
 const { skin, contrast, mix } = require('../../skins/index.js');
 
+const { carry, seen, MS } = require('./carry.js');
+
 const STATES = ['idle', 'opening', 'done'];
 const KINDS = ['next', 'fin'];   // 最后一章的尽头是 story-die 的 end，不在这里
 
@@ -23,7 +25,16 @@ function view(data) {
     fresh: !!d.fresh,
     /* 下一章没有名字就没有可点的东西：不显示，也不自动走 */
     way: way && way.title ? way : null,
+    fly: flyOf(d.fly),
   };
+}
+
+/* 换章时盖在新一页上面的那两行字：先停在旧的位置，to 来了就走过去（carry.js）。整块一起走，不缩放，照网页 echo.js:84 */
+function flyOf(f) {
+  if (!f || typeof f !== 'object' || !seen(f.from, { h: Infinity }) || !str(f.title)) return null;
+  const r = f.to ? carry(f.from, { x: f.to.x, y: f.to.y }, 0) : null;
+  return { k: str(f.k), title: str(f.title), go: !!r,
+    st: 'left:' + f.from.x + 'px;top:' + f.from.y + 'px;width:' + f.from.w + 'px;' + (r && !r.still ? 'transform:translate(' + (-r.x).toFixed(1) + 'px,' + (-r.y).toFixed(1) + 'px);transition:transform ' + MS + 'ms cubic-bezier(.5,0,.15,1)' : '') };
 }
 
 /* 支线入口：连点只算一次；页面把 state 从 opening 改回 idle 才能再点。

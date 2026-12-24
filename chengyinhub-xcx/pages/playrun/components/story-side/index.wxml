@@ -13,4 +13,8 @@
     </view>
     <view class="sd__end"></view>
   </view>
+  <view class="sd__fly sd__way--next" wx:if="{{m.fly}}" style="{{m.fly.st}}" aria-hidden="true">
+    <text class="sd__k sd__k--fly" wx:if="{{m.fly.k}}" style="color:{{acc}}">{{m.fly.k}}</text>
+    <text class="sd__title sd__title--fly">{{m.fly.title}}</text>
+  </view>
 </view>
