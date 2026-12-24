@@ -157,7 +157,7 @@ async function main() {
   const srv = await serve(siteDir(o));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'side-'));
   const html = path.join(tmp, 'page.html');
-  fs.writeFileSync(html, buildPage(o.dir));
+  fs.writeFileSync(html, buildPage(o.dir).html);
   const errors = new Set();
   let browser;
   try {

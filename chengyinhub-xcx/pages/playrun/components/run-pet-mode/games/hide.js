@@ -5,7 +5,8 @@ const bx = (s, i) => (i - 1) * s.gap, px = (s, i) => bx(s, i) * s.back / s.d;
 function run(s) { const L = [0, 1, 2].filter(i => i !== s.at); s.goal = L[Math.floor(K.rnd(s) * 2)]; s.left--; }
 function begin(s) { K.act(s, 'poke', 500); s.st = 'run'; s.left = [3, 5, 7][s.lv] + s.round; K.later(s, 300, 'run'); }
 module.exports = K.define('hide', {
-  init(s, leg) { const d = K.C.distRow(s.cam, .6), w = s.cam.wide(d); Object.assign(s, { d, gap: w * .315, back: d + 14, cover: K.T.O[leg.cover] ? leg.cover : 'column', at: 1, goal: 1, round: 0, got: 0, st: 'run', left: 0, peek: 0, pick: -1, ok: 0, w: [0, 0, 0] }); s.pet.d = s.back; begin(s); },
+  pu: c => Math.min(3.4, c.wide(K.C.distRow(c, .6)) * .315 * .62),
+  init(s, leg) { const d = K.C.distRow(s.cam, .6), w = s.cam.wide(d); Object.assign(s, { d, gap: w * .315, back: d + 2.6, cover: K.T.O[leg.cover] ? leg.cover : 'column', at: 1, goal: 1, round: 0, got: 0, st: 'run', left: 0, peek: 0, pick: -1, ok: 0, w: [0, 0, 0] }); s.pet.d = s.back; begin(s); },
   on: {
     run,
     tell(s) { if (s.ok) { s.got++; K.act(s, 'cheer', 1200); K.hop(s, 3); K.say(s, 'found'); K.tone(s, 784, .3, .16); K.buzz(s, 'right'); } else { K.act(s, 'poke', 1200); K.hop(s, 1); K.say(s, 'miss'); K.tone(s, 170, .3, .16); K.buzz(s, 'lose'); } },
