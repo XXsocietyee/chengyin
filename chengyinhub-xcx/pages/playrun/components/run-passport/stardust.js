@@ -89,9 +89,10 @@ async function prepare(o) {
   const sum = (x) => { const y = write(x, fitName(x, trip.route || trip.serial, W * .8, W * .1, W * .05, 2), W / 2, H * .3, 'center'); small(x, [trip.date, trip.done && `走过 ${trip.done} 站`].filter(Boolean).join('　'), W / 2, y + W * .05, W * .034, 'center'); };
   // 线一本书只印一次。清点那面没有东西也没有图：盖满这一路的章
   const walked = (trip.stops || []).length ? trip.stops : line.names.map((name) => ({ name })), marks = (x) => paintMarks(x, Z, walked.length ? walked : [{ name: trip.route }], about);
-  const art = await paint({ trip, photos: photos.slice(0, 2), sticker, seed, Z, D: dpr, k, make, rest, lap, front: photos.length ? null : road, back: { up: bag.list.some((q) => q.up) ? null : marks, down: bag.list.some((q) => !q.up) ? null : sum } });
+  const bed = make(Math.round(W * k), Math.round(H * 2 * k));
+  const art = await paint({ bed, trip, photos: photos.slice(0, 2), sticker, seed, Z, D: dpr, k, make, rest, lap, front: photos.length ? null : road, back: { up: bag.list.some((q) => q.up) ? null : marks, down: bag.list.some((q) => !q.up) ? null : sum } });
   const B = { Z, seed, first: N, route: wind(trip.done, seed, sw, sh), ...art }, X = await engine(gl, B, (v) => keep(v.off), () => { lap('上显卡'); return rest(); });
-  const book = createSheets({ X, Z, k, D: dpr, pages, seed, trip, make: own, rest, lap }), m = Math.min(MOST, N); keep(book.off); await book.first();
+  const book = createSheets({ bed, X, Z, k, D: dpr, pages, seed, trip, make: own, rest, lap }), m = Math.min(MOST, N); keep(book.off); await book.first(); freeCanvas(bed);
   const t = { title: trip.route, tag: '已通关', ...o.ticket }, tk = move.ticket(sw, sh), back = [], ink = X.blank(1, 1, new Uint8Array([5, 5, 5, 255])); for (const f of [() => card.face(make, t, tk, Math.min(dpr, stillScale(sw, sh))), () => card.wall(make, t.image, sw, sh)]) { const c = f(); lap('票'); await rest(); back.push(X.tex(c)); freeCanvas(c); lap('票'); await rest(); }
   [art.page, art.clean, art.foil, art.cover, ...art.cards.map((q) => q.c), ...art.spare].forEach(freeCanvas);
   // 里头的动作按「有章那张是 0」算，交给显卡以前换成全书的编号

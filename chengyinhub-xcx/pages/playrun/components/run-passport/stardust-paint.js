@@ -16,18 +16,19 @@ const canvas = (make, w, h, D) => { const c = make(Math.round(w * D), Math.round
 
 /* ---------- 底纹 ---------- */
 // 满页两组轨道，各绕各的一颗星；一圈一圈往外，扁的方向慢慢转，两组一交就成了细网
-// 四遍，每遍之间让一帧
+// 四遍，每遍两组，每组之间让一帧
 async function orbits(x, W, H, D, rest) {
-  const go = (k, col) => {
-    x.lineWidth = hair(D, .3);
+  const go = async (k, col) => {
     for (const [cx, cy, a0, turn, e, o] of [[.20, .28, -.42, .34, .60, .25], [.86, -.52, .52, -.30, .66, .165]]) {
+      x.lineWidth = hair(D, .3);
       for (let i = 5; i < 96; i += 1) {
         const a = W * i * .0178, t = a0 + turn * i / 96, b = a * Math.sqrt(1 - e * e), c = a * e * .42, w = .62 + .38 * Math.sin(i * .37 + cx * 9);
         x.strokeStyle = col((o * k * w).toFixed(3)); x.beginPath(); x.ellipse(cx * W + Math.cos(t) * c, cy * W + Math.sin(t) * c, a, b, t, 0, TAU); x.stroke();
       }
+      await rest();
     }
   };
-  for (const [y, k] of [[-H, .4], [0, .72]]) { x.save(); x.beginPath(); x.rect(0, y, W, H); x.clip(); go(k, R_); await rest(); go(2.2, B_); x.restore(); await rest(); }
+  for (const [y, k] of [[-H, .4], [0, .72]]) { x.save(); x.beginPath(); x.rect(0, y, W, H); x.clip(); await go(k, R_); await go(2.2, B_); x.restore(); }
 }
 // 三组倾角不同的轨道套在一个球上，像浑天仪。交叉的地方自己变密
 function sphere(x, cx, cy, R, D, col, o) {
@@ -140,8 +141,8 @@ function front(make, W, H, E, k, seed, year) {
   return c;
 }
 // 清点那两页的底：同一种轨道，一张大星盘跨过中缝；东西就钉在它上面
-async function ledger(x, W, H, D, rest) {
-  x.save(); x.beginPath(); x.rect(0, -H, W, H * 2); x.clip(); await orbits(x, W, H, D, rest); const R = W * .47, X = W / 2;
+function ledger(x, W, H, D, bed) {
+  x.save(); x.beginPath(); x.rect(0, -H, W, H * 2); x.clip(); x.drawImage(bed, 0, -H, W, H * 2); const R = W * .47, X = W / 2;
   for (const [q, w, o] of [[1, .55, .55], [.975, .35, .4], [.72, .4, .34], [.44, .4, .3]]) { x.lineWidth = hair(D, w); x.strokeStyle = R_(o); x.beginPath(); x.arc(X, 0, R * q, 0, TAU); x.stroke(); }
   x.lineWidth = hair(D, .4); x.strokeStyle = R_(.5); x.beginPath();
   for (let i = 0; i < 240; i += 1) { const a = i / 240 * TAU, q = R * (i % 20 ? i % 5 ? .988 : .976 : .955); x.moveTo(X + Math.cos(a) * R, Math.sin(a) * R); x.lineTo(X + Math.cos(a) * q, Math.sin(a) * q); }
@@ -151,12 +152,12 @@ async function ledger(x, W, H, D, rest) {
 /* ---------- 摊平的两页 ---------- */
 const ONE = { x: .5, y: -.365, w: .66, q: .52, r: -1.6 };  // 只有一张照片：横着放大，摆在正中
 // make(w, h) 给一张空画布；k 贴图比页面像素密几倍；D 屏幕倍数，线最细画到一个屏幕像素；rest() 让出一帧；lap(名字) 记毫秒
-// front(x)、back.up(x)、back.down(x) 可能没有：没有照片的上页、没有东西的清点页，另有人来画
-async function paint({ trip, photos, sticker, seed, Z, D, k, make, rest, lap, front: lead, back = {} }) {
+// front(x)、back.up(x)、back.down(x) 可能没有：没有照片的上页、没有东西的清点页，另有人来画。bed 一张同样大的空画布：轨道只画一遍，清点和各站那几面都从它拓
+async function paint({ bed, trip, photos, sticker, seed, Z, D, k, make, rest, lap, front: lead, back = {} }) {
   const { W, H, E } = Z;
   const sheet = () => { const c = make(Math.round(W * k), Math.round(H * 2 * k)), x = c.getContext('2d'); x.fillStyle = TONE.none; x.fillRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, H * k); x.globalCompositeOperation = 'lighter'; return [c, x]; };
   const [page, x] = sheet(), spare = [];
-  x.save(); x.beginPath(); x.rect(0, -H, W, H * 2); x.clip(); await orbits(x, W, H, D, rest); x.restore(); lap('轨道'); await rest();
+  x.save(); x.beginPath(); x.rect(0, -H, W, H * 2); x.clip(); await orbits(x, W, H, D, rest); x.restore(); bed.getContext('2d').drawImage(page, 0, 0); lap('轨道'); await rest();
 
   { // 站名下面升起一道星球的边，网只在没有字的地方；到机读码那一行前淡掉
     const q = make(Math.round(W * k), Math.round(H * k)), y = q.getContext('2d'), R = W * .40; spare.push(q); y.scale(k, k);
@@ -190,7 +191,7 @@ async function paint({ trip, photos, sticker, seed, Z, D, k, make, rest, lap, fr
   x.save(); x.beginPath(); x.rect(0, H * .1, W * .45, H * .7); x.clip(); for (const o of [1, .8]) words(x, W, H, trip, TONE.bright(o)); x.restore();
   code(x, W, H, trip, R_()); code(x, W, H, trip, R_(.5)); lap('字'); await rest();
 
-  const [clean, y] = sheet(); await ledger(y, W, H, D, rest); lap('清点的底'); await rest();
+  const [clean, y] = sheet(); ledger(y, W, H, D, bed); lap('清点的底'); await rest();
   for (const [f, v] of [[back.up, -H], [back.down, 0]]) if (f) { y.save(); y.translate(0, v); await f(y); y.restore(); lap('清点的底'); await rest(); }
   const cover = front(make, W, H, E, k, seed, trip.date.slice(0, 4)); lap('封面'); await rest();
   const cards = []; for (const [i, im] of photos.entries()) { const q = photos.length > 1 ? SHOT[i] : ONE, w = q.w * W, h = q.q * W; cards.push({ id: `photo-${i}`, print: true, c: plate(make, im, w, h, W, k, seed + i, true), x: q.x * W, y: q.y * W, w, h, r: q.r * RAD }); await rest(); }
