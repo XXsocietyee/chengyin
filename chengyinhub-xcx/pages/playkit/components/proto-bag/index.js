@@ -10,6 +10,7 @@ const { tabDirection } = require('../../../../behaviors/content-fit.js');
 const { haptic } = require('../../../../utils/motion.js');
 const { motionScale } = require('../../../../utils/motion-scale.js');
 const { hostPage, pressOriginBehavior } = require('../../../../components/proto-pop/origin.js');
+const { isDice, lookKind, inkUrl } = require('../../../../components/proto-pop/deckle.js');
 
 // 读数卡:原型 hp / sta / luck 三格,图标与色(games.css .stats__c--*)按 key 认,其余属性用星
 const STAT_ORDER = { hp: 0, stamina: 1, sta: 1, luck: 2 };
@@ -28,6 +29,8 @@ const STAMP_KIND = {
 const WEATHER_OF = { yellow: 'clear', blue: 'snow', default: 'storm', red: 'rain', white: 'fog' };
 const PIN_NAME = { clear: '晴', snow: '雪', storm: '雷暴', rain: '雨', fog: '雾' };
 const PIN_SKY = { clear: ['#3E72B0', '#5A8DC6', '#7CAEE0'], snow: ['#AFC4DF', '#7D93AF', '#5C7390'], storm: ['#5D707D', '#3A4851', '#2E3A44'], rain: ['#7B8FA3', '#3E4D5C', '#2A3740'], fog: ['#D7D1C4', '#BDB9AE', '#8A8F8A'] }; /* ds-ok 原型 stamps.js PIN_SKY 天色 */
+/* 掷骰的末世主题:徽章釉色用网页天色那一份(weather.js WX[k].sky),同 pages/play/utils/proto-world.js WX */
+const DICE_SKY = { clear: ['#2D5A9C', '#4E7DBC', '#A6C0E2'], snow: ['#AFC4DF', '#7D93AF', '#5C7390'], storm: ['#1A2233', '#10172A', '#090D18'], rain: ['#7C98B6', '#557290', '#3D566F'], fog: ['#BDB9AE', '#C1C5C4', '#7B8784'] }; /* ds-ok 原型天色 */
 const W = 'white';
 const PIN_IC = {
   clear: '<g fill="' + W + '"><circle cx="24" cy="24" r="8.5"/></g><g stroke="' + W + '" stroke-width="3" stroke-linecap="round"><path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M37.4 10.6l-3.5 3.5M14.1 33.9l-3.5 3.5"/></g>',
@@ -85,7 +88,7 @@ function stampModel(nodes, lookClass, city) {
   const chapters = [];
   list.forEach((n) => { const k = n && n.chapterId != null ? String(n.chapterId) : ''; if (chapters.indexOf(k) < 0) chapters.push(k); });
   const weather = PIN_IC[WEATHER_OF[pal]] ? WEATHER_OF[pal] : 'storm';
-  const sky = PIN_SKY[weather];
+  const sky = (isDice(lookClass) ? DICE_SKY : PIN_SKY)[weather];
   const rows = [];
   list.forEach((n, i) => {
     if (!n || !n.done || n.skipped) return;
@@ -159,7 +162,7 @@ if (typeof Component === 'function') Component({
     sheetTop: { type: Number, value: 0 },
     carol: { type: Object, value: null },   /* 圣诞颂歌边走边拾的六格(carol-pick 的 bag 事件,carol-items.view):有它就由它占「物品」页 */
   },
-  data: { sheetLook: '', stats: [], stamps: null, counts: { items: 0, pending: 0, stamps: 0, empty: true, pips: false }, empties: [], pips: [], gridItems: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '', ms: 1 },
+  data: { sheetLook: '', stats: [], stamps: null, counts: { items: 0, pending: 0, stamps: 0, empty: true, pips: false }, empties: [], pips: [], gridItems: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '', ms: 1, dice: '', inkA: '', inkB: '' },
   observers: {
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const carol = this.data.carol;
@@ -174,6 +177,10 @@ if (typeof Component === 'function') Component({
       /* DevTools r7:本项目 WXML 里 {{arr.length}} 在视图层取不到(渲染为空、判为假),件数与「有没有」都在这里算好 */
       this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps, empties: slotModel(items, cap), pips, detail, gridItems: items,
         counts: { items: items.length, pending: pendingN, stamps: stamps && Array.isArray(stamps.rows) ? stamps.rows.length : 0, found: used, empty: !items.length && !pendingN, pips: pips.length > 0 } });
+    },
+    lookClass(v) {   // 开了掷骰才有值;不带时节点和样式同原来
+      const dice = isDice(v) ? lookKind(bagSheetLook(v)) : '', ink = (pri) => (dice === 'paper' ? 'background-image:' + inkUrl(160, 50, pri ? 7 : 3, v, pri) : '');
+      this.setData({ dice, inkA: ink(false), inkB: ink(true) });
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
     carol() { this.setData({ bag: this.data.bag }); },   /* 圣诞颂歌六格变了:按同一个 bag 观察器重算格子 */

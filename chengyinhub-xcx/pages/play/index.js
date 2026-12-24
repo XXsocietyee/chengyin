@@ -5224,7 +5224,7 @@ Page({
       that._applyStoryVars(d); that._applyLook(d.look, d.diceRun); that._diceBoot(d); that._quizBoot(raw); that._probeCasebook(d.routeState); that._applyCast(d);
       that._puzzlePersonalBest = Number(d.puzzlePersonalBest) || 0;
       // 原局历史只认 /history 的冻结快照；/nodes 的当前作者投影不能冒充旧剧情。
-      that._noteStationImageContext(d); if (d.diceRun && d.diceRun.enabled) that._topicMeta = { totalTime: Number(d.totalTime) || 0, totalMileage: d.totalMileage || '', city: d.city || '' };   // 出发页的分钟、公里；没开掷骰的主题照旧
+      that._noteStationImageContext(d); if (d.diceRun && d.diceRun.enabled) that._topicMeta = { totalTime: Number(d.totalTime) || 0, totalMileage: d.totalMileage || '', city: d.city || '' }, that.setData({ topicCity: d.city || '' });   // 出发页的分钟、公里、邮票上的地名；没开掷骰的主题照旧
       const catalog = raw.map((n, i) => that.normNode(n, i, mode));
       const routeInput = d.routeState || { routeMode: d.routeMode };
       const acceptProjection = that._acceptRouteStateProjection(routeInput);

@@ -90,6 +90,15 @@
 .sh--neutral.shl--cyber .sh__x { background: #262830; color: #F4F5F7; border-radius: 19rpx; } /* ds-ok */
 .sh--neutral.shl--cyber .sh__k { color: #FFFFFF; letter-spacing: 2.76rpx; font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
 
+/* ---------- 开了掷骰的主题(look-dice,由 look 带进来):照网页量的数 ---------- */
+.sh.look-dice.shm.shm-in > .sh__g { opacity: .18; } /* 内容清出来那条把横条也提到 1 了 */
+.look-dice .sh__in { padding-bottom: 58rpx; } /* ds-ok 原型 .sh__b 30px。卡底离屏 8,合起来 38,已经让过 34 的底部安全区,不再加一遍 */
+/* 纸本:毛边画在 .sh 的背景图里(deckle.js sheetUrl),纸纹往里收 3px 盖在上面,托起的影子改由 .sh 自己投 */
+.sh.look-dice.sh--paper { background-size: 100% 100%; background-repeat: no-repeat; box-shadow: 0 0 62rpx -12rpx var(--lkp-lift, rgba(40,24,6,.34)); } /* ds-ok */
+.sh.look-dice.sh--paper::before { left: 6rpx; top: 6rpx; right: 6rpx; bottom: 6rpx; background-color: transparent; -webkit-mask: none; mask: none; } /* ds-ok */
+.sh.look-dice.sh--paper::after { display: none; }
+.sh.look-dice.sh--cyber { background: linear-gradient(180deg, #1C1D22, #131418); } /* ds-ok */
+
 /* Skyline 彩虹边 */
 .shw.is-sky{position:var(--shw-pos,fixed)}
 .is-sky .sh--stardust::after { display: none; }

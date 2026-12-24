@@ -5,7 +5,7 @@
  *   <proto-sheet show="{{x}}" out="{{xOut}}" look="{{lookClass}}" kicker="游玩工具" title="{{topicName}}" reduced-motion="{{reducedMotion}}" bind:close="…">…</proto-sheet> */
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 const { motionScale } = require('../../../utils/motion-scale.js');
-const { tearUrl, lookKind, lookPal } = require('../deckle.js');
+const { tearUrl, sheetUrl, isDice, lookKind, lookPal } = require('../deckle.js');
 const { pressOrigin, openCmd, closeCmd, queryOwner, pressOriginBehavior } = require('../origin.js');
 
 /* 圆角两套:data-rad 给 clip-path,单位是布局 px(与 getBoundingClientRect 一致)。
@@ -31,7 +31,7 @@ Component({
     light: { type: Boolean, value: false },     /* 浅底图用浅卡 */
     switching: { type: Boolean, value: false }, /* 带切换的弹层:离边 24rpx */
   },
-  data: { _on: false, _ready: false, _ms: 1, _cmd: '', _fit: 0, _kind: 'base', _pal: 'default', _rad: 34, _radRpx: 65, _tear: '' },
+  data: { _on: false, _ready: false, _ms: 1, _cmd: '', _fit: 0, _kind: 'base', _pal: 'default', _rad: 34, _radRpx: 65, _tear: '', _dice: false, _paper: '' },
   observers: {
     'show, out': function (show, out) {
       if (!this._attached) return;   /* 首次挂载由 attached 接手:还没进节点树时量不到起点 */
@@ -39,7 +39,7 @@ Component({
       else if (show && out) this._close();
       else { this._opened = false; this.setData({ _on: false, _cmd: '' }); }
     },
-    'look, neutral': function (v, neutral) { const k = lookKind(v); const m = neutral ? 'base' : k; this.setData({ _kind: k, _pal: lookPal(v), _rad: RADIUS[m], _radRpx: RADIUS_RPX[m] }); },
+    'look, neutral': function (v, neutral) { const k = lookKind(v); const m = neutral ? 'base' : k; this.setData({ _dice: isDice(v), _kind: k, _pal: lookPal(v), _rad: RADIUS[m], _radRpx: RADIUS_RPX[m] }); },
   },
   lifetimes: {
     attached() { this._attached = true; if (this.data.show && !this.data.out) this._open(); },
@@ -80,14 +80,15 @@ Component({
       const seed = this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e9));
       this.createSelectorQuery().select('.sh').boundingClientRect((r) => {
         if (seq !== this._seq || !r || !r.width) return;
-        this.setData({ _tear: tearUrl(r.width, r.height, seed) });
+        if (isDice(this.data.look)) this.setData({ _paper: sheetUrl(r.width, r.height, seed, this.data.look) });
+        else this.setData({ _tear: tearUrl(r.width, r.height, seed) });
       }).exec();
     },
     /* 换内容的 setData 之前调:morph.wxs sheetFit 记下当前高度,内容一换卡高滑过去 */
     contentWillChange() {
       if (!this._opened || !this.data._on) return false;
       this.setData({ _fit: this.data._fit + 1 });
-      if (this.data._tear) {
+      if (this.data._tear || this.data._paper) {
         const seq = this._seq;
         if (this._fitT) clearTimeout(this._fitT);
         this._fitT = setTimeout(() => { this._fitT = null; if (seq === this._seq) this._deckle(seq); }, this.data.reducedMotion ? 60 : 640);

@@ -102,6 +102,8 @@ image.tb-avatar{background:transparent}
 .pb-clue > .tb-name { font-weight: 600; }
 .pb-clue__img { display: block; width: 100%; aspect-ratio: 4 / 3; height: auto; }
 .pb-clue > image:not(.pb-clue__img) { display: block; width: 100%; margin-top: 12rpx; }
+.look-dice .tb-group.is-none { display: none; } /* 空的一组也占下边距 */
+.look-dice .pb-clue > .tb-clue-copy { margin-top: 0; font-weight: 500; color: var(--lkp-ink, var(--lk-ink)); } /* 原型 .bag2__clue span:上下各 9 */
 .pb-cl-empty { display: flex; flex-direction: column; align-items: center; padding: 35rpx 15rpx 15rpx; text-align: center; }
 .pb-cl-empty__b { font-size: 31rpx; font-weight: 700; line-height: 1.4; margin-bottom: 8rpx; } /* ds-ok 原型 .bag2__empty b 16px */
 
