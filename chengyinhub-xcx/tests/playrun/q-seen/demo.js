@@ -10,6 +10,9 @@ const order = (items) => mount({ name: 'order', walk: true, kit: { items: id('a'
 const match = (l, r) => mount({ name: 'match', walk: true, kit: { left: id('l', l), right: id('r', r) } });
 // 照片：真的样例图。没取到的给一个永远不回来的地址
 const P4 = (Array.isArray(PICS) ? PICS : Object.values(PICS)).slice(0, 4), NAMES = ['钟', '收音机', '录音机', '明信片'];
+// 横的、竖的换着来
+const pic = (i, w, h) => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h; const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, ['#b9845a', '#6f93a8', '#8fa06b', '#a87a9a'][i]); g.addColorStop(1, '#2b2a33'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = '#f0e6d0'; x.beginPath(); x.arc(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, 0, 7); x.fill(); return c.toDataURL('image/jpeg'); };
+const shapes = (L) => ({ at: [0], mount(env) { const P = open(env, { name: 'image', walk: true, kit: { options: opt(NAMES.slice(0, L.length)).map((o, i) => ({ ...o, img: pic(i, L[i][0], L[i][1]), alt: o.t })) } }); env.root.P = P; return P; } });
 const image = (n, lost) => mount({ name: 'image', walk: true, kit: { options: opt(NAMES.slice(0, n)).map((o, i) => ({ ...o, img: lost && lost.includes(i) ? `https://never.test/${i}.jpg` : P4[i], alt: o.t })) } });
 module.exports = { scenes: {
   story2: story(['敲门', '推门']), story3: story(['敲门', '推门', '先找钥匙']), story8: story(['把信封塞进门缝里', '坐早班车去对岸']),
@@ -22,5 +25,6 @@ module.exports = { scenes: {
   order8: order(['第一班船靠岸，她提着箱子走下来', '姑娘坐下来，按了录音', '船笛响了，她跑下船去', '座位空了，带子还在转', '有人捡起它，送到这儿', '看店的人把它登记进簿子', '簿子翻到最后一页', '她回来了']),
   match3: match(['下雨', '锁门', '寄信'], ['伞', '钥匙', '信封']), match35: match(['下雨', '锁门', '寄信'], ['伞', '钥匙', '信封', '发卡', '帽子']),
   matchlong: mount({ name: 'match', walk: true }),
+  imagewide: shapes([[800, 600], [800, 600], [800, 600]]), imagemix: shapes([[800, 600], [600, 800], [800, 600], [600, 800]]),
   image2: image(2), image3: image(3), image4: image(4), imagelost: image(3, [1]), imagewait: image(3, [0, 1, 2]),
 } };

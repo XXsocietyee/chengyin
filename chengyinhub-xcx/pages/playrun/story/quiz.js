@@ -499,6 +499,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
   /** 铺正文时，这一站先算做完 */
   _quizNodes(nodes) {
     this._quizOwe(nodes)
+    if (!this._quizNow || this._quizNow.done) this._quizPics(nodes.find((n) => n && !n.done && !(this._quizLaid && str(n.nodeId) === this._quizLaid.id)))   // 正在读的这几页读完就是它：图先取，点开时已经在了
     const l = this._quizLaid
     return l ? nodes.map((n) => (n && !n.done && str(n.nodeId) === l.id ? Object.assign({}, n, { done: true }) : n)) : nodes
   },
