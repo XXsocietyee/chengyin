@@ -62,8 +62,8 @@ function playWin(o) {
       if (u.dim > .004 || u.onp > .004) { const small = kit.pad('lit', 12, 12), tmp = kit.pad('cut', img.width, img.height), x = a.x - b.x, y = b.bottom - b.h * .5 - a.y, l = Math.hypot(x, y) || 1; petLit(small, u, u.cA, s.hers, pc, [x / l * shape.flip * shape.lit, y / l], pet.gain); const q = tmp.g; q.globalCompositeOperation = 'copy'; q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-in'; q.drawImage(small.cv, 0, 0, tmp.w, tmp.h); pen.n += 3; sil(); stick(g, tmp.cv, ...box, 1); g.restore(); }
     }
     /* 放开以后亮着的格子一直留着，这时还有尘：连成一笔填，先压一圈深边 */
-    if (u.op > .004 && u.wane && !u.bk) {
-      const all = way.cells.filter((c, i) => u.head - i > .5).map(c => size(v, c, way.cells.indexOf(c) >= plan.need, 0)); [[1.3, u.cF.map(x => x * .16), .55], [.96, u.cA, 1]].forEach(([z, c, al]) => {
+    if (u.op > .004 && (u.wane || u.dust >= 0)) {
+      const all = way.cells.filter((c, i) => (u.bk ? i < plan.need : u.head - i > .5)).map(c => size(v, c, way.cells.indexOf(c) >= plan.need, 0)); [[1.3, u.cF.map(x => x * .16), .55], [.96, u.cA, 1]].forEach(([z, c, al]) => {
         g.beginPath(); all.forEach(([x, y, w, h]) => { const a = w / 1.35 * .6 * z, b = h / 1.35 * .6 * z; g.save(); g.translate(x, y); g.scale(a, b); if (k === 3) g.rect(-1, -1, 2, 2); else { g.moveTo(1, 0); g.arc(0, 0, 1, 0, 7); } g.restore(); });
         g.fillStyle = 'rgb(' + c.map(x => Math.round(x * 255)).join() + ')'; g.globalAlpha = Math.min(1, u.op) * al; g.fill(); pen.n++; });
     } else if (u.op > .004) way.cells.forEach((c, i) => {
