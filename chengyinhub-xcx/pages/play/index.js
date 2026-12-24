@@ -40,7 +40,7 @@ const { resolveLeadMemberTicket } = require('./utils/lead-ticket-scan.js');
 const { seatTarget, seatKey, seatRecovery, seatChoice, captureLogin, loginCurrent } = require('../../utils/registration-seat.js');
 const { classifyVerificationOutcome, createVerificationWorkflow } = require('../../utils/merchant-verification.js');
 const { routeColorForKey, ROUTE_BORDER_COLOR } = require('../../utils/play-visual-tokens.js');
-const { getPlayRouteNodeState } = require('../../utils/play-state-contract.js');
+const { getPlayMapState, getPlayRouteNodeState } = require('../../utils/play-state-contract.js');
 const gameSessionClient = require('../../utils/game-session-client.js');
 const arrivalGuardView = require('./utils/arrival-guard-view.js');
 const NO_GUARD = Object.freeze({ nodeId: '', fallbacks: [] });   // 无到达守卫:fallbacks 恒为数组(Skyline wx:for 数据源不许 undefined,真机 z33 for-undefined arrivalGuard.fallbacks);nodeId 空,站卡比对不中
@@ -5575,6 +5575,7 @@ Page({
     const fmPlayer = this._loc ? { lat: this._loc.latitude, lng: this._loc.longitude } : null;
     const first = visibleNodes.find((n) => n.lat && n.lng) || nodes.find((n) => n.lat && n.lng) || {};
     const target = activeTargetId != null && this._nodeById(activeTargetId);
+    const targetState = getPlayMapState(activeTargetId != null ? 'target' : 'candidate');
     /* computeNext 给的是精简卡片(没有坐标),「导航过去」要坐标:从整节点补上。
        以前 openNextStopNav 拿不到 lat/lng 一律静默 return —— 按钮一直在,点了什么都不发生(2026-10-27 生产实测)。 */
     const nextFull = rawNextNode && this._nodeById(rawNextNode.nodeId);
@@ -5582,6 +5583,8 @@ Page({
       lat: nextFull ? nextFull.lat : rawNextNode.lat,
       lng: nextFull ? nextFull.lng : rawNextNode.lng,
       address: (nextFull && nextFull.address) || rawNextNode.address || '',
+      mapStateLabel: targetState.cardLabel,
+      mapA11yLabel: targetState.readerLabel,
     });
     let activeChapter = (mode === 1 && !rawNextNode && !this._afterEndingChapter && this.data.dice && this.data.dice.on && this._diceLastChapter(nodes)) || this.data.chapter;   // 掷骰的站都走完了：停在最后那一章，等结尾那一掷
     if (mode === 1 && rawNextNode && !this._afterEndingChapter && !this.data.isPreview
