@@ -1,5 +1,5 @@
 /* 尺寸和比例照原型 hands.css / pet.css 的 .pm*；颜色看 ink.js，写成 --pr-* */
-.rm{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;color:var(--pr-ink);--r:26px;--t12:12px;--t12h:12.5px;--t14:14px;--t15:15px;--t16:16px;--t18:18px;--hot:#ff8a2b;--on-hot:#1b0f05;--him:#ff8a2b;--good:#22b455;--bad:#ff3b30} /* ds-ok 照原型 hands.css 的 .him / .pm__hold，对错两色同 skins 的 OK / NO；四种地面都是这几个 */
+.rm{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;color:var(--pr-ink);--r:26px;--t12:12px;--t12h:12.5px;--t14:14px;--t15:15px;--t15h:15.5px;--t16:16px;--t18:18px;--hot:#ff8a2b;--on-hot:#1b0f05;--him:#ff8a2b;--good:#22b455;--bad:#ff3b30} /* ds-ok 照原型 hands.css 的 .him / .pm__hold，对错两色同 skins 的 OK / NO；四种地面都是这几个 */
 .rm--paper{--r:6px}.rm--cyber{--r:8px}
 .rm--survival{--him:#e8590c} /* ds-ok 雪地上的橙，照原型 hands.css 140 行 */
 .rm__gnd,.rm__touch{position:absolute;left:0;right:0;top:0;bottom:0}
@@ -56,17 +56,19 @@
 .rm--paper .rm__ball{background:radial-gradient(circle at 34% 28%,#fff,#efe4c8 45%,#b89f6e);box-shadow:0 6px 14px rgba(0,0,0,.28)} /* ds-ok 这种地面自己的球，照原型 */
 .rm--survival .rm__ball{background:radial-gradient(circle at 34% 28%,#fff,#eef4f9 50%,#a9bccd);box-shadow:0 5px 14px rgba(30,55,85,.45)} /* ds-ok 这种地面自己的球，照原型 */
 .rm--cyber .rm__ball{background:radial-gradient(circle at 36% 30%,#ffd9f0,#ff5fbf 45%,#7a1f6b);box-shadow:0 0 18px rgba(255,95,191,.6)} /* ds-ok 这种地面自己的球，照原型 */
+.rm__ck,.rm__plus{display:flex}
 .rm__ck{position:relative;width:52px;height:52px;pointer-events:auto;transition:transform .3s ease-out}
 .rm__ck.is-out .rm__cookie{opacity:.35}
 .rm__cookie{width:46px;height:46px;margin:3px;border-radius:50%;box-shadow:0 5px 12px rgba(0,0,0,.28);background:radial-gradient(circle at 34% 32%,#4a2a14 0,#4a2a14 9%,transparent 10%),radial-gradient(circle at 64% 26%,#4a2a14 0,#4a2a14 8%,transparent 9%),radial-gradient(circle at 70% 58%,#4a2a14 0,#4a2a14 10%,transparent 11%),radial-gradient(circle at 42% 66%,#4a2a14 0,#4a2a14 9%,transparent 10%),radial-gradient(circle at 36% 28%,#e0a760,#c98a45 60%,#a96c30)} /* ds-ok 饼干的颜色，照原型 */
-.rm__n{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--pr-ink);color:var(--pr-bg);font-size:var(--t12);font-weight:700;line-height:20px;text-align:center}
+.rm__n{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--pr-ink);color:var(--pr-sky);font-size:var(--t12);font-weight:700;line-height:20px;text-align:center}
 .rm__part{width:64px;height:64px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--pr-popc);pointer-events:auto;display:flex;align-items:center;justify-content:center;font-weight:700}
-.rm__part.is-now{width:76px;height:76px;box-shadow:0 0 0 3px var(--pr-acc);animation:rmNow 1.5s ease-in-out infinite}
+.rm__part.is-now{box-shadow:0 0 0 3px var(--pr-acc);animation:rmNow 1.5s ease-in-out infinite}
 .rm__asks{height:44px;pointer-events:auto}.rm__asks.is-up{margin-bottom:10px}
 .rm__row{display:flex;flex-direction:row}
 .rm__ask{flex:none;height:44px;line-height:44px;margin-right:8px;padding:0 16px;border-radius:var(--r);background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t14);white-space:nowrap}
-.rm__btn{height:50px;line-height:50px;border-radius:var(--r);background:var(--main);color:var(--on);font-size:var(--t16);font-weight:700;text-align:center;pointer-events:auto}
-.rm__btn.is-ink{background:var(--pr-ink);color:var(--pr-bg)}.rm__btn.is-hold{height:64px;line-height:64px;font-size:var(--t18)}
+.rm__btn{height:50px;line-height:50px;border-radius:var(--r);background:var(--main);color:var(--on);font-size:var(--t15h);font-weight:600;text-align:center;pointer-events:auto}
+.rm--paper .rm__btn{border-radius:4px}.rm__foot>.rm__btn.is-go{margin:0 16px 16px}.is-arrive .rm__tray{margin-bottom:4px}
+.rm__btn.is-ink{background:var(--pr-ink);color:var(--pr-bg)}.rm__btn.is-hold{height:64px;line-height:64px;font-size:var(--t18);font-weight:700}
 .rm__btn.is-sec{background:var(--pr-popc);color:var(--pr-ink)}
 .rm__two{display:flex;flex-direction:row}.rm__two .rm__btn{flex:1}.rm__two .is-sec{margin-right:10px}
 /* 进度 */

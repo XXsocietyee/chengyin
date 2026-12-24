@@ -36,7 +36,7 @@ function go(s, x, d, dt, max) {
 }
 const stand = s => { s.pet.v = 0; if (/^walk/.test(s.pet.act)) act(s, 'idle'); };
 /* 这一站立着的东西，放在 d、x，k 是再缩放多少 */
-function prop(s, k) { const o = T.of(s.leg), z = o.k * (k || 1), q = s.prop; q.z = z; q.top = o.top * z; q.w = o.w * z; q.spin = o.spin ? [o.spin[0] * z, o.spin[1] * z] : [0, o.top * z * .55]; q.mouth = (o.mouth || o.top * .7) * z; }
+function prop(s, k) { const o = T.of(s.leg), z = o.k * (k || 1), q = s.prop; q.z = z; q.top = o.top * z; q.w = o.w * z; q.mouth = (o.mouth || o.top * .7) * z; }
 function place(s, d, x, k) { s.prop.to = [d, x]; if (!s.prop.on) { s.prop.d = d; s.prop.x = x; s.prop.on = 1; } prop(s, k); return d; }
 /* mv：对它做了什么，见 ../move.js */
 function propView(s, more) { const q = s.prop, c = s.cam, g = T.fit(T.of(s.leg), s.leg.thing); return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + g.dx * q.z, g.y * q.z, g.w * q.z, g.h * q.z), more); }

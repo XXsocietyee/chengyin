@@ -25,10 +25,10 @@ const VIEW = { 30: PARTS };
 [0, 15].forEach(v => { VIEW[v] = {}; Object.keys(TURNED[v]).forEach(k => { const [u, ...l] = TURNED[v][k]; VIEW[v][k] = { u, l: l.map((q, i) => [PARTS[k].l[i][0], ...q]) }; }); });
 /* 图占多大、中心偏多少、底边离地多少。没有图的字就是它自己 */
 const fit = (o, name, v) => { const p = VIEW[v || (v === 0 ? 0 : ROAD)][name]; return p ? { w: p.u[0], h: p.u[1], dx: p.u[2], y: p.u[3] } : { w: o.w, h: o.h, dx: o.dx, y: 0 }; };
-/* 转的那一处、钟面的中心，跟着玩那个玩法时的图上的转轴走，手指才对得准 */
-const SPIN = { gramo: 'arm', sign: 'a', safe: 'dial', well: 'arm', meter: 'knob', radio: 'knob', robot: 'key', projector: 'reel' };
+/* 转的那一处在东西身上的 [右, 高, 前]，抄自 props.js 的 spin；钟面没有原值，才量图上的转轴 */
+const SPIN = { gramo: [2.75, 2.3, .4], sign: [0, 9.6, 0], safe: [-1, 5.4, 3.3], well: [0, 8.4, 0], meter: [0, 2.4, 2.3], radio: [2.9, 2.6, 2.6], robot: [4.1, 5.6, 0], projector: [-2.1, 10.4, .4] };
 const axis = (k, n, v) => { const f = fit(null, k, v), l = VIEW[v][k].l.find(q => q[0] === n); return [f.dx + (l[1] - .5) * f.w, f.y + (1 - l[2]) * f.h]; };
-Object.keys(SPIN).forEach(k => { O[k].spin = axis(k, SPIN[k], FACE.turn); }); O.clock.face = [...axis('clock', 'min', 0), 3.1];
+O.clock.face = [...axis('clock', 'min', 0), 3.1];
 const PAPER = ['card', 'letter', 'poster', 'sketch', 'notice', 'note', 'ticket'];
 /* 图的代号：o: 立着的东西，p: 缺的那块，c: 纸 */
 const itemImg = k => (PAPER.indexOf(k) >= 0 ? 'c:' : 'p:') + (k || 'card');

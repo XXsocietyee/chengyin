@@ -10,6 +10,8 @@ function open(p, o) { const e = createEnv(Object.assign({ root: XCX }, o)); cons
 const clean = x => assert(!x.e.errors.length, x.e.errors.map(q => q.stack || q).join('\n'));
 const stage = x => x.cls('rm__touch')[0];
 async function hear(x) { const g = x.i.self.speak; x.i.said = []; x.i.self.speak = function (l) { x.i.said.push(...l); return g.call(this, l); }; }
+/* 数到站那一下欢呼（2800 毫秒的） */
+const cheers = x => { const t = x.i.self.tell; x.cheer = 0; x.i.self.tell = function (m, ...a) { if (m === 'act' && a[0] === 'cheer' && a[1] === 2800) x.cheer++; return t.call(this, m, ...a); }; };
 const list = []; const it = (n, f) => list.push([n, f]);
 const arrive = o => ({ leg: leg('strike', Object.assign({ m: 0, arrived: true, got: true }, o)), anchor: 'A', seed: 5, art: { base: 'x' } });
 /* 打赢一局正点：指针到顶上就敲 */
@@ -17,9 +19,9 @@ async function win(x) { for (let i = 0; i < 1500 && x.i.self.gs; i++) { const s 
 async function lose(x) { for (let i = 0; i < 1500 && x.i.self.gs; i++) { const s = x.i.self.g.view(x.i.self.gs); if (s.dial && !s.dial.hot && x.i.self.gs.wait <= 0) x.i.fire(stage(x), 'touchstart', { x: 200, y: 300 }); await x.e.clock.tick(33); } await x.e.clock.wait(1200); }
 
 it('走一段路：聊一句、刨出来、嗅、到了，各一次；拿走那块只报一次', async () => {
-  const x = open(); await hear(x); await x.e.clock.wait(1500); for (let m = 300; m >= 0; m -= 5) { x.i.props({ data: { leg: leg('strike', { m }), anchor: 'A' } }); await x.e.clock.wait(260); } await x.e.clock.wait(9000);
-  const n = k => x.i.said.filter(t => k.includes(t)).length, S = require('../lines.js').SAY; assert.strictEqual(n(S.chat), 1, 'chat ' + x.i.said); assert.strictEqual(n(S.dig), 1, 'dig'); assert.strictEqual(n(S.here), 1, 'here'); assert.strictEqual(n(['好大一口钟。']), 1, 'near');
-  assert(x.cls('rm__held').length, '没顶在头上'); for (let i = 0; i < 10; i++) x.cls('rm__held').forEach(q => x.i.tap(q)); assert.strictEqual(x.acts('pet.take').length, 1); assert.deepStrictEqual(x.acts('pet.take')[0].d.payload, { stop: 3, part: 'hand' }); assert(x.cls('rm__part')[0].at.class.includes('is-now')); clean(x);
+  const x = open(); await hear(x); cheers(x); await x.e.clock.wait(1500); for (let m = 300; m >= 0; m -= 5) { x.i.props({ data: { leg: leg('strike', { m }), anchor: 'A' } }); await x.e.clock.wait(260); } await x.e.clock.wait(9000);
+  const n = k => x.i.said.filter(t => k.includes(t)).length, S = require('../lines.js').SAY; assert.strictEqual(n(S.chat), 1, 'chat ' + x.i.said); assert.strictEqual(n(S.dig), 1, 'dig'); assert.strictEqual(n(S.here), 0, 'here'); assert(!x.i.self.selectComponent('#pet').data.line, '到了气泡没收'); assert.strictEqual(n(['好大一口钟。']), 1, 'near');
+  assert(x.cls('rm__held').length, '没顶在头上'); for (let i = 0; i < 10; i++) x.cls('rm__held').forEach(q => x.i.tap(q)); assert.strictEqual(x.acts('pet.take').length, 1); assert.deepStrictEqual(x.acts('pet.take')[0].d.payload, { stop: 3, part: 'hand' }); assert.strictEqual(x.cheer, 1, '到了没欢呼（手里举着东西，收下才跳）'); assert(x.cls('rm__part')[0].at.class.includes('is-now')); clean(x);
 });
 it('赢一局：只发一次 pet.play，等着，回来两次只演一次，自己不加幸运', async () => {
   const x = open({ data: arrive() }); await x.e.clock.wait(2500); for (let i = 0; i < 5; i++) x.cls('rm__part').forEach(q => x.i.tap(q)); assert(x.i.self.gs, '没开始'); await win(x);
@@ -174,7 +176,7 @@ it('球：追的时候戳它一下照样叼回来；拎起来球就回托盘；�
 });
 it('点远处那样东西：说还没到，照样朝它走过去', async () => { const x = open({ data: { leg: leg('strike', { m: 60, got: true }), anchor: 'A' } }); await hear(x); await x.e.clock.wait(7000); const b = x.i.self.propBox(), l = told(x), p = { x: b.left + b.w / 2, y: b.top + b.h - 2 }; fire(x, 'start', p); fire(x, 'end', p); await x.e.clock.wait(100); assert(require('../lines.js').SAY.far.includes(x.i.said.at(-1))); assert(l.some(q => q[0] === 'halo') && l.some(q => q[0] === 'to')); clean(x); });
 it('收下以后站在原地挠一下，不会马上走开', async () => { const x = open({ data: { leg: leg('strike', { m: 100 }), anchor: 'A' } }); await x.e.clock.wait(9500); assert(x.cls('rm__held').length); const l = told(x); x.i.tap(x.cls('rm__held')[0]); await x.e.clock.wait(600); assert(l.some(q => q[0] === 'act' && q[1] === 'poke') && !l.some(q => q[0] === 'act' && /^walk/.test(q[1]))); const a = x.i.self.tell('at'); await x.e.clock.wait(600); assert.deepStrictEqual(x.i.self.tell('at'), a, '走开了'); clean(x); });
-it('减弱动态：刨出来、收下、到站，一步不少', async () => { const x = open({ reduced: true, data: { leg: leg('strike', { m: 100 }), anchor: 'A' } }); await hear(x); await x.e.clock.wait(3500); assert(x.cls('rm__held').length, '没刨出来'); x.i.tap(x.cls('rm__held')[0]); assert.strictEqual(x.acts('pet.take').length, 1); moving(x, 0, { arrived: true, got: true }); await x.e.clock.wait(1500); assert(x.i.said.includes('就是这儿！')); assert(Math.abs(x.i.self.tell('at').x + .42) < .06); clean(x); });
+it('减弱动态：刨出来、收下、到站，一步不少', async () => { const x = open({ reduced: true, data: { leg: leg('strike', { m: 100 }), anchor: 'A' } }); await hear(x); cheers(x); await x.e.clock.wait(3500); assert(x.cls('rm__held').length, '没刨出来'); x.i.tap(x.cls('rm__held')[0]); assert.strictEqual(x.acts('pet.take').length, 1); moving(x, 0, { arrived: true, got: true }); await x.e.clock.wait(1500); assert(!x.i.said.includes('就是这儿！')); assert(!x.i.self.selectComponent('#pet').data.line, '到了气泡没收'); assert.strictEqual(x.cheer, 1, '到了没欢呼'); assert(Math.abs(x.i.self.tell('at').x + .42) < .06); clean(x); });
 /* ---- 按下去、读屏（M4-i） ---- */
 it('整屏那一层：按到宠物、按到东西才有按下去的样子，空地没有，松手就收', async () => {
   const x = open({ data: arrive() }); await x.e.clock.wait(4000); const hv = () => stage(x).at['hover-class'], b = x.i.self.propBox(), at = { x: b.left + b.w / 2, y: b.top + b.h * .3 };
