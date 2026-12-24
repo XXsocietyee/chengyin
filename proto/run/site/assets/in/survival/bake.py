@@ -68,14 +68,14 @@ for i in range(6): srt.append((lambda q: q / np.maximum(blur(np.hypot(*np.gradie
 enc2 = lambda a: Image.fromarray(np.clip(blur(a, .7) * 2.5 + 128, 0, 255).astype('u1')).resize((W, H), Image.BILINEAR); L = np.stack([enc2(srt[i]) for i in range(3)], -1); Q = np.stack([enc2(srt[i]) for i in range(3, 6)], -1)
 Image.fromarray(np.concatenate([L, Q], 1)).save(os.path.join(O, 'tear.webp'), lossless=True, method=6)
 # 撕口的短纤维：一根根真的画出来，跨在撕口两边，长短、粗细、弯度都不一样；两头细
-seam = np.max(np.stack(srt), 0); k = 2.5; S = 2; im = Image.new('L', (int(W * k * S), int(H * k * S))); dr = ImageDraw.Draw(im); gy2, gx2 = np.gradient(blur(seam, 1.5)); py, px = np.nonzero(seam < .55); pick = R.integers(0, len(py), int(len(py) * 2.4)); clump = noise(60)
+seam = np.max(np.stack(srt), 0); k = 2.5; S = 2; im = Image.new('L', (int(W * k * S), int(H * k * S))); dr = ImageDraw.Draw(im); gy2, gx2 = np.gradient(blur(seam, 1.5)); py, px = np.nonzero(seam < .55); pick = R.integers(0, len(py), int(len(py) * 3.4)); clump = noise(60)
 for j in pick:
-    a, b = py[j], px[j]; n = np.arctan2(gy2[a, b], gx2[a, b]) + R.normal(0, .75); l = R.gamma(2.2, .85) * (1 + 1.3 * clump[a, b]); l = min(max(l, .8), 5.5); bend = R.normal(0, .35); x, y = b / K, a / K; pts = [(x, y)]; pt2 = [(x, y)]
+    a, b = py[j], px[j]; n = np.arctan2(gy2[a, b], gx2[a, b]) + R.normal(0, .75); l = R.gamma(1.7, .62) * (1 + 1.3 * clump[a, b]); long = R.random() < .05; l = min(max(l * R.uniform(2, 4.5) if long else l, .5), 8); bend = R.normal(0, .35); x, y = b / K, a / K; pts = [(x, y)]; pt2 = [(x, y)]
     for s in range(4): pts.append((pts[-1][0] + np.cos(n + bend * s) * l / 4, pts[-1][1] + np.sin(n + bend * s) * l / 4)); pt2.append((pt2[-1][0] - np.cos(n - bend * s) * l / 4, pt2[-1][1] - np.sin(n - bend * s) * l / 4))
-    v = R.uniform(.45, 1)
+    v = 1. if long else R.uniform(.45, .85)
     for q in (pts, pt2):
-        for s in range(4): dr.line([tuple(c * k * S for c in q[s]), tuple(c * k * S for c in q[s + 1])], fill=int(255 * v * (1 - s * .17)), width=[3, 2, 2, 1][s] if v > .7 else [2, 2, 1, 1][s])
-im.resize((int(W * k), int(H * k)), Image.LANCZOS).convert('RGB').save(os.path.join(O, 'fibre.webp'), quality=80, method=6)
+        for s in range(4): dr.line([tuple(c * k * S for c in q[s]), tuple(c * k * S for c in q[s + 1])], fill=int(255 * v * (1 - s * .09)), width=[2, 2, 2, 1][s])
+im.resize((int(W * k), int(H * k)), Image.LANCZOS).convert('RGB').save(os.path.join(O, 'fibre.webp'), quality=90, method=6)
 if os.environ.get('SEE'):
     n = np.stack([-gx, -gy, np.ones_like(z)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); l = np.array([-.55, -.6, .58]); l /= np.linalg.norm(l); s = .45 + .5 * ((n * l).sum(-1) - .58) + .3 * line - .1 * ao
     G = lambda a: np.repeat((np.clip(a, 0, 1) * 255).astype('u1')[..., None], 3, -1)
