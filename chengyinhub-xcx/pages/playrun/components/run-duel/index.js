@@ -18,6 +18,8 @@ const SLOT = { first: 'start', mid: 'mid', end: 'end' }, RETRY = 2, WAIT = 1500;
 const blank = () => ({ lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], trails: [], flatA: {}, flatB: {}, row: [], used: [], rowCls: '', hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: '' });
 /* 宠物站在最近处有多高：网页站在老地方（离地平线 .3 / .86）时，平常 186 像素，结尾 204；屏矮就跟着小，气泡才压不到眼睛和标题（dice.js 的 g.pu） */
 const tallOf = (kind, H) => (kind === 'end' ? 204 : 186) * 0.86 / 0.3 * Math.max(0.62, Math.min(1.05, H / 844));
+/* 「再掷」外面那一圈：平时收着，示范一次就用 1.2 秒扩开、淡掉。不动的那一种归样式表 */
+const RING = { off: 'box-shadow:0 0 0 0 var(--ink)', go: 'box-shadow:0 0 0 22px rgba(127,127,127,0);transition:box-shadow 1.2s ease-out' };   /* ds-ok 照 duel.css */
 const REST = 1500;   // 挂好以后这么久，宠物也画出来了，它那边的循环也停
 const OFTEN = ['lens', 'bubStyle', 'tip', 'arrowStyle', 'dotStyle', 'fly', 'starFly', 'trails', 'flatA', 'flatB'], SELDOM = Object.keys(blank()).filter(k => !OFTEN.includes(k));
 
@@ -30,7 +32,7 @@ Component({
     hold: { type: Boolean, value: false }   // 真：照常淡入，但还不轮到玩家（故事那一页倒下去的 560 毫秒）
   },
   data: {
-    live: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], ink: '', art: {}, safe: 0, names: { hp: '一颗心', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', clue: '', body: null,
+    ring: RING, starOn: false, live: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], ink: '', art: {}, safe: 0, names: { hp: '一颗心', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', clue: '', body: null,
     lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], trails: [], flatA: {}, flatB: {},
     row: [], used: [], rowCls: '', hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: ''
   },
@@ -67,7 +69,7 @@ Component({
       this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
       const d = p.data || {}, pick = this._pick = d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
       const c = this._paint(p.look, p.pal); this._v = blank();
-      this.setData({ body: { tall: tallOf(kind, win.windowHeight) }, live: true, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
+      this.setData({ body: { tall: tallOf(kind, win.windowHeight) }, live: true, starOn: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
       const all = { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, mine = () => token === this._token && this._opening; let box = null; this._due = Date.now() + WAIT;
       /* 模拟器的 Skyline 里查画布一直不回话：不能干等。晚到的那块还掉，不再换上来 */
       this._later(() => { if (mine()) this._begin(kind, run, box || all, null, win, safe); }, WAIT);
@@ -158,6 +160,8 @@ Component({
     onDown(e) { if (this._s && !this._out) this._s.hand.down(this._at(e)); }, onMove(e) { if (this._s && !this._out) this._s.hand.move(this._at(e)); },
     onUp() { if (this._s && !this._out) this._s.hand.up(false); }, onCancel() { if (this._s && !this._out) this._s.hand.up(true); },
     onCast() { if (this._s) this._s.flow.cast(); }, onAgain() { if (this._s) this._s.flow.again(); }, onAccept() { if (this._s) this._s.flow.accept(); },
+    /* 按住「再掷」：它自己那一跳先停，不然按下去缩的那一下显不出来 */
+    onStar(e) { this.setData({ starOn: e.type === 'touchstart' }); },
     /* 物件图没加载出来：换成爪印 */
     onLostPic(e) { const i = e.currentTarget.dataset.i, b = this.data.row[i]; if (this._s && b && b.src !== this.data.art.paw) this._s.ui.lost(i, this.data.art.paw); },
 

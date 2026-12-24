@@ -54,9 +54,10 @@ test('撞一下发一次抖：幅度、时长、曲线照 SHAKE，只有球场�
   /* 只抖球场：画的时候挪，外面那层、上面那排心不动 */
   const o = await start(w, { run: RUN.hp }), k = o.c._job.lay.k; o.c._hit = 1000; o.c._at = [2, 0]; const at = (t) => o.c._shaken({}, t).off.map((v) => +v.toFixed(3)); assert.equal(SHAKE.ms, 220)
   SHAKE.at.forEach((v, i) => assert.deepEqual(at(1000 + i * 55), [+(2 + v * SHAKE.x / k).toFixed(3), +(v * SHAKE.y / k).toFixed(3)])); assert.deepEqual(at(2000), [2, 0]); o.detach()
-  /* 气泡跟着宠物抖，wxss 里是同一组数；包着心和画布的外层没有动画、没有位移 */
-  const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8'), n = (v) => +v.toFixed(2)
-  for (const q of ['rb-a', 'rb-b']) { const f = css.split('@keyframes ' + q)[1].split('\n')[0]; SHAKE.at.slice(1, 4).forEach((v, i) => assert.ok(f.includes((i + 1) * 25 + '% { transform: translate(' + n(v * SHAKE.x) + 'px, ' + n(v * SHAKE.y) + 'px)'), q + i)) }
+  /* 气泡跟着宠物抖，走的是同一组数：每一格交给一段过渡；抖完收干净；包着心和画布的外层没有动画、没有位移 */
+  const n = (v) => +v.toFixed(2), p = await start(w, { run: RUN.hp }); p.c._hit = 1000; p.c._seg = -1; const seen = []; for (let t = 1000; t <= 1240; t += 11) { p.c._jolt(t); if (seen[seen.length - 1] !== p.data.shake) seen.push(p.data.shake) }
+  assert.deepEqual(seen, SHAKE.at.slice(1).map((v) => 'transform:translate(' + n(v * SHAKE.x) + 'px,' + n(v * SHAKE.y) + 'px);transition:transform 55ms linear').concat('')); p.c._jolt(9000); assert.equal(p.data.shake, ''); p.detach()
+  const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8'); assert.ok(!/@keyframes|animation/.test(css), '连着撞的不用关键帧')
   const xml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8'), moved = xml.slice(xml.indexOf('class="rb__in"')); assert.ok(!moved.includes('<canvas') && !/id="field"[^>]*(lean|shake)/.test(xml))
   const r = await start(w, { run: RUN.hp, reduced: true }); w.T.run(20000); assert.ok(r.of('feel').some((e) => e.name === 'hit')); assert.equal(r.of('cue').filter((e) => e.do === 'shake').length, 0); r.detach(); w.end()
 })

@@ -80,7 +80,7 @@ function createStage(o) {
       /* 示范：骰子自己抬一下，或者那几颗星亮一圈。进来一次，五秒没动再一次 */
       start: who => {
         if (who === 'die' && die.state === 'drop') { later(120, () => flow.st === 'wait' && !nudge && DO.nudge.start(who)); return; }   // 还在地上弹，停稳了再示范
-        if (nudge) nudge.free(); let up = false; nudge = createNudge(Object.assign({ clock, reduced: still }, who === 'ask' ? { length: 1200, play: p => { if (gone) return; if (p > 0 && !up) ui.askHint(); up = p > 0; }, still: on => { if (!gone) ui.askHint(on); } } : { length: 950, play: p => { if (!gone) die.hint(p); }, still: on => { hotTo = on ? 0.7 : 0.1; } })); nudge.start(); if (flow.held) nudge.pause(); },
+        if (nudge) nudge.free(); ui.askHint(false); let up = false; nudge = createNudge(Object.assign({ clock, reduced: still }, who === 'ask' ? { length: 1200, play: p => { if (gone) return; if (p > 0 !== up) ui.askHint(p > 0); up = p > 0; }, still: on => { if (!gone) ui.askHint(on); } } : { length: 950, play: p => { if (!gone) die.hint(p); }, still: on => { hotTo = on ? 0.7 : 0.1; } })); nudge.start(); if (flow.held) nudge.pause(); },
       hold: () => nudge && nudge.pause(), free: () => nudge && nudge.resume(), done: () => { if (nudge) nudge.done(); nudge = null; }
     },
     ui: {

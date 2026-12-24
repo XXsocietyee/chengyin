@@ -14,7 +14,7 @@
   <view wx:if="{{sr}}" class="dz__sr" style="{{arrowStyle}}" hover-class="{{hand ? 'dz--press' : 'none'}}" aria-role="button" bindtap="onCast"><text>掷骰，{{who}}掷了 {{need}}</text></view>
   <view wx:if="{{arrow}}" class="dz__arrow {{hand ? '' : 'off'}}" style="{{arrowStyle}}" aria-hidden="{{true}}"><view class="dz__up"><image class="dz__upic" src="{{art.arrow}}" /></view></view>
   <view class="dz__bub {{bubOn ? '' : 'off'}}" style="{{bubStyle}}" aria-role="status" aria-label="{{bubOn ? bubLines : ''}}"><text class="dz__say">{{bubLines}}</text><view class="dz__tip" style="left:{{tip}}"></view></view>
-  <view wx:for="{{trails}}" wx:key="id" class="dz__tr" style="left:{{item.x}}px;top:{{item.y}}px"></view>
+  <view wx:for="{{trails}}" wx:key="id" class="dz__tr" style="left:{{item.x}}px;top:{{item.y}}px;{{item.s}}"></view>
 
   <view class="dz__foot" style="bottom:{{safe}}px">
     <view class="dz__row {{rowCls}}">
@@ -26,7 +26,7 @@
     </view>
     <view class="dz__act">
       <block wx:if="{{ask}}">
-        <view class="dz__star2 {{askHint ? 'show-' + askHint : ''}}" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="花光 {{ask}} 颗幸运，再掷一次" catchtap="onAgain">
+        <view class="dz__star2 {{askHint === 'still' ? 'show-still' : ''}}" style="{{askHint === 'still' ? '' : askHint ? ring.go : ring.off}}{{starOn ? ';animation:none' : ''}}" bindtouchstart="onStar" bindtouchend="onStar" bindtouchcancel="onStar" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="花光 {{ask}} 颗幸运，再掷一次" catchtap="onAgain">
           <view class="dz__stars n{{ask}}"><image wx:for="{{askStars}}" wx:key="id" class="dz__star" src="{{art.star}}" /></view>
           <text class="dz__word">再掷</text>
         </view>
