@@ -1,7 +1,7 @@
 <wxs module="press" src="../../../../utils/wxs/press.wxs" />
 <!-- 原型 stop.js listSheet / evidence:shTop(眉标) · h2 · 行(首字头像 + 名字 + 一句)或空行 · 全宽「好的」。壳与材质同工具卡 / 背包(proto-sheet)。 -->
 <proto-sheet show="{{show}}" out="{{_out}}" look="{{look}}" kicker="{{kicker}}" title="{{title}}" anchor="{{anchor}}" mask-id="{{maskId}}" reduced-motion="{{reducedMotion}}" bind:close="onClose">
-  <view class="ls ls--{{_kind}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-sel=".ls-go" style="{{_ms !== 1 ? '--ms:' + _ms : ''}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}">
+  <view class="ls ls--{{_kind}}{{_dice ? ' look-dice' : ''}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-sel=".ls-go" style="{{_ms !== 1 ? '--ms:' + _ms : ''}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}">
     <view wx:if="{{_grid}}" class="ls-grid">
       <view wx:for="{{_rows}}" wx:key="_k" class="ls-slot"><image class="ls-slot__img" src="{{item.photo}}" mode="aspectFill" aria-role="img" aria-label="{{item.name}}" /></view>
     </view>
@@ -13,7 +13,7 @@
     </view>
     <text wx:elif="{{empty}}" class="ls-sub">{{empty}}</text>
     <view class="ls-acts">
-      <view class="ls-go ls-go--pri" style="{{_rough ? 'clip-path:' + _rough + ';-webkit-clip-path:' + _rough : ''}}" bindtap="onOk" aria-role="button" aria-label="{{ok}}" hover-class="ls-go--on" hover-stay-time="80">{{ok}}</view>
+      <view class="ls-go ls-go--pri" style="{{_ink ? 'background-image:' + _ink : _rough ? 'clip-path:' + _rough + ';-webkit-clip-path:' + _rough : ''}}" bindtap="onOk" aria-role="button" aria-label="{{ok}}" hover-class="ls-go--on" hover-stay-time="80">{{ok}}</view>
     </view>
   </view>
 </proto-sheet>

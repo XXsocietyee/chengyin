@@ -64,4 +64,30 @@ function lookPal(look) {
   return m ? m[1] : 'default';
 }
 
-module.exports = { rng, tearEdge, tearUrl, rough, lookKind, lookPal };
+/* 开了掷骰才有 look-dice */
+const isDice = (look) => /(^|\s)look-dice(\s|$)/.test(String(look || ''));
+/* 掷骰·纸本。Skyline 只画得出单张 SVG 背景,毛边和印字边画成背景图。
+ * 每档:纸、主色(--lk-a)、主色上的字(--lkp-lbl)、墨(--lk-ink-rgb) */
+const DICE_PAPER = { default: ['#272623', '#D9A93F', '#1C1A18', '238,230,210'], blue: ['#CFB695', '#521811', '#FBF6EC', '42,30,18'], red: ['#EBE6DD', '#B02C24', '#FBF6EC', '42,36,32'], yellow: ['#DCCFB4', '#8A2B1C', '#FBF6EC', '46,36,22'], white: ['#E0DED8', '#B0302A', '#FBF6EC', '31,28,24'] };
+const paperOf = (look) => DICE_PAPER[lookPal(look)] || DICE_PAPER.white;
+const svgBg = (w, h, body) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${body}</svg>`)}")`;
+/* 整张毛边纸 */
+function sheetUrl(w, h, seed, look) {
+  w = Math.round(w); h = Math.round(h);
+  if (!(w > 0) || !(h > 0)) return '';
+  const e = tearEdge(w, h, rng(seed || 1)), c = paperOf(look)[0];
+  return svgBg(w, h, `<path d="${e.o}" fill="${c}" fill-opacity=".72"/><path d="${e.i}" fill="${c}"/>`);
+}
+/* 一块印字:边同 rough;主按钮(pri)漏几点墨 */
+function inkUrl(w, h, seed, look, pri) {
+  const r = rng(seed || 1), j = () => r() * 1.7, p = [], [, acc, lbl, ink] = paperOf(look);
+  for (let k = 0; k <= 10; k++) p.push([w * k / 10, j()]);
+  for (let k = 1; k <= 4; k++) p.push([w - j(), h * k / 4]);
+  for (let k = 1; k <= 10; k++) p.push([w - w * k / 10, h - j()]);
+  for (let k = 1; k <= 3; k++) p.push([j(), h - h * k / 4]);
+  let dots = '';
+  if (pri) for (let k = 0; k < w * h / 90; k++) { const s = (0.2 + r() * 0.5).toFixed(1); dots += `M${(2 + r() * (w - 4)).toFixed(1)} ${(2 + r() * (h - 4)).toFixed(1)}h${s}v${s}h-${s}z`; }
+  return svgBg(w, h, `<path d="M${p.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L')}Z" fill="${pri ? acc : `rgb(${ink})`}"${pri ? '' : ' fill-opacity=".09"'}/>` + (dots && `<path d="${dots}" fill="${lbl}"/>`));
+}
+
+module.exports = { rng, tearEdge, tearUrl, rough, lookKind, lookPal, isDice, DICE_PAPER, sheetUrl, inkUrl };

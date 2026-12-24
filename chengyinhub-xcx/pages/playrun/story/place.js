@@ -75,27 +75,32 @@ function markOf(run, one, stop) {
   return { misses: typeof n === 'number' ? n : first ? 0 : null, clean: one && typeof one.clean === 'boolean' ? one.clean : first ? true : null };
 }
 
-/** 记号画的是这一整局（网页 dot.js:7）：一共错了几次缺几个口，一次答对的占走完的几成画多长的弧。
-    服务器没给的站不算进去，一站都没给就是 null，画素圆。剧情选择没有对错，也不算 */
-function marksOf(run) {
+const ASK = ['qa', 'hangman', 'pricePair', 'sort', 'match', 'classify', 'estimate'];   // 有对错的几种，同后端 DiceRunStory 的 SEGMENTS；剧情、拍照、手记没有
+/** 这条路上有几站是有对错的题。node 是故事页的那一份：vm 1 文字、3 选项，其余看玩法配置 */
+const asksOf = (nodes) => (nodes || []).filter(({ vm, advancedConfig: c }) => vm === 1 || vm === 3 || (!!c && ASK.some((k) => c[k] && c[k].enabled && !(k === 'qa' && c.qa.mode === 'shot')))).length;
+
+/** 记号画的是这一整局（网页 dot.js:7）：一共错了几次缺几个口，一次答对的占全部有题的站几成画多长的弧。
+    服务器没给的站不算答对，一站都没给就是 null，画素圆。剧情选择没有对错，也不算 */
+function marksOf(run, asks) {
   const each = run.answers.filter((a) => a.kind !== 'story').map((a) => markOf(run, a, a.stop)), side = run.side ? markOf(run, run.side, 0) : {};
   const known = (run.misses ? Object.values(run.misses) : each.concat(side).map((m) => m.misses)).filter((n) => typeof n === 'number'), done = each.filter((m) => m.clean !== null || typeof m.misses === 'number');
-  return { misses: known.length || run.misses ? known.reduce((n, m) => n + m, 0) : null, clean: done.length ? done.filter((m) => m.clean).length / done.length : null };
+  return { misses: known.length || run.misses ? known.reduce((n, m) => n + m, 0) : null, clean: done.length ? done.filter((m) => m.clean).length / Math.max(asks || 0, done.length) : null };
 }
 
-/** 做完的那一站：玩家当时选的、写的、圈的 */
-function echoOf(run, item, inks) {
+/** 做完的那一站：玩家当时选的、写的、圈的。写过的话以服务器为准，它那份还没到的先用本机的 */
+function echoOf(run, item, inks, asks) {
   const a = run.answers.find((x) => same(x.nodeId, item.nodeId));
-  const said = a ? saidOf(run, a.stop, inks) : [], base = { station: item.name, ...marksOf(run) };
+  const stop = a ? a.stop : run.road && same(run.road.nodeId, item.nodeId) ? run.road.now : 0, sent = stop ? saidOf(run, stop, inks) : [];
+  const said = sent.length ? sent : (stop && inks && inks[stop]) || [], base = { station: item.name, ...marksOf(run, asks) };
   if (said.length) return { ...base, kind: 'said', said };
   if (item.mineImg) return { ...base, kind: 'image', img: item.mineImg };
   return { ...base, kind: 'text', answer: item.mine || (item.same ? item.result : '') };
 }
 
-function sideOf(run, state, inks) {
+function sideOf(run, state, inks, asks) {
   const s = run.side;
   if (!s) return null;
-  return { title: s.title, lines: s.lines, gift: s.gift, state: s.done ? 'done' : state || 'idle', said: saidOf(run, 0, inks), ...marksOf(run) };
+  return { title: s.title, lines: s.lines, gift: s.gift, state: s.done ? 'done' : state || 'idle', said: saidOf(run, 0, inks), ...marksOf(run, asks) };
 }
 
 /** 现在该自己打开哪一场：开局、分点、正问要不要重掷、归零。'' = 让玩家继续读 */
@@ -110,4 +115,4 @@ function due(run) {
 const resumeAt = (run) => (run && run.enabled && run.sessionId != null && (!run.road.over || run.phase !== 'DONE')
   ? { nodeId: run.road.nodeId, chapterId: run.road.chapterId, over: run.road.over } : null);
 
-module.exports = { nodeOf, midAt, pastAt, echoOf, sideOf, inksOf, due, resumeAt };
+module.exports = { asksOf, nodeOf, midAt, pastAt, echoOf, sideOf, inksOf, due, resumeAt };
