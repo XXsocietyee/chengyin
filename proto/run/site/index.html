@@ -3633,7 +3633,7 @@ html[data-rm="1"] .phone.is-app .di{transition:none}
 .gk.sg .sg-skip{margin-top:10px}
 .gk.sg-won .sg-skip,.gk.gk-won .sg-skip{display:none}
 </style>
-<link rel="stylesheet" href="pet.css"><link rel="stylesheet" href="hands.css"><link rel="stylesheet" href="run.css?929da7">
+<link rel="stylesheet" href="pet.css"><link rel="stylesheet" href="hands.css"><link rel="stylesheet" href="run.css?e319cc">
 <div class="stage">
   <div class="fitbox"><div class="phone" id="ph" data-look="home"></div></div>
   <div class="side" id="side"><div class="caption"><b>微信小程序</b>同一套世界与玩法。导航交给地图 App，到达提醒用订阅消息，分享卡发朋友圈。</div></div>
@@ -8471,7 +8471,7 @@ function hpZero() { if (ST().hp > 0 || document.querySelector('.popw')) return; 
 function itemGive(id, from) { const s = ST(), it = {id, from: from || ''}; if (stUsed() < s.cap) { s.items.push(it); rewardCard(id, true); } else { s.pending.push(it); rewardCard(id, false); } document.querySelectorAll('.cb__n').forEach(n => { n.textContent = String(stUsed() + S.clues.length + S.photos.length); }); }
 function rewardCard(id, loaded) { const I = ITEMS[id]; if (typeof islandNotify === 'function' && islandNotify({img: I.img, title: '获得 ' + I.n, sub: loaded ? I.fx + ' · 已装进背包' : '背包满了，先放在待领取', tile: I.g, color: I.c})) return; const c = h('div', {class: 'rwd', role: 'status'}, itemTile(id), h('div', {}, h('b', {text: '获得 ' + I.n}), h('span', {text: loaded ? I.fx + ' · 已装进背包' : '背包满了，先放在待领取'}))); ph().append(c); requestAnimationFrame(() => c.classList.add('on')); setTimeout(() => { c.classList.remove('on'); setTimeout(() => c.remove(), 500); }, 2600); }
 function itemTile(id) { const I = ITEMS[id]; const t = h('span', {class: 'itile' + (I.img ? ' has-img' : ''), text: I.img ? '' : I.g}); if (I.img) t.style.backgroundImage = 'url(' + I.img + ')'; t.style.setProperty('--c', I.c); return t; }
-function itemUse(idx) { const s = ST(), it = s.items[idx], I = it && ITEMS[it.id]; if (!I || !I.stat) return false; const got = statAdd(I.stat, I.d, '使用' + I.n); if (!got) { toast(STAT_META[I.stat].n + '已经是满的'); return false; } s.items.splice(idx, 1); vibrate(12); chime(true, 0); return true; }
+function itemUse(idx) { const s = ST(), it = s.items[idx], I = it && ITEMS[it.id]; if (!I || !I.stat) return false; const got = statAdd(I.stat, I.d, '使用' + I.n); if (!got) { toast(STAT_META[I.stat].n + (I.stat === 'hp' && HPX.on() ? ' ' : '') + '已经是满的'); return false; } s.items.splice(idx, 1); vibrate(12); chime(true, 0); return true; }
 
 /* the full character card: grows out of the strip */
 function charCard() { const s = ST(), name = (S.ex && S.ex.you) || '行路人';
@@ -8800,7 +8800,7 @@ function recapSheet() { const s = typeof ST === 'function' ? ST() : null, done =
     h('div', {class: 'rc__facts'}, h('div', {}, h('b', {text: done + '/' + S.stops.length}), '走过的站'), h('div', {}, h('b', {text: S.g.km}), '公里'), h('div', {}, h('b', {text: String(mins)}), '分钟'), h('div', {}, h('b', {text: String(S.right || 0)}), '一次答对')),
     h('div', {class: 'sh__h', text: '本局结局'}), h('div', {class: 'rc__end', text: end ? end.name.replace(/^结局 · /, '') : '走完了'}),
     h('div', {class: 'sh__h', text: '他们怎么看你'}), h('div', {class: 'rc__say'}, h('b', {text: who}), h('span', {text: verdict})),
-    h('div', {class: 'sh__h', text: '成就'}), h('div', {class: 'rc__chips'}, ...[[S.right >= done && done ? '全程一次答对' : null], [(S.hints || 0) === 0 ? '没用一条提示' : '用了 ' + S.hints + ' 条提示'], [(S.eggs || 0) ? '找到 ' + S.eggs + ' 个彩蛋' : null], [s && s.hp === s.hpMax ? '生命值全满' : null], [(S.photos || []).length ? '拍了 ' + S.photos.length + ' 张' : null]].filter(x => x[0]).map(x => h('span', {text: x[0]}))),
+    h('div', {class: 'sh__h', text: '成就'}), h('div', {class: 'rc__chips'}, ...[[S.right >= done && done ? '全程一次答对' : null], [(S.hints || 0) === 0 ? '没用一条提示' : '用了 ' + S.hints + ' 条提示'], [(S.eggs || 0) ? '找到 ' + S.eggs + ' 个彩蛋' : null], [s && s.hp === s.hpMax ? HPX.on() ? 'HP 全满' : '生命值全满' : null], [(S.photos || []).length ? '拍了 ' + S.photos.length + ' 张' : null]].filter(x => x[0]).map(x => h('span', {text: x[0]}))),
     h('div', {class: 'sh__h', text: kind.noun + ' ' + (S.stamps || []).length + ' / ' + S.stops.length}), h('div', {class: 'stamprow__l'}, ...(S.stamps || []).map(i => stampEl(S.stops[i], true))),
     h('div', {class: 'acts'}, sbtn('好的', () => v.close(), 'pri w'))); }); }
 
@@ -10752,4 +10752,4 @@ function xmCards() { const cs = XCARDS.get();
 <script src="hands.js"></script>
 <script src="q.js?83ca29"></script>
 <script>boot = function () { chrome(); }; boot();</script>
-<script src="run.js?133887"></script>
+<script src="run.js?dfc787"></script>
