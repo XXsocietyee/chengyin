@@ -21,10 +21,10 @@ function inkOf(look, pal, q) {
   const star = look === 'stardust' && !pale, c = at(star ? (q.ok ? '#eef8f2' : '#d3d6de') : base.ink), back = pale ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.5)'; /* ds-ok 网页那两道渐变的正中；字背后垫一层 */
   return { c, s: `0 1px 8px ${back}${q.ok && star ? ',0 0 16px rgba(109,240,168,.45)' : ''}` }; /* ds-ok 照网页 */
 }
-/* 交给 index.wxml 的那一份 */
+/* 交给 index.wxml 的那一份。left：「！」右边空着大半个字，整行往右让一点，看着才在正中 */
 function word(o) {
   const f = fit(o), k = inkOf(o.look, o.pal, o), t = textOf(o);
-  return Object.assign(t, { px: f.size, cls: o.ok ? 'win' : 'lose', css: `top:${f.y}px;height:${f.h}px;color:${k.c};text-shadow:${k.s}`, a: `font-size:${f.size}px;letter-spacing:${Math.round(f.size * 2) / 100}px;line-height:${Math.round(f.size * LINE)}px`, b: `margin-top:${GAP}px;font-size:${f.sub}px;line-height:${f.sub}px` });
+  return Object.assign(t, { px: f.size, cls: o.ok ? 'win' : 'lose', css: `top:${f.y}px;height:${f.h}px;color:${k.c};text-shadow:${k.s}`, a: `font-size:${f.size}px;letter-spacing:${Math.round(f.size * 2) / 100}px;line-height:${Math.round(f.size * LINE)}px${o.ok ? `;left:${Math.round(f.size * 0.28)}px` : ''}`, b: `margin-top:${GAP}px;font-size:${f.sub}px;line-height:${f.sub}px` });
 }
 /* 换成画好的那张：pic {src, W, H, px 画的时候字多大}。图的正中对着那行字的正中，字还在，只是透明，读屏照旧 */
 function dressed(q, pic) {
