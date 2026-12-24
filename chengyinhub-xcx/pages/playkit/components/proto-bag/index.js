@@ -11,7 +11,7 @@ const { haptic } = require('../../../../utils/motion.js');
 const { motionScale } = require('../../../../utils/motion-scale.js');
 const { hostPage, pressOriginBehavior } = require('../../../../components/proto-pop/origin.js');
 const { lookKind, inkUrl } = require('../../../../components/proto-pop/deckle.js');
-const { toList, svgUri, stampModel, bagSkin, isDice } = require('./stamps.js');
+const { toList, svgUri, stampModel, bagSkin, lookFamily, isDice } = require('./stamps.js');
 
 // 读数卡:原型 hp / sta / luck 三格,图标与色(games.css .stats__c--*)按 key 认,其余属性用星
 const STAT_ORDER = { hp: 0, stamina: 1, sta: 1, luck: 2 };

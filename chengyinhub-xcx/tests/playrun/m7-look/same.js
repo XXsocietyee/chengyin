@@ -19,7 +19,7 @@ function make(X, dir, props) {
     return c.data
   } finally { [global.Component, global.Behavior, global.wx, Math.random] = was }
 }
-const nodes = (X, dir, props) => { const f = path.join(X, dir, 'index.wxml'); return page(fs.readFileSync(f, 'utf8'), path.dirname(f))(make(X, dir, props)) }
+const nodes = (X, dir, props) => { const f = path.join(X, dir, 'index.wxml'); return page(fs.readFileSync(f, 'utf8').replace(/<include src="([^"]+)" \/>/g, (_, x) => fs.readFileSync(path.join(path.dirname(f), x), 'utf8')), path.dirname(f))(make(X, dir, props)) }
 const LOOKS = ['stardust', 'paper', 'survival', 'cyber'].flatMap((s) => ['default', 'red', 'white'].map((p) => `look--${s} look-palette--${p}`)).concat('')
 function all(X, more = '') {
   const out = {}, put = (n, dir, props) => { out[n] = nodes(X, dir, props) }

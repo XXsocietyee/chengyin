@@ -14,8 +14,9 @@ test('没开掷骰：新加的样式一条都碰不到（每个选择器都带 l
   assert.match(read('pages/play/index.wxss'), /^\.cyb\.look-dice\.look--paper\.look-palette--default \{ --cyb-bg: rgba\(62,57,51,\.82\); \}/m)
 })
 
+// 地名长的，掷骰的邮票只留号码、不写「No.」（stamps.js）
 test('开了掷骰：节点一个不多一个不少，只有类名和行内样式不同', () => {
-  const bare = (t) => (typeof t === 'string' ? t : [t[0], Object.fromEntries(Object.entries(t[1]).filter(([k, v]) => typeof v !== 'function' && k !== 'class' && !/^(style|look|data-press-look)$/.test(k))), t[2].map(bare)])
+  const bare = (t) => (typeof t === 'string' ? t.replace(/^No\.(?=\d+$)/, '') : [t[0], Object.fromEntries(Object.entries(t[1]).filter(([k, v]) => typeof v !== 'function' && k !== 'class' && !/^(style|look|data-press-look)$/.test(k))), t[2].map(bare)])
   const off = all(X), on = all(X, ' look-dice'); for (const k of Object.keys(off)) { if (!k.includes('look--') || k.startsWith('页面')) continue; assert.deepEqual(on[k].map(bare), off[k].map(bare), k); assert.match(text(on[k]), /look-dice/, k) }
   for (const [k, n] of [['背包点开', '丢弃、使用'], ['背包', '装进背包、恢复']]) assert.equal(text(on[k + ' look--paper look-palette--default']).split('background-image:url(').length - 1, 2, n + '各一块印字'); assert.match(text(on['背包 look--survival look-palette--default']), /--s0:#1A2233/)
   assert.doesNotMatch(text(on['底部卡 look--paper look-palette--red']), /--tear:/)
