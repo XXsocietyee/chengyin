@@ -19,7 +19,7 @@ function createDie(o) {
     B.tick(dt);
   };
   const D = {
-    scene: S, get up() { return !!B; }, get rolling() { return !!act; },
+    scene: S, get up() { return !!B; }, get rolling() { return !!act; }, get high() { return B ? B.p[1] - FL : 0; },
     put(q) {
       if (B || off) return !!B; R = q.r; FL = FLAT(R); home = q;
       try { B = body(S, R, q.n); B.p = [q.x, FL, -q.d]; B.q = pose(q.n, Math.atan2(-q.x, q.d)); B.light(true, true); B.layer.step = step; if (q.drop && !S.reduced) { y = DROP; B.p[1] = FL + y; } S.tick(1); } catch (e) { B = null; D.free(); return false; }

@@ -53,7 +53,7 @@ function createActor(opt) {
     warm(names) { warm = (names || []).slice(); },
     rest() { want = null; wantFlip = false; fix = null; end = 0; cur = prev = null; },
     setReduced(v) { reduced = !!v; }, setFade(v) { fade = v == null ? FADE : v; },
-    get want() { return want; },
+    get want() { return want; }, get posed() { return fix != null; },
     get busy() { return end > clock(); },
     get posed() { return fix != null; },
     get state() { return last; },

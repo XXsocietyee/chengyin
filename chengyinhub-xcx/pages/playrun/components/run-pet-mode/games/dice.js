@@ -8,10 +8,10 @@ function other(n, m, a, b) { if (m !== n) return m; const low = n === 6 || n > 1
 const roll = (s, n) => { cube.roll(s.die, n, () => K.rnd(s)); K.buzz(s, 'tick'); };
 /* 走到 to 才停；减弱动态直接到 */
 const walk = (s, to, max, dt) => { if (s.reduced) { s.pet.d = to[0]; s.pet.x = to[1]; return true; } return K.go(s, to[1], to[0], dt, max); };
-function you(s) { s.st = 'you'; s.a = s.b = 0; s.idle = 0; }
+function you(s) { s.st = 'you'; s.a = s.b = s.at = 0; s.idle = 0; }
 const land = {
-  mine(s) { s.a = s.die.n; K.tone(s, 440, .15, .14); K.later(s, 500, 'go'); },
-  his(s) { s.b = s.die.n; s.st = 'show'; const w = s.a > s.b; if (w) s.me++; else s.him++; K.act(s, w ? 'sad' : 'cheer', 1300); K.say(s, w ? 'lose' : 'win'); K.tone(s, w ? 700 : 200, .3, .16); K.later(s, 1500, 'more'); }
+  mine(s) { s.a = s.die.n; s.at = s.t; K.tone(s, 440, .15, .14); K.later(s, 500, 'go'); },
+  his(s) { s.b = s.die.n; s.at = s.t; s.st = 'show'; const w = s.a > s.b; if (w) s.me++; else s.him++; K.act(s, w ? 'sad' : 'cheer', 1300); K.say(s, w ? 'lose' : 'win'); K.tone(s, w ? 700 : 200, .3, .16); K.later(s, 1500, 'more'); }
 };
 module.exports = Object.assign(K.define('dice', {
   pu: 4.2,
@@ -30,7 +30,7 @@ module.exports = Object.assign(K.define('dice', {
   view(s) {
     const c = s.die, d = -c.p[2], word = (id, n, x, on) => ({ id, text: String(n), d: s.D + 14, x, u: 8, hv: 5, on: on ? 1 : 0 });
     return {
-      things: [Object.assign({ id: 'die', img: 'x:cube', die: { p: c.p, q: c.q }, blob: cube.blob(c) }, K.C.put(s.cam, d, c.p[0], 0, 3, 3))], words: [].concat(s.a ? word('me', s.a, -8, s.a > s.b && s.b) : [], s.b ? word('him', s.b, 8, s.b > s.a) : []),
+      things: [Object.assign({ id: 'die', img: 'x:cube', die: { p: c.p, q: c.q }, blob: cube.blob(c) }, K.C.put(s.cam, d, c.p[0], 0, 3, 3))], /* 停稳的下一格数才立起来，同网页 */ words: [].concat(s.a && (s.b || s.t > s.at) ? word('me', s.a, -8, s.a > s.b && s.b) : [], s.b && s.t > s.at ? word('him', s.b, 8, s.b > s.a) : []),
       prog: { n: s.me, of: 2, him: s.him }, btn: s.st === 'you' ? { text: '掷' } : null, hint: s.st === 'you' ? K.hint(s, 'btn', []) : null
     };
   }

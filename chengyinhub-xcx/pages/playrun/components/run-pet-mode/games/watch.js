@@ -13,7 +13,7 @@ module.exports = K.define('watch', {
   view(s) {
     const word = (id, text, x, u, o) => Object.assign({ id, text, d: s.pet.d + 16, x, u, v: -5, down: 0 }, o), end = s.st === 'show';
     return {
-      things: [], words: end ? [word('me', s.me.toFixed(2), -5.6, 5, { on: s.win, hv: 6 }), word('him', s.his.toFixed(2), 5.6, 5, { on: 1 - s.win, hv: 4 })] : [word('goal', String(s.goal), 0, 9, { down: s.st === 'run' ? s.t - s.t0 : 0 })],
+      things: [], words: end ? [word('me', s.me.toFixed(2), -5.6, 5, { on: s.win, hv: 6 }), word('him', s.his.toFixed(2), 5.6, 5, { on: 1 - s.win, hv: 4 })] : [word('goal', String(s.goal), 0, 9, { down: s.st === 'run' ? s.t - s.t0 || 1 : 0 })],
       btn: end ? null : { text: s.st === 'run' ? '停' : '开始' }, hint: s.st === 'wait' ? K.hint(s, 'btn', []) : null
     };
   }
