@@ -37,9 +37,9 @@ function Play(o) {
   const H = { n: 0, end: -99, rubbed: false, on: null, back: -1, from: 0, lit: false, due: 0, wait: null };
   // 原型的字块离底边 40，外壳给到 38
   const area = Object.assign({}, o.area, { bottom: o.area.bottom - 2 });
-  const side = lead(area.w, true, true);   // 匾要横着擦、描：安卓的边上右划不分开没开掷骰（真机 87）
+  const side = lead(area.w, o.dice, true);
   let few = false;
-  let deal = lead(area.w, o.dice, true);   // 字块盘让开多少（只点不划，没开掷骰的照旧）。屏矮、字又多，盘多排一行会把匾上的字挤到认不清：盘照原来摆，字块点一下就能放
+  let deal = side;   // 字块盘让开多少。屏矮、字又多，盘多排一行会把匾上的字挤到认不清：盘照原来摆，字块点一下就能放
   let seen = K ? K.seen : null, L, B, m, st, id;
 
   // ---------- 摆匾 ----------
