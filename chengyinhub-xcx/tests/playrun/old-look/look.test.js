@@ -31,3 +31,16 @@ test('路线没读到：和断网同一条、同一个位置，罗盘那张卡�
   w.page.goStop(9001); await w.until(w.can, '题'); assert.equal(w.page.data.routeNotice !== '', true); let on = 0; walkAll(w.page.data, (c) => { if (c.includes('play-timebar')) on += 1 }); assert.equal(on, 0, '题开着：盖住题目')
   assert.match(fs.readFileSync(path.join(X, 'pages/play/utils/dice-next.js'), 'utf8'), /!\/重试\/\.test\(d\.routeNotice \|\| ''\)/); assert.equal(src.split('\n').length - 1, 1942)
 })
+/** 一处样式最后落到哪几个变量上：认页面根上的类，照写的先后和轻重算 */
+function vars(file, root, leaf) {
+  const src = fs.readFileSync(path.join(X, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), out = {}, rank = {}
+  for (const [, sel, body] of src.matchAll(/([^{}]+)\{([^{}]*)\}/g)) sel.split(',').map((s) => s.trim().split(/\s+/)).forEach((s) => {
+    const own = s[s.length - 1] === '.' + leaf, up = s.length === 1 || s.length === 2 && s[0].split('.').filter(Boolean).every((c) => root.includes(c)); if (!own || !up) return
+    const w = s.join('').split('.').length; body.split(';').forEach((d) => { const m = /^\s*(--[\w-]+)\s*:\s*(.+?)\s*$/.exec(d); if (m && w >= (rank[m[1]] || 0)) { rank[m[1]] = w; out[m[1]] = m[2] } })
+  })
+  return out
+}
+test('结局的「完成」：和「开始任务」那颗主按钮同一套；没开掷骰的不动', () => {
+  const F = 'pages/play/play-stage.wxss'
+  for (const l of ['stardust', 'paper', 'survival', 'cyber']) for (const p of ['default', 'white']) { const root = ['look-dice', 'look--' + l, 'look-palette--' + p], want = vars(F, root, 'lk-go'); assert.ok(want['--cy-comp-btn-primary-bg']); assert.deepEqual(vars(F, root, 'chfull__done'), want, l + ' ' + p); assert.deepEqual(vars(F, root.slice(1), 'chfull__done'), {}) }
+})
