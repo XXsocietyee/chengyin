@@ -24,6 +24,10 @@ test('原因：轮到你才出，掷出去就收；断网回手里再出；再�
   const s = thrown(MORE['原因'], { net: (i, k) => (k === 'roll' && !i ? { down: 1 } : { ms: 100 }) }); s.step(1200); s.until('wait'); assert.equal(s.of('ui', 'why').length, 2); s.until(['ask', 'done']);
   const g = thrown(MORE['劣势']); g.until('ask'); g.flow.again(); g.until('wait'); assert.deepEqual(g.of('ui', 'why').pop().a[0], g.of('ui', 'why')[0].a[0]);
 });
+test('ahead 在最外层（真服务器）、在那一颗里（任务书）都认；最外层那份只算给现在能掷的那一颗；够了的 1、没写 why 的两颗都照服务器', () => {
+  const run = createServer(MORE['优势']).state(), a = F.read(run, 'mid').ahead; assert.equal(a.mode, 'advantage'); assert.equal(F.read(run, 'mid').die, null); assert.equal(F.read(run, 'end').ahead, null); const old = Object.assign({}, run, { mid: { ahead: run.ahead } }); delete old.ahead; assert.deepEqual(F.read(old, 'mid').ahead, a); assert.equal(F.read(old, 'mid').die, null);
+  assert.equal(F.readDie({ n: 1, need: 4, total: 5, ok: true, fumble: true }).fumble, false); assert.deepEqual(F.tell({ bonus: [], mode: 'advantage' }), []);
+});
 test('没有新字段的旧后端：没有原因、没有第二颗、没有第三个钮，发的还是原来那几样', async () => {
   for (const k of ['mid-again', 'mid-win', 'end-lose', 'first-win']) for (const old of [false, true]) { const x = deal(Object.assign({}, CASES[k], { old })); await x.until('wait'); await x.go(100); assert.deepEqual([x.view.why || [], x.view.dense, x.view.rowStyle], [[], false, '']); assert.equal(x.s.die.mate, undefined); x.s.flow.cast([0, -1]); await x.until(['ask', 'done']); await x.go(32); assert.ok(!x.view.nudge); assert.equal(x.s.flow.nudge(), false); assert.equal(x.sent.length, 1); assert.ok(!/掷出 1$/.test(x.view.big && x.view.big.s)); x.free(); }
 });
@@ -39,7 +43,7 @@ test('优势留大的、劣势留小的：两颗停下写着的就是 rolls；�
 });
 test('事先不知道是两颗、换画布、切后台、按返回：都不丢不卡，点数还是那两个；拆掉不剩东西', async () => {
   const left = c => Object.values(c.live).reduce((a, b) => a + b, 0), c = MORE['劣势'];
-  { const v = createServer(c), run = v.state(); run.mid = null; const x = rig({ kind: 'mid', run, net: (t, p) => ({ ms: 300, run: v.act(t, p) }) }); await x.until('wait'); assert.equal(x.s.die.mate, undefined); x.s.flow.cast([0, -1]); await x.until('ask'); assert.deepEqual([x.s.die, x.s.die.mate].map(q => q.body.num), [6, 15]); x.free(); assert.equal(left(x.cv), 0); }
+  { const v = createServer(c), run = v.state(); delete run.ahead; const x = rig({ kind: 'mid', run, net: (t, p) => ({ ms: 300, run: v.act(t, p) }) }); await x.until('wait'); assert.equal(x.s.die.mate, undefined); x.s.flow.cast([0, -1]); await x.until('ask'); assert.deepEqual([x.s.die, x.s.die.mate].map(q => q.body.num), [6, 15]); x.free(); assert.equal(left(x.cv), 0); }
   for (const st of ['wait', 'net', 'roll', 'sum', 'ask']) { const x = deal(c); await x.until('wait'); if (st !== 'wait') { x.s.flow.cast([0, -1]); await x.until(st); } x.cv.lost = true; await x.go(32); assert.ok(x.s.flat && x.s.die.mate, st); const fresh = x.canvas(); x.s.revive(fresh); if (st === 'wait') x.s.flow.cast([0, -1]); await x.until('ask'); await x.go(100); assert.ok(x.s.die.mate, st); assert.equal(x.sent.length, 1, st); x.free(); assert.equal(left(fresh), 0, st); }
   const y = deal(c); await y.until('wait'); y.s.flow.cast([0, -1]); await y.go(500); y.s.stop(); await y.go(9000); y.s.start(); await y.until('ask'); assert.equal(y.sent.length, 1); y.s.back({ x: 100, y: 200, w: 40 }); await y.go(900); y.free(); assert.equal(left(y.cv), 0);
 });

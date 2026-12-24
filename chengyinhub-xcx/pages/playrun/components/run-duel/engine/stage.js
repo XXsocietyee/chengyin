@@ -243,7 +243,7 @@ function createStage(o) {
   /* 换一套画布接着演。canvas 为空：显卡丢了，先用平面的两颗，步骤一步不停；新画布来了，等到没有东西在动的时候再换回立体的 */
   function drop3d(keep) { if (un) un(); if (win) { win.free(); win = null; } if (past) past.free(); if (warm) warm.free(); warm = past = null; die.free(); mate = null; rival.free(); dust.free(); grit.free(); scene.free(keep); }
   function swap(canvas) {
-    if (off || gone || (!canvas && !scene.gl)) return; spare = null; if (scene.gl) spot = Object.assign({}, die.pos); const { dz, dx } = view, st = flow.st, r = flow.cur, text = face1, lit = win ? true : /^(ask|done)$/.test(st); drop3d(canvas && canvas === board); open(canvas); board = canvas; view.dz = dz; view.dx = dx; frames = 0; dice(flow.luck); if (flow.mode) twin();
+    if (off || gone || (!canvas && !scene.gl)) return; spare = null; if (scene.gl) spot = Object.assign({}, die.pos); const { dz, dx } = view, st = flow.st, r = flow.cur, text = face1, lit = win ? true : /^(ask|done)$/.test(st), both = mate; drop3d(canvas && canvas === board); open(canvas); board = canvas; view.dz = dz; view.dx = dx; frames = 0; dice(flow.luck); if (both) twin();
     const stay = () => { if (scene.film && spot) die.move(spot); }, go = () => { stay(); die.throw([0, -1], { late: !!scene.film }); };
     if (st === 'net' && flow.asking !== 'accept') go(); else if (st === 'roll') { go(); DO.die.land(r.n, {}); }
     else if (r && st !== 'wait' && st !== 'in') { DO.die.place(r.n, text === null ? r.n : text, !lit); stay(); if (st === 'show') flow.won(); }

@@ -354,7 +354,7 @@ function createFlow(o) {
   return {
     nudge, quit, nap, open, tick, next, pull, hold, grab, release, cast, tap, again, accept, receive, fail, bounce, toss, reach, flick, slow, settled, back, won, handoff,
     free() { wipe(); freed = true; st = 'done'; },
-    get st() { return st; }, get held() { return held; }, get cur() { return cur; }, get used() { return used; }, get mode() { return (cur || S && S.ahead || {}).mode; }, get asking() { return wait ? wait.type : ''; }, get luck() { return luck; }, get more() { return st === 'ask' && !!cur && (!cur.many || cur.canReroll); },
+    get st() { return st; }, get held() { return held; }, get cur() { return cur; }, get used() { return used; }, get asking() { return wait ? wait.type : ''; }, get luck() { return luck; }, get more() { return st === 'ask' && !!cur && (!cur.many || cur.canReroll); },
     get result() { return result; }, get landed() { return landed; }, get jobs() { return q.length; }, get shown() { return tot; }, get row() { return row; }
   };
 }

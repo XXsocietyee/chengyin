@@ -47,7 +47,7 @@ function read(raw, kind) {
   if (raw.error || raw.errorCode) return { error: String(raw.errorCode || raw.error) };
   if (raw.enabled === false) return { off: true };
   if (raw.enabled === undefined && raw.stateVersion === undefined) return null;
-  const say = raw.say || {}, slot = SLOT[kind], a = raw[slot] && raw[slot].ahead, ahead = a ? { bonus: tidy(a.bonus), ...twin(a) } : null;
+  const say = raw.say || {}, slot = SLOT[kind], a = raw.canRoll === slot && raw.ahead || (raw[slot] || {}).ahead, ahead = a ? { bonus: tidy(a.bonus), ...twin(a) } : null;
   return {
     sid: raw.sessionId == null ? '' : String(raw.sessionId), ver: num(raw.stateVersion, 0), phase: raw.phase || '',
     canRoll: kind === 'first' ? raw.phase === 'START' : raw.canRoll === slot,

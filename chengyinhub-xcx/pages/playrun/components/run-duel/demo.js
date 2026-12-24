@@ -24,12 +24,12 @@ function createServer(o) {
   };
   const text = t => t.replace(/\{pet\}/g, PET[pet]);
   function state() {
-    if (!o.old) ['mid', 'end'].forEach(k => { if (s[k]) s[k].canReroll = !s[k].final && s.stat.sta > 0; if (s[k] && o.d20) s[k].canNudge = !s[k].final && !s[k].fumble && s.stat.luck > 0 && s[k].need - s[k].total <= s.stat.luck; }); const ahead = k => s[k] || (o.d20 && SLOT[o.kind] === k ? { ahead: Object.assign({ bonus: bonus(k) }, o.mode ? { mode: o.mode, why: o.why } : null) } : null);
-    const open = ['mid', 'end'].find(k => s[k] && !s[k].final);
+    if (!o.old) ['mid', 'end'].forEach(k => { if (s[k]) s[k].canReroll = !s[k].final && s.stat.sta > 0; if (s[k] && o.d20) s[k].canNudge = !s[k].final && !s[k].fumble && s.stat.luck > 0 && s[k].need - s[k].total <= s.stat.luck; });
+    const open = ['mid', 'end'].find(k => s[k] && !s[k].final), at = SLOT[o.kind], ahead = o.d20 && !s[at] && { ahead: Object.assign({ bonus: bonus(at) }, o.mode ? { mode: o.mode, why: o.why } : null) };
     return JSON.parse(JSON.stringify({
       v: 1, enabled: !o.off, pet, sessionId: 'demo', stateVersion: s.ver, phase: !s.start ? 'START' : !s.points ? 'POINTS' : open ? 'ASK' : s.end ? 'DONE' : 'PLAY',
-      canRoll: o.kind === 'first' || open || (o.kind && s[SLOT[o.kind]]) ? '' : SLOT[o.kind] || '', stat: s.points ? s.stat : null, need, deeds: s.deeds, start: s.start, mid: o.old ? s.mid : ahead('mid'), end: o.old ? s.end : ahead('end'),
-      side: s.sideDone ? { done: true } : null, clue: s.start && s.start.ok ? o.clueText || '录音机底下压着半张船票，日期是十一年前的今天。' : null,
+      canRoll: o.kind === 'first' || open || (o.kind && s[SLOT[o.kind]]) ? '' : SLOT[o.kind] || '', stat: s.points ? s.stat : null, need, deeds: s.deeds, start: s.start, mid: s.mid, end: s.end,
+      ...ahead, side: s.sideDone ? { done: true } : null, clue: s.start && s.start.ok ? o.clueText || '录音机底下压着半张船票，日期是十一年前的今天。' : null,
       say: { lead: '跟我摇骰子\n决定你的点数', start: o.kind === 'first' && o.say ? o.say : '掷到 11，我给你看样东西。', mid: o.kind === 'mid' && o.say ? o.say : o.long ? text('{pet}说那边好像有东西，灯一亮一灭的，要不要一起过去看看究竟是谁落下的？') : '那边好像有东西，要不要看看？', ...(o.kind === 'end' && o.say ? { end: o.say } : {}) }
     }));
   }
