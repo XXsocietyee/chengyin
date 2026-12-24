@@ -320,6 +320,7 @@ public class RegistrationSeatInvitationServiceImpl implements IRegistrationSeatI
             if (topic != null) {
                 view.setTopicName(topic.getName());
                 view.setTopicCover(topic.getImgUrl());
+                view.setTopicProductType(topic.getProductType());
             }
             out.add(view);
         }

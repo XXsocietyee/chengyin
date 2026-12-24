@@ -2,6 +2,8 @@ package com.chengyinhub.business.domain.vo;
 
 import com.chengyinhub.business.domain.RegistrationSeatInvitation;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import java.util.Date;
 
 /**
@@ -37,6 +39,12 @@ public class SeatInvitationVO {
     private String topicName;
     private String topicCover;
     private Date usableUntil;
+    /** 受让人本人自己那一局通关没有;口径同报名票的 topicCompleted / clearState。读不出来为 null,客户端照旧不写。 */
+    private Boolean topicCompleted;
+    private String clearState;
+    /** 只给服务端判通关用,不下发。 */
+    @JsonIgnore
+    private Integer topicProductType;
 
     /** 只在购票人本人的视图里调用:带上转赠对象的称呼与脱敏号(明文号从不落库,也不回传)。 */
     public SeatInvitationVO withRecipient(RegistrationSeatInvitation row) {
@@ -139,4 +147,12 @@ public class SeatInvitationVO {
     public void setTopicCover(String value) { topicCover = value; }
     public Date getUsableUntil() { return usableUntil; }
     public void setUsableUntil(Date value) { usableUntil = value; }
+    public Boolean getTopicCompleted() { return topicCompleted; }
+    public void setTopicCompleted(Boolean value) { topicCompleted = value; }
+    public String getClearState() { return clearState; }
+    public void setClearState(String value) { clearState = value; }
+    @JsonIgnore
+    public Integer getTopicProductType() { return topicProductType; }
+    @JsonIgnore
+    public void setTopicProductType(Integer value) { topicProductType = value; }
 }

@@ -4,10 +4,12 @@ import com.chengyinhub.business.domain.dto.SeatInvitationActionRequest;
 import com.chengyinhub.business.domain.dto.SeatInvitationClaimRequest;
 import com.chengyinhub.business.domain.dto.SeatInvitationCreateRequest;
 import com.chengyinhub.business.domain.dto.SeatPhoneTransferRequest;
+import com.chengyinhub.business.domain.vo.SeatInvitationVO;
 import com.chengyinhub.business.service.IRegistrationSeatInvitationService;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.exception.ServiceException;
+import com.chengyinhub.web.service.registration.RegistrationQueryApplication;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +19,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 已付多人票「内含席位」邀请 HTTP 适配（P5）。
@@ -30,9 +34,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ApiRegistrationSeatInvitationController extends BaseController {
 
     private final IRegistrationSeatInvitationService invitations;
+    private final RegistrationQueryApplication registrationQuery;
 
-    public ApiRegistrationSeatInvitationController(IRegistrationSeatInvitationService invitations) {
+    public ApiRegistrationSeatInvitationController(IRegistrationSeatInvitationService invitations, RegistrationQueryApplication registrationQuery) {
         this.invitations = invitations;
+        this.registrationQuery = registrationQuery;
     }
 
     @Operation(summary = "购票人邀请他人进入原单内含席位（2..N）")
@@ -56,7 +62,10 @@ public class ApiRegistrationSeatInvitationController extends BaseController {
     @Operation(summary = "受让人本人已领取、原单仍已付的席位")
     @GetMapping("/mine")
     public AjaxResult mine() {
-        return success(invitations.recipientSeats(requireMember()));
+        long memberId = requireMember();
+        List<SeatInvitationVO> seats = invitations.recipientSeats(memberId);
+        registrationQuery.attachSeatCompleted(memberId, seats);
+        return success(seats);
     }
 
     @Operation(summary = "购票人查看原单邀请历史与席位守恒计数")
