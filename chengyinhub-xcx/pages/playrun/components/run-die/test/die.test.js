@@ -4,7 +4,9 @@ test('等 6 秒：一直在滚，没有两段一样；到了以后 3.2 秒内停
   const S = scene(), K = makeDie(S), hop = []; let t = 0; K.on(k => k === 'hit' && hop.push(t)); K.throw([.4, -1.4]); const P = [];
   for (; t < 6000; t += 1000 / 60) { S.tick(1000 / 60); P.push([K.body.p.slice(), K.body.q.slice()]); }
   assert.equal(K.state, 'roll'); assert.ok(hop.length > 8);
-  let still = 0; for (let i = 30; i < P.length; i++) { const d = Math.hypot(...[0, 1, 2].map(j => P[i][0][j] - P[i - 1][0][j])); still = d < .02 ? still + 1 : 0; assert.ok(still < 8, '停住了'); }
+  // 新的刚体会在原地打转一小会儿再弹起来：位置不动、每帧也转不到 1 度，才是停住了
+  const turn = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.reduce((m, v, j) => m + v * b[j], 0)))) * 180 / Math.PI;
+  let still = 0; for (let i = 30; i < P.length; i++) { const d = Math.hypot(...[0, 1, 2].map(j => P[i][0][j] - P[i - 1][0][j])); still = d < .02 && turn(P[i][1], P[i - 1][1]) < 1 ? still + 1 : 0; assert.ok(still < 8, '停住了'); }
   for (let lag = 20; lag < 180; lag++) { let m = 0; for (let i = 60; i + lag < P.length; i += 3) m += Math.hypot(...[0, 1, 2].map(j => P[i][0][j] - P[i + lag][0][j])); assert.ok(m / ((P.length - lag - 60) / 3) > .8, '在重复 ' + lag); }
   const {t: rest} = await until(S, K.land(13)); assert.ok(rest < 3200, '停得太久 ' + rest); S.free();
 });
