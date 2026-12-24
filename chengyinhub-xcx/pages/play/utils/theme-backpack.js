@@ -147,7 +147,7 @@ function methods(req) {
         if (same) this._showGains(gainCards(prev, next));
       }
       this.setData({ bagRunOn: on, evidenceCount: on ? this._bagRun.panel.photos(run, this.data.nodes).length : evidenceCards(this.data.nodes).length });
-      if (!job) return;
+      if (!job || (was && run === was.run)) return;   // 手里这一份重排的,不算回来了
       this._freeBagJob();
       if (on && job.operation !== 'RECEIVE' && !this.data.themeBag.items.some(i => i.id === job.id)) bagFeedback(job.operation, { items: [job] }, job.id, this.data.reducedMotion);
     },

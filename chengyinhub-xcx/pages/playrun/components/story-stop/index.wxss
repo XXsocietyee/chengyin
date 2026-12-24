@@ -1,0 +1,25 @@
+/* 下一站的地图卡。尺寸、字号、颜色照网页 base.html .nx（390 宽的 1 像素 = 1.923rpx） */
+.st { position: relative; margin: 58rpx 27rpx 0; overflow: hidden; border-radius: 50rpx; background: var(--st-card, var(--pr-card)); color: var(--pr-ink); font-family: var(--pr-ui); opacity: 0; transform: translateY(88rpx) scale(.96); } /* ds-ok 原型 .nx */
+.st.is-on { opacity: 1; transform: none; transition: transform 900ms var(--cy-ease-stop-card), opacity 600ms ease; }
+.st.is-on.is-down { transform: scale(.985); transition: transform 200ms ease; }
+.st.is-still { transform: none; transition: none; }
+.st__map { position: relative; height: 288rpx; overflow: hidden; } /* ds-ok 原型 150px */
+.st__img { display: block; width: 100%; height: 288rpx; }
+.st__fog { position: absolute; left: 0; right: 0; bottom: 0; height: 70%; background: linear-gradient(transparent 10%, var(--pr-card)); }
+.st__b { position: relative; margin-top: -50rpx; padding: 4rpx 35rpx 35rpx; } /* ds-ok */
+.st__b--bare { margin-top: 0; padding-top: 35rpx; }
+.st__b--obj { padding-right: 200rpx; }
+.st__k { font-size: 23rpx; line-height: 1.4; font-weight: 600; letter-spacing: .08em; color: var(--st-sub, var(--pr-mute)); } /* ds-ok 原型 12px */
+.st__t { margin: 12rpx 0 8rpx; font-size: 37rpx; line-height: 1.35; font-weight: 700; color: var(--st-ink, var(--pr-ink)); } /* ds-ok 原型 19px */
+.st__a { font-size: 24rpx; line-height: 1.5; color: var(--st-sub, var(--pr-mute)); } /* ds-ok 原型 12.5px */
+.st__r { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 23rpx; }
+.st__go { height: 69rpx; padding: 0 31rpx; border-radius: 35rpx; font-size: 26rpx; line-height: 69rpx; font-weight: 700; background: var(--st-go, var(--pr-ink)); color: var(--st-go-ink, var(--pr-bg)); } /* ds-ok 原型 36px 高 */
+.st__how { position: relative; height: 69rpx; padding: 0 12rpx; font-size: 26rpx; line-height: 69rpx; font-weight: 600; text-decoration: underline; text-underline-offset: 6rpx; color: var(--pr-mute); } /* ds-ok 原型 .nx__how */
+.st__how.is-press { opacity: .6; }
+.st__map.is-press { opacity: .85; }
+.st__obj { position: absolute; right: 23rpx; top: 50%; width: 162rpx; height: 162rpx; margin-top: -81rpx; pointer-events: none; } /* ds-ok 原型 84px */
+.st__pad { height: calc(440rpx + env(safe-area-inset-bottom)); } /* 同故事页 .chfull__pad：卡下面留的那一截 */
+.st--paper { border-radius: calc(var(--cy-radius-sm) / 2); }
+.st--survival { --st-card: rgba(22, 30, 40, .72); --st-ink: #F2F5F4; --st-sub: #F2F5F4; border-radius: 12rpx; } /* ds-ok 原型 base.html:2240 */
+.st--survival-white { --st-card: rgba(255, 255, 255, .82); --st-ink: #14202B; --st-sub: #3B4753; --st-go: #14202B; --st-go-ink: #FFFFFF; } /* ds-ok 原型 base.html:2242 */
+.st--cyber { --st-card: rgba(12, 14, 30, .82); border-radius: 0; } /* ds-ok 原型 base.html:703 */
