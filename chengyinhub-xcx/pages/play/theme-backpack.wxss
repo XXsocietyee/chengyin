@@ -94,6 +94,8 @@ image.tb-avatar{background:transparent}
 .pb-clue > .tb-name, .pb-clue > .tb-purpose, .pb-clue > .tb-clue-copy { display: block; padding: 17rpx 21rpx 0; font-size: 25rpx; line-height: 1.45; } /* ds-ok 原型 13px / 9px 11px */
 .pb-clue__img { aspect-ratio: 4 / 3; height: auto; }
 .pb-clue > image:not(.pb-clue__img) { display: block; width: 100%; margin-top: 12rpx; }
+.look-dice .tb-group.is-none { display: none; } /* 空的一组也占下边距 */
+.look-dice .pb-clue > .tb-clue-copy { margin-top: 0; font-weight: 500; color: var(--lkp-ink, var(--lk-ink)); } /* 原型 .bag2__clue span:上下各 9 */
 .pb-cl-empty { padding: 35rpx 15rpx 15rpx; } /* ds-ok 原型 .bag2__empty b 16px */
 
 /* 费用 / 奖励 / 交换 / 任务:外壳用 proto-sheet 的底和圆角,块用背包卡同一张灰面。大字号挂在 .tb-root。 */
