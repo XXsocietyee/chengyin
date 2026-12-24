@@ -9,7 +9,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 后端退回旧版:新版写过的局(state_json 里多了 diceRun)照样读得回来,别的字段一个不少。 */
+/** 后端退回旧版:新版写过的局(state_json 里多了这一版不认识的字段)照样读得回来,别的字段一个不少。 */
 class TopicRouteStateUnknownFieldTest {
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -22,7 +22,7 @@ class TopicRouteStateUnknownFieldTest {
         state.getVariables().put("hp", 3);
         JsonNode mine = JSON.valueToTree(state);
         ObjectNode newer = mine.deepCopy();
-        newer.putObject("diceRun").put("v", 1).put("pet", "peng").putArray("order").add(9001).add(9002);
+        newer.putObject("addedLater").put("v", 1).putArray("order").add(9001).add(9002);
 
         TopicRouteEngine.State read = JSON.readValue(newer.toString(), TopicRouteEngine.State.class);
 
