@@ -20,9 +20,9 @@ for (const look of LOOKS) test(`${look}：每种题、五种屏宽，起手处�
   }
 });
 
-test('没开掷骰的照旧：剧情 28、选字和竹简、证据表都是原来的数', () => {
+test('没开掷骰的：剧情起笔也过线（真机 51、89），选字和竹简、证据表都是原来的数', () => {
   for (const look of LOOKS) {
-    A.equal(K.story(look, 390, false).left, 28);
+    A.equal(K.story(look, 390, false).left, SAFE);
     const s = K.spell(look, 390, false); A.deepEqual([s.B.co, s.B.ro, s.tray, s.tile], [5, 1, 48, 66]);
     A.equal(K.multi(look, 390, false).left, 48); A.equal(K.table(look, 390, false).left, 25);
     A.ok(Math.abs(K.dot(look, 390, false).left - (195 - 134)) < 0.5);

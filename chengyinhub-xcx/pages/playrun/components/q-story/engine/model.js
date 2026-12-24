@@ -21,8 +21,8 @@ const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boo
 
 /** 题面和正文的版心：左右各空多少。没开掷骰的照旧 */
 const pad = (w, dice) => { const r = w < 350 ? 24 : 28; return { l: dice === false ? r : 44, r }; };
-/** 要写的几句、写好的那句从哪起：开了掷骰的比题面再往里缩一截，起笔离开屏边（q-kit/lead.js） */
-const penX = (w, dice) => Math.max(pad(w, dice).l, lead(w, dice));
+/** 要写的几句、写好的那句从哪起：比题面再往里缩一截，起笔离开屏边（q-kit/lead.js）。安卓的边上右划不分开没开掷骰 */
+const penX = (w, dice) => Math.max(pad(w, dice).l, lead(w));
 
 function Model(o) {
   const LX = pad(o.W, o.dice).l;
