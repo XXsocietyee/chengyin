@@ -70,7 +70,7 @@ test('038 成就：全程一次答对只数有对错的题；提示用了几条�
   const chips = (r, data) => sheet(story(r, data), 'recap').data.v.chips;
   const photo = clone(SAMPLES['圆满'].answers); photo[3].kind = 'photo';
   assert.deepEqual(chips(run('圆满', { answers: photo, tally: { first: 7, wrong: 0, act: 8 } })), ['全程一次答对']);
-  assert.deepEqual(chips(run('圆满', { stat: { hp: 5, sta: 3, luck: 2 } }), { finishAchievements: [{ name: '第一次走完' }] }), ['生命值全满', '第一次走完']);
+  assert.deepEqual(chips(run('圆满', { stat: { hp: 5, sta: 3, luck: 2 } }), { finishAchievements: [{ name: '第一次走完' }] }), ['HP 全满', '第一次走完']);
   const c = sheet(story(run('圆满')), 'recap');
   assert.deepEqual(c.data.v.chips, []);
   assert.ok(!words(c.tree()).includes('成就'));

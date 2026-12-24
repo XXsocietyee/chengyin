@@ -2,8 +2,9 @@
    data.event = {id, type:'lose'|'gain'|'last'|'nova', k, from, to, at}；at 是屏幕像素。data.tint、data.bg：题目自己换了字色底色时传。data.over 为真：这道题做完了。data.duel 为真：现在是掷骰画面，nova 不画。
    发出：done {id}、feel {name}、stage {type:'shake'|'dim', ms}（题目自己抖一下、字让开一下，组件碰不到题目）。 */
 const { makePlayer } = require('./engine/player.js');
-const { rowBox } = require('./engine/plan.js');
+const { rowBox, CAP } = require('./engine/plan.js');
 const { d } = require('./engine/shape.js');
+const { hpName } = require('../../core/hp.js');
 const { tone } = require('./engine/tone.js');
 const { hold } = require('../run-open/engine/hold.js');
 const { canvasClock } = require('../../core/clock.js');
@@ -18,8 +19,8 @@ Component({
   options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   behaviors: [base],
   properties: { petName: { type: String, value: '' } },
-  data: { say: '', flash: '', red: '', row: null, icons: [], last: false, bye: false, box: null, away: false, quake: '' },
-  observers: { 'show, look, pal, reduced, data'() { this._sync(); } },
+  data: { say: '', flash: '', red: '', row: null, icons: [], bump: 0, bye: false, box: null, away: false, quake: '' },
+  observers: { 'show, look, pal, reduced, data, run'() { this._sync(); } },
   lifetimes: {
     attached() { this._on = true; this._sync(); },
     detached() { this._on = false; if (this._quake) this._quake.free(); if (this._p) this._p.free(); this._p = null; this._drop(); if (this._ck) this._ck.free(); this._ck = null; }
@@ -36,7 +37,7 @@ Component({
       if (!this._on) return;   // 属性初值的 observer 比 attached 早
       const q = this.data.data || NONE; if (!this._view) this._measure();
       this._skin = tone(this.data.look, this.data.pal, q);
-      const now = { skin: this._skin, reduced: this.data.reduced, duel: !!q.duel };
+      const now = { skin: this._skin, reduced: this.data.reduced, duel: !!q.duel, name: hpName(this.data.run, q.hpName), max: ((this.data.run || NONE).caps || NONE).hp || CAP.hp }; this._hp = now;
       if (!this._p) this._p = makePlayer(Object.assign({ clock: this._clock(), out: this._out(), view: this._view }, now));
       if (q.event) { this._p.set(now); this._p.push(this._toDesign(q.event)); }
       if (this._p) this._p.set(Object.assign({ show: this.data.show, over: !!q.over }, now));
@@ -69,12 +70,13 @@ Component({
       const px = v => Math.round(v * this._s * 100) / 100, send = (n, v) => this.triggerEvent(n, v);
       return {
         row: r => {
-          if (!r) return this.setData({ row: null, icons: [], last: false, bye: false, flash: '' });
-          const b = rowBox(r.k, this._view), c = this._skin[r.k]; this._n = b.n;
-          this.setData({ row: { k: r.k, x: px(b.x), y: px(b.y), size: px(b.size), gap: px(b.gap), full: svg(r.k, c, true), empty: svg(r.k, c, false) }, icons: this._icons(r.n), last: false, bye: false, say: r.say });
+          if (!r) return this.setData({ row: null, icons: [], bye: false, flash: '' });
+          const h = this._hp, b = rowBox(r.k, this._view, h.name, h.max), c = this._skin[r.k]; this._n = b.n || 0;
+          if (r.k === 'hp') return this.setData({ row: { k: 'hp', n: r.n, max: h.max, name: h.name, bg: this._skin.own, ink: this._skin.tint, x: px(b.x), y: px(b.y), zoom: this._s }, icons: [], bump: 0, bye: false, say: r.say });
+          this.setData({ row: { k: r.k, x: px(b.x), y: px(b.y), size: px(b.size), gap: px(b.gap), full: svg(r.k, c, true), empty: svg(r.k, c, false) }, icons: this._icons(r.n), bye: false, say: r.say });
         },
-        icon: m => this.setData({ icons: this._icons(m.n, m.pop) }),
-        last: v => this.setData({ last: v }), bye: () => this.setData({ bye: true }),
+        icon: m => { const w = this.data.row; if (w && w.k === 'hp') this.setData(w.n === m.n ? { bump: this.data.bump + 1 } : { 'row.n': m.n }); else this.setData({ icons: this._icons(m.n, m.pop) }); },
+        last: () => {}, bye: () => this.setData({ bye: true }),
         hit: () => { this.setData({ flash: this.data.flash === 'a' ? 'b' : 'a', red: this._skin.hit }); if ((this.data.data || NONE).quiz && !this.data.reduced) this._shaker().go(); send('stage', { type: 'shake', ms: 300 }); },
         dim: ms => send('stage', { type: 'dim', ms: Math.round(ms) }), feel: name => this.fireFeel(name), done: id => this.fireDone({ id }),
         open: (b, cb) => this._open({ x: px(b.x), y: px(b.y), w: px(b.w), h: px(b.h) }, b, cb),

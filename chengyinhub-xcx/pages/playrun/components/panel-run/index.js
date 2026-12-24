@@ -1,6 +1,6 @@
 // 把一局掷骰变成现有面板认得的样子。数都是服务器给的，没给的那一格不出
 const { petOf } = require('../../core/pet.js');
-const { statRows } = require('../panel-items/stat.js');
+const { statRows, nameOf, hpLine } = require('../panel-items/stat.js');
 
 const GRADED = ['choice', 'image', 'spell', 'order', 'match', 'sorting', 'estimate']; // 合同第 3 节：有对错的题
 const text = (v) => (v ? String(v).trim() : '');
@@ -23,7 +23,7 @@ function recap(v, run, src) {
   const got = nodes.filter((n) => n.done && !n.skipped && n.completionMode !== 'SKIPPED');
   const chips = [
     t && graded && t.first >= graded ? '全程一次答对' : '',
-    run.stat && run.stat.hp >= run.caps.hp ? '生命值全满' : '',
+    run.stat && run.stat.hp >= run.caps.hp ? hpLine('{hp}全满', nameOf('hp', src.names)) : '',
     shots ? `拍了 ${shots} 张` : '',
     ...(achievements || []).map((a) => text(a && (a.name || a.title || a))),
   ].filter((c, i, all) => c && all.indexOf(c) === i);

@@ -57,7 +57,7 @@ test('代码和句子里没有写死的宠物，也没有替身', () => {
   const all = ['index.js', 'index.wxml', 'index.wxss'].concat(fs.readdirSync(path.join(DIR, 'engine')).map((f) => 'engine/' + f)); all.forEach((f) => assert.ok(!/阿蓬|stub|'peng'/.test(fs.readFileSync(path.join(DIR, f), 'utf8')), f))
 })
 test('按住晃：页面、宠物收到的和球这一层挪的一样；收起时归零；字在球淡出时就回来；读屏的话', async () => {
-  const w = world(), m = await start(w, { run: RUN.hp }); assert.equal(m.data.labels.hp, '把心撞满。摇手机，或者按住屏幕来回晃')
+  const w = world(), m = await start(w, { run: RUN.hp }); assert.equal(m.data.labels.hp, '把 HP 撞满。摇手机，或者按住屏幕来回晃')
   m.call('onDown', touch(195, 400)); for (let i = 1; i < 30; i++) { m.call('onMove', touch(195 + i * 4, 400)); w.T.run(16) }
   const q = m.of('cue').filter((e) => e.do === 'lean'), v = q[q.length - 1].args[0]; assert.ok(v.x > 20); assert.equal(v.pet, 6); assert.equal(m.data.lean, 'transform:translate(6px,' + v.y + 'px)')   // 球场挪满，宠物和气泡往右最多 6，手不出屏
   m.set({ show: false }); assert.deepEqual(m.of('cue').filter((e) => e.do === 'lean').pop().args[0], { x: 0, y: 0, pet: 0 }); assert.equal(m.of('cue').filter((e) => e.do === 'quiet').pop().args[0], false); m.detach()

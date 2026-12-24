@@ -26,7 +26,7 @@ return{to(g){fin(false);g={x:g.x,near:g.near};if(o.reduced){p=g;return Promise.r
 step(){const n=o.clock(),h=(n-lt)/1000;lt=n;if(j){const a=W(p),dx=j.b.x-a.x,dz=j.b.z-a.z,d=Math.hypot(dx,dz),s=20*h;if(d<=s){p=j.g;fin(true);}else p=G({x:a.x+dx/d*s,z:a.z+dz/d*s});}return{...p,moving:!!j,...look};},at:()=>({...p}),place(q){fin(false);p={...q};},stop(){fin(false);}};}
 module.exports={createMover};`;
 F['run-pet/pets.js'] = `const PETS={peng:{name:'阿蓬'},douya:{name:'豆芽'},gudu:{name:'咕嘟'},mashu:{name:'麻薯'},mian:{name:'绵绵'}};
-const LINES={ok:['我就知道你行。','你动脑，我带路。'],ok2:['这下对了。'],bad:['换一个试试？'],hint:'我闻到一条线索',one:'只剩一颗心了，慢慢来。',open:'我叫{pet}。路我熟。'};
+const LINES={ok:['我就知道你行。','你动脑，我带路。'],ok2:['这下对了。'],bad:['换一个试试？'],hint:'我闻到一条线索',one:'HP 只剩 1 了，慢慢来。',open:'我叫{pet}。路我熟。'};
 module.exports={PETS,LINES};`;
 /* 两个组件共用一份 */
 F['run-pet/core.js'] = `const {createActor}=require('./actor.js'),{createSheets}=require('./sheets.js'),{createMover}=require('./mover.js'),{paint}=require('./painter.js'),space=require('./space.js'),{LINES}=require('./pets.js');
