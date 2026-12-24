@@ -32,7 +32,7 @@
       <view class="cover-bg">
         <image wx:if="{{club.cover}}" class="cover-img" src="{{club.cover}}" mode="aspectFill" lazy-load="true" />
         <view wx:else class="cover-fallback" aria-role="img" aria-label="{{club.name}} 使用默认封面">
-          <image class="cover-fallback-art" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/club-cover/club_cover_default-df60ec5257.png" mode="aspectFill" lazy-load="true" />
+          <image class="cover-fallback-art" src="{{far.cover}}" mode="aspectFill" lazy-load="true" />
         </view>
       </view>
     </view>

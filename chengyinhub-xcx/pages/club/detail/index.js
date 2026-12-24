@@ -7,6 +7,7 @@ const { isClubLeader, isMerchantView } = require('../../../utils/roleGuard.js');
 const { isPoolList, decoratePool, parseInviteId, STATUS_LABEL, readCoopListResult } = require('../../../utils/coop-invite-view.js');
 const cyToast = require('../../../utils/toast.js');
 const motion = require('../../../utils/motion.js');
+const farImg = require('../../../utils/far-img.js');
 const { readReducedMotion } = require('../../../utils/motion-preference.js');
 const { getScene } = require('../../../utils/scene-registry.js');
 const { isLoginRequired, retryLogin, memberId } = require('../../../utils/session/login-reload.js');
@@ -656,6 +657,7 @@ Page({
   onAddressTap(e) { openAddress().openFromEvent(e); },
   _clubAccessState: 'idle',
   data: {
+    far: {},   // 线上的默认图,取好才有
     // 2026-11-26 拍板:俱乐部主题活动恢复「更多 → 举报活动」。不能举报自己的活动，条件仍在 wxml。
     topicReportExposed: true,
     // 稿 40:3 末行「★ 减少动态效果兜底」的接线端。index.wxss 里 .cy-motion-reduced 的
@@ -883,6 +885,7 @@ Page({
   },
 
   onLoad(opt) {
+    farImg.fill(this, { cover: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/club-cover/club_cover_default-df60ec5257.png' });
     this._scanDisposed = false; this._scanGeneration = (this._scanGeneration || 0) + 1;
     const sync = lazyIdentitySync();
     if (sync && typeof sync.onIdentityChange === 'function') {
