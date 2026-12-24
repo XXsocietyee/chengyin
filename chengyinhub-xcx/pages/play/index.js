@@ -684,7 +684,7 @@ Page({
     this._wrapToolsSwitch();
     options = options || {};
     this._entryTopicName = options.topicName ? safeDecode(options.topicName) : '';
-    this._routeState = normalizeRouteState(null);
+    this._routeState = normalizeRouteState(null); if (this._orderNote()) this._orderFrom('enter');   // 从票夹演着进来:第一格就盖着
     const win = (wx.getWindowInfo && wx.getWindowInfo()) || wx.getSystemInfoSync();
     const menu = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect();
     this._entryLayer = options.layer === 'scoring' ? String(options.sessionId || '*') : ''; // 我的申诉点一行:落到本局成绩全屏层
@@ -695,7 +695,6 @@ Page({
       const stack = getCurrentPages(), wallet = stack[stack.length - 2];
       this._carolLead = !!(wallet && wallet._playedIntro && wallet._walletOwner === this._soundMember);
     }
-    if (this._orderNote()) this._orderFrom('enter');   // 从票夹演着进来:第一格就盖着
     // L01-055:首帧前的三次 setData 合成一次
     this.setData({
       introSteps: flowWalk.introStepsUnseen(),   // c1-IMPROVE-2
@@ -5160,10 +5159,10 @@ Page({
 
   // 错误态次级退出路径(DS Error §):返回活动详情。play 由详情/票夹压入,优先 navigateBack;无栈则回票夹。
   goBackDetail() {
+    if (this._orderAway()) return;
     // 故事页挂着返回守卫(page-container)时 navigateBack 会被它吃掉:先撤守卫再走(无守卫时同步执行)
     releaseNativeBackGuards(() => {
-      if (this._enterFrom) wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) });   // 演着进来的,票夹已经关了:重新开
-      else if (getCurrentPages().length > 1) wx.navigateBack();
+      if (getCurrentPages().length > 1) wx.navigateBack();
       else wx.reLaunch({ url: ticketWalletUrl(this.data.topicId) });
     });
     playBoot.leaveAgain(this);

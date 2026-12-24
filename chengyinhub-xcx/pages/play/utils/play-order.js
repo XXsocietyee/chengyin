@@ -8,6 +8,7 @@
 const storyResume = require('./story-resume.js')
 const RM = require('./reading-motion.js')
 const playLook = require('./play-look.js')
+const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js')
 const { ticketWalletUrl } = require('./ticket-wallet-url.js')
 
 // go(page)：开始这一步。true = 接住了，走完自己说；false = 这一步没有，直接下一步
@@ -49,6 +50,12 @@ const methods = {
     return true
   },
   _orderNote() { const was = ((getApp() || {}).globalData || {}).enter; return was && Date.now() - was.since < 4000 ? was : null },
+  /** 演着进来的，票夹已经关了：离开这一局就重新开一张票夹，不退到票夹的上一页 */
+  _orderAway() {
+    if (!this._enterFrom) return false
+    releaseNativeBackGuards(() => wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) }))
+    return true
+  },
   onEnterTap(e) { const t = (e.touches && e.touches[0]) || {}; if (this._enter) this._enter.tap(t.clientX, t.clientY) },
   onEnterBack() { if (this._enter) this._enter.back() },
   _orderFrom(step) {
