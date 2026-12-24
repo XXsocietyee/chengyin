@@ -73,6 +73,7 @@ function playWin(o) {
   { const add = (p, n, t, c, y) => { for (let i = 0; i < n; i++) { puffV.push(p[0] + (rnd() - .5) * 1.5, (y || 0) + .3, p[2] + (rnd() - .5), t / 1000); puffT.push((rnd() - .5) * 5, 1.5 + rnd() * 2.4, (rnd() - .5) * 4, y ? .5 : 1); puffC.push(c[0], c[1], c[2], 1); } }; plan.cues.forEach(c => { if (c.who !== 'puff') return; puffAt[c.i] = 1; if (c.what === 'pet') add(P0, 3, c.t, g1); else add(B, 1, c.t, C(skin.hers), .4); }); }
   if (K) { cells = cellsMesh(gl, way.cells); if (puffV.length) puffs = G.mesh(gl, { at: [4, puffV], v: [4, puffT], tint: [4, puffC] }); }
 
+  const crown = plan.tier === 'crit';   // 掷出 20：光晕画到骰子后面去，尘也不从它前面过，数字谁也盖不住
   /* ---------- 钟和状态 ---------- */
   const t0 = clock.now(); let base = t0, over = false, dead = false, skipped = false, bye = null, i = 0, sag = 0, shiver = 0, gold = false, lt = t0, tall = 1, tallTo = 1, sq = 0, sqv = 0, ln = 0, lnv = 0, turn = false, want = { n: 'idle', f: 10 }, cur = { n: 'idle', t: t0, t0: t0 - 1e3 }, old = null, seen = 10, was = '', lensWas = '', petWas = '', done; const promise = new Promise(r => { done = r; });
   const gnd = groundOf(o.look, o.pal), marks = { tier: plan.tier, before: Math.round(plan.before), free: Math.round(plan.tFree), tail: Math.round(plan.tEnd), end: 0 }, U = { vp: new Float32Array(16), cam: [0, G.EYE, 0], S: [view.W, view.H], res: [1, 1], D: [0, 0], A, B, P, pn: [0, 1], psz: [1, 1], petBox: [0, 0, 1, 0], hL: 3, rb: 1.4, cB: C(skin.hers), cX: C(skin.miss), cU: C(skin.empty), cnt: plan.need, sz: way.size, pxk: 1 / view.f, ff: view.f, Rm: 34, org: o.org || [0, 0], gain, low: gnd.low.map(v => v / 255), lamp: gnd.lit.map(v => v / 255), pool: gnd.pool, skyc: C(skin.sky || skin.g1), flr: skin.floor || 0, pc: (MASK.TINT[who] || MASK.TINT.peng).map(v => v / 255), pdir: [.7, -.6], vh: view.H };
@@ -112,7 +113,7 @@ function playWin(o) {
   /* 每画一帧以前摆一次 */
   function uniforms() {
     const v = view, w = gl.drawingBufferWidth || v.W, hh = gl.drawingBufferHeight || v.H, p = call(die, 'at') || at0, q = call(rival, 'at'), b = call(pet, 'box'); G.matrix(v, U.vp); U.cam[0] = v.dx || 0; U.cam[2] = -(v.dz || 0); U.S[0] = v.W; U.S[1] = v.H; U.vh = v.H; U.res[0] = v.W / w; U.res[1] = v.H / hh; U.hzn = 1 - 2 * v.hz / v.H; U.dpr = w / v.W; U.f = v.f; U.px = v.f * U.dpr;
-    U.D[0] = p.x / v.W * 2 - 1; U.D[1] = 1 - p.y / v.H * 2; U.r = p.r * .795; U.da = [p.x, p.y, p.r, dep(A[2])]; U.db = q ? [q.x, q.y, q.r, dep(B[2])] : [0, 0, 0, 1e6];
+    U.D[0] = p.x / v.W * 2 - 1; U.D[1] = 1 - p.y / v.H * 2; U.r = p.r * .795; U.cr = crown ? 1 : 0; U.da = [p.x, p.y, p.r, crown ? 0 : dep(A[2])]; U.db = q ? [q.x, q.y, q.r, dep(B[2])] : [0, 0, 0, 1e6];
     if (b && b.h) { const D = Math.max(1, dep(P[2])); U.petBox = [b.x, b.bottom, Math.max(b.w, b.h * 1.02), has ? b.h : b.h * tall * clamp(1 + sq, .6, 1.4)]; { const k = clamp(sq, -.4, .35), s = drawn(), at = q => { const i = cellOf(q.name, q.frame); return [(i & 7) / 8, (i >> 3) / 4, has ? 1 : 0, q.flip ? -1 : 1]; }, m = s.prev ? clamp(s.mix, 0, 1) : 1; U.mask = K && K.M.mask.t; U.cell = at(s); U.cel2 = s.prev ? at(s.prev) : U.cell; U.fade = [Math.min(1, m * 1.4), s.prev ? 1 - m * m : 0]; U.bend = [1 - k * .7, 1 + k, ln]; } U.psz = [U.petBox[2] * D / v.f, U.petBox[3] * D / v.f]; const nx = U.cam[0] - P[0], nz = U.cam[2] - P[2], l = Math.hypot(nx, nz) || 1; U.pn = [nx / l, nz / l]; }
     U.cA = gold ? goldA : colA; U.cF = gold ? goldF : colF; U.onp = u.on * fade; U.petHers = u.petHers * fade; U.solid = quiet ? fade : clamp((clock.now() - base) / 143, 0, 1) * fade; { const dx = U.D[0] * v.W / 2 + v.W / 2 - (b ? b.x : 0), dy = (b ? b.bottom - b.h * .5 : 0) - p.y, l = Math.hypot(dx, dy) || 1; U.pdir = [dx / l * (turn ? -1 : 1), dy / l]; } U.sec = (clock.now() - base) / 1000; ['dim', 'ka', 'kb', 'lit', 'glo', 'au', 'core', 'veil', 'op', 'amp'].forEach(k => { U[k] = u[k] * fade; }); ['t', 'R', 'aR', 'aP', 'full', 'rim', 'beams', 'spin', 'head', 'tot', 'few', 'ember', 'bright', 'bk'].forEach(k => { U[k] = u[k]; });
   }
@@ -126,7 +127,7 @@ function playWin(o) {
   layer(-.4, () => { if (U.petBox[3] > 1 && (U.dim > .004 || U.onp > .004)) show('pet', K.M.quad); });
   if (puffs) layer(11, () => { if (!skipped) show('puff', puffs, { points: true }); });
   if (K && K.M.dust && !quiet) layer(21, () => { if (u.dust >= 0 && U.amp > .004) show('dust', K.M.dust, { add: true, points: true }, { t: u.dust, cF: skin.k === 2 && !gold ? snow : U.cF }); });
-  layer(41, () => { if (U.core > .004 || U.veil > .004) show('air', K.M.quad, { add: true }); });
+  layer(crown ? -.35 : 41, () => { if (U.core > .004 || U.veil > .004) show('air', K.M.quad, { add: true }); });
 
   function free() {
     if (dead) return; if (!over) { over = true; marks.end = Math.round(clock.now() - t0); done(marks); } dead = true; layers.forEach(l => scene.remove(l)); layers.length = 0; if (cells) cells.free(); if (puffs) puffs.free(); if (K) K.drop(); K = cells = puffs = null;

@@ -1,7 +1,7 @@
 /* 着色器原文照搬原型 die.js 92～143 行，只换了外面的矩阵名和求导：手机没有 OES_standard_derivatives 时，用骰子在屏幕上的大小估一个描边宽度。 */
 const VS = 'attribute vec3 position,normal;attribute vec2 uv;uniform mat4 modelMatrix,vp;attribute float num,seam;varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;void main(){o=position;n=normal;q=uv;f=num;e=seam;wn=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=vp*p;}';
 const BODY = `uniform float aaq;uniform vec3 cameraPosition;
-varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;uniform sampler2D map,oa,ob;uniform float face,mx,hasO,t,dk,kind,heat,lit,sm,fill,front,dimN,gold,lk,cv,au,gild,burn,ash,lw,cool;uniform vec3 eye,fn,base,ink,edge,glow,res,key,lc,gm;
+varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;uniform sampler2D map,oa,ob;uniform float face,mx,hasO,t,dk,kind,heat,lit,sm,fill,front,dimN,gold,lk,cv,au,gild,burn,ash,lw,cool,cr,sw;uniform vec3 eye,fn,base,ink,edge,glow,res,key,lc,gm;
 float H(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float N3(vec3 p){vec3 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(mix(H(i),H(i+vec3(1,0,0)),u.x),mix(H(i+vec3(0,1,0)),H(i+vec3(1,1,0)),u.x),u.y),mix(mix(H(i+vec3(0,0,1)),H(i+vec3(1,0,1)),u.x),mix(H(i+vec3(0,1,1)),H(i+vec3(1,1,1)),u.x),u.y),u.z);}
 float at(vec2 p){vec2 c=vec2(p.x/.64+.5,.5-p.y/.8);if(c.x<.01||c.x>.99||c.y<.01||c.y>.99)return -1.;if(hasO>.5&&abs(f-face)<.5){float a=texture2D(oa,c).r*2.-1.,b=texture2D(ob,c).r*2.-1.;float g=N3(vec3(p*26.,3.))-.5;return mix(a,b,clamp(mx*1.6-.3+g*.6*(1.-abs(mx*2.-1.)),0.,1.))-.55*(1.-abs(mx*2.-1.))*(.35+g);}float i=floor(f+.5)-1.;vec2 k=vec2(floor(mod(i+.01,5.)),floor(i/5.+.01));return texture2D(map,(k+c)/vec2(5.,4.)).r*2.-1.;}
@@ -49,6 +49,10 @@ if(me>.5){float r2=dot(q-vec2(0.,-0.062),q-vec2(0.,-0.062));C+=G*fill*(exp(-r2*8
 /* 缝：光先从棱里漏出来，靠近那一面的最亮 */
 float se=pow(E,kind>2.5?2.4:1.5)*sm*(.16+.84*fo);C+=mix(G,vec3(1.),kind>2.5?.55*smoothstep(.7,1.,E):.18*E)*se*(kind>2.5?1.05:.62);
 C=mix(C,vec3(dot(C,vec3(.3,.59,.11)))*.62,ash);
+/* 掷出 20（cr）：朝人的那一面压黑，数字自己亮、笔画粗一点、边上不带晕；光从那一面的三条边往外漏到旁边几面。sw 是扫过去的那道亮，只走别的面和棱，不从数字上过。这一段盖在最后，前面任何光都碰不到数字 */
+if(cr>.001){float e1=pow(E,1.3);vec3 wt=mix(G,vec3(1.),.72);
+if(me>.5){float s=at(q)+.05,aa=max(FW(s,6.25),.004)*.75,inn=smoothstep(-aa,aa,s),ed=max(-q.y,max(.866*q.x+.5*q.y,-.866*q.x+.5*q.y));C=mix(C,mix(base*.045+G*(.012+.10*smoothstep(.20,.30,ed)),mix(G,vec3(1.),.24+.62*smoothstep(.03,.34,s)),inn),cr);}
+else{float nr=exp(-max(rad-.42,0.)*4.5),bd=exp(-pow(abs(dot(o,normalize(cross(fn,vec3(.3,.9,.1))))-(sw*3.-1.5))/.24,2.));C=mix(C,C*.8+G*nr*.75+wt*(e1*(.25+1.1*nr)+bd*(.30+.7*e1)),cr);}}
 gl_FragColor=vec4(C,1.);}`;
 const fs = deriv => (deriv ? '#extension GL_OES_standard_derivatives : enable\nprecision highp float;\n#define FW(v,k) fwidth(v)\n' : 'precision highp float;\n#define FW(v,k) (aaq*k)\n') + BODY;
 const GV = 'attribute vec3 position;uniform mat4 modelMatrix,vp;varying vec2 p;void main(){p=position.xz;gl_Position=vp*modelMatrix*vec4(position,1.);}';
