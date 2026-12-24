@@ -25,7 +25,7 @@ const app = getApp();
 const discoverNav = require('../../utils/discover-nav.js');
 const bgTracker = require('../../utils/location/bg-tracker.js');
 const ROUTE_COPY_RETRY_MS = 30000;
-const diceRun = require('./utils/dice-run.js'); const diceCover = require('./utils/dice-cover.js'); const dicePlain = require('./utils/dice-plain.js'); const tap = require('./utils/tap.js'); const playOrder = require('./utils/play-order.js'); const playQuiz = require('./utils/play-quiz.js'); let playNetOk = null;   // r17-L21 自检 8:本页挂的「服务端回了话」回调(req 任一次不是 netFail 就叫它,清离线副本态)
+const diceRun = require('./utils/dice-run.js'); const diceCover = require('./utils/dice-cover.js'); const startWait = require('./utils/start-wait.js'); const dicePlain = require('./utils/dice-plain.js'); const tap = require('./utils/tap.js'); const playOrder = require('./utils/play-order.js'); const playQuiz = require('./utils/play-quiz.js'); let playNetOk = null;   // r17-L21 自检 8:本页挂的「服务端回了话」回调(req 任一次不是 netFail 就叫它,清离线副本态)
 let playLocationOwnerSequence = 0; // 每次实际持有使用独立key，旧页面不能释放新会话。
 const analytics = require('../../utils/analytics.js'); const actionReady = require('./utils/action-ready.js'); const netStamp = () => JSON.stringify([app.getUserID && app.getUserID(), app._loginEpoch || 0]), lane = require('./utils/net-lane.js').createLane(netStamp, analytics), ready = actionReady.createReady(netStamp), askContext = q => req('/api/play/action-context', 'GET', q, undefined, true);   // 谁先发、动作的上下文先备好
 const { activityShareFromEvent } = require('../../utils/activity-share.js');
@@ -362,7 +362,7 @@ function secureOwnMedia(url) {
         try { data._bindRouteContext({ routeSessionId: null }); }
         catch (error) { /* 解绑失败仍留原动作号,不把没送达改成待确认 */ }
       }
-      if (playNetOk && response && !response.netFail && !response.obsolete) playNetOk(); if (method === 'POST' && url.indexOf('/check/run/') < 0) diceRun.ping(url, response); if (basic && response.intentTerminal && Number(response.code) !== 200) ready.again();   // 服务端回了话 = 网是通的
+      if (playNetOk && response && !response.netFail && !response.obsolete) playNetOk(); diceRun.heard(response); if (method === 'POST' && url.indexOf('/check/run/') < 0) diceRun.ping(url, response); if (basic && response.intentTerminal && Number(response.code) !== 200) ready.again();   // 服务端回了话 = 网是通的
       resolve(response);   // 上一行 again:没过、还在这一站,下一次的先备好
     };
     job.drop = () => resolve({ obsolete: true }); job.fire = () => app.sendRequest({
@@ -480,7 +480,7 @@ Page({
   ...themeTrade.methods(req),
   ...themePlans.methods(req),
   ...playerOps.methods(req),
-  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...diceCover.methods(req), ...diceRun.methods(req, { toast: cyToast }), ...dicePlain.methods(req, { toast: cyToast }), ...playOrder.methods, ...playQuiz.methods(req), ...motionAsk.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...playFeedback.methods(), ...feedbackTrack.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...streetKit.methods, ...locHealth.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
+  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...diceCover.methods(req), ...startWait.methods, ...diceRun.methods(req, { toast: cyToast }), ...dicePlain.methods(req, { toast: cyToast }), ...playOrder.methods, ...playQuiz.methods(req), ...motionAsk.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...playFeedback.methods(), ...feedbackTrack.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...streetKit.methods, ...locHealth.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
   _routeState: normalizeRouteState(null),
 
   data: {
@@ -2190,7 +2190,7 @@ Page({
     if (!d.chapterFull || (d.chapStory && d.chapStory.show)) return false;
     const playKit = d.playKit || {}, advancedPlay = d.advancedPlay || {}, journeyCheck = d.journeyCheck || {};
     return d.screen === 'gamePlay' || !!(d.album && d.album.show) || !!(playKit.show && !playKit.pop && !playKit.quiz)
-      || !!(advancedPlay.show && !playKit.kit && !(journeyCheck.show && journeyCheck.present === 'inline'));
+      || !!(advancedPlay.show && !playKit.kit && !(journeyCheck.show && journeyCheck.present === 'inline') && !(d.dice && d.dice.on));
   },
   /** L01-037:把上一次闪过的那一段落回不闪(只动那一段;段落已被重铺掉就不写)。 */
   _clearFlick() {
@@ -6596,7 +6596,7 @@ Page({
     storyResume.patch(this._runSessionScope(), { openNodeId: String(node.nodeId) });
     this._freshStoryGame = String(node.nodeId);
     this._storyOpenNode = true;
-    this._flowInlineOpen = flowWalk.opensInPlace(node, skyPresent(presentOf(node), this.data.sky), this.data.chapterFull) && this._advancedReadyNodeId !== node.nodeId ? String(node.nodeId) : ''; if (this._flowInlineOpen) this.startGame(node); else this._withLookTransition(() => this.startGame(node));   // proto/flow:内嵌玩法就地长出来(原型 playStop),不盖转场、不藏正文
+    const go = () => { this._flowInlineOpen = flowWalk.opensInPlace(node, skyPresent(presentOf(node), this.data.sky), this.data.chapterFull) && this._advancedReadyNodeId !== node.nodeId ? String(node.nodeId) : ''; if (this._flowInlineOpen) this.startGame(node); else this._withLookTransition(() => this.startGame(node)); }; if (!this._startWait || !this._startWait(node, go, true, e.type !== 'tap')) go();   // proto/flow:内嵌玩法就地长出来(原型 playStop),不盖转场、不藏正文
   },
   onSheetGoTap() {
     const node = this.data.sheet.node;
@@ -7242,7 +7242,7 @@ Page({
       const context = { owner: this._boundPlayOwner(), sessionKey: this._sessionKey(),
         sessionId: String((this._routeState || {}).sessionId || ''), epoch: this._playLoadEpoch };
       this._questStartFor = String(node.nodeId);
-      return Promise.resolve(this._themeGameplayCommand({ operation: 'QUEST_START', contentId: questStart.key }))
+      return this._startCmdWait(node, Promise.resolve(this._themeGameplayCommand({ operation: 'QUEST_START', contentId: questStart.key })))
         .then(ok => {
           if (ok === true && this._questStartFor === String(node.nodeId) && this._isPlayAccountCurrent()
               && context.owner === this._playOwner && context.sessionKey === this._sessionKey()
@@ -7259,7 +7259,8 @@ Page({
          退出前做完没点继续、重进时以前会把第一个玩法空白重开(估数显示未答、找东西 0/3),
          再点交就是「这一题已经答过了 / 已经全部找到了」的死循环(2026-10-27 生产实测)。 */
       if (!node.done) this._freshStoryGame = String(node.nodeId);
-      this.setData({ 'sheet.show': false, chapterGameAnchor: '', advancedPlay: { show: true, node, inline: this._flowInlineOpen === String(node.nodeId) } }); this._flowInlineOpen = '';
+      const open = () => { this.setData({ 'sheet.show': false, chapterGameAnchor: '', advancedPlay: { show: true, node, inline: this._flowInlineOpen === String(node.nodeId) } }); this._flowInlineOpen = ''; };
+      if (!this._startWait || !this._startWait(node, open)) open();
       return;
     }
     /* 玩法已通过、本站靠到达收尾(vm 0/5/8/9/10,与 onAdvancedReady 同一白名单):详情卡的「开始任务」
@@ -8587,7 +8588,7 @@ Page({
     const current = () => this._advancedSessionContext === context && scopeCurrent();
     const qaKey = this._qaInputKey(view.sessionId, active.node.nodeId);
     const submitted = this._qaTypedInputs && this._qaTypedInputs[qaKey];
-    if (this._applyR5AdvancedView(view)) return;
+    if (this._applyR5AdvancedView(view)) { this._startOpened(); return; }
     if (this._themeChallengeNodeId === Number(active.node.nodeId)) {
       const kit = pickPlayKit(view, new Date());
       this.setData({ playKit: { show: !!kit, kit: kit && Object.assign(kit, { challenge: view.challenge || null, challengeShared: view.ownerType === 2 }), readyForBase: false } });
@@ -8622,6 +8623,7 @@ Page({
     if (kit && kit.type === 'qa' && kit.passed && submitted && submitted.accepted) kit.acceptedInput = submitted.input;
     if (kit && kit.type === 'qa') kit.remember = (this._castRemember ? this._castRemember(view.trustChanged) : '') || (previous && previous.sessionId != null && String(previous.sessionId) === String(kit.sessionId) && previous.remember) || ''; // 角色信任:判完那次回包才带,同局后续视图沿用
     if (kit && kit.type === 'album' && !kit.done && kit.sessionId === previous.sessionId && kit.version === previous.version) kit.uploaded = !!previous.uploaded;
+    if (!kit) this._startOpened();   // 掷骰:没有题面的(留言站等)才放玩法自己的面板出来
     if (!kit) { this.setData({ playKit: { show: false, kit: null } }, () => { if (!active.node.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId) && current()) this.loadHelpLadder(); }); return; }   // routes16 五轮:弹层自己画的玩法(留言站等)也读本站提示阶梯
     /* 内嵌(契约 §1.5):不弹整屏那一层 —— 它已经长在故事流里了(见 openChapterFull 的
        kind:'kit' 段)。show 关掉、kit 留着,那一块绑的就是它。整屏 / 缺字段照旧。 */
@@ -8646,7 +8648,7 @@ Page({
     if ((kit.type === 'profile' || kit.type === 'note') && !this.data.isPreview && !this.data.isMock) kit.draftKey = storyResume.draftKey(this._runSessionScope(), active.node.nodeId);
     // 故事里的玩法站也有提示阶梯:每站读一次(没有阶梯时 enabled=false,什么都不出)
     const loadKitHelp = !kit.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId);
-    this.setData({ playKit: this._quizTake(this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn(), true, !!this.data.carol))) }, () => { if (loadKitHelp && current()) this._quizLadder(this.loadHelpLadder()); });   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
+    this.setData({ playKit: this._quizTake(this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn(), true, !!this.data.carol))) }, () => { if (loadKitHelp && current()) this._quizLadder(this.loadHelpLadder()); }); this._startOpened();   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
     if (!this.data.isPreview && kit.type === 'branch' && kit.faceDownRitual) {
       const ritualKey = String(active.node.nodeId) + ':' + String(kit.stepId || 'step');
       this._faceDownShownSteps = this._faceDownShownSteps || {};

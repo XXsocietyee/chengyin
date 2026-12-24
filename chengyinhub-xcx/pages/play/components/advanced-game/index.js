@@ -178,9 +178,24 @@ Component({
       try { if (wx.getStorageSync('advanced-original:' + [s.memberId, s.topicId, s.activityId, String(node.nodeId)].join(':'))) return false; }
       catch (_) { return false; }
       const promise = this.request('/api/play/advanced/start', 'POST', Object.assign({}, scope, clientCapabilities.declaration()));
-      promise.catch(() => {});
-      this._prefetch = { key, at: Date.now(), promise };
+      this._keep(key, promise);
       return true;
+    },
+    _keep(key, promise) {
+      const p = this._prefetch = { key, at: Date.now(), promise }, bad = () => { p.bad = true; };
+      promise.then(res => { if (!isOk(res)) bad(); }, bad);
+      return p;
+    },
+    /** 掷骰的主题:玩家点了,先开局,回来了页面再打开,start() 接着用这一份。没送到、5xx 回 { netFail },确定不行回 { refused: 原话 } */
+    open(node) {
+      const s = this.sessionRequestContext(), key = this.prefetchKey(node);
+      let p = this._prefetch;
+      try { if (wx.getStorageSync('advanced-original:' + [s.memberId, s.topicId, s.activityId, String(node.nodeId)].join(':'))) return {}; } catch (_) { return {}; }   // 有没确认的原请求:交给 start() 核对
+      const scope = { activityId: integer(this.data.activityId || 0), topicId: integer(this.data.topicId || 0), nodeId: integer(node.nodeId || 0) };
+      if (Object.values(scope).some(value => !value)) return {};
+      if (!p || p.key !== key || p.bad || Date.now() - p.at >= PREFETCH_TTL_MS) p = this._keep(key, this.request('/api/play/advanced/start', 'POST', Object.assign({}, scope, clientCapabilities.declaration())));
+      const no = (res) => { const cant = clientCapabilities.unsupportedNotice(res); return cant || res && res.httpStatus >= 400 && res.httpStatus < 500 ? { refused: safeUserMessage(res, cant || '高级玩法启动失败') } : { netFail: true }; };
+      return p.promise.then(res => (isOk(res) ? {} : no(res)), no);
     },
     /** 取走本站的预发结果(只用一次):只接成功的回包;失败 / 过期 / 不是这一站 = null,start() 照原样自己请求(含原来的一次安静重试)。 */
     takePrefetch(node) {

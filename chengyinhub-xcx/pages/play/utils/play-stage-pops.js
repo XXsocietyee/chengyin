@@ -176,9 +176,11 @@ function methods() {
     confirmKitStart() {
       const ks = this.data.kitStart || {};
       if (!ks.show || (this.data.lkMo && this.data.lkMo.out)) return;
-      lkPopOut(this, () => this.setData({ 'kitStart.show': false }));   // 原型 pop 按钮:close() 与动作同时起
+      const wait = this.data.dice && this.data.dice.on;   // 掷骰的主题:弹窗留着等,进得去才收(start-wait.js)
+      if (!wait) this.closeKitStart();   // 原型 pop 按钮:close() 与动作同时起
       this._kitStartFull = ks.mode === 'full' ? ks.nodeId : '';
-      this.startStoryGame({ currentTarget: { dataset: { nodeid: ks.nodeId } } });
+      this.startStoryGame({ type: 'tap', currentTarget: { dataset: { nodeid: ks.nodeId } } });
+      if (wait && !this._startBusy(ks.nodeId)) this.closeKitStart();
     },
     /** 延伸任务翻页卡:点卡 / 箭头翻到下一张(绕竖轴;减弱动态直接切) */
     flipExtTask() {
