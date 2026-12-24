@@ -1,29 +1,33 @@
 'use strict'
 // 真的 pages/play 页面 + 真的 run-stage + 真的请求和流程，对着合同里的假服务器走。
-// 子组件照 run-stage/index.json 和 index.wxml 挂：路径指到真组件就挂真的，手指按在它自己的按钮上；还指着 ph 的才用占位动作。时间走得快十倍。
+// 子组件照 run-stage/index.json 和 index.wxml 挂：路径指到真组件就挂真的，手指按在它自己的按钮上。时间走得快十倍。
 const fs = require('node:fs'), path = require('node:path'), Module = require('node:module')
 const X = path.join(__dirname, '../../..'), RUN = path.join(X, 'pages/playrun'), H = require(path.join(X, 'tests/helpers/route-playthrough-page.js'))
 const CT = process.env.DICE_CONTRACT || path.join(X, '../contract/dice-run')
-const mock = require(path.join(CT, 'mock-server.js')), { moves } = require(path.join(RUN, 'components/run-stage/ph/model.js'))
-const { component, fast, sleep, now } = require('./mount.js')
+const mock = require(path.join(CT, 'mock-server.js')), { moves } = require(path.join(RUN, 'components/run-stage/test/moves.js'))
+const { component, canvas, fast, sleep, now } = require('./mount.js')
 let users = 0
 
-// 小程序的分包异步加载，只给 dice-run.js 补上，记下取过哪个
+// 小程序的分包异步加载，只给 dice-run.js、play-quiz.js 补上，记下取过哪个
 const fetched = []
 const compile = Module.prototype._compile
 Module.prototype._compile = function (src, file) {
-  if (!file.endsWith('pages/play/utils/dice-run.js')) return compile.call(this, src, file)
+  if (!/pages\/play\/utils\/(dice-run|play-quiz)\.js$/.test(file)) return compile.call(this, src, file)
   global.__fetch = (id) => { fetched.push(id); return Promise.resolve(global.__pack).then(() => require(path.join(path.dirname(file), id))) }
   return compile.call(this, 'require.async = global.__fetch;' + src, file)
 }
 
 // 每个真组件：手指按下去叫的是它自己 wxml 里绑的方法
 const HAND = {
-  'run-duel': (c, i) => (c.data.ask ? (i ? () => c.onAccept() : () => c.onAgain()) : () => c.onCast()),
+  'run-duel': (c, i) => () => (c.data.ask ? (i ? c.onAccept() : c.onAgain()) : c.onCast()),   // 每按一次都看一眼在不在问：慢的时候那两个按钮晚一点才出来
   'run-open': (c) => () => c.onKeep(),
   'run-points': (c) => () => c.onGo(),
   // 恢复球：这里没有画布，它自己补满，手指不用动
   'run-ball': () => () => {},
+  // 题：外壳收题组件的作答；这里直接交第 i 个，剩下的（发、等、演、回复、继续）都是真的
+  'q-shell': (c, i) => () => { const p = c._m.view().ph; if (p === 'read') c.onNext(); else if (p === 'play') c.onAnswer({ detail: { answer: { index: i } } }) },
+  'run-pet': (c) => () => c.onTap(),
+  'run-pet-mode': (c) => () => c.close(),
   // 结局：点一下快进，再点「收下」；那句话单独一屏时往上滑
   'story-ending': (c) => () => { const at = (y) => ({ touches: [{ clientX: 195, clientY: y }], changedTouches: [{ clientX: 195, clientY: y }] }); c.onTouchStart(at(600)); c.onTouchEnd(at(600)); if (c.data.at === 'last') c.onTake(); else { c.onTouchStart(at(600)); c.onTouchEnd(at(300)) } },
 }
@@ -35,20 +39,24 @@ function nodesBody(o, done, run) {
   const d = { mode: 1, topicId: o.topic, topicName: '最后一件失物', productType: 2, registered: true, playable: true, chapters, nodes, look: o.look || null,
     routeState: { routeMode: 'LINEAR', status: next ? 'ACTIVE' : 'COMPLETED', sessionId: 's1', version: done.size + 1, currentNodeId: next ? next.nodeId : null, recommendedNodeId: next ? next.nodeId : null, nodeStates: Object.fromEntries(nodes.map((n) => [n.nodeId, n.done ? 'COMPLETED' : 'PLAYABLE'])), thoughts: [], opening: null } }
   if (o.dice) d.diceRun = { enabled: true, v: 1 }
+  if (o.body) o.body(d)      // 要别的玩法、别的站，用例自己改这一份
   return { code: 200, data: d }
 }
 
 async function open(o = {}) {
+  component.before = (name, k) => { if (name === 'q-shell' && !o.dead) k.onDead = () => {} }   // 这里没有画布，题组件都会报起不来；dead 才当真
   o = Object.assign({ topic: 1, dice: true }, o)
   global.__pack = o.pack
   const user = o.user || 'sp' + (++users), log = [], asked = [], done = o.done || new Set(); let ending = o.ending
   const call = (m, u, q) => mock.call(user, m, u, Object.fromEntries(Object.entries(q || {}).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])))
   if (o.rolls) call('POST', '/dev/dice', { n: o.rolls.join(',') })
-  H.installGlobals(); Object.assign(global.wx, { onError() {}, offError() {}, onNetworkStatusChange() {}, offNetworkStatusChange() {} })
+  H.installGlobals(); Object.assign(global.wx, { createOffscreenCanvas: canvas, onError() {}, offError() {}, onNetworkStatusChange() {}, offNetworkStatusChange() {} })
+  Object.entries(o.store || {}).forEach(([k, v]) => global.wx.setStorageSync(k, v))   // 同一台手机：上次存下的还在
   global.getCurrentPages = () => []
   const app = { globalData: {}, getAuthorization: () => 't', getUserID: () => 1, getRequestErrorMessage: (r, m) => m, sendRequest: (r) => {
     log.push(r.method + ' ' + r.url)
     setImmediate(() => {
+      if (o.serve && o.serve(r)) return      // 现有玩法接口的假回应，用例自己给
       if (r.url === '/api/play/nodes') return r.success(nodesBody(o, done))
       if (r.url === '/api/play/journey/ending') return r.success({ code: 200, data: ending ? { title: '结局', chapter: ending } : null })
       if (r.url.startsWith('/api/play/check/run/')) { if (o.net && o.net()) return r.fail({ errMsg: 'request:fail' }); if (o.expired && o.expired()) return r.successStatusAbnormal({ code: 401 }); return r.success(call(r.method, r.url, r.data)) }
@@ -75,7 +83,7 @@ async function open(o = {}) {
     async tap(part, i = 0) { await w.until(() => stage.c && stage.c.data.d[part], part + ' 出现'); const real = stage.c.kids[part]; if (real) return w.hand(part, i, real); const m = moves(part, stage.c.data.d[part], stage.c.data.run)[i]; if (!m) throw new Error(part + ' 没有动作'); log.push('tap ' + part + ' ' + m.text); if (m.on === 'act') stage.c.onAct({ detail: { type: m.name, payload: m.payload } }); else stage.c.onDone({ currentTarget: { dataset: { part } }, detail: m.detail }) },
     /** 真组件：手指按它自己的按钮，一直按到它发出那个动作或者演完 */
     async hand(part, i, c) {
-      const seen = c.sent.length, press = HAND[part](c, i), hit = (kind) => c.sent.slice(seen).find((e) => (e[0] === 'done' && at.part !== 'last') || (kind !== 'done' && e[0] === 'act')), at = stage.c.data.d[part]
+      const seen = c.sent.length, press = HAND[part](c, i), hit = (kind) => c.sent.slice(seen).find((e) => (e[0] === 'done' && at.part !== 'last') || (kind !== 'done' && e[0] === 'act' && e[1].type !== 'up')), at = stage.c.data.d[part]
       const shown = part === 'run-duel' && i === 0 && !c.data.ask && stage.c.data.run[at.kind === 'first' ? 'start' : at.kind]   // 点数已经来了：看它演完，手不用动
       await w.until(() => { if (!c.live || hit(shown ? 'done' : '')) return true; if (!shown) press(); return false }, part + (shown ? ' 演完' : ' 有反应'), 9000)
       log.push('hand ' + part + ' ' + JSON.stringify((hit('') || [])[1] || {}))
@@ -83,6 +91,7 @@ async function open(o = {}) {
     async enter() { page.loadData(true); await sleep(30); if (page.data.storyIntro.show) { log.push('intro'); page.setData({ 'storyIntro.show': false }); page.openChapterFull() } await sleep(20) },
     /** 走完下一站；这一章读完了先点「下一章」 */
     async stop(kind) { if (page._chapterTrailNext) { page.onStoryDone(); await sleep(60) } const n = done.size + 1; call('GET', '/dev/stop', { topicId: o.topic, stop: n, kind: kind || 'image' }); done.add(n); page.loadData(); await sleep(170) },
+    kept: () => Object.fromEntries(global.wx.getStorageInfoSync().keys.map((k) => [k, global.wx.getStorageSync(k)])),
     close() { if (stage.c) stage.c.stop(); page._playDisposed = true; page._diceFree() } }
   return w
 }

@@ -1,0 +1,2316 @@
+[
+ {
+  "id": "L2-001",
+  "screen": "故事和掷骰之间",
+  "el": "正在读的这一页绕着底边倒下去，变成地面",
+  "kind": "动效",
+  "desc": "560 毫秒，字边倒边淡",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.js:88-110"
+  ],
+  "looks": {
+   "stardust": "慢慢倒，字先化开 5 像素",
+   "paper": "越倒越快，落地弹一下",
+   "survival": "摔下去，边沿化掉，落地起两圈水纹，震 8",
+   "cyber": "一格一格倒，横条一条条收掉"
+  },
+  "pals": "同",
+  "owner": "story",
+  "mini": "",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "12-23 已派 story",
+  "check": ""
+ },
+ {
+  "id": "L2-002",
+  "screen": "故事和掷骰之间",
+  "el": "掷完那一页再从地面立起来",
+  "kind": "动效",
+  "desc": "520 毫秒；开局和结局是换成新的一页立起来，标题先到，正文 280 毫秒后写",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.js:113-119",
+   "proto/run/src/stage.css:8-12"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story",
+  "mini": "",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "12-23 已派 story",
+  "check": ""
+ },
+ {
+  "id": "L2-003",
+  "screen": "故事和掷骰之间",
+  "el": "掷骰的地面用的是故事现在的底色和底图",
+  "kind": "图",
+  "desc": "故事底图一直在后面，地面只加纹理、光和影，换配色自动对得上",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.js:1-6,43-56"
+  ],
+  "looks": {
+   "stardust": "一地星点",
+   "paper": "故事那张纸，连红格一起",
+   "survival": "湿地、积雪或斜阳，跟天气走",
+   "cyber": "街面，灯牌倒影，跟早晚走"
+  },
+  "pals": "跟故事",
+  "owner": "pet/M4-b",
+  "mini": "",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-004",
+  "screen": "故事和掷骰之间",
+  "el": "宠物和骰子脚下一摊光",
+  "kind": "图",
+  "desc": "骰子和地面一样亮时，脚下自动变深或变亮，看得清轮廓",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.js:58-61,81"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-b",
+  "mini": "",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-005",
+  "screen": "故事和掷骰之间",
+  "el": "骰子落地，地上荡开一圈",
+  "kind": "动效",
+  "desc": "越重圈越明显，一次最多四圈",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.js:79,82-83"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-b",
+  "mini": "",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-006",
+  "screen": "故事和掷骰之间",
+  "el": "湿地上有宠物的倒影",
+  "kind": "图",
+  "desc": "会晃",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.js:77-78,84"
+  ],
+  "looks": {
+   "stardust": "没有",
+   "paper": "没有",
+   "survival": "下雨、暴雨、雾天有",
+   "cyber": "夜里、傍晚、清晨、阴天有"
+  },
+  "pals": "跟天气早晚",
+  "owner": "pet/M4-b",
+  "mini": "",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-007",
+  "screen": "故事和掷骰之间",
+  "el": "远处的地面慢慢融进背景，没有硬边",
+  "kind": "图",
+  "desc": "离地平线 170 像素内渐隐",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.js:65-69"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-b",
+  "mini": "",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-008",
+  "screen": "故事和掷骰之间",
+  "el": "亮底上，顶栏的字后面压一条淡影",
+  "kind": "图",
+  "desc": "压到看得清就停，最多六成",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.js:62-63",
+   "proto/run/src/stage.css:12"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story",
+  "mini": "",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "12-23 已派 story",
+  "check": ""
+ },
+ {
+  "id": "L2-009",
+  "screen": "故事和掷骰之间",
+  "el": "翻页和掷骰时不打闪电",
+  "kind": "状态",
+  "desc": "停 1.6 秒，不跟输赢抢",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.js:110-111"
+  ],
+  "looks": {
+   "stardust": "没有",
+   "paper": "没有",
+   "survival": "暴雨天",
+   "cyber": "没有"
+  },
+  "pals": "同",
+  "owner": "pet/M4-b",
+  "mini": "",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-010",
+  "screen": "故事和掷骰之间",
+  "el": "城市主题掷骰时，后面那条街停住",
+  "kind": "规则",
+  "desc": "省电，回来接着动",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.js:108"
+  ],
+  "looks": {
+   "stardust": "没有",
+   "paper": "没有",
+   "survival": "没有",
+   "cyber": "有"
+  },
+  "pals": "同",
+  "owner": "base/M1-b",
+  "mini": "",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-011",
+  "screen": "故事页",
+  "el": "正文上下两头收住，不和顶栏、按钮重叠",
+  "kind": "版式",
+  "desc": "两道边是量出来的，渐隐 34 像素",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.js:121-130",
+   "proto/run/src/stage.css:15-17"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story",
+  "mini": "pages/play/utils/wxs/story-lines.wxs",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "小程序只有星尘会按位置变淡，别的主题没有收边",
+  "check": ""
+ },
+ {
+  "id": "L2-012",
+  "screen": "故事页",
+  "el": "往下读时「边走边听」收成小圆，停 0.9 秒再展开",
+  "kind": "动效",
+  "desc": "往下读 24 像素就收",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.js:134-135"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story",
+  "mini": "pages/play/utils/flow-walk.js:223",
+  "app": "app-story / app-dice",
+  "status": "有差别",
+  "diff": "小程序已有收起，但要往回翻或到底才展开；网页停 0.9 秒就展开",
+  "check": ""
+ },
+ {
+  "id": "L2-013",
+  "screen": "故事页",
+  "el": "宠物的话太长，「边走边听」先让开",
+  "kind": "状态",
+  "desc": "气泡高过 70 像素时",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.js:125",
+   "proto/run/src/stage.css:21"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story",
+  "mini": "pages/play/utils/flow-walk.js",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "按钮已有，让开没有",
+  "check": ""
+ },
+ {
+  "id": "L2-014",
+  "screen": "故事页",
+  "el": "宠物的气泡在它左边，不盖正文",
+  "kind": "版式",
+  "desc": "最宽 236",
+  "when": "",
+  "src": [
+   "proto/run/src/stage.css:20"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-015",
+  "screen": "故事页",
+  "el": "图片从下往上揭开，跟着手指",
+  "kind": "动效",
+  "desc": "图到屏幕八成四高时开始，走完三成六屏揭完；揭开过就不再盖回去",
+  "when": "",
+  "src": [
+   "proto/run/src/scroll.js:6-14,18-27"
+  ],
+  "looks": {
+   "stardust": "边沿慢慢渐显",
+   "paper": "平平推上去",
+   "survival": "边沿化霜",
+   "cyber": "九条百叶一条条开"
+  },
+  "pals": "同",
+  "owner": "story/M7-a",
+  "mini": "故事页图片",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-016",
+  "screen": "故事页",
+  "el": "图片在框里比页面走得慢一点",
+  "kind": "动效",
+  "desc": "上下各 11%，框本身不动",
+  "when": "",
+  "src": [
+   "proto/run/src/scroll.js:22",
+   "proto/run/src/run.css:33-37"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-a",
+  "mini": "故事页图片",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-017",
+  "screen": "故事页",
+  "el": "图片下沿淡出进正文",
+  "kind": "图",
+  "desc": "最下面 28%",
+  "when": "",
+  "src": [
+   "proto/run/src/run.css:33"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-a",
+  "mini": "故事页图片",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-018",
+  "screen": "故事页",
+  "el": "减弱动态：图片直接全开，不错位",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/scroll.js:23",
+   "proto/run/src/run.css:37"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-a",
+  "mini": "故事页图片",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-019",
+  "screen": "故事页",
+  "el": "到站以后，这一站的话先接在正文后面，再进题",
+  "kind": "动效",
+  "desc": "每段隔 260 毫秒出现；点一下就不等；不点也会自己进，最多等 9 秒",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:26-33"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "questions/M5-0",
+  "mini": "components/q-shell/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-020",
+  "screen": "故事页",
+  "el": "做完的站：没有盒子，一个小圆记号，后面是你的答案",
+  "kind": "图",
+  "desc": "写「已完成」；选图留 132×88 小图，别的留文字",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:60-70",
+   "proto/run/src/echo.css:2-9"
+  ],
+  "looks": {
+   "stardust": "图 3 像素圆角",
+   "paper": "手写字体，图 3 像素圆角",
+   "survival": "图 8 像素圆角",
+   "cyber": "图直角"
+  },
+  "pals": "同",
+  "owner": "story/M7-b",
+  "mini": "pages/play/utils/flow-walk.js（doneStopCard）",
+  "app": "app-story / app-dice",
+  "status": "有差别",
+  "diff": "小程序现在是一张「第 N 站 · 已完成」卡片",
+  "check": ""
+ },
+ {
+  "id": "L2-021",
+  "screen": "故事页",
+  "el": "小圆记号越做越不一样：错过几次缺几个口，一次答对画一圈",
+  "kind": "图",
+  "desc": "缺口最多 9 个，圈按一次答对的比例",
+  "when": "",
+  "src": [
+   "proto/run/src/dot.js:7-15",
+   "proto/run/src/echo.js:66"
+  ],
+  "looks": {
+   "stardust": "一团星点",
+   "paper": "剪出来的圆",
+   "survival": "几圈手画线",
+   "cyber": "两圈灯管"
+  },
+  "pals": "同",
+  "owner": "story/M7-b",
+  "mini": "components/story-side/、ink.js",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-022",
+  "screen": "故事页",
+  "el": "剧情选择里写过的话，用自己的笔迹回到故事里",
+  "kind": "图",
+  "desc": "字号、断行、停顿和当时一样；下面接选完以后的正文",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:8-46,57-68",
+   "proto/run/src/echo.css:10-13"
+  ],
+  "looks": "四套各自的笔",
+  "pals": "同",
+  "owner": "story/M7-b",
+  "mini": "components/story-side/、ink.js",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-023",
+  "screen": "故事页",
+  "el": "从题里回来，你写的那句直接飞到故事里",
+  "kind": "动效",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:71-73"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-b",
+  "mini": "components/story-side/、ink.js",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-024",
+  "screen": "故事页",
+  "el": "支线：正文里的一行，底下一道活的线，右边小箭头",
+  "kind": "图",
+  "desc": "17 像素粗体，箭头每 2.6 秒往右点一下",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.css:14-23",
+   "proto/run/src/run.js:59-67"
+  ],
+  "looks": {
+   "stardust": "一串小点在走",
+   "paper": "一笔红线",
+   "survival": "一道霜",
+   "cyber": "一根发光的线"
+  },
+  "pals": "同",
+  "owner": "story/M7-b",
+  "mini": "components/story-side/、ink.js",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-025",
+  "screen": "故事页",
+  "el": "支线做完：收成记号，给一句，线索进背包",
+  "kind": "状态",
+  "desc": "震 20-40-60；骰子加成 +2",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:59-67"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-b",
+  "mini": "components/story-side/、ink.js",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-026",
+  "screen": "故事页",
+  "el": "支线读屏",
+  "kind": "读屏",
+  "desc": "支线：名字；你写的：那句话",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:63",
+   "proto/run/src/echo.js:65"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-b",
+  "mini": "components/story-side/、ink.js",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-027",
+  "screen": "故事页",
+  "el": "滑到一章的底，下一章的名字从下面升上来，停稳就进去",
+  "kind": "手势",
+  "desc": "停 170 毫秒，震 12；也能直接点",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:75-82",
+   "proto/run/src/echo.css:24-28"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-b",
+  "mini": "pages/play/utils/chapter-dissolve.js",
+  "app": "app-story / app-dice",
+  "status": "有差别",
+  "diff": "小程序现在是点按钮，字散成粒子再换章",
+  "check": ""
+ },
+ {
+  "id": "L2-028",
+  "screen": "故事页",
+  "el": "名字自己走到下一页的标题位置",
+  "kind": "动效",
+  "desc": "760 毫秒，不闪不换字",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:83-84"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-b",
+  "mini": "components/story-side/、ink.js",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-029",
+  "screen": "故事页",
+  "el": "下一章按钮上的字",
+  "kind": "字",
+  "desc": "第 N 章 · 主题名，下面是章名",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:77"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-b",
+  "mini": "components/story-side/、ink.js",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-030",
+  "screen": "故事页",
+  "el": "最后一章的底：一颗骰子从左边滚进来",
+  "kind": "动效",
+  "desc": "滚 480 度，46 像素；读屏「进入结局」",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:77",
+   "proto/run/src/echo.css:29"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-031",
+  "screen": "故事页",
+  "el": "还有站没做就想走",
+  "kind": "台词",
+  "desc": "还有一站没到：站名",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:72"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-b",
+  "mini": "components/story-side/、ink.js",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "任务书里搜不到这句",
+  "check": ""
+ },
+ {
+  "id": "L2-032",
+  "screen": "故事页",
+  "el": "出发页「接着上次」",
+  "kind": "按钮",
+  "desc": "回到那一章，写过的、点数、线索都在",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:114-120"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story",
+  "mini": "pages/play/utils/story-resume.js",
+  "app": "app-story / app-dice",
+  "status": "有差别",
+  "diff": "小程序重进会自动回到读到的那一段，没有这颗按钮；掷骰和点数的进度要从服务器来",
+  "check": ""
+ },
+ {
+  "id": "L2-033",
+  "screen": "故事页",
+  "el": "翻回做过的章节，自己写的那几行还在",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:112-113"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-b",
+  "mini": "pages/play/utils/story-continuous.js",
+  "app": "app-story / app-dice",
+  "status": "有差别",
+  "diff": "小程序前几章已铺在上面能翻，写过的那几行没有",
+  "check": ""
+ },
+ {
+  "id": "L2-034",
+  "screen": "归零",
+  "el": "心没了，碎完那一下之后开始",
+  "kind": "规则",
+  "desc": "做题时等 1.9 秒，平时 0.5 秒",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:79-82"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-035",
+  "screen": "归零",
+  "el": "体力没了，等这一站做完、东西收好再开始",
+  "kind": "规则",
+  "desc": "回到故事里再等 1.7 秒",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:80",
+   "proto/run/src/run.js:30"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-036",
+  "screen": "归零",
+  "el": "故事的字退下去，页面还是那一页",
+  "kind": "动效",
+  "desc": "400 毫秒",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:32",
+   "proto/run/src/run.css:60,64"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-037",
+  "screen": "归零",
+  "el": "顶上一排空着的格子",
+  "kind": "图",
+  "desc": "最多 5 个大图标；多于 5 个缩小",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:31",
+   "proto/run/src/run.css:62"
+  ],
+  "looks": "同",
+  "pals": "生命红 #ff453a，体力黄 #ffb800",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-038",
+  "screen": "归零",
+  "el": "靶子：几颗心或几道闪电摆在屏幕上",
+  "kind": "图",
+  "desc": "1～5 个，各有固定位置，隔 160 毫秒一个个冒出来",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:7,34,61"
+  ],
+  "looks": {
+   "stardust": "星点拼的轮廓",
+   "paper": "剪纸轮廓",
+   "survival": "手画三遍的线",
+   "cyber": "没亮的灯管"
+  },
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-039",
+  "screen": "归零",
+  "el": "每撞一下填满一截，撞三下满",
+  "kind": "动效",
+  "desc": "下数发布者可改 1～6",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:6,12-18,41-43"
+  ],
+  "looks": {
+   "stardust": "一粒粒落进去",
+   "paper": "一张纸从底下推上来",
+   "survival": "一道道划满",
+   "cyber": "一截截亮起来"
+  },
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-040",
+  "screen": "归零",
+  "el": "球：和故事里那颗圆记号同一个样子",
+  "kind": "图",
+  "desc": "半径 15；撞上去压扁，飞快时拉长",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:34,63",
+   "proto/run/src/dot.js:8-15"
+  ],
+  "looks": "四种材料",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-041",
+  "screen": "归零",
+  "el": "球后面拖的尾巴",
+  "kind": "动效",
+  "desc": "16 段",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:19-24,57"
+  ],
+  "looks": {
+   "stardust": "散开的星点",
+   "paper": "一个个淡圆",
+   "survival": "越来越细的线",
+   "cyber": "发光的线"
+  },
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-042",
+  "screen": "归零",
+  "el": "撞到的地方荡开一圈",
+  "kind": "动效",
+  "desc": "360 毫秒",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:39,62"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-043",
+  "screen": "归零",
+  "el": "摇手机，球往反方向跑",
+  "kind": "手势",
+  "desc": "用加速度；读不到就用下面两种",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:73,77"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "小程序要先问加速度权限，真机才能验",
+  "check": ""
+ },
+ {
+  "id": "L2-044",
+  "screen": "归零",
+  "el": "按住屏幕来回晃，整个画面跟着动",
+  "kind": "手势",
+  "desc": "最多偏 30 像素，松手弹回",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:56,70-71"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-045",
+  "screen": "归零",
+  "el": "点一下，把球推开一把",
+  "kind": "手势",
+  "desc": "震 8",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:72"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-046",
+  "screen": "归零",
+  "el": "方向键也能推",
+  "kind": "读屏",
+  "desc": "把心撞满。摇手机，或者按方向键",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:30,74"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-047",
+  "screen": "归零",
+  "el": "球停住 2.4 秒，宠物一脚踢回去，一定踢向没满的",
+  "kind": "规则",
+  "desc": "所以不会摇的人也过得去；这样踢中的算两下",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:40,42,53"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-048",
+  "screen": "归零",
+  "el": "没有时间，没有输",
+  "kind": "规则",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:1-2"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-049",
+  "screen": "归零",
+  "el": "没心了说的话",
+  "kind": "台词",
+  "desc": "没心了。摇一摇，撞回来！",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:8"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-050",
+  "screen": "归零",
+  "el": "没体力说的话",
+  "kind": "台词",
+  "desc": "走不动了。摇一摇，撞回来！",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:8"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-051",
+  "screen": "归零",
+  "el": "4.6 秒没动，教一次",
+  "kind": "台词",
+  "desc": "按住屏幕，来回晃！",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:8,54"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "只说一句，没有动作示范；规则要求五秒没动示范一次",
+  "check": ""
+ },
+ {
+  "id": "L2-052",
+  "screen": "归零",
+  "el": "撞满一个，它飞回顶上那一排",
+  "kind": "动效",
+  "desc": "460 毫秒，格子弹一下，震 16",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:44,55,61"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-053",
+  "screen": "归零",
+  "el": "撞到的震动",
+  "kind": "震动",
+  "desc": "没满 16；满了 20-30-40；踢 14；撞墙 6",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:40,42,49"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-054",
+  "screen": "归零",
+  "el": "全满：宠物欢呼",
+  "kind": "台词",
+  "desc": "生命：活过来了！ 体力：有劲了，走！",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:8,44"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-055",
+  "screen": "归零",
+  "el": "回到原来那一页接着走",
+  "kind": "动效",
+  "desc": "1.5 秒后退下，题还在原来的样子",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:44-45"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-056",
+  "screen": "归零",
+  "el": "回来几个",
+  "kind": "规则",
+  "desc": "生命 2，体力 3，发布者可改 1～5",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:6,27"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "由服务器发",
+  "check": ""
+ },
+ {
+  "id": "L2-057",
+  "screen": "归零",
+  "el": "减弱动态",
+  "kind": "状态",
+  "desc": "不震屏、不跳，球照样能玩",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:42,44,56"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-a",
+  "mini": "components/run-heal/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-058",
+  "screen": "看得见的后果",
+  "el": "掉一颗心：顶上那排里的一颗飞下来变大",
+  "kind": "动效",
+  "desc": "0.33 秒后飞，260 毫秒",
+  "when": "",
+  "src": [
+   "proto/run/src/feel.js:33-38"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-b",
+  "mini": "components/run-feel/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-059",
+  "screen": "看得见的后果",
+  "el": "在屏幕中间碎掉",
+  "kind": "动效",
+  "desc": "碎的时候题面变淡",
+  "when": "",
+  "src": [
+   "proto/run/src/feel.js:12-18,39"
+  ],
+  "looks": {
+   "stardust": "散成一把尘，1150 毫秒",
+   "paper": "撕成两半飘下去，1500 毫秒",
+   "survival": "拉成一条心跳线再变平，1500 毫秒",
+   "cyber": "灯管闪几下断成三截掉下去，1400 毫秒"
+  },
+  "pals": "同",
+  "owner": "dice/M6-b",
+  "mini": "components/run-feel/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-060",
+  "screen": "看得见的后果",
+  "el": "整屏抖一下，四边红一下",
+  "kind": "动效",
+  "desc": "抖 300 毫秒，最多 8 像素，红 600 毫秒",
+  "when": "",
+  "src": [
+   "proto/run/src/feel.js:31",
+   "proto/run/src/run.css:45"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-b",
+  "mini": "components/run-feel/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-061",
+  "screen": "看得见的后果",
+  "el": "掉心的震动",
+  "kind": "震动",
+  "desc": "30-30-60，碎的时候再 40",
+  "when": "",
+  "src": [
+   "proto/run/src/feel.js:34,39"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-b",
+  "mini": "components/run-feel/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-062",
+  "screen": "看得见的后果",
+  "el": "只剩一颗：那颗一直在顶上跳",
+  "kind": "状态",
+  "desc": "1.05 秒一次，跳到这道题做完",
+  "when": "",
+  "src": [
+   "proto/run/src/feel.js:35",
+   "proto/run/src/run.css:44"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-b",
+  "mini": "components/run-feel/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-063",
+  "screen": "看得见的后果",
+  "el": "答对一次：幸运星倒着拼出来，落回那一排",
+  "kind": "动效",
+  "desc": "0.65 秒后开始，用掉心的材料倒放；震 16，格子弹一下",
+  "when": "",
+  "src": [
+   "proto/run/src/feel.js:42-46,55"
+  ],
+  "looks": "四种材料，同掉心",
+  "pals": "同",
+  "owner": "dice/M6-b",
+  "mini": "components/run-feel/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-064",
+  "screen": "看得见的后果",
+  "el": "错过才答对：没有星，只有一声",
+  "kind": "规则",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/feel.js:55"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-b",
+  "mini": "components/run-feel/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-065",
+  "screen": "看得见的后果",
+  "el": "剧情选择不给星",
+  "kind": "规则",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/feel.js:55",
+   "proto/run/src/run.js:30"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-b",
+  "mini": "components/run-feel/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-066",
+  "screen": "看得见的后果",
+  "el": "幸运满 5 颗再答对",
+  "kind": "状态",
+  "desc": "只亮一下那排，不飞",
+  "when": "",
+  "src": [
+   "proto/run/src/feel.js:43-44"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-b",
+  "mini": "components/run-feel/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-067",
+  "screen": "看得见的后果",
+  "el": "读屏",
+  "kind": "读屏",
+  "desc": "生命还剩 N；幸运 N",
+  "when": "",
+  "src": [
+   "proto/run/src/feel.js:35,43"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-b",
+  "mini": "components/run-feel/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-068",
+  "screen": "看得见的后果",
+  "el": "减弱动态：格子直接变，不抖不飞",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/feel.js:31,34,36,44"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M6-b",
+  "mini": "components/run-feel/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-069",
+  "screen": "看得见的后果",
+  "el": "掷出 20 的二十道光",
+  "kind": "动效",
+  "desc": "900 毫秒",
+  "when": "",
+  "src": [
+   "proto/run/src/feel.js:47-48"
+  ],
+  "looks": {
+   "stardust": "一串点",
+   "paper": "粗平线",
+   "survival": "圆头线",
+   "cyber": "发光线"
+  },
+  "pals": "同",
+  "owner": "无",
+  "mini": "",
+  "app": "app-story / app-dice",
+  "status": "先不做",
+  "diff": "没有被调用：在 src 里只有定义，win.js 已有新的一套",
+  "check": ""
+ },
+ {
+  "id": "L2-070",
+  "screen": "做题时的宠物",
+  "el": "一次答对：从右边跑进来，站上「继续」，跳两下",
+  "kind": "动效",
+  "desc": "620 毫秒跑到，欢呼 2.6 秒",
+  "when": "",
+  "src": [
+   "proto/run/src/buddy.js:19-24",
+   "proto/run/src/run.css:49-54"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-071",
+  "screen": "做题时的宠物",
+  "el": "错过才答对：走进来点点头",
+  "kind": "台词",
+  "desc": "这下对了。／对，就是这个。",
+  "when": "",
+  "src": [
+   "proto/run/src/buddy.js:8,23"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-072",
+  "screen": "做题时的宠物",
+  "el": "答错：从底下探出半个身子，垂着头，再缩回去",
+  "kind": "动效",
+  "desc": "0.52 秒后来，留 2.7 秒",
+  "when": "",
+  "src": [
+   "proto/run/src/buddy.js:14-18",
+   "proto/run/src/run.css:51-52"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-073",
+  "screen": "做题时的宠物",
+  "el": "同一道题再错：留 7 秒，点它给提示",
+  "kind": "手势",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/buddy.js:15-17"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-074",
+  "screen": "做题时的宠物",
+  "el": "只剩一颗心时换一句",
+  "kind": "台词",
+  "desc": "只剩一颗心了，慢慢来。",
+  "when": "",
+  "src": [
+   "proto/run/src/buddy.js:8,17"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-075",
+  "screen": "做题时的宠物",
+  "el": "回复太长：它缩小站到「继续」右边，按钮让位",
+  "kind": "版式",
+  "desc": "按钮右边让出 98",
+  "when": "",
+  "src": [
+   "proto/run/src/buddy.js:21-22",
+   "proto/run/src/run.css:54,69-70"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-076",
+  "screen": "做题时的宠物",
+  "el": "收起来的宠物不会自己出来",
+  "kind": "规则",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/buddy.js:4,9"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-077",
+  "screen": "做题时的宠物",
+  "el": "一颗心都不剩时它不来",
+  "kind": "规则",
+  "desc": "留给归零那一场",
+  "when": "",
+  "src": [
+   "proto/run/src/buddy.js:15"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-a",
+  "mini": "components/run-pet/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-078",
+  "screen": "结局",
+  "el": "先单独还给你最后写的那句话",
+  "kind": "动效",
+  "desc": "0.9 秒后当面重写一遍，停过的地方还会停；字 24～50 像素，占满一屏",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:86-96",
+   "proto/run/src/echo.css:30-33"
+  ],
+  "looks": "四种笔",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-079",
+  "screen": "结局",
+  "el": "没掷过：墨不够，最后几个字没写成",
+  "kind": "状态",
+  "desc": "写到七成四停住；短句六成二",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:37,92"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-080",
+  "screen": "结局",
+  "el": "写完自己慢慢往下滑到正文",
+  "kind": "动效",
+  "desc": "写完停 2.4 秒，滑 2.6 秒；一碰就停",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:93-96"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-081",
+  "screen": "结局",
+  "el": "往下滑，那句话跟着淡掉",
+  "kind": "动效",
+  "desc": "走三分之一的速度，400 像素内淡完",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:93"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-082",
+  "screen": "结局",
+  "el": "写的时候顶栏和宠物都不在",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:91,93",
+   "proto/run/src/echo.css:32"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-083",
+  "screen": "结局",
+  "el": "最后几行，一句一行，越走越开",
+  "kind": "版式",
+  "desc": "最后一句 27 像素",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:89-90",
+   "proto/run/src/echo.css:34-38,53"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-084",
+  "screen": "结局",
+  "el": "掷过了：收在中间",
+  "kind": "版式",
+  "desc": "居中",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.css:36"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-085",
+  "screen": "结局",
+  "el": "没掷过：越散越远",
+  "kind": "版式",
+  "desc": "每行间距多 30 像素",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.css:37,53"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-086",
+  "screen": "结局",
+  "el": "两版结局的字不一样",
+  "kind": "规则",
+  "desc": "过：原结局加一段；没过：换成有遗憾的那一版",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:77-78",
+   "proto/run/src/ends.js:1-4"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "文字由服务器选好再发",
+  "check": ""
+ },
+ {
+  "id": "L2-087",
+  "screen": "结局",
+  "el": "「收下《主题名》的纪念」",
+  "kind": "按钮",
+  "desc": "继续往下滑也能进",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:77,81",
+   "proto/run/src/echo.css:28,32"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-088",
+  "screen": "结局",
+  "el": "减弱动态：那句话直接写好，不自动滑",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:94",
+   "proto/run/src/echo.css:33"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-089",
+  "screen": "结局",
+  "el": "没写过剧情选择",
+  "kind": "状态",
+  "desc": "没有那一屏，直接是正文",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:91"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-090",
+  "screen": "结局",
+  "el": "整个结局要在 4 秒内看出赢没赢、是哪一版",
+  "kind": "规则",
+  "desc": "点一下就全出来，写的时候按钮能用",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:86-96"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "按已定 D4；网页没做「点一下全出来」以外的提前可用",
+  "check": ""
+ },
+ {
+  "id": "L2-091",
+  "screen": "纪念卡",
+  "el": "你写的那句话是主角",
+  "kind": "图",
+  "desc": "字 18～46 像素，放得下就用大的",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:104-105",
+   "proto/run/src/echo.css:41"
+  ],
+  "looks": "四种笔",
+  "pals": "同",
+  "owner": "story/M7-d",
+  "mini": "components/story-card/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-092",
+  "screen": "纪念卡",
+  "el": "没写过：用结局最后一句",
+  "kind": "字",
+  "desc": "25 像素，超过 20 字用 19",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:106",
+   "proto/run/src/echo.css:41,44"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-d",
+  "mini": "components/story-card/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-093",
+  "screen": "纪念卡",
+  "el": "三颗骰子的位置和角度由这一趟的点数定",
+  "kind": "图",
+  "desc": "差得最少的那颗最大，88 像素，别的 60",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:98-101",
+   "proto/run/src/echo.css:42,47-49"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-d",
+  "mini": "components/story-card/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-094",
+  "screen": "纪念卡",
+  "el": "过绿、没过红、幸运金",
+  "kind": "状态",
+  "desc": "金 #e9b949",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:101",
+   "proto/run/src/echo.css:55"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-d",
+  "mini": "components/story-card/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "幸运在按钮「结算」那三颗里网页漏了金色（run.js:80），小程序不要照抄",
+  "check": ""
+ },
+ {
+  "id": "L2-095",
+  "screen": "纪念卡",
+  "el": "没掷过的那颗不出现，卡片重新排",
+  "kind": "状态",
+  "desc": "一颗都没有时字放到 30 像素",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:107",
+   "proto/run/src/echo.css:44"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-d",
+  "mini": "components/story-card/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-096",
+  "screen": "纪念卡",
+  "el": "主题图在上面，往下淡出",
+  "kind": "图",
+  "desc": "高 158",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.css:40"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-d",
+  "mini": "components/story-card/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-097",
+  "screen": "纪念卡",
+  "el": "底下：主题名和结局名",
+  "kind": "字",
+  "desc": "15、13 像素",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.css:43"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-d",
+  "mini": "components/story-card/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-098",
+  "screen": "纪念卡",
+  "el": "背面有支线里写的那句",
+  "kind": "图",
+  "desc": "没做支线就没有",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:108",
+   "proto/run/src/echo.css:45"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-d",
+  "mini": "components/story-card/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-099",
+  "screen": "纪念卡",
+  "el": "分享图就是卡的正面",
+  "kind": "图",
+  "desc": "240×336，不带反光层",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:109-110",
+   "proto/run/src/echo.css:46"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-d",
+  "mini": "components/story-card/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-100",
+  "screen": "纪念卡",
+  "el": "读屏",
+  "kind": "读屏",
+  "desc": "你写的：那句话；掷出 N",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:105",
+   "proto/run/src/run.js:46"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-d",
+  "mini": "components/story-card/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-101",
+  "screen": "纪念卡",
+  "el": "结算那一屏用同一套：那句话加三颗骰子",
+  "kind": "图",
+  "desc": "300×220",
+  "when": "",
+  "src": [
+   "proto/run/src/echo.js:102-103",
+   "proto/run/src/echo.css:50"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-d",
+  "mini": "components/story-card/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "网页里 ECHO.keep 没有被调用（src 里搜过），结算现在只放三颗小骰子",
+  "check": ""
+ },
+ {
+  "id": "L2-102",
+  "screen": "声音",
+  "el": "故事、归零、反馈的声音",
+  "kind": "声音",
+  "desc": "撞、踢、碎、得星、翻纸各有声",
+  "when": "",
+  "src": [
+   "proto/run/src/ball.js:37-49",
+   "proto/run/src/feel.js:34-55"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "无",
+  "mini": "",
+  "app": "app-story / app-dice",
+  "status": "先不做",
+  "diff": "业主说先不做",
+  "check": ""
+ },
+ {
+  "id": "L2-103",
+  "screen": "样例",
+  "el": "《最后一件失物》样例主题",
+  "kind": "图",
+  "desc": "三章八站八种题两个结局",
+  "when": "",
+  "src": [
+   "proto/run/src/mock.js:1-32"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "base/M0-b",
+  "mini": "测试数据",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "文字按 themes 组的定稿",
+  "check": ""
+ },
+ {
+  "id": "L2-104",
+  "screen": "故事页（原来就有的）",
+  "el": "顶上：返回、主题名和章名",
+  "kind": "版式",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/base.html:4768"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "已有",
+  "mini": "pages/play/play-topbar.wxml",
+  "app": "app-story / app-dice",
+  "status": "做了没验",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-105",
+  "screen": "故事页（原来就有的）",
+  "el": "罗盘，点一下变雷达，再点开地图",
+  "kind": "按钮",
+  "desc": "到站前写还有几米",
+  "when": "",
+  "src": [
+   "proto/run/src/base.html:4769-4782"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "已有",
+  "mini": "pages/play/utils/flow-walk.js",
+  "app": "app-story / app-dice",
+  "status": "做了没验",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-106",
+  "screen": "故事页（原来就有的）",
+  "el": "走到第几站",
+  "kind": "字",
+  "desc": "N/总数，底下一条进度",
+  "when": "",
+  "src": [
+   "proto/run/src/base.html:4794-4795"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "已有",
+  "mini": "pages/play/index.wxml:200",
+  "app": "app-story / app-dice",
+  "status": "做了没验",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-107",
+  "screen": "故事页（原来就有的）",
+  "el": "章名和「第 N 章 · 主题名」",
+  "kind": "字",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/base.html:4842"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "已有",
+  "mini": "pages/play/index.wxml:254",
+  "app": "app-story / app-dice",
+  "status": "做了没验",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-108",
+  "screen": "故事页（原来就有的）",
+  "el": "章首：先只有章名和第一段，再把别的放出来",
+  "kind": "动效",
+  "desc": "1.1 秒，点一下就跳过",
+  "when": "",
+  "src": [
+   "proto/run/src/base.html:7989-8020"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "已有",
+  "mini": "pages/play/index.js",
+  "app": "app-story / app-dice",
+  "status": "做了没验",
+  "diff": "时长按小程序：业主 11-21 要求读得快的人不等",
+  "check": ""
+ },
+ {
+  "id": "L2-109",
+  "screen": "故事页（原来就有的）",
+  "el": "正文四种显字",
+  "kind": "动效",
+  "desc": "一段一段出来",
+  "when": "",
+  "src": [
+   "proto/run/src/base.html:7967-7986"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "已有",
+  "mini": "pages/play/utils/reading-motion.js",
+  "app": "app-story / app-dice",
+  "status": "做了没验",
+  "diff": "时长按小程序",
+  "check": ""
+ },
+ {
+  "id": "L2-110",
+  "screen": "故事页（原来就有的）",
+  "el": "图片点开看大图",
+  "kind": "手势",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/base.html:4911-4918"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "已有",
+  "mini": "pages/play/index.wxml:260",
+  "app": "app-story / app-dice",
+  "status": "做了没验",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L2-111",
+  "screen": "故事页（原来就有的）",
+  "el": "旁白开着时，念到哪页面跟到哪",
+  "kind": "动效",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/base.html:8287-8293"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "已有",
+  "mini": "pages/play/utils/flow-walk.js",
+  "app": "app-story / app-dice",
+  "status": "做了没验",
+  "diff": "声音开关按已定：一个「音频」",
+  "check": ""
+ },
+ {
+  "id": "L2-112",
+  "screen": "故事页（原来就有的）",
+  "el": "左右滑：故事和宠物互换",
+  "kind": "手势",
+  "desc": "滑过 70 像素",
+  "when": "",
+  "src": [
+   "proto/run/src/base.html:4870-4872"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "pet/M4-c",
+  "mini": "pages/play/",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "小程序现在没有宠物那一面",
+  "check": ""
+ },
+ {
+  "id": "L2-113",
+  "screen": "故事页（原来就有的）",
+  "el": "边上的年份条",
+  "kind": "图",
+  "desc": "2026 到故事年份",
+  "when": "",
+  "src": [
+   "proto/run/src/base.html:1174,4862"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "—",
+  "mini": "—",
+  "app": "app-story / app-dice",
+  "status": "网页已去掉",
+  "diff": "总负责 12-23 查过：base.html:1174 已隐藏，不做",
+  "check": ""
+ },
+ {
+  "id": "L2-114",
+  "screen": "故事页（原来就有的）",
+  "el": "纸本的红印，每走一站多一个",
+  "kind": "图",
+  "desc": "位置照网页，不挤到顶栏和正文",
+  "when": "",
+  "src": [
+   "proto/run/src/base.html:4864,4906",
+   "proto/run/src/stage.css:18"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story",
+  "mini": "故事页",
+  "app": "app-story / app-dice",
+  "status": "没做",
+  "diff": "12-23 总负责定：要做，已派 story 和 app-story",
+  "check": ""
+ },
+ {
+  "id": "L2-115",
+  "screen": "故事页（原来就有的）",
+  "el": "末世的灯",
+  "kind": "图",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/base.html:2309,4865"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "—",
+  "mini": "—",
+  "app": "app-story / app-dice",
+  "status": "网页已去掉",
+  "diff": "base.html:2309 已隐藏，业主第三轮截图说多余，不做",
+  "check": ""
+ },
+ {
+  "id": "L2-116",
+  "screen": "故事页（原来就有的）",
+  "el": "章首：本章要走 N 站 · 约 M 分钟，下面一列站名",
+  "kind": "版式",
+  "desc": "当前那一站是实色圆",
+  "when": "",
+  "src": [
+   "proto/run/src/base.html:4920-4924"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "已有",
+  "mini": "pages/play/index.wxml:255",
+  "app": "app-story / app-dice",
+  "status": "做了没验",
+  "diff": "",
+  "check": ""
+ }
+]

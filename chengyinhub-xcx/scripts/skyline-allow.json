@@ -353,14 +353,14 @@
         "pages/play/components/list-sheet/index.wxss:.ls--survival .ls-go {",
         "pages/play/components/look-transition/index.wxss:.lt__band {",
         "pages/play/components/look-transition/index.wxss:.lt__bolt {",
-        "pages/play/components/route-fly/index.wxss:.m3start__i {",
-        "pages/play/components/route-fly/index.wxss:.m3pin {",
-        "pages/play/components/route-fly/index.wxss:.m3me {",
-        "pages/play/components/route-fly/index.wxss:.look-stardust .op2__pop {",
-        "pages/play/components/route-fly/index.wxss:.look-stardust .op2__go {",
-        "pages/play/components/route-fly/index.wxss:.look-survival .op2__pop {",
-        "pages/play/components/route-fly/index.wxss:.look-survival.pal-white .op2__pop {",
-        "pages/play/components/route-fly/index.wxss:.look-cyber .op2__pop {",
+        "pages/playkit/components/route-fly/index.wxss:.m3start__i {",
+        "pages/playkit/components/route-fly/index.wxss:.m3pin {",
+        "pages/playkit/components/route-fly/index.wxss:.m3me {",
+        "pages/playkit/components/route-fly/index.wxss:.look-stardust .op2__pop {",
+        "pages/playkit/components/route-fly/index.wxss:.look-stardust .op2__go {",
+        "pages/playkit/components/route-fly/index.wxss:.look-survival .op2__pop {",
+        "pages/playkit/components/route-fly/index.wxss:.look-survival.pal-white .op2__pop {",
+        "pages/playkit/components/route-fly/index.wxss:.look-cyber .op2__pop {",
         "pages/play/components/story-sheet/index.wxss:.sts--look .sts__panel--stardust {",
         "pages/play/components/story-sheet/index.wxss:box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-a",
         "pages/play/components/story-sheet/index.wxss:.sts--look .sts__panel--cyber {",
@@ -373,8 +373,8 @@
       "at": [
         "pages/play/components/advanced-game/index.wxss:.ag--stardust {",
         "pages/play/components/advanced-game/index.wxss:.ag--survival {",
-        "pages/play/components/route-fly/index.wxss:.look-stardust .op2__pop {",
-        "pages/play/components/route-fly/index.wxss:.look-survival .op2__pop {",
+        "pages/playkit/components/route-fly/index.wxss:.look-stardust .op2__pop {",
+        "pages/playkit/components/route-fly/index.wxss:.look-survival .op2__pop {",
         "pages/play/components/story-sheet/index.wxss:.sts--look .sts__panel--stardust {",
         "pages/play/components/story-sheet/index.wxss:-webkit-backdrop-filter: blur(42rpx) saturate(1.5); backdrop-filter: blur(42rpx) saturate(1.5);"
       ]
@@ -383,16 +383,16 @@
       "what": "filter: drop-shadow",
       "evidence": "sky-b 2026-12-21:单个 drop-shadow,DevTools Skyline 与 WebView 同画(sky-b styles 第 9 格);真机再看",
       "at": [
-        "pages/play/components/route-fly/index.wxss:.m3flag__svg {"
+        "pages/playkit/components/route-fly/index.wxss:.m3flag__svg {"
       ]
     },
     {
       "what": "多张背景图",
       "evidence": "sky-b 2026-12-21:DevTools Skyline 多层背景只画最后一层(sky-d-1220-gradient-stops-*),或整条不画(sky-b styles 第 11 格)。这几处两种结果都只少装饰:末世雨点 / 白调光斑在 ::before 上,少了只是少几颗雨点或一处光斑,卡面底色在元素本身;转场「调频」少扫描纹,底色由 .lt__panel 基础规则 background: var(--g) 兜住(整条不画时回落到它,只画末层时末层就是 var(--g)),淡入淡出照旧。WebView 不变",
       "at": [
-        "pages/play/components/route-fly/index.wxss:.look-survival .op2__pop::before {",
-        "pages/play/components/route-fly/index.wxss:.look-survival.pal-blue .op2__pop::before {",
-        "pages/play/components/route-fly/index.wxss:.look-survival.pal-white .op2__pop::before {",
+        "pages/playkit/components/route-fly/index.wxss:.look-survival .op2__pop::before {",
+        "pages/playkit/components/route-fly/index.wxss:.look-survival.pal-blue .op2__pop::before {",
+        "pages/playkit/components/route-fly/index.wxss:.look-survival.pal-white .op2__pop::before {",
         "pages/play/components/look-transition/index.wxss:.lt--static .lt__panel {"
       ]
     },
@@ -400,7 +400,7 @@
       "what": "video(基本支持)",
       "evidence": "官方组件表 video「基本支持」(skyline/component.html),开发者工具不能调;路线飞越短片 binderror=onVErr 出错即收起改走静态飞越,真机再看",
       "at": [
-        "pages/play/components/route-fly/index.wxml:<video id=\"flyVideo\""
+        "pages/playkit/components/route-fly/index.wxml:<video id=\"flyVideo\""
       ]
     },
     {

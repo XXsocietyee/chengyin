@@ -146,7 +146,7 @@ function methods() {
       }
       if (origin === 'sheet') { if (this.data.sheet && this.data.sheet.node) this.startGame(); return; }
       const node = (this.data.nodes || []).find((n) => String(n.nodeId) === String(ds.nodeid));
-      if (!node) return;
+      if (!node) return; if (this._quizAsk) this._quizAsk(node.nodeId); if (this._quizSeen && this._quizSeen(node.nodeId)) { this.startStoryGame(e); return; }
       const entry = (this.data.chapterParas || []).find((p) => p.kind === 'game' && String(p.nodeId) === String(node.nodeId));
       if (this.data.carol || (entry && entry.sheet)) return this.openSheet(node);   // r17-L03:flow_dead_end 兜底站卡同走到站半屏   // 12-21 热修:圣诞树站卡(有坐标)点卡 / 我已到达 = 地图同一张到站半屏(300–500m + 我已到达照旧);startStoryGame 对有坐标的站直接 return
       if (!entry || !this._isStoryGame(node) || node.done || /拍/.test(kitTypeLabel(node))) { this.startStoryGame(e); return; }   // camera-r7b:拍照站不弹开始卡

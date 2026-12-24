@@ -8,7 +8,7 @@
     <view wx:for="{{marks}}" wx:key="id" class="rm__mark {{item.cls}}" style="{{item.st}}"/>
     <view wx:if="{{dial}}" class="rm__dial {{dial.hot ? 'is-hot' : ''}} {{dial.last ? 'is-' + dial.last : ''}}" style="{{dial.st}}"><view class="rm__goal"/></view>
     <block wx:if="{{ping}}"><view wx:for="{{[ping]}}" wx:key="n" class="rm__ping" style="{{item.st}}"/></block>
-    <block wx:if="{{hint}}"><view wx:for="{{hint.at}}" wx:key="index" class="rm__cue is-{{hint.kind}} {{hint.still ? 'is-still' : ''}}" style="{{item}}"><image class="rm__img" src="{{cue[hint.kind]}}"/></view></block>
+    <block wx:if="{{hint}}"><view wx:for="{{hint.at}}" wx:key="i" class="rm__cue is-{{hint.kind}} {{hint.still ? 'is-still' : ''}}" style="{{item.st}}"><image class="rm__img" src="{{cue[hint.kind]}}"/></view></block>
   </view>
   <view wx:if="{{finder}}" class="rm__finder"/>
   <view wx:if="{{held && held.st}}" class="rm__held {{demo === 'held' ? 'is-demo' : ''}}" style="{{held.st}}" hover-class="is-press" hover-stay-time="80" catchtap="tapHeld" aria-role="button" aria-label="收下"><image class="rm__heldcue" src="{{cue.tap}}"/></view>
@@ -32,10 +32,10 @@
   </view>
 
   <view wx:if="{{face === 'play'}}" class="rm__foot is-play">
-    <view wx:if="{{prog}}" class="rm__pips" aria-role="status" aria-live="polite" aria-label="{{(prog.on || 0) + ' / ' + (prog.of || 0) + (prog.him >= 0 ? '，' + (name || '') + ' ' + prog.him : '')}}"><view class="rm__dots"><view wx:for="{{prog.dots}}" wx:key="*this" class="rm__pip {{item < prog.on ? 'is-on' : ''}} {{item === prog.need - 1 && prog.need < prog.of ? 'is-need' : ''}}"/></view><view wx:if="{{prog.him >= 0}}" class="rm__dots is-him"><view wx:for="{{prog.dots}}" wx:key="*this" class="rm__pip {{item < prog.him ? 'is-on' : ''}}"/></view></view>
+    <view wx:if="{{prog}}" class="rm__pips" aria-role="status" aria-live="polite" aria-label="{{(prog.on || 0) + ' / ' + (prog.of || 0) + (prog.him >= 0 ? '，' + (name || '') + ' ' + prog.him : '')}}"><view class="rm__dots"><view wx:for="{{prog.dots}}" wx:key="i" class="rm__pip {{item.i < prog.on ? 'is-on' : ''}} {{item.i === prog.need - 1 && prog.need < prog.of ? 'is-need' : ''}}"/></view><view wx:if="{{prog.him >= 0}}" class="rm__dots is-him"><view wx:for="{{prog.dots}}" wx:key="i" class="rm__pip {{item.i < prog.him ? 'is-on' : ''}}"/></view></view>
     <view wx:if="{{bar !== null}}" class="rm__bar"><view class="rm__fill" style="transform:scaleX({{bar}})"/></view>
     <scroll-view wx:if="{{log.length}}" class="rm__log" scroll-y enhanced show-scrollbar="{{false}}" type="list" aria-live="polite" scroll-into-view="m{{log.length - 1}}"><view wx:for="{{log}}" wx:key="id" id="m{{item.id}}" class="rm__msg {{item.me ? 'is-me' : ''}}">{{item.t || ''}}</view><view wx:if="{{dots}}" class="rm__msg rm__wait"><view class="rm__d"/><view class="rm__d d2"/><view class="rm__d d3"/></view></scroll-view>
-    <view wx:for="{{options}}" wx:key="index" class="rm__opt {{pick && index === 0 ? 'is-hint' : ''}}" hover-class="rm-press" hover-stay-time="80" data-i="{{index}}" bindtap="tapOption" aria-role="button">{{item || ''}}</view>
+    <view wx:for="{{options}}" wx:key="i" class="rm__opt {{pick && index === 0 ? 'is-hint' : ''}}" hover-class="rm-press" hover-stay-time="80" data-i="{{index}}" bindtap="tapOption" aria-role="button">{{item.t || ''}}</view>
     <view wx:if="{{btn && btn.hold}}" class="rm__btn {{btn.cls}}" hover-class="rm-press" hover-stay-time="80" aria-role="button" catchtouchstart="holdOn" catchtouchend="holdOff" catchtouchcancel="holdOff">{{btn.text || ''}}</view>
     <view wx:elif="{{btn}}" class="rm__btn {{btn.cls}}" hover-class="rm-press" hover-stay-time="80" aria-role="button" bindtap="tapBtn">{{btn.text || ''}}</view>
   </view>

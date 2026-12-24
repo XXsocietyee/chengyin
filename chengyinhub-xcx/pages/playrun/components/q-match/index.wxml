@@ -1,0 +1,7 @@
+<view wx:if="{{show && data}}" class="qm">
+  <canvas wx:if="{{gl}}" type="webgl" class="qm__cv qm__cv--gl" style="{{cv}}" />
+  <canvas wx:else type="2d" class="qm__cv qm__cv--2d" style="{{cv}}" />
+  <view class="qm__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />
+  <view wx:for="{{keys}}" wx:key="id" class="qm__key {{reader ? 'is-reader' : ''}}" style="{{item.box}}" data-left="{{item.left}}" data-i="{{item.i}}" bindtap="onKey" aria-role="button" aria-label="{{item.name}}" />
+  <view class="qm__live" aria-live="polite">{{live}}</view>
+</view>

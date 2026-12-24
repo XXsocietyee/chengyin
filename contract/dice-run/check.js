@@ -19,6 +19,7 @@ C.flows.forEach(c => t('流程 ' + c.id, () => {
     assert.equal(code, s.error || '', at + '：错误码得到「' + code + '」，应是「' + (s.error || '') + '」')
     if (s.error || s.same) assert.equal(JSON.stringify(r), before, at + '：不该改变任何东西')
     if (s.want) sub(R.view(r), s.want, at)
+    for (const k in s.none || {}) s.none[k].forEach(f => assert.ok(!(f in R.view(r)[k]), at + '：' + k + ' 里不该有 ' + f))
   })
   assert.equal(q.length, 0, '还剩骰子没掷，次数不对')
 }))

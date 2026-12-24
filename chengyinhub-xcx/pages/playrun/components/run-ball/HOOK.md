@@ -10,6 +10,7 @@
 - `geo.pet`：`run-pet` 的 `box()` 原样给，晚一点到也行。气泡自己画，跟着宠物的头顶走，不用再接 `say`；球从气泡后面过，不会停在底下。
 - `act`：`heal {what:'hp'|'sta'|'all', seq}`；没等到时 `refresh {}`。没成就叫 `fail()`，球回到中间等人点；不叫 8 秒后自己来。
 - `cue`：`pet` 的 `act hop`；`page.quiet(true|false)` 让正文、题目的字先退下去、再回来。
+  `page.shake({ms, x, y, at})`：撞上一下发一次，球这层自己已经在抖，后面的字、页面和宠物跟着抖同一下：第几格挪 `at × (x, y)` 像素，匀速走完 `ms`。减弱动态不发。
 - `feel`：`wall hit heal kick gain press`。`done {what, stat}`：`stat` 是服务器最后给的数。
-- **宠物站位还差一点**：网页这一场宠物 160 宽、没有收起按钮，`corner` 是 135 宽、带按钮。要 `run-pet` 给一个这样的站位，`run-ball` 不用改。
+- **宠物站位**：网页这一场宠物 160 宽、没有收起按钮。`run-pet` 的 `mode="ball"` 和总控、故事页怎么接，补丁在 `docs/delivery/dice-run/status/r5-ball.patch`。
 - 一块画布，z-index 45，比 `run-pet` 高。感应自己开自己关；没有感应、玩家拒绝，用手指按住晃或点都能玩完。

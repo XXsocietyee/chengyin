@@ -41,10 +41,18 @@ public final class DiceRunJudge {
 
         /** 这一站(0 是支线)的答案,rules.js 里 answer 的样子;没有这种题抛 DR_BAD_REQUEST。text 是玩家写的,只有选字用。 */
         JsonNode answer(ObjectNode run, int stop, String kind, String text);
+
+        /** 判错以后作者写的那句,和整份交错时一样;没写是空串。{pet} 还没换。 */
+        String wrong(ObjectNode run, int stop, String kind, String text);
     }
 
-    /** 从这一局冻住的快照取答案。站号按 run.order 换成站。 */
-    public static Answers frozen(String configSnapshotJson, Road road, boolean hint) {
+    /** 一站的题判错时回哪一句:和整份交错同一套规则,由答题那边给。 */
+    public interface WrongReply {
+        String of(JsonNode block, String kit, String text);
+    }
+
+    /** 从这一局冻住的快照取答案。站号按 run.order 换成站。snapshot 只读,整局共用一份。 */
+    public static Answers frozen(JsonNode snapshot, Road road, boolean hint, WrongReply reply) {
         return new Answers() {
             @Override public Road road() { return road; }
 
@@ -52,14 +60,19 @@ public final class DiceRunJudge {
 
             @Override public JsonNode answer(ObjectNode run, int stop, String kind, String text) {
                 try {
-                    JsonNode snapshot = JSON.readTree(configSnapshotJson);
                     JsonNode answer = stop == 0 ? sideAnswer(snapshot, kind, text)
                             : stationAnswer(snapshot, run.path("order").path(stop - 1).asLong(), kind, text);
                     if (answer != null) return answer;
-                } catch (com.fasterxml.jackson.core.JsonProcessingException | IllegalArgumentException | IllegalStateException unusable) {
-                    // 快照或题的配置坏了。原因里可能带着题的内容,不往外说
+                } catch (IllegalArgumentException | IllegalStateException unusable) {
+                    // 题的配置坏了。原因里可能带着题的内容,不往外说
                 }
                 throw badRequest();
+            }
+
+            @Override public String wrong(ObjectNode run, int stop, String kind, String text) {
+                if (stop == 0) return sideQuestion(snapshot).path("no").asText("");
+                JsonNode block = stationBlock(snapshot, run.path("order").path(stop - 1).asLong());
+                return reply.of(block, kit(block, kind), text);
             }
         };
     }
@@ -68,8 +81,11 @@ public final class DiceRunJudge {
 
     private static JsonNode stationAnswer(JsonNode snapshot, long nodeId, String kind, String text) {
         if (nodeId <= 0) return null;
-        JsonNode block = NodeJourneySnapshot.nodeContentSource(snapshot, nodeId).path("nodeConfigs").path(String.valueOf(nodeId));
-        return blockAnswer(block, kind, text);
+        return blockAnswer(stationBlock(snapshot, nodeId), kind, text);
+    }
+
+    private static JsonNode stationBlock(JsonNode snapshot, long nodeId) {
+        return NodeJourneySnapshot.nodeContentSource(snapshot, nodeId).path("nodeConfigs").path(String.valueOf(nodeId));
     }
 
     private static JsonNode blockAnswer(JsonNode block, String kind, String text) {
@@ -102,17 +118,14 @@ public final class DiceRunJudge {
         return null;
     }
 
+    private static JsonNode sideQuestion(JsonNode snapshot) {
+        JsonNode rules = snapshot.path(NodeJourneySnapshot.JOURNEY_RULES_KEY);
+        return (rules.isTextual() ? DiceRunRules.tree(rules.asText()) : rules).path("diceRun").path("side").path("question");
+    }
+
     /** 支线的题只有一个玩法段,可以没写 enabled。 */
     private static JsonNode sideAnswer(JsonNode snapshot, String kind, String text) {
-        JsonNode rules = snapshot.path(NodeJourneySnapshot.JOURNEY_RULES_KEY);
-        if (rules.isTextual()) {
-            try {
-                rules = JSON.readTree(rules.asText());
-            } catch (com.fasterxml.jackson.core.JsonProcessingException unusable) {
-                return null;
-            }
-        }
-        JsonNode question = rules.path("diceRun").path("side").path("question");
+        JsonNode question = sideQuestion(snapshot);
         String kit = question.path("kit").asText();
         if (!kits(kind).contains(kit) || !question.path("config").isObject()) return null;
         ObjectNode section = question.get("config").deepCopy();
@@ -257,6 +270,14 @@ public final class DiceRunJudge {
         return payload.has("order") ? ORDER : null;
     }
 
+    /** 下发的那一份:分类只说做完了几类,不说是哪几类;空的一类也算做完,手机靠它接着往下做。 */
+    static ObjectNode shown(JsonNode done) {
+        ObjectNode out = done.deepCopy();
+        JsonNode cats = out.remove("cats");
+        if (cats != null) out.put("rounds", cats.size());
+        return out;
+    }
+
     static ObjectNode nothingDone(String kind) {
         ObjectNode done = NODES.objectNode();
         switch (kind) {
@@ -331,7 +352,11 @@ public final class DiceRunJudge {
         for (String id : in) placement.put(id, cat);
         finished.put(cat, 1);
         v.solved = round == cats.size() - 2;
-        if (v.solved) for (String id : rows) if (!placement.has(id)) placement.put(id, cats.get(round + 1).asText());
+        if (v.solved) {
+            String last = cats.get(round + 1).asText();
+            for (String id : rows) if (!placement.has(id)) placement.put(id, last);
+            finished.put(last, 1);
+        }
         return v;
     }
 

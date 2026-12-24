@@ -7,7 +7,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '../..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
-const RF = require('../../pages/play/utils/route-fly.js');
+const RF = require('../helpers/route-fly.js');
 
 function fakeCanvas() {
   const calls = [];
@@ -36,8 +36,8 @@ function mountFly(props) {
   let def;
   global.Component = (d) => { def = d; };
   global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), nextTick: (f) => f(), vibrateShort() {}, createOffscreenCanvas: () => fakeCanvas() };
-  delete require.cache[require.resolve('../../pages/play/components/route-fly/index.js')];
-  require('../../pages/play/components/route-fly/index.js');
+  delete require.cache[require.resolve('../../pages/playkit/components/route-fly/index.js')];
+  require('../../pages/playkit/components/route-fly/index.js');
   const inst = {
     data: Object.assign({}, def.data, { layout: LAYOUT, img: '', kind: 'dark', glow: '#5AB8FF', me: '我', card: { city: '上海', name: '旧物罢工', stats: [], chs: [] }, look: 'cyber', pal: 'default', reducedMotion: false }, props),
     setData(o, cb) { Object.assign(this.data, o); if (cb) cb(); },
@@ -69,14 +69,14 @@ test('飞越:没底图也有画面;黑幕退完由类收尾;一帧出错也撤�
 });
 
 test('街区按需从 playkit 分包异步载入,不进 pages/play', () => {
-  assert.match(read('pages/play/components/route-fly/index.js'), /require\.async\('\.\.\/\.\.\/\.\.\/playkit\/utils\/fly-street\.js'\)/);
+  assert.match(read('pages/playkit/components/route-fly/index.js'), /require\.async\('\.\.\/\.\.\/utils\/fly-street\.js'\)/);
 });
 
 test('模板与样式:黑幕 off 类、卡片缺省落在定格态', () => {
-  const wxml = read('pages/play/components/route-fly/index.wxml');
+  const wxml = read('pages/playkit/components/route-fly/index.wxml');
   assert.match(wxml, /class="op2__black \{\{blackOff \? 'off' : ''\}\}"/);
   assert.match(wxml, /<image class="m3__img" src="\{\{src\}\}"[^>]*binderror="onImgErr"/);
-  const wxss = read('pages/play/components/route-fly/index.wxss');
+  const wxss = read('pages/playkit/components/route-fly/index.wxss');
   assert.match(wxss, /\.op2__black\.off \{ opacity:0; \}/);
   assert.match(wxss, /opacity:var\(--co, 1\); transform:translateY\(var\(--cy, 0px\)\) scale\(var\(--cs, 1\)\)/);
 });

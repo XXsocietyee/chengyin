@@ -80,8 +80,8 @@ test('减弱动态：点几下和撞几下一样多，feel 照发；不点也走
   const y = full({ reduced: true }); assert.equal(y.g.phase, 'wait')
 })
 test('一开场球自己先撞一下示范（掉下来就撞上了的，那一下就算）；五秒没动再来一次；一直在动就不示范；不止一套计时', () => {
-  const mk = (stir, from) => { const at = [], g = createGame({ job: F.job({ ...RUN.max }), lay: layout(390, 844, 2, F.job(RUN.max), { from }), seed: 4, emit() {} }), d = g.sim.demo; g.sim.demo = () => { at.push(g.now); d() }; for (let i = 0; i < 1000 && g.phase === 'play'; i++) { if (stir && i % 20 === 0) g.sim.push(i % 40 ? 300 : -300, -200); g.tick(20) } return at }
-  const y = mk(false, { x: 20, y: 816 }); assert.ok(y[0] >= 1000 && y[0] < 1300, '没撞上，马上示范 ' + y[0]); const x = mk(); assert.ok(x[0] >= 6000 && x[0] < 8000, '撞上过，五秒后再来 ' + x[0]); assert.ok(x.length >= 3); x.slice(1).forEach((t, i) => assert.ok(t - x[i] >= 5000 && t - x[i] < 7000, t - x[i]))
+  const mk = (stir, from) => { const at = [], g = createGame({ job: F.job({ ...RUN.max }), lay: layout(390, 844, 2, F.job(RUN.max), { from }), seed: 4, emit() {} }), d = g.sim.demo; g.sim.demo = () => { const ok = d(); if (ok) at.push(g.now); return ok }; for (let i = 0; i < 1000 && g.phase === 'play'; i++) { if (stir && i % 20 === 0) g.sim.push(i % 40 ? 300 : -300, -200); g.tick(20) } return at }
+  const y = mk(false, { x: 20, y: 816 }); assert.ok(y[0] >= 1000 && y[0] < 2700, '没撞上，马上示范；正被宠物踢着就等 1.5 秒 ' + y[0]); const x = mk(); assert.ok(x[0] >= 6000 && x[0] < 8000, '撞上过，五秒后再来 ' + x[0]); assert.ok(x.length >= 3); x.slice(1).forEach((t, i) => assert.ok(t - x[i] >= 5000 && t - x[i] < 8600, t - x[i]))   // 正被踢着就晚一点，最多晚一两秒，不会整次丢掉
   assert.ok(mk(true).length <= 1)
 })
 test('球从 from 掉下来；没给就照原型从上边偏右；给到外面去也留在场地里，不瞬移', () => {
@@ -122,4 +122,9 @@ test('一直在晃也不会绕着走撞不到：6 秒没撞到空着的，球自
     const job = F.job(runs[i % 4]), z = SIZE[(i >> 2) % 4], g = createGame({ job, lay: layout(z[0], z[1], 3, job), seed: i + 1, emit() {} })
     let t = 0, last = 0, n = 0; while (g.phase === 'play') { t += 18; g.tilt(tiltOf(tilt(t, i))); g.tick(18); const m = g.sim.T.reduce((a, q) => a + q.n, 0); if (m !== n) { n = m; last = t } assert.ok(t - last < 10000, how + ' 第 ' + i + ' 局 ' + t) }
   }
+})
+
+test('黄色在浅底上有深色外框，红心和深底没有', () => {
+  const { tone } = require('../engine/tone.js'), p = tone('paper', 'yellow'), d = tone('stardust', 'default')
+  assert.equal(p.rim.sta, p.ink); assert.equal(p.rim.hp, ''); assert.deepEqual(d.rim, { hp: '', sta: '' })
 })

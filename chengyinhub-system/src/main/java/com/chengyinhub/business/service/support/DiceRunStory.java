@@ -210,10 +210,12 @@ public final class DiceRunStory {
 
     /** 玩家选过的那句,和选完以后已经给他看过的正文。没走到的分支不在里面。支线的 stop 是 0。 */
     public static ArrayNode echo(String configSnapshotJson, ObjectNode run) {
+        return run.path("picks").isEmpty() ? JSON.createArrayNode() : echo(read(configSnapshotJson), run);
+    }
+
+    static ArrayNode echo(JsonNode snapshot, ObjectNode run) {
         ArrayNode out = JSON.createArrayNode();
-        if (run.path("picks").isEmpty()) return out;
-        JsonNode snapshot = read(configSnapshotJson);
-        for (JsonNode pick : run.get("picks")) {
+        for (JsonNode pick : run.path("picks")) {
             int stop = pick.path("stop").asInt();
             JsonNode section = question(snapshot, run, stop, "qa".equals(pick.path("step").asText()) ? "qa" : "branch");
             JsonNode options = "qa".equals(pick.path("step").asText()) ? section.path("options")
@@ -232,6 +234,10 @@ public final class DiceRunStory {
 
     /** 排序题答对以后拼出来的大词。没答对的、跳过的不下发。 */
     public static ArrayNode words(String configSnapshotJson, ObjectNode run) {
+        return words(read(configSnapshotJson), run);
+    }
+
+    static ArrayNode words(JsonNode snapshot, ObjectNode run) {
         Set<Integer> right = new HashSet<Integer>();
         for (JsonNode one : run.path("judges")) if ("order".equals(one.path("kind").asText()) && "solved".equals(one.path("result").asText())) right.add(one.path("stop").asInt());
         for (Map.Entry<String, JsonNode> one : run.path("given").properties()) if ("order".equals(one.getValue().path("kind").asText())) right.add(Integer.valueOf(one.getKey()));
@@ -239,7 +245,6 @@ public final class DiceRunStory {
         if (run.path("side").path("done").asBoolean(false)) right.add(0);
         ArrayNode out = JSON.createArrayNode();
         if (right.isEmpty()) return out;
-        JsonNode snapshot = read(configSnapshotJson);
         for (int stop = 0; stop <= run.path("order").size(); stop++) {
             String word = right.contains(stop) ? DiceRunRules.word(question(snapshot, run, stop, "sort")) : null;
             if (word != null) out.addObject().put("stop", stop).put("text", word);
