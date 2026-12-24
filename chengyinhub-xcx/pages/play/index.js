@@ -8811,7 +8811,7 @@ Page({
     this.setData({ 'playKit.show': false });
     if (this.data.chapterFull && this.data.advancedPlay.node) {
       if (this.data.playKit.readyForBase) this.continueStoryGame();
-      else this.setData({ advancedPlay: { show: false, node: null }, playKit: { show: false, kit: null } });
+      else if (!this._quizWaits()) this.setData({ advancedPlay: { show: false, node: null }, playKit: { show: false, kit: null } });
       if (!still) this.openChapterFull();
     }
   },
