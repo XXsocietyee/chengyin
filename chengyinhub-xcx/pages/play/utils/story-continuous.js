@@ -42,7 +42,7 @@ function chapterItems(card, nodes, vars, mine, bk, after) {
     const b = blocks[i]
     // 条件正文:这里的章节卡来自 /api/play/nodes,服务端已按本局标签筛过(没满足的根本不下发),留下的就是本局该读的(幽灵提前的幽灵句);
     // 形状不对的条件(不是 HAS_TAG)仍然不猜
-    if (!b || (b.when && !(b.when.op === 'HAS_TAG' && b.when.value))) continue
+    if (!b || (b.when && !after && !(b.when.op === 'HAS_TAG' && b.when.value))) continue
     if (b.type === 'node') {
       const n = list.find((x) => sameId(x.nodeId, b.nodeId))
       if (!n || !n.done) break
@@ -52,6 +52,7 @@ function chapterItems(card, nodes, vars, mine, bk, after) {
       for (let k = from; k < items.length; k += 1) items[k].say = true
       if (n.story) text(n.story)
     } else if (b.type === 'text' || b.type === 'line') text(b.content, b.who ? String(b.who) : '', b.key)
+    else if (after && (b.type === 'voice' || b.type === 'thought')) items.push({ kind: b.type, src: b, who: b.who, text: applyStoryVars(b.content || '', vars) })   // 掷骰：playrun/story/voice.js 接着摆
     else if (b.type === 'reveal' || b.type === 'voice') text(b.content, String(b.who || ''))
     else if ((b.type === 'image') && b.url) items.push({ kind: 'image', url: String(b.url), altText: String(b.altText || '') })
     else if (b.type === 'gallery' || b.type === 'dream') (b.images || []).filter((im) => im && im.url).forEach((im) => items.push({ kind: 'image', url: String(im.url), altText: '' }))

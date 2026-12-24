@@ -140,7 +140,7 @@ function methods(req, tools) {
     clearTimeout(this._diceTryT); this._diceTrying = false; this._diceHush()
     try {
       this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }), kit.bag(kit.panelItems, tools))
-      kit.reading.into(this)
+      kit.reading.into(this); kit.voice.into(this, storyResume)
       this._diceLook = kit.createLook({ world, page: this })   // 后面的底图、正文两头、倒下立起时跟着动的
       this._diceLook.laid(); if (this._sky) this._diceSet({ ico: kit.icons(LC.colorsFor(this._look), /look--paper.*look-palette--default/.test(this.data.lookClass)) })
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
@@ -267,7 +267,7 @@ function methods(req, tools) {
       home: (said, cb) => this._sideHome(said, cb),
       sideFrom: (cb) => this._sideFrom(cb), asks: () => this._diceKit.asksOf(this.data.nodes), walked: () => this._wayOver(),
       still: () => !!this.data.reducedMotion, hud: () => this._quizHud(),
-      tilt: () => this._tiltStart(),
+      tilt: () => this._tiltStart(), heard: (p) => this._voiceHeard(p),
       way: (wait) => this._way(wait), next: (from) => this._wayGo(from), miss: (run) => this._wayMiss(run), tellMiss: (name) => this._wayTell(name),   // playrun/story/way.js
       off: () => this._diceOff(),
       share: (path) => { if (wx.showShareImageMenu) wx.showShareImageMenu({ path, fail: () => {} }); else wx.previewImage({ urls: [path] }) },

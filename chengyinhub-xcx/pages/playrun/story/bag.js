@@ -6,7 +6,7 @@ function methods(panel, { toast }) {
     _bagLive(run) {
       this._applyBagRun(run, panel);
       const { clueDrawer, evidence, nodes, themeBag } = this.data;
-      if (!this._bagRun) { if (clueDrawer.show) this.openClueDrawer(); } else if (clueDrawer.show) this.setData({ 'clueDrawer.rows': panel.clueRows(run, nodes, themeBag.clues) });
+      if (!this._bagRun) { if (clueDrawer.show) this.openClueDrawer(); } else if (clueDrawer.show) this.setData({ 'clueDrawer.rows': panel.clueRows(run, nodes, this._voiceWith ? this._voiceWith(themeBag.clues) : themeBag.clues) });
       if (evidence.show) this.openEvidenceCards();
     },
     /** 站点数据变了，照手里这一份重排 */

@@ -1,0 +1,58 @@
+/* 正文里的声音。左边、字号、行高和故事页正文（.chfull.is-proto .chfull__para）一致；颜色取故事页根上的 --lk-*。
+   外面 .chfull__para--wide 已经让了 40rpx，加 18 和正文一样是 58。整句一开始就占好高度，出字不改高矮。 */
+.sv { position: relative; display: flex; flex-direction: row; align-items: flex-start; margin: 0 18rpx; --sv-c: var(--lk-a); --sv-lh: 59rpx; } /* ds-ok 同正文 */
+.sv__who { flex: none; margin-right: 18rpx; font-size: 24rpx; line-height: var(--sv-lh); color: var(--lk-mute); } /* ds-ok 比正文小一档 */
+.sv__row { flex: 1; min-width: 0; display: flex; flex-direction: row; flex-wrap: wrap; }
+.sv__c { flex: none; max-width: 100%; }
+.sv__c--gap { margin-right: 10rpx; }
+.sv__t { display: block; font-size: 31rpx; line-height: var(--sv-lh); color: var(--sv-c); word-break: break-all; } /* ds-ok 同正文 */
+.sv__mark { display: none; }
+.is-wait { opacity: 0; }
+
+/* 星尘：从左到右亮起来，底下一道光往右淡掉 */
+.sv--stardust .sv__who { letter-spacing: 4rpx; }
+.sv--stardust .sv__t { letter-spacing: 3rpx; font-weight: 300; }
+.sv--stardust .sv__mark { display: block; position: absolute; left: 0; right: 0; bottom: -2rpx; height: 2rpx; background: linear-gradient(90deg, rgba(var(--lk-a-rgb), .55), rgba(var(--lk-a-rgb), 0)); } /* ds-ok 光 */
+.sv--stardust.is-wait .sv__t { opacity: .06; }
+.sv--stardust.is-on .sv__t { opacity: 1; transition: opacity .26s ease-out; }
+
+/* 纸本：铅笔斜着写在行边，左边一道铅笔线 */
+.sv--paper { --sv-c: var(--lk-mute); --sv-lh: 68rpx; } /* ds-ok 纸本 */
+.sv--paper .sv__who, .sv--paper .sv__t { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; font-style: italic; } /* ds-ok 纸本 */
+.sv--paper .sv__t { font-size: 35rpx; letter-spacing: 1rpx; } /* ds-ok 纸本 */
+.sv--paper .sv__mark { display: block; position: absolute; left: -20rpx; top: 14rpx; bottom: 10rpx; width: 3rpx; border-radius: 3rpx; background: var(--lk-mute); opacity: .7; transform: rotate(1.2deg); } /* ds-ok 铅笔线 */
+.sv--paper.is-wait .sv__t { opacity: 0; }
+.sv--paper.is-on .sv__t { opacity: 1; transition: opacity .08s linear; }
+
+/* 末世：收音机，名字前三格信号，字一阵一阵地来 */
+.sv--survival { --sv-c: var(--lk-a-text, var(--lk-a)); }
+.sv--survival .sv__mark { flex: none; display: flex; flex-direction: row; align-items: flex-end; height: 40rpx; margin-right: 10rpx; }
+.sv--survival .sv__bar { width: 5rpx; margin-right: 4rpx; background: var(--sv-c); }
+.sv--survival .sv__bar--a { height: 9rpx; }
+.sv--survival .sv__bar--b { height: 16rpx; }
+.sv--survival .sv__bar--c { height: 23rpx; opacity: .35; }
+.sv--survival .sv__t { font-family: Menlo, "SF Mono", "PingFang SC", monospace; letter-spacing: 2rpx; } /* ds-ok 同外观 --lk-fm */
+.sv--survival.is-wait .sv__t { opacity: 0; }
+.sv--survival.is-on .sv__t { opacity: 1; transition: opacity .04s linear; }
+
+/* 城市：招牌，一字一格，格子先暗着，一格一格亮 */
+.sv--cyber { --sv-c: var(--lk-b); }
+.sv--cyber .sv__c { margin: 5rpx 4rpx 5rpx 0; padding: 0 5rpx; background: rgba(var(--lk-b-rgb), .15); border-bottom: 3rpx solid var(--sv-c); } /* ds-ok 灯格 */
+.sv--cyber .sv__c--gap { margin-right: 14rpx; }
+.sv--cyber .sv__t { line-height: 46rpx; font-weight: 600; } /* ds-ok 一格连边距正好一行 */
+.sv--cyber.is-wait .sv__c { background: rgba(var(--lk-b-rgb), .05); border-bottom-color: rgba(var(--lk-b-rgb), .2); } /* ds-ok 灯没亮 */
+.sv--cyber.is-wait .sv__t { opacity: .12; }
+.sv--cyber.is-on .sv__c { transition: background-color .06s linear, border-color .06s linear; }
+.sv--cyber.is-on .sv__t { opacity: 1; transition: opacity .06s linear; }
+
+/* 幸运高的时候，窗外那句亮一点 */
+.is-lit { --sv-c: var(--lk-ink); }
+.is-lit .sv__who { color: var(--lk-ink); }
+.is-lit .sv__t { font-weight: 600; text-shadow: 0 0 18rpx rgba(var(--lk-a-rgb), .5); } /* ds-ok 亮 */
+.sv--paper.is-lit .sv__t { font-weight: 400; text-shadow: none; }
+.sv--paper.is-lit .sv__mark { width: 5rpx; opacity: 1; background: var(--lk-ink); }
+
+/* 生命剩 1：字歪着出来，停住就正了 */
+.is-j1 .sv__c--0, .is-j2 .sv__c--1 { transform: translate(2rpx, -3rpx) rotate(3deg); }
+.is-j1 .sv__c--1, .is-j2 .sv__c--2 { transform: translate(-2rpx, 3rpx) rotate(-4deg); }
+.is-j1 .sv__c--2, .is-j2 .sv__c--0 { transform: translate(-1rpx, -2rpx) rotate(2deg); }
