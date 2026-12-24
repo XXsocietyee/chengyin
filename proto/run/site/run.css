@@ -432,7 +432,8 @@ body.tw{background:#101012}
 .dr-go{position:absolute;width:239px;height:54px;border-radius:27px;background:var(--ink);color:var(--bg);font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}.dr-go.on{opacity:1;pointer-events:auto}
 [data-look=cyber] .dr-f{border-radius:calc(10px*var(--u))}[data-look=survival] .dr-f{border-radius:calc(7px*var(--u)) calc(30px*var(--u)) calc(30px*var(--u)) calc(30px*var(--u))}
 /* 入梦 c 通用一路 */
-/* 飞进去 · 星尘：飞船升空 */
+/* 飞进去 · 星尘：飞船升空。规矩见 FLY.md。画面停稳以前，第一屏的气泡和两行字先不出来 */
+.fin-l.fly-ui~.dz :is(.pm__bub,.dz__lead){opacity:0!important}.fin-l~.dz .dz__lead{transition:opacity .35s}
 /* 飞进去 · 纸本：折纸地图 */
 /* 飞进去 · 末世：穿过风沙 */
 /* 飞进去 · 城市：顺楼而上 */

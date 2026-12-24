@@ -1,1 +1,2 @@
-/* 飞进去 · 星尘：飞船升空 */
+/* 飞进去 · 星尘：飞船升空。规矩见 FLY.md。画面停稳以前，第一屏的气泡和两行字先不出来 */
+.fin-l.fly-ui~.dz :is(.pm__bub,.dz__lead){opacity:0!important}.fin-l~.dz .dz__lead{transition:opacity .35s}
