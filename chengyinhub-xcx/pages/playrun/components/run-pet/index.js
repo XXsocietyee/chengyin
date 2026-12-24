@@ -55,7 +55,7 @@ Component({
     _mood() { return mood.of(this.getPageId ? this.getPageId() : this); },
     _feel() { const r = this.data.run, s = r && r.stat; if (!MOOD_ON || !s || !this._core) return; this._mood().see(s, r.sessionId); this._core.low(s.hp === 1); if (!this._due) this._tell(); },
     /* 掷骰、恢复球、分点、做题、大地图、背包：总控那边除了它和掉心，还有别的在场就是没回到故事 */
-    _busy() { const p = getCurrentPages().pop().data; return this._hid || Object.keys(this.selectOwnerComponent().data.d).some(k => !/-(pet|feel)$/.test(k)) || OVER.some(k => p[k] && p[k].show !== false); },
+    _busy() { const top = getCurrentPages().pop(), p = top && top.data; return !p || this._hid || Object.keys(this.selectOwnerComponent().data.d).some(k => !/-(pet|feel)$/.test(k)) || OVER.some(k => p[k] && p[k].show !== false); },
     _tell() {
       const clk = this._clk, m = this._mood(), was = this._due; this._due = false; if (!clk || m.pick() == null) return;
       if (!was || this._busy()) this._free = clk.now(); const left = this._free + WAIT - clk.now();

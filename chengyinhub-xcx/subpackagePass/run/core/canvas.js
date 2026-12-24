@@ -30,9 +30,16 @@ function sizeCanvas(canvas, w, h, dpr, still) {
   return k;
 }
 
+// 真机对照闪退用：页面 setData({ 'dice.keepGl': 1 }) 不还画笔，2 连画布大小也不改；这一次打开小程序里都记得
+let hold = 0;
+function kept() {
+  const l = !hold && typeof getCurrentPages === 'function' ? getCurrentPages() : [], p = l[l.length - 1];
+  return (hold = hold || Number((p && p.data && p.data.dice && p.data.dice.keepGl) || 0));
+}
+
 // 离开时调用：缩到 1×1，让系统收回显存
 function freeCanvas(canvas) {
-  if (!canvas) return;
+  if (!canvas || kept() > 1) return;
   canvas.width = 1;
   canvas.height = 1;
 }
@@ -47,6 +54,7 @@ function freeImage(img) {
 
 // 这块 WebGL 画布以后不再用了才叫：连画笔一起还。同一块画布再要画笔，拿到的还是还掉的那支
 function loseContext(gl) {
+  if (kept()) return;
   const x = gl && !(gl.isContextLost && gl.isContextLost()) && gl.getExtension('WEBGL_lose_context');
   if (x && x.loseContext) x.loseContext();
 }
