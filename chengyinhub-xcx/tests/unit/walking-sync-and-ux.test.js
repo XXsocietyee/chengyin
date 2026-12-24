@@ -177,7 +177,7 @@ test('游玩页线索解锁、半高抽屉、实景参考图、扣放仪式与�
   const playWxss = read('pages/play/index.wxss');
   const playWxml = wholePlay();
   const helpWxml = read('pages/play/play-help.wxml');
-  const helpJs = read('pages/play/utils/play-help-panel.js');
+  const helpJs = read('pages/playkit/utils/play-help-acts.js');
 
   assert.doesNotMatch(playWxss, /\.fx-story__hd\.is-kitq \.fx-story__acts\{\s*display:\s*none;/);
   assert.doesNotMatch(playWxml, /class="play-dock"/);
@@ -206,7 +206,7 @@ test('游玩页线索解锁、半高抽屉、实景参考图、扣放仪式与�
   };
   global.getApp = () => ({ getUserID: () => '42' });
   try {
-    const help = require('../../pages/play/utils/play-help-panel.js');
+    const help = require('../helpers/play-acts.js').ready('play-help-panel');
     const inst = Object.assign({
       data: Object.assign({ game: { nodeId: 11 } }, JSON.parse(JSON.stringify(help.data))),
       _routeState: { sessionId: '88' },
@@ -314,7 +314,7 @@ test('Wave4: hintChallenge 支持 target 与 prompt，并在停止/切后台时�
   };
   global.getApp = () => ({ getUserID: () => '7' });
   try {
-    const help = require('../../pages/play/utils/play-help-panel.js');
+    const help = require('../helpers/play-acts.js').ready('play-help-panel');
     const projected = help.project({
       enabled: true,
       hintChallenge: { target: 4, prompt: '摇晃 4 次唤醒信号' },
@@ -486,7 +486,7 @@ test('Wave5: playKit 嵌套 mistakeCooldownSec/hintChallenge、remoteFallbackIma
   assert.equal(beats[1].audioUrl, 'https://cdn.example/only-voice.mp3');
 
   // 3) _stopHintCharge() 清理 charge.active=false，切后台回来不留死弹层
-  const help = require('../../pages/play/utils/play-help-panel.js');
+  const help = require('../helpers/play-acts.js').ready('play-help-panel');
   const inst = Object.assign({
     data: Object.assign({ game: { nodeId: 11 } }, JSON.parse(JSON.stringify(help.data))),
     _routeState: { sessionId: '88' },

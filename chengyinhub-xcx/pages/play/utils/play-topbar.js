@@ -112,13 +112,13 @@ function methods(req) {
         .then((res) => { if (ok(res)) { this._casebookProbed = probeKey; this.setData({ hasCasebook: nonEmpty(res.data) }); } })
         .catch(() => {});
     },
-    /* 掷骰局背包「线索」页后半：念头用手里的路线状态，人物和代价问案件册；没读到就留着这一局上一份，从没读到就只有念头 */
+    /* 掷骰局背包「线索」页后半：念头用手里的路线状态（只给读到过的，story/voice.js 筛），人物和代价问案件册；没读到就留着这一局上一份，从没读到就只有念头 */
     loadClueBook() {
       if (!this._bagRun || !this._bagRun.panel.book) return Promise.resolve(); // 分包没到时先用着的那一份不画这几样
       const route = this._routeState || {}, sid = String(route.sessionId || ''), seq = this._clueBookSeq = (this._clueBookSeq || 0) + 1;
       const put = (d) => {
         this._clueBook = { sid, d };
-        if (this._bagRun) this.setData({ clueBook: this._bagRun.panel.book(this._bagRun.run, (this._routeState || {}).thoughts, d) });
+        if (this._bagRun) this.setData({ clueBook: this._bagRun.panel.book(this._bagRun.run, this._voiceRead ? this._voiceRead((this._routeState || {}).thoughts) : [], d) });
       };
       put(this._clueBook && this._clueBook.sid === sid ? this._clueBook.d : {});
       return req('/api/play/journey/casebook', 'GET', this._scope(), undefined, true).then((book) => {

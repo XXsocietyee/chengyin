@@ -47,6 +47,12 @@ test('解锁徽章：同一枚再递一遍不从头落；站的小收藏先飞�
   drop(null); c.data.fly = {}; drop(v('C')); drop(v('C')); assert.equal(c.ins.length, 3, '小收藏还在飞'); c._flyEnd(); assert.equal(c.ins[3], 'C'); c._flyEnd(); assert.equal(c.ins.length, 4)
   c.data.fly = {}; c.data.badge = null; drop(v('D')); drop(null); c._flyEnd(); assert.equal(c.ins.length, 4, '等着的时候收走就不出了')
 })
+test('护照合上回票夹：左上返回跟着淡掉；中途看护照合上不动它；回不去票夹又出来', () => {
+  const src = read('pages/play/index.wxml'), at = src.indexOf('<view class="rd-back cyb'), tag = src.slice(at, src.indexOf('></view>', at)), css = (dice) => { const e = /\(dice\.gone \? '([^']*)' : ''\)/.exec(tag); return dice.gone ? e[1] : '' }
+  assert.match(css({ gone: true }), /opacity:0;pointer-events:none;transition:opacity/); assert.match(src, /<run-stage [^>]*bind:shut="onDiceShut"/)
+  assert.match(read('pages/playrun/components/run-stage/index.wxml'), /<run-passport [^>]*bind:shut="onShut"/); assert.match(read('subpackagePass/run-passport/index.js'), /if \(live\(\) && !job\.open\) this\.triggerEvent\('shut'\)/)
+  const run2 = read('pages/play/utils/dice-run.js'); assert.match(run2, /onDiceShut\(\) \{ this\._diceSet\(\{ gone: true \}\) \}/); assert.match(run2, /this\._diceSet\(\{ gone: false \}\); this\._diceBook\(\{ road: \{ ok: true, again: true \} \}\)/)
+})
 test('章首那行小字：下一站的卡盖在上面、小地图开着时收掉，不透出半行；别的时候照旧，没开掷骰的不动', () => {
   const src = read('pages/play/index.wxml'), e = attr(src, '<text class="chh__k" style="', 'style'), next = (o) => Object.assign({ mode: 'open', s: 'noloc', off: false }, o), at = (dice, navMap) => run(e, { dice, navMap: !!navMap })
   assert.equal(at({ on: true, next: next() }), 'opacity:0'); assert.equal(at({ on: true, next: null }, true), 'opacity:0'); assert.equal(at({ on: false }, true), '')

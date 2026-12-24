@@ -140,7 +140,7 @@ function methods(req, tools) {
     clearTimeout(this._diceTryT); this._diceTrying = false; this._diceHush()
     try {
       this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }), kit.bag(kit.panelItems, tools))
-      kit.reading.into(this)
+      kit.reading.into(this); kit.voice.into(this, storyResume)
       this._diceLook = kit.createLook({ world, page: this })   // 后面的底图、正文两头、倒下立起时跟着动的
       this._diceLook.laid(); if (this._sky) this._diceSet({ ico: kit.icons(LC.colorsFor(this._look), /look--paper.*look-palette--default/.test(this.data.lookClass)) })
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
@@ -267,7 +267,7 @@ function methods(req, tools) {
       home: (said, cb) => this._sideHome(said, cb),
       sideFrom: (cb) => this._sideFrom(cb), asks: () => this._diceKit.asksOf(this.data.nodes), walked: () => this._wayOver(),
       still: () => !!this.data.reducedMotion, hud: () => this._quizHud(),
-      tilt: () => this._tiltStart(),
+      tilt: () => this._tiltStart(), heard: (p) => this._voiceHeard(p),
       way: (wait) => this._way(wait), next: (from) => this._wayGo(from), miss: (run) => this._wayMiss(run), tellMiss: (name) => this._wayTell(name),   // playrun/story/way.js
       off: () => this._diceOff(),
       share: (path) => { if (wx.showShareImageMenu) wx.showShareImageMenu({ path, fail: () => {} }); else wx.previewImage({ urls: [path] }) },
@@ -432,12 +432,14 @@ function methods(req, tools) {
         if (done) return
         done = true; clearTimeout(this._diceHomeT)
         if (!live()) return
-        if (n < HOME_TRY.length) this._diceHomeT = setTimeout(() => this._diceHomeGo(n + 1), HOME_TRY[n]); else this._diceBook({ road: { ok: true, again: true } })
+        if (n < HOME_TRY.length) this._diceHomeT = setTimeout(() => this._diceHomeGo(n + 1), HOME_TRY[n]); else { this._diceSet({ gone: false }); this._diceBook({ road: { ok: true, again: true } }) }
       }
       this._diceHomeT = setTimeout(fail, HOME_WAIT)
       releaseNativeBackGuards(() => back(this.data, hand).then(() => { done = true; clearTimeout(this._diceHomeT); this._diceLeft() }, fail))
     })
   },
+  /** 护照合上要回票夹：左上返回跟着淡掉，不和票夹自己的返回叠着 */
+  onDiceShut() { this._diceSet({ gone: true }) },
   /** 护照上点了「再试一次」 */
   _diceHomeAgain() { this._diceBook({ road: { ok: false } }); if (this._diceHome === true) { this._road = null; this._diceHomeGo(0) } else this._diceRoad() },
   /** 这一局收尾，只收一次 */

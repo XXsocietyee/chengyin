@@ -30,7 +30,7 @@ test('背包弹窗:proto-bag 排内容,页面的线索 / 任务 / 提示经具�
   for (const copy of ['背包', '已用 ', '待领取', '装进背包', '背包还是空的', '效果', '占格', '来自', '丢弃', '使用', '返回背包']) assert.ok(view.includes(copy), copy)
   assert.match(read('pages/playkit/components/proto-bag/index.json'), /"component": true/)
   // 页面动作方法认组件事件的 detail
-  const js = read('pages/play/utils/theme-backpack.js')
+  const js = read('pages/playkit/utils/theme-backpack-acts.js')
   assert.match(js, /const d = e\.detail && e\.detail\.operation \? e\.detail : e\.currentTarget\.dataset;/)
 })
 

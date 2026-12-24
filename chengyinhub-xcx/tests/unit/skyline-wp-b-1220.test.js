@@ -216,7 +216,7 @@ test('look-tokens / proto-rows 接手(2026-12-21):属性选择器换类名(外�
 });
 
 test('1221 helpPanel.receipt 缺省是 { lines: [] }(Skyline wx:for 数据源不许 undefined;真机 z30 for-undefined helpPanel.receipt.lines)', () => {
-  const src = read('pages/play/utils/play-help-panel.js');
+  const src = read('pages/play/utils/play-help-panel.js') + read('pages/playkit/utils/play-help-acts.js');
   assert.doesNotMatch(src, /receipt: null/);
   assert.equal((src.match(/receiptView\([^)]*\) \|\| \{ lines: \[\] \}/g) || []).length, 2);
 });

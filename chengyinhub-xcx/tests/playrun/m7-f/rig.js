@@ -44,7 +44,7 @@ function mount(file, props) {
   return c;
 }
 
-const kit = require(at('pages/play/utils/theme-backpack.js'));
+const kit = require(at('tests/helpers/play-acts.js')).ready('theme-backpack');
 const evidence = require(at('pages/play/utils/evidence-cards.js'));
 const answers = [];
 const req = (url, method, data) => { calls.push([url, method, data]); return Promise.resolve(answers.shift() || { code: 500, msg: '没有' }); };
