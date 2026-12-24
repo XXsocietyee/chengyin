@@ -28,7 +28,7 @@ for (const look of LOOKS) test(look + '：没揭时每扇窗都在自己的框�
 test('组件里再没有底色：揭的时候不画任何一块颜色', () => {
   for (const look of LOOKS) for (const w of D.wins(look)) assert.doesNotMatch(w.b + w.w + w.c, /background|#[0-9a-f]{3,6}\b/i)
   const wxml = read('pages/playrun/components/story-pic/index.wxml')
-  assert.deepEqual(wxml.match(/style="\{\{fade\}\}"/g).length, 1); assert.match(wxml, /<view wx:if="\{\{sky && reduced && !fail\}\}" class="sp__fd"/, '底色条只剩 Skyline 减弱动态那一种')
+  assert.deepEqual(wxml.match(/style="\{\{fade\}\}"/g).length, 1); assert.match(wxml, /<view wx:if="\{\{sky && reduced && !fail && !fit\}\}" class="sp__fd"/, '底色条只剩 Skyline 减弱动态那一种')
   assert.doesNotMatch(read('pages/playrun/components/story-pic/index.wxss'), /clip-path|blend|background/)
 })
 
@@ -45,7 +45,7 @@ function comp(sky, props) {
   const S = { order: [], live: new Map(), n: 0, raf: [], top: 0 }, W = RT.worklet(), top = W.shared(0)
   if (sky) global.wx.worklet = W; else delete global.wx.worklet
   const q = (get) => () => { const x = { select: () => x, fields: () => x, boundingClientRect: () => x, exec: (cb) => cb([get()]) }; return x }, rect = () => ({ top: 1000 - (sky ? top.value : S.top), height: 260 })
-  const wxs = { exports: {} }; new Function('module', read('pages/playrun/components/story-pic/reveal.wxs'))(wxs)
+  const wxs = { exports: {} }; new Function('module', 'getDate', read('pages/playrun/components/story-pic/reveal.wxs'))(wxs, () => new Date())
   const root = { s: {}, getState() { return this.s }, getBoundingClientRect: rect }; let was
   const c = RT.make(def, { renderer: sky ? 'skyline' : 'webview', render: () => { S.order.push(c.data.open ? '拆窗' : '有窗'); if (!sky && c.data.go !== was) { const o = was; was = c.data.go; wxs.exports.go(was, o, { selectAllComponents: () => c.data.open ? [] : c.data.wins.map(() => ({ setStyle: () => { S.n += 1 } })), requestAnimationFrame: (f) => S.raf.push(f), callMethod: (n) => c[n]() }, root) } }, host: {
     createSelectorQuery: q(rect), createIntersectionObserver: () => ({ relativeToViewport() { return this }, observe: (s, cb) => { S.io = cb }, disconnect() {} }),
@@ -74,8 +74,8 @@ for (const sky of [false, true]) test((sky ? 'Skyline' : 'WebView') + '：揭到
 test('没开掷骰的主题、圣诞那几条路线碰不到这个组件：全仓只有故事页一处用它，写着 item.pic；没开掷骰时那个字段不存在', () => {
   const uses = [], walk = (d) => fs.readdirSync(path.join(X, d), { withFileTypes: true }).forEach((e) => { const p = path.posix.join(d, e.name); if (e.isDirectory()) { if (!/^(node_modules|miniprogram_npm|tests|scripts)$/.test(e.name)) walk(p) } else if (/\.wxml$/.test(p) && /<story-pic[\s>]/.test(fs.readFileSync(path.join(X, p), 'utf8'))) uses.push(p) })
   walk('.'); assert.deepEqual(uses, ['pages/play/index.wxml'])
-  assert.equal((read(uses[0]).match(/<story-pic[\s>]/g) || []).length, 1); assert.match(read(uses[0]), /<view wx:if="\{\{item\.pic && dice\.ready\}\}"[^>]*><story-pic /)
-  const { methods } = require(path.join(X, 'pages/play/utils/dice-cover.js')), pic = methods(() => {})._dicePic
-  assert.equal(pic.call({ data: { dice: { on: false }, lookOn: true } }, { id: 1, cover: 'a.jpg' }), null)
+  assert.equal((read(uses[0]).match(/<story-pic[\s>]/g) || []).length, 2, '这一章和前几章'); assert.equal(read(uses[0]).match(/<view wx:(el)?if="\{\{item\.pic && dice\.ready\}\}"[^>]*><story-pic /g).length, 2)
+  const { methods } = require(path.join(X, 'pages/play/utils/dice-cover.js')), own = methods(() => {}), pic = own._dicePic
+  assert.equal(pic.call({ _dicePicOf: own._dicePicOf, data: { dice: { on: false }, lookOn: true } }, { id: 1, cover: 'a.jpg' }), null)
   // 走完整页面的「没开掷骰逐字不变」在 ../m7-i/page.test.js
 })

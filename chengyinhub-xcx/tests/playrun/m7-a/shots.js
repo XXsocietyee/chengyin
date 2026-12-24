@@ -20,7 +20,7 @@ function boot({ files, rt, css, wxml, wxs, state, bg }) {
   // 最小 WXML:wx:if / wx:for / {{ }} / 事件,按位置复用节点
   const tpl = new DOMParser().parseFromString('<r xmlns:wx="w" xmlns:change="c">' + wxml.replace(/<wxs[^>]*><\/wxs>/, '').replace(/&&/g, '&amp;&amp;') + '</r>', 'text/xml').documentElement
   if (tpl.querySelector('parsererror')) throw new Error(tpl.textContent)
-  const m = { exports: {} }; new Function('module', wxs)(m); const rv = m.exports
+  const m = { exports: {} }; new Function('module', 'getDate', wxs)(m, () => new Date()); const rv = m.exports
   const ev = (s, d) => { const f = (e) => new Function('d', 'with(d){return (' + e + ')}')(d); const one = /^\{\{([^}]*)\}\}$/.exec(s); return one ? f(one[1]) : s.replace(/\{\{([^}]*)\}\}/g, (_, e) => f(e)) }
   const wrap = (el) => el._w || (el._w = { el, s: {}, getState() { return this.s }, getDataset: () => el.dataset, getBoundingClientRect: () => el.getBoundingClientRect(), setStyle(o) { window.WRITES = (window.WRITES || 0) + 1; el._o = o; Object.assign(el.style, o) } })
   const owner = { selectAllComponents: (s) => [...host.querySelectorAll(s)].map(wrap), requestAnimationFrame: (f) => requestAnimationFrame(f), callMethod: (n) => window.C[n]() }

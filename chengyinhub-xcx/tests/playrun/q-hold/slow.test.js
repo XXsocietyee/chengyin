@@ -4,7 +4,7 @@
 // 时间快十倍（story-page/mount.js），七种题各开一个进程一起跑。KIND=match 只跑一种；拿旧代码跑就把这个目录拷过去
 const { spawn } = require('node:child_process'), test = require('node:test'), assert = require('node:assert/strict')
 const { start, KINDS, sleep } = require('../q-stuck/kit.js')
-const BAD = ['老卡', '老面板', '老任务页', '开始弹窗', '空', '卡1'], SLOW = { 到站: /\/play\/arrive$/, 重读路线: null, 玩法状态: /advanced\/state/ }
+const BAD = ['老卡', '老面板', '老任务页', '开始弹窗', '空', '卡1'], SLOW = { 到站: /\/play\/(arrive|action-receipt)$/, 重读路线: null, 玩法状态: /advanced\/state/ }
 
 /** 做到能点「继续」；ready=false：服务器从这一份回执起一直说还不能往下走，w.open() 以后才放 */
 async function reading(t, kind, ready, slow) {
