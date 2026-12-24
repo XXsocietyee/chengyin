@@ -26,7 +26,9 @@ test('只要降一档就够的，停在 2.4', () => {
   wipe(); phone(3, 8192); let steps = 0; run(S.pace(() => { steps += 1 }), 600, (k) => (k > 2.5 ? 26 : 17)); assert.deepEqual([steps, S.moveScale(407, 888)], [1, 2.4])
 })
 test('手机说内存紧：在动的降到 2，停住的不动', () => {
-  wipe(); phone(3, 8192); let warn = null; global.wx.onMemoryWarning = (f) => { warn = f }; S.moveScale(1, 1); warn(); assert.deepEqual([S.moveScale(407, 888), S.stillScale(407, 888)], [2, 3])
+  const M = require(path.join(X, 'pages/playkit/utils/play-memory.js')); let warn = null; M._reset({ offMemoryWarning() {} }); M.install({ onMemoryWarning(f) { warn = f } })
+  wipe(); phone(3, 8192); assert.equal(S.moveScale(407, 888), 3); warn({ level: 10 }); assert.deepEqual([S.moveScale(407, 888), S.stillScale(407, 888)], [2, 3])
+  wipe(); S.forget()
 })
 test('切后台、停一下再动，不算卡', () => {
   wipe(); phone(3, 8192); const p = S.pace(() => assert.fail('不该降')); let t = 0

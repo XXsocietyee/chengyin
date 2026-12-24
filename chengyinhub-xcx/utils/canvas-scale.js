@@ -6,7 +6,7 @@ const KEY = 'cy_canvas_step';
 const SLOW = 20;        // 平均一格超过这么多毫秒 = 不到 50 帧
 const SKIP = 10;        // 刚动起来的几格不算
 const COUNT = 45;       // 数这么多格下一次结论
-let phone = null, step = 0, heard = false;
+let phone = null, step = 0, low = false;
 
 function read() {
   if (phone) return phone;
@@ -14,8 +14,7 @@ function read() {
   try { phone.dpr = Number(wx.getWindowInfo().pixelRatio) || 2; } catch (e) { /* 用 2 */ }
   try { const m = Number(wx.getDeviceInfo().memorySize); phone.old = m > 0 && m < 3600; } catch (e) { /* 当新手机 */ }
   try { const s = Number(wx.getStorageSync(KEY)); if (s >= 1 && s <= STEPS.length) step = s - 1; } catch (e) { /* 从头量 */ }
-  if (phone.old) step = 2;
-  try { if (!heard) wx.onMemoryWarning(() => { step = 2; }); heard = true; } catch (e) { /* 没有就算了 */ }
+  if (phone.old || low) step = 2;
   return phone;
 }
 const fit = (k, w, h) => Math.min(k, (read().old ? MAX_SIDE : SIDE) / Math.max(w || 1, h || 1, 1));
@@ -50,7 +49,9 @@ function pace(onStep) {
     rest: again,
   };
 }
+/** 手机说内存紧（play-memory.js 听着）：在动的画到 2 倍，到关掉为止 */
+const tight = () => { low = true; step = 2; };
 /** 只给测试：忘掉这台手机 */
-const forget = () => { phone = null; };
+const forget = () => { phone = null; low = false; };
 
-module.exports = { stillScale, texScale, moveScale, pace, forget, MAX_SIDE };
+module.exports = { stillScale, texScale, moveScale, pace, tight, forget, MAX_SIDE };

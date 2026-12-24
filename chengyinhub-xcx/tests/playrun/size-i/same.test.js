@@ -83,11 +83,11 @@ test('两颗骰子共用的手感：吊着走、发热、示范、弹回来，�
   assert.equal(one(S), one(S)); assert.notEqual(one(S), two(S));
 });
 
-test('颜色：纪念卡用 skins/color.js 的，和自己原来那几个逐位一样', () => {
+test('颜色：小骰子用 skins/color.js 的，和自己原来那几个逐位一样', () => {
   const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
   const lum = (c) => { const q = rgb(c).map((v) => { const n = v / 255; return n <= 0.04 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4); }); return 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2]; };
   const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  const T = require(C + 'run-card/tint.js'), hex = (n) => '#' + n.toString(16).padStart(6, '0');
+  const T = require(DIR + 'core/tint.js'), hex = (n) => '#' + n.toString(16).padStart(6, '0');
   for (let v = 0; v < 256; v += 1) { const c = hex(v * 0x010101); same(T.rgb(c), rgb(c), c); same([T.lum(c)], [lum(c)], c); }
   for (let n = 0; n < 0xffffff; n += 7919) { const c = hex(n), d = hex(0xffffff - n); same([T.lum(c), T.contrast(c, d)], [lum(c), contrast(c, d)], c); }
 });

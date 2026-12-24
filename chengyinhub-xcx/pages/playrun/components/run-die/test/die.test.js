@@ -89,3 +89,8 @@ test('画得慢：骰子的画布自己一档档降到 2 倍，位置不变；�
     const at = S.view.proj(0, 0, 0).x; assert.equal(cv.height, 888 * 3); S.start(); for (let i = 0; i < 140; i++) { ms += 28; next(); } assert.equal(cv.height, 888 * 2); assert.equal(S.dpr, 2); assert.equal(S.view.proj(0, 0, 0).x, at); S.free();
   } finally { global.wx = was; scale.forget(); }
 });
+test('数字图整个小程序只算一次：第二个场景直接用，换了外观才清', () => {
+  const G = require('../engine/glyph'), {createScene} = require('../engine/scene'), F = require('./fake'); G.forget();
+  let n = 0; const mk = look => { const S = createScene({canvas: F.canvas(), W: 390, H: 844, dpr: 1, look, pal: 'default', clock: F.clock(), reduced: true, canvas2d: null}), sh = S.share; S.share = (k, f) => sh(k, /^g\d\|/.test(k) ? () => { const d = f(); seen.add(d); return d; } : f); return S; }, seen = new Set();
+  const run = look => { const S = mk(look); G.atlas(S, S.skin.kind, 20).work(1e9); S.free(); }; run('paper'); n = seen.size; assert.ok(n >= 20); run('paper'); assert.equal(seen.size, n); run('cyber'); assert.ok(seen.size > n); G.forget();
+});
