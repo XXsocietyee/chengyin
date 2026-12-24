@@ -10,7 +10,7 @@ const { behind } = require('../../scene-pic/scene.js');
 const side = (run, d) => (d.kit ? d : { ...d, kit: sideKit(run), name: (run.side || {}).title });
 
 // 护照翻开那一页底下的入口，看过的再进来才有
-const ACTIONS = [{ type: 'share', text: '分享' }, { type: 'again', text: '再走一条线' }, { type: 'record', text: '这一趟的记录' }];
+const ACTIONS = [{ type: 'share', text: '分享' }, { type: 'again', text: '再走一条线' }, { type: 'record', text: '这一趟的记录' }, { type: 'route', text: '回到路线' }];
 
 // 宠物模式里的这一段路：立着什么、玩哪个由服务器给（run.leg），还有几米、到没到由故事页给（page.petMode.way：{m, m0, arrived, turn}）。
 // 没有米数就当到了：开局以后各站不再要定位，不然东西永远差一步。服务器叫 paper 的，组件叫 carry
@@ -31,7 +31,7 @@ function dress(part, run, page = {}) {
   if (part.name === 'run-pet') return { ...page.petAt, ...d };
   if (part.name === 'story-ending') return { ...page.ending, ...d };
   if (part.name === 'run-map') return { ...trail((page.passport || {}).play, (u) => { const a = petArt(run.pet, u); return { ...a, url: store.path(a.url) || a.url }; }), map: (page.passport || {}).map || null, far: behind(page.look, page.pal), ...d };
-  if (part.name === 'run-passport') { const { play, ticket, road, actions = ACTIONS } = page.passport || {}, trip = passport(run, d.open ? { ...play, open: true } : play); return { trips: trip ? [trip] : [], ticket, ...(road ? { road } : {}), actions, ...d }; }
+  if (part.name === 'run-passport') { const { play, ticket, road, actions = ACTIONS } = page.passport || {}, trip = passport(run, d.open ? { ...play, open: true } : play); return { trips: trip ? [trip] : [], ticket, ...(road ? { road } : {}), actions, column: true, ...d }; }
   return d;
 }
 
