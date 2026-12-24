@@ -36,6 +36,16 @@ test('解锁徽章那一条：背包、更多、换个方式开局、这一趟�
   assert.equal(run(e, d), d.rewardDrop); for (const k of ['sessionToolsOpen', 'themeBackpackOpen', 'startModeSheetShow', 'showFinish']) assert.equal(run(e, Object.assign({}, d, { [k]: true })), null, k); assert.equal(run(e, Object.assign({}, d, { dice: { on: false } })), null)
   const m = /\.pb-drop \{[^}]*bottom: calc\((\d+)px \+ env/.exec(read('pages/playkit/components/proto-bag/index.wxss')); assert.ok(m && +m[1] > 153, '那颗上沿离底 153')
 })
+test('解锁徽章：同一枚再递一遍不从头落；站的小收藏先飞完；收走、换一枚照常', () => {
+  const was = global.Component; let def; global.Component = (d) => { def = d }; const id = require.resolve(path.join(X, 'pages/playkit/components/proto-bag/index.js')); delete require.cache[id]; require(id); global.Component = was
+  const c = Object.assign({}, def.methods, { _attached: true, data: { fly: null, badge: null }, ins: [], outs: 0, setData(o) { Object.assign(this.data, o) }, _dropOut() { this.outs += 1; this.data.badge = null } }), real = def.methods._dropIn
+  c._dropIn = function (v) { this.ins.push(v.badges[0].code); this.data.reducedMotion = true; this.data.lookClass = 'look-dice look--paper'; real.call(this, v) }
+  const drop = (v) => def.observers.drop.call(c, v), v = (code) => ({ text: '解锁徽章：' + code, badges: [{ code, name: code }] })
+  drop(v('A')); drop(v('A')); drop(v('A')); assert.deepEqual(c.ins, ['A']); drop(v('B')); assert.deepEqual(c.ins, ['A', 'B'])
+  drop(null); assert.equal(c.outs, 1); drop(v('B')); assert.deepEqual(c.ins, ['A', 'B', 'B'], '收走以后再来照常')
+  drop(null); c.data.fly = {}; drop(v('C')); drop(v('C')); assert.equal(c.ins.length, 3, '小收藏还在飞'); c._flyEnd(); assert.equal(c.ins[3], 'C'); c._flyEnd(); assert.equal(c.ins.length, 4)
+  c.data.fly = {}; c.data.badge = null; drop(v('D')); drop(null); c._flyEnd(); assert.equal(c.ins.length, 4, '等着的时候收走就不出了')
+})
 test('章首那行小字：下一站的卡盖在上面、小地图开着时收掉，不透出半行；别的时候照旧，没开掷骰的不动', () => {
   const src = read('pages/play/index.wxml'), e = attr(src, '<text class="chh__k" style="', 'style'), next = (o) => Object.assign({ mode: 'open', s: 'noloc', off: false }, o), at = (dice, navMap) => run(e, { dice, navMap: !!navMap })
   assert.equal(at({ on: true, next: next() }), 'opacity:0'); assert.equal(at({ on: true, next: null }, true), 'opacity:0'); assert.equal(at({ on: false }, true), '')
