@@ -64,7 +64,7 @@ const FIN = (() => {
   /* ---------- 进游戏：票夹 → 票变成这个主题的开场。ready：底下那一屏好了没有 ---------- */
   async function enter(w, open) {
     kill(); const T = trip(), el = h('div', {class: 'fin-l on', 'data-look': T.look, 'data-pal': T.pal}), hd = hand(), me = run = {el, T, t: 0}; ph().insertBefore(el, $('.sb', ph()));
-    const dr = DREAM.of[DREAM.pick] || null, tc = dr && DREAM.hands(el), c = {hand: hd, W: W(), H: H(), rm: rm(), touch: tc, vib: p => vibrate(p)}, m = dr && !rm() ? dr.build(el, T, c, w) : MORPH.build(el, T, c, w), D = rm() ? 400 : (dr || MORPH).ms || 2000, HOLD = rm() ? 1 : (dr || MORPH).hold || .55, LAND = dr && !rm() ? dr.land || .8 : 1;
+    const dr = DREAM.get(T.look), tc = dr && DREAM.hands(el), c = {hand: hd, W: W(), H: H(), rm: rm(), touch: tc, vib: p => vibrate(p)}, m = dr && !rm() ? dr.build(el, T, c, w) : MORPH.build(el, T, c, w), D = rm() ? 400 : (dr || MORPH).ms || 2000, HOLD = rm() ? 1 : (dr || MORPH).hold || .55, LAND = dr && !rm() ? dr.land || .8 : 1;
     let ready = 0, rate = 1, opened = 0, l = now(), u = 0; me.m = m && m.then ? await m : m; if (me.dead) return; Promise.resolve(FIN.slow ? sleep(FIN.slow) : 0).then(() => { ready = 1; }); if (tc) tc.tap = () => { rate = 5; };
     /* 途中按返回：倒着放回票夹，0.6 秒；底下已经换成第一屏就不归这里管 */
     let rev = 0; me.back = () => { if (opened || rev) return !!rev; return rev = 1, true; };
