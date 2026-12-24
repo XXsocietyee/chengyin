@@ -38,6 +38,8 @@ class FullThemeTest {
     private final Map<String, String> lost = new TreeMap<>();
     /** 栏 → 作者写的字。 */
     private final Map<String, String> written = new LinkedHashMap<>();
+    /** 栏 → 只该服务器知道的字:支线的答案和错答单。 */
+    private final Map<String, String> secret = new LinkedHashMap<>();
     private final StringBuilder shown = new StringBuilder();
     private final List<String> refused = new ArrayList<>();
     private Stage stage;
@@ -68,7 +70,8 @@ class FullThemeTest {
             }
         }
         String seen = flat(shown.toString());
-        written.forEach((path, text) -> { if (!seen.contains(flat(text))) lost.put(path, "玩家收不到:" + text); });
+        written.forEach((path, text) -> { if (!seen.contains(flat(text))) lost.putIfAbsent(path, "玩家收不到:" + text); });
+        secret.forEach((path, text) -> { if (seen.contains(flat(text))) lost.putIfAbsent(path, "不该给玩家看:" + text); });
         full.path("not").fieldNames().forEachRemaining(known -> {
             if (lost.remove(known) == null) lost.put(known, "已经收得下了,请从 full.json 的 not 里拿掉");
         });
@@ -197,7 +200,14 @@ class FullThemeTest {
         for (JsonNode chapter : full.path("chapters")) {
             JsonNode mine = saved.path("chapters").path(c++);
             String at = "章" + c + ".";
-            for (String k : new String[]{"name", "description", "imgArr"}) if (chapter.has(k)) same(when, at + k, chapter.path(k), mine.path(k));
+            for (String k : new String[]{"name", "imgArr"}) if (chapter.has(k)) same(when, at + k, chapter.path(k), mine.path(k));
+            // 章的简介没有地方填,是后端拿第一站以前的正文连起来的
+            List<String> before = new ArrayList<>();
+            for (JsonNode block : chapter.path("blocks")) {
+                if ("node".equals(block.path("type").asText())) break;
+                if ("text".equals(block.path("type").asText())) before.add(block.path("content").asText());
+            }
+            if (!String.join("\n", before).equals(mine.path("description").asText())) lost.putIfAbsent(at + "简介", when + ":该是 " + before + ",存下的是 " + mine.path("description"));
             JsonNode blocks = parsed(mine.has("blocksJson") ? mine.path("blocksJson") : mine.path("blocks"));
             for (int b = 0; b < chapter.path("blocks").size(); b++) {
                 ObjectNode want = chapter.path("blocks").path(b).deepCopy();
@@ -232,6 +242,10 @@ class FullThemeTest {
         }
         if (want.isNull() || want.isBoolean() && !want.asBoolean() && got.isMissingNode()) return;
         if (!want.asText().equals(got.asText())) lost.putIfAbsent(path, when + ":写的是 " + want + ",存下的是 " + (got.isMissingNode() ? "没有" : got.toString()));
+        if (path.matches(".*\\.(answer|match\\[\\d+])")) {
+            if (path.startsWith("骰子.side.question")) secret.put(path + "(" + turn.path("side").asInt() + ")", want.asText());
+            return;
+        }
         if (want.isTextual() && (want.asText().startsWith("/") || want.asText().startsWith("https:") || want.asText().codePoints().anyMatch(ch -> ch > 0x2E80))) {
             written.put(path + (path.startsWith("骰子.side.question") ? "(" + turn.path("side").asInt() + ")" : ""), want.asText());
         }
@@ -245,6 +259,7 @@ class FullThemeTest {
         stage.db.insert("cms_registration", OldTheme.row("registration_no", "R" + PLAYER, "member_id", PLAYER, "owner_type", 1, "owner_id", topicId,
                 "topic_id", topicId, "ticket_id", 0, "ticket_price", 0, "registration_status", 2, "payment_status", 2, "purchase_kind", 2, "original_amount", 0,
                 "total_amount", 0, "payable_amount", 0, "order_num", 1, "pay_expire_time", "2026-12-21 00:00:00", "create_time", "2026-12-20 09:00:00", "expires_at", "2027-03-01 00:00:00"));
+        see("报名以后的主题详情", stage.form(ApiTopicController.class, "POST", "/api/topic/info-to-user", "id", topicId));
         for (JsonNode n : turn.path("dice")) FixedWorld.dice(n.asInt());
         state();
         JsonNode at = dr("start", "pet", "peng");
@@ -304,6 +319,7 @@ class FullThemeTest {
         for (JsonNode one : node.path("hit")) act(key + " 答对", session, one);
         see(key + " 重新打开", stage.form(ApiAdvancedPlayController.class, "GET", "/api/play/advanced/state", "sessionId", session));
         arrive(key, id);
+        see(key + " 到站以后", stage.form(ApiPlayEncounterController.class, "GET", "/api/play/encounter", "topicId", topicId, "activityId", 0, "nodeId", id));
         heal();
         if (stop == full.path("dice").path("afterStop").asInt()) { roll("mid"); side(); }
         progress();

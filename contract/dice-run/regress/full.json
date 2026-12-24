@@ -37,7 +37,6 @@
  ],
  "story": {
   "schemaVersion": 1,
-  "endingQuote": "喂，听得见吗？",
   "ending": {
    "endings": [
     {
@@ -67,7 +66,6 @@
   {
    "key": "c1",
    "name": "最后一夜",
-   "description": "架子上的东西，要在天亮以前送完。",
    "imgArr": "https://www.chengyinhub.com/prod-api/profile/topic-covers/ch1.jpg",
    "blocks": [
     {
@@ -131,14 +129,16 @@
           "label": "第一件",
           "correct": false,
           "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/a.jpg",
-          "alt": "一只台灯"
+          "alt": "一只台灯",
+          "fb": "它没有圆盘。"
          },
          {
           "id": "b",
           "label": "第二件",
           "correct": false,
           "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/b.jpg",
-          "alt": "一把伞"
+          "alt": "一把伞",
+          "fb": "它没有圆盘。"
          },
          {
           "id": "c",
@@ -152,21 +152,24 @@
           "label": "第四件",
           "correct": false,
           "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/d.jpg",
-          "alt": "一只闹钟"
+          "alt": "一只闹钟",
+          "fb": "它没有圆盘。"
          },
          {
           "id": "e",
           "label": "第五件",
           "correct": false,
           "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/e.jpg",
-          "alt": "一顶帽子"
+          "alt": "一顶帽子",
+          "fb": "它没有圆盘。"
          },
          {
           "id": "f",
           "label": "第六件",
           "correct": false,
           "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/f.jpg",
-          "alt": "一只箱子"
+          "alt": "一只箱子",
+          "fb": "它没有圆盘。"
          }
         ]
        },
@@ -187,9 +190,7 @@
         "pass": {
          "reply": "带子走到头，又自己倒了回去。"
         },
-        "fail": {
-         "reply": "它没有圆盘。"
-        }
+        "fail": {}
        }
       }
      },
@@ -233,6 +234,7 @@
          null,
          null
         ],
+        "inputMode": "pool",
         "pool": [
          "渡",
          "口",
@@ -411,7 +413,6 @@
   {
    "key": "c2",
    "name": "簿子上的名字",
-   "description": "她来问过一次。",
    "imgArr": "https://www.chengyinhub.com/prod-api/profile/topic-covers/ch2.jpg",
    "blocks": [
     {
@@ -779,7 +780,8 @@
          {
           "id": "d",
           "label": "她已经不住那儿了",
-          "correct": false
+          "correct": false,
+          "fb": "再想想她来的那天。"
          }
         ]
        },
@@ -800,9 +802,7 @@
         "pass": {
          "reply": "后来再也没有人告诉她，带子到了。"
         },
-        "fail": {
-         "reply": "再想想她来的那天。"
-        }
+        "fail": {}
        }
       }
      },
@@ -841,7 +841,6 @@
   {
    "key": "c3",
    "name": "对岸的灯",
-   "description": "两盏灯，隔着一条河。",
    "imgArr": "https://www.chengyinhub.com/prod-api/profile/topic-covers/ch3.jpg",
    "blocks": [
     {
@@ -893,17 +892,20 @@
          {
           "id": "b",
           "label": "窗台上的尾巴",
-          "correct": false
+          "correct": false,
+          "fb": "这个谁都认得。"
          },
          {
           "id": "c",
           "label": "窗边的灯",
-          "correct": false
+          "correct": false,
+          "fb": "这个谁都认得。"
          },
          {
           "id": "d",
           "label": "柜台上的登记簿",
-          "correct": false
+          "correct": false,
+          "fb": "这个谁都认得。"
          }
         ]
        },
@@ -924,9 +926,7 @@
         "pass": {
          "reply": "十一年前她自己的声音，从窗口飘了出去。"
         },
-        "fail": {
-         "reply": "这个谁都认得。"
-        }
+        "fail": {}
        }
       }
      },
@@ -1047,7 +1047,6 @@
   {
    "key": "e1",
    "name": "结局 · 她自己来拿",
-   "description": "门一直开着。",
    "blocks": [
     {
      "type": "text",
@@ -1065,7 +1064,6 @@
   {
    "key": "e2",
    "name": "结局 · 你送过了河",
-   "description": "十七号的门没关。",
    "blocks": [
     {
      "type": "text",
@@ -1310,8 +1308,7 @@
       {
        "id": "b",
        "label": "写给接班的人",
-       "correct": true,
-       "fb": "你就是接班的人。"
+       "correct": true
       },
       {
        "id": "c",
@@ -1398,6 +1395,7 @@
       null,
       null
      ],
+     "inputMode": "pool",
      "pool": [
       "慢",
       "快",
