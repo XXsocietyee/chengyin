@@ -1,0 +1,14 @@
+/* node numbers.js：影子、溅、镜头、响度、震动的数。不开浏览器，跑的就是线上那份 core.js */
+const T=require('../../src/thud/core.js'),fs=require('fs'),A=require('assert');let ok=0;const t=(n,f)=>{f();ok++;console.log('过 '+n)};
+t('影子：抬高 0、1、2、3 颗，越高越大、越淡、越散、离得越远',()=>{const a=[0,1,2,3].map(T.shade);console.table(a);for(let i=1;i<4;i++){A(a[i].size>a[i-1].size+.2);A(a[i].ink<a[i-1].ink-.08);A(a[i].soft>a[i-1].soft+.1);A(a[i].off>a[i-1].off+.2)}A.deepStrictEqual([a[0].size,a[0].ink,a[0].off,a[0].core],[1,1,0,1]);A(a[3].ink>.35,'三颗高还得看得见')});
+t('影子是一条连续的线，落地那一格最实最小',()=>{for(let h=0;h<3.5;h+=.01){const a=T.shade(h),b=T.shade(h+.01);A(b.size>a.size&&b.ink<a.ink&&b.off>a.off&&b.soft>=a.soft&&b.core<a.core);A(Math.abs(a.ink-b.ink)<.01&&Math.abs(a.core-b.core)<.08)}});
+t('每下颗数：第一下 24，后面跟着力少下去',()=>{const n=[T.count(0,1),T.count(1,.45),T.count(2,.18),T.count(3,.05)];console.log(n);A.strictEqual(n[0],24);A(n[1]<=n[0]/2);A(n[2]<=3);A.strictEqual(n[3],0)});
+t('都落回地上，停稳以后一颗不剩',()=>{for(const m of Object.keys(T.MAT)){const p=T.pool(5);p.hit(m,0,1,3,-9,2.05,0);let top=0,n=0;const land=new Set;for(let i=0;i<120&&p.n;i++){p.step(1/60);n++;for(let j=0;j<p.n;j++){const q=j*p.F;A(p.d[q+1]>=0);if(p.d[q+10]!==4){top=Math.max(top,p.d[q+1])}}}console.log(m,'最高',top.toFixed(2),'活了',(n/60).toFixed(2)+' 秒');A.strictEqual(p.n,0);A(n/60<=T.LIFE+.02)}
+const p=T.pool(9);p.hit('sand',0,1,0,0,2.05,0);for(let i=0;i<6;i++)p.step(1/60);p.calm();for(let i=0;i<13;i++)p.step(1/60);A.strictEqual(p.n,0,'停稳 0.22 秒后还有')});
+t('没了以前一定先落地',()=>{for(const m of Object.keys(T.MAT)){const p=T.pool(3);p.hit(m,0,1,0,0,2.05,0);for(let i=0;i<200&&p.n;i++){for(let j=0;j<p.n;j++){const q=j*p.F;if(p.d[q+10]!==4&&p.d[q+7]-p.d[q+6]<.05)A(p.d[q+1]===0,m)}p.step(1/60)}}});
+t('湿的地方出水点',()=>{const p=T.pool(4);p.hit('rust',0,1,0,0,2,1);let w=0;for(let i=0;i<p.n;i++)w+=p.d[i*p.F+10]===3;A.strictEqual(w,p.n)});
+t('连掷 20 次不多占：池子不长大',()=>{const p=T.pool(1),d=p.d;for(let r=0;r<20;r++){[[1,0],[.45,24],[.18,14]].forEach(([k,w],i)=>{for(let f=0;f<w;f++)p.step(1/60);p.hit('sand',i,k,0,0,2,0);A(p.n<=T.POOL)});for(let f=0;f<100;f++)p.step(1/60);A.strictEqual(p.n,0)}A.strictEqual(p.d,d)});
+t('镜头：不超过 3 像素、120 毫秒，只沉一次',()=>{let m=0,turn=0,l=0,dir=1;for(let i=0;i<=130;i++){const v=T.sink(i,1);A(v>=0&&v<=3);m=Math.max(m,v);const d=Math.sign(v-l);if(d&&d!==dir){turn++;dir=d}l=v}A(m>2.9);A.strictEqual(turn,1);A.strictEqual(T.sink(120,1),0);A(Math.max(...[...Array(120).keys()].map(i=>T.sink(i,.45)))<1.4)});
+t('响度按力的平方，音高往上；震动重、轻、不震',()=>{const k=[1,.45,.18],v=k.map(T.loud),r=k.map(T.pitch),z=k.map((q,i)=>T.buzz(i,q));console.log('响度',v,'音高',r,'震动',z);A(Math.abs(v[1]-.2025)<1e-9&&Math.abs(v[2]-.0324)<1e-9);A(r[0]<r[1]&&r[1]<r[2]);A.deepStrictEqual(z,[2,1,0])});
+t('灯：在空中不收，贴地慢下来才收',()=>{A.strictEqual(T.gather(1,0,1),0);A.strictEqual(T.gather(0,20,3),0);A.strictEqual(T.gather(0,0,0),0);A(T.gather(0,1,3)>.8)});
+console.log(ok+' 项全过');

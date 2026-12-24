@@ -20,7 +20,7 @@ const STAGE = (() => {
      k 材料；lit 灯光的颜色；pool 骰子和阿蓬脚下那一摊光有多亮 */
   const KIND = {stardust: 0, paper: 1};   // 星尘、末世、城市的地是 scene.js 的图；这里只剩纸本，和没有图的圣诞
   const VSH = 'varying vec3 w;varying vec3 e;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;vec4 v=viewMatrix*q;e=v.xyz;gl_Position=projectionMatrix*v;}';
-  const FSH = `precision highp float;varying vec3 w;varying vec3 e;uniform float k,t,pool,da,light,rise;uniform vec3 dc,lit,ink;uniform vec2 p1,p2,o;uniform vec4 rp[4];uniform sampler2D tx,fx;uniform float hasTx,vf;uniform vec3 pb;uniform vec3 kC;uniform vec2 kO;${WIN.FRONT}
+  const FSH = `precision highp float;varying vec3 w;varying vec3 e;uniform float k,t,pool,da,light,rise,vig;uniform vec3 dc,lit,ink;uniform vec2 p1,p2,o;uniform vec4 rp[4];uniform sampler2D tx,fx;uniform float hasTx,vf;uniform vec3 pb;uniform vec3 kC;uniform vec2 kO;${WIN.FRONT}
 float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}
 vec4 A=vec4(0.);void over(vec3 c,float a){a=clamp(a,0.,1.);A=vec4(mix(A.rgb*A.a,c,a),1.)*vec4(1.,1.,1.,a+A.a*(1.-a));if(A.a>.0001)A.rgb/=A.a;}
 float ln(float x,float wd){float f=abs(fract(x-.5)-.5),q=fwidth(x);return (1.-smoothstep(wd,wd+q*1.3,f))*clamp(wd*2.6/max(q,.0001),0.,1.);}
@@ -59,7 +59,7 @@ over(col,1.);over(lit,pl*pool*(light>.5?.8:.62)*(1.+.25*N(p*3.)));
 float el=er*(wv.x*1.5+wv.y*1.1);over(mix(kC,vec3(1.,.97,.84),.35*clamp(er,0.,1.)),el*(light>.5?.85:.36));if(light>.5)over(kC,wl*.34);
 /* 阿蓬踩在纸上：脚底一块实影，顺着光往右下拖一条薄影 */
 vec2 f0=(p-p2-vec2(.2,.35))/vec2(3.6,1.3),f1=(p-p2-vec2(2.6,1.7))/vec2(4.6,2.3);over(vec3(.05,.025,0.),max(exp(-dot(f0,f0)*1.2)*.62,exp(-dot(f1,f1)*1.3)*.34)*(light>.5?.62:.9));}
-over(dc,min(1.,g1*1.25)*da);A.a*=rise;gl_FragColor=A;}`;
+over(dc,min(1.,g1*1.25)*da);A.rgb*=1.-vig*(1.-exp(-dot(p-p1,p-p1)/70.));A.a*=rise;gl_FragColor=A;}`;
   const TEX = {}; let X = null, G3 = null;
   /* 纸本：地面用的就是故事那张纸（连红格一起），按倒下去以后的大小铺开 */
   function paperTex() { const k = pal() in PAPER ? pal() : 'white'; if (TEX[k]) return TEX[k]; const c = h('canvas', {width: 1024, height: 2048}), x = c.getContext('2d'); x.scale(1024 / 410, 2048 / 864); x.drawImage(paperTexture(k, 410, 864), 0, 0, 410, 864); if (PAPER[k].ruled) drawRules(x, 410, 864); const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.MirroredRepeatWrapping; t.anisotropy = 8; return TEX[k] = t; }
@@ -108,16 +108,17 @@ c=mix(c,bg,(k<.5?.66:k<1.5?.40:.12)*(light>.5?.9:1.));c=mix(c,bg,smoothstep(12.,
   function floor(sc, K, host, act) {
     const g = sc.children.find(m => m.isMesh && m.renderOrder === -10); if (!g) return; const L = look(), W = world(), ink = K.ink; if (SCENE.has(L, pal())) return ground(sc, K, host, act, g, W);
     const lit = K.b ? [255, 252, 244] : L === 'paper' ? [255, 206, 138] : mix(ink, rgb(css('--acc')), .5);
-    const u = {k: {value: KIND[L] == null ? 1 : KIND[L]}, t: {value: 0}, pool: {value: K.b ? .22 : .27}, da: {value: 0}, dc: v3(K.low), light: {value: K.b ? 1 : 0}, rise: {value: 1}, kR: {value: new T3.Vector2()}, kT: {value: 0}, kA: {value: 0}, kC: {value: new T3.Vector3()}, kO: {value: new T3.Vector2()}, lit: v3(lit), ink: v3(ink), p1: {value: new T3.Vector2(0, -29)}, p2: {value: new T3.Vector2(-6, -54)}, o: {value: new T3.Vector2(0, -15)}, rp: {value: [0, 1, 2, 3].map(() => new T3.Vector4(0, 0, -1, 0))}, tx: {value: L === 'paper' ? paperTex() : null}, fx: {value: L === 'paper' ? fibreTex() : null}, pb: v3((PAPER[pal()] || PAPER.white).base), bg: v3(K.top), dim: {value: 0}, hasTx: {value: L === 'paper' ? 1 : 0}, vf: {value: L === 'paper' && (PAPER[pal()] || {}).ruled ? 0 : .6}};
+    const u = {k: {value: KIND[L] == null ? 1 : KIND[L]}, t: {value: 0}, pool: {value: K.b ? .22 : .27}, da: {value: 0}, dc: v3(K.low), light: {value: K.b ? 1 : 0}, rise: {value: 1}, vig: {value: 0}, kR: {value: new T3.Vector2()}, kT: {value: 0}, kA: {value: 0}, kC: {value: new T3.Vector3()}, kO: {value: new T3.Vector2()}, lit: v3(lit), ink: v3(ink), p1: {value: new T3.Vector2(0, -29)}, p2: {value: new T3.Vector2(-6, -54)}, o: {value: new T3.Vector2(0, -15)}, rp: {value: [0, 1, 2, 3].map(() => new T3.Vector4(0, 0, -1, 0))}, tx: {value: L === 'paper' ? paperTex() : null}, fx: {value: L === 'paper' ? fibreTex() : null}, pb: v3((PAPER[pal()] || PAPER.white).base), bg: v3(K.top), dim: {value: 0}, hasTx: {value: L === 'paper' ? 1 : 0}, vf: {value: L === 'paper' && (PAPER[pal()] || {}).ruled ? 0 : .6}};
     g.material.dispose(); g.material = new T3.ShaderMaterial({uniforms: u, transparent: true, depthWrite: false, extensions: {derivatives: true}, vertexShader: VSH, fragmentShader: FSH});
+    THUD.mount(sc, {look: L, low: L === 'paper' ? (PAPER[pal()] || PAPER.white).base : K.low, dir: THUD.dirOf(L), ripple: (x, z, k) => L === 'paper' || G3.ripple(x, z, k)});
     const tw = L === 'paper' ? town(sc, W, u) : null;
     const st = G3 = {u, host, K, ripple(x, z, v) { const s = u.rp.value; st.i = ((st.i || 0) + 1) % 4; s[st.i].set(x, z, 0, v); }}; let last = 0, py = 9, dn = 0, x0 = null, da = 0, seen = 0, hid = false;
     g.onBeforeRender = (R, s, cam) => { const n = performance.now(), dt = Math.min(.05, (n - (last || n)) / 1000); last = n; if (on) calm(W); u.t.value = n / 1000 % 900; const e = 1 - Math.exp(-dt * 6), toy = X && X.toy; if (!x0) { x0 = 1; u.o.value.set(cam.position.x, cam.position.z - 9.7); if (tw) tw.position.set(cam.position.x, 0, cam.position.z); }
       { const s = WIN.stage, k = s && s.live && s.Gu; if (k) { u.kR.value.copy(k.kR.value); u.kT.value = k.kT.value; u.kA.value = k.kA.value; const c = k.cR.value; u.kC.value.set(c.r, c.g, c.b); u.kO.value.set(k.A.value.x, k.A.value.z); } else u.kR.value.set(0, 0); }
       if (tw) { const s = WIN.stage; u.dim.value = s ? clamp(s.U.dim.value * 1.05, 0, .85) : 0; }
       if (toy && toy.m) hid = !toy.m.visible;   /* 骰子碎了以后才松手的，脚下那块补色也不许再回来 */ u.da.value += ((hid ? 0 : da) - u.da.value) * e; if (toy && toy.m && !seen && DICE.cur && DICE.cur.st === 'wait') { seen = 1; const m = toy.m, old = m.onAfterRender; let n0 = 0; m.onAfterRender = function (R, s, cam) { old && old.apply(this, arguments); if (++n0 < 12) return; m.onAfterRender = old; const d = look1(R, m, cam), k = DICE.cur && DICE.cur.die; k && k.seen && k.seen(); if (d == null) return; const w = under(K, lit, u.pool.value, d); st.die = [d, w.a]; if (w.a) { u.dc.value.set(...w.c.map(v => v / 255)); da = w.a; } }; }
-      if (toy && toy.m) { const q = toy.m.position, vis = toy.m.visible, y = q.y; if (vis) { u.p1.value.x += (q.x - u.p1.value.x) * e; u.p1.value.y += (q.z - u.p1.value.y) * e; const v = (py - y) / Math.max(dt, .008); if (dn > 2.5 && v <= 0) st.ripple(q.x, q.z, clamp(dn / 24, .25, 1)); dn = v > 0 ? v : 0; py = y; } }
-      if (X && X.pos) u.p2.value.set(X.pos[0], X.pos[1]); u.rp.value.forEach(q => { if (q.z >= 0) { q.z += dt * .95; if (q.z > 1) q.z = -1; } }); };
+      if (toy && toy.m) { const q = toy.m.position, vis = toy.m.visible, y = q.y; if (vis) { u.p1.value.x += (q.x - u.p1.value.x) * e; u.p1.value.y += (q.z - u.p1.value.y) * e; const v = (py - y) / Math.max(dt, .008); if (dn > 2.5 && v <= 0 && !(DICE.cur && DICE.cur.st === 'roll')) st.ripple(q.x, q.z, clamp(dn / 24, .25, 1)); dn = v > 0 ? v : 0; py = y; } }
+      u.vig.value = THUD.gather * .3; if (X && X.pos) u.p2.value.set(X.pos[0], X.pos[1]); u.rp.value.forEach(q => { if (q.z >= 0) { q.z += dt * .95; if (q.z > 1) q.z = -1; } }); };
     melt(g);
   }
   /* 星尘、末世、城市：地就是场景图，影子、倒影、雨圈都在 scene.js 里 */
@@ -125,10 +126,10 @@ c=mix(c,bg,(k<.5?.66:k<1.5?.40:.12)*(light>.5?.9:1.));c=mix(c,bg,smoothstep(12.,
   function ground(sc, K, host, act, g, W) {
     host.dataset.hd = 1; sc.remove(g); const lit = mix(K.ink, rgb(css('--acc')), .3), pool = .22; let pet = null, ps = null, list = [], n = 0, last = 0, py = 9, dn = 0, seen = 0, hid = false, da = 0, slow = 0;
     sc.traverse(o => { if (o.isMesh && o.material.map && o.material.map.image === act.cv) pet = o; else if (o.isMesh && o.renderOrder === -2 && !ps) ps = o; }); if (ps) ps.material.opacity = 0;   /* 影子由场景自己画 */
-    const f = SCENE.floor(sc, {T: T3, look: look(), pal: pal(), pet, pool, dice: () => list}), u = f.u, st = G3 = {u, host: null, K, ripple: f.ripple}; u.lit.value.set(...lit.map(v => v / 255));
+    const f = SCENE.floor(sc, {T: T3, look: look(), pal: pal(), pet, pool, dice: () => list}), u = f.u, st = G3 = {u, host: null, K, ripple: f.ripple}; u.lit.value.set(...lit.map(v => v / 255)); THUD.mount(sc, {look: look(), low: K.low, dir: f.dir, wet: f.wet, tone: f.tone, ripple: f.ripple, shatter: f.shatter});
     const old = sc.onBeforeRender; sc.onBeforeRender = function (R, s, cam) { old && old.apply(this, arguments); const now = performance.now(), dt = Math.min(.05, (now - (last || now)) / 1000), toy = X && X.toy, e = 1 - Math.exp(-dt * 6); last = now; if (on) calm(W);
       if (n++ % 12 === 0) { list = []; sc.traverse(o => { const U = o.isMesh && o.material.uniforms; if (!U) return; if (U.dimN) U.wa || list.push(o); else if (U.so && U.lt) U.so.value = Math.min(U.so.value, .16); }); if (toy) list.sort((a, b) => (b === toy.m) - (a === toy.m)); }
-      if (toy && toy.m) { hid = !toy.m.visible; const q = toy.m.position; if (!hid) { const v = (py - q.y) / Math.max(dt, .008); if (dn > 2.5 && v <= 0) f.ripple(q.x, q.z, clamp(dn / 24, .25, 1)); dn = v > 0 ? v : 0; py = q.y; } }
+      if (toy && toy.m) { hid = !toy.m.visible; const q = toy.m.position; if (!hid) { const v = (py - q.y) / Math.max(dt, .008); if (dn > 2.5 && v <= 0 && !(DICE.cur && DICE.cur.st === 'roll')) f.ripple(q.x, q.z, clamp(dn / 24, .25, 1)); dn = v > 0 ? v : 0; py = q.y; } }
       u.da.value += ((hid ? 0 : da) - u.da.value) * e;
       /* 三倍屏先按真像素画；这台手机画不动（连着四十多帧不到 35 帧一秒）就退回两倍，不卡 */
       if (host.dataset.hd && !SCENE.full) { slow = dt > .029 ? slow + 1 : Math.max(0, slow - 2); if (slow > 45) delete host.dataset.hd; }
