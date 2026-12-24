@@ -2,8 +2,8 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), { createUi } = require('../engine/ui.js');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), xml = read('index.wxml'), css = read('index.wxss'), js = read('index.js');
-test('能点的三块都有按下的样子；「再掷」自己在跳，按住时先停，缩那一下才看得见', () => {
-  const tags = xml.match(/<view[^>]*(?:bind|catch)tap=[^>]*>/g); assert.equal(tags.length, 3); tags.forEach(t => assert.match(t, /hover-class="[^"]*dz--press/)); assert.match(css, /\.dz--press \{ transform: scale\(\.97\); \}/);
+test('能点的四块都有按下的样子；「再掷」自己在跳，按住时先停，缩那一下才看得见', () => {
+  const tags = xml.match(/<view[^>]*(?:bind|catch)tap=[^>]*>/g); assert.equal(tags.length, 4); tags.forEach(t => assert.match(t, /hover-class="[^"]*dz--press/)); assert.match(css, /\.dz--press \{ transform: scale\(\.97\); \}/);
   const star = tags.find(t => t.includes('onAgain')); assert.match(star, /starOn \? ';animation:none' : ''/); ['start', 'end', 'cancel'].forEach(k => assert.ok(star.includes(`bindtouch${k}="onStar"`)));
   const def = {}, was = globalThis.Component, beh = globalThis.Behavior, G = require('node:vm').runInThisContext('this'); G.Behavior = d => d; G.Component = d => Object.assign(def, d); try { delete require.cache[require.resolve('../index.js')]; require('../index.js'); } finally { G.Component = was; G.Behavior = beh; }
   const c = { data: {}, setData(q) { Object.assign(c.data, q); } }; for (const [type, on] of [['touchstart', true], ['touchend', false], ['touchstart', true], ['touchcancel', false]]) { def.methods.onStar.call(c, { type }); assert.equal(c.data.starOn, on, type); }

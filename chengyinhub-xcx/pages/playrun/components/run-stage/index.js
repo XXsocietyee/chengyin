@@ -18,11 +18,13 @@ const { petArt } = require('../../skins/assets-manifest.js');
 const { store } = require('../run-pet/store.js');
 
 const SLOW = 8000;
+const ROLL = 20000; // 掷骰等这么久才收，8 秒时子组件自己出「再试一次」
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
 const HANDS = ['run-duel', 'run-points', 'run-ball']; // 有 fail() 的
 const GEO = ['run-open', 'run-points', 'run-ball']; // 要知道骰子和宠物站在哪的
 const TELL = { start: 'run-duel', roll: 'run-duel', reroll: 'run-duel', accept: 'run-duel', points: 'run-points', heal: 'run-ball' }; // 哪一步的等待归谁画
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const lost = (job) => job.then((res) => ({ netFail: !res.ok && (res.why === 'slow' || res.why === 'net') }));
 const idOf = (part) => (part === 'run-pet' ? '#pet' : `#${part}`);
 
 Component({
@@ -75,7 +77,7 @@ Component({
       this._geo = null;
       this._fails = this._s.fails;
       this._reads = this._s.reads;
-      const api = createRunApi({ send, topicId, activityId, sessionId: sessionId || (state && state.run && state.run.sessionId), slow: SLOW, onRun: (run) => { if (this._api === api) this._go({ type: 'run', run }); } });
+      const api = createRunApi({ send, topicId, activityId, sessionId: sessionId || (state && state.run && state.run.sessionId), slow: SLOW, roll: ROLL, onRun: (run) => { if (this._api === api) this._go({ type: 'run', run }); } });
       this._api = api;
       this._listen();
       loadFonts(this.data.look);
@@ -128,9 +130,11 @@ Component({
       const api = this._api;
       const job = wire.run(api, ask, SLOW);
       // 样子归 act 管，发几次、认不认键归 run-api 管，这里不让它再发
-      if (ask.op !== 'state') act.run(this, ask.op, { mute: true, send: () => job.then((res) => ({ netFail: !res.ok && (res.why === 'slow' || res.why === 'net') })) });
+      if (ask.op !== 'state') act.run(this, ask.op, { mute: true, send: () => lost(job) });
       job.then((res) => { if (this._api === api) this._go({ type: 'answer', id: ask.id, res }); });
     },
+    // 还在路上又按：掷骰等久了，同一份再发一遍，重新等；别的震一下、晃一下
+    _more(op) { const job = this._api.again(op); act.run(this, op, job ? { send: () => lost(job) } : {}); },
     _paint() {
       const v = this._v;
       const { run } = this._s;
@@ -262,7 +266,7 @@ Component({
         const part = m && this._v && this._v.parts.find((p) => p.name === m[1]);
         if (part) this._go({ type: 'broken', part: part.name });
       };
-      this._net = (r) => { if (r.isConnected && this._s) this._go({ type: 'online' }); };
+      this._net = (r) => { if (!this._s) return; if (r.isConnected) this._go({ type: 'online' }); else this._api.cut(); };
       wx.onError(this._err);
       wx.onNetworkStatusChange(this._net);
     },
@@ -288,8 +292,8 @@ Component({
       if (!this._s) return;
       const { flight, queue } = this._s;
       this._go({ type: 'act', name: e.detail.type, payload: e.detail.payload });
-      // 一模一样的还在路上，流程没收：震一下、晃一下
-      if (flight && flight.op === e.detail.type && this._s && this._s.flight === flight && this._s.queue.length === queue.length) act.run(this, flight.op, {});
+      // 一模一样的还在路上，流程没收
+      if (flight && flight.op === e.detail.type && this._s && this._s.flight === flight && this._s.queue.length === queue.length) this._more(flight.op);
     },
     onDone(e) { if (this._s) this._go({ type: 'done', part: e.currentTarget.dataset.part, detail: e.detail }); },
     onFeel(e) {
@@ -309,7 +313,7 @@ Component({
     onPress(e) {
       if (!this._s) return;
       const { flight } = this._s;
-      if (flight && e.currentTarget.dataset.on === 'still') { act.run(this, flight.op, {}); return; } // 一次只办一件
+      if (flight && e.currentTarget.dataset.on === 'still') { this._more(flight.op); return; } // 一次只办一件
       haptic.play('press');
       this._go({ type: 'press', on: e.currentTarget.dataset.on, do: e.currentTarget.dataset.do });
     },

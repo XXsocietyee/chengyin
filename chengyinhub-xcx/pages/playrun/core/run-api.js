@@ -1,5 +1,5 @@
 // 掷骰一局的请求。路径、字段、错误码都在 contract.js。点数、输赢、三项数值只认服务器。
-// createRunApi({ send, topicId, activityId, sessionId, onRun, slow })
+// createRunApi({ send, topicId, activityId, sessionId, onRun, slow, roll, gap })   roll：掷骰（contract.js 里 again 的那几个）等多久，不给同 slow
 //   send(url, method, data) → Promise<回应体>，用故事页现有的 req（登录、重登、超时都在它里面）
 // 每个动作回：
 //   { ok: true, run }
@@ -19,7 +19,7 @@ function bodyOf(err) {
   return null;
 }
 
-function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000 }) {
+function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000, roll = slow, gap = 3000 }) {
   let run = null;
   let session = sessionId || '';
   let left = null; // 还没有下文的那一步 { name, params }
@@ -83,25 +83,31 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
   };
 
   // 超过 slow 没回来，先交还给调用方；原来的请求回来以后照样更新 run
-  const limit = (job) => {
+  const limit = (job, ms = slow) => {
     let timer;
     const late = new Promise((resolve) => {
-      timer = setTimeout(() => resolve({ ok: false, why: 'slow', run }), slow);
+      timer = setTimeout(() => resolve({ ok: false, why: 'slow', run }), ms);
     });
     return Promise.race([job, late]).finally(() => clearTimeout(timer));
   };
 
   const go = (step) => {
     const key = step.name + JSON.stringify(step.params);
-    if (flying.has(key)) return flying.get(key); // 连点只发一次
+    if (flying.has(key)) return flying.get(key).job; // 连点只发一次
     left = step;
-    const job = limit(post(step))
+    const one = { name: step.name };
+    const first = new Promise((resolve, reject) => {
+      one.end = resolve;
+      one.send = () => { one.at = Date.now(); post(step).then(resolve, reject); };
+    });
+    one.send();
+    const job = one.job = limit(first, ACTIONS[step.name].again ? roll : slow)
       .then((r) => {
         if (left === step && (r.ok || (r.why !== 'slow' && r.why !== 'net'))) left = null;
         return r;
       })
       .finally(() => flying.delete(key));
-    flying.set(key, job);
+    flying.set(key, one);
     return job;
   };
 
@@ -137,6 +143,15 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
     item: act('item'), // ('use' | 'drop' | 'take', 哪一站送的, 问话送的那件再传 'ask')
     ask: act('ask'), // (第几站, 第几句)：宠物模式里问了一句
     pending: () => (left ? left.name : ''),
+    // 掷骰还在路上，玩家等不及：同一份再发一遍，哪个先回来算哪个。没在等、刚发过的回 null
+    again(name) {
+      const one = [...flying.values()].find((x) => x.name === name && ACTIONS[name].again);
+      if (!one || Date.now() - one.at < gap) return null;
+      one.send();
+      return one.job;
+    },
+    // 手机断网了：在路上的掷骰不用等到点
+    cut() { flying.forEach((one) => { if (ACTIONS[one.name].again) one.end({ ok: false, why: 'net', run }); }); },
     resume() {
       if (!resuming) {
         resuming = limit(pickUp()).finally(() => {

@@ -1,5 +1,5 @@
 /* 时间表（毫秒）和自带短句。照原型 dice.js 的 BEAT、SAY。
-   一个数都没改；落定到能点不超过 4000 由 test/stage.test.js 看着。 */
+   除了 NET.roll（掷出去最多等多久，wait 到了只出「再试一次」），一个数都没改；落定到能点不超过 4000 由 test/stage.test.js 看着。 */
 'use strict';
 module.exports = {
   BEAT: {
@@ -15,7 +15,7 @@ module.exports = {
     clue: 1264,                                 // run-open 递线索那一段
     walk: 700, stay: 1500                                   // 问要不要重掷时，一步多久，走到以后隔多久动一下
   },
-  NET: { wait: 8000, hold: 2500, land: 6000, back: 900, limit: 3950 },
+  NET: { wait: 8000, roll: 20000, hold: 2500, land: 6000, back: 900, limit: 3950 },
   HINT: { first: 600, taunt: [2000, 2300, 1300, 2200] },
   SAY: { fool: n => '才 ' + n + '？', end: '这回，我可不让你。', edge: '别停那儿！', wait: '等等……', ask: '认输？', re: '还来？' }
 };

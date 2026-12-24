@@ -18,6 +18,7 @@
 | run-ground/scene.js:146,148,155、fx.js、things.js | 宠物描边、光点、东西的图（最多 24 张） | run-ground | 走；宠物图后台就放 | |
 | run-ground/index.js:41 | `wx.onMemoryWarning` | run-ground | 走时 `off` 同一个函数 | |
 | run-ground/backdrop/bake.js、story/backdrop.js | 烘整屏底图 | 只在烘的时候 | 导完就缩；走了没导完的也缩 | |
+| story-veil/index.js | 烘两头渐隐那一张 | 只在烘的时候 | 导完、图坏了、走了都缩 | |
 | run-pet/index.js:87 | 头顶那张纸的图 | run-pet | 换一张、走 | 改：都不清 |
 | run-pet/sheets.js、turns.js、tint.js、painter.js | 宠物序列帧、转身拼图、描边、换动作的小画布 | run-pet、run-ground | 换动作就放上一张；走、后台全放 | |
 | run-pet-mode/sprites.js、words.js、index.js:367 | 影子、相片、立体字、小游戏的骰子 | run-pet-mode | 关掉宠物模式 | |
