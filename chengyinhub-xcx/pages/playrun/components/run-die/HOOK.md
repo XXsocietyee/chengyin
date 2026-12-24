@@ -9,7 +9,7 @@
 ```
 
 - `data.at`：`start | mid | end`；`data.rival:false` 不放对手那颗。
-- `act`：`start {}` 或 `roll {at}` 问服务器，`refresh {}` 是 8 秒没等到。把新的一局状态放回 `run`。
+- `act`：`start {}` 或 `roll {at}` 问服务器，`refresh {}` 是 35 秒没等到。把新的一局状态放回 `run`。
 - `done {n, face}`：停好了，`face` 是最后真朝着人的那一面。每一掷只报一次。
 - `feel`：`grab shake bounce slam crit`。
 

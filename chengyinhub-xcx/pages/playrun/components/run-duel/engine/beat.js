@@ -16,7 +16,8 @@ module.exports = {
     walk: 700, stay: 1500                                   // 问要不要重掷时，一步多久，走到以后隔多久动一下
   },
   BIG: { talk: 420, in: 340, rest: 1200, fast: 600, out: 200 },   // 输赢大字：进来、停够、点了快进至少停、退下去
-  NET: { wait: 8000, hold: 2500, land: 6000, back: 900, limit: 3950 },
+  NET: { wait: 35000, hold: 2500, land: 6000, back: 900, limit: 3950 },
+  IDLE: { calm: 3000, first: 3400, gap: [3100, 900] },   // 等服务器：滚了多久以后碰地都放轻；多久做第一个小动作，之后隔多久换一样
   HINT: { first: 600, taunt: [2000, 2300, 1300, 2200] },
   SAY: { fool: n => '才 ' + n + '？', end: '这回，我可不让你。', wait: '等等……', ask: '认输？', re: '还来？' }
 };
