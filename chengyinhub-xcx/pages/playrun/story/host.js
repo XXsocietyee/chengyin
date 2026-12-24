@@ -86,7 +86,7 @@ function createHost({ set, page }) {
   return {
     view,
     run(next) {
-      if (run && next && run.sessionId && next.sessionId && run.sessionId !== next.sessionId) { ready = told = down = false; run = next; page.restart(); }   // 别的手机又开了一局：从开局重新走，不留在故事页
+      if (run && next && run.sessionId && next.sessionId && run.sessionId !== next.sessionId) { ready = told = down = false; run = next; set({ fall: '' }); page.restart(); }   // 别的手机又开了一局：从开局重新走，不留在故事页
       run = next; paint();
     },
     page(type, payload) { if (Object.prototype.hasOwnProperty.call(PAGE, type)) PAGE[type](payload || {}); },
