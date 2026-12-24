@@ -179,7 +179,7 @@ class AdvancedGameRuntimeMySqlIT {
                 ItSchema.applyMigrations(connection, "sql/migration_20260822_advanced_game_runtime.sql",
                         "sql/migration_m9_play_attempt_log.sql", "sql/migration_20260820_new_city_preference_chain.sql", "sql/migration_20261023_advanced_command_fingerprint.sql");
                 execute(connection, "ALTER TABLE game_runtime_session ADD play_instance_id VARCHAR(64) NOT NULL DEFAULT 'default'");
-                execute(connection, "CREATE TABLE play_team_member (team_id BIGINT, member_id BIGINT, status INT) ENGINE=InnoDB");
+                createPlayTeamMemberTable(connection);
             }
             Configuration config = new Configuration();
             config.getTypeAliasRegistry().registerAlias("PlayAttemptLog", PlayAttemptLog.class);
@@ -283,7 +283,7 @@ class AdvancedGameRuntimeMySqlIT {
                 execute(connection, "ALTER TABLE game_runtime_session ADD play_instance_id VARCHAR(64) NOT NULL DEFAULT 'default'");
                 execute(connection, "ALTER TABLE game_runtime_session DROP INDEX uk_runtime_owner, "
                         + "ADD UNIQUE KEY uk_runtime_owner(activity_id,topic_id,node_id,owner_type,owner_id,play_instance_id)");
-                execute(connection, "CREATE TABLE play_team_member (team_id BIGINT, member_id BIGINT, status INT) ENGINE=InnoDB");
+                createPlayTeamMemberTable(connection);
             }
             Configuration config = new Configuration();
             config.getTypeAliasRegistry().registerAlias("PlayAttemptLog", PlayAttemptLog.class);
@@ -398,7 +398,7 @@ class AdvancedGameRuntimeMySqlIT {
                 execute(connection, "ALTER TABLE game_runtime_session DROP INDEX uk_runtime_owner, "
                         + "ADD UNIQUE KEY uk_runtime_owner(activity_id,topic_id,node_id,owner_type,owner_id,play_instance_id)");
                 execute(connection, "CREATE TABLE play_team (id BIGINT PRIMARY KEY, owner_type INT, owner_id BIGINT, status INT) ENGINE=InnoDB");
-                execute(connection, "CREATE TABLE play_team_member (team_id BIGINT, member_id BIGINT, status INT) ENGINE=InnoDB");
+                createPlayTeamMemberTable(connection);
             }
             Configuration config = new Configuration();
             config.setEnvironment(new Environment("it", new SpringManagedTransactionFactory(), source));
@@ -784,6 +784,11 @@ class AdvancedGameRuntimeMySqlIT {
                 + "title VARCHAR(255), preference_json JSON NULL) ENGINE=InnoDB");
         execute(connection, "CREATE TABLE cms_template_library (id BIGINT AUTO_INCREMENT PRIMARY KEY, "
                 + "title VARCHAR(255), preference_json JSON NULL) ENGINE=InnoDB");
+    }
+
+    /** 每个测试各用一个独立库,建表语句只写这一处。 */
+    private static void createPlayTeamMemberTable(Connection connection) throws SQLException {
+        execute(connection, "CREATE TABLE play_team_member (team_id BIGINT, member_id BIGINT, status INT) ENGINE=InnoDB");
     }
 
     private static void execute(Connection connection, String sql) throws SQLException {
