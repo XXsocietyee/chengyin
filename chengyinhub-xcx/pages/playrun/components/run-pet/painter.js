@@ -26,8 +26,9 @@ function shade(ctx, r, hop, a) {
   g.addColorStop(0, 'rgba(0,0,0,.34)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(-rx, -rx, 2 * rx, 2 * rx); ctx.restore();
 }
+const rows = l => Math.ceil((CLIP[l.name] || CLIP.walk).n / COLS);   // 转身拼的那一张也是两行
 function layer(ctx, im, l, s, alpha, base) {
-  const w = im.width / COLS, h = im.height / Math.ceil(CLIP[l.name].n / COLS);
+  const w = im.width / COLS, h = im.height / rows(l);
   ctx.save(); if (l.flip) ctx.scale(-1, 1); ctx.globalAlpha = base * alpha;
   ctx.drawImage(im, l.frame % COLS * w, Math.floor(l.frame / COLS) * h, w, h, -CW / 2 * s, -FOOT * s, CW * s, CH * s);
   ctx.restore();
@@ -55,7 +56,7 @@ function paint(ctx, st, sheets, rect, opts) {
   const old = st.prev && st.mix < 1 && sheets.get(st.prev.name), soft = o.soft && (o.soft.dx || o.soft.dy);
   if (o.flip) ctx.scale(-1, 1);
   if ((o.lean || soft) && (!old || o.pad)) {
-    const parts = split(warp(o.soft, o.lean, k), rect.tall), one = (x, i, l) => { const w = i.width / COLS, h = i.height / Math.ceil(CLIP[l.name].n / COLS); lay(x, i, { x: l.frame % COLS * w, y: Math.floor(l.frame / COLS) * h, w, h }, parts, rect.tall, l.flip); };
+    const parts = split(warp(o.soft, o.lean, k), rect.tall), one = (x, i, l) => { const w = i.width / COLS, h = i.height / rows(l); lay(x, i, { x: l.frame % COLS * w, y: Math.floor(l.frame / COLS) * h, w, h }, parts, rect.tall, l.flip); };
     if (old) { through(ctx, o.pad, rect.tall, 1 - st.mix * st.mix, parts, x => one(x, old, st.prev)); through(ctx, o.pad, rect.tall, Math.min(1, st.mix * 1.4), parts, x => one(x, im, st)); } else one(ctx, im, st);
     ctx.restore(); return true;
   }

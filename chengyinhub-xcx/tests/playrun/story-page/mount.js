@@ -21,6 +21,9 @@ function tags(file) {
     out.push({ name, file: path.join(path.dirname(file), using[name]), at })
   } }); return out
 }
+/** 离屏画布：画什么都收下，不出图 */
+const pen = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'measureText' ? (t) => ({ width: String(t).length * 10 }) : k === 'getImageData' || k === 'createImageData' ? (...a) => { const [w, h] = a.slice(-2); return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) } } : pen), set: () => true, apply: () => pen })
+const canvas = (o) => ({ width: o.width, height: o.height, getContext: (t) => (t === '2d' ? pen : null), createImage: () => ({}), toDataURL: () => '' })
 function component(file, props, dataset) {
   let def; const was = global.Component; global.Component = (d) => { def = d }
   delete require.cache[require.resolve(file + '.js')]; require(file + '.js'); global.Component = was
@@ -40,20 +43,20 @@ function component(file, props, dataset) {
   }
   c.draw = () => T.forEach((t) => {
     if (t.file.includes('/ph/')) return
-    const key = t.at['data-part'] || t.at.id || t.name, show = !('wx:if' in t.at) || value(t.at['wx:if'], c.data); let k = kids[key]
+    const key = t.at['data-part'] || t.at.id || t.name, cond = t.at['wx:if'] || t.at['wx:elif'], show = !cond || value(cond, c.data); let k = kids[key]
     if (!show) { if (k) { delete kids[key]; k.gone() } return }
     const pass = {}, ds = {}; Object.entries(t.at).forEach(([n, v]) => { if (n.startsWith('data-')) ds[camel(n.slice(5))] = value(v, c.data); else if (!/^(wx:|bind|catch|class$|style$|id$|aria)/.test(n)) pass[camel(n)] = value(v, c.data) })
     if (k) { const diff = Object.fromEntries(Object.entries(pass).filter(([n, v]) => JSON.stringify(k.data[n]) !== JSON.stringify(v))); if (Object.keys(diff).length) k.setData(diff); return }
-    k = component(t.file, pass, ds); kids[key] = k; k.tag = t
+    k = component(t.file, pass, ds); kids[key] = k; k.tag = t; if (component.before) component.before(t.name, k)
     Object.entries(t.at).forEach(([n, v]) => { const m = /^bind:?(.+)$/.exec(n); if (m) k.on[m[1]] = (e) => c[v](Object.assign({ currentTarget: { dataset: ds } }, e)) })
     k.up()
   })
-  c.selectComponent = (id) => { const t = T.find((x) => '#' + x.at.id === id); if (!t) return null; const key = t.at['data-part'] || t.at.id; if (t.file.includes('/ph/')) return value(t.at['wx:if'] || '{{true}}', c.data) ? {} : null; return kids[key] || null }
+  c.selectComponent = (id) => { if (id[0] === '.') { const h = T.find((x) => (x.at.class || '').split(/\s+/).includes(id.slice(1)) && kids[x.at['data-part'] || x.at.id || x.name]); return h ? kids[h.at['data-part'] || h.at.id || h.name] : null } const t = T.find((x) => '#' + x.at.id === id); if (!t) return null; const key = t.at['data-part'] || t.at.id; if (t.file.includes('/ph/')) return value(t.at['wx:if'] || '{{true}}', c.data) ? {} : null; return kids[key] || null }
   c.triggerEvent = (n, detail) => { c.sent.push([n, detail]); if (on[n]) on[n]({ detail }) }
-  c.createSelectorQuery = () => { const r = [], q = { select: () => q, selectAll: () => q, in: () => q, boundingClientRect(f) { const b = { left: 0, top: 0, right: 390, bottom: 844, width: 390, height: 844 }; r.push(b); if (f) f(b); return q }, fields(o, f) { const b = { node: null, width: 390, height: 844 }; r.push(b); if (f) f(b); return q }, exec(f) { setImmediate(() => { if (c.live && f) f(r) }) } }; return q }
+  c.createSelectorQuery = () => { const r = [], q = { select: () => q, selectAll: () => q, in: () => q, boundingClientRect(f) { const b = { left: 0, top: 0, right: 390, bottom: 844, width: 390, height: 844 }; r.push(b); if (f) f(b); return q }, node(f) { r.push({ node: null }); if (f) f({ node: null }); return q }, fields(o, f) { const b = { node: null, width: 390, height: 844 }; r.push(b); if (f) f(b); return q }, exec(f) { setImmediate(() => { if (c.live && f) f(r) }) } }; return q }
   const life = (n) => all.forEach((d) => { const f = (d.lifetimes || {})[n] || d[n]; if (typeof f === 'function') f.call(c) })
   c.up = () => { if (c._upped) return; c._upped = true; life('created'); life('attached'); c.draw(); life('ready') }
   c.gone = () => { Object.keys(kids).forEach((k) => { kids[k].gone(); delete kids[k] }); life('detached'); c.live = false }
   if (!props) c.up(); return c
 }
-module.exports = { component, fast, sleep: (ms) => new Promise((r) => real.wait(r, ms)), now: real.now }
+module.exports = { component, canvas, fast, sleep: (ms) => new Promise((r) => real.wait(r, ms)), now: real.now }

@@ -15,7 +15,7 @@ PY=/tmp/run-assets/bin/python
 | `$PY fonts.py --check` | `out/` 和 `assets-manifest.js` 的 `fonts` 对得上，字没漏 |
 | `$PY fonts.py --compare` | 重新量整包和分段的体积 |
 | `node manifest-check.js [clips.js]` | 宠物图清单和宠物组动作表一致，五个宠物一致 |
-| `$PY sheets.py <目录>` | 每张宠物图的尺寸、帧数、解开后内存（单张 ≤ 12 MB，一边 ≤ 4096；超过 2048 的标「安卓待真机」） |
+| `$PY sheets.py <目录>` | 每张宠物图的尺寸、帧数、解开后内存（单张 ≤ 17 MB，一边 ≤ 4096；超过 2048 的标「iPhone 待真机」） |
 | `node --test test/*.test.js`、`$PY test/test_sheets.py` | 检查脚本的自测 |
 
 宠物组合进来之前，`clips.js` 从分支上取：

@@ -120,9 +120,10 @@ function Machine(opt) {
   /* ---------- 作答 ---------- */
   function answer(a, t) {
     if (t != null) now = t;
-    if (!data || !(ph === 'play' || ph === 'off' || ph === 'judging' || (ph === 'wrong' && isStepMatch() && !raw.over))) return false;
+    if (!data || !(ph === 'play' || ph === 'off' || ph === 'judging' || (ph === 'wrong' && !raw.over))) return false;
     if (isStepMatch()) return offerPair(a);
     if (sent) return false;
+    if (ph === 'wrong') settle({ seq: rec.seq });                 // 还没演完就改好再交：当它演完了
     const s = C.submit(data, a);
     if (!s) return false;
     // 逐项判的上一次没收到回应：服务器可能判过了。先原样再发那一次，有了回执才发新的

@@ -45,6 +45,7 @@ Component({
       this._home = d.home || null;
       if (!p.show) { this._doneKey = ''; if (ph === 'closed' || ph === 'fly') return; m.close(now); } else if (ph === 'closed' || ph === 'done') {
         const q = C.question(d.kit, p.look, { run: p.run, stop: d.stop, node: d.node, name: d.name, stem: d.stem }), k = q ? keyOf(d.kit, q, d.stop) : '';
+        if (!k && !this._doneKey && d.stop === 0 && d.kit && !d.kit.ended) this.fireAct('fallback');   // 支线的题新画面不接
         if (!k || k === this._doneKey) return;                     // 刚做完的这一道，等页面收走
         this._doneKey = ''; this._key = k; this._petBox = null; m.open(x, now);
       } else m.update(x, now);
@@ -60,6 +61,8 @@ Component({
       if (this._up || !this._m.view().open) return;
       if (this._kid()) { this._up = true; this.fireAct('up'); } else if (this._clk.now() - t0 >= 2500) this.fireAct('fallback'); else this._later('alive', 100, () => this._alive(t0));
     },
+    // 题组件说画布起不来
+    onDead() { if (this._m.view().open) this.fireAct('fallback'); },
     _measure() {
       const w = cachedWindowInfo() || {}; let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (_) { menu = null; }

@@ -5,7 +5,7 @@
      .node-card / .node-pill,不再造第二套。
      ⚠️ 不传 title:cy-sheet 的 .sh__head 是「左标题 + 右 ×」且被无障碍契约逐字锁死;
      不传 title 时那段整段不渲染,头完全在这里画。 -->
-<cy-sheet variant="full" show="{{topicDetailShow && !runtimeRewardOpen}}" back-guard="{{false}}" stacked="{{lookSheetShow || runtimeEditor.show || survivalEditor.show || structureEditor.show || d20Sheet.show || prepSheet.show || keysSheetOpen}}" style="--cy-comp-sheet-max-h: calc(100vh - {{chrome.sheetTop}}px)" bind:close="closeTopicDetail" class="node-sheet-host">
+<cy-sheet variant="full" show="{{topicDetailShow && !runtimeRewardOpen}}" back-guard="{{false}}" stacked="{{lookSheetShow || runtimeEditor.show || survivalEditor.show || structureEditor.show || d20Sheet.show || prepSheet.show || keysSheetOpen || diceSheetOpen}}" style="--cy-comp-sheet-max-h: calc(100vh - {{chrome.sheetTop}}px)" bind:close="closeTopicDetail" class="node-sheet-host">
   <view class="pd-topic-detail node-sheet">
     <!-- 2026-09-24 CU-C-156:✕ 收到右上角(全仓统一),「完成」紧贴其左 ——
          原来 ✕ 在左上,和相邻弹层的右上 ✕ 反向,找关闭要换方向。
@@ -186,12 +186,15 @@
         <cy-switch checked="{{themeTeamTrail}}" bindchange="toggleThemeTeamTrail" accessibility-label="同场路线" />
       </view>
       <!-- 文档二 L1(10-27 业主):d20、RPG 规则、角色属性合成一个入口。开关关着时下面那一行不出现。 -->
+      <!-- 和下面的「掷骰一局」只能开一个:开着一个,另一个就收起来 -->
+      <block wx:if="{{!diceOn || d20Enabled}}">
       <view class="node-card__hr"></view>
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="star-filled" size="32" /></view>
         <view class="node-card__main"><text class="node-card__title">d20 检定</text></view>
         <cy-switch checked="{{d20Enabled}}" disabled="{{editScope === 'WHITELIST'}}" bindchange="onD20Toggle" accessibility-label="d20 检定" />
       </view>
+      </block>
       <block wx:if="{{d20Enabled}}">
         <view class="node-card__hr"></view>
         <view class="node-card__row" bindtap="openD20Sheet" aria-role="button" aria-label="d20 与角色设定 {{d20Summary}}" hover-class="cy-pressed" hover-stay-time="80">
@@ -209,6 +212,9 @@
         </view>
       </block>
     </view>
+    <run-rules wx:if="{{!d20Enabled || diceOn}}" value="{{diceRun}}" stops="{{diceStops}}" endings="{{diceEndings}}" readonly="{{editScope === 'WHITELIST'}}" bind:change="onDiceRunChange" bind:sheetchange="onDiceSheet">
+      <run-try slot="question" value="{{diceRun.side.question || null}}" rules="{{diceRun}}" pics="{{dicePics}}" endings="{{diceEndings}}" look="{{diceLook}}" pal="{{dicePal}}" pet="{{dicePet}}" readonly="{{editScope === 'WHITELIST'}}" bind:change="onDiceQuestion" bind:sheetchange="onDiceTry" />
+    </run-rules>
     <!-- 文档二 L1:可玩时段(俱乐部带队的主题整行不出现)、开局前准备,各一行,右边是当前值 -->
     <view class="node-card" wx:if="{{clubIndex < 0}}" bindtap="openPlayWindow" aria-role="button" aria-label="可玩时段 {{playWindowLabel}}" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="clock" size="32" /></view><view class="node-card__main"><text class="node-card__title">可玩时段</text></view><view class="node-pill"><text>{{playWindowLabel}}</text><cy-icon name="chevron-right" size="24" /></view></view></view>
     <view class="node-card" bindtap="openPrepSheet" aria-role="button" aria-label="开局前准备 {{prepItems.length ? prepItems.length + ' 项' : '未设置'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="check" size="32" /></view><view class="node-card__main"><text class="node-card__title">开局前准备</text></view><view class="node-pill"><text>{{prepItems.length ? prepItems.length + ' 项' : '未设置'}}</text><cy-icon name="chevron-right" size="24" /></view></view></view>

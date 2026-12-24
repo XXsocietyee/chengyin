@@ -1,7 +1,7 @@
 'use strict';
 // 选图。只做接线：手和状态在 engine/model.js，画在 engine/draw.js，取图在 engine/pics.js。接口见 ../q-shell/API.md
 const base = require('../../core/base-behavior.js');
-const { pickCanvas } = require('../../core/canvas.js');
+const { pick, dead } = require('../q-kit/pick.js');
 const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
@@ -54,7 +54,7 @@ Component({
       const up = Math.max(0, top - SKY);
       this.setData({ cv: `top:${top - up}px;height:${foot(a) - top + up}px`, rows: [], live: '' }, () => {
         if (this.key !== key) return;
-        pickCanvas(this, this.data.gl ? '.qi__cv--gl' : '.qi__cv--2d').then((r) => { if (this.on && this.key === key && r) this.start(r.canvas, top, up); });
+        pick(this, this.data.gl ? '.qi__cv--gl' : '.qi__cv--2d').then((r) => { if (this.on && this.key === key && r) this.start(r.canvas, top, up); }).catch(() => dead(this));
       });
     },
     start(canvas, top, up) {

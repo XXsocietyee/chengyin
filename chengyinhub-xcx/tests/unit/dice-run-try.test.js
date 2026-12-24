@@ -553,7 +553,7 @@ const PLAY = path.resolve(__dirname, '../../pages/playrun');
 const flow = require(path.join(PLAY, 'components/run-stage/engine/flow.js'));
 const wire = require(path.join(PLAY, 'components/run-stage/engine/wire.js'));
 const { dress } = require(path.join(PLAY, 'components/run-stage/engine/dress.js'));
-const { moves } = require(path.join(PLAY, 'components/run-stage/ph/model.js'));
+const { moves } = require(path.join(PLAY, 'components/run-stage/test/moves.js'));
 const { createRunApi } = require(path.join(PLAY, 'core/run-api.js'));
 const contract = require(path.join(PLAY, 'components/q-shell/contract.js'));
 

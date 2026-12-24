@@ -41,12 +41,22 @@
 | `hop(n)` `squash(v)` `lean(v)` | 跳一下；压扁（负）或拉长（正）；歪一下。数值和原型一样 |
 | `enter({from})` / `leave({to})` → Promise | 进场、退场，`left` `right` `bottom` |
 | `tuck(on)` | 收到边上 / 叫出来，只在 `corner` 有用 |
-| `good({first, line, by, right, bottom})` → Promise | 做题答对。`first` 一次答对：跑进来、欢呼、跳两下；不是一次：走进来点点头 |
-| `bad({nth, hp, hint, line, by, right, bottom})` → Promise | 做题答错：从底下探出来垂着头，再缩回去。`hint:true` 时留下来，点它发 `act {type:'pet.hint'}` |
+| `good({first, line, by, right, bottom, at, slow, frames, turns, then, bub})` → Promise | 做题答对。`first` 一次答对：跑进来、欢呼、跳两下；不是一次：走进来点点头。后面几个见下面 |
+| `bad({nth, hp, hint, line, by, right, bottom, wait, slide, bub})` → Promise | 做题答错：从底下探出来垂着头，再缩回去。`hint:true` 时留下来，点它发 `act {type:'pet.hint'}` |
 | `gone()` | 立刻收场，题关掉时调 |
 | `stop()` | 停钟、放掉图。页面隐藏和卸载时组件自己会调 |
 
 `by` 是大小（0.5～0.92），`right` `bottom` 是离右边和底边多少 px，`line` 是这一句说什么。各种题的句子和站位由出题的组传进来；不传就用默认的。
+
+## 做题：每种题自己的演法
+都可以不传，不传就是网页公用的那一套。
+- `at`：从调用那一刻算，过多少毫秒才说话、跳。走进来照旧马上走，到了站着等。
+- `slow`：走进来用多少毫秒，不写是 620。
+- `frames`：`{ms, list:[[时刻 0～1, 横, 竖, 往上几像素, 快慢], …]}`，盖掉第一下跳；快慢写 `'linear'` `'in'` `'out'`，不写是匀速。第二下小跳照旧。只在 `first` 时有用。
+- `turns`：`{at, ms, acts, cw}`，欢呼到一半原地转一圈。`at` 从开口算，不写是 1250；`ms` 每格多久，不写是 105；`cw` 玩家顺时针画的写 true。图没取齐就不转。
+- `then`：`{act, ms}`，走到就做这个动作，做完待着，不欢呼不点头。`line` 传空字符串就不说话。
+- `slide`（`bad`）：`{up, down, ms, ease}`，露头时比站位低多少（46）、藏着时低多少（170）、多久（500）；`ease` 写 `'up'` 会弹一下，`'glide'` 不弹。
+- `bub`：气泡，照网页 `pet.css` 的数字原样传：`{right 或 left, bottom, max, size, lh, pad:[上下, 左右]}`。离的是宠物那个 150×159 的格子，`max` 含内边距，都跟着 `by` 一起缩。不写是 118、66、190、15、1.4、[11, 15]。脚下那一条（`by` 小于 .7）不看它。
 
 ## 事件
 `act`：`{type:'pet.tap'}`、`{type:'pet.say.tap'}`、`{type:'pet.hint'}`。`feel`：`{pet}`。`done`：进场退场完。
@@ -54,5 +64,5 @@
 ## 规矩
 - 掷骰时它是对手，不帮腔；做题时它是朋友。
 - 不生成话。只说传进来的句子和写好的默认句子。
-- 同时在用的切图不超过两张。换动作叠化 140 毫秒，新图没到就停在旧动作，不闪空。
+- 同时在用的切图不超过两张。换动作叠化 140 毫秒；掷骰那一场（`duel`）和网页一样直接换。新图没到就停在旧动作，不闪空。
 - `reduced`：每个动作只放一张不动的图，`to` 直接到位，Promise 照样 resolve。

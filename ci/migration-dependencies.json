@@ -1,6 +1,8 @@
 {
   "schemaVersion": 1,
   "dependencies": {
+    "20261223_activity_description_8000": [],
+    "20261223_player_can_branch": ["m1_permission_full", "p1_rbac_permission_defaults", "20261012_missing_role_permission_defaults"],
     "20261222_review1221_route_data": ["topic_sale_timeline_20260811"],
     "20261222_analytics_opt_out": [],
     "20261219_apple_token": [],

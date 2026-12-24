@@ -24,6 +24,9 @@
     <sql id="sessionColumns">id,activity_id,topic_id,member_id,play_instance_id,config_version,
         config_snapshot_json,state_json,status,current_node_id,recommended_node_id,seed,version,
         completed_at,create_time,update_time</sql>
+    <sql id="rowColumns">s.id,s.activity_id,s.topic_id,s.member_id,s.play_instance_id,s.config_version,
+        s.config_snapshot_json,s.state_json,s.status,s.current_node_id,s.recommended_node_id,s.seed,s.version,
+        s.completed_at,s.create_time,s.update_time</sql>
     <insert id="insertSession" parameterType="com.chengyinhub.business.domain.TopicRouteSession" useGeneratedKeys="true" keyProperty="id">
         insert into topic_route_session(activity_id,topic_id,member_id,play_instance_id,config_version,
           config_snapshot_json,state_json,status,current_node_id,recommended_node_id,seed,version,
@@ -52,9 +55,11 @@
           and JSON_EXTRACT(state_json,'$.themeRuntime.result.endingId') is not null
     </select>
     <select id="countRuns" resultType="int">select count(*) from topic_route_session where activity_id=#{activityId} and topic_id=#{topicId} and member_id=#{memberId}</select>
+    <!-- 带 config/state JSON 的查询都先只排编号,再按编号取行:整行一起排,快照一过 sort_buffer_size(默认 256KB)就报 Out of sort memory。 -->
     <select id="selectCurrentByOwner" resultMap="RouteSession">
         select <include refid="sessionColumns"/> from topic_route_session
-        where activity_id=#{activityId} and topic_id=#{topicId} and member_id=#{memberId} order by id desc limit 1
+        where id=(select max(id) from topic_route_session
+                   where activity_id=#{activityId} and topic_id=#{topicId} and member_id=#{memberId})
     </select>
     <!-- L28: same row as selectCurrentByOwner, without the frozen config/state JSON (~100 KB per carol run).
          Callers that only need the run identity (id / play_instance_id / status / version) use this. -->
@@ -73,14 +78,20 @@
           join topic_route_session s on s.id=latest.id
     </select>
     <select id="selectHistoryPage" resultMap="RouteSession">
-        select <include refid="sessionColumns"/> from topic_route_session
-        where member_id=#{memberId} and topic_id=#{topicId}
-        <if test="beforeSessionId != null">and id &lt; #{beforeSessionId}</if>
-        order by id desc limit #{limit}
+        select <include refid="rowColumns"/>
+          from (select id as pick from topic_route_session
+                 where member_id=#{memberId} and topic_id=#{topicId}
+                 <if test="beforeSessionId != null">and id &lt; #{beforeSessionId}</if>
+                 order by id desc limit #{limit}) picked
+          join topic_route_session s on s.id=picked.pick
+         order by picked.pick desc
     </select>
     <select id="selectHistory" resultMap="RouteSession">
-        select <include refid="sessionColumns"/> from topic_route_session
-        where member_id=#{memberId} and topic_id=#{topicId} order by id desc limit 100
+        select <include refid="rowColumns"/>
+          from (select id as pick from topic_route_session
+                 where member_id=#{memberId} and topic_id=#{topicId} order by id desc limit 100) picked
+          join topic_route_session s on s.id=picked.pick
+         order by picked.pick desc
     </select>
     <select id="selectByOwner" resultMap="RouteSession">
         select <include refid="sessionColumns"/> from topic_route_session
@@ -89,9 +100,12 @@
     </select>
     <!-- 最多两行即可判断旧请求能否唯一定位默认实例。 -->
     <select id="selectMemberTopicSessions" resultMap="RouteSession">
-        select <include refid="sessionColumns"/> from topic_route_session
-        where member_id = #{memberId} and topic_id = #{topicId} and play_instance_id = 'default'
-        order by id limit 2
+        select <include refid="rowColumns"/>
+          from (select id as pick from topic_route_session
+                 where member_id = #{memberId} and topic_id = #{topicId} and play_instance_id = 'default'
+                 order by id limit 2) picked
+          join topic_route_session s on s.id=picked.pick
+         order by picked.pick
     </select>
     <select id="selectAccessibleByIdForUpdate" resultMap="RouteSession" useCache="false" flushCache="true">
         select <include refid="sessionColumns"/> from topic_route_session where id=#{id} and member_id=#{memberId} for update
@@ -124,6 +138,11 @@
         update topic_route_session set state_json=#{stateJson},update_time=#{updateTime}
         where id=#{id} and member_id=#{memberId} and version=#{version} and status=0
     </update>
+    <!-- 掷骰一局:进行中和已通关的局都能写,只写 state_json 和 version -->
+    <update id="updateDiceRunCas" parameterType="com.chengyinhub.business.domain.TopicRouteSession">
+        update topic_route_session set state_json=#{stateJson},version=version+1,update_time=#{updateTime}
+        where id=#{id} and member_id=#{memberId} and version=#{version} and status in (0,1)
+    </update>
     <select id="selectActionByAction" resultMap="RouteAction">
         select id,session_id,member_id,node_id,action_id,receipt_id,outcome_code,response_json,create_time
         from topic_route_action where session_id=#{sessionId} and member_id=#{memberId} and action_id=#{actionId} limit 1
@@ -148,9 +167,11 @@
         <if test="status != null">and status=#{status}</if>
     </select>
     <select id="selectCompletedByMember" resultMap="RouteSession">
-        select <include refid="sessionColumns"/> from topic_route_session
-        where member_id=#{memberId} and status=1
-        order by completed_at desc, id desc
+        select <include refid="rowColumns"/>
+          from (select id as pick,completed_at as done_at from topic_route_session
+                 where member_id=#{memberId} and status=1 limit 9223372036854775807) picked<!-- limit 让它不被并回外层 -->
+          join topic_route_session s on s.id=picked.pick
+         order by picked.done_at desc, picked.pick desc
     </select>
 
     <select id="selectActionIdsByMember" resultType="java.lang.Long" useCache="false">

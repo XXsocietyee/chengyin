@@ -48,6 +48,16 @@ class DiceRunJudgeTest {
     }
 
     @Test
+    void aWrongOrderGivesAGlimpseOnlyWhenTheQuestionHasAWord() throws Exception {
+        String wrong = "{'order':['a','b','c']}";
+        assertFalse(check(station("9009", ORDER), 1, 0, wrong).has("peek"));
+        setUp();
+        String s = station("9009", ORDER.replace("'items'", "'word':'末班船','items'"));
+        assertEquals(json("{'text':'末班船','at':{'a':1,'c':0}}"), check(s, 1, 0, wrong).get("peek"));
+        assertFalse(check(s, 1, 1, "{'order':['c','a','b']}").has("peek"));
+    }
+
+    @Test
     void fourKindsAreJudgedFromTheFrozenSnapshot() throws Exception {
         String s = station("9009", MATCH);
         assertEquals(json("{'stop':1,'kind':'match','seq':1,'result':'wrong','bad':['a','1'],'done':{'pairs':[]}}"), check(s, 1, 0, "{'pair':['a','1']}"));
@@ -57,8 +67,8 @@ class DiceRunJudgeTest {
         setUp();
         s = station("9009", SORTING);
         assertEquals("DR_BAD_REQUEST", refused(s, 1, 0, "{'cat':'x','rows':['a','b','c'],'in':['a']}"), "类的顺序就是 bins 的顺序");
-        assertEquals(json("{'stop':1,'kind':'sorting','seq':1,'result':'wrong','bad':['b'],'done':{'placement':{}}}"), check(s, 1, 0, "{'cat':'z','rows':['a','b','c'],'in':['b']}"));
-        assertEquals(json("{'stop':1,'kind':'sorting','seq':2,'result':'step','bad':[],'done':{'placement':{'c':'z'}}}"), check(s, 1, 1, "{'cat':'z','rows':['a','b','c'],'in':['c']}"));
+        assertEquals(json("{'stop':1,'kind':'sorting','seq':1,'result':'wrong','bad':['b'],'done':{'placement':{},'rounds':0}}"), check(s, 1, 0, "{'cat':'z','rows':['a','b','c'],'in':['b']}"));
+        assertEquals(json("{'stop':1,'kind':'sorting','seq':2,'result':'step','bad':[],'done':{'placement':{'c':'z'},'rounds':1}}"), check(s, 1, 1, "{'cat':'z','rows':['a','b','c'],'in':['c']}"));
         assertEquals(json("{'a':'x','b':'y','c':'z'}"), check(s, 1, 2, "{'cat':'y','rows':['a','b'],'in':['b']}").get("done").get("placement"));
 
         setUp();
@@ -83,6 +93,19 @@ class DiceRunJudgeTest {
         assertEquals(json("[1]"), check(s, 1, 0, "{'text':'听不见'}").get("bad"));
         assertEquals("DR_BAD_REQUEST", refused(s, 1, 1, "{'text':'听清见'}"), "没给的字不算作答");
         assertEquals("solved", check(s, 1, 1, "{'text':'还听得见'}").get("result").asText());
+    }
+
+    /** 答案只露这一眼:填了大词而且排错了才有,排对就没了;没填大词的排错几次都没有。 */
+    @Test
+    void orderShowsWhereThePiecesGoOnlyWithAWordAndOnlyWhenWrong() throws Exception {
+        String s = station("9009", ORDER.replace("'answerOrder'", "'word':' 末班船 ','answerOrder'"));
+        assertEquals(json("{'text':'末班船','at':{'a':1,'c':0}}"), check(s, 1, 0, "{'order':['a','b','c']}").get("peek"));
+        assertFalse(check(s, 1, 1, "{'order':['c','a','b']}").has("peek"));
+
+        setUp();
+        s = station("9009", ORDER);
+        assertFalse(check(s, 1, 0, "{'order':['a','b','c']}").has("peek"));
+        assertFalse(check(s, 1, 1, "{'order':['b','a','c']}").has("peek"));
     }
 
     @Test
@@ -115,11 +138,10 @@ class DiceRunJudgeTest {
     @Test
     void whatTheSnapshotDoesNotHoldIsRefusedWithoutTouchingTheRun() throws Exception {
         String pair = "{'pair':['a','2']}";
-        for (String snapshot : new String[]{"{}", "null", "不是 JSON", "", "{'nodeConfigs':{'9009':{}}}", station("9001", MATCH), station("9009", ORDER),
+        for (String snapshot : new String[]{"{}", "null", "", "{'nodeConfigs':{'9009':{}}}", station("9001", MATCH), station("9009", ORDER),
                 station("9009", MATCH.replace("'enabled':true", "'enabled':false")), station("9009", "'match':{'enabled':true}")}) {
             assertEquals("DR_BAD_REQUEST", refused(snapshot, 1, 0, pair), snapshot);
         }
-        assertEquals("DR_BAD_REQUEST", refused(null, 1, 0, pair));
         assertEquals("DR_BAD_REQUEST", refused(station("9009", QA.replace("'enabled':true,'chars'", "'enabled':false,'chars'")), 1, 0, "{'text':'听不见'}"));
         run.remove("order");
         assertEquals("DR_BAD_REQUEST", refused(station("9009", MATCH), 1, 0, pair), "没存站序就不猜是哪一站");
@@ -162,7 +184,7 @@ class DiceRunJudgeTest {
             // 分类做到一半:只有判对的那一类,剩下的归哪类不说
             setUp();
             JsonNode half = check(station("9009", SORTING), 1, 0, "{'cat':'z','rows':['a','b','c'],'in':['c']}");
-            assertEquals(json("{'placement':{'c':'z'}}"), half.get("done"));
+            assertEquals(json("{'placement':{'c':'z'},'rounds':1}"), half.get("done"));
             assertFalse(run.toString().contains("\"x\""));
             assertFalse(run.toString().contains("\"y\""));
         } finally {
@@ -185,6 +207,32 @@ class DiceRunJudgeTest {
         assertEquals(4, run.get("stat").get("hp").intValue());
     }
 
+    /** 第一类是空的:一条不划就过了这一类,手机靠 rounds 知道接着做第二类。 */
+    @Test
+    void anEmptyFirstCategoryCanBeFinishedAfterComingBack() throws Exception {
+        String s = station("9009", SORTING.replace("'c':'z'", "'c':'y'"));
+        assertEquals(json("{'placement':{},'rounds':1}"), check(s, 1, 0, "{'cat':'z','rows':['a','b','c'],'in':[]}").get("done"));
+        run = (ObjectNode) JSON.readTree(run.toString());
+        JsonNode again = DiceRunExtras.view(run, "阿蓬", n -> "旧书店").get("judges").get("1");
+        assertEquals(json("{'placement':{},'rounds':1}"), again.get("done"));
+        assertEquals("DR_BAD_REQUEST", refused(s, 1, 1, "{'cat':'z','rows':['a','b','c'],'in':[]}"));
+        JsonNode last = check(s, 1, 1, "{'cat':'y','rows':['a','b','c'],'in':['b','c']}");
+        assertEquals("solved", last.get("result").asText());
+        assertEquals(json("{'placement':{'a':'x','b':'y','c':'y'},'rounds':3}"), last.get("done"));
+    }
+
+    @Test
+    void aWrongStepBringsTheAuthorsWords() throws Exception {
+        String s = station("9009", MATCH + ",'outcomeRules':{'fail':{'reply':' {pet}摇摇头。 '}}");
+        assertEquals("阿蓬摇摇头。", check(s, 1, 0, "{'pair':['a','1']}").get("text").asText());
+        assertFalse(check(s, 1, 1, "{'pair':['a','2']}").has("text"), "判对就收掉");
+        setUp();
+        assertFalse(check(station("9009", MATCH), 1, 0, "{'pair':['a','1']}").has("text"), "作者没写");
+        setUp();
+        assertEquals("听不见？再听听。", check(station("9009", QA + ",'outcomeRules':{'fail':{'reply':'{字}？再听听。'}}"), 1, 0, "{'text':'听不见'}").get("text").asText(),
+                "玩家写的字交给答题那边挑回话");
+    }
+
     // ---- 工具 ----
 
     private JsonNode check(String snapshot, int stop, int seq, String payload) throws Exception {
@@ -202,9 +250,15 @@ class DiceRunJudgeTest {
     private boolean apply(String snapshot, int stop, int seq, String payload) throws Exception {
         ObjectNode args = JSON.createObjectNode().put("stop", stop).put("seq", seq);
         args.set("payload", json(payload));
-        String frozen = snapshot == null ? null : snapshot.replace('\'', '"');
+        String frozen = snapshot.replace('\'', '"');
         int now = run.path("done").isEmpty() ? 1 : 2;
-        return DiceRunExtras.apply(rules, run, "check", args, DiceRunJudge.frozen(frozen, new Road(2, now, false), false));
+        JsonNode shared = JSON.readTree(frozen);
+        try {
+            return DiceRunExtras.apply(rules, run, "check", args, DiceRunJudge.frozen(shared, new Road(2, now, false), false,
+                (block, kit, text) -> block.path("outcomeRules").path("fail").path("reply").asText("").replace("{字}", text)));
+        } finally {
+            assertEquals(JSON.readTree(frozen), shared, "快照整局共用一份,判题不能改它");
+        }
     }
 
     private static String station(String nodeId, String kits) { return "{'nodeConfigs':{'" + nodeId + "':{" + kits + "}}}"; }

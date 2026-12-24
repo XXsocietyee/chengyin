@@ -38,12 +38,14 @@ server.listen(0, '127.0.0.1', async () => {
       let b; for (let k = 0; k < 3; k++) b = await pl(k, ['a', '2'], q3)
       ok('限三次，连错三步只用掉一次，还能接着做', b.data.judges[7002].left === 2 && (await pl(3, ['a', '1'], q3)).data.judges[7002].result === 'step')
       const w = await again(4, { wait: 5 }), n = await again(4), c2 = await pl(5, ['a', '2'], q3)
-      ok('重新来过：冷却没过先等；清空从头做，再错才再算一次', w.errorCode === 'DR_WAIT' && n.data.judges[7002].done.pairs.length === 0 && n.data.judges[7002].seq === 5 && c2.data.judges[7002].left === 1)
+      ok('重新来过：冷却没过先等，说还要几秒；清空从头做，再错才再算一次', w.errorCode === 'DR_WAIT' && w.data.wait === 5 && n.data.judges[7002].done.pairs.length === 0 && n.data.judges[7002].seq === 5 && c2.data.judges[7002].left === 1)
       const o1 = await post('check', { topicId: 0, nodeId: 7003, seq: 0, payload: '{"order":["c","d","a","b"]}' }), o2 = await post('check', { topicId: 0, nodeId: 7003, seq: 1, payload: '{"order":["a","b","c","d"]}' })
       ok('排序排错才给一眼，只说每一截头一条该在第几；排对就没有了', JSON.stringify(o1.data.judges[7003].peek) === '{"text":"末班船","at":{"c":2,"a":0}}' && !('peek' in o2.data.judges[7003]))
       { const ord = (nodeId, seq, order, x) => post('check', { topicId: 0, nodeId, seq, payload: JSON.stringify(order ? { order } : { again: true }), ...x }), none = r => !JSON.stringify(r).includes('peek')
         const p0 = await get('topicId=0&nodeId=7004'), n1 = await ord(7004, 0, ['c', 'd', 'a', 'b'], { word: 0 }), n2 = await ord(7004, 1, ['b', 'a', 'c', 'd'], { word: 0 }), n3 = await get('topicId=0&nodeId=7004')
         ok('没填大词，排错几次、重进都不给那一眼；没排过也不给', none(p0) && n1.data.judges[7004].result === 'wrong' && n2.data.judges[7004].result === 'wrong' && none(n1) && none(n2) && none(n3))
+        const f1 = await ord(7006, 0, ['b', 'a', 'c', 'd']), f2 = await ord(7006, 1, ['a', 'b', 'c', 'd']), f3 = await ord(7007, 0, ['b', 'a', 'c', 'd'], { fail: 0 })
+        ok('排错回作者写的那句，排对就收掉；作者没写就没有', f1.data.judges[7006].text === '有一处接不上。' && !('text' in f2.data.judges[7006]) && !('text' in f3.data.judges[7007]))
         const w1 = await ord(7005, 0, ['c', 'd', 'a', 'b']), w2 = await get('topicId=0&nodeId=7005'), w3 = await ord(7005, 1), w4 = await get('topicId=0&nodeId=7005')
         ok('填了大词：排错以后重进还在，重新来过就收掉', !none(w1) && !none(w2) && w3.data.judges[7005].seq === 2 && none(w3) && none(w4)) }
       await again(6); const e = await pl(7, ['a', '2'], q3)
@@ -52,7 +54,8 @@ server.listen(0, '127.0.0.1', async () => {
     { const q = { topicId: 9 }; await dev('dice?n=14'); const s = await post('start', q); await post('points', { ...q, hp: 4, sta: 8, luck: 2 }); await dev('stop?kind=image&topicId=9')
       const l = (await get('topicId=9')).data; const g = await post('ask', { ...q, stop: 2, i: 1 }); const u = await post('item', { ...q, stop: 2, do: 'use', from: 'ask' })
       ok('宠物模式：只给现在这一站，不说哪一句有东西；问到才给，能用掉', s.data.leg.thing === 'mailbox' && l.leg.stop === 2 && !JSON.stringify(l.leg).includes('桂花糕') && g.data.items[0].from === 'ask' && u.data.stat.sta === 9 && u.data.items.length === 0)
-      for (let i = 0; i < 4; i++) await dev('stop?kind=image&topicId=9'); ok('宠物模式：没配的站不给奖励；没配过的主题没有 leg', (await post('deed', { ...q, stop: 6 })).errorCode === 'DR_BAD_REQUEST' && !(await post('deed', { ...q, stop: 3 })).errorCode && !('leg' in (await get()).data)) }
+      for (let i = 0; i < 4; i++) await dev('stop?kind=image&topicId=9'); ok('宠物模式：没配的站不给奖励；没配过的主题没有 leg', (await post('deed', { ...q, stop: 6 })).errorCode === 'DR_BAD_REQUEST' && !(await post('deed', { ...q, stop: 3 })).errorCode && !('leg' in (await get()).data))
+      ok('做成的事记得是在什么东西上做的；没掷骰的局没有这个字段', JSON.stringify((await get('topicId=9')).data.made) === '[{"stop":3,"thing":"gramo","part":"crank"}]' && !('made' in (await get('topicId=0')).data)) }
     const f5 = '&topicId=5'; await dev('dice?n=14,20'); await post('start', { topicId: 5 }); await post('points', { topicId: 5, hp: 5, sta: 8, luck: 1 })
     await dev('stop?kind=image' + f5); await dev('stop?kind=image&to=4' + f5); await dev('stop?kind=image' + f5); const mid5 = await post('roll', { topicId: 5, at: 'mid' }); await dev('stop?kind=image&to=8' + f5); const e5 = (await dev('stop?kind=image' + f5)).data
     ok('分支绕过骰子那一站，走到终点能掷结尾', mid5.errorCode === 'DR_ORDER' && e5.road.over && e5.canRoll === 'end' && e5.mid === null && (await post('roll', { topicId: 5, at: 'end' })).data.phase === 'DONE')

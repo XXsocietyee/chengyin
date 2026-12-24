@@ -77,8 +77,8 @@ function fromRun(run, page) {
 /* place.afterLine 从 1 数；这一站后面没那么多段，就落在最后一段 */
 const lineIndex = (count, afterLine) => (count > 0 ? Math.min(Math.max(1, Math.floor(+afterLine) || 1), count) - 1 : -1);
 
-/* ---------- 示范：露出来先歪一下，五秒没碰再来一次 ---------- */
-const HINT = { first: 600, every: 5000, steps: [[-16, 204], [12, 272], [-5, 272], [0, 272]] };
+/* ---------- 示范：照网页 3.4 秒一轮，前七成不动，后三成晃 ---------- */
+const HINT = { first: 2380, every: 2380, steps: [[-16, 204], [12, 272], [-5, 272], [0, 272]] };
 const HINT_MS = HINT.steps.reduce((s, k) => s + k[1], 0);
 /* h = { on: 从什么时候起看得见（看不见为 null）, last: 上一次示范或碰它的时刻（没有为 null） } → 下一次的时刻，不用示范为 null */
 function hintAt(h, slot, reduced) {

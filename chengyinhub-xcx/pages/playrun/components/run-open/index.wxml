@@ -9,7 +9,7 @@
   </view>
 
   <view class="ro__paper {{paper.mine ? 'is-mine' : ''}}" wx:if="{{mode === 'clue' && paper}}" style="{{paper.css}};font-size:{{paper.size || 21}}px" hover-class="{{btn ? 'is-held' : 'none'}}" hover-stay-time="80" bindtap="onKeep" aria-role="button" aria-label="{{paper.text}}">{{paper.text}}</view>
-  <view class="ro__fold" wx:if="{{mode === 'tuck' && paper}}" style="{{paper.css}};width:{{paper.w || 0}}px;height:{{paper.h || 0}}px" aria-hidden="true"><view class="ro__crease" style="width:{{paper.line || 1}}px"></view></view>
+  <view class="ro__fold" wx:if="{{mode === 'tuck' && paper}}" style="{{paper.css}};width:{{paper.w || 0}}px;height:{{paper.h || 0}}px" aria-hidden="true"><view class="ro__leaf" style="left:{{paper.l || 0}}px;width:{{paper.wide || 0}}px"><view class="ro__crease" style="left:{{paper.mid || 0}}px;width:{{paper.line || 1}}px"></view></view></view>
 
   <view class="ro__tr" wx:for="{{trails}}" wx:key="id" style="{{item.css}}" aria-hidden="true"></view>
   <view class="ro__sp" wx:for="{{sparks}}" wx:key="id" style="{{item.css}}" aria-hidden="true"></view>

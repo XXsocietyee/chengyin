@@ -1101,6 +1101,33 @@
     </view>
     </view>
 
+    <view class="cg-gcfg" wx:if="{{advanced.branch.enabled || (!r5Editor.nextDisabledReason && gameSection && !lockedGames.branch)}}">
+      <view class="cg-adv-body">
+      <view class="cg-r5-sec" wx:if="{{gameSection !== 'branch'}}">{{advanced.branch.enabled && advanced.outcomeRules.version !== 1 ? '剧情选择' : '反馈分段（本站内）'}}</view>
+
+    <view class="cg-adv-repeat" wx:for="{{advanced.branch.steps}}" wx:key="id" wx:for-index="si" wx:for-item="step">
+    <view class="cg-adv-repeat-head"><text>第 {{si + 1}} 段</text><view class="cg-adv-del" data-index="{{si}}" bindtap="removeBranchStep" aria-role="button" aria-label="删除" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view></view>
+    <input class="cg-cfg-input" value="{{step.title}}" placeholder="标题" data-index="{{si}}" data-field="title" bindinput="updateBranchStep" />
+    <textarea class="cg-cfg-textarea" value="{{step.body}}" maxlength="1000" placeholder="这一段的内容" data-index="{{si}}" data-field="body" bindinput="updateBranchStep" />
+    <view class="cg-rw-line compact"><view class="cg-rw-name">到这里结束</view><cy-switch checked="{{step.terminal}}" data-index="{{si}}" bindchange="toggleBranchTerminal" /></view>
+    <view wx:if="{{step.terminal && advanced.branch.enabled && advanced.outcomeRules.version !== 1}}" class="cg-outcome-fields">
+      <view class="cg-cfg-label">名称（仅自己可见）</view>
+      <input class="cg-cfg-input" value="{{step.outcomeLabel}}" placeholder="例如 找到钟楼" data-index="{{si}}" data-field="outcomeLabel" bindinput="updateBranchStep" />
+    </view>
+    <view wx:if="{{!step.terminal}}" class="cg-adv-options">
+      <view class="cg-adv-repeat" wx:for="{{step.options}}" wx:key="id" wx:for-index="oi" wx:for-item="option">
+        <view class="cg-adv-repeat-head"><text>选项 {{oi + 1}}</text><view wx:if="{{oi}}" class="cg-adv-del cg-adv-del--up" data-path="branch.steps[{{si}}].options" data-index="{{oi}}" bindtap="moveRowUp" aria-role="button" aria-label="选项 {{oi + 1}} 往前一位" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="chevron-right" size="28" /></view><view class="cg-adv-del" data-stepindex="{{si}}" data-optionindex="{{oi}}" bindtap="removeBranchOption" aria-role="button" aria-label="删除选项" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view></view>
+        <input class="cg-cfg-input" value="{{option.label}}" placeholder="选项" data-stepindex="{{si}}" data-optionindex="{{oi}}" data-field="label" bindinput="updateBranchOption" />
+        <cy-dropdown topic-editor columns="{{2}}" range="{{r5Editor.feedbackStepOptions}}" range-key="label" reason-key="reason" value="{{opt.idx(r5Editor.feedbackStepOptions, option.nextStepId)}}" data-stepindex="{{si}}" data-optionindex="{{oi}}" bind:change="pickBranchNextStep"><view class="cg-pick"><text class="cg-pick-text">{{opt.label(r5Editor.feedbackStepOptions, option.nextStepId)}}</text><view class="cg-caret"><cy-icon name="back" size="28" /></view></view></cy-dropdown>
+        <input class="cg-cfg-input" wx:if="{{advanced.branch.enabled && advanced.outcomeRules.version !== 1}}" type="number" value="{{option.score}}" placeholder="得分" data-stepindex="{{si}}" data-optionindex="{{oi}}" data-field="score" data-numeric="1" bindinput="updateBranchOption" />
+      </view>
+      <view class="cg-adv-add" data-index="{{si}}" bindtap="addBranchOption" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加选项</view>
+    </view>
+    </view>
+    <view class="cg-adv-add" bindtap="addBranchStep" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加一段</view>
+      </view>
+    </view>
+
     <view class="cg-try" wx:if="{{gameKey && gameCurrent.section}}" bindtap="tryCurrentGame"
         aria-role="button" aria-label="按这份配置试玩" hover-class="cy-pressed" hover-stay-time="80">
     <cy-icon name="play" size="32" />按这份配置试玩
@@ -1239,42 +1266,19 @@
           </view>
         </view>
       </block>
-      <block wx:if="{{r5Editor.optionAfterRows.length}}">
-        <view class="cg-cfg-label cg-r5-gap">每个结果单独回复</view>
+      <block wx:if="{{r5Editor.optionAfterRows.length || r5Editor.optionAfterAdds.length}}">
+        <view class="cg-cfg-label cg-r5-gap">{{gameSection === 'qa' ? '选项的消耗与效果' : '每个结果单独回复'}}</view>
         <view class="cg-r5-row {{index ? 'cg-r5-row--hr' : ''}} {{item.disabled ? 'is-off' : ''}}" wx:for="{{r5Editor.optionAfterRows}}" wx:key="path" data-path="{{item.path}}" bindtap="openAfterSheet" aria-role="button" aria-label="编辑{{item.label}}" aria-disabled="{{item.disabled}}" hover-class="{{item.disabled ? '' : 'cy-pressed'}}" hover-stay-time="80">
           <view class="cg-r5-row__main"><text class="cg-r5-row__title cg-r5-row__title--plain">{{item.label}}</text><text class="cg-r5-row__sub">{{item.reason || item.summary}}</text></view>
           <view class="cg-r5-pill" wx:if="{{!item.disabled}}">编辑<cy-icon name="chevron-right" size="24" /></view>
         </view>
+        <block wx:if="{{r5Editor.optionAfterAdds.length}}">
+          <view class="cg-adv-add" bindtap="toggleOptAdd" aria-role="button" aria-label="添加选项的消耗与效果" aria-expanded="{{optAddOpen}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加</view>
+          <view class="cg-chips cg-r5-gap" wx:if="{{optAddOpen}}"><view class="cg-chip" wx:for="{{r5Editor.optionAfterAdds}}" wx:key="path" data-path="{{item.path}}" bindtap="openAfterSheet" aria-role="button" aria-label="{{item.label}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view></view>
+        </block>
       </block>
     </view>
     </block>
-    <view class="cg-gcfg" wx:if="{{advanced.branch.enabled || (!r5Editor.nextDisabledReason && gameSection && !lockedGames.branch)}}">
-      <view class="cg-adv-body">
-      <view class="cg-r5-sec">{{advanced.branch.enabled && advanced.outcomeRules.version !== 1 ? '分支剧情（旧设置）' : '反馈分段（本站内）'}}</view>
-
-    <view class="cg-adv-repeat" wx:for="{{advanced.branch.steps}}" wx:key="id" wx:for-index="si" wx:for-item="step">
-    <view class="cg-adv-repeat-head"><text>步骤 {{si + 1}}</text><view class="cg-adv-del" data-index="{{si}}" bindtap="removeBranchStep" aria-role="button" aria-label="删除" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view></view>
-    <input class="cg-cfg-input" value="{{step.title}}" placeholder="步骤标题" data-index="{{si}}" data-field="title" bindinput="updateBranchStep" />
-    <textarea class="cg-cfg-textarea" value="{{step.body}}" maxlength="1000" placeholder="这一段的反馈内容" data-index="{{si}}" data-field="body" bindinput="updateBranchStep" />
-    <view class="cg-rw-line compact"><view class="cg-rw-name">这一段结束反馈</view><cy-switch checked="{{step.terminal}}" data-index="{{si}}" bindchange="toggleBranchTerminal" /></view>
-    <view wx:if="{{step.terminal && advanced.branch.enabled && advanced.outcomeRules.version !== 1}}" class="cg-outcome-fields">
-      <view class="cg-cfg-label">名称（仅自己可见）</view>
-      <input class="cg-cfg-input" value="{{step.outcomeLabel}}" placeholder="例如 找到钟楼" data-index="{{si}}" data-field="outcomeLabel" bindinput="updateBranchStep" />
-    </view>
-    <view wx:if="{{!step.terminal}}" class="cg-adv-options">
-      <view class="cg-adv-repeat" wx:for="{{step.options}}" wx:key="id" wx:for-index="oi" wx:for-item="option">
-        <view class="cg-adv-repeat-head"><text>选项 {{oi + 1}}</text><view wx:if="{{oi}}" class="cg-adv-del cg-adv-del--up" data-path="branch.steps[{{si}}].options" data-index="{{oi}}" bindtap="moveRowUp" aria-role="button" aria-label="选项 {{oi + 1}} 往前一位" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="chevron-right" size="28" /></view><view class="cg-adv-del" data-stepindex="{{si}}" data-optionindex="{{oi}}" bindtap="removeBranchOption" aria-role="button" aria-label="删除选项" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view></view>
-        <input class="cg-cfg-input" value="{{option.label}}" placeholder="选项文案" data-stepindex="{{si}}" data-optionindex="{{oi}}" data-field="label" bindinput="updateBranchOption" />
-        <cy-dropdown topic-editor columns="{{2}}" range="{{r5Editor.feedbackStepOptions}}" range-key="label" reason-key="reason" value="{{opt.idx(r5Editor.feedbackStepOptions, option.nextStepId)}}" data-stepindex="{{si}}" data-optionindex="{{oi}}" bind:change="pickBranchNextStep"><view class="cg-pick"><text class="cg-pick-text">{{opt.label(r5Editor.feedbackStepOptions, option.nextStepId)}}</text><view class="cg-caret"><cy-icon name="back" size="28" /></view></view></cy-dropdown>
-        <input class="cg-cfg-input" wx:if="{{advanced.branch.enabled && advanced.outcomeRules.version !== 1}}" type="number" value="{{option.score}}" placeholder="得分" data-stepindex="{{si}}" data-optionindex="{{oi}}" data-field="score" data-numeric="1" bindinput="updateBranchOption" />
-      </view>
-      <view class="cg-adv-add" data-index="{{si}}" bindtap="addBranchOption" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加选项</view>
-    </view>
-    </view>
-    <view class="cg-adv-add" bindtap="addBranchStep" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加反馈分段</view>
-      </view>
-    </view>
-
     <view class="cg-gcfg" wx:if="{{r5Editor.legacyRows.length}}">
       <view class="cg-r5-sec">旧设置（只读，保存时原样保留）</view>
       <view class="cg-cfg-hint" wx:for="{{r5Editor.legacyRows}}" wx:key="path">{{item.label}}：{{item.displayValue}}</view>
@@ -2010,7 +2014,7 @@
       </view>
     </block>
     <block wx:else>
-    <view class="cg-edit-head"><view class="cg-edit-head__exit" bindtap="cgDismiss" data-close="closeAfterSheet" data-out="after" aria-role="button" aria-label="取消" hover-class="cy-pressed" hover-stay-time="80">取消</view><view class="cg-edit-head__title">{{afterEditor.inline ? '消耗与效果' : opt.label(r5Editor.optionAfterRows, afterEditor.path, 'path')}}</view><view class="cg-edit-head__done" bindtap="saveAfterSheet" aria-role="button" aria-label="完成结果之后" hover-class="cy-pressed" hover-stay-time="80">完成</view></view>
+    <view class="cg-edit-head"><view class="cg-edit-head__exit" bindtap="cgDismiss" data-close="closeAfterSheet" data-out="after" aria-role="button" aria-label="取消" hover-class="cy-pressed" hover-stay-time="80">取消</view><view class="cg-edit-head__title">{{afterEditor.inline ? '消耗与效果' : afterEditor.title}}</view><view class="cg-edit-head__done" bindtap="saveAfterSheet" aria-role="button" aria-label="完成结果之后" hover-class="cy-pressed" hover-stay-time="80">完成</view></view>
     <view class="cg-gcfg" wx:if="{{!afterEditor.inline}}">
       <view class="cg-cfg-label">回复一句</view>
       <input class="cg-cfg-input" value="{{afterEditor.draft.reply}}" maxlength="2000" placeholder="例如 你稳住了呼吸" placeholder-class="cg-ph" bindinput="inputAfterReply" />
