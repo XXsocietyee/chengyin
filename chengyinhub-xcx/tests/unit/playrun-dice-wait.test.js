@@ -121,3 +121,25 @@ test('请求自己也不提前断：只有掷、再掷、认了放长到 60 秒'
   const { patient } = require('../../pages/play/utils/dice-plain.js'), R = '/api/play/check/run/'; DICE.forEach((k) => assert.equal(patient(R + k), 60000)); ['state', 'points', 'heal', 'check', 'side', 'hint', 'item', 'ask', 'deed'].forEach((k) => assert.equal(patient(R + k), undefined)); assert.equal(patient('/api/play/answer'), undefined);
   assert.match(require('node:fs').readFileSync(path.resolve(__dirname, '../../pages/play/index.js'), 'utf8'), /app\.sendRequest\(\{\s*timeout: dicePlain\.patient\(url\), url,/);
 });
+
+/** 按钮版：真的 dice-plain.js 的方法，页面用最小的替身 */
+async function plainTable(t, how) {
+  const plain = require('../../pages/play/utils/dice-plain.js'), user = `p${users += 1}`, T = { topicId: 4 }, posts = [], toasts = [], seen = []; const t0 = { at: 0 };
+  call(user, 'GET', '/dev/dice', { ...T, n: '15' }); await flush();
+  const req = (url, method, data) => new Promise((resolve) => {
+    const op = url.split('/').pop(); if (method === 'POST') posts.push(JSON.stringify([url, data]));
+    const p = how(op, Date.now() - t0.at, t0.at) || { ms: 60 }, lost = { code: 'fail', netFail: true }; if (p.down) { setTimeout(resolve, 50, lost); return; }
+    const res = JSON.parse(JSON.stringify(call(user, method, url, Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]))))); setTimeout(resolve, p.ms || 60, p.eaten ? lost : res);
+  });
+  const page = { data: { topicId: 4, dice: { pet: 'mian', plain: null, wait: false }, chapterParas: [], chapter: {} }, ...plain.methods(req, { toast: (x) => toasts.push(x) }), _diceSet(p) { Object.assign(this.data.dice, p); if ('wait' in p) seen.push(p.wait); }, _diceSpot() {}, _orderDone() {}, _diceRejoin() {}, _orderUp() {}, _diceOff() {} };
+  const run = async (ms) => { for (let i = 0; i < ms; i += STEP) { t.mock.timers.tick(STEP); await flush(); } };
+  page._plainGo(); await run(300); const tap = () => page.onPlainTap({ currentTarget: { dataset: { b: 0, i: 0 } } });
+  return { page, posts, toasts, seen, run, tap: () => { t0.at = Date.now(); for (let i = 0; i < 5; i += 1) tap(); }, state: () => call(user, 'GET', '/api/play/check/run/state', T).data };
+}
+test('按钮版：0.5～34 秒到都等着，不出提示，只发一次；断网 5 秒后好就补上；一直不好满 35 秒才说', async (t) => {
+  clock(t);
+  for (const ms of WAITS) { const q = await plainTable(t, (op) => (op === 'start' ? { ms } : null)); q.tap(); assert.equal(q.page.data.dice.wait, true, '按下去没反应'); await q.run(ms - 100); assert.equal(q.page.data.dice.wait, true, `${ms} 提前放开了`); await q.run(400); assert.equal(q.page.data.dice.wait, false); assert.deepEqual(q.toasts, []); assert.equal(q.posts.length, 1); assert.equal(q.page.data.dice.plain[0].num, String(q.state().start.n)); }
+  for (const [op1, n] of [['down', 2], ['eaten', 1]]) { const q = await plainTable(t, (op, ms, on) => (on && ms < 5000 ? { [op === 'start' ? op1 : 'down']: 1 } : null)); q.tap(); await q.run(9000); assert.deepEqual(q.toasts, []); assert.equal(q.posts.length, n); assert.equal(new Set(q.posts).size, 1); assert.equal(q.page.data.dice.plain[0].num, String(q.state().start.n)); assert.equal(q.page.data.dice.wait, false); }
+  const q = await plainTable(t, (op, ms, on) => (on ? { down: 1 } : null)); q.tap(); await q.run(34500); assert.deepEqual(q.toasts, []); assert.equal(q.page.data.dice.wait, true); await q.run(1500); assert.deepEqual(q.toasts, ['断网了']); assert.equal(q.page.data.dice.wait, false); assert.equal(new Set(q.posts).size, 1);
+  const late = await plainTable(t, (op) => (op === 'start' ? { ms: 36000 } : null)); late.tap(); await late.run(35300); assert.deepEqual(late.toasts, ['还没回来']); await late.run(1500); assert.equal(late.page.data.dice.plain[0].num, String(late.state().start.n), '晚到的没画出来'); assert.equal(late.posts.length, 1);
+});

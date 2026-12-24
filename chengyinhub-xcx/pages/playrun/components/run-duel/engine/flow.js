@@ -4,7 +4,7 @@
    输出：emit(谁, 做什么, ...)，谁 = die rival pet ui win cam nudge feel act done。示范什么时候开始、收掉只发 nudge，几秒一次由 core/nudge.js 数。
    时间全部走 now()，自己不起定时器，由外面每帧调 tick()。 */
 'use strict';
-const { BEAT, BIG, NET, HINT, SAY } = require('./beat.js'), { words } = require('../../../core/pet-words.js');
+const { BEAT, BIG, NET, IDLE, HINT, SAY } = require('./beat.js'), { words } = require('../../../core/pet-words.js');
 const F = require('./fields.js');
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -18,7 +18,7 @@ function createFlow(o) {
   let ver = -1, sid = '', S = null;            // 服务器最新的一份
   let cur = null, known = null, played = '';   // 正在演的、已经知道但还没演的、演过到哪一把
   let used = false, wait = null, probe = 0;    // 重掷过没有、在等什么、刷新是什么时候发的（0 没在等）
-  let checked = false, held = false, landed = 0, tense = 0, tot = 0, left = 0, taunts = 0, luck = 0, row = [], result = null, shut = false, due = false;   // shut：外面还没让动手；due：该轮到你了，在等外面放开
+  let checked = false, held = false, landed = 0, tense = 0, tot = 0, left = 0, taunts = 0, fidgets = 0, thrown = 0, luck = 0, row = [], result = null, shut = false, due = false;   // shut：外面还没让动手；due：该轮到你了，在等外面放开
   let big = null;                              // 输赢大字：{at 哪一刻出来的, off 哪一刻开始退的}
 
   /* ---------- 钟 ---------- */
@@ -112,6 +112,14 @@ function createFlow(o) {
     later(HINT.taunt[1] + taunts * 437 % HINT.taunt[2], taunt, true);
   }
 
+  /* 掷出去了、结果还没来：眼睛不离开骰子，三四秒做一个小动作，不说话 */
+  function fidget() {
+    if (st !== 'net' || reduced) return;
+    const k = fidgets++ % 3, own = wait && wait.type === 'accept';
+    if (k === 1) pet('hop', 0); else { pet('act', k ? 'poke' : 'sniff', 1100); if (own) later(1100, () => st === 'net' && pet('act', 'idle')); else pet('watch'); }
+    later(IDLE.gap[0] + fidgets * 437 % IDLE.gap[1], fidget, true);
+  }
+
   /* ---------- 拎起、甩出去 ---------- */
   function grab() {
     if (st !== 'wait' || held) return false;
@@ -125,12 +133,12 @@ function createFlow(o) {
   function cast(v) {
     if (st !== 'wait') return false;
     if (!held) feel('grab');
-    held = false; wipe(); rush = false; st = 'net'; emit('nudge', 'done');
+    held = false; wipe(); rush = false; st = 'net'; thrown = now(); emit('nudge', 'done');
     emit('ui', 'cast'); emit('ui', 'retry', false); say(''); pet('watch'); pet('step', -1.6, 0, 5); pet('sq', 0.04); foe(0.45);
     emit('die', 'throw', v || [0, 0], { tense: 0.5 });
     if (known && played !== keyOf(known)) { const d = known; known = null; land(d); return true; }
     wait = { type: used ? 'reroll' : 'roll', sent: false };
-    wait.end = later(NET.wait, () => fail('TIMEOUT'), true);
+    wait.end = later(NET.wait, () => fail('TIMEOUT'), true); later(IDLE.first, fidget, true);
     if (probe) wait.hold = later(NET.hold, send, true); else send();   // 正在重读状态：先等它说有没有结果，免得多发
     return true;
   }
@@ -190,7 +198,7 @@ function createFlow(o) {
     emit('die', 'land', d.n, { tense });
     later(NET.land, () => { if (st !== 'roll') return; emit('die', 'skip'); later(600, () => settled(cur.n), true); }, true);
   }
-  function bounce(i, v) { if (rush || (st !== 'net' && st !== 'roll')) return; pet('flinch', clamp(v || 0, 0.1, 1)); if (!i) emit('rival', 'hop', 4); }   // 网页滚的时候不震
+  function bounce(i, v) { if (rush || (st !== 'net' && st !== 'roll')) return; pet('flinch', clamp(v || 0, 0.1, 1) * (st === 'net' && now() - thrown > IDLE.calm ? 0.3 : 1)); if (!i) emit('rival', 'hop', 4); }   // 网页滚的时候不震
   /* 快停了：这几个数里有的够、有的不够，它就慌 */
   function slow(near) {
     if (rush || st !== 'roll') return;
@@ -293,7 +301,7 @@ function createFlow(o) {
   function accept() {
     if (st !== 'ask' || shut) return false;
     wipe(); st = 'net'; say(''); emit('nudge', 'done'); emit('ui', 'ask', 0); feel('press'); pet('close', 1); pet('act', 'idle');
-    wait = { type: 'accept', sent: true }; wait.end = later(NET.wait, () => fail('TIMEOUT'), true);
+    wait = { type: 'accept', sent: true }; wait.end = later(NET.wait, () => fail('TIMEOUT'), true); later(IDLE.first, fidget, true);
     const a = F.ask.accept(kind); emit('act', a.type, a.payload); return true;
   }
   function tap() { if (st === 'roll' || st === 'sum' || st === 'show') { hurry(); return true; } return false; }
