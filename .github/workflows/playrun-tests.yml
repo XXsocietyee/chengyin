@@ -1,0 +1,45 @@
+# 只在 dice/story-t-*临时分支上跑：tests/playrun 整套。不进主线。
+name: Playrun tests
+on:
+  push:
+    branches: ['dice/story-t-*']
+permissions:
+  contents: read
+concurrency:
+  group: playrun-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  playrun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            chengyinhub-xcx
+            contract
+            ci
+            tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 跑
+        working-directory: chengyinhub-xcx
+        run: |
+          { find tests/playrun -name '*.test.js' ! -path '*v-1/touch*' ! -path '*m5-2/wiring*'; find pages/playrun -name '*.test.js'; } | sort | xargs -P 4 -I{} sh -c 'o=$(timeout 120 node {} 2>&1) && echo "QT ok {}" || { echo "QT 红 {}"; echo "$o" | grep -aE "^✖|not ok|  error:|expected:|actual:|Error:|^  [+-] |test.js:[0-9]" | head -24 | cut -c1-260 | sed "s/^/QT    /"; }' | tee /tmp/r.txt
+          echo "QT 共 $(grep -c "^QT ok" /tmp/r.txt) 好 $(grep -c "^QT 红" /tmp/r.txt) 红"
+          ! grep -q "^QT 红" /tmp/r.txt
+      - name: 没开掷骰的四套，和 m7-aa 逐项比
+        if: always()
+        working-directory: chengyinhub-xcx
+        run: |
+          git fetch -q --depth=1 origin dice/m7-aa && git worktree add -q ../old FETCH_HEAD
+          (cd ../old/chengyinhub-xcx && timeout 100 node tests/playrun/m7-aa/trace.js /tmp/old.json) ; timeout 100 node tests/playrun/m7-aa/trace.js /tmp/new.json
+          cat > /tmp/d.js <<'J'
+          const a=require('/tmp/old.json'),b=require('/tmp/new.json');const SK=/^(chars|typedKey|blk)$/;const w=(x,y,p,o)=>{if(JSON.stringify(x)===JSON.stringify(y))return;if(x&&y&&typeof x==='object'&&typeof y==='object'){new Set([...Object.keys(x),...Object.keys(y)]).forEach(k=>SK.test(k)||w(x[k],y[k],p+'.'+k,o))}else o.push(p+': '+String(JSON.stringify(x)).slice(0,90)+' -> '+String(JSON.stringify(y)).slice(0,90))}
+          const brief=(s)=>{const d=s.data;return [d.storyIntro.show?'出发页':'',d.chapterFull?'故事':'',(d.chapterGate||{}).show?'章节门':'',(d.routeFly||{}).show?'地图':'','翻回'+d.chapterPrior.length,d.chapterParas.map(p=>p.kind+(p.text||'').slice(0,6)).join('|'),'滚'+s.went.join(',')].join(' ')}
+          for(const k of ['星尘','纸本减弱动态','圣诞颂歌'])a[k].forEach((s,i)=>{const o=[];w(s,b[k][i],'',o);console.log('DF '+k+' '+s.name+' 旧 '+brief(s));console.log('DF '+k+' '+s.name+' 新 '+brief(b[k][i]));o.slice(0,14).forEach(l=>console.log('DF    '+l))})
+          J
+          node /tmp/d.js
+          node tests/playrun/m7-aa/trace.js --save && echo "SV $(base64 -w0 tests/playrun/m7-aa/trace.base.json)"
